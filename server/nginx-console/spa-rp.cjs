@@ -244,8 +244,9 @@ function rolOf(host, RP) {
  * TANIMIN REVERSE PROXY SERVISI (kullanici, 2026-10-14: "hangi reverse proxy'ye tanimli oldugunu da
  * soylesek iyi olur - sunucu yazmaya gerek yok, Glomo mu Webforms mu gibi"). Kaynak tanimin kendi
  * satiri: Nginx_Config_Audit.service (servis vhost'u, <SERVICE>-<ENV>.conf). Yeni PROD dizin
- * kurulumunun (Nginx_Intranet_Audit) servis kolonu YOK: Glomo grubu yalniz Glomo'dur ('GLOMO'); diger
- * grup birden cok servisi tasir, tek ad UYDURULMAZ (grup etiketi de servis adi gibi yazilmaz: servis bos).
+ * kurulumunun (Nginx_Intranet_Audit) servis kolonu YOK: servis conf_name'in onekinden (confServisOneki, I57) gelir;
+ * o da yoksa Glomo grubu yalniz Glomo'dur ('GLOMO'); diger grup birden cok servisi tasir, tek ad UYDURULMAZ (grup
+ * etiketi de servis adi gibi yazilmaz: servis bos, uygulamada rpServisAdsiz sayilir).
  * Ad normalize edilir (nginx-migration servisAnahtari, kullanici karari 2026-12-02): ortam / ARK eki atilir,
  * buyuk harf. NON-GLOMO gibi filo adi olan etiket servis sayilmaz (sahteServisMi): servis tanimdan cozulur.
  * @returns {{ servis: string, servisKaynak?: 'grup'|'etiket', servisOto?: string }}
@@ -275,6 +276,38 @@ function servisOf(service, host, RP, etiketler) {
     return { servis: '' };
   }
   return { servis: 'GLOMO', servisKaynak: 'grup' };
+}
+
+/**
+ * YENI PROD DIZIN TANIMININ SERVISI conf_name'den (I57, 2026-12-04). Dizin satirinin servis kolonu yok; ama
+ * application-confs dosyasi yeni filo yazim sozlesmesinde '<servis>-<app>-<ns>.conf' adini tasir (analyzer
+ * nginx_audit_analyze.py conf_cores: TEK PARCALI servis oneki atilarak eslesir). Servis yalniz su durumda cozulur:
+ *   govde ('-N' eki atilmis) '<onek>-<app>-<ns>', onek tek parca (tire yok) ve bos degil, ve
+ *   '<onek>-<app>-<ns>' ayni sunucuda BASKA bir dizin satirinin kendi '<app>-<ns>'i DEGIL (oyleyse dosya o
+ *   uygulamanindir, onek servis degildir; SR45 carpismasi), ve
+ *   onek BILINEN bir servis adidir: config taramasinda (Nginx_Config_Audit.service, servis vhost'u
+ *   <SERVIS>-<ORTAM>.conf) gorulmus ad (denetim bulgusu 2026-12-04: dizin satiri olmayan '<onek>-<app>-<ns>'
+ *   uygulamasinin ad parcasi 'kart-ui' -> 'KART' servis sanilmasin; servis adi uydurulmaz).
+ * Oneksiz ad ('<app>-<ns>.conf', host kipi) servis tasimaz: '' doner (uydurulmaz; Glomo grubu yedegi servisOf'ta).
+ * @param {string} confAd  buyuk harf, '.conf'suz conf_name
+ * @param {string} vhAd    buyuk harf '<app>-<ns>'
+ * @param {Set<string>} bilinenServis  config taramasindaki servis adlari (servisAnahtari ile normalize)
+ */
+function confServisOneki(confAd, vhAd, host, dizinSahip, bilinenServis) {
+  const son = `-${vhAd}`;
+  // Once ad oldugu gibi ('-N' ns'in parcasi olabilir), sonra nginx_ops'un '-N' eki atilmis hali.
+  const govde = [U(confAd), U(confAd).replace(/-\d+$/, '')].find(
+    (g) => g.endsWith(son) && g.length > son.length
+  );
+  if (!govde) {
+    return '';
+  }
+  const onek = govde.slice(0, -son.length);
+  if (onek.includes('-') || dizinSahip.has(`${host}|${govde}`) || sahteServisMi(onek)) {
+    return '';
+  }
+  const s = servisAnahtari(onek);
+  return bilinenServis.has(s) ? s : '';
 }
 
 /**
@@ -829,6 +862,13 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   // ayni 'kart-ui-x-prod.conf'u yazar; nginx yalniz sonuncuyu sunar): o vhost'un trafigi iki
   // uygulamadan hangisinin bilinmez. Uygulamaya cozulemeyen satir da adi isgal eder.
   const dizinSahip = new Map();
+  // BILINEN SERVIS ADLARI (confServisOneki): config taramasindaki servis vhost adlari (filo adi etiketi haric).
+  const bilinenServis = new Set(
+    satirlar('cfg')
+      .filter((r) => RP.all.has(U(r.host)) && !sahteServisMi(r.service))
+      .map((r) => servisAnahtari(r.service))
+      .filter(Boolean)
+  );
   for (const r of satirlar('dir')) {
     const host = U(r.host);
     if (!host || !RP.prodNew.has(host) || !bit(r.conf_exists)) {
@@ -887,6 +927,11 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       !dizinSahip.has(`${host}|${confAd}`);
     const adaylar = confYedek ? [vhAd, confAd] : [vhAd];
     const trafik = dizinTrafigi(host, adaylar, tablolar.trf, tIdx);
+    const confServis = confServisOneki(confAd, vhAd, host, dizinSahip, bilinenServis);
+    const sv = servisOf(confServis, host, RP, dirEtiket(r) || '');
+    if (confServis && !sv.servisKaynak) {
+      sv.servisKaynak = 'conf';
+    }
     bagla(keys, {
       host,
       rol: 'prod-yeni',
@@ -895,7 +940,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       vhost: trafik?.vhost || '',
       location: `${ns}/${app}`,
       status: bit(r.app_deployed) ? 'OK' : 'MISSING_APP',
-      ...servisOf('', host, RP, dirEtiket(r) || ''),
+      ...sv,
       yol: 'dizin',
       esles,
       conf,
@@ -1101,10 +1146,16 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     a.rp = 'tanimli';
     a.rpYol = [...new Set(kendi.map((d) => d.yol))].sort(varsayilanSira);
     // RP SERVISI: yalniz kendi ortaminin tanimlarindan (K3). Ad config'ten gelmediyse (yeni PROD
-    // dizin) yalniz Glomo grubu 'GLOMO' der; diger grupta ad yoktur (uydurulmaz).
+    // dizin) conf_name'in servis onekinden (confServisOneki), o da yoksa yalniz Glomo grubu 'GLOMO' der; diger
+    // grupta ad uydurulmaz. Servis adi cozulemeyen tanim AYRI sayilir (rpServisAdsiz; I57): uygulamanin baska
+    // tanimi servisli olsa da gorunur kalir.
     const servisler = [...new Set(kendi.map((d) => d.servis).filter(Boolean))].sort(varsayilanSira);
     if (servisler.length) {
       a.rpServis = servisler;
+    }
+    const adsiz = kendi.filter((d) => !d.servis).length;
+    if (adsiz) {
+      a.rpServisAdsiz = adsiz;
     }
     // rpHost: pay ve payda KENDI ortaminin hostlari (baska ortamin hostu paya girmez).
     const bulunan = new Set(kendi.map((d) => d.host));
@@ -1318,5 +1369,6 @@ module.exports = {
   ESLES_SIRA,
   KODLAR,
   _servisOf: servisOf,
+  _confServisOneki: confServisOneki,
   _filoOf: filoOf
 };

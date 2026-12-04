@@ -610,11 +610,29 @@ function spaNpDizinOku(hosts) {
   return require('./spa-np-dizin.cjs').oku({ hosts, query, sql });
 }
 
+/**
+ * Internet filolarinin eski PROD sunuculari (I38): glomo <- gocGruplari.glomo.eski; nonglomo <- other.eski EKSI
+ * glomo.eski (yeni filolarla ayni ayrim, filolar.cjs). Ayar okunamazsa listeler bos (karsilastirma 'tanimsiz').
+ */
+function eskiInternetFilolari() {
+  const RP = require('../audit/nginx-hosts.cjs').internetRpHosts();
+  const eskiOf = (id) => RP.groups.find((g) => g.id === id)?.oldHosts || [];
+  const glomo = eskiOf('glomo');
+  const g = new Set(glomo);
+  return { glomo, nonglomo: eskiOf('other').filter((h) => !g.has(h)) };
+}
+
 async function servisEnvanterYaniti(opts = {}) {
   const SE = require('./servis-envanter.cjs');
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const f = require('./filolar.cjs').filolar();
-  const veriler = filoVerileri(f.filolar, 'servis envanteri', { harita: true });
+  // I38: internet filolarinin eski PROD sunuculari (kurum ayari nginx.gocGruplari.<grup>.eski); dokumleri ayni okuyucudan.
+  const eskiFilolar = eskiInternetFilolari();
+  const veriler = filoVerileri(
+    [...f.filolar, { hosts: [...eskiFilolar.glomo, ...eskiFilolar.nonglomo] }],
+    'servis envanteri',
+    { harita: true }
+  );
   const ndOku = opts.ndOku || (() => spaNdOku(opts.fresh));
   const spaHesap = opts.spaHesap || spaHesapPaylas;
   const [ndS, spaS] = await Promise.allSettled([ndOku(), spaHesap()]);
@@ -639,7 +657,8 @@ async function servisEnvanterYaniti(opts = {}) {
     nd,
     nowMs,
     spaApps,
-    kip: kural.kip
+    kip: kural.kip,
+    eskiFilolar
   });
   return {
     ok: true,

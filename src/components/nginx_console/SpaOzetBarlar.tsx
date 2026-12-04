@@ -286,7 +286,7 @@ function InternetHucresi({
             <SayiDugmesi n={rp.olculemedi} etiket="ölçülemedi" onClick={sec('rp-olculemedi')} />
             {rp.servisAdiYok > 0 && (
               <span className="text-[11px]" style={soluk}>
-                {fmtNumber(rp.servisAdiYok)} tanımın servis adı çözülemedi
+                {fmtNumber(rp.servisAdiYok)} uygulamada servis adı çözülemedi
               </span>
             )}
             {rp.cokServis > 0 && (

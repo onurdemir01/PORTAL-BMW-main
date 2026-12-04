@@ -10,6 +10,10 @@
 //                 takvimde yoksa "takvimde yok", okunamazsa "okunamadı". Takvim CSV yükleme ekranı kalktı.
 //   Paket kurulumu  "Nginx'e gelmeyenler (PROD)" bölümü (SpaPaketKurulum), yalnız Admin'e çizilir.
 //
+// 2026-12-04 (P6 / I58): filo başlığında "Tüm filoda birebir aynı" / "N/M uygulama farklı" (satırdaki Eşitlik ile aynı
+// hesap; gizlenen sınıfı farklı uygulamalar da sayılır). Yalnız intranet filosu: Glomo / Saklama vb. servisler burada
+// görünmez (I8).
+//
 // Veri ve kurallar: spaIntranetEnvanterSaf.ts (hücreler Internet sekmesiyle ortak: SpaEnvanterOrtak.tsx).
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
@@ -21,7 +25,7 @@ import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { nginxConsoleApi, type NcServisFilo } from '@/api/nginxConsoleApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { ocpKarari } from './spaUygulamaPaketSaf';
-import { ozetSatiriBul, surumKarari, type OzetBagi } from './spaInternetEnvanterSaf';
+import { filoEsitligi, ozetSatiriBul, surumKarari, type OzetBagi } from './spaInternetEnvanterSaf';
 import * as T from './spaIntranetEnvanterSaf';
 import {
   KararHucre,
@@ -139,6 +143,7 @@ function IntranetEnvanteri() {
       )}
       <FiloGovdesi
         filo={filo}
+        uygulamalar={uygulamalar}
         uygulamaSayisi={uygulamalar.length}
         intranetSayisi={intranet.length}
         sinifDurumu={ozet.durum}
@@ -163,6 +168,7 @@ const SAYI_ETIKETI: Record<OzetDurumu['durum'], string> = {
 
 function FiloGovdesi({
   filo,
+  uygulamalar,
   uygulamaSayisi,
   intranetSayisi,
   sinifDurumu,
@@ -175,6 +181,8 @@ function FiloGovdesi({
   gecis
 }: {
   filo: NcServisFilo | null;
+  /** Filodaki tüm uygulamalar (I58 filo eşitliği gizlenenleri de sayar). */
+  uygulamalar: T.Uygulama[];
   uygulamaSayisi: number;
   intranetSayisi: number;
   /** Ağ sınıfı yalnız özet hazırken bilinir; değilse sayı "intranet SPA" diye yazılmaz. */
@@ -204,6 +212,11 @@ function FiloGovdesi({
     );
   }
   const olculemeyen = filo.sunucular.filter((s) => s.durum !== 'olculdu');
+  // I58: filo düzeyinde tek ibare, satırdaki Eşitlik sütunuyla aynı hesap.
+  const filoEsit = filoEsitligi(
+    uygulamalar.map((u) => T.esitlikBirlesik(u, filo.hosts)),
+    'uygulama'
+  );
   const digerMetni = (Object.keys(T.SINIF_DISI_METNI) as T.SinifDisi[])
     .filter((k) => sayac[k] > 0)
     .map((k) => `${fmtNumber(sayac[k])} ${T.SINIF_DISI_METNI[k]}`)
@@ -216,6 +229,11 @@ function FiloGovdesi({
         </span>{' '}
         <span data-testid="intranet-sayi-etiket">{SAYI_ETIKETI[sinifDurumu]}</span> ·{' '}
         <span className="tabular-nums">{fmtNumber(filo.hosts.length)}</span> sunucu
+        {filoEsit && (
+          <span className="ml-2">
+            <KararHucre k={filoEsit} testId="filo-esitligi" />
+          </span>
+        )}
         {digerSayisi > 0 && (
           <span data-testid="intranet-diger">
             {' '}
@@ -275,11 +293,11 @@ function UygulamaTablosu({
           <Th>Uygulama</Th>
           <Th>Sürüm</Th>
           <Th>Eşitlik</Th>
-          <Th>OpenShift</Th>
+          <Th>OpenShift sürümü</Th>
           <Th align="right">OpenShift'te istek (7 gün)</Th>
           <Th>CORS</Th>
           <Th>NO_CACHE</Th>
-          <Th>Geçiş</Th>
+          <Th>Geçiş (set · tarih · DC)</Th>
         </tr>
       </thead>
       <tbody>

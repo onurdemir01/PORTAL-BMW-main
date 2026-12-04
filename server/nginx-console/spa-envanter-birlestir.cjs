@@ -631,7 +631,12 @@ function satirKur(a, ctx) {
     rp,
     // I22 (2026-12-04): kendi ortaminin internet RP karari ve servisi (spa-rp.cjs; her ortam). Ozet "RP servisinde"
     // bari ve ortam matrisi servis suzgeci; karar yoksa null (olculemedi, 'tanimsiz' DEGIL).
-    rpServis: { durum: a.rp || null, servisler: Array.isArray(a.rpServis) ? [...a.rpServis] : [] }
+    // adsiz (I57): servis adi cozulemeyen kendi ortam tanimi sayisi (0 = hepsi servisli).
+    rpServis: {
+      durum: a.rp || null,
+      servisler: Array.isArray(a.rpServis) ? [...a.rpServis] : [],
+      adsiz: Number(a.rpServisAdsiz) || 0
+    }
   };
   const dns = prod ? dnsKapsamiOf(a, ctx, ns, route) : null;
   const routeIstek = prod ? routeIstegiOf(a, ctx, ns, dns) : null;

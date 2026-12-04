@@ -239,7 +239,8 @@ test('NL8 kablolama: diger ekranlar ayni haritayi okur', () => {
   );
   const rp = oku('server/nginx-console/spa-rp.cjs');
   assert.match(rp, /servisOf\(r\.service, host, RP, cfgEtiket\(r\) \|\| ''\)/);
-  assert.match(rp, /servisOf\('', host, RP, dirEtiket\(r\) \|\| ''\)/);
+  // Dizin tanimi: servis conf_name onekinden (I57, 2026-12-04); etiket yine ayni haritadan gecer.
+  assert.match(rp, /servisOf\(confServis, host, RP, dirEtiket\(r\) \|\| ''\)/);
   const cs = oku('server/ansible/choice-sources.cjs');
   const hosts = cs.slice(cs.indexOf("'nginx-hosts': {"), cs.indexOf("'nginx-services': {"));
   assert.match(hosts, /et\.etiketHaritasi\(\)/);

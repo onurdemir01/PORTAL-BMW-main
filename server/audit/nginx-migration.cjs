@@ -45,7 +45,8 @@ const { SPA_RE } = require('./spa-pattern.cjs');
 // Her cagrida ayardan okunur: ayar dosyasi degisince yeniden baslatma gerekmez. Ayar yoksa listeler bos.
 const GOC_GRUP_TANIMLARI = Object.freeze([
   Object.freeze({ id: 'glomo', label: 'Glomo' }),
-  Object.freeze({ id: 'other', label: 'Openbanking / Saklama / Webforms vb.' })
+  // Glomo disi grup birden cok servisi tasir (her servis ayri; I57, 2026-12-04): etiket servis adi gibi yazilmaz.
+  Object.freeze({ id: 'other', label: 'Glomo dışı' })
 ]);
 
 /** @returns {{ id: string, label: string, oldHosts: string[], newHosts: string[] }[]} */

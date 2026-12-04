@@ -328,6 +328,33 @@ export interface NcServisFilo {
   }[];
   uyarilar: { kod: 'cok_servis'; key: string; servisler: string[] }[];
   servisler: NcServis[];
+  /** I38: yalnız internet filolarında; eski yanıtta yok, Özet ucunda null. */
+  eskiKarsilastirma?: NcEskiKarsilastirma | null;
+}
+/**
+ * I38 (2026-12-04): eski PROD filosunda olup yeni sunucularda eksik location'lar (SPA kuralına bakılmadan; sunucu
+ * servis-envanter.cjs eskiFiloKarsilastir). olculemedi: eski ya da yeni filonun hiçbir sunucusu ölçülemedi (boş liste
+ * "eksik yok" DEĞİL); kismi: bazı sunucular ölçülemedi (liste eksik olabilir); tanimsiz: eski filo kurum ayarında yok.
+ */
+export interface NcEskiKarsilastirma {
+  durum: 'olculdu' | 'kismi' | 'olculemedi' | 'tanimsiz';
+  hosts: string[];
+  olculemeyen: { host: string; durum: string; neden: string | null }[];
+  yeniOlculemeyen: string[];
+  servisler: Record<
+    string,
+    {
+      eskiLocation: number;
+      eksik: {
+        location: string;
+        hedefler: string[];
+        eksikHostlar: string[];
+        eskiHostlar: string[];
+        /** Hedefteki uygulamanın eksik olduğu yeni sunucuda tanımlı olduğu yerler ('@host' = kendi vhost'u; servis adı). */
+        yeniYer?: string[];
+      }[];
+    }
+  >;
 }
 export interface NcServisEnvanter {
   ok: boolean;
@@ -792,7 +819,7 @@ export interface SpaOzetSatir {
   /** Sorumlu ekip (2026-12-04, herkese); eski sunucu yanıtında yok. */
   ekip?: SpaOzetEkip;
   /** I22: kendi ortamının internet RP kararı ve servisleri (spa-rp); karar yoksa durum null. */
-  rpServis?: { durum: NgSpaRp | null; servisler: string[] };
+  rpServis?: { durum: NgSpaRp | null; servisler: string[]; adsiz?: number };
   /**
    * Nginx'te mi (2026-12-04; Özet dağılımıyla AYNI hüküm, sunucu nginxKurulumuOf): PROD deploy'dan, PROD dışı
    * npKurulum + kendi ortamının internet RP tanımından. Ölçülemedi / kapsam dışı "yok" DEĞİL; eski yanıtta yok.
@@ -1361,6 +1388,8 @@ export interface NgSpaApp {
   rpHost?: string;
   /** Tanımın bulunduğu reverse proxy servisi/servisleri (GLOMO, WEBFORMS …; yalnız kendi ortamı). */
   rpServis?: string[];
+  /** I57: kendi ortamındaki tanımlardan servis adı çözülemeyenlerin sayısı (yoksa alan yok). */
+  rpServisAdsiz?: number;
   /** Eşlenik (2026-11-12): tanım, AYNI servisi aynı kurulumda taşıyan taranmış RP sunucularının hepsinde
    *  var mı ('tam') yoksa bazısında yok mu ('eksik'). Yalnız rp = tanımlı. */
   rpEslenik?: 'tam' | 'eksik';
@@ -1514,8 +1543,11 @@ export interface NgSpaRpTanim {
   yol: 'proxy' | 'include' | 'dizin';
   /** Reverse proxy servisi (config'teki servis vhost'u; yoksa sunucu grubu). */
   servis?: string;
-  /** 'grup': ad tanımda yok, sunucu grubundan; 'etiket': Envanter'deki elle etiket (Yerine geç + tek etiket). */
-  servisKaynak?: 'grup' | 'etiket';
+  /**
+   * 'grup': ad tanımda yok, sunucu grubundan; 'etiket': Envanter'deki elle etiket (Yerine geç + tek etiket); 'conf':
+   * yeni PROD dizin tanımının application-confs dosya adındaki servis öneki (I57).
+   */
+  servisKaynak?: 'grup' | 'etiket' | 'conf';
   /** servisKaynak 'etiket' iken tanımın conf.d'deki asıl adı. */
   servisOto?: string;
   esles: string;

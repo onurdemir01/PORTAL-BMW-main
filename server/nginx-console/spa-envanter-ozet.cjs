@@ -2667,7 +2667,8 @@ const RP_ALANI = Object.freeze({
  * I22 (2026-12-04): ortamin internet SPA'larindan kaci kendi ortaminin internet reverse proxy servisinde tanimli
  * ve servis kirilimi (GLOMO, WEBFORMS ...; spa-rp.cjs rpServis). OLCULEMEDI != YOK: RP karari 'tanimli' ya da
  * 'tanimsiz' degilse (olculemedi, uygulanamaz: route sinifi internet degil; karar yok) olculemedi sayilir,
- * 'tanimsiz' DEGIL. Servis adi cozulemeyen tanim ayri (servisAdiYok); birden cok servisteki her serviste sayilir.
+ * 'tanimsiz' DEGIL. Servis adi cozulemeyen tanimi olan uygulama ayri (servisAdiYok; I57: baska tanimi servisli olsa da,
+ * rpServis.adsiz > 0); birden cok servisteki her serviste sayilir.
  * Degismez: tanimli + tanimsiz + kapsamDisi + olculemedi = internet SPA sayisi.
  */
 function internetRpSayaci(satirlar) {
@@ -2689,7 +2690,7 @@ function internetRpSayaci(satirlar) {
       continue;
     }
     const s = r.rpServis.servisler || [];
-    if (!s.length) {
+    if (!s.length || r.rpServis.adsiz > 0) {
       c.servisAdiYok += 1;
     }
     if (s.length > 1) {

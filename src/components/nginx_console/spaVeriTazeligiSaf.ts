@@ -327,7 +327,7 @@ const HARIC_NEDEN: Record<NcFiloBilgisi['haric'][number]['neden'], string> = {
 };
 const filoAdi = (id?: string) => (id ? FILO_ADI[id as keyof typeof FILO_ADI] || id : '?');
 
-/** Üç SPA filosunun (Glomo / Non-Glomo / Intranet) kurum ayarı uyarısı (server/nginx-console/filolar.cjs). */
+/** Üç SPA filosunun (Glomo / Glomo dışı / Intranet) kurum ayarı uyarısı (server/nginx-console/filolar.cjs). */
 export function filoUyariMetni(u: NcFiloBilgisi['uyarilar'][number]): string {
   if (u.kod === 'filo_kesisimi') {
     return `${u.host} birden çok filoda: ${(u.filolar || []).map(filoAdi).join(', ')}`;

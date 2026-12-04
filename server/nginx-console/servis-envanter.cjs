@@ -19,6 +19,8 @@
 // sablonun ic location bloklari (locales.json, ready ...) onu ezmez.
 // KIRIK INCLUDE: dokumde olmayan bir .conf'u (symlink, conf disi dizin) include eden servis o sunucuda
 // tanimi "yok" diyemez: tanimsiz hucre 'olculemedi' olur.
+// LOCATION LISTESI (I38, 2026-12-04): servis vhost'unun TUM giris location'lari (SPA kuralina bakilmadan; proxy_pass,
+// return da) hedefleriyle `locationlar`da; eski PROD filosuyla karsilastirma eskiFiloKarsilastir (asagida).
 //
 // KURALLAR:
 //   payda      : servisin sunucu kumesi FILONUN TUMU (kullanici karari R2). Servis vhost'u olmayan sunucu
@@ -187,9 +189,37 @@ function direktifIsle(metin, ctx, yol, d, derinlik) {
     }
     return;
   }
+  // Location'in hedefi (eski filo karsilastirmasi I38 icin): proxy_pass host'u ya da uygulama dizini.
+  const pp = /^proxy_pass (\S+)$/.exec(metin);
+  if (pp) {
+    d.hedefEkle(ctx, proxyHedefi(pp[1]));
+  }
   for (const m of metin.matchAll(UYG_YOL_RE)) {
     d.kayitEkle(m[1], m[2], ctx);
+    d.hedefEkle(ctx, `${m[1]}/${m[2]}`);
   }
+}
+
+/** proxy_pass argumani -> host (sema, port, yol atilir); bos ise null. */
+function proxyHedefi(arg) {
+  const h = String(arg || '')
+    .replace(/^["']|["']$/g, '')
+    .replace(/^[a-z]+:\/\//i, '')
+    .split('/')[0]
+    .replace(/:\d+$/, '');
+  return h || null;
+}
+
+/**
+ * Location karsilastirma anahtari (I38): '^~' ve '=' onekleri atilir (ayni yol), regex location oldugu gibi kalir.
+ * Adli location (@ad) yol degildir: null.
+ */
+function locationAnahtari(loc) {
+  const s = locNorm(loc);
+  if (!s || s.startsWith('@')) {
+    return null;
+  }
+  return s.replace(/^(\^~|=)\s*/, '');
 }
 
 /** Bir conf dosyasini location baglamiyla gezer; include edilen dosyaya baglam tasinir. */
@@ -219,6 +249,10 @@ function gez(yol, ctx, d, derinlik) {
       // yalniz dista location yokken (host kipi) yol olur.
       const m = /^location (.+)$/.exec(s.metin);
       const dis = yigin.at(-1);
+      if (m && !dis) {
+        // Servis vhost'unun GIRIS location'i: SPA kuralina bakilmadan hepsi kaydedilir (I38).
+        d.locationEkle(ctx.servis, locNorm(m[1]));
+      }
       yigin.push(m && !dis ? locNorm(m[1]) : dis);
     } else if (s.tur === 'kapat') {
       if (yigin.length > 1) {
@@ -265,7 +299,8 @@ function hostKipiMi(vhost, metin) {
  * @param {{prefix?: string, files: Map<string, {content?: string}>|Record<string, string>, tree?: {path: string}[]}} ozet
  * @returns {{ok: boolean, servisler: {servis: string, env: string, vhost: string}[],
  *            kayitlar: Record<string, {servis: string, env: string, vhost: string, location: string|null, include: string|null}[]>,
- *            eksikIcerik: string[], kirikInclude: string[], uyarilar: {kod: string, key: string, servisler: string[]}[]}}
+ *            eksikIcerik: string[], kirikInclude: string[], uyarilar: {kod: string, key: string, servisler: string[]}[],
+ *            locationlar: Record<string, {location: string, hedefler: string[]}[]>}}
  */
 function servisHaritasi(ozet) {
   const prefix = nginxOneki(ozet?.prefix);
@@ -315,6 +350,27 @@ function servisHaritasi(ozet) {
     kirikInclude: new Set(),
     kirikServis: new Map(),
     kapsam: new Map(),
+    // servis -> location -> hedefler (I38: eski filo karsilastirmasi; host kipi ve baglanamayan haric).
+    locs: new Map(),
+    locationEkle(servis, loc) {
+      if (servis === HOST_KIPI || servis === BAGLANAMADI || !locationAnahtari(loc)) {
+        return null;
+      }
+      if (!this.locs.has(servis)) {
+        this.locs.set(servis, new Map());
+      }
+      const m = this.locs.get(servis);
+      if (!m.has(loc)) {
+        m.set(loc, new Set());
+      }
+      return m.get(loc);
+    },
+    hedefEkle(ctx, hedef) {
+      if (!hedef || !ctx.location) {
+        return;
+      }
+      this.locationEkle(ctx.servis, ctx.location)?.add(hedef);
+    },
     kayitEkle(ns, app, ctx) {
       const key = `${ns}/${app}`;
       const k = {
@@ -356,6 +412,12 @@ function servisHaritasi(ozet) {
   for (const s of [...d.kirikServis.keys()].sort(varsayilanSira)) {
     kirikServis[s] = [...d.kirikServis.get(s)].sort(varsayilanSira);
   }
+  const locationlar = {};
+  for (const s of [...d.locs.keys()].sort(varsayilanSira)) {
+    locationlar[s] = [...d.locs.get(s)]
+      .sort((a, b) => varsayilanSira(a[0], b[0]))
+      .map(([location, h]) => ({ location, hedefler: tekilSirali(h) }));
+  }
   // JSON gidis-donus: alt-dizgeler (slice) ham dokum metnini canli tutmasin (index.cjs MEM1 dersi).
   return JSON.parse(
     JSON.stringify({
@@ -366,6 +428,7 @@ function servisHaritasi(ozet) {
       kirikInclude: [...d.kirikInclude].sort(varsayilanSira),
       kirikServis,
       uyarilar,
+      locationlar,
       cors: cn.cors,
       noCache: cn.noCache,
       corsBaslik: cn.corsBaslik
@@ -764,8 +827,151 @@ function filoHesapla(filo, veriler, o) {
       kirikInclude: b.harita ? b.harita.kirikInclude.slice(0, 20) : []
     })),
     uyarilar: [...cokServis.values()].sort((a, b) => varsayilanSira(a.key, b.key)),
-    servisler: adlar.map((s) => servisOzeti(filo, s, anahtar.get(s), ctx))
+    servisler: adlar.map((s) => servisOzeti(filo, s, anahtar.get(s), ctx)),
+    // I38: yalniz internet filolarinda ve eski filo listesi verildiyse (Ozet ucu vermez: alan null).
+    eskiKarsilastirma:
+      INTERNET_FILOLARI.has(filo.id) && o.eskiFilolar
+        ? eskiFiloKarsilastir(o.eskiFilolar[filo.id], hosts, veriler, o.nowMs, o.tazeSaat)
+        : null
   };
+}
+
+// ── Eski filoda olup yeni sunucularda eksik location'lar (I38, 2026-12-04) ──────────────────
+// Kullanici: "SPA kuralina bakilmadan ne kadar location var ve hangileri yeni sunucuda yoksa hepsini goster."
+// Kaynak AYNI Nginx Hub dokumu (servisHaritasi.locationlar: servis vhost'unun giris location'lari, hedefleriyle).
+// Eski filo = kurum ayari nginx.gocGruplari.<grup>.eski (glomo -> glomo; nonglomo -> other EKSI glomo).
+// OLCULEMEDI != YOK: dokumu olmayan / bayat / conf'u okunamayan sunucu karsilastirmaya girmez; eski filonun hicbir
+// sunucusu olculemediyse liste 'olculemedi' (bos liste "eksik yok" DEMEK DEGIL). Yeni sunucuda servis vhost'u hic
+// yoksa o sunucuda location da yoktur (eksik sayilir).
+// YENI YER (denetim bulgusu 2026-12-04): karsilastirma yalniz servis vhost'larinin giris location'larini tasir; uygulamanin
+// kendi vhost'u (HOST_KIPI) ve baska bir location / servis karsilastirmaya girmez. Eksik location'in hedefindeki
+// uygulama (<ns>/<app>) eksik oldugu yeni sunucuda BASKA yerde tanimliysa (kendi vhost'u '@host' ya da baska servis)
+// `yeniYer` o yerleri sayar: location yine eksiktir (servis vhost'unda yol yok), ama uygulama "kurulu degil" sanilmaz.
+
+/** Sunucunun location olcumu: dokum taze ve conf haritasi tam ise olculur (paket bolumu gerekmez). */
+function locationOlcumu(H, v, nowMs, tazeSaat) {
+  if (!v?.ozet) {
+    return { host: H, durum: 'dokum-yok', neden: 'Nginx Hub dökümü yok', harita: null };
+  }
+  const t = v.seenAt ? new Date(v.seenAt).getTime() : Number.NaN;
+  if (!Number.isFinite(t) || (nowMs - t) / 3600000 > tazeSaat) {
+    return { host: H, durum: 'bayat', neden: 'döküm eski ya da zamanı bilinmiyor', harita: null };
+  }
+  if (!v.harita) {
+    return {
+      host: H,
+      durum: 'conf-okunamadi',
+      neden: v.haritaHata || 'conf içeriği okunamadı',
+      harita: null
+    };
+  }
+  if (!v.harita.ok) {
+    return { host: H, durum: 'conf-okunamadi', neden: 'conf içeriği dökümde eksik', harita: null };
+  }
+  return { host: H, durum: 'olculdu', neden: null, harita: v.harita };
+}
+
+/**
+ * SAF: eski filo -> yeni filo location karsilastirmasi.
+ * @returns {{durum: 'olculdu'|'kismi'|'olculemedi'|'tanimsiz', hosts: string[],
+ *            olculemeyen: {host: string, durum: string, neden: string|null}[],
+ *            yeniOlculemeyen: string[],
+ *            servisler: Record<string, {eskiLocation: number,
+ *              eksik: {location: string, hedefler: string[], eksikHostlar: string[], eskiHostlar: string[],
+ *                      yeniYer: string[]}[]}>}}
+ */
+function eskiFiloKarsilastir(eskiHostlar, yeniHostlar, veriler, nowMs, tazeSaat) {
+  const hosts = [...new Set((eskiHostlar || []).map((h) => String(h).toUpperCase()))].sort(
+    varsayilanSira
+  );
+  const olc = (h) => locationOlcumu(h, veriler.get(h), nowMs, tazeSaat);
+  const eski = hosts.map(olc);
+  const yeni = (yeniHostlar || []).map(olc);
+  const olculemeyen = eski
+    .filter((b) => b.durum !== 'olculdu')
+    .map(({ host, durum, neden }) => ({ host, durum, neden }));
+  const yeniOlculen = yeni.filter((b) => b.durum === 'olculdu');
+  const sonuc = {
+    durum: 'olculdu',
+    hosts,
+    olculemeyen,
+    yeniOlculemeyen: yeni.filter((b) => b.durum !== 'olculdu').map((b) => b.host),
+    servisler: {}
+  };
+  if (!hosts.length) {
+    return { ...sonuc, durum: 'tanimsiz' };
+  }
+  const eskiOlculen = eski.filter((b) => b.durum === 'olculdu');
+  if (!eskiOlculen.length || !yeniOlculen.length) {
+    return { ...sonuc, durum: 'olculemedi' };
+  }
+  if (olculemeyen.length || sonuc.yeniOlculemeyen.length) {
+    sonuc.durum = 'kismi';
+  }
+  /** servis -> anahtar -> {location, hedefler, eskiHostlar} */
+  const eskiLoc = new Map();
+  for (const b of eskiOlculen) {
+    for (const [s, liste] of Object.entries(b.harita.locationlar || {})) {
+      if (!eskiLoc.has(s)) {
+        eskiLoc.set(s, new Map());
+      }
+      for (const x of liste) {
+        const k = locationAnahtari(x.location);
+        const m = eskiLoc.get(s);
+        const kayit = m.get(k) || { location: x.location, hedefler: new Set(), eskiHostlar: [] };
+        for (const h of x.hedefler) {
+          kayit.hedefler.add(h);
+        }
+        kayit.eskiHostlar.push(b.host);
+        m.set(k, kayit);
+      }
+    }
+  }
+  const yeniVar = (b, s, k) =>
+    (b.harita.locationlar?.[s] || []).some((x) => locationAnahtari(x.location) === k);
+  // Yeni sunucu -> L(<ns>/<app>) -> tanimli oldugu servisler (HOST_KIPI dahil).
+  const yeniKayit = new Map(
+    yeniOlculen.map((b) => {
+      const m = new Map();
+      for (const [key, ks] of Object.entries(b.harita.kayitlar || {})) {
+        m.set(L(key), new Set(ks.map((x) => x.servis)));
+      }
+      return [b.host, m];
+    })
+  );
+  const yeniYerOf = (hedefler, eksikHostlar) => {
+    const yer = new Set();
+    for (const h of eksikHostlar) {
+      for (const hedef of hedefler) {
+        for (const sv of yeniKayit.get(h)?.get(L(hedef)) || []) {
+          yer.add(sv);
+        }
+      }
+    }
+    return tekilSirali(yer);
+  };
+  for (const s of [...eskiLoc.keys()].sort(varsayilanSira)) {
+    const m = eskiLoc.get(s);
+    const eksik = [];
+    for (const [k, kayit] of [...m].sort((a, b) => varsayilanSira(a[0], b[0]))) {
+      const eksikHostlar = yeniOlculen.filter((b) => !yeniVar(b, s, k)).map((b) => b.host);
+      if (eksikHostlar.length) {
+        const hedefler = tekilSirali(kayit.hedefler);
+        eksik.push({
+          location: kayit.location,
+          hedefler,
+          eksikHostlar,
+          eskiHostlar: tekilSirali(kayit.eskiHostlar),
+          yeniYer: yeniYerOf(
+            hedefler.filter((h) => h.includes('/')),
+            eksikHostlar
+          )
+        });
+      }
+    }
+    sonuc.servisler[s] = { eskiLocation: m.size, eksik };
+  }
+  return sonuc;
 }
 
 /** SPA kesfi satirlari -> L(ns)|L(app) -> uzun route sinifi (Ozet satirKur ile ayni: ag yoksa 'yok'). */
@@ -782,8 +988,9 @@ function routeHaritasi(spaApps) {
  * @param {{filolar: {id: string, label: string, hosts: string[]}[],
  *          veriler: Map<string, {ozet: object|null, seenAt: string|null, harita: object|null, haritaHata?: string}>,
  *          nd: {uygulamalar?: object[], okunamadi?: string|null}, nowMs?: number, tazeSaat?: number,
- *          spaApps?: object[]|null, kip?: string}} g
- *   spaApps: SPA kesfi satirlari (uzun route sinifi 'ag'); kip: kurum ayari kural kipi (gecis | kalici).
+ *          spaApps?: object[]|null, kip?: string, eskiFilolar?: {glomo?: string[], nonglomo?: string[]}}} g
+ *   spaApps: SPA kesfi satirlari (uzun route sinifi 'ag'); kip: kurum ayari kural kipi (gecis | kalici);
+ *   eskiFilolar: internet filosunun eski PROD sunuculari (I38; dokumleri `veriler`de); verilmezse karsilastirma null.
  */
 function servisEnvanterHesapla(g) {
   const nowMs = Number.isFinite(g.nowMs) ? g.nowMs : Date.now();
@@ -796,7 +1003,8 @@ function servisEnvanterHesapla(g) {
     // Tablo bos (saatlik OCP taramasi hic kosmamis): "eslesmedi" degil, olcum yok.
     ndOlcumYok: !g.nd?.okunamadi && !(g.nd?.uygulamalar || []).length,
     routeHarita: routeHaritasi(g.spaApps),
-    kip: g.kip
+    kip: g.kip,
+    eskiFilolar: g.eskiFilolar || null
   };
   return { tazeSaat, filolar: (g.filolar || []).map((f) => filoHesapla(f, g.veriler, o)) };
 }
@@ -810,6 +1018,8 @@ module.exports = {
   ndEsle,
   uygunlukHesapla,
   servisEnvanterHesapla,
+  eskiFiloKarsilastir,
+  locationAnahtari,
   BAGLANAMADI,
   HOST_KIPI
 };

@@ -1,10 +1,14 @@
 // src/components/nginx_console/spaInternetEnvanterSaf.ts — SPA Uygulamaları › Nginx filoları › Internet sekmesinin saf
 // yardımcıları (SpaInternetEnvanter, 2026-12-02 ADIM D).
 //
-// Kullanıcı (2026-12-02): yeni PROD internet filolarında (Glomo, Non-Glomo) her servis için bir sayfa, servis listesi
-// veriden (servis adı conf.d vhost'undan, ortam ve -ARK eki atılmış: sunucu servis-envanter servisAnahtari). Satır:
-// servis vhost'undaki her location; sütunlar Location, Uygulama, Sürüm (sunucu başına), Eşitlik, OpenShift sürümü,
-// İstek (7 gün), CORS, NO_CACHE. Eşitleme düğmesi YOK (yalnız "tüm sunucularda eşit" / "N sunucuda farklı").
+// Kullanıcı (2026-12-02): yeni PROD internet filolarında her servis için bir sayfa, servis listesi veriden (servis adı
+// conf.d vhost'undan, ortam ve -ARK eki atılmış: sunucu servis-envanter servisAnahtari). Satır: servis vhost'undaki her
+// location; sütunlar Location, Uygulama, Sürüm (sunucu başına), Eşitlik, OpenShift sürümü, İstek (7 gün), CORS,
+// NO_CACHE. Eşitleme düğmesi bu sekmede yok (yalnız "tüm sunucularda eşit" / "N sunucuda farklı").
+// 2026-12-04 (P5 / I57 / I51 / I38 / I58): iki filo tek sekme sırasında (internetSayfalari; filo adı yazılmaz), servis
+// adı çözülemeyenler ayrı sayfa (internetServisAnahtari); ağ sınıfı (sinifKarari) ve passthrough isteği
+// (passthroughKarari); eski filoda olup yeni sunucularda eksik location'lar (EksikListesi); filo eşitliği
+// (filoEsitligi, satır Eşitlik'iyle aynı hesap).
 //
 // Veri: GET /spa-discovery/envanter/servis (tanım, paket sürümü, CORS, NO_CACHE; sunucu servis-envanter.cjs +
 // cors-nocache.cjs) ve GET /spa-discovery/envanter/ozet (OpenShift sürümü `ocpSurum`, istek `trafik.rpIstek`:
@@ -13,6 +17,7 @@
 // Ürün kuralı: ölçülmeyen / okunamayan / kapsam dışı hiçbir hücre "0", "yok", "eşit" yazmaz.
 import type {
   NcCorsHucre,
+  NcEskiKarsilastirma,
   NcFiloOzetiOf,
   NcNoCacheHucre,
   NcServisEnvanter,
@@ -60,25 +65,92 @@ export function servisAdi(s: string): string {
   if (s === '?') {
     return 'Servise bağlanamayan';
   }
+  if (s === SERVIS_COZULEMEDI) {
+    return 'Servis adı çözülemedi';
+  }
   return s;
 }
 
+/** Servis adı tanımdan çözülemeyen internet tanımlarının sayfası (I57). */
+export const SERVIS_COZULEMEDI = '?servis';
+
+/**
+ * Internet tanımının servisi (I57, 2026-12-04): servis vhost'u (conf.d/<SERVİS>-<ORTAM>.conf) kendi adıyla. Özel kovalar
+ * (kendi vhost'u '@host', servise bağlanamayan '?'): Glomo filosunda GLOMO'dur (kurum ayarı: Glomo filosu yalnız Glomo'yu
+ * taşır; RP servisi spa-rp servisOf grup yedeğiyle aynı kural); Glomo dışı filoda servis bilinmez: uydurulmaz, "Servis
+ * adı çözülemedi" sayfasında ayrı görünür. Satırın kaynağı (kendi vhost'u / servise bağlanamadı) ayrıca yazılır.
+ */
+export function internetServisAnahtari(filo: string, servis: string): string {
+  if (servis !== '@host' && servis !== '?') {
+    return servis;
+  }
+  return filo === 'glomo' ? 'GLOMO' : SERVIS_COZULEMEDI;
+}
+
+/** Özel kovadan gelen tanımın kaynak notu (Internet satırı ve Uygulamalar Nginx hücresi aynı metin). */
+export function kaynakNotu(servis: string): string | null {
+  if (servis === '@host') {
+    return "kendi vhost'u";
+  }
+  return servis === '?' ? 'servise bağlanamadı' : null;
+}
+
+/** Satırın servis kaynağı notu (özel kovadan gelen satır; normal servis vhost'u null). */
+export type SatirKaynagi = 'kendi-vhost' | 'baglanamadi' | null;
+
 export interface Satir {
-  /** Satır anahtarı (servis + location + uygulama). */
+  /** Satır anahtarı (filo + servis + location + uygulama). */
   id: string;
   location: string | null;
   r: NcServisSatiri;
+  filo: InternetFilo;
+  /** Satırın filosunun sunucuları (eşitlik ve sürüm bunlara göre). */
+  hostlar: string[];
+  kaynak: SatirKaynagi;
 }
+
+/**
+ * I38 satırı: eski filodaki location, hedefi ve eksik olduğu yeni sunucular (tumunde: ölçülen hepsinde eksik). yeniYer:
+ * hedefteki uygulama eksik olduğu yeni sunucuda başka yerde tanımlı (kendi vhost'u '@host' ya da servis adı); location
+ * yine eksik, ama uygulama "kurulu değil" sanılmaz.
+ */
+export interface EksikSatir {
+  location: string;
+  hedefler: string[];
+  eksikHostlar: string[];
+  tumunde: boolean;
+  yeniYer: string[];
+}
+
+/** I38: eski filoda olup yeni sunucularda eksik location listesi (sayfa başına). */
+export type EksikListesi =
+  | { durum: 'uygulanamaz' }
+  | { durum: 'olculemedi'; ipucu: string }
+  | { durum: 'tanimsiz' }
+  | {
+      durum: 'olculdu' | 'kismi';
+      eskiLocation: number;
+      satirlar: EksikSatir[];
+      /** Ölçülemeyen eski / yeni sunucular (kismi iken liste eksik olabilir). */
+      olculemeyen: string[];
+    };
+
 export interface Sayfa {
   id: string;
-  filo: InternetFilo;
   servis: string;
   ad: string;
+  filolar: InternetFilo[];
+  /** Sayfadaki filoların sunucuları (birleşim). */
   hostlar: string[];
   /** Taze ölçülemeyen sunucular (dökümü yok / bayat / conf okunamadı). */
   olculemeyen: { host: string; neden: string | null }[];
+  /** I14: sekme başlığındaki sayı (tekil location). */
+  locationSayisi: number;
+  /** Servis (ya da özel kova) sayfanın yeni filolarında ölçülen bir sunucuda var (yalnız eski filodan gelen sayfa: false). */
+  yeniVar: boolean;
   uygulamaSayisi: number;
   satirlar: Satir[];
+  eksik: EksikListesi;
 }
 
 /** Uygulamanın location'ları (tanımlı hücrelerden, tekil, sıralı). Hiçbiri yoksa [null]. */
@@ -97,40 +169,177 @@ function locationlar(r: NcServisSatiri): (string | null)[] {
   return l.length ? l : [null];
 }
 
-/** Filonun servis sayfaları (servis sırası sunucudan: özel kovalar sonda). */
-export function filoSayfalari(f: NcServisFilo): Sayfa[] {
-  const olculemeyen = f.sunucular
-    .filter((s) => s.durum !== 'olculdu')
-    .map((s) => ({ host: s.host, neden: s.neden }));
-  return f.servisler.map((s) => {
-    const satirlar: Satir[] = [];
-    for (const r of s.uygulamalar) {
-      for (const l of locationlar(r)) {
-        satirlar.push({ id: `${s.servis}|${l ?? '-'}|${r.key}`, location: l, r });
-      }
-    }
-    satirlar.sort(
-      (a, b) =>
-        (a.location ?? '~').localeCompare(b.location ?? '~') || a.r.key.localeCompare(b.r.key)
-    );
-    return {
-      id: `${f.id}:${s.servis}`,
-      filo: f.id as InternetFilo,
-      servis: s.servis,
-      ad: servisAdi(s.servis),
-      hostlar: f.hosts,
-      olculemeyen,
-      uygulamaSayisi: s.uygulamalar.length,
-      satirlar
-    };
-  });
-}
-
 /** Yanıt -> internet filoları (sırası INTERNET_FILOLARI). Yanıtta olmayan filo yer almaz. */
 export function internetFilolari(d: NcServisEnvanter): NcServisFilo[] {
   return INTERNET_FILOLARI.map((id) => d.filolar.find((f) => f.id === id)).filter(
     (f): f is NcServisFilo => !!f
   );
+}
+
+/** I38 listesi: sayfanın filolarındaki eski filo karşılaştırmalarının birleşimi. */
+function eksikListesi(servis: string, filolar: readonly NcServisFilo[]): EksikListesi {
+  if (servis === SERVIS_COZULEMEDI) {
+    return { durum: 'uygulanamaz' };
+  }
+  if (filolar.some((f) => !f.eskiKarsilastirma)) {
+    return {
+      durum: 'olculemedi',
+      ipucu: 'Eski filo karşılaştırması yanıtta yok (sunucu sürümü eski olabilir).'
+    };
+  }
+  const tam = filolar
+    .map((f) => ({ f, k: f.eskiKarsilastirma as NcEskiKarsilastirma }))
+    .filter((x) => x.k.durum !== 'tanimsiz');
+  if (!tam.length) {
+    return { durum: 'tanimsiz' };
+  }
+  const olcmeyen = tam.find((x) => x.k.durum === 'olculemedi')?.k;
+  if (olcmeyen) {
+    const liste = [
+      ...olcmeyen.olculemeyen.map((o) => `${o.host}: ${o.neden || o.durum}`),
+      ...olcmeyen.yeniOlculemeyen
+    ];
+    return {
+      durum: 'olculemedi',
+      ipucu: liste.length
+        ? `Ölçülemeyen sunucu: ${liste.join('; ')}`
+        : 'Eski ya da yeni filonun hiçbir sunucusu ölçülemedi.'
+    };
+  }
+  // İki filo aynı servisi eski listesinde taşıyabilir: aynı location tek satır (sunucular ve yerler birleşir; "hepsinde"
+  // yalnız her filoda hepsinde eksikse).
+  const birlesik = new Map<string, EksikSatir>();
+  let eskiLocation = 0;
+  const olculemeyen = new Set<string>();
+  const tekil = (l: readonly string[]) => [...new Set(l)].sort((a, b) => a.localeCompare(b));
+  for (const { f, k } of tam) {
+    const olculen = f.hosts.filter((h) => !k.yeniOlculemeyen.includes(h)).length;
+    for (const h of [...k.olculemeyen.map((o) => o.host), ...k.yeniOlculemeyen]) {
+      olculemeyen.add(h);
+    }
+    const sv = k.servisler[servis];
+    if (!sv) {
+      continue;
+    }
+    eskiLocation += sv.eskiLocation;
+    for (const x of sv.eksik) {
+      const yeni: EksikSatir = {
+        location: x.location,
+        hedefler: x.hedefler,
+        eksikHostlar: x.eksikHostlar,
+        tumunde: x.eksikHostlar.length >= olculen,
+        yeniYer: x.yeniYer || []
+      };
+      const o = birlesik.get(x.location);
+      birlesik.set(
+        x.location,
+        o
+          ? {
+              location: x.location,
+              hedefler: tekil([...o.hedefler, ...yeni.hedefler]),
+              eksikHostlar: tekil([...o.eksikHostlar, ...yeni.eksikHostlar]),
+              tumunde: o.tumunde && yeni.tumunde,
+              yeniYer: tekil([...o.yeniYer, ...yeni.yeniYer])
+            }
+          : yeni
+      );
+    }
+  }
+  const satirlar = [...birlesik.values()].sort((a, b) => a.location.localeCompare(b.location));
+  return {
+    durum: tam.some((x) => x.k.durum === 'kismi') ? 'kismi' : 'olculdu',
+    eskiLocation,
+    satirlar,
+    olculemeyen: [...olculemeyen].sort((a, b) => a.localeCompare(b))
+  };
+}
+
+/**
+ * Internet servis sayfaları (P5 / I57, 2026-12-04): iki internet filosu (Glomo, Glomo dışı) tek sekme sırasında; her
+ * servis ayrı sayfa (servis adı veriden). Sıra: GLOMO, öteki servisler (ada göre), "Servis adı çözülemedi" sonda.
+ * Yalnız eski filoda olan servis de sayfa olur (I38: tüm location'ları yeni sunucularda eksik).
+ */
+export function internetSayfalari(d: NcServisEnvanter): Sayfa[] {
+  const filolar = internetFilolari(d);
+  const m = new Map<
+    string,
+    { satirlar: Satir[]; filolar: Set<NcServisFilo>; uyg: Set<string>; yeniVar: boolean }
+  >();
+  const sayfa = (servis: string) => {
+    let x = m.get(servis);
+    if (!x) {
+      x = { satirlar: [], filolar: new Set(), uyg: new Set(), yeniVar: false };
+      m.set(servis, x);
+    }
+    return x;
+  };
+  for (const f of filolar) {
+    const filo = f.id as InternetFilo;
+    for (const s of f.servisler) {
+      const servis = internetServisAnahtari(filo, s.servis);
+      const x = sayfa(servis);
+      x.filolar.add(f);
+      x.yeniVar = true;
+      let kaynak: SatirKaynagi = null;
+      if (s.servis === '@host') {
+        kaynak = 'kendi-vhost';
+      } else if (s.servis === '?') {
+        kaynak = 'baglanamadi';
+      }
+      for (const r of s.uygulamalar) {
+        x.uyg.add(`${filo}|${r.key}`);
+        for (const l of locationlar(r)) {
+          x.satirlar.push({
+            id: `${filo}|${s.servis}|${l ?? '-'}|${r.key}`,
+            location: l,
+            r,
+            filo,
+            hostlar: f.hosts,
+            kaynak
+          });
+        }
+      }
+    }
+    for (const servis of Object.keys(f.eskiKarsilastirma?.servisler || {})) {
+      sayfa(servis).filolar.add(f);
+    }
+  }
+  const sira = (s: string) => {
+    if (s === 'GLOMO') {
+      return 0;
+    }
+    return s === SERVIS_COZULEMEDI ? 2 : 1;
+  };
+  return [...m.keys()]
+    .sort((a, b) => sira(a) - sira(b) || a.localeCompare(b))
+    .map((servis) => {
+      const x = m.get(servis)!;
+      const fl = filolar.filter((f) => x.filolar.has(f));
+      x.satirlar.sort(
+        (a, b) =>
+          (a.location ?? '~').localeCompare(b.location ?? '~') ||
+          a.r.key.localeCompare(b.r.key) ||
+          a.filo.localeCompare(b.filo)
+      );
+      const hostlar = [...new Set(fl.flatMap((f) => f.hosts))];
+      return {
+        id: servis,
+        servis,
+        ad: servisAdi(servis),
+        filolar: fl.map((f) => f.id as InternetFilo),
+        hostlar,
+        olculemeyen: fl.flatMap((f) =>
+          f.sunucular
+            .filter((s) => s.durum !== 'olculdu')
+            .map((s) => ({ host: s.host, neden: s.neden }))
+        ),
+        locationSayisi: new Set(x.satirlar.map((s) => s.location).filter(Boolean)).size,
+        yeniVar: x.yeniVar,
+        uygulamaSayisi: x.uyg.size,
+        satirlar: x.satirlar,
+        eksik: eksikListesi(servis, fl)
+      };
+    });
 }
 
 // ── Sürüm ve eşitlik ────────────────────────────────────────────────────────────────────
@@ -498,5 +707,207 @@ export function istekTekrarKarari(ilkLocation: string | null): Karar {
     metin: 'aynı uygulama',
     soluk: true,
     ipucu: `İstek uygulamanın toplamıdır; ${ilkLocation ?? 'ilk'} satırında yazıldı (location başına ayrı sayı yok).`
+  });
+}
+
+// ── Filo düzeyinde eşitlik (I58) ─────────────────────────────────────────────────────────────
+
+/**
+ * Servis / filo düzeyinde tek ibare (I58): satırların eşitlik kararlarından (satır hücresiyle AYNI hesap, ayrı
+ * kural yok). Bir satır farklıysa "N/M <birim> farklı"; farklı yok ama ölçülemeyen varsa ölçülemedi ("birebir aynı"
+ * DENMEZ); hepsi eşitse "Tüm filoda birebir aynı". Satır yoksa null.
+ */
+export function filoEsitligi(kararlar: readonly Karar[], birim: string): Karar | null {
+  if (!kararlar.length) {
+    return null;
+  }
+  const n = kararlar.length;
+  const farkli = kararlar.filter((k) => k.ton === 'kotu').length;
+  const olcum = kararlar.filter((k) => k.olcum).length;
+  const olcumNotu = olcum ? `\n${fmtNumber(olcum)} ${birim} ölçülemedi.` : '';
+  if (farkli) {
+    return karar({
+      metin: `${fmtNumber(farkli)}/${fmtNumber(n)} ${birim} farklı`,
+      ton: 'kotu',
+      ipucu: `Sürümü, içeriği ya da tanımı filonun her sunucusunda aynı olmayan ${birim} sayısı (satırdaki Eşitlik sütunu).${olcumNotu}`
+    });
+  }
+  if (olcum) {
+    return olculemedi(
+      `${fmtNumber(olcum)}/${fmtNumber(n)} ${birim} her sunucuda ölçülemedi; ölçülenler aynı, ama "birebir aynı" denmez.`,
+      `${fmtNumber(olcum)} ${birim} ölçülemedi`
+    );
+  }
+  return karar({
+    metin: 'Tüm filoda birebir aynı',
+    ton: 'iyi',
+    ipucu: `${fmtNumber(n)} ${birim}: her sunucuda aynı sürüm, içerik ve tanım.`
+  });
+}
+
+/** Location kararı: o location'daki satırların en kötüsü (farklı > ölçülemedi > eşit). */
+function enKotu(kararlar: readonly Karar[]): Karar {
+  return kararlar.find((k) => k.ton === 'kotu') || kararlar.find((k) => k.olcum) || kararlar[0];
+}
+
+/**
+ * Internet servis sayfasının I58 ibaresi: birim sekme başlığındaki gibi TEKİL location (aynı location'daki birden çok
+ * uygulama bir kez; location farklı sayılır, satırlarından biri farklıysa). Location'ı olmayan satırlar (kendi
+ * vhost'u, servise bağlanamayan) ayrı birimle sayılır ("location'sız tanım"); hiçbiri ölçülemeyen ya da farklıyken
+ * "birebir aynı" denmez. Satır yoksa null.
+ */
+export function locationEsitligi(
+  satirlar: readonly { location: string | null; esitlik: Karar }[]
+): Karar | null {
+  const loc = new Map<string, Karar[]>();
+  const yersiz: Karar[] = [];
+  for (const s of satirlar) {
+    if (s.location == null) {
+      yersiz.push(s.esitlik);
+    } else {
+      loc.set(s.location, [...(loc.get(s.location) || []), s.esitlik]);
+    }
+  }
+  const parcalar = [
+    filoEsitligi([...loc.values()].map(enKotu), 'location'),
+    filoEsitligi(yersiz, "location'sız tanım")
+  ].filter((k): k is Karar => !!k);
+  if (parcalar.length < 2) {
+    return parcalar[0] || null;
+  }
+  const kotu = parcalar.filter((k) => k.ton === 'kotu');
+  const olcum = parcalar.filter((k) => k.ton !== 'kotu' && k.olcum);
+  const ipucu = parcalar.map((k) => k.ipucu).join('\n');
+  if (kotu.length) {
+    return karar({ metin: kotu.map((k) => k.metin).join(' · '), ton: 'kotu', ipucu });
+  }
+  if (olcum.length) {
+    return karar({
+      metin: olcum.map((k) => k.metin).join(' · '),
+      ton: 'uyari',
+      olcum: true,
+      ipucu
+    });
+  }
+  return karar({ metin: 'Tüm filoda birebir aynı', ton: 'iyi', ipucu });
+}
+
+// ── Ağ sınıfı ve passthrough isteği (I51) ─────────────────────────────────────────────────────
+
+/**
+ * Uygulamanın ağ sınıfı (özet satırı `agSinifi`, networkDomain kazanır; Uygulamalar ile aynı). Internet filosunda
+ * intranet sınıflı uygulama olmamalı (I51): kırmızı. networkDomain beyanı olmadığı için internet sayılan ya da route'tan
+ * sınıflanan uyarı; ölçülemedi "internet" yazmaz.
+ */
+export function sinifKarari(b: OzetBagi): Karar {
+  if (b.durum === 'yukleniyor') {
+    return karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' });
+  }
+  if (b.durum === 'hata') {
+    return olculemedi(`SPA özeti okunamadı: ${b.sebep}`, 'sınıf ölçülemedi');
+  }
+  if (b.durum === 'satir-yok' || !b.satir.agSinifi) {
+    return olculemedi('Uygulama SPA özetinde yok; sınıfı bilinmiyor.', 'sınıf ölçülemedi');
+  }
+  const a = b.satir.agSinifi;
+  const u = b.satir.sinif?.uyumsuzluk;
+  const celiski = u ? `\nnetworkDomain (${u.nd}) ile route sınıfı (${u.route}) çelişiyor.` : '';
+  if (a.deger === 'olculemedi') {
+    return olculemedi(`Ağ sınıfı ölçülemedi${a.sebep ? `: ${a.sebep}` : ''}.`, 'sınıf ölçülemedi');
+  }
+  if (a.deger === 'intranet') {
+    return karar({
+      metin: 'intranet',
+      ton: 'kotu',
+      ipucu: `Intranet uygulaması internet Nginx filosunda olmamalı (${a.kaynak === 'route' ? 'route sınıfı' : 'networkDomain'}: intranet).${celiski}`
+    });
+  }
+  if (a.kaynak === 'nd-varsayilan') {
+    return karar({
+      metin: 'internet (beyan yok)',
+      ton: 'uyari',
+      ipucu: `networkDomain beyanı yok; kural gereği internet sayıldı.${celiski}`
+    });
+  }
+  if (a.kaynak === 'route') {
+    return karar({
+      metin: 'internet (route)',
+      ton: 'uyari',
+      ipucu: `networkDomain kullanılamadı; sınıf uzun route'tan.${celiski}`
+    });
+  }
+  return karar({
+    metin: 'internet',
+    soluk: !celiski,
+    ton: celiski ? 'uyari' : null,
+    ipucu: `networkDomain: internet.${celiski}`
+  });
+}
+
+/**
+ * OpenShift passthrough route'undan istek (I51, son 7 gün): Nginx'e alınmış internet SPA'sı passthrough route'undan
+ * istek almamalı. Kaynak özet satırı: `route.passthrough` (uzun passthrough route sayısı) ve route düzeyi istek
+ * (`trafik.route`: ilgili route'lar; passthroughVar = istek / bağlantı alan passthrough route). Ölçülemeyen ilgili
+ * route varken "almıyor" DENMEZ; passthrough route'u yoksa soru yok (soluk).
+ */
+export function passthroughKarari(b: OzetBagi): Karar {
+  if (b.durum === 'yukleniyor') {
+    return karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' });
+  }
+  if (b.durum === 'hata') {
+    return olculemedi(`SPA özeti okunamadı: ${b.sebep}`);
+  }
+  if (b.durum === 'satir-yok') {
+    return olculemedi('Uygulama SPA özetinde yok; route bilgisi okunamadı.');
+  }
+  const s = b.satir;
+  if (s.ortam !== 'prod') {
+    return karar({
+      metin: 'kapsam dışı',
+      soluk: true,
+      ipucu: 'Route trafiği yalnız PROD için ölçülür.'
+    });
+  }
+  const n = s.route?.passthrough;
+  if (n == null) {
+    return olculemedi('Uygulamanın route bilgisi yok.');
+  }
+  if (n === 0) {
+    return karar({
+      metin: 'passthrough yok',
+      soluk: true,
+      ipucu: "Uygulamanın uzun passthrough route'u yok; OpenShift'ten passthrough ile istek alamaz."
+    });
+  }
+  const t = s.trafik?.route;
+  const not = `\n${fmtNumber(n)} passthrough route (OpenShift router, son 7 gün; bağlantı da istek sayılır).`;
+  if (!t?.durum) {
+    return olculemedi(`Route trafiği ölçülmedi.${not}`);
+  }
+  if (t.passthroughVar > 0) {
+    const sayi = t.req7 == null ? '' : `\nİlgili route'ların toplamı: ${fmtNumber(t.req7)} istek.`;
+    return karar({
+      metin: `istek alıyor (${fmtNumber(t.passthroughVar)}/${fmtNumber(n)})`,
+      ton: 'kotu',
+      ipucu: `${fmtNumber(t.passthroughVar)} passthrough route istek ya da bağlantı aldı: trafik hâlâ OpenShift'ten geliyor.${sayi}${not}`
+    });
+  }
+  if (t.olculemedi > 0) {
+    return olculemedi(
+      `${fmtNumber(t.olculemedi)} ilgili route ölçülemedi; passthrough'tan istek olup olmadığı bilinmiyor.${not}`
+    );
+  }
+  if (t.olculenGun != null && t.olculenGun < 7) {
+    return karar({
+      metin: 'kısmi',
+      ton: 'uyari',
+      olcum: true,
+      ipucu: `Ölçülen ${fmtNumber(t.olculenGun)} günde istek görülmedi; 7 gün için "almıyor" denmez.${not}`
+    });
+  }
+  return karar({
+    metin: 'istek almıyor',
+    ton: 'iyi',
+    ipucu: `Passthrough route'ları ölçüldü; son 7 günde istek yok.${not}`
   });
 }

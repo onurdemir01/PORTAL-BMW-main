@@ -110,7 +110,8 @@
 //   EB47 Ozet dagiliminin 2026-12-04 alanlari (Q5 / I6 / I12 / I22): ortam basina uygulama (SPA payinin paydasi),
 //        SPA olup olmadigi olculemeyen, route'suz; yarim kurulum (kismi; PROD deploy kismi, PROD disi taranan bir
 //        sunucuda yok, olculemeyen sunucu eksik SAYILMAZ); internet RP sayaci (tanimli / tanimsiz / olculemedi /
-//        kapsam disi + servis kirilimi; karar yoksa olculemedi, 'tanimsiz' DEGIL); liste satiri rpServis tasir
+//        kapsam disi + servis kirilimi; karar yoksa olculemedi, 'tanimsiz' DEGIL); liste satiri rpServis tasir;
+//        servis adi cozulemeyen tanimi olan uygulama baska tanimi servisli olsa da servisAdiYok (I57, rpServis.adsiz)
 //   EB48 ortam matrisi (spa-matris.cjs; I5 / I25): satir = namespace tabani + uygulama (ortamlar birlesir), hucre =
 //        Nginx hukmu + sunucu basina H / A / C; PROD A dokumden ('bos' dosya 0), PROD H olculmuyor (null), dokumsuz
 //        sunucu null ('yok' DEGIL); PROD disi dizin taramasi (taranmamis sunucu null); sorunlu kurali; suzgec
@@ -3428,6 +3429,16 @@ test('EB47 Ozet dagilimi: uygulama / SPA payi, route suz, yarim kurulum, interne
     a.application === 'bilgi-ui' ? { ...a, rp: 'tanimli', rpServis: ['GLOMO', 'WEBFORMS'] } : a
   );
   const h = B.ozetKur(g);
+  // I57: servis adi cozulemeyen tanimi olan uygulama, baska tanimi servisli olsa da servisAdiYok'ta gorunur.
+  const g2 = npGirdi();
+  g2.spa.apps = g2.spa.apps.map((a) =>
+    a.application === 'bilgi-ui'
+      ? { ...a, rp: 'tanimli', rpServis: ['GLOMO'], rpServisAdsiz: 1 }
+      : a
+  );
+  const rp2 = B.ozetKur(g2).yanit.dagilim.ortamlar.find((o) => o.ortam === 'test').internetRp;
+  assert.deepEqual([rp2.tanimli, rp2.servisler, rp2.servisAdiYok], [1, { GLOMO: 1 }, 1]);
+  assert.equal(satirOf(B.ozetKur(g2).yanit, 'bilgi-test').rpServis.adsiz, 1);
   const d = h.yanit.dagilim;
   const test_ = d.ortamlar.find((o) => o.ortam === 'test');
   const prod = d.ortamlar.find((o) => o.ortam === 'prod');
@@ -3448,14 +3459,18 @@ test('EB47 Ozet dagilimi: uygulama / SPA payi, route suz, yarim kurulum, interne
   const rp = test_.internetRp;
   assert.equal(rp.toplam, test_.internet.toplam);
   assert.equal(rp.tanimli + rp.tanimsiz + rp.kapsamDisi + rp.olculemedi, rp.toplam);
-  assert.deepEqual([rp.tanimli, rp.servisler, rp.cokServis], [1, { GLOMO: 1, WEBFORMS: 1 }, 1]);
+  assert.deepEqual(
+    [rp.tanimli, rp.servisler, rp.cokServis, rp.servisAdiYok],
+    [1, { GLOMO: 1, WEBFORMS: 1 }, 1, 0]
+  );
   const dev = d.ortamlar.find((o) => o.ortam === 'dev');
   assert.equal(dev.internetRp.olculemedi, 1, 'RP karari olmayan internet SPA tanimsiz sayildi');
   assert.equal(dev.internetRp.tanimsiz, 0);
   // Satir rpServis tasir (Ozet tiklanir liste ayni kurali istemcide uygular).
   assert.deepEqual(satirOf(h.yanit, 'bilgi-test').rpServis, {
     durum: 'tanimli',
-    servisler: ['GLOMO', 'WEBFORMS']
+    servisler: ['GLOMO', 'WEBFORMS'],
+    adsiz: 0
   });
   assert.equal(satirOf(h.yanit, 'kayit-dev').rpServis.durum, 'uygulanamaz');
   // Kapsam disi ortam: yeni alanlar da null (0 DEGIL).

@@ -39,6 +39,14 @@
 //        argumani locNorm sonrasi tek bosluktan sonra okunur
 //   SE21 eski .gz/.br (paket ayni): satir sikistirmaBayat ile sunucu adlarini tasir (Nginx filolari > Internet
 //        "N sunucuda sikistirma eski"; olculemedi denmez)
+//   SE23 servisHaritasi.locationlar: servis vhost'unun giris location'lari SPA kuralina bakilmadan (proxy_pass,
+//        return da), hedefleriyle; host kipi vhost'u ve adli location (@ad) girmez
+//   SE24 I38 eski filo karsilastirmasi: eski filoda olup yeni sunucularda eksik location'lar ('^~' / '=' onekleri
+//        ayni yol); eski sunucusu olculemeyen 'kismi', hicbiri olculemeyen 'olculemedi' (bos liste "yok" degil),
+//        eski liste yoksa 'tanimsiz'; yalniz internet filolarinda ve eski liste verildiyse; uctan uca SE11
+//   SE25 I38 yeni yer (denetim bulgusu 2026-12-04): eksik location'in uygulamasi yeni sunucuda kendi vhost'unda
+//        (host kipi) ya da baska servis / location'da tanimliysa yeniYer o yerleri sayar (location yine eksik);
+//        hedefi uygulama olmayan (proxy_pass) ya da hicbir yerde olmayan uygulamada yeniYer bos
 'use strict';
 
 const { test } = require('node:test');
@@ -557,6 +565,10 @@ test('SE11 uctan uca: dokumler + sahte ND / SPA -> Servisler ucu yaniti', async 
   const g = r.filolar.find((f) => f.id === 'glomo');
   const wf = g.servisler.find((s) => s.servis === 'WEBFORMS');
   assert.equal(wf.hukum, 'olculemedi', 'dokumsuz sunucu varken esit denmez');
+  // I38: eski Glomo sunucularinin dokumu yok -> karsilastirma olculemedi (eksik location "yok" denmez).
+  assert.equal(g.eskiKarsilastirma.durum, 'olculemedi');
+  assert.ok(g.eskiKarsilastirma.hosts.length > 0, 'eski filo listesi kurum ayarindan okunmadi');
+  assert.equal(r.filolar.find((f) => f.id === 'intranet').eskiKarsilastirma, null);
   const wfA = wf.uygulamalar.find((x) => x.key === 'ns-prod/wf-a');
   assert.equal(wfA.hucreler[glomo.at(-1)].tanim, 'olculemedi');
   assert.equal(wfA.hucreler[glomo[0]].tanim, 'var');
@@ -952,4 +964,175 @@ test('SE21 eski .gz/.br: satir sikistirmaBayat sunucu adlarini tasir', () => {
   assert.equal(r.varyantlar.length, 1);
   assert.deepEqual(r.sikistirmaBayat, ['ORNGXP41']);
   assert.deepEqual(satirOf(fl, 'WEBFORMS', 'ns-prod/wf-b').sikistirmaBayat, []);
+});
+
+test('SE23 servisHaritasi.locationlar: SPA kuralina bakilmadan giris location lari ve hedefleri', () => {
+  const files = {
+    [`${P}/conf.d/WEBFORMS-PROD.conf`]: [
+      'server {',
+      '  location /wf-a/ { include ' +
+        P +
+        '/conf.d/application-confs/webforms-wf-a-ns-prod.conf; }',
+      '  location ^~ /eski/ { proxy_pass https://eski-ui-ns-prod.apps.ornek.invalid:443/x; }',
+      '  location = /saglik { return 200; }',
+      '  location @yedek { return 404; }',
+      '}'
+    ].join('\n'),
+    [`${P}/conf.d/application-confs/webforms-wf-a-ns-prod.conf`]: appConf('ns-prod', 'wf-a'),
+    [`${P}/conf.d/wf-h-ns-prod.conf`]: `server {\n  location / { alias ${P}/applications/ns-prod/wf-h/; }\n}`
+  };
+  const h = SE.servisHaritasi(ozetOf(files));
+  assert.deepEqual(h.locationlar, {
+    WEBFORMS: [
+      { location: '/wf-a/', hedefler: ['ns-prod/wf-a'] },
+      { location: '= /saglik', hedefler: [] },
+      { location: '^~ /eski/', hedefler: ['eski-ui-ns-prod.apps.ornek.invalid'] }
+    ]
+  });
+  assert.equal(SE.locationAnahtari('^~ /eski/'), '/eski/');
+  assert.equal(SE.locationAnahtari('= /saglik'), '/saglik');
+  assert.equal(SE.locationAnahtari('~* \.js$'), '~* \.js$');
+  assert.equal(SE.locationAnahtari('@yedek'), null);
+});
+
+test('SE24 I38 eski filoda olup yeni sunucularda eksik location: olculemedi != yok; kismi; tanimsiz', () => {
+  const eskiConf = (locs) =>
+    [
+      'server {',
+      ...locs.map(
+        (l) => `  location ${l} { proxy_pass https://${l.replaceAll('/', '')}.ornek.invalid; }`
+      ),
+      '}'
+    ].join('\n');
+  const eskiVeri = (locs, seenAt = TAZE) => ({
+    ozet: { dumpedAt: seenAt },
+    seenAt,
+    harita: SE.servisHaritasi(
+      ozetOf({
+        [`${P}/conf.d/WEBFORMS-PROD.conf`]: eskiConf(locs),
+        [`${P}/conf.d/OTOKREDIM-PROD.conf`]: eskiConf(['/ok/'])
+      })
+    )
+  });
+  const yeniHost = ['ORNGXP44', 'ORNGXP45'];
+  const veriler = new Map(
+    Object.entries({
+      ORNGXP44: veri(standartDosyalar(), standartPkgs()),
+      ORNGXP45: veri(standartDosyalar({ wfLoc: '/baska/' }), standartPkgs()),
+      ORRVPP01: eskiVeri(['/wf-a/', '/wf-b/', '/yalniz-eski/']),
+      ORRVPP02: eskiVeri(['^~ /wf-b/'])
+    })
+  );
+  const k = SE.eskiFiloKarsilastir(['ORRVPP01', 'ORRVPP02'], yeniHost, veriler, NOW, 24);
+  assert.equal(k.durum, 'olculdu');
+  // /wf-a/ yalniz ORNGXP45'te yok; /wf-b/ ('^~' onekli yazim ayni yol) hepsinde var; /yalniz-eski/ ikisinde de yok.
+  assert.deepEqual(
+    k.servisler.WEBFORMS.eksik.map((x) => [x.location, x.eksikHostlar]),
+    [
+      ['/wf-a/', ['ORNGXP45']],
+      ['/yalniz-eski/', ['ORNGXP44', 'ORNGXP45']]
+    ]
+  );
+  assert.equal(k.servisler.WEBFORMS.eskiLocation, 3);
+  assert.deepEqual(k.servisler.WEBFORMS.eksik[1].hedefler, ['yalniz-eski.ornek.invalid']);
+  // Yeni filoda hic olmayan servis: tum location'lari eksik.
+  assert.deepEqual(k.servisler.OTOKREDIM.eksik[0].eksikHostlar, yeniHost);
+
+  // Eski sunucunun biri dokumsuz: kismi, olculemeyen listesi; hicbiri olculemedi: olculemedi (bos liste "yok" degil).
+  const kismi = SE.eskiFiloKarsilastir(['ORRVPP01', 'ORRVPP09'], yeniHost, veriler, NOW, 24);
+  assert.equal(kismi.durum, 'kismi');
+  assert.deepEqual(
+    kismi.olculemeyen.map((x) => [x.host, x.durum]),
+    [['ORRVPP09', 'dokum-yok']]
+  );
+  const bayat = new Map(veriler);
+  bayat.set('ORRVPP01', eskiVeri(['/wf-a/'], BAYAT));
+  const yok = SE.eskiFiloKarsilastir(['ORRVPP01'], yeniHost, bayat, NOW, 12);
+  assert.equal(yok.durum, 'olculemedi');
+  assert.deepEqual(yok.servisler, {});
+  assert.equal(SE.eskiFiloKarsilastir([], yeniHost, veriler, NOW, 24).durum, 'tanimsiz');
+  // Yeni filonun hicbir sunucusu olculemedi: eksik denmez.
+  assert.equal(
+    SE.eskiFiloKarsilastir(['ORRVPP01'], ['ORNGXP99'], veriler, NOW, 24).durum,
+    'olculemedi'
+  );
+
+  // servisEnvanterHesapla: yalniz internet filolarinda ve eskiFilolar verildiyse.
+  const r = SE.servisEnvanterHesapla({
+    filolar: [
+      { id: 'nonglomo', label: 'x', hosts: yeniHost },
+      { id: 'intranet', label: 'y', hosts: ['ORNGXP44'] }
+    ],
+    veriler,
+    nd: { uygulamalar: [] },
+    nowMs: NOW,
+    eskiFilolar: { glomo: [], nonglomo: ['ORRVPP01'] }
+  });
+  assert.equal(r.filolar[0].eskiKarsilastirma.durum, 'olculdu');
+  assert.equal(r.filolar[1].eskiKarsilastirma, null);
+  assert.equal(
+    SE.servisEnvanterHesapla({
+      filolar: [{ id: 'nonglomo', label: 'x', hosts: yeniHost }],
+      veriler,
+      nd: { uygulamalar: [] },
+      nowMs: NOW
+    }).filolar[0].eskiKarsilastirma,
+    null
+  );
+});
+
+test('SE25 I38 yeniYer: eksik location in uygulamasi yeni sunucuda baska yerde tanimli', () => {
+  const dosya = (yol, metin) => ({ [`${P}/${yol}`]: metin });
+  const vh = (locs) =>
+    [
+      'server {',
+      ...locs.map(([l, ns, app]) => `  location ${l} { alias ${P}/applications/${ns}/${app}/; }`),
+      '}'
+    ].join('\n');
+  const v = (files) => ({
+    ozet: { dumpedAt: TAZE },
+    seenAt: TAZE,
+    harita: SE.servisHaritasi(ozetOf(files))
+  });
+  const veriler = new Map(
+    Object.entries({
+      ORRVPP01: v(
+        dosya(
+          'conf.d/GLOMO-PROD.conf',
+          vh([
+            ['/g-a/', 'ns-prod', 'g-a'],
+            ['/g-b/', 'ns-prod', 'g-b'],
+            ['/g-c/', 'ns-prod', 'g-c'],
+            ['/g-d/', 'ns-prod', 'g-d']
+          ])
+        )
+      ),
+      ORNGXP44: v({
+        // g-a: kendi vhost'u (host kipi); g-b: ayni serviste baska location; g-c: hic yok; g-d: yerinde.
+        ...dosya(
+          'conf.d/g-a-ns-prod.conf',
+          `server {\n  location / { alias ${P}/applications/ns-prod/g-a/; }\n}`
+        ),
+        ...dosya(
+          'conf.d/GLOMO-PROD.conf',
+          vh([
+            ['/yeni-g-b/', 'ns-prod', 'g-b'],
+            ['/g-d/', 'ns-prod', 'g-d']
+          ])
+        )
+      })
+    })
+  );
+  const k = SE.eskiFiloKarsilastir(['ORRVPP01'], ['ORNGXP44'], veriler, NOW, 24);
+  assert.equal(k.durum, 'olculdu');
+  assert.deepEqual(
+    k.servisler.GLOMO.eksik.map((x) => [x.location, x.eksikHostlar, x.yeniYer]),
+    [
+      ['/g-a/', ['ORNGXP44'], [SE.HOST_KIPI]],
+      ['/g-b/', ['ORNGXP44'], ['GLOMO']],
+      ['/g-c/', ['ORNGXP44'], []]
+    ]
+  );
+  // Host kipi location'i servis location listesine girmez (karsilastirma yalniz servis vhost'u).
+  assert.equal(veriler.get('ORNGXP44').harita.locationlar[SE.HOST_KIPI], undefined);
 });

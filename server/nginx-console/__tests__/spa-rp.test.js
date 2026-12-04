@@ -2711,6 +2711,68 @@ test('SR-RS3 servis adi normalize: -ARK-DEV / -ARK eki atilir, NON-GLOMO etiketi
   );
 });
 
+// I57 (2026-12-04): Glomo disi grubun yeni PROD dizin tanimlarinda servis adi conf_name'in servis onekinden
+// (application-confs/<servis>-<app>-<ns>.conf); oneksiz ad servis tasimaz (uydurulmaz), ayri sayilir.
+test('SR-RS5 dizin tanimi servisi conf_name onekinden (bilinen servis); oneksiz / carpisan / bilinmeyen ad cozulmez, adsiz sayilir', () => {
+  const { _confServisOneki: onek } = require('../spa-rp.cjs');
+  const VH = 'ODEME-UI-ODEME-PROD';
+  const BILINEN = new Set(['WEBFORMS', 'SAKLAMA', 'KART']);
+  assert.equal(onek('WEBFORMS-ODEME-UI-ODEME-PROD', VH, 'H', new Map(), BILINEN), 'WEBFORMS');
+  assert.equal(
+    onek('webforms-odeme-ui-odeme-prod-2', VH, 'H', new Map(), BILINEN),
+    'WEBFORMS',
+    '-N eki'
+  );
+  assert.equal(
+    onek('ODEME-UI-ODEME-PROD', VH, 'H', new Map(), BILINEN),
+    '',
+    'oneksiz ad servis uydurdu'
+  );
+  assert.equal(
+    onek('ORNEK-ARK-ODEME-UI-ODEME-PROD', VH, 'H', new Map(), BILINEN),
+    '',
+    'cok parcali onek'
+  );
+  assert.equal(
+    onek('NONGLOMO-ODEME-UI-ODEME-PROD', VH, 'H', new Map(), BILINEN),
+    '',
+    'filo adi servis degil'
+  );
+  // '<onek>-<app>-<ns>' ayni sunucuda baska bir dizin satirinin kendi adi: onek servis degil (SR45).
+  const sahip = new Map([['H|KART-ODEME-UI-ODEME-PROD', new Set(['odeme-prod|kart-odeme-ui'])]]);
+  assert.equal(onek('KART-ODEME-UI-ODEME-PROD', VH, 'H', sahip, BILINEN), '');
+  // Onek config taramasinda gorulmus servis adi degil: dizin satiri olmayan uygulamanin ad parcasi ('kart-ui'
+  // uygulamasinin 'KART'i) servis sanilmaz (denetim bulgusu 2026-12-04).
+  assert.equal(onek('KART-UI-ODEME-PROD', 'UI-ODEME-PROD', 'H', new Map(), new Set()), '');
+  assert.equal(onek('KART-UI-ODEME-PROD', 'UI-ODEME-PROD', 'H', new Map(), BILINEN), 'KART');
+  // ns rakamla bitiyor: '-N' ns'in parcasi; once ad oldugu gibi denenir.
+  assert.equal(onek('SAKLAMA-UI-NS-2', 'UI-NS-2', 'H', new Map(), BILINEN), 'SAKLAMA');
+
+  // Uctan uca: Glomo disi yeni PROD sunucusu (ORNGXP44). Onekli conf -> servis + kaynak 'conf'; oneksiz -> adsiz.
+  // Config taramasinda WEBFORMS servis vhost'u (bilinen servis adi); KART fixture'in IZ satirlarindan.
+  const WF = { ...IZ('ORNGXP44'), service: 'WEBFORMS', vhost: 'WEBFORMS-PROD', env: 'PROD' };
+  const ng = (conf, cfg = [WF]) =>
+    ypKos([HTRF('ORNGXP44', YP_VH, { req_7d: 3 })], {
+      cfg,
+      dir: [DIZIN('ORNGXP44', YP_NS, YP_APP, { conf_name: conf })]
+    });
+  const servisli = ng(`webforms-${YP_VH}.conf`);
+  assert.deepEqual(servisli.a.rpServis, ['WEBFORMS']);
+  assert.equal(servisli.a.rpServisAdsiz, undefined);
+  assert.equal(servisli.t[0].servis, 'WEBFORMS');
+  assert.equal(servisli.t[0].servisKaynak, 'conf');
+  const adsiz = ng(`${YP_VH}.conf`);
+  assert.equal(adsiz.a.rp, 'tanimli');
+  assert.equal(adsiz.a.rpServis, undefined, 'Glomo disi grupta servis uyduruldu');
+  assert.equal(adsiz.a.rpServisAdsiz, 1, 'servis adi cozulemeyen tanim sayilmadi');
+  // Onek config taramasinda yok: servis uydurulmaz, adsiz sayilir.
+  const bilinmeyen = ng(`webforms-${YP_VH}.conf`, []);
+  assert.equal(bilinmeyen.a.rpServis, undefined, 'config taramasinda olmayan onek servis sayildi');
+  assert.equal(bilinmeyen.a.rpServisAdsiz, 1);
+  // Glomo sunucusunda oneksiz ad: grup yedegi (GLOMO, kaynak grup) degismez.
+  assert.deepEqual(ypKos([HTRF('ORNGXP40', YP_VH)]).a.rpServis, ['GLOMO']);
+});
+
 // ESKI SUNUCULAR (2026-11-12, dogrulama bulgusu): SPA Kesfi ucu da eski sunucularin RP
 // satirlarini hesaba sokmaz ve yanita eskiGizli yazar (diger Nginx Hub listeleri gibi).
 test('SR-ESKI uc nokta: eski sunucunun RP tanim satirlari hesaptan dusurulur, eskiGizli yazilir', async () => {

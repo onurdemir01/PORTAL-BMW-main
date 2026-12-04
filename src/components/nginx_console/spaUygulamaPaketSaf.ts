@@ -27,10 +27,13 @@ import type {
   SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
-import { FILO_ADI, npMini, npTaramaMetni, ocpSebebi } from './spaEnvanterOzetSaf';
+import { npMini, npTaramaMetni, ocpSebebi } from './spaEnvanterOzetSaf';
 import {
   esitlikKarari,
   farkliSunucular,
+  internetServisAnahtari,
+  kaynakNotu,
+  SERVIS_COZULEMEDI,
   servisAdi,
   type Karar,
   type OzetBagi
@@ -272,16 +275,19 @@ export function servisHaritasi(
   return m;
 }
 
-/** Servis tanımının görünen adı: internet servisi kendi adıyla; intranet ve özel kovalar filo adıyla. */
+/**
+ * Servis tanımının görünen adı: intranet filo adıyla; internet servisi Nginx filoları › Internet sekmesiyle AYNI adla
+ * (I57: Glomo filosundaki kendi vhost'u / servise bağlanamayan tanım GLOMO; Glomo dışında "Servis adı çözülemedi").
+ * Özel kovadan gelen tanım kaynağını da taşır (Internet satırındaki not): aynı uygulama hem servis vhost'unda hem
+ * kendi vhost'unda tanımlıysa iki girdi ayırt edilir (denetim bulgusu 2026-12-04: iki "GLOMO" yazılıyordu).
+ */
 export function servisEtiketi(g: Pick<NginxServisGirdisi, 'filo' | 'servis'>): string {
-  const ad = servisAdi(g.servis);
   if (g.filo === 'intranet') {
-    return `Intranet · ${ad}`;
+    return `Intranet · ${servisAdi(g.servis)}`;
   }
-  if (g.servis.startsWith('@') || g.servis === '?') {
-    return `${FILO_ADI[g.filo]} · ${ad}`;
-  }
-  return ad;
+  const ad = servisAdi(internetServisAnahtari(g.filo, g.servis));
+  const not = kaynakNotu(g.servis);
+  return not ? `${ad} · ${not}` : ad;
 }
 
 /**
@@ -448,13 +454,20 @@ function npNginxTek(n: NonNullable<SpaOzetSatir['nginxKurulum']>, s: SpaOzetSati
   return kOlculemedi(`${npSebebi(n.sebep) || 'ölçülemedi'}; "yok" denmez.\n${ayrinti}`);
 }
 
-/** Uygulamanın servis adları (Servis süzgeci): Nginx servis tanımları + kendi ortamının RP servisleri (tekil). */
+/**
+ * Uygulamanın servis adları (Servis süzgeci): Nginx servis tanımları + kendi ortamının RP servisleri (tekil). Internet
+ * tanımının servisi Nginx hücresi ve Internet sekmesiyle aynı kuralla (internetServisAnahtari: Glomo filosundaki
+ * kendi vhost'u GLOMO altında); servis adı çözülemeyen tanım bir servis sayılmaz ("servisi yok ya da bilinmiyor").
+ */
 export function servisAdlari(
   a: Pick<NgSpaApp, 'rpServis'>,
   girdiler: readonly NginxServisGirdisi[]
 ): string[] {
-  return [...new Set([...girdiler.map((g) => g.servis), ...(a.rpServis || [])])].filter(
-    (x) => !!x && !x.startsWith('@') && x !== '?'
+  const adlar = girdiler.map((g) =>
+    g.filo === 'intranet' ? g.servis : internetServisAnahtari(g.filo, g.servis)
+  );
+  return [...new Set([...adlar, ...(a.rpServis || [])])].filter(
+    (x) => !!x && !x.startsWith('@') && x !== '?' && x !== SERVIS_COZULEMEDI
   );
 }
 

@@ -749,6 +749,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
         ipucu={[
           `Internet RP'de tanımlı · ${a.rpHost || '?'} sunucu (bulunan/beklenen, ${String(a.env || '').toUpperCase()} RP'leri)`,
           a.rpServis?.length ? `Reverse proxy: ${a.rpServis.join(', ')}` : '',
+          a.rpServisAdsiz ? `${a.rpServisAdsiz} tanımın servis adı çözülemedi` : '',
           a.rpEsles ? `Eşleşme: ${ESLES_ADI[a.rpEsles] || a.rpEsles}` : 'Eşleşme: kesin',
           a.rpSorun?.length ? `Sorun: ${a.rpSorun.join(', ')}` : '',
           a.rpEslenik === 'eksik'
@@ -1154,10 +1155,16 @@ function RpAyrinti({
                           ? 'Servis adı tanımda yok; sunucu grubundan'
                           : t.servisKaynak === 'etiket'
                             ? `Sunucunun elle etiketi (Nginx Hub › Envanter)${t.servisOto ? ` · conf.d: ${t.servisOto}` : ''}`
-                            : undefined
+                            : t.servisKaynak === 'conf'
+                              ? `application-confs dosya adının servis önekinden (${t.conf || '?'})`
+                              : undefined
                       }
                     >
-                      {t.servis || '—'}
+                      {t.servis || (
+                        <span style={{ color: WARN }} title="Servis adı tanımdan çözülemedi">
+                          servis adı çözülemedi
+                        </span>
+                      )}
                       {t.servisKaynak === 'grup' && (
                         <span className="ml-1 text-[10px]" style={{ color: MUTED }}>
                           (grup)

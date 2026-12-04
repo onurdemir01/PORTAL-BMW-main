@@ -359,7 +359,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     const r = render(<SpaVeriTazeligi />);
     const f = await screen.findByTestId('filo-uyarilari');
     expect(f.textContent).toContain('ORNGXP40 birden çok filoda: Glomo, Intranet');
-    expect(f.textContent).toContain('Non-Glomo filosunda hiç sunucu yok (kurum ayarı).');
+    expect(f.textContent).toContain('Glomo dışı filosunda hiç sunucu yok (kurum ayarı).');
     expect(f.textContent).toContain('Glomo filosunda 5 sunucu var, beklenen 6.');
     // Filo dışında kalanlar sorun değil: satır çizilmez, döküm ipucunda.
     expect(screen.getByTestId('spa-veri-tazeligi').textContent).not.toContain('Filo dışında');

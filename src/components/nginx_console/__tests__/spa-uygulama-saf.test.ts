@@ -688,7 +688,32 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       U.servisAdlari({ rpServis: ['GLOMO', 'WEBFORMS'] }, harita.get('odeme-prod|iki-ui') || [])
     ).toEqual(['GLOMO', 'OPENBANKING', 'WEBFORMS']);
     expect(U.servisEtiketi({ filo: 'intranet', servis: 'KREDI' })).toBe('Intranet · KREDI');
-    expect(U.servisEtiketi({ filo: 'glomo', servis: '@host' })).toBe("Glomo · Kendi vhost'u");
+    // I57: Glomo filosundaki kendi vhost'u / servise bağlanamayan GLOMO; Glomo dışında servis adı uydurulmaz
+    // ("Non-Glomo" yazılmaz). Özel kova kaynağını taşır: aynı uygulamanın GLOMO servis vhost'u ve kendi vhost'u iki
+    // ayrı, ayırt edilebilir girdi (denetim bulgusu 2026-12-04).
+    expect(U.servisEtiketi({ filo: 'glomo', servis: 'GLOMO' })).toBe('GLOMO');
+    expect(U.servisEtiketi({ filo: 'glomo', servis: '@host' })).toBe("GLOMO · kendi vhost'u");
+    expect(U.servisEtiketi({ filo: 'glomo', servis: '?' })).toBe('GLOMO · servise bağlanamadı');
+    expect(U.servisEtiketi({ filo: 'nonglomo', servis: '@host' })).toBe(
+      "Servis adı çözülemedi · kendi vhost'u"
+    );
+    expect(U.servisEtiketi({ filo: 'nonglomo', servis: '?' })).toBe(
+      'Servis adı çözülemedi · servise bağlanamadı'
+    );
+    expect(U.servisEtiketi({ filo: 'nonglomo', servis: 'WEBFORMS' })).toBe('WEBFORMS');
+    // Süzgeç aynı kural: Glomo filosundaki kendi vhost'u GLOMO altında; Glomo dışı özel kova servis sayılmaz.
+    const girdi = (filo: 'glomo' | 'nonglomo' | 'intranet', servis: string) =>
+      ({ ...(harita.get('odeme-prod|iki-ui') || [])[0], filo, servis }) as U.NginxServisGirdisi;
+    expect(
+      U.servisAdlari({}, [
+        girdi('glomo', '@host'),
+        girdi('nonglomo', '@host'),
+        girdi('nonglomo', '?')
+      ])
+    ).toEqual(['GLOMO']);
+    expect(U.servisAdlari({}, [girdi('intranet', 'KREDI'), girdi('intranet', '@host')])).toEqual([
+      'KREDI'
+    ]);
   });
 
   it('US6 Sürüm: aynı / farklı açık hüküm; karşılaştırılamadı; non-PROD kapsam dışı; paket yok hükümsüz', () => {

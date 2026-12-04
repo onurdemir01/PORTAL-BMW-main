@@ -41,7 +41,8 @@ export const ORTAM_ADI: Record<SpaOzetOrtam, string> = {
 const FILO_KISA: Record<SpaOzetFilo, string> = { glomo: 'G', nonglomo: 'NG', intranet: 'I' };
 export const FILO_ADI: Record<SpaOzetFilo, string> = {
   glomo: 'Glomo',
-  nonglomo: 'Non-Glomo',
+  // I57 (2026-12-04): Glomo dışı filo birden çok servisi taşır; filo adı ekranda "Non-Glomo" yazılmaz.
+  nonglomo: 'Glomo dışı',
   intranet: 'Intranet'
 };
 const FILOLAR: readonly SpaOzetFilo[] = ['glomo', 'nonglomo', 'intranet'];

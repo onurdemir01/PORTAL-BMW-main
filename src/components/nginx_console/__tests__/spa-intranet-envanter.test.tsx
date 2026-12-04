@@ -19,6 +19,8 @@
 //        "DC okunamadı"; eşleme özet satırının OCP namespace'i, dizin ns'i, ns + '-prod'; özet satırı yokken
 //        (yükleniyor / okunamadı / özette yok) dizin anahtarları tutmazsa "eşlenemedi" (takvimde yok DENMEZ)
 //   IN11 paket kurulumu bölümü (Nginx ARK SPA'dan taşındı) yalnız Admin'e çizilir; Admin olmayana uç çağrılmaz
+//   IN12 I58 filo başlığı: satır eşitliğiyle aynı hesap; ölçülemeyen uygulama varken "birebir aynı" yazmaz, farklı
+//        uygulama varsa "N/M uygulama farklı"; hepsi eşitse "Tüm filoda birebir aynı"; Glomo servisi görünmez (I8)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import type { ContextType } from 'react';
@@ -26,6 +28,7 @@ import { render } from '@/test/test-utils';
 import { AuthContext } from '@/contexts/AuthContext';
 import SpaIntranetEnvanter from '@/components/nginx_console/SpaIntranetEnvanter';
 import * as T from '@/components/nginx_console/spaIntranetEnvanterSaf';
+import { filoEsitligi } from '@/components/nginx_console/spaInternetEnvanterSaf';
 import type {
   NcServisHucre,
   NcServisSatiri,
@@ -520,7 +523,7 @@ describe('Nginx filoları › Intranet', () => {
     expect(gecis('dyna-app').textContent).toBe('Pilot · 20.12.2026');
     // Takvimde olmayan: "takvimde yok" (— ya da boş DEĞİL).
     expect(gecis('iki-app').textContent).toBe('takvimde yok');
-    expect(screen.getByRole('columnheader', { name: 'Geçiş' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Geçiş (set · tarih · DC)' })).toBeTruthy();
   });
 
   it('IN10b takvim okunamazsa her satır okunamadı (takvimde yok DENMEZ); plan okunamazsa DC okunamadı', async () => {
@@ -627,5 +630,40 @@ describe('Nginx filoları › Intranet', () => {
     expect(await screen.findByRole('region', { name: 'Paket kurulumu' })).toBeTruthy();
     expect(screen.getByText('Nginx’e gelmeyenler (PROD) · paket kurulumu')).toBeTruthy();
     await waitFor(() => expect(paketCagrisi()).toBe(1));
+  });
+
+  it('IN12 I58 filo başlığı satır eşitliğiyle aynı; ölçülemedi birebir aynı demez; Glomo görünmez', async () => {
+    await hazir();
+    // hic-app bir sunucuda ölçülemedi: farklı yok, ama "birebir aynı" denmez.
+    expect(screen.getByTestId('filo-esitligi').textContent).toBe('1 uygulama ölçülemedi');
+    expect(screen.queryByText(/glomo-app|DISARI/)).toBeNull();
+    // Bir uygulama farklı: N/M uygulama farklı (satırdaki Eşitlik ile aynı hesap).
+    const fark = satir({
+      key: 'ic-prod/fark-app',
+      surumDurumu: 'farkli',
+      fark: ['version'],
+      hucreler: {
+        ORNGXP50: hucre(),
+        ORNGXP51: hucre({ version: '1.9.0-1-prod' })
+      },
+      varyantlar: [
+        { version: '2.0.0-1-prod', hosts: ['ORNGXP50'] },
+        { version: '1.9.0-1-prod', hosts: ['ORNGXP51'] }
+      ]
+    });
+    const u = (r: NcServisSatiri): T.Uygulama => ({
+      key: r.key,
+      ns: r.ns,
+      app: r.app,
+      servisler: [{ servis: 'ICERI', r }]
+    });
+    const k = (rs: NcServisSatiri[]) =>
+      filoEsitligi(
+        rs.map((r) => T.esitlikBirlesik(u(r), HOSTLAR)),
+        'uygulama'
+      );
+    expect(k([ROUTE, fark, HIC])?.metin).toBe('1/3 uygulama farklı');
+    expect(k([ROUTE, DYNA])).toMatchObject({ metin: 'Tüm filoda birebir aynı', ton: 'iyi' });
+    expect(k([])).toBeNull();
   });
 });
