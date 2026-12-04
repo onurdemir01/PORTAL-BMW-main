@@ -19,6 +19,9 @@
 //      degistiyse HICBIR SEY silmez. Once tar.gz yedek, sonra rm.
 //   6. Launch kesin reddedilirse (4xx / sablon yok) kayit PLAN_HAZIR'a doner; sonucu belirsizse (zaman asimi /
 //      5xx) BELIRSIZ olur ve TEKRAR DENENMEZ (is acilmis olabilir).
+//      BELIRSIZ bir REZERVASYONDUR (AKTIF; DB'de UX_shet_rezervasyon filtreli tekil): ayni EAR icin yeni on kontrol
+//      ve silme acilmaz. Cikis yalniz uzlastirma (POST :id/uzlastir, 2026-12-04): yonetici sunucuya bakip sonucu
+//      yazar (SILINDI -> SILINDI + envanter taramasi; SILINMEDI -> IPTAL), AWX isi bitmeden uzlastirilmaz.
 //   7. GET uclari ve hafif yurutucu (YURUTUCU_SN; toplu silme kuyrugu sekmeye bagli kalmasin diye eklendi) suren
 //      kayitlari AWX'ten okuyup gecisi yazar. Her gecis CAS (WHERE durum = eski).
 //   8. SILINDI'de tek sunucu Uygulama Envanteri taramasi (OZET, SECILI) baslar; uyari o tarama bitince kalkar.
@@ -53,7 +56,7 @@ const SON_KAYIT = 50;
 const NUMARASIZ_DK = 10;
 // AWX isi bu surede bitmezse kayit kapatilir (AWX'ten kontrol edilmeli).
 const IS_ZAMAN_ASIMI_SAAT = 3;
-const AKTIF = ['PLANLANIYOR', 'PLAN_HAZIR', 'SILINIYOR'];
+const AKTIF = ['PLANLANIYOR', 'PLAN_HAZIR', 'SILINIYOR', 'BELIRSIZ'];
 const SUREN = ['PLANLANIYOR', 'SILINIYOR'];
 const IS_TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 const KOKLER = { '/vhosting': 7, '/vhosting8': 8 };
@@ -711,8 +714,13 @@ const _istekler = new Map();
 async function baslat(r, sonuc) {
   const kim = M(r.sil_isteyen || r.onaylayan || r.olusturan, 128);
   const al = await db().query(
-    `UPDATE server_hub_ear_temizlik SET durum = 'SILINIYOR', onaylayan = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL`,
-    [r.id, kim]
+    `UPDATE server_hub_ear_temizlik SET durum = 'SILINIYOR', onaylayan = $2, updated_at = SYSUTCDATETIME()
+     WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM server_hub_ear_temizlik WITH (UPDLOCK, HOLDLOCK)
+         WHERE host = $3 AND kok = $4 AND ad = $5 AND durum = 'BELIRSIZ'
+       )`,
+    [r.id, kim, r.host, r.kok, r.ad]
   );
   if (al?.rowCount !== 1) {
     return false;
@@ -976,12 +984,18 @@ async function onKontrol(req, body, degerlendirme) {
   let id;
   try {
     const r = await db().query(
-      `INSERT INTO server_hub_ear_temizlik (host, kok, ad, jboss, ortam, prod, durum, olusturan) VALUES ($1, $2, $3, $4, $5, $6, 'PLANLANIYOR', $7) RETURNING id`,
+      `INSERT INTO server_hub_ear_temizlik (host, kok, ad, jboss, ortam, prod, durum, olusturan)
+       OUTPUT INSERTED.id
+       SELECT $1, $2, $3, $4, $5, $6, 'PLANLANIYOR', $7
+       WHERE NOT EXISTS (
+         SELECT 1 FROM server_hub_ear_temizlik WITH (UPDLOCK, HOLDLOCK)
+         WHERE host = $1 AND kok = $2 AND ad = $3 AND durum IN (${IN(AKTIF)})
+       )`,
       [host, kok, ad, aday.jboss, aday.ortam, aday.prod ? 1 : 0, kullanici(req)]
     );
     id = r.rows?.[0]?.id;
   } catch (e) {
-    if (/UX_shet_aktif|duplicate key|UNIQUE/i.test(String(e?.message))) {
+    if (/UX_shet_(?:aktif|rezervasyon)|duplicate key|UNIQUE/i.test(String(e?.message))) {
       throw hata(
         409,
         `${kok}/${ad} için başka bir kayıt az önce açıldı — sayfayı yenileyin.`,
@@ -991,7 +1005,7 @@ async function onKontrol(req, body, degerlendirme) {
     throw e;
   }
   if (!id) {
-    throw hata(500, 'EAR temizlik kaydı oluşturulamadı.');
+    throw hata(409, `${kok}/${ad} için rezerve bir kayıt var.`, 'aktif_kayit');
   }
   const kayit = { id, host, kok, ad, jboss: aday.jboss };
   let j;
@@ -1170,6 +1184,79 @@ async function sil(req, id, body) {
     });
   }
   return kayit;
+}
+
+/**
+ * POST :id/uzlastir (2026-12-04, #375'in tamamlanmasi): sonucu BELIRSIZ kaydi elle uzlastirir. BELIRSIZ bir
+ * rezervasyondur (AKTIF): ayni EAR icin yeni on kontrol ya da silme acilmaz. Yonetici sunucuya bakip sonucu yazar:
+ *   SILINDI   -> SILINDI (uyari envanter taramasiyla kalkar; yedek yolu gelmemisse kayitta yedek bos kalir)
+ *   SILINMEDI -> IPTAL   (rezervasyon kalkar; yeni on kontrol acilabilir, betik parmak izini yeniden hesaplar)
+ * Kapilar: onayMetni EAR adiyla birebir; silme isinin numarasi varsa AWX isi BITMIS olmali (okunamaz ya da suruyorsa
+ * 409: is hala silebilir). Gecis CAS (WHERE durum = 'BELIRSIZ'); onceki belirsizlik notu kayitta korunur.
+ */
+async function uzlastir(req, id, body) {
+  const sonuc = String(body?.sonuc ?? '');
+  if (sonuc !== 'SILINDI' && sonuc !== 'SILINMEDI') {
+    throw hata(400, 'Sonuç SILINDI ya da SILINMEDI olmalı.', 'gecersiz');
+  }
+  const r = await kayitOku(id);
+  if (!r) {
+    throw hata(404, `Kayıt #${id} yok.`, 'kayit_yok');
+  }
+  if (r.durum !== 'BELIRSIZ') {
+    throw hata(
+      409,
+      `Kayıt #${id} ${r.durum} durumunda; yalnız sonucu belirsiz kayıt uzlaştırılır.`,
+      'durum'
+    );
+  }
+  if (String(body?.onayMetni ?? '') !== r.ad) {
+    throw hata(400, `Onay için EAR adını birebir yazın (${r.ad}).`, 'onay_metni');
+  }
+  if (r.sil_job_id != null) {
+    const st = await isDurumu(r.sil_awx_server_id, r.sil_job_id);
+    if (!st) {
+      throw hata(
+        409,
+        `Silme işi #${r.sil_job_id} AWX'ten okunamadı; iş bittiği görülmeden uzlaştırılmaz.`,
+        'is_okunamadi'
+      );
+    }
+    if (!IS_TERMINAL.has(st.status)) {
+      throw hata(
+        409,
+        `Silme işi #${r.sil_job_id} AWX'te hâlâ sürüyor (${M(st.status, 40)}); bitince uzlaştırın.`,
+        'is_suruyor'
+      );
+    }
+  }
+  const yeni = sonuc === 'SILINDI' ? 'SILINDI' : 'IPTAL';
+  const ek = M(body?.not, 300).trim();
+  const ekMetni = ek ? ' — ' + ek : '';
+  const sonucMetni = yeni === 'SILINDI' ? 'silindiği doğrulandı' : 'silinmedi';
+  const not = M(
+    `Uzlaştırıldı (${kullanici(req)}): ${sonucMetni}${ekMetni}. Önceki: ${r.sonuc || 'sonuç belirsiz'}`,
+    1000
+  );
+  const alan =
+    yeni === 'SILINDI' ? { sonuc: not, envanter_notu: ENVANTER_BEKLIYOR } : { sonuc: not };
+  if (!(await gecis(id, 'BELIRSIZ', yeni, alan))) {
+    throw hata(409, `Kayıt #${id} az önce değişti — sayfayı yenileyin.`, 'durum');
+  }
+  denetim(req, {
+    op: 'ear_temizlik_uzlastir',
+    id,
+    host: r.host,
+    kok: r.kok,
+    ad: r.ad,
+    sonuc,
+    durum: yeni,
+    jobId: r.sil_job_id ?? null
+  });
+  if (yeni === 'SILINDI') {
+    await envanterKontrol(r.host);
+  }
+  return kayitSatiri(await kayitOku(id));
 }
 
 /** POST :id/iptal: PLAN_HAZIR (sirada olan dahil) -> IPTAL. */
@@ -1646,6 +1733,21 @@ function mount(router, deps) {
     }
   });
 
+  router.post('/ear-temizlik/:id/uzlastir', async (req, res) => {
+    const id = idOf(req);
+    if (!id) {
+      return gecersiz(res);
+    }
+    if (req.body?.confirmed !== true) {
+      return res.status(400).json({ ok: false, message: 'Bu işlem açık onay ister (confirmed).' });
+    }
+    try {
+      res.json({ ok: true, kayit: await uzlastir(req, id, req.body) });
+    } catch (err) {
+      gonder(req, res, err);
+    }
+  });
+
   router.post('/ear-temizlik/:id/iptal', async (req, res) => {
     const id = idOf(req);
     if (!id) {
@@ -1685,6 +1787,7 @@ module.exports = {
   onKontrol,
   sil,
   iptal,
+  uzlastir,
   liste,
   tekKayit,
   kuyrukIlerlet,
