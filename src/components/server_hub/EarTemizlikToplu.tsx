@@ -7,7 +7,7 @@
 // Sunucu (server/server-hub/ear-temizlik.cjs) hepsi-ya-hiç doğrular; aynı sunucudaki silmeleri sırayla başlatır
 // (betik EAR kökünde kilit alır). Bu dosya ayrıca sekmeyle ortak küçük yardımcıları taşır (döngüsel içe aktarma
 // olmasın diye burada).
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { serverHubApi, type EtKayit, type EtTopluSilYanit } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
@@ -465,6 +465,7 @@ export function UzlastirPenceresi({
   onKapat: () => void;
   onUzlasti: (k: EtKayit) => void;
 }>) {
+  const sonucGrubu = useId();
   const [sonuc, setSonuc] = useState<'SILINDI' | 'SILINMEDI' | null>(null);
   const [yazilan, setYazilan] = useState('');
   const [not, setNot] = useState('');
@@ -493,23 +494,6 @@ export function UzlastirPenceresi({
       setGonderiliyor(false);
     }
   };
-  const secenek = (deger: 'SILINDI' | 'SILINMEDI', etiket: string, aciklama: string) => (
-    <label className="flex items-start gap-2 cursor-pointer">
-      <input
-        type="radio"
-        name="et-uzlastir-sonuc"
-        className="mt-0.5"
-        checked={sonuc === deger}
-        onChange={() => setSonuc(deger)}
-      />
-      <span>
-        <span className="font-medium">{etiket}</span>
-        <span className="block text-[12px]" style={{ color: 'var(--text-muted)' }}>
-          {aciklama}
-        </span>
-      </span>
-    </label>
-  );
   return (
     <Modal
       open
@@ -544,16 +528,54 @@ export function UzlastirPenceresi({
         )}
         <fieldset className="space-y-2">
           <legend className="sr-only">Sunucudaki sonuç</legend>
-          {secenek(
-            'SILINDI',
-            'Silindi',
-            'EAR dizini sunucuda yok; uyarı Uygulama Envanteri taramasıyla kalkar.'
-          )}
-          {secenek(
-            'SILINMEDI',
-            'Silinmedi',
-            'EAR dizini duruyor; rezervasyon kalkar, yeniden silmek için ön kontrol baştan yapılır.'
-          )}
+          <div className="flex items-start gap-2">
+            <input
+              id={`${sonucGrubu}-silindi`}
+              type="radio"
+              name={sonucGrubu}
+              className="mt-0.5"
+              checked={sonuc === 'SILINDI'}
+              onChange={() => setSonuc('SILINDI')}
+              aria-describedby={`${sonucGrubu}-silindi-aciklama`}
+            />
+            <div className="flex-1">
+              <label htmlFor={`${sonucGrubu}-silindi`} className="block cursor-pointer font-medium">
+                Silindi
+              </label>
+              <p
+                id={`${sonucGrubu}-silindi-aciklama`}
+                className="block text-[12px] text-[var(--text-muted)]"
+              >
+                EAR dizini sunucuda yok; uyarı Uygulama Envanteri taramasıyla kalkar.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2">
+            <input
+              id={`${sonucGrubu}-silinmedi`}
+              type="radio"
+              name={sonucGrubu}
+              className="mt-0.5"
+              checked={sonuc === 'SILINMEDI'}
+              onChange={() => setSonuc('SILINMEDI')}
+              aria-describedby={`${sonucGrubu}-silinmedi-aciklama`}
+            />
+            <div className="flex-1">
+              <label
+                htmlFor={`${sonucGrubu}-silinmedi`}
+                className="block cursor-pointer font-medium"
+              >
+                Silinmedi
+              </label>
+              <p
+                id={`${sonucGrubu}-silinmedi-aciklama`}
+                className="text-[12px] text-[var(--text-muted)]"
+              >
+                EAR dizini duruyor; rezervasyon kalkar, yeniden silmek için ön kontrol baştan
+                yapılır.
+              </p>
+            </div>
+          </div>
         </fieldset>
         <label className="block">
           <span className="block text-[12px]" style={{ color: 'var(--text-secondary)' }}>
