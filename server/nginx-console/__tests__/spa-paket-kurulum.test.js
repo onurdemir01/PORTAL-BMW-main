@@ -37,6 +37,16 @@
 //        ileti yanita girmez
 //   PK19 ozet okunamadi: aday listesi bos AMA kaynakOkunamadi dolu ("aday yok" denmez); olculemeyen ve
 //        ndOkunamadi yanita tasinir
+//   PK20 esitle adayi (2026-12-04, Q1 / I58): dogru surum OpenShift; filo basina hedef = surumu farkli ya da
+//        (intranette) uygulamasi olmayan sunucu; esit / olculemeyen / surumu okunamayan / yarim kurulu sunucu hedef DEGIL (ayri
+//        uyari); bayat ya da PROD cluster'lari farkli -> engel (aday degil, nedeni yazili); hepsi esitse hedef-yok
+//   PK21 POST esitle: kalem op 'upgrade', hedef = secilen filolarin birlesimi; tur / filo girdisi; filo
+//        kurulabilir degil 400; 8 sunucu ustu 400; ayni uygulama iki turde 400; Admin degil 403
+//   PK22 uygula esitle: plan kalemi op tasir; islem plandan farkliysa 409
+//   PK23 GERI_ALINDI sunucu satiri tabloya aynen yazilir (FAIL'e cevrilmez)
+//   PK24 esitle internet filosu: uygulamasi olmayan internet sunucusu ve servis vhost'undan sunulan (kendi conf'u
+//        olmayan) sunucu hedef DEGIL, bilgi uyarisi; intranette 'yok' hedef; okumasi olmayan PROD cluster kurda
+//        bilgi, esitlemede ENGEL
 'use strict';
 
 const { test } = require('node:test');
@@ -328,7 +338,7 @@ const deps = {
           ],
           ndOkunamadi: 'nd tablosu yok'
         }
-      : RAPOR;
+      : { ...RAPOR, esitle: ortam.esitle || [] };
   },
   ozetSil: () => {
     kayit.onbellek += 1;
@@ -375,6 +385,7 @@ function sifirla() {
   ortam.gecmisHata = null;
   ortam.kaynakHata = null;
   ortam.kaynakOkunamadi = null;
+  ortam.esitle = null;
   okumalariKur();
   P.onbellekSil();
 }
@@ -1279,4 +1290,332 @@ test('PK19 ozet okunamadi: aday listesi bos ama kaynakOkunamadi dolu', async () 
       'nd tablosu yok'
     ]
   );
+});
+
+// ── Esitleme (2026-12-04, Q1 / I29 / I58) ──────────────────────────────────────────────────────
+
+/** Ozet paketEsitleSatirlari satiri: filolar {id: [[host, durum, surum]]}. */
+function esitleSatiri(app, filolar, ek = {}) {
+  const r = satir(app, ek);
+  delete r.kurulum;
+  return {
+    ...r,
+    tur: 'esitle',
+    filolar: Object.entries(filolar).map(([id, liste]) => ({
+      id,
+      beklenen: id === 'intranet',
+      sunucular: liste.map(([host, durum, surum = null]) => ({ host, durum, surum }))
+    }))
+  };
+}
+const ES_INTRANET = [
+  ['NGINXP01', 'kurulu', '1.0.0'],
+  ['NGINXP02', 'kurulu', '1.2.0'],
+  ['NGINXP03', 'yok'],
+  ['NGINXP04', 'olculemedi'],
+  ['NGINXP05', 'surum-olculemedi'],
+  ['NGINXP06', 'kismi']
+];
+const ES_GLOMO = [
+  ['GLOMOP01', 'kurulu', '1.0.0'],
+  ['GLOMOP02', 'kurulu', '1.1.0']
+];
+function esitleKur() {
+  ortam.esitle = [
+    esitleSatiri('h-ui', { intranet: ES_INTRANET, glomo: ES_GLOMO }, { clusters: ['arkprod1'] }),
+    esitleSatiri(
+      'esit-ui',
+      { intranet: [['NGINXP01', 'kurulu', '4.0.0']] },
+      { clusters: ['arkprod1'] }
+    ),
+    esitleSatiri('es-bayat-ui', { intranet: ES_INTRANET }, { clusters: ['arkprod2'] }),
+    esitleSatiri('es-farkli-ui', { intranet: ES_INTRANET }),
+    esitleSatiri(
+      'cok-ui',
+      {
+        intranet: Array.from({ length: 6 }, (_, i) => [`NGINXP1${i}`, 'yok']),
+        glomo: Array.from({ length: 3 }, (_, i) => [`GLOMOP1${i}`, 'kurulu', '0.1.0'])
+      },
+      { clusters: ['arkprod1'] }
+    )
+  ];
+  okumalar.set('h-ui', [okuma('arkprod1', imaj('h-ui', '1.2.0'))]);
+  okumalar.set('esit-ui', [okuma('arkprod1', imaj('esit-ui', '4.0.0'))]);
+  okumalar.set('es-bayat-ui', [
+    okuma('arkprod2', imaj('es-bayat-ui', '1.2.0'), { alinma: once(3 * SAAT + 60000) })
+  ]);
+  okumalar.set('es-farkli-ui', [
+    okuma('arkprod1', imaj('es-farkli-ui', '1.2.0')),
+    okuma('arkprod2', imaj('es-farkli-ui', '1.3.0'))
+  ]);
+  okumalar.set('cok-ui', [okuma('arkprod1', imaj('cok-ui', '0.2.0'))]);
+}
+const ES_H = { namespace: 'kart-prod', application: 'h-ui', tur: 'esitle' };
+
+test('PK20 esitle adayi: dogru surum OpenShift, filo basina hedef; olculemeyen / esit hedef degil; engeller', async () => {
+  sifirla();
+  esitleKur();
+  const r = await istek('GET', '/spa-discovery/paket/adaylar?fresh=1');
+  assert.equal(r.status, 200);
+  const es = new Map(
+    r.body.adaylar.filter((a) => a.tur === 'esitle').map((a) => [a.application, a])
+  );
+  // Kur adaylari aynen (tur 'kur'); toplam ozet iki turu da sayar, tur ozeti ayri.
+  assert.ok(r.body.adaylar.filter((a) => a.tur === 'kur').length === 13);
+  assert.deepEqual(r.body.turOzeti, {
+    kur: { toplam: 13, kurulabilir: 4 },
+    esitle: { toplam: 5, kurulabilir: 2 }
+  });
+  const h = es.get('h-ui');
+  assert.deepEqual([h.surum, h.cluster, h.kurulabilir], ['1.2.0', 'arkprod1', true]);
+  const f = Object.fromEntries(h.filolar.map((x) => [x.id, x]));
+  assert.deepEqual(
+    f.intranet.hedefler,
+    ['NGINXP01', 'NGINXP03'],
+    'farkli surum + uygulamasi olmayan'
+  );
+  assert.deepEqual(f.intranet.esit, ['NGINXP02']);
+  assert.deepEqual(f.intranet.taranmayan, ['NGINXP04']);
+  assert.deepEqual(kodlar(f.intranet), [
+    'taranmayan:b',
+    'nginx-surumu-olculemedi:b',
+    'yarim-kurulum:b'
+  ]);
+  assert.match(f.intranet.uyarilar[1].metin, /NGINXP05/);
+  assert.match(f.intranet.uyarilar[2].metin, /NGINXP06/);
+  assert.equal(f.intranet.kurulabilir, true);
+  assert.equal(f.intranet.beklenen, true);
+  assert.deepEqual(f.glomo.hedefler, ['GLOMOP01', 'GLOMOP02']);
+  assert.deepEqual(h.hedefler, ['GLOMOP01', 'GLOMOP02', 'NGINXP01', 'NGINXP03']);
+  assert.deepEqual(h.uyarilar, []);
+  assert.equal('_configUrls' in h, false);
+  // Hepsi OpenShift surumunde: hedef-yok engeli (aday kurulamaz).
+  const esit = es.get('esit-ui');
+  assert.deepEqual([esit.kurulabilir, kodlar(esit.filolar[0])], [false, ['hedef-yok:E']]);
+  // Bayat OpenShift okumasi ve PROD cluster'lari arasi farkli etiket: aday degil, nedeni yazili; filo kapali.
+  const bayat = es.get('es-bayat-ui');
+  assert.deepEqual([bayat.kurulabilir, kodlar(bayat)], [false, ['bayat:E']]);
+  assert.equal(bayat.filolar[0].kurulabilir, false);
+  const farkli = es.get('es-farkli-ui');
+  assert.deepEqual([farkli.kurulabilir, kodlar(farkli)[0]], [false, 'surum-farkli:E']);
+  assert.deepEqual(farkli.filolar[0].hedefler, [], 'dogru surum kesin degilken hedef cikti');
+  assert.deepEqual(bayat.filolar[0].hedefler, []);
+  // Filo basina en cok 8 degil, filo 6 + 3: tek tek kurulabilir.
+  const cok = es.get('cok-ui');
+  assert.deepEqual(
+    cok.filolar.map((x) => [x.id, x.kurulabilir]),
+    [
+      ['intranet', true],
+      ['glomo', true]
+    ]
+  );
+});
+
+test('PK21 POST esitle: op upgrade, hedef secilen filolardan; girdi ve filo kapilari; Admin degil 403', async () => {
+  sifirla();
+  esitleKur();
+  const kur = (secim, rol) => istek('POST', '/spa-discovery/paket/kur', { secim }, rol);
+  const r = await kur([{ ...ES_H, filolar: ['intranet'], hosts: ['KOTU01'], surum: '9.9.9' }]);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const kalem = {
+    id: 'kart-prod/h-ui',
+    namespace: 'kart-prod',
+    application: 'h-ui',
+    version: '1.2.0',
+    cluster: 'arkprod1',
+    hosts: ['NGINXP01', 'NGINXP03'],
+    op: 'upgrade'
+  };
+  assert.deepEqual(r.body.items, [kalem]);
+  assert.deepEqual(kayit.launch[0].extraVars, {
+    spi_mode: 'plan',
+    spi_items: [
+      {
+        ...kalem,
+        hosts: ['NGINXP01', 'NGINXP03'],
+        config_urls: ['https://h-ui.apps.invalid/config']
+      }
+    ]
+  });
+  assert.deepEqual(JSON.parse(kayit.gecmis[0][6]).items, [kalem]);
+  // Iki filo: birlesim.
+  const iki = await kur([{ ...ES_H, filolar: ['glomo', 'intranet'] }]);
+  assert.deepEqual(iki.body.items[0].hosts, ['GLOMOP01', 'GLOMOP02', 'NGINXP01', 'NGINXP03']);
+  // Kapilar: AWX cagrilmaz.
+  const once = kayit.launch.length;
+  const hata = async (secim, kod, desen) => {
+    const x = await kur(secim);
+    assert.equal(x.status, kod, JSON.stringify(secim));
+    assert.match(x.body.error, desen);
+  };
+  await hata([{ ...ES_H, tur: 'sil' }], 400, /Geçersiz işlem türü/);
+  await hata([{ ...ES_H }], 400, /eşitlenecek filoyu seçin/);
+  await hata([{ ...ES_H, filolar: [] }], 400, /eşitlenecek filoyu seçin/);
+  await hata([{ ...ES_H, filolar: ['intranet', 'intranet'] }], 400, /Geçersiz filo seçimi/);
+  await hata([{ ...ES_H, filolar: ['Glomo!'] }], 400, /Geçersiz filo seçimi/);
+  await hata(
+    [{ ...ES_H, filolar: ['nonglomo'] }],
+    400,
+    /Kurulabilir değil: kart-prod\/h-ui \(nonglomo\)/
+  );
+  await hata(
+    [{ namespace: 'kart-prod', application: 'esit-ui', tur: 'esitle', filolar: ['intranet'] }],
+    400,
+    /Kurulabilir değil: kart-prod\/esit-ui/
+  );
+  await hata(
+    [
+      {
+        namespace: 'kart-prod',
+        application: 'cok-ui',
+        tur: 'esitle',
+        filolar: ['intranet', 'glomo']
+      }
+    ],
+    400,
+    /Hedef sunucu fazla: kart-prod\/cok-ui \(9\); iş başına en çok 8/
+  );
+  // Ayni uygulama iki turde: tek iste iki kez secilemez.
+  await hata(
+    [
+      { namespace: 'kart-prod', application: 'h-ui' },
+      { ...ES_H, filolar: ['intranet'] }
+    ],
+    400,
+    /Aynı uygulama iki kez seçildi/
+  );
+  // Kur adayi olmayan uygulama 'kur' turunde secilemez (yalniz esitle adayi).
+  await hata([{ namespace: 'kart-prod', application: 'h-ui' }], 400, /Kurulabilir değil/);
+  assert.equal(kayit.launch.length, once, 'kapida AWX cagrildi');
+  assert.equal((await kur([{ ...ES_H, filolar: ['intranet'] }], 'User')).status, 403);
+  assert.equal(kayit.launch.length, once);
+});
+
+test('PK22 uygula esitle: plan kalemi op tasir; islem plandan farkliysa 409', async () => {
+  sifirla();
+  esitleKur();
+  const kalem = {
+    id: 'kart-prod/h-ui',
+    namespace: 'kart-prod',
+    application: 'h-ui',
+    version: '1.2.0',
+    cluster: 'arkprod1',
+    hosts: ['NGINXP01', 'NGINXP03'],
+    op: 'upgrade'
+  };
+  const secim = [{ ...ES_H, filolar: ['intranet'] }];
+  isKaydet(2, 950, 'plan', [kalem]);
+  planTablosu(950, [
+    ['kart-prod', 'h-ui', 'NGINXP01', 'PLAN_OK'],
+    ['kart-prod', 'h-ui', 'NGINXP03', 'SKIP']
+  ]);
+  let r = await uygula(secim, { serverId: 2, jobId: 950 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.items, [{ ...kalem, hosts: ['NGINXP01'] }]);
+  assert.equal(kayit.launch[0].extraVars.spi_items[0].op, 'upgrade');
+  // Plan ilk kurulumdu (op yok), uygula esitleme: islem degisti.
+  const { op, ...kurKalemi } = kalem;
+  assert.equal(op, 'upgrade');
+  isKaydet(2, 951, 'plan', [kurKalemi]);
+  planTablosu(951, [['kart-prod', 'h-ui', 'NGINXP01', 'PLAN_OK']]);
+  r = await uygula(secim, { serverId: 2, jobId: 951 });
+  assert.deepEqual(
+    [r.status, r.body.error],
+    [409, 'kart-prod/h-ui: işlem plandan farklı (plan install, şimdi upgrade); yeniden planlayın.']
+  );
+  assert.equal(kayit.launch.length, 1);
+});
+
+test('PK23 GERI_ALINDI sunucu satiri tabloya aynen yazilir', () => {
+  const sahiplik = { mod: 'apply', items: [{ ...KALEM, op: 'upgrade' }] };
+  const satirlar = P._ic.tabloSatirlari(
+    {
+      items: [
+        {
+          id: KALEM.id,
+          hosts: [
+            { host: 'NGINXP01', status: 'GERI_ALINDI', step: 'verify', message: 'geri alindi' },
+            { host: 'NGINXP02', status: 'BILINMEYEN', step: 'x', message: 'y' }
+          ]
+        }
+      ]
+    },
+    sahiplik
+  );
+  assert.deepEqual(
+    satirlar.map((s) => [s.host, s.status]),
+    [
+      ['NGINXP01', 'GERI_ALINDI'],
+      ['NGINXP02', 'FAIL']
+    ]
+  );
+});
+
+test('PK24 esitle internet filosu: yok ve servis-vhostu hedef degil; okunmayan PROD cluster esitlemede engel', () => {
+  const yakin = new Map();
+  const glomo = P._ic.esitleFilosu(
+    {
+      id: 'glomo',
+      sunucular: [
+        { host: 'GLOMOP01', durum: 'kurulu', surum: '1.0.0' },
+        { host: 'GLOMOP02', durum: 'yok', surum: null },
+        { host: 'GLOMOP03', durum: 'servis-vhostu', surum: '0.9.0' }
+      ]
+    },
+    '1.2.0',
+    yakin
+  );
+  assert.deepEqual(glomo.hedefler, ['GLOMOP01']);
+  assert.deepEqual(kodlar(glomo), ['servis-vhostu:b', 'internet-ilk-kurulum:b']);
+  assert.match(glomo.uyarilar[0].metin, /GLOMOP03/);
+  assert.match(glomo.uyarilar[1].metin, /GLOMOP02/);
+  assert.equal(glomo.kurulabilir, true);
+  // Yalniz eslenemeyen farklar: hedef yok, engel ve nedeni.
+  const yalniz = P._ic.esitleFilosu(
+    {
+      id: 'nonglomo',
+      sunucular: [
+        { host: 'NONGLP01', durum: 'yok', surum: null },
+        { host: 'NONGLP02', durum: 'servis-vhostu', surum: '0.9.0' }
+      ]
+    },
+    '1.2.0',
+    yakin
+  );
+  assert.deepEqual([yalniz.hedefler, yalniz.kurulabilir], [[], false]);
+  assert.equal(kodlar(yalniz)[0], 'hedef-yok:E');
+  assert.match(yalniz.uyarilar[0].metin, /güncellenemiyor/);
+  // Intranette uygulamasi olmayan sunucu hedeftir (ilk kurulum yolu).
+  const intranet = P._ic.esitleFilosu(
+    { id: 'intranet', sunucular: [{ host: 'NGINXP01', durum: 'yok', surum: null }] },
+    '1.2.0',
+    yakin
+  );
+  assert.deepEqual([intranet.hedefler, kodlar(intranet)], [['NGINXP01'], []]);
+
+  // Okumasi olmayan PROD cluster: kur adayinda bilgi, esitleme adayinda engel (hedef hesaplanmaz).
+  const ctx = {
+    katalog: new Map([
+      ['arkprod1', [{ env: 'PROD', tenant: 'ark', ad: 'arkprod1' }]],
+      ['arkprod2', [{ env: 'PROD', tenant: 'ark', ad: 'arkprod2' }]]
+    ]),
+    okumalar: [okuma('arkprod1', imaj('k-ui', '1.2.0'))],
+    simdi: Date.now()
+  };
+  const ek = { clusters: ['arkprod1', 'arkprod2'] };
+  const kur = P._ic.adayKur(
+    satir('k-ui', {
+      ...ek,
+      kurulum: { durum: 'yok', sunucular: [{ host: 'NGINXP01', status: 'YOK' }] }
+    }),
+    ctx
+  );
+  assert.deepEqual([kodlar(kur), kur.kurulabilir], [['surum-yok:b'], true]);
+  const es = P._ic.adayEsitleKur(
+    esitleSatiri('k-ui', { intranet: [['NGINXP01', 'kurulu', '1.0.0']] }, ek),
+    ctx
+  );
+  assert.deepEqual([kodlar(es), es.kurulabilir], [['surum-yok:E'], false]);
+  assert.match(es.uyarilar[0].metin, /arkprod2.*eşitleme yapılmaz/);
+  assert.deepEqual(es.filolar[0].hedefler, []);
 });

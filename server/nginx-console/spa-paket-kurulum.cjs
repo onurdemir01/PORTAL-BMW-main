@@ -42,6 +42,21 @@
 // (namespace, application) secimini alir. Uygulamak icin onay kutusuna 'PROD' yazilir (Smart yok, kullanici
 // karari). Is sahipligi ansible_job_history kaydindan (sablon adi + params) dogrulanir.
 //
+// ESITLEME (2026-12-04, Q1 / I29 / I58; SPA Uygulamalari 'Esitle' dugmesi): aday iki turdur.
+//   kur     yukaridaki ilk kurulum (eski davranis birebir; kalemde 'op' YOK, playbook varsayilani install).
+//   esitle  kurulu uygulama: Ozet'in paketEsitleSatirlari satiri (PROD SPA, bir filoda kurulu; filoda surumler
+//           farkli, filoda eksik sunucu var ya da Ozet OpenShift'ten farkli diyor). DOGRU SURUM = OpenShift (kur ile
+//           ayni surumHesapla: yalniz PROD cluster'lari, 3 saatten eski 'bayat' ENGEL, PROD cluster'lari arasi
+//           farkli etiket ENGEL; okumasi olmayan PROD cluster kurda bilgi, esitlemede ENGEL). Filo basina hedef =
+//           kurulu surumu OpenShift'ten farkli ya da (YALNIZ intranette) uygulamasi olmayan olculen sunucular (son 24
+//           saatte OK kurulan cikar); surumu okunamayan, olculemeyen ve yarim kurulu sunucu hedef OLMAZ (ayri
+//           listelenir). Internet filosunda uygulamasi olmayan sunucu ve servis vhost'undan sunulan (kendi conf'u
+//           olmayan) sunucu da hedef OLMAZ (esitleFilosu). Secim {namespace, application, tur: 'esitle', filolar: [id]}:
+//           hedef = secilen filolarin hedeflerinin birlesimi (en cok HOST_TAVAN). Kalem op 'upgrade' tasir
+//           (playbook: kurulu ise nginx_unzip + nginx_rollback yedegiyle guncelleme, yoksa ilk kurulum).
+//           Filolar intranet ve internet (glomo / nonglomo): internet sunuculari AWX sablonundaki
+//           spi_allowed_hosts listesinde degilse playbook girdi kapisinda durur (liste sahada guncellenir; README).
+//
 // UYGULA PLANA BAGLIDIR: apply govdesi plan {serverId, jobId} tasir. Plan ayni kullanicinin, en cok 2 saat
 // once baslamis, bitmis ve sonucu okunmus plan isi olmali; secim planin kalemlerinin alt kumesi, kalemin taze
 // surumu plandakiyle ayni olmali; kalem yalniz planda PLAN_OK olan ve hala hedef olan sunuculara kurulur
@@ -53,6 +68,7 @@
 const REGISTRY_KEY = 'spa_package_install';
 const STATS_KEY = 'spa_package_install_result';
 const PLATFORM = 'spa-package-install';
+// Is gecmisi sablon adi oneki (eski islerin sahipligi bu onekle bulunur: esitleme ve internet filolari icin de AYNI).
 const TEMPLATE_ONEK = 'Intranet SPA paket kurulumu';
 const PLAN_ADI = `${TEMPLATE_ONEK}: plan`;
 const KALEM_TAVAN = 50;
@@ -83,9 +99,17 @@ const UYARI_KODLARI = Object.freeze([
   'hedef-yok',
   'hedef-fazla',
   'taranmayan',
-  'yakin-zamanda-kuruldu'
+  'yakin-zamanda-kuruldu',
+  'nginx-surumu-olculemedi',
+  'yarim-kurulum',
+  'servis-vhostu',
+  'internet-ilk-kurulum'
 ]);
 const UYARI_KUMESI = new Set(UYARI_KODLARI);
+/** Esitleme filolari (filolar.cjs FILO_TANIMLARI kimlikleri). */
+const FILO_IDLERI = Object.freeze(['intranet', 'glomo', 'nonglomo']);
+const INTERNET_FILOLARI = new Set(['glomo', 'nonglomo']);
+const FILO_RE = /^[a-z]{1,20}$/;
 
 const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 const APP_RE = /^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$/;
@@ -95,7 +119,8 @@ const HOST_RE = /^[A-Z0-9-]{3,32}$/;
 // tek etiketli ad gecmez (ic adrese istek gitmesin). Uzunluk ayrica en cok 253.
 const ROUTE_HOST_RE = /^([A-Za-z0-9-]{1,63}[.])+[A-Za-z][A-Za-z0-9-]{0,62}$/;
 const ROUTE_HOST_TAVAN = 253;
-const SONUC_DURUM = new Set(['PLAN_OK', 'OK', 'SKIP', 'FAIL']);
+// GERI_ALINDI: esitleme (ve env kipi) adimi dustu, onceki surume donuldu (basarisiz sayilir, tabloya aynen).
+const SONUC_DURUM = new Set(['PLAN_OK', 'OK', 'SKIP', 'FAIL', 'GERI_ALINDI']);
 const BITTI = new Set(['successful', 'failed', 'error', 'canceled']);
 
 const T = (s) => String(s == null ? '' : s).trim();
@@ -424,17 +449,37 @@ function elenenUyarisi(elenen) {
  * yanitta atilir).
  */
 function adayKur(row, ctx) {
-  const ns = T(row.namespace);
-  const app = T(row.application);
   const k = row.kurulum || {};
-  const yakin = ctx.yakin?.get(anahtar(ns, app)) || new Map();
+  const o = ortakHesap(row, ctx);
   const tumHedefler = (k.sunucular || [])
     .filter((s) => s.status === 'YOK')
     .map((s) => U(s.host))
     .filter((h) => HOST_RE.test(h));
-  const hedefler = tumHedefler.filter((h) => !yakin.has(h));
-  const cikan = tumHedefler.filter((h) => yakin.has(h));
+  const hedefler = tumHedefler.filter((h) => !o.yakin.has(h));
+  const cikan = tumHedefler.filter((h) => o.yakin.has(h));
   const taranmayan = (k.taranmayan || []).map(U);
+  const uyarilar = [...o.uyarilar, ...hedefUyarilari(hedefler, taranmayan, cikan, o.yakin)];
+  const birlesik = uyarilariBirlestir(uyarilar);
+  const kurulabilir = !birlesik.some((x) => x.engel) && !!o.s.surum && !!o.s.yer;
+  return {
+    tur: 'kur',
+    ...o.kimlik,
+    hedefler,
+    taranmayan,
+    uyarilar: birlesik,
+    kurulabilir,
+    sonDeneme: ctx.sonDeneme || null,
+    _configUrls: o.configUrls
+  };
+}
+
+/**
+ * Iki aday turunun ORTAK kismi: ad gecerliligi, katalog, OpenShift surumu (surumHesapla), /config adresleri.
+ * Uyari sirasi kur adayinin eski sirasidir (ad, katalog, surum, config-adresi-yok, elenen).
+ */
+function ortakHesap(row, ctx) {
+  const ns = T(row.namespace);
+  const app = T(row.application);
   const { prod, katalogYok, prodAdlari } = prodClusterlari(row.clusters, ctx.katalog);
   const uyarilar = [];
   if (!adGecerliMi(ns, app)) {
@@ -462,24 +507,153 @@ function adayKur(row, ctx) {
   if (eu) {
     uyarilar.push(eu);
   }
-  uyarilar.push(...hedefUyarilari(hedefler, taranmayan, cikan, yakin));
-  const birlesik = uyarilariBirlestir(uyarilar);
-  const kurulabilir = !birlesik.some((x) => x.engel) && !!s.surum && !!s.yer;
   return {
-    namespace: ns,
-    application: app,
-    env: 'PROD',
-    surum: s.surum || null,
-    imaj: s.imaj || null,
-    cluster: s.yer ? s.yer.cluster : null,
-    clusters: prod.map((p) => p.cluster),
-    alinma: s.alinma || null,
+    s,
+    uyarilar,
+    configUrls,
+    yakin: ctx.yakin?.get(anahtar(ns, app)) || new Map(),
+    kimlik: {
+      namespace: ns,
+      application: app,
+      env: 'PROD',
+      surum: s.surum || null,
+      imaj: s.imaj || null,
+      cluster: s.yer ? s.yer.cluster : null,
+      clusters: prod.map((p) => p.cluster),
+      alinma: s.alinma || null
+    }
+  };
+}
+
+const tekilHostlar = (liste) => [...new Set(liste)].sort((a, b) => a.localeCompare(b));
+const hostlarOf = (sunucular, durum) =>
+  sunucular.filter((x) => x.durum === durum).map((x) => x.host);
+
+/**
+ * Esitleme filosu: sunucular [{host, durum: kurulu|yok|olculemedi|surum-olculemedi|kismi|servis-vhostu, surum}]
+ * (Ozet paketEsitleSatirlari). Hedef = kurulu surumu `surum`dan (OpenShift) farkli sunucu ve (YALNIZ intranet
+ * filosunda) uygulamasi olmayan sunucu; son 24 saatte OK kurulan cikar. Surum yoksa (OpenShift engeli) hedef de
+ * yok: sebep adayin genel uyarisinda.
+ * INTERNET FILOSU (glomo / nonglomo): uygulamasi olmayan sunucu hedef OLMAZ. Ilk kurulum yolu
+ * (nginx_configuration.sh) uygulamaya ayri bir intranet sablonlu vhost yazar; internet servis vhost'undaki location
+ * Nginx Ops ile tanimlanir, esitleme onu yazmaz (uygulama internet servisinden sunulmazdi). 'servis-vhostu'
+ * (uygulamanin kendi iki conf'u yok, servis vhost'undan sunuluyor) da hedef olmaz: betik 'yarim kurulum' ile durur.
+ */
+function esitleFilosu(f, surum, yakin) {
+  const internet = INTERNET_FILOLARI.has(f.id);
+  const sunucular = (f.sunucular || [])
+    .map((x) => ({ host: U(x?.host), durum: T(x?.durum), surum: x?.surum ? T(x.surum) : null }))
+    .filter((x) => HOST_RE.test(x.host));
+  const hedefMi = (x) =>
+    (x.durum === 'kurulu' && x.surum !== surum) || (x.durum === 'yok' && !internet);
+  const tum = surum ? sunucular.filter(hedefMi).map((x) => x.host) : [];
+  const hedefler = tum.filter((h) => !yakin.has(h));
+  const cikan = tum.filter((h) => yakin.has(h));
+  const taranmayan = hostlarOf(sunucular, 'olculemedi');
+  const surumsuz = hostlarOf(sunucular, 'surum-olculemedi');
+  const kismi = hostlarOf(sunucular, 'kismi');
+  const servisVhostu = hostlarOf(sunucular, 'servis-vhostu');
+  const kurulmaz = internet ? hostlarOf(sunucular, 'yok') : [];
+  const u = [];
+  if (surum) {
+    const yu = yakinUyarisi(cikan, yakin, hedefler.length > 0);
+    if (yu) {
+      u.push(yu);
+    } else if (!hedefler.length) {
+      const neden =
+        servisVhostu.length || kurulmaz.length
+          ? 'farklı sunucular eşitlemeyle güncellenemiyor (aşağıda)'
+          : 'ölçülen sunucular OpenShift sürümünde';
+      u.push(uyari('hedef-yok', `Eşitlenecek sunucu yok: ${neden}.`, true));
+    }
+  }
+  if (hedefler.length > HOST_TAVAN) {
+    u.push(
+      uyari('hedef-fazla', `Hedef sunucu ${hedefler.length}; iş başına en çok ${HOST_TAVAN}.`, true)
+    );
+  }
+  if (taranmayan.length) {
+    u.push(uyari('taranmayan', `Ölçülemeyen sunucu (eşitlenmez): ${taranmayan.join(', ')}`, false));
+  }
+  if (surumsuz.length) {
+    u.push(
+      uyari(
+        'nginx-surumu-olculemedi',
+        `Kurulu ama sürümü okunamayan sunucu (eşitlenmez): ${surumsuz.join(', ')}`,
+        false
+      )
+    );
+  }
+  if (kismi.length) {
+    u.push(
+      uyari('yarim-kurulum', `Yarım kurulum (eşitlenmez, elle bakılır): ${kismi.join(', ')}`, false)
+    );
+  }
+  if (servisVhostu.length) {
+    u.push(
+      uyari(
+        'servis-vhostu',
+        `Servis vhost'undan sunuluyor, uygulamanın kendi conf'ları yok (eşitlenmez, elle bakılır): ${servisVhostu.join(', ')}`,
+        false
+      )
+    );
+  }
+  if (kurulmaz.length) {
+    u.push(
+      uyari(
+        'internet-ilk-kurulum',
+        `Uygulaması olmayan internet sunucusu (eşitleme kurmaz: servis vhost'undaki tanım Nginx Ops ile yapılır): ${kurulmaz.join(', ')}`,
+        false
+      )
+    );
+  }
+  return {
+    id: f.id,
+    beklenen: !!f.beklenen,
+    sunucular,
     hedefler,
+    esit: surum
+      ? sunucular.filter((x) => x.durum === 'kurulu' && x.surum === surum).map((x) => x.host)
+      : [],
     taranmayan,
+    uyarilar: u,
+    kurulabilir: !!surum && hedefler.length > 0 && !u.some((x) => x.engel)
+  };
+}
+
+/**
+ * Esitleme adayi (Ozet paketEsitleSatirlari satiri: namespace, application, clusters, routeDetay, filolar).
+ * Genel engel (ad, katalog, OpenShift surumu, /config adresi) her filoyu kapatir: dogru surum kesin degilken
+ * (bayat, PROD cluster'lari farkli) hedef de hesaplanmaz. Okumasi olmayan PROD cluster kurda bilgidir, esitlemede
+ * ENGEL: esitleme calisan surumun uzerine yazar ve okunmayan cluster'da baska surum olabilir (Ozet de ayni durumda
+ * 'esit' demez). hedefler / taranmayan: secilebilir filolarin birlesimi (yalniz gosterim; POST secilen filolardan
+ * yeniden kurar).
+ */
+function adayEsitleKur(row, ctx) {
+  const o = ortakHesap(row, ctx);
+  const surum = o.s.surum || null;
+  const birlesik = uyarilariBirlestir(
+    o.uyarilar.map((x) =>
+      x.kod === 'surum-yok' && !x.engel
+        ? { ...x, metin: `${x.metin} (eşitleme yapılmaz: orada başka sürüm olabilir)`, engel: true }
+        : x
+    )
+  );
+  const genelOk = !birlesik.some((x) => x.engel) && !!surum && !!o.s.yer;
+  const filolar = (row.filolar || [])
+    .filter((f) => FILO_IDLERI.includes(f?.id))
+    .map((f) => esitleFilosu(f, genelOk ? surum : null, o.yakin));
+  const secilebilir = filolar.filter((f) => f.kurulabilir);
+  return {
+    tur: 'esitle',
+    ...o.kimlik,
+    filolar,
+    hedefler: tekilHostlar(secilebilir.flatMap((f) => f.hedefler)),
+    taranmayan: tekilHostlar(filolar.flatMap((f) => f.taranmayan)),
     uyarilar: birlesik,
-    kurulabilir,
+    kurulabilir: genelOk && secilebilir.length > 0,
     sonDeneme: ctx.sonDeneme || null,
-    _configUrls: configUrls
+    _configUrls: o.configUrls
   };
 }
 
@@ -569,27 +743,35 @@ async function hesapla(deps, fresh) {
   }
   const kaynak = await deps.adaySatirlari(fresh);
   const rows = (kaynak.rows || []).filter((r) => r.env === 'PROD' && r.kurulum?.durum === 'yok');
+  const esitle = (kaynak.esitle || []).filter(
+    (r) => r.env === 'PROD' && Array.isArray(r.filolar) && r.filolar.length > 0
+  );
   const { katalog, katalogHata } = await katalogOku();
   const sonDenemeler = await sonDenemeleriOku().catch(() => new Map());
   const yakin = await yakinKurulumlariOku(simdi);
   const { sinirliParalel } = require('../app-hub/veri.cjs')._ic;
-  const okumalar = await sinirliParalel(rows, PARALEL, (r) =>
-    okumalariOku(T(r.application)).catch(() => [])
-  );
-  const adaylar = rows.map((r, i) =>
-    adayKur(r, {
-      katalog,
-      katalogHata,
-      okumalar: okumalar[i],
-      simdi,
-      yakin,
-      sonDeneme: sonDenemeler.get(anahtar(r.namespace, r.application))
-    })
-  );
+  // Uygulama adi basina bir okuma (ayni uygulama iki turde de aday olabilir).
+  const adlar = [...new Set([...rows, ...esitle].map((r) => T(r.application)))];
+  const okunan = await sinirliParalel(adlar, PARALEL, (ad) => okumalariOku(ad).catch(() => []));
+  const okumaIx = new Map(adlar.map((ad, i) => [ad, okunan[i]]));
+  const ctxOf = (r) => ({
+    katalog,
+    katalogHata,
+    okumalar: okumaIx.get(T(r.application)) || [],
+    simdi,
+    yakin,
+    sonDeneme: sonDenemeler.get(anahtar(r.namespace, r.application))
+  });
+  const adaylar = [
+    ...rows.map((r) => adayKur(r, ctxOf(r))),
+    ...esitle.map((r) => adayEsitleKur(r, ctxOf(r)))
+  ];
   const deger = {
     hesaplandi: new Date(simdi).toISOString(),
     ozetTarihi: kaynak.hesaplandi || null,
     kaynakOkunamadi: kaynak.okunamadi || null,
+    esitleOkunamadi: kaynak.esitleOkunamadi || null,
+    esitleOlculemeyen: kaynak.esitleOlculemeyen || [],
     olculemeyen: kaynak.olculemeyen || [],
     ndOkunamadi: kaynak.ndOkunamadi || null,
     adaylar
@@ -617,6 +799,9 @@ const kalem = (a) => ({
   config_urls: [...a._configUrls]
 });
 
+/** Secilen aday -> kalem. Esitleme kalemi op 'upgrade' tasir; kur kalemi eskisiyle birebir (op YOK = install). */
+const kalemOf = (a) => (a.tur === 'esitle' ? { ...kalem(a), op: 'upgrade' } : kalem(a));
+
 /** Is gecmisi / denetim / yanit icin kalem kimligi (config_urls yazilmaz). */
 const kimlik = (k) => ({
   id: k.id,
@@ -624,7 +809,8 @@ const kimlik = (k) => ({
   application: k.application,
   version: k.version,
   cluster: k.cluster,
-  hosts: [...k.hosts]
+  hosts: [...k.hosts],
+  ...(k.op ? { op: k.op } : {})
 });
 
 /** Govde secimini dogrular. Donus: { secim } ya da { hata }. */
@@ -636,9 +822,27 @@ function secimDogrula(body) {
   if (s.length > KALEM_TAVAN) {
     return { hata: `Bir işte en çok ${KALEM_TAVAN} uygulama.` };
   }
-  const secim = s.map((x) => ({ namespace: T(x?.namespace), application: T(x?.application) }));
-  if (secim.some((x) => !adGecerliMi(x.namespace, x.application))) {
-    return { hata: 'Geçersiz namespace ya da uygulama adı.' };
+  const secim = [];
+  for (const x of s) {
+    const tur = x?.tur === undefined ? 'kur' : x.tur;
+    if (tur !== 'kur' && tur !== 'esitle') {
+      return { hata: 'Geçersiz işlem türü (kur ya da esitle).' };
+    }
+    const sec = { namespace: T(x?.namespace), application: T(x?.application), tur };
+    if (!adGecerliMi(sec.namespace, sec.application)) {
+      return { hata: 'Geçersiz namespace ya da uygulama adı.' };
+    }
+    if (tur === 'esitle') {
+      const f = Array.isArray(x.filolar) ? x.filolar.map(T) : [];
+      if (!f.length || f.length > FILO_IDLERI.length) {
+        return { hata: `${sec.namespace}/${sec.application}: eşitlenecek filoyu seçin.` };
+      }
+      if (f.some((id) => !FILO_RE.test(id)) || new Set(f).size !== f.length) {
+        return { hata: 'Geçersiz filo seçimi.' };
+      }
+      sec.filolar = f;
+    }
+    secim.push(sec);
   }
   if (new Set(secim.map((x) => anahtar(x.namespace, x.application))).size !== secim.length) {
     return { hata: 'Aynı uygulama iki kez seçildi.' };
@@ -646,20 +850,40 @@ function secimDogrula(body) {
   return { secim };
 }
 
-/** Secimi taze aday hesabina esler; kurulabilir olmayanlar hata. */
+/**
+ * Secimi taze aday hesabina esler (tur + ns/app). Kur: aday kurulabilir olmali. Esitle: secilen her filo
+ * kurulabilir olmali; hedefler secilen filolarin hedeflerinin birlesimi, en cok HOST_TAVAN (fazlasi `fazla`).
+ */
 function secimiEsle(secim, adaylar) {
-  const ix = new Map(adaylar.map((a) => [anahtar(a.namespace, a.application), a]));
+  const ix = new Map(adaylar.map((a) => [`${a.tur}|${anahtar(a.namespace, a.application)}`, a]));
   const secilen = [];
   const red = [];
+  const fazla = [];
   for (const s of secim) {
-    const a = ix.get(anahtar(s.namespace, s.application));
-    if (a?.kurulabilir) {
-      secilen.push(a);
-    } else {
-      red.push(`${s.namespace}/${s.application}`);
+    const id = `${s.namespace}/${s.application}`;
+    const a = ix.get(`${s.tur}|${anahtar(s.namespace, s.application)}`);
+    if (!a?.kurulabilir) {
+      red.push(id);
+      continue;
     }
+    if (s.tur !== 'esitle') {
+      secilen.push(a);
+      continue;
+    }
+    const fx = new Map(a.filolar.map((f) => [f.id, f]));
+    const filolar = s.filolar.map((f) => fx.get(f));
+    if (filolar.some((f) => !f?.kurulabilir)) {
+      red.push(`${id} (${s.filolar.join(', ')})`);
+      continue;
+    }
+    const hedefler = tekilHostlar(filolar.flatMap((f) => f.hedefler));
+    if (hedefler.length > HOST_TAVAN) {
+      fazla.push(`${id} (${hedefler.length})`);
+      continue;
+    }
+    secilen.push({ ...a, hedefler });
   }
-  return { secilen, red };
+  return { secilen, red, fazla };
 }
 
 async function gecmisYaz(u, serverId, templateId, mod, job, items) {
@@ -901,6 +1125,14 @@ function planaBagla(kalemler, plan) {
   for (const k of kalemler) {
     const key = anahtar(k.namespace, k.application);
     const p = planIx.get(key);
+    const planOp = T(p.op) || 'install';
+    const op = k.op || 'install';
+    if (planOp !== op) {
+      throw hata(
+        409,
+        `${k.id}: işlem plandan farklı (plan ${planOp}, şimdi ${op}); yeniden planlayın.`
+      );
+    }
     if (T(p.version) !== k.version) {
       throw hata(
         409,
@@ -1008,14 +1240,24 @@ async function adaylarUcu(req, res, deps) {
   try {
     const d = await hesapla(deps, String(req.query.fresh || '') === '1');
     const adaylar = d.adaylar.map(disaVer);
+    const say = (liste) => ({
+      toplam: liste.length,
+      kurulabilir: liste.filter((a) => a.kurulabilir).length
+    });
     res.json({
       ok: true,
       hesaplandi: d.hesaplandi,
       ozetTarihi: d.ozetTarihi,
       kaynakOkunamadi: d.kaynakOkunamadi,
+      esitleOkunamadi: d.esitleOkunamadi,
       olculemeyen: d.olculemeyen,
+      esitleOlculemeyen: d.esitleOlculemeyen,
       ndOkunamadi: d.ndOkunamadi,
-      ozet: { toplam: adaylar.length, kurulabilir: adaylar.filter((a) => a.kurulabilir).length },
+      ozet: say(adaylar),
+      turOzeti: {
+        kur: say(adaylar.filter((a) => a.tur === 'kur')),
+        esitle: say(adaylar.filter((a) => a.tur === 'esitle'))
+      },
       adaylar
     });
   } catch (e) {
@@ -1063,7 +1305,13 @@ async function kurUcu(req, res, deps) {
         .status(400)
         .json({ ok: false, error: `Kurulabilir değil: ${es.red.join(', ')}. Sayfayı yenileyin.` });
     }
-    const tumKalemler = es.secilen.map(kalem);
+    if (es.fazla.length) {
+      return res.status(400).json({
+        ok: false,
+        error: `Hedef sunucu fazla: ${es.fazla.join(', ')}; iş başına en çok ${HOST_TAVAN}. Daha az filo seçin.`
+      });
+    }
+    const tumKalemler = es.secilen.map(kalemOf);
     const items = plan ? planaBagla(tumKalemler, plan) : tumKalemler;
     extraVars = { spi_mode: uygula ? 'apply' : 'plan', spi_items: items };
   } catch (e) {
@@ -1186,8 +1434,10 @@ async function bitmisIs(res, deps, n, sahiplik, st) {
 /**
  * Uclari Nginx Hub router'ina baglar (index.cjs initNginxConsole).
  * @param {import('express').Router} router
- * @param {{adaySatirlari: (fresh: boolean) => Promise<{rows: object[], hesaplandi?: string|null,
- *          okunamadi?: string|null, olculemeyen?: object[], ndOkunamadi?: string|null}>,
+ * @param {{adaySatirlari: (fresh: boolean) => Promise<{rows: object[], esitle?: object[],
+ *          hesaplandi?: string|null, okunamadi?: string|null, esitleOkunamadi?: string|null,
+ *          esitleOlculemeyen?: object[],
+ *          olculemeyen?: object[], ndOkunamadi?: string|null}>,
  *          ozetSil?: () => void}} deps
  */
 function mount(router, deps) {
@@ -1213,6 +1463,8 @@ module.exports = {
     uyarilariBirlestir,
     planaBagla,
     adayKur,
+    adayEsitleKur,
+    esitleFilosu,
     surumHesapla,
     prodClusterlari,
     okumaSurumu,

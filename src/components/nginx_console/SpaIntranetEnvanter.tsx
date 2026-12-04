@@ -3,7 +3,9 @@
 //
 // Kullanıcı: PROD intranet Nginx filosundaki intranet SPA'ları; satır = uygulama. Sütunlar Uygulama, Sürüm (sunucu
 // başına, eşitse tek sürüm), Eşitlik, OpenShift sürümü, OpenShift'te istek (7 gün; kaynak yazılır), CORS, NO_CACHE.
-// Eşitleme düğmesi yok (kullanıcı kararı). Non-PROD bu sekmenin kapsamı dışında: sekme notu söyler, sıfır yazılmaz.
+// Eşitle düğmesi (2026-12-04, Q1 / I58; yalnız Admin): sürümü filoda ya da OpenShift'ten farklı satırın Eşitlik
+// hücresinde; paket akışını uygulama ve Intranet filosu ön-seçili açar (SpaPaketKurulum EsitleDugmesi).
+// Non-PROD bu sekmenin kapsamı dışında: sekme notu söyler, sıfır yazılmaz.
 //
 // 2026-12-04 (Nginx ARK SPA › Intranet SPA sayfası silinince buraya taşındı):
 //   Geçiş sütunu  Intranet SPA geçiş takviminden (salt okunur) set + tarih (+ DC); birden çok set / DC hepsi yazılır;
@@ -22,7 +24,7 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { Note, TableShell, Th, Td } from '@/components/denetim/ui';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
-import { nginxConsoleApi, type NcServisFilo } from '@/api/nginxConsoleApi';
+import { nginxConsoleApi, type NcServisFilo, type PaketFiloId } from '@/api/nginxConsoleApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { ocpKarari } from './spaUygulamaPaketSaf';
 import { filoEsitligi, ozetSatiriBul, surumKarari, type OzetBagi } from './spaInternetEnvanterSaf';
@@ -36,7 +38,10 @@ import {
   useEnvanterVerisi,
   type OzetDurumu
 } from './SpaEnvanterOrtak';
-import SpaPaketKurulum from './SpaPaketKurulum';
+import SpaPaketKurulum, { EsitleDugmesi } from './SpaPaketKurulum';
+
+/** Eşitle düğmesinin filo kapsamı: bu sekme yalnız intranet filosu. */
+const INTRANET_KAPSAM: readonly PaketFiloId[] = ['intranet'];
 
 export default function SpaIntranetEnvanter() {
   return (
@@ -329,6 +334,10 @@ function UygulamaTablosu({
               </Td>
               <Td>
                 <KararHucre k={T.esitlikBirlesik(u, hostlar)} testId="esitlik" />
+                <EsitleDugmesi
+                  satir={bag.durum === 'satir' ? bag.satir : null}
+                  kapsam={INTRANET_KAPSAM}
+                />
               </Td>
               <Td>
                 <OcpHucre k={ocpKarari(bag, 'prod')} />

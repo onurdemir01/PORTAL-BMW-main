@@ -2281,7 +2281,11 @@ function sunucuSatirlari(hesap) {
  *                beri networkDomain) ya da sinifi intranet ama intranet filosunda olculen sunucuda izi de 'yok'u
  *                da yok.
  *   ndOkunamadi  networkDomain okunamadi: sinif gecis kipinde route turunden (yedek); ekran ayrica soyler.
- * @returns {{rows: object[], hesaplandi: string|null, okunamadi: string|null,
+ * esitle (2026-12-04): kurulu uygulamanin esitleme adaylari (paketEsitleSatirlari); esitleOkunamadi SPA kesfi /
+ * filo listesi okunamadi (intranet filosunun olculmemesi esitlemeyi durdurmaz: internet filolari ayri);
+ * esitleOlculemeyen esitleme gerekip gerekmedigi olculemeyenler (olculemeyen yalniz kur icindir).
+ * @returns {{rows: object[], esitle: object[], hesaplandi: string|null, okunamadi: string|null,
+ *            esitleOkunamadi: string|null, esitleOlculemeyen: object[],
  *            olculemeyen: {namespace: string, application: string, sebep: string}[], ndOkunamadi: string|null}}
  */
 function paketAdaySatirlari(hesap) {
@@ -2338,13 +2342,137 @@ function paketAdaySatirlari(hesap) {
       }
     });
   }
+  const es = paketEsitleSatirlari(hesap);
   return {
     rows,
+    esitle: es.rows,
     hesaplandi: y.generatedAt || null,
     okunamadi,
+    esitleOkunamadi: y.okunamadi?.spa || y.okunamadi?.filo || null,
     olculemeyen,
+    esitleOlculemeyen: es.olculemeyen,
     ndOkunamadi: y.okunamadi?.nd || null
   };
+}
+
+/**
+ * Sunucu hucresi (sunucuMatrisi) -> esitleme durumu. Surumu okunmayan kurulum 'surum-olculemedi' (hedef olmaz).
+ * Internet filosu: Ozet kurulumu servis vhost'undaki location'la da 'servis-edilebilir' sayar, ama esitleme betigi
+ * (spa_package_host.sh upgrade) uygulamanin KENDI iki conf'unu ister: yoksa 'servis-vhostu' (hedef olmaz, surum
+ * gosterilir), dokum yolu yoksa 'olculemedi'. Ad kalemdeki (OpenShift) namespace / uygulama: betik onu arar.
+ */
+function esitleSunucusu(h, sb, satir) {
+  const host = String(h.host || '')
+    .trim()
+    .toUpperCase();
+  if (h.kurulum === 'servis-edilebilir') {
+    const v = h.version == null ? '' : String(h.version).trim();
+    const kendi =
+      h.filo === 'intranet'
+        ? 'var'
+        : OZ.kendiConflari(sb?.yolSet, sb?.prefix, satir.namespace, satir.uygulama);
+    if (kendi === null) {
+      return { host, durum: 'olculemedi', surum: null };
+    }
+    if (kendi === 'yok') {
+      return { host, durum: 'servis-vhostu', surum: v || null };
+    }
+    return v
+      ? { host, durum: 'kurulu', surum: v }
+      : { host, durum: 'surum-olculemedi', surum: null };
+  }
+  if (h.kurulum === 'yok' || h.kurulum === 'olculemedi') {
+    return { host, durum: h.kurulum, surum: null };
+  }
+  // kismi-kurulum / duz-paket: elle bakilir (esitleme yarim kuruluma yazmaz).
+  return { host, durum: 'kismi', surum: null };
+}
+
+const ESITLE_OLCUMSUZ = new Set(['olculemedi', 'surum-olculemedi']);
+const SURUMLU = new Set(['kurulu', 'servis-vhostu']);
+
+/**
+ * Bir filonun esitleme hukmu: aday filo ({id, beklenen, sunucular}) ya da olculemeyen sunuculari (aday degilse) ve
+ * filoda surumu okunan / uygulamasi olmayan sunucu var mi (olculdu).
+ */
+function esitleFiloHukmu(s, id, matris, sbler, ocpFark) {
+  const sbIx = new Map((sbler || []).map((sb) => [U(sb.host), sb]));
+  const sunucular = matris
+    .filter((h) => h.filo === id)
+    .map((h) => esitleSunucusu(h, sbIx.get(U(h.host)), s));
+  const surumlu = sunucular.filter((x) => SURUMLU.has(x.durum) && x.surum);
+  const eksik = sunucular.some((x) => x.durum === 'yok');
+  const olculdu = surumlu.length > 0 || eksik;
+  const cesit = new Set(surumlu.map((x) => x.surum)).size > 1;
+  const fark = cesit || eksik || (ocpFark && surumlu.length > 0);
+  if (olculdu && fark) {
+    return {
+      olculdu,
+      filo: { id, beklenen: s.deploy.beklenenFilo === id, sunucular },
+      olcumsuz: []
+    };
+  }
+  const olcumsuz = sunucular.filter((x) => ESITLE_OLCUMSUZ.has(x.durum)).map((x) => x.host);
+  return { olculdu, filo: null, olcumsuz };
+}
+
+/**
+ * Esitleme adaylari (Q1 / I29 / I58, 2026-12-04; spa-paket-kurulum.cjs 'esitle'): PROD SPA, en az bir filoda
+ * kurulu (bulunduguFilolar; intranet ve internet filolari). Filo aday olur: filodaki surumu okunan sunucularin
+ * (kurulu, servis-vhostu) surumleri birbirinden farkli (I58), filoda uygulamasi olmayan olculen sunucu var ya da
+ * Ozet'in OpenShift hukmu Nginx'ten farkli diyor (nginx-geride / nginx-ileride / farkli). Dogru surum burada
+ * SECILMEZ: paket modulu OpenShift'ten taze okur (bayat / PROD cluster'lari farkli / okunmayan cluster -> engel).
+ * OLCULEMEDI != YOK, FILO BASINA: surumu okunamayan sunucusu (olculemedi / surum-olculemedi) olan ve aday OLMAYAN
+ * her filo 'nginx-surumu-olculemedi' satiri yazar (filo + sunucular): ya filonun hicbir sunucusu okunamadi (baska
+ * filo olculmus olsa da) ya da okunanlar esit ama okunamayanlar bilinmiyor. Aday filonun okunamayan sunuculari
+ * paket modulunde filo uyarisidir. Nginx tarafi okunan ve aday filo cikmayan uygulamada OpenShift hukmu
+ * verilemediyse 'ocp-surumu-olculemedi' (esit mi bilinmez). Yarim kurulum (kismi / duz paket) olculdu: esitlenmez,
+ * olculemeyen listesine de girmez (elle bakilir).
+ * @returns {{rows: object[], olculemeyen: {namespace: string, application: string, sebep: string,
+ *            filo?: string, hosts?: string[]}[]}}
+ */
+function paketEsitleSatirlari(hesap) {
+  const d = hesap.detay;
+  const rows = [];
+  const olculemeyen = [];
+  for (const s of d.satirlar.values()) {
+    if (s.ortam !== 'prod' || !OZ.spaMi(s) || !s.deploy?.bulunduguFilolar?.length) {
+      continue;
+    }
+    const ocpFark = OZ.OCP_FARK.has(s.ocpSurum?.durum);
+    const matris = sunucuMatrisi(s, d.sunucular);
+    const kimlik = { namespace: s.namespace, application: s.uygulama };
+    const hukumler = s.deploy.bulunduguFilolar.map((id) => ({
+      id,
+      ...esitleFiloHukmu(s, id, matris, d.sunucular.get(id), ocpFark)
+    }));
+    for (const h of hukumler.filter((x) => x.olcumsuz.length)) {
+      olculemeyen.push({
+        ...kimlik,
+        sebep: 'nginx-surumu-olculemedi',
+        filo: h.id,
+        hosts: h.olcumsuz
+      });
+    }
+    const filolar = hukumler.filter((x) => x.filo).map((x) => x.filo);
+    if (filolar.length) {
+      const u = d.uygulamalar.get(s.anahtar) || {};
+      rows.push({
+        tur: 'esitle',
+        env: 'PROD',
+        ...kimlik,
+        clusters: [...(u.clusters || [])],
+        routeDetay: (u.routeDetay || []).map((r) => ({ ...r })),
+        filolar
+      });
+    } else if (
+      hukumler.some((x) => x.olculdu) &&
+      (!s.ocpSurum || s.ocpSurum.durum === 'olculemedi')
+    ) {
+      olculemeyen.push({ ...kimlik, sebep: 'ocp-surumu-olculemedi' });
+    }
+  }
+  return { rows, olculemeyen };
 }
 
 module.exports = {

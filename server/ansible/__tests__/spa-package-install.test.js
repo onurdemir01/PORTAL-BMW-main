@@ -1,5 +1,7 @@
-// server/ansible/__tests__/spa-package-install.test.js - SPI1..SPI22, SPI28..SPI34, SPI41..SPI78.
+// server/ansible/__tests__/spa-package-install.test.js - SPI1..SPI22, SPI28..SPI34, SPI41..SPI89.
 // SPI60..SPI78 (2026-11-29): uygulama .env'i (CORS) - kalemde 'env', spi_op=env (kurulu uygulama), kapi esitligi.
+// SPI79..SPI89 (2026-12-04): esitleme - kalem op 'upgrade' (kurulu uygulamayi kalem surumune getirir; adim duserse
+// nginx_rollback.sh ile ONCEKI surume doner, uygulama silinmez; hic kurulu degilse ilk kurulum yolu).
 //
 // Intranet SPA paket kurulumu (bmw_portal/spa_package_install): Artifactory'deki paketi PROD intranet
 // Nginx sunucusuna ILK KEZ kurar; application.json uygulamanin OCP route'undaki /config'ten (pod'daki
@@ -261,16 +263,17 @@ test('SPI7 playbook: kurum degerinin varsayilani yok, sabit adres / sunucu yok',
 test('SPI8 playbook: gecici betik, sha1 dogrulama, timeout -k, temizlik', () => {
   assert.match(PB, /prefix: \.spa_package_host\./);
   assert.equal((PB.match(/checksum_algorithm: sha1/g) || []).length, 2);
-  // 2026-11-24 (PR-R): dis sinir ic butceden turetilir (HEAD + 3 /config + indirme + 7 adim + dogrulama + pay);
-  // KILL payi geri almaya yeter (indirme + adim + 60). Eskiden DL + 3600 sn ic en kotu durumdan (DL + 5650) kisaydi.
+  // 2026-11-24 (PR-R): dis sinir ic butceden turetilir (HEAD + 3 /config + indirme + adimlar + dogrulama + pay).
+  // 2026-12-04 (esitleme): en kotu yol 8 adim (5 kurulum + nginx_rollback + syntax_check + reload) -> 9 adim payi;
+  // KILL payi TERM'deki esitleme geri almasina (3 adim) yeter: indirme + 3 x adim + 60.
   assert.match(PB, /timeout -k \{\{ spi_kill_grace \}\} \{\{ spi_run_timeout \}\} bash/);
   assert.match(
     PB,
-    /\{\{ 60 \+ 90 \+ \(spi_dl_timeout \| int\) \+ 7 \* \(\(spi_step_timeout \| int\) \+ 10\) \+ 40 \+ 120 \+ 2 \* 60 \}\}/
+    /\{\{ 60 \+ 90 \+ \(spi_dl_timeout \| int\) \+ 9 \* \(\(spi_step_timeout \| int\) \+ 10\) \+ 40 \+ 120 \+ 2 \* 60 \}\}/
   );
   assert.match(
     PB,
-    /spi_kill_grace: "\{\{ \(spi_dl_timeout \| int\) \+ \(spi_step_timeout \| int\) \+ 60 \}\}"/
+    /spi_kill_grace: "\{\{ \(spi_dl_timeout \| int\) \+ 3 \* \(spi_step_timeout \| int\) \+ 60 \}\}"/
   );
   assert.match(
     gorev('Run the host script per item'),
@@ -312,6 +315,8 @@ const SAHTE_NGINX = [
   'case "$n" in',
   '  unzip)',
   '    [ -n "${FAKE_UNZIP_NODIR:-}" ] && exit "$rc"',
+  // Gercek betik gibi: canli dizin varsa <app>_<job> yedegine tasinir (nginx_rollback.sh'in kaynagi, SPI81+).
+  '    a="$SPI_APP_ROOT/$2/$3"; [ -d "$a" ] && [ ! -e "${a}_$7" ] && mv "$a" "${a}_$7"',
   '    mkdir -p "$SPI_APP_ROOT/$2/$3"; printf \'%s\\n\' "${FAKE_UNZIP_VERSION:-$4}" > "$SPI_APP_ROOT/$2/$3/.version"',
   '    [ -n "${FAKE_FOREIGN_BACKUP:-}" ] && mkdir -p "$SPI_APP_ROOT/$2/$3_${FAKE_FOREIGN_BACKUP}" ;;',
   '  configuration)',
@@ -328,6 +333,13 @@ const SAHTE_NGINX = [
     ' echo "server {"; echo "listen 192.0.2.10:443 ssl;"; echo "server_name $3-$2.apps.invalid;"; echo "include ${FAKE_CONF_INCLUDE:-$SPI_CONF_DIR/application-confs/$3-$2.conf};"; echo "}"; } > "$SPI_CONF_DIR/$3-$2.conf"',
   '    printf %s "$o" > "$SPI_CONF_DIR/.fake-origin-$3-$2.apps.invalid"',
   '    echo "location / { root ${FAKE_CONF_ROOT:-$SPI_APP_ROOT/$2/$3/}; }" > "$SPI_CONF_DIR/application-confs/$3-$2.conf" ;;',
+  // Gercek 6-nginx_rollback.sh gibi: <app>_<job> canli dizine, uygulama conf'u <conf>_<job>'dan; yedek yoksa 49.
+  // Sunucu conf'unu geri ALMAZ (gercek betik de almaz). FAKE_RC_rollback verilirse hicbir sey yapmadan o kod.
+  '  rollback)',
+  '    [ "$rc" = 0 ] || exit "$rc"',
+  '    a="$SPI_APP_ROOT/$2/$3"; [ -d "${a}_$7" ] || exit 49',
+  '    rm -rf "$a"; mv "${a}_$7" "$a"',
+  '    ac="$SPI_CONF_DIR/application-confs/$3-$2.conf"; cp -p "${ac}_$7" "$ac" || exit 56 ;;',
   '  delete) rm -rf "$SPI_APP_ROOT/$1/$2" "$SPI_HYS_ROOT/$1/$2" "$SPI_CONF_DIR/$2-$1.conf" "$SPI_CONF_DIR/application-confs/$2-$1.conf" ;;',
   'esac',
   // FAKE_LOCK_PROBE=<uygulama kilidi dizini>: adim kosarken kilidin sahibi (owner step=) $CALLS.lock'a (SPI71).
@@ -450,7 +462,8 @@ const BETIKLER = [
   'syntax_check',
   'reload',
   'cleanup_backup',
-  'delete'
+  'delete',
+  'rollback'
 ];
 
 function yaz(dosya, icerik) {
@@ -2953,6 +2966,441 @@ test(
         [`.env.bak-${JOB}`, '.env.bak-12', '.env.bak-13', '.env.bak-elle'].sort()
       );
       assert.ok(fs.existsSync(envDosya));
+    });
+  }
+);
+
+// -- Esitleme: kalem op 'upgrade' (2026-12-04, Portal SPA Uygulamalari 'Esitle') ------------------------------------
+// Kurulu uygulamayi kalem surumune (OpenShift'teki surum) getirir: nginx_unzip.sh canli dizini <app>_<job>'a tasir,
+// adim duserse nginx_rollback.sh ONCEKI surume doner (uygulama SILINMEZ, nginx_delete.sh cagrilmaz); sunucu conf'u
+// (nginx_rollback.sh geri almaz) ve application.json bu kosunun yedeklerinden geri konur.
+
+const ESKI = '0.7.9-60-prod';
+const ESKI_APPJSON = '{"apiUrl": "https://eski.invalid"}\n';
+
+/** Kurulu eski surum: uygulama dizini (.version ESKI), iki conf, paket dizini (eski application.json, hedef zip yok). */
+function eskiKurulu(d, ek = {}) {
+  const k = kurulu(d, { surum: ESKI, zip: false, ...ek });
+  fs.writeFileSync(path.join(hysDir(d), 'application.json'), ESKI_APPJSON);
+  // Isaret: sahte configuration conf'lari bu satir olmadan yeniden uretir; geri alma isareti geri getirmeli.
+  fs.appendFileSync(k.sconf, '# eski sunucu conf\n');
+  fs.appendFileSync(k.aconf, '# eski uygulama conf\n');
+  return k;
+}
+const upKos = (d, ek = {}) => hostKos(d, { SPI_ITEM_OP: 'upgrade', ...ek });
+/** Esitleme sirasinda yalniz gercek betigin yazdigi yedek adlari (kalinti denetimi). */
+const yedekAdlari = (d) => [
+  ...fs.readdirSync(path.join(d.apps, NS)).filter((f) => f !== APP),
+  ...fs.readdirSync(d.conf).filter((f) => f.includes(`_${JOB}`) || f.endsWith('.spi-restore')),
+  ...fs
+    .readdirSync(path.join(d.conf, 'application-confs'))
+    .filter((f) => f.includes(`_${JOB}`) || f.endsWith('.spi-restore')),
+  ...fs.readdirSync(hysDir(d)).filter((f) => f.startsWith('.'))
+];
+
+test('SPI79 playbook: kalem op kapisi, betige SPI_ITEM_OP, sonucta op; spi_op kapisi degismedi', () => {
+  const kapi = gorev('Item operation format');
+  for (const b of [
+    "item.op is not defined or (item.op is string and item.op in ['install', 'upgrade'])",
+    "(item.op | default('install')) == 'install' or (spi_op | default('install')) == 'install'",
+    "(item.op | default('install')) == 'install' or (item.env | default({}) | length) == 0"
+  ]) {
+    assert.ok(kapi.includes(b), `op kapisinda yok: ${b}`);
+  }
+  assert.match(
+    plays()[0],
+    /"Item env format"[\s\S]*"Item operation format"[\s\S]*"Item ids are unique"[\s\S]*add_host/,
+    'op kapisi yerinde degil (add_host kapilardan sonra)'
+  );
+  assert.match(
+    gorev('Required inputs'),
+    /\(spi_op \| default\('install'\)\) in \['install', 'env'\]/,
+    "spi_op 'upgrade' almamali (op kalem alanidir)"
+  );
+  assert.match(gorev('Jobs per nginx host'), /'op': item\.0\.op \| default\('install'\)/);
+  const kos = gorev('Run the host script per item');
+  assert.match(kos, /SPI_ITEM_OP: "\{\{ item\.op \}\}"/);
+  assert.match(kos, /SPI_OP: "\{\{ hostvars\['localhost'\]\.spi_op \| default\('install'\) \}\}"/);
+  assert.match(gorev('Result per item'), /'op': item\.op \| default\('install'\),/);
+  const sonuc = gorev('Host results');
+  assert.match(sonuc, /esitleme yarim kalmis olabilir: nginx_rollback\.sh prod /);
+  assert.match(sonuc, /if item\.op == 'upgrade'/);
+  assert.match(
+    sonuc,
+    /kurulum yarim kalmis olabilir: nginx_delete\.sh /,
+    'ilk kurulum mesaji kalmali'
+  );
+  assert.match(
+    gorev('Clean run summary (no command, environment or address)'),
+    /'op': item\.item\.op/
+  );
+});
+
+// 'Item operation format' kosullari duz jinja2 ile (SPI62 kalibi; ChainableUndefined).
+const OP_HARNESS = [
+  'import json, sys, yaml, jinja2',
+  'pb = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))',
+  'play = pb[0]',
+  'task = next(t for t in play["tasks"] + [b for x in play["tasks"] for b in x.get("block", [])] if t.get("name") == "Item operation format")',
+  'that = task["ansible.builtin.assert"]["that"]',
+  'env = jinja2.Environment(undefined=jinja2.ChainableUndefined)',
+  'out = {}',
+  'for ad, durum in json.loads(sys.stdin.read()).items():',
+  '    ctx = dict(play["vars"])',
+  '    ctx["item"] = {k: v for k, v in durum.items() if k != "spi_op"}',
+  '    if "spi_op" in durum: ctx["spi_op"] = durum["spi_op"]',
+  '    sonuc = []',
+  '    for kosul in that:',
+  '        try:',
+  '            sonuc.append(env.from_string("{% if " + kosul + " %}1{% else %}0{% endif %}").render(**ctx))',
+  '        except Exception as e:',
+  '            sonuc.append("hata: " + type(e).__name__)',
+  '    out[ad] = sonuc',
+  'print(json.dumps({"that": that, "out": out}))',
+  ''
+].join('\n');
+
+test('SPI80 op girdi kapisi Python + Jinja: install / upgrade gecer; bilinmeyen op, env kipinde upgrade, envli upgrade gecmez', () => {
+  const py = pythonBul();
+  assert.ok(
+    py,
+    'SPI80 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)'
+  );
+  const gecer = {
+    opYok: {},
+    install: { op: 'install' },
+    upgrade: { op: 'upgrade' },
+    upgradeAcikInstall: { op: 'upgrade', spi_op: 'install' },
+    envKipiInstallKalemi: { spi_op: 'env', env: { [O]: '*' } },
+    upgradeBosEnv: { op: 'upgrade', env: {} }
+  };
+  const gecmez = {
+    bilinmeyen: { op: 'sil' },
+    buyukHarf: { op: 'UPGRADE' },
+    liste: { op: ['upgrade'] },
+    envKipindeUpgrade: { op: 'upgrade', spi_op: 'env' },
+    envliUpgrade: { op: 'upgrade', env: { [O]: '*' } }
+  };
+  const r = spawnSync(py.komut, [...py.on, '-c', OP_HARNESS, PLAYBOOK], {
+    input: JSON.stringify({ ...gecer, ...gecmez }),
+    encoding: 'utf8',
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' }
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const { that, out } = JSON.parse(r.stdout);
+  assert.equal(that.length, 3);
+  for (const ad of Object.keys(gecer)) {
+    assert.deepEqual(out[ad], ['1', '1', '1'], `gecerli kalem reddedildi: ${ad} ${out[ad]}`);
+  }
+  for (const ad of Object.keys(gecmez)) {
+    assert.ok(
+      out[ad].some((x) => x !== '1'),
+      `kapidan gecti: ${ad}`
+    );
+  }
+});
+
+test(
+  'SPI81 host upgrade plan: PLAN_OK kurulu -> hedef, hicbir sey yazmaz, deployment betigi cagrilmaz',
+  { skip: SKIP },
+  () =>
+    sahteIle([], (d) => {
+      const { app, sconf, aconf } = eskiKurulu(d);
+      const once = [okunur(sconf), okunur(aconf), fs.readdirSync(hysDir(d)).sort()];
+      const s = upKos(d, { SPI_MODE: 'plan' });
+      assert.equal(s.status, 'PLAN_OK', s.r.stdout);
+      assert.equal(s.step, 'check');
+      assert.equal(
+        s.message,
+        `esitlenebilir: kurulu ${ESKI} -> ${VER}, paket erisilebilir (1 MB), application.json 1. config adresinden alindi (JSON nesnesi)`
+      );
+      assert.deepEqual(nginxCagrilari(s.calls), []);
+      assert.equal(headCagrisi(s.calls).length, 1);
+      assert.equal(indirmeCagrisi(s.calls).length, 0, 'plan paket indirdi');
+      assert.deepEqual([okunur(sconf), okunur(aconf), fs.readdirSync(hysDir(d)).sort()], once);
+      assert.equal(okunur(path.join(hysDir(d), 'application.json')), ESKI_APPJSON);
+      assert.equal(okunur(path.join(app, '.version')), `${ESKI}\n`);
+      assert.deepEqual(yedekAdlari(d), [], 'plan yedek / gecici dosya birakti');
+    })
+);
+
+test(
+  'SPI82 host upgrade: hedef surum dizinde varsa indirilmez (unzip -t ile denetlenir); bozuksa FAIL check',
+  { skip: SKIP },
+  () => {
+    sahteIle([], (d) => {
+      eskiKurulu(d, { zip: true });
+      const s = upKos(d, { SPI_MODE: 'plan' });
+      assert.equal(s.status, 'PLAN_OK', s.r.stdout);
+      assert.match(s.message, /, paket dizinde var, /);
+      assert.equal(headCagrisi(s.calls).length, 0, 'dizindeki paket icin HEAD yapildi');
+      assert.ok(s.calls.some((c) => c.startsWith('unzip -tq ')));
+    });
+    sahteIle([], (d) => {
+      eskiKurulu(d, { zip: true });
+      const s = upKos(d, { SPI_MODE: 'plan', FAKE_UNZIP_T_RC: '2' });
+      assert.equal(s.status, 'FAIL', s.r.stdout);
+      assert.equal(s.step, 'check');
+      assert.match(s.message, /paket dizindeki .*\.zip bozuk \(unzip -t basarisiz\)/);
+    });
+  }
+);
+
+test(
+  'SPI83 host upgrade apply: OK; betik sirasi ve 7 arguman; application.json /config icerigi; geri alma yok',
+  { skip: SKIP },
+  () =>
+    sahteIle([], (d) => {
+      const { app } = eskiKurulu(d);
+      const s = upKos(d);
+      assert.equal(s.status, 'OK', s.r.stdout);
+      assert.equal(s.step, 'cleanup');
+      assert.equal(s.r.status, 0);
+      assert.equal(
+        s.message,
+        `esitlendi: ${ESKI} -> ${VER}, application.json 1. config adresinden, / ve /config 200`
+      );
+      const sira = [
+        'pre_deployment',
+        'unzip',
+        'configuration',
+        'syntax_check',
+        'reload',
+        'cleanup_backup'
+      ];
+      assert.deepEqual(
+        nginxCagrilari(s.calls),
+        sira.map((b) => `nginx_${b}.sh 7 prod ${NS} ${APP} ${VER} portal / ${JOB}`)
+      );
+      assert.equal(okunur(path.join(app, '.version')), `${VER}\n`);
+      assert.equal(okunur(path.join(hysDir(d), 'application.json')), APPJSON);
+      assert.equal(okunur(path.join(hysDir(d), `${VER}.zip`)), 'PKfake');
+      assert.ok(
+        fs.existsSync(path.join(d.apps, NS, `${APP}_${JOB}`)),
+        'unzip yedegi (eski surum) yok'
+      );
+      assert.ok(
+        !fs.readdirSync(hysDir(d)).some((f) => f.startsWith('.')),
+        'gecici / yedek application.json kaldi'
+      );
+      assert.equal(dogrulamaCagrisi(s.calls).length, 2);
+    })
+);
+
+test(
+  'SPI84 host upgrade: reload sonrasi dogrulama duserse nginx_rollback.sh ile ONCEKI surume doner (GERI_ALINDI); silme yok',
+  { skip: SKIP },
+  () =>
+    sahteIle([], (d) => {
+      const { app, sconf, aconf } = eskiKurulu(d);
+      const confOnce = [okunur(sconf), okunur(aconf)];
+      const s = upKos(d, { FAKE_VERIFY_CODE: '404' });
+      assert.equal(s.status, 'GERI_ALINDI', s.r.stdout);
+      assert.equal(s.step, 'verify');
+      assert.equal(s.r.status, 1);
+      assert.match(
+        s.message,
+        /^\/ HTTP 404 \(beklenen 200, 0 sn denendi\); geri alindi: onceki surum 0\.7\.9-60-prod \(/
+      );
+      assert.match(s.message, /nginx_rollback\.sh rc=0/);
+      assert.match(s.message, /reload rc=/);
+      const n = nginxCagrilari(s.calls);
+      const arg = `7 prod ${NS} ${APP} ${VER} portal / ${JOB}`;
+      assert.deepEqual(n.slice(-3), [
+        `nginx_rollback.sh ${arg}`,
+        `nginx_syntax_check.sh ${arg}`,
+        `nginx_reload.sh ${arg}`
+      ]);
+      assert.ok(!n.some((c) => c.startsWith('nginx_delete')), 'esitlemede uygulama silinmemeli');
+      assert.equal(okunur(path.join(app, '.version')), `${ESKI}\n`, 'onceki surume donulmedi');
+      assert.deepEqual([okunur(sconf), okunur(aconf)], confOnce, 'conf geri konmadi');
+      assert.equal(okunur(path.join(hysDir(d), 'application.json')), ESKI_APPJSON);
+      assert.ok(!fs.existsSync(path.join(hysDir(d), `${VER}.zip`)), 'indirilen paket kaldi');
+      assert.deepEqual(yedekAdlari(d), [], 'yedek / gecici dosya kaldi');
+    })
+);
+
+test(
+  "SPI85 host upgrade: geri almanin reload'u ya da nginx_rollback.sh duserse FAIL ve elle inceleme; adimdan once dusme",
+  { skip: SKIP },
+  () => {
+    // Sahte reload her cagride duser: paket geri doner ama geri almanin reload'u da duser -> GERI_ALINDI DENMEZ.
+    sahteIle([], (d) => {
+      const { app } = eskiKurulu(d);
+      const s = upKos(d, { FAKE_RC_reload: '57' });
+      assert.equal(s.status, 'FAIL', s.r.stdout);
+      assert.equal(s.step, 'reload');
+      assert.match(
+        s.message,
+        /^nginx_reload\.sh rc=57; geri alma BASARISIZ: nginx_rollback\.sh rc=0, .*reload rc=57/
+      );
+      assert.equal(okunur(path.join(app, '.version')), `${ESKI}\n`, 'paket geri donmeliydi');
+    });
+    sahteIle([], (d) => {
+      eskiKurulu(d);
+      const s = upKos(d, { FAKE_RC_configuration: '7', FAKE_RC_rollback: '55' });
+      assert.equal(s.status, 'FAIL', s.r.stdout);
+      assert.equal(s.step, 'configuration');
+      assert.match(s.message, /geri alma BASARISIZ: nginx_rollback\.sh rc=55/);
+      assert.match(
+        s.message,
+        new RegExp(`elle inceleyin \\(nginx_rollback\\.sh prod ${NS} ${APP} ${VER} portal / ${JOB}`)
+      );
+      assert.ok(
+        fs.existsSync(path.join(d.conf, `${APP}-${NS}.conf_${JOB}`)),
+        'BASARISIZ geri almada conf yedegi silinmemeli'
+      );
+    });
+    // Deployment adimindan once (pre_deployment) duserse uygulama dizini degismemistir: nginx_rollback.sh cagrilmaz.
+    sahteIle([], (d) => {
+      eskiKurulu(d);
+      const s = upKos(d, { FAKE_RC_pre_deployment: '3' });
+      assert.equal(s.status, 'GERI_ALINDI', s.r.stdout);
+      assert.match(s.message, /uygulama dizini degismemisti/);
+      assert.ok(!nginxCagrilari(s.calls).some((c) => c.startsWith('nginx_rollback')));
+      assert.equal(okunur(path.join(hysDir(d), 'application.json')), ESKI_APPJSON);
+      assert.deepEqual(yedekAdlari(d), []);
+    });
+  }
+);
+
+test(
+  'SPI86 host upgrade: hedef surumdeyse SKIP; yarim kurulum FAIL; hic kurulu degilse ilk kurulum yolu',
+  { skip: SKIP },
+  () => {
+    sahteIle([], (d) => {
+      kurulu(d);
+      const s = upKos(d);
+      assert.equal(s.status, 'SKIP', s.r.stdout);
+      assert.match(s.message, /^zaten hedef surumde/);
+      assert.deepEqual(s.calls, []);
+    });
+    for (const eksik of [['aconf'], ['hys'], ['sconf', 'aconf']]) {
+      sahteIle([], (d) => {
+        kurulu(d, { surum: ESKI, eksik });
+        const s = upKos(d);
+        assert.equal(s.status, 'FAIL', `${eksik}: ${s.r.stdout}`);
+        assert.equal(s.step, 'check');
+        assert.match(s.message, /^yarim kurulum \(eksik: /);
+        assert.deepEqual(s.calls, [], `${eksik}: cagri yapildi`);
+      });
+    }
+    sahteIle([], (d) => {
+      const s = upKos(d, { SPI_MODE: 'plan' });
+      assert.equal(s.status, 'PLAN_OK', s.r.stdout);
+      assert.match(s.message, /^kurulabilir: /);
+      assert.match(s.r.stdout, /== kurulu degil: ilk kurulum yolu/);
+    });
+    sahteIle([], (d) => {
+      const s = upKos(d);
+      assert.equal(s.status, 'OK', s.r.stdout);
+      assert.match(s.message, /^kuruldu: surum /);
+    });
+  }
+);
+
+test(
+  'SPI87 host upgrade girdisi: bilinmeyen op, env kipinde upgrade, envli upgrade, eksik nginx_rollback.sh FAIL check',
+  { skip: SKIP },
+  () => {
+    for (const [env, mesaj] of [
+      [{ SPI_ITEM_OP: 'sil' }, /gecersiz kalem islemi/],
+      [
+        { SPI_ITEM_OP: 'upgrade', SPI_OP: 'env', SPI_ENV_KEYS: O, [`SPI_ENV_${O}`]: '*' },
+        /upgrade yalniz spi_op install iken/
+      ],
+      [
+        { SPI_ITEM_OP: 'upgrade', SPI_ENV_KEYS: O, [`SPI_ENV_${O}`]: '*' },
+        /upgrade kaleminde env olamaz/
+      ]
+    ]) {
+      sahteIle([], (d) => {
+        eskiKurulu(d);
+        const s = hostKos(d, env);
+        assert.equal(s.status, 'FAIL', JSON.stringify(env));
+        assert.equal(s.step, 'check');
+        assert.match(s.message, mesaj);
+        assert.deepEqual(s.calls, []);
+      });
+    }
+    sahteIle(['rollback'], (d) => {
+      eskiKurulu(d);
+      const s = upKos(d, { SPI_MODE: 'plan' });
+      assert.equal(s.status, 'FAIL', s.r.stdout);
+      assert.match(s.message, /eksik deployment betigi.*nginx_rollback\.sh/);
+    });
+    // Ilk kurulum (op yok) nginx_rollback.sh istemez: davranis degismedi.
+    sahteIle(['rollback'], (d) => {
+      const s = hostKos(d, { SPI_MODE: 'plan' });
+      assert.equal(s.status, 'PLAN_OK', s.r.stdout);
+    });
+  }
+);
+
+test(
+  'SPI88 host upgrade: indirme / yazim asamasinda duserse yalniz betigin yazdiklari geri alinir; deployment yok',
+  { skip: SKIP },
+  () => {
+    sahteIle([], (d) => {
+      const { app } = eskiKurulu(d);
+      const s = upKos(d, { FAKE_DL_RC: '22' });
+      assert.equal(s.status, 'FAIL', s.r.stdout);
+      assert.equal(s.step, 'download');
+      assert.deepEqual(nginxCagrilari(s.calls), []);
+      assert.equal(okunur(path.join(hysDir(d), 'application.json')), ESKI_APPJSON);
+      assert.equal(okunur(path.join(app, '.version')), `${ESKI}\n`);
+      assert.deepEqual(yedekAdlari(d), [], 'kalinti');
+    });
+    sahteIle([], (d) => {
+      eskiKurulu(d);
+      const s = upKos(d, { FAKE_ZIP_LIST: 'main.js' });
+      assert.equal(s.status, 'FAIL', s.r.stdout);
+      assert.equal(s.step, 'zip_check');
+      assert.match(s.message, /^paket arsiv kokunde index\.html yok/);
+      assert.ok(!fs.existsSync(path.join(hysDir(d), `${VER}.zip`)));
+      assert.deepEqual(yedekAdlari(d), []);
+    });
+  }
+);
+
+test(
+  'SPI89 host upgrade kilidi: application.json / conf yedegi uygulama kilidi altinda; kilit doluysa indirilen paket silinir, FAIL check; kilit deployment adimlarindan once birakilir',
+  { skip: SKIP },
+  () => {
+    // Sahibi yazilmamis taze kilit dizini canli sayilir (env kipiyle ayni kural): bekleme 0 -> FAIL.
+    sahteIle([], (d) => {
+      const { app, sconf, aconf } = eskiKurulu(d);
+      const confOnce = [okunur(sconf), okunur(aconf)];
+      const k = uygKilit(d);
+      fs.mkdirSync(k, { recursive: true });
+      const s = upKos(d, { SPI_ENV_LOCK_WAIT: '0' });
+      assert.equal(s.status, 'FAIL', s.r.stdout);
+      assert.equal(s.step, 'check');
+      assert.match(s.message, /ayni uygulamada baska bir is suruyor/);
+      assert.equal(indirmeCagrisi(s.calls).length, 1, 'kilitten once paket indirilmeli');
+      assert.deepEqual(nginxCagrilari(s.calls), []);
+      assert.ok(!fs.existsSync(path.join(hysDir(d), `${VER}.zip`)), 'indirilen paket kaldi');
+      assert.equal(okunur(path.join(hysDir(d), 'application.json')), ESKI_APPJSON);
+      assert.deepEqual([okunur(sconf), okunur(aconf)], confOnce);
+      assert.equal(okunur(path.join(app, '.version')), `${ESKI}\n`);
+      assert.deepEqual(yedekAdlari(d), [], 'kalinti');
+      assert.ok(fs.existsSync(k), 'baskasinin kilidi silindi');
+    });
+    // Kilit alinir ve deployment adimlarindan once birakilir: unzip / rollback kilidi kendileri alir.
+    sahteIle([], (d) => {
+      eskiKurulu(d);
+      const s = upKos(d, { FAKE_LOCK_PROBE: posixYol(uygKilit(d)) });
+      assert.equal(s.status, 'OK', s.r.stdout);
+      assert.match(s.r.stdout, new RegExp(`== kilit: uygulama kilidi alindi \\(${NS}/${APP}\\)`));
+      assert.equal(okunur(`${d.calls}.lock`), 'yok\n'.repeat(6));
+      kilitYok(d);
+    });
+    // Plan kilit almaz.
+    sahteIle([], (d) => {
+      eskiKurulu(d);
+      fs.mkdirSync(uygKilit(d), { recursive: true });
+      const s = upKos(d, { SPI_MODE: 'plan', SPI_ENV_LOCK_WAIT: '0' });
+      assert.equal(s.status, 'PLAN_OK', s.r.stdout);
     });
   }
 );

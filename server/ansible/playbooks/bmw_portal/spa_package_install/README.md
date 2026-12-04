@@ -6,11 +6,11 @@ Bazı PROD intranet SPA uygulamaları OpenShift'te koşuyor ama paketleri Nginx 
 - `application.json`, uygulamanın OpenShift route'u üzerinden `https://<route host>/config` adresinden alınır. OpenShift'te koşan pod'daki nginx aynı `configuration_template` ile `/config` isteğine `config.json` dosyasını döner; bu dosya ConfigMap'teki `application.json`'dur;
 - kurulum, sunucudaki mevcut deployment betikleriyle (`/vhosting/HYSUXSCRIPTS`) yapılır.
 
-Varsayılan işlem (`spi_op: install`) yalnız **ilk kurulum** yapar. Hedef sunucuda uygulama zaten varsa (dizin ya da iki conf'tan biri) ya da paket dizini `/hysdeploy/<ns>/<app>` zaten varsa, dosyaların üzerine yazılmaz ve satır `SKIP` olur. Kurulu uygulamanın CORS ayarı (`.env`) için ikinci işlem `spi_op: env` vardır; bkz. [Uygulama .env'i (CORS)](#uygulama-envi-cors).
+Varsayılan işlem (`spi_op: install`) yalnız **ilk kurulum** yapar. Hedef sunucuda uygulama zaten varsa (dizin ya da iki conf'tan biri) ya da paket dizini `/hysdeploy/<ns>/<app>` zaten varsa, dosyaların üzerine yazılmaz ve satır `SKIP` olur. Kurulu uygulamanın CORS ayarı (`.env`) için ikinci işlem `spi_op: env` vardır; bkz. [Uygulama .env'i (CORS)](#uygulama-envi-cors). Kurulu ama farklı sürümdeki uygulamayı doğru (OpenShift'teki) sürüme getirmek için kalem alanı `op: upgrade` vardır; bkz. [Eşitleme (`op: upgrade`)](#eşitleme-op-upgrade).
 
-Portal tarafı: Nginx Hub > SPA Uygulamaları > Nginx filoları > Intranet sekmesindeki paket kurulumu (`/api/nginx-console/spa-discovery/paket/*`; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA, `/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
+Portal tarafı: Nginx Hub > SPA Uygulamaları > Nginx filoları > Intranet sekmesindeki paket kurulumu ve Eşitle düğmesi (Nginx filoları › Intranet / Internet satırı ile Uygulamalar satır açılımı; `/api/nginx-console/spa-discovery/paket/*`; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA, `/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
 
-Glomo dışı filo (2026-11-28 eklendi, 2026-11-30 kaldırıldı): Portal'ın Nginx Hub > Production Taşımaları > Glomo dışı grup ekranı ve `/api/denetim/nginx-migration/paket/*` uçları kalktı; Portal bu şablonu yalnız intranet için koşturur. Portal tarafı: `server/nginx-console/spa-paket-kurulum.cjs` başlığı.
+Glomo dışı filo (2026-11-28 eklendi, 2026-11-30 kaldırıldı): Portal'ın Nginx Hub > Production Taşımaları > Glomo dışı grup ekranı ve `/api/denetim/nginx-migration/paket/*` uçları kalktı. Portal ilk kurulumu (uygulaması olmayan sunucu) yalnız intranet sunucularına yaptırır; eşitleme (2026-12-04) internet filolarında yalnız uygulamanın kendi conf'larıyla kurulu sunucuları günceller (bkz. [Eşitleme](#eşitleme-op-upgrade) "Internet filoları"). Portal tarafı: `server/nginx-console/spa-paket-kurulum.cjs` başlığı.
 
 > **Bastion yok (2026-11-23, kullanıcı kararı "A").** Hem bastion'lara hem PROD intranet Nginx sunucularına bağlanan ortak bir AWX envanteri ya da kimliği yok. Bu yüzden playbook OpenShift'i okumaz. Sürüm Portal'ın saatlik OCP taramasından gelir; kullanılan PROD okuması 3 saatten eskiyse Portal kalemi kurdurmaz (`bayat` engeli). `application.json` Nginx sunucusunun kendisi tarafından `/config`'ten çekilir.
 
@@ -47,7 +47,7 @@ spi_https_proxy: 'http://<kurum vekili>:80'
 | Değişken | Zorunlu | Anlamı |
 |---|---|---|
 | `spi_package_base_url` | evet | Paket kökü, `https://` ile başlar. Kimlik bilgisi (`kullanici:token@`) **olamaz**: adres sunucuda `curl` komut satırına gider (`ps` ile görünür); girdi kapısı `@` içeren değeri reddeder. Paket adresi `<kök>/<namespace>/<uygulama>/<sürüm>.zip` olarak kurulur. Sondaki `/` atılır. Değer Artifactory'nin **REST yoludur**: `https://<artifactory>/artifactory/<repo>` (ör. `.../artifactory/ark-binaries`). Tarayıcı arayüzünün yolu (`https://<artifactory>/ui/native/<repo>/...`) **bu değer değildir**: o adres ZIP yerine HTML sayfası döner ve plan aşaması `paket ZIP degil (Content-Type: text/html...)` diye durur. |
-| `spi_allowed_hosts` | evet | Kuruluma açık sunucular. `spi_items[].hosts` bu listenin alt kümesi değilse girdi kapısı durur. Portal bu değişkeni **göndermez**: liste Portal'dan bağımsız ikinci kapıdır ve yalnız burada, elle tutulur. Liste PROD intranet Nginx sunucularını içerir. Glomo dışı yeni PROD sunucuları (2026-11-28 ile 2026-11-30 arasındaki Glomo dışı filo) Portal'dan artık hedef olmaz; şablondaki listeden çıkarılabilir. |
+| `spi_allowed_hosts` | evet | Kuruluma açık sunucular. `spi_items[].hosts` bu listenin alt kümesi değilse girdi kapısı durur ve **hiçbir sunucuya dokunulmaz** (iş bütünüyle durur). Portal bu değişkeni **göndermez**: liste Portal'dan bağımsız ikinci kapıdır ve yalnız burada, elle tutulur. Liste PROD intranet Nginx sunucularını içerir. **Eşitleme (2026-12-04) internet filolarını da (Glomo, Glomo dışı) hedefleyebilir:** Portal'da internet filosu seçilebilir, ama sunucuları bu listeye **sahada eklenmedikçe** plan girdi kapısında durur. Internet filoları eşitlenecekse liste sahada güncellenir (Portal ekranı da bunu söyler). |
 | `spi_validate_certs` | hayır (true) | `false` olursa Artifactory ve `/config` istekleri `curl -k` ile yapılır. |
 | `spi_download_timeout` | hayır (600) | İndirme süre sınırı (saniye), en çok 3600. |
 | `spi_step_timeout` | hayır (900) | Deployment betiği başına süre sınırı (saniye), en çok 3600. Dış süre sınırı bundan türetilir. |
@@ -64,7 +64,7 @@ spi_https_proxy: 'http://<kurum vekili>:80'
 |---|---|
 | `spi_mode` | `plan` (sunucuya hiçbir şey yazmaz) ya da `apply` |
 | `spi_op` | isteğe bağlı: `install` (varsayılan; ilk kurulum, Portal'ın tek kullandığı) ya da `env` (kurulu uygulamanın `.env`'i). Portal bu değişkeni göndermez. |
-| `spi_items` | 1..50 kalem: `{id: '<ns>/<app>', namespace, application, version, cluster, hosts: [..], config_urls: [..], env: {..}}`; `hosts` 1..8 sunucu; `config_urls` 1..3 tekil `https://<route host>/config`. `cluster` yalnız Portal'ın bilgisi içindir, playbook kullanmaz. `env` isteğe bağlıdır (en çok 5 yönetilen anahtar, aşağıda); `env` kipinde en az bir anahtar zorunludur. |
+| `spi_items` | 1..50 kalem: `{id: '<ns>/<app>', namespace, application, version, cluster, hosts: [..], config_urls: [..], env: {..}, op}`; `hosts` 1..8 sunucu; `config_urls` 1..3 tekil `https://<route host>/config`. `cluster` yalnız Portal'ın bilgisi içindir, playbook kullanmaz. `env` isteğe bağlıdır (en çok 5 yönetilen anahtar, aşağıda); `env` kipinde en az bir anahtar zorunludur. `op` isteğe bağlıdır: `install` (varsayılan) ya da `upgrade` (eşitleme; yalnız `spi_op: install` iken ve `env`'siz kalemde, girdi kapısı "Item operation format"). Portal ilk kurulum kalemine `op` koymaz, eşitleme kalemine `op: upgrade` koyar. |
 | `tower_job_id` | AWX verir; deployment betiklerine `job_no` olarak gider. Sayısal değilse girdi kapısı durur. |
 
 Biçimler: namespace `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`, uygulama `^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$`, sürüm `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`, sunucu `^[A-Z0-9-]{3,32}$`, config adresi `^https://([A-Za-z0-9-]{1,63}[.])+[A-Za-z][A-Za-z0-9-]{0,62}/config$`, en çok 268 karakter (host en çok 253). Port, kullanıcı, sorgu ve başka yol kabul edilmez. Host en az bir nokta içerir ve son etiketi harfle başlar: IP literal'i (`169.254.169.254`), `localhost` ve tek etiketli ad geçmez, istek iç adreslere gitmesin. Aynı desen Portal'da (`ROUTE_HOST_RE`), girdi kapısında (`spi_config_url_re`) ve betikte (`CFG_URL_RE`) vardır; SPI41 üçünün aynı olduğunu denetler. Ansible'ın `match` testi Python `re.match`'tir ve `$` sondaki satır sonunu kabul eder; bu yüzden kapı namespace, uygulama, sürüm ve her config adresi için ayrıca `x == (x | trim)` ister (SPI48 bunu gerçek Python `re` ve Jinja ile sınar). Betik de `SPI_CONFIG_URLS`'u tümüyle denetler: tek boşluk ayrımlı 1..3 adres, satır sonu yok.
@@ -124,11 +124,11 @@ spa_package_install_result:
   op: install | env
   overall: ok | partial | failed
   items:
-    - id, namespace, application, version
+    - id, namespace, application, op (install | upgrade), version
       hosts: [ { host, status: PLAN_OK|OK|SKIP|FAIL|GERI_ALINDI, step, message } ]
 ```
 
-`GERI_ALINDI` yalnız `env` kipinde gelir (değişiklik düştü ve geri alındı); `FAIL` gibi başarısız sayılır, iş düşer. Portal bilmediği durumu `FAIL` okur (`spa-paket-kurulum.cjs` `SONUC_DURUM`); Portal zaten `env` kipini başlatmaz. Erişilemeyen sunucu `FAIL` / `unreachable` olur. `zip_url` ve `config_urls` yayınlanmaz. Playbook OpenShift okumadığı için sonuçta `ocp` alanı yoktur.
+`GERI_ALINDI` `env` kipinde ve eşitlemede (`op: upgrade`) gelir: adım düştü ve önceki hal geri alındı. `FAIL` gibi başarısız sayılır, iş düşer. Portal bu durumu tabloya aynen yazar (`spa-paket-kurulum.cjs` `SONUC_DURUM`; bilmediği durumu `FAIL` okur). Erişilemeyen sunucu `FAIL` / `unreachable` olur. `zip_url` ve `config_urls` yayınlanmaz. Playbook OpenShift okumadığı için sonuçta `ocp` alanı yoktur.
 
 ## Uygulama .env'i (CORS)
 
@@ -240,6 +240,66 @@ curl -sk -D - -o /dev/null -H "Origin: https://<izinli origin>" --resolve "<serv
 
 > **Sahada doğrulanmadı (2026-11-29).** `env` kipi ve kalemdeki `env` sahte araçlarla test edildi (SPI60–SPI78; gerçek bash, gerçek Python + Jinja kapı değerlendirmesi). Gerçek AWX ve Nginx sunucusunda henüz koşmadı; gerçek `ansible-playbook` koşumu (`spa-package-install-kosum.test.js`) `env` kipini henüz kapsamıyor. İlk koşu `plan`, tek kalem, tek sunucu olmalıdır. Sahada özellikle bakılacaklar: `.env`'in sahibi `www` değilse (`nginx_configuration.sh` her koşuda `dzdo chown -R www.` yapar) `cp -p` sahipliği taşımaz, yeni `.env`'in sahibi `www` olur; `/vhosting/HYSUXSCRIPTS/.app.lock`'a `www`'nin yazabildiği ve `flock`'un bulunduğu; `hostname -I` ilk IP'sinin conf'taki listen IP olduğu; kapının fail mesajındaki önerilen origin'in gerçek Ansible Templar'dan aynı çıktığı.
 
+## Eşitleme (`op: upgrade`)
+
+**Neden (2026-12-04, kullanıcı kararı Q1 / I29 / I58).** Nginx'teki sürüm OpenShift'te koşan sürümden ya da filoda sunucudan sunucuya farklı olabiliyor. Portal'ın SPA Uygulamaları ekranındaki "Eşitle" düğmesi, OpenShift'teki doğru sürümü filonun bütün sunucularına getirir. Doğru sürüm Portal'da seçilir (kur ile aynı kural: PROD okuması, 3 saatten eski `bayat` ve PROD cluster'ları arası farklı etiket engel); playbook sürümü yeniden okumaz.
+
+Aynı AWX şablonu, aynı girdi kapıları (50 kalem, 8 sunucu, `spi_allowed_hosts`, desenler), aynı Portal kapıları (plan → `PROD` onayı → uygula, 2 saat, eşzamanlı iş, 24 saatlik yakın kurulum). Kalemde `op: upgrade`; betiğe `SPI_ITEM_OP` olarak gider.
+
+Sunucuda üç durum:
+
+| Durum | Ne yapılır |
+|---|---|
+| Uygulama dizini ve iki conf **hiç yok** | İlk kurulum yolu (yukarıdaki adımlar ve geri alma birebir). Paket dizini varsa yine `SKIP`. |
+| Uygulama dizini, iki conf ve paket dizini **var** | Güncelleme (aşağıda). |
+| Yalnız bir kısmı var | `FAIL check yarim kurulum (eksik: ...)`; hiçbir şey değişmez, elle bakılır. |
+
+Güncelleme `plan` (sunucuya hiçbir şey yazmaz), sırayla:
+
+1. Deployment betikleri ve `nginx_rollback.sh` var mı.
+2. Kurulu sürüm (`/usr/nginx/applications/<ns>/<app>/.version`; `nginx_unzip.sh` en son yazar, `nginx_rollback.sh` geri alınan sürümü oradan okur). Okunamazsa ya da biçim dışıysa `FAIL`; kalem sürümüyle aynıysa `SKIP zaten hedef surumde`.
+3. Bu job'un yedek adları boş mu: `<app>_<job>`, `<conf>_<job>` (iki conf), `.application.json.bak-<job>`.
+4. Paket dizini, `conf.d` ve `application-confs` bu kullanıcıyla yazılabilir mi; conf'lar ve mevcut `application.json` okunur, düzenli dosya mı.
+5. Paket: `<sürüm>.zip` paket dizininde varsa indirilmez, `unzip -t` ve kökte `index.html` denetlenir; yoksa HEAD (ilk kurulumla aynı).
+6. `/config` (ilk kurulumla aynı).
+
+`PLAN_OK esitlenebilir: kurulu <eski> -> <yeni>, ...`.
+
+Güncelleme `apply`:
+
+1. Paket (yoksa) indirilir: `.part` → `unzip -t` → kökte `index.html` → `<sürüm>.zip` (`mv -n`).
+2. Uygulama kilidi alınır (`env` kipiyle aynı: `nginx_deploy_lock.sh`'in `<HYSUXSCRIPTS>/.app.lock/<ns>/<app>` dizini, en çok `SPI_ENV_LOCK_WAIT` = 120 sn beklenir). Alınamazsa indirilen paket silinir, `FAIL check ayni uygulamada baska bir is suruyor ...`; hiçbir şey değişmez. Kilit 3. ve 4. adımlar (yedek, `application.json`, yeniden denetim) boyunca tutulur ve deployment adımlarından **önce** bırakılır: `nginx_unzip.sh` ve `nginx_rollback.sh` uygulama kilidini kendileri alır (tutulsaydı bekleyip 59 ile düşerlerdi). Bırakma ile `nginx_unzip` arasındaki kısa pencerede başka bir deployment araya girerse `nginx_unzip.sh` kendi yedeğini alır; sonuç doğrulamada (`.version`) görülür.
+3. Yedekler: `application.json` → `.application.json.bak-<job>`; iki conf → `<conf>_<job>` (`cp -p`, içerik karşılaştırılır). Uygulama conf'unun yedeği `nginx_rollback.sh`'in geri alacağı addır (`nginx_configuration.sh` de aynı adla aynı içeriği yazar); sunucu conf'unu `nginx_rollback.sh` geri almaz, bu yedekten betik geri koyar.
+4. `/config` içeriği birebir `application.json` olarak yazılır (atomik).
+5. Kurulu sürüm yeniden okunur: araya başka bir deployment girdiyse durur (yalnız betiğin yazdıkları geri alınır). Kilit bırakılır.
+6. `nginx_pre_deployment` → `nginx_unzip` (canlı dizini `<app>_<job>`'a taşır: `nginx_rollback.sh`'in yedeği) → `nginx_configuration` → `nginx_syntax_check` → `nginx_reload` (`prod <ns> <app> <sürüm> portal / <job>`).
+7. Doğrulama: `.version` yeni sürüm; `server_name` ve listen IP üretilen conf'tan; `/` ve `/config` 200 (reload yarışı: geçici kodlar 60 sn denenir).
+8. `nginx_cleanup_backup`; `.application.json.bak-<job>` silinir. `OK esitlendi: <eski> -> <yeni>, ...`.
+
+**Geri alma (uygulama silinmez, `nginx_delete.sh` çağrılmaz).** Deployment adımı ya da doğrulama düşerse:
+
+- `<app>_<job>` ya da bu job'un rollback izi varsa `nginx_rollback.sh prod <ns> <app> <sürüm> portal / <job>` (canlı dizin ve uygulama conf'u eski haline). Yoksa (ör. `pre_deployment` düştü, ya da `nginx_unzip.sh` paketi açmadan durdu) uygulama dizini değişmemiştir, çağrılmaz.
+- İki conf `<conf>_<job>`'dan geri konur (farklıysa).
+- `application.json` yedekten geri konur (yedek yoksa yeni dosya silinir); indirilen paket silinir.
+- Reload başladıysa `nginx_syntax_check` + `nginx_reload`.
+- `.version` önceki sürüm mü denetlenir.
+
+Hepsi başarırsa `GERI_ALINDI` (mesaj `geri alindi: onceki surum <eski> (...)`), conf yedekleri silinir. Biri düşerse `FAIL ... geri alma BASARISIZ: ... - elle inceleyin (nginx_rollback.sh prod <ns> <app> <sürüm> portal / <job>; <conf>_<job> yedekleri)`; yedekler bırakılır. İndirme / yedek / yazım aşamasında düşerse yalnız betiğin yazdıkları geri alınır (`FAIL`). TERM/INT (süre sınırı, iş iptali) aynı geri almayı çalıştırır; geri alma sırasında gelen ikinci sinyal geri almayı yeniden başlatmaz, mesaj elle incelemeyi söyler. Sonuç satırı hiç gelmezse (KILL) apply mesajı `nginx_rollback.sh` komutunu ve conf yedeklerini söyler.
+
+Dış süre sınırı en kötü yola göre: `60 + 90 + indirme + 9 × (adım + 10) + 40 + 120 + 120` (5 kurulum adımı + `nginx_rollback` + syntax_check + reload ve pay); KILL payı `indirme + 3 × adım + 60` (TERM'deki geri alma).
+
+**Internet filoları (Glomo, Glomo dışı; 2026-12-04).** Internet sunucusunda uygulama çoğunlukla servis vhost'undaki (`conf.d/<SERVIS>-<ORTAM>.conf`) bir `location` ile sunulur; o location'ın include ettiği `application-confs/<servis>-<app>-<ns>.conf`'u Nginx Ops yazar. Betik ise kurulu sunucuda uygulamanın **kendi** iki conf'unu (`conf.d/<app>-<ns>.conf`, `application-confs/<app>-<ns>.conf`; pipeline deployment'ının `nginx_configuration.sh` ile yazdıkları) ister. Bu yüzden Portal internet filosunda:
+
+- kendi iki conf'u Nginx Hub dökümünde olan sunucuyu eşitler (sürümü farklıysa hedef);
+- kendi conf'u olmayan, yalnız servis vhost'undan sunulan sunucuyu hedef **yapmaz** (`servis-vhostu` uyarısı; betiğe gitseydi `FAIL check yarim kurulum` derdi);
+- uygulaması hiç olmayan internet sunucusunu hedef **yapmaz** (`internet-ilk-kurulum` uyarısı): ilk kurulum yolu `nginx_configuration.sh` ile intranet şablonlu ayrı bir vhost yazardı, servis vhost'una location eklemezdi; uygulama internet servisinden sunulmazdı ama doğrulama (o vhost'un `server_name` / IP'si) `OK` derdi. Tanım Nginx Ops ile yapılır.
+
+Kalemde bu ayrım yoktur: elle başlatılan bir işte `op: upgrade` kalemi internet sunucusunda uygulama yoksa ilk kurulum yoluna düşer. Sahada doğrulanmadı (2026-12-04): internet sunucularında pipeline'ın kendi conf'ları yazıp yazmadığı ilk `plan` koşusunda görülür.
+
+**Sınırlar.** `nginx_unzip.sh` paket dizininde en yeni 3 zip'i bırakır: eski sürümün zip'i silinmiş olabilir (geri dönüş canlı dizin yedeğinden olduğu için etkilemez, ama sonra yalnız `configuration` koşan işler o sürümle 58 alır). `nginx_configuration.sh` iki conf'u şablondan baştan üretir (pipeline deploy'uyla aynı; elle eklenmiş location kaybolur). `.env`'e dokunulmaz.
+
+> **Sahada doğrulanmadı (2026-12-04).** Eşitleme sahte araçlarla test edildi (SPI79–SPI89; gerçek bash, gerçek Python + Jinja op kapısı). Gerçek AWX ve Nginx sunucusunda henüz koşmadı; gerçek `ansible-playbook` koşumu (`spa-package-install-kosum.test.js`) eşitlemeyi kapsamıyor. İlk koşu `plan`, tek kalem, tek filo olmalıdır. **Sahada yapılacaklar:** (1) internet filoları eşitlenecekse AWX şablonundaki `spi_allowed_hosts` o sunucularla güncellenir; (2) `spa_package_install.yml` ve `files/spa_package_host.sh` AWX projesine **birlikte** senkronlanır (yalnız playbook giderse eski betik `SPI_ITEM_OP`'u yok sayar ve kurulu uygulamada `SKIP zaten kurulu` der).
+
 ## Bilinen sınırlar
 
 - İçerik, uygulamanın **o an** `/config`'te sunduğu dosyadır. ConfigMap değiştirilip pod yeniden başlatılmadıysa eski içerik gelir.
@@ -267,7 +327,7 @@ Geri almanın sınırları:
 - `nginx_delete.sh`, `/hysdeploy/<ns>/<app>` dizinini de siler. Bu dizin kurulumdan önce varsa iş zaten `SKIP` olur; pipeline'ın yüklediği paket bu yüzden silinmez. `nginx_delete.sh` yedeği `/sw` altına alır; ayrıntı için bmw_nginx README "Uygulama silme" bölümüne bakın.
 - Geri alma da düşerse mesaj `geri alma BASARISIZ: nginx_delete.sh rc=<n>` olur. Bu durumda sunucu elle incelenir.
 - **Kesinti (2026-11-24):**
-  - Dış süre sınırı betiğin iç bütçesinden türetilir: `60 + 90 + indirme + 7 × (adım + 10) + 40 + 120`. KILL payı `indirme + adım + 60` geri almaya yeter.
+  - Dış süre sınırı betiğin iç bütçesinden türetilir: `60 + 90 + indirme + 9 × (adım + 10) + 40 + 120 + 120` (2026-12-04: eşitlemenin geri alma adımları için 7'den 9'a). KILL payı `indirme + 3 × adım + 60` geri almaya yeter.
   - Deployment adımları arka planda başlar ve `wait` ile beklenir; TERM/INT (süre sınırı, iş iptali) geldiğinde adım durur ve hedef bu koşununsa `nginx_delete.sh` ile geri alınır. Eskiden bash adım bitmeden trap'i çalıştırmıyordu; KILL gelince sunucuda yarım kurulum kalıyordu.
   - SIGPIPE ve SIGHUP yok sayılır: çıktıyı okuyan taraf giderse (iş iptali, SSH kopması) betik ölmez; kurulum ya tamamlanır ya geri alınır.
   - Buna rağmen sonuç satırı gelmezse (KILL), apply mesajı `nginx_delete.sh <ns> <app>` ile incelemeyi söyler.
@@ -276,6 +336,6 @@ Geri almanın sınırları:
 ## Tuzaklar
 
 - Playbook'ta `#` yorum satırı ve `{{ }}` içinde kaçışlı tırnak yoktur. Sekme karakteri play değişkeni `spi_tab` olarak YAML'da tanımlıdır.
-- Kapılar (plan bağlılığı, PROD onayı, eşzamanlı iş, 24 saat, 3 saatlik bayatlık) Portal'ın paket ucundadır (`server/nginx-console/spa-paket-kurulum.cjs`). Şablon AWX'ten ya da Portal'ın genel "playbook çalıştır" ekranından elle başlatılırsa bu kapılar yoktur; geriye playbook'un kendi kapıları kalır: sunucular `spi_allowed_hosts` alt kümesi, `config_urls` biçimi, `/config` geçerli JSON nesnesi, hedef / paket dizini varsa `SKIP`. Sürüm elle başlatmada hiç doğrulanmaz. Şablonu elle başlatmayın; AWX'te yalnız Portal'ın kullanıcısına yetki verin.
-- Bekçi: `server/ansible/__tests__/spa-package-install.test.js` (SPI1-SPI22, SPI28-SPI34, SPI41-SPI78; SPI60-SPI78 uygulama `.env`'i). Betiği gerçek bash ve gerçek Python JSON denetimiyle, sahte `HYSUXSCRIPTS` / `curl` / `unzip` araçlarıyla koşturur (SPI49 TERM'de geri alma, SPI50 SIGPIPE, SPI51 chunked boyut sınırı, SPI52-SPI58 paket vekili; SPI57 gerçek `curl` ile; SPI58 vekilin CONNECT başlık bloğu).
+- Kapılar (plan bağlılığı, PROD onayı, eşzamanlı iş, 24 saat, 3 saatlik bayatlık) Portal'ın paket ucundadır (`server/nginx-console/spa-paket-kurulum.cjs`). Şablon AWX'ten ya da Portal'ın genel "playbook çalıştır" ekranından elle başlatılırsa bu kapılar yoktur; geriye playbook'un kendi kapıları kalır: sunucular `spi_allowed_hosts` alt kümesi, `config_urls` biçimi, `/config` geçerli JSON nesnesi, ilk kurulumda hedef / paket dizini varsa `SKIP`. Sürüm elle başlatmada hiç doğrulanmaz. **Kalemde `op: upgrade` varsa `SKIP` yoktur:** tam kurulu uygulama kalemdeki sürüme çekilir (geri ya da ileri; OpenShift sürümü, 24 saat ve plan bağı Portal'da olduğu için elle başlatmada hiçbiri yoktur) ve internet sunucusunda uygulama yoksa ilk kurulum yolu koşar (yukarıda "Internet filoları"). Şablonu elle başlatmayın; AWX'te yalnız Portal'ın kullanıcısına yetki verin.
+- Bekçi: `server/ansible/__tests__/spa-package-install.test.js` (SPI1-SPI22, SPI28-SPI34, SPI41-SPI89; SPI60-SPI78 uygulama `.env`'i, SPI79-SPI89 eşitleme). SPI49 (TERM) Windows'ta (Git Bash) sinyal gönderilemediği için yerelde düşer; Linux CI'da koşar. Betiği gerçek bash ve gerçek Python JSON denetimiyle, sahte `HYSUXSCRIPTS` / `curl` / `unzip` araçlarıyla koşturur (SPI49 TERM'de geri alma, SPI50 SIGPIPE, SPI51 chunked boyut sınırı, SPI52-SPI58 paket vekili; SPI57 gerçek `curl` ile; SPI58 vekilin CONNECT başlık bloğu).
 - Gerçek `ansible-playbook` koşumu: `server/ansible/__tests__/spa-package-install-kosum.test.js` (SK1-SK4: kapı hatası ve temizlik kopmasında sonuç yayını, `@` reddi, yarım kurulum mesajı).

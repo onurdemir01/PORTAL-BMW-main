@@ -19,6 +19,8 @@
 //        "DC okunamadı"; eşleme özet satırının OCP namespace'i, dizin ns'i, ns + '-prod'; özet satırı yokken
 //        (yükleniyor / okunamadı / özette yok) dizin anahtarları tutmazsa "eşlenemedi" (takvimde yok DENMEZ)
 //   IN11 paket kurulumu bölümü (Nginx ARK SPA'dan taşındı) yalnız Admin'e çizilir; Admin olmayana uç çağrılmaz
+//   IN13 Eşitle düğmesi (2026-12-04, Q1 / I58): yalnız Admin'e ve yalnız sürümü farklı satırda; tıklanınca paket
+//        akışı uygulama ön-seçili pencerede açılır
 //   IN12 I58 filo başlığı: satır eşitliğiyle aynı hesap; ölçülemeyen uygulama varken "birebir aynı" yazmaz, farklı
 //        uygulama varsa "N/M uygulama farklı"; hepsi eşitse "Tüm filoda birebir aynı"; Glomo servisi görünmez (I8)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -628,8 +630,57 @@ describe('Nginx filoları › Intranet', () => {
     unmount();
     ciz('Admin');
     expect(await screen.findByRole('region', { name: 'Paket kurulumu' })).toBeTruthy();
-    expect(screen.getByText('Nginx’e gelmeyenler (PROD) · paket kurulumu')).toBeTruthy();
+    expect(screen.getByText('PROD paket kurulumu ve eşitleme')).toBeTruthy();
     await waitFor(() => expect(paketCagrisi()).toBe(1));
+  });
+
+  it('IN13 Eşitle düğmesi yalnız Admin e ve yalnız sürümü farklı satırda; pencere uygulamayla açılır', async () => {
+    const farkli = {
+      ...OZET_YANITI,
+      satirlar: OZET_YANITI.satirlar.map((s) =>
+        s.uygulama === 'route-app'
+          ? ({
+              ...s,
+              deploy: { bulunduguFilolar: ['intranet'], filolar: { intranet: { yok: 0 } } },
+              surum: {
+                filolar: {
+                  intranet: {
+                    varyantlar: [
+                      { version: '1.0.0', sayi: 1 },
+                      { version: '1.1.0', sayi: 1 }
+                    ]
+                  }
+                }
+              }
+            } as unknown as SpaOzetSatir)
+          : s
+      )
+    };
+    const asil = vi.mocked(fetch).getMockImplementation() as (u: string) => Promise<Response>;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((u: string) =>
+        String(u).includes('/spa-discovery/envanter/ozet') ? yanit(farkli) : asil(u)
+      )
+    );
+    const ciz = (role: string) => {
+      const deger = { user: { username: 'u', role } } as unknown as ContextType<typeof AuthContext>;
+      return render(
+        <AuthContext.Provider value={deger}>
+          <SpaIntranetEnvanter />
+        </AuthContext.Provider>
+      );
+    };
+    const { unmount } = ciz('User');
+    await waitFor(() => expect(hucreOf('route-app', 'esitlik')).toBeTruthy());
+    await waitFor(() => expect(within(satirOf('route-app')).getByTestId('ocp')).toBeTruthy());
+    expect(screen.queryAllByTestId('esitle-dugmesi')).toHaveLength(0);
+    unmount();
+    ciz('Admin');
+    const dugme = await waitFor(() => within(satirOf('route-app')).getByTestId('esitle-dugmesi'));
+    expect(screen.getAllByTestId('esitle-dugmesi')).toHaveLength(1);
+    fireEvent.click(dugme);
+    expect(await screen.findByRole('dialog', { name: /Eşitle · route-app/ })).toBeTruthy();
   });
 
   it('IN12 I58 filo başlığı satır eşitliğiyle aynı; ölçülemedi birebir aynı demez; Glomo görünmez', async () => {

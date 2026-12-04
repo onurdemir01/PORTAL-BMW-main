@@ -6,7 +6,8 @@
 // ayrı "Servis adı çözülemedi" sekmesinde. Satır = servis vhost'undaki her location; sütunlar Location, Uygulama (ağ
 // sınıfıyla, I51), Sürüm (sunucu başına, eşitse tek sürüm), Eşitlik, OpenShift sürümü, Nginx'te istek (7 gün),
 // OpenShift passthrough isteği (I51), CORS, NO_CACHE. Sekme üstünde "Tüm filoda birebir aynı" / "N/M location farklı"
-// (I58); tablonun altında eski filoda olup yeni sunucularda eksik location'lar (I38). Eşitleme düğmesi bu sekmede yok.
+// (I58); tablonun altında eski filoda olup yeni sunucularda eksik location'lar (I38). Eşitle düğmesi (2026-12-04, Q1;
+// yalnız Admin): sürümü farklı satırın Eşitlik hücresinde, sayfanın filoları kapsamıyla (SpaPaketKurulum EsitleDugmesi).
 // Non-PROD bu sekmenin kapsamı dışında: sekme notu söyler, sıfır yazılmaz.
 //
 // Veri ve kurallar: spaInternetEnvanterSaf.ts.
@@ -27,6 +28,7 @@ import {
   useEnvanterVerisi,
   type OzetDurumu
 } from './SpaEnvanterOrtak';
+import { EsitleDugmesi } from './SpaPaketKurulum';
 
 export default function SpaInternetEnvanter() {
   const { data, hata, loading, ozet, load } = useEnvanterVerisi();
@@ -258,6 +260,10 @@ function ServisSayfasi({ sayfa, ozet }: { sayfa: I.Sayfa; ozet: OzetDurumu }) {
                 </Td>
                 <Td>
                   <KararHucre k={esitlik} testId="esitlik" />
+                  <EsitleDugmesi
+                    satir={bag.durum === 'satir' ? bag.satir : null}
+                    kapsam={sayfa.filolar}
+                  />
                 </Td>
                 <Td>
                   <OcpHucre k={ocpKarari(bag, 'prod')} />

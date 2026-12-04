@@ -1750,7 +1750,8 @@ function listeli<T extends { ok: boolean; message?: string }>(
 }
 
 // ── Intranet SPA paket kurulumu (2026-11-23; 2026-12-04 Nginx ARK SPA > Intranet SPA'dan taşındı) ────────────
-// PROD intranet Nginx'e gelmeyen paketi Artifactory'den kurma; application.json uygulamanın route'undaki
+// PROD intranet Nginx'e gelmeyen paketi Artifactory'den kurma (kur) ve kurulu uygulamayı OpenShift sürümüne
+// eşitleme (esitle, 2026-12-04; filo seçimli, internet filoları dahil); application.json uygulamanın route'undaki
 // /config'ten (bastionsuz). Uyarı kodları sunucuda (engel olanlar kurulumu durdurur; 'bayat' 3 saatten eski PROD
 // okuması ve 'config-adresi-yok' ENGEL, 'taranmayan' ve 'config-adresi-elendi' engel DEĞİL). Liste
 // server/nginx-console/spa-paket-kurulum.cjs UYARI_KODLARI ile birebir (sunucu testi PK13 karşılaştırır).
@@ -1767,7 +1768,11 @@ export const PAKET_UYARI_KODLARI = [
   'hedef-yok',
   'hedef-fazla',
   'taranmayan',
-  'yakin-zamanda-kuruldu'
+  'yakin-zamanda-kuruldu',
+  'nginx-surumu-olculemedi',
+  'yarim-kurulum',
+  'servis-vhostu',
+  'internet-ilk-kurulum'
 ] as const;
 export type PaketUyariKod = (typeof PAKET_UYARI_KODLARI)[number];
 
@@ -1777,7 +1782,37 @@ export interface PaketUyari {
   engel: boolean;
 }
 
-export type PaketSunucuDurum = 'PLAN_OK' | 'OK' | 'SKIP' | 'FAIL';
+/** GERI_ALINDI: eşitleme adımı düştü, önceki sürüme dönüldü (başarısız sayılır). */
+export type PaketSunucuDurum = 'PLAN_OK' | 'OK' | 'SKIP' | 'FAIL' | 'GERI_ALINDI';
+
+/** Aday türü: kur = Nginx'te hiç yok (ilk kurulum); esitle = kurulu, sürümü OpenShift'ten ya da filoda farklı. */
+export type PaketTur = 'kur' | 'esitle';
+/** Eşitleme filoları (server/nginx-console/filolar.cjs FILO_TANIMLARI). */
+export type PaketFiloId = 'intranet' | 'glomo' | 'nonglomo';
+
+/**
+ * Eşitleme filosundaki sunucu: kurulu (sürümüyle), yok, ölçülemedi, sürümü okunamadı, yarım kurulum, servis vhost'u
+ * (internet filosu: uygulama servis vhost'undan sunuluyor, kendi conf'ları yok; eşitlenmez, sürümü gösterilir).
+ */
+export interface PaketFiloSunucu {
+  host: string;
+  durum: 'kurulu' | 'yok' | 'olculemedi' | 'surum-olculemedi' | 'kismi' | 'servis-vhostu';
+  surum: string | null;
+}
+
+export interface PaketFilo {
+  id: PaketFiloId;
+  /** Uygulamanın beklenen filosu (ağ sınıfından). */
+  beklenen: boolean;
+  sunucular: PaketFiloSunucu[];
+  /** Eşitlenecek sunucular (sürümü farklı; intranet filosunda uygulaması olmayan da). */
+  hedefler: string[];
+  /** Zaten OpenShift sürümünde olanlar. */
+  esit: string[];
+  taranmayan: string[];
+  uyarilar: PaketUyari[];
+  kurulabilir: boolean;
+}
 
 export interface PaketSonDeneme {
   zaman: string;
@@ -1789,6 +1824,8 @@ export interface PaketSonDeneme {
 }
 
 export interface PaketAday {
+  /** Yoksa (eski yanıt) 'kur'. */
+  tur?: PaketTur;
   namespace: string;
   application: string;
   env: 'PROD';
@@ -1806,12 +1843,21 @@ export interface PaketAday {
   uyarilar: PaketUyari[];
   kurulabilir: boolean;
   sonDeneme: PaketSonDeneme | null;
+  /** Yalnız esitle: filo başına sunucular ve hedefler. */
+  filolar?: PaketFilo[];
 }
 
 export interface PaketOlculemeyen {
   namespace: string;
   application: string;
-  sebep: 'ag-sinifi-olculemedi' | 'intranet-filosu-olculemedi';
+  sebep:
+    | 'ag-sinifi-olculemedi'
+    | 'intranet-filosu-olculemedi'
+    | 'nginx-surumu-olculemedi'
+    | 'ocp-surumu-olculemedi';
+  /** Yalnız eşitleme 'nginx-surumu-olculemedi': ölçülemeyen filo ve o filonun sürümü okunamayan sunucuları. */
+  filo?: PaketFiloId;
+  hosts?: string[];
 }
 
 export interface PaketAdaylarYanit {
@@ -1827,13 +1873,22 @@ export interface PaketAdaylarYanit {
   olculemeyen?: PaketOlculemeyen[];
   /** networkDomain okunamadı: ağ sınıfı route türünden çıkarıldı (aday listesi eksik olabilir). */
   ndOkunamadi?: string | null;
+  /** Eşitleme adayları ölçülemedi (SPA keşfi / filo listesi okunamadı). */
+  esitleOkunamadi?: string | null;
+  /** Eşitleme gerekip gerekmediği ölçülemeyen PROD SPA'lar (Nginx ya da OpenShift sürümü ölçülemedi). */
+  esitleOlculemeyen?: PaketOlculemeyen[];
   ozet?: { toplam: number; kurulabilir: number };
+  turOzeti?: Record<PaketTur, { toplam: number; kurulabilir: number }>;
   adaylar?: PaketAday[];
 }
 
 export interface PaketSecim {
   namespace: string;
   application: string;
+  /** Yoksa 'kur'. */
+  tur?: PaketTur;
+  /** Yalnız esitle: eşitlenecek filolar. */
+  filolar?: PaketFiloId[];
 }
 
 export interface PaketKalem {
@@ -1843,6 +1898,8 @@ export interface PaketKalem {
   version: string;
   cluster: string;
   hosts: string[];
+  /** Yalnız eşitleme kalemi: 'upgrade'. */
+  op?: 'upgrade';
 }
 
 export interface PaketKurYanit {
@@ -1869,6 +1926,8 @@ export interface PaketSonucKalem {
   id: string;
   namespace: string;
   application: string;
+  /** install | upgrade (eski sonuçta yok). */
+  op?: string;
   version: string;
   hosts: PaketSonucSunucu[];
 }

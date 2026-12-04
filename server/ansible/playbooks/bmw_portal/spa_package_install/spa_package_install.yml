@@ -161,6 +161,21 @@
           loop_control:
             label: "{{ item.id | default('?') }}"
 
+        - name: "Item operation format"
+          ansible.builtin.assert:
+            that:
+              - item.op is not defined or (item.op is string and item.op in ['install', 'upgrade'])
+              - (item.op | default('install')) == 'install' or (spi_op | default('install')) == 'install'
+              - (item.op | default('install')) == 'install' or (item.env | default({}) | length) == 0
+            fail_msg: >-
+              gecersiz islem ({{ item.id | default('?') }}): op yalniz install ya da upgrade;
+              upgrade yalniz spi_op install iken ve env olmadan.
+              Verilen op: {{ item.op | default('install') | string | truncate(20) }}
+            quiet: true
+          loop: "{{ spi_items }}"
+          loop_control:
+            label: "{{ item.id | default('?') }}"
+
         - name: "Item ids are unique"
           ansible.builtin.assert:
             that:
@@ -200,6 +215,7 @@
               {{ spi_host_jobs | combine({item.1: (spi_host_jobs[item.1] | default([])) + [{
                    'id': item.0.id, 'namespace': item.0.namespace, 'application': item.0.application,
                    'version': item.0.version, 'config_urls': item.0.config_urls, 'env': item.0.env | default({}),
+                   'op': item.0.op | default('install'),
                    'zip_url': spi_base ~ '/' ~ item.0.namespace ~ '/' ~ item.0.application ~ '/' ~ item.0.version ~ '.zip'
                  }]}) }}
           loop: "{{ spi_items | subelements('hosts') }}"
@@ -228,8 +244,8 @@
     spi_dl_timeout: "{{ hostvars['localhost'].spi_download_timeout | default(600) | int }}"
     spi_step_timeout: "{{ hostvars['localhost'].spi_step_timeout | default(900) | int }}"
     spi_run_timeout: >-
-      {{ 60 + 90 + (spi_dl_timeout | int) + 7 * ((spi_step_timeout | int) + 10) + 40 + 120 + 2 * 60 }}
-    spi_kill_grace: "{{ (spi_dl_timeout | int) + (spi_step_timeout | int) + 60 }}"
+      {{ 60 + 90 + (spi_dl_timeout | int) + 9 * ((spi_step_timeout | int) + 10) + 40 + 120 + 2 * 60 }}
+    spi_kill_grace: "{{ (spi_dl_timeout | int) + 3 * (spi_step_timeout | int) + 60 }}"
   tasks:
     - name: "Install"
       block:
@@ -277,6 +293,7 @@
             SPI_INSECURE: "{{ '0' if (hostvars['localhost'].spi_validate_certs | default(true) | bool) else '1' }}"
             SPI_HTTPS_PROXY: "{{ hostvars['localhost'].spi_https_proxy | default('', true) | string }}"
             SPI_OP: "{{ hostvars['localhost'].spi_op | default('install') }}"
+            SPI_ITEM_OP: "{{ item.op }}"
             SPI_ENV_KEYS: "{{ item.env | list | join(' ') }}"
             SPI_ENV_ACCESS_CONTROL_ALLOW_ORIGIN: "{{ item.env.ACCESS_CONTROL_ALLOW_ORIGIN | default('') }}"
             SPI_ENV_ACCESS_CONTROL_ALLOW_METHODS: "{{ item.env.ACCESS_CONTROL_ALLOW_METHODS | default('') }}"
@@ -306,6 +323,7 @@
             spi_runs_clean: >-
               {{ (spi_runs_clean | default([])) + [{
                    'id': item.item.id, 'namespace': item.item.namespace, 'application': item.item.application,
+                   'version': item.item.version, 'op': item.item.op | default('install'),
                    'rc': item.rc | default(None), 'unreachable': item.unreachable | default(false),
                    'skipped': item.skipped | default(false), 'lines': (item.stdout_lines | default([]))[-60:]
                  }] }}
@@ -355,6 +373,10 @@
                   else (' - .env / conf yarim kalmis olabilir: .env.bak-' ~ hostvars['localhost'].spi_job_no
                         ~ ' ve <conf>_' ~ hostvars['localhost'].spi_job_no ~ ' yedekleriyle inceleyin')
                   if (hostvars['localhost'].spi_op | default('install')) == 'env'
+                  else (' - esitleme yarim kalmis olabilir: nginx_rollback.sh prod ' ~ item.namespace ~ ' ' ~ item.application
+                        ~ ' ' ~ item.version ~ ' portal / ' ~ hostvars['localhost'].spi_job_no
+                        ~ ' ve <conf>_' ~ hostvars['localhost'].spi_job_no ~ ' yedekleriyle inceleyin')
+                  if item.op == 'upgrade'
                   else (' - kurulum yarim kalmis olabilir: nginx_delete.sh ' ~ item.namespace ~ ' ' ~ item.application
                         ~ ' ile inceleyin') }}
           loop: "{{ spi_runs_clean | default([]) }}"
@@ -454,6 +476,7 @@
         spi_result_items: >-
           {{ spi_result_items + [{
                'id': item.id, 'namespace': item.namespace, 'application': item.application,
+               'op': item.op | default('install'),
                'version': item.version,
                'hosts': spi_rows | selectattr('id', 'equalto', item.id)
                                  | map('dict2items') | map('rejectattr', 'key', 'equalto', 'id')

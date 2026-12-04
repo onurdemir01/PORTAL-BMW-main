@@ -22,10 +22,22 @@ import { render } from '@/test/test-utils';
 import { zamanlayiciKuruluncaIlerlet } from '@/test/zamanlayici';
 import { AuthContext } from '@/contexts/AuthContext';
 import SpaPaketKurulum, {
+  EsitleDugmesi,
   PAKET_EN_COK,
   PAKET_YOKLAMA_MS
 } from '@/components/nginx_console/SpaPaketKurulum';
-import type { PaketAday, PaketIsYanit, PaketSonuc } from '@/api/nginxConsoleApi';
+import {
+  esitleFilolari,
+  onSecim,
+  sunucuGecisi
+} from '@/components/nginx_console/spaPaketKurulumSaf';
+import type {
+  PaketAday,
+  PaketFiloSunucu,
+  PaketIsYanit,
+  PaketSonuc,
+  SpaOzetSatir
+} from '@/api/nginxConsoleApi';
 
 const api = vi.hoisted(() => ({ adaylar: vi.fn(), kur: vi.fn(), is: vi.fn() }));
 vi.mock('@/api/nginxConsoleApi', () => ({
@@ -411,5 +423,299 @@ describe('SpaPaketKurulum', () => {
     expect(
       screen.getByText('Ölçülen uygulamalar arasında PROD’da Nginx’e gelmeyen intranet SPA yok.')
     ).toBeTruthy();
+  });
+});
+
+// ── Eşitleme (2026-12-04, Q1 / I29 / I58) ─────────────────────────────────────────────────────────────
+//   PK9  esitle adayı ayrı bölümde: mevcut → OpenShift sürümü, filo kutuları, sunucu başına geçiş; planla secimi
+//        tur 'esitle' + filolarla gider (kur seçimi alan eklenmeden); internet filosu seçilince izinli liste notu
+//   PK10 Eşitle düğmesi yalnız Admin'e ve yalnız sürümü farklı satırda; tıklanınca pencere uygulama ve kapsam
+//        filosu ön-seçili açılır; planla yalnız o filoyla gider
+//   PK11 uygula: planın seçim kaydı (tur, filolar) aynen gider; onay listesinde eşitle işareti
+//   PK12 saf: esitleFilolari / onSecim / sunucuGecisi
+
+const SUNUCU = (host: string, durum: PaketFiloSunucu['durum'], surum: string | null = null) => ({
+  host,
+  durum,
+  surum
+});
+const E = (application: string, o: Partial<PaketAday> = {}): PaketAday =>
+  A(application, {
+    tur: 'esitle',
+    surum: '1.2.0',
+    hedefler: ['NGINXP01', 'GLOMOP01'],
+    filolar: [
+      {
+        id: 'intranet',
+        beklenen: true,
+        sunucular: [SUNUCU('NGINXP01', 'kurulu', '1.0.0'), SUNUCU('NGINXP02', 'kurulu', '1.2.0')],
+        hedefler: ['NGINXP01'],
+        esit: ['NGINXP02'],
+        taranmayan: [],
+        uyarilar: [],
+        kurulabilir: true
+      },
+      {
+        id: 'glomo',
+        beklenen: false,
+        // Internet filosu: kurulu sunucu eşitlenir; uygulaması olmayan ve servis vhost'undan sunulan eşitlenmez.
+        sunucular: [
+          SUNUCU('GLOMOP01', 'kurulu', '1.0.0'),
+          SUNUCU('GLOMOP02', 'yok'),
+          SUNUCU('GLOMOP03', 'servis-vhostu', '0.9.0')
+        ],
+        hedefler: ['GLOMOP01'],
+        esit: [],
+        taranmayan: [],
+        uyarilar: [],
+        kurulabilir: true
+      }
+    ],
+    ...o
+  });
+
+const ozetSatiri = (o: Record<string, unknown> = {}) =>
+  ({
+    ortam: 'prod',
+    namespace: 'kart-prod',
+    uygulama: 'kart-app-v0',
+    deploy: {
+      bulunduguFilolar: ['intranet', 'glomo'],
+      filolar: { intranet: { yok: 0 }, glomo: { yok: 1 } }
+    },
+    surum: {
+      filolar: {
+        intranet: {
+          varyantlar: [
+            { version: '1.0.0', sayi: 1 },
+            { version: '1.2.0', sayi: 1 }
+          ]
+        },
+        glomo: { varyantlar: [{ version: '1.0.0', sayi: 1 }] }
+      }
+    },
+    ocpSurum: { durum: 'farkli' },
+    ...o
+  }) as unknown as SpaOzetSatir;
+
+describe('SpaPaketKurulum eşitleme', () => {
+  it('PK9 esitle bolumu: mevcut -> hedef, filo kutulari; planla tur + filolarla; internet notu', async () => {
+    api.adaylar.mockResolvedValue(yanit([A('kart-ui-v0'), E('kart-app-v0')]));
+    api.kur.mockResolvedValue({ ok: true, serverId: 1, jobId: 801, mod: 'plan', items: [] });
+    api.is.mockResolvedValue({ ok: true, status: 'running', finished: false });
+    cizAdmin(<SpaPaketKurulum />);
+    const tablo = await screen.findByRole('table', { name: 'Eşitleme adayları' });
+    expect(within(tablo).getByTestId('esitle-gecis')).toHaveTextContent('1.0.0, 1.2.0 → 1.2.0');
+    expect(within(tablo).getByText('NGINXP01: 1.0.0 → 1.2.0')).toBeInTheDocument();
+    expect(within(tablo).getByText('NGINXP02: 1.2.0 (aynı)')).toBeInTheDocument();
+    expect(within(tablo).getByText('GLOMOP01: 1.0.0 → 1.2.0')).toBeInTheDocument();
+    expect(within(tablo).getByText('GLOMOP02: yok (eşitleme kurmaz)')).toBeInTheDocument();
+    expect(
+      within(tablo).getByText("GLOMOP03: 0.9.0 (servis vhost'unda, eşitlenmez)")
+    ).toBeInTheDocument();
+    // Filo adı Özet'le aynı (I57): "Non-Glomo" yazılmaz.
+    expect(tablo.textContent).not.toMatch(/Non-Glomo/);
+    expect(within(tablo).getByText('(beklenen filo)')).toBeInTheDocument();
+    // Satir secimi tum eşitlenebilir filolari secer: Glomo (internet) secili -> izinli liste notu.
+    fireEvent.click(screen.getByLabelText('kart-app-v0 (kart-prod) eşitle seç'));
+    expect(screen.getByLabelText('kart-app-v0 Intranet filosu')).toBeChecked();
+    expect(screen.getByLabelText('kart-app-v0 Glomo filosu')).toBeChecked();
+    const not = screen.getByTestId('paket-internet-notu');
+    expect(not).toHaveTextContent('izinli sunucu listesi');
+    expect(not).toHaveTextContent('Glomo dışı');
+    expect(not).toHaveTextContent("servis vhost'undaki tanıma");
+    expect(not.textContent).not.toMatch(/spi_allowed_hosts|Non-Glomo/);
+    expect(screen.getByTestId('esitle-hedef-sayisi')).toHaveTextContent('2 sunucu eşitlenecek');
+    // Glomo birakilir: not kalkar; kur adayi da secilir (alan eklenmeden gider).
+    fireEvent.click(screen.getByLabelText('kart-app-v0 Glomo filosu'));
+    expect(screen.queryByTestId('paket-internet-notu')).toBeNull();
+    fireEvent.click(kutu('kart-ui-v0'));
+    fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
+    await waitFor(() =>
+      expect(api.kur).toHaveBeenCalledWith({
+        secim: [
+          { namespace: 'kart-prod', application: 'kart-ui-v0' },
+          {
+            namespace: 'kart-prod',
+            application: 'kart-app-v0',
+            tur: 'esitle',
+            filolar: ['intranet']
+          }
+        ],
+        apply: false
+      })
+    );
+  });
+
+  it('PK9b kurulabilir olmayan esitle adayi ve filo kutusu pasif; engel metni gorunur', async () => {
+    const e = E('kart-app-v0', {
+      kurulabilir: false,
+      uyarilar: [{ kod: 'bayat', metin: 'Son PROD okuması 3 saatten eski', engel: true }]
+    });
+    api.adaylar.mockResolvedValue(
+      yanit([
+        {
+          ...e,
+          filolar: (e.filolar ?? []).map((f) => ({ ...f, kurulabilir: false, hedefler: [] }))
+        }
+      ])
+    );
+    cizAdmin(<SpaPaketKurulum />);
+    expect(await screen.findByText('Son PROD okuması 3 saatten eski')).toBeInTheDocument();
+    expect(screen.getByLabelText('kart-app-v0 (kart-prod) eşitle seç')).toBeDisabled();
+    expect(screen.getByLabelText('kart-app-v0 Intranet filosu')).toBeDisabled();
+  });
+
+  it('PK10 Esitle dugmesi yalniz Admin ve farkli satirda; pencere uygulama + kapsam filosu on-secili', async () => {
+    const satir = ozetSatiri();
+    const { unmount } = cizAdmin(<EsitleDugmesi satir={satir} />, 'User');
+    expect(screen.queryByTestId('esitle-dugmesi')).toBeNull();
+    unmount();
+    render(<EsitleDugmesi satir={satir} />);
+    expect(screen.queryByTestId('esitle-dugmesi')).toBeNull();
+    // Admin ama surumler ayni ve OpenShift esit: dugme yok.
+    const esit = ozetSatiri({
+      deploy: { bulunduguFilolar: ['intranet'], filolar: { intranet: { yok: 0 } } },
+      surum: { filolar: { intranet: { varyantlar: [{ version: '1.2.0', sayi: 2 }] } } },
+      ocpSurum: { durum: 'esit' }
+    });
+    const ikinci = cizAdmin(<EsitleDugmesi satir={esit} />);
+    expect(screen.queryByTestId('esitle-dugmesi')).toBeNull();
+    ikinci.unmount();
+
+    api.adaylar.mockResolvedValue(yanit([A('kart-ui-v0'), E('kart-app-v0')]));
+    api.kur.mockResolvedValue({ ok: true, serverId: 1, jobId: 802, mod: 'plan', items: [] });
+    api.is.mockResolvedValue({ ok: true, status: 'running', finished: false });
+    cizAdmin(<EsitleDugmesi satir={satir} kapsam={['intranet']} />);
+    fireEvent.click(screen.getByTestId('esitle-dugmesi'));
+    const pencere = await screen.findByRole('dialog', { name: /Eşitle · kart-app-v0/ });
+    // Hedefli pencere yalniz hedef uygulamayi gosterir; kapsam (intranet) on-secili, Glomo secili degil.
+    await waitFor(() =>
+      expect(within(pencere).getByLabelText('kart-app-v0 Intranet filosu')).toBeChecked()
+    );
+    expect(within(pencere).getByLabelText('kart-app-v0 Glomo filosu')).not.toBeChecked();
+    expect(within(pencere).queryByText('kart-ui-v0')).toBeNull();
+    fireEvent.click(within(pencere).getByRole('button', { name: 'Seçilenleri planla' }));
+    await waitFor(() =>
+      expect(api.kur).toHaveBeenCalledWith({
+        secim: [
+          {
+            namespace: 'kart-prod',
+            application: 'kart-app-v0',
+            tur: 'esitle',
+            filolar: ['intranet']
+          }
+        ],
+        apply: false
+      })
+    );
+  });
+
+  it('PK10b hedefli pencerede aday yoksa nedeni soylenir (sessiz bos liste yok)', async () => {
+    api.adaylar.mockResolvedValue({
+      ...yanit([A('kart-ui-v0')]),
+      esitleOlculemeyen: [
+        { namespace: 'kart-prod', application: 'kart-app-v0', sebep: 'ocp-surumu-olculemedi' },
+        {
+          namespace: 'kart-prod',
+          application: 'kart-app-v0',
+          sebep: 'nginx-surumu-olculemedi',
+          filo: 'nonglomo',
+          hosts: ['NONGLP01', 'NONGLP02']
+        }
+      ]
+    });
+    cizAdmin(<EsitleDugmesi satir={ozetSatiri()} />);
+    fireEvent.click(screen.getByTestId('esitle-dugmesi'));
+    expect(await screen.findByTestId('paket-hedef-yok')).toBeInTheDocument();
+    const olcum = screen.getByTestId('paket-esitle-olculemeyen');
+    expect(olcum).toHaveTextContent('kart-prod/kart-app-v0 · OpenShift sürümü ölçülemedi');
+    // Ölçülemeyen filo ve sunucuları ayrı satırda; aynı uygulama bir kez sayılır.
+    expect(olcum).toHaveTextContent(
+      'kart-prod/kart-app-v0 · Nginx sürümü ölçülemedi · Glomo dışı: NONGLP01, NONGLP02'
+    );
+    expect(olcum).toHaveTextContent('1 PROD SPA için eşitleme gerekip gerekmediği ölçülemedi');
+  });
+
+  it('PK11 uygula: planin secim kaydi (tur, filolar) aynen gider; onayda esitle isareti', async () => {
+    const kalem = { ...KALEM, op: 'upgrade' as const, version: '1.2.0', hosts: ['NGINXP01'] };
+    api.adaylar.mockResolvedValue(yanit([E('kart-app-v0')]));
+    api.kur.mockResolvedValue({ ok: true, serverId: 1, jobId: 803, mod: 'plan', items: [kalem] });
+    api.is.mockResolvedValueOnce({
+      ok: true,
+      status: 'successful',
+      finished: true,
+      sonuc: {
+        mode: 'plan',
+        overall: 'ok',
+        items: [
+          {
+            id: kalem.id,
+            namespace: kalem.namespace,
+            application: kalem.application,
+            op: 'upgrade',
+            version: '1.2.0',
+            hosts: [
+              { host: 'NGINXP01', status: 'PLAN_OK', step: 'check', message: 'esitlenebilir' }
+            ]
+          }
+        ]
+      }
+    });
+    cizAdmin(<SpaPaketKurulum />);
+    fireEvent.click(await screen.findByLabelText('kart-app-v0 Intranet filosu'));
+    fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Uygula' }));
+    expect(screen.getByTestId('onay-esitle')).toHaveTextContent('eşitle');
+    expect(screen.getByText(/önceki sürüme döner/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Onay metni'), { target: { value: 'PROD' } });
+    api.kur.mockResolvedValueOnce({ ok: true, serverId: 1, jobId: 804, mod: 'apply', items: [] });
+    api.is.mockResolvedValue({ ok: true, status: 'running', finished: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Onayla ve kur' }));
+    await waitFor(() => expect(api.kur).toHaveBeenCalledTimes(2));
+    expect(api.kur).toHaveBeenLastCalledWith({
+      secim: [
+        { namespace: 'kart-prod', application: 'kart-app-v0', tur: 'esitle', filolar: ['intranet'] }
+      ],
+      apply: true,
+      onayMetni: 'PROD',
+      plan: { serverId: 1, jobId: 803 }
+    });
+  });
+
+  it('PK12 saf: esitleFilolari, onSecim, sunucuGecisi', () => {
+    expect(esitleFilolari(ozetSatiri())).toEqual(['intranet', 'glomo']);
+    expect(esitleFilolari(ozetSatiri({ ortam: 'test' }))).toEqual([]);
+    expect(esitleFilolari(null)).toEqual([]);
+    // OpenShift farki tek surumlu filoyu da aday yapar; surumu olculmeyen filo (varyant yok) olmaz.
+    expect(
+      esitleFilolari(
+        ozetSatiri({
+          deploy: { bulunduguFilolar: ['intranet', 'glomo'], filolar: {} },
+          surum: { filolar: { intranet: { varyantlar: [{ version: '1.0.0', sayi: 2 }] } } },
+          ocpSurum: { durum: 'nginx-geride' }
+        })
+      )
+    ).toEqual(['intranet']);
+    const m = onSecim(
+      [A('kart-ui-v0'), E('kart-app-v0')],
+      [
+        { namespace: 'kart-prod', application: 'kart-app-v0', filolar: ['glomo', 'nonglomo'] },
+        { namespace: 'kart-prod', application: 'kart-ui-v0', filolar: ['intranet'] },
+        { namespace: 'kart-prod', application: 'yok-v0', filolar: ['intranet'] }
+      ]
+    );
+    expect([...m.values()]).toEqual([
+      { namespace: 'kart-prod', application: 'kart-app-v0', tur: 'esitle', filolar: ['glomo'] },
+      { namespace: 'kart-prod', application: 'kart-ui-v0' }
+    ]);
+    expect(sunucuGecisi(SUNUCU('X', 'olculemedi'), '1.0.0')).toBe('ölçülemedi');
+    expect(sunucuGecisi(SUNUCU('X', 'surum-olculemedi'), '1.0.0')).toBe('sürüm okunamadı');
+    expect(sunucuGecisi(SUNUCU('X', 'kismi'), '1.0.0')).toBe('yarım kurulum');
+    expect(sunucuGecisi(SUNUCU('X', 'yok'), '1.0.0', 'intranet')).toBe('yok → 1.0.0');
+    expect(sunucuGecisi(SUNUCU('X', 'yok'), '1.0.0', 'nonglomo')).toBe('yok (eşitleme kurmaz)');
+    expect(sunucuGecisi(SUNUCU('X', 'servis-vhostu', '0.9.0'), '1.0.0')).toBe(
+      "0.9.0 (servis vhost'unda, eşitlenmez)"
+    );
   });
 });

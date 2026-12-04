@@ -24,7 +24,7 @@
 #   SPI_PYTHON: JSON denetimi icin yorumlayici (Ansible'in bu sunucuda buldugu); yoksa
 #     /usr/libexec/platform-python, python3, python aranir.
 # Test icin yollar: SPI_SCRIPTS_DIR SPI_HYS_ROOT SPI_APP_ROOT SPI_CONF_DIR SPI_CURL SPI_UNZIP SPI_HOSTNAME.
-#   SPI_ENV_LOCK_WAIT sn (120): env kipinde uygulama kilidi en fazla bu kadar beklenir (playbook vermez).
+#   SPI_ENV_LOCK_WAIT sn (120): env kipinde ve esitlemede uygulama kilidi en fazla bu kadar beklenir (playbook vermez).
 #
 # PLAN sunucuya hicbir sey yazmaz (/config icerigi kosuya ozel gecici dizine iner, cikista silinir):
 #   - deployment betikleri var mi;
@@ -94,6 +94,31 @@
 #   reload -> GERI_ALINDI; geri alma da duserse FAIL. nginx_rollback.sh KULLANILMAZ: uygulama dizini
 #   yedegi (<app>_<job>) yalniz nginx_unzip.sh'ta alinir, yoksa 49 ile duser ve sunucu conf'unu (CORS
 #   map'leri orada) hic geri almaz. Degisiklik yoksa hicbir sey yazilmaz, reload edilmez (SKIP).
+#
+# ESITLEME (2026-12-04, Portal SPA Uygulamalari 'Esitle'): SPI_ITEM_OP install (varsayilan) | upgrade. upgrade
+# yalniz SPI_OP install iken ve env'siz kalemde gecerlidir; sunucuyu kalem surumune (OpenShift'teki surum) getirir:
+#   - uygulama dizini ve iki conf hic yoksa: yukaridaki ILK KURULUM yolu (ayni denetimler, ayni geri alma);
+#   - uygulama dizini, iki conf ve paket dizini varsa: GUNCELLEME (asagida);
+#   - yalniz bir kismi varsa: FAIL check 'yarim kurulum', hicbir sey degistirilmez.
+# GUNCELLEME PLAN (hicbir sey yazmaz): kurulu surum (.version; nginx_unzip.sh yazar, nginx_rollback.sh geri alinan
+#   surumu oradan okur) okunur; kalem surumuyle ayniysa SKIP 'zaten hedef surumde'. Bu job'un yedek adlari
+#   (<app>_<job>, <conf>_<job>, .application.json.bak-<job>) bos mu; paket dizini ve conf dizinleri yazilabilir mi;
+#   conf'lar ve application.json duzenli / okunur mu; paket dizinde <surum>.zip varsa o (unzip -t + kokte
+#   index.html; indirilmez), yoksa paket HEAD; /config (ilk kurulumla ayni).
+# GUNCELLEME APPLY: indirme (.part -> unzip -t -> kokte index.html -> <surum>.zip; dizinde varsa denetlenip o
+#   kullanilir), UYGULAMA KILIDI (env kipiyle ayni; alinamazsa indirilen paket silinir, FAIL check), yedekler
+#   (application.json -> .application.json.bak-<job>, iki conf -> <conf>_<job>: nginx_rollback.sh uygulama conf'unu
+#   bu addan geri alir; nginx_configuration.sh de ayni adla ayni icerigi yazar), application.json (/config icerigi
+#   birebir), kurulu surum yeniden okunur (baska deployment araya girdiyse dur), KILIT BIRAKILIR (unzip ve rollback
+#   uygulama kilidini kendileri alir), ardindan pre_deployment -> unzip (nginx_unzip.sh canli dizini <app>_<job>'a tasir: nginx_rollback.sh'in yedegi) ->
+#   configuration -> syntax_check -> reload -> dogrulama (.version == surum; '/' ve /config 200, reload yarisi
+#   verify_path) -> cleanup_backup.
+# GUNCELLEME GERI ALMA (uygulama SILINMEZ, nginx_delete.sh cagrilmaz): <app>_<job> ya da bu job'un rollback izi
+#   varsa nginx_rollback.sh (canli dizin + uygulama conf'u); sunucu conf'u (nginx_rollback.sh geri almaz) ve
+#   uygulama conf'u <conf>_<job>'dan; application.json yedekten (yoksa yeni dosya silinir); indirilen paket silinir;
+#   reload basladiysa syntax_check + reload; .version onceki surum mu denetlenir. Hepsi basarirsa GERI_ALINDI,
+#   biri duserse FAIL 'geri alma BASARISIZ'. Indirme / yedek / yazim asamasinda (deployment adimindan once) duserse
+#   yalniz bu betigin yazdiklari geri alinir: FAIL.
 
 set -u
 export LC_ALL=C
@@ -150,8 +175,18 @@ DIRECT=(--noproxy '*')
 REQUIRED_SCRIPTS=(nginx_pre_deployment.sh nginx_unzip.sh nginx_configuration.sh nginx_syntax_check.sh
   nginx_reload.sh nginx_cleanup_backup.sh nginx_delete.sh)
 ENV_SCRIPTS=(nginx_configuration.sh nginx_syntax_check.sh nginx_reload.sh nginx_cleanup_backup.sh)
+UPGRADE_SCRIPTS=("${REQUIRED_SCRIPTS[@]}" nginx_rollback.sh)
 
 OP="${SPI_OP:-install}"
+ITEM_OP="${SPI_ITEM_OP:-install}"
+OLD_VER=''
+ZIP_TARGET=''
+UP_ZIP_EXISTED=0
+APPJSON_BAK=''
+APPJSON_BACKED=0
+APPJSON_REPLACED=0
+CONF_BACKUPS=()
+ZIP_WHY=''
 ENV_KEYS_RAW="${SPI_ENV_KEYS:-}"
 # nginx_configuration.sh'in .env'den okudugu anahtarlar (ACCESS_CONTROL_ALLOW_CREDENTIALS okunmaz: origin'den
 # turetilir). Girdi kapisindaki spi_env_keys ile ayni (SPI60).
@@ -325,10 +360,12 @@ on_exit() {
   [[ $DONE -eq 1 ]] && return 0
   case "$PHASE" in
     files) undo_files ;;
+    upfiles) undo_upgrade_files ;;
   esac
   local extra=''
   [[ "$PHASE" == install ]] && extra=" - kurulum yarim kalmis olabilir: nginx_delete.sh ${NS} ${APP} ile geri alin"
   [[ "$PHASE" == env ]] && extra=" - .env / conf yarim kalmis olabilir: .env.bak-${JOB} ve <conf>_${JOB} yedekleriyle elle geri alin"
+  [[ "$PHASE" == upgrade || "$PHASE" == uprollback ]] && extra=" - esitleme yarim kalmis olabilir: nginx_rollback.sh prod ${NS} ${APP} ${VER} portal / ${JOB} ve <conf>_${JOB} yedekleriyle elle geri alin"
   result FAIL "$STEP" "beklenmeyen cikis (rc=${rc})${extra}"
 }
 
@@ -345,7 +382,10 @@ on_term() {
   case "$PHASE" in
     install) fail_install "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
     env) fail_env "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
+    upgrade) fail_upgrade "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
     files) fail_files "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
+    upfiles) fail_upfiles "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
+    uprollback) finish FAIL "$STEP" "geri alma sirasinda kesildi (TERM/INT) - elle inceleyin (nginx_rollback.sh prod ${NS} ${APP} ${VER} portal / ${JOB}; <conf>_${JOB} yedekleri)" ;;
     *) finish FAIL "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
   esac
 }
@@ -391,6 +431,17 @@ validate_inputs() {
   [[ "$URL" == *"/${NS}/${APP}/${VER}.zip" ]] || finish FAIL check "paket adresi namespace / uygulama / surumle bitmiyor"
   validate_config_urls
   validate_env
+  validate_item_op
+}
+
+# Kalem islemi (SPI_ITEM_OP): install | upgrade. upgrade yalniz SPI_OP install iken ve env'siz kalemde (girdi
+# kapisindaki 'Item operation format' ile ayni kural); gecerliyse OP=upgrade.
+validate_item_op() {
+  [[ "$ITEM_OP" == install || "$ITEM_OP" == upgrade ]] || finish FAIL check "gecersiz kalem islemi (install ya da upgrade olmali)"
+  [[ "$ITEM_OP" == upgrade ]] || return 0
+  [[ "$OP" == install ]] || finish FAIL check "upgrade yalniz spi_op install iken gecerli"
+  [[ ${#ENV_KEYS[@]} -eq 0 ]] || finish FAIL check "upgrade kaleminde env olamaz"
+  OP=upgrade
 }
 
 # -- .env girdisi (girdi kapisiyla ayni kurallar; savunma derinligi) -------------------------------
@@ -709,18 +760,23 @@ prepare_dirs() {
 # Content-Length bilinirken isler; eski curl (RHEL 8: 7.61) chunked yanitta govdeyi kesmez, /hysdeploy
 # indirme boyunca dolabilirdi. Siniri asan yanit boru kapaninca durur (curl rc=23) ve 'boyut siniri' sayilir.
 download() {
-  local part="${HYS_DIR}/.${VER}.zip.part" rc lim=$((MAX_MB * 1048576)) size
   prepare_dirs
+  pkg_fetch fail_files "${HYS_DIR}/.${VER}.zip.part"
+}
+
+# Paketi $2'ye (.part) indirir; hata $1 ile (fail_files: ilk kurulum, fail_upfiles: esitleme) raporlanir.
+pkg_fetch() {
+  local fail="$1" part="$2" rc lim=$((MAX_MB * 1048576)) size
   "$CURL" -fsS -g -L --max-redirs 3 --proto '=https' --proto-redir '=https' --max-time "$DL_TIMEOUT" \
     --max-filesize "$lim" "${PKG_NET[@]}" ${TLS[@]+"${TLS[@]}"} -o - "$URL" </dev/null | head -c "$((lim + 1))" >"$part"
   rc=${PIPESTATUS[0]}
   size=$(wc -c <"$part" 2>/dev/null | tr -d '[:space:]')
   if [[ $rc -eq 63 || ("$size" =~ ^[0-9]+$ && "$size" -gt "$lim") ]]; then
-    fail_files download "paket boyut siniri asildi (${MAX_MB} MB)"
+    "$fail" download "paket boyut siniri asildi (${MAX_MB} MB)"
   elif [[ $rc -ne 0 ]]; then
-    fail_files download "paket indirilemedi (curl rc=${rc}${PKG_VIA})"
+    "$fail" download "paket indirilemedi (curl rc=${rc}${PKG_VIA})"
   fi
-  [[ -s "$part" ]] || fail_files download "indirilen paket bos"
+  [[ -s "$part" ]] || "$fail" download "indirilen paket bos"
 }
 
 zip_check() {
@@ -790,15 +846,20 @@ recheck_targets() {
   [[ -z "$p" ]] || fail_files check "kurulum sirasinda baska bir deployment hedefi olusturdu (${p}); indirilen dosyalar silindi"
 }
 
-run_step() {
-  local name="$1" rc
+# Deployment adimi `prod <ns> <app> <surum> portal / <job>`; dusunce $2 (asamanin geri alma fonksiyonu) cagrilir.
+# reload baslarken RELOAD_STARTED=1 (env / esitleme geri almasi reload'u yeniden yapar).
+deploy_step() {
+  local name="$1" fail="$2" rc
   STEP="$name"
+  [[ "$name" == reload ]] && RELOAD_STARTED=1
   log "== ${name}: nginx_${name}.sh prod ${NS} ${APP} ${VER} portal / ${JOB}"
   bounded_script "${SCRIPTS}/nginx_${name}.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
   rc=$?
   [[ $rc -eq 0 ]] && return 0
-  fail_install "$name" "nginx_${name}.sh rc=${rc}"
+  "$fail" "$name" "nginx_${name}.sh rc=${rc}"
 }
+
+run_step() { deploy_step "$1" fail_install; }
 
 fail_install() {
   undo_install
@@ -1096,25 +1157,32 @@ lock_release() {
   return 0
 }
 
+# Kilit alinamazsa: esitlemenin dosya asamasinda (indirilen paket) yalniz betigin yazdiklari geri alinir.
+lock_fail() {
+  [[ "$PHASE" == upfiles ]] && fail_upfiles check "$1"
+  finish FAIL check "$1"
+}
+
+# Uygulama kilidi; $1 owner'daki adim adi (env kipi spa_package_env, esitleme spa_package_upgrade).
 env_lock() {
   STEP=check
-  local d="${APP_LOCK_ROOT}/${NS}/${APP}" bas=$SECONDS pid host me said=0 karar bos=0 tmp yas
+  local d="${APP_LOCK_ROOT}/${NS}/${APP}" bas=$SECONDS pid host me said=0 karar bos=0 tmp yas lstep="${1:-spa_package_env}"
   me=$("$HOSTNAME_BIN" 2>/dev/null)
   [[ "$ENV_LOCK_WAIT" =~ ^[0-9]+$ ]] || ENV_LOCK_WAIT=120
   [[ "$APP_LOCK_ORPHAN" =~ ^[0-9]+$ ]] || APP_LOCK_ORPHAN=30
   mkdir -p -- "${APP_LOCK_ROOT}/${NS}" 2>/dev/null \
-    || finish FAIL check "uygulama kilidi dizini olusturulamadi (${APP_LOCK_ROOT}/${NS}); hicbir sey degistirilmedi"
+    || lock_fail "uygulama kilidi dizini olusturulamadi (${APP_LOCK_ROOT}/${NS}); hicbir sey degistirilmedi"
   while :; do
     karar=''
     if mutex_take; then
       if mkdir -- "$d" 2>/dev/null; then
         tmp=$(mktemp "${d}/.owner.XXXXXX" 2>/dev/null) \
-          && printf 'job=%s\nstep=spa_package_env\nhost=%s\npid=%s\nsince=%s\napp=%s/%s\n' \
-            "$JOB" "$me" "$$" "$(date '+%Y-%m-%d %H:%M:%S')" "$NS" "$APP" >"$tmp" \
+          && printf 'job=%s\nstep=%s\nhost=%s\npid=%s\nsince=%s\napp=%s/%s\n' \
+            "$JOB" "$lstep" "$me" "$$" "$(date '+%Y-%m-%d %H:%M:%S')" "$NS" "$APP" >"$tmp" \
           && mv -f -- "$tmp" "${d}/owner" || {
           rm -rf -- "$d"
           mutex_drop
-          finish FAIL check "uygulama kilidi sahibi yazilamadi; hicbir sey degistirilmedi"
+          lock_fail "uygulama kilidi sahibi yazilamadi; hicbir sey degistirilmedi"
         }
         mutex_drop
         LOCK_DIR=$d
@@ -1142,7 +1210,7 @@ env_lock() {
         bos=$((bos + 1))
         if ((bos > 20)); then
           mutex_drop
-          finish FAIL check "uygulama kilidi alinamadi (${d} olusturulamiyor); hicbir sey degistirilmedi"
+          lock_fail "uygulama kilidi alinamadi (${d} olusturulamiyor); hicbir sey degistirilmedi"
         fi
         karar=yeniden
       fi
@@ -1150,7 +1218,7 @@ env_lock() {
       [[ "$karar" == yeniden ]] && continue
     fi
     if ((SECONDS - bas >= ENV_LOCK_WAIT)); then
-      finish FAIL check "ayni uygulamada baska bir is suruyor (uygulama kilidi: job $(lock_field job "$d"), adim $(lock_field step "$d")); ${ENV_LOCK_WAIT} sn beklendi, hicbir sey degistirilmedi"
+      lock_fail "ayni uygulamada baska bir is suruyor (uygulama kilidi: job $(lock_field job "$d"), adim $(lock_field step "$d")); ${ENV_LOCK_WAIT} sn beklendi, hicbir sey degistirilmedi"
     fi
     if [[ $said -eq 0 ]]; then
       log "== kilit: ayni uygulamada baska bir is suruyor (job $(lock_field job "$d"), adim $(lock_field step "$d")); en fazla ${ENV_LOCK_WAIT} sn beklenir"
@@ -1285,16 +1353,7 @@ fail_env() {
   finish FAIL "$1" "$2; ${UNDO_MSG}"
 }
 
-run_env_step() {
-  local name="$1" rc
-  STEP="$name"
-  [[ "$name" == reload ]] && RELOAD_STARTED=1
-  log "== ${name}: nginx_${name}.sh prod ${NS} ${APP} ${VER} portal / ${JOB}"
-  bounded_script "${SCRIPTS}/nginx_${name}.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
-  rc=$?
-  [[ $rc -eq 0 ]] && return 0
-  fail_env "$name" "nginx_${name}.sh rc=${rc}"
-}
+run_env_step() { deploy_step "$1" fail_env; }
 
 # Access-Control-Allow-Origin basligi (son deger; yoksa bos). Origin verilmezse istek Origin'siz gider.
 acao_header() {
@@ -1419,6 +1478,320 @@ env_main() {
   env_apply
 }
 
+# -- upgrade (esitleme): KURULU uygulamayi kalem surumune getirir ------------------------------------
+
+check_upgrade_scripts() {
+  local s missing=()
+  for s in "${UPGRADE_SCRIPTS[@]}"; do
+    [[ -f "${SCRIPTS}/${s}" ]] || missing+=("$s")
+  done
+  [[ ${#missing[@]} -eq 0 ]] || finish FAIL check "eksik deployment betigi (${SCRIPTS}): ${missing[*]}"
+}
+
+# Uygulama dizini ve iki conf hic yoksa 'none' (ilk kurulum yolu); dort hedef de (paket dizini dahil) varsa
+# 'full'; aksi halde eksiklerin listesi (yarim kurulum).
+upgrade_presence() {
+  local miss=''
+  if [[ -z "$(present_targets)" ]]; then
+    printf 'none'
+    return 0
+  fi
+  [[ -d "$APP_DIR" && ! -L "$APP_DIR" ]] || miss+=' uygulama-dizini'
+  [[ -f "$SERVER_CONF" && ! -L "$SERVER_CONF" ]] || miss+=' sunucu-conf'
+  [[ -f "$APP_CONF" && ! -L "$APP_CONF" ]] || miss+=' uygulama-conf'
+  [[ -d "$HYS_DIR" && ! -L "$HYS_DIR" ]] || miss+=' paket-dizini'
+  if [[ -z "$miss" ]]; then
+    printf 'full'
+  else
+    printf '%s' "${miss# }"
+  fi
+}
+
+# Kurulu surum (.version, ilk satir); bicim disiysa '(gecersiz)' (mesaja ham deger yazilmaz).
+installed_version() {
+  local v
+  v=$(head -n 1 -- "${APP_DIR}/.version" 2>/dev/null | tr -d '\r' | head -c 200)
+  if [[ -n "$v" && ! "$v" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+    v='(gecersiz)'
+  fi
+  printf '%s' "$v"
+}
+
+upgrade_state() {
+  STEP=check
+  OLD_VER=$(installed_version)
+  [[ -n "$OLD_VER" ]] || finish FAIL check "kurulu surum okunamadi (.version yok ya da bos); hicbir sey degistirilmedi"
+  [[ "$OLD_VER" != '(gecersiz)' ]] || finish FAIL check "kurulu surum (.version) bicim disi; elle bakin, hicbir sey degistirilmedi"
+  [[ "$OLD_VER" != "$VER" ]] || finish SKIP check "zaten hedef surumde (${VER}); hicbir sey degistirilmedi"
+  log "== kurulu surum ${OLD_VER}, hedef ${VER}"
+}
+
+# Zip saglam mi ve kokunde index.html var mi; degilse ZIP_WHY (dosyaya yazmaz, yalniz okur).
+zip_valid() {
+  if ! "$UNZIP" -tq "$1" </dev/null >/dev/null 2>&1; then
+    ZIP_WHY='bozuk (unzip -t basarisiz)'
+    return 1
+  fi
+  if ! "$UNZIP" -Z1 "$1" </dev/null 2>/dev/null | tr -d '\r' | grep -qxE '(\./)?index\.html'; then
+    ZIP_WHY='arsiv kokunde index.html yok'
+    return 1
+  fi
+  return 0
+}
+
+# Plan ve apply: hicbir sey yazmaz. Yedek adlari bos, yazilabilirlik, okunurluk, paket (dizinde ya da HEAD), /config.
+upgrade_checks() {
+  local f d sahip
+  STEP=check
+  for f in "${APP_DIR}_${JOB}" "${SERVER_CONF}_${JOB}" "${APP_CONF}_${JOB}" "${HYS_DIR}/.application.json.bak-${JOB}"; do
+    [[ ! -e "$f" && ! -L "$f" ]] || finish FAIL check "bu job icin yedek zaten var (${f##*/}); elle bakin, hicbir sey degistirilmedi"
+  done
+  if [[ ! -w "$HYS_DIR" || ! -x "$HYS_DIR" ]]; then
+    sahip=$(stat -c '%U:%G %a' -- "$HYS_DIR" 2>/dev/null | tr -cd 'A-Za-z0-9_.: -' | head -c 80)
+    finish FAIL check "paket dizini bu kullaniciyla yazilabilir degil (sahip / izin: ${sahip:-?}); paket ve application.json yazilamaz, hicbir sey degistirilmedi"
+  fi
+  for d in "$CONF_DIR" "${CONF_DIR}/application-confs"; do
+    [[ -w "$d" && -x "$d" ]] || finish FAIL check "conf dizini yazilabilir degil (${d##*/}); conf yedegi alinamaz, hicbir sey degistirilmedi"
+  done
+  for f in "$SERVER_CONF" "$APP_CONF"; do
+    [[ -r "$f" ]] || finish FAIL check "conf okunamiyor (${f##*/}); yedeklenemez, hicbir sey degistirilmedi"
+  done
+  f="${HYS_DIR}/application.json"
+  if [[ -e "$f" || -L "$f" ]]; then
+    [[ -f "$f" && ! -L "$f" && -r "$f" ]] || finish FAIL check "mevcut application.json duzenli ve okunur dosya degil; yedeklenemez, hicbir sey degistirilmedi"
+  fi
+  ZIP_TARGET="${HYS_DIR}/${VER}.zip"
+  if [[ -e "$ZIP_TARGET" || -L "$ZIP_TARGET" ]]; then
+    [[ -f "$ZIP_TARGET" && ! -L "$ZIP_TARGET" ]] || finish FAIL check "${VER}.zip duzenli dosya degil; elle bakin, hicbir sey degistirilmedi"
+    zip_valid "$ZIP_TARGET" || finish FAIL check "paket dizindeki ${VER}.zip ${ZIP_WHY}; elle bakin, hicbir sey degistirilmedi"
+    UP_ZIP_EXISTED=1
+    log "== paket dizinde zaten var (${VER}.zip); indirilmez"
+  else
+    check_package
+  fi
+  check_config
+}
+
+upgrade_pkg_text() {
+  if [[ $UP_ZIP_EXISTED -eq 1 ]]; then
+    printf 'paket dizinde var'
+  else
+    printf 'paket erisilebilir (%s)' "$(size_text)"
+  fi
+}
+
+# Indirme / yedek / yazim asamasinin geri almasi: yalniz bu betigin yazdiklari. Not UNDO_NOTE'a.
+undo_upgrade_files() {
+  local c
+  rm -f -- "${HYS_DIR}/.${VER}.zip.part" "${HYS_DIR}/.application.json.spi-new"
+  [[ $ZIP_WRITTEN -eq 1 ]] && rm -f -- "$ZIP_TARGET"
+  ZIP_WRITTEN=0
+  restore_appjson || UNDO_NOTE=" (uyari: application.json geri konamadi; elle .application.json.bak-${JOB})"
+  for c in ${CONF_BACKUPS[@]+"${CONF_BACKUPS[@]}"}; do
+    rm -f -- "$c"
+  done
+  CONF_BACKUPS=()
+}
+
+# application.json: yedek varsa geri (yedek silinir), yoksa bu kosunun yazdigi dosya silinir. Basarisizsa 1.
+restore_appjson() {
+  local tmp="${HYS_DIR}/.application.json.spi-restore"
+  if [[ $APPJSON_BACKED -eq 1 ]]; then
+    cp -p -- "$APPJSON_BAK" "$tmp" 2>/dev/null && mv -f -- "$tmp" "${HYS_DIR}/application.json" 2>/dev/null || {
+      rm -f -- "$tmp"
+      return 1
+    }
+    rm -f -- "$APPJSON_BAK"
+    APPJSON_BACKED=0
+  elif [[ $APPJSON_REPLACED -eq 1 ]]; then
+    rm -f -- "${HYS_DIR}/application.json" || return 1
+  fi
+  APPJSON_REPLACED=0
+  return 0
+}
+
+fail_upfiles() {
+  undo_upgrade_files
+  finish FAIL "$1" "$2${UNDO_NOTE}"
+}
+
+up_download() {
+  local part="${HYS_DIR}/.${VER}.zip.part"
+  STEP=download
+  rm -f -- "$part"
+  pkg_fetch fail_upfiles "$part"
+  STEP=zip_check
+  zip_valid "$part" || fail_upfiles zip_check "paket ${ZIP_WHY}"
+  [[ ! -e "$ZIP_TARGET" && ! -L "$ZIP_TARGET" ]] || fail_upfiles zip_check "hedef paket indirme sirasinda olustu, uzerine yazilmadi: ${VER}.zip"
+  mv -n -- "$part" "$ZIP_TARGET" 2>/dev/null
+  [[ ! -e "$part" && -f "$ZIP_TARGET" ]] || fail_upfiles zip_check "paket yerine konamadi"
+  ZIP_WRITTEN=1
+}
+
+# Yedekler (application.json, iki conf) ve yeni application.json (/config icerigi birebir, atomik).
+up_write() {
+  local c target="${HYS_DIR}/application.json" tmp="${HYS_DIR}/.application.json.spi-new"
+  STEP=write
+  APPJSON_BAK="${HYS_DIR}/.application.json.bak-${JOB}"
+  if [[ -f "$target" ]]; then
+    cp -p -- "$target" "$APPJSON_BAK" 2>/dev/null && cmp -s -- "$target" "$APPJSON_BAK" \
+      || fail_upfiles write "mevcut application.json yedeklenemedi"
+    APPJSON_BACKED=1
+  fi
+  for c in "$SERVER_CONF" "$APP_CONF"; do
+    CONF_BACKUPS+=("${c}_${JOB}")
+    cp -p -- "$c" "${c}_${JOB}" 2>/dev/null && cmp -s -- "$c" "${c}_${JOB}" \
+      || fail_upfiles write "conf yedeklenemedi (${c##*/})"
+  done
+  [[ -s "$CFG_FILE" ]] || fail_upfiles write "application.json (/config icerigi) bos"
+  cp -- "$CFG_FILE" "$tmp" 2>/dev/null && cmp -s -- "$CFG_FILE" "$tmp" \
+    || fail_upfiles write "application.json gecici dosyaya yazilamadi"
+  chmod 0644 -- "$tmp" || fail_upfiles write "application.json izni verilemedi"
+  APPJSON_REPLACED=1
+  mv -f -- "$tmp" "$target" 2>/dev/null || fail_upfiles write "application.json yazilamadi"
+}
+
+# Deployment adimlarindan hemen once: kurulu surum degismedi ve araya baska bir deployment yedegi girmedi.
+up_recheck() {
+  local v
+  STEP=check
+  v=$(installed_version)
+  [[ "$v" == "$OLD_VER" ]] || fail_upfiles check "esitleme sirasinda kurulu surum degisti (${OLD_VER} -> ${v:-yok}); baska bir deployment araya girdi, kurulum yapilmadi"
+  [[ ! -e "${APP_DIR}_${JOB}" && ! -L "${APP_DIR}_${JOB}" ]] \
+    || fail_upfiles check "bu job icin uygulama yedegi esitleme sirasinda olustu (${APP}_${JOB}); kurulum yapilmadi"
+}
+
+# Geri alma: nginx_rollback.sh (paket + uygulama conf'u), conf'lar yedekten, application.json, indirilen paket,
+# reload basladiysa syntax_check + reload, .version onceki surum mu. ROLLBACK_OK ve UNDO_MSG.
+upgrade_rollback() {
+  local rc ok=1 notes='' c v app_root="${APP_ROOT}/${NS}"
+  # Geri alma sirasinda gelen TERM geri almayi ikinci kez baslatmaz (on_term: uprollback).
+  PHASE=uprollback
+  if [[ -d "${APP_DIR}_${JOB}" || -e "${app_root}/.${APP}_${JOB}.rollback_tamam" || -d "${app_root}/.${APP}_${JOB}.rollback" ]]; then
+    log "== geri alma: nginx_rollback.sh prod ${NS} ${APP} ${VER} portal / ${JOB}"
+    bounded_script "${SCRIPTS}/nginx_rollback.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
+    rc=$?
+    notes="nginx_rollback.sh rc=${rc}"
+    [[ $rc -eq 0 ]] || ok=0
+  else
+    notes='uygulama dizini degismemisti'
+  fi
+  for c in "$SERVER_CONF" "$APP_CONF"; do
+    if [[ ! -f "${c}_${JOB}" ]]; then
+      ok=0
+      notes+=", ${c##*/} yedegi yok"
+      continue
+    fi
+    cmp -s -- "${c}_${JOB}" "$c" && continue
+    if cp -p -- "${c}_${JOB}" "${c}.spi-restore" 2>/dev/null && mv -f -- "${c}.spi-restore" "$c" 2>/dev/null; then
+      notes+=", ${c##*/} yedekten geri kondu"
+    else
+      rm -f -- "${c}.spi-restore"
+      ok=0
+      notes+=", ${c##*/} GERI KONAMADI"
+    fi
+  done
+  if ! restore_appjson; then
+    ok=0
+    notes+=', application.json GERI KONAMADI'
+  fi
+  if [[ $RELOAD_STARTED -eq 1 ]]; then
+    log "== geri alma: nginx_syntax_check.sh + nginx_reload.sh"
+    bounded_script "${SCRIPTS}/nginx_syntax_check.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
+    rc=$?
+    if [[ $rc -eq 0 ]]; then
+      bounded_script "${SCRIPTS}/nginx_reload.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
+      rc=$?
+      notes+=", reload rc=${rc}"
+    else
+      notes+=", syntax_check rc=${rc}"
+    fi
+    [[ $rc -eq 0 ]] || ok=0
+  fi
+  v=$(installed_version)
+  if [[ "$v" != "$OLD_VER" ]]; then
+    ok=0
+    notes+=", kurulu surum ${v:-yok} (beklenen ${OLD_VER})"
+  fi
+  [[ $ZIP_WRITTEN -eq 1 ]] && rm -f -- "$ZIP_TARGET"
+  ZIP_WRITTEN=0
+  if [[ $ok -eq 1 ]]; then
+    for c in "$SERVER_CONF" "$APP_CONF"; do
+      rm -f -- "${c}_${JOB}"
+    done
+    ROLLBACK_OK=1
+    UNDO_MSG="geri alindi: onceki surum ${OLD_VER} (${notes})"
+  else
+    ROLLBACK_OK=0
+    UNDO_MSG="geri alma BASARISIZ: ${notes} - elle inceleyin (nginx_rollback.sh prod ${NS} ${APP} ${VER} portal / ${JOB}; <conf>_${JOB} yedekleri)"
+  fi
+}
+
+fail_upgrade() {
+  upgrade_rollback
+  [[ $ROLLBACK_OK -eq 1 ]] && finish GERI_ALINDI "$1" "$2; ${UNDO_MSG}"
+  finish FAIL "$1" "$2; ${UNDO_MSG}"
+}
+
+# Dogrulama: .version hedef surum, '/' ve /config 200 (reload yarisi: verify_path); server_name / listen IP
+# yeniden uretilen conf'tan.
+verify_upgrade() {
+  local v code path
+  STEP=verify
+  v=$(installed_version)
+  [[ "$v" == "$VER" ]] || fail_upgrade verify "kurulu surum hedef degil (.version: ${v:-yok}, beklenen ${VER})"
+  conf_target || fail_upgrade verify "server_name ya da listen <IP>:443 okunamadi (${SERVER_CONF##*/})"
+  for path in / /config; do
+    code=$(verify_path "$CONF_NAME" "$CONF_IP" "$path")
+    [[ "$code" == 200 ]] || fail_upgrade verify "${path} HTTP ${code:-?} (beklenen 200, ${VERIFY_WAIT} sn denendi)"
+  done
+}
+
+upgrade_apply() {
+  local s
+  PHASE=upfiles
+  if [[ $UP_ZIP_EXISTED -eq 0 ]]; then
+    up_download
+  fi
+  # application.json / conf yedegi ve yeniden denetim uygulama kilidi altinda: ayni uygulamanin unzip / rollback /
+  # delete adimi araya girmesin. Kilit deployment adimlarindan ONCE birakilir: nginx_unzip.sh ve nginx_rollback.sh
+  # uygulama kilidini kendileri alir (tutulursa beklerler ve 59 ile duserler).
+  env_lock spa_package_upgrade
+  up_write
+  up_recheck
+  lock_release
+  PHASE=upgrade
+  for s in pre_deployment unzip configuration syntax_check reload; do
+    deploy_step "$s" fail_upgrade
+  done
+  verify_upgrade
+  PHASE='done'
+  cleanup_backup
+  rm -f -- "$APPJSON_BAK"
+  finish OK cleanup "esitlendi: ${OLD_VER} -> ${VER}, application.json ${CFG_IDX}. config adresinden, / ve /config 200${CLEANUP_NOTE}"
+}
+
+# Uygulama hic kurulu degilse doner (main ilk kurulum yoluna devam eder); kuruluysa guncelleme yapar ve bitirir.
+upgrade_main() {
+  local state
+  check_upgrade_scripts
+  state=$(upgrade_presence)
+  case "$state" in
+    none)
+      log '== kurulu degil: ilk kurulum yolu'
+      return 0
+      ;;
+    full) ;;
+    *) finish FAIL check "yarim kurulum (eksik: ${state}); esitleme yalniz tam kurulu ya da hic kurulu olmayan sunucuda calisir, hicbir sey degistirilmedi" ;;
+  esac
+  upgrade_state
+  upgrade_checks
+  if [[ "$MODE" == plan ]]; then
+    finish PLAN_OK check "esitlenebilir: kurulu ${OLD_VER} -> ${VER}, $(upgrade_pkg_text), application.json ${CFG_IDX}. config adresinden alindi (JSON nesnesi)"
+  fi
+  upgrade_apply
+}
+
 main() {
   validate_inputs
   NS_DIR="${HYS_ROOT}/${NS}"
@@ -1427,6 +1800,7 @@ main() {
   SERVER_CONF="${CONF_DIR}/${APP}-${NS}.conf"
   APP_CONF="${CONF_DIR}/application-confs/${APP}-${NS}.conf"
   [[ "$OP" == env ]] && env_main
+  [[ "$OP" == upgrade ]] && upgrade_main
   plan_checks
   if [[ "$MODE" == plan ]]; then
     finish PLAN_OK check "kurulabilir: paket erisilebilir ($(size_text)), application.json ${CFG_IDX}. config adresinden alindi (JSON nesnesi), hedef ve paket dizini bos$(env_install_note yazilacak)"

@@ -125,6 +125,8 @@ import {
   type SurumKarsilastirma
 } from './spaUygulamaPaketSaf';
 import type { Karar, OzetBagi } from './spaInternetEnvanterSaf';
+import { EsitleDugmesi, useYonetici } from './SpaPaketKurulum';
+import { esitleFilolari } from './spaPaketKurulumSaf';
 import { ocpIstekKarari, type IstekKarari } from './spaIntranetEnvanterSaf';
 import { nedenler, sorunCipleri, type Ton as CipTon } from './spaEnvanterOzetSaf';
 import { EkipListesi } from './EkipKaynak';
@@ -1539,6 +1541,9 @@ function OzetAyrinti({
           </span>
         </>
       )}
+      {oz.durum === 'satir' && esitleFilolari(oz.satir).length > 0 && (
+        <EsitleSatiri satir={oz.satir} />
+      )}
       {oz.durum === 'satir' &&
         nedenler(oz.satir).map((x) => (
           <Fragment key={x.baslik}>
@@ -1547,6 +1552,24 @@ function OzetAyrinti({
           </Fragment>
         ))}
     </div>
+  );
+}
+
+/**
+ * Eşitleme (Q1 / I58, 2026-12-04): sürümü filoda ya da OpenShift'ten farklı PROD uygulamanın açılımında; düğme yalnız
+ * Admin'e çizilir (EsitleDugmesi kendisi denetler), diğerine satır da çizilmez.
+ */
+function EsitleSatiri({ satir }: { satir: SpaOzetSatir }) {
+  if (!useYonetici()) {
+    return null;
+  }
+  return (
+    <>
+      <b>Eşitleme</b>
+      <span data-alan="esitle">
+        <EsitleDugmesi satir={satir} />
+      </span>
+    </>
   );
 }
 

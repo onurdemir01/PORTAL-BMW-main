@@ -2024,7 +2024,8 @@ function initNginxConsole(app) {
   );
 
   // PAKET KURULUMU (2026-11-23; 2026-12-04 Nginx ARK SPA > Intranet SPA'dan tasindi): Artifactory -> PROD intranet
-  // Nginx, yalniz ilk kurulum. ADMIN_DISI_OKUMA'da DEGIL (router kapisi Admin olmayani durdurur) ve her uc ayrica
+  // Nginx ilk kurulum (kur) ve 2026-12-04'ten beri kurulu uygulamayi OpenShift surumune esitleme (esitle; filo secimli,
+  // internet filolari dahil; aday kaynagi paketAdaySatirlari.esitle). ADMIN_DISI_OKUMA'da DEGIL (router kapisi Admin olmayani durdurur) ve her uc ayrica
   // requireAdmin; sekme kapisi /spa-discovery (spadiscovery ya da spa). Aday kaynagi SPA Envanter Ozeti (ayni
   // hesap ve 60 sn bellek). Ayrinti: spa-paket-kurulum.cjs.
   require('./spa-paket-kurulum.cjs').mount(router, {

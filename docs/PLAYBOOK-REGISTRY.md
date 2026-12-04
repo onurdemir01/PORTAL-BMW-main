@@ -95,9 +95,9 @@ sistemin dışındadır ve bu playbook kayıt sistemi tarafından hiçbir şekil
 Bazı kayıtlar AI tanılama aracı değildir: Portal ekranı onları anahtarla çağırır. Şablonun playbook'u
 `server/ansible/template-preflight.cjs` (`BEKLENEN_PLAYBOOK`) ile doğrulanır; yanlış şablon eşlenmişse iş başlamaz.
 
-| Anahtar               | Playbook                                                 | Ekran                                                                                        | Ortam değişkeni                   |
-| --------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------- |
-| `spa_package_install` | `bmw_portal/spa_package_install/spa_package_install.yml` | Nginx Hub > SPA Uygulamaları > Nginx filoları > Intranet, paket kurulumu (Admin, PROD onayı) | `SPA_PACKAGE_INSTALL_TEMPLATE_ID` |
+| Anahtar               | Playbook                                                 | Ekran                                                                                                                                                                                                          | Ortam değişkeni                   |
+| --------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `spa_package_install` | `bmw_portal/spa_package_install/spa_package_install.yml` | Nginx Hub > SPA Uygulamaları > Nginx filoları > Intranet, paket kurulumu; Eşitle düğmesi (Nginx filoları satırı, Uygulamalar açılımı; kurulu uygulamayı OpenShift sürümüne, `op: upgrade`) (Admin, PROD onayı) | `SPA_PACKAGE_INSTALL_TEMPLATE_ID` |
 
 Şablon kurulumu ve kurum değerleri: [spa_package_install README](../server/ansible/playbooks/bmw_portal/spa_package_install/README.md).
 `spa_package_install` bastion'a gitmez: envanter ve makine kimliği `bmw_nginx/nginx_deployment_spa` şablonuyla

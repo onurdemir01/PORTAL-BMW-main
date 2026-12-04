@@ -588,6 +588,24 @@ function serverBlogu(yollar, prefix, ns, app) {
 }
 
 /**
+ * Uygulamanin KENDI iki conf'u (deployment betiklerinin yazdigi conf.d/<app>-<ns>.conf ve
+ * conf.d/application-confs/<app>-<ns>.conf) dokumde var mi. Esitleme (spa_package_host.sh upgrade) kurulu sunucuda
+ * ikisini de ister; internet filosunda uygulama servis vhost'undaki location'dan (Nginx Ops'un yazdigi
+ * application-confs/<servis>-<app>-<ns>.conf) sunuluyor olabilir. Dokum yoksa null (olculemedi, 'yok' DEGIL).
+ * @returns {'var'|'yok'|null}
+ */
+function kendiConflari(yollar, prefix, ns, app) {
+  if (!(yollar instanceof Set)) {
+    return null;
+  }
+  const kok = nginxOneki(prefix);
+  const ad = `${app}-${ns}.conf`;
+  const ikisi =
+    yollar.has(L(`${kok}/conf.d/${ad}`)) && yollar.has(L(`${kok}/conf.d/application-confs/${ad}`));
+  return ikisi ? 'var' : 'yok';
+}
+
+/**
  * Duz (flat) paket satiri mi (parity "uygulama kumesi kurali", FLAT_APP_DIR / FLAT_ROLLBACK_DIR): dokumun
  * SPAPKG bolumu applications/<X>/<alt> yerlesimini (ns=X, app=alt) diye yazar. X gecerli bir OCP namespace'i
  * degilse (buyuk harf, alt cizgi, nokta) ya da ortam eki yokken alt dizin tipik statik klasorse duz paket.
@@ -2916,6 +2934,7 @@ module.exports = {
   paketIndeksi,
   paketEsle,
   serverBlogu,
+  kendiConflari,
   duzPaketTuru,
   duzPaketIndeksi,
   sunucuKurulumu,

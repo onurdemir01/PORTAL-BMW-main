@@ -1,5 +1,5 @@
 // src/components/nginx_console/SpaPaketKurulum.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Intranet:
-// "Nginx'e gelmeyenler (PROD) · paket kurulumu" (yalnız Admin).
+// "PROD paket kurulumu ve eşitleme" (yalnız Admin) ve Eşitle düğmesi (EsitleDugmesi).
 //
 // TAŞINDI (2026-12-04): Nginx ARK SPA › Intranet SPA sayfası silindi; akış ve davranış aynı (eski
 // IntranetPaketKurulum.tsx). Adaylar SPA Envanter Özeti'nden (sunucu: spa-paket-kurulum.cjs); kurulum durumu
@@ -19,13 +19,24 @@
 // plani dogrular (ayni kullanici, en cok 2 saat, surum degismemis) ve yalniz PLAN_OK sunuculara kurar. Kurulum
 // durumu Nginx Hub dokumunden gelir: kurulan paket sonraki dokumde kurulu gorunur.
 //
-// YALNIZ Admin: uclar Admin'e acik, bolum de yalniz Admin'e cizilir.
-import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+// ESITLEME (2026-12-04, kullanici karari Q1 / I29 / I58): ikinci aday turu 'esitle' — kurulu ama Nginx surumu
+// OpenShift'teki surumden (ya da filoda sunucular arasinda) farkli uygulama. Dogru surum OpenShift (sunucu okur;
+// bayat ya da PROD cluster'lari farkliysa engel). Filo secilir (Intranet / Glomo / Non-Glomo); hedef = secilen
+// filolarda surumu farkli ya da uygulamasi olmayan sunucular. Ayni plan -> 'PROD' onayi -> uygula akisi; adim duserse
+// sunucu onceki surume doner (GERI_ALINDI). Internet filolari icin AWX sablonundaki izinli sunucu listesi
+// (spi_allowed_hosts) sahada guncellenmeli: guncellenmezse plan girdi kapisinda durur (ekran soyler).
+// Esitle dugmesi (EsitleDugmesi): Nginx filolari satirinda ve Uygulamalar satir acilimindan; akisi hedef uygulama ve
+// filo on-secili bir pencerede acar.
+//
+// YALNIZ Admin: uclar Admin'e acik, bolum ve dugme de yalniz Admin'e cizilir (digerine hicbir sey).
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import {
   nginxConsoleApi,
   type PaketAday,
   type PaketAdaylarYanit,
+  type PaketFilo,
+  type PaketFiloId,
   type PaketIsYanit,
   type PaketKalem,
   type PaketOlculemeyen,
@@ -33,13 +44,28 @@ import {
   type PaketSonDeneme,
   type PaketSonuc,
   type PaketSonucKalem,
-  type PaketUyari
+  type PaketUyari,
+  type SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { AuthContext } from '@/contexts/AuthContext';
 import { Pill, type Tone } from '@/components/denetim/ui';
 import { Modal } from '@/components/common/Modal';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { FILO_ADI } from './spaEnvanterOzetSaf';
+import {
+  esitleFilolari,
+  hedefAdaylari,
+  internetFilosuVar,
+  mevcutSurumler,
+  onSecim,
+  secilebilirFilolar,
+  secimAnahtari,
+  secimHedefleri,
+  sunucuGecisi,
+  turOf,
+  type EsitleHedefi
+} from './spaPaketKurulumSaf';
 
 /** Is basina en cok kalem (sunucu KALEM_TAVAN ile ayni). */
 export const PAKET_EN_COK = 50;
@@ -48,7 +74,6 @@ export const PAKET_YOKLAMA_MS = 5000;
 /** Uygulamak icin yazilacak metin (birebir, buyuk harf). */
 export const PAKET_ONAY_METNI = 'PROD';
 
-const anahtar = (s: PaketSecim) => `${s.namespace}/${s.application}`;
 const hataMetni = (r: { error?: string; message?: string }, varsayilan: string) =>
   r.error || r.message || varsayilan;
 
@@ -56,10 +81,17 @@ const DURUM_TON: Record<string, Tone> = {
   PLAN_OK: 'success',
   OK: 'success',
   SKIP: 'neutral',
-  FAIL: 'danger'
+  FAIL: 'danger',
+  GERI_ALINDI: 'warning'
 };
 const durumTonu = (s: string): Tone => DURUM_TON[s] ?? 'warning';
 const MOD_METNI: Record<string, string> = { plan: 'plan', apply: 'uygulama' };
+/** Sunucunun HOST_TAVAN'ı: eşitleme işinde uygulama başına en çok sunucu. */
+const HOST_EN_COK = 8;
+
+/** Seçim: uygulama başına tek kayıt (kur ya da esitle + filolar). */
+type Secim = Map<string, PaketSecim>;
+const esitleMi = (s: PaketSecim | undefined) => s?.tur === 'esitle';
 
 interface Takip {
   serverId: number | string;
@@ -180,6 +212,12 @@ const AdaySatiri = memo(function AdaySatiri({
   );
 });
 
+/** Seçili kaydın türü bu adayın türüyse seçili sayılır (aynı uygulama iki türde de aday olabilir). */
+const seciliMi = (a: PaketAday, s: Secim) => {
+  const x = s.get(secimAnahtari(a));
+  return !!x && (x.tur ?? 'kur') === turOf(a);
+};
+
 function AdayTablosu({
   adaylar,
   secim,
@@ -187,7 +225,7 @@ function AdayTablosu({
   degistir
 }: {
   adaylar: PaketAday[];
-  secim: Set<string>;
+  secim: Secim;
   kilitli: boolean;
   degistir: (a: PaketAday) => void;
 }) {
@@ -211,11 +249,11 @@ function AdayTablosu({
         </thead>
         <tbody>
           {adaylar.map((a) => {
-            const secili = secim.has(anahtar(a));
+            const secili = seciliMi(a, secim);
             const secilebilir = a.kurulabilir && !kilitli && (secili || !dolu);
             return (
               <AdaySatiri
-                key={anahtar(a)}
+                key={secimAnahtari(a)}
                 a={a}
                 secili={secili}
                 secilebilir={secilebilir}
@@ -229,6 +267,191 @@ function AdayTablosu({
   );
 }
 
+// ── Eşitleme adayları ──────────────────────────────────────────────────────────
+
+/** Filo kutusu + sunucu başına mevcut → hedef sürüm; eşitlenmeyen sunucular soluk, filo uyarıları altta. */
+function FiloKutusu({
+  a,
+  f,
+  secili,
+  kilitli,
+  filoDegistir
+}: {
+  a: PaketAday;
+  f: PaketFilo;
+  secili: boolean;
+  kilitli: boolean;
+  filoDegistir: (a: PaketAday, id: PaketFiloId) => void;
+}) {
+  const hedef = new Set(f.hedefler);
+  return (
+    <div className="space-y-0.5" data-testid={`esitle-filo-${f.id}`}>
+      <label className="flex items-center gap-1 font-semibold">
+        <input
+          type="checkbox"
+          aria-label={`${a.application} ${FILO_ADI[f.id]} filosu`}
+          checked={secili}
+          disabled={!f.kurulabilir || kilitli}
+          onChange={() => filoDegistir(a, f.id)}
+        />
+        {FILO_ADI[f.id]}
+        {f.beklenen && (
+          <span className="font-normal" style={{ color: 'var(--text-muted)' }}>
+            (beklenen filo)
+          </span>
+        )}
+      </label>
+      <ul className="pl-5 font-mono">
+        {f.sunucular.map((s) => (
+          <li
+            key={s.host}
+            style={{ color: hedef.has(s.host) ? 'var(--text-primary)' : 'var(--text-muted)' }}
+          >
+            {s.host}: {sunucuGecisi(s, a.surum, f.id)}
+          </li>
+        ))}
+      </ul>
+      {f.uyarilar.length > 0 && <UyariHaplari uyarilar={f.uyarilar} />}
+    </div>
+  );
+}
+
+function HedefSayisi({ sayi }: { sayi: number }) {
+  const fazla = sayi > HOST_EN_COK;
+  return (
+    <div
+      className="text-[10px] mt-1"
+      data-testid="esitle-hedef-sayisi"
+      style={{ color: fazla ? 'var(--status-danger-text)' : 'var(--text-secondary)' }}
+    >
+      {sayi} sunucu eşitlenecek
+      {fazla && ` · iş başına en çok ${HOST_EN_COK}: filo azaltın`}
+    </div>
+  );
+}
+
+const EsitleSatiri = memo(function EsitleSatiri({
+  a,
+  secim,
+  kilitli,
+  dolu,
+  degistir,
+  filoDegistir
+}: {
+  a: PaketAday;
+  secim: PaketSecim | undefined;
+  kilitli: boolean;
+  dolu: boolean;
+  degistir: (a: PaketAday) => void;
+  filoDegistir: (a: PaketAday, id: PaketFiloId) => void;
+}) {
+  const secili = esitleMi(secim);
+  const filolar = a.filolar ?? [];
+  const seciliFilolar = secili ? (secim?.filolar ?? []) : [];
+  const mevcut = mevcutSurumler(filolar);
+  const kapali = kilitli || (!secili && dolu);
+  return (
+    <tr className="border-t align-top" style={{ borderColor: 'var(--border-subtle)' }}>
+      <td className="px-2 py-1.5">
+        <input
+          type="checkbox"
+          aria-label={`${a.application} (${a.namespace}) eşitle seç`}
+          checked={secili}
+          disabled={!a.kurulabilir || kapali}
+          onChange={() => degistir(a)}
+        />
+      </td>
+      <td className="px-2 py-1.5">
+        <div className="font-semibold">{a.application}</div>
+        <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+          {a.namespace}
+        </div>
+      </td>
+      <td className="px-2 py-1.5 font-mono" title={a.imaj ?? undefined}>
+        <span data-testid="esitle-gecis">
+          {mevcut.length ? mevcut.join(', ') : '—'} → {a.surum ?? '?'}
+        </span>
+        <div className="font-sans text-[10px]" style={{ color: 'var(--text-muted)' }}>
+          OpenShift: {a.cluster ?? '—'} · <Zaman v={a.alinma} />
+        </div>
+      </td>
+      <td className="px-2 py-1.5">
+        <div className="space-y-1.5">
+          {filolar.map((f) => (
+            <FiloKutusu
+              key={f.id}
+              a={a}
+              f={f}
+              secili={seciliFilolar.includes(f.id)}
+              kilitli={kapali}
+              filoDegistir={filoDegistir}
+            />
+          ))}
+        </div>
+        {secili && <HedefSayisi sayi={secimHedefleri(a, seciliFilolar).length} />}
+      </td>
+      <td className="px-2 py-1.5">
+        <UyariHaplari uyarilar={a.uyarilar} />
+      </td>
+      <td className="px-2 py-1.5">
+        <SonDenemeHucre d={a.sonDeneme} />
+      </td>
+    </tr>
+  );
+});
+
+function EsitleTablosu({
+  adaylar,
+  secim,
+  kilitli,
+  degistir,
+  filoDegistir
+}: {
+  adaylar: PaketAday[];
+  secim: Secim;
+  kilitli: boolean;
+  degistir: (a: PaketAday) => void;
+  filoDegistir: (a: PaketAday, id: PaketFiloId) => void;
+}) {
+  const dolu = secim.size >= PAKET_EN_COK;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-[11px]" aria-label="Eşitleme adayları">
+        <thead>
+          <tr style={{ color: 'var(--text-muted)' }}>
+            <th className="px-2 py-1 text-left font-semibold">
+              <span className="sr-only">Seçim</span>
+            </th>
+            <th className="px-2 py-1 text-left font-semibold">Uygulama</th>
+            <th className="px-2 py-1 text-left font-semibold">Nginx sürümü → OpenShift sürümü</th>
+            <th className="px-2 py-1 text-left font-semibold">Filo ve sunucular</th>
+            <th className="px-2 py-1 text-left font-semibold">Uyarılar</th>
+            <th className="px-2 py-1 text-left font-semibold">Son deneme</th>
+          </tr>
+        </thead>
+        <tbody>
+          {adaylar.map((a) => {
+            const s = secim.get(secimAnahtari(a));
+            return (
+              <EsitleSatiri
+                key={secimAnahtari(a)}
+                a={a}
+                secim={esitleMi(s) ? s : undefined}
+                kilitli={kilitli}
+                dolu={dolu}
+                degistir={degistir}
+                filoDegistir={filoDegistir}
+              />
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── Sonuç ve onay ──────────────────────────────────────────────────────────────
+
 function SonucKalemi({ k }: { k: PaketSonucKalem }) {
   return (
     <>
@@ -236,7 +459,8 @@ function SonucKalemi({ k }: { k: PaketSonucKalem }) {
         <td className="px-2 py-1 font-semibold" colSpan={4}>
           {k.application}{' '}
           <span className="font-normal" style={{ color: 'var(--text-muted)' }}>
-            {k.namespace} · {k.version}
+            {k.namespace} · {k.op === 'upgrade' && 'eşitleme · '}
+            {k.version}
           </span>
         </td>
       </tr>
@@ -310,6 +534,7 @@ function OnayPenceresi({
   const kurulacak = uygulanacaklar(kalemler, plan);
   const ids = new Set(kurulacak.map((x) => x.kalem.id));
   const disarida = kalemler.filter((k) => !ids.has(k.id));
+  const esitlemeVar = kurulacak.some((x) => x.kalem.op === 'upgrade');
   return (
     <Modal
       open={acik}
@@ -329,11 +554,12 @@ function OnayPenceresi({
       }
     >
       <div className="space-y-2 text-[12px]">
-        <p>Aşağıdaki paketler PROD intranet Nginx sunucularına kurulacak:</p>
+        <p>Aşağıdaki paketler PROD Nginx sunucularına kurulacak:</p>
         <ul className="list-disc pl-5 space-y-0.5" aria-label="Kurulacaklar">
           {kurulacak.map(({ kalem: k, sunucular }) => (
             <li key={k.id}>
               <b>{k.application}</b> ({k.namespace}) ·{' '}
+              {k.op === 'upgrade' && <span data-testid="onay-esitle">eşitle · </span>}
               <span className="font-mono">{k.version}</span> → {sunucular.join(', ')}
             </li>
           ))}
@@ -342,6 +568,12 @@ function OnayPenceresi({
           <p aria-label="Kurulmayacaklar" style={{ color: 'var(--text-secondary)' }}>
             Planda PLAN_OK sunucusu olmadığı için gönderilmez:{' '}
             {disarida.map((k) => k.application).join(', ')}
+          </p>
+        )}
+        {esitlemeVar && (
+          <p style={{ color: 'var(--text-secondary)' }}>
+            Eşitlemede bir adım düşerse sunucu önceki sürüme döner (nginx_rollback); uygulama
+            silinmez.
           </p>
         )}
         <p style={{ color: 'var(--text-secondary)' }}>
@@ -443,12 +675,13 @@ function UstBilgi({
   return (
     <div className="flex items-start gap-2 flex-wrap">
       <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold">Nginx’e gelmeyenler (PROD) · paket kurulumu</h2>
+        <h2 className="text-sm font-semibold">PROD paket kurulumu ve eşitleme</h2>
         <p className="text-[11px] max-w-3xl" style={{ color: 'var(--text-secondary)' }}>
-          PROD intranet Nginx sunucularında hiç kurulu olmayan intranet SPA’lar. Sürüm, saatlik OCP
-          taramasında koşan imaj etiketidir (3 saatten eski okuma kurulmaz); paket Artifactory’den
-          bu sürümle, application.json uygulamanın route’undaki /config’ten çekilir. Önce plan
-          (sunucuya bir şey yazılmaz), sonra onaylı uygulama. Admin.
+          Kur: PROD intranet Nginx sunucularında hiç olmayan intranet SPA’lar. Eşitle: Nginx’te
+          kurulu ama sürümü OpenShift’tekinden ya da filoda sunucudan sunucuya farklı olanlar. Doğru
+          sürüm, saatlik OCP taramasında koşan imaj etiketidir (3 saatten eski okuma kullanılmaz);
+          paket Artifactory’den bu sürümle, application.json uygulamanın route’undaki /config’ten
+          çekilir. Önce plan (sunucuya bir şey yazılmaz), sonra onaylı uygulama. Admin.
         </p>
       </div>
       <div className="flex items-center gap-2 text-[12px]">
@@ -473,24 +706,31 @@ function UstBilgi({
 
 const OLCULEMEYEN_SEBEP: Record<PaketOlculemeyen['sebep'], string> = {
   'ag-sinifi-olculemedi': 'ağ sınıfı ölçülemedi',
-  'intranet-filosu-olculemedi': 'intranet Nginx sunucularında ölçülemedi'
+  'intranet-filosu-olculemedi': 'intranet Nginx sunucularında ölçülemedi',
+  'nginx-surumu-olculemedi': 'Nginx sürümü ölçülemedi',
+  'ocp-surumu-olculemedi': 'OpenShift sürümü ölçülemedi (eşit mi bilinmiyor)'
 };
 
 /**
  * Ölçülemedi ≠ yok: aday olup olmadığı bilinmeyen PROD SPA'lar ve networkDomain okunamadıysa sınıfın route'tan
  * çıkarıldığı ayrıca söylenir (boş aday listesi "hepsi kurulu" sanılmasın).
  */
-function OlcumNotu({ data }: { data: PaketAdaylarYanit }) {
-  const liste = data.olculemeyen ?? [];
-  if (!liste.length && !data.ndOkunamadi) {
+function OlcumNotu({
+  liste,
+  ndOkunamadi
+}: {
+  liste: PaketOlculemeyen[];
+  ndOkunamadi: string | null | undefined;
+}) {
+  if (!liste.length && !ndOkunamadi) {
     return null;
   }
   return (
     <div className="text-[12px] space-y-1" style={{ color: 'var(--status-warning-text)' }}>
-      {data.ndOkunamadi && (
+      {ndOkunamadi && (
         <div data-testid="paket-nd-okunamadi">
-          networkDomain okunamadı ({data.ndOkunamadi}); ağ sınıfı route türünden çıkarıldı, aday
-          listesi eksik olabilir.
+          networkDomain okunamadı ({ndOkunamadi}); ağ sınıfı route türünden çıkarıldı, aday listesi
+          eksik olabilir.
         </div>
       )}
       {liste.length > 0 && (
@@ -500,7 +740,7 @@ function OlcumNotu({ data }: { data: PaketAdaylarYanit }) {
           </summary>
           <ul className="mt-1 pl-4 list-disc font-mono" style={{ color: 'var(--text-secondary)' }}>
             {liste.map((x) => (
-              <li key={`${x.namespace}/${x.application}`}>
+              <li key={`${x.namespace}/${x.application}/${x.sebep}`}>
                 {x.namespace}/{x.application}{' '}
                 <span className="font-sans">· {OLCULEMEYEN_SEBEP[x.sebep] ?? x.sebep}</span>
               </li>
@@ -512,30 +752,130 @@ function OlcumNotu({ data }: { data: PaketAdaylarYanit }) {
   );
 }
 
-function PaketKurulumIcerik() {
-  const [data, setData] = useState<PaketAdaylarYanit | null>(null);
-  const [yukleniyor, setYukleniyor] = useState(false);
-  const [secim, setSecim] = useState<Set<string>>(() => new Set());
+/** Hedef (Eşitle düğmesi) verildiyse yalnız hedef uygulamaların satırları. */
+function hedefOlculemeyen(
+  liste: PaketOlculemeyen[] | undefined,
+  hedefler: EsitleHedefi[] | undefined
+): PaketOlculemeyen[] {
+  if (!hedefler?.length) {
+    return liste ?? [];
+  }
+  const ix = new Set(hedefler.map(secimAnahtari));
+  return (liste ?? []).filter((x) => ix.has(secimAnahtari(x)));
+}
+
+/** Ölçülemeyen filo ve sunucuları: "Glomo: <sunucu 1>, <sunucu 2>". */
+const olcumYeri = (x: PaketOlculemeyen) =>
+  x.filo
+    ? ` · ${FILO_ADI[x.filo] ?? x.filo}${x.hosts?.length ? `: ${x.hosts.join(', ')}` : ''}`
+    : '';
+
+/**
+ * Ölçülemedi ≠ eşit: eşitleme gerekip gerekmediği bilinmeyen PROD SPA'lar (Nginx ya da OpenShift sürümü yok); Nginx
+ * sürümü okunamayan filo, uygulamanın başka filosu ölçülmüş olsa da ayrı satırdır.
+ */
+function EsitleOlcumNotu({ liste }: { liste: PaketOlculemeyen[] }) {
+  if (!liste.length) {
+    return null;
+  }
+  return (
+    <details
+      className="text-[12px]"
+      data-testid="paket-esitle-olculemeyen"
+      style={{ color: 'var(--status-warning-text)' }}
+    >
+      <summary className="cursor-pointer">
+        {new Set(liste.map(secimAnahtari)).size} PROD SPA için eşitleme gerekip gerekmediği
+        ölçülemedi
+      </summary>
+      <ul className="mt-1 pl-4 list-disc font-mono" style={{ color: 'var(--text-secondary)' }}>
+        {liste.map((x) => (
+          <li key={`${x.namespace}/${x.application}/${x.sebep}/${x.filo ?? ''}`}>
+            {x.namespace}/{x.application}{' '}
+            <span className="font-sans">
+              · {OLCULEMEYEN_SEBEP[x.sebep] ?? x.sebep}
+              {olcumYeri(x)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Internet filosu seçiliyse: AWX izinli sunucu listesi sahada güncellenmemişse plan girdi kapısında durur. */
+function InternetNotu() {
+  return (
+    <div
+      className="text-[12px]"
+      data-testid="paket-internet-notu"
+      style={{ color: 'var(--status-warning-text)' }}
+    >
+      Internet filosu (Glomo / Glomo dışı) seçili: AWX şablonundaki izinli sunucu listesi bu
+      sunucuları içermiyorsa plan girdi kapısında durur ve hiçbir sunucuya dokunulmaz; liste sahada
+      güncellenir. Eşitleme yalnız uygulamanın kendi conf'larıyla kurulu sunucuları günceller:
+      servis vhost'undaki tanıma ve uygulaması olmayan internet sunucusuna dokunmaz.
+    </div>
+  );
+}
+
+/** Adayın seçim kaydı: kur seçimi alan eklenmeden ({namespace, application}); esitle tür ve filolarla. */
+const secimKaydi = (a: PaketAday, filolar: PaketFiloId[]): PaketSecim =>
+  turOf(a) === 'esitle'
+    ? { namespace: a.namespace, application: a.application, tur: 'esitle', filolar }
+    : { namespace: a.namespace, application: a.application };
+
+/** Seçim: uygulama başına tek kayıt; en çok PAKET_EN_COK uygulama. */
+function useSecim() {
+  const [secim, setSecim] = useState<Secim>(() => new Map());
+  const degistir = useCallback((a: PaketAday) => {
+    setSecim((eski) => {
+      const yeni = new Map(eski);
+      const k = secimAnahtari(a);
+      if (seciliMi(a, eski)) {
+        yeni.delete(k);
+      } else if (yeni.size < PAKET_EN_COK || yeni.has(k)) {
+        yeni.set(k, secimKaydi(a, secilebilirFilolar(a)));
+      }
+      return yeni;
+    });
+  }, []);
+  const filoDegistir = useCallback((a: PaketAday, id: PaketFiloId) => {
+    setSecim((eski) => {
+      const yeni = new Map(eski);
+      const k = secimAnahtari(a);
+      const s = eski.get(k);
+      const once = esitleMi(s) ? (s?.filolar ?? []) : [];
+      const filolar = once.includes(id) ? once.filter((x) => x !== id) : [...once, id];
+      if (!filolar.length) {
+        yeni.delete(k);
+      } else if (yeni.size < PAKET_EN_COK || yeni.has(k)) {
+        yeni.set(k, secimKaydi(a, filolar));
+      }
+      return yeni;
+    });
+  }, []);
+  return { secim, setSecim, degistir, filoDegistir };
+}
+
+/** Adaylar sırasıyla seçim listesi. */
+function secimListesi(adaylar: PaketAday[], secim: Secim): PaketSecim[] {
+  const out: PaketSecim[] = [];
+  for (const a of adaylar) {
+    const s = secim.get(secimAnahtari(a));
+    if (s && seciliMi(a, secim)) {
+      out.push(s);
+    }
+  }
+  return out;
+}
+
+/** İş başlatma ve uygulama: plan / uygula isteği, iş takibi, onay. */
+function useIs(yukle: (fresh: boolean) => Promise<void>) {
   const [takip, setTakip] = useState<Takip | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
-  const [onayAcik, setOnayAcik] = useState(false);
   const [kuruldu, setKuruldu] = useState(false);
-
-  const yukle = useCallback(async (fresh: boolean) => {
-    setYukleniyor(true);
-    try {
-      setData(await nginxConsoleApi.paketAdaylari(fresh));
-    } catch {
-      setData({ ok: false, message: 'Adaylar alınamadı.' });
-    } finally {
-      setYukleniyor(false);
-    }
-  }, []);
-  useAsyncEffect(async () => {
-    await yukle(false);
-  }, [yukle]);
-
   const bitince = useCallback(
     (r: PaketIsYanit, t: Takip) => {
       if (t.mod !== 'apply') {
@@ -549,24 +889,6 @@ function PaketKurulumIcerik() {
     [yukle]
   );
   const durum = useIsTakibi(takip, bitince);
-  const calisiyor = !!takip && !durum?.finished && durum?.ok !== false;
-  const adaylar = useMemo(() => data?.adaylar ?? [], [data]);
-
-  const degistir = useCallback((a: PaketAday) => {
-    setSecim((eski) => {
-      const yeni = new Set(eski);
-      const k = anahtar(a);
-      if (yeni.has(k)) {
-        yeni.delete(k);
-      } else if (yeni.size < PAKET_EN_COK) {
-        yeni.add(k);
-      }
-      return yeni;
-    });
-    setTakip(null);
-    setKuruldu(false);
-  }, []);
-
   const gonder = async (s: PaketSecim[], plan: Takip | null) => {
     const apply = plan !== null;
     setHata(null);
@@ -602,29 +924,93 @@ function PaketKurulumIcerik() {
       setGonderiliyor(false);
     }
   };
-
-  const planla = () => {
-    const s = adaylar
-      .filter((a) => secim.has(anahtar(a)))
-      .map((a) => ({ namespace: a.namespace, application: a.application }));
+  // Sabit kimlik: memo'lu satirlarin degistir prop'u her cizimde degismesin (PK3 yuku).
+  const sifirla = useCallback(() => {
+    setTakip(null);
+    setKuruldu(false);
+  }, []);
+  const planla = (s: PaketSecim[]) => {
     setKuruldu(false);
     void gonder(s, null);
   };
-  // Uygula plana baglidir: sunucu plan {serverId, jobId}'yi dogrular ve yalniz PLAN_OK sunuculara kurar;
-  // PLAN_OK sunucusu olmayan kalem gonderilmez (sunucu da cikarir).
+  // Uygula plana baglidir: sunucu plan {serverId, jobId}'yi dogrular ve yalniz PLAN_OK sunuculara kurar; PLAN_OK
+  // sunucusu olmayan kalem gonderilmez (sunucu da cikarir). Planin secim kaydi (tur ve filolar) aynen gider.
   const uygula = () => {
     if (takip?.mod !== 'plan') {
       return;
     }
-    const s = uygulanacaklar(takip.items, durum?.sonuc).map(({ kalem }) => ({
-      namespace: kalem.namespace,
-      application: kalem.application
-    }));
-    setOnayAcik(false);
+    const ids = new Set(uygulanacaklar(takip.items, durum?.sonuc).map(({ kalem }) => kalem.id));
+    const s = takip.secim.filter((x) => ids.has(secimAnahtari(x)));
     if (s.length > 0) {
       void gonder(s, takip);
     }
   };
+  return { takip, durum, hata, gonderiliyor, kuruldu, sifirla, planla, uygula };
+}
+
+function PaketKurulumIcerik({ hedefler }: { hedefler?: EsitleHedefi[] }) {
+  const [data, setData] = useState<PaketAdaylarYanit | null>(null);
+  const [yukleniyor, setYukleniyor] = useState(false);
+  const { secim, setSecim, degistir, filoDegistir } = useSecim();
+  const [onayAcik, setOnayAcik] = useState(false);
+  // Hedef (Eşitle düğmesi) ön seçimi yalnız ilk yüklemede: sonraki yenilemeler kullanıcının seçimini bozmaz.
+  const onSecildi = useRef(false);
+  const hedefli = !!hedefler?.length;
+
+  const yukle = useCallback(
+    async (fresh: boolean) => {
+      setYukleniyor(true);
+      try {
+        const r = await nginxConsoleApi.paketAdaylari(fresh);
+        setData(r);
+        if (hedefler?.length && r.ok && !onSecildi.current) {
+          onSecildi.current = true;
+          setSecim(onSecim(r.adaylar ?? [], hedefler));
+        }
+      } catch {
+        setData({ ok: false, message: 'Adaylar alınamadı.' });
+      } finally {
+        setYukleniyor(false);
+      }
+    },
+    [hedefler, setSecim]
+  );
+  useAsyncEffect(async () => {
+    await yukle(false);
+  }, [yukle]);
+
+  const is = useIs(yukle);
+  const calisiyor = !!is.takip && !is.durum?.finished && is.durum?.ok !== false;
+  const kilitli = calisiyor || is.gonderiliyor;
+  const adaylar = useMemo(() => hedefAdaylari(data?.adaylar ?? [], hedefler), [data, hedefler]);
+  const kurAdaylari = useMemo(() => adaylar.filter((a) => turOf(a) === 'kur'), [adaylar]);
+  const esitleAdaylari = useMemo(() => adaylar.filter((a) => turOf(a) === 'esitle'), [adaylar]);
+  const olculemeyen = useMemo(
+    () => hedefOlculemeyen(data?.olculemeyen, hedefler),
+    [data, hedefler]
+  );
+  const esitleOlculemeyen = useMemo(
+    () => hedefOlculemeyen(data?.esitleOlculemeyen, hedefler),
+    [data, hedefler]
+  );
+  const seciliListe = useMemo(() => secimListesi(adaylar, secim), [adaylar, secim]);
+  const internetSecili = seciliListe.some((s) => internetFilosuVar(s.filolar ?? []));
+
+  const { sifirla } = is;
+  const satirDegistir = useCallback(
+    (a: PaketAday) => {
+      degistir(a);
+      sifirla();
+    },
+    [degistir, sifirla]
+  );
+  const filoSec = useCallback(
+    (a: PaketAday, id: PaketFiloId) => {
+      filoDegistir(a, id);
+      sifirla();
+    },
+    [filoDegistir, sifirla]
+  );
 
   return (
     <section
@@ -638,41 +1024,52 @@ function PaketKurulumIcerik() {
           {hataMetni(data, 'Adaylar alınamadı.')}
         </div>
       )}
-      {data?.ok && data.kaynakOkunamadi && (
-        <div role="alert" className="text-[12px]" style={{ color: 'var(--status-warning-text)' }}>
-          Adaylar ölçülemedi: {data.kaynakOkunamadi}
+      {data?.ok && <OlcumNotu liste={olculemeyen} ndOkunamadi={data.ndOkunamadi} />}
+      {data?.ok && <EsitleOlcumNotu liste={esitleOlculemeyen} />}
+      {data?.ok && hedefli && adaylar.length === 0 && (
+        <div
+          className="text-[12px]"
+          data-testid="paket-hedef-yok"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Bu uygulama için kurulum ya da eşitleme adayı yok: Nginx sürümleri OpenShift ile aynı,
+          ölçülemedi ya da aday listesi eski (Yenile).
         </div>
       )}
-      {data?.ok && <OlcumNotu data={data} />}
-      {data?.ok && !data.kaynakOkunamadi && adaylar.length === 0 && (
-        <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-          {(data.olculemeyen?.length ?? 0) > 0
-            ? 'Ölçülen uygulamalar arasında PROD’da Nginx’e gelmeyen intranet SPA yok.'
-            : 'PROD’da Nginx’e gelmeyen intranet SPA yok.'}
-        </div>
-      )}
-      {adaylar.length > 0 && (
-        <AdayTablosu
-          adaylar={adaylar}
+      {data?.ok && (!hedefli || kurAdaylari.length > 0) && (
+        <KurBolumu
+          data={data}
+          adaylar={kurAdaylari}
           secim={secim}
-          kilitli={calisiyor || gonderiliyor}
-          degistir={degistir}
+          kilitli={kilitli}
+          degistir={satirDegistir}
         />
       )}
+      {data?.ok && (!hedefli || esitleAdaylari.length > 0) && (
+        <EsitleBolumu
+          data={data}
+          adaylar={esitleAdaylari}
+          secim={secim}
+          kilitli={kilitli}
+          degistir={satirDegistir}
+          filoDegistir={filoSec}
+        />
+      )}
+      {internetSecili && <InternetNotu />}
       <div className="flex items-center gap-2 flex-wrap text-[12px]">
         <button
           type="button"
           className="btn-primary"
-          disabled={secim.size === 0 || calisiyor || gonderiliyor}
-          onClick={planla}
+          disabled={secim.size === 0 || kilitli}
+          onClick={() => is.planla(seciliListe)}
         >
           Seçilenleri planla
         </button>
-        {planUygulanabilir(takip, durum) && (
+        {planUygulanabilir(is.takip, is.durum) && (
           <button
             type="button"
             className="btn-danger"
-            disabled={gonderiliyor}
+            disabled={is.gonderiliyor}
             onClick={() => setOnayAcik(true)}
           >
             Uygula
@@ -682,13 +1079,13 @@ function PaketKurulumIcerik() {
           {secim.size} seçili · bir işte en çok {PAKET_EN_COK} uygulama seçilebilir
         </span>
       </div>
-      {hata && (
+      {is.hata && (
         <div role="alert" className="text-[12px]" style={{ color: 'var(--status-danger-text)' }}>
-          {hata}
+          {is.hata}
         </div>
       )}
-      {takip && <IsDurumu takip={takip} durum={durum} />}
-      {kuruldu && (
+      {is.takip && <IsDurumu takip={is.takip} durum={is.durum} />}
+      {is.kuruldu && (
         <div className="text-[12px]" role="status" style={{ color: 'var(--status-success)' }}>
           Kuruldu: kurulum durumu sonraki Nginx Hub dökümünde görünür.
         </div>
@@ -696,21 +1093,172 @@ function PaketKurulumIcerik() {
       {onayAcik && (
         <OnayPenceresi
           acik
-          kalemler={takip?.items ?? []}
-          plan={durum?.sonuc}
+          kalemler={is.takip?.items ?? []}
+          plan={is.durum?.sonuc}
           kapat={() => setOnayAcik(false)}
-          onayla={uygula}
+          onayla={() => {
+            setOnayAcik(false);
+            is.uygula();
+          }}
         />
       )}
     </section>
   );
 }
 
-export default function SpaPaketKurulum() {
-  // useAuth DEGIL: saglayicisiz render'da (sayfanin kendi testleri) bolum sessizce cizilmez.
+/** Kur bölümü: Nginx'te hiç olmayan intranet SPA'lar (eski davranış). */
+function KurBolumu({
+  data,
+  adaylar,
+  secim,
+  kilitli,
+  degistir
+}: {
+  data: PaketAdaylarYanit;
+  adaylar: PaketAday[];
+  secim: Secim;
+  kilitli: boolean;
+  degistir: (a: PaketAday) => void;
+}) {
+  return (
+    <div className="space-y-1" data-testid="paket-kur-bolumu">
+      <h3 className="text-[12px] font-semibold">Kur · Nginx’e hiç gelmeyenler</h3>
+      {data.kaynakOkunamadi && (
+        <div role="alert" className="text-[12px]" style={{ color: 'var(--status-warning-text)' }}>
+          Adaylar ölçülemedi: {data.kaynakOkunamadi}
+        </div>
+      )}
+      {!data.kaynakOkunamadi && adaylar.length === 0 && (
+        <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+          {(data.olculemeyen?.length ?? 0) > 0
+            ? 'Ölçülen uygulamalar arasında PROD’da Nginx’e gelmeyen intranet SPA yok.'
+            : 'PROD’da Nginx’e gelmeyen intranet SPA yok.'}
+        </div>
+      )}
+      {adaylar.length > 0 && (
+        <AdayTablosu adaylar={adaylar} secim={secim} kilitli={kilitli} degistir={degistir} />
+      )}
+    </div>
+  );
+}
+
+/** Eşitle bölümü: kurulu ama sürümü farklı olanlar; filo seçimiyle. */
+function EsitleBolumu({
+  data,
+  adaylar,
+  secim,
+  kilitli,
+  degistir,
+  filoDegistir
+}: {
+  data: PaketAdaylarYanit;
+  adaylar: PaketAday[];
+  secim: Secim;
+  kilitli: boolean;
+  degistir: (a: PaketAday) => void;
+  filoDegistir: (a: PaketAday, id: PaketFiloId) => void;
+}) {
+  const t = data.turOzeti?.esitle;
+  return (
+    <div className="space-y-1" data-testid="paket-esitle-bolumu">
+      <h3 className="text-[12px] font-semibold">
+        Eşitle · sürümü OpenShift’ten ya da filoda farklı olanlar
+        {t && (
+          <span className="font-normal" style={{ color: 'var(--text-muted)' }}>
+            {' '}
+            · {t.toplam} aday, {t.kurulabilir} eşitlenebilir
+          </span>
+        )}
+      </h3>
+      {data.esitleOkunamadi && (
+        <div role="alert" className="text-[12px]" style={{ color: 'var(--status-warning-text)' }}>
+          Eşitleme adayları ölçülemedi: {data.esitleOkunamadi}
+        </div>
+      )}
+      {!data.esitleOkunamadi && adaylar.length === 0 && (
+        <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+          Ölçülen uygulamalar arasında eşitlenecek uygulama yok.
+        </div>
+      )}
+      {adaylar.length > 0 && (
+        <EsitleTablosu
+          adaylar={adaylar}
+          secim={secim}
+          kilitli={kilitli}
+          degistir={degistir}
+          filoDegistir={filoDegistir}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Kullanici Admin mi. useAuth DEGIL: saglayicisiz render'da (sayfanin kendi testleri) bolum sessizce cizilmez. */
+export function useYonetici(): boolean {
   const { user } = useContext(AuthContext);
-  if (user?.role !== 'Admin') {
+  return user?.role === 'Admin';
+}
+
+export default function SpaPaketKurulum() {
+  if (!useYonetici()) {
     return null;
   }
   return <PaketKurulumIcerik />;
+}
+
+/**
+ * Eşitle düğmesi (yalnız Admin; diğerine hiçbir şey çizilmez). Özet satırına göre eşitlenmesi gereken filo yoksa
+ * çizilmez. `kapsam` verilirse (Nginx filoları sekmesi) yalnız o filolar; tıklanınca paket akışı uygulama ve filo
+ * ön-seçili bir pencerede açılır.
+ */
+export function EsitleDugmesi({
+  satir,
+  kapsam
+}: {
+  satir: SpaOzetSatir | null | undefined;
+  kapsam?: readonly PaketFiloId[];
+}) {
+  const yonetici = useYonetici();
+  const [acik, setAcik] = useState(false);
+  const kapsamAnahtari = (kapsam ?? []).join(',');
+  const hedefler = useMemo<EsitleHedefi[]>(() => {
+    const ic = kapsamAnahtari ? kapsamAnahtari.split(',') : null;
+    const filolar = esitleFilolari(satir).filter((f) => !ic || ic.includes(f));
+    return satir && filolar.length
+      ? [{ namespace: satir.namespace, application: satir.uygulama, filolar }]
+      : [];
+  }, [satir, kapsamAnahtari]);
+  if (!yonetici || !hedefler.length) {
+    return null;
+  }
+  const h = hedefler[0];
+  return (
+    <>
+      <button
+        type="button"
+        className="ml-1 px-1.5 py-0.5 text-[10px] border rounded font-sans"
+        style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+        data-testid="esitle-dugmesi"
+        aria-label={`${h.application} eşitle`}
+        title={`OpenShift sürümüne eşitle: ${h.filolar.map((f) => FILO_ADI[f]).join(', ')}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          setAcik(true);
+        }}
+      >
+        Eşitle
+      </button>
+      {acik && (
+        <Modal
+          open
+          onClose={() => setAcik(false)}
+          title={`Eşitle · ${h.application}`}
+          size="wide"
+          dismissOnBackdrop={false}
+        >
+          <PaketKurulumIcerik hedefler={hedefler} />
+        </Modal>
+      )}
+    </>
+  );
 }

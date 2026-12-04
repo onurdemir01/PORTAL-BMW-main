@@ -3653,3 +3653,157 @@ test('EB48 ortam matrisi: satir birlesimi, H / A / C, olculemedi != yok, sorunlu
   assert.match(pm.govde.message, /hesaplanamadı/);
   idx._ozetSifirlaForTest();
 });
+
+// ── Esitleme adaylari (2026-12-04, Q1 / I58; spa-paket-kurulum.cjs 'esitle' kaynagi) ──────────────────────────
+
+test('EB49 paketAdaySatirlari esitle: filoda surum farki, eksik sunucu ya da OpenShift farki; olculemedi ayri', () => {
+  const r = B.paketAdaySatirlari(B.ozetKur(ocpGirdisi(ocpTaze())));
+  const ix = new Map(r.esitle.map((x) => [x.application, x]));
+  // kart-ui: iki intranet sunucusu da OpenShift surumunde -> aday degil. odeme-ui: Nginx'te yok (kur sorusu).
+  assert.deepEqual([...ix.keys()].sort(), ['hesap-ui', 'kredi-ui']);
+  const h = ix.get('hesap-ui');
+  assert.deepEqual([h.tur, h.env, h.namespace], ['esitle', 'PROD', 'hesap-prod']);
+  assert.deepEqual(h.clusters, ['orocpprod1']);
+  assert.ok(h.routeDetay.length > 0, '/config adresleri icin route ayrintisi yok');
+  const f = Object.fromEntries(h.filolar.map((x) => [x.id, x]));
+  // Intranet: iki sunucu farkli surumde (I58); Glomo: bir sunucuda var, digerinde yok. ORNGXP40'ta uygulamanin
+  // kendi iki conf'u dokumde yok: servis vhost'undan sunuluyor ('servis-vhostu', surum gosterilir, hedef olmaz).
+  assert.deepEqual(f.intranet.sunucular, [
+    { host: 'ORNGXP50', durum: 'kurulu', surum: '1.0.0-1-prod' },
+    { host: 'ORNGXP51', durum: 'kurulu', surum: '1.0.1-1-prod' }
+  ]);
+  assert.deepEqual(f.glomo.sunucular, [
+    { host: 'ORNGXP40', durum: 'servis-vhostu', surum: '1.0.0-1-prod' },
+    { host: 'ORNGXP41', durum: 'yok', surum: null }
+  ]);
+  assert.equal(f.nonglomo, undefined, 'uygulamanin olmadigi filo aday oldu');
+  // kredi-ui: filoda tek surum ama OpenShift'ten geride -> aday (yalniz bulundugu filo).
+  assert.deepEqual(
+    ix.get('kredi-ui').filolar.map((x) => x.id),
+    ['intranet']
+  );
+  assert.deepEqual(r.esitleOlculemeyen, []);
+  assert.equal(r.esitleOkunamadi, null);
+
+  // OpenShift hukmu yok: filo ici fark (I58) yine aday; tek surumlu tam filo 'ocp-surumu-olculemedi' (esit DENMEZ).
+  const r0 = B.paketAdaySatirlari(
+    B.ozetKur(ocpGirdisi(ocpTaze({ okunamadi: 'tablo yok', uygulamalar: [] })))
+  );
+  assert.deepEqual(
+    r0.esitle.map((x) => x.application),
+    ['hesap-ui']
+  );
+  assert.deepEqual(r0.esitleOlculemeyen.map((x) => `${x.application}:${x.sebep}`).sort(), [
+    'kart-ui:ocp-surumu-olculemedi',
+    'kredi-ui:ocp-surumu-olculemedi'
+  ]);
+  // Kur adaylarinin olculemeyen listesi esitlemeyle karismaz.
+  assert.ok(!r0.olculemeyen.some((x) => /surumu-olculemedi/.test(x.sebep)));
+
+  // Sunucunun dokumu yok: 'olculemedi' (hedef olmaz); filonun hicbir sunucusu olculemediyse aday degil,
+  // 'nginx-surumu-olculemedi'.
+  const dokumsuz = veriler({
+    ORNGXP50: { ozet: null, seenAt: null },
+    ORNGXP51: { ozet: null, seenAt: null }
+  });
+  const g = ocpGirdisi(ocpTaze());
+  const r1 = B.paketAdaySatirlari(B.ozetKur({ ...g, veriler: dokumsuz }));
+  assert.ok(!r1.esitle.some((x) => x.application === 'kredi-ui'));
+  const tek = B.paketAdaySatirlari(
+    B.ozetKur({ ...g, veriler: veriler({ ORNGXP51: { ozet: null, seenAt: null } }) })
+  );
+  const kredi = tek.esitle.find((x) => x.application === 'kredi-ui');
+  assert.deepEqual(kredi.filolar[0].sunucular, [
+    { host: 'ORNGXP50', durum: 'kurulu', surum: '1.0.0-1-prod' },
+    { host: 'ORNGXP51', durum: 'olculemedi', surum: null }
+  ]);
+
+  // SPA kesfi okunamadi: esitleme adaylari da bilinmiyor (bos liste "aday yok" DEGIL).
+  const o = B.paketAdaySatirlari(B.ozetKur(girdi({ spa: { okunamadi: 'tablo yok' } })));
+  assert.deepEqual([o.esitle, o.esitleOkunamadi], [[], 'tablo yok']);
+});
+
+test('EB50 esitle: internet filosunda kendi conf yoksa servis-vhostu; olculemedi != yok filo basina ayri satir', () => {
+  const g = ocpGirdisi(ocpTaze());
+  const kendi = [
+    `${P}/conf.d/hesap-ui-hesap-prod.conf`,
+    `${P}/conf.d/application-confs/hesap-ui-hesap-prod.conf`
+  ];
+  const glomoOf = (o) => {
+    const r = B.paketAdaySatirlari(B.ozetKur({ ...g, veriler: veriler(o) }));
+    const h = r.esitle.find((x) => x.application === 'hesap-ui');
+    return { r, glomo: h?.filolar.find((x) => x.id === 'glomo') };
+  };
+  // Uygulamanin kendi iki conf'u dokumde: esitleme betigi guncelleyebilir -> kurulu (hedef olabilir).
+  const ikisi = glomoOf({
+    ORNGXP40: { ozet: ozet([pkg('hesap-prod', 'hesap-ui')], kendi), seenAt: TAZE }
+  });
+  assert.deepEqual(ikisi.glomo.sunucular[0], {
+    host: 'ORNGXP40',
+    durum: 'kurulu',
+    surum: '1.0.0-1-prod'
+  });
+  // Yalniz biri var: betik 'yarim kurulum' derdi -> servis-vhostu (hedef olmaz).
+  const tek = glomoOf({
+    ORNGXP40: { ozet: ozet([pkg('hesap-prod', 'hesap-ui')], kendi.slice(0, 1)), seenAt: TAZE }
+  });
+  assert.equal(tek.glomo.sunucular[0].durum, 'servis-vhostu');
+  // Dokumde dosya listesi yok: kendi conf'u var mi bilinmez -> olculemedi ('servis-vhostu' DEGIL).
+  const listesiz = glomoOf({
+    ORNGXP40: { ozet: { ...ozet([pkg('hesap-prod', 'hesap-ui')]), tree: undefined }, seenAt: TAZE }
+  });
+  assert.equal(listesiz.glomo.sunucular[0].durum, 'olculemedi');
+
+  // Intranet iki sunucu OpenShift surumunde (esit); Glomo'da bir sunucunun surumu okunamadi, digeri hic
+  // olculemedi. Glomo aday degil ama SESSIZCE DUSMEZ: filo + sunucularla 'nginx-surumu-olculemedi'.
+  const esitIntranet = [pkg('hesap-prod', 'hesap-ui', { version: '1.0.1-1-prod' })];
+  const intranetYol = [`${P}/conf.d/hesap-ui-hesap-prod.conf`];
+  const karisik = B.paketAdaySatirlari(
+    B.ozetKur({
+      ...g,
+      veriler: veriler({
+        ORNGXP50: { ozet: ozet(esitIntranet, intranetYol), seenAt: TAZE },
+        ORNGXP51: { ozet: ozet(esitIntranet, intranetYol), seenAt: TAZE },
+        ORNGXP40: {
+          ozet: ozet([pkg('hesap-prod', 'hesap-ui', { version: null })], kendi),
+          seenAt: TAZE
+        },
+        ORNGXP41: { ozet: null, seenAt: null }
+      })
+    })
+  );
+  const hesap = karisik.esitle.find((x) => x.application === 'hesap-ui');
+  assert.ok(!hesap?.filolar.some((x) => x.id === 'glomo'), 'surumu okunamayan filo aday oldu');
+  assert.deepEqual(
+    karisik.esitleOlculemeyen.filter((x) => x.application === 'hesap-ui' && x.filo === 'glomo'),
+    [
+      {
+        namespace: 'hesap-prod',
+        application: 'hesap-ui',
+        sebep: 'nginx-surumu-olculemedi',
+        filo: 'glomo',
+        hosts: ['ORNGXP40', 'ORNGXP41']
+      }
+    ]
+  );
+
+  // Aday olmayan (OpenShift'le esit) filoda olculemeyen sunucu: filo satiri, yalniz o sunucu.
+  const birEksik = B.paketAdaySatirlari(
+    B.ozetKur({ ...g, veriler: veriler({ ORNGXP51: { ozet: null, seenAt: null } }) })
+  );
+  assert.ok(!birEksik.esitle.some((x) => x.application === 'kart-ui'));
+  assert.deepEqual(
+    birEksik.esitleOlculemeyen.filter(
+      (x) => x.application === 'kart-ui' && x.sebep === 'nginx-surumu-olculemedi'
+    ),
+    [
+      {
+        namespace: 'kart-prod',
+        application: 'kart-ui',
+        sebep: 'nginx-surumu-olculemedi',
+        filo: 'intranet',
+        hosts: ['ORNGXP51']
+      }
+    ]
+  );
+});
