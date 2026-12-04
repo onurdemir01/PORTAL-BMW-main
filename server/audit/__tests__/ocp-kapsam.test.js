@@ -24,7 +24,7 @@ const { ortamKumeleri } = require('../ocp-platforms.cjs');
 const R = (cluster_name, namespace_name, route_name) => ({
   cluster_name,
   namespace_name,
-  route_name,
+  route_name
 });
 
 test("OK1 route satiri namespace tabani + route adi; ayni ad baska namespace'te ayri satir", () => {
@@ -34,9 +34,9 @@ test("OK1 route satiri namespace tabani + route adi; ayni ad baska namespace'te 
       R('orocpprod1', 'retiree-banking-prod', 'cfa-retiree-app-v0'),
       R('orocpprod2', 'retiree-banking-prod', 'cfa-retiree-app-v0'),
       R('orocptest1', 'odeme-dev', 'api'),
-      R('orocptest1', 'kart-dev', 'api'),
+      R('orocptest1', 'kart-dev', 'api')
     ].map(routeKaydi),
-    ortamKumeleri().ark,
+    ortamKumeleri().ark
   );
   assert.equal(k.totalApplications, 3);
   const cfa = k.rows.find((r) => r.application === 'cfa-retiree-app-v0');
@@ -45,7 +45,7 @@ test("OK1 route satiri namespace tabani + route adi; ayni ad baska namespace'te 
   assert.deepEqual(cfa.present, ['dev', 'prod']);
   assert.deepEqual(
     cfa.envs.prod.map((h) => h.cluster),
-    ['orocpprod1', 'orocpprod2'],
+    ['orocpprod1', 'orocpprod2']
   );
   const api = k.rows.filter((r) => r.application === 'api').map((r) => r.alt);
   assert.deepEqual(api, ['kart', 'odeme']);
@@ -54,14 +54,14 @@ test("OK1 route satiri namespace tabani + route adi; ayni ad baska namespace'te 
 test('OK2 eki olmayan namespace sayilmaz, skippedNoEnv soylenir', () => {
   const k = kapsamKur(
     [R('orocptest1', 'openshift-monitoring', 'grafana'), R('orocptest1', 'a-test', 'x')].map(
-      routeKaydi,
+      routeKaydi
     ),
-    ortamKumeleri().ark,
+    ortamKumeleri().ark
   );
   assert.equal(k.skippedNoEnv, 1);
   assert.deepEqual(
     k.rows.map((r) => r.application),
-    ['x'],
+    ['x']
   );
 });
 
@@ -70,9 +70,9 @@ test('OK3 hic kaydi gelmeyen resmi cluster veriYok; kaydi olan ama o ortamda bos
     [
       R('orocpprod1', 'a-prod', 'x'),
       R('orocpprod2', 'a-prod', 'x'),
-      R('orocpprod4', 'openshift-monitoring', 'grafana'),
+      R('orocpprod4', 'openshift-monitoring', 'grafana')
     ].map(routeKaydi),
-    ortamKumeleri().ark,
+    ortamKumeleri().ark
   );
   const prod = Object.fromEntries(k.envClusters.prod.map((c) => [c.cluster, c]));
   assert.equal(prod.orocpprod1.apps, 1);
@@ -86,14 +86,14 @@ test('OK3 hic kaydi gelmeyen resmi cluster veriYok; kaydi olan ama o ortamda bos
 test('OK4 uygulama ekraninin satir sekli degismedi (key/alt yok)', () => {
   const k = kapsamKur(
     [{ cluster: 'orocpprod1', namespace: 'a-prod', application: 'app1' }],
-    ortamKumeleri().ark,
+    ortamKumeleri().ark
   );
   assert.deepEqual(Object.keys(k.rows[0]).sort(), [
     'application',
     'envs',
     'missing',
     'missingCount',
-    'present',
+    'present'
   ]);
   assert.deepEqual(k.rows[0].envs, { prod: [{ cluster: 'orocpprod1', namespace: 'a-prod' }] });
   assert.deepEqual(Object.keys(k).sort(), [
@@ -103,7 +103,7 @@ test('OK4 uygulama ekraninin satir sekli degismedi (key/alt yok)', () => {
     'patterns',
     'rows',
     'skippedNoEnv',
-    'totalApplications',
+    'totalApplications'
   ]);
 });
 
@@ -114,7 +114,7 @@ test('OK5 sunucu ucu route envanterinden okur ve OpenShift Route sekme kapisina 
   assert.match(den, /\[\/\^\\\/ocp-route-coverage\(\\\/\|\$\)\/, 'ocproute'\]/);
   const page = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'DenetimPage.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(page.includes(`{activeTab === 'ocproute' && <OcpRouteProd />}`));
   assert.match(den, /kayit: routeKaydi,\s+envs: \['prod'\],/, 'route ucu yalniz production olmali');
@@ -127,14 +127,14 @@ test("OK6 yalniz prod: dev kaydi satir uretmez ama cluster'i olculmus sayar", ()
     [
       R('orocpprod1', 'a-prod', 'x'),
       R('orocpprod2', 'a-dev', 'x'),
-      R('orocpprod2', 'b-dev', 'y'),
+      R('orocpprod2', 'b-dev', 'y')
     ].map(routeKaydi),
     ortamKumeleri().ark,
-    { envs: ['prod'] },
+    { envs: ['prod'] }
   );
   assert.deepEqual(
     k.rows.map((r) => r.key),
-    ['a/x'],
+    ['a/x']
   );
   assert.deepEqual(k.rows[0].present, ['prod']);
   assert.deepEqual(k.rows[0].missing, []);

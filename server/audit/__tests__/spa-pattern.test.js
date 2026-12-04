@@ -29,7 +29,7 @@ const STANDART = [
   'x-app-emb-v2',
   'fund-management-app-emb-v1',
   'cust-limit-mgmt-app-v0',
-  'x-app-v0-y',
+  'x-app-v0-y'
 ];
 // Surum ekiyle biten ama kurumsal kalibi tasimayan adlar. Bir sure SPA sayildilar,
 // GERI ALINDI - ad tek basina yeterli kanit degil.
@@ -39,14 +39,18 @@ const SURUM_EKLI = [
   'digital-fast-limit-cf-v0',
   'disney-bonus-cfa-v0',
   'dlyd-prdct-rstrctring-v0',
-  'investor-dps-mngmnt-v0',
+  'investor-dps-mngmnt-v0'
 ];
 // Ne kurumsal kalip ne surum eki.
 const API = ['apigw', 'ps-api-orch-management', 'digi-money-transfers', 'some-backend'];
 
 test('SP1: kural DAR - yalnizca kurumsal kalip SPA sayilir', () => {
-  for (const a of STANDART) assert.equal(isSpaApp(a), true, a);
-  for (const a of API) assert.equal(isSpaApp(a), false, a);
+  for (const a of STANDART) {
+    assert.equal(isSpaApp(a), true, a);
+  }
+  for (const a of API) {
+    assert.equal(isSpaApp(a), false, a);
+  }
 });
 
 test('SP2: surum eki TEK BASINA SPA yapmaz (genisletme geri alindi)', () => {
@@ -55,7 +59,7 @@ test('SP2: surum eki TEK BASINA SPA yapmaz (genisletme geri alindi)', () => {
       isSpaApp(a),
       false,
       `${a} yeniden SPA sayiliyor — genisletme geri geldi. Kullanici bunu 2026-09-28'de ` +
-        `geri aldirdi; dogru olcut ad degil, container'da nginx process'i (bkz. spa-pattern.cjs).`,
+        `geri aldirdi; dogru olcut ad degil, container'da nginx process'i (bkz. spa-pattern.cjs).`
     );
   }
   // Kural gercekten "-app-v/-app-emb-v icerir" olmali: kalibi tasiyan her ad SPA.
@@ -74,7 +78,7 @@ test('SP3: etiket kurali - alan adi kuyrugu karari ETKILEMEZ', () => {
   assert.equal(
     isSpaLabel('apigw.x-app-v1-sahte.example.com'),
     false,
-    'alan adindan SPA cikarilmis',
+    'alan adindan SPA cikarilmis'
   );
 });
 
@@ -88,11 +92,15 @@ test('SP4: kalip TEK DOSYADA tanimli - kopya acilirsa ekranlar birbirini tutmaz'
       const st = fs.statSync(tam);
       // Bekciler kalibi metin olarak ANMAK zorunda (bu dosya gibi); onlar haric.
       if (st.isDirectory()) {
-        if (ad === 'node_modules' || ad === '__tests__') continue;
+        if (ad === 'node_modules' || ad === '__tests__') {
+          continue;
+        }
         gez(tam);
       } else if (ad.endsWith('.cjs') && tam !== KAYNAK) {
         const src = fs.readFileSync(tam, 'utf8');
-        if (/\/-app\(-emb\)\?-v\//.test(src)) kopyalar.push(path.relative(KOK, tam));
+        if (/\/-app\(-emb\)\?-v\//.test(src)) {
+          kopyalar.push(path.relative(KOK, tam));
+        }
       }
     }
   };
@@ -102,7 +110,7 @@ test('SP4: kalip TEK DOSYADA tanimli - kopya acilirsa ekranlar birbirini tutmaz'
     [],
     `SPA kalibi su dosyalarda YENIDEN tanimlanmis: ${kopyalar.join(', ')} — ` +
       `kural degisince biri unutulur ve ayni uygulama bir ekranda SPA, otekinde degil gorunur. ` +
-      `Ozellikle onemli: nginx-process olcutu geldiginde TEK dosya degisecek.`,
+      `Ozellikle onemli: nginx-process olcutu geldiginde TEK dosya degisecek.`
   );
 });
 

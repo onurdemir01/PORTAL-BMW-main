@@ -28,10 +28,12 @@ export interface FloatingPos {
 const MARGIN = 16;
 
 export function centeredPos(w: number, h: number): FloatingPos {
-  if (typeof window === 'undefined') return { x: 0, y: 0 };
+  if (typeof window === 'undefined') {
+    return { x: 0, y: 0 };
+  }
   return {
     x: Math.max(MARGIN, Math.round((window.innerWidth - w) / 2)),
-    y: Math.max(MARGIN, Math.round((window.innerHeight - h) / 2)),
+    y: Math.max(MARGIN, Math.round((window.innerHeight - h) / 2))
   };
 }
 
@@ -41,7 +43,7 @@ const VARSAYILAN_MIN_BOYUT = { w: 380, h: 240 };
 export function useFloatingWindow(
   defaultSize: { w: number; h: number },
   minSize: { w: number; h: number } = VARSAYILAN_MIN_BOYUT,
-  opts: { autoHeight?: boolean } = {},
+  opts: { autoHeight?: boolean } = {}
 ) {
   const autoHeight = !!opts.autoHeight;
   const initialH: number | 'auto' = autoHeight ? 'auto' : defaultSize.h;
@@ -71,7 +73,9 @@ export function useFloatingWindow(
   const onPointerMove = useCallback((e: PointerEvent) => {
     const d = dragRef.current;
     const el = ref.current;
-    if (!d || !el) return;
+    if (!d || !el) {
+      return;
+    }
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
     if (d.mode === 'move') {
@@ -129,7 +133,9 @@ export function useFloatingWindow(
     (e: React.PointerEvent) => {
       e.preventDefault();
       const el = ref.current;
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       const rect = el.getBoundingClientRect();
       dragRef.current = {
         mode: 'move',
@@ -140,13 +146,13 @@ export function useFloatingWindow(
         origW: rect.width,
         origH: rect.height,
         effMinW: minSize.w,
-        effMinH: minSize.h,
+        effMinH: minSize.h
       };
       document.body.style.userSelect = 'none';
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
     },
-    [onPointerMove, onPointerUp, minSize.w, minSize.h],
+    [onPointerMove, onPointerUp, minSize.w, minSize.h]
   );
 
   const startResize = useCallback(
@@ -154,7 +160,9 @@ export function useFloatingWindow(
       e.preventDefault();
       e.stopPropagation();
       const el = ref.current;
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       const rect = el.getBoundingClientRect();
       const effMinW = Math.min(minSize.w, rect.width);
       const effMinH = Math.min(minSize.h, rect.height);
@@ -167,13 +175,13 @@ export function useFloatingWindow(
         origW: rect.width,
         origH: rect.height,
         effMinW,
-        effMinH,
+        effMinH
       };
       document.body.style.userSelect = 'none';
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
     },
-    [onPointerMove, onPointerUp, minSize.w, minSize.h],
+    [onPointerMove, onPointerUp, minSize.w, minSize.h]
   );
 
   const recenter = useCallback(() => {
@@ -187,7 +195,7 @@ export function useFloatingWindow(
       window.removeEventListener('pointerup', onPointerUp);
       document.body.style.userSelect = '';
     },
-    [onPointerMove, onPointerUp],
+    [onPointerMove, onPointerUp]
   );
 
   // autoHeight'ta icerik degistikce (ör. form alanlari yuklenince cok satirli hale
@@ -202,12 +210,20 @@ export function useFloatingWindow(
   }, [size]);
 
   useEffect(() => {
-    if (!autoHeight) return;
+    if (!autoHeight) {
+      return;
+    }
     const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const ro = new ResizeObserver(() => {
-      if (dragRef.current) return; // aktif surukleme/boyutlandirma sirasinda mudahale etme
-      if (sizeRef.current.h !== 'auto') return; // kullanici zaten elle boyutlandirdi
+      if (dragRef.current) {
+        return;
+      } // aktif surukleme/boyutlandirma sirasinda mudahale etme
+      if (sizeRef.current.h !== 'auto') {
+        return;
+      } // kullanici zaten elle boyutlandirdi
       const rect = el.getBoundingClientRect();
       const maxTop = window.innerHeight - MARGIN - rect.height;
       const idealTop = Math.round((window.innerHeight - rect.height) / 2);
@@ -227,11 +243,21 @@ export function useFloatingWindow(
   useLayoutEffect(() => {
     const el = ref.current;
     const live = liveDragRef.current;
-    if (!dragRef.current || !el || !live) return;
-    if (live.left !== undefined) el.style.left = live.left;
-    if (live.top !== undefined) el.style.top = live.top;
-    if (live.width !== undefined) el.style.width = live.width;
-    if (live.height !== undefined) el.style.height = live.height;
+    if (!dragRef.current || !el || !live) {
+      return;
+    }
+    if (live.left !== undefined) {
+      el.style.left = live.left;
+    }
+    if (live.top !== undefined) {
+      el.style.top = live.top;
+    }
+    if (live.width !== undefined) {
+      el.style.width = live.width;
+    }
+    if (live.height !== undefined) {
+      el.style.height = live.height;
+    }
   });
 
   const style: React.CSSProperties = {
@@ -241,7 +267,7 @@ export function useFloatingWindow(
     width: size.w,
     height: size.h,
     maxWidth: 'calc(100vw - 2rem)',
-    maxHeight: 'calc(100vh - 2rem)',
+    maxHeight: 'calc(100vh - 2rem)'
   };
 
   return { ref, pos, size, style, startMove, startResize, recenter };
@@ -250,7 +276,7 @@ export function useFloatingWindow(
 // Sağ-alt köşe için görünür, ortak boyutlandırma tutamacı JSX'i — hem JobTrackerBar
 // hem SurveyModal aynı görseli kullanır.
 export function ResizeHandle({
-  onPointerDown,
+  onPointerDown
 }: {
   onPointerDown: (e: React.PointerEvent) => void;
 }) {
@@ -260,7 +286,12 @@ export function ResizeHandle({
       title="Boyutlandırmak için sürükleyin"
       className="absolute bottom-0 right-0 w-5 h-5 cursor-nwse-resize flex items-end justify-end p-1 z-10"
     >
-      <svg viewBox="0 0 10 10" className="w-3 h-3 text-current opacity-40">
+      <svg
+        viewBox="0 0 10 10"
+        className="w-3 h-3 text-current opacity-40"
+        aria-hidden="true"
+        focusable="false"
+      >
         <path d="M9 1L1 9M9 5L5 9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       </svg>
     </div>

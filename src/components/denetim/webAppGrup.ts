@@ -33,7 +33,7 @@ const vhostAnahtari = (w: WebAppVhost) =>
     .map((x) =>
       String(x ?? '')
         .trim()
-        .toUpperCase(),
+        .toUpperCase()
     )
     .join('|');
 
@@ -47,12 +47,16 @@ export function grupla(rows: WebAppRow[]): WebAppGrup[] {
       gruplar.set(anahtar, g);
     }
     g.satirlar.push(r);
-    if (!g.tiers.includes(r.tier)) g.tiers.push(r.tier);
+    if (!g.tiers.includes(r.tier)) {
+      g.tiers.push(r.tier);
+    }
     for (const w of r.web) {
       const k = vhostAnahtari(w);
       const var_ = g.web.find((x) => vhostAnahtari(x) === k);
       if (var_) {
-        if (!var_.uygulamaSunuculari.includes(r.appHost)) var_.uygulamaSunuculari.push(r.appHost);
+        if (!var_.uygulamaSunuculari.includes(r.appHost)) {
+          var_.uygulamaSunuculari.push(r.appHost);
+        }
       } else {
         g.web.push({ ...w, uygulamaSunuculari: [r.appHost], satir: r });
       }

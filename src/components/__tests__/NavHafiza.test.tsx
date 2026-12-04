@@ -15,7 +15,7 @@ import PageNav, { NAV_DARALTMA_ANAHTARI } from '@/components/layout/PageNav';
 import { AuthContext } from '@/contexts/AuthContext';
 
 vi.mock('@/api/adminApi', () => ({
-  visibilityApi: { getNavGroups: vi.fn().mockResolvedValue([]) },
+  visibilityApi: { getNavGroups: vi.fn().mockResolvedValue([]) }
 }));
 
 function ciz(yol: string) {
@@ -28,7 +28,7 @@ function ciz(yol: string) {
       <MemoryRouter initialEntries={[yol]}>
         <PageNav />
       </MemoryRouter>
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
   );
 }
 
@@ -54,7 +54,7 @@ describe('sol menu bolum hafizasi', () => {
     expect(screen.queryByRole('link', { name: 'LogX' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Self Servis' })).toHaveAttribute(
       'aria-expanded',
-      'false',
+      'false'
     );
 
     // Yeniden acmak kaydi temizler.
@@ -101,10 +101,14 @@ describe('sol menu bolum hafizasi', () => {
   it('NH5 etkin oge gorunur alanin altindaysa menu kaydirilir', () => {
     const kutu = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: Element,
+      this: Element
     ) {
-      if (this.classList.contains('pf-nav')) return kutu(0, 300);
-      if (this.classList.contains('is-current')) return kutu(500, 520);
+      if (this.classList.contains('pf-nav')) {
+        return kutu(0, 300);
+      }
+      if (this.classList.contains('is-current')) {
+        return kutu(500, 520);
+      }
       return kutu(0, 0);
     });
     const { container } = ciz('/scalex');

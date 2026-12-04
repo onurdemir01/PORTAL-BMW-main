@@ -43,7 +43,7 @@ function yukle(baslangic = null, { okumaHatasi = false } = {}) {
         return { rowCount: 1 };
       }
       return { rows: [] };
-    },
+    }
   };
   require.cache[dbPath].loaded = true;
   delete require.cache[ayarPath];
@@ -58,7 +58,7 @@ function yukle(baslangic = null, { okumaHatasi = false } = {}) {
         delete require.cache[dbPath];
       }
       delete require.cache[ayarPath];
-    },
+    }
   };
 }
 function envIle(to, cc, fn) {
@@ -74,10 +74,16 @@ function envIle(to, cc, fn) {
     process.env.RETIREMENT_SCC_MAIL_CC = cc;
   }
   return Promise.resolve(fn()).finally(() => {
-    if (e[0] === undefined) delete process.env.RETIREMENT_SCC_MAIL_TO;
-    else process.env.RETIREMENT_SCC_MAIL_TO = e[0];
-    if (e[1] === undefined) delete process.env.RETIREMENT_SCC_MAIL_CC;
-    else process.env.RETIREMENT_SCC_MAIL_CC = e[1];
+    if (e[0] === undefined) {
+      delete process.env.RETIREMENT_SCC_MAIL_TO;
+    } else {
+      process.env.RETIREMENT_SCC_MAIL_TO = e[0];
+    }
+    if (e[1] === undefined) {
+      delete process.env.RETIREMENT_SCC_MAIL_CC;
+    } else {
+      process.env.RETIREMENT_SCC_MAIL_CC = e[1];
+    }
   });
 }
 
@@ -87,27 +93,27 @@ test('SA1 adres ayristirma: ; , bosluk ayiraclari, tekil, kucuk harf; bozuk adre
   assert.equal(
     adresleriAyristir('Ad Soyad <a@x.com>').ok,
     false,
-    'isim + adres yapistirmasi gecti',
+    'isim + adres yapistirmasi gecti'
   );
   assert.equal(adresleriAyristir('a@x').ok, false, 'alan adinda nokta yok ama gecti');
   assert.equal(adresleriAyristir('').ok, true);
   assert.equal(
     adresleriAyristir(Array.from({ length: 11 }, (_, i) => `u${i}@x.com`).join(',')).ok,
     false,
-    'adres sinirsiz',
+    'adres sinirsiz'
   );
 });
 
 test('SA2 ONCELIK: ekran > ortam degiskeni > yok; kaynak soylenir', async () => {
   await envIle('env@x.com', null, async () => {
     const { m, restore } = yukle(
-      JSON.stringify({ to: ['ekran@x.com'], cc: ['c@x.com'], updatedBy: 'onur' }),
+      JSON.stringify({ to: ['ekran@x.com'], cc: ['c@x.com'], updatedBy: 'onur' })
     );
     try {
       const a = await m.sccAyar();
       assert.deepEqual(
         [a.to, a.cc, a.kaynak, a.guncelleyen],
-        ['ekran@x.com', 'c@x.com', 'ekran', 'onur'],
+        ['ekran@x.com', 'c@x.com', 'ekran', 'onur']
       );
     } finally {
       restore();
@@ -139,13 +145,13 @@ test('SA3 kaydet -> bir sonraki okumada GECERLI (yeniden baslatma yok); "Kime" b
       assert.equal(r.ok, true);
       assert.deepEqual(
         [(await m.sccAyar()).to, (await m.sccAyar()).kaynak],
-        ['scc@x.com,scc2@x.com', 'ekran'],
+        ['scc@x.com,scc2@x.com', 'ekran']
       );
       r = await m.sccKaydet({ to: '', cc: '' }, 'onur');
       assert.deepEqual(
         [r.ayar.to, r.ayar.kaynak],
         ['env@x.com', 'env'],
-        'bos kayit ekran degerini kaldirmadi',
+        'bos kayit ekran degerini kaldirmadi'
       );
     } finally {
       restore();
@@ -160,7 +166,7 @@ test('SA4 bozuk girdi KAYDEDILMEZ; CC tek basina kaydedilmez', async () => {
     assert.equal((await m.sccKaydet({ to: '', cc: 'c@x.com' })).ok, false);
     assert.ok(
       !sorgular.some((q) => /^(UPDATE|INSERT|DELETE)/.test(q)),
-      "gecersiz girdi DB'ye yazildi",
+      "gecersiz girdi DB'ye yazildi"
     );
   } finally {
     restore();
@@ -184,11 +190,11 @@ test('SA6 index.cjs adresi MODUL YUKLENIRKEN dondurmaz; her kullanim taze okur',
   const idx = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   assert.ok(
     !/^const SCC_MAIL_TO = \(process\.env/m.test(idx),
-    'adres acilista donduruluyor - ekrandan girilen deger kullanilmaz',
+    'adres acilista donduruluyor - ekrandan girilen deger kullanilmaz'
   );
   assert.ok(
     (idx.match(/await sccAyar\(\)/g) || []).length >= 4,
-    'STOP / zamanlanmis STOP / sonuclandirma / config taze okumuyor',
+    'STOP / zamanlanmis STOP / sonuclandirma / config taze okumuyor'
   );
   assert.match(idx, /router\.put\('\/config\/scc'/, 'kaydetme ucu yok');
 });

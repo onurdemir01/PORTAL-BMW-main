@@ -19,15 +19,15 @@ test('parseInventoryKey(): son alt cizgi env, oncesi tenant', () => {
 test('parseInventoryKey(): tenant icinde tire/alt cizgi olabilir', () => {
   assert.deepEqual(seed.parseInventoryKey('istirak-hosting_prod'), {
     tenant: 'istirak-hosting',
-    env: 'prod',
+    env: 'prod'
   });
   assert.deepEqual(seed.parseInventoryKey('metaco_das_test'), {
     tenant: 'metaco_das',
-    env: 'test',
+    env: 'test'
   });
   assert.deepEqual(seed.parseInventoryKey('digital_assets_wyden_qa'), {
     tenant: 'digital_assets_wyden',
-    env: 'qa',
+    env: 'qa'
   });
 });
 
@@ -40,12 +40,12 @@ test('parseInventoryKey(): bozuk girdilerde patlamaz', () => {
   assert.deepEqual(
     seed.parseInventoryKey('_prod'),
     { tenant: '_prod', env: '_prod' },
-    'basta alt cizgi → bolme yok',
+    'basta alt cizgi → bolme yok'
   );
   assert.deepEqual(
     seed.parseInventoryKey('ark_'),
     { tenant: 'ark_', env: 'ark_' },
-    'sonda alt cizgi → bolme yok',
+    'sonda alt cizgi → bolme yok'
   );
 });
 
@@ -75,7 +75,7 @@ test('buildSeedRows(): cluster-ozel jump server varsa tasinir, yoksa NULL (yedeg
   assert.equal(
     test1.terminal_host,
     null,
-    'eslemesi olmayan cluster NULL kalmali (tenant/env yedegi devreye girer)',
+    'eslemesi olmayan cluster NULL kalmali (tenant/env yedegi devreye girer)'
   );
 });
 
@@ -85,7 +85,7 @@ test('buildSeedRows(): her satir `oc login` kullanici adini tasir', () => {
   const rows = seed.buildSeedRows();
   assert.ok(
     rows.every((r) => r.ocp_username === 'svcac'),
-    'tum seed satirlari kullanici adi tasimali',
+    'tum seed satirlari kullanici adi tasimali'
   );
 });
 
@@ -100,7 +100,7 @@ test('VAULT_KEYS: kullanicinin verdigi 7 anahtarin TAMAMI var ve PAROLA yok', ()
     'svcac_gohas',
     'svcac_gtek',
     'svcac_gtekdmz',
-    'svcac_takasnet',
+    'svcac_takasnet'
   ]);
   // Anahtar ADI Ansible degisken adi kurallarina uymali (lookup('vars', <ad>)).
   assert.ok(VAULT_KEYS.every((k) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k.key_name)));
@@ -130,11 +130,15 @@ function withMocks(fn, { flag = null, existingClusters = new Set(), insertFails 
       return { rows: existingClusters.has(params[2]) ? [{ id: 1 }] : [] };
     }
     if (/INSERT INTO ocp_cluster_index/i.test(sql)) {
-      if (insertFails) throw new Error("Invalid column name 'vault_credential_key'");
+      if (insertFails) {
+        throw new Error("Invalid column name 'vault_credential_key'");
+      }
       calls.inserts.push({ sql, params });
       return { rows: [] };
     }
-    if (/FROM ocp_terminal_host_map/i.test(sql)) return { rows: [{ id: 1 }] }; // hepsi var say
+    if (/FROM ocp_terminal_host_map/i.test(sql)) {
+      return { rows: [{ id: 1 }] };
+    } // hepsi var say
     return { rows: [], rowCount: 1 };
   };
 
@@ -154,7 +158,7 @@ test('seedOcpBootstrapOnce(): isaret VARSA hicbir sorgu calismaz (silinen cluste
       assert.equal(calls.selects, 0, "DB'ye hic gidilmemeli");
       assert.equal(calls.inserts.length, 0);
     },
-    { flag: '{"at":"2026-01-01"}' },
+    { flag: '{"at":"2026-01-01"}' }
   );
 });
 
@@ -173,10 +177,10 @@ test('seedOcpBootstrapOnce(): yeni satirlar PASIF (is_active=0) ve source=invent
       assert.match(
         first.sql,
         /'inventory-seed'\s*,\s*0\s*\)/,
-        "yeni satirlar source='inventory-seed' ve is_active=0 ile eklenmeli",
+        "yeni satirlar source='inventory-seed' ve is_active=0 ile eklenmeli"
       );
     },
-    { flag: null },
+    { flag: null }
   );
 });
 
@@ -193,7 +197,7 @@ test("seedOcpBootstrapOnce(): TUM insert'ler patlarsa isaret ATILMAZ (katalog bo
         assert.equal(r.incomplete, true, 'eksik kurulum olarak isaretlenmeli');
         assert.equal(flagWritten, false, "hicbir satir yazilamadiysa 'yapildi' isareti ATILMAMALI");
       },
-      { flag: null, insertFails: true },
+      { flag: null, insertFails: true }
     );
   } finally {
     settings.setSetting = origSet;
@@ -208,7 +212,7 @@ test("seedOcpBootstrapOnce(): DB'de ZATEN olan cluster atlanir (admin duzenlemes
       assert.ok(!inserted.includes('orocpprod1'), 'var olan satir yeniden eklenmemeli');
       assert.ok(inserted.includes('orocpprod2'), 'olmayan satir eklenmeli');
     },
-    { flag: null, existingClusters: new Set(['orocpprod1']) },
+    { flag: null, existingClusters: new Set(['orocpprod1']) }
   );
 });
 
@@ -235,7 +239,7 @@ test('kurum ayari yoksa tohum BOS ve isaret konmaz (ayar sonradan verilince ilk 
     assert.match(t.hata, /KURUM_AYAR_DOSYASI tanimli degil/);
     assert.deepEqual(
       seed.buildSeedRows(t.INVENTORY, t.CLUSTER_JUMP_HOSTS, t.DEFAULT_OCP_USERNAME),
-      [],
+      []
     );
   } finally {
     process.env.KURUM_AYAR_DOSYASI = eski;

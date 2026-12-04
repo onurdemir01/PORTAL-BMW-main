@@ -8,7 +8,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'u', role: 'Admin' }, canSee: () => true }),
+  useAuth: () => ({ user: { username: 'u', role: 'Admin' }, canSee: () => true })
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
 
@@ -20,8 +20,8 @@ const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 describe('Nginx Hub sunucu listesi okunamadı', () => {
@@ -35,8 +35,8 @@ describe('Nginx Hub sunucu listesi okunamadı', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string) =>
-        String(u).includes('/hosts') ? yanit(govde, durum) : yanit(diger.govde, diger.durum),
-      ),
+        String(u).includes('/hosts') ? yanit(govde, durum) : yanit(diger.govde, diger.durum)
+      )
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -76,7 +76,7 @@ describe('Nginx Hub sunucu listesi okunamadı', () => {
   it('NS5 Sertifikalar: 500 ve listesiz yanit cokertmez, "okunamadi" der', async () => {
     diger = { govde: { ok: false, message: 'Sertifika ucu dustu' }, durum: 500 };
     const { unmount } = render(<NginxConsolePage />, {
-      initialEntries: ['/nginx-console?tab=certs'],
+      initialEntries: ['/nginx-console?tab=certs']
     });
     expect(await screen.findByTestId('nc-certs-hata')).toBeTruthy();
     expect(screen.getByText(/Sertifika ucu dustu/)).toBeTruthy();
@@ -97,7 +97,7 @@ describe('Nginx Hub sunucu listesi okunamadı', () => {
   it('NS7 "tarama kaydı yok" uyari METIN tokeniyla (ikon tonu 1.97:1 idi)', () => {
     render(<SourceNote source="console" scanDate={null} />);
     expect(screen.getByText('tarama kaydı yok').getAttribute('style')).toContain(
-      'var(--status-warning-text)',
+      'var(--status-warning-text)'
     );
   });
 });

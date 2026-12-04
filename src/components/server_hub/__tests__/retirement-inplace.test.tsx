@@ -17,7 +17,7 @@ import {
   InPlaceUyari,
   inPlaceIpucu,
   inPlaceOzeti,
-  type InPlaceHedef,
+  type InPlaceHedef
 } from '@/components/server_hub/RetirementInPlace';
 
 // discover.cjs inPlaceIsaretle ciktisinin bicimi (in-place.test.js IN1/IN5 ile ayni senaryo).
@@ -29,7 +29,7 @@ const j7: InPlaceHedef = {
   gen: 7,
   inPlace: true,
   digerSurumler: [8],
-  web: [{ elle }, { elle }, {}],
+  web: [{ elle }, { elle }, {}]
 };
 const j8: InPlaceHedef = {
   host: 'ORJEXP05',
@@ -37,7 +37,7 @@ const j8: InPlaceHedef = {
   gen: 8,
   inPlace: true,
   digerSurumler: [7],
-  web: [],
+  web: []
 };
 const tek: InPlaceHedef = { host: 'ORJEXP06', appName: 'ORPOSWEBAPI', gen: 7, web: [] };
 
@@ -54,7 +54,7 @@ describe('Retirement in-place uyarisi', () => {
       gen: 7,
       diger: [8],
       digerSecili: [],
-      elle: 2,
+      elle: 2
     });
   });
 
@@ -69,13 +69,13 @@ describe('Retirement in-place uyarisi', () => {
     expect(kutu).toHaveTextContent('Dikkatli olun: seçili 1 hedef in-place');
     const satir = kutu.querySelector('[data-rt-inplace-liste] li') as HTMLElement;
     expect(satir).toHaveTextContent(
-      'seçilen JBoss 7; aynı sunucuda: JBoss 8 (seçili değil: dokunulmaz) · 2 vhost elle',
+      'seçilen JBoss 7; aynı sunucuda: JBoss 8 (seçili değil: dokunulmaz) · 2 vhost elle'
     );
     expect(satir).toHaveAttribute('title', satir.textContent);
     expect(kutu).toHaveTextContent('diğer kurulumun JVM’ine ve paketine dokunulmaz');
     expect(kutu).toHaveTextContent('otomatik kapatılmaz');
     expect(kutu).toHaveTextContent(
-      'İşi başlattıktan sonra kontrol edin: diğer kurulumun JVM’i hâlâ çalışıyor mu (Server Hub)',
+      'İşi başlattıktan sonra kontrol edin: diğer kurulumun JVM’i hâlâ çalışıyor mu (Server Hub)'
     );
     expect(kutu).toHaveTextContent('Bu uyarı hiçbir adımı engellemez.');
     // Iki kurulum birden secildiyse "dokunulmaz" denmez.
@@ -89,36 +89,36 @@ describe('Retirement in-place uyarisi', () => {
     expect(container).toBeEmptyDOMElement();
     const r = render(<InPlaceUyari hedefler={[j7]} />);
     expect(
-      r.container.querySelector('button, input, [role="alert"], [role="status"], [aria-live]'),
+      r.container.querySelector('button, input, [role="alert"], [role="status"], [aria-live]')
     ).toBeNull();
   });
 
   it('IP5 STOP baglami', () => {
     const { container } = render(<InPlaceUyari hedefler={[j7]} baglam="stop" />);
     expect(container.querySelector('[data-rt-inplace]')).toHaveTextContent(
-      'STOP bittikten sonra kontrol edin',
+      'STOP bittikten sonra kontrol edin'
     );
   });
 
   it('IP6 satir cipi ipucu', () => {
     expect(inPlaceIpucu([8])).toMatch(
-      /^Bu sunucuda uygulama JBoss 8 kurulumunda da var\. .*DOKUNULMAZ/,
+      /^Bu sunucuda uygulama JBoss 8 kurulumunda da var\. .*DOKUNULMAZ/
     );
     expect(inPlaceIpucu([0])).toMatch(/uygulama sürümü bilinmeyen kurulumunda da var/);
     expect(inPlaceIpucu([])).toMatch(/başka bir JBoss kurulumunda da var/);
     expect(inPlaceIpucu(null)).toMatch(/başka bir JBoss kurulumunda da var/);
     expect(inPlaceIpucu([8])).toMatch(
-      /adı ya da sertifikasıyla eşleşen vhost’lar otomatik kapatılmaz/,
+      /adı ya da sertifikasıyla eşleşen vhost’lar otomatik kapatılmaz/
     );
   });
 
   it('IP7 diger kurulum da seciliyse "hala calisiyor mu" denmez; kismi secimde yalniz secili olmayan icin sorulur', () => {
     const { container } = render(<InPlaceUyari hedefler={[j7, j8]} />);
     expect(container).toHaveTextContent(
-      'aynı sunucudaki kurulumların hepsi seçili — diğer kurulumun çalışmaya devam etmesi beklenmez',
+      'aynı sunucudaki kurulumların hepsi seçili — diğer kurulumun çalışmaya devam etmesi beklenmez'
     );
     expect(container).toHaveTextContent(
-      '‘elle’ çipli vhost’lar otomatik kapatılmaz, kurulumlar durduktan sonra elle kapatılmalı',
+      '‘elle’ çipli vhost’lar otomatik kapatılmaz, kurulumlar durduktan sonra elle kapatılmalı'
     );
     expect(container).not.toHaveTextContent('hâlâ çalışıyor mu');
     expect(container).not.toHaveTextContent('diğer kurulumun JVM’ine ve paketine dokunulmaz');
@@ -126,21 +126,21 @@ describe('Retirement in-place uyarisi', () => {
     const j9: InPlaceHedef = { ...j7, host: 'ORJEXP09' };
     const k = render(<InPlaceUyari hedefler={[j7, j8, j9]} />).container;
     expect(k).toHaveTextContent(
-      'kontrol edin: seçili olmayan diğer kurulumun JVM’i hâlâ çalışıyor mu (Server Hub)',
+      'kontrol edin: seçili olmayan diğer kurulumun JVM’i hâlâ çalışıyor mu (Server Hub)'
     );
   });
 
   it('IP8 STOP baglaminda diger kurulum kayitta hedefse "bu kayitta hedef" der', () => {
     const { container } = render(
-      <InPlaceUyari hedefler={[j7]} baglam="stop" kayittakiler={[j7, j8]} />,
+      <InPlaceUyari hedefler={[j7]} baglam="stop" kayittakiler={[j7, j8]} />
     );
     expect(container).toHaveTextContent('JBoss 8 de bu kayıtta hedef: ayrı hedef olarak işlenir');
     expect(container).toHaveTextContent(
-      'STOP bittikten sonra kontrol edin: aynı sunucudaki kurulumların hepsi bu kayıtta hedef',
+      'STOP bittikten sonra kontrol edin: aynı sunucudaki kurulumların hepsi bu kayıtta hedef'
     );
     expect(container).not.toHaveTextContent('hâlâ çalışıyor mu');
     const yok = render(
-      <InPlaceUyari hedefler={[j7]} baglam="stop" kayittakiler={[j7]} />,
+      <InPlaceUyari hedefler={[j7]} baglam="stop" kayittakiler={[j7]} />
     ).container;
     expect(yok).toHaveTextContent('(bu kayıtta hedef değil: dokunulmaz)');
     expect(yok).toHaveTextContent('diğer kurulumun JVM’i hâlâ çalışıyor mu');
@@ -151,7 +151,7 @@ describe('Retirement in-place uyarisi', () => {
     const kutu = container.querySelector('[data-rt-inplace] > div') as HTMLElement;
     expect(kutu.style.boxShadow).toMatch(/^inset 4px 0 0 var\(--status-warning\)/);
     expect(container.querySelector('[data-rt-inplace]')).toHaveTextContent(
-      /^IN-PLACE Dikkatli olun/,
+      /^IN-PLACE Dikkatli olun/
     );
   });
 });

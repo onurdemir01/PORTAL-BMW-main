@@ -13,10 +13,14 @@ const AD = /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
 
 function jsonNesne(ham, ad) {
   const metin = String(ham ?? '').trim();
-  if (!metin) return { nesne: {}, hata: `${ad} tanimli degil` };
+  if (!metin) {
+    return { nesne: {}, hata: `${ad} tanimli degil` };
+  }
   try {
     const n = JSON.parse(metin);
-    if (n && typeof n === 'object' && !Array.isArray(n)) return { nesne: n, hata: null };
+    if (n && typeof n === 'object' && !Array.isArray(n)) {
+      return { nesne: n, hata: null };
+    }
   } catch {
     /* asagida tek hata metni */
   }
@@ -34,12 +38,15 @@ function rvpAltAglari(env = process.env) {
   const altAglar = {};
   let atilan = 0;
   for (const [k, v] of Object.entries(nesne)) {
-    if (AD.test(k) && cidrMi(v)) altAglar[k.toUpperCase()] = String(v);
-    else atilan += 1;
+    if (AD.test(k) && cidrMi(v)) {
+      altAglar[k.toUpperCase()] = String(v);
+    } else {
+      atilan += 1;
+    }
   }
   return {
     altAglar,
-    hata: hata || (atilan ? `NGINX_RVP_ALT_AGLARI: ${atilan} gecersiz girdi atildi` : null),
+    hata: hata || (atilan ? `NGINX_RVP_ALT_AGLARI: ${atilan} gecersiz girdi atildi` : null)
   };
 }
 
@@ -56,14 +63,19 @@ function webAppDnsSunuculari(env = process.env) {
     const temiz = {};
     for (const [site, ipler] of Object.entries(siteler)) {
       const liste = Array.isArray(ipler) ? ipler.map(String).filter((ip) => IPV4.test(ip)) : [];
-      if (AD.test(site) && liste.length) temiz[site] = liste;
-      else atilan += 1;
+      if (AD.test(site) && liste.length) {
+        temiz[site] = liste;
+      } else {
+        atilan += 1;
+      }
     }
-    if (Object.keys(temiz).length) bolgeler[bolge] = temiz;
+    if (Object.keys(temiz).length) {
+      bolgeler[bolge] = temiz;
+    }
   }
   return {
     bolgeler,
-    hata: hata || (atilan ? `WEB_APP_DNS_SUNUCULARI: ${atilan} gecersiz girdi atildi` : null),
+    hata: hata || (atilan ? `WEB_APP_DNS_SUNUCULARI: ${atilan} gecersiz girdi atildi` : null)
   };
 }
 

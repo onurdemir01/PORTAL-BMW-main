@@ -14,7 +14,7 @@ function setMockModule(relFromThisFile, exportsObj, backups) {
     id: abs,
     filename: abs,
     loaded: true,
-    exports: exportsObj,
+    exports: exportsObj
   };
   return abs;
 }
@@ -28,8 +28,11 @@ function restoreModules(backups, targetRels = []) {
     }
   }
   for (const [abs, prev] of backups.entries()) {
-    if (prev) require.cache[abs] = prev;
-    else delete require.cache[abs];
+    if (prev) {
+      require.cache[abs] = prev;
+    } else {
+      delete require.cache[abs];
+    }
   }
 }
 
@@ -46,10 +49,12 @@ test('server/db/seed & migrate: insert/skip hosts and exit cleanly on success an
       {
         setupTables: async () => {
           setupCalls++;
-          if (setupCalls === 3) throw new Error('migrate failure');
-        },
+          if (setupCalls === 3) {
+            throw new Error('migrate failure');
+          }
+        }
       },
-      backups,
+      backups
     );
     setMockModule(
       '../db/index.cjs',
@@ -60,9 +65,9 @@ test('server/db/seed & migrate: insert/skip hosts and exit cleanly on success an
           }
           dbInserts.push(params[0]);
           return { rows: [] };
-        },
+        }
       },
-      backups,
+      backups
     );
 
     // 1) seed.cjs
@@ -93,8 +98,11 @@ test('server/db/seed & migrate: insert/skip hosts and exit cleanly on success an
     assert.equal(migrateErrCode, 1);
   } finally {
     process.exit = origExit;
-    if (origAppEnv === undefined) delete process.env.APP_ENV;
-    else process.env.APP_ENV = origAppEnv;
+    if (origAppEnv === undefined) {
+      delete process.env.APP_ENV;
+    } else {
+      process.env.APP_ENV = origAppEnv;
+    }
     restoreModules(backups, ['../db/seed.cjs', '../db/migrate.cjs']);
   }
 });
@@ -108,7 +116,7 @@ test('server/selfservice/store: fallback defaults, DB load, and group updates', 
     label: 'Ansible',
     icon: 'CommandLineIcon',
     sort_order: 1,
-    is_active: 1,
+    is_active: 1
   };
 
   try {
@@ -117,7 +125,9 @@ test('server/selfservice/store: fallback defaults, DB load, and group updates', 
       {
         query: async (sql, params) => {
           if (sql.startsWith('SELECT * FROM selfservice_groups')) {
-            if (failLoad) throw new Error('db unreachable');
+            if (failLoad) {
+              throw new Error('db unreachable');
+            }
             return { rows: [storedRow] };
           }
           if (sql.startsWith('UPDATE selfservice_groups')) {
@@ -126,14 +136,14 @@ test('server/selfservice/store: fallback defaults, DB load, and group updates', 
               label: params[0],
               icon: params[1],
               sort_order: params[2],
-              is_active: params[3] ? 1 : 0,
+              is_active: params[3] ? 1 : 0
             };
             return { rowCount: 1, rows: [] };
           }
           return { rows: [] };
-        },
+        }
       },
-      backups,
+      backups
     );
 
     delete require.cache[require.resolve('../selfservice/store.cjs')];
@@ -156,7 +166,7 @@ test('server/selfservice/store: fallback defaults, DB load, and group updates', 
       label: 'Otomasyon',
       icon: 'PlayIcon',
       sortOrder: 3,
-      isActive: false,
+      isActive: false
     });
     assert.equal(updated.label, 'Otomasyon');
     assert.equal(updated.sortOrder, 3);
@@ -180,7 +190,7 @@ test('server/logx/inventory: CRUD operations and boolean normalization', async (
     port: 1111,
     is_active: 1,
     notes: 'n',
-    server_type: 'generic',
+    server_type: 'generic'
   };
 
   try {
@@ -188,9 +198,12 @@ test('server/logx/inventory: CRUD operations and boolean normalization', async (
       '../db/index.cjs',
       {
         query: async (sql, params) => {
-          if (sql.includes('WHERE is_active = 1')) return { rows: [sampleRow] };
-          if (sql.includes('FROM inventory_hosts\n     ORDER BY'))
+          if (sql.includes('WHERE is_active = 1')) {
+            return { rows: [sampleRow] };
+          }
+          if (sql.includes('FROM inventory_hosts\n     ORDER BY')) {
             return { rows: [{ ...sampleRow, is_active: false }] };
+          }
           if (sql.includes('WHERE id = $1') && sql.startsWith('SELECT')) {
             return { rows: params[0] === 7 ? [sampleRow] : [] };
           }
@@ -202,16 +215,16 @@ test('server/logx/inventory: CRUD operations and boolean normalization', async (
               rows:
                 params[11] === 7
                   ? [{ ...sampleRow, hostname: params[0], is_active: params[8] }]
-                  : [],
+                  : []
             };
           }
           if (sql.startsWith('DELETE FROM inventory_hosts')) {
             return { rowCount: params[0] === 7 ? 1 : 0 };
           }
           return { rows: [] };
-        },
+        }
       },
-      backups,
+      backups
     );
 
     delete require.cache[require.resolve('../logx/inventory.cjs')];
@@ -229,14 +242,14 @@ test('server/logx/inventory: CRUD operations and boolean normalization', async (
     const created = await inv.createHost({
       hostname: 'srv-02',
       ip: '198.51.100.11',
-      is_active: true,
+      is_active: true
     });
     assert.equal(created.id, 8);
 
     const updated = await inv.updateHost(7, {
       hostname: 'srv-01-upd',
       ip: '198.51.100.10',
-      is_active: false,
+      is_active: false
     });
     assert.equal(updated.hostname, 'srv-01-upd');
     assert.equal(updated.is_active, false);
@@ -261,22 +274,26 @@ test('server/inventory/history-scheduler: todayUtcStart, alreadyRanToday, tick, 
       '../db/index.cjs',
       {
         query: async () => {
-          if (failCheck) throw new Error('check failed');
+          if (failCheck) {
+            throw new Error('check failed');
+          }
           return { rows: ranTodayRows };
-        },
+        }
       },
-      backups,
+      backups
     );
     setMockModule(
       '../inventory/history.cjs',
       {
         snapshotAll: async () => {
           snapshotCalls++;
-          if (snapshotCalls === 2) throw new Error('snapshot error');
+          if (snapshotCalls === 2) {
+            throw new Error('snapshot error');
+          }
           return [{ table: 'inventory_hosts', status: 'ok', added: 1, changed: 0, removed: 0 }];
-        },
+        }
       },
-      backups,
+      backups
     );
 
     delete require.cache[require.resolve('../inventory/history-scheduler.cjs')];
@@ -311,8 +328,11 @@ test('server/inventory/history-scheduler: todayUtcStart, alreadyRanToday, tick, 
     sched.start(); // idempotent
     sched.stop();
   } finally {
-    if (origEnabled === undefined) delete process.env.INVENTORY_HISTORY_ENABLED;
-    else process.env.INVENTORY_HISTORY_ENABLED = origEnabled;
+    if (origEnabled === undefined) {
+      delete process.env.INVENTORY_HISTORY_ENABLED;
+    } else {
+      process.env.INVENTORY_HISTORY_ENABLED = origEnabled;
+    }
     restoreModules(backups, ['../inventory/history-scheduler.cjs']);
   }
 });
@@ -327,9 +347,9 @@ test('server/mcp/index: HTTP endpoints status, tools, call and auth/error gates'
     '../auth/index.cjs',
     {
       requireAuth: (req, res, next) => (allowAuth ? next() : res.status(401).json({ ok: false })),
-      requireAdmin: (req, res, next) => (allowAdmin ? next() : res.status(403).json({ ok: false })),
+      requireAdmin: (req, res, next) => (allowAdmin ? next() : res.status(403).json({ ok: false }))
     },
-    backups,
+    backups
   );
   setMockModule(
     '../dynatrace/client.cjs',
@@ -337,12 +357,14 @@ test('server/mcp/index: HTTP endpoints status, tools, call and auth/error gates'
       getStatus: () => ({ connected: true }),
       listTools: async () => [{ name: 'dt_tool' }],
       listToolsFull: async () => {
-        if (throwOnTools) throw new Error('mcp down');
+        if (throwOnTools) {
+          throw new Error('mcp down');
+        }
         return [{ name: 'dt_tool', inputSchema: {} }];
       },
-      callTool: async (tool, args) => ({ tool, args }),
+      callTool: async (tool, args) => ({ tool, args })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../instana/client.cjs',
@@ -350,9 +372,9 @@ test('server/mcp/index: HTTP endpoints status, tools, call and auth/error gates'
       getStatus: (env) => ({ connected: true, env }),
       listTools: async (env) => [{ name: 'in_tool', env }],
       listToolsFull: async (env) => [{ name: 'in_tool', env, inputSchema: {} }],
-      callTool: async (tool, args, env) => ({ tool, args, env }),
+      callTool: async (tool, args, env) => ({ tool, args, env })
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../mcp/index.cjs')];
@@ -399,14 +421,14 @@ test('server/mcp/index: HTTP endpoints status, tools, call and auth/error gates'
   r = await fetch(`${base}/api/mcp/dynatrace/call`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({}),
+    body: JSON.stringify({})
   });
   assert.equal(r.status, 400);
 
   r = await fetch(`${base}/api/mcp/instana/call`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ tool: 'get_services', args: { k: 1 }, env: 'prod' }),
+    body: JSON.stringify({ tool: 'get_services', args: { k: 1 }, env: 'prod' })
   });
   body = await r.json();
   assert.equal(body.result.env, 'prod');

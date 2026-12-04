@@ -27,11 +27,11 @@ type VarYok = '' | 'var' | 'yok';
 const KAPSAM_ETIKET: Record<KapsamTur, string> = {
   tam: 'Tam',
   kismi: 'Kısmi',
-  hicbiri: "Resmi cluster'da yok",
+  hicbiri: "Resmi cluster'da yok"
 };
 
 // Turkce I: tr klavyeden gelen "I"/"İ"/"ı" hepsi "i"ye iner (route adlari ASCII kucuk harf).
-const norm = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+const norm = (s: string) => s.toLocaleLowerCase('tr').replaceAll('ı', 'i');
 
 const SATIR_SINIRI = 500;
 
@@ -52,7 +52,9 @@ export default function OcpRouteProd() {
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -68,7 +70,7 @@ export default function OcpRouteProd() {
   // n: olculmus RESMI cluster'lar (beklenmeyen ve veri yok haric).
   const resmi = useMemo(
     () => kumeler.filter((c) => !c.beklenmeyen && !c.veriYok).map((c) => c.cluster),
-    [kumeler],
+    [kumeler]
   );
   const veriYok = useMemo(() => kumeler.filter((c) => c.veriYok).map((c) => c.cluster), [kumeler]);
 
@@ -82,19 +84,29 @@ export default function OcpRouteProd() {
         const beklenmeyende = kumeler.some((c) => c.beklenmeyen && on.has(c.cluster));
         return { r, on, k, n, tur, beklenmeyende };
       }),
-    [data, resmi, kumeler],
+    [data, resmi, kumeler]
   );
 
   const gorunen = useMemo(() => {
     const rq = norm(fRoute.trim());
     const nq = norm(fNs.trim());
     return satirlar.filter(({ r, on, tur }) => {
-      if (rq && !norm(r.application).includes(rq)) return false;
-      if (nq && !norm(r.alt ?? '').includes(nq)) return false;
-      if (fKapsam && tur !== fKapsam) return false;
+      if (rq && !norm(r.application).includes(rq)) {
+        return false;
+      }
+      if (nq && !norm(r.alt ?? '').includes(nq)) {
+        return false;
+      }
+      if (fKapsam && tur !== fKapsam) {
+        return false;
+      }
       for (const [c, v] of Object.entries(fKume)) {
-        if (v === 'var' && !on.has(c)) return false;
-        if (v === 'yok' && on.has(c)) return false;
+        if (v === 'var' && !on.has(c)) {
+          return false;
+        }
+        if (v === 'yok' && on.has(c)) {
+          return false;
+        }
       }
       return true;
     });
@@ -105,9 +117,9 @@ export default function OcpRouteProd() {
       tam: satirlar.filter((s) => s.tur === 'tam').length,
       kismi: satirlar.filter((s) => s.tur === 'kismi').length,
       hicbiri: satirlar.filter((s) => s.tur === 'hicbiri').length,
-      beklenmeyen: satirlar.filter((s) => s.beklenmeyende).length,
+      beklenmeyen: satirlar.filter((s) => s.beklenmeyende).length
     }),
-    [satirlar],
+    [satirlar]
   );
 
   const filtreVar = !!(fRoute || fNs || fKapsam || Object.values(fKume).some(Boolean));
@@ -118,13 +130,16 @@ export default function OcpRouteProd() {
     setFKapsam('');
   };
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
+  }
 
   const kapsamCls = (tur: KapsamTur) =>
     tur === 'tam'
@@ -174,10 +189,10 @@ export default function OcpRouteProd() {
                   r.application,
                   r.alt ?? '',
                   ...kumeler.map((c) =>
-                    c.veriYok ? 'veri yok' : on.has(c.cluster) ? 'var' : 'yok',
+                    c.veriYok ? 'veri yok' : on.has(c.cluster) ? 'var' : 'yok'
                   ),
-                  `${k}/${n}`,
-                ]),
+                  `${k}/${n}`
+                ])
               )
             }
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"

@@ -17,7 +17,7 @@ import {
   KaynakUyarisi,
   TD,
   TH,
-  retireDurumu,
+  retireDurumu
 } from './ortak';
 import { OrtamOzeti, satirAnahtarlari } from './OrtamOzeti';
 
@@ -26,11 +26,13 @@ const KAYNAK_AD: Record<string, string> = {
   kesif: 'Web ve trafik keşfi',
   serverHub: 'Server Hub taraması',
   kapasite: 'Sunucu envanteri (Inventory)',
-  retirement: 'Retirement kayıtları',
+  retirement: 'Retirement kayıtları'
 };
 
 function heapMetni(s: JbossSunucu) {
-  if (!s.minHeap && !s.maxHeap) return null;
+  if (!s.minHeap && !s.maxHeap) {
+    return null;
+  }
   return `${s.minHeap || '?'} / ${s.maxHeap || '?'}`;
 }
 
@@ -40,7 +42,7 @@ const KAYNAK_METNI: Record<string, string> = {
   PS_ABSENT: 'Sunucudaki süreç listesinde (ps) bu JVM için süreç yok.',
   UNMEASURED: 'Tarama çalışma durumunu ölçemedi (ör. süreç listesi okunamadı).',
   ENVANTER:
-    'Server Hub taramasında bu JVM görülmedi; durum yalnız JBoss uygulama envanterinden (MWAppsInventory).',
+    'Server Hub taramasında bu JVM görülmedi; durum yalnız JBoss uygulama envanterinden (MWAppsInventory).'
 };
 
 /**
@@ -94,7 +96,7 @@ function SunucuSatiri({
   onToggle,
   uygulama,
   onYenile,
-  retirementOkunamadi,
+  retirementOkunamadi
 }: {
   s: JbossSunucu;
   acik: boolean;
@@ -265,7 +267,7 @@ function SunucuSatiri({
                   className="rounded p-3 space-y-2"
                   style={{
                     background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
+                    border: '1px solid var(--border-subtle)'
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -464,10 +466,10 @@ function SunucuSatiri({
 export default function JbossGorunum({ d, onYenile }: { d: JbossDetay; onYenile?: () => void }) {
   const tumAnahtarlar = useMemo(
     () => satirAnahtarlari(d.sunucular.map((s) => `${s.host}|${s.uygulama}`)),
-    [d.sunucular],
+    [d.sunucular]
   );
   const [acik, setAcik] = useState<Set<string>>(
-    () => new Set(d.sunucular.length <= 2 ? tumAnahtarlar : []),
+    () => new Set(d.sunucular.length <= 2 ? tumAnahtarlar : [])
   );
   const [ortam, setOrtamHam] = useState('');
   // Retirement kayitlari okunamadi: kapali JVM'in retire edilip edilmedigi bilinmiyor (KaynakUyarisi + hap title).
@@ -489,7 +491,7 @@ export default function JbossGorunum({ d, onYenile }: { d: JbossDetay; onYenile?
       .filter(
         (i) =>
           (!ortam || (d.sunucular[i].ortam || '') === ortam) &&
-          (!surum || (d.sunucular[i].jbossSurum || '—') === surum),
+          (!surum || (d.sunucular[i].jbossSurum || '—') === surum)
       );
     return { liste: idx.map((i) => d.sunucular[i]), anahtarlar: idx.map((i) => tumAnahtarlar[i]) };
   }, [d.sunucular, ortam, surum, tumAnahtarlar]);
@@ -497,8 +499,11 @@ export default function JbossGorunum({ d, onYenile }: { d: JbossDetay; onYenile?
   const toggle = (k: string) =>
     setAcik((a) => {
       const n = new Set(a);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
+      if (n.has(k)) {
+        n.delete(k);
+      } else {
+        n.add(k);
+      }
       return n;
     });
   return (
@@ -515,7 +520,7 @@ export default function JbossGorunum({ d, onYenile }: { d: JbossDetay; onYenile?
           surum: s.jbossSurum,
           java: s.jre,
           jvmler: s.jvmler,
-          kapasite: s.kapasite,
+          kapasite: s.kapasite
         }))}
         surumBasligi="JBoss sürümü"
         secili={ortam}
@@ -556,7 +561,7 @@ export default function JbossGorunum({ d, onYenile }: { d: JbossDetay; onYenile?
                   style={{
                     background: ortam === o ? 'var(--ah-hue-soft)' : 'var(--bg-surface)',
                     color: 'var(--text-primary)',
-                    fontWeight: ortam === o ? 600 : 400,
+                    fontWeight: ortam === o ? 600 : 400
                   }}
                 >
                   {o || 'Tümü'}

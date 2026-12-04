@@ -23,11 +23,11 @@ const m = vi.hoisted(() => ({
   kopyaKapatDurum: vi.fn(),
   kopyaKapatOlustur: vi.fn(),
   kopyaKapatOnayla: vi.fn(),
-  kopyaKapatIptal: vi.fn(),
+  kopyaKapatIptal: vi.fn()
 }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 
 import KopyaKapatPaneli, {
@@ -36,7 +36,7 @@ import KopyaKapatPaneli, {
   sonucOzeti,
   sonucTonu,
   trafikMetni,
-  trafikOzeti,
+  trafikOzeti
 } from '@/components/server_hub/KopyaKapatPaneli';
 import { prodOnayEngeli } from '@/components/server_hub/ProdOnayPenceresi';
 import { PROD_ONAY_METNI, XmlOnayPenceresi } from '@/components/server_hub/TopluXmlKapat';
@@ -51,7 +51,7 @@ const kopya = (host: string, calisiyor: boolean, autoStart = 'true'): ShKopya =>
   scanDate: '2026-12-02',
   sapma: [],
   retirement: [],
-  ocp: [],
+  ocp: []
 });
 
 function grupYap(env: string, trafik: 'VAR' | 'YOK' | 'OLCULEMEDI' = 'YOK'): ShKopyaGrubu {
@@ -95,7 +95,7 @@ function grupYap(env: string, trafik: 'VAR' | 'YOK' | 'OLCULEMEDI' = 'YOK'): ShK
               ? { durum: 'VAR', req7d: 1234 }
               : trafik === 'OLCULEMEDI'
                 ? { durum: 'OLCULEMEDI', req7d: null, neden: 'UNREADABLE' }
-                : { durum: 'YOK', req7d: 0 },
+                : { durum: 'YOK', req7d: 0 }
         },
         {
           host: 'ORNK02',
@@ -104,7 +104,7 @@ function grupYap(env: string, trafik: 'VAR' | 'YOK' | 'OLCULEMEDI' = 'YOK'): ShK
           eylem: 'YALNIZ_AUTOSTART_KAPAT',
           neden: 'kapalı, auto-start açık',
           autoStart: 'true',
-          trafik: null,
+          trafik: null
         },
         {
           host: 'ORNK03',
@@ -113,10 +113,10 @@ function grupYap(env: string, trafik: 'VAR' | 'YOK' | 'OLCULEMEDI' = 'YOK'): ShK
           eylem: 'ATLA',
           neden: 'zaten kapalı ve auto-start kapalı — dokunulmaz',
           autoStart: 'false',
-          trafik: null,
-        },
-      ],
-    },
+          trafik: null
+        }
+      ]
+    }
   };
 }
 
@@ -138,14 +138,14 @@ const isSatiri = (durum: string, ek = {}) => ({
   planBitisAt: new Date().toISOString(),
   onayAt: null,
   bitisAt: null,
-  ...ek,
+  ...ek
 });
 const oge = (
   id: number,
   host: string,
   eylem: ShKopyaKapatOge['eylem'],
   durum: ShKopyaKapatOge['durum'],
-  ek: Partial<ShKopyaKapatOge> = {},
+  ek: Partial<ShKopyaKapatOge> = {}
 ): ShKopyaKapatOge => ({
   id,
   sira: id,
@@ -166,7 +166,7 @@ const oge = (
   fixSonuc: null,
   baslamaAt: null,
   bitisAt: null,
-  ...ek,
+  ...ek
 });
 const grupOzeti = (prod: boolean) => ({
   anahtar: `${prod ? 'PROD' : 'TEST'}|7|pay`,
@@ -175,7 +175,7 @@ const grupOzeti = (prod: boolean) => ({
   gen: 7,
   prod,
   planlanan: { running: 1, stopped: 2, total: 3 },
-  dokunulmaz: [{ host: 'ORNK03', jvm: 'PAY', neden: 'auto-start kapalı' }],
+  dokunulmaz: [{ host: 'ORNK03', jvm: 'PAY', neden: 'auto-start kapalı' }]
 });
 
 const props = {
@@ -183,7 +183,7 @@ const props = {
   onIsAcildi: vi.fn(),
   onIsDurumu: vi.fn(),
   onBitti: vi.fn(),
-  onKapat: vi.fn(),
+  onKapat: vi.fn()
 };
 
 const planDugmesi = () => screen.getByRole('button', { name: /^Planla — önizleme taraması/ });
@@ -203,7 +203,7 @@ describe('Kopya kapatma paneli', () => {
     expect(satirlar.map((r) => r.getAttribute('data-eylem'))).toEqual([
       'DURDUR_VE_KAPAT',
       'YALNIZ_AUTOSTART_KAPAT',
-      'ATLA',
+      'ATLA'
     ]);
     expect(satirlar[0].textContent).toMatch(/ORNK01.*çalışıyor.*durdur \+ auto-start kapat.*yok/);
     expect(satirlar[2].textContent).toMatch(/dokunulmaz.*dokunulmaz/);
@@ -215,7 +215,7 @@ describe('Kopya kapatma paneli', () => {
     expect(within(p).queryByText(KOPYA_PROD_ONAY_METNI)).toBeNull();
     expect(within(p).queryByRole('textbox')).toBeNull();
     expect(within(p).getByTestId('kk-onay-kapsam').textContent).toMatch(
-      /ORNK01 PAY: durdur \+ auto-start kapat.*ORNK02 pay: yalnız auto-start kapat/,
+      /ORNK01 PAY: durdur \+ auto-start kapat.*ORNK02 pay: yalnız auto-start kapat/
     );
     expect(within(p).getByTestId('kk-onay-kapsam').textContent).not.toMatch(/ORNK03/);
     fireEvent.click(within(p).getByRole('button', { name: 'Planla' }));
@@ -252,7 +252,7 @@ describe('Kopya kapatma paneli', () => {
     expect(dugme().disabled).toBe(true);
     expect((ad() as HTMLInputElement).value).toBe('');
     expect((within(p).getByLabelText(KOPYA_PROD_ONAY_METNI) as HTMLInputElement).checked).toBe(
-      false,
+      false
     );
     // ad önce, kutu sonra: sıra fark etmez, ikisi de şart
     fireEvent.change(ad(), { target: { value: 'PAY' } });
@@ -263,13 +263,13 @@ describe('Kopya kapatma paneli', () => {
     await waitFor(() => expect(m.kopyaKapatOlustur).toHaveBeenCalledTimes(1));
     expect(m.kopyaKapatOlustur.mock.calls[0]).toEqual([
       'PROD|7|pay',
-      { prodOnay: true, onayAdi: 'PAY' },
+      { prodOnay: true, onayAdi: 'PAY' }
     ]);
   });
 
   it('KKP3 trafik: VAR kırmızı uyarı (engel değil), ölçülemedi yok sayılmaz', async () => {
     const { unmount } = render(
-      <KopyaKapatPaneli {...props} grup={grupYap('TEST', 'VAR')} isId={null} />,
+      <KopyaKapatPaneli {...props} grup={grupYap('TEST', 'VAR')} isId={null} />
     );
     const uyari = screen.getByTestId('kk-trafik-var');
     expect(uyari.getAttribute('role')).toBe('alert');
@@ -284,11 +284,11 @@ describe('Kopya kapatma paneli', () => {
     expect(within(p).getByTestId('kk-trafik-var')).toBeTruthy();
     unmount();
     const r2 = render(
-      <KopyaKapatPaneli {...props} grup={grupYap('TEST', 'OLCULEMEDI')} isId={null} />,
+      <KopyaKapatPaneli {...props} grup={grupYap('TEST', 'OLCULEMEDI')} isId={null} />
     );
     expect(screen.queryByTestId('kk-trafik-var')).toBeNull();
     expect(screen.getByTestId('kk-trafik-olculemedi').textContent).toMatch(
-      /Trafik ölçülemedi: ORNK01.*trafik yok\s+demek değildir/,
+      /Trafik ölçülemedi: ORNK01.*trafik yok\s+demek değildir/
     );
     const h = within(screen.getByTestId('kk-plan')).getByText('ölçülemedi');
     expect(h.getAttribute('title')).toBe('ölçülemedi: UNREADABLE');
@@ -309,10 +309,10 @@ describe('Kopya kapatma paneli', () => {
       grup: grupOzeti(true),
       ogeler: [
         oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'PLAN_GECTI', {
-          trafik: { durum: 'VAR', req7d: 50 },
+          trafik: { durum: 'VAR', req7d: 50 }
         }),
-        oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'PLAN_GECTI'),
-      ],
+        oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'PLAN_GECTI')
+      ]
     });
     m.kopyaKapatOnayla.mockResolvedValue({ ok: true, id: 9, adet: 2 });
     render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
@@ -332,7 +332,7 @@ describe('Kopya kapatma paneli', () => {
     fireEvent.change(within(p).getByLabelText(/uygulama adını elle/), { target: { value: 'PAY' } });
     fireEvent.click(u);
     await waitFor(() =>
-      expect(m.kopyaKapatOnayla).toHaveBeenCalledWith(9, { prodOnay: true, onayAdi: 'PAY' }),
+      expect(m.kopyaKapatOnayla).toHaveBeenCalledWith(9, { prodOnay: true, onayAdi: 'PAY' })
     );
   });
 
@@ -341,13 +341,13 @@ describe('Kopya kapatma paneli', () => {
       ok: true,
       is: isSatiri('PLAN_HAZIR'),
       grup: grupOzeti(false),
-      ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'PLAN_GECTI')],
+      ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'PLAN_GECTI')]
     });
     m.kopyaKapatOnayla
       .mockResolvedValueOnce({
         ok: false,
         code: 'prod_ad',
-        message: 'Prod onayı için uygulama adı birebir yazılmalı ("PAY")',
+        message: 'Prod onayı için uygulama adı birebir yazılmalı ("PAY")'
       })
       .mockResolvedValueOnce({ ok: true, id: 9, adet: 1 });
     render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
@@ -360,14 +360,14 @@ describe('Kopya kapatma paneli', () => {
     const p2 = await screen.findByRole('dialog');
     await waitFor(() =>
       expect(within(p2).getByRole('alert').textContent).toMatch(
-        /Sunucu prod onayını reddetti: .*"PAY"/,
-      ),
+        /Sunucu prod onayını reddetti: .*"PAY"/
+      )
     );
     const u = within(p2).getByRole('button', { name: 'Onayla ve uygula' }) as HTMLButtonElement;
     expect(u.disabled).toBe(true);
     fireEvent.click(within(p2).getByLabelText(KOPYA_PROD_ONAY_METNI));
     fireEvent.change(within(p2).getByLabelText(/uygulama adını elle/), {
-      target: { value: 'PAY' },
+      target: { value: 'PAY' }
     });
     fireEvent.click(u);
     await waitFor(() => expect(m.kopyaKapatOnayla).toHaveBeenCalledTimes(2));
@@ -382,8 +382,8 @@ describe('Kopya kapatma paneli', () => {
         grup: grupOzeti(false),
         ogeler: [
           oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'DURDURULUYOR', { durdurmaJobId: 501 }),
-          oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'BEKLIYOR'),
-        ],
+          oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'BEKLIYOR')
+        ]
       })
       .mockResolvedValue({
         ok: true,
@@ -394,18 +394,18 @@ describe('Kopya kapatma paneli', () => {
             durdurmaJobId: 501,
             stopState: 'NOT_STOPPED',
             killResult: 'KILL_FAIL',
-            neden: 'JVM durdurulamadı',
+            neden: 'JVM durdurulamadı'
           }),
-          oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'ATLANDI', { neden: 'atlandı: durdurma' }),
-        ],
+          oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'ATLANDI', { neden: 'atlandı: durdurma' })
+        ]
       });
     m.kopyaKapatIptal.mockResolvedValue({ ok: true, id: 9, durum: 'IPTAL_ISTENDI' });
     render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
     const tablo = await screen.findByTestId('kk-ogeler');
     await waitFor(() =>
       expect(within(tablo).getAllByRole('row')[1].textContent).toMatch(
-        /ORNK01.*durduruluyor.*#101 \/ #501 \/ — \/ —/,
-      ),
+        /ORNK01.*durduruluyor.*#101 \/ #501 \/ — \/ —/
+      )
     );
     expect(screen.getByTestId('kk-is-durumu').textContent).toMatch(/uygulanıyor/);
     expect(screen.queryByTestId('kk-sonuc')).toBeNull();
@@ -427,12 +427,12 @@ describe('Kopya kapatma paneli', () => {
     m.kopyaKapatOlustur.mockResolvedValue({
       ok: false,
       code: 'karar_pasif',
-      message: 'Bu grupta durdur + auto-start kapat şu an yapılamaz: bilinmiyor kopya var',
+      message: 'Bu grupta durdur + auto-start kapat şu an yapılamaz: bilinmiyor kopya var'
     });
     render(<KopyaKapatPaneli {...props} grup={grupYap('TEST')} isId={null} />);
     fireEvent.click(planDugmesi());
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Planla' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Planla' })
     );
     expect((await screen.findByRole('alert')).textContent).toMatch(/bilinmiyor kopya var/);
     expect(props.onIsAcildi).not.toHaveBeenCalled();
@@ -449,7 +449,7 @@ describe('Kopya kapatma paneli', () => {
         onayMetni="Planla"
         onIptal={() => undefined}
         onOnayla={onOnayla}
-      />,
+      />
     );
     const p = screen.getByRole('dialog');
     expect(within(p).queryByRole('textbox')).toBeNull();
@@ -468,8 +468,8 @@ describe('Kopya kapatma paneli', () => {
       grup: grupOzeti(false),
       ogeler: [
         oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'ATLANDI', { neden: 'atlandı: kilit' }),
-        oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'ATLANDI'),
-      ],
+        oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'ATLANDI')
+      ]
     });
     const { unmount } = render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
     const s1 = await screen.findByTestId('kk-sonuc');
@@ -481,7 +481,7 @@ describe('Kopya kapatma paneli', () => {
       ok: true,
       is: isSatiri('BITTI'),
       grup: grupOzeti(false),
-      ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'KAPANMADI', { neden: 'yeniden çalışıyor' })],
+      ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'KAPANMADI', { neden: 'yeniden çalışıyor' })]
     });
     render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
     const s2 = await screen.findByTestId('kk-sonuc');
@@ -504,8 +504,8 @@ describe('Kopya kapatma paneli', () => {
         jvm: 'x',
         eylem: 'DURDUR_VE_KAPAT',
         trafik: { durum: 'VAR', req7d: 1 },
-        durum: 'DUSTU',
-      },
+        durum: 'DUSTU'
+      }
     ]);
     expect(t.var.map((o) => o.host)).toEqual(['A']);
     expect(t.olculemedi.map((o) => o.host)).toEqual(['B']);
@@ -523,7 +523,7 @@ describe('Kopya kapatma paneli', () => {
       atlandi: 0,
       dustu: 1,
       iptal: 0,
-      yarim: 0,
+      yarim: 0
     });
     // Sonuç tonu: kapanmadı / başarısız / yarım kırmızı; yalnız atlanan / düşen uyarı (sessiz başarı yok).
     const oz = (d: ShKopyaKapatOge['durum'][]) => sonucOzeti(d.map((durum) => ({ durum })));

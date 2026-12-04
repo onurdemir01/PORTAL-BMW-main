@@ -13,7 +13,7 @@ export function TopluKategoriFiltresi({
   ogeler,
   basarisiz,
   secili,
-  onSec,
+  onSec
 }: {
   ogeler: Oge[];
   basarisiz: Set<string>;
@@ -21,13 +21,15 @@ export function TopluKategoriFiltresi({
   onSec: (k: TopluKategori | null) => void;
 }) {
   const sayim = kategoriSayimi(ogeler, basarisiz);
-  if (!sayim.length) return null;
+  if (!sayim.length) {
+    return null;
+  }
   const toplam = sayim.reduce((t, x) => t + x.adet, 0);
   const etkin = secili && sayim.some((x) => x.kategori === secili) ? secili : null;
   const cip = (aktif: boolean): React.CSSProperties => ({
     borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
     color: aktif ? 'var(--accent)' : 'var(--text-secondary)',
-    background: aktif ? 'var(--bg-elevated)' : undefined,
+    background: aktif ? 'var(--bg-elevated)' : undefined
   });
   return (
     <div className="space-y-1" role="group" aria-label="Başarısız öğe kategorileri">
@@ -72,7 +74,9 @@ export function TopluKategoriFiltresi({
 
 /** Başarısız öğe satırındaki küçük kategori etiketi; başarılı / süren öğede yok. */
 export function KategoriEtiketi({ oge, basarisiz }: { oge: Oge; basarisiz: Set<string> }) {
-  if (!basarisiz.has(oge.durum)) return null;
+  if (!basarisiz.has(oge.durum)) {
+    return null;
+  }
   const k = siniflandir(oge.neden, oge.durum);
   return (
     <span

@@ -10,6 +10,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const codeOnly = (s) =>
   s
@@ -19,8 +20,8 @@ const codeOnly = (s) =>
 const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"');
 const PAGE = norm(
   codeOnly(
-    fs.readFileSync(path.join(__dirname, '..', 'components/logx_v2/LogXWizardPage.tsx'), 'utf8'),
-  ),
+    fs.readFileSync(path.join(__dirname, '..', 'components/logx_v2/LogXWizardPage.tsx'), 'utf8')
+  )
 );
 
 test('K1 her is adimi yoklama dustugunde kurtarma kartini gosterir (sonsuz spinner yok)', () => {
@@ -37,22 +38,24 @@ test('K1 her is adimi yoklama dustugunde kurtarma kartini gosterir (sonsuz spinn
 test('K2 "Sunucu secimine don": Geri dugmesi, dosya ekrani ve hata ekrani ayni yolu kullanir', () => {
   assert.match(
     PAGE,
-    /if \(currentStep === "legacy_file_select"\) \{ await backToHosts\(\); return; \}/,
+    /if \(currentStep === "legacy_file_select"\) \{ await backToHosts\(\); return; \}/
   );
   assert.match(PAGE, /onBackToHosts=\{\(\) => void backToHosts\(\)\}/);
   assert.match(
     PAGE,
-    /onBackToHosts=\{ request\?\.platform === "legacy" &&[\s\S]{0,160}?\? \(\) => void backToHosts\(\) : undefined \}/,
+    /onBackToHosts=\{ request\?\.platform === "legacy" &&[\s\S]{0,160}?\? \(\) => void backToHosts\(\) : undefined \}/
   );
   // Degerler istek kaydindan geri yuklenir.
-  assert.match(PAGE, /if \(app\) setLegacyApp\(app\); setLegacyManual\(elle\);/);
+  assert.match(PAGE, esnek(/if \(app\) setLegacyApp\(app\); setLegacyManual\(elle\);/));
   assert.match(PAGE, /initialManual=\{legacyManual\}/);
 });
 
 test('K3 suresi dolmus / arsivsiz ready istek platform adimina dusmez', () => {
   assert.match(
     PAGE,
-    /else if \(request\.state === "expired" \|\| request\.state === "ready"\) step = "expired";/,
+    esnek(
+      /else if \(request\.state === "expired" \|\| request\.state === "ready"\) step = "expired";/
+    )
   );
   assert.match(PAGE, /\{step === "expired" && \(/);
 });

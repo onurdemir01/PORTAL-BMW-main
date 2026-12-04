@@ -12,7 +12,7 @@ import {
   BoltIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  MagnifyingGlassIcon,
+  MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
@@ -32,7 +32,7 @@ import {
   type NcCisHostDetail,
   type NcCisCell,
   type NcCisOverride,
-  type NcCisObservedValue,
+  type NcCisObservedValue
 } from '@/api/nginxCisApi';
 
 /** Madde numarasi dogal sirasi: 2.4.3 < 2.10.1 (metin sirasi bunu yanlis yapar). */
@@ -41,7 +41,9 @@ function cmpItemId(a: string, b: string) {
   const pb = b.split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d;
+    if (d) {
+      return d;
+    }
   }
   return 0;
 }
@@ -53,7 +55,7 @@ const STATUS_TONE: Record<string, 'success' | 'danger' | 'warning' | 'neutral' |
   EXCEPTED: 'info',
   NA: 'neutral',
   MANUAL: 'warning',
-  NODATA: 'neutral',
+  NODATA: 'neutral'
 };
 const STATUS_TR: Record<string, string> = {
   PASS: 'geçti',
@@ -61,7 +63,7 @@ const STATUS_TR: Record<string, string> = {
   EXCEPTED: 'istisna',
   NA: 'uygulanmaz',
   MANUAL: 'manuel',
-  NODATA: 'veri yok',
+  NODATA: 'veri yok'
 };
 const scoreColor = (s: number | null) =>
   s == null
@@ -74,7 +76,7 @@ const scoreColor = (s: number | null) =>
 
 export function CisTab({
   isAdmin,
-  onOpenHost,
+  onOpenHost
 }: {
   isAdmin: boolean;
   onOpenHost: (host: string) => void;
@@ -108,8 +110,11 @@ export function CisTab({
     setLoading(true);
     try {
       const r = await nginxCisApi.overview(fresh);
-      if (r.ok) setData(r);
-      else toast.error(r.message || 'CIS verisi alınamadı.');
+      if (r.ok) {
+        setData(r);
+      } else {
+        toast.error(r.message || 'CIS verisi alınamadı.');
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -125,14 +130,14 @@ export function CisTab({
     const list = (data?.hosts || []).filter(
       (h) =>
         (!n || h.host.toLowerCase().includes(n)) &&
-        (only === 'all' || (only === 'fail' ? h.failed > 0 : h.score != null && h.score < 80)),
+        (only === 'all' || (only === 'fail' ? h.failed > 0 : h.score != null && h.score < 80))
     );
     return [...list].sort((a, b) =>
       hostSort === 'host'
         ? a.host.localeCompare(b.host)
         : hostSort === 'failed'
           ? b.failed - a.failed || a.host.localeCompare(b.host)
-          : (a.score ?? 101) - (b.score ?? 101) || a.host.localeCompare(b.host),
+          : (a.score ?? 101) - (b.score ?? 101) || a.host.localeCompare(b.host)
     );
   }, [data, q, only, hostSort]);
   // Mevcut kurallar (kullanici, 2026-09-22): "istisna olanlar butonlardan belli olmuyor, ust uste
@@ -140,16 +145,16 @@ export function CisTab({
   // "kaldir" / "degistir" olur, ayni kural ikinci kez eklenemez.
   const excById = useMemo(
     () => new Map((data?.exceptions || []).filter((e) => !e.host).map((e) => [e.item_id, e])),
-    [data],
+    [data]
   );
   const excByHostItem = useMemo(
     () =>
       new Map(
         (data?.exceptions || [])
           .filter((e) => e.host && e.item_id !== CIS_HOST_ALL)
-          .map((e) => [`${String(e.host).toUpperCase()}|${e.item_id}`, e]),
+          .map((e) => [`${String(e.host).toUpperCase()}|${e.item_id}`, e])
       ),
-    [data],
+    [data]
   );
   // Sunucuyu KOMPLE istisnaya alma (kullanici, 2026-09-24): o sunucudaki her madde istisna
   // sayilir, skoru "—" olur ve filo ortalamasina girmez.
@@ -158,9 +163,9 @@ export function CisTab({
       new Map(
         (data?.exceptions || [])
           .filter((e) => e.host && e.item_id === CIS_HOST_ALL)
-          .map((e) => [String(e.host).toUpperCase(), e]),
+          .map((e) => [String(e.host).toUpperCase(), e])
       ),
-    [data],
+    [data]
   );
   // Bir madde icin BIRDEN FAZLA kabul edilen deger olabilir (kullanici, 2026-09-22).
   const ovrByItem = useMemo(() => {
@@ -180,7 +185,7 @@ export function CisTab({
         !n ||
         i.id.includes(n) ||
         i.title.toLowerCase().includes(n) ||
-        i.section.toLowerCase().includes(n),
+        i.section.toLowerCase().includes(n)
     );
     return [...list].sort((a, b) =>
       itemSort === 'fail'
@@ -189,7 +194,7 @@ export function CisTab({
           ? a.pass - b.pass || cmpItemId(a.id, b.id)
           : itemSort === 'section'
             ? a.section.localeCompare(b.section) || cmpItemId(a.id, b.id)
-            : cmpItemId(a.id, b.id),
+            : cmpItemId(a.id, b.id)
     );
   }, [data, q, itemSort]);
 
@@ -207,13 +212,15 @@ export function CisTab({
           title: `Nginx CIS · ${list.length ? list.join(', ') : 'tüm filo'} #${r.jobId}`,
           fetchStatus: async () => {
             const s = await nginxCisApi.jobStatus(r.awxServerId, r.jobId as number);
-            if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+            if (!s.ok) {
+              throw new Error(s.message || 'Durum okunamadı.');
+            }
             if (TERMINAL.has(s.status) && !done) {
               done = true;
               void load(true);
             }
             return { status: s.status, output: s.output || '' };
-          },
+          }
         });
       }
     } catch (e) {
@@ -228,15 +235,20 @@ export function CisTab({
   const openHost = async (host: string) => {
     try {
       const r = await nginxCisApi.host(host);
-      if (r.ok) setDetail(r.host);
-      else toast.error(r.message || 'Sunucu detayı alınamadı.');
+      if (r.ok) {
+        setDetail(r.host);
+      } else {
+        toast.error(r.message || 'Sunucu detayı alınamadı.');
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
 
   const saveRule = async () => {
-    if (!rule) return;
+    if (!rule) {
+      return;
+    }
     setBusy(true);
     try {
       const r =
@@ -249,17 +261,24 @@ export function CisTab({
       }
       setRule(null);
       const fresh = await nginxCisApi.overview(true);
-      if (fresh.ok) setData(fresh);
+      if (fresh.ok) {
+        setData(fresh);
+      }
       // SONUCU SOYLE (2026-09-22): "referansi ekledim ama gectigini yazmiyor" — kaydin
       // ardindan kac sunucunun gectigi/kaldigi dogrudan bildirilir.
       const row = fresh.ok ? (fresh.perItem || []).find((p) => p.id === rule.itemId) : null;
-      if (rule.kind === 'exception') toast.success('İstisna kaydedildi; madde skordan düştü.');
-      else if (row)
+      if (rule.kind === 'exception') {
+        toast.success('İstisna kaydedildi; madde skordan düştü.');
+      } else if (row) {
         toast.success(
-          `Kurum referansı kaydedildi — ${rule.itemId}: ${row.pass} sunucu geçiyor, ${row.fail} sunucu kalıyor.`,
+          `Kurum referansı kaydedildi — ${rule.itemId}: ${row.pass} sunucu geçiyor, ${row.fail} sunucu kalıyor.`
         );
-      else toast.success('Kurum referansı kaydedildi; skor yeniden hesaplandı.');
-      if (detail) await openHost(detail.host);
+      } else {
+        toast.success('Kurum referansı kaydedildi; skor yeniden hesaplandı.');
+      }
+      if (detail) {
+        await openHost(detail.host);
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -278,7 +297,9 @@ export function CisTab({
         return;
       }
       await load(true);
-      if (detail) await openHost(detail.host);
+      if (detail) {
+        await openHost(detail.host);
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -296,10 +317,10 @@ export function CisTab({
       h.excepted,
       h.skipped,
       h.tState || '',
-      h.scanDate || '',
+      h.scanDate || ''
     ]);
     const text = [head, ...body]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'))
+      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
       .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
@@ -307,7 +328,9 @@ export function CisTab({
     a.click();
   };
 
-  if (loading && !data) return <LoadingLogo label="CIS skorları hesaplanıyor…" />;
+  if (loading && !data) {
+    return <LoadingLogo label="CIS skorları hesaplanıyor…" />;
+  }
   if (data?.tableMissing) {
     return (
       <div
@@ -362,7 +385,7 @@ export function CisTab({
           {(
             [
               ['hosts', 'Sunucular'],
-              ['items', 'Maddeler'],
+              ['items', 'Maddeler']
             ] as const
           ).map(([id, label]) => (
             <button
@@ -371,7 +394,7 @@ export function CisTab({
               className={`px-3 py-1.5 text-xs font-medium rounded-md ${view === id ? 'shadow-sm' : ''}`}
               style={{
                 background: view === id ? 'var(--bg-surface)' : 'transparent',
-                color: view === id ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: view === id ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
             >
               {label}
@@ -424,7 +447,7 @@ export function CisTab({
               [
                 ['all', 'Hepsi'],
                 ['fail', 'Kalan maddesi olan'],
-                ['under80', 'Skor < %80'],
+                ['under80', 'Skor < %80']
               ] as const
             ).map(([id, label]) => (
               <button
@@ -433,7 +456,7 @@ export function CisTab({
                 className={`px-2.5 py-1 text-[11px] rounded-md ${only === id ? 'shadow-sm' : ''}`}
                 style={{
                   background: only === id ? 'var(--bg-surface)' : 'transparent',
-                  color: only === id ? 'var(--text-primary)' : 'var(--text-muted)',
+                  color: only === id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 {label}
@@ -591,7 +614,7 @@ export function CisTab({
                               title: `${h.host.toLowerCase()} — tüm maddeler`,
                               host: h.host,
                               value: '',
-                              note: '',
+                              note: ''
                             })
                           }
                           disabled={busy}
@@ -708,7 +731,7 @@ export function CisTab({
                               title: i.title,
                               value: '',
                               note: '',
-                              values: i.observedValues || [],
+                              values: i.observedValues || []
                             })
                           }
                           className="text-[11px] underline mr-2"
@@ -741,7 +764,7 @@ export function CisTab({
                                 itemId: i.id,
                                 title: i.title,
                                 value: '',
-                                note: '',
+                                note: ''
                               })
                             }
                             className="text-[11px] underline"
@@ -773,7 +796,7 @@ export function CisTab({
               a: e.item_id === CIS_HOST_ALL ? 'tüm maddeler' : e.item_id,
               b: e.host || 'tüm filo',
               note: e.note,
-              by: e.created_by,
+              by: e.created_by
             }))}
             isAdmin={isAdmin}
             busy={busy}
@@ -787,7 +810,7 @@ export function CisTab({
               a: o.item_id,
               b: o.expected,
               note: o.note,
-              by: o.created_by,
+              by: o.created_by
             }))}
             isAdmin={isAdmin}
             busy={busy}
@@ -898,7 +921,7 @@ export function CisTab({
                             {(() => {
                               const hx = excByHostItem.get(`${detail.host}|${c.id}`);
                               const gx = excById.get(c.id);
-                              if (hx)
+                              if (hx) {
                                 return (
                                   <button
                                     onClick={() => dropRule('exception', hx.id)}
@@ -910,7 +933,8 @@ export function CisTab({
                                     istisnadan çıkar
                                   </button>
                                 );
-                              if (gx)
+                              }
+                              if (gx) {
                                 return (
                                   <span
                                     style={{ color: 'var(--text-muted)' }}
@@ -919,7 +943,10 @@ export function CisTab({
                                     tüm filo istisnası
                                   </span>
                                 );
-                              if (c.status !== 'FAIL') return null;
+                              }
+                              if (c.status !== 'FAIL') {
+                                return null;
+                              }
                               return (
                                 <>
                                   <button
@@ -930,7 +957,7 @@ export function CisTab({
                                         title: c.title,
                                         value: c.observed || '',
                                         note: '',
-                                        values: observedOf(c.id),
+                                        values: observedOf(c.id)
                                       })
                                     }
                                     className="underline mr-2"
@@ -948,7 +975,7 @@ export function CisTab({
                                         title: c.title,
                                         host: detail.host,
                                         value: '',
-                                        note: '',
+                                        note: ''
                                       })
                                     }
                                     className="underline"
@@ -1078,7 +1105,7 @@ export function CisTab({
                               title: itemOpen.title,
                               value: o.value,
                               note: '',
-                              values: itemOpen.observedValues || [],
+                              values: itemOpen.observedValues || []
                             });
                             setItemOpen(null);
                           }}
@@ -1124,7 +1151,7 @@ export function CisTab({
                       title: itemOpen.title,
                       value: '',
                       note: '',
-                      values: itemOpen.observedValues || [],
+                      values: itemOpen.observedValues || []
                     });
                     setItemOpen(null);
                   }}
@@ -1155,7 +1182,7 @@ export function CisTab({
                         itemId: itemOpen.id,
                         title: itemOpen.title,
                         value: '',
-                        note: '',
+                        note: ''
                       });
                       setItemOpen(null);
                     }}
@@ -1191,7 +1218,7 @@ export function CisTab({
                         (a, b) =>
                           (a.status === 'FAIL' ? 0 : a.status === 'EXCEPTED' ? 2 : 1) -
                             (b.status === 'FAIL' ? 0 : b.status === 'EXCEPTED' ? 2 : 1) ||
-                          a.host.localeCompare(b.host),
+                          a.host.localeCompare(b.host)
                       )
                       .map((h) => (
                         <tr
@@ -1265,8 +1292,8 @@ export function CisTab({
                 <b className="font-mono">
                   {(ovrByItem.get(rule.itemId) || []).map((o) => o.expected).join(', ')}
                 </b>
-                . Yeni değer <b>listeye eklenir</b>; ölçülen değer bunlardan herhangi birine eşitse
-                madde geçer.
+                <span>. Yeni değer</span> <b>listeye eklenir</b>; ölçülen değer bunlardan herhangi
+                birine eşitse madde geçer.
               </div>
             )}
             {rule.kind === 'exception' &&
@@ -1283,8 +1310,10 @@ export function CisTab({
             {rule.kind === 'override' ? (
               <>
                 <label className="block">
-                  Kabul edilen değer (CIS önerisi yerine; aynı maddeye birden fazla değer
-                  ekleyebilirsiniz)
+                  <span>
+                    Kabul edilen değer (CIS önerisi yerine; aynı maddeye birden fazla değer
+                    ekleyebilirsiniz)
+                  </span>
                   <input
                     value={rule.value}
                     onChange={(e) => setRule({ ...rule, value: e.target.value })}
@@ -1307,7 +1336,7 @@ export function CisTab({
                           className="px-1.5 py-0.5 rounded border font-mono text-[11px]"
                           style={{
                             borderColor: rule.value === o.value ? 'var(--accent)' : 'var(--border)',
-                            background: 'var(--bg-elevated)',
+                            background: 'var(--bg-elevated)'
                           }}
                           title={`${o.count} sunucu: ${o.hosts.join(', ')}`}
                         >
@@ -1342,7 +1371,7 @@ export function CisTab({
               </div>
             )}
             <label className="block">
-              Not (zorunlu — gerekçe)
+              <span>Not (zorunlu — gerekçe)</span>
               <input
                 value={rule.note}
                 onChange={(e) => setRule({ ...rule, note: e.target.value })}
@@ -1416,7 +1445,7 @@ function RuleList({
   rows,
   isAdmin,
   busy,
-  onDrop,
+  onDrop
 }: {
   title: string;
   desc: string;

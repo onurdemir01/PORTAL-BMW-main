@@ -37,7 +37,7 @@ jobs:
       - name: Install Dependencies
         run: npm run kur
 
-      - name: Secret Scan Gate (PR / push range)
+      - name: Secret Scan Gate (K0 PR / push range, K18 whole tree)
         env:
           OLAY: ${{ github.event_name }}
           TABAN: ${{ github.event.pull_request.base.sha }}
@@ -47,6 +47,7 @@ jobs:
           if [ "$OLAY" = pull_request ]; then ARALIK="$TABAN...$SHA"; else ARALIK="$ONCEKI..$SHA"; fi
           case "$ARALIK" in 0000000000000000000000000000000000000000*|..*) ARALIK="$SHA~1..$SHA" ;; esac
           node scripts/sir-tarama.cjs --aralik "$ARALIK"
+          node scripts/sir-tarama.cjs --tum
 
       - name: Internal Name Gate (K17, whole tree + commit messages)
         env:
@@ -60,6 +61,9 @@ jobs:
           if [ "$OLAY" = pull_request ]; then ARALIK="$TABAN..$PR_UCU"; else ARALIK="$ONCEKI..$SHA"; fi
           case "$ARALIK" in 0000000000000000000000000000000000000000*|..*) ARALIK="$SHA~1..$SHA" ;; esac
           node scripts/ic-ad-bekcisi.cjs --aralik "$ARALIK"
+
+      - name: Shell Script Gate (K20, shellcheck warning level)
+        run: node scripts/kabuk-denetim.cjs
 
       - name: Main History Gate (K16, PR-less commits and subject lines)
         env:
@@ -184,7 +188,9 @@ jobs:
 
       # K13 bizim siniflandirmamiz; K15 kurumsal taklit (kalite/kurumsal-sonar.json): kurumun
       # scanOnSonar'i testleri yalniz *.test.js / *.test.tsx adindan tanir (kurumsal is #49).
-      - name: SonarQube Quality Gate (K13 + kurumsal taklit K15)
+      - name: SonarQube Quality Gate (K13 + kurumsal taklit K15 + tum kurallar K19)
         env:
           SONAR_HOST_URL: http://localhost:9000
-        run: node scripts/sonar-kapi.cjs --ci --kurumsal
+          # Taze konteyner: rastgele yonetici gizlisi gomulu H2'ye yazilir (parola / depo sirri YOK, K18).
+          SONAR_KONTEYNER: ${{ job.services.sonarqube.id }}
+        run: node scripts/sonar-kapi.cjs --ci --kurumsal --tum-kurallar

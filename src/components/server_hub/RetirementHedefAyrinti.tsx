@@ -24,7 +24,7 @@ export default function RetirementHedefAyrinti({
   onKapat,
   onIsBitti,
   onbellek,
-  inPlace,
+  inPlace
 }: {
   rec: RtRecord;
   t: RtTarget;
@@ -41,13 +41,15 @@ export default function RetirementHedefAyrinti({
   const sekmeler: { k: AyrintiSekme; ad: string }[] = ciktiVar
     ? [
         { k: 'akis', ad: 'Akış' },
-        { k: 'cikti', ad: 'İş çıktısı' },
+        { k: 'cikti', ad: 'İş çıktısı' }
       ]
     : [{ k: 'akis', ad: 'Akış' }];
   const aktif: AyrintiSekme = sekme === 'cikti' && ciktiVar ? 'cikti' : 'akis';
   const dugmeler = useRef<Record<string, HTMLButtonElement | null>>({});
   const tus = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') {
+      return;
+    }
     e.preventDefault();
     const i = sekmeler.findIndex((s) => s.k === aktif);
     const yeni =

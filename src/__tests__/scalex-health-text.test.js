@@ -22,7 +22,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 // Gercek kaynagi derleyip CALISTIRIR — kopyasini degil (datetime.test.js deseni).
 function load(rel) {
   const out = ts.transpileModule(read(rel), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', out)(m, m.exports, require);
@@ -38,7 +38,7 @@ const row = (over) => ({
   step: 'PODS',
   status: 'OK',
   detail: '',
-  ...over,
+  ...over
 });
 
 // ── H1 Yetki yokluğu ────────────────────────────────────────────────────────
@@ -49,10 +49,10 @@ test('H1 yetki yoklugu HATA degil BILGI, ve ne istenecegini SOYLER', () => {
       row({
         step: 'EVENTS',
         status: 'INFO',
-        detail: 'permission_missing=yes verb=list resource=events',
-      }),
+        detail: 'permission_missing=yes verb=list resource=events'
+      })
     ],
-    'odeme-prod',
+    'odeme-prod'
   );
 
   assert.equal(out.lines.length, 1);
@@ -71,8 +71,8 @@ test('H2 blok YALNIZCA yetki uyarilarindan ibaretse ACILMAZ', () => {
     row({
       step: 'EVENTS',
       status: 'INFO',
-      detail: 'permission_missing=yes verb=list resource=events',
-    }),
+      detail: 'permission_missing=yes verb=list resource=events'
+    })
   ]);
   assert.equal(out.hasContent, false, 'yalnizca yetki satirlari varken blok acilmamali');
   assert.equal(out.asks.length, 2, 'istenecek yetkiler yine de bildirilmeli');
@@ -85,16 +85,16 @@ test('H3 ayni yetki iki kez gelirse istek TEKRARLANMAZ', () => {
         app: 'a',
         step: 'EVENTS',
         status: 'INFO',
-        detail: 'permission_missing=yes verb=list resource=events',
+        detail: 'permission_missing=yes verb=list resource=events'
       }),
       row({
         app: 'b',
         step: 'EVENTS',
         status: 'INFO',
-        detail: 'permission_missing=yes verb=list resource=events',
-      }),
+        detail: 'permission_missing=yes verb=list resource=events'
+      })
     ],
-    'ns',
+    'ns'
   );
   assert.equal(out.asks.length, 1);
 });
@@ -104,7 +104,7 @@ test('H3 ayni yetki iki kez gelirse istek TEKRARLANMAZ', () => {
 test('H4 HAZIR pod sakin, HAZIR OLMAYAN pod uyari tonunda', () => {
   const out = humanizeHealth([
     row({ detail: 'pod=api-1 ready=1/1 status=Running restarts=0 age=7d' }),
-    row({ detail: 'pod=api-2 ready=0/1 status=ContainerCreating restarts=0 age=22s' }),
+    row({ detail: 'pod=api-2 ready=0/1 status=ContainerCreating restarts=0 age=22s' })
   ]);
   assert.equal(out.lines[0].tone, 'ok');
   assert.match(out.lines[0].text, /api-1 · hazır 1\/1 · Running/);
@@ -117,7 +117,7 @@ test('H4 HAZIR pod sakin, HAZIR OLMAYAN pod uyari tonunda', () => {
 
 test('H5 yeniden baslatma sayisi GORUNUR ve tonu uyariya cevirir', () => {
   const out = humanizeHealth([
-    row({ detail: 'pod=api-1 ready=1/1 status=Running restarts=7 age=1h' }),
+    row({ detail: 'pod=api-1 ready=1/1 status=Running restarts=7 age=1h' })
   ]);
   assert.equal(out.lines[0].tone, 'warn', 'surekli yeniden baslayan pod sakin gosteriliyor');
   assert.match(out.lines[0].text, /7 yeniden başlatma/);
@@ -126,7 +126,7 @@ test('H5 yeniden baslatma sayisi GORUNUR ve tonu uyariya cevirir', () => {
 test('H6 `ready=0/0` TAM sayilmaz', () => {
   // 0/0 "hazir" degil, "hic pod yok" demek. Esitlik kontrolu tek basina yanilirdi.
   const out = humanizeHealth([
-    row({ detail: 'pod=api-1 ready=0/0 status=Pending restarts=0 age=5s' }),
+    row({ detail: 'pod=api-1 ready=0/0 status=Pending restarts=0 age=5s' })
   ]);
   assert.equal(out.lines[0].tone, 'warn');
 });
@@ -142,7 +142,7 @@ test('H7 hic pod yoksa ACIKCA soylenir', () => {
 test('H8 uyari olayi sebebiyle birlikte gosterilir, olay yoksa sakin', () => {
   const out = humanizeHealth([
     row({ step: 'EVENTS', status: 'WARN', detail: 'reason=BackOff object=pod/api-1 age=30s' }),
-    row({ app: 'b', step: 'EVENTS', status: 'OK', detail: 'events=0' }),
+    row({ app: 'b', step: 'EVENTS', status: 'OK', detail: 'events=0' })
   ]);
   assert.equal(out.lines[0].tone, 'warn');
   assert.match(out.lines[0].text, /BackOff \(pod\/api-1\)/);
@@ -158,7 +158,7 @@ test('H9 ESKI bicim (ham satir) sessizce ATILMAZ', () => {
   // birakirdi — kullanici hicbir sey goremezdi.
   const out = humanizeHealth([
     row({ detail: 'merchant-info-27-qkjbw 0/1 ContainerCreating 0 22s' }),
-    row({ step: 'EVENTS', status: 'WARN', detail: 'Missing list events permission' }),
+    row({ step: 'EVENTS', status: 'WARN', detail: 'Missing list events permission' })
   ]);
   assert.equal(out.lines.length, 2);
   assert.match(out.lines[0].text, /merchant-info-27-qkjbw/);
@@ -193,7 +193,7 @@ const REAL_ROWS = [
   'c1;j1;odeme-api;DeploymentConfig;STATE;OK;Restore target from state: previous_replicas=1 cm=scalex-state-odeme-api version=2',
   'c1;j1;odeme-api;DeploymentConfig;GERI_AL;OK;Patch accepted replicas=1. HPA was not changed.',
   'c1;j1;odeme-api;DeploymentConfig;VERIFY;OK;desired=1 current=1 ready=0 target=1',
-  'c1;j1;odeme-api;DeploymentConfig;READINESS;INFO;Replica change succeeded pod readiness is still converging ready=0 target=1',
+  'c1;j1;odeme-api;DeploymentConfig;READINESS;INFO;Replica change succeeded pod readiness is still converging ready=0 target=1'
 ];
 
 test('L1 altyapi gurultusu ELENIYOR, olaylar kaliyor', () => {
@@ -225,7 +225,7 @@ test('L3 olgular cumleye giriyor (uydurma yok)', () => {
   assert.equal(out.find((e) => e.step === 'HPA').text, 'HPA yok.');
   assert.equal(
     humanizeRunLog(['c;j;a;k;HPA;INFO;HPA_PRESENT read-only policy left untouched'])[0].text,
-    'HPA var; üzerinde değişiklik yapılmadı.',
+    'HPA var; üzerinde değişiklik yapılmadı.'
   );
 });
 
@@ -241,7 +241,7 @@ test('L5 BILINMEYEN adim sessizce ATILMAZ', () => {
   assert.equal(
     out[0].text,
     'bir sey oldu',
-    "taninmayan adim kayboldu — kullanici yine AWX log'una gider",
+    "taninmayan adim kayboldu — kullanici yine AWX log'una gider"
   );
   assert.equal(out[0].tone, 'warn');
 });
@@ -259,10 +259,10 @@ test('L7 durum → ton eslemesi', () => {
     'c;j;a;k;PRECHECK;OK;x',
     'c;j;a;k;PRECHECK;WARN;x',
     'c;j;a;k;PRECHECK;FAIL;x',
-    'c;j;a;k;PRECHECK;INFO;x',
+    'c;j;a;k;PRECHECK;INFO;x'
   ];
   assert.deepEqual(
     humanizeRunLog(rows).map((e) => e.tone),
-    ['ok', 'warn', 'fail', 'info'],
+    ['ok', 'warn', 'fail', 'info']
   );
 });

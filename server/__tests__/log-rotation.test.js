@@ -35,8 +35,11 @@ function withLogger(env, fn) {
     }
   } finally {
     for (const [k, v] of Object.entries(saved)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
     }
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -49,7 +52,9 @@ const rotatedFiles = (dir) =>
 
 test('LR1 esik asilinca dosya DONDURULUR (surec ayakta kalirken)', () => {
   withLogger({ LOG_MAX_BYTES: '65536', LOG_KEEP: '5' }, (dir) => {
-    for (let i = 0; i < 4000; i++) console.log('x'.repeat(60));
+    for (let i = 0; i < 4000; i++) {
+      console.log('x'.repeat(60));
+    }
     assert.ok(rotatedFiles(dir).length >= 1, 'hic rotasyon olmadi — dosya sinirsiz buyur');
     assert.ok(fs.existsSync(path.join(dir, 'probe.app.log')), 'aktif dosya yok');
   });
@@ -60,18 +65,22 @@ test('LR2 AYNI SANIYEDEKI rotasyonlar birbirini EZMEZ', () => {
   // eziyordu: 64KB esikle ~18 rotasyon beklenen bir kosuda geriye TEK dosya kaliyor,
   // digerlerinin tamami KAYBOLUYORDU. Sessiz veri kaybi.
   withLogger({ LOG_MAX_BYTES: '65536', LOG_KEEP: '10' }, (dir) => {
-    for (let i = 0; i < 20000; i++) console.log('x'.repeat(60));
+    for (let i = 0; i < 20000; i++) {
+      console.log('x'.repeat(60));
+    }
     assert.equal(
       rotatedFiles(dir).length,
       10,
-      'ayni saniyede uretilen rotasyonlar birbirini ezmis — log kaybi',
+      'ayni saniyede uretilen rotasyonlar birbirini ezmis — log kaybi'
     );
   });
 });
 
 test('LR3 `keep` sayisi ASILMAZ (disk sinirsiz dolmaz)', () => {
   withLogger({ LOG_MAX_BYTES: '65536', LOG_KEEP: '3' }, (dir) => {
-    for (let i = 0; i < 20000; i++) console.log('y'.repeat(60));
+    for (let i = 0; i < 20000; i++) {
+      console.log('y'.repeat(60));
+    }
     assert.equal(rotatedFiles(dir).length, 3, 'eski rotasyonlar budanmiyor');
   });
 });
@@ -116,8 +125,11 @@ test('LR6 dosya acilamazsa uygulama AYAKTA kalir ve console CALISMAYA devam eder
   } finally {
     log.uninstall();
     for (const [k, v] of Object.entries(saved)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
     }
     fs.rmSync(f, { force: true });
   }
@@ -158,7 +170,7 @@ test('LR10 sunucu acilisinda KURULUYOR (yazilip cagrilmayan modul olmasin)', () 
   assert.match(
     idx.replace(/\s+/g, ' ').replace(/'/g, '"'),
     /require\("\.\/log\.cjs"\)\.install\(/,
-    'log modulu acilista kurulmuyor — rotasyon hic calismaz',
+    'log modulu acilista kurulmuyor — rotasyon hic calismaz'
   );
 });
 

@@ -17,7 +17,7 @@ p = standardPipeline (
     ],
     build: [
         type: "npm",
-        tools: [nodejs: "22.23.4"],
+        tools: [nodejs: "22.23.5"],
         commands: [
             "install",
             "run kurumsal:derle"

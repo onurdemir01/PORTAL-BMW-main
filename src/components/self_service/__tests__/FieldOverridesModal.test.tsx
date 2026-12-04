@@ -17,16 +17,16 @@ const api = vi.hoisted(() => ({
   customizationHistory: vi.fn(),
   smartMetadataPreview: vi.fn(),
   smartFlowMetadata: vi.fn(),
-  restoreCustomization: vi.fn(),
+  restoreCustomization: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 const toastHata = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useToast', () => ({
-  toast: { error: toastHata, success: vi.fn(), info: vi.fn() },
+  toast: { error: toastHata, success: vi.fn(), info: vi.fn() }
 }));
 const onay = vi.hoisted(() => ({ cevap: true }));
 vi.mock('@/components/common/OnayPenceresi', () => ({
-  useOnay: () => ({ onayla: async () => onay.cevap, onayPenceresi: null }),
+  useOnay: () => ({ onayla: async () => onay.cevap, onayPenceresi: null })
 }));
 
 import FieldOverridesModal from '../FieldOverridesModal';
@@ -36,7 +36,7 @@ const OGE = {
   title: 'Nginx rate limit',
   description: '',
   awxServerId: 2,
-  awxTemplateId: 42,
+  awxTemplateId: 42
 };
 const bayrak = (enabled: boolean) => ({ enabled, default: '' });
 // Kodla bagli alan AWX'te gizli isaretli: pencere onu yine gorunur tutar (secenekleri kod verir).
@@ -50,7 +50,7 @@ const SPEC = {
     jobTags: bayrak(false),
     skipTags: bayrak(false),
     verbosity: bayrak(false),
-    jobType: bayrak(false),
+    jobType: bayrak(false)
   },
   fields: [
     {
@@ -60,7 +60,7 @@ const SPEC = {
       required: true,
       description: 'hedef ortam',
       defaultValue: 'test',
-      hidden: false,
+      hidden: false
     },
     {
       name: 'parola',
@@ -69,7 +69,7 @@ const SPEC = {
       required: false,
       description: '',
       defaultValue: '',
-      hidden: false,
+      hidden: false
     },
     {
       name: 'api',
@@ -78,7 +78,7 @@ const SPEC = {
       required: false,
       description: '',
       defaultValue: '',
-      hidden: false,
+      hidden: false
     },
     {
       name: 'islem',
@@ -88,9 +88,9 @@ const SPEC = {
       description: '',
       defaultValue: '',
       hidden: true,
-      kodlaBagli: true,
-    },
-  ],
+      kodlaBagli: true
+    }
+  ]
 };
 const KAYNAKLAR = {
   ok: true,
@@ -102,17 +102,17 @@ const KAYNAKLAR = {
         { name: 'env', label: 'Ortam', required: true },
         { name: 'bolge', label: 'Bolge', required: false },
         // Bir form alaninin adini tasiyan parametre kendiliginden o alana baglanir.
-        { name: 'api', label: 'API alani', required: false },
+        { name: 'api', label: 'API alani', required: false }
       ],
-      options: [{ name: 'limit', label: 'En fazla', default: '50' }],
-    },
-  ],
+      options: [{ name: 'limit', label: 'En fazla', default: '50' }]
+    }
+  ]
 };
 const ozellestirme = (ek: Record<string, unknown> = {}) => ({
   ok: true,
   customization: {
     fieldOverrides: [
-      { fieldName: 'api', choicesSource: { source: 'apiler', params: { env: 'env' } } },
+      { fieldName: 'api', choicesSource: { source: 'apiler', params: { env: 'env' } } }
     ],
     rawExtraVars: 'host_group: web',
     launchOptionOverrides: {},
@@ -122,8 +122,8 @@ const ozellestirme = (ek: Record<string, unknown> = {}) => ({
     ocoCheck: { enabled: true },
     dismissedSuggestions: [],
     smartApproval: { enabled: false },
-    ...ek,
-  },
+    ...ek
+  }
 });
 
 beforeEach(() => {
@@ -147,8 +147,8 @@ const etkin = (baslik: string) =>
   within(screen.getByText(baslik).closest('div')?.parentElement as HTMLElement).getByRole(
     'checkbox',
     {
-      name: /Etkin/,
-    },
+      name: /Etkin/
+    }
   );
 
 describe('FieldOverridesModal: AWX alanlari', () => {
@@ -160,11 +160,11 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     kaydet();
     await waitFor(() =>
       expect(sonHata()).toBe(
-        '"Parola" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.',
-      ),
+        '"Parola" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.'
+      )
     );
     fireEvent.change(etiketliGirdi('Varsayılan Değer (zorunlu — kullanıcı bu alanı görmeyecek)'), {
-      target: { value: 'gizli-varsayilan' },
+      target: { value: 'gizli-varsayilan' }
     });
 
     // Launch secenegi: gizli ama varsayilansiz.
@@ -173,11 +173,11 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     kaydet();
     await waitFor(() =>
       expect(sonHata()).toBe(
-        '"Limit" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.',
-      ),
+        '"Limit" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.'
+      )
     );
     fireEvent.change(within(limit).getByPlaceholderText('Varsayılan değer (zorunlu)'), {
-      target: { value: 'web' },
+      target: { value: 'web' }
     });
 
     // Cikti filtresi: etkin ama metin bos.
@@ -185,7 +185,7 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     kaydet();
     await waitFor(() => expect(sonHata()).toContain('Çıktı filtresi etkin ama aranacak metin boş'));
     fireEvent.change(screen.getByPlaceholderText('Aranacak metin (ör. ——)'), {
-      target: { value: '——' },
+      target: { value: '——' }
     });
 
     // Smart: etkin ama Flow Key bos.
@@ -193,7 +193,7 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     kaydet();
     await waitFor(() => expect(sonHata()).toContain('Smart onayı etkin ama Flow Key boş'));
     fireEvent.change(screen.getByPlaceholderText('ör. VIRTUAL_SERVER_TICKET_FLOW'), {
-      target: { value: ' AKIS_1 ' },
+      target: { value: ' AKIS_1 ' }
     });
 
     // Kullanici bilgisi: bos anahtar varsayilana duser.
@@ -203,18 +203,20 @@ describe('FieldOverridesModal: AWX alanlari', () => {
 
     // OCO ortam listesi: ac, production'i cikar (uyari), hepsini cikar (uyari), varsayilana don, yeniden ac.
     fireEvent.click(screen.getByRole('button', { name: 'ortam seç' }));
-    for (const e of ['prod', 'production'])
+    for (const e of ['prod', 'production']) {
       fireEvent.click(screen.getByRole('checkbox', { name: e }));
+    }
     expect(screen.getByText(/production yok/)).toBeTruthy();
-    for (const e of ['preprod', 'test', 'dev', 'lab'])
+    for (const e of ['preprod', 'test', 'dev', 'lab']) {
       fireEvent.click(screen.getByRole('checkbox', { name: e }));
+    }
     expect(screen.getByText(/Hiçbir ortam seçili değil/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'varsayılana dön (yalnızca production)' }));
     fireEvent.click(screen.getByRole('button', { name: 'ortam seç' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'lab' }));
 
     fireEvent.change(screen.getByPlaceholderText(/^anahtar: değer/), {
-      target: { value: '  ' },
+      target: { value: '  ' }
     });
     kaydet();
     await waitFor(() => expect(kapat).toHaveBeenCalled());
@@ -228,9 +230,9 @@ describe('FieldOverridesModal: AWX alanlari', () => {
         label: 'API',
         defaultValue: '',
         hidden: false,
-        choicesSource: { source: 'apiler', params: { env: 'env' } },
+        choicesSource: { source: 'apiler', params: { env: 'env' } }
       },
-      { fieldName: 'islem', label: 'Islem', defaultValue: '', hidden: false },
+      { fieldName: 'islem', label: 'Islem', defaultValue: '', hidden: false }
     ]);
     expect(yuk.rawExtraVars).toBeUndefined();
     expect(yuk.launchOptionOverrides).toEqual({ limit: { hidden: true, default: 'web' } });
@@ -238,14 +240,14 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     expect(yuk.injectUserInfo).toEqual({ enabled: true, emailKey: 'email', usernameKey: 'kadi' });
     expect(yuk.ocoCheck).toEqual({
       enabled: true,
-      environments: ['prod', 'production', 'preprod', 'test', 'dev'],
+      environments: ['prod', 'production', 'preprod', 'test', 'dev']
     });
     expect(yuk.smartApproval).toEqual({
       enabled: true,
       flowKey: 'AKIS_1',
       metadataFields: undefined,
       integrationKey: undefined,
-      skipWhen: undefined,
+      skipWhen: undefined
     });
   });
 
@@ -257,7 +259,7 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     expect((within(kodlu).getByRole('checkbox') as HTMLInputElement).disabled).toBe(true);
     // Mevcut kaynakli alanin secici ve secenegi gorunur.
     const kaynaklar = screen.getAllByLabelText(
-      'Seçenek kaynağı (serbest metin yerine envanterden liste)',
+      'Seçenek kaynağı (serbest metin yerine envanterden liste)'
     );
     // env (text) ve api (kaynakli -> text): iki secici.
     expect(kaynaklar).toHaveLength(2);
@@ -266,7 +268,7 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     // Kendi adiyla ayni parametre kendine baglanmaz -> zorunlu parametre bos.
     expect(screen.getAllByText('En fazla')).toHaveLength(2);
     fireEvent.change(etiketliGirdi('Varsayılan Değer (zorunlu — kullanıcı bu alanı görmeyecek)'), {
-      target: { value: 'x' },
+      target: { value: 'x' }
     });
     kaydet();
     await waitFor(() => expect(sonHata()).toMatch(/Ortam/));
@@ -277,7 +279,7 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     const [ortamPar] = within(envKutusu).getAllByRole('combobox').slice(1);
     fireEvent.change(ortamPar, { target: { value: 'api' } });
     fireEvent.change(within(envKutusu).getAllByPlaceholderText('50')[0], {
-      target: { value: '10' },
+      target: { value: '10' }
     });
     api.saveCustomization.mockResolvedValueOnce({ ok: false, message: 'yazma reddedildi' });
     kaydet();
@@ -287,7 +289,7 @@ describe('FieldOverridesModal: AWX alanlari', () => {
       source: 'apiler',
       params: { env: 'api', bolge: '', api: 'api' },
       optional: ['bolge', 'api'],
-      options: { limit: '10' },
+      options: { limit: '10' }
     });
     // Kaynagi kapat.
     fireEvent.change(kaynaklar[0], { target: { value: '' } });
@@ -305,15 +307,15 @@ describe('FieldOverridesModal: AWX alanlari', () => {
           flowKey: 'AKIS_1',
           metadataFields: '',
           integrationKey: 'ik',
-          skipWhen: 'env: test',
+          skipWhen: 'env: test'
         },
-        ocoCheck: { enabled: false },
-      }),
+        ocoCheck: { enabled: false }
+      })
     );
     render(<FieldOverridesModal item={OGE} onClose={vi.fn()} />);
     await screen.findByText('Ortam');
     const sorgula = screen.getByTitle(
-      "Smart'ın bu flow için beklediği metadata alanlarını sorgula",
+      "Smart'ın bu flow için beklediği metadata alanlarını sorgula"
     );
     api.smartFlowMetadata.mockResolvedValueOnce({ ok: false, message: 'flow yok' });
     fireEvent.click(sorgula);
@@ -323,7 +325,7 @@ describe('FieldOverridesModal: AWX alanlari', () => {
     expect(await screen.findByText(/zaman asimi/)).toBeTruthy();
     api.smartFlowMetadata.mockResolvedValueOnce({
       ok: true,
-      fields: [{ ElementName: 'ACIKLAMA', ComponentType: 'TEXTBOX', IsRequired: 'true' }],
+      fields: [{ ElementName: 'ACIKLAMA', ComponentType: 'TEXTBOX', IsRequired: 'true' }]
     });
     fireEvent.click(sorgula);
     await waitFor(() => expect(api.smartFlowMetadata).toHaveBeenLastCalledWith('AKIS_1'));
@@ -339,23 +341,23 @@ describe('FieldOverridesModal: AWX alanlari', () => {
       .getAllByRole('textbox')
       .find((t) => (t as HTMLTextAreaElement).value.startsWith('action: create')) as HTMLElement;
     fireEvent.change(degiskenler, {
-      target: { value: 'action: create\nbozuk satir\n: bos\ninput_path: /a, /b\nliste: x, y' },
+      target: { value: 'action: create\nbozuk satir\n: bos\ninput_path: /a, /b\nliste: x, y' }
     });
     api.smartMetadataPreview.mockResolvedValueOnce({ ok: false, message: 'sablon hatali' });
     fireEvent.click(screen.getByRole('button', { name: /Önizle/ }));
     expect(await screen.findByText(/sablon hatali/)).toBeTruthy();
     expect(api.smartMetadataPreview.mock.calls[0][0]).toMatchObject({
       templateName: 'Nginx rate limit',
-      extraVars: { action: 'create', input_path: ['/a', '/b'], liste: 'x, y' },
+      extraVars: { action: 'create', input_path: ['/a', '/b'], liste: 'x, y' }
     });
     expect(Object.keys(api.smartMetadataPreview.mock.calls[0][0].extraVars)).toEqual([
       'action',
       'input_path',
-      'liste',
+      'liste'
     ]);
     api.smartMetadataPreview.mockResolvedValueOnce({
       ok: true,
-      metadata: { aciklama: 'Nginx test' },
+      metadata: { aciklama: 'Nginx test' }
     });
     fireEvent.click(screen.getByRole('button', { name: /Önizle/ }));
     expect(await screen.findByText('Nginx test')).toBeTruthy();
@@ -378,26 +380,28 @@ describe('FieldOverridesModal: oneriler', () => {
           required: false,
           description: '',
           defaultValue: '',
-          hidden: false,
-        },
-      ],
+          hidden: false
+        }
+      ]
     });
     // Parola alaninin ayari VAR ve gorunur: gizleme onerisi cikar.
     api.getCustomization.mockResolvedValue(
       ozellestirme({
         fieldOverrides: [{ fieldName: 'parola', hidden: false }],
-        ocoCheck: { enabled: false },
-      }),
+        ocoCheck: { enabled: false }
+      })
     );
     const kapat = vi.fn();
     render(
-      <FieldOverridesModal item={{ ...OGE, title: 'Nginx rate limit güncelle' }} onClose={kapat} />,
+      <FieldOverridesModal item={{ ...OGE, title: 'Nginx rate limit güncelle' }} onClose={kapat} />
     );
     expect(await screen.findByText('4 yapılandırma önerisi')).toBeTruthy();
     // Basliktan yukari: dugme tasiyan ilk kapsayici o onerinin kartidir.
     const uygula = (baslik: string) => {
       let kart: HTMLElement | null = screen.getByText(baslik);
-      while (kart && !kart.querySelector('button')) kart = kart.parentElement;
+      while (kart && !kart.querySelector('button')) {
+        kart = kart.parentElement;
+      }
       fireEvent.click(within(kart as HTMLElement).getByRole('button', { name: 'Uygula' }));
     };
     uygula('Smart onayı önerilir');
@@ -411,7 +415,7 @@ describe('FieldOverridesModal: oneriler', () => {
     const parola = screen.getByText('Parola').closest('div')?.parentElement as HTMLElement;
     expect(
       (within(parola).getByRole('checkbox', { name: /Kullanıcıya göster/ }) as HTMLInputElement)
-        .checked,
+        .checked
     ).toBe(false);
     // Smart'i kapatinca oneri geri gelir; "bu sablonda onerme" kalici reddeder.
     fireEvent.click(etkin('Smart Onayı Gerekli (opsiyonel)'));
@@ -419,7 +423,7 @@ describe('FieldOverridesModal: oneriler', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bu şablonda önerme' }));
     expect(screen.queryByText(/yapılandırma önerisi/)).toBeNull();
     fireEvent.change(etiketliGirdi('Varsayılan Değer (zorunlu — kullanıcı bu alanı görmeyecek)'), {
-      target: { value: 'p' },
+      target: { value: 'p' }
     });
     kaydet();
     await waitFor(() => expect(kapat).toHaveBeenCalled());
@@ -428,7 +432,7 @@ describe('FieldOverridesModal: oneriler', () => {
     expect(yuk.ocoCheck).toEqual({ enabled: true });
     expect(yuk.injectUserInfo.enabled).toBe(true);
     expect(
-      yuk.fieldOverrides.find((f: { fieldName: string }) => f.fieldName === 'parola').hidden,
+      yuk.fieldOverrides.find((f: { fieldName: string }) => f.fieldName === 'parola').hidden
     ).toBe(true);
   });
 });
@@ -448,7 +452,7 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
             defaultValue: '',
             choices: ['test', 'prod'],
             hidden: false,
-            description: '',
+            description: ''
           },
           // Eski bicim: tek {field, equals}.
           {
@@ -460,7 +464,7 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
             choices: [],
             hidden: false,
             description: '',
-            dependsOn: { field: 'ortam', equals: 'prod' },
+            dependsOn: { field: 'ortam', equals: 'prod' }
           },
           // Eski bicim: tek grup kosul dizisi.
           {
@@ -477,9 +481,9 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
               conditions: [
                 { field: 'ortam', equals: 'prod' },
                 { field: 'neden', operator: 'notEmpty' },
-                null,
-              ],
-            },
+                null
+              ]
+            }
           },
           // Bozuk kosul: yok sayilir.
           {
@@ -491,10 +495,10 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
             choices: [],
             hidden: false,
             description: '',
-            dependsOn: 'x',
-          },
-        ],
-      }),
+            dependsOn: 'x'
+          }
+        ]
+      })
     );
   });
 
@@ -511,10 +515,10 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
             choices: [],
             hidden: false,
             description: '',
-            dependsOn: { field: 'a', equals: 'x' },
-          },
-        ],
-      }),
+            dependsOn: { field: 'a', equals: 'x' }
+          }
+        ]
+      })
     );
     const a = render(<FieldOverridesModal item={OGE} onClose={vi.fn()} />);
     await screen.findByText('Alan 1');
@@ -535,10 +539,10 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
             choices: [],
             hidden: false,
             description: '',
-            dependsOn: { field: 'yok', equals: 'x' },
-          },
-        ],
-      }),
+            dependsOn: { field: 'yok', equals: 'x' }
+          }
+        ]
+      })
     );
     render(<FieldOverridesModal item={OGE} onClose={vi.fn()} />);
     await screen.findByText('Alan 1');
@@ -568,24 +572,24 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
     expect(screen.getByText('Alan 4')).toBeTruthy();
     kaydet();
     await waitFor(() =>
-      expect(sonHata()).toBe('Her özel survey alanının bir değişken adı ve görünen adı olmalı.'),
+      expect(sonHata()).toBe('Her özel survey alanının bir değişken adı ve görünen adı olmalı.')
     );
     const yeni = kutu(4);
     fireEvent.change(within(yeni).getByPlaceholderText('ör. Hedef Ortam'), {
-      target: { value: 'Bolge' },
+      target: { value: 'Bolge' }
     });
     fireEvent.change(within(yeni).getByPlaceholderText('ör. target_env'), {
-      target: { value: '1bolge' },
+      target: { value: '1bolge' }
     });
     kaydet();
     await waitFor(() => expect(sonHata()).toMatch(/1bolge/));
     fireEvent.change(within(yeni).getByPlaceholderText('ör. target_env'), {
-      target: { value: 'ortam' },
+      target: { value: 'ortam' }
     });
     kaydet();
     await waitFor(() => expect(sonHata()).toBe('Değişken adı tekrar ediyor: "ortam"'));
     fireEvent.change(within(yeni).getByPlaceholderText('ör. target_env'), {
-      target: { value: 'bolge' },
+      target: { value: 'bolge' }
     });
     fireEvent.click(within(yeni).getByLabelText('Kullanıcıdan gizle'));
     kaydet();
@@ -600,14 +604,14 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
     const degerler = within(yeni).getAllByPlaceholderText('değer');
     fireEvent.change(degerler[0], { target: { value: 'ist' } });
     fireEvent.change(within(yeni).getAllByPlaceholderText('görünen ad (opsiyonel)')[0], {
-      target: { value: 'Istanbul' },
+      target: { value: 'Istanbul' }
     });
     // Deger degisince gorunen ad yeni degere tasinir.
     fireEvent.change(degerler[0], { target: { value: 'ist1' } });
     fireEvent.change(degerler[1], { target: { value: 'ank' } });
     fireEvent.click(within(yeni).getAllByTitle('Seçeneği kaldır')[1]);
     fireEvent.change(within(yeni).getByPlaceholderText(/Kullanıcıya gösterilecek ipucu/), {
-      target: { value: 'bolge secin' },
+      target: { value: 'bolge secin' }
     });
 
     // Kosullu goster: kosul alani secilmeden gecersiz.
@@ -620,7 +624,7 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
         .filter((s) => within(s).queryByText('Alan secin...'));
     fireEvent.change(kosulAlani()[0], { target: { value: 'ortam' } });
     fireEvent.change(within(kutu(4)).getByPlaceholderText('or. deactive'), {
-      target: { value: 'prod' },
+      target: { value: 'prod' }
     });
     fireEvent.click(within(kutu(4)).getByRole('button', { name: /Kosul Ekle/ }));
     fireEvent.change(kosulAlani()[1], { target: { value: 'neden' } });
@@ -634,11 +638,11 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
     fireEvent.click(within(kutu(4)).getByRole('button', { name: /Grup Ekle/ }));
     fireEvent.change(kosulAlani()[2], { target: { value: 'onay' } });
     fireEvent.change(within(kutu(4)).getAllByPlaceholderText('or. deactive')[1], {
-      target: { value: 'evet' },
+      target: { value: 'evet' }
     });
     fireEvent.click(within(kutu(4)).getByLabelText('Herhangi bir grup (VEYA)'));
     expect(
-      within(kutu(4)).getByText('(Ortam = "prod" VE Neden doldurulduysa) VEYA Onay = "evet"'),
+      within(kutu(4)).getByText('(Ortam = "prod" VE Neden doldurulduysa) VEYA Onay = "evet"')
     ).toBeTruthy();
     // Ikinci grubun TEK kosulu kaldirilinca grup da duser (tek grup kalinca "Grubu kaldir" yok).
     fireEvent.click(within(kutu(4)).getAllByTitle('Koşulu kaldır')[2]);
@@ -671,9 +675,9 @@ describe('FieldOverridesModal: survey tasarimcisi', () => {
       dependsOn: {
         mode: 'any',
         groups: [
-          { mode: 'all', conditions: [{ field: 'ortam', equals: 'prod', operator: 'equals' }] },
-        ],
-      },
+          { mode: 'all', conditions: [{ field: 'ortam', equals: 'prod', operator: 'equals' }] }
+        ]
+      }
     });
   });
 });
@@ -688,7 +692,7 @@ describe('FieldOverridesModal: yukleme ve gecmis', () => {
     const b = render(<FieldOverridesModal item={OGE} onClose={vi.fn()} />);
     expect(await screen.findByText(/Mevcut ayarlar okunamadı \(DB kapali\)/)).toBeTruthy();
     expect(
-      (screen.getByRole('button', { name: 'Kaydet (kilitli)' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: 'Kaydet (kilitli)' }) as HTMLButtonElement).disabled
     ).toBe(true);
     b.unmount();
     api.getCustomization.mockResolvedValueOnce({ ok: false });
@@ -713,7 +717,7 @@ describe('FieldOverridesModal: yukleme ve gecmis', () => {
           fieldOverrides: 1,
           smart: true,
           oco: true,
-          customFieldNames: ['ortam', 'neden'],
+          customFieldNames: ['ortam', 'neden']
         },
         {
           id: 6,
@@ -724,17 +728,17 @@ describe('FieldOverridesModal: yukleme ve gecmis', () => {
           fieldOverrides: 3,
           smart: false,
           oco: false,
-          customFieldNames: [],
-        },
-      ],
+          customFieldNames: []
+        }
+      ]
     });
     render(<FieldOverridesModal item={OGE} onClose={vi.fn()} />);
     await screen.findByText('Ortam');
     // Ozet satirina tiklamak <details>'i acar ve toggle olayini tetikler.
     fireEvent.click(
       (screen.getByText(/Geçmiş sürümler/).closest('details') as HTMLElement).querySelector(
-        'summary',
-      ) as HTMLElement,
+        'summary'
+      ) as HTMLElement
     );
     const baslik = await screen.findByTitle('ortam, neden');
     const satirMetni = baslik.parentElement?.textContent || '';
@@ -762,7 +766,7 @@ describe('FieldOverridesModal: yukleme ve gecmis', () => {
     fireEvent.click(
       (
         (await screen.findByText(/Geçmiş sürümler/)).closest('details') as HTMLElement
-      ).querySelector('summary') as HTMLElement,
+      ).querySelector('summary') as HTMLElement
     );
     expect(await screen.findByText(/Bu servis için kayıtlı geçmiş yok/)).toBeTruthy();
   });

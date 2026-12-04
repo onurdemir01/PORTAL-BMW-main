@@ -34,12 +34,12 @@ const ALLOWED_MIME = {
   'image/png': ['89504e47'],
   'image/x-icon': ['00000100'],
   'image/vnd.microsoft.icon': ['00000100'],
-  'image/jpeg': ['ffd8ff'],
+  'image/jpeg': ['ffd8ff']
 };
 
 const SLOTS = {
   favicon: { blobName: 'branding:favicon', maxBytes: 512 * 1024 },
-  logo: { blobName: 'branding:logo', maxBytes: 1024 * 1024 },
+  logo: { blobName: 'branding:logo', maxBytes: 1024 * 1024 }
 };
 
 // Favicon icin: logo yuklenmemisken sunulan varsayilan. Kendi yazdigimiz sabit
@@ -76,7 +76,7 @@ const DEFAULT_FAVICON_SVG = Buffer.from(
     `<path d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.758-3.848 ` +
     `5.25 5.25 0 0 0-10.233 2.33A4.502 4.502 0 0 0 2.25 15Z" fill="none" stroke="url(#a)" ` +
     `stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`,
-  'utf-8',
+  'utf-8'
 );
 const DEFAULT_FAVICON_ETAG = `"${crypto.createHash('sha256').update(DEFAULT_FAVICON_SVG).digest('hex').slice(0, 16)}"`;
 
@@ -122,7 +122,7 @@ function logoState() {
 function setLogoState(logo) {
   _logoState = {
     hasLogo: !!logo,
-    version: logo ? String(logo.etag).replaceAll('"', '') : '',
+    version: logo ? String(logo.etag).replaceAll('"', '') : ''
   };
 }
 
@@ -150,33 +150,43 @@ function db() {
 async function loadFromDb(blobName) {
   const { rows } = await db().query(
     `SELECT data, updated_at FROM portal_config_blobs WHERE name = $1`,
-    [blobName],
+    [blobName]
   );
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return null;
+  }
   let parsed;
   try {
     parsed = JSON.parse(rows[0].data);
   } catch {
     return null; // bozuk kayit — varsayilana dus
   }
-  if (!parsed?.base64 || !parsed?.mime) return null;
+  if (!parsed?.base64 || !parsed?.mime) {
+    return null;
+  }
   const buf = Buffer.from(parsed.base64, 'base64');
   return {
     mime: parsed.mime,
     buf,
     etag: `"${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16)}"`,
     updatedAt: rows[0].updated_at,
-    updatedBy: parsed.updatedBy || null,
+    updatedBy: parsed.updatedBy || null
   };
 }
 
 async function getSlot(slot) {
-  if (cache[slot]) return cache[slot];
+  if (cache[slot]) {
+    return cache[slot];
+  }
   cache[slot] = await loadFromDb(SLOTS[slot].blobName);
   // Favicon surumu DB'den gelen ETag'e baglanir; yukleme/silme sonrasi cache
   // sifirlandigi icin bir sonraki okumada burasi tekrar calisir.
-  if (slot === 'favicon') setFaviconVersion(cache[slot] ? cache[slot].etag : DEFAULT_FAVICON_ETAG);
-  if (slot === 'logo') setLogoState(cache[slot]);
+  if (slot === 'favicon') {
+    setFaviconVersion(cache[slot] ? cache[slot].etag : DEFAULT_FAVICON_ETAG);
+  }
+  if (slot === 'logo') {
+    setLogoState(cache[slot]);
+  }
   return cache[slot];
 }
 
@@ -184,7 +194,9 @@ async function getSlot(slot) {
 // yalnizca Content-Type'a guvenmek, .png adiyla HTML yuklemeye izin verirdi.
 function magicMatches(mime, buf) {
   const sigs = ALLOWED_MIME[mime];
-  if (!sigs) return false;
+  if (!sigs) {
+    return false;
+  }
   const head = buf.subarray(0, 4).toString('hex');
   return sigs.some((sig) => head.startsWith(sig));
 }
@@ -210,9 +222,11 @@ function initBranding(app) {
       res.set('ETag', DEFAULT_FAVICON_ETAG);
       res.set(
         'Cache-Control',
-        req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate',
+        req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate'
       );
-      if (req.headers['if-none-match'] === DEFAULT_FAVICON_ETAG) return res.status(304).end();
+      if (req.headers['if-none-match'] === DEFAULT_FAVICON_ETAG) {
+        return res.status(304).end();
+      }
       // Kendi yazdigimiz sabit SVG — kullanici yuklemesi degil, script icermez.
       return res.send(DEFAULT_FAVICON_SVG);
     }
@@ -229,10 +243,12 @@ function initBranding(app) {
     // ?v YOKSA eski davranis korunur: onbellekte tut ama her seferinde dogrula.
     res.set(
       'Cache-Control',
-      req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate',
+      req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate'
     );
 
-    if (req.headers['if-none-match'] === fav.etag) return res.status(304).end();
+    if (req.headers['if-none-match'] === fav.etag) {
+      return res.status(304).end();
+    }
     return res.send(fav.buf);
   });
 
@@ -247,7 +263,9 @@ function initBranding(app) {
     } catch {
       /* DB erisilemezse 404'e dus */
     }
-    if (!logo) return res.status(404).end();
+    if (!logo) {
+      return res.status(404).end();
+    }
 
     res.set('Content-Type', logo.mime);
     res.set('X-Content-Type-Options', 'nosniff');
@@ -258,9 +276,11 @@ function initBranding(app) {
     // (dolayisiyla bir an gomulu varsayilanin gorunmesini) onler.
     res.set(
       'Cache-Control',
-      req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate',
+      req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate'
     );
-    if (req.headers['if-none-match'] === logo.etag) return res.status(304).end();
+    if (req.headers['if-none-match'] === logo.etag) {
+      return res.status(304).end();
+    }
     return res.send(logo.buf);
   });
 
@@ -281,7 +301,9 @@ function initBranding(app) {
 
   // ── ADMIN: mevcut durum (iki slot birden) ──────────────────────────────────
   app.get('/api/admin/branding', async (req, res) => {
-    if (req.session?.user?.role !== 'Admin') return res.status(403).json({ ok: false });
+    if (req.session?.user?.role !== 'Admin') {
+      return res.status(403).json({ ok: false });
+    }
     try {
       const [fav, logo] = await Promise.all([getSlot('favicon'), getSlot('logo')]);
       const toInfo = (x) =>
@@ -292,7 +314,7 @@ function initBranding(app) {
               updatedAt: x.updatedAt,
               updatedBy: x.updatedBy,
               // Onizleme icin data URL — admin ekraninda gosterilir.
-              dataUrl: `data:${x.mime};base64,${x.buf.toString('base64')}`,
+              dataUrl: `data:${x.mime};base64,${x.buf.toString('base64')}`
             }
           : null;
       res.json({
@@ -302,13 +324,13 @@ function initBranding(app) {
         limits: {
           favicon: {
             maxBytes: SLOTS.favicon.maxBytes,
-            allowedMime: Object.keys(ALLOWED_MIME).filter((m) => m !== 'image/vnd.microsoft.icon'),
+            allowedMime: Object.keys(ALLOWED_MIME).filter((m) => m !== 'image/vnd.microsoft.icon')
           },
           logo: {
             maxBytes: SLOTS.logo.maxBytes,
-            allowedMime: Object.keys(ALLOWED_MIME).filter((m) => m !== 'image/vnd.microsoft.icon'),
-          },
-        },
+            allowedMime: Object.keys(ALLOWED_MIME).filter((m) => m !== 'image/vnd.microsoft.icon')
+          }
+        }
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -320,9 +342,13 @@ function initBranding(app) {
   // Tarayici dosyayi FileReader ile data URL'e cevirip JSON gonderir; mevcut
   // express.json({limit:"2mb"}) parser'i yeterli (asil limit slot bazinda asagida dusurulur).
   app.put('/api/admin/branding/:slot', express.json({ limit: '2mb' }), async (req, res) => {
-    if (req.session?.user?.role !== 'Admin') return res.status(403).json({ ok: false });
+    if (req.session?.user?.role !== 'Admin') {
+      return res.status(403).json({ ok: false });
+    }
     const slot = req.params.slot;
-    if (!SLOTS[slot]) return res.status(404).json({ ok: false, error: 'Bilinmeyen logo alanı.' });
+    if (!SLOTS[slot]) {
+      return res.status(404).json({ ok: false, error: 'Bilinmeyen logo alanı.' });
+    }
 
     const { dataUrl } = req.body || {};
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
@@ -330,14 +356,16 @@ function initBranding(app) {
     }
 
     const m = dataUrl.match(/^data:([\w/.+-]+);base64,(.+)$/);
-    if (!m) return res.status(400).json({ ok: false, error: 'Görsel base64 data URL olmalı.' });
+    if (!m) {
+      return res.status(400).json({ ok: false, error: 'Görsel base64 data URL olmalı.' });
+    }
 
     const mime = m[1].toLowerCase();
     if (!ALLOWED_MIME[mime]) {
       return res.status(400).json({
         ok: false,
         error:
-          'Desteklenmeyen format. PNG (önerilen), ICO veya JPEG yükleyin. SVG güvenlik, WEBP ise tarayıcı uyumsuzluğu nedeniyle kabul edilmez.',
+          'Desteklenmeyen format. PNG (önerilen), ICO veya JPEG yükleyin. SVG güvenlik, WEBP ise tarayıcı uyumsuzluğu nedeniyle kabul edilmez.'
       });
     }
 
@@ -348,12 +376,14 @@ function initBranding(app) {
       return res.status(400).json({ ok: false, error: 'Base64 çözülemedi.' });
     }
 
-    if (!buf.length) return res.status(400).json({ ok: false, error: 'Dosya boş.' });
+    if (!buf.length) {
+      return res.status(400).json({ ok: false, error: 'Dosya boş.' });
+    }
     const maxBytes = SLOTS[slot].maxBytes;
     if (buf.length > maxBytes) {
       return res.status(413).json({
         ok: false,
-        error: `Dosya çok büyük (${Math.round(buf.length / 1024)} KB). Üst sınır ${maxBytes / 1024} KB.`,
+        error: `Dosya çok büyük (${Math.round(buf.length / 1024)} KB). Üst sınır ${maxBytes / 1024} KB.`
       });
     }
     if (!magicMatches(mime, buf)) {
@@ -366,18 +396,18 @@ function initBranding(app) {
       mime,
       base64: buf.toString('base64'),
       updatedBy: req.session.user.username,
-      updatedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     });
 
     try {
       const upd = await db().query(
         `UPDATE portal_config_blobs SET data = $1, updated_at = GETUTCDATE() WHERE name = $2`,
-        [payload, SLOTS[slot].blobName],
+        [payload, SLOTS[slot].blobName]
       );
       if (!upd.rowCount) {
         await db().query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
           SLOTS[slot].blobName,
-          payload,
+          payload
         ]);
       }
       cache[slot] = null; // bir sonraki istekte DB'den tazelenir
@@ -388,14 +418,14 @@ function initBranding(app) {
 
       try {
         require('../audit/index.cjs').auditPortal(req, `branding_${slot}_update`, {
-          detail: `mime=${mime} size=${buf.length}`,
+          detail: `mime=${mime} size=${buf.length}`
         });
       } catch {
         /* yoksay */
       }
 
       console.log(
-        `[Branding] ${req.session.user.username} -> ${slot} guncellendi (${mime}, ${buf.length} bayt).`,
+        `[Branding] ${req.session.user.username} -> ${slot} guncellendi (${mime}, ${buf.length} bayt).`
       );
       res.json({ ok: true, mime, sizeBytes: buf.length });
     } catch (err) {
@@ -405,9 +435,13 @@ function initBranding(app) {
 
   // ── ADMIN: varsayilana don (slot=favicon|logo) ─────────────────────────────
   app.delete('/api/admin/branding/:slot', async (req, res) => {
-    if (req.session?.user?.role !== 'Admin') return res.status(403).json({ ok: false });
+    if (req.session?.user?.role !== 'Admin') {
+      return res.status(403).json({ ok: false });
+    }
     const slot = req.params.slot;
-    if (!SLOTS[slot]) return res.status(404).json({ ok: false, error: 'Bilinmeyen logo alanı.' });
+    if (!SLOTS[slot]) {
+      return res.status(404).json({ ok: false, error: 'Bilinmeyen logo alanı.' });
+    }
     try {
       await db().query(`DELETE FROM portal_config_blobs WHERE name = $1`, [SLOTS[slot].blobName]);
       cache[slot] = null;

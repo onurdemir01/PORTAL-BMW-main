@@ -53,7 +53,9 @@ function anahtar(serverId, jobId) {
 /** Suresi dolmus satirlari atar. Her erisimde cagrilir — ayri bir zamanlayici yok. */
 function _temizle(simdi) {
   for (const [k, v] of _kayitlar) {
-    if (simdi - v.at > TTL_MS) _kayitlar.delete(k);
+    if (simdi - v.at > TTL_MS) {
+      _kayitlar.delete(k);
+    }
   }
 }
 
@@ -62,7 +64,9 @@ function al(serverId, jobId) {
   const simdi = Date.now();
   _temizle(simdi);
   const v = _kayitlar.get(k);
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   // FIFO tazeleme: `Map.set` MEVCUT bir anahtarin sirasini DEGISTIRMEZ, bu yuzden
   // once silinir. (Bu depoda bir kez yanlis yazildi: en cok kullanilan satir
   // tahliye ediliyordu.)
@@ -131,7 +135,9 @@ function birlestir(onbellekMetni, gelen) {
   const capa = eski[bas];
   const yeni = String(gelen == null ? '' : gelen).split('\n');
 
-  if (yeni[0] !== capa) return { ok: false, sebep: 'bindirme tutmadi' };
+  if (yeni[0] !== capa) {
+    return { ok: false, sebep: 'bindirme tutmadi' };
+  }
 
   const text = eski.slice(0, bas).concat(yeni).join('\n');
   return { ok: true, text, lines: bas + yeni.length };
@@ -148,5 +154,5 @@ module.exports = {
   MAX_ENTRIES,
   TTL_MS,
   _durum,
-  _sifirla,
+  _sifirla
 };

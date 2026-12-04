@@ -10,7 +10,7 @@ import {
   lastSeen,
   isOnline,
   isProdEnv,
-  siteOf,
+  siteOf
 } from '../NimTabs';
 import NginxConsolePage from '../NginxConsolePage';
 import { nginxConsoleApi, type NcHost } from '@/api/nginxConsoleApi';
@@ -18,15 +18,15 @@ import { nginxConsoleApi, type NcHost } from '@/api/nginxConsoleApi';
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { username: 'admin', role: 'Admin' },
-    canSee: () => true,
-  }),
+    canSee: () => true
+  })
 }));
 
 vi.mock('@/contexts/JobTrackerContext', () => ({
   useJobTracker: () => ({
     addJob: vi.fn(),
-    jobs: [],
-  }),
+    jobs: []
+  })
 }));
 
 vi.mock('@/api/nginxConsoleApi', async () => {
@@ -45,8 +45,8 @@ vi.mock('@/api/nginxConsoleApi', async () => {
       push: vi.fn(),
       refresh: vi.fn(),
       jobStatus: vi.fn(),
-      blob: vi.fn(),
-    },
+      blob: vi.fn()
+    }
   };
 });
 
@@ -70,7 +70,7 @@ const SAMPLE_HOSTS: NcHost[] = [
     nginxT: 'ok',
     fileCount: 10,
     certCount: 2,
-    certMinDays: 45,
+    certMinDays: 45
   },
   {
     host: 'NGX-TEST-02',
@@ -93,8 +93,8 @@ const SAMPLE_HOSTS: NcHost[] = [
     certCount: 0,
     certMinDays: null,
     inventoryMissing: true,
-    dumpTooLarge: 25,
-  },
+    dumpTooLarge: 25
+  }
 ];
 
 describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', () => {
@@ -104,7 +104,7 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
       ok: true,
       hosts: SAMPLE_HOSTS,
       consoleDir: '/sw/nginx',
-      inventoryError: '',
+      inventoryError: ''
     });
     vi.mocked(nginxConsoleApi.certs).mockResolvedValue({
       ok: true,
@@ -137,15 +137,15 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
                   conf: '/etc/nginx/conf.d/api.conf',
                   serverName: 'api.example.test',
                   key: '/etc/nginx/ssl/api.key',
-                  keyState: 'present',
-                },
-              ],
-            },
+                  keyState: 'present'
+                }
+              ]
+            }
           ],
           hostCount: 1,
           useCount: 1,
-          loadedUseCount: 1,
-        },
+          loadedUseCount: 1
+        }
       ],
       summary: {
         total: 1,
@@ -155,8 +155,8 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
         missing: 0,
         selfSigned: 0,
         unused: 0,
-        generatedAt: new Date().toISOString(),
-      },
+        generatedAt: new Date().toISOString()
+      }
     });
     vi.mocked(nginxConsoleApi.changes).mockResolvedValue({
       ok: true,
@@ -177,9 +177,9 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
           seenAt: new Date().toISOString(),
           dumpTime: new Date().toISOString(),
           size: 2048,
-          jobId: 99,
-        },
-      ],
+          jobId: 99
+        }
+      ]
     });
   });
 
@@ -187,17 +187,17 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
     expect(parseNginxVersion('nginx/1.25.3 (nginx-plus-r31-p1)')).toEqual({
       type: 'NGINX Plus',
       version: '1.25.3',
-      release: 'r31-p1',
+      release: 'r31-p1'
     });
     expect(parseNginxVersion('nginx/1.24.0')).toEqual({
       type: 'Open Source',
       version: '1.24.0',
-      release: null,
+      release: null
     });
     expect(parseNginxVersion(null)).toEqual({
       type: 'Bilinmiyor',
       version: null,
-      release: null,
+      release: null
     });
 
     expect(lastSeen(SAMPLE_HOSTS[0])).toBeTruthy();
@@ -235,7 +235,7 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
         onRefreshHosts={onRefreshHosts}
         onOpen={onOpen}
         onReload={onReload}
-      />,
+      />
     );
 
     expect(screen.getByText('ngx-prod-01')).toBeTruthy();
@@ -280,10 +280,10 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
             path: '/etc/nginx/nginx.conf',
             size: 512,
             mtime: new Date().toISOString(),
-            sha256: 'abcdef123456',
-          },
-        ],
-      },
+            sha256: 'abcdef123456'
+          }
+        ]
+      }
     });
     vi.mocked(nginxConsoleApi.file).mockResolvedValue({
       ok: true,
@@ -293,13 +293,13 @@ describe('NimTabs helpers, DashboardTab, InstancesTab, and NginxConsolePage', ()
       size: 512,
       mtime: new Date().toISOString(),
       content: 'worker_processes auto;\n',
-      tooLarge: false,
+      tooLarge: false
     });
 
     render(
       <MemoryRouter initialEntries={['/nginx-hub']}>
         <NginxConsolePage />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
     await waitFor(() => expect(screen.getAllByText('Sertifikalar').length).toBeGreaterThan(0));

@@ -45,8 +45,11 @@ export default function AnsibleConfigTab() {
     setLoading(true);
     try {
       const [h, t] = await Promise.allSettled([ansibleApi.health(), ansibleApi.awxTemplatesAll()]);
-      if (h.status === 'fulfilled') setHealth(h.value as HealthStatus);
-      else setHealth({ ok: false, message: 'Bağlanamadı' });
+      if (h.status === 'fulfilled') {
+        setHealth(h.value as HealthStatus);
+      } else {
+        setHealth({ ok: false, message: 'Bağlanamadı' });
+      }
       if (t.status === 'fulfilled') {
         const r = t.value as ReturnType<typeof ansibleApi.awxTemplatesAll> extends Promise<infer U>
           ? U
@@ -243,20 +246,20 @@ export default function AnsibleConfigTab() {
             { key: 'AWX_URL', desc: 'Varsayılan (legacy tek-sunucu) AWX/Tower adresi.' },
             {
               key: 'AWX_USER + AWX_PASSWORD',
-              desc: "AWX_TOKEN tanımlı değilse, token almak için kullanılan servis hesabı — şifre DB'de şifreli saklanır.",
+              desc: "AWX_TOKEN tanımlı değilse, token almak için kullanılan servis hesabı — şifre DB'de şifreli saklanır."
             },
             {
               key: 'AWX_READ_ONLY_TEMPLATE_IDS',
-              desc: "Virgülle ayrılmış template ID listesi — boşsa TÜM template'ler izinli sayılır.",
+              desc: "Virgülle ayrılmış template ID listesi — boşsa TÜM template'ler izinli sayılır."
             },
             {
               key: 'AWX_LOG_FETCH_TEMPLATE_ID',
-              desc: "AI Analist'in uzak log dosyası çekmek için kullandığı template ID'si.",
+              desc: "AI Analist'in uzak log dosyası çekmek için kullandığı template ID'si."
             },
             {
               key: 'TEAMS_LONGJOB_WEBHOOK_URL',
-              desc: "Uzun süren job bildirimi ve otomatik iptal kartı bu Teams webhook'una gider (eşik: TEAMS_LONGJOB_THRESHOLD_MINUTES, varsayılan 30; iptal eşiği Admin ekranından).",
-            },
+              desc: "Uzun süren job bildirimi ve otomatik iptal kartı bu Teams webhook'una gider (eşik: TEAMS_LONGJOB_THRESHOLD_MINUTES, varsayılan 30; iptal eşiği Admin ekranından)."
+            }
           ].map((v) => (
             <li key={v.key} className="flex items-center gap-1.5">
               <span>{v.key}</span>

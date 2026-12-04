@@ -33,6 +33,8 @@ const inventoryDb = require('../../inventory/mssql.cjs');
 const runner = require('../../ansible/runner.cjs');
 const auditMod = require('../../audit/index.cjs');
 const { flatten } = require('../../util/guard-text.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const WSADMIN_PAROLA = sahteSir('Gizli');
 
 // ── SAHTE DUNYA ──────────────────────────────────────────────────────────────
 const ALI = { username: 'ali', role: 'User', groups: [] };
@@ -46,7 +48,7 @@ const INV = [
     env: 'PROD',
     os: 'LINUX',
     was_version: '9.0.5.24',
-    status: 'running',
+    status: 'running'
   },
   {
     app: 'APPX',
@@ -54,7 +56,7 @@ const INV = [
     env: 'PROD',
     os: 'LINUX',
     was_version: '9.0.5.24',
-    status: 'running',
+    status: 'running'
   },
   {
     app: 'APPX',
@@ -62,7 +64,7 @@ const INV = [
     env: 'PROD',
     os: 'AIX',
     was_version: '8.5.5',
-    status: 'running',
+    status: 'running'
   },
   {
     app: 'KISITLI',
@@ -70,7 +72,7 @@ const INV = [
     env: 'TEST',
     os: 'LINUX',
     was_version: '9.0.5',
-    status: 'running',
+    status: 'running'
   },
   {
     app: 'NOAPP',
@@ -78,7 +80,7 @@ const INV = [
     env: 'PROD',
     os: 'LINUX',
     was_version: '9.0.5',
-    status: 'stopped',
+    status: 'stopped'
   },
   ...Array.from({ length: 11 }, (_, i) => ({
     app: 'BUYUK',
@@ -86,8 +88,8 @@ const INV = [
     env: 'TEST',
     os: 'LINUX',
     was_version: '9.0.5',
-    status: 'running',
-  })),
+    status: 'running'
+  }))
 ];
 
 const S = {};
@@ -107,14 +109,14 @@ function reset() {
       id: 101,
       name: 'was-discover',
       playbook: 'bmw_portal/opsx_was/opsx_was_discover.yml',
-      ask_variables: true,
+      ask_variables: true
     },
     {
       id: 102,
       name: 'was-operation',
       playbook: 'bmw_portal/opsx_was/opsx_was_operation.yml',
-      ask_variables: true,
-    },
+      ask_variables: true
+    }
   ];
   S.registry = {
     opsx_was_discover: {
@@ -123,7 +125,7 @@ function reset() {
       awx_template_id: 101,
       awx_server_id: 1,
       playbook_path: 'server/ansible/playbooks/bmw_portal/opsx_was/opsx_was_discover.yml',
-      env_var_name: 'OPSX_WAS_DISCOVER_TEMPLATE_ID',
+      env_var_name: 'OPSX_WAS_DISCOVER_TEMPLATE_ID'
     },
     opsx_was_operation: {
       key_name: 'opsx_was_operation',
@@ -131,8 +133,8 @@ function reset() {
       awx_template_id: 102,
       awx_server_id: 1,
       playbook_path: 'server/ansible/playbooks/bmw_portal/opsx_was/opsx_was_operation.yml',
-      env_var_name: 'OPSX_WAS_OPERATION_TEMPLATE_ID',
-    },
+      env_var_name: 'OPSX_WAS_OPERATION_TEMPLATE_ID'
+    }
   };
 }
 reset();
@@ -157,7 +159,9 @@ const opsKey = (sid, jid) => `${sid}:${jid}`;
 const origQuery = db.query;
 db.query = async (sql, params = []) => {
   const s = String(sql).replace(/\s+/g, ' ').trim();
-  if (S.failDb && S.failDb.test(s)) throw new Error('DB erisilemiyor (test)');
+  if (S.failDb && S.failDb.test(s)) {
+    throw new Error('DB erisilemiyor (test)');
+  }
   if (/FROM ansible_playbook_registry WHERE key_name = \$1/.test(s)) {
     const r = S.registry[params[0]];
     return { rows: r ? [r] : [], rowCount: r ? 1 : 0 };
@@ -165,21 +169,23 @@ db.query = async (sql, params = []) => {
   if (/FROM logx_v2_restrictions r/.test(s)) {
     if (/r\.resource_key = \$2/.test(s)) {
       return {
-        rows: S.restricted.has(params[1]) ? [{ id: 1, username: 'yetkili', group_dn: null }] : [],
+        rows: S.restricted.has(params[1]) ? [{ id: 1, username: 'yetkili', group_dn: null }] : []
       };
     }
     return {
       rows: [...S.restricted].map((k) => ({
         resource_key: k,
         username: 'yetkili',
-        group_dn: null,
-      })),
+        group_dn: null
+      }))
     };
   }
-  if (/logx_v2_restriction_owners/.test(s)) return { rows: [] };
+  if (/logx_v2_restriction_owners/.test(s)) {
+    return { rows: [] };
+  }
   if (
     /^SELECT TOP 1 username FROM ansible_job_history WHERE job_id = \$1 AND awx_server_id = \$2/.test(
-      s,
+      s
     )
   ) {
     const h = S.history.find((x) => x.job_id === params[0] && x.awx_server_id === params[1]);
@@ -187,7 +193,7 @@ db.query = async (sql, params = []) => {
   }
   if (
     /^SELECT TOP 1 params FROM ansible_job_history WHERE job_id = \$1 AND awx_server_id = \$2/.test(
-      s,
+      s
     )
   ) {
     const h = S.history.find((x) => x.job_id === params[0] && x.awx_server_id === params[1]);
@@ -203,13 +209,13 @@ db.query = async (sql, params = []) => {
       job_id,
       status,
       params: p,
-      finished_at: null,
+      finished_at: null
     });
     return { rows: [], rowCount: 1 };
   }
   if (
     /^UPDATE ansible_job_history SET status = \$3, finished_at = COALESCE\(finished_at, GETUTCDATE\(\)\)/.test(
-      s,
+      s
     )
   ) {
     let n = 0;
@@ -229,24 +235,28 @@ db.query = async (sql, params = []) => {
   // opsx_was_ops (islem kaydi + sonuc denetimi isareti)
   if (
     /^INSERT INTO opsx_was_ops \(awx_server_id, awx_job_id, request_id, username, params\) SELECT/.test(
-      s,
+      s
     )
   ) {
     const k = opsKey(params[0], params[1]);
-    if (S.ops.has(k)) return { rows: [], rowCount: 0 };
+    if (S.ops.has(k)) {
+      return { rows: [], rowCount: 0 };
+    }
     S.ops.set(k, {
       awx_server_id: params[0],
       awx_job_id: params[1],
       request_id: params[2],
       username: params[3],
       params: params[4],
-      audited_at: null,
+      audited_at: null
     });
     return { rows: [], rowCount: 1 };
   }
   if (/^INSERT INTO opsx_was_ops \(awx_server_id, awx_job_id, result,/.test(s)) {
     const k = opsKey(params[0], params[1]);
-    if (S.ops.has(k)) return { rows: [], rowCount: 0 };
+    if (S.ops.has(k)) {
+      return { rows: [], rowCount: 0 };
+    }
     S.ops.set(k, {
       awx_server_id: params[0],
       awx_job_id: params[1],
@@ -258,21 +268,22 @@ db.query = async (sql, params = []) => {
       request_id: params[7],
       username: params[8],
       params: params[9],
-      audited_at: Date.now(),
+      audited_at: Date.now()
     });
     return { rows: [], rowCount: 1 };
   }
   if (/^UPDATE opsx_was_ops SET result = \$3/.test(s)) {
     const row = S.ops.get(opsKey(params[0], params[1]));
-    if (!row || (/AND audited_at IS NULL/.test(s) && row.audited_at != null))
+    if (!row || (/AND audited_at IS NULL/.test(s) && row.audited_at != null)) {
       return { rows: [], rowCount: 0 };
+    }
     Object.assign(row, {
       result: params[2],
       before_state: params[3],
       after_state: params[4],
       awx_status: params[5],
       awx_finished: params[6],
-      audited_at: Date.now(),
+      audited_at: Date.now()
     });
     return { rows: [], rowCount: 1 };
   }
@@ -289,14 +300,20 @@ db.query = async (sql, params = []) => {
     return { rows: [...S.locks.values()].filter((r) => r.held && r.awx_job_id != null) };
   }
   if (/^IF NOT EXISTS \(SELECT 1 FROM opsx_was_locks WHERE lock_key = \$1\)/.test(s)) {
-    if (!S.locks.has(params[0])) S.locks.set(params[0], { held: 0 });
+    if (!S.locks.has(params[0])) {
+      S.locks.set(params[0], { held: 0 });
+    }
     return { rows: [], rowCount: 1 };
   }
   if (/^UPDATE opsx_was_locks SET held = 1/.test(s)) {
     const row = S.locks.get(params[0]);
-    if (!row) return { rows: [], rowCount: 0 };
+    if (!row) {
+      return { rows: [], rowCount: 0 };
+    }
     const free = !row.held || row.locked_until == null || row.locked_until < Date.now();
-    if (CAS_GUARD.test(s) && !free) return { rows: [], rowCount: 0 };
+    if (CAS_GUARD.test(s) && !free) {
+      return { rows: [], rowCount: 0 };
+    }
     Object.assign(row, {
       held: 1,
       holder: params[1],
@@ -304,7 +321,7 @@ db.query = async (sql, params = []) => {
       target_desc: params[3],
       locked_until: Date.now() + Number(params[4]) * 60000,
       awx_server_id: null,
-      awx_job_id: null,
+      awx_job_id: null
     });
     return { rows: [], rowCount: 1 };
   }
@@ -314,7 +331,7 @@ db.query = async (sql, params = []) => {
   }
   if (
     /^UPDATE opsx_was_locks SET held = 0, updated_at = GETUTCDATE\(\).* WHERE lock_key = \$1 AND lock_id = \$2 AND held = 1/.test(
-      s,
+      s
     )
   ) {
     const row = S.locks.get(params[0]);
@@ -348,7 +365,7 @@ db.query = async (sql, params = []) => {
   if (/^SELECT TOP 1 holder, target_desc, awx_job_id, locked_until FROM opsx_was_locks/.test(s)) {
     const row = S.locks.get(params[0]);
     return {
-      rows: row && row.held && row.locked_until > Date.now() ? [{ ...row }] : [],
+      rows: row && row.held && row.locked_until > Date.now() ? [{ ...row }] : []
     };
   }
   throw new Error(`beklenmeyen sorgu: ${s.slice(0, 140)}`);
@@ -356,7 +373,9 @@ db.query = async (sql, params = []) => {
 
 const origPool = inventoryDb.getPool;
 inventoryDb.getPool = async () => {
-  if (S.poolDown) return null;
+  if (S.poolDown) {
+    return null;
+  }
   return {
     request: () => {
       const inputs = {};
@@ -376,9 +395,9 @@ inventoryDb.getPool = async () => {
             return { recordset: INV.filter((r) => r.app === inputs.app) };
           }
           throw new Error(`beklenmeyen envanter sorgusu: ${sql}`);
-        },
+        }
       };
-    },
+    }
   };
 };
 
@@ -388,7 +407,7 @@ const orig = {
   output: runner.getJobOutputOnServer,
   servers: runner.getServers,
   templates: runner.listTemplatesForServer,
-  audit: auditMod.auditPortal,
+  audit: auditMod.auditPortal
 };
 runner.launchJobOnServer = async (serverId, templateId, extraVars, limit, requester) => {
   const jobId = ++S.nextJobId;
@@ -398,18 +417,20 @@ runner.launchJobOnServer = async (serverId, templateId, extraVars, limit, reques
 };
 runner.getJobStatusOnServer = async (sid, jid) => {
   const j = S.jobs.get(jobKey(sid, jid));
-  if (!j) throw Object.assign(new Error('AWX job yok'), { status: 404 });
+  if (!j) {
+    throw Object.assign(new Error('AWX job yok'), { status: 404 });
+  }
   return {
     jobId: jid,
     status: j.status,
     started: j.started,
     finished: j.finished,
     playbook: j.playbook,
-    artifacts: j.artifacts || {},
+    artifacts: j.artifacts || {}
   };
 };
 runner.getJobOutputOnServer = async () => ({
-  output: 'TASK [x] cmd: wsadmin -password Gizli123 bitti',
+  output: `TASK [x] cmd: wsadmin -password ${WSADMIN_PAROLA} bitti`
 });
 runner.getServers = () => [{ id: 1, url: 'https://awx.test' }];
 runner.listTemplatesForServer = async () => S.templates;
@@ -423,7 +444,9 @@ before(async () => {
   const app = express();
   app.use((req, _res, next) => {
     const u = req.headers['x-test-user'];
-    if (u) req.session = { user: JSON.parse(String(u)) };
+    if (u) {
+      req.session = { user: JSON.parse(String(u)) };
+    }
     next();
   });
   const requireAuth = (req, res, next) =>
@@ -460,8 +483,8 @@ function istek(method, url, user, body) {
           ...(user ? { 'x-test-user': JSON.stringify(user) } : {}),
           ...(data
             ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(data) }
-            : {}),
-        },
+            : {})
+        }
       },
       (res) => {
         let b = '';
@@ -475,10 +498,12 @@ function istek(method, url, user, body) {
           }
           resolve({ status: res.statusCode, body: json, raw: b });
         });
-      },
+      }
     );
     req.on('error', reject);
-    if (data) req.write(data);
+    if (data) {
+      req.write(data);
+    }
     req.end();
   });
 }
@@ -505,12 +530,12 @@ function kesifSonucu(mut) {
                 state: 'RUNNING',
                 pids: 1,
                 ss: 'UP',
-                reason: '',
+                reason: ''
               },
-              { server: 'GIZLIAPP', cluster: '', state: 'RUNNING', pids: 1, ss: 'UP', reason: '' },
-            ],
-          },
-        ],
+              { server: 'GIZLIAPP', cluster: '', state: 'RUNNING', pids: 1, ss: 'UP', reason: '' }
+            ]
+          }
+        ]
       },
       {
         host: 'ORWASP02',
@@ -529,15 +554,17 @@ function kesifSonucu(mut) {
                 state: 'RUNNING',
                 pids: 1,
                 ss: 'UP',
-                reason: '',
-              },
-            ],
-          },
-        ],
-      },
-    ],
+                reason: ''
+              }
+            ]
+          }
+        ]
+      }
+    ]
   };
-  if (mut) mut(r);
+  if (mut) {
+    mut(r);
+  }
   return r;
 }
 
@@ -550,12 +577,12 @@ async function kesifYap(
     sonuc = kesifSonucu(),
     onceMs = 60_000,
     status = 'successful',
-    playbook,
-  } = {},
+    playbook
+  } = {}
 ) {
   const r = await istek('POST', '/api/opsx/was/discover', user, {
     app,
-    ...(hosts ? { hosts } : {}),
+    ...(hosts ? { hosts } : {})
   });
   assert.equal(r.status, 200, `kesif baslatilamadi: ${r.raw}`);
   const j = S.jobs.get(jobKey(r.body.awxServerId, r.body.jobId));
@@ -579,7 +606,7 @@ function govde(k, over = {}) {
     confirmed: true,
     confirmText: 'APPX',
     ...k,
-    ...over,
+    ...over
   };
 }
 
@@ -594,7 +621,7 @@ test('W1 onay kutusu ve JVM adinin elle yazilmasi zorunlu', async () => {
     { confirmed: 'true' },
     { confirmText: undefined },
     { confirmText: 'appx' },
-    { confirmText: 'APPX2' },
+    { confirmText: 'APPX2' }
   ]) {
     const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k, over));
     assert.equal(r.status, 400, `${JSON.stringify(over)} -> ${r.status} ${r.raw}`);
@@ -609,7 +636,7 @@ test('W2 dizi halinde host ya da coklu hedef reddedilir (toplu islem yok)', asyn
     { host: ['ORWASP01', 'ORWASP02'] },
     { hosts: ['ORWASP01'] },
     { targets: [{ host: 'ORWASP01' }] },
-    { server: ['APPX'] },
+    { server: ['APPX'] }
   ]) {
     const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k, over));
     assert.equal(r.status, 400, `${JSON.stringify(over)} -> ${r.status} ${r.raw}`);
@@ -643,19 +670,19 @@ test('W5 olculemeyen / coklu surec / kimliksiz / tutarsiz hedefte 409, is acilma
     // Playbook STOPPED dedi ama surec var: tablo (3) ile celisir -> OLCULEMEDI.
     ['tutarsiz', (s) => Object.assign(s, { state: 'STOPPED', pids: 1, ss: 'ULASILAMIYOR' })],
     // Bilinmeyen durum adi -> OLCULEMEDI (asla STOPPED degil).
-    ['bilinmeyen', (s) => Object.assign(s, { state: 'DURDU', pids: 0, ss: 'ULASILAMIYOR' })],
+    ['bilinmeyen', (s) => Object.assign(s, { state: 'DURDU', pids: 0, ss: 'ULASILAMIYOR' })]
   ];
   for (const [ad, mut] of durumlar) {
     reset();
     const k = await kesifYap(ALI, {
-      sonuc: kesifSonucu((x) => mut(x.hosts[0].profiles[0].servers[0])),
+      sonuc: kesifSonucu((x) => mut(x.hosts[0].profiles[0].servers[0]))
     });
     for (const operation of ['restart', 'stop', 'start']) {
       const r = await istek(
         'POST',
         '/api/opsx/was/run',
         ALI,
-        govde(k, { operation, ackWarnings: true }),
+        govde(k, { operation, ackWarnings: true })
       );
       assert.equal(r.status, 409, `${ad}/${operation}: ${r.status} ${r.raw}`);
     }
@@ -664,7 +691,7 @@ test('W5 olculemeyen / coklu surec / kimliksiz / tutarsiz hedefte 409, is acilma
   // Kimlik yok: olcum RUNNING olsa bile islem YAPILMAZ (K2-a).
   reset();
   const k = await kesifYap(ALI, {
-    sonuc: kesifSonucu((x) => (x.hosts[0].profiles[0].kimlik = 'yok')),
+    sonuc: kesifSonucu((x) => (x.hosts[0].profiles[0].kimlik = 'yok'))
   });
   const r = await istek('POST', '/api/opsx/was/run', ALI, govde(k, { ackWarnings: true }));
   assert.equal(r.status, 409, r.raw);
@@ -672,7 +699,7 @@ test('W5 olculemeyen / coklu surec / kimliksiz / tutarsiz hedefte 409, is acilma
   // Host olculemedi: altindaki JVM RUNNING bildirilse de 409.
   reset();
   const k2 = await kesifYap(ALI, {
-    sonuc: kesifSonucu((x) => (x.hosts[0].overall = 'olculemedi')),
+    sonuc: kesifSonucu((x) => (x.hosts[0].overall = 'olculemedi'))
   });
   const r2 = await istek('POST', '/api/opsx/was/run', ALI, govde(k2, { ackWarnings: true }));
   assert.equal(r2.status, 409, r2.raw);
@@ -694,7 +721,7 @@ test('W6 kilit: ayni uygulamanin baska hostunda is surerken 409; is bitince kili
     'POST',
     '/api/opsx/was/run',
     VELI,
-    govde(kVeli, { host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' }),
+    govde(kVeli, { host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' })
   );
   assert.equal(r.status, 409, r.raw);
   assert.equal(r.body.lock?.scope, 'app', 'uygulama kilidi raporlanmadi');
@@ -710,14 +737,14 @@ test('W6 kilit: ayni uygulamanin baska hostunda is surerken 409; is bitince kili
     'POST',
     '/api/opsx/was/run',
     VELI,
-    govde(kVeli, { host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' }),
+    govde(kVeli, { host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' })
   );
   assert.equal(r.status, 409, r.raw);
   assert.equal(r.body.code, 'kesif_eski', r.raw);
   assert.equal(
     S.locks.get('A|APPX').last_op_finished_at,
     ilkIs.finished,
-    'son islem zamani kaydedilmedi',
+    'son islem zamani kaydedilmedi'
   );
   assert.equal(S.locks.get('A|APPX').held, 0, 'reddedilen istek uygulama kilidini tutuyor');
   // ALI'nin isinden SONRA baslayan taze kesifle gecer.
@@ -726,7 +753,7 @@ test('W6 kilit: ayni uygulamanin baska hostunda is surerken 409; is bitince kili
     'POST',
     '/api/opsx/was/run',
     VELI,
-    govde(kTaze, { host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' }),
+    govde(kTaze, { host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' })
   );
   assert.equal(r.status, 200, r.raw);
   // Hicbir kilit satiri SILINMEDI.
@@ -764,8 +791,8 @@ test('W8 kisitli uygulama: User 403 (hosts/discover/run), Admin gecer', async ()
     ALI,
     govde(
       { discoverJobId: 1, discoverServerId: 1 },
-      { app: 'KISITLI', server: 'KISITLI', confirmText: 'KISITLI' },
-    ),
+      { app: 'KISITLI', server: 'KISITLI', confirmText: 'KISITLI' }
+    )
   );
   assert.equal(r.status, 403, r.raw);
   assert.equal(S.launches.length, 0);
@@ -791,20 +818,20 @@ test('W8 kisitli uygulama: User 403 (hosts/discover/run), Admin gecer', async ()
                 state: 'STOPPED',
                 pids: 0,
                 ss: 'ULASILAMIYOR',
-                reason: '',
-              },
-            ],
-          },
-        ],
-      },
-    ],
+                reason: ''
+              }
+            ]
+          }
+        ]
+      }
+    ]
   };
   const k = await kesifYap(ADMIN, { app: 'KISITLI', sonuc });
   r = await istek(
     'POST',
     '/api/opsx/was/run',
     ADMIN,
-    govde(k, { app: 'KISITLI', server: 'KISITLI', confirmText: 'KISITLI', operation: 'start' }),
+    govde(k, { app: 'KISITLI', server: 'KISITLI', confirmText: 'KISITLI', operation: 'start' })
   );
   assert.equal(r.status, 200, r.raw);
 });
@@ -823,7 +850,7 @@ test('W9 JVM adi uygulamayla birebir ayni olmali', async () => {
     'POST',
     '/api/opsx/was/run',
     ALI,
-    govde(k, { server: 'GIZLIAPP', confirmText: 'GIZLIAPP' }),
+    govde(k, { server: 'GIZLIAPP', confirmText: 'GIZLIAPP' })
   );
   assert.equal(r.status, 400, r.raw);
   assert.equal(islemLaunchlari().length, 0);
@@ -850,8 +877,8 @@ test('W11 islem-durum kapisi: STOPPED -> yalniz start, RUNNING -> stop/restart',
     Object.assign(x.hosts[0].profiles[0].servers[0], {
       state: 'STOPPED',
       pids: 0,
-      ss: 'ULASILAMIYOR',
-    }),
+      ss: 'ULASILAMIYOR'
+    })
   );
   let k = await kesifYap(ALI, { sonuc: stopped });
   for (const operation of ['stop', 'restart']) {
@@ -859,7 +886,7 @@ test('W11 islem-durum kapisi: STOPPED -> yalniz start, RUNNING -> stop/restart',
       'POST',
       '/api/opsx/was/run',
       ALI,
-      govde(k, { operation, ackWarnings: true }),
+      govde(k, { operation, ackWarnings: true })
     );
     assert.equal(r.status, 409, `${operation}: ${r.raw}`);
   }
@@ -876,28 +903,28 @@ test('W12 ASKIDA ve SON_CALISAN uyarilari onaysiz gecmez', async () => {
     Object.assign(x.hosts[0].profiles[0].servers[0], {
       state: 'ASKIDA',
       pids: 1,
-      ss: 'ULASILAMIYOR',
-    }),
+      ss: 'ULASILAMIYOR'
+    })
   );
   let k = await kesifYap(ALI, { sonuc: askida });
   let r = await istek('POST', '/api/opsx/was/run', ALI, govde(k, { operation: 'stop' }));
   assert.equal(r.status, 409, r.raw);
   assert.ok(
     r.body.warnings.some((w) => w.code === 'ASKIDA'),
-    r.raw,
+    r.raw
   );
   r = await istek(
     'POST',
     '/api/opsx/was/run',
     ALI,
-    govde(k, { operation: 'start', ackWarnings: true }),
+    govde(k, { operation: 'start', ackWarnings: true })
   );
   assert.equal(r.status, 409, 'ASKIDA iken start izinli degil');
   r = await istek(
     'POST',
     '/api/opsx/was/run',
     ALI,
-    govde(k, { operation: 'stop', ackWarnings: true }),
+    govde(k, { operation: 'stop', ackWarnings: true })
   );
   assert.equal(r.status, 200, r.raw);
 
@@ -907,15 +934,15 @@ test('W12 ASKIDA ve SON_CALISAN uyarilari onaysiz gecmez', async () => {
     Object.assign(x.hosts[1].profiles[0].servers[0], {
       state: 'STOPPED',
       pids: 0,
-      ss: 'ULASILAMIYOR',
-    }),
+      ss: 'ULASILAMIYOR'
+    })
   );
   k = await kesifYap(ALI, { sonuc: son });
   r = await istek('POST', '/api/opsx/was/run', ALI, govde(k, { operation: 'stop' }));
   assert.equal(r.status, 409, r.raw);
   assert.ok(
     r.body.warnings.some((w) => w.code === 'SON_CALISAN'),
-    r.raw,
+    r.raw
   );
   // Ikisi de calisirken uyari YOK, onaysiz gecer.
   reset();
@@ -930,7 +957,7 @@ test('W13 basarili akis: extra_vars sozlesmesi, gecmis, baslatma denetimi, kilit
     'POST',
     '/api/opsx/was/run',
     ALI,
-    govde(k, { operation: 'stop', host: 'orwasp01' }),
+    govde(k, { operation: 'stop', host: 'orwasp01' })
   );
   assert.equal(r.status, 200, r.raw);
   const l = islemLaunchlari()[0];
@@ -944,7 +971,7 @@ test('W13 basarili akis: extra_vars sozlesmesi, gecmis, baslatma denetimi, kilit
     'was_cell',
     'was_node',
     'was_profile',
-    'was_server',
+    'was_server'
   ]);
   assert.equal(l.extraVars.target_host, 'ORWASP01');
   assert.equal(typeof l.extraVars.target_host, 'string');
@@ -967,7 +994,7 @@ test('W13 basarili akis: extra_vars sozlesmesi, gecmis, baslatma denetimi, kilit
   const op = S.ops.get(opsKey(r.body.awxServerId, r.body.jobId));
   assert.ok(
     op && op.username === 'ali' && op.audited_at == null,
-    'islem kaydi (opsx_was_ops) yazilmadi',
+    'islem kaydi (opsx_was_ops) yazilmadi'
   );
   assert.equal(JSON.parse(op.params).request_id, r.body.requestId);
 });
@@ -990,7 +1017,7 @@ test('W14 islem durum ucu: sahiplik fail-closed, Admin gorur, terminalde kilit b
   r = await istek('GET', url, ALI);
   assert.equal(r.status, 200, r.raw);
   assert.equal(r.body.status, 'pending');
-  assert.doesNotMatch(r.body.output, /Gizli123/, 'parola maskelenmedi');
+  assert.ok(!r.body.output.includes(WSADMIN_PAROLA), 'parola maskelenmedi');
 
   const job = S.jobs.get(jobKey(run.body.awxServerId, run.body.jobId));
   job.status = 'successful';
@@ -1007,10 +1034,10 @@ test('W14 islem durum ucu: sahiplik fail-closed, Admin gorur, terminalde kilit b
       result: 'OK',
       steps: [
         { step: 'stop', status: 'OK', msg: 'durdu' },
-        { step: 'start', status: 'OK', msg: 'basladi' },
+        { step: 'start', status: 'OK', msg: 'basladi' }
       ],
-      line: 'RESULT\trestart\tOK\tRUNNING\tRUNNING\ttamam',
-    },
+      line: 'RESULT\trestart\tOK\tRUNNING\tRUNNING\ttamam'
+    }
   };
   r = await istek('GET', url, ADMIN);
   assert.equal(r.status, 200, r.raw);
@@ -1049,7 +1076,7 @@ test('W15 sonuc yoksa ya da tanimsizsa OLCULEMEDI (gercek durum bilinmiyor)', as
   r = await istek(
     'GET',
     `/api/opsx/was/run/${run2.body.awxServerId}/${run2.body.jobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(r.body.result.result, 'OLCULEMEDI');
   assert.equal(r.body.result.after, 'OLCULEMEDI', 'bilinmeyen son durum STOPPED/bos sayildi');
@@ -1062,7 +1089,7 @@ test('W16 kesif kurallari: en cok 10 host, AIX/NOAPP yok, envanter yoksa 503, li
     app: 'BUYUK',
     hosts: INV.filter((x) => x.app === 'BUYUK')
       .slice(0, 10)
-      .map((x) => x.host),
+      .map((x) => x.host)
   });
   assert.equal(r.status, 200, r.raw);
   r = await istek('POST', '/api/opsx/was/discover', ALI, { app: 'APPX', hosts: ['ORWASA01'] });
@@ -1075,7 +1102,7 @@ test('W16 kesif kurallari: en cok 10 host, AIX/NOAPP yok, envanter yoksa 503, li
   assert.equal(
     l.extraVars.target_hosts,
     'ORWASP01,ORWASP02',
-    'AIX host kesfe girdi ya da bicim bozuk',
+    'AIX host kesfe girdi ya da bicim bozuk'
   );
   // Suzgec = uygulama (JVM) adi: cok JVM'li hostta hedef JVM butce dolmadan olculur.
   assert.equal(l.extraVars.was_server_filter, 'APPX', 'kesif was_server_filter gondermiyor');
@@ -1113,7 +1140,7 @@ test('W19 kesif durumu: erisilemeyen host dusmez, baska uygulamanin JVM adi sizm
   const r = await istek(
     'GET',
     `/api/opsx/was/discover/${k.discoverServerId}/${k.discoverJobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(r.status, 200, r.raw);
   const h2 = r.body.hosts.find((h) => h.host === 'ORWASP02');
@@ -1125,7 +1152,7 @@ test('W19 kesif durumu: erisilemeyen host dusmez, baska uygulamanin JVM adi sizm
   const r2 = await istek(
     'GET',
     `/api/opsx/was/discover/${k.discoverServerId}/${k.discoverJobId}/status`,
-    VELI,
+    VELI
   );
   assert.equal(r2.status, 403, r2.raw);
 });
@@ -1168,22 +1195,22 @@ test('W22 durum uclari is TIPINI ayirir (kesif / islem / baska modul), Admin dah
   let r = await istek(
     'GET',
     `/api/opsx/was/run/${k.discoverServerId}/${k.discoverJobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(r.status, 404, `kesif isi islem ucundan okundu: ${r.raw}`);
   assert.equal(
     S.audits.filter((a) => a.action === 'opsx_was_result').length,
     0,
-    'kesif isine sonuc denetimi yazildi',
+    'kesif isine sonuc denetimi yazildi'
   );
   assert.ok(
     S.history.every((h) => h.finished_at == null),
-    'kesif kaydi islem sonucu gibi kapatildi',
+    'kesif kaydi islem sonucu gibi kapatildi'
   );
   r = await istek(
     'GET',
     `/api/opsx/was/run/${k.discoverServerId}/${k.discoverJobId}/status`,
-    ADMIN,
+    ADMIN
   );
   assert.equal(r.status, 404, `Admin tip kontrolunden muaf olmamali: ${r.raw}`);
 
@@ -1192,7 +1219,7 @@ test('W22 durum uclari is TIPINI ayirir (kesif / islem / baska modul), Admin dah
   r = await istek(
     'GET',
     `/api/opsx/was/discover/${ilk.body.awxServerId}/${ilk.body.jobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(r.status, 404, `islem isi kesif ucundan okundu: ${r.raw}`);
 
@@ -1204,7 +1231,7 @@ test('W22 durum uclari is TIPINI ayirir (kesif / islem / baska modul), Admin dah
     job_id: 4242,
     status: 'pending',
     params: JSON.stringify({ platform: 'legacy', application: 'APPX' }),
-    finished_at: null,
+    finished_at: null
   });
   S.jobs.set(jobKey(1, 4242), { status: 'successful', artifacts: {} });
   r = await istek('GET', '/api/opsx/was/run/1/4242/status', ALI);
@@ -1238,8 +1265,8 @@ const stopOk = (run, host, cell, node, extra = {}) => ({
     result: 'OK',
     steps: [],
     line: 'RESULT\tstop\tOK\tRUNNING\tSTOPPED\tok',
-    ...extra,
-  },
+    ...extra
+  }
 });
 const sonucDenetimleri = () => S.audits.filter((x) => x.action === 'opsx_was_result');
 const DIGER = { host: 'ORWASP02', cell: 'CELL02', node: 'NODE02' };
@@ -1258,7 +1285,7 @@ test('W23 durum yoklamasi is BITMEDEN kilidi birakmaz (LB cifti korumasi)', asyn
     assert.equal(
       S.locks.get('T|ORWASP01|CELL01|NODE01|APPX').held,
       1,
-      `${st} yoklamasinda hedef kilidi birakildi`,
+      `${st} yoklamasinda hedef kilidi birakildi`
     );
   }
   assert.equal(sonucDenetimleri().length, 0, 'bitmemis ise sonuc denetimi yazildi');
@@ -1266,7 +1293,7 @@ test('W23 durum yoklamasi is BITMEDEN kilidi birakmaz (LB cifti korumasi)', asyn
     'POST',
     '/api/opsx/was/run',
     VELI,
-    govde(kV, { operation: 'stop', ...DIGER }),
+    govde(kV, { operation: 'stop', ...DIGER })
   );
   assert.equal(iki.status, 409, iki.raw);
   assert.equal(iki.body.lock?.scope, 'app', iki.raw);
@@ -1281,14 +1308,14 @@ test('W24 durum uclari: uygulama sonradan kisitlanirsa sahibi de okuyamaz, Admin
   assert.equal(
     (await istek('GET', url, ALI)).status,
     403,
-    'kisitli uygulamanin islem sonucu sahibine gorundu',
+    'kisitli uygulamanin islem sonucu sahibine gorundu'
   );
   assert.equal((await istek('GET', url, ADMIN)).status, 200, 'Admin kisittan muaf olmali');
   const dUrl = `/api/opsx/was/discover/${k.discoverServerId}/${k.discoverJobId}/status`;
   assert.equal(
     (await istek('GET', dUrl, ALI)).status,
     403,
-    'kisitli uygulamanin kesfi sahibine gorundu',
+    'kisitli uygulamanin kesfi sahibine gorundu'
   );
 });
 
@@ -1303,7 +1330,7 @@ test('W25 kesif baglama: baska uygulamanin kesfi 400, taranmamis host 409, islem
       state: 'RUNNING',
       pids: 1,
       ss: 'UP',
-      reason: '',
+      reason: ''
     });
   S.restricted.delete('KISITLI');
   let r = await istek(
@@ -1315,8 +1342,8 @@ test('W25 kesif baglama: baska uygulamanin kesfi 400, taranmamis host 409, islem
       server: 'KISITLI',
       confirmText: 'KISITLI',
       operation: 'stop',
-      ackWarnings: true,
-    }),
+      ackWarnings: true
+    })
   );
   assert.equal(r.status, 400, `baska uygulamanin kesfi kabul edildi: ${r.raw}`);
   assert.match(r.body.message, /başka bir uygulama/);
@@ -1337,7 +1364,7 @@ test('W25 kesif baglama: baska uygulamanin kesfi 400, taranmamis host 409, islem
     status: 'successful',
     finished: new Date().toISOString(),
     playbook: undefined,
-    artifacts: { opsx_was_discover_result: kesifSonucu() },
+    artifacts: { opsx_was_discover_result: kesifSonucu() }
   });
   r = await istek(
     'POST',
@@ -1345,8 +1372,8 @@ test('W25 kesif baglama: baska uygulamanin kesfi 400, taranmamis host 409, islem
     ALI,
     govde(
       { discoverJobId: op.body.jobId, discoverServerId: op.body.awxServerId },
-      { operation: 'stop', ...DIGER },
-    ),
+      { operation: 'stop', ...DIGER }
+    )
   );
   assert.equal(r.status, 400, `islem isi kesif diye kabul edildi: ${r.raw}`);
   assert.match(r.body.message, /keşfi değil/);
@@ -1361,21 +1388,21 @@ test('W26 LB cifti: ilk islem bittikten sonra ESKI kesifle ikinci host 409 kesif
   const st = await istek(
     'GET',
     `/api/opsx/was/run/${ilk.body.awxServerId}/${ilk.body.jobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(st.body.result.after, 'STOPPED', st.raw);
   assert.equal(S.locks.get('A|APPX').held, 0);
   assert.equal(
     S.locks.get('A|APPX').last_op_finished_at,
     job.finished,
-    'son islem zamani kilitle birlikte yazilmadi',
+    'son islem zamani kilitle birlikte yazilmadi'
   );
   // VELI'nin kesfi ALI'nin isinden ONCE: 01'i "calisiyor" gosterir -> SON_CALISAN sorulmazdi.
   let r = await istek(
     'POST',
     '/api/opsx/was/run',
     VELI,
-    govde(kVeli, { operation: 'stop', ...DIGER }),
+    govde(kVeli, { operation: 'stop', ...DIGER })
   );
   assert.equal(r.status, 409, `bayat kesifle ikinci host durduruldu: ${r.raw}`);
   assert.equal(r.body.code, 'kesif_eski');
@@ -1391,22 +1418,22 @@ test('W26 LB cifti: ilk islem bittikten sonra ESKI kesifle ikinci host 409 kesif
       Object.assign(x.hosts[0].profiles[0].servers[0], {
         state: 'STOPPED',
         pids: 0,
-        ss: 'ULASILAMIYOR',
-      }),
-    ),
+        ss: 'ULASILAMIYOR'
+      })
+    )
   });
   r = await istek('POST', '/api/opsx/was/run', VELI, govde(taze, { operation: 'stop', ...DIGER }));
   assert.equal(r.status, 409, r.raw);
   assert.equal(r.body.code, 'uyari_onayi');
   assert.ok(
     r.body.warnings.some((w) => w.code === 'SON_CALISAN'),
-    r.raw,
+    r.raw
   );
   r = await istek(
     'POST',
     '/api/opsx/was/run',
     VELI,
-    govde(taze, { operation: 'stop', ackWarnings: true, ...DIGER }),
+    govde(taze, { operation: 'stop', ackWarnings: true, ...DIGER })
   );
   assert.equal(r.status, 200, r.raw);
 });
@@ -1424,7 +1451,7 @@ test('W27 sonuc denetimi genel ucun gecmisi sonlandirmasindan BAGIMSIZ ve TEK se
   assert.equal(
     sonucDenetimleri().length,
     1,
-    'genel uc gecmisi sonlandirinca sonuc denetimi HIC yazilmadi',
+    'genel uc gecmisi sonlandirinca sonuc denetimi HIC yazilmadi'
   );
   assert.equal(sonucDenetimleri()[0].username, 'ali');
   r = await istek('GET', url, ADMIN);
@@ -1432,7 +1459,7 @@ test('W27 sonuc denetimi genel ucun gecmisi sonlandirmasindan BAGIMSIZ ve TEK se
   assert.equal(sonucDenetimleri().length, 1, 'sonuc denetimi tekrarlandi');
   assert.ok(
     S.ops.get(opsKey(run.body.awxServerId, run.body.jobId)).audited_at,
-    'islem kaydi isaretlenmedi',
+    'islem kaydi isaretlenmedi'
   );
 });
 
@@ -1458,7 +1485,7 @@ test('W28 uzlastirici: sekme kapaliyken sonuc denetimi yazilir, kilit bitis zama
   const r = await istek(
     'GET',
     `/api/opsx/was/run/${run.body.awxServerId}/${run.body.jobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(r.body.result.result, 'OK', r.raw);
   await reconcileTick();
@@ -1474,7 +1501,7 @@ test('W29 gecmis yazimi basarisiz: sahip islem kaydindan bulunur; ikisi de yazil
   assert.equal(run.body.historyWritten, true, 'islem kaydi yazildigi halde historyWritten false');
   assert.ok(
     JSON.parse(S.audits.find((x) => x.action === 'opsx_was_operation').detail).historyMissing,
-    'denetimde historyMissing yok',
+    'denetimde historyMissing yok'
   );
   bitir(run, stopOk(run, 'ORWASP01', 'CELL01', 'NODE01'));
   const url = `/api/opsx/was/run/${run.body.awxServerId}/${run.body.jobId}/status`;
@@ -1504,7 +1531,7 @@ test('W30 yayinlanan sonuc baska istege aitse OLCULEMEDI (basarili sayilmaz)', a
   const r = await istek(
     'GET',
     `/api/opsx/was/run/${run.body.awxServerId}/${run.body.jobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(r.body.result.result, 'OLCULEMEDI', r.raw);
   assert.equal(r.body.result.after, '', 'baska istegin sonrasi gosterildi');
@@ -1518,7 +1545,7 @@ test('W30 yayinlanan sonuc baska istege aitse OLCULEMEDI (basarili sayilmaz)', a
   const r2 = await istek(
     'GET',
     `/api/opsx/was/run/${run2.body.awxServerId}/${run2.body.jobId}/status`,
-    ALI,
+    ALI
   );
   assert.equal(r2.body.result.result, 'OLCULEMEDI', r2.raw);
 });
@@ -1528,8 +1555,8 @@ test('W31 uyari onayi YALNIZ boolean true', async () => {
     Object.assign(x.hosts[0].profiles[0].servers[0], {
       state: 'ASKIDA',
       pids: 1,
-      ss: 'ULASILAMIYOR',
-    }),
+      ss: 'ULASILAMIYOR'
+    })
   );
   const k = await kesifYap(ALI, { sonuc: askida });
   for (const ackWarnings of ['true', 1, 'evet']) {
@@ -1537,12 +1564,12 @@ test('W31 uyari onayi YALNIZ boolean true', async () => {
       'POST',
       '/api/opsx/was/run',
       ALI,
-      govde(k, { operation: 'stop', ackWarnings }),
+      govde(k, { operation: 'stop', ackWarnings })
     );
     assert.equal(
       r.status,
       409,
-      `ackWarnings=${JSON.stringify(ackWarnings)} onay sayildi: ${r.raw}`,
+      `ackWarnings=${JSON.stringify(ackWarnings)} onay sayildi: ${r.raw}`
     );
   }
   assert.equal(islemLaunchlari().length, 0);
@@ -1571,7 +1598,7 @@ test('WS2 registry anahtarlari, seed satirlari ve paths ayni sozlesmeyi soyluyor
   const setup = flatten(read('db/mssql-setup.cjs'));
   for (const [key, env, file] of [
     ['opsx_was_discover', 'OPSX_WAS_DISCOVER_TEMPLATE_ID', EXPECTED_PLAYBOOK.discover],
-    ['opsx_was_operation', 'OPSX_WAS_OPERATION_TEMPLATE_ID', EXPECTED_PLAYBOOK.operation],
+    ['opsx_was_operation', 'OPSX_WAS_OPERATION_TEMPLATE_ID', EXPECTED_PLAYBOOK.operation]
   ]) {
     const i = setup.indexOf(`key_name: '${key}'`);
     assert.ok(i > 0, `${key} seed satiri yok`);
@@ -1579,26 +1606,26 @@ test('WS2 registry anahtarlari, seed satirlari ve paths ayni sozlesmeyi soyluyor
     assert.match(
       blok,
       new RegExp(
-        `playbook_path: 'server/ansible/playbooks/bmw_portal/opsx_was/${file.replace('.', '\\.')}'`,
-      ),
+        `playbook_path: 'server/ansible/playbooks/bmw_portal/opsx_was/${file.replace('.', '\\.')}'`
+      )
     );
     assert.match(blok, new RegExp(`env_var_name: '${env}'`));
   }
   assert.match(setup, /name: 'opsx_was_locks'/);
   assert.match(
     setup,
-    /CREATE TABLE opsx_was_locks \( .*lock_key NVARCHAR\(450\) NOT NULL.*UNIQUE\(lock_key\) \)/,
+    /CREATE TABLE opsx_was_locks \( .*lock_key NVARCHAR\(450\) NOT NULL.*UNIQUE\(lock_key\) \)/
   );
   // Bayat kesif kurali (W26) ve sonuc denetimi isareti / uzlastirici (W27-W29) semasi.
   assert.match(setup, /CREATE TABLE opsx_was_locks \( .*last_op_finished_at NVARCHAR\(40\) NULL/);
   assert.match(
     setup,
-    /table: 'opsx_was_locks', col: 'last_op_finished_at', sql: `ALTER TABLE opsx_was_locks ADD last_op_finished_at NVARCHAR\(40\) NULL`/,
+    /table: 'opsx_was_locks', col: 'last_op_finished_at', sql: `ALTER TABLE opsx_was_locks ADD last_op_finished_at NVARCHAR\(40\) NULL`/
   );
   assert.match(setup, /name: 'opsx_was_ops'/);
   assert.match(
     setup,
-    /CREATE TABLE opsx_was_ops \( .*audited_at DATETIME2 NULL.*UNIQUE\(awx_server_id, awx_job_id\) \)/,
+    /CREATE TABLE opsx_was_ops \( .*audited_at DATETIME2 NULL.*UNIQUE\(awx_server_id, awx_job_id\) \)/
   );
   // opsx_legacy_operation artik WAS demiyor
   const j = setup.indexOf("key_name: 'opsx_legacy_operation'");

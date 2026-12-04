@@ -30,7 +30,7 @@ import {
   PowerIcon,
   BoltIcon,
   DocumentTextIcon,
-  ServerStackIcon,
+  ServerStackIcon
 } from '@heroicons/react/24/outline';
 import {
   cryptoHubApi,
@@ -38,7 +38,7 @@ import {
   type CryptoEnvOption,
   type CryptoOverview,
   type CryptoComponent,
-  type CryptoActionDef,
+  type CryptoActionDef
 } from '@/api/cryptoHubApi';
 import { PlanModal } from './PlanModal';
 import { BitcoinIcon, AppIcon, DomainIcon } from '@/components/common/BrandIcons';
@@ -65,7 +65,7 @@ const SM_BTN =
 const btnStyle = (): React.CSSProperties => ({
   borderColor: 'var(--border)',
   background: 'var(--bg-surface)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 });
 
 const STATE: Record<
@@ -80,15 +80,15 @@ const STATE: Record<
   degraded: {
     label: 'eksik replika',
     color: 'var(--status-warning)',
-    Icon: ExclamationTriangleIcon,
+    Icon: ExclamationTriangleIcon
   },
-  stopped: { label: 'kapalı', color: 'var(--text-muted)', Icon: StopCircleIcon },
+  stopped: { label: 'kapalı', color: 'var(--text-muted)', Icon: StopCircleIcon }
 };
 
 function Pill({
   tone,
   children,
-  title,
+  title
 }: {
   tone: 'ok' | 'warn' | 'danger' | 'muted' | 'accent';
   children: React.ReactNode;
@@ -99,7 +99,7 @@ function Pill({
     warn: ['var(--status-warning)', 'var(--status-warning-bg)'],
     danger: ['var(--status-danger)', 'var(--status-danger-bg)'],
     muted: ['var(--text-muted)', 'var(--bg-elevated)'],
-    accent: ['var(--accent)', 'var(--accent-bg)'],
+    accent: ['var(--accent)', 'var(--accent-bg)']
   } as const;
   const [color, bg] = map[tone];
   return (
@@ -117,7 +117,7 @@ function PickerAdim({
   n,
   label,
   aktif,
-  tamam,
+  tamam
 }: {
   n: number;
   label: string;
@@ -140,7 +140,7 @@ function PickerAdim({
         className="text-[12px]"
         style={{
           color: aktif ? 'var(--accent)' : 'var(--text-muted)',
-          fontWeight: aktif ? 600 : 400,
+          fontWeight: aktif ? 600 : 400
         }}
       >
         {label}
@@ -153,7 +153,7 @@ function PickerAdim({
 function Picker({
   apps,
   onPick,
-  sagUst,
+  sagUst
 }: {
   apps: CryptoApp[];
   onPick: (env: CryptoEnvOption) => void;
@@ -167,7 +167,7 @@ function Picker({
     (app && app.domains.length === 1 ? app.domains[0] : null);
   const kapali = apps.reduce(
     (n, a) => n + a.domains.reduce((m, d) => m + d.envs.filter((e) => e.open === false).length, 0),
-    0,
+    0
   );
 
   // GIRIS EKRANI (2026-09-26, kullanici: "bu pencere cok kucuk gozukuyor"): kartlar
@@ -183,7 +183,7 @@ function Picker({
     onClick,
     tone,
     closed,
-    icon,
+    icon
   }: {
     title: string;
     sub?: string;
@@ -206,7 +206,7 @@ function Picker({
             ? 'var(--status-danger)'
             : 'var(--border-subtle)',
         background: closed ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-        minHeight: '6.5rem',
+        minHeight: '6.5rem'
       }}
     >
       <div className="flex items-start gap-4">
@@ -227,7 +227,7 @@ function Picker({
                   ? 'var(--text-muted)'
                   : tone === 'prod'
                     ? 'var(--status-danger)'
-                    : 'var(--text-primary)',
+                    : 'var(--text-primary)'
               }}
             >
               {title}
@@ -275,7 +275,7 @@ function Picker({
       style={{
         borderColor: 'var(--border)',
         background: 'var(--bg-surface)',
-        color: 'var(--text-secondary)',
+        color: 'var(--text-secondary)'
       }}
     >
       ‹ {label}
@@ -349,7 +349,9 @@ function Picker({
         <div className="space-y-4">
           {geriBtn('geri', () => {
             setDomain(null);
-            if (app.domains.length === 1) setApp(null);
+            if (app.domains.length === 1) {
+              setApp(null);
+            }
           })}
           <div className="grid sm:grid-cols-2 gap-4">
             {dom.envs.map((e) => (
@@ -383,7 +385,7 @@ function DurumTab({
   tenantKey,
   tenantLabel,
   namespace,
-  onDone,
+  onDone
 }: {
   data: CryptoOverview;
   tenantKey: string;
@@ -493,17 +495,17 @@ function DurumTab({
  *  kullanici farkinda olmadan yanlis dosyayi uygulayabilirdi. */
 export function valuesSecenekleri(
   archives: { version: string; dir: string; values: { file: string }[] }[],
-  running: string,
+  running: string
 ): { path: string; label: string }[] {
   const hepsi = archives.flatMap((a) =>
     a.values.map((f) => ({
       path: `${a.dir}/${f.file}`,
       label: `${a.version} · ${f.file}`,
-      kosan: !!running && a.version === running,
-    })),
+      kosan: !!running && a.version === running
+    }))
   );
   return [...hepsi.filter((x) => x.kosan), ...hepsi.filter((x) => !x.kosan)].map(
-    ({ path, label }) => ({ path, label }),
+    ({ path, label }) => ({ path, label })
   );
 }
 
@@ -522,7 +524,7 @@ function SurumTab({
   data,
   tenantKey,
   tenantLabel,
-  namespace,
+  namespace
 }: {
   data: CryptoOverview;
   tenantKey: string;
@@ -567,7 +569,7 @@ function SurumTab({
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
               onClick={() => setValuesFor(main.name)}
             >
@@ -654,18 +656,18 @@ function SurumTab({
                         color: 'var(--accent)',
                         background: 'var(--accent-bg)',
                         borderColor: 'var(--accent)',
-                        fontWeight: 600,
+                        fontWeight: 600
                       }
                     : v.newer.includes(t)
                       ? {
                           color: 'var(--status-warning)',
                           background: 'var(--status-warning-bg)',
-                          borderColor: 'var(--status-warning)',
+                          borderColor: 'var(--status-warning)'
                         }
                       : {
                           color: 'var(--text-muted)',
                           background: 'var(--bg-elevated)',
-                          borderColor: 'var(--border-subtle)',
+                          borderColor: 'var(--border-subtle)'
                         }
                 }
                 title={
@@ -733,7 +735,7 @@ function SurumTab({
                     <td
                       className="px-3 py-2 tabular-nums font-medium"
                       style={{
-                        color: a.version === v?.running ? 'var(--accent)' : 'var(--text-primary)',
+                        color: a.version === v?.running ? 'var(--accent)' : 'var(--text-primary)'
                       }}
                     >
                       {a.version}
@@ -907,7 +909,7 @@ function IslemKarti({
   hint,
   writes,
   aktif,
-  onClick,
+  onClick
 }: {
   Icon: React.ComponentType<{ className?: string }>;
   tone: string;
@@ -925,7 +927,7 @@ function IslemKarti({
       className="group relative text-left rounded-xl border p-4 pt-5 transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2"
       style={{
         borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
-        background: aktif ? 'var(--accent-bg)' : 'var(--bg-surface)',
+        background: aktif ? 'var(--accent-bg)' : 'var(--bg-surface)'
       }}
     >
       {/* ust serit: islemin rengi karta uzaktan bakinca da okunsun */}
@@ -959,7 +961,7 @@ function IslemKarti({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            border: '1px solid var(--status-danger)',
+            border: '1px solid var(--status-danger)'
           }}
         >
           <ExclamationTriangleIcon className="h-3.5 w-3.5" /> Ortamda değişiklik yapar
@@ -970,12 +972,15 @@ function IslemKarti({
 }
 
 function findCryptoScope(tenantKey: string, apps: CryptoApp[] | null) {
-  if (!tenantKey || !apps) return null;
+  if (!tenantKey || !apps) {
+    return null;
+  }
   for (const a of apps) {
     for (const d of a.domains) {
       const env = d.envs.find((e) => e.key === tenantKey);
-      if (env)
+      if (env) {
         return { env, app: a.app, appLabel: a.label, domain: d.domain, domainLabel: d.label };
+      }
     }
   }
   return null;
@@ -1008,20 +1013,26 @@ export default function CryptoHubPage() {
   useAsyncEffect(async (alive) => {
     try {
       const r = await cryptoHubApi.tenants();
-      if (!alive()) return;
+      if (!alive()) {
+        return;
+      }
       if (!r.ok) {
         setErr(r.message || 'Kiracı listesi alınamadı.');
         return;
       }
       setApps(r.apps);
     } catch (e: unknown) {
-      if (alive()) setErr(e instanceof Error ? e.message : String(e));
+      if (alive()) {
+        setErr(e instanceof Error ? e.message : String(e));
+      }
     }
     // Islem katalogu: ekran hangi islemleri sunacagini SUNUCUDAN ogrenir; yeni islem
     // eklendiginde arayuz degismek zorunda kalmasin.
     try {
       const a = await cryptoHubApi.actions();
-      if (alive() && a.ok) setActions(a.actions);
+      if (alive() && a.ok) {
+        setActions(a.actions);
+      }
     } catch {
       /* islem listesi alinamazsa ekran calismaya devam eder */
     }
@@ -1052,7 +1063,9 @@ export default function CryptoHubPage() {
   const pick = (env: CryptoEnvOption) => setParams({ t: env.key });
 
   const rescan = async () => {
-    if (!scope) return;
+    if (!scope) {
+      return;
+    }
     const key = scope.env.key;
     setBusy(true);
     try {
@@ -1070,13 +1083,15 @@ export default function CryptoHubPage() {
           title: 'Crypto Hub: tara ' + key,
           fetchStatus: async () => {
             const s = await cryptoHubApi.jobStatus(serverId, jobId);
-            if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+            if (!s.ok) {
+              throw new Error(s.message || 'Durum okunamadı.');
+            }
             if (TERMINAL.has(s.status) && !done) {
               done = true;
               void load(key, true);
             }
             return { status: s.status, output: s.output || '' };
-          },
+          }
         });
       }
     } catch (e: unknown) {
@@ -1097,29 +1112,34 @@ export default function CryptoHubPage() {
   // (t parametresi kalkinca) ekran temizlenir.
   useAsyncEffect(
     async (alive) => {
-      if (!apps || !alive()) return;
+      if (!apps || !alive()) {
+        return;
+      }
       if (scope) {
         setTab(baslangicSekmesi(params.get('s'), sekmeler));
         if (nodeOnly) {
           setData(null);
           setErr('');
-        } else await load(scope.env.key);
+        } else {
+          await load(scope.env.key);
+        }
       } else {
         setData(null);
         setErr('');
       }
     },
-    [scope?.env.key, apps],
+    [scope?.env.key, apps]
   );
 
   const notes = useMemo(() => data?.notes || [], [data]);
 
   const sekmeSec = (id: CryptoSekme) => {
     setTab(id);
-    if (scope)
+    if (scope) {
       setParams(id === 'node' ? { t: scope.env.key, s: 'node' } : { t: scope.env.key }, {
-        replace: true,
+        replace: true
       });
+    }
   };
 
   // Ankara onerisi (D4): Ankara kiracisinin node sekmesi acilir ve sihirbaz ayni grupla baslar.
@@ -1128,13 +1148,13 @@ export default function CryptoHubPage() {
       t: o.tenant,
       s: 'node',
       g: o.grup,
-      es: String(o.esTalepId),
+      es: String(o.esTalepId)
     });
   const esParam = Number(params.get('es'));
   const nodeBaslangic: NodeBaslangic | null = params.get('g')
     ? {
         grup: params.get('g') || '',
-        esTalepId: Number.isInteger(esParam) && esParam > 0 ? esParam : null,
+        esTalepId: Number.isInteger(esParam) && esParam > 0 ? esParam : null
       }
     : null;
 
@@ -1157,20 +1177,23 @@ export default function CryptoHubPage() {
     />
   ) : null;
 
-  if (err && !apps)
+  if (err && !apps) {
     return (
       <div
         className="text-sm rounded-xl px-3 py-2 border"
         style={{
           color: 'var(--status-danger)',
           background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)',
+          borderColor: 'var(--status-danger)'
         }}
       >
         {err}
       </div>
     );
-  if (!apps) return <LoadingLogo compact />;
+  }
+  if (!apps) {
+    return <LoadingLogo compact />;
+  }
   if (!scope) {
     return (
       <>
@@ -1180,7 +1203,7 @@ export default function CryptoHubPage() {
             style={{
               color: 'var(--status-warning)',
               background: 'var(--status-warning-bg)',
-              borderColor: 'var(--status-warning)',
+              borderColor: 'var(--status-warning)'
             }}
           >
             <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -1201,7 +1224,7 @@ export default function CryptoHubPage() {
         className="rounded-xl border px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2"
         style={{
           borderColor: prod ? 'var(--status-danger)' : 'var(--border-subtle)',
-          background: prod ? 'var(--status-danger-bg)' : 'var(--bg-surface)',
+          background: prod ? 'var(--status-danger-bg)' : 'var(--bg-surface)'
         }}
       >
         <AppIcon app={scope.app} className="h-5 w-5 shrink-0" />
@@ -1324,12 +1347,12 @@ export default function CryptoHubPage() {
           known={[
             ...(data?.versions?.available || []).map((v) => ({
               version: v,
-              source: 'depo' as const,
+              source: 'depo' as const
             })),
             ...(data?.archives || []).map((a) => ({
               version: a.version,
-              source: 'arsiv' as const,
-            })),
+              source: 'arsiv' as const
+            }))
           ]}
           onClose={() => setPlanFor(null)}
         />
@@ -1341,7 +1364,7 @@ export default function CryptoHubPage() {
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           {err}
@@ -1354,7 +1377,7 @@ export default function CryptoHubPage() {
           style={{
             color: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            borderColor: 'var(--status-warning)',
+            borderColor: 'var(--status-warning)'
           }}
         >
           <InformationCircleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -1368,7 +1391,7 @@ export default function CryptoHubPage() {
           style={{
             color: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            borderColor: 'var(--status-warning)',
+            borderColor: 'var(--status-warning)'
           }}
         >
           <InformationCircleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -1390,12 +1413,12 @@ export default function CryptoHubPage() {
                   ? {
                       color: 'var(--status-danger)',
                       background: 'var(--status-danger-bg)',
-                      borderColor: 'var(--status-danger)',
+                      borderColor: 'var(--status-danger)'
                     }
                   : {
                       color: 'var(--text-secondary)',
                       background: 'var(--bg-elevated)',
-                      borderColor: 'var(--border-subtle)',
+                      borderColor: 'var(--border-subtle)'
                     }
               }
             >

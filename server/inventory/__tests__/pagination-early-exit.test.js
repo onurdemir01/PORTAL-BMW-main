@@ -20,6 +20,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 
@@ -36,7 +37,7 @@ const CODE = stripComments(SRC);
 test('COUNT(*) OVER() KODDA KALMADI (erken cikisi engelliyordu)', () => {
   assert.ok(
     !/COUNT\(\*\)\s*OVER\s*\(\)/i.test(CODE),
-    'pencere fonksiyonu geri gelmis - her arama yine tum tabloyu tarar',
+    'pencere fonksiyonu geri gelmis - her arama yine tum tabloyu tarar'
   );
 });
 
@@ -44,7 +45,7 @@ test('veri sorgusu limit + 1 satir istiyor (daha var mi yoklamasi)', () => {
   assert.match(
     CODE,
     /dataReq\.input\('limit',\s*sql\.Int,\s*limit\s*\+\s*1\)/,
-    'limit+1 yoklamasi yok - "daha var mi" bilgisi ancak sayarak bulunurdu',
+    'limit+1 yoklamasi yok - "daha var mi" bilgisi ancak sayarak bulunurdu'
   );
 });
 
@@ -52,7 +53,7 @@ test('fazladan satir kullaniciya SIZMIYOR', () => {
   // limit+1 istendi; o fazladan satir yalnizca "daha var" isareti icindir, EKRANA
   // dusmemeli - aksi halde her sayfada bir satir fazla gorunurdu.
   assert.match(CODE, /const hasMore = rows\.length > limit;/);
-  assert.match(CODE, /if \(hasMore\) rows = rows\.slice\(0, limit\);/);
+  assert.match(CODE, esnek(/if \(hasMore\) rows = rows\.slice\(0, limit\);/));
 });
 
 test('toplam KESIN oldugunda dogru hesaplaniyor (offset + gelen)', () => {
@@ -65,7 +66,7 @@ test('kesin sayi ISTENDIGINDE hesaplaniyor (?exactCount=1)', () => {
   assert.match(
     CODE,
     /SELECT COUNT\(\*\) AS total FROM \$\{quoteIdent\(table\)\}/,
-    'ayri COUNT sorgusu yok - kesin sayi hic hesaplanamazdi',
+    'ayri COUNT sorgusu yok - kesin sayi hic hesaplanamazdi'
   );
 });
 
@@ -81,7 +82,7 @@ test('CSV disa aktarma durma kosulu `hasMore` (sayiya DEGIL)', () => {
   // `hasMore` sayidan bagimsizdir ve her zaman guvenilir.
   const page = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'EnvanterPage.tsx'),
-    'utf8',
+    'utf8'
   );
   const fn = page.match(/async function handleExportCsv\([\s\S]*?\n  \}/);
   assert.ok(fn, 'handleExportCsv bulunamadi');

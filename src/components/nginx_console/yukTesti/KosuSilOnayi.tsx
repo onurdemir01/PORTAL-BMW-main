@@ -12,7 +12,7 @@ import {
   nginxLoadtestApi,
   type NlKosu,
   type NlSilEngeli,
-  type NlSilinen,
+  type NlSilinen
 } from '@/api/nginxLoadtestApi';
 import { Modal } from '@/components/common/Modal';
 import { BTN_TEHLIKE, SM_BTN, TBL_BTN, smBtn } from '@/components/server_hub/retirementStil';
@@ -35,7 +35,7 @@ export default function KosuSilOnayi({
   toplu,
   onKapat,
   onSilindi,
-  onSecimdenCikar,
+  onSecimdenCikar
 }: {
   kosular: SilinecekKosu[];
   toplu: boolean;
@@ -56,7 +56,9 @@ export default function KosuSilOnayi({
     : `${islemEtiketi(tek?.islem ?? 'kosu')} #${tek?.id} silinsin mi?`;
 
   async function sil() {
-    if (!tamam || mesgul || !kosular.length) return;
+    if (!tamam || mesgul || !kosular.length) {
+      return;
+    }
     setMesgul(true);
     setHata(null);
     setEngeller([]);
@@ -64,7 +66,7 @@ export default function KosuSilOnayi({
       const r = toplu
         ? await nginxLoadtestApi.kosulariSil(
             kosular.map((k) => k.id),
-            yazilan.trim(),
+            yazilan.trim()
           )
         : await nginxLoadtestApi.kosuSil(tek.id, yazilan.trim());
       if (r.ok) {
@@ -77,7 +79,7 @@ export default function KosuSilOnayi({
           ? toplu
             ? `${r.silinemeyenler.length} kayıt silinemiyor; hiçbir kayıt silinmedi.`
             : 'Silinemedi; hiçbir kayıt silinmedi.'
-          : hataMetni(r, 'Silinemedi.'),
+          : hataMetni(r, 'Silinemedi.')
       );
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
@@ -90,7 +92,9 @@ export default function KosuSilOnayi({
     <Modal
       open
       onClose={() => {
-        if (!mesgul) onKapat();
+        if (!mesgul) {
+          onKapat();
+        }
       }}
       title={baslik}
       icon={TrashIcon}
@@ -172,7 +176,9 @@ export default function KosuSilOnayi({
             onPaste={(e) => e.preventDefault()}
             onDrop={(e) => e.preventDefault()}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') void sil();
+              if (e.key === 'Enter') {
+                void sil();
+              }
             }}
             autoComplete="off"
             spellCheck={false}

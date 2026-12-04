@@ -44,26 +44,32 @@ function kopya(host, ek = {}) {
     warlar: { 'ODEME.war': LIB },
     ear: [],
     taranma: '2026-11-01T02:00:00',
-    ...ek,
+    ...ek
   };
   const kok =
     o.kok ||
     (() => {
-      if (o.jboss === '7') return '/vhosting';
-      if (o.jboss === '8') return '/vhosting8';
+      if (o.jboss === '7') {
+        return '/vhosting';
+      }
+      if (o.jboss === '8') {
+        return '/vhosting8';
+      }
       return '/ozel';
     })();
   const surum = new Map();
   const setOf = (l) => {
     const s = alim.kutuphaneSeti(l);
-    if (!s) return null;
+    if (!s) {
+      return null;
+    }
     surum.set(s.iz, s.surumIzi);
     return s.iz;
   };
   const ws = Object.entries(o.warlar).map(([yol, l]) => ({
     yol,
     ad: yol,
-    kutuphane_seti: setOf(l),
+    kutuphane_seti: setOf(l)
   }));
   const earSet = setOf(o.ear);
   return {
@@ -80,7 +86,7 @@ function kopya(host, ek = {}) {
     uyg_no: 0,
     bag_hedefi: null,
     ...E.imzalar(ws, earSet, surum),
-    _libs: { warlar: o.warlar, ear: o.ear },
+    _libs: { warlar: o.warlar, ear: o.ear }
   };
 }
 
@@ -88,7 +94,9 @@ function kopya(host, ek = {}) {
 const konumlu = (k) => {
   const sat = (l) => (alim.kutuphaneSeti(l) || { satirlar: [] }).satirlar;
   const m = new Map([['', sat(k._libs.ear)]]);
-  for (const [yol, l] of Object.entries(k._libs.warlar)) m.set(yol, sat(l));
+  for (const [yol, l] of Object.entries(k._libs.warlar)) {
+    m.set(yol, sat(l));
+  }
   return { anahtar: E.kopyaAnahtari(k), konumlar: m };
 };
 const fark = (ks) => E.farkSatirlari(ks.map(konumlu));
@@ -104,14 +112,14 @@ test('EE1 AYNI', () => {
 test('EE2 surum farki', () => {
   const ks = [
     kopya('H1'),
-    kopya('H2', { warlar: { 'ODEME.war': [['spring-core', '6.2.0', 100]] } }),
+    kopya('H2', { warlar: { 'ODEME.war': [['spring-core', '6.2.0', 100]] } })
   ];
   const g = ortamIci(ks)[0];
   assert.deepEqual([g.karar, g.kutuphane], ['FARKLI_KUTUPHANE', 'FARKLI']);
   const f = fark(ks);
   assert.deepEqual(
     f.map((x) => [x.kategori, x.konum, x.kutuphane]),
-    [['SURUM', 'ODEME.war', 'spring-core']],
+    [['SURUM', 'ODEME.war', 'spring-core']]
   );
   assert.deepEqual(f[0].degerler['H1|/vhosting8|ODEME.ear'], [['6.1.0', 100]]);
   assert.deepEqual(f[0].degerler['H2|/vhosting8|ODEME.ear'], [['6.2.0', 100]]);
@@ -120,7 +128,7 @@ test('EE2 surum farki', () => {
 test('EE3 yalniz boyut: ayni surum, farkli dosya', () => {
   const ks = [
     kopya('H1'),
-    kopya('H2', { warlar: { 'ODEME.war': [['spring-core', '6.1.0', 999]] } }),
+    kopya('H2', { warlar: { 'ODEME.war': [['spring-core', '6.1.0', 999]] } })
   ];
   const g = ortamIci(ks)[0];
   assert.deepEqual([g.karar, g.kutuphane], ['AYNI_SURUM_FARKLI_DOSYA', 'AYNI_SURUM_FARKLI_DOSYA']);
@@ -128,7 +136,7 @@ test('EE3 yalniz boyut: ayni surum, farkli dosya', () => {
   assert.deepEqual(
     f.map((x) => x.kategori),
     ['BOYUT'],
-    'ayrinti bos olamaz, SURUM olamaz',
+    'ayrinti bos olamaz, SURUM olamaz'
   );
 });
 
@@ -138,7 +146,7 @@ test('EE4 WAR yalniz birinde', () => {
   const f = fark(ks);
   assert.deepEqual(
     f.map((x) => [x.kategori, x.konum]),
-    [['WAR', 'EK.war']],
+    [['WAR', 'EK.war']]
   );
   assert.equal(f[0].degerler['H1|/vhosting8|ODEME.ear'], null);
   assert.deepEqual(f[0].degerler['H2|/vhosting8|ODEME.ear'], []);
@@ -150,7 +158,7 @@ test('EE5 kip farki engel degil', () => {
   assert.deepEqual(g.kipler, ['OZET', 'TAM']);
   const h = ortamIci([
     kopya('H1'),
-    kopya('H2', { kip: 'OZET', warlar: { 'ODEME.war': [['spring-core', '5.3.0', 100]] } }),
+    kopya('H2', { kip: 'OZET', warlar: { 'ODEME.war': [['spring-core', '5.3.0', 100]] } })
   ])[0];
   assert.equal(h.karar, 'FARKLI_KUTUPHANE');
 });
@@ -162,13 +170,13 @@ test('EE6 eksik kopya asla AYNI degil', () => {
     'KISMI_IZIN',
     'ARSIV_ACILMADI',
     'ATLANDI_ZAMAN',
-    'HATA',
+    'HATA'
   ]) {
     const g = ortamIci([kopya('H1'), kopya('H2', { durum: d })])[0];
     assert.deepEqual(
       [g.karar, g.kutuphane, g.yapi],
       ['EKSIK_TARAMA', 'KARSILASTIRILAMADI', 'KARSILASTIRILAMADI'],
-      d,
+      d
     );
     assert.deepEqual(g.eksik, [`H2:${d}`]);
   }
@@ -177,21 +185,23 @@ test('EE6 eksik kopya asla AYNI degil', () => {
 test('EE7 ortami bos kopya karsilastirilmaz', () => {
   const a = E.analizEt(
     [kopya('H1', { ortam: null }), kopya('H2', { ortam: '' }), kopya('H3', { ortam: '  ' })],
-    { tumu: true },
+    { tumu: true }
   );
   assert.deepEqual(a.ortamIci, []);
   assert.deepEqual(a.ortamlarArasi, []);
   assert.equal(a.ortamYok.length, 1);
   assert.deepEqual(a.ortamYok[0].hostlar, ['H1', 'H2', 'H3']);
   assert.equal(a.ortamYok[0].karar, null);
-  for (const v of a.kopyaKarari.values()) assert.equal(v.ortam_ici, null);
+  for (const v of a.kopyaKarari.values()) {
+    assert.equal(v.ortam_ici, null);
+  }
 });
 
 test('EE8 ortam normalize; PROD ile PREPROD ayri', () => {
   const g = ortamIci([
     kopya('H1', { ortam: 'PROD' }),
     kopya('H2', { ortam: 'prod ' }),
-    kopya('H3', { ortam: 'PREPROD' }),
+    kopya('H3', { ortam: 'PREPROD' })
   ]);
   const prod = g.find((x) => x.ortam === 'PROD');
   assert.deepEqual(prod.hostlar, ['H1', 'H2']);
@@ -205,7 +215,7 @@ test('EE9 ortamlar arasi', () => {
     kopya('P1', { ortam: 'PREPROD' }),
     kopya('R1', { ortam: 'PROD', ...eski }),
     kopya('R2', { ortam: 'PROD', ...eski }),
-    kopya('R3', { ortam: 'PROD' }),
+    kopya('R3', { ortam: 'PROD' })
   ]);
   assert.equal(a.ortamlarArasi.length, 1);
   const g = a.ortamlarArasi[0];
@@ -217,8 +227,8 @@ test('EE9 ortamlar arasi', () => {
     [
       ['PREPROD', 'A'],
       ['PROD', 'A+B'],
-      ['TEST', 'A'],
-    ],
+      ['TEST', 'A']
+    ]
   );
   assert.deepEqual(g.farkli_ortamlar, ['PROD']);
   const ayni = E.analizEt([kopya('T1', { ortam: 'TEST' }), kopya('R1', { ortam: 'PROD' })])
@@ -227,7 +237,7 @@ test('EE9 ortamlar arasi', () => {
   assert.equal(
     E.analizEt([kopya('T1', { ortam: 'TEST' }), kopya('T2', { ortam: 'TEST' })]).ortamlarArasi
       .length,
-    0,
+    0
   );
 });
 
@@ -240,7 +250,7 @@ test('EE10 JBoss 7 <-> 8', () => {
     kopya('H3', { jboss: '7' }),
     kopya('H3', { jboss: '8', durum: 'KISMI_SINIR' }),
     kopya('H4', { jboss: '8' }),
-    kopya('H5', { jboss: '7' }),
+    kopya('H5', { jboss: '7' })
   ]);
   assert.ok(!a.nesil.some((x) => x.host === 'H4' || x.host === 'H5'), 'tek nesil NESIL degil');
   assert.deepEqual(
@@ -248,8 +258,8 @@ test('EE10 JBoss 7 <-> 8', () => {
     [
       ['H2', 'AYNI_SURUM_FARKLI_DOSYA', false],
       ['H3', 'EKSIK_TARAMA', null],
-      ['H1', 'AYNI', true],
-    ],
+      ['H1', 'AYNI', true]
+    ]
   );
 });
 
@@ -257,7 +267,7 @@ test('EE11 tarih farki karari engellemez', () => {
   const g = ortamIci([
     kopya('H1', { taranma: '2026-09-22T02:00:00' }),
     kopya('H2', { taranma: '2026-11-01T02:00:00' }),
-    kopya('H3', { taranma: null }),
+    kopya('H3', { taranma: null })
   ])[0];
   assert.equal(g.karar, 'AYNI');
   assert.equal(g.tarih_farki_gun, 40);
@@ -267,7 +277,7 @@ test('EE11 tarih farki karari engellemez', () => {
 test('EE12 kopya kimligi host + kok + ad', () => {
   const a = E.analizEt(
     [kopya('H1', { jboss: '?', kok: '/ozel1' }), kopya('H1', { jboss: '?', kok: '/ozel2' })],
-    { tumu: true },
+    { tumu: true }
   );
   assert.equal(a.ortamIci[0].karar, 'TEK', 'tek sunucu: eslenik degil');
   assert.equal(a.ortamIci[0].kopya_sayisi, 2);
@@ -275,16 +285,16 @@ test('EE12 kopya kimligi host + kok + ad', () => {
   const b = E.analizEt([
     kopya('H1', { jboss: '?', kok: '/ozel1' }),
     kopya('H1', { jboss: '?', kok: '/ozel2', yapi: 'y2' }),
-    kopya('H2', { jboss: '?', kok: '/ozel1' }),
+    kopya('H2', { jboss: '?', kok: '/ozel1' })
   ]);
   assert.deepEqual(
     [b.ortamIci[0].host_sayisi, b.ortamIci[0].kopya_sayisi, b.ortamIci[0].karar],
-    [2, 3, 'FARKLI_YAPI'],
+    [2, 3, 'FARKLI_YAPI']
   );
   assert.deepEqual([...b.kopyaKarari.keys()].sort(), [
     'H1|/ozel1|ODEME.ear',
     'H1|/ozel2|ODEME.ear',
-    'H2|/ozel1|ODEME.ear',
+    'H2|/ozel1|ODEME.ear'
   ]);
 });
 
@@ -303,8 +313,14 @@ test('EE14 rastgele gruplar: sira bagimsiz, eksikte AYNI yok, karar = ayrinti', 
   const libler = ['spring-core', 'log4j-core', 'jackson-databind', 'thymeleaf'];
   const rastgeleWar = () => {
     const l = [];
-    for (const ad of libler) if (r(3)) l.push([ad, ['1.0', '1.1', '2.0'][r(3)], [10, 20][r(2)]]);
-    if (!r(6)) l.push(['spring-core', '9.9', 7]);
+    for (const ad of libler) {
+      if (r(3)) {
+        l.push([ad, ['1.0', '1.1', '2.0'][r(3)], [10, 20][r(2)]]);
+      }
+    }
+    if (!r(6)) {
+      l.push(['spring-core', '9.9', 7]);
+    }
     return l;
   };
   for (let g = 0; g < 500; g++) {
@@ -313,22 +329,24 @@ test('EE14 rastgele gruplar: sira bagimsiz, eksikte AYNI yok, karar = ayrinti', 
     const n = 2 + r(4);
     for (let i = 0; i < n; i++) {
       const w = (() => {
-        if (r(3)) return temel;
+        if (r(3)) {
+          return temel;
+        }
         return { 'A.war': rastgeleWar(), ...(r(2) ? { 'B.war': temel['B.war'] } : {}) };
       })();
       // boyut-only degisken: ayni surumler, farkli boyut
       const b = r(5)
         ? w
         : Object.fromEntries(
-            Object.entries(w).map(([k, l]) => [k, l.map(([a, s, z]) => [a, s, z + 1])]),
+            Object.entries(w).map(([k, l]) => [k, l.map(([a, s, z]) => [a, s, z + 1])])
           );
       ks.push(
         kopya(`H${i}`, {
           warlar: b,
           ear: r(4) ? [] : [['commons-io', '2.' + r(2), 5]],
           yapi: r(4) ? 'y' : 'z',
-          durum: r(10) ? 'TAM' : 'KISMI_SINIR',
-        }),
+          durum: r(10) ? 'TAM' : 'KISMI_SINIR'
+        })
       );
     }
     const s = ortamIci(ks)[0];
@@ -336,21 +354,25 @@ test('EE14 rastgele gruplar: sira bagimsiz, eksikte AYNI yok, karar = ayrinti', 
     assert.deepEqual(
       [ters.karar, ters.kutuphane, ters.yapi],
       [s.karar, s.kutuphane, s.yapi],
-      `sira #${g}`,
+      `sira #${g}`
     );
     if (ks.some((k) => k.durum !== 'TAM')) {
       assert.equal(s.karar, 'EKSIK_TARAMA', `eksik #${g}`);
       continue;
     }
     const kat = new Set(fark(ks).map((x) => x.kategori));
-    if (s.kutuphane === 'AYNI') assert.equal(kat.size, 0, `AYNI ama ayrinti dolu #${g}`);
-    if (s.kutuphane === 'AYNI_SURUM_FARKLI_DOSYA')
+    if (s.kutuphane === 'AYNI') {
+      assert.equal(kat.size, 0, `AYNI ama ayrinti dolu #${g}`);
+    }
+    if (s.kutuphane === 'AYNI_SURUM_FARKLI_DOSYA') {
       assert.deepEqual([...kat], ['BOYUT'], `boyut #${g}`);
-    if (s.kutuphane === 'FARKLI')
+    }
+    if (s.kutuphane === 'FARKLI') {
       assert.ok(
         kat.has('WAR') || kat.has('EKSIK') || kat.has('SURUM'),
-        `FARKLI ama ayrinti yok #${g}`,
+        `FARKLI ama ayrinti yok #${g}`
       );
+    }
   }
 });
 
@@ -382,7 +404,7 @@ test('EE15 JS yapi izi = ear_tara.py izi', { skip: PY ? false : 'python3 yok' },
     'bmw_portal',
     'ear_envanter',
     'files',
-    'ear_tara.py',
+    'ear_tara.py'
   );
   const r = spawnSync(PY, ['-B', betik], {
     env: {
@@ -390,8 +412,8 @@ test('EE15 JS yapi izi = ear_tara.py izi', { skip: PY ? false : 'python3 yok' },
       EAR_KIP: 'TAM',
       EAR_KOKLER: v8,
       EAR_CIKTI: 'paket',
-      LC_ALL: 'C.UTF-8',
-    },
+      LC_ALL: 'C.UTF-8'
+    }
   });
   assert.equal(r.status, 0, String(r.stderr));
   const yuk = alim.paketCoz(r.stdout);
@@ -401,11 +423,11 @@ test('EE15 JS yapi izi = ear_tara.py izi', { skip: PY ? false : 'python3 yok' },
   assert.equal(E.yapiIzi(u.satirlar), u.yapi_izi, 'JS izi Python iziyle birebir');
   assert.ok(
     u.satirlar.some((s) => /logs\/a\.log$/.test(s[0])),
-    'ucucu dosya agacta var',
+    'ucucu dosya agacta var'
   );
   const f = E.yapiFarki(
     u.satirlar,
-    u.satirlar.filter((s) => !/index\.jsp$/.test(s[0])),
+    u.satirlar.filter((s) => !/index\.jsp$/.test(s[0]))
   );
   assert.deepEqual(f.yalnizA, ['ODEME.war/index.jsp']);
   assert.deepEqual([f.yalnizB, f.tipFarkli], [[], []]);
@@ -417,14 +439,14 @@ test('EE15 JS yapi izi = ear_tara.py izi', { skip: PY ? false : 'python3 yok' },
 test('EE16 eski setin surum izi hesaplanir ve yazilir; analiz onbellegi', async () => {
   const s = alim.kutuphaneSeti([
     ['b', '2', 5],
-    ['a', '1', 3],
+    ['a', '1', 3]
   ]);
   let imza = '5:10';
   let okuma = 0;
   const db = F.sahteDb([
     [
       /SELECT COUNT\(\*\) AS n, MAX\(id\) AS m/,
-      () => ({ rows: [{ n: Number(imza.split(':')[0]), m: Number(imza.split(':')[1]) }] }),
+      () => ({ rows: [{ n: Number(imza.split(':')[0]), m: Number(imza.split(':')[1]) }] })
     ],
     [
       /SELECT u\.kosu_id, u\.host, h\.ortam, u\.uyg_no, u\.kok/,
@@ -444,22 +466,22 @@ test('EE16 eski setin surum izi hesaplanir ve yazilir; analiz onbellegi', async 
             yapi_izi: 'y',
             ear_kutuphane_seti: `${s.iz}`,
             bag_hedefi: null,
-            taranma_utc: null,
-          })),
+            taranma_utc: null
+          }))
         };
-      },
+      }
     ],
     [/SELECT w\.kosu_id, w\.host, w\.uyg_no, w\.yol/, () => ({ rows: [] })],
     [
       /SELECT s\.iz, s\.surum_izi FROM ear_envanter_kutuphane_setleri/,
-      () => ({ rows: [{ iz: s.iz, surum_izi: null }] }),
+      () => ({ rows: [{ iz: s.iz, surum_izi: null }] })
     ],
     [
       /SELECT iz, sira, ad, surum FROM ear_envanter_set_kutuphaneleri/,
       () => ({
-        rows: s.satirlar.map(([ad, surum], sira) => ({ iz: s.iz, sira, ad, surum })),
-      }),
-    ],
+        rows: s.satirlar.map(([ad, surum], sira) => ({ iz: s.iz, sira, ad, surum }))
+      })
+    ]
   ]);
   F.dbKur(db);
   const a = await E.analiz();
@@ -469,7 +491,7 @@ test('EE16 eski setin surum izi hesaplanir ve yazilir; analiz onbellegi', async 
   assert.deepEqual(
     JSON.parse(upd.params[0]),
     [{ iz: s.iz, surum_izi: s.surumIzi }],
-    'alimdaki hesapla ayni',
+    'alimdaki hesapla ayni'
   );
   assert.match(upd.sql, /WHERE s\.surum_izi IS NULL/);
   await E.analiz();

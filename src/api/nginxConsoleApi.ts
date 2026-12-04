@@ -1042,7 +1042,7 @@ export interface NcJobStatus {
 const json = (body: unknown) => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 export interface NcOrphanCleanupResult {
@@ -1439,7 +1439,7 @@ export const SPA_YANIT_VARSAYILAN = {
   patternMiss: false,
   patternFalse: false,
   usage: null,
-  reqShown: null,
+  reqShown: null
 } as const satisfies Partial<NgSpaApp>;
 /** Boşken gövdeye yazılmayan diziler. */
 export const SPA_YANIT_BOS_DIZI = ['signals', 'staleClusters', 'notes', 'routes', 'hosts'] as const;
@@ -1447,15 +1447,27 @@ export const SPA_YANIT_BOS_DIZI = ['signals', 'staleClusters', 'notes', 'routes'
 /** Kısaltılmış uygulama satırını tam hale getirir (varsayılanlar + boş diziler + boş agSay). */
 export function spaUygulamaDoldur(a: Partial<NgSpaApp>): NgSpaApp {
   const o: Record<string, unknown> = { ...a };
-  for (const [k, v] of Object.entries(SPA_YANIT_VARSAYILAN)) if (o[k] === undefined) o[k] = v;
-  for (const k of SPA_YANIT_BOS_DIZI) if (!Array.isArray(o[k])) o[k] = [];
-  if (!o.agSay) o.agSay = {};
+  for (const [k, v] of Object.entries(SPA_YANIT_VARSAYILAN)) {
+    if (o[k] === undefined) {
+      o[k] = v;
+    }
+  }
+  for (const k of SPA_YANIT_BOS_DIZI) {
+    if (!Array.isArray(o[k])) {
+      o[k] = [];
+    }
+  }
+  if (!o.agSay) {
+    o.agSay = {};
+  }
   return o as unknown as NgSpaApp;
 }
 
 /** /spa-discovery yanıtı: uygulama satırları sunucunun yazmadığı varsayılanlarla doldurulur. */
 export function spaYanitDoldur(d: NgSpaDiscovery): NgSpaDiscovery {
-  if (!d || !Array.isArray(d.apps)) return d;
+  if (!d || !Array.isArray(d.apps)) {
+    return d;
+  }
   return { ...d, apps: d.apps.map((a) => spaUygulamaDoldur(a)) };
 }
 
@@ -1506,7 +1518,7 @@ export interface NgSpaCoverage {
 function listeli<T extends { ok: boolean; message?: string }>(
   alan: string,
   ne: string,
-  nesne?: string,
+  nesne?: string
 ) {
   return (r: T): T => {
     const x = (r || {}) as unknown as Record<string, unknown>;
@@ -1514,8 +1526,9 @@ function listeli<T extends { ok: boolean; message?: string }>(
       x.ok &&
       Array.isArray(x[alan]) &&
       (!nesne || (x[nesne] != null && typeof x[nesne] === 'object'))
-    )
+    ) {
       return r;
+    }
     const message = x.ok
       ? `${ne} beklenen biçimde değil.`
       : String(x.message || `${ne} alınamadı.`);
@@ -1541,7 +1554,7 @@ export const PAKET_UYARI_KODLARI = [
   'hedef-yok',
   'hedef-fazla',
   'taranmayan',
-  'yakin-zamanda-kuruldu',
+  'yakin-zamanda-kuruldu'
 ] as const;
 export type PaketUyariKod = (typeof PAKET_UYARI_KODLARI)[number];
 
@@ -1710,7 +1723,7 @@ export const nginxConsoleApi = {
   /** Bir uygulamanın RP tanımları ve tanım başına trafik (satıra tıklayınca açılan panel). */
   spaRp: (ns: string, app: string, fresh = false): Promise<NgSpaRpDetay> =>
     fetch(
-      `${BASE}/spa-discovery/rp?ns=${encodeURIComponent(ns)}&app=${encodeURIComponent(app)}${fresh ? '&fresh=1' : ''}`,
+      `${BASE}/spa-discovery/rp?ns=${encodeURIComponent(ns)}&app=${encodeURIComponent(app)}${fresh ? '&fresh=1' : ''}`
     ).then(safeJson),
   /** Tüm Nginx sunucularının rate limit dökümü (satır düzeyinde). */
   rateLimit: (scanDate?: string): Promise<NginxRateLimitResult> =>
@@ -1735,11 +1748,11 @@ export const nginxConsoleApi = {
     fetch(`${BASE}/tree/${encodeURIComponent(host)}`).then(safeJson),
   file: (host: string, path: string): Promise<NcFile> =>
     fetch(`${BASE}/file/${encodeURIComponent(host)}?path=${encodeURIComponent(path)}`).then(
-      safeJson,
+      safeJson
     ),
   compare: (
     path: string,
-    hosts?: string[],
+    hosts?: string[]
   ): Promise<{
     ok: boolean;
     path: string;
@@ -1754,17 +1767,25 @@ export const nginxConsoleApi = {
     message?: string;
   }> =>
     fetch(
-      `${BASE}/compare?path=${encodeURIComponent(path)}${hosts?.length ? `&hosts=${encodeURIComponent(hosts.join(','))}` : ''}`,
+      `${BASE}/compare?path=${encodeURIComponent(path)}${hosts?.length ? `&hosts=${encodeURIComponent(hosts.join(','))}` : ''}`
     ).then(safeJson),
   certs: (
-    hostOrOpts?: string | { host?: string; limit?: number; offset?: number; sort?: 'daysLeft' },
+    hostOrOpts?: string | { host?: string; limit?: number; offset?: number; sort?: 'daysLeft' }
   ): Promise<NcCertsResult> => {
     const opts = typeof hostOrOpts === 'string' ? { host: hostOrOpts } : hostOrOpts || {};
     const u = new URLSearchParams();
-    if (opts.host) u.set('host', opts.host);
-    if (opts.limit != null) u.set('limit', String(opts.limit));
-    if (opts.offset != null) u.set('offset', String(opts.offset));
-    if (opts.sort) u.set('sort', opts.sort);
+    if (opts.host) {
+      u.set('host', opts.host);
+    }
+    if (opts.limit != null) {
+      u.set('limit', String(opts.limit));
+    }
+    if (opts.offset != null) {
+      u.set('offset', String(opts.offset));
+    }
+    if (opts.sort) {
+      u.set('sort', opts.sort);
+    }
     const qs = u.toString();
     return fetch(`${BASE}/certs${qs ? '?' + qs : ''}`)
       .then(safeJson)
@@ -1774,14 +1795,24 @@ export const nginxConsoleApi = {
   drift: (
     service?: string,
     env?: string,
-    opts?: { includeLocal?: boolean; limit?: number; offset?: number },
+    opts?: { includeLocal?: boolean; limit?: number; offset?: number }
   ): Promise<NcDriftResult> => {
     const u = new URLSearchParams();
-    if (service) u.set('service', service);
-    if (env) u.set('env', env);
-    if (opts?.includeLocal === false) u.set('includeLocal', '0');
-    if (opts?.limit != null) u.set('limit', String(opts.limit));
-    if (opts?.offset != null) u.set('offset', String(opts.offset));
+    if (service) {
+      u.set('service', service);
+    }
+    if (env) {
+      u.set('env', env);
+    }
+    if (opts?.includeLocal === false) {
+      u.set('includeLocal', '0');
+    }
+    if (opts?.limit != null) {
+      u.set('limit', String(opts.limit));
+    }
+    if (opts?.offset != null) {
+      u.set('offset', String(opts.offset));
+    }
     const qs = u.toString();
     return fetch(`${BASE}/drift${qs ? '?' + qs : ''}`)
       .then(safeJson)
@@ -1801,7 +1832,11 @@ export const nginxConsoleApi = {
       .then(safeJson)
       .then(listeli<SpaOzetYanit>('satirlar', 'SPA envanter özeti', 'veriSagligi'))
       .then((r) => {
-        if (fresh && r.ok) for (const fn of [...ozetTazelendiDinleyicileri]) fn();
+        if (fresh && r.ok) {
+          for (const fn of [...ozetTazelendiDinleyicileri]) {
+            fn();
+          }
+        }
         return r;
       }),
   /**
@@ -1813,13 +1848,15 @@ export const nginxConsoleApi = {
       .then(safeJson)
       .then((r: SpaTazelikYanit) => {
         const x = (r || {}) as Partial<SpaTazelikYanit>;
-        if (x.ok && x.veriSagligi && typeof x.veriSagligi === 'object') return r;
+        if (x.ok && x.veriSagligi && typeof x.veriSagligi === 'object') {
+          return r;
+        }
         return {
           ...x,
           ok: false,
           message: x.ok
             ? 'Veri tazeliği beklenen biçimde değil.'
-            : x.message || 'Veri tazeliği alınamadı.',
+            : x.message || 'Veri tazeliği alınamadı.'
         } as SpaTazelikYanit;
       }),
   /** Intranet geçiş takvimi (salt okunur): uygulama başına set, tarih, DC (Nginx filoları › Intranet "Geçiş"). */
@@ -1841,7 +1878,7 @@ export const nginxConsoleApi = {
   /** Paket kurulumu işinin durumu; bitince sonuç. */
   paketIs: (serverId: number | string, jobId: number | string): Promise<PaketIsYanit> =>
     fetch(
-      `${BASE}/spa-discovery/paket/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`,
+      `${BASE}/spa-discovery/paket/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`
     ).then(safeJson),
   orphans: (host?: string): Promise<NcOrphansResult> =>
     fetch(`${BASE}/orphans${host ? `?host=${encodeURIComponent(host)}` : ''}`)
@@ -1857,7 +1894,7 @@ export const nginxConsoleApi = {
     fetch(`${BASE}/orphans/cleanup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
   // hosts bos + all:true -> playbook tum nginx filosunu envanterden kesfeder (30-40 dk)
   refresh: (hosts: string[], all = false): Promise<NcLaunch & { hosts: string[]; all?: boolean }> =>
@@ -1877,24 +1914,26 @@ export const nginxConsoleApi = {
   // Gecmis
   history: (
     host: string,
-    path: string,
+    path: string
   ): Promise<{ ok: boolean; versions: NcChange[]; message?: string }> =>
     fetch(`${BASE}/history/${encodeURIComponent(host)}?path=${encodeURIComponent(path)}`).then(
-      safeJson,
+      safeJson
     ),
   changes: (
-    q: { host?: string; path?: string; source?: string; since?: string; limit?: number } = {},
+    q: { host?: string; path?: string; source?: string; since?: string; limit?: number } = {}
   ): Promise<{ ok: boolean; changes: NcChange[]; message?: string }> => {
     const u = new URLSearchParams();
     Object.entries(q).forEach(([k, v]) => {
-      if (v != null && v !== '') u.set(k, String(v));
+      if (v != null && v !== '') {
+        u.set(k, String(v));
+      }
     });
     return fetch(`${BASE}/changes?${u.toString()}`).then(safeJson).then(eskiGizliKaydet('changes'));
   },
   blob: (
-    sha: string,
+    sha: string
   ): Promise<{ ok: boolean; sha256: string; content: string; message?: string }> =>
-    fetch(`${BASE}/blob/${encodeURIComponent(sha)}`).then(safeJson),
+    fetch(`${BASE}/blob/${encodeURIComponent(sha)}`).then(safeJson)
 };
 
 // ── Rate Limit sekmesi (v2, 2026-09-26) ──────────────────────────────────────────────

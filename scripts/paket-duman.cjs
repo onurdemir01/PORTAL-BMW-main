@@ -22,13 +22,15 @@ for (const ad of Object.keys(pkg.dependencies || {})) {
     try {
       require.resolve(ad, { paths: [KOK] });
     } catch {
-      if (!fs.existsSync(path.join(KOK, 'node_modules', ad, 'package.json')))
+      if (!fs.existsSync(path.join(KOK, 'node_modules', ad, 'package.json'))) {
         hatalar.push(`cozulemedi: ${ad}`);
+      }
     }
   }
 }
-if (pkg.devDependencies)
+if (pkg.devDependencies) {
   hatalar.push('package.json devDependencies tasiyor (calisma zamani paketi degil)');
+}
 
 for (const giris of ['server/index.cjs', 'server/service.cjs']) {
   const tam = path.join(KOK, giris);
@@ -45,7 +47,7 @@ for (const giris of ['server/index.cjs', 'server/service.cjs']) {
 
 try {
   execFileSync(process.execPath, [path.join(KOK, 'scripts', 'dist-dogrula.cjs')], {
-    stdio: 'inherit',
+    stdio: 'inherit'
   });
 } catch {
   hatalar.push('dist dogrulamasi gecmedi');
@@ -56,5 +58,5 @@ if (hatalar.length) {
   process.exit(1);
 }
 console.log(
-  `[duman] tamam: ${Object.keys(pkg.dependencies || {}).length} calisma zamani bagimliligi, sunucu girisi, dist`,
+  `[duman] tamam: ${Object.keys(pkg.dependencies || {}).length} calisma zamani bagimliligi, sunucu girisi, dist`
 );

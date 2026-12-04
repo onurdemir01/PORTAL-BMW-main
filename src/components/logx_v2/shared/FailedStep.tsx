@@ -12,7 +12,7 @@ import {
   ExclamationTriangleIcon,
   ArrowPathIcon,
   ChevronDownIcon,
-  ChevronUpIcon,
+  ChevronUpIcon
 } from '@heroicons/react/24/outline';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
 import { logxV2Api } from '@/api/logxV2Api';
@@ -36,7 +36,7 @@ const FailedStep: React.FC<Props> = ({
   technicalDetail,
   onRestart,
   onBackToHosts,
-  children,
+  children
 }) => {
   const [showOutput, setShowOutput] = useState(false);
   const [output, setOutput] = useState('');
@@ -44,7 +44,9 @@ const FailedStep: React.FC<Props> = ({
   const [error, setError] = useState<string | null>(null);
 
   async function loadOutput() {
-    if (!jobId) return;
+    if (!jobId) {
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -60,7 +62,9 @@ const FailedStep: React.FC<Props> = ({
   function toggleOutput() {
     const next = !showOutput;
     setShowOutput(next);
-    if (next && !output && !loading) void loadOutput();
+    if (next && !output && !loading) {
+      void loadOutput();
+    }
   }
 
   return (

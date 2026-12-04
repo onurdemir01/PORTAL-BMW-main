@@ -12,11 +12,12 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { BASH, kabukPath, posixYol } = require('./kabuk.cjs');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const RUNNER = path.join(
   ROOT,
-  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh',
+  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh'
 );
 const SAHTE_OC = path.join(__dirname, 'scalex-sahte-oc.cjs');
 
@@ -26,7 +27,7 @@ const DURUM = (o) => ({
   cluster: 'c1',
   phase: 'scaled_down',
   created_at: '2026-09-01T08:00:00Z',
-  ...o,
+  ...o
 });
 
 const TEMEL_MODEL = {
@@ -36,14 +37,14 @@ const TEMEL_MODEL = {
       { name: 'sifir-app', spec: 0 },
       { name: 'iki-tip', spec: 1 },
       { name: 'legacy-app', spec: 0 },
-      { name: 'faz-app', spec: 0 },
+      { name: 'faz-app', spec: 0 }
     ],
     sts: [
       { name: 'kafka', spec: 3 },
-      { name: 'iki-tip', spec: 1 },
+      { name: 'iki-tip', spec: 1 }
     ],
     dc: [{ name: 'eski-app', spec: 0 }],
-    rollout: [],
+    rollout: []
   },
   hpa: [{ name: 'odeme-hpa', target: 'odeme-api' }],
   cm: {
@@ -51,14 +52,14 @@ const TEMEL_MODEL = {
       app: 'eski-app',
       kind: 'dc',
       resource: 'dc',
-      previous_replicas: '2',
+      previous_replicas: '2'
     }),
     'scalex-state-kafka': DURUM({
       app: 'kafka',
       kind: 'sts',
       resource: 'sts',
       previous_replicas: '3',
-      namespace: 'baska-ns',
+      namespace: 'baska-ns'
     }),
     'scalex-state-legacy-app': { app: 'legacy-app', previous_replicas: '4' },
     'scalex-state-faz-app': DURUM({
@@ -66,10 +67,10 @@ const TEMEL_MODEL = {
       kind: 'deploy',
       resource: 'deploy',
       previous_replicas: '5',
-      phase: 'preparing',
+      phase: 'preparing'
     }),
-    'alakasiz-cm': { foo: 'bar' },
-  },
+    'alakasiz-cm': { foo: 'bar' }
+  }
 };
 
 const HARITA =
@@ -80,38 +81,38 @@ const SENARYOLAR = {
     env: {
       ACTION: 'stop',
       WORKLOAD_KINDS: HARITA,
-      APP_RAW: 'odeme-api,kafka,eski-app,yok-app,sifir-app',
-    },
+      APP_RAW: 'odeme-api,kafka,eski-app,yok-app,sifir-app'
+    }
   },
   'stop-auto-rollout-yok': {
     env: { ACTION: 'stop', APP_RAW: 'odeme-api,kafka,iki-tip,yok-app' },
-    model: { yokTipler: ['rollout'] },
+    model: { yokTipler: ['rollout'] }
   },
   'restore-harita': {
     env: {
       ACTION: 'restore',
       WORKLOAD_KINDS: HARITA,
-      APP_RAW: 'eski-app,kafka,odeme-api,legacy-app,faz-app',
-    },
+      APP_RAW: 'eski-app,kafka,odeme-api,legacy-app,faz-app'
+    }
   },
   'scale-buyuk': {
-    env: { ACTION: 'scale', TARGET: '150', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' },
+    env: { ACTION: 'scale', TARGET: '150', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' }
   },
   'stop-sts-patch-yok': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'kafka,odeme-api' },
-    model: { canIRed: ['patch sts'] },
+    model: { canIRed: ['patch sts'] }
   },
   'stop-sts-okunamaz': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'kafka,odeme-api' },
-    model: { yasakTipler: ['sts'] },
+    model: { yasakTipler: ['sts'] }
   },
   'stop-cm-listesi-yasak': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,eski-app,sifir-app' },
-    model: { cmListeYasak: true },
+    model: { cmListeYasak: true }
   },
   'restore-cm-listesi-yasak': {
     env: { ACTION: 'restore', WORKLOAD_KINDS: HARITA, APP_RAW: 'eski-app,faz-app,odeme-api' },
-    model: { cmListeYasak: true },
+    model: { cmListeYasak: true }
   },
   'stop-istenen-tip': { env: { ACTION: 'stop', WORKLOAD_KIND: 'sts', APP_RAW: 'kafka,odeme-api' } },
   'restore-auto': { env: { ACTION: 'restore', APP_RAW: 'eski-app,kafka,iki-tip' } },
@@ -119,15 +120,15 @@ const SENARYOLAR = {
   // OBJECT satiri da tekil okumadan gelmeli.
   'stop-sts-liste-yasak': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'kafka,odeme-api' },
-    model: { listeYasakTipler: ['sts'] },
+    model: { listeYasakTipler: ['sts'] }
   },
   'stop-hpa-listesi-yasak': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' },
-    model: { hpaListeYasak: true, hpa: [{ name: 'odeme-api', target: 'odeme-api' }] },
+    model: { hpaListeYasak: true, hpa: [{ name: 'odeme-api', target: 'odeme-api' }] }
   },
   'stop-kind-yazilmiyor': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka,yok-app' },
-    model: { kindYok: true },
+    model: { kindYok: true }
   },
   // MUTASYON TURUNDA EKLENDI (J-M14): `auto` tespiti dort tipin DORDUNU de
   // yetkili ister. StatefulSet listelenemezken `iki-tip` yalnizca dizindeki
@@ -135,12 +136,12 @@ const SENARYOLAR = {
   // SESSIZCE "Deployment bulundu"ya donerdi — yanlis nesneye islem.
   'stop-auto-sts-liste-yasak': {
     env: { ACTION: 'stop', APP_RAW: 'iki-tip,odeme-api' },
-    model: { listeYasakTipler: ['sts'] },
+    model: { listeYasakTipler: ['sts'] }
   },
   'stop-auto-iki-tip-yok': {
     env: { ACTION: 'stop', APP_RAW: 'odeme-api,kafka,yok-app' },
-    model: { yokTipler: ['rollout', 'dc'] },
-  },
+    model: { yokTipler: ['rollout', 'dc'] }
+  }
 };
 
 /** Betigi precheck fazinda kosturur; satirlari ve `oc` cagrilarini dondurur. */
@@ -149,13 +150,13 @@ function kostur(senaryo, { runner = RUNNER, faz = 'precheck', modelEk = null } =
   const modelYolu = path.join(dir, 'model.json');
   const log = path.join(dir, 'calls.log');
   const model = JSON.parse(
-    JSON.stringify({ ...TEMEL_MODEL, ...(senaryo.model || {}), ...(modelEk || {}) }),
+    JSON.stringify({ ...TEMEL_MODEL, ...(senaryo.model || {}), ...(modelEk || {}) })
   );
   fs.writeFileSync(modelYolu, JSON.stringify(model));
   fs.writeFileSync(
     path.join(dir, 'oc'),
     `#!/bin/bash\nexec node ${JSON.stringify(SAHTE_OC)} "$@"\n`,
-    { mode: 0o755 },
+    { mode: 0o755 }
   );
   fs.writeFileSync(path.join(dir, 'curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
   const cikti = execFileSync(BASH, [runner], {
@@ -170,7 +171,7 @@ function kostur(senaryo, { runner = RUNNER, faz = 'precheck', modelEk = null } =
       JUMP_SERVER: 'j1',
       API_URL: 'https://api.lab:6443',
       OCP_USERNAME: 'u',
-      OCP_PASSWORD: 'x',
+      OCP_PASSWORD: sahteSir(),
       OCP_OC_PATHS: posixYol(path.join(dir, 'oc')),
       NS: 'ns1',
       TLS_VERIFY: 'false',
@@ -178,8 +179,8 @@ function kostur(senaryo, { runner = RUNNER, faz = 'precheck', modelEk = null } =
       CREATED_BY: 'tester',
       VERIFY_WARN_SECONDS: '4',
       VERIFY_FAIL_SECONDS: '8',
-      ...senaryo.env,
-    },
+      ...senaryo.env
+    }
   });
   const satirlar = cikti
     .split('\n')
@@ -188,7 +189,7 @@ function kostur(senaryo, { runner = RUNNER, faz = 'precheck', modelEk = null } =
       l
         .replace(/package_version=\d+/, 'package_version=N')
         .replace(/oc_path=\S+/, 'oc_path=OC')
-        .replace(/workdir=\S+/, 'workdir=W'),
+        .replace(/workdir=\S+/, 'workdir=W')
     );
   const cagrilar = fs.existsSync(log)
     ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean)

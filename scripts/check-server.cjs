@@ -18,7 +18,7 @@ function runTsc({ cwd = ROOT, proje = 'tsconfig.server-check.json' } = {}) {
     const out = execFileSync(process.execPath, [tscBin, '-p', proje, '--noEmit'], {
       cwd,
       encoding: 'utf8',
-      maxBuffer: 16 * 1024 * 1024,
+      maxBuffer: 16 * 1024 * 1024
     });
     return { status: 0, output: out || '' };
   } catch (err) {
@@ -43,8 +43,8 @@ function degerlendir({ status, output }) {
       gecti: false,
       satirlar: [
         `[check:server] FAIL - ${fatal.length} fatal server checkJs diagnostic(s):`,
-        ...fatal,
-      ],
+        ...fatal
+      ]
     };
   }
 
@@ -53,28 +53,35 @@ function degerlendir({ status, output }) {
       gecti: false,
       satirlar: [
         `[check:server] FAIL - tsc exited with code ${status} without diagnostics:`,
-        output.trim(),
-      ],
+        output.trim()
+      ]
     };
   }
 
   return {
     gecti: true,
     satirlar: [
-      `[check:server] OK - 0 fatal diagnostics in server/, shared/, scripts/ (${totalErrors} non-fatal strict=false notices).`,
-    ],
+      `[check:server] OK - 0 fatal diagnostics in server/, shared/, scripts/ (${totalErrors} non-fatal strict=false notices).`
+    ]
   };
 }
 
 function main(calistir = runTsc) {
   const { gecti, satirlar } = degerlendir(calistir());
   for (const satir of satirlar) {
-    if (gecti) console.log(satir);
-    else console.error(satir);
+    if (gecti) {
+      console.log(satir);
+    } else {
+      console.error(satir);
+    }
   }
-  if (!gecti) process.exit(1);
+  if (!gecti) {
+    process.exit(1);
+  }
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  main();
+}
 
 module.exports = { FATAL_RE, runTsc, degerlendir, main };

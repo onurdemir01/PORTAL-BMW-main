@@ -14,16 +14,20 @@ function stub(rel, exports) {
 }
 stub('../../db/index.cjs', {
   query: async (sql, p) => {
-    if (D.dbHata) throw new Error(D.dbHata);
+    if (D.dbHata) {
+      throw new Error(D.dbHata);
+    }
     D.sorgular.push([sql, p]);
     return { rows: [] };
-  },
+  }
 });
 stub('../../audit/index.cjs', {
   auditPortal: (req, tur, o) => {
-    if (D.denetimHata) throw new Error(D.denetimHata);
+    if (D.denetimHata) {
+      throw new Error(D.denetimHata);
+    }
     D.denetim.push([req.id, tur, JSON.parse(o.detail)]);
-  },
+  }
 });
 const { isKaydiYaz } = require('../is-kaydi.cjs');
 
@@ -40,7 +44,7 @@ const girdi = (ek = {}) => ({
   etiket: 'ServerHub',
   denetimTuru: 'server_hub',
   detay: { op: 'tara', host: 'APP01' },
-  ...ek,
+  ...ek
 });
 
 test('IK1 is gecmisi satiri ve denetim kaydi', async () => {
@@ -49,7 +53,7 @@ test('IK1 is gecmisi satiri ve denetim kaydi', async () => {
   const [sql, p] = D.sorgular[0];
   assert.match(
     sql,
-    /^INSERT INTO ansible_job_history \(username, awx_server_id, template_id, template_name, job_id, status, params\)/,
+    /^INSERT INTO ansible_job_history \(username, awx_server_id, template_id, template_name, job_id, status, params\)/
   );
   assert.deepEqual(p, [
     'ayse',
@@ -58,7 +62,7 @@ test('IK1 is gecmisi satiri ve denetim kaydi', async () => {
     'Server Hub: tarama',
     77,
     'pending',
-    '{"host":"APP01","plan_only":true}',
+    '{"host":"APP01","plan_only":true}'
   ]);
   assert.deepEqual(D.denetim, [['r1', 'server_hub', { op: 'tara', host: 'APP01', jobId: 77 }]]);
 });

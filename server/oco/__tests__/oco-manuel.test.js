@@ -31,7 +31,7 @@ const gecerli = (ek = {}) => ({
   aciklama: '',
   baslangic: '2026-11-20T18:00:00.000Z',
   bitis: '2026-11-20T20:00:00.000Z',
-  ...ek,
+  ...ek
 });
 
 test('OM1 dogrulama kurallari', () => {
@@ -59,10 +59,11 @@ test('OM1 dogrulama kurallari', () => {
     [gecerli({ bitis: 'sonra' }), /Bitiş tarihi geçersiz/],
     [gecerli({ bitis: '2026-11-20T17:59:00.000Z' }), /başlangıçtan önce/],
     [gecerli({ bitis: '2026-12-22T18:00:00.000Z' }), /31 gün/],
-    [gecerli({ baslangic: '2062-11-20T18:00:00.000Z', bitis: '' }), /yılı 2021–2031/],
+    [gecerli({ baslangic: '2062-11-20T18:00:00.000Z', bitis: '' }), /yılı 2021–2031/]
   ];
-  for (const [g, re] of hatali)
+  for (const [g, re] of hatali) {
     assert.match(mo.dogrula(g, SIMDI).hata || '', re, JSON.stringify(g).slice(0, 80));
+  }
   // Sinir degerleri gecer: tam 31 gun, ayni an, 300 karakter baslik.
   assert.equal(mo.dogrula(gecerli({ bitis: '2026-12-21T18:00:00.000Z' }), SIMDI).hata, undefined);
   assert.equal(mo.dogrula(gecerli({ bitis: '2026-11-20T18:00:00.000Z' }), SIMDI).hata, undefined);
@@ -84,8 +85,9 @@ test('OM2 yetki: ekleyen ya da Admin', () => {
 
 test('OM6 idCoz yalniz pozitif tamsayi', () => {
   assert.equal(mo.idCoz('12'), 12);
-  for (const v of ['0', '-1', '1.5', 'abc', '', '12 ', '99999999999', '2147483648', undefined])
+  for (const v of ['0', '-1', '1.5', 'abc', '', '12 ', '99999999999', '2147483648', undefined]) {
     assert.equal(mo.idCoz(v), null, String(v));
+  }
 });
 
 // Beklenen SQL BIREBIR (bosluk normalize): WHERE'i dusen DELETE/UPDATE, yer degistirmis INSERT
@@ -94,18 +96,18 @@ test('OM6 idCoz yalniz pozitif tamsayi', () => {
 const n = (s) => s.replace(/\s+/g, ' ').trim();
 const SQL = {
   ekle: n(
-    `INSERT INTO oco_manuel_olaylar (oco_no, baslik, aciklama, baslangic, bitis, olusturan, guncelleyen) OUTPUT INSERTED.id VALUES ($1, $2, $3, $4, $5, $6, $6)`,
+    `INSERT INTO oco_manuel_olaylar (oco_no, baslik, aciklama, baslangic, bitis, olusturan, guncelleyen) OUTPUT INSERTED.id VALUES ($1, $2, $3, $4, $5, $6, $6)`
   ),
   liste: n(
-    `SELECT TOP (${mo.EN_COK_KAYIT}) id, oco_no, baslik, aciklama, baslangic, bitis, olusturan, olusturma_at, guncelleyen, guncelleme_at FROM oco_manuel_olaylar ORDER BY baslangic DESC, id DESC`,
+    `SELECT TOP (${mo.EN_COK_KAYIT}) id, oco_no, baslik, aciklama, baslangic, bitis, olusturan, olusturma_at, guncelleyen, guncelleme_at FROM oco_manuel_olaylar ORDER BY baslangic DESC, id DESC`
   ),
   getir: n(
-    `SELECT id, oco_no, baslik, aciklama, baslangic, bitis, olusturan, olusturma_at, guncelleyen, guncelleme_at FROM oco_manuel_olaylar WHERE id = $1`,
+    `SELECT id, oco_no, baslik, aciklama, baslangic, bitis, olusturan, olusturma_at, guncelleyen, guncelleme_at FROM oco_manuel_olaylar WHERE id = $1`
   ),
   guncelle: n(
-    `UPDATE oco_manuel_olaylar SET oco_no = $2, baslik = $3, aciklama = $4, baslangic = $5, bitis = $6, guncelleyen = $7, guncelleme_at = GETUTCDATE() WHERE id = $1`,
+    `UPDATE oco_manuel_olaylar SET oco_no = $2, baslik = $3, aciklama = $4, baslangic = $5, bitis = $6, guncelleyen = $7, guncelleme_at = GETUTCDATE() WHERE id = $1`
   ),
-  sil: n(`DELETE FROM oco_manuel_olaylar WHERE id = $1`),
+  sil: n(`DELETE FROM oco_manuel_olaylar WHERE id = $1`)
 };
 
 /** Bellek ici sahte DB: yalniz manuel.cjs'in kullandigi bes sorgu, metniyle birebir. */
@@ -127,7 +129,9 @@ function sahteDb() {
     async query(sql, p) {
       const q = n(sql);
       sorgular.push(q.split(' ')[0]);
-      if (patla) throw new Error(patla);
+      if (patla) {
+        throw new Error(patla);
+      }
       if (q === SQL.ekle) {
         const id = ++sira;
         const t = new Date('2026-11-17T09:00:00Z');
@@ -141,32 +145,35 @@ function sahteDb() {
           olusturan: p[5],
           olusturma_at: t,
           guncelleyen: p[5],
-          guncelleme_at: t,
+          guncelleme_at: t
         });
         return { rows: [{ id }] };
       }
       if (q === SQL.liste) {
-        if (tuzak.listeSatiri)
+        if (tuzak.listeSatiri) {
           return {
             rows: Array.from({ length: tuzak.listeSatiri }, (_, i) => ({
               id: i + 1,
               baslik: `o${i}`,
-              baslangic: new Date('2026-11-20T00:00:00Z'),
-            })),
+              baslangic: new Date('2026-11-20T00:00:00Z')
+            }))
           };
+        }
         return {
-          rows: [...kayitlar.values()].sort((a, b) => b.baslangic - a.baslangic || b.id - a.id),
+          rows: [...kayitlar.values()].sort((a, b) => b.baslangic - a.baslangic || b.id - a.id)
         };
       }
       if (q === SQL.getir) {
-        if (guncellendi && tuzak.guncelledenSonraYok) return { rows: [] };
+        if (guncellendi && tuzak.guncelledenSonraYok) {
+          return { rows: [] };
+        }
         const x = kayitlar.get(p[0]);
         return { rows: x ? [x] : [] };
       }
       if (q === SQL.guncelle) {
         guncellendi = true;
         const x = kayitlar.get(p[0]);
-        if (x)
+        if (x) {
           Object.assign(x, {
             oco_no: p[1],
             baslik: p[2],
@@ -174,8 +181,9 @@ function sahteDb() {
             baslangic: p[4],
             bitis: p[5],
             guncelleyen: p[6],
-            guncelleme_at: new Date('2026-11-17T10:00:00Z'),
+            guncelleme_at: new Date('2026-11-17T10:00:00Z')
           });
+        }
         return { rows: [] };
       }
       if (q === SQL.sil) {
@@ -183,7 +191,7 @@ function sahteDb() {
         return { rows: [] };
       }
       throw new Error(`beklenmeyen sorgu: ${q}`);
-    },
+    }
   };
   return db;
 }
@@ -202,7 +210,7 @@ async function sunucu() {
   initManuelUclari(router, {
     db,
     kullanici,
-    denetim: (req, action, o) => denetimler.push({ action, ...o }),
+    denetim: (req, action, o) => denetimler.push({ action, ...o })
   });
   app.use('/api/oco', router);
   const srv = await new Promise((r) => {
@@ -213,7 +221,7 @@ async function sunucu() {
     const r = await fetch(kok + yol, {
       method: yontem,
       headers: { 'content-type': 'application/json', 'x-test-user': kim, 'x-test-role': rol },
-      body: govde ? JSON.stringify(govde) : undefined,
+      body: govde ? JSON.stringify(govde) : undefined
     });
     return { status: r.status, body: await r.json() };
   };
@@ -225,7 +233,7 @@ test('OM3 uclar: ekle, listele, yetki, guncelle, sil; denetim kaydi', async (t) 
   t.after(s.kapat);
 
   const e = await s.iste('POST', '/manuel', {
-    govde: gecerli({ ocoNo: '555', aciklama: 'ilk not', bitis: '2026-11-20T21:00:00.000Z' }),
+    govde: gecerli({ ocoNo: '555', aciklama: 'ilk not', bitis: '2026-11-20T21:00:00.000Z' })
   });
   assert.equal(e.status, 200);
   assert.equal(e.body.ok, true);
@@ -243,18 +251,18 @@ test('OM3 uclar: ekle, listele, yetki, guncelle, sil; denetim kaydi', async (t) 
   assert.equal(sahip.body.kirpildi, false);
   assert.deepEqual(
     sahip.body.olaylar.map((o) => [o.id, o.duzenleyebilir]),
-    [[1, true]],
+    [[1, true]]
   );
   const baska = await s.iste('GET', '/manuel', { kim: 'mehmet' });
   assert.deepEqual(
     baska.body.olaylar.map((o) => [o.id, o.duzenleyebilir]),
-    [[1, false]],
+    [[1, false]]
   );
 
   // Baskasi guncelleyemez / silemez; kayit degismez.
   const g1 = await s.iste('PUT', '/manuel/1', {
     kim: 'mehmet',
-    govde: gecerli({ baslik: 'ele gecirildi' }),
+    govde: gecerli({ baslik: 'ele gecirildi' })
   });
   assert.equal(g1.status, 400);
   assert.equal(g1.body.yetkisiz, true);
@@ -272,8 +280,8 @@ test('OM3 uclar: ekle, listele, yetki, guncelle, sil; denetim kaydi', async (t) 
       ocoNo: '',
       aciklama: 'ikinci not',
       baslangic: '2026-11-21T08:00:00.000Z',
-      bitis: '2026-11-21T09:30:00.000Z',
-    }),
+      bitis: '2026-11-21T09:30:00.000Z'
+    })
   });
   assert.equal(g2.status, 200);
   assert.equal(g2.body.olay.baslik, 'Yeni baslik');
@@ -286,7 +294,7 @@ test('OM3 uclar: ekle, listele, yetki, guncelle, sil; denetim kaydi', async (t) 
   assert.notEqual(
     g2.body.olay.guncellemeAt,
     e.body.olay.guncellemeAt,
-    'guncelleme zamani yazilmadi',
+    'guncelleme zamani yazilmadi'
   );
   assert.equal(g2.body.olay.olusturmaAt, e.body.olay.olusturmaAt);
 
@@ -300,7 +308,7 @@ test('OM3 uclar: ekle, listele, yetki, guncelle, sil; denetim kaydi', async (t) 
 
   assert.deepEqual(
     s.denetimler.map((d) => d.action),
-    ['oco_manuel_ekle', 'oco_manuel_guncelle', 'oco_manuel_sil'],
+    ['oco_manuel_ekle', 'oco_manuel_guncelle', 'oco_manuel_sil']
   );
   assert.equal(JSON.parse(s.denetimler[2].detail).baslik, 'Yeni baslik');
 });
@@ -330,7 +338,7 @@ test('OM5 gecersiz govde ve kimlik DB yazmasina ulasmaz', async (t) => {
   assert.equal(r2.status, 400);
   assert.match(r2.body.message, /Geçersiz olay kimliği/);
   const r3 = await s.iste('PUT', '/manuel/1', {
-    govde: gecerli({ bitis: '2020-01-01T00:00:00Z' }),
+    govde: gecerli({ bitis: '2020-01-01T00:00:00Z' })
   });
   assert.equal(r3.status, 400);
   assert.deepEqual(s.db.sorgular, []);
@@ -341,12 +349,12 @@ test('OM7 silme yalniz o kaydi siler; liste en yeni baslangic once', async (t) =
   t.after(s.kapat);
   await s.iste('POST', '/manuel', { govde: gecerli({ baslik: 'erken' }) });
   await s.iste('POST', '/manuel', {
-    govde: gecerli({ baslik: 'gec', baslangic: '2026-11-25T10:00:00.000Z', bitis: '' }),
+    govde: gecerli({ baslik: 'gec', baslangic: '2026-11-25T10:00:00.000Z', bitis: '' })
   });
   const l = await s.iste('GET', '/manuel');
   assert.deepEqual(
     l.body.olaylar.map((o) => o.baslik),
-    ['gec', 'erken'],
+    ['gec', 'erken']
   );
   const d = await s.iste('DELETE', '/manuel/1');
   assert.equal(d.status, 200);

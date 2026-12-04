@@ -54,7 +54,7 @@ function anahtar(env, tenant, cluster) {
 function tazelenecekler(kayitlar, clusters, simdi = Date.now()) {
   const sinir = simdi - TAZELEME_GUN * 24 * 60 * 60 * 1000;
   const kayitHaritasi = new Map(
-    (kayitlar || []).map((k) => [String(k.clusterName).trim().toLowerCase(), k]),
+    (kayitlar || []).map((k) => [String(k.clusterName).trim().toLowerCase(), k])
   );
   const sonuc = [];
   for (const c of clusters || []) {
@@ -64,7 +64,9 @@ function tazelenecekler(kayitlar, clusters, simdi = Date.now()) {
       continue;
     }
     const t = k.fetchedAt ? new Date(k.fetchedAt).getTime() : Number.NaN;
-    if (!Number.isFinite(t) || t < sinir) sonuc.push(c);
+    if (!Number.isFinite(t) || t < sinir) {
+      sonuc.push(c);
+    }
   }
   return sonuc;
 }
@@ -80,7 +82,9 @@ function tazelenecekler(kayitlar, clusters, simdi = Date.now()) {
 async function kaydetYetenekler(parsed, { save, scannedBy, awxJobId }) {
   let yazilan = 0;
   for (const c of parsed?.capabilities || []) {
-    if (!c.cluster || !c.scanned) continue;
+    if (!c.cluster || !c.scanned) {
+      continue;
+    }
     await save({
       env: parsed.environment,
       tenant: parsed.platform,
@@ -89,7 +93,7 @@ async function kaydetYetenekler(parsed, { save, scannedBy, awxJobId }) {
       rbac: c.rbac,
       resourcesReadable: c.resourcesReadable,
       scannedBy,
-      awxJobId,
+      awxJobId
     });
     yazilan += 1;
   }
@@ -120,10 +124,12 @@ async function izleVeKaydet({ serverId, jobId, scannedBy, deps }) {
       return {
         finished: true,
         failed: !!status.failed,
-        yazilan: await kaydetYetenekler(parsed, { save: deps.save, scannedBy, awxJobId: jobId }),
+        yazilan: await kaydetYetenekler(parsed, { save: deps.save, scannedBy, awxJobId: jobId })
       };
     }
-    if (now() >= bitis) return { finished: false, failed: false, yazilan: 0 };
+    if (now() >= bitis) {
+      return { finished: false, failed: false, yazilan: 0 };
+    }
     await sleep(YOKLAMA_MS);
   }
 }
@@ -148,11 +154,15 @@ async function arkaPlandaTazele({ env, tenant, clusters, scannedBy, deps }) {
   const t = now();
   adaylar = adaylar.filter((c) => {
     const k = anahtar(env, tenant, c);
-    if (_ucan.has(k)) return false;
+    if (_ucan.has(k)) {
+      return false;
+    }
     const son = _sonDeneme.get(k);
     return !(son && t - son < SOGUMA_MS);
   });
-  if (!adaylar.length) return { launched: false, clusters: [] };
+  if (!adaylar.length) {
+    return { launched: false, clusters: [] };
+  }
 
   const anahtarlar = adaylar.map((c) => anahtar(env, tenant, c));
   for (const k of anahtarlar) {
@@ -165,14 +175,16 @@ async function arkaPlandaTazele({ env, tenant, clusters, scannedBy, deps }) {
       serverId: job.serverId,
       jobId: job.jobId,
       scannedBy,
-      deps,
+      deps
     });
     return { launched: true, clusters: adaylar, jobId: job.jobId, ...sonuc };
   } catch (e) {
     console.warn('[ScaleX] arka plan yetenek taramasi basarisiz:', e.message);
     return { launched: false, clusters: adaylar, error: e.message };
   } finally {
-    for (const k of anahtarlar) _ucan.delete(k);
+    for (const k of anahtarlar) {
+      _ucan.delete(k);
+    }
   }
 }
 
@@ -191,5 +203,5 @@ module.exports = {
   SOGUMA_MS,
   YOKLAMA_MS,
   AZAMI_IZLEME_MS,
-  _sifirla,
+  _sifirla
 };

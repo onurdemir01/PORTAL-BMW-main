@@ -23,16 +23,18 @@ sahte('db/index.cjs', {
   query: async (sql) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
     if (s.startsWith('SELECT TOP 1 username FROM ansible_job_history')) {
-      if (DB.hata) throw new Error('DB erisilemiyor');
+      if (DB.hata) {
+        throw new Error('DB erisilemiyor');
+      }
       return { rows: DB.sahip ? [{ username: DB.sahip }] : [] };
     }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 const denetim = [];
 sahte('audit/index.cjs', {
   auditPortal: (req, olay, ek) =>
-    denetim.push({ olay, sonuc: ek?.result, detay: JSON.parse(ek.detail) }),
+    denetim.push({ olay, sonuc: ek?.result, detay: JSON.parse(ek.detail) })
 });
 sahte('auth/index.cjs', { requireAuth: (req, res, next) => next() });
 sahte('auth/visibility.cjs', { requireVisiblePrefix: () => (req, res, next) => next() });
@@ -41,7 +43,7 @@ const AWX = { durum: null };
 sahte('ansible/runner.cjs', {
   getJobStatusOnServer: async () => AWX.durum,
   getServers: () => [],
-  getServerById: () => null,
+  getServerById: () => null
 });
 
 const sonucMod = require('../result.cjs');
@@ -58,7 +60,7 @@ before(async () => {
   app.use(express.json());
   app.use((req, res, next) => {
     req.session = {
-      user: { username: req.headers['x-kim'] || 'ornekkisi', role: req.headers['x-rol'] || 'User' },
+      user: { username: req.headers['x-kim'] || 'ornekkisi', role: req.headers['x-rol'] || 'User' }
     };
     next();
   });
@@ -89,7 +91,9 @@ async function durum(rol = 'User', job = jobNo) {
   return { status: r.status, body: await r.json() };
 }
 const bosalt = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
 };
 
 test('KD1 sahiplik: gecmissiz / baskasinin isi 403, DB okunamazsa 503, sahibi okur', async (t) => {
@@ -123,7 +127,7 @@ test('KD2 kosan is: sonuc doner, defter isi yapilmaz', async (t) => {
     mode: 'workloads',
     overallStatus: 'ok',
     namespace: 'kart-prod',
-    timing: [{ cluster: 'c1' }],
+    timing: [{ cluster: 'c1' }]
   };
   t.mock.method(sonucMod, 'extractDiscoveryResult', () => parsed);
   AWX.durum = { status: 'running', finished: null, failed: false, artifacts: {} };
@@ -133,7 +137,7 @@ test('KD2 kosan is: sonuc doner, defter isi yapilmaz', async (t) => {
     status: 'running',
     finished: false,
     failed: false,
-    result: parsed,
+    result: parsed
   });
   await bosalt();
   assert.equal(denetim.length, 0);
@@ -159,8 +163,8 @@ test('KD3 biten state kesfi: sapma tazelenir, defter bir kez', async (t) => {
         phase: 'stopped',
         createdBy: 'ali',
         kind: 'Deployment',
-        legacy: false,
-      },
+        legacy: false
+      }
     ],
     live: [
       {
@@ -168,9 +172,9 @@ test('KD3 biten state kesfi: sapma tazelenir, defter bir kez', async (t) => {
         namespace: 'diger-ns',
         appName: 'odeme',
         readyReplicas: 0,
-        workloadAbsent: false,
-      },
-    ],
+        workloadAbsent: false
+      }
+    ]
   }));
   AWX.durum = { status: 'failed', finished: '2026-11-24T10:00:00Z', failed: true, artifacts: {} };
   const r = await durum();
@@ -179,7 +183,7 @@ test('KD3 biten state kesfi: sapma tazelenir, defter bir kez', async (t) => {
   const girdi = state.refreshDrift.mock.calls[0].arguments[0];
   assert.deepEqual(
     [girdi.env, girdi.tenant, girdi.scannedClusters],
-    ['prod', 'kart', ['c1', 'c2']],
+    ['prod', 'kart', ['c1', 'c2']]
   );
   assert.deepEqual(girdi.clusterStates[0], {
     env: 'prod',
@@ -191,7 +195,7 @@ test('KD3 biten state kesfi: sapma tazelenir, defter bir kez', async (t) => {
     phase: 'stopped',
     stoppedBy: 'ali',
     workloadKind: 'Deployment',
-    legacy: false,
+    legacy: false
   });
   assert.equal(girdi.liveStates[0].namespace, 'diger-ns', 'satir namespace i korunmadi');
   await bosalt();
@@ -224,7 +228,7 @@ test('KD4 biten workloads kesfi: RBAC, sure, yetenek; yazici hatalari yaniti boz
     kindReports: [{ cluster: 'c1', kind: 'KafkaConnect', reason: 'no_permission' }],
     timing: [{ cluster: 'c1', elapsedMs: 1200 }],
     playbookTiming: { prepMs: 100 },
-    capabilities: [{ cluster: 'c1', kinds: ['KafkaConnect'] }],
+    capabilities: [{ cluster: 'c1', kinds: ['KafkaConnect'] }]
   }));
   AWX.durum = {
     status: 'successful',
@@ -232,7 +236,7 @@ test('KD4 biten workloads kesfi: RBAC, sure, yetenek; yazici hatalari yaniti boz
     started: '2026-11-24T09:59:10Z',
     finished: '2026-11-24T10:00:00Z',
     failed: false,
-    artifacts: {},
+    artifacts: {}
   };
   const r = await durum();
   assert.equal(r.status, 200);
@@ -243,7 +247,7 @@ test('KD4 biten workloads kesfi: RBAC, sure, yetenek; yazici hatalari yaniti boz
   const s = sure.record.mock.calls[0].arguments[0];
   assert.deepEqual(
     [s.awxJobId, s.job.started, s.playbookTiming.prepMs],
-    [jobNo, '2026-11-24T09:59:10Z', 100],
+    [jobNo, '2026-11-24T09:59:10Z', 100]
   );
   const y = yetenek.kaydetYetenekler.mock.calls[0].arguments[1];
   assert.deepEqual([y.scannedBy, y.awxJobId], ['ornekkisi', jobNo]);

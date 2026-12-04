@@ -22,15 +22,18 @@ const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const { test, beforeEach, after, before } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_GUCLU_ADMIN = sahteSir('Guclu-Admin-');
+const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
 
 process.env.SESSION_STORE = 'memory';
 process.env.LDAP_URL = 'ldaps://sahte';
 process.env.LDAP_BASE_DN = 'dc=kurum';
 process.env.LDAP_BIND_DN = 'cn=svc';
 process.env.LOCAL_ADMIN_USER = 'yereladmin';
-process.env.LOCAL_ADMIN_PASS = 'Guclu-Admin-456!';
+process.env.LOCAL_ADMIN_PASS = SAHTE_GUCLU_ADMIN;
 process.env.LOCAL_USER = 'yereluser';
-process.env.LOCAL_USER_PASS = 'Guclu-Sifre-123!';
+process.env.LOCAL_USER_PASS = SAHTE_GUCLU_SIFRE;
 
 const db = require('../../db/index.cjs');
 db.query = async () => ({ rows: [], rowCount: 0 });
@@ -54,20 +57,23 @@ ldap.authenticateLdap = async (username, password, lookup) => {
 };
 function adKullanicilari(tablo) {
   return async (username, password) => {
-    if (!(username in tablo)) throw new Error('ldap_user_not_found');
-    if (tablo[username] !== password)
+    if (!(username in tablo)) {
+      throw new Error('ldap_user_not_found');
+    }
+    if (tablo[username] !== password) {
       throw ldap.adHatasi(
         new Error(
-          '80090308: LdapErr: DSID-0C09044E, comment: AcceptSecurityContext error, data 52e, v4563',
-        ),
+          '80090308: LdapErr: DSID-0C09044E, comment: AcceptSecurityContext error, data 52e, v4563'
+        )
       );
+    }
     return {
       username,
       role: 'User',
       displayName: username,
       mail: '',
       authSource: 'ldap',
-      groups: [],
+      groups: []
     };
   };
 }
@@ -99,7 +105,7 @@ async function giris(username, password) {
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password })
   });
   return { status: r.status, retryAfterBaslik: r.headers.get('retry-after'), body: await r.json() };
 }
@@ -133,7 +139,7 @@ test('GH2 LDAP erisilemez + yerel eslesme yok -> 503', async () => {
   assert.equal(r.body.code, 'ldap_erisilemez');
   assert.doesNotMatch(r.body.error, esnek(/şifre hatalı/));
   // Yerel hesap yine calisir (mevcut davranis).
-  const y = await giris('yereladmin', 'Guclu-Admin-456!');
+  const y = await giris('yereladmin', SAHTE_GUCLU_ADMIN);
   assert.equal(y.status, 200);
 });
 
@@ -152,20 +158,23 @@ test('GH4 kullanici bind`inde baglanti kopmasi kimlik hatasi sayilmaz', async ()
     err.code = 'ECONNRESET';
     throw err;
   };
-  for (let i = 0; i < 8; i++) assert.equal((await giris('ayse', 'dogru')).status, 503);
+  for (let i = 0; i < 8; i++) {
+    assert.equal((await giris('ayse', 'dogru')).status, 503);
+  }
   assert.equal(throttle.kontrol('ayse').ok, true, 'ag hatasi deneme hakkini yedi');
 });
 
 test('GH5 yerel hesap harf duyarsiz', async () => {
-  const r = await giris('YerelAdmin', 'Guclu-Admin-456!');
+  const r = await giris('YerelAdmin', SAHTE_GUCLU_ADMIN);
   assert.equal(r.status, 200);
   assert.equal(r.body.username, 'yereladmin');
   assert.equal(adCagrisi.length, 0, 'yerel hesap LDAP`a gitti');
 });
 
 test('GT1 esik ve ustel bekleme; basari sifirlar', () => {
-  for (let i = 1; i <= 4; i++)
+  for (let i = 1; i <= 4; i++) {
     assert.equal(throttle.hataKaydet('u').retryAfter, 0, `${i}. hatada kilit`);
+  }
   assert.equal(throttle.kontrol('u').ok, true);
   assert.equal(throttle.hataKaydet('u').retryAfter, 30);
   assert.deepEqual(throttle.kontrol('u'), { ok: false, retryAfter: 30 });
@@ -184,19 +193,25 @@ test('GT1 esik ve ustel bekleme; basari sifirlar', () => {
 });
 
 test('GT2 son hatadan 15 dk sonra sayac unutulur', () => {
-  for (let i = 0; i < 4; i++) throttle.hataKaydet('u');
+  for (let i = 0; i < 4; i++) {
+    throttle.hataKaydet('u');
+  }
   simdi += 15 * DK;
   assert.equal(throttle.hataKaydet('u').fails, 1);
-  for (let i = 0; i < 3; i++) throttle.hataKaydet('u');
+  for (let i = 0; i < 3; i++) {
+    throttle.hataKaydet('u');
+  }
   simdi += 15 * DK - 1000;
   assert.equal(throttle.hataKaydet('u').fails, 5, 'pencere erken kapandi');
 });
 
 test('GT3 bellek sinirli', () => {
-  for (let i = 0; i < throttle.KAYIT_UST + 50; i++) throttle.hataKaydet(`k${i}`);
+  for (let i = 0; i < throttle.KAYIT_UST + 50; i++) {
+    throttle.hataKaydet(`k${i}`);
+  }
   assert.ok(
     throttle._kayitlar.size <= throttle.KAYIT_UST,
-    `kayit sayisi ${throttle._kayitlar.size}`,
+    `kayit sayisi ${throttle._kayitlar.size}`
   );
   simdi += 16 * DK;
   throttle.hataKaydet('yeni');
@@ -238,7 +253,9 @@ test('GH6 HTTP: esik asilinca 429 + Retry-After ve AD`ye hic gidilmez', async ()
 });
 
 test('GH7 HTTP: ayni IP`deki farkli kullanicilar birbirini kilitlemez; KURUM\\ad ve ad ayni sayac', async () => {
-  for (let i = 0; i < 5; i++) await giris('ayse', `yanlis-${i}`);
+  for (let i = 0; i < 5; i++) {
+    await giris('ayse', `yanlis-${i}`);
+  }
   assert.equal((await giris('ayse', 'dogru')).status, 429);
   assert.equal((await giris('mehmet', 'dogru2')).status, 200, 'baska kullanici kilitlendi');
   assert.equal((await giris('KURUM\\Ayse', 'dogru')).status, 429, 'alan adli yazim sayaci atlatti');
@@ -274,7 +291,7 @@ test('GH9 HTTP: UPN girildiyse userPrincipalName ile aranir, sifre kirpilmadan g
       displayName: 'A',
       mail: '',
       authSource: 'ldap',
-      groups: [],
+      groups: []
     };
   };
   const r = await giris('Ayse@Kurum.com', ' bosluklu ');
@@ -288,19 +305,19 @@ test('GT5 ayni hatali sifre pencere icinde taninir; sifre saklanmaz', () => {
   assert.equal(
     throttle.ayniHataliSifre('ayse', 'EskiSifre!2'),
     0,
-    'FARKLI sifre "ayni" sayildi — dogru sifre de reddedilirdi',
+    'FARKLI sifre "ayni" sayildi — dogru sifre de reddedilirdi'
   );
   assert.equal(
     throttle.ayniHataliSifre('veli', 'EskiSifre!1'),
     0,
-    'baska kullanicinin sifresi eslesti',
+    'baska kullanicinin sifresi eslesti'
   );
   assert.equal(throttle.ayniHataliSifre('hic-yok', 'x'), 0);
   // Bellekteki kayit sifreyi DUZ tasimaz.
   const kayit = throttle._kayitlar.get('ayse');
   assert.ok(
     !JSON.stringify({ ...kayit, sonOzet: kayit.sonOzet.toString('latin1') }).includes('EskiSifre'),
-    'sifre bellekte duz duruyor',
+    'sifre bellekte duz duruyor'
   );
   assert.equal(kayit.sonOzet.length, 32);
   // Pencere: 1 sn kala hala taninir, dolunca AD'ye yeniden gidilebilir.
@@ -310,13 +327,13 @@ test('GT5 ayni hatali sifre pencere icinde taninir; sifre saklanmaz', () => {
   assert.equal(
     throttle.ayniHataliSifre('ayse', 'EskiSifre!1'),
     0,
-    'pencere dolmasina ragmen hala engelli',
+    'pencere dolmasina ragmen hala engelli'
   );
   simdi += 30 * 1000;
   assert.equal(
     throttle.ayniHataliSifre('ayse', 'EskiSifre!1'),
     0,
-    'pencere disinda negatif / anlamsiz deger donuyor',
+    'pencere disinda negatif / anlamsiz deger donuyor'
   );
   // Basarili giris kaydi siler.
   throttle.hataKaydet('ayse', 'x');
@@ -339,7 +356,7 @@ test('GH10 HTTP: ayni hatali sifre AD`ye bir kez gider, sayaca yazilmaz; dogru s
   assert.equal(
     adCagrisi.length,
     1,
-    'ayni hatali sifre AD`ye yeniden gitti — AD kilidine dogru ilerler',
+    'ayni hatali sifre AD`ye yeniden gitti — AD kilidine dogru ilerler'
   );
   // Sayaca yazilmadi: 8 denemeye ragmen bekleme YOK (esik 5).
   assert.equal(throttle.kontrol('ayse').ok, true, 'tekrar denemeleri kullanicinin hakkini yedi');

@@ -21,7 +21,7 @@ import {
   ChevronRightIcon,
   QuestionMarkCircleIcon,
   XMarkIcon,
-  LockClosedIcon,
+  LockClosedIcon
 } from '@heroicons/react/24/outline';
 import { LdapUserPicker } from '../LdapUserPicker';
 import { useOnay } from '@/components/common/OnayPenceresi';
@@ -39,23 +39,23 @@ interface Editable {
 
 function deriveEditable(el: PortalElement, rules: ElementRule[]): Editable {
   const userRule = rules.find(
-    (r) => r.elementKey === el.key && r.principalType === 'role' && r.principalId === 'User',
+    (r) => r.elementKey === el.key && r.principalType === 'role' && r.principalId === 'User'
   );
   const overrides = rules
     .filter(
-      (r) => r.elementKey === el.key && (r.principalType === 'user' || r.principalType === 'email'),
+      (r) => r.elementKey === el.key && (r.principalType === 'user' || r.principalType === 'email')
     )
     .map((r) => ({
       kind: r.principalType as 'user' | 'email',
       principalId: r.principalId,
-      allow: r.allow,
+      allow: r.allow
     }));
   return {
     enabled: el.enabled,
     strict: !!el.strict,
     userVisible: userRule ? userRule.allow : el.defaultVisible,
     overrides,
-    defaultVisible: el.defaultVisible,
+    defaultVisible: el.defaultVisible
   };
 }
 
@@ -76,7 +76,7 @@ export default function PageVisibilityTab() {
     type: 'button',
     label: '',
     parentKey: '',
-    description: '',
+    description: ''
   });
   const [showHelp, setShowHelp] = useState(false);
 
@@ -91,7 +91,9 @@ export default function PageVisibilityTab() {
       setElements(elements);
       setAllRules(rules); // saveAll bu ekranın YÖNETMEDİĞİ kuralları koruyabilsin diye
       const map: Record<string, Editable> = {};
-      for (const el of elements) map[el.key] = deriveEditable(el, rules);
+      for (const el of elements) {
+        map[el.key] = deriveEditable(el, rules);
+      }
       setEdit(map);
       setDirty(new Set());
     } catch (e) {
@@ -125,8 +127,11 @@ export default function PageVisibilityTab() {
     const childrenOf: Record<string, PortalElement[]> = {};
     const rootList: PortalElement[] = [];
     for (const el of elements) {
-      if (el.parentKey) (childrenOf[el.parentKey] ||= []).push(el);
-      else rootList.push(el);
+      if (el.parentKey) {
+        (childrenOf[el.parentKey] ||= []).push(el);
+      } else {
+        rootList.push(el);
+      }
     }
     return { roots: rootList, childrenOf };
   }, [elements]);
@@ -136,11 +141,15 @@ export default function PageVisibilityTab() {
     try {
       for (const key of dirty) {
         const e = edit[key];
-        if (!e) continue;
+        if (!e) {
+          continue;
+        }
         await elementsApi.setEnabled(key, e.enabled);
         // Sikilik ayri bir uc: metadata'nin diger alanlarina dokunmadan degistirir.
         const onceki = elements.find((x) => x.key === key);
-        if (!!onceki?.strict !== e.strict) await elementsApi.setStrict(key, e.strict);
+        if (!!onceki?.strict !== e.strict) {
+          await elementsApi.setStrict(key, e.strict);
+        }
         // setRules ilgili elementin TÜM kurallarını silip yenisini yazar. Bu ekran yalnız
         // "User" rol kuralını ve kullanıcı override'larını yönetir; bu yüzden DOKUNMADIĞIMIZ
         // diğer principal'lar (ör. seed'den gelen "Admin" rol kuralı veya ileride eklenecek
@@ -153,7 +162,7 @@ export default function PageVisibilityTab() {
           .map((r) => ({
             principalType: r.principalType,
             principalId: r.principalId,
-            allow: r.allow,
+            allow: r.allow
           }));
         const nextRules = [
           ...preserved,
@@ -163,8 +172,8 @@ export default function PageVisibilityTab() {
             .map((o) => ({
               principalType: o.kind,
               principalId: o.principalId.trim(),
-              allow: o.allow,
-            })),
+              allow: o.allow
+            }))
         ];
         await elementsApi.setRules(key, nextRules);
       }
@@ -191,7 +200,7 @@ export default function PageVisibilityTab() {
         parentKey: newEl.parentKey.trim() || null,
         enabled: true,
         defaultVisible: true,
-        description: newEl.description.trim() || null,
+        description: newEl.description.trim() || null
       });
       toast.success('Element eklendi.');
       setAdding(false);
@@ -209,10 +218,11 @@ export default function PageVisibilityTab() {
         baslik: 'Öğeyi sil',
         metin: `"${key}" öğesini ve tüm görünürlük kurallarını silmek istiyor musunuz?`,
         onayMetni: 'Sil',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     try {
       await elementsApi.remove(key);
       toast.success('Element silindi.');
@@ -223,8 +233,10 @@ export default function PageVisibilityTab() {
     }
   }
 
-  if (loading) return <LoadingLogo compact />;
-  if (yuklemeHatasi)
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (yuklemeHatasi) {
     return (
       <LoadError
         title="Görünürlük kuralları okunamadı"
@@ -233,10 +245,13 @@ export default function PageVisibilityTab() {
         testId="gorunurluk-yukleme-hatasi"
       />
     );
+  }
 
   const renderRow = (el: PortalElement, depth: number) => {
     const e = edit[el.key];
-    if (!e) return null;
+    if (!e) {
+      return null;
+    }
     const kids = childrenOf[el.key] || [];
     const isExpanded = expanded.has(el.key);
     return (
@@ -413,7 +428,7 @@ export default function PageVisibilityTab() {
               {['page', 'tab', 'button', 'admin_tab', 'feature', 'nav_group', 'mcp', 'awx'].map(
                 (t) => (
                   <option key={t}>{t}</option>
-                ),
+                )
               )}
             </Select>
           </label>
@@ -536,7 +551,7 @@ function VisibilityHelpModal({ onClose }: { onClose: () => void }) {
           </p>
           <p>
             <b>element_key nasıl belirlenir:</b> Sayfalar için sade isim (ör. <code>Dashboard</code>
-            ), alt-öğeler için <code>tip:sayfa:isim</code> deseni önerilir (ör.{' '}
+            <span>), alt-öğeler için</span> <code>tip:sayfa:isim</code> deseni önerilir (ör.{' '}
             <code>btn:logx:cancel</code>, <code>admintab:users</code>) — kod tarafında bu anahtarla
             eşleştiği için oluşturulduktan sonra değiştirilmemelidir.
           </p>
@@ -662,7 +677,7 @@ function VisibilityHelpModal({ onClose }: { onClose: () => void }) {
 // e-posta kuralını kullanıcı kuralından sonra, grup kurallarından önce değerlendirir.
 function OverrideEditor({
   overrides,
-  onChange,
+  onChange
 }: {
   overrides: { kind: 'user' | 'email'; principalId: string; allow: boolean }[];
   onChange: (o: { kind: 'user' | 'email'; principalId: string; allow: boolean }[]) => void;
@@ -734,7 +749,7 @@ function OverrideEditor({
           onClick={() => {
             onChange([
               ...overrides,
-              { kind, principalId: username.trim().toLowerCase(), allow: true },
+              { kind, principalId: username.trim().toLowerCase(), allow: true }
             ]);
             setUsername('');
           }}
@@ -747,7 +762,7 @@ function OverrideEditor({
           onClick={() => {
             onChange([
               ...overrides,
-              { kind, principalId: username.trim().toLowerCase(), allow: false },
+              { kind, principalId: username.trim().toLowerCase(), allow: false }
             ]);
             setUsername('');
           }}

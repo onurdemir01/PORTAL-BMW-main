@@ -60,7 +60,7 @@ function yukle({ records, biletler = new Map(), biletHatasi = null }) {
     adoptTicket: async (id, t) => {
       calls.push(['adopt', id, t.status]);
       return 'X';
-    },
+    }
   });
   sahte(smartPath, {
     findByOcoRecordIds: async (ids) => {
@@ -69,7 +69,7 @@ function yukle({ records, biletler = new Map(), biletHatasi = null }) {
         throw biletHatasi;
       }
       return biletler;
-    },
+    }
   });
   delete require.cache[pollerPath];
   const poller = require('../poller.cjs');
@@ -81,8 +81,11 @@ function yukle({ records, biletler = new Map(), biletHatasi = null }) {
   const restore = () => {
     poller.stopPoller?.();
     for (const [p, v] of saved) {
-      if (v) require.cache[p] = v;
-      else delete require.cache[p];
+      if (v) {
+        require.cache[p] = v;
+      } else {
+        delete require.cache[p];
+      }
     }
   };
   return { poller, calls, launches, restore };
@@ -94,15 +97,15 @@ const kayit = (id, { due = true } = {}) => ({
   awxTemplateId: 2,
   pendingLaunch: {},
   runAt: new Date(Date.now() + (due ? -60000 : 3600000)).toISOString(),
-  windowEnd: new Date(Date.now() + 7200000).toISOString(),
+  windowEnd: new Date(Date.now() + 7200000).toISOString()
 });
 
 test('CB1 OLAYIN KENDISI: saati gelen SCHEDULED kaydin onaylanmis bileti varsa IKINCI bilet ACILMAZ', async () => {
   const { poller, calls, launches, restore } = yukle({
     records: [kayit(7)],
     biletler: new Map([
-      [7, { id: 5, externalTicketId: '23337000', status: 'SCHEDULED', awxScheduleId: 44 }],
-    ]),
+      [7, { id: 5, externalTicketId: '23337000', status: 'SCHEDULED', awxScheduleId: 44 }]
+    ])
   });
   try {
     await poller.tick();
@@ -111,7 +114,7 @@ test('CB1 OLAYIN KENDISI: saati gelen SCHEDULED kaydin onaylanmis bileti varsa I
     assert.deepEqual(
       calls.find((c) => c[0] === 'adopt'),
       ['adopt', 7, 'SCHEDULED'],
-      'kayit bilete esitlenmedi',
+      'kayit bilete esitlenmedi'
     );
   } finally {
     restore();
@@ -121,14 +124,14 @@ test('CB1 OLAYIN KENDISI: saati gelen SCHEDULED kaydin onaylanmis bileti varsa I
 test('CB2 saati GELMEMIS kayit da bilete esitlenir (ekran bugunden duzelsin)', async () => {
   const { poller, calls, launches, restore } = yukle({
     records: [kayit(8, { due: false })],
-    biletler: new Map([[8, { id: 6, externalTicketId: 'B', status: 'PENDING' }]]),
+    biletler: new Map([[8, { id: 6, externalTicketId: 'B', status: 'PENDING' }]])
   });
   try {
     await poller.tick();
     assert.deepEqual(launches, []);
     assert.deepEqual(
       calls.find((c) => c[0] === 'adopt'),
-      ['adopt', 8, 'PENDING'],
+      ['adopt', 8, 'PENDING']
     );
   } finally {
     restore();
@@ -138,7 +141,7 @@ test('CB2 saati GELMEMIS kayit da bilete esitlenir (ekran bugunden duzelsin)', a
 test('CB3 bileti OLMAYAN kayit eskisi gibi baslatilir (eski yedek yol: bilet pencere saatinde)', async () => {
   const { poller, calls, launches, restore } = yukle({
     records: [kayit(9), kayit(10)],
-    biletler: new Map([[10, { id: 1, status: 'LAUNCHED' }]]),
+    biletler: new Map([[10, { id: 1, status: 'LAUNCHED' }]])
   });
   try {
     await poller.tick();
@@ -152,7 +155,7 @@ test('CB3 bileti OLMAYAN kayit eskisi gibi baslatilir (eski yedek yol: bilet pen
 test('CB4 bilet sorgusu DUSERSE bu tur HICBIR SEY baslatilmaz (bakamadigimiz kayit cift bilet dogurur)', async () => {
   const { poller, calls, launches, restore } = yukle({
     records: [kayit(11)],
-    biletHatasi: new Error('db yok'),
+    biletHatasi: new Error('db yok')
   });
   try {
     await poller.tick();
@@ -166,23 +169,23 @@ test('CB4 bilet sorgusu DUSERSE bu tur HICBIR SEY baslatilmaz (bakamadigimiz kay
 test('CB5 smart-first yolu dogru gecisi kullanir ve sonucu DENETLER', () => {
   const gates = fs.readFileSync(
     path.join(__dirname, '..', '..', 'ansible', 'change-gates.cjs'),
-    'utf8',
+    'utf8'
   );
   const store = fs.readFileSync(path.join(__dirname, '..', 'store.cjs'), 'utf8');
   assert.match(
     gates,
     /const yazildi = await ocoStore\.markPendingApprovalAtRequest\(rec\.id/,
-    'sonuc denetlenmiyor',
+    'sonuc denetlenmiyor'
   );
   assert.match(gates, esnek(/if \(!yazildi\) console\.warn/), 'yazilamazsa sessiz kaliyor');
   const fn = store.slice(
     store.indexOf('async function markPendingApprovalAtRequest'),
-    store.indexOf('const BILET_KAYIT'),
+    store.indexOf('const BILET_KAYIT')
   );
   assert.match(
     fn,
     /WHERE id = \$1 AND status = 'SCHEDULED'/,
-    "yeni kayit 'SCHEDULED' - baska kosul hicbir sey yazmaz",
+    "yeni kayit 'SCHEDULED' - baska kosul hicbir sey yazmaz"
   );
 });
 
@@ -197,13 +200,14 @@ test('CB6 bilet -> kayit eslemesi: onaylanmis bilet kaydi tekrar BASLATILABILIR 
     'CANCELLED',
     'TIMEOUT',
     'FAILED',
-    'ERROR',
-  ])
+    'ERROR'
+  ]) {
     assert.notEqual(
       BILET_KAYIT[s] ?? 'SCHEDULED',
       'SCHEDULED',
-      `${s} bileti kaydi SCHEDULED birakiyor - poller yine baslatir`,
+      `${s} bileti kaydi SCHEDULED birakiyor - poller yine baslatir`
     );
+  }
   assert.equal(BILET_KAYIT.SCHEDULED, 'AWX_SCHEDULED');
   assert.equal(BILET_KAYIT.LAUNCHED, 'LAUNCHED');
   const store = fs.readFileSync(path.join(__dirname, '..', 'store.cjs'), 'utf8');
@@ -211,7 +215,7 @@ test('CB6 bilet -> kayit eslemesi: onaylanmis bilet kaydi tekrar BASLATILABILIR 
   assert.match(
     fn.slice(0, 900),
     /WHERE id = \$1 AND status = 'SCHEDULED'/,
-    'esitleme iptal edilmis kaydi ezebilir',
+    'esitleme iptal edilmis kaydi ezebilir'
   );
 });
 
@@ -225,12 +229,12 @@ test('CB7 bilet aramasi kayit numarasini KESIN esler (12 ile 123 karismaz), en y
     id,
     external_ticket_id: `E${id}`,
     status: 'PENDING',
-    pending_launch_json: JSON.stringify({ ocoRecordId: oco }),
+    pending_launch_json: JSON.stringify({ ocoRecordId: oco })
   });
   require.cache[dbPath].exports = {
     query: async () => ({
-      rows: [satir(9, 123), satir(8, 12), satir(3, 12), { id: 2, pending_launch_json: '{bozuk' }],
-    }),
+      rows: [satir(9, 123), satir(8, 12), satir(3, 12), { id: 2, pending_launch_json: '{bozuk' }]
+    })
   };
   require.cache[dbPath].loaded = true;
   delete require.cache[smartPath];
@@ -241,9 +245,15 @@ test('CB7 bilet aramasi kayit numarasini KESIN esler (12 ile 123 karismaz), en y
     assert.equal(m.get(12).id, 8, 'en yeni bilet secilmedi ya da 123 eslesti');
     assert.equal((await findByOcoRecordIds([])).size, 0);
   } finally {
-    if (savedDb) require.cache[dbPath] = savedDb;
-    else delete require.cache[dbPath];
-    if (savedSmart) require.cache[smartPath] = savedSmart;
-    else delete require.cache[smartPath];
+    if (savedDb) {
+      require.cache[dbPath] = savedDb;
+    } else {
+      delete require.cache[dbPath];
+    }
+    if (savedSmart) {
+      require.cache[smartPath] = savedSmart;
+    } else {
+      delete require.cache[smartPath];
+    }
   }
 });

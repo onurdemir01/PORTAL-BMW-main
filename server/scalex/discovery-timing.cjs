@@ -48,14 +48,18 @@ const S = (v, max) =>
  * cevirirdi — bu modulun engellemek icin var oldugu tam olarak bu.
  */
 function msOrNull(v) {
-  if (v === undefined || v === null || v === '') return null;
+  if (v === undefined || v === null || v === '') {
+    return null;
+  }
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
 
 /** ISO zaman damgasi -> epoch ms; okunamazsa `null`. */
 function epochOrNull(v) {
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   const t = Date.parse(v);
   return Number.isFinite(t) ? t : null;
 }
@@ -91,7 +95,7 @@ function jobBreakdown(job, pt) {
     prepMs: msOrNull(p.prepMs),
     transportMs: msOrNull(p.transportMs),
     publishMs: msOrNull(p.publishMs),
-    jobMs: fark(finished, started),
+    jobMs: fark(finished, started)
   };
 }
 
@@ -103,7 +107,9 @@ function jobBreakdown(job, pt) {
  */
 async function record({ env, tenant, namespace, timing, awxJobId, job, playbookTiming }) {
   const rows = Array.isArray(timing) ? timing : [];
-  if (!rows.length) return { written: 0 };
+  if (!rows.length) {
+    return { written: 0 };
+  }
   // IS DUZEYI paylar her cluster satirina AYNEN yazilir (`setup_ms` gibi):
   // maliyet gercekten paylasiliyor; ekran `awx_job_id` ile gruplar.
   const k = jobBreakdown(job, playbookTiming);
@@ -111,7 +117,9 @@ async function record({ env, tenant, namespace, timing, awxJobId, job, playbookT
   let written = 0;
   for (const t of rows) {
     const cluster = S(t?.cluster, 64);
-    if (!cluster) continue; // cluster'i olmayan bir olcumun anlami yok
+    if (!cluster) {
+      continue;
+    } // cluster'i olmayan bir olcumun anlami yok
     try {
       await db.query(
         `INSERT INTO scalex_discovery_timing
@@ -127,8 +135,12 @@ async function record({ env, tenant, namespace, timing, awxJobId, job, playbookT
           S(t.mode, 32) || 'unknown',
           msOrNull(t.kinds),
           (() => {
-            if (t.cached === true) return 1;
-            if (t.cached === false) return 0;
+            if (t.cached === true) {
+              return 1;
+            }
+            if (t.cached === false) {
+              return 0;
+            }
             return null;
           })(),
           msOrNull(t.setupMs),
@@ -140,8 +152,8 @@ async function record({ env, tenant, namespace, timing, awxJobId, job, playbookT
           k.prepMs,
           k.transportMs,
           k.publishMs,
-          k.jobMs,
-        ],
+          k.jobMs
+        ]
       );
       written++;
     } catch (e) {
@@ -155,7 +167,7 @@ async function record({ env, tenant, namespace, timing, awxJobId, job, playbookT
     try {
       await db.query(
         `DELETE FROM scalex_discovery_timing
-          WHERE created_at < DATEADD(day, -${RETENTION_DAYS}, GETUTCDATE())`,
+          WHERE created_at < DATEADD(day, -${RETENTION_DAYS}, GETUTCDATE())`
       );
     } catch (e) {
       console.warn('[ScaleX] eski kesif olcumleri budanamadi:', e.message);
@@ -172,7 +184,7 @@ async function list({ limit } = {}) {
             setup_ms, discover_ms, elapsed_ms, awx_job_id, created_at,
             queue_ms, boot_ms, prep_ms, transport_ms, publish_ms, job_ms
        FROM scalex_discovery_timing
-      ORDER BY created_at DESC, id DESC`,
+      ORDER BY created_at DESC, id DESC`
   );
   return (r.rows || []).map((x) => ({
     id: x.id,
@@ -195,7 +207,7 @@ async function list({ limit } = {}) {
     prepMs: x.prep_ms ?? null,
     transportMs: x.transport_ms ?? null,
     publishMs: x.publish_ms ?? null,
-    jobMs: x.job_ms ?? null,
+    jobMs: x.job_ms ?? null
   }));
 }
 

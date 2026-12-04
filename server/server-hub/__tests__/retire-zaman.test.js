@@ -42,10 +42,11 @@ stub('../../inventory/mssql.cjs', { query: async () => ({ recordset: [] }) });
 stub('../../db/index.cjs', {
   query: async (sql) => {
     const s = N(sql);
-    if (s.includes('FROM retirement_targets t JOIN retirement_records r'))
+    if (s.includes('FROM retirement_targets t JOIN retirement_records r')) {
       return { rows: RET_SATIRLARI };
+    }
     throw new Error(`sahte DB bilinmeyen SQL: ${s.slice(0, 80)}`);
-  },
+  }
 });
 
 const {
@@ -55,7 +56,7 @@ const {
   kurumZamanMetni,
   _kurumBicimiKur,
   _kurumSaatBicimiKur,
-  _kurumGunu,
+  _kurumGunu
 } = require('../capraz.cjs');
 const { caprazVeri, _sifirla } = require('../capraz-veri.cjs');
 const { assess } = require('../assess.cjs');
@@ -70,7 +71,7 @@ const H = (host, env, jvms, ek = {}) => ({
   taramadanDustu: false,
   scanDate: '2026-11-12',
   jvms,
-  ...ek,
+  ...ek
 });
 const J = (name, ek = {}) => ({
   gen: 7,
@@ -78,7 +79,7 @@ const J = (name, ek = {}) => ({
   running: false,
   runningKnown: true,
   autoStart: 'false',
-  ...ek,
+  ...ek
 });
 const hedef = (host, uygulama, ek = {}) => ({
   hedef: 7,
@@ -92,7 +93,7 @@ const hedef = (host, uygulama, ek = {}) => ({
   durduruldu: '2026-11-10',
   durdurulduMs: STOP,
   silindiMs: null,
-  ...ek,
+  ...ek
 });
 const earOf = (taranma, uygulamalar) => () => ({ taranma, uygulamalar });
 const E = (ad, kok = '/vhosting') => ({ ad, kok, jboss: kok === '/vhosting8' ? '8' : '7' });
@@ -101,7 +102,7 @@ const ac = (hostlar, hedefler, earFn = () => null) =>
 const jv = (r, hs, host, ad, gen = 7) =>
   r.jvm(
     host,
-    hs.find((h) => h.host === host).jvms.find((j) => j.name === ad && j.gen === gen),
+    hs.find((h) => h.host === host).jvms.find((j) => j.name === ad && j.gen === gen)
   ) || { celiski: [], dogrulanamadi: [] };
 
 test('RA1 STOP oncesi EAR taramasi: celiski yok, dogrulama bekliyor notu', () => {
@@ -112,11 +113,11 @@ test('RA1 STOP oncesi EAR taramasi: celiski yok, dogrulama bekliyor notu', () =>
   assert.equal(x.dogrulanamadi.length, 1, 'eski veri sessiz gecti');
   assert.deepEqual(
     [x.dogrulanamadi[0].kaynak, x.dogrulanamadi[0].nedenler, x.dogrulanamadi[0].tarama],
-    ['EAR', ['paket'], '2026-11-01'],
+    ['EAR', ['paket'], '2026-11-01']
   );
   assert.equal(
     dogrulamaMetni(x.dogrulanamadi[0]),
-    "Retirement #24 hedefi STOP edildi (2026-11-10); son Uygulama Envanteri (EAR) taraması STOP'tan önce (2026-11-01) — paket özgün adıyla diskte (PAY.ear) eski veriye ait, doğrulama bir sonraki taramada",
+    "Retirement #24 hedefi STOP edildi (2026-11-10); son Uygulama Envanteri (EAR) taraması STOP'tan önce (2026-11-01) — paket özgün adıyla diskte (PAY.ear) eski veriye ait, doğrulama bir sonraki taramada"
   );
   // Tarama STOP aninin kendisi: "sonra" degil.
   const r2 = ac(hs, [hedef('P1', 'PAY')], earOf(new Date(STOP).toISOString(), [E('PAY.ear')]));
@@ -129,12 +130,12 @@ test('RA2 STOP sonrasi EAR taramasi + ayni kokte ozgun ad: celiski (ORACQREPORTB
   const r = ac(
     hs,
     [hedef('ORACQP01', 'ORACQREPORTBATCH', { durduruldu: '2026-10-13', durdurulduMs: stop })],
-    earOf('2026-11-01T02:00:00.000Z', [E('ORACQREPORTBATCH.ear')]),
+    earOf('2026-11-01T02:00:00.000Z', [E('ORACQREPORTBATCH.ear')])
   );
   const x = jv(r, hs, 'ORACQP01', 'ORACQREPORTBATCH');
   assert.deepEqual(
     x.celiski.map((c) => [c.kayit, c.nedenler, c.paket]),
-    [[24, ['paket'], 'ORACQREPORTBATCH.ear']],
+    [[24, ['paket'], 'ORACQREPORTBATCH.ear']]
   );
   assert.deepEqual(x.dogrulanamadi, []);
 });
@@ -143,43 +144,43 @@ test('RA3 in-place JBoss 7 + 8: obur nesil paketi celiski degil; hedef kokte kal
   const hs = [H('P1', 'PROD', [J('PAY'), J('PAY', { gen: 8, running: true, autoStart: 'true' })])];
   const earInPlace = earOf('2026-11-11T02:00:00.000Z', [
     E('PAY.ear.364244_Delete_6.old', '/vhosting'),
-    E('PAY.ear', '/vhosting8'),
+    E('PAY.ear', '/vhosting8')
   ]);
   const r = ac(hs, [hedef('P1', 'PAY')], earInPlace);
   const x7 = jv(r, hs, 'P1', 'PAY', 7);
   assert.deepEqual(
     [x7.celiski, x7.dogrulanamadi],
     [[], []],
-    'obur nesil paketi celiski / not uretti',
+    'obur nesil paketi celiski / not uretti'
   );
   assert.deepEqual(jv(r, hs, 'P1', 'PAY', 8).celiski, [], 'hedef olmayan nesil celiski aldi');
   // Kok sonundaki egik cizgi ayni koktur.
   const r1 = ac(
     hs,
     [hedef('P1', 'PAY')],
-    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear', '/vhosting/')]),
+    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear', '/vhosting/')])
   );
   assert.deepEqual(jv(r1, hs, 'P1', 'PAY', 7).celiski[0].nedenler, ['paket']);
   // Karsi test: /vhosting'de ozgun ad kalmis + STOP sonrasi tarama.
   const r2 = ac(
     hs,
     [hedef('P1', 'PAY')],
-    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear', '/vhosting'), E('PAY.ear', '/vhosting8')]),
+    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear', '/vhosting'), E('PAY.ear', '/vhosting8')])
   );
   const c = jv(r2, hs, 'P1', 'PAY', 7).celiski;
   assert.deepEqual(
     c.map((y) => [y.nedenler, y.paket]),
-    [[['paket'], 'PAY.ear']],
+    [[['paket'], 'PAY.ear']]
   );
   // Hedef JBoss 8 ise /vhosting8 kokune bakilir.
   const r3 = ac(
     hs,
     [hedef('P1', 'PAY', { gen: 8, yol: '/vhosting8/PAY.ear' })],
-    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear', '/vhosting')]),
+    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear', '/vhosting')])
   );
   assert.deepEqual(
     jv(r3, hs, 'P1', 'PAY', 8).celiski.map((y) => y.nedenler),
-    [['calisiyor', 'autostart']],
+    [['calisiyor', 'autostart']]
   );
 });
 
@@ -192,28 +193,28 @@ test('RA4 calisiyor / autostart: yalniz STOP gununden sonraki Server Hub taramas
   // STOP'tan once -> not (sira 'once'); ayni gun: sira bilinmez -> not (sira 'belirsiz').
   for (const [g, sira] of [
     ['2026-11-09', 'once'],
-    ['2026-11-10', 'belirsiz'],
+    ['2026-11-10', 'belirsiz']
   ]) {
     const x = sonuc(g);
     assert.deepEqual(x.celiski, [], `${g}: STOP oncesi tarama celiski kurdu`);
     assert.deepEqual(
       x.dogrulanamadi.map((b) => [b.kaynak, b.nedenler, b.tarama, b.sira]),
-      [['SERVER_HUB', ['calisiyor', 'autostart'], g, sira]],
+      [['SERVER_HUB', ['calisiyor', 'autostart'], g, sira]]
     );
   }
   assert.match(
     dogrulamaMetni(sonuc('2026-11-09').dogrulanamadi[0]),
-    /son Server Hub taraması STOP günü ya da öncesi \(2026-11-09\) — JVM çalışıyor, auto-start açık eski veriye ait/,
+    /son Server Hub taraması STOP günü ya da öncesi \(2026-11-09\) — JVM çalışıyor, auto-start açık eski veriye ait/
   );
   assert.match(
     dogrulamaMetni(sonuc('2026-11-10').dogrulanamadi[0]),
-    /son Server Hub taraması STOP gününde \(2026-11-10\), STOP'tan önce mi sonra mı bilinmiyor — JVM çalışıyor, auto-start açık görünüyor: yeniden tarayın/,
+    /son Server Hub taraması STOP gününde \(2026-11-10\), STOP'tan önce mi sonra mı bilinmiyor — JVM çalışıyor, auto-start açık görünüyor: yeniden tarayın/
   );
   // Sonraki gun -> gercek celiski.
   const y = sonuc('2026-11-11');
   assert.deepEqual(
     y.celiski.map((c) => c.nedenler),
-    [['calisiyor', 'autostart']],
+    [['calisiyor', 'autostart']]
   );
   assert.deepEqual(y.dogrulanamadi, []);
   // Yalniz auto-start acik (JVM kapali) da ayni kapidan gecer.
@@ -222,7 +223,7 @@ test('RA4 calisiyor / autostart: yalniz STOP gununden sonraki Server Hub taramas
   hsA[0].scanDate = '2026-11-11';
   assert.deepEqual(
     jv(ac(hsA, [hedef('P1', 'PAY')]), hsA, 'P1', 'PAY').celiski.map((c) => c.nedenler),
-    [['autostart']],
+    [['autostart']]
   );
   // Gun siniri kurum saatinde: 22:30Z = Istanbul'da ertesi gun 01:30; o gunun taramasi STOP'tan once olabilir.
   const gece = Date.parse('2026-11-10T22:30:00Z');
@@ -238,31 +239,31 @@ test('RA5 deleted, JVM taramada yok: sunucu duzeyi ayni zaman ve kok kurallariyl
       durum: 'deleted',
       durdurulduMs: Date.parse('2026-11-01T08:00:00Z'),
       silindiMs: sil,
-      ...ek,
+      ...ek
     });
   // STOP'tan once alinmis EAR: celiski yok, sunucu duzeyi not.
   const r = ac(hs, [h()], earOf('2026-10-30T02:00:00.000Z', [E('OLD.ear')]));
   assert.deepEqual(r.host('P1'), []);
   assert.deepEqual(
     r.hostBekleyen('P1').map((b) => [b.kaynak, b.paket, b.kok, b.uygulama, b.tarama]),
-    [['EAR', 'OLD.ear', '/vhosting', 'OLD', '2026-10-30']],
+    [['EAR', 'OLD.ear', '/vhosting', 'OLD', '2026-10-30']]
   );
   assert.match(
     dogrulamaMetni(r.hostBekleyen('P1')[0]),
-    /hedefi silindi .*STOP'tan önce \(2026-10-30\)/,
+    /hedefi silindi .*STOP'tan önce \(2026-10-30\)/
   );
   // inceleme B3: STOP ile silme ARASINDA alinmis EAR'da ozgun ad -> STOP yarim kalmis: celiski (silme beklenmez).
   const rArada = ac(hs, [h()], earOf('2026-11-05T02:00:00.000Z', [E('OLD.ear')]));
   assert.deepEqual(
     rArada.host('P1').map((c) => [c.durum, c.paket, c.kok]),
-    [['deleted', 'OLD.ear', '/vhosting']],
+    [['deleted', 'OLD.ear', '/vhosting']]
   );
   assert.deepEqual(rArada.hostBekleyen('P1'), []);
   // Silmeden sonra: sunucu duzeyi celiski.
   const r2 = ac(hs, [h()], earOf('2026-11-11T02:00:00.000Z', [E('OLD.ear')]));
   assert.deepEqual(
     r2.host('P1').map((c) => [c.durum, c.paket, c.kok]),
-    [['deleted', 'OLD.ear', '/vhosting']],
+    [['deleted', 'OLD.ear', '/vhosting']]
   );
   assert.deepEqual(r2.hostBekleyen('P1'), []);
   // silindiMs yoksa STOP ani referanstir.
@@ -284,7 +285,7 @@ test('RA6 STOP zamani kayitta yok: iddia kurulmaz, "zamani yok" notu', () => {
   const r = ac(
     hs,
     [hedef('P1', 'PAY', { durduruldu: null, durdurulduMs: null })],
-    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear')]),
+    earOf('2026-11-11T02:00:00.000Z', [E('PAY.ear')])
   );
   const x = jv(r, hs, 'P1', 'PAY');
   assert.deepEqual(x.celiski, [], 'zaman yokken celiski kuruldu');
@@ -292,8 +293,8 @@ test('RA6 STOP zamani kayitta yok: iddia kurulmaz, "zamani yok" notu', () => {
     x.dogrulanamadi.map((b) => [b.kaynak, b.nedenler, b.zamanYok]),
     [
       ['SERVER_HUB', ['calisiyor', 'autostart'], true],
-      ['EAR', ['paket'], true],
-    ],
+      ['EAR', ['paket'], true]
+    ]
   );
   assert.match(dogrulamaMetni(x.dogrulanamadi[1]), /kayıtta STOP zamanı yok — .*doğrulanamadı/);
   // Sunucu duzeyi de iddia kurmaz.
@@ -301,7 +302,7 @@ test('RA6 STOP zamani kayitta yok: iddia kurulmaz, "zamani yok" notu', () => {
   const r2 = ac(
     hs2,
     [hedef('P1', 'OLD', { durum: 'deleted', durduruldu: null, durdurulduMs: null })],
-    earOf('2026-11-11T02:00:00.000Z', [E('OLD.ear')]),
+    earOf('2026-11-11T02:00:00.000Z', [E('OLD.ear')])
   );
   assert.deepEqual([r2.host('P1').length, r2.hostBekleyen('P1')[0].zamanYok], [0, true]);
 });
@@ -323,7 +324,7 @@ const HR = (host, ek = {}) => ({
   proc_visibility: 'FULL',
   sock_visibility: 'PID',
   loaded_at: `${ek.scan_date || BUGUN}T06:00:00Z`,
-  ...ek,
+  ...ek
 });
 const JR = (host, jvm, ek = {}) => ({
   host,
@@ -336,7 +337,7 @@ const JR = (host, jvm, ek = {}) => ({
   ports: '',
   running_src: 'PS_ABSENT',
   cfg_src: 'CLI_WILDCARD',
-  ...ek,
+  ...ek
 });
 const veri = ({ jvms, hedefler, taranma, uygulamalar }) => ({
   hosts: [HR(APP)],
@@ -350,8 +351,8 @@ const veri = ({ jvms, hedefler, taranma, uygulamalar }) => ({
   capraz: { retirement: { okunamadi: false, hedefler } },
   ear: {
     okunamadi: false,
-    hostlar: [{ host: APP, kosuId: 3, taranma, durum: 'TAM', kokGirdileri: null, uygulamalar }],
-  },
+    hostlar: [{ host: APP, kosuId: 3, taranma, durum: 'TAM', kokGirdileri: null, uygulamalar }]
+  }
 });
 const U7 = (ad, kok = '/vhosting') => ({
   kok,
@@ -359,7 +360,7 @@ const U7 = (ad, kok = '/vhosting') => ({
   ad,
   durum: 'TAM',
   warSayisi: 1,
-  xml: null,
+  xml: null
 });
 const sunucu = (r) => r.hosts.find((x) => x.host === APP);
 const bul = (r, kod) => sunucu(r).findings.filter((f) => f.code === kod);
@@ -372,16 +373,16 @@ test('RA7 assess: eski veri bilgi notu (kritik ve R12 yok); STOP sonrasi veri kr
       jvms: [JR(APP, 'pay')],
       hedefler,
       taranma: '2026-11-01T02:00:00.000Z',
-      uygulamalar: [U7('pay.ear')],
+      uygulamalar: [U7('pay.ear')]
     }),
-    { now: NOW },
+    { now: NOW }
   );
   assert.equal(bul(eski, 'RETIRE_KAYDI_CELISKI').length, 0);
   const not = bul(eski, 'RETIRE_DOGRULAMA_BEKLIYOR');
   assert.deepEqual([not.length, not[0].severity, not[0].area], [1, 'info', 'capraz']);
   assert.match(
     not[0].text,
-    /^JBoss7 pay: Retirement #24 hedefi STOP edildi \(2026-11-10\); son Uygulama Envanteri/,
+    /^JBoss7 pay: Retirement #24 hedefi STOP edildi \(2026-11-10\); son Uygulama Envanteri/
   );
   assert.notEqual(sunucu(eski).status, 'danger');
   assert.equal(sunucu(eski).retireAdaylari.filter((a) => a.kural === 'R12').length, 0);
@@ -391,9 +392,9 @@ test('RA7 assess: eski veri bilgi notu (kritik ve R12 yok); STOP sonrasi veri kr
       jvms: [JR(APP, 'pay')],
       hedefler,
       taranma: '2026-11-11T02:00:00.000Z',
-      uygulamalar: [U7('pay.ear')],
+      uygulamalar: [U7('pay.ear')]
     }),
-    { now: NOW },
+    { now: NOW }
   );
   const cel = bul(yeni, 'RETIRE_KAYDI_CELISKI');
   assert.deepEqual([cel.length, cel[0].severity], [1, 'danger']);
@@ -404,17 +405,17 @@ test('RA7 assess: eski veri bilgi notu (kritik ve R12 yok); STOP sonrasi veri kr
     hedef(APP, 'old', {
       durum: 'deleted',
       durdurulduMs: Date.parse('2026-11-01T08:00:00Z'),
-      silindiMs: Date.parse('2026-11-10T08:00:00Z'),
-    }),
+      silindiMs: Date.parse('2026-11-10T08:00:00Z')
+    })
   ];
   const sEski = assess(
     veri({
       jvms: [JR(APP, 'baska')],
       hedefler: sil,
       taranma: '2026-10-30T02:00:00.000Z',
-      uygulamalar: [U7('old.ear')],
+      uygulamalar: [U7('old.ear')]
     }),
-    { now: NOW },
+    { now: NOW }
   );
   assert.equal(bul(sEski, 'RETIRE_KAYDI_CELISKI').length, 0);
   const sn = bul(sEski, 'RETIRE_DOGRULAMA_BEKLIYOR');
@@ -426,9 +427,9 @@ test('RA7 assess: eski veri bilgi notu (kritik ve R12 yok); STOP sonrasi veri kr
       jvms: [JR(APP, 'baska')],
       hedefler: sil,
       taranma: '2026-11-11T02:00:00.000Z',
-      uygulamalar: [U7('old.ear')],
+      uygulamalar: [U7('old.ear')]
     }),
-    { now: NOW },
+    { now: NOW }
   );
   assert.equal(bul(sYeni, 'RETIRE_KAYDI_CELISKI')[0].severity, 'danger');
 });
@@ -447,7 +448,7 @@ test('RA8 capraz-veri: stopped_at / deleted_at tam zaman damgasi tasinir', async
       status: 'deleted',
       stopped_at: new Date('2026-11-10T08:15:30Z'),
       deleted_at: new Date('2026-11-12T09:00:00Z'),
-      kayit_durum: 'deleted',
+      kayit_durum: 'deleted'
     },
     {
       id: 2,
@@ -459,14 +460,14 @@ test('RA8 capraz-veri: stopped_at / deleted_at tam zaman damgasi tasinir', async
       status: 'stopped',
       stopped_at: null,
       deleted_at: null,
-      kayit_durum: 'stopped',
-    },
+      kayit_durum: 'stopped'
+    }
   );
   const v = await caprazVeri();
   const [a, b] = v.retirement.hedefler;
   assert.deepEqual(
     [a.durduruldu, a.durdurulduMs, a.silindiMs],
-    ['2026-11-10', Date.parse('2026-11-10T08:15:30Z'), Date.parse('2026-11-12T09:00:00Z')],
+    ['2026-11-10', Date.parse('2026-11-10T08:15:30Z'), Date.parse('2026-11-12T09:00:00Z')]
   );
   assert.deepEqual([b.durduruldu, b.durdurulduMs, b.silindiMs], [null, null, null]);
 });
@@ -481,7 +482,7 @@ test('RA9 Uygulama 360: retire edilmis kopya ortam rozetinde ayri sayilir', () =
     scanDate: BUGUN,
     hostClass: 'genel',
     jvms,
-    ear: null,
+    ear: null
   });
   const KJ = (ek = {}) => ({
     gen: 7,
@@ -490,7 +491,7 @@ test('RA9 Uygulama 360: retire edilmis kopya ortam rozetinde ayri sayilir', () =
     runningKnown: true,
     autoStart: 'false',
     vhosts: [],
-    ...ek,
+    ...ek
   });
   const r = uygulamalar360([
     KH('P1', 'PROD', [KJ({ retirement: ret('stopped') })]),
@@ -498,7 +499,7 @@ test('RA9 Uygulama 360: retire edilmis kopya ortam rozetinde ayri sayilir', () =
     KH('Q1', 'QA', [KJ({ running: true, retirement: ret('stopped') })]),
     KH('Q2', 'QA', [KJ({ retirement: ret('planned') })]),
     KH('T1', 'TEST', [KJ({ runningKnown: false, retirement: ret('stopped') })]),
-    KH('T2', 'TEST', [KJ({ running: true })]),
+    KH('T2', 'TEST', [KJ({ running: true })])
   ]);
   const u = r.uygulamalar.find((x) => x.anahtar === 'PAY');
   assert.deepEqual(u.ortamlar, [
@@ -506,7 +507,7 @@ test('RA9 Uygulama 360: retire edilmis kopya ortam rozetinde ayri sayilir', () =
     // Calisan retire kopyasi celiskidir (retire sayilmaz); STOP edilmemis hedef retire degildir.
     { ortam: 'QA', toplam: 2, acik: 1, kapali: 1, olculemedi: 0, retire: 0 },
     // Olculemeyen retire kopyasi retire sayilmaz (inceleme B7): kapali oldugu bilinmiyor.
-    { ortam: 'TEST', toplam: 2, acik: 1, kapali: 0, olculemedi: 1, retire: 0 },
+    { ortam: 'TEST', toplam: 2, acik: 1, kapali: 0, olculemedi: 1, retire: 0 }
   ]);
 });
 
@@ -515,7 +516,7 @@ test('RA11 STOP gunu taramasi: UYARI (sira belirsiz); loaded_at kesin onceyse bi
   const run = { running: true, autoStart: 'true' };
   const x = (hEk, jEk = {}) => {
     const hs = [
-      H('P1', 'PROD', [J('PAY', { ...run, ...jEk })], { scanDate: '2026-11-10', ...hEk }),
+      H('P1', 'PROD', [J('PAY', { ...run, ...jEk })], { scanDate: '2026-11-10', ...hEk })
     ];
     return jv(ac(hs, [hedef('P1', 'PAY')]), hs, 'P1', 'PAY');
   };
@@ -523,7 +524,7 @@ test('RA11 STOP gunu taramasi: UYARI (sira belirsiz); loaded_at kesin onceyse bi
   assert.deepEqual(
     sira(x({ loadedAt: STOP - 60000 })),
     ['once'],
-    'STOP oncesi yukleme belirsiz sayildi',
+    'STOP oncesi yukleme belirsiz sayildi'
   );
   assert.deepEqual(sira(x({ loadedAt: STOP + 60000 })), ['belirsiz']);
   assert.deepEqual(sira(x({ loadedAt: null })), ['belirsiz']);
@@ -531,7 +532,7 @@ test('RA11 STOP gunu taramasi: UYARI (sira belirsiz); loaded_at kesin onceyse bi
   const sonra = x({}, { processStartEpoch: (STOP + 11 * 60000) / 1000 });
   assert.deepEqual(
     [sonra.celiski.map((c) => c.nedenler), sonra.dogrulanamadi],
-    [[['calisiyor', 'autostart']], []],
+    [[['calisiyor', 'autostart']], []]
   );
   // Pay icinde ya da STOP'tan once baslamis surec kanit degildir.
   assert.equal(x({}, { processStartEpoch: (STOP + 5 * 60000) / 1000 }).celiski.length, 0);
@@ -539,7 +540,7 @@ test('RA11 STOP gunu taramasi: UYARI (sira belirsiz); loaded_at kesin onceyse bi
   // Kapali JVM'in surec baslangici iddia kurmaz (yalniz calisan surec).
   assert.equal(
     x({}, { running: false, processStartEpoch: (STOP + 3600000) / 1000 }).celiski.length,
-    0,
+    0
   );
   // Assess: STOP gunu taramasi -> warning RETIRE_AYNI_GUN_DOGRULA (kritik / R12 yok); loaded_at STOP'tan
   // once -> info RETIRE_DOGRULAMA_BEKLIYOR.
@@ -550,16 +551,16 @@ test('RA11 STOP gunu taramasi: UYARI (sira belirsiz); loaded_at kesin onceyse bi
     assess(
       {
         ...veri({ jvms: [JR(APP, 'pay', calisan)], hedefler, taranma: null, uygulamalar: [] }),
-        hosts: [HR(APP, { loaded_at: loadedAt })],
+        hosts: [HR(APP, { loaded_at: loadedAt })]
       },
-      { now: NOW },
+      { now: NOW }
     );
   const ayni = r(`${BUGUN}T09:00:00Z`);
   const uy = bul(ayni, 'RETIRE_AYNI_GUN_DOGRULA');
   assert.deepEqual([uy.length, uy[0].severity, uy[0].area], [1, 'warning', 'capraz']);
   assert.match(
     uy[0].text,
-    /^JBoss7 pay: Retirement #24 hedefi STOP edildi \(2026-11-12\); son Server Hub taraması STOP gününde/,
+    /^JBoss7 pay: Retirement #24 hedefi STOP edildi \(2026-11-12\); son Server Hub taraması STOP gününde/
   );
   assert.equal(bul(ayni, 'RETIRE_KAYDI_CELISKI').length, 0);
   assert.equal(bul(ayni, 'RETIRE_DOGRULAMA_BEKLIYOR').length, 0);
@@ -576,49 +577,49 @@ test('RA12 kok eslemesi: fazla egik cizgi ayni kok; eslenemeyen kok sessiz kalma
   const r1 = ac(
     hs,
     [hedef('P1', 'PAY', { yol: '/vhosting//PAY.ear' })],
-    earOf(taze, [E('PAY.ear')]),
+    earOf(taze, [E('PAY.ear')])
   );
   assert.deepEqual(
     jv(r1, hs, 'P1', 'PAY').celiski.map((c) => c.nedenler),
-    [['paket']],
+    [['paket']]
   );
   const r1b = ac(hs, [hedef('P1', 'PAY')], earOf(taze, [E('PAY.ear', '//vhosting')]));
   assert.deepEqual(
     jv(r1b, hs, 'P1', 'PAY').celiski.map((c) => c.nedenler),
-    [['paket']],
+    [['paket']]
   );
   // Ic ice yol (P7): hedef koku /vhosting/rel taranan koklerden degil; ayni ad /vhosting'de -> not.
   const r2 = ac(
     hs,
     [hedef('P1', 'PAY', { yol: '/vhosting/rel/PAY.ear' })],
-    earOf(taze, [E('PAY.ear')]),
+    earOf(taze, [E('PAY.ear')])
   );
   const x2 = jv(r2, hs, 'P1', 'PAY');
   assert.deepEqual(x2.celiski, []);
   assert.deepEqual(
     x2.dogrulanamadi.map((b) => [b.kaynak, b.kokUyusmaz, b.kok, b.hedefKok]),
-    [['EAR', true, '/vhosting', '/vhosting/rel']],
+    [['EAR', true, '/vhosting', '/vhosting/rel']]
   );
   assert.equal(
     dogrulamaMetni(x2.dogrulanamadi[0]),
-    'Retirement #24 hedefi STOP edildi (2026-11-10); paket özgün adıyla başka kökte (/vhosting/PAY.ear), hedefin kökü /vhosting/rel Uygulama Envanteri (EAR) taraması (2026-11-11) ile eşlenemedi — paketin adı doğrulanamadı',
+    'Retirement #24 hedefi STOP edildi (2026-11-10); paket özgün adıyla başka kökte (/vhosting/PAY.ear), hedefin kökü /vhosting/rel Uygulama Envanteri (EAR) taraması (2026-11-11) ile eşlenemedi — paketin adı doğrulanamadı'
   );
   // EAR kaydinda kok yok (P13): not.
   const r3 = ac(hs, [hedef('P1', 'PAY')], earOf(taze, [{ ad: 'PAY.ear', jboss: '?' }]));
   assert.deepEqual(
     jv(r3, hs, 'P1', 'PAY').dogrulanamadi.map((b) => [b.kokUyusmaz, b.kok]),
-    [[true, '']],
+    [[true, '']]
   );
   // Sunucu duzeyi (JVM taramada yok) da sessiz kalmaz.
   const hs2 = [H('P1', 'PROD', [J('BASKA')])];
   const r4 = ac(
     hs2,
     [hedef('P1', 'OLD', { yol: '/opt/apps/OLD.ear' })],
-    earOf(taze, [E('OLD.ear')]),
+    earOf(taze, [E('OLD.ear')])
   );
   assert.deepEqual(
     [r4.host('P1'), r4.hostBekleyen('P1').map((b) => [b.kokUyusmaz, b.uygulama])],
-    [[], [[true, 'OLD']]],
+    [[], [[true, 'OLD']]]
   );
   // Bilinen obur nesil koku (in-place) sessiz kalir; hedef kokunde eslesme varsa kok notu yazilmaz.
   const r5 = ac(hs, [hedef('P1', 'PAY')], earOf(taze, [E('PAY.ear', '/vhosting8')]));
@@ -639,7 +640,7 @@ test('RA13 kurum gunu: STOP gunu metni Istanbul gunu; Intl yoksa sabit UTC+3', a
   const r = ac(hs, [hedef('P1', 'PAY')], earOf('2026-11-09T22:30:00.000Z', [E('PAY.ear')]));
   assert.deepEqual(
     jv(r, hs, 'P1', 'PAY').dogrulanamadi.map((b) => b.tarama),
-    ['2026-11-10'],
+    ['2026-11-10']
   );
   // capraz-veri 'durduruldu' metni kurum gunu (dogrulama notundaki tarama gunuyle ayni taban).
   _sifirla();
@@ -654,7 +655,7 @@ test('RA13 kurum gunu: STOP gunu metni Istanbul gunu; Intl yoksa sabit UTC+3', a
     status: 'stopped',
     stopped_at: new Date(gece),
     deleted_at: null,
-    kayit_durum: 'stopped',
+    kayit_durum: 'stopped'
   });
   const v = await caprazVeri();
   const t = v.retirement.hedefler[0];
@@ -684,6 +685,6 @@ test('RA13 kurum gunu: STOP gunu metni Istanbul gunu; Intl yoksa sabit UTC+3', a
     _kurumSaatBicimiKur(function () {
       throw new RangeError('yok');
     }),
-    null,
+    null
   );
 });

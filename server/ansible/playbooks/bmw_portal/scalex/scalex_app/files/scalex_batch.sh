@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # ScaleX TOPLU KESIF SARMALAYICISI — jump sunucusu basina TEK SSH turu.
 #
 # ── NEDEN (AWX 3365168/3365181/3365188, 2026-09-30) ────────────────────────

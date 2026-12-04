@@ -5,12 +5,12 @@ import {
   PencilSquareIcon,
   TrashIcon,
   CommandLineIcon,
-  ArrowUturnLeftIcon,
+  ArrowUturnLeftIcon
 } from '@heroicons/react/24/outline';
 import {
   playbookRegistryApi,
   type PlaybookRegistryEntry,
-  type SilinenVarsayilan,
+  type SilinenVarsayilan
 } from '@/api/playbookRegistryApi';
 import { ansibleApi, type AwxServer } from '@/api/ansibleApi';
 import { toast } from '@/hooks/useToast';
@@ -40,7 +40,7 @@ const CATEGORIES = [
   'telnet',
   'filex',
   'scalex',
-  'nginx',
+  'nginx'
 ];
 const SOURCE_TYPES = ['awx_template', 'repo_file', 'external_script'];
 
@@ -68,16 +68,18 @@ const EMPTY_FORM: FormState = {
   sourceType: 'awx_template',
   isReadonly: true,
   visibility: 'User,Admin',
-  sortOrder: '0',
+  sortOrder: '0'
 };
 
 // Bir kaydın template ID'sinin nereden geldiğini gösterir — admin'in "neden bu araç
 // sohbette görünmüyor" sorusuna anında yanıt vermesi için (bkz. getEffectiveTemplateId).
 function SourceBadge({ row }: { row: PlaybookRegistryEntry }) {
-  if (row.awxTemplateId)
+  if (row.awxTemplateId) {
     return <Badge className="bg-emerald-50 text-emerald-700">DB: #{row.awxTemplateId}</Badge>;
-  if (row.effectiveTemplateId)
+  }
+  if (row.effectiveTemplateId) {
     return <Badge className="bg-blue-50 text-blue-700">.env: {row.envVarName}</Badge>;
+  }
   return (
     <Badge weight="normal" className="bg-gray-50 text-gray-400">
       Tanımsız
@@ -89,15 +91,17 @@ function SourceBadge({ row }: { row: PlaybookRegistryEntry }) {
 // yine serbest); varsayılan kayıtsa yeniden başlatmada geri gelmeyeceğini ve nereden geri
 // yükleneceğini söyler.
 export function silmeOnayMetni(
-  row: Pick<PlaybookRegistryEntry, 'displayName' | 'kullanan' | 'varsayilan'>,
+  row: Pick<PlaybookRegistryEntry, 'displayName' | 'kullanan' | 'varsayilan'>
 ): string {
   const parcalar = [`"${row.displayName}" kaydını silmek istediğinize emin misiniz?`];
-  if (row.kullanan)
+  if (row.kullanan) {
     parcalar.push(`Bu kaydı ${row.kullanan} kullanıyor; silerseniz o ekran çalışmaz.`);
-  if (row.varsayilan)
+  }
+  if (row.varsayilan) {
     parcalar.push(
-      'Bu bir varsayılan kayıt: yeniden başlatmada geri gelmez; "Silinen varsayılanlar" bölümünden geri yükleyebilirsiniz.',
+      'Bu bir varsayılan kayıt: yeniden başlatmada geri gelmez; "Silinen varsayılanlar" bölümünden geri yükleyebilirsiniz.'
     );
+  }
   return parcalar.join('\n\n');
 }
 
@@ -121,7 +125,9 @@ export default function PlaybookRegistryTab() {
   const [geriYuklenen, setGeriYuklenen] = useState<string | null>(null);
   // sessiz: silme / geri yükleme sonrası tazeleme; ekran yükleme göstergesine dönmez.
   async function reload(sessiz = false) {
-    if (!sessiz) setLoading(true);
+    if (!sessiz) {
+      setLoading(true);
+    }
     setYuklemeHatasi(null);
     try {
       const r = await playbookRegistryApi.list();
@@ -131,24 +137,32 @@ export default function PlaybookRegistryTab() {
     } catch (e: unknown) {
       setYuklemeHatasi(e instanceof Error && e.message ? e.message : 'İstek başarısız.');
     } finally {
-      if (!sessiz) setLoading(false);
+      if (!sessiz) {
+        setLoading(false);
+      }
     }
   }
 
   useAsyncEffect(async (alive) => {
-    if (!alive()) return;
+    if (!alive()) {
+      return;
+    }
     await reload();
     // AWX sunucu listesi — "hangi AWX'te" seçici için (yapılandırılmış olanlar).
     ansibleApi
       .servers()
       .then((r) => {
-        if (alive() && r.ok) setServers(r.servers.filter((s) => s.configured));
+        if (alive() && r.ok) {
+          setServers(r.servers.filter((s) => s.configured));
+        }
       })
       .catch(() => {});
   }, []);
 
   function serverName(id: number | null): string {
-    if (!id) return '';
+    if (!id) {
+      return '';
+    }
     return servers.find((s) => s.id === id)?.name || `#${id}`;
   }
 
@@ -171,7 +185,7 @@ export default function PlaybookRegistryTab() {
       sourceType: row.sourceType || 'awx_template',
       isReadonly: row.isReadonly !== false,
       visibility: row.visibility || 'User,Admin',
-      sortOrder: String(row.sortOrder ?? 0),
+      sortOrder: String(row.sortOrder ?? 0)
     });
     setShowForm(true);
   }
@@ -197,20 +211,24 @@ export default function PlaybookRegistryTab() {
         sourceType: form.sourceType,
         isReadonly: form.isReadonly,
         visibility: form.visibility.trim() || 'User,Admin',
-        sortOrder: Number(form.sortOrder) || 0,
+        sortOrder: Number(form.sortOrder) || 0
       };
       if (editId) {
         const r = await playbookRegistryApi.update(editId, payload);
         if (r.ok && r.playbook) {
           setRows((prev) => prev.map((x) => (x.id === editId ? r.playbook! : x)));
           toast.success('Kayıt güncellendi.');
-        } else toast.error(r.message || 'Güncellenemedi.');
+        } else {
+          toast.error(r.message || 'Güncellenemedi.');
+        }
       } else {
         const r = await playbookRegistryApi.create({ keyName: form.keyName.trim(), ...payload });
         if (r.ok && r.playbook) {
           setRows((prev) => [...prev, r.playbook!]);
           toast.success('Kayıt eklendi.');
-        } else toast.error(r.message || 'Eklenemedi.');
+        } else {
+          toast.error(r.message || 'Eklenemedi.');
+        }
       }
       setShowForm(false);
     } finally {
@@ -223,7 +241,9 @@ export default function PlaybookRegistryTab() {
   // (form acikken baska satira gecis).
   const formRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!showForm) return;
+    if (!showForm) {
+      return;
+    }
     const reduce =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -236,16 +256,21 @@ export default function PlaybookRegistryTab() {
         baslik: 'Kaydı sil',
         metin: silmeOnayMetni(row),
         onayMetni: 'Sil',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     const r = await playbookRegistryApi.remove(row.id);
     if (r.ok) {
       setRows((prev) => prev.filter((x) => x.id !== row.id));
       toast.success('Kayıt silindi.');
-      if (r.varsayilan) void reload(true);
-    } else toast.error(r.message || 'Silinemedi.');
+      if (r.varsayilan) {
+        void reload(true);
+      }
+    } else {
+      toast.error(r.message || 'Silinemedi.');
+    }
   }
 
   async function handleGeriYukle(s: SilinenVarsayilan) {
@@ -255,21 +280,27 @@ export default function PlaybookRegistryTab() {
       if (r.ok) {
         toast.success(`"${s.displayName}" geri yüklendi.`);
         await reload(true);
-      } else toast.error(r.message || 'Geri yüklenemedi.');
+      } else {
+        toast.error(r.message || 'Geri yüklenemedi.');
+      }
     } finally {
       setGeriYuklenen(null);
     }
   }
 
-  if (loading) return <LoadingLogo compact />;
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-5">
       {onayPenceresi}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <p className="text-sm text-gray-500 max-w-xl">
-          AI Analist'in sohbette kendi kararıyla çağırabildiği salt-okunur tanılama playbook'ları
-          (JVM, network, disk, sistem sağlığı, vb.). Template ID admin ekranından (DB) VEYA
+          <span>
+            AI Analist'in sohbette kendi kararıyla çağırabildiği salt-okunur tanılama playbook'ları
+            (JVM, network, disk, sistem sağlığı, vb.). Template ID admin ekranından (DB) VEYA
+          </span>
           <code className="mx-1 px-1 bg-gray-100 rounded font-mono text-xs">.env</code>'deki ilgili
           değişkenden alınabilir — hiçbiri tanımlı değilse araç sohbette hiç görünmez (hata
           gösterilmez).
@@ -430,7 +461,7 @@ export default function PlaybookRegistryTab() {
                   checked={form.enabled}
                   onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
                 />
-                Etkin (kapatılırsa sohbette hiç görünmez)
+                <span>Etkin (kapatılırsa sohbette hiç görünmez)</span>
               </label>
               <label className="flex items-center gap-2 text-xs text-gray-600">
                 <input
@@ -438,7 +469,7 @@ export default function PlaybookRegistryTab() {
                   checked={form.isReadonly}
                   onChange={(e) => setForm((f) => ({ ...f, isReadonly: e.target.checked }))}
                 />
-                Salt-okunur (yalnızca tanılama, sistemi değiştirmez)
+                <span>Salt-okunur (yalnızca tanılama, sistemi değiştirmez)</span>
               </label>
             </div>
             {/* ORTAK DUGME BILESENI (2026-10-08): elle yazilmis siyah "Kaydet" koyu temada

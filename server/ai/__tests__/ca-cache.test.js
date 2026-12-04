@@ -51,12 +51,15 @@ test('CA1 ayni yapilandirmada depo YENIDEN KURULMUYOR', () => {
     assert.equal(
       kurulum.length,
       1,
-      `uc cagride ${kurulum.length} log satiri — acilis gurultusu surer`,
+      `uc cagride ${kurulum.length} log satiri — acilis gurultusu surer`
     );
   } finally {
     console.log = orijinal;
-    if (onceki === undefined) delete process.env.CORP_CA_CERT_PATH;
-    else process.env.CORP_CA_CERT_PATH = onceki;
+    if (onceki === undefined) {
+      delete process.env.CORP_CA_CERT_PATH;
+    } else {
+      process.env.CORP_CA_CERT_PATH = onceki;
+    }
     ca._resetCaCacheForTest();
   }
 });
@@ -95,7 +98,7 @@ test('CA2 SERTIFIKA DONUSU (dosya degisimi) onbellegi GECERSIZ kilar', () => {
     assert.equal(
       b.corporateFileCount,
       1,
-      'ONBELLEKTEKI depo EKSIK — kurumsal sertifikalar eklenmeden onbellege alinmis',
+      'ONBELLEKTEKI depo EKSIK — kurumsal sertifikalar eklenmeden onbellege alinmis'
     );
     assert.equal(b.rootCount, a.rootCount);
 
@@ -106,7 +109,7 @@ test('CA2 SERTIFIKA DONUSU (dosya degisimi) onbellegi GECERSIZ kilar', () => {
     assert.notEqual(
       c,
       a,
-      'SERTIFIKA DONUSU KACIRILDI — eski depo kullanilmaya devam ediyor, TLS sessizce bozulur',
+      'SERTIFIKA DONUSU KACIRILDI — eski depo kullanilmaya devam ediyor, TLS sessizce bozulur'
     );
 
     const kurulum = satirlar.filter((l) => l.includes('TLS guven deposu hazirlandi'));
@@ -114,8 +117,11 @@ test('CA2 SERTIFIKA DONUSU (dosya degisimi) onbellegi GECERSIZ kilar', () => {
   } finally {
     console.log = orijinal;
     console.warn = orijinalWarn;
-    if (onceki === undefined) delete process.env.CORP_CA_CERT_PATH;
-    else process.env.CORP_CA_CERT_PATH = onceki;
+    if (onceki === undefined) {
+      delete process.env.CORP_CA_CERT_PATH;
+    } else {
+      process.env.CORP_CA_CERT_PATH = onceki;
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     ca._resetCaCacheForTest();
   }
@@ -141,8 +147,11 @@ test('CA3 YOL DEGISIRSE depo yeniden kuruluyor', () => {
   } finally {
     console.log = orijinal;
     console.warn = orijinalWarn;
-    if (onceki === undefined) delete process.env.CORP_CA_CERT_PATH;
-    else process.env.CORP_CA_CERT_PATH = onceki;
+    if (onceki === undefined) {
+      delete process.env.CORP_CA_CERT_PATH;
+    } else {
+      process.env.CORP_CA_CERT_PATH = onceki;
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     ca._resetCaCacheForTest();
   }
@@ -167,8 +176,11 @@ test('CA4 HATA ONBELLEKLENMIYOR — bozuk yapilandirma HER cagride patlar', () =
     assert.ok(ca.buildCombinedCa().ca.length > 0, 'duzeltilmis yapilandirma hala basarisiz');
   } finally {
     console.log = orijinal;
-    if (onceki === undefined) delete process.env.CORP_CA_CERT_PATH;
-    else process.env.CORP_CA_CERT_PATH = onceki;
+    if (onceki === undefined) {
+      delete process.env.CORP_CA_CERT_PATH;
+    } else {
+      process.env.CORP_CA_CERT_PATH = onceki;
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     ca._resetCaCacheForTest();
   }

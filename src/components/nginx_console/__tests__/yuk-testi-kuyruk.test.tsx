@@ -21,7 +21,7 @@ import {
   sonrakiSaat,
   tasi,
   TASLAK_ANAHTARI,
-  type TaslakOge,
+  type TaslakOge
 } from '../yukTesti/kuyrukTaslak';
 
 const SINIR: NlSinirlar = {
@@ -39,7 +39,7 @@ const SINIR: NlSinirlar = {
   maxIsParcacigi: 16,
   serbestTavanRps: 200,
   serbestMaxBaglanti: 50,
-  maxTavanRps: 5000,
+  maxTavanRps: 5000
 };
 const VARSAYILAN: NlVarsayilanlar = {
   motor: 'k6',
@@ -54,7 +54,7 @@ const VARSAYILAN: NlVarsayilanlar = {
   bosta: 60,
   kip: 'yeni',
   ae: 'br',
-  serbest: { hizlar: [50, 100, 200], maxvu: 50 },
+  serbest: { hizlar: [50, 100, 200], maxvu: 50 }
 };
 const api = vi.hoisted(() => ({
   hedefler: vi.fn(),
@@ -79,17 +79,17 @@ const api = vi.hoisted(() => ({
   kuyrukOlustur: vi.fn(),
   kuyrukIptal: vi.fn(),
   kuyrukSira: vi.fn(),
-  kuyrukOgeCikar: vi.fn(),
+  kuyrukOgeCikar: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-  warning: vi.fn(),
+  warning: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
@@ -106,8 +106,8 @@ const HEDEFLER = {
       vhostlar: ['glomo-test.ornekbanka.invalid'],
       vhostVerisi: true,
       uygun: true,
-      neden: null,
-    },
+      neden: null
+    }
   ],
   yukHostlari: [{ host: 'ORNGXT34', env: 'TEST', uygun: true, neden: null }],
   sinirlar: SINIR,
@@ -120,8 +120,8 @@ const HEDEFLER = {
     k6Surum: 'v0.49.0',
     wrkSurum: '4.2.0',
     kod: null,
-    mesaj: null,
-  },
+    mesaj: null
+  }
 };
 const SENARYO = {
   id: 3,
@@ -133,7 +133,7 @@ const SENARYO = {
   sha256: 'b'.repeat(64),
   kaynak: 'har',
   createdBy: 'onur',
-  createdAt: '2026-10-26T10:00:00Z',
+  createdAt: '2026-10-26T10:00:00Z'
 };
 
 function kuyruk(o: Partial<NlKuyruk> = {}): NlKuyruk {
@@ -159,7 +159,7 @@ function kuyruk(o: Partial<NlKuyruk> = {}): NlKuyruk {
     bitenSayisi: 2,
     tahminiBitis: '2026-11-03T23:30:00Z',
     siradakiKalanSn: 252,
-    ...o,
+    ...o
   };
 }
 function oge(o: Partial<NlKuyrukOge>): NlKuyrukOge {
@@ -182,15 +182,19 @@ function oge(o: Partial<NlKuyrukOge>): NlKuyrukOge {
       hedefHost: 'ORNGXT33',
       vhost: 'glomo-test.ornekbanka.invalid',
       yukHost: 'ORNGXT34',
-      parametreler: null,
+      parametreler: null
     },
-    ...o,
+    ...o
   };
 }
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
-  for (const f of Object.values(toast)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
+  for (const f of Object.values(toast)) {
+    f.mockReset();
+  }
   window.localStorage.removeItem(TASLAK_ANAHTARI);
   api.kosular.mockResolvedValue({ ok: true, kosular: [], dahaVar: false });
   api.senaryolar.mockResolvedValue({ ok: true, senaryolar: [SENARYO] });
@@ -209,7 +213,7 @@ beforeEach(() => {
     uygun: true,
     neden: null,
     kod: null,
-    kaynaklar: [],
+    kaynaklar: []
   }));
 });
 
@@ -219,27 +223,27 @@ describe('Yük Testi — gece kuyruğu', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Yeni koşu/ }));
     fireEvent.change(await screen.findByLabelText('Senaryo'), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Hedef sunucu (isteğe bağlı)'), {
-      target: { value: 'ORNGXT33' },
+      target: { value: 'ORNGXT33' }
     });
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Hazır ayar' })).getByRole('button', {
-        name: /^Hızlı deneme/,
-      }),
+        name: /^Hızlı deneme/
+      })
     );
     const ekle = screen.getByRole('button', { name: /^Kuyruğa ekle/ });
     expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeTruthy();
     await waitFor(
       () => expect(screen.getByRole('button', { name: /Ön kontrolü başlat/ })).toBeEnabled(),
-      { timeout: 3000 },
+      { timeout: 3000 }
     );
     expect(ekle).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Kuyruk etiketi (zorunlu)'), {
-      target: { value: 'A3 brotli seviye 4' },
+      target: { value: 'A3 brotli seviye 4' }
     });
     expect(ekle).toBeEnabled();
     fireEvent.click(ekle);
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringMatching(/^Kuyruğa eklendi: A3 brotli seviye 4/),
+      expect.stringMatching(/^Kuyruğa eklendi: A3 brotli seviye 4/)
     );
     expect(screen.getByLabelText('Kuyruk etiketi (zorunlu)')).toHaveValue('');
     const kayit = JSON.parse(window.localStorage.getItem(TASLAK_ANAHTARI) || '[]');
@@ -247,7 +251,7 @@ describe('Yük Testi — gece kuyruğu', () => {
     expect(kayit[0]).toMatchObject({
       etiket: 'A3 brotli seviye 4',
       hedef: 'ORNGXT33',
-      onKontrolKosuId: null,
+      onKontrolKosuId: null
     });
     expect(kayit[0].govde).toEqual({
       senaryoId: 3,
@@ -267,8 +271,8 @@ describe('Yük Testi — gece kuyruğu', () => {
         bosta: 30,
         kip: 'yeni',
         ae: 'br',
-        protokol: 'h1',
-      },
+        protokol: 'h1'
+      }
     });
     // Gece kuyrugu: taslak ve olusturma.
     fireEvent.click(screen.getByRole('tab', { name: /Gece kuyruğu/ }));
@@ -279,7 +283,7 @@ describe('Yük Testi — gece kuyruğu', () => {
     expect(screen.queryByRole('button', { name: /Vazgeç/ })).toBeNull();
     fireEvent.change(
       screen.getByLabelText(/^Onay: hedef sunucu adını birebir yazın \(ORNGXT33\)/),
-      { target: { value: 'ORNGXT33' } },
+      { target: { value: 'ORNGXT33' } }
     );
     expect(olustur).toBeEnabled();
     api.kuyrukOlustur.mockResolvedValueOnce({
@@ -287,7 +291,7 @@ describe('Yük Testi — gece kuyruğu', () => {
       code: 'uyari_onayi',
       message: 'onay',
       _httpStatus: 409,
-      uyariTurleri: [{ kod: 'U0123456789', ornek: '/web_log %70 dolu', ogeler: [1] }],
+      uyariTurleri: [{ kod: 'U0123456789', ornek: '/web_log %70 dolu', ogeler: [1] }]
     });
     fireEvent.click(olustur);
     await waitFor(() => expect(api.kuyrukOlustur).toHaveBeenCalledTimes(1));
@@ -297,7 +301,7 @@ describe('Yük Testi — gece kuyruğu', () => {
       enGecBitis: null,
       confirmText: 'ORNGXT33',
       onaylananTurler: [],
-      ogeler: [{ etiket: 'A3 brotli seviye 4', govde: kayit[0].govde, onKontrolKosuId: null }],
+      ogeler: [{ etiket: 'A3 brotli seviye 4', govde: kayit[0].govde, onKontrolKosuId: null }]
     });
     const tur = await screen.findByLabelText(/U0123456789 \/web_log %70 dolu/);
     expect(tur.closest('label')?.textContent).toBe('U0123456789 /web_log %70 dolu (öğe 1)');
@@ -307,7 +311,7 @@ describe('Yük Testi — gece kuyruğu', () => {
     api.kuyruk.mockResolvedValue({
       ok: true,
       kuyruk: kuyruk({ durum: 'BEKLIYOR', siradakiKalanSn: null }),
-      ogeler: [oge({ durum: 'BEKLIYOR', kosuId: null, onKontrolKosuId: null, asama: null })],
+      ogeler: [oge({ durum: 'BEKLIYOR', kosuId: null, onKontrolKosuId: null, asama: null })]
     });
     fireEvent.click(screen.getByRole('button', { name: /Kuyruğu oluştur/ }));
     await waitFor(() => expect(api.kuyrukOlustur).toHaveBeenCalledTimes(2));
@@ -326,7 +330,7 @@ describe('Yük Testi — gece kuyruğu', () => {
         durum: 'ATLANDI',
         kosuId: null,
         onKontrolKosuId: 103,
-        neden: 'yeni uyarı: U80abab4984 etkin log_format’ta user-agent= yok',
+        neden: 'yeni uyarı: U80abab4984 etkin log_format’ta user-agent= yok'
       }),
       oge({ id: 4, sira: 3, etiket: 'A4 gzip 6', durum: 'BITTI', kosuId: 106 }),
       oge({
@@ -338,7 +342,7 @@ describe('Yük Testi — gece kuyruğu', () => {
         onKontrolKosuId: null,
         asama: null,
         tahminiBaslangic: '2026-11-03T22:04:12Z',
-        tahminiBitis: '2026-11-03T22:19:12Z',
+        tahminiBitis: '2026-11-03T22:19:12Z'
       }),
       oge({
         id: 5,
@@ -347,8 +351,8 @@ describe('Yük Testi — gece kuyruğu', () => {
         durum: 'BEKLIYOR',
         kosuId: null,
         onKontrolKosuId: null,
-        asama: null,
-      }),
+        asama: null
+      })
     ];
     api.kuyruk.mockResolvedValue({ ok: true, kuyruk: kuyruk(), ogeler });
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [kuyruk()] });
@@ -361,7 +365,7 @@ describe('Yük Testi — gece kuyruğu', () => {
         setTaslak={() => {}}
         onKosuAc={ac}
         onKarsilastir={karsilastir}
-      />,
+      />
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Kuyruk #7' }));
     expect(await screen.findByText(/Sıradaki 4 dk 1[12] sn sonra\./)).toBeTruthy();
@@ -371,26 +375,26 @@ describe('Yük Testi — gece kuyruğu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hepsini karşılaştır' }));
     expect(karsilastir).toHaveBeenCalledWith([102, 106]);
     expect(
-      screen.getByText(/süren koşu durmaz — onu koşu ayrıntısındaki Durdur ile ayrıca durdurun/),
+      screen.getByText(/süren koşu durmaz — onu koşu ayrıntısındaki Durdur ile ayrıca durdurun/)
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Vazgeç/ })).toBeNull();
     api.kuyrukIptal.mockResolvedValue({
       ok: true,
-      suren: { ogeId: 3, etiket: 'A3 brotli 6', kosuId: 110, onKontrolKosuId: 109 },
+      suren: { ogeId: 3, etiket: 'A3 brotli 6', kosuId: 110, onKontrolKosuId: 109 }
     });
     fireEvent.click(screen.getByRole('button', { name: 'İptal' }));
     await waitFor(() => expect(api.kuyrukIptal).toHaveBeenCalledWith(7));
     expect(
       await screen.findByText(
-        /“A3 brotli 6” sürüyor ve durdurulmadı \(koşu #110\)\. Durdurmak için koşu ayrıntısındaki Durdur’u kullanın\./,
-      ),
+        /“A3 brotli 6” sürüyor ve durdurulmadı \(koşu #110\)\. Durdurmak için koşu ayrıntısındaki Durdur’u kullanın\./
+      )
     ).toBeTruthy();
     // Bekleyen ogeyi cikarma.
     fireEvent.click(screen.getAllByRole('button', { name: 'Çıkar' })[0]);
     await waitFor(() => expect(api.kuyrukOgeCikar).toHaveBeenCalledWith(7, 3));
     // Sira: yalniz bekleyenler; ilk bekleyen yukari, son bekleyen asagi gidemez; "aşağı" yeni tam sirayi gonderir.
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'A3 brotli 6 aşağı' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'A3 brotli 6 aşağı' })).toBeEnabled()
     );
     expect(screen.getByRole('button', { name: 'A3 brotli 6 yukarı' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'A5 brotli 8 aşağı' })).toBeDisabled();
@@ -403,7 +407,7 @@ describe('Yük Testi — gece kuyruğu', () => {
     api.kuyruk.mockResolvedValue({
       ok: true,
       kuyruk: kuyruk(),
-      ogeler: [oge({ id: 3, durum: 'BEKLIYOR', kosuId: null })],
+      ogeler: [oge({ id: 3, durum: 'BEKLIYOR', kosuId: null })]
     });
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [kuyruk()] });
     render(<GeceKuyrugu isAdmin={false} taslak={[]} setTaslak={() => {}} onKosuAc={() => {}} />);
@@ -429,11 +433,11 @@ describe('Yük Testi — gece kuyruğu', () => {
     // 00:00 secildi, saat 00:03: hemen (yarin 00:00 degil); 00:15'te yarina kayar; 23:30'da gece yarisi bugun sayilmaz.
     expect(baslangicSecimi('00:00', new Date('2026-11-04T00:03:00+03:00'))).toEqual({
       tur: 'gecti',
-      dkOnce: 3,
+      dkOnce: 3
     });
     expect(baslangicSecimi('00:00', new Date('2026-11-04T00:10:00+03:00'))).toEqual({
       tur: 'gecti',
-      dkOnce: 10,
+      dkOnce: 10
     });
     const yarin = baslangicSecimi('00:00', new Date('2026-11-04T00:11:00+03:00'));
     expect(yarin?.tur === 'saat' && portalParcalari(yarin.an).gun).toBe(5);
@@ -441,7 +445,7 @@ describe('Yük Testi — gece kuyruğu', () => {
     expect(bu?.tur === 'saat' && portalParcalari(bu.an).gun).toBe(4);
     expect(baslangicSecimi('ab', ref)).toBeNull();
     expect(gunSaatMetni(new Date('2026-11-04T00:00:00+03:00').toISOString(), ref)).toBe(
-      'yarın 00:00',
+      'yarın 00:00'
     );
     expect(gunSaatMetni(new Date('2026-11-03T23:45:00+03:00').toISOString(), ref)).toBe('23:45');
   });
@@ -461,23 +465,23 @@ describe('Yük Testi — gece kuyruğu', () => {
             vhost: 'v',
             yukHost: 'ORNGXT34',
             sni: false,
-            parametreler: {},
+            parametreler: {}
           } as never,
           onKontrolKosuId: null,
           hedef: 'ORNGXT33',
           ozet: 'o',
-          butceSn: 600,
-        },
+          butceSn: 600
+        }
       ];
       const { rerender } = render(
-        <GeceKuyrugu isAdmin taslak={t} setTaslak={() => {}} onKosuAc={() => {}} />,
+        <GeceKuyrugu isAdmin taslak={t} setTaslak={() => {}} onKosuAc={() => {}} />
       );
       fireEvent.click(await screen.findByRole('radio', { name: 'Saat' }));
       expect(screen.getByLabelText('Başlangıç saati')).toHaveValue('00:00');
       expect(screen.getByText(/Başlangıç hemen \(00:00 3 dk önce geçti\)\./)).toBeTruthy();
       expect(screen.queryByText(/^Kuyruk yarın/)).toBeNull();
       fireEvent.change(screen.getByLabelText(/^Onay: hedef sunucu adını/), {
-        target: { value: 'ORNGXT33' },
+        target: { value: 'ORNGXT33' }
       });
       api.kuyrukOlustur.mockResolvedValue({ ok: false, code: 'x', message: 'dur' });
       fireEvent.click(screen.getByRole('button', { name: /Kuyruğu oluştur/ }));

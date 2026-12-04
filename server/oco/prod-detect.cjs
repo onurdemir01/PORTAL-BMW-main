@@ -17,17 +17,22 @@ const PROD_VALUES = ['prod', 'production'];
 // "PROD"/"Production" gonderebiliyor; buyuk harfli bir deger yuzunden OCO kontrolunun
 // atlanmasi, kontrolu hic koymamakla ayni sey olurdu.
 function isProductionRequest(extraVars) {
-  if (!extraVars || typeof extraVars !== 'object') return false;
+  if (!extraVars || typeof extraVars !== 'object') {
+    return false;
+  }
   for (const [k, v] of Object.entries(extraVars)) {
-    if (!ENV_KEYS.includes(String(k).trim().toLowerCase())) continue;
+    if (!ENV_KEYS.includes(String(k).trim().toLowerCase())) {
+      continue;
+    }
     if (
       PROD_VALUES.includes(
         String(v ?? '')
           .trim()
-          .toLowerCase(),
+          .toLowerCase()
       )
-    )
+    ) {
       return true;
+    }
   }
   return false;
 }
@@ -40,13 +45,19 @@ function isProductionRequest(extraVars) {
 // ortamlarda OCO istensin" sorusu bir IS KURALIDIR ve admin tarafindan
 // yonetilir; o kural bu okuyucuyu kullanir.
 function readEnvLabel(vars) {
-  if (!vars || typeof vars !== 'object') return '';
+  if (!vars || typeof vars !== 'object') {
+    return '';
+  }
   for (const [k, v] of Object.entries(vars)) {
-    if (!ENV_KEYS.includes(String(k).trim().toLowerCase())) continue;
+    if (!ENV_KEYS.includes(String(k).trim().toLowerCase())) {
+      continue;
+    }
     const label = String(v ?? '')
       .trim()
       .toLowerCase();
-    if (label) return label;
+    if (label) {
+      return label;
+    }
   }
   return '';
 }

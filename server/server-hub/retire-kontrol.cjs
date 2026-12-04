@@ -19,19 +19,21 @@ function hata(status, message) {
 async function kontrolleriOku() {
   try {
     const { rows } = await db().query(
-      `SELECT anahtar, sonuc, aciklama, imza, seviye, isaretleyen, isaretlendi FROM server_hub_retire_kontrol`,
+      `SELECT anahtar, sonuc, aciklama, imza, seviye, isaretleyen, isaretlendi FROM server_hub_retire_kontrol`
     );
     const out = new Map();
     for (const r of rows || []) {
       const sonuc = T(r.sonuc);
-      if (!SONUCLAR.includes(sonuc)) continue;
+      if (!SONUCLAR.includes(sonuc)) {
+        continue;
+      }
       out.set(T(r.anahtar), {
         sonuc,
         aciklama: r.aciklama || '',
         imza: T(r.imza),
         seviye: r.seviye || null,
         isaretleyen: r.isaretleyen || null,
-        zaman: r.isaretlendi ? new Date(r.isaretlendi).toISOString() : null,
+        zaman: r.isaretlendi ? new Date(r.isaretlendi).toISOString() : null
       });
     }
     return out;
@@ -48,12 +50,18 @@ async function kontrolYaz({ anahtar, sonuc, aciklama, imza, seviye, kim }) {
   const a = T(anahtar);
   const s = T(sonuc);
   const not = T(aciklama).slice(0, 1000);
-  if (!a || a.length > 400) throw hata(400, 'Geçersiz etiket anahtarı.');
-  if (![...SONUCLAR, 'GERI_AL'].includes(s))
+  if (!a || a.length > 400) {
+    throw hata(400, 'Geçersiz etiket anahtarı.');
+  }
+  if (![...SONUCLAR, 'GERI_AL'].includes(s)) {
     throw hata(400, `Geçersiz sonuç: ${s || '(boş)'} (DOGRULANDI / YANLIS_ALARM / GERI_AL)`);
-  if (s !== 'GERI_AL' && not.length < 5)
+  }
+  if (s !== 'GERI_AL' && not.length < 5) {
     throw hata(400, 'Not zorunlu (en az 5 karakter): neye bakıldı, kim onayladı?');
-  if (!/^[0-9a-f]{32}$/.test(T(imza))) throw hata(400, 'Geçersiz kanıt imzası.');
+  }
+  if (!/^[0-9a-f]{32}$/.test(T(imza))) {
+    throw hata(400, 'Geçersiz kanıt imzası.');
+  }
   const sql =
     s === 'GERI_AL'
       ? `DELETE FROM server_hub_retire_kontrol WHERE anahtar = $1;`
@@ -72,7 +80,7 @@ async function kontrolYaz({ anahtar, sonuc, aciklama, imza, seviye, kim }) {
      INSERT INTO server_hub_retire_kontrol_gecmisi (anahtar, sonuc, aciklama, imza, seviye, isaretleyen)
      VALUES ($1, $2, $3, $4, $5, $6);
      COMMIT;`,
-    [a, s === 'GERI_AL' ? 'GERI_ALINDI' : s, not || null, T(imza), seviye || null, kim],
+    [a, s === 'GERI_AL' ? 'GERI_ALINDI' : s, not || null, T(imza), seviye || null, kim]
   );
   return { anahtar: a, sonuc: s === 'GERI_AL' ? null : s };
 }
@@ -83,10 +91,10 @@ async function kontrolGecmisi(anahtar, n = 50) {
   const { rows } = anahtar
     ? await db().query(
         `SELECT TOP ${ust} anahtar, sonuc, aciklama, seviye, isaretleyen, zaman FROM server_hub_retire_kontrol_gecmisi WHERE anahtar = $1 ORDER BY id DESC`,
-        [T(anahtar)],
+        [T(anahtar)]
       )
     : await db().query(
-        `SELECT TOP ${ust} anahtar, sonuc, aciklama, seviye, isaretleyen, zaman FROM server_hub_retire_kontrol_gecmisi ORDER BY id DESC`,
+        `SELECT TOP ${ust} anahtar, sonuc, aciklama, seviye, isaretleyen, zaman FROM server_hub_retire_kontrol_gecmisi ORDER BY id DESC`
       );
   return (rows || []).map((r) => ({
     anahtar: r.anahtar,
@@ -94,7 +102,7 @@ async function kontrolGecmisi(anahtar, n = 50) {
     aciklama: r.aciklama || '',
     seviye: r.seviye || null,
     isaretleyen: r.isaretleyen,
-    zaman: r.zaman ? new Date(r.zaman).toISOString() : null,
+    zaman: r.zaman ? new Date(r.zaman).toISOString() : null
   }));
 }
 

@@ -26,7 +26,7 @@ function sharedCjsDevShim() {
       const keys = sharedCjs.exportKeys(id.replace(/\?.*$/, ''));
       if (!keys) return null;
       return { code: sharedCjs.wrapSharedCjs(code, keys), map: null };
-    },
+    }
   };
 }
 
@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
     ? {
         host: hmrHost,
         protocol: env.VITE_HMR_PROTOCOL || 'wss',
-        clientPort: env.VITE_HMR_CLIENT_PORT ? Number(env.VITE_HMR_CLIENT_PORT) : 443,
+        clientPort: env.VITE_HMR_CLIENT_PORT ? Number(env.VITE_HMR_CLIENT_PORT) : 443
       }
     : undefined; // set edilmezse Vite varsayılanı (localhost) — yerel geliştirme bozulmaz
   const allowedHosts = (env.VITE_ALLOWED_HOSTS || '')
@@ -65,21 +65,21 @@ export default defineConfig(({ mode }) => {
       // Tarayıcıya verilen mutlak asset origin'i (proxy arkasında tutarlılık için).
       ...(env.VITE_ORIGIN ? { origin: env.VITE_ORIGIN } : {}),
       watch: {
-        ignored: ['**/server/data/**'],
+        ignored: ['**/server/data/**']
       },
       proxy: {
         '/api': {
           target: 'http://localhost:5055',
           changeOrigin: true,
-          secure: false,
-        },
-      },
+          secure: false
+        }
+      }
     },
     plugins: [react(), tailwindcss(), sharedCjsDevShim()],
     resolve: {
       alias: {
-        '@': path.resolve(import.meta.dirname, 'src'),
-      },
-    },
+        '@': path.resolve(import.meta.dirname, 'src')
+      }
+    }
   };
 });

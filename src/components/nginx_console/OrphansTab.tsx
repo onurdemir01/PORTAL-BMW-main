@@ -13,7 +13,7 @@ import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -29,7 +29,7 @@ function Tile({
   l,
   tone,
   active,
-  onClick,
+  onClick
 }: {
   n: number;
   l: string;
@@ -43,7 +43,7 @@ function Tile({
       className={`rounded-xl border p-3 text-left ${active ? 'shadow-sm' : ''}`}
       style={{
         borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
-        background: 'var(--bg-surface)',
+        background: 'var(--bg-surface)'
       }}
     >
       <div
@@ -54,7 +54,7 @@ function Tile({
               ? 'var(--status-danger)'
               : tone === 'warning' && n > 0
                 ? 'var(--status-warning)'
-                : undefined,
+                : undefined
         }}
       >
         {fmtNumber(n)}
@@ -74,17 +74,27 @@ const fmtKb = (n: number) =>
       : `${n} B`;
 
 function countOf(h: NcOrphanHost, kind: Kind): number {
-  if (kind === 'unloaded') return h.unloaded.length;
-  if (kind === 'backups') return h.backups.length;
-  if (kind === 'certs') return h.certs.length;
-  if (kind === 'ssl') return h.ssl.length;
-  if (kind === 'unknown') return h.known ? 0 : 1;
+  if (kind === 'unloaded') {
+    return h.unloaded.length;
+  }
+  if (kind === 'backups') {
+    return h.backups.length;
+  }
+  if (kind === 'certs') {
+    return h.certs.length;
+  }
+  if (kind === 'ssl') {
+    return h.ssl.length;
+  }
+  if (kind === 'unknown') {
+    return h.known ? 0 : 1;
+  }
   return h.unloaded.length + h.backups.length + h.certs.length + h.ssl.length + (h.known ? 0 : 1);
 }
 
 export function OrphansTab({
   onOpen,
-  isAdmin,
+  isAdmin
 }: {
   onOpen: (host: string) => void;
   isAdmin?: boolean;
@@ -104,14 +114,19 @@ export function OrphansTab({
   const secimDegistir = (host: string, path: string) =>
     setSel((s) => {
       const cur = new Set(s[host] || []);
-      if (cur.has(path)) cur.delete(path);
-      else cur.add(path);
+      if (cur.has(path)) {
+        cur.delete(path);
+      } else {
+        cur.add(path);
+      }
       return { ...s, [host]: [...cur] };
     });
 
   async function temizle(host: string, mode: 'plan' | 'apply') {
     const paths = secili(host);
-    if (!paths.length) return;
+    if (!paths.length) {
+      return;
+    }
     setBusy(host + mode);
     try {
       const r = await nginxConsoleApi.orphansCleanup({ host, paths, mode });
@@ -123,10 +138,14 @@ export function OrphansTab({
           text:
             mode === 'plan'
               ? `${host}: ${paths.length} dosya için PLAN işi başlatıldı${r.job?.jobId ? ` (job ${r.job.jobId})` : ''}. Hiçbir şey taşınmadı — AWX çıktısında hangi dosyanın kabul, hangisinin RED edildiğini görün.`
-              : `${host}: ${paths.length} dosya karantinaya alınıyor${r.job?.jobId ? ` (job ${r.job.jobId})` : ''}. Dosyalar /usr/nginx/.portal_karantina/<damga>/ altına taşınır; nginx -t düşerse hepsi geri alınır.`,
+              : `${host}: ${paths.length} dosya karantinaya alınıyor${r.job?.jobId ? ` (job ${r.job.jobId})` : ''}. Dosyalar /usr/nginx/.portal_karantina/<damga>/ altına taşınır; nginx -t düşerse hepsi geri alınır.`
         });
-        if (mode === 'apply') setSel((s) => ({ ...s, [host]: [] }));
-      } else setSonuc({ host, mode, tone: 'bad', text: r.message || 'İş başlatılamadı.' });
+        if (mode === 'apply') {
+          setSel((s) => ({ ...s, [host]: [] }));
+        }
+      } else {
+        setSonuc({ host, mode, tone: 'bad', text: r.message || 'İş başlatılamadı.' });
+      }
     } catch (e: unknown) {
       setSonuc({ host, mode, tone: 'bad', text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -164,21 +183,27 @@ export function OrphansTab({
   }, [load]);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     return data.hosts.filter((h) => {
-      if (countOf(h, kind) === 0) return false;
-      if (!needle) return true;
+      if (countOf(h, kind) === 0) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
       return [
         h.host,
         ...h.unloaded.map((f) => f.path),
         ...h.backups.map((f) => f.path),
         ...h.certs.map((c) => `${c.path} ${c.cn || ''}`),
-        ...h.ssl.map((f) => f.path),
+        ...h.ssl.map((f) => f.path)
       ].some((x) =>
         String(x || '')
           .toLowerCase()
-          .includes(needle),
+          .includes(needle)
       );
     });
   }, [data, q, kind]);
@@ -192,30 +217,35 @@ export function OrphansTab({
     const head = ['sunucu', 'tur', 'yol', 'boyut', 'mtime', 'not'];
     const body: (string | number)[][] = [];
     for (const h of rows) {
-      for (const f of h.unloaded)
+      for (const f of h.unloaded) {
         body.push([h.host, 'yuklenmeyen_conf', f.path, f.size, f.mtime || '', '']);
-      for (const f of h.backups) body.push([h.host, 'yedek', f.path, f.size, f.mtime || '', '']);
-      for (const c of h.certs)
+      }
+      for (const f of h.backups) {
+        body.push([h.host, 'yedek', f.path, f.size, f.mtime || '', '']);
+      }
+      for (const c of h.certs) {
         body.push([
           h.host,
           'kullanilmayan_sertifika',
           c.path,
           '',
           c.notAfter ? c.notAfter.slice(0, 10) : '',
-          `${c.cn || ''} ${c.usedBy.length ? 'yalniz: ' + c.usedBy.join(' ') : 'hic referans yok'}`,
+          `${c.cn || ''} ${c.usedBy.length ? 'yalniz: ' + c.usedBy.join(' ') : 'hic referans yok'}`
         ]);
-      for (const f of h.ssl)
+      }
+      for (const f of h.ssl) {
         body.push([
           h.host,
           f.isKey ? 'referanssiz_anahtar' : 'referanssiz_ssl_dosyasi',
           f.path,
           f.size,
           f.mtime || '',
-          '',
+          ''
         ]);
+      }
     }
     const text = [head, ...body]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'))
+      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
       .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
@@ -400,7 +430,7 @@ export function OrphansTab({
                     className="border-t"
                     style={{
                       borderColor: 'var(--border-subtle)',
-                      background: 'var(--bg-elevated)',
+                      background: 'var(--bg-elevated)'
                     }}
                   >
                     <td colSpan={7} className="px-4 py-3">
@@ -420,7 +450,7 @@ export function OrphansTab({
                                 isAdmin
                                   ? {
                                       on: secili(h.host).includes(f.path),
-                                      toggle: () => secimDegistir(h.host, f.path),
+                                      toggle: () => secimDegistir(h.host, f.path)
                                     }
                                   : undefined
                               }
@@ -442,7 +472,7 @@ export function OrphansTab({
                                 isAdmin
                                   ? {
                                       on: secili(h.host).includes(f.path),
-                                      toggle: () => secimDegistir(h.host, f.path),
+                                      toggle: () => secimDegistir(h.host, f.path)
                                     }
                                   : undefined
                               }
@@ -529,7 +559,7 @@ export function OrphansTab({
                                 isAdmin
                                   ? {
                                       on: secili(h.host).includes(f.path),
-                                      toggle: () => secimDegistir(h.host, f.path),
+                                      toggle: () => secimDegistir(h.host, f.path)
                                     }
                                   : undefined
                               }
@@ -584,12 +614,12 @@ export function OrphansTab({
                               ? {
                                   color: 'var(--status-success)',
                                   background: 'var(--status-success-bg)',
-                                  borderColor: 'var(--status-success)',
+                                  borderColor: 'var(--status-success)'
                                 }
                               : {
                                   color: 'var(--status-danger)',
                                   background: 'var(--status-danger-bg)',
-                                  borderColor: 'var(--status-danger)',
+                                  borderColor: 'var(--status-danger)'
                                 }
                           }
                         >
@@ -624,7 +654,7 @@ export function OrphansTab({
 function Section({
   title,
   empty,
-  children,
+  children
 }: {
   title: string;
   empty: string;
@@ -654,7 +684,7 @@ function FileRow({
   mtime,
   owner,
   tag,
-  pick,
+  pick
 }: {
   path: string;
   size: number;

@@ -21,7 +21,7 @@ import {
   EyeSlashIcon,
   ArrowPathIcon,
   ExclamationTriangleIcon,
-  ArrowRightCircleIcon,
+  ArrowRightCircleIcon
 } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useOps } from './OpsPanel';
@@ -34,7 +34,7 @@ const SM =
 
 export function ValuesCompare({
   tenantKey,
-  paths,
+  paths
 }: {
   tenantKey: string;
   /** karşılaştırılacak dosyaların TAM yolları (/vhosting altı), cluster başına bir tane */
@@ -48,18 +48,24 @@ export function ValuesCompare({
   const getir = async (reveal: boolean) => {
     setHata('');
     const r = await run({ action: 'values_files', targets: [], valuesPaths: paths, reveal });
-    if (!r) return;
+    if (!r) {
+      return;
+    }
     setSonuc(r);
     setMaskeli(r.masked !== false);
     // Betik asamasi dustuyse bunu SOYLE: bos bir tablo "fark yok" gibi okunurdu.
-    if (r.errors?.length) setHata(r.errors.map((e) => `${e.stage}: ${e.message}`).join(' · '));
+    if (r.errors?.length) {
+      setHata(r.errors.map((e) => `${e.stage}: ${e.message}`).join(' · '));
+    }
   };
 
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await getir(false);
+      if (alive()) {
+        await getir(false);
+      }
     },
-    [tenantKey, paths.join('|')],
+    [tenantKey, paths.join('|')]
   );
 
   const k = sonuc?.compare;
@@ -74,7 +80,9 @@ export function ValuesCompare({
     setSecili((x) => (x.includes(anahtar) ? x.filter((a) => a !== anahtar) : [...x, anahtar]));
 
   const esitle = async () => {
-    if (!k || !sonuc) return;
+    if (!k || !sonuc) {
+      return;
+    }
     const kaynak = k.okunan[kaynakIdx];
     const hedef = k.okunan[hedefIdx];
     if (!kaynak || !hedef || kaynak.path === hedef.path) {
@@ -103,7 +111,7 @@ export function ValuesCompare({
       const on = await cryptoOpsApi.valuesApply({
         tenant: tenantKey,
         lines: hedefDosya.lines,
-        secimler,
+        secimler
       });
       if (!on.ok || !on.content) {
         toast.error(on.message || 'İçerik üretilemedi.');
@@ -113,14 +121,16 @@ export function ValuesCompare({
         action: 'values_put',
         targets: [],
         valuesPath: hedef.path,
-        content: on.content,
+        content: on.content
       });
-      if (!r) return;
+      if (!r) {
+        return;
+      }
       if (r.results.some((x) => x.ok && /yaz/i.test(x.message))) {
         const atlandi = (on.atlanan || []).length;
         toast.success(
           `${(on.degisen || []).length} ayar ${hedef.cluster} dosyasına yazıldı` +
-            (atlandi ? ` · ${atlandi} ayar eklenemedi (elle eklenmeli)` : ''),
+            (atlandi ? ` · ${atlandi} ayar eklenemedi (elle eklenmeli)` : '')
         );
         setSecili([]);
         void getir(!maskeli);
@@ -168,7 +178,7 @@ export function ValuesCompare({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
@@ -193,7 +203,7 @@ export function ValuesCompare({
         >
           {maskeli ? (
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Eşitleme için gerçek değerler gerekiyor: maskeli metni yazmak parolaları
+              <span>Eşitleme için gerçek değerler gerekiyor: maskeli metni yazmak parolaları</span>
               <code> ****</code> ile değiştirirdi. Önce <b>Gerçek değerleri göster</b>.
             </div>
           ) : (
@@ -205,7 +215,7 @@ export function ValuesCompare({
                   style={{
                     borderColor: 'var(--border)',
                     background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
                   }}
                   value={kaynakIdx}
                   onChange={(e) => setKaynakIdx(Number(e.target.value))}
@@ -223,7 +233,7 @@ export function ValuesCompare({
                   style={{
                     borderColor: 'var(--border)',
                     background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
                   }}
                   value={hedefIdx}
                   onChange={(e) => setHedefIdx(Number(e.target.value))}
@@ -270,7 +280,7 @@ export function CompareTable({
   solEtiket,
   sagEtiket,
   secili = [],
-  onSec,
+  onSec
 }: {
   compare: NonNullable<CryptoOpsResult['compare']>;
   masked: boolean;
@@ -283,8 +293,12 @@ export function CompareTable({
 }) {
   const bas = 'text-left font-medium px-2 py-1 whitespace-nowrap';
   const baslik = (i: number, cluster: string) => {
-    if (i === 0 && solEtiket) return solEtiket;
-    if (i === k.okunan.length - 1 && sagEtiket) return sagEtiket;
+    if (i === 0 && solEtiket) {
+      return solEtiket;
+    }
+    if (i === k.okunan.length - 1 && sagEtiket) {
+      return sagEtiket;
+    }
     return cluster;
   };
 
@@ -295,7 +309,7 @@ export function CompareTable({
         style={{
           color: 'var(--status-warning)',
           background: 'var(--status-warning-bg)',
-          borderColor: 'var(--status-warning)',
+          borderColor: 'var(--status-warning)'
         }}
       >
         Karşılaştırma için iki tarafın da okunabilmesi gerekiyor — okunan: {k.okunan.length}. Bu{' '}
@@ -338,7 +352,7 @@ export function CompareTable({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           {k.okunamayan.length} kaynak okunamadı ve karşılaştırmaya <b>girmedi</b> — bu &quot;fark

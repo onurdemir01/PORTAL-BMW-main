@@ -15,7 +15,7 @@ import {
   ArrowUturnLeftIcon,
   CommandLineIcon,
   InformationCircleIcon,
-  ChevronDownIcon,
+  ChevronDownIcon
 } from '@heroicons/react/24/outline';
 import {
   retirementApi,
@@ -30,7 +30,7 @@ import {
   type RtWeb,
   type RtWeb2,
   type RtZamanlayici,
-  type RtIsler,
+  type RtIsler
 } from '@/api/retirementApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { Modal } from '@/components/common/Modal';
@@ -42,7 +42,7 @@ import RetirementDnsIp from './RetirementDnsIp';
 import RetirementCanli, {
   GECIS,
   hedefTazelenmeli,
-  orphanUzlastirilabilir,
+  orphanUzlastirilabilir
 } from './RetirementCanli';
 import { BOS_FILTRE, kayitFiltrele, type KayitFiltre } from './retirementFiltre';
 import { retirementAdimi } from './retirementAdim';
@@ -51,7 +51,7 @@ import OnKontrolListesi, {
   OnKontrolGorunumu,
   geriAlHazir,
   geriAlinabilir,
-  onKontrolSuruyor,
+  onKontrolSuruyor
 } from './RetirementOnKontrol';
 import { stopTrafikOzeti, stopOnayAcikMi, type TrafikIsDurumu } from './retirementTrafik';
 import { WebKaynak, WebVhostListesi, webKey } from './RetirementWebSatir';
@@ -69,7 +69,7 @@ import {
   TON,
   WEB_DURUM,
   smBtn,
-  type Ton,
+  type Ton
 } from './retirementStil';
 import {
   Cip,
@@ -79,7 +79,7 @@ import {
   SonucMetni,
   TabloIskelet,
   UyariKutusu,
-  type Kolon,
+  type Kolon
 } from './RetirementUi';
 import {
   InPlaceUyari,
@@ -88,7 +88,7 @@ import {
   inPlaceHaritasi,
   inPlaceIpucu,
   inPlaceSatirNotu,
-  type InPlaceHarita,
+  type InPlaceHarita
 } from './RetirementInPlace';
 import { gecisAdimi, hedefteCanliIs, sonrakiAdim, webSonuclari } from './retirementSatir';
 import RetirementHedefAyrinti, { type AyrintiSekme } from './RetirementHedefAyrinti';
@@ -109,7 +109,7 @@ import {
   type DegisimTuru,
   type JkDeg,
   type JkSatiri,
-  type Kip,
+  type Kip
 } from './retirementVhostPlan';
 
 /** On kontrolde vhost basina kapatma plani (ekran durumu). */
@@ -137,20 +137,20 @@ const DEG_RENK: Record<DegisimTuru, { renk?: string; zemin?: string; etiket: str
   eklenen: {
     renk: 'var(--status-success)',
     zemin: 'var(--status-success-bg, transparent)',
-    etiket: 'eklenecek',
+    etiket: 'eklenecek'
   },
   acilan: {
     renk: 'var(--status-success)',
     zemin: 'var(--status-success-bg, transparent)',
-    etiket: 'geri açılacak',
+    etiket: 'geri açılacak'
   },
   yorumlanan: {
     renk: 'var(--status-warning-text)',
     zemin: 'var(--status-warning-bg, transparent)',
-    etiket: 'yorum satırına alınacak',
+    etiket: 'yorum satırına alınacak'
   },
   kalkan: { renk: 'var(--status-danger-text)', etiket: 'kalkacak' },
-  ayni: { etiket: 'değişmiyor' },
+  ayni: { etiket: 'değişmiyor' }
 };
 function RenkAciklama() {
   const kutu = (t: DegisimTuru) => (
@@ -159,7 +159,7 @@ function RenkAciklama() {
         className="inline-block w-3 h-3 rounded-sm border"
         style={{
           background: DEG_RENK[t].zemin || 'transparent',
-          borderColor: DEG_RENK[t].renk || 'var(--border)',
+          borderColor: DEG_RENK[t].renk || 'var(--border)'
         }}
       />
       {DEG_RENK[t].etiket}
@@ -190,7 +190,9 @@ const planSatirGorunumu = (no: number, metin: string, renk?: string, zemin?: str
 
 /** mod_jk satirlari ONCE / SONRA (onayda vhost ile AYNI koşuda uygulanir). */
 function JkOnceSonra({ deg }: { deg?: JkDeg[] }) {
-  if (!deg || !deg.length) return null;
+  if (!deg || !deg.length) {
+    return null;
+  }
   const dosyalar = [...new Set(deg.map((d) => d.dosya))];
   const satir = planSatirGorunumu;
   return (
@@ -254,12 +256,13 @@ function JkOnceSonra({ deg }: { deg?: JkDeg[] }) {
 }
 
 function JkBaglantilari({ jk }: { jk?: JkSatiri[] }) {
-  if (!jk || !jk.length)
+  if (!jk || !jk.length) {
     return (
       <div style={{ color: 'var(--text-muted)' }}>
         mod_jk bağlantıları okunmadı (eski server_hub_fix sürümü).
       </div>
     );
+  }
   const notlar = jk.filter((j) => j.tur === 'NOT');
   const satirlar = jk.filter((j) => j.tur !== 'NOT');
   const renk = (t: JkSatiri['tur']) =>
@@ -357,7 +360,7 @@ function OnceSonra({ v }: { v: VhostPlanDurumu }) {
               style={{
                 borderColor:
                   kip === 'bilinmiyor' ? 'var(--status-danger)' : 'var(--status-warning)',
-                background: 'var(--bg-elevated)',
+                background: 'var(--bg-elevated)'
               }}
             >
               <div
@@ -419,7 +422,9 @@ function OnceSonra({ v }: { v: VhostPlanDurumu }) {
 // ELLE AYRI BASLIKTA (2026-10-27, kullanici: "Jboss7 sectim gidip Redhat Apache'yi de bulup islem yapmaya
 // calisiyor gibi"): 'elle' girdiler web adiminda KAPATILMAZ ama "Kapatilacak" basligi altinda gorunuyordu.
 function VhostBloklar({ liste }: { liste?: VhostPlanDurumu[] }) {
-  if (!liste || !liste.length) return null;
+  if (!liste || !liste.length) {
+    return null;
+  }
   const kapatilacak = liste.filter((v) => v.durum !== 'elle');
   const elle = liste.filter((v) => v.durum === 'elle');
   return (
@@ -428,7 +433,7 @@ function VhostBloklar({ liste }: { liste?: VhostPlanDurumu[] }) {
       style={{
         borderColor: liste.some((v) => v.durum === 'hata')
           ? 'var(--status-danger)'
-          : 'var(--border-subtle)',
+          : 'var(--border-subtle)'
       }}
     >
       {kapatilacak.length > 0 && (
@@ -457,7 +462,7 @@ function VhostBloklar({ liste }: { liste?: VhostPlanDurumu[] }) {
             <div
               style={{
                 color:
-                  v.durum === 'hata' ? 'var(--status-danger-text)' : 'var(--status-warning-text)',
+                  v.durum === 'hata' ? 'var(--status-danger-text)' : 'var(--status-warning-text)'
               }}
             >
               {v.durum === 'elle' ? 'ELLE: ' : 'PLAN BAŞARISIZ — web adımı da düşecek: '}
@@ -497,6 +502,7 @@ function VhostBloklar({ liste }: { liste?: VhostPlanDurumu[] }) {
 import { toast } from '@/hooks/useToast';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 import { acilincaOdakla, useEscIleKapat } from '@/components/common/pencereKlavye';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 // SM_BTN / smBtn retirementStil.ts'e tasindi (smBtn(true) metni --text-on-accent).
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
@@ -504,7 +510,7 @@ const INPUT = 'w-full px-2.5 py-1.5 text-xs border rounded-lg';
 const inputStyle: React.CSSProperties = {
   borderColor: 'var(--border)',
   background: 'var(--bg-surface)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 };
 
 // Durum -> ton (retirementStil.ts TON); metin rengi tondan gelir (Hap). Pill kalkti (2026-10-26).
@@ -515,7 +521,7 @@ const RSTATUS: Record<string, { label: string; ton: Ton }> = {
   stopping: { label: 'stop sürüyor', ton: 'uyari' },
   stopped: { label: 'durduruldu — silme bekliyor', ton: 'basari' },
   deleted: { label: 'silindi', ton: 'notr' },
-  cancelled: { label: 'iptal', ton: 'notr' },
+  cancelled: { label: 'iptal', ton: 'notr' }
 };
 
 // SERVER HUB CALISMA DURUMU (sozlesme v3, D1-U05): discover.cjs hub.runningKnown tasir
@@ -532,10 +538,10 @@ const TR_CIP =
 const TR_OLCULEMEDI: React.CSSProperties = {
   color: 'var(--status-warning-text)',
   background: 'var(--status-warning-bg)',
-  border: '1px dashed var(--status-warning)',
+  border: '1px dashed var(--status-warning)'
 };
 function TrafikHucresi({ tr }: { tr?: import('@/api/retirementApi').RtVhostTrafik }) {
-  if (!tr)
+  if (!tr) {
     return (
       <span
         className={TR_CIP}
@@ -545,7 +551,8 @@ function TrafikHucresi({ tr }: { tr?: import('@/api/retirementApi').RtVhostTrafi
         ölçülemedi
       </span>
     );
-  if (tr.durum === 'olculemedi')
+  }
+  if (tr.durum === 'olculemedi') {
     return (
       <span
         className={TR_CIP}
@@ -555,7 +562,8 @@ function TrafikHucresi({ tr }: { tr?: import('@/api/retirementApi').RtVhostTrafi
         ölçülemedi
       </span>
     );
-  if (tr.durum === 'yok')
+  }
+  if (tr.durum === 'yok') {
     return (
       <span
         className={TR_CIP}
@@ -565,7 +573,8 @@ function TrafikHucresi({ tr }: { tr?: import('@/api/retirementApi').RtVhostTrafi
         istek yok (7g)
       </span>
     );
-  if (tr.tekrar)
+  }
+  if (tr.tekrar) {
     return (
       <span
         className={TR_CIP}
@@ -575,13 +584,14 @@ function TrafikHucresi({ tr }: { tr?: import('@/api/retirementApi').RtVhostTrafi
         yalnız tekrar eden istek (7g)
       </span>
     );
+  }
   return (
     <span
       className={TR_CIP}
       style={{
         color: 'var(--status-danger-text)',
         background: 'var(--status-danger-bg)',
-        fontWeight: 600,
+        fontWeight: 600
       }}
       title={`hc hariç: 24s ${tr.req24 ?? '?'} · 7g ${tr.req7}${tr.hc24 != null ? ` · hc 24s ${tr.hc24}` : ''}${tr.sonIstek ? ` · son istek ${tr.sonIstek}` : ''}${tr.sampled ? ' · log kuyruğu kesildi, sayı ALT SINIR' : ''}`}
     >
@@ -593,13 +603,16 @@ function TrafikHucresi({ tr }: { tr?: import('@/api/retirementApi').RtVhostTrafi
 
 type HubV3 = NonNullable<RtDiscoveredTarget['hub']>;
 function hubDurumu(hub: HubV3): { metin: string; renk: string; aciklama: string } {
-  if (hub.runningKnown === false)
+  if (hub.runningKnown === false) {
     return {
       metin: 'bilinmiyor',
       renk: 'var(--status-warning-text)',
-      aciklama: 'Server Hub çalışma durumunu ölçemedi (süreç görünmüyor) — kapalı sayılmadı.',
+      aciklama: 'Server Hub çalışma durumunu ölçemedi (süreç görünmüyor) — kapalı sayılmadı.'
     };
-  if (hub.running) return { metin: 'çalışıyor', renk: 'var(--status-success)', aciklama: '' };
+  }
+  if (hub.running) {
+    return { metin: 'çalışıyor', renk: 'var(--status-success)', aciklama: '' };
+  }
   return { metin: 'kapalı', renk: 'var(--text-muted)', aciklama: '' };
 }
 
@@ -612,16 +625,19 @@ const hubOkunamadi = (d: RtDiscovery | null | undefined): boolean =>
 /** Kesif tablosundaki Server Hub hucresi: okunamadi > olcum (hubDurumu) > tarama yok. */
 function hubHucresi(
   hub: HubV3 | null,
-  okunamadi: boolean,
+  okunamadi: boolean
 ): { metin: string; renk: string; aciklama: string } {
-  if (okunamadi)
+  if (okunamadi) {
     return {
       metin: 'Server Hub okunamadı',
       renk: 'var(--status-warning-text)',
       aciklama:
-        "Server Hub verisi okunamadı — JVM'in çalışıp çalışmadığı ölçülemedi (taranmamış ya da kapalı SAYILMADI).",
+        "Server Hub verisi okunamadı — JVM'in çalışıp çalışmadığı ölçülemedi (taranmamış ya da kapalı SAYILMADI)."
     };
-  if (!hub) return { metin: 'tarama yok', renk: 'var(--text-muted)', aciklama: '' };
+  }
+  if (!hub) {
+    return { metin: 'tarama yok', renk: 'var(--text-muted)', aciklama: '' };
+  }
   const d = hubDurumu(hub);
   return { metin: `${d.metin} · auto-start ${hub.autoStart}`, renk: d.renk, aciklama: d.aciklama };
 }
@@ -648,13 +664,19 @@ function HubHucresi({ hub, okunamadi }: { hub: HubV3 | null; okunamadi: boolean 
 // kesif yeniden okunur. Yanit gelmezse, ok degilse ya da hubUnavailable ise "okunamadi".
 type StopHubDurumu = 'denetleniyor' | 'okundu' | 'okunamadi';
 function stopHubDurumu(d: RtDiscovery | null | undefined): StopHubDurumu {
-  if (!d || d.ok !== true) return 'okunamadi';
+  if (!d || d.ok !== true) {
+    return 'okunamadi';
+  }
   return hubOkunamadi(d) ? 'okunamadi' : 'okundu';
 }
 /** STOP onay metnine eklenen uyari; Server Hub okunduysa null. Dugmeyi KAPATMAZ (yalniz bilgi). */
 function stopHubUyarisi(durum: StopHubDurumu): string | null {
-  if (durum === 'okundu') return null;
-  if (durum === 'denetleniyor') return 'Server Hub durumu denetleniyor…';
+  if (durum === 'okundu') {
+    return null;
+  }
+  if (durum === 'denetleniyor') {
+    return 'Server Hub durumu denetleniyor…';
+  }
   return "Server Hub okunamadı — JVM'in çalışıp çalışmadığı ölçülemedi (kapalı ya da taranmamış SAYILMADI). Durdurmadan önce sunucuda doğrulayın.";
 }
 /** STOP onayinda vhost trafigi (2026-10-08). On kontrolle baslatilan Server Hub taramasi
@@ -667,7 +689,7 @@ function StopTrafik({
   onay,
   setOnay,
   bekleme,
-  setBekleme,
+  setBekleme
 }: {
   t: RtTarget;
   disc: RtDiscovery | null;
@@ -678,7 +700,9 @@ function StopTrafik({
   setBekleme: (v: boolean) => void;
 }) {
   const o = stopTrafikOzeti(t, disc);
-  if (!o.satirlar.length) return null;
+  if (!o.satirlar.length) {
+    return null;
+  }
   const suruyor = is?.durum === 'suruyor';
   return (
     <div
@@ -705,7 +729,7 @@ function StopTrafik({
             <span className="font-mono shrink-0">{s.serverName}</span>
             <span
               style={{
-                color: tr?.durum === 'var' ? 'var(--status-danger-text)' : 'var(--text-muted)',
+                color: tr?.durum === 'var' ? 'var(--status-danger-text)' : 'var(--text-muted)'
               }}
             >
               {!tr || tr.durum === 'olculemedi'
@@ -721,7 +745,7 @@ function StopTrafik({
       {suruyor && (
         <label className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
           <input type="checkbox" checked={bekleme} onChange={(e) => setBekleme(e.target.checked)} />
-          Ölçümü bekleme, son tarama verisiyle devam et
+          <span>Ölçümü bekleme, son tarama verisiyle devam et</span>
         </label>
       )}
       {o.var > 0 && (
@@ -741,7 +765,9 @@ function StopTrafik({
  *  sinanir). Okunamadiysa role=alert; okunduysa hicbir sey basilmaz. Gizlenmez (hidden yok). */
 function StopHubUyari({ durum }: { durum: StopHubDurumu }) {
   const metin = stopHubUyarisi(durum);
-  if (!metin) return null;
+  if (!metin) {
+    return null;
+  }
   return (
     <div
       role={durum === 'okunamadi' ? 'alert' : undefined}
@@ -751,7 +777,7 @@ function StopHubUyari({ durum }: { durum: StopHubDurumu }) {
           ? {
               color: 'var(--status-warning-text)',
               borderColor: 'var(--status-warning)',
-              background: 'var(--status-warning-bg)',
+              background: 'var(--status-warning-bg)'
             }
           : { color: 'var(--text-muted)', borderColor: 'var(--border-subtle)' }
       }
@@ -770,7 +796,7 @@ const CM_KOLONLAR: Kolon[] = [
   { anahtar: 'hedef', baslik: 'Hedef', genislik: '18rem', ipucu: HEDEF_IPUCU },
   { anahtar: 'hub', baslik: 'Server Hub · envanter', genislik: '12rem' },
   { anahtar: 'web', baslik: 'Web sunucusu · vhost', sag: 'Trafik · 7 gün, hc hariç' },
-  { anahtar: 'paket', baslik: 'Paket', genislik: '12rem' },
+  { anahtar: 'paket', baslik: 'Paket', genislik: '12rem' }
 ];
 // inPlace null = bilinmiyor (eski kayit); digerSurumler 0 = surumu bilinmeyen kurulum.
 type HedefOzet = {
@@ -801,7 +827,7 @@ function HedefHucresi({ h }: { h: HedefOzet }) {
               ? {
                   color: 'var(--status-danger-text)',
                   background: 'var(--status-danger-bg)',
-                  boxShadow: 'inset 0 0 0 1px var(--status-danger)',
+                  boxShadow: 'inset 0 0 0 1px var(--status-danger)'
                 }
               : { color: 'var(--text-secondary)', boxShadow: 'inset 0 0 0 1px var(--border)' }
           }
@@ -853,12 +879,13 @@ function HedefHucresi({ h }: { h: HedefOzet }) {
 /** Paket: once dosya adi (asil ayirt edici), altinda dizin; tam yol ipucunda. Dosya adi sigmazsa BASTAN
  *  kisaltilir (rtl kap + ltr izole metin): ayirt edici sonek ("-Q.ear" / "-T.ear") her genislikte gorunur. */
 function PaketHucresi({ yol }: { yol: string | null }) {
-  if (!yol)
+  if (!yol) {
     return (
       <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
         —
       </span>
     );
+  }
   const temiz = yol.replace(/(?<!\/)\/+$/, '');
   const ad = temiz.split('/').pop() || temiz;
   const dizin = temiz.slice(0, temiz.length - ad.length);
@@ -888,17 +915,19 @@ const rmKolonlar = (toplu: boolean): Kolon[] => [
     anahtar: 'sec',
     baslik: '',
     genislik: toplu ? '2.25rem' : '0.75rem',
-    ipucu: toplu ? 'Birlikte çalıştırmak için seç' : undefined,
+    ipucu: toplu ? 'Birlikte çalıştırmak için seç' : undefined
   },
   { anahtar: 'hedef', baslik: 'Hedef', genislik: '18rem', ipucu: HEDEF_IPUCU },
   { anahtar: 'web', baslik: 'Web sunucusu · vhost', sag: 'Web adımı' },
   { anahtar: 'durum', baslik: 'Durum · sonuç', genislik: '16rem' },
-  { anahtar: 'eylem', baslik: 'Eylem', genislik: '14rem' },
+  { anahtar: 'eylem', baslik: 'Eylem', genislik: '14rem' }
 ];
 /** Vhost satirinin web adimi: en kotu girdi (WEB_DURUM.oncelik); birden cok conf ' ×n'. STOP'tan once bos (gurultu yok).
  *  Isi varsa ve `onAc` verildiyse dugme: o girdinin is ciktisini acar (`i` webSonuc'taki OZGUN sira). */
 function WebSonucCip({ l, onAc }: { l: { w: RtWeb2; i: number }[]; onAc?: (i: number) => void }) {
-  if (!l.length) return null;
+  if (!l.length) {
+    return null;
+  }
   const d = (w: RtWeb2) =>
     WEB_DURUM[w.status] || { etiket: w.status, ton: 'notr' as Ton, oncelik: 3 };
   const enKotu = l.reduce((a, b) => (d(b.w).oncelik > d(a.w).oncelik ? b : a), l[0]);
@@ -906,7 +935,7 @@ function WebSonucCip({ l, onAc }: { l: { w: RtWeb2; i: number }[]; onAc?: (i: nu
   const ipucu = l
     .map(
       ({ w }) =>
-        `${w.confFile || '?'}: ${d(w).etiket}${w.jobId ? ` · iş #${w.jobId}` : ''}${w.message ? ` — ${w.message}` : ''}`,
+        `${w.confFile || '?'}: ${d(w).etiket}${w.jobId ? ` · iş #${w.jobId}` : ''}${w.message ? ` — ${w.message}` : ''}`
     )
     .join('\n');
   const sinif =
@@ -923,7 +952,7 @@ function WebSonucCip({ l, onAc }: { l: { w: RtWeb2; i: number }[]; onAc?: (i: nu
       {l.length > 1 ? ` ×${l.length}` : ''}
     </>
   );
-  if (enKotu.w.jobId && onAc)
+  if (enKotu.w.jobId && onAc) {
     return (
       <button
         type="button"
@@ -936,6 +965,7 @@ function WebSonucCip({ l, onAc }: { l: { w: RtWeb2; i: number }[]; onAc?: (i: nu
         {ic}
       </button>
     );
+  }
   return (
     <span className={sinif} style={stil} title={ipucu}>
       {ic}
@@ -947,7 +977,7 @@ function SilmeDurumu({ t, onListe }: { t: RtTarget; onListe: () => void }) {
   const k = t.silmeOnKontrol;
   const dosya = k
     ? k.onkontrol.filter(
-        (x) => x.startsWith('ONKONTROL\tdosya\t') && !x.startsWith('ONKONTROL\tdosya\t-\t'),
+        (x) => x.startsWith('ONKONTROL\tdosya\t') && !x.startsWith('ONKONTROL\tdosya\t-\t')
       ).length
     : 0;
   return (
@@ -963,7 +993,7 @@ function SilmeDurumu({ t, onListe }: { t: RtTarget; onListe: () => void }) {
             className="h-1.5 w-1.5 rounded-full animate-pulse motion-reduce:animate-none"
             style={{ background: 'var(--status-warning)' }}
           />
-          silme sırada — yukarıdaki panelde geri sayım
+          <span>silme sırada — yukarıdaki panelde geri sayım</span>
         </span>
       )}
       {!k ? (
@@ -988,7 +1018,7 @@ function SilmeDurumu({ t, onListe }: { t: RtTarget; onListe: () => void }) {
                 ? 'var(--status-danger-text)'
                 : k.hazir
                   ? 'var(--status-success)'
-                  : 'var(--text-secondary)',
+                  : 'var(--text-secondary)'
           }}
           title="Silinecek dosyalar, kaldırılacak JBoss tanımları, komutlar ve dokunulmayacaklar"
         >
@@ -1003,7 +1033,7 @@ function SilmeDurumu({ t, onListe }: { t: RtTarget; onListe: () => void }) {
 }
 
 export default function RetirementTab({
-  oneri = null,
+  oneri = null
 }: { oneri?: { uygulama: string; not: string; no: number } | null } = {}) {
   const [rows, setRows] = useState<RtRecordRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1036,8 +1066,8 @@ export default function RetirementTab({
   const [sccKayit, setSccKayit] = useState(false);
   const sccAcik = () => {
     setSccForm({
-      to: (cfg?.sccMailTo || '').split(',').join(', '),
-      cc: (cfg?.sccMailCc || '').split(',').filter(Boolean).join(', '),
+      to: (cfg?.sccMailTo || '').replaceAll(',', ', '),
+      cc: (cfg?.sccMailCc || '').split(',').filter(Boolean).join(', ')
     });
     setSccAc(true);
   };
@@ -1058,9 +1088,9 @@ export default function RetirementTab({
               sccMailCc: r.sccMailCc ?? null,
               sccKaynak: r.sccKaynak,
               sccGuncelleyen: r.sccGuncelleyen,
-              sccGuncellendi: r.sccGuncellendi,
+              sccGuncellendi: r.sccGuncellendi
             }
-          : c,
+          : c
       );
       setSccAc(false);
       toast.success(
@@ -1068,7 +1098,7 @@ export default function RetirementTab({
           ? 'SCC adresi kaydedildi; bir sonraki PROD STOP’ta kullanılır.'
           : r.sccKaynak === 'env'
             ? 'Ekran değeri kaldırıldı; Portal ortam değişkenindeki adres kullanılacak.'
-            : 'SCC adresi kaldırıldı; PROD STOP’ta mail gitmeyecek.',
+            : 'SCC adresi kaldırıldı; PROD STOP’ta mail gitmeyecek.'
       );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -1085,10 +1115,10 @@ export default function RetirementTab({
       durum: [...new Set(rows.map((r) => r.status))],
       ortam: [...new Set(rows.flatMap((r) => (r.envs || []).map((e) => e.env)))],
       acan: [...new Set(rows.map((r) => r.requestedBy).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, 'tr'),
-      ),
+        a.localeCompare(b, 'tr')
+      )
     }),
-    [rows],
+    [rows]
   );
   const fAyarla =
     (k: keyof KayitFiltre) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -1097,7 +1127,7 @@ export default function RetirementTab({
   const fStil = {
     borderColor: 'var(--border)',
     background: 'var(--bg-surface)',
-    color: 'var(--text-primary)',
+    color: 'var(--text-primary)'
   };
 
   const load = useCallback(async () => {
@@ -1107,7 +1137,9 @@ export default function RetirementTab({
       if (r.ok) {
         setRows(r.records);
         setErr('');
-      } else setErr(r.message || 'Liste alınamadı.');
+      } else {
+        setErr(r.message || 'Liste alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1119,12 +1151,14 @@ export default function RetirementTab({
       await load();
       try {
         const c = await retirementApi.config();
-        if (alive() && c.ok) setCfg(c);
+        if (alive() && c.ok) {
+          setCfg(c);
+        }
       } catch {
         /* yapilandirma opsiyonel */
       }
     },
-    [load],
+    [load]
   );
 
   return (
@@ -1142,7 +1176,7 @@ export default function RetirementTab({
           <div
             className="text-[11px] flex items-center gap-1.5 flex-wrap"
             style={{
-              color: cfg.sccMailConfigured ? 'var(--text-muted)' : 'var(--status-warning-text)',
+              color: cfg.sccMailConfigured ? 'var(--text-muted)' : 'var(--status-warning-text)'
             }}
           >
             <span>SCC bilgilendirme (PROD ilk STOP):</span>
@@ -1211,7 +1245,7 @@ export default function RetirementTab({
             (AWX, smtpappv1). Birden çok adres için virgül kullanın.
           </p>
           <label className="block">
-            Kime *
+            <span>Kime *</span>
             <input
               value={sccForm.to}
               onChange={(e) => setSccForm((f) => ({ ...f, to: e.target.value }))}
@@ -1244,7 +1278,7 @@ export default function RetirementTab({
           style={{
             color: 'var(--status-danger-text)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           {err}
@@ -1266,7 +1300,7 @@ export default function RetirementTab({
                 'Stop',
                 'Silme tarihi',
                 'Açan',
-                'Açılış',
+                'Açılış'
               ].map((h) => (
                 <th
                   key={h}
@@ -1416,7 +1450,7 @@ export default function RetirementTab({
                                   ? 'var(--status-danger-text)'
                                   : 'var(--text-secondary)',
                               borderColor:
-                                e.env === 'PROD' ? 'var(--status-danger)' : 'var(--border-subtle)',
+                                e.env === 'PROD' ? 'var(--status-danger)' : 'var(--border-subtle)'
                             }}
                             title={`${e.env}: ${e.uygulamalar.join(', ')} · ${e.durdurulan} durduruldu${e.silinen ? `, ${e.silinen} silindi` : ''} / ${e.toplam}`}
                           >
@@ -1501,7 +1535,7 @@ export function CreateModal({
   defaultDays,
   baslangic = null,
   onClose,
-  onCreated,
+  onCreated
 }: {
   defaultDays: number;
   baslangic?: { uygulama: string; not: string } | null;
@@ -1522,19 +1556,21 @@ export function CreateModal({
     plannedDeleteAt: '',
     dnsReuse: false,
     lbReuse: false,
-    notes: baslangic ? baslangic.not.slice(0, 1000) : '',
+    notes: baslangic ? baslangic.not.slice(0, 1000) : ''
   });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (q.trim().length < 2) return;
+    if (q.trim().length < 2) {
+      return;
+    }
     const t = setTimeout(
       () =>
         retirementApi
           .apps(q.trim())
           .then((r) => r.ok && setApps(r.apps))
           .catch(() => {}),
-      250,
+      250
     );
     return () => clearTimeout(t);
   }, [q]);
@@ -1556,9 +1592,11 @@ export function CreateModal({
         setSel(
           surumler.size > 1
             ? new Set()
-            : new Set(d.targets.map((t) => `${t.host}|${t.appName}|${t.gen ?? ''}`)),
+            : new Set(d.targets.map((t) => `${t.host}|${t.appName}|${t.gen ?? ''}`))
         );
-      } else toast.error(d.message || 'Keşif başarısız.');
+      } else {
+        toast.error(d.message || 'Keşif başarısız.');
+      }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1569,9 +1607,11 @@ export function CreateModal({
   // secilecegi ve kaydin acilmasi yine kullanicinin karari.
   useAsyncEffect(
     async (alive) => {
-      if (baslangic && alive()) await pick(baslangic.uygulama);
+      if (baslangic && alive()) {
+        await pick(baslangic.uygulama);
+      }
     },
-    [baslangic],
+    [baslangic]
   );
   const key = (t: { host: string; appName: string; gen: number | null }) =>
     `${t.host}|${t.appName}|${t.gen ?? ''}`;
@@ -1590,12 +1630,10 @@ export function CreateModal({
   // "olculemedi" AYRI tutulur - "trafik yok" sayilamaz ama "var" da denemez; ikisi icin
   // AYRI metin gosterilir, tek bir uyariya karistirmak ikisini de anlamsizlastirirdi.
   const trafikli = selected.flatMap((t) =>
-    (t.web || []).filter((w) => w.trafik?.durum === 'var').map((w) => ({ t, w })),
+    (t.web || []).filter((w) => w.trafik?.durum === 'var').map((w) => ({ t, w }))
   );
   const trafikOlculemedi = selected.flatMap((t) =>
-    (t.web || [])
-      .filter((w) => !w.trafik || w.trafik.durum === 'olculemedi')
-      .map((w) => ({ t, w })),
+    (t.web || []).filter((w) => !w.trafik || w.trafik.durum === 'olculemedi').map((w) => ({ t, w }))
   );
   const [trafikOnay, setTrafikOnay] = useState(false);
   const webYokHedefler = (disc?.targets || []).filter((t) => !t.web.length);
@@ -1604,8 +1642,11 @@ export function CreateModal({
   const secimDegistir = (k: string) =>
     setSel((s) => {
       const n = new Set(s);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
+      if (n.has(k)) {
+        n.delete(k);
+      } else {
+        n.add(k);
+      }
       return n;
     });
   const hepsiSecili =
@@ -1624,7 +1665,7 @@ export function CreateModal({
       toast.error(
         surumler.length > 1
           ? 'Uygulama birden fazla JBoss sürümünde: hangi sürümün retire edileceğini seçin.'
-          : 'En az bir hedef seçin.',
+          : 'En az bir hedef seçin.'
       );
       return;
     }
@@ -1632,7 +1673,7 @@ export function CreateModal({
     // gecilebilir bir metne cevirirdi; kullanici "soru sorulabilir" dedi.
     if (trafikli.length && !trafikOnay) {
       toast.error(
-        'Seçili vhost’larda hâlâ istek var — devam etmek için onay kutusunu işaretleyin.',
+        'Seçili vhost’larda hâlâ istek var — devam etmek için onay kutusunu işaretleyin.'
       );
       return;
     }
@@ -1648,7 +1689,7 @@ export function CreateModal({
         dnsReuse: f.dnsReuse,
         lbReuse: f.lbReuse,
         notes: f.notes,
-        targets: selected.map((t) => ({ host: t.host, appName: t.appName, gen: t.gen })),
+        targets: selected.map((t) => ({ host: t.host, appName: t.appName, gen: t.gen }))
       });
       if (!r.ok) {
         toast.error(r.message || 'Kayıt açılamadı.');
@@ -1725,7 +1766,9 @@ export function CreateModal({
                 setQ(v);
                 setApp('');
                 setDisc(null);
-                if (v.trim().length < 2) setApps([]);
+                if (v.trim().length < 2) {
+                  setApps([]);
+                }
               }}
               placeholder="CRM"
               className={INPUT}
@@ -2040,7 +2083,9 @@ export function CreateModal({
                       aria-label="Tüm hedefleri seç"
                       checked={hepsiSecili}
                       ref={(el) => {
-                        if (el) el.indeterminate = sel.size > 0 && !hepsiSecili;
+                        if (el) {
+                          el.indeterminate = sel.size > 0 && !hepsiSecili;
+                        }
                       }}
                       onChange={(e) =>
                         setSel(e.target.checked ? new Set(disc.targets.map(key)) : new Set())
@@ -2062,14 +2107,15 @@ export function CreateModal({
                         className="border-t align-top cursor-pointer"
                         style={{
                           borderColor: 'var(--border-subtle)',
-                          background: sel.has(key(t)) ? SECILI_ZEMIN : undefined,
+                          background: sel.has(key(t)) ? SECILI_ZEMIN : undefined
                         }}
                         onClick={(e) => {
                           if (
                             (e.target as HTMLElement).closest('input,button,a,label') ||
                             window.getSelection()?.toString()
-                          )
+                          ) {
                             return;
+                          }
                           secimDegistir(key(t));
                         }}
                       >
@@ -2179,13 +2225,17 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     ['pending', 'planned', 'failed', 'stop_scheduled', 'active'].includes(t.status) &&
     !(t.status === 'failed' && (t.webSonuc || []).some((w) => w.status === 'ok'));
   const hedefCikar = async () => {
-    if (!cikarSor) return;
+    if (!cikarSor) {
+      return;
+    }
     const r = await retirementApi.cikar(id, cikarSor.id, cikarNeden.trim());
     if (!r.ok) {
       toast.error(r.message || 'Hedef çıkarılamadı.');
       return;
     }
-    if (r.record) setRec(r.record);
+    if (r.record) {
+      setRec(r.record);
+    }
     toast.success(`${cikarSor.host} kayıttan çıkarıldı.`);
     setCikarSor(null);
     setCikarNeden('');
@@ -2200,14 +2250,18 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         return;
       }
       if (uygula) {
-        if (r.record) setRec(r.record);
+        if (r.record) {
+          setRec(r.record);
+        }
         setWebKesif(null);
         toast.success(
           r.eklenenToplam
             ? `${r.eklenenToplam} vhost kayda eklendi.`
-            : 'Eklenecek yeni vhost yoktu.',
+            : 'Eklenecek yeni vhost yoktu.'
         );
-      } else setWebKesif(r);
+      } else {
+        setWebKesif(r);
+      }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -2221,7 +2275,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     retirementApi
       .config()
       .then((c) => {
-        if (c.ok) setCfgSaat({ poll: c.pollSeconds ?? null });
+        if (c.ok) {
+          setCfgSaat({ poll: c.pollSeconds ?? null });
+        }
       })
       .catch(() => {});
   }, []);
@@ -2234,14 +2290,15 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   } | null>(null);
   const ayrintiAc = (tid: number, sekme: AyrintiSekme, ipucu?: IsIpucu) =>
     setAyrinti((a) =>
-      a && a.tid === tid && a.sekme === sekme && !ipucu ? null : { tid, sekme, ipucu },
+      a && a.tid === tid && a.sekme === sekme && !ipucu ? null : { tid, sekme, ipucu }
     );
   const ciktiAc = (t: RtTarget, ipucu?: IsIpucu) => ayrintiAc(t.id, 'cikti', ipucu ?? {});
   const acikTid = ayrinti?.tid;
   const acikSekme = ayrinti?.sekme;
   useEffect(() => {
-    if (acikTid != null)
+    if (acikTid != null) {
       document.getElementById(`rt-ayrinti-${acikTid}`)?.scrollIntoView?.({ block: 'nearest' });
+    }
   }, [acikTid, acikSekme]);
   // Bitmis islerin ciktisi pencere omru boyunca (sekme / satir degisince yeniden indirilmez).
   const [ciktiOnbellegi] = useState<CiktiOnbellegi>(() => new Map());
@@ -2264,7 +2321,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     [atlaSor !== null, () => setAtlaSor(null)],
     [iptalSor, () => setIptalSor(false)],
     [geriAl !== null, () => setGeriAl(null)],
-    [silmeListe !== null, () => setSilmeListe(null)],
+    [silmeListe !== null, () => setSilmeListe(null)]
   ];
   const ustKatman = katmanlar.filter(([acik]) => acik).pop();
   useEscIleKapat(ustKatman !== undefined, () => ustKatman?.[1]());
@@ -2287,7 +2344,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         setRec(r.record);
         setKuyruk({ zamanlayici: r.zamanlayici, isler: r.isler });
         setErr('');
-      } else setErr(r.message || 'Kayıt alınamadı.');
+      } else {
+        setErr(r.message || 'Kayıt alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -2304,16 +2363,20 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   const recApp = rec?.app;
   useAsyncEffect(
     async (alive) => {
-      if (!ipGerek || !recApp || ipIstendi.current) return;
+      if (!ipGerek || !recApp || ipIstendi.current) {
+        return;
+      }
       ipIstendi.current = true;
       try {
         const d = await retirementApi.discover(recApp);
-        if (alive()) setIpKesif(inPlaceHaritasi(d));
+        if (alive()) {
+          setIpKesif(inPlaceHaritasi(d));
+        }
       } catch {
         /* kesif dustu: in-place bilinmiyor kalir, ekran calisir */
       }
     },
-    [ipGerek, recApp],
+    [ipGerek, recApp]
   );
   // CANLI TAZELEME (2026-10-09): suren is ya da bekleyen/suren vhost isi varken 4 sn'de bir /canli
   // (o uc bekleyen vhost islerini de baslatir ve sonuclarini okur). Is yokken istek atilmaz.
@@ -2321,7 +2384,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   // Gizli Server Hub sekmesinde /canli yoklamasi yok (sekme kapaliyken de yoktu; o uc is de baslatir).
   const gorunur = useSekmeGorunur();
   useEffect(() => {
-    if (!canliGerek || !gorunur) return;
+    if (!canliGerek || !gorunur) {
+      return;
+    }
     const z = window.setInterval(() => {
       retirementApi
         .canli(id)
@@ -2344,7 +2409,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
 
   // STOP onayi acilinca Server Hub kesifle yeniden okunur; yalniz SON istegin yaniti yazilir.
   const stopSor = (ts: RtTarget[]) => {
-    if (!rec || !ts.length) return;
+    if (!rec || !ts.length) {
+      return;
+    }
     setAsk({ ts });
     setStopZamani('oco');
     setAskDisc(null);
@@ -2361,7 +2428,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         }
       })
       .catch(() => {
-        if (hubIstek.current === no) setHubDurum('okunamadi');
+        if (hubIstek.current === no) {
+          setHubDurum('okunamadi');
+        }
       });
   };
   const stopSorRef = useRef(stopSor);
@@ -2371,19 +2440,26 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   useEffect(() => {
     const tids = onayBekleyen.current;
     // Gizli sekmede pencere acilmaz (baska sekmenin ustune cikardi); gorunur olunca acilir.
-    if (!rec || !tids || !gorunur) return;
+    if (!rec || !tids || !gorunur) {
+      return;
+    }
     const ts = tids
       .map((tid) => rec.targets.find((x) => x.id === tid))
       .filter((x): x is RtTarget => !!x);
-    if (!ts.length || ts.some((t) => t.status === 'planning')) return;
+    if (!ts.length || ts.some((t) => t.status === 'planning')) {
+      return;
+    }
     onayBekleyen.current = null;
     // TOPLU: biri dustuyse sebebi soylenir; basarili olanlar icin pencere yine acilir (onlar tek iste durdurulur).
-    for (const t of ts.filter((x) => x.status !== 'planned'))
+    for (const t of ts.filter((x) => x.status !== 'planned')) {
       toast.error(
-        `${t.appName} @ ${t.host}: ön kontrol başarısız — ${t.resultText || t.planText || 'ayrıntı için Olaylar / iş çıktısı'}`,
+        `${t.appName} @ ${t.host}: ön kontrol başarısız — ${t.resultText || t.planText || 'ayrıntı için Olaylar / iş çıktısı'}`
       );
+    }
     const hazir = ts.filter((x) => x.status === 'planned');
-    if (hazir.length) stopSorRef.current(hazir);
+    if (hazir.length) {
+      stopSorRef.current(hazir);
+    }
   }, [rec, gorunur]);
 
   // VHOST PLAN ISLERI: STOP on kontrolu VE web yeniden deneme onizlemesi ayni izleyiciyi kullanir.
@@ -2395,11 +2471,13 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         confFile: v.confFile,
         jobId: v.jobId ?? null,
         durum: v.ok ? 'suruyor' : v.elle ? 'elle' : 'hata',
-        mesaj: v.ok ? undefined : v.message,
+        mesaj: v.ok ? undefined : v.message
       }));
       setVhostPlanlar((m) => ({ ...m, [t.id]: ilk }));
       vp.forEach((v, i) => {
-        if (!v.ok || !v.jobId) return;
+        if (!v.ok || !v.jobId) {
+          return;
+        }
         let bitti3 = false;
         addJob({
           title: `Retirement: vhost planı ${v.serverName} @ ${v.host}`,
@@ -2408,9 +2486,11 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               id,
               t.id,
               v.awxServerId as number,
-              v.jobId as number,
+              v.jobId as number
             );
-            if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+            if (!s.ok) {
+              throw new Error(s.message || 'Durum okunamadı.');
+            }
             if (TERMINAL.has(s.status) && !bitti3) {
               bitti3 = true;
               const sonuc = sonucAyristir(s.fixResult?.line);
@@ -2424,13 +2504,13 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   satirlar: hazir ? blokAyristir(s.fixResult?.blok) : undefined,
                   jk: jkAyristir(s.fixResult?.jk),
                   jkdeg: jkDegAyristir(s.fixResult?.jkdeg),
-                  kip: kipAyristir(s.fixResult?.kip),
+                  kip: kipAyristir(s.fixResult?.kip)
                 };
                 return { ...m, [t.id]: l };
               });
             }
             return { status: s.status, output: s.output || '', result: s.result };
-          },
+          }
         });
       });
     }
@@ -2438,7 +2518,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   // STOP / ON KONTROL: bir ya da birden fazla hedef TEK iste. Toplu iste is BIR, ama her hedef
   // kendi sonucuyla sonuclanir: is bitince her hedefin job-status'u ayri okunur.
   const stopCalistir = async (ts: RtTarget[], confirmed: boolean, simdiCalistir = false) => {
-    if (!ts.length) return;
+    if (!ts.length) {
+      return;
+    }
     const coklu = ts.length > 1;
     const etiket = coklu
       ? `${ts[0].appName} @ ${ts.map((x) => x.host).join(', ')}`
@@ -2451,17 +2533,19 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             id,
             ts.map((x) => x.id),
             confirmed,
-            simdiCalistir,
+            simdiCalistir
           )
         : await retirementApi.stop(id, ts[0].id, confirmed, simdiCalistir);
       if (!r.ok) {
         toast.error(r.message || 'İş başlatılamadı.');
         return;
       }
-      if (r.sccWarning) toast.error(r.sccWarning);
+      if (r.sccWarning) {
+        toast.error(r.sccWarning);
+      }
       if (r.scheduled) {
         toast.success(
-          `STOP OCO penceresine zamanlandı${r.runAtText ? `: ${r.runAtText}` : ''}${coklu ? ` — ${ts.length} sunucu tek işte` : ''}.`,
+          `STOP OCO penceresine zamanlandı${r.runAtText ? `: ${r.runAtText}` : ''}${coklu ? ` — ${ts.length} sunucu tek işte` : ''}.`
         );
         setSecim(new Set());
         await load();
@@ -2473,9 +2557,11 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
       toast.success(
         confirmed
           ? `STOP işi başladı (#${r.jobId})${kac}.`
-          : `Ön kontrol başladı (#${r.jobId})${kac} — bitince onay penceresi açılacak.`,
+          : `Ön kontrol başladı (#${r.jobId})${kac} — bitince onay penceresi açılacak.`
       );
-      if (!confirmed) onayBekleyen.current = ts.map((x) => x.id);
+      if (!confirmed) {
+        onayBekleyen.current = ts.map((x) => x.id);
+      }
       setSecim(new Set());
       // WEB TRAFIGI TAZELEME ISI: baslatilamadiysa sebep pencereye tasinir (on kontrol DUSMEZ).
       const tt = !confirmed ? r.trafikTarama : null;
@@ -2483,8 +2569,8 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         setTrafikIs((m) => ({
           ...m,
           ...Object.fromEntries(
-            ts.map((x) => [x.id, { durum: 'suruyor' as TrafikIsDurumu, jobId: tt.jobId }]),
-          ),
+            ts.map((x) => [x.id, { durum: 'suruyor' as TrafikIsDurumu, jobId: tt.jobId }])
+          )
         }));
         let bitti2 = false;
         addJob({
@@ -2494,46 +2580,53 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               id,
               ts[0].id,
               tt.awxServerId as number,
-              tt.jobId as number,
+              tt.jobId as number
             );
-            if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+            if (!s.ok) {
+              throw new Error(s.message || 'Durum okunamadı.');
+            }
             if (TERMINAL.has(s.status) && !bitti2) {
               bitti2 = true;
               const son = {
                 durum: (s.status === 'successful' ? 'bitti' : 'hata') as TrafikIsDurumu,
                 jobId: tt.jobId,
                 mesaj: s.status === 'successful' ? undefined : `Server Hub taraması ${s.status}`,
-                bitti: new Date().toISOString(),
+                bitti: new Date().toISOString()
               };
               setTrafikIs((m) => ({ ...m, ...Object.fromEntries(ts.map((x) => [x.id, son])) }));
               // Pencere bu hedef(ler) icin aciksa kesif TAZE veriyle yeniden okunur.
-              if (askRef.current?.ts.some((a) => ts.some((x) => x.id === a.id)) && rec)
+              if (askRef.current?.ts.some((a) => ts.some((x) => x.id === a.id)) && rec) {
                 retirementApi
                   .discover(rec.app)
                   .then(setAskDisc)
                   .catch(() => {});
+              }
             }
             return { status: s.status, output: s.output || '', result: s.result };
-          },
+          }
         });
       } else if (tt && !tt.ok) {
         setTrafikIs((m) => ({
           ...m,
           ...Object.fromEntries(
-            ts.map((x) => [x.id, { durum: 'hata' as TrafikIsDurumu, mesaj: tt.message }]),
-          ),
+            ts.map((x) => [x.id, { durum: 'hata' as TrafikIsDurumu, mesaj: tt.message }])
+          )
         }));
       }
       // KAPATILACAK VHOST BLOKLARI: vhost basina plan isi izlenir, bitince blok okunur.
-      if (!confirmed)
-        for (const x of ts)
+      if (!confirmed) {
+        for (const x of ts) {
           vhostPlanIzle(x, coklu ? (r.vhostPlanlar?.[x.id] ?? null) : r.vhostPlan);
+        }
+      }
       let done = false;
       addJob({
         title: `Retirement: ${confirmed ? 'STOP' : 'ön kontrol'} ${etiket}`,
         fetchStatus: async () => {
           const s = await retirementApi.jobStatus(id, ts[0].id, r.awxServerId, r.jobId as number);
-          if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+          if (!s.ok) {
+            throw new Error(s.message || 'Durum okunamadı.');
+          }
           if (TERMINAL.has(s.status) && !done) {
             done = true;
             // Diger hedefler de KENDI sonuclariyla sonuclanir (ayni is, sunucu basina sonuc).
@@ -2543,13 +2636,13 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 .map((x) =>
                   retirementApi
                     .jobStatus(id, x.id, r.awxServerId, r.jobId as number)
-                    .catch(() => null),
-                ),
+                    .catch(() => null)
+                )
             );
             void load();
           }
           return { status: s.status, output: s.output || '', result: s.result };
-        },
+        }
       });
       await load();
     } catch (e: unknown) {
@@ -2569,47 +2662,54 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   const rollback = async (
     t: RtTarget,
     confirmed: boolean,
-    onKontrolJobId: number | null = null,
+    onKontrolJobId: number | null = null
   ): Promise<boolean> => {
     setBusy(t.id);
     // Yalniz ONAY penceresi kapanir: on kontrol baslatmak (ornegin iptal + geri al dongusunde) baska bir hedef
     // icin acilmis pencereyi kapatmaz.
-    if (confirmed) setGeriAl(null);
+    if (confirmed) {
+      setGeriAl(null);
+    }
     try {
       const r = await retirementApi.rollback(id, t.id, confirmed, onKontrolJobId);
       if (!r.ok) {
         toast.error(r.message || 'İş başlatılamadı.');
         return false;
       }
-      if (!confirmed)
+      if (!confirmed) {
         geriAlBekleyen.current = [
           ...geriAlBekleyen.current.filter((x) => x.tid !== t.id),
-          { tid: t.id, jobId: r.jobId ?? null },
+          { tid: t.id, jobId: r.jobId ?? null }
         ];
+      }
       toast.success(
         confirmed
           ? `Geri alma işi başladı (#${r.jobId}).`
-          : `${t.appName} @ ${t.host}: geri alma ön kontrolü başladı (#${r.jobId}) — bitince onay penceresi açılacak.`,
+          : `${t.appName} @ ${t.host}: geri alma ön kontrolü başladı (#${r.jobId}) — bitince onay penceresi açılacak.`
       );
       // VHOST GERI ACMA SESSIZ KALMAZ: atlanan/hatali girdiler kullaniciya soylenir,
       // yoksa uygulama ayaga kalkar ama onune trafik gelmez ve sebebi gorunmez.
       if (confirmed && r.web) {
-        if (r.web.hata)
+        if (r.web.hata) {
           toast.error(`${r.web.hata} vhost geri açılamadı — Olaylar listesine bakın.`);
-        else if (r.web.denendi) toast.success(`${r.web.denendi} vhost geri açma işi başlatıldı.`);
+        } else if (r.web.denendi) {
+          toast.success(`${r.web.denendi} vhost geri açma işi başlatıldı.`);
+        }
       }
       let done = false;
       addJob({
         title: `Retirement: ${confirmed ? 'GERİ AL' : 'geri alma ön kontrolü'} ${t.appName} @ ${t.host}`,
         fetchStatus: async () => {
           const st = await retirementApi.jobStatus(id, t.id, r.awxServerId, r.jobId as number);
-          if (!st.ok) throw new Error(st.message || 'Durum okunamadı.');
+          if (!st.ok) {
+            throw new Error(st.message || 'Durum okunamadı.');
+          }
           if (TERMINAL.has(st.status) && !done) {
             done = true;
             void load();
           }
           return { status: st.status, output: st.output || '', result: st.result };
-        },
+        }
       });
       await load();
       return true;
@@ -2634,7 +2734,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   // ekranda bekleyen biri varken kosuyor; hedef 'stopping'de kalinca EKRANDA HICBIR
   // DUGME KALMIYORDU (kullanici bulgusu 2026-10-08: "dokunamiyorum").
   const beklemeyiTopluAtla = async () => {
-    if (!rec) return;
+    if (!rec) {
+      return;
+    }
     const r = await retirementApi.deleteNow(id, atlaAd);
     if (!r.ok) {
       toast.error(r.message || 'Silme tarihi çekilemedi.');
@@ -2642,13 +2744,17 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     }
     setAtlaTopluSor(false);
     setAtlaAd('');
-    if (r.record) setRec(r.record);
+    if (r.record) {
+      setRec(r.record);
+    }
     toast.success(
-      `Silme tarihi bugüne çekildi. Zamanlayıcı en geç ~${Math.ceil((r.pollSaniye || 300) / 60)} dk içinde ${r.hedefSayisi} hedefi silecek — Olaylar ve hedef durumunu izleyin.`,
+      `Silme tarihi bugüne çekildi. Zamanlayıcı en geç ~${Math.ceil((r.pollSaniye || 300) / 60)} dk içinde ${r.hedefSayisi} hedefi silecek — Olaylar ve hedef durumunu izleyin.`
     );
   };
   const beklemeyiAtla = async () => {
-    if (!rec || !atlaSor) return;
+    if (!rec || !atlaSor) {
+      return;
+    }
     const t = atlaSor;
     const r = await retirementApi.deleteNowTarget(id, t.id, atlaAd);
     if (!r.ok) {
@@ -2657,9 +2763,11 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     }
     setAtlaSor(null);
     setAtlaAd('');
-    if (r.record) setRec(r.record);
+    if (r.record) {
+      setRec(r.record);
+    }
     toast.success(
-      `${t.appName} @ ${t.host}: zamanlayıcı en geç ~${Math.ceil((r.pollSaniye || 300) / 60)} dk içinde YALNIZ bu hedefi silecek — diğer hedefler kendi tarihini bekler.`,
+      `${t.appName} @ ${t.host}: zamanlayıcı en geç ~${Math.ceil((r.pollSaniye || 300) / 60)} dk içinde YALNIZ bu hedefi silecek — diğer hedefler kendi tarihini bekler.`
     );
   };
   // WEB ADIMI YENIDEN DENEME ONIZLEMESI (2026-10-08, kullanici: "yeniden denemeye de onizleme ekle"):
@@ -2692,7 +2800,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         toast.error(r.message || 'Yeniden denenemedi.');
         return;
       }
-      if (r.record) setRec(r.record);
+      if (r.record) {
+        setRec(r.record);
+      }
       // ISIN BASLADIGI GORUNUR: onaydan sonra is hemen baslatilir; baslayanlar is panelinde izlenir.
       // Baslamadiysa NEDEN ve ne kadar beklenecegi yazilir - sessiz bekleme yok.
       const nt = r.record?.targets.find((x) => x.id === t.id);
@@ -2706,9 +2816,11 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               id,
               t.id,
               Number(w.awxServerId ?? 0),
-              w.jobId as number,
+              w.jobId as number
             );
-            if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+            if (!s.ok) {
+              throw new Error(s.message || 'Durum okunamadı.');
+            }
             if (TERMINAL.has(s.status) && !bitti) {
               bitti = true;
               setTimeout(() => {
@@ -2716,22 +2828,23 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               }, 1500);
             }
             return { status: s.status, output: s.output || '', result: s.result };
-          },
+          }
         });
       }
       const dk = Math.max(1, Math.ceil((r.pollSaniye || 300) / 60));
-      if (r.basladi)
+      if (r.basladi) {
         toast.success(
-          `${r.basladi} vhost işi başladı (${kosan.map((w) => `#${w.jobId}`).join(', ') || 'iş no bekleniyor'}) — satırdaki ‘İş çıktısı’ndan izleyebilirsiniz.`,
+          `${r.basladi} vhost işi başladı (${kosan.map((w) => `#${w.jobId}`).join(', ') || 'iş no bekleniyor'}) — satırdaki ‘İş çıktısı’ndan izleyebilirsiniz.`
         );
-      else if (r.kilitli)
+      } else if (r.kilitli) {
         toast.success(
-          `${r.adet} vhost kuyrukta: zamanlayıcı şu an çalışıyor, iş bu turda başlar (en geç ~${dk} dk).`,
+          `${r.adet} vhost kuyrukta: zamanlayıcı şu an çalışıyor, iş bu turda başlar (en geç ~${dk} dk).`
         );
-      else
+      } else {
         toast.error(
-          `${r.adet} vhost kuyrukta ama iş HENÜZ BAŞLATILAMADI${r.baslatmaHatasi ? `: ${r.baslatmaHatasi}` : ''} — zamanlayıcı en geç ~${dk} dk içinde yeniden dener; Olaylar listesine bakın.`,
+          `${r.adet} vhost kuyrukta ama iş HENÜZ BAŞLATILAMADI${r.baslatmaHatasi ? `: ${r.baslatmaHatasi}` : ''} — zamanlayıcı en geç ~${dk} dk içinde yeniden dener; Olaylar listesine bakın.`
         );
+      }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -2746,13 +2859,18 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         if (r.jobMissing && orphanUzlastirilabilir(t)) {
           setUzlastir(t);
           setUzlastirJob('');
-        } else toast.error(r.message || 'Durum tazelenemedi.');
+        } else {
+          toast.error(r.message || 'Durum tazelenemedi.');
+        }
         return;
       }
       if (r.degisti) {
         toast.success(`${t.appName} @ ${t.host}: ${r.from} → ${r.to}`);
-        if (r.record) setRec(r.record);
-        else await load();
+        if (r.record) {
+          setRec(r.record);
+        } else {
+          await load();
+        }
       } else {
         toast.success(r.message || 'Durum değişmedi.');
       }
@@ -2763,7 +2881,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     }
   };
   const jobUzlastir = async () => {
-    if (!uzlastir) return;
+    if (!uzlastir) {
+      return;
+    }
     const jobId = Number(uzlastirJob);
     if (!Number.isInteger(jobId) || jobId <= 0) {
       toast.error('Geçerli bir AWX job ID girin.');
@@ -2776,8 +2896,11 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         toast.error(r.message || 'AWX işi uzlaştırılamadı.');
         return;
       }
-      if (r.record) setRec(r.record);
-      else await load();
+      if (r.record) {
+        setRec(r.record);
+      } else {
+        await load();
+      }
       toast.success(r.message || `AWX işi #${jobId} hedefe bağlandı.`);
       setUzlastir(null);
       setUzlastirJob('');
@@ -2790,7 +2913,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   const cancel = async (geriAlDa: boolean) => {
     setIptalSor(false);
     const durdurulmus = (rec?.targets || []).filter(
-      (t) => (t.status === 'stopped' || t.status === 'rollback_failed') && !t.deletedAt,
+      (t) => (t.status === 'stopped' || t.status === 'rollback_failed') && !t.deletedAt
     );
     const r = await retirementApi.cancel(id, 'kullanıcı iptal etti');
     if (!r.ok) {
@@ -2802,7 +2925,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
       toast.success(
         durdurulmus.length
           ? `Kayıt iptal edildi. ${durdurulmus.length} uygulama DURDURULMUŞ halde kaldı — geri getirmek için "Geri aktif et".`
-          : 'Kayıt iptal edildi.',
+          : 'Kayıt iptal edildi.'
       );
       return;
     }
@@ -2810,34 +2933,45 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     // listesiyle kosar. Kayit iptal edildigi icin zamanlanmis silme zaten tetiklenmez; her hedefin on
     // kontrolu bitince onay penceresi sirayla acilir.
     let basladi = 0;
-    for (const t of durdurulmus) if (await rollback(t, false)) basladi += 1;
-    if (basladi === durdurulmus.length)
+    for (const t of durdurulmus) {
+      if (await rollback(t, false)) {
+        basladi += 1;
+      }
+    }
+    if (basladi === durdurulmus.length) {
       toast.success(
-        `Kayıt iptal edildi. ${basladi} hedef için geri alma ön kontrolü başladı — her biri bitince onay penceresi açılır.`,
+        `Kayıt iptal edildi. ${basladi} hedef için geri alma ön kontrolü başladı — her biri bitince onay penceresi açılır.`
       );
-    else if (basladi)
+    } else if (basladi) {
       toast.error(
-        `Kayıt iptal edildi. ${basladi}/${durdurulmus.length} hedef için geri alma ön kontrolü başladı; diğerleri başlatılamadı (yukarıdaki hatalar) — onlar DURDURULMUŞ kaldı.`,
+        `Kayıt iptal edildi. ${basladi}/${durdurulmus.length} hedef için geri alma ön kontrolü başladı; diğerleri başlatılamadı (yukarıdaki hatalar) — onlar DURDURULMUŞ kaldı.`
       );
-    else
+    } else {
       toast.error(
-        'Kayıt iptal edildi ama hiçbir hedef için geri alma ön kontrolü başlatılamadı — uygulamalar DURDURULMUŞ kaldı.',
+        'Kayıt iptal edildi ama hiçbir hedef için geri alma ön kontrolü başlatılamadı — uygulamalar DURDURULMUŞ kaldı.'
       );
+    }
     await load();
   };
   // GERI ALMA ON KONTROLU BITTI: hazirsa onay penceresi acilir, basarisizsa sebebi soylenir (bekleyenler sirayla).
   useEffect(() => {
-    if (!rec || geriAl || !geriAlBekleyen.current.length) return;
+    if (!rec || geriAl || !geriAlBekleyen.current.length) {
+      return;
+    }
     for (const b of [...geriAlBekleyen.current]) {
       const t = rec.targets.find((x) => x.id === b.tid);
       const k = t?.geriAlOnKontrol;
       // Bu isin sonucu henuz kayitta yok (eski kayit / baska is) ya da suruyor: bekle.
-      if (t && (!k || (b.jobId != null && k.jobId !== b.jobId) || onKontrolSuruyor(k))) continue;
+      if (t && (!k || (b.jobId != null && k.jobId !== b.jobId) || onKontrolSuruyor(k))) {
+        continue;
+      }
       geriAlBekleyen.current = geriAlBekleyen.current.filter((x) => x.tid !== b.tid);
-      if (!t) continue;
+      if (!t) {
+        continue;
+      }
       if (!geriAlinabilir(t)) {
         toast.error(
-          `${t.appName} @ ${t.host}: hedef artık geri alınabilir durumda değil (${t.status}) — onay penceresi açılmadı.`,
+          `${t.appName} @ ${t.host}: hedef artık geri alınabilir durumda değil (${t.status}) — onay penceresi açılmadı.`
         );
         continue;
       }
@@ -2846,7 +2980,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         return;
       }
       toast.error(
-        `${t.appName} @ ${t.host}: geri alma ön kontrolü başarısız — ${t.geriAlOnKontrol?.mesaj || 'ayrıntı için Olaylar / iş çıktısı'}`,
+        `${t.appName} @ ${t.host}: geri alma ön kontrolü başarısız — ${t.geriAlOnKontrol?.mesaj || 'ayrıntı için Olaylar / iş çıktısı'}`
       );
     }
   }, [rec, geriAl]);
@@ -2859,9 +2993,11 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         toast.error(r.message || 'Silme ön kontrolü başlatılamadı.');
         return;
       }
-      if (r.record) setRec(r.record);
+      if (r.record) {
+        setRec(r.record);
+      }
       toast.success(
-        `${t.appName} @ ${t.host}: silme ön kontrolü başladı (#${r.jobId}) — hiçbir şey silinmez, liste bitince görünür.`,
+        `${t.appName} @ ${t.host}: silme ön kontrolü başladı (#${r.jobId}) — hiçbir şey silinmez, liste bitince görünür.`
       );
       let done = false;
       addJob({
@@ -2877,7 +3013,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             setSilmeListe(t.id);
           }
           return { status: st.status, output: st.output || '', result: st.result };
-        },
+        }
       });
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -2886,7 +3022,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     }
   };
   const addNote = async () => {
-    if (!note.trim()) return;
+    if (!note.trim()) {
+      return;
+    }
     const r = await retirementApi.note(id, note.trim());
     if (r.ok) {
       setRec(r.record);
@@ -2898,7 +3036,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
   const kayitKapali = !!rec && (rec.status === 'cancelled' || rec.status === 'deleted');
   const topluUygun = rec
     ? rec.targets.filter((t) =>
-        ['baslat', 'onayla'].includes(retirementAdimi(t.status, kayitKapali).tur),
+        ['baslat', 'onayla'].includes(retirementAdimi(t.status, kayitKapali).tur)
       )
     : [];
   const topluVar = topluUygun.length >= 2;
@@ -2907,8 +3045,8 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
     ? Object.entries(
         rec.targets.reduce<Record<string, number>>(
           (m, t) => ({ ...m, [t.status]: (m[t.status] || 0) + 1 }),
-          {},
-        ),
+          {}
+        )
       )
     : [];
   const webYok = rec ? rec.targets.filter((t) => !t.web.length && !t.deletedAt).length : 0;
@@ -2945,7 +3083,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               style={{
                 ...smBtn(),
                 color: 'var(--status-danger-text)',
-                borderColor: 'var(--status-danger)',
+                borderColor: 'var(--status-danger)'
               }}
             >
               <XMarkIcon className="w-3.5 h-3.5" /> Kaydı iptal et
@@ -3004,7 +3142,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             {uzlastir?.status === 'deleting' ? 'DELETE' : 'STOP'}
           </div>
           <label className="block font-semibold">
-            AWX job ID
+            <span>AWX job ID</span>
             <input
               type="number"
               min={1}
@@ -3066,7 +3204,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   className="block h-full rounded-full"
                   style={{
                     width: `${rec.targets.length ? Math.round((durdurulan / rec.targets.length) * 100) : 0}%`,
-                    background: 'var(--status-success)',
+                    background: 'var(--status-success)'
                   }}
                 />
               </span>
@@ -3125,7 +3263,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 style={{
                   background: 'var(--bg-surface)',
                   boxShadow: 'inset 0 0 0 1px var(--border-subtle)',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--text-secondary)'
                 }}
               >
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
@@ -3227,7 +3365,9 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           {(() => {
             // TOPLU ARAC CUBUGU: yalniz birden fazla uygun hedef varken. Secilenler TEK iste
             // (sunucu ayni kapilari her hedefte uygular; farkli ortam / ayni sunucu reddedilir).
-            if (!topluVar) return null;
+            if (!topluVar) {
+              return null;
+            }
             const secili = rec.targets.filter((t) => secim.has(t.id));
             const ortamlar = new Set(secili.map((t) => t.env));
             const karisik = ortamlar.size > 1;
@@ -3236,7 +3376,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               secili.length >= 2 &&
               !karisik &&
               secili.every((t) =>
-                ['baslat', 'onayla'].includes(retirementAdimi(t.status, kayitKapali).tur),
+                ['baslat', 'onayla'].includes(retirementAdimi(t.status, kayitKapali).tur)
               );
             return (
               <div
@@ -3351,7 +3491,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                       kayitIptal: rec.status === 'cancelled',
                       effectiveDeleteAt: rec.effectiveDeleteAt,
                       saat,
-                      kayitAtladi: rec.deleteNowAt,
+                      kayitAtladi: rec.deleteNowAt
                     });
                     const ip = ipOf(t);
                     const ipAsama = ip.inPlace ? inPlaceAsamasi(t) : null;
@@ -3371,10 +3511,14 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                           style={{
                             borderColor: 'var(--border-subtle)',
                             background: (() => {
-                              if (secili) return SECILI_ZEMIN;
-                              if (acik) return ACIK_ZEMIN;
+                              if (secili) {
+                                return SECILI_ZEMIN;
+                              }
+                              if (acik) {
+                                return ACIK_ZEMIN;
+                              }
                               return undefined;
-                            })(),
+                            })()
                           }}
                         >
                           <td
@@ -3395,8 +3539,11 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                                   onChange={(e) =>
                                     setSecim((m) => {
                                       const n = new Set(m);
-                                      if (e.target.checked) n.add(t.id);
-                                      else n.delete(t.id);
+                                      if (e.target.checked) {
+                                        n.add(t.id);
+                                      } else {
+                                        n.delete(t.id);
+                                      }
                                       return n;
                                     })
                                   }
@@ -3471,7 +3618,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                                       : sa.ton === 'uyari'
                                         ? 'var(--status-warning-text)'
                                         : 'var(--text-secondary)',
-                                  fontWeight: sa.ton === 'notr' ? 400 : 600,
+                                  fontWeight: sa.ton === 'notr' ? 400 : 600
                                 }}
                               >
                                 {sa.metin}
@@ -3581,7 +3728,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                                     className="h-1.5 w-1.5 rounded-full animate-status-pulse motion-reduce:animate-none"
                                     style={{
                                       background: 'var(--text-on-accent)',
-                                      color: 'var(--text-on-accent)',
+                                      color: 'var(--text-on-accent)'
                                     }}
                                   />{' '}
                                   Canlı çıktıyı izle
@@ -3589,7 +3736,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                               )}
                               {/* GECIS DURUMU: tek cikis yolu durumu TAZELEMEK (AWX isini okur, gercek sonucu yazar). */}
                               {['planning', 'stopping', 'rolling_back', 'deleting'].includes(
-                                t.status,
+                                t.status
                               ) && (
                                 <button
                                   disabled={busy != null}
@@ -3604,7 +3751,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                               )}
                               {t.status === 'stopped' &&
                                 (t.webSonuc || []).some(
-                                  (w) => w.status === 'failed' || w.status === 'skip',
+                                  (w) => w.status === 'failed' || w.status === 'skip'
                                 ) && (
                                   <button
                                     disabled={busy != null}
@@ -3677,7 +3824,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                                         className="h-1.5 w-1.5 rounded-full animate-status-pulse motion-reduce:animate-none"
                                         style={{
                                           background: 'var(--accent)',
-                                          color: 'var(--accent)',
+                                          color: 'var(--accent)'
                                         }}
                                       />
                                     )}{' '}
@@ -3827,11 +3974,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         </div>
       )}
       {ask && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          role="presentation"
-          onClick={() => setAsk(null)}
+          onKapat={() => setAsk(null)}
         >
           <div
             className="w-[96vw] max-w-[1500px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -3839,7 +3985,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             role="dialog"
             aria-modal="true"
             aria-label="STOP onayı"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="text-sm font-semibold">
               {ask.ts.length > 1 ? (
@@ -3902,7 +4047,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                                   ? 'var(--status-danger-text)'
                                   : dur === 'SKIP'
                                     ? 'var(--text-muted)'
-                                    : 'var(--status-info)',
+                                    : 'var(--status-info)'
                             }}
                           >
                             {ad} · {dur}
@@ -3998,8 +4143,8 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                         stopTrafikOzeti(t, askDisc),
                         trafikIs[t.id]?.durum,
                         trafikOnay,
-                        olcumuBekleme,
-                      ) && onKontrolHazir(t),
+                        olcumuBekleme
+                      ) && onKontrolHazir(t)
                   )
                 }
                 onClick={() =>
@@ -4018,18 +4163,17 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               </button>
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
       {webSor &&
         (() => {
           const liste = vhostPlanlar[webSor.t.id] || [];
           const suruyor = liste.some((v) => v.durum === 'suruyor');
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setWebSor(null)}
+              onKapat={() => setWebSor(null)}
             >
               <div
                 className="w-[96vw] max-w-[1500px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -4037,7 +4181,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Web adımını yeniden dene"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Web adımını yeniden dene — {webSor.t.appName} @ {webSor.t.host}
@@ -4073,7 +4216,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {/* GERI ALMA ONAYI. Plan dugmesi ayri duruyor; bu pencere GERCEK islemi onaylatir
@@ -4083,11 +4226,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           NE YAPTIGI ve NE YAPMADIGI burada yazili, ve geri getirme AYNI pencereden
           tetiklenebiliyor - sessiz bir varsayim kalmiyor. */}
       {cikarSor && rec && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          role="presentation"
-          onClick={() => setCikarSor(null)}
+          onKapat={() => setCikarSor(null)}
         >
           <div
             className="w-full max-w-md rounded-2xl border p-5 space-y-3"
@@ -4095,7 +4237,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             role="dialog"
             aria-modal="true"
             aria-label="Hedefi kayıttan çıkar"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="text-sm font-semibold">Hedefi kayıttan çıkar</div>
             <div className="text-[12px] font-mono">
@@ -4108,7 +4249,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               Kayıttaki diğer hedefler etkilenmez. İşlem olay geçmişine yazılır.
             </p>
             <label className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Sebep (isteğe bağlı)
+              <span>Sebep (isteğe bağlı)</span>
               <input
                 value={cikarNeden}
                 onChange={(e) => setCikarNeden(e.target.value)}
@@ -4128,14 +4269,13 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               </button>
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
       {webKesif && rec && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          role="presentation"
-          onClick={() => setWebKesif(null)}
+          onKapat={() => setWebKesif(null)}
         >
           <div
             className="w-full max-w-3xl max-h-[85vh] overflow-auto rounded-2xl border p-5 space-y-3"
@@ -4143,7 +4283,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             role="dialog"
             aria-modal="true"
             aria-label="Web keşfi (önizleme)"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="text-sm font-semibold">Web keşfi (önizleme) — {rec.app}</div>
             <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
@@ -4159,7 +4298,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   key={h.tid}
                   className="rounded-lg border px-3 py-2 text-[12px] space-y-1"
                   style={{
-                    borderColor: h.eklenen.length ? 'var(--status-info)' : 'var(--border-subtle)',
+                    borderColor: h.eklenen.length ? 'var(--status-info)' : 'var(--border-subtle)'
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -4170,7 +4309,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                     <span
                       className="ml-auto font-semibold"
                       style={{
-                        color: h.eklenen.length ? 'var(--status-info)' : 'var(--text-muted)',
+                        color: h.eklenen.length ? 'var(--status-info)' : 'var(--text-muted)'
                       }}
                     >
                       {h.islem}
@@ -4207,7 +4346,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 disabled={
                   webKesifBusy ||
                   !(webKesif.hedefler || []).some(
-                    (h) => h.eklenen.length && h.islem.startsWith('eklenecek'),
+                    (h) => h.eklenen.length && h.islem.startsWith('eklenecek')
                   )
                 }
                 onClick={() => webKesifCalistir(true)}
@@ -4218,7 +4357,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               </button>
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
       {atlaTopluSor &&
         rec &&
@@ -4226,11 +4365,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           const hazir = rec.targets.filter((t) => t.status === 'stopped' && !t.deletedAt);
           const prod = hazir.some((t) => t.env === 'PROD');
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setAtlaTopluSor(false)}
+              onKapat={() => setAtlaTopluSor(false)}
             >
               <div
                 className="w-full max-w-lg rounded-2xl border p-5 space-y-3"
@@ -4238,7 +4376,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Beklemeyi atla (tüm hedefler)"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Beklemeyi atla (TÜM hedefler) — {rec.app}
@@ -4267,7 +4404,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                       {t.appName} @ {t.host}{' '}
                       <b
                         style={{
-                          color: t.env === 'PROD' ? 'var(--status-danger-text)' : undefined,
+                          color: t.env === 'PROD' ? 'var(--status-danger-text)' : undefined
                         }}
                       >
                         {t.env}
@@ -4308,7 +4445,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {atlaSor &&
@@ -4316,11 +4453,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         (() => {
           const t = atlaSor;
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setAtlaSor(null)}
+              onKapat={() => setAtlaSor(null)}
             >
               <div
                 className="w-full max-w-lg rounded-2xl border p-5 space-y-3"
@@ -4328,7 +4464,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Beklemeyi atla"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Beklemeyi atla — {t.appName} @ {t.host}{' '}
@@ -4376,21 +4511,20 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {iptalSor &&
         rec &&
         (() => {
           const durdurulmus = rec.targets.filter(
-            (t) => (t.status === 'stopped' || t.status === 'rollback_failed') && !t.deletedAt,
+            (t) => (t.status === 'stopped' || t.status === 'rollback_failed') && !t.deletedAt
           );
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setIptalSor(false)}
+              onKapat={() => setIptalSor(false)}
             >
               <div
                 className="rounded-xl border p-4 max-w-xl w-full space-y-3"
@@ -4398,7 +4532,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Kaydı iptal et"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Retirement #{rec.id} — {rec.app} kaydı iptal edilecek
@@ -4422,7 +4555,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                     className="text-[12px] rounded-lg px-3 py-2 border"
                     style={{
                       color: 'var(--status-danger-text)',
-                      borderColor: 'var(--status-danger)',
+                      borderColor: 'var(--status-danger)'
                     }}
                   >
                     <b>{durdurulmus.length} uygulama şu an DURDURULMUŞ</b> ve iptal onları ayağa
@@ -4452,7 +4585,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                     style={{
                       ...smBtn(),
                       color: 'var(--status-danger-text)',
-                      borderColor: 'var(--status-danger)',
+                      borderColor: 'var(--status-danger)'
                     }}
                   >
                     Yalnız kaydı iptal et
@@ -4464,7 +4597,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   )}
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {geriAl &&
@@ -4474,11 +4607,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           const k = gt.geriAlOnKontrol;
           const geriAcilacak = (gt.webSonuc || []).filter((w) => w.status === 'ok');
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setGeriAl(null)}
+              onKapat={() => setGeriAl(null)}
             >
               <div
                 className="w-[96vw] max-w-[1100px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -4486,7 +4618,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Geri aktif et"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   {gt.appName} @ {gt.host} geri aktif edilecek{' '}
@@ -4499,7 +4630,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                     className="text-[12px] rounded-lg border px-3 py-2"
                     style={{
                       borderColor: 'var(--status-info)',
-                      background: 'var(--status-info-bg)',
+                      background: 'var(--status-info-bg)'
                     }}
                   >
                     <b>Ön kontrol sonucu:</b> {k.mesaj}
@@ -4524,7 +4655,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                     className="text-[12px] rounded-lg border px-3 py-2"
                     style={{
                       borderColor: 'var(--status-danger)',
-                      color: 'var(--status-danger-text)',
+                      color: 'var(--status-danger-text)'
                     }}
                   >
                     Hedef artık geri alınabilir durumda değil ({gt.status}
@@ -4574,21 +4705,22 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {silmeListe != null &&
         rec &&
         (() => {
           const t = rec.targets.find((x) => x.id === silmeListe);
-          if (!t) return null;
+          if (!t) {
+            return null;
+          }
           const k = t.silmeOnKontrol;
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setSilmeListe(null)}
+              onKapat={() => setSilmeListe(null)}
             >
               <div
                 className="w-[96vw] max-w-[1100px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -4596,7 +4728,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Silme ön kontrolü"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Silme ön kontrolü — {t.appName} @ {t.host}{' '}
@@ -4616,7 +4747,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                       style={{
                         borderColor:
                           k.durum === 'failed' ? 'var(--status-danger)' : 'var(--status-info)',
-                        background: k.durum === 'failed' ? undefined : 'var(--status-info-bg)',
+                        background: k.durum === 'failed' ? undefined : 'var(--status-info-bg)'
                       }}
                     >
                       <b>
@@ -4669,7 +4800,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                     )}
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
     </Modal>

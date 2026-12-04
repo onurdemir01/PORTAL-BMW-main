@@ -15,13 +15,13 @@ import {
   XMarkIcon,
   TableCellsIcon,
   ShieldCheckIcon,
-  ClockIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline';
 import {
   inventoryApi,
   type SavedQuery,
   type QueryResult,
-  type FilterGroup,
+  type FilterGroup
 } from '@/api/inventoryApi';
 import { prefsApi } from '../api/prefsApi';
 import { toast } from '@/hooks/useToast';
@@ -42,24 +42,24 @@ const ENVANTER_HELP_SECTIONS: HelpSection[] = [
   {
     icon: TableCellsIcon,
     title: 'Envanter Tablosu',
-    body: 'Üstteki sekmeler TBMWANS veritabanındaki farklı tabloları listeler. Bir tabloya tıklayınca kayıtları sayfalar halinde görürsünüz; filtre çubuğu ve sütun seçici ile görünümü kendinize göre daraltabilirsiniz.',
+    body: 'Üstteki sekmeler TBMWANS veritabanındaki farklı tabloları listeler. Bir tabloya tıklayınca kayıtları sayfalar halinde görürsünüz; filtre çubuğu ve sütun seçici ile görünümü kendinize göre daraltabilirsiniz.'
   },
   {
     icon: ArrowDownTrayIcon,
     title: 'CSV Dışa Aktarma',
-    body: '"CSV" butonu aktif filtrelerle eşleşen TÜM sonuçları (yalnızca ekrandaki sayfayı değil) indirir — denetim veya raporlama için kullanılabilir. Sonuç büyükse arka planda otomatik sayfalanarak toplanır, üst sınır yoktur. Custom SQL sorgusunun sonucu ise sorgu panelinin KENDİ "CSV" düğmesiyle indirilir (üstteki düğme tablo verisini indirir, sorgu sonucunu değil). Custom SQL tek sorguda en fazla 10.000 satır döner; sınıra takılınca panelde uyarı çıkar — sorguya WHERE/TOP ekleyerek daraltın.',
+    body: '"CSV" butonu aktif filtrelerle eşleşen TÜM sonuçları (yalnızca ekrandaki sayfayı değil) indirir — denetim veya raporlama için kullanılabilir. Sonuç büyükse arka planda otomatik sayfalanarak toplanır, üst sınır yoktur. Custom SQL sorgusunun sonucu ise sorgu panelinin KENDİ "CSV" düğmesiyle indirilir (üstteki düğme tablo verisini indirir, sorgu sonucunu değil). Custom SQL tek sorguda en fazla 10.000 satır döner; sınıra takılınca panelde uyarı çıkar — sorguya WHERE/TOP ekleyerek daraltın.'
   },
   {
     icon: BookmarkIcon,
     title: 'Yayınlanmış Sorgular',
-    body: 'Yıldızlı/rozetli kısayol butonları, bir admin tarafından önceden hazırlanıp yayınlanmış hazır sorgulardır — tek tıkla çalıştırıp sonucu görebilirsiniz.',
+    body: 'Yıldızlı/rozetli kısayol butonları, bir admin tarafından önceden hazırlanıp yayınlanmış hazır sorgulardır — tek tıkla çalıştırıp sonucu görebilirsiniz.'
   },
   {
     icon: ShieldCheckIcon,
     title: 'SQL Sorgu Paneli ve Görünüm Geçişi',
     body: '"SQL" butonu serbest metin SQL sorguları çalıştırmanızı sağlar. Envanter\'e girdiğinizde varsayılan olarak Admin > Envanter Görünürlüğü\'nde SİZİN İÇİN (Admin rolü) tanımlanan tablo listesini görürsünüz — bu, normal kullanıcılara açtığınız (User rolü) listeden bağımsızdır. "Kısıtlı Görünüm (User)" butonuyla kullanıcıların gördüğü listeyi önizleyebilirsiniz. İkisi de yalnızca Admin\'e görünür.',
-    adminOnly: true,
-  },
+    adminOnly: true
+  }
 ];
 
 const COL_STORAGE_KEY = (table: string) => `inventory_cols_${table}`;
@@ -74,7 +74,7 @@ function downloadCsv(columns: string[], rows: Record<string, unknown>[], tableNa
   csvIndir(
     tableName,
     columns,
-    rows.map((r) => columns.map((c) => r[c] ?? '')),
+    rows.map((r) => columns.map((c) => r[c] ?? ''))
   );
 }
 
@@ -108,22 +108,32 @@ const EnvanterPage: React.FC = () => {
       try {
         const [tableRes, aliasRes] = await Promise.all([
           inventoryApi.tables(isAdmin ? viewAsRole : undefined),
-          inventoryApi.tableAliases().catch(() => ({ ok: false, aliases: {} })),
+          inventoryApi.tableAliases().catch(() => ({ ok: false, aliases: {} }))
         ]);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         const list = tableRes.tables ?? [];
         setAvailableTables(list);
-        if (list.length > 0 && !list.includes(activeTable)) setActiveTable(list[0]);
-        if (aliasRes.ok) setTableAliases(aliasRes.aliases || {});
+        if (list.length > 0 && !list.includes(activeTable)) {
+          setActiveTable(list[0]);
+        }
+        if (aliasRes.ok) {
+          setTableAliases(aliasRes.aliases || {});
+        }
       } catch {
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setAvailableTables(['Inventory']);
         setActiveTable('Inventory');
       } finally {
-        if (alive()) setTablesLoading(false);
+        if (alive()) {
+          setTablesLoading(false);
+        }
       }
     },
-    [viewAsRole],
+    [viewAsRole]
   );
 
   // ── Published saved queries (preset bar) ─────────────────────────────────
@@ -144,7 +154,9 @@ const EnvanterPage: React.FC = () => {
         const published = (r.queries ?? []).filter((q) => q.isPublished);
         setPublishedQueries(published);
         const def = published.find((q) => q.isDefault);
-        if (def) void runPresetQuery(def);
+        if (def) {
+          void runPresetQuery(def);
+        }
       })
       .catch(() => {});
   }, []);
@@ -155,7 +167,9 @@ const EnvanterPage: React.FC = () => {
     setShowPresetResult(true);
     try {
       const r = await inventoryApi.runQuery(q.sql);
-      if (r.ok) setPresetResult(r);
+      if (r.ok) {
+        setPresetResult(r);
+      }
     } catch {
     } finally {
       setPresetLoading(false);
@@ -181,7 +195,7 @@ const EnvanterPage: React.FC = () => {
     total: 0,
     limit: 200,
     exact: true,
-    hasMore: false,
+    hasMore: false
   });
   const [search, setSearch] = useState('');
 
@@ -229,7 +243,9 @@ const EnvanterPage: React.FC = () => {
   // Reset state on table change
   useAsyncEffect(
     async (alive) => {
-      if (!activeTable || dbOff) return;
+      if (!activeTable || dbOff) {
+        return;
+      }
       // Onceki tablonun havadaki veri yaniti artik "en son istek" sayilmaz.
       requestSeq.current++;
       setLoading(false);
@@ -249,10 +265,12 @@ const EnvanterPage: React.FC = () => {
       try {
         const [r] = await Promise.all([
           inventoryApi.columns(activeTable),
-          prefsApi.getAll().catch(() => ({})),
+          prefsApi.getAll().catch(() => ({}))
         ]);
         // Gec gelen ESKI tablonun kolonlari yeni tablonun ustune yazilmaz.
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (r.ok) {
           const cols = r.columns.map((c) => c.COLUMN_NAME);
           setAllColumns(cols);
@@ -277,15 +295,19 @@ const EnvanterPage: React.FC = () => {
       } finally {
         // Eskiden arama-debounce effect'i kolon sonucundan bagimsiz istek atiyordu; kolon
         // hatasinda da veri hatasi ekranda gorunsun diye hazir isareti her durumda konur.
-        if (alive()) setColumnsFor(activeTable);
+        if (alive()) {
+          setColumnsFor(activeTable);
+        }
       }
     },
-    [activeTable, dbOff],
+    [activeTable, dbOff]
   );
 
   const fetchData = useCallback(
     async (page: number, exactCount = false) => {
-      if (dbOff || !activeTable) return;
+      if (dbOff || !activeTable) {
+        return;
+      }
       const seq = ++requestSeq.current;
       setLoading(true);
       setError(null);
@@ -298,18 +320,26 @@ const EnvanterPage: React.FC = () => {
           filterGroup: appliedFilterGroup.filters.length > 0 ? appliedFilterGroup : undefined,
           orderBy: orderBy ?? undefined,
           orderDir: orderDir ?? undefined,
-          exactCount,
+          exactCount
         });
-        if (seq !== requestSeq.current) return;
-        if (!r.ok) throw new Error((r as unknown as { error: string }).error || 'Veri alınamadı');
+        if (seq !== requestSeq.current) {
+          return;
+        }
+        if (!r.ok) {
+          throw new Error((r as unknown as { error: string }).error || 'Veri alınamadı');
+        }
         setRows(r.rows);
         setAppliedWhere(r.appliedWhere ?? null);
         setPagination(r.pagination);
       } catch (e: unknown) {
-        if (seq !== requestSeq.current) return;
+        if (seq !== requestSeq.current) {
+          return;
+        }
         setError(e instanceof Error ? e.message : String(e));
       } finally {
-        if (seq === requestSeq.current) setLoading(false);
+        if (seq === requestSeq.current) {
+          setLoading(false);
+        }
       }
     },
     [
@@ -320,8 +350,8 @@ const EnvanterPage: React.FC = () => {
       limit,
       orderBy,
       orderDir,
-      dbOff,
-    ],
+      dbOff
+    ]
   );
 
   // Kolonlar aktif tabloya ait oldugunda TEK effect veri ister; filtre/siralama/limit/
@@ -329,14 +359,18 @@ const EnvanterPage: React.FC = () => {
   const columnsReady = activeTable !== '' && columnsFor === activeTable;
   useAsyncEffect(
     async (alive) => {
-      if (columnsReady && alive()) await fetchData(1);
+      if (columnsReady && alive()) {
+        await fetchData(1);
+      }
     },
-    [columnsReady, fetchData],
+    [columnsReady, fetchData]
   );
 
   // Search debounce — yalniz metin geciktirilir, istek yukaridaki effect'ten gider.
   useEffect(() => {
-    if (search === debouncedSearch) return;
+    if (search === debouncedSearch) {
+      return;
+    }
     const t = setTimeout(() => setDebouncedSearch(search), 400);
     return () => clearTimeout(t);
   }, [search, debouncedSearch]);
@@ -345,7 +379,9 @@ const EnvanterPage: React.FC = () => {
     inventoryApi
       .historyTables()
       .then((r) => {
-        if (!r.ok) return;
+        if (!r.ok) {
+          return;
+        }
         setHistoryTables(Object.fromEntries(r.tables.map((t) => [t.table, t.label])));
       })
       .catch(() => {
@@ -381,8 +417,11 @@ const EnvanterPage: React.FC = () => {
   function handleApplyColumnFilter(col: string, values: string[]) {
     setMultiFilters((prev) => {
       const next = { ...prev };
-      if (values.length === 0) delete next[col];
-      else next[col] = values;
+      if (values.length === 0) {
+        delete next[col];
+      } else {
+        next[col] = values;
+      }
       return next;
     });
   }
@@ -413,7 +452,9 @@ const EnvanterPage: React.FC = () => {
   // "5.000 kayıtla sınırlandı" uyarısını istemedi — artık böyle bir üst sınır YOK.
   const CSV_PAGE_SIZE = 1000;
   async function handleExportCsv() {
-    if (!activeTable || csvExporting) return;
+    if (!activeTable || csvExporting) {
+      return;
+    }
     setCsvExporting(true);
     try {
       let allRows: Record<string, unknown>[] = [];
@@ -431,9 +472,11 @@ const EnvanterPage: React.FC = () => {
           multiFilters,
           filterGroup: appliedFilterGroup.filters.length > 0 ? appliedFilterGroup : undefined,
           orderBy: orderBy ?? undefined,
-          orderDir: orderDir ?? undefined,
+          orderDir: orderDir ?? undefined
         });
-        if (!r.ok) throw new Error('Sunucu hatası.');
+        if (!r.ok) {
+          throw new Error('Sunucu hatası.');
+        }
         allRows = allRows.concat(r.rows);
         more = r.pagination.hasMore;
         page += 1;
@@ -610,12 +653,12 @@ const EnvanterPage: React.FC = () => {
                 ? {
                     background: 'var(--bg-elevated)',
                     color: 'var(--text-muted)',
-                    borderColor: 'var(--border)',
+                    borderColor: 'var(--border)'
                   }
                 : {
                     background: 'rgb(var(--accent-rgb) / 0.08)',
                     color: 'var(--accent)',
-                    borderColor: 'rgb(var(--accent-rgb) / 0.25)',
+                    borderColor: 'rgb(var(--accent-rgb) / 0.25)'
                   }
             }
             title="Bu buton yalnızca admin'e görünür"

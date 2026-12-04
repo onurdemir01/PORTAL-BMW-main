@@ -16,7 +16,6 @@ export async function zamanlayiciKuruluncaIlerlet(ms: number): Promise<void> {
       await new Promise((r) => setTimeout(r, 5));
     });
   }
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
+  // act'e cozulmus promise doner: asenkron kip (mikro gorev bosaltma) korunur.
+  await act(() => Promise.resolve(vi.advanceTimersByTime(ms)));
 }

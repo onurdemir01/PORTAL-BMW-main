@@ -87,7 +87,7 @@ test('IG6 SUNUCUYA DOKUNULMADI — uc ve sorgu aynen duruyor', () => {
   assert.doesNotMatch(
     d,
     /result_json/,
-    'result_json listeye geri eklenmis — yanit onlarca MB olur',
+    'result_json listeye geri eklenmis — yanit onlarca MB olur'
   );
 });
 

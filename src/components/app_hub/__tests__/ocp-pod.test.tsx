@@ -11,7 +11,7 @@ import { render } from '@/test/test-utils';
 import OcpGorunum, {
   clusterPodlari,
   okumaBirlestir,
-  podSayisi,
+  podSayisi
 } from '@/components/app_hub/OcpGorunum';
 import type { OcpCanliOkuma, OcpDetay, OcpYer } from '@/api/appHubApi';
 
@@ -26,7 +26,7 @@ const okuma = (o: Partial<OcpCanliOkuma>): OcpCanliOkuma => ({
   kaynak: 'saatlik',
   nesneler: [],
   podlar: [],
-  ...o,
+  ...o
 });
 const yer = (o: Partial<OcpYer>): OcpYer => ({
   cluster: 'c1',
@@ -40,16 +40,16 @@ const yer = (o: Partial<OcpYer>): OcpYer => ({
   routeEslesme: null,
   atfedilmeyenRoute: 0,
   istek: null,
-  ...o,
+  ...o
 });
 
 describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
   it('OP1 pod sayısı: podOzet, okunamadı null, eski okuma listeden', () => {
     expect(
-      podSayisi(okuma({ podOzet: { toplam: 5, hazir: 4, listelenen: 5, okunamadi: false } })),
+      podSayisi(okuma({ podOzet: { toplam: 5, hazir: 4, listelenen: 5, okunamadi: false } }))
     ).toEqual({ hazir: 4, toplam: 5 });
     expect(
-      podSayisi(okuma({ podOzet: { toplam: null, hazir: null, listelenen: 0, okunamadi: true } })),
+      podSayisi(okuma({ podOzet: { toplam: null, hazir: null, listelenen: 0, okunamadi: true } }))
     ).toBeNull();
     expect(podSayisi(okuma({ ok: false }))).toBeNull();
     expect(podSayisi(undefined)).toBeNull();
@@ -58,8 +58,8 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
       podlar: [
         { ad: 'a', faz: 'Running', node: 'w1', hazir: '1/1', restart: 0, baslama: null },
         { ad: 'b', faz: 'Running', node: 'w1', hazir: '0/1', restart: 0, baslama: null },
-        { ad: 'c', faz: 'Pending', node: null, hazir: '0/1', restart: 0, baslama: null },
-      ],
+        { ad: 'c', faz: 'Pending', node: null, hazir: '0/1', restart: 0, baslama: null }
+      ]
     });
     expect(podSayisi(eski)).toEqual({ hazir: 1, toplam: 3 });
   });
@@ -73,8 +73,8 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
     expect(b.find((o) => o.cluster === 'c2')?.kaynak).toBe('saatlik');
     expect(
       okumaBirlestir(eski, [okuma({ cluster: 'c1', alinma: '2026-11-18T08:00:00.000Z' })]).find(
-        (o) => o.cluster === 'c1',
-      )?.alinma,
+        (o) => o.cluster === 'c1'
+      )?.alinma
     ).toBe('2026-11-18T09:00:00.000Z');
   });
 
@@ -83,22 +83,22 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
       okuma({
         cluster: 'c1',
         namespace: 'a',
-        podOzet: { toplam: 3, hazir: 3, listelenen: 3, okunamadi: false },
+        podOzet: { toplam: 3, hazir: 3, listelenen: 3, okunamadi: false }
       }),
       okuma({
         cluster: 'C1',
         namespace: 'b',
-        podOzet: { toplam: 2, hazir: 1, listelenen: 2, okunamadi: false },
+        podOzet: { toplam: 2, hazir: 1, listelenen: 2, okunamadi: false }
       }),
       okuma({
         cluster: 'c2',
         namespace: 'a',
-        podOzet: { toplam: null, hazir: null, listelenen: 0, okunamadi: true },
-      }),
+        podOzet: { toplam: null, hazir: null, listelenen: 0, okunamadi: true }
+      })
     ]);
     expect(d).toEqual([
       { cluster: 'c1', hazir: 4, toplam: 5, olculemeyen: 0 },
-      { cluster: 'c2', hazir: 0, toplam: 0, olculemeyen: 1 },
+      { cluster: 'c2', hazir: 0, toplam: 0, olculemeyen: 1 }
     ]);
   });
 
@@ -123,15 +123,15 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
               strateji: null,
               gitops: null,
               olusturma: null,
-              containerlar: [],
-            },
+              containerlar: []
+            }
           ],
-          podOzet: { toplam: 3, hazir: 2, listelenen: 3, okunamadi: false },
+          podOzet: { toplam: 3, hazir: 2, listelenen: 3, okunamadi: false }
         }),
         okuma({
           cluster: 'c2',
-          podOzet: { toplam: null, hazir: null, listelenen: 0, okunamadi: true },
-        }),
+          podOzet: { toplam: null, hazir: null, listelenen: 0, okunamadi: true }
+        })
       ],
       filo: {
         sonKosu: {
@@ -141,11 +141,11 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
           bitis: '2026-11-18T09:05:00.000Z',
           clusterSayisi: 45,
           okSayisi: 44,
-          hata: null,
+          hata: null
         },
-        aralikDk: 60,
+        aralikDk: 60
       },
-      kaynaklar: {},
+      kaynaklar: {}
     };
     render(<OcpGorunum d={d} onYenile={() => undefined} />);
     const podHucreleri = screen.getAllByTestId('yer-pod');
@@ -163,7 +163,7 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
   it('OP5 başarısız yeni okuma geçerli veriyi gizlemez; pod listesi okunamayan eski kayıt 0 sayılmaz; başarısız koşu uyarı', () => {
     const iyi = okuma({
       cluster: 'c1',
-      podOzet: { toplam: 2, hazir: 2, listelenen: 2, okunamadi: false },
+      podOzet: { toplam: 2, hazir: 2, listelenen: 2, okunamadi: false }
     });
     const kotu = okuma({
       cluster: 'c1',
@@ -171,7 +171,7 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
       hata: 'bastion zaman aşımı',
       alinma: '2026-11-18T11:00:00.000Z',
       kaynak: undefined,
-      podOzet: undefined,
+      podOzet: undefined
     });
     const b = okumaBirlestir([iyi], [kotu]);
     expect(b).toHaveLength(1);
@@ -181,7 +181,7 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
       kaynak: 'canli',
       podOzet: undefined,
       podlar: [],
-      hatalar: ['pod listesi okunamadi: Forbidden'],
+      hatalar: ['pod listesi okunamadi: Forbidden']
     });
     expect(podSayisi(eskiKayit)).toBeNull();
     const d: OcpDetay = {
@@ -198,17 +198,17 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
           bitis: '2026-11-18T09:05:00.000Z',
           clusterSayisi: 0,
           okSayisi: 0,
-          hata: 'AWX 503',
+          hata: 'AWX 503'
         },
-        aralikDk: 60,
+        aralikDk: 60
       },
-      kaynaklar: {},
+      kaynaklar: {}
     };
     render(<OcpGorunum d={d} onYenile={() => undefined} />);
     expect(screen.getByTestId('filo-durumu')).toHaveTextContent('Son saatlik tarama başarısız');
     expect(screen.getByTestId('filo-durumu')).toHaveTextContent('AWX 503');
     expect(
-      screen.getByText(/Daha yeni bir okuma başarısız oldu \(bastion zaman aşımı\)/),
+      screen.getByText(/Daha yeni bir okuma başarısız oldu \(bastion zaman aşımı\)/)
     ).toBeInTheDocument();
     expect(screen.getByTestId('yer-pod')).toHaveTextContent('2 / 2');
   });

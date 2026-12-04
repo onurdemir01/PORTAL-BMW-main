@@ -19,7 +19,7 @@ function initAnsible(app) {
   console.log(
     '[Ansible] module mounted at /api/ansible (AWX: ' +
       (isAwxConfigured() ? 'configured' : 'not configured') +
-      ')',
+      ')'
   );
 }
 

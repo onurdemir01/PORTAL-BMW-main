@@ -17,9 +17,9 @@ const PLAYBOOK = fs.readFileSync(
   // Playbook AWX agacinin aynasina tasindi ve AWX'teki GERCEK adiyla duruyor
   // (telnet_openshift/telnet_openshift.yaml). Yol paths.cjs'ten okunur.
   require('../../ansible/paths.cjs').abs(
-    require('../../ansible/paths.cjs').PLAYBOOKS.telnetOpenshift,
+    require('../../ansible/paths.cjs').PLAYBOOKS.telnetOpenshift
   ),
-  'utf8',
+  'utf8'
 );
 
 // BICIM NORMALIZASYONU. Bekci KURALI olcmeli, SATIR DUZENINI degil (bkz.
@@ -52,7 +52,7 @@ const SAMPLE = {
       port: '8080',
       state: 'open',
       rc: 0,
-      detail: '',
+      detail: ''
     },
     {
       cluster: 'orocptest2',
@@ -62,7 +62,7 @@ const SAMPLE = {
       port: '8080',
       state: 'closed',
       rc: '1',
-      detail: 'Connection refused',
+      detail: 'Connection refused'
     },
     {
       cluster: 'orocptest3',
@@ -72,9 +72,9 @@ const SAMPLE = {
       port: '8080',
       state: 'error',
       rc: '1',
-      detail: 'pod not ready',
-    },
-  ],
+      detail: 'pod not ready'
+    }
+  ]
 };
 
 test('E2: artifacts UC AWX seklinden de okunur', () => {
@@ -82,7 +82,7 @@ test('E2: artifacts UC AWX seklinden de okunur', () => {
   for (const shape of [
     { telnet_result: SAMPLE },
     { data: { telnet_result: SAMPLE } },
-    { ansible_stats: { data: { telnet_result: SAMPLE } } },
+    { ansible_stats: { data: { telnet_result: SAMPLE } } }
   ]) {
     const r = extract(shape);
     assert.ok(r, `sekil okunamadi: ${Object.keys(shape)[0]}`);
@@ -109,14 +109,14 @@ test('E2: bilinmeyen state UYDURULMAZ, error’a duser', () => {
   assert.equal(
     r.targets[0].state,
     'error',
-    'bilinmeyen durum "open" sayilirsa kullanici yanlis bilgilenir',
+    'bilinmeyen durum "open" sayilirsa kullanici yanlis bilgilenir'
   );
 });
 
 test('E2: gecersiz overall_status error’a duser', () => {
   assert.equal(
     extract({ telnet_result: { ...SAMPLE, overall_status: '   failed' } }).overallStatus,
-    'error',
+    'error'
   );
 });
 
@@ -130,7 +130,7 @@ test('E2: job-status ucu sonucu YANITA koyar', () => {
   assert.match(
     SRC,
     /result: extractTelnetResult\(statusInfo\.artifacts\)/,
-    'artifacts yine eline alinip atiliyor — ekranda sonuc olmaz',
+    'artifacts yine eline alinip atiliyor — ekranda sonuc olmaz'
   );
 });
 
@@ -151,7 +151,7 @@ test('E1: set_stats TEK bir toplayici play’de (aggregate ezmesi olmasin)', () 
   assert.match(
     PLAYBOOK,
     /hosts: localhost[\s\S]*set_stats:/,
-    'set_stats bastion play’inde — toplayici localhost play’inde olmali',
+    'set_stats bastion play’inde — toplayici localhost play’inde olmali'
   );
 });
 
@@ -176,7 +176,7 @@ test('F1: playbook COGUL namespaces bekliyor (portalin gonderdigi sekil)', () =>
   assert.match(PLAYBOOK, /ns_list:/, 'namespace listesi kurulmuyor');
   assert.ok(
     !/- namespace is defined\n\s+- \(namespace \| string \| length\) > 0/.test(PLAYBOOK),
-    'tekil namespace assert’i duruyor — coklu namespace ile job duser',
+    'tekil namespace assert’i duruyor — coklu namespace ile job duser'
   );
 });
 
@@ -185,7 +185,7 @@ test('F1: (cluster x namespace) capraz carpimi product() ile kuruluyor', () => {
   assert.match(
     PLAYBOOK,
     /-n \{\{ item\.ns \| quote \}\}/,
-    'oc komutlari hala tek namespace’e sabit',
+    'oc komutlari hala tek namespace’e sabit'
   );
 });
 
@@ -202,7 +202,7 @@ test('guvenlik: no_log korunuyor, parola hala yalniz login gorevinde', () => {
   assert.match(
     NORM_PLAYBOOK,
     /lookup\( ?"vars", ?item\.credential_key\b.*?default="" ?\)/,
-    'parola vault degisken ADI uzerinden cozulmeli — asla extra_vars’ta tasinmaz',
+    'parola vault degisken ADI uzerinden cozulmeli — asla extra_vars’ta tasinmaz'
   );
 });
 
@@ -219,7 +219,7 @@ test("B-01: vault on-kontrol YUMUSAK (try/catch + warn) — job'u DURDURMAZ", ()
   assert.match(
     before,
     /try\s*\{/,
-    "vault cagrisi try/catch icinde DEGIL — sert kontrol job'u bloke eder",
+    "vault cagrisi try/catch icinde DEGIL — sert kontrol job'u bloke eder"
   );
   // catch blogu `console.warn` icermeli (sessiz yutmamali, yeniden firlatmamali)
   const afterCatch = SRC.slice(idx, idx + 300);
@@ -227,12 +227,12 @@ test("B-01: vault on-kontrol YUMUSAK (try/catch + warn) — job'u DURDURMAZ", ()
   assert.match(
     afterCatch,
     /console\.warn/,
-    "catch blogu uyari LOG'lamiyor — sessiz yutma veya yeniden firlatma",
+    "catch blogu uyari LOG'lamiyor — sessiz yutma veya yeniden firlatma"
   );
   assert.doesNotMatch(
     afterCatch,
     /throw\s+e/,
-    'catch blogu YENIDEN FIRLATIYOR — yumusak kontrol anlamsizlasir',
+    'catch blogu YENIDEN FIRLATIYOR — yumusak kontrol anlamsizlasir'
   );
 });
 
@@ -244,16 +244,16 @@ test('B-01b: playbook inventory-fallback dosyasi YUKLENMELI', () => {
   assert.match(
     PLAYBOOK,
     /openshift_inventory_vars\.yaml/,
-    'inventory fallback dosyasi referansi kaybolmus',
+    'inventory fallback dosyasi referansi kaybolmus'
   );
   assert.match(
     PLAYBOOK,
     /first_found.*errors=.ignore/,
-    'fallback dosyasi YOKSA playbook CRASH etmemeli',
+    'fallback dosyasi YOKSA playbook CRASH etmemeli'
   );
   assert.match(
     PLAYBOOK,
     /clusters is defined/,
-    'enrichment YALNIZCA clusters tanimliysa calismali',
+    'enrichment YALNIZCA clusters tanimliysa calismali'
   );
 });

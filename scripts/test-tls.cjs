@@ -28,7 +28,7 @@ const SISTEM_CA = '/etc/pki/tls/certs/ca-bundle.crt';
 if (!process.env.NODE_EXTRA_CA_CERTS && !process.env.TLS_DENE_IC && fs.existsSync(SISTEM_CA)) {
   const r = spawnSync(process.execPath, [__filename, ...process.argv.slice(2)], {
     stdio: 'inherit',
-    env: { ...process.env, NODE_EXTRA_CA_CERTS: SISTEM_CA, TLS_DENE_IC: '1' },
+    env: { ...process.env, NODE_EXTRA_CA_CERTS: SISTEM_CA, TLS_DENE_IC: '1' }
   });
   process.exit(r.status == null ? 1 : r.status);
 }
@@ -43,7 +43,9 @@ const getArg = (name) => {
 const ortam = String(getArg('--ortam') || process.env.APP_ENV || '').trim();
 const kok = path.resolve(__dirname, '..');
 const dotenv = require('dotenv');
-if (ortam) dotenv.config({ path: path.join(kok, `.env.${ortam}`), quiet: true });
+if (ortam) {
+  dotenv.config({ path: path.join(kok, `.env.${ortam}`), quiet: true });
+}
 dotenv.config({ path: path.join(kok, '.env.local'), quiet: true });
 dotenv.config({ path: path.join(kok, '.env'), quiet: true });
 
@@ -52,7 +54,9 @@ const { buildCombinedCa } = require('../server/ai/ca.cjs');
 const { ENTEGRASYONLAR, guvenBaglami, dogrulamaKapaliMi } = require('../server/util/tls-guven.cjs');
 
 const caOverride = getArg('--ca');
-if (caOverride) process.env.CORP_CA_CERT_PATH = caOverride;
+if (caOverride) {
+  process.env.CORP_CA_CERT_PATH = caOverride;
+}
 
 function hedefUrl(metin) {
   try {
@@ -70,7 +74,7 @@ function hedefler() {
     const ent = getArg('--entegrasyon') || 'awx';
     if (!ENTEGRASYONLAR[ent]) {
       console.error(
-        `--entegrasyon su degerlerden biri olmali: ${Object.keys(ENTEGRASYONLAR).join(', ')}`,
+        `--entegrasyon su degerlerden biri olmali: ${Object.keys(ENTEGRASYONLAR).join(', ')}`
       );
       process.exit(2);
     }
@@ -84,32 +88,36 @@ function hedefler() {
         etiket: ENTEGRASYONLAR[ent].ad,
         host: u.hostname,
         port: Number(u.port) || 443,
-        entegrasyon: ent,
-      },
+        entegrasyon: ent
+      }
     ];
   }
   const tekHost = getArg('--host');
-  if (tekHost) return [{ etiket: 'AI / MCP', host: tekHost, port: 443 }];
+  if (tekHost) {
+    return [{ etiket: 'AI / MCP', host: tekHost, port: 443 }];
+  }
 
   const liste = [
     { etiket: 'AI', host: 'api.openai.com', port: 443 },
-    { etiket: 'AI', host: 'api.anthropic.com', port: 443 },
+    { etiket: 'AI', host: 'api.anthropic.com', port: 443 }
   ];
   for (const anahtar of ['DT_MANAGED_MCP_URL', 'INSTANA_MCP_URL']) {
     const u = hedefUrl(process.env[anahtar] || '');
-    if (u)
+    if (u) {
       liste.push({ etiket: `MCP (${anahtar})`, host: u.hostname, port: Number(u.port) || 443 });
+    }
   }
   // AWX: eski tek-sunucu AWX_URL + coklu AWX_<1-9>_URL (server/ansible/runner.cjs getServers ile ayni).
   for (const anahtar of ['AWX_URL', ...Array.from({ length: 9 }, (_, i) => `AWX_${i + 1}_URL`)]) {
     const u = hedefUrl(process.env[anahtar] || '');
-    if (u)
+    if (u) {
       liste.push({
         etiket: `AWX (${anahtar})`,
         host: u.hostname,
         port: Number(u.port) || 443,
-        entegrasyon: 'awx',
+        entegrasyon: 'awx'
       });
+    }
   }
   const nobetci = hedefUrl(process.env.NOBETCI_API_URL || '');
   if (nobetci) {
@@ -119,14 +127,16 @@ function hedefler() {
       host: nobetci.hostname,
       baglan: baglan || nobetci.hostname,
       port: Number(nobetci.port) || 443,
-      entegrasyon: 'nobetci',
+      entegrasyon: 'nobetci'
     });
   }
   return liste;
 }
 
 function guvenSecenegi(h) {
-  if (!h.entegrasyon) return { ca: buildCombinedCa().ca };
+  if (!h.entegrasyon) {
+    return { ca: buildCombinedCa().ca };
+  }
   const baglam = guvenBaglami(h.entegrasyon);
   return baglam ? { secureContext: baglam } : {};
 }
@@ -147,7 +157,7 @@ function testHost(h) {
         ...(net.isIP(h.host) ? {} : { servername: h.host }),
         ...guven,
         rejectUnauthorized: true,
-        timeout: 8000,
+        timeout: 8000
       },
       () => {
         const cert = socket.getPeerCertificate();
@@ -158,11 +168,11 @@ function testHost(h) {
                 .map(([k, v]) => `${k}=${v}`)
                 .join(', ')
             : null,
-          validTo: cert?.valid_to || null,
+          validTo: cert?.valid_to || null
         };
         socket.destroy();
         resolve(sonuc);
-      },
+      }
     );
     socket.on('timeout', () => {
       socket.destroy();
@@ -176,7 +186,7 @@ function basligiYaz() {
   console.log('── TLS dogrulama testi ───────────────────────────────');
   const ortamDosyasi = ortam ? `.env.${ortam} + ` : '';
   console.log(
-    `Ortam dosyasi: ${ortamDosyasi}.env.local + .env (Admin ekranindan kaydedilen degerler burada YOK)`,
+    `Ortam dosyasi: ${ortamDosyasi}.env.local + .env (Admin ekranindan kaydedilen degerler burada YOK)`
   );
   console.log(`NODE_EXTRA_CA_CERTS: ${process.env.NODE_EXTRA_CA_CERTS || '(yok)'}`);
   console.log(`CORP_CA_CERT_PATH: ${process.env.CORP_CA_CERT_PATH || '(yok)'}`);
@@ -193,16 +203,16 @@ function ipucuYaz(h, hata) {
   const onek = h.entegrasyon ? ENTEGRASYONLAR[h.entegrasyon].onek : null;
   if (/UNABLE_TO|SELF_SIGNED|CERT_|INVALID_CA/.test(metin)) {
     console.log(
-      `    → Zincir bu guven deposunda yok. Zinciri gormek / cekmek icin: bash scripts/fetch-ca.sh ${h.host}`,
+      `    → Zincir bu guven deposunda yok. Zinciri gormek / cekmek icin: bash scripts/fetch-ca.sh ${h.host}`
     );
     console.log(
       onek
         ? `    → CA'yi ${onek}_TLS_CA=<pem yolu> ile verin ya da sunucunun sistem CA paketine ekleyin.`
-        : '    → build-ca-bundle ile CORP_CA_CERT_PATH paketine ekleyin (docs/TLS-SETUP.md).',
+        : '    → build-ca-bundle ile CORP_CA_CERT_PATH paketine ekleyin (docs/TLS-SETUP.md).'
     );
   } else if (/ALTNAME|HOSTNAME/.test(metin)) {
     console.log(
-      '    → Sertifika bu adi kapsamiyor: adresin sertifikadaki ad(lar)la yazildigini kontrol edin.',
+      '    → Sertifika bu adi kapsamiyor: adresin sertifikadaki ad(lar)la yazildigini kontrol edin.'
     );
   } else if (/ENOTFOUND|EHOSTUNREACH|ETIMEDOUT|ECONNREFUSED|TIMEOUT/.test(metin)) {
     console.log('    → Ag/DNS erisimi yok (VPN/kurumsal ag gerekebilir) — sertifika sorunu DEGIL.');
@@ -229,7 +239,7 @@ function ipucuYaz(h, hata) {
     console.log('');
   }
   console.log(
-    hatali === 0 ? '✓ TUM HEDEFLER DOGRULANDI' : `⚠ ${hatali}/${liste.length} hedef basarisiz`,
+    hatali === 0 ? '✓ TUM HEDEFLER DOGRULANDI' : `⚠ ${hatali}/${liste.length} hedef basarisiz`
   );
   process.exit(hatali === 0 ? 0 : 1);
 })().catch((e) => {

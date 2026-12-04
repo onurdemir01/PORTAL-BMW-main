@@ -14,8 +14,12 @@ const HTTP_DISI = ['stream', 'mail'];
 
 /** BIT -> true/false; NULL/bilinmeyen -> null (olculmedi). */
 function h2Degeri(v) {
-  if (v === true || v === 1 || v === '1') return true;
-  if (v === false || v === 0 || v === '0') return false;
+  if (v === true || v === 1 || v === '1') {
+    return true;
+  }
+  if (v === false || v === 0 || v === '0') {
+    return false;
+  }
   return null;
 }
 

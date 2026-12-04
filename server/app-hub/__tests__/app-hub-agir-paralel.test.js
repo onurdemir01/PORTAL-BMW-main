@@ -25,19 +25,20 @@ const HOSTLAR = Array.from({ length: 10 }, (_, i) => `GOJBAP${String(i + 1).padS
 sahte(require.resolve('../../inventory/mssql.cjs'), {
   sql: { NVarChar: () => 'nvarchar' },
   query: async (t) => {
-    if (t.includes('FROM dbo.MWAppsInventory'))
+    if (t.includes('FROM dbo.MWAppsInventory')) {
       return { recordset: HOSTLAR.map((h) => ({ app: 'MUSTERI', host: h, env: 'Production' })) };
+    }
     return { recordset: [] };
-  },
+  }
 });
 sahte(require.resolve('../../db/index.cjs'), { query: async () => ({ rows: [] }) });
 sahte(require.resolve('../../config/apps-table.cjs'), {
   getAppsTable: () => 'MWAppsInventory',
-  getWasAppsTable: () => 'WASAppsInventory',
+  getWasAppsTable: () => 'WASAppsInventory'
 });
 sahte(require.resolve('../../retirement/discover.cjs'), {
   parseAppName: (a) => ({ base: String(a), env: 'PROD' }),
-  discover: async () => ({ targets: [], summary: {} }),
+  discover: async () => ({ targets: [], summary: {} })
 });
 
 const izler = { basla: [], bitir: [], anlik: 0, tepe: 0, sema: 0, argSayilari: [] };
@@ -51,9 +52,13 @@ function loadJvmAgir(host, opts) {
   const i = HOSTLAR.indexOf(String(host).split('.')[0]);
   return (async () => {
     try {
-      if (opts && opts.kol) assert.equal((await opts.kol).ok, true);
+      if (opts && opts.kol) {
+        assert.equal((await opts.kol).ok, true);
+      }
       await bekle(ayar.gecikme ? ayar.gecikme(host) : 5 + (HOSTLAR.length - i) * 4);
-      if (ayar.dus.has(host)) throw new Error('okunamadi');
+      if (ayar.dus.has(host)) {
+        throw new Error('okunamadi');
+      }
       return new Map([[`8|musteri`, { jvm_args: `-Dhost=${host}` }]]);
     } finally {
       izler.anlik -= 1;
@@ -68,16 +73,16 @@ const shSahte = {
       host: h,
       fresh: true,
       scanDate: '2026-11-12',
-      jvms: [{ name: 'MUSTERI', gen: 8, running: true }],
-    })),
+      jvms: [{ name: 'MUSTERI', gen: 8, running: true }]
+    }))
   }),
   loadJvmAgir,
   hostDetail: (h, agir) => ({
     jvms: h.jvms.map((j) => ({
       ...j,
-      jvmArgs: (agir.get(`${j.gen}|${j.name.toLowerCase()}`) || {}).jvm_args || null,
-    })),
-  }),
+      jvmArgs: (agir.get(`${j.gen}|${j.name.toLowerCase()}`) || {}).jvm_args || null
+    }))
+  })
 };
 loadJvmAgir.semaOku = async () => {
   izler.sema += 1;
@@ -120,7 +125,9 @@ test('AP2 jbossDetay: eszamanli baslar, sira korunur, sema bir kez', async () =>
   assert.equal(izler.sema, 1, 'sema sunucu basina okundu');
   const jvmHostlari = d.sunucular.flatMap((s) => s.jvmler.map((j) => j.host));
   assert.deepEqual(jvmHostlari, HOSTLAR);
-  for (const s of d.sunucular) assert.equal(s.jvmler[0].jvmArgs, `-Dhost=${s.host}`);
+  for (const s of d.sunucular) {
+    assert.equal(s.jvmler[0].jvmArgs, `-Dhost=${s.host}`);
+  }
   assert.equal(d.ozet.jvmSayisi, HOSTLAR.length);
 });
 
@@ -143,7 +150,7 @@ test('AP2b ikinci cagri birincisi bitmeden baslar', async () => {
   const ikinciBaslama = zaman.findIndex((z) => z.olay === 'basla' && z.host === HOSTLAR[1]);
   assert.ok(
     ikinciBaslama >= 0 && ikinciBaslama < ilkBitis,
-    'ikinci cagri birincinin bitmesini bekledi',
+    'ikinci cagri birincinin bitmesini bekledi'
   );
 });
 
@@ -164,7 +171,7 @@ test('AP4 semaOku yoksa loadJvmAgir tek argumanla cagrilir', async () => {
   try {
     const d = await V.jbossDetay('MUSTERI');
     assert.ok(
-      izler.argSayilari.length === HOSTLAR.length && izler.argSayilari.every((n) => n === 1),
+      izler.argSayilari.length === HOSTLAR.length && izler.argSayilari.every((n) => n === 1)
     );
     assert.equal(izler.sema, 0);
     assert.equal(d.ozet.jvmSayisi, HOSTLAR.length);
@@ -183,15 +190,15 @@ test('AP5 ayni anahtara dusen iki kayit (kisa ad + FQDN): yavas olan once gelse 
         host: HOSTLAR[0],
         fresh: true,
         scanDate: 'ilk',
-        jvms: [{ name: 'MUSTERI', gen: 8, running: true }],
+        jvms: [{ name: 'MUSTERI', gen: 8, running: true }]
       },
       {
         host: `${HOSTLAR[0]}.bank.local`,
         fresh: true,
         scanDate: 'ikinci',
-        jvms: [{ name: 'MUSTERI', gen: 8, running: true }],
-      },
-    ],
+        jvms: [{ name: 'MUSTERI', gen: 8, running: true }]
+      }
+    ]
   });
   ayar.gecikme = (h) => (h.includes('.') ? 2 : 40);
   try {
@@ -199,16 +206,16 @@ test('AP5 ayni anahtara dusen iki kayit (kisa ad + FQDN): yavas olan once gelse 
     assert.deepEqual(
       izler.bitir,
       [`${HOSTLAR[0]}.bank.local`, HOSTLAR[0]],
-      'ters bitis kurulamadi',
+      'ters bitis kurulamadi'
     );
     const s = d.sunucular.find((x) => x.host === HOSTLAR[0]);
     assert.deepEqual(
       s.jvmler.map((j) => j.taramaTarihi),
-      ['ilk', 'ikinci'],
+      ['ilk', 'ikinci']
     );
     assert.deepEqual(
       s.jvmler.map((j) => j.jvmArgs),
-      [`-Dhost=${HOSTLAR[0]}`, `-Dhost=${HOSTLAR[0]}.bank.local`],
+      [`-Dhost=${HOSTLAR[0]}`, `-Dhost=${HOSTLAR[0]}.bank.local`]
     );
   } finally {
     shSahte.getAssessment = asil;

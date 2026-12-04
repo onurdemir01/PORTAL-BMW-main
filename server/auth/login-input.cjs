@@ -48,38 +48,48 @@ function hata(code, message) {
  * Hatada: { ok: false, code, message } — mesaj kullaniciya aynen gosterilir.
  */
 function normalizeLoginInput(ham, { searchAttr = 'sAMAccountName' } = {}) {
-  if (typeof ham !== 'string') return hata('bos', 'Kullanıcı adı gerekli.');
+  if (typeof ham !== 'string') {
+    return hata('bos', 'Kullanıcı adı gerekli.');
+  }
   let s = ham.normalize('NFC').trim();
-  if (!s) return hata('bos', 'Kullanıcı adı gerekli.');
-  if (s.length > AD_UST) return hata('uzun', 'Kullanıcı adı çok uzun.');
-  if (KONTROL.test(s))
+  if (!s) {
+    return hata('bos', 'Kullanıcı adı gerekli.');
+  }
+  if (s.length > AD_UST) {
+    return hata('uzun', 'Kullanıcı adı çok uzun.');
+  }
+  if (KONTROL.test(s)) {
     return hata(
       'gecersiz',
-      'Kullanıcı adında görünmez/geçersiz bir karakter var. Elle yazmayı deneyin.',
+      'Kullanıcı adında görünmez/geçersiz bir karakter var. Elle yazmayı deneyin.'
     );
-  if (/\s/.test(s)) return hata('gecersiz', 'Kullanıcı adında boşluk olamaz.');
+  }
+  if (/\s/.test(s)) {
+    return hata('gecersiz', 'Kullanıcı adında boşluk olamaz.');
+  }
 
   // KURUM\kullanici
   let domain;
   const ters = s.split('\\');
-  if (ters.length > 2)
+  if (ters.length > 2) {
     return hata(
       'gecersiz',
-      'Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\\kullanici',
+      'Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\\kullanici'
     );
+  }
   if (ters.length === 2) {
     const [d, u] = ters;
     if (!NETBIOS.test(d) || !u) {
       return hata(
         'gecersiz',
-        'Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\\kullanici',
+        'Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\\kullanici'
       );
     }
     const izinli = liste('AUTH_ALLOWED_DOMAINS');
     if (izinli.length && !izinli.includes(d.toLowerCase())) {
       return hata(
         'alan_adi',
-        `"${d}" alan adı bu portalda kullanılamıyor. Yalnızca kullanıcı adınızı yazın.`,
+        `"${d}" alan adı bu portalda kullanılamıyor. Yalnızca kullanıcı adınızı yazın.`
       );
     }
     domain = d.toUpperCase();
@@ -89,25 +99,28 @@ function normalizeLoginInput(ham, { searchAttr = 'sAMAccountName' } = {}) {
   // kullanici@kurum
   const at = s.indexOf('@');
   if (at >= 0) {
-    if (domain)
+    if (domain) {
       return hata(
         'gecersiz',
-        'Alan adını iki kez yazmayın: "KURUM\\kullanici" ya da "kullanici@kurum".',
+        'Alan adını iki kez yazmayın: "KURUM\\kullanici" ya da "kullanici@kurum".'
       );
+    }
     const yerel = s.slice(0, at);
     const sonek = s.slice(at + 1);
     if (!yerel || !sonek || sonek.includes('@') || !/^[A-Za-z0-9.-]+$/.test(sonek)) {
       return hata(
         'gecersiz',
-        'E-posta biçimi tanınmadı. Yalnızca kullanıcı adınızı da yazabilirsiniz.',
+        'E-posta biçimi tanınmadı. Yalnızca kullanıcı adınızı da yazabilirsiniz.'
       );
     }
-    if (AD_YASAK.test(yerel)) return hata('gecersiz', 'Kullanıcı adında geçersiz karakter var.');
+    if (AD_YASAK.test(yerel)) {
+      return hata('gecersiz', 'Kullanıcı adında geçersiz karakter var.');
+    }
     const izinli = liste('AUTH_ALLOWED_UPN_SUFFIXES');
     if (izinli.length && !izinli.includes(sonek.toLowerCase())) {
       return hata(
         'alan_adi',
-        `"@${sonek}" bu portalda kullanılamıyor. Yalnızca kullanıcı adınızı yazın.`,
+        `"@${sonek}" bu portalda kullanılamıyor. Yalnızca kullanıcı adınızı yazın.`
       );
     }
     const tam = `${katla(yerel)}@${sonek.toLowerCase()}`;
@@ -116,20 +129,26 @@ function normalizeLoginInput(ham, { searchAttr = 'sAMAccountName' } = {}) {
     return { ok: true, username: katla(yerel), lookup: { attr, value: tam }, upn: true };
   }
 
-  if (AD_YASAK.test(s)) return hata('gecersiz', 'Kullanıcı adında geçersiz karakter var.');
+  if (AD_YASAK.test(s)) {
+    return hata('gecersiz', 'Kullanıcı adında geçersiz karakter var.');
+  }
   const ad = katla(s);
   return {
     ok: true,
     username: ad,
     lookup: { attr: searchAttr, value: ad },
-    ...(domain ? { domain } : {}),
+    ...(domain ? { domain } : {})
   };
 }
 
 /** Sifre: KIRPILMAZ (bosluk sifrenin parcasi olabilir); yalnizca tur ve uzunluk. */
 function checkPassword(p) {
-  if (typeof p !== 'string' || p.length === 0) return hata('bos', 'Şifre gerekli.');
-  if (p.length > SIFRE_UST) return hata('uzun', 'Şifre çok uzun.');
+  if (typeof p !== 'string' || p.length === 0) {
+    return hata('bos', 'Şifre gerekli.');
+  }
+  if (p.length > SIFRE_UST) {
+    return hata('uzun', 'Şifre çok uzun.');
+  }
   return { ok: true };
 }
 

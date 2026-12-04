@@ -38,9 +38,16 @@ function kokPaketTuret(tam, kok) {
   // Yalniz calisma zamani agacini ilgilendiren override'lar (ust paketi calisma zamaninda olanlar).
   const calisma = new Set(Object.keys(p.dependencies));
   const o = {};
-  for (const [k, v] of Object.entries(tam.overrides || {})) if (calisma.has(k)) o[k] = v;
-  if (Object.keys(o).length) p.overrides = o;
-  else delete p.overrides;
+  for (const [k, v] of Object.entries(tam.overrides || {})) {
+    if (calisma.has(k)) {
+      o[k] = v;
+    }
+  }
+  if (Object.keys(o).length) {
+    p.overrides = o;
+  } else {
+    delete p.overrides;
+  }
   return p;
 }
 
@@ -50,12 +57,14 @@ function kokKilitTuret(kilit, kok) {
   const kokGirdi = { ...budanmis.packages[''] };
   kokGirdi.name = kok.name;
   kokGirdi.version = kok.version;
-  if (kok.engines) kokGirdi.engines = { ...kok.engines };
+  if (kok.engines) {
+    kokGirdi.engines = { ...kok.engines };
+  }
   return {
     ...budanmis,
     name: kok.name,
     version: kok.version,
-    packages: { ...budanmis.packages, '': kokGirdi },
+    packages: { ...budanmis.packages, '': kokGirdi }
   };
 }
 
@@ -66,17 +75,25 @@ function farklar() {
   const beklenenKilit = kokKilitTuret(tamKilit(), beklenenPaket);
   const out = [];
   const ayni = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if ('devDependencies' in kok) out.push('package.json: devDependencies kokte olmamali');
-  for (const alan of ['dependencies', 'overrides'])
-    if (!ayni(kok[alan], beklenenPaket[alan]))
+  if ('devDependencies' in kok) {
+    out.push('package.json: devDependencies kokte olmamali');
+  }
+  for (const alan of ['dependencies', 'overrides']) {
+    if (!ayni(kok[alan], beklenenPaket[alan])) {
       out.push(`package.json: ${alan} gelistirme/ ile ayni degil`);
+    }
+  }
   const mevcutKilit = kokKilit();
   const mP = mevcutKilit.packages || {};
   const bP = beklenenKilit.packages;
   for (const k of new Set([...Object.keys(mP), ...Object.keys(bP)])) {
-    if (!bP[k]) out.push(`package-lock.json: fazla girdi ${k || '(kok)'}`);
-    else if (!mP[k]) out.push(`package-lock.json: eksik girdi ${k || '(kok)'}`);
-    else if (!ayni(mP[k], bP[k])) out.push(`package-lock.json: ${k || '(kok)'} farkli`);
+    if (!bP[k]) {
+      out.push(`package-lock.json: fazla girdi ${k || '(kok)'}`);
+    } else if (!mP[k]) {
+      out.push(`package-lock.json: eksik girdi ${k || '(kok)'}`);
+    } else if (!ayni(mP[k], bP[k])) {
+      out.push(`package-lock.json: ${k || '(kok)'} farkli`);
+    }
   }
   return out;
 }
@@ -88,7 +105,7 @@ function yaz() {
   fs.writeFileSync(path.join(KOK, 'package-lock.json'), `${JSON.stringify(kilit, null, 2)}\n`);
   return {
     paket: Object.keys(paket.dependencies).length,
-    kilit: Object.keys(kilit.packages).length - 1,
+    kilit: Object.keys(kilit.packages).length - 1
   };
 }
 
@@ -97,7 +114,9 @@ if (require.main === module) {
     const f = farklar();
     if (f.length) {
       console.error(`[manifest] kok manifestler gelistirme/ ile ESIT DEGIL (${f.length} fark):`);
-      for (const s of f.slice(0, 20)) console.error(`  - ${s}`);
+      for (const s of f.slice(0, 20)) {
+        console.error(`  - ${s}`);
+      }
       console.error('  Duzeltme: npm run manifest');
       process.exit(1);
     }
@@ -105,7 +124,7 @@ if (require.main === module) {
   } else {
     const s = yaz();
     console.log(
-      `[manifest] yazildi: ${s.paket} calisma zamani bagimliligi, kilitte ${s.kilit} paket.`,
+      `[manifest] yazildi: ${s.paket} calisma zamani bagimliligi, kilitte ${s.kilit} paket.`
     );
   }
 }
@@ -118,5 +137,5 @@ module.exports = {
   tamKilit,
   kokPaket,
   kokKilit,
-  TAM_DIZIN,
+  TAM_DIZIN
 };

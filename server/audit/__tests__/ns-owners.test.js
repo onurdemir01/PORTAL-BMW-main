@@ -13,20 +13,20 @@ test('ekip ozeti: birden fazla namespace, ayni ekip tek kez, sahipsiz namespace 
       namespace: 'glomo-dev',
       owner_group_name: 'GT-GLOMO-DEV',
       owner_email: 'glomo@x',
-      lookup_status: 'OK',
+      lookup_status: 'OK'
     },
     {
       namespace: 'GLOMO-PROD',
       owner_group_name: 'GT-GLOMO-DEV',
       owner_email: 'glomo@x',
-      lookup_status: 'OK',
+      lookup_status: 'OK'
     },
     {
       namespace: 'saklama-prod',
       owner_group_name: null,
       owner_email: null,
-      lookup_status: 'SORUMLU_YOK',
-    },
+      lookup_status: 'SORUMLU_YOK'
+    }
   ]);
   const o = ownersFor(byNs, ['glomo-dev', 'glomo-prod', 'saklama-prod', 'hic-yok', null]);
   assert.deepEqual(o.groups, ['GT-GLOMO-DEV']);
@@ -59,7 +59,7 @@ test('Nginx_Config_Audit sutun adi location_path (job_3315997 sonrasi: "Invalid 
   for (const sel of selects) {
     assert.ok(
       !/(?<!AS\s)(?<=[\s,])location(?=[\s,])/.test(sel),
-      'Nginx_Config_Audit\'te "location" yok, "location_path" var:\n' + sel,
+      'Nginx_Config_Audit\'te "location" yok, "location_path" var:\n' + sel
     );
   }
 });
@@ -74,10 +74,12 @@ test('denetim.cjs: kullanilan yardimci fonksiyonlar gercekten import edilmis', (
     'ownersFor',
     'ownersForApp',
     'loadMigration',
-    'summarizeAudit',
+    'summarizeAudit'
   ]) {
     const used = (src.match(new RegExp(`\\b${fn}\\(`, 'g')) || []).length;
-    if (!used) continue;
+    if (!used) {
+      continue;
+    }
     const imported = new RegExp(`\\{[^}]*\\b${fn}\\b[^}]*\\}\\s*=\\s*require\\(`).test(src);
     assert.ok(imported, `${fn} kullaniliyor (${used} yer) ama import edilmemis`);
   }
@@ -96,15 +98,19 @@ function sahipSorgu() {
     await new Promise((r) => setTimeout(r, st.gecikme));
     st.aktif -= 1;
     if (s.includes('dbo.Openshift_Namespace_Owners')) {
-      if (st.nsHata) throw st.nsHata;
+      if (st.nsHata) {
+        throw st.nsHata;
+      }
       return {
         recordset: [
-          { namespace: 'a-prod', owner_group_name: 'NS', owner_email: null, lookup_status: 'OK' },
-        ],
+          { namespace: 'a-prod', owner_group_name: 'NS', owner_email: null, lookup_status: 'OK' }
+        ]
       };
     }
     if (s.includes('dbo.Openshift_App_Owners')) {
-      if (st.appHata) throw st.appHata;
+      if (st.appHata) {
+        throw st.appHata;
+      }
       return {
         recordset: [
           {
@@ -113,9 +119,9 @@ function sahipSorgu() {
             application: 'app',
             owner_group_name: st.grup,
             kaynak: 'SI51_AGILE',
-            lookup_status: 'OK',
-          },
-        ],
+            lookup_status: 'OK'
+          }
+        ]
       };
     }
     throw new Error('beklenmeyen sorgu');
@@ -190,7 +196,7 @@ test('O4 ilk yuklemede gecici hata: sonuc doner (appError), onbellege alinmaz', 
     // Tablo YOK (208) kalici: appError yok, onbellege girer.
     ns._resetCache();
     st.appHata = Object.assign(new Error("Invalid object name 'dbo.Openshift_App_Owners'."), {
-      number: 208,
+      number: 208
     });
     const o3 = await ns.loadNamespaceOwners(q);
     assert.equal(o3.appError, undefined);
@@ -260,7 +266,9 @@ test('O7 basarisiz yenilemeden sonra geri cekilme: her istek yeni okuma baslatma
     await ns.loadNamespaceOwners(q);
     await new Promise((r) => setTimeout(r, st.gecikme * 3));
     const n = st.n;
-    for (let i = 0; i < 5; i += 1) await ns.loadNamespaceOwners(q);
+    for (let i = 0; i < 5; i += 1) {
+      await ns.loadNamespaceOwners(q);
+    }
     await new Promise((r) => setTimeout(r, st.gecikme * 3));
     assert.equal(st.n, n, `geri cekilme yok: ${st.n - n} ek sorgu`);
     // Geri cekilme bitince yeniden denenir.

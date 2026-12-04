@@ -25,7 +25,7 @@ function yukle(sablonlar) {
         throw sablonlar;
       }
       return sablonlar;
-    },
+    }
   };
   require.cache[runnerPath].loaded = true;
   delete require.cache[prePath];
@@ -39,7 +39,7 @@ function yukle(sablonlar) {
         delete require.cache[runnerPath];
       }
       delete require.cache[prePath];
-    },
+    }
   };
 }
 const T = (id, playbook, name = `tpl${id}`) => ({ id, name, playbook, ask_variables: true });
@@ -49,8 +49,8 @@ test('TP1 OLAYIN KENDISI: server_hub_fix satirinda rollback sablonu -> RED (409)
     T(
       77,
       'bmw_automation_folder/app_retirement/app_retirement_rollback.yml',
-      'App Retirement - Geri Al',
-    ),
+      'App Retirement - Geri Al'
+    )
   ]);
   try {
     await assert.rejects(
@@ -61,7 +61,7 @@ test('TP1 OLAYIN KENDISI: server_hub_fix satirinda rollback sablonu -> RED (409)
         assert.match(e.message, /app_retirement_rollback\.yml/);
         assert.match(e.message, /server_hub_fix\.yml/);
         return true;
-      },
+      }
     );
   } finally {
     restore();
@@ -97,9 +97,10 @@ test('TP4 eslemede olmayan anahtar KONTROL EDILMEZ; retirement/server hub anahta
       'app_retirement_delete',
       'app_retirement_rollback',
       'server_hub_scan',
-      'server_hub_fix',
-    ])
+      'server_hub_fix'
+    ]) {
       assert.equal(m.BEKLENEN_PLAYBOOK[k], `${k}.yml`, `${k} eslemede yok`);
+    }
   } finally {
     restore();
   }
@@ -113,8 +114,12 @@ function baslatmaKorumalari(metin, koruma) {
   const sonuc = [];
   let koruma0 = false;
   for (const satir of metin.split('\n')) {
-    if (/^\s*\/\//.test(satir)) continue;
-    if (koruma.test(satir)) koruma0 = true;
+    if (/^\s*\/\//.test(satir)) {
+      continue;
+    }
+    if (koruma.test(satir)) {
+      koruma0 = true;
+    }
     if (/launchJobOnServer\(/.test(satir)) {
       sonuc.push(koruma0);
       koruma0 = false; // bir koruma yalniz ARDINDAKI ilk baslatmayi korur
@@ -131,21 +136,21 @@ test('TP5 HER baslatma noktasi korumayi isi baslatmadan ONCE cagirir', () => {
   // (playbook + Prompt on launch) - baslatmadan ONCE ve kayit anahtariyla.
   const serverHub = baslatmaKorumalari(
     kaynak(['server-hub', 'index.cjs']),
-    /sablonKontrol\(tpl, \{ templateId, key: keyName, extraVars \}\);/,
+    /sablonKontrol\(tpl, \{ templateId, key: keyName, extraVars \}\);/
   );
   assert.deepEqual(
     retirement,
     [true, true, true],
-    'retirement: korumasiz baslatma ya da yeni bir baslatma noktasi (beklenen 3: launch, web kapat, web geri ac)',
+    'retirement: korumasiz baslatma ya da yeni bir baslatma noktasi (beklenen 3: launch, web kapat, web geri ac)'
   );
   assert.deepEqual(
     serverHub,
     [true],
-    'server hub: baslatma korumasiz ya da yeni bir baslatma noktasi',
+    'server hub: baslatma korumasiz ya da yeni bir baslatma noktasi'
   );
   assert.equal(
     (ri.match(/launchJobOnServer\(/g) || []).length,
     3,
-    "retirement'ta korumasiz yeni bir baslatma noktasi eklenmis olabilir",
+    "retirement'ta korumasiz yeni bir baslatma noktasi eklenmis olabilir"
   );
 });

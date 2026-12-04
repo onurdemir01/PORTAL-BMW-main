@@ -11,7 +11,7 @@ import {
   type AlanFarki,
   type GeriAlOnizleme,
   type SsTasimaDetay,
-  type SsTasimaSatiri,
+  type SsTasimaSatiri
 } from '@/api/ssTasimaApi';
 import { toast } from '@/hooks/useToast';
 
@@ -21,8 +21,12 @@ const IZLEME_SURE_MS = 10 * 60 * 1000;
 const BITTI = ['successful', 'failed', 'error', 'canceled'];
 
 function deger(v: unknown): string {
-  if (v === null || v === undefined) return '—';
-  if (typeof v === 'string') return v || '""';
+  if (v === null || v === undefined) {
+    return '—';
+  }
+  if (typeof v === 'string') {
+    return v || '""';
+  }
   try {
     return JSON.stringify(v);
   } catch {
@@ -31,7 +35,9 @@ function deger(v: unknown): string {
 }
 
 export function AlanFarkListesi({ farklar }: { farklar: AlanFarki[] }) {
-  if (!farklar.length) return <p className="text-gray-400">Alan farkı yok.</p>;
+  if (!farklar.length) {
+    return <p className="text-gray-400">Alan farkı yok.</p>;
+  }
   return (
     <ul className="space-y-0.5 font-mono text-[11px] break-all">
       {farklar.map((f) => (
@@ -49,7 +55,7 @@ function Dugmeler({
   tamamMetni,
   pasif,
   tehlikeli,
-  testId,
+  testId
 }: {
   onIptal: () => void;
   onTamam: () => void;
@@ -90,7 +96,7 @@ export function SurveyYazPenceresi({
   satir,
   to,
   onKapat,
-  onBitti,
+  onBitti
 }: {
   satir: SsTasimaSatiri;
   to: number;
@@ -129,7 +135,9 @@ export function SurveyYazPenceresi({
       }
       const r = await ssTasimaApi.surveyYaz(satir.itemId, to, toT, detay.hedefSurveyHash);
       if (!r.ok) {
-        if (Array.isArray(r.fark)) setGeriFark(r.fark as unknown[]);
+        if (Array.isArray(r.fark)) {
+          setGeriFark(r.fark as unknown[]);
+        }
         toast.error(r.message || 'Survey yazılamadı.');
         return;
       }
@@ -137,14 +145,14 @@ export function SurveyYazPenceresi({
       if (elle.length) {
         setParolaElle(elle);
         toast.success(
-          `Survey yazıldı. Parola varsayılanı AWX'te elle girilmeli: ${elle.join(', ')}`,
+          `Survey yazıldı. Parola varsayılanı AWX'te elle girilmeli: ${elle.join(', ')}`
         );
         return;
       }
       toast.success(
         kapat
           ? 'Hedef survey kapatıldı ve doğrulandı.'
-          : 'Survey hedefe yazıldı ve geri okunarak doğrulandı.',
+          : 'Survey hedefe yazıldı ve geri okunarak doğrulandı.'
       );
       onBitti();
     } catch (e: unknown) {
@@ -243,7 +251,7 @@ export function DenemePenceresi({
   satir,
   to,
   onKapat,
-  onBitti,
+  onBitti
 }: {
   satir: SsTasimaSatiri;
   to: number;
@@ -270,9 +278,13 @@ export function DenemePenceresi({
     ansibleApi
       .surveySpecAdmin(to, toT)
       .then((r) => {
-        if (!canli || !r || !r.ok || !Array.isArray(r.fields)) return;
+        if (!canli || !r || !r.ok || !Array.isArray(r.fields)) {
+          return;
+        }
         const s = generateScenarios(r.fields, r.surveyEnabled !== false)[0];
-        if (s) setMetin(JSON.stringify(s.extraVars, null, 2));
+        if (s) {
+          setMetin(JSON.stringify(s.extraVars, null, 2));
+        }
       })
       .catch(() => {});
     return () => {
@@ -284,7 +296,9 @@ export function DenemePenceresi({
   function extraVarsOku(): Record<string, unknown> | null {
     try {
       const v = JSON.parse(metin || '{}');
-      if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('nesne değil');
+      if (!v || typeof v !== 'object' || Array.isArray(v)) {
+        throw new Error('nesne değil');
+      }
       return v as Record<string, unknown>;
     } catch {
       toast.error('extraVars geçerli bir JSON nesnesi olmalı.');
@@ -294,7 +308,9 @@ export function DenemePenceresi({
 
   async function dogrula() {
     const extraVars = extraVarsOku();
-    if (!extraVars) return;
+    if (!extraVars) {
+      return;
+    }
     setMesgul(true);
     try {
       const r = await ssTasimaApi.deneme(satir.itemId, {
@@ -302,7 +318,7 @@ export function DenemePenceresi({
         toT,
         extraVars,
         sadeceDogrula: true,
-        hedefAyarUzerineYaz: uzerineYaz,
+        hedefAyarUzerineYaz: uzerineYaz
       });
       if (!r.ok && r.onayGerekli) {
         setUzerineYazOnay((r.degisiklikler as AlanFarki[]) || []);
@@ -315,7 +331,7 @@ export function DenemePenceresi({
       setDogrulama({
         valid: !!r.valid,
         message: r.message,
-        resolvedExtraVars: r.resolvedExtraVars,
+        resolvedExtraVars: r.resolvedExtraVars
       });
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -339,17 +355,20 @@ export function DenemePenceresi({
       }
       await new Promise((r) => setTimeout(r, IZLEME_ARALIK_MS));
     }
-    if (!iptalRef.current)
+    if (!iptalRef.current) {
       setIs({
         jobId,
         durum: 'bilinmiyor',
-        bilgi: 'Bekleme süresi doldu; durumu sonra raporu yenileyerek kontrol edin.',
+        bilgi: 'Bekleme süresi doldu; durumu sonra raporu yenileyerek kontrol edin.'
       });
+    }
   }
 
   async function kostur() {
     const extraVars = extraVarsOku();
-    if (!extraVars) return;
+    if (!extraVars) {
+      return;
+    }
     setMesgul(true);
     try {
       const r = await ssTasimaApi.deneme(satir.itemId, {
@@ -358,7 +377,7 @@ export function DenemePenceresi({
         extraVars,
         sadeceDogrula: false,
         confirm: true,
-        hedefAyarUzerineYaz: uzerineYaz,
+        hedefAyarUzerineYaz: uzerineYaz
       });
       if (!r.ok) {
         toast.error(r.message || 'Deneme başlatılamadı.');
@@ -367,7 +386,7 @@ export function DenemePenceresi({
       if (r.pendingApproval) {
         // Sunucu Smart gerektiren denemeyi reddeder; bu dal yalnız beklenmeyen durum içindir.
         setIs({
-          bilgi: `Gerçek bir Smart talebi açıldı (#${String(r.ticketId ?? '')}). Onaydan sonraki iş deneme sayılmaz; talebi Smart'ta iptal edin ve gerekçeyle taşıyın.`,
+          bilgi: `Gerçek bir Smart talebi açıldı (#${String(r.ticketId ?? '')}). Onaydan sonraki iş deneme sayılmaz; talebi Smart'ta iptal edin ve gerekçeyle taşıyın.`
         });
         onBitti();
         return;
@@ -499,7 +518,7 @@ export function TasiPenceresi({
   satir,
   to,
   onKapat,
-  onBitti,
+  onBitti
 }: {
   satir: SsTasimaSatiri;
   to: number;
@@ -515,21 +534,26 @@ export function TasiPenceresi({
     satir.durum === 'HAZIR' && !!satir.planHash && (denemeVar || (denemesiz && gerekceGecerli));
 
   async function tasi() {
-    if (!satir.hedefTemplate || !satir.planHash) return;
+    if (!satir.hedefTemplate || !satir.planHash) {
+      return;
+    }
     setMesgul(true);
     try {
       const r = await ssTasimaApi.tasi(satir.itemId, {
         to,
         toT: satir.hedefTemplate.id,
         planHash: satir.planHash,
-        ...(denemeVar ? {} : { denemesizGerekce: gerekce.trim() }),
+        ...(denemeVar ? {} : { denemesizGerekce: gerekce.trim() })
       });
       if (!r.ok) {
         toast.error(r.message || 'Taşınamadı.');
         return;
       }
-      if (r.yarisUyarisi) toast.error(String(r.yarisUyarisi));
-      else toast.success(`${satir.title} hedefe taşındı.`);
+      if (r.yarisUyarisi) {
+        toast.error(String(r.yarisUyarisi));
+      } else {
+        toast.success(`${satir.title} hedefe taşındı.`);
+      }
       onBitti();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -605,7 +629,7 @@ export function TasiPenceresi({
 export function GeriAlPenceresi({
   satir,
   onKapat,
-  onBitti,
+  onBitti
 }: {
   satir: SsTasimaSatiri;
   onKapat: () => void;
@@ -633,7 +657,9 @@ export function GeriAlPenceresi({
   const onayGerekli = !!o && o.onayGerekenDegisiklikler.length > 0;
 
   async function geriAl() {
-    if (!o) return;
+    if (!o) {
+      return;
+    }
     setMesgul(true);
     try {
       const kaydiKapat = !o.bagUygun;
@@ -645,7 +671,7 @@ export function GeriAlPenceresi({
       toast.success(
         kaydiKapat
           ? `${satir.title}: taşıma kaydı kapatıldı (kart değişmedi).`
-          : `${satir.title} kaynağa geri alındı.`,
+          : `${satir.title} kaynağa geri alındı.`
       );
       onBitti();
     } catch (e: unknown) {

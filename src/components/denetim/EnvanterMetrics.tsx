@@ -14,7 +14,7 @@ import {
   ArrowPathIcon,
   ArrowDownTrayIcon,
   MagnifyingGlassIcon,
-  TableCellsIcon,
+  TableCellsIcon
 } from '@heroicons/react/24/outline';
 import { denetimApi, type EnvanterSummary, type EnvanterPivot } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
@@ -48,7 +48,9 @@ export default function EnvanterMetrics() {
       if (r.ok) {
         setSum(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -63,7 +65,7 @@ export default function EnvanterMetrics() {
       setLoading(true);
       await fetchSummary(src);
     },
-    [fetchSummary],
+    [fetchSummary]
   );
 
   // Ilk yuklemede `loading` zaten true basliyor; kaynak degisiminde bayragi
@@ -79,15 +81,23 @@ export default function EnvanterMetrics() {
     void (async () => {
       try {
         const r = await denetimApi.envanterSummary(source);
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setSum(r);
           setErr('');
-        } else setErr(r.message || 'Veri alınamadı.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive) setErr(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -95,13 +105,16 @@ export default function EnvanterMetrics() {
     };
   }, [source]);
 
-  if (loading && !sum) return <LoadingLogo />;
-  if (err)
+  if (loading && !sum) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
+  }
 
   return (
     <div className="space-y-4">
@@ -151,10 +164,18 @@ function Totals({ sum }: { sum: EnvanterSummary }) {
     cards.push({ n: sum.totals.hosts, l: 'sunucu' });
   }
   const domains = sum.distributions.domain?.length ?? 0;
-  if (domains) cards.push({ n: domains, l: 'domain' });
+  if (domains) {
+    cards.push({ n: domains, l: 'domain' });
+  }
   const subnets = sum.distributions.subnet?.length ?? 0;
-  if (subnets) cards.push({ n: subnets, l: 'subnet' });
-  for (const x of sum.totals.numerics) if (x.value) cards.push({ n: x.value, l: x.label });
+  if (subnets) {
+    cards.push({ n: subnets, l: 'subnet' });
+  }
+  for (const x of sum.totals.numerics) {
+    if (x.value) {
+      cards.push({ n: x.value, l: x.label });
+    }
+  }
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -190,7 +211,7 @@ function ProductCoverage({ sum }: { sum: EnvanterSummary }) {
             csvDownload(
               'urun_kapsami',
               ['urun', 'kurulu_sunucu', 'farkli_surum'],
-              sum.products.map((p) => [p.label, p.installed, p.versionCount]),
+              sum.products.map((p) => [p.label, p.installed, p.versionCount])
             )
           }
         />
@@ -258,7 +279,7 @@ function Distributions({ sum }: { sum: EnvanterSummary }) {
   // degerler uzerinden hesaplanir, ki asil merak edilen oran budur.
   const emptyRow = useMemo(
     () => (sum.distributions[dim] || []).find((r) => r.value === EMPTY_LABEL) || null,
-    [sum, dim],
+    [sum, dim]
   );
 
   const rows = useMemo(() => {
@@ -288,7 +309,7 @@ function Distributions({ sum }: { sum: EnvanterSummary }) {
               csvDownload(
                 `dagilim_${dim}`,
                 [label, sum.unit === 'sunucu' ? 'sunucu' : 'kayit', 'sunucu'],
-                rows.map((r) => [r.value, r.count, r.hosts]),
+                rows.map((r) => [r.value, r.count, r.hosts])
               )
             }
           />
@@ -328,7 +349,7 @@ function BarList({
   rows,
   unit,
   limit = 30,
-  showHosts = false,
+  showHosts = false
 }: {
   rows: { value: string; count: number; hosts?: number }[];
   unit: string;
@@ -340,8 +361,9 @@ function BarList({
   const total = rows.reduce((a, r) => a + r.count, 0) || 1;
   const shown = all ? rows : rows.slice(0, limit);
 
-  if (rows.length === 0)
+  if (rows.length === 0) {
     return <div className="py-6 text-center text-sm text-[var(--text-muted)]">Kayıt yok.</div>;
+  }
 
   return (
     <div className="space-y-1">
@@ -419,8 +441,12 @@ function Pivot({ source, sum }: { source: string; sum: EnvanterSummary }) {
   if (prevSum !== sum || prevSource !== source) {
     setPrevSum(sum);
     setPrevSource(source);
-    if (!sum.dims.some((d) => d.key === x)) setX(sum.dims[0].key);
-    if (!sum.dims.some((d) => d.key === y)) setY(firstY.key);
+    if (!sum.dims.some((d) => d.key === x)) {
+      setX(sum.dims[0].key);
+    }
+    if (!sum.dims.some((d) => d.key === y)) {
+      setY(firstY.key);
+    }
     setMetric(source === 'hosts' ? 'rows' : 'hosts');
   }
 
@@ -439,11 +465,15 @@ function Pivot({ source, sum }: { source: string; sum: EnvanterSummary }) {
     denetimApi
       .envanterPivot({ source, x, y, metric, hideEmpty })
       .then((r) => {
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setData(r);
           setErr('');
-        } else setErr(r.message || 'Çapraz tablo alınamadı.');
+        } else {
+          setErr(r.message || 'Çapraz tablo alınamadı.');
+        }
       })
       .catch((e) => alive && setErr(e instanceof Error ? e.message : String(e)))
       .finally(() => alive && setLoadedKey(reqKey));
@@ -471,8 +501,8 @@ function Pivot({ source, sum }: { source: string; sum: EnvanterSummary }) {
               ys.map((r) => [
                 r.value,
                 ...xs.map((c) => data.cells[c.value + SEP + r.value] ?? 0),
-                r.count,
-              ]),
+                r.count
+              ])
             )
           }
         />
@@ -534,7 +564,7 @@ function Pivot({ source, sum }: { source: string; sum: EnvanterSummary }) {
             checked={hideEmpty}
             onChange={(e) => setHideEmpty(e.target.checked)}
           />
-          Boş satırı gizle
+          <span>Boş satırı gizle</span>
         </label>
         {loading && <span className="text-[11px] text-[var(--text-muted)]">yükleniyor…</span>}
       </div>
@@ -633,7 +663,7 @@ function Section({
   title,
   note,
   right,
-  children,
+  children
 }: {
   title: string;
   note?: string;

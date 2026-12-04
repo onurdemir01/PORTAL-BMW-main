@@ -31,15 +31,15 @@ const SMART_RESPONSE_MAX_BYTES = 4 * 1024 * 1024;
 
 function buildSmartDispatcher(targetUrl) {
   const cfg = getConfig();
-  const { Agent, ProxyAgent } = require('undici');
+  const { agent, proxyAgent } = require('../util/undici-h1.cjs');
   const target = new URL(targetUrl);
   const { ca } = buildCombinedCa();
   const tlsOpts = { ca, rejectUnauthorized: true, servername: target.hostname };
   if (cfg.proxyUrl) {
     console.log(`[Smart] Proxy uzerinden baglanilacak: ${cfg.proxyUrl} -> ${target.hostname}`);
-    return new ProxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
+    return proxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
   }
-  return new Agent({ connect: tlsOpts });
+  return agent({ connect: tlsOpts });
 }
 
 async function post(path, body, extraHeaders) {
@@ -65,11 +65,11 @@ async function post(path, body, extraHeaders) {
         authorization: `Basic ${auth}`,
         'content-type': 'application/json;charset=UTF-8',
         ...(cfg.requestToken ? { 'rff-request-token': cfg.requestToken } : {}),
-        ...extraHeaders,
+        ...extraHeaders
       },
       body: JSON.stringify(body),
       headersTimeout: 20_000,
-      bodyTimeout: 20_000,
+      bodyTimeout: 20_000
     });
     statusCode = result.statusCode;
     // SINIRLI OKUMA: `.text()` govdenin TAMAMINI bellege alir ve uzunluga
@@ -77,7 +77,7 @@ async function post(path, body, extraHeaders) {
     // Bir Smart bileti yaniti birkac KB'dir.
     text = await readBodyLimited(result.body, {
       maxBytes: SMART_RESPONSE_MAX_BYTES,
-      label: 'Smart API',
+      label: 'Smart API'
     });
   } catch (err) {
     // Tani icin: node surumu + kurulu undici surumu + TAM stack (sadece mesaj degil) —
@@ -98,13 +98,15 @@ async function post(path, body, extraHeaders) {
       causeMessage: err.cause?.message || null,
       causeCode: err.cause?.code || null,
       stack: err.stack,
-      causeStack: err.cause?.stack || null,
+      causeStack: err.cause?.stack || null
     });
     throw err;
   } finally {
     // Her cagrida taze dispatcher yaratiliyor (config canli — admin panelinden
     // degisebilir) — havuzu acik birakmamak icin kapatilir.
-    if (dispatcher) dispatcher.close().catch(() => {});
+    if (dispatcher) {
+      dispatcher.close().catch(() => {});
+    }
   }
   let parsed;
   try {
@@ -115,7 +117,7 @@ async function post(path, body, extraHeaders) {
   if (statusCode < 200 || statusCode >= 300) {
     throw Object.assign(
       new Error(`Smart API hata verdi (HTTP ${statusCode}): ${text.slice(0, 300)}`),
-      { status: 502 },
+      { status: 502 }
     );
   }
   return parsed;
@@ -141,9 +143,9 @@ async function createTicket({ flowKey, username, domain, metadata, integrationKe
   if (!isConfigured()) {
     throw Object.assign(
       new Error(
-        'Smart entegrasyonu yapılandırılmamış (SMART_API_URL/SMART_API_USERNAME/SMART_API_PASSWORD eksik).',
+        'Smart entegrasyonu yapılandırılmamış (SMART_API_URL/SMART_API_USERNAME/SMART_API_PASSWORD eksik).'
       ),
-      { status: 503 },
+      { status: 503 }
     );
   }
   const cfg = getConfig();
@@ -151,9 +153,9 @@ async function createTicket({ flowKey, username, domain, metadata, integrationKe
   if (!loginDomain) {
     throw Object.assign(
       new Error(
-        "Smart login domain'i tanımlı değil (SMART_DOMAIN ya da kurum ayarı smart.domain); talep açılmadı.",
+        "Smart login domain'i tanımlı değil (SMART_DOMAIN ya da kurum ayarı smart.domain); talep açılmadı."
       ),
-      { status: 503 },
+      { status: 503 }
     );
   }
   const body = {
@@ -164,9 +166,9 @@ async function createTicket({ flowKey, username, domain, metadata, integrationKe
     metadataData: {
       metadatas: Object.entries(metadata || {}).map(([key, value]) => ({
         key,
-        value: String(value),
-      })),
-    },
+        value: String(value)
+      }))
+    }
   };
   // Tani logu: hangi metadata anahtar/degerinin GERCEKTEN Smart'a gittigini goster -
   // "alanlar bombos geldi" gibi sikayetlerde kod dogru render etmis mi yoksa sunucu
@@ -181,18 +183,18 @@ async function createTicket({ flowKey, username, domain, metadata, integrationKe
     JSON.stringify(
       (body.metadataData.metadatas || []).map((m) => ({
         key: m.key,
-        value: String(m.value ?? '').length > 0 ? `<dolu:${String(m.value).length}>` : '<bos>',
-      })),
-    ),
+        value: String(m.value ?? '').length > 0 ? `<dolu:${String(m.value).length}>` : '<bos>'
+      }))
+    )
   );
   const result = await post(
     cfg.createTicketPath,
     body,
-    integrationKey ? { 'rff-request-token': integrationKey } : undefined,
+    integrationKey ? { 'rff-request-token': integrationKey } : undefined
   );
   console.log(
     `[Smart] createTicket yaniti (flowKey=${flowKey}):`,
-    JSON.stringify(result).slice(0, 1000),
+    JSON.stringify(result).slice(0, 1000)
   );
   const resultCode = String(result?.result?.resultCode ?? '');
   if (resultCode !== '1000') {
@@ -203,13 +205,13 @@ async function createTicket({ flowKey, username, domain, metadata, integrationKe
   if (!ticketId) {
     throw Object.assign(
       new Error(`Smart yanıtında wfInstanceId bulunamadı: ${JSON.stringify(result).slice(0, 300)}`),
-      { status: 502 },
+      { status: 502 }
     );
   }
   return {
     ticketId: String(ticketId),
     stateInstanceId: result?.result?.stateInstanceId ?? null,
-    raw: result,
+    raw: result
   };
 }
 
@@ -228,9 +230,9 @@ async function getFlowMetadata(flowName) {
   if (resultCode !== '1000') {
     throw Object.assign(
       new Error(
-        `Smart metadata sorgusu başarısız: ${result?.result?.resultMessage || 'resultCode=' + (resultCode || 'yok')}`,
+        `Smart metadata sorgusu başarısız: ${result?.result?.resultMessage || 'resultCode=' + (resultCode || 'yok')}`
       ),
-      { status: 502 },
+      { status: 502 }
     );
   }
   return result?.result?.result || [];
@@ -251,9 +253,9 @@ async function checkTicketStatus(ticketId) {
   if (!isConfigured()) {
     throw Object.assign(
       new Error(
-        'Smart entegrasyonu yapılandırılmamış (SMART_API_URL/SMART_API_USERNAME/SMART_API_PASSWORD eksik).',
+        'Smart entegrasyonu yapılandırılmamış (SMART_API_URL/SMART_API_USERNAME/SMART_API_PASSWORD eksik).'
       ),
-      { status: 503 },
+      { status: 503 }
     );
   }
   const result = await post(getConfig().checkTicketPath, { wfInstanceId: Number(ticketId) });
@@ -261,7 +263,7 @@ async function checkTicketStatus(ticketId) {
   if (resultCode !== '1000') {
     throw Object.assign(
       new Error(`Smart durum sorgusu başarısız: resultCode=${resultCode || 'yok'}`),
-      { status: 502 },
+      { status: 502 }
     );
   }
   const statusCode = String(result?.result?.statusCode ?? '');
@@ -271,7 +273,7 @@ async function checkTicketStatus(ticketId) {
     rejected: statusCode === '2000',
     stateName: statusName,
     statusCode,
-    raw: result,
+    raw: result
   };
 }
 

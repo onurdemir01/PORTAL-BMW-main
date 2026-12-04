@@ -23,16 +23,16 @@ test('IG1 denetim `detail` ayristiricisi IKI bicimi de cozuyor', () => {
   // Bicim `server/logx/v2/index.cjs` tarafindan YAZILIR ve sabittir.
   assert.deepEqual(gaps.parseManualDetail('v2_legacy_manual_app', 'app=ODEME jobId=12'), {
     app: 'ODEME',
-    hosts: [],
+    hosts: []
   });
   assert.deepEqual(
     gaps.parseManualDetail('v2_legacy_manual_host', 'app=ODEME hosts=ORA01,ORA02 jobId=12'),
-    { app: 'ODEME', hosts: ['ORA01', 'ORA02'] },
+    { app: 'ODEME', hosts: ['ORA01', 'ORA02'] }
   );
   // Tek sunucu da liste olarak cozulmeli.
   assert.deepEqual(gaps.parseManualDetail('v2_legacy_manual_host', 'app=X hosts=ORA01 jobId=1'), {
     app: 'X',
-    hosts: ['ORA01'],
+    hosts: ['ORA01']
   });
   // Cozulemeyen satir SESSIZCE ATLANIR — uydurma bir ad uretmekten iyidir.
   assert.equal(gaps.parseManualDetail('v2_legacy_manual_host', 'jobId=12'), null);
@@ -46,49 +46,49 @@ test('IG2 envanter OKUNAMAZSA sonuc "hala_yok" DEGIL "kontrol_edilemedi"', async
     },
     resolveHostsForApp: async () => {
       throw new Error('DB kapali');
-    },
+    }
   };
   assert.equal(
     await gaps.resolveStatus({ kind: 'app', name: 'ODEME', app: 'ODEME' }, patlayan),
-    'kontrol_edilemedi',
+    'kontrol_edilemedi'
   );
   assert.equal(
     await gaps.resolveStatus({ kind: 'host', name: 'ORA01', app: 'ODEME' }, patlayan),
-    'kontrol_edilemedi',
+    'kontrol_edilemedi'
   );
 
   // SNAPSHOT DA BIR CEVAP DEGIL: `fallbackMode` envanterin SON BILINEN halidir.
   // Ondan "hala yok" sonucu cikarmak, bayat veriyi kanit saymaktir.
   const snapshot = {
     searchApps: async () => ({ apps: [], fallbackMode: true }),
-    resolveHostsForApp: async () => [],
+    resolveHostsForApp: async () => []
   };
   assert.equal(
     await gaps.resolveStatus({ kind: 'app', name: 'ODEME', app: 'ODEME' }, snapshot),
-    'kontrol_edilemedi',
+    'kontrol_edilemedi'
   );
 });
 
 test('IG3 envanter OKUNDUYSA iki hal de dogru ayirt ediliyor', async () => {
   const canli = {
     searchApps: async (q) => ({ apps: q === 'VAR' ? ['VAR'] : [], fallbackMode: false }),
-    resolveHostsForApp: async (app) => (app === 'VARAPP' ? ['ORA01'] : []),
+    resolveHostsForApp: async (app) => (app === 'VARAPP' ? ['ORA01'] : [])
   };
   assert.equal(
     await gaps.resolveStatus({ kind: 'app', name: 'VAR', app: 'VAR' }, canli),
-    'envantere_girdi',
+    'envantere_girdi'
   );
   assert.equal(
     await gaps.resolveStatus({ kind: 'app', name: 'YOK', app: 'YOK' }, canli),
-    'hala_yok',
+    'hala_yok'
   );
   assert.equal(
     await gaps.resolveStatus({ kind: 'host', name: 'ORA01', app: 'VARAPP' }, canli),
-    'envantere_girdi',
+    'envantere_girdi'
   );
   assert.equal(
     await gaps.resolveStatus({ kind: 'host', name: 'ORA09', app: 'VARAPP' }, canli),
-    'hala_yok',
+    'hala_yok'
   );
 });
 
@@ -98,20 +98,20 @@ test('IG4 toplama: ayni ad tekrarlarinda sayac/ilk-son gorulme dogru', () => {
       username: 'a',
       action: 'v2_legacy_manual_app',
       detail: 'app=ODEME jobId=1',
-      created_at: '2026-09-01T10:00:00Z',
+      created_at: '2026-09-01T10:00:00Z'
     },
     {
       username: 'b',
       action: 'v2_legacy_manual_app',
       detail: 'app=odeme jobId=2',
-      created_at: '2026-09-05T10:00:00Z',
+      created_at: '2026-09-05T10:00:00Z'
     },
     {
       username: 'a',
       action: 'v2_legacy_manual_host',
       detail: 'app=ODEME hosts=ORA01,ORA02 jobId=3',
-      created_at: '2026-09-03T10:00:00Z',
-    },
+      created_at: '2026-09-03T10:00:00Z'
+    }
   ];
   const out = gaps.aggregate(rows);
   const app = out.find((r) => r.kind === 'app');
@@ -139,8 +139,9 @@ test('IG5 uc ADMIN-ONLY', () => {
   let depth = 0;
   let end = -1;
   for (let k = src.indexOf('(', callStart); k < src.length; k++) {
-    if (src[k] === '(') depth++;
-    else if (src[k] === ')' && --depth === 0) {
+    if (src[k] === '(') {
+      depth++;
+    } else if (src[k] === ')' && --depth === 0) {
       end = k;
       break;
     }
@@ -150,14 +151,14 @@ test('IG5 uc ADMIN-ONLY', () => {
     args,
     /requireAdmin/,
     'envanter bosluklari ucu ADMIN-ONLY degil — elle girilen adlar ve onlari giren ' +
-      'kullanicilar herkese acilir',
+      'kullanicilar herkese acilir'
   );
 });
 
 test('IG6 ekran uc hali AYRI AYRI gosteriyor (bilinmezlik eksiklik gibi sunulmuyor)', () => {
   const ui = fs.readFileSync(
     path.join(ROOT, 'src/components/admin/tabs/InventoryGapsTab.tsx'),
-    'utf8',
+    'utf8'
   );
   for (const s of ['hala_yok', 'envantere_girdi', 'kontrol_edilemedi']) {
     assert.match(ui, new RegExp(s), `${s} hali ekranda ele alinmamis`);
@@ -167,7 +168,7 @@ test('IG6 ekran uc hali AYRI AYRI gosteriyor (bilinmezlik eksiklik gibi sunulmuy
   assert.match(
     flat,
     /eksik olmayabilir/i,
-    'ekran "kontrol edilemedi"nin bir EKSIKLIK OLMADIGINI soylemiyor',
+    'ekran "kontrol edilemedi"nin bir EKSIKLIK OLMADIGINI soylemiyor'
   );
   // SAYACLAR SUZGECTEN BAGIMSIZ OLMALI: suzgec acikken "3 eksik" yazmasi, suzgecin
   // gizlediklerini yok saymak olurdu.
@@ -180,8 +181,9 @@ test('IG6 ekran uc hali AYRI AYRI gosteriyor (bilinmezlik eksiklik gibi sunulmuy
   let depth = 0;
   let end = -1;
   for (let x = ui.indexOf('(', k); x < ui.length; x++) {
-    if (ui[x] === '(') depth++;
-    else if (ui[x] === ')' && --depth === 0) {
+    if (ui[x] === '(') {
+      depth++;
+    } else if (ui[x] === ')' && --depth === 0) {
       end = x;
       break;
     }
@@ -191,6 +193,6 @@ test('IG6 ekran uc hali AYRI AYRI gosteriyor (bilinmezlik eksiklik gibi sunulmuy
   assert.doesNotMatch(
     sayacBody,
     /\bgorunen\b/,
-    'sayaclar SUZGECLENMIS listeden turetiliyor — suzgec acikken yanlis sayi gosterir',
+    'sayaclar SUZGECLENMIS listeden turetiliyor — suzgec acikken yanlis sayi gosterir'
   );
 });

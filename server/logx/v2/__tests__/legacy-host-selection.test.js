@@ -25,8 +25,8 @@ function fakePool(hosts) {
       input() {
         return this;
       },
-      query: async () => ({ recordset: hosts.map((h) => ({ host: h })) }),
-    }),
+      query: async () => ({ recordset: hosts.map((h) => ({ host: h })) })
+    })
   };
 }
 
@@ -62,7 +62,7 @@ test('envanterde OLMAYAN sunucu REDDEDILIR (istemciye guvenilmez)', async () => 
   await withStubs(['ORCJAP01'], async (launched) => {
     await assert.rejects(
       () => legacy.discover(REQUEST, 'APP1', ['ORCJAP01', 'BASKA-UYGULAMANIN-SUNUCUSU']),
-      (e) => e.status === 400 && /ait değil/.test(e.message),
+      (e) => e.status === 400 && /ait değil/.test(e.message)
     );
     assert.equal(launched.length, 0, 'doğrulama başarısızsa job HIC baslamamali');
   });
@@ -83,14 +83,14 @@ test('listHostsForApp(): sunucu seçim ekranı için env/sürüm/durum da döner
         return this;
       },
       query: async () => ({
-        recordset: [{ host: 'ORCJAP01', env: 'PROD', jboss_version: 'EAP7', status: 'running' }],
-      }),
-    }),
+        recordset: [{ host: 'ORCJAP01', env: 'PROD', jboss_version: 'EAP7', status: 'running' }]
+      })
+    })
   });
   try {
     const rows = await legacy.listHostsForApp('APP1');
     assert.deepEqual(rows, [
-      { host: 'ORCJAP01', env: 'PROD', jbossVersion: 'EAP7', status: 'running' },
+      { host: 'ORCJAP01', env: 'PROD', jbossVersion: 'EAP7', status: 'running' }
     ]);
   } finally {
     inventoryDb.getPool = oldPool;
@@ -110,7 +110,7 @@ test('EG1 KAPI GEVSEMEDI: bayrak YOKSA envanter disi host hala REDDEDILIR', asyn
   await withStubs(['ORCJAP01'], async (launched) => {
     await assert.rejects(
       () => legacy.discover(REQUEST, 'APP1', ['ORCJAP01', 'ELLE-YAZILAN']),
-      (e) => e.status === 400 && /ait değil/.test(e.message),
+      (e) => e.status === 400 && /ait değil/.test(e.message)
     );
     assert.equal(launched.length, 0, 'dogrulama basarisizsa job HIC baslamamali');
   });
@@ -119,7 +119,7 @@ test('EG1 KAPI GEVSEMEDI: bayrak YOKSA envanter disi host hala REDDEDILIR', asyn
 test('EG2 bayrak VARSA envanter disi host kabul edilir ve AYRICA raporlanir', async () => {
   await withStubs(['ORCJAP01'], async (launched) => {
     const r = await legacy.discover(REQUEST, 'APP1', ['ORCJAP01', 'yeni-sunucu-01'], {
-      allowManual: true,
+      allowManual: true
     });
     assert.equal(launched.length, 1, 'job baslamali');
     assert.equal(launched[0].vars.target_hosts, 'ORCJAP01,YENI-SUNUCU-01');
@@ -131,7 +131,7 @@ test('EG2 bayrak VARSA envanter disi host kabul edilir ve AYRICA raporlanir', as
 test('EG3 envanterdeki host `manualHosts`a GIRMEZ (gurultu uretmesin)', async () => {
   await withStubs(['ORCJAP01', 'ORCJAP02'], async () => {
     const r = await legacy.discover(REQUEST, 'APP1', ['ORCJAP01', 'ORCJAP02'], {
-      allowManual: true,
+      allowManual: true
     });
     assert.deepEqual(r.manualHosts, [], 'envanterdeki hostlar elle girilmis sayiliyor');
   });
@@ -146,14 +146,14 @@ test('EG4 BICIM KAPISI: kabuk metakarakterli ad bayrakla bile REDDEDILIR', async
     "host' OR 1=1 --",
     'bosluklu ad',
     'host|pipe',
-    'host&arka',
+    'host&arka'
   ];
   for (const bad of kotu) {
     await withStubs(['ORCJAP01'], async (launched) => {
       await assert.rejects(
         () => legacy.discover(REQUEST, 'APP1', ['ORCJAP01', bad], { allowManual: true }),
         (e) => e.status === 400 && e.code === 'manual_host_format',
-        `bicim kapisi gecirdi: ${bad}`,
+        `bicim kapisi gecirdi: ${bad}`
       );
       assert.equal(launched.length, 0, `job baslamamaliydi: ${bad}`);
     });
@@ -192,7 +192,7 @@ async function captureRequestWrites(hosts, fn) {
 
 test('EG7 elle girilen sunucular ISTEK KAYDINA yazilir (sonradan gorulebilsin)', async () => {
   const writes = await captureRequestWrites(['ORCJAP01'], () =>
-    legacy.discover(REQUEST, 'APP1', ['ORCJAP01', 'ELLE01'], { allowManual: true }),
+    legacy.discover(REQUEST, 'APP1', ['ORCJAP01', 'ELLE01'], { allowManual: true })
   );
   const withInput = writes.find((w) => w && w.input);
   assert.ok(withInput, 'istek kaydi guncellenmedi');
@@ -201,13 +201,13 @@ test('EG7 elle girilen sunucular ISTEK KAYDINA yazilir (sonradan gorulebilsin)',
 
 test('EG8 elle giris YOKSA `manualHosts` kayda HIC yazilmaz', async () => {
   const writes = await captureRequestWrites(['ORCJAP01'], () =>
-    legacy.discover(REQUEST, 'APP1', ['ORCJAP01'], { allowManual: true }),
+    legacy.discover(REQUEST, 'APP1', ['ORCJAP01'], { allowManual: true })
   );
   const withInput = writes.find((w) => w && w.input);
   assert.ok(withInput);
   assert.ok(
     !('manualHosts' in withInput.input),
-    'elle giris yokken bos alan yaziliyor — kayit gurultusu',
+    'elle giris yokken bos alan yaziliyor — kayit gurultusu'
   );
 });
 
@@ -231,7 +231,7 @@ test('EG9 route `allowManual` bayragini ACIKCA okuyor (varsayilan KAPALI)', () =
   assert.match(
     ROUTE_SRC,
     /const allowManual = req\.body\?\.allowManual === true;/,
-    'bayrak okunmuyor — elle giris ya hic calismaz ya da her zaman acik olur',
+    'bayrak okunmuyor — elle giris ya hic calismaz ya da her zaman acik olur'
   );
   // BICIM DEGIL KURAL. Onceki desen cagriyi TEK SATIR halinde ariyordu; prettier
   // cagriyi cok satira bolunce bekci, bayrak DOGRU sekilde gecirilirken kirmizi
@@ -249,7 +249,7 @@ test('EG10 elle girilen sunucular DENETIM KAYDINA yaziliyor', () => {
   assert.match(
     ROUTE_SRC,
     /if \(manualHosts\.length\) \{[\s\S]{0,200}audit[\s\S]{0,200}v2_legacy_manual_host/,
-    'elle giris denetim kaydina yazilmiyor',
+    'elle giris denetim kaydina yazilmiyor'
   );
 });
 
@@ -277,14 +277,14 @@ test('EG16 uygulama adi icin BICIM kapisi var', () => {
   assert.match(
     LEGACY_SRC,
     /SAFE_MANUAL_APP_RE\s*=/,
-    "uygulama adi icin bicim kapisi yok — serbest metin dogrudan extra_vars'a gider",
+    "uygulama adi icin bicim kapisi yok — serbest metin dogrudan extra_vars'a gider"
   );
   // Kapi GERCEKTEN uygulanmali; tanimlayip kullanmamak tam da kacirilan sey olurdu.
   const fn = LEGACY_SRC.slice(LEGACY_SRC.indexOf('async function discover('));
   assert.match(
     fn.slice(0, 2000),
     /SAFE_MANUAL_APP_RE\.test\(/,
-    'bicim kapisi tanimli ama `discover` icinde UYGULANMIYOR',
+    'bicim kapisi tanimli ama `discover` icinde UYGULANMIYOR'
   );
 });
 
@@ -293,7 +293,7 @@ test('EG17 bos uygulama adi reddedilir', () => {
   assert.match(
     fn.slice(0, 2000),
     /Uygulama adı zorunlu/,
-    'bos ad kontrolu yok — is adsiz baslar ve playbook bos `app_name` ile calisir',
+    'bos ad kontrolu yok — is adsiz baslar ve playbook bos `app_name` ile calisir'
   );
 });
 
@@ -306,7 +306,7 @@ test('EG18 "envanterde var mi" olcutu HOST SAYISI degil', () => {
   assert.doesNotMatch(
     window,
     /appInInventory\s*=\s*inventoryHosts\.length/,
-    'envanterde varlik HOST SAYISINDAN turetiliyor — yanlis olcut',
+    'envanterde varlik HOST SAYISINDAN turetiliyor — yanlis olcut'
   );
 });
 
@@ -318,7 +318,7 @@ test('EG19 envanter OKUNAMAZSA "elle girildi" diye ISARETLENMEZ', () => {
   assert.match(
     catchBlock,
     /catch\s*\{[\s\S]{0,400}appInInventory\s*=\s*true/,
-    'envanter okunamayinca is "elle girilmis" sayiliyor — denetim kaydi guvenilmez olur',
+    'envanter okunamayinca is "elle girilmis" sayiliyor — denetim kaydi guvenilmez olur'
   );
 });
 
@@ -326,13 +326,13 @@ test('EG20 elle girilen UYGULAMA da denetim kaydina yazilir', () => {
   assert.match(
     ROUTE_SRC,
     /v2_legacy_manual_app/,
-    'elle girilen uygulama adi denetime yazilmiyor — "bu is hangi ada gitti" cevapsiz kalir',
+    'elle girilen uygulama adi denetime yazilmiyor — "bu is hangi ada gitti" cevapsiz kalir'
   );
   // Kosula bagli olmali: her is "elle girilmis" diye yazilmamali.
   const flat = ROUTE_SRC.replace(/\s+/g, ' ');
   assert.match(
     flat,
     /if \(manualApp\)/,
-    'denetim kaydi kosulsuz yaziliyor — envanterden secilen adlar da "elle" gorunur',
+    'denetim kaydi kosulsuz yaziliyor — envanterden secilen adlar da "elle" gorunur'
   );
 });

@@ -21,7 +21,7 @@ const plat = (ek: Record<string, unknown> = {}) => ({
   flowKey: '',
   metadataFields: '',
   integrationKeySet: false,
-  ...ek,
+  ...ek
 });
 const yapilandirma = (ek: Record<string, unknown> = {}) => ({
   ok: true,
@@ -29,23 +29,25 @@ const yapilandirma = (ek: Record<string, unknown> = {}) => ({
     legacy: plat({
       flowKey: 'OPSX_JBOSS',
       metadataFields: 'KONU: {{templateName}}',
-      integrationKeySet: true,
+      integrationKeySet: true
     }),
     was: plat({ enabled: false }),
-    openshift: plat(),
+    openshift: plat()
   },
   envFallback: {
     legacy: { flowKeySet: false, envName: 'OPSX_SMART_FLOW_KEY_LEGACY' },
     was: { flowKeySet: false, envName: 'OPSX_SMART_FLOW_KEY_WAS' },
-    openshift: { flowKeySet: true, envName: 'OPSX_SMART_FLOW_KEY_OCP' },
+    openshift: { flowKeySet: true, envName: 'OPSX_SMART_FLOW_KEY_OCP' }
   },
   integrationEnvSet: true,
   metadataEnvSet: true,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
-  for (const f of [...Object.values(opsx), ...Object.values(ans)]) f.mockReset();
+  for (const f of [...Object.values(opsx), ...Object.values(ans)]) {
+    f.mockReset();
+  }
   toast.error.mockReset();
   toast.success.mockReset();
 });
@@ -70,7 +72,7 @@ describe('OpsXSmartConfigModal', () => {
     expect(rozet(/WAS/)).toBe('Smart onayı KAPALI — production işlem onaysız çalışır');
     expect(rozet(/OpenShift/)).toBe('Smart onayı etkin, Flow Key tanımlı');
     expect(
-      screen.getByPlaceholderText('Tanımlı — değiştirmek için yeni değeri yazın'),
+      screen.getByPlaceholderText('Tanımlı — değiştirmek için yeni değeri yazın')
     ).toBeTruthy();
 
     fireEvent.click(sekme(/WAS/));
@@ -94,7 +96,7 @@ describe('OpsXSmartConfigModal', () => {
       .mockResolvedValueOnce({ ok: false, message: 'Flow bulunamadi' })
       .mockResolvedValueOnce({
         ok: true,
-        fields: [{ Name: 'KONU', ElementName: 'KONU', Type: 'Text', IsRequired: true }],
+        fields: [{ Name: 'KONU', ElementName: 'KONU', Type: 'Text', IsRequired: true }]
       });
     render(<OpsXSmartConfigModal open onClose={vi.fn()} />);
     await screen.findByDisplayValue('OPSX_JBOSS');
@@ -111,7 +113,7 @@ describe('OpsXSmartConfigModal', () => {
     // Flow Key bosken alan getirilemez.
     fireEvent.change(screen.getByLabelText('Smart Flow Key'), { target: { value: '  ' } });
     expect(
-      (screen.getByRole('button', { name: 'Alanları Getir' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: 'Alanları Getir' }) as HTMLButtonElement).disabled
     ).toBe(true);
   });
 
@@ -125,8 +127,8 @@ describe('OpsXSmartConfigModal', () => {
     await screen.findByDisplayValue('OPSX_JBOSS');
     fireEvent.change(screen.getByDisplayValue(/env: prod/), {
       target: {
-        value: 'env: prod\n# not: yorum satiri\nbozuk satir\n:degersiz\noperation: restart',
-      },
+        value: 'env: prod\n# not: yorum satiri\nbozuk satir\n:degersiz\noperation: restart'
+      }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Önizle' }));
     expect(await screen.findByText('OpsX: Legacy (JBoss)')).toBeTruthy();
@@ -136,8 +138,8 @@ describe('OpsXSmartConfigModal', () => {
         metadataFields: 'KONU: {{templateName}}',
         extraVars: { env: 'prod', operation: 'restart' },
         templateName: 'OpsX: Legacy (JBoss)',
-        opsx: expect.objectContaining({ platform: 'legacy', uygulama: 'ORNEKUYGULAMA' }),
-      }),
+        opsx: expect.objectContaining({ platform: 'legacy', uygulama: 'ORNEKUYGULAMA' })
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Önizle' }));
     expect(await screen.findByText(/hiç alan yok/)).toBeTruthy();
@@ -145,7 +147,7 @@ describe('OpsXSmartConfigModal', () => {
     expect(await screen.findByText('Sablon hatasi')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Metadata Eşlemesi'), { target: { value: '' } });
     expect((screen.getByRole('button', { name: 'Önizle' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
   });
 
@@ -160,26 +162,26 @@ describe('OpsXSmartConfigModal', () => {
     await screen.findByDisplayValue('OPSX_JBOSS');
     fireEvent.change(screen.getByLabelText('Smart Flow Key'), { target: { value: ' OPSX_YENI ' } });
     fireEvent.change(screen.getByLabelText('Integration Key (opsiyonel)'), {
-      target: { value: ' anahtar ' },
+      target: { value: ' anahtar ' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Smart onay yapılandırması kaydedildi.'),
+      expect(toast.success).toHaveBeenCalledWith('Smart onay yapılandırması kaydedildi.')
     );
     expect(opsx.saveSmartConfig.mock.calls[0][0]).toEqual({
       legacy: {
         enabled: true,
         flowKey: 'OPSX_YENI',
         metadataFields: 'KONU: {{templateName}}',
-        integrationKey: 'anahtar',
+        integrationKey: 'anahtar'
       },
       was: { enabled: false, flowKey: '', metadataFields: '', integrationKey: '' },
-      openshift: { enabled: true, flowKey: '', metadataFields: '', integrationKey: '' },
+      openshift: { enabled: true, flowKey: '', metadataFields: '', integrationKey: '' }
     });
     expect(opsx.getSmartConfig).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('legacy.flowKey')),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('legacy.flowKey'))
     );
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Yetki yok'));

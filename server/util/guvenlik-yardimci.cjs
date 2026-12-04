@@ -31,19 +31,29 @@ function resolveTrustProxy(raw, opts = {}) {
   const isProd =
     typeof opts.isProd === 'boolean' ? opts.isProd : process.env.NODE_ENV === 'production';
   const s = String(raw ?? '').trim();
-  if (!s) return { deger: isProd ? 1 : 'loopback' };
+  if (!s) {
+    return { deger: isProd ? 1 : 'loopback' };
+  }
   const low = s.toLowerCase();
-  if (low === 'true') return { deger: true };
-  if (low === 'false') return { deger: false };
+  if (low === 'true') {
+    return { deger: true };
+  }
+  if (low === 'false') {
+    return { deger: false };
+  }
   if (/^\d+$/.test(s)) {
     const hops = Number(s);
-    if (Number.isInteger(hops) && hops >= 0 && hops <= 16) return { deger: hops };
+    if (Number.isInteger(hops) && hops >= 0 && hops <= 16) {
+      return { deger: hops };
+    }
   }
   const tokens = s
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
-  if (!tokens.length) return { deger: isProd ? 1 : 'loopback' };
+  if (!tokens.length) {
+    return { deger: isProd ? 1 : 'loopback' };
+  }
   return { deger: tokens.length === 1 ? tokens[0] : tokens.join(', ') };
 }
 
@@ -60,7 +70,7 @@ function formatGlobalError(err, opts = {}) {
   const body = {
     ok: false,
     error: 'Sunucu hatas\u0131',
-    correlationId,
+    correlationId
   };
   if (!isProd && err?.message) {
     body.detail = String(err.message);
@@ -72,7 +82,9 @@ function globalErrorMiddleware(opts = {}) {
   return function bmwGlobalErrorMw(err, req, res, next) {
     const { status, body, correlationId } = formatGlobalError(err, opts);
     console.error(`[Server] [${correlationId}] ${req.method} ${req.originalUrl} hata:`, err);
-    if (res.headersSent) return next(err);
+    if (res.headersSent) {
+      return next(err);
+    }
     return res.status(status).json(body);
   };
 }
@@ -80,5 +92,5 @@ function globalErrorMiddleware(opts = {}) {
 module.exports = {
   resolveTrustProxy,
   formatGlobalError,
-  globalErrorMiddleware,
+  globalErrorMiddleware
 };

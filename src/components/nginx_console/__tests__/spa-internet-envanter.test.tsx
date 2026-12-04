@@ -24,8 +24,8 @@ const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const HOSTLAR = ['ORNGXP40', 'ORNGXP41'];
@@ -36,7 +36,7 @@ const hucre = (o: Partial<NcServisHucre> = {}): NcServisHucre => ({
   paket: 'var',
   version: '1.0.0-1-prod',
   versionZamani: null,
-  ...o,
+  ...o
 });
 const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => {
   const [ns, app] = o.key.split('/');
@@ -59,7 +59,7 @@ const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => 
       eslesme: 'dogrudan',
       namespace: ns,
       bayat: false,
-      okumaZamani: null,
+      okumaZamani: null
     },
     uygunluk: 'uygun',
     uygunlukSebep: null,
@@ -67,10 +67,10 @@ const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => 
     cors: {
       durum: 'liste',
       origins: ['a\\.ornek\\.invalid', 'b\\.ornek\\.invalid'],
-      olculemeyen: [],
+      olculemeyen: []
     },
     noCache: { durum: 'var', dosyalar: ['main'], olculemeyen: [] },
-    ...o,
+    ...o
   };
 };
 
@@ -79,16 +79,16 @@ const FARKLI = satir({
   key: 'ns-prod/app-b',
   hucreler: {
     ORNGXP40: hucre({ location: '/app-b/, /app-b2/', imza: 'b' }),
-    ORNGXP41: hucre({ location: '/app-b/, /app-b2/', imza: 'b', version: '0.9.0-1-prod' }),
+    ORNGXP41: hucre({ location: '/app-b/, /app-b2/', imza: 'b', version: '0.9.0-1-prod' })
   },
   surumDurumu: 'farkli',
   fark: ['version'],
   varyantlar: [
     { version: '1.0.0-1-prod', hosts: ['ORNGXP40'] },
-    { version: '0.9.0-1-prod', hosts: ['ORNGXP41'] },
+    { version: '0.9.0-1-prod', hosts: ['ORNGXP41'] }
   ],
   cors: { durum: 'tum', origins: [], olculemeyen: [] },
-  noCache: { durum: 'yok', olculemeyen: [] },
+  noCache: { durum: 'yok', olculemeyen: [] }
 });
 const OLCULEMEDI = satir({
   key: 'ns-prod/app-c',
@@ -98,14 +98,14 @@ const OLCULEMEDI = satir({
       tanim: 'olculemedi',
       paket: 'olculemedi',
       version: null,
-      location: undefined,
-    }),
+      location: undefined
+    })
   },
   tanimDurumu: 'olculemedi',
   surumDurumu: 'olculemedi',
   varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }],
   cors: { durum: 'olculemedi', olculemeyen: ['ORNGXP41'] },
-  noCache: { durum: 'olculemedi', olculemeyen: ['ORNGXP41'] },
+  noCache: { durum: 'olculemedi', olculemeyen: ['ORNGXP41'] }
 });
 
 const sunucu = (host: string, durum = 'olculdu', neden: string | null = null) => ({
@@ -114,7 +114,7 @@ const sunucu = (host: string, durum = 'olculdu', neden: string | null = null) =>
   neden,
   seenAt: null,
   servisler: [],
-  kirikInclude: [],
+  kirikInclude: []
 });
 const servis = (ad: string, uygulamalar: NcServisSatiri[]) => ({
   servis: ad,
@@ -126,9 +126,9 @@ const servis = (ad: string, uygulamalar: NcServisSatiri[]) => ({
     tanimFarkli: 0,
     surumFarkli: 0,
     ndIhlal: 0,
-    ndBilinmiyor: 0,
+    ndBilinmiyor: 0
   },
-  uygulamalar,
+  uygulamalar
 });
 const SERVIS_YANITI = {
   ok: true,
@@ -143,8 +143,8 @@ const SERVIS_YANITI = {
       uyarilar: [],
       servisler: [
         servis('ORNEK', [ESIT, FARKLI, OLCULEMEDI]),
-        servis('@host', [satir({ key: 'h-prod/app-h' })]),
-      ],
+        servis('@host', [satir({ key: 'h-prod/app-h' })])
+      ]
     },
     {
       id: 'nonglomo',
@@ -152,7 +152,7 @@ const SERVIS_YANITI = {
       hosts: [],
       sunucular: [],
       uyarilar: [],
-      servisler: [],
+      servisler: []
     },
     {
       id: 'intranet',
@@ -160,16 +160,16 @@ const SERVIS_YANITI = {
       hosts: ['ORNGXP50'],
       sunucular: [],
       uyarilar: [],
-      servisler: [servis('ICERI', [])],
-    },
-  ],
+      servisler: [servis('ICERI', [])]
+    }
+  ]
 };
 
 const ozetSatiri = (
   ns: string,
   app: string,
   trafik: Partial<SpaOzetSatir['trafik']>,
-  etiket = '1.0.0-1-prod',
+  etiket = '1.0.0-1-prod'
 ) =>
   ({
     anahtar: `${ns}|${app}`,
@@ -186,9 +186,9 @@ const ozetSatiri = (
       kismi: false,
       bayat: false,
       nginx: [],
-      clusterlar: [],
+      clusterlar: []
     },
-    trafik: { rp: 'tanimli', rpIstek: 'var', rpReq7: 1234, ...trafik },
+    trafik: { rp: 'tanimli', rpIstek: 'var', rpReq7: 1234, ...trafik }
   }) as unknown as SpaOzetSatir;
 
 const OZET_YANITI = {
@@ -197,8 +197,8 @@ const OZET_YANITI = {
   satirlar: [
     ozetSatiri('ns-prod', 'app-a', { rpIstek: 'var', rpReq7: 1234 }),
     ozetSatiri('ns-prod', 'app-b', { rpIstek: 'kismi', rpReq7: 0 }),
-    ozetSatiri('ns-prod', 'app-c', { rpIstek: 'olculemedi', rpReq7: null }),
-  ],
+    ozetSatiri('ns-prod', 'app-c', { rpIstek: 'olculemedi', rpReq7: null })
+  ]
 };
 
 let ozetHata = false;
@@ -207,11 +207,14 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn((u: string) => {
-      if (String(u).includes('/spa-discovery/envanter/servis')) return yanit(SERVIS_YANITI);
-      if (String(u).includes('/spa-discovery/envanter/ozet'))
+      if (String(u).includes('/spa-discovery/envanter/servis')) {
+        return yanit(SERVIS_YANITI);
+      }
+      if (String(u).includes('/spa-discovery/envanter/ozet')) {
         return ozetHata ? yanit({ ok: false, message: 'taklit' }, 500) : yanit(OZET_YANITI);
+      }
       return yanit({ ok: true });
-    }),
+    })
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -220,7 +223,7 @@ const satirlar = () => screen.getAllByTestId('internet-satir');
 const satirOf = (app: string, location: string) =>
   satirlar().find(
     (r) =>
-      r.textContent?.includes(app) && within(r).getAllByRole('cell')[0].textContent === location,
+      r.textContent?.includes(app) && within(r).getAllByRole('cell')[0].textContent === location
   ) as HTMLElement;
 
 describe('Nginx filoları › Internet', () => {
@@ -231,13 +234,13 @@ describe('Nginx filoları › Internet', () => {
     expect(
       within(filo)
         .getAllByRole('tab')
-        .map((t) => t.textContent),
+        .map((t) => t.textContent)
     ).toEqual(['Glomo', 'Non-Glomo']);
     const sv = screen.getByRole('tablist', { name: 'Servis' });
     expect(
       within(sv)
         .getAllByRole('tab')
-        .map((t) => t.textContent),
+        .map((t) => t.textContent)
     ).toEqual(['ORNEK 3', "Kendi vhost'u 1"]);
     expect(screen.queryByText(/ICERI/)).toBeNull();
     await screen.findAllByTestId('internet-satir');
@@ -281,8 +284,8 @@ describe('Nginx filoları › Internet', () => {
       I.corsKarari({
         durum: 'farkli',
         olculemeyen: [],
-        sunucular: { H1: { durum: 'tum' }, H2: { durum: 'yok' } },
-      }).metin,
+        sunucular: { H1: { durum: 'tum' }, H2: { durum: 'yok' } }
+      }).metin
     ).toBe('sunucularda farklı');
     expect(I.corsKarari({ durum: 'bos', olculemeyen: [] }).metin).toBe('yok');
     expect(I.corsKarari(undefined).metin).toBe('ölçülemedi');
@@ -314,7 +317,7 @@ describe('Nginx filoları › Internet', () => {
     const yedek = SERVIS_YANITI.filolar[0].sunucular;
     SERVIS_YANITI.filolar[0].sunucular = [
       sunucu('ORNGXP40'),
-      sunucu('ORNGXP41', 'bayat', 'döküm eski'),
+      sunucu('ORNGXP41', 'bayat', 'döküm eski')
     ];
     try {
       render(<SpaInternetEnvanter />);
@@ -330,7 +333,7 @@ describe('Nginx filoları › Internet', () => {
 
   it('IE7 saf yardımcılar', () => {
     const harita = new Map<string, SpaOzetSatir>([
-      ['ns-prod|app-x', ozetSatiri('ns-prod', 'app-x', { rpIstek: 'yok', rpReq7: 0 })],
+      ['ns-prod|app-x', ozetSatiri('ns-prod', 'app-x', { rpIstek: 'yok', rpReq7: 0 })]
     ]);
     // Nginx dizini ns'siz '-prod': ns + '-prod' adayı
     const r = satir({ key: 'ns/app-x' });
@@ -345,7 +348,7 @@ describe('Nginx filoları › Internet', () => {
     const yok = satir({
       key: 'ns-prod/app-y',
       hucreler: { ORNGXP40: hucre(), ORNGXP41: hucre({ tanim: 'yok', location: undefined }) },
-      tanimDurumu: 'eksik',
+      tanimDurumu: 'eksik'
     });
     expect(I.esitlikKarari(yok, HOSTLAR).metin).toBe('1 sunucuda farklı');
     expect(I.servisAdi('?')).toBe('Servise bağlanamayan');
@@ -356,18 +359,18 @@ describe('Nginx filoları › Internet', () => {
       key: 'ns-prod/app-k',
       hucreler: {
         ORNGXP40: hucre(),
-        ORNGXP41: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null }),
+        ORNGXP41: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null })
       },
       surumDurumu: 'ayni',
       surumKismi: true,
-      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }],
+      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }]
     });
     const k = I.surumKarari(r, HOSTLAR);
     expect(k.tek).toBeNull();
     expect(k.ipucu).not.toContain('hepsinde aynı');
     expect(k.liste.map((x) => [x.host, x.metin, x.olcum, x.farkli])).toEqual([
       ['ORNGXP40', '1.0.0-1-prod', false, false],
-      ['ORNGXP41', 'ölçülemedi', true, false],
+      ['ORNGXP41', 'ölçülemedi', true, false]
     ]);
     expect(I.esitlikKarari(r, HOSTLAR).metin).toBe('ölçülemedi');
     // surumKismi bayrağı tek başına da yeter (hücreler tam görünse bile).
@@ -377,7 +380,7 @@ describe('Nginx filoları › Internet', () => {
     const okunamadi = satir({
       key: 'ns-prod/app-o',
       hucreler: { ORNGXP40: hucre(), ORNGXP41: hucre({ paket: 'okunamadi' }) },
-      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }],
+      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }]
     });
     expect(I.surumKarari(okunamadi, HOSTLAR).tek).toBeNull();
   });
@@ -387,7 +390,7 @@ describe('Nginx filoları › Internet', () => {
       key: 'ns-prod/app-s',
       surumDurumu: 'farkli',
       fark: ['sikistirma'],
-      sikistirmaBayat: ['ORNGXP41'],
+      sikistirmaBayat: ['ORNGXP41']
     });
     const e = I.esitlikKarari(r, HOSTLAR);
     expect([e.metin, e.ton, e.olcum]).toEqual(['1 sunucuda sıkıştırma eski', 'kotu', false]);
@@ -396,7 +399,7 @@ describe('Nginx filoları › Internet', () => {
     expect(k.tek).toBeNull();
     expect(k.liste.find((x) => x.host === 'ORNGXP41')).toMatchObject({
       farkli: true,
-      metin: '1.0.0-1-prod (sıkıştırma eski)',
+      metin: '1.0.0-1-prod (sıkıştırma eski)'
     });
     expect(k.ipucu).toContain('.gz/.br');
     // Ölçülmüş başka fark (sunucu adı çıkmayan): yine ölçülemedi değil.
@@ -411,7 +414,7 @@ describe('Nginx filoları › Internet', () => {
     for (const t of [
       { rpPencereSa: 48 },
       { rpOlcum: '1/2' },
-      { rpIstekNeden: ['host-taranmadi' as const] },
+      { rpIstekNeden: ['host-taranmadi' as const] }
     ]) {
       const x = k(t);
       expect([x.metin, x.ton]).toEqual(['≥ 5', 'uyari']);
@@ -425,7 +428,7 @@ describe('Nginx filoları › Internet', () => {
     await within(satirOf('app-a', '/app-a/')).findByText('1.234');
     expect(within(satirOf('app-b', '/app-b/')).getByTestId('istek').textContent).toBe('kısmi');
     expect(within(satirOf('app-b', '/app-b2/')).getByTestId('istek').textContent).toBe(
-      'aynı uygulama',
+      'aynı uygulama'
     );
   });
 
@@ -437,7 +440,7 @@ describe('Nginx filoları › Internet', () => {
     expect(kapsam.metin).toBe('ölçülemedi');
     expect(kapsam.ipucu).toContain("servis vhost'una bağlanamadı");
     expect(
-      I.noCacheKarari({ durum: 'olculemedi', neden: 'kapsam-yok', olculemeyen: [] }).ipucu,
+      I.noCacheKarari({ durum: 'olculemedi', neden: 'kapsam-yok', olculemeyen: [] }).ipucu
     ).toContain("servis vhost'una bağlanamadı");
   });
 });

@@ -19,6 +19,15 @@ const path = require('node:path');
 
 const M = require('../is-ciktisi.cjs');
 const { BEKLENEN_PLAYBOOK } = require('../../ansible/template-preflight.cjs');
+const { sahteSir, rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok): gz('05') -> 'GZ05_<rastgele>'.
+const GZ = new Map();
+const gz = (n) => {
+  if (!GZ.has(n)) {
+    GZ.set(n, `GZ${n}_${rastgele(6)}`);
+  }
+  return GZ.get(n);
+};
 
 const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const MOD = fs.readFileSync(path.join(__dirname, '..', 'is-ciktisi.cjs'), 'utf8');
@@ -43,7 +52,7 @@ const WEB = [
     awxServerId: 1,
     message: 'is #510',
     basladi: '2026-10-21T10:01:00Z',
-    bitti: '2026-10-21T10:03:00Z',
+    bitti: '2026-10-21T10:03:00Z'
   },
   {
     host: 'ORWEB02',
@@ -52,7 +61,7 @@ const WEB = [
     confFile: 'b.conf',
     status: 'manual',
     jobId: null,
-    message: 'elle',
+    message: 'elle'
   },
   {
     host: 'ORWEB03',
@@ -61,8 +70,8 @@ const WEB = [
     confFile: 'c.conf',
     status: 'running',
     jobId: 511,
-    message: 'is #511',
-  },
+    message: 'is #511'
+  }
 ];
 const hedef = (o = {}) => ({
   id: 9,
@@ -81,7 +90,7 @@ const hedef = (o = {}) => ({
   stopped_at: '2026-10-21T10:05:00Z',
   deleted_at: null,
   rolled_back_at: null,
-  ...o,
+  ...o
 });
 const gs = (jobId, sunucu, planOnly, o = {}) => ({
   job_id: jobId,
@@ -98,9 +107,9 @@ const gs = (jobId, sunucu, planOnly, o = {}) => ({
       target_host: o.host ?? 'ORJBOT01',
       application: o.app ?? 'A',
       jboss_gen: o.gen ?? '8',
-      plan_only: planOnly,
-    },
-  ),
+      plan_only: planOnly
+    }
+  )
 });
 const STANDART_GECMIS = [gs(400, 1, true), gs(500, 1, false)];
 
@@ -115,7 +124,7 @@ function sahteRes() {
     json(b) {
       this.body = b;
       return this;
-    },
+    }
   };
 }
 
@@ -132,7 +141,7 @@ function kur({
   templateId = 77,
   aciklama = '',
   epf,
-  sunucular = { 1: { id: 1, name: 'maestro', url: 'https://awx1.test/' } },
+  sunucular = { 1: { id: 1, name: 'maestro', url: 'https://awx1.test/' } }
 } = {}) {
   const sorgular = [];
   const cagri = { durum: [], cikti: [], sil: [], audit: [] };
@@ -140,7 +149,9 @@ function kur({
     query: async (sql, params = []) => {
       const s = String(sql).replace(/\s+/g, ' ').trim();
       sorgular.push({ sql: s, params });
-      if (dbHata && dbHata.test(s)) throw new Error('baglanti koptu');
+      if (dbHata && dbHata.test(s)) {
+        throw new Error('baglanti koptu');
+      }
       if (/^SELECT \* FROM retirement_targets/.test(s)) {
         // SQL'IN KENDISI OLCULUR: record_id kosulu kalkarsa baska kaydin hedefi de doner.
         const kayitKosulu = /record_id = \$2/.test(s);
@@ -148,17 +159,24 @@ function kur({
           t && Number(params[0]) === t.id && (!kayitKosulu || Number(params[1]) === t.record_id);
         return { rows: ok ? [t] : [] };
       }
-      if (s.includes('FROM ansible_job_history'))
+      if (s.includes('FROM ansible_job_history')) {
         return { rows: gecmis.filter((g) => params.map(Number).includes(g.job_id)) };
-      if (/^SELECT TOP 1 stdout/.test(s)) return { rows: arsiv ? [arsiv] : [] };
-      if (/^SELECT 1 FROM ansible_job_output/.test(s)) return { rows: [] };
+      }
+      if (/^SELECT TOP 1 stdout/.test(s)) {
+        return { rows: arsiv ? [arsiv] : [] };
+      }
+      if (/^SELECT 1 FROM ansible_job_output/.test(s)) {
+        return { rows: [] };
+      }
       return { rows: [], rowCount: 1 };
-    },
+    }
   };
   const runner = {
     getJobStatusOnServer: async (sid, jid) => {
       cagri.durum.push([sid, jid]);
-      if (durumHata) throw durumHata;
+      if (durumHata) {
+        throw durumHata;
+      }
       return {
         status: durum,
         playbook: `bmw_automation_folder/${playbook}`,
@@ -168,17 +186,17 @@ function kur({
         elapsed: 12.5,
         jobExplanation: aciklama,
         resultTraceback: aciklama,
-        eventProcessingFinished: epf,
+        eventProcessingFinished: epf
       };
     },
     getJobOutputOnServer: async (sid, jid, o) => {
       cagri.cikti.push([sid, jid, o]);
       return { output: cikti };
     },
-    getServerById: (sid) => sunucular[sid] || null,
+    getServerById: (sid) => sunucular[sid] || null
   };
   const stdoutCache = {
-    sil: (sid, jid) => cagri.sil.push({ sid, jid, ciktiSayisi: cagri.cikti.length }),
+    sil: (sid, jid) => cagri.sil.push({ sid, jid, ciktiSayisi: cagri.cikti.length })
   };
   let isleyici = null;
   M.mount(
@@ -186,15 +204,15 @@ function kur({
       get: (yol, h) => {
         assert.equal(yol, '/:id/targets/:tid/is-ciktisi');
         isleyici = h;
-      },
+      }
     },
     {
       db: () => db,
       runner: () => runner,
       stdoutCache: () => stdoutCache,
       beklenenPlaybook: () => BEKLENEN_PLAYBOOK,
-      audit: (_req, d) => cagri.audit.push(d),
-    },
+      audit: (_req, d) => cagri.audit.push(d)
+    }
   );
   const istek = async (query, params = { id: '5', tid: '9' }) => {
     const res = sahteRes();
@@ -213,12 +231,12 @@ test('RC1 baska kaydin hedefi 409 hedef_yok ve AWX HIC cagrilmaz; istemcinin job
   assert.equal(
     k.cagri.durum.length + k.cagri.cikti.length,
     0,
-    'yabanci hedefin isi icin AWX okundu',
+    'yabanci hedefin isi icin AWX okundu'
   );
   assert.deepEqual(
     k.cagri.audit.map((a) => a.code),
     ['hedef_yok'],
-    'reddedilen erisim denetime yazilmadi',
+    'reddedilen erisim denetime yazilmadi'
   );
 
   const k2 = kur();
@@ -229,9 +247,9 @@ test('RC1 baska kaydin hedefi 409 hedef_yok ve AWX HIC cagrilmaz; istemcinin job
   assert.equal(r2.body.awxServerId, 1);
   assert.ok(
     !/jobId|serverId/.test(
-      dilim(MOD, 'async function isCiktisi', 'const db = d.db();').replace(/web/g, ''),
+      dilim(MOD, 'async function isCiktisi', 'const db = d.db();').replace(/web/g, '')
     ),
-    'uc istemciden is / sunucu okuyor',
+    'uc istemciden is / sunucu okuyor'
   );
 });
 
@@ -270,7 +288,7 @@ test('RC2 sunucu kayittan / TEK gecmis satirindan; belirsizse ya da playbook / t
   assert.deepEqual(
     [rf2.statusCode, rf2.body.code],
     [409, 'sunucu_belirsiz'],
-    'awxServerId olmayan web isi tahminle okundu',
+    'awxServerId olmayan web isi tahminle okundu'
   );
   // (g) adimin isi yoksa 409 is_yok; web sirasi aralik disi / adimsiz web 400.
   const g = kur();
@@ -281,23 +299,23 @@ test('RC2 sunucu kayittan / TEK gecmis satirindan; belirsizse ya da playbook / t
     { adim: 'web' },
     { adim: 'stop', web: '0' },
     { adim: 'bilinmeyen' },
-    { adim: 'web', web: '-1' },
+    { adim: 'web', web: '-1' }
   ]) {
     const r = await g.istek(q);
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.kalici],
       [400, 'gecersiz', true],
-      JSON.stringify(q),
+      JSON.stringify(q)
     );
   }
   assert.equal(g.cagri.durum.length, 0);
   assert.deepEqual(
     b.cagri.audit.map((x) => x.code),
-    ['sunucu_belirsiz'],
+    ['sunucu_belirsiz']
   );
   assert.deepEqual(
     d.cagri.audit.map((x) => x.code),
-    ['template_uyusmuyor'],
+    ['template_uyusmuyor']
   );
 });
 
@@ -308,7 +326,7 @@ test('RC3 DB okunamazsa 424 olculemedi (gecici) ve AWX okunmaz; arsiv okunamazsa
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.kalici],
       [424, 'olculemedi', false],
-      String(desen),
+      String(desen)
     );
     assert.equal(k.cagri.durum.length, 0, `${desen}: DB okunamadi ama AWX okundu`);
   }
@@ -316,8 +334,8 @@ test('RC3 DB okunamazsa 424 olculemedi (gecici) ve AWX okunmaz; arsiv okunamazsa
     dbHata: /FROM ansible_job_output/,
     durumHata: Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
       status: 404,
-      code: 'awx_server_missing',
-    }),
+      code: 'awx_server_missing'
+    })
   });
   const r = await k.istek({ adim: 'stop' });
   assert.deepEqual([r.statusCode, r.body.code, r.body.kalici], [424, 'olculemedi', false]);
@@ -326,24 +344,27 @@ test('RC3 DB okunamazsa 424 olculemedi (gecici) ve AWX okunmaz; arsiv okunamazsa
 test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu tokeni, parola desenleri, Bearer', async () => {
   const eski = [process.env.AWX_7_URL, process.env.AWX_7_TOKEN];
   process.env.AWX_7_URL = 'https://awx7.test';
-  process.env.AWX_7_TOKEN = 'SunucuTokeni7xyz';
+  const [p1, p2, t3, sunucu, p5] = [
+    sahteSir('Gizli1'),
+    sahteSir('Gizli2'),
+    sahteSir('Gizli3'),
+    sahteSir('SunucuTokeni'),
+    sahteSir('Gizli5')
+  ];
+  process.env.AWX_7_TOKEN = sunucu;
   try {
     const sirli = [
-      'TASK [x] password=Gizli1Parola',
-      "<host> EXEC /bin/sh -c 'TBMWANS_PWD='Gizli2Parola' python3 loader.py'",
-      'Authorization: Bearer Gizli3Token',
-      'token SunucuTokeni7xyz',
-      '"environment": {"TBMWANS_PWD": "Gizli5Parola"}',
+      `TASK [x] password=${p1}`,
+      `<host> EXEC /bin/sh -c 'TBMWANS_PWD='${p2}' python3 loader.py'`,
+      `Authorization: Bearer ${t3}`,
+      `token ${sunucu}`,
+      `"environment": {"TBMWANS_PWD": "${p5}"}`
     ].join('\n');
-    const SIRLAR = [
-      'Gizli1Parola',
-      'Gizli2Parola',
-      'Gizli3Token',
-      'SunucuTokeni7xyz',
-      'Gizli5Parola',
-    ];
+    const SIRLAR = [p1, p2, t3, sunucu, p5];
     const temiz = (s, ne) => {
-      for (const x of SIRLAR) assert.ok(!String(s).includes(x), `${ne}: ${x} maskelenmedi`);
+      for (const x of SIRLAR) {
+        assert.ok(!String(s).includes(x), `${ne}: ${x} maskelenmedi`);
+      }
     };
     // canli + arsive giden
     const k = kur({ cikti: sirli, durum: 'failed' });
@@ -359,8 +380,8 @@ test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu to
       arsiv: { stdout: sirli, fetched_at: new Date('2026-10-22T00:00:00Z') },
       durumHata: Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
         status: 404,
-        code: 'awx_server_missing',
-      }),
+        code: 'awx_server_missing'
+      })
     });
     const ra = await a.istek({ adim: 'stop' });
     assert.equal(ra.body.kaynak, 'arsiv');
@@ -373,10 +394,16 @@ test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu to
     temiz(rh.body.resultTraceback, 'resultTraceback');
     assert.equal(h.yazimlar().length, 0, 'bos cikti arsivlendi');
   } finally {
-    if (eski[0] === undefined) delete process.env.AWX_7_URL;
-    else process.env.AWX_7_URL = eski[0];
-    if (eski[1] === undefined) delete process.env.AWX_7_TOKEN;
-    else process.env.AWX_7_TOKEN = eski[1];
+    if (eski[0] === undefined) {
+      delete process.env.AWX_7_URL;
+    } else {
+      process.env.AWX_7_URL = eski[0];
+    }
+    if (eski[1] === undefined) {
+      delete process.env.AWX_7_TOKEN;
+    } else {
+      process.env.AWX_7_TOKEN = eski[1];
+    }
   }
 });
 
@@ -395,7 +422,7 @@ test('RC5 surerken artimli ve onbellek SILINMEZ; bitince once onbellek silinir, 
   assert.deepEqual(
     b.cagri.sil,
     [{ sid: 1, jid: 500, ciktiSayisi: 0 }],
-    'onbellek tam cekimden ONCE silinmedi',
+    'onbellek tam cekimden ONCE silinmedi'
   );
   assert.equal(b.yazimlar().filter((x) => /^INSERT INTO ansible_job_output/.test(x.sql)).length, 1);
 });
@@ -404,7 +431,7 @@ test("RC6 AWX sunucusu kapali / is AWX'te yok: arsiv varsa kaynak arsiv, yoksa 4
   const kapali = () =>
     Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
       status: 404,
-      code: 'awx_server_missing',
+      code: 'awx_server_missing'
     });
   const ARSIV = { stdout: 'eski cikti', fetched_at: new Date('2026-10-22T08:00:00Z') };
   const a = kur({ durumHata: kapali(), arsiv: ARSIV });
@@ -412,7 +439,7 @@ test("RC6 AWX sunucusu kapali / is AWX'te yok: arsiv varsa kaynak arsiv, yoksa 4
   assert.equal(ra.statusCode, 200);
   assert.deepEqual(
     [ra.body.ok, ra.body.kaynak, ra.body.status, ra.body.bitti, ra.body.output, ra.body.awxUrl],
-    [true, 'arsiv', null, true, 'eski cikti', null],
+    [true, 'arsiv', null, true, 'eski cikti', null]
   );
   assert.equal(ra.body.arsivTarihi, '2026-10-22T08:00:00.000Z');
   assert.match(ra.body.uyari, /devre dışı bırakıldı/);
@@ -422,23 +449,23 @@ test("RC6 AWX sunucusu kapali / is AWX'te yok: arsiv varsa kaynak arsiv, yoksa 4
   const rb = await b.istek({ adim: 'stop' });
   assert.deepEqual(
     [rb.statusCode, rb.body.code, rb.body.kalici],
-    [409, 'awx_server_missing', true],
+    [409, 'awx_server_missing', true]
   );
   assert.match(rb.body.message, /devre dışı bırakıldı.*arşivinde de yok/);
 
   const c = kur({
-    durumHata: Object.assign(new Error('AWX HTTP 404: Not found'), { status: 404 }),
+    durumHata: Object.assign(new Error('AWX HTTP 404: Not found'), { status: 404 })
   });
   const rc = await c.istek({ adim: 'stop' });
   assert.deepEqual([rc.statusCode, rc.body.code, rc.body.kalici], [409, 'awx_job_missing', true]);
   const c2 = kur({
     durumHata: Object.assign(new Error('AWX HTTP 404'), { status: 404 }),
-    arsiv: ARSIV,
+    arsiv: ARSIV
   });
   assert.equal((await c2.istek({ adim: 'stop' })).body.kaynak, 'arsiv');
 
   const d = kur({
-    durumHata: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+    durumHata: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
   });
   const rd = await d.istek({ adim: 'stop' });
   assert.deepEqual([rd.statusCode, rd.body.code, rd.body.kalici], [424, 'awx_okunamadi', false]);
@@ -449,9 +476,9 @@ test("RC6 AWX sunucusu kapali / is AWX'te yok: arsiv varsa kaynak arsiv, yoksa 4
       {
         get: () => {
           throw new Error('beklenmeyen');
-        },
-      },
-    ),
+        }
+      }
+    )
   });
   const re = await e.istek({ adim: 'stop' });
   assert.deepEqual([re.statusCode, re.body.code, re.body.kalici], [424, 'olculemedi', false]);
@@ -464,29 +491,30 @@ test("RC7 uc hedefe, olaylara ve is gecmisine YAZMAZ; tek yazim arsiv INSERT'u",
     kur({ playbook: 'x.yml' }),
     kur({
       durumHata: Object.assign(new Error('x'), { status: 404, code: 'awx_server_missing' }),
-      arsiv: { stdout: 'a', fetched_at: null },
-    }),
+      arsiv: { stdout: 'a', fetched_at: null }
+    })
   ];
   for (const k of senaryolar) {
     await k.istek({ adim: 'stop' });
     await k.istek({ adim: 'onkontrol' });
-    for (const y of k.yazimlar())
+    for (const y of k.yazimlar()) {
       assert.match(
         y.sql,
         /^INSERT INTO ansible_job_output \(awx_server_id, job_id, stdout\)/,
-        `yasak yazim: ${y.sql}`,
+        `yasak yazim: ${y.sql}`
       );
+    }
   }
   const kod = MOD.split('\n')
     .filter((l) => !/^\s*\/\//.test(l))
     .join('\n');
   assert.ok(
     !/UPDATE\s|DELETE\s+FROM|INSERT INTO (?!ansible_job_output)/.test(kod),
-    'modulde arsiv disi yazim var',
+    'modulde arsiv disi yazim var'
   );
   assert.ok(
     !/addEvent|retirement_events|launchJobOnServer|cancelJob/.test(kod),
-    'modul olay yaziyor ya da is baslatiyor',
+    'modul olay yaziyor ya da is baslatiyor'
   );
 });
 
@@ -500,22 +528,22 @@ test('RC9 hedefIsleri: kaynak alanlar, pipeline sirasi, durum, kaynak ve sunucu 
       durum: 'ok',
       at: '2026-10-25T19:45:00Z',
       kaynak: 'zamanlayici',
-      kullanildi: true,
+      kullanildi: true
     }),
     rollback_onkontrol_json: JSON.stringify({
       jobId: 600,
       awxServerId: 1,
       durum: 'running',
       at: '2026-10-24T10:00:00Z',
-      kaynak: 'elle',
-    }),
+      kaynak: 'elle'
+    })
   });
   const gecmis = [
     ...STANDART_GECMIS,
     gs(700, 2, false, {
       template_name: 'Retirement: DELETE A @ ORJBOT01',
-      username: 'Portal (zamanlanmis)',
-    }),
+      username: 'Portal (zamanlanmis)'
+    })
   ];
   const { awxIsleri, awxIsleriEksik } = M.hedefIsleri(t, gecmis, { sunucuVar: (id) => id === 1 });
   assert.equal(awxIsleriEksik, undefined);
@@ -528,8 +556,8 @@ test('RC9 hedefIsleri: kaynak alanlar, pipeline sirasi, durum, kaynak ve sunucu 
       ['web', 2, 511, 'suruyor'],
       ['delete_onkontrol', null, 650, 'basarili'],
       ['delete', null, 700, 'suruyor'],
-      ['rollback_onkontrol', null, 600, 'suruyor'],
-    ],
+      ['rollback_onkontrol', null, 600, 'suruyor']
+    ]
   );
   const by = (a) => awxIsleri.find((x) => x.adim === a);
   assert.equal(by('delete').kaynak, 'zamanlayici');
@@ -540,48 +568,48 @@ test('RC9 hedefIsleri: kaynak alanlar, pipeline sirasi, durum, kaynak ve sunucu 
   assert.equal(
     awxIsleri.find((x) => x.jobId === 511).sunucuKapali,
     undefined,
-    'sunucusu bilinmeyen is icin kapali/acik uyduruldu',
+    'sunucusu bilinmeyen is icin kapali/acik uyduruldu'
   );
   assert.equal(by('stop').bitti, '2026-10-21T10:05:00Z');
   assert.equal(by('stop').basladi, '2026-10-21T09:00:00.000Z');
   assert.equal(by('rollback_onkontrol').bitti, null);
   assert.ok(
     awxIsleri.every((x) => !('awxServerId' in x) && !('_sunucu' in x) && !('serverId' in x)),
-    'sunucu numarasi istemciye gidiyor',
+    'sunucu numarasi istemciye gidiyor'
   );
   // durumlar
   const d = (o, g = STANDART_GECMIS) => M.hedefIsleri(hedef(o), g).awxIsleri;
   assert.equal(
     d({ status: 'planning', last_job_id: 401, stop_izin_json: null }, [gs(401, 1, true)]).find(
-      (x) => x.adim === 'onkontrol',
+      (x) => x.adim === 'onkontrol'
     ).durum,
-    'suruyor',
+    'suruyor'
   );
   assert.equal(
     d({ status: 'failed', last_job_id: 402, stop_izin_json: null }, [gs(402, 1, true)]).find(
-      (x) => x.adim === 'onkontrol',
+      (x) => x.adim === 'onkontrol'
     ).durum,
-    'basarisiz',
+    'basarisiz'
   );
   assert.equal(d({ status: 'failed' }).find((x) => x.adim === 'stop').durum, 'basarisiz');
   assert.equal(d({ status: 'stopping' }).find((x) => x.adim === 'stop').durum, 'suruyor');
   assert.equal(
     d({ status: 'rolling_back', rollback_job_id: 800 }, [
       ...STANDART_GECMIS,
-      gs(800, 1, false, { template_name: 'Retirement: GERI AL A @ ORJBOT01' }),
+      gs(800, 1, false, { template_name: 'Retirement: GERI AL A @ ORJBOT01' })
     ]).find((x) => x.adim === 'rollback').durum,
-    'suruyor',
+    'suruyor'
   );
   // restore_manual / restore_failed: geri acma baslamadi, is no hala BASARILI kaldirma isi
   const webR = JSON.stringify([
     { ...WEB[0], status: 'restore_failed' },
-    { ...WEB[0], status: 'restoring', jobId: 900, awxServerId: 3 },
+    { ...WEB[0], status: 'restoring', jobId: 900, awxServerId: 3 }
   ]);
   assert.deepEqual(
     d({ web_result_json: webR })
       .filter((x) => x.adim === 'web')
       .map((x) => x.durum),
-    ['basarili', 'suruyor'],
+    ['basarili', 'suruyor']
   );
 });
 
@@ -592,7 +620,7 @@ test('RC10 KANITLANAMAYAN is listeye konmaz: gecmis yok ve kod degismezi yok -> 
   assert.ok(!a.awxIsleri.some((x) => x.jobId === 555), 'kanitlanamayan is listede');
   assert.ok(
     a.awxIsleri.some((x) => x.adim === 'onkontrol' && x.jobId === 400),
-    'izin listesindeki on kontrol de dustu',
+    'izin listesindeki on kontrol de dustu'
   );
   // ayni is hem plan hem STOP diye yazilmis -> celiski
   const b = M.hedefIsleri(hedef(), [gs(400, 1, true), gs(500, 1, false), gs(500, 1, true)]);
@@ -601,7 +629,7 @@ test('RC10 KANITLANAMAYAN is listeye konmaz: gecmis yok ve kod degismezi yok -> 
   // gecmis okunamadi (null): kod degismezleri yine kanit (izin listesinin isi = on kontrol; 'planning' = on kontrol)
   const c = M.hedefIsleri(
     hedef({ status: 'planning', last_job_id: 401, stop_izin_json: null }),
-    null,
+    null
   );
   assert.deepEqual(c.awxIsleri.map((x) => [x.adim, x.jobId]).slice(0, 1), [['onkontrol', 401]]);
   assert.equal(c.awxIsleriEksik, undefined);
@@ -610,14 +638,14 @@ test('RC10 KANITLANAMAYAN is listeye konmaz: gecmis yok ve kod degismezi yok -> 
     e.awxIsleri
       .filter((x) => x.adim === 'onkontrol' || x.adim === 'stop')
       .map((x) => [x.adim, x.jobId]),
-    [['onkontrol', 400]],
+    [['onkontrol', 400]]
   );
   // vhost plani / trafik isleri (ayni numara) aileye girmez
   const f = M.hedefIsleri(hedef({ status: 'stopping', last_job_id: 555 }), [
     gs(555, 1, true, {
       template_name: 'Retirement: vhost plani a.x.com @ ORWEB01',
-      params: { target_host: 'ORJBOT01', plan_only: true },
-    }),
+      params: { target_host: 'ORJBOT01', plan_only: true }
+    })
   ]);
   assert.equal(f.awxIsleriEksik, true, 'vhost plani isi on kontrol sayildi');
 });
@@ -656,7 +684,7 @@ test("RC15 gecmis baglamasi host + uygulama + JBoss surumu: ayni host'taki baska
   const yabanci = [
     gs(400, 1, true),
     gs(500, 2, false, { app: 'B', template_name: 'Retirement: STOP B @ ORJBOT01' }),
-    gs(500, 3, false, { gen: '7' }),
+    gs(500, 3, false, { gen: '7' })
   ];
   const k = kur({ gecmis: yabanci });
   const r = await k.istek({ adim: 'stop' });
@@ -669,11 +697,11 @@ test("RC15 gecmis baglamasi host + uygulama + JBoss surumu: ayni host'taki baska
     params: {
       rt_hedefler: [
         { host: 'ORJBOT99', application: 'A', jboss_gen: '8' },
-        { host: 'orjbot01', application: 'a', jboss_gen: '8' },
+        { host: 'orjbot01', application: 'a', jboss_gen: '8' }
       ],
       smart_no: '1',
-      plan_only: false,
-    },
+      plan_only: false
+    }
   });
   const t2 = kur({ gecmis: [gs(400, 1, true), toplu] });
   assert.equal((await t2.istek({ adim: 'stop' })).statusCode, 200);
@@ -682,8 +710,8 @@ test("RC15 gecmis baglamasi host + uygulama + JBoss surumu: ayni host'taki baska
   const eksik = kur({
     gecmis: [
       gs(400, 1, true),
-      gs(500, 1, false, { params: { target_host: 'ORJBOT01', plan_only: false } }),
-    ],
+      gs(500, 1, false, { params: { target_host: 'ORJBOT01', plan_only: false } })
+    ]
   });
   assert.equal((await eksik.istek({ adim: 'stop' })).body.code, 'is_yok');
   assert.equal(eksik.cagri.durum.length, 0);
@@ -694,54 +722,54 @@ test('RC16 isaretsiz eski "restoring" girdisi: sunucu belirsiz, AWX ve arsiv OKU
   const kapali = () =>
     Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
       status: 404,
-      code: 'awx_server_missing',
+      code: 'awx_server_missing'
     });
   const eski = kur({
     t: hedef({
       status: 'rolling_back',
-      web_result_json: web({ status: 'restoring', jobId: 900, awxServerId: 1 }),
+      web_result_json: web({ status: 'restoring', jobId: 900, awxServerId: 1 })
     }),
     playbook: 'server_hub_fix.yml',
     durumHata: kapali(),
-    arsiv: { stdout: 'PLAY [opsx_was_restart]', fetched_at: null },
+    arsiv: { stdout: 'PLAY [opsx_was_restart]', fetched_at: null }
   });
   const r = await eski.istek({ adim: 'web', web: '0' });
   assert.deepEqual(
     [r.statusCode, r.body.code],
     [409, 'sunucu_belirsiz'],
-    'eski kaldirma isinin sunucusunda geri acma isi okundu',
+    'eski kaldirma isinin sunucusunda geri acma isi okundu'
   );
   assert.equal(eski.cagri.durum.length, 0);
   assert.ok(
     !eski.sorgular.some((x) => /ansible_job_output/.test(x.sql)),
-    'kanitsiz bagla arsiv okundu',
+    'kanitsiz bagla arsiv okundu'
   );
   const li = M.hedefIsleri(
     hedef({ web_result_json: web({ status: 'restoring', jobId: 900, awxServerId: 1 }) }),
     [],
-    { sunucuVar: () => true },
+    { sunucuVar: () => true }
   ).awxIsleri.find((x) => x.adim === 'web');
   assert.deepEqual(
     [li.jobId, li.durum, li.sunucuKapali],
     [900, 'suruyor', undefined],
-    'belirsiz sunucu icin kapali/acik uyduruldu',
+    'belirsiz sunucu icin kapali/acik uyduruldu'
   );
   // webGeriAl'in isaretiyle (sunucuIsi = is no) baglanir; isaret baska is ise belirsiz.
   const yeni = kur({
     t: hedef({
       status: 'rolling_back',
-      web_result_json: web({ status: 'restoring', jobId: 900, awxServerId: 1, sunucuIsi: 900 }),
+      web_result_json: web({ status: 'restoring', jobId: 900, awxServerId: 1, sunucuIsi: 900 })
     }),
     playbook: 'server_hub_fix.yml',
-    durum: 'running',
+    durum: 'running'
   });
   assert.equal((await yeni.istek({ adim: 'web', web: '0' })).statusCode, 200);
   assert.deepEqual(yeni.cagri.durum, [[1, 900]]);
   const yanlis = kur({
     t: hedef({
-      web_result_json: web({ status: 'ok', jobId: 510, awxServerId: 1, sunucuIsi: 400 }),
+      web_result_json: web({ status: 'ok', jobId: 510, awxServerId: 1, sunucuIsi: 400 })
     }),
-    playbook: 'server_hub_fix.yml',
+    playbook: 'server_hub_fix.yml'
   });
   assert.equal((await yanlis.istek({ adim: 'web', web: '0' })).body.code, 'sunucu_belirsiz');
   // Kaldirma isi (poller is no + sunucuyu birlikte yazar): isaretsiz de baglanir.
@@ -751,38 +779,41 @@ test('RC16 isaretsiz eski "restoring" girdisi: sunucu belirsiz, AWX ve arsiv OKU
 
 test('RC17 maske: ek anahtarlar, tirnakli / kacisli / bosluklu degerler, Basic ve URL kimligi; zararsiz kelimeler degismez', () => {
   const sirli = [
-    ['ansible_become_pass=GZ01 x', 'GZ01'],
-    ['"ansible_become_pass": "GZ02"', 'GZ02'],
-    ["'ansible_ssh_pass': 'GZ03'", 'GZ03'],
-    ['client_secret=GZ04', 'GZ04'],
-    ['"api_key": "GZ05"', 'GZ05'],
-    ['{"token": "GZ06"}', 'GZ06'],
-    ['X-Auth-Token: GZ07', 'GZ07'],
-    ['Authorization: Basic R1owOA==', 'R1owOA=='],
-    ['Authorization: ApiKey GZ08', 'GZ08'],
-    ['Authorization: AWS4-HMAC-SHA256 Credential=GZ081, SignedHeaders=host', 'GZ081'],
-    ['{"Authorization":"GZ082"}', 'GZ082'],
-    ['{"http.Authorization":"GZ083"}', 'GZ083'],
-    ['https://kullanici:GZ09@awx.test/api', 'GZ09'],
-    ['"password": "Giz\\"liGZ10"', 'liGZ10'],
-    ['"password": "it\'s GZ11"', 'GZ11'],
-    ['password: "a GZ12"', 'GZ12'],
-    ["cmd -password 'a GZ13' -x", 'GZ13'],
-    ['--password=GZ14', 'GZ14'],
+    [`ansible_become_pass=${gz('01')} x`, gz('01')],
+    [`"ansible_become_pass": "${gz('02')}"`, gz('02')],
+    [`'ansible_ssh_pass': '${gz('03')}'`, gz('03')],
+    [`client_secret=${gz('04')}`, gz('04')],
+    [`"api_key": "${gz('05')}"`, gz('05')],
+    [`{"token": "${gz('06')}"}`, gz('06')],
+    [`X-Auth-Token: ${gz('07')}`, gz('07')],
+    [`Authorization: Basic ${Buffer.from(`u:${gz('08b')}`).toString('base64')}`, gz('08b')],
+    [`Authorization: ApiKey ${gz('08')}`, gz('08')],
+    [`Authorization: AWS4-HMAC-SHA256 Credential=${gz('081')}, SignedHeaders=host`, gz('081')],
+    [`{"Authorization":"${gz('082')}"}`, gz('082')],
+    [`{"http.Authorization":"${gz('083')}"}`, gz('083')],
+    [`https://kullanici:${gz('09')}@awx.test/api`, gz('09')],
+    [`"password": "${gz('10a')}\\"li${gz('10')}"`, `li${gz('10')}`],
+    [`"password": "it's ${gz('11')}"`, gz('11')],
+    [`password: "a ${gz('12')}"`, gz('12')],
+    [`cmd -password 'a ${gz('13')}' -x`, gz('13')],
+    [`--password=${gz('14')}`, gz('14')]
   ];
-  for (const [g, s] of sirli) assert.ok(!M.maskele(g).includes(s), `${g} -> ${M.maskele(g)}`);
+  for (const [g, s] of sirli) {
+    assert.ok(!M.maskele(g).includes(s), `${g} -> ${M.maskele(g)}`);
+  }
   for (const z of [
     'All assertions passed',
     'bypass: yes',
     'passed=3',
     'ORJBOT01 : ok=3 changed=0 unreachable=0 failed=1',
     'msg: Token expired',
-    'url: https://awx.test/api/v2/',
-  ])
+    'url: https://awx.test/api/v2/'
+  ]) {
     assert.equal(M.maskele(z), z, `zararsiz metin degisti: ${z}`);
+  }
   assert.equal(
     M.maskele('NotAuthorization: public telemetry'),
-    'NotAuthorization: public telemetry',
+    'NotAuthorization: public telemetry'
   );
 });
 
@@ -792,7 +823,7 @@ test('RC18 olay islemesi bitmeden is bitmis sayilmaz: artimli okuma, onbellek si
   assert.equal(
     r.body.bitti,
     false,
-    'olaylar islenmeden is bitti sayildi (eksik cikti kalici arsivlenir)',
+    'olaylar islenmeden is bitti sayildi (eksik cikti kalici arsivlenir)'
   );
   assert.deepEqual(yarim.cagri.cikti, [[1, 500, { artimli: true }]]);
   assert.equal(yarim.cagri.sil.length, 0);
@@ -802,13 +833,13 @@ test('RC18 olay islemesi bitmeden is bitmis sayilmaz: artimli okuma, onbellek si
   assert.equal(rt.body.bitti, true);
   assert.equal(
     tam.yazimlar().filter((x) => /^INSERT INTO ansible_job_output/.test(x.sql)).length,
-    1,
+    1
   );
   const f = dilim(RUNNER, 'async function getJobStatusOnServer', '\n}\n');
   assert.match(
     f,
     esnek(/eventProcessingFinished: typeof data\.event_processing_finished === 'boolean'/),
-    'runner alani dondurmuyor (uc hep bitmis sanar)',
+    'runner alani dondurmuyor (uc hep bitmis sanar)'
   );
 });
 
@@ -817,14 +848,14 @@ test("RC19 onayli GERI AL isi gecmisten sunucuya baglanir; 'canceled' terminal (
   const gecmis = [
     ...STANDART_GECMIS,
     gs(800, 2, false, { template_name: 'Retirement: GERI AL A @ ORJBOT01' }),
-    gs(801, 2, true, { template_name: 'Retirement: geri alma ön kontrolü A @ ORJBOT01' }),
+    gs(801, 2, true, { template_name: 'Retirement: geri alma ön kontrolü A @ ORJBOT01' })
   ];
   const k = kur({
     t,
     gecmis,
     playbook: 'app_retirement_rollback.yml',
     durum: 'running',
-    sunucular: { 2: { id: 2, name: 'maestro2', url: 'https://awx2.test' } },
+    sunucular: { 2: { id: 2, name: 'maestro2', url: 'https://awx2.test' } }
   });
   const r = await k.istek({ adim: 'rollback' });
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
@@ -834,11 +865,11 @@ test("RC19 onayli GERI AL isi gecmisten sunucuya baglanir; 'canceled' terminal (
       rollback_onkontrol_json: JSON.stringify({
         jobId: 801,
         durum: 'ok',
-        at: '2026-10-24T10:00:00Z',
-      }),
+        at: '2026-10-24T10:00:00Z'
+      })
     }),
     gecmis,
-    { sunucuVar: () => true },
+    { sunucuVar: () => true }
   ).awxIsleri.find((x) => x.adim === 'rollback_onkontrol');
   assert.equal(ok.sunucuKapali, false, 'geri alma on kontrolu gecmisten sunucuya baglanmadi');
   const iptal = kur({ durum: 'canceled' });
@@ -847,32 +878,32 @@ test("RC19 onayli GERI AL isi gecmisten sunucuya baglanir; 'canceled' terminal (
   assert.equal(
     iptal.yazimlar().filter((x) => /^INSERT INTO ansible_job_output/.test(x.sql)).length,
     1,
-    'iptal edilen is arsivlenmedi',
+    'iptal edilen is arsivlenmedi'
   );
 });
 
 test("RC20 AWX'te ac adresi: AAP 2.5 gateway /execution/jobs, klasik /#/jobs; sunucu yoksa null", async () => {
   assert.equal(
     M._awxIsAdresi({ url: 'https://aap.test/', apiBase: '/api/controller/v2' }, 7),
-    'https://aap.test/execution/jobs/playbook/7/output',
+    'https://aap.test/execution/jobs/playbook/7/output'
   );
   assert.equal(
     M._awxIsAdresi({ url: 'https://awx.test', apiBase: '/api/v2' }, 7),
-    'https://awx.test/#/jobs/playbook/7/output',
+    'https://awx.test/#/jobs/playbook/7/output'
   );
   assert.equal(
     M._awxIsAdresi({ url: 'https://awx.test' }, 7),
-    'https://awx.test/#/jobs/playbook/7/output',
+    'https://awx.test/#/jobs/playbook/7/output'
   );
   assert.equal(M._awxIsAdresi(null, 7), null);
   const k = kur({
     sunucular: {
-      1: { id: 1, name: 'aap', url: 'https://aap.test', apiBase: '/api/controller/v2' },
-    },
+      1: { id: 1, name: 'aap', url: 'https://aap.test', apiBase: '/api/controller/v2' }
+    }
   });
   assert.equal(
     (await k.istek({ adim: 'stop' })).body.awxUrl,
-    'https://aap.test/execution/jobs/playbook/500/output',
+    'https://aap.test/execution/jobs/playbook/500/output'
   );
 });
 
@@ -880,27 +911,27 @@ test("RC21 arsiv yolu yalniz kanitli bagla: template_id'siz gecmis satiri ile ar
   const kapali = () =>
     Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
       status: 404,
-      code: 'awx_server_missing',
+      code: 'awx_server_missing'
     });
   const k = kur({
     gecmis: [gs(400, 1, true), gs(500, 1, false, { template_id: 0 })],
     durumHata: kapali(),
-    arsiv: { stdout: 'baska is', fetched_at: null },
+    arsiv: { stdout: 'baska is', fetched_at: null }
   });
   const r = await k.istek({ adim: 'stop' });
   assert.deepEqual([r.statusCode, r.body.code], [409, 'sunucu_belirsiz']);
   assert.ok(
     !k.sorgular.some((x) => /ansible_job_output/.test(x.sql)),
-    'kanitsiz bagla arsiv okundu',
+    'kanitsiz bagla arsiv okundu'
   );
   // Kanitli (kayitli on kontrol sunucusu) bagla arsiv okunur.
   const k2 = kur({
     t: hedef({
-      delete_onkontrol_json: JSON.stringify({ jobId: 650, awxServerId: 1, durum: 'ok', at: null }),
+      delete_onkontrol_json: JSON.stringify({ jobId: 650, awxServerId: 1, durum: 'ok', at: null })
     }),
     playbook: 'app_retirement_delete.yml',
     durumHata: kapali(),
-    arsiv: { stdout: 'silme listesi', fetched_at: null },
+    arsiv: { stdout: 'silme listesi', fetched_at: null }
   });
   assert.equal((await k2.istek({ adim: 'delete_onkontrol' })).body.kaynak, 'arsiv');
 });
@@ -911,7 +942,7 @@ function istemciModulu(rel) {
   const yol = path.join(__dirname, '..', '..', '..', rel);
   const cikti = ts.transpileModule(fs.readFileSync(yol, 'utf8'), {
     fileName: yol,
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', cikti)(m, m.exports, () => ({}));
@@ -922,7 +953,7 @@ test("RC22 SOZLESME: sunucunun 409 mesajlari istemcinin kaliciMesaj'inda cumle t
   const { kaliciMesaj } = istemciModulu('src/components/server_hub/retirementCikti.ts');
   const kapali = Object.assign(new Error('AWX sunucusu #1 (maestro) devre dışı bırakıldı.'), {
     status: 404,
-    code: 'awx_server_missing',
+    code: 'awx_server_missing'
   });
   const r = await kur({ durumHata: kapali }).istek({ adim: 'stop' });
   assert.equal(r.body.code, 'awx_server_missing');
@@ -932,14 +963,14 @@ test("RC22 SOZLESME: sunucunun 409 mesajlari istemcinin kaliciMesaj'inda cumle t
   // Eki tasimayan (eski) sunucu mesaji icin istemci eki yine gelir.
   assert.match(
     kaliciMesaj('awx_server_missing', 'AWX sunucusu #1 (maestro) devre dışı bırakıldı.'),
-    /devre dışı bırakıldı\. Bu işin çıktısı Portal arşivinde de yok\.$/,
+    /devre dışı bırakıldı\. Bu işin çıktısı Portal arşivinde de yok\.$/
   );
   const t = await kur({ playbook: 'app_retirement_rollback.yml' }).istek({ adim: 'stop' });
   assert.equal(t.body.code, 'template_uyusmuyor');
   assert.match(
     kaliciMesaj(t.body.code, t.body.message, { jobId: 500 }),
     /app_retirement_rollback\.yml; beklenen app_retirement_stop\.yml/,
-    'teshis ayrintisi atildi',
+    'teshis ayrintisi atildi'
   );
 });
 
@@ -947,43 +978,44 @@ test('RC23 eski job-status result / fixResult maskeli; is gecmisi is numarasi in
   const js = dilim(IDX, "router.get('/:id/targets/:tid/job-status", '// ── POLLER');
   assert.match(js, esnek(/result: maskeleDerin\(result\), fixResult: maskeleDerin\(fixResult\)/));
   const d = M.maskeleDerin({
-    line: 'PLAN\tpassword=GZ1',
-    blok: ['ProxyPass / https://u:GZ2@h/', { token: 'GZ3', normal: 'ok' }],
-    password: 'GZ4',
+    line: `PLAN\tpassword=${gz('1')}`,
+    blok: [`ProxyPass / https://u:${gz('2')}@h/`, { token: gz('3'), normal: 'ok' }],
+    password: gz('4'),
     nested: {
-      api_key: 'GZ5',
-      credential: { deger: 'GZ6' },
-      Authorization: 'ApiKey GZ7',
-      client_secret: 'GZ8',
-      auth_token: 'GZ9',
+      api_key: gz('5'),
+      credential: { deger: gz('6') },
+      Authorization: `ApiKey ${gz('7')}`,
+      client_secret: gz('8'),
+      auth_token: gz('9'),
       nullable: { password: null, api_key: null, Authorization: null },
-      password_hash: 'GZ15',
-      token_value: 'GZ16',
-      'http.Authorization': 'GZ17',
+      password_hash: gz('15'),
+      token_value: gz('16'),
+      'http.Authorization': gz('17'),
       token_count: 17,
       password_rotation_days: 30,
       credential_status: 'active',
       secret_detected: false,
-      yok: null,
+      yok: null
     },
     n: 3,
-    yok: null,
+    yok: null
   });
   for (const sir of [
-    'GZ1',
-    'GZ2',
-    'GZ3',
-    'GZ4',
-    'GZ5',
-    'GZ6',
-    'GZ7',
-    'GZ8',
-    'GZ9',
-    'GZ15',
-    'GZ16',
-    'GZ17',
-  ])
+    gz('1'),
+    gz('2'),
+    gz('3'),
+    gz('4'),
+    gz('5'),
+    gz('6'),
+    gz('7'),
+    gz('8'),
+    gz('9'),
+    gz('15'),
+    gz('16'),
+    gz('17')
+  ]) {
     assert.ok(!JSON.stringify(d).includes(sir), `maskelenmemis sir: ${sir}`);
+  }
   assert.deepEqual(
     [
       d.n,
@@ -992,9 +1024,9 @@ test('RC23 eski job-status result / fixResult maskeli; is gecmisi is numarasi in
       d.nested.yok,
       d.nested.nullable.password,
       d.nested.nullable.api_key,
-      d.nested.nullable.Authorization,
+      d.nested.nullable.Authorization
     ],
-    [3, null, 'ok', null, null, null, null],
+    [3, null, 'ok', null, null, null, null]
   );
   assert.deepEqual(
     [
@@ -1007,23 +1039,23 @@ test('RC23 eski job-status result / fixResult maskeli; is gecmisi is numarasi in
       d.nested.auth_token,
       d.nested.password_hash,
       d.nested.token_value,
-      d.nested['http.Authorization'],
+      d.nested['http.Authorization']
     ],
-    ['***', '***', '***', '***', '***', '***', '***', '***', '***', '***'],
+    ['***', '***', '***', '***', '***', '***', '***', '***', '***', '***']
   );
   assert.deepEqual(
     [
       d.nested.token_count,
       d.nested.password_rotation_days,
       d.nested.credential_status,
-      d.nested.secret_detected,
+      d.nested.secret_detected
     ],
-    [17, 30, 'active', false],
+    [17, 30, 'active', false]
   );
   const SETUP = fs.readFileSync(path.join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'), 'utf8');
   assert.match(
     SETUP,
     /\{ name: 'IX_ajh_job', table: 'ansible_job_history', cols: 'job_id, awx_server_id' \}/,
-    'ansible_job_history indekssiz (her kayit ekrani tam tarama)',
+    'ansible_job_history indekssiz (her kayit ekrani tam tarama)'
   );
 });

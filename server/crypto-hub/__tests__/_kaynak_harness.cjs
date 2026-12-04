@@ -37,7 +37,7 @@ async function kur(secenek = {}) {
     nextJob: 1000,
     dbBozuk: false,
     launchHata: null,
-    kosan: '1.5.19',
+    kosan: '1.5.19'
   };
 
   const sahte = {
@@ -45,26 +45,30 @@ async function kur(secenek = {}) {
     'server/auth/visibility.cjs': {
       requireVisible: () => (_req, _res, next) => next(),
       async canSee(user, key) {
-        if (user.role === 'Admin') return true;
+        if (user.role === 'Admin') {
+          return true;
+        }
         return (user.apps || []).includes(String(key).split(':').pop());
-      },
+      }
     },
     'server/auth/utils.cjs': { getRequestUser: (req) => req.session?.user || null },
     'server/ansible/playbook-registry.cjs': {
       getByKey: async () => ({ enabled: true, awxServerId: 1 }),
-      getEffectiveTemplateId: () => 77,
+      getEffectiveTemplateId: () => 77
     },
     'server/ansible/template-preflight.cjs': { assertTemplateAcceptsExtraVars: async () => {} },
     'server/ansible/ss-customizations.cjs': {
       readCustom: async () =>
         secenek.gizliAlan
           ? { fieldOverrides: [{ fieldName: secenek.gizliAlan, hidden: true }] }
-          : {},
+          : {}
     },
     'server/ansible/runner.cjs': {
       redactExtraVarsForHistory: REAL_REDACT,
       async launchJobOnServer(serverId, templateId, extraVars, limit, user) {
-        if (durum.launchHata) throw Object.assign(new Error(durum.launchHata), { status: 502 });
+        if (durum.launchHata) {
+          throw Object.assign(new Error(durum.launchHata), { status: 502 });
+        }
         const jobId = durum.nextJob++;
         durum.launches.push({
           serverId,
@@ -72,7 +76,7 @@ async function kur(secenek = {}) {
           extraVars: { ...extraVars },
           limit,
           user,
-          jobId,
+          jobId
         });
         durum.jobs.set(jobId, { status: 'running', artifacts: {} });
         return { jobId, status: 'pending' };
@@ -83,14 +87,14 @@ async function kur(secenek = {}) {
       },
       async getJobOutputOnServer(serverId, jobId) {
         return { output: `cikti ${jobId}` };
-      },
+      }
     },
     'server/opsx/index.cjs': {
-      extractStatsKey: (artifacts, key) => artifacts?.[key] || null,
+      extractStatsKey: (artifacts, key) => artifacts?.[key] || null
     },
     'server/audit/index.cjs': {
       auditPortal: (req, action, opts) =>
-        durum.audits.push({ action, opts, user: req?.session?.user }),
+        durum.audits.push({ action, opts, user: req?.session?.user })
     },
     'server/inventory/mssql.cjs': {
       sql: { NVarChar: () => 'nvarchar' },
@@ -103,16 +107,16 @@ async function kur(secenek = {}) {
                     release_name: 'wydenapp',
                     chart: 'wyden',
                     chart_version: durum.kosan,
-                    status: 'deployed',
-                  },
+                    status: 'deployed'
+                  }
                 ]
-              : [],
+              : []
           };
         }
         return { recordset: [] };
-      },
+      }
     },
-    'server/db/index.cjs': { query: (sqlText, p) => dbSorgu(durum, sqlText, p || []) },
+    'server/db/index.cjs': { query: (sqlText, p) => dbSorgu(durum, sqlText, p || []) }
   };
   if (secenek.prodAcik) {
     // Sunucu kiracilari server/crypto-hub/kiracilar.cjs'ten alir (kurum ayari baglantisi orada).
@@ -142,8 +146,11 @@ async function kur(secenek = {}) {
   process.env.CRYPTO_HUB_SONUC_TARAMA_SN = '0';
   const app = express();
   mod.initCryptoHub(app);
-  if (oncekiTarama === undefined) delete process.env.CRYPTO_HUB_SONUC_TARAMA_SN;
-  else process.env.CRYPTO_HUB_SONUC_TARAMA_SN = oncekiTarama;
+  if (oncekiTarama === undefined) {
+    delete process.env.CRYPTO_HUB_SONUC_TARAMA_SN;
+  } else {
+    process.env.CRYPTO_HUB_SONUC_TARAMA_SN = oncekiTarama;
+  }
   const srv = await new Promise((r) => {
     const s = http.createServer(app).listen(0, '127.0.0.1', () => r(s));
   });
@@ -156,15 +163,18 @@ async function kur(secenek = {}) {
     durum.jobs.set(Number(jobId), {
       status,
       finished,
-      artifacts: { crypto_hub_ops_result: { tenant, action, lines } },
+      artifacts: { crypto_hub_ops_result: { tenant, action, lines } }
     });
   }
 
   async function kapat() {
     await new Promise((r) => srv.close(r));
     for (const [r, eski] of onceki) {
-      if (eski) require.cache[r] = eski;
-      else delete require.cache[r];
+      if (eski) {
+        require.cache[r] = eski;
+      } else {
+        delete require.cache[r];
+      }
     }
     delete require.cache[idx];
     delete require.cache[resYol];
@@ -176,9 +186,13 @@ async function kur(secenek = {}) {
 // ── Sahte DB: ansible_job_history + crypto_hub_locks (SQL metni yorumlanir) ──────────
 function dbSorgu(durum, sqlText, p) {
   durum.sqlLog.push(sqlText);
-  if (durum.dbBozuk) return Promise.reject(new Error('db erisilemez'));
+  if (durum.dbBozuk) {
+    return Promise.reject(new Error('db erisilemez'));
+  }
   const s = sqlText.replace(/\s+/g, ' ').trim();
-  if (/^DELETE/i.test(s)) return Promise.reject(new Error('DELETE YASAK (TBMWANS)'));
+  if (/^DELETE/i.test(s)) {
+    return Promise.reject(new Error('DELETE YASAK (TBMWANS)'));
+  }
   if (/^INSERT INTO ansible_job_history/.test(s)) {
     durum.history.push({
       username: p[0],
@@ -187,13 +201,13 @@ function dbSorgu(durum, sqlText, p) {
       template_name: p[3],
       job_id: p[4],
       status: p[5],
-      params: p[6],
+      params: p[6]
     });
     return Promise.resolve({ rows: [], rowCount: 1 });
   }
   if (/^SELECT TOP 1 username, template_name FROM ansible_job_history/.test(s)) {
     const r = durum.history.find(
-      (h) => Number(h.job_id) === Number(p[0]) && Number(h.awx_server_id) === Number(p[1]),
+      (h) => Number(h.job_id) === Number(p[0]) && Number(h.awx_server_id) === Number(p[1])
     );
     return Promise.resolve({ rows: r ? [r] : [], rowCount: r ? 1 : 0 });
   }
@@ -205,24 +219,28 @@ function dbSorgu(durum, sqlText, p) {
     // kosul gevserse (mutasyon) sahte DB de gevsesin.
     const cas =
       /AND \(held IS NULL OR held = 0 OR locked_until IS NULL OR locked_until < GETUTCDATE\(\)\)/.test(
-        s,
+        s
       );
-    if (!row) return Promise.resolve({ rows: [], rowCount: 0 });
+    if (!row) {
+      return Promise.resolve({ rows: [], rowCount: 0 });
+    }
     const bos = !row.held || !row.locked_until || row.locked_until < simdi;
-    if (cas && !bos) return Promise.resolve({ rows: [], rowCount: 0 });
+    if (cas && !bos) {
+      return Promise.resolve({ rows: [], rowCount: 0 });
+    }
     Object.assign(row, {
       held: 1,
       holder: p[1],
       lock_id: p[2],
       awx_server_id: null,
       awx_job_id: null,
-      locked_until: simdi + 75 * 60 * 1000,
+      locked_until: simdi + 75 * 60 * 1000
     });
     return Promise.resolve({ rows: [], rowCount: 1 });
   }
   if (
     /^SELECT TOP 1 held, holder, awx_server_id, awx_job_id, locked_until FROM crypto_hub_locks/.test(
-      s,
+      s
     )
   ) {
     const row = L.get(p[0]);
@@ -230,7 +248,7 @@ function dbSorgu(durum, sqlText, p) {
   }
   if (
     /^SELECT TOP 50 lock_key, awx_server_id, awx_job_id FROM crypto_hub_locks WHERE held = 1 AND awx_job_id IS NOT NULL$/.test(
-      s,
+      s
     )
   ) {
     const rows = [...L.values()]
@@ -239,7 +257,9 @@ function dbSorgu(durum, sqlText, p) {
     return Promise.resolve({ rows, rowCount: rows.length });
   }
   if (/^INSERT INTO crypto_hub_locks/.test(s)) {
-    if (L.has(p[0])) return Promise.reject(new Error('UNIQUE KEY ihlali'));
+    if (L.has(p[0])) {
+      return Promise.reject(new Error('UNIQUE KEY ihlali'));
+    }
     L.set(p[0], {
       lock_key: p[0],
       tenant_key: p[1],
@@ -247,7 +267,7 @@ function dbSorgu(durum, sqlText, p) {
       held: 1,
       holder: p[3],
       lock_id: p[4],
-      locked_until: simdi + 75 * 60 * 1000,
+      locked_until: simdi + 75 * 60 * 1000
     });
     return Promise.resolve({ rows: [], rowCount: 1 });
   }
@@ -294,7 +314,7 @@ const ornek = {
     `RESFILE\t${t}\taccess-gateway\tlimits.cpu\t2\t47`,
     `RESFILE\t${t}\taccess-gateway\tlimits.memory\t2Gi\t48`,
     `RESPEER\t${t}\twyden_qa_h3\t/vhosting/x/clqa2/ornek_values.yaml\ttanimli\t${hex('es')}\tes cluster dosyasi`,
-    `RESEND\t${t}\tresources_get\tok\t-`,
+    `RESEND\t${t}\tresources_get\tok\t-`
   ],
   plan: ({ t = T, durum = 'ok', kod = '-', riskli = 'hayir', bekleyen = '-' } = {}) => [
     `RESCHK\t${t}\tgirdi\tgecti\taccess-gateway / kap app: limits.memory: 2Gi -> 3Gi`,
@@ -304,21 +324,21 @@ const ornek = {
     `RESAFFECT\t${t}\tDeployment\twydenapp-access-gateway\tRollingUpdate\t2\t${riskli}`,
     `RESPEER\t${t}\twyden_qa_h3\t/vhosting/x/clqa2/ornek_values.yaml\tyazilir\t${hex('es')}\tayni duzenleme`,
     `RESPLAN\t${t}\t${durum}\t${kod}\t${hex('dosya')}\t${hex('yeni')}\t${hex('chart')}\t${bekleyen}\t${riskli}\t${durum === 'ok' ? hex('jeton') : '-'}`,
-    `RESEND\t${t}\tresources_plan\t${durum}\t${kod}`,
+    `RESEND\t${t}\tresources_plan\t${durum}\t${kod}`
   ],
   apply: ({ t = T, sonuc = 'uygulandi' } = {}) => [
     `RESSTEP\t${t}\tkilit\tok\talindi`,
     `RESSTEP\t${t}\tupgrade\tok\tgecti`,
     `RESOBS\t${t}\toom\tgecti\tyok`,
-    `RESEND\t${t}\tresources_apply\t${sonuc}\t-`,
-  ],
+    `RESEND\t${t}\tresources_apply\t${sonuc}\t-`
+  ]
 };
 
 const KULLANICI = {
   ali: { username: 'ali', role: 'User', apps: ['wyden'] },
   veli: { username: 'veli', role: 'User', apps: ['wyden'] },
   metacocu: { username: 'mete', role: 'User', apps: ['metaco'] },
-  admin: { username: 'boss', role: 'Admin' },
+  admin: { username: 'boss', role: 'Admin' }
 };
 
 const PLAN_GOVDE = {
@@ -329,7 +349,7 @@ const PLAN_GOVDE = {
   container: 'app',
   kind: 'Deployment',
   name: 'wydenapp-access-gateway',
-  changes: [{ alan: 'limits.memory', eski: '2Gi', yeni: '3Gi' }],
+  changes: [{ alan: 'limits.memory', eski: '2Gi', yeni: '3Gi' }]
 };
 
 module.exports = { kur, ornek, KULLANICI, PLAN_GOVDE, T, hex };

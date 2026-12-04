@@ -32,10 +32,14 @@ export type InstanaListResponse = {
 // Yanıttaki (ok/source/env/message dışındaki) ilk dizi alanını bulur — backend
 // hangi anahtar altında döndürürse dönsün (issues/problems/events/services/...).
 export function firstArrayField(resp: InstanaListResponse | null | undefined): InstanaItem[] {
-  if (!resp) return [];
+  if (!resp) {
+    return [];
+  }
   const SKIP = new Set(['ok', 'source', 'env', 'message']);
   for (const [key, value] of Object.entries(resp)) {
-    if (!SKIP.has(key) && Array.isArray(value)) return value as InstanaItem[];
+    if (!SKIP.has(key) && Array.isArray(value)) {
+      return value as InstanaItem[];
+    }
   }
   return [];
 }
@@ -45,7 +49,7 @@ export const instanaApi = {
     fetch(`${BASE}/health?env=${env}`).then(safeJson),
 
   tools: (
-    env: InstanaEnv = 'nonprod',
+    env: InstanaEnv = 'nonprod'
   ): Promise<{ ok: boolean; tools?: InstanaTool[]; message?: string }> =>
     fetch(`${BASE}/tools?env=${env}`).then(safeJson),
 
@@ -54,24 +58,24 @@ export const instanaApi = {
   problems: (
     env: InstanaEnv = 'nonprod',
     refresh = false,
-    q?: string,
+    q?: string
   ): Promise<{ ok: boolean; source?: string; [key: string]: unknown }> =>
     fetch(
-      `${BASE}/problems?env=${env}${refresh ? '&refresh=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+      `${BASE}/problems?env=${env}${refresh ? '&refresh=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`
     ).then(safeJson),
 
   events: (
     env: InstanaEnv = 'nonprod',
-    q?: string,
+    q?: string
   ): Promise<{ ok: boolean; source?: string; [key: string]: unknown }> =>
     fetch(`${BASE}/events?env=${env}${q ? `&q=${encodeURIComponent(q)}` : ''}`).then(safeJson),
 
   services: (
     env: InstanaEnv = 'nonprod',
     refresh = false,
-    q?: string,
+    q?: string
   ): Promise<{ ok: boolean; source?: string; [key: string]: unknown }> =>
     fetch(
-      `${BASE}/services?env=${env}${refresh ? '&refresh=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
-    ).then(safeJson),
+      `${BASE}/services?env=${env}${refresh ? '&refresh=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`
+    ).then(safeJson)
 };

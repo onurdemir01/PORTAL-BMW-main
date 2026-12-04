@@ -46,13 +46,14 @@ test('hicbir pencere eski "target === currentTarget -> onClose" kalibini kullanm
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (/\.tsx$/.test(e.name)) {
+      if (e.isDirectory()) {
+        walk(p);
+      } else if (/\.tsx$/.test(e.name)) {
         const src = fs.readFileSync(p, 'utf8');
         // "e.target === e.currentTarget" ya da "=== overlayRef.current" ile onClose
         if (
           /onClick=\{\s*\(e\)\s*=>\s*\{\s*if\s*\(e\.target\s*===\s*(e\.currentTarget|\w+Ref\.current)\)\s*onClose\(\)/.test(
-            src,
+            src
           )
         ) {
           offenders.push(path.relative(ROOT, p));
@@ -65,7 +66,7 @@ test('hicbir pencere eski "target === currentTarget -> onClose" kalibini kullanm
     offenders,
     [],
     'Bu dosyalar surukleme ile kapanan eski kalibi kullaniyor; useBackdropDismiss kullanin:\n' +
-      offenders.join('\n'),
+      offenders.join('\n')
   );
 });
 
@@ -76,6 +77,6 @@ test('Is Baslat penceresi arka plan tiklamasina KAPALI', () => {
   const body = src.slice(i, src.indexOf('function InfoRow('));
   assert.ok(
     /useBackdropDismiss\(onClose,\s*false\)/.test(body),
-    'LaunchModal arka plan tiklamasiyla kapanmamali (form silinir)',
+    'LaunchModal arka plan tiklamasiyla kapanmamali (form silinir)'
   );
 });

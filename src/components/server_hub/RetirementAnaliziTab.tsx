@@ -25,7 +25,7 @@ import {
   type ShNot,
   type ShNotGovde,
   type ShSinif,
-  type ShVarlik,
+  type ShVarlik
 } from '@/api/serverHubApi';
 import { toast } from '@/hooks/useToast';
 import { Modal } from '@/components/common/Modal';
@@ -47,27 +47,27 @@ export const KARAR_TON: Record<ShKarar, DurumTon> = {
   SORUN_YOK: 'iyi',
   RETIRE_ADAYI: 'kotu',
   SUPHELI: 'uyari',
-  KARAR_VERILEMEZ: 'notr',
+  KARAR_VERILEMEZ: 'notr'
 };
 export const KARAR_KISA: Record<ShKarar, string> = {
   KULLANIMDA: 'Kullanımda',
   RETIRE_ADAYI: 'Retire adayı',
   SUPHELI: 'Şüpheli',
   KARAR_VERILEMEZ: 'Karar verilemez',
-  SORUN_YOK: 'Sorun yok',
+  SORUN_YOK: 'Sorun yok'
 };
 export const KARAR_SIRA: ShKarar[] = [
   'RETIRE_ADAYI',
   'SUPHELI',
   'KARAR_VERILEMEZ',
   'KULLANIMDA',
-  'SORUN_YOK',
+  'SORUN_YOK'
 ];
 const ETKI_BASLIK: Record<ShMadde['etki'], string> = {
   ENGELLER: 'Retire’a engel',
   DESTEKLER: 'Retire lehine',
   EKSIK: 'Eksik ya da çelişkili veri',
-  NOTR: 'Bilgi / risk',
+  NOTR: 'Bilgi / risk'
 };
 const TUR_ADI: Record<string, string> = {
   app: 'uygulama',
@@ -77,7 +77,7 @@ const TUR_ADI: Record<string, string> = {
   jvm: 'JVM',
   was: 'WebSphere',
   web: 'web sunucusu',
-  ip: 'IP',
+  ip: 'IP'
 };
 
 /** Kartın tek satırlık ana şüphesi: önce engel, sonra destek, sonra eksik (bilinenler hariç). */
@@ -99,7 +99,9 @@ function Arama({ onSec }: { onSec: (anahtar: string) => void }) {
   const [hata, setHata] = useState('');
   useEffect(() => {
     const m = q.trim();
-    if (m.length < 2) return undefined;
+    if (m.length < 2) {
+      return undefined;
+    }
     let alive = true;
     const t = setTimeout(() => {
       serverHubApi
@@ -188,7 +190,7 @@ function NotFormu({
   siniflar,
   duzenlenen,
   onBitti,
-  onVazgec,
+  onVazgec
 }: {
   konu: string;
   kodlar: { kod: string; baslik: string }[];
@@ -198,13 +200,13 @@ function NotFormu({
   onVazgec: () => void;
 }) {
   const [sinif, setSinif] = useState(
-    duzenlenen ? duzenlenen.sinif : siniflar[0] ? siniflar[0].ad : 'BILINEN',
+    duzenlenen ? duzenlenen.sinif : siniflar[0] ? siniflar[0].ad : 'BILINEN'
   );
   const [kod, setKod] = useState(duzenlenen ? duzenlenen.supheli_kod || '' : '');
   const [etiket, setEtiket] = useState(duzenlenen ? duzenlenen.etiketler.join(', ') : '');
   const [metin, setMetin] = useState(duzenlenen ? duzenlenen.metin : '');
   const [yayilim, setYayilim] = useState<ShNotGovde['yayilim']>(
-    duzenlenen ? duzenlenen.yayilim : 'YALNIZ',
+    duzenlenen ? duzenlenen.yayilim : 'YALNIZ'
   );
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState('');
@@ -220,12 +222,14 @@ function NotFormu({
         .map((x) => x.trim())
         .filter(Boolean),
       metin,
-      yayilim,
+      yayilim
     };
     try {
-      if (duzenlenen)
+      if (duzenlenen) {
         await serverHubApi.notGuncelle(duzenlenen.id, { ...g, surum: duzenlenen.surum });
-      else await serverHubApi.notEkle(g);
+      } else {
+        await serverHubApi.notEkle(g);
+      }
       toast.success(duzenlenen ? 'Not güncellendi.' : 'Not eklendi.');
       onBitti();
     } catch (e) {
@@ -237,7 +241,7 @@ function NotFormu({
   const alan = 'w-full px-2 py-1 text-xs border rounded-lg';
   const alanStil: React.CSSProperties = {
     borderColor: 'var(--border)',
-    background: 'var(--bg-surface)',
+    background: 'var(--bg-surface)'
   };
   return (
     <div
@@ -247,7 +251,7 @@ function NotFormu({
     >
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-[11px]">
-          Sınıf
+          <span>Sınıf</span>
           <select
             aria-label="Not sınıfı"
             value={sinif}
@@ -264,7 +268,7 @@ function NotFormu({
           </select>
         </label>
         <label className="text-[11px]">
-          Hangi şüphe için
+          <span>Hangi şüphe için</span>
           <select
             aria-label="Şüphe"
             value={kod}
@@ -281,7 +285,7 @@ function NotFormu({
           </select>
         </label>
         <label className="text-[11px]">
-          Nereye uygulanır
+          <span>Nereye uygulanır</span>
           <select
             aria-label="Yayılım"
             value={yayilim}
@@ -296,7 +300,7 @@ function NotFormu({
         </label>
       </div>
       <label className="block text-[11px]">
-        Etiketler (virgülle)
+        <span>Etiketler (virgülle)</span>
         <input
           aria-label="Etiketler"
           value={etiket}
@@ -307,7 +311,7 @@ function NotFormu({
         />
       </label>
       <label className="block text-[11px]">
-        Not
+        <span>Not</span>
         <textarea
           aria-label="Not metni"
           value={metin}
@@ -342,7 +346,7 @@ function NotPaneli({
   notlar,
   maddeler,
   siniflar,
-  onDegisti,
+  onDegisti
 }: {
   konu: string;
   notlar: ShNot[];
@@ -353,7 +357,7 @@ function NotPaneli({
   const [form, setForm] = useState<ShNot | 'yeni' | null>(null);
   const kodlar = useMemo(
     () => [...new Map(maddeler.map((m) => [m.kod, { kod: m.kod, baslik: m.baslik }])).values()],
-    [maddeler],
+    [maddeler]
   );
   const arsivle = async (n: ShNot) => {
     try {
@@ -453,7 +457,7 @@ function NotPaneli({
 function Bolum({
   baslik,
   acik = false,
-  children,
+  children
 }: {
   baslik: string;
   acik?: boolean;
@@ -480,7 +484,9 @@ function MaddeListesi({ maddeler }: { maddeler: ShMadde[] }) {
     <div className="space-y-2">
       {(['ENGELLER', 'EKSIK', 'DESTEKLER', 'NOTR'] as const).map((etki) => {
         const l = acik.filter((m) => m.etki === etki);
-        if (!l.length) return null;
+        if (!l.length) {
+          return null;
+        }
         return (
           <div key={etki}>
             <div className="text-[11px] font-semibold" style={MUTED}>
@@ -525,29 +531,37 @@ function Zincir({ kopya }: { kopya: ShKopyaKarar }) {
     async (alive) => {
       try {
         const r = await serverHubApi.iliskiVarlik(kopya.anahtar);
-        if (alive()) setV(r);
+        if (alive()) {
+          setV(r);
+        }
       } catch (e) {
-        if (alive()) setHata(hataMetni(e));
+        if (alive()) {
+          setHata(hataMetni(e));
+        }
       }
     },
-    [kopya.anahtar],
+    [kopya.anahtar]
   );
-  if (hata) return <LoadError compact title="Zincir okunamadı" message={hata} />;
-  if (!v)
+  if (hata) {
+    return <LoadError compact title="Zincir okunamadı" message={hata} />;
+  }
+  if (!v) {
     return (
       <div className="text-xs" style={MUTED}>
         yükleniyor…
       </div>
     );
+  }
   const gelen = v.kenarlar.filter(
-    (e) => e.yon === 'giris' && (e.tur === 'yonlendirir' || e.tur === 'cagirir'),
+    (e) => e.yon === 'giris' && (e.tur === 'yonlendirir' || e.tur === 'cagirir')
   );
-  if (!gelen.length)
+  if (!gelen.length) {
     return (
       <div className="text-xs" style={MUTED}>
         Bu kopyaya giden web ya da bağlantı kaydı yok (ölçülmedi olabilir; "eksik" listesine bakın).
       </div>
     );
+  }
   return (
     <ul className="space-y-1">
       {gelen.map((e, i) => (
@@ -585,7 +599,7 @@ function Zincir({ kopya }: { kopya: ShKopyaKarar }) {
 function AyrintiModal({
   veri,
   onKapat,
-  onDegisti,
+  onDegisti
 }: {
   veri: ShKararAyrinti;
   onKapat: () => void;
@@ -659,14 +673,14 @@ function AyrintiModal({
                   <li key={`${k.anahtar}-c${i}`}>
                     <Rozet metin="çelişki" ton="kotu" /> {k.ad}: {c.kod} — {c.metin}
                   </li>
-                )),
+                ))
               )}
               {kopyalar.flatMap((k) =>
                 k.eksikler.map((x, i) => (
                   <li key={`${k.anahtar}-e${i}`}>
                     <Rozet metin="eksik" ton="uyari" /> {k.ad}: {x.ne} — {x.nasil}
                   </li>
-                )),
+                ))
               )}
             </ul>
           )}
@@ -705,7 +719,7 @@ function KararKarti({
   onSec,
   onKapat,
   onRetirementAc,
-  onListeDegisti,
+  onListeDegisti
 }: {
   anahtar: string;
   onSec: (a: string) => void;
@@ -738,10 +752,12 @@ function KararKarti({
           }
         }
       } catch (e) {
-        if (alive()) setHata(hataMetni(e));
+        if (alive()) {
+          setHata(hataMetni(e));
+        }
       }
     },
-    [anahtar, surum, kararli],
+    [anahtar, surum, kararli]
   );
   const degisti = useCallback(() => {
     setSurum((n) => n + 1);
@@ -752,10 +768,11 @@ function KararKarti({
       Kapat
     </button>
   );
-  if (hata)
+  if (hata) {
     return (
       <LoadError title="Varlık okunamadı" message={hata} onRetry={() => setSurum((n) => n + 1)} />
     );
+  }
   if (varlik) {
     // vhost / DNS / IP / web: karar kopya ve uygulamada; bağlı varlıklara geçiş.
     const bagli = varlik.kenarlar
@@ -798,7 +815,9 @@ function KararKarti({
       </div>
     );
   }
-  if (!veri) return <LoadingLogo />;
+  if (!veri) {
+    return <LoadingLogo />;
+  }
   const kopyalar = veri.kopyalar || (veri.kopya ? [veri.kopya] : []);
   const karar: ShKarar | null = veri.uygulama
     ? veri.uygulama.karar
@@ -965,11 +984,11 @@ function KararKarti({
 const TON_STIL: Record<DurumTon, React.CSSProperties> = {
   iyi: {
     background: 'var(--status-success-bg)',
-    color: 'color-mix(in srgb, var(--status-success) 55%, var(--text-primary))',
+    color: 'color-mix(in srgb, var(--status-success) 55%, var(--text-primary))'
   },
   uyari: { background: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' },
   kotu: { background: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' },
-  notr: { background: 'var(--bg-elevated)', color: 'var(--text-secondary)' },
+  notr: { background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }
 };
 
 // ── Liste ─────────────────────────────────────────────────────────────────────────────────────
@@ -982,7 +1001,7 @@ function kolonlar(siniflar: ShSinif[]): EarKolon<ShKararOzet>[] {
       suzgec: 'metin',
       sirala: true,
       deger: (u) => u.ad,
-      hucre: (u) => <span className="font-mono font-semibold">{u.ad}</span>,
+      hucre: (u) => <span className="font-mono font-semibold">{u.ad}</span>
     },
     {
       anahtar: 'karar',
@@ -994,7 +1013,7 @@ function kolonlar(siniflar: ShSinif[]): EarKolon<ShKararOzet>[] {
       deger: (u) => u.karar,
       hucre: (u) => (
         <Rozet metin={KARAR_KISA[u.karar]} ton={KARAR_TON[u.karar]} title={u.kararMetni} />
-      ),
+      )
     },
     {
       anahtar: 'ozet',
@@ -1002,7 +1021,7 @@ function kolonlar(siniflar: ShSinif[]): EarKolon<ShKararOzet>[] {
       aciklama: 'Kopyaların kararları.',
       suzgec: 'metin',
       deger: (u) => u.ozet,
-      hucre: (u) => <span className="text-xs">{u.ozet}</span>,
+      hucre: (u) => <span className="text-xs">{u.ozet}</span>
     },
     {
       anahtar: 'not',
@@ -1017,14 +1036,14 @@ function kolonlar(siniflar: ShSinif[]): EarKolon<ShKararOzet>[] {
           ))}
           {u.veriDegisti && <Rozet metin="veri değişti" ton="uyari" />}
         </span>
-      ),
-    },
+      )
+    }
   ];
 }
 
 export default function RetirementAnaliziTab({
   onRetirementAc,
-  baslangic,
+  baslangic
 }: {
   onRetirementAc?: (uygulama: string, not: string) => void;
   /** Başka sekmeden "Analizde aç": her yeni `no` o kaydı seçer (sekme gizli kalsa da). */
@@ -1064,7 +1083,9 @@ export default function RetirementAnaliziTab({
         setHata('');
       }
     } catch (e) {
-      if (alive()) setHata(hataMetni(e));
+      if (alive()) {
+        setHata(hataMetni(e));
+      }
     }
   }, []);
   const ana = useMemo(
@@ -1072,7 +1093,7 @@ export default function RetirementAnaliziTab({
       liste
         ? liste.uygulamalar.filter((u) => !u.bilinen && (!kararSuzgec || u.karar === kararSuzgec))
         : [],
-    [liste, kararSuzgec],
+    [liste, kararSuzgec]
   );
   const bilinen = useMemo(() => (liste ? liste.uygulamalar.filter((u) => u.bilinen) : []), [liste]);
   const kol = useMemo(() => kolonlar(liste ? liste.siniflar : []), [liste]);
@@ -1144,7 +1165,7 @@ export default function RetirementAnaliziTab({
                 className="rounded-lg border px-3 py-1.5 text-sm text-left"
                 style={{
                   borderColor: kararSuzgec === k ? 'var(--accent)' : 'var(--border)',
-                  background: 'var(--bg-surface)',
+                  background: 'var(--bg-surface)'
                 }}
                 onClick={() => setKararSuzgec((s) => (s === k ? null : k))}
               >

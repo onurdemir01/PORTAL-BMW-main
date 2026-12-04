@@ -67,19 +67,24 @@ export const TOKEN_TEMP_WARNING =
 const VERIFY_LABEL: Record<string, string> = {
   gecerli: 'geçerli',
   gecersiz: 'GEÇERSİZ',
-  cozulemedi: 'çözülemedi',
+  cozulemedi: 'çözülemedi'
 };
 
 /** Kırmızı rozet: token neden kullanılamıyor (adres değişti / çözülemedi / AWX'te geçersiz). */
 function invalidLabel(row: CancelTokenRow): string {
-  if (row.addressChanged || row.invalidInfo?.reason === 'adres_degisti')
+  if (row.addressChanged || row.invalidInfo?.reason === 'adres_degisti') {
     return 'ADRES DEĞİŞTİ — token gönderilmiyor';
-  if (row.invalidInfo?.reason === 'cozulemedi') return "İPTAL TOKEN'I ÇÖZÜLEMEDİ";
+  }
+  if (row.invalidInfo?.reason === 'cozulemedi') {
+    return "İPTAL TOKEN'I ÇÖZÜLEMEDİ";
+  }
   return "İPTAL TOKEN'I GEÇERSİZ";
 }
 
 function VerifyLine({ v }: { v: TokenVerify | null }) {
-  if (!v) return <span className="text-gray-400">son doğrulama yok</span>;
+  if (!v) {
+    return <span className="text-gray-400">son doğrulama yok</span>;
+  }
   return (
     <span className={v.ok ? 'text-emerald-700' : 'text-red-700 font-semibold'}>
       son doğrulama: {VERIFY_LABEL[v.result] || v.result}
@@ -108,7 +113,9 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
       if (r.ok) {
         setData(r);
         setErr(null);
-      } else setErr(r.message || "İptal token'ı durumu alınamadı.");
+      } else {
+        setErr(r.message || "İptal token'ı durumu alınamadı.");
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -116,9 +123,11 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
 
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await load();
+      if (alive()) {
+        await load();
+      }
     },
-    [load],
+    [load]
   );
 
   const save = async (row: CancelTokenRow) => {
@@ -133,7 +142,7 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
       const r = await fetch(`${TOKENS_API}/${row.serverId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: value }),
+        body: JSON.stringify({ token: value })
       }).then(safeJson);
       if (r.ok) {
         // Değer ekranda TUTULMAZ: kayıttan sonra kutu boşaltılır.
@@ -142,11 +151,13 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
           tone: 'ok',
           text:
             `Kaydedildi ve doğrulandı: token sahibi ${r.owner}${r.ownerIsSuperuser ? ' (süperkullanıcı)' : ''}. ` +
-            "İptal edilemeyen işler bir sonraki taramada bu token'la yeniden denenir.",
+            "İptal edilemeyen işler bir sonraki taramada bu token'la yeniden denenir."
         });
         await load();
         onChanged?.();
-      } else setMsg(row.serverId, { tone: 'bad', text: r.message || 'Kaydedilemedi.' });
+      } else {
+        setMsg(row.serverId, { tone: 'bad', text: r.message || 'Kaydedilemedi.' });
+      }
     } catch (e: unknown) {
       setMsg(row.serverId, { tone: 'bad', text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -160,10 +171,11 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
         baslik: "İptal token'ını sil",
         metin: `${row.serverName} iptal token'ı (${row.owner || '?'}) silinsin mi? Sonraki iptaller Portal servis kullanıcısıyla denenir.`,
         onayMetni: 'Sil',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     setBusyFor(row.serverId, 'delete');
     setMsg(row.serverId, undefined);
     try {
@@ -171,11 +183,13 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
       if (r.ok) {
         setMsg(row.serverId, {
           tone: 'ok',
-          text: 'Silindi. Otomatik iptal bu sunucuda Portal servis kullanıcısıyla denenir.',
+          text: 'Silindi. Otomatik iptal bu sunucuda Portal servis kullanıcısıyla denenir.'
         });
         await load();
         onChanged?.();
-      } else setMsg(row.serverId, { tone: 'bad', text: r.message || 'Silinemedi.' });
+      } else {
+        setMsg(row.serverId, { tone: 'bad', text: r.message || 'Silinemedi.' });
+      }
     } catch (e: unknown) {
       setMsg(row.serverId, { tone: 'bad', text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -188,7 +202,7 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
     setMsg(row.serverId, undefined);
     try {
       const r = await fetch(`${TOKENS_API}/${row.serverId}/verify`, { method: 'POST' }).then(
-        safeJson,
+        safeJson
       );
       if (r.ok) {
         const res = r.result || {};
@@ -197,15 +211,17 @@ export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: (
           res.ok
             ? {
                 tone: 'ok',
-                text: `Geçerli: token sahibi ${res.owner}.${res.message ? ` ${res.message}` : ''}`,
+                text: `Geçerli: token sahibi ${res.owner}.${res.message ? ` ${res.message}` : ''}`
               }
             : res.measured === false
               ? { tone: 'warn', text: res.message || 'Ölçülemedi (geçersiz DEMEK DEĞİL).' }
-              : { tone: 'bad', text: res.message || "İPTAL TOKEN'I GEÇERSİZ." },
+              : { tone: 'bad', text: res.message || "İPTAL TOKEN'I GEÇERSİZ." }
         );
         await load();
         onChanged?.();
-      } else setMsg(row.serverId, { tone: 'bad', text: r.message || 'Doğrulanamadı.' });
+      } else {
+        setMsg(row.serverId, { tone: 'bad', text: r.message || 'Doğrulanamadı.' });
+      }
     } catch (e: unknown) {
       setMsg(row.serverId, { tone: 'bad', text: e instanceof Error ? e.message : String(e) });
     } finally {

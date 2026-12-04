@@ -35,7 +35,7 @@ function satir(base: string, var_: Record<string, string[]>): AppEnvRow {
     envs,
     present: ENVS.filter((e) => var_[e]),
     missing,
-    missingCount: missing.length,
+    missingCount: missing.length
   };
 }
 
@@ -45,7 +45,7 @@ const VERI = (o: Partial<AppEnvsResult> = {}): AppEnvsResult => ({
   label: 'JBoss uygulamalari',
   sources: [
     { key: 'mw', label: 'JBoss uygulamalari' },
-    { key: 'was', label: 'WAS uygulamalari' },
+    { key: 'was', label: 'WAS uygulamalari' }
   ],
   envs: ENVS,
   totalRows: 12,
@@ -55,25 +55,25 @@ const VERI = (o: Partial<AppEnvsResult> = {}): AppEnvsResult => ({
   rows: [
     satir('borc', { QA: ['q1', 'q9'] }),
     satir('cari', { TEST: ['t1'], PROD: ['p1', 'p2', 'p3'] }),
-    satir('odeme', { DEV: ['d1'], TEST: ['t2'], QA: ['q2'], PROD: ['p4'] }),
+    satir('odeme', { DEV: ['d1'], TEST: ['t2'], QA: ['q2'], PROD: ['p4'] })
   ],
   nonStandard: [
     {
       app: 'fatura-PROD',
       reason: 'Ortam sözcüğüyle biten ad: -PROD',
       hosts: ['h1'],
-      envColumn: ['Production'],
+      envColumn: ['Production']
     },
     {
       app: 'kasa-x',
       reason: 'Küçük harfli son ek',
       hosts: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8'],
-      envColumn: [],
-    },
+      envColumn: []
+    }
   ],
   conflicts: [{ app: 'cari-Q', base: 'cari', nameEnv: 'QA', envColumn: 'Test', hosts: ['t5'] }],
   outOfScopeEnvColumns: [{ envColumn: 'Alpha', appCount: 2, known: true }],
-  ...o,
+  ...o
 });
 
 beforeEach(() => {
@@ -106,18 +106,18 @@ describe('AppEnvs', () => {
     expect(
       within(borc)
         .getAllByRole('cell')
-        .map((c) => c.textContent),
+        .map((c) => c.textContent)
     ).toEqual(['borc', 'YOK', 'YOK', 'VAR×2', 'YOK']);
     const cariProd = within(cari).getAllByRole('cell')[4];
     expect(cariProd.textContent).toBe('VAR×3');
     expect(cariProd.querySelector('span')?.getAttribute('title')).toBe(
-      '3 kayıt\nSunucular: p1, p2, p3',
+      '3 kayıt\nSunucular: p1, p2, p3'
     );
     expect(
       within(odeme)
         .getAllByRole('cell')
         .slice(1)
-        .map((c) => c.textContent),
+        .map((c) => c.textContent)
     ).toEqual(['VAR', 'VAR', 'VAR', 'VAR']);
 
     expect(screen.getByRole('button', { name: 'Matris (3)' })).toBeInTheDocument();
@@ -127,16 +127,16 @@ describe('AppEnvs', () => {
       ['3', 'uygulama (taban ad)'],
       ['1', 'dört ortamda da var'],
       ['2', 'en az bir ortamda eksik'],
-      ['3', 'ad kuralı dışı + çelişki'],
+      ['3', 'ad kuralı dışı + çelişki']
     ]) {
       expect(screen.getByText(etiket).previousElementSibling?.textContent).toBe(sayi);
     }
     expect(screen.getByText('En sık eksik ortam desenleri')).toBeInTheDocument();
     expect(screen.getByText('DEV, QA').parentElement?.textContent).toBe(
-      'eksik: DEV, QA · 2 uygulama',
+      'eksik: DEV, QA · 2 uygulama'
     );
     expect(
-      screen.getByText(/Şu ortamların ad kuralında karşılığı yok: Alpha \(2 uygulama\)/),
+      screen.getByText(/Şu ortamların ad kuralında karşılığı yok: Alpha \(2 uygulama\)/)
     ).toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe('AppEnvs', () => {
   it('AU2 arama ve yalnız eksikler', async () => {
     await ac(VERI({ rows: [...VERI().rows, satir('KREDI-Api', { PROD: ['p9'] })] }));
     fireEvent.change(screen.getByPlaceholderText('uygulama ara'), {
-      target: { value: 'kredi-api' },
+      target: { value: 'kredi-api' }
     });
     expect(satirlar().map(ilkHucre)).toEqual(['KREDI-Api']);
     fireEvent.change(screen.getByPlaceholderText('uygulama ara'), { target: { value: '  CAR ' } });
@@ -172,12 +172,12 @@ describe('AppEnvs', () => {
     expect(
       within(fatura)
         .getAllByRole('cell')
-        .map((c) => c.textContent),
+        .map((c) => c.textContent)
     ).toEqual(['fatura-PROD', 'Ortam sözcüğüyle biten ad: -PROD', 'Production', 'h1']);
     expect(
       within(kasa)
         .getAllByRole('cell')
-        .map((c) => c.textContent),
+        .map((c) => c.textContent)
     ).toEqual(['kasa-x', 'Küçük harfli son ek', '—', 'h1, h2, h3, h4, h5, h6 … (+2)']);
     fireEvent.change(screen.getByPlaceholderText('uygulama ara'), { target: { value: 'KASA' } });
     expect(satirlar().map(ilkHucre)).toEqual(['kasa-x']);
@@ -191,9 +191,9 @@ describe('AppEnvs', () => {
       VERI({
         conflicts: [
           { app: 'cari-Q', base: 'cari', nameEnv: 'QA', envColumn: 'Test', hosts: ['t5'] },
-          { app: 'odeme', base: 'odeme', nameEnv: 'PROD', envColumn: 'Test', hosts: cokHost },
-        ],
-      }),
+          { app: 'odeme', base: 'odeme', nameEnv: 'PROD', envColumn: 'Test', hosts: cokHost }
+        ]
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Çelişki (2)' }));
     expect(screen.getByText(/uygulamaları bu listeye/)).toBeInTheDocument();
@@ -201,13 +201,13 @@ describe('AppEnvs', () => {
     expect(
       within(cari)
         .getAllByRole('cell')
-        .map((c) => c.textContent),
+        .map((c) => c.textContent)
     ).toEqual(['cari-Q', 'QA', 'Test', 't5']);
     expect(within(odeme).getAllByRole('cell')[3].textContent).toBe('a, b, c, d, e, f … (+1)');
     fireEvent.change(screen.getByPlaceholderText('uygulama ara'), { target: { value: 'zz' } });
     expect(screen.getByText('Çelişki bulunamadı.')).toBeInTheDocument();
     expect(
-      screen.getByText('Bu tarama turunda ortamlar arasında ad çakışması saptanmadı.'),
+      screen.getByText('Bu tarama turunda ortamlar arasında ad çakışması saptanmadı.')
     ).toBeInTheDocument();
   });
 
@@ -220,8 +220,8 @@ describe('AppEnvs', () => {
       ['uygulama', 'DEV', 'TEST', 'QA', 'PROD', 'eksik'],
       [
         ['borc', 'YOK', 'YOK', 'VAR', 'YOK', 'DEV TEST PROD'],
-        ['cari', 'YOK', 'VAR', 'YOK', 'VAR', 'DEV QA'],
-      ],
+        ['cari', 'YOK', 'VAR', 'YOK', 'VAR', 'DEV QA']
+      ]
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ad kuralı dışı (2)' }));
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
@@ -230,22 +230,22 @@ describe('AppEnvs', () => {
       ['uygulama', 'sebep', 'env_sutunu', 'sunucular'],
       [
         ['fatura-PROD', 'Ortam sözcüğüyle biten ad: -PROD', 'Production', 'h1'],
-        ['kasa-x', 'Küçük harfli son ek', '', 'h1 h2 h3 h4 h5 h6 h7 h8'],
-      ],
+        ['kasa-x', 'Küçük harfli son ek', '', 'h1 h2 h3 h4 h5 h6 h7 h8']
+      ]
     );
     fireEvent.click(screen.getByRole('button', { name: 'Çelişki (1)' }));
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
     expect(mockCsv).toHaveBeenLastCalledWith(
       'ortam_celiskisi_mw',
       ['uygulama', 'ad_ortami', 'env_sutunu', 'sunucular'],
-      [['cari-Q', 'QA', 'Test', 't5']],
+      [['cari-Q', 'QA', 'Test', 't5']]
     );
   });
 
   it('AU6 kaynak değişimi ve Yenile', async () => {
     await ac();
     mockApi.mockResolvedValue(
-      VERI({ source: 'was', label: 'WAS uygulamalari', rows: [satir('islem', { PROD: ['w1'] })] }),
+      VERI({ source: 'was', label: 'WAS uygulamalari', rows: [satir('islem', { PROD: ['w1'] })] })
     );
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'was' } });
     await waitFor(() => expect(satirlar().map(ilkHucre)).toEqual(['islem']));
@@ -315,13 +315,17 @@ describe('AppEnvs', () => {
         new Promise((r, j) => {
           coz = r;
           red = j;
-        }),
+        })
       );
       const { unmount } = render(<AppEnvs />);
       unmount();
-      if (sonuc === 'basari') coz(VERI());
-      else if (sonuc === 'ret') coz({ ok: false, message: 'geç' });
-      else red(new Error('geç'));
+      if (sonuc === 'basari') {
+        coz(VERI());
+      } else if (sonuc === 'ret') {
+        coz({ ok: false, message: 'geç' });
+      } else {
+        red(new Error('geç'));
+      }
       await new Promise((r) => setTimeout(r, 0));
     }
     expect(hata).not.toHaveBeenCalled();
@@ -330,7 +334,7 @@ describe('AppEnvs', () => {
 
   it('AU8 matris ilk 500 satırla sınırlı', async () => {
     const rows = Array.from({ length: 501 }, (_, i) =>
-      satir(`u${String(i).padStart(3, '0')}`, { PROD: ['p'] }),
+      satir(`u${String(i).padStart(3, '0')}`, { PROD: ['p'] })
     );
     await ac(VERI({ rows, totalApps: 501 }));
     expect(satirlar()).toHaveLength(500);

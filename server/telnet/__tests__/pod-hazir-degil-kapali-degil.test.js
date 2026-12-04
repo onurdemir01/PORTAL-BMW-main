@@ -31,10 +31,10 @@ const PLAYBOOK = codeOnly(
     // Playbook AWX agacinin aynasina tasindi ve AWX'teki GERCEK adiyla duruyor
     // (telnet_openshift/telnet_openshift.yaml). Yol paths.cjs'ten okunur.
     require('../../ansible/paths.cjs').abs(
-      require('../../ansible/paths.cjs').PLAYBOOKS.telnetOpenshift,
+      require('../../ansible/paths.cjs').PLAYBOOKS.telnetOpenshift
     ),
-    'utf8',
-  ),
+    'utf8'
+  )
 );
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 // Bicim degil KURAL olculur (prettier bu depoda tek seferde 14 bekci kirdi).
@@ -58,7 +58,7 @@ test('T1 telnet gorevi `wait` sonucuna BAGLI (pod hazir degilse calismaz)', () =
   assert.match(
     n,
     /when: \(wait_results\.results\[wu_idx\]\.rc \| default\(1\) \| int\) == 0/,
-    'telnet gorevi pod hazirligina bakmadan calisiyor — "container not found" KAPALI olarak raporlanir',
+    'telnet gorevi pod hazirligina bakmadan calisiyor — "container not found" KAPALI olarak raporlanir'
   );
   assert.match(n, /index_var: wu_idx/, 'birim indisi yok — wait sonucu ile eslestirilemez');
 });
@@ -69,7 +69,7 @@ test('T2 sonuc eslemesi create/wait sonuclarini GERCEKTEN okuyor', () => {
   assert.match(
     n,
     /_create_rc: "\{\{ create_results\.results\[res_idx\]\.rc/,
-    'create sonucu okunmuyor',
+    'create sonucu okunmuyor'
   );
   assert.match(n, /_wait_rc: "\{\{ wait_results\.results\[res_idx\]\.rc/, 'wait sonucu okunmuyor');
   assert.match(n, /index_var: res_idx/, 'sonuc indisi yok');
@@ -81,12 +81,12 @@ test('T3 `state` uc yoldan `error` olabiliyor — yalnizca `skipped` degil', () 
   assert.match(
     n,
     /"state": \("error" if \(_skipped or \(_pod_missing \| bool\)\)/,
-    'pod kaybolma durumu hala KAPALI olarak siniflaniyor',
+    'pod kaybolma durumu hala KAPALI olarak siniflaniyor'
   );
   assert.match(
     n,
     /_pod_missing:[\s\S]{0,160}unable to upgrade connection/,
-    '"unable to upgrade connection" hala bir port sonucu sayiliyor',
+    '"unable to upgrade connection" hala bir port sonucu sayiliyor'
   );
 });
 
@@ -96,12 +96,12 @@ test('T4 pod adi cakismasi: `tower_job_id` yokken SABIT ad kullanilmiyor', () =>
   const n = norm(PLAYBOOK);
   assert.ok(
     !/job_tag: "\{\{ tower_job_id \| default\("local"\) \}\}"/.test(n),
-    'job_tag hala sabit "local"a dusuyor — es zamanli calistirmalar birbirinin pod`unu siler',
+    'job_tag hala sabit "local"a dusuyor — es zamanli calistirmalar birbirinin pod`unu siler'
   );
   assert.match(
     n,
     /job_tag:[\s\S]{0,200}random/,
-    'tanimsizlikta calistirmaya ozgu deger uretilmiyor',
+    'tanimsizlikta calistirmaya ozgu deger uretilmiyor'
   );
   // `set_fact` ile BIR KEZ hesaplanmali: `vars:` her referansta yeniden degerlendirilir
   // ve pod BIR adla olusturulup BASKA adla silinmeye calisilirdi.
@@ -118,7 +118,7 @@ test('T5 rc=143 zaman asimi olarak aciklanir (busybox timeout)', () => {
   const hint = explain({
     state: 'closed',
     rc: 143,
-    detail: 'command terminated with exit code 143',
+    detail: 'command terminated with exit code 143'
   });
   assert.match(hint, /zaman asimi/i);
   assert.equal(explain({ state: 'closed', rc: 124, detail: '' }), hint);
@@ -128,12 +128,12 @@ test('T6 "container not found" bir PORT sonucu gibi aciklanmaz', () => {
   const hint = explain({
     state: 'error',
     rc: 1,
-    detail: 'error: unable to upgrade connection: container not found ("telnet-test-3291766")',
+    detail: 'error: unable to upgrade connection: container not found ("telnet-test-3291766")'
   });
   assert.match(hint, /pod/i, 'pod sorunu oldugu soylenmiyor');
   assert.ok(
     !/port kapali/i.test(hint),
-    'test yapilamadi durumu hala "port kapali" gibi aciklaniyor',
+    'test yapilamadi durumu hala "port kapali" gibi aciklaniyor'
   );
 });
 
@@ -146,7 +146,7 @@ test('T8 normalize her satira `hint` ekliyor (karar noktasi)', () => {
   assert.match(
     n,
     /hint: explainTelnetRow\(\{ state, rc, detail \}\)/,
-    'normalizeTelnetResult satirlara aciklama eklemiyor — ekran ham rc gostermeye devam eder',
+    'normalizeTelnetResult satirlara aciklama eklemiyor — ekran ham rc gostermeye devam eder'
   );
 });
 
@@ -161,15 +161,15 @@ test('T9 ekran ONCE aciklamayi gosteriyor, ham rc ikinci planda', () => {
       'components',
       'telnet',
       'steps',
-      'TelnetResultPanel.tsx',
+      'TelnetResultPanel.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   const n = norm(ui);
   assert.match(n, /\{t\.hint && \(/, 'aciklama render EDILMIYOR (tip tanimi yetmez)');
   assert.match(
     n,
     /t\.state !== "open" && \(t\.hint \|\| t\.detail\)/,
-    'kosul aciklamayi hesaba katmiyor',
+    'kosul aciklamayi hesaba katmiyor'
   );
 });

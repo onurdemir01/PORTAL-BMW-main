@@ -25,16 +25,18 @@ test('ZY1 arsiv gercek araclarla acilir', { skip: PY ? false : 'python3 yok' }, 
     { ad: 'a.csv', veri: '\uFEFFsunucu;durum\r\nAPPSRV01;TAM\r\n' },
     { ad: 'uygulamalar/vhosting8/ÖDEME.ear/tree.txt', veri: 'x'.repeat(20000) },
     { ad: 'bos.txt', veri: '' },
-    { ad: 'ikili.bin', veri: rastgele },
+    { ad: 'ikili.bin', veri: rastgele }
   ]);
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'zy-'));
   const z = path.join(d, 'a.zip');
   fs.writeFileSync(z, b);
-  if (UNZIP) assert.equal(spawnSync('unzip', ['-t', z]).status, 0, 'unzip -t');
+  if (UNZIP) {
+    assert.equal(spawnSync('unzip', ['-t', z]).status, 0, 'unzip -t');
+  }
   const r = spawnSync(PY, [
     '-c',
     'import sys, zipfile, json, hashlib\nz = zipfile.ZipFile(sys.argv[1])\nassert z.testzip() is None\nprint(json.dumps({i.filename: [i.compress_type, hashlib.sha256(z.read(i)).hexdigest()] for i in z.infolist()}))',
-    z,
+    z
   ]);
   assert.equal(r.status, 0, String(r.stderr));
   const o = JSON.parse(String(r.stdout));
@@ -43,7 +45,7 @@ test('ZY1 arsiv gercek araclarla acilir', { skip: PY ? false : 'python3 yok' }, 
   assert.equal(
     o['uygulamalar/vhosting8/ÖDEME.ear/tree.txt'][0],
     8,
-    'tekrarli metin sikistirilmali',
+    'tekrarli metin sikistirilmali'
   );
   assert.equal(o['ikili.bin'][0], 0, 'sikismayan veri stored');
   assert.equal(o['ikili.bin'][1], h(rastgele));
@@ -51,19 +53,20 @@ test('ZY1 arsiv gercek araclarla acilir', { skip: PY ? false : 'python3 yok' }, 
 });
 
 test('ZY2 ad kurallari', () => {
-  for (const kotu of ['/abs', '../x', 'a/../b', 'a//b', 'a\\b', 'a\0b', '', './a', 'a/'])
+  for (const kotu of ['/abs', '../x', 'a/../b', 'a//b', 'a\\b', 'a\0b', '', './a', 'a/']) {
     assert.throws(
       () => zipOlustur([{ ad: kotu, veri: 'x' }]),
       (e) => e.status === 422,
-      JSON.stringify(kotu),
+      JSON.stringify(kotu)
     );
+  }
   assert.throws(
     () =>
       zipOlustur([
         { ad: 'a', veri: '1' },
-        { ad: 'a', veri: '2' },
+        { ad: 'a', veri: '2' }
       ]),
-    /iki kez/,
+    /iki kez/
   );
 });
 
@@ -73,18 +76,18 @@ test('ZY3 sinirlar', () => {
       zipOlustur(
         [
           { ad: 'a', veri: 'x' },
-          { ad: 'b', veri: 'y' },
+          { ad: 'b', veri: 'y' }
         ],
-        { sinirGiris: 1 },
+        { sinirGiris: 1 }
       ),
-    (e) => e.status === 422,
+    (e) => e.status === 422
   );
   assert.throws(
     () => zipOlustur([{ ad: 'a', veri: crypto.randomBytes(2048) }], { sinirBayt: 1024 }),
-    (e) => e.status === 422,
+    (e) => e.status === 422
   );
   assert.throws(
     () => zipOlustur('degil'),
-    (e) => e.status === 422,
+    (e) => e.status === 422
   );
 });

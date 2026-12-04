@@ -21,7 +21,7 @@ import {
   ocoEtiket,
   ocoKopya,
   yerelIso,
-  type ManuelOlay,
+  type ManuelOlay
 } from '@/components/oco/manuelOlay';
 
 /** Yarın (yerel) belirtilen saatte, ISO. */
@@ -51,7 +51,7 @@ const servis = (oco: number, plannedStart = yarin(10)) => ({
   actualStart: null,
   actualEnd: null,
   openedAt: null,
-  iliski: ['acan'],
+  iliski: ['acan']
 });
 const olay = (id: number, ek: Partial<ManuelOlay> = {}): ManuelOlay => ({
   id,
@@ -65,7 +65,7 @@ const olay = (id: number, ek: Partial<ManuelOlay> = {}): ManuelOlay => ({
   guncelleyen: 'ayse',
   guncellemeAt: '2026-11-17T09:00:00.000Z',
   duzenleyebilir: true,
-  ...ek,
+  ...ek
 });
 
 type Cevap = { body: unknown };
@@ -88,7 +88,7 @@ function sunucu(opts: SunucuSecenek = {}) {
     total: 1,
     fetched: 1,
     truncated: false,
-    eksik: [],
+    eksik: []
   };
   const f = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method || 'GET';
@@ -96,22 +96,26 @@ function sunucu(opts: SunucuSecenek = {}) {
     cagrilar.push({ url, method, body });
     let c: Cevap;
     const ret = opts.yazmaRet && method !== 'GET' ? { ok: false, message: opts.yazmaRet } : null;
-    if (url.startsWith('/api/oco/calendar')) c = { body: takvim };
-    else if (url === '/api/oco/manuel' && method === 'GET')
+    if (url.startsWith('/api/oco/calendar')) {
+      c = { body: takvim };
+    } else if (url === '/api/oco/manuel' && method === 'GET') {
       c = {
         body: opts.manuelHata
           ? { ok: false, message: opts.manuelHata }
-          : { ok: true, olaylar, kirpildi: !!opts.kirpildi },
+          : { ok: true, olaylar, kirpildi: !!opts.kirpildi }
       };
-    else if (ret) c = { body: ret };
-    else if (url === '/api/oco/manuel' && method === 'POST') {
-      if (opts.postBekle) await opts.postBekle;
+    } else if (ret) {
+      c = { body: ret };
+    } else if (url === '/api/oco/manuel' && method === 'POST') {
+      if (opts.postBekle) {
+        await opts.postBekle;
+      }
       const yeni = olay(99, {
         baslik: body.baslik,
         ocoNo: body.ocoNo || null,
         aciklama: body.aciklama,
         baslangic: body.baslangic,
-        bitis: body.bitis || null,
+        bitis: body.bitis || null
       });
       olaylar = [...(olaylar || []), yeni];
       c = { body: { ok: true, olay: yeni } };
@@ -125,16 +129,18 @@ function sunucu(opts: SunucuSecenek = {}) {
               ocoNo: body.ocoNo || null,
               aciklama: body.aciklama,
               baslangic: body.baslangic,
-              bitis: body.bitis || null,
+              bitis: body.bitis || null
             }
-          : o,
+          : o
       );
       c = { body: { ok: true, olay: olaylar.find((o) => o.id === id) } };
     } else if (url.startsWith('/api/oco/manuel/') && method === 'DELETE') {
       const id = Number(url.split('/').pop());
       olaylar = (olaylar || []).filter((o) => o.id !== id);
       c = { body: { ok: true, id } };
-    } else c = { body: { ok: false, message: `beklenmeyen ${method} ${url}` } };
+    } else {
+      c = { body: { ok: false, message: `beklenmeyen ${method} ${url}` } };
+    }
     return { ok: true, status: 200, json: async () => c.body };
   });
   vi.stubGlobal('fetch', f);
@@ -161,7 +167,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
       'Tümü3',
       'Açtığımız1',
       'Bize açılan0',
-      'Manuel2',
+      'Manuel2'
     ]);
     fireEvent.click(dugmeler[3]);
     expect(screen.queryByText('servis 101')).toBeNull();
@@ -190,17 +196,17 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
 
     fireEvent.change(within(form).getByLabelText('Başlık'), { target: { value: 'Gece bakımı' } });
     fireEvent.change(within(form).getByLabelText('Başlangıç'), {
-      target: { value: '2099-03-04T22:30' },
+      target: { value: '2099-03-04T22:30' }
     });
     fireEvent.change(within(form).getByLabelText('OCO no'), { target: { value: '101' } });
     expect(screen.getByTestId('oco-manuel-cakisma').textContent).toMatch(
-      /OCO 101 zaten servisten listeleniyor/,
+      /OCO 101 zaten servisten listeleniyor/
     );
     fireEvent.change(within(form).getByLabelText('OCO no'), { target: { value: '' } });
     expect(screen.queryByTestId('oco-manuel-cakisma')).toBeNull();
 
     const okumaOnce = cagrilar.filter(
-      (c) => c.url === '/api/oco/manuel' && c.method === 'GET',
+      (c) => c.url === '/api/oco/manuel' && c.method === 'GET'
     ).length;
     fireEvent.click(screen.getByRole('button', { name: 'Ekle' }));
     await waitFor(() => expect(screen.queryByTestId('oco-manuel-form')).toBeNull());
@@ -211,12 +217,12 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
       ocoNo: '',
       aciklama: '',
       baslangic: new Date('2099-03-04T22:30').toISOString(),
-      bitis: '',
+      bitis: ''
     });
     await waitFor(() =>
       expect(cagrilar.filter((c) => c.url === '/api/oco/manuel' && c.method === 'GET').length).toBe(
-        okumaOnce + 1,
-      ),
+        okumaOnce + 1
+      )
     );
     expect(await screen.findByText('Gece bakımı')).toBeTruthy();
   });
@@ -225,7 +231,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     sunucu({ manuelHata: 'Elle eklenen olaylar okunamadı: baglanti yok' });
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi'] });
     expect((await screen.findByTestId('oco-manuel-hata')).textContent).toMatch(
-      /gösterilemiyor.*baglanti yok/,
+      /gösterilemiyor.*baglanti yok/
     );
     expect(screen.getByText('servis 101')).toBeTruthy();
   });
@@ -237,8 +243,8 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
       vi.fn(async () => ({
         ok: true,
         status: 200,
-        json: async () => ({ ok: true, rows: [servis(5)], total: 1 }),
-      })),
+        json: async () => ({ ok: true, rows: [servis(5)], total: 1 })
+      }))
     );
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi'] });
     expect((await screen.findByTestId('oco-manuel-hata')).textContent).toMatch(/beklenmeyen yanıt/);
@@ -246,7 +252,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
 
   it('OM-U4 Düzenle/Sil yalnız yetkili olayda; Sil onayla DELETE', async () => {
     const { cagrilar } = sunucu({
-      olaylar: [olay(1), olay(2, { duzenleyebilir: false, olusturan: 'mehmet' })],
+      olaylar: [olay(1), olay(2, { duzenleyebilir: false, olusturan: 'mehmet' })]
     });
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi'] });
     fireEvent.click(await screen.findByText('elle 2'));
@@ -259,14 +265,14 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     const form = await screen.findByTestId('oco-manuel-form');
     expect((within(form).getByLabelText('Başlık') as HTMLInputElement).value).toBe('elle 1');
     expect((within(form).getByLabelText('Başlangıç') as HTMLInputElement).value).toBe(
-      isoYerel(yarin(14)),
+      isoYerel(yarin(14))
     );
     fireEvent.click(screen.getByRole('button', { name: 'İptal' }));
     await waitFor(() => expect(screen.queryByTestId('oco-manuel-form')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: /Sil/ }));
     expect((await screen.findByTestId('oco-manuel-sil')).textContent).toMatch(
-      /elle 1.*kalıcı olarak silinecek/,
+      /elle 1.*kalıcı olarak silinecek/
     );
     expect(cagrilar.some((c) => c.method === 'DELETE')).toBe(false);
     const pencere = screen.getByTestId('oco-manuel-sil').closest('[role="dialog"]') as HTMLElement;
@@ -306,16 +312,16 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
         baslik: 'a',
         ocoNo: '',
         baslangic: '2099-01-02T10:00',
-        bitis: '2099-01-02T09:00',
-      }),
+        bitis: '2099-01-02T09:00'
+      })
     ).toMatch(/önce/);
     expect(
       formHatasi({
         baslik: 'a',
         ocoNo: '12',
         baslangic: '2099-01-02T10:00',
-        bitis: '2099-01-02T10:00',
-      }),
+        bitis: '2099-01-02T10:00'
+      })
     ).toBeNull();
 
     expect(isoYerel(null)).toBe('');
@@ -327,7 +333,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
 
   it('OM-U7 Düzenle: alanlar dolu gelir, Kaydet tek PUT gönderir (POST yok)', async () => {
     const { cagrilar } = sunucu({
-      olaylar: [olay(1, { ocoNo: '777', aciklama: 'eski not', bitis: yarin(16) })],
+      olaylar: [olay(1, { ocoNo: '777', aciklama: 'eski not', bitis: yarin(16) })]
     });
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi'] });
     fireEvent.click(await screen.findByText('elle 1'));
@@ -341,14 +347,14 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(screen.queryByTestId('oco-manuel-form')).toBeNull());
     expect(yazmalar(cagrilar).map((c) => `${c.method} ${c.url}`)).toEqual([
-      'PUT /api/oco/manuel/1',
+      'PUT /api/oco/manuel/1'
     ]);
     expect(yazmalar(cagrilar)[0].body).toEqual({
       baslik: 'elle 1 yeni',
       ocoNo: '777',
       aciklama: 'eski not',
       baslangic: yerelIso(isoYerel(yarin(14))),
-      bitis: yerelIso(isoYerel(yarin(16))),
+      bitis: yerelIso(isoYerel(yarin(16)))
     });
     expect(await screen.findByText('elle 1 yeni')).toBeTruthy();
   });
@@ -368,7 +374,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Sil/ }));
     const pencere = (await screen.findByTestId('oco-manuel-sil')).closest(
-      '[role="dialog"]',
+      '[role="dialog"]'
     ) as HTMLElement;
     fireEvent.click(within(pencere).getByRole('button', { name: 'Sil' }));
     expect((await within(pencere).findByRole('alert')).textContent).toBe(red);
@@ -389,7 +395,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     const form = await screen.findByTestId('oco-manuel-form');
     fireEvent.change(within(form).getByLabelText('Başlık'), { target: { value: 'tek' } });
     fireEvent.change(within(form).getByLabelText('Başlangıç'), {
-      target: { value: '2099-03-04T22:30' },
+      target: { value: '2099-03-04T22:30' }
     });
     fireEvent.submit(form);
     fireEvent.submit(form);
@@ -406,14 +412,14 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     await screen.findByText('elle 1');
     const manuelDugme = () =>
       [...document.querySelectorAll('[data-testid="oco-iliski"] button')].find((b) =>
-        b.textContent?.startsWith('Manuel'),
+        b.textContent?.startsWith('Manuel')
       ) as HTMLElement | undefined;
     fireEvent.click(manuelDugme()!);
     expect(screen.queryByText('servis 101')).toBeNull();
     fireEvent.click(screen.getByText('elle 1'));
     fireEvent.click(screen.getByRole('button', { name: /Sil/ }));
     const pencere = (await screen.findByTestId('oco-manuel-sil')).closest(
-      '[role="dialog"]',
+      '[role="dialog"]'
     ) as HTMLElement;
     fireEvent.click(within(pencere).getByRole('button', { name: 'Sil' }));
     await waitFor(() => expect(screen.queryByText('elle 1')).toBeNull());
@@ -426,7 +432,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
   it('OM-U11 arama elle olayın OCO no’sunu bulur; Yenile elle olayları da yeniden okur; kırpma uyarısı', async () => {
     const { cagrilar } = sunucu({
       olaylar: [olay(1), olay(2, { ocoNo: '777' })],
-      kirpildi: true,
+      kirpildi: true
     });
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi'] });
     await screen.findByText('elle 1');
@@ -444,8 +450,8 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     sunucu({
       olaylar: [
         olay(1, { baslangic: bugunOgle(), bitis: null }),
-        olay(2, { ocoNo: '777', baslangic: bugunOgle(), bitis: null }),
-      ],
+        olay(2, { ocoNo: '777', baslangic: bugunOgle(), bitis: null })
+      ]
     });
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
     await screen.findByTestId('oco-takvim');

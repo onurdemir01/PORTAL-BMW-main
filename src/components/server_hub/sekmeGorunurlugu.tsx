@@ -15,7 +15,7 @@ export const useSekmeGorunur = () => useContext(SekmeGorunurContext);
 export function SekmeKabi({
   id,
   etkin,
-  children,
+  children
 }: {
   id: string;
   etkin: string;

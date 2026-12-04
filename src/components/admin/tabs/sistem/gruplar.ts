@@ -23,7 +23,7 @@ import {
   WrenchScrewdriverIcon,
   ShieldExclamationIcon,
   ArrowsPointingOutIcon,
-  DocumentMagnifyingGlassIcon,
+  DocumentMagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 
 export type BolumId = 'altyapi' | 'kimlik' | 'entegrasyon' | 'moduller';
@@ -48,7 +48,7 @@ export const BOLUMLER: Bolum[] = [
   { id: 'altyapi', ad: 'Altyapı' },
   { id: 'kimlik', ad: 'Kimlik ve Güvenlik' },
   { id: 'entegrasyon', ad: 'Entegrasyonlar' },
-  { id: 'moduller', ad: 'Modüller' },
+  { id: 'moduller', ad: 'Modüller' }
 ];
 
 export const GRUPLAR: Grup[] = [
@@ -57,14 +57,14 @@ export const GRUPLAR: Grup[] = [
     ad: 'Sunucu',
     bolum: 'altyapi',
     aciklama: 'Node sunucusunun temel çalışma ayarları.',
-    ikon: ServerIcon,
+    ikon: ServerIcon
   },
   {
     id: 'veritabani',
     ad: 'Veritabanı',
     bolum: 'altyapi',
     aciklama: 'Portal veritabanı bağlantısı ve envanter sorguları için salt okunur hesap.',
-    ikon: CircleStackIcon,
+    ikon: CircleStackIcon
   },
   {
     id: 'yedekleme',
@@ -73,28 +73,28 @@ export const GRUPLAR: Grup[] = [
     aciklama: 'Günlük tam yedeğin yeri, saati ve saklama süresi.',
     ikon: ArchiveBoxIcon,
     asilYeri: '/admin?tab=dbbackup',
-    asilYeriEtiketi: 'DB Yedekleme',
+    asilYeriEtiketi: 'DB Yedekleme'
   },
   {
     id: 'tls',
     ad: 'TLS / Sertifika',
     bolum: 'altyapi',
     aciklama: 'Dış bağlantılarda güvenilecek kurumsal CA zinciri.',
-    ikon: LockClosedIcon,
+    ikon: LockClosedIcon
   },
   {
     id: 'ldap',
     ad: 'Dizin (LDAP)',
     bolum: 'kimlik',
     aciklama: 'Kullanıcı doğrulamasında kullanılan Active Directory bağlantısı.',
-    ikon: IdentificationIcon,
+    ikon: IdentificationIcon
   },
   {
     id: 'oturum',
     ad: 'Oturum ve Giriş',
     bolum: 'kimlik',
     aciklama: 'Oturum süreleri, giriş sınırları ve tarayıcı güvenlik başlıkları.',
-    ikon: ShieldCheckIcon,
+    ikon: ShieldCheckIcon
   },
   {
     id: 'awx',
@@ -103,49 +103,49 @@ export const GRUPLAR: Grup[] = [
     aciklama: 'Varsayılan AWX sunucusu, servis hesabı ve şablon kısıtları.',
     ikon: CommandLineIcon,
     asilYeri: '/admin?tab=ansible',
-    asilYeriEtiketi: 'Ansible Info',
+    asilYeriEtiketi: 'Ansible Info'
   },
   {
     id: 'teams',
     ad: 'Uzun iş bildirimi (Teams)',
     bolum: 'entegrasyon',
     aciklama: 'Uzun süren AWX işleri için Teams bildirimi.',
-    ikon: BellAlertIcon,
+    ikon: BellAlertIcon
   },
   {
     id: 'smart',
     ad: 'Smart',
     bolum: 'entegrasyon',
     aciklama: 'Talep yönetim sistemi bağlantısı ve onay takibi.',
-    ikon: TicketIcon,
+    ikon: TicketIcon
   },
   {
     id: 'oco',
     ad: 'OCO',
     bolum: 'entegrasyon',
     aciklama: 'Değişiklik kaydı ve kesinti penceresi sorguları.',
-    ikon: CalendarDaysIcon,
+    ikon: CalendarDaysIcon
   },
   {
     id: 'nobet',
     ad: 'Nöbet',
     bolum: 'entegrasyon',
     aciklama: 'Nöbetçi listesinin alındığı harici sistem.',
-    ikon: UserGroupIcon,
+    ikon: UserGroupIcon
   },
   {
     id: 'izleme',
     ad: 'İzleme',
     bolum: 'entegrasyon',
     aciklama: 'Dynatrace ve Instana MCP adresleri.',
-    ikon: ChartBarIcon,
+    ikon: ChartBarIcon
   },
   {
     id: 'yapay-zeka',
     ad: 'Yapay zekâ',
     bolum: 'entegrasyon',
     aciklama: "AI Analist'in sağlayıcısı, modeli ve API anahtarları.",
-    ikon: SparklesIcon,
+    ikon: SparklesIcon
   },
   {
     id: 'opsx',
@@ -154,7 +154,7 @@ export const GRUPLAR: Grup[] = [
     aciklama: 'Sunucu operasyonları ve thread/heap dump için yedek değerler.',
     ikon: WrenchScrewdriverIcon,
     asilYeri: '/admin?tab=playbooks',
-    asilYeriEtiketi: 'Playbook Kayıtları',
+    asilYeriEtiketi: 'Playbook Kayıtları'
   },
   {
     id: 'opsx-smart',
@@ -163,7 +163,7 @@ export const GRUPLAR: Grup[] = [
     aciklama: 'Production onayı için ortam değişkeni yedekleri; bu ekrandan değiştirilmez.',
     ikon: ShieldExclamationIcon,
     asilYeri: '/opsx',
-    asilYeriEtiketi: 'OpsX › Smart Onayı',
+    asilYeriEtiketi: 'OpsX › Smart Onayı'
   },
   {
     id: 'scalex',
@@ -172,13 +172,13 @@ export const GRUPLAR: Grup[] = [
     aciklama: 'Doğrulama bütçesi, hedef tavanları ve production SMART kuralı.',
     ikon: ArrowsPointingOutIcon,
     asilYeri: '/admin?tab=scalex',
-    asilYeriEtiketi: 'ScaleX Yönetimi',
+    asilYeriEtiketi: 'ScaleX Yönetimi'
   },
   {
     id: 'logx',
     ad: 'LogX',
     bolum: 'moduller',
     aciklama: 'Uygulama envanteri tablosu ve indirme ara dizinleri.',
-    ikon: DocumentMagnifyingGlassIcon,
-  },
+    ikon: DocumentMagnifyingGlassIcon
+  }
 ];

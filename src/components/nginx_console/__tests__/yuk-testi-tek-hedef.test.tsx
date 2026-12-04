@@ -30,7 +30,7 @@ import {
   type NlKosuAyrinti,
   type NlParametreler,
   type NlSinirlar,
-  type NlVarsayilanlar,
+  type NlVarsayilanlar
 } from '@/api/nginxLoadtestApi';
 import {
   HOST_LISTEDE_YOK_UYARISI,
@@ -44,7 +44,7 @@ import {
   apacheBilgisi,
   hedefNginxsiz,
   nginxIpucu,
-  onKontrolDegerlendir,
+  onKontrolDegerlendir
 } from '../yukTesti/yukTestiOrtak';
 
 const api = vi.hoisted(() => ({
@@ -64,17 +64,17 @@ const api = vi.hoisted(() => ({
   ipSinifi: vi.fn(),
   araclar: vi.fn(),
   araclariHazirla: vi.fn(),
-  aracGeriCek: vi.fn(),
+  aracGeriCek: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-  warning: vi.fn(),
+  warning: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
@@ -85,7 +85,7 @@ import BaslatOnayi, { NGINX_YOK_SATIRI } from '../yukTesti/BaslatOnayi';
 import { TurMotorCipleri } from '../yukTesti/YukUi';
 
 const sunucuDogrula = createRequire(import.meta.url)(
-  '../../../../server/nginx-loadtest/dogrula.cjs',
+  '../../../../server/nginx-loadtest/dogrula.cjs'
 ) as {
   NGINX_YOK_UYARISI: string;
   NGINX_YOK_AYAR_ENGELI: string;
@@ -108,7 +108,7 @@ const SINIR: NlSinirlar = {
   maxIsParcacigi: 16,
   serbestTavanRps: 200,
   serbestMaxBaglanti: 50,
-  maxTavanRps: 5000,
+  maxTavanRps: 5000
 };
 const VARSAYILAN: NlVarsayilanlar = {
   motor: 'k6',
@@ -124,7 +124,7 @@ const VARSAYILAN: NlVarsayilanlar = {
   kip: 'yeni',
   ae: 'br',
   serbest: { hizlar: [50, 100, 200], maxvu: 50 },
-  protokol: 'h1',
+  protokol: 'h1'
 };
 const VHOST = 'glomo-test.ornekbanka.invalid';
 // Gercek durum: ORJWLT01 (Inventory Test, nginx yok - son on kontrol), ORJALT02 (envanterde nginx yok, olculmedi), ORNGXT33 (nginx).
@@ -142,7 +142,7 @@ const HEDEFLER = {
       nginxEnvanter: false,
       urunler: ['RHA'],
       nginxSon: null,
-      nginxSonAt: null,
+      nginxSonAt: null
     },
     {
       host: 'ORJWLT01',
@@ -155,7 +155,7 @@ const HEDEFLER = {
       nginxEnvanter: false,
       urunler: [],
       nginxSon: false,
-      nginxSonAt: '2026-11-13T09:00:00Z',
+      nginxSonAt: '2026-11-13T09:00:00Z'
     },
     {
       host: 'ORNGXT33',
@@ -168,7 +168,7 @@ const HEDEFLER = {
       nginxEnvanter: true,
       urunler: ['NGINX'],
       nginxSon: true,
-      nginxSonAt: '2026-11-12T09:00:00Z',
+      nginxSonAt: '2026-11-12T09:00:00Z'
     },
     {
       host: 'ORNGXP40',
@@ -182,8 +182,8 @@ const HEDEFLER = {
       nginxEnvanter: true,
       urunler: ['NGINX'],
       nginxSon: null,
-      nginxSonAt: null,
-    },
+      nginxSonAt: null
+    }
   ],
   hedefSayisi: 3,
   yukHostlari: [{ host: 'ORNGXT14', env: 'TEST', uygun: true, neden: null }],
@@ -198,8 +198,8 @@ const HEDEFLER = {
     k6Surum: 'v0.49.0',
     wrkSurum: '4.2.0',
     kod: null,
-    mesaj: null,
-  },
+    mesaj: null
+  }
 };
 const SENARYO = {
   id: 3,
@@ -211,7 +211,7 @@ const SENARYO = {
   sha256: 'b'.repeat(64),
   kaynak: 'har',
   createdBy: 'onur',
-  createdAt: '2026-10-26T10:00:00Z',
+  createdAt: '2026-10-26T10:00:00Z'
 };
 const sinifOf = (ip: string, host: string, o: Record<string, unknown> = {}) => {
   const h = HEDEFLER.hedefler.find((x) => x.host === host)!;
@@ -235,13 +235,17 @@ const sinifOf = (ip: string, host: string, o: Record<string, unknown> = {}) => {
     nginxEnvanter: h.nginxEnvanter,
     urunler: h.urunler,
     nginxSon: h.nginxSon,
-    ...o,
+    ...o
   };
 };
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
-  for (const f of Object.values(toast)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
+  for (const f of Object.values(toast)) {
+    f.mockReset();
+  }
   window.localStorage.clear();
   api.kosular.mockResolvedValue({ ok: true, kosular: [], dahaVar: false });
   api.senaryolar.mockResolvedValue({ ok: true, senaryolar: [SENARYO] });
@@ -252,16 +256,16 @@ beforeEach(() => {
     finished: false,
     output: '',
     result: null,
-    kosuDurum: 'RUNNING',
+    kosuDurum: 'RUNNING'
   });
   api.onKontrol.mockResolvedValue({
     ok: false,
     code: 'kilit_dolu',
     message: 'Başka bir yük testi sürüyor.',
-    _httpStatus: 409,
+    _httpStatus: 409
   });
   api.ipSinifi.mockImplementation(async (ip: string, o: { hedefHost?: string | null }) =>
-    sinifOf(ip, o?.hedefHost || 'ORNGXT33'),
+    sinifOf(ip, o?.hedefHost || 'ORNGXT33')
   );
 });
 
@@ -280,10 +284,11 @@ describe('APACHE BILGISI (TH8, 2026-11-17)', () => {
   it('TH8 hedef_apache normallestirme ve bilgi metni; serbestte ve olculemeyende satir yok; engel/uyari uretmez', () => {
     expect(onKontrolNormalle({ k6_var: true, hedef_apache: true })?.hedefApache).toBe(true);
     expect(onKontrolNormalle({ k6_var: true, hedef_apache: 'False' })?.hedefApache).toBe(false);
-    for (const v of [undefined, null, '-', 1])
+    for (const v of [undefined, null, '-', 1]) {
       expect(onKontrolNormalle({ k6_var: true, hedef_apache: v })?.hedefApache).toBeNull();
+    }
     expect(apacheBilgisi(true, false)).toMatch(
-      /Apache \/ IHS çalışıyor, nginx çalışmıyor: test nginx’siz/,
+      /Apache \/ IHS çalışıyor, nginx çalışmıyor: test nginx’siz/
     );
     expect(apacheBilgisi(true, true)).toMatch(/nginx’in yanında Apache \/ IHS de çalışıyor/);
     expect(apacheBilgisi(true, null)).toBe('Hedefte Apache / IHS çalışıyor.');
@@ -298,14 +303,14 @@ describe('APACHE BILGISI (TH8, 2026-11-17)', () => {
       onKontrol: onKontrolNormalle({ ...OK_HAM, hedef_nginx: false }),
       hedefTuru: 'sunucu',
       motor: 'k6',
-      parametreler: PARAM,
+      parametreler: PARAM
     } as never) as unknown as { engeller: string[]; uyarilar: string[]; bilgiler: string[] };
     const okA = onKontrolDegerlendir({
       durum: 'DONE',
       onKontrol: onKontrolNormalle({ ...OK_HAM, hedef_nginx: false, hedef_apache: true }),
       hedefTuru: 'sunucu',
       motor: 'k6',
-      parametreler: PARAM,
+      parametreler: PARAM
     } as never) as unknown as { engeller: string[]; uyarilar: string[]; bilgiler: string[] };
     expect(okA.engeller).toEqual(ok.engeller);
     expect(okA.uyarilar).toEqual(ok.uyarilar);
@@ -315,7 +320,7 @@ describe('APACHE BILGISI (TH8, 2026-11-17)', () => {
       onKontrol: onKontrolNormalle({ ...OK_HAM, hedef_apache: true }),
       hedefTuru: 'serbest',
       motor: 'k6',
-      parametreler: PARAM,
+      parametreler: PARAM
     } as never) as unknown as { bilgiler: string[] };
     expect(serbest.bilgiler.some((b) => /Apache/.test(b))).toBe(false);
   });
@@ -327,11 +332,12 @@ describe('TEK HEDEF — normallestirme (TH1)', () => {
     expect(onKontrolNormalle({ k6_var: true, hedef_nginx: false })?.hedefNginx).toBe(false);
     expect(onKontrolNormalle({ k6_var: true, hedef_nginx: true, hedef_nproc: '8' })).toMatchObject({
       hedefNginx: true,
-      hedefNproc: 8,
+      hedefNproc: 8
     });
     expect(onKontrolNormalle({ k6_var: true, hedef_nginx: 'False' })?.hedefNginx).toBe(false);
-    for (const v of [null, '-', 1, 0, 'evet'])
+    for (const v of [null, '-', 1, 0, 'evet']) {
       expect(onKontrolNormalle({ k6_var: true, hedef_nginx: v })?.hedefNginx).toBeNull();
+    }
     const h = hedeflerNormalle({
       ...HEDEFLER,
       hedefler: [
@@ -342,10 +348,10 @@ describe('TEK HEDEF — normallestirme (TH1)', () => {
           ipler: ['1.2.3.4'],
           vhostlar: [],
           uygun: true,
-          neden: null,
+          neden: null
         },
-        { env: 'TEST' },
-      ],
+        { env: 'TEST' }
+      ]
     });
     expect(h.hedefSayisi).toBe(3);
     expect(h.hedefler.map((x) => x.host)).toEqual([
@@ -353,19 +359,19 @@ describe('TEK HEDEF — normallestirme (TH1)', () => {
       'ORJWLT01',
       'ORNGXT33',
       'ORNGXP40',
-      'ORESKI01',
+      'ORESKI01'
     ]);
     expect(h.hedefler[1]).toMatchObject({
       nginxSon: false,
       nginxEnvanter: false,
       nginxSonAt: '2026-11-13T09:00:00Z',
-      urunler: [],
+      urunler: []
     });
     expect(h.hedefler[4]).toMatchObject({
       nginxSon: null,
       nginxEnvanter: null,
       nginxSonAt: null,
-      urunler: [],
+      urunler: []
     });
     expect(kosuSatiriNormalle({ id: 1, hedef_nginx: false }).hedefNginx).toBe(false);
     expect(kosuSatiriNormalle({ id: 1 }).hedefNginx).toBeNull();
@@ -374,21 +380,21 @@ describe('TEK HEDEF — normallestirme (TH1)', () => {
       ref: { id: 1, hizlar: [] },
       adaylar: [
         { id: 2, nginx: false, hizlar: [] },
-        { id: 3, nginx: true, hizlar: [] },
+        { id: 3, nginx: true, hizlar: [] }
       ],
-      karsilastirilamaz: [],
+      karsilastirilamaz: []
     });
     expect([c.ref.nginx, c.adaylar[0].nginx, 'nginx' in c.adaylar[1]]).toEqual([
       undefined,
       false,
-      false,
+      false
     ]);
     expect([
       nginxIpucu(HEDEFLER.hedefler[0]),
       nginxIpucu(HEDEFLER.hedefler[1]),
       nginxIpucu(HEDEFLER.hedefler[2]),
       nginxIpucu({ nginxEnvanter: true }),
-      nginxIpucu(null),
+      nginxIpucu(null)
     ]).toEqual(['nginx yok (envanter)', 'nginx yok', 'nginx', 'nginx (envanter)', 'nginx ?']);
   });
 });
@@ -404,7 +410,7 @@ const PARAM: NlParametreler = {
   bosta: 60,
   kip: 'yeni',
   ae: 'br',
-  protokol: 'h1',
+  protokol: 'h1'
 };
 const OK_HAM = {
   ip_yerel: true,
@@ -415,7 +421,7 @@ const OK_HAM = {
   log_format_ua: false,
   k6_var: true,
   yollar_toplam: 5,
-  yollar_200: 5,
+  yollar_200: 5
 };
 const deger = (ham: Record<string, unknown>, o: Partial<NlKosuAyrinti> = {}) =>
   onKontrolDegerlendir({
@@ -424,7 +430,7 @@ const deger = (ham: Record<string, unknown>, o: Partial<NlKosuAyrinti> = {}) =>
     hedefTuru: 'sunucu',
     motor: 'k6',
     parametreler: PARAM,
-    ...o,
+    ...o
   });
 
 describe('TEK HEDEF — ön kontrol değerlendirmesi (TH2)', () => {
@@ -442,7 +448,7 @@ describe('TEK HEDEF — ön kontrol değerlendirmesi (TH2)', () => {
       onKontrol: onKontrolNormalle({ ...OK_HAM, k6_var: null, wrk_var: true, hedef_nginx: false }),
       hedefTuru: 'sunucu',
       motor: 'wrk',
-      parametreler: { ...PARAM, motor: 'wrk' },
+      parametreler: { ...PARAM, motor: 'wrk' }
     });
     expect(wrk.uyarilar.slice(-2)).toEqual([NGINX_YOK_UYARISI, WRK_UYARISI]);
     // Sunucu ayari nginx'siz hedefte ENGEL (sunucu NGINX_YOK_AYAR_ENGELI).
@@ -452,15 +458,15 @@ describe('TEK HEDEF — ön kontrol değerlendirmesi (TH2)', () => {
         {
           parametreler: {
             ...PARAM,
-            sunucuAyar: { seviye: 6, static: false, dizin: '/usr/nginx/applications/x' },
-          },
-        },
-      ).engeller,
+            sunucuAyar: { seviye: 6, static: false, dizin: '/usr/nginx/applications/x' }
+          }
+        }
+      ).engeller
     ).toEqual([NGINX_YOK_AYAR_ENGELI]);
     // Sunucu da ayni kurali verir (kucuk harfli metin).
     const s = sunucuDogrula.onKontrolDegerlendir(
       { ...OK_HAM, hedef_nginx: false },
-      { hedefTuru: 'sunucu', motor: 'k6', parametreler: PARAM },
+      { hedefTuru: 'sunucu', motor: 'k6', parametreler: PARAM }
     );
     expect(s).toEqual({ engeller: [], uyarilar: [sunucuDogrula.NGINX_YOK_UYARISI] });
 
@@ -471,7 +477,7 @@ describe('TEK HEDEF — ön kontrol değerlendirmesi (TH2)', () => {
       log_dizini_okunur: true,
       log_format_ua: true,
       server_name_var: true,
-      hedef_nginx: null,
+      hedef_nginx: null
     });
     expect(belirsiz.engeller).toEqual([NGINX_BELIRSIZ_ENGELI]);
     // Alan yok (eski playbook): nginx kurallari BIREBIR eskisi.
@@ -480,8 +486,8 @@ describe('TEK HEDEF — ön kontrol değerlendirmesi (TH2)', () => {
     expect(eski.engeller).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/nginx master/),
-        expect.stringMatching(/Log dizini \/web_log okunamıyor/),
-      ]),
+        expect.stringMatching(/Log dizini \/web_log okunamıyor/)
+      ])
     );
     expect(eski.uyarilar).not.toContain(NGINX_YOK_UYARISI);
     // nginx true: eski kurallarla ayni engeller (alan yokken ile birebir).
@@ -489,15 +495,15 @@ describe('TEK HEDEF — ön kontrol değerlendirmesi (TH2)', () => {
     // Serbestte alan yok sayilir.
     expect(hedefNginxsiz({ hedefTuru: 'serbest', hedefNginx: false })).toBe(false);
     expect(
-      hedefNginxsiz({ hedefTuru: 'sunucu', hedefNginx: null, onKontrol: { hedefNginx: false } }),
+      hedefNginxsiz({ hedefTuru: 'sunucu', hedefNginx: null, onKontrol: { hedefNginx: false } })
     ).toBe(true);
     expect(hedefNginxsiz({ hedefTuru: 'sunucu', hedefNginx: null })).toBe(false);
     // Kosunun kendi tespiti oncelikli: on kontrol "yok", kosu basinda nginx bulundu -> nginx'li (ve tersi).
     expect(
-      hedefNginxsiz({ hedefTuru: 'sunucu', hedefNginx: true, onKontrol: { hedefNginx: false } }),
+      hedefNginxsiz({ hedefTuru: 'sunucu', hedefNginx: true, onKontrol: { hedefNginx: false } })
     ).toBe(false);
     expect(
-      hedefNginxsiz({ hedefTuru: 'sunucu', hedefNginx: false, onKontrol: { hedefNginx: true } }),
+      hedefNginxsiz({ hedefTuru: 'sunucu', hedefNginx: false, onKontrol: { hedefNginx: true } })
     ).toBe(true);
   });
 });
@@ -510,14 +516,14 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
       'ORJALT02 · TEST · 10.250.166.150 · nginx yok (envanter)',
       'ORJWLT01 · TEST · 10.250.166.144, 10.250.166.145, 10.250.166.146 +1 · nginx yok',
       'ORNGXT33 · QA/TEST · 192.168.251.27 · nginx',
-      'ORNGXP40 · PROD · nginx (envanter) — üretim',
+      'ORNGXP40 · PROD · nginx (envanter) — üretim'
     ]);
     expect(screen.getByText('4 / 4 sunucu')).toBeInTheDocument();
     const ara = screen.getByRole('searchbox', { name: 'Hedef sunucu ara' });
     fireEvent.change(ara, { target: { value: '10.250.166.144' } });
     expect(secenekler()).toEqual([
       '— IP’yi elle yazacağım —',
-      'ORJWLT01 · TEST · 10.250.166.144, 10.250.166.145, 10.250.166.146 +1 · nginx yok',
+      'ORJWLT01 · TEST · 10.250.166.144, 10.250.166.145, 10.250.166.146 +1 · nginx yok'
     ]);
     expect(screen.getByText('1 / 4 sunucu')).toBeInTheDocument();
     fireEvent.change(secici(), { target: { value: 'ORJWLT01' } });
@@ -526,13 +532,13 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
     expect(secenekler().map((x) => x.split(' · ')[0])).toEqual([
       '— IP’yi elle yazacağım —',
       'ORJWLT01',
-      'ORNGXT33',
+      'ORNGXT33'
     ]);
     fireEvent.change(ara, { target: { value: 'orja' } });
     expect(secenekler().map((x) => x.split(' · ')[0])).toEqual([
       '— IP’yi elle yazacağım —',
       'ORJALT02',
-      'ORJWLT01',
+      'ORJWLT01'
     ]);
     expect(secici().value).toBe('ORJWLT01');
   });
@@ -546,9 +552,9 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
         islem: 'on_kontrol',
         durum: 'RUNNING',
         hedefTuru: 'sunucu',
-        hedefHost: 'ORJWLT01',
+        hedefHost: 'ORJWLT01'
       }),
-      adimlar: [],
+      adimlar: []
     });
     await formAc();
     fireEvent.change(secici(), { target: { value: 'ORNGXT33' } });
@@ -561,8 +567,8 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
       await screen.findByText(
         /^Sunucu hedefi: ORNGXT33 \(QA\/TEST\) — CPU kaydedici ve nginx logu ölçülür/,
         {},
-        { timeout: 3000 },
-      ),
+        { timeout: 3000 }
+      )
     ).toBeTruthy();
 
     fireEvent.change(secici(), { target: { value: 'ORJALT02' } });
@@ -572,8 +578,8 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
       await screen.findByText(
         /^Sunucu hedefi: ORJALT02 \(TEST\) — envanterde nginx görünmüyor: ön kontrol tespit eder/,
         {},
-        { timeout: 3000 },
-      ),
+        { timeout: 3000 }
+      )
     ).toBeTruthy();
 
     fireEvent.change(secici(), { target: { value: 'ORJWLT01' } });
@@ -587,8 +593,8 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
       await screen.findByText(
         /^Sunucu hedefi: ORJWLT01 \(TEST\) — son ön kontrol nginx bulamadı: genel CPU ve istemci metrikleri ölçülür/,
         {},
-        { timeout: 3000 },
-      ),
+        { timeout: 3000 }
+      )
     ).toBeTruthy();
     // Tum yuk parametreleri acik: motor, hiz, sure, gelismis alanlar.
     for (const l of [
@@ -600,7 +606,7 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
       'En çok VU',
       'Protokol',
       'Bağlantı',
-      'Sıkıştırma (Accept-Encoding)',
+      'Sıkıştırma (Accept-Encoding)'
     ]) {
       expect(screen.getByLabelText(l)).toBeEnabled();
     }
@@ -615,7 +621,7 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
     expect([g.hedefHost, g.hedefIp, 'sunucuAyar' in g.parametreler]).toEqual([
       'ORJWLT01',
       '10.250.166.144',
-      false,
+      false
     ]);
   });
 
@@ -638,8 +644,8 @@ describe('TEK HEDEF — hedef seçici (TH3, TH4)', () => {
         parametreler: PARAM,
         on_kontrol_ozet: okHam,
         finishedAt: new Date().toISOString(),
-        onKontrolYasSn: 5,
-      }),
+        onKontrolYasSn: 5
+      })
     });
     await formAc();
     fireEvent.change(secici(), { target: { value: 'ORJALT02' } });
@@ -673,7 +679,7 @@ const okKosu = (onKontrol: Record<string, unknown> | null): NlKosuAyrinti =>
     motor: 'k6',
     parametreler: PARAM,
     on_kontrol_ozet: onKontrol,
-    senaryoAd: 'GLOMO',
+    senaryoAd: 'GLOMO'
   });
 
 describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
@@ -687,14 +693,14 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
       'IP hedefte yerel',
       'Nginx',
       'Yük sunucusunda k6',
-      'Senaryo yolları 200',
+      'Senaryo yolları 200'
     ]);
     r1.unmount();
     const r2 = render(<OnKontrolPaneli kosu={okKosu({ ...OK_HAM, hedef_nginx: null })} />);
     expect(satirlar().slice(0, 3)).toEqual([
       'IP hedefte yerel',
       'Nginx',
-      'server_name nginx -T’de',
+      'server_name nginx -T’de'
     ]);
     expect(screen.getByTitle('belirlenemedi · kaldı')).toBeInTheDocument();
     expect(screen.getByText(NGINX_BELIRSIZ_ENGELI)).toBeInTheDocument();
@@ -703,7 +709,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
     expect(satirlar().slice(0, 3)).toEqual([
       'IP hedefte yerel',
       'Nginx',
-      'server_name nginx -T’de',
+      'server_name nginx -T’de'
     ]);
     r3.unmount();
     render(<OnKontrolPaneli kosu={okKosu(OK_HAM)} />);
@@ -715,7 +721,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
       'Log dizini okunur',
       'log_format “user-agent=” yazıyor',
       'Yük sunucusunda k6',
-      'Senaryo yolları 200',
+      'Senaryo yolları 200'
     ]);
   });
 
@@ -727,7 +733,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
       busy: false,
       hata: null,
       onOnay: vi.fn(),
-      onKapat: vi.fn(),
+      onKapat: vi.fn()
     };
     const r = render(<BaslatOnayi onKontrol={okKosu({ ...OK_HAM, hedef_nginx: false })} {...p} />);
     expect(screen.getByText(NGINX_YOK_SATIRI)).toBeInTheDocument();
@@ -750,7 +756,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
       gercek_rps: 100,
       host_cpu_ort: 45.2,
       cpu_ms_istek: null,
-      kapasite_rps: null,
+      kapasite_rps: null
     });
     const kosu = (o: Record<string, unknown>) =>
       kosuNormalle({
@@ -768,7 +774,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
         createdAt: '2026-11-13T10:00:00Z',
         startedAt: '2026-11-13T10:00:00Z',
         finishedAt: '2026-11-13T10:10:00Z',
-        ...o,
+        ...o
       });
     api.kosu.mockResolvedValue({ ok: true, kosu: kosu({ hedefNginx: false }), adimlar: [adim] });
     const r = render(<KosuAyrinti kosuId={18} isAdmin={false} onGeri={vi.fn()} />);
@@ -780,7 +786,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
       within(tablo)
         .getAllByTitle(NGINX_YOK_CPU_IPUCU)
         .filter((x) => x.tagName === 'TD')
-        .map((x) => x.textContent),
+        .map((x) => x.textContent)
     ).toEqual(['—', '—']);
     expect(within(tablo).getByText('%45')).toBeInTheDocument();
     expect(screen.getAllByText(NGINX_YOK_CPU_IPUCU).length).toBeGreaterThanOrEqual(2);
@@ -806,7 +812,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
       gercek_rps: 100,
       host_cpu_ort: 45.2,
       cpu_ms_istek: 3.92,
-      kapasite_rps: 1234,
+      kapasite_rps: 1234
     });
     const kosu = kosuNormalle({
       id: 19,
@@ -824,7 +830,7 @@ describe('TEK HEDEF — panel, onay, ayrıntı (TH6-TH8)', () => {
       startedAt: '2026-11-13T10:00:00Z',
       finishedAt: '2026-11-13T10:10:00Z',
       hedefNginx: true,
-      on_kontrol_ozet: { ...OK_HAM, hedef_nginx: false },
+      on_kontrol_ozet: { ...OK_HAM, hedef_nginx: false }
     });
     expect([kosu.hedefNginx, kosu.onKontrol?.hedefNginx]).toEqual([true, false]);
     api.kosu.mockResolvedValue({ ok: true, kosu, adimlar: [adim] });

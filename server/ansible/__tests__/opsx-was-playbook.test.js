@@ -51,13 +51,15 @@ function playler(src) {
     if (/^- /.test(line)) {
       cur = { lines: [line] };
       out.push(cur);
-    } else if (cur) cur.lines.push(line);
+    } else if (cur) {
+      cur.lines.push(line);
+    }
   }
   return out.map((p) => {
     const text = p.lines.join('\n');
     return {
       text,
-      hosts: ((text.match(/^ {2}hosts:\s*(.+)$/m) || [])[1] || '').trim(),
+      hosts: ((text.match(/^ {2}hosts:\s*(.+)$/m) || [])[1] || '').trim()
     };
   });
 }
@@ -83,7 +85,7 @@ const YASAK = [
   'startCluster',
   'killall',
   'startApplicationServers',
-  'www',
+  'www'
 ];
 
 function yasakBul(src) {
@@ -93,17 +95,22 @@ function yasakBul(src) {
 function tumDosyalar(dir) {
   const out = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === '__pycache__') continue;
+    if (e.name === '__pycache__') {
+      continue;
+    }
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) out.push(...tumDosyalar(p));
-    else out.push(p);
+    if (e.isDirectory()) {
+      out.push(...tumDosyalar(p));
+    } else {
+      out.push(p);
+    }
   }
   return out.sort();
 }
 
 for (const [ad, yol] of [
   ['kesif', KESIF],
-  ['islem', ISLEM],
+  ['islem', ISLEM]
 ]) {
   test(`OW1 ${ad}: '#' satiri, SEKME ve ansible.builtin.script yok`, () => {
     const src = oku(yol);
@@ -111,7 +118,7 @@ for (const [ad, yol] of [
     assert.ok(!src.includes('\t'), 'SEKME karakteri var (YAML sekmeyi kabul etmez)');
     assert.ok(
       !/ansible\.builtin\.script\b/.test(src),
-      'script modulu kullanilmis (copy + bash olmali)',
+      'script modulu kullanilmis (copy + bash olmali)'
     );
     assert.ok(!/^\s+script:/m.test(src), 'kisa adli script modulu kullanilmis');
   });
@@ -137,7 +144,7 @@ for (const [ad, yol] of [
     assert.ok(n.includes('ansible_pipelining: true'), 'uzak play ansible_pipelining: true degil');
     assert.ok(
       /^\s*ignore_unreachable:\s*true/m.test(p[1].text),
-      'uzak play ignore_unreachable yok',
+      'uzak play ignore_unreachable yok'
     );
     assert.ok(/^\s+rescue:/m.test(p[0].text), 'girdi play rescue yok');
     assert.ok(/^\s+rescue:/m.test(p[1].text), 'uzak play rescue yok');
@@ -164,7 +171,7 @@ for (const [ad, yol] of [
     assert.ok(!/^\s+when:/m.test(ssGorev), 'set_stats kosullu');
     assert.ok(
       !/ansible\.builtin\.(set_stats|fail):/.test(p[0].text + p[1].text),
-      'set_stats/fail son play disinda',
+      'set_stats/fail son play disinda'
     );
   });
 }
@@ -177,10 +184,10 @@ test('OW5 islem: TEK host, onay ve islem kumesi assert ediliyor', () => {
     ["(consent | default(false) | string | lower) == 'true'", 'consent'],
     [
       "(confirm_text | default('') | string) == (was_server | string)",
-      'confirm_text == was_server',
+      'confirm_text == was_server'
     ],
     ["in ['restart', 'stop', 'start']", 'operation kumesi'],
-    ["is match('^[A-Za-z0-9_.-]+$')", 'ad bicimi'],
+    ["is match('^[A-Za-z0-9_.-]+$')", 'ad bicimi']
   ]) {
     assert.ok(n.includes(parca), `islem assert'inde eksik: ${neden}`);
   }
@@ -189,7 +196,7 @@ test('OW5 islem: TEK host, onay ve islem kumesi assert ediliyor', () => {
   assert.ok(n.includes("name: '{{ opsx_was_target }}'"), 'add_host adi tek hedef degiskeni degil');
   assert.ok(
     n.includes("when: (opsx_was_final.result | default('OLCULEMEDI')) not in ['OK', 'SKIP']"),
-    "FAIL/OLCULEMEDI'de job'i dusuren kosul yok",
+    "FAIL/OLCULEMEDI'de job'i dusuren kosul yok"
   );
 });
 
@@ -199,26 +206,26 @@ test('OW6 kesif: en cok 10 host, olculemeyen host listeden DUSMEZ', () => {
   assert.ok(n.includes('target_hosts is string'), 'target_hosts string assert yok');
   assert.ok(
     n.includes('[hostvars[item].opsx_was_disc_host | default({'),
-    'toplayici sonucsuz host icin olculemedi yedegi uretmiyor (host listeden duser)',
+    'toplayici sonucsuz host icin olculemedi yedegi uretmiyor (host listeden duser)'
   );
   assert.ok(
     n.includes(
-      "loop: '{{ [] if (opsx_was_input_err is defined) else (opsx_was_hosts | default([])) }}'",
+      "loop: '{{ [] if (opsx_was_input_err is defined) else (opsx_was_hosts | default([])) }}'"
     ),
-    'toplayici ISTENEN host listesi uzerinde donmuyor',
+    'toplayici ISTENEN host listesi uzerinde donmuyor'
   );
   // Kosul FAIL gorevinin when'inde aranir: ayni ifade ozet (debug) gorevinde de geciyor.
   const failGorevi = gorevler(playler(oku(KESIF))[2].text).find((t) =>
-    t.includes('ansible.builtin.fail:'),
+    t.includes('ansible.builtin.fail:')
   );
   assert.ok(failGorevi, 'kesif toplayicisinda fail gorevi yok');
   const fw = normalize(failGorevi);
   assert.ok(fw.includes('(opsx_was_input_err is defined)'), 'girdi reddinde job dusmuyor');
   assert.ok(
     fw.includes(
-      "or ((opsx_was_disc_final.hosts | selectattr('overall', 'ne', 'ok') | list | length) > 0)",
+      "or ((opsx_was_disc_final.hosts | selectattr('overall', 'ne', 'ok') | list | length) > 0)"
     ),
-    "olculemeyen host'ta job'i dusuren kosul fail gorevinde yok",
+    "olculemeyen host'ta job'i dusuren kosul fail gorevinde yok"
   );
 });
 
@@ -230,52 +237,55 @@ test("OW7 envanter: parola yalniz no_log gorevin stdin'inden; SQL yalniz tek sat
   assert.ok(t.includes('no_log: true'), 'envanter gorevi no_log degil');
   assert.ok(
     t.includes("delegate_to: '{{ portal_yazici_host | default('yazici-sunucu-tanimsiz', true) }}'"),
-    'envanter gorevi yazici sunucuya (AWX portal_yazici_host) delegate degil',
+    'envanter gorevi yazici sunucuya (AWX portal_yazici_host) delegate degil'
   );
   assert.ok(
     t.includes("- '--sunucu={{ portal_envanter_sql_sunucusu | default(\'\', true) }}'") ||
       t.includes('- "--sunucu={{ portal_envanter_sql_sunucusu | default(\'\', true) }}"'),
-    'SQL sunucusu betige --sunucu ile (AWX portal_envanter_sql_sunucusu) gitmiyor',
+    'SQL sunucusu betige --sunucu ile (AWX portal_envanter_sql_sunucusu) gitmiyor'
   );
   assert.ok(t.includes('(opsx_was_inv_hazir | bool)'), 'envanter gorevi on kosula bagli degil');
   // On kosul: eksiklerin LISTESI (bos / null da eksik sayilir: default('', true)); hazir = liste bos.
   const hazir = normalize(gorevler(src).find((g) => g.includes('opsx_was_inv_eksik: >-')) || '');
-  for (const v of ['tbmwans_pwd', 'portal_yazici_host', 'portal_envanter_sql_sunucusu'])
+  for (const v of ['tbmwans_pwd', 'portal_yazici_host', 'portal_envanter_sql_sunucusu']) {
     assert.ok(hazir.includes(`(${v} | default('', true) | string`), `on kosulda ${v} yok`);
+  }
   assert.ok(
     src.includes(`opsx_was_inv_hazir: "{{ (opsx_was_inv_eksik | length) == 0 }}"`),
-    'hazir eksik listesinden turemiyor',
+    'hazir eksik listesinden turemiyor'
   );
   assert.ok(t.includes("stdin: '{{ tbmwans_pwd }}'"), 'parola stdin ile gitmiyor');
   assert.ok(
     !/environment:/.test(db[0]),
-    'envanter gorevinde environment (parola dzdo komut satirina sizar)',
+    'envanter gorevinde environment (parola dzdo komut satirina sizar)'
   );
   for (const g of gorevler(src)) {
-    if (/environment:/.test(g))
+    if (/environment:/.test(g)) {
       assert.ok(!g.includes('tbmwans_pwd'), 'tbmwans_pwd environment ile veriliyor');
+    }
   }
   const py = oku(ENVANTER);
   assert.ok(
     normalize(py).includes(
-      "'UPDATE dbo.WASAppsInventory SET status = ?, updated_at = SYSUTCDATETIME() ' 'WHERE host = ? AND app = ?'",
+      "'UPDATE dbo.WASAppsInventory SET status = ?, updated_at = SYSUTCDATETIME() ' 'WHERE host = ? AND app = ?'"
     ),
-    'envanter SQL tek satir UPDATE ... WHERE host AND app degil',
+    'envanter SQL tek satir UPDATE ... WHERE host AND app degil'
   );
   for (const y of ['DELETE', 'INSERT', 'MERGE', 'TRUNCATE']) {
     assert.ok(!new RegExp(`["'][^"'\\n]*\\b${y}\\b`).test(py), `envanter betiginde ${y}`);
   }
   assert.ok(
     normalize(py).includes("DURUMLAR = ('running', 'stopped')"),
-    'yalniz olculmus durumlar yazilmali',
+    'yalniz olculmus durumlar yazilmali'
   );
 });
 
 test('OW8 opsx_was/** icinde yasak belirtec yok (README dahil)', () => {
   const bulgu = [];
   for (const f of tumDosyalar(DIR)) {
-    for (const y of yasakBul(fs.readFileSync(f, 'utf8')))
+    for (const y of yasakBul(fs.readFileSync(f, 'utf8'))) {
       bulgu.push(`${path.relative(DIR, f)}: ${y}`);
+    }
   }
   assert.deepEqual(bulgu, [], 'yasak belirtec');
 });
@@ -310,7 +320,7 @@ test('OW10 README sozlesmeyi anlatiyor', () => {
     'portal_envanter_sql_sunucusu',
     'Kanarya',
     'ADMU0509I',
-    'kill -9',
+    'kill -9'
   ]) {
     assert.ok(r.includes(a), `README'de yok: ${a}`);
   }
@@ -322,14 +332,14 @@ test('OW11 bekci KOR DEGIL: sentetik ihlaller yakalanir', () => {
   assert.deepEqual(yasakBul('wsadmin.sh -user a -password b'), ['-password', '-user']);
   assert.deepEqual(yasakBul('become_user: www'), ['www']);
   const p = playler(
-    '- name: a\n  hosts: localhost\n- name: b\n  hosts: hedef\n  become_user: was\n',
+    '- name: a\n  hosts: localhost\n- name: b\n  hosts: hedef\n  become_user: was\n'
   );
   assert.deepEqual(
     p.map((x) => x.hosts),
-    ['localhost', 'hedef'],
+    ['localhost', 'hedef']
   );
   const t = gorevler(
-    '    - name: a\n      x: 1\n    - name: b\n      ansible.builtin.set_stats:\n      when: x\n',
+    '    - name: a\n      x: 1\n    - name: b\n      ansible.builtin.set_stats:\n      when: x\n'
   );
   assert.equal(t.length, 2);
   assert.ok(/^\s+when:/m.test(t[1]));
@@ -342,7 +352,7 @@ test(
   {
     skip: ANSIBLE_DEPO
       ? false
-      : 'OPSX_WAS_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin diff -r elle (README "Bekciler")',
+      : 'OPSX_WAS_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin diff -r elle (README "Bekciler")'
   },
   () => {
     const karsi = path.join(ANSIBLE_DEPO, 'bmw_portal', 'opsx_was');
@@ -352,28 +362,28 @@ test(
     for (const f of a) {
       assert.ok(
         fs.readFileSync(path.join(DIR, f)).equals(fs.readFileSync(path.join(karsi, f))),
-        `${f} iki depoda farkli`,
+        `${f} iki depoda farkli`
       );
     }
-  },
+  }
 );
 
 // Betigin --sunucu kapisi GERCEKTEN: tanimsiz / gecersiz SQL sunucusu DB'ye baglanmadan FAIL; gecerli
 // bicim kapidan gecer (sonraki kapi: bos parola). pyodbc gerekmez (kapilar baglantidan once).
 const PY = ['python3', 'python'].find(
-  (p) => spawnSync(p, ['--version'], { stdio: 'ignore' }).status === 0,
+  (p) => spawnSync(p, ['--version'], { stdio: 'ignore' }).status === 0
 );
 test(
   'OW13 envanter betigi: SQL sunucusu --sunucu ile gelir; yoksa / gecersizse baglanmadan FAIL',
   {
-    skip: !PY && 'python yok',
+    skip: !PY && 'python yok'
   },
   () => {
     const kos = (...ek) =>
       spawnSync(PY, ['-I', ENVANTER, '--host=ORHOST01', '--app=app1', '--status=running', ...ek], {
         encoding: 'utf8',
         input: '',
-        timeout: 30000,
+        timeout: 30000
       });
     for (const ek of [[], ['--sunucu='], ['--sunucu=db.ornek.invalid'], ['--sunucu=a;b,1453']]) {
       const r = kos(...ek);
@@ -385,5 +395,5 @@ test(
     assert.match(r.stdout, /^WASAPP_UPDATE\tFAIL\tparola bos/m, 'gecerli sunucu kapidan gecmeli');
     // Baglanti dizgisinde sunucu YER TUTUCU (kurum adlari K17'nin isi; burada sabit ad olmamasi).
     assert.match(oku(ENVANTER), /^ {4}"SERVER=%s;"$/m, 'SERVER sabit bir ad tasiyor');
-  },
+  }
 );

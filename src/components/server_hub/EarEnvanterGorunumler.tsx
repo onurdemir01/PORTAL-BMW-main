@@ -24,7 +24,7 @@ import {
   type EarHost,
   type EarKosu,
   type EarParti,
-  type EarYapiFarki,
+  type EarYapiFarki
 } from '@/api/earEnvanterApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtNumber, fmtDateTime } from '@/utils/datetime';
@@ -40,7 +40,7 @@ import {
   kaynakEtiketi,
   boyutMetni,
   DURUM_TABLOLARI,
-  type DurumBilgisi,
+  type DurumBilgisi
 } from './earEnvanter';
 import {
   Rozet,
@@ -53,7 +53,7 @@ import {
   TABLO,
   TH,
   TD,
-  thStil,
+  thStil
 } from './EarEnvanterUi';
 import { EarTablo, type EarKolon, type Suzgec, type GetirParam } from './EarTablo';
 
@@ -90,18 +90,18 @@ const secenekleri = (tablo: Record<string, DurumBilgisi>) =>
 const JBOSS = [
   { deger: '7', etiket: 'JBoss 7 (/vhosting)' },
   { deger: '8', etiket: 'JBoss 8 (/vhosting8)' },
-  { deger: '?', etiket: 'başka kök' },
+  { deger: '?', etiket: 'başka kök' }
 ];
 const KUTUPHANE_SONUC = [
   { deger: 'AYNI', etiket: 'aynı' },
   { deger: 'FARKLI', etiket: 'farklı' },
   { deger: 'AYNI_SURUM_FARKLI_DOSYA', etiket: 'aynı sürüm, farklı dosya' },
-  { deger: 'KARSILASTIRILAMADI', etiket: 'karşılaştırılamadı' },
+  { deger: 'KARSILASTIRILAMADI', etiket: 'karşılaştırılamadı' }
 ];
 const YAPI_SONUC = [
   { deger: 'AYNI', etiket: 'aynı' },
   { deger: 'FARKLI', etiket: 'farklı' },
-  { deger: 'KARSILASTIRILAMADI', etiket: 'karşılaştırılamadı' },
+  { deger: 'KARSILASTIRILAMADI', etiket: 'karşılaştırılamadı' }
 ];
 const sonucEtiketi = (l: { deger: string; etiket: string }[], v: string | null | undefined) =>
   (v && l.find((x) => x.deger === v)?.etiket) || '—';
@@ -118,7 +118,7 @@ export function DurumSozlugu() {
     ['Uygulama', DURUM_TABLOLARI.UYGULAMA],
     ['Sunucu', DURUM_TABLOLARI.HOST],
     ['Eşlenik kararı', DURUM_TABLOLARI.KARAR],
-    ['Koşu', DURUM_TABLOLARI.KOSU],
+    ['Koşu', DURUM_TABLOLARI.KOSU]
   ];
   return (
     <details className="text-[11px]">
@@ -143,7 +143,9 @@ export function DurumSozlugu() {
 }
 
 function SeciliTara({ hostlar, onTara }: { hostlar: string[]; onTara?: TaraAc }) {
-  if (!onTara) return null;
+  if (!onTara) {
+    return null;
+  }
   const tekil = [...new Set(hostlar)].sort((a, b) => a.localeCompare(b));
   return (
     <button type="button" className={BTN} style={btnStil(true)} onClick={() => onTara(tekil)}>
@@ -161,7 +163,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (u) => u.host,
-    deger: (u) => u.host,
+    deger: (u) => u.host
   },
   {
     anahtar: 'ortam',
@@ -170,7 +172,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (u) => <Kirp v={u.ortam} en="max-w-[7rem]" />,
-    deger: (u) => u.ortam,
+    deger: (u) => u.ortam
   },
   {
     anahtar: 'jboss',
@@ -180,7 +182,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     secenekler: JBOSS,
     sirala: true,
     hucre: (u) => u.jboss,
-    deger: (u) => u.jboss,
+    deger: (u) => u.jboss
   },
   {
     anahtar: 'kok',
@@ -190,7 +192,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => u.kok,
-    deger: (u) => u.kok,
+    deger: (u) => u.kok
   },
   {
     anahtar: 'ad',
@@ -199,7 +201,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (u) => <Kirp v={u.ad} en="max-w-[18rem]" />,
-    deger: (u) => u.ad,
+    deger: (u) => u.ad
   },
   {
     anahtar: 'durum',
@@ -209,7 +211,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     secenekler: secenekleri(DURUM_TABLOLARI.UYGULAMA),
     sirala: true,
     hucre: (u) => <Rozet d={uygulamaDurumu(u.durum)} kucuk />,
-    deger: (u) => u.durum,
+    deger: (u) => u.durum
   },
   {
     anahtar: 'bicim',
@@ -219,7 +221,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => u.bicim,
-    deger: (u) => u.bicim,
+    deger: (u) => u.bicim
   },
   {
     anahtar: 'bag_hedefi',
@@ -229,7 +231,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => <Kirp v={u.bag_hedefi} en="max-w-[14rem]" mono />,
-    deger: (u) => u.bag_hedefi,
+    deger: (u) => u.bag_hedefi
   },
   {
     anahtar: 'kip',
@@ -238,12 +240,12 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     secenekler: [
       { deger: 'OZET', etiket: 'ÖZET' },
-      { deger: 'TAM', etiket: 'TAM' },
+      { deger: 'TAM', etiket: 'TAM' }
     ],
     sirala: true,
     varsayilan: false,
     hucre: (u) => (u.kip === 'TAM' ? 'TAM' : 'ÖZET'),
-    deger: (u) => u.kip,
+    deger: (u) => u.kip
   },
   {
     anahtar: 'war_sayisi',
@@ -252,7 +254,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (u) => say(u.war_sayisi),
-    deger: (u) => u.war_sayisi,
+    deger: (u) => u.war_sayisi
   },
   {
     anahtar: 'spring_boot',
@@ -261,7 +263,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (u) => <Kirp v={u.spring_boot} en="max-w-[7rem]" />,
-    deger: (u) => u.spring_boot,
+    deger: (u) => u.spring_boot
   },
   {
     anahtar: 'spring_framework',
@@ -270,7 +272,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (u) => <Kirp v={u.spring_framework} en="max-w-[7rem]" />,
-    deger: (u) => u.spring_framework,
+    deger: (u) => u.spring_framework
   },
   {
     anahtar: 'spring_security',
@@ -279,7 +281,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     varsayilan: false,
     hucre: (u) => <Kirp v={u.spring_security} en="max-w-[7rem]" />,
-    deger: (u) => u.spring_security,
+    deger: (u) => u.spring_security
   },
   {
     anahtar: 'servlet',
@@ -288,7 +290,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (u) => u.servlet || '—',
-    deger: (u) => u.servlet,
+    deger: (u) => u.servlet
   },
   {
     anahtar: 'log4j',
@@ -297,7 +299,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (u) => <Kirp v={u.log4j} en="max-w-[7rem]" />,
-    deger: (u) => u.log4j,
+    deger: (u) => u.log4j
   },
   {
     anahtar: 'logback',
@@ -306,7 +308,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     varsayilan: false,
     hucre: (u) => <Kirp v={u.logback} en="max-w-[7rem]" />,
-    deger: (u) => u.logback,
+    deger: (u) => u.logback
   },
   {
     anahtar: 'jackson',
@@ -315,7 +317,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     varsayilan: false,
     hucre: (u) => <Kirp v={u.jackson} en="max-w-[7rem]" />,
-    deger: (u) => u.jackson,
+    deger: (u) => u.jackson
   },
   {
     anahtar: 'thymeleaf',
@@ -324,7 +326,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     varsayilan: false,
     hucre: (u) => <Kirp v={u.thymeleaf} en="max-w-[7rem]" />,
-    deger: (u) => u.thymeleaf,
+    deger: (u) => u.thymeleaf
   },
   {
     anahtar: 'struts',
@@ -333,7 +335,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     varsayilan: false,
     hucre: (u) => <Kirp v={u.struts} en="max-w-[7rem]" />,
-    deger: (u) => u.struts,
+    deger: (u) => u.struts
   },
   {
     anahtar: 'jsp',
@@ -342,7 +344,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (u) => say(u.jsp),
-    deger: (u) => u.jsp,
+    deger: (u) => u.jsp
   },
   {
     anahtar: 'tld',
@@ -351,7 +353,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (u) => say(u.tld),
-    deger: (u) => u.tld,
+    deger: (u) => u.tld
   },
   {
     anahtar: 'jar',
@@ -361,7 +363,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => say(u.jar),
-    deger: (u) => u.jar,
+    deger: (u) => u.jar
   },
   {
     anahtar: 'class_sayisi',
@@ -371,7 +373,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => say(u.class_sayisi),
-    deger: (u) => u.class_sayisi,
+    deger: (u) => u.class_sayisi
   },
   {
     anahtar: 'ear_kutuphane_sayisi',
@@ -381,7 +383,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => say(u.ear_kutuphane_sayisi),
-    deger: (u) => u.ear_kutuphane_sayisi,
+    deger: (u) => u.ear_kutuphane_sayisi
   },
   {
     anahtar: 'application_xml',
@@ -391,7 +393,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => evetHayir(u.application_xml),
-    deger: (u) => u.application_xml,
+    deger: (u) => u.application_xml
   },
   {
     anahtar: 'giris',
@@ -401,7 +403,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (u) => say(u.giris),
-    deger: (u) => u.giris,
+    deger: (u) => u.giris
   },
   {
     anahtar: 'uyari_sayisi',
@@ -419,7 +421,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
       }
       return <span title={ilk}>{say(u.uyari_sayisi)}</span>;
     },
-    deger: (u) => u.uyari_sayisi,
+    deger: (u) => u.uyari_sayisi
   },
   {
     anahtar: 'war_adlari',
@@ -428,7 +430,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: null,
     varsayilan: false,
     hucre: (u) => <Kirp v={u.war_adlari} en="max-w-[16rem]" mono />,
-    deger: (u) => u.war_adlari,
+    deger: (u) => u.war_adlari
   },
   {
     anahtar: 'eslenik_ortam_ici',
@@ -437,7 +439,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     suzgec: 'secim',
     secenekler: secenekleri(DURUM_TABLOLARI.KARAR),
     hucre: (u) => kararHucresi(u.eslenik_ortam_ici),
-    deger: (u) => u.eslenik_ortam_ici,
+    deger: (u) => u.eslenik_ortam_ici
   },
   {
     anahtar: 'eslenik_ortamlar_arasi',
@@ -447,7 +449,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     secenekler: secenekleri(DURUM_TABLOLARI.KARAR),
     varsayilan: false,
     hucre: (u) => kararHucresi(u.eslenik_ortamlar_arasi),
-    deger: (u) => u.eslenik_ortamlar_arasi,
+    deger: (u) => u.eslenik_ortamlar_arasi
   },
   {
     anahtar: 'eslenik_nesil',
@@ -457,7 +459,7 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     secenekler: secenekleri(DURUM_TABLOLARI.KARAR),
     varsayilan: false,
     hucre: (u) => kararHucresi(u.eslenik_nesil),
-    deger: (u) => u.eslenik_nesil,
+    deger: (u) => u.eslenik_nesil
   },
   {
     anahtar: 'taranma_utc',
@@ -468,8 +470,8 @@ const UYG_KOLONLARI: EarKolon<EarUygulama>[] = [
     hucre: (u) => (
       <span title={u.taranma_utc ? fmtDateTime(u.taranma_utc) : ''}>{yasMetni(u.taranma_utc)}</span>
     ),
-    deger: (u) => u.taranma_utc,
-  },
+    deger: (u) => u.taranma_utc
+  }
 ];
 
 const tabloIstegi = (p: GetirParam) => ({
@@ -477,7 +479,7 @@ const tabloIstegi = (p: GetirParam) => ({
   s: p.s || undefined,
   q: p.q || undefined,
   limit: p.limit,
-  offset: p.offset,
+  offset: p.offset
 });
 const degerOf =
   (gorunum: 'uygulamalar' | 'warlar' | 'kutuphaneler') =>
@@ -485,7 +487,7 @@ const degerOf =
     const r = await earApi.degerler(gorunum, kolon, {
       ara: ara || undefined,
       f: json(f),
-      q: q || undefined,
+      q: q || undefined
     });
     return { degerler: r.degerler, farkli: r.farkli };
   };
@@ -529,7 +531,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => w.host,
-    deger: (w) => w.host,
+    deger: (w) => w.host
   },
   {
     anahtar: 'ortam',
@@ -538,7 +540,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => <Kirp v={w.ortam} en="max-w-[7rem]" />,
-    deger: (w) => w.ortam,
+    deger: (w) => w.ortam
   },
   {
     anahtar: 'jboss',
@@ -549,7 +551,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => w.jboss,
-    deger: (w) => w.jboss,
+    deger: (w) => w.jboss
   },
   {
     anahtar: 'uygulama',
@@ -558,7 +560,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => <Kirp v={w.uygulama} en="max-w-[14rem]" />,
-    deger: (w) => w.uygulama,
+    deger: (w) => w.uygulama
   },
   {
     anahtar: 'ad',
@@ -567,7 +569,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => <Kirp v={w.ad} en="max-w-[14rem]" />,
-    deger: (w) => w.ad,
+    deger: (w) => w.ad
   },
   {
     anahtar: 'yol',
@@ -577,7 +579,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => <Kirp v={w.yol} en="max-w-[14rem]" mono />,
-    deger: (w) => w.yol,
+    deger: (w) => w.yol
   },
   {
     anahtar: 'bicim',
@@ -587,7 +589,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => w.bicim || '—',
-    deger: (w) => w.bicim,
+    deger: (w) => w.bicim
   },
   {
     anahtar: 'durum',
@@ -597,7 +599,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     secenekler: secenekleri(DURUM_TABLOLARI.UYGULAMA),
     sirala: true,
     hucre: (w) => <Rozet d={uygulamaDurumu(w.durum)} kucuk />,
-    deger: (w) => w.durum,
+    deger: (w) => w.durum
   },
   {
     anahtar: 'spring_boot',
@@ -606,7 +608,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => w.spring_boot || '—',
-    deger: (w) => w.spring_boot,
+    deger: (w) => w.spring_boot
   },
   {
     anahtar: 'spring_framework',
@@ -615,7 +617,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => w.spring_framework || '—',
-    deger: (w) => w.spring_framework,
+    deger: (w) => w.spring_framework
   },
   {
     anahtar: 'spring_security',
@@ -624,7 +626,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => w.spring_security || '—',
-    deger: (w) => w.spring_security,
+    deger: (w) => w.spring_security
   },
   {
     anahtar: 'log4j',
@@ -633,7 +635,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => w.log4j || '—',
-    deger: (w) => w.log4j,
+    deger: (w) => w.log4j
   },
   {
     anahtar: 'logback',
@@ -643,7 +645,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => w.logback || '—',
-    deger: (w) => w.logback,
+    deger: (w) => w.logback
   },
   {
     anahtar: 'jackson',
@@ -653,7 +655,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => w.jackson || '—',
-    deger: (w) => w.jackson,
+    deger: (w) => w.jackson
   },
   {
     anahtar: 'thymeleaf',
@@ -663,7 +665,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => w.thymeleaf || '—',
-    deger: (w) => w.thymeleaf,
+    deger: (w) => w.thymeleaf
   },
   {
     anahtar: 'struts',
@@ -673,7 +675,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => w.struts || '—',
-    deger: (w) => w.struts,
+    deger: (w) => w.struts
   },
   {
     anahtar: 'servlet',
@@ -682,7 +684,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (w) => w.servlet || '—',
-    deger: (w) => w.servlet,
+    deger: (w) => w.servlet
   },
   {
     anahtar: 'jsp',
@@ -691,7 +693,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (w) => say(w.jsp),
-    deger: (w) => w.jsp,
+    deger: (w) => w.jsp
   },
   {
     anahtar: 'tld',
@@ -700,7 +702,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (w) => say(w.tld),
-    deger: (w) => w.tld,
+    deger: (w) => w.tld
   },
   {
     anahtar: 'tld_dizini',
@@ -710,7 +712,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => evetHayir(w.tld_dizini),
-    deger: (w) => w.tld_dizini,
+    deger: (w) => w.tld_dizini
   },
   {
     anahtar: 'jar',
@@ -720,7 +722,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => say(w.jar),
-    deger: (w) => w.jar,
+    deger: (w) => w.jar
   },
   {
     anahtar: 'class_sayisi',
@@ -730,7 +732,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => say(w.class_sayisi),
-    deger: (w) => w.class_sayisi,
+    deger: (w) => w.class_sayisi
   },
   {
     anahtar: 'kutuphane_sayisi',
@@ -739,7 +741,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (w) => say(w.kutuphane_sayisi),
-    deger: (w) => w.kutuphane_sayisi,
+    deger: (w) => w.kutuphane_sayisi
   },
   {
     anahtar: 'web_xml',
@@ -749,7 +751,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => evetHayir(w.web_xml),
-    deger: (w) => w.web_xml,
+    deger: (w) => w.web_xml
   },
   {
     anahtar: 'web_varyantlari',
@@ -759,7 +761,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => w.web_varyantlari || '—',
-    deger: (w) => w.web_varyantlari,
+    deger: (w) => w.web_varyantlari
   },
   {
     anahtar: 'jboss_web_xml',
@@ -769,7 +771,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => evetHayir(w.jboss_web_xml),
-    deger: (w) => w.jboss_web_xml,
+    deger: (w) => w.jboss_web_xml
   },
   {
     anahtar: 'jboss_deployment_structure',
@@ -779,8 +781,8 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (w) => evetHayir(w.jboss_deployment_structure),
-    deger: (w) => w.jboss_deployment_structure,
-  },
+    deger: (w) => w.jboss_deployment_structure
+  }
 ];
 
 export function WarlarGorunum({ onAc, onTara }: { onAc: DetayAc; onTara?: TaraAc }) {
@@ -814,16 +816,20 @@ const FARK_ETIKETI: Record<EarFarkSatiri['kategori'], string> = {
   WAR: 'WAR yalnız bazılarında',
   EKSIK: 'yalnız bazılarında var',
   SURUM: 'sürüm farklı',
-  BOYUT: 'aynı sürüm, boyut farklı',
+  BOYUT: 'aynı sürüm, boyut farklı'
 };
 
 /** [[sürüm, boyut], ...] -> "6.1.0 (1.2 MB)"; null -> "yok". */
 function surumMetni(
   v: [string, number | null][] | null,
-  kategori: EarFarkSatiri['kategori'],
+  kategori: EarFarkSatiri['kategori']
 ): string {
-  if (v == null) return 'yok';
-  if (kategori === 'WAR') return 'var';
+  if (v == null) {
+    return 'yok';
+  }
+  if (kategori === 'WAR') {
+    return 'var';
+  }
   return v.map(([s, b]) => (kategori === 'BOYUT' ? `${s} (${boyutMetni(b)})` : s)).join(', ');
 }
 
@@ -838,23 +844,30 @@ function YapiFarki({ kopyalar }: { kopyalar: EarEslenikFarki['kopyalar'] }) {
   const [hata, setHata] = useState('');
   useAsyncEffect(
     async (alive) => {
-      if (!istek) return;
+      if (!istek) {
+        return;
+      }
       try {
         const [x, y] = istek.split('|');
         const f = await earApi.yapiFarki(x, y);
-        if (alive()) setSonuc({ istek, f });
+        if (alive()) {
+          setSonuc({ istek, f });
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [istek],
+    [istek]
   );
-  if (tamlar.length < 2)
+  if (tamlar.length < 2) {
     return (
       <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
         Dosya farkı için TAM kipte ve eksiksiz taranmış en az iki kopya gerekir.
       </div>
     );
+  }
   const sec = (v: string, set: (x: string) => void, ad: string) => (
     <select
       aria-label={ad}
@@ -915,11 +928,11 @@ function YapiFarki({ kopyalar }: { kopyalar: EarEslenikFarki['kopyalar'] }) {
           {liste('Yalnız B’de', f.yalnizB || [])}
           {liste(
             'Tipi farklı',
-            (f.tipFarkli || []).map((x) => `${x.yol}  ${x.a} / ${x.b}`),
+            (f.tipFarkli || []).map((x) => `${x.yol}  ${x.a} / ${x.b}`)
           )}
           {liste(
             'Bilgi: boyutu farklı (yapı kararına girmez)',
-            (f.boyutFarkli || []).map((x) => `${x.yol}  ${x.a} / ${x.b}`),
+            (f.boyutFarkli || []).map((x) => `${x.yol}  ${x.a} / ${x.b}`)
           )}
         </>
       )}
@@ -934,7 +947,7 @@ function EslenikDetay({
   ortam,
   jboss,
   host,
-  kutuphane,
+  kutuphane
 }: {
   tur: EarEslenikTuru;
   ad: string;
@@ -950,15 +963,23 @@ function EslenikDetay({
     async (alive) => {
       try {
         const r = await earApi.eslenik(ad, ortam, jboss, { tur, host, limit: 500, offset });
-        if (alive()) setSayfalar((x) => (offset === 0 ? [r] : [...x, r]));
+        if (alive()) {
+          setSayfalar((x) => (offset === 0 ? [r] : [...x, r]));
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [ad, ortam, jboss, tur, host, offset],
+    [ad, ortam, jboss, tur, host, offset]
   );
-  if (hata) return <LoadError title="Kütüphane farkı okunamadı" message={hata} compact />;
-  if (!sayfalar.length) return <Yukleniyor />;
+  if (hata) {
+    return <LoadError title="Kütüphane farkı okunamadı" message={hata} compact />;
+  }
+  if (!sayfalar.length) {
+    return <Yukleniyor />;
+  }
   const f = sayfalar[0];
   const farklar = sayfalar.flatMap((x) => x.farklar);
   return (
@@ -967,7 +988,7 @@ function EslenikDetay({
         {f.kopyalar
           .map(
             (k) =>
-              `${k.host}${k.ortam && tur !== 'ORTAM_ICI' ? ` [${k.ortam}]` : ''}${k.degisken ? ` ${k.degisken}` : ''} (${uygulamaDurumu(k.durum).etiket}, ${k.kip === 'TAM' ? 'TAM' : 'ÖZET'}, ${yasMetni(k.taranma_utc)})`,
+              `${k.host}${k.ortam && tur !== 'ORTAM_ICI' ? ` [${k.ortam}]` : ''}${k.degisken ? ` ${k.degisken}` : ''} (${uygulamaDurumu(k.durum).etiket}, ${k.kip === 'TAM' ? 'TAM' : 'ÖZET'}, ${yasMetni(k.taranma_utc)})`
           )
           .join(' · ')}
       </div>
@@ -1046,25 +1067,25 @@ const TURLER: { id: EarEslenikTuru; etiket: string; aciklama: string }[] = [
     id: 'ORTAM_ICI',
     etiket: 'Ortam içi',
     aciklama:
-      'Aynı uygulama, aynı ortam ve aynı JBoss neslinde birden çok sunucuda: kopyalar birebir aynı mı.',
+      'Aynı uygulama, aynı ortam ve aynı JBoss neslinde birden çok sunucuda: kopyalar birebir aynı mı.'
   },
   {
     id: 'ORTAMLAR_ARASI',
     etiket: 'Ortamlar arası',
     aciklama:
-      'Aynı uygulama farklı ortamlarda (ör. TEST ↔ PROD): harf aynıysa kütüphaneler aynıdır; farklı harf taşıyan ortam ayrılır.',
+      'Aynı uygulama farklı ortamlarda (ör. TEST ↔ PROD): harf aynıysa kütüphaneler aynıdır; farklı harf taşıyan ortam ayrılır.'
   },
   {
     id: 'NESIL',
     etiket: 'JBoss 7 ↔ 8',
-    aciklama: 'Aynı sunucuda aynı EAR hem /vhosting hem /vhosting8 altında.',
+    aciklama: 'Aynı sunucuda aynı EAR hem /vhosting hem /vhosting8 altında.'
   },
   {
     id: 'ORTAM_YOK',
     etiket: 'Ortam bilinmiyor',
     aciklama:
-      'Envanterde ortamı boş sunucular: farklı ortamlar karışmasın diye karşılaştırılmaz; ortam girilince kendiliğinden eşlenir.',
-  },
+      'Envanterde ortamı boş sunucular: farklı ortamlar karışmasın diye karşılaştırılmaz; ortam girilince kendiliğinden eşlenir.'
+  }
 ];
 
 /** Eşlenik süzgeçleri -> /ear/eslenikler parametreleri (desteklenmeyen işlem sessizce atılmaz: tablo yalnız bunları sunar). */
@@ -1087,19 +1108,21 @@ function eslenikParam(tur: EarEslenikTuru, p: GetirParam) {
     tarihFarki: tf ? Number(tf.v) : undefined,
     tarihFarkiMax: tfm ? Number(tfm.v) : undefined,
     limit: p.limit,
-    offset: p.offset,
+    offset: p.offset
   };
 }
 
 const ortamDegerleri = async (kolon: string, ara: string) => {
-  if (kolon !== 'ortam') return { degerler: [], farkli: 0 };
+  if (kolon !== 'ortam') {
+    return { degerler: [], farkli: 0 };
+  }
   const r = await earApi.ortamlar();
   const l = r.ortamlar.filter((o) => !ara || o.ortam.toLowerCase().includes(ara.toLowerCase()));
   return { degerler: l.map((o) => ({ deger: o.ortam, sayi: o.sunucu })), farkli: l.length };
 };
 
 const ortakKarar = <
-  T extends { karar: string | null; kutuphane?: string | null; yapi?: string | null },
+  T extends { karar: string | null; kutuphane?: string | null; yapi?: string | null }
 >(): EarKolon<T>[] => [
   {
     anahtar: 'karar',
@@ -1108,7 +1131,7 @@ const ortakKarar = <
     suzgec: 'secim',
     secenekler: secenekleri(DURUM_TABLOLARI.KARAR),
     hucre: (g) => (g.karar ? <Rozet d={kararDurumu(g.karar)} kucuk /> : '—'),
-    deger: (g) => g.karar,
+    deger: (g) => g.karar
   },
   {
     anahtar: 'kutuphane',
@@ -1117,7 +1140,7 @@ const ortakKarar = <
     suzgec: 'secim',
     secenekler: KUTUPHANE_SONUC,
     hucre: (g) => sonucEtiketi(KUTUPHANE_SONUC, g.kutuphane),
-    deger: (g) => g.kutuphane,
+    deger: (g) => g.kutuphane
   },
   {
     anahtar: 'yapi',
@@ -1126,8 +1149,8 @@ const ortakKarar = <
     suzgec: 'secim',
     secenekler: YAPI_SONUC,
     hucre: (g) => sonucEtiketi(YAPI_SONUC, g.yapi),
-    deger: (g) => g.yapi,
-  },
+    deger: (g) => g.yapi
+  }
 ];
 const tarihKolonu = <T extends { tarih_farki_gun?: number }>(): EarKolon<T> => ({
   anahtar: 'tarih_farki_gun',
@@ -1142,7 +1165,7 @@ const tarihKolonu = <T extends { tarih_farki_gun?: number }>(): EarKolon<T> => (
       '—'
     );
   },
-  deger: (g) => g.tarih_farki_gun,
+  deger: (g) => g.tarih_farki_gun
 });
 
 const ICI_KOLONLARI: EarKolon<EarEslenik>[] = [
@@ -1152,7 +1175,7 @@ const ICI_KOLONLARI: EarKolon<EarEslenik>[] = [
     aciklama: 'EAR adı.',
     suzgec: null,
     hucre: (g) => <Kirp v={g.uygulama} en="max-w-[18rem]" />,
-    deger: (g) => g.uygulama,
+    deger: (g) => g.uygulama
   },
   {
     anahtar: 'ortam',
@@ -1160,7 +1183,7 @@ const ICI_KOLONLARI: EarKolon<EarEslenik>[] = [
     aciklama: 'Kopyaların ortamı (birebir).',
     suzgec: 'secim',
     hucre: (g) => g.ortam,
-    deger: (g) => g.ortam,
+    deger: (g) => g.ortam
   },
   {
     anahtar: 'jboss',
@@ -1169,7 +1192,7 @@ const ICI_KOLONLARI: EarKolon<EarEslenik>[] = [
     suzgec: 'secim',
     secenekler: JBOSS,
     hucre: (g) => g.jboss,
-    deger: (g) => g.jboss,
+    deger: (g) => g.jboss
   },
   ...ortakKarar<EarEslenik>(),
   tarihKolonu<EarEslenik>(),
@@ -1179,7 +1202,7 @@ const ICI_KOLONLARI: EarKolon<EarEslenik>[] = [
     aciklama: 'Kopyaların bulunduğu sunucular.',
     suzgec: null,
     hucre: (g) => <Kirp v={`${g.host_sayisi}: ${g.hostlar.join(', ')}`} en="max-w-[18rem]" />,
-    deger: (g) => g.hostlar.join(' '),
+    deger: (g) => g.hostlar.join(' ')
   },
   {
     anahtar: 'degiskenler',
@@ -1193,8 +1216,8 @@ const ICI_KOLONLARI: EarKolon<EarEslenik>[] = [
         mono
       />
     ),
-    deger: (g) => (g.degiskenler || []).map((x) => `${x.harf}=${x.hostlar.join(',')}`).join(' '),
-  },
+    deger: (g) => (g.degiskenler || []).map((x) => `${x.harf}=${x.hostlar.join(',')}`).join(' ')
+  }
 ];
 const ARASI_KOLONLARI: EarKolon<EarOrtamlarArasi>[] = [
   {
@@ -1203,7 +1226,7 @@ const ARASI_KOLONLARI: EarKolon<EarOrtamlarArasi>[] = [
     aciklama: 'EAR adı.',
     suzgec: null,
     hucre: (g) => <Kirp v={g.uygulama} en="max-w-[18rem]" />,
-    deger: (g) => g.uygulama,
+    deger: (g) => g.uygulama
   },
   {
     anahtar: 'jboss',
@@ -1212,7 +1235,7 @@ const ARASI_KOLONLARI: EarKolon<EarOrtamlarArasi>[] = [
     suzgec: 'secim',
     secenekler: JBOSS,
     hucre: (g) => g.jboss,
-    deger: (g) => g.jboss,
+    deger: (g) => g.jboss
   },
   {
     anahtar: 'ortam',
@@ -1226,7 +1249,7 @@ const ARASI_KOLONLARI: EarKolon<EarOrtamlarArasi>[] = [
         mono
       />
     ),
-    deger: (g) => g.ortamlar.map((o) => o.ortam).join(' '),
+    deger: (g) => g.ortamlar.map((o) => o.ortam).join(' ')
   },
   {
     anahtar: 'farkli_ortamlar',
@@ -1234,10 +1257,10 @@ const ARASI_KOLONLARI: EarKolon<EarOrtamlarArasi>[] = [
     aciklama: 'Çoğunluk değişkeninden ayrılan ortamlar.',
     suzgec: null,
     hucre: (g) => (g.farkli_ortamlar.length ? <b>{g.farkli_ortamlar.join(', ')}</b> : '—'),
-    deger: (g) => g.farkli_ortamlar.join(' '),
+    deger: (g) => g.farkli_ortamlar.join(' ')
   },
   ...ortakKarar<EarOrtamlarArasi>(),
-  tarihKolonu<EarOrtamlarArasi>(),
+  tarihKolonu<EarOrtamlarArasi>()
 ];
 const NESIL_KOLONLARI: EarKolon<EarIkiNesil & { tarih_farki_gun?: number }>[] = [
   {
@@ -1246,7 +1269,7 @@ const NESIL_KOLONLARI: EarKolon<EarIkiNesil & { tarih_farki_gun?: number }>[] = 
     aciklama: 'İki nesli de taşıyan sunucu.',
     suzgec: null,
     hucre: (x) => x.host,
-    deger: (x) => x.host,
+    deger: (x) => x.host
   },
   {
     anahtar: 'uygulama',
@@ -1254,7 +1277,7 @@ const NESIL_KOLONLARI: EarKolon<EarIkiNesil & { tarih_farki_gun?: number }>[] = 
     aciklama: 'EAR adı.',
     suzgec: null,
     hucre: (x) => <Kirp v={x.uygulama} en="max-w-[18rem]" />,
-    deger: (x) => x.uygulama,
+    deger: (x) => x.uygulama
   },
   {
     anahtar: 'ortam',
@@ -1262,10 +1285,10 @@ const NESIL_KOLONLARI: EarKolon<EarIkiNesil & { tarih_farki_gun?: number }>[] = 
     aciklama: 'Sunucunun ortamı.',
     suzgec: 'secim',
     hucre: (x) => x.ortam || '—',
-    deger: (x) => x.ortam,
+    deger: (x) => x.ortam
   },
   ...ortakKarar<EarIkiNesil>(),
-  tarihKolonu<EarIkiNesil & { tarih_farki_gun?: number }>(),
+  tarihKolonu<EarIkiNesil & { tarih_farki_gun?: number }>()
 ];
 const YOK_KOLONLARI: EarKolon<EarOrtamYok>[] = [
   {
@@ -1274,7 +1297,7 @@ const YOK_KOLONLARI: EarKolon<EarOrtamYok>[] = [
     aciklama: 'EAR adı.',
     suzgec: null,
     hucre: (x) => <Kirp v={x.uygulama} en="max-w-[18rem]" />,
-    deger: (x) => x.uygulama,
+    deger: (x) => x.uygulama
   },
   {
     anahtar: 'jboss',
@@ -1283,7 +1306,7 @@ const YOK_KOLONLARI: EarKolon<EarOrtamYok>[] = [
     suzgec: 'secim',
     secenekler: JBOSS,
     hucre: (x) => x.jboss,
-    deger: (x) => x.jboss,
+    deger: (x) => x.jboss
   },
   {
     anahtar: 'karar',
@@ -1296,7 +1319,7 @@ const YOK_KOLONLARI: EarKolon<EarOrtamYok>[] = [
         kucuk
       />
     ),
-    deger: () => 'ortam bilinmiyor',
+    deger: () => 'ortam bilinmiyor'
   },
   {
     anahtar: 'hostlar',
@@ -1304,8 +1327,8 @@ const YOK_KOLONLARI: EarKolon<EarOrtamYok>[] = [
     aciklama: 'Ortamı boş sunucular.',
     suzgec: null,
     hucre: (x) => <Kirp v={`${x.host_sayisi}: ${x.hostlar.join(', ')}`} en="max-w-[22rem]" />,
-    deger: (x) => x.hostlar.join(' '),
-  },
+    deger: (x) => x.hostlar.join(' ')
+  }
 ];
 
 export function EsleniklerGorunum() {
@@ -1314,7 +1337,7 @@ export function EsleniklerGorunum() {
   const ortak = {
     degerler: ortamDegerleri,
     araEtiketi: 'uygulama / sunucu ara',
-    ustSag: <IndirBag href={earIndir.csv('eslenikler', { tur })}>Bu listenin tamamı CSV</IndirBag>,
+    ustSag: <IndirBag href={earIndir.csv('eslenikler', { tur })}>Bu listenin tamamı CSV</IndirBag>
   };
   const getir =
     <T,>() =>
@@ -1422,36 +1445,36 @@ const KULLANAN_KOLONLARI: EarKolon<EarKullanan>[] = [
     baslik: 'Sunucu',
     aciklama: 'Kullanan sunucu.',
     hucre: (k) => k.host,
-    deger: (k) => k.host,
+    deger: (k) => k.host
   },
   {
     anahtar: 'ortam',
     baslik: 'Ortam',
     aciklama: 'Sunucunun ortamı.',
     hucre: (k) => k.ortam || '—',
-    deger: (k) => k.ortam,
+    deger: (k) => k.ortam
   },
   {
     anahtar: 'kok',
     baslik: 'Kök',
     aciklama: 'Kök dizin.',
     hucre: (k) => k.kok,
-    deger: (k) => k.kok,
+    deger: (k) => k.kok
   },
   {
     anahtar: 'uygulama',
     baslik: 'Uygulama',
     aciklama: 'Kullanan EAR.',
     hucre: (k) => <Kirp v={k.uygulama} en="max-w-[18rem]" />,
-    deger: (k) => k.uygulama,
+    deger: (k) => k.uygulama
   },
   {
     anahtar: 'durum',
     baslik: 'Durum',
     aciklama: 'Uygulamanın tarama durumu.',
     hucre: (k) => <Rozet d={uygulamaDurumu(k.durum)} kucuk />,
-    deger: (k) => k.durum,
-  },
+    deger: (k) => k.durum
+  }
 ];
 
 function Kullananlar({ ad, surum, onAc }: { ad: string; surum: string; onAc: DetayAc }) {
@@ -1480,7 +1503,7 @@ const KUTUPHANE_KOLONLARI: EarKolon<EarKutuphaneSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (k) => <span className="font-mono">{k.ad}</span>,
-    deger: (k) => k.ad,
+    deger: (k) => k.ad
   },
   {
     anahtar: 'surum',
@@ -1489,7 +1512,7 @@ const KUTUPHANE_KOLONLARI: EarKolon<EarKutuphaneSatiri>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (k) => k.surum || '—',
-    deger: (k) => k.surum,
+    deger: (k) => k.surum
   },
   {
     anahtar: 'host_sayisi',
@@ -1498,7 +1521,7 @@ const KUTUPHANE_KOLONLARI: EarKolon<EarKutuphaneSatiri>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.host_sayisi),
-    deger: (k) => k.host_sayisi,
+    deger: (k) => k.host_sayisi
   },
   {
     anahtar: 'uygulama_sayisi',
@@ -1507,7 +1530,7 @@ const KUTUPHANE_KOLONLARI: EarKolon<EarKutuphaneSatiri>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.uygulama_sayisi),
-    deger: (k) => k.uygulama_sayisi,
+    deger: (k) => k.uygulama_sayisi
   },
   {
     anahtar: 'kopya',
@@ -1516,8 +1539,8 @@ const KUTUPHANE_KOLONLARI: EarKolon<EarKutuphaneSatiri>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.kopya),
-    deger: (k) => k.kopya,
-  },
+    deger: (k) => k.kopya
+  }
 ];
 
 export function KutuphanelerGorunum({ onAc }: { onAc: DetayAc }) {
@@ -1556,7 +1579,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     suzgec: 'metin',
     sirala: true,
     hucre: (h) => h.host,
-    deger: (h) => h.host,
+    deger: (h) => h.host
   },
   {
     anahtar: 'ortam',
@@ -1565,7 +1588,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (h) => <Kirp v={h.ortam} en="max-w-[7rem]" />,
-    deger: (h) => h.ortam,
+    deger: (h) => h.ortam
   },
   {
     anahtar: 'durum',
@@ -1575,7 +1598,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     secenekler: secenekleri(DURUM_TABLOLARI.HOST),
     sirala: true,
     hucre: (h) => <Rozet d={hostDurumu(h.durum)} kucuk />,
-    deger: (h) => h.durum,
+    deger: (h) => h.durum
   },
   {
     anahtar: 'neden',
@@ -1584,7 +1607,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     suzgec: 'metin',
     sirala: true,
     hucre: (h) => <Kirp v={h.neden || h.hata} en="max-w-[26rem]" />,
-    deger: (h) => h.neden,
+    deger: (h) => h.neden
   },
   {
     anahtar: 'playbook_etiket',
@@ -1595,7 +1618,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     hucre: (h) => (
       <span title={h.playbook_durum || ''}>{h.playbook_etiket || h.playbook_durum || '—'}</span>
     ),
-    deger: (h) => h.playbook_etiket,
+    deger: (h) => h.playbook_etiket
   },
   {
     anahtar: 'uygulama_sayisi',
@@ -1604,7 +1627,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (h) => (h.veri_var ? say(h.uygulama_sayisi) : '—'),
-    deger: (h) => (h.veri_var ? h.uygulama_sayisi : null),
+    deger: (h) => (h.veri_var ? h.uygulama_sayisi : null)
   },
   {
     anahtar: 'eksik_uygulama',
@@ -1613,7 +1636,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (h) => (h.eksik_uygulama ? <b>{say(h.eksik_uygulama)}</b> : '0'),
-    deger: (h) => h.eksik_uygulama,
+    deger: (h) => h.eksik_uygulama
   },
   {
     anahtar: 'war_sayisi',
@@ -1623,7 +1646,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (h) => (h.veri_var ? say(h.war_sayisi) : '—'),
-    deger: (h) => (h.veri_var ? h.war_sayisi : null),
+    deger: (h) => (h.veri_var ? h.war_sayisi : null)
   },
   {
     anahtar: 'sure_sn',
@@ -1632,7 +1655,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (h) => (h.sure_sn == null ? '—' : h.sure_sn.toFixed(1)),
-    deger: (h) => h.sure_sn,
+    deger: (h) => h.sure_sn
   },
   {
     anahtar: 'python',
@@ -1642,7 +1665,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (h) => h.python || '—',
-    deger: (h) => h.python,
+    deger: (h) => h.python
   },
   {
     anahtar: 'kullanici',
@@ -1652,7 +1675,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     sirala: true,
     varsayilan: false,
     hucre: (h) => h.kullanici || '—',
-    deger: (h) => h.kullanici,
+    deger: (h) => h.kullanici
   },
   {
     anahtar: 'veri',
@@ -1663,7 +1686,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     secenekler: [
       { deger: 'güncel', etiket: 'güncel' },
       { deger: 'eski', etiket: 'eski (önceki koşu)' },
-      { deger: 'hiç veri yok', etiket: 'hiç veri yok' },
+      { deger: 'hiç veri yok', etiket: 'hiç veri yok' }
     ],
     hucre: (h) =>
       h.veri_kosu_id == null ? (
@@ -1678,7 +1701,7 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
       ) : (
         `koşu #${h.kosu_id}`
       ),
-    deger: veriDurumu,
+    deger: veriDurumu
   },
   {
     anahtar: 'taranma_utc',
@@ -1689,13 +1712,13 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     hucre: (h) => (
       <span title={h.taranma_utc ? fmtDateTime(h.taranma_utc) : ''}>{yasMetni(h.taranma_utc)}</span>
     ),
-    deger: (h) => h.taranma_utc,
-  },
+    deger: (h) => h.taranma_utc
+  }
 ];
 
 export function SunucularGorunum({
   hostlar: verilen,
-  onTara,
+  onTara
 }: {
   hostlar?: EarHost[];
   onTara?: TaraAc;
@@ -1705,18 +1728,24 @@ export function SunucularGorunum({
   const [tazele, setTazele] = useState(0);
   useAsyncEffect(
     async (alive) => {
-      if (verilen) return setL(verilen);
+      if (verilen) {
+        return setL(verilen);
+      }
       setHata('');
       try {
         const r = await earApi.hostlar();
-        if (alive()) setL(r.hostlar);
+        if (alive()) {
+          setL(r.hostlar);
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [verilen, tazele],
+    [verilen, tazele]
   );
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         title="Sunucu listesi okunamadı"
@@ -1725,7 +1754,10 @@ export function SunucularGorunum({
         compact
       />
     );
-  if (!l) return <Yukleniyor />;
+  }
+  if (!l) {
+    return <Yukleniyor />;
+  }
   return (
     <div className="space-y-2">
       {!verilen && (
@@ -1760,15 +1792,23 @@ function KosuAyrinti({ id, onTara }: { id: number; onTara?: TaraAc }) {
     async (alive) => {
       try {
         const r = await earApi.kosu(id);
-        if (alive()) setD({ partiler: r.partiler, hostlar: r.hostlar });
+        if (alive()) {
+          setD({ partiler: r.partiler, hostlar: r.hostlar });
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [id],
+    [id]
   );
-  if (hata) return <LoadError title="Koşu ayrıntısı okunamadı" message={hata} compact />;
-  if (!d) return <Yukleniyor />;
+  if (hata) {
+    return <LoadError title="Koşu ayrıntısı okunamadı" message={hata} compact />;
+  }
+  if (!d) {
+    return <Yukleniyor />;
+  }
   return (
     <div className="space-y-2 py-2">
       <div className="flex flex-wrap gap-1">
@@ -1802,7 +1842,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => k.id,
-    deger: (k) => k.id,
+    deger: (k) => k.id
   },
   {
     anahtar: 'kaynak',
@@ -1811,7 +1851,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: kaynakOf,
-    deger: kaynakOf,
+    deger: kaynakOf
   },
   {
     anahtar: 'kip',
@@ -1820,7 +1860,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (k) => (k.kip === 'TAM' ? 'TAM' : 'ÖZET'),
-    deger: (k) => (k.kip === 'TAM' ? 'TAM' : 'ÖZET'),
+    deger: (k) => (k.kip === 'TAM' ? 'TAM' : 'ÖZET')
   },
   {
     anahtar: 'kapsam',
@@ -1841,7 +1881,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
           string,
           string
         >
-      )[k.kapsam] || k.kapsam,
+      )[k.kapsam] || k.kapsam
   },
   {
     anahtar: 'durum',
@@ -1855,7 +1895,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
         <Rozet d={kosuDurumu(k.durum)} kucuk />
       </span>
     ),
-    deger: (k) => k.durum,
+    deger: (k) => k.durum
   },
   {
     anahtar: 'beklenen',
@@ -1864,7 +1904,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.beklenen),
-    deger: (k) => k.beklenen,
+    deger: (k) => k.beklenen
   },
   {
     anahtar: 'tam',
@@ -1873,7 +1913,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.tam),
-    deger: (k) => k.tam,
+    deger: (k) => k.tam
   },
   {
     anahtar: 'kismi',
@@ -1882,7 +1922,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.kismi),
-    deger: (k) => k.kismi,
+    deger: (k) => k.kismi
   },
   {
     anahtar: 'kok_yok',
@@ -1891,7 +1931,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.kok_yok),
-    deger: (k) => k.kok_yok,
+    deger: (k) => k.kok_yok
   },
   {
     anahtar: 'basarisiz',
@@ -1900,7 +1940,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (k) => say(k.basarisiz),
-    deger: (k) => k.basarisiz,
+    deger: (k) => k.basarisiz
   },
   {
     anahtar: 'baslatan',
@@ -1909,7 +1949,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (k) => <Kirp v={k.baslatan} en="max-w-[9rem]" />,
-    deger: (k) => k.baslatan,
+    deger: (k) => k.baslatan
   },
   {
     anahtar: 'created_at',
@@ -1918,7 +1958,7 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'tarih',
     sirala: true,
     hucre: (k) => fmtDateTime(k.created_at),
-    deger: (k) => k.created_at,
+    deger: (k) => k.created_at
   },
   {
     anahtar: 'finished_at',
@@ -1927,8 +1967,8 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
     suzgec: 'tarih',
     sirala: true,
     hucre: (k) => (k.finished_at ? fmtDateTime(k.finished_at) : '—'),
-    deger: (k) => k.finished_at,
-  },
+    deger: (k) => k.finished_at
+  }
 ];
 
 export function KosularGorunum({ tazeleme, onTara }: { tazeleme: number; onTara?: TaraAc }) {
@@ -1940,14 +1980,18 @@ export function KosularGorunum({ tazeleme, onTara }: { tazeleme: number; onTara?
       setHata('');
       try {
         const r = await earApi.kosular(100);
-        if (alive()) setL(r.kosular);
+        if (alive()) {
+          setL(r.kosular);
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [tazeleme, tazele],
+    [tazeleme, tazele]
   );
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         title="Koşular okunamadı"
@@ -1956,7 +2000,10 @@ export function KosularGorunum({ tazeleme, onTara }: { tazeleme: number; onTara?
         compact
       />
     );
-  if (!l) return <Yukleniyor />;
+  }
+  if (!l) {
+    return <Yukleniyor />;
+  }
   return (
     <div className="space-y-2">
       <NeNedir>

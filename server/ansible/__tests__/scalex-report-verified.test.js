@@ -81,16 +81,16 @@ function buildRows({ executeRows, precheckRows = [], mode = 'apply' }) {
         '      always:',
         '        - ansible.builtin.copy:',
         '            content: "{{ mail_result_rows | default([]) | to_json }}"',
-        `            dest: ${out}`,
-      ].join('\n'),
+        `            dest: ${out}`
+      ].join('\n')
     );
     const r = spawnSync('ansible-playbook', [play], {
       encoding: 'utf8',
       env: {
         ...process.env,
         ANSIBLE_LOCALHOST_WARNING: 'False',
-        ANSIBLE_DEPRECATION_WARNINGS: 'False',
-      },
+        ANSIBLE_DEPRECATION_WARNINGS: 'False'
+      }
     });
     if (!fs.existsSync(out)) {
       throw new Error(`mail_result_rows uretilemedi (rc=${r.status}):\n${r.stdout}`);
@@ -98,7 +98,7 @@ function buildRows({ executeRows, precheckRows = [], mode = 'apply' }) {
     const rows = JSON.parse(fs.readFileSync(out, 'utf8'));
     if (!rows.length) {
       throw new Error(
-        `mail_result_rows BOS geldi — gorev dosyasi satiri uretmeden dustu:\n${r.stdout}`,
+        `mail_result_rows BOS geldi — gorev dosyasi satiri uretmeden dustu:\n${r.stdout}`
       );
     }
     return rows;
@@ -115,13 +115,13 @@ test('RV1 acma uyarisi `applied=yes` makine belirteci tasiyor', () => {
   assert.ok(warnLine, 'acma uyari satiri bulunamadi');
   assert.ok(
     warnLine.includes('applied=yes'),
-    'acma uyarisi makine belirteci tasimiyor — rapor bunu "yalnizca uyari" sanir',
+    'acma uyarisi makine belirteci tasimiyor — rapor bunu "yalnizca uyari" sanir'
   );
   // `VERIFY;OK` BASILMAMALI: pod hazir degilken "dogrulandi" demek yalan olur.
   assert.doesNotMatch(
     warnLine,
     esnek(/"VERIFY" "OK"/),
-    'acma uyari dalinda VERIFY;OK basiliyor — hazir olmayan seye dogrulandi deniyor',
+    'acma uyari dalinda VERIFY;OK basiliyor — hazir olmayan seye dogrulandi deniyor'
   );
 });
 
@@ -135,18 +135,18 @@ test(
         row(
           'VERIFY',
           'WARN',
-          'applied=yes aciliyor, 0/1, 5 dk bekleniyor; replica degisikligi UYGULANDI, pod hazir olmayi surduruyor',
-        ),
-      ],
+          'applied=yes aciliyor, 0/1, 5 dk bekleniyor; replica degisikligi UYGULANDI, pod hazir olmayi surduruyor'
+        )
+      ]
     });
     assert.equal(rows.length, 1);
     assert.equal(rows[0].verified, true, 'uygulanmis bir hedef `verified: false` geldi');
     assert.match(
       rows[0].detail,
       /Replica değişikliği uygulandı/,
-      'hedef detayi ham uyari metni — yeni dal calismamis',
+      'hedef detayi ham uyari metni — yeni dal calismamis'
     );
-  },
+  }
 );
 
 test(
@@ -156,12 +156,12 @@ test(
     const rows = buildRows({
       executeRows: [
         row('SCALE', 'OK', 'patched'),
-        row('VERIFY', 'OK', 'desired=1 current=1 ready=1 target=1'),
-      ],
+        row('VERIFY', 'OK', 'desired=1 current=1 ready=1 target=1')
+      ]
     });
     assert.equal(rows[0].status, 'OK');
     assert.equal(rows[0].verified, true);
-  },
+  }
 );
 
 // RV4 — ASIL AYRIM. `VERIFY;FAIL` hala FAIL ve `verified: false`. Bu dal
@@ -170,8 +170,8 @@ test('RV4 `VERIFY;FAIL` hedefi FAIL ve `verified: false` kalir', { skip: !HAS_AN
   const rows = buildRows({
     executeRows: [
       row('SCALE', 'OK', 'patched'),
-      row('VERIFY', 'FAIL', '0 olmasi 10 dk gecti expected=0 current=2'),
-    ],
+      row('VERIFY', 'FAIL', '0 olmasi 10 dk gecti expected=0 current=2')
+    ]
   });
   assert.equal(rows[0].status, 'FAIL');
   assert.equal(rows[0].verified, false, 'basarisiz dogrulama `verified: true` geldi');
@@ -181,7 +181,7 @@ test('RV4 `VERIFY;FAIL` hedefi FAIL ve `verified: false` kalir', { skip: !HAS_AN
 // haline gelirse bu kirmizi olur.
 test('RV5 belirtecsiz WARN `verified: false` kalir', { skip: !HAS_ANSIBLE }, () => {
   const rows = buildRows({
-    executeRows: [row('SCALE', 'WARN', 'HPA pin failed hpa=x')],
+    executeRows: [row('SCALE', 'WARN', 'HPA pin failed hpa=x')]
   });
   assert.equal(rows[0].verified, false, 'belirtecsiz uyari uygulanmis sayildi');
 });
@@ -196,7 +196,7 @@ test('RV6 yeni dal karar zincirinde DOGRU YERDE', () => {
   assert.ok(iApplied > 0, '`verify_applied` dali yok');
   assert.ok(
     iFail > 0 && iFail < iApplied,
-    'FAIL dali `verify_applied`ten SONRA — gercek hata uygulanmis sayilir',
+    'FAIL dali `verify_applied`ten SONRA — gercek hata uygulanmis sayilir'
   );
   assert.ok(iApplied < iWarn, '`verify_applied` dali `exe_warn`dan SONRA — hic ateslenmez');
 });

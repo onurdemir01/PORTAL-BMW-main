@@ -23,7 +23,9 @@ const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 const BACK = '/nginx-console?tab=audit';
 
 function YesNo({ v, bad }: { v: boolean; bad?: boolean }) {
-  if (v) return <span className="text-emerald-600 font-semibold">✓</span>;
+  if (v) {
+    return <span className="text-emerald-600 font-semibold">✓</span>;
+  }
   return <span className={bad ? 'text-red-600 font-semibold' : 'text-[var(--text-muted)]'}>✗</span>;
 }
 
@@ -46,25 +48,33 @@ export default function NginxAuditHostPage() {
   // `setLoading(true)` effect govdesinde SENKRON degildir (React 19'un
   // `set-state-in-effect` kurali bunu isaretliyordu). Iptal de hook'tan gelir.
   useAsyncEffect(
-    async (alive) => {
+    (alive) => {
       setLoading(true);
       void (async () => {
         try {
           const r = await denetimApi.nginxAuditHost(hostName);
-          if (!alive()) return;
+          if (!alive()) {
+            return;
+          }
           if (r.ok) {
             setData(r.host);
             setMeta({ scanDate: r.scanDate, filesReady: r.filesReady, schemaReady: r.schemaReady });
             setErr('');
-          } else setErr(r.message || 'Veri alınamadı.');
+          } else {
+            setErr(r.message || 'Veri alınamadı.');
+          }
         } catch (e: unknown) {
-          if (alive()) setErr(e instanceof Error ? e.message : String(e));
+          if (alive()) {
+            setErr(e instanceof Error ? e.message : String(e));
+          }
         } finally {
-          if (alive()) setLoading(false);
+          if (alive()) {
+            setLoading(false);
+          }
         }
       })();
     },
-    [hostName, tick],
+    [hostName, tick]
   );
 
   return (
@@ -553,16 +563,22 @@ export default function NginxAuditHostPage() {
 }
 
 function envSourceHint(src: string): string {
-  if (src === 'name') return 'Ortam sunucu adı kalıbından türetildi';
-  if (src === 'inventory') return 'Ortam dbo.Inventory (middleware_inventory) kaydından alındı';
-  if (src === 'inventory-unknown') return 'Envanter kaydı var ama ortam değeri tanınmıyor';
+  if (src === 'name') {
+    return 'Ortam sunucu adı kalıbından türetildi';
+  }
+  if (src === 'inventory') {
+    return 'Ortam dbo.Inventory (middleware_inventory) kaydından alındı';
+  }
+  if (src === 'inventory-unknown') {
+    return 'Envanter kaydı var ama ortam değeri tanınmıyor';
+  }
   return 'Ne ad kalıbı ne envanter ortamı biliyor';
 }
 
 const KIND_LABEL: Record<string, { label: string; cls: string }> = {
   missing: { label: 'eksik', cls: 'text-red-700' },
   changed: { label: 'değişmiş', cls: 'text-amber-700' },
-  extra: { label: 'fazla', cls: 'text-[var(--text-secondary)]' },
+  extra: { label: 'fazla', cls: 'text-[var(--text-secondary)]' }
 };
 
 function RefFileRow({ f }: { f: NginxAuditRefFile }) {

@@ -20,7 +20,7 @@ import {
   ChevronDownIcon,
   UserCircleIcon,
   ExclamationTriangleIcon,
-  EyeIcon,
+  EyeIcon
 } from '@heroicons/react/24/outline';
 import { AuthContext } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -57,15 +57,21 @@ export default function Masthead({ onToggleNav }: Props) {
   const adminMi = user?.role === 'Admin';
   const [smartAtla, setSmartAtla] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!adminMi) return;
+    if (!adminMi) {
+      return;
+    }
     let alive = true;
     fetch('/api/auth/smart-atla', { credentials: 'include' })
       .then((r) => okJson<{ ok: boolean; atla: boolean }>(r))
       .then((d) => {
-        if (alive) setSmartAtla(!!d.atla);
+        if (alive) {
+          setSmartAtla(!!d.atla);
+        }
       })
       .catch(() => {
-        if (alive) setSmartAtla(null);
+        if (alive) {
+          setSmartAtla(null);
+        }
       });
     return () => {
       alive = false;
@@ -77,7 +83,7 @@ export default function Masthead({ onToggleNav }: Props) {
         method: 'PUT',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ atla }),
+        body: JSON.stringify({ atla })
       });
       const d = await okJson<{ ok: boolean; atla: boolean }>(r);
       setSmartAtla(!!d.atla);
@@ -94,7 +100,9 @@ export default function Masthead({ onToggleNav }: Props) {
     prefsApi
       .getAll()
       .then(() => {
-        if (alive) setCsvAyirici(csvSeparator());
+        if (alive) {
+          setCsvAyirici(csvSeparator());
+        }
       })
       .catch(() => {
         /* tercih okunamadi → varsayilan kalir */
@@ -106,7 +114,9 @@ export default function Masthead({ onToggleNav }: Props) {
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
     }
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
@@ -116,9 +126,13 @@ export default function Masthead({ onToggleNav }: Props) {
   // tiklaninca kapaniyordu: klavyeyle acan kullanici kapatamiyor, acik menu komut paletinin
   // ve sag kenardaki Taleplerim sekmesinin ustunde kaliyordu.
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen) {
+      return;
+    }
     function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape') {
+        return;
+      }
       setMenuOpen(false);
       menuDugmesiRef.current?.focus();
     }
@@ -226,7 +240,7 @@ export default function Masthead({ onToggleNav }: Props) {
             style={{
               color: 'var(--status-warning-text)',
               background: 'var(--status-warning-bg)',
-              border: '1px solid var(--status-warning)',
+              border: '1px solid var(--status-warning)'
             }}
             title="Sizin tetiklediğiniz işlerde Smart onayı istenmiyor (diğer kullanıcılar etkilenmez). Kapatmak için kullanıcı menüsü."
           >
@@ -269,7 +283,7 @@ export default function Masthead({ onToggleNav }: Props) {
               style={{
                 background: 'var(--bg-surface)',
                 boxShadow: 'var(--shadow-lg)',
-                border: '1px solid var(--border)',
+                border: '1px solid var(--border)'
               }}
             >
               <div className="px-4 py-2" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -314,7 +328,7 @@ export default function Masthead({ onToggleNav }: Props) {
                     style={{
                       background: 'var(--bg-surface)',
                       color: 'var(--text-primary)',
-                      borderColor: 'var(--border)',
+                      borderColor: 'var(--border)'
                     }}
                   >
                     <option value=";">noktalı virgül ( ; ) — Excel</option>
@@ -337,11 +351,11 @@ export default function Masthead({ onToggleNav }: Props) {
                     />
                     {/* Baslik etiketin ikinci duzeyinde (Sonar S6853: ic ice uc duzeyde ad okunmuyor). */}
                     <span className="font-semibold">
-                      Smart onayı (tetiklemelerim)
+                      <span>Smart onayı (tetiklemelerim)</span>
                       <span
                         className="block font-normal"
                         style={{
-                          color: smartAtla ? 'var(--status-warning-text)' : 'var(--text-muted)',
+                          color: smartAtla ? 'var(--status-warning-text)' : 'var(--text-muted)'
                         }}
                       >
                         {smartAtla === null

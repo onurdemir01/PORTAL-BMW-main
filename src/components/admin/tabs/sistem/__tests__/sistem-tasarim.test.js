@@ -22,14 +22,14 @@ const TSX = [
   ...fs
     .readdirSync(SISTEM)
     .filter((f) => f.endsWith('.tsx'))
-    .map((f) => path.join(SISTEM, f)),
+    .map((f) => path.join(SISTEM, f))
 ];
 const KAYNAK = [
   ...TSX,
   ...fs
     .readdirSync(SISTEM)
     .filter((f) => f.endsWith('.ts'))
-    .map((f) => path.join(SISTEM, f)),
+    .map((f) => path.join(SISTEM, f))
 ];
 
 /** Yorum satirlari atilmis kaynak. */
@@ -52,9 +52,11 @@ function varyantlar(token) {
   let bas = 0;
   for (let i = 0; i < token.length; i++) {
     const c = token[i];
-    if (c === '[') d++;
-    else if (c === ']') d--;
-    else if (c === ':' && d === 0) {
+    if (c === '[') {
+      d++;
+    } else if (c === ']') {
+      d--;
+    } else if (c === ':' && d === 0) {
       parca.push(token.slice(bas, i));
       bas = i + 1;
     }
@@ -83,7 +85,7 @@ test('SD1 ekranin kok kabi ve radyo etiketi konumlandirilmis (relative)', () => 
   assert.ok(segment, 'AyarDuzenleyici pf-segment etiketi bulunamadi');
   assert.ok(
     segment.split(/\s+/).includes('relative'),
-    `pf-segment etiketi 'relative' degil: "${segment}"`,
+    `pf-segment etiketi 'relative' degil: "${segment}"`
   );
 });
 
@@ -109,9 +111,13 @@ const BASLIK_EZILEN = /^(text-\[var\(|font-|leading-|tracking-)/;
 function ezilenler(siniflar, desen) {
   const kotu = [];
   for (const t of siniflar.split(/\s+/).filter(Boolean)) {
-    if (t.includes('${') || t.includes('}') || t.includes('?')) continue;
+    if (t.includes('${') || t.includes('}') || t.includes('?')) {
+      continue;
+    }
     const cekirdek = varyantlar(t).pop();
-    if (desen.test(yalin(cekirdek)) && !onemli(cekirdek)) kotu.push(t);
+    if (desen.test(yalin(cekirdek)) && !onemli(cekirdek)) {
+      kotu.push(t);
+    }
   }
   return kotu;
 }
@@ -122,12 +128,17 @@ test('SD3 PF sinifi tasiyan ogelerde ve basliklarda ayni ozelligi ezen utility `
     const src = kod(oku(p));
     for (const s of dizeler(src)) {
       const tokenlar = s.split(/\s+/);
-      if (!PF_SINIFLARI.some((c) => tokenlar.includes(c))) continue;
-      for (const t of ezilenler(s, PF_EZILEN))
+      if (!PF_SINIFLARI.some((c) => tokenlar.includes(c))) {
+        continue;
+      }
+      for (const t of ezilenler(s, PF_EZILEN)) {
         kotu.push(`${ad(p)}: ${t}  (${s.trim().slice(0, 60)}…)`);
+      }
     }
     for (const m of src.matchAll(/<h[1-6]\b[^>]*?className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
-      for (const t of ezilenler(m[1] ?? m[2], BASLIK_EZILEN)) kotu.push(`${ad(p)}: baslik ${t}`);
+      for (const t of ezilenler(m[1] ?? m[2], BASLIK_EZILEN)) {
+        kotu.push(`${ad(p)}: baslik ${t}`);
+      }
     }
   }
   assert.deepEqual(kotu, [], `katmansiz CSS'in ezdigi utility'ler:\n  ${kotu.join('\n  ')}`);
@@ -139,16 +150,16 @@ test('SD3 PF sinifi tasiyan ogelerde ve basliklarda ayni ozelligi ezen utility `
 // (WCAG 2.4.7). outline'i pf-segment ezmez.
 test('SD4 pf-segment odak gostergesi outline ile verilir (ring ezilir)', () => {
   const segment = dizeler(oku(path.join(SISTEM, 'AyarDuzenleyici.tsx'))).find((s) =>
-    /(^|\s)pf-segment(\s|$)/.test(s),
+    /(^|\s)pf-segment(\s|$)/.test(s)
   );
   const t = segment.split(/\s+/);
   assert.ok(
     t.some((x) => x.startsWith('has-[:focus-visible]:outline')),
-    `pf-segment etiketinde has-[:focus-visible]:outline yok: "${segment}"`,
+    `pf-segment etiketinde has-[:focus-visible]:outline yok: "${segment}"`
   );
   assert.ok(
     !t.some((x) => /^has-\[:focus-visible\]:ring/.test(x)),
-    'pf-segment odagi ring ile veriliyor (ezilir)',
+    'pf-segment odagi ring ile veriliyor (ezilir)'
   );
 });
 
@@ -158,14 +169,15 @@ test('SD4 pf-segment odak gostergesi outline ile verilir (ring ezilir)', () => {
 test('SD5 Sistem ekraninda @2xl/sistem ve uzeri kirilim yok (1366 masaustunde kap 640px)', () => {
   const kotu = [];
   for (const p of TSX) {
-    for (const m of kod(oku(p)).matchAll(/@([2-7]xl)\/sistem:/g))
+    for (const m of kod(oku(p)).matchAll(/@([2-7]xl)\/sistem:/g)) {
       kotu.push(`${ad(p)}: @${m[1]}/sistem`);
+    }
   }
   assert.deepEqual(kotu, [], `640px kapta hic acilmayan kirilimlar:\n  ${kotu.join('\n  ')}`);
   assert.match(
     oku(path.join(SISTEM, 'AyarSatiri.tsx')),
     /@xl\/sistem:grid(\s|`)/,
-    'satir izgarasi @xl/sistem kiriliminda acilmali',
+    'satir izgarasi @xl/sistem kiriliminda acilmali'
   );
 });
 
@@ -182,7 +194,7 @@ function blok(baslangic) {
 }
 const tokenlar = (b) =>
   Object.fromEntries(
-    [...b.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
+    [...b.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])
   );
 const ACIK = tokenlar(blok(':root {'));
 const KOYU = { ...ACIK, ...tokenlar(blok(':root[data-theme="dark"] {')) };
@@ -190,7 +202,9 @@ const KOYU = { ...ACIK, ...tokenlar(blok(':root[data-theme="dark"] {')) };
 function rgba(deger) {
   const c = String(deger).trim();
   let m = c.match(/^#([0-9a-f]{6})$/i);
-  if (m) return [...[0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)), 1];
+  if (m) {
+    return [...[0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)), 1];
+  }
   m = c.match(/^rgba?\(([^)]+)\)$/i);
   if (m) {
     const p = m[1]
@@ -220,19 +234,19 @@ test('SD6 yesil ve kirmizi rozet metni iki temada en kotu zeminde AA (4.5) gecer
   const karisimlar = Object.fromEntries(
     [
       ...rozet.matchAll(
-        /(green|red):\s*'color-mix\(in srgb, var\((--[a-z-]+)\) (\d+)%, var\((--[a-z-]+)\)\)'/g,
-      ),
-    ].map((m) => [m[1], { a: m[2], yuzde: Number(m[3]) / 100, b: m[4] }]),
+        /(green|red):\s*'color-mix\(in srgb, var\((--[a-z-]+)\) (\d+)%, var\((--[a-z-]+)\)\)'/g
+      )
+    ].map((m) => [m[1], { a: m[2], yuzde: Number(m[3]) / 100, b: m[4] }])
   );
   assert.deepEqual(
     Object.keys(karisimlar).sort(),
     ['green', 'red'],
-    'Rozet.tsx yesil/kirmizi metin karisimi bulunamadi',
+    'Rozet.tsx yesil/kirmizi metin karisimi bulunamadi'
   );
   const zemin = { green: '--status-success-bg', red: '--status-danger-bg' };
   for (const [tema, t] of [
     ['acik', ACIK],
-    ['koyu', KOYU],
+    ['koyu', KOYU]
   ]) {
     for (const ton of ['green', 'red']) {
       const k = karisimlar[ton];
@@ -244,7 +258,7 @@ test('SD6 yesil ve kirmizi rozet metni iki temada en kotu zeminde AA (4.5) gecer
       const zeminler = {
         'acik grup basligi': ust(etiket, rgba(t['--bg-elevated']).slice(0, 3)),
         satir: ust(etiket, yuzey),
-        'Kaydedildi parlamasi': ust(etiket, ust(rgba(t['--status-success-bg']), yuzey)),
+        'Kaydedildi parlamasi': ust(etiket, ust(rgba(t['--status-success-bg']), yuzey))
       };
       for (const [yer, z] of Object.entries(zeminler)) {
         const o = oran(metin, z);
@@ -262,12 +276,12 @@ test('SD7 restart bandi: ayar adlari sarar, "Listeyi temizle" icerik sutununu si
   const etiket = dizeler(bant).find((s) => s.split(/\s+/).includes('pf-btn-link'));
   assert.ok(
     etiket && etiket.split(/\s+/).includes('!whitespace-normal'),
-    `bant etiket dugmesi sarmiyor: "${etiket}"`,
+    `bant etiket dugmesi sarmiyor: "${etiket}"`
   );
   const temizle = dizeler(bant).find((s) => s.split(/\s+/).includes('btn-secondary'));
   assert.ok(
     temizle && !/flex-shrink-0|shrink-0/.test(temizle),
-    `"Listeyi temizle" yan sutunda: "${temizle}"`,
+    `"Listeyi temizle" yan sutunda: "${temizle}"`
   );
 });
 
@@ -286,7 +300,7 @@ test('SD8 grup basliginda ok dugmenin son ogesi; dugmeden sonra rozet/baglanti y
   const icerik = g.indexOf('<Collapse');
   assert.ok(
     dugmeSonu > 0 && dugmeSonu < baslikSonu && baslikSonu < icerik,
-    'baslik yapisi bulunamadi (</button> -> </h4> -> <Collapse sirasi bekleniyor)',
+    'baslik yapisi bulunamadi (</button> -> </h4> -> <Collapse sirasi bekleniyor)'
   );
   const dugme = g.slice(g.indexOf('<button'), dugmeSonu);
   const ok = dugme.lastIndexOf('<ChevronDownIcon');

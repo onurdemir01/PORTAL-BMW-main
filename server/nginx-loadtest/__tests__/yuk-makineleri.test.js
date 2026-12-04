@@ -18,13 +18,16 @@ function sahteDb({ bozuk = false } = {}) {
   return {
     tablo,
     async query(q, p = []) {
-      if (bozuk) throw new Error('baglanti yok');
+      if (bozuk) {
+        throw new Error('baglanti yok');
+      }
       if (/^SELECT host, note/.test(q)) {
         return { rows: [...tablo.values()].sort((a, b) => a.host.localeCompare(b.host)) };
       }
       if (/^INSERT INTO/.test(q)) {
-        if (!tablo.has(p[0]))
+        if (!tablo.has(p[0])) {
           tablo.set(p[0], { host: p[0], note: p[1], created_by: p[2], created_at: new Date(0) });
+        }
         return { rows: [] };
       }
       if (/^DELETE FROM/.test(q)) {
@@ -32,7 +35,7 @@ function sahteDb({ bozuk = false } = {}) {
         return { rows: [] };
       }
       throw new Error('beklenmeyen sorgu: ' + q);
-    },
+    }
   };
 }
 
@@ -41,8 +44,11 @@ const ok = async () => ({ ok: true });
 test('YM1 tablo bos: ortam listesi', async (t) => {
   const eski = process.env.NGINX_LOADTEST_YUK_HOSTLARI;
   t.after(() => {
-    if (eski === undefined) delete process.env.NGINX_LOADTEST_YUK_HOSTLARI;
-    else process.env.NGINX_LOADTEST_YUK_HOSTLARI = eski;
+    if (eski === undefined) {
+      delete process.env.NGINX_LOADTEST_YUK_HOSTLARI;
+    } else {
+      process.env.NGINX_LOADTEST_YUK_HOSTLARI = eski;
+    }
   });
   delete process.env.NGINX_LOADTEST_YUK_HOSTLARI;
   const r = await ym.oku(sahteDb());
@@ -59,9 +65,9 @@ test('YM2 ilk ekleme ortam listesini tasir; kapi reddi yazmaz', async () => {
     ym.ekle(db, { host: 'ORNGXP01' }, 'onur', async () => ({
       ok: false,
       code: 'yuk_host_izinsiz',
-      message: 'ORNGXP01 ortamı PROD',
+      message: 'ORNGXP01 ortamı PROD'
     })),
-    (e) => e.status === 409 && /PROD/.test(e.message),
+    (e) => e.status === 409 && /PROD/.test(e.message)
   );
   assert.equal(db.tablo.size, 0, 'reddedilen ekleme tabloya dokunmamali');
   const r = await ym.ekle(db, { host: 'orngxt33', not: ' RP degil ' }, 'onur', ok);
@@ -71,7 +77,7 @@ test('YM2 ilk ekleme ortam listesini tasir; kapi reddi yazmaz', async () => {
   assert.match(db.tablo.get('ORNGXT34').note, /taşındı/);
   await assert.rejects(
     ym.ekle(db, { host: 'ORNGXT33' }, 'onur', ok),
-    (e) => e.code === 'zaten_var',
+    (e) => e.code === 'zaten_var'
   );
   await assert.rejects(ym.ekle(db, { host: 'a b' }, 'onur', ok), (e) => e.status === 400);
 });
@@ -91,7 +97,7 @@ test('YM3 cikarma: son makine kalir; tasima once', async () => {
 test('YM4 tablo okunamazsa kapali (424)', async () => {
   await assert.rejects(
     ym.oku(sahteDb({ bozuk: true })),
-    (e) => e.status === 424 && e.code === 'yuk_makineleri_okunamadi',
+    (e) => e.status === 424 && e.code === 'yuk_makineleri_okunamadi'
   );
 });
 
@@ -100,7 +106,7 @@ test('YM5 kablolama', () => {
   const idx = fs.readFileSync(path.join(kok, 'server', 'nginx-loadtest', 'index.cjs'), 'utf8');
   const plan = idx.slice(
     idx.indexOf('async function kosuPlani('),
-    idx.indexOf('const yukKapisi = (hedef)'),
+    idx.indexOf('const yukKapisi = (hedef)')
   );
   assert.match(plan, /const izinli = \(await yukMakineleri\.oku\(db\(\)\)\)\.hostlar;/);
   assert.doesNotMatch(idx, esnek(/dg\.yukHostlari\(\)/), 'liste hala yalniz ortamdan okunuyor');

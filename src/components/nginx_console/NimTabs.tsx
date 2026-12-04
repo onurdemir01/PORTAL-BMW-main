@@ -18,13 +18,13 @@ import {
   ArrowRightIcon,
   EllipsisHorizontalIcon,
   ChevronLeftIcon,
-  ChevronRightIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import {
   nginxConsoleApi,
   type NcHost,
   type NcCertsResult,
-  type NcChange,
+  type NcChange
 } from '@/api/nginxConsoleApi';
 import { fmtRelative, fmtNumber, fmtDateTime } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -42,13 +42,15 @@ export function parseNginxVersion(v: string | null | undefined): {
   release: string | null;
 } {
   const s = String(v || '');
-  if (!s || s === 'unknown') return { type: 'Bilinmiyor', version: null, release: null };
+  if (!s || s === 'unknown') {
+    return { type: 'Bilinmiyor', version: null, release: null };
+  }
   const version = (s.match(/(?<!\d)(\d+\.\d+\.\d+)/) || [])[1] || null;
   const release = (s.match(/plus[- ]?(r\d+(?:-p\d+)?)/i) || [])[1] || null;
   return {
     type: /plus/i.test(s) ? 'NGINX Plus' : 'Open Source',
     version,
-    release: release ? release.toLowerCase() : null,
+    release: release ? release.toLowerCase() : null
   };
 }
 /** Online = son 2 gun icinde GORULDU (fetch job'i ulasti: _seen.json ya da yeni dokum). Onceden
@@ -67,9 +69,13 @@ export function isOnline(h: NcHost, now = Date.now()): boolean {
 export const isProdEnv = (env: string | null | undefined) => /^prod/i.test(String(env || ''));
 /** Sunucu adindan lokasyon (sunucu `site` vermediyse): tier harfinden sonra fazladan A = Ankara. */
 export function siteOf(h: NcHost): 'Pendik' | 'Ankara' | null {
-  if (h.site === 'Pendik' || h.site === 'Ankara') return h.site;
+  if (h.site === 'Pendik' || h.site === 'Ankara') {
+    return h.site;
+  }
   const m = /^[A-Z]{2}NG[WX](A?)[DTQP]/i.exec(h.host) || /^[A-Z]{2}RVP(A?)P/i.exec(h.host);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   return m[1] ? 'Ankara' : 'Pendik';
 }
 const sum = (xs: (number | null | undefined)[]) =>
@@ -79,7 +85,7 @@ const sum = (xs: (number | null | undefined)[]) =>
 const SITE_COLOR: Record<string, string> = {
   Pendik: 'var(--nginx-green)',
   Ankara: 'var(--accent)',
-  Bilinmiyor: 'var(--status-warning)',
+  Bilinmiyor: 'var(--status-warning)'
 };
 function MiniBar({ value, total, color }: { value: number; total: number; color: string }) {
   return (
@@ -98,7 +104,7 @@ function Card({
   info,
   action,
   children,
-  className = '',
+  className = ''
 }: {
   title: string;
   info?: string;
@@ -190,7 +196,7 @@ const StatusCell = ({ online }: { online: boolean }) => (
 // ── Dashboard ───────────────────────────────────────────────────────────────────────
 export function DashboardTab({
   hosts,
-  onGo,
+  onGo
 }: {
   hosts: NcHost[];
   onGo: (tab: 'instances' | 'certs' | 'changes' | 'config', host?: string) => void;
@@ -217,7 +223,7 @@ export function DashboardTab({
   const tFail = hosts.filter((h) => h.nginxT === 'fail');
   const noDump = hosts.filter((h) => !h.dumpedAt).length;
   const unknownT = hosts.filter(
-    (h) => h.dumpedAt && h.nginxT !== 'ok' && h.nginxT !== 'fail',
+    (h) => h.dumpedAt && h.nginxT !== 'ok' && h.nginxT !== 'fail'
   ).length;
   // Kaynaklar (dbo.Inventory cpu/memory): ortam bazinda toplam vCPU / GB; verisi olmayanlar sayilir
   const res = useMemo(() => {
@@ -278,7 +284,7 @@ export function DashboardTab({
       const e = m.get(key) || {
         type: p.type,
         version: `${p.version || '?'}${p.release ? ' (' + p.release + ')' : ''}`,
-        n: 0,
+        n: 0
       };
       e.n += 1;
       m.set(key, e);
@@ -305,7 +311,7 @@ export function DashboardTab({
         .filter((c) => c.daysLeft != null)
         .sort((a, b) => (a.daysLeft as number) - (b.daysLeft as number))
         .slice(0, 5),
-    [certs],
+    [certs]
   );
   const healthy = certs
     ? certs.summary.total - certs.summary.expired - certs.summary.within30 - certs.summary.missing
@@ -396,7 +402,7 @@ export function DashboardTab({
                             ? 'var(--status-danger)'
                             : (c.daysLeft as number) <= 30
                               ? 'var(--status-warning)'
-                              : 'var(--status-success)',
+                              : 'var(--status-success)'
                       }}
                     >
                       {c.daysLeft}
@@ -451,8 +457,8 @@ export function DashboardTab({
               {
                 value: hosts.length - plus - oss,
                 color: 'var(--status-warning)',
-                title: 'Bilinmiyor',
-              },
+                title: 'Bilinmiyor'
+              }
             ]}
           />
         </div>
@@ -488,7 +494,7 @@ export function DashboardTab({
                         className="h-full rounded-full"
                         style={{
                           width: `${Math.round((v.n / Math.max(1, hosts.length)) * 100)}%`,
-                          background: 'var(--nginx-green)',
+                          background: 'var(--nginx-green)'
                         }}
                       />
                     </div>
@@ -529,7 +535,7 @@ export function DashboardTab({
                         className="h-full rounded-full"
                         style={{
                           width: `${Math.round((e.online / Math.max(1, e.n)) * 100)}%`,
-                          background: 'var(--status-success)',
+                          background: 'var(--status-success)'
                         }}
                       />
                     </div>
@@ -625,7 +631,7 @@ export function DashboardTab({
                 parts={sites.map(([k, e]) => ({
                   value: e.n,
                   color: SITE_COLOR[k] || 'var(--text-muted)',
-                  title: k,
+                  title: k
                 }))}
               />
             </div>
@@ -662,7 +668,7 @@ export function DashboardTab({
                       <td
                         className="px-3 py-2 text-right tabular-nums"
                         style={{
-                          color: e.online < e.n ? 'var(--status-warning)' : 'var(--status-success)',
+                          color: e.online < e.n ? 'var(--status-warning)' : 'var(--status-success)'
                         }}
                       >
                         {nf(e.online)}
@@ -762,7 +768,7 @@ export function InstancesTab({
   loading,
   onRefreshHosts,
   onOpen,
-  onReload,
+  onReload
 }: {
   hosts: NcHost[];
   loading: boolean;
@@ -787,11 +793,18 @@ export function InstancesTab({
   const rows = useMemo(() => {
     const n = q.trim().toLowerCase();
     return hosts.filter((h) => {
-      if (only === 'offline' && isOnline(h, now)) return false;
-      if (only === 'tfail' && h.nginxT !== 'fail') return false;
-      if (only === 'nodump' && h.dumpedAt) return false;
-      if (only === 'unknownver' && parseNginxVersion(h.nginxVersion).type !== 'Bilinmiyor')
+      if (only === 'offline' && isOnline(h, now)) {
         return false;
+      }
+      if (only === 'tfail' && h.nginxT !== 'fail') {
+        return false;
+      }
+      if (only === 'nodump' && h.dumpedAt) {
+        return false;
+      }
+      if (only === 'unknownver' && parseNginxVersion(h.nginxVersion).type !== 'Bilinmiyor') {
+        return false;
+      }
       return (
         !n ||
         h.host.toLowerCase().includes(n) ||
@@ -809,9 +822,9 @@ export function InstancesTab({
       tfail: hosts.filter((h) => h.nginxT === 'fail').length,
       nodump: hosts.filter((h) => !h.dumpedAt).length,
       unknownver: hosts.filter((h) => parseNginxVersion(h.nginxVersion).type === 'Bilinmiyor')
-        .length,
+        .length
     }),
-    [hosts, now],
+    [hosts, now]
   );
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const cur = Math.min(page, pages);
@@ -832,7 +845,7 @@ export function InstancesTab({
       'cpu',
       'memory_gb',
       'ip',
-      'services_auto',
+      'services_auto'
     ];
     const body = [
       header,
@@ -852,11 +865,11 @@ export function InstancesTab({
           h.cpu ?? '',
           h.memoryGb ?? '',
           h.ip || '',
-          (h.etiket ? h.etiket.oto : h.services || []).join(' '),
+          (h.etiket ? h.etiket.oto : h.services || []).join(' ')
         ];
-      }),
+      })
     ]
-      .map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))
+      .map((r) => r.map((c) => `"${String(c ?? '').replaceAll('"', '""')}"`).join(','))
       .join('\n');
     const url = URL.createObjectURL(new Blob(['﻿' + body], { type: 'text/csv;charset=utf-8;' }));
     const a = document.createElement('a');
@@ -869,7 +882,7 @@ export function InstancesTab({
   const btnStyle: React.CSSProperties = {
     borderColor: 'var(--border)',
     background: 'var(--bg-surface)',
-    color: 'var(--text-primary)',
+    color: 'var(--text-primary)'
   };
 
   return (
@@ -894,7 +907,7 @@ export function InstancesTab({
               ['offline', 'Offline', cnt.offline],
               ['tfail', 'nginx -t FAIL', cnt.tfail],
               ['nodump', 'Dokumu yok', cnt.nodump],
-              ['unknownver', 'Sürüm bilinmiyor', cnt.unknownver],
+              ['unknownver', 'Sürüm bilinmiyor', cnt.unknownver]
             ] as const
           ).map(([id, label, n]) => (
             <button
@@ -906,7 +919,7 @@ export function InstancesTab({
               className={`px-2.5 py-1 text-[11px] rounded-md ${only === id ? 'shadow-sm' : ''}`}
               style={{
                 background: only === id ? 'var(--bg-surface)' : 'transparent',
-                color: only === id ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: only === id ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
               title={
                 id === 'offline'
@@ -938,7 +951,7 @@ export function InstancesTab({
             style={{
               background: 'var(--nginx-green-dolgu)',
               borderColor: 'var(--nginx-green-dolgu)',
-              color: 'var(--text-on-dark)',
+              color: 'var(--text-on-dark)'
             }}
             title="Seçili sunucuların dokumunu Ansible ile yenile"
           >
@@ -1024,7 +1037,7 @@ export function InstancesTab({
                           className="ml-1 text-[10px] px-1 py-0.5 rounded"
                           style={{
                             background: 'var(--status-warning-bg)',
-                            color: 'var(--status-warning)',
+                            color: 'var(--status-warning)'
                           }}
                           title={`Dokum ${h.dumpTooLarge} MB — özet (ağaç, sertifika, nginx -t) okunuyor ama dosya içerikleri bu ekranda açılamıyor.`}
                         >
@@ -1050,7 +1063,7 @@ export function InstancesTab({
                               className="px-1.5 py-0.5 rounded text-[11px]"
                               style={{
                                 background: 'var(--bg-elevated)',
-                                color: 'var(--text-secondary)',
+                                color: 'var(--text-secondary)'
                               }}
                             >
                               {t}
@@ -1189,7 +1202,7 @@ export function InstancesTab({
               ...btnStyle,
               background: 'var(--nginx-green-dolgu)',
               color: 'var(--text-on-dark)',
-              borderColor: 'var(--nginx-green-dolgu)',
+              borderColor: 'var(--nginx-green-dolgu)'
             }}
             aria-label="sonraki"
           >

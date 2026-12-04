@@ -18,7 +18,7 @@ import { toast } from '@/hooks/useToast';
 // yenilemez; onceki adminin taslagi yeni admine gorunmemeli. Kimlik testte degistirilebilir.
 const kimlik = vi.hoisted(() => ({ kullanici: 'admin1' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: kimlik.kullanici } }),
+  useAuth: () => ({ user: { username: kimlik.kullanici } })
 }));
 
 type Yanit = () => Response | Promise<Response>;
@@ -35,7 +35,7 @@ const DEGERLER = [
     defined: true,
     masked: false,
     source: 'env',
-    hotReloadable: false,
+    hotReloadable: false
   },
   {
     key: 'MSSQL_DATABASE',
@@ -43,7 +43,7 @@ const DEGERLER = [
     defined: true,
     masked: false,
     source: 'env',
-    hotReloadable: false,
+    hotReloadable: false
   },
   {
     key: 'MSSQL_RO_PASSWORD',
@@ -51,7 +51,7 @@ const DEGERLER = [
     defined: true,
     masked: true,
     source: 'db',
-    hotReloadable: false,
+    hotReloadable: false
   },
   {
     key: 'LDAP_URL',
@@ -59,7 +59,7 @@ const DEGERLER = [
     defined: true,
     masked: false,
     source: 'env',
-    hotReloadable: false,
+    hotReloadable: false
   },
   {
     key: 'LDAP_BASE_DN',
@@ -67,7 +67,7 @@ const DEGERLER = [
     defined: true,
     masked: false,
     source: 'env',
-    hotReloadable: false,
+    hotReloadable: false
   },
   {
     key: 'AWX_URL',
@@ -75,7 +75,7 @@ const DEGERLER = [
     defined: true,
     masked: false,
     source: 'env',
-    hotReloadable: false,
+    hotReloadable: false
   },
   {
     key: 'SESSION_IDLE_MINUTES',
@@ -83,7 +83,7 @@ const DEGERLER = [
     defined: true,
     masked: false,
     source: 'env',
-    hotReloadable: true,
+    hotReloadable: true
   },
   {
     key: 'CSRF_ORIGIN_CHECK',
@@ -91,7 +91,7 @@ const DEGERLER = [
     defined: true,
     masked: false,
     source: 'env',
-    hotReloadable: true,
+    hotReloadable: true
   },
   {
     key: 'OPSX_SMART_FLOW_KEY_LEGACY',
@@ -99,8 +99,8 @@ const DEGERLER = [
     defined: false,
     masked: false,
     source: 'env',
-    hotReloadable: false,
-  },
+    hotReloadable: false
+  }
 ];
 
 /** Istek kurallari: (url, yontem) -> yanit. Eslesmeyen her istek "basarili ve bos". */
@@ -123,14 +123,18 @@ beforeEach(() => {
       const u = typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url;
       const yontem = (init?.method || 'GET').toUpperCase();
       const govde = init?.body ? JSON.parse(String(init.body)) : undefined;
-      if (u.includes('/api/admin/system-config') && yontem === 'PUT') putlar.push(govde);
+      if (u.includes('/api/admin/system-config') && yontem === 'PUT') {
+        putlar.push(govde);
+      }
       const ozel = kural(u, yontem, govde);
-      if (ozel) return ozel();
+      if (ozel) {
+        return ozel();
+      }
       if (u.includes('/api/admin/system-config') && yontem === 'GET') {
         return json(200, { ok: true, values: DEGERLER })();
       }
       return json(200, { ok: true })();
-    }),
+    })
   );
 });
 afterEach(() => {
@@ -140,7 +144,9 @@ afterEach(() => {
 
 const satir = (key: string) => {
   const el = document.getElementById(`ayar-${key}`);
-  if (!el) throw new Error(`${key} satiri yok`);
+  if (!el) {
+    throw new Error(`${key} satiri yok`);
+  }
   return el;
 };
 
@@ -151,7 +157,7 @@ async function yuklendi() {
 function duzenle(key: string) {
   const s = satir(key);
   fireEvent.click(
-    within(s).getByRole('button', { name: new RegExp(`\\(${key}\\) ayarını düzenle$`) }),
+    within(s).getByRole('button', { name: new RegExp(`\\(${key}\\) ayarını düzenle$`) })
   );
   return s;
 }
@@ -161,7 +167,9 @@ function grupBasligi(key: string) {
   const ad = ENV_VARS.find((m) => m.key === key)?.group;
   const g = GRUPLAR.find((x) => x.ad === ad);
   const el = g && document.querySelector<HTMLButtonElement>(`[data-grup="${g.id}"] h4 button`);
-  if (!el) throw new Error(`${key} grup basligi yok`);
+  if (!el) {
+    throw new Error(`${key} grup basligi yok`);
+  }
   return el;
 }
 
@@ -181,7 +189,7 @@ describe('Admin > Sistem', () => {
     expect(kutu.getAttribute('autocomplete')).toBe('new-password');
     expect(kutu.value).toBe('');
     expect((within(s).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     // Maskeli onizleme title ya da kopyalama tasimaz.
     expect(within(s).queryByTitle(/qx/)).toBeNull();
@@ -191,7 +199,7 @@ describe('Admin > Sistem', () => {
     expect(kutu.getAttribute('value') ?? '').not.toContain('Sir-Deger-7788');
     expect(document.body.innerHTML).not.toContain('Sir-Deger-7788');
     expect((within(s).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled).toBe(
-      false,
+      false
     );
   });
 
@@ -209,7 +217,7 @@ describe('Admin > Sistem', () => {
     expect(putlar).toEqual([]);
 
     fireEvent.click(
-      within(satir('MSSQL_RO_PASSWORD')).getByRole('button', { name: 'Değeri sil…' }),
+      within(satir('MSSQL_RO_PASSWORD')).getByRole('button', { name: 'Değeri sil…' })
     );
     pencere = await screen.findByRole('dialog');
     fireEvent.click(within(pencere).getByRole('button', { name: 'Yine de kaydet' }));
@@ -243,7 +251,7 @@ describe('Admin > Sistem', () => {
       y === 'PUT'
         ? json(200, {
             ok: true,
-            restartRequired: (g as { key: string }).key !== 'SESSION_IDLE_MINUTES',
+            restartRequired: (g as { key: string }).key !== 'SESSION_IDLE_MINUTES'
           })
         : null;
     render(<SystemConfigTab />);
@@ -253,7 +261,7 @@ describe('Admin > Sistem', () => {
     fireEvent.click(within(s).getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(putlar.length).toBe(1));
     await waitFor(() =>
-      expect(within(satir('SESSION_IDLE_MINUTES')).queryByLabelText('Yeni değer')).toBeNull(),
+      expect(within(satir('SESSION_IDLE_MINUTES')).queryByLabelText('Yeni değer')).toBeNull()
     );
     expect(screen.queryByText(/sunucu yeniden başlatılınca geçerli olacak/)).toBeNull();
 
@@ -263,8 +271,8 @@ describe('Admin > Sistem', () => {
     const bant = await screen.findByText(/1 değişiklik sunucu yeniden başlatılınca geçerli olacak/);
     expect(
       within(bant.closest('[role="status"]') as HTMLElement).getByRole('button', {
-        name: 'AWX URL',
-      }),
+        name: 'AWX URL'
+      })
     ).toBeTruthy();
     const kutu = screen.getByRole('button', { name: /Restart bekleyen/ });
     expect(kutu.textContent).toMatch(/1/);
@@ -319,7 +327,7 @@ describe('Admin > Sistem', () => {
     fireEvent.click(within(s).getByRole('button', { name: 'Kaydet' }));
     pencere = await screen.findByRole('dialog');
     expect(within(pencere).getByRole('button', { name: 'Yine de kaydet' }).className).toMatch(
-      /btn-danger/,
+      /btn-danger/
     );
     expect(pencere.textContent).toMatch(/CSRF\) denetimi kapanır/);
     fireEvent.click(within(pencere).getByRole('button', { name: 'İptal' }));
@@ -342,8 +350,8 @@ describe('Admin > Sistem', () => {
         'NODE_ENV',
         'SMART_TICKET_TIMEOUT_MINUTES',
         'OPSX_SMART_FLOW_KEY_LEGACY',
-        'OPSX_SMART_INTEGRATION_KEY',
-      ]),
+        'OPSX_SMART_INTEGRATION_KEY'
+      ])
     );
     for (const k of salt) {
       expect(within(satir(k)).queryByRole('button', { name: /ayarını düzenle/ })).toBeNull();
@@ -360,8 +368,9 @@ describe('Admin > Sistem', () => {
     expect(new Set(adlar).size).toBe(adlar.length);
     const duzenlenebilir = ENV_VARS.filter((m) => !m.saltOkunur);
     expect(dugmeler.length).toBe(duzenlenebilir.length);
-    for (const m of duzenlenebilir)
+    for (const m of duzenlenebilir) {
       expect(adlar).toContain(`${m.label} (${m.key}) ayarını düzenle`);
+    }
   });
 
   it('SA10 arama: etiket/aciklama/deger eslesir, gizli degerde aranmaz, sonuc yoksa bos durum', async () => {
@@ -373,7 +382,7 @@ describe('Admin > Sistem', () => {
     expect(document.getElementById('ayar-LDAP_BASE_DN')).not.toBeNull();
     expect(document.getElementById('ayar-MSSQL_SERVER')).toBeNull();
     expect(
-      screen.getByText(`${document.querySelectorAll('[id^="ayar-"]').length} ayar gösteriliyor`),
+      screen.getByText(`${document.querySelectorAll('[id^="ayar-"]').length} ayar gösteriliyor`)
     ).toBeTruthy();
 
     fireEvent.change(ara, { target: { value: 'db01.kurum' } });
@@ -402,7 +411,7 @@ describe('Admin > Sistem', () => {
     render(<SystemConfigTab />);
     await waitFor(() => expect(within(satir('PORT')).getByText('Kaydedilmedi')).toBeTruthy());
     expect((within(satir('PORT')).getByLabelText('Yeni değer') as HTMLInputElement).value).toBe(
-      '4000',
+      '4000'
     );
     expect(within(satir('MSSQL_RO_PASSWORD')).queryByLabelText('Yeni değer')).toBeNull();
     expect(document.body.innerHTML).not.toContain('cokgizli123');
@@ -455,7 +464,7 @@ describe('Admin > Sistem', () => {
     // Kayit surerken "İptal" kapali ve Esc duzenleyiciyi kapatmaz: kapansaydi sunucu hatasi
     // hicbir yerde gorunmezdi (eski ekran bu durumda bildirim balonu gosteriyordu).
     expect((within(s).getByRole('button', { name: 'İptal' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     fireEvent.keyDown(kutu, { key: 'Escape' });
     expect(within(satir('AWX_URL')).getByLabelText('Yeni değer')).toBe(kutu);
@@ -466,14 +475,14 @@ describe('Admin > Sistem', () => {
     });
     await waitFor(() =>
       expect(hataBalonu).toHaveBeenCalledWith(
-        expect.stringMatching(/AWX URL kaydedilemedi: Veritabanına yazılamadı\./),
-      ),
+        expect.stringMatching(/AWX URL kaydedilemedi: Veritabanına yazılamadı\./)
+      )
     );
   });
 
   it('SA15 tanimsiz satir "varsayilan kullanilir" demez (zorunlu ve fail-closed anahtarlarin varsayilani yok)', async () => {
     const degerler = DEGERLER.map((v) =>
-      v.key === 'LDAP_URL' ? { ...v, value: '', defined: false } : v,
+      v.key === 'LDAP_URL' ? { ...v, value: '', defined: false } : v
     );
     kural = (u, y) =>
       u.includes('/api/admin/system-config') && y === 'GET'
@@ -536,11 +545,11 @@ describe('Admin > Sistem', () => {
       value: 'v',
       defined: true,
       masked: false,
-      ...o,
+      ...o
     });
     expect(onayGerekce(awx, cv({ value: 'https://awx' }), '   ')?.gerekceler).toContain('bosaltma');
     expect(onayGerekce(sir, cv({ value: 'qx•••zz', masked: true }), ' ')?.gerekceler).toContain(
-      'gizliSilme',
+      'gizliSilme'
     );
     expect(tehlikeliDeger('PORTAL_FRAME_ANCESTORS', 'https://*')).toBe('frameYildiz');
     expect(tehlikeliDeger('PORTAL_FRAME_ANCESTORS', "'self' http://*:8443")).toBe('frameYildiz');
@@ -595,7 +604,7 @@ describe('Admin > Sistem', () => {
     fireEvent.click(within(pencere).getByRole('button', { name: 'Yine de kaydet' }));
     await waitFor(() => expect(putlar.length).toBe(1));
     expect(
-      (within(pencere).getByRole('button', { name: 'İptal' }) as HTMLButtonElement).disabled,
+      (within(pencere).getByRole('button', { name: 'İptal' }) as HTMLButtonElement).disabled
     ).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.keyDown(pencere, { key: 'Escape' });
@@ -619,7 +628,7 @@ describe('Admin > Sistem', () => {
     fireEvent.change(within(s).getByLabelText('Yeni değer'), { target: { value: '90' } });
     fireEvent.click(within(s).getByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
-      expect(within(satir('SESSION_IDLE_MINUTES')).queryByLabelText('Yeni değer')).toBeNull(),
+      expect(within(satir('SESSION_IDLE_MINUTES')).queryByLabelText('Yeni değer')).toBeNull()
     );
     // Basari bildirim balonuyla (kendi aria-live bolgesi) duyurulur; ikinci bir gizli duyuru yok.
     const ikinci = screen
@@ -648,7 +657,7 @@ describe('Admin > Sistem', () => {
           width: 0,
           x: 0,
           y: top,
-          toJSON: () => ({}),
+          toJSON: () => ({})
         }) as DOMRect;
     kap.getBoundingClientRect = kutu(64);
     cubuk.getBoundingClientRect = kutu(64, 130);
@@ -688,7 +697,7 @@ describe('Admin > Sistem', () => {
     await waitFor(() => expect(baslik.getAttribute('aria-expanded')).toBe('true'));
     expect(satir('AWX_URL').closest('[inert]')).toBeNull();
     expect(within(satir('AWX_URL')).getByRole('alert').textContent).toMatch(
-      /Veritabanına yazılamadı/,
+      /Veritabanına yazılamadı/
     );
     // Satir DOM'da ve gorunur: ikinci kanal (balon) gerekmez.
     expect(hataBalonu).not.toHaveBeenCalled();
@@ -697,8 +706,8 @@ describe('Admin > Sistem', () => {
     expect(baslik.getAttribute('aria-expanded')).toBe('true');
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        within(satir('AWX_URL')).getByRole('button', { name: /\(AWX_URL\) ayarını düzenle$/ }),
-      ),
+        within(satir('AWX_URL')).getByRole('button', { name: /\(AWX_URL\) ayarını düzenle$/ })
+      )
     );
   });
 
@@ -719,13 +728,13 @@ describe('Admin > Sistem', () => {
       coz(await json(500, { ok: false, error: 'Veritabanına yazılamadı.' })());
     });
     await waitFor(() =>
-      expect(hataBalonu).toHaveBeenCalledWith('AWX URL kaydedilemedi: Veritabanına yazılamadı.'),
+      expect(hataBalonu).toHaveBeenCalledWith('AWX URL kaydedilemedi: Veritabanına yazılamadı.')
     );
     expect(hataBalonu).toHaveBeenCalledTimes(1);
     // Arama temizlenince hata satirda da durur (taslak ve hata kaybolmadi).
     fireEvent.change(ara, { target: { value: '' } });
     expect(within(satir('AWX_URL')).getByRole('alert').textContent).toMatch(
-      /Veritabanına yazılamadı/,
+      /Veritabanına yazılamadı/
     );
   });
 
@@ -745,7 +754,7 @@ describe('Admin > Sistem', () => {
     expect(document.activeElement).toBe(ara);
     await act(async () => {
       coz(
-        await json(400, { ok: false, error: 'SESSION_IDLE_MINUTES 5 ile 720 arasında olmalı.' })(),
+        await json(400, { ok: false, error: 'SESSION_IDLE_MINUTES 5 ile 720 arasında olmalı.' })()
       );
     });
     expect((await within(s).findByRole('alert')).textContent).toMatch(/5 ile 720/);
@@ -789,11 +798,11 @@ describe('Admin > Sistem', () => {
     let s = duzenle('SESSION_IDLE_MINUTES');
     const kutu = within(s).getByLabelText('Yeni değer');
     const sabitle = within(s).getByRole('button', {
-      name: "Portal'a sabitle",
+      name: "Portal'a sabitle"
     }) as HTMLButtonElement;
     expect(sabitle.disabled).toBe(false);
     const ipucu = within(s).getByText(
-      "Değer ortam dosyasından geliyor; kaydederseniz Portal'da sabitlenir ve ortam dosyasındaki sonraki değişiklik etkisiz kalır.",
+      "Değer ortam dosyasından geliyor; kaydederseniz Portal'da sabitlenir ve ortam dosyasındaki sonraki değişiklik etkisiz kalır."
     );
     expect(sabitle.getAttribute('aria-describedby')).toBe(ipucu.id);
     // Degismemis kutuda Enter (form gonderimi) degeri sessizce sabitlemez.
@@ -808,7 +817,7 @@ describe('Admin > Sistem', () => {
     await waitFor(() => expect(putlar).toEqual([{ key: 'SESSION_IDLE_MINUTES', value: '60' }]));
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() =>
-      expect(within(satir('SESSION_IDLE_MINUTES')).queryByLabelText('Yeni değer')).toBeNull(),
+      expect(within(satir('SESSION_IDLE_MINUTES')).queryByLabelText('Yeni değer')).toBeNull()
     );
 
     // Kritik anahtar: sabitleme de onay penceresinden gecer (gerekce kritik).
@@ -830,7 +839,7 @@ describe('Admin > Sistem', () => {
           ? { ...v, source: 'db' }
           : v.key === 'LDAP_BASE_DN'
             ? { ...v, value: '', defined: false }
-            : v,
+            : v
     );
     kural = (u, y) =>
       u.includes('/api/admin/system-config') && y === 'GET'
@@ -843,7 +852,7 @@ describe('Admin > Sistem', () => {
       expect(within(s).queryByRole('button', { name: "Portal'a sabitle" }), key).toBeNull();
       expect(
         (within(s).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled,
-        key,
+        key
       ).toBe(true);
       expect(within(s).queryByText(/Portal'da sabitlenir/), key).toBeNull();
     }
@@ -861,8 +870,8 @@ describe('Admin > Sistem', () => {
         defined: true,
         masked: true,
         source: 'db',
-        hotReloadable: false,
-      },
+        hotReloadable: false
+      }
     ];
     kural = (u, y) =>
       u.includes('/api/admin/system-config') && y === 'GET'
@@ -874,7 +883,7 @@ describe('Admin > Sistem', () => {
     expect(within(s).getByText('Gizli')).toBeTruthy();
     expect(within(s).queryByTitle(/ht/)).toBeNull();
     expect(ENV_VARS.find((m) => m.key === 'TEAMS_LONGJOB_WEBHOOK_URL')!.description).toMatch(
-      /Gizli değer/,
+      /Gizli değer/
     );
     s = duzenle('TEAMS_LONGJOB_WEBHOOK_URL');
     const kutu = within(s).getByLabelText('Yeni değer') as HTMLInputElement;
@@ -882,7 +891,7 @@ describe('Admin > Sistem', () => {
     expect(kutu.value).toBe('');
     fireEvent.click(within(s).getByRole('button', { name: 'İptal' }));
     fireEvent.change(screen.getByRole('searchbox', { name: 'Ayarlarda ara' }), {
-      target: { value: 'ht•••' },
+      target: { value: 'ht•••' }
     });
     expect(document.getElementById('ayar-TEAMS_LONGJOB_WEBHOOK_URL')).toBeNull();
   });

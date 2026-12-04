@@ -46,9 +46,13 @@ const RESPONSE_MAX_BYTES = 8 * 1024 * 1024;
  * uygulanirsa tarih uc saat kayar).
  */
 function normalizeOrder(r) {
-  if (!r || typeof r !== 'object') return null;
+  if (!r || typeof r !== 'object') {
+    return null;
+  }
   const oco = Number(r.OcoWfInstanceId) || 0;
-  if (!oco) return null;
+  if (!oco) {
+    return null;
+  }
 
   const iso = (v) => {
     const d = parseOcoDate(v);
@@ -70,7 +74,7 @@ function normalizeOrder(r) {
     plannedEnd: iso(r.PlannedEndDate),
     actualStart: iso(r.ActualStartDate),
     actualEnd: iso(r.ActualEndDate),
-    openedAt: iso(r.OcoOpeningDate),
+    openedAt: iso(r.OcoOpeningDate)
   };
 }
 
@@ -90,16 +94,20 @@ const BAGLANTI = 4;
 let _disp = null; // { anahtar, ca, dispatcher }
 
 function undiciFabrika({ proxyUrl, tlsOpts }) {
-  const { Agent, ProxyAgent } = require('undici');
+  const { agent, proxyAgent } = require('../util/undici-h1.cjs');
   const ortak = { keepAliveTimeout: KEEPALIVE_MS, connections: BAGLANTI };
-  if (proxyUrl) return new ProxyAgent({ uri: proxyUrl, requestTls: tlsOpts, ...ortak });
-  return new Agent({ connect: tlsOpts, ...ortak });
+  if (proxyUrl) {
+    return proxyAgent({ uri: proxyUrl, requestTls: tlsOpts, ...ortak });
+  }
+  return agent({ connect: tlsOpts, ...ortak });
 }
 
 function kapatSessiz(d) {
   try {
     const r = d && typeof d.close === 'function' ? d.close() : null;
-    if (r && typeof r.catch === 'function') r.catch(() => {});
+    if (r && typeof r.catch === 'function') {
+      r.catch(() => {});
+    }
   } catch {
     /* yoksay */
   }
@@ -113,8 +121,12 @@ function getDispatcher(targetUrl, bag = {}) {
   const host = new URL(targetUrl).hostname;
   const { ca } = caOku();
   const anahtar = `${cfg.proxyUrl || ''}|${host}`;
-  if (_disp?.anahtar === anahtar && _disp.ca === ca) return _disp.dispatcher;
-  if (_disp) kapatSessiz(_disp.dispatcher);
+  if (_disp?.anahtar === anahtar && _disp.ca === ca) {
+    return _disp.dispatcher;
+  }
+  if (_disp) {
+    kapatSessiz(_disp.dispatcher);
+  }
   const tlsOpts = { ca, rejectUnauthorized: true, servername: host };
   const dispatcher = fabrika({ proxyUrl: cfg.proxyUrl, tlsOpts });
   _disp = { anahtar, ca, dispatcher };
@@ -122,7 +134,9 @@ function getDispatcher(targetUrl, bag = {}) {
 }
 
 function _resetDispatcher() {
-  if (_disp) kapatSessiz(_disp.dispatcher);
+  if (_disp) {
+    kapatSessiz(_disp.dispatcher);
+  }
   _disp = null;
 }
 
@@ -137,7 +151,9 @@ async function okuSinirli(body, max) {
   const parcalar = [];
   for await (const p of body) {
     n += p.length;
-    if (n > max) throw new Error(`OCO arama yanıtı ${max} bayt sınırını aştı`);
+    if (n > max) {
+      throw new Error(`OCO arama yanıtı ${max} bayt sınırını aştı`);
+    }
     parcalar.push(p);
   }
   return Buffer.concat(parcalar).toString('utf8');
@@ -169,7 +185,9 @@ function fail(message, status) {
 function aramaKoku(baseUrl) {
   const u = new URL(baseUrl);
   const m = /^(.*?\.svc)(\/|$)/i.exec(u.pathname);
-  if (m) return `${u.origin}${m[1]}/Change/SearchChangeOrderWithOffset/`;
+  if (m) {
+    return `${u.origin}${m[1]}/Change/SearchChangeOrderWithOffset/`;
+  }
   return `${u.origin}${SEARCH_PATH}`;
 }
 
@@ -180,7 +198,9 @@ function sayfaUrl(cfg, skip, groupId, rol = 'sorumlu') {
   const u = new URL(`${aramaKoku(cfg.baseUrl)}${Number(skip) || 0}/`);
   u.searchParams.set('count', String(PAGE_SIZE));
   // Kullanicinin verdigi cagrilardaki suzgecler: -1 = "hepsi".
-  if (rol === 'acan') u.searchParams.set('pcabRequired', '-1');
+  if (rol === 'acan') {
+    u.searchParams.set('pcabRequired', '-1');
+  }
   u.searchParams.set('isAgentPatch', '-1');
   u.searchParams.set('changeEnvironment', '-1');
   u.searchParams.set('parameterChange', '-1');
@@ -212,39 +232,39 @@ function aramaHatasi(statusCode, text, url, grup) {
   console.warn(
     `[OCO] arama HTTP ${statusCode} — ${url} — gövde: ${String(text || '')
       .slice(0, 300)
-      .replace(/\s+/g, ' ')}`,
+      .replace(/\s+/g, ' ')}`
   );
 
   if (statusCode === 400) {
     return fail(
       `OCO arama servisi isteği reddetti (HTTP 400). Bu bir yapılandırma/servis sorunudur,` +
         ` girdiğiniz bir değerden kaynaklanmıyor. Grup kimliği: ${grup}.${nerede}${ek}`,
-      502,
+      502
     );
   }
   if (statusCode === 401 || statusCode === 403) {
     return fail(
       `OCO arama servisi Portal'ın erişimini reddetti (HTTP ${statusCode}). Servis bu çağrı` +
         ` için kimlik doğrulaması bekliyor olabilir; yöneticiye bildirin.${nerede}${ek}`,
-      502,
+      502
     );
   }
   if (statusCode === 404) {
     return fail(
       `OCO arama ucu bulunamadı (HTTP 404). OCO_API_URL yanlış olabilir (Admin > Sistem).${nerede}${ek}`,
-      502,
+      502
     );
   }
   if (statusCode >= 500) {
     return fail(
       `OCO arama servisi şu an yanıt veremiyor (HTTP ${statusCode}). Biraz sonra tekrar` +
         ` deneyin; sorun sürerse yöneticiye bildirin.${nerede}${ek}`,
-      502,
+      502
     );
   }
   return fail(
     `OCO arama servisi beklenmeyen bir cevap döndü (HTTP ${statusCode}).${nerede}${ek}`,
-    502,
+    502
   );
 }
 
@@ -267,12 +287,14 @@ async function searchChangeOrders({ groupId, fetchPage, roller = ROLLER } = {}) 
   const sonuclar = await Promise.allSettled(
     roller.map((rol) =>
       tekSorgu(
-        fetchPage ? (skip) => fetchPage(skip, rol) : (skip) => httpPage(cfg, skip, grup, rol),
-      ),
-    ),
+        fetchPage ? (skip) => fetchPage(skip, rol) : (skip) => httpPage(cfg, skip, grup, rol)
+      )
+    )
   );
   const basarili = sonuclar.filter((s) => s.status === 'fulfilled');
-  if (!basarili.length) throw sonuclar[0].reason;
+  if (!basarili.length) {
+    throw sonuclar[0].reason;
+  }
 
   const birlesik = new Map();
   const kaynak = {};
@@ -283,18 +305,24 @@ async function searchChangeOrders({ groupId, fetchPage, roller = ROLLER } = {}) 
     if (s.status !== 'fulfilled') {
       eksik.push({
         rol,
-        message: `${ROL_ADI[rol] || rol} OCO'lar alınamadı: ${s.reason?.message || s.reason}`,
+        message: `${ROL_ADI[rol] || rol} OCO'lar alınamadı: ${s.reason?.message || s.reason}`
       });
       return;
     }
     const r = s.value;
     kaynak[rol] = { total: r.total, fetched: r.fetched, truncated: r.truncated };
-    if (r.truncated) truncated = true;
+    if (r.truncated) {
+      truncated = true;
+    }
     for (const row of r.rows) {
       const var_ = birlesik.get(row.oco);
       if (var_) {
-        if (!var_.iliski.includes(rol)) var_.iliski.push(rol);
-      } else birlesik.set(row.oco, { ...row, iliski: [rol] });
+        if (!var_.iliski.includes(rol)) {
+          var_.iliski.push(rol);
+        }
+      } else {
+        birlesik.set(row.oco, { ...row, iliski: [rol] });
+      }
     }
   });
   const rows = sortChronological([...birlesik.values()]);
@@ -306,7 +334,9 @@ async function searchChangeOrders({ groupId, fetchPage, roller = ROLLER } = {}) 
 /** Sayfa yanitini dogrular: { dilim: ham kayitlar, total }. */
 function sayfaCoz(payload, oncekiTotal) {
   const sonuc = payload?.SearchChangeOrderWithOffsetResult;
-  if (!sonuc) throw fail('OCO arama servisinden beklenen yanıt gelmedi.', 502);
+  if (!sonuc) {
+    throw fail('OCO arama servisinden beklenen yanıt gelmedi.', 502);
+  }
   const dilim = Array.isArray(sonuc.Result) ? sonuc.Result : [];
   return { dilim, total: Number(sonuc.TotalCount) || oncekiTotal || 0 };
 }
@@ -337,12 +367,16 @@ async function tekSorgu(cek, { eszaman = sayfaEszaman() } = {}) {
     const isci = async () => {
       for (;;) {
         const i = siradaki++;
-        if (i >= sinir || i > bosIndeks || hata) return;
+        if (i >= sinir || i > bosIndeks || hata) {
+          return;
+        }
         try {
           // OFSET sayfa INDEKSINDEN (ham kayit), ekrana cikan satir sayisindan DEGIL.
           const p = sayfaCoz(await cek(i * PAGE_SIZE), total);
           dilimler[i] = p.dilim;
-          if (!p.dilim.length) bosIndeks = Math.min(bosIndeks, i);
+          if (!p.dilim.length) {
+            bosIndeks = Math.min(bosIndeks, i);
+          }
         } catch (e) {
           hata = hata || e;
           return;
@@ -350,7 +384,9 @@ async function tekSorgu(cek, { eszaman = sayfaEszaman() } = {}) {
       }
     };
     await Promise.all(Array.from({ length: Math.min(eszaman, sinir - 1) }, isci));
-    if (hata) throw hata;
+    if (hata) {
+      throw hata;
+    }
     dilimler.length = Math.min(sinir, bosIndeks + 1);
     // SESSIZ KIRPMA YOK: sinira takildiysak (ve bos sayfayla bitmediyse) soylenir.
     truncated = toplamSayfa > MAX_PAGES && bosIndeks === Number.POSITIVE_INFINITY;
@@ -372,8 +408,12 @@ async function tekSorgu(cek, { eszaman = sayfaEszaman() } = {}) {
       dilimler.push(p.dilim);
       sayfa += 1;
       // BOS SAYFA = DUR: aksi halde servis hep bos donerse dongu TotalCount'a hic ulasamaz.
-      if (!p.dilim.length) break;
-      if (alinan >= total) break;
+      if (!p.dilim.length) {
+        break;
+      }
+      if (alinan >= total) {
+        break;
+      }
     }
   }
 
@@ -381,7 +421,9 @@ async function tekSorgu(cek, { eszaman = sayfaEszaman() } = {}) {
   for (const d of dilimler) {
     for (const r of d || []) {
       const n = normalizeOrder(r);
-      if (n && !tekil.has(n.oco)) tekil.set(n.oco, n);
+      if (n && !tekil.has(n.oco)) {
+        tekil.set(n.oco, n);
+      }
     }
   }
   const rows = [...tekil.values()];
@@ -409,7 +451,7 @@ async function httpPage(cfg, skip, grup, rol) {
       headers: { accept: 'application/json' },
       dispatcher,
       headersTimeout: cfg.timeoutMs,
-      bodyTimeout: cfg.timeoutMs,
+      bodyTimeout: cfg.timeoutMs
     });
     statusCode = res.statusCode;
     text = await okuSinirli(res.body, RESPONSE_MAX_BYTES);
@@ -422,7 +464,7 @@ async function httpPage(cfg, skip, grup, rol) {
       if (ms > slowHttpEsik()) {
         console.warn(
           `[SlowHttp] svc=oco rol=${rol} skip=${Number(skip) || 0} ms=${ms} ` +
-            `bytes=${text == null ? '-' : Buffer.byteLength(text)} status=${statusCode == null ? '-' : statusCode}`,
+            `bytes=${text == null ? '-' : Buffer.byteLength(text)} status=${statusCode == null ? '-' : statusCode}`
         );
       }
     } catch {
@@ -454,5 +496,5 @@ module.exports = {
   ROLLER,
   SEARCH_PATH,
   PAGE_SIZE,
-  MAX_PAGES,
+  MAX_PAGES
 };

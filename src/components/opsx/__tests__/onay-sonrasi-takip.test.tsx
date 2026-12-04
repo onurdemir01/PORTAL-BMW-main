@@ -51,8 +51,8 @@ describe('useOnaySonrasiTakip', () => {
     await waitFor(() =>
       expect(result.current.talepSonu).toEqual({
         status: 'REJECTED',
-        errorMessage: 'Onaylayan reddetti',
-      }),
+        errorMessage: 'Onaylayan reddetti'
+      })
     );
     expect(basladi).not.toHaveBeenCalled();
   });
@@ -89,11 +89,11 @@ describe('useOnaySonrasiTakip', () => {
       createdAt: '2026-10-15T08:00:00.000Z',
       deadline: '2026-10-15T10:00:00.000Z',
       deadlineKaynak: 'oco',
-      serverNow: '2026-10-15T09:12:03.120Z',
+      serverNow: '2026-10-15T09:12:03.120Z'
     };
     durum.mockResolvedValue(BEKLER);
     const { result, rerender } = renderHook(({ id }) => useOnaySonrasiTakip(id, vi.fn(), HIZLI), {
-      initialProps: { id: 80 },
+      initialProps: { id: 80 }
     });
     expect(result.current.sonDurum).toBeNull();
     expect(result.current.sonDurumAlindiMs).toBeNull();
@@ -120,14 +120,14 @@ describe('useOnaySonrasiTakip', () => {
         createdAt: '2026-10-15T08:00:00.000Z',
         deadline: '2026-10-15T10:00:00.000Z',
         deadlineKaynak: 'oco',
-        serverNow: '2026-10-15T09:12:03.120Z',
+        serverNow: '2026-10-15T09:12:03.120Z'
       })
       .mockResolvedValue({
         ok: true,
         status: 'LAUNCHING',
         createdAt: '2026-10-15T08:00:00.000Z',
         deadline: '2026-10-15T10:00:00.000Z',
-        serverNow: '2026-10-15T09:12:08.000Z',
+        serverNow: '2026-10-15T09:12:08.000Z'
       });
     // Sihirbazdaki satirin aynisi (OS7 kaynak iddiasi asagida bunu sabitler).
     function Bekleme({ id }: { id: number }) {
@@ -136,8 +136,8 @@ describe('useOnaySonrasiTakip', () => {
         vi.fn(),
         {
           ilkMs: 5,
-          aralikMs: 300,
-        },
+          aralikMs: 300
+        }
       );
       return (
         <SmartTalepSayaci
@@ -160,14 +160,14 @@ describe('useOnaySonrasiTakip', () => {
 
     const s = readFileSync(join(__dirname, '..', 'OpsXWizardPage.tsx'), 'utf8');
     expect(s).toMatch(
-      /sonDurum: talepDurumu,\s*sonDurumAlindiMs: talepDurumuAlindiMs,?\s*\} = useOnaySonrasiTakip\(bekleyenTalep,/,
+      /sonDurum: talepDurumu,\s*sonDurumAlindiMs: talepDurumuAlindiMs,?\s*\} = useOnaySonrasiTakip\(bekleyenTalep,/
     );
     const bekleme = s.slice(
       s.indexOf('Onay bekleniyor — iş henüz başlamadı.'),
-      s.indexOf('<KapamaOnayiUyarisi smartNo='),
+      s.indexOf('<KapamaOnayiUyarisi smartNo=')
     );
     expect(bekleme).toMatch(
-      /<SmartTalepSayaci\s+talep=\{talepDurumu\}\s+serverNow=\{talepDurumu\?\.serverNow\}\s+alindiMs=\{talepDurumuAlindiMs\}/,
+      /<SmartTalepSayaci\s+talep=\{talepDurumu\}\s+serverNow=\{talepDurumu\?\.serverNow\}\s+alindiMs=\{talepDurumuAlindiMs\}/
     );
   });
 });

@@ -29,7 +29,9 @@ const path = require('path');
 // fallthrough idi).
 function statikOnceKatman(statikMw) {
   return function statikOnce(req, res, next) {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return next();
+    }
     let yol;
     try {
       yol = decodeURIComponent(req.path || '');
@@ -37,9 +39,15 @@ function statikOnceKatman(statikMw) {
       return next();
     }
     const kucuk = yol.toLowerCase();
-    if (kucuk === '/api' || kucuk.startsWith('/api/')) return next();
-    if (kucuk.endsWith('/')) return next();
-    if (/\.html?$/.test(kucuk)) return next();
+    if (kucuk === '/api' || kucuk.startsWith('/api/')) {
+      return next();
+    }
+    if (kucuk.endsWith('/')) {
+      return next();
+    }
+    if (/\.html?$/.test(kucuk)) {
+      return next();
+    }
     return statikMw(req, res, next);
   };
 }
@@ -71,9 +79,9 @@ function statikVarliklariKur(app, { distDir, uretim }) {
             if (filePath.endsWith('index.html')) {
               res.setHeader('Cache-Control', 'no-cache');
             }
-          },
-        }),
-      ),
+          }
+        })
+      )
     );
     // ONCEKI SURUMUN DOSYALARI (2026-09-22): release sirasinda dist degisince eski hash'li
     // chunk'lar silinir; acik sekmeler onlari isteyince "Failed to fetch dynamically imported
@@ -82,7 +90,7 @@ function statikVarliklariKur(app, { distDir, uretim }) {
     const prevDir = path.join(path.dirname(distDir), 'dist_prev');
     if (fs.existsSync(prevDir)) {
       app.use(
-        statikOnceKatman(express.static(prevDir, { maxAge: '1y', immutable: true, index: false })),
+        statikOnceKatman(express.static(prevDir, { maxAge: '1y', immutable: true, index: false }))
       );
       console.log('[Server] onceki surum dosyalari da servis ediliyor (dist_prev)');
     }
@@ -128,7 +136,9 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
     const readThemePrefCached = async (username) => {
       const key = String(username).toLowerCase();
       const hit = themeCache.get(key);
-      if (hit && Date.now() - hit.at < THEME_CACHE_TTL_MS) return hit.value;
+      if (hit && Date.now() - hit.at < THEME_CACHE_TTL_MS) {
+        return hit.value;
+      }
       let value = null;
       try {
         const prefs = await require('./auth/users.cjs').getPrefs(username);
@@ -136,7 +146,7 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
         // Renk korlugu modu (2026-11-17): ayni tercih okumasindan; tema gibi ILK boyamada uygulanir.
         value = {
           theme: t === 'light' || t === 'dark' ? t : null,
-          renk: prefs['bmw-renk'] === 'cvd' ? 'cvd' : null,
+          renk: prefs['bmw-renk'] === 'cvd' ? 'cvd' : null
         };
       } catch {
         /* tercih okunamadi — istemci localStorage/OS tercihine duser */
@@ -144,7 +154,9 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
         // tercihi "yok" saydirmasin.
       }
       // Sinirsiz buyume olmasin (uzun omurlu surecte binlerce kullanici).
-      if (themeCache.size > 500) themeCache.clear();
+      if (themeCache.size > 500) {
+        themeCache.clear();
+      }
       themeCache.set(key, { value, at: Date.now() });
       return value;
     };
@@ -170,12 +182,14 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
 
     const sendIndexHtml = async (req, res) => {
       try {
-        if (indexRaw === null) indexRaw = fs.readFileSync(indexPath, 'utf-8');
+        if (indexRaw === null) {
+          indexRaw = fs.readFileSync(indexPath, 'utf-8');
+        }
         const branding = require('./admin/branding.cjs');
         const v = branding.faviconVersion();
         let html = indexRaw.replace(
           'href="/api/branding/favicon"',
-          `href="/api/branding/favicon?v=${encodeURIComponent(v)}"`,
+          `href="/api/branding/favicon?v=${encodeURIComponent(v)}"`
         );
 
         const boot = {};
@@ -195,13 +209,17 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
         if (username) {
           const p = await readThemePrefCached(username);
           const t = p ? p.theme : null;
-          if (t === 'light' || t === 'dark') boot.theme = t;
-          if (p?.renk === 'cvd') boot.renk = 'cvd';
+          if (t === 'light' || t === 'dark') {
+            boot.theme = t;
+          }
+          if (p?.renk === 'cvd') {
+            boot.renk = 'cvd';
+          }
         }
 
         html = html.replace(
           'window.__BMW_BOOT__ = {};',
-          `window.__BMW_BOOT__ = ${escapeForScript(JSON.stringify(boot))};`,
+          `window.__BMW_BOOT__ = ${escapeForScript(JSON.stringify(boot))};`
         );
 
         // HTML'in KENDISI onbeleklenmemeli: surum degistiginde kullanicinin
@@ -242,16 +260,16 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
             'ttf',
             'eot',
             'txt',
-            'webmanifest',
+            'webmanifest'
           ].join('|') +
-          ')$)',
+          ')$)'
       ),
       (req, res) => {
         res
           .status(404)
           .type('text/plain')
           .send('Not found (eski surum dosyasi olabilir; sayfayi yenileyin)');
-      },
+      }
     );
 
     // SPA fallback: /api disi tum GET'ler index.html'e (client-side routing)
@@ -259,7 +277,7 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
     console.log('[Server] production static serving aktif (dist/)');
   } else {
     console.warn(
-      '[Server] NODE_ENV=production ama dist/index.html yok — once `npm run build` calistirin.',
+      '[Server] NODE_ENV=production ama dist/index.html yok — once `npm run build` calistirin.'
     );
   }
 }

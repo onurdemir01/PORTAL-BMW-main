@@ -36,9 +36,15 @@ function sahte({ nr = 1, rs = 4, rk = 32, kume = [], satir = [] } = {}) {
   const cagrilar = [];
   const query = async (metin, p = []) => {
     cagrilar.push({ metin: String(metin), p });
-    if (metin.includes('OBJECT_ID(')) return { recordset: [{ nr, rs, rk }] };
-    if (metin.includes('JOIN dbo.BMW_Spa_Discovery_NoRoute')) return { recordset: satir };
-    if (metin.includes('FROM dbo.BMW_Spa_Discovery_Run')) return { recordset: kume };
+    if (metin.includes('OBJECT_ID(')) {
+      return { recordset: [{ nr, rs, rk }] };
+    }
+    if (metin.includes('JOIN dbo.BMW_Spa_Discovery_NoRoute')) {
+      return { recordset: satir };
+    }
+    if (metin.includes('FROM dbo.BMW_Spa_Discovery_Run')) {
+      return { recordset: kume };
+    }
     throw new Error(`beklenmeyen sorgu: ${metin.slice(0, 60)}`);
   };
   return { cagrilar, query };
@@ -57,7 +63,7 @@ const kumeSatiri = (cluster, o = {}) => ({
   scan_date: '2026-12-02',
   routesuz: 1,
   routesuz_kapsam: 'cluster',
-  ...o,
+  ...o
 });
 const nrSatiri = (cluster, namespace, workload, o = {}) => ({
   cluster,
@@ -67,14 +73,14 @@ const nrSatiri = (cluster, namespace, workload, o = {}) => ({
   signal: 'nginx-start.sh',
   image: `registry.invalid/${namespace}/${workload}:1.0.0`,
   scan_date: '2026-12-02',
-  ...o,
+  ...o
 });
 const capa = (cluster, o = {}) => ({
   cluster,
   scanDate: '2026-12-02',
   sayi: 1,
   kapsam: 'cluster',
-  ...o,
+  ...o
 });
 const okuma = (kumeler, satirlar, o = {}) => ({
   okunamadi: null,
@@ -84,7 +90,7 @@ const okuma = (kumeler, satirlar, o = {}) => ({
   kumeKesildi: false,
   kumeler,
   satirlar,
-  ...o,
+  ...o
 });
 
 test('RZ1 tablo / kolon yok: yalniz yoklama kostu, sessizce bos liste DEGIL', async () => {
@@ -113,18 +119,18 @@ test('RZ2 SQL siniri: TOP tavan + 1, son basarili kosu capasi, cluster parametre
     assert.match(
       alt,
       /WHERE durum NOT IN \('login', 'hata', 'erisilemedi'\)/,
-      'basarisiz kosu capa',
+      'basarisiz kosu capa'
     );
     assert.match(alt, /AND cluster IN \(@k0, @k1\)/);
     assert.match(
       c.metin,
-      /ROW_NUMBER\(\) OVER \(PARTITION BY cluster ORDER BY scan_date DESC, id DESC\) AS rn/,
+      /ROW_NUMBER\(\) OVER \(PARTITION BY cluster ORDER BY scan_date DESC, id DESC\) AS rn/
     );
     assert.match(c.metin, /WHERE v\.rn = 1/);
     assert.deepEqual(
       c.p.map((x) => x.value),
       ['ark-prod-a', 'ark-prod-b'],
-      'cluster listesi tekillesmedi / kirpilmadi',
+      'cluster listesi tekillesmedi / kirpilmadi'
     );
   }
   assert.match(satir.metin, /ON n\.cluster = v\.cluster AND n\.scan_date = v\.scan_date/);
@@ -142,17 +148,18 @@ test('RZ2 SQL siniri: TOP tavan + 1, son basarili kosu capasi, cluster parametre
 
 test('RZ3 bos ya da bosluklu cluster listesi HATA', async () => {
   const t = sahte();
-  for (const clusters of [[], ['  ', ''], undefined])
+  for (const clusters of [[], ['  ', ''], undefined]) {
     await assert.rejects(
       () => RZ.oku({ clusters, query: t.query, sql }),
-      /ARK cluster listesi yok/,
+      /ARK cluster listesi yok/
     );
+  }
   assert.equal(t.cagrilar.length, 0);
 });
 
 test('RZ4 satir / capa tavani: tavan + 1 kesildi ve kirpildi, tavanda kesilmez', async () => {
   const fazla = Array.from({ length: RZ.ROUTESUZ_OKUMA_TAVAN + 1 }, (_, i) =>
-    nrSatiri('ark-prod-a', 'kart-prod', `w${i}`),
+    nrSatiri('ark-prod-a', 'kart-prod', `w${i}`)
   );
   const t = sahte({ kume: [kumeSatiri('ark-prod-a')], satir: fazla });
   const r = await RZ.oku({ clusters: KUMELER, query: t.query, sql });
@@ -167,15 +174,15 @@ test('RZ4 satir / capa tavani: tavan + 1 kesildi ve kirpildi, tavanda kesilmez',
   const n = await RZ.oku({
     clusters: KUMELER,
     query: sahte({
-      kume: [kumeSatiri('ark-prod-a', { routesuz: null, routesuz_kapsam: 'ROUTE_NS' })],
+      kume: [kumeSatiri('ark-prod-a', { routesuz: null, routesuz_kapsam: 'ROUTE_NS' })]
     }).query,
-    sql,
+    sql
   });
   assert.deepEqual(n.kumeler[0], {
     cluster: 'ark-prod-a',
     scanDate: '2026-12-02',
     sayi: null,
-    kapsam: 'route_ns',
+    kapsam: 'route_ns'
   });
 });
 
@@ -185,8 +192,8 @@ test('RZ5 capa: dunku satir geri gelmez, olculmeyen / platform / capasiz / adsiz
   const dun = RZ.kesfet(
     okuma(
       [capa('ark-prod-a', { sayi: 0 })],
-      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-01' })],
-    ),
+      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-01' })]
+    )
   );
   assert.deepEqual(dun.apps, [], 'dunku route suz satir geri geldi');
   assert.equal(dun.kumeler[0].sayi, 0);
@@ -198,14 +205,14 @@ test('RZ5 capa: dunku satir geri gelmez, olculmeyen / platform / capasiz / adsiz
         nrSatiri('ark-prod-a', 'kart-prod', '  '),
         nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui'),
         nrSatiri('ark-prod-b', 'odeme-prod', 'odeme-ui'),
-        nrSatiri('baska-cluster', 'hesap-prod', 'hesap-ui'),
-      ],
-    ),
+        nrSatiri('baska-cluster', 'hesap-prod', 'hesap-ui')
+      ]
+    )
   );
   assert.deepEqual(
     r.apps.map((a) => `${a.namespace}/${a.application}`),
     ['kart-prod/kart-ui'],
-    'platform / adsiz / olculmeyen / capasiz cluster satiri uygulama oldu',
+    'platform / adsiz / olculmeyen / capasiz cluster satiri uygulama oldu'
   );
   assert.equal(r.durum, 'var');
 });
@@ -227,10 +234,10 @@ test('RZ7 sentetik uygulama: birlesir, en kotu kapsam, kanit gucu, dogrulanmali'
       [
         nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui'),
         nrSatiri('ark-prod-b', 'Kart-Prod', 'KART-UI', { workload_kind: 'DeploymentConfig' }),
-        nrSatiri('ark-prod-a', 'odeme-prod', 'odeme-ui', { signal: 'image' }),
-      ],
+        nrSatiri('ark-prod-a', 'odeme-prod', 'odeme-ui', { signal: 'image' })
+      ]
     ),
-    { eslesmeyenNs: new Set(['ark-prod-a|kart-prod']) },
+    { eslesmeyenNs: new Set(['ark-prod-a|kart-prod']) }
   );
   assert.equal(r.apps.length, 2, 'ayni is yuku iki cluster ta iki satir oldu');
   const kart = r.apps.find((a) => a.application === 'kart-ui');
@@ -249,7 +256,7 @@ test('RZ7 sentetik uygulama: birlesir, en kotu kapsam, kanit gucu, dogrulanmali'
   assert.equal(OZ.nginxKaniti(guclu.apps[0]), 'guclu');
   // Eslesmeyen route baska namespace'te ya da baska cluster'da: dogrulanmali DEGIL.
   const baska = RZ.kesfet(okuma([capa('ark-prod-a')], [nrSatiri('ark-prod-a', 'x-prod', 'x-ui')]), {
-    eslesmeyenNs: new Set(['ark-prod-a|y-prod', 'ark-prod-b|x-prod']),
+    eslesmeyenNs: new Set(['ark-prod-a|y-prod', 'ark-prod-b|x-prod'])
   });
   assert.equal(baska.apps[0].routesuz.dogrulanmali, false);
 });
@@ -261,24 +268,24 @@ test('RZ8 kesildi cluster basina; sayi Run sayimindan', () => {
       [
         nrSatiri('ark-prod-a', 'a-prod', 'a1'),
         nrSatiri('ark-prod-a', 'a-prod', 'a2'),
-        nrSatiri('ark-prod-b', 'b-prod', 'b1'),
+        nrSatiri('ark-prod-b', 'b-prod', 'b1')
       ],
-      { kesildi: true },
-    ),
+      { kesildi: true }
+    )
   );
   const [a, b] = r.kumeler;
   assert.deepEqual([a.sayi, a.donen, a.kesildi], [5, 2, true]);
   assert.deepEqual(
     [b.sayi, b.donen, b.kesildi],
     [1, 1, false],
-    'tam okunan cluster kesildi sayildi',
+    'tam okunan cluster kesildi sayildi'
   );
   assert.equal(r.apps.find((x) => x.application === 'a1').routesuz.kesildi, true);
   assert.equal(r.apps.find((x) => x.application === 'b1').routesuz.kesildi, false);
   // Tavan kesmese de Run sayisindan az satir okunan cluster eksik (yukleyici bozuk satiri dusurmus olabilir);
   // platform / adsiz satir suzgeci 'donen'i dusurmez (Run sayimina girmis satir okunmustur).
   const eksik = RZ.kesfet(
-    okuma([capa('ark-prod-a', { sayi: 3 })], [nrSatiri('ark-prod-a', 'a-prod', 'a1')]),
+    okuma([capa('ark-prod-a', { sayi: 3 })], [nrSatiri('ark-prod-a', 'a-prod', 'a1')])
   );
   assert.deepEqual([eksik.kumeler[0].donen, eksik.kumeler[0].kesildi], [1, true]);
   assert.equal(eksik.apps[0].routesuz.kesildi, true);
@@ -286,8 +293,8 @@ test('RZ8 kesildi cluster basina; sayi Run sayimindan', () => {
   const suzulen = RZ.kesfet(
     okuma(
       [capa('ark-prod-a', { sayi: 2 })],
-      [nrSatiri('ark-prod-a', 'openshift-ingress', 'r1'), nrSatiri('ark-prod-a', 'a-prod', 'a1')],
-    ),
+      [nrSatiri('ark-prod-a', 'openshift-ingress', 'r1'), nrSatiri('ark-prod-a', 'a-prod', 'a1')]
+    )
   );
   assert.deepEqual([suzulen.kumeler[0].donen, suzulen.kumeler[0].kesildi], [2, false]);
 });
@@ -303,15 +310,15 @@ test('RZ9 istek Dynatrace olcum indeksinden; okunamadi -> olculemedi', () => {
       req_total: 40,
       services_total: 1,
       measured: 1,
-      note: '',
-    },
+      note: ''
+    }
   ]);
   const ok = okuma(
     [capa('ark-prod-a', { sayi: 2 })],
     [
       nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui'),
-      nrSatiri('ark-prod-a', 'kart-prod', 'olcumsuz-ui'),
-    ],
+      nrSatiri('ark-prod-a', 'kart-prod', 'olcumsuz-ui')
+    ]
   );
   const r = RZ.kesfet(ok, { olcum });
   const kart = r.apps.find((a) => a.application === 'kart-ui');
@@ -321,7 +328,7 @@ test('RZ9 istek Dynatrace olcum indeksinden; okunamadi -> olculemedi', () => {
   const d = RZ.kesfet(ok, { olcum, dynatraceOkunamadi: true });
   assert.ok(
     d.apps.every((a) => a.istek === 'olculemedi'),
-    'Dynatrace okunamadi yok sayildi',
+    'Dynatrace okunamadi yok sayildi'
   );
 });
 
@@ -330,8 +337,8 @@ test('RZ10 capa farki: iki sorgu arasinda yeni kosu sessizce 0 / olculdu olmaz; 
   const r = RZ.kesfet(
     okuma(
       [capa('ark-prod-a', { sayi: 0, scanDate: '2026-12-01' })],
-      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-02' })],
-    ),
+      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-02' })]
+    )
   );
   const [k] = r.kumeler;
   assert.deepEqual([k.donen, k.capaFarki, k.kesildi], [0, 1, true], 'capa farki sessizce atildi');
@@ -342,8 +349,8 @@ test('RZ10 capa farki: iki sorgu arasinda yeni kosu sessizce 0 / olculdu olmaz; 
   const ters = RZ.kesfet(
     okuma(
       [capa('ark-prod-a', { sayi: 1, scanDate: '2026-12-02' })],
-      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-01' })],
-    ),
+      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-01' })]
+    )
   );
   assert.equal(ters.kumeler[0].kesildi, true);
   // Imaj yolu okunmaz ve sentetik satira tasinmaz.

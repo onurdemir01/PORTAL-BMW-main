@@ -20,7 +20,7 @@ const B = '/vhosting/b/values.yaml';
 const karsilastirma = (ek: Record<string, unknown> = {}) => ({
   okunan: [
     { path: A, cluster: 'ocp-a' },
-    { path: B, cluster: 'ocp-b' },
+    { path: B, cluster: 'ocp-b' }
   ],
   okunamayan: [],
   satirlar: [
@@ -30,14 +30,14 @@ const karsilastirma = (ek: Record<string, unknown> = {}) => ({
       degerler: ['****', '****'],
       ayni: false,
       sirli: true,
-      eksikVar: false,
+      eksikVar: false
     },
-    { anahtar: 'yeni.ayar', degerler: [null, 'x'], ayni: false, sirli: false, eksikVar: true },
+    { anahtar: 'yeni.ayar', degerler: [null, 'x'], ayni: false, sirli: false, eksikVar: true }
   ],
   farkliSayi: 3,
   anahtarSayi: 40,
   karsilastirilabilir: true,
-  ...ek,
+  ...ek
 });
 const sonuc = (ek: Record<string, unknown> = {}) => ({
   ok: true,
@@ -46,10 +46,10 @@ const sonuc = (ek: Record<string, unknown> = {}) => ({
   errors: [],
   files: [
     { path: A, lines: ['replicas: 3'] },
-    { path: B, lines: ['replicas: 2'] },
+    { path: B, lines: ['replicas: 2'] }
   ],
   compare: karsilastirma(),
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -69,7 +69,7 @@ describe('ValuesCompare', () => {
       action: 'values_files',
       targets: [],
       valuesPaths: [A, B],
-      reveal: false,
+      reveal: false
     });
     expect(screen.getByText('okuma: b izin yok')).toBeTruthy();
     expect(screen.getByTitle('sır: fark var, değer gösterilmiyor')).toBeTruthy();
@@ -90,23 +90,23 @@ describe('ValuesCompare', () => {
               degerler: ['3', '2'],
               ayni: false,
               sirli: false,
-              eksikVar: false,
+              eksikVar: false
             },
             {
               anahtar: 'yeni.ayar',
               degerler: [null, 'x'],
               ayni: false,
               sirli: false,
-              eksikVar: true,
-            },
-          ],
-        }),
-      }),
+              eksikVar: true
+            }
+          ]
+        })
+      })
     );
     render(<ValuesCompare tenantKey="t1" paths={[A, B]} />);
     fireEvent.click(await screen.findByRole('button', { name: /Gerçek değerleri göster/ }));
     await waitFor(() =>
-      expect(ops.run).toHaveBeenLastCalledWith(expect.objectContaining({ reveal: true })),
+      expect(ops.run).toHaveBeenLastCalledWith(expect.objectContaining({ reveal: true }))
     );
     expect(await screen.findByRole('button', { name: /Maskele/ })).toBeTruthy();
     const yaz = () => screen.getByRole('button', { name: /hedefe yaz/ }) as HTMLButtonElement;
@@ -132,14 +132,14 @@ describe('ValuesCompare', () => {
     expect(crypto.valuesApply).toHaveBeenCalledWith({
       tenant: 't1',
       lines: ['replicas: 2'],
-      secimler: [{ anahtar: 'replicas', deger: '3' }],
+      secimler: [{ anahtar: 'replicas', deger: '3' }]
     });
 
     crypto.valuesApply.mockResolvedValue({
       ok: true,
       content: 'replicas: 3',
       degisen: ['replicas'],
-      atlanan: ['x'],
+      atlanan: ['x']
     });
     ops.run
       .mockResolvedValueOnce({ ok: true, results: [{ ok: true, message: 'yazildi' }] })
@@ -147,14 +147,14 @@ describe('ValuesCompare', () => {
     fireEvent.click(yaz());
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        '1 ayar ocp-b dosyasına yazıldı · 1 ayar eklenemedi (elle eklenmeli)',
-      ),
+        '1 ayar ocp-b dosyasına yazıldı · 1 ayar eklenemedi (elle eklenmeli)'
+      )
     );
     expect(ops.run.mock.calls[2][0]).toEqual({
       action: 'values_put',
       targets: [],
       valuesPath: B,
-      content: 'replicas: 3',
+      content: 'replicas: 3'
     });
     await waitFor(() => expect(ops.run).toHaveBeenCalledTimes(4));
     expect(ops.run.mock.calls[3][0]).toMatchObject({ reveal: true });
@@ -162,7 +162,7 @@ describe('ValuesCompare', () => {
     fireEvent.click(screen.getByLabelText('replicas seç'));
     ops.run.mockResolvedValueOnce({
       ok: true,
-      results: [{ ok: false, message: 'yedek alinamadi' }],
+      results: [{ ok: false, message: 'yedek alinamadi' }]
     });
     fireEvent.click(yaz());
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('yedek alinamadi'));
@@ -177,9 +177,9 @@ describe('ValuesCompare', () => {
         masked: false,
         files: [
           { path: A, lines: [] },
-          { path: B, error: 'izin yok', lines: [] },
-        ],
-      }),
+          { path: B, error: 'izin yok', lines: [] }
+        ]
+      })
     );
     const { unmount } = render(<ValuesCompare tenantKey="t1" paths={[A, B]} />);
     fireEvent.click(await screen.findByLabelText('replicas seç'));
@@ -203,9 +203,9 @@ describe('CompareTable', () => {
         compare={karsilastirma({
           karsilastirilabilir: false,
           okunan: [{ path: A, cluster: 'ocp-a' }],
-          okunamayan: [{ path: B, cluster: 'ocp-b', error: 'zaman asimi' }],
+          okunamayan: [{ path: B, cluster: 'ocp-b', error: 'zaman asimi' }]
         })}
-      />,
+      />
     );
     expect(screen.getByText(/okunan: 1/)).toBeTruthy();
     expect(screen.getByText(/zaman asimi/)).toBeTruthy();
@@ -220,9 +220,9 @@ describe('CompareTable', () => {
         compare={karsilastirma({
           satirlar: [],
           farkliSayi: 0,
-          okunamayan: [{ path: '/vhosting/c/values.yaml', cluster: 'ocp-c', error: 'yok' }],
+          okunamayan: [{ path: '/vhosting/c/values.yaml', cluster: 'ocp-c', error: 'yok' }]
         })}
-      />,
+      />
     );
     expect(screen.getByText('● fark yok')).toBeTruthy();
     expect(screen.getByText('Tüm ayarlar aynı.')).toBeTruthy();
@@ -243,11 +243,11 @@ describe('CompareTable', () => {
               degerler: ['gizli1', 'gizli2'],
               ayni: false,
               sirli: true,
-              eksikVar: false,
-            },
-          ],
+              eksikVar: false
+            }
+          ]
         })}
-      />,
+      />
     );
     expect(screen.getByText('gizli1')).toBeTruthy();
     expect(screen.queryByTitle('sır: fark var, değer gösterilmiyor')).toBeNull();

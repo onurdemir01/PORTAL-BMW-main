@@ -10,6 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('./fixtures/kod-deseni.cjs');
 
 const oku = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const kodOnly = (s) =>
@@ -30,7 +31,7 @@ test('LB1 401 tek tek YAZILMIYOR ama SUSTURULMUYOR da — ozetleniyor', () => {
   assert.match(kod, /res\.statusCode === 401/, '401 ayri ele alinmiyor');
   assert.match(kod, /API 401 ozet/, 'ozet satiri yok — gorunurluk TAMAMEN kayboldu');
   // 401 DISINDAKI hatalar eskisi gibi tek tek yazilmali.
-  assert.match(kod, /else if \(res\.statusCode >= 400\)/, 'diger hatalar da susturulmus');
+  assert.match(kod, esnek(/else if \(res\.statusCode >= 400\)/), 'diger hatalar da susturulmus');
 });
 
 test('LB2 401 sayaci SINIRSIZ buyumuyor (kullanici anahtarli Map bir OOM sinifiydi)', () => {
@@ -50,14 +51,14 @@ test('LB3 tetikleyici bilinmiyorken GERCEK BIR KISIYE atfedilmiyor', () => {
   // Ad icin varsayilan kisi adina DUSULMEMELI.
   assert.ok(
     !/const name = rawName \|\| DEFAULT_REQUESTER\.name/.test(govde),
-    'ad hala gercek bir calisanin adina dusuyor — denetim izi YANLISLANIR',
+    'ad hala gercek bir calisanin adina dusuyor — denetim izi YANLISLANIR'
   );
   assert.match(govde, /FALLBACK_REQUESTER_LABEL/, 'notr etiket kullanilmiyor');
   // ADRES yine varsayilana dusmeli: Teams cozemedigi adreste bildirimi DUSURUR.
   assert.match(
     govde,
     /rawEmail \|\| DEFAULT_REQUESTER\.email/,
-    'adres varsayilani kalkmis — bildirim hic gitmez',
+    'adres varsayilani kalkmis — bildirim hic gitmez'
   );
   // Kim tetikledigi HER ZAMAN gonderilmeli.
   assert.match(govde, /requester_username/, 'gercek tetikleyici gonderilmiyor');
@@ -102,7 +103,7 @@ test('LB6 KALICI red TEKRAR DENENMIYOR', () => {
   assert.match(
     kod,
     /_attempts\.set\(key, MAX_ATTEMPTS\)/,
-    'kalici red sonrasi tekrar deneme engellenmiyor — logda "belki olur" gorunumu',
+    'kalici red sonrasi tekrar deneme engellenmiyor — logda "belki olur" gorunumu'
   );
 });
 
@@ -111,18 +112,18 @@ test('LB6 KALICI red TEKRAR DENENMIYOR', () => {
 test('LB7 401 yoklama dongusunu DURDURUYOR (cift istek tuzagi kapali)', () => {
   const api = fs.readFileSync(
     path.join(__dirname, '..', '..', 'src', 'api', 'adminApi.ts'),
-    'utf8',
+    'utf8'
   );
   const ctx = fs.readFileSync(
     path.join(__dirname, '..', '..', 'src', 'contexts', 'AuthContext.tsx'),
-    'utf8',
+    'utf8'
   );
   // `safeJson` HTTP durumunu kontrol etmez: 401'de `version` undefined -> `?? 0`
   // -> `0 !== mevcut` -> haritayi yeniden cek. Yani her turda IKI istek.
   assert.match(
     api,
-    /if \(res\.status === 401\) return \{ version: 0, unauthorized: true \}/,
-    '401 hala sessizce 0`a dusuyor — her turda ikinci bir istek tetiklenir',
+    esnek(/if \(res\.status === 401\) return \{ version: 0, unauthorized: true \}/),
+    '401 hala sessizce 0`a dusuyor — her turda ikinci bir istek tetiklenir'
   );
   // 2026-10-02 (oturum Faz B): 401'de kullaniciyi dusurme karari artik YALNIZCA
   // sessionGuard'in (imzali 401). Imzali 401 kapiyi kapatir ve sonraki yoklamalar AGA
@@ -130,16 +131,16 @@ test('LB7 401 yoklama dongusunu DURDURUYOR (cift istek tuzagi kapali)', () => {
   // kapali. Burada kalan sart: 401'de haritayi YENIDEN CEKMEMEK (cift istek tuzagi).
   assert.match(
     ctx,
-    /if \(unauthorized\) return;/,
-    '401`de erken donulmuyor — haritayi yeniden cekip cift istek uretir',
+    esnek(/if \(unauthorized\) return;/),
+    '401`de erken donulmuyor — haritayi yeniden cekip cift istek uretir'
   );
   const gk = fs.readFileSync(
     path.join(__dirname, '..', '..', 'src', 'api', 'sessionGuard.ts'),
-    'utf8',
+    'utf8'
   );
   assert.match(
     gk,
-    /if \(_bitti && !muafMi\(yol\)\) return sentetik401\(\);/,
-    'kapi kapaliyken istekler hala aga cikiyor — yoklama sonsuza dek doner',
+    esnek(/if \(_bitti && !muafMi\(yol\)\) return sentetik401\(\);/),
+    'kapi kapaliyken istekler hala aga cikiyor — yoklama sonsuza dek doner'
   );
 });

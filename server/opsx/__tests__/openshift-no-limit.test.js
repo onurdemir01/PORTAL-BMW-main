@@ -43,7 +43,7 @@ test('Openshift dalinda AWX limit hesabi YOK', () => {
 test("extra_vars'a email eklenir; admin tanimi ONCELIKLIDIR", () => {
   assert.match(
     OPSX,
-    /const runnerEmail = String\(req\.session\?\.user\?\.mail \|\| ''\)\.trim\(\);/,
+    /const runnerEmail = String\(req\.session\?\.user\?\.mail \|\| ''\)\.trim\(\);/
   );
   // Admin `email` yazdiysa uzerine YAZILMAZ.
   assert.match(OPSX, /\.\.\.\(staticVars\.email \? \{\} : \{ email: runnerEmail \}\)/);
@@ -70,7 +70,7 @@ test("Telnet OCP: LOGX MODELI — jump server'lar ve cluster kayitlari gonderili
   // portalin `ocp_cluster_index.terminal_host` kaydi hic kullanilmiyordu.
   assert.match(
     norm(TELNET),
-    /adminData\.resolveTerminalHosts\( ?envKey, ?tenantKey, ?clusterNames,? ?\)/,
+    /adminData\.resolveTerminalHosts\( ?envKey, ?tenantKey, ?clusterNames,? ?\)/
   );
   assert.match(norm(TELNET), /resolveClusterMeta\( ?envKey, ?tenantKey, ?clusterNames,? ?\)/);
   // Payload sekli LogX/OpsX ile AYNI yardimcidan gelir — tek yerde tanimli.

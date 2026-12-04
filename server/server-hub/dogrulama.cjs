@@ -20,7 +20,9 @@ const TAZELIK_GUN = 7;
 const GUN_MS = 86400000;
 
 function ekle(out, anahtar, kod, durum, kaynaklar, metin) {
-  if (!out.has(anahtar)) out.set(anahtar, []);
+  if (!out.has(anahtar)) {
+    out.set(anahtar, []);
+  }
   out.get(anahtar).push({ kod, durum, kaynaklar, metin: String(metin || '').slice(0, 300) });
 }
 
@@ -42,33 +44,35 @@ function dogrula(g, { veri = null } = {}) {
       const faVar = d.kaynaklar.includes('faz_a') && fa.size > 0;
       if (shVar && faVar) {
         const ortak = [...sh].filter((p) => fa.has(p));
-        if (ortak.length)
+        if (ortak.length) {
           ekle(
             out,
             d.anahtar,
             'PORT_UYUMU',
             'UYUM',
             ['server_hub', 'faz_a'],
-            `ortak port ${ortak.join(', ')}`,
+            `ortak port ${ortak.join(', ')}`
           );
-        else
+        } else {
           ekle(
             out,
             d.anahtar,
             'PORT_UYUMU',
             'CELISKI',
             ['server_hub', 'faz_a'],
-            `Server Hub ${[...sh].join(', ')}, domain/host.xml ${[...fa].join(', ')}`,
+            `Server Hub ${[...sh].join(', ')}, domain/host.xml ${[...fa].join(', ')}`
           );
-      } else if (shVar || faVar)
+        }
+      } else if (shVar || faVar) {
         ekle(
           out,
           d.anahtar,
           'PORT_UYUMU',
           'OLCULMEDI',
           [shVar ? 'server_hub' : 'faz_a'],
-          'ikinci kaynak yok (Faz A taramasi ya da Server Hub portu)',
+          'ikinci kaynak yok (Faz A taramasi ya da Server Hub portu)'
         );
+      }
       // CALISMA_DINLEME: baglanti goruntusu yapilandirilmis portu dinliyor mu
       if (d.veri.dinleniyor != null && d.veri.calisiyor != null) {
         const uyum = d.veri.dinleniyor === d.veri.calisiyor;
@@ -80,13 +84,16 @@ function dogrula(g, { veri = null } = {}) {
           ['server_hub', 'baglanti'],
           (() => {
             if (uyum) {
-              if (d.veri.calisiyor) return 'calisiyor ve portu dinleniyor';
+              if (d.veri.calisiyor) {
+                return 'calisiyor ve portu dinleniyor';
+              }
               return 'kapali ve portu dinlenmiyor';
             }
-            if (d.veri.calisiyor)
+            if (d.veri.calisiyor) {
               return 'Server Hub calisiyor diyor ama yapilandirilmis portlari dinlenmiyor';
+            }
             return 'Server Hub kapali diyor ama yapilandirilmis portu dinleniyor';
-          })(),
+          })()
         );
       }
     } else if (d.tur === 'vhost') {
@@ -106,17 +113,18 @@ function dogrula(g, { veri = null } = {}) {
           'TRAFIK_UYUMU',
           uyum ? 'UYUM' : 'CELISKI',
           ['server_hub', 'faz_w'],
-          `Server Hub 7 gun ${sh} istek, access log ${l.gercek_7g} gercek istek${uyum ? '' : ' (pencereler / tarama anlari farkli olabilir; elle bakin)'}`,
+          `Server Hub 7 gun ${sh} istek, access log ${l.gercek_7g} gercek istek${uyum ? '' : ' (pencereler / tarama anlari farkli olabilir; elle bakin)'}`
         );
-      } else if (shOlcul || wOlcul)
+      } else if (shOlcul || wOlcul) {
         ekle(
           out,
           d.anahtar,
           'TRAFIK_UYUMU',
           'OLCULMEDI',
           [shOlcul ? 'server_hub' : 'faz_w'],
-          l && l.durum !== 'OLCULDU' ? `access log ${l.durum || 'yok'}` : 'ikinci kaynak yok',
+          l && l.durum !== 'OLCULDU' ? `access log ${l.durum || 'yok'}` : 'ikinci kaynak yok'
         );
+      }
       // LISTEN_IP: belirli bir IP dinleniyorsa o IP sunucunun arayuzunde olmali
       if (d.veri.ip && /^[0-9a-f.:]+$/i.test(d.veri.ip) && !['0.0.0.0', '::'].includes(d.veri.ip)) {
         const ipD = g.dugumler.get(`ip:${d.veri.ip}`);
@@ -128,26 +136,27 @@ function dogrula(g, { veri = null } = {}) {
         const olculdu =
           [...vh.values()].some((v) => v.host === d.veri.host && v.web?.ipler) ||
           g.komsuKenarlar(`sunucu:${d.veri.host}`).some((e) => e.tur === 'ip_sahibi');
-        if (sahip)
+        if (sahip) {
           ekle(out, d.anahtar, 'LISTEN_IP', 'UYUM', ['config', 'ip'], `${d.veri.ip} sunucuda`);
-        else if (olculdu)
+        } else if (olculdu) {
           ekle(
             out,
             d.anahtar,
             'LISTEN_IP',
             'CELISKI',
             ['config', 'ip'],
-            `vhost ${d.veri.ip} dinliyor ama bu IP sunucunun arayuzunde yok`,
+            `vhost ${d.veri.ip} dinliyor ama bu IP sunucunun arayuzunde yok`
           );
-        else
+        } else {
           ekle(
             out,
             d.anahtar,
             'LISTEN_IP',
             'OLCULMEDI',
             ['config'],
-            'sunucunun IP listesi olculmedi',
+            'sunucunun IP listesi olculmedi'
           );
+        }
       }
     } else if (d.tur === 'web') {
       if (d.veri.calisiyor != null && d.veri.fazWCalisiyor != null) {
@@ -160,11 +169,13 @@ function dogrula(g, { veri = null } = {}) {
           ['server_hub', 'faz_w'],
           (() => {
             if (uyum) {
-              if (d.veri.calisiyor) return 'calisiyor';
+              if (d.veri.calisiyor) {
+                return 'calisiyor';
+              }
               return 'calismiyor';
             }
             return `Server Hub ${d.veri.calisiyor ? 'calisiyor' : 'calismiyor'}, Faz W ${d.veri.fazWCalisiyor ? 'calisiyor' : 'calismiyor'}`;
-          })(),
+          })()
         );
       }
       // VHOST_KAPSAMI: ayni web uzerindeki vhost'larin kaynaklari
@@ -181,24 +192,25 @@ function dogrula(g, { veri = null } = {}) {
         const yalnizW = vhostlar
           .filter((x) => x.kaynaklar.includes('faz_w') && !x.kaynaklar.includes('server_hub'))
           .map((x) => x.ad);
-        if (!yalnizSh.length && !yalnizW.length)
+        if (!yalnizSh.length && !yalnizW.length) {
           ekle(
             out,
             d.anahtar,
             'VHOST_KAPSAMI',
             'UYUM',
             ['server_hub', 'faz_w'],
-            `${vhostlar.length} vhost iki kaynakta`,
+            `${vhostlar.length} vhost iki kaynakta`
           );
-        else
+        } else {
           ekle(
             out,
             d.anahtar,
             'VHOST_KAPSAMI',
             'CELISKI',
             ['server_hub', 'faz_w'],
-            `${yalnizSh.length ? 'yalniz Server Hub: ' + yalnizSh.slice(0, 5).join(', ') : ''}${yalnizSh.length && yalnizW.length ? '; ' : ''}${yalnizW.length ? 'yalniz config: ' + yalnizW.slice(0, 5).join(', ') : ''}`,
+            `${yalnizSh.length ? 'yalniz Server Hub: ' + yalnizSh.slice(0, 5).join(', ') : ''}${yalnizSh.length && yalnizW.length ? '; ' : ''}${yalnizW.length ? 'yalniz config: ' + yalnizW.slice(0, 5).join(', ') : ''}`
           );
+        }
       }
     } else if (d.tur === 'sunucu') {
       const v = vh.get(d.ad);
@@ -214,7 +226,7 @@ function dogrula(g, { veri = null } = {}) {
           ['server_hub', 'uygulama_envanteri'],
           fark <= TAZELIK_GUN
             ? `taramalar arasi ${fark} gun`
-            : `Server Hub ile Uygulama Envanteri taramalari arasinda ${fark} gun var: kanitlar farkli zamanlardan`,
+            : `Server Hub ile Uygulama Envanteri taramalari arasinda ${fark} gun var: kanitlar farkli zamanlardan`
         );
       }
     }
@@ -222,10 +234,12 @@ function dogrula(g, { veri = null } = {}) {
 
   // IP_ENVANTERI: LB listesi bu sunucuya bir IP yaziyor; Faz W arayuz listesi olculmusse orada olmali.
   const ipe = veri?.ipEnvanteri;
-  if (ipe && !ipe.okunamadi)
+  if (ipe && !ipe.okunamadi) {
     for (const r of ipe.satirlar || []) {
       const v = vh.get(r.host);
-      if (!v?.web?.ipler) continue;
+      if (!v?.web?.ipler) {
+        continue;
+      }
       const var_ = v.web.ipler.includes(r.ip);
       ekle(
         out,
@@ -235,9 +249,10 @@ function dogrula(g, { veri = null } = {}) {
         ['ip_envanteri', 'faz_w'],
         var_
           ? `${r.host} arayuzunde`
-          : `IP envanteri ${r.ip}'yi ${r.host}'a yaziyor ama sunucunun arayuzunde yok`,
+          : `IP envanteri ${r.ip}'yi ${r.host}'a yaziyor ama sunucunun arayuzunde yok`
       );
     }
+  }
   return out;
 }
 

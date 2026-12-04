@@ -30,22 +30,27 @@ const imza = (p) => [p.version || '-', p.icerik || '-', p.config || '-'].join('|
  * @param {number} tazeSaat
  */
 function sunucuDurumu(ozet, seenAt, nowMs, tazeSaat) {
-  if (!ozet) return { durum: 'dokum-yok', neden: 'Nginx Hub dökümü yok' };
+  if (!ozet) {
+    return { durum: 'dokum-yok', neden: 'Nginx Hub dökümü yok' };
+  }
   if (!Array.isArray(ozet.pkgs)) {
-    if (ozet.tooLarge)
+    if (ozet.tooLarge) {
       return { durum: 'olculemedi', neden: 'döküm çok büyük, paket özeti okunamadı' };
+    }
     return {
       durum: 'eski-betik',
-      neden: 'dökümde paket bölümü yok (sunucudaki döküm betiği eski)',
+      neden: 'dökümde paket bölümü yok (sunucudaki döküm betiği eski)'
     };
   }
   const t = seenAt ? new Date(seenAt).getTime() : Number.NaN;
-  if (!Number.isFinite(t)) return { durum: 'bayat', neden: 'son görülme zamanı bilinmiyor' };
+  if (!Number.isFinite(t)) {
+    return { durum: 'bayat', neden: 'son görülme zamanı bilinmiyor' };
+  }
   const yasSaat = (nowMs - t) / 3600000;
   if (yasSaat > tazeSaat) {
     return {
       durum: 'bayat',
-      neden: `son ölçüm ${Math.floor(yasSaat)} saat önce (en çok ${tazeSaat} saat)`,
+      neden: `son ölçüm ${Math.floor(yasSaat)} saat önce (en çok ${tazeSaat} saat)`
     };
   }
   return { durum: 'olculdu', neden: null };
@@ -64,33 +69,42 @@ function uygulamaSatiri(key, m, okunan) {
   for (const h of varOlan) {
     const p = m.get(h);
     const k = imza(p);
-    if (!varyant.has(k))
+    if (!varyant.has(k)) {
       varyant.set(k, {
         version: p.version,
         icerik: p.icerik,
         config: p.config,
         dosya: p.dosya,
-        hosts: [],
+        hosts: []
       });
+    }
     varyant.get(k).hosts.push(h);
   }
   const varyantlar = [...varyant.values()].sort(
-    (a, b) => b.hosts.length - a.hosts.length || String(a.version).localeCompare(String(b.version)),
+    (a, b) => b.hosts.length - a.hosts.length || String(a.version).localeCompare(String(b.version))
   );
   const cogunluk = varyantlar[0] || null;
   const fark = [];
   if (varyantlar.length > 1) {
     for (const alan of ['version', 'icerik', 'config']) {
-      if (new Set(varyantlar.map((v) => v[alan] || '-')).size > 1) fark.push(alan);
+      if (new Set(varyantlar.map((v) => v[alan] || '-')).size > 1) {
+        fark.push(alan);
+      }
     }
   }
-  if (bayatSikistirma.length > 0) fark.push('sikistirma');
+  if (bayatSikistirma.length > 0) {
+    fark.push('sikistirma');
+  }
   // Sira: eksik (kesin) > farkli (okunabilenler arasinda kesin fark) > olculemedi (okunamayan
   // sunucu varken okunabilenler ayni: esit DENEMEZ) > ayni.
   let durum = 'ayni';
-  if (yok.length > 0) durum = 'eksik';
-  else if (varyantlar.length > 1 || bayatSikistirma.length > 0) durum = 'farkli';
-  else if (okunamayan.length > 0) durum = 'olculemedi';
+  if (yok.length > 0) {
+    durum = 'eksik';
+  } else if (varyantlar.length > 1 || bayatSikistirma.length > 0) {
+    durum = 'farkli';
+  } else if (okunamayan.length > 0) {
+    durum = 'olculemedi';
+  }
   return {
     key,
     ns,
@@ -113,12 +127,14 @@ function uygulamaSatiri(key, m, okunan) {
           config: p.config,
           dosya: p.dosya,
           versionZamani: p.versionZamani,
-          bayatSikistirma: p.bayatSikistirma || 0,
+          bayatSikistirma: p.bayatSikistirma || 0
         };
       }
-      if (p?.durum === 'okunamadi') return { host: h, okunamadi: true, version: p.version };
+      if (p?.durum === 'okunamadi') {
+        return { host: h, okunamadi: true, version: p.version };
+      }
       return { host: h, yok: true };
-    }),
+    })
   };
 }
 

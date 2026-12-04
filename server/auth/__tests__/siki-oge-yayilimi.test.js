@@ -31,7 +31,9 @@ function yukle(elements, rules) {
   const yazilan = [];
   const fake = {
     query: async (sql, params = []) => {
-      if (/FROM portal_elements/.test(sql)) return { rows: elements, rowCount: elements.length };
+      if (/FROM portal_elements/.test(sql)) {
+        return { rows: elements, rowCount: elements.length };
+      }
       if (/SELECT principal_type, principal_id FROM portal_element_visibility/.test(sql)) {
         const k = params[0];
         return { rows: rules.filter((r) => r.element_key === k), rowCount: 0 };
@@ -42,7 +44,7 @@ function yukle(elements, rules) {
         return { rows: [], rowCount: 1 };
       }
       return { rows: [], rowCount: 0 };
-    },
+    }
   };
   const yol = require.resolve('../elements.cjs');
   const dbYol = require.resolve('../../db/index.cjs');
@@ -51,24 +53,27 @@ function yukle(elements, rules) {
   delete require.cache[yol];
   const mod = require('../elements.cjs');
   delete require.cache[yol];
-  if (onceki) require.cache[dbYol] = onceki;
-  else delete require.cache[dbYol];
+  if (onceki) {
+    require.cache[dbYol] = onceki;
+  } else {
+    delete require.cache[dbYol];
+  }
   return { mod, yazilan };
 }
 
 const CRYPTO = [
   { element_key: 'navgroup:cryptohub', parent_key: null, metadata: null },
-  { element_key: 'CryptoHub', parent_key: 'navgroup:cryptohub', metadata: '{"strict":true}' },
+  { element_key: 'CryptoHub', parent_key: 'navgroup:cryptohub', metadata: '{"strict":true}' }
 ];
 
 test('SY1 ata kisi kurali SIKI cocuga da yazilir (uretimdeki 403)', async () => {
   const { mod, yazilan } = yukle([...CRYPTO], []);
   const etkilenen = await mod.propagateToStrictDescendants('navgroup:cryptohub', [
-    { principalType: 'email', principalId: 'ornekkisi@ornekbanka.invalid', allow: true },
+    { principalType: 'email', principalId: 'ornekkisi@ornekbanka.invalid', allow: true }
   ]);
   assert.deepEqual(etkilenen, ['CryptoHub']);
   assert.deepEqual(yazilan, [
-    { key: 'CryptoHub', type: 'email', id: 'ornekkisi@ornekbanka.invalid' },
+    { key: 'CryptoHub', type: 'email', id: 'ornekkisi@ornekbanka.invalid' }
   ]);
 });
 
@@ -76,12 +81,12 @@ test('SY2 SIKI OLMAYAN cocuga YAZILMAZ (kaskad zaten yetiyor)', async () => {
   const { mod, yazilan } = yukle(
     [
       { element_key: 'navgroup:x', parent_key: null, metadata: null },
-      { element_key: 'SayfaX', parent_key: 'navgroup:x', metadata: null },
+      { element_key: 'SayfaX', parent_key: 'navgroup:x', metadata: null }
     ],
-    [],
+    []
   );
   const etkilenen = await mod.propagateToStrictDescendants('navgroup:x', [
-    { principalType: 'email', principalId: 'a@b.c', allow: true },
+    { principalType: 'email', principalId: 'a@b.c', allow: true }
   ]);
   assert.deepEqual(etkilenen, [], 'siki olmayan ogeye gereksiz kural yazilmis');
   assert.deepEqual(yazilan, []);
@@ -94,12 +99,12 @@ test('SY3 ZATEN VAR OLAN kural tekrar yazilmaz (idempotent)', async () => {
       {
         element_key: 'CryptoHub',
         principal_type: 'email',
-        principal_id: 'ornekkisi@ornekbanka.invalid',
-      },
-    ],
+        principal_id: 'ornekkisi@ornekbanka.invalid'
+      }
+    ]
   );
   const etkilenen = await mod.propagateToStrictDescendants('navgroup:cryptohub', [
-    { principalType: 'email', principalId: 'OrnekKisi@ornekbanka.invalid', allow: true },
+    { principalType: 'email', principalId: 'OrnekKisi@ornekbanka.invalid', allow: true }
   ]);
   assert.deepEqual(etkilenen, [], 'ayni kural ikinci kez yazilmis (buyuk/kucuk harf)');
   assert.deepEqual(yazilan, []);
@@ -110,7 +115,7 @@ test('SY4 allow=false YAYILMAZ (yalniz EKLER, silmez)', async () => {
   // yetkiyi sessizce iptal etmek, bu hatadan daha kotu bir surpriz olurdu.
   const { mod, yazilan } = yukle([...CRYPTO], []);
   const etkilenen = await mod.propagateToStrictDescendants('navgroup:cryptohub', [
-    { principalType: 'email', principalId: 'a@b.c', allow: false },
+    { principalType: 'email', principalId: 'a@b.c', allow: false }
   ]);
   assert.deepEqual(etkilenen, []);
   assert.deepEqual(yazilan, []);
@@ -120,7 +125,7 @@ test('SY5 uc yayilimi CAGIRIYOR ve sonucu BILDIRIYOR; CryptoHub hala siki', () =
   assert.match(
     ROUTES,
     /propagateToStrictDescendants\(req\.params\.key, rules\)/,
-    'kural ucu yayilimi cagirmiyor - ataya yazilan kural siki cocukta ISE YARAMAZ',
+    'kural ucu yayilimi cagirmiyor - ataya yazilan kural siki cocukta ISE YARAMAZ'
   );
   assert.match(ROUTES, /strictChildren/, 'hangi siki cocuklara yazildigi bildirilmiyor');
   // 2026-10-01: sikilik KALDIRILDI (kullanici: "adminlerin yetkisi gitti bu sefer").
@@ -131,7 +136,7 @@ test('SY5 uc yayilimi CAGIRIYOR ve sonucu BILDIRIYOR; CryptoHub hala siki', () =
   const blok = SEED.slice(i, i + 900);
   assert.ok(
     !/metadata: \{ strict: true \}/.test(blok),
-    'CryptoHub yeniden SIKI yapilmis - yoneticiler kapida kalir (2026-10-01 karari)',
+    'CryptoHub yeniden SIKI yapilmis - yoneticiler kapida kalir (2026-10-01 karari)'
   );
   assert.match(blok, /roles: \['Admin'\]/, 'sayfa normal kullaniciya acilmis olabilir');
 });
@@ -149,11 +154,11 @@ test('AM1 decide(): Admin SIKI ogede de gecer', () => {
   assert.match(
     VIS,
     esnek(/if \(role === 'Admin'\) \{ not\('admin muafiyeti'\); return true; \}/),
-    'admin muafiyeti hala sikilige bagli - yoneticiler kapida kalir',
+    'admin muafiyeti hala sikilige bagli - yoneticiler kapida kalir'
   );
   assert.ok(
     !/role === 'Admin' && !strict/.test(VIS),
-    "eski kosul geri gelmis (role === 'Admin' && !strict)",
+    "eski kosul geri gelmis (role === 'Admin' && !strict)"
   );
 });
 
@@ -161,7 +166,7 @@ test('AM2 strict NON-ADMIN icin hala baglayici (yalniz istedigin kisiler korunuy
   assert.match(
     VIS,
     esnek(/if \(strict\) \{ not\('SIKI oge ve eslesen kural YOK -> kapali'\); return false; \}/),
-    'strict tamamen islevsiz kalmis - "yalniz istedigim kisiler" kurali kaybolur',
+    'strict tamamen islevsiz kalmis - "yalniz istedigim kisiler" kurali kaybolur'
   );
 });
 

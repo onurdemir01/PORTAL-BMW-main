@@ -26,13 +26,13 @@ export async function safeJson(res: Response): Promise<any> {
       throw Object.assign(
         new Error(
           'Portal şu an yeniden başlatılıyor ya da geçici olarak yanıt vermiyor ' +
-            `(HTTP ${res.status}). Birkaç saniye sonra tekrar deneyin; sürerse yöneticiye bildirin.`,
+            `(HTTP ${res.status}). Birkaç saniye sonra tekrar deneyin; sürerse yöneticiye bildirin.`
         ),
         // `gatewayUnavailable`: cagiran tarafin "bu gecici, yeniden dene" ile
         // "bu kalici, dur" ayrimini yapabilmesi icin. `bodyPreview` kullaniciya
         // GOSTERILMEZ ama konsol/teshis icin hatada durur — govdeyi mesajdan
         // cikarmak teshis ipucunu tamamen yok etmemeli.
-        { status: res.status, gatewayUnavailable: true, bodyPreview: text.slice(0, 150) },
+        { status: res.status, gatewayUnavailable: true, bodyPreview: text.slice(0, 150) }
       );
     }
     // 5xx + TAM HTML BELGESI (uretim 2026-11-14, Toplu Restart 33 JVM): kurumsal nginx
@@ -45,9 +45,9 @@ export async function safeJson(res: Response): Promise<any> {
       throw Object.assign(
         new Error(
           `Sunucu isteği işlerken hata verdi (HTTP ${res.status}); ağ geçidi asıl hata mesajını bir HTML sayfasıyla değiştirdi. ` +
-            'İşlem kısmen yapılmış olabilir — yeniden göndermeden önce ekranı yenileyip durumu kontrol edin; sürerse yöneticiye bildirin.',
+            'İşlem kısmen yapılmış olabilir — yeniden göndermeden önce ekranı yenileyip durumu kontrol edin; sürerse yöneticiye bildirin.'
         ),
-        { status: res.status, htmlGovde: true, bodyPreview: text.slice(0, 150) },
+        { status: res.status, htmlGovde: true, bodyPreview: text.slice(0, 150) }
       );
     }
     // DIGER DURUMLARDA ONIZLEME KALIR — bu fonksiyonun var olus sebebi o:
@@ -56,9 +56,9 @@ export async function safeJson(res: Response): Promise<any> {
     throw Object.assign(
       new Error(
         `Sunucu beklenmeyen bir yanıt döndü (HTTP ${res.status}) — lütfen tekrar deneyin veya yöneticiye bildirin.` +
-          (text ? ` [${text.slice(0, 150).replace(/\s+/g, ' ')}]` : ''),
+          (text ? ` [${text.slice(0, 150).replace(/\s+/g, ' ')}]` : '')
       ),
-      { status: res.status },
+      { status: res.status }
     );
   }
   // OK OLMAYAN JSON yanitlari da status tasimali — or. 401/403 `res.json()` basarili
@@ -89,7 +89,7 @@ export async function safeJson(res: Response): Promise<any> {
         status: asil,
         nginxRed: true,
         ...(typeof b.code === 'string' ? { code: b.code } : {}),
-        ...(typeof b.blocked === 'string' ? { blocked: b.blocked } : {}),
+        ...(typeof b.blocked === 'string' ? { blocked: b.blocked } : {})
       });
     }
     return Object.assign(body, { _httpStatus: res.status });
@@ -126,7 +126,7 @@ export async function okJson<T = any>(res: Response): Promise<T> {
     throw Object.assign(new Error(mesaj), {
       // 5xx'ten çevrilmiş redde (409 / 424) asıl kod `upstreamStatus`ta.
       status: Number(b.upstreamStatus) || res.status,
-      ...(typeof b.code === 'string' ? { code: b.code } : {}),
+      ...(typeof b.code === 'string' ? { code: b.code } : {})
     }) as ApiError;
   }
   return body as T;

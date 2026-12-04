@@ -12,7 +12,7 @@ const {
   requireVisiblePrefix,
   writeVisibility,
   readVisibility,
-  DEFAULT_VISIBILITY,
+  DEFAULT_VISIBILITY
 } = require('../visibility.cjs');
 
 function mockRes() {
@@ -33,7 +33,7 @@ function mockRes() {
     json(b) {
       this.body = b;
       return this;
-    },
+    }
   };
 }
 
@@ -47,7 +47,7 @@ test('disabled element herkese kapalı — admin dahil (global kill-switch)', ()
 
 test('enabled element: admin her zaman görür (kurallardan bağımsız)', () => {
   const idx = buildRuleIndex([
-    { element_key: 'page:x', principal_type: 'role', principal_id: 'Admin', allow: 0 },
+    { element_key: 'page:x', principal_type: 'role', principal_id: 'Admin', allow: 0 }
   ]);
   assert.equal(decide(EL(), idx, 'Admin', 'jdoe'), true);
 });
@@ -55,7 +55,7 @@ test('enabled element: admin her zaman görür (kurallardan bağımsız)', () =>
 test('user kuralı role kuralını EZER (user deny > role allow)', () => {
   const idx = buildRuleIndex([
     { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 1 },
-    { element_key: 'page:x', principal_type: 'user', principal_id: 'jdoe', allow: 0 },
+    { element_key: 'page:x', principal_type: 'user', principal_id: 'jdoe', allow: 0 }
   ]);
   assert.equal(decide(EL(), idx, 'User', 'jdoe'), false);
 });
@@ -63,17 +63,17 @@ test('user kuralı role kuralını EZER (user deny > role allow)', () => {
 test('user allow, role deny → user allow kazanır', () => {
   const idx = buildRuleIndex([
     { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 0 },
-    { element_key: 'page:x', principal_type: 'user', principal_id: 'jdoe', allow: 1 },
+    { element_key: 'page:x', principal_type: 'user', principal_id: 'jdoe', allow: 1 }
   ]);
   assert.equal(decide(EL(), idx, 'User', 'jdoe'), true);
 });
 
 test('yalnızca role kuralı: allow → görünür, deny → gizli', () => {
   const allow = buildRuleIndex([
-    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 1 },
+    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 1 }
   ]);
   const deny = buildRuleIndex([
-    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 0 },
+    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 0 }
   ]);
   assert.equal(decide(EL({ default_visible: 0 }), allow, 'User', 'jdoe'), true);
   assert.equal(decide(EL({ default_visible: 1 }), deny, 'User', 'jdoe'), false);
@@ -87,7 +87,7 @@ test('hiç kural yoksa default_visible geçerli', () => {
 
 test('principal_id eşleşmesi büyük/küçük harf duyarsız', () => {
   const idx = buildRuleIndex([
-    { element_key: 'page:x', principal_type: 'user', principal_id: 'JDoe', allow: 0 },
+    { element_key: 'page:x', principal_type: 'user', principal_id: 'JDoe', allow: 0 }
   ]);
   // decide username'i lowercase bekler (resolveVisibility oyle gecirir)
   assert.equal(decide(EL(), idx, 'User', 'jdoe'), false);
@@ -96,16 +96,16 @@ test('principal_id eşleşmesi büyük/küçük harf duyarsız', () => {
 test('email kurali group/role kurallarini ezer (vis-email-rule mutasyon oldurucu)', () => {
   const denyOverGroup = buildRuleIndex([
     { element_key: 'page:x', principal_type: 'group', principal_id: 'grp_ops', allow: 1 },
-    { element_key: 'page:x', principal_type: 'email', principal_id: 'jdoe@bank.tr', allow: 0 },
+    { element_key: 'page:x', principal_type: 'email', principal_id: 'jdoe@bank.tr', allow: 0 }
   ]);
   assert.equal(
     decide(EL(), denyOverGroup, 'User', 'jdoe', new Set(['grp_ops']), 'jdoe@bank.tr'),
-    false,
+    false
   );
 
   const allowOverRole = buildRuleIndex([
     { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 0 },
-    { element_key: 'page:x', principal_type: 'email', principal_id: 'jdoe@bank.tr', allow: 1 },
+    { element_key: 'page:x', principal_type: 'email', principal_id: 'jdoe@bank.tr', allow: 1 }
   ]);
   assert.equal(decide(EL(), allowOverRole, 'User', 'jdoe', new Set(), 'jdoe@bank.tr'), true);
 });
@@ -114,13 +114,13 @@ test('group kurallari birden fazla grupta allow onceligini korur (vis-group-brea
   const mixed = buildRuleIndex([
     { element_key: 'page:x', principal_type: 'group', principal_id: 'grp_a', allow: 0 },
     { element_key: 'page:x', principal_type: 'group', principal_id: 'grp_b', allow: 1 },
-    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 0 },
+    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 0 }
   ]);
   assert.equal(decide(EL(), mixed, 'User', 'jdoe', new Set(['grp_a', 'grp_b'])), true);
 
   const onlyDeny = buildRuleIndex([
     { element_key: 'page:x', principal_type: 'group', principal_id: 'grp_a', allow: 0 },
-    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 1 },
+    { element_key: 'page:x', principal_type: 'role', principal_id: 'User', allow: 1 }
   ]);
   assert.equal(decide(EL(), onlyDeny, 'User', 'jdoe', new Set(['grp_a'])), false);
 });
@@ -159,7 +159,9 @@ test('writeVisibility(): bir sayfanin yazimi basarisiz olsa da digerleri yazilir
   const written = [];
   t.mock.method(db, 'query', async (sql, params) => {
     if (/^UPDATE/.test(sql)) {
-      if (params[1] === 'Ansible') throw new Error('simüle DB hatası');
+      if (params[1] === 'Ansible') {
+        throw new Error('simüle DB hatası');
+      }
       written.push(params[1]);
       return { rowCount: 1 };
     }
@@ -168,14 +170,14 @@ test('writeVisibility(): bir sayfanin yazimi basarisiz olsa da digerleri yazilir
   const result = await writeVisibility({
     Dashboard: ['Admin', 'User'],
     Ansible: ['Admin'],
-    LogX: ['Admin', 'User'],
+    LogX: ['Admin', 'User']
   });
   assert.equal(result.ok, false);
   assert.deepEqual(result.failed, ['Ansible']);
   assert.deepEqual(
     written,
     ['Dashboard', 'LogX'],
-    'basarisiz sayfa disindaki yazimlar etkilenmemeli',
+    'basarisiz sayfa disindaki yazimlar etkilenmemeli'
   );
 });
 

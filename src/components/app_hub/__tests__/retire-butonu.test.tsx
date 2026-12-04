@@ -11,11 +11,11 @@ import AppHubPage from '@/components/app_hub/AppHubPage';
 
 const kimlik = vi.hoisted(() => ({ role: 'Admin' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: kimlik.role }, canViewPage: () => true }),
+  useAuth: () => ({ user: { username: 'onur', role: kimlik.role }, canViewPage: () => true })
 }));
 const api = vi.hoisted(() => ({ detay: vi.fn(), config: vi.fn() }));
 vi.mock('@/api/appHubApi', () => ({
-  appHubApi: { detay: api.detay, ara: vi.fn().mockResolvedValue({ sonuclar: [] }) },
+  appHubApi: { detay: api.detay, ara: vi.fn().mockResolvedValue({ sonuclar: [] }) }
 }));
 vi.mock('@/api/retirementApi', () => ({ retirementApi: { config: api.config } }));
 const pencere = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }));
@@ -29,7 +29,7 @@ vi.mock('@/components/server_hub/RetirementTab', () => ({
         </button>
       </div>
     );
-  },
+  }
 }));
 vi.mock('@/components/app_hub/JbossGorunum', () => ({ default: () => null }));
 vi.mock('@/components/app_hub/WasGorunum', () => ({ default: () => null }));
@@ -43,7 +43,7 @@ const jboss = {
   ozet: {},
   sunucular: [],
   webSunuculari: [],
-  kaynaklar: {},
+  kaynaklar: {}
 };
 
 function ac(tip: string) {

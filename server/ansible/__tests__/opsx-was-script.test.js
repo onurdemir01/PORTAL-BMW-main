@@ -37,6 +37,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { BASH, BASH_SURUM, posixYol } = require('./fixtures/kabuk.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const WSADMIN_PAROLA = sahteSir('gizli');
 
 const DIR =
   process.env.OPSX_WAS_DIR || path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'opsx_was');
@@ -50,13 +52,16 @@ const TIMEOUT_VAR =
 // uretimi temsil etmez: orada kirmizi, betigin degil kabugun sucu olurdu.
 const KABUK_VAR = TIMEOUT_VAR && BASH_SURUM >= 4;
 const SKIP = (() => {
-  if (KABUK_VAR) return false;
-  if (!TIMEOUT_VAR)
+  if (KABUK_VAR) {
+    return false;
+  }
+  if (!TIMEOUT_VAR) {
     return 'bash/timeout bulunamadi (Git Bash gerekir) - WAS betik davranis bekcileri KOSMADI';
+  }
   return `bash ${BASH_SURUM} bulundu, betik bash 4+ ister (uretim RHEL 8/9: 4.4 / 5.1) - WAS betik davranis bekcileri KOSMADI. macOS: brew install bash`;
 })();
 
-const SOAP_GIZLI = 'KzosKw0gizliSOAP';
+const SOAP_GIZLI = sahteSir('KzosKw');
 const SOAP_KULLANICI = 'srv_gizli_kullanici';
 
 const LIB = [
@@ -80,7 +85,7 @@ const LIB = [
   '}',
   'kill_triple() { local p; for p in $(pids_of "$1" "$2" "$3"); do kill -9 "$p" 2>/dev/null; rm -f "$FAKE/procs/$p"; done; }',
   'mode_of() { M=""; [ -f "$FAKE/$1" ] && read -r M < "$FAKE/$1"; return 0; }',
-  '',
+  ''
 ].join('\n');
 
 const PS = [
@@ -101,13 +106,13 @@ const PS = [
   '  kill -0 "$p" 2>/dev/null && printf \'%s %s\\n\' "$p" "$rest"',
   'done',
   'exit 0',
-  '',
+  ''
 ].join('\n');
 
 const ID = [
   '#!/bin/bash',
   'case "${1:-}" in -un|-nu) echo "${FAKE_USER:-was}" ;; -u) echo 1001 ;; *) echo "uid=1001(${FAKE_USER:-was})" ;; esac',
-  '',
+  ''
 ].join('\n');
 
 function serverStatus(cell, node, pdir) {
@@ -140,7 +145,7 @@ function serverStatus(cell, node, pdir) {
     '  echo "ADMU0509I: The Application Server \\"$s\\" cannot be reached. It appears to be stopped."',
     'fi',
     'exit 0',
-    '',
+    ''
   ].join('\n');
 }
 
@@ -153,7 +158,7 @@ function stopServer(cell, node) {
     'echo "$*" >> "$FAKE/log.stop"',
     'mode_of stop_mode',
     'case "$M" in',
-    '  fail) echo "ADMU3060E: Timed out waiting for server shutdown. wsadmin -password gizli123"; exit 246 ;;',
+    `  fail) echo "ADMU3060E: Timed out waiting for server shutdown. wsadmin -password ${WSADMIN_PAROLA}"; exit 246 ;;`,
     '  hang) sleep 30 & echo "$!" >> "$FAKE/hang.pids"; wait; exit 0 ;;',
     '  red) echo "ADMU0111E: Program exiting with error: javax.management.JMRuntimeException: ADMN0022E: Access is denied for the stop operation on Server MBean"; exit 255 ;;',
     '  rc126) echo "bash: stopServer.sh: Permission denied"; exit 126 ;;',
@@ -161,7 +166,7 @@ function stopServer(cell, node) {
     '  respawn) kill_triple "$C" "$N" "$s"; echo "1 $C $N $s" > "$FAKE/respawn/$s"; echo "ADMU4000I: Server $s stop completed."; exit 0 ;;',
     '  *) kill_triple "$C" "$N" "$s"; echo "ADMU4000I: Server $s stop completed."; exit 0 ;;',
     'esac',
-    '',
+    ''
   ].join('\n');
 }
 
@@ -176,14 +181,14 @@ function startServer(cell, node) {
     'p="$(spawn "$C" "$N" "$s")"',
     'echo "ADMU3000I: Server $s open for e-business; process id is $p"',
     'exit 0',
-    '',
+    ''
   ].join('\n');
 }
 
 function serverindex(sunucular) {
   const s = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<serverindex:ServerIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmi:id="ServerIndex_1" hostName="orwast01">',
+    '<serverindex:ServerIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmi:id="ServerIndex_1" hostName="orwast01">'
   ];
   sunucular.forEach(([ad, tur], i) => {
     s.push(
@@ -191,7 +196,7 @@ function serverindex(sunucular) {
         ? `  <serverEntries xmi:id="ServerEntry_${i}"\n      serverDisplayName="${ad}" serverName="${ad}"\n      serverType="${tur}">`
         : `  <serverEntries xmi:id="ServerEntry_${i}" serverDisplayName="${ad}" serverName="${ad}" serverType="${tur}">`,
       `    <specialEndpoints xmi:id="NamedEndPoint_${i}" endPointName="BOOTSTRAP_ADDRESS"/>`,
-      '  </serverEntries>',
+      '  </serverEntries>'
     );
   });
   s.push('</serverindex:ServerIndex>', '');
@@ -208,8 +213,9 @@ class Dunya {
   constructor({ soap = 'var', sunucular } = {}) {
     this.w = fs.mkdtempSync(path.join(os.tmpdir(), 'opsx-was-'));
     this.fake = path.join(this.w, 'fake');
-    for (const d of ['bin', 'procs', 'respawn', 'unresp'])
+    for (const d of ['bin', 'procs', 'respawn', 'unresp']) {
       fs.mkdirSync(path.join(this.fake, d), { recursive: true });
+    }
     yaz(path.join(this.fake, 'pids.all'), '');
     yaz(path.join(this.fake, 'lib.sh'), LIB);
     yaz(path.join(this.fake, 'bin', 'ps'), PS, 0o755);
@@ -220,7 +226,7 @@ class Dunya {
     yaz(
       path.join(p, 'bin', 'setupCmdLine.sh'),
       `#!/bin/sh\nWAS_HOME=/usr/WebSphere/AppServer\nWAS_CELL=C1\nexport WAS_CELL\nWAS_NODE=N1\nexport WAS_NODE\n`,
-      0o755,
+      0o755
     );
     yaz(path.join(p, 'bin', 'serverStatus.sh'), serverStatus('C1', 'N1', pp), 0o755);
     yaz(path.join(p, 'bin', 'stopServer.sh'), stopServer('C1', 'N1'), 0o755);
@@ -231,20 +237,20 @@ class Dunya {
         sunucular || [
           ['nodeagent', 'NODE_AGENT'],
           ['app1', 'APPLICATION_SERVER'],
-          ['app10', 'APPLICATION_SERVER'],
-        ],
-      ),
+          ['app10', 'APPLICATION_SERVER']
+        ]
+      )
     );
     yaz(
       path.join(p, 'config', 'cells', 'C1', 'clusters', 'CL1', 'cluster.xml'),
       '<topology.cluster:ServerCluster xmi:version="2.0" name="CL1">\n' +
         '  <members xmi:id="ClusterMember_1" memberName="app1" nodeName="N1" weight="2"/>\n' +
-        '</topology.cluster:ServerCluster>\n',
+        '</topology.cluster:ServerCluster>\n'
     );
     yaz(
       path.join(p, 'properties', 'soap.client.props'),
       `com.ibm.SOAP.securityEnabled=true\ncom.ibm.SOAP.loginUserid=${soap === 'var' ? SOAP_KULLANICI : ''}\n` +
-        `com.ibm.SOAP.loginPassword={xor}${SOAP_GIZLI}\n`,
+        `com.ibm.SOAP.loginPassword={xor}${SOAP_GIZLI}\n`
     );
   }
 
@@ -260,9 +266,10 @@ class Dunya {
       'CONSENT',
       'CONFIRM',
       'SERVER_FILTER',
-      'FAKE_USER',
-    ])
+      'FAKE_USER'
+    ]) {
       delete e[k];
+    }
     return {
       ...e,
       FAKE: posixYol(this.fake),
@@ -277,7 +284,7 @@ class Dunya {
       START_TIMEOUT: '5',
       CMD_GRACE: '2',
       KILL_AFTER: '1',
-      ...ek,
+      ...ek
     };
   }
 
@@ -291,8 +298,8 @@ class Dunya {
       ['-c', '. "$FAKE/lib.sh"; spawn "$1" "$2" "$3"', 'x', cell, node, server],
       {
         encoding: 'utf8',
-        env: this.env(),
-      },
+        env: this.env()
+      }
     );
     const pid = (r.stdout || '').trim();
     assert.match(pid, /^\d+$/, `kukla surec baslatilamadi: ${r.stderr}`);
@@ -312,12 +319,13 @@ class Dunya {
   }
 
   kos(ortam) {
-    for (const ad of ['status', 'stop', 'start', 'ps'])
+    for (const ad of ['status', 'stop', 'start', 'ps']) {
       fs.rmSync(path.join(this.fake, `log.${ad}`), { force: true });
+    }
     const r = spawnSync(BASH, ['-c', 'export PATH="$FAKEBIN:$PATH"; exec bash "$SH"'], {
       encoding: 'utf8',
       env: this.env(ortam),
-      timeout: 300000,
+      timeout: 300000
     });
     return sonuc(r);
   }
@@ -333,16 +341,17 @@ class Dunya {
       BASH,
       [
         '-c',
-        'export PATH="$FAKEBIN:$PATH"; timeout -k 3 300 bash "$SH" & t=$!; echo "$t" > "$FAKE/outer.pid"; wait "$t"',
+        'export PATH="$FAKEBIN:$PATH"; timeout -k 3 300 bash "$SH" & t=$!; echo "$t" > "$FAKE/outer.pid"; wait "$t"'
       ],
-      { env: e },
+      { env: e }
     );
     let stdout = '';
     p.stdout.on('data', (c) => (stdout += c));
     const bitti = new Promise((r) => p.on('close', r));
     const son = Date.now() + 120000;
-    while (Date.now() < son && this.hangPids().length === 0 && p.exitCode === null)
+    while (Date.now() < son && this.hangPids().length === 0 && p.exitCode === null) {
       await new Promise((r) => setTimeout(r, 300));
+    }
     const t0 = Date.now();
     spawnSync(BASH, ['-c', 'kill -TERM "$(cat "$FAKE/outer.pid")"'], { env: e });
     await Promise.race([bitti, new Promise((r) => setTimeout(r, 120000))]);
@@ -365,11 +374,11 @@ class Dunya {
         BASH,
         [
           '-c',
-          'for p in $(cat "$FAKE/pids.all" "$FAKE/hang.pids" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done; true',
+          'for p in $(cat "$FAKE/pids.all" "$FAKE/hang.pids" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done; true'
         ],
         {
-          env: this.env(),
-        },
+          env: this.env()
+        }
       );
     } finally {
       fs.rmSync(this.w, { recursive: true, force: true });
@@ -384,7 +393,9 @@ function sonuc(r) {
   const R = rr[rr.length - 1] || [];
   const dl = lines.filter((l) => l.startsWith('DISCOVER\t'));
   let disc = null;
-  if (dl.length) disc = JSON.parse(dl[dl.length - 1].slice('DISCOVER\t'.length));
+  if (dl.length) {
+    disc = JSON.parse(dl[dl.length - 1].slice('DISCOVER\t'.length));
+  }
   const s = {
     rc: r.status,
     out,
@@ -397,33 +408,39 @@ function sonuc(r) {
     steps: lines.filter((l) => l.startsWith('STEP\t')).map((l) => l.split('\t')),
     disc,
     sunucu(ad) {
-      for (const p of disc?.profiles || [])
-        for (const x of p.servers || []) if (x.server === ad) return x;
+      for (const p of disc?.profiles || []) {
+        for (const x of p.servers || []) {
+          if (x.server === ad) {
+            return x;
+          }
+        }
+      }
       return null;
     },
     step(ad) {
       return this.steps.filter((x) => x[1] === ad);
-    },
+    }
   };
   // Ortak degismezler.
   assert.ok(
     (lines[lines.length - 1] || '').startsWith('RESULT\t'),
-    `son satir RESULT degil:\n${out}\n${s.err}`,
+    `son satir RESULT degil:\n${out}\n${s.err}`
   );
   assert.equal(R.length, 6, `RESULT 6 alan degil: ${R}`);
   const rc = { OK: 0, SKIP: 0, FAIL: 1, OLCULEMEDI: 3 }[s.status];
   assert.equal(s.rc, rc, `rc ${s.rc} RESULT ${s.status} ile tutarsiz`);
-  for (const g of [SOAP_GIZLI, SOAP_KULLANICI, 'gizli123']) {
+  for (const g of [SOAP_GIZLI, SOAP_KULLANICI, WSADMIN_PAROLA]) {
     assert.ok(!out.includes(g) && !s.err.includes(g), `ciktida gizli deger: ${g}`);
   }
   // STEP durumu = adimin HEDEFINE ulasip ulasmadigi: OK dogrulama adimi hedef durumu bildirir.
   for (const [ad, hedef] of [
     ['stop_dogrulama', 'STOPPED:'],
-    ['start_dogrulama', 'RUNNING:'],
+    ['start_dogrulama', 'RUNNING:']
   ]) {
     for (const st of s.step(ad)) {
-      if (st[2] === 'OK')
+      if (st[2] === 'OK') {
         assert.ok(st[3].startsWith(hedef), `${ad} OK ama hedef durum degil: ${st[3]}`);
+      }
     }
   }
   return s;
@@ -438,7 +455,7 @@ const islem = (op, ek = {}) => ({
   SERVER: 'app1',
   CONSENT: 'true',
   CONFIRM: 'app1',
-  ...ek,
+  ...ek
 });
 
 function dunyada(sec, fn) {
@@ -469,7 +486,7 @@ test(
       assert.equal(
         a1?.state,
         'OLCULEMEDI',
-        `SECJ + ADMU0509I STOPPED sayildi: ${JSON.stringify(a1)}`,
+        `SECJ + ADMU0509I STOPPED sayildi: ${JSON.stringify(a1)}`
       );
       assert.equal(a1?.ss, '?');
       const s = d.kos(islem('start'));
@@ -479,8 +496,9 @@ test(
     dunyada({ soap: 'yok' }, (d) => {
       const k = d.kos({ MODE: 'discover' });
       assert.ok(k.disc.profiles[0].servers.length > 0);
-      for (const x of k.disc.profiles[0].servers)
+      for (const x of k.disc.profiles[0].servers) {
         assert.equal(x.state, 'OLCULEMEDI', JSON.stringify(x));
+      }
       assert.equal(k.disc.profiles[0].kimlik, 'yok');
       assert.deepEqual(d.log('status'), [], 'kimlik yokken serverStatus kostu');
       const s = d.kos(islem('stop'));
@@ -488,7 +506,7 @@ test(
       assert.equal(s.before, '-');
       assert.deepEqual(d.log('stop'), [], 'kimlik yokken stopServer kostu');
     });
-  },
+  }
 );
 
 test('S2 app1 / app10 karismaz (uclu TAM eslesme)', { skip: SKIP }, () => {
@@ -499,7 +517,7 @@ test('S2 app1 / app10 karismaz (uclu TAM eslesme)', { skip: SKIP }, () => {
     assert.equal(
       k.sunucu('app1')?.state,
       'STOPPED',
-      `app10/baska node app1 sayildi: ${JSON.stringify(k.sunucu('app1'))}`,
+      `app10/baska node app1 sayildi: ${JSON.stringify(k.sunucu('app1'))}`
     );
     assert.equal(k.sunucu('app1')?.pids, 0);
     assert.equal(k.sunucu('app10')?.state, 'RUNNING');
@@ -549,7 +567,7 @@ test('S5 id -un != was -> FAIL, hicbir WAS komutu kosmaz', { skip: SKIP }, () =>
     assert.deepEqual(
       [...d.log('status'), ...d.log('stop'), ...d.log('ps')],
       [],
-      'was disi kullanici ile olcum/komut',
+      'was disi kullanici ile olcum/komut'
     );
   });
 });
@@ -585,7 +603,7 @@ test(
       assert.ok(d.canli(p1), 'iki PID eslesirken kill -9 yapildi');
       assert.deepEqual(d.log('start'), [], 'iki PID iken start kostu');
     });
-  },
+  }
 );
 
 test(
@@ -594,7 +612,7 @@ test(
   () => {
     for (const [mod, kod] of [
       ['red', 'ADMN0022E'],
-      ['rc126', 'rc 126'],
+      ['rc126', 'rc 126']
     ]) {
       dunyada({}, (d) => {
         const p1 = d.surec('C1', 'N1', 'app1');
@@ -603,7 +621,7 @@ test(
         assert.deepEqual(
           [r.status, r.before, r.after],
           ['FAIL', 'RUNNING', 'RUNNING'],
-          `${mod}: ${r.msg}`,
+          `${mod}: ${r.msg}`
         );
         assert.match(r.msg, /kill -9 YAPILMADI/);
         assert.ok(r.msg.includes(kod), `${mod}: gercek sebep yok: ${r.msg}`);
@@ -613,7 +631,7 @@ test(
         assert.equal(
           r.step('stop_dogrulama')[0]?.[2],
           'FAIL',
-          'hedefe ulasmayan stop_dogrulama FAIL degil',
+          'hedefe ulasmayan stop_dogrulama FAIL degil'
         );
       });
     }
@@ -628,7 +646,7 @@ test(
       assert.ok(!d.canli(p1), 'ASKIDA JVM oldurulmedi');
       assert.match(r.msg, /kill -9/, 'OK sonucu kill -9 yapildigini soylemiyor');
     });
-  },
+  }
 );
 
 test(
@@ -637,13 +655,15 @@ test(
   () => {
     const adlar = ['AuthorizationWS', 'PasswordReset', 'DeniedPartyScreening', 'ExceptionMonitor'];
     dunyada({ sunucular: adlar.map((a) => [a, 'APPLICATION_SERVER']) }, (d) => {
-      for (const a of adlar) d.surec('C1', 'N1', a);
+      for (const a of adlar) {
+        d.surec('C1', 'N1', a);
+      }
       const k = d.kos({ MODE: 'discover' });
       for (const a of adlar) {
         assert.deepEqual(
           [k.sunucu(a)?.state, k.sunucu(a)?.ss],
           ['RUNNING', 'UP'],
-          `${a} kendi adi yuzunden: ${JSON.stringify(k.sunucu(a))}`,
+          `${a} kendi adi yuzunden: ${JSON.stringify(k.sunucu(a))}`
         );
       }
     });
@@ -651,15 +671,16 @@ test(
       {
         sunucular: [
           ['J', 'APPLICATION_SERVER'],
-          ['SECJ0305I', 'APPLICATION_SERVER'],
-        ],
+          ['SECJ0305I', 'APPLICATION_SERVER']
+        ]
       },
       (d) => {
         d.ayar('ss_mode', 'auth');
         const k = d.kos({ MODE: 'discover' });
-        for (const a of ['J', 'SECJ0305I'])
+        for (const a of ['J', 'SECJ0305I']) {
           assert.deepEqual([k.sunucu(a)?.state, k.sunucu(a)?.ss], ['OLCULEMEDI', '?'], a);
-      },
+        }
+      }
     );
     dunyada({}, (d) => {
       d.ayar('ss_mode', 'login');
@@ -667,10 +688,10 @@ test(
       assert.deepEqual(
         [k.sunucu('app10')?.state, k.sunucu('app10')?.ss],
         ['OLCULEMEDI', '?'],
-        'kodsuz kimlik hatasi olculmus sayildi',
+        'kodsuz kimlik hatasi olculmus sayildi'
       );
     });
-  },
+  }
 );
 
 test(
@@ -682,12 +703,14 @@ test(
       const k = d.kos({ MODE: 'discover', DISC_DEADLINE_S: '0' });
       const sv = k.disc.profiles[0].servers;
       assert.equal(sv.length, 2);
-      for (const x of sv) assert.deepEqual([x.state, x.ss], ['OLCULEMEDI', '?'], JSON.stringify(x));
+      for (const x of sv) {
+        assert.deepEqual([x.state, x.ss], ['OLCULEMEDI', '?'], JSON.stringify(x));
+      }
       assert.deepEqual(d.log('status'), [], 'butce asildiktan sonra serverStatus kostu');
       assert.match(k.msg, /2 JVM .*butce/, k.msg);
       assert.match(k.disc.reason, /butce/);
     });
-  },
+  }
 );
 
 test(
@@ -701,24 +724,25 @@ test(
       const r = await d.kosDisSinir(islem('stop', { STOP_TIMEOUT: '60', CMD_GRACE: '1' }));
       assert.ok(
         r.gecenMs < 10000,
-        `dis sinir sinyalinden sonra betik ${r.gecenMs} ms surdu (trap ertelendi)`,
+        `dis sinir sinyalinden sonra betik ${r.gecenMs} ms surdu (trap ertelendi)`
       );
       const satirlar = (r.stdout || '').replace(/\r/g, '').split('\n').filter(Boolean);
       const son = (satirlar[satirlar.length - 1] || '').split('\t');
       assert.deepEqual(
         son.slice(0, 5),
         ['RESULT', 'stop', 'OLCULEMEDI', 'RUNNING', 'OLCULEMEDI'],
-        `dis sinirda RESULT yok: ${r.stdout}`,
+        `dis sinirda RESULT yok: ${r.stdout}`
       );
       assert.match(son[5] || '', /sonlandirildi/);
       const pids = d.hangPids();
       assert.ok(pids.length > 0, 'sahte stopServer baslamadi');
       const bitis = Date.now() + 8000;
-      while (Date.now() < bitis && pids.some((p) => d.canli(p)))
+      while (Date.now() < bitis && pids.some((p) => d.canli(p))) {
         spawnSync(BASH, ['-c', 'sleep 0.5']);
+      }
       assert.ok(!pids.some((p) => d.canli(p)), `ic WAS komutu yetim kaldi: ${pids}`);
     } finally {
       d.temizle();
     }
-  },
+  }
 );

@@ -14,7 +14,9 @@ const db = () => require('../db/index.cjs');
 const SON = `son AS (SELECT host, MAX(kosu_id) AS kosu_id FROM ear_envanter_hostlari WHERE veri_var = 1 GROUP BY host)`;
 
 const jsonOku = (s) => {
-  if (s == null || s === '') return null;
+  if (s == null || s === '') {
+    return null;
+  }
   try {
     const v = JSON.parse(String(s));
     return v && typeof v === 'object' ? v : null;
@@ -23,11 +25,15 @@ const jsonOku = (s) => {
   }
 };
 const iso = (t) => {
-  if (t == null) return null;
+  if (t == null) {
+    return null;
+  }
   const d = (() => {
-    if (t instanceof Date) return t;
+    if (t instanceof Date) {
+      return t;
+    }
     return new Date(
-      String(t).replace(' ', 'T') + (/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(String(t)) ? '' : 'Z'),
+      String(t).replace(' ', 'T') + (/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(String(t)) ? '' : 'Z')
     );
   })();
   return Number.isFinite(d.getTime()) ? d.toISOString() : null;
@@ -44,19 +50,21 @@ async function earSonDurum() {
     const h = await db().query(
       `WITH ${SON}
        SELECT h.host, h.kosu_id, h.taranma_utc, h.durum, h.kok_girdileri, h.deployment_ozeti
-         FROM ear_envanter_hostlari h JOIN son ON son.host = h.host AND son.kosu_id = h.kosu_id`,
+         FROM ear_envanter_hostlari h JOIN son ON son.host = h.host AND son.kosu_id = h.kosu_id`
     );
     const u = await db().query(
       `WITH ${SON}
        SELECT u.host, u.kok, u.jboss, u.ad, u.durum, u.war_sayisi, u.xml_eslesme
-         FROM ear_envanter_uygulamalari u JOIN son ON son.host = u.host AND son.kosu_id = u.kosu_id`,
+         FROM ear_envanter_uygulamalari u JOIN son ON son.host = u.host AND son.kosu_id = u.kosu_id`
     );
     const hostlar = new Map();
     for (const r of h.rows || []) {
       const host = String(r.host || '')
         .trim()
         .toUpperCase();
-      if (!host) continue;
+      if (!host) {
+        continue;
+      }
       const kg = jsonOku(r.kok_girdileri);
       hostlar.set(host, {
         host,
@@ -74,16 +82,18 @@ async function earSonDurum() {
             ? { kesik: d.kesik === true, jvmler: d.jvmler }
             : null;
         })(),
-        uygulamalar: [],
+        uygulamalar: []
       });
     }
     for (const r of u.rows || []) {
       const x = hostlar.get(
         String(r.host || '')
           .trim()
-          .toUpperCase(),
+          .toUpperCase()
       );
-      if (!x) continue;
+      if (!x) {
+        continue;
+      }
       const xml = jsonOku(r.xml_eslesme);
       x.uygulamalar.push({
         kok: String(r.kok || ''),
@@ -93,7 +103,7 @@ async function earSonDurum() {
         warSayisi: r.war_sayisi == null ? null : Number(r.war_sayisi),
         xml,
         // Tarayici surum 4: JVM_YOK EAR'in dizin kullanimi (xml_eslesme.kullanim); null = olculmedi (eski tarama).
-        kullanim: xml?.kullanim && typeof xml.kullanim === 'object' ? xml.kullanim : null,
+        kullanim: xml?.kullanim && typeof xml.kullanim === 'object' ? xml.kullanim : null
       });
     }
     return { okunamadi: false, hostlar: [...hostlar.values()] };

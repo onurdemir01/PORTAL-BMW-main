@@ -59,7 +59,7 @@ const KUYRUK_DURUMLARI = Object.freeze([
   'DINLENME',
   'BITTI',
   'IPTAL',
-  'HATALI',
+  'HATALI'
 ]);
 const OGE_DURUMLARI = Object.freeze([
   'BEKLIYOR',
@@ -67,7 +67,7 @@ const OGE_DURUMLARI = Object.freeze([
   'BITTI',
   'ATLANDI',
   'HATALI',
-  'IPTAL',
+  'IPTAL'
 ]);
 const BEKLEME_VARSAYILAN_DK = 5;
 const BEKLEME_MIN_DK = 1;
@@ -125,9 +125,13 @@ function uyariTurleri(liste) {
   const out = [];
   const gorulen = new Set();
   for (const m of Array.isArray(liste) ? liste : []) {
-    if (typeof m !== 'string' || !m.trim()) continue;
+    if (typeof m !== 'string' || !m.trim()) {
+      continue;
+    }
     const kod = uyariTuru(m);
-    if (gorulen.has(kod)) continue;
+    if (gorulen.has(kod)) {
+      continue;
+    }
     gorulen.add(kod);
     out.push({ kod, ornek: m.slice(0, 500) });
   }
@@ -137,16 +141,17 @@ function uyariTurleri(liste) {
 /** Gece kosu kapisinin uyari karari: onaylanmamis TUR varsa 409 yeni_uyari (oge ATLANDI). */
 function uyariKarariOf(onaylananTurler) {
   const kodlar = (Array.isArray(onaylananTurler) ? onaylananTurler : []).map((t) =>
-    t && typeof t === 'object' ? t.kod : t,
+    t && typeof t === 'object' ? t.kod : t
   );
   return (uyarilar) => {
     const yeni = yeniTurler(uyarilar, kodlar);
-    if (yeni.length)
+    if (yeni.length) {
       throw hata(
         409,
         'yeni_uyari',
-        `yeni uyarı: ${yeni.map((t) => String(t.kod) + ' ' + t.ornek).join(' | ')}`.slice(0, 900),
+        `yeni uyarı: ${yeni.map((t) => String(t.kod) + ' ' + t.ornek).join(' | ')}`.slice(0, 900)
       );
+    }
   };
 }
 
@@ -159,33 +164,46 @@ function yeniTurler(liste, onayli) {
 // -- GOVDE DOGRULAMA (olusturma) -----------------------------------------------------------
 
 function tamSayi(v) {
-  if (typeof v === 'number' && Number.isInteger(v)) return v;
-  if (typeof v === 'string' && /^\s*-?\d+\s*$/.test(v)) return Number(v);
+  if (typeof v === 'number' && Number.isInteger(v)) {
+    return v;
+  }
+  if (typeof v === 'string' && /^\s*-?\d+\s*$/.test(v)) {
+    return Number(v);
+  }
   return null;
 }
 
 function zaman(v, ad) {
-  if (v === undefined || v === null || v === '') return null;
-  if (typeof v !== 'string') throw hata(400, 'gecersiz_istek', `${ad} ISO zaman olmalı.`);
+  if (v === undefined || v === null || v === '') {
+    return null;
+  }
+  if (typeof v !== 'string') {
+    throw hata(400, 'gecersiz_istek', `${ad} ISO zaman olmalı.`);
+  }
   const t = Date.parse(v);
-  if (!Number.isFinite(t)) throw hata(400, 'gecersiz_istek', `${ad} okunamadı.`);
+  if (!Number.isFinite(t)) {
+    throw hata(400, 'gecersiz_istek', `${ad} okunamadı.`);
+  }
   return new Date(t);
 }
 
 /** Oge etiketi kurallari (olusturma ve duzenleme ortak): kirpilmis, zorunlu, en cok ETIKET_MAX, kontrol karakteri yok. */
 function ogeEtiketi(v, onEk) {
   const etiket = typeof v === 'string' ? v.trim() : '';
-  if (!etiket)
+  if (!etiket) {
     throw hata(
       400,
       'gecersiz_istek',
-      `${onEk}etiket zorunlu (ne değiştirdiğinizi yazın, ör. "A3 brotli seviye 4").`,
+      `${onEk}etiket zorunlu (ne değiştirdiğinizi yazın, ör. "A3 brotli seviye 4").`
     );
-  if (Array.from(etiket).length > ETIKET_MAX)
+  }
+  if (Array.from(etiket).length > ETIKET_MAX) {
     throw hata(400, 'gecersiz_istek', `${onEk}etiket en çok ${ETIKET_MAX} karakter.`);
+  }
   // Kosu etiketi ve denetim kaydina yazilir: tekli kosunun etiket kapisi (dogrula.cjs KONTROL_KARAKTERI) ile ayni.
-  if (KONTROL_KARAKTERI.test(etiket))
+  if (KONTROL_KARAKTERI.test(etiket)) {
     throw hata(400, 'gecersiz_istek', `${onEk}etiket satır sonu / kontrol karakteri içeremez.`);
+  }
   return etiket;
 }
 
@@ -209,7 +227,7 @@ function kuyrukGovdesi(b, { simdiMs = Date.now() } = {}) {
       throw hata(
         400,
         'gecersiz_istek',
-        `Bekleme ${BEKLEME_MIN_DK}–${BEKLEME_MAX_DK} dk arasında bir tam sayı olmalı.`,
+        `Bekleme ${BEKLEME_MIN_DK}–${BEKLEME_MAX_DK} dk arasında bir tam sayı olmalı.`
       );
     }
   }
@@ -222,38 +240,45 @@ function kuyrukGovdesi(b, { simdiMs = Date.now() } = {}) {
     throw hata(
       400,
       'gecersiz_istek',
-      `Başlangıç şimdiden en çok ${BASLANGIC_MAX_SAAT} saat sonrası olabilir.`,
+      `Başlangıç şimdiden en çok ${BASLANGIC_MAX_SAAT} saat sonrası olabilir.`
     );
   }
   const enGecBitis = zaman(g.enGecBitis, 'En geç bitiş');
   if (enGecBitis) {
     const alt = Math.max(simdiMs, baslangic ? baslangic.getTime() : 0);
-    if (enGecBitis.getTime() <= alt)
+    if (enGecBitis.getTime() <= alt) {
       throw hata(400, 'gecersiz_istek', 'En geç bitiş başlangıçtan sonra olmalı.');
-    if (enGecBitis.getTime() > simdiMs + BITIS_MAX_SAAT * 3600000)
+    }
+    if (enGecBitis.getTime() > simdiMs + BITIS_MAX_SAAT * 3600000) {
       throw hata(
         400,
         'gecersiz_istek',
-        `En geç bitiş şimdiden en çok ${BITIS_MAX_SAAT} saat sonrası olabilir.`,
+        `En geç bitiş şimdiden en çok ${BITIS_MAX_SAAT} saat sonrası olabilir.`
       );
+    }
   }
   const ad = typeof g.ad === 'string' ? g.ad.trim().slice(0, 120) : '';
-  if (KONTROL_KARAKTERI.test(ad))
+  if (KONTROL_KARAKTERI.test(ad)) {
     throw hata(400, 'gecersiz_istek', 'Kuyruk adı satır sonu / kontrol karakteri içeremez.');
-  if (!Array.isArray(g.ogeler) || g.ogeler.length < 1)
+  }
+  if (!Array.isArray(g.ogeler) || g.ogeler.length < 1) {
     throw hata(400, 'gecersiz_istek', 'Kuyrukta en az bir öğe olmalı.');
-  if (g.ogeler.length > MAX_OGE)
+  }
+  if (g.ogeler.length > MAX_OGE) {
     throw hata(400, 'gecersiz_istek', `Kuyrukta en çok ${MAX_OGE} öğe olabilir.`);
+  }
   const ogeler = g.ogeler.map((o, i) => {
     const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
     const etiket = ogeEtiketi(x.etiket, `Öğe ${i + 1}: `);
-    if (!x.govde || typeof x.govde !== 'object' || Array.isArray(x.govde))
+    if (!x.govde || typeof x.govde !== 'object' || Array.isArray(x.govde)) {
       throw hata(400, 'gecersiz_istek', `Öğe ${i + 1}: ayarlar (govde) eksik.`);
+    }
     let onKontrolKosuId = null;
     if (x.onKontrolKosuId !== undefined && x.onKontrolKosuId !== null) {
       onKontrolKosuId = tamSayi(x.onKontrolKosuId);
-      if (!(onKontrolKosuId > 0))
+      if (!(onKontrolKosuId > 0)) {
         throw hata(400, 'gecersiz_istek', `Öğe ${i + 1}: onKontrolKosuId geçersiz.`);
+      }
     }
     return { etiket, govde: x.govde, onKontrolKosuId };
   });
@@ -265,7 +290,7 @@ function kuyrukGovdesi(b, { simdiMs = Date.now() } = {}) {
     enGecBitis,
     confirmText: g.confirmText,
     onaylananTurler,
-    ogeler,
+    ogeler
   };
 }
 
@@ -416,14 +441,14 @@ const SQL = Object.freeze({
      WHERE id = $2 AND kuyruk_id = $1 AND durum = 'BEKLIYOR' AND on_kontrol_kosu_id IS NULL AND kosu_id IS NULL`,
   // Onaylanan turler CAS ($3 = okunan metin): iki eszamanli duzenleme birbirinin onayini ezmesin.
   kuyrukTurlerEkle: `UPDATE /*KQ:kuyrukTurlerEkle*/ nginx_loadtest_kuyruk SET onaylanan_turler = $2
-     WHERE id = $1 AND durum IN ('BEKLIYOR', 'CALISIYOR', 'DINLENME') AND COALESCE(onaylanan_turler, '') = $3`,
+     WHERE id = $1 AND durum IN ('BEKLIYOR', 'CALISIYOR', 'DINLENME') AND COALESCE(onaylanan_turler, '') = $3`
 });
 
 /** Siralama: tek UPDATE (CASE) - yalniz hala BEKLIYOR olanlar; sira degerleri kuyrugun en buyugunun ustunden. */
 function siraSql(n) {
   const durumlar = Array.from(
     { length: n },
-    (_, i) => `WHEN $${i + 2} THEN $${n + 2} + ${i + 1}`,
+    (_, i) => `WHEN $${i + 2} THEN $${n + 2} + ${i + 1}`
   ).join(' ');
   const idler = Array.from({ length: n }, (_, i) => `$${i + 2}`).join(', ');
   return `UPDATE /*KQ:sira*/ nginx_loadtest_kuyruk_ogeler SET sira = CASE id ${durumlar} END
@@ -434,12 +459,18 @@ const SIRA_TABAN_SQL = `SELECT /*KQ:siraTaban*/ MAX(sira) AS m FROM nginx_loadte
 // -- YURUTUCU ------------------------------------------------------------------------------
 
 const sayiOf = (v) => {
-  if (v == null || v === '') return null;
-  if (Number.isFinite(Number(v))) return Number(v);
+  if (v == null || v === '') {
+    return null;
+  }
+  if (Number.isFinite(Number(v))) {
+    return Number(v);
+  }
   return null;
 };
 function jsonOku(s, varsayilan = null) {
-  if (s == null || s === '') return varsayilan;
+  if (s == null || s === '') {
+    return varsayilan;
+  }
   try {
     return typeof s === 'string' ? JSON.parse(s) : s;
   } catch {
@@ -458,11 +489,19 @@ const kisa = (s, n = 1000) => maskele(String(s ?? '')).slice(0, n);
  */
 function hataSinifi(e) {
   const code = e?.code;
-  if (code === 'kilit_dolu') return 'bekle';
-  if (code === 'kuyruk_yazilamadi') return 'birak';
-  if (e?.kosuId != null && (e.belirsiz || e.jobId != null)) return 'hatali';
+  if (code === 'kilit_dolu') {
+    return 'bekle';
+  }
+  if (code === 'kuyruk_yazilamadi') {
+    return 'birak';
+  }
+  if (e?.kosuId != null && (e.belirsiz || e.jobId != null)) {
+    return 'hatali';
+  }
   const st = Number(e?.status);
-  if (st === 400 || st === 403 || st === 409) return 'atla';
+  if (st === 400 || st === 403 || st === 409) {
+    return 'atla';
+  }
   return 'gecici';
 }
 
@@ -488,7 +527,7 @@ function ogePlanGirdisi(kuyruk, oge) {
     yukHost: g.yukHost,
     sni: g.sni === true,
     parametrelerHam: g.parametreler,
-    etiket: kosuEtiketi(kuyruk.id, oge.etiket),
+    etiket: kosuEtiketi(kuyruk.id, oge.etiket)
   };
 }
 
@@ -517,9 +556,13 @@ async function kuyrukIsle(ctx, kuyrukId) {
   for (let i = 0; i < ADIM_SINIRI; i += 1) {
     const { rows } = await db.query(SQL.kuyrukOku, [kuyrukId]);
     const k = rows?.[0];
-    if (!k) return gecis;
+    if (!k) {
+      return gecis;
+    }
     const sonuc = await kuyrukAdimi(ctx, k);
-    if (sonuc !== 'devam') return gecis;
+    if (sonuc !== 'devam') {
+      return gecis;
+    }
     gecis += 1;
   }
   return gecis;
@@ -533,19 +576,29 @@ async function kuyrukAdimi(ctx, k) {
   }
   const { rows: cr } = await db.query(SQL.calisanOge, [k.id]);
   const cur = cr?.[0];
-  if (cur) return ogeIlerlet(ctx, k, cur);
-  if (k.durum === 'IPTAL' || k.durum === 'BITTI' || k.durum === 'HATALI') return 'dur';
-  if (k.durum === 'DINLENME') return dinlenme(ctx, k);
+  if (cur) {
+    return ogeIlerlet(ctx, k, cur);
+  }
+  if (k.durum === 'IPTAL' || k.durum === 'BITTI' || k.durum === 'HATALI') {
+    return 'dur';
+  }
+  if (k.durum === 'DINLENME') {
+    return dinlenme(ctx, k);
+  }
   // CALISIYOR, calisan oge yok: siradaki.
   const { rows: sr } = await db.query(SQL.siradakiOge, [k.id]);
   const next = sr?.[0];
   if (!next) {
     const r = await db.query(SQL.kuyrukBitti, [k.id, kira]);
-    if (r.rowCount) console.log(`[NginxYukTesti kuyruk] kuyruk ${k.id} bitti`);
+    if (r.rowCount) {
+      console.log(`[NginxYukTesti kuyruk] kuyruk ${k.id} bitti`);
+    }
     return 'dur';
   }
   // Duraklatildi: siradaki baslamaz (DINLENME bitmisse de burada durur).
-  if (k.duraklat_at != null) return 'dur';
+  if (k.duraklat_at != null) {
+    return 'dur';
+  }
   return ogeBaslat(ctx, k, next);
 }
 
@@ -554,18 +607,21 @@ async function ogeKapat(db, oge, beklenen, yeni, neden) {
     oge.id,
     beklenen,
     yeni,
-    neden == null ? null : kisa(neden),
+    neden == null ? null : kisa(neden)
   ]);
   // Log ASCII: neden (Turkce metin) satirda, logda yalniz durum.
-  if (r.rowCount)
+  if (r.rowCount) {
     console.log(`[NginxYukTesti kuyruk] oge ${oge.id} (kuyruk ${oge.kuyruk_id}) ${yeni}`);
+  }
   return r.rowCount > 0;
 }
 
 /** BEKLIYOR ogeyi kapi kararindan ATLANDI yapar; karar okunan govdeyle verildi, arada duzenlendiyse tutmaz. */
 async function ogeAtla(db, oge, neden) {
   const r = await db.query(SQL.ogeAtla, [oge.id, kisa(neden), oge.govde, oge.etiket]);
-  if (!r.rowCount) return 'dur';
+  if (!r.rowCount) {
+    return 'dur';
+  }
   console.log(`[NginxYukTesti kuyruk] oge ${oge.id} (kuyruk ${oge.kuyruk_id}) ATLANDI`);
   return 'devam';
 }
@@ -573,8 +629,12 @@ async function ogeAtla(db, oge, neden) {
 /** Sure kapisi: en gec bitis verilmisse ve kalan sure tahmine yetmiyorsa neden metni, yetiyorsa null. */
 function sureYetmiyor(k, tahminSn) {
   const kalan = sayiOf(k.bitis_kalan_sn);
-  if (k.en_gec_bitis == null || kalan === null) return null;
-  if (kalan >= tahminSn) return null;
+  if (k.en_gec_bitis == null || kalan === null) {
+    return null;
+  }
+  if (kalan >= tahminSn) {
+    return null;
+  }
   return `süre yetmedi: tahmini ${sureMetni(tahminSn)}, en geç bitişe ${sureMetni(Math.max(0, kalan))} kaldı`;
 }
 
@@ -595,8 +655,11 @@ async function geciciHata(ctx, oge, e, geriAl) {
   const bekleSn = GERI_CEKILME_SN[Math.min(deneme, GERI_CEKILME_SN.length) - 1];
   const msg = `geçici hata (${deneme}/${GECICI_DENEME_SINIRI}): ${kisa(e?.message, 400)}${son ? '' : '; yeniden deneme ' + sureMetni(bekleSn) + ' sonra'}`;
   const durum = geriAl && oge.asama !== 'kosu' ? 'BEKLIYOR' : oge.durum;
-  if (geriAl) await geriAl(msg, 1);
-  else await ctx.db.query(SQL.ogeNeden, [oge.id, msg, 1, durum]);
+  if (geriAl) {
+    await geriAl(msg, 1);
+  } else {
+    await ctx.db.query(SQL.ogeNeden, [oge.id, msg, 1, durum]);
+  }
   if (son) {
     await ogeKapat(ctx.db, oge, durum, 'HATALI', msg);
     return 'devam';
@@ -609,7 +672,9 @@ async function geciciHata(ctx, oge, e, geriAl) {
 async function ogeBaslat(ctx, k, oge) {
   const { db, islem, kira } = ctx;
   // Gecici hatadan sonra geri cekilme: sira korunur (siradakine gecilmez), sure dolunca ayni oge.
-  if (geriCekiliyor(oge)) return 'dur';
+  if (geriCekiliyor(oge)) {
+    return 'dur';
+  }
   const yetki = await (async () => {
     try {
       return { neden: await yetkiKapisi(ctx, k) };
@@ -617,59 +682,75 @@ async function ogeBaslat(ctx, k, oge) {
       return { e };
     }
   })();
-  if (yetki.e) return geciciHata(ctx, oge, yetki.e, null);
-  if (yetki.neden) return ogeAtla(db, oge, yetki.neden);
+  if (yetki.e) {
+    return geciciHata(ctx, oge, yetki.e, null);
+  }
+  if (yetki.neden) {
+    return ogeAtla(db, oge, yetki.neden);
+  }
   const butce = sayiOf(oge.butce_sn) ?? 0;
   const yetmez = sureYetmiyor(k, ON_KONTROL_PAY_SN + butce);
-  if (yetmez) return ogeAtla(db, oge, yetmez);
+  if (yetmez) {
+    return ogeAtla(db, oge, yetmez);
+  }
   let plan;
   try {
     plan = await islem.plan(ogePlanGirdisi(k, oge));
   } catch (e) {
     const s = hataSinifi(e);
-    if (s === 'atla' || s === 'hatali') return ogeAtla(db, oge, `kapı: ${kisa(e?.message)}`);
+    if (s === 'atla' || s === 'hatali') {
+      return ogeAtla(db, oge, `kapı: ${kisa(e?.message)}`);
+    }
     return geciciHata(ctx, oge, e, null);
   }
   if (onayHedefiOf(plan) !== k.onay_hedefi) {
     return ogeAtla(
       db,
       oge,
-      `hedef değişti: onaylanan ${k.onay_hedefi}, şimdi ${onayHedefiOf(plan) || '?'}`,
+      `hedef değişti: onaylanan ${k.onay_hedefi}, şimdi ${onayHedefiOf(plan) || '?'}`
     );
   }
   // Kosu butcesi yeniden olculdu (varsayilan degismis olabilir): sure kapisi bu degerle de.
   const planButce = Number(plan.parametreler?.butceSn);
   const yetmez2 = sureYetmiyor(
     k,
-    ON_KONTROL_PAY_SN + (planButce ? planButce + hazirlikPayiSn(plan.parametreler) : butce),
+    ON_KONTROL_PAY_SN + (planButce ? planButce + hazirlikPayiSn(plan.parametreler) : butce)
   );
-  if (yetmez2) return ogeAtla(db, oge, yetmez2);
+  if (yetmez2) {
+    return ogeAtla(db, oge, yetmez2);
+  }
   const token = crypto.randomUUID();
   let al;
   try {
     al = await db.query(SQL.ogeSahiplen, [oge.id, token, kira, oge.govde, oge.etiket]);
   } catch (e) {
     // UX_nlko_calisan: baska surec ayni kuyrukta bir ogeyi az once sahiplendi.
-    if (/2627|2601|duplicate|UNIQUE/i.test(String(e && (e.number ?? '')) + String(e?.message)))
+    if (/2627|2601|duplicate|UNIQUE/i.test(String(e && (e.number ?? '')) + String(e?.message))) {
       return 'dur';
+    }
     throw e;
   }
-  if (!al.rowCount) return 'dur';
+  if (!al.rowCount) {
+    return 'dur';
+  }
   const geriAl = async (neden, artis) => db.query(SQL.ogeGeriAl, [oge.id, token, neden, artis]);
   try {
     await islem.onKontrolBaslat(k.created_by, plan, async (kosuId) => {
       const r = await db.query(SQL.okKaydet, [oge.id, kosuId, token, kira]);
-      if (!r.rowCount)
+      if (!r.rowCount) {
         throw hata(
           409,
           'kuyruk_yazilamadi',
-          'Kuyruk öğesi bu sürece ait değil (iptal / kira); iş başlatılmadı.',
+          'Kuyruk öğesi bu sürece ait değil (iptal / kira); iş başlatılmadı.'
         );
+      }
     });
     return 'dur';
   } catch (e) {
     const s = hataSinifi(e);
-    if (s === 'birak') return 'dur';
+    if (s === 'birak') {
+      return 'dur';
+    }
     if (s === 'bekle') {
       await geriAl(`bekliyor: ${kisa(e?.message, 400)}`, 0);
       return 'dur';
@@ -705,7 +786,7 @@ async function ogeIlerlet(ctx, k, oge) {
   if ((oge.asama === 'on_kontrol' && okId == null) || (oge.asama === 'kosu' && kosuId == null)) {
     // Numarasiz sahiplenme: is AWX'e GITMEDI (numara launch'tan once, kuyruk CALISIYOR iken yazilir). Kuyruk
     // iptal edildiyse oge IPTAL; degilse geri alinir (surec yeniden basladi / kira dustu) ve yeniden denenir.
-    if (k.durum !== 'CALISIYOR')
+    if (k.durum !== 'CALISIYOR') {
       return await (async () => {
         if (
           await ogeKapat(
@@ -713,70 +794,90 @@ async function ogeIlerlet(ctx, k, oge) {
             oge,
             'CALISIYOR',
             'IPTAL',
-            `kuyruk ${k.durum === 'IPTAL' ? 'iptal edildi' : k.durum}; iş başlatılmamıştı`,
+            `kuyruk ${k.durum === 'IPTAL' ? 'iptal edildi' : k.durum}; iş başlatılmamıştı`
           )
-        )
+        ) {
           return 'devam';
+        }
         return 'dur';
       })();
+    }
     const r =
       oge.asama === 'kosu'
         ? await db.query(SQL.kosuGeriAl, [
             oge.id,
             null,
             'koşu başlatma yarım kaldı; iş başlatılmamıştı, yeniden denenecek',
-            0,
+            0
           ])
         : await db.query(SQL.ogeGeriAl, [
             oge.id,
             null,
             'Portal başlatma sırasında yeniden başladı; iş başlatılmamıştı, yeniden denenecek',
-            0,
+            0
           ]);
     return r.rowCount ? 'devam' : 'dur';
   }
   if (oge.asama === 'kosu') {
     const kosu = await islem.kosuOku(kosuId);
-    if (!kosu)
+    if (!kosu) {
       return (await ogeKapat(db, oge, 'CALISIYOR', 'HATALI', `koşu #${kosuId} bulunamadı`))
         ? sonrasi(ctx, k, kosuId)
         : 'dur';
-    if (AKTIF_KOSU.has(kosu.durum)) return 'dur';
+    }
+    if (AKTIF_KOSU.has(kosu.durum)) {
+      return 'dur';
+    }
     if (k.duraklat_at != null && AKTIF_KUYRUK.has(k.durum) && kosuDurduruldu(kosu)) {
       // Once DINLENME: tersi sirada ikinci yazim kaybolursa oge BEKLIYOR, dinlenme hic yok ve ekran geri alma surerken "Duraklatildi"
       // derdi. Bu sirada kesilirse oge CALISIYOR kalir, sonraki tur (kuyruk DINLENME) buraya doner ve yalniz ogeyi yazar.
-      if (k.durum === 'CALISIYOR' && !(await db.query(SQL.dinlenmeyeGec, [k.id, kosuId])).rowCount)
+      if (
+        k.durum === 'CALISIYOR' &&
+        !(await db.query(SQL.dinlenmeyeGec, [k.id, kosuId])).rowCount
+      ) {
         return 'dur';
+      }
       const r = await db.query(SQL.kosuYenidenSirala, [
         oge.id,
         kosuId,
-        `koşu #${kosuId} duraklatmada durduruldu; devamda baştan koşulacak`,
+        `koşu #${kosuId} duraklatmada durduruldu; devamda baştan koşulacak`
       ]);
       return r.rowCount ? 'devam' : 'dur';
     }
     const tamam = kosu.durum === 'DONE';
     const neden = (() => {
-      if (tamam) return null;
-      if (kosu.durum === 'CANCELED') return `koşu #${kosuId} durduruldu (CANCELED)`;
+      if (tamam) {
+        return null;
+      }
+      if (kosu.durum === 'CANCELED') {
+        return `koşu #${kosuId} durduruldu (CANCELED)`;
+      }
       return `koşu #${kosuId} ${kosu.durum}`;
     })();
-    if (!(await ogeKapat(db, oge, 'CALISIYOR', tamam ? 'BITTI' : 'HATALI', neden))) return 'dur';
+    if (!(await ogeKapat(db, oge, 'CALISIYOR', tamam ? 'BITTI' : 'HATALI', neden))) {
+      return 'dur';
+    }
     return sonrasi(ctx, k, kosuId);
   }
   // asama on_kontrol, numarali.
   const ok = await islem.kosuOku(okId);
-  if (!ok)
+  if (!ok) {
     return (await ogeKapat(db, oge, 'CALISIYOR', 'ATLANDI', `ön kontrol #${okId} bulunamadı`))
       ? 'devam'
       : 'dur';
-  if (AKTIF_KOSU.has(ok.durum)) return 'dur';
+  }
+  if (AKTIF_KOSU.has(ok.durum)) {
+    return 'dur';
+  }
   if (duraklatildi(k)) {
     // Kilit tutuluyorsa (durdurma isi sunucu ayarini geri aliyor olabilir) oge CALISIYOR kalir: ekran "bekliyor" der.
-    if (await kosuKilitliMi(db, okId)) return 'dur';
+    if (await kosuKilitliMi(db, okId)) {
+      return 'dur';
+    }
     const r = await db.query(SQL.onKontrolYenile, [
       oge.id,
       okId,
-      'kuyruk duraklatıldı; devamda ön kontrol yeniden çalışacak',
+      'kuyruk duraklatıldı; devamda ön kontrol yeniden çalışacak'
     ]);
     return r.rowCount ? 'devam' : 'dur';
   }
@@ -788,10 +889,11 @@ async function ogeIlerlet(ctx, k, oge) {
         oge,
         'CALISIYOR',
         'ATLANDI',
-        `ön kontrol #${okId} ${ok.durum}${s.hata ? ': ' + s.hata : ''}`,
+        `ön kontrol #${okId} ${ok.durum}${s.hata ? ': ' + s.hata : ''}`
       )
-    )
+    ) {
       return 'devam';
+    }
     return 'dur';
   }
   if (k.durum !== 'CALISIYOR') {
@@ -802,42 +904,50 @@ async function ogeIlerlet(ctx, k, oge) {
         oge,
         'CALISIYOR',
         'IPTAL',
-        `kuyruk ${k.durum === 'IPTAL' ? 'iptal edildi' : k.durum}; ön kontrol #${okId} sonrası koşu başlatılmadı`,
+        `kuyruk ${k.durum === 'IPTAL' ? 'iptal edildi' : k.durum}; ön kontrol #${okId} sonrası koşu başlatılmadı`
       )
-    )
+    ) {
       return 'devam';
+    }
     return 'dur';
   }
-  if (geriCekiliyor(oge)) return 'dur';
+  if (geriCekiliyor(oge)) {
+    return 'dur';
+  }
   let yetkiNeden;
   try {
     yetkiNeden = await yetkiKapisi(ctx, k);
   } catch (e) {
     return geciciHata(ctx, oge, e, null);
   }
-  if (yetkiNeden)
+  if (yetkiNeden) {
     return (await ogeKapat(db, oge, 'CALISIYOR', 'ATLANDI', yetkiNeden)) ? 'devam' : 'dur';
+  }
   const okParam = jsonOku(ok.parametreler, {}) || {};
   const yetmez = sureYetmiyor(
     k,
     Number(okParam.butceSn)
       ? Number(okParam.butceSn) + hazirlikPayiSn(okParam)
-      : sayiOf(oge.butce_sn) || 0,
+      : sayiOf(oge.butce_sn) || 0
   );
-  if (yetmez) return (await ogeKapat(db, oge, 'CALISIYOR', 'ATLANDI', yetmez)) ? 'devam' : 'dur';
+  if (yetmez) {
+    return (await ogeKapat(db, oge, 'CALISIYOR', 'ATLANDI', yetmez)) ? 'devam' : 'dur';
+  }
   const yas = sayiOf(ok.yas_sn);
   if (yas === null || yas > ON_KONTROL_TAZE_SN) {
     // Kosu kilit beklerken on kontrol eskidi: yeniden on kontrol (sira korunur).
     const r = await db.query(SQL.onKontrolYenile, [
       oge.id,
       okId,
-      `ön kontrol #${okId} eskidi (kilit beklenirken); yeniden çalıştırılacak`,
+      `ön kontrol #${okId} eskidi (kilit beklenirken); yeniden çalıştırılacak`
     ]);
     return r.rowCount ? 'devam' : 'dur';
   }
   const token = crypto.randomUUID();
   const al = await db.query(SQL.kosuAsamasi, [oge.id, okId, token, kira]);
-  if (!al.rowCount) return 'dur';
+  if (!al.rowCount) {
+    return 'dur';
+  }
   const geriAl = async (neden, artis) => db.query(SQL.kosuGeriAl, [oge.id, token, neden, artis]);
   try {
     await islem.kosuBaslat(k.created_by, {
@@ -846,18 +956,21 @@ async function ogeIlerlet(ctx, k, oge) {
       onaylananTurler: jsonOku(k.onaylanan_turler, []) || [],
       kosuKaydedildi: async (yeniId) => {
         const r = await db.query(SQL.kosuKaydet, [oge.id, yeniId, token, kira]);
-        if (!r.rowCount)
+        if (!r.rowCount) {
           throw hata(
             409,
             'kuyruk_yazilamadi',
-            'Kuyruk öğesi bu sürece ait değil (iptal / kira); koşu başlatılmadı.',
+            'Kuyruk öğesi bu sürece ait değil (iptal / kira); koşu başlatılmadı.'
           );
-      },
+        }
+      }
     });
     return 'dur';
   } catch (e) {
     const s = hataSinifi(e);
-    if (s === 'birak') return 'dur';
+    if (s === 'birak') {
+      return 'dur';
+    }
     if (s === 'bekle') {
       await geriAl(`bekliyor: ${kisa(e?.message, 400)}`, 0);
       return 'dur';
@@ -881,7 +994,9 @@ async function ogeIlerlet(ctx, k, oge) {
 
 /** Oge kapandi: yuk uretmis olabilecek (kosu numarali) ogeden sonra dinlenme, degilse siradaki. */
 async function sonrasi(ctx, k, kosuId) {
-  if (kosuId == null || k.durum !== 'CALISIYOR') return 'devam';
+  if (kosuId == null || k.durum !== 'CALISIYOR') {
+    return 'devam';
+  }
   const r = await ctx.db.query(SQL.dinlenmeyeGec, [k.id, kosuId]);
   return r.rowCount ? 'devam' : 'dur';
 }
@@ -901,9 +1016,15 @@ function hedefKilitAnahtari(k) {
 async function kosuKilitliMi(db, kosuId) {
   const { rows } = await db.query(SQL.kosuKilidi, [kosuId]);
   const r = rows?.[0];
-  if (!r) return false;
-  if (AKTIF_KOSU.has(r.durum)) return true;
-  if (!r.kilit_id) return false;
+  if (!r) {
+    return false;
+  }
+  if (AKTIF_KOSU.has(r.durum)) {
+    return true;
+  }
+  if (!r.kilit_id) {
+    return false;
+  }
   const { rows: kr } = await db.query(SQL.kilitTutuluyor, [String(r.kilit_id)]);
   return Number(kr?.[0]?.n) > 0;
 }
@@ -912,13 +1033,16 @@ async function dinlenme(ctx, k) {
   const { db } = ctx;
   if (k.dinlenme_bitis == null) {
     // Bekleme, onceki kosunun kilitleri BIRAKILDIKTAN SONRA sayilir.
-    if (k.dinlenme_kosu_id != null && (await kosuKilitliMi(db, Number(k.dinlenme_kosu_id))))
+    if (k.dinlenme_kosu_id != null && (await kosuKilitliMi(db, Number(k.dinlenme_kosu_id)))) {
       return 'dur';
+    }
     const r = await db.query(SQL.dinlenmeBaslat, [k.id]);
     return r.rowCount ? 'devam' : 'dur';
   }
   const kalan = sayiOf(k.dinlenme_kalan_sn);
-  if (kalan !== null && kalan > 0) return 'dur';
+  if (kalan !== null && kalan > 0) {
+    return 'dur';
+  }
   const r = await db.query(SQL.dinlenmeBitti, [k.id]);
   return r.rowCount ? 'devam' : 'dur';
 }
@@ -931,7 +1055,9 @@ async function tick(ctx) {
   let toplam = 0;
   for (const { id } of rows || []) {
     const al = await db.query(SQL.kiraAl, [id, kira, KIRA_SN]);
-    if (!al.rowCount) continue;
+    if (!al.rowCount) {
+      continue;
+    }
     try {
       toplam += await kuyrukIsle({ ...ctx, kira }, id);
       await db.query(SQL.hataSifirla, [id]);
@@ -939,7 +1065,7 @@ async function tick(ctx) {
       const m = kisa(e?.message, 500);
       console.warn(
         `[NginxYukTesti kuyruk] kuyruk ${id} adimi hata verdi (sonraki tur yeniden):`,
-        m,
+        m
       );
       try {
         await db.query(SQL.hataSay, [id, m]);
@@ -947,10 +1073,10 @@ async function tick(ctx) {
         if (h.rowCount) {
           await db.query(SQL.hataliOgeler, [
             id,
-            `kuyruk ${KUYRUK_HATA_SINIRI} kez üst üste hata verdi ve durdu: ${m}`,
+            `kuyruk ${KUYRUK_HATA_SINIRI} kez üst üste hata verdi ve durdu: ${m}`
           ]);
           console.warn(
-            `[NginxYukTesti kuyruk] kuyruk ${id} HATALI (${KUYRUK_HATA_SINIRI} ardisik hata)`,
+            `[NginxYukTesti kuyruk] kuyruk ${id} HATALI (${KUYRUK_HATA_SINIRI} ardisik hata)`
           );
         }
       } catch {
@@ -964,15 +1090,21 @@ async function tick(ctx) {
 function tickSaniye(env = process.env) {
   const ham = String(env.NGINX_LOADTEST_KUYRUK_SN ?? '').trim();
   const n = Number(ham);
-  if (!ham || !Number.isInteger(n)) return 15;
+  if (!ham || !Number.isInteger(n)) {
+    return 15;
+  }
   return Math.min(Math.max(n, 5), 120);
 }
 
 function startKuyruk(islem) {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   const sn = tickSaniye();
   _timer = setInterval(() => {
-    if (_ticking) return;
+    if (_ticking) {
+      return;
+    }
     _ticking = true;
     tick({ db: require('../db/index.cjs'), islem, kira: SUREC_ID })
       .catch((e) => console.warn('[NginxYukTesti kuyruk] tur hatasi:', kisa(e?.message, 500)))
@@ -980,15 +1112,21 @@ function startKuyruk(islem) {
         _ticking = false;
       });
   }, sn * 1000);
-  if (_timer.unref) _timer.unref();
+  if (_timer.unref) {
+    _timer.unref();
+  }
   console.log(`[NginxYukTesti kuyruk] basladi (${sn} sn)`);
 }
 
 // -- GORUNUM -------------------------------------------------------------------------------
 
 const iso = (v) => {
-  if (v == null || v === '') return null;
-  if (v instanceof Date) return v.toISOString();
+  if (v == null || v === '') {
+    return null;
+  }
+  if (v instanceof Date) {
+    return v.toISOString();
+  }
   return String(v);
 };
 
@@ -1023,7 +1161,7 @@ function kuyrukApi(r) {
     duraklatAt: iso(r.duraklat_at),
     duraklatan: r.duraklatan ?? null,
     ogeSayisi: r.oge_sayisi == null ? null : Number(r.oge_sayisi),
-    bitenSayisi: r.biten_sayisi == null ? null : Number(r.biten_sayisi),
+    bitenSayisi: r.biten_sayisi == null ? null : Number(r.biten_sayisi)
   };
 }
 
@@ -1049,8 +1187,8 @@ function ogeApi(r) {
       vhost: g.vhost ?? null,
       yukHost: g.yukHost ?? null,
       sni: g.sni === true,
-      parametreler: g.parametreler ?? null,
-    },
+      parametreler: g.parametreler ?? null
+    }
   };
 }
 
@@ -1083,30 +1221,36 @@ function zamanlama(k, ogeler, simdiMs = Date.now()) {
     const bit = Math.max(t, bas + ON_KONTROL_PAY_SN + (sayiOf(calisan.butce_sn) || 0));
     out.set(Number(calisan.id), {
       tahminiBaslangic: new Date(bas * 1000).toISOString(),
-      tahminiBitis: new Date(bit * 1000).toISOString(),
+      tahminiBitis: new Date(bit * 1000).toISOString()
     });
     t = bit;
     yukVar = true;
   }
   const bitisMs = k.en_gec_bitis ? new Date(k.en_gec_bitis).getTime() : null;
   const aktif = AKTIF_KUYRUK.has(k.durum);
-  if (k.duraklat_at != null) return { ogeler: out, tahminiBitis: null, siradakiKalanSn: null };
+  if (k.duraklat_at != null) {
+    return { ogeler: out, tahminiBitis: null, siradakiKalanSn: null };
+  }
   for (const o of ogeler) {
-    if (o.durum !== 'BEKLIYOR' || !aktif) continue;
-    if (yukVar) t += bekleme;
+    if (o.durum !== 'BEKLIYOR' || !aktif) {
+      continue;
+    }
+    if (yukVar) {
+      t += bekleme;
+    }
     const bas = t;
     t += ON_KONTROL_PAY_SN + (sayiOf(o.butce_sn) || 0);
     out.set(Number(o.id), {
       tahminiBaslangic: new Date(bas * 1000).toISOString(),
       tahminiBitis: new Date(t * 1000).toISOString(),
-      sureYetmeyebilir: bitisMs != null && t * 1000 > bitisMs,
+      sureYetmeyebilir: bitisMs != null && t * 1000 > bitisMs
     });
     yukVar = true;
   }
   return {
     ogeler: out,
     tahminiBitis: aktif && out.size ? new Date(t * 1000).toISOString() : null,
-    siradakiKalanSn,
+    siradakiKalanSn
   };
 }
 
@@ -1151,8 +1295,10 @@ module.exports = {
   ogeApi,
   zamanlama,
   _durdurForTest: () => {
-    if (_timer) clearInterval(_timer);
+    if (_timer) {
+      clearInterval(_timer);
+    }
     _timer = null;
     _ticking = false;
-  },
+  }
 };

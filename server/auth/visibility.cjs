@@ -47,19 +47,22 @@ const DEFAULT_VISIBILITY = {
   'AI Analist': ['Admin', 'User'],
   Nöbet: ['Admin', 'User'],
   Linkler: ['Admin', 'User'],
-  Admin: ['Admin'],
+  Admin: ['Admin']
 };
 
 async function readVisibility() {
   try {
     const { rows } = await db.query(`SELECT page_name, roles FROM page_visibility`);
-    if (rows.length === 0) return { ...DEFAULT_VISIBILITY };
+    if (rows.length === 0) {
+      return { ...DEFAULT_VISIBILITY };
+    }
     const map = {};
-    for (const r of rows)
+    for (const r of rows) {
       map[r.page_name] = String(r.roles)
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+    }
     return map;
   } catch {
     return { ...DEFAULT_VISIBILITY };
@@ -80,12 +83,12 @@ async function writeVisibility(data) {
     try {
       const upd = await db.query(
         `UPDATE page_visibility SET roles = $1, updated_at = GETUTCDATE() WHERE page_name = $2`,
-        [rolesStr, pageName],
+        [rolesStr, pageName]
       );
       if (!upd.rowCount) {
         await db.query(`INSERT INTO page_visibility (page_name, roles) VALUES ($1, $2)`, [
           pageName,
-          rolesStr,
+          rolesStr
         ]);
       }
     } catch (err) {
@@ -108,14 +111,16 @@ function bumpVersion() {
 }
 
 async function loadAll() {
-  if (_cache && Date.now() - _cacheAt < CACHE_TTL_MS) return _cache;
+  if (_cache && Date.now() - _cacheAt < CACHE_TTL_MS) {
+    return _cache;
+  }
   const [elementsRes, rulesRes] = await Promise.all([
     db.query(
-      `SELECT element_key, element_type, parent_key, label, route, sort_order, enabled, default_visible, metadata FROM portal_elements`,
+      `SELECT element_key, element_type, parent_key, label, route, sort_order, enabled, default_visible, metadata FROM portal_elements`
     ),
     db.query(
-      `SELECT element_key, principal_type, principal_id, allow FROM portal_element_visibility`,
-    ),
+      `SELECT element_key, principal_type, principal_id, allow FROM portal_element_visibility`
+    )
   ]);
   _cache = { elements: elementsRes.rows || [], rules: rulesRes.rows || [] };
   _cacheAt = Date.now();
@@ -135,7 +140,7 @@ function buildRuleIndex(rules) {
     // normalize ediyoruz ki "OrnekKisi" yazilmis bir satir sessizce olu kalmasin.
     idx.set(
       `${r.element_key}|${r.principal_type}|${String(r.principal_id).trim().toLowerCase()}`,
-      truthy(r.allow),
+      truthy(r.allow)
     );
   }
   return idx;
@@ -150,10 +155,14 @@ function groupKeysOf(user) {
     const dn = String(g || '')
       .trim()
       .toLowerCase();
-    if (!dn) continue;
+    if (!dn) {
+      continue;
+    }
     out.add(dn);
     const m = /^cn=([^,]+)/.exec(dn);
-    if (m) out.add(m[1].trim());
+    if (m) {
+      out.add(m[1].trim());
+    }
   }
   return out;
 }
@@ -186,7 +195,9 @@ function decide(el, ruleIndex, role, usernameLower, groupKeys, mailLower, iz) {
   try {
     const m = (() => {
       if (el.metadata) {
-        if (typeof el.metadata === 'string') return JSON.parse(el.metadata);
+        if (typeof el.metadata === 'string') {
+          return JSON.parse(el.metadata);
+        }
         return el.metadata;
       }
       return null;
@@ -196,7 +207,9 @@ function decide(el, ruleIndex, role, usernameLower, groupKeys, mailLower, iz) {
     strict = false;
   }
 
-  if (iz) iz.strict = strict;
+  if (iz) {
+    iz.strict = strict;
+  }
   // ADMIN MUAFIYETI KOSULSUZ: siki oge de olsa yonetici gorur (bkz. yukaridaki not).
   if (role === 'Admin') {
     not('admin muafiyeti');
@@ -272,8 +285,12 @@ function applyParentCascade(map, elements) {
   const resolved = new Map();
 
   function visible(key, seen) {
-    if (resolved.has(key)) return resolved.get(key);
-    if (seen.has(key)) return map[key] ?? true; // dongu korumasi (bozuk parent zinciri)
+    if (resolved.has(key)) {
+      return resolved.get(key);
+    }
+    if (seen.has(key)) {
+      return map[key] ?? true;
+    } // dongu korumasi (bozuk parent zinciri)
     seen.add(key);
     const el = byKey.get(key);
     let out = map[key] ?? true;
@@ -285,7 +302,9 @@ function applyParentCascade(map, elements) {
   }
 
   const cascaded = {};
-  for (const key of Object.keys(map)) cascaded[key] = visible(key, new Set());
+  for (const key of Object.keys(map)) {
+    cascaded[key] = visible(key, new Set());
+  }
   return cascaded;
 }
 
@@ -307,7 +326,9 @@ async function resolveVisibility(user) {
   const groupKeys = groupKeysOf(user);
   const memoKey = `${role}|${usernameLower}|${mailLower}|${[...groupKeys].sort((a, b) => Number(a > b) - Number(a < b)).join(',')}`;
   const hit = _resolvedMemo.get(memoKey);
-  if (Date.now() - hit?.at < CACHE_TTL_MS) return { version: _version, visibility: hit.visibility };
+  if (Date.now() - hit?.at < CACHE_TTL_MS) {
+    return { version: _version, visibility: hit.visibility };
+  }
 
   let elements = [];
   let rules = [];
@@ -324,8 +345,9 @@ async function resolveVisibility(user) {
   }
   const ruleIndex = buildRuleIndex(rules);
   const map = {};
-  for (const el of elements)
+  for (const el of elements) {
     map[el.element_key] = decide(el, ruleIndex, role, usernameLower, groupKeys, mailLower);
+  }
   const visibility = applyParentCascade(map, elements);
   _resolvedMemo.set(memoKey, { visibility, at: Date.now() });
   return { version: _version, visibility };
@@ -352,7 +374,7 @@ async function explainVisibility(user, elementKey) {
       bulundu: false,
       gorunur: true,
       sebep: 'oge kayitli degil - kayitsiz oge varsayilan olarak GORUNUR',
-      kullanici: { username: usernameLower, mail: mailLower, role, grupSayisi: groupKeys.size },
+      kullanici: { username: usernameLower, mail: mailLower, role, grupSayisi: groupKeys.size }
     };
   }
   const ruleIndex = buildRuleIndex(rules);
@@ -371,7 +393,7 @@ async function explainVisibility(user, elementKey) {
     zincir.push({
       element: p,
       gorunur: decide(ata, ruleIndex, role, usernameLower, groupKeys, mailLower, ataIz),
-      sebep: ataIz.sebep || null,
+      sebep: ataIz.sebep || null
     });
     p = ata.parent_key;
   }
@@ -391,7 +413,7 @@ async function explainVisibility(user, elementKey) {
     // Bu ogeye tanimli kurallar: "kural var mi, hangi principal ile" sorusunu kapatir.
     kurallar: rules
       .filter((r) => r.element_key === elementKey)
-      .map((r) => ({ tip: r.principal_type, kim: r.principal_id, izin: truthy(r.allow) })),
+      .map((r) => ({ tip: r.principal_type, kim: r.principal_id, izin: truthy(r.allow) }))
   };
 }
 
@@ -430,7 +452,9 @@ function requireVisible(elementKey) {
     let user = null;
     try {
       user = getRequestUser(req);
-      if (!user) return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+      if (!user) {
+        return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+      }
       let ok = false;
       for (const k of anahtarlar) {
         if (await canSee(user, k)) {
@@ -438,31 +462,32 @@ function requireVisible(elementKey) {
           break;
         }
       }
-      if (!ok) return res.status(403).json({ ok: false, error: 'Bu kaynağa erişiminiz kapalı.' });
+      if (!ok) {
+        return res.status(403).json({ ok: false, error: 'Bu kaynağa erişiminiz kapalı.' });
+      }
       return next();
     } catch (err) {
       if (user?.role === 'Admin') {
         console.warn(
           `[visibility] motor okunamadi, Admin muafiyeti ile devam (${elementKey}):`,
-          err.message,
+          err.message
         );
         return next();
       }
       if (process.env.VISIBILITY_FAIL_OPEN === '1') {
         console.warn(
           `[visibility] motor okunamadi, VISIBILITY_FAIL_OPEN=1 ile ACILDI (${elementKey}):`,
-          err.message,
+          err.message
         );
         return next();
       }
       console.error(
         `[visibility] motor okunamadi, erisim REDDEDILDI (${elementKey}):`,
-        err.message,
+        err.message
       );
       return res.status(503).json({
         ok: false,
-        error:
-          'Görünürlük servisi geçici olarak kullanılamıyor, erişim güvenlik gereği reddedildi.',
+        error: 'Görünürlük servisi geçici olarak kullanılamıyor, erişim güvenlik gereği reddedildi.'
       });
     }
   };
@@ -476,7 +501,9 @@ function requireVisiblePrefix(elementKey, opts = {}) {
   const exempt = new Set(opts.exempt || []);
   const rv = requireVisible(elementKey);
   return (req, res, next) => {
-    if (exempt.has(req.path)) return next();
+    if (exempt.has(req.path)) {
+      return next();
+    }
     return rv(req, res, next);
   };
 }
@@ -497,5 +524,5 @@ module.exports = {
   DEFAULT_VISIBILITY,
   // saf yardimcilar — birim testleri icin acildi (DB gerektirmez)
   _decide: decide,
-  _buildRuleIndex: buildRuleIndex,
+  _buildRuleIndex: buildRuleIndex
 };

@@ -14,7 +14,7 @@ import { join } from 'node:path';
 const api = vi.hoisted(() => ({
   awxSunucuYonetim: vi.fn(),
   awxSunucuBagimlilik: vi.fn(),
-  awxSunucuDurum: vi.fn(),
+  awxSunucuDurum: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -28,7 +28,7 @@ const M1 = {
   enabled: true,
   lastStatus: 'ok',
   lastCheckedAt: null,
-  bellekte: true,
+  bellekte: true
 };
 const M2 = {
   no: 2,
@@ -37,7 +37,7 @@ const M2 = {
   enabled: true,
   lastStatus: 'ok',
   lastCheckedAt: null,
-  bellekte: true,
+  bellekte: true
 };
 const TEMIZ = { serverNo: 1, engeller: [], uyarilar: [], okunamayan: [], kapatilabilir: true };
 
@@ -52,7 +52,7 @@ describe('AWX sunucu yönetimi', () => {
   it('AU1 liste ve ayrışma notu', async () => {
     api.awxSunucuYonetim.mockResolvedValue({
       ok: true,
-      servers: [{ ...M1, enabled: false, bellekte: true }, M2],
+      servers: [{ ...M1, enabled: false, bellekte: true }, M2]
     });
     render(<AwxSunucuYonetimi />);
     const s1 = await screen.findByTestId('awx-sunucu-1');
@@ -68,15 +68,15 @@ describe('AWX sunucu yönetimi', () => {
         ...TEMIZ,
         kapatilabilir: false,
         engeller: [
-          { anahtar: 'oco', baslik: 'OCO zamanlanmış başlatma', adet: 2, ipucu: 'iptal edin' },
-        ],
-      },
+          { anahtar: 'oco', baslik: 'OCO zamanlanmış başlatma', adet: 2, ipucu: 'iptal edin' }
+        ]
+      }
     });
     render(<AwxSunucuYonetimi />);
     fireEvent.click(
       within(await screen.findByTestId('awx-sunucu-1')).getByRole('button', {
-        name: /Devre dışı bırak/,
-      }),
+        name: /Devre dışı bırak/
+      })
     );
     const panel = await screen.findByTestId('awx-bagimlilik');
     expect(await within(panel).findByText(/OCO zamanlanmış başlatma/)).toBeInTheDocument();
@@ -96,22 +96,22 @@ describe('AWX sunucu yönetimi', () => {
             baslik: 'Bu sunucuya bağlı Self Servis servisi',
             adet: 1,
             ornekler: ['RVP'],
-            ipucu: 'x',
-          },
-        ],
-      },
+            ipucu: 'x'
+          }
+        ]
+      }
     });
     api.awxSunucuDurum.mockResolvedValue({
       ok: true,
       yuklendi: true,
-      message: 'AWX #1 (maestro) devre dışı bırakıldı.',
+      message: 'AWX #1 (maestro) devre dışı bırakıldı.'
     });
     const degisti = vi.fn();
     render(<AwxSunucuYonetimi onDegisti={degisti} />);
     fireEvent.click(
       within(await screen.findByTestId('awx-sunucu-1')).getByRole('button', {
-        name: /Devre dışı bırak/,
-      }),
+        name: /Devre dışı bırak/
+      })
     );
     const onay = await screen.findByTestId('awx-kapat-onay');
     await waitFor(() => expect(onay).toBeEnabled());
@@ -132,16 +132,16 @@ describe('AWX sunucu yönetimi', () => {
         ...TEMIZ,
         kapatilabilir: false,
         engeller: [
-          { anahtar: 'smart', baslik: 'Onay bekleyen Smart bileti', adet: 1, ipucu: 'bekleyin' },
-        ],
-      },
+          { anahtar: 'smart', baslik: 'Onay bekleyen Smart bileti', adet: 1, ipucu: 'bekleyin' }
+        ]
+      }
     });
     const degisti = vi.fn();
     render(<AwxSunucuYonetimi onDegisti={degisti} />);
     fireEvent.click(
       within(await screen.findByTestId('awx-sunucu-1')).getByRole('button', {
-        name: /Devre dışı bırak/,
-      }),
+        name: /Devre dışı bırak/
+      })
     );
     const onay = await screen.findByTestId('awx-kapat-onay');
     await waitFor(() => expect(onay).toBeEnabled());
@@ -155,26 +155,26 @@ describe('AWX sunucu yönetimi', () => {
   it('AU5 etkinleştirme onay ister', async () => {
     api.awxSunucuYonetim.mockResolvedValue({
       ok: true,
-      servers: [{ ...M1, enabled: false, bellekte: false }, M2],
+      servers: [{ ...M1, enabled: false, bellekte: false }, M2]
     });
     render(<AwxSunucuYonetimi />);
     fireEvent.click(
       within(await screen.findByTestId('awx-sunucu-1')).getByRole('button', {
-        name: /Etkinleştir/,
-      }),
+        name: /Etkinleştir/
+      })
     );
     // Portal ici onay penceresi (2026-11-08): Iptal -> istek yok.
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' })
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.awxSunucuDurum).not.toHaveBeenCalled();
     api.awxSunucuDurum.mockResolvedValue({ ok: true, yuklendi: true, message: 'ok' });
     fireEvent.click(
-      within(screen.getByTestId('awx-sunucu-1')).getByRole('button', { name: /Etkinleştir/ }),
+      within(screen.getByTestId('awx-sunucu-1')).getByRole('button', { name: /Etkinleştir/ })
     );
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Etkinleştir' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Etkinleştir' })
     );
     await waitFor(() => expect(api.awxSunucuDurum).toHaveBeenCalledWith(1, true));
   });

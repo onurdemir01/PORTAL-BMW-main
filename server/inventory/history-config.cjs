@@ -45,7 +45,7 @@ const COMMON_VOLATILE = [
   'updated_at',
   'last_seen_at',
   'loaded_at',
-  'inserted_at',
+  'inserted_at'
 ];
 
 // Anahtarlar loader'larin KENDI DELETE/upsert ifadelerinden alindi — yani kaynagin
@@ -61,28 +61,28 @@ const TABLES = [
     label: 'Sunucular',
     mode: 'snapshot',
     key: ['host'],
-    volatile: COMMON_VOLATILE,
+    volatile: COMMON_VOLATILE
   },
   {
     table: 'MWAppsInventory',
     label: 'JBoss Uygulamaları',
     mode: 'snapshot',
     key: ['host', 'app', 'app_path'],
-    volatile: COMMON_VOLATILE,
+    volatile: COMMON_VOLATILE
   },
   {
     table: 'BMW_Certificates_Inventory',
     label: 'Sertifikalar',
     mode: 'snapshot',
     key: ['env', 'host', 'conf_file', 'cert_file'],
-    volatile: COMMON_VOLATILE,
+    volatile: COMMON_VOLATILE
   },
   {
     table: 'Openshift_Inventory',
     label: 'OpenShift Uygulamaları',
     mode: 'snapshot',
     key: ['cluster', 'namespace', 'application'],
-    volatile: COMMON_VOLATILE,
+    volatile: COMMON_VOLATILE
   },
   {
     // Bu tablo TRUNCATE EDILMIYOR: ratelimit_loader.py her taramada scan_date=bugun ile
@@ -93,8 +93,8 @@ const TABLES = [
     mode: 'native',
     dateColumn: 'scan_date',
     key: ['host', 'config_file', 'api_location'],
-    volatile: ['id', 'inserted_at'],
-  },
+    volatile: ['id', 'inserted_at']
+  }
 ];
 
 const BY_NAME = new Map(TABLES.map((t) => [t.table.toLowerCase(), t]));
@@ -132,25 +132,31 @@ function normalizeRow(r) {
   }
   // Anahtar bozuksa/bossa koddaki DOGRULANMIS anahtara duselim — bos anahtarla
   // calismak tum satirlari tek bir anahtara toplar ve gecmisi bozar.
-  if (!Array.isArray(key) || key.length === 0) key = fallback?.key ?? null;
-  if (!key) return null;
+  if (!Array.isArray(key) || key.length === 0) {
+    key = fallback?.key ?? null;
+  }
+  if (!key) {
+    return null;
+  }
   return {
     table: r.table_name,
     label: r.label || fallback?.label || r.table_name,
     mode: r.mode === 'native' ? 'native' : 'snapshot',
     key,
     volatile: Array.isArray(volatile) && volatile.length ? volatile : COMMON_VOLATILE,
-    dateColumn: fallback?.dateColumn,
+    dateColumn: fallback?.dateColumn
   };
 }
 
 /** Gecerli (ACIK) kapsam. DB'den okur, olmazsa koddaki varsayilanlara duser. */
 async function effectiveTables() {
-  if (_cache && Date.now() - _cacheAt < CACHE_TTL) return _cache;
+  if (_cache && Date.now() - _cacheAt < CACHE_TTL) {
+    return _cache;
+  }
   try {
     const { rows } = await require('../db/index.cjs').query(
       `SELECT table_name, label, mode, key_columns, volatile_columns, enabled
-       FROM inventory_history_config`,
+       FROM inventory_history_config`
     );
     const list = rows
       .filter((r) => r.enabled === true || r.enabled === 1)
@@ -198,5 +204,5 @@ module.exports = {
   effectiveTables,
   effectiveSnapshotTables,
   getEffectiveTable,
-  invalidateCache,
+  invalidateCache
 };

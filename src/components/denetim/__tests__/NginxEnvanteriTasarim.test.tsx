@@ -21,7 +21,7 @@ import {
   NginxEnvanteri,
   agDegeri,
   surumAyristir,
-  surumKarsilastir,
+  surumKarsilastir
 } from '@/components/denetim/NginxEnvanteri';
 import type { NginxInventoryResult, NginxInvHost } from '@/api/denetimApi';
 
@@ -30,12 +30,12 @@ vi.mock('@/api/denetimApi', () => ({
   denetimApi: {
     nginxInventory: api.inv,
     nginxInventoryLabelSet: api.set,
-    nginxInventoryLabelClear: api.clear,
-  },
+    nginxInventoryLabelClear: api.clear
+  }
 }));
 const kimlik = vi.hoisted(() => ({ role: 'Admin' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: kimlik.role } }),
+  useAuth: () => ({ user: { username: 'onur', role: kimlik.role } })
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -63,7 +63,7 @@ const host = (o: Partial<NginxInvHost>): NginxInvHost => ({
   disk_web_log: null,
   source_last_update: null,
   metadata_version: 1,
-  ...o,
+  ...o
 });
 const size = { totalGiB: 0, parsed: 0, unparsed: 0 };
 const veri = (): NginxInventoryResult => ({
@@ -79,19 +79,19 @@ const veri = (): NginxInventoryResult => ({
     cpuTotal: 20,
     memory: size,
     diskNginx: size,
-    diskWebLog: size,
+    diskWebLog: size
   },
   byEnv: [],
   byService: [],
   versions: {
     nginx: [
       { value: '1.24.0', count: 4 },
-      { value: '1.20.1', count: 1 },
+      { value: '1.20.1', count: 1 }
     ],
     os: [],
     kernel: [],
     architecture: [],
-    metadata: [],
+    metadata: []
   },
   resources: {
     cpu: [],
@@ -99,7 +99,7 @@ const veri = (): NginxInventoryResult => ({
     diskNginx: [],
     diskWebLog: [],
     configCount: [],
-    serviceCount: [],
+    serviceCount: []
   },
   other: { domain: [], subnet: [], nginxUser: [] },
   hosts: [
@@ -109,7 +109,7 @@ const veri = (): NginxInventoryResult => ({
       envByName: 'PROD',
       location: 'ankara',
       disk_usr_nginx: '20G',
-      disk_web_log: 'N/A',
+      disk_web_log: 'N/A'
     }),
     host({
       hostname: 'ORNGXQ01',
@@ -117,7 +117,7 @@ const veri = (): NginxInventoryResult => ({
       env: 'non-production',
       nginx_version: '1.20.1',
       disk_usr_nginx: '7.5G',
-      disk_web_log: '100G',
+      disk_web_log: '100G'
     }),
     host({
       hostname: 'ORNGXT01',
@@ -130,11 +130,11 @@ const veri = (): NginxInventoryResult => ({
         not: null,
         by: 'onur',
         at: null,
-        oto: ['glomo'],
-      },
+        oto: ['glomo']
+      }
     }),
-    host({ hostname: 'XYZWEB01', envByName: 'BILINMIYOR', env: 'non-production' }),
-  ],
+    host({ hostname: 'XYZWEB01', envByName: 'BILINMIYOR', env: 'non-production' })
+  ]
 });
 
 const satirAdlari = () =>
@@ -157,7 +157,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     for (const [ad, n] of [
       ['Production', '2'],
       ['Non-Production', '2'],
-      ['Kalıp dışı', '1'],
+      ['Kalıp dışı', '1']
     ]) {
       const d = within(ozet).getByRole('button', { name: new RegExp(`^${ad}\\s*${n}$`) });
       expect(d).toBeTruthy();
@@ -168,13 +168,13 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     expect(
       within(ozet)
         .getByRole('button', { name: /^Non-Production/ })
-        .getAttribute('title'),
+        .getAttribute('title')
     ).toBe('Non-Production sunucularını listele (QA 1 · TEST 1)');
     const kartlar = screen.getAllByTestId('ortam-karti');
     expect(kartlar.map((k) => k.querySelector('h3')!.textContent)).toEqual([
       'Production',
       'Non-Production',
-      'Kalıp dışı',
+      'Kalıp dışı'
     ]);
     // Ham ortam dökümü kartta görünmez, başlığın ipucunda kalır.
     const dokum = within(kartlar[1]).getByTestId('ortam-alt-dokum');
@@ -194,7 +194,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     expect(
       within(kart)
         .getAllByTestId('surum-ailesi')
-        .map((a) => a.textContent!.slice(0, 4)),
+        .map((a) => a.textContent!.slice(0, 4))
     ).toEqual(['1.24', '1.20']);
     // her tam sürüm kendi satırında: [sürüm | çubuk | sayı | %]
     const rozet = within(kart).getByTitle('1.20.1: 1 sunucu — listele');
@@ -217,7 +217,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     expect(satirAdlari()).toEqual(['ORNGXQ01', 'ORNGXT01']);
     fireEvent.click(screen.getByRole('tab', { name: /Ortamlar/ }));
     fireEvent.click(
-      within(screen.getAllByTestId('ortam-karti')[2]).getByRole('button', { name: /^Sunucular/ }),
+      within(screen.getAllByTestId('ortam-karti')[2]).getByRole('button', { name: /^Sunucular/ })
     );
     expect(satirAdlari()).toEqual(['XYZWEB01']);
   });
@@ -245,8 +245,8 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
       expect(api.set).toHaveBeenCalledWith('ORNGXP01', {
         mod: 'degistir',
         etiketler: ['glomo', 'mobile-api'],
-        not: undefined,
-      }),
+        not: undefined
+      })
     );
     await waitFor(() => expect(api.inv).toHaveBeenCalledTimes(2));
   });
@@ -256,10 +256,10 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Sunucular/ }));
     fireEvent.click(screen.getByRole('button', { name: 'ORNGXP01 etiketini düzenle' }));
     fireEvent.change(screen.getByPlaceholderText('glomo, mobile-api'), {
-      target: { value: 'too_many' },
+      target: { value: 'too_many' }
     });
     expect((screen.getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
   });
 
@@ -286,7 +286,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     expect(
       within(satir('ORNGXT01'))
         .getByTestId('disk-usr-nginx')
-        .firstElementChild!.getAttribute('title'),
+        .firstElementChild!.getAttribute('title')
     ).toBe('/usr/nginx: değer yok');
 
     // değeri olmayanlar ("—") iki yönde de en altta
@@ -302,13 +302,13 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
       aile: '1.24',
       yama: '.0',
       ek: '',
-      bilinmiyor: false,
+      bilinmiyor: false
     });
     expect(surumAyristir('nginx/1.26.3')).toMatchObject({ aile: '1.26', yama: '.3' });
     expect(surumAyristir('1.25.1 (nginx-plus-r30)')).toMatchObject({
       aile: '1.25',
       yama: '.1',
-      ek: '(nginx-plus-r30)',
+      ek: '(nginx-plus-r30)'
     });
     expect(surumAyristir('unknown').bilinmiyor).toBe(true);
     expect(surumAyristir('(bilinmiyor)').bilinmiyor).toBe(true);
@@ -318,7 +318,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
       '1.24.0',
       '1.20.1',
       '1.9.15',
-      'unknown',
+      'unknown'
     ]);
   });
 
@@ -327,14 +327,14 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     d.versions.nginx = [
       ...d.versions.nginx,
       { value: 'unknown', count: 1 },
-      { value: '(bilinmiyor)', count: 1 },
+      { value: '(bilinmiyor)', count: 1 }
     ];
     d.versions.os = [
       { value: 'RHEL 8', count: 5 },
-      { value: '(bilinmiyor)', count: 1 },
+      { value: '(bilinmiyor)', count: 1 }
     ];
     d.hosts = d.hosts.map((h) =>
-      h.hostname === 'XYZWEB01' ? { ...h, nginx_version: 'unknown' } : h,
+      h.hostname === 'XYZWEB01' ? { ...h, nginx_version: 'unknown' } : h
     );
     d.hosts.push(
       host({
@@ -343,8 +343,8 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
         env: 'non-production',
         nginx_version: null,
         os: null,
-        disk_usr_nginx: '512M',
-      }),
+        disk_usr_nginx: '512M'
+      })
     );
     api.inv.mockReset().mockResolvedValue(d);
     render(<NginxEnvanteri />);
@@ -362,7 +362,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     expect(satirAdlari()).toEqual(['ORNGXT02', 'XYZWEB01']);
     expect(within(screen.getByTestId('surum-suzgeci')).getByTestId('surum-rozeti')).toBeTruthy();
     expect(
-      within(screen.getAllByTestId('sunucu-satiri')[0]).getByTestId('disk-usr-nginx').textContent,
+      within(screen.getAllByTestId('sunucu-satiri')[0]).getByTestId('disk-usr-nginx').textContent
     ).toBe('512 MiB');
 
     // OS "(bilinmiyor)" yalnız OS'u boş sunucuyu getirir (nginx'i unknown olanı değil)
@@ -385,7 +385,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     const ag: Record<string, Partial<NginxInvHost>> = {
       ORNGXP01: { domain: 'ornek.local', subnet: '10.10.0.0/24', ip: '10.10.0.21' },
       ORNGXAP01: { domain: 'unknown', subnet: '10.2.0.0/24', ip: '10.2.0.9' },
-      ORNGXQ01: { domain: 'a.ornek.local', subnet: 'unknown' },
+      ORNGXQ01: { domain: 'a.ornek.local', subnet: 'unknown' }
     };
     v.hosts = v.hosts.map((h) => ({ ...h, ...(ag[h.hostname] || {}) }));
     api.inv.mockReset().mockResolvedValue(v);
@@ -403,7 +403,7 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     expect(bilinmeyen.textContent).toBe('—');
     expect(bilinmeyen.getAttribute('title')).toContain('ölçemedi');
     expect(
-      within(satir('ORNGXT01')).getByTestId('subnet').firstElementChild!.getAttribute('title'),
+      within(satir('ORNGXT01')).getByTestId('subnet').firstElementChild!.getAttribute('title')
     ).toBe('Envanterde değer yok');
 
     const subnetBtn = screen.getByRole('button', { name: /^Subnet/ });

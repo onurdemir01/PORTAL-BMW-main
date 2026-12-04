@@ -32,7 +32,7 @@ const oge = (ek) => ({
   awxServerId: 2,
   awxTemplateId: 7,
   enabled: true,
-  ...ek,
+  ...ek
 });
 
 test('SE1 mod: eski kayit acik = herkes; kapali; bilinmeyen = kapali', () => {
@@ -49,7 +49,7 @@ test('SE2 admin her kipte erisir; kapali red, herkes acik', () => {
   for (const ek of [
     { enabled: false },
     { accessMode: 'ekipler', accessGroups: [] },
-    { accessMode: 'herkes' },
+    { accessMode: 'herkes' }
   ]) {
     assert.equal(e.ssErisimVar(oge(ek), ADMIN), true, JSON.stringify(ek));
   }
@@ -64,14 +64,14 @@ test('SE3 ekipler: DN / CN / harf / bosluk eslesir; uye olmayan ve grupsuz red',
   assert.equal(e.ssErisimVar(dnIle, kullanici([DN_MW])), true);
   assert.equal(
     e.ssErisimVar(dnIle, kullanici(['cn=gt-middleware, ou=groups, dc=ornek,dc=invalid'])),
-    true,
+    true
   );
   assert.equal(e.ssErisimVar(cnIle, kullanici([DN_MW])), true);
   const iki = oge({ accessMode: 'ekipler', accessGroups: ['GT-Network', DN_MW] });
   assert.equal(
     e.ssErisimVar(iki, kullanici(['CN=GT-Network,OU=Groups,DC=fw'])),
     true,
-    'ikinci ekip',
+    'ikinci ekip'
   );
   assert.equal(e.ssErisimVar(dnIle, kullanici(['CN=GT-Network,OU=Groups,DC=fw'])), false);
   assert.equal(e.ssErisimVar(dnIle, kullanici([])), false);
@@ -83,22 +83,22 @@ test('SE4 kayitli tam DN, ayni CN li baska OU daki gruba acilmaz', () => {
   const item = oge({ accessMode: 'ekipler', accessGroups: [DN_MW] });
   assert.equal(
     e.ssErisimVar(item, kullanici(['CN=GT-Middleware,OU=Eski,DC=ornek,DC=invalid'])),
-    false,
+    false
   );
 });
 
 test('SE5 bos ya da okunamayan grup listesi kimseye acmaz', () => {
   assert.equal(
     e.ssErisimVar(oge({ accessMode: 'ekipler', accessGroups: [] }), kullanici([DN_MW])),
-    false,
+    false
   );
   assert.equal(
     e.ssErisimVar(oge({ accessMode: 'ekipler', accessGroups: null }), kullanici([DN_MW])),
-    false,
+    false
   );
   assert.equal(
     e.ssErisimVar(oge({ accessMode: 'ekipler', accessGroups: ['  '] }), kullanici([DN_MW])),
-    false,
+    false
   );
   assert.equal(e.grupListesiOku('{bozuk'), null);
   assert.equal(e.grupListesiOku('{"a":1}'), null);
@@ -120,17 +120,17 @@ test('SE6 dogrulama', () => {
 
   const d = e.ssErisimDogrula({
     mode: 'ekipler',
-    groups: [` ${DN_MW} `, DN_MW.toLowerCase(), 'GT-Network'],
+    groups: [` ${DN_MW} `, DN_MW.toLowerCase(), 'GT-Network']
   });
   assert.deepEqual(d, {
     enabled: true,
     accessMode: 'ekipler',
-    accessGroups: [DN_MW, 'GT-Network'],
+    accessGroups: [DN_MW, 'GT-Network']
   });
   assert.deepEqual(e.ssErisimDogrula({ mode: 'kapali', groups: ['GT-Network'] }), {
     enabled: false,
     accessMode: 'kapali',
-    accessGroups: ['GT-Network'],
+    accessGroups: ['GT-Network']
   });
   assert.equal(e.ssErisimDogrula({ mode: 'herkes' }).enabled, true);
 });
@@ -140,17 +140,17 @@ test('SE7 liste: admin hepsini gorur; kullanici yalniz erisebildigini, grup list
     oge({ id: 'a', enabled: false, accessMode: 'kapali', accessGroups: [] }),
     oge({ id: 'b', accessMode: 'ekipler', accessGroups: [DN_MW] }),
     oge({ id: 'c', accessMode: 'ekipler', accessGroups: ['GT-Network'] }),
-    oge({ id: 'd', accessMode: null, accessGroups: [] }),
+    oge({ id: 'd', accessMode: null, accessGroups: [] })
   ];
   assert.deepEqual(
     e.ssKullaniciListesi(items, ADMIN).map((i) => i.id),
-    ['a', 'b', 'c', 'd'],
+    ['a', 'b', 'c', 'd']
   );
   assert.deepEqual(e.ssKullaniciListesi(items, ADMIN)[1].accessGroups, [DN_MW]);
   const gorunen = e.ssKullaniciListesi(items, kullanici([DN_MW]));
   assert.deepEqual(
     gorunen.map((i) => i.id),
-    ['b', 'd'],
+    ['b', 'd']
   );
   for (const i of gorunen) {
     assert.equal('accessGroups' in i, false, 'grup listesi kullaniciya gitti');
@@ -159,7 +159,7 @@ test('SE7 liste: admin hepsini gorur; kullanici yalniz erisebildigini, grup list
   assert.deepEqual(items[1].accessGroups, [DN_MW], 'kaynak liste degistirildi');
   assert.deepEqual(
     e.ssKullaniciListesi(items, kullanici([])).map((i) => i.id),
-    ['d'],
+    ['d']
   );
 });
 
@@ -179,7 +179,7 @@ test('SE8 runner: sunucu tarafi kontrol ve atomik yazim', () => {
   assert.doesNotMatch(
     launch,
     esnek(/isAdmin \|\| i\.enabled/),
-    'eski enabled-only kontrol geri geldi',
+    'eski enabled-only kontrol geri geldi'
   );
 
   const survey = blok("app.get('/api/ansible/survey/:serverId/:templateId'", 1500);
@@ -189,24 +189,24 @@ test('SE8 runner: sunucu tarafi kontrol ve atomik yazim', () => {
   assert.match(
     survey.slice(0, kontrol),
     /role !== 'Admin'/,
-    'admin muafiyeti yok (ScaleX penceresi kirilir)',
+    'admin muafiyeti yok (ScaleX penceresi kirilir)'
   );
 
   assert.match(
     RUNNER,
     esnek(
-      /app\.get\('\/api\/ansible\/template-detail\/:serverId\/:templateId', requireAuth, requireAnsiblePage,/,
-    ),
+      /app\.get\('\/api\/ansible\/template-detail\/:serverId\/:templateId', requireAuth, requireAnsiblePage,/
+    )
   );
   assert.match(
     RUNNER,
-    /app\.post\('\/api\/ansible\/ss\/items\/:id\/access', requireAuth, requireAdmin,/,
+    /app\.post\('\/api\/ansible\/ss\/items\/:id\/access', requireAuth, requireAdmin,/
   );
 
   const yaz = blok('async function writeSsItems(items', 3600);
   assert.match(
     yaz,
-    /BEGIN TRAN;[\s\S]*DELETE FROM ansible_ss_items;[\s\S]*COMMIT TRAN;[\s\S]*ROLLBACK TRAN;/,
+    /BEGIN TRAN;[\s\S]*DELETE FROM ansible_ss_items;[\s\S]*COMMIT TRAN;[\s\S]*ROLLBACK TRAN;/
   );
   assert.match(yaz, /access_mode, access_groups\) VALUES/);
   const satir = blok('function ssRowToItem(r)', 900);

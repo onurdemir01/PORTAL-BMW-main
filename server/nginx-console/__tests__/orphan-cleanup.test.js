@@ -35,7 +35,7 @@ test('OC1: yol dogrulama - yalniz /usr/nginx agaci, .. ve satir sonu yok', () =>
     '/usr/nginx/conf/rate_limits.conf',
     '/usr/nginx/ssl/eski.crt',
     '/usr/nginx/ssl/alt/eski.key',
-    '/usr/nginx/nginx.conf',
+    '/usr/nginx/nginx.conf'
   ]) {
     assert.ok(re.test(iyi), `kabul edilmeliydi: ${iyi}`);
   }
@@ -47,7 +47,7 @@ test('OC1: yol dogrulama - yalniz /usr/nginx agaci, .. ve satir sonu yok', () =>
     '/usr/nginxx/conf.d/a.conf',
     '/hysdeploy/ns/app/x.zip',
     'conf.d/a.conf',
-    '/usr/nginx/logs/access.log',
+    '/usr/nginx/logs/access.log'
   ]) {
     assert.ok(!re.test(kotu), `reddedilmeliydi: ${kotu}`);
   }
@@ -64,7 +64,7 @@ test('OC2: sozlesme - base64 satir listesi, mod plan|apply, admin kapisi', () =>
   const kod = kodSatirlari(SRC);
   const rota = kod.slice(
     kod.indexOf("router.post('/orphans/cleanup'"),
-    kod.indexOf("router.post('/push'"),
+    kod.indexOf("router.post('/push'")
   );
   assert.ok(rota.length > 200, 'temizlik rotasi bulunamadi');
 
@@ -73,7 +73,7 @@ test('OC2: sozlesme - base64 satir listesi, mod plan|apply, admin kapisi', () =>
   assert.match(
     rota,
     /mode = String\(req\.body\?\.mode \|\| 'plan'\)/,
-    "varsayilan mod 'plan' degil",
+    "varsayilan mod 'plan' degil"
   );
   assert.match(rota, /paths_b64:/, 'playbook sozlesmesi paths_b64 bekliyor');
   assert.match(rota, /join\('\\n'\)/, 'yollar satir basina bir tane gonderilmiyor');
@@ -88,7 +88,7 @@ test('OC2: sozlesme - base64 satir listesi, mod plan|apply, admin kapisi', () =>
 test('OC3: ekran - secim sunucu bazinda, "karantinaya al" ayri dugme', () => {
   const ui = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', 'OrphansTab.tsx'),
-    'utf8',
+    'utf8'
   );
 
   assert.match(ui, /temizle\(h\.host, 'plan'\)/, 'plan dugmesi yok');
@@ -97,7 +97,7 @@ test('OC3: ekran - secim sunucu bazinda, "karantinaya al" ayri dugme', () => {
   // kullanici RED edilen dosyalari gormeden tasima baslamis olurdu.
   assert.ok(
     !/temizle\([^)]*'plan'[^)]*\)\s*;\s*temizle\([^)]*'apply'/.test(ui),
-    "plan, apply'i otomatik tetikliyor",
+    "plan, apply'i otomatik tetikliyor"
   );
   assert.match(ui, /isAdmin &&/, 'secim kutulari admin disina da aciliyor');
 

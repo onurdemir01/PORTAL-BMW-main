@@ -9,7 +9,7 @@ import type {
   NlKuyrukGovde,
   NlMotor,
   NlProtokol,
-  NlVarsayilanlar,
+  NlVarsayilanlar
 } from '@/api/nginxLoadtestApi';
 import { srvDizinOku } from './yukTestiOrtak';
 
@@ -68,7 +68,7 @@ export const formBaslangic = (v: NlVarsayilanlar, yukHost = '', h2Acik = false):
   srvAyar: false,
   srvSeviye: '',
   srvStatic: false,
-  srvDizin: srvDizinOku(),
+  srvDizin: srvDizinOku()
 });
 
 /**
@@ -104,7 +104,7 @@ export function formGovdeden(form: Form, g: NlKuyrukGovde): Form {
     srvAyar: !!a,
     srvSeviye: a?.seviye != null ? String(a.seviye) : '',
     srvStatic: a?.static === true,
-    srvDizin: a?.dizin ?? form.srvDizin,
+    srvDizin: a?.dizin ?? form.srvDizin
   };
 }
 

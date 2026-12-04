@@ -45,7 +45,7 @@ test('OB1 — requireAuth 401i CANLI olarak imzalar', async () => {
   assert.strictEqual(
     r.imza,
     'expired',
-    'oturum 401i imzasiz cikti — istemci kapisi HIC ATESLENMEZ',
+    'oturum 401i imzasiz cikti — istemci kapisi HIC ATESLENMEZ'
   );
 });
 
@@ -53,7 +53,7 @@ test('OB2 — requireAdmin: oturumsuz 401 imzali, YETKISIZ 403 imzasiz', async (
   const { requireAdmin } = require('../index.cjs');
   const yok = await istek(
     (app) => app.get('/x', requireAdmin, (_q, s) => s.json({ ok: true })),
-    '/x',
+    '/x'
   );
   assert.strictEqual(yok.status, 401);
   assert.strictEqual(yok.imza, 'expired');
@@ -76,7 +76,7 @@ test('OB3 — govdesiz 401 de imzalanir (avatar ucu)', () => {
   assert.match(
     src,
     /oturumYok\(res\)\.status\(401\)\.end\(\)/,
-    'govdesiz 401 imzasiz — baslik yerine govdeye guvenen bir cozum bu ucu kacirirdi',
+    'govdesiz 401 imzasiz — baslik yerine govdeye guvenen bir cozum bu ucu kacirirdi'
   );
 });
 
@@ -92,10 +92,16 @@ test('OB4 — server/auth icindeki HER oturum 401i oturumYokdan gecer', () => {
   const imzasiz = [];
   for (const f of dosyalar) {
     let src = kodOnly(oku(path.join('server/auth', f)));
-    if (f === 'index.cjs') src = src.replace(d, '');
+    if (f === 'index.cjs') {
+      src = src.replace(d, '');
+    }
     for (const satir of src.split('\n')) {
-      if (!/\bres\.status\(401\)/.test(satir)) continue;
-      if (/oturumYok\(res\)\.status\(401\)/.test(satir)) continue;
+      if (!/\bres\.status\(401\)/.test(satir)) {
+        continue;
+      }
+      if (/oturumYok\(res\)\.status\(401\)/.test(satir)) {
+        continue;
+      }
       imzasiz.push(`${f}: ${satir.trim()}`);
     }
   }
@@ -104,7 +110,7 @@ test('OB4 — server/auth icindeki HER oturum 401i oturumYokdan gecer', () => {
   assert.doesNotMatch(
     d,
     esnek(/oturumYok\(/),
-    'giris hatasi imzalanmis — yanlis parola "oturum bitti" sayilir',
+    'giris hatasi imzalanmis — yanlis parola "oturum bitti" sayilir'
   );
 });
 
@@ -117,7 +123,7 @@ test('OB5 — imza capraz kokende OKUNABILIR olsun diye expose edilir', () => {
   assert.match(
     cors,
     /Access-Control-Expose-Headers[^)]*X-Portal-Session/,
-    'expose edilmezse tarayici basligi istemci koduna vermez — kapi gelistirmede SESSIZCE olu kalir',
+    'expose edilmezse tarayici basligi istemci koduna vermez — kapi gelistirmede SESSIZCE olu kalir'
   );
 });
 
@@ -129,6 +135,6 @@ test('OB6 — istemci ile sunucu AYNI baslik adini kullanir', () => {
   assert.strictEqual(
     m[1],
     SESSION_HEADER,
-    'iki taraf farkli baslik adi kullaniyor — kapi hic atesleyemez',
+    'iki taraf farkli baslik adi kullaniyor — kapi hic atesleyemez'
   );
 });

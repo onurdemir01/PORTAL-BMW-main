@@ -65,7 +65,7 @@ import {
   ChevronRightIcon,
   ClipboardDocumentCheckIcon,
   ServerStackIcon,
-  WrenchScrewdriverIcon,
+  WrenchScrewdriverIcon
 } from '@heroicons/react/24/outline';
 import {
   hedeflerNormalle,
@@ -83,7 +83,7 @@ import {
   type NlProtokol,
   type NlSenaryo,
   type NlSunucuAyar,
-  type NlUyariTuru,
+  type NlUyariTuru
 } from '@/api/nginxLoadtestApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
@@ -106,7 +106,7 @@ import {
   hazirAyar,
   hazirAyarSuresiSn,
   type HazirAyarAdi,
-  type HazirAyarDegerleri,
+  type HazirAyarDegerleri
 } from './hazirAyarlar';
 import {
   Alan,
@@ -115,13 +115,13 @@ import {
   KosuDurumHapi,
   SunucuAyarUyarilari,
   UyariTuruOnayi,
-  girdiStili,
+  girdiStili
 } from './YukUi';
 import {
   ETIKET_MAX as KUYRUK_ETIKET_MAX,
   yeniYerelId,
   type DuzenlenenOge,
-  type TaslakOge,
+  type TaslakOge
 } from './kuyrukTaslak';
 import {
   AE_ETIKETI,
@@ -155,7 +155,7 @@ import {
   sunucuAyarHatalari,
   tavanNedeni,
   tavanRps,
-  vhostGecerli,
+  vhostGecerli
 } from './yukTestiOrtak';
 
 const tamSayi = (s: string) => (/^\s*\d+\s*$/.test(s) ? Number(s) : Number.NaN);
@@ -163,7 +163,7 @@ const tamSayi = (s: string) => (/^\s*\d+\s*$/.test(s) ? Number(s) : Number.NaN);
 const SINIF_GECIKME_MS = 400;
 const MOTOR_ETIKETI: Record<NlMotor, string> = {
   k6: 'k6 — açık döngü (sabit istek/sn)',
-  wrk: 'wrk — kapalı döngü (sabit bağlantı, hız tavanlı)',
+  wrk: 'wrk — kapalı döngü (sabit bağlantı, hız tavanlı)'
 };
 const BOLUM2_ACIKLAMASI =
   'Hedef IP’yi yazın ya da envanterden bir sunucu seçin. Envanterdeki (dbo.Inventory) her DEV / TEST / QA makine hedef olabilir; nginx varsa sunucu tarafı ayrıntılı ölçülür (CPU, nginx logu), yoksa yalnız genel CPU. Hiçbir envanterde olmayan bir IP (LB VIP) yalnız izinli ağlarda ve yalnız istemci ölçümüyle (serbest hedef).';
@@ -208,7 +208,7 @@ export default function YeniKosu({
   kuyrukOgeSayisi = 0,
   duzenlenen = null,
   onTaslakGuncelle,
-  onDuzenlemeBitti,
+  onDuzenlemeBitti
 }: {
   onBasladi: (kosuId: number) => void;
   onSenaryolar: () => void;
@@ -222,7 +222,7 @@ export default function YeniKosu({
   duzenlenen?: DuzenlenenOge | null;
   onTaslakGuncelle?: (
     yerelId: string,
-    d: Pick<TaslakOge, 'etiket' | 'govde' | 'hedef' | 'ozet' | 'butceSn'>,
+    d: Pick<TaslakOge, 'etiket' | 'govde' | 'hedef' | 'ozet' | 'butceSn'>
   ) => void;
   /** Kaydetme ya da iptal sonrasi donus. */
   onDuzenlemeBitti?: () => void;
@@ -265,7 +265,7 @@ export default function YeniKosu({
     try {
       const [h, s] = await Promise.all([
         nginxLoadtestApi.hedefler(),
-        nginxLoadtestApi.senaryolar(),
+        nginxLoadtestApi.senaryolar()
       ]);
       // Normallestirme istemcide de (idempotent): eski sunucu wrk / serbest alanlarini vermez.
       setVeri(hedeflerNormalle(h));
@@ -277,9 +277,11 @@ export default function YeniKosu({
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
   // Form ilk veriyle kurulur (render sirasinda; effect'te setState yok).
   if (veri && !form) {
@@ -287,7 +289,7 @@ export default function YeniKosu({
     const bos = formBaslangic(
       veri.varsayilan,
       yuk.length === 1 ? yuk[0].host : '',
-      !!veri.protokoller?.includes('h2'),
+      !!veri.protokoller?.includes('h2')
     );
     setForm(duzenlenen ? formGovdeden(bos, duzenlenen.govde) : bos);
   }
@@ -304,7 +306,9 @@ export default function YeniKosu({
   const okSuruyor = !!ok && (!okKayit || AKTIF_DURUMLAR.has(okKayit.durum));
   // Yedek yoklama: canli cikti okunamasa da on kontrol kaydi 10 sn'de bir okunur.
   useEffect(() => {
-    if (!ok || !okSuruyor) return;
+    if (!ok || !okSuruyor) {
+      return;
+    }
     const z = window.setInterval(() => {
       void okKayitOku(ok.kosuId);
     }, 10000);
@@ -312,7 +316,9 @@ export default function YeniKosu({
   }, [ok, okSuruyor, okKayitOku]);
   const okBitti = !!okKayit && okKayit.durum === 'DONE';
   useEffect(() => {
-    if (!okBitti) return;
+    if (!okBitti) {
+      return;
+    }
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
     return () => window.clearInterval(z);
   }, [okBitti]);
@@ -329,7 +335,9 @@ export default function YeniKosu({
       ? JSON.stringify([ip, form.yukHost, form.hedefHost, sinifDeneme])
       : '';
   useEffect(() => {
-    if (!sinifAnahtari) return;
+    if (!sinifAnahtari) {
+      return;
+    }
     const [sIp, sYuk, sHost] = JSON.parse(sinifAnahtari) as [string, string, string, number];
     let iptal = false;
     const z = window.setTimeout(() => {
@@ -339,23 +347,27 @@ export default function YeniKosu({
           // Host secici yolu hedefHost ILE (paylasilan VIP); elle yazilan IP hedefHost'SUZ.
           const r = await nginxLoadtestApi.ipSinifi(sIp, {
             yukHost: sYuk || null,
-            hedefHost: sHost || null,
+            hedefHost: sHost || null
           });
-          if (r.ok === false)
+          if (r.ok === false) {
             sonuc = {
               tur: r._httpStatus === 424 ? 'gecici' : 'ret',
-              mesaj: hataMetni(r, 'IP sınıflandırılamadı.'),
+              mesaj: hataMetni(r, 'IP sınıflandırılamadı.')
             };
-          else sonuc = { tur: 'tamam', veri: r };
+          } else {
+            sonuc = { tur: 'tamam', veri: r };
+          }
         } catch (e) {
           // safeJson'un firlattigi ret (nginx'in yakaladigi 409 / 400) kalici; ag / gecit hatasi gecici.
           const st = Number((e as { status?: unknown } | null)?.status);
           sonuc = {
             tur: st === 400 || st === 409 ? 'ret' : 'gecici',
-            mesaj: e instanceof Error ? e.message : String(e),
+            mesaj: e instanceof Error ? e.message : String(e)
           };
         }
-        if (!iptal) setSinif({ anahtar: sinifAnahtari, sonuc });
+        if (!iptal) {
+          setSinif({ anahtar: sinifAnahtari, sonuc });
+        }
       })();
     }, SINIF_GECIKME_MS);
     return () => {
@@ -452,7 +464,7 @@ export default function YeniKosu({
       ? {
           seviye: form.ae === 'identity' ? null : tamSayi(form.srvSeviye),
           static: form.srvStatic,
-          dizin: form.srvDizin.trim(),
+          dizin: form.srvDizin.trim()
         }
       : null;
   const srvHata =
@@ -471,7 +483,7 @@ export default function YeniKosu({
         kip,
         ae: form.ae,
         protokol,
-        ...(sunucuAyar ? { sunucuAyar } : {}),
+        ...(sunucuAyar ? { sunucuAyar } : {})
       }
     : null;
   const pHata = param && sinir ? parametreHatalari(param, sinir) : {};
@@ -481,31 +493,51 @@ export default function YeniKosu({
     param && hedefTuru === 'sunucu'
       ? limitUyarilari(motor === 'wrk' ? { ...param, tavan_rps: tavan } : param, sunucuHedef)
       : [];
-  if (form && motor === 'k6' && hizlar == null)
+  if (form && motor === 'k6' && hizlar == null) {
     pHata.hizlar = 'Yalnız sayı yazın, boşlukla ayırın (ör. 100 250 400).';
-  if (form && motor === 'wrk' && baglantilar == null)
+  }
+  if (form && motor === 'wrk' && baglantilar == null) {
     pHata.baglantilar = 'Yalnız sayı yazın, boşlukla ayırın (ör. 2 4 8).';
+  }
   const fHata: Record<string, string> = {};
   if (form && veri) {
-    if (!senaryo) fHata.senaryo = 'Senaryo seçin.';
-    if (hostSatiri && !hostSatiri.uygun)
+    if (!senaryo) {
+      fHata.senaryo = 'Senaryo seçin.';
+    }
+    if (hostSatiri && !hostSatiri.uygun) {
       fHata.hedef = nedenMetni(hostSatiri.neden) || 'Bu sunucu hedef olamaz.';
-    if (!ip) fHata.ip = 'Hedef IP’yi yazın.';
-    else if (!ipBicimli) fHata.ip = 'Geçerli bir IPv4 adresi yazın (ör. 10.20.30.40).';
-    else if (adayDisi && hostSatiri) {
+    }
+    if (!ip) {
+      fHata.ip = 'Hedef IP’yi yazın.';
+    } else if (!ipBicimli) {
+      fHata.ip = 'Geçerli bir IPv4 adresi yazın (ör. 10.20.30.40).';
+    } else if (adayDisi && hostSatiri) {
       fHata.ip = hostSatiri.ipler.length
         ? `IP ${hostSatiri.host} sunucusunun adaylarından biri değil (${hostSatiri.ipler.join(', ')}). Başka bir IP için hedef sunucuyu “— IP’yi elle yazacağım —” yapın.`
         : 'Bu hedef için bilinen IP yok.';
     }
-    if (!vhost) fHata.vhost = 'Host başlığını yazın.';
-    else if (!vhostGecerli(vhost)) fHata.vhost = 'Küçük harf ad yazın (port, joker yok).';
+    if (!vhost) {
+      fHata.vhost = 'Host başlığını yazın.';
+    } else if (!vhostGecerli(vhost)) {
+      fHata.vhost = 'Küçük harf ad yazın (port, joker yok).';
+    }
     const yuk = veri.yukHostlari.find((y) => y.host === form.yukHost);
-    if (!yuk) fHata.yuk = 'Yük sunucusu seçin.';
-    else if (!yuk.uygun) fHata.yuk = nedenMetni(yuk.neden) || 'Bu sunucu yük üretemez.';
-    else if (sunucuHost && yuk.host === sunucuHost) fHata.yuk = nedenMetni('ayni_host');
-    if (form.etiket.length > 120) fHata.etiket = 'En çok 120 karakter.';
-    if (srvHata.seviye) fHata.srvSeviye = srvHata.seviye;
-    if (srvHata.dizin) fHata.srvDizin = srvHata.dizin;
+    if (!yuk) {
+      fHata.yuk = 'Yük sunucusu seçin.';
+    } else if (!yuk.uygun) {
+      fHata.yuk = nedenMetni(yuk.neden) || 'Bu sunucu yük üretemez.';
+    } else if (sunucuHost && yuk.host === sunucuHost) {
+      fHata.yuk = nedenMetni('ayni_host');
+    }
+    if (form.etiket.length > 120) {
+      fHata.etiket = 'En çok 120 karakter.';
+    }
+    if (srvHata.seviye) {
+      fHata.srvSeviye = srvHata.seviye;
+    }
+    if (srvHata.dizin) {
+      fHata.srvDizin = srvHata.dizin;
+    }
   }
   // Gelismis alanlardaki hata sayisi: bolum kapaliyken de soylenir. Hata bolumu ACAR ve acik birakir: hata duzelince
   // kendiliginden kapansa odaktaki alan gizlenir, odak sayfaya duser (inceleme bulgusu 2). Render sirasinda kosullu
@@ -513,13 +545,15 @@ export default function YeniKosu({
   const gelismisHatalari =
     [
       ...(['tekrar', 'isinma', 'bosluk', 'bosta', 'kip', 'ae', 'protokol'] as const),
-      ...(motor === 'wrk' ? (['is_parcacigi'] as const) : (['maxvu'] as const)),
+      ...(motor === 'wrk' ? (['is_parcacigi'] as const) : (['maxvu'] as const))
     ].filter((k) => !!pHata[k]).length +
     (fHata.etiket ? 1 : 0) +
     (fHata.srvSeviye ? 1 : 0) +
     (fHata.srvDizin ? 1 : 0) +
     (protokolRetMetni ? 1 : 0);
-  if (gelismisHatalari > 0 && !gelismisAcik) setGelismisAcik(true);
+  if (gelismisHatalari > 0 && !gelismisAcik) {
+    setGelismisAcik(true);
+  }
   const gecerli = !!form && !!param && !Object.keys(pHata).length && !Object.keys(fHata).length;
   // Siniflandirma kapisi: surerken, kalici retle ve `uygun:false` sunucu hedefinde on kontrol kapali; 424 kapatmaz.
   // Ret formdaki diger eksiklerden ONCE soylenir (parametreyi duzeltmek bu hedefi acmaz).
@@ -540,7 +574,7 @@ export default function YeniKosu({
           yukHost: form.yukHost,
           sni: sniEtkin && form.sni,
           parametreler: param,
-          ...(form.etiket.trim() ? { etiket: form.etiket.trim() } : {}),
+          ...(form.etiket.trim() ? { etiket: form.etiket.trim() } : {})
         }
       : null;
   const imza = govde ? JSON.stringify(govde) : '';
@@ -566,8 +600,8 @@ export default function YeniKosu({
       ? (Object.fromEntries(
           HAZIR_AYAR_SIRASI.map((a) => [
             a,
-            hazirAyar(a, sinir, veri.varsayilan, { serbest: hedefTuru === 'serbest' }),
-          ]),
+            hazirAyar(a, sinir, veri.varsayilan, { serbest: hedefTuru === 'serbest' })
+          ])
         ) as Record<HazirAyarAdi, HazirAyarDegerleri>)
       : null;
   const formAyari: HazirAyarDegerleri | null = form
@@ -580,7 +614,7 @@ export default function YeniKosu({
         isinma: form.isinma,
         sure: form.sure,
         bosluk: form.bosluk,
-        bosta: form.bosta,
+        bosta: form.bosta
       }
     : null;
   const seciliAyar = ayarlar && formAyari ? hangiHazirAyar(formAyari, motor, ayarlar) : null;
@@ -590,21 +624,29 @@ export default function YeniKosu({
   // Son gecerli dizin hatirlanir (tus basina degil, gecerli olunca).
   const srvDizinMetni = form?.srvDizin.trim() ?? '';
   useEffect(() => {
-    if (srvAktif && srvDizinGecerli(srvDizinMetni)) srvDizinYaz(srvDizinMetni);
+    if (srvAktif && srvDizinGecerli(srvDizinMetni)) {
+      srvDizinYaz(srvDizinMetni);
+    }
   }, [srvAktif, srvDizinMetni]);
   const hazirUygula = (ad: HazirAyarAdi) => {
-    if (ayarlar) setForm((f) => (f ? { ...f, ...ayarlar[ad] } : f));
+    if (ayarlar) {
+      setForm((f) => (f ? { ...f, ...ayarlar[ad] } : f));
+    }
   };
   function hedefSec(host: string) {
     const h = veri?.hedefler.find((x) => x.host === host) ?? null;
     setForm((f) => {
-      if (!f) return f;
+      if (!f) {
+        return f;
+      }
       // "Elle yazacağım": yazilan IP kalir, hedefHost bosalir (govdede null; siniflandirma hedefHost'suz).
-      if (!h) return { ...f, hedefHost: '' };
+      if (!h) {
+        return { ...f, hedefHost: '' };
+      }
       return {
         ...f,
         hedefHost: h.host,
-        hedefIp: h.ipler.includes(f.hedefIp) ? f.hedefIp : h.ipler.length === 1 ? h.ipler[0] : '',
+        hedefIp: h.ipler.includes(f.hedefIp) ? f.hedefIp : h.ipler.length === 1 ? h.ipler[0] : ''
       };
     });
   }
@@ -623,14 +665,16 @@ export default function YeniKosu({
   // Bu form ayarlariyla bitmis on kontrol: uyari turleri kuyruk olusturulurken onaya gelsin diye ogeye baglanir.
   const bitmisOk = ok && okBitti && !formDegisti && !okEski ? ok.kosuId : null;
   function kuyrugaEkle() {
-    if (!onKuyrugaEkle || !kuyrugaEklenir || !etiketsiz || !param) return;
+    if (!onKuyrugaEkle || !kuyrugaEklenir || !etiketsiz || !param) {
+      return;
+    }
     onKuyrugaEkle({
       yerelId: yeniYerelId(),
       etiket: kuyrukEtiketi,
       govde: etiketsiz,
       hedef: kuyrukHedefi,
       onKontrolKosuId: bitmisOk,
-      ...ogeOzeti(param),
+      ...ogeOzeti(param)
     });
     toast.success(`Kuyruğa eklendi: ${kuyrukEtiketi} (taslakta ${kuyrukOgeSayisi + 1} öğe).`);
     setKuyrukEtiket('');
@@ -643,13 +687,15 @@ export default function YeniKosu({
     !duzMesgul &&
     (!duzGuncelTurler || duzGuncelTurler.every((t) => duzOnayli.has(t.kod)));
   async function degisikligiKaydet() {
-    if (!duzenlenen || !duzKaydedilir || !etiketsiz || !param) return;
+    if (!duzenlenen || !duzKaydedilir || !etiketsiz || !param) {
+      return;
+    }
     if (duzenlenen.tur === 'taslak') {
       onTaslakGuncelle?.(duzenlenen.yerelId, {
         etiket: kuyrukEtiketi,
         govde: etiketsiz,
         hedef: kuyrukHedefi,
-        ...ogeOzeti(param),
+        ...ogeOzeti(param)
       });
       toast.success(`Taslak öğesi güncellendi: ${kuyrukEtiketi}.`);
       onDuzenlemeBitti?.();
@@ -662,7 +708,7 @@ export default function YeniKosu({
       const r = await nginxLoadtestApi.kuyrukOgeGuncelle(duzenlenen.kuyrukId, duzenlenen.ogeId, {
         etiket: kuyrukEtiketi,
         govde: etiketsiz,
-        ...(onaylanan.length ? { onaylananTurler: onaylanan } : {}),
+        ...(onaylanan.length ? { onaylananTurler: onaylanan } : {})
       });
       if (r.ok) {
         toast.success(`Kuyruk öğesi güncellendi: ${kuyrukEtiketi}.`);
@@ -672,7 +718,7 @@ export default function YeniKosu({
       if (r.code === 'uyari_onayi') {
         setDuzTurler({ imza, turler: Array.isArray(r.uyariTurleri) ? r.uyariTurleri : [] });
         setDuzHata(
-          'Sunucu yeni uyarı türlerinin onaylanmasını istiyor — her birini okuyup işaretleyin.',
+          'Sunucu yeni uyarı türlerinin onaylanmasını istiyor — her birini okuyup işaretleyin.'
         );
         return;
       }
@@ -685,7 +731,9 @@ export default function YeniKosu({
   }
 
   async function onKontrolBaslat() {
-    if (busyRef.current || !govde || !onKontrolAcik) return;
+    if (busyRef.current || !govde || !onKontrolAcik) {
+      return;
+    }
     busyRef.current = true;
     setMesgul('onkontrol');
     setIslemHata('');
@@ -693,7 +741,9 @@ export default function YeniKosu({
       const r = await nginxLoadtestApi.onKontrol(govde);
       if (!r.ok || r.kosuId == null) {
         setIslemHata(hataMetni(r, 'Ön kontrol başlatılamadı.'));
-        if (r.code && GIRDIYE_BAGLI_RETLER.has(r.code)) setGirdiRet(imza);
+        if (r.code && GIRDIYE_BAGLI_RETLER.has(r.code)) {
+          setGirdiRet(imza);
+        }
         // HTTP/2 kurallarinin sunucu reddi alanin altinda da (Gelişmiş ayarlar acilir).
         if (r.code === 'gecersiz_istek' && /HTTP\/2|protokol/.test(r.message ?? '')) {
           setProtokolRet({ anahtar: protokolAnahtari, mesaj: String(r.message) });
@@ -706,7 +756,7 @@ export default function YeniKosu({
       setOkKayit(null);
       setOkEski('');
       toast.success(
-        `Ön kontrol başlatıldı (#${r.kosuId}${r.jobId != null ? `, AWX iş #${r.jobId}` : ''}).`,
+        `Ön kontrol başlatıldı (#${r.kosuId}${r.jobId != null ? `, AWX iş #${r.jobId}` : ''}).`
       );
       void okKayitOku(r.kosuId);
     } catch (e) {
@@ -718,7 +768,9 @@ export default function YeniKosu({
   }
 
   async function baslat(v: BaslatOnayiDegeri) {
-    if (busyRef.current || !ok) return;
+    if (busyRef.current || !ok) {
+      return;
+    }
     busyRef.current = true;
     setMesgul('baslat');
     setOnayHata(null);
@@ -726,11 +778,11 @@ export default function YeniKosu({
       const r = await nginxLoadtestApi.baslat({
         onKontrolKosuId: ok.kosuId,
         confirmText: v.confirmText,
-        uyariOnay: v.uyariOnay,
+        uyariOnay: v.uyariOnay
       });
       if (r.ok && r.kosuId != null) {
         toast.success(
-          `Yük testi başladı (koşu #${r.kosuId}${r.jobId != null ? `, AWX iş #${r.jobId}` : ''}).`,
+          `Yük testi başladı (koşu #${r.kosuId}${r.jobId != null ? `, AWX iş #${r.jobId}` : ''}).`
         );
         setOnayAcik(false);
         onBasladi(r.kosuId);
@@ -739,7 +791,7 @@ export default function YeniKosu({
       if (r.code === 'uyari_onayi') {
         setSunucuUyarilari(Array.isArray(r.uyarilar) ? r.uyarilar.map(String) : []);
         setOnayHata(
-          'Sunucu ön kontrol uyarılarının onaylanmasını istiyor — listeyi okuyup kutuyu işaretleyin.',
+          'Sunucu ön kontrol uyarılarının onaylanmasını istiyor — listeyi okuyup kutuyu işaretleyin.'
         );
         return;
       }
@@ -773,15 +825,16 @@ export default function YeniKosu({
       </UyariKutusu>
     );
   }
-  if (!veri || !form || !senaryolar || !sinir || !param)
+  if (!veri || !form || !senaryolar || !sinir || !param) {
     return (
       <div className="skeleton h-72 rounded-xl" aria-busy="true">
         <span className="sr-only">Yükleniyor…</span>
       </div>
     );
+  }
 
   const hedefler = [...veri.hedefler].sort(
-    (a, b) => Number(b.uygun) - Number(a.uygun) || a.host.localeCompare(b.host),
+    (a, b) => Number(b.uygun) - Number(a.uygun) || a.host.localeCompare(b.host)
   );
   // Arama: ad, ortam ya da IP (buyuk / kucuk harf duyarsiz); secili host her zaman listede kalir.
   const araQ = hedefAra.trim().toLocaleLowerCase('tr-TR');
@@ -789,7 +842,7 @@ export default function YeniKosu({
     ? hedefler.filter(
         (h) =>
           h.host === form.hedefHost ||
-          `${h.host} ${h.env || ''} ${h.ipler.join(' ')}`.toLocaleLowerCase('tr-TR').includes(araQ),
+          `${h.host} ${h.env || ''} ${h.ipler.join(' ')}`.toLocaleLowerCase('tr-TR').includes(araQ)
       )
     : hedefler;
   const uygunHedefSayisi = veri.hedefSayisi ?? hedefler.filter((h) => h.uygun).length;
@@ -801,7 +854,7 @@ export default function YeniKosu({
     min: number,
     max: number,
     yardim: string,
-    hata = pHata[k] ? `Aralık: ${pHata[k]}` : null,
+    hata = pHata[k] ? `Aralık: ${pHata[k]}` : null
   ) => (
     <Alan id={`yuk-${k}`} etiket={etiket} hata={hata} yardim={yardim}>
       <input
@@ -841,7 +894,7 @@ export default function YeniKosu({
     KIP_ETIKETI[kip],
     AE_ETIKETI[form.ae],
     ...(sniEtkin && form.sni ? ['SNI'] : []),
-    ...(sunucuAyar ? [parametreSunucuAyari(param)] : []),
+    ...(sunucuAyar ? [parametreSunucuAyari(param)] : [])
   ].join(' · ');
   // On kontrol bu formu artik kapsamiyor (form degisti / sunucu eski dedi / 15 dk doldu).
   const okGecersiz = formDegisti || !!okEski || (kalanMs != null && kalanMs <= 0);
@@ -1163,7 +1216,7 @@ export default function YeniKosu({
                             ? {
                                 background: 'var(--bg-surface)',
                                 color: 'var(--text-primary)',
-                                boxShadow: 'inset 0 0 0 1px var(--border)',
+                                boxShadow: 'inset 0 0 0 1px var(--border)'
                               }
                             : { color: 'var(--text-secondary)' }
                         }
@@ -1214,12 +1267,12 @@ export default function YeniKosu({
                             ? {
                                 background: TON.aksan.zemin,
                                 boxShadow: `inset 0 0 0 1.5px ${TON.aksan.renk}`,
-                                color: 'var(--text-primary)',
+                                color: 'var(--text-primary)'
                               }
                             : {
                                 background: 'var(--bg-surface)',
                                 boxShadow: 'inset 0 0 0 1px var(--border)',
-                                color: 'var(--text-primary)',
+                                color: 'var(--text-primary)'
                               }
                         }
                       >
@@ -1314,7 +1367,7 @@ export default function YeniKosu({
                 'Ölçüm süresi (sn)',
                 sinir.sureMin,
                 sinir.sureMax,
-                ALAN_ACIKLAMASI.sure,
+                ALAN_ACIKLAMASI.sure
               )}
               {/* Tahmini toplam sure: buyuk ve formulle (her adim isinma + olcum + bekleme + 20 sn pay). */}
               <div
@@ -1333,7 +1386,7 @@ export default function YeniKosu({
                     className="text-[20px] font-semibold leading-7 tabular-nums"
                     style={{
                       fontFamily: 'var(--font-display)',
-                      color: pHata.butce ? 'var(--status-danger-text)' : 'var(--text-primary)',
+                      color: pHata.butce ? 'var(--status-danger-text)' : 'var(--text-primary)'
                     }}
                   >
                     {butce != null && Number.isFinite(butce) ? `≈ ${sureMetni(butce)}` : '—'}
@@ -1352,14 +1405,14 @@ export default function YeniKosu({
                     className="h-full rounded-full"
                     style={{
                       width: `${Math.round((Number.isFinite(butceOran) ? butceOran : 0) * 100)}%`,
-                      background: TON[butceTon].renk,
+                      background: TON[butceTon].renk
                     }}
                   />
                 </div>
                 <p
                   className="mt-1 text-[11px] leading-4 tabular-nums"
                   style={{
-                    color: pHata.butce ? 'var(--status-danger-text)' : 'var(--text-secondary)',
+                    color: pHata.butce ? 'var(--status-danger-text)' : 'var(--text-secondary)'
                   }}
                 >
                   {pHata.butce ||
@@ -1448,14 +1501,14 @@ export default function YeniKosu({
                     'Adımlar arası bekleme (sn)',
                     0,
                     120,
-                    serbest ? ALAN_ACIKLAMASI.boslukSerbest : ALAN_ACIKLAMASI.bosluk,
+                    serbest ? ALAN_ACIKLAMASI.boslukSerbest : ALAN_ACIKLAMASI.bosluk
                   )}
                   {sayiAlani(
                     'bosta',
                     'Başta boşta ölçüm (sn)',
                     30,
                     120,
-                    serbest ? ALAN_ACIKLAMASI.bostaSerbest : ALAN_ACIKLAMASI.bosta,
+                    serbest ? ALAN_ACIKLAMASI.bostaSerbest : ALAN_ACIKLAMASI.bosta
                   )}
                   {motor === 'wrk' ? (
                     sayiAlani(
@@ -1464,7 +1517,7 @@ export default function YeniKosu({
                       1,
                       sinir.maxIsParcacigi,
                       `${ALAN_ACIKLAMASI.is_parcacigi} 1–16; her bağlantı sayısını tam bölmeli.`,
-                      pHata.is_parcacigi || null,
+                      pHata.is_parcacigi || null
                     )
                   ) : (
                     <Alan
@@ -1512,7 +1565,7 @@ export default function YeniKosu({
                         setForm((f) =>
                           f
                             ? { ...f, protokol: v, ...(v === 'h2' ? { kip: 'ka' as const } : {}) }
-                            : f,
+                            : f
                         );
                       }}
                     >
@@ -1591,7 +1644,7 @@ export default function YeniKosu({
                       <label
                         className={`flex items-start gap-2 text-[12px] ${srvNginxYok ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                         style={{
-                          color: srvNginxYok ? 'var(--text-secondary)' : 'var(--text-primary)',
+                          color: srvNginxYok ? 'var(--text-secondary)' : 'var(--text-primary)'
                         }}
                       >
                         <input
@@ -1619,7 +1672,7 @@ export default function YeniKosu({
                           style={{
                             color: srvNginxYok
                               ? 'var(--status-warning-text)'
-                              : 'var(--text-secondary)',
+                              : 'var(--text-secondary)'
                           }}
                         >
                           {srvNginxYok ? SRV_AYAR_NGINX_YOK_NOTU : SRV_AYAR_ENVANTER_NOTU}
@@ -1750,7 +1803,7 @@ export default function YeniKosu({
                   className="h-full rounded-full"
                   style={{
                     width: `${Math.round((Number.isFinite(butceOran) ? butceOran : 0) * 100)}%`,
-                    background: TON[butceTon].renk,
+                    background: TON[butceTon].renk
                   }}
                 />
               </div>
@@ -1898,8 +1951,7 @@ export default function YeniKosu({
                 <p
                   className="text-[11px] leading-4 tabular-nums"
                   style={{
-                    color:
-                      kalanMs < 120000 ? 'var(--status-warning-text)' : 'var(--text-secondary)',
+                    color: kalanMs < 120000 ? 'var(--status-warning-text)' : 'var(--text-secondary)'
                   }}
                 >
                   Ön kontrol {sureMetni(kalanMs / 1000)} daha geçerli.
@@ -1919,7 +1971,7 @@ export default function YeniKosu({
               onEkle={(l) => {
                 onKuyrugaTopluEkle(l);
                 toast.success(
-                  `Taslağa ${l.length} öğe eklendi (taslakta ${kuyrukOgeSayisi + l.length} öğe).`,
+                  `Taslağa ${l.length} öğe eklendi (taslakta ${kuyrukOgeSayisi + l.length} öğe).`
                 );
               }}
             />
@@ -1987,7 +2039,7 @@ function SinifKutusu({
   suruyor,
   sonuc,
   onYenidenDene,
-  nginxYok = false,
+  nginxYok = false
 }: {
   anahtar: string;
   suruyor: boolean;
@@ -1995,7 +2047,9 @@ function SinifKutusu({
   onYenidenDene: () => void;
   nginxYok?: boolean;
 }) {
-  if (!anahtar) return null;
+  if (!anahtar) {
+    return null;
+  }
   if (suruyor || !sonuc) {
     return (
       <div
@@ -2028,7 +2082,9 @@ function SinifKutusu({
       </UyariKutusu>
     );
   }
-  if (sonuc.tur === 'ret') return <UyariKutusu ton="hata" rol="alert" baslik={sonuc.mesaj} />;
+  if (sonuc.tur === 'ret') {
+    return <UyariKutusu ton="hata" rol="alert" baslik={sonuc.mesaj} />;
+  }
   const v = sonuc.veri;
   if (v.tur === 'serbest') {
     return (
@@ -2040,7 +2096,7 @@ function SinifKutusu({
       </UyariKutusu>
     );
   }
-  if (!v.uygun)
+  if (!v.uygun) {
     return (
       <UyariKutusu
         ton="hata"
@@ -2048,6 +2104,7 @@ function SinifKutusu({
         baslik={v.neden || nedenMetni(v.kod) || 'Bu sunucu hedef olamaz.'}
       />
     );
+  }
   return (
     <div
       role="status"
@@ -2055,7 +2112,7 @@ function SinifKutusu({
       style={{
         background: TON.aksan.zemin,
         boxShadow: `inset 0 0 0 1px ${TON.aksan.kenar}`,
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       }}
     >
       <ServerStackIcon
@@ -2071,12 +2128,14 @@ function SinifKutusu({
 /** Sunucu hedefinde neyin olculecegi: nginx'li (ya da ipucu yok / eski sunucu) hedefte eski metin BIREBIR. */
 function sunucuOlcumMetni(
   v: Pick<NlHedef, 'nginxSon' | 'nginxEnvanter'>,
-  nginxYok: boolean,
+  nginxYok: boolean
 ): string {
-  if (nginxYok || v.nginxSon === false)
+  if (nginxYok || v.nginxSon === false) {
     return 'son ön kontrol nginx bulamadı: genel CPU ve istemci metrikleri ölçülür (nginx kurulduysa ön kontrol yeniden tespit eder)';
-  if (v.nginxSon !== true && v.nginxEnvanter === false)
+  }
+  if (v.nginxSon !== true && v.nginxEnvanter === false) {
     return 'envanterde nginx görünmüyor: ön kontrol tespit eder (nginx varsa CPU kaydedici ve nginx logu, yoksa genel CPU ölçülür)';
+  }
   return 'CPU kaydedici ve nginx logu ölçülür';
 }
 
@@ -2098,7 +2157,7 @@ function Basamak({ no, ad, durum }: { no: number; ad: string; durum: BasamakDuru
     tamam: 'tamam',
     hata: 'engel var',
     hazir: 'hazır',
-    eski: 'yenilenmeli',
+    eski: 'yenilenmeli'
   }[durum];
   return (
     <li className="flex items-center gap-2">
@@ -2108,7 +2167,7 @@ function Basamak({ no, ad, durum }: { no: number; ad: string; durum: BasamakDuru
         style={{
           background: ton.zemin,
           color: ton.metin,
-          boxShadow: `inset 0 0 0 1px ${ton.kenar}`,
+          boxShadow: `inset 0 0 0 1px ${ton.kenar}`
         }}
       >
         {no}

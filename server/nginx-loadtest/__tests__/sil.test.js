@@ -45,17 +45,17 @@ test('SL1 SQL bicimi, engel kodlari, onay metni', () => {
   assert.ok(
     tx.indexOf('DELETE FROM nginx_loadtest_adimlar') <
       tx.indexOf('DELETE FROM nginx_loadtest_kosular'),
-    'adimlar kosulardan once',
+    'adimlar kosulardan once'
   );
   assert.match(tx, /OUTPUT DELETED\.id/);
   assert.ok(
     !/\b\d{2,}\b/.test(tx.replace(/DATEADD\(HOUR, -12/, '')),
-    'kosu numarasi SQL metnine gomulmez',
+    'kosu numarasi SQL metnine gomulmez'
   );
   // Islem icinde de (okuma adimindaki engellerden bagimsiz) yalniz kosu / on kontrol satiri secilir.
   assert.match(
     tx,
-    /WHERE k\.id IN \(\$1, \$2, \$3\) AND k\.islem IN \('kosu', 'on_kontrol'\) AND k\.durum NOT IN \('QUEUED', 'RUNNING', 'FINALIZING'\)/,
+    /WHERE k\.id IN \(\$1, \$2, \$3\) AND k\.islem IN \('kosu', 'on_kontrol'\) AND k\.durum NOT IN \('QUEUED', 'RUNNING', 'FINALIZING'\)/
   );
   assert.match(sil.okumaSql(2), /WHERE k\.id IN \(\$1, \$2\)$/);
   assert.equal(sil.MAX_TOPLU, 50);
@@ -66,7 +66,7 @@ test('SL1 SQL bicimi, engel kodlari, onay metni', () => {
     { id: 3, islem: 'kosu', durum: 'DONE', kilitli: 0, kuyruk_oge: 7 },
     { id: 4, islem: 'kosu', durum: 'DONE', kilitli: 0, kuyruk_dinlenme: 8 },
     { id: 5, islem: 'on_kontrol', durum: 'DONE', kilitli: 0, bagli_kosu: 6 },
-    { id: 9, islem: 'kosu', durum: 'DONE', kilitli: 0 },
+    { id: 9, islem: 'kosu', durum: 'DONE', kilitli: 0 }
   ];
   const e = sil.engeller([5, 4, 3, 2, 1, 9, 77], rows);
   assert.deepEqual(
@@ -77,8 +77,8 @@ test('SL1 SQL bicimi, engel kodlari, onay metni', () => {
       [3, 'kuyruga_bagli'],
       [2, 'kosu_kilitli'],
       [1, 'kosu_suruyor'],
-      [77, 'kosu_yok'],
-    ],
+      [77, 'kosu_yok']
+    ]
   );
   assert.match(e[2].metin, /önce kuyruktan çıkarın/);
   assert.equal(e[2].kuyrukId, 7);
@@ -86,11 +86,12 @@ test('SL1 SQL bicimi, engel kodlari, onay metni', () => {
   assert.deepEqual(sil.engeller([9], rows), []);
   // Onay
   assert.ok(sil.onayDogru('12', 12) && sil.onayDogru(' #12 ', 12));
-  for (const x of ['13', '', null, 12, '012', '# 12'])
+  for (const x of ['13', '', null, 12, '012', '# 12']) {
     assert.equal(sil.onayDogru(x, 12), false, JSON.stringify(x));
+  }
   assert.equal(
     sil.denetimMetni({ id: 3, islem: 'kosu', hedef_host: '', hedef_ip: '10.0.0.9', etiket: 'A1' }),
-    '#3 kosu 10.0.0.9 A1',
+    '#3 kosu 10.0.0.9 A1'
   );
 });
 
@@ -107,7 +108,7 @@ const D = {
   dbHata: null,
   txHata: null,
   txOncesi: null,
-  txBos: false,
+  txBos: false
 };
 function sifirla() {
   Object.assign(D, {
@@ -121,7 +122,7 @@ function sifirla() {
     dbHata: null,
     txHata: null,
     txOncesi: null,
-    txBos: false,
+    txBos: false
   });
 }
 /** SQL'e duyarli kosul: parca SQL'de YOKSA kosul uygulanmaz (true). */
@@ -137,13 +138,13 @@ function bayraklar(q, k, ids) {
         l.held === 1 &&
         l.locked_until != null &&
         l.locked_until.getTime() >= simdi - 12 * SAAT &&
-        (l.locked_until.getTime() >= simdi || l.awx_job_id != null),
+        (l.locked_until.getTime() >= simdi || l.awx_job_id != null)
     );
   const oge = q.includes("o.durum IN ('BEKLIYOR', 'CALISIYOR')")
     ? D.ogeler.find(
         (o) =>
           (o.kosu_id === k.id || o.on_kontrol_kosu_id === k.id) &&
-          ['BEKLIYOR', 'CALISIYOR'].includes(o.durum),
+          ['BEKLIYOR', 'CALISIYOR'].includes(o.durum)
       )
     : null;
   const dinlenme = q.includes("q.durum = 'DINLENME'")
@@ -154,14 +155,14 @@ function bayraklar(q, k, ids) {
       ? D.kosular.find(
           (x) =>
             x.on_kontrol_kosu_id === k.id &&
-            varsa(q, 'AND k2.id NOT IN (', () => !ids.includes(x.id)),
+            varsa(q, 'AND k2.id NOT IN (', () => !ids.includes(x.id))
         )
       : null;
   return {
     kilitli: kilitli && q.includes('l.held = 1') ? 1 : 0,
     kuyruk_oge: oge ? oge.kuyruk_id : null,
     kuyruk_dinlenme: dinlenme ? dinlenme.id : null,
-    bagli_kosu: bagli ? bagli.id : null,
+    bagli_kosu: bagli ? bagli.id : null
   };
 }
 const yerKontrol = (q, ids) => {
@@ -170,7 +171,7 @@ const yerKontrol = (q, ids) => {
   assert.deepEqual(
     m[1].split(', ').map((x) => Number(x.slice(1))),
     ids.map((_, i) => i + 1),
-    'IN listesi $1..$n olmali',
+    'IN listesi $1..$n olmali'
   );
 };
 sahte('../../db/index.cjs', {
@@ -178,7 +179,9 @@ sahte('../../db/index.cjs', {
     const q = String(sql).replace(/\s+/g, ' ').trim();
     D.sorgular.push({ q, params, opts });
     if (q.includes('/*SIL:oku*/')) {
-      if (D.dbHata) throw D.dbHata;
+      if (D.dbHata) {
+        throw D.dbHata;
+      }
       const ids = params;
       yerKontrol(q, ids);
       const rows = D.kosular
@@ -192,8 +195,12 @@ sahte('../../db/index.cjs', {
       return { rows };
     }
     if (q.includes('/*SIL:tx*/')) {
-      if (D.txHata) throw D.txHata;
-      if (D.txBos) return { rows: [] };
+      if (D.txHata) {
+        throw D.txHata;
+      }
+      if (D.txBos) {
+        return { rows: [] };
+      }
       assert.match(q, /^SET XACT_ABORT ON; BEGIN TRAN;/);
       const ids = params.slice(0, -1);
       const beklenen = params.at(-1);
@@ -203,13 +210,13 @@ sahte('../../db/index.cjs', {
           (k) =>
             ids.includes(k.id) &&
             varsa(q, "k.islem IN ('kosu', 'on_kontrol')", () =>
-              ['kosu', 'on_kontrol'].includes(k.islem),
+              ['kosu', 'on_kontrol'].includes(k.islem)
             ) &&
             varsa(
               q,
               "k.durum NOT IN ('QUEUED', 'RUNNING', 'FINALIZING')",
-              () => !['QUEUED', 'RUNNING', 'FINALIZING'].includes(k.durum),
-            ),
+              () => !['QUEUED', 'RUNNING', 'FINALIZING'].includes(k.durum)
+            )
         )
         .filter((k) => {
           const b = bayraklar(q, k, ids);
@@ -218,10 +225,13 @@ sahte('../../db/index.cjs', {
           );
         });
       const atomik = /IF \(SELECT COUNT\(1\) FROM @sil\) = \$\d+/.test(q);
-      if (atomik && uygun.length !== beklenen) return { rows: [] };
+      if (atomik && uygun.length !== beklenen) {
+        return { rows: [] };
+      }
       const silId = new Set(uygun.map((k) => k.id));
-      if (q.includes('DELETE FROM nginx_loadtest_adimlar WHERE kosu_id IN (SELECT id FROM @sil)'))
+      if (q.includes('DELETE FROM nginx_loadtest_adimlar WHERE kosu_id IN (SELECT id FROM @sil)')) {
         D.adimlar = D.adimlar.filter((a) => !silId.has(a.kosu_id));
+      }
       D.kosular = D.kosular.filter((k) => !silId.has(k.id));
       return {
         rows: uygun.map((k) => ({
@@ -230,42 +240,45 @@ sahte('../../db/index.cjs', {
           etiket: k.etiket,
           hedef_host: k.hedef_host,
           hedef_ip: k.hedef_ip,
-          hedef_turu: k.hedef_turu,
-        })),
+          hedef_turu: k.hedef_turu
+        }))
       };
     }
-    if (q.includes('/*SIL:mevcut*/'))
+    if (q.includes('/*SIL:mevcut*/')) {
       return { rows: D.kosular.filter((k) => params.includes(k.id)).map((k) => ({ id: k.id })) };
-    if (q.includes('/*KQ:kuyrukOku*/'))
+    }
+    if (q.includes('/*KQ:kuyrukOku*/')) {
       return {
         rows: D.kuyruklar
           .filter((x) => x.id === params[0])
-          .map((x) => ({ bekleme_dk: 5, onay_hedefi: 'ORNGXT33', hedef_turu: 'sunucu', ...x })),
+          .map((x) => ({ bekleme_dk: 5, onay_hedefi: 'ORNGXT33', hedef_turu: 'sunucu', ...x }))
       };
-    if (q.includes('/*KQ:ogeListe*/'))
+    }
+    if (q.includes('/*KQ:ogeListe*/')) {
       return {
         rows: D.ogeler
           .filter((o) => o.kuyruk_id === params[0])
-          .map((o, i) => ({ sira: i + 1, etiket: `A${i + 1}`, govde: '{}', ...o })),
+          .map((o, i) => ({ sira: i + 1, etiket: `A${i + 1}`, govde: '{}', ...o }))
       };
+    }
     throw new Error(`beklenmeyen sorgu: ${q.slice(0, 120)}`);
-  },
+  }
 });
 sahte('../../auth/index.cjs', {
   requireAuth: (req, res, next) =>
-    req.session && req.session.user ? next() : res.status(401).json({ ok: false }),
+    req.session && req.session.user ? next() : res.status(401).json({ ok: false })
 });
 sahte('../../auth/visibility.cjs', {
   requireVisiblePrefix: () => (req, res, next) => next(),
-  requireVisible: () => (req, res, next) => next(),
+  requireVisible: () => (req, res, next) => next()
 });
 sahte('../../audit/index.cjs', {
   auditPortal: (req, eylem, o) =>
     D.denetim.push({
       eylem,
       kim: req.session && req.session.user && req.session.user.username,
-      ...o,
-    }),
+      ...o
+    })
 });
 
 const yt = require('../index.cjs');
@@ -291,7 +304,7 @@ function istek(method, url, { session = ADMIN, body } = {}) {
         return this;
       },
       setHeader() {},
-      getHeader() {},
+      getHeader() {}
     };
     const req = {
       method,
@@ -302,10 +315,10 @@ function istek(method, url, { session = ADMIN, body } = {}) {
       query,
       get path() {
         return yol;
-      },
+      }
     };
     router.handle(req, res, (err) =>
-      resolve({ statusCode: 'sonraki', body: { err: err && err.message } }),
+      resolve({ statusCode: 'sonraki', body: { err: err && err.message } })
     );
   });
 }
@@ -321,7 +334,7 @@ function kosuEkle(id, o = {}) {
     created_by: 'onur',
     kilit_id: `L${id}`,
     on_kontrol_kosu_id: null,
-    ...o,
+    ...o
   });
   D.adimlar.push({ id: id * 10 + 1, kosu_id: id }, { id: id * 10 + 2, kosu_id: id });
 }
@@ -331,7 +344,7 @@ const tekli = (id, o = {}) =>
 const toplu = (liste, o = {}) =>
   istek('POST', '/kosular/sil', {
     body: { kosular: liste, confirmText: String(liste.length) },
-    ...o,
+    ...o
   });
 
 test(
@@ -350,7 +363,7 @@ test(
     assert.equal(D.sorgular.filter((s) => s.q.includes('/*SIL:tx*/')).length, 0, 'islem calismaz');
     assert.deepEqual(
       [D.denetim.at(-1).eylem, D.denetim.at(-1).result, D.denetim.at(-1).kim],
-      ['nginx_loadtest_kosu_sil', 'fail', 'veli'],
+      ['nginx_loadtest_kosu_sil', 'fail', 'veli']
     );
     // Toplu karisik (kendi + baskasinin): 403, kendisininki de SILINMEZ.
     r = await toplu([1, 2], { session: VELI });
@@ -372,7 +385,7 @@ test(
       ['POST', '/kosular/2/durdur'],
       ['PUT', '/kosular/2/etiket'],
       ['POST', '/kosular/sil/x'],
-      ['DELETE', '/kosular/2/x'],
+      ['DELETE', '/kosular/2/x']
     ]) {
       const x = await istek(m, u, { session: VELI, body: { confirmText: '2', kosular: [2] } });
       assert.equal(x.statusCode, 403, `${m} ${u}: ${JSON.stringify(x.body)}`);
@@ -380,7 +393,7 @@ test(
     assert.equal(D.sorgular.length, 0);
     assert.equal((await tekli(2, { session: null })).statusCode, 401);
     assert.deepEqual(ids(), [2]);
-  },
+  }
 );
 
 test('SL3 suren ve kilitli kosu 409; kilit bitince silinir', { timeout: 10000 }, async () => {
@@ -394,19 +407,19 @@ test('SL3 suren ve kilitli kosu 409; kilit bitince silinir', { timeout: 10000 },
     lock_id: 'L4',
     held: 1,
     locked_until: new Date(Date.now() + SAAT),
-    awx_job_id: null,
+    awx_job_id: null
   });
   for (const id of [1, 2, 3]) {
     const r = await tekli(id);
     assert.deepEqual(
       [r.statusCode, r.body.code],
       [409, 'kosu_suruyor'],
-      `${id}: ${JSON.stringify(r.body)}`,
+      `${id}: ${JSON.stringify(r.body)}`
     );
     assert.match(r.body.message, /bitmeden silinemez/);
     assert.deepEqual(
       r.body.silinemeyenler.map((x) => x.id),
-      [id],
+      [id]
     );
   }
   let r = await tekli(4);
@@ -421,7 +434,7 @@ test('SL3 suren ve kilitli kosu 409; kilit bitince silinir', { timeout: 10000 },
     lock_id: 'L5',
     held: 1,
     locked_until: new Date(Date.now() - SAAT),
-    awx_job_id: 99,
+    awx_job_id: 99
   });
   r = await tekli(5);
   assert.deepEqual([r.statusCode, r.body.code], [409, 'kosu_kilitli']);
@@ -442,12 +455,12 @@ test(
     kosuEkle(14, { islem: 'on_kontrol' });
     D.kuyruklar.push(
       { id: 3, durum: 'CALISIYOR', dinlenme_kosu_id: null },
-      { id: 4, durum: 'DINLENME', dinlenme_kosu_id: 13 },
+      { id: 4, durum: 'DINLENME', dinlenme_kosu_id: 13 }
     );
     D.ogeler.push(
       { id: 1, kuyruk_id: 3, durum: 'BITTI', kosu_id: 12, on_kontrol_kosu_id: null },
       { id: 2, kuyruk_id: 3, durum: 'CALISIYOR', kosu_id: 11, on_kontrol_kosu_id: 10 },
-      { id: 3, kuyruk_id: 3, durum: 'BEKLIYOR', kosu_id: null, on_kontrol_kosu_id: 14 },
+      { id: 3, kuyruk_id: 3, durum: 'BEKLIYOR', kosu_id: null, on_kontrol_kosu_id: 14 }
     );
     let r = await tekli(11);
     assert.deepEqual([r.statusCode, r.body.code], [409, 'kuyruga_bagli'], JSON.stringify(r.body));
@@ -457,7 +470,7 @@ test(
     assert.deepEqual(
       [r.statusCode, r.body.code],
       [409, 'kuyruga_bagli'],
-      'bekleyen ogenin on kontrolu',
+      'bekleyen ogenin on kontrolu'
     );
     r = await tekli(13);
     assert.deepEqual([r.statusCode, r.body.code], [409, 'kuyruga_bagli']);
@@ -467,11 +480,11 @@ test(
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
     assert.deepEqual(
       D.ogeler.find((o) => o.id === 1),
-      { id: 1, kuyruk_id: 3, durum: 'BITTI', kosu_id: 12, on_kontrol_kosu_id: null },
+      { id: 1, kuyruk_id: 3, durum: 'BITTI', kosu_id: 12, on_kontrol_kosu_id: null }
     );
     assert.ok(
       !D.sorgular.some((s) => /UPDATE nginx_loadtest_kuyruk/.test(s.q)),
-      'kuyruk tablolarina yazilmaz',
+      'kuyruk tablolarina yazilmaz'
     );
     // Kuyruk ayrintisi: silinen kosu "silindi"; duranlar degil.
     r = await istek('GET', '/kuyruklar/3', { session: VELI });
@@ -485,7 +498,7 @@ test(
     r = await toplu([10, 11, 13]);
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
     assert.deepEqual(ids(), [14]);
-  },
+  }
 );
 
 test(
@@ -493,13 +506,15 @@ test(
   { timeout: 10000 },
   async () => {
     sifirla();
-    for (const id of [1, 2, 3, 4]) kosuEkle(id);
+    for (const id of [1, 2, 3, 4]) {
+      kosuEkle(id);
+    }
     D.kosular[2].durum = 'RUNNING';
     let r = await toplu([1, 2, 3]);
     assert.deepEqual([r.statusCode, r.body.code], [409, 'silinemez'], JSON.stringify(r.body));
     assert.deepEqual(
       r.body.silinemeyenler.map((x) => [x.id, x.kod]),
-      [[3, 'kosu_suruyor']],
+      [[3, 'kosu_suruyor']]
     );
     assert.match(r.body.message, /hiçbir kayıt silinmedi/);
     assert.deepEqual(ids(), [1, 2, 3, 4]);
@@ -513,7 +528,7 @@ test(
     assert.deepEqual([r.statusCode, r.body.code], [409, 'silinemez'], JSON.stringify(r.body));
     assert.deepEqual(
       r.body.silinemeyenler.map((x) => [x.id, x.kod]),
-      [[2, 'kosu_suruyor']],
+      [[2, 'kosu_suruyor']]
     );
     assert.deepEqual(ids(), [1, 2, 3, 4]);
     assert.equal(D.adimlar.length, 8);
@@ -528,7 +543,7 @@ test(
     assert.deepEqual(
       r.body.silinen.map((x) => x.id),
       [21, 20],
-      'istek sirasiyla',
+      'istek sirasiyla'
     );
     // Sinirlar: tekrar, 50, bos, gecersiz numara -> 400, DB'ye gidilmez.
     D.sorgular = [];
@@ -541,24 +556,26 @@ test(
       [1.5],
       ['abc'],
       'x',
-      null,
+      null
     ]) {
       const x = await istek('POST', '/kosular/sil', {
-        body: { kosular, confirmText: String(Array.isArray(kosular) ? kosular.length : 0) },
+        body: { kosular, confirmText: String(Array.isArray(kosular) ? kosular.length : 0) }
       });
       assert.deepEqual(
         [x.statusCode, x.body.code],
         [400, 'gecersiz_istek'],
-        JSON.stringify(kosular),
+        JSON.stringify(kosular)
       );
     }
     assert.equal(D.sorgular.length, 0);
     // 50 kayit gecer.
-    for (let id = 100; id < 150; id += 1) kosuEkle(id);
+    for (let id = 100; id < 150; id += 1) {
+      kosuEkle(id);
+    }
     r = await toplu(Array.from({ length: 50 }, (_, i) => 100 + i));
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
     assert.equal(r.body.sayi, 50);
-  },
+  }
 );
 
 test(
@@ -571,12 +588,12 @@ test(
     kosuEkle(14);
     for (const confirmText of ['13', '', ' ', 'on iki', undefined, 12, '#13']) {
       const r = await istek('DELETE', '/kosular/12', {
-        body: confirmText === undefined ? {} : { confirmText },
+        body: confirmText === undefined ? {} : { confirmText }
       });
       assert.deepEqual(
         [r.statusCode, r.body.code],
         [400, 'onay_metni'],
-        JSON.stringify(confirmText),
+        JSON.stringify(confirmText)
       );
       assert.match(r.body.message, /koşu numarasını \(12\)/);
     }
@@ -585,26 +602,26 @@ test(
       assert.deepEqual(
         [r.statusCode, r.body.code],
         [400, 'onay_metni'],
-        JSON.stringify(confirmText),
+        JSON.stringify(confirmText)
       );
     }
     assert.equal(D.sorgular.length, 0, 'onay metni DB okunmadan denetlenir');
     assert.equal(
       (await istek('DELETE', '/kosular/abc', { body: { confirmText: 'abc' } })).statusCode,
-      400,
+      400
     );
     assert.deepEqual(ids(), [12, 13, 14]);
     assert.equal(
       (await istek('DELETE', '/kosular/12', { body: { confirmText: ' #12 ' } })).statusCode,
-      200,
+      200
     );
     assert.equal(
       (await istek('POST', '/kosular/sil', { body: { kosular: ['13', 14], confirmText: ' 2 ' } }))
         .statusCode,
-      200,
+      200
     );
     assert.deepEqual(ids(), []);
-  },
+  }
 );
 
 test(
@@ -624,7 +641,7 @@ test(
         etiket: null,
         hedefHost: null,
         hedefIp: '10.9.9.9',
-        hedefTuru: 'serbest',
+        hedefTuru: 'serbest'
       },
       {
         id: 1,
@@ -632,36 +649,36 @@ test(
         etiket: '[K3] A1 temel',
         hedefHost: 'ORNGXT33',
         hedefIp: '10.0.0.9',
-        hedefTuru: 'sunucu',
-      },
+        hedefTuru: 'sunucu'
+      }
     ]);
     assert.deepEqual(
       D.adimlar.map((a) => a.kosu_id),
       [3, 3],
-      'yalniz silinen kosularin adimlari gider',
+      'yalniz silinen kosularin adimlari gider'
     );
     const tx = D.sorgular.find((s) => s.q.includes('/*SIL:tx*/'));
     assert.deepEqual(tx.params, [2, 1, 2], 'numaralar + beklenen sayi parametre');
     const d = D.denetim.at(-1);
     assert.deepEqual(
       [d.eylem, d.kim, d.result, d.targetHost, d.targetIp],
-      ['nginx_loadtest_kosu_sil', 'onur', undefined, null, null],
+      ['nginx_loadtest_kosu_sil', 'onur', undefined, null, null]
     );
     assert.deepEqual(JSON.parse(d.detail), {
       toplu: true,
       sayi: 2,
       kosuIdleri: [2, 1],
-      kosular: ['#2 kosu 10.9.9.9', '#1 kosu ORNGXT33 [K3] A1 temel'],
+      kosular: ['#2 kosu 10.9.9.9', '#1 kosu ORNGXT33 [K3] A1 temel']
     });
     // Tekli: tek hedef -> targetHost / targetIp dolu.
     assert.equal((await tekli(3)).statusCode, 200);
     const t = D.denetim.at(-1);
     assert.deepEqual(
       [t.targetHost, t.targetIp, JSON.parse(t.detail).toplu],
-      ['ORNGXT33', '10.0.0.9', false],
+      ['ORNGXT33', '10.0.0.9', false]
     );
     assert.deepEqual(D.adimlar, []);
-  },
+  }
 );
 
 test('SL8 404 tekli, toplu bulunamayan 409, DB hatasi 424', { timeout: 10000 }, async () => {
@@ -674,7 +691,7 @@ test('SL8 404 tekli, toplu bulunamayan 409, DB hatasi 424', { timeout: 10000 }, 
   assert.deepEqual([r.statusCode, r.body.code], [409, 'silinemez']);
   assert.deepEqual(
     r.body.silinemeyenler.map((x) => [x.id, x.kod]),
-    [[77, 'kosu_yok']],
+    [[77, 'kosu_yok']]
   );
   assert.deepEqual(ids(), [1]);
   D.dbHata = new Error('baglanti yok');
@@ -705,14 +722,14 @@ test(
       ['GET', '/kosular/sil'],
       ['PUT', '/kosular/5'],
       ['POST', '/kosular/5'],
-      ['DELETE', '/kosular/sil'],
+      ['DELETE', '/kosular/sil']
     ]) {
       const x = await istek(m, u, { session: VELI, body: { confirmText: '5', kosular: [5] } });
       assert.equal(x.statusCode, 403, `${m} ${u}: ${JSON.stringify(x.body)}`);
     }
     assert.equal(D.sorgular.length, 0);
     assert.deepEqual(ids(), [5]);
-  },
+  }
 );
 
 test(
@@ -731,8 +748,8 @@ test(
       exports: Object.defineProperty({}, 'requireVisiblePrefix', {
         get() {
           throw new Error('motor yok');
-        },
-      }),
+        }
+      })
     };
     let motorsuz;
     try {
@@ -757,17 +774,17 @@ test(
             return this;
           },
           setHeader() {},
-          getHeader() {},
+          getHeader() {}
         };
         motorsuz.handle(
           { method, url, headers: {}, session, body, query: {}, path: url },
           res,
-          (err) => resolve({ statusCode: 'sonraki', body: { err: err && err.message } }),
+          (err) => resolve({ statusCode: 'sonraki', body: { err: err && err.message } })
         );
       });
     for (const [m, u, b] of [
       ['DELETE', '/kosular/6', { confirmText: '6' }],
-      ['POST', '/kosular/sil', { kosular: [6, 7], confirmText: '2' }],
+      ['POST', '/kosular/sil', { kosular: [6, 7], confirmText: '2' }]
     ]) {
       const x = await iste(m, u, VELI, b);
       assert.equal(x.statusCode, 403, `${m} ${u}: ${JSON.stringify(x.body)}`);
@@ -777,7 +794,7 @@ test(
     const a = await iste('DELETE', '/kosular/6', ADMIN, { confirmText: '6' });
     assert.equal(a.statusCode, 200, JSON.stringify(a.body));
     assert.deepEqual(ids(), [7]);
-  },
+  }
 );
 
 test('SL11 INT ustu numara (sayi) 400, DB yok', { timeout: 10000 }, async () => {
@@ -785,18 +802,18 @@ test('SL11 INT ustu numara (sayi) 400, DB yok', { timeout: 10000 }, async () => 
   kosuEkle(8);
   for (const kosular of [[2147483648], [8, 2147483648], [1e12]]) {
     const x = await istek('POST', '/kosular/sil', {
-      body: { kosular, confirmText: String(kosular.length) },
+      body: { kosular, confirmText: String(kosular.length) }
     });
     assert.deepEqual([x.statusCode, x.body.code], [400, 'gecersiz_istek'], JSON.stringify(kosular));
   }
   assert.equal(D.sorgular.length, 0);
   // INT_MAX gecerli numaradir (bulunamazsa toplu 409 kosu_yok).
   const r = await istek('POST', '/kosular/sil', {
-    body: { kosular: [8, 2147483647], confirmText: '2' },
+    body: { kosular: [8, 2147483647], confirmText: '2' }
   });
   assert.deepEqual(
     [r.statusCode, r.body.silinemeyenler.map((x) => [x.id, x.kod])],
-    [409, [[2147483647, 'kosu_yok']]],
+    [409, [[2147483647, 'kosu_yok']]]
   );
   assert.deepEqual(ids(), [8]);
 });
@@ -813,17 +830,17 @@ test(
     assert.deepEqual(tx.opts, { tekrar: false }, 'islem SQL yeniden calistirilmaz');
     assert.ok(
       D.sorgular.filter((x) => x.q.includes('/*SIL:oku*/')).every((x) => x.opts === undefined),
-      'okuma varsayilan (yeniden denenir)',
+      'okuma varsayilan (yeniden denenir)'
     );
     D.denetim = [];
     // 400 (onay metni / gecersiz girdi) ve 404: denetime YAZILMAZ.
     assert.equal(
       (await istek('DELETE', '/kosular/10', { body: { confirmText: '11' } })).statusCode,
-      400,
+      400
     );
     assert.equal(
       (await istek('POST', '/kosular/sil', { body: { kosular: [], confirmText: '0' } })).statusCode,
-      400,
+      400
     );
     assert.equal((await tekli(77)).statusCode, 404);
     assert.deepEqual(D.denetim, []);
@@ -838,8 +855,8 @@ test(
       [
         ['nginx_loadtest_kosu_sil', 'fail'],
         ['nginx_loadtest_kosu_sil', 'fail'],
-        ['nginx_loadtest_kosu_sil', 'fail'],
-      ],
+        ['nginx_loadtest_kosu_sil', 'fail']
+      ]
     );
-  },
+  }
 );

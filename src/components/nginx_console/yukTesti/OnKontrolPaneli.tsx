@@ -28,7 +28,7 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
   MinusCircleIcon,
-  XCircleIcon,
+  XCircleIcon
 } from '@heroicons/react/24/outline';
 import type { NlKosuAyrinti, NlMotor, NlOnKontrol } from '@/api/nginxLoadtestApi';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -44,7 +44,7 @@ const IKON: Record<
   gecti: { Ikon: CheckCircleIcon, renk: 'var(--status-success)', ad: 'geçti' },
   kaldi: { Ikon: XCircleIcon, renk: 'var(--status-danger)', ad: 'kaldı' },
   uyari: { Ikon: ExclamationTriangleIcon, renk: 'var(--status-warning)', ad: 'uyarı' },
-  yok: { Ikon: MinusCircleIcon, renk: 'var(--text-muted)', ad: 'ölçülemedi' },
+  yok: { Ikon: MinusCircleIcon, renk: 'var(--text-muted)', ad: 'ölçülemedi' }
 };
 const ikili = (v: boolean | null, kotu: Sonuc = 'kaldi'): Sonuc =>
   v == null ? 'yok' : v ? 'gecti' : kotu;
@@ -57,15 +57,18 @@ function motorSatiri(o: NlOnKontrol, motor: NlMotor): Kontrol {
       ? (/(?<!\d)\d+\.\d+(?:\.\d+)?/.exec(o.wrkSurum)?.[0] ?? o.wrkSurum)
       : undefined;
     // Uc durum: calisan ve surumu okunan ikili / calisiyor ama surum satiri yok ya da < 4 (kaldi) / olculemedi.
-    if (o.wrkVar === true) return { ad: 'Yük sunucusunda wrk', sonuc: 'gecti', deger: surum };
-    if (o.wrkCalisiyor === true)
+    if (o.wrkVar === true) {
+      return { ad: 'Yük sunucusunda wrk', sonuc: 'gecti', deger: surum };
+    }
+    if (o.wrkCalisiyor === true) {
       return { ad: 'Yük sunucusunda wrk', sonuc: 'kaldi', deger: 'wrk çalışıyor, sürüm okunamadı' };
+    }
     return { ad: 'Yük sunucusunda wrk', sonuc: o.wrkVar === false ? 'kaldi' : 'yok' };
   }
   return {
     ad: 'Yük sunucusunda k6',
     sonuc: ikili(o.k6Var),
-    deger: o.k6Surum ? (/v\d+\.\d+\.\d+/.exec(o.k6Surum)?.[0] ?? o.k6Surum) : undefined,
+    deger: o.k6Surum ? (/v\d+\.\d+\.\d+/.exec(o.k6Surum)?.[0] ?? o.k6Surum) : undefined
   };
 }
 /** Hic yol denenmediyse (izin reddi, IP yuk sunucusunda yerel, IP hedefte yerel degil: playbook yollari atlar ve 0 / 0
@@ -74,31 +77,45 @@ function yollarSatiri(o: NlOnKontrol): Kontrol {
   return {
     ad: 'Senaryo yolları 200',
     sonuc: (() => {
-      if (o.yollarToplam == null) return 'yok';
-      if (o.yollarToplam <= 0) return 'kaldi';
-      if (o.yollar200 == null) return 'yok';
-      if (o.yollar200 === o.yollarToplam) return 'gecti';
+      if (o.yollarToplam == null) {
+        return 'yok';
+      }
+      if (o.yollarToplam <= 0) {
+        return 'kaldi';
+      }
+      if (o.yollar200 == null) {
+        return 'yok';
+      }
+      if (o.yollar200 === o.yollarToplam) {
+        return 'gecti';
+      }
       return 'uyari';
     })(),
     deger: (() => {
-      if (o.yollarToplam == null) return undefined;
-      if (o.yollarToplam <= 0) return 'hiçbir yol denenmedi';
+      if (o.yollarToplam == null) {
+        return undefined;
+      }
+      if (o.yollarToplam <= 0) {
+        return 'hiçbir yol denenmedi';
+      }
       return `${fmtNumber(o.yollar200)} / ${fmtNumber(o.yollarToplam)}`;
-    })(),
+    })()
   };
 }
 /** Tur 4: yuk sunucusundaki arac kopyasi (Portal'in sha256'siyla dogrulama). Dogrulandi ve hata yok: gecti (ilk 12 hane);
  *  dogrulanmadi ya da dogrulandi ama calistirilamadi (glibc uyumsuz ...): kaldi (hata metni); blok kosmadi: olculemedi. */
 function aracSatiri(o: NlOnKontrol): Kontrol {
   const ad = 'Araç kopyası (sha256)';
-  if (o.aracDogrulandi === true && !o.aracHata)
+  if (o.aracDogrulandi === true && !o.aracHata) {
     return {
       ad,
       sonuc: 'gecti',
-      deger: o.aracSha256 ? `${o.aracSha256.slice(0, 12)}…` : undefined,
+      deger: o.aracSha256 ? `${o.aracSha256.slice(0, 12)}…` : undefined
     };
-  if (o.aracDogrulandi === false || (o.aracDogrulandi === true && o.aracHata))
+  }
+  if (o.aracDogrulandi === false || (o.aracDogrulandi === true && o.aracHata)) {
     return { ad, sonuc: 'kaldi', deger: o.aracHata || undefined };
+  }
   return { ad, sonuc: 'yok' };
 }
 /** HTTP/2 (ALPN) satiri: n2 / ny sayilari bilinmiyorsa '?'. On kontrol h2 icin yapilmadiysa (protokol h1) ya da curl h2'siz
@@ -110,33 +127,37 @@ function h2Satiri(o: NlOnKontrol): Kontrol {
   const yapilmadi = typeof o.protokol === 'string' && o.protokol !== 'h2';
   // curl HTTP/2'siz yuk makinesi: ALPN openssl ile olculdu (yollar HTTP/1.1 ile denendi, h2 yol sayisi yok).
   if (!yapilmadi && o.alpnKaynak === 'openssl') {
-    if (o.alpnH2 === true)
+    if (o.alpnH2 === true) {
       return {
         ad,
         sonuc: 'gecti',
         deger:
-          'Hedef ALPN ile HTTP/2 sunuyor (openssl ile ölçüldü; curl HTTP/2’siz, yollar HTTP/1.1 ile denendi)',
+          'Hedef ALPN ile HTTP/2 sunuyor (openssl ile ölçüldü; curl HTTP/2’siz, yollar HTTP/1.1 ile denendi)'
       };
-    if (o.alpnH2 === false)
+    }
+    if (o.alpnH2 === false) {
       return {
         ad,
         sonuc: 'kaldi',
-        deger: 'Hedef bu Host için HTTP/2 sunmuyor (openssl ile ölçüldü)',
+        deger: 'Hedef bu Host için HTTP/2 sunmuyor (openssl ile ölçüldü)'
       };
+    }
     return { ad, sonuc: 'yok', deger: 'curl HTTP/2’siz; ALPN openssl ile ölçülemedi' };
   }
-  if (!yapilmadi && o.alpnH2 === true)
+  if (!yapilmadi && o.alpnH2 === true) {
     return {
       ad,
       sonuc: 'gecti',
-      deger: `${s(o.yollarH2)}/${s(o.yollarYanitli)} yol HTTP/2 ile yanıt verdi`,
+      deger: `${s(o.yollarH2)}/${s(o.yollarYanitli)} yol HTTP/2 ile yanıt verdi`
     };
-  if (!yapilmadi && o.alpnH2 === false && o.curlH2 !== false)
+  }
+  if (!yapilmadi && o.alpnH2 === false && o.curlH2 !== false) {
     return {
       ad,
       sonuc: 'kaldi',
-      deger: `Hedef bu Host için HTTP/2 sunmuyor (${s(o.yollarH2)}/${s(o.yollarYanitli)} yol)`,
+      deger: `Hedef bu Host için HTTP/2 sunmuyor (${s(o.yollarH2)}/${s(o.yollarYanitli)} yol)`
     };
+  }
   return { ad, sonuc: 'yok', deger: o.curlH2 === false ? 'curl HTTP/2 desteklemiyor' : undefined };
 }
 function kontroller(
@@ -145,7 +166,7 @@ function kontroller(
   motor: NlMotor,
   isHatasi: string | null,
   aracli: boolean,
-  h2: boolean,
+  h2: boolean
 ): Kontrol[] {
   // Eski (aracsiz) satirda arac satiri YOK: gorunum degismez. h1'de HTTP/2 satiri YOK.
   const arac = aracli ? [aracSatiri(o)] : [];
@@ -155,7 +176,7 @@ function kontroller(
       // Hedef IP yuk sunucusunun kendisi olamaz (istek gonderilmez): yerel DEGIL = gecti.
       {
         ad: 'IP yük sunucusunda yerel değil',
-        sonuc: o.ipYukMakinesinde == null ? 'yok' : o.ipYukMakinesinde ? 'kaldi' : 'gecti',
+        sonuc: o.ipYukMakinesinde == null ? 'yok' : o.ipYukMakinesinde ? 'kaldi' : 'gecti'
       },
       // serbest_ag yalniz izin dosyasi IP'yi kapsadiginda dolu (yoksa yollar atlanir, kayit FAILED). Bos iken kaldi YALNIZ
       // Play 3 ret metniyle (dosya okundu ve reddetti); izin bloguna hic gelinmediyse olculemedi (UV1).
@@ -166,12 +187,12 @@ function kontroller(
           : /serbest izin listesi/.test(isHatasi ?? '')
             ? 'kaldi'
             : 'yok',
-        deger: o.serbestAg || undefined,
+        deger: o.serbestAg || undefined
       },
       ...arac,
       motorSatiri(o, motor),
       yollarSatiri(o),
-      ...h2Satirlari,
+      ...h2Satirlari
     ];
   }
   const df = o.webLogDf;
@@ -182,7 +203,7 @@ function kontroller(
       ...arac,
       motorSatiri(o, motor),
       yollarSatiri(o),
-      ...h2Satirlari,
+      ...h2Satirlari
     ];
   }
   return [
@@ -197,31 +218,31 @@ function kontroller(
     {
       ad: 'Tek nginx master',
       sonuc: o.masterSayisi == null ? 'yok' : o.masterSayisi === 1 ? 'gecti' : 'kaldi',
-      deger: o.masterSayisi == null ? undefined : `${fmtNumber(o.masterSayisi)} master`,
+      deger: o.masterSayisi == null ? undefined : `${fmtNumber(o.masterSayisi)} master`
     },
     {
       ad: '/web_log doluluğu < %65',
       sonuc: df == null ? 'yok' : df < 65 ? 'gecti' : 'uyari',
-      deger: df == null ? undefined : `%${fmtNumber(df)}`,
+      deger: df == null ? undefined : `%${fmtNumber(df)}`
     },
     { ad: 'Log dizini okunur', sonuc: ikili(o.logDiziniOkunur) },
     { ad: 'log_format “user-agent=” yazıyor', sonuc: ikili(o.logFormatUa, 'uyari') },
     ...arac,
     motorSatiri(o, motor),
     yollarSatiri(o),
-    ...h2Satirlari,
+    ...h2Satirlari
   ];
 }
 
 const HATA_KOLONLARI: Kolon[] = [
   { anahtar: 'yol', baslik: 'Yol' },
-  { anahtar: 'status', baslik: 'HTTP', genislik: '5rem' },
+  { anahtar: 'status', baslik: 'HTTP', genislik: '5rem' }
 ];
 
 export type OnKontrolBaglami = 'sihirbaz' | 'kayit';
 export default function OnKontrolPaneli({
   kosu,
-  baglam = 'sihirbaz',
+  baglam = 'sihirbaz'
 }: {
   kosu: Pick<NlKosuAyrinti, 'durum' | 'onKontrol'> &
     Partial<
@@ -258,7 +279,7 @@ export default function OnKontrolPaneli({
             motor,
             kosu.isHatasi ?? null,
             kosu.aracId != null,
-            h2,
+            h2
           ).map((k) => {
             const i = IKON[k.sonuc];
             return (

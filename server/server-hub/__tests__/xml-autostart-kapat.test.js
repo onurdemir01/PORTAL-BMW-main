@@ -38,7 +38,7 @@ const {
   xmlKapatKapisi,
   kur,
   ogeSonuclari,
-  XML_KAPAT_EYLEMI,
+  XML_KAPAT_EYLEMI
 } = require('../autostart-dogrulama.cjs');
 const { assess: assessHam } = require('../assess.cjs');
 
@@ -57,7 +57,7 @@ test('XK1 xmlKapatKapisi yalniz domain kapali + durmus + auto-start true', () =>
     domainKapali: true,
     running: false,
     runningKnown: true,
-    autoStart: 'true',
+    autoStart: 'true'
   };
   assert.equal(xmlKapatKapisi(iyi, ctx), null);
   const red = (ek, re) => {
@@ -94,7 +94,7 @@ const hostSatiri = (host) => ({
   scan_errors: '',
   proc_visibility: 'FULL',
   sock_visibility: 'PID',
-  loaded_at: `${GUN}T06:00:00Z`,
+  loaded_at: `${GUN}T06:00:00Z`
 });
 const jvmSatiri = (host, ad, running, autoStart) => ({
   host,
@@ -106,7 +106,7 @@ const jvmSatiri = (host, ad, running, autoStart) => ({
   server_state: running ? 'running' : 'stopped',
   ports: '',
   running_src: running ? 'PS' : 'PS_ABSENT',
-  cfg_src: 'XML',
+  cfg_src: 'XML'
 });
 const veri = (host, asDegerleri) => ({
   hosts: [hostSatiri(host)],
@@ -118,13 +118,13 @@ const veri = (host, asDegerleri) => ({
       host_name: 'master',
       host_state: '',
       cli: 'SKIP',
-      note: `${HC_NOT}; host XML tahmini: host.xml`,
-    },
+      note: `${HC_NOT}; host XML tahmini: host.xml`
+    }
   ],
   jvms: asDegerleri.map((v, i) => jvmSatiri(host, `app${i + 1}`, 0, v)),
   web: [],
   vhosts: [],
-  ips: [],
+  ips: []
 });
 const dd = (A, host) =>
   A.hosts.find((h) => h.host === host).findings.find((f) => f.code === 'JBOSS_DOMAIN_DOWN');
@@ -146,24 +146,24 @@ test('XK2 JBOSS_DOMAIN_DOWN: hepsi false -> her ortamda bilgi; acik/bilinmeyen v
   assert.equal(acik.autoStartAcik, 1);
   const bilinmeyen = dd(
     assessHam(veri('ORBFAP01', ['false', 'unknown']), { now: NOW }),
-    'ORBFAP01',
+    'ORBFAP01'
   );
   assert.equal(bilinmeyen.severity, 'warning', 'bilinmeyen auto-start: reboot guvenli denemez');
   // Admin seviyesi kazanir (uyari dediyse hepsi false olsa da uyari)
   const adm = dd(
     assessHam(veri('ORBFAP01', ['false', 'false']), {
       now: NOW,
-      seviyeler: { JBOSS_DOMAIN_DOWN: 'warning' },
+      seviyeler: { JBOSS_DOMAIN_DOWN: 'warning' }
     }),
-    'ORBFAP01',
+    'ORBFAP01'
   );
   assert.deepEqual([adm.severity, adm.adminSeviye], ['warning', true]);
   const kr = dd(
     assessHam(veri('ORBFAP01', ['false', 'false']), {
       now: NOW,
-      seviyeler: { JBOSS_DOMAIN_DOWN: 'danger' },
+      seviyeler: { JBOSS_DOMAIN_DOWN: 'danger' }
     }),
-    'ORBFAP01',
+    'ORBFAP01'
   );
   assert.equal(kr.severity, 'danger');
 });
@@ -183,12 +183,12 @@ test('XK3 dogrulama katmani: XML isi items; OK/SKIP dogrulanir; bulgu metni / se
     gen: '8',
     jvm,
     action: XML_KAPAT_EYLEMI,
-    line: `RESULT\t${XML_KAPAT_EYLEMI}\t${d}\t${jvm} m`,
+    line: `RESULT\t${XML_KAPAT_EYLEMI}\t${d}\t${jvm} m`
   });
   const b0 = k.isBitti(1, 50, 'successful', {
     action: XML_KAPAT_EYLEMI,
     plan_only: true,
-    items: [satir('app1', 'PLAN')],
+    items: [satir('app1', 'PLAN')]
   });
   assert.equal(b0.toplu, true);
   assert.equal(b0.ogeler[0].dogrulandi, false);
@@ -197,14 +197,14 @@ test('XK3 dogrulama katmani: XML isi items; OK/SKIP dogrulanir; bulgu metni / se
   const os = ogeSonuclari(items, {
     action: XML_KAPAT_EYLEMI,
     plan_only: false,
-    items: [satir('app1', 'OK'), satir('app2', 'FAIL')],
+    items: [satir('app1', 'OK'), satir('app2', 'FAIL')]
   });
   assert.deepEqual(
     os.map((o) => [o.jvm, o.durum, o.dogrulandi]),
     [
       ['app1', 'OK', true],
-      ['app2', 'FAIL', false],
-    ],
+      ['app2', 'FAIL', false]
+    ]
   );
   // uygulama: app1 OK, app2 SKIP -> ikisi de false dogrulandi
   k.isKaydetToplu(1, 51, { host, h, items });
@@ -213,20 +213,20 @@ test('XK3 dogrulama katmani: XML isi items; OK/SKIP dogrulanir; bulgu metni / se
   const b = k.isBitti(1, 51, 'failed', {
     action: XML_KAPAT_EYLEMI,
     plan_only: false,
-    items: [satir('app1', 'OK'), satir('app2', 'SKIP')],
+    items: [satir('app1', 'OK'), satir('app2', 'SKIP')]
   });
   assert.deepEqual(
     b.ogeler.map((o) => o.dogrulandi),
-    [true, true],
+    [true, true]
   );
   assert.equal(k.surenIs(host, 8, 'app1'), null);
   const j1 = k.uygulaJvm(
     h,
-    h.jvms.find((j) => j.name === 'app1'),
+    h.jvms.find((j) => j.name === 'app1')
   );
   assert.deepEqual(
     [j1.autoStart, j1.autoStartTarama, j1.autoStartDogrulama.jobId],
-    ['false', 'true', 51],
+    ['false', 'true', 51]
   );
   const f = k.uygulaBulgu(h, f0);
   assert.equal(f.severity, 'info');
@@ -259,7 +259,7 @@ const SEMA = {
     'scan_errors',
     'proc_visibility',
     'sock_visibility',
-    'loaded_at',
+    'loaded_at'
   ],
   Server_Hub_Init: ['id', 'scan_date', 'host', 'root', 'file', 'status', 'sha512'],
   Server_Hub_Jboss: ['id', 'scan_date', 'host', 'gen', 'host_name', 'host_state', 'cli', 'note'],
@@ -276,7 +276,7 @@ const SEMA = {
     'ports',
     'running_src',
     'cfg_src',
-    'jvm_args',
+    'jvm_args'
   ],
   Server_Hub_Web: ['id', 'scan_date', 'host', 'product', 'running', 'syntax', 'detail'],
   Server_Hub_Vhosts: [
@@ -294,10 +294,10 @@ const SEMA = {
     'hc_24h',
     'shared',
     'sampled',
-    'conf_file',
+    'conf_file'
   ],
   Server_Hub_Ips: ['id', 'scan_date', 'host', 'ip', 'iface', 'used_by', 'is_primary'],
-  Server_Hub_Sshd: ['id', 'scan_date', 'host', 'max_sessions', 'max_startups', 'active_sessions'],
+  Server_Hub_Sshd: ['id', 'scan_date', 'host', 'max_sessions', 'max_startups', 'active_sessions']
 };
 const loadedAt = new Date(Date.now() - 3600 * 1000).toISOString();
 const dbJvm = (gen, ad, ek) => ({
@@ -313,7 +313,7 @@ const dbJvm = (gen, ad, ek) => ({
   ports: '',
   running_src: 'PS_ABSENT',
   cfg_src: 'XML',
-  ...ek,
+  ...ek
 });
 const dbVeri = { kosanYok: false };
 const satirlar = () => ({
@@ -331,8 +331,8 @@ const satirlar = () => ({
       scan_errors: '',
       proc_visibility: 'FULL',
       sock_visibility: 'PID',
-      loaded_at: loadedAt,
-    },
+      loaded_at: loadedAt
+    }
   ],
   Server_Hub_Jboss: [
     {
@@ -343,7 +343,7 @@ const satirlar = () => ({
       host_name: 'm',
       host_state: 'running',
       cli: 'OK',
-      note: '',
+      note: ''
     },
     {
       id: 2,
@@ -353,33 +353,42 @@ const satirlar = () => ({
       host_name: 'master',
       host_state: '',
       cli: 'SKIP',
-      note: `${HC_NOT}; host XML tahmini: host.xml`,
-    },
+      note: `${HC_NOT}; host XML tahmini: host.xml`
+    }
   ],
   Server_Hub_Jvms: [
     dbJvm(8, 'yanlis1'),
     dbJvm(8, 'yanlis2'),
     dbJvm(8, 'zatenkapali', { auto_start: 'false' }),
     dbJvm(8, 'kosan8', { running: 1, running_src: 'PS', server_state: 'running', ports: '8080' }),
-    dbJvm(7, 'acikdomain', { cfg_src: 'CLI_WILDCARD' }),
-  ].filter((j) => !(dbVeri.kosanYok && j.jvm === 'kosan8')),
+    dbJvm(7, 'acikdomain', { cfg_src: 'CLI_WILDCARD' })
+  ].filter((j) => !(dbVeri.kosanYok && j.jvm === 'kosan8'))
 });
 stub('../../inventory/mssql.cjs', {
   sql: { NVarChar: () => 'nvarchar' },
   query: async (q) => {
     const s = String(q);
-    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) return { recordset: [{ oid: 1 }] };
+    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) {
+      return { recordset: [{ oid: 1 }] };
+    }
     if (/FROM sys\.columns c WHERE c\.object_id IN/.test(s)) {
       const out = [];
-      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g))
-        for (const c of SEMA[m[1]] || []) out.push({ tbl: m[1], name: c });
+      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g)) {
+        for (const c of SEMA[m[1]] || []) {
+          out.push({ tbl: m[1], name: c });
+        }
+      }
       return { recordset: out };
     }
-    if (/sys\.columns WHERE object_id/.test(s)) return { recordset: [] };
+    if (/sys\.columns WHERE object_id/.test(s)) {
+      return { recordset: [] };
+    }
     const m = /FROM dbo\.(Server_Hub_\w+) t\b/.exec(s);
-    if (m) return { recordset: satirlar()[m[1]] || [] };
+    if (m) {
+      return { recordset: satirlar()[m[1]] || [] };
+    }
     return { recordset: [] };
-  },
+  }
 });
 stub('../../db/index.cjs', { query: async () => ({ rows: [] }) });
 stub('../../auth/index.cjs', { requireAuth: (_q, _s, n) => n() });
@@ -387,10 +396,10 @@ stub('../../auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _s, n) => n
 stub('../../audit/index.cjs', { auditPortal: () => {} });
 stub('../../ansible/playbook-registry.cjs', {
   getByKey: async () => ({ enabled: true, awxServerId: 1 }),
-  getEffectiveTemplateId: () => 77,
+  getEffectiveTemplateId: () => 77
 });
 stub('../../opsx/index.cjs', {
-  extractStatsKey: (a, k) => (a && a[k] && typeof a[k] === 'object' ? a[k] : null),
+  extractStatsKey: (a, k) => (a && a[k] && typeof a[k] === 'object' ? a[k] : null)
 });
 const awx = { launch: [], durum: new Map(), bekle: null, bekleyen: 0 };
 stub('../../ansible/runner.cjs', {
@@ -399,7 +408,7 @@ stub('../../ansible/runner.cjs', {
     id,
     name: 'fix',
     playbook: 'bmw_automation_folder/server_hub/server_hub_fix.yml',
-    askVariablesOnLaunch: true,
+    askVariablesOnLaunch: true
   }),
   listTemplatesForServer: async () => [],
   launchJobOnServer: async (serverId, templateId, extraVars) => {
@@ -413,7 +422,7 @@ stub('../../ansible/runner.cjs', {
   },
   getJobStatusOnServer: async (_s, jobId) =>
     awx.durum.get(jobId) || { status: 'running', artifacts: {} },
-  getJobOutputOnServer: async () => ({ output: '' }),
+  getJobOutputOnServer: async () => ({ output: '' })
 });
 const SH = require('../index.cjs');
 
@@ -446,7 +455,9 @@ async function httpIle(fn) {
   try {
     return await fn(`http://127.0.0.1:${srv.address().port}/api/server-hub`);
   } finally {
-    if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+    if (typeof srv.closeAllConnections === 'function') {
+      srv.closeAllConnections();
+    }
     srv.close();
   }
 }
@@ -455,14 +466,14 @@ const postXml = (kok, body) =>
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ host: APP, gen: 8, ...body }),
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(5000)
   });
 const al = (url) => fetch(url, { signal: AbortSignal.timeout(5000) });
 const satirX = (jvm, d) => ({
   gen: '8',
   jvm,
   action: XML_KAPAT_EYLEMI,
-  line: `RESULT\t${XML_KAPAT_EYLEMI}\t${d}\t${jvm} auto-start=false (host XML host.xml, geri okundu)`,
+  line: `RESULT\t${XML_KAPAT_EYLEMI}\t${d}\t${jvm} auto-start=false (host XML host.xml, geri okundu)`
 });
 
 test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ikinci uygulama zaten; suren is 409', async () => {
@@ -477,7 +488,7 @@ test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ik
     const pj = await p.json();
     assert.deepEqual(
       [pj.planOnly, pj.action, pj.prod, pj.jvms],
-      [true, XML_KAPAT_EYLEMI, true, ['yanlis1', 'yanlis2']],
+      [true, XML_KAPAT_EYLEMI, true, ['yanlis1', 'yanlis2']]
     );
     assert.deepEqual(awx.launch[0].extraVars, {
       target_host: APP,
@@ -485,12 +496,12 @@ test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ik
       plan_only: true,
       reload: false,
       gen: 8,
-      jvms: 'yanlis1 yanlis2',
+      jvms: 'yanlis1 yanlis2'
     });
     assert.equal(
       SH._autoStart._boyut().topluIsler,
       0,
-      'plan isi dogrulama katmanina kaydedilmemeli',
+      'plan isi dogrulama katmanina kaydedilmemeli'
     );
     // uygulama
     const u = await (
@@ -513,9 +524,9 @@ test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ik
           action: XML_KAPAT_EYLEMI,
           plan_only: false,
           line: `RESULT\t${XML_KAPAT_EYLEMI}\tOK\t2 JVM`,
-          items: [satirX('yanlis1', 'OK'), satirX('yanlis2', 'OK')],
-        },
-      },
+          items: [satirX('yanlis1', 'OK'), satirX('yanlis2', 'OK')]
+        }
+      }
     });
     const js = await (await al(`${kok}/job-status/1/${u.jobId}`)).json();
     assert.equal(js.autoStart.toplu, true);
@@ -523,8 +534,8 @@ test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ik
       js.autoStart.ogeler.map((o) => [o.jvm, o.durum, o.dogrulandi]),
       [
         ['yanlis1', 'OK', true],
-        ['yanlis2', 'OK', true],
-      ],
+        ['yanlis2', 'OK', true]
+      ]
     );
     const sonra = await (await al(`${kok}/host/${APP}`)).json();
     for (const ad of ['yanlis1', 'yanlis2']) {
@@ -532,7 +543,7 @@ test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ik
       assert.deepEqual(
         [j.autoStart, j.autoStartTarama, j.autoStartDogrulama.jobId],
         ['false', 'true', u.jobId],
-        ad,
+        ad
       );
     }
     const f = sonra.host.findings.find((x) => x.code === 'JBOSS_DOMAIN_DOWN');
@@ -542,7 +553,7 @@ test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ik
     assert.doesNotMatch(f.text, esnek(/auto-start açık: reboot/));
     // Bulgular sekmesi (/findings) da ayni katman
     const fl = (await (await al(`${kok}/findings`)).json()).findings.find(
-      (x) => x.host === APP && x.code === 'JBOSS_DOMAIN_DOWN',
+      (x) => x.host === APP && x.code === 'JBOSS_DOMAIN_DOWN'
     );
     assert.equal(fl.autoStartAcik, 0);
     // ikinci uygulama: zaten kapali (dogrulanmis deger) -> 400, is yok
@@ -550,7 +561,7 @@ test('XK4 uctan uca: plan -> uygula -> /host false + JBOSS_DOMAIN_DOWN bilgi; ik
     assert.equal(ik.status, 400);
     assert.match(
       (await ik.json()).message,
-      new RegExp(`zaten auto-start KAPALI.*iş #${u.jobId} ile doğrulandı`),
+      new RegExp(`zaten auto-start KAPALI.*iş #${u.jobId} ile doğrulandı`)
     );
     assert.equal(awx.launch.length, 2);
   });
@@ -567,11 +578,11 @@ test('XK5 red: calisan domain / JVM, plan+confirmed, cift ad, gecersiz girdi; /j
     await bekle({ jvms: ['kosan8'], plan: true }, /ÇALIŞIYOR/);
     await bekle(
       { jvms: ['zatenkapali'], confirmed: true, prodOnay: true },
-      /zaten auto-start KAPALI/,
+      /zaten auto-start KAPALI/
     );
     await bekle(
       { jvms: ['yanlis1', 'kosan8', 'yok9'], plan: true },
-      /^2 JVM reddedildi \(iş açılmadı\):.*ÇALIŞIYOR.*taramada yok/,
+      /^2 JVM reddedildi \(iş açılmadı\):.*ÇALIŞIYOR.*taramada yok/
     );
     await bekle({ jvms: ['yanlis1'], plan: true, confirmed: true }, /ikisi birden olmaz/);
     await bekle({ jvms: ['yanlis1'] }, /Önce plan/);
@@ -586,7 +597,7 @@ test('XK5 red: calisan domain / JVM, plan+confirmed, cift ad, gecersiz girdi; /j
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ host: APP, gen: 8, jvm: 'yanlis1', enable: false, confirmed: true }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(5000)
     });
     assert.equal(r.status, 400);
     assert.match((await r.json()).message, /domain kapalı/);
@@ -606,14 +617,14 @@ test('XK6 sunucu + nesil basina tek XML isi: baska JVM 409, plan serbest, is bit
   k.isKaydetToplu(1, 900, {
     host: APP,
     h: null,
-    items: [{ gen: 8, jvm: 'yanlis1', action: XML_KAPAT_EYLEMI }],
+    items: [{ gen: 8, jvm: 'yanlis1', action: XML_KAPAT_EYLEMI }]
   });
   assert.deepEqual(k.xmlSurenIs(APP, 8), { serverId: 1, jobId: 900, jvm: 'yanlis1' });
   assert.equal(k.xmlSurenIs(APP, 7), null);
   k.isKaydetToplu(1, 901, {
     host: APP,
     h: null,
-    items: [{ gen: 8, jvm: 'yanlis2', action: 'jboss_autostart_off' }],
+    items: [{ gen: 8, jvm: 'yanlis2', action: 'jboss_autostart_off' }]
   });
   k.isBitti(1, 900, 'failed', null);
   assert.equal(k.xmlSurenIs(APP, 8), null, 'XML disi toplu is XML kilidi sayilmaz');
@@ -630,7 +641,7 @@ test('XK6 sunucu + nesil basina tek XML isi: baska JVM 409, plan serbest, is bit
     assert.equal(rj.code, 'xml_is_suruyor');
     assert.match(
       rj.message,
-      new RegExp(`host XML işi #${u.jobId} hâlâ sürüyor — aynı dosyaya ikinci iş açılmaz`),
+      new RegExp(`host XML işi #${u.jobId} hâlâ sürüyor — aynı dosyaya ikinci iş açılmaz`)
     );
     // plan salt okunur: kilide takilmaz
     assert.equal((await postXml(kok, { jvms: ['yanlis2'], plan: true })).status, 200);
@@ -643,9 +654,9 @@ test('XK6 sunucu + nesil basina tek XML isi: baska JVM 409, plan serbest, is bit
           action: XML_KAPAT_EYLEMI,
           plan_only: false,
           line: `RESULT	${XML_KAPAT_EYLEMI}	FAIL	kilit`,
-          items: [],
-        },
-      },
+          items: []
+        }
+      }
     });
     const r2 = await postXml(kok, { jvms: ['yanlis2'], confirmed: true, prodOnay: true });
     assert.equal(r2.status, 200, JSON.stringify(await r2.clone().json()));
@@ -658,7 +669,9 @@ test('XK6 sunucu + nesil basina tek XML isi: baska JVM 409, plan serbest, is bit
       ac = x;
     });
     const p1 = postXml(kok, { jvms: ['yanlis1'], confirmed: true, prodOnay: true });
-    for (let i = 0; i < 200 && awx.bekleyen === 0; i++) await new Promise((x) => setTimeout(x, 10));
+    for (let i = 0; i < 200 && awx.bekleyen === 0; i++) {
+      await new Promise((x) => setTimeout(x, 10));
+    }
     assert.equal(awx.bekleyen, 1, 'ilk istek launch asamasina ulasmadi');
     const p2 = await postXml(kok, { jvms: ['yanlis2'], confirmed: true, prodOnay: true });
     assert.equal(p2.status, 409);
@@ -706,9 +719,9 @@ test('XK7 /host: katman JBOSS_DOMAIN_DOWN bilgiye inince sunucu durumu / sayacla
           action: XML_KAPAT_EYLEMI,
           plan_only: false,
           line: `RESULT	${XML_KAPAT_EYLEMI}	OK	2 JVM`,
-          items: [satirX('yanlis1', 'OK'), satirX('yanlis2', 'OK')],
-        },
-      },
+          items: [satirX('yanlis1', 'OK'), satirX('yanlis2', 'OK')]
+        }
+      }
     });
     await al(`${kok}/job-status/1/${u.jobId}`);
     const son = (await (await al(`${kok}/host/${APP}`)).json()).host;
@@ -719,7 +732,7 @@ test('XK7 /host: katman JBOSS_DOMAIN_DOWN bilgiye inince sunucu durumu / sayacla
     assert.deepEqual(son.counts, {
       danger: say(son.findings, 'danger'),
       warning: say(son.findings, 'warning'),
-      info: say(son.findings, 'info'),
+      info: say(son.findings, 'info')
     });
     assert.equal(son.counts.warning, ilk.counts.warning - 1);
     assert.equal(son.counts.info, ilk.counts.info + 1);

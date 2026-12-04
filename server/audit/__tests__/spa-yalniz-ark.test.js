@@ -23,12 +23,15 @@ const TABLO_RE = /FROM dbo\.(BMW_Openshift_Route_Inventory|Openshift_Inventory)\
 function suzgecsizler(metin, bitis = metin.length) {
   const out = [];
   for (const m of metin.matchAll(TABLO_RE)) {
-    if (m.index >= bitis) continue;
+    if (m.index >= bitis) {
+      continue;
+    }
     const devam = metin.slice(m.index, m.index + 260);
     const ifade = devam.split('`')[0];
     // IN (ARK listesi) ya da = @parametre (ucta ARK listesine karsi dogrulanmis tek cluster).
-    if (!/\bcluster(_name)?\s+(IN\s*\(|=\s*@)/i.test(ifade))
+    if (!/\bcluster(_name)?\s+(IN\s*\(|=\s*@)/i.test(ifade)) {
       out.push(`${m[1]} @${metin.slice(0, m.index).split('\n').length}`);
+    }
   }
   return out;
 }
@@ -40,16 +43,16 @@ test('YA1 SPA sorgulari ARK cluster suzgecli', () => {
   assert.deepEqual(
     suzgecsizler(den, ocpKapsam),
     [],
-    'denetim.cjs SPA uclarinda cluster suzgeci olmayan sorgu',
+    'denetim.cjs SPA uclarinda cluster suzgeci olmayan sorgu'
   );
   assert.deepEqual(
     suzgecsizler(oku('server/audit/nginx-migration.cjs')),
     [],
-    'nginx-migration.cjs suzgecsiz sorgu',
+    'nginx-migration.cjs suzgecsiz sorgu'
   );
   assert.ok(
     !/platformKumeleri\(\)\[String\(req\.query\.platform/.test(den),
-    '?platform= hala okunuyor',
+    '?platform= hala okunuyor'
   );
 });
 
@@ -57,7 +60,7 @@ test('YA3 SPA Kesfi route envanteri ARK cluster IN suzgecli, JS bekci duruyor', 
   const src = oku('server/nginx-console/index.cjs');
   assert.match(
     src,
-    /FROM dbo\.BMW_Openshift_Route_Inventory` \+ ` WHERE cluster_name IN \(\$\{arkInv\.sqlText\}\)`,\s*arkInv\.params/,
+    /FROM dbo\.BMW_Openshift_Route_Inventory` \+ ` WHERE cluster_name IN \(\$\{arkInv\.sqlText\}\)`,\s*arkInv\.params/
   );
   assert.match(src, /platformKumeleri\(\)\.ark/);
   assert.match(src, /const inv = arkSuz\(invHam, 'cluster_name'\);/, 'JS bekci kaldirilmis');

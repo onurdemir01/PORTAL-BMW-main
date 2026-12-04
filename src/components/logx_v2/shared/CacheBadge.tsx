@@ -26,14 +26,24 @@ interface Props {
 
 // "2 saat önce" gibi kısa bir görelilik — mutlak tarih title'da kalır.
 export function formatAge(iso: string | null): string {
-  if (!iso) return '';
+  if (!iso) {
+    return '';
+  }
   const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return '';
+  if (!Number.isFinite(t)) {
+    return '';
+  }
   const mins = Math.floor((Date.now() - t) / 60000);
-  if (mins < 1) return 'az önce';
-  if (mins < 60) return `${mins} dk önce`;
+  if (mins < 1) {
+    return 'az önce';
+  }
+  if (mins < 60) {
+    return `${mins} dk önce`;
+  }
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} saat önce`;
+  if (hours < 24) {
+    return `${hours} saat önce`;
+  }
   return `${Math.floor(hours / 24)} gün önce`;
 }
 
@@ -44,7 +54,7 @@ const CacheBadge: React.FC<Props> = ({
   busy,
   actionLabel = 'Burada keşfet',
   source,
-  discoveredCount = 0,
+  discoveredCount = 0
 }) => {
   const absolute = fetchedAt ? fmtDateTime(fetchedAt) : '';
   const originLabel = source === 'openshift_inventory' ? 'Envanterden' : 'Envanter + tarama';

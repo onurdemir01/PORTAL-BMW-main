@@ -43,18 +43,19 @@ const PROXY = 'proxy_read_timeout 60s;';
 /** Sentetik sunucu: dosya haritasi (yol -> icerik); loaded verilmezse bilinmiyor. */
 function dokum(dosyalar, o = {}) {
   const files = new Map();
-  for (const [p, c] of Object.entries(dosyalar))
+  for (const [p, c] of Object.entries(dosyalar)) {
     files.set(
       p,
-      c === null ? { sha256: '', size: 0, content: '' } : { sha256: SHA, size: 1, content: c },
+      c === null ? { sha256: '', size: 0, content: '' } : { sha256: SHA, size: 1, content: c }
     );
+  }
   return {
     host: o.host || 'ORNGXP40',
     prefix: P,
     nginxT: { status: 'ok' },
     loaded: o.loaded || null,
     tree: [...Object.keys(dosyalar), ...(o.agacEk || [])].map((path) => ({ path })),
-    files,
+    files
   };
 }
 
@@ -77,8 +78,8 @@ function tekUygulama(o = {}) {
     [`${P}/conf/application-confs/kart-ui-kart-prod${o.ek || ''}.conf`]: appConf(
       'kart-ui',
       'kart-prod',
-      o,
-    ),
+      o
+    )
   };
 }
 
@@ -129,7 +130,7 @@ function paylasilan(o = {}) {
   ${o.sunucu || 'client_max_body_size 1m;'}
   location /kart/ { alias ${P}/applications/kart-prod/kart-ui/; ${o.kart || 'expires 1h;'} }
   location /odeme/ { alias ${P}/applications/odeme-prod/odeme-ui/; ${o.odeme || 'expires 1h;'} }
-}`,
+}`
   };
 }
 
@@ -139,7 +140,7 @@ test('CI5 paylasilan vhost: yalniz uygulamanin location agaci ve sunucu duzeyi',
   assert.equal(imzaOf(dokum(paylasilan({ odeme: 'expires 2h;' }))).imza, a.imza);
   assert.notEqual(
     imzaOf(dokum(paylasilan({ odeme: 'expires 2h;' })), 'odeme-prod/odeme-ui').imza,
-    imzaOf(dokum(paylasilan()), 'odeme-prod/odeme-ui').imza,
+    imzaOf(dokum(paylasilan()), 'odeme-prod/odeme-ui').imza
   );
   assert.notEqual(imzaOf(dokum(paylasilan({ kart: 'expires 2h;' }))).imza, a.imza);
   assert.notEqual(imzaOf(dokum(paylasilan({ sunucu: 'client_max_body_size 2m;' }))).imza, a.imza);
@@ -155,8 +156,8 @@ test('CI6 ust vhost farki imzaya girer; kokler uygulamaya giden dosyalar', () =>
     [
       `${P}/conf.d/kart-ui-kart-prod.conf`,
       `${P}/conf/application-confs/kart-ui-kart-prod.conf`,
-      `${P}/conf/nginx.conf`,
-    ],
+      `${P}/conf/nginx.conf`
+    ]
   );
   // Fark yalniz ust vhost ve onu include eden kokte; uygulama dosyasinin sha'si ayni (teshis).
   const k = (x, yol) => x.kokler.find((z) => z.yol === yol).imza;
@@ -164,7 +165,7 @@ test('CI6 ust vhost farki imzaya girer; kokler uygulamaya giden dosyalar', () =>
   assert.equal(k(a, app), k(b, app));
   assert.notEqual(
     k(a, `${P}/conf.d/kart-ui-kart-prod.conf`),
-    k(b, `${P}/conf.d/kart-ui-kart-prod.conf`),
+    k(b, `${P}/conf.d/kart-ui-kart-prod.conf`)
   );
 });
 
@@ -199,7 +200,7 @@ test('CI7 fail-loud: icerik yok / sha bos / kirik include / dongu olculemedi', (
   const kirik = tekUygulama();
   kirik[`${P}/conf.d/kart-ui-kart-prod.conf`] = vhost('kart-ui', 'kart-prod').replace(
     'server {',
-    'server {\n  include snippets/yok.conf;',
+    'server {\n  include snippets/yok.conf;'
   );
   const ki = imzaOf(dokum(kirik));
   assert.deepEqual([ki.durum, ki.imza, ki.sebep], ['olculemedi', null, 'kirik-include']);
@@ -208,7 +209,7 @@ test('CI7 fail-loud: icerik yok / sha bos / kirik include / dongu olculemedi', (
   // Dongu: a -> b -> a sonlanir, olculemedi.
   const dongu = {
     [`${P}/conf.d/a.conf`]: `server { include ${P}/conf/b.conf; location / { alias ${P}/applications/d-prod/d/; } }`,
-    [`${P}/conf/b.conf`]: `include ${P}/conf.d/a.conf;`,
+    [`${P}/conf/b.conf`]: `include ${P}/conf.d/a.conf;`
   };
   const dg = confImzalari(dokum(dongu));
   assert.equal(dg.uygulamalar['d-prod/d'].durum, 'olculemedi');
@@ -220,7 +221,7 @@ test('CI8 kendi host adi normalize; baska host adi degil', () => {
     const d = tekUygulama();
     d[`${P}/conf.d/kart-ui-kart-prod.conf`] = vhost('kart-ui', 'kart-prod').replace(
       'server {',
-      `server {\n  access_log /var/log/nginx/${h}_access.log;`,
+      `server {\n  access_log /var/log/nginx/${h}_access.log;`
     );
     return d;
   };
@@ -237,7 +238,7 @@ test('CI8 kendi host adi normalize; baska host adi degil', () => {
     const d = tekUygulama({ sn: `kart-${h}.ornek.invalid` });
     d[`${P}/conf.d/kart-ui-kart-prod.conf`] = d[`${P}/conf.d/kart-ui-kart-prod.conf`].replace(
       'server {',
-      `server {\n  access_log /var/log/nginx/${h}-access.log;`,
+      `server {\n  access_log /var/log/nginx/${h}-access.log;`
     );
     return d;
   };
@@ -249,12 +250,12 @@ test('CI8 kendi host adi normalize; baska host adi degil', () => {
   assert.equal(
     imzaOf(dokum(sn('orngxp40'), { host: 'ORNGXP40' })).imza,
     imzaOf(dokum(sn('orngxp41'), { host: 'ORNGXP41' })).imza,
-    'server_name icindeki kendi ad normalize edilmedi',
+    'server_name icindeki kendi ad normalize edilmedi'
   );
   assert.notEqual(
     imzaOf(dokum(sn('orngxp99'), { host: 'ORNGXP40' })).imza,
     imzaOf(dokum(sn('orngxp40'), { host: 'ORNGXP40' })).imza,
-    'server_name icindeki baska host adi normalize edildi',
+    'server_name icindeki baska host adi normalize edildi'
   );
 });
 
@@ -262,7 +263,7 @@ test('CI9 onek capali: baska dizindeki applications yolu referans degil', () => 
   const d = {
     [`${P}/conf.d/x.conf`]: `server { location / { alias /hysdeploy/applications/x-prod/y/; } }`,
     [`${P}/conf.d/z.conf`]: `server { location / { alias /usr/nginx2/applications/z-prod/z/; } }`,
-    [`${P}/conf.d/q.conf`]: `server { location / { alias /opt${P}/applications/q-prod/q/; } }`,
+    [`${P}/conf.d/q.conf`]: `server { location / { alias /opt${P}/applications/q-prod/q/; } }`
   };
   assert.deepEqual(confImzalari(dokum(d)).uygulamalar, {});
 });
@@ -286,7 +287,7 @@ test('CI10 sentetik dokum metni -> parseDump -> confImzalari', () => {
     `${P}/conf.d/kart-ui-kart-prod.conf`,
     `${P}/conf/application-confs/kart-ui-kart-prod.conf`,
     '@@END',
-    ...Object.entries(tekUygulama()).flatMap(([p, c]) => dosya(p, c)),
+    ...Object.entries(tekUygulama()).flatMap(([p, c]) => dosya(p, c))
   ].join('\n');
   const r = confImzalari(parseDump(metin));
   assert.equal(r.ok, true);
@@ -320,7 +321,7 @@ test('CI12 kapsamdaki bos glob kanitli bos; kapsam disi / acik eksik include kir
   const sv = tekUygulama();
   sv[`${P}/conf.d/kart-ui-kart-prod.conf`] = vhost('kart-ui', 'kart-prod').replace(
     'server {',
-    'server {\n  include conf.d/snippets/*.conf;',
+    'server {\n  include conf.d/snippets/*.conf;'
   );
   assert.equal(imzaOf(dokum(sv)).durum, 'olculdu');
   // Kapsam disi (prefix koku, mutlak baska dizin, '..'), '.conf' ile bitmeyen glob: kirik.
@@ -341,9 +342,9 @@ test('CI13 server duzeyindeki glob ile gelen R si bos snippet imzaya girer', () 
     ...tekUygulama(),
     [`${P}/conf.d/kart-ui-kart-prod.conf`]: vhost('kart-ui', 'kart-prod').replace(
       'server {',
-      'server {\n  include conf.d/snippets/*.conf;',
+      'server {\n  include conf.d/snippets/*.conf;'
     ),
-    [`${P}/conf.d/snippets/basliklar.conf`]: `add_header X-Snip ${deger};`,
+    [`${P}/conf.d/snippets/basliklar.conf`]: `add_header X-Snip ${deger};`
   });
   const a = imzaOf(dokum(ileSnip('1')));
   assert.equal(a.durum, 'olculdu');

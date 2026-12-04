@@ -30,7 +30,7 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 const FILO_TANIMLARI = Object.freeze([
   Object.freeze({ id: 'glomo', label: 'Glomo' }),
   Object.freeze({ id: 'nonglomo', label: 'Non-Glomo' }),
-  Object.freeze({ id: 'intranet', label: 'Intranet' }),
+  Object.freeze({ id: 'intranet', label: 'Intranet' })
 ]);
 
 const U = (h) =>
@@ -52,28 +52,43 @@ function filolarHesapla(g) {
   const nonglomo = [];
   const haric = [];
   for (const h of tekil(g.otherYeni)) {
-    if (intranetSet.has(h)) haric.push({ host: h, filo: 'nonglomo', neden: 'intranet' });
-    else if (glomoSet.has(h)) haric.push({ host: h, filo: 'nonglomo', neden: 'glomo' });
-    else nonglomo.push(h);
+    if (intranetSet.has(h)) {
+      haric.push({ host: h, filo: 'nonglomo', neden: 'intranet' });
+    } else if (glomoSet.has(h)) {
+      haric.push({ host: h, filo: 'nonglomo', neden: 'glomo' });
+    } else {
+      nonglomo.push(h);
+    }
   }
   const intranet = [];
   for (const h of intranetTum) {
-    if (g.envOf(h) === 'PROD') intranet.push(h);
-    else haric.push({ host: h, filo: 'intranet', neden: 'prod-degil' });
+    if (g.envOf(h) === 'PROD') {
+      intranet.push(h);
+    } else {
+      haric.push({ host: h, filo: 'intranet', neden: 'prod-degil' });
+    }
   }
   const hosts = { glomo, nonglomo, intranet };
   const beklenen = Number.isInteger(g.beklenen) && g.beklenen > 0 ? g.beklenen : null;
   const uyarilar = [];
   const sahip = new Map();
-  for (const t of FILO_TANIMLARI)
-    for (const h of hosts[t.id]) sahip.set(h, [...(sahip.get(h) || []), t.id]);
-  for (const [host, ids] of [...sahip].sort((a, b) => varsayilanSira(a[0], b[0])))
-    if (ids.length > 1) uyarilar.push({ kod: 'filo_kesisimi', host, filolar: ids });
+  for (const t of FILO_TANIMLARI) {
+    for (const h of hosts[t.id]) {
+      sahip.set(h, [...(sahip.get(h) || []), t.id]);
+    }
+  }
+  for (const [host, ids] of [...sahip].sort((a, b) => varsayilanSira(a[0], b[0]))) {
+    if (ids.length > 1) {
+      uyarilar.push({ kod: 'filo_kesisimi', host, filolar: ids });
+    }
+  }
   for (const t of FILO_TANIMLARI) {
     const n = hosts[t.id].length;
-    if (n === 0) uyarilar.push({ kod: 'bos_filo', filo: t.id, sayi: 0, beklenen });
-    else if (beklenen !== null && n !== beklenen)
+    if (n === 0) {
+      uyarilar.push({ kod: 'bos_filo', filo: t.id, sayi: 0, beklenen });
+    } else if (beklenen !== null && n !== beklenen) {
       uyarilar.push({ kod: 'beklenmeyen_sayi', filo: t.id, sayi: n, beklenen });
+    }
   }
   const hata = [...new Set((g.hatalar || []).filter(Boolean))];
   return {
@@ -81,7 +96,7 @@ function filolarHesapla(g) {
     haric,
     uyarilar,
     beklenen,
-    hata: hata.length ? hata.join('; ') : null,
+    hata: hata.length ? hata.join('; ') : null
   };
 }
 
@@ -97,16 +112,21 @@ const NP_ORTAMLAR = Object.freeze(['DEV', 'TEST', 'QA', 'EDU']);
  */
 function npSunucularHesapla(g) {
   const ortamlar = Object.fromEntries(
-    NP_ORTAMLAR.map((e) => [e.toLowerCase(), { internet: [], intranet: [], celiski: [] }]),
+    NP_ORTAMLAR.map((e) => [e.toLowerCase(), { internet: [], intranet: [], celiski: [] }])
   );
   const uyarilar = [];
   /** @type {Map<string, string>} host -> intranet ortami */
   const intra = new Map();
   for (const h of tekil(g.intranet)) {
     const e = g.envOf(h);
-    if (e === 'PROD') continue;
-    if (NP_ORTAMLAR.includes(e)) intra.set(h, e);
-    else uyarilar.push({ kod: 'ortam-bilinmiyor', host: h });
+    if (e === 'PROD') {
+      continue;
+    }
+    if (NP_ORTAMLAR.includes(e)) {
+      intra.set(h, e);
+    } else {
+      uyarilar.push({ kod: 'ortam-bilinmiyor', host: h });
+    }
   }
   /** @type {Map<string, string>} host -> internet ortami (anahtar) */
   const inter = new Map();
@@ -119,7 +139,9 @@ function npSunucularHesapla(g) {
     }
     for (const h of tekil(ham[k])) {
       const ad = g.envOf(h);
-      if (ad !== e) uyarilar.push({ kod: 'ortam-celiskisi', host: h, ortam: e, adOrtami: ad });
+      if (ad !== e) {
+        uyarilar.push({ kod: 'ortam-celiskisi', host: h, ortam: e, adOrtami: ad });
+      }
       inter.set(h, e);
     }
   }
@@ -128,18 +150,25 @@ function npSunucularHesapla(g) {
     if (intra.has(h)) {
       const o = [...new Set([e, intra.get(h)])];
       celiski.push({ host: h, neden: 'iki-listede', ortamlar: o.map((x) => x.toLowerCase()) });
-      for (const x of o) ortamlar[x.toLowerCase()].celiski.push(h);
+      for (const x of o) {
+        ortamlar[x.toLowerCase()].celiski.push(h);
+      }
       intra.delete(h);
-    } else ortamlar[e.toLowerCase()].internet.push(h);
+    } else {
+      ortamlar[e.toLowerCase()].internet.push(h);
+    }
   }
-  for (const [h, e] of [...intra].sort((a, b) => varsayilanSira(a[0], b[0])))
+  for (const [h, e] of [...intra].sort((a, b) => varsayilanSira(a[0], b[0]))) {
     ortamlar[e.toLowerCase()].intranet.push(h);
+  }
   for (const e of NP_ORTAMLAR) {
     const o = ortamlar[e.toLowerCase()];
-    if (!o.internet.length && !o.celiski.length)
+    if (!o.internet.length && !o.celiski.length) {
       uyarilar.push({ kod: 'internet-rp-listesi-yok', ortam: e.toLowerCase() });
-    if (!o.intranet.length && !o.celiski.length)
+    }
+    if (!o.intranet.length && !o.celiski.length) {
       uyarilar.push({ kod: 'intranet-listesi-yok', ortam: e.toLowerCase() });
+    }
   }
   const hata = [...new Set((g.hatalar || []).filter(Boolean))];
   return { ortamlar, celiski, uyarilar, hata: hata.length ? hata.join('; ') : null };
@@ -155,7 +184,7 @@ function npSunuculari() {
     intranet: intranet.liste,
     internetNonprod: internet.harita,
     envOf: envOfHost,
-    hatalar: [intranet.hata, internet.hata],
+    hatalar: [intranet.hata, internet.hata]
   });
 }
 
@@ -175,7 +204,7 @@ function filolar() {
     intranet: intranet.liste,
     envOf: envOfHost,
     beklenen: b.hata ? null : b.deger,
-    hatalar: [glomo.hata, other.hata, intranet.hata],
+    hatalar: [glomo.hata, other.hata, intranet.hata]
   });
 }
 
@@ -185,5 +214,5 @@ module.exports = {
   FILO_TANIMLARI,
   npSunuculari,
   npSunucularHesapla,
-  NP_ORTAMLAR,
+  NP_ORTAMLAR
 };

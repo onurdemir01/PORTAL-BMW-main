@@ -27,11 +27,9 @@ function finishedStopJob() {
         action: 'stop',
         overall_status: 'OK',
         catalog_source: 'portal',
-        targets: [
-          { cluster: 'c1', app: 'odeme-api', kind: 'deployment', status: 'OK', detail: '' },
-        ],
-      },
-    },
+        targets: [{ cluster: 'c1', app: 'odeme-api', kind: 'deployment', status: 'OK', detail: '' }]
+      }
+    }
   };
 }
 
@@ -48,7 +46,7 @@ function withFakeDb(fn, { rows } = {}) {
     cluster_name: 'c1',
     status: 'RUNNING',
     awx_server_id: 1,
-    awx_job_id: 42,
+    awx_job_id: 42
   };
   db.query = async (sql, params) => {
     calls.push({ sql, params });
@@ -56,13 +54,15 @@ function withFakeDb(fn, { rows } = {}) {
       /FROM scalex_operations\s+WHERE status = 'RUNNING'/.test(
         sql
           .replace(/\s+/g, ' ')
-          .replace('FROM scalex_operations WHERE', 'FROM scalex_operations\n WHERE'),
+          .replace('FROM scalex_operations WHERE', 'FROM scalex_operations\n WHERE')
       ) ||
       /status = 'RUNNING' AND awx_server_id/.test(sql)
     ) {
       return { rows: rows ?? [{ awx_server_id: 1, awx_job_id: 42, created_at: new Date() }] };
     }
-    if (/SELECT \* FROM scalex_operations WHERE awx_server_id/.test(sql)) return { rows: [opRow] };
+    if (/SELECT \* FROM scalex_operations WHERE awx_server_id/.test(sql)) {
+      return { rows: [opRow] };
+    }
     return { rows: [], rowCount: 0 };
   };
   return Promise.resolve(fn(calls)).finally(() => {
@@ -85,10 +85,10 @@ test('sonucu kimse yoklamasa bile is SONUCLANDIRILIR (sekme kapatma senaryosu)',
       async () => {
         const out = await reconciler.tick();
         assert.equal(out.finalized, 1, 'bitmis is sonuclandirilmali');
-      },
+      }
     );
     const upd = calls.find(
-      (c) => /UPDATE scalex_operations/.test(c.sql) && /status = 'FINISHED'/.test(c.sql),
+      (c) => /UPDATE scalex_operations/.test(c.sql) && /status = 'FINISHED'/.test(c.sql)
     );
     assert.ok(upd, "islem FINISHED'e cekilmeli");
   });
@@ -100,7 +100,7 @@ test('durdurma AYNAYA yazilir — panel "kayit yok" demesin', async () => {
       async () => finishedStopJob(),
       async () => {
         await reconciler.tick();
-      },
+      }
     );
     const mirror = calls.find((c) => /scalex_state_mirror/.test(c.sql));
     assert.ok(mirror, 'ayna guncellenmeli — geri alma yolu buna bagli');
@@ -114,11 +114,11 @@ test('is HENUZ BITMEDIYSE hicbir sey yazilmaz', async () => {
       async () => {
         const out = await reconciler.tick();
         assert.equal(out.finalized, 0);
-      },
+      }
     );
     assert.ok(
       !calls.some((c) => /UPDATE scalex_operations/.test(c.sql)),
-      'calisan ise dokunulmamali',
+      'calisan ise dokunulmamali'
     );
   });
 });
@@ -146,12 +146,12 @@ test('bekleyen is YOKSA AWX hic sorgulanmaz', async () => {
             cancelled: 0,
             scheduledAdopted: 0,
             scheduledClosed: 0,
-            releasedLocks: 0,
+            releasedLocks: 0
           });
-        },
+        }
       );
     },
-    { rows: [] },
+    { rows: [] }
   );
   assert.equal(asked, 0, 'bos listede AWX dovulmemeli');
 });
@@ -166,11 +166,11 @@ test('AWX okunamiyorsa TAZE is "bilinmiyor" yapilmaz (gecici kesinti kaybi olmas
         async () => {
           const out = await reconciler.tick();
           assert.equal(out.stale, 0, 'taze is beklemeye devam etmeli');
-        },
+        }
       );
       assert.ok(!calls.some((c) => /'UNKNOWN'/.test(c.sql)));
     },
-    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: new Date() }] },
+    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: new Date() }] }
   );
 });
 
@@ -185,12 +185,12 @@ test('AWX okunamiyorsa ve is COK ESKIYSE "bilinmiyor" isaretlenir (sonsuza dek R
         async () => {
           const out = await reconciler.tick();
           assert.equal(out.stale, 1);
-        },
+        }
       );
       const marked = calls.find((c) => /'UNKNOWN'/.test(c.sql));
       assert.ok(marked, 'eski ve okunamayan is isaretlenmeli');
     },
-    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: eski }] },
+    { rows: [{ awx_server_id: 1, awx_job_id: 42, created_at: eski }] }
   );
 });
 
@@ -202,19 +202,19 @@ test("yalnizca `apply` aynaya yazar — `dry_run` cluster'a dokunmadigi icin kay
       async () => dry,
       async () => {
         await reconciler.tick();
-      },
+      }
     );
     // AYNAYA YAZILMAMALI. Uzlastirici aynayi OKUYOR (yetim kilit turu) — olcut
     // "aynadan hic soz edilmemesi" degil, "aynanin DEGISTIRILMEMESI" olmali.
     // Fiil IFADENIN BASINDA aranir: `updated_at` kolon adi "UPDATE" iceriyor ve
     // serbest arama her SELECT'i yazma sanardi.
     const mirrorWrites = calls.filter(
-      (c) => /scalex_state_mirror/.test(c.sql) && /^\s*(UPDATE|MERGE|DELETE|INSERT)\b/i.test(c.sql),
+      (c) => /scalex_state_mirror/.test(c.sql) && /^\s*(UPDATE|MERGE|DELETE|INSERT)\b/i.test(c.sql)
     );
     assert.deepEqual(
       mirrorWrites.map((c) => c.sql.trim().split('\n')[0]),
       [],
-      'dry_run hicbir sey degistirmez, ayna da degismemeli',
+      'dry_run hicbir sey degistirmez, ayna da degismemeli'
     );
   });
 });
@@ -249,7 +249,9 @@ function withApprovalDb(fn, { pendingRows, ticket }) {
   const calls = [];
   db.query = async (sql, params) => {
     calls.push({ sql, params });
-    if (/status = 'PENDING_APPROVAL' AND smart_ticket_id/.test(sql)) return { rows: pendingRows };
+    if (/status = 'PENDING_APPROVAL' AND smart_ticket_id/.test(sql)) {
+      return { rows: pendingRows };
+    }
     return { rows: [], rowCount: 0 };
   };
   smartStore.getTicket = async () => ticket;
@@ -265,19 +267,19 @@ test('onay GELDIGINDE satir RUNNING olur ve gercek jobId yazilir', async () => {
       const out = await reconciler.adoptApprovedTickets(reconciler.getConfig());
       assert.equal(out.adopted, 1, 'onaylanmis bilet devralinmadi');
       const upd = calls.find(
-        (c) => /UPDATE scalex_operations/.test(c.sql) && /status = 'RUNNING'/.test(c.sql),
+        (c) => /UPDATE scalex_operations/.test(c.sql) && /status = 'RUNNING'/.test(c.sql)
       );
       assert.ok(upd, "satir RUNNING'e cekilmeli — yoksa uzlastirici isi HIC gormez");
       assert.ok(
         /WHERE smart_ticket_id = \$1 AND status = 'PENDING_APPROVAL'/.test(upd.sql),
-        'guncelleme idempotent olmali (yalnizca PENDING_APPROVAL satirlarina dokunmali)',
+        'guncelleme idempotent olmali (yalnizca PENDING_APPROVAL satirlarina dokunmali)'
       );
       assert.equal(upd.params[1], 4242, 'gercek AWX job kimligi yazilmali');
     },
     {
       pendingRows: [{ smart_ticket_id: 9, created_at: new Date() }],
-      ticket: { id: 9, status: 'LAUNCHED', awxJobId: 4242, awxServerId: 2 },
-    },
+      ticket: { id: 9, status: 'LAUNCHED', awxJobId: 4242, awxServerId: 2 }
+    }
   );
 });
 
@@ -288,13 +290,13 @@ test('bilet HALA bekliyorsa satira DOKUNULMAZ', async () => {
       assert.deepEqual([out.adopted, out.cancelled], [0, 0]);
       assert.ok(
         !calls.some((c) => /UPDATE scalex_operations/.test(c.sql)),
-        'onay beklerken satir degistirilmemeli',
+        'onay beklerken satir degistirilmemeli'
       );
     },
     {
       pendingRows: [{ smart_ticket_id: 9, created_at: new Date() }],
-      ticket: { id: 9, status: 'PENDING', awxJobId: null, awxServerId: 2 },
-    },
+      ticket: { id: 9, status: 'PENDING', awxJobId: null, awxServerId: 2 }
+    }
   );
 });
 
@@ -311,8 +313,8 @@ test('bilet REDDEDILDI/ZAMAN ASIMI ise satir kapatilir (sonsuza dek asili kalmas
       },
       {
         pendingRows: [{ smart_ticket_id: 9, created_at: new Date() }],
-        ticket: { id: 9, status: st, awxJobId: null, awxServerId: 2 },
-      },
+        ticket: { id: 9, status: st, awxJobId: null, awxServerId: 2 }
+      }
     );
   }
 });
@@ -326,8 +328,8 @@ test('LAUNCHED ama jobId YOKSA devralinmaz (yalanci RUNNING yazilmaz)', async ()
     },
     {
       pendingRows: [{ smart_ticket_id: 9, created_at: new Date() }],
-      ticket: { id: 9, status: 'LAUNCHED', awxJobId: null, awxServerId: 2 },
-    },
+      ticket: { id: 9, status: 'LAUNCHED', awxJobId: null, awxServerId: 2 }
+    }
   );
 });
 
@@ -338,7 +340,7 @@ test('bilet YOK: TAZE satir beklemeye devam eder, ESKI satir kapatilir', async (
       assert.equal(out.cancelled, 0, 'taze satir hemen kapatilmamali');
       assert.ok(!calls.some((c) => /UPDATE scalex_operations/.test(c.sql)));
     },
-    { pendingRows: [{ smart_ticket_id: 9, created_at: new Date() }], ticket: null },
+    { pendingRows: [{ smart_ticket_id: 9, created_at: new Date() }], ticket: null }
   );
 
   const eski = new Date(Date.now() - 48 * 3600 * 1000);
@@ -349,7 +351,7 @@ test('bilet YOK: TAZE satir beklemeye devam eder, ESKI satir kapatilir', async (
       const upd = calls.find((c) => /UPDATE scalex_operations/.test(c.sql));
       assert.equal(upd.params[2], 'ORPHANED');
     },
-    { pendingRows: [{ smart_ticket_id: 9, created_at: eski }], ticket: null },
+    { pendingRows: [{ smart_ticket_id: 9, created_at: eski }], ticket: null }
   );
 });
 
@@ -365,7 +367,7 @@ test('onay turu PATLASA BILE sonuclandirma turu calisir (iki tur bagimsiz)', asy
         async () => {
           const out = await reconciler.tick();
           assert.equal(out.finalized, 1, 'onay turu coktugunde sonuclandirma da durdu');
-        },
+        }
       );
       assert.ok(calls.some((c) => /status = 'FINISHED'/.test(c.sql)));
     });
@@ -405,7 +407,7 @@ const lockedRow = (app) => ({
   cluster_name: 'c1',
   namespace: 'odeme',
   app_name: app,
-  updated_at: new Date(),
+  updated_at: new Date()
 });
 
 test('kilit: CALISAN bir geri alma isi varsa satira DOKUNULMAZ', async () => {
@@ -423,10 +425,10 @@ test('kilit: CALISAN bir geri alma isi varsa satira DOKUNULMAZ', async () => {
           tenant: 'ark',
           cluster_name: 'c1',
           namespace: 'odeme',
-          app_names_json: JSON.stringify(['odeme-api']),
-        },
-      ],
-    },
+          app_names_json: JSON.stringify(['odeme-api'])
+        }
+      ]
+    }
   );
 });
 
@@ -437,11 +439,11 @@ test('kilit: karsiliginda is YOKSA yetim sayilip birakilir', async () => {
       assert.equal(
         out.releasedLocks,
         1,
-        'yetim kilit birakilmadi — uygulama bir daha geri alinamaz',
+        'yetim kilit birakilmadi — uygulama bir daha geri alinamaz'
       );
       assert.ok(calls.some((c) => /SET phase = 'scaled_down'/.test(c.sql)));
     },
-    { locked: [lockedRow('odeme-api')], activeOps: [] },
+    { locked: [lockedRow('odeme-api')], activeOps: [] }
   );
 });
 
@@ -461,10 +463,10 @@ test("kilit: ayni namespace'te BASKA bir uygulamanin isi kilidi korumaz", async 
           tenant: 'ark',
           cluster_name: 'c1',
           namespace: 'odeme',
-          app_names_json: JSON.stringify(['batch-worker']),
-        },
-      ],
-    },
+          app_names_json: JSON.stringify(['batch-worker'])
+        }
+      ]
+    }
   );
 });
 
@@ -484,10 +486,10 @@ test('kilit: BOZUK app_names_json turu dusurmez, guvenli tarafa duser', async ()
           tenant: 'ark',
           cluster_name: 'c1',
           namespace: 'odeme',
-          app_names_json: '{bozuk',
-        },
-      ],
-    },
+          app_names_json: '{bozuk'
+        }
+      ]
+    }
   );
 });
 
@@ -498,9 +500,9 @@ test('kilit: hic kilitli satir yoksa `scalex_operations` HIC sorgulanmaz', async
       assert.equal(out.releasedLocks, 0);
       assert.ok(
         !calls.some((c) => /FROM scalex_operations/.test(c.sql)),
-        'bos listede ikinci sorgu bosa gidiyor',
+        'bos listede ikinci sorgu bosa gidiyor'
       );
     },
-    { locked: [], activeOps: [] },
+    { locked: [], activeOps: [] }
   );
 });

@@ -50,9 +50,15 @@ function playler(src) {
     const ad = (satirlar[0].match(/^- name:\s*"?(.*?)"?\s*$/) || [null, satirlar[0]])[1];
     const basSatirlari = [];
     for (const s of satirlar.slice(1)) {
-      if (/^- /.test(s)) break;
-      if (/^ {2}(tasks|pre_tasks|roles|handlers|post_tasks):/.test(s)) break;
-      if (/^ {2}\S/.test(s)) basSatirlari.push(s);
+      if (/^- /.test(s)) {
+        break;
+      }
+      if (/^ {2}(tasks|pre_tasks|roles|handlers|post_tasks):/.test(s)) {
+        break;
+      }
+      if (/^ {2}\S/.test(s)) {
+        basSatirlari.push(s);
+      }
     }
     const bas = basSatirlari.join('\n');
     const al = (k) => {
@@ -66,7 +72,7 @@ function playler(src) {
       connection: al('connection'),
       become: al('become'),
       becomeUser: al('become_user'),
-      becomeMethod: al('become_method'),
+      becomeMethod: al('become_method')
     });
   }
   return out;
@@ -96,7 +102,7 @@ test('bekci bulmaca: her playbookta en az bir kaynak ve bir yerel play goruluyor
     assert.ok(ps.length >= 2, `${f}: play ayristirilamadi (${ps.length})`);
     assert.ok(
       ps.some((p) => !yerel(p)),
-      `${f}: kaynak sunucuda kosan play bulunamadi`,
+      `${f}: kaynak sunucuda kosan play bulunamadi`
     );
     assert.ok(ps.some(yerel), `${f}: localhost play'i bulunamadi`);
   }
@@ -105,11 +111,13 @@ test('bekci bulmaca: her playbookta en az bir kaynak ve bir yerel play goruluyor
 test('kesif: kaynak sunucuda kosan play dzdo ile was kullanicisina gecer', () => {
   // Kesif yalniz OKUR (find/stat); yazdigi bir sey yok. Play duzeyinde was dogrudur.
   for (const p of playler(metin('logx_legacy_discovery.yml'))) {
-    if (yerel(p)) continue;
+    if (yerel(p)) {
+      continue;
+    }
     assert.equal(
       p.become,
       'true',
-      `"${p.ad}" become:${p.become} - JBoss dizinleri svcac ile okunamaz`,
+      `"${p.ad}" become:${p.become} - JBoss dizinleri svcac ile okunamaz`
     );
     assert.ok(/was/.test(String(p.becomeUser || '')), `"${p.ad}" become_user='${p.becomeUser}'`);
     assert.equal(p.becomeMethod, 'dzdo', `"${p.ad}" become_method='${p.becomeMethod}'`);
@@ -126,34 +134,36 @@ test('transfer: loglari OKUYAN gorevler was ile, YAZAN gorevler baglanan kullani
     assert.notEqual(
       p.become,
       'true',
-      `"${p.ad}" play duzeyinde become:true - yazma da was'a gecer`,
+      `"${p.ad}" play duzeyinde become:true - yazma da was'a gecer`
     );
     tum.push(...gorevler(p.metin));
   }
   const okuyanlar = tum.filter(
     (g) =>
       (/ansible\.builtin\.stat:/.test(g) && /path: "\{\{ item\.path \}\}"/.test(g)) ||
-      (/community\.general\.archive:/.test(g) && /path: "\{\{ valid_source_paths \}\}"/.test(g)),
+      (/community\.general\.archive:/.test(g) && /path: "\{\{ valid_source_paths \}\}"/.test(g))
   );
   assert.ok(okuyanlar.length >= 2, `kaynak logu okuyan gorev bulunamadi (${okuyanlar.length})`);
-  for (const g of okuyanlar)
+  for (const g of okuyanlar) {
     assert.ok(wasIle(g), `log okuyan gorev was ile kosmuyor: ${g.trim().split('\n')[0]}`);
+  }
 
   const YAZMA = [
     'dest: "{{ staging_archive_path }}"',
     'dest: "{{ fallback_archive_path }}"',
     'dest: "{{ host_part_path }}"',
     'path: "{{ fallback_dir }}"',
-    'path: "{{ parts_dir }}"',
+    'path: "{{ parts_dir }}"'
   ];
   for (const hedef of YAZMA) {
     const yazanlar = tum.filter((g) => g.includes(hedef));
     assert.ok(yazanlar.length > 0, `yazma gorevi bulunamadi: ${hedef}`);
-    for (const g of yazanlar)
+    for (const g of yazanlar) {
       assert.ok(
         !yukseltir(g),
-        `staging/fallback'e yazan gorev was'a geciyor (${hedef}): ${g.trim().split('\n')[0]}`,
+        `staging/fallback'e yazan gorev was'a geciyor (${hedef}): ${g.trim().split('\n')[0]}`
       );
+    }
   }
 });
 
@@ -162,16 +172,19 @@ test('karari .failed alanina bakan gorev failed_when: false KULLANMAZ', () => {
   // bakiyorsa hata yolu (fallback) asla devreye girmez.
   for (const f of DOSYALAR) {
     const t = metin(f);
-    for (const p of playler(t))
+    for (const p of playler(t)) {
       for (const g of gorevler(p.metin)) {
         const r = g.match(/^\s+register: (\w+)$/m);
-        if (!r || !/^\s+failed_when: false$/m.test(g)) continue;
+        if (!r || !/^\s+failed_when: false$/m.test(g)) {
+          continue;
+        }
         assert.ok(
           !new RegExp('\\b' + r[1] + '\\.failed\\b').test(t),
           `${f}: '${r[1]}' failed_when:false ile kaydediliyor ama ${r[1]}.failed okunuyor - ` +
-            'hata yolu asla calismaz (ignore_errors: true kullan)',
+            'hata yolu asla calismaz (ignore_errors: true kullan)'
         );
       }
+    }
   }
 });
 
@@ -180,17 +193,22 @@ test('was’a gecen gorevi olan her kaynak play pipelining kullanir', () => {
   // gecici dosyasinin iznini setfacl/chown/chmod +a ile acmaya calisir; hicbiri tutmazsa
   // "Failed to set permissions on the temporary files" ile DUSER ve failed_when bunu yutmaz.
   // Ayni hata job 3339002'de 130 sunucuda yasandi; server_hub/crypto_hub emsali pipelining.
-  for (const f of DOSYALAR)
+  for (const f of DOSYALAR) {
     for (const p of playler(metin(f))) {
-      if (yerel(p)) continue;
+      if (yerel(p)) {
+        continue;
+      }
       const wasVar = p.become === 'true' || gorevler(p.metin).some(wasIle);
-      if (!wasVar) continue;
+      if (!wasVar) {
+        continue;
+      }
       assert.match(
         p.metin,
         /^ {4}ansible_pipelining: true$/m,
-        `${f}: "${p.ad}" was'a geciyor ama pipelining kapali`,
+        `${f}: "${p.ad}" was'a geciyor ama pipelining kapali`
       );
     }
+  }
 });
 
 // ── GECICI ALAN (2026-10-13) ───────────────────────────────────────────────────────────────
@@ -221,8 +239,9 @@ test('gecici alan: ise ozel dizin SECILEN adaydan turer; sabit dizinler yalniz a
   assert.ok(liste[1].split('\n').filter((l) => /^\s+- dir:/.test(l)).length >= 2, 'tek aday var');
   // Listenin DISINDA sabit bir gecici dizin gecmez: eski bagimlilik baska bir gorevde geri gelmesin.
   const disinda = t.replace(liste[0], '');
-  for (const sabit of [/dumpdir/, /logx-tmp/, /\/tmp\b/, /\/vhosting/])
+  for (const sabit of [/dumpdir/, /logx-tmp/, /\/tmp\b/, /\/vhosting/]) {
     assert.ok(!sabit.test(disinda), `aday listesi disinda sabit dizin: ${sabit}`);
+  }
   // /tmp kucuktur: YALNIZ bos alan butcesiyle aday olabilir.
   assert.match(liste[1], /- dir: \/tmp\n {8}yuzde: \d+\n/, '/tmp butcesiz aday');
 });
@@ -230,7 +249,7 @@ test('gecici alan: ise ozel dizin SECILEN adaydan turer; sabit dizinler yalniz a
 test('gecici dizin: okuma kullanicisi 0711, baglanan kullanici 0733; baska kip ve baska acan yok', () => {
   const t = metin('logx_legacy_transfer.yml');
   const acan = kaynakGorevleri().filter(
-    (g) => /path: "\{\{ was_tmp_dir \}\}"/.test(g) && /state: directory/.test(g),
+    (g) => /path: "\{\{ was_tmp_dir \}\}"/.test(g) && /state: directory/.test(g)
   );
   // Iki deneme x iki olasi sahip.
   assert.equal(acan.length, 4, `gecici dizin acan gorev sayisi ${acan.length}`);
@@ -244,7 +263,7 @@ test('gecici dizin: okuma kullanicisi 0711, baglanan kullanici 0733; baska kip v
       assert.match(
         g,
         /olusturan \| default\(''\)\) == 'was'/,
-        `${ad}: kosulu sahibine bagli degil`,
+        `${ad}: kosulu sahibine bagli degil`
       );
     } else {
       // 0733: okuma kullanicisi icine yazar ama listeleyemez. YALNIZ okuma kullanicisinin
@@ -328,9 +347,9 @@ const YAZAN_KOMUT = new RegExp(
       'zsh',
       'eval',
       'exec',
-      'source',
+      'source'
     ].join('|') +
-    ')(\\s|$)|sed\\s+-i',
+    ')(\\s|$)|sed\\s+-i'
 );
 // Python -c metninde yazan / calistiran / ice aktaran her sey yasak (surum olcumu yalniz sys ister).
 const PY_YAZAN = new RegExp(
@@ -358,28 +377,29 @@ const PY_YAZAN = new RegExp(
       'system',
       'popen',
       'spawn\\w*',
-      'fork',
+      'fork'
     ].join('|') +
-    ')\\b|\\bos\\b',
+    ')\\b|\\bos\\b'
 );
 // Modul ANAHTARI olarak (kisa ad ve ansible.legacy dahil): metin aramasi "- raw:" / "shell:" kisa adlarini kacirirdi.
 const modulAnahtari = (ad) =>
   new RegExp('^( +)(?:- +)?(?:ansible\\.(?:builtin|legacy)\\.)?' + ad + ':(.*)$', 'gm');
 function yorumlayiciYoklamasi(f) {
   const t = metin(f);
-  for (const yasak of ['shell', 'script'])
+  for (const yasak of ['shell', 'script']) {
     assert.equal([...t.matchAll(modulAnahtari(yasak))].length, 0, f + ': ' + yasak + ' modulu');
+  }
   const rawAnahtar = [...t.matchAll(modulAnahtari('raw'))];
   assert.equal(
     rawAnahtar.length,
     1,
-    f + ': raw gorevi ' + rawAnahtar.length + ' (yalniz yorumlayici yoklamasi olabilir)',
+    f + ': raw gorevi ' + rawAnahtar.length + ' (yalniz yorumlayici yoklamasi olabilir)'
   );
   const kaynak = playler(t).filter((p) => [...p.metin.matchAll(modulAnahtari('raw'))].length > 0);
   assert.equal(kaynak.length, 1, f + ': raw tasiyan play ' + kaynak.length);
   assert.ok(
     !yerel(kaynak[0]),
-    f + ': yoklama yerel play' + "'de - kaynak sunucunun yorumlayicisini olcmez",
+    f + ': yoklama yerel play' + "'de - kaynak sunucunun yorumlayicisini olcmez"
   );
   const pre = (kaynak[0].metin.match(/^ {2}pre_tasks:\n([\s\S]*?)^ {2}tasks:$/m) || [])[1];
   assert.ok(pre, f + ': raw pre_tasks disinda');
@@ -396,90 +416,93 @@ function yorumlayiciYoklamasi(f) {
     mm[2],
     /^\|[-+]?\s*$/,
     f +
-      ': raw metni blok skaler (| ya da |-) degil - beklenen bicim "ansible.builtin.raw: |"; katlanmis (>) skaler kabuk satirlarini birlestirir',
+      ': raw metni blok skaler (| ya da |-) degil - beklenen bicim "ansible.builtin.raw: |"; katlanmis (>) skaler kabuk satirlarini birlestirir'
   );
   const ind = mm[1].length;
   const govdeSatir = [];
   for (const l of satirlar.slice(mi + 1)) {
-    if (l.trim() !== '' && l.length - l.trimStart().length <= ind) break;
+    if (l.trim() !== '' && l.length - l.trimStart().length <= ind) {
+      break;
+    }
     govdeSatir.push(l);
   }
   const govde = govdeSatir.join('\n');
   assert.ok(
     /python/.test(govde),
-    f + ': raw govdesi okunamadi (beklenen: "ansible.builtin.raw: |" blok skaleri)',
+    f + ': raw govdesi okunamadi (beklenen: "ansible.builtin.raw: |" blok skaleri)'
   );
   assert.ok(
     !/\{\{|\{%|\{#/.test(govde),
-    f + ': raw metnine Jinja yerlesiyor - dis girdi kabuga girer',
+    f + ': raw metnine Jinja yerlesiyor - dis girdi kabuga girer'
   );
   // Python -c metni ayri denetlenir (orada > / >= karsilastirmadir); kabuk kopyasindan cikarilir.
   const pyDeseni = /("\$py"|\$py|python[0-9.]*)\s+-c\s+'([^']*)'/g;
-  for (const m of govde.matchAll(pyDeseni))
+  for (const m of govde.matchAll(pyDeseni)) {
     assert.ok(
       !PY_YAZAN.test(m[2]),
       f +
         ': yoklamanin Python metni yazan / calistiran kod iceriyor: ' +
-        (m[2].match(PY_YAZAN) || [''])[0],
+        (m[2].match(PY_YAZAN) || [''])[0]
     );
+  }
   const kabuk = govde.replace(pyDeseni, '$1 -c ' + "''");
   const yonlendirmesiz = kabuk
     .replace(/[0-9]?>\s*\/dev\/null(?![\w./-])/g, '')
     .replace(/[0-9]?>&[0-9]-?/g, '');
   assert.ok(
     !/>/.test(yonlendirmesiz),
-    f + ': raw icinde dosyaya yonlendirme var (yalniz >/dev/null ve 2>&1 bicimleri serbest)',
+    f + ': raw icinde dosyaya yonlendirme var (yalniz >/dev/null ve 2>&1 bicimleri serbest)'
   );
   assert.ok(
     !YAZAN_KOMUT.test(kabuk),
     f +
       ': raw icinde yazan / yetki yukselten / ic kabuk acan komut: ' +
-      (kabuk.match(YAZAN_KOMUT) || [''])[0].trim(),
+      (kabuk.match(YAZAN_KOMUT) || [''])[0].trim()
   );
   assert.ok(
     !/\bfind\b[^\n]*\s-(delete|exec|execdir|ok|okdir|fprint\w*|fls)\b/.test(kabuk),
-    f + ': raw icindeki find yazan / calistiran eylem kullaniyor',
+    f + ': raw icindeki find yazan / calistiran eylem kullaniyor'
   );
   const anahtar = (k) => new RegExp('^ {' + ind + '}' + k + ':\\s*(.*)$', 'm');
   assert.equal(
     (raw.match(anahtar('register')) || [])[1],
     'logx_python_probe',
-    f + ': yoklama kaydi',
+    f + ': yoklama kaydi'
   );
   assert.equal(
     (raw.match(anahtar('changed_when')) || [])[1],
     'false',
-    f + ': yoklama degisiklik raporluyor',
+    f + ': yoklama degisiklik raporluyor'
   );
   assert.equal(
     (raw.match(anahtar('failed_when')) || [])[1],
     'false',
-    f + ': yoklama dusunce is duser',
+    f + ': yoklama dusunce is duser'
   );
   assert.ok(
     !new RegExp('^ {' + ind + '}become(_user|_method)?:', 'm').test(raw),
-    f + ": yoklamanin kendi become'u var",
+    f + ": yoklamanin kendi become'u var"
   );
   const sf = g.filter((x) => /ansible\.builtin\.set_fact:/.test(x));
   assert.equal(sf.length, 1, f + ': pre_tasks set_fact sayisi ' + sf.length);
   assert.match(
     sf[0],
     /set_fact:\n\s+ansible_python_interpreter: "\{\{ logx_python_probe\.stdout_lines /,
-    f + ': set_fact yalniz yorumlayiciyi yoklamadan kurmuyor',
+    f + ': set_fact yalniz yorumlayiciyi yoklamadan kurmuyor'
   );
   const sfGirinti = (sf[0].match(/^( +)ansible\.builtin\.set_fact:$/m) || ['', ''])[1].length + 2;
   const sfAnahtar = [...sf[0].matchAll(new RegExp('^ {' + sfGirinti + '}([A-Za-z_]+):', 'gm'))].map(
-    (m) => m[1],
+    (m) => m[1]
   );
   assert.deepEqual(
     sfAnahtar,
     ['ansible_python_interpreter'],
-    f + ': set_fact yorumlayici disinda degisken kuruyor (' + sfAnahtar + ')',
+    f + ': set_fact yorumlayici disinda degisken kuruyor (' + sfAnahtar + ')'
   );
   assert.match(
     sf[0],
     /^\s+when: \(logx_python_probe\.stdout_lines \| default\(\[\]\) \| length\) > 0$/m,
-    f + ': yoklama bos donunce de yorumlayici degisiyor',
+    f + ': yoklama bos donunce de yorumlayici degisiyor'
   );
   assert.equal(g.length, 2, f + ": pre_tasks'ta yoklama disinda gorev (" + g.length + ')');
 }
@@ -491,8 +514,9 @@ test('yorumlayici yoklamasi: kesifte tek, sabit metinli, salt okur `raw`', () =>
 test('transfer yorumlayicisi: PATH yerine trusted sistem yollarini iki kimlikte dogrular', () => {
   const f = 'logx_legacy_transfer.yml';
   const t = metin(f);
-  for (const yasak of ['shell', 'script'])
+  for (const yasak of ['shell', 'script']) {
     assert.equal([...t.matchAll(modulAnahtari(yasak))].length, 0, f + ': ' + yasak + ' modulu');
+  }
 
   const kaynak = playler(t).filter((p) => !yerel(p));
   assert.equal(kaynak.length, 2, 'transfer kaynak play sayisi');
@@ -511,7 +535,7 @@ test('transfer yorumlayicisi: PATH yerine trusted sistem yollarini iki kimlikte 
   assert.match(
     rawlar[1],
     /^\s+ignore_errors: true$/m,
-    'dzdo/become hazirlik hatasi artifact uretilmeden isi keser',
+    'dzdo/become hazirlik hatasi artifact uretilmeden isi keser'
   );
 
   for (const raw of rawlar) {
@@ -519,28 +543,28 @@ test('transfer yorumlayicisi: PATH yerine trusted sistem yollarini iki kimlikte 
     assert.ok(!/\{\{|\{%|\{#/.test(govde), 'raw metnine Jinja/dis girdi yerlesiyor');
     assert.ok(
       !/command -v|\/usr\/local|\$PATH|\bpython\b(?!3)/.test(govde),
-      'PATH veya trusted olmayan aday kullaniliyor',
+      'PATH veya trusted olmayan aday kullaniliyor'
     );
     assert.match(
       govde,
       /for py in \/usr\/bin\/python3\.14 .* \/usr\/bin\/python3\.8 \/usr\/bin\/python3;/,
-      'literal allowlist eksik',
+      'literal allowlist eksik'
     );
     assert.ok(!/\[0-9\]|\*/.test(govde.split('do\n', 1)[0]), 'allowlist glob kullaniyor');
     assert.match(
       govde,
       /real=\$\(\/usr\/bin\/readlink -f "\$py" 2>\/dev\/null\) \|\| continue\n\s+case "\$real" in \/usr\/bin\/\*\|\/bin\/\*\) ;; \*\) continue ;; esac/,
-      'symlink hedefi trusted dizine sinirlanmiyor',
+      'symlink hedefi trusted dizine sinirlanmiyor'
     );
     assert.match(
       govde,
       /owner=\$\(\/usr\/bin\/stat -Lc '%u' "\$py" 2>\/dev\/null\) \|\| continue\n\s+mode=.*\n\s+\[ "\$owner" = 0 \] \|\| continue/,
-      'aday sahibinin root oldugu karar kapisinda kullanilmiyor',
+      'aday sahibinin root oldugu karar kapisinda kullanilmiyor'
     );
     assert.match(
       govde,
       /mode=\$\(\/usr\/bin\/stat -Lc '%a' "\$py" 2>\/dev\/null\) \|\| continue\n\s+\[ "\$owner" = 0 \] \|\| continue\n\s+case "\$mode" in \*\[2367\]\[0-7\]\|\*\[0-7\]\[2367\]\) continue ;; esac/,
-      'grup/diger yazma biti adayi reddetmiyor',
+      'grup/diger yazma biti adayi reddetmiyor'
     );
     assert.match(govde, /sys\.version_info < \(3,8\)/, 'Python 3.8 alt siniri yok');
     const izinliPySatirlariCikmis = govde
@@ -549,18 +573,18 @@ test('transfer yorumlayicisi: PATH yerine trusted sistem yollarini iki kimlikte 
         (satir) =>
           !/^\s*\[ -x "\$py" \] \|\| continue$/.test(satir) &&
           !/^\s*real=\$\(\/usr\/bin\/readlink -f "\$py" 2>\/dev\/null\) \|\| continue$/.test(
-            satir,
+            satir
           ) &&
           !/^\s*(owner|mode)=\$\(\/usr\/bin\/stat -Lc '[%][ua]' "\$py" 2>\/dev\/null\) \|\| continue$/.test(
-            satir,
+            satir
           ) &&
           !/^\s*ver=\$\("\$py" -c 'import sys;.*' 2>\/dev\/null\) \|\| continue$/.test(satir) &&
-          !/^\s*printf '%s:%s\\n' "\$ver" "\$py"$/.test(satir),
+          !/^\s*printf '%s:%s\\n' "\$ver" "\$py"$/.test(satir)
       )
       .join('\n');
     assert.ok(
       !/\$py\b/.test(izinliPySatirlariCikmis),
-      'aday yolu izinli probe disinda kullaniliyor',
+      'aday yolu izinli probe disinda kullaniliyor'
     );
     assert.match(raw, /^\s+changed_when: false$/m);
     assert.match(raw, /^\s+failed_when: false$/m);
@@ -604,17 +628,18 @@ test('transfer yorumlayicisi: ortak modern Python yoksa acik artifact ile fail-c
 test('gecici alan on kontrolu YAN ETKISIZ: yalniz stat ve argv`li df; kabuk yok', () => {
   const t = metin('logx_legacy_transfer.yml');
   // `raw` yalniz pre_tasks'taki yorumlayici yoklamasinda (yukaridaki bekci); gecici alan olcumu kabuksuz.
-  for (const yasak of ['shell', 'script'])
+  for (const yasak of ['shell', 'script']) {
     assert.equal(
       [...t.matchAll(modulAnahtari(yasak))].length,
       0,
-      `transfer playbook'unda ${yasak} modulu`,
+      `transfer playbook'unda ${yasak} modulu`
     );
+  }
   assert.equal(
     [...t.replace(/^ {2}pre_tasks:\n[\s\S]*?(?=^ {2}tasks:$)/gm, '').matchAll(modulAnahtari('raw'))]
       .length,
     0,
-    'transfer gorevlerinde (pre_tasks disi) raw',
+    'transfer gorevlerinde (pre_tasks disi) raw'
   );
   const tum = kaynakGorevleri();
   const komut = tum.filter((g) => /ansible\.builtin\.command:/.test(g));
@@ -622,7 +647,7 @@ test('gecici alan on kontrolu YAN ETKISIZ: yalniz stat ve argv`li df; kabuk yok'
   // argv: aday yolu bir kabuk dizesine YERLESMEZ.
   assert.match(
     komut[0],
-    /argv:\n\s+- df\n\s+- "-Pk"\n\s+- "\{\{ logx_legacy_tmp_bases\[item\]\.dir \}\}"\n/,
+    /argv:\n\s+- df\n\s+- "-Pk"\n\s+- "\{\{ logx_legacy_tmp_bases\[item\]\.dir \}\}"\n/
   );
   assert.ok(!yukseltir(komut[0]), 'df icin kullanici gecisi gereksiz');
   const olcen = tum.filter((g) => /register: tmp_aday_\w+$/m.test(g));
@@ -641,12 +666,13 @@ test('gecici ZIP`i okuyan kopyalar arsiv HAZIR degilken kosmaz', () => {
   // "atlandi" ile "dustu" ayni yere dusup sebep kayboluyordu. Tek olgu: was_arsiv_hazir.
   const kopyalar = kaynakGorevleri().filter((g) => /src: "\{\{ was_tmp_archive \}\}"/.test(g));
   assert.equal(kopyalar.length, 3, `gecici ZIP'i kopyalayan gorev sayisi ${kopyalar.length}`);
-  for (const g of kopyalar)
+  for (const g of kopyalar) {
     assert.match(
       g,
       /^\s+- was_arsiv_hazir \| bool$/m,
-      `${g.trim().split('\n')[0]}: arsiv yokken kopyalamaya calisir`,
+      `${g.trim().split('\n')[0]}: arsiv yokken kopyalamaya calisir`
     );
+  }
 });
 
 test('was’a gecis/modul hatasi "Dosya bulunamadi" diye GORUNMEZ', () => {
@@ -665,7 +691,9 @@ test('yerel play’ler yetki yukseltmez', () => {
   // Dogrulama/birlestirme play'leri AWX execution node'unda kosar; orada `was` yok.
   for (const f of DOSYALAR) {
     for (const p of playler(metin(f))) {
-      if (!yerel(p)) continue;
+      if (!yerel(p)) {
+        continue;
+      }
       assert.notEqual(p.become, 'true', `${f}: "${p.ad}" yerel play ama become:true`);
     }
   }
@@ -693,7 +721,7 @@ test('taranan kokler JBoss’ta kalir (was varsayimini kiran yol eklenmemis)', (
     kokler,
     ['/vhosting', '/vhosting8'],
     `kok listesi degismis (${kokler.join(', ')}) - JBoss disi bir yol eklendiyse o yol ` +
-      'www kullanicisini gerektirir; become_user secimi yola gore ayrilmali',
+      'www kullanicisini gerektirir; become_user secimi yola gore ayrilmali'
   );
 });
 
@@ -718,12 +746,13 @@ test('mesajin okudugu alanlar per_file_status kaydinda GERCEKTEN var', () => {
   const anahtarlar = new Set([...sozluk.matchAll(/'(\w+)':/g)].map((m) => m[1]));
   assert.ok(anahtarlar.has('path'), `anahtarlar ayristirilamadi: ${[...anahtarlar]}`);
   const okunan = [...t.matchAll(/per_file_status[^}\n]*?map\(attribute='(\w+)'\)/g)].map(
-    (m) => m[1],
+    (m) => m[1]
   );
   assert.ok(okunan.length > 0, 'per_file_status uzerinde alan okuyan ifade bulunamadi');
-  for (const a of okunan)
+  for (const a of okunan) {
     assert.ok(
       anahtarlar.has(a),
-      `per_file_status kaydinda '${a}' alani yok (var olanlar: ${[...anahtarlar]})`,
+      `per_file_status kaydinda '${a}' alani yok (var olanlar: ${[...anahtarlar]})`
     );
+  }
 });

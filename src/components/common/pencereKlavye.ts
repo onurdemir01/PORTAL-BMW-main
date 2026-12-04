@@ -32,11 +32,15 @@ export function useEscIleKapat(acik: boolean, kapat: () => void) {
   // ILK KAREDEN itibaren (2026-11-27): kayit LAYOUT efektinde, tarayici katmani cizmeden once.
   // Pasif efekt (useEffect) cizimden SONRA kosar; arada basilan ESC alttaki pencereyi kapatiyordu.
   useLayoutEffect(() => {
-    if (!acik) return;
+    if (!acik) {
+      return;
+    }
     const kimlik = {};
     acikKatmanlar.push(kimlik);
     function tus(e: KeyboardEvent) {
-      if (e.key !== 'Escape' || acikKatmanlar[acikKatmanlar.length - 1] !== kimlik) return;
+      if (e.key !== 'Escape' || acikKatmanlar[acikKatmanlar.length - 1] !== kimlik) {
+        return;
+      }
       e.stopPropagation();
       kapatRef.current();
     }
@@ -44,7 +48,9 @@ export function useEscIleKapat(acik: boolean, kapat: () => void) {
     return () => {
       window.removeEventListener('keydown', tus, true);
       const i = acikKatmanlar.indexOf(kimlik);
-      if (i >= 0) acikKatmanlar.splice(i, 1);
+      if (i >= 0) {
+        acikKatmanlar.splice(i, 1);
+      }
     };
   }, [acik]);
 }
@@ -63,5 +69,7 @@ if (typeof window !== 'undefined') {
  *  Modul duzeyinde SABIT bir fonksiyon oldugu icin her render'da yeniden cagrilmaz; yalniz
  *  oge ilk kez yerlestiginde calisir, kullanici baska alana gectiyse odagi geri cekmez. */
 export function acilincaOdakla(el: HTMLElement | null) {
-  if (el && kullaniciEylemiVar) el.focus();
+  if (el && kullaniciEylemiVar) {
+    el.focus();
+  }
 }

@@ -16,8 +16,9 @@ import { useEscIleKapat } from '../pencereKlavye';
  *  layout efektleri (commit) bittikten sonra, tarayici cizmeden once calisir. */
 function useIlkKaredeEsc(aktif: boolean) {
   useLayoutEffect(() => {
-    if (aktif)
+    if (aktif) {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
   }, [aktif]);
 }
 
@@ -38,7 +39,7 @@ function OnayKatmani({ kapat }: Readonly<{ kapat: () => void }>) {
 function KayitVeOnay({
   kayitKapat,
   onayKapat,
-  sonda,
+  sonda
 }: Readonly<{ kayitKapat: () => void; onayKapat: () => void; sonda: boolean }>) {
   const [onay, setOnay] = useState(false);
   return (
@@ -62,7 +63,7 @@ function KayitVeOnay({
 function IcIcePencere({
   disKapat,
   icKapat,
-  sonda,
+  sonda
 }: Readonly<{ disKapat: () => void; icKapat: () => void; sonda: boolean }>) {
   const [ic, setIc] = useState(false);
   return (
@@ -91,7 +92,9 @@ function IcIcePencere({
 function UzunOmurluKatman({ kapandi }: Readonly<{ kapandi: (ad: string | null) => void }>) {
   const [katman, setKatman] = useState<string | null>(null);
   useEscIleKapat(katman !== null, () => {
-    if (katman === null) return;
+    if (katman === null) {
+      return;
+    }
     kapandi(katman);
     setKatman(null);
   });
@@ -121,7 +124,9 @@ function UzunOmurluPencere({ kapandi }: Readonly<{ kapandi: (ad: string | null) 
       <Modal
         open={secili !== null}
         onClose={() => {
-          if (secili === null) return;
+          if (secili === null) {
+            return;
+          }
           kapandi(secili);
           setSecili(null);
         }}

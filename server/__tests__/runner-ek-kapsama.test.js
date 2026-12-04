@@ -3,10 +3,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const SAHTE_OAUTH_ACCESS_TOK = sahteSir('oauth-access');
+const SAHTE_V_TOKEN_ABC = sahteSir('v');
+const SAHTE_SECRET_PASS = sahteSir('secret');
+const SAHTE_PW = sahteSir('pw');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
-  if (!backups.has(abs)) backups.set(abs, require.cache[abs] || null);
+  if (!backups.has(abs)) {
+    backups.set(abs, require.cache[abs] || null);
+  }
   require.cache[abs] = { id: abs, filename: abs, loaded: true, exports: exportsObj };
   return abs;
 }
@@ -20,8 +27,11 @@ function restoreModules(backups, targetRels = []) {
     }
   }
   for (const [abs, prev] of backups.entries()) {
-    if (prev) require.cache[abs] = prev;
-    else delete require.cache[abs];
+    if (prev) {
+      require.cache[abs] = prev;
+    } else {
+      delete require.cache[abs];
+    }
   }
 }
 
@@ -45,8 +55,9 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
       };
 
       if (p === '/api/o/token/' && req.method === 'POST') {
-        if (oauthBehavior === 'ok_first')
-          return sendJson(200, { access_token: 'oauth-access-tok' });
+        if (oauthBehavior === 'ok_first') {
+          return sendJson(200, { access_token: SAHTE_OAUTH_ACCESS_TOK });
+        }
         return sendJson(400, { error_description: 'oauth primary rejected' });
       }
       if (p === '/o/token/' && req.method === 'POST') {
@@ -56,10 +67,12 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
         (p === '/api/v2/tokens/' || p === '/api/controller/v2/tokens/') &&
         req.method === 'POST'
       ) {
-        return sendJson(200, { token: 'v2-token-abc', expires: '2099-01-01T00:00:00Z' });
+        return sendJson(200, { token: SAHTE_V_TOKEN_ABC, expires: '2099-01-01T00:00:00Z' });
       }
       if (p === '/api/v2/me/' || p === '/api/controller/v2/me/') {
-        if (u.searchParams.get('empty') === '1') return sendJson(200, { results: [] });
+        if (u.searchParams.get('empty') === '1') {
+          return sendJson(200, { results: [] });
+        }
         return sendJson(200, { results: [{ id: 12, username: 'svc_awx', is_superuser: false }] });
       }
       if (p === '/api/v2/job_templates/' && req.method === 'GET') {
@@ -71,10 +84,10 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
                 name: 'Deploy App',
                 playbook: 'deploy.yml',
                 job_type: 'run',
-                summary_fields: {},
-              },
+                summary_fields: {}
+              }
             ],
-            next: null,
+            next: null
           });
         }
         return sendJson(200, {
@@ -86,11 +99,11 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
               ask_variables_on_launch: true,
               summary_fields: {
                 inventory: { name: 'inv1' },
-                labels: { results: [{ name: 'ops' }] },
-              },
-            },
+                labels: { results: [{ name: 'ops' }] }
+              }
+            }
           ],
-          next: '/api/v2/job_templates/?page=2',
+          next: '/api/v2/job_templates/?page=2'
         });
       }
       if (p === '/api/v2/workflow_job_templates/' && req.method === 'GET') {
@@ -110,8 +123,8 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
           summary_fields: {
             user_capabilities: { edit: true, start: true },
             project: { name: 'proj1' },
-            inventory: { name: 'inv1' },
-          },
+            inventory: { name: 'inv1' }
+          }
         });
       }
       if (p === '/api/v2/job_templates/10/survey_spec/' && req.method === 'GET') {
@@ -120,8 +133,8 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
           description: 'Params',
           spec: [
             { variable: 'target_env', type: 'text', required: true, default: 'qa' },
-            { variable: 'api_secret', type: 'password', required: true, default: '$encrypted$' },
-          ],
+            { variable: 'api_secret', type: 'password', required: true, default: '$encrypted$' }
+          ]
         });
       }
       if (p === '/api/v2/job_templates/10/jobs/' && req.method === 'GET') {
@@ -132,9 +145,9 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
               status: 'successful',
               started: '2026-11-01T00:00:00Z',
               finished: '2026-11-01T00:01:00Z',
-              limit: 'WEB01',
-            },
-          ],
+              limit: 'WEB01'
+            }
+          ]
         });
       }
       if (p === '/api/v2/job_templates/10/schedules/' && req.method === 'GET') {
@@ -144,7 +157,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
         return sendJson(201, {
           id: 808,
           status: 'pending',
-          ignored_fields: { limit: 'WEB01', extra_vars: { ignored_var: 1 } },
+          ignored_fields: { limit: 'WEB01', extra_vars: { ignored_var: 1 } }
         });
       }
       if ((p === '/api/v2/jobs/' || p === '/api/controller/v2/jobs/') && req.method === 'GET') {
@@ -157,11 +170,11 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
               created: '2026-11-01T00:00:00Z',
               summary_fields: {
                 job_template: { id: 10, name: 'Health Check' },
-                created_by: { username: 'alice' },
-              },
-            },
+                created_by: { username: 'alice' }
+              }
+            }
           ],
-          next: null,
+          next: null
         });
       }
       if (
@@ -181,28 +194,43 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
       if (p.startsWith('/api/v2/jobs/12/job_events') && req.method === 'GET') {
         return sendJson(200, {
           results: [{ stdout: 'ev line 1' }, { stdout: 'changed=1' }],
-          next: null,
+          next: null
         });
       }
       if (/^\/api\/(?:controller\/)?v2\/jobs\/\d+\/stdout/.test(p) && req.method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/plain' });
-        if (u.searchParams.get('start_line')) res.end('line two\nline three\nline four');
-        else res.end('line one\nline two\nline three');
+        if (u.searchParams.get('start_line')) {
+          res.end('line two\nline three\nline four');
+        } else {
+          res.end('line one\nline two\nline three');
+        }
         return;
       }
       if (/^\/api\/(?:controller\/)?v2\/jobs\/\d+\/cancel\/$/.test(p) && req.method === 'POST') {
-        if (cancelMode === '401') return sendJson(401, { detail: 'Invalid token' });
-        if (cancelMode === '403') return sendJson(403, { detail: 'Permission denied' });
-        if (cancelMode === '405') return sendJson(405, { detail: 'Method not allowed' });
-        if (cancelMode === '409') return sendJson(409, { detail: 'Conflict' });
+        if (cancelMode === '401') {
+          return sendJson(401, { detail: 'Invalid token' });
+        }
+        if (cancelMode === '403') {
+          return sendJson(403, { detail: 'Permission denied' });
+        }
+        if (cancelMode === '405') {
+          return sendJson(405, { detail: 'Method not allowed' });
+        }
+        if (cancelMode === '409') {
+          return sendJson(409, { detail: 'Conflict' });
+        }
         return sendJson(202, null);
       }
       if (
         /^\/api\/(?:controller\/)?v2\/(?:jobs|workflow_jobs)\/\d+\/$/.test(p) &&
         req.method === 'GET'
       ) {
-        if (jobStateOverride === 'missing') return sendJson(404, { detail: 'missing' });
-        if (jobStateOverride === 'nostatus') return sendJson(200, {});
+        if (jobStateOverride === 'missing') {
+          return sendJson(404, { detail: 'missing' });
+        }
+        if (jobStateOverride === 'nostatus') {
+          return sendJson(200, {});
+        }
         const st = jobStateOverride || 'successful';
         return sendJson(200, {
           id: 808,
@@ -218,8 +246,8 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
           summary_fields: {
             inventory: { name: 'inv1' },
             launched_by: { name: 'alice' },
-            created_by: { username: 'svc_awx' },
-          },
+            created_by: { username: 'svc_awx' }
+          }
         });
       }
       return sendJson(404, { detail: `unhandled ${req.method} ${p}` });
@@ -253,17 +281,17 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   setMockModule(
     '../db/index.cjs',
     {
-      query: async () => ({ rows: [] }),
+      query: async () => ({ rows: [] })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/ss-tasima.cjs',
     {
       surveyYaz: async () => ({ ok: true, fark: [], surveyEnabled: true, hash: 'h1' }),
-      surveyKapat: async () => ({ ok: true, surveyEnabled: false }),
+      surveyKapat: async () => ({ ok: true, surveyEnabled: false })
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../ansible/runner.cjs')];
@@ -273,7 +301,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   assert.equal(runner.isConfigured(), false);
   process.env.AWX_URL = awxBase;
   process.env.AWX_USER = 'svc';
-  process.env.AWX_PASSWORD = 'secret-pass';
+  process.env.AWX_PASSWORD = SAHTE_SECRET_PASS;
   assert.equal(runner.isConfigured(), true);
 
   // Legacy single-AWX path: listTemplates, launchJob, getJobStatus, getJobOutput
@@ -294,14 +322,14 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   process.env.AWX_1_URL = awxBase;
   process.env.AWX_1_NAME = 'AWX-Primary';
   process.env.AWX_1_USER = 'svc';
-  process.env.AWX_1_PASSWORD = 'pw';
+  process.env.AWX_1_PASSWORD = sahteSir('pw');
   process.env.AWX_1_CLIENT_ID = 'cid';
   process.env.AWX_1_CLIENT_SECRET = 'csec';
 
   process.env.AWX_2_URL = awxBase;
   process.env.AWX_2_NAME = 'AWX-OAuth';
   process.env.AWX_2_USER = 'svc2';
-  process.env.AWX_2_PASSWORD = 'pw2';
+  process.env.AWX_2_PASSWORD = SAHTE_PW;
   process.env.AWX_2_CLIENT_ID = 'cid2';
   process.env.AWX_2_CLIENT_SECRET = 'csec2';
 
@@ -328,7 +356,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   const defLim = await runner.getTemplateDefaultLimitOnServer(1, 10);
   assert.equal(defLim, 'WEB01');
   const tJobs = await runner.listTemplateJobsOnServer(1, 10, {
-    finishedAfter: '2026-10-01T00:00:00Z',
+    finishedAfter: '2026-10-01T00:00:00Z'
   });
   assert.equal(tJobs.length, 1);
   const tSum = await runner.getTemplateSummaryOnServer(1, 10);
@@ -372,7 +400,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
     {},
     'WEB01',
     { username: 'alice', mail: 'alice@example.internal' },
-    { anketBellegi: true },
+    { anketBellegi: true }
   );
   assert.deepEqual(launchRes.ignoredFields, ['limit', 'extra_vars.ignored_var']);
   const fullOut = await runner.getJobOutputOnServer(1, 808, { artimli: true });
@@ -385,7 +413,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   cancelMode = '401';
   await assert.rejects(
     () => runner.cancelJobOnServer(1, 808, { authToken: 'cancel-tok', authOwner: 'alice' }),
-    /GEÇERSİZ/,
+    /GEÇERSİZ/
   );
   cancelMode = '405';
   jobStateOverride = 'successful';
@@ -395,7 +423,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   cancelMode = '403';
   await assert.rejects(
     () => runner.cancelJobOnServer(1, 808, { authToken: 'cancel-tok', authOwner: 'svc_awx' }),
-    /tok.*kapsam|Admin/i,
+    /tok.*kapsam|Admin/i
   );
   jobStateOverride = 'missing';
   await assert.rejects(() => runner.cancelJobOnServer(1, 808), /ÖLÇÜLEMEDİ/);

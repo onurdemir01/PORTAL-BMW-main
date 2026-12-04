@@ -29,22 +29,32 @@ function servicesOfHosts(serverRows) {
         .trim()
         .split('/')
         .pop() || '';
-    if (!host || !file) continue;
+    if (!host || !file) {
+      continue;
+    }
     const svc = file
       .replace(/\.conf$/i, '')
       .replace(/-(dev|test|qa|edu|prod|production)$/i, '')
       .toLowerCase();
-    if (!svc) continue;
-    if (!m.has(host)) m.set(host, { services: new Set(), names: new Set() });
+    if (!svc) {
+      continue;
+    }
+    if (!m.has(host)) {
+      m.set(host, { services: new Set(), names: new Set() });
+    }
     const e = m.get(host);
     e.services.add(svc);
-    for (const n of String(r.server_name || '').split(/\s+/)) if (n) e.names.add(n);
+    for (const n of String(r.server_name || '').split(/\s+/)) {
+      if (n) {
+        e.names.add(n);
+      }
+    }
   }
   return new Map(
     [...m.entries()].map(([h, e]) => [
       h,
-      { services: [...e.services].sort(varsayilanSira), names: [...e.names].sort(varsayilanSira) },
-    ]),
+      { services: [...e.services].sort(varsayilanSira), names: [...e.names].sort(varsayilanSira) }
+    ])
   );
 }
 
@@ -69,7 +79,7 @@ function summarize(recordset, serverRows, etiketler) {
       locations: Number(r.locations) || 0,
       noLimit: Number(r.no_limit) || 0,
       ipLimited: Number(r.ip_limited) || 0,
-      srvLimited: Number(r.srv_limited) || 0,
+      srvLimited: Number(r.srv_limited) || 0
     };
   });
 
@@ -88,7 +98,7 @@ function summarize(recordset, serverRows, etiketler) {
         configSet: new Set(),
         locations: 0,
         noLimitLocations: 0,
-        cfg: new Map(),
+        cfg: new Map()
       });
     }
     const e = envAgg.get(r.env);
@@ -104,14 +114,18 @@ function summarize(recordset, serverRows, etiketler) {
   const byEnv = envs.map((env) => {
     const e = envAgg.get(env);
     let configsWithoutLimit = 0;
-    for (const v of e.cfg.values()) if (v.loc > 0 && v.noLimit === v.loc) configsWithoutLimit += 1;
+    for (const v of e.cfg.values()) {
+      if (v.loc > 0 && v.noLimit === v.loc) {
+        configsWithoutLimit += 1;
+      }
+    }
     return {
       env,
       hosts: e.hostSet.size,
       configs: e.configSet.size,
       locations: e.locations,
       noLimitLocations: e.noLimitLocations,
-      configsWithoutLimit,
+      configsWithoutLimit
     };
   });
 
@@ -132,7 +146,7 @@ function summarize(recordset, serverRows, etiketler) {
         serverNames: svcOf.get(r.host)?.names || [],
         configs: 0,
         locations: 0,
-        noLimitLocations: 0,
+        noLimitLocations: 0
       });
     }
     const h = hostAgg.get(r.host);
@@ -144,7 +158,7 @@ function summarize(recordset, serverRows, etiketler) {
     (a, b) =>
       envRank.get(a.env) - envRank.get(b.env) ||
       a.services.join(',').localeCompare(b.services.join(',')) ||
-      a.host.localeCompare(b.host),
+      a.host.localeCompare(b.host)
   );
 
   // -- konfigurasyon kirilimi + FARKLAR ---------------------------------------
@@ -156,7 +170,7 @@ function summarize(recordset, serverRows, etiketler) {
         hosts: [],
         envs: {},
         totalLocations: 0,
-        noLimitLocations: 0,
+        noLimitLocations: 0
       });
     }
     const c = cfgAgg.get(r.config);
@@ -165,11 +179,13 @@ function summarize(recordset, serverRows, etiketler) {
       env: r.env,
       site: r.site,
       locations: r.locations,
-      noLimit: r.noLimit,
+      noLimit: r.noLimit
     });
     c.totalLocations += r.locations;
     c.noLimitLocations += r.noLimit;
-    if (!c.envs[r.env]) c.envs[r.env] = { hosts: 0, minLoc: Infinity, maxLoc: 0, locations: 0 };
+    if (!c.envs[r.env]) {
+      c.envs[r.env] = { hosts: 0, minLoc: Infinity, maxLoc: 0, locations: 0 };
+    }
     const ce = c.envs[r.env];
     ce.hosts += 1;
     ce.locations += r.locations;
@@ -186,12 +202,14 @@ function summarize(recordset, serverRows, etiketler) {
       const envSummary = {};
       for (const e of presentEnvs) {
         const ce = c.envs[e];
-        if (ce.minLoc !== ce.maxLoc) hostInconsistent = true;
+        if (ce.minLoc !== ce.maxLoc) {
+          hostInconsistent = true;
+        }
         envSummary[e] = {
           hosts: ce.hosts,
           locations: ce.locations,
           minLoc: ce.minLoc === Infinity ? 0 : ce.minLoc,
-          maxLoc: ce.maxLoc,
+          maxLoc: ce.maxLoc
         };
       }
       // ORTAMLAR arasi fark: her ortamin beklenen (max) location sayisi esit mi?
@@ -209,8 +227,8 @@ function summarize(recordset, serverRows, etiketler) {
         // Hicbir location'da ne IP ne de sunucu bazli limit tanimli degil.
         noLimitEverywhere: c.totalLocations > 0 && c.noLimitLocations === c.totalLocations,
         hosts: c.hosts.sort(
-          (a, b) => envRank.get(a.env) - envRank.get(b.env) || a.host.localeCompare(b.host),
-        ),
+          (a, b) => envRank.get(a.env) - envRank.get(b.env) || a.host.localeCompare(b.host)
+        )
       };
     })
     .sort((a, b) => a.config.localeCompare(b.config));
@@ -223,12 +241,12 @@ function summarize(recordset, serverRows, etiketler) {
       locations: raw.reduce((a, r) => a + r.locations, 0),
       noLimitLocations: raw.reduce((a, r) => a + r.noLimit, 0),
       configsWithoutLimit: byConfig.filter((c) => c.noLimitEverywhere).length,
-      inconsistentConfigs: byConfig.filter((c) => c.hostInconsistent || c.envInconsistent).length,
+      inconsistentConfigs: byConfig.filter((c) => c.hostInconsistent || c.envInconsistent).length
     },
     byEnv,
     byHost,
     byConfig,
-    noLimitConfigs: byConfig.filter((c) => c.noLimitEverywhere).map((c) => c.config),
+    noLimitConfigs: byConfig.filter((c) => c.noLimitEverywhere).map((c) => c.config)
   };
 }
 

@@ -31,7 +31,7 @@ import type {
   NlFark,
   NlKosu,
   NlKuyruk,
-  NlKuyrukOge,
+  NlKuyrukOge
 } from '@/api/nginxLoadtestApi';
 import { cokluNormalle } from '@/api/nginxLoadtestApi';
 import {
@@ -46,7 +46,7 @@ import {
   seriStili,
   sirala,
   urlDurumuOku,
-  urlDurumuYaz,
+  urlDurumuYaz
 } from '../yukTesti/cokluKarsilastirma';
 import { etiketHatasi } from '../yukTesti/EtiketDuzenle';
 
@@ -75,17 +75,17 @@ const api = vi.hoisted(() => ({
   kuyrukSira: vi.fn(),
   kuyrukOgeCikar: vi.fn(),
   karsilastirCoklu: vi.fn(),
-  etiketDegistir: vi.fn(),
+  etiketDegistir: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-  warning: vi.fn(),
+  warning: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
@@ -96,7 +96,7 @@ const f = (durum: NlFark['durum'], yuzde: number | null, esik: number | null = 1
   yuzde,
   durum,
   esikYuzde: esik,
-  gurultuBilinmiyor: false,
+  gurultuBilinmiyor: false
 });
 const kf = (o: Partial<Record<'cpu' | 'p95' | 'bant' | 'bellek' | 'hata', NlFark | null>>) => {
   const k = (x: NlFark | null | undefined, ref: number, aday: number) =>
@@ -106,7 +106,7 @@ const kf = (o: Partial<Record<'cpu' | 'p95' | 'bant' | 'bellek' | 'hata', NlFark
     p95: k(o.p95, 20, 20.1),
     bant: k(o.bant, 1e8, 1.1e8),
     bellek: k(o.bellek, 50, 55),
-    hata: k(o.hata, 0, 0),
+    hata: k(o.hata, 0, 0)
   };
 };
 function hiz(h: number, o: Partial<NlCokluHiz> = {}): NlCokluHiz {
@@ -127,7 +127,7 @@ function hiz(h: number, o: Partial<NlCokluHiz> = {}): NlCokluHiz {
     gecerliTekrar: 2,
     gurultuCpu: 0.02,
     gurultuP95: 0.01,
-    ...o,
+    ...o
   };
 }
 function aday(id: number, o: Partial<NlCokluAday> = {}): NlCokluAday {
@@ -154,13 +154,13 @@ function aday(id: number, o: Partial<NlCokluAday> = {}): NlCokluAday {
         fark: {
           p95: f('gurultu_ici', 1),
           cpuMsIstek: f('iyi', -12),
-          p99: f('renklendirilmez', -30, null),
-        },
+          p99: f('renklendirilmez', -30, null)
+        }
       }),
-      hiz(250),
+      hiz(250)
     ],
     kademeFarki: kf({ cpu: f('gurultu_ici', -2), p95: f('gurultu_ici', 0.5) }),
-    ...o,
+    ...o
   };
 }
 const VERI: NlCokluKarsilastirma = {
@@ -169,14 +169,14 @@ const VERI: NlCokluKarsilastirma = {
   adaylar: [
     aday(2, {
       karar: 'KALICI',
-      kademeFarki: kf({ cpu: f('iyi', -12), p95: f('gurultu_ici', 0.4) }),
+      kademeFarki: kf({ cpu: f('iyi', -12), p95: f('gurultu_ici', 0.4) })
     }),
     aday(3, { karar: 'RET', kademeFarki: kf({ cpu: f('gurultu_ici', 1), p95: f('kotu', 14) }) }),
     aday(4, {
       etiket: '=HYPERLINK("x")',
       createdAt: 'gecersiz',
-      kademeFarki: kf({ cpu: null, p95: f('gurultu_ici', 2) }),
-    }),
+      kademeFarki: kf({ cpu: null, p95: f('gurultu_ici', 2) })
+    })
   ],
   karsilastirilamaz: [
     {
@@ -184,13 +184,13 @@ const VERI: NlCokluKarsilastirma = {
       nedenler: [
         {
           kod: 'motor',
-          metin: 'Yük aracı farklı (referans k6, bu koşu wrk); k6 istek/sn, wrk bağlantı sayar.',
-        },
+          metin: 'Yük aracı farklı (referans k6, bu koşu wrk); k6 istek/sn, wrk bağlantı sayar.'
+        }
       ],
-      karar: null,
-    },
+      karar: null
+    }
   ],
-  esikler: { esikCpu: 10, esikP95: 10, esikZarar: 5 },
+  esikler: { esikCpu: 10, esikP95: 10, esikZarar: 5 }
 };
 function kosu(id: number, o: Partial<NlKosu> = {}): NlKosu {
   return {
@@ -214,7 +214,7 @@ function kosu(id: number, o: Partial<NlKosu> = {}): NlKosu {
     hedefTuru: 'sunucu',
     motor: 'k6',
     protokol: 'h1',
-    ...o,
+    ...o
   };
 }
 
@@ -225,12 +225,16 @@ function Konum() {
 const konum = () => new URLSearchParams(screen.getByTestId('konum').textContent || '');
 
 beforeEach(() => {
-  for (const x of Object.values(api)) x.mockReset();
-  for (const x of Object.values(toast)) x.mockReset();
+  for (const x of Object.values(api)) {
+    x.mockReset();
+  }
+  for (const x of Object.values(toast)) {
+    x.mockReset();
+  }
   api.kosular.mockResolvedValue({
     ok: true,
     kosular: [1, 2, 3, 4, 5].map((i) => kosu(i)),
-    dahaVar: false,
+    dahaVar: false
   });
   api.karsilastirCoklu.mockResolvedValue(VERI);
   api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [] });
@@ -241,27 +245,27 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(
       cumle({
         karar: 'KALICI',
-        kademeFarki: kf({ cpu: f('iyi', -12.3), p95: f('gurultu_ici', 0.4) }),
-      }),
+        kademeFarki: kf({ cpu: f('iyi', -12.3), p95: f('gurultu_ici', 0.4) })
+      })
     ).toBe('Referansa göre CPU %12 daha az, p95 değişmedi (gürültü içinde) → kalıcı iyileşme');
     expect(
-      cumle({ karar: 'RET', kademeFarki: kf({ cpu: f('kotu', 7.25), p95: f('kotu', 14) }) }),
+      cumle({ karar: 'RET', kademeFarki: kf({ cpu: f('kotu', 7.25), p95: f('kotu', 14) }) })
     ).toBe(
-      'Referansa göre CPU %7,3 daha fazla, p95 %14 daha yüksek → kötüleşme, değişikliği geri alın',
+      'Referansa göre CPU %7,3 daha fazla, p95 %14 daha yüksek → kötüleşme, değişikliği geri alın'
     );
     expect(
       cumle({
         karar: 'NOTR',
-        kademeFarki: kf({ cpu: null, p95: f('iyi', -11), hata: f('kotu', null) }),
-      }),
+        kademeFarki: kf({ cpu: null, p95: f('iyi', -11), hata: f('kotu', null) })
+      })
     ).toBe('Referansa göre CPU ölçülmedi, p95 %11 daha düşük, hata arttı → anlamlı fark yok');
     expect(
       cumle({
         karar: 'DOYMA',
-        kademeFarki: kf({ cpu: f('yok', null), p95: f('renklendirilmez', 3) }),
-      }),
+        kademeFarki: kf({ cpu: f('yok', null), p95: f('renklendirilmez', 3) })
+      })
     ).toBe(
-      'Referansa göre CPU ölçülmedi, p95 değişmedi (gürültü içinde) → sınırda (doyma), daha düşük hızla yineleyin',
+      'Referansa göre CPU ölçülmedi, p95 değişmedi (gürültü içinde) → sınırda (doyma), daha düşük hızla yineleyin'
     );
     expect(farkYuzdeMetni(-12.34)).toBe('−12 %');
     expect(farkYuzdeMetni(3.44)).toBe('+3,4 %');
@@ -276,10 +280,10 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
       hucreTonu(f('gurultu_ici', -30)),
       hucreTonu(f('renklendirilmez', -50)),
       hucreTonu(f('yok', null)),
-      hucreTonu(undefined),
+      hucreTonu(undefined)
     ]).toEqual(['basari', 'hata', null, null, null, null]);
     render(<YukTestiTab isAdmin={false} />, {
-      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2'],
+      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2']
     });
     const matris = await screen.findByRole('table', { name: /Yanıt süresi \(p95\) matrisi/ });
     // p95 @100: gurultu ici (+1 %) soluk.
@@ -293,7 +297,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(
       within(m2)
         .getAllByText('−12 %')
-        .map((x) => x.getAttribute('data-ton')),
+        .map((x) => x.getAttribute('data-ton'))
     ).toContain('basari');
     fireEvent.click(screen.getByRole('radio', { name: 'Yanıt süresi (p99)' }));
     const m3 = await screen.findByRole('table', { name: /Yanıt süresi \(p99\) matrisi/ });
@@ -305,8 +309,8 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(within(r2).getByText('+0,4 %').getAttribute('data-ton')).toBe('soluk');
     expect(
       within(r2).getByText(
-        'Referansa göre CPU %12 daha az, p95 değişmedi (gürültü içinde) → kalıcı iyileşme',
-      ),
+        'Referansa göre CPU %12 daha az, p95 değişmedi (gürültü içinde) → kalıcı iyileşme'
+      )
     ).toBeTruthy();
   });
 
@@ -318,30 +322,30 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
       aday(7, { etiket: 'A10' }),
       aday(8, { etiket: 'A9' }),
       aday(9, { etiket: 'Ç1' }),
-      aday(6, { etiket: 'C1' }),
+      aday(6, { etiket: 'C1' })
     ];
     expect(id(sirala(et, 'etiket'))).toEqual([8, 7, 6, 9]);
     expect(id(sirala([aday(3), aday(2, { createdAt: null }), aday(1)], 'tarih'))).toEqual([
-      1, 3, 2,
+      1, 3, 2
     ]);
     expect(id(sirala([aday(6, { createdAt: 'gecersiz' }), aday(3), aday(1)], 'tarih'))).toEqual([
-      1, 3, 6,
+      1, 3, 6
     ]);
     render(
       <>
         <YukTestiTab isAdmin={false} />
         <Konum />
       </>,
-      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3,4'] },
+      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3,4'] }
     );
     const ozet = await screen.findByRole('table', { name: 'Özet karşılaştırma' });
     const sira = () =>
       [...ozet.querySelectorAll('tbody tr')].map((r) =>
-        r.hasAttribute('data-ref-satiri') ? 'ref' : r.getAttribute('data-aday'),
+        r.hasAttribute('data-ref-satiri') ? 'ref' : r.getAttribute('data-aday')
       );
     expect(sira()).toEqual(['ref', '2', '3', '4']);
     expect(
-      within(ozet.querySelector('[data-ref-satiri]') as HTMLElement).getByText('REFERANS'),
+      within(ozet.querySelector('[data-ref-satiri]') as HTMLElement).getByText('REFERANS')
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Sıralama'), { target: { value: 'p95' } });
     await waitFor(() => expect(sira()).toEqual(['ref', '2', '4', '3']));
@@ -353,15 +357,15 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(metin.charCodeAt(0)).toBe(0xfeff);
     const satirlar = metin.slice(1).split(String.fromCharCode(13, 10));
     expect(satirlar[0]).toBe(
-      'Koşu;Etiket;Rol;Tarih;Karar;Açıklama;CPU kademesi;CPU-ms/istek farkı %;p95 kademesi;p95 farkı %;Test trafiği farkı %;Bellek farkı %;Fark;Protokol;Keepalive;Sıkıştırma;Seviye;Static;Referanstan farklı',
+      'Koşu;Etiket;Rol;Tarih;Karar;Açıklama;CPU kademesi;CPU-ms/istek farkı %;p95 kademesi;p95 farkı %;Test trafiği farkı %;Bellek farkı %;Fark;Protokol;Keepalive;Sıkıştırma;Seviye;Static;Referanstan farklı'
     );
     expect(satirlar[1]).toBe(
-      `#1;[K3] A1;Referans;${csvTarih('2026-11-03T21:00:00Z')};;;;;;;;;HTTP/1.1;HTTP/1.1;;;;;`,
+      `#1;[K3] A1;Referans;${csvTarih('2026-11-03T21:00:00Z')};;;;;;;;;HTTP/1.1;HTTP/1.1;;;;;`
     );
     expect(csvTarih('2026-11-03T21:00:00Z')).toMatch(/^2026-11-0[34] \d\d:00$/);
     expect([csvTarih(null), csvTarih('gecersiz')]).toEqual(['', '']);
     expect(satirlar[2]).toBe(
-      `#2;[K3] A2;Aday;${csvTarih('2026-11-03T22:00:00Z')};KALICI;Referansa göre CPU %12 daha az, p95 değişmedi (gürültü içinde) → kalıcı iyileşme;250;-12;250;0,4;;;HTTP/1.1;HTTP/1.1;;;;;`,
+      `#2;[K3] A2;Aday;${csvTarih('2026-11-03T22:00:00Z')};KALICI;Referansa göre CPU %12 daha az, p95 değişmedi (gürültü içinde) → kalıcı iyileşme;250;-12;250;0,4;;;HTTP/1.1;HTTP/1.1;;;;;`
     );
     // Formul enjeksiyonu: '=' ile baslayan etiket tek tirnakla, tirnak iceren hucre tirnaklanir.
     expect(satirlar.find((s) => s.startsWith('#4;'))).toContain(`;"'=HYPERLINK(""x"")";`);
@@ -371,8 +375,8 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(satirlar[bas + 1]).toBe(
       'Hız;#1 [K3] A1 (referans);#2 [K3] A2;Fark %;#3 [K3] A3;Fark %;#4 =HYPERLINK("x");Fark %'.replace(
         '#4 =HYPERLINK("x")',
-        '"#4 =HYPERLINK(""x"")"',
-      ),
+        '"#4 =HYPERLINK(""x"")"'
+      )
     );
     expect(satirlar[bas + 2]).toBe('100;20;20;1;20;1;20;1');
     expect(satirlar[bas + 3]).toBe('250;30;20;;20;;20;');
@@ -386,7 +390,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     // Hata olcusu oran olarak (ondalik virgul).
     const h = csvMetni(
       { ...VERI, ref: { ...VERI.ref, hizlar: [hiz(100, { hata: 0.0012 })] }, adaylar: [] },
-      'hata',
+      'hata'
     );
     expect(h).toContain('Hata oranı (oran)');
     expect(h).toContain('100;0,0012');
@@ -394,23 +398,23 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
 
   it('CO5 URL durumu: oku / yaz, ekrandan seçim, varsayılan referans, 16 sınırı', async () => {
     const d = urlDurumuOku(
-      new URLSearchParams('ref=9&kosular=3,3,x,0,5,9&olcu=bilinmez&sira=etiket'),
+      new URLSearchParams('ref=9&kosular=3,3,x,0,5,9&olcu=bilinmez&sira=etiket')
     );
     expect(d).toEqual({ ref: 9, kosular: [3, 5, 9], olcu: 'p95', sira: 'etiket' });
     expect(urlDurumuOku(new URLSearchParams('ref=7&kosular=3,5')).ref).toBe(3);
     expect(
       urlDurumuOku(
-        new URLSearchParams(`kosular=${Array.from({ length: 20 }, (_, i) => i + 1).join(',')}`),
-      ).kosular,
+        new URLSearchParams(`kosular=${Array.from({ length: 20 }, (_, i) => i + 1).join(',')}`)
+      ).kosular
     ).toHaveLength(16);
     const y = urlDurumuYaz(new URLSearchParams('tab=x&baska=1'), {
       ref: 5,
       kosular: [3, 5],
       olcu: 'cpuMsIstek',
-      sira: 'cpu',
+      sira: 'cpu'
     });
     expect(y.toString()).toBe(
-      'tab=yuktesti&baska=1&yt=coklu&kosular=3%2C5&ref=5&olcu=cpuMsIstek&sira=cpu',
+      'tab=yuktesti&baska=1&yt=coklu&kosular=3%2C5&ref=5&olcu=cpuMsIstek&sira=cpu'
     );
 
     render(
@@ -418,19 +422,19 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
         <YukTestiTab isAdmin={false} />
         <Konum />
       </>,
-      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3'] },
+      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3'] }
     );
     expect(
-      await screen.findByRole('tab', { name: /Çoklu karşılaştırma/, selected: true }),
+      await screen.findByRole('tab', { name: /Çoklu karşılaştırma/, selected: true })
     ).toBeTruthy();
     await waitFor(() =>
-      expect(api.karsilastirCoklu).toHaveBeenCalledWith({ ref: 1, kosular: [2, 3] }),
+      expect(api.karsilastirCoklu).toHaveBeenCalledWith({ ref: 1, kosular: [2, 3] })
     );
     // Yeni kosu secilir: URL ve istek guncellenir.
     fireEvent.click(await screen.findByRole('checkbox', { name: '[K3] A4 seç' }));
     await waitFor(() => expect(konum().get('kosular')).toBe('1,2,3,4'));
     await waitFor(() =>
-      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 1, kosular: [2, 3, 4] }),
+      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 1, kosular: [2, 3, 4] })
     );
     // Referans secimden cikarilinca en eski kalan referans olur (kosu 3: 2026-11-01).
     fireEvent.click(screen.getByRole('button', { name: '[K3] A1 seçimden çıkar' }));
@@ -439,7 +443,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     fireEvent.click(screen.getByRole('radio', { name: '[K3] A2 referans' }));
     await waitFor(() => expect(konum().get('ref')).toBe('2'));
     await waitFor(() =>
-      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 2, kosular: [3, 4] }),
+      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 2, kosular: [3, 4] })
     );
     // Etiket aramasi listeyi suzer.
     fireEvent.change(screen.getByLabelText('Etiket ara'), { target: { value: 'a5' } });
@@ -450,11 +454,11 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     api.kosular.mockResolvedValue({
       ok: true,
       kosular: Array.from({ length: 17 }, (_, i) => kosu(i + 1)),
-      dahaVar: false,
+      dahaVar: false
     });
     const hepsi = Array.from({ length: 16 }, (_, i) => i + 1).join(',');
     render(<YukTestiTab isAdmin={false} />, {
-      initialEntries: [`/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=${hepsi}`],
+      initialEntries: [`/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=${hepsi}`]
     });
     const k17 = await screen.findByRole('checkbox', { name: '[K3] A17 seç' });
     expect(k17).toBeDisabled();
@@ -466,7 +470,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
 
   it('CO5c yalnız referans seçiliyken istek gitmez, yönlendirme yazısı görünür', async () => {
     render(<YukTestiTab isAdmin={false} />, {
-      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1'],
+      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1']
     });
     expect(await screen.findByText('Referansın yanında en az bir koşu daha seçin.')).toBeTruthy();
     await screen.findByRole('checkbox', { name: '[K3] A2 seç' });
@@ -493,7 +497,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
       dinlenmeKosuId: null,
       dinlenmeBitis: null,
       ogeSayisi: 3,
-      bitenSayisi: 2,
+      bitenSayisi: 2
     } as NlKuyruk;
     const oge = (id: number, kosuId: number | null, durum: NlKuyrukOge['durum']) =>
       ({
@@ -515,8 +519,8 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
           hedefHost: null,
           vhost: null,
           yukHost: null,
-          parametreler: null,
-        },
+          parametreler: null
+        }
       }) as NlKuyrukOge;
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [kuyruk] });
     // Kosu numarasi olan ama BITTI olmayan oge (HATALI / IPTAL) karsilastirmaya gitmez.
@@ -529,24 +533,24 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
         oge(3, 5, 'BITTI'),
         oge(5, 8, 'HATALI'),
         oge(6, 9, 'IPTAL'),
-        oge(4, 2, 'BITTI'),
-      ],
+        oge(4, 2, 'BITTI')
+      ]
     });
     render(
       <>
         <YukTestiTab isAdmin />
         <Konum />
       </>,
-      { initialEntries: ['/nginx?tab=yuktesti'] },
+      { initialEntries: ['/nginx?tab=yuktesti'] }
     );
     fireEvent.click(await screen.findByRole('tab', { name: /Gece kuyruğu/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Kuyruk #7' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Hepsini karşılaştır' }));
     expect(
-      await screen.findByRole('tab', { name: /Çoklu karşılaştırma/, selected: true }),
+      await screen.findByRole('tab', { name: /Çoklu karşılaştırma/, selected: true })
     ).toBeTruthy();
     await waitFor(() =>
-      expect(api.karsilastirCoklu).toHaveBeenCalledWith({ ref: 3, kosular: [5, 2] }),
+      expect(api.karsilastirCoklu).toHaveBeenCalledWith({ ref: 3, kosular: [5, 2] })
     );
     expect(konum().get('ref')).toBe('3');
     expect(konum().get('kosular')).toBe('3,5,2');
@@ -573,7 +577,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(screen.queryByRole('button', { name: /Vazgeç/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Koşu 2 etiketini düzenle' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Yeni etiket' }), {
-      target: { value: ' [K3] A2 brotli 4 ' },
+      target: { value: ' [K3] A2 brotli 4 ' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(api.etiketDegistir).toHaveBeenCalledWith(2, '[K3] A2 brotli 4'));
@@ -583,7 +587,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     api.etiketDegistir.mockResolvedValue({
       ok: false,
       code: 'kosu_yok',
-      message: 'Koşu bulunamadı.',
+      message: 'Koşu bulunamadı.'
     });
     fireEvent.click(screen.getByRole('button', { name: 'Koşu 3 etiketini düzenle' }));
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
@@ -607,7 +611,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
         bosluk: 30,
         bosta: 60,
         kip: 'ka',
-        ae: 'br',
+        ae: 'br'
       },
       onKontrol: null,
       gecersizNedenleri: [],
@@ -624,7 +628,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
       aracSeti: null,
       sonucOzeti: null,
       serbestAg: null,
-      planUyarilari: [],
+      planUyarilari: []
     };
     api.kosu.mockResolvedValue({ ok: true, kosu: ayrinti, adimlar: [] });
     api.etiketDegistir.mockResolvedValue({ ok: true, id: 2, etiket: 'A2 gzip 6' });
@@ -632,7 +636,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(await screen.findByText('etiketsiz')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Koşu 2 etiketini düzenle' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Yeni etiket' }), {
-      target: { value: 'A2 gzip 6' },
+      target: { value: 'A2 gzip 6' }
     });
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Yeni etiket' }), { key: 'Enter' });
     await waitFor(() => expect(api.etiketDegistir).toHaveBeenCalledWith(2, 'A2 gzip 6'));
@@ -645,7 +649,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
 
   it('CO8 karşılaştırılamaz grubu, grafik lejantı vurgusu, 16 çizgi stili, normalleştirme', async () => {
     render(<YukTestiTab isAdmin={false} />, {
-      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3,4,5'],
+      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3,4,5']
     });
     const grup = await screen.findByText('Karşılaştırılamaz (1)');
     expect(within(grup.parentElement as HTMLElement).getByText(/Yük aracı farklı/)).toBeTruthy();
@@ -664,7 +668,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(seriStili(0, true)).toEqual({
       renk: 'var(--text-primary)',
       kalinlik: 3.5,
-      kesik: undefined,
+      kesik: undefined
     });
     // Normallestirme: metin sayi -> sayi, bilinmeyen durum -> 'yok', eksik alan null.
     const n = cokluNormalle({
@@ -674,9 +678,9 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
           id: 2,
           karar: 'KALICI',
           hizlar: [{ hiz: 100, fark: { p95: { yuzde: '-3', durum: 'x' } } }],
-          kademeFarki: { cpu: { hiz: 100, yuzde: -5, durum: 'iyi' } },
-        },
-      ],
+          kademeFarki: { cpu: { hiz: 100, yuzde: -5, durum: 'iyi' } }
+        }
+      ]
     });
     expect([
       n.ref.id,
@@ -685,7 +689,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
       n.adaylar[0].hizlar[0].fark?.p95?.durum,
       n.adaylar[0].hizlar[0].fark?.p95?.yuzde,
       n.adaylar[0].kademeFarki.cpu?.durum,
-      n.adaylar[0].kademeFarki.p95,
+      n.adaylar[0].kademeFarki.p95
     ]).toEqual([1, 12.5, null, 'yok', -3, 'iyi', null]);
   });
 
@@ -695,7 +699,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     }
     expect(urlDurumuOku(new URLSearchParams('kosular=1,2&olcu=bellekMb')).olcu).toBe('bellekMb');
     render(<YukTestiTab isAdmin={false} />, {
-      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2&olcu=toString'],
+      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2&olcu=toString']
     });
     expect(await screen.findByRole('table', { name: /Yanıt süresi \(p95\) matrisi/ })).toBeTruthy();
   });
@@ -720,7 +724,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
       dinlenmeKosuId: null,
       dinlenmeBitis: null,
       ogeSayisi: 18,
-      bitenSayisi: 18,
+      bitenSayisi: 18
     } as NlKuyruk;
     const oge = (id: number, kosuId: number | null, durum: NlKuyrukOge['durum']) =>
       ({
@@ -742,31 +746,31 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
           hedefHost: null,
           vhost: null,
           yukHost: null,
-          parametreler: null,
-        },
+          parametreler: null
+        }
       }) as NlKuyrukOge;
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [kuyruk] });
     api.kuyruk.mockResolvedValue({
       ok: true,
       kuyruk,
-      ogeler: Array.from({ length: 18 }, (_, i) => oge(i + 1, 101 + i, 'BITTI')),
+      ogeler: Array.from({ length: 18 }, (_, i) => oge(i + 1, 101 + i, 'BITTI'))
     });
     const { unmount } = render(
       <>
         <YukTestiTab isAdmin />
         <Konum />
       </>,
-      { initialEntries: ['/nginx?tab=yuktesti'] },
+      { initialEntries: ['/nginx?tab=yuktesti'] }
     );
     fireEvent.click(await screen.findByRole('tab', { name: /Gece kuyruğu/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Kuyruk #8' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Hepsini karşılaştır' }));
     await waitFor(() =>
-      expect(konum().get('kosular')).toBe(Array.from({ length: 16 }, (_, i) => 101 + i).join(',')),
+      expect(konum().get('kosular')).toBe(Array.from({ length: 16 }, (_, i) => 101 + i).join(','))
     );
     expect(konum().get('ref')).toBe('101');
     const not = await screen.findByText(
-      'Gece kuyruğundan ilk 16 koşu alındı; 2 koşu dışarıda kaldı',
+      'Gece kuyruğundan ilk 16 koşu alındı; 2 koşu dışarıda kaldı'
     );
     const kutu = not.closest('[role="status"]') as HTMLElement;
     expect(kutu.textContent).toMatch(/Dışarıda kalanlar: #117, #118/);
@@ -777,7 +781,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     api.kuyruk.mockResolvedValue({
       ok: true,
       kuyruk,
-      ogeler: [oge(1, 101, 'BITTI'), oge(2, 102, 'HATALI'), oge(3, null, 'ATLANDI')],
+      ogeler: [oge(1, 101, 'BITTI'), oge(2, 102, 'HATALI'), oge(3, null, 'ATLANDI')]
     });
     render(<YukTestiTab isAdmin />, { initialEntries: ['/nginx?tab=yuktesti'] });
     fireEvent.click(await screen.findByRole('tab', { name: /Gece kuyruğu/ }));
@@ -787,13 +791,14 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
 
   it('CO12 409 listeleri ayrı metinle: ön kontrol / bitmemiş koşu “silinmiş” denmeden çıkarılır', async () => {
     api.karsilastirCoklu.mockImplementation(async (o: { ref: number; kosular: number[] }) => {
-      if (o.kosular.includes(3) || o.kosular.includes(4))
+      if (o.kosular.includes(3) || o.kosular.includes(4)) {
         throw Object.assign(new Error('Karşılaştırılamayan koşu numarası'), {
           status: 409,
           code: 'kosu_uygun_degil',
           onKontrol: [3],
-          bitmemis: [4],
+          bitmemis: [4]
         });
+      }
       return VERI;
     });
     render(
@@ -801,7 +806,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
         <YukTestiTab isAdmin={false} />
         <Konum />
       </>,
-      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3,4'] },
+      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,3,4'] }
     );
     await waitFor(() => expect(konum().get('kosular')).toBe('1,2'));
     expect(konum().get('ref')).toBe('1');
@@ -810,15 +815,15 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(screen.queryByText(/Silinmiş koşu çıkarıldı/)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     await waitFor(() =>
-      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 1, kosular: [2] }),
+      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 1, kosular: [2] })
     );
     // Baska koddaki hata (424) listeleri dikkate alinmaz: hata gosterilir, secim degismez.
     api.karsilastirCoklu.mockRejectedValue(
       Object.assign(new Error('Analiz okunamadı'), {
         status: 424,
         code: 'analiz_okunamadi',
-        eksik: [2],
-      }),
+        eksik: [2]
+      })
     );
     fireEvent.click(await screen.findByRole('checkbox', { name: '[K3] A5 seç' }));
     expect(await screen.findByText('Analiz okunamadı')).toBeTruthy();
@@ -832,7 +837,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     const yanit = (status: number, body: unknown) =>
       new Response(JSON.stringify(body), {
         status,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' }
       });
     const f = vi.fn();
     vi.stubGlobal('fetch', f);
@@ -844,15 +849,15 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
           message: 'm',
           eksik: [],
           onKontrol: [3, 'x'],
-          bitmemis: [4],
-        }),
+          bitmemis: [4]
+        })
       );
       const e = await gercek.karsilastirCoklu({ ref: 1, kosular: [3, 4] }).catch((x) => x);
       expect([e.code, e.eksik, e.onKontrol, e.bitmemis]).toEqual([
         'kosu_uygun_degil',
         undefined,
         [3],
-        [4],
+        [4]
       ]);
       f.mockResolvedValueOnce(
         yanit(409, {
@@ -861,8 +866,8 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
           message: 'm',
           eksik: [9],
           onKontrol: [3],
-          bitmemis: [],
-        }),
+          bitmemis: []
+        })
       );
       const e2 = await gercek.karsilastirCoklu({ ref: 1, kosular: [3, 9] }).catch((x) => x);
       expect([e2.eksik, e2.onKontrol, e2.bitmemis]).toEqual([[9], [3], undefined]);
@@ -875,13 +880,13 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     protokol: 'h2',
     kip: 'ka',
     ae: 'gzip',
-    sunucuAyar: { seviye: 4, static: true },
+    sunucuAyar: { seviye: 4, static: true }
   };
   const REF: Partial<NlCokluAday> = {
     protokol: 'h1',
     kip: 'yeni',
     ae: 'br',
-    sunucuAyar: { seviye: 6, static: false },
+    sunucuAyar: { seviye: 6, static: false }
   };
   const metin = (l: { metin: string }[]) => l.map((p) => p.metin).join(' · ');
 
@@ -901,10 +906,10 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect([sy?.metin, sy?.farkli]).toEqual(['static yok', true]);
     // Sikistirmasiz seviyesiz; eski kosu (kip / ae yok) fark sayilmaz.
     expect(metin(farkParcalari(aday(4, { ae: 'identity', kip: 'ka' }), ref))).toBe(
-      'HTTP/1.1 · keepalive · sıkıştırmasız',
+      'HTTP/1.1 · keepalive · sıkıştırmasız'
     );
     expect(farkParcalari(aday(5), ref)).toEqual([
-      { tur: 'protokol', metin: 'HTTP/1.1', farkli: false },
+      { tur: 'protokol', metin: 'HTTP/1.1', farkli: false }
     ]);
     expect(farkParcalari(ref, aday(5)).filter((x) => x.farkli)).toEqual([]);
     // Bilinmeyen sunucu ayari fark sayilmaz: referans eski ("brotli") ile "brotli 6" ayni; referans icin "static yok" varsayilmaz.
@@ -912,30 +917,30 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     const bilinen = aday(7, { kip: 'yeni', ae: 'br', sunucuAyar: { seviye: 6, static: true } });
     expect(farkParcalari(bilinen, eski).filter((x) => x.farkli)).toEqual([]);
     expect(metin(farkParcalari(bilinen, eski))).toBe(
-      'HTTP/1.1 · keepalive yok · brotli 6 · static',
+      'HTTP/1.1 · keepalive yok · brotli 6 · static'
     );
     expect(farkParcalari(eski, bilinen).filter((x) => x.farkli)).toEqual([]);
     expect(metin(farkParcalari(eski, bilinen))).toBe('HTTP/1.1 · keepalive yok · brotli');
     // Sikistirma turu farki sunucu ayari bilinmese de farktir.
     expect(
       farkParcalari(aday(8, { ae: 'gzip', sunucuAyar: null }), bilinen).find(
-        (x) => x.tur === 'sikistirma',
-      )?.farkli,
+        (x) => x.tur === 'sikistirma'
+      )?.farkli
     ).toBe(true);
     const n = cokluNormalle({
       ref: { id: 1, kip: 'ka', ae: 'br', sunucuAyar: { seviye: 6, static: true, dizin: '/x' } },
       adaylar: [{ id: 2, kip: 'x', ae: 'y', sunucuAyar: 'z' }],
-      karsilastirilamaz: [],
+      karsilastirilamaz: []
     });
     expect([n.ref.kip, n.ref.ae, n.ref.sunucuAyar]).toEqual([
       'ka',
       'br',
-      { seviye: 6, static: true },
+      { seviye: 6, static: true }
     ]);
     expect([n.adaylar[0].kip, n.adaylar[0].ae, n.adaylar[0].sunucuAyar]).toEqual([
       null,
       null,
-      null,
+      null
     ]);
   });
 
@@ -947,7 +952,7 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
     expect(karsilastirmaNotlari({ ref, adaylar: [aday(2, H2)] })).toEqual([FARKLI]);
     const tek = karsilastirmaNotlari({
       ref,
-      adaylar: [aday(2, { ...REF, hizlar: [hiz(100, { tekrar: 1 })] })],
+      adaylar: [aday(2, { ...REF, hizlar: [hiz(100, { tekrar: 1 })] })]
     });
     expect(tek).toHaveLength(1);
     expect(tek[0]).toMatch(/gürültü ölçülmedi: yüzde birkaçlık fark kesin değildir/);
@@ -955,39 +960,37 @@ describe('Yük Testi — çoklu karşılaştırma', () => {
       ...VERI,
       ref,
       adaylar: [aday(2, H2)],
-      karsilastirilamaz: [
-        { ...aday(5, H2), nedenler: [{ kod: 'motor', metin: 'x' }], karar: null },
-      ],
+      karsilastirilamaz: [{ ...aday(5, H2), nedenler: [{ kod: 'motor', metin: 'x' }], karar: null }]
     };
     const st = csvMetni(v, 'p95').slice(1).split(String.fromCharCode(13, 10));
     expect(
-      st[1].endsWith(';HTTP/1.1 · keepalive yok · brotli 6;HTTP/1.1;hayır;brotli;6;hayır;'),
+      st[1].endsWith(';HTTP/1.1 · keepalive yok · brotli 6;HTTP/1.1;hayır;brotli;6;hayır;')
     ).toBe(true);
     expect(
       st[2].endsWith(
-        ';HTTP/2 · keepalive · gzip 4 · static;HTTP/2;evet;gzip;4;evet;HTTP/2, keepalive, gzip 4, static',
-      ),
+        ';HTTP/2 · keepalive · gzip 4 · static;HTTP/2;evet;gzip;4;evet;HTTP/2, keepalive, gzip 4, static'
+      )
     ).toBe(true);
     expect(st[3].split(';')).toHaveLength(st[0].split(';').length);
     api.karsilastirCoklu.mockResolvedValue(v);
     render(<YukTestiTab isAdmin={false} />, {
-      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,5'],
+      initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=1&kosular=1,2,5']
     });
     expect(await screen.findByText(FARKLI)).toBeTruthy();
     const tablo = screen.getByRole('table', { name: 'Özet karşılaştırma' });
     expect(within(tablo).getByRole('columnheader', { name: 'Fark' })).toBeTruthy();
     const refSatir = tablo.querySelector('[data-ref-satiri]') as HTMLElement;
     expect(refSatir.querySelector('[data-kosu-farki]')?.textContent).toBe(
-      'HTTP/1.1 · keepalive yok · brotli 6',
+      'HTTP/1.1 · keepalive yok · brotli 6'
     );
     expect(refSatir.querySelector('[data-farkli]')).toBeNull();
     const satir = tablo.querySelector('[data-aday="2"]') as HTMLElement;
     expect(satir.querySelector('[data-kosu-farki]')?.textContent).toBe(
-      'HTTP/2 · keepalive · gzip 4 · static',
+      'HTTP/2 · keepalive · gzip 4 · static'
     );
     expect(satir.querySelectorAll('[data-farkli]')).toHaveLength(4);
     expect(document.querySelector('[data-matris="2"] [data-kosu-farki]')?.textContent).toBe(
-      'HTTP/2 · keepalive · gzip 4 · static',
+      'HTTP/2 · keepalive · gzip 4 · static'
     );
     expect(document.querySelector('[data-karsilastirilamaz] [data-kosu-farki]')).toBeTruthy();
   });

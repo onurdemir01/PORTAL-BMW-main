@@ -65,7 +65,7 @@ const XML_DURUMLARI = Object.freeze([
   'BUYUK',
   'REDDEDILDI',
   'BOZUK',
-  'HATA',
+  'HATA'
 ]);
 const ESLESME_DURUMLARI = Object.freeze(['VAR', 'JVM_YOK', 'OLCULEMEDI']);
 const WEB_BASLA = Buffer.from('@@EAR_WEB_BASLA@@');
@@ -85,7 +85,7 @@ const DEP_JVM_DURUMLARI = Object.freeze([
   'GECERSIZ_AD',
   'BUTCE_DOLDU',
   'BASH_YOK',
-  'AYRISTIRILAMADI',
+  'AYRISTIRILAMADI'
 ]);
 const SINIR_DEP_JVM = 200;
 const SINIR_DEP = 200;
@@ -104,7 +104,7 @@ const HOST_DURUMLARI = Object.freeze([
   'YAZILAMADI',
   'HATA',
   'SONUC_YOK',
-  'OKUNAMADI',
+  'OKUNAMADI'
 ]);
 
 function kodluHata(kod, mesaj) {
@@ -131,10 +131,17 @@ function earDizin(env = process.env) {
   const s = String(env.EAR_ENVANTER_DIR || '')
     .trim()
     .replace(/(?<!\/)\/+$/, '');
-  if (!s) return VARSAYILAN_DIZIN;
-  const parcalar = s.split('/');
-  if (!/^\/[A-Za-z0-9_][A-Za-z0-9._/-]*$/.test(s) || parcalar.includes('..') || parcalar.length < 3)
+  if (!s) {
     return VARSAYILAN_DIZIN;
+  }
+  const parcalar = s.split('/');
+  if (
+    !/^\/[A-Za-z0-9_][A-Za-z0-9._/-]*$/.test(s) ||
+    parcalar.includes('..') ||
+    parcalar.length < 3
+  ) {
+    return VARSAYILAN_DIZIN;
+  }
   return s;
 }
 
@@ -151,8 +158,9 @@ function kosuAltDizini(kosu) {
       p = {};
     }
     const n = Number(p?.awx_job_id);
-    if (!Number.isInteger(n) || n <= 0)
+    if (!Number.isInteger(n) || n <= 0) {
       throw kodluHata('GECERSIZ', 'AWX koşusunun iş numarası yok');
+    }
     return `awx-${n}`;
   }
   return `kosu-${Number(kosu?.id)}`;
@@ -161,11 +169,17 @@ function kosuAltDizini(kosu) {
 /** kosu: Portal kosu numarasi ya da kosuAltDizini() sonucu (kosu-<n> / awx-<n>). */
 function hamDosyaYolu(dizin, kosu, host) {
   const alt = (() => {
-    if (typeof kosu === 'string' && ALT_DIZIN_RE.test(kosu)) return kosu;
-    if (Number.isInteger(Number(kosu))) return `kosu-${Number(kosu)}`;
+    if (typeof kosu === 'string' && ALT_DIZIN_RE.test(kosu)) {
+      return kosu;
+    }
+    if (Number.isInteger(Number(kosu))) {
+      return `kosu-${Number(kosu)}`;
+    }
     return null;
   })();
-  if (!alt || !HOST_RE.test(String(host))) throw kodluHata('GECERSIZ', 'geçersiz koşu / host');
+  if (!alt || !HOST_RE.test(String(host))) {
+    throw kodluHata('GECERSIZ', 'geçersiz koşu / host');
+  }
   return path.join(dizin, alt, 'raw', `${String(host).toUpperCase()}.out`);
 }
 
@@ -177,15 +191,18 @@ async function hamOku(yol) {
   } catch (e) {
     throw kodluHata(
       e.code === 'ENOENT' ? 'DOSYA_YOK' : 'OKUNAMADI',
-      `ham dosya okunamadı (${e.code || e.message})`,
+      `ham dosya okunamadı (${e.code || e.message})`
     );
   }
-  if (!st.isFile()) throw kodluHata('OKUNAMADI', 'ham dosya düz dosya değil');
-  if (st.size > HAM_SINIR)
+  if (!st.isFile()) {
+    throw kodluHata('OKUNAMADI', 'ham dosya düz dosya değil');
+  }
+  if (st.size > HAM_SINIR) {
     throw kodluHata(
       'COK_BUYUK',
-      `ham dosya ${Math.round(st.size / 1048576)} MB (sınır ${HAM_SINIR / 1048576} MB)`,
+      `ham dosya ${Math.round(st.size / 1048576)} MB (sınır ${HAM_SINIR / 1048576} MB)`
     );
+  }
   try {
     return await fs.promises.readFile(yol);
   } catch (e) {
@@ -197,15 +214,18 @@ async function hamOku(yol) {
 function paketCoz(buf) {
   const a = buf.indexOf(BASLA);
   const b = a < 0 ? -1 : buf.indexOf(BITTI, a + BASLA.length);
-  if (a < 0 || b < 0) throw kodluHata('PAKET_YOK', 'tarayıcı paketi yok (işaretler bulunamadı)');
+  if (a < 0 || b < 0) {
+    throw kodluHata('PAKET_YOK', 'tarayıcı paketi yok (işaretler bulunamadı)');
+  }
   // Base64 cozucu bosluk / satir sonunu yok sayar; latin1 kopyasi ASCII'dir ve hemen birakilir.
   const z = Buffer.from(buf.subarray(a + BASLA.length, b).toString('latin1'), 'base64');
   let ham;
   try {
     ham = zlib.inflateSync(z, { maxOutputLength: JSON_SINIR });
   } catch (e) {
-    if (e && (e.code === 'ERR_BUFFER_TOO_LARGE' || /larger than/i.test(e.message)))
+    if (e && (e.code === 'ERR_BUFFER_TOO_LARGE' || /larger than/i.test(e.message))) {
       throw kodluHata('COK_BUYUK', `açılmış paket ${JSON_SINIR / 1048576} MB sınırını aştı`);
+    }
     throw kodluHata('BOZUK', `paket açılamadı (${e.code || e.message})`);
   }
   let p;
@@ -214,8 +234,9 @@ function paketCoz(buf) {
   } catch {
     throw kodluHata('BOZUK', 'paket JSON değil');
   }
-  if (!p || typeof p !== 'object' || p.sema !== 1 || !Array.isArray(p.uygulamalar))
+  if (!p || typeof p !== 'object' || p.sema !== 1 || !Array.isArray(p.uygulamalar)) {
     throw kodluHata('SEMA', `beklenmeyen paket şeması (${p?.sema})`);
+  }
   return p;
 }
 
@@ -229,7 +250,9 @@ const SINIR_WAS_OZELLIK = 100;
 function wasJvm(v) {
   const j = nesne(v);
   const out = { yol: M(j.yol, 400), durum: D(j.durum, WAS_JVM_DURUMLARI, 'HATA') };
-  if (out.durum !== 'OKUNDU') return out;
+  if (out.durum !== 'OKUNDU') {
+    return out;
+  }
   const ozellikler = dizi(j.sistem_ozellikleri);
   return {
     ...out,
@@ -238,7 +261,7 @@ function wasJvm(v) {
     en_cok_heap_mb: tamsayi(j.en_cok_heap_mb),
     jvm_argumanlari: M(
       maskJvmArgs(M(j.jvm_argumanlari, 8192).replace(/[\t\r\n]/g, ' ')),
-      SINIR_WAS_JVM_ARG,
+      SINIR_WAS_JVM_ARG
     ),
     sistem_ozellikleri: ozellikler.slice(0, SINIR_WAS_OZELLIK).map((o) => {
       const ad = M(nesne(o).ad, 256);
@@ -247,26 +270,32 @@ function wasJvm(v) {
       return {
         ad,
         deger: (() => {
-          if (d == null) return null;
-          if (degerAcik(ad)) return M(maskText(M(d, 1024)), 512);
+          if (d == null) {
+            return null;
+          }
+          if (degerAcik(ad)) {
+            return M(maskText(M(d, 1024)), 512);
+          }
           return '***';
-        })(),
+        })()
       };
     }),
-    ozellik_kesildi: j.ozellik_kesildi === true || ozellikler.length > SINIR_WAS_OZELLIK,
+    ozellik_kesildi: j.ozellik_kesildi === true || ozellikler.length > SINIR_WAS_OZELLIK
   };
 }
 
 /** WebSphere serverindex.xml ozeti -> JSON (Faz A). Pakette yoksa null = olculmedi. */
 function wasOzeti(p) {
-  if (!p.was || typeof p.was !== 'object') return null;
+  if (!p.was || typeof p.was !== 'object') {
+    return null;
+  }
   const w = p.was;
   return JSON.stringify({
     kokler: dizi(w.kokler)
       .slice(0, 10)
       .map((k) => ({
         yol: M(nesne(k).yol, 300),
-        durum: D(nesne(k).durum, ['VAR', 'YOK', 'IZIN', 'HATA'], 'HATA'),
+        durum: D(nesne(k).durum, ['VAR', 'YOK', 'IZIN', 'HATA'], 'HATA')
       })),
     dosyalar: dizi(w.dosyalar)
       .slice(0, 100)
@@ -286,23 +315,25 @@ function wasOzeti(p) {
             .map((u) => ({
               ad: M(nesne(u).ad, 64),
               host: M(nesne(u).host, 256),
-              port: tamsayi(nesne(u).port),
+              port: tamsayi(nesne(u).port)
             })),
           uygulamalar: dizi(s.uygulamalar)
             .slice(0, 200)
             .map((v) => M(v, 256)),
           // eski tarayicinin paketinde 'jvm' yok -> ozette de yok (olculmedi)
-          ...(s.jvm !== undefined ? { jvm: wasJvm(s.jvm) } : {}),
+          ...(s.jvm !== undefined ? { jvm: wasJvm(s.jvm) } : {})
         };
       }),
-    kesildi: w.kesildi === true || dizi(w.sunucular).length > SINIR_XML_KAYIT,
+    kesildi: w.kesildi === true || dizi(w.sunucular).length > SINIR_XML_KAYIT
   });
 }
 
 const BAGLANTI_DURUMLARI = Object.freeze(['OLCULDU', 'OLCULEMEDI', 'KAPALI', 'PORT_YOK']);
 /** Baglanti goruntusu -> JSON (Faz A). KAPALI da yazilir (kontrol kapali bilgisi); pakette yoksa null. */
 function baglantiOzeti(p) {
-  if (!p.baglanti || typeof p.baglanti !== 'object') return null;
+  if (!p.baglanti || typeof p.baglanti !== 'object') {
+    return null;
+  }
   const b = p.baglanti;
   return JSON.stringify({
     durum: D(b.durum, BAGLANTI_DURUMLARI, 'OLCULEMEDI'),
@@ -319,23 +350,27 @@ function baglantiOzeti(p) {
             .map((s) => ({
               jvm: M(nesne(s).jvm, 128),
               kurulum: M(nesne(s).kurulum, 200),
-              tur: M(nesne(s).tur, 16),
+              tur: M(nesne(s).tur, 16)
             })),
           dinleniyor: x.dinleniyor === true,
           en_cok: N(x.en_cok),
           uzaklar: dizi(x.uzaklar)
             .slice(0, 10)
-            .map((u) => ({ ip: M(nesne(u).ip, 64), gozlem: N(nesne(u).gozlem) })),
+            .map((u) => ({ ip: M(nesne(u).ip, 64), gozlem: N(nesne(u).gozlem) }))
         };
-      }),
+      })
   });
 }
 
 /** '/vhosting8' -> '8', '/vhosting' -> '7', digeri '?'. Koke gore JBoss nesli (pilot: ayni EAR iki kokte). */
 function jbossOf(kok) {
   const s = String(kok || '').replace(/(?<!\/)\/+$/, '');
-  if (/\/vhosting8$/.test(s)) return '8';
-  if (/\/vhosting$/.test(s)) return '7';
+  if (/\/vhosting8$/.test(s)) {
+    return '8';
+  }
+  if (/\/vhosting$/.test(s)) {
+    return '7';
+  }
   return '?';
 }
 
@@ -356,14 +391,26 @@ function teknoloji(liste) {
   for (const k of Array.isArray(liste) ? liste : []) {
     const ad = String(k?.[0] || '').toLowerCase();
     const surum = String(k?.[1] || '');
-    if (ad.startsWith('jakarta.')) jakarta = true;
-    if (ad.startsWith('javax.')) javax = true;
-    if (!surumler.has(ad)) surumler.set(ad, new Set());
-    if (surum) surumler.get(ad).add(surum);
+    if (ad.startsWith('jakarta.')) {
+      jakarta = true;
+    }
+    if (ad.startsWith('javax.')) {
+      javax = true;
+    }
+    if (!surumler.has(ad)) {
+      surumler.set(ad, new Set());
+    }
+    if (surum) {
+      surumler.get(ad).add(surum);
+    }
   }
   const al = (...adlar) => {
     const out = new Set();
-    for (const a of adlar) for (const s of surumler.get(a) || []) out.add(s);
+    for (const a of adlar) {
+      for (const s of surumler.get(a) || []) {
+        out.add(s);
+      }
+    }
     return M([...out].sort(varsayilanSira).join(', '), 64) || null;
   };
   const boot = al('spring-boot');
@@ -371,8 +418,11 @@ function teknoloji(liste) {
   if (!jakarta && !javax) {
     const b = anaSurum(boot);
     const f = anaSurum(fw);
-    if ((b != null && b >= 3) || (f != null && f >= 6)) jakarta = true;
-    else if ((b != null && b < 3) || (f != null && f < 6)) javax = true;
+    if ((b != null && b >= 3) || (f != null && f >= 6)) {
+      jakarta = true;
+    } else if ((b != null && b < 3) || (f != null && f < 6)) {
+      javax = true;
+    }
   }
   return {
     spring_boot: boot,
@@ -384,11 +434,17 @@ function teknoloji(liste) {
     thymeleaf: al('thymeleaf'),
     struts: al('struts2-core', 'struts-core', 'struts'),
     servlet: (() => {
-      if (jakarta && javax) return 'karisik';
-      if (jakarta) return 'jakarta';
-      if (javax) return 'javax';
+      if (jakarta && javax) {
+        return 'karisik';
+      }
+      if (jakarta) {
+        return 'jakarta';
+      }
+      if (javax) {
+        return 'javax';
+      }
       return null;
-    })(),
+    })()
   };
 }
 
@@ -411,24 +467,36 @@ function kutuphaneSeti(liste) {
     .slice(0, SINIR_KUTUPHANE)
     .map((k) => [M(k?.[0], 200), M(k?.[1], 100), S(k?.[2])])
     .sort((x, y) => {
-      if (x[0] < y[0]) return -1;
-      if (x[0] > y[0]) return 1;
-      if (x[1] < y[1]) return -1;
-      if (x[1] > y[1]) return 1;
+      if (x[0] < y[0]) {
+        return -1;
+      }
+      if (x[0] > y[0]) {
+        return 1;
+      }
+      if (x[1] < y[1]) {
+        return -1;
+      }
+      if (x[1] > y[1]) {
+        return 1;
+      }
       return x[2] - y[2];
     });
-  if (!satirlar.length) return null;
+  if (!satirlar.length) {
+    return null;
+  }
   return {
     iz: izOf(satirlar),
     surumIzi: surumIzi(satirlar),
     satirlar,
-    kesildi: ham.length > SINIR_KUTUPHANE,
+    kesildi: ham.length > SINIR_KUTUPHANE
   };
 }
 
 /** Kokteki .ear disi girdiler -> JSON { girdiler, kesilen }. Alan yok (eski tarayici) -> null. */
 function kokGirdileri(p) {
-  if (!Array.isArray(p.kok_girdileri)) return null;
+  if (!Array.isArray(p.kok_girdileri)) {
+    return null;
+  }
   const girdiler = p.kok_girdileri.slice(0, SINIR_KOK_GIRDI).map((ham) => {
     const g = nesne(ham);
     return {
@@ -437,7 +505,7 @@ function kokGirdileri(p) {
       tip: D(g.tip, ['D', 'F', 'L'], '?'),
       boyut: N(g.boyut),
       mtime: N(g.mtime),
-      hedef: M(g.hedef, 300) || null,
+      hedef: M(g.hedef, 300) || null
     };
   });
   const kesilen = S(p.kok_girdisi_kesilen) + Math.max(0, p.kok_girdileri.length - SINIR_KOK_GIRDI);
@@ -453,7 +521,9 @@ const faz = (o, ad, fn) => (ad in o ? { [ad]: fn(o[ad]) } : {});
  * tarayici baska deger gondermez, burada da yalniz bilinen alanlar secilir. Alan yok -> null.
  */
 function xmlOzeti(p) {
-  if (!Array.isArray(p.yapilandirma)) return null;
+  if (!Array.isArray(p.yapilandirma)) {
+    return null;
+  }
   return JSON.stringify(
     p.yapilandirma.slice(0, 4).map((ham) => {
       const k = nesne(ham);
@@ -472,7 +542,7 @@ function xmlOzeti(p) {
           grup: M(nesne(x).grup, 128),
           auto_start: nesne(x).auto_start !== false,
           ...faz(nesne(x), 'soket_grubu', (v) => M(v, 128)),
-          ...faz(nesne(x), 'port_ofseti', tamsayi),
+          ...faz(nesne(x), 'port_ofseti', tamsayi)
         })),
         gruplar: gruplar.slice(0, SINIR_XML_KAYIT).map((x) => ({
           ad: M(nesne(x).ad, 128),
@@ -481,15 +551,15 @@ function xmlOzeti(p) {
             .map((d) => ({ ad: M(nesne(d).ad, 256), acik: nesne(d).acik !== false })),
           ...faz(nesne(x), 'profil', (v) => M(v, 128)),
           ...faz(nesne(x), 'soket_grubu', (v) => M(v, 128)),
-          ...faz(nesne(x), 'port_ofseti', tamsayi),
+          ...faz(nesne(x), 'port_ofseti', tamsayi)
         })),
         deploymentlar: deploymentlar.slice(0, SINIR_XML_KAYIT).map((x) => ({
           ad: M(nesne(x).ad, 256),
           tur: D(nesne(x).tur, ['ACIK', 'ARSIV', 'YONETILEN'], 'YONETILEN'),
           yol: M(nesne(x).yol, 400),
           ...faz(nesne(x), 'yol_durumu', (v) =>
-            v == null ? null : D(v, ['VAR', 'YOK', 'OLCULEMEDI'], 'OLCULEMEDI'),
-          ),
+            v == null ? null : D(v, ['VAR', 'YOK', 'OLCULEMEDI'], 'OLCULEMEDI')
+          )
         })),
         // Faz A (surum 3); eski pakette alan yok -> alan YAZILMAZ (olculmedi).
         ...(Array.isArray(k.profiller)
@@ -512,7 +582,7 @@ function xmlOzeti(p) {
                         balancer: M(mc.balancer, 128),
                         advertise: mc.advertise !== false,
                         advertise_soketi: M(mc.advertise_soketi, 128),
-                        dinleyici: M(mc.dinleyici, 128),
+                        dinleyici: M(mc.dinleyici, 128)
                       }
                     : null,
                   ajp: dizi(p2.ajp)
@@ -520,9 +590,9 @@ function xmlOzeti(p) {
                     .map((v) => M(v, 128)),
                   http: dizi(p2.http)
                     .slice(0, 20)
-                    .map((v) => M(v, 128)),
+                    .map((v) => M(v, 128))
                 };
-              }),
+              })
             }
           : {}),
         ...(Array.isArray(k.soket_gruplari)
@@ -534,26 +604,26 @@ function xmlOzeti(p) {
                   soketler: Object.fromEntries(
                     Object.entries(nesne(sg.soketler))
                       .slice(0, 100)
-                      .map(([a, v]) => [M(a, 64), tamsayi(v)]),
+                      .map(([a, v]) => [M(a, 64), tamsayi(v)])
                   ),
                   outbound: dizi(sg.outbound)
                     .slice(0, 50)
                     .map((o) => ({
                       ad: M(nesne(o).ad, 128),
                       host: M(nesne(o).host, 256),
-                      port: tamsayi(nesne(o).port),
-                    })),
+                      port: tamsayi(nesne(o).port)
+                    }))
                 };
-              }),
+              })
             }
           : {}),
         kesildi:
           k.kesildi === true ||
           sunucular.length > SINIR_XML_KAYIT ||
           gruplar.length > SINIR_XML_KAYIT ||
-          deploymentlar.length > SINIR_XML_KAYIT,
+          deploymentlar.length > SINIR_XML_KAYIT
       };
-    }),
+    })
   );
 }
 
@@ -572,7 +642,9 @@ const SINIR_OKUNAMAYAN = 1000000;
  * Alan yok (eski tarayici) -> null (olculmedi; "kullanilmiyor" DEGIL).
  */
 function kullanimOzeti(k) {
-  if (!k || typeof k !== 'object' || Array.isArray(k)) return null;
+  if (!k || typeof k !== 'object' || Array.isArray(k)) {
+    return null;
+  }
   const surecler = dizi(k.surecler)
     .slice(0, SINIR_KULLANIM_SUREC)
     .map((ham) => {
@@ -582,7 +654,7 @@ function kullanimOzeti(k) {
         pid: pid != null && pid > 0 ? pid : null,
         comm: M(p.comm, 32),
         kullanici: M(p.kullanici, 32),
-        nasil: D(p.nasil, KULLANIM_NASIL, '?'),
+        nasil: D(p.nasil, KULLANIM_NASIL, '?')
       };
     })
     .filter((p) => p.pid != null);
@@ -592,7 +664,9 @@ function kullanimOzeti(k) {
   const diger = k.okunamayan_diger == null ? null : tamsayi(k.okunamayan_diger);
   // Surec goruldu: VAR. Surec listesi bosken betik VAR dediyse kanit yok: olculemedi.
   let ozetDurum = durum === 'VAR' ? 'OLCULEMEDI' : durum;
-  if (surecler.length) ozetDurum = 'VAR';
+  if (surecler.length) {
+    ozetDurum = 'VAR';
+  }
   return {
     durum: ozetDurum,
     surecler,
@@ -601,13 +675,15 @@ function kullanimOzeti(k) {
     // Alan var ama sayi okunamiyor (bozuk) -> bilinmiyor gibi (null): fail-closed tarafta kalir.
     okunamayan_diger: diger != null && diger >= 0 ? Math.min(diger, SINIR_OKUNAMAYAN) : null,
     hidepid: M(k.hidepid, 16) || null,
-    not: M(k.not, 300) || null,
+    not: M(k.not, 300) || null
   };
 }
 
 /** Uygulama -> JVM eslemesi -> JSON. Alan yok (eski tarayici) -> null; bilinmeyen durum OLCULEMEDI. */
 function xmlEslesme(u) {
-  if (!u.xml_eslesme || typeof u.xml_eslesme !== 'object') return null;
+  if (!u.xml_eslesme || typeof u.xml_eslesme !== 'object') {
+    return null;
+  }
   const x = u.xml_eslesme;
   const durum = D(x.durum, ESLESME_DURUMLARI, 'OLCULEMEDI');
   return JSON.stringify({
@@ -625,7 +701,7 @@ function xmlEslesme(u) {
           yontem: D(d.yontem, ['YOL', 'ALT_YOL', 'AD'], 'AD'),
           gruplar: dizi(d.gruplar)
             .slice(0, 20)
-            .map((g) => ({ ad: M(nesne(g).ad, 128), acik: nesne(g).acik !== false })),
+            .map((g) => ({ ad: M(nesne(g).ad, 128), acik: nesne(g).acik !== false }))
         };
       }),
     jvmler: dizi(x.jvmler)
@@ -637,11 +713,11 @@ function xmlEslesme(u) {
           grup: M(j.grup, 128),
           auto_start: j.auto_start !== false,
           deployment_acik: j.deployment_acik !== false,
-          kurulum: M(j.kurulum, 200),
+          kurulum: M(j.kurulum, 200)
         };
       }),
     // Uygulama kaydinin 'kullanim' alani eslemeyle birlikte saklanir (yeni kolon yok; JVM_YOK konusudur).
-    kullanim: kullanimOzeti(u.kullanim),
+    kullanim: kullanimOzeti(u.kullanim)
   });
 }
 
@@ -654,12 +730,18 @@ function xmlEslesme(u) {
 function dmrAyristir(metin) {
   const s = String(metin).slice(0, 256 * 1024);
   let i = s.indexOf('{');
-  if (i < 0) throw new Error('DMR nesnesi yok');
+  if (i < 0) {
+    throw new Error('DMR nesnesi yok');
+  }
   const bosluk = () => {
-    while (i < s.length && /[\s,]/.test(s[i])) i += 1;
+    while (i < s.length && /[\s,]/.test(s[i])) {
+      i += 1;
+    }
   };
   const deger = (derinlik) => {
-    if (derinlik > 64) throw new Error('DMR cok derin');
+    if (derinlik > 64) {
+      throw new Error('DMR cok derin');
+    }
     bosluk();
     const c = s[i];
     if (c === '{' || c === '[') {
@@ -669,7 +751,9 @@ function dmrAyristir(metin) {
       const out = nesne ? {} : [];
       for (;;) {
         bosluk();
-        if (i >= s.length) throw new Error('DMR kapanmadi');
+        if (i >= s.length) {
+          throw new Error('DMR kapanmadi');
+        }
         if (s[i] === kapa) {
           i += 1;
           return out;
@@ -677,21 +761,29 @@ function dmrAyristir(metin) {
         if (nesne) {
           const k = deger(derinlik + 1);
           bosluk();
-          if (s.slice(i, i + 2) !== '=>') throw new Error('DMR => bekleniyordu');
+          if (s.slice(i, i + 2) !== '=>') {
+            throw new Error('DMR => bekleniyordu');
+          }
           i += 2;
           out[String(k)] = deger(derinlik + 1);
-        } else out.push(deger(derinlik + 1));
+        } else {
+          out.push(deger(derinlik + 1));
+        }
       }
     }
     if (c === '(') {
       i += 1;
       const k = deger(derinlik + 1);
       bosluk();
-      if (s.slice(i, i + 2) !== '=>') throw new Error('DMR => bekleniyordu');
+      if (s.slice(i, i + 2) !== '=>') {
+        throw new Error('DMR => bekleniyordu');
+      }
       i += 2;
       const v = deger(derinlik + 1);
       bosluk();
-      if (s[i] !== ')') throw new Error('DMR ) bekleniyordu');
+      if (s[i] !== ')') {
+        throw new Error('DMR ) bekleniyordu');
+      }
       i += 1;
       return { [String(k)]: v };
     }
@@ -699,11 +791,15 @@ function dmrAyristir(metin) {
       let out = '';
       i += 1;
       while (i < s.length && s[i] !== '"') {
-        if (s[i] === '\\' && i + 1 < s.length) i += 1;
+        if (s[i] === '\\' && i + 1 < s.length) {
+          i += 1;
+        }
         out += s[i];
         i += 1;
       }
-      if (i >= s.length) throw new Error('DMR metni kapanmadi');
+      if (i >= s.length) {
+        throw new Error('DMR metni kapanmadi');
+      }
       i += 1;
       return out;
     }
@@ -711,7 +807,9 @@ function dmrAyristir(metin) {
     let m = /^bytes\s*\{/.exec(kalan);
     if (m) {
       const son = s.indexOf('}', i);
-      if (son < 0) throw new Error('DMR bytes kapanmadi');
+      if (son < 0) {
+        throw new Error('DMR bytes kapanmadi');
+      }
       i = son + 1;
       return null;
     }
@@ -721,7 +819,9 @@ function dmrAyristir(metin) {
       return deger(derinlik + 1);
     }
     m = /^big (?:decimal|integer)\s+/.exec(kalan);
-    if (m) i += m[0].length;
+    if (m) {
+      i += m[0].length;
+    }
     m = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?L?/.exec(s.slice(i, i + 64));
     if (m) {
       i += m[0].length;
@@ -730,9 +830,15 @@ function dmrAyristir(metin) {
     m = /^[A-Za-z_][\w.$-]*/.exec(kalan);
     if (m) {
       i += m[0].length;
-      if (m[0] === 'true') return true;
-      if (m[0] === 'false') return false;
-      if (m[0] === 'undefined') return null;
+      if (m[0] === 'true') {
+        return true;
+      }
+      if (m[0] === 'false') {
+        return false;
+      }
+      if (m[0] === 'undefined') {
+        return null;
+      }
       return m[0];
     }
     throw new Error(`DMR beklenmeyen karakter: ${JSON.stringify(c)}`);
@@ -746,14 +852,18 @@ function dmrAyristir(metin) {
  */
 function deploymentCoz(buf) {
   const a = buf.indexOf(DEP_BASLA);
-  if (a < 0) return null;
+  if (a < 0) {
+    return null;
+  }
   const b = buf.indexOf(DEP_BITTI, a + DEP_BASLA.length);
   const metin = buf.subarray(a + DEP_BASLA.length, b < 0 ? buf.length : b).toString('utf8');
   const out = { surum: null, kesik: b < 0, jvmler: [] };
   let son = null;
   let govde = [];
   const kapat = () => {
-    if (!son) return;
+    if (!son) {
+      return;
+    }
     if (son.durum === 'OK') {
       try {
         const v = dmrAyristir(govde.join('\n'));
@@ -770,14 +880,20 @@ function deploymentCoz(buf) {
               ad: M(r.name || k, 256),
               calisma_adi: M(r['runtime-name'] || '', 256) || null,
               etkin: (() => {
-                if (r.enabled === false) return false;
-                if (r.enabled === true) return true;
+                if (r.enabled === false) {
+                  return false;
+                }
+                if (r.enabled === true) {
+                  return true;
+                }
                 return null;
               })(),
-              durum: r.status == null ? null : M(r.status, 32),
+              durum: r.status == null ? null : M(r.status, 32)
             };
           });
-          if (liste.length > SINIR_DEP) out.kesik = true;
+          if (liste.length > SINIR_DEP) {
+            out.kesik = true;
+          }
         } else {
           son.durum = 'HATA';
           son.hata = M(v?.['failure-description'] || 'CLI basarisiz', 300);
@@ -786,18 +902,23 @@ function deploymentCoz(buf) {
         son.durum = 'AYRISTIRILAMADI';
         son.hata = M(e.message, 300);
       }
-    } else if (son.durum === 'HATA')
+    } else if (son.durum === 'HATA') {
       son.hata = M(govde.join(' ').replace(/\s+/g, ' ').trim(), 300) || null;
-    if (out.jvmler.length < SINIR_DEP_JVM) out.jvmler.push(son);
-    else out.kesik = true;
+    }
+    if (out.jvmler.length < SINIR_DEP_JVM) {
+      out.jvmler.push(son);
+    } else {
+      out.kesik = true;
+    }
     son = null;
     govde = [];
   };
   for (const satir of metin.split('\n')) {
     const t = satir.replace(/\r$/, '');
     let m;
-    if ((m = /^surum=(\d+)$/.exec(t)) && !son) out.surum = Number(m[1]);
-    else if ((m = /^@@JVM@@ (\S+) (\S+) (\S+)(?: (-?\d+))?$/.exec(t))) {
+    if ((m = /^surum=(\d+)$/.exec(t)) && !son) {
+      out.surum = Number(m[1]);
+    } else if ((m = /^@@JVM@@ (\S+) (\S+) (\S+)(?: (-?\d+))?$/.exec(t))) {
       kapat();
       son = {
         nesil: D(m[1], ['7', '8'], '?'),
@@ -805,10 +926,13 @@ function deploymentCoz(buf) {
         durum: D(m[3], DEP_JVM_DURUMLARI, 'HATA'),
         rc: m[4] == null ? null : Number(m[4]),
         hata: null,
-        deploymentlar: null,
+        deploymentlar: null
       };
-    } else if (t === '@@JVM_SON@@') kapat();
-    else if (son) govde.push(t);
+    } else if (t === '@@JVM_SON@@') {
+      kapat();
+    } else if (son) {
+      govde.push(t);
+    }
   }
   kapat();
   return out;
@@ -830,7 +954,7 @@ const hedefOf = (h) => ({
   port: ipNo(h.port),
   balancer_tanimli: typeof h.balancer_tanimli === 'boolean' ? h.balancer_tanimli : null,
   dosya: M(h.dosya, 400),
-  satir: N(h.satir),
+  satir: N(h.satir)
 });
 const sayilar = (o) => sinirli(o, 5, (x) => ({ ip: M(x.ip, 64), n: N(x.n) }));
 const logOf = (l) => ({
@@ -849,7 +973,7 @@ const logOf = (l) => ({
   hc_7g: N(l.hc_7g),
   statik_7g: N(l.statik_7g),
   durum_sinif: Object.fromEntries(
-    ['2xx', '3xx', '4xx', '5xx'].map((k) => [k, N(nesne(l.durum_sinif)[k])]),
+    ['2xx', '3xx', '4xx', '5xx'].map((k) => [k, N(nesne(l.durum_sinif)[k])])
   ),
   istemci_sayisi: N(l.istemci_sayisi),
   hc_istemcileri: sayilar(l.hc_istemcileri),
@@ -860,7 +984,7 @@ const logOf = (l) => ({
   tekrar_uriler: sinirli(l.tekrar_uriler, 3, (x) => ({
     yol: M(x.yol, 200),
     n: N(x.n),
-    istemci: N(x.istemci),
+    istemci: N(x.istemci)
   })),
   ornek: l.ornek === true,
   ayristirilamayan: N(l.ayristirilamayan),
@@ -868,8 +992,8 @@ const logOf = (l) => ({
   dosyalar: sinirli(l.dosyalar, 20, (x) => ({
     yol: M(x.yol, 400),
     durum: M(x.durum, 32),
-    bayt: N(x.bayt),
-  })),
+    bayt: N(x.bayt)
+  }))
 });
 const vhostOf = (v) => ({
   adres: dizi(v.adres)
@@ -886,21 +1010,22 @@ const vhostOf = (v) => ({
   error_log: M(v.error_log, 400),
   hedefler: sinirli(v.hedefler, 200, hedefOf),
   ssl: (() => {
-    if (v.ssl && typeof v.ssl === 'object')
+    if (v.ssl && typeof v.ssl === 'object') {
       return {
         sertifika: M(v.ssl.sertifika, 400),
-        var: typeof v.ssl.var === 'boolean' ? v.ssl.var : null,
+        var: typeof v.ssl.var === 'boolean' ? v.ssl.var : null
       };
+    }
     return null;
   })(),
   jk_mount: sinirli(v.jk_mount, 200, (x) => ({
     yol: M(x.yol, 300),
     worker: M(x.worker, 128),
     dosya: M(x.dosya, 400),
-    satir: N(x.satir),
+    satir: N(x.satir)
   })),
   mcmp: v.mcmp === true,
-  loglar: sinirli(v.loglar, 5, logOf),
+  loglar: sinirli(v.loglar, 5, logOf)
 });
 const kurulumOf = (k) => {
   const jk = nesne(k.jk);
@@ -915,8 +1040,8 @@ const kurulumOf = (k) => {
           M(a, 256),
           dizi(l)
             .slice(0, 200)
-            .map((x) => M(x, 300)),
-        ]),
+            .map((x) => M(x, 300))
+        ])
     );
   return {
     kok: M(k.kok, 400),
@@ -935,20 +1060,20 @@ const kurulumOf = (k) => {
     okunamayan_dosyalar: sinirli(
       dizi(k.dosyalar).filter((x) => nesne(x).durum !== 'OKUNDU'),
       100,
-      (x) => ({ yol: M(x.yol, 400), durum: M(x.durum, 32) }),
+      (x) => ({ yol: M(x.yol, 400), durum: M(x.durum, 32) })
     ),
     hatalar: sinirli(k.hatalar, 500, (x) => ({
       tur: M(x.tur, 32),
       dosya: M(x.dosya, 400),
       satir: N(x.satir),
-      deger: M(x.deger, 300),
+      deger: M(x.deger, 300)
     })),
     belirsiz_kararlar: dizi(k.if_kararlari).filter((x) => nesne(x).belirsiz === true).length,
     dinle: sinirli(k.dinle, 500, (x) => ({
       adres: M(x.adres, 128),
       port: ipNo(x.port),
       dosya: M(x.dosya, 400),
-      satir: N(x.satir),
+      satir: N(x.satir)
     })),
     vhostlar: sinirli(k.vhostlar, 2000, vhostOf),
     ana: (() => {
@@ -959,7 +1084,7 @@ const kurulumOf = (k) => {
         access_log: dizi(a.access_log)
           .slice(0, 10)
           .map((x) => M(x, 400)),
-        error_log: M(a.error_log, 400),
+        error_log: M(a.error_log, 400)
       };
     })(),
     balancerlar: sinirli(k.balancerlar, 500, (b) => ({
@@ -968,10 +1093,10 @@ const kurulumOf = (k) => {
         url: M(u.url, 300),
         sema: u.sema == null ? null : M(u.sema, 16),
         host: M(u.host, 256),
-        port: ipNo(u.port),
+        port: ipNo(u.port)
       })),
       dosya: M(b.dosya, 400),
-      satir: N(b.satir),
+      satir: N(b.satir)
     })),
     jk: {
       workers: w
@@ -986,32 +1111,32 @@ const kurulumOf = (k) => {
               uyeler: dizi(x.uyeler)
                 .slice(0, 200)
                 .map((u) => M(u, 128)),
-              listede: x.listede === true,
-            })),
+              listede: x.listede === true
+            }))
           }
         : null,
       mount_global: sinirli(jk.mount_global, 200, (x) => ({
         yol: M(x.yol, 300),
         worker: M(x.worker, 128),
         dosya: M(x.dosya, 400),
-        satir: N(x.satir),
+        satir: N(x.satir)
       })),
-      log: M(jk.log, 400),
+      log: M(jk.log, 400)
     },
     mod_cluster: {
       yuklu: mc.yuklu === true,
       yonergeler: Object.fromEntries(
         Object.entries(nesne(mc.yonergeler))
           .slice(0, 20)
-          .map(([a, b]) => [M(a, 40), M(b, 200)]),
+          .map(([a, b]) => [M(a, 40), M(b, 200)])
       ),
       mcmp_vhostlari: sinirli(mc.mcmp_vhostlari, 50, (x) => ({
         adres: dizi(x.adres)
           .slice(0, 8)
           .map((y) => M(y, 128)),
         dosya: M(x.dosya, 400),
-        satir: N(x.satir),
-      })),
+        satir: N(x.satir)
+      }))
     },
     was: was
       ? {
@@ -1024,16 +1149,16 @@ const kurulumOf = (k) => {
               ad: M(s.ad, 256),
               host: M(s.host, 256),
               port: ipNo(s.port),
-              protokol: M(s.protokol, 16),
-            })),
+              protokol: M(s.protokol, 16)
+            }))
           })),
           urigruplari: grup(was.urigruplari),
           vhostgruplari: grup(was.vhostgruplari),
           rotalar: sinirli(was.rotalar, 500, (r) => ({
             cluster: M(r.cluster, 256),
             urigroup: M(r.urigroup, 256),
-            vhostgroup: M(r.vhostgroup, 256),
-          })),
+            vhostgroup: M(r.vhostgroup, 256)
+          }))
         }
       : null,
     error_loglari: sinirli(k.error_loglari, 50, (e) => ({
@@ -1043,10 +1168,10 @@ const kurulumOf = (k) => {
         tur: M(x.tur, 16),
         hedef: M(x.hedef, 300),
         n: N(x.n),
-        son: zaman(x.son),
-      })),
+        son: zaman(x.son)
+      }))
     })),
-    kesildi: k.kesildi === true,
+    kesildi: k.kesildi === true
   };
 };
 
@@ -1056,10 +1181,13 @@ const kurulumOf = (k) => {
  */
 function webCoz(buf) {
   const a = buf.indexOf(WEB_BASLA);
-  if (a < 0)
+  if (a < 0) {
     return buf.includes('@@EAR_WEB_PYTHON_YOK@@') ? { durum: 'PYTHON_YOK', surum: null } : null;
+  }
   const b = buf.indexOf(WEB_BITTI, a + WEB_BASLA.length);
-  if (b < 0) return { durum: 'KESIK', surum: null };
+  if (b < 0) {
+    return { durum: 'KESIK', surum: null };
+  }
   let p;
   try {
     const z = Buffer.from(buf.subarray(a + WEB_BASLA.length, b).toString('latin1'), 'base64');
@@ -1067,7 +1195,9 @@ function webCoz(buf) {
   } catch (e) {
     return { durum: 'BOZUK', surum: null, hata: M(e.code || e.message, 200) };
   }
-  if (!p || typeof p !== 'object' || p.sema !== 1) return { durum: 'SEMA', surum: null };
+  if (!p || typeof p !== 'object' || p.sema !== 1) {
+    return { durum: 'SEMA', surum: null };
+  }
   const s = nesne(p.soketler);
   const ip = nesne(p.ipler);
   const oz = {
@@ -1091,8 +1221,8 @@ function webCoz(buf) {
       dinlenen: sinirli(s.dinlenen, 500, (x) => ({
         adres: M(x.adres, 64),
         port: ipNo(x.port),
-        aile: x.aile === 6 ? 6 : 4,
-      })),
+        aile: x.aile === 6 ? 6 : 4
+      }))
     },
     ipler: {
       durum: ip.durum === 'OLCULDU' ? 'OLCULDU' : 'OLCULEMEDI',
@@ -1100,30 +1230,39 @@ function webCoz(buf) {
         ip: M(x.ip, 64),
         onek: N(x.onek),
         iface: M(x.iface, 32),
-        aile: x.aile === 6 ? 6 : 4,
-      })),
+        aile: x.aile === 6 ? 6 : 4
+      }))
     },
     uyarilar: dizi(p.uyarilar)
       .slice(0, 50)
       .map((x) => M(x, 300)),
-    kesildi: false,
+    kesildi: false
   };
   // DB satiri sinirli: sigmazsa vhost'lar kirpilir ve bu ACIKCA isaretlenir (eksik liste "tam" gorunmez).
   while (
     JSON.stringify(oz).length > WEB_OZET_SINIR &&
     oz.kurulumlar.some((k) => k.vhostlar.length)
   ) {
-    for (const k of oz.kurulumlar)
+    for (const k of oz.kurulumlar) {
       k.vhostlar = k.vhostlar.slice(0, Math.floor(k.vhostlar.length / 2));
+    }
     oz.kesildi = true;
   }
-  if (oz.kesildi && oz.durum === 'TAM') oz.durum = 'KISMI';
+  if (oz.kesildi && oz.durum === 'TAM') {
+    oz.durum = 'KISMI';
+  }
   return oz;
 }
 
 const birlesik = (degerler, n) => {
   const s = new Set();
-  for (const v of degerler) if (v) for (const p of String(v).split(', ')) s.add(p);
+  for (const v of degerler) {
+    if (v) {
+      for (const p of String(v).split(', ')) {
+        s.add(p);
+      }
+    }
+  }
   return M([...s].sort(varsayilanSira).join(', '), n) || null;
 };
 
@@ -1133,7 +1272,7 @@ const birlesik = (degerler, n) => {
  */
 function hostKaydi(
   p,
-  { host, kip, partiNo, ortam, playbookDurum, hamBayt, deployment = null, web = null },
+  { host, kip, partiNo, ortam, playbookDurum, hamBayt, deployment = null, web = null }
 ) {
   const setler = new Map();
   // SESSIZ KESILME YOK (2026-11-05): sinirdan fazlasi alinmaz ama uygulama KISMI_SINIR olur ve
@@ -1141,10 +1280,15 @@ function hostKaydi(
   let kesilen = null;
   const setEkle = (liste, yer) => {
     const s = kutuphaneSeti(liste);
-    if (!s) return null;
-    if (s.kesildi && kesilen)
+    if (!s) {
+      return null;
+    }
+    if (s.kesildi && kesilen) {
       kesilen.push(`${yer}: kütüphane sayısı ${liste.length}; ilk ${SINIR_KUTUPHANE} alındı`);
-    if (!setler.has(s.iz)) setler.set(s.iz, s.satirlar);
+    }
+    if (!setler.has(s.iz)) {
+      setler.set(s.iz, s.satirlar);
+    }
     return s.iz;
   };
   const uygulamalar = [];
@@ -1154,8 +1298,9 @@ function hostKaydi(
   kaynak.forEach((u, i) => {
     kesilen = [];
     const tumWar = Array.isArray(u.warlar) ? u.warlar : [];
-    if (tumWar.length > SINIR_WAR)
+    if (tumWar.length > SINIR_WAR) {
       kesilen.push(`WAR sayısı ${tumWar.length}; ilk ${SINIR_WAR} alındı`);
+    }
     const wlist = tumWar.slice(0, SINIR_WAR);
     const wtek = wlist.map((w, j) => {
       const t = teknoloji(w.kutuphaneler);
@@ -1182,7 +1327,7 @@ function hostKaydi(
         jboss_deployment_structure: B(w.jboss_deployment_structure),
         kutuphane_seti: kutuphaneSetiIz,
         kutuphane_sayisi: S(kutuphaneSayisi),
-        ...t,
+        ...t
       };
       warlar.push(satir);
       return satir;
@@ -1192,7 +1337,9 @@ function hostKaydi(
     const earSet = setEkle(earLib, 'EAR lib');
     const uygDurum = M(u.durum, 24);
     const durumU = kesilen.length && uygDurum === 'TAM' ? 'KISMI_SINIR' : uygDurum;
-    if (durumU !== 'TAM') eksikUygulama = true;
+    if (durumU !== 'TAM') {
+      eksikUygulama = true;
+    }
     const uyariListesi = [...kesilen, ...(Array.isArray(u.uyarilar) ? u.uyarilar : [])];
     uygulamalar.push({
       uyg_no: i,
@@ -1218,19 +1365,20 @@ function hostKaydi(
       spring_boot: birlesik([earTek.spring_boot, ...wtek.map((w) => w.spring_boot)], 100),
       spring_framework: birlesik(
         [earTek.spring_framework, ...wtek.map((w) => w.spring_framework)],
-        100,
+        100
       ),
       log4j: birlesik([earTek.log4j, ...wtek.map((w) => w.log4j)], 100),
       servlet: birlesik([earTek.servlet, ...wtek.map((w) => w.servlet)], 16),
       uyari_sayisi: S(u.uyari_sayisi) + kesilen.length,
       uyarilar: M(JSON.stringify(uyariListesi.slice(0, 20).map((x) => M(x, 300))), 8000),
-      xml_eslesme: xmlEslesme(u),
+      xml_eslesme: xmlEslesme(u)
     });
   });
   kesilen = null;
   const uyarilar = (Array.isArray(p.uyarilar) ? p.uyarilar : []).slice(0, 50).map((x) => M(x, 300));
-  if (p.uygulamalar.length > kaynak.length)
+  if (p.uygulamalar.length > kaynak.length) {
     uyarilar.push(`uygulama sayısı ${p.uygulamalar.length}; ilk ${SINIR_UYGULAMA} alındı`);
+  }
   const durum = HOST_DURUMLARI.includes(p.durum) ? p.durum : 'KISMI';
   const eksikHost = p.uygulamalar.length > kaynak.length || eksikUygulama;
   return {
@@ -1260,12 +1408,12 @@ function hostKaydi(
       deployment_ozeti: deployment ? JSON.stringify(deployment) : null,
       web_ozeti: web ? JSON.stringify(web) : null,
       baglanti_ozeti: baglantiOzeti(p),
-      was_ozeti: wasOzeti(p),
+      was_ozeti: wasOzeti(p)
     },
     uygulamalar,
     warlar,
     setler,
-    host_adi: host,
+    host_adi: host
   };
 }
 
@@ -1295,11 +1443,11 @@ function bosHostKaydi({ partiNo, ortam, durum, playbookDurum, hata, hamBayt }) {
       deployment_ozeti: null,
       web_ozeti: null,
       baglanti_ozeti: null,
-      was_ozeti: null,
+      was_ozeti: null
     },
     uygulamalar: [],
     warlar: [],
-    setler: new Map(),
+    setler: new Map()
   };
 }
 
@@ -1326,7 +1474,7 @@ const HOST_KOLONLAR = [
   'deployment_ozeti NVARCHAR(MAX)',
   'web_ozeti NVARCHAR(MAX)',
   'baglanti_ozeti NVARCHAR(MAX)',
-  'was_ozeti NVARCHAR(MAX)',
+  'was_ozeti NVARCHAR(MAX)'
 ];
 const UYG_KOLONLAR = [
   'uyg_no INT',
@@ -1354,7 +1502,7 @@ const UYG_KOLONLAR = [
   'servlet NVARCHAR(16)',
   'uyari_sayisi INT',
   'uyarilar NVARCHAR(MAX)',
-  'xml_eslesme NVARCHAR(MAX)',
+  'xml_eslesme NVARCHAR(MAX)'
 ];
 const WAR_KOLONLAR = [
   'uyg_no INT',
@@ -1382,7 +1530,7 @@ const WAR_KOLONLAR = [
   'jackson NVARCHAR(64)',
   'thymeleaf NVARCHAR(64)',
   'struts NVARCHAR(64)',
-  'servlet NVARCHAR(16)',
+  'servlet NVARCHAR(16)'
 ];
 const ad = (k) => k.split(' ')[0];
 
@@ -1421,16 +1569,17 @@ async function hostuYaz(dbx, kosuId, host, kayit) {
   if (izler.length) {
     const { rows } = await dbx.query(
       `SELECT iz FROM ear_envanter_kutuphane_setleri WHERE iz IN (SELECT value FROM OPENJSON($1))`,
-      [JSON.stringify(izler)],
+      [JSON.stringify(izler)]
     );
     const var_ = new Set((rows || []).map((r) => String(r.iz).trim()));
     eksik = izler.filter((iz) => !var_.has(iz));
   }
   const setSatirlari = [];
-  for (const iz of eksik)
+  for (const iz of eksik) {
     kayit.setler
       .get(iz)
       .forEach(([a, s, b], sira) => setSatirlari.push({ iz, sira, ad: a, surum: s, boyut: b }));
+  }
   await dbx.query(HOST_YAZ_SQL, [
     Number(kosuId),
     String(host),
@@ -1441,10 +1590,10 @@ async function hostuYaz(dbx, kosuId, host, kayit) {
       eksik.map((iz) => ({
         iz,
         sayi: kayit.setler.get(iz).length,
-        surum_izi: surumIzi(kayit.setler.get(iz)),
-      })),
+        surum_izi: surumIzi(kayit.setler.get(iz))
+      }))
     ),
-    JSON.stringify(setSatirlari),
+    JSON.stringify(setSatirlari)
   ]);
   return { uygulama: kayit.uygulamalar.length, war: kayit.warlar.length, yeniSet: eksik.length };
 }
@@ -1491,5 +1640,5 @@ module.exports = {
   WEB_OZET_SINIR,
   hostKaydi,
   bosHostKaydi,
-  hostuYaz,
+  hostuYaz
 };

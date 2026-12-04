@@ -9,7 +9,7 @@ import LoadError from '@/components/common/LoadError';
 import {
   kurumAyariApi,
   type KurumAyariYedegi,
-  type KurumAyariYedekIcerigi,
+  type KurumAyariYedekIcerigi
 } from '@/api/kurumAyariApi';
 
 interface Props {
@@ -35,9 +35,11 @@ export default function YedekGecmisi({ surum, maksYedek, onSec, pasif }: Props) 
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle, surum],
+    [yukle, surum]
   );
 
   const sec = async (ad: string) => {

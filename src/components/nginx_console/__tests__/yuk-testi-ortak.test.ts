@@ -26,7 +26,7 @@ import {
   onKontrolNormalle,
   type NlAdim,
   type NlKosuAyrinti,
-  type NlSinirlar,
+  type NlSinirlar
 } from '@/api/nginxLoadtestApi';
 import {
   glibcRhel8Ustu,
@@ -70,11 +70,11 @@ import {
   yukCpuKolonuVar,
   yukCpuMetni,
   yukDoymaYalniz,
-  yukMakinesiUyarilari,
+  yukMakinesiUyarilari
 } from '../yukTesti/yukTestiOrtak';
 import { createRequire } from 'node:module';
 const sunucuDogrula = createRequire(import.meta.url)(
-  '../../../../server/nginx-loadtest/dogrula.cjs',
+  '../../../../server/nginx-loadtest/dogrula.cjs'
 );
 
 // sureMin 40 (2026-10-27, analiz-1): analiz penceresi [ilk+3, son-2] ve >= 30 sn ister; 30-36 sn her adimi GECERSIZ yapiyordu.
@@ -94,7 +94,7 @@ const S: NlSinirlar = {
   maxIsParcacigi: 16,
   serbestTavanRps: 200,
   serbestMaxBaglanti: 50,
-  maxTavanRps: 5000,
+  maxTavanRps: 5000
 };
 const P = {
   motor: 'k6' as const,
@@ -106,7 +106,7 @@ const P = {
   bosta: 60,
   maxvu: 150,
   kip: 'yeni' as const,
-  ae: 'br' as const,
+  ae: 'br' as const
 };
 /** wrk kanonik parametresi: `hizlar` / `maxvu` YOK (sozlesme 9). */
 const W = {
@@ -119,7 +119,7 @@ const W = {
   bosluk: 30,
   bosta: 60,
   kip: 'yeni' as const,
-  ae: 'br' as const,
+  ae: 'br' as const
 };
 const SERBEST = { hedefTuru: 'serbest' as const };
 
@@ -148,11 +148,11 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(hedefSinirlari(S, { hizSiniri: 270, vuSiniri: 120 })).toMatchObject({
       maxHiz: 5000,
       maxVu: 1000,
-      maxBaglanti: 199,
+      maxBaglanti: 199
     });
     expect(hedefSinirlari(S, { hizSiniri: 900, vuSiniri: null })).toMatchObject({
       maxHiz: 5000,
-      maxVu: 1000,
+      maxVu: 1000
     });
     expect(hedefSinirlari(S, null)).toMatchObject({ maxHiz: 5000, maxVu: 1000 });
     expect(parametreHatalari(P, hedefSinirlari(S, { hizSiniri: 300 })).hizlar).toBeUndefined();
@@ -162,49 +162,51 @@ describe('Yük Testi — saf yardımcılar', () => {
     const durumlar: [Record<string, unknown>, Record<string, unknown>][] = [
       [
         { ...P, hizlar: [100, 600], maxvu: 300 },
-        { limitReq: 500, limitConn: 200 },
+        { limitReq: 500, limitConn: 200 }
       ],
       [
         { ...P, hizlar: [100, 600], maxvu: 300 },
-        { limitReq: 600, limitConn: 300 },
+        { limitReq: 600, limitConn: 300 }
       ],
       [
         { ...P, hizlar: [100, 600] },
-        { limitReq: 0.5, limitConn: null },
+        { limitReq: 0.5, limitConn: null }
       ],
       [
         { ...P, hizlar: [5000] },
-        { limitReq: 100 / 60, limitConn: null },
+        { limitReq: 100 / 60, limitConn: null }
       ],
       [
         { ...W, baglantilar: [2, 4, 150], tavan_rps: 5000 },
-        { limitReq: 500, limitConn: 100 },
+        { limitReq: 500, limitConn: 100 }
       ],
       [
         { ...W, tavan_rps: 5000 },
-        { limitReq: 5000, limitConn: 8 },
+        { limitReq: 5000, limitConn: 8 }
       ],
       [P, { limitReq: null, limitConn: null }],
-      [P, {}],
+      [P, {}]
     ];
-    for (const [p, h] of durumlar)
+    for (const [p, h] of durumlar) {
       expect(limitUyarilari(p as never, h as never)).toEqual(sunucuDogrula.limitUyarilari(p, h));
+    }
     expect(limitUyarilari({ ...P, hizlar: [100, 600] }, { limitReq: 500 })).toEqual([
-      'Seçilen hız (600/sn) hedefin ölçülmüş limit_req değerini (500 r/s) aşıyor; 429 alınırsa koşu durur.',
+      'Seçilen hız (600/sn) hedefin ölçülmüş limit_req değerini (500 r/s) aşıyor; 429 alınırsa koşu durur.'
     ]);
     expect(limitUyarilari(P, null)).toEqual([]);
     // B5: wrk tavani (5000) gercek hiz degil: limit_req uyarisi URETILMEZ, yalniz baglanti uyarisi.
     expect(
       limitUyarilari(
         { ...W, baglantilar: [2, 4, 150], tavan_rps: 5000 },
-        { limitReq: 500, limitConn: 100 },
-      ),
+        { limitReq: 500, limitConn: 100 }
+      )
     ).toEqual([
-      'Seçilen en çok bağlantı (150) hedefin ölçülmüş limit_conn değerini (100) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.',
+      'Seçilen en çok bağlantı (150) hedefin ölçülmüş limit_conn değerini (100) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.'
     ]);
     expect(limitUyarilari({ ...W, tavan_rps: 5000 }, { limitReq: 0.5 })).toEqual([]);
-    for (const y of [500, 0.5, 100 / 60, 1.25, 2999.95])
+    for (const y of [500, 0.5, 100 / 60, 1.25, 2999.95]) {
       expect(limitMetni(y)).toBe(sunucuDogrula.limitMetni(y));
+    }
   });
 
   it('YO2e YÜK DOYDU: adım normalleşir (yukCpuBosta / yukDoydu); p95 en iyi / en kötü ve hız grubu p95 ortalamasına girmez; eski satır null', () => {
@@ -213,7 +215,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       p95: number,
       nedenler: string[],
       ham: Record<string, unknown> = {},
-      gecerlilik = 'DOYMA',
+      gecerlilik = 'DOYMA'
     ) =>
       adimNormalle({
         tur,
@@ -224,10 +226,10 @@ describe('Yük Testi — saf yardımcılar', () => {
         gecerlilik,
         p95,
         nedenler,
-        ham,
+        ham
       });
     const d = a('R9_K_yeni_br_1000_r1', 2, ['doyma:yuk_cpu_bosta_%12.5(<%20)'], {
-      yuk_cpu_bosta: 12.5,
+      yuk_cpu_bosta: 12.5
     });
     const g = a('R9_K_yeni_br_1000_r2', 9, [], { yuk_cpu_bosta: 60 }, 'GECERLI');
     const eski = a('R9_K_yeni_br_1000_r3', 5, ['doyma:dropped=3']);
@@ -237,13 +239,13 @@ describe('Yük Testi — saf yardımcılar', () => {
       g.yukCpuBosta,
       g.yukDoydu,
       eski.yukCpuBosta,
-      eski.yukDoydu,
+      eski.yukDoydu
     ]).toEqual([12.5, true, 60, false, null, false]);
     const o = sonucOzetiHesapla([d, g, eski]);
     expect([o.p95EnIyi, o.p95EnKotu, o.yukDoyduAdim]).toEqual([
       { deger: 5, tur: 'R9_K_yeni_br_1000_r3' },
       { deger: 9, tur: 'R9_K_yeni_br_1000_r2' },
-      1,
+      1
     ]);
     const [grup] = hizGrupla([d, g]);
     expect([grup.p95, grup.nGecerli, grup.durum]).toEqual([9, 2, 'DOYMA']);
@@ -266,7 +268,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       '%12,5',
       '%64,2',
       '%0,0',
-      '%100,0',
+      '%100,0'
     ]);
     expect([null, undefined, Number.NaN].map(yukCpuMetni)).toEqual(['—', '—', '—']);
     // Sunucu nedeni (analiz.doymaNedenleri) ile ayni sayi: 'doyma:yuk_cpu_bosta_%19.9(<%20)' -> ekran %19,9.
@@ -277,29 +279,29 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(yukCpuHucre({ yukCpuBosta: 30, yukCpuOlculemedi: false })).toBe('%30,0');
     const a = (x: Partial<NlAdim>) => ({
       ...adimNormalle({ tur: 'R1_K_yeni_br_100_r1', gecerlilik: 'GECERLI' }),
-      ...x,
+      ...x
     });
     expect(yukCpuKolonuVar([a({})])).toBe(false);
     expect(yukCpuKolonuVar([a({}), a({ yukCpuOlculemedi: true })])).toBe(true);
     expect(
       adimNormalle({ tur: 'R1_K_yeni_br_100_r1', ham: { yuk_cpu_olculemedi: true } })
-        .yukCpuOlculemedi,
+        .yukCpuOlculemedi
     ).toBe(true);
     expect(
-      adimNormalle({ tur: 'R1_K_yeni_br_100_r1', yukCpuOlculemedi: true }).yukCpuOlculemedi,
+      adimNormalle({ tur: 'R1_K_yeni_br_100_r1', yukCpuOlculemedi: true }).yukCpuOlculemedi
     ).toBe(true);
     expect(adimNormalle({ tur: 'R1_K_yeni_br_100_r1', ham: {} }).yukCpuOlculemedi).toBe(false);
     // B2: yalniz yuk makinesi doymus adim (hedef tarafi doyma yok).
     expect(
-      yukDoymaYalniz(a({ gecerlilik: 'DOYMA', nedenler: ['doyma:yuk_cpu_bosta_%10.0(<%20)'] })),
+      yukDoymaYalniz(a({ gecerlilik: 'DOYMA', nedenler: ['doyma:yuk_cpu_bosta_%10.0(<%20)'] }))
     ).toBe(true);
     expect(
       yukDoymaYalniz(
         a({
           gecerlilik: 'DOYMA',
-          nedenler: ['doyma:dropped=3', 'doyma:yuk_cpu_bosta_%10.0(<%20)'],
-        }),
-      ),
+          nedenler: ['doyma:dropped=3', 'doyma:yuk_cpu_bosta_%10.0(<%20)']
+        })
+      )
     ).toBe(false);
     expect(yukDoymaYalniz(a({ gecerlilik: 'GECERLI', nedenler: [] }))).toBe(false);
   });
@@ -310,32 +312,32 @@ describe('Yük Testi — saf yardımcılar', () => {
       yukm_tw_reuse: 2,
       yukm_tcp_ts: 1,
       yukm_nproc: 8,
-      yukm_mem_kb: 4 * 1024 * 1024,
+      yukm_mem_kb: 4 * 1024 * 1024
     };
     const o = onKontrolNormalle(ozet);
     for (const p of [
       { ...P, hizlar: [1000, 5000], maxvu: 1000 },
       { ...P, hizlar: [5000], kip: 'ka' as const },
       { ...P, hizlar: [400] },
-      { ...W, tavan_rps: 5000 },
+      { ...W, tavan_rps: 5000 }
     ]) {
       expect(yukMakinesiUyarilari(o, p, p.motor)).toEqual(
-        sunucuDogrula.yukMakinesiUyarilari(ozet, p),
+        sunucuDogrula.yukMakinesiUyarilari(ozet, p)
       );
     }
     expect(yukMakinesiUyarilari(o, { ...P, hizlar: [5000] }, 'k6')[0]).toMatch(
-      /saniyede yaklaşık 470 yeni bağlantıya yeter; seçilen hız \(5000\/sn\) bunu aşıyor/,
+      /saniyede yaklaşık 470 yeni bağlantıya yeter; seçilen hız \(5000\/sn\) bunu aşıyor/
     );
     expect(
-      yukMakinesiUyarilari(onKontrolNormalle({ yollar_toplam: 1 }), { ...P, hizlar: [5000] }, 'k6'),
+      yukMakinesiUyarilari(onKontrolNormalle({ yollar_toplam: 1 }), { ...P, hizlar: [5000] }, 'k6')
     ).toEqual([]);
     // B5: wrk'de port uyarisi YOK (tavan 5000 gercek hiz degil).
     expect(
       yukMakinesiUyarilari(
         onKontrolNormalle({ ...ozet, yukm_port_sayisi: 60 }),
         { ...W, tavan_rps: 5000 },
-        'wrk',
-      ),
+        'wrk'
+      )
     ).toEqual([]);
   });
 
@@ -345,7 +347,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       { hizSiniri: 0, vuSiniri: 0 },
       { hizSiniri: 0, vuSiniri: null },
       { hizSiniri: null, vuSiniri: undefined },
-      { hizSiniri: 1, vuSiniri: 0 },
+      { hizSiniri: 1, vuSiniri: 0 }
     ]) {
       const s = hedefSinirlari(S, h);
       expect(s).toMatchObject({ maxHiz: 5000, maxVu: 1000, maxBaglanti: 199 });
@@ -378,7 +380,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       log_format_ua: 'false',
       yollar_toplam: 10,
       yollar_200: 9,
-      sikistirma: { statik: 2 },
+      sikistirma: { statik: 2 }
     });
     const temel = { durum: 'DONE', onKontrol: o } as Pick<NlKosuAyrinti, 'durum' | 'onKontrol'>;
     const istemci = onKontrolDegerlendir(temel);
@@ -386,16 +388,16 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(istemci.uyarilar.length).toBe(4);
     const sunucu = onKontrolDegerlendir({
       ...temel,
-      sunucuDegerlendirmesi: { engeller: [], uyarilar: ['1/10 yol 200 dönmedi'] },
+      sunucuDegerlendirmesi: { engeller: [], uyarilar: ['1/10 yol 200 dönmedi'] }
     });
     expect(sunucu.uyarilar).toEqual(['1/10 yol 200 dönmedi']);
     const engel = onKontrolDegerlendir({
       ...temel,
-      sunucuDegerlendirmesi: { engeller: ['k6 yük makinesinde bulunamadı'], uyarilar: [] },
+      sunucuDegerlendirmesi: { engeller: ['k6 yük makinesinde bulunamadı'], uyarilar: [] }
     });
     expect(engel.engeller).toEqual(['K6 yük makinesinde bulunamadı']);
     expect(
-      onKontrolDegerlendir({ ...temel, isDurumu: 'FAIL', isHatasi: 'assert' }).engeller[0],
+      onKontrolDegerlendir({ ...temel, isDurumu: 'FAIL', isHatasi: 'assert' }).engeller[0]
     ).toMatch(/FAIL: assert/);
     expect(onKontrolDegerlendir({ durum: 'FAILED', onKontrol: null }).engeller.length).toBe(1);
     expect(onKontrolDegerlendir({ durum: 'RUNNING', onKontrol: null }).engeller).toEqual([]);
@@ -408,16 +410,16 @@ describe('Yük Testi — saf yardımcılar', () => {
         k6_var: true,
         master_sayisi: 2,
         yollar_toplam: 1,
-        yollar_200: 1,
-      }),
+        yollar_200: 1
+      })
     });
     expect(m2.engeller.join()).toMatch(/2 nginx master/);
     expect(m2.uyarilar.join()).not.toMatch(/master/);
     expect(
       onKontrolDegerlendir({
         ...temel,
-        onKontrol: onKontrolNormalle({ ip_yerel: false, server_name_var: true, k6_var: true }),
-      }).engeller[0],
+        onKontrol: onKontrolNormalle({ ip_yerel: false, server_name_var: true, k6_var: true })
+      }).engeller[0]
     ).toMatch(/yerel değil/);
   });
 
@@ -429,26 +431,26 @@ describe('Yük Testi — saf yardımcılar', () => {
       master_sayisi: 1,
       log_dizini_okunur: false,
       yollar_toplam: 1,
-      yollar_200: 1,
+      yollar_200: 1
     });
     // Playbook engeli FAIL ile biter: set_stats hata metni (isHatasi) gosterilir, genel metin degil.
     const f = onKontrolDegerlendir({
       durum: 'FAILED',
       onKontrol: o,
       isDurumu: 'FAIL',
-      isHatasi: 'log dizini /web_log okunamiyor',
+      isHatasi: 'log dizini /web_log okunamiyor'
     });
     expect(f.engeller[0]).toBe('Ön kontrol başarısız: log dizini /web_log okunamiyor');
     expect(f.engeller.some((e) => /^Log dizini \/web_log okunamıyor/.test(e))).toBe(true);
     expect(f.uyarilar.join()).not.toMatch(/Log dizini/);
     // Neden yoksa eski genel metin.
     expect(onKontrolDegerlendir({ durum: 'CANCELED', onKontrol: null }).engeller).toEqual([
-      'Ön kontrol durduruldu — iş çıktısına bakın, düzeltip yeniden çalıştırın.',
+      'Ön kontrol durduruldu — iş çıktısına bakın, düzeltip yeniden çalıştırın.'
     ]);
     // DONE ama log dizini okunamiyor (sunucu degerlendirmesi yok: istemci kurali) -> engel.
     const d = onKontrolDegerlendir({ durum: 'DONE', onKontrol: o });
     expect(d.engeller).toEqual([
-      'Log dizini /web_log okunamıyor — sunucu tarafı istek sayısı ve süreleri ölçülemez.',
+      'Log dizini /web_log okunamıyor — sunucu tarafı istek sayısı ve süreleri ölçülemez.'
     ]);
     expect(d.uyarilar).toEqual([]);
   });
@@ -459,11 +461,11 @@ describe('Yük Testi — saf yardımcılar', () => {
       onKontrolKalanMs(
         { finishedAt: '2000-01-01T00:00:00Z', onKontrolYasSn: 60 },
         simdi,
-        simdi - 5000,
-      ),
+        simdi - 5000
+      )
     ).toBe(ON_KONTROL_OMRU_MS - 60000 - 5000);
     expect(onKontrolKalanMs({ finishedAt: new Date(simdi - 60000).toISOString() }, simdi)).toBe(
-      ON_KONTROL_OMRU_MS - 60000,
+      ON_KONTROL_OMRU_MS - 60000
     );
     expect(onKontrolKalanMs({ finishedAt: null }, simdi)).toBeNull();
   });
@@ -476,15 +478,15 @@ describe('Yük Testi — saf yardımcılar', () => {
         kip: 'yeni',
         ae: 'br',
         hiz: 250,
-        ...o,
+        ...o
       });
     const g = hizGrupla(
       [
         a({ deneme: 1, gecerlilik: 'GECERLI', p95: 10, cpuMsIstek: 2 }),
         a({ deneme: 2, gecerlilik: 'DOYMA', p95: 20, cpuMsIstek: 8 }),
-        a({ deneme: 3, gecerlilik: 'GECERSIZ', p95: 1000, cpuMsIstek: 100 }),
+        a({ deneme: 3, gecerlilik: 'GECERSIZ', p95: 1000, cpuMsIstek: 100 })
       ],
-      4,
+      4
     );
     expect(g).toHaveLength(1);
     expect(g[0]).toMatchObject({
@@ -493,18 +495,18 @@ describe('Yük Testi — saf yardımcılar', () => {
       nGecerli: 2,
       p95: 15,
       cpuMsIstek: 2,
-      durum: 'KISMI',
+      durum: 'KISMI'
     });
     expect(g[0].kapasiteRps).toBeCloseTo((4 * 1000 * 0.8) / 2);
     const doyma = hizGrupla([
       a({ gecerlilik: 'GECERLI', p95: 1 }),
-      a({ gecerlilik: 'DOYMA', p95: 3 }),
+      a({ gecerlilik: 'DOYMA', p95: 3 })
     ]);
     expect(doyma[0].durum).toBe('DOYMA');
     expect(hizGrupla([a({ gecerlilik: 'HATALI', p95: 1 })])[0]).toMatchObject({
       durum: 'GECERSIZ',
       p95: null,
-      cpuMsIstek: null,
+      cpuMsIstek: null
     });
   });
 
@@ -516,7 +518,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       ttfb_p95: '12.5',
       n_429: 0,
       cpuMsIstek: null,
-      nedenler: '["429(3)","df>=65"]',
+      nedenler: '["429(3)","df>=65"]'
     });
     expect(d.hiz).toBe(250);
     expect(d.p95).toBeNull();
@@ -527,14 +529,14 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(d.nedenler).toEqual(['429(3)', 'df>=65']);
     expect(adimNormalle({ tur: 'y', nedenler: ['a'], n429: 2 }).n429).toBe(2);
     const o = onKontrolNormalle(
-      '{"ip_yerel":"False","web_log_df":"","yollar_200":"5","ilk_hatalar":[{"yol":"/a","status":404}]}',
+      '{"ip_yerel":"False","web_log_df":"","yollar_200":"5","ilk_hatalar":[{"yol":"/a","status":404}]}'
     );
     expect(o).toMatchObject({
       ipYerel: false,
       webLogDf: null,
       yollar200: 5,
       k6Var: null,
-      ilkHatalar: [{ yol: '/a', status: '404' }],
+      ilkHatalar: [{ yol: '/a', status: '404' }]
     });
     expect(onKontrolNormalle(null)).toBeNull();
     expect(onKontrolNormalle({})).toBeNull();
@@ -548,8 +550,8 @@ describe('Yük Testi — saf yardımcılar', () => {
       ham: {
         tekrar: 9,
         uyarilar: ['diger_trafik_%50', 'saat_farki~12s(sunucu-istemci)'],
-        pencere_kaynak: 'istemci_saati',
-      },
+        pencere_kaynak: 'istemci_saati'
+      }
     });
     expect(r2.tekrar).toBe(2);
     expect(r2.uyarilar).toEqual(['diger_trafik_%50', 'saat_farki~12s(sunucu-istemci)']);
@@ -557,13 +559,13 @@ describe('Yük Testi — saf yardımcılar', () => {
     // Sonek yoksa ham.tekrar; ham JSON metni olarak da gelebilir.
     const ham = adimNormalle({
       tur: 'eski_tur',
-      ham: '{"tekrar":3,"uyarilar":[],"pencere_kaynak":"log"}',
+      ham: '{"tekrar":3,"uyarilar":[],"pencere_kaynak":"log"}'
     });
     expect(ham).toMatchObject({ tekrar: 3, uyarilar: [], pencereKaynak: 'log' });
     expect(adimNormalle({ tur: 'x' })).toMatchObject({
       tekrar: null,
       uyarilar: [],
-      pencereKaynak: null,
+      pencereKaynak: null
     });
     expect(adimEtiketi({ tekrar: 2, deneme: 1 })).toBe('2. tekrar');
     expect(adimEtiketi({ tekrar: 2, deneme: 3 })).toBe('2. tekrar · deneme 3');
@@ -575,14 +577,14 @@ describe('Yük Testi — saf yardımcılar', () => {
       a('R1_K_yeni_br_100_r10', 100),
       a('R1_K_yeni_br_100_r2', 100, 2),
       a('R1_K_yeni_br_100_r2', 100),
-      a('R1_K_yeni_br_250_r1', 250),
+      a('R1_K_yeni_br_250_r1', 250)
     ]);
     expect(sirali.map((x) => `${x.hiz}/${adimEtiketi(x)}`)).toEqual([
       '100/2. tekrar',
       '100/2. tekrar · deneme 2',
       '100/10. tekrar',
       '250/1. tekrar',
-      '250/2. tekrar',
+      '250/2. tekrar'
     ]);
   });
 
@@ -593,17 +595,17 @@ describe('Yük Testi — saf yardımcılar', () => {
       'R4_K_yeni_br_100_r1: diger_trafik_%12',
       'R4_K_yeni_br_250_r2: saat_farki',
       '… ve 3 adım uyarısı daha',
-      'log_baska_adim_satiri:12',
+      'log_baska_adim_satiri:12'
     ]);
     expect(genel).toEqual([
       'arka_plan_yok:R4_orngxt33(kosu_disi_bosluk_bulunamadi)',
       'kayit:R4_orngxt33:disk_%70',
-      'log_baska_adim_satiri:12',
+      'log_baska_adim_satiri:12'
     ]);
     expect(adim).toEqual([
       'R4_K_yeni_br_100_r1: diger_trafik_%12',
       'R4_K_yeni_br_250_r2: saat_farki',
-      '… ve 3 adım uyarısı daha',
+      '… ve 3 adım uyarısı daha'
     ]);
   });
 
@@ -612,14 +614,14 @@ describe('Yük Testi — saf yardımcılar', () => {
       kosuNormalle({
         id: 7,
         durdurIsi: { awxServerId: 3, awxJobId: 912 },
-        sonuclandirmaDenemesi: 2,
-      }),
+        sonuclandirmaDenemesi: 2
+      })
     ).toMatchObject({ durdurIsi: { awxServerId: 3, awxJobId: 912 }, sonuclandirmaDenemesi: 2 });
     expect(
-      kosuNormalle({ id: 7, durdurIsi: { jobId: '913', awxServerId: '1' } }).durdurIsi,
+      kosuNormalle({ id: 7, durdurIsi: { jobId: '913', awxServerId: '1' } }).durdurIsi
     ).toEqual({ awxServerId: 1, awxJobId: 913 });
     expect(
-      kosuNormalle({ id: 7, durdurIsi: { awxServerId: 3, awxJobId: null } }).durdurIsi,
+      kosuNormalle({ id: 7, durdurIsi: { awxServerId: 3, awxJobId: null } }).durdurIsi
     ).toBeNull();
     expect(kosuNormalle({ id: 7, durdurIsi: null }).durdurIsi).toBeNull();
     expect(kosuNormalle({ id: 7 })).toMatchObject({ durdurIsi: null, sonuclandirmaDenemesi: 0 });
@@ -631,29 +633,31 @@ describe('Yük Testi — saf yardımcılar', () => {
   it('YO9 OKUNAMADI: "Portal yeniden okumayı dener" vaadi yok; düğme koşulları; durdur hata metni sunucu kalıbında', () => {
     expect(GECERLILIK.OKUNAMADI.aciklama).toBe(OKUNAMADI_ACIKLAMASI);
     expect(OKUNAMADI_ACIKLAMASI).toBe(
-      'Portal sonucu 3 kez okumayı denedi ve okuyamadı. İş çıktısındaki /sw kopyalama adımını ve SHA256SUMS\'ı kontrol edip "Sonucu yeniden oku" ile tekrar deneyin.',
+      'Portal sonucu 3 kez okumayı denedi ve okuyamadı. İş çıktısındaki /sw kopyalama adımını ve SHA256SUMS\'ı kontrol edip "Sonucu yeniden oku" ile tekrar deneyin.'
     );
-    for (const g of Object.values(GECERLILIK))
+    for (const g of Object.values(GECERLILIK)) {
       expect(g.aciklama).not.toMatch(/yeniden okumayı dener/);
+    }
     expect(yenidenOkunabilir({ islem: 'kosu', durum: 'OKUNAMADI', gecerlilik: null })).toBe(true);
     expect(yenidenOkunabilir({ islem: 'kosu', durum: 'FAILED', gecerlilik: 'OKUNAMADI' })).toBe(
-      true,
+      true
     );
     expect(yenidenOkunabilir({ islem: 'kosu', durum: 'DONE', gecerlilik: 'GECERLI' })).toBe(false);
     expect(yenidenOkunabilir({ islem: 'on_kontrol', durum: 'OKUNAMADI', gecerlilik: null })).toBe(
-      false,
+      false
     );
     expect(kalanSurecDurdurulabilir({ islem: 'kosu', durum: 'CANCELED' })).toBe(true);
-    for (const durum of ['FAILED', 'DONE', 'OKUNAMADI', 'RUNNING'] as const)
+    for (const durum of ['FAILED', 'DONE', 'OKUNAMADI', 'RUNNING'] as const) {
       expect(kalanSurecDurdurulabilir({ islem: 'kosu', durum })).toBe(false);
+    }
     expect(kalanSurecDurdurulabilir({ islem: 'on_kontrol', durum: 'CANCELED' })).toBe(false);
     expect(
-      durdurBaslatilamadiMetni({ iptal: { canceled: true }, durdurHatasi: 'AWX HTTP 503' }),
+      durdurBaslatilamadiMetni({ iptal: { canceled: true }, durdurHatasi: 'AWX HTTP 503' })
     ).toBe(
-      "AWX işi iptal edildi, ancak durdurma işi başlatılamadı: AWX HTTP 503. Uzaktaki k6 / kaydedici sürüyor olabilir; Durdur'u yeniden deneyin. Kilitler koşunun süre sınırına kadar tutulur.",
+      "AWX işi iptal edildi, ancak durdurma işi başlatılamadı: AWX HTTP 503. Uzaktaki k6 / kaydedici sürüyor olabilir; Durdur'u yeniden deneyin. Kilitler koşunun süre sınırına kadar tutulur."
     );
     expect(durdurBaslatilamadiMetni({ iptal: null, durdurHatasi: null })).toMatch(
-      /^AWX işi iptal edilemedi, ancak durdurma işi başlatılamadı: sunucu durdurma işini bildirmedi\./,
+      /^AWX işi iptal edilemedi, ancak durdurma işi başlatılamadı: sunucu durdurma işini bildirmedi\./
     );
   });
 
@@ -661,26 +665,26 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(butceSn(W)).toBe(60 + 3 * 2 * (30 + 120 + 30 + 20) + 120);
     // wrk kaydinda hizlar YOK; alan hic yoksa 0 adim (cokmez).
     expect(() =>
-      butceSn({ motor: 'wrk', tekrar: 2, isinma: 30, sure: 120, bosluk: 30, bosta: 60 }),
+      butceSn({ motor: 'wrk', tekrar: 2, isinma: 30, sure: 120, bosluk: 30, bosta: 60 })
     ).not.toThrow();
     expect(butceSn({ motor: 'wrk', tekrar: 2, isinma: 30, sure: 120, bosluk: 30, bosta: 60 })).toBe(
-      180,
+      180
     );
     // wrk'de kalmis bir hizlar alani adim sayisina girmez; eski (motor'suz) p k6 sayilir.
     expect(butceSn({ ...W, hizlar: [1] })).toBe(butceSn(W));
     expect(
-      butceSn({ hizlar: [100, 250], tekrar: 1, isinma: 30, sure: 120, bosluk: 30, bosta: 60 }),
+      butceSn({ hizlar: [100, 250], tekrar: 1, isinma: 30, sure: 120, bosluk: 30, bosta: 60 })
     ).toBe(60 + 2 * 200 + 120);
     expect(adimDegerleri(W)).toEqual({ motor: 'wrk', degerler: [2, 4, 8], birim: 'bağlantı' });
     expect(adimDegerleri({ hizlar: [100, 250] })).toEqual({
       motor: 'k6',
       degerler: [100, 250],
-      birim: 'istek/sn',
+      birim: 'istek/sn'
     });
     expect(adimDegerleri({ motor: 'wrk' })).toEqual({
       motor: 'wrk',
       degerler: [],
-      birim: 'bağlantı',
+      birim: 'bağlantı'
     });
     expect(adimDegerleri(null)).toEqual({ motor: 'k6', degerler: [], birim: 'istek/sn' });
     expect(motorOf({ motor: 'WRK' })).toBe('k6');
@@ -705,11 +709,11 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(b([2, 4], 0).is_parcacigi).toBe('İş parçacığı 1–16 olmalı.');
     expect(b([32, 64], 17).is_parcacigi).toBe('İş parçacığı 1–16 olmalı.');
     expect(b([2, 4, 8], 4).is_parcacigi).toBe(
-      'İş parçacığı en küçük bağlantı sayısından büyük olamaz.',
+      'İş parçacığı en küçük bağlantı sayısından büyük olamaz.'
     );
     // N % T != 0: wrk baglantilari c / t tam bolmesiyle dagitir (sozlesme K3).
     expect(b([3, 6, 9], 2).is_parcacigi).toBe(
-      'Her bağlantı sayısı iş parçacığı sayısına tam bölünmeli.',
+      'Her bağlantı sayısı iş parçacığı sayısına tam bölünmeli.'
     );
     expect(b([3, 6, 9], 3)).toEqual({});
     // Baglantilar zaten hataliysa iliski kurali ikinci hata yazmaz.
@@ -720,34 +724,34 @@ describe('Yük Testi — saf yardımcılar', () => {
     // K2: hedefin limit_conn'u (vuSiniri) baglantiyi DARALTMAZ (uyari); serbest hedefte en cok 50.
     expect(
       parametreHatalari({ ...W, baglantilar: [2, 4, 128] }, hedefSinirlari(S, { vuSiniri: 99 }))
-        .baglantilar,
+        .baglantilar
     ).toBeUndefined();
     expect(
       parametreHatalari({ ...W, baglantilar: [2, 52] }, hedefSinirlari(S, null, SERBEST))
-        .baglantilar,
+        .baglantilar
     ).toBe('Her bağlantı 1–50 olmalı.');
     // B3: olculmus "sifir" (hizSiniri / vuSiniri 0) artik sinir degil: wrk'de de form hatasi yok (sunucu 409 vermez).
     expect(parametreHatalari(W, hedefSinirlari(S, { hizSiniri: 0 })).baglantilar).toBeUndefined();
     expect(parametreHatalari(W, hedefSinirlari(S, { vuSiniri: 0 })).baglantilar).toBeUndefined();
     // Butce asimi wrk metniyle.
     expect(
-      parametreHatalari({ ...W, baglantilar: [2, 4, 8, 16, 32], tekrar: 3, sure: 300 }, S).butce,
+      parametreHatalari({ ...W, baglantilar: [2, 4, 8, 16, 32], tekrar: 3, sure: 300 }, S).butce
     ).toMatch(/üst sınır 45 dk\. Bağlantı kademesi, tekrar ya da süreyi azaltın\.$/);
     // k6 serbest: hiz <= 200, VU <= 50 (sunucudaki "serbest hedef tavanı" eki sunucu metninde).
     expect(
-      parametreHatalari({ ...P, hizlar: [50, 201] }, hedefSinirlari(S, null, SERBEST)).hizlar,
+      parametreHatalari({ ...P, hizlar: [50, 201] }, hedefSinirlari(S, null, SERBEST)).hizlar
     ).toBe('Her hız 1–200 istek/sn olmalı.');
     expect(
       parametreHatalari(
         { ...P, hizlar: [50, 100, 200], maxvu: 51 },
-        hedefSinirlari(S, null, SERBEST),
-      ).maxvu,
+        hedefSinirlari(S, null, SERBEST)
+      ).maxvu
     ).toBe('10–50');
     expect(
       parametreHatalari(
         { ...P, hizlar: [50, 100, 200], maxvu: 50 },
-        hedefSinirlari(S, null, SERBEST),
-      ),
+        hedefSinirlari(S, null, SERBEST)
+      )
     ).toEqual({});
   });
 
@@ -763,7 +767,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       wrk_surum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer',
       wrk_sha256: 'c'.repeat(64),
       yollar_toplam: 3,
-      yollar_200: 3,
+      yollar_200: 3
     });
     expect(o).toMatchObject({
       ipYerel: null,
@@ -774,20 +778,20 @@ describe('Yük Testi — saf yardımcılar', () => {
       wrkVar: true,
       wrkCalisiyor: true,
       wrkSurum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer',
-      wrkSha256: 'c'.repeat(64),
+      wrkSha256: 'c'.repeat(64)
     });
     expect(
       onKontrolNormalle({
         ipYukMakinesinde: true,
         wrkVar: false,
         wrkCalisiyor: 'false',
-        serbestAg: '',
-      }),
+        serbestAg: ''
+      })
     ).toMatchObject({
       ipYukMakinesinde: true,
       wrkVar: false,
       wrkCalisiyor: false,
-      serbestAg: null,
+      serbestAg: null
     });
     expect(onKontrolNormalle({ ip_yerel: true, k6_var: true })).toMatchObject({
       ipYukMakinesinde: null,
@@ -795,7 +799,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       wrkVar: null,
       wrkCalisiyor: null,
       wrkSurum: null,
-      wrkSha256: null,
+      wrkSha256: null
     });
   });
 
@@ -809,13 +813,13 @@ describe('Yük Testi — saf yardımcılar', () => {
       log_dizini_okunur: true,
       log_format_ua: true,
       yollar_toplam: 3,
-      yollar_200: 3,
+      yollar_200: 3
     };
     const d = (
       ok: Record<string, unknown>,
       ek: Partial<
         Pick<NlKosuAyrinti, 'hedefTuru' | 'motor' | 'parametreler' | 'sunucuDegerlendirmesi'>
-      > = {},
+      > = {}
     ) => onKontrolDegerlendir({ durum: 'DONE', onKontrol: onKontrolNormalle(ok), ...ek });
     expect(d(temel)).toEqual({ engeller: [], uyarilar: [], bilgiler: [] });
     // D7: olculmedi (null) da yok (false) da UYARI; engel DEGIL; uyari listesinin basinda.
@@ -831,28 +835,28 @@ describe('Yük Testi — saf yardımcılar', () => {
       k6_var: null,
       wrk_var: false,
       wrk_calisiyor: true,
-      wrk_surum: 'wrk  [epoll] Copyright (C) 2012 Will Glozer',
+      wrk_surum: 'wrk  [epoll] Copyright (C) 2012 Will Glozer'
     };
     const w1 = d(wrk, { motor: 'wrk' });
     expect(w1.engeller).toEqual([
-      'Yük sunucusunda wrk çalışıyor ama sürümü okunamadı ya da 4 altında (wrk  [epoll] Copyright (C) 2012 Will Glozer); araç setini yeniden hazırlayın (Yük Testi › Araçlar).',
+      'Yük sunucusunda wrk çalışıyor ama sürümü okunamadı ya da 4 altında (wrk  [epoll] Copyright (C) 2012 Will Glozer); araç setini yeniden hazırlayın (Yük Testi › Araçlar).'
     ]);
     expect(w1.uyarilar).toEqual([WRK_UYARISI]);
     expect(d({ ...wrk, wrk_calisiyor: false, wrk_surum: null }, { motor: 'wrk' }).engeller).toEqual(
-      ['Yük sunucusunda wrk bulunamadı ya da çalıştırılamıyor.'],
+      ['Yük sunucusunda wrk bulunamadı ya da çalıştırılamıyor.']
     );
     const w3 = d(
       {
         ...wrk,
         wrk_var: true,
         wrk_surum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer',
-        wrk_sha256: 'd'.repeat(64),
+        wrk_sha256: 'd'.repeat(64)
       },
-      { motor: 'wrk' },
+      { motor: 'wrk' }
     );
     expect(w3.engeller).toEqual([]);
     expect(w3.bilgiler).toContain(
-      `wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer · sha256 ${'d'.repeat(12)}…`,
+      `wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer · sha256 ${'d'.repeat(12)}…`
     );
     // Motor satirda yoksa kanonik parametreden; k6'da wrk alani aranmaz, k6 engeli eskisi.
     expect(d(wrk, { parametreler: W }).engeller[0]).toMatch(/^Yük sunucusunda wrk çalışıyor/);
@@ -869,37 +873,38 @@ describe('Yük Testi — saf yardımcılar', () => {
       serbest_ag: '10.20.30.0/24',
       k6_var: true,
       yollar_toplam: 3,
-      yollar_200: 3,
+      yollar_200: 3
     };
     const s1 = d(sb, SERBEST);
     expect(s1.engeller).toEqual([]);
     expect(s1.uyarilar).toEqual([SERBEST_UYARISI]);
     expect(s1.bilgiler).toContain(SERBEST_ON_KONTROL_BILGISI);
-    for (const v of [true, null])
+    for (const v of [true, null]) {
       expect(d({ ...sb, ip_yuk_makinesinde: v }, SERBEST).engeller).toEqual([
-        'Hedef IP yük sunucusunda yerel ya da ölçülemedi — istek gönderilmedi.',
+        'Hedef IP yük sunucusunda yerel ya da ölçülemedi — istek gönderilmedi.'
       ]);
+    }
     expect(
-      d({ ...sb, k6_var: null, wrk_var: true }, { hedefTuru: 'serbest', motor: 'wrk' }).uyarilar,
+      d({ ...sb, k6_var: null, wrk_var: true }, { hedefTuru: 'serbest', motor: 'wrk' }).uyarilar
     ).toEqual([SERBEST_UYARISI, WRK_UYARISI]);
     // Sunucu listesi varsa O (plan uyarilari dahil); yerel kural eklenmez.
     expect(
       d(
         { ...temel, server_name_var: false },
-        { sunucuDegerlendirmesi: { engeller: [], uyarilar: ['host başlığı listede yok'] } },
-      ).uyarilar,
+        { sunucuDegerlendirmesi: { engeller: [], uyarilar: ['host başlığı listede yok'] } }
+      ).uyarilar
     ).toEqual(['Host başlığı listede yok']);
     // Sunucu metni cumle basinda buyuk harfle; arac adi "wrk" ile baslayan metin aynen (sozlesme metni).
     expect(
       d(temel, {
         sunucuDegerlendirmesi: {
           engeller: ['wrk yük makinesinde bulunamadı ya da çalıştırılamıyor'],
-          uyarilar: [WRK_UYARISI],
-        },
-      }),
+          uyarilar: [WRK_UYARISI]
+        }
+      })
     ).toMatchObject({
       engeller: ['wrk yük makinesinde bulunamadı ya da çalıştırılamıyor'],
-      uyarilar: [WRK_UYARISI],
+      uyarilar: [WRK_UYARISI]
     });
   });
 
@@ -917,15 +922,15 @@ describe('Yük Testi — saf yardımcılar', () => {
         bosta: 60,
         maxvu: 50,
         kip: 'ka',
-        ae: 'br',
-      },
+        ae: 'br'
+      }
     });
     expect(eski).toMatchObject({
       hedefTuru: 'sunucu',
       motor: 'k6',
       hedefHost: 'ORNGXT10',
       serbestAg: null,
-      planUyarilari: [],
+      planUyarilari: []
     });
     const w = kosuNormalle({
       id: 4,
@@ -935,7 +940,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       serbestAg: '10.20.30.0/24',
       planUyarilari: ['Host başlığı (a.example) son nginx taramasında ...'],
       parametreler:
-        '{"motor":"wrk","baglantilar":[2,4],"is_parcacigi":2,"tavan_rps":200,"tekrar":1,"isinma":30,"sure":120,"bosluk":30,"bosta":60,"kip":"ka","ae":"br","sni":false}',
+        '{"motor":"wrk","baglantilar":[2,4],"is_parcacigi":2,"tavan_rps":200,"tekrar":1,"isinma":30,"sure":120,"bosluk":30,"bosta":60,"kip":"ka","ae":"br","sni":false}'
     });
     expect(w).toMatchObject({
       hedefTuru: 'serbest',
@@ -943,7 +948,7 @@ describe('Yük Testi — saf yardımcılar', () => {
       hedefHost: null,
       hedefIp: '10.20.30.40',
       serbestAg: '10.20.30.0/24',
-      planUyarilari: ['Host başlığı (a.example) son nginx taramasında ...'],
+      planUyarilari: ['Host başlığı (a.example) son nginx taramasında ...']
     });
     expect(kosuNormalle({ id: 5, parametreler: { motor: 'wrk' } }).motor).toBe('wrk');
     expect(kosuNormalle({ id: 5, motor: 'wrk', parametreler: null }).motor).toBe('wrk');
@@ -952,27 +957,27 @@ describe('Yük Testi — saf yardımcılar', () => {
         id: 6,
         hedef_turu: 'serbest',
         motor: 'bilinmeyen',
-        plan_uyarilari: '["a","b"]',
-      }),
+        plan_uyarilari: '["a","b"]'
+      })
     ).toMatchObject({ hedefTuru: 'serbest', motor: 'k6', planUyarilari: ['a', 'b'] });
     // wrk kaydinda hizlar yok: adim degerleri ve butce baglantilardan.
     expect(adimDegerleri(w.parametreler)).toEqual({
       motor: 'wrk',
       degerler: [2, 4],
-      birim: 'bağlantı',
+      birim: 'bağlantı'
     });
     expect(butceSn(w.parametreler!)).toBe(60 + 2 * 1 * 200 + 120);
     // 424 durdur_baslatilamadi yedek metni: k6 + sunucu BIREBIR eskisi; serbestte kaydedici yok; arac adi motorla.
     const r = { iptal: null, durdurHatasi: 'x' };
     expect(durdurBaslatilamadiMetni(r)).toContain('Uzaktaki k6 / kaydedici sürüyor olabilir;');
     expect(durdurBaslatilamadiMetni(r, { hedefTuru: 'sunucu', motor: 'wrk' })).toContain(
-      'Uzaktaki wrk / kaydedici sürüyor olabilir;',
+      'Uzaktaki wrk / kaydedici sürüyor olabilir;'
     );
     expect(durdurBaslatilamadiMetni(r, { hedefTuru: 'serbest', motor: 'wrk' })).toContain(
-      'Uzaktaki wrk sürüyor olabilir;',
+      'Uzaktaki wrk sürüyor olabilir;'
     );
     expect(durdurBaslatilamadiMetni(r, { hedefTuru: 'serbest', motor: 'k6' })).toContain(
-      'Uzaktaki k6 sürüyor olabilir;',
+      'Uzaktaki k6 sürüyor olabilir;'
     );
   });
 
@@ -980,19 +985,19 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(hedefSinirlari(S, null, SERBEST)).toMatchObject({
       maxHiz: 200,
       maxVu: 50,
-      maxBaglanti: 50,
+      maxBaglanti: 50
     });
     // Serbest tavanlari DEGISMEZ (K1); olculmus deger serbestte de daraltmaz (K2; serbestte olcum zaten verilmez).
     expect(hedefSinirlari(S, { hizSiniri: 120, vuSiniri: 30 }, SERBEST)).toMatchObject({
       maxHiz: 200,
       maxVu: 50,
-      maxBaglanti: 50,
+      maxBaglanti: 50
     });
     // Sunucu: limit_conn (vuSiniri) VU'yu ve wrk baglantisini DARALTMAZ (K2).
     expect(hedefSinirlari(S, { hizSiniri: 270, vuSiniri: 99 })).toMatchObject({
       maxHiz: 5000,
       maxVu: 1000,
-      maxBaglanti: 199,
+      maxBaglanti: 199
     });
     expect(hedefSinirlari(S, null)).toMatchObject({ maxHiz: 5000, maxVu: 1000, maxBaglanti: 199 });
     // Tur 3 alanlari olmayan (eski sunucu) sinir nesnesi sozlesme sabitleriyle tamamlanir.
@@ -1003,19 +1008,19 @@ describe('Yük Testi — saf yardımcılar', () => {
       sureMax: 300,
       isinmaMax: 60,
       maxVu: 199,
-      maxButceSn: 2700,
+      maxButceSn: 2700
     } as NlSinirlar;
     expect(hedefSinirlari(eskiS, null, SERBEST)).toMatchObject({
       maxHiz: 200,
       maxVu: 50,
       maxBaglanti: 50,
       maxIsParcacigi: 16,
-      maxBaglantiSayisi: 5,
+      maxBaglantiSayisi: 5
     });
     expect(hedeflerNormalle({ ok: true, sinirlar: eskiS, varsayilan: P }).sinirlar).toMatchObject({
       maxBaglanti: 199,
       serbestTavanRps: 200,
-      serbestMaxBaglanti: 50,
+      serbestMaxBaglanti: 50
     });
     // Tavan (sozlesme 3; K2): sunucu hedefinde HER ZAMAN maxTavanRps (5000; eski sunucu: maxHiz), serbest 200.
     expect(tavanRps(S, null, 'sunucu')).toBe(5000);
@@ -1037,32 +1042,33 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(baglantiBeklemesiMs(199, 5000)).toBe(40);
     expect(baglantiBeklemesiMs(2, 0)).toBeNull();
     expect(ipGecerli('10.20.30.40')).toBe(true);
-    for (const kotu of ['10.20.30', '010.1.1.1', '10.20.30.256', ' 10.1.1.1', '10.1.1.1/24'])
+    for (const kotu of ['10.20.30', '010.1.1.1', '10.20.30.256', ' 10.1.1.1', '10.1.1.1/24']) {
       expect(ipGecerli(kotu)).toBe(false);
+    }
   });
 
   it('YO19 sözleşme 11 metinleri: yeni neden eşlemeleri ve onay_metni; hedef etiketi', () => {
     expect(nedenMetni('ip_belirsiz')).toBe(
-      'IP birden çok sunucuya ait — hedef sunucuyu listeden seçin',
+      'IP birden çok sunucuya ait — hedef sunucuyu listeden seçin'
     );
     expect(nedenMetni('ip_sahibi_cozulemedi')).toBe(
-      'IP’nin sahibi envanterde çözülemedi — yük testi yapılmaz',
+      'IP’nin sahibi envanterde çözülemedi — yük testi yapılmaz'
     );
     expect(nedenMetni('serbest_kapali')).toBe(
-      'envanterde olmayan IP’ye yük testi kapalı (NGINX_LOADTEST_SERBEST_AGLAR tanımlı değil)',
+      'envanterde olmayan IP’ye yük testi kapalı (NGINX_LOADTEST_SERBEST_AGLAR tanımlı değil)'
     );
     expect(nedenMetni('ip_izinli_agda_degil')).toBe(
-      'IP izinli ağların (NGINX_LOADTEST_SERBEST_AGLAR) dışında',
+      'IP izinli ağların (NGINX_LOADTEST_SERBEST_AGLAR) dışında'
     );
     expect(nedenMetni('ip_yasakli_agda')).toBe(
-      'IP yasaklı bir ağda (NGINX_LOADTEST_SERBEST_YASAK)',
+      'IP yasaklı bir ağda (NGINX_LOADTEST_SERBEST_YASAK)'
     );
     expect(nedenMetni('ip_yasak_listesi_gecersiz')).toBe(
-      'yasak listesi (NGINX_LOADTEST_SERBEST_YASAK) okunamadı — yük testi kapalı',
+      'yasak listesi (NGINX_LOADTEST_SERBEST_YASAK) okunamadı — yük testi kapalı'
     );
     expect(nedenMetni('host_uretim')).toBe('Host başlığı yalnız üretim sunucularında tanımlı');
     expect(nedenMetni('envanter_bayat')).toBe(
-      'envanter / tarama bayat — yükleyici işlerini kontrol edin',
+      'envanter / tarama bayat — yükleyici işlerini kontrol edin'
     );
     expect(nedenMetni('onay_metni')).toBe('yazılan ad / IP hedefle aynı değil');
     expect(hedefEtiketi({ hedefHost: null, hedefIp: '10.20.30.40' })).toBe('10.20.30.40');
@@ -1071,20 +1077,18 @@ describe('Yük Testi — saf yardımcılar', () => {
 
   it('YO20 (WR2) wrk uyarısı: tavan ORTALAMA hızı sınırlar, istekler kümelenebilir, burst’ü küçük / burst’süz yolda 429 -> DUR; “aşamaz” demez', () => {
     expect(
-      WRK_UYARISI.startsWith(
-        'wrk kapalı döngüdür: her bağlantı yanıtı alınca yeni istek gönderir.',
-      ),
+      WRK_UYARISI.startsWith('wrk kapalı döngüdür: her bağlantı yanıtı alınca yeni istek gönderir.')
     ).toBe(true);
     expect(WRK_UYARISI).toMatch(
-      /toplam hız ORTALAMADA koşunun tavanını \(sunucu hedefinde en çok 5000; serbest hedefte 200 istek\/sn\) aşmaz;/,
+      /toplam hız ORTALAMADA koşunun tavanını \(sunucu hedefinde en çok 5000; serbest hedefte 200 istek\/sn\) aşmaz;/
     );
     expect(WRK_UYARISI).toBe(sunucuDogrula.WRK_UYARISI);
     expect(WRK_UYARISI).not.toMatch(/aşamaz/);
     expect(WRK_UYARISI).toContain(
-      'bağlantılar birlikte başlar, ilk istekler rastgele yayılır ama istekler kümelenebilir.',
+      'bağlantılar birlikte başlar, ilk istekler rastgele yayılır ama istekler kümelenebilir.'
     );
     expect(WRK_UYARISI).toContain(
-      "limit_req burst'ü bağlantı sayısından küçük ya da burst'süz yollarda 429 alınır ve koşu durur; böyle yollarda k6 kullanın ya da bağlantı sayısını düşük tutun.",
+      "limit_req burst'ü bağlantı sayısından küçük ya da burst'süz yollarda 429 alınır ve koşu durur; böyle yollarda k6 kullanın ya da bağlantı sayısını düşük tutun."
     );
     // Sozlesme 4.3 kalibi: "wrk kapalı döngüdür: … wrk sonuçları k6 sonuçlarıyla karşılaştırılmaz."
     expect(WRK_UYARISI.endsWith('wrk sonuçları k6 sonuçlarıyla karşılaştırılmaz.')).toBe(true);
@@ -1096,31 +1100,31 @@ describe('Yük Testi — saf yardımcılar', () => {
         durum: 'DONE',
         hedefTuru: 'serbest',
         onKontrol: onKontrolNormalle(ok),
-        sunucuDegerlendirmesi: { engeller: [], uyarilar: [] },
+        sunucuDegerlendirmesi: { engeller: [], uyarilar: [] }
       });
     const sb = {
       ip_yuk_makinesinde: false,
       serbest_ag: '10.20.30.0/24',
       k6_var: true,
-      sikistirma: { statik: 0, dinamik: 0, sikistirmasiz: 0 },
+      sikistirma: { statik: 0, dinamik: 0, sikistirmasiz: 0 }
     };
     expect(
       d({ ...sb, yollar_toplam: 0, yollar_200: 0 }).bilgiler.some((b) =>
-        b.startsWith('Sıkıştırma:'),
-      ),
+        b.startsWith('Sıkıştırma:')
+      )
     ).toBe(false);
     expect(
       d({ ...sb, yollar_toplam: null, yollar_200: null }).bilgiler.some((b) =>
-        b.startsWith('Sıkıştırma:'),
-      ),
+        b.startsWith('Sıkıştırma:')
+      )
     ).toBe(false);
     expect(
       d({
         ...sb,
         yollar_toplam: 3,
         yollar_200: 3,
-        sikistirma: { statik: 0, dinamik: 3, sikistirmasiz: 0 },
-      }).bilgiler,
+        sikistirma: { statik: 0, dinamik: 3, sikistirmasiz: 0 }
+      }).bilgiler
     ).toContain('Sıkıştırma: statik 0, dinamik 3, sıkıştırmasız 0');
   });
 });
@@ -1132,22 +1136,22 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
   const jsonYanit = (govde: unknown, status = 200) =>
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' }
     });
 
   it('YO10 koşu listesi süzgeci + sayfalama sorgusu, dahaVar yalnız true; yeniden-oku POST ucu', async () => {
     const f = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
-      jsonYanit({ ok: true, kosular: [{ id: 5 }], dahaVar: true }),
+      jsonYanit({ ok: true, kosular: [{ id: 5 }], dahaVar: true })
     );
     vi.stubGlobal('fetch', f);
     const r = await nginxLoadtestApi.kosular({
       islem: 'kosu',
       durum: 'DONE',
       limit: 200,
-      onceki: 41,
+      onceki: 41
     });
     expect(f.mock.calls[0][0]).toBe(
-      '/api/nginx-loadtest/kosular?islem=kosu&durum=DONE&onceki=41&limit=200',
+      '/api/nginx-loadtest/kosular?islem=kosu&durum=DONE&onceki=41&limit=200'
     );
     expect(r).toMatchObject({ ok: true, kosular: [{ id: 5 }], dahaVar: true });
     f.mockImplementation(async () => jsonYanit({ ok: true, kosular: [], dahaVar: 'true' }));
@@ -1158,10 +1162,10 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
         {
           ok: false,
           code: 'yeniden_okunamaz',
-          message: 'Yalnız sonucu okunamamış koşular yeniden okunabilir.',
+          message: 'Yalnız sonucu okunamamış koşular yeniden okunabilir.'
         },
-        409,
-      ),
+        409
+      )
     );
     const y = await nginxLoadtestApi.yenidenOku(17);
     expect(f.mock.calls[2][0]).toBe('/api/nginx-loadtest/kosular/17/yeniden-oku');
@@ -1176,37 +1180,37 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
         dahaVar: false,
         kosular: [
           { id: 9, hedefHost: '', hedefIp: '10.20.30.40', hedefTuru: 'serbest', motor: 'wrk' },
-          { id: 8, hedefHost: 'ORNGXT10', hedefIp: '10.1.2.3' },
-        ],
-      }),
+          { id: 8, hedefHost: 'ORNGXT10', hedefIp: '10.1.2.3' }
+        ]
+      })
     );
     vi.stubGlobal('fetch', f);
     const r = await nginxLoadtestApi.kosular({
       ip: '10.20.30.40',
       hedefTuru: 'serbest',
       motor: 'wrk',
-      limit: 50,
+      limit: 50
     });
     expect(f.mock.calls[0][0]).toBe(
-      '/api/nginx-loadtest/kosular?ip=10.20.30.40&hedefTuru=serbest&motor=wrk&limit=50',
+      '/api/nginx-loadtest/kosular?ip=10.20.30.40&hedefTuru=serbest&motor=wrk&limit=50'
     );
     expect(r.kosular[0]).toMatchObject({
       id: 9,
       hedefHost: null,
       hedefIp: '10.20.30.40',
       hedefTuru: 'serbest',
-      motor: 'wrk',
+      motor: 'wrk'
     });
     expect(r.kosular[1]).toMatchObject({
       id: 8,
       hedefHost: 'ORNGXT10',
       hedefTuru: 'sunucu',
-      motor: 'k6',
+      motor: 'k6'
     });
     expect(r.kosular.map(hedefEtiketi)).toEqual(['10.20.30.40', 'ORNGXT10']);
     await nginxLoadtestApi.kosular({ hedef: 'ORNGXT10', islem: 'kosu', motor: 'k6' });
     expect(f.mock.calls[1][0]).toBe(
-      '/api/nginx-loadtest/kosular?islem=kosu&hedef=ORNGXT10&motor=k6',
+      '/api/nginx-loadtest/kosular?islem=kosu&hedef=ORNGXT10&motor=k6'
     );
   });
 
@@ -1227,15 +1231,15 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
         uygun: true,
         neden: null,
         kod: null,
-        kaynaklar: ['dbo.nginx_inventory', 'tarama'],
-      }),
+        kaynaklar: ['dbo.nginx_inventory', 'tarama']
+      })
     );
     const s = await nginxLoadtestApi.ipSinifi('10.1.2.5', {
       yukHost: 'ORNGXT34',
-      hedefHost: 'ORNGXT10',
+      hedefHost: 'ORNGXT10'
     });
     expect(f.mock.calls[0][0]).toBe(
-      '/api/nginx-loadtest/ip-sinifi?ip=10.1.2.5&yukHost=ORNGXT34&hedefHost=ORNGXT10',
+      '/api/nginx-loadtest/ip-sinifi?ip=10.1.2.5&yukHost=ORNGXT34&hedefHost=ORNGXT10'
     );
     expect(s).toEqual({
       ok: true,
@@ -1257,7 +1261,7 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
       ipler: [],
       nginxEnvanter: null,
       urunler: [],
-      nginxSon: null,
+      nginxSon: null
     });
     f.mockResolvedValueOnce(
       jsonYanit({
@@ -1266,18 +1270,18 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
         ip: '10.20.30.40',
         host: null,
         ag: '10.20.30.0/24',
-        digerSahipler: [{ host: 'ORAPPT01', env: 'TEST' }, { env: 'TEST' }],
-      }),
+        digerSahipler: [{ host: 'ORAPPT01', env: 'TEST' }, { env: 'TEST' }]
+      })
     );
     expect(
-      await nginxLoadtestApi.ipSinifi('10.20.30.40', { yukHost: null, hedefHost: null }),
+      await nginxLoadtestApi.ipSinifi('10.20.30.40', { yukHost: null, hedefHost: null })
     ).toEqual({
       ok: true,
       tur: 'serbest',
       ip: '10.20.30.40',
       host: null,
       ag: '10.20.30.0/24',
-      digerSahipler: [{ host: 'ORAPPT01', env: 'TEST' }],
+      digerSahipler: [{ host: 'ORAPPT01', env: 'TEST' }]
     });
     expect(f.mock.calls[1][0]).toBe('/api/nginx-loadtest/ip-sinifi?ip=10.20.30.40');
     f.mockResolvedValueOnce(
@@ -1287,10 +1291,10 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
           code: 'ip_belirsiz',
           message:
             '10.1.2.5 birden çok nginx sunucusunda tanımlı (ORNGXT10, ORNGXT11); hedef sunucuyu listeden seçin.',
-          sahipler: [{ host: 'ORNGXT10', env: 'TEST', nginx: true, kaynaklar: ['tarama'] }],
+          sahipler: [{ host: 'ORNGXT10', env: 'TEST', nginx: true, kaynaklar: ['tarama'] }]
         },
-        409,
-      ),
+        409
+      )
     );
     const ret = await nginxLoadtestApi.ipSinifi('10.1.2.5', { yukHost: 'ORNGXT34' });
     expect(f.mock.calls[2][0]).toBe('/api/nginx-loadtest/ip-sinifi?ip=10.1.2.5&yukHost=ORNGXT34');
@@ -1298,23 +1302,23 @@ describe('Yük Testi — API istemcisi (fetch)', () => {
       ok: false,
       code: 'ip_belirsiz',
       _httpStatus: 409,
-      sahipler: [{ host: 'ORNGXT10' }],
+      sahipler: [{ host: 'ORNGXT10' }]
     });
     f.mockResolvedValueOnce(
       jsonYanit(
         { ok: false, code: 'envanter_bayat', message: 'Serbest hedef için envanter bayat: ...' },
-        424,
-      ),
+        424
+      )
     );
     expect(await nginxLoadtestApi.ipSinifi('10.20.30.41')).toMatchObject({
       ok: false,
       code: 'envanter_bayat',
-      _httpStatus: 424,
+      _httpStatus: 424
     });
     f.mockResolvedValueOnce(jsonYanit({ ok: true, tur: 'bilinmeyen', ip: '10.20.30.42' }));
     expect(await nginxLoadtestApi.ipSinifi('10.20.30.42')).toMatchObject({
       ok: false,
-      code: 'beklenmeyen',
+      code: 'beklenmeyen'
     });
   });
 });
@@ -1330,11 +1334,11 @@ describe('Tur 4 — araç kopyası (2026-11-02)', () => {
     log_dizini_okunur: true,
     log_format_ua: true,
     yollar_toplam: 3,
-    yollar_200: 3,
+    yollar_200: 3
   };
   const d = (
     ok: Record<string, unknown>,
-    ek: Partial<Pick<NlKosuAyrinti, 'motor' | 'aracId' | 'sunucuDegerlendirmesi'>> = {},
+    ek: Partial<Pick<NlKosuAyrinti, 'motor' | 'aracId' | 'sunucuDegerlendirmesi'>> = {}
   ) => onKontrolDegerlendir({ durum: 'DONE', onKontrol: onKontrolNormalle(ok), ...ek });
 
   it('YT45o aracli satırda doğrulanmamış kopya engel (motor engelinden önce); eski satırda kural yok; glibc bilgi satırı', () => {
@@ -1346,45 +1350,45 @@ describe('Tur 4 — araç kopyası (2026-11-02)', () => {
         {
           ...temel,
           arac_dogrulandi: false,
-          arac_hata: 'sha256 farkli (beklenen aaaa..., bulunan bbbb...)',
+          arac_hata: 'sha256 farkli (beklenen aaaa..., bulunan bbbb...)'
         },
-        { aracId: null },
-      ).engeller,
+        { aracId: null }
+      ).engeller
     ).toEqual([]);
     // Aracli: olculmedi (alan yok) / false + hata / dogrulandi.
     expect(d(temel, { aracId: 5 }).engeller).toEqual([
-      'Yük aracı kopyası doğrulanamadı: ölçülemedi.',
+      'Yük aracı kopyası doğrulanamadı: ölçülemedi.'
     ]);
     expect(
       d(
         {
           ...temel,
           arac_dogrulandi: false,
-          arac_hata: 'sha256 farkli (beklenen aaaa..., bulunan bbbb...)',
+          arac_hata: 'sha256 farkli (beklenen aaaa..., bulunan bbbb...)'
         },
-        { aracId: 5 },
-      ).engeller,
+        { aracId: 5 }
+      ).engeller
     ).toEqual([
-      'Yük aracı kopyası doğrulanamadı: sha256 farkli (beklenen aaaa..., bulunan bbbb...).',
+      'Yük aracı kopyası doğrulanamadı: sha256 farkli (beklenen aaaa..., bulunan bbbb...).'
     ]);
     expect(
       d(
         { ...temel, arac_dogrulandi: 'True', arac_sha256: 'c'.repeat(64), arac_glibc: '2.28' },
-        { aracId: 5 },
-      ),
+        { aracId: 5 }
+      )
     ).toEqual({
       engeller: [],
       uyarilar: [],
-      bilgiler: ['k6 k6 v0.49.0', 'yük sunucusu glibc 2.28'],
+      bilgiler: ['k6 k6 v0.49.0', 'yük sunucusu glibc 2.28']
     });
     // Motor engeli arac engelinden SONRA.
     expect(d({ ...temel, k6_var: false }, { aracId: 5 }).engeller).toEqual([
       'Yük aracı kopyası doğrulanamadı: ölçülemedi.',
-      'Yük sunucusunda k6 bulunamadı.',
+      'Yük sunucusunda k6 bulunamadı.'
     ]);
     // Sunucu degerlendirmesi varsa o esas (istemci arac kuralini eklemez).
     expect(
-      d(temel, { aracId: 5, sunucuDegerlendirmesi: { engeller: [], uyarilar: [] } }).engeller,
+      d(temel, { aracId: 5, sunucuDegerlendirmesi: { engeller: [], uyarilar: [] } }).engeller
     ).toEqual([]);
   });
 
@@ -1392,8 +1396,9 @@ describe('Tur 4 — araç kopyası (2026-11-02)', () => {
     expect(glibcRhel8Ustu('2.34')).toBe(true);
     expect(glibcRhel8Ustu('2.29')).toBe(true);
     expect(glibcRhel8Ustu('3.0')).toBe(true);
-    for (const g of ['2.28', '2.17', '2.9', '', null, undefined, '-', 'x'])
+    for (const g of ['2.28', '2.17', '2.9', '', null, undefined, '-', 'x']) {
       expect(glibcRhel8Ustu(g)).toBe(false);
+    }
     expect(shaKisa('a'.repeat(64))).toBe(`${'a'.repeat(16)}…`);
     expect(shaKisa(null)).toBe('—');
   });

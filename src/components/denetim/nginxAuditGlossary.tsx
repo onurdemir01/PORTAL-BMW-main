@@ -30,7 +30,7 @@ export const AUDIT_TERMS: AuditTerm[] = [
         Sayılar kısmi olabilir.
       </>
     ),
-    action: 'Hata mesajındaki dosya/satırı düzeltin, nginx -t ile doğrulayın.',
+    action: 'Hata mesajındaki dosya/satırı düzeltin, nginx -t ile doğrulayın.'
   },
   {
     term: 'Tanımsız',
@@ -44,7 +44,7 @@ export const AUDIT_TERMS: AuditTerm[] = [
         <b>hiç başlamaz</b> — sunucudaki <i>bütün</i> siteler etkilenir.
       </>
     ),
-    action: 'Eksik upstream bloğunu ekleyin ya da proxy_pass hedefini düzeltin.',
+    action: 'Eksik upstream bloğunu ekleyin ya da proxy_pass hedefini düzeltin.'
   },
   {
     term: 'Atlayan',
@@ -59,7 +59,7 @@ export const AUDIT_TERMS: AuditTerm[] = [
         <Code>zone</Code> devre dışıdır.
       </>
     ),
-    action: 'Bir upstream bloğu tanımlayıp proxy_pass’i ona yönlendirin.',
+    action: 'Bir upstream bloğu tanımlayıp proxy_pass’i ona yönlendirin.'
   },
   {
     term: 'resolve yok',
@@ -73,7 +73,7 @@ export const AUDIT_TERMS: AuditTerm[] = [
         global <Code>resolver</Code> şarttır.
       </>
     ),
-    action: 'server … resolve; + zone … ; ekleyin (bmw_defaults.conf resolver tanımlıyor).',
+    action: 'server … resolve; + zone … ; ekleyin (bmw_defaults.conf resolver tanımlıyor).'
   },
   {
     term: 'Kullanılmayan upstream',
@@ -86,7 +86,7 @@ export const AUDIT_TERMS: AuditTerm[] = [
         kalıntısıdır ve <Code>resolve</Code> taşıyorsa boşuna DNS sorgusu üretir.
       </>
     ),
-    action: 'Temizlik adayı — kaldırılabilir.',
+    action: 'Temizlik adayı — kaldırılabilir.'
   },
   {
     term: 'Ayar sapması',
@@ -109,7 +109,7 @@ export const AUDIT_TERMS: AuditTerm[] = [
         </div>
       </>
     ),
-    action: 'Değeri referansa çekin ya da farkın gerekçesini kayıt altına alın.',
+    action: 'Değeri referansa çekin ya da farkın gerekçesini kayıt altına alın.'
   },
   {
     term: 'Dosya uyumu',
@@ -121,15 +121,15 @@ export const AUDIT_TERMS: AuditTerm[] = [
         <Code>nginx.conf</Code>, <Code>bmw_defaults.conf</Code>, <Code>proxy_settings.conf</Code>,{' '}
         <Code>rate_limits.conf</Code>, <Code>log_format.conf</Code>, <Code>mime.types</Code>,{' '}
         <Code>html/gt-error-page.html</Code>. Sunucudaki kopya referansla <b>birebir aynı olmalı</b>
-        . Değilse fark <b>direktif bazında</b> gösterilir: <b>eksik</b> (referansta var, sunucuda
-        yok), <b>değişmiş</b> (değer farklı), <b>fazla</b> (sunucuda var, referansta yok).
-        Karşılaştırma boşluk ve yorum duyarsızdır. &quot;Ayar sapması&quot; ile farkı: o,{' '}
+        <span>. Değilse fark</span> <b>direktif bazında</b> gösterilir: <b>eksik</b> (referansta
+        var, sunucuda yok), <b>değişmiş</b> (değer farklı), <b>fazla</b> (sunucuda var, referansta
+        yok). Karşılaştırma boşluk ve yorum duyarsızdır. &quot;Ayar sapması&quot; ile farkı: o,{' '}
         <i>nginx&apos;in gördüğü</i> etkin değere bakar; bu, <i>diskteki dosyanın</i> referansla
         aynı olup olmadığına.
       </>
     ),
-    action: 'Farklı dosyayı referansla değiştirin (nginx_installation yeniden koşulabilir).',
-  },
+    action: 'Farklı dosyayı referansla değiştirin (nginx_installation yeniden koşulabilir).'
+  }
 ];
 
 // Renkler tema token'larindan (index.css uyumluluk katmani opacity ekli siniflari
@@ -138,14 +138,14 @@ const TONE_STYLE: Record<AuditTerm['tone'], { border: string; bg: string; dot: s
   danger: {
     border: 'var(--status-danger)',
     bg: 'var(--status-danger-bg)',
-    dot: 'var(--status-danger)',
+    dot: 'var(--status-danger)'
   },
   warning: {
     border: 'var(--status-warning)',
     bg: 'var(--status-warning-bg)',
-    dot: 'var(--status-warning)',
+    dot: 'var(--status-warning)'
   },
-  info: { border: 'var(--border-subtle)', bg: 'var(--bg-elevated)', dot: 'var(--text-muted)' },
+  info: { border: 'var(--border-subtle)', bg: 'var(--bg-elevated)', dot: 'var(--text-muted)' }
 };
 
 /** Terim ipucu: sütun başlıklarında title= olarak kullanılır. */
@@ -204,22 +204,26 @@ export function AuditGlossary({ defaultOpen = false }: { defaultOpen?: boolean }
  */
 export function ReferenceValuesPanel({
   items,
-  defaultOpen = false,
+  defaultOpen = false
 }: {
   items: { directive: string; context: string; value: string }[];
   defaultOpen?: boolean;
 }) {
-  if (!items || items.length === 0) return null;
+  if (!items || items.length === 0) {
+    return null;
+  }
   const byCtx = new Map<string, typeof items>();
   for (const it of items) {
     const k = it.context || 'http';
-    if (!byCtx.has(k)) byCtx.set(k, []);
+    if (!byCtx.has(k)) {
+      byCtx.set(k, []);
+    }
     byCtx.get(k)!.push(it);
   }
   const order = ['main', 'events', 'http', 'global'];
   const ctxs = [...byCtx.keys()].sort(
     (a, b) =>
-      ((order.indexOf(a) + 100) % 100) - ((order.indexOf(b) + 100) % 100) || a.localeCompare(b),
+      ((order.indexOf(a) + 100) % 100) - ((order.indexOf(b) + 100) % 100) || a.localeCompare(b)
   );
   return (
     <details

@@ -32,7 +32,7 @@ function ocpTohumu(env = process.env) {
     TERMINAL_HOST_MAP: nesne(t.terminalSunuculari),
     VAULT_KEYS: Array.isArray(t.vaultAnahtarlari) ? t.vaultAnahtarlari : [],
     DEFAULT_OCP_USERNAME: typeof t.varsayilanKullanici === 'string' ? t.varsayilanKullanici : '',
-    hata,
+    hata
   };
 }
 

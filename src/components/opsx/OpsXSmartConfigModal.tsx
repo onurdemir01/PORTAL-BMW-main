@@ -33,18 +33,18 @@ import {
   opsxApi,
   type OpsxSmartPlatform,
   type OpsxSmartPlatformConfig,
-  type OpsxSmartConfigResponse,
+  type OpsxSmartConfigResponse
 } from '@/api/opsxApi';
 import {
   buildMetadataTemplate,
   SmartFieldsTable,
-  type SmartField,
+  type SmartField
 } from '@/components/self_service/smartMetadata';
 
 const PLATFORMLAR: { key: OpsxSmartPlatform; label: string; aciklama: string }[] = [
   { key: 'legacy', label: 'Legacy (JBoss)', aciklama: 'JBoss restart / stop / start' },
   { key: 'was', label: 'WAS (WebSphere)', aciklama: 'WAS JVM restart / stop / start' },
-  { key: 'openshift', label: 'OpenShift', aciklama: 'Uygulama restart / pod silme' },
+  { key: 'openshift', label: 'OpenShift', aciklama: 'Uygulama restart / pod silme' }
 ];
 
 // ONIZLEME ICIN ORNEK {{opsx.*}} DEGERLERI (2026-10-08). Gercek talepte bunlari sunucu
@@ -56,13 +56,13 @@ const OPSX_ORNEK: Record<OpsxSmartPlatform, Record<string, string>> = {
     uretimSebebi: 'ortam: Production',
     talepEden: 'ornek.kullanici',
     uygulama: 'ORNEKUYGULAMA',
-    sunucular: 'ORJBOP18, ORJBOAP18',
+    sunucular: 'ORJBOP18, ORJBOAP18'
   },
   was: {
     islem: 'WAS restart',
     platform: 'was',
     uretimSebebi: 'ortam: Production',
-    talepEden: 'ornek.kullanici',
+    talepEden: 'ornek.kullanici'
   },
   openshift: {
     islem: 'Openshift rollout (restart)',
@@ -71,15 +71,15 @@ const OPSX_ORNEK: Record<OpsxSmartPlatform, Record<string, string>> = {
     talepEden: 'ornek.kullanici',
     ortam: 'prod',
     cluster: 'ark',
-    hedefler: 'ns-a,app-1',
-  },
+    hedefler: 'ns-a,app-1'
+  }
 };
 
 const BOS: OpsxSmartPlatformConfig = {
   enabled: true,
   flowKey: '',
   metadataFields: '',
-  integrationKeySet: false,
+  integrationKeySet: false
 };
 
 type Taslak = Record<OpsxSmartPlatform, OpsxSmartPlatformConfig & { integrationKey: string }>;
@@ -88,7 +88,7 @@ function bosTaslak(): Taslak {
   return {
     legacy: { ...BOS, integrationKey: '' },
     was: { ...BOS, integrationKey: '' },
-    openshift: { ...BOS, integrationKey: '' },
+    openshift: { ...BOS, integrationKey: '' }
   };
 }
 
@@ -122,12 +122,14 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
     setHata('');
     try {
       const r = await opsxApi.getSmartConfig();
-      if (!r.ok || !r.smart) throw new Error(r.message || 'Yapılandırma okunamadı.');
+      if (!r.ok || !r.smart) {
+        throw new Error(r.message || 'Yapılandırma okunamadı.');
+      }
       setMeta(r);
       setTaslak({
         legacy: { ...r.smart.legacy, integrationKey: '' },
         was: { ...r.smart.was, integrationKey: '' },
-        openshift: { ...r.smart.openshift, integrationKey: '' },
+        openshift: { ...r.smart.openshift, integrationKey: '' }
       });
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
@@ -137,7 +139,9 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     void yukle();
     // Pencere her acilista TEMIZ baslar: onceki oturumun alan tablosu/onizlemesi,
     // baska bir flow'a aitmis gibi yaniltici sekilde asili kalmasin.
@@ -156,13 +160,17 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
 
   async function alanlariGetir() {
     const flowKey = guncel.flowKey.trim();
-    if (!flowKey) return;
+    if (!flowKey) {
+      return;
+    }
     setAlanYukleniyor(true);
     setAlanHata((h) => ({ ...h, [aktif]: '' }));
     setAlanlar((a) => ({ ...a, [aktif]: undefined }));
     try {
       const r = await ansibleApi.smartFlowMetadata(flowKey);
-      if (!r.ok) throw new Error(r.message || 'Smart alanları okunamadı.');
+      if (!r.ok) {
+        throw new Error(r.message || 'Smart alanları okunamadı.');
+      }
       setAlanlar((a) => ({ ...a, [aktif]: r.fields || [] }));
     } catch (e) {
       setAlanHata((h) => ({ ...h, [aktif]: e instanceof Error ? e.message : String(e) }));
@@ -173,12 +181,16 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
 
   function otomatikDoldur() {
     const f = alanlar[aktif];
-    if (!f || f.length === 0) return;
+    if (!f || f.length === 0) {
+      return;
+    }
     yaz({ metadataFields: buildMetadataTemplate(f) });
   }
 
   async function onizle() {
-    if (!guncel.metadataFields.trim()) return;
+    if (!guncel.metadataFields.trim()) {
+      return;
+    }
     setOnizlemeBusy(true);
     setOnizlemeHata('');
     setOnizleme(null);
@@ -186,18 +198,24 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
       const extraVars: Record<string, unknown> = {};
       for (const satir of onizlemeVars.split('\n')) {
         const t = satir.trim();
-        if (!t || t.startsWith('#')) continue;
+        if (!t || t.startsWith('#')) {
+          continue;
+        }
         const i = t.indexOf(':');
-        if (i <= 0) continue;
+        if (i <= 0) {
+          continue;
+        }
         extraVars[t.slice(0, i).trim()] = t.slice(i + 1).trim();
       }
       const r = await ansibleApi.smartMetadataPreview({
         metadataFields: guncel.metadataFields,
         extraVars,
         templateName: `OpsX: ${PLATFORMLAR.find((p) => p.key === aktif)?.label}`,
-        opsx: OPSX_ORNEK[aktif],
+        opsx: OPSX_ORNEK[aktif]
       });
-      if (!r.ok) throw new Error(r.message || 'Önizleme yapılamadı.');
+      if (!r.ok) {
+        throw new Error(r.message || 'Önizleme yapılamadı.');
+      }
       setOnizleme(r.metadata || {});
     } catch (e) {
       setOnizlemeHata(e instanceof Error ? e.message : String(e));
@@ -216,17 +234,19 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
           flowKey: taslak[key].flowKey.trim(),
           metadataFields: taslak[key].metadataFields,
           // Bos = "degistirmedim". Sunucu mevcut degeri korur.
-          integrationKey: taslak[key].integrationKey.trim(),
+          integrationKey: taslak[key].integrationKey.trim()
         };
       }
       const r = await opsxApi.saveSmartConfig(govde);
-      if (!r.ok) throw new Error(r.message || 'Kaydedilemedi.');
+      if (!r.ok) {
+        throw new Error(r.message || 'Kaydedilemedi.');
+      }
       if (r.reddedilen && r.reddedilen.length) {
         // SESSIZ ATLAMA YOK: gecersiz desenli bir anahtar kaydedilmedi ve admin bunu
         // BILMELI, yoksa "kaydettim" sanip production'in reddedilmeye devam ettigini
         // gorur - en bastaki sorunun aynisi.
         toast.error(
-          `Kaydedilmeyen alan(lar): ${r.reddedilen.join(', ')} — izin verilen karakterler: Flow Key için harf, rakam, . _ : - ; entegrasyon anahtarı için ayrıca = + / ~ (boşluk olmaz)`,
+          `Kaydedilmeyen alan(lar): ${r.reddedilen.join(', ')} — izin verilen karakterler: Flow Key için harf, rakam, . _ : - ; entegrasyon anahtarı için ayrıca = + / ~ (boşluk olmaz)`
         );
       } else {
         toast.success('Smart onay yapılandırması kaydedildi.');
@@ -490,7 +510,7 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
                 <code className="font-mono">uygulama</code>,{' '}
                 <code className="font-mono">sunucular</code>; OpenShift'te{' '}
                 <code className="font-mono">ortam</code>, <code className="font-mono">cluster</code>
-                , <code className="font-mono">hedefler</code>.
+                <span>,</span> <code className="font-mono">hedefler</code>.
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mb-1">
                 OpsX'in gönderdiği <code className="font-mono">extraVars</code> anahtarları
@@ -503,7 +523,8 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mb-1">
                 <strong>Boş bırakılırsa</strong> sabit{' '}
-                <code className="font-mono">application</code>/
+                <code className="font-mono">application</code>
+                <span>/</span>
                 <code className="font-mono">requestedBy</code> gövdesi gönderilir ve Smart bunu
                 genellikle <strong>"400 Invalid Request"</strong> ile reddeder — yani talep hiç
                 açılmaz. <code className="font-mono">#</code> ile başlayan satırlar yok sayılır.

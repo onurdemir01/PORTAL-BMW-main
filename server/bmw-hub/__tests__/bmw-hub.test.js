@@ -28,7 +28,9 @@ let gecmisYazimlari = [];
 const simdi = () => new Date('2026-11-08T09:00:00Z');
 async function sahteQuery(sql, params = [], transactionIcinde = false) {
   DB.sorgular.push(sql);
-  if (DB.dusur && DB.dusur(sql)) throw new Error('sahte db hatasi');
+  if (DB.dusur && DB.dusur(sql)) {
+    throw new Error('sahte db hatasi');
+  }
   const s = sql.replace(/\s+/g, ' ').trim();
   if (s.startsWith('INSERT INTO bmw_hub_isler')) {
     const [id, baslik, aciklama, durum, oncelik, kategori, sahip, beklenen, son, ak, aa, ga] =
@@ -48,7 +50,7 @@ async function sahteQuery(sql, params = [], transactionIcinde = false) {
       guncelleyen_ad: ga,
       olusturma: simdi(),
       guncelleme: simdi(),
-      kapanis: s.includes('GETUTCDATE())') ? simdi() : null,
+      kapanis: s.includes('GETUTCDATE())') ? simdi() : null
     });
     return { rows: [], rowCount: 1 };
   }
@@ -61,7 +63,7 @@ async function sahteQuery(sql, params = [], transactionIcinde = false) {
       metin,
       yazan_kullanici: yk,
       yazan_ad: ya,
-      olusturma: simdi(),
+      olusturma: simdi()
     });
     gecmisYazimlari.push(transactionIcinde);
     return { rows: [], rowCount: 1 };
@@ -69,29 +71,43 @@ async function sahteQuery(sql, params = [], transactionIcinde = false) {
   if (s.includes('FROM bmw_hub_isler WHERE id') && s.startsWith('SELECT')) {
     const r = DB.isler.get(params[0]);
     const rows = r ? [{ ...r, guncelleme_sql: r.guncelleme.toISOString() }] : [];
-    if (s.includes('AS guncelleme_sql') && okumadaBekle) await okumadaBekle();
+    if (s.includes('AS guncelleme_sql') && okumadaBekle) {
+      await okumadaBekle();
+    }
     return { rows };
   }
-  if (s.includes('FROM bmw_hub_isler ORDER BY'))
+  if (s.includes('FROM bmw_hub_isler ORDER BY')) {
     return { rows: [...DB.isler.values()].map((r) => ({ ...r })) };
-  if (s.startsWith('SELECT * FROM bmw_hub_notlar'))
+  }
+  if (s.startsWith('SELECT * FROM bmw_hub_notlar')) {
     return { rows: DB.notlar.filter((n) => n.is_id === params[0]) };
+  }
   if (s.startsWith('UPDATE bmw_hub_isler SET')) {
     const cas = /AND guncelleme = CONVERT\(datetime2\(7\), \$\d+, 126\)/.test(s);
     const id = params[Number(s.match(/WHERE id = \$(\d+)/)[1]) - 1];
     const r = DB.isler.get(id);
-    if (!r) return { rows: [], rowCount: 0 };
-    if (cas && r.guncelleme.toISOString() !== params.at(-1)) return { rows: [], rowCount: 0 };
+    if (!r) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (cas && r.guncelleme.toISOString() !== params.at(-1)) {
+      return { rows: [], rowCount: 0 };
+    }
     const set = s.slice('UPDATE bmw_hub_isler SET '.length, s.lastIndexOf(' WHERE '));
     const damga = set.indexOf(', guncelleme = CASE');
-    if (damga !== -1) r.guncelleme = new Date(r.guncelleme.getTime() + 1);
+    if (damga !== -1) {
+      r.guncelleme = new Date(r.guncelleme.getTime() + 1);
+    }
     for (const parca of (damga === -1 ? set : set.slice(0, damga)).split(', ')) {
       const m = parca.match(/^(\w+) = (.+)$/);
-      if (!m) continue;
+      if (!m) {
+        continue;
+      }
       const [, kol, ifade] = m;
-      if (ifade === 'GETUTCDATE()') r[kol] = new Date('2026-11-08T10:00:00Z');
-      else if (ifade === 'NULL') r[kol] = null;
-      else {
+      if (ifade === 'GETUTCDATE()') {
+        r[kol] = new Date('2026-11-08T10:00:00Z');
+      } else if (ifade === 'NULL') {
+        r[kol] = null;
+      } else {
         const v = params[Number(ifade.slice(1)) - 1];
         r[kol] = kol === 'son_tarih' && v ? new Date(`${v}T00:00:00Z`) : v;
       }
@@ -130,13 +146,17 @@ sahte(require.resolve('../../auth/index.cjs'), {
   getRequestUser: (req) => (req.session && req.session.user) || null,
   requireAdmin: (req, res, next) => {
     const u = req.session && req.session.user;
-    if (!u) return res.status(401).json({ ok: false, error: 'oturum yok' });
-    if (u.role !== 'Admin') return res.status(403).json({ ok: false, error: 'admin gerekli' });
+    if (!u) {
+      return res.status(401).json({ ok: false, error: 'oturum yok' });
+    }
+    if (u.role !== 'Admin') {
+      return res.status(403).json({ ok: false, error: 'admin gerekli' });
+    }
     next();
-  },
+  }
 });
 sahte(require.resolve('../../auth/visibility.cjs'), {
-  requireVisiblePrefix: () => (_q, _s, n) => n(),
+  requireVisiblePrefix: () => (_q, _s, n) => n()
 });
 sahte(require.resolve('../../audit/index.cjs'), { auditMutations: () => (_q, _s, n) => n() });
 
@@ -161,7 +181,7 @@ async function istek(method, yol, body) {
     const r = await fetch(`http://127.0.0.1:${port}/api/bmw-hub${yol}`, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? JSON.stringify(body) : undefined
     });
     return { status: r.status, body: await r.json() };
   } finally {
@@ -189,7 +209,7 @@ test('BN1 tarih: iki bicim kabul, gecersiz gun reddedilir (sessizce tarihsiz kay
   const { hatalar } = K.isDogrula({ baslik: 'x', sonTarih: '31.02.2026' });
   assert.ok(
     hatalar.some((h) => h.includes('Son tarih')),
-    'gecersiz tarih hata vermedi',
+    'gecersiz tarih hata vermedi'
   );
 });
 
@@ -201,8 +221,8 @@ test('BN2 toplu ayristirici: alanlar, bos ara alan, yorum ve madde isareti, hata
       '- Birinci | Ali Veli | 20.11.2026 | yüksek | devam | DBA onayı | uzun | açıklama',
       '2. İkinci || 2026-12-01',
       'Üçüncü | | | acil-degil',
-      ' | sahip var baslik yok',
-    ].join('\n'),
+      ' | sahip var baslik yok'
+    ].join('\n')
   );
   assert.equal(r.length, 4);
   assert.deepEqual(
@@ -215,8 +235,8 @@ test('BN2 toplu ayristirici: alanlar, bos ara alan, yorum ve madde isareti, hata
       sahip: 'Ali Veli',
       beklenen: 'DBA onayı',
       kategori: 'Otomasyon',
-      sonTarih: '2026-11-20',
-    },
+      sonTarih: '2026-11-20'
+    }
   );
   assert.equal(r[0].satir, 3);
   assert.equal(r[1].deger.baslik, 'İkinci');
@@ -225,11 +245,11 @@ test('BN2 toplu ayristirici: alanlar, bos ara alan, yorum ve madde isareti, hata
   assert.equal(r[1].hatalar.length, 0);
   assert.ok(
     r[2].hatalar.some((h) => h.includes('öncelik')),
-    'taninmayan oncelik gecti',
+    'taninmayan oncelik gecti'
   );
   assert.ok(
     r[3].hatalar.some((h) => h.includes('Başlık')),
-    'basliksiz satir gecti',
+    'basliksiz satir gecti'
   );
 });
 
@@ -241,7 +261,7 @@ test('BN3 Admin disi kullanici hicbir uca ulasamaz (okuma dahil); oturumsuz 401'
     ['POST', '/isler', { baslik: 'x' }],
     ['POST', '/toplu', { metin: 'x' }],
     ['PATCH', '/isler/a', { durum: 'tamam' }],
-    ['DELETE', '/isler/a'],
+    ['DELETE', '/isler/a']
   ]) {
     const r = await istek(m, y, b);
     // nginx-red cevirici 403'u 409'a cevirir; asil kod upstreamStatus'ta
@@ -260,7 +280,7 @@ test('BN4 acan kisi oturumdan gelir; istemcinin gonderdigi acan alanlari yok say
     acanAd: 'Sahte Kisi',
     acanKullanici: 'sahte',
     sahip: 'Mehmet',
-    sonTarih: '20.11.2026',
+    sonTarih: '20.11.2026'
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.is.acanAd, 'Deneme Kisi');
@@ -278,7 +298,7 @@ test('BN5 dogrulama: bos baslik, taninmayan durum, uzun baslik kaydedilmez', asy
   assert.equal((await istek('POST', '/isler', { baslik: 'x', durum: 'bitti-mi' })).status, 400);
   assert.equal(
     (await istek('POST', '/isler', { baslik: 'x'.repeat(K.SINIR.baslik + 1) })).status,
-    400,
+    400
   );
   assert.equal(DB.isler.size, 0);
 });
@@ -330,14 +350,14 @@ test('BN9 cakisma: eski damga ile kayit 409 + bmw_cakisma; liste ozeti gecikmeyi
   const id = body.is.id;
   const r = await istek('PATCH', `/isler/${id}`, {
     baslik: 'Yeni',
-    beklenenGuncelleme: '2000-01-01T00:00:00.000Z',
+    beklenenGuncelleme: '2000-01-01T00:00:00.000Z'
   });
   assert.equal(r.status, 409);
   assert.equal(r.body.code, 'bmw_cakisma');
   assert.equal(DB.isler.get(id).baslik, 'Is', 'cakismada kayit ezildi');
   const ok = await istek('PATCH', `/isler/${id}`, {
     baslik: 'Yeni',
-    beklenenGuncelleme: body.is.guncelleme,
+    beklenenGuncelleme: body.is.guncelleme
   });
   assert.equal(ok.status, 200);
   const l = await istek('GET', '/isler');
@@ -347,7 +367,7 @@ test('BN9 cakisma: eski damga ile kayit 409 + bmw_cakisma; liste ozeti gecikmeyi
   assert.equal(
     K.gecikmisMi({ durum: 'tamam', sonTarih: '2020-01-01' }, '2026-11-08'),
     false,
-    'tamamlanan is gecikmis sayildi',
+    'tamamlanan is gecikmis sayildi'
   );
 });
 
@@ -361,17 +381,19 @@ test('BN10 ayni damgayla iki PATCH: tek yazim ve tek gecmis kaydi', { timeout: 5
   });
   let okuma = 0;
   okumadaBekle = () => {
-    if (++okuma === 2) ac();
+    if (++okuma === 2) {
+      ac();
+    }
     return bariyer;
   };
   const yanitlar = await Promise.all(
     ['Ali', 'Ayse'].map((sahip) =>
-      istek('PATCH', `/isler/${id}`, { sahip, beklenenGuncelleme: guncelleme }),
-    ),
+      istek('PATCH', `/isler/${id}`, { sahip, beklenenGuncelleme: guncelleme })
+    )
   );
   assert.deepEqual(
     yanitlar.map((r) => r.status).toSorted((a, b) => a - b),
-    [200, 409],
+    [200, 409]
   );
   const basari = yanitlar.find((r) => r.status === 200).body.is;
   const ret = yanitlar.find((r) => r.status === 409).body;
@@ -391,7 +413,7 @@ test('BN11 history yazimi duserse PATCH ve onceki history satiri geri alinir', a
   const r = await istek('PATCH', `/isler/${id}`, {
     durum: 'tamam',
     sahip: 'Ali',
-    beklenenGuncelleme: guncelleme,
+    beklenenGuncelleme: guncelleme
   });
   assert.equal(r.status, 500);
   assert.equal(notSayisi, 2);
@@ -399,6 +421,6 @@ test('BN11 history yazimi duserse PATCH ve onceki history satiri geri alinir', a
   assert.equal(DB.isler.get(id).guncelleme.toISOString(), guncelleme);
   assert.deepEqual(
     DB.notlar.map((n) => n.tur),
-    ['olusturma'],
+    ['olusturma']
   );
 });

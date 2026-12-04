@@ -59,7 +59,9 @@ const DEFAULT_API_BASE = '/api/v2';
 
 function normApiBase(value) {
   const v = String(value || '').trim();
-  if (!v) return DEFAULT_API_BASE;
+  if (!v) {
+    return DEFAULT_API_BASE;
+  }
   const withSlash = v.startsWith('/') ? v : '/' + v;
   return withSlash.replace(/(?<![/])[/]+$/, '') || DEFAULT_API_BASE;
 }
@@ -70,25 +72,36 @@ function normApiBase(value) {
  * gittigi yer tam olarak budur. Okunamazsa null.
  */
 function serverFingerprint(server) {
-  if (!server?.url) return null;
+  if (!server?.url) {
+    return null;
+  }
   let origin;
   try {
     origin = new URL(String(server.url).trim()).origin;
   } catch {
     return null;
   }
-  if (!origin || origin === 'null') return null;
+  if (!origin || origin === 'null') {
+    return null;
+  }
   return `${origin.toLowerCase()}${normApiBase(server.apiBase)}`;
 }
 
 /** Kayit bu sunucu adresine bagli mi? Degilse neden (metin) doner; bagliysa null. */
 function bindingProblem(entry, server) {
   const have = serverFingerprint(server);
-  if (!server) return "bu AWX sunucusu Portal'da artık tanımlı değil";
-  if (!have) return 'AWX sunucusunun adresi okunamadı';
-  if (!entry.bind) return "kayıtta token'ın hangi AWX adresi için girildiği yok";
-  if (entry.bind !== have)
+  if (!server) {
+    return "bu AWX sunucusu Portal'da artık tanımlı değil";
+  }
+  if (!have) {
+    return 'AWX sunucusunun adresi okunamadı';
+  }
+  if (!entry.bind) {
+    return "kayıtta token'ın hangi AWX adresi için girildiği yok";
+  }
+  if (entry.bind !== have) {
     return `token ${entry.bind} adresi için girildi, sunucu şimdi ${have} adresini gösteriyor`;
+  }
   return null;
 }
 
@@ -102,15 +115,27 @@ function mismatchMessage(entry, why) {
 // -- Redaksiyon -----------------------------------------------------------------
 function knownSecrets() {
   const out = [];
-  for (const v of _plain.values()) if (v?.token) out.push(v.token);
-  for (const t of _retired) out.push(t);
+  for (const v of _plain.values()) {
+    if (v?.token) {
+      out.push(v.token);
+    }
+  }
+  for (const t of _retired) {
+    out.push(t);
+  }
   return out;
 }
 
 function retire(token) {
-  if (!token) return;
-  if (!_retired.includes(token)) _retired.push(token);
-  if (_retired.length > RETIRED_MAX) _retired.splice(0, _retired.length - RETIRED_MAX);
+  if (!token) {
+    return;
+  }
+  if (!_retired.includes(token)) {
+    _retired.push(token);
+  }
+  if (_retired.length > RETIRED_MAX) {
+    _retired.splice(0, _retired.length - RETIRED_MAX);
+  }
 }
 
 /** Bilinen iptal token'larini (ve verilen ek degerleri) metinden maskeler. */
@@ -118,21 +143,25 @@ function redact(text, extra = []) {
   let s = String(text == null ? '' : text);
   for (const v of [...knownSecrets(), ...extra]) {
     const x = v == null ? '' : String(v);
-    if (x.length >= 6) s = s.split(x).join('***');
+    if (x.length >= 6) {
+      s = s.split(x).join('***');
+    }
   }
   return s.replace(/(Bearer\s+)[a-z0-9._~+/=-]+/gi, '$1***');
 }
 
 // -- Okuma ------------------------------------------------------------------------
 function normVerify(v) {
-  if (!v || typeof v !== 'object') return null;
+  if (!v || typeof v !== 'object') {
+    return null;
+  }
   return {
     at: str(v.at, 40) || null,
     ok: v.ok === true,
     httpStatus: Number(v.httpStatus) || null,
     result: str(v.result, 40) || (v.ok === true ? 'gecerli' : 'gecersiz'),
     message: str(v.message, 500) || null,
-    by: str(v.by, 100) || null,
+    by: str(v.by, 100) || null
   };
 }
 
@@ -146,9 +175,13 @@ function parseBlob(raw) {
       : {};
   for (const [k, v] of Object.entries(servers)) {
     const id = Number(k);
-    if (!Number.isInteger(id) || id < 0) continue;
+    if (!Number.isInteger(id) || id < 0) {
+      continue;
+    }
     // Yalniz SIFRELI deger kabul edilir: onek yoksa kayit yok sayilir (duz metin asla kullanilmaz).
-    if (!v || typeof v.tokenEnc !== 'string' || !v.tokenEnc.startsWith(ENC_PREFIX)) continue;
+    if (!v || typeof v.tokenEnc !== 'string' || !v.tokenEnc.startsWith(ENC_PREFIX)) {
+      continue;
+    }
     map.set(id, {
       tokenEnc: v.tokenEnc,
       owner: str(v.owner, 150) || null,
@@ -157,7 +190,7 @@ function parseBlob(raw) {
       bind: str(v.bind, 300) || null,
       setBy: str(v.setBy, 150) || null,
       setAt: str(v.setAt, 40) || null,
-      lastVerify: normVerify(v.lastVerify),
+      lastVerify: normVerify(v.lastVerify)
     });
   }
   return map;
@@ -165,7 +198,9 @@ function parseBlob(raw) {
 
 function serialize(map) {
   const servers = {};
-  for (const [id, e] of map) servers[String(id)] = e;
+  for (const [id, e] of map) {
+    servers[String(id)] = e;
+  }
   return JSON.stringify({ servers });
 }
 
@@ -182,13 +217,15 @@ function setEntries(map) {
   }
   for (const [id, r] of [..._runtime]) {
     const e = map.get(id);
-    if (e?.tokenEnc !== r.tokenEnc) _runtime.delete(id);
+    if (e?.tokenEnc !== r.tokenEnc) {
+      _runtime.delete(id);
+    }
   }
 }
 
 async function readFresh(db) {
   const { rows } = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-    BLOB_NAME,
+    BLOB_NAME
   ]);
   return parseBlob(rows?.[0] ? rows[0].data : null);
 }
@@ -198,8 +235,9 @@ async function readFresh(db) {
  * hata console.error + readError; hic gecerli kayit yoksa entries null (= OLCULEMEDI).
  */
 async function load(db, { fresh = false } = {}) {
-  if (!fresh && _entries && Date.now() - _cacheAt < CACHE_TTL_MS)
+  if (!fresh && _entries && Date.now() - _cacheAt < CACHE_TTL_MS) {
     return { entries: _entries, error: null };
+  }
   try {
     const m = await readFresh(db);
     setEntries(m);
@@ -211,7 +249,7 @@ async function load(db, { fresh = false } = {}) {
       `[LongJobCancelToken] iptal token kaydi okunamadi (portal_config_blobs '${BLOB_NAME}'); ` +
         (_entries ? 'son gecerli kayitla devam ediliyor' : 'hic gecerli kayit yok (olculemedi)') +
         ':',
-      _readError.message,
+      _readError.message
     );
     return { entries: _entries, error: _readError };
   }
@@ -219,9 +257,13 @@ async function load(db, { fresh = false } = {}) {
 
 function decryptFor(serverId, entry) {
   const cached = _plain.get(serverId);
-  if (cached?.enc === entry.tokenEnc) return cached.token;
+  if (cached?.enc === entry.tokenEnc) {
+    return cached.token;
+  }
   const token = cryptoMod().decryptSecretValue(entry.tokenEnc);
-  if (!token) throw new Error('bos deger');
+  if (!token) {
+    throw new Error('bos deger');
+  }
   _plain.set(serverId, { enc: entry.tokenEnc, token });
   return token;
 }
@@ -231,7 +273,7 @@ function unreadableErr(error) {
     'store_unreadable',
     "İPTAL TOKEN KAYDI OKUNAMADI (DB) — bu sunucuda iptal token'ı tanımlı mı ÖLÇÜLEMEDİ; iptal DENENMEDİ " +
       `(servis kullanıcısına düşülmez; kayıt okununca yeniden denenir): ${error ? error.message : 'okunamadı'}`,
-    { tokenStoreUnreadable: true, permanent: false },
+    { tokenStoreUnreadable: true, permanent: false }
   );
 }
 
@@ -248,9 +290,13 @@ function unreadableErr(error) {
 async function getCancelAuth(db, serverId, { server = null } = {}) {
   const id = Number(serverId);
   const { entries, error } = await load(db);
-  if (!entries) throw unreadableErr(error);
+  if (!entries) {
+    throw unreadableErr(error);
+  }
   const e = entries.get(id);
-  if (!e) return { via: 'service' };
+  if (!e) {
+    return { via: 'service' };
+  }
   const why = bindingProblem(e, server);
   if (why) {
     const message = mismatchMessage(e, why);
@@ -259,12 +305,12 @@ async function getCancelAuth(db, serverId, { server = null } = {}) {
       httpStatus: null,
       message,
       tokenEnc: e.tokenEnc,
-      reason: 'adres_degisti',
+      reason: 'adres_degisti'
     });
     throw codeErr('server_mismatch', message, {
       tokenServerMismatch: true,
       permanent: true,
-      owner: e.owner || null,
+      owner: e.owner || null
     });
   }
   let token;
@@ -280,16 +326,18 @@ async function getCancelAuth(db, serverId, { server = null } = {}) {
       httpStatus: null,
       message,
       tokenEnc: e.tokenEnc,
-      reason: 'cozulemedi',
+      reason: 'cozulemedi'
     });
     throw codeErr('undecryptable', message, {
       tokenUndecryptable: true,
       permanent: true,
-      owner: e.owner || null,
+      owner: e.owner || null
     });
   }
   const rt = _runtime.get(id);
-  if (rt?.reason === 'cozulemedi' || rt?.reason === 'adres_degisti') _runtime.delete(id);
+  if (rt?.reason === 'cozulemedi' || rt?.reason === 'adres_degisti') {
+    _runtime.delete(id);
+  }
   return { via: 'cancel_token', token, owner: e.owner, entry: { tokenEnc: e.tokenEnc } };
 }
 
@@ -299,18 +347,26 @@ async function getCancelAuth(db, serverId, { server = null } = {}) {
  */
 async function describeCancelAuth(db, serverId, { server = null } = {}) {
   const { entries, error } = await load(db);
-  if (!entries) return { state: 'unreadable', message: unreadableErr(error).message };
+  if (!entries) {
+    return { state: 'unreadable', message: unreadableErr(error).message };
+  }
   const e = entries.get(Number(serverId));
-  if (!e) return { state: 'service' };
+  if (!e) {
+    return { state: 'service' };
+  }
   const why = bindingProblem(e, server);
-  if (why) return { state: 'mismatch', owner: e.owner || null, message: mismatchMessage(e, why) };
+  if (why) {
+    return { state: 'mismatch', owner: e.owner || null, message: mismatchMessage(e, why) };
+  }
   return { state: 'token', owner: e.owner || '?' };
 }
 
 /** Sunucu basina kayit imzasi (sifreli deger; COZULMEZ, disari verilmez): degisim tespiti icin. */
 async function signatures(db) {
   const { entries } = await load(db);
-  if (!entries) return null;
+  if (!entries) {
+    return null;
+  }
   return new Map([...entries].map(([id, e]) => [id, e.tokenEnc]));
 }
 
@@ -329,12 +385,12 @@ function mutate(db, fn) {
     if (ex.rows?.length) {
       await db.query(
         `UPDATE portal_config_blobs SET data = $2, updated_at = GETUTCDATE() WHERE name = $1`,
-        [BLOB_NAME, data],
+        [BLOB_NAME, data]
       );
     } else {
       await db.query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
         BLOB_NAME,
-        data,
+        data
       ]);
     }
     setEntries(map);
@@ -343,7 +399,7 @@ function mutate(db, fn) {
   });
   _writeChain = run.then(
     () => undefined,
-    () => undefined,
+    () => undefined
   );
   return run;
 }
@@ -358,9 +414,13 @@ function encryptionReady() {
 
 /** Bicim kontrolu. Hata mesaji DEGERI ICERMEZ. */
 function validateTokenShape(token) {
-  if (typeof token !== 'string') throw codeErr(400, 'Token metin olmalı.');
+  if (typeof token !== 'string') {
+    throw codeErr(400, 'Token metin olmalı.');
+  }
   const t = token.trim();
-  if (!t) throw codeErr(400, 'Token boş olamaz.');
+  if (!t) {
+    throw codeErr(400, 'Token boş olamaz.');
+  }
   if (t.length < TOKEN_MIN_LEN || t.length > TOKEN_MAX_LEN) {
     throw codeErr(400, `Token uzunluğu ${TOKEN_MIN_LEN}-${TOKEN_MAX_LEN} karakter olmalı.`);
   }
@@ -383,16 +443,17 @@ function validateTokenShape(token) {
 async function saveToken(db, { serverId, server, token, by, verify }) {
   const id = Number(serverId);
   const bind = serverFingerprint(server);
-  if (!bind)
+  if (!bind) {
     throw codeErr(404, 'AWX sunucusunun adresi okunamadı — token kaydedilmedi.', {
-      reason: 'no_server',
+      reason: 'no_server'
     });
+  }
   if (!encryptionReady()) {
     throw codeErr(
       400,
       "ENV_OVERRIDES_ENCRYPTION_KEY tanımlı değil: iptal token'ı şifrelenmeden saklanamaz — kayıt REDDEDİLDİ " +
         "(düz metin saklanmaz). Operatör anahtarı tanımlayıp Portal'ı yeniden başlattıktan sonra tekrar deneyin.",
-      { reason: 'no_key' },
+      { reason: 'no_key' }
     );
   }
   const t = validateTokenShape(token);
@@ -405,18 +466,18 @@ async function saveToken(db, { serverId, server, token, by, verify }) {
     if (status === 401 || status === 403) {
       throw codeErr(400, `Token geçersiz (AWX ${status}) — kaydedilmedi. AWX yanıtı: ${msg}`, {
         reason: 'invalid',
-        httpStatus: status,
+        httpStatus: status
       });
     }
     throw codeErr(
       502,
       `Token doğrulanamadı (ölçülemedi; geçersiz DEMEK DEĞİL) — kaydedilmedi: ${msg}`,
-      { reason: 'unverified', httpStatus: status || null },
+      { reason: 'unverified', httpStatus: status || null }
     );
   }
   if (!who?.username) {
     throw codeErr(502, 'Token doğrulanamadı: AWX /me yanıtında kullanıcı adı yok — kaydedilmedi.', {
-      reason: 'unverified',
+      reason: 'unverified'
     });
   }
   const tokenEnc = cryptoMod().encryptSecretValue(t);
@@ -427,7 +488,7 @@ async function saveToken(db, { serverId, server, token, by, verify }) {
   ) {
     // Savunma: env-overrides'in duz-metin yedegi ya da beklenmedik bicim -> YAZMA.
     throw codeErr(500, 'Token şifrelenemedi — kayıt REDDEDİLDİ (düz metin saklanmaz).', {
-      reason: 'no_key',
+      reason: 'no_key'
     });
   }
   const now = iso();
@@ -449,8 +510,8 @@ async function saveToken(db, { serverId, server, token, by, verify }) {
         httpStatus: 200,
         result: 'gecerli',
         message: null,
-        by: str(by, 150) || null,
-      },
+        by: str(by, 150) || null
+      }
     });
   });
   _plain.set(id, { enc: tokenEnc, token: t });
@@ -458,7 +519,7 @@ async function saveToken(db, { serverId, server, token, by, verify }) {
   return {
     owner: str(who.username, 150),
     ownerIsSuperuser: who.isSuperuser === true,
-    replacedOwner,
+    replacedOwner
   };
 }
 
@@ -469,14 +530,18 @@ async function deleteToken(db, serverId) {
   let deleted = false;
   await mutate(db, (map) => {
     const prev = map.get(id);
-    if (!prev) return false;
+    if (!prev) {
+      return false;
+    }
     owner = prev.owner;
     deleted = true;
     map.delete(id);
     return true;
   });
   const p = _plain.get(id);
-  if (p) retire(p.token);
+  if (p) {
+    retire(p.token);
+  }
   _plain.delete(id);
   _runtime.delete(id);
   return { deleted, owner };
@@ -487,7 +552,9 @@ async function recordVerify(db, serverId, tokenEnc, verifyResult) {
   const id = Number(serverId);
   await mutate(db, (map) => {
     const e = map.get(id);
-    if (!e || e.tokenEnc !== tokenEnc) return false;
+    if (!e || e.tokenEnc !== tokenEnc) {
+      return false;
+    }
     e.lastVerify = normVerify(verifyResult);
     return true;
   });
@@ -501,10 +568,13 @@ async function recordVerify(db, serverId, tokenEnc, verifyResult) {
 async function verifyStored(db, serverId, { by, verify, server = null }) {
   const id = Number(serverId);
   const { entries, error } = await load(db, { fresh: true });
-  if (!entries)
+  if (!entries) {
     throw codeErr(503, `İptal token kaydı okunamadı (DB): ${error ? error.message : ''}`);
+  }
   const e = entries.get(id);
-  if (!e) throw codeErr(404, "Bu sunucu için iptal token'ı tanımlı değil.");
+  if (!e) {
+    throw codeErr(404, "Bu sunucu için iptal token'ı tanımlı değil.");
+  }
   // Adres degistiyse token YENI adrese gonderilmez (dogrulama da bir gonderimdir).
   const why = bindingProblem(e, server);
   if (why) {
@@ -514,7 +584,7 @@ async function verifyStored(db, serverId, { by, verify, server = null }) {
       httpStatus: null,
       message,
       tokenEnc: e.tokenEnc,
-      reason: 'adres_degisti',
+      reason: 'adres_degisti'
     });
     return {
       ok: false,
@@ -522,7 +592,7 @@ async function verifyStored(db, serverId, { by, verify, server = null }) {
       owner: e.owner,
       httpStatus: null,
       message,
-      addressChanged: true,
+      addressChanged: true
     };
   }
   let token;
@@ -535,13 +605,15 @@ async function verifyStored(db, serverId, { by, verify, server = null }) {
       ok: false,
       result: 'cozulemedi',
       message,
-      by,
+      by
     }).catch(() => {});
     return { ok: false, measured: true, owner: e.owner, httpStatus: null, message };
   }
   try {
     const who = await verify(token);
-    if (!who?.username) throw new Error('AWX /me yanıtında kullanıcı adı yok');
+    if (!who?.username) {
+      throw new Error('AWX /me yanıtında kullanıcı adı yok');
+    }
     const ownerChanged = e.owner && who.username !== e.owner;
     const message = ownerChanged
       ? `Token sahibi değişmiş görünüyor: kayıtta ${e.owner}, AWX ${who.username} diyor.`
@@ -552,7 +624,7 @@ async function verifyStored(db, serverId, { by, verify, server = null }) {
       httpStatus: 200,
       result: 'gecerli',
       message,
-      by,
+      by
     });
     _runtime.delete(id);
     return { ok: true, measured: true, owner: who.username, httpStatus: 200, message };
@@ -567,7 +639,7 @@ async function verifyStored(db, serverId, { by, verify, server = null }) {
         httpStatus: status,
         result: 'gecersiz',
         message,
-        by,
+        by
       }).catch(() => {});
       _runtime.set(id, { at: iso(), httpStatus: status, message, tokenEnc: e.tokenEnc });
       return { ok: false, measured: true, owner: e.owner, httpStatus: status, message };
@@ -578,7 +650,7 @@ async function verifyStored(db, serverId, { by, verify, server = null }) {
       measured: false,
       owner: e.owner,
       httpStatus: status || null,
-      message: `Ölçülemedi (geçersiz DEMEK DEĞİL): ${msg}`,
+      message: `Ölçülemedi (geçersiz DEMEK DEĞİL): ${msg}`
     };
   }
 }
@@ -592,7 +664,9 @@ async function markInvalid(db, serverId, { tokenEnc, httpStatus, message }) {
   const at = iso();
   const m = redact(message).slice(0, 500);
   _runtime.set(id, { at, httpStatus: httpStatus || 401, message: m, tokenEnc: tokenEnc || null });
-  if (!tokenEnc || !db) return;
+  if (!tokenEnc || !db) {
+    return;
+  }
   try {
     await recordVerify(db, id, tokenEnc, {
       at,
@@ -600,12 +674,12 @@ async function markInvalid(db, serverId, { tokenEnc, httpStatus, message }) {
       httpStatus: httpStatus || 401,
       result: 'gecersiz',
       message: m,
-      by: 'otomatik iptal',
+      by: 'otomatik iptal'
     });
   } catch (e) {
     console.error(
       '[LongJobCancelToken] gecersiz token sonucu kaydedilemedi:',
-      redact(e?.message || String(e)),
+      redact(e?.message || String(e))
     );
   }
 }
@@ -634,9 +708,9 @@ function entryView(id, e, server) {
           at: rt.at,
           httpStatus: rt.httpStatus,
           message: rt.message,
-          reason: rt.reason || 'gecersiz',
+          reason: rt.reason || 'gecersiz'
         }
-      : null,
+      : null
   };
 }
 
@@ -658,28 +732,32 @@ async function publicView(db, servers = []) {
     out.push({
       ...entryView(id, map.get(id), srv),
       serverName: s.name || `sunucu ${id}`,
-      serverKnown: true,
+      serverKnown: true
     });
   }
   for (const [id, e] of map) {
-    if (seen.has(id)) continue;
+    if (seen.has(id)) {
+      continue;
+    }
     out.push({ ...entryView(id, e), serverName: `sunucu ${id}`, serverKnown: false });
   }
   return {
     encryptionKeyConfigured: encryptionReady(),
     readError: error || _readError || null,
     measured: !!entries,
-    servers: out,
+    servers: out
   };
 }
 
 /** Durum ekrani (bellek): yalniz TANIMLI token'lar; deger yok. */
 function statusView() {
-  if (!_entries) return { measured: false, readError: _readError, tokens: [] };
+  if (!_entries) {
+    return { measured: false, readError: _readError, tokens: [] };
+  }
   return {
     measured: true,
     readError: _readError,
-    tokens: [..._entries].map(([id, e]) => entryView(id, e)),
+    tokens: [..._entries].map(([id, e]) => entryView(id, e))
   };
 }
 
@@ -717,5 +795,5 @@ module.exports = {
   redact,
   load,
   _reset,
-  _expireCache,
+  _expireCache
 };

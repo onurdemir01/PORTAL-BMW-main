@@ -22,7 +22,7 @@ const DUAL = [
   { host: 'ORCJAP01', jbossVersion: '7.3.10' },
   { host: 'ORCJAP01', jbossVersion: '8.0.7' },
   { host: 'ORCJAP02', jbossVersion: '8.1.2' },
-  { host: 'ORCJAP03', jbossVersion: '7.3.10' },
+  { host: 'ORCJAP03', jbossVersion: '7.3.10' }
 ];
 
 // ── J7: kullanicinin secimi turetmeyi EZER ──────────────────────────────────
@@ -30,7 +30,7 @@ test('J7: cift kurulumlu host + yalniz JBoss 8 isaretlendi -> jboss8', () => {
   assert.equal(
     deriveJbossVersion(DUAL, ['ORCJAP01'], ['8']),
     'jboss8',
-    'kullanici JBoss 8 dedi; JBoss 7 kurulumuna islem gitmemeli',
+    'kullanici JBoss 8 dedi; JBoss 7 kurulumuna islem gitmemeli'
   );
   assert.equal(deriveJbossVersion(DUAL, ['ORCJAP01'], ['7']), 'jboss7');
 });
@@ -52,7 +52,7 @@ test('J10: secilen sunuculardaki kurulumlarda olmayan major reddedilir', () => {
   assert.throws(
     () => deriveJbossVersion(DUAL, ['ORCJAP02'], ['7']),
     (err) => err.status === 400 && /bulunmayan JBoss/i.test(err.message),
-    'istemcinin uydurdugu major 400 ile reddedilmeli',
+    'istemcinin uydurdugu major 400 ile reddedilmeli'
   );
 });
 
@@ -65,14 +65,14 @@ test('J11: hostMajors gonderilmezse envanterden turetilir (eski istemci)', () =>
   assert.equal(
     deriveJbossVersion(DUAL, ['ORCJAP01'], undefined),
     'all',
-    'cift kurulumlu host tek majore cokuyor — eski Map hatasi geri gelmis',
+    'cift kurulumlu host tek majore cokuyor — eski Map hatasi geri gelmis'
   );
 });
 
 test('J11b: JBoss olmayan uygulama (WAS) null doner — extra_var hic gonderilmez', () => {
   const was = [
     { host: 'WASHOST01', jbossVersion: 'NF' },
-    { host: 'WASHOST02', jbossVersion: '' },
+    { host: 'WASHOST02', jbossVersion: '' }
   ];
   assert.equal(deriveJbossVersion(was, ['WASHOST01', 'WASHOST02'], undefined), null);
   // Bos dizi de "iddia yok" sayilmali (ekran hicbir major isaretlemediyse).
@@ -82,12 +82,12 @@ test('J11b: JBoss olmayan uygulama (WAS) null doner — extra_var hic gonderilme
 test('J11c: 7/8 disindaki majorler (9, 6) yok sayilir', () => {
   const odd = [
     { host: 'H1', jbossVersion: '9.0.1' },
-    { host: 'H1', jbossVersion: '8.0.7' },
+    { host: 'H1', jbossVersion: '8.0.7' }
   ];
   assert.equal(
     deriveJbossVersion(odd, ['H1'], undefined),
     'jboss8',
-    'taninmayan major turetmeye karismamali',
+    'taninmayan major turetmeye karismamali'
   );
 });
 
@@ -101,21 +101,21 @@ const ORJBOP18 = [
     host: 'ORJBOP18',
     jbossVersion: '8.0',
     appPath: '/vhosting/ORCCSECURETRACKER.ear',
-    kurulum: '7',
+    kurulum: '7'
   },
   {
     host: 'ORJBOP18',
     jbossVersion: '8.1',
     appPath: '/vhosting8/ORCCSECURETRACKER.ear',
-    kurulum: '8',
-  },
+    kurulum: '8'
+  }
 ];
 
 test('J12: kol app_path dizininden; app_path yok/NF ise urun surumune dusulur', () => {
   assert.equal(
     kurulumKolu('/vhosting/ORCCSECURETRACKER.ear', '8.0'),
     '7',
-    '/usr/jboss altindaki JBoss 8 "8" koluna gidiyor',
+    '/usr/jboss altindaki JBoss 8 "8" koluna gidiyor'
   );
   assert.equal(kurulumKolu('/vhosting8/ORCCSECURETRACKER.ear', '8.1'), '8');
   assert.equal(kurulumKolu('/VHOSTING8/X.ear', '7.3'), '8', 'kasa');
@@ -128,7 +128,7 @@ test('J13: standart disi sunucuda /usr/jboss kurulumu AYRI hedeflenir', () => {
   assert.equal(
     deriveJbossVersion(ORJBOP18, ['ORJBOP18'], ['7']),
     'jboss7',
-    '/usr/jboss secildi, /usr/jboss8 kolu gitti',
+    '/usr/jboss secildi, /usr/jboss8 kolu gitti'
   );
   assert.equal(deriveJbossVersion(ORJBOP18, ['ORJBOP18'], ['8']), 'jboss8');
   assert.equal(deriveJbossVersion(ORJBOP18, ['ORJBOP18'], ['7', '8']), 'all');

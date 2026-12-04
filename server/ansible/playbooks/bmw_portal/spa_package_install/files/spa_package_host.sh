@@ -738,7 +738,7 @@ zip_check() {
 }
 
 write_appjson() {
-  STEP=write
+  STEP='write'
   local target="${HYS_DIR}/application.json" tmp="${HYS_DIR}/.application.json.spi-new"
   [[ -s "$CFG_FILE" ]] || fail_files write "application.json (/config icerigi) bos"
   cp -- "$CFG_FILE" "$tmp" 2>/dev/null || fail_files write "application.json gecici dosyaya yazilamadi"
@@ -765,7 +765,7 @@ env_new_lines() {
 # Ilk kurulumda .env (kalemde env varsa): paket dizini bu kosuda acildi; yalniz yonetilen satirlar yazilir,
 # deployment adimlarindan ONCE (nginx_configuration.sh onu source eder).
 write_install_env() {
-  STEP=write
+  STEP='write'
   local target="${HYS_DIR}/.env" tmp="${HYS_DIR}/.env.spi-new" body
   body=$(env_new_lines)
   [[ -n "$body" ]] || return 0
@@ -861,7 +861,7 @@ apply() {
     run_step "$s"
   done
   verify
-  PHASE=done
+  PHASE='done'
   cleanup_backup
   finish OK cleanup "kuruldu: surum ${VER}, application.json ${CFG_IDX}. config adresinden, / ve /config 200$(env_install_note yazildi)${CLEANUP_NOTE}"
 }
@@ -1382,9 +1382,9 @@ env_apply() {
       || finish FAIL check "bu job icin conf yedegi zaten var (${s##*/}_${JOB}); elle bakin, hicbir sey degistirilmedi"
   done
   ENV_BAK="${ENV_FILE}.bak-${JOB}"
-  PHASE=env
+  PHASE='env'
   if [[ ${#CHANGED_KEYS[@]} -gt 0 ]]; then
-    STEP=write
+    STEP='write'
     if [[ $ENV_EXISTS -eq 1 ]]; then
       [[ ! -e "$ENV_BAK" && ! -L "$ENV_BAK" ]] || fail_env write ".env yedegi zaten var (.env.bak-${JOB})"
       cp -p -- "$ENV_FILE" "$ENV_BAK" 2>/dev/null && cmp -s -- "$ENV_FILE" "$ENV_BAK" \
@@ -1397,7 +1397,7 @@ env_apply() {
     run_env_step "$s"
   done
   verify_env
-  PHASE=done
+  PHASE='done'
   cleanup_backup
   env_bak_prune
   local yedek=''

@@ -44,7 +44,7 @@ SENARYO.sha256 = require('node:crypto')
 const ARAC = {
   dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/5',
   k6Sha256: 'a'.repeat(64),
-  wrkSha256: 'b'.repeat(64),
+  wrkSha256: 'b'.repeat(64)
 };
 function ev(p, ek = {}) {
   return dg.ekstraDegiskenler({
@@ -59,7 +59,7 @@ function ev(p, ek = {}) {
     kok: '/sw/BMW_PORTAL/nginx_loadtest',
     arac: ARAC,
     simdiSn: SIMDI,
-    ...ek,
+    ...ek
   });
 }
 const den = (x) => dg.ekstraDegiskenleriDenetle(x, { simdiSn: SIMDI });
@@ -70,23 +70,23 @@ test('SA1 parametreler: kanonik nesne ve kurallar', () => {
   assert.deepEqual(par({ seviye: 6, static: true, dizin: DIZIN }).deger.sunucuAyar, {
     seviye: 6,
     static: true,
-    dizin: DIZIN,
+    dizin: DIZIN
   });
   // Fazla alan kanonik nesneye GIRMEZ; metin seviye sayiya doner; static yoksa false.
   assert.deepEqual(par({ seviye: '11', dizin: DIZIN, x: 1 }).deger.sunucuAyar, {
     seviye: 11,
     static: false,
-    dizin: DIZIN,
+    dizin: DIZIN
   });
   assert.deepEqual(par({ seviye: 9, dizin: DIZIN }, { ae: 'gzip' }).deger.sunucuAyar, {
     seviye: 9,
     static: false,
-    dizin: DIZIN,
+    dizin: DIZIN
   });
   assert.deepEqual(par({ static: true, dizin: DIZIN }, { ae: 'identity' }).deger.sunucuAyar, {
     seviye: null,
     static: true,
-    dizin: DIZIN,
+    dizin: DIZIN
   });
   const ret = (r, re) => {
     assert.deepEqual([r.ok, r.status, r.code], [false, 400, 'gecersiz_istek'], JSON.stringify(r));
@@ -112,7 +112,7 @@ test('SA1 parametreler: kanonik nesne ve kurallar', () => {
     '/usr/nginx/applications/a b',
     '/usr/nginx/applications/a/',
     '/usr/nginx/applications/a\n',
-    '/usr/nginx/applications/a;rm',
+    '/usr/nginx/applications/a;rm'
   ]) {
     ret(par({ seviye: 6, dizin: d }), /applications/);
   }
@@ -124,12 +124,12 @@ test('SA1 parametreler: kanonik nesne ve kurallar', () => {
   assert.deepEqual(par({ seviye: 6, dizin: DIZIN }, { motor: 'wrk' }).deger.sunucuAyar, {
     seviye: 6,
     static: false,
-    dizin: DIZIN,
+    dizin: DIZIN
   });
   // Imza: sunucu ayari farkli -> kanonik JSON farkli (on kontrol eskir).
   assert.notEqual(
     JSON.stringify(par({ seviye: 6, dizin: DIZIN }).deger),
-    JSON.stringify(par({ seviye: 7, dizin: DIZIN }).deger),
+    JSON.stringify(par({ seviye: 7, dizin: DIZIN }).deger)
   );
 });
 
@@ -139,7 +139,7 @@ test('SA2 ekstraDegiskenler: anahtarlar, ayarsiz varsayilan, durdurda 1 gitmez',
     'yuk_srv_ayar',
     'yuk_srv_seviye',
     'yuk_srv_static',
-    'yuk_srv_dizin',
+    'yuk_srv_dizin'
   ]);
   const srv = (e) => [e.yuk_srv_ayar, e.yuk_srv_seviye, e.yuk_srv_static, e.yuk_srv_dizin];
   const ayarsiz = ev(par(null).deger);
@@ -156,7 +156,7 @@ test('SA2 ekstraDegiskenler: anahtarlar, ayarsiz varsayilan, durdurda 1 gitmez',
   assert.deepEqual(den(id), []);
   const dur = ev(par({ seviye: 6, static: true, dizin: DIZIN }).deger, {
     islem: 'durdur',
-    arac: null,
+    arac: null
   });
   assert.deepEqual(srv(dur), ['0', '', '0', ''], 'playbook durdur kipinde ayar 1 reddeder');
   assert.deepEqual(den(dur), []);
@@ -185,14 +185,14 @@ test('SA3 son kapi: playbook kapisiyla ayni kurallar', () => {
   assert.deepEqual(den({ ...yok, yuk_srv_dizin: DIZIN }), ['yuk_srv_dizin']);
   const serbest = ev(dg.parametreler({}, { sni: false, hedefTuru: 'serbest' }).deger, {
     hedefTuru: 'serbest',
-    hedefIp: '10.20.30.40',
+    hedefIp: '10.20.30.40'
   });
   assert.deepEqual(den(serbest), []);
   assert.ok(
     den({ ...serbest, yuk_srv_ayar: '1', yuk_srv_seviye: '6', yuk_srv_dizin: DIZIN }).includes(
-      'yuk_srv_ayar',
+      'yuk_srv_ayar'
     ),
-    'serbest hedefte ayar yok',
+    'serbest hedefte ayar yok'
   );
   const dur = ev(par(null).deger, { islem: 'durdur', arac: null });
   assert.ok(den({ ...dur, yuk_srv_ayar: '1' }).includes('yuk_srv_ayar'), 'durdur kipinde 1 yok');
@@ -210,7 +210,7 @@ test('SA4 on kontrol: on-sikistirilmis dosya uyarisi sunucu ayarinda cikmaz (kuy
     yollar_200: 2,
     web_log_df: 10,
     master_sayisi: 1,
-    sikistirma: { statik: 3 },
+    sikistirma: { statik: 3 }
   };
   const uyari = (kp) =>
     dg
@@ -234,7 +234,7 @@ const KANIT = [
   'sure_uygula_sn\t2',
   'disk_kanit\tok',
   'disk_ornek\t3',
-  'disk_yol\t/app/a.js',
+  'disk_yol\t/app/a.js'
 ];
 const kanitDosyasi = (satirlar) => ({ icerik: `${satirlar.join('\n')}\n`, portal: true });
 
@@ -253,7 +253,7 @@ const sa = (ek = {}) => ({
   sunucuAyar: { seviye: 6, static: true, dizin: DIZIN },
   ae: 'br',
   protokol: 'h2',
-  ...ek,
+  ...ek
 });
 async function analiz(satirlar, secenek = sa(), adim = 'R17') {
   sira += 1;
@@ -272,8 +272,8 @@ test('SA5 sonuc.cjs: hazirlik dosyasi taninir, CRLF ve = bicimi, uyari satirlari
       'uyari=ikinci',
       '# yorum',
       'SONUC\tOK\ttamam',
-      'dizin=/a=b',
-    ]),
+      'dizin=/a=b'
+    ])
   );
   assert.equal(veri.hazirliklar.length, 1);
   const { anahtar, dosya, bilgi } = veri.hazirliklar[0];
@@ -294,7 +294,7 @@ test('SA6 analiz: uyumlu kanit gecerliligi degistirmez; ayarsiz kosu BIREBIR esk
   // Kanit var, protokol h1: k6 satirlari h1 oldugundan kosu h1 secenegiyle.
   const a = await analiz(
     KANIT.map((s) => (s.startsWith('http2') ? 'http2\tkapali' : s)),
-    sa({ protokol: 'h1' }),
+    sa({ protokol: 'h1' })
   );
   assert.deepEqual([a.gecerlilik, a.nedenler], ['GECERLI', []]);
   assert.deepEqual(a.ozet.sunucu_ayar, {
@@ -311,12 +311,12 @@ test('SA6 analiz: uyumlu kanit gecerliligi degistirmez; ayarsiz kosu BIREBIR esk
     dosya_seviye: 6,
     disk_kanit: 'ok',
     uyarilar: [],
-    dosya: 'hazirlik_R17_orngxt33.txt',
+    dosya: 'hazirlik_R17_orngxt33.txt'
   });
   // Deger yazimi: 1 / 0 da kanittir.
   const b = await analiz(
     KANIT.map((s) => (s.startsWith('http2') ? 'http2\t0' : s)),
-    sa({ protokol: 'h1' }),
+    sa({ protokol: 'h1' })
   );
   assert.equal(b.ozet.sunucu_ayar.durum, 'uyumlu');
   // Identity + static kapali: seviye bos olmali.
@@ -329,9 +329,9 @@ test('SA6 analiz: uyumlu kanit gecerliligi degistirmez; ayarsiz kosu BIREBIR esk
       `dizin\t${DIZIN}`,
       'gz_uretilen\t0',
       'br_uretilen\t0',
-      'atlanan\t0',
+      'atlanan\t0'
     ],
-    { sunucuAyar: { seviye: null, static: false, dizin: DIZIN }, ae: 'identity', protokol: 'h1' },
+    { sunucuAyar: { seviye: null, static: false, dizin: DIZIN }, ae: 'identity', protokol: 'h1' }
   );
   assert.equal(c.ozet.sunucu_ayar.durum, 'uyumlu', JSON.stringify(c.ozet.sunucu_ayar));
 });
@@ -345,13 +345,13 @@ test('SA7 analiz: kanit yok ya da uyusmuyor -> GECERSIZ sunucu_ayari_kanitsiz', 
     assert.equal(a.nedenler[0], neden);
     assert.ok(
       NEDEN_KALIPLARI.some(
-        (k) => k.kod === 'sunucu_ayari_kanitsiz' && k.tur === 'neden' && k.re.test(a.nedenler[0]),
+        (k) => k.kod === 'sunucu_ayari_kanitsiz' && k.tur === 'neden' && k.re.test(a.nedenler[0])
       ),
-      'kalip listesinde',
+      'kalip listesinde'
     );
     assert.ok(
       NEDENLER.some((n) => a.nedenler[0].startsWith(n.onek)),
-      'NEDENLER listesinde',
+      'NEDENLER listesinde'
     );
     assert.equal(a.ozet.sunucu_ayar.durum, 'kanitsiz');
   };
@@ -362,9 +362,9 @@ test('SA7 analiz: kanit yok ya da uyusmuyor -> GECERSIZ sunucu_ayari_kanitsiz', 
   await denet(
     await analiz(
       K.filter((s) => !s.startsWith('http2')),
-      h1,
+      h1
     ),
-    'sunucu_ayari_kanitsiz(http2)',
+    'sunucu_ayari_kanitsiz(http2)'
   );
   await denet(await analiz(degis('ae', 'ae\tgzip'), h1), 'sunucu_ayari_kanitsiz(ae)');
   await denet(await analiz(degis('seviye', 'seviye\t5'), h1), 'sunucu_ayari_kanitsiz(seviye)');
@@ -372,31 +372,35 @@ test('SA7 analiz: kanit yok ya da uyusmuyor -> GECERSIZ sunucu_ayari_kanitsiz', 
   await denet(await analiz(degis('static', 'static\t0'), h1), 'sunucu_ayari_kanitsiz(static)');
   await denet(
     await analiz(degis('dizin', 'dizin\t/usr/nginx/applications/baska'), h1),
-    'sunucu_ayari_kanitsiz(dizin)',
+    'sunucu_ayari_kanitsiz(dizin)'
   );
   await denet(
     await analiz(
       K.map((s) => {
-        if (s.startsWith('br_uretilen')) return 'br_uretilen\t0';
-        if (s.startsWith('atlanan')) return 'atlanan\t0';
+        if (s.startsWith('br_uretilen')) {
+          return 'br_uretilen\t0';
+        }
+        if (s.startsWith('atlanan')) {
+          return 'atlanan\t0';
+        }
         return s;
       }),
-      h1,
+      h1
     ),
-    'sunucu_ayari_kanitsiz(dosya)',
+    'sunucu_ayari_kanitsiz(dosya)'
   );
   await denet(
     await analiz(
       degis('seviye', 'seviye\t1').map((s) =>
-        s.startsWith('dosya_seviye') ? 'dosya_seviye\t9' : s,
+        s.startsWith('dosya_seviye') ? 'dosya_seviye\t9' : s
       ),
-      { ...h1, sunucuAyar: { seviye: null, static: true, dizin: DIZIN }, ae: 'identity' },
+      { ...h1, sunucuAyar: { seviye: null, static: true, dizin: DIZIN }, ae: 'identity' }
     ),
-    'sunucu_ayari_kanitsiz(ae,seviye)',
+    'sunucu_ayari_kanitsiz(ae,seviye)'
   );
   await denet(
     await analiz(degis('ae', 'ae\tbr').concat(['static\tacik']), sa({ protokol: 'h2' })),
-    'sunucu_ayari_kanitsiz(http2)',
+    'sunucu_ayari_kanitsiz(http2)'
   );
 });
 
@@ -412,11 +416,11 @@ test('SA7b static kosu: disk kaniti ve dosya seviyesi denetlenir', async () => {
   assert.deepEqual(await sonuc1(yeni('disk_kanit', 'disk_kanit\tyok')), kanitsiz('disk_kanit'));
   assert.deepEqual(
     await sonuc1(K.filter((s) => !s.startsWith('disk_kanit'))),
-    kanitsiz('disk_kanit'),
+    kanitsiz('disk_kanit')
   );
   assert.deepEqual(
     await sonuc1(yeni('dosya_seviye', 'dosya_seviye\t11')),
-    kanitsiz('dosya_seviye'),
+    kanitsiz('dosya_seviye')
   );
   assert.deepEqual(await sonuc1(yeni('dosya_seviye', 'dosya_seviye\t')), kanitsiz('dosya_seviye'));
   // Eski zip: seviye konfta tutar, iki satir hic yok.
@@ -432,28 +436,34 @@ test('SA7b static kosu: disk kaniti ve dosya seviyesi denetlenir', async () => {
     'gz_uretilen\t100',
     'br_uretilen\t0',
     'atlanan\t0',
-    'disk_kanit\tok',
+    'disk_kanit\tok'
   ];
   const idSec = {
     sunucuAyar: { seviye: null, static: true, dizin: DIZIN },
     ae: 'identity',
-    protokol: 'h1',
+    protokol: 'h1'
   };
   assert.deepEqual(await sonuc1([...idn, 'dosya_seviye\t9'], idSec), ['GECERLI', null, 'uyumlu']);
   assert.deepEqual(await sonuc1([...idn, 'dosya_seviye\t6'], idSec), kanitsiz('dosya_seviye'));
   // Static kapali: iki alan aranmaz (betik `disk_kanit yok`, bos dosya_seviye yazar).
   const kapali = K.map((s) => {
-    if (s.startsWith('static')) return 'static\t0';
-    if (s.startsWith('disk_kanit')) return 'disk_kanit\tyok';
-    if (s.startsWith('dosya_seviye')) return 'dosya_seviye\t';
+    if (s.startsWith('static')) {
+      return 'static\t0';
+    }
+    if (s.startsWith('disk_kanit')) {
+      return 'disk_kanit\tyok';
+    }
+    if (s.startsWith('dosya_seviye')) {
+      return 'dosya_seviye\t';
+    }
     return s;
   });
   assert.deepEqual(
     await sonuc1(
       kapali,
-      sa({ protokol: 'h1', sunucuAyar: { seviye: 6, static: false, dizin: DIZIN } }),
+      sa({ protokol: 'h1', sunucuAyar: { seviye: 6, static: false, dizin: DIZIN } })
     ),
-    ['GECERLI', null, 'uyumlu'],
+    ['GECERLI', null, 'uyumlu']
   );
 });
 
@@ -468,7 +478,7 @@ test('SA7c gercek hazirlik dosyasi: rapor kolonlari kanittan', async () => {
     'br_uretilen\t100',
     'atlanan\t0',
     `dosya_seviye\t${seviye}`,
-    'disk_kanit\tok',
+    'disk_kanit\tok'
   ];
   const alan = async (seviye, ae) => {
     const sunucuAyar = { seviye, static: true, dizin: DIZIN };
@@ -479,12 +489,12 @@ test('SA7c gercek hazirlik dosyasi: rapor kolonlari kanittan', async () => {
   const b = await alan(1, 'br');
   assert.deepEqual(
     [b.brotliSeviye, b.brotliStatik, b.brotliStatikSeviye, b.gzipStatikSeviye, b.diskKanit],
-    [1, true, 1, '-', 'ok'],
+    [1, true, 1, '-', 'ok']
   );
   const g = await alan(6, 'gzip');
   assert.deepEqual(
     [g.gzipSeviye, g.gzipStatik, g.gzipStatikSeviye, g.brotliStatikSeviye, g.diskKanit],
-    [6, true, 6, '-', 'ok'],
+    [6, true, 6, '-', 'ok']
   );
 });
 
@@ -492,7 +502,7 @@ test('SA8 gorunum.sunucuAyari', () => {
   assert.equal(gorunum.sunucuAyari(null, null, null), null);
   assert.equal(
     gorunum.sunucuAyari({ protokol: 'h1', ae: 'br', sunucuAyar: null }, null, null),
-    null,
+    null
   );
   const p = { protokol: 'h2', ae: 'br', sunucuAyar: { seviye: 6, static: true, dizin: DIZIN } };
   assert.deepEqual(gorunum.sunucuAyari(p, null, null), {
@@ -503,7 +513,7 @@ test('SA8 gorunum.sunucuAyari', () => {
     dizin: DIZIN,
     kanit: null,
     geriAlma: null,
-    uyarilar: [],
+    uyarilar: []
   });
   const oz = {
     sunucu_ayar: {
@@ -512,13 +522,13 @@ test('SA8 gorunum.sunucuAyari', () => {
       gz_uretilen: 0,
       br_uretilen: 100,
       atlanan: 20,
-      uyarilar: ['baska dosyada http2 on'],
-    },
+      uyarilar: ['baska dosyada http2 on']
+    }
   };
   const g = gorunum.sunucuAyari(
     p,
     { sunucu_ayar: { geri_alma: 'UYARI', geri_alma_metin: 'gzip.conf baskasi degistirmis' } },
-    oz,
+    oz
   );
   assert.deepEqual(g.kanit, {
     durum: 'uyumlu',
@@ -526,17 +536,17 @@ test('SA8 gorunum.sunucuAyari', () => {
     gzUretilen: 0,
     brUretilen: 100,
     atlanan: 20,
-    uyarilar: ['baska dosyada http2 on'],
+    uyarilar: ['baska dosyada http2 on']
   });
   assert.deepEqual(g.geriAlma, { durum: 'uyari', metin: 'gzip.conf baskasi degistirmis' });
   assert.deepEqual(gorunum.sunucuAyari(p, { sunucu_ayar: { geri_alma: 'ok' } }, null).geriAlma, {
     durum: 'ok',
-    metin: null,
+    metin: null
   });
   assert.deepEqual(
     gorunum.sunucuAyari(p, { sunucu_ayar: { geri_alma: 'bilinmez' } }, null).geriAlma.durum,
     'hata',
-    'tanimayan durum yutulmaz',
+    'tanimayan durum yutulmaz'
   );
   assert.equal(gorunum.sunucuAyari(p, { sunucu_ayar: {} }, null).geriAlma, null);
 });
@@ -554,7 +564,7 @@ test('SA10 gorunum: Play 7 kosmadiysa kirmizi; durdurma isi bekleniyor / sonucu 
   assert.equal(ga({ sunucu_ayar: null }, { terminal: true, isVar: true }).durum, 'hata');
   assert.equal(
     ga({ sunucu_ayar: { geri_alma: 'ok' } }, { terminal: true, isVar: true }).durum,
-    'ok',
+    'ok'
   );
   // Durdurma isi basladi, sonucu yok.
   const bek = ga(null, { terminal: true, isVar: true, durdurIs: 55 });
@@ -563,46 +573,46 @@ test('SA10 gorunum: Play 7 kosmadiysa kirmizi; durdurma isi bekleniyor / sonucu 
   assert.equal(
     ga(
       { sunucu_ayar: { geri_alma: 'hata', geri_alma_metin: 'x' } },
-      { terminal: true, isVar: true, durdurIs: 55 },
+      { terminal: true, isVar: true, durdurIs: 55 }
     ).durum,
-    'bekliyor',
+    'bekliyor'
   );
   assert.equal(
     ga({ sunucu_ayar: { geri_alma: 'ok' } }, { terminal: true, isVar: true, durdurIs: 55 }).durum,
     'ok',
-    'kalan surec temizligi basarili sonucu bozmaz',
+    'kalan surec temizligi basarili sonucu bozmaz'
   );
   // Durdurma isinin sonucu ana isin 'hata'sini gecer; baska isin sonucu sayilmaz.
   const st = {
     sunucu_ayar: { geri_alma: 'hata', geri_alma_metin: 'eski' },
-    durdur_geri_alma: { is: 55, durum: 'ok', metin: 'geri alindi' },
+    durdur_geri_alma: { is: 55, durum: 'ok', metin: 'geri alindi' }
   };
   assert.deepEqual(ga(st, { terminal: true, isVar: true, durdurIs: 55 }), {
     durum: 'ok',
-    metin: 'geri alindi',
+    metin: 'geri alindi'
   });
   assert.equal(
     ga(st, { terminal: true, isVar: true, durdurIs: 56 }).durum,
     'bekliyor',
-    'yeni durdurma isi eski sonucu kullanmaz',
+    'yeni durdurma isi eski sonucu kullanmaz'
   );
   assert.equal(
     ga(
       { durdur_geri_alma: { is: 55, durum: 'garip' } },
-      { terminal: true, isVar: true, durdurIs: 55 },
+      { terminal: true, isVar: true, durdurIs: 55 }
     ).durum,
-    'hata',
+    'hata'
   );
   // On kontrol uyarilari gorunur (kanit yokken de); kanit + set_stats tekillesir.
   const u = gorunum.sunucuAyari(
     p,
     { sunucu_ayar: { geri_alma: 'ok', uyarilar: ['etkisiz olabilir', 'iki'] } },
-    { sunucu_ayar: { durum: 'uyumlu', uyarilar: ['etkisiz olabilir'] } },
+    { sunucu_ayar: { durum: 'uyumlu', uyarilar: ['etkisiz olabilir'] } }
   );
   assert.deepEqual(u.uyarilar, ['etkisiz olabilir', 'iki']);
   assert.deepEqual(
     gorunum.sunucuAyari(p, { sunucu_ayar: { uyarilar: ['ayar etkisiz'] } }, null).uyarilar,
-    ['ayar etkisiz'],
+    ['ayar etkisiz']
   );
 });
 
@@ -623,9 +633,9 @@ test('SA11 butce tavani: sunucu ayarli kosuda 1800; Portal kapisi ile son kapi a
   assert.deepEqual(den(ayarsiz), []);
   assert.ok(
     den({ ...ayarsiz, yuk_srv_ayar: '1', yuk_srv_seviye: '6', yuk_srv_dizin: DIZIN }).includes(
-      'yuk_butce_sn',
+      'yuk_butce_sn'
     ),
-    'son kapi da 1800 der',
+    'son kapi da 1800 der'
   );
 });
 
@@ -644,7 +654,7 @@ test('SA13 on kontrol engelleri: eski playbook (srv_hazirlik yok) ve kalmis yede
     yollar_toplam: 2,
     yollar_200: 2,
     web_log_df: 10,
-    master_sayisi: 1,
+    master_sayisi: 1
   };
   const AYAR = { sunucuAyar: { seviye: 6, static: false, dizin: DIZIN } };
   const eng = (o, kp, ek = {}) =>
@@ -659,16 +669,16 @@ test('SA13 on kontrol engelleri: eski playbook (srv_hazirlik yok) ve kalmis yede
   assert.deepEqual(
     eng({ hazirlik_yedek: true, srv_hazirlik: 'ok' }, AYAR),
     [],
-    'ayarli on kontrolde yedek kendi yedegidir',
+    'ayarli on kontrolde yedek kendi yedegidir'
   );
   // Serbest hedefte sunucu ayari yok: alanlara bakilmaz.
   const SERBEST = { ip_yuk_makinesinde: false, k6_var: true, yollar_toplam: 1, yollar_200: 1 };
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...SERBEST, hazirlik_yedek: true },
-      { hedefTuru: 'serbest', parametreler: AYAR },
+      { hedefTuru: 'serbest', parametreler: AYAR }
     ).engeller,
-    [],
+    []
   );
 });
 

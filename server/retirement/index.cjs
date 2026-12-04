@@ -46,7 +46,7 @@ const {
   onKontrolBasladi,
   onKontrolSonucu,
   onKontrolGecerli,
-  onKontrolGorunum,
+  onKontrolGorunum
 } = require('./stop-sonuc.cjs');
 // HEDEFIN AWX ISLERI + IS CIKTISI UCU (2026-10-26): liste ve salt okunur cikti ucu ayri modulde.
 const { hedefIsleri, isGecmisiOku, maskele, maskeleDerin } = require('./is-ciktisi.cjs');
@@ -61,7 +61,7 @@ const silmeBilgi = (r) =>
   _sched.silmeAni({
     plannedDeleteAt: r.planned_delete_at,
     stopAt: r.stop_at,
-    deleteAfterDays: r.delete_after_days,
+    deleteAfterDays: r.delete_after_days
   });
 function rowRecord(r) {
   return {
@@ -89,7 +89,7 @@ function rowRecord(r) {
     effectiveDeleteAt: silmeBilgi(r) ? silmeBilgi(r).gun : null,
     // Silme ANI (TR silme saatinde) - ekran "21.11.2026 23:00" der.
     deleteAt: silmeBilgi(r),
-    deleteNowAt: r.delete_now_at ?? null,
+    deleteNowAt: r.delete_now_at ?? null
   };
 }
 // IN-PLACE (2026-10-26, kullanici: "JBoss ya da uygulamasi icin ayni sunucuda JBoss 8 de kesfedilirse giris
@@ -97,14 +97,18 @@ function rowRecord(r) {
 // kayit acilirken diger_surumler'e yazilir: [] = tek kurulum, [8] = ayni sunucuda JBoss 8 de var (0 = surumu
 // bilinmeyen kurulum). NULL = bu alandan once acilmis kayit: inPlace null (bilinmiyor, "yok" DEGIL).
 function inPlaceOf(json) {
-  if (json == null) return { inPlace: null, digerSurumler: null };
+  if (json == null) {
+    return { inPlace: null, digerSurumler: null };
+  }
   let a;
   try {
     a = JSON.parse(json);
   } catch {
     a = null;
   }
-  if (!Array.isArray(a)) return { inPlace: null, digerSurumler: null };
+  if (!Array.isArray(a)) {
+    return { inPlace: null, digerSurumler: null };
+  }
   const d = a.map(Number).filter((g) => Number.isInteger(g) && g >= 0);
   return { inPlace: d.length > 0, digerSurumler: d };
 }
@@ -115,7 +119,7 @@ const digerSurumlerYaz = (t) =>
           .map(Number)
           .filter((g) => Number.isInteger(g) && g >= 0)
           .slice(0, 10)
-      : [],
+      : []
   );
 function rowTarget(t) {
   let web = [];
@@ -176,7 +180,9 @@ function rowTarget(t) {
     // (last_job_id) aitse gecerli; yoksa onay acilmaz.
     stopIzin: (() => {
       const iz = onKontrolIzinleri(t.stop_izin_json, t.last_job_id);
-      if (!iz) return null;
+      if (!iz) {
+        return null;
+      }
       let at = null;
       try {
         at = JSON.parse(t.stop_izin_json).at || null;
@@ -188,17 +194,17 @@ function rowTarget(t) {
     // SILME VE GERI ALMA ON KONTROLU (2026-10-22, bkz. stop-sonuc.cjs): liste + durum + onaya / silmeye
     // hazir mi. Silme listesi yalniz tazeyken hazir (zamanlayiciyla ayni sure); geri alma insan onayli.
     silmeOnKontrol: onKontrolGorunum(t.delete_onkontrol_json, 'delete', {
-      maxYasDk: _sched.silmePlanTazeDk(),
+      maxYasDk: _sched.silmePlanTazeDk()
     }),
     geriAlOnKontrol: onKontrolGorunum(t.rollback_onkontrol_json, 'rollback'),
-    ...inPlaceOf(t.diger_surumler),
+    ...inPlaceOf(t.diger_surumler)
   };
 }
 async function addEvent(recordId, username, kind, text) {
   try {
     await db().query(
       `INSERT INTO retirement_events (record_id, username, kind, text) VALUES ($1, $2, $3, $4)`,
-      [recordId, username || null, kind, String(text || '').slice(0, 1000)],
+      [recordId, username || null, kind, String(text || '').slice(0, 1000)]
     );
   } catch (e) {
     console.warn('[Retirement] event yazilamadi:', e.message);
@@ -206,16 +212,18 @@ async function addEvent(recordId, username, kind, text) {
 }
 async function loadRecord(id) {
   const r = await db().query(`SELECT * FROM retirement_records WHERE id = $1`, [id]);
-  if (!r.rows?.length) return null;
+  if (!r.rows?.length) {
+    return null;
+  }
   const [t, e] = await Promise.all([
     db().query(
       `SELECT * FROM retirement_targets WHERE record_id = $1 ORDER BY CASE env WHEN 'PROD' THEN 0 WHEN 'QA' THEN 1 WHEN 'TEST' THEN 2 ELSE 3 END, site, host`,
-      [id],
+      [id]
     ),
     db().query(
       `SELECT TOP 200 * FROM retirement_events WHERE record_id = $1 ORDER BY at DESC, id DESC`,
-      [id],
-    ),
+      [id]
+    )
   ]);
   // HEDEFIN AWX ISLERI (is-ciktisi.cjs): is gecmisi TEK sorguda okunur (on kontrol / STOP ayrimi icin).
   // Okunamazsa liste yine doner; kanitlanamayan is listeye konmaz (awxIsleriEksik).
@@ -236,8 +244,8 @@ async function loadRecord(id) {
       at: x.at,
       username: x.username,
       kind: x.kind,
-      text: x.text,
-    })),
+      text: x.text
+    }))
   };
 }
 
@@ -260,7 +268,7 @@ function webDondur(web) {
     confFile: String(w.confFile || ''),
     status: w.elle ? 'manual' : 'pending',
     jobId: null,
-    message: w.elle ? String(w.elle) : null,
+    message: w.elle ? String(w.elle) : null
   }));
 }
 
@@ -279,7 +287,7 @@ async function webGeriAl(id, tid, username) {
   const ozet = { denendi: 0, atlanan: 0, hata: 0, notlar: [] };
   const { rows } = await db().query(
     `SELECT web_result_json FROM retirement_targets WHERE id = $1`,
-    [tid],
+    [tid]
   );
   let liste;
   try {
@@ -287,7 +295,9 @@ async function webGeriAl(id, tid, username) {
   } catch {
     liste = null;
   }
-  if (!Array.isArray(liste) || liste.length === 0) return ozet;
+  if (!Array.isArray(liste) || liste.length === 0) {
+    return ozet;
+  }
 
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey('server_hub_fix').catch(() => null);
@@ -298,7 +308,7 @@ async function webGeriAl(id, tid, username) {
     if (w.status !== 'ok') {
       ozet.atlanan += 1;
       ozet.notlar.push(
-        `${w.serverName || '?'}: kaldirilmamisti (${w.status}) — geri açılacak bir şey yok`,
+        `${w.serverName || '?'}: kaldirilmamisti (${w.status}) — geri açılacak bir şey yok`
       );
       continue;
     }
@@ -322,19 +332,19 @@ async function webGeriAl(id, tid, username) {
       file: w.confFile,
       server_name: w.serverName,
       reload: true,
-      plan_only: false,
+      plan_only: false
     };
     try {
       await require('../ansible/template-preflight.cjs').assertRegistryPlaybook(
         serverId,
         templateId,
-        'server_hub_fix',
+        'server_hub_fix'
       );
       await require('../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
         serverId,
         templateId,
         extraVars,
-        { label: 'server_hub_fix' },
+        { label: 'server_hub_fix' }
       );
       const runner = require('../ansible/runner.cjs');
       const r = await runner.launchJobOnServer(serverId, templateId, extraVars, '', {});
@@ -357,15 +367,16 @@ async function webGeriAl(id, tid, username) {
   }
   await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
     JSON.stringify(liste),
-    tid,
+    tid
   ]);
-  if (ozet.denendi || ozet.hata)
+  if (ozet.denendi || ozet.hata) {
     await addEvent(
       id,
       username,
       'rollback-web',
-      `vhost geri açma: ${ozet.denendi} iş başlatıldı, ${ozet.atlanan} atlandı, ${ozet.hata} hata`,
+      `vhost geri açma: ${ozet.denendi} iş başlatıldı, ${ozet.atlanan} atlandı, ${ozet.hata} hata`
     );
+  }
   return ozet;
 }
 
@@ -380,14 +391,17 @@ async function launch(req, templateName, extraVars, detail, key = REGISTRY_KEY) 
   // kosulun tutmadigi soylenmezse admin dogru alana Template ID girmis gibi gorunur.
   if (!templateId) {
     const neden = (() => {
-      if (!row)
+      if (!row) {
         return `"${key}" anahtarlı satır YOK (Anahtar alanı tam olarak "${key}" olmalı; başka adla açılmış satır kullanılmaz)`;
-      if (row.enabled === false) return `"${key}" satırı KAPALI (etkinleştirin)`;
+      }
+      if (row.enabled === false) {
+        return `"${key}" satırı KAPALI (etkinleştirin)`;
+      }
       return `"${key}" satırında Template ID boş`;
     })();
     throw Object.assign(
       new Error(`AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › ${neden}.`),
-      { status: 501 },
+      { status: 501 }
     );
   }
   const runner = require('../ansible/runner.cjs');
@@ -398,13 +412,13 @@ async function launch(req, templateName, extraVars, detail, key = REGISTRY_KEY) 
   await require('../ansible/template-preflight.cjs').assertRegistryPlaybook(
     serverId,
     templateId,
-    key,
+    key
   );
   await require('../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
     serverId,
     templateId,
     extraVars,
-    { label: key },
+    { label: key }
   );
   const user = req?.session?.user || { username: 'Portal (zamanlanmis)' };
   const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user);
@@ -416,7 +430,7 @@ async function launch(req, templateName, extraVars, detail, key = REGISTRY_KEY) 
     params: extraVars,
     etiket: 'Retirement',
     denetimTuru: 'retirement',
-    detay: detail,
+    detay: detail
   });
   return { jobId: result?.jobId ?? null, status: result?.status ?? null, awxServerId: serverId };
 }
@@ -444,7 +458,7 @@ async function vhostPlanBaslat(req, id, tid, webs) {
         ...kim,
         ok: false,
         elle: true,
-        message: `${w.product || 'bilinmeyen urun'}: otomatik kapatma yok (NGINX elle)`,
+        message: `${w.product || 'bilinmeyen urun'}: otomatik kapatma yok (NGINX elle)`
       });
       continue;
     }
@@ -453,7 +467,7 @@ async function vhostPlanBaslat(req, id, tid, webs) {
         ...kim,
         ok: false,
         elle: true,
-        message: 'conf dosyasi ya da ServerName kesifte cozulemedi',
+        message: 'conf dosyasi ya da ServerName kesifte cozulemedi'
       });
       continue;
     }
@@ -468,10 +482,10 @@ async function vhostPlanBaslat(req, id, tid, webs) {
           file: w.confFile,
           server_name: w.serverName,
           reload: false,
-          plan_only: true,
+          plan_only: true
         },
         { op: 'vhost_plan', id, tid },
-        'server_hub_fix',
+        'server_hub_fix'
       );
       out.push({ ...kim, ok: true, jobId: s.jobId, awxServerId: s.awxServerId });
     } catch (e) {
@@ -487,9 +501,7 @@ function initRetirement(app) {
   router.use(express.json({ limit: '512kb' }));
   router.use(requireAuth);
   router.use((req, res, next) =>
-    isAdmin(req)
-      ? next()
-      : res.status(403).json({ ok: false, message: 'Retirement yalnız Admin.' }),
+    isAdmin(req) ? next() : res.status(403).json({ ok: false, message: 'Retirement yalnız Admin.' })
   );
   // GORUNURLUK (2026-11-13): Retirement BMW Hub menusunde AYRI sayfa ('Retirement'). Eski kapi (ServerHub) kalir,
   // yeni sayfa anahtari EK olarak gecer (server/auth/ek-sayfa-kapisi.cjs): kimse erisimini kaybetmez.
@@ -500,11 +512,12 @@ function initRetirement(app) {
       require('../auth/ek-sayfa-kapisi.cjs').ekSayfaKapisi({
         anahtar: 'Retirement',
         ana,
-        canSee: gor.canSee,
-      }),
+        canSee: gor.canSee
+      })
     );
-  } catch {
-    /* yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Retirement', e));
   }
   // IS CIKTISI (2026-10-26, salt okunur, ayri modul): Admin + ServerHub kapilarindan SONRA baglanir.
   require('./is-ciktisi.cjs').mount(router, {
@@ -513,12 +526,12 @@ function initRetirement(app) {
       try {
         require('../audit/index.cjs').auditPortal(req, 'retirement_is_ciktisi_reddi', {
           detail: JSON.stringify(detail),
-          result: 'denied',
+          result: 'denied'
         });
       } catch {
         /* best-effort */
       }
-    },
+    }
   });
 
   router.get('/config', async (_req, res) => {
@@ -545,8 +558,8 @@ function initRetirement(app) {
         lbDelete: '364378_Delete_6',
         lbIpDelete: '364308_Delete_6',
         dnsIntranetDelete: '2523535_Delete_6',
-        dnsInternetDelete: '349792_Delete',
-      },
+        dnsInternetDelete: '349792_Delete'
+      }
     });
   });
 
@@ -556,12 +569,14 @@ function initRetirement(app) {
     try {
       const r = await sccKaydet(
         { to: req.body?.to, cc: req.body?.cc },
-        req.session?.user?.username,
+        req.session?.user?.username
       );
-      if (!r.ok) return res.status(400).json(r);
+      if (!r.ok) {
+        return res.status(400).json(r);
+      }
       try {
         require('../audit/index.cjs').auditPortal(req, 'retirement_scc_ayar', {
-          detail: JSON.stringify({ kaynak: r.ayar.kaynak, to: r.ayar.to, cc: r.ayar.cc }),
+          detail: JSON.stringify({ kaynak: r.ayar.kaynak, to: r.ayar.to, cc: r.ayar.cc })
         });
       } catch {
         /* best-effort */
@@ -572,7 +587,7 @@ function initRetirement(app) {
         sccMailCc: r.ayar.cc || null,
         sccKaynak: r.ayar.kaynak,
         sccGuncelleyen: r.ayar.guncelleyen,
-        sccGuncellendi: r.ayar.guncellendi,
+        sccGuncellendi: r.ayar.guncellendi
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -589,8 +604,9 @@ function initRetirement(app) {
 
   router.get('/discover', async (req, res) => {
     const base = String(req.query.app || '').trim();
-    if (!/^[A-Za-z0-9_.-]{1,128}$/.test(base))
+    if (!/^[A-Za-z0-9_.-]{1,128}$/.test(base)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz uygulama adı.' });
+    }
     try {
       res.json({ ok: true, ...(await discover(base)) });
     } catch (err) {
@@ -609,21 +625,28 @@ function initRetirement(app) {
       // Kayit TABAN adla tutuluyor (GBSVCVOICEORDER); ortam hedeflerden gelir. TEK sorgu,
       // kayit basina sorgu (N+1) DEGIL.
       const tr = await db().query(
-        `SELECT record_id, env, app_name, host, status FROM retirement_targets`,
+        `SELECT record_id, env, app_name, host, status FROM retirement_targets`
       );
       const SIRA = ['DEV', 'TEST', 'QA', 'EDU', 'PROD'];
       const envBy = new Map();
       for (const t of tr.rows || []) {
         const k = Number(t.record_id);
-        if (!envBy.has(k)) envBy.set(k, new Map());
+        if (!envBy.has(k)) {
+          envBy.set(k, new Map());
+        }
         const m = envBy.get(k);
         const e = String(t.env || '?').toUpperCase();
-        if (!m.has(e))
+        if (!m.has(e)) {
           m.set(e, { env: e, toplam: 0, durdurulan: 0, silinen: 0, uygulamalar: new Set() });
+        }
         const g = m.get(e);
         g.toplam++;
-        if (t.status === 'stopped') g.durdurulan++;
-        if (t.status === 'deleted') g.silinen++;
+        if (t.status === 'stopped') {
+          g.durdurulan++;
+        }
+        if (t.status === 'deleted') {
+          g.silinen++;
+        }
         g.uygulamalar.add(`${t.app_name} @ ${t.host}`);
       }
       const envsOf = (id) =>
@@ -636,8 +659,8 @@ function initRetirement(app) {
           ...rowRecord(x),
           targets: Number(x.n_targets),
           stopped: Number(x.n_stopped),
-          envs: envsOf(x.id),
-        })),
+          envs: envsOf(x.id)
+        }))
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -657,17 +680,20 @@ function initRetirement(app) {
   };
   router.get('/:id/dns-ip', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id))
+    if (!Number.isInteger(id)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz kayıt.' });
+    }
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       const ham = await db().query(
         `SELECT dns_turleri_json FROM retirement_records WHERE id = $1`,
-        [id],
+        [id]
       );
       const ozet = await require('./dns-ip.cjs').dnsIpHesapla(rec, {
-        turler: dnsTurleri(ham.rows?.[0]),
+        turler: dnsTurleri(ham.rows?.[0])
       });
       res.json({ ok: true, dnsReuse: rec.dnsReuse, lbReuse: rec.lbReuse, ...ozet });
     } catch (err) {
@@ -680,26 +706,32 @@ function initRetirement(app) {
       .trim()
       .toLowerCase();
     const tur = req.body?.tur === 'intranet' || req.body?.tur === 'internet' ? req.body.tur : null;
-    if (!Number.isInteger(id) || !/^[a-z0-9.-]{1,253}$/.test(ad))
+    if (!Number.isInteger(id) || !/^[a-z0-9.-]{1,253}$/.test(ad)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz DNS adı.' });
+    }
     try {
       const ham = await db().query(
         `SELECT dns_turleri_json FROM retirement_records WHERE id = $1`,
-        [id],
+        [id]
       );
-      if (!ham.rows?.length) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!ham.rows?.length) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       const turler = dnsTurleri(ham.rows[0]);
-      if (tur) turler[ad] = tur;
-      else delete turler[ad];
+      if (tur) {
+        turler[ad] = tur;
+      } else {
+        delete turler[ad];
+      }
       await db().query(
         `UPDATE retirement_records SET dns_turleri_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-        [JSON.stringify(turler), id],
+        [JSON.stringify(turler), id]
       );
       await addEvent(
         id,
         req.session?.user?.username,
         'dns',
-        `${ad}: DNS türü ${tur || 'seçilmedi'}`,
+        `${ad}: DNS türü ${tur || 'seçilmedi'}`
       );
       res.json({ ok: true, turler });
     } catch (err) {
@@ -717,20 +749,29 @@ function initRetirement(app) {
     const isler = {};
     for (const t of rec.targets || []) {
       const jobId = (() => {
-        if (t.status === 'deleting') return t.deleteJobId;
-        if (t.status === 'rolling_back') return t.rollbackJobId;
-        if (t.status === 'stopping') return t.lastJobId;
+        if (t.status === 'deleting') {
+          return t.deleteJobId;
+        }
+        if (t.status === 'rolling_back') {
+          return t.rollbackJobId;
+        }
+        if (t.status === 'stopping') {
+          return t.lastJobId;
+        }
         return null;
       })();
-      if (jobId) isler[t.id] = { jobId, ...(p.awxDurumu(jobId) || {}) };
+      if (jobId) {
+        isler[t.id] = { jobId, ...(p.awxDurumu(jobId) || {}) };
+      }
     }
     return { zamanlayici: p.zamanlayici(), isler };
   }
 
   router.get('/:id/canli', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id))
+    if (!Number.isInteger(id)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz kayıt.' });
+    }
     try {
       let canli;
       try {
@@ -739,7 +780,9 @@ function initRetirement(app) {
         canli = { hata: String(e.message || e) };
       }
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       res.json({ ok: true, record: rec, canli, ...kuyrukBilgisi(rec) });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -748,11 +791,14 @@ function initRetirement(app) {
 
   router.get('/:id', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id))
+    if (!Number.isInteger(id)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz kayıt.' });
+    }
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       res.json({ ok: true, record: rec, ...kuyrukBilgisi(rec) });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -766,26 +812,33 @@ function initRetirement(app) {
       a = await Promise.race([
         require('../server-hub/index.cjs').retirementAnalizi(targets),
         new Promise((_, rej) =>
-          setTimeout(() => rej(new Error('20 sn içinde hesaplanamadı')), 20000).unref?.(),
-        ),
+          setTimeout(() => rej(new Error('20 sn içinde hesaplanamadı')), 20000).unref?.()
+        )
       ]);
     } catch (e) {
       a = { okunamadi: true, hata: e.message, hedefler: [] };
     }
     const say = {};
-    for (const h of a.hedefler || []) say[h.karar] = (say[h.karar] || 0) + 1;
+    for (const h of a.hedefler || []) {
+      say[h.karar] = (say[h.karar] || 0) + 1;
+    }
     const kullanimda = (a.hedefler || []).filter((h) => h.karar === 'KULLANIMDA');
     const engellenirdi = a.okunamadi || kullanimda.length > 0 || !hedefSecildi;
     const sebepler = [];
-    if (a.okunamadi) sebepler.push(`Analiz okunamadı${a.hata ? ' (' + a.hata + ')' : ''}`);
-    if (kullanimda.length)
+    if (a.okunamadi) {
+      sebepler.push(`Analiz okunamadı${a.hata ? ' (' + a.hata + ')' : ''}`);
+    }
+    if (kullanimda.length) {
       sebepler.push(
         `KULLANIMDA: ${kullanimda
           .slice(0, 5)
           .map((h) => String(h.appName) + ' @ ' + h.host)
-          .join(', ')}${kullanimda.length > 5 ? ' +' + (kullanimda.length - 5) : ''}`,
+          .join(', ')}${kullanimda.length > 5 ? ' +' + (kullanimda.length - 5) : ''}`
       );
-    if (!hedefSecildi) sebepler.push('hedef seçilmeden (bütün ortamlar) açıldı');
+    }
+    if (!hedefSecildi) {
+      sebepler.push('hedef seçilmeden (bütün ortamlar) açıldı');
+    }
     const dagilim =
       Object.entries(say)
         .map(([k, n]) => `${n} ${k}`)
@@ -798,8 +851,8 @@ function initRetirement(app) {
         okunamadi: !!a.okunamadi,
         dagilim: say,
         hedefSecildi,
-        kullanimda: kullanimda.length,
-      },
+        kullanimda: kullanimda.length
+      }
     };
   }
 
@@ -814,16 +867,20 @@ function initRetirement(app) {
         ? Number(b.deleteAfterDays)
         : DEFAULT_DAYS;
     const planned = b.plannedDeleteAt ? String(b.plannedDeleteAt).slice(0, 10) : null;
-    if (!/^[A-Za-z0-9_.-]{1,128}$/.test(app))
+    if (!/^[A-Za-z0-9_.-]{1,128}$/.test(app)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz uygulama adı.' });
-    if (!SAFE_ID.test(smartNo))
+    }
+    if (!SAFE_ID.test(smartNo)) {
       return res
         .status(400)
         .json({ ok: false, message: 'Smart kayıt numarası gerekli (harf/rakam).' });
-    if (ocoNo && !SAFE_ID.test(ocoNo))
+    }
+    if (ocoNo && !SAFE_ID.test(ocoNo)) {
       return res.status(400).json({ ok: false, message: 'OCO numarası harf/rakam olmalı.' });
-    if (planned && !/^\d{4}-\d{2}-\d{2}$/.test(planned))
+    }
+    if (planned && !/^\d{4}-\d{2}-\d{2}$/.test(planned)) {
       return res.status(400).json({ ok: false, message: 'Silme tarihi YYYY-AA-GG olmalı.' });
+    }
     try {
       const disc = await discover(app);
       // SECIM KURULUMU DA ICERIR (job_3438186): in-place sunucuda ayni host|app iki hedef (JBoss 7 ve
@@ -837,37 +894,40 @@ function initRetirement(app) {
           (x) =>
             (x.gen == null || x.gen === '') &&
             disc.targets.filter(
-              (t) => t.host === String(x.host).toUpperCase() && t.appName === x.appName,
-            ).length > 1,
+              (t) => t.host === String(x.host).toUpperCase() && t.appName === x.appName
+            ).length > 1
         );
-        if (belirsiz.length)
+        if (belirsiz.length) {
           return res.status(400).json({
             ok: false,
-            message: `${belirsiz.map((x) => String(x.appName) + ' @ ' + x.host).join(', ')}: bu sunucuda uygulama hem JBoss 7 hem JBoss 8'de var (in-place); hangi kurulumun retire edileceğini seçin.`,
+            message: `${belirsiz.map((x) => String(x.appName) + ' @ ' + x.host).join(', ')}: bu sunucuda uygulama hem JBoss 7 hem JBoss 8'de var (in-place); hangi kurulumun retire edileceğini seçin.`
           });
+        }
         const wanted = new Set(
           b.targets.map((x) =>
             x.gen == null || x.gen === ''
               ? `${String(x.host).toUpperCase()}|${x.appName}|*`
-              : kolAnahtar(x.host, x.appName, x.gen),
-          ),
+              : kolAnahtar(x.host, x.appName, x.gen)
+          )
         );
         targets = disc.targets.filter(
           (t) =>
             wanted.has(kolAnahtar(t.host, t.appName, t.gen)) ||
-            wanted.has(`${t.host}|${t.appName}|*`),
+            wanted.has(`${t.host}|${t.appName}|*`)
         );
       }
-      if (!targets.length)
+      if (!targets.length) {
         return res.status(400).json({
           ok: false,
-          message: 'Envanterde bu uygulama için hedef bulunamadı (MWAppsInventory).',
+          message: 'Envanterde bu uygulama için hedef bulunamadı (MWAppsInventory).'
         });
-      if (targets.some((t) => t.env === 'PROD') && !ocoNo)
+      }
+      if (targets.some((t) => t.env === 'PROD') && !ocoNo) {
         return res.status(400).json({
           ok: false,
-          message: 'PROD hedef var: altyapı OCO numarası zorunlu (kayıtla birlikte açılmalı).',
+          message: 'PROD hedef var: altyapı OCO numarası zorunlu (kayıtla birlikte açılmalı).'
         });
+      }
       // GOLGE KAPI (Faz 3, 2026-11-11; docs/RETIREMENT-MOTOR-BIRLESTIRME.md): her hedefin Retirement Analizi
       // karari kayda ve denetime yazilir, HICBIR SEY ENGELLENMEZ. Zorunlu kipte KULLANIMDA hedefi olan ya da
       // hedef secilmeden ("butun ortamlar") acilan kayit reddedilecek; golge kayitlar o gecisin olcusudur.
@@ -886,8 +946,8 @@ function initRetirement(app) {
           planned,
           b.dnsReuse ? 1 : 0,
           b.lbReuse ? 1 : 0,
-          String(b.notes || '').slice(0, 4000) || null,
-        ],
+          String(b.notes || '').slice(0, 4000) || null
+        ]
       );
       const id = ins.rows[0].id;
       // IN-PLACE ISARETI KAYITLA SAKLANIR (diger_surumler, bkz. inPlaceOf): ekran kayit acildiktan sonra da
@@ -904,8 +964,8 @@ function initRetirement(app) {
             t.gen,
             t.appPath || null,
             JSON.stringify(t.web),
-            digerSurumlerYaz(t),
-          ],
+            digerSurumlerYaz(t)
+          ]
         );
       }
       // Olay metni 1000 karakterde kesilir (addEvent): ilk 5 in-place hedef + "+N" (sessizce yarida kalmasin).
@@ -915,7 +975,7 @@ function initRetirement(app) {
           .slice(0, 5)
           .map(
             (t) =>
-              `${t.appName} @ ${t.host} (JBoss ${t.gen ?? '?'}; aynı sunucuda diğer kurulum: ${(t.digerSurumler || []).map((g) => (g ? 'JBoss ' + g : 'sürümü bilinmeyen')).join(', ')})`,
+              `${t.appName} @ ${t.host} (JBoss ${t.gen ?? '?'}; aynı sunucuda diğer kurulum: ${(t.digerSurumler || []).map((g) => (g ? 'JBoss ' + g : 'sürümü bilinmeyen')).join(', ')})`
           )
           .join(', ') +
         (inPlace.length > 5 ? ` +${inPlace.length - 5} hedef daha (hedef satırlarında)` : '');
@@ -924,10 +984,10 @@ function initRetirement(app) {
         user,
         'created',
         `Kayıt açıldı: ${targets.length} hedef (${disc.summary.bySite.Pendik} Pendik, ${disc.summary.bySite.Ankara} Ankara); Smart ${smartNo}${ocoNo ? ', OCO ' + ocoNo : ''}; silme ${planned || days + ' gün sonra'}` +
-          (inPlace.length ? ` · IN-PLACE: ${ipMetni}` : ''),
+          (inPlace.length ? ` · IN-PLACE: ${ipMetni}` : '')
       );
       await addEvent(id, user, 'kapi_golge', golge.metin).catch((e) =>
-        console.warn('[Retirement] golge kapi olayi yazilamadi:', e.message),
+        console.warn('[Retirement] golge kapi olayi yazilamadi:', e.message)
       );
       try {
         require('../audit/index.cjs').auditPortal(req, 'retirement', {
@@ -936,8 +996,8 @@ function initRetirement(app) {
             id,
             app,
             targets: targets.length,
-            kapiGolge: golge.ozet,
-          }),
+            kapiGolge: golge.ozet
+          })
         });
       } catch {
         /* */
@@ -953,13 +1013,13 @@ function initRetirement(app) {
     try {
       await db().query(
         `UPDATE retirement_records SET status = 'cancelled', updated_at = GETUTCDATE() WHERE id = $1`,
-        [id],
+        [id]
       );
       await addEvent(
         id,
         req.session?.user?.username,
         'cancelled',
-        String(req.body?.reason || '').slice(0, 500) || 'iptal',
+        String(req.body?.reason || '').slice(0, 500) || 'iptal'
       );
       res.json({ ok: true, record: await loadRecord(id) });
     } catch (err) {
@@ -983,28 +1043,33 @@ function initRetirement(app) {
     const id = Number(req.params.id);
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
-      if (rec.status === 'cancelled' || rec.status === 'deleted')
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (rec.status === 'cancelled' || rec.status === 'deleted') {
         return res.status(400).json({
           ok: false,
-          message: `Kayıt ${rec.status === 'cancelled' ? 'iptal edilmiş' : 'zaten silinmiş'}.`,
+          message: `Kayıt ${rec.status === 'cancelled' ? 'iptal edilmiş' : 'zaten silinmiş'}.`
         });
+      }
       const hazir = rec.targets.filter((t) => t.status === 'stopped' && !t.deletedAt);
-      if (!hazir.length)
+      if (!hazir.length) {
         return res.status(400).json({
           ok: false,
           message:
-            'Silinmeye hazır (durdurulmuş, silinmemiş) hedef yok — zamanlayıcı yalnız durdurulmuş hedefleri siler.',
+            'Silinmeye hazır (durdurulmuş, silinmemiş) hedef yok — zamanlayıcı yalnız durdurulmuş hedefleri siler.'
         });
-      if (String(req.body?.confirmApp ?? '').trim() !== rec.app)
+      }
+      if (String(req.body?.confirmApp ?? '').trim() !== rec.app) {
         return res
           .status(400)
           .json({ ok: false, message: `Onay için uygulama adını aynen yazın: ${rec.app}` });
+      }
       const onceki = rec.effectiveDeleteAt;
       await db().query(
         `UPDATE retirement_records SET planned_delete_at = GETUTCDATE(), delete_now_at = GETUTCDATE(), updated_at = GETUTCDATE()
           WHERE id = $1 AND status NOT IN ('cancelled', 'deleted')`,
-        [id],
+        [id]
       );
       const pollSn = (() => {
         const n = Number(process.env.RETIREMENT_POLL_INTERVAL_SECONDS);
@@ -1015,14 +1080,14 @@ function initRetirement(app) {
         req.session?.user?.username,
         'delete_now',
         `ADMIN beklemeyi atladi: silme tarihi ${onceki || 'belirsiz'} -> bugun. Zamanlayici en gec ~${Math.ceil(pollSn / 60)} dk icinde ` +
-          `${hazir.length} durdurulmus hedefi silecek: ${hazir.map((t) => String(t.appName) + ' @ ' + t.host + ' (' + t.env + ')').join(', ')}`,
+          `${hazir.length} durdurulmus hedefi silecek: ${hazir.map((t) => String(t.appName) + ' @ ' + t.host + ' (' + t.env + ')').join(', ')}`
       );
       res.json({
         ok: true,
         oncekiTarih: onceki,
         hedefSayisi: hazir.length,
         pollSaniye: pollSn,
-        record: await loadRecord(id),
+        record: await loadRecord(id)
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -1041,27 +1106,34 @@ function initRetirement(app) {
     const tid = Number(req.params.tid);
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
-      if (rec.status === 'cancelled' || rec.status === 'deleted')
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (rec.status === 'cancelled' || rec.status === 'deleted') {
         return res.status(400).json({
           ok: false,
-          message: `Kayıt ${rec.status === 'cancelled' ? 'iptal edilmiş' : 'zaten silinmiş'}.`,
+          message: `Kayıt ${rec.status === 'cancelled' ? 'iptal edilmiş' : 'zaten silinmiş'}.`
         });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
-      if (t.status !== 'stopped' || t.deletedAt)
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
+      if (t.status !== 'stopped' || t.deletedAt) {
         return res.status(400).json({
           ok: false,
-          message: `${t.appName} @ ${t.host} silinmeye hazır değil (durum: ${t.status}) — zamanlayıcı yalnız durdurulmuş hedefleri siler.`,
+          message: `${t.appName} @ ${t.host} silinmeye hazır değil (durum: ${t.status}) — zamanlayıcı yalnız durdurulmuş hedefleri siler.`
         });
-      if (String(req.body?.confirmApp ?? '').trim() !== t.appName)
+      }
+      if (String(req.body?.confirmApp ?? '').trim() !== t.appName) {
         return res
           .status(400)
           .json({ ok: false, message: `Onay için uygulama adını aynen yazın: ${t.appName}` });
+      }
       await db().query(
         `UPDATE retirement_targets SET delete_now_at = GETUTCDATE(), updated_at = GETUTCDATE()
           WHERE id = $1 AND record_id = $2 AND status = 'stopped' AND deleted_at IS NULL`,
-        [tid, id],
+        [tid, id]
       );
       const pollSn = (() => {
         const n = Number(process.env.RETIREMENT_POLL_INTERVAL_SECONDS);
@@ -1071,7 +1143,7 @@ function initRetirement(app) {
         id,
         req.session?.user?.username,
         'delete_now',
-        `ADMIN beklemeyi atladi (YALNIZ bu hedef): ${t.appName} @ ${t.host} (${t.env}) - kayit silme tarihi ${rec.effectiveDeleteAt || 'belirsiz'} bu hedef icin beklenmeyecek; zamanlayici en gec ~${Math.ceil(pollSn / 60)} dk icinde silecek`,
+        `ADMIN beklemeyi atladi (YALNIZ bu hedef): ${t.appName} @ ${t.host} (${t.env}) - kayit silme tarihi ${rec.effectiveDeleteAt || 'belirsiz'} bu hedef icin beklenmeyecek; zamanlayici en gec ~${Math.ceil(pollSn / 60)} dk icinde silecek`
       );
       res.json({ ok: true, pollSaniye: pollSn, record: await loadRecord(id) });
     } catch (err) {
@@ -1084,7 +1156,9 @@ function initRetirement(app) {
     const text = String(req.body?.text || '')
       .trim()
       .slice(0, 1000);
-    if (!text) return res.status(400).json({ ok: false, message: 'Not boş.' });
+    if (!text) {
+      return res.status(400).json({ ok: false, message: 'Not boş.' });
+    }
     try {
       await addEvent(id, req.session?.user?.username, 'note', text);
       res.json({ ok: true, record: await loadRecord(id) });
@@ -1104,33 +1178,41 @@ function initRetirement(app) {
     const tid = Number(req.params.tid);
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
-      if (rec.status === 'cancelled' || rec.status === 'deleted')
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (rec.status === 'cancelled' || rec.status === 'deleted') {
         return res.status(400).json({
           ok: false,
-          message: `Kayıt ${rec.status === 'cancelled' ? 'iptal edilmiş' : 'zaten silinmiş'} — silme yapılmayacak.`,
+          message: `Kayıt ${rec.status === 'cancelled' ? 'iptal edilmiş' : 'zaten silinmiş'} — silme yapılmayacak.`
         });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
-      if (!t.gen)
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
+      if (!t.gen) {
         return res
           .status(400)
           .json({ ok: false, message: `${t.host}: JBoss nesli belirlenemedi.` });
-      if (t.status !== 'stopped' || t.deletedAt)
+      }
+      if (t.status !== 'stopped' || t.deletedAt) {
         return res.status(409).json({
           ok: false,
-          message: `${t.appName} @ ${t.host} silinmeye hazır değil (durum: ${t.status}) — silme ön kontrolü yalnız durdurulmuş hedefte.`,
+          message: `${t.appName} @ ${t.host} silinmeye hazır değil (durum: ${t.status}) — silme ön kontrolü yalnız durdurulmuş hedefte.`
         });
+      }
       const sok = t.silmeOnKontrol;
       if (
         sok &&
         (sok.durum === 'running' || sok.durum === 'baslatiliyor') &&
         Date.now() - Date.parse(sok.at) < 30 * 60000
-      )
+      ) {
         return res.status(409).json({
           ok: false,
-          message: `Silme ön kontrolü zaten sürüyor (iş #${sok.jobId ?? '?'}).`,
+          message: `Silme ön kontrolü zaten sürüyor (iş #${sok.jobId ?? '?'}).`
         });
+      }
       const r = await launch(
         req,
         `Retirement: silme ön kontrolü ${t.appName} @ ${t.host}`,
@@ -1141,10 +1223,10 @@ function initRetirement(app) {
           app_path: t.appPath || '',
           smart_no: rec.smartNo,
           plan_only: true,
-          requested_by: req.session?.user?.username || 'Portal',
+          requested_by: req.session?.user?.username || 'Portal'
         },
         { op: 'delete_plan', id, tid },
-        DELETE_REGISTRY_KEY,
+        DELETE_REGISTRY_KEY
       );
       await db().query(
         `UPDATE retirement_targets SET delete_onkontrol_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'stopped'`,
@@ -1152,16 +1234,16 @@ function initRetirement(app) {
           onKontrolBasladi(r.jobId, {
             kaynak: 'elle',
             kullanici: req.session?.user?.username || null,
-            awxServerId: r.awxServerId ?? null,
+            awxServerId: r.awxServerId ?? null
           }),
-          tid,
-        ],
+          tid
+        ]
       );
       await addEvent(
         id,
         req.session?.user?.username,
         'delete-plan',
-        `${t.appName} @ ${t.host}: silme ön kontrolü (iş #${r.jobId}) — hiçbir şey silinmez, liste ekranda`,
+        `${t.appName} @ ${t.host}: silme ön kontrolü (iş #${r.jobId}) — hiçbir şey silinmez, liste ekranda`
       );
       res.json({ ok: true, ...r, planOnly: true, record: await loadRecord(id) });
     } catch (err) {
@@ -1176,7 +1258,7 @@ function initRetirement(app) {
       res,
       Number(req.params.id),
       [Number(req.params.tid)],
-      req.body?.confirmed === true,
+      req.body?.confirmed === true
     );
   });
 
@@ -1199,14 +1281,18 @@ function initRetirement(app) {
     const poller = require('./poller.cjs');
     try {
       const r = await poller.webSimdi();
-      if (!r.kilitli) return r;
+      if (!r.kilitli) {
+        return r;
+      }
       // Kilitliyse arka planda tekrar dene (en cok ~1 dk); yanit beklemez.
       let n = 0;
       const dene = () =>
         poller
           .webSimdi()
           .then((x) => {
-            if (x.kilitli && ++n < 20) setTimeout(dene, 3000).unref?.();
+            if (x.kilitli && ++n < 20) {
+              setTimeout(dene, 3000).unref?.();
+            }
           })
           .catch(() => {});
       setTimeout(dene, 3000).unref?.();
@@ -1219,45 +1305,56 @@ function initRetirement(app) {
   async function stopBaslat(req, res, id, tidListesi, confirmed) {
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
-      if (rec.status === 'cancelled')
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (rec.status === 'cancelled') {
         return res.status(400).json({ ok: false, message: 'Kayıt iptal edilmiş.' });
+      }
       const tids = [...new Set(tidListesi)];
-      if (!tids.length || tids.length > 20)
+      if (!tids.length || tids.length > 20) {
         return res.status(400).json({ ok: false, message: 'En az 1, en çok 20 hedef seçin.' });
+      }
       const hedefler = [];
       for (const tid of tids) {
         const x = rec.targets.find((h) => h.id === tid);
-        if (!x) return res.status(400).json({ ok: false, message: `Hedef yok (#${tid}).` });
+        if (!x) {
+          return res.status(400).json({ ok: false, message: `Hedef yok (#${tid}).` });
+        }
         hedefler.push(x);
       }
       const coklu = hedefler.length > 1;
       const on = (h) => (coklu ? `${h.appName} @ ${h.host}: ` : '');
-      if (new Set(hedefler.map((h) => h.env)).size > 1)
+      if (new Set(hedefler.map((h) => h.env)).size > 1) {
         return res.status(400).json({
           ok: false,
           message:
-            'Farklı ortamlardaki hedefler tek işte çalıştırılamaz — PROD ve test/qa hedeflerini ayrı seçin.',
+            'Farklı ortamlardaki hedefler tek işte çalıştırılamaz — PROD ve test/qa hedeflerini ayrı seçin.'
         });
-      if (new Set(hedefler.map((h) => String(h.host).toUpperCase())).size !== hedefler.length)
+      }
+      if (new Set(hedefler.map((h) => String(h.host).toUpperCase())).size !== hedefler.length) {
         return res.status(400).json({
           ok: false,
-          message: 'Aynı sunucudaki iki hedef tek işte çalıştırılamaz — ayrı başlatın.',
+          message: 'Aynı sunucudaki iki hedef tek işte çalıştırılamaz — ayrı başlatın.'
         });
+      }
       for (const t of hedefler) {
-        if (!t.gen)
+        if (!t.gen) {
           return res.status(400).json({
             ok: false,
-            message: `${t.host}: JBoss nesli belirlenemedi (envanter jboss_version boş).`,
+            message: `${t.host}: JBoss nesli belirlenemedi (envanter jboss_version boş).`
           });
-        if (t.env === 'PROD' && !rec.ocoNo)
+        }
+        if (t.env === 'PROD' && !rec.ocoNo) {
           return res
             .status(400)
             .json({ ok: false, message: 'PROD hedef için OCO numarası gerekli.' });
-        if (t.status === 'stopped')
+        }
+        if (t.status === 'stopped') {
           return res
             .status(400)
             .json({ ok: false, message: `${on(t)}Bu hedef zaten durdurulmuş.` });
+        }
         // ── TEK DUGMELI AKISIN SUNUCU KAPILARI (2026-10-08) ──────────────────────────
         // (1) Gecis durumunda ikinci is YOK: suren bir ise ikinci on kontrol/STOP eklemek
         //     sonucu hangi isin yazacagini belirsizlestirir.
@@ -1267,29 +1364,33 @@ function initRetirement(app) {
         // (3) ONAYLI STOP YALNIZ ON KONTROLU BASARIYLA DONMUS hedefte. Bu kapi eskiden
         //     YALNIZ ekrandaydi (STOP dugmesi 'planned'de gorunuyordu); dogrudan istek onu
         //     atlayabiliyordu. Zamanlanmis STOP'lar bu uca gelmez, poller'dan kosar.
-        if (['planning', 'stopping', 'deleting', 'rolling_back'].includes(t.status))
+        if (['planning', 'stopping', 'deleting', 'rolling_back'].includes(t.status)) {
           return res.status(409).json({
             ok: false,
-            message: `${on(t)}Bu hedefte süren bir iş var (${t.status}); bitmesini bekleyin ya da "Durumu tazele".`,
+            message: `${on(t)}Bu hedefte süren bir iş var (${t.status}); bitmesini bekleyin ya da "Durumu tazele".`
           });
-        if (!confirmed && t.status === 'stop_scheduled')
+        }
+        if (!confirmed && t.status === 'stop_scheduled') {
           return res.status(409).json({
             ok: false,
-            message: `${on(t)}Bu hedefin STOP'u OCO penceresine zamanlanmış; ön kontrol zamanlamayı düşürürdü. Gerekirse önce kaydı iptal edin.`,
+            message: `${on(t)}Bu hedefin STOP'u OCO penceresine zamanlanmış; ön kontrol zamanlamayı düşürürdü. Gerekirse önce kaydı iptal edin.`
           });
-        if (confirmed && t.status !== 'planned')
+        }
+        if (confirmed && t.status !== 'planned') {
           return res.status(409).json({
             ok: false,
-            message: `${on(t)}Önce ön kontrol: "Retirement'ı başlat" sunucuda ne yapılacağını okur, başarıyla dönünce onay açılır.`,
+            message: `${on(t)}Önce ön kontrol: "Retirement'ı başlat" sunucuda ne yapılacağını okur, başarıyla dönünce onay açılır.`
           });
+        }
         // (4) ONAYLANAN LISTENIN DISINDA HICBIR SEY (2026-10-22): onayli STOP yalniz son on kontrolun
         //     izin listesiyle kosar (bkz. stop-sonuc.cjs). Liste yoksa (eski playbook ciktisi / bozuk /
         //     baska on kontrol isi) onay ACILMAZ; betik de izinsiz hic baslamaz.
-        if (confirmed && !t.stopIzin)
+        if (confirmed && !t.stopIzin) {
           return res.status(409).json({
             ok: false,
-            message: `${on(t)}Ön kontrolün izin listesi yok ya da güncel değil — "Retirement'ı başlat" ile ön kontrolü yeniden çalıştırın. (AWX'teki retirement betikleri güncel değilse ön kontrol bu listeyi üretmez; önce betikler yüklenmeli.)`,
+            message: `${on(t)}Ön kontrolün izin listesi yok ya da güncel değil — "Retirement'ı başlat" ile ön kontrolü yeniden çalıştırın. (AWX'teki retirement betikleri güncel değilse ön kontrol bu listeyi üretmez; önce betikler yüklenmeli.)`
           });
+        }
       }
       // Ortam tum hedeflerde ayni (yukarida); OCO/SCC kararlari ilk hedefin ortamiyla verilir.
       const t = hedefler[0];
@@ -1315,13 +1416,16 @@ function initRetirement(app) {
             .json({ ok: false, ocoRequired: true, message: e.message });
         }
         const pi = ocoWindow.extractPlannedInterruption(order.payload);
-        if (!pi?.startDate)
+        if (!pi?.startDate) {
           return res.status(400).json({
             ok: false,
-            message: `OCO ${rec.ocoNo} kaydinda planlanan kesinti tarihi yok — STOP baslatilmadi.`,
+            message: `OCO ${rec.ocoNo} kaydinda planlanan kesinti tarihi yok — STOP baslatilmadi.`
           });
+        }
         const w = ocoWindow.evaluateWindow({ startDate: pi.startDate, endDate: pi.endDate });
-        if (!w.ok) return res.status(400).json({ ok: false, message: w.message });
+        if (!w.ok) {
+          return res.status(400).json({ ok: false, message: w.message });
+        }
         const plan = ocoWindow.nextRunAt({ windowStart: w.windowStart, windowEnd: w.windowEnd });
         // ── ADMIN: OCO SAAT KISITI YOK (kullanici, 2026-10-08) ─────────────────────────
         // "Application Retirement'ta Admin'lere OCO kontrolunun saat kisitlamasini kaldirir
@@ -1336,8 +1440,9 @@ function initRetirement(app) {
         // "Simdi calistir"i ACIKCA secerek (simdiCalistir=true) asar. Eskiden admin onayi her zaman
         // hemen kosuyordu: Cuma girilen Sali 18:00 OCO'lu kayit Cuma calisirdi.
         const adminSaatsiz = isAdmin(req) && req.body?.simdiCalistir === true;
-        if (!adminSaatsiz && plan.mode === 'none')
+        if (!adminSaatsiz && plan.mode === 'none') {
           return res.status(400).json({ ok: false, message: plan.reason });
+        }
         if (!adminSaatsiz && plan.mode === 'schedule') {
           // IS BASLATILMAZ. Zamanlama kaydin kendisinde durur; retirement poller'i
           // pencere acilinca tetikler (bkz. poller.cjs). AWX-native schedule YOK:
@@ -1351,19 +1456,19 @@ function initRetirement(app) {
                 plan.runAt,
                 w.windowEnd,
                 `OCO ${rec.ocoNo} penceresine zamanlandi: ${plan.text}`.slice(0, 1000),
-                h.id,
-              ],
+                h.id
+              ]
             );
             await db().query(`UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2`, [
               JSON.stringify(webDondur(h.web)),
-              h.id,
+              h.id
             ]);
           }
           await addEvent(
             id,
             req.session?.user?.username,
             'schedule',
-            `${etiket}: ${plan.reason} · ${hedefler.reduce((a, h) => a + h.web.length, 0)} vhost kaldirilacak${coklu ? ' · ' + hedefler.length + ' hedef tek iste' : ''}`,
+            `${etiket}: ${plan.reason} · ${hedefler.reduce((a, h) => a + h.web.length, 0)} vhost kaldirilacak${coklu ? ' · ' + hedefler.length + ' hedef tek iste' : ''}`
           );
           return res.json({
             ok: true,
@@ -1372,17 +1477,18 @@ function initRetirement(app) {
             runAtText: plan.text,
             windowEnd: w.windowEnd,
             message: plan.reason,
-            tids,
+            tids
           });
         }
         // Buraya: pencere ACIK (herkes) ya da ADMIN (pencere ne olursa olsun). Normal launch
         // asagida kosar. Gercek pencere sonu yazilir: poller window_end'i yalniz
         // 'stop_scheduled' hedefte okur, burada iz ve ekran icin.
-        for (const h of hedefler)
+        for (const h of hedefler) {
           await db().query(
             `UPDATE retirement_targets SET window_end = $1, web_result_json = $2 WHERE id = $3`,
-            [w.windowEnd, JSON.stringify(webDondur(h.web)), h.id],
+            [w.windowEnd, JSON.stringify(webDondur(h.web)), h.id]
           );
+        }
         if (adminSaatsiz && plan.mode !== 'now') {
           // Pencere DISI admin kosusu IZ BIRAKIR. "Baslatiliyor" - "kostu" DEGIL: launch asagida
           // ve dusebilir; gercek is numarasi hemen ardindaki 'stop' olayinda.
@@ -1391,7 +1497,7 @@ function initRetirement(app) {
             req.session?.user?.username,
             'oco_saatsiz',
             `${etiket}: ADMIN - OCO ${rec.ocoNo} saat kisiti uygulanmadi (pencere ${w.windowStartText} - ${w.windowEndText}, ` +
-              `${plan.mode === 'schedule' ? 'henuz ACILMAMIS' : 'KAPANMIS'}); STOP simdi baslatiliyor`,
+              `${plan.mode === 'schedule' ? 'henuz ACILMAMIS' : 'KAPANMIS'}); STOP simdi baslatiliyor`
           );
         }
       }
@@ -1401,10 +1507,11 @@ function initRetirement(app) {
       const SCC_MAIL_CC = scc.cc;
       // TEK MAIL: toplu iste mail playbook'un localhost play'inde BIR KEZ gider ve tum hedefleri listeler.
       const notifyScc = confirmed && t.env === 'PROD' && !rec.sccNotifiedAt;
-      if (notifyScc && !SCC_MAIL_TO)
+      if (notifyScc && !SCC_MAIL_TO) {
         console.warn(
-          '[Retirement] SCC adresi tanimsiz (ekran ve RETIREMENT_SCC_MAIL_TO bos); SCC maili gonderilemeyecek',
+          '[Retirement] SCC adresi tanimsiz (ekran ve RETIREMENT_SCC_MAIL_TO bos); SCC maili gonderilemeyecek'
         );
+      }
       // Tek hedefte eski degiskenler (eski playbook surumu da calisir); cokluda rt_hedefler.
       // Onayli kosuda HEDEF BASINA onaylanan izin listesi gider; betik listede olmayan islemi yapmaz.
       const izinOf = (h) => (confirmed ? { izinler: h.stopIzin.izinler } : {});
@@ -1415,15 +1522,15 @@ function initRetirement(app) {
               application: h.appName,
               jboss_gen: String(h.gen),
               app_path: h.appPath || '',
-              ...izinOf(h),
-            })),
+              ...izinOf(h)
+            }))
           }
         : {
             target_host: t.host,
             application: t.appName,
             jboss_gen: String(t.gen),
             app_path: t.appPath || '',
-            ...izinOf(t),
+            ...izinOf(t)
           };
       const extraVars = {
         ...hedefVars,
@@ -1433,54 +1540,62 @@ function initRetirement(app) {
         scc_mail_to: SCC_MAIL_TO,
         scc_mail_cc: SCC_MAIL_CC || undefined,
         oco_no: rec.ocoNo || '',
-        requested_by: req.session?.user?.username || 'Portal',
+        requested_by: req.session?.user?.username || 'Portal'
       };
       // TEST/QA HEDEFLERI OCO KAPISINA GIRMEZ: listeyi orada donduramadik, burada
       // donduruyoruz. `COALESCE` DEGIL kosullu yazim: PROD dalinda zaten yazildi, onu
       // ikinci kez ezmek "pending" durumlarini sifirlardi.
-      if (confirmed && t.env !== 'PROD')
-        for (const h of hedefler)
+      if (confirmed && t.env !== 'PROD') {
+        for (const h of hedefler) {
           await db().query(
             `UPDATE retirement_targets SET web_result_json = $1 WHERE id = $2 AND web_result_json IS NULL`,
-            [JSON.stringify(webDondur(h.web)), h.id],
+            [JSON.stringify(webDondur(h.web)), h.id]
           );
+        }
+      }
       const r = await launch(
         req,
         `Retirement: ${confirmed ? 'STOP' : 'plan'} ${etiket}`,
         extraVars,
-        { op: confirmed ? 'stop' : 'plan', id, tid: coklu ? tids : tids[0] },
+        { op: confirmed ? 'stop' : 'plan', id, tid: coklu ? tids : tids[0] }
       );
       // Toplu iste TUM hedefler ayni is numarasini tasir; job-status her hedefi kendi
       // sonucuyla (sunucu adiyla) sonuclandirir.
       // Yeni on kontrol eski izin listesini GECERSIZ kilar (sonuc gelince yenisi yazilir).
-      for (const h of hedefler)
+      for (const h of hedefler) {
         await db().query(
           confirmed
             ? `UPDATE retirement_targets SET status = $1, last_job_id = $2, updated_at = GETUTCDATE() WHERE id = $3`
             : `UPDATE retirement_targets SET status = $1, last_job_id = $2, stop_izin_json = NULL, updated_at = GETUTCDATE() WHERE id = $3`,
-          [confirmed ? 'stopping' : 'planning', r.jobId, h.id],
+          [confirmed ? 'stopping' : 'planning', r.jobId, h.id]
         );
-      if (rec.status === 'open' && confirmed)
+      }
+      if (rec.status === 'open' && confirmed) {
         await db().query(
           `UPDATE retirement_records SET status = 'stopping', updated_at = GETUTCDATE() WHERE id = $1`,
-          [id],
+          [id]
         );
+      }
       // VHOST ADIMI HEMEN (kullanici 2026-10-09: "stop islemi tetiklenir tetiklenmez baslasin"):
       // zamanlayicinin turunu beklemeden webTick (hedef artik 'stopping'). Zamanlayici o an
       // calisiyorsa (kilit) birkac saniye arayla yeniden denenir; o turda zaten baslamis olur.
       let webBasladi = null;
-      if (confirmed && hedefler.some((h) => (h.web || []).length)) webBasladi = await webHemen();
+      if (confirmed && hedefler.some((h) => (h.web || []).length)) {
+        webBasladi = await webHemen();
+      }
       await addEvent(
         id,
         req.session?.user?.username,
         confirmed ? 'stop' : 'plan',
         `${etiket} (${t.env}${coklu ? '' : ', ' + t.site}) iş #${r.jobId}${coklu ? ' · ' + hedefler.length + ' hedef tek işte' : ''}${(() => {
           if (notifyScc) {
-            if (SCC_MAIL_TO) return ' · SCC maili';
+            if (SCC_MAIL_TO) {
+              return ' · SCC maili';
+            }
             return ' · SCC adresi tanımsız!';
           }
           return '';
-        })()}`,
+        })()}`
       );
       // ON KONTROLDE WEB TRAFIGI TAZELENIR (yalniz on kontrolde, onayli STOP'ta degil).
       // Tarama baslatilamazsa ON KONTROL DUSMEZ: sebep (sablon yok, "Prompt on launch"
@@ -1496,10 +1611,10 @@ function initRetirement(app) {
               (h.web || []).map((w) =>
                 String(w.host || '')
                   .trim()
-                  .toUpperCase(),
-              ),
-            ),
-          ),
+                  .toUpperCase()
+              )
+            )
+          )
         ].filter((h) => /^[A-Z0-9][A-Z0-9._-]{0,62}$/.test(h));
         if (webHosts.length) {
           try {
@@ -1508,20 +1623,20 @@ function initRetirement(app) {
               `Retirement: trafik ölçümü ${t.appName} (${webHosts.join(', ')})`,
               { target_hosts: webHosts.join(',') },
               { op: 'trafik', id, tid: coklu ? tids : tids[0], hosts: webHosts },
-              TRAFIK_REGISTRY_KEY,
+              TRAFIK_REGISTRY_KEY
             );
             trafikTarama = {
               ok: true,
               jobId: s.jobId,
               awxServerId: s.awxServerId,
               hosts: webHosts,
-              tids,
+              tids
             };
             await addEvent(
               id,
               req.session?.user?.username,
               'trafik',
-              `${t.appName}: web trafigi on kontrolde tazeleniyor - Server Hub taramasi #${s.jobId} (${webHosts.join(', ')})`,
+              `${t.appName}: web trafigi on kontrolde tazeleniyor - Server Hub taramasi #${s.jobId} (${webHosts.join(', ')})`
             );
           } catch (e) {
             trafikTarama = { ok: false, hosts: webHosts, tids, message: String(e.message || e) };
@@ -1529,7 +1644,7 @@ function initRetirement(app) {
               id,
               req.session?.user?.username,
               'trafik',
-              `${t.appName}: web trafigi TAZELENEMEDI (${webHosts.join(', ')}): ${String(e.message || e).slice(0, 300)}`,
+              `${t.appName}: web trafigi TAZELENEMEDI (${webHosts.join(', ')}): ${String(e.message || e).slice(0, 300)}`
             );
           }
         }
@@ -1541,10 +1656,13 @@ function initRetirement(app) {
       // Yalniz on kontrolde; Apache/IHS disi (NGINX) ya da conf'u/ServerName'i bilinmeyen
       // vhost icin is baslatilmaz, sebebi listede yazar. Baslatilamazsa on kontrol DUSMEZ.
       const vhostPlanlar = {};
-      if (!confirmed)
-        for (const h of hedefler)
-          if ((h.web || []).length)
+      if (!confirmed) {
+        for (const h of hedefler) {
+          if ((h.web || []).length) {
             vhostPlanlar[h.id] = await vhostPlanBaslat(req, id, h.id, h.web);
+          }
+        }
+      }
       const vhostPlan = vhostPlanlar[t.id] || null;
       res.json({
         ok: true,
@@ -1558,7 +1676,7 @@ function initRetirement(app) {
         sccWarning:
           notifyScc && !SCC_MAIL_TO
             ? 'SCC bilgilendirme adresi tanımlı değil (Retirement sayfası › SCC adresi) — SCC maili gönderilmedi.'
-            : null,
+            : null
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1586,32 +1704,32 @@ function initRetirement(app) {
       kind: 'stop',
       ok: 'stopped',
       hata: 'failed',
-      zaman: 'stopped_at',
+      zaman: 'stopped_at'
     },
     rolling_back: {
       alan: 'rollback_job_id',
       kind: 'rollback',
       ok: 'active',
       hata: 'rollback_failed',
-      zaman: 'rolled_back_at',
+      zaman: 'rolled_back_at'
     },
     deleting: {
       alan: 'delete_job_id',
       kind: 'delete',
       ok: 'deleted',
       hata: 'failed',
-      zaman: 'deleted_at',
-    },
+      zaman: 'deleted_at'
+    }
   });
   const TAZELE_KEY = Object.freeze({
     stop: REGISTRY_KEY,
     delete: DELETE_REGISTRY_KEY,
-    rollback: ROLLBACK_REGISTRY_KEY,
+    rollback: ROLLBACK_REGISTRY_KEY
   });
   const TAZELE_STATS = Object.freeze({
     stop: 'app_retirement_stop_result',
     delete: 'app_retirement_delete_result',
-    rollback: 'app_retirement_rollback_result',
+    rollback: 'app_retirement_rollback_result'
   });
 
   // ── WEB ADIMINI YENIDEN DENE (2026-10-08, kullanici: "web adimi duzgun calismadigi icin o
@@ -1629,31 +1747,38 @@ function initRetirement(app) {
     const tid = Number(req.params.tid);
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
-      if (rec.status === 'cancelled')
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (rec.status === 'cancelled') {
         return res.status(400).json({ ok: false, message: 'Kayıt iptal edilmiş.' });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
-      if (t.status !== 'stopped')
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
+      if (t.status !== 'stopped') {
         return res.status(409).json({
           ok: false,
-          message: `Web adımı yalnız durdurulmuş hedefte yeniden denenir (hedef: ${t.status}).`,
+          message: `Web adımı yalnız durdurulmuş hedefte yeniden denenir (hedef: ${t.status}).`
         });
+      }
       // Uygulamayla AYNI secim (webYenidenDeneHazirla, 2026-10-23): onizlenen ile kosan ayni olur.
       const { secilen, surenYuzunden } = webYenidenDeneHazirla(webTekille(t.webSonuc || []).liste);
-      if (!secilen.length)
+      if (!secilen.length) {
         return res.status(409).json({
           ok: false,
           message: surenYuzunden
             ? `${surenYuzunden} vhost için aynı dosyada iş hâlâ sürüyor; sonuç okunmadan yeniden denenmez.`
-            : 'Yeniden denenecek başarısız ya da atlanmış vhost yok.',
+            : 'Yeniden denenecek başarısız ya da atlanmış vhost yok.'
         });
+      }
       const vhostPlan = await vhostPlanBaslat(req, id, tid, secilen);
       await addEvent(
         id,
         req.session?.user?.username,
         'web',
-        `${t.appName} @ ${t.host}: web adimi yeniden deneme ONIZLEMESI - ${secilen.map((w) => String(w.host) + ' / ' + w.serverName).join(', ')}`,
+        `${t.appName} @ ${t.host}: web adimi yeniden deneme ONIZLEMESI - ${secilen.map((w) => String(w.host) + ' / ' + w.serverName).join(', ')}`
       );
       res.json({ ok: true, vhostPlan });
     } catch (err) {
@@ -1666,19 +1791,25 @@ function initRetirement(app) {
     const tid = Number(req.params.tid);
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
-      if (rec.status === 'cancelled')
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (rec.status === 'cancelled') {
         return res.status(400).json({ ok: false, message: 'Kayıt iptal edilmiş.' });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
-      if (t.status !== 'stopped')
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
+      if (t.status !== 'stopped') {
         return res.status(409).json({
           ok: false,
-          message: `Web adımı yalnız durdurulmuş hedefte yeniden denenir (hedef: ${t.status}).`,
+          message: `Web adımı yalnız durdurulmuş hedefte yeniden denenir (hedef: ${t.status}).`
         });
+      }
       const { rows } = await db().query(
         `SELECT web_result_json FROM retirement_targets WHERE id = $1`,
-        [tid],
+        [tid]
       );
       let liste;
       try {
@@ -1686,11 +1817,12 @@ function initRetirement(app) {
       } catch {
         liste = null;
       }
-      if (!Array.isArray(liste) || !liste.length)
+      if (!Array.isArray(liste) || !liste.length) {
         return res.status(400).json({
           ok: false,
-          message: 'Bu hedefin web listesi yok (kayıt açılırken vhost bulunamamış).',
+          message: 'Bu hedefin web listesi yok (kayıt açılırken vhost bulunamamış).'
         });
+      }
       // Web adimi kuraliyla tekillenir, sonra yeniden deneme hazirlanir (webYenidenDeneHazirla): failed/skip
       // -> pending (onceki is no / mesaj korunur), conf kanonik yola yukselir, ayni dosyanin basarisiz
       // yazimlari TEK denemeye iner; ayni dosyada is suruyorsa o girdi bu tur denenmez. Onizleme ayni fonksiyonu kullanir.
@@ -1701,19 +1833,19 @@ function initRetirement(app) {
           ok: false,
           message: hazir.surenYuzunden
             ? `${hazir.surenYuzunden} vhost için aynı dosyada iş hâlâ sürüyor; sonuç okunmadan yeniden denenmez.`
-            : 'Yeniden denenecek başarısız ya da atlanmış vhost yok.',
+            : 'Yeniden denenecek başarısız ya da atlanmış vhost yok.'
         });
       }
       liste = hazir.liste;
       await db().query(
         `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'stopped'`,
-        [JSON.stringify(liste).slice(0, 60000), tid],
+        [JSON.stringify(liste).slice(0, 60000), tid]
       );
       await addEvent(
         id,
         req.session?.user?.username,
         'web',
-        `${t.appName} @ ${t.host}: web adimi YENIDEN DENENECEK - ${secilen.map((w) => String(w.host) + ' / ' + w.serverName).join(', ')}`,
+        `${t.appName} @ ${t.host}: web adimi YENIDEN DENENECEK - ${secilen.map((w) => String(w.host) + ' / ' + w.serverName).join(', ')}`
       );
       // ZAMANLAYICIYI BEKLEMEDEN baslat; zamanlayici o an calisiyorsa is o turda baslar (kilitli).
       const poller = require('./poller.cjs');
@@ -1730,7 +1862,7 @@ function initRetirement(app) {
         kilitli: !!simdi.kilitli,
         baslatmaHatasi: simdi.hata || null,
         pollSaniye: poller.pollSaniye(),
-        record: await loadRecord(id),
+        record: await loadRecord(id)
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -1753,9 +1885,12 @@ function initRetirement(app) {
     const uygula = req.body?.uygula === true;
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
-      if (rec.status === 'cancelled')
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (rec.status === 'cancelled') {
         return res.status(400).json({ ok: false, message: 'Kayıt iptal edilmiş.' });
+      }
       const disc = await discover(rec.app);
       const { webKanonikAnahtar } = require('./web-liste.cjs');
       const DUZENLENIR = new Set([
@@ -1764,7 +1899,7 @@ function initRetirement(app) {
         'stop_scheduled',
         'active',
         'failed',
-        'rollback_failed',
+        'rollback_failed'
       ]);
       const sonuc = [];
       for (const t of rec.targets) {
@@ -1774,7 +1909,7 @@ function initRetirement(app) {
           (x) =>
             String(x.host).toUpperCase() === String(t.host).toUpperCase() &&
             String(x.appName).toUpperCase() === String(t.appName).toUpperCase() &&
-            (x.gen ?? null) === (t.gen == null ? null : Number(t.gen)),
+            (x.gen ?? null) === (t.gen == null ? null : Number(t.gen))
         );
         const yeniWeb = d ? d.web : [];
         // Karsilastirma web adimiyla AYNI anahtarla: eski kayittaki 'mod-jk.conf' ile yeni kesifteki
@@ -1791,7 +1926,7 @@ function initRetirement(app) {
           eklenen,
           webHow: d ? d.webHow : 'kesifte hedef yok',
           webUyari: d ? d.webUyari || null : null,
-          islem: 'yok',
+          islem: 'yok'
         };
         if (!eklenen.length) {
           satir.islem = 'degisiklik yok';
@@ -1821,15 +1956,15 @@ function initRetirement(app) {
               status: 'skip',
               jobId: null,
               message:
-                'kayıt açıldıktan sonra keşfedildi - kapatmak için "Web adımını yeniden dene"',
+                'kayıt açıldıktan sonra keşfedildi - kapatmak için "Web adımını yeniden dene"'
             }));
             await db().query(
               `UPDATE retirement_targets SET web_json = $1, web_result_json = $2, updated_at = GETUTCDATE() WHERE id = $3 AND status = 'stopped'`,
               [
                 JSON.stringify(birlesik),
                 JSON.stringify(webTekille([...mevcut, ...ek]).liste).slice(0, 60000),
-                t.id,
-              ],
+                t.id
+              ]
             );
           }
         } else if (DUZENLENIR.has(t.status)) {
@@ -1840,7 +1975,7 @@ function initRetirement(app) {
           if (uygula) {
             await db().query(
               `UPDATE retirement_targets SET web_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND status = $3`,
-              [JSON.stringify(birlesik), t.id, t.status],
+              [JSON.stringify(birlesik), t.id, t.status]
             );
             // Zamanlanmis STOP'ta liste zamanlama aninda donduruldu (hepsi 'pending', is kosmadi):
             // yeni girdiler de 'pending' eklenir ki STOP onlari da kapatsin.
@@ -1851,10 +1986,10 @@ function initRetirement(app) {
                 [
                   JSON.stringify(webTekille([...mevcut, ...webDondur(eklenen)]).liste).slice(
                     0,
-                    60000,
+                    60000
                   ),
-                  t.id,
-                ],
+                  t.id
+                ]
               );
             }
           }
@@ -1866,7 +2001,7 @@ function initRetirement(app) {
       const eklenenToplam = sonuc
         .filter((s) => s.eklenen.length && s.islem.startsWith('eklenecek'))
         .reduce((a, s) => a + s.eklenen.length, 0);
-      if (uygula)
+      if (uygula) {
         await addEvent(
           id,
           req.session?.user?.username,
@@ -1880,18 +2015,19 @@ function initRetirement(app) {
                     (s) =>
                       String(s.host) +
                       ': ' +
-                      s.eklenen.map((w) => String(w.host) + '/' + w.serverName).join(', '),
+                      s.eklenen.map((w) => String(w.host) + '/' + w.serverName).join(', ')
                   )
                   .join(' · ')
               : ''
-          }`.slice(0, 1000),
+          }`.slice(0, 1000)
         );
+      }
       res.json({
         ok: true,
         uygulandi: uygula,
         eklenenToplam,
         hedefler: sonuc,
-        record: uygula ? await loadRecord(id) : undefined,
+        record: uygula ? await loadRecord(id) : undefined
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -1911,36 +2047,43 @@ function initRetirement(app) {
       .slice(0, 300);
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
-      if (!CIKARILABILIR.has(t.status))
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
+      if (!CIKARILABILIR.has(t.status)) {
         return res.status(409).json({
           ok: false,
-          message: `Hedef bu durumda kayıttan çıkarılamaz (${t.status}). Durdurulmuş hedef için "Geri aktif et" kullanın.`,
+          message: `Hedef bu durumda kayıttan çıkarılamaz (${t.status}). Durdurulmuş hedef için "Geri aktif et" kullanın.`
         });
-      if (t.status === 'failed' && (t.webSonuc || []).some((w) => w.status === 'ok'))
+      }
+      if (t.status === 'failed' && (t.webSonuc || []).some((w) => w.status === 'ok')) {
         return res.status(409).json({
           ok: false,
           message:
-            'Bu hedefin vhost’u kaldırılmış (yarım STOP): önce "Geri aktif et" ile geri açın.',
+            'Bu hedefin vhost’u kaldırılmış (yarım STOP): önce "Geri aktif et" ile geri açın.'
         });
+      }
       const metin = `Kayıttan çıkarıldı${neden ? ': ' + neden : ''}`;
       const r = await db().query(
         `UPDATE retirement_targets SET status = 'skipped', scheduled_at = NULL, window_end = NULL, web_result_json = NULL, result_text = $1, updated_at = GETUTCDATE()
           WHERE id = $2 AND record_id = $3 AND status = $4`,
-        [metin.slice(0, 1000), tid, id, t.status],
+        [metin.slice(0, 1000), tid, id, t.status]
       );
-      if (!r.rowCount)
+      if (!r.rowCount) {
         return res.status(409).json({
           ok: false,
-          message: 'Hedefin durumu bu arada değişti; ekranı tazeleyip yeniden deneyin.',
+          message: 'Hedefin durumu bu arada değişti; ekranı tazeleyip yeniden deneyin.'
         });
+      }
       await addEvent(
         id,
         req.session?.user?.username,
         'note',
-        `${t.appName} @ ${t.host} (JBoss ${t.gen ?? '?'}, ${t.env}) kayittan cikarildi (${t.status} idi)${neden ? ' - ' + neden : ''}`,
+        `${t.appName} @ ${t.host} (JBoss ${t.gen ?? '?'}, ${t.env}) kayittan cikarildi (${t.status} idi)${neden ? ' - ' + neden : ''}`
       );
       res.json({ ok: true, record: await loadRecord(id) });
     } catch (err) {
@@ -1955,22 +2098,32 @@ function initRetirement(app) {
     const id = Number(req.params.id);
     const tid = Number(req.params.tid);
     const jobId = Number(req.body?.jobId);
-    if (!Number.isInteger(jobId) || jobId <= 0)
+    if (!Number.isInteger(jobId) || jobId <= 0) {
       return res.status(400).json({ ok: false, message: 'Geçerli bir AWX job ID girin.' });
+    }
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
       const kind = (() => {
-        if (t.status === 'stopping') return 'stop';
-        if (t.status === 'deleting') return 'delete';
+        if (t.status === 'stopping') {
+          return 'stop';
+        }
+        if (t.status === 'deleting') {
+          return 'delete';
+        }
         return null;
       })();
-      if (!kind)
+      if (!kind) {
         return res
           .status(409)
           .json({ ok: false, message: `Hedef bu durumda uzlaştırılamaz (${t.status}).` });
+      }
 
       const reg = require('../ansible/playbook-registry.cjs');
       const key = kind === 'stop' ? REGISTRY_KEY : DELETE_REGISTRY_KEY;
@@ -1978,30 +2131,31 @@ function initRetirement(app) {
       const templateId =
         registry && registry.enabled !== false ? reg.getEffectiveTemplateId(registry) : null;
       const serverId = registry?.awxServerId != null ? Number(registry.awxServerId) : 0;
-      if (!templateId)
+      if (!templateId) {
         return res.status(409).json({
           ok: false,
-          message: `Playbook Kayıtları › ${key} etkin template bilgisi yok; job güvenle doğrulanamaz.`,
+          message: `Playbook Kayıtları › ${key} etkin template bilgisi yok; job güvenle doğrulanamaz.`
         });
+      }
       const expectedPlaybook = require('../ansible/template-preflight.cjs').BEKLENEN_PLAYBOOK[key];
 
       const [historyResult, bindingResult, eventResult, job] = await Promise.all([
         db().query(
           `SELECT TOP 1 awx_server_id, template_id, template_name, job_id, started_at, params
              FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2 ORDER BY id DESC`,
-          [jobId, serverId],
+          [jobId, serverId]
         ),
         db().query(
           `SELECT id, record_id, host, app_name, jboss_gen, app_path
              FROM retirement_targets WHERE last_job_id = $1 OR delete_job_id = $1`,
-          [jobId],
+          [jobId]
         ),
         db().query(
           `SELECT TOP 20 at, text FROM retirement_events
              WHERE record_id = $1 AND kind = 'error' ORDER BY at DESC, id DESC`,
-          [id],
+          [id]
         ),
-        require('../ansible/runner.cjs').getJobStatusOnServer(serverId, jobId),
+        require('../ansible/runner.cjs').getJobStatusOnServer(serverId, jobId)
       ]);
       const history = historyResult.rows?.[0] || null;
       const karar = require('./orphan-recovery.cjs').validateRecovery({
@@ -2014,9 +2168,11 @@ function initRetirement(app) {
         expectedTemplateId: templateId,
         expectedPlaybook,
         claimEvents: eventResult.rows || [],
-        existingBindings: bindingResult.rows || [],
+        existingBindings: bindingResult.rows || []
       });
-      if (!karar.ok) return res.status(409).json({ ok: false, message: karar.reason });
+      if (!karar.ok) {
+        return res.status(409).json({ ok: false, message: karar.reason });
+      }
 
       const yaz = await db().query(
         `UPDATE retirement_targets SET ${karar.field} = $1, updated_at = GETUTCDATE()
@@ -2026,22 +2182,23 @@ function initRetirement(app) {
                WHERE id <> $2 AND (last_job_id = $1 OR delete_job_id = $1)
                  AND ($5 = 'delete' OR record_id <> $3)
             )`,
-        [karar.jobId, tid, id, karar.status, kind],
+        [karar.jobId, tid, id, karar.status, kind]
       );
-      if (!yaz.rowCount)
+      if (!yaz.rowCount) {
         return res.status(409).json({
           ok: false,
-          message: 'Hedef bu arada değişti; ekranı tazeleyip yeniden deneyin.',
+          message: 'Hedef bu arada değişti; ekranı tazeleyip yeniden deneyin.'
         });
+      }
       await addEvent(
         id,
         req.session?.user?.username,
         'reconcile',
-        `${t.appName} @ ${t.host}: ${kind.toUpperCase()} orphan claim, doğrulanmış AWX işi #${jobId} ile uzlaştırıldı (server ${serverId}, template ${templateId}).`,
+        `${t.appName} @ ${t.host}: ${kind.toUpperCase()} orphan claim, doğrulanmış AWX işi #${jobId} ile uzlaştırıldı (server ${serverId}, template ${templateId}).`
       );
       try {
         require('../audit/index.cjs').auditPortal(req, 'retirement_orphan_reconcile', {
-          detail: JSON.stringify({ id, tid, kind, jobId, serverId, templateId }),
+          detail: JSON.stringify({ id, tid, kind, jobId, serverId, templateId })
         });
       } catch {
         /* best-effort */
@@ -2051,7 +2208,7 @@ function initRetirement(app) {
         jobId,
         jobStatus: job.status,
         message: `AWX işi #${jobId} hedefe bağlandı; sonucu mevcut poller güvenle sonlandıracak.`,
-        record: await loadRecord(id),
+        record: await loadRecord(id)
       });
     } catch (err) {
       res
@@ -2065,22 +2222,27 @@ function initRetirement(app) {
     const tid = Number(req.params.tid);
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
       const adim = TAZELE_ADIM[t.status];
-      if (!adim)
+      if (!adim) {
         return res.status(400).json({
           ok: false,
-          message: `"${t.status}" bir geçiş durumu değil — tazelenecek bir iş yok.`,
+          message: `"${t.status}" bir geçiş durumu değil — tazelenecek bir iş yok.`
         });
+      }
 
       const row = await db().query(
         `SELECT ${adim.alan} AS job_id FROM retirement_targets WHERE id = $1`,
-        [tid],
+        [tid]
       );
       const jobId = Number(row.rows?.[0]?.job_id);
-      if (!Number.isInteger(jobId) || jobId <= 0)
+      if (!Number.isInteger(jobId) || jobId <= 0) {
         return res.status(400).json({
           ok: false,
           message:
@@ -2088,8 +2250,9 @@ function initRetirement(app) {
             `başlayıp başlamadığı doğrulanamıyor ve otomatik tekrar başlatılmaz. AWX iş geçmişini ` +
             `hedef, template ve zamanla eşleştirip Portal yöneticisiyle uzlaştırın.`,
           jobMissing: true,
-          uncertainLaunch: true,
+          uncertainLaunch: true
         });
+      }
 
       const reg = require('../ansible/playbook-registry.cjs');
       const pr = await reg.getByKey(TAZELE_KEY[adim.kind]).catch(() => null);
@@ -2105,14 +2268,15 @@ function initRetirement(app) {
           .json({ ok: false, message: `AWX işi okunamadı (#${jobId}): ${e.message}` });
       }
       const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
-      if (!TERMINAL.has(info.status))
+      if (!TERMINAL.has(info.status)) {
         return res.json({
           ok: true,
           degisti: false,
           jobId,
           jobStatus: info.status,
-          message: `İş hâlâ çalışıyor (${info.status}).`,
+          message: `İş hâlâ çalışıyor (${info.status}).`
         });
+      }
 
       const { extractStatsKey } = require('../opsx/index.cjs');
       // STOP: hedefin KENDI sonucu (toplu iste sunucu adiyla); digerleri tek anahtar.
@@ -2121,7 +2285,7 @@ function initRetirement(app) {
           ? stopSonucu(info.artifacts, t.host, extractStatsKey)
           : {
               sonuc: extractStatsKey(info.artifacts, TAZELE_STATS[adim.kind]) || null,
-              coklu: false,
+              coklu: false
             };
       const r = ss.sonuc;
       const line = String(r?.line || '');
@@ -2133,7 +2297,9 @@ function initRetirement(app) {
       const basarili = (() => {
         if (adim.kind === 'stop') {
           if (t.status === 'planning') {
-            if (ss.coklu) return k.plan;
+            if (ss.coklu) {
+              return k.plan;
+            }
             return info.status === 'successful' && (k.kod === 'PLAN' || k.kod === 'OK');
           }
           return k.ok;
@@ -2156,21 +2322,21 @@ function initRetirement(app) {
             detailJson,
             basarili ? izinJson : null,
             tid,
-            t.status,
-          ],
+            t.status
+          ]
         );
       } else {
         await db().query(
           `UPDATE retirement_targets SET status = $1, result_text = $2${zamanSql}, updated_at = GETUTCDATE()
             WHERE id = $3 AND status = $4`,
-          [yeni, msg.slice(0, 1000), tid, t.status],
+          [yeni, msg.slice(0, 1000), tid, t.status]
         );
       }
       await addEvent(
         id,
         req.session?.user?.username,
         'refresh',
-        `${t.appName} @ ${t.host}: ${t.status} -> ${yeni} (iş #${jobId}, ${info.status})`,
+        `${t.appName} @ ${t.host}: ${t.status} -> ${yeni} (iş #${jobId}, ${info.status})`
       );
       res.json({
         ok: true,
@@ -2180,7 +2346,7 @@ function initRetirement(app) {
         jobId,
         jobStatus: info.status,
         message: msg,
-        record: await loadRecord(id),
+        record: await loadRecord(id)
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -2211,40 +2377,49 @@ function initRetirement(app) {
     const confirmed = req.body?.confirmed === true;
     try {
       const rec = await loadRecord(id);
-      if (!rec) return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      if (!rec) {
+        return res.status(400).json({ ok: false, message: 'Kayıt yok.' });
+      }
       const t = rec.targets.find((x) => x.id === tid);
-      if (!t) return res.status(400).json({ ok: false, message: 'Hedef yok.' });
-      if (!t.gen)
+      if (!t) {
+        return res.status(400).json({ ok: false, message: 'Hedef yok.' });
+      }
+      if (!t.gen) {
         return res
           .status(400)
           .json({ ok: false, message: `${t.host}: JBoss nesli belirlenemedi.` });
+      }
 
       // DURUM KAPISI. Geri alinabilir TEK durum "durdurulmus ama silinmemis"tir;
       // 'rollback_failed' tekrar denemeye aciktir (yarim kalmis bir geri almayi
       // kilitlemek, uygulamayi erisilemez halde birakmak olurdu).
       const IZINLI = new Set(['stopped', 'rollback_failed']);
-      if (t.deletedAt || t.status === 'deleted')
+      if (t.deletedAt || t.status === 'deleted') {
         return res.status(400).json({
           ok: false,
           message:
             `${t.appName} @ ${t.host} SILINDI — geri alma artık mümkün değil. Paketler ve ` +
-            `server-config kaldırıldı; geri dönüş yedekten restore işidir (JBoss ekibi).`,
+            `server-config kaldırıldı; geri dönüş yedekten restore işidir (JBoss ekibi).`
         });
-      if (t.status === 'deleting')
+      }
+      if (t.status === 'deleting') {
         return res.status(409).json({
           ok: false,
-          message: `${t.appName} @ ${t.host} için silme işi ŞU AN çalışıyor — geri alma başlatılamaz.`,
+          message: `${t.appName} @ ${t.host} için silme işi ŞU AN çalışıyor — geri alma başlatılamaz.`
         });
-      if (t.status === 'rolling_back')
+      }
+      if (t.status === 'rolling_back') {
         return res.status(409).json({ ok: false, message: 'Geri alma işi zaten çalışıyor.' });
+      }
       // YARIM STOP (2026-10-09): vhost adimi artik STOP ile PARALEL basliyor. STOP dustu ama vhost
       // kalktiysa uygulama calisir ama onune trafik gelmez - geri alma bu durumda da ACIK olmali.
       const yarimStop = t.status === 'failed' && (t.webSonuc || []).some((w) => w.status === 'ok');
-      if (!IZINLI.has(t.status) && !yarimStop)
+      if (!IZINLI.has(t.status) && !yarimStop) {
         return res.status(400).json({
           ok: false,
-          message: `${t.appName} @ ${t.host} durumu "${t.status}" — geri alma yalnızca durdurulmuş (stopped) hedefler için yapılır.`,
+          message: `${t.appName} @ ${t.host} durumu "${t.status}" — geri alma yalnızca durdurulmuş (stopped) hedefler için yapılır.`
         });
+      }
 
       // ── ON KONTROL (kullanici 2026-10-22: "DELETE ve GERI AL icin de on kontrol listesini yap") ──────
       // Onayli geri alma YALNIZ son geri alma on kontrolunun izin listesiyle kosar (STOP ile ayni kural):
@@ -2256,18 +2431,20 @@ function initRetirement(app) {
         gok &&
         (gok.durum === 'running' || gok.durum === 'baslatiliyor') &&
         Date.now() - Date.parse(gok.at) < 30 * 60000
-      )
+      ) {
         return res.status(409).json({
           ok: false,
-          message: `Geri alma ön kontrolü zaten sürüyor (iş #${gok.jobId ?? '?'}); bitince onay penceresi açılır.`,
+          message: `Geri alma ön kontrolü zaten sürüyor (iş #${gok.jobId ?? '?'}); bitince onay penceresi açılır.`
         });
-      if (confirmed && !gok?.hazir)
+      }
+      if (confirmed && !gok?.hazir) {
         return res.status(409).json({
           ok: false,
           message:
             'Önce geri alma ön kontrolü: “Geri aktif et” sunucuda ne yapılacağını okur, başarıyla dönünce onay açılır. ' +
-            'Ön kontrolün izin listesi yok, başarısız ya da zaten kullanılmış — yeniden çalıştırın. (AWX’teki retirement betikleri güncel değilse ön kontrol bu listeyi üretmez.)',
+            'Ön kontrolün izin listesi yok, başarısız ya da zaten kullanılmış — yeniden çalıştırın. (AWX’teki retirement betikleri güncel değilse ön kontrol bu listeyi üretmez.)'
         });
+      }
 
       // CLAIM, launch'tan ONCE ve TEK kosullu yazimda (bagimsiz inceleme 2026-10-22):
       //  - ON KONTROL TUKENIR: ham kayit yeniden okunur ve dogrulanir; onay ekranda GORULEN on kontrol isine
@@ -2283,7 +2460,7 @@ function initRetirement(app) {
       if (confirmed) {
         const ham = await db().query(
           `SELECT rollback_onkontrol_json FROM retirement_targets WHERE id = $1`,
-          [tid],
+          [tid]
         );
         hamOk = ham.rows?.[0]?.rollback_onkontrol_json ?? null;
         const gorulen = Number(req.body?.onKontrolJobId);
@@ -2296,15 +2473,16 @@ function initRetirement(app) {
           ? await db().query(
               `UPDATE retirement_targets SET status = 'rolling_back', rollback_job_id = NULL, result_text = NULL, rollback_onkontrol_json = $1, updated_at = GETUTCDATE()
               WHERE id = $2 AND status = $3 AND rollback_onkontrol_json = $4`,
-              [kullanildi, tid, t.status, hamOk],
+              [kullanildi, tid, t.status, hamOk]
             )
           : { rowCount: 0 };
-        if (!claim.rowCount)
+        if (!claim.rowCount) {
           return res.status(409).json({
             ok: false,
             message:
-              'Geri alma ön kontrolü ya da hedefin durumu bu arada değişti (başka bir ön kontrol bitti, liste başka bir onaya verildi ya da silme başladı) — ekranı tazeleyip ön kontrolü yeniden çalıştırın.',
+              'Geri alma ön kontrolü ya da hedefin durumu bu arada değişti (başka bir ön kontrol bitti, liste başka bir onaya verildi ya da silme başladı) — ekranı tazeleyip ön kontrolü yeniden çalıştırın.'
           });
+        }
       }
 
       // app_path GIDER (job_3438186): geri alma betigi in-place sunucuda kurulumu app_path ile dogrular;
@@ -2317,7 +2495,7 @@ function initRetirement(app) {
         smart_no: rec.smartNo,
         plan_only: !confirmed,
         requested_by: req.session?.user?.username || 'Portal',
-        ...(confirmed ? { izinler } : {}),
+        ...(confirmed ? { izinler } : {})
       };
       let r;
       try {
@@ -2326,15 +2504,16 @@ function initRetirement(app) {
           `Retirement: ${confirmed ? 'GERI AL' : 'geri alma ön kontrolü'} ${t.appName} @ ${t.host}`,
           extraVars,
           { op: confirmed ? 'rollback' : 'rollback_plan', id, tid },
-          ROLLBACK_REGISTRY_KEY,
+          ROLLBACK_REGISTRY_KEY
         );
       } catch (e) {
-        if (confirmed)
+        if (confirmed) {
           await db().query(
             `UPDATE retirement_targets SET status = $1, rollback_onkontrol_json = $2, updated_at = GETUTCDATE()
               WHERE id = $3 AND status = 'rolling_back' AND rollback_job_id IS NULL AND rollback_onkontrol_json = $4`,
-            [t.status, hamOk, tid, kullanildi],
+            [t.status, hamOk, tid, kullanildi]
           );
+        }
         throw e;
       }
 
@@ -2345,14 +2524,14 @@ function initRetirement(app) {
           [
             r.jobId,
             tid,
-            JSON.stringify({ ...JSON.parse(kullanildi), rollbackJobId: r.jobId ?? null }),
-          ],
+            JSON.stringify({ ...JSON.parse(kullanildi), rollbackJobId: r.jobId ?? null })
+          ]
         );
         await addEvent(
           id,
           req.session?.user?.username,
           'rollback',
-          `${t.appName} @ ${t.host} GERİ ALINIYOR (iş #${r.jobId}) — zamanlanmış silme devre dışı · ön kontrol #${gok.jobId} listesiyle (${izinler.length - 1} işlem)`,
+          `${t.appName} @ ${t.host} GERİ ALINIYOR (iş #${r.jobId}) — zamanlanmış silme devre dışı · ön kontrol #${gok.jobId} listesiyle (${izinler.length - 1} işlem)`
         );
         // WEB KATMANI: STOP'ta kaldirilan vhost'lar geri acilir. `apache_restore_vhost`
         // apache_retire_vhost'un tersidir ve ayni disiplini tasir (yedek, apachectl -t,
@@ -2373,20 +2552,21 @@ function initRetirement(app) {
           onKontrolBasladi(r.jobId, {
             kaynak: 'elle',
             kullanici: req.session?.user?.username || null,
-            awxServerId: r.awxServerId ?? null,
-          }),
-        ],
+            awxServerId: r.awxServerId ?? null
+          })
+        ]
       );
-      if (!ok.rowCount)
+      if (!ok.rowCount) {
         return res.status(409).json({
           ok: false,
-          message: `Hedefin durumu bu arada değişti; ön kontrol işi (#${r.jobId}) kaydedilmedi — ekranı tazeleyin.`,
+          message: `Hedefin durumu bu arada değişti; ön kontrol işi (#${r.jobId}) kaydedilmedi — ekranı tazeleyin.`
         });
+      }
       await addEvent(
         id,
         req.session?.user?.username,
         'rollback_plan',
-        `${t.appName} @ ${t.host} geri alma ön kontrolü (iş #${r.jobId}) — bitince onay penceresi açılır`,
+        `${t.appName} @ ${t.host} geri alma ön kontrolü (iş #${r.jobId}) — bitince onay penceresi açılır`
       );
       res.json({ ok: true, ...r, planOnly: true });
     } catch (err) {
@@ -2400,13 +2580,14 @@ function initRetirement(app) {
     const tid = Number(req.params.tid);
     const serverId = Number(req.params.serverId);
     const jobId = Number(req.params.jobId);
-    if (![id, tid, serverId, jobId].every(Number.isInteger))
+    if (![id, tid, serverId, jobId].every(Number.isInteger)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz parametre.' });
+    }
     try {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(serverId, jobId),
-        runner.getJobOutputOnServer(serverId, jobId),
+        runner.getJobOutputOnServer(serverId, jobId)
       ]);
       const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
       let result = null;
@@ -2414,12 +2595,12 @@ function initRetirement(app) {
       // sonucu (liste + izinler) KENDI kaydina yazilir; hedef durumu ve STOP alanlari degismez.
       const hedefSatir = await db().query(
         `SELECT host, delete_onkontrol_json, rollback_onkontrol_json FROM retirement_targets WHERE id = $1`,
-        [tid],
+        [tid]
       );
       const hs = hedefSatir.rows?.[0] || {};
       const okTur = [
         ['delete', 'delete_onkontrol_json', 'app_retirement_delete_result'],
-        ['rollback', 'rollback_onkontrol_json', 'app_retirement_rollback_result'],
+        ['rollback', 'rollback_onkontrol_json', 'app_retirement_rollback_result']
       ].find(([, alan]) => {
         const o = onKontrolOku(hs[alan]);
         return (
@@ -2437,16 +2618,17 @@ function initRetirement(app) {
           const yeni = onKontrolSonucu(kind, statusInfo.status, result, jobId, o);
           const u = await db().query(
             `UPDATE retirement_targets SET ${alan} = $1, updated_at = GETUTCDATE() WHERE id = $2 AND ${alan} = $3`,
-            [yeni, tid, hs[alan]],
+            [yeni, tid, hs[alan]]
           );
           const y = JSON.parse(yeni);
-          if (u.rowCount)
+          if (u.rowCount) {
             await addEvent(
               id,
               null,
               `${kind}-plan-result`,
-              `iş #${jobId}: ${kind === 'delete' ? 'silme' : 'geri alma'} ön kontrolü ${y.durum === 'ok' ? 'HAZIR' : 'BAŞARISIZ'} — ${y.mesaj}`,
+              `iş #${jobId}: ${kind === 'delete' ? 'silme' : 'geri alma'} ön kontrolü ${y.durum === 'ok' ? 'HAZIR' : 'BAŞARISIZ'} — ${y.mesaj}`
             );
+          }
         }
       } else if (TERMINAL.has(statusInfo.status)) {
         const { extractStatsKey } = require('../opsx/index.cjs');
@@ -2463,7 +2645,7 @@ function initRetirement(app) {
         const { detailJson, izinJson } = planKaydi(result, jobId);
         const cur = await db().query(
           `SELECT status, last_job_id FROM retirement_targets WHERE id = $1`,
-          [tid],
+          [tid]
         );
         const row = cur.rows?.[0];
         if (
@@ -2480,38 +2662,39 @@ function initRetirement(app) {
                 msg.slice(0, 1000),
                 detailJson,
                 karar.plan ? izinJson : null,
-                tid,
-              ],
+                tid
+              ]
             );
           } else if (karar.ok && /\tOK\t/.test(line)) {
             await db().query(
               `UPDATE retirement_targets SET status = 'stopped', result_text = $1, detail_json = $2, stopped_at = GETUTCDATE(), updated_at = GETUTCDATE() WHERE id = $3`,
-              [msg.slice(0, 1000), detailJson, tid],
+              [msg.slice(0, 1000), detailJson, tid]
             );
             await db().query(
               `UPDATE retirement_records SET stop_at = COALESCE(stop_at, GETUTCDATE()), scc_notified_at = CASE WHEN $2 = 1 THEN COALESCE(scc_notified_at, GETUTCDATE()) ELSE scc_notified_at END, updated_at = GETUTCDATE() WHERE id = $1`,
-              [id, (await sccAyar()).to ? 1 : 0],
+              [id, (await sccAyar()).to ? 1 : 0]
             );
             const left = await db().query(
               `SELECT COUNT(*) AS n FROM retirement_targets WHERE record_id = $1 AND status <> 'stopped' AND status <> 'skipped'`,
-              [id],
+              [id]
             );
-            if (Number(left.rows?.[0]?.n) === 0)
+            if (Number(left.rows?.[0]?.n) === 0) {
               await db().query(
                 `UPDATE retirement_records SET status = 'stopped', updated_at = GETUTCDATE() WHERE id = $1`,
-                [id],
+                [id]
               );
+            }
           } else {
             await db().query(
               `UPDATE retirement_targets SET status = 'failed', result_text = $1, detail_json = $2, updated_at = GETUTCDATE() WHERE id = $3`,
-              [msg.slice(0, 1000), detailJson, tid],
+              [msg.slice(0, 1000), detailJson, tid]
             );
           }
           await addEvent(
             id,
             null,
             planOnly ? 'plan-result' : 'stop-result',
-            `iş #${jobId}: ${msg}`,
+            `iş #${jobId}: ${msg}`
           );
         }
       }
@@ -2522,7 +2705,7 @@ function initRetirement(app) {
         fixResult =
           require('../opsx/index.cjs').extractStatsKey(
             statusInfo.artifacts,
-            'server_hub_fix_result',
+            'server_hub_fix_result'
           ) || null;
       }
       // CIKTI MASKELI (2026-10-26): is ciktisi ucuyla AYNI zincir - ayni isin ciktisi bir yoldan maskeli,
@@ -2532,7 +2715,7 @@ function initRetirement(app) {
         status: statusInfo.status,
         output: maskele(outputInfo.output || ''),
         result: maskeleDerin(result),
-        fixResult: maskeleDerin(fixResult),
+        fixResult: maskeleDerin(fixResult)
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -2560,27 +2743,27 @@ function initRetirement(app) {
                   application: h.application,
                   jboss_gen: String(h.gen),
                   app_path: h.appPath || '',
-                  ...izinOf(h),
-                })),
+                  ...izinOf(h)
+                }))
               }
             : {
                 target_host: t.host,
                 application: t.application,
                 jboss_gen: String(t.gen),
                 app_path: t.appPath || '',
-                ...izinOf(t),
+                ...izinOf(t)
               };
         const ortak = {
           ...hedefVars,
           smart_no: t.smartNo,
-          requested_by: 'Portal (zamanlanmis)',
+          requested_by: 'Portal (zamanlanmis)'
         };
         if (kind === 'stop') {
           // SCC MAILI ZAMANLANMIS KOSUDA DA GIDER: PROD'da ilk gercek stop'ta bildirim
           // sarti, isi insanin mi poller'in mi baslattigina bagli degil.
           const rec = await db().query(
             `SELECT scc_notified_at FROM retirement_records WHERE id = $1`,
-            [t.recordId],
+            [t.recordId]
           );
           const scc = await sccAyar();
           const notify = t.env === 'PROD' && !rec.rows?.[0]?.scc_notified_at && !!scc.to;
@@ -2593,21 +2776,22 @@ function initRetirement(app) {
               notify_scc: notify,
               scc_mail_to: scc.to,
               scc_mail_cc: scc.cc || undefined,
-              oco_no: t.ocoNo || '',
+              oco_no: t.ocoNo || ''
             },
-            { op: 'stop', id: t.recordId, tid: t.targetId },
+            { op: 'stop', id: t.recordId, tid: t.targetId }
           );
         }
         // SILME IKI ASAMALI (2026-10-22, bkz. poller.deleteTick): once on kontrol (plan_only=true), sonra
         // YALNIZ o on kontrolun izin listesiyle gercek silme. Izin listesi yoksa gercek silme baslatilmaz.
-        if (!t.planOnly && !(Array.isArray(t.izinler) && t.izinler.length))
+        if (!t.planOnly && !(Array.isArray(t.izinler) && t.izinler.length)) {
           throw new Error('silme on kontrolunun izin listesi yok - gercek silme baslatilmadi');
+        }
         return launch(
           null,
           `Retirement: ${t.planOnly ? 'silme ön kontrolü' : 'DELETE'} ${t.application} @ ${t.host}`,
           { ...ortak, plan_only: !!t.planOnly, ...(t.planOnly ? {} : { izinler: t.izinler }) },
           { op: t.planOnly ? 'delete_plan' : 'delete', id: t.recordId, tid: t.targetId },
-          DELETE_REGISTRY_KEY,
+          DELETE_REGISTRY_KEY
         );
       },
       // SONLANDIRICI: DELETE'i kimse izlemiyor, sonucu poller yazmak zorunda.
@@ -2621,7 +2805,7 @@ function initRetirement(app) {
           stop: REGISTRY_KEY,
           delete: DELETE_REGISTRY_KEY,
           rollback: ROLLBACK_REGISTRY_KEY,
-          web: 'server_hub_fix',
+          web: 'server_hub_fix'
         };
         const row = await reg.getByKey(KEYS[kind] || DELETE_REGISTRY_KEY).catch(() => null);
         const serverId = row?.awxServerId != null ? Number(row.awxServerId) : 0;
@@ -2632,13 +2816,15 @@ function initRetirement(app) {
         const jobId = Number(t.job_id ?? t.delete_job_id);
         const info = await runner.getJobStatusOnServer(serverId, jobId);
         const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
-        if (!TERMINAL.has(info.status)) return { terminal: false, awxStatus: info.status };
+        if (!TERMINAL.has(info.status)) {
+          return { terminal: false, awxStatus: info.status };
+        }
         const { extractStatsKey } = require('../opsx/index.cjs');
         const STATS = {
           stop: 'app_retirement_stop_result',
           delete: 'app_retirement_delete_result',
           rollback: 'app_retirement_rollback_result',
-          web: 'server_hub_fix_result',
+          web: 'server_hub_fix_result'
         };
         // STOP: hedefin KENDI sonucu - zamanlanmis toplu STOP tek iste birden fazla hedef tasir.
         const ss =
@@ -2646,7 +2832,7 @@ function initRetirement(app) {
             ? stopSonucu(info.artifacts, t.host, extractStatsKey)
             : {
                 sonuc: extractStatsKey(info.artifacts, STATS[kind] || STATS.delete) || null,
-                coklu: false,
+                coklu: false
               };
         const r = ss.sonuc;
         const line = String(r?.line || '');
@@ -2670,14 +2856,15 @@ function initRetirement(app) {
         const reg = require('../ansible/playbook-registry.cjs');
         const row = await reg.getByKey('server_hub_fix').catch(() => null);
         const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
-        if (!templateId)
+        if (!templateId) {
           throw Object.assign(
             new Error(
               'AWX job template\'i tanımlı değil: Admin › Playbook Kayıtları › "server_hub_fix" ' +
-                'satırına Template ID girilmeli (vhost kaldırma onu kullanır).',
+                'satırına Template ID girilmeli (vhost kaldırma onu kullanır).'
             ),
-            { status: 501 },
+            { status: 501 }
           );
+        }
         const serverId = row.awxServerId != null ? Number(row.awxServerId) : 0;
         const runner = require('../ansible/runner.cjs');
         // plan_only=false: liste onay aninda dondurulmustu, onay zaten verildi.
@@ -2688,23 +2875,23 @@ function initRetirement(app) {
           file: w.confFile,
           server_name: w.serverName,
           reload: true,
-          plan_only: false,
+          plan_only: false
         };
         await require('../ansible/template-preflight.cjs').assertRegistryPlaybook(
           serverId,
           templateId,
-          'server_hub_fix',
+          'server_hub_fix'
         );
         await require('../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
           serverId,
           templateId,
           extraVars,
-          { label: 'server_hub_fix' },
+          { label: 'server_hub_fix' }
         );
         const j = await runner.launchJobOnServer(serverId, templateId, extraVars, '', {});
         // awxServerId: ekran isi kendi izleyebilsin (yeniden deneme onayindan sonra "basladi #is").
         return { ...j, awxServerId: serverId };
-      },
+      }
     );
   } catch (e) {
     console.warn('[Retirement] poller baslatilamadi:', e.message);
@@ -2720,5 +2907,5 @@ module.exports = {
   DELETE_REGISTRY_KEY,
   ROLLBACK_REGISTRY_KEY,
   DEFAULT_DAYS,
-  _webGeriAl: webGeriAl,
+  _webGeriAl: webGeriAl
 };

@@ -40,7 +40,7 @@ const SINIF_VARSAYILAN = Object.freeze([
     etki: 'BILINEN',
     aciklama: 'Bilinen ve kabul edilen durum.',
     sira: 10,
-    varsayilan: true,
+    varsayilan: true
   },
   {
     ad: 'OLMASI_GEREKEN',
@@ -49,7 +49,7 @@ const SINIF_VARSAYILAN = Object.freeze([
     etki: 'BILINEN',
     aciklama: 'Böyle olması bekleniyor; şüphe değil.',
     sira: 20,
-    varsayilan: true,
+    varsayilan: true
   },
   {
     ad: 'DUZELTILECEK',
@@ -58,7 +58,7 @@ const SINIF_VARSAYILAN = Object.freeze([
     etki: 'BILGI',
     aciklama: 'Gerçek sorun; düzeltme planlandı.',
     sira: 30,
-    varsayilan: true,
+    varsayilan: true
   },
   {
     ad: 'RETIRE_EDILECEK',
@@ -67,7 +67,7 @@ const SINIF_VARSAYILAN = Object.freeze([
     etki: 'BILGI',
     aciklama: 'Retire kararı verildi; kayıt açılacak / açıldı.',
     sira: 40,
-    varsayilan: true,
+    varsayilan: true
   },
   {
     ad: 'SAHIBINE_SORULDU',
@@ -76,8 +76,8 @@ const SINIF_VARSAYILAN = Object.freeze([
     etki: 'BILGI',
     aciklama: 'Uygulama sahibinden yanıt bekleniyor.',
     sira: 50,
-    varsayilan: true,
-  },
+    varsayilan: true
+  }
 ]);
 
 function hata(status, message, code) {
@@ -88,23 +88,30 @@ function hata(status, message, code) {
 function notDogrula(b, siniflar) {
   const g = b && typeof b === 'object' ? b : {};
   const konu = T(g.konu);
-  if (!KONU_RE.test(konu))
+  if (!KONU_RE.test(konu)) {
     throw hata(400, 'Konu geçersiz (ör. app:UYGULAMA, sunucu:SUNUCU, vhost:...).');
+  }
   const kod = g.supheli_kod == null || g.supheli_kod === '' ? null : T(g.supheli_kod).toUpperCase();
-  if (kod != null && !KOD_RE.test(kod)) throw hata(400, 'Şüphe kodu geçersiz.');
+  if (kod != null && !KOD_RE.test(kod)) {
+    throw hata(400, 'Şüphe kodu geçersiz.');
+  }
   const sinif = T(g.sinif).toUpperCase();
-  if (!siniflar.some((s) => s.ad === sinif))
+  if (!siniflar.some((s) => s.ad === sinif)) {
     throw hata(422, `Bilinmeyen sınıf: ${sinif || '(boş)'}`);
+  }
   const etiketler = [
-    ...new Set((Array.isArray(g.etiketler) ? g.etiketler : []).map(T).filter(Boolean)),
+    ...new Set((Array.isArray(g.etiketler) ? g.etiketler : []).map(T).filter(Boolean))
   ];
-  if (etiketler.length > 20 || etiketler.some((e) => !ETIKET_RE.test(e)))
+  if (etiketler.length > 20 || etiketler.some((e) => !ETIKET_RE.test(e))) {
     throw hata(
       400,
-      'Etiketler geçersiz (en çok 20; harf, rakam, boşluk, . _ / -; en çok 40 karakter).',
+      'Etiketler geçersiz (en çok 20; harf, rakam, boşluk, . _ / -; en çok 40 karakter).'
     );
+  }
   const metin = T(g.metin);
-  if (metin.length < 3 || metin.length > 2000) throw hata(400, 'Not metni 3-2000 karakter olmalı.');
+  if (metin.length < 3 || metin.length > 2000) {
+    throw hata(400, 'Not metni 3-2000 karakter olmalı.');
+  }
   const yayilim = YAYILIMLAR.includes(T(g.yayilim).toUpperCase())
     ? T(g.yayilim).toUpperCase()
     : 'YALNIZ';
@@ -114,13 +121,21 @@ function notDogrula(b, siniflar) {
 function sinifDogrula(b) {
   const g = b && typeof b === 'object' ? b : {};
   const ad = T(g.ad).toUpperCase();
-  if (!SINIF_RE.test(ad)) throw hata(400, 'Sınıf adı geçersiz (BÜYÜK_HARF, 2-40).');
+  if (!SINIF_RE.test(ad)) {
+    throw hata(400, 'Sınıf adı geçersiz (BÜYÜK_HARF, 2-40).');
+  }
   const baslik = T(g.baslik);
-  if (baslik.length < 2 || baslik.length > 80) throw hata(400, 'Başlık 2-80 karakter olmalı.');
+  if (baslik.length < 2 || baslik.length > 80) {
+    throw hata(400, 'Başlık 2-80 karakter olmalı.');
+  }
   const renk = RENKLER.includes(T(g.renk)) ? T(g.renk) : null;
-  if (!renk) throw hata(400, `Renk ${RENKLER.join(' / ')} olmalı.`);
+  if (!renk) {
+    throw hata(400, `Renk ${RENKLER.join(' / ')} olmalı.`);
+  }
   const etki = ETKILER.includes(T(g.etki).toUpperCase()) ? T(g.etki).toUpperCase() : null;
-  if (!etki) throw hata(400, 'Etki BILINEN ya da BILGI olmalı.');
+  if (!etki) {
+    throw hata(400, 'Etki BILINEN ya da BILGI olmalı.');
+  }
   const aciklama = T(g.aciklama).slice(0, 300);
   const sira = Number.isFinite(Number(g.sira))
     ? Math.max(0, Math.min(999, Math.trunc(Number(g.sira))))
@@ -151,7 +166,7 @@ const satirNot = (r) => ({
   olusturan: r.olusturan || null,
   olusturuldu: r.olusturuldu ? new Date(r.olusturuldu).toISOString() : null,
   guncelleyen: r.guncelleyen || null,
-  guncellendi: r.guncellendi ? new Date(r.guncellendi).toISOString() : null,
+  guncellendi: r.guncellendi ? new Date(r.guncellendi).toISOString() : null
 });
 
 /** @returns {Promise<{ okunamadi: boolean, hata?: string, notlar: object[] }>} */
@@ -159,7 +174,7 @@ async function notlariOku({ arsiv = false } = {}) {
   try {
     const { rows } = await db().query(
       `SELECT id, konu, supheli_kod, sinif, etiketler, metin, yayilim, durum, imza, surum, olusturan, olusturuldu, guncelleyen, guncellendi
-         FROM server_hub_notlar ${arsiv ? '' : "WHERE durum = 'AKTIF'"} ORDER BY id`,
+         FROM server_hub_notlar ${arsiv ? '' : "WHERE durum = 'AKTIF'"} ORDER BY id`
     );
     return { okunamadi: false, notlar: (rows || []).map(satirNot) };
   } catch (e) {
@@ -172,11 +187,13 @@ async function siniflariOku() {
   const harita = new Map(SINIF_VARSAYILAN.map((s) => [s.ad, { ...s }]));
   try {
     const { rows } = await db().query(
-      `SELECT ad, baslik, renk, etki, aciklama, sira FROM server_hub_siniflar`,
+      `SELECT ad, baslik, renk, etki, aciklama, sira FROM server_hub_siniflar`
     );
     for (const r of rows || []) {
       const ad = T(r.ad);
-      if (!SINIF_RE.test(ad)) continue;
+      if (!SINIF_RE.test(ad)) {
+        continue;
+      }
       harita.set(ad, {
         ad,
         baslik: String(r.baslik || ad),
@@ -185,18 +202,18 @@ async function siniflariOku() {
         aciklama: String(r.aciklama || ''),
         // 0 gecerli sira (sinifDogrula 0-999); yalniz bos / sayi olmayan 100.
         sira: r.sira == null || !Number.isFinite(Number(r.sira)) ? 100 : Number(r.sira),
-        varsayilan: SINIF_VARSAYILAN.some((s) => s.ad === ad),
+        varsayilan: SINIF_VARSAYILAN.some((s) => s.ad === ad)
       });
     }
     return {
       okunamadi: false,
-      siniflar: [...harita.values()].sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad)),
+      siniflar: [...harita.values()].sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad))
     };
   } catch (e) {
     return {
       okunamadi: true,
       hata: e?.message || 'okunamadı',
-      siniflar: [...harita.values()],
+      siniflar: [...harita.values()]
     };
   }
 }
@@ -212,10 +229,12 @@ async function notEkle(n, { kim, imza }) {
          OUTPUT INSERTED.id
          VALUES ($1, $2, $3, $4, $5, $6, 'AKTIF', $7, 1, $8, $8);
        COMMIT;`,
-      [n.konu, n.supheli_kod, n.sinif, JSON.stringify(n.etiketler), n.metin, n.yayilim, imza, kim],
+      [n.konu, n.supheli_kod, n.sinif, JSON.stringify(n.etiketler), n.metin, n.yayilim, imza, kim]
     );
     const id = rows?.[0] ? Number(rows[0].id) : null;
-    if (id == null) throw new Error('kimlik dönmedi');
+    if (id == null) {
+      throw new Error('kimlik dönmedi');
+    }
     await db()
       .query(GECMIS_SQL, [id, 'EKLE', null, kim])
       .catch(() => {});
@@ -228,9 +247,12 @@ async function notEkle(n, { kim, imza }) {
 /** Iyimser kilit: surum tutmazsa 409 (baska Admin degistirdi). */
 async function notGuncelle(id, n, { kim, surum, imza }) {
   const once = await notGetir(id);
-  if (!once) throw hata(409, 'Not artık yok.');
-  if (Number(surum) !== once.surum)
+  if (!once) {
+    throw hata(409, 'Not artık yok.');
+  }
+  if (Number(surum) !== once.surum) {
     throw hata(409, 'Not bu arada değişti; sayfayı yenileyip tekrar deneyin.');
+  }
   let r;
   try {
     r = await db().query(
@@ -247,13 +269,15 @@ async function notGuncelle(id, n, { kim, surum, imza }) {
         n.metin,
         n.yayilim,
         imza,
-        kim,
-      ],
+        kim
+      ]
     );
   } catch (e) {
     throw hata(424, `Not güncellenemedi: ${e?.message || ''}`.trim());
   }
-  if (r.rowCount !== 1) throw hata(409, 'Not bu arada değişti; sayfayı yenileyip tekrar deneyin.');
+  if (r.rowCount !== 1) {
+    throw hata(409, 'Not bu arada değişti; sayfayı yenileyip tekrar deneyin.');
+  }
   await db()
     .query(GECMIS_SQL, [id, 'GUNCELLE', JSON.stringify(once), kim])
     .catch(() => {});
@@ -263,7 +287,7 @@ async function notGetir(id) {
   const { rows } = await db().query(
     `SELECT id, konu, supheli_kod, sinif, etiketler, metin, yayilim, durum, imza, surum, olusturan, olusturuldu, guncelleyen, guncellendi
        FROM server_hub_notlar WHERE id = $1`,
-    [Number(id)],
+    [Number(id)]
   );
   return rows?.[0] ? satirNot(rows[0]) : null;
 }
@@ -277,23 +301,29 @@ async function notDurum(id, durum, { kim }) {
   const once = await notGetir(id).catch((e) => {
     throw hata(424, e?.message || 'okunamadı');
   });
-  if (!once) throw hata(409, 'Not artık yok.');
-  if (durum !== 'SIL' && once.durum === durum)
+  if (!once) {
+    throw hata(409, 'Not artık yok.');
+  }
+  if (durum !== 'SIL' && once.durum === durum) {
     throw hata(409, durum === 'ARSIV' ? 'Not zaten arşivde.' : 'Not zaten aktif.');
+  }
   if (durum === 'AKTIF') {
     const s = await siniflariOku();
-    if (!s.siniflar.some((x) => x.ad === once.sinif))
+    if (!s.siniflar.some((x) => x.ad === once.sinif)) {
       throw s.okunamadi
         ? hata(424, 'Sınıf tablosu okunamadı; notun sınıfı doğrulanamadı.')
         : hata(409, `Notun sınıfı (${once.sinif}) artık yok; önce sınıfı yeniden ekleyin.`);
+    }
   }
   try {
-    if (durum === 'SIL') await db().query(`DELETE FROM server_hub_notlar WHERE id = $1`, [once.id]);
-    else
+    if (durum === 'SIL') {
+      await db().query(`DELETE FROM server_hub_notlar WHERE id = $1`, [once.id]);
+    } else {
       await db().query(
         `UPDATE server_hub_notlar SET durum = $2, surum = surum + 1, guncelleyen = $3, guncellendi = SYSUTCDATETIME() WHERE id = $1`,
-        [once.id, durum, kim],
+        [once.id, durum, kim]
       );
+    }
   } catch (e) {
     throw hata(424, e?.message || 'Not değiştirilemedi.');
   }
@@ -301,12 +331,16 @@ async function notDurum(id, durum, { kim }) {
     .query(GECMIS_SQL, [
       once.id,
       (() => {
-        if (durum === 'SIL') return 'SIL';
-        if (durum === 'ARSIV') return 'ARSIV';
+        if (durum === 'SIL') {
+          return 'SIL';
+        }
+        if (durum === 'ARSIV') {
+          return 'ARSIV';
+        }
         return 'GERI_AL';
       })(),
       JSON.stringify(once),
-      kim,
+      kim
     ])
     .catch(() => {});
   return once;
@@ -316,7 +350,7 @@ async function notGecmisi(id) {
   try {
     const { rows } = await db().query(
       `SELECT islem, onceki, kim, zaman FROM server_hub_not_gecmisi WHERE not_id = $1 ORDER BY id`,
-      [Number(id)],
+      [Number(id)]
     );
     return (rows || []).map((r) => ({
       islem: T(r.islem),
@@ -328,7 +362,7 @@ async function notGecmisi(id) {
         }
       })(),
       kim: r.kim || null,
-      zaman: r.zaman ? new Date(r.zaman).toISOString() : null,
+      zaman: r.zaman ? new Date(r.zaman).toISOString() : null
     }));
   } catch (e) {
     throw hata(424, e?.message || 'Geçmiş okunamadı.');
@@ -343,7 +377,7 @@ async function sinifYaz(s, { kim }) {
        UPDATE server_hub_siniflar WITH (UPDLOCK, HOLDLOCK) SET baslik = $2, renk = $3, etki = $4, aciklama = $5, sira = $6, kim = $7, zaman = SYSUTCDATETIME() WHERE ad = $1;
        IF @@ROWCOUNT = 0 INSERT INTO server_hub_siniflar (ad, baslik, renk, etki, aciklama, sira, kim) VALUES ($1, $2, $3, $4, $5, $6, $7);
        COMMIT;`,
-      [s.ad, s.baslik, s.renk, s.etki, s.aciklama, s.sira, kim],
+      [s.ad, s.baslik, s.renk, s.etki, s.aciklama, s.sira, kim]
     );
   } catch (e) {
     throw hata(424, `Sınıf kaydedilemedi: ${e?.message || ''}`.trim());
@@ -353,31 +387,35 @@ async function sinifYaz(s, { kim }) {
 /** Varsayilan sinif silinmez; aktif notu olan sinif silinmez (409). */
 async function sinifSil(ad) {
   const a = T(ad).toUpperCase();
-  if (SINIF_VARSAYILAN.some((s) => s.ad === a))
+  if (SINIF_VARSAYILAN.some((s) => s.ad === a)) {
     throw hata(409, 'Varsayılan sınıf silinemez (başlığı / rengi değiştirilebilir).');
+  }
   let rows;
   try {
     ({ rows } = await db().query(
       `SELECT COUNT(*) AS n FROM server_hub_notlar WHERE sinif = $1 AND durum = 'AKTIF'`,
-      [a],
+      [a]
     ));
   } catch (e) {
     throw hata(424, e?.message || 'okunamadı');
   }
-  if (Number(rows?.[0]?.n) > 0)
+  if (Number(rows?.[0]?.n) > 0) {
     throw hata(409, 'Bu sınıfta aktif not var; önce notları başka sınıfa taşıyın.');
+  }
   let r;
   try {
     // Sayim ile silme arasinda baska Admin bu sinifla not eklerse silme olmaz (tek ifadede kosul).
     r = await db().query(
       `DELETE FROM server_hub_siniflar OUTPUT DELETED.ad
         WHERE ad = $1 AND NOT EXISTS (SELECT 1 FROM server_hub_notlar WHERE sinif = $1 AND durum = 'AKTIF')`,
-      [a],
+      [a]
     );
   } catch (e) {
     throw hata(424, e?.message || 'Sınıf silinemedi.');
   }
-  if (!r.rows?.length) throw hata(409, 'Sınıf yok ya da bu arada aktif not eklendi.');
+  if (!r.rows?.length) {
+    throw hata(409, 'Sınıf yok ya da bu arada aktif not eklendi.');
+  }
 }
 
 // ── ONBELLEK ── notlar + siniflar her istekte DB'ye gitmesin (10 sn); her yazim onbellegi siler.
@@ -387,15 +425,19 @@ function onbellekSil() {
   _nb = { at: 0, deger: null };
 }
 async function notDurumu() {
-  if (_nb.deger && Date.now() - _nb.at < NOT_TTL_MS) return _nb.deger;
+  if (_nb.deger && Date.now() - _nb.at < NOT_TTL_MS) {
+    return _nb.deger;
+  }
   const [n, s] = await Promise.all([notlariOku(), siniflariOku()]);
   const deger = {
     notlar: n.notlar,
     siniflar: s.siniflar,
     okunamadi: n.okunamadi || s.okunamadi,
-    hata: n.hata || s.hata || '',
+    hata: n.hata || s.hata || ''
   };
-  if (!deger.okunamadi) _nb = { at: Date.now(), deger };
+  if (!deger.okunamadi) {
+    _nb = { at: Date.now(), deger };
+  }
   return deger;
 }
 
@@ -406,23 +448,29 @@ const ASAGI = [
   ['barindirir', 'hedef'], // sunucu -> jvm / was / web
   ['sunar', 'hedef'], // web -> vhost
   ['yonlendirir', 'kaynak'], // jvm / was <- vhost (kopyanin web katmani)
-  ['dinler', 'hedef'], // vhost -> ip
+  ['dinler', 'hedef'] // vhost -> ip
 ];
 
 /** Notun ulastigi varliklar: Map(anahtar -> yol [konu, ..., anahtar]). */
 function yayilimKumesi(g, konu, yayilim) {
   const out = new Map([[konu, [konu]]]);
-  if (yayilim === 'YALNIZ' || !g?.dugumler.has(konu)) return out;
+  if (yayilim === 'YALNIZ' || !g?.dugumler.has(konu)) {
+    return out;
+  }
   const kuyruk = [konu];
   while (kuyruk.length && out.size < BILESEN_SINIRI) {
     const u = kuyruk.shift();
     for (const e of g.komsuKenarlar(u)) {
       let w = null;
-      if (yayilim === 'ZINCIR') w = e.kaynak === u ? e.hedef : e.kaynak;
-      else
-        for (const [tur, uc] of ASAGI)
-          if (e.tur === tur && (uc === 'hedef' ? e.kaynak === u : e.hedef === u))
+      if (yayilim === 'ZINCIR') {
+        w = e.kaynak === u ? e.hedef : e.kaynak;
+      } else {
+        for (const [tur, uc] of ASAGI) {
+          if (e.tur === tur && (uc === 'hedef' ? e.kaynak === u : e.hedef === u)) {
             w = uc === 'hedef' ? e.hedef : e.kaynak;
+          }
+        }
+      }
       if (w && !out.has(w)) {
         out.set(w, [...out.get(u), w]);
         kuyruk.push(w);
@@ -439,10 +487,16 @@ function notlariIndeksle(notlar, g) {
   const varlikNotlari = new Map();
   const yetimler = [];
   for (const n of notlar) {
-    if (n.durum !== 'AKTIF') continue;
-    if (!g?.dugumler.has(n.konu)) yetimler.push(n);
+    if (n.durum !== 'AKTIF') {
+      continue;
+    }
+    if (!g?.dugumler.has(n.konu)) {
+      yetimler.push(n);
+    }
     for (const [k, yol] of yayilimKumesi(g, n.konu, n.yayilim)) {
-      if (!varlikNotlari.has(k)) varlikNotlari.set(k, []);
+      if (!varlikNotlari.has(k)) {
+        varlikNotlari.set(k, []);
+      }
       varlikNotlari.get(k).push({ not: n, yol, dogrudan: k === n.konu });
     }
   }
@@ -456,14 +510,18 @@ function notlariIndeksle(notlar, g) {
 function imzaOf(g, kararlar, anahtar) {
   let govde;
   const k = kararlar && (kararlar.kopyalar.get(anahtar) || kararlar.uygulamalar.get(anahtar));
-  if (k?.maddeler) govde = { karar: k.karar, maddeler: k.maddeler.map((m) => m.kod).sort() };
-  else if (k) govde = { karar: k.karar, sayilar: k.sayilar };
-  else if (g?.dugumler.has(anahtar))
+  if (k?.maddeler) {
+    govde = { karar: k.karar, maddeler: k.maddeler.map((m) => m.kod).sort() };
+  } else if (k) {
+    govde = { karar: k.karar, sayilar: k.sayilar };
+  } else if (g?.dugumler.has(anahtar)) {
     govde = g
       .komsuKenarlar(anahtar)
       .map((e) => `${e.tur}|${e.kaynak === anahtar ? e.hedef : e.kaynak}|${e.durum}`)
       .sort();
-  else return null;
+  } else {
+    return null;
+  }
   return crypto.createHash('sha256').update(JSON.stringify(govde)).digest('hex').slice(0, 32);
 }
 
@@ -480,14 +538,14 @@ function kararNotlari(anahtar, { indeks, siniflar, g, kararlar }) {
       ...not,
       yol,
       dogrudan,
-      veriDegisti: !!(dogrudan && not.imza && simdiki && simdiki !== not.imza),
+      veriDegisti: !!(dogrudan && not.imza && simdiki && simdiki !== not.imza)
     };
   });
   const bilinenNot = notlar.filter((n) => etki.get(n.sinif) === 'BILINEN');
   return {
     notlar,
     bilinenKodlar: new Map(bilinenNot.filter((n) => n.supheli_kod).map((n) => [n.supheli_kod, n])),
-    tumuBilinen: bilinenNot.find((n) => !n.supheli_kod) || null,
+    tumuBilinen: bilinenNot.find((n) => !n.supheli_kod) || null
   };
 }
 
@@ -513,5 +571,5 @@ module.exports = {
   kararNotlari,
   notDurumu,
   onbellekSil,
-  hata,
+  hata
 };

@@ -42,14 +42,16 @@ require('./log.cjs').install({ root: path0.resolve(__dirname, '..'), envName: AP
 // acilir ama nginx / OCP / Crypto Hub listeleri bos kalir: bunu acilista acikca soyle (ekranda da bant).
 {
   const { hata } = require('./util/kurum-ayari.cjs').kurumAyari();
-  if (hata)
+  if (hata) {
     console.error(
-      `[kurum-ayari] ${hata}: nginx, OCP ve Crypto Hub listeleri BOS (deploy/kurum-ayari.ornek.json bicimi).`,
+      `[kurum-ayari] ${hata}: nginx, OCP ve Crypto Hub listeleri BOS (deploy/kurum-ayari.ornek.json bicimi).`
     );
-  if (!String(process.env.PORTAL_DEFAULT_REQUESTER_EMAIL || '').trim())
+  }
+  if (!String(process.env.PORTAL_DEFAULT_REQUESTER_EMAIL || '').trim()) {
     console.warn(
-      '[kurum-ayari] PORTAL_DEFAULT_REQUESTER_EMAIL tanimli degil: tetikleyicisi bilinmeyen isin bildirim adresi bos gider.',
+      '[kurum-ayari] PORTAL_DEFAULT_REQUESTER_EMAIL tanimli degil: tetikleyicisi bilinmeyen isin bildirim adresi bos gider.'
     );
+  }
 }
 
 // YAMASIZ NODE ICIN TELAFI KORUMALARI (2026-10-23) — log kurulumundan HEMEN sonra, diger
@@ -132,7 +134,7 @@ async function main() {
   if (process.env.NODE_ENV === 'production' && !String(process.env.TRUST_PROXY || '').trim()) {
     console.warn(
       "[Guvenlik] TRUST_PROXY tanimli degil: tek atlama (1) varsayiliyor. nginx'i atlayan " +
-        'isteklere karsi ters vekil adresini TRUST_PROXY ile sabitleyin (.env.example).',
+        'isteklere karsi ters vekil adresini TRUST_PROXY ile sabitleyin (.env.example).'
     );
   }
 
@@ -150,7 +152,7 @@ async function main() {
   const distDir = path.join(__dirname, '../dist');
   const prodDist = statikVarliklariKur(app, {
     distDir,
-    uretim: process.env.NODE_ENV === 'production',
+    uretim: process.env.NODE_ENV === 'production'
   });
 
   const modules = [
@@ -160,12 +162,12 @@ async function main() {
     {
       name: 'systemConfig',
       init: () => require('./admin/system-config.cjs').initSystemConfig(app),
-      optional: true,
+      optional: true
     },
     {
       name: 'kurumAyari',
       init: () => require('./admin/kurum-ayari-duzenle.cjs').initKurumAyariDuzenle(app),
-      optional: true,
+      optional: true
     },
     {
       name: 'branding',
@@ -178,18 +180,18 @@ async function main() {
         // yasatirdi. Basarisiz olursa sessizce varsayilanla devam edilir.
         b.warmFavicon().catch(() => {});
       },
-      optional: true,
+      optional: true
     },
     {
       name: 'dbFullBackup',
       init: () => require('./db/full-backup.cjs').initDbFullBackup(app),
-      optional: true,
+      optional: true
     },
     {
       // Doluluk gozlemi + Teams esik uyarisi + logx_v2 gece temizligi (2026-09-18)
       name: 'dbHousekeeping',
       init: () => require('./db/housekeeping.cjs').initDbHousekeeping(app),
-      optional: true,
+      optional: true
     },
     { name: 'ansible', init: () => initAnsible(app), optional: true },
     { name: 'selfService', init: () => initSelfService(app), optional: true },
@@ -199,65 +201,65 @@ async function main() {
     {
       name: 'nginxConsole',
       init: () => require('./nginx-console/index.cjs').initNginxConsole(app),
-      optional: true,
+      optional: true
     },
     {
       name: 'serverHub',
       init: () => require('./server-hub/index.cjs').initServerHub(app),
-      optional: true,
+      optional: true
     },
     {
       // Server Hub > Uygulama Envanteri (2026-11-04): kosu yurutucusu (parti baslatma, /sw alimi,
       // haftalik zamanlayici, saklama). Uclar serverHub router'inda; launch oradan verilir.
       name: 'earEnvanter',
       init: () => require('./server-hub/ear-envanter-poller.cjs').startPoller(),
-      optional: true,
+      optional: true
     },
     {
       // Server Hub > Toplu Auto-Start (2026-11-14): plan / uygulama yurutucusu (host basina tek is, sirayla).
       // Uclar serverHub router'inda; launch oradan verilir. Kirasi dusmus is DEVAM ETTIRILMEZ (YARIM_KALDI).
       name: 'topluAutoStart',
       init: () => require('./server-hub/toplu-autostart.cjs').startPoller(),
-      optional: true,
+      optional: true
     },
     {
       // Server Hub > EAR Temizligi (2026-11-16): silme kuyrugu yurutucusu (sunucu basina tek silme; onaylanan
       // toplu silmeler sekme kapansa da siradan baslar). Uclar serverHub router'inda; launch oradan verilir.
       name: 'earTemizlik',
       init: () => require('./server-hub/ear-temizlik.cjs').startPoller(),
-      optional: true,
+      optional: true
     },
     {
       // Server Hub > Reboot Kontrolu (2026-11-17): AWX'te (workflow ya da elle) kosan reboot_check islerini Portal'a alir
       // (reboot-check-awx.cjs). Portal'in kendi baslattigi is atlanir.
       name: 'rebootCheckAwx',
       init: () => require('./server-hub/reboot-check-awx.cjs').startPoller(),
-      optional: true,
+      optional: true
     },
     {
       // Application Hub (2026-11-18): saatlik OpenShift filo taramasi (filo-poller.cjs). Sablon tanimli degilse bekler.
       name: 'appHubFilo',
       init: () => require('./app-hub/filo-poller.cjs').startPoller(),
-      optional: true,
+      optional: true
     },
     {
       // Server Hub > Toplu Restart (2026-11-14): onizleme / tek tek restart / dogrulama taramasi yurutucusu.
       // Uclar serverHub router'inda. Kirasi dusmus is DEVAM ETTIRILMEZ (YARIM_KALDI).
       name: 'topluRestart',
       init: () => require('./server-hub/toplu-restart.cjs').startPoller(),
-      optional: true,
+      optional: true
     },
     {
       // Server Hub > Kopya Durumu "Durdur + auto-start kapat" (2026-12-02): onizleme / durdurma / auto-start /
       // dogrulama taramasi yurutucusu (kopya-kapat.cjs). Kirasi dusmus is DEVAM ETTIRILMEZ (YARIM_KALDI).
       name: 'kopyaKapat',
       init: () => require('./server-hub/kopya-kapat.cjs').startPoller(),
-      optional: true,
+      optional: true
     },
     {
       name: 'cryptoHub',
       init: () => require('./crypto-hub/index.cjs').initCryptoHub(app),
-      optional: true,
+      optional: true
     },
     { name: 'bmwHub', init: () => require('./bmw-hub/index.cjs').initBmwHub(app), optional: true },
     { name: 'appHub', init: () => require('./app-hub/index.cjs').initAppHub(app), optional: true },
@@ -265,18 +267,18 @@ async function main() {
     {
       name: 'nginxCis',
       init: () => require('./nginx-cis/index.cjs').initNginxCis(app),
-      optional: true,
+      optional: true
     },
     {
       // Nginx Hub > Yuk Testi (2026-10-27): ayri router /api/nginx-loadtest + sonuclandirici poller.
       name: 'nginxLoadtest',
       init: () => require('./nginx-loadtest/index.cjs').initNginxLoadtest(app),
-      optional: true,
+      optional: true
     },
     {
       name: 'retirement',
       init: () => require('./retirement/index.cjs').initRetirement(app),
-      optional: true,
+      optional: true
     },
     { name: 'fileX', init: () => require('./filex/index.cjs').initFileX(app), optional: true },
     { name: 'telnet', init: () => require('./telnet/index.cjs').initTelnet(app), optional: true },
@@ -293,24 +295,26 @@ async function main() {
     {
       name: 'portalAudit',
       init: () => require('./audit/index.cjs').initPortalAudit(app),
-      optional: true,
+      optional: true
     },
     {
       name: 'denetim',
       init: () => require('./audit/denetim.cjs').initDenetim(app),
-      optional: true,
+      optional: true
     },
     {
       name: 'nginxExpose',
       init: () => require('./nginx-expose/index.cjs').initNginxExpose(app),
-      optional: true,
-    },
+      optional: true
+    }
   ];
   for (const { name, init, optional } of modules) {
     try {
       await init();
     } catch (e) {
-      if (!optional) throw e;
+      if (!optional) {
+        throw e;
+      }
       console.warn(`[Server] ${name} baslatilamadi (atlandi):`, e.message);
     }
   }
@@ -326,7 +330,9 @@ async function main() {
   /* ===================== STATIC (production) ===================== */
   // Prod'da frontend build'i (dist/) app tarafindan da servis edilebilir (nginx'siz minimal
   // topoloji). Tum /api rotalarindan SONRA kayitli: API'yi golgelemez (server/spa-sunum.cjs).
-  if (process.env.NODE_ENV === 'production') spaSunumunuKur(app, { distDir, prodDist });
+  if (process.env.NODE_ENV === 'production') {
+    spaSunumunuKur(app, { distDir, prodDist });
+  }
 
   // A1: global Express hata-yakalama middleware — HER route/middleware zincirinde
   // (sync throw veya next(err) ile) kacan bir hata artik HTML stack-trace/Vite-shell
@@ -341,17 +347,20 @@ async function main() {
   const server = app.listen(PORT, () => {
     const envLabel = APP_ENV || '(APP_ENV yok — .env.local/.env)';
     console.log(
-      `[Server] listening on :${PORT}  ·  ortam=${envLabel}  ·  NODE_ENV=${process.env.NODE_ENV || '(unset)'}  ·  node=${process.version}`,
+      `[Server] listening on :${PORT}  ·  ortam=${envLabel}  ·  NODE_ENV=${process.env.NODE_ENV || '(unset)'}  ·  node=${process.version}`
     );
     // Calisan Node guvenlik tabaninin altindaysa tek satir uyari (davranis degismez).
     const nodeDurumu = nodeGuvenlikDurumu();
-    if (!nodeDurumu.ok) console.warn(`[Guvenlik] ${nodeDurumu.mesaj}`);
-    if (TELAFI.length)
+    if (!nodeDurumu.ok) {
+      console.warn(`[Guvenlik] ${nodeDurumu.mesaj}`);
+    }
+    if (TELAFI.length) {
       console.warn(
         `[Guvenlik] Yamasiz Node icin telafi korumalari devrede: ${TELAFI.join(', ')} ` +
           '(giden Brotli yaniti reddi, NUL bayti olan konak adi reddi). TLS kimlik dogrulamasi ' +
-          'duzeltmeleri yalniz Node yukseltmesiyle gelir.',
+          'duzeltmeleri yalniz Node yukseltmesiyle gelir.'
       );
+    }
   });
 
   // ── BELLEK NABZI — "OOM kapandi mi?" sorusunu OLCULEBILIR yapar ────────────
@@ -374,7 +383,7 @@ async function main() {
     const mb = (n) => Math.round(n / (1024 * 1024));
     console.log(
       `[Server] heap=${mb(m.heapUsed)}/${mb(m.heapTotal)}MB rss=${mb(m.rss)}MB ` +
-        `ext=${mb(m.external)}MB uptime=${Math.round(process.uptime())}s`,
+        `ext=${mb(m.external)}MB uptime=${Math.round(process.uptime())}s`
     );
   }, HEAP_NABIZ_MS);
   // `unref()`: bu zamanlayici surecin kapanmasini ENGELLEMEZ — aksi halde
@@ -401,9 +410,11 @@ async function main() {
     console.error(
       `[Server] clientError remotePort=${socket?.remotePort} ` +
         `(Express'e ulasmadan, soket seviyesinde):`,
-      err.code || err.message,
+      err.code || err.message
     );
-    if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+    if (socket.writable) {
+      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+    }
   });
 }
 

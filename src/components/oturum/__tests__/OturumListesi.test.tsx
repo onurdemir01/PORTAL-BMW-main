@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({
   list: vi.fn(),
   revoke: vi.fn(),
   revokeOthers: vi.fn(),
-  admin: { list: vi.fn(), revoke: vi.fn() },
+  admin: { list: vi.fn(), revoke: vi.fn() }
 }));
 vi.mock('@/api/sessionsApi', () => ({ sessionsApi: api }));
 
@@ -27,7 +27,7 @@ const satir = (id: string, current: boolean, device = 'Chrome · Windows') => ({
   absoluteExpiresAt: Date.now() + 7200_000,
   remember: false,
   ip: '127.0.0.1',
-  ua: 'x',
+  ua: 'x'
 });
 
 beforeEach(() => {

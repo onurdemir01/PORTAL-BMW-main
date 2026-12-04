@@ -19,7 +19,7 @@ import type {
   NlCokluKosu,
   NlCokluOlcu,
   NlFark,
-  NlKarar,
+  NlKarar
 } from '@/api/nginxLoadtestApi';
 import type { Ton } from '@/components/server_hub/retirementStil';
 import { fmtNumber } from '@/utils/datetime';
@@ -32,7 +32,7 @@ export const SIRALAMALAR: { id: CokluSiralama; ad: string }[] = [
   { id: 'cpu', ad: 'CPU iyileşmesi' },
   { id: 'p95', ad: 'p95 iyileşmesi' },
   { id: 'etiket', ad: 'Etiket' },
-  { id: 'tarih', ad: 'Tarih' },
+  { id: 'tarih', ad: 'Tarih' }
 ];
 
 /** Olcu tanimlari: ekran adi, ipucu (teknik terim burada), deger metni, grafik birimi / olcegi. */
@@ -56,7 +56,7 @@ export const OLCU_TANIM: Record<
     birim: 'ms',
     olcek: 1,
     basamak: 1,
-    csvBasamak: 2,
+    csvBasamak: 2
   },
   p99: {
     ad: 'Yanıt süresi (p99)',
@@ -65,7 +65,7 @@ export const OLCU_TANIM: Record<
     birim: 'ms',
     olcek: 1,
     basamak: 1,
-    csvBasamak: 2,
+    csvBasamak: 2
   },
   cpuMsIstek: {
     ad: 'İstek başına CPU',
@@ -75,7 +75,7 @@ export const OLCU_TANIM: Record<
     birim: 'ms',
     olcek: 1,
     basamak: 2,
-    csvBasamak: 4,
+    csvBasamak: 4
   },
   hostCpu: {
     ad: 'Sunucu CPU',
@@ -84,7 +84,7 @@ export const OLCU_TANIM: Record<
     birim: '%',
     olcek: 1,
     basamak: 0,
-    csvBasamak: 1,
+    csvBasamak: 1
   },
   hata: {
     ad: 'Hata oranı',
@@ -94,7 +94,7 @@ export const OLCU_TANIM: Record<
     birim: '%',
     olcek: 100,
     basamak: 2,
-    csvBasamak: 4,
+    csvBasamak: 4
   },
   kapasite: {
     ad: 'Tahmini kapasite',
@@ -103,7 +103,7 @@ export const OLCU_TANIM: Record<
     birim: 'istek/sn',
     olcek: 1,
     basamak: 0,
-    csvBasamak: 0,
+    csvBasamak: 0
   },
   bantBps: {
     ad: 'Test trafiği',
@@ -113,7 +113,7 @@ export const OLCU_TANIM: Record<
     birim: 'Mbps',
     olcek: 1e-6,
     basamak: 1,
-    csvBasamak: 2,
+    csvBasamak: 2
   },
   bellekMb: {
     ad: 'Nginx belleği',
@@ -123,8 +123,8 @@ export const OLCU_TANIM: Record<
     birim: 'MB',
     olcek: 1,
     basamak: 0,
-    csvBasamak: 1,
-  },
+    csvBasamak: 1
+  }
 };
 export const OLCU_SIRASI: NlCokluOlcu[] = [
   'p95',
@@ -134,7 +134,7 @@ export const OLCU_SIRASI: NlCokluOlcu[] = [
   'hata',
   'bantBps',
   'bellekMb',
-  'kapasite',
+  'kapasite'
 ];
 
 /** Kosu adi: etiket on planda, yoksa numara. */
@@ -152,7 +152,9 @@ const PROTOKOL_METNI: Record<string, string> = { h1: 'HTTP/1.1', h2: 'HTTP/2' };
 const KIP_METNI: Record<string, string> = { ka: 'keepalive', yeni: 'keepalive yok' };
 const AE_METNI: Record<string, string> = { br: 'brotli', gzip: 'gzip', identity: 'sıkıştırmasız' };
 function sikistirmaMetni(k: FarkKosu): string | null {
-  if (!k.ae) return null;
+  if (!k.ae) {
+    return null;
+  }
   const seviye = k.sunucuAyar?.seviye;
   return seviye == null ? AE_METNI[k.ae] : `${AE_METNI[k.ae]} ${seviye}`;
 }
@@ -160,56 +162,71 @@ function sikistirmaMetni(k: FarkKosu): string | null {
 /** Kosunun parcalari ve referanstan farkli olanlari. Bilinmeyen (eski kosu) parca yazilmaz, fark sayilmaz. */
 export function farkParcalari(k: FarkKosu, ref: FarkKosu): FarkParca[] {
   const o: FarkParca[] = [
-    { tur: 'protokol', metin: PROTOKOL_METNI[k.protokol], farkli: k.protokol !== ref.protokol },
+    { tur: 'protokol', metin: PROTOKOL_METNI[k.protokol], farkli: k.protokol !== ref.protokol }
   ];
-  if (k.kip)
+  if (k.kip) {
     o.push({ tur: 'kip', metin: KIP_METNI[k.kip], farkli: !!ref.kip && k.kip !== ref.kip });
+  }
   // Sunucu ayari iki kosuda da biliniyorsa seviye / static kiyaslanir; biri eskiyse (sunucuAyar yok) bilinmiyor demektir.
   const ayarBilinir = !!k.sunucuAyar && !!ref.sunucuAyar;
   const s = sikistirmaMetni(k);
-  if (s)
+  if (s) {
     o.push({
       tur: 'sikistirma',
       metin: s,
       farkli:
         !!ref.ae &&
-        (k.ae !== ref.ae || (ayarBilinir && k.sunucuAyar?.seviye !== ref.sunucuAyar?.seviye)),
+        (k.ae !== ref.ae || (ayarBilinir && k.sunucuAyar?.seviye !== ref.sunucuAyar?.seviye))
     });
+  }
   const st = k.sunucuAyar?.static === true;
   const rst = ref.sunucuAyar?.static === true;
-  if (st || (rst && k.sunucuAyar))
+  if (st || (rst && k.sunucuAyar)) {
     o.push({
       tur: 'static',
       metin: st ? 'static' : 'static yok',
-      farkli: ayarBilinir && st !== rst,
+      farkli: ayarBilinir && st !== rst
     });
+  }
   return o;
 }
 
 /** Sayfa notlari: farkli ayarlar karsilastiriliyorsa ve tek tekrarli kosu varsa (gurultu olculmedi). */
 export function karsilastirmaNotlari(v: Pick<NlCokluKarsilastirma, 'ref' | 'adaylar'>): string[] {
   const n: string[] = [];
-  if (v.adaylar.some((a) => farkParcalari(a, v.ref).some((p) => p.farkli)))
+  if (v.adaylar.some((a) => farkParcalari(a, v.ref).some((p) => p.farkli))) {
     n.push('Farklı protokol / sıkıştırma karşılaştırılıyor; karar yalnız referansa göredir.');
-  if ([v.ref, ...v.adaylar].some((k) => k.hizlar.some((h) => h.tekrar === 1)))
+  }
+  if ([v.ref, ...v.adaylar].some((k) => k.hizlar.some((h) => h.tekrar === 1))) {
     n.push('Tek tekrarlı koşularda gürültü ölçülmedi: yüzde birkaçlık fark kesin değildir.');
+  }
   return n;
 }
 
 /** Yalniz gurultu disi farklar renkli; digerleri soluk (null). */
 export function hucreTonu(f: NlFark | null | undefined): Extract<Ton, 'basari' | 'hata'> | null {
-  if (!f) return null;
-  if (f.durum === 'iyi') return 'basari';
-  if (f.durum === 'kotu') return 'hata';
+  if (!f) {
+    return null;
+  }
+  if (f.durum === 'iyi') {
+    return 'basari';
+  }
+  if (f.durum === 'kotu') {
+    return 'hata';
+  }
   return null;
 }
 
 /** Fark yuzdesinin metni: "−12 %" / "+3,4 %"; 10 ve ustu tam sayi. */
 export function farkYuzdeMetni(y: number | null | undefined): string {
-  if (y == null || !Number.isFinite(y)) return '—';
+  if (y == null || !Number.isFinite(y)) {
+    return '—';
+  }
   const m = Math.abs(y);
   const r = m >= 10 ? Math.round(m) : Math.round(m * 10) / 10;
-  if (r === 0) return '±0 %';
+  if (r === 0) {
+    return '±0 %';
+  }
   return `${y > 0 ? '+' : '−'}${fmtNumber(r)} %`;
 }
 const yuzdeSade = (y: number) => {
@@ -223,14 +240,17 @@ const KARAR_SONUCU: Record<NlKarar, string> = {
   RET: 'kötüleşme, değişikliği geri alın',
   GECERSIZ: 'karar verilemedi (yeterli geçerli tekrar yok)',
   VERI_YOK: 'karşılaştırılamadı',
-  DOYMA: 'sınırda (doyma), daha düşük hızla yineleyin',
+  DOYMA: 'sınırda (doyma), daha düşük hızla yineleyin'
 };
 
 /** Bir olcunun cumle parcasi ("CPU %12 daha az" / "p95 değişmedi (gürültü içinde)" / "CPU ölçülmedi"). */
 function parca(ad: string, f: NlFark | null | undefined, az: string, cok: string): string {
-  if (!f || f.durum === 'yok' || f.yuzde == null) return `${ad} ölçülmedi`;
-  if (f.durum === 'gurultu_ici' || f.durum === 'renklendirilmez')
+  if (!f || f.durum === 'yok' || f.yuzde == null) {
+    return `${ad} ölçülmedi`;
+  }
+  if (f.durum === 'gurultu_ici' || f.durum === 'renklendirilmez') {
     return `${ad} değişmedi (gürültü içinde)`;
+  }
   return `${ad} ${yuzdeSade(f.yuzde)} daha ${f.yuzde < 0 ? az : cok}`;
 }
 
@@ -238,7 +258,9 @@ function parca(ad: string, f: NlFark | null | undefined, az: string, cok: string
 export function cumle(a: Pick<NlCokluAday, 'karar' | 'kademeFarki'>): string {
   const kf = a.kademeFarki;
   const parcalar = [parca('CPU', kf.cpu, 'az', 'fazla'), parca('p95', kf.p95, 'düşük', 'yüksek')];
-  if (kf.hata && kf.hata.durum === 'kotu') parcalar.push('hata arttı');
+  if (kf.hata && kf.hata.durum === 'kotu') {
+    parcalar.push('hata arttı');
+  }
   return `Referansa göre ${parcalar.join(', ')} → ${KARAR_SONUCU[a.karar] ?? kararBilgisi(a.karar).etiket}`;
 }
 
@@ -248,53 +270,60 @@ const sonaNull = (x: number | null | undefined) =>
 export function sirala(adaylar: NlCokluAday[], s: CokluSiralama): NlCokluAday[] {
   const l = adaylar.slice();
   const tarih = (k: NlCokluKosu) => sonaNull(k.createdAt ? Date.parse(k.createdAt) : null);
-  if (s === 'cpu')
+  if (s === 'cpu') {
     l.sort(
       (x, y) =>
-        sonaNull(x.kademeFarki.cpu?.yuzde) - sonaNull(y.kademeFarki.cpu?.yuzde) || x.id - y.id,
+        sonaNull(x.kademeFarki.cpu?.yuzde) - sonaNull(y.kademeFarki.cpu?.yuzde) || x.id - y.id
     );
-  else if (s === 'p95')
+  } else if (s === 'p95') {
     l.sort(
       (x, y) =>
-        sonaNull(x.kademeFarki.p95?.yuzde) - sonaNull(y.kademeFarki.p95?.yuzde) || x.id - y.id,
+        sonaNull(x.kademeFarki.p95?.yuzde) - sonaNull(y.kademeFarki.p95?.yuzde) || x.id - y.id
     );
-  else if (s === 'etiket')
+  } else if (s === 'etiket') {
     l.sort(
-      (x, y) =>
-        kosuEtiketi(x).localeCompare(kosuEtiketi(y), 'tr', { numeric: true }) || x.id - y.id,
+      (x, y) => kosuEtiketi(x).localeCompare(kosuEtiketi(y), 'tr', { numeric: true }) || x.id - y.id
     );
-  else l.sort((x, y) => tarih(x) - tarih(y) || x.id - y.id);
+  } else {
+    l.sort((x, y) => tarih(x) - tarih(y) || x.id - y.id);
+  }
   return l;
 }
 
 /** Matris sutunlari: hizlarin birlesimi (artan). */
 export function hizlarBirlesimi(v: Pick<NlCokluKarsilastirma, 'ref' | 'adaylar'>): number[] {
   return [
-    ...new Set([...v.ref.hizlar, ...v.adaylar.flatMap((a) => a.hizlar)].map((h) => h.hiz)),
+    ...new Set([...v.ref.hizlar, ...v.adaylar.flatMap((a) => a.hizlar)].map((h) => h.hiz))
   ].sort((a, b) => a - b);
 }
 export const hizBul = (hizlar: NlCokluHiz[], hiz: number) =>
   hizlar.find((h) => h.hiz === hiz) ?? null;
 
 // ── CSV ──────────────────────────────────────────────────────────────────────────────
-const BOM = String.fromCharCode(0xfeff);
-const SATIR = String.fromCharCode(13, 10);
+const BOM = String.fromCodePoint(0xfeff);
+const SATIR = String.fromCodePoint(13, 10);
 /** Metin hucresi: formul enjeksiyonuna karsi koruma + tirnaklama. */
 export function csvMetinHucre(s: string | null | undefined): string {
   let v = s ?? '';
-  if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`;
-  return /[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  if (/^[=+\-@\t\r]/.test(v)) {
+    v = `'${v}`;
+  }
+  return /[;"\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 }
 /** Sayi hucresi: ondalik virgul, binlik ayiricisiz; olculmedi bos. */
 export function csvSayi(x: number | null | undefined, basamak = 2): string {
-  if (x == null || !Number.isFinite(x)) return '';
+  if (x == null || !Number.isFinite(x)) {
+    return '';
+  }
   const k = 10 ** basamak;
   return String(Math.round(x * k) / k).replace('.', ',');
 }
 /** Yerel saatle "YYYY-MM-DD HH:MM" (Excel tarih olarak tanir); gecersiz / yok bos. */
 export function csvTarih(s: string | null): string {
   const d = s ? new Date(s) : null;
-  if (!d || Number.isNaN(d.getTime())) return '';
+  if (!d || Number.isNaN(d.getTime())) {
+    return '';
+  }
   const iki = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())} ${iki(d.getHours())}:${iki(d.getMinutes())}`;
 }
@@ -314,8 +343,8 @@ function csvFark(k: FarkKosu, ref: FarkKosu): string[] {
       p
         .filter((x) => x.farkli)
         .map((x) => x.metin)
-        .join(', '),
-    ),
+        .join(', ')
+    )
   ];
 }
 
@@ -323,7 +352,7 @@ function csvFark(k: FarkKosu, ref: FarkKosu): string[] {
 export function csvMetni(
   v: NlCokluKarsilastirma,
   olcu: NlCokluOlcu,
-  adaylar: NlCokluAday[] = v.adaylar,
+  adaylar: NlCokluAday[] = v.adaylar
 ): string {
   const o = OLCU_TANIM[olcu];
   const st: string[][] = [];
@@ -346,7 +375,7 @@ export function csvMetni(
     'Sıkıştırma',
     'Seviye',
     'Static',
-    'Referanstan farklı',
+    'Referanstan farklı'
   ]);
   st.push([
     `#${v.ref.id}`,
@@ -361,7 +390,7 @@ export function csvMetni(
     '',
     '',
     '',
-    ...csvFark(v.ref, v.ref),
+    ...csvFark(v.ref, v.ref)
   ]);
   for (const a of adaylar) {
     const kf = a.kademeFarki;
@@ -378,10 +407,10 @@ export function csvMetni(
       csvSayi(kf.p95?.yuzde, 1),
       csvSayi(kf.bant?.yuzde, 1),
       csvSayi(kf.bellek?.yuzde, 1),
-      ...csvFark(a, v.ref),
+      ...csvFark(a, v.ref)
     ]);
   }
-  for (const k of v.karsilastirilamaz)
+  for (const k of v.karsilastirilamaz) {
     st.push([
       `#${k.id}`,
       csvMetinHucre(k.etiket),
@@ -395,8 +424,9 @@ export function csvMetni(
       '',
       '',
       '',
-      ...csvFark(k, v.ref),
+      ...csvFark(k, v.ref)
     ]);
+  }
   st.push([]);
   const birim = olcu === 'hata' ? 'oran' : olcu === 'bantBps' ? 'bit/sn' : o.birim;
   st.push([csvMetinHucre(`${o.ad} (${birim})`)]);
@@ -406,8 +436,8 @@ export function csvMetni(
     ...[v.ref, ...adaylar].flatMap((k, i) =>
       i === 0
         ? [csvMetinHucre(`#${k.id} ${kosuEtiketi(k)} (referans)`)]
-        : [csvMetinHucre(`#${k.id} ${kosuEtiketi(k)}`), 'Fark %'],
-    ),
+        : [csvMetinHucre(`#${k.id} ${kosuEtiketi(k)}`), 'Fark %']
+    )
   ]);
   for (const h of hizlar) {
     const r = hizBul(v.ref.hizlar, h);
@@ -433,7 +463,9 @@ export function urlDurumuOku(sp: URLSearchParams): CokluUrl {
   const kosular: number[] = [];
   for (const p of (sp.get('kosular') || '').split(',')) {
     const n = numara(p.trim());
-    if (n != null && !kosular.includes(n) && kosular.length < MAX_COKLU) kosular.push(n);
+    if (n != null && !kosular.includes(n) && kosular.length < MAX_COKLU) {
+      kosular.push(n);
+    }
   }
   const ref = numara(sp.get('ref') || '');
   const o = sp.get('olcu') as NlCokluOlcu | null;
@@ -443,7 +475,7 @@ export function urlDurumuOku(sp: URLSearchParams): CokluUrl {
     kosular,
     // Kendi anahtari mi (`in` degil): ?olcu=toString / __proto__ / constructor prototipten gecip ekrani cokertirdi.
     olcu: o && Object.prototype.hasOwnProperty.call(OLCU_TANIM, o) ? o : 'p95',
-    sira: s && SIRALAMALAR.some((x) => x.id === s) ? s : 'cpu',
+    sira: s && SIRALAMALAR.some((x) => x.id === s) ? s : 'cpu'
   };
 }
 /** Mevcut parametreleri koruyarak (tab vb.) coklu durumunu yazar. */
@@ -452,10 +484,16 @@ export function urlDurumuYaz(sp: URLSearchParams, d: CokluUrl): URLSearchParams 
   n.set('tab', 'yuktesti');
   n.set('yt', 'coklu');
   const kosular = d.kosular.slice(0, MAX_COKLU);
-  if (kosular.length) n.set('kosular', kosular.join(','));
-  else n.delete('kosular');
-  if (d.ref != null && kosular.includes(d.ref)) n.set('ref', String(d.ref));
-  else n.delete('ref');
+  if (kosular.length) {
+    n.set('kosular', kosular.join(','));
+  } else {
+    n.delete('kosular');
+  }
+  if (d.ref != null && kosular.includes(d.ref)) {
+    n.set('ref', String(d.ref));
+  } else {
+    n.delete('ref');
+  }
   n.set('olcu', d.olcu);
   n.set('sira', d.sira);
   return n;
@@ -465,8 +503,10 @@ export function urlDurumuYaz(sp: URLSearchParams, d: CokluUrl): URLSearchParams 
 /** i: aday sirasi (0..14). 8 ton (index.css --yt-seri-*), 9. kosudan itibaren ayni tonlar kesikli. */
 export function seriStili(
   i: number,
-  ref = false,
+  ref = false
 ): { renk: string; kalinlik: number; kesik: string | undefined } {
-  if (ref) return { renk: 'var(--text-primary)', kalinlik: 3.5, kesik: undefined };
+  if (ref) {
+    return { renk: 'var(--text-primary)', kalinlik: 3.5, kesik: undefined };
+  }
   return { renk: `var(--yt-seri-${(i % 8) + 1})`, kalinlik: 2, kesik: i >= 8 ? '6 4' : undefined };
 }

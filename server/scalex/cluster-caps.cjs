@@ -42,7 +42,9 @@ const CAPS_TTL_DAYS = 30;
 const MAX_KINDS = 500;
 
 function satiriCevir(r) {
-  if (!r) return null;
+  if (!r) {
+    return null;
+  }
   const kindsCsv = r.kinds_csv;
   return {
     env: r.env,
@@ -58,7 +60,9 @@ function satiriCevir(r) {
             .map((k) => k.trim())
             .filter(Boolean),
     rbac: (() => {
-      if (!r.rbac_json) return null;
+      if (!r.rbac_json) {
+        return null;
+      }
       try {
         const v = JSON.parse(r.rbac_json);
         return v && typeof v === 'object' ? v : null;
@@ -71,7 +75,7 @@ function satiriCevir(r) {
     awxJobId: r.awx_job_id ?? null,
     fetchedAt: r.fetched_at,
     expiresAt: r.expires_at ?? null,
-    stale: r.expires_at ? new Date(r.expires_at).getTime() < Date.now() : false,
+    stale: r.expires_at ? new Date(r.expires_at).getTime() < Date.now() : false
   };
 }
 
@@ -92,10 +96,12 @@ async function list({ env, tenant, clusterNames } = {}) {
   // yedi OOM'un sinifiydi.
   const { rows } = await db.query(
     `SELECT TOP 500 * FROM scalex_cluster_caps ${where} ORDER BY cluster_name`,
-    params,
+    params
   );
   const hepsi = rows.map(satiriCevir);
-  if (!Array.isArray(clusterNames) || !clusterNames.length) return hepsi;
+  if (!Array.isArray(clusterNames) || !clusterNames.length) {
+    return hepsi;
+  }
   const istenen = new Set(clusterNames.map((c) => String(c).trim().toLowerCase()));
   return hepsi.filter((r) => istenen.has(String(r.clusterName).trim().toLowerCase()));
 }
@@ -110,22 +116,34 @@ async function list({ env, tenant, clusterNames } = {}) {
  * Kismi onbellek, onbellek olmamasindan TEHLIKELIDIR.
  */
 async function kindsForScope({ env, tenant, clusterNames }) {
-  if (!Array.isArray(clusterNames) || !clusterNames.length) return null;
+  if (!Array.isArray(clusterNames) || !clusterNames.length) {
+    return null;
+  }
   const kayitlar = await list({ env, tenant, clusterNames });
-  if (kayitlar.length !== clusterNames.length) return null;
+  if (kayitlar.length !== clusterNames.length) {
+    return null;
+  }
 
   const birlesim = new Set();
   for (const k of kayitlar) {
     // OKUNAMAMIS tarama kullanilmaz — o satir "CRD yok" demek DEGIL.
-    if (!k.resourcesReadable) return null;
-    if (k.kinds === null) return null; // hic taranmamis
-    for (const t of k.kinds) birlesim.add(t);
+    if (!k.resourcesReadable) {
+      return null;
+    }
+    if (k.kinds === null) {
+      return null;
+    } // hic taranmamis
+    for (const t of k.kinds) {
+      birlesim.add(t);
+    }
   }
   // BOS KUME DE GECERLI BIR CEVAPTIR: "tarandi, ekstra CRD yok". Ama bunu
   // `SCALEX_EXTRA_KINDS=''` olarak gondermek betikte "onbellek yok" ile AYNI
   // anlama gelirdi (eski yol kosar). Bu yuzden bos kumede `null` donup eski
   // yolu BILEREK kosturuyoruz — yanlis hizlanma yerine dogru sonuc.
-  if (!birlesim.size) return null;
+  if (!birlesim.size) {
+    return null;
+  }
   return [...birlesim].slice(0, MAX_KINDS);
 }
 
@@ -156,13 +174,21 @@ async function kindsForScope({ env, tenant, clusterNames }) {
  * oduyordu — ve sonuc her seferinde ayni: bos.
  */
 async function kindsPerCluster({ env, tenant, clusterNames }) {
-  if (!Array.isArray(clusterNames) || !clusterNames.length) return {};
+  if (!Array.isArray(clusterNames) || !clusterNames.length) {
+    return {};
+  }
   const kayitlar = await list({ env, tenant, clusterNames });
   const harita = {};
   for (const k of kayitlar) {
-    if (!k.resourcesReadable) continue;
-    if (k.kinds === null) continue;
-    if (!k.clusterName) continue;
+    if (!k.resourcesReadable) {
+      continue;
+    }
+    if (k.kinds === null) {
+      continue;
+    }
+    if (!k.clusterName) {
+      continue;
+    }
     harita[String(k.clusterName)] = k.kinds.slice(0, MAX_KINDS);
   }
   return harita;
@@ -183,11 +209,13 @@ async function save({
   rbac,
   resourcesReadable,
   scannedBy,
-  awxJobId,
+  awxJobId
 }) {
   const okunabilir = resourcesReadable !== false;
   const kindsCsv = (() => {
-    if (okunabilir) return (Array.isArray(kinds) ? kinds : []).slice(0, MAX_KINDS).join(',');
+    if (okunabilir) {
+      return (Array.isArray(kinds) ? kinds : []).slice(0, MAX_KINDS).join(',');
+    }
     return null;
   })();
   const params = [
@@ -199,7 +227,7 @@ async function save({
     okunabilir ? 1 : 0,
     scannedBy || null,
     Number.isFinite(Number(awxJobId)) ? Number(awxJobId) : null,
-    CAPS_TTL_DAYS,
+    CAPS_TTL_DAYS
   ];
   // ── `rbac_json` EZILMEZ ─────────────────────────────────────────────────
   //
@@ -215,14 +243,14 @@ async function save({
     'scanned_by = $7',
     'awx_job_id = $8',
     'fetched_at = GETUTCDATE()',
-    'expires_at = DATEADD(DAY, $9, GETUTCDATE())',
+    'expires_at = DATEADD(DAY, $9, GETUTCDATE())'
   ];
   // UPDATE-once-INSERT: `portal_settings`/`ocp_app_cache` ile ayni upsert deseni.
   const upd = await db.query(
     `UPDATE scalex_cluster_caps
         SET ${setler.join(', ')}
       WHERE env = $1 AND tenant = $2 AND cluster_name = $3`,
-    params,
+    params
   );
   if (!upd.rowCount) {
     await db.query(
@@ -230,7 +258,7 @@ async function save({
          (env, tenant, cluster_name, kinds_csv, rbac_json, resources_readable,
           scanned_by, awx_job_id, expires_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8, DATEADD(DAY, $9, GETUTCDATE()))`,
-      params,
+      params
     );
   }
   return { written: true, kinds: kindsCsv === null ? null : kindsCsv.split(',').filter(Boolean) };

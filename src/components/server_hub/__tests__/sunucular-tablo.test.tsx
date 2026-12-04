@@ -23,21 +23,21 @@ const m = vi.hoisted(() => ({
   retireEtiketleri: vi.fn(),
   gorunumler: vi.fn(),
   gorunumKaydet: vi.fn(),
-  gorunumSil: vi.fn(),
+  gorunumSil: vi.fn()
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
 vi.mock('@/hooks/useToast', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() }
 }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/components/server_hub/SunucuPaneli', () => ({
   default: ({
     host,
     detay,
-    onTara,
+    onTara
   }: {
     host: string;
     detay?: unknown;
@@ -51,7 +51,7 @@ vi.mock('@/components/server_hub/SunucuPaneli', () => ({
         </button>
       )}
     </div>
-  ),
+  )
 }));
 
 import fs from 'node:fs';
@@ -75,13 +75,13 @@ const H = (host: string, o: Record<string, unknown> = {}) => ({
   scanDate: '2026-11-07',
   cpuS: 0.4,
   fresh: true,
-  ...o,
+  ...o
 });
 const HOSTS = [
   H('ORCJAP01', { status: 'danger', counts: { danger: 2, warning: 0, info: 0 } }),
   H('ORCJAP02'),
   H('ORCJAT01'),
-  H('ORCJAP03', { fresh: false, scanDate: '2026-11-01' }),
+  H('ORCJAP03', { fresh: false, scanDate: '2026-11-01' })
 ];
 
 beforeEach(() => {
@@ -93,7 +93,7 @@ beforeEach(() => {
     tableMissing: false,
     latestScan: '2026-11-07',
     summary: null,
-    hosts: HOSTS,
+    hosts: HOSTS
   });
   m.limitler.mockResolvedValue({ ok: true, limitler: [] });
   m.findings.mockResolvedValue({ ok: true, findings: [] });
@@ -112,7 +112,7 @@ describe('Sunucular listesi (EarTablo)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Uygula' }));
     expect(await screen.findByText(/3 \/ 4 sunucu/)).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText('sunucu ya da bulgu ara'), {
-      target: { value: 'ORCJAP0' },
+      target: { value: 'ORCJAP0' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Durum süz' }));
     fireEvent.click(await screen.findByLabelText('Durum: kritik'));
@@ -150,15 +150,15 @@ describe('Sunucular listesi (EarTablo)', () => {
     m.gorunumler.mockResolvedValue({
       ok: true,
       gorunumler: [
-        { ad: 'Ekip TEST', f: [{ k: 'ortam', op: 'in', v: ['TEST'] }], s: '', kaydeden: 'ayse' },
-      ],
+        { ad: 'Ekip TEST', f: [{ k: 'ortam', op: 'in', v: ['TEST'] }], s: '', kaydeden: 'ayse' }
+      ]
     });
     m.gorunumKaydet.mockResolvedValue({
       ok: true,
       gorunumler: [
         { ad: 'Ekip TEST', f: [{ k: 'ortam', op: 'in', v: ['TEST'] }], s: '', kaydeden: 'ayse' },
-        { ad: 'Yalnız PROD', f: [{ k: 'ortam', op: 'in', v: ['PROD'] }], s: '', kaydeden: 'ayse' },
-      ],
+        { ad: 'Yalnız PROD', f: [{ k: 'ortam', op: 'in', v: ['PROD'] }], s: '', kaydeden: 'ayse' }
+      ]
     });
     render(<ServerHubPage />);
     await screen.findByText(/4 \/ 4 sunucu/);
@@ -178,8 +178,8 @@ describe('Sunucular listesi (EarTablo)', () => {
       expect(m.gorunumKaydet).toHaveBeenCalledWith(
         'server-hub-sunucular',
         'Yalnız PROD',
-        expect.objectContaining({ f: [{ k: 'ortam', op: 'in', v: ['PROD'] }] }),
-      ),
+        expect.objectContaining({ f: [{ k: 'ortam', op: 'in', v: ['PROD'] }] })
+      )
     );
     expect(await screen.findByRole('button', { name: 'Görünüm: Yalnız PROD' })).toBeInTheDocument();
   });
@@ -192,7 +192,7 @@ describe('Sunucular listesi (EarTablo)', () => {
     expect(await screen.findByText(/1 \/ 4 sunucu/)).toBeInTheDocument();
     expect(screen.getByText('ORCJAP03')).toBeInTheDocument();
     expect(
-      screen.getAllByRole('columnheader').some((h) => (h.textContent || '').startsWith('Taze')),
+      screen.getAllByRole('columnheader').some((h) => (h.textContent || '').startsWith('Taze'))
     ).toBe(true);
   });
 
@@ -219,12 +219,12 @@ describe('Sunucular listesi (EarTablo)', () => {
         init: [],
         ips: [],
         web: [],
-        jboss: [],
-      },
+        jboss: []
+      }
     });
     render(<ServerHubPage />);
     const satir = (await screen.findByRole('button', { name: 'ORCJAT01 ayrıntısı' })).closest(
-      'tr',
+      'tr'
     )!;
     fireEvent.click(within(satir).getByRole('button', { name: 'Ayrıntı' }));
     const panel = await screen.findByTestId('panel-taklit');

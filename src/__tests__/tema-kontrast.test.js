@@ -30,7 +30,7 @@ function blok(baslangic) {
 }
 const tokenlar = (b) =>
   Object.fromEntries(
-    [...b.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
+    [...b.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])
   );
 const ACIK = tokenlar(blok(':root {'));
 const KOYU = { ...ACIK, ...tokenlar(blok(':root[data-theme="dark"] {')) };
@@ -39,9 +39,13 @@ const KOYU = { ...ACIK, ...tokenlar(blok(':root[data-theme="dark"] {')) };
 function rgb(deger, zemin) {
   const c = String(deger).trim();
   let m = c.match(/^#([0-9a-f]{6})$/i);
-  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  if (m) {
+    return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  }
   m = c.match(/^#([0-9a-f]{3})$/i);
-  if (m) return [...m[1]].map((x) => parseInt(x + x, 16));
+  if (m) {
+    return [...m[1]].map((x) => parseInt(x + x, 16));
+  }
   m = c.match(/^rgba?\(([^)]+)\)$/i);
   if (m) {
     const p = m[1]
@@ -76,7 +80,7 @@ function kontrast(t, metin, zemin) {
 const AA = 4.5;
 const TEMALAR = [
   ['acik', ACIK],
-  ['koyu', KOYU],
+  ['koyu', KOYU]
 ];
 // [metin token'i, zemin token'i, neden]
 const METIN_CIFTLERI = [
@@ -102,14 +106,14 @@ const METIN_CIFTLERI = [
   [
     '--status-warning-text',
     '--bg-elevated',
-    'uyari metni yukseltilmis zeminde (SourceNote "tarama kaydi yok")',
+    'uyari metni yukseltilmis zeminde (SourceNote "tarama kaydi yok")'
   ],
   // Retirement kayit ayrintisi / is ciktisi (2026-10-26): tablo basligi, kutu govdeleri, hata ozeti.
   ['--text-secondary', '--bg-elevated', 'tablo basligi (TH_STIL)'],
   [
     '--text-secondary',
     '--status-warning-bg',
-    'uyari kutusunda ikincil metin (in-place listesi / kontrol listesi notu)',
+    'uyari kutusunda ikincil metin (in-place listesi / kontrol listesi notu)'
   ],
   ['--text-primary', '--status-warning-bg', 'uyari kutusu govde metni'],
   ['--text-secondary', '--status-danger-bg', 'hata ozeti satir numarasi'],
@@ -117,7 +121,7 @@ const METIN_CIFTLERI = [
   // tablo basligi zemininde, sayilar kart ustunde (--bg-surface ciftleri yukarida).
   ['--accent', '--bg-elevated', 'SPA Ozet Internet basligi (tablo basligi zemini)'],
   ['--status-success', '--bg-elevated', 'SPA Ozet Intranet basligi (tablo basligi zemini)'],
-  ['--text-primary', '--status-danger-bg', 'hata kutusu / hata ozeti govde metni'],
+  ['--text-primary', '--status-danger-bg', 'hata kutusu / hata ozeti govde metni']
 ];
 
 test('TK0 matematik dogru: siyah/beyaz 21:1, ayni renk 1:1, bilinen cift', () => {
@@ -136,7 +140,7 @@ for (const [ad, t] of TEMALAR) {
       const o = kontrast(t, metin, zemin);
       assert.ok(
         o >= AA,
-        `${ad} temada ${neden}: ${t[metin]} / ${t[zemin]} = ${o.toFixed(2)} (esik ${AA})`,
+        `${ad} temada ${neden}: ${t[metin]} / ${t[zemin]} = ${o.toFixed(2)} (esik ${AA})`
       );
     });
   }
@@ -158,7 +162,9 @@ function eslenen(sinif, ozellik) {
   const degerler = [];
   for (const m of CSS.matchAll(re)) {
     const d = m[1].match(new RegExp(`(?:^|[\\s;])${ozellik}:\\s*([^;]+)`));
-    if (d) degerler.push(d[1].trim());
+    if (d) {
+      degerler.push(d[1].trim());
+    }
   }
   return degerler;
 }
@@ -167,26 +173,26 @@ test('TK3 sari ve kirmizi METIN siniflari metin token`ina esli (ikon tonuna degi
   const sari = [
     ...[300, 400, 500, 600, 700, 800, 900].map((n) => `text-amber-${n}`),
     ...[500, 600, 700, 800].map((n) => `text-yellow-${n}`),
-    ...[500, 600, 700, 800].map((n) => `text-orange-${n}`),
+    ...[500, 600, 700, 800].map((n) => `text-orange-${n}`)
   ];
   for (const s of sari) {
     const d = eslenen(s, 'color');
     assert.ok(d.length > 0, `${s} uyum katmaninda esli degil`);
     assert.ok(
       d.every((x) => x === 'var(--status-warning-text)'),
-      `${s} -> ${d} (beklenen: --status-warning-text)`,
+      `${s} -> ${d} (beklenen: --status-warning-text)`
     );
   }
   const kirmizi = [
     ...[300, 400, 500, 600, 700, 800, 900].map((n) => `text-red-${n}`),
-    ...[400, 500, 600, 700, 800].map((n) => `text-rose-${n}`),
+    ...[400, 500, 600, 700, 800].map((n) => `text-rose-${n}`)
   ];
   for (const s of kirmizi) {
     const d = eslenen(s, 'color');
     assert.ok(d.length > 0, `${s} uyum katmaninda esli degil`);
     assert.ok(
       d.every((x) => x === 'var(--status-danger-text)'),
-      `${s} -> ${d} (beklenen: --status-danger-text)`,
+      `${s} -> ${d} (beklenen: --status-danger-text)`
     );
   }
 });
@@ -197,7 +203,7 @@ test('TK4 ikonlar ikon tonunda kalir: <svg> uzerindeki ayni siniflar temel durum
     ['text-amber-800', '--status-warning'],
     ['text-yellow-600', '--status-warning'],
     ['text-red-500', '--status-danger'],
-    ['text-red-700', '--status-danger'],
+    ['text-red-700', '--status-danger']
   ]) {
     const re = new RegExp(`:root svg\\.${sinif}(?![\\w-])[^{]*\\{\\s*color:\\s*var\\(${renk}\\)`);
     assert.match(CSS, re, `svg.${sinif} ikon tonuna esli degil`);
@@ -213,39 +219,44 @@ test('TK5 dolu dugmeler: `bg-black` aksana esli; aksan zemini + `text-white` met
     'bg-blue-500',
     'bg-blue-600',
     'bg-indigo-500',
-    'bg-indigo-600',
+    'bg-indigo-600'
   ]) {
     assert.match(
       CSS,
       new RegExp(`:root \\.${zemin}\\.text-white[^{]*\\{\\s*color:\\s*var\\(--text-on-accent\\)`),
-      `${zemin}.text-white metni --text-on-accent degil`,
+      `${zemin}.text-white metni --text-on-accent degil`
     );
   }
   assert.match(
     CSS,
     /:root \.bg-\\\[var\\\(--accent\\\)\\\]\.text-white[^{]*\{\s*color:\s*var\(--text-on-accent\)/,
-    '`bg-[var(--accent)] text-white` metni --text-on-accent degil',
+    '`bg-[var(--accent)] text-white` metni --text-on-accent degil'
   );
   // Hover: dolu dugme acik temada acik griye donmez.
   assert.match(
     CSS,
-    /:root \.bg-black\.hover\\:bg-gray-800:hover[^{]*\{\s*background-color:\s*var\(--accent-dark\)/,
+    /:root \.bg-black\.hover\\:bg-gray-800:hover[^{]*\{\s*background-color:\s*var\(--accent-dark\)/
   );
 });
 
 // ── kaynak taramasi: CSS'in ULASAMADIGI yerler ─────────────────────────────────────────────
 function tsxDosyalari(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === '__tests__' || e.name === 'node_modules') continue;
+    if (e.name === '__tests__' || e.name === 'node_modules') {
+      continue;
+    }
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) tsxDosyalari(p, out);
-    else if (e.name.endsWith('.tsx')) out.push(p);
+    if (e.isDirectory()) {
+      tsxDosyalari(p, out);
+    } else if (e.name.endsWith('.tsx')) {
+      out.push(p);
+    }
   }
   return out;
 }
 const DOSYALAR = tsxDosyalari(SRC).map((p) => [
   path.relative(SRC, p).split(path.sep).join('/'),
-  fs.readFileSync(p, 'utf8'),
+  fs.readFileSync(p, 'utf8')
 ]);
 const acilisEtiketleri = (kaynak) => [...kaynak.matchAll(/<[A-Za-z][A-Za-z0-9.]*\b[^<>]*?>/gs)];
 const satirNo = (kaynak, i) => kaynak.slice(0, i).split('\n').length;
@@ -254,8 +265,9 @@ test('TK6 baglanti (<a>, <Link>) uzerinde `text-white` yok: `a { color }` kurali
   const ihlal = [];
   for (const [f, s] of DOSYALAR) {
     for (const m of acilisEtiketleri(s)) {
-      if (/^<(a|Link|NavLink)\b/.test(m[0]) && /\btext-white\b/.test(m[0]))
+      if (/^<(a|Link|NavLink)\b/.test(m[0]) && /\btext-white\b/.test(m[0])) {
         ihlal.push(`${f}:${satirNo(s, m.index)}`);
+      }
     }
   }
   assert.deepEqual(ihlal, [], 'dugme gorunumlu baglanti icin `btn-primary` kullanin');
@@ -277,7 +289,9 @@ test('TK7 aksan zemini (satir-ici) ustunde sabit beyaz metin yok (koyu temada 1.
   for (const [f, s] of KAPSAM_ICI) {
     for (const m of acilisEtiketleri(s)) {
       const t = m[0];
-      if (!/background(Color)?: ?['"]var\(--accent\)['"]/.test(t)) continue;
+      if (!/background(Color)?: ?['"]var\(--accent\)['"]/.test(t)) {
+        continue;
+      }
       if (/\btext-white\b/.test(t) || /color: ?['"](#fff|#ffffff|white)['"]/i.test(t)) {
         ihlal.push(`${f}:${satirNo(s, m.index)}`);
       }
@@ -296,7 +310,9 @@ test('TK7b kosullu stil degerinde de aksan zemini + sabit beyaz metin yok', () =
   const ihlal = [];
   for (const [f, s] of KAPSAM_ICI) {
     for (const m of acilisEtiketleri(s)) {
-      if (ZEMIN.test(m[0]) && BEYAZ.test(m[0])) ihlal.push(`${f}:${satirNo(s, m.index)}`);
+      if (ZEMIN.test(m[0]) && BEYAZ.test(m[0])) {
+        ihlal.push(`${f}:${satirNo(s, m.index)}`);
+      }
     }
   }
   assert.deepEqual(ihlal, []);
@@ -311,20 +327,22 @@ const UYARI_TONU_IKONLARI = {
   'components/logx_v2/LogXWizardPage.tsx': 3,
   'components/logx_v2/shared/DownloadStep.tsx': 1,
   'components/scalex/ScaleXPage.tsx': 1,
-  'components/telnet/TelnetWizardPage.tsx': 1,
+  'components/telnet/TelnetWizardPage.tsx': 1
 };
 test('TK8 `--status-warning` METIN rengi olarak kullanilmiyor (metin: --status-warning-text)', () => {
   const RE = /text-\[var\(--status-warning\)\]|color: ?['"]var\(--status-warning\)['"]/g;
   const say = {};
   for (const [f, s] of KAPSAM_ICI) {
     const n = (s.match(RE) || []).length;
-    if (n) say[f] = n;
+    if (n) {
+      say[f] = n;
+    }
   }
   for (const [f, n] of Object.entries(say)) {
     assert.ok(
       n <= (UYARI_TONU_IKONLARI[f] || 0),
       `${f}: --status-warning ${n} yerde renk olarak kullaniliyor (ikon olarak izinli: ` +
-        `${UYARI_TONU_IKONLARI[f] || 0}). Metin ise \`--status-warning-text\` kullanin.`,
+        `${UYARI_TONU_IKONLARI[f] || 0}). Metin ise \`--status-warning-text\` kullanin.`
     );
   }
   // Liste bayatlamasin: izin verilen dosyada kullanim kalmadiysa satir silinmeli.
@@ -338,7 +356,7 @@ test('TK9 kapsam disi agaclar gercekten VAR (desen bayatlarsa bekci her seyi kap
   assert.ok(disarida >= 10, `kapsam disi dosya sayisi beklenenden az: ${disarida}`);
   assert.ok(
     KAPSAM_ICI.length > 100,
-    `kapsam ici dosya sayisi beklenenden az: ${KAPSAM_ICI.length}`,
+    `kapsam ici dosya sayisi beklenenden az: ${KAPSAM_ICI.length}`
   );
 });
 
@@ -352,16 +370,21 @@ test('TK9 kapsam disi agaclar gercekten VAR (desen bayatlarsa bekci her seyi kap
 // sayfa).
 function kaynakDosyalari(dir, uzantilar, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === '__tests__' || e.name === 'node_modules') continue;
+    if (e.name === '__tests__' || e.name === 'node_modules') {
+      continue;
+    }
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) kaynakDosyalari(p, uzantilar, out);
-    else if (uzantilar.some((u) => e.name.endsWith(u)) && !/\.test\./.test(e.name)) out.push(p);
+    if (e.isDirectory()) {
+      kaynakDosyalari(p, uzantilar, out);
+    } else if (uzantilar.some((u) => e.name.endsWith(u)) && !/\.test\./.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
 const KOD = kaynakDosyalari(SRC, ['.ts', '.tsx']).map((p) => [
   path.relative(SRC, p).split(path.sep).join('/'),
-  fs.readFileSync(p, 'utf8'),
+  fs.readFileSync(p, 'utf8')
 ]);
 // Tanim: herhangi bir .css'te `--x:`; kaynakta satir-ici CSS metni (`.sbs{--sbs-renk:...}`),
 // `style={{ '--x': ... }}` anahtari ya da Tailwind `[--x:...]`. Hepsi `--x` + `:` bicimidir;
@@ -369,8 +392,8 @@ const KOD = kaynakDosyalari(SRC, ['.ts', '.tsx']).map((p) => [
 const TANIMLI = new Set(
   [
     ...kaynakDosyalari(SRC, ['.css']).map((p) => fs.readFileSync(p, 'utf8')),
-    ...KOD.map(([, s]) => s),
-  ].flatMap((s) => [...s.matchAll(/(--[A-Za-z0-9-]+)['"\]]?\s*:/g)].map((m) => m[1])),
+    ...KOD.map(([, s]) => s)
+  ].flatMap((s) => [...s.matchAll(/(--[A-Za-z0-9-]+)['"\]]?\s*:/g)].map((m) => m[1]))
 );
 // `var(--yt-seri-${i})` gibi sablonla kurulan adlar onek olarak gecer; kontrol edilemez.
 const tokenKullanimlari = (s) =>
@@ -380,10 +403,14 @@ test('TK10 kapsam icinde kullanilan her CSS token`i tanimli (yedekli yazim dahil
   const ihlal = [];
   let sayi = 0;
   for (const [f, s] of KOD) {
-    if (KAPSAM_DISI.test(f)) continue;
+    if (KAPSAM_DISI.test(f)) {
+      continue;
+    }
     for (const m of tokenKullanimlari(s)) {
       sayi++;
-      if (!TANIMLI.has(m[1])) ihlal.push(`${f}:${satirNo(s, m.index)} ${m[1]}`);
+      if (!TANIMLI.has(m[1])) {
+        ihlal.push(`${f}:${satirNo(s, m.index)} ${m[1]}`);
+      }
     }
   }
   // Bos taramada (desen bayatlarsa) "ihlal yok" yesil gorunmesin.
@@ -401,6 +428,6 @@ test('TK10 `--accent-fg` tanimli ve `--text-on-accent`in takma adi (kapsam disi 
   const kullanan = KOD.filter(([f, s]) => KAPSAM_DISI.test(f) && /var\(--accent-fg\b/.test(s));
   assert.ok(
     kullanan.length > 0,
-    'kapsam disinda --accent-fg kullanan kalmadiysa takma ad silinebilir',
+    'kapsam disinda --accent-fg kullanan kalmadiysa takma ad silinebilir'
   );
 });

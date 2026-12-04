@@ -29,7 +29,7 @@ const api = vi.hoisted(() => ({
   blob: vi.fn(),
   addJob: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
-  rol: 'Admin',
+  rol: 'Admin'
 }));
 vi.mock('@/api/nginxConsoleApi', async (orig) => {
   const gercek = await orig<typeof import('@/api/nginxConsoleApi')>();
@@ -45,17 +45,17 @@ vi.mock('@/api/nginxConsoleApi', async (orig) => {
       refresh: api.refresh,
       jobStatus: api.jobStatus,
       history: api.history,
-      blob: api.blob,
-    },
+      blob: api.blob
+    }
   };
 });
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'yonetici', role: api.rol }, canSee: () => true }),
+  useAuth: () => ({ user: { username: 'yonetici', role: api.rol }, canSee: () => true })
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: api.addJob }) }));
 vi.mock('@/hooks/useToast', async (orig) => ({
   ...(await orig<typeof import('@/hooks/useToast')>()),
-  toast: api.toast,
+  toast: api.toast
 }));
 
 const IKI_SAAT_ONCE = new Date(Date.now() - 2 * 3600000).toISOString();
@@ -75,24 +75,24 @@ const sunucu = (host: string, o: Partial<NcHost> = {}): NcHost => ({
   fileCount: 2,
   certCount: 0,
   certMinDays: null,
-  ...o,
+  ...o
 });
 const SUNUCULAR: NcHost[] = [
   sunucu('ORNGXP01', {
     ip: '192.0.2.11',
     certMinDays: 20,
     services: ['WEBFORMS', 'ODEME', 'too_many'],
-    etiket: { mod: 'ekle', etiketler: ['ODEME'], oto: ['WEBFORMS'] },
+    etiket: { mod: 'ekle', etiketler: ['ODEME'], oto: ['WEBFORMS'] }
   }),
   sunucu('ORNGXP02', { nginxT: 'fail' }),
   sunucu('ORNGXP03', { dumpedAt: null, seenAt: null, nginxT: null }),
   sunucu('ORNGXP04'),
   sunucu('ORNGXP06'),
-  sunucu('ORNGXT05', { env: 'test', service: 'API', services: ['API'] }),
+  sunucu('ORNGXT05', { env: 'test', service: 'API', services: ['API'] })
 ];
 // 20 ustu secim onayi icin dokumsuz bir grup (yayin hedeflerine girmez)
 const YUK = Array.from({ length: 21 }, (_, i) =>
-  sunucu(`ORYUKT${String(i + 10)}`, { service: 'YUK', services: ['YUK'], dumpedAt: null }),
+  sunucu(`ORYUKT${String(i + 10)}`, { service: 'YUK', services: ['YUK'], dumpedAt: null })
 );
 
 const DOSYA = '/usr/nginx/conf.d/application-confs/odeme.conf';
@@ -125,11 +125,11 @@ const agac = (host = 'ORNGXP01', o: Partial<NcTree> = {}): NcTree => ({
             path: '/usr/nginx/conf.d/application-confs',
             dirs: [],
             files: [
-              { name: 'odeme.conf', path: DOSYA, size: 2048, mtime: '2026-11-20', sha256: SHA },
-            ],
-          },
-        ],
-      },
+              { name: 'odeme.conf', path: DOSYA, size: 2048, mtime: '2026-11-20', sha256: SHA }
+            ]
+          }
+        ]
+      }
     ],
     files: [
       {
@@ -137,11 +137,11 @@ const agac = (host = 'ORNGXP01', o: Partial<NcTree> = {}): NcTree => ({
         path: '/usr/nginx/conf/nginx.conf',
         size: 512,
         mtime: '2026-11-01',
-        sha256: 'dddddddddd444444',
-      },
-    ],
+        sha256: 'dddddddddd444444'
+      }
+    ]
   },
-  ...o,
+  ...o
 });
 const dosya = (o: Partial<NcFile> = {}): NcFile => ({
   ok: true,
@@ -152,7 +152,7 @@ const dosya = (o: Partial<NcFile> = {}): NcFile => ({
   mtime: '2026-11-20 10:00',
   content: ICERIK,
   tooLarge: false,
-  ...o,
+  ...o
 });
 const surum = (o: Partial<NcChange>): NcChange => ({
   id: 1,
@@ -171,7 +171,7 @@ const surum = (o: Partial<NcChange>): NcChange => ({
   pending: false,
   hasOld: false,
   hasNew: false,
-  ...o,
+  ...o
 });
 
 const editor = () => document.querySelector('section textarea') as HTMLTextAreaElement;
@@ -183,7 +183,7 @@ const sonIs = () =>
   api.addJob.mock.calls.at(-1)![0] as { title: string; fetchStatus: () => Promise<unknown> };
 const satirKutusu = (host: string) =>
   dugme(new RegExp(`^${host}`)).parentElement!.querySelector(
-    'input[type="checkbox"]',
+    'input[type="checkbox"]'
   ) as HTMLInputElement;
 
 async function ac(giris = '/nginx-console?tab=config') {
@@ -209,7 +209,7 @@ beforeEach(() => {
     ok: true,
     hosts: SUNUCULAR,
     consoleDir: '/sw',
-    inventoryError: '',
+    inventoryError: ''
   });
   api.tree.mockImplementation(async (h: string) => agac(h));
   api.file.mockResolvedValue(dosya());
@@ -224,13 +224,11 @@ describe('Nginx Hub › Konfigürasyon', () => {
       ok: true,
       hosts: SUNUCULAR,
       consoleDir: '/sw',
-      inventoryError: 'zaman aşımı',
+      inventoryError: 'zaman aşımı'
     });
     await ac();
     expect(
-      screen.getByText(
-        'Envanter okunamadı (zaman aşımı); yalnız dokumu olan sunucular listelendi.',
-      ),
+      screen.getByText('Envanter okunamadı (zaman aşımı); yalnız dokumu olan sunucular listelendi.')
     ).toBeTruthy();
     // gruplar ada gore sirali, kapali gelir
     const api_ = dugme(/^API\d+$/);
@@ -242,7 +240,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(dugme(/^ORNGXP01/)).toBeTruthy();
     expect(screen.getByTitle('ORNGXP01 · 192.0.2.11 · nginx 1.24.0')).toBeTruthy();
     expect(
-      screen.getByTitle(/^dokum 2 sa önce · nginx -t ok · en yakın sertifika 20 gün$/),
+      screen.getByTitle(/^dokum 2 sa önce · nginx -t ok · en yakın sertifika 20 gün$/)
     ).toBeTruthy();
     expect(screen.getByTitle(/^dokum 2 sa önce · nginx -t fail$/)).toBeTruthy();
     expect(screen.getByTitle('dokum yok — Yenile')).toBeTruthy();
@@ -293,7 +291,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
   it('NK1c sunucu listesi ağ hatası ve mesajsız red', async () => {
     api.hosts.mockRejectedValueOnce(new Error('ağ yok'));
     const { unmount } = render(<NginxConsolePage />, {
-      initialEntries: ['/nginx-console?tab=config'],
+      initialEntries: ['/nginx-console?tab=config']
     });
     expect(await screen.findByText('ağ yok')).toBeTruthy();
     unmount();
@@ -309,7 +307,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
       jobId: 41,
       status: 'pending',
       awxServerId: 3,
-      hosts: [],
+      hosts: []
     });
     await ac();
     grupAc('WEBFORMS');
@@ -319,7 +317,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(dugme('Seçilileri yenile (2)'));
     await waitFor(() => expect(api.refresh).toHaveBeenCalledWith(['ORNGXP01', 'ORNGXP02'], false));
     expect(api.toast.success).toHaveBeenCalledWith(
-      'Dokum başlatıldı (job 41) — bitince liste kendini yeniler.',
+      'Dokum başlatıldı (job 41) — bitince liste kendini yeniler.'
     );
     await waitFor(() => expect(api.addJob).toHaveBeenCalledTimes(1));
     expect(sonIs().title).toBe('Nginx dokum · 2 sunucu #41');
@@ -329,7 +327,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await expect(sonIs().fetchStatus()).resolves.toEqual({
       status: 'running',
       output: 'TASK',
-      result: undefined,
+      result: undefined
     });
     expect(api.hosts.mock.calls.length).toBe(listeOnce);
     await act(async () => {
@@ -398,7 +396,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.refresh.mockResolvedValueOnce({ ok: true, jobId: null, status: null, awxServerId: 3 });
     fireEvent.click(dugme('Yenile'));
     await waitFor(() =>
-      expect(api.toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/job null/)),
+      expect(api.toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/job null/))
     );
     expect(api.addJob.mock.calls.length).toBe(isSayisi);
   });
@@ -406,11 +404,15 @@ describe('Nginx Hub › Konfigürasyon', () => {
   it('NK3 ağaç: döküm bilgisi, klasör aç / kapa, dökümsüz sunucu; okunamayan ağaç önceki sunucunun ağacını göstermez', async () => {
     let p04Duzeldi = false;
     api.tree.mockImplementation(async (h: string) => {
-      if (h === 'ORNGXP02')
+      if (h === 'ORNGXP02') {
         return agac(h, { nginxT: { status: 'fail', output: 'emerg: unknown directive' } });
-      if (h === 'ORNGXP03')
+      }
+      if (h === 'ORNGXP03') {
         return { ok: true, host: h, dumped: false, message: 'Bu sunucunun dokumu yok — Yenile.' };
-      if (h === 'ORNGXP04' && !p04Duzeldi) throw new Error('HTTP 502');
+      }
+      if (h === 'ORNGXP04' && !p04Duzeldi) {
+        throw new Error('HTTP 502');
+      }
       return agac(h);
     });
     await ac();
@@ -429,7 +431,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     dugmeYok(/^odeme\.conf/);
     fireEvent.click(dugme(/^application-confs/));
     expect(dugme(/^odeme\.conf/).getAttribute('title')).toBe(
-      '2.0 KB · 2026-11-20 · sha aaaaaaaaaa',
+      '2.0 KB · 2026-11-20 · sha aaaaaaaaaa'
     );
     fireEvent.click(dugme(/^application-confs/));
     dugmeYok(/^odeme\.conf/);
@@ -464,8 +466,8 @@ describe('Nginx Hub › Konfigürasyon', () => {
         { host: 'ORNGXP01', exists: true, sha256: SHA, size: 2048, mtime: null },
         { host: 'ORNGXP02', exists: true, sha256: SHA_ESKI, size: 2000, mtime: null },
         { host: 'ORNGXP04', exists: true, sha256: SHA, size: 2048, mtime: null },
-        { host: 'ORNGXP06', exists: false, sha256: null, size: null, mtime: null },
-      ],
+        { host: 'ORNGXP06', exists: false, sha256: null, size: null, mtime: null }
+      ]
     });
     api.push.mockResolvedValue({ ok: true, jobId: 77, status: 'pending', awxServerId: 3 });
     await ac();
@@ -476,7 +478,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(api.file).toHaveBeenCalledWith('ORNGXP01', DOSYA);
     expect(screen.getAllByText('odeme.conf').length).toBeGreaterThan(0);
     expect(screen.getByText('sha aaaaaaaaaa').parentElement!.textContent).toBe(
-      `${DOSYA}sha aaaaaaaaaa2.0 KBdeğişim 2026-11-20 10:00`,
+      `${DOSYA}sha aaaaaaaaaa2.0 KBdeğişim 2026-11-20 10:00`
     );
     expect((dugme('Yayınla (Publish)') as HTMLButtonElement).disabled).toBe(true);
     expect((dugme('Geri al') as HTMLButtonElement).disabled).toBe(true);
@@ -494,7 +496,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
       'ORNGXP01',
       'ORNGXP02',
       'ORNGXP04',
-      'ORNGXP06',
+      'ORNGXP06'
     ]);
     expect(within(onay).getByText('— WEBFORMS grubu')).toBeTruthy();
     const kutu = (h: string) =>
@@ -504,7 +506,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(within(onay).queryByRole('checkbox', { name: /ORNGXP03/ })).toBeNull(); // dokumsuz
     expect(kutu('ORNGXP02').closest('label')!.textContent).toBe('ORNGXP02farklı');
     expect(kutu('ORNGXP02').closest('label')!.getAttribute('title')).toBe(
-      'sha bbbbbbbbbb (FARKLI sürüm)',
+      'sha bbbbbbbbbb (FARKLI sürüm)'
     );
     expect(kutu('ORNGXP04').closest('label')!.textContent).toBe('ORNGXP04aynı');
     expect(kutu('ORNGXP04').closest('label')!.getAttribute('title')).toBe('sha aaaaaaaaaa (aynı)');
@@ -515,17 +517,17 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(within(onay).getByText('+1')).toBeTruthy();
     expect(within(onay).getByText('−1')).toBeTruthy();
     expect(within(onay).getByText('- listen 80;').getAttribute('style')).toContain(
-      '--status-danger',
+      '--status-danger'
     );
     expect(within(onay).getByText('+ listen 8080;').getAttribute('style')).toContain(
-      '--status-success',
+      '--status-success'
     );
     expect(within(onay).getByText('server {').getAttribute('style')).toBeNull();
 
     fireEvent.click(kutu('ORNGXP01'));
     expect(
       (within(onay).getByRole('button', { name: 'Yayınla (0 sunucu)' }) as HTMLButtonElement)
-        .disabled,
+        .disabled
     ).toBe(true);
     fireEvent.click(kutu('ORNGXP01'));
     fireEvent.click(kutu('ORNGXP02'));
@@ -537,12 +539,12 @@ describe('Nginx Hub › Konfigürasyon', () => {
         mode: 'update',
         content: ICERIK2,
         expectedSha: { ORNGXP01: SHA, ORNGXP02: SHA_ESKI },
-        force: false,
-      }),
+        force: false
+      })
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.toast.success).toHaveBeenCalledWith(
-      'Publish başlatıldı (job 77, 2 sunucu) — sonuç iş penceresinde; bitince dosya yeniden okunur.',
+      'Publish başlatıldı (job 77, 2 sunucu) — sonuç iş penceresinde; bitince dosya yeniden okunur.'
     );
     expect(sonIs().title).toBe('Nginx publish · odeme.conf → 2 sunucu #77');
     const [agac0, dosya0, liste0] = [api.tree, api.file, api.hosts].map((f) => f.mock.calls.length);
@@ -570,7 +572,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(
       within(onay)
         .getByRole('checkbox', { name: /^ORNGXP02/ })
-        .closest('label')!.textContent,
+        .closest('label')!.textContent
     ).toBe('ORNGXP02');
 
     api.push
@@ -580,7 +582,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
         status: null,
         awxServerId: 3,
         message: 'ORNGXP01: sunucudaki sürüm değişti',
-        conflicts: [{ host: 'ORNGXP01', reason: 'sha' }],
+        conflicts: [{ host: 'ORNGXP01', reason: 'sha' }]
       })
       .mockResolvedValueOnce({ ok: true, jobId: 78, status: 'pending', awxServerId: 3 });
     fireEvent.click(within(onay).getByRole('button', { name: 'Yayınla (1 sunucu)' }));
@@ -591,7 +593,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await waitFor(() => expect(api.push).toHaveBeenCalledTimes(2));
     expect(api.push.mock.calls[1][0]).toMatchObject({
       force: true,
-      expectedSha: { ORNGXP01: SHA },
+      expectedSha: { ORNGXP01: SHA }
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(sonIs().title).toBe('Nginx publish · odeme.conf → ORNGXP01 #78');
@@ -604,7 +606,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
       jobId: null,
       status: null,
       awxServerId: 3,
-      message: 'kilit alınamadı',
+      message: 'kilit alınamadı'
     });
     fireEvent.click(within(onay2).getByRole('button', { name: 'Yayınla (1 sunucu)' }));
     await waitFor(() => expect(api.toast.error).toHaveBeenCalledWith('kilit alınamadı'));
@@ -613,7 +615,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
       jobId: null,
       status: null,
       awxServerId: 3,
-      conflicts: [],
+      conflicts: []
     });
     fireEvent.click(within(onay2).getByRole('button', { name: 'Yayınla (1 sunucu)' }));
     await waitFor(() => expect(api.toast.error).toHaveBeenCalledWith('Publish başlatılamadı.'));
@@ -654,13 +656,13 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.file.mockImplementation(async (h: string, p: string) =>
       h === 'ORNGXT05'
         ? dosya({ host: h, path: p, content: 'upstream api {}\n' })
-        : dosya({ host: h, path: p, content: '' }),
+        : dosya({ host: h, path: p, content: '' })
     );
     api.compare.mockResolvedValue({
       ok: true,
       path: '',
       variants: 0,
-      rows: [{ host: 'ORNGXP02', exists: false, sha256: null, size: null, mtime: null }],
+      rows: [{ host: 'ORNGXP02', exists: false, sha256: null, size: null, mtime: null }]
     });
     api.push.mockResolvedValue({ ok: true, jobId: 90, status: 'pending', awxServerId: 3 });
     await ac();
@@ -670,7 +672,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(dugme('Yeni dosya'));
     const p = pencere('ORNGXP01 · yeni konfigürasyon dosyası');
     const yol = within(p).getByDisplayValue(
-      '/usr/nginx/conf.d/application-confs/',
+      '/usr/nginx/conf.d/application-confs/'
     ) as HTMLInputElement;
     const al = within(p).getByRole('button', { name: 'Editöre al' }) as HTMLButtonElement;
     expect(al.disabled).toBe(true); // "/" ile biten yol
@@ -681,7 +683,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
       'ORNGXP02 (WEBFORMS)',
       'ORNGXP04 (WEBFORMS)',
       'ORNGXP06 (WEBFORMS)',
-      'ORNGXT05 (API)',
+      'ORNGXT05 (API)'
     ]);
     expect(kaynakDosya.disabled).toBe(true);
     await act(async () => {
@@ -692,7 +694,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect([...kaynakDosya.options].map((o) => o.textContent)).toEqual([
       '— dosya —',
       'conf/nginx.conf',
-      'conf.d/application-confs/odeme.conf',
+      'conf.d/application-confs/odeme.conf'
     ]);
     await act(async () => {
       fireEvent.change(kaynakDosya, { target: { value: DOSYA } });
@@ -700,7 +702,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await waitFor(() => expect(yol.value).toBe(DOSYA));
     expect(api.file).toHaveBeenLastCalledWith('ORNGXT05', DOSYA);
     expect((within(p).getByPlaceholderText(/içerik/) as HTMLTextAreaElement).value).toBe(
-      'upstream api {}\n',
+      'upstream api {}\n'
     );
     expect(al.disabled).toBe(false);
     // okunamayan kaynak dosya icerigi ve yolu degistirmez
@@ -709,7 +711,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
       fireEvent.change(kaynakDosya, { target: { value: '/usr/nginx/conf/nginx.conf' } });
     });
     expect((within(p).getByPlaceholderText(/içerik/) as HTMLTextAreaElement).value).toBe(
-      'upstream api {}\n',
+      'upstream api {}\n'
     );
     expect(yol.value).toBe(DOSYA);
     // kaynak sunucu birakilinca dosya listesi kapanir
@@ -721,7 +723,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     for (const kotu of [
       '/usr/nginx/conf.d/../gizli.conf',
       '/etc/nginx/x.conf',
-      '/usr/nginx/html/x.conf',
+      '/usr/nginx/html/x.conf'
     ]) {
       fireEvent.change(yol, { target: { value: kotu } });
       expect(al.disabled).toBe(true);
@@ -731,7 +733,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(al);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByTitle('/usr/nginx/conf.d/application-confs/yeni.conf').textContent).toBe(
-      'Yeni dosya · yeni.conf',
+      'Yeni dosya · yeni.conf'
     );
     expect(editor().value).toBe('upstream api {}\n');
     dugmeYok('Geçmiş');
@@ -741,7 +743,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     expect(
       within(onay)
         .getByRole('checkbox', { name: /^ORNGXP02/ })
-        .closest('label')!.textContent,
+        .closest('label')!.textContent
     ).toBe('ORNGXP02yeni');
     expect(within(onay).getByText('+1')).toBeTruthy();
     expect(within(onay).getByText('−0')).toBeTruthy();
@@ -754,8 +756,8 @@ describe('Nginx Hub › Konfigürasyon', () => {
         mode: 'create',
         content: 'upstream api {}\n',
         expectedSha: {},
-        force: false,
-      }),
+        force: false
+      })
     );
     expect(sonIs().title).toBe('Nginx publish · yeni.conf → ORNGXP01 #90');
     await act(async () => {
@@ -764,8 +766,8 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await waitFor(() =>
       expect(api.file).toHaveBeenLastCalledWith(
         'ORNGXP01',
-        '/usr/nginx/conf.d/application-confs/yeni.conf',
-      ),
+        '/usr/nginx/conf.d/application-confs/yeni.conf'
+      )
     );
     expect(dugme('Geçmiş')).toBeTruthy(); // update kipine dondu
 
@@ -774,14 +776,14 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.change(
       within(pencere(/yeni konfigürasyon dosyası/)).getByRole('textbox', { name: /Dosya yolu/ }),
       {
-        target: { value: '/usr/nginx/conf/ek.conf' },
-      },
+        target: { value: '/usr/nginx/conf/ek.conf' }
+      }
     );
     fireEvent.change(within(pencere(/yeni konfigürasyon dosyası/)).getByPlaceholderText(/içerik/), {
-      target: { value: '  \n' },
+      target: { value: '  \n' }
     });
     fireEvent.click(
-      within(pencere(/yeni konfigürasyon dosyası/)).getByRole('button', { name: 'Editöre al' }),
+      within(pencere(/yeni konfigürasyon dosyası/)).getByRole('button', { name: 'Editöre al' })
     );
     expect(screen.getByTitle('/usr/nginx/conf/ek.conf')).toBeTruthy();
     // yalniz bosluk iceren yeni dosya yayinlanamaz
@@ -795,7 +797,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     // Iptal pencereyi kapatir
     fireEvent.click(dugme('Yeni dosya'));
     fireEvent.click(
-      within(pencere(/yeni konfigürasyon dosyası/)).getByRole('button', { name: 'İptal' }),
+      within(pencere(/yeni konfigürasyon dosyası/)).getByRole('button', { name: 'İptal' })
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
@@ -811,8 +813,8 @@ describe('Nginx Hub › Konfigürasyon', () => {
       variants: 1,
       rows: [
         { host: 'ORNGXP01', exists: true, sha256: SHA, size: 2048, mtime: '2026-11-20 10:00' },
-        { host: 'ORNGXP02', exists: false, sha256: null, size: null, mtime: null },
-      ],
+        { host: 'ORNGXP02', exists: false, sha256: null, size: null, mtime: null }
+      ]
     });
     fireEvent.click(dugme('Diğer sunucularda'));
     const p = await screen.findByRole('dialog', { name: 'Diğer sunucularda' });
@@ -821,7 +823,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     const satirlar = within(p).getAllByRole('row').slice(1);
     expect(satirlar.map((r) => r.textContent)).toEqual([
       'ORNGXP01aaaaaaaaaa2026-11-20 10:00',
-      'ORNGXP02yok',
+      'ORNGXP02yok'
     ]);
     fireEvent.click(within(p).getByRole('button', { name: 'Kapat' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -829,7 +831,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.compare.mockResolvedValueOnce({ ok: false, message: 'karşılaştırma okunamadı: HTTP 403' });
     fireEvent.click(dugme('Diğer sunucularda'));
     await waitFor(() =>
-      expect(api.toast.error).toHaveBeenCalledWith('karşılaştırma okunamadı: HTTP 403'),
+      expect(api.toast.error).toHaveBeenCalledWith('karşılaştırma okunamadı: HTTP 403')
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     api.compare.mockResolvedValueOnce({ ok: false });
@@ -863,7 +865,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
           hasOld: true,
           hasNew: true,
           pending: true,
-          size: 2048,
+          size: 2048
         }),
         surum({
           id: 2,
@@ -871,21 +873,21 @@ describe('Nginx Hub › Konfigürasyon', () => {
           oldSha256: SHA_ILK,
           newSha256: SHA_ESKI,
           hasOld: true,
-          hasNew: true,
+          hasNew: true
         }),
         surum({ id: 1, source: 'first-seen', newSha256: SHA_ILK, hasNew: false, size: null }),
-        surum({ id: 0, source: 'deleted' as NcChange['source'], newSha256: null }),
-      ],
+        surum({ id: 0, source: 'deleted' as NcChange['source'], newSha256: null })
+      ]
     });
     const icerik: Record<string, string> = {
       [SHA]: ICERIK,
       [SHA_ESKI]: ICERIK2,
-      [SHA_ILK]: ICERIK,
+      [SHA_ILK]: ICERIK
     };
     api.blob.mockImplementation(async (sha: string) => ({
       ok: true,
       sha256: sha,
-      content: icerik[sha],
+      content: icerik[sha]
     }));
     await ac();
     grupAc('WEBFORMS');
@@ -926,7 +928,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
       ok: false,
       sha256: SHA_ESKI,
       content: '',
-      message: 'blob silinmiş',
+      message: 'blob silinmiş'
     });
     fireEvent.click(within(satirlar[1]).getByRole('button', { name: 'şu ankiyle' }));
     expect(await screen.findByText('blob silinmiş')).toBeTruthy();
@@ -941,7 +943,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     fireEvent.click(within(satirlar[1]).getByRole('button', { name: 'bu sürüme dön' }));
     await waitFor(() => expect(editor().value).toBe(ICERIK2));
     expect(api.toast.success).toHaveBeenCalledWith(
-      'Sürüm editöre alındı — yayınlamak için "Yayınla (Publish)".',
+      'Sürüm editöre alındı — yayınlamak için "Yayınla (Publish)".'
     );
     expect(screen.queryByText('Portal publish')).toBeNull();
     expect(screen.getByText("değişti — push'lanmadı")).toBeTruthy();
@@ -961,7 +963,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.history.mockResolvedValueOnce({
       ok: false,
       versions: [],
-      message: 'Bu bölüme erişiminiz yok.',
+      message: 'Bu bölüme erişiminiz yok.'
     });
     fireEvent.click(dugme('Geçmiş'));
     const hata = await screen.findByTestId('nc-gecmis-hata');
@@ -971,18 +973,18 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.history.mockResolvedValueOnce({ ok: false });
     fireEvent.click(dugme('Geçmiş'));
     expect((await screen.findByTestId('nc-gecmis-hata')).textContent).toBe(
-      'Sürüm geçmişi okunamadıTekrar dene',
+      'Sürüm geçmişi okunamadıTekrar dene'
     );
     fireEvent.click(dugme('Geçmiş'));
     api.history.mockRejectedValueOnce(new Error('ağ yok'));
     fireEvent.click(dugme('Geçmiş'));
     expect((await screen.findByTestId('nc-gecmis-hata')).textContent).toBe(
-      'Sürüm geçmişi okunamadıağ yokTekrar dene',
+      'Sürüm geçmişi okunamadıağ yokTekrar dene'
     );
     expect(screen.queryByText(/Henüz kayıt yok/)).toBeNull();
     // Tekrar dene yeniden okur
     fireEvent.click(
-      within(screen.getByTestId('nc-gecmis-hata')).getByRole('button', { name: 'Tekrar dene' }),
+      within(screen.getByTestId('nc-gecmis-hata')).getByRole('button', { name: 'Tekrar dene' })
     );
     expect(await screen.findByText('Henüz kayıt yok — ilk dokumdan sonra oluşur.')).toBeTruthy();
     expect(screen.queryByTestId('nc-gecmis-hata')).toBeNull();
@@ -993,8 +995,8 @@ describe('Nginx Hub › Konfigürasyon', () => {
     api.history.mockResolvedValue({
       ok: true,
       versions: [
-        surum({ id: 2, oldSha256: SHA_ILK, newSha256: SHA_ESKI, hasOld: true, hasNew: true }),
-      ],
+        surum({ id: 2, oldSha256: SHA_ILK, newSha256: SHA_ESKI, hasOld: true, hasNew: true })
+      ]
     });
     await ac();
     dugmeYok(/Seçilileri yenile/);

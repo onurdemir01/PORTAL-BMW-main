@@ -17,7 +17,7 @@ import type { NginxInventoryResult, NginxInvHost } from '@/api/denetimApi';
 
 const mockInv = vi.hoisted(() => vi.fn());
 vi.mock('@/api/denetimApi', () => ({
-  denetimApi: { nginxInventory: mockInv },
+  denetimApi: { nginxInventory: mockInv }
 }));
 
 const host = (o: Partial<NginxInvHost>): NginxInvHost => ({
@@ -44,7 +44,7 @@ const host = (o: Partial<NginxInvHost>): NginxInvHost => ({
   disk_web_log: null,
   source_last_update: null,
   metadata_version: 1,
-  ...o,
+  ...o
 });
 
 const dist: never[] = [];
@@ -62,12 +62,12 @@ const VERI: NginxInventoryResult = {
     cpuTotal: 12,
     memory: size,
     diskNginx: size,
-    diskWebLog: size,
+    diskWebLog: size
   },
   byEnv: [],
   byService: [
     { service: 'glomo', hosts: 2, envs: ['production'], hostnames: ['ORNGXP01', 'ORNGXP02'] },
-    { service: 'cso', hosts: 1, envs: ['production'], hostnames: ['ORNGXP01'] },
+    { service: 'cso', hosts: 1, envs: ['production'], hostnames: ['ORNGXP01'] }
   ],
   versions: { nginx: dist, os: dist, kernel: dist, architecture: dist, metadata: dist },
   resources: {
@@ -76,14 +76,14 @@ const VERI: NginxInventoryResult = {
     diskNginx: dist,
     diskWebLog: dist,
     configCount: dist,
-    serviceCount: dist,
+    serviceCount: dist
   },
   other: { domain: dist, subnet: dist, nginxUser: dist },
   hosts: [
     host({ hostname: 'ORNGXP01', services: 'glomo,cso', nginx_version: '1.24.0', ip: '10.1.1.1' }),
     host({ hostname: 'ORNGXP02', services: 'glomo', nginx_version: '1.20.1', ip: '10.1.1.2' }),
-    host({ hostname: 'ORNGXP09', services: 'too_many', nginx_version: '1.24.0' }),
-  ],
+    host({ hostname: 'ORNGXP09', services: 'too_many', nginx_version: '1.24.0' })
+  ]
 };
 
 describe('NginxEnvanteri — service ayrintisi', () => {
@@ -135,9 +135,9 @@ describe('NginxEnvanteri — service ayrintisi', () => {
           service: 'eski',
           hosts: 2,
           envs: ['non-production', 'production'],
-          hostnames: ['ORNGXYOK01'],
-        },
-      ],
+          hostnames: ['ORNGXYOK01']
+        }
+      ]
     });
     render(<NginxEnvanteri />);
     fireEvent.click(await screen.findByText("Service'ler"));
@@ -149,7 +149,7 @@ describe('NginxEnvanteri — service ayrintisi', () => {
     expect(
       within(satir('eski'))
         .getAllByText(/Production$/)
-        .map((e) => e.textContent),
+        .map((e) => e.textContent)
     ).toEqual(['Production', 'Non-Production']);
     // acilan sunucu tablosunda rozet de kategori adi
     fireEvent.click(satir('glomo'));
@@ -161,7 +161,7 @@ describe('NginxEnvanteri — service ayrintisi', () => {
     render(<NginxEnvanteri />);
     expect(await screen.findByText('2026-10-14 06:30:00')).toBeTruthy();
     expect(screen.getByText('2026-10-14 06:30:00').parentElement?.textContent).toMatch(
-      /son güncelleme/,
+      /son güncelleme/
     );
   });
 });

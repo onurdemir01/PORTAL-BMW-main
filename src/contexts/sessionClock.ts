@@ -77,7 +77,7 @@ export function tarayiciKanali(): SaatKanali {
         bc.addEventListener('message', h);
         return () => bc.removeEventListener('message', h);
       },
-      kapat: () => bc.close(),
+      kapat: () => bc.close()
     };
   }
   return {
@@ -86,7 +86,7 @@ export function tarayiciKanali(): SaatKanali {
         // Ayni deger iki kez yazilirsa `storage` olayi tetiklenmez: damga eklenir.
         localStorage.setItem(
           DEPO_ANAHTARI,
-          JSON.stringify({ ...m, _t: Date.now() + Math.random() }),
+          JSON.stringify({ ...m, _t: Date.now() + Math.random() })
         );
       } catch {
         /* gizli pencere / engellenmis depo */
@@ -94,7 +94,9 @@ export function tarayiciKanali(): SaatKanali {
     },
     dinle: (fn) => {
       const h = (e: StorageEvent) => {
-        if (e.key !== DEPO_ANAHTARI || !e.newValue) return;
+        if (e.key !== DEPO_ANAHTARI || !e.newValue) {
+          return;
+        }
         try {
           fn(JSON.parse(e.newValue) as SaatMesaji);
         } catch {
@@ -104,7 +106,7 @@ export function tarayiciKanali(): SaatKanali {
       window.addEventListener('storage', h);
       return () => window.removeEventListener('storage', h);
     },
-    kapat: () => {},
+    kapat: () => {}
   };
 }
 
@@ -151,13 +153,15 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
       idleExpiresAt: sunucuBosta - sapma,
       absoluteExpiresAt: sunucuMutlak - sapma,
       warnSeconds,
-      remember,
+      remember
     };
   }
 
   function bildir() {
     const d = durum();
-    for (const fn of aboneler) fn(d);
+    for (const fn of aboneler) {
+      fn(d);
+    }
   }
 
   // Bitisler degistiyse uygular ve true doner. Bosta bitisinin ILERLEMESI, sunucunun
@@ -165,14 +169,20 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
   function uygula(
     idle: number,
     abs: number,
-    ek?: { warnSeconds?: number; remember?: boolean },
+    ek?: { warnSeconds?: number; remember?: boolean }
   ): boolean {
-    if (!Number.isFinite(idle) || idle <= 0 || !Number.isFinite(abs) || abs <= 0) return false;
+    if (!Number.isFinite(idle) || idle <= 0 || !Number.isFinite(abs) || abs <= 0) {
+      return false;
+    }
     let degisti = idle !== sunucuBosta || abs !== sunucuMutlak;
-    if (degisti) surum += 1;
+    if (degisti) {
+      surum += 1;
+    }
     // Ilk deger (giris / sayfa acilisi) de sunucunun etkinligi az once kaydettigi andir:
     // hemen ardindan gelen ilk fare hareketi gereksiz bir extend uretmesin.
-    if (idle > sunucuBosta) sonUzatma = simdi();
+    if (idle > sunucuBosta) {
+      sonUzatma = simdi();
+    }
     sunucuBosta = idle;
     sunucuMutlak = abs;
     if (ek?.warnSeconds && ek.warnSeconds !== warnSeconds) {
@@ -183,7 +193,9 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
       remember = ek.remember;
       degisti = true;
     }
-    if (degisti) bildir();
+    if (degisti) {
+      bildir();
+    }
     return degisti;
   }
 
@@ -193,7 +205,9 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
 
   /** Sunucu ozetini uygular (GET /session, /extend, /login yaniti) ve diger sekmelere yayar. */
   function ozetUygula(o: OturumOzeti | null | undefined, { yayinla = true } = {}) {
-    if (!o) return;
+    if (!o) {
+      return;
+    }
     // Saat farki: ILK olcum her zaman uygulanir; sonrakiler yalnizca 1 sn'den fazla
     // degistiyse (gercek saat degisimi). Aradaki birkac ms'lik oynama ag gecikmesidir —
     // her yanitta saati kipirdatmak zamanlayicilari bosuna yeniden kurardi.
@@ -209,14 +223,16 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
     const degisti = uygula(o.idleExpiresAt, o.absoluteExpiresAt, o);
     // Sunucu degerleri ayni kalsa da saat farki degistiyse istemci-saatindeki degerler
     // degisti: aboneler haberdar edilmeli (yoksa abonenin elindeki durum bayat kalir).
-    if (!degisti && sapmaDegisti) bildir();
+    if (!degisti && sapmaDegisti) {
+      bildir();
+    }
     if (degisti && yayinla) {
       yay({
         tur: 'saat',
         idleExpiresAt: o.idleExpiresAt,
         absoluteExpiresAt: o.absoluteExpiresAt,
         warnSeconds: o.warnSeconds,
-        remember: o.remember,
+        remember: o.remember
       });
     }
   }
@@ -231,7 +247,9 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
   async function oku(url: string, init?: RequestInit): Promise<OturumOzeti | null> {
     try {
       const r = await istek(url, init);
-      if (!r.ok) return null;
+      if (!r.ok) {
+        return null;
+      }
       const d = await r.json();
       return d && d.ok ? (d as OturumOzeti) : null;
     } catch {
@@ -242,17 +260,23 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
   /** Sunucuya "saatim ne" diye sorar — ETKINLIK SAYILMAZ. Oturum yoksa imzali 401 kapiyi kapatir. */
   async function tazele(): Promise<boolean> {
     const o = await oku('/api/auth/session');
-    if (o) ozetUygula(o);
+    if (o) {
+      ozetUygula(o);
+    }
     return !!o;
   }
 
   /** "Surdur" ve kisitli etkinlik bildirimi. Ayni anda tek istek. */
   function uzat(): Promise<boolean> {
-    if (uzatiliyor) return uzatiliyor;
+    if (uzatiliyor) {
+      return uzatiliyor;
+    }
     sonUzatma = simdi();
     uzatiliyor = oku('/api/auth/session/extend', { method: 'POST' })
       .then((o) => {
-        if (o) ozetUygula(o);
+        if (o) {
+          ozetUygula(o);
+        }
         return !!o;
       })
       .finally(() => {
@@ -268,12 +292,18 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
    */
   function etkinlik(): void {
     const d = durum();
-    if (!d.bilinen) return;
+    if (!d.bilinen) {
+      return;
+    }
     const now = simdi();
     const kalan = d.idleExpiresAt - now;
-    if (kalan <= 0) return; // sure doldu: karar sunucunun (tazele), etkinlik geri getirmez
+    if (kalan <= 0) {
+      return;
+    } // sure doldu: karar sunucunun (tazele), etkinlik geri getirmez
     const esik = Math.min(UZATMA_ARALIGI_MS, Math.max(EN_KISA_UZATMA_MS, kalan / 2));
-    if (now - sonUzatma >= esik) void uzat();
+    if (now - sonUzatma >= esik) {
+      void uzat();
+    }
   }
 
   function cikisYay() {
@@ -297,20 +327,34 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
     kanal?.kapat();
     kanal = yeni;
     kanalBirak = yeni.dinle((m) => {
-      if (!m || typeof m !== 'object') return;
-      if (m.tur === 'saat') uygula(m.idleExpiresAt, m.absoluteExpiresAt, m);
-      else if (m.tur === 'cikis') for (const fn of cikisAboneleri) fn();
-      else if (m.tur === 'giris') for (const fn of girisAboneleri) fn(m.username);
+      if (!m || typeof m !== 'object') {
+        return;
+      }
+      if (m.tur === 'saat') {
+        uygula(m.idleExpiresAt, m.absoluteExpiresAt, m);
+      } else if (m.tur === 'cikis') {
+        for (const fn of cikisAboneleri) {
+          fn();
+        }
+      } else if (m.tur === 'giris') {
+        for (const fn of girisAboneleri) {
+          fn(m.username);
+        }
+      }
     });
     return () => {
-      if (kanal !== yeni) return; // baska bir kanal baglanmis: ona dokunma
+      if (kanal !== yeni) {
+        return;
+      } // baska bir kanal baglanmis: ona dokunma
       kanalBirak?.();
       yeni.kapat();
       kanal = undefined;
       kanalBirak = undefined;
     };
   }
-  if (sec.kanal) baglan(sec.kanal);
+  if (sec.kanal) {
+    baglan(sec.kanal);
+  }
 
   return {
     baglan,
@@ -349,7 +393,7 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
       aboneler.clear();
       cikisAboneleri.clear();
       girisAboneleri.clear();
-    },
+    }
   };
 }
 
@@ -364,7 +408,7 @@ export function uyariHesapla(d: SaatDurumu) {
   return {
     bitis,
     uyariAni: bitis - d.warnSeconds * 1000,
-    uzatilabilir: d.idleExpiresAt < d.absoluteExpiresAt,
+    uzatilabilir: d.idleExpiresAt < d.absoluteExpiresAt
   };
 }
 
@@ -376,9 +420,15 @@ export function uyariHesapla(d: SaatDurumu) {
  * Bitisten ONCE gelen sebepsiz 401 (iptal, sunucu yeniden baslatma) `undefined` kalir.
  */
 export function bitisSebebi(d: SaatDurumu, now: number): 'idle' | 'absolute' | undefined {
-  if (!d.bilinen) return undefined;
+  if (!d.bilinen) {
+    return undefined;
+  }
   const PAY_MS = 5000; // saat sapmasi + zamanlayici gecikmesi
-  if (now >= d.absoluteExpiresAt - PAY_MS) return 'absolute';
-  if (now >= d.idleExpiresAt - PAY_MS) return 'idle';
+  if (now >= d.absoluteExpiresAt - PAY_MS) {
+    return 'absolute';
+  }
+  if (now >= d.idleExpiresAt - PAY_MS) {
+    return 'idle';
+  }
   return undefined;
 }

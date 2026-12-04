@@ -13,20 +13,32 @@
 'use strict';
 
 function ekSayfaKapisi({ anahtar, ana, canSee, eslesir = (_req) => true }) {
-  if (typeof ana !== 'function') throw new Error('ekSayfaKapisi: ana kapi yok');
-  if (!anahtar) throw new Error('ekSayfaKapisi: anahtar yok');
+  if (typeof ana !== 'function') {
+    throw new Error('ekSayfaKapisi: ana kapi yok');
+  }
+  if (!anahtar) {
+    throw new Error('ekSayfaKapisi: anahtar yok');
+  }
   return async (req, res, next) => {
-    if (!eslesir(req)) return ana(req, res, next);
-    if (typeof canSee !== 'function') return ana(req, res, next);
+    if (!eslesir(req)) {
+      return ana(req, res, next);
+    }
+    if (typeof canSee !== 'function') {
+      return ana(req, res, next);
+    }
     let user = null;
     try {
       user = require('./utils.cjs').getRequestUser(req);
     } catch {
       user = null;
     }
-    if (!user) return ana(req, res, next);
+    if (!user) {
+      return ana(req, res, next);
+    }
     try {
-      if ((await canSee(user, anahtar)) === true) return next();
+      if ((await canSee(user, anahtar)) === true) {
+        return next();
+      }
     } catch {
       /* motor okunamadi: eski kapinin fail-closed kurali (Admin muaf) */
     }

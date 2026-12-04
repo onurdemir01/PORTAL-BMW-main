@@ -8,7 +8,7 @@ const { parseObjectLine, parseAppDiscoveryResult } = require('../ocp-app-parse.c
 
 test('parseObjectLine(): is yuku satiri tam ayristirilir', () => {
   const o = parseObjectLine(
-    'Deployment|odeme-api|3|registry/odeme:1.4||odeme|2026-01-05T10:00:00Z',
+    'Deployment|odeme-api|3|registry/odeme:1.4||odeme|2026-01-05T10:00:00Z'
   );
   assert.deepEqual(o, {
     kind: 'Deployment',
@@ -16,7 +16,7 @@ test('parseObjectLine(): is yuku satiri tam ayristirilir', () => {
     replicas: 3,
     image: 'registry/odeme:1.4',
     labelApp: 'odeme',
-    created: '2026-01-05T10:00:00Z',
+    created: '2026-01-05T10:00:00Z'
   });
 });
 
@@ -71,8 +71,8 @@ test('parseAppDiscoveryResult(): sonuclar cluster bazinda gruplanir', () => {
     results: [
       { cluster_name: 'c1', namespace: 'ns1', status: 'ok', lines: ['Deployment|a|1|img||a|t'] },
       { cluster_name: 'c1', namespace: 'ns2', status: 'ok', lines: ['Service|b|||||t'] },
-      { cluster_name: 'c2', namespace: 'ns1', status: 'ok', lines: [] },
-    ],
+      { cluster_name: 'c2', namespace: 'ns1', status: 'ok', lines: [] }
+    ]
   });
   assert.equal(out.overallStatus, 'success');
   assert.equal(out.clusters.length, 2);
@@ -90,10 +90,10 @@ test('parseAppDiscoveryResult(): hatali namespace girdisi objesiz ama HATA MESAJ
         namespace: 'ns1',
         status: 'error',
         error: 'login basarisiz',
-        lines: [],
+        lines: []
       },
-      { cluster_name: 'c1', namespace: 'ns2', status: 'ok', lines: ['Pod|p|||img|x|t'] },
-    ],
+      { cluster_name: 'c1', namespace: 'ns2', status: 'ok', lines: ['Pod|p|||img|x|t'] }
+    ]
   });
   const c1 = out.clusters[0];
   assert.equal(c1.namespaces[0].status, 'error');

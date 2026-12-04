@@ -39,9 +39,14 @@ const ScopeStep: React.FC<Props> = ({ busy, initial, onSubmit }) => {
     scalexApi
       .clusters()
       .then((r) => {
-        if (!alive) return;
-        if (r.ok) setTree(r.tree || {});
-        else setError(r.message || 'Cluster listesi alınamadı.');
+        if (!alive) {
+          return;
+        }
+        if (r.ok) {
+          setTree(r.tree || {});
+        } else {
+          setError(r.message || 'Cluster listesi alınamadı.');
+        }
       })
       .catch((e) => alive && setError(e.message))
       .finally(() => alive && setLoading(false));
@@ -58,12 +63,12 @@ const ScopeStep: React.FC<Props> = ({ busy, initial, onSubmit }) => {
   const envs = useMemo(() => Object.keys(tree).sort((a, b) => a.localeCompare(b)), [tree]);
   const tenants = useMemo(
     () => (env ? Object.keys(tree[env] || {}).sort((a, b) => a.localeCompare(b)) : []),
-    [tree, env],
+    [tree, env]
   );
   const clusters = useMemo(
     () =>
       env && tenant ? [...(tree[env]?.[tenant] || [])].sort((a, b) => a.localeCompare(b)) : [],
-    [tree, env, tenant],
+    [tree, env, tenant]
   );
 
   // PROD ayrı bir görsel ağırlık taşır — kullanıcı hangi ortamda olduğunu kaza eseri
@@ -80,7 +85,9 @@ const ScopeStep: React.FC<Props> = ({ busy, initial, onSubmit }) => {
   // bakabilir) kısa bir gecikmeyle tazelenir, geç dönen eski yanıt atılır.
   const [kural, setKural] = useState<{ env: string; ozet: ScaleXGateSummary | null } | null>(null);
   useEffect(() => {
-    if (!env) return undefined;
+    if (!env) {
+      return undefined;
+    }
     let alive = true;
     const t = setTimeout(() => {
       Promise.resolve()
@@ -98,12 +105,13 @@ const ScopeStep: React.FC<Props> = ({ busy, initial, onSubmit }) => {
     ? degisiklikKurali(kuralBu.ozet.change, { secimeBagli: kuralBu.ozet.secimeBagliKural })
     : null;
 
-  if (loading)
+  if (loading) {
     return (
       <div className="py-8 text-center text-sm text-[var(--text-muted)]">
         Cluster listesi yükleniyor…
       </div>
     );
+  }
   if (error) {
     // NEYIN okunamadigi soylenir: ScaleX acilisinda uc ayri istek gider ve ucu de dustugunde
     // ekranda birbirinden ayirt edilemeyen uc "Sunucu hatasi" kutusu duruyordu.
@@ -204,7 +212,7 @@ const ScopeStep: React.FC<Props> = ({ busy, initial, onSubmit }) => {
                   checked={selected.includes(c)}
                   onChange={(ev) =>
                     setSelected((prev) =>
-                      ev.target.checked ? [...prev, c] : prev.filter((x) => x !== c),
+                      ev.target.checked ? [...prev, c] : prev.filter((x) => x !== c)
                     )
                   }
                 />

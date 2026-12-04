@@ -19,28 +19,29 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const rl = require('../ratelimit.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 test('RL1: zone tanimi ve uygulama satirlari dogru ayristirilir', () => {
   assert.deepEqual(rl.parseReqZone('$binary_remote_addr zone=request_limit:20m rate=500r/s'), {
     name: 'request_limit',
     size: '20m',
     rate: '500r/s',
-    variable: '$binary_remote_addr',
+    variable: '$binary_remote_addr'
   });
   // NGINX Plus kume senkronu: `sync` eki orani bozmamali.
   assert.equal(
     rl.parseReqZone('$server_name zone=server_limit:50m rate=5000r/s sync').rate,
-    '5000r/s',
+    '5000r/s'
   );
   assert.deepEqual(rl.parseReqApply('zone=request_limit burst=200 nodelay'), {
     name: 'request_limit',
     burst: 200,
-    nodelay: true,
+    nodelay: true
   });
   assert.equal(rl.parseReqApply('zone=request_limit').nodelay, false);
   assert.deepEqual(rl.parseConnApply('limit_connection_perip 200'), {
     name: 'limit_connection_perip',
-    conn: 200,
+    conn: 200
   });
 });
 
@@ -49,13 +50,13 @@ test('RL2: "tanimli ama uygulanmiyor" EKSIK sayilir', () => {
     zones: {
       request_limit: { rate: '500r/s' },
       server_limit: { rate: '5000r/s' },
-      limit_connection_perip: {},
+      limit_connection_perip: {}
     },
     applied: {
       request_limit: { burst: 200, nodelay: true },
       server_limit: { burst: 200, nodelay: true },
-      limit_connection_perip: { conn: 200 },
-    },
+      limit_connection_perip: { conn: 200 }
+    }
   };
   assert.equal(rl.hostStatus(tam).durum, 'standart');
 
@@ -96,8 +97,8 @@ test('RL3: rapor sunucu basina satir, Excel uyumlu', () => {
       durum: 'farkli',
       eksikler: [],
       farklar: ['server_limit burst=100 (standart 200)'],
-      detay: [],
-    },
+      detay: []
+    }
   ];
   const csv = rl.toCsv(hosts, '2026-09-26');
   assert.equal(csv.charCodeAt(0), 0xfeff, 'BOM yoksa Excel Turkce karakteri bozar');
@@ -125,9 +126,9 @@ test('RL4: OOM korumasi - ekran SUNUCU listeler, detay sinirli', () => {
       'src',
       'components',
       'nginx_console',
-      'RateLimitTab.tsx',
+      'RateLimitTab.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   assert.match(ui, /data\?\.hosts/, 'ekran sunucu listesi okumali');
   assert.ok(!/data\?\.rows/.test(ui), 'ekran hala location satirlarini okuyor (OOM riski)');
@@ -145,7 +146,7 @@ test('RL5: kaynak APIGW envanteri DEGIL, nginx -T tabanli audit', () => {
     .join(String.fromCharCode(10));
   assert.ok(
     !/NginxRateLimitInventory/.test(kod),
-    'APIGW envanteri farkli bir veri - bu sekme tum filonun rate_limits.conf degerlerini gosterir',
+    'APIGW envanteri farkli bir veri - bu sekme tum filonun rate_limits.conf degerlerini gosterir'
   );
   // Estate katalogu rate_limits.conf ile ayni uc tanimi tasimali.
   const anahtarlar = rl.ZONE_CATALOG.map((z) => z.key).sort();
@@ -183,9 +184,9 @@ test('RL6: tarama limit direktiflerini toplamadiysa "eksik" DENMEZ', () => {
       'src',
       'components',
       'nginx_console',
-      'RateLimitTab.tsx',
+      'RateLimitTab.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   assert.match(ui, /data\?\.directivesMissing/, 'ekran sebebi gostermiyor, filoyu kirmiziya boyar');
 });
@@ -199,7 +200,7 @@ test('RL7: nginx kurulu degil / calismiyor, "limit eksik" DEMEK degildir', () =>
   assert.deepEqual(
     rl.hostStatus(bos, true, 'kurulumyok').eksikler,
     [],
-    'kurulu olmayan sunucuya eksik yazilamaz',
+    'kurulu olmayan sunucuya eksik yazilamaz'
   );
   assert.equal(rl.hostStatus(bos, true, 'configbozuk').durum, 'configbozuk');
   assert.equal(rl.hostStatus(bos, true, 'bilinmiyor').durum, 'bilinmiyor');
@@ -210,13 +211,13 @@ test('RL7: nginx kurulu degil / calismiyor, "limit eksik" DEMEK degildir', () =>
     zones: {
       request_limit: { rate: '500r/s' },
       server_limit: { rate: '5000r/s' },
-      limit_connection_perip: {},
+      limit_connection_perip: {}
     },
     applied: {
       request_limit: { burst: 200, nodelay: true },
       server_limit: { burst: 200, nodelay: true },
-      limit_connection_perip: { conn: 200 },
-    },
+      limit_connection_perip: { conn: 200 }
+    }
   };
   assert.equal(rl.hostStatus(tam, true, 'calismiyor').durum, 'standart');
 
@@ -226,8 +227,8 @@ test('RL7: nginx kurulu degil / calismiyor, "limit eksik" DEMEK degildir', () =>
   assert.match(srv, /nginx-host-state\.cjs/, 'sunucu durumlari okunmuyor');
   assert.match(
     srv,
-    /if \(!byHost\.has\(host\)\) al\(host\)/,
-    'ayar satiri olmayan sunucu listeden dusuyor',
+    esnek(/if \(!byHost\.has\(host\)\) al\(host\)/),
+    'ayar satiri olmayan sunucu listeden dusuyor'
   );
 
   // CSV raporu da ayni ayrimi tasimali.
@@ -247,10 +248,10 @@ test('RL7: nginx kurulu degil / calismiyor, "limit eksik" DEMEK degildir', () =>
         eksikler: [],
         farklar: [],
         detay: [],
-        calisiyor: null,
-      },
+        calisiyor: null
+      }
     ],
-    '2026-09-26',
+    '2026-09-26'
   );
   assert.match(csv, /NGINX KURULU DEĞİL/, 'rapor sebebi yazmiyor, "eksik" gibi okunur');
 });
@@ -265,9 +266,9 @@ test('RL8: siralama - sorunlu ustte, oranlar SAYISAL, olculemeyen sona', () => {
       'src',
       'components',
       'nginx_console',
-      'RateLimitTab.tsx',
+      'RateLimitTab.tsx'
     ),
-    'utf8',
+    'utf8'
   );
 
   // Varsayilan "sorun": bu bir envanter degil DENETIM ekrani, once bakilmasi gereken ustte.
@@ -281,12 +282,17 @@ test('RL8: siralama - sorunlu ustte, oranlar SAYISAL, olculemeyen sona', () => {
     // (heredoc), sessizce eslesmeyen bir kalip bekciyi kor yapardi. Duz ayristirma.
     const i = blok.indexOf(k + ':');
     assert.ok(i >= 0, `${k} agirligi yok`);
-    const n = Number(blok.slice(i + k.length + 1, blok.indexOf(',', i)).trim());
+    // Deger ilk virgule, satir sonuna ya da kapanisa kadar (son ogenin virgulu yok: trailingComma none).
+    const kalan = blok.slice(i + k.length + 1);
+    const son = Math.min(
+      ...[',', '\n', '}'].map((c) => (kalan.includes(c) ? kalan.indexOf(c) : kalan.length))
+    );
+    const n = Number(kalan.slice(0, son).trim());
     assert.ok(Number.isFinite(n), `${k} agirligi sayi degil`);
     return n;
   };
   const sira = ['kurulumyok', 'configbozuk', 'eksik', 'bilinmiyor', 'farkli', 'standart'].map(
-    agirlik,
+    agirlik
   );
   for (let i = 1; i < sira.length; i += 1) {
     assert.ok(sira[i] > sira[i - 1], 'durum agirliklari artan sirada degil: ' + sira.join(','));
@@ -302,10 +308,10 @@ test('RL8: siralama - sorunlu ustte, oranlar SAYISAL, olculemeyen sona', () => {
   assert.match(ui, /function sayiKarsilastir/);
   const sk = ui.slice(
     ui.indexOf('function sayiKarsilastir'),
-    ui.indexOf('function sayiKarsilastir') + 400,
+    ui.indexOf('function sayiKarsilastir') + 400
   );
-  assert.match(sk, /if \(a == null\) return 1;/, 'null deger sona gitmiyor');
-  assert.match(sk, /if \(b == null\) return -1;/);
+  assert.match(sk, esnek(/if \(a == null\) return 1;/), 'null deger sona gitmiyor');
+  assert.match(sk, esnek(/if \(b == null\) return -1;/));
 
   // Yanit dizisi YERINDE siralanmamali: data.hosts yanitin kendisi.
   assert.match(ui, /\[\.\.\.suzulmus\]\.sort/, 'yanit dizisi yerinde sort ediliyor');
@@ -327,7 +333,7 @@ test('RL9: ortam sunucu adindan OKUNUR (sayilardan onceki harf), uydurulmaz', ()
     'ORNGXAP32',
     'ORNGXAP34',
     'ORRVPP07',
-    'ORRVPAP01',
+    'ORRVPAP01'
   ]) {
     assert.equal(rl.envOfHost(h), 'Production', `${h} Production olmali`);
   }
@@ -338,7 +344,7 @@ test('RL9: ortam sunucu adindan OKUNUR (sayilardan onceki harf), uydurulmaz', ()
     'ORNGXQ50',
     'ORNGXD01',
     'ORNGXD50',
-    'ORLABT02',
+    'ORLABT02'
   ]) {
     assert.equal(rl.envOfHost(h), 'Non-Production', `${h} Non-Production olmali`);
   }
@@ -382,7 +388,7 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
   // Sunucu durumu yine once gelir.
   assert.equal(
     rl.hostStatus({ ...bos, include: 'disabled' }, true, 'configbozuk').durum,
-    'configbozuk',
+    'configbozuk'
   );
   // "Uc zone yok" TEK BASINA kapali degildir: dosya kaybolmus olabilir.
   assert.equal(rl.hostStatus({ ...bos, include: 'enabled' }).durum, 'eksik');
@@ -396,13 +402,13 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
     zones: {
       request_limit: { rate: '500r/s' },
       server_limit: { rate: '5000r/s' },
-      limit_connection_perip: {},
+      limit_connection_perip: {}
     },
     applied: {
       request_limit: { burst: 200, nodelay: true },
       server_limit: { burst: 200, nodelay: true },
-      limit_connection_perip: { conn: 200 },
-    },
+      limit_connection_perip: { conn: 200 }
+    }
   };
   assert.equal(rl.hostStatus({ ...tam, include: 'disabled' }).durum, 'standart');
   const kismi = { zones: { request_limit: { rate: '500r/s' } }, applied: {}, include: 'disabled' };
@@ -410,12 +416,12 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
   const yalnizUygulama = {
     zones: {},
     applied: { server_limit: { burst: 200, nodelay: true } },
-    include: 'disabled',
+    include: 'disabled'
   };
   assert.equal(
     rl.hostStatus(yalnizUygulama).durum,
     'eksik',
-    'uygulanan zone varken kapali denildi',
+    'uygulanan zone varken kapali denildi'
   );
 
   // Ozet: kapali kendi sayacinda, "dosya yuklu degil" sayacina GIRMEZ.
@@ -426,12 +432,12 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
     fileLoaded,
     calisiyor: true,
     requestRate: null,
-    serverRate: null,
+    serverRate: null
   });
   const s = rl.summarize([
     H('A1', 'kapali', false),
     H('A2', 'eksik', false),
-    H('A3', 'standart', true),
+    H('A3', 'standart', true)
   ]);
   assert.equal(s.kapali, 1);
   assert.equal(s.eksik, 1);
@@ -440,7 +446,7 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
   assert.equal(rl.kapaliMesaji(rl.summarize([H('A3', 'standart', true)])), undefined);
   assert.match(
     rl.kapaliMesaji(rl.summarize([H('A1', 'kapali', false), H('A2', 'kapali', false)])),
-    /^Tüm sunucularda/,
+    /^Tüm sunucularda/
   );
   assert.match(rl.kapaliMesaji(s), /^1 sunucuda/);
 
@@ -461,10 +467,10 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
         eksikler: [],
         farklar: [],
         detay: [],
-        calisiyor: true,
-      },
+        calisiyor: true
+      }
     ],
-    '2026-11-09',
+    '2026-11-09'
   );
   assert.ok(csv.includes('hayır (bilerek kapalı);Kapalı (bilerek)'), csv);
   assert.ok(!/EKSİK|HAYIR/.test(csv), 'kapali sunucu raporda eksik gibi okunur');
@@ -479,9 +485,9 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
       'src',
       'components',
       'nginx_console',
-      'RateLimitTab.tsx',
+      'RateLimitTab.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   const satir = ui.split(String.fromCharCode(10)).find((l) => l.trim().startsWith('kapali: {'));
   assert.ok(satir, 'DURUM.kapali yok');
@@ -489,12 +495,12 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
     satir.includes("'Kapalı (bilerek)'") &&
       satir.includes('--status-info') &&
       !satir.includes('--status-danger'),
-    'kapali etiketi/rengi yanlis: ' + satir,
+    'kapali etiketi/rengi yanlis: ' + satir
   );
   assert.ok(ui.includes('title="Kapalı (bilerek)" value={s.kapali}'), 'kapali KPI yok');
   assert.ok(
     ui.includes("h.durum !== 'kapali' && ("),
-    'kapali sunucuda "rate_limits.conf yok" rozeti cikiyor',
+    'kapali sunucuda "rate_limits.conf yok" rozeti cikiyor'
   );
   assert.ok(ui.includes('data?.kapaliMessage'), 'kapali bilgi metni gosterilmiyor');
   assert.ok(!ui.includes('Vazgeç'));
@@ -513,23 +519,24 @@ test('RL11: uctan uca - tum filo kapaliyken "surum kosmamis" DENMEZ', async () =
       directive: 'rate_limits_include',
       value,
       reference_value: matches === false ? 'enabled' : null,
-      matches,
+      matches
     }));
   const sahte = (yol, exports) => ({ id: yol, filename: yol, loaded: true, exports });
   const kur = (rows) => {
     require.cache[mssqlYol] = sahte(mssqlYol, {
       sql: { NVarChar: () => 'nv' },
       query: async (q) => {
-        if (/MAX\(scan_date\)/.test(q) || /DISTINCT TOP 30/.test(q))
+        if (/MAX\(scan_date\)/.test(q) || /DISTINCT TOP 30/.test(q)) {
           return { recordset: [{ d: '2026-11-09' }] };
+        }
         // Gercek SQL gibi: yalniz sorgulanan direktifler doner (sinyal sorgudan duserse gorunur).
         // Liste SQL'e LITERAL gomulu (2026-11-13; filtrelenmis indeks icin).
         const m = /directive IN \(([^)]*)\)/.exec(q);
         const istenen = new Set(
-          m ? m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')) : [],
+          m ? m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')) : []
         );
         return { recordset: rows.filter((r) => istenen.has(r.directive)) };
-      },
+      }
     });
     require.cache[durumYol] = sahte(durumYol, { loadHostStates: async () => new Map() });
     delete require.cache[rlYol];
@@ -539,14 +546,14 @@ test('RL11: uctan uca - tum filo kapaliyken "surum kosmamis" DENMEZ', async () =
     const r = await kur(
       satirlar([
         ['ORNGXP01', 'disabled', null],
-        ['ORNGXP02', 'disabled', null],
-      ]),
+        ['ORNGXP02', 'disabled', null]
+      ])
     ).loadRateLimits();
     assert.equal(r.directivesMissing, false, 'tum filo kapaliyken "olculmedi" denildi');
     assert.equal(r.message, undefined, 'yaniltici "surum henuz kosmamis" mesaji');
     assert.deepEqual(
       r.hosts.map((h) => h.durum),
-      ['kapali', 'kapali'],
+      ['kapali', 'kapali']
     );
     assert.equal(r.hosts[0].rateLimitInclude, 'disabled');
     assert.equal(r.summary.kapali, 2);
@@ -560,8 +567,8 @@ test('RL11: uctan uca - tum filo kapaliyken "surum kosmamis" DENMEZ', async () =
       satirlar([
         ['ORNGXP01', 'disabled', null],
         ['ORNGXP03', 'enabled', null],
-        ['ORNGXP04', 'missing', false],
-      ]),
+        ['ORNGXP04', 'missing', false]
+      ])
     ).loadRateLimits();
     const d = Object.fromEntries(r2.hosts.map((h) => [h.host, h]));
     assert.equal(d.ORNGXP01.durum, 'kapali');
@@ -575,13 +582,13 @@ test('RL11: uctan uca - tum filo kapaliyken "surum kosmamis" DENMEZ', async () =
     const r3 = await kur(
       satirlar([
         ['ORNGXP01', 'kapali', null],
-        ['ORNGXP02', 'kapali', null],
-      ]),
+        ['ORNGXP02', 'kapali', null]
+      ])
     ).loadRateLimits();
     assert.deepEqual(
       r3.hosts.map((h) => h.durum),
       ['kapali', 'kapali'],
-      'eski "kapali" degeri taninmadi',
+      'eski "kapali" degeri taninmadi'
     );
     assert.equal(r3.hosts[0].rateLimitInclude, 'disabled');
     assert.equal(r3.summary.kapali, 2);
@@ -589,15 +596,15 @@ test('RL11: uctan uca - tum filo kapaliyken "surum kosmamis" DENMEZ', async () =
     const r3b = await kur(
       satirlar([
         ['ORNGXP03', 'acik', null],
-        ['ORNGXP04', 'yok', false],
-      ]),
+        ['ORNGXP04', 'yok', false]
+      ])
     ).loadRateLimits();
     const e = Object.fromEntries(r3b.hosts.map((h) => [h.host, h]));
     assert.equal(e.ORNGXP03.rateLimitInclude, 'enabled');
     assert.equal(e.ORNGXP04.rateLimitInclude, 'missing');
     assert.ok(
       e.ORNGXP04.eksikler[0].includes('include satırı yok'),
-      'eski "yok" degerinde sebep kayboldu',
+      'eski "yok" degerinde sebep kayboldu'
     );
 
     // Sinyal yoksa (eski analiz) eski davranis: olculmedi.
@@ -609,8 +616,8 @@ test('RL11: uctan uca - tum filo kapaliyken "surum kosmamis" DENMEZ', async () =
         directive: 'limit_req_status',
         value: '429',
         reference_value: '429',
-        matches: true,
-      },
+        matches: true
+      }
     ]).loadRateLimits();
     assert.equal(r4.directivesMissing, true);
     assert.equal(r4.hosts[0].durum, 'bilinmiyor');
@@ -620,10 +627,13 @@ test('RL11: uctan uca - tum filo kapaliyken "surum kosmamis" DENMEZ', async () =
     for (const [k, v] of [
       [mssqlYol, eski.m],
       [durumYol, eski.d],
-      [rlYol, eski.r],
+      [rlYol, eski.r]
     ]) {
-      if (v) require.cache[k] = v;
-      else delete require.cache[k];
+      if (v) {
+        require.cache[k] = v;
+      } else {
+        delete require.cache[k];
+      }
     }
   }
 });
@@ -643,15 +653,18 @@ test('RL12: literal IN, tarih listesi Hosts tablosundan, belirtec ayniyken Setti
     query: async (q, params = []) => {
       st.kayit.push({ q, params });
       if (/MAX\(id\)/.test(q)) {
-        if (st.tokenHata) throw new Error('belirtec yok');
+        if (st.tokenHata) {
+          throw new Error('belirtec yok');
+        }
         return {
           recordset: [
-            { d: '2026-11-13', h_id: 1, sv_id: 2, l_id: 3, u_id: 4, st_id: st.stId, f_id: 6 },
-          ],
+            { d: '2026-11-13', h_id: 1, sv_id: 2, l_id: 3, u_id: 4, st_id: st.stId, f_id: 6 }
+          ]
         };
       }
-      if (/MAX\(scan_date\)/.test(q) || /DISTINCT TOP 30/.test(q))
+      if (/MAX\(scan_date\)/.test(q) || /DISTINCT TOP 30/.test(q)) {
         return { recordset: [{ d: '2026-11-13' }] };
+      }
       return {
         recordset: [
           {
@@ -661,11 +674,11 @@ test('RL12: literal IN, tarih listesi Hosts tablosundan, belirtec ayniyken Setti
             directive: 'rate_limits_include',
             value: 'disabled',
             reference_value: null,
-            matches: null,
-          },
-        ],
+            matches: null
+          }
+        ]
       };
-    },
+    }
   });
   require.cache[durumYol] = sahte(durumYol, { loadHostStates: async () => new Map() });
   delete require.cache[rlYol];
@@ -677,18 +690,20 @@ test('RL12: literal IN, tarih listesi Hosts tablosundan, belirtec ayniyken Setti
     assert.equal(r1.hosts[0].durum, 'kapali');
     const s = settingsSorgulari()[0];
     assert.ok(!/@x\d/.test(s.q), 'direktif listesi hala parametreli');
-    for (const d of rl.SORGU_DIREKTIFLERI) assert.ok(s.q.includes(`'${d}'`), `${d} literal degil`);
+    for (const d of rl.SORGU_DIREKTIFLERI) {
+      assert.ok(s.q.includes(`'${d}'`), `${d} literal degil`);
+    }
     assert.equal(rl.SORGU_DIREKTIFLERI.length, 7);
     assert.deepEqual(
       s.params.map((p) => p.name),
       ['d'],
-      'direktif parametresi kaldi',
+      'direktif parametresi kaldi'
     );
     const tarih = st.kayit.find((k) => /DISTINCT TOP 30/.test(k.q));
     assert.match(
       tarih.q,
       /FROM dbo\.Nginx_Audit_Hosts/,
-      'tarih listesi 1,56M satirlik Settings tablosunu tariyor',
+      'tarih listesi 1,56M satirlik Settings tablosunu tariyor'
     );
     assert.deepEqual(r1.availableDates, ['2026-11-13']);
     // Inceleme 2026-11-13: varsayilan tarih de Hosts'tan (Settings'te MAX(scan_date) indeks yoksa tam tarama).
@@ -697,7 +712,7 @@ test('RL12: literal IN, tarih listesi Hosts tablosundan, belirtec ayniyken Setti
     assert.match(
       varsayilan.q,
       /FROM dbo\.Nginx_Audit_Hosts/,
-      'varsayilan tarih Settings tablosundan okunuyor',
+      'varsayilan tarih Settings tablosundan okunuyor'
     );
 
     await rl.loadRateLimits();
@@ -714,10 +729,13 @@ test('RL12: literal IN, tarih listesi Hosts tablosundan, belirtec ayniyken Setti
     for (const [k, v] of [
       [mssqlYol, eski.m],
       [durumYol, eski.d],
-      [rlYol, eski.r],
+      [rlYol, eski.r]
     ]) {
-      if (v) require.cache[k] = v;
-      else delete require.cache[k];
+      if (v) {
+        require.cache[k] = v;
+      } else {
+        delete require.cache[k];
+      }
     }
   }
 });

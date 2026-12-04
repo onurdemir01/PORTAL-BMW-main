@@ -19,7 +19,7 @@ import {
   inPlaceKontrolMaddeleri,
   inPlaceSatirNotu,
   kayittakiDigerleri,
-  kurulumKoku,
+  kurulumKoku
 } from '@/components/server_hub/RetirementInPlace';
 import RetirementHedefAyrinti from '@/components/server_hub/RetirementHedefAyrinti';
 
@@ -47,7 +47,7 @@ const hedef = (status: RtTargetStatus, o: Partial<RtTarget> = {}): RtTarget => (
   windowEnd: null,
   webSonuc: null,
   detail: null,
-  ...o,
+  ...o
 });
 const kayit = (t: RtTarget): RtRecord => ({
   id: 1,
@@ -68,15 +68,15 @@ const kayit = (t: RtTarget): RtRecord => ({
   updatedAt: '2026-10-26T10:00:00Z',
   effectiveDeleteAt: '2026-12-10',
   targets: [t],
-  events: [],
+  events: []
 });
 const kesif = {
   ok: true,
   targets: [
     { host: 'orjexp05', appName: 'orposwebapi', gen: 7, inPlace: true, digerSurumler: [8] },
     { host: 'ORJEXP05', appName: 'ORPOSWEBAPI', gen: 8, inPlace: true, digerSurumler: [7] },
-    { host: 'ORJEXP06', appName: 'ORPOSWEBAPI', gen: 7 },
-  ],
+    { host: 'ORJEXP06', appName: 'ORPOSWEBAPI', gen: 7 }
+  ]
 };
 
 describe('in-place kayit ayrintisi', () => {
@@ -85,29 +85,29 @@ describe('in-place kayit ayrintisi', () => {
     const b = (
       inPlace: boolean | null,
       digerSurumler: number[] | null,
-      kaynak: 'kayit' | 'kesif' | null,
+      kaynak: 'kayit' | 'kesif' | null
     ) => ({ inPlace, digerSurumler, kaynak, kayitta: [] });
     expect(inPlaceBilgisi({ ...hedef('stopped'), inPlace: false, digerSurumler: [] }, h)).toEqual(
-      b(false, [], 'kayit'),
+      b(false, [], 'kayit')
     );
     expect(
-      inPlaceBilgisi({ ...hedef('stopped'), inPlace: true, digerSurumler: [8] }, null),
+      inPlaceBilgisi({ ...hedef('stopped'), inPlace: true, digerSurumler: [8] }, null)
     ).toEqual(b(true, [8], 'kayit'));
     expect(inPlaceBilgisi({ ...hedef('stopped'), inPlace: null }, h)).toEqual(
-      b(true, [8], 'kesif'),
+      b(true, [8], 'kesif')
     );
     expect(inPlaceBilgisi(hedef('stopped'), h)).toEqual(b(true, [8], 'kesif'));
     expect(inPlaceBilgisi({ ...hedef('stopped'), host: 'ORJEXP06', inPlace: null }, h)).toEqual(
-      b(false, [], 'kesif'),
+      b(false, [], 'kesif')
     );
     // Bugunku kesifte hedef yok (silinmis / paket .old) ya da kesif dustu: bilinmiyor, "yok" DEGIL.
     expect(inPlaceBilgisi({ ...hedef('stopped'), gen: 6, inPlace: null }, h)).toEqual(
-      b(null, null, null),
+      b(null, null, null)
     );
     expect(inPlaceHaritasi({ ok: false, targets: [] })).toBeNull();
     expect(inPlaceHaritasi(null)).toBeNull();
     expect(inPlaceBilgisi({ ...hedef('stopped'), inPlace: null }, inPlaceHaritasi(null))).toEqual(
-      b(null, null, null),
+      b(null, null, null)
     );
   });
 
@@ -127,9 +127,9 @@ describe('in-place kayit ayrintisi', () => {
           'planned',
           'stop_scheduled',
           'skipped',
-          'failed',
+          'failed'
         ] as RtTargetStatus[]
-      ).map((s) => inPlaceAsamasi({ status: s })),
+      ).map((s) => inPlaceAsamasi({ status: s }))
     ).toEqual([
       'suruyor',
       'suruyor',
@@ -143,39 +143,39 @@ describe('in-place kayit ayrintisi', () => {
       null,
       null,
       null,
-      null,
+      null
     ]);
     expect(inPlaceAsamasi({ status: 'stopped', deletedAt: '2026-11-01T00:00:00Z' })).toBe(
-      'silindi',
+      'silindi'
     );
     // failed: yalniz sunucuda is kostuysa (onayli STOP: web adimi kuyruga girdi ya da STOP / silme isi var).
     expect(inPlaceAsamasi({ status: 'failed', webSonuc: [{ status: 'ok' }] })).toBe('hata');
     expect(
-      inPlaceAsamasi({ status: 'failed', awxIsleri: [{ adim: 'onkontrol' }, { adim: 'stop' }] }),
+      inPlaceAsamasi({ status: 'failed', awxIsleri: [{ adim: 'onkontrol' }, { adim: 'stop' }] })
     ).toBe('hata');
     expect(inPlaceAsamasi({ status: 'failed', awxIsleri: [{ adim: 'onkontrol' }] })).toBeNull();
     expect(inPlaceSatirNotu('suruyor', [8])).toBe(
-      'in-place: iş bitince diğer kurulumu (JBoss 8) kontrol edin',
+      'in-place: iş bitince diğer kurulumu (JBoss 8) kontrol edin'
     );
     expect(inPlaceSatirNotu('silindi', [8])).toBe(
-      'in-place: silindi — diğer kurulumu (JBoss 8) kontrol edin',
+      'in-place: silindi — diğer kurulumu (JBoss 8) kontrol edin'
     );
     expect(inPlaceSatirNotu('hata', [8])).toBe(
-      'in-place: iş başarısız — diğer kurulumu (JBoss 8) kontrol edin',
+      'in-place: iş başarısız — diğer kurulumu (JBoss 8) kontrol edin'
     );
     expect(inPlaceKontrolMaddeleri('silindi', [8])[1]).toMatch(
-      /\/vhosting8 altında\) yerinde mi — silinmemiş olmalı/,
+      /\/vhosting8 altında\) yerinde mi — silinmemiş olmalı/
     );
     expect(inPlaceKontrolMaddeleri('hata', [8])[0]).toMatch(/İş çıktısında inceleyin/);
     expect(inPlaceSatirNotu('durdu', [8])).toBe('in-place: diğer kurulumu (JBoss 8) kontrol edin');
     expect(inPlaceSatirNotu('geriAlindi', [8])).toMatch(
-      /geri alındı — bu kurulumu ve diğer kurulumu \(JBoss 8\)/,
+      /geri alındı — bu kurulumu ve diğer kurulumu \(JBoss 8\)/
     );
     expect([kurulumKoku(7), kurulumKoku(8), kurulumKoku(0), kurulumKoku(null)]).toEqual([
       '/vhosting',
       '/vhosting8',
       null,
-      null,
+      null
     ]);
     const m = inPlaceKontrolMaddeleri('durdu', [8]);
     expect(m).toHaveLength(4);
@@ -191,7 +191,7 @@ describe('in-place kayit ayrintisi', () => {
     const { container } = render(<InPlaceKontrol asama="durdu" diger={[8]} kaynak="kesif" />);
     expect(container.querySelectorAll('[data-rt-inplace-kontrol] li')).toHaveLength(4);
     expect(container).toHaveTextContent(
-      'In-place: her şey yolunda mı? Diğer kurulumu kontrol edin',
+      'In-place: her şey yolunda mı? Diğer kurulumu kontrol edin'
     );
     expect(container).toHaveTextContent('işaretlemeniz gerekmez, hiçbir adımı engellemez');
     expect(container).toHaveTextContent('bugünkü keşiften hesaplandı');
@@ -208,7 +208,7 @@ describe('in-place kayit ayrintisi', () => {
         t={t}
         sekme="akis"
         inPlace={{ inPlace: true, digerSurumler: [8], kaynak: 'kayit' }}
-      />,
+      />
     );
     expect(screen.getByText(/Diğer kurulumu kontrol edin/)).toBeTruthy();
     expect(document.querySelectorAll('[data-rt-inplace-kontrol] li')).toHaveLength(4);
@@ -218,7 +218,7 @@ describe('in-place kayit ayrintisi', () => {
     // in-place degil / bilinmiyor: liste yok.
     for (const ip of [
       { inPlace: false, digerSurumler: [], kaynak: 'kayit' as const },
-      { inPlace: null, digerSurumler: null, kaynak: null },
+      { inPlace: null, digerSurumler: null, kaynak: null }
     ]) {
       rerender(<RetirementHedefAyrinti {...ortak} t={t} sekme="akis" inPlace={ip} />);
       expect(document.querySelector('[data-rt-inplace-kontrol]')).toBeNull();
@@ -230,7 +230,7 @@ describe('in-place kayit ayrintisi', () => {
         t={hedef('pending', { awxIsleri: [] })}
         sekme="akis"
         inPlace={{ inPlace: true, digerSurumler: [8], kaynak: 'kayit' }}
-      />,
+      />
     );
     expect(document.querySelector('[data-rt-inplace-kontrol]')).toBeNull();
     // Silinmis hedefte de kontrol listesi (geri alinamaz adimdan sonra diger kurulumun paketi duruyor mu).
@@ -240,7 +240,7 @@ describe('in-place kayit ayrintisi', () => {
         t={hedef('deleted', { awxIsleri: [], deletedAt: '2026-11-01T00:00:00Z' })}
         sekme="akis"
         inPlace={{ inPlace: true, digerSurumler: [8], kaynak: 'kayit' }}
-      />,
+      />
     );
     expect(screen.getByText('In-place: silme sonrası diğer kurulumu kontrol edin')).toBeTruthy();
     // ARIA: tablist YALNIZ sekmeleri sarar; kapat dugmesinde ok tusu sekme degistirmez; panel odaklanabilir.
@@ -249,7 +249,7 @@ describe('in-place kayit ayrintisi', () => {
     expect([...tl.children].map((x) => x.getAttribute('role'))).toEqual(['tab', 'tab']);
     onSekme.mockClear();
     fireEvent.keyDown(screen.getByRole('button', { name: 'Ayrıntıyı kapat' }), {
-      key: 'ArrowRight',
+      key: 'ArrowRight'
     });
     expect(onSekme).not.toHaveBeenCalled();
     expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '0');
@@ -267,18 +267,18 @@ describe('in-place kayit ayrintisi', () => {
     expect(kayittakiDigerleri(j7, [j7, atlandi], [8])).toEqual([]);
     expect(kayittakiDigerleri(j7, [j7, { ...j8, host: 'ORJEXP06' }], [8])).toEqual([]);
     expect(
-      inPlaceBilgisi({ ...j7, inPlace: true, digerSurumler: [8] }, null, [j7, j8]).kayitta,
+      inPlaceBilgisi({ ...j7, inPlace: true, digerSurumler: [8] }, null, [j7, j8]).kayitta
     ).toEqual([8]);
     expect(inPlaceSatirNotu('durdu', [8], [8])).toBe(
-      'in-place: diğer kurulum (JBoss 8) da bu kayıtta hedef — onun satırını izleyin',
+      'in-place: diğer kurulum (JBoss 8) da bu kayıtta hedef — onun satırını izleyin'
     );
     expect(inPlaceSatirNotu('geriAlindi', [8], [8])).toMatch(
-      /bu kayıtta hedef — bu kurulumu kontrol edin$/,
+      /bu kayıtta hedef — bu kurulumu kontrol edin$/
     );
     const m = inPlaceKontrolMaddeleri('durdu', [8], [8]);
     expect(m.join(' ')).not.toMatch(/hâlâ çalışıyor mu/);
     expect(m[0]).toMatch(
-      /da bu kayıtta hedef: o da durdurulacak — çalışmaya devam etmesi beklenmez/,
+      /da bu kayıtta hedef: o da durdurulacak — çalışmaya devam etmesi beklenmez/
     );
     expect(m[1]).toMatch(/‘elle’ vhost’lar otomatik kapatılmaz/);
     // Kismi: 0 (surumu bilinmeyen) kayitta degil, 8 kayitta -> calisirlik yalniz digeri icin + "8 de hedef" maddesi.

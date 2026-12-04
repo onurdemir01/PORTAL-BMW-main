@@ -11,7 +11,7 @@ import React, {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useState
 } from 'react';
 import {
   ServerStackIcon,
@@ -25,7 +25,7 @@ import {
   CheckCircleIcon,
   ShieldExclamationIcon,
   ArrowDownTrayIcon,
-  BookOpenIcon,
+  BookOpenIcon
 } from '@heroicons/react/24/outline';
 import {
   serverHubApi,
@@ -44,7 +44,7 @@ import {
   type ShRollback,
   type ShUnattributed,
   type ShRetireSonuc,
-  type ShFix,
+  type ShFix
 } from '@/api/serverHubApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { Modal } from '@/components/common/Modal';
@@ -81,7 +81,7 @@ import {
   XmlAutoStartKapatPenceresi,
   xmlKapatAdaylari,
   xmlKapatilabilir,
-  xmlKapatSunucuEngeli,
+  xmlKapatSunucuEngeli
 } from './XmlAutoStartKapat';
 import {
   autoStartAnahtari,
@@ -93,8 +93,9 @@ import {
   autoStartBittiDinle,
   useAutoStartSonuclari,
   type AutoStartIsDurumu,
-  type AutoStartBitisi,
+  type AutoStartBitisi
 } from './autoStartIsi';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 const SM_BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
@@ -105,7 +106,7 @@ const smBtn = (primary = false): React.CSSProperties =>
     : {
         borderColor: 'var(--border)',
         background: 'var(--bg-surface)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 const nf = (n: number | null | undefined) => (n == null ? '—' : fmtNumber(n));
@@ -123,26 +124,26 @@ const SEV: Record<
     label: 'sorun yok',
     color: 'var(--status-success)',
     bg: 'var(--status-success-bg)',
-    icon: CheckCircleIcon,
+    icon: CheckCircleIcon
   },
   info: {
     label: 'bilgi',
     color: 'var(--status-info)',
     bg: 'var(--status-info-bg)',
-    icon: InformationCircleIcon,
+    icon: InformationCircleIcon
   },
   warning: {
     label: 'uyarı',
     color: 'var(--status-warning)',
     bg: 'var(--status-warning-bg)',
-    icon: ExclamationTriangleIcon,
+    icon: ExclamationTriangleIcon
   },
   danger: {
     label: 'kritik',
     color: 'var(--status-danger)',
     bg: 'var(--status-danger-bg)',
-    icon: ShieldExclamationIcon,
-  },
+    icon: ShieldExclamationIcon
+  }
 };
 const AREA: Record<string, string> = {
   init: 'Init script',
@@ -154,7 +155,7 @@ const AREA: Record<string, string> = {
   scan: 'Tarama',
   ear: 'Uygulama (EAR)',
   capraz: 'Çapraz kontrol',
-  sunucu: 'Sunucu',
+  sunucu: 'Sunucu'
 };
 
 // ── Sozlesme v3, dalga 1: "OLCULEMEDI" ILE "YOK / KAPALI / 0" AYRI ──────────────────────
@@ -253,7 +254,9 @@ function jvmCalismaBilinir(j: {
   runningKnown?: boolean | null;
   runningSrc?: string | null;
 }): boolean {
-  if (j.runningKnown === false) return false;
+  if (j.runningKnown === false) {
+    return false;
+  }
   return String(j.runningSrc || '').toUpperCase() !== 'UNMEASURED';
 }
 
@@ -264,40 +267,46 @@ function jvmCalismaBilinir(j: {
  */
 function jvmDurumu(
   j: CalismaKaniti,
-  sema = false,
+  sema = false
 ): { metin: string; renk: string; aciklama: string } {
-  if (!jvmCalismaBilinir(j))
+  if (!jvmCalismaBilinir(j)) {
     return sema
       ? {
           metin: 'bilinmiyor (şema okunamadı)',
           renk: SEV.warning.color,
           aciklama:
-            'Çalışma durumu ölçülemedi: Server Hub şeması (sys.columns) okunamadığı için çalışma kaynağı (running_src) seçilemedi. Bu "kapalı" demek DEĞİL.',
+            'Çalışma durumu ölçülemedi: Server Hub şeması (sys.columns) okunamadığı için çalışma kaynağı (running_src) seçilemedi. Bu "kapalı" demek DEĞİL.'
         }
       : {
           metin: 'bilinmiyor (süreç görünmüyor)',
           renk: SEV.warning.color,
           aciklama:
-            'Çalışma durumu ölçülemedi: sunucuda süreç listesi kısıtlı (hidepid) ve JBoss CLI durum vermedi. Bu "kapalı" demek DEĞİL.',
+            'Çalışma durumu ölçülemedi: sunucuda süreç listesi kısıtlı (hidepid) ve JBoss CLI durum vermedi. Bu "kapalı" demek DEĞİL.'
         };
-  if (j.running) return { metin: 'çalışıyor', renk: SEV.ok.color, aciklama: '' };
+  }
+  if (j.running) {
+    return { metin: 'çalışıyor', renk: SEV.ok.color, aciklama: '' };
+  }
   return { metin: 'kapalı', renk: 'var(--status-neutral)', aciklama: '' };
 }
 
 /** Web urunu karti: running_src=UNMEASURED iken "calismiyor" DEGIL. `sema`: bkz. jvmDurumu. */
 function webDurumu(
   w: { running: boolean; runningSrc?: string | null },
-  sema = false,
+  sema = false
 ): {
   metin: string;
   renk: string;
 } {
-  if (String(w.runningSrc || '').toUpperCase() === 'UNMEASURED')
+  if (String(w.runningSrc || '').toUpperCase() === 'UNMEASURED') {
     return {
       metin: sema ? 'bilinmiyor (şema okunamadı)' : 'bilinmiyor (süreç görünmüyor)',
-      renk: 'var(--status-neutral)',
+      renk: 'var(--status-neutral)'
     };
-  if (w.running) return { metin: 'çalışıyor', renk: SEV.ok.color };
+  }
+  if (w.running) {
+    return { metin: 'çalışıyor', renk: SEV.ok.color };
+  }
   return { metin: 'çalışmıyor', renk: SEV.warning.color };
 }
 
@@ -310,10 +319,11 @@ function olcumSebebi(sema: boolean): string {
   return sema ? 'şema okunamadı' : 'süreç görünmüyor';
 }
 function olculemeyenAciklama(tur: 'jvm' | 'web', sema: boolean): string {
-  if (sema)
+  if (sema) {
     return tur === 'jvm'
       ? "Server Hub şeması (sys.columns) okunamadı: çalışma kaynağı (running_src) seçilemedi — bu JVM'ler ne çalışan ne kapalı sayıldı."
       : "Server Hub şeması (sys.columns) okunamadı: web sürecinin çalışma kaynağı (running_src) seçilemedi — 'çalışmıyor' sayılmadı.";
+  }
   return tur === 'jvm'
     ? "Süreç listesi kısıtlı (hidepid) ve CLI durum vermedi: bu JVM'ler ne çalışan ne kapalı sayıldı."
     : "Süreç listesi kısıtlı (hidepid): bu sunucularda web sürecinin çalışıp çalışmadığı ölçülemedi — 'çalışmıyor' sayılmadı.";
@@ -337,24 +347,31 @@ function initUyumMetni(init: ShSummaryV3['init']): { metin: string; tone: ShSeve
   const olculemedi = okunamadi != null && okunamadi > 0;
   const hicOlculemedi = olculemedi && !init.compliant && !init.diffFiles;
   const parca: string[] = [];
-  if (olculemedi)
+  if (olculemedi) {
     parca.push(
-      `${okunamadi} dosya OKUNAMADI${hicOlculemedi ? ' — çoğunluk kurulamadı, aşağıdaki sayılar ölçüm değil' : ' (çoğunluk hesabına girmez)'}`,
+      `${okunamadi} dosya OKUNAMADI${hicOlculemedi ? ' — çoğunluk kurulamadı, aşağıdaki sayılar ölçüm değil' : ' (çoğunluk hesabına girmez)'}`
     );
+  }
   parca.push(`${init.diffFiles} dosya çoğunluktan farklı`);
-  if (init.missingFiles) parca.push(`${init.missingFiles} eksik`);
-  if (init.refDiffFiles && init.refDiffFiles.length)
+  if (init.missingFiles) {
+    parca.push(`${init.missingFiles} eksik`);
+  }
+  if (init.refDiffFiles && init.refDiffFiles.length) {
     parca.push(`${init.refDiffFiles.length} dosyada çoğunluk repo referansından farklı`);
+  }
   // OLCUT DOSYASI (kullanici 2026-10-06): uyum yalniz start.sh uzerinden olculuyor. Bunu
   // kartta YAZMAK zorunlu: aksi halde "N / M uyumlu" hangi dosyanin sayisi belli olmaz ve
   // olcut disi dosyalardaki farklar "gorulmemis" sanilir. Alan gelmiyorsa (eski sunucu
   // yaniti) satir basilmaz - eski davranis korunur, 0 uydurulmaz.
-  if (init.olcutDosyasi) parca.push(`ölçüt: ${init.olcutDosyasi}`);
-  if (sayiMi(init.otherDiffFiles) && init.otherDiffFiles > 0)
+  if (init.olcutDosyasi) {
+    parca.push(`ölçüt: ${init.olcutDosyasi}`);
+  }
+  if (sayiMi(init.otherDiffFiles) && init.otherDiffFiles > 0) {
     parca.push(`${init.otherDiffFiles} fark ölçüt dışı dosyada (sayıma katılmaz)`);
+  }
   return {
     metin: parca.join(' · '),
-    tone: olculemedi ? 'warning' : init.diffFiles ? 'warning' : 'ok',
+    tone: olculemedi ? 'warning' : init.diffFiles ? 'warning' : 'ok'
   };
 }
 
@@ -369,7 +386,9 @@ function webSyntaxOlculemedi(w: ShSummaryV3['web'][string]): number | null {
   return sayiMi(w.syntaxUnknown) && w.syntaxUnknown > 0 ? w.syntaxUnknown : null;
 }
 function webKartTonu(w: ShSummaryV3['web'][string]): ShSeverity {
-  if (w.syntaxFail) return 'danger';
+  if (w.syntaxFail) {
+    return 'danger';
+  }
   return webSyntaxOlculemedi(w) != null ? 'warning' : 'ok';
 }
 
@@ -381,7 +400,7 @@ const URUN_ADI: Record<UrunKarti, string> = {
   NGINX: 'Nginx',
   JBOSS: 'JBoss',
   RHA: 'Red Hat Apache',
-  IHS: 'IBM HTTP Server',
+  IHS: 'IBM HTTP Server'
 };
 
 /**
@@ -403,20 +422,23 @@ function urunInitBari(pi: NonNullable<ShSummaryV3['productInit']>[string]): {
   const olcutsuz = sayiMi(pi.noOlcutHosts) ? pi.noOlcutHosts : null;
   const okunamadi = sayiMi(pi.unreadableFiles) ? pi.unreadableFiles : null;
   const parca: string[] = [];
-  if (okunamadi != null && okunamadi > 0)
+  if (okunamadi != null && okunamadi > 0) {
     parca.push(
-      `${okunamadi} dosya OKUNAMADI${!pi.compliant && !pi.diffFiles ? ' — çoğunluk kurulamadı' : ''}`,
+      `${okunamadi} dosya OKUNAMADI${!pi.compliant && !pi.diffFiles ? ' — çoğunluk kurulamadı' : ''}`
     );
+  }
   parca.push(`${pi.diffFiles} farklı`);
-  if (olcutsuz != null && olcutsuz > 0)
+  if (olcutsuz != null && olcutsuz > 0) {
     parca.push(`${olcutsuz} sunucuda ölçüt dosyası yok (ölçülemedi)`);
-  if (sayiMi(pi.otherDiffFiles) && pi.otherDiffFiles > 0)
+  }
+  if (sayiMi(pi.otherDiffFiles) && pi.otherDiffFiles > 0) {
     parca.push(`${pi.otherDiffFiles} fark ölçüt dışı dosyada`);
+  }
   return {
     pay: pi.compliant,
     payda,
     metin: parca.join(' · '),
-    tone: okunamadi != null && okunamadi > 0 ? 'warning' : pi.diffFiles ? 'warning' : 'ok',
+    tone: okunamadi != null && okunamadi > 0 ? 'warning' : pi.diffFiles ? 'warning' : 'ok'
   };
 }
 
@@ -428,15 +450,27 @@ function jbossCliMetni(j: NonNullable<ShSummaryV3['jbossCli']>): {
   tone: ShSeverity;
 } {
   const parca: string[] = [];
-  if (j.denied) parca.push(`${j.denied} yetki reddi`);
-  if (j.fail) parca.push(`${j.fail} erişilemedi`);
-  if (j.skip) parca.push(`${j.skip} hiç denenmedi`);
-  if (j.noRow) parca.push(`${j.noRow} sunucuda CLI satırı gelmedi`);
-  if (j.kalinti) parca.push(`${j.kalinti} sunucuda kalıntı JBoss dizini (sayılmadı)`);
-  if (!parca.length) parca.push('tüm sunucularda okundu');
+  if (j.denied) {
+    parca.push(`${j.denied} yetki reddi`);
+  }
+  if (j.fail) {
+    parca.push(`${j.fail} erişilemedi`);
+  }
+  if (j.skip) {
+    parca.push(`${j.skip} hiç denenmedi`);
+  }
+  if (j.noRow) {
+    parca.push(`${j.noRow} sunucuda CLI satırı gelmedi`);
+  }
+  if (j.kalinti) {
+    parca.push(`${j.kalinti} sunucuda kalıntı JBoss dizini (sayılmadı)`);
+  }
+  if (!parca.length) {
+    parca.push('tüm sunucularda okundu');
+  }
   return {
     metin: parca.join(' · '),
-    tone: j.denied || j.fail || j.noRow ? 'warning' : j.skip ? 'info' : 'ok',
+    tone: j.denied || j.fail || j.noRow ? 'warning' : j.skip ? 'info' : 'ok'
   };
 }
 
@@ -450,17 +484,25 @@ function jbossCliMetni(j: NonNullable<ShSummaryV3['jbossCli']>): {
  */
 function tarayiciKimligi(d: { scanVer?: string | null; note?: string | null }): string {
   const parca: string[] = [];
-  if (d.scanVer) parca.push(`tarayıcı v${d.scanVer}`);
+  if (d.scanVer) {
+    parca.push(`tarayıcı v${d.scanVer}`);
+  }
   const kosan = /kosan:\s*([^;]+)/.exec(String(d.note || ''));
-  if (kosan) parca.push(`koşan: ${kosan[1].trim()}`);
+  if (kosan) {
+    parca.push(`koşan: ${kosan[1].trim()}`);
+  }
   const faz = String(d.note || '').match(/faz=(\w+)/g);
-  if (faz && faz.length) parca.push(`geçiş: ${faz.map((f) => f.slice(4)).join('+')}`);
+  if (faz && faz.length) {
+    parca.push(`geçiş: ${faz.map((f) => f.slice(4)).join('+')}`);
+  }
   return parca.length ? ` · ${parca.join(' · ')}` : '';
 }
 
 /** Sunucu listesi JVM hucresi: "calisan/toplam" + olculemeyen varsa "? N". */
 function jvmSayimMetni(h: { jvms: number; jvmsRunning: number; jvmsUnmeasured?: number }): string {
-  if (!h.jvms) return '—';
+  if (!h.jvms) {
+    return '—';
+  }
   const u = sayiMi(h.jvmsUnmeasured) ? h.jvmsUnmeasured : 0;
   return `${h.jvmsRunning}/${h.jvms}${u > 0 ? ` · ? ${u}` : ''}`;
 }
@@ -473,7 +515,7 @@ function autoStartOnayMetni(
   host: string,
   j: { gen: number; name: string; source?: string; yalnizEnvanter?: boolean } & CalismaKaniti,
   ac: boolean,
-  sema = false,
+  sema = false
 ): string {
   const uyari = jvmCalismaBilinir(j)
     ? ''
@@ -501,29 +543,37 @@ function autoStartDugmesi(
     domainKapali?: boolean;
     gen?: number;
   },
-  h: { schemaUnknown?: boolean; fresh?: boolean } | null | undefined,
+  h: { schemaUnknown?: boolean; fresh?: boolean } | null | undefined
 ): { goster: boolean; neden: string } {
   // YALNIZ ENVANTERDE (2026-11-14): taramada JVM'i yok (MWAppsInventory satiri); sunucu 400 doner.
-  if (j.yalnizEnvanter === true || j.source === 'envanter')
+  if (j.yalnizEnvanter === true || j.source === 'envanter') {
     return {
       goster: false,
-      neden: "yalnız envanterde — taramada JVM'i yok, auto-start değiştirilemez",
+      neden: "yalnız envanterde — taramada JVM'i yok, auto-start değiştirilemez"
     };
-  if (String(j.source || 'cli') === 'cli' && String(j.cfgSrc || '').toUpperCase() === 'UNAVAILABLE')
+  }
+  if (
+    String(j.source || 'cli') === 'cli' &&
+    String(j.cfgSrc || '').toUpperCase() === 'UNAVAILABLE'
+  ) {
     return {
       goster: false,
-      neden: "tanım kaynağında yok (ps'te tanımsız süreç) — auto-start değiştirilemez",
+      neden: "tanım kaynağında yok (ps'te tanımsız süreç) — auto-start değiştirilemez"
     };
+  }
   // DOMAIN KAPALI (2026-11-15): taramada host controller çalışmıyordu; sunucu 400 döner (iş açılmaz).
-  if (j.domainKapali === true)
+  if (j.domainKapali === true) {
     return {
       goster: false,
-      neden: `JBoss ${j.gen ?? ''} domain kapalı (taramada host controller çalışmıyordu) — auto-start canlı okunamaz; iş açılmaz. Domain sonradan açıldıysa önce sunucuyu yeniden tarayın`,
+      neden: `JBoss ${j.gen ?? ''} domain kapalı (taramada host controller çalışmıyordu) — auto-start canlı okunamaz; iş açılmaz. Domain sonradan açıldıysa önce sunucuyu yeniden tarayın`
     };
-  if (h?.schemaUnknown === true)
+  }
+  if (h?.schemaUnknown === true) {
     return { goster: false, neden: 'Server Hub şeması okunamadı — eylemler kapalı' };
-  if (h?.fresh === false)
+  }
+  if (h?.fresh === false) {
     return { goster: false, neden: 'tarama bayat ya da son yükleme dışlandı — eylemler kapalı' };
+  }
   return { goster: true, neden: '' };
 }
 
@@ -535,35 +585,39 @@ function ipKullanan(usedBy: string): {
   aciklama: string;
 } {
   const u = String(usedBy || '').toLowerCase();
-  if (u === 'none')
+  if (u === 'none') {
     return {
       etiket: 'BOŞTA',
       renk: SEV.warning.color,
       kalin: true,
-      aciklama: 'hiçbir vhost/soket kullanmıyor',
+      aciklama: 'hiçbir vhost/soket kullanmıyor'
     };
-  if (u === 'unverified')
+  }
+  if (u === 'unverified') {
     return {
       etiket: 'DOĞRULANAMADI',
       renk: SEV.info.color,
       kalin: true,
       aciklama:
-        'Kullanım doğrulanamadı: web sunucusu ölçülemedi ya da soketler görünmüyor. Boşta SAYILMAZ.',
+        'Kullanım doğrulanamadı: web sunucusu ölçülemedi ya da soketler görünmüyor. Boşta SAYILMAZ.'
     };
-  if (u === 'wildcard')
+  }
+  if (u === 'wildcard') {
     return {
       etiket: 'joker dinleyici (*)',
       renk: 'var(--text-primary)',
       kalin: false,
-      aciklama: '',
+      aciklama: ''
     };
-  if (u === 'other')
+  }
+  if (u === 'other') {
     return { etiket: 'web dışı soket', renk: 'var(--text-primary)', kalin: false, aciklama: '' };
+  }
   return {
     etiket: String(usedBy || '').toUpperCase(),
     renk: 'var(--text-primary)',
     kalin: false,
-    aciklama: '',
+    aciklama: ''
   };
 }
 
@@ -582,7 +636,9 @@ const ALT_SINIR_ACIKLAMA =
 
 /** Log kaniti satirinin sayi kismi. Okunamayan dosya "7g 0" ya da "7g -1" diye BASILMAZ. */
 function logKanitMetni(l: { read: boolean; req7d: number | null; sampled: boolean }): string {
-  if (!logOlculdu(l)) return ' · OKUNAMADI — bu dosya kanıt sayılmaz';
+  if (!logOlculdu(l)) {
+    return ' · OKUNAMADI — bu dosya kanıt sayılmaz';
+  }
   return ` · 7g ${l.req7d}${l.sampled ? ' (alt sınır: kuyruk 7 günü kapsamadı ya da trafiğin bir kısmı bu logda yok)' : ''}`;
 }
 
@@ -612,13 +668,13 @@ const TRAFIK_SEBEP_ETIKET: Record<string, string> = {
   VHOST_INVENTORY_PARTIAL: 'vhost envanteri kısmi (yapılandırma tam çözülemedi)',
   LOCATION_LOG: "log okundu ama proxy'li bir location başka loga yazıyor (ya da logu kapalı)",
   INCLUDE_UNRESOLVED: 'log okundu ama server bloğundaki bir include açılamadı',
-  CONDITIONAL_LOG: 'log okundu ama koşullu (yalnız koşulu tutan istekler yazılıyor)',
+  CONDITIONAL_LOG: 'log okundu ama koşullu (yalnız koşulu tutan istekler yazılıyor)'
 };
 const TRAFIK_DURUM_ETIKET: Record<string, string> = {
   ACTIVE: 'istek var',
   NO_RECENT_TRAFFIC: '7 gündür istek yok (log okundu)',
   UNVERIFIED: 'doğrulanamadı — sayı kanıt değil',
-  UNREADABLE: 'ölçülemedi',
+  UNREADABLE: 'ölçülemedi'
 };
 function vhostTrafikAciklamasi(v: {
   trafficState?: string | null;
@@ -628,19 +684,33 @@ function vhostTrafikAciklamasi(v: {
   const ts = String(v.trafficState || '').toUpperCase();
   const rs = String(v.trafficReason || '').toUpperCase();
   const parca: string[] = [];
-  if (ts) parca.push(TRAFIK_DURUM_ETIKET[ts] || ts);
-  if (rs && rs !== 'OK') parca.push(`sebep: ${TRAFIK_SEBEP_ETIKET[rs] || rs}`);
-  if (v.sampled) parca.push(ALT_SINIR_ACIKLAMA);
+  if (ts) {
+    parca.push(TRAFIK_DURUM_ETIKET[ts] || ts);
+  }
+  if (rs && rs !== 'OK') {
+    parca.push(`sebep: ${TRAFIK_SEBEP_ETIKET[rs] || rs}`);
+  }
+  if (v.sampled) {
+    parca.push(ALT_SINIR_ACIKLAMA);
+  }
   return parca.join(' · ');
 }
 
 /** Init script durumu. UNREADABLE (bakilamadi) "yok" DEGILDIR. */
 function initDurumu(status: string): { etiket: string; renk: string } {
   const s = String(status || '').toUpperCase();
-  if (s === 'OK') return { etiket: 'referansla aynı', renk: SEV.ok.color };
-  if (s === 'DIFF') return { etiket: 'FARKLI', renk: SEV.warning.color };
-  if (s === 'MISSING') return { etiket: 'yok', renk: 'var(--status-neutral)' };
-  if (s === 'UNREADABLE') return { etiket: 'okunamadı (ölçülemedi)', renk: SEV.info.color };
+  if (s === 'OK') {
+    return { etiket: 'referansla aynı', renk: SEV.ok.color };
+  }
+  if (s === 'DIFF') {
+    return { etiket: 'FARKLI', renk: SEV.warning.color };
+  }
+  if (s === 'MISSING') {
+    return { etiket: 'yok', renk: 'var(--status-neutral)' };
+  }
+  if (s === 'UNREADABLE') {
+    return { etiket: 'okunamadı (ölçülemedi)', renk: SEV.info.color };
+  }
   return { etiket: `bilinmiyor (${s || '—'})`, renk: SEV.info.color };
 }
 
@@ -748,7 +818,7 @@ const KOD_ETIKET: Record<string, string> = {
   SCAN_COST: "tarama 10 sn'den fazla CPU harcadı",
   // Sunucu retire (2026-11-28): makinenin kendisi kapatilip silinebilir; tek kosul olculemediyse uretilmez.
   SUNUCU_RETIRE_ADAYI:
-    "sunucuda yalnız JBoss 7 / IHS var; tüm JVM'ler kapalı ve tüm vhost'lar 7 gündür istek almıyor — sunucu retire edilebilir",
+    "sunucuda yalnız JBoss 7 / IHS var; tüm JVM'ler kapalı ve tüm vhost'lar 7 gündür istek almıyor — sunucu retire edilebilir"
 };
 
 /** Kodun yalniz okunur adi (kodlar kapaliyken); etiketsiz kod oldugu gibi. */
@@ -777,18 +847,20 @@ const AUTOSTART_SEBEP_ETIKET: Record<string, string> = {
   'cli-okunamadi': 'CLI cevap vermedi',
   'envanterde-yok': 'envanterde alan boş',
   'envanter-celiskili': 'envanter çelişkili',
-  'tanimsiz-surec': "JVM tanımda yok (ps'te tanımsız süreç)",
+  'tanimsiz-surec': "JVM tanımda yok (ps'te tanımsız süreç)"
 };
 
 /** autoUnknownBy kirilimi; etiketi olmayan (yeni) anahtar DUSURULMEZ, ham adiyla yazilir. */
 function autoBilinmiyorKirilimi(by: Record<string, number> | null | undefined): string {
-  if (!by || typeof by !== 'object') return '';
+  if (!by || typeof by !== 'object') {
+    return '';
+  }
   const bilinen = Object.keys(AUTOSTART_SEBEP_ETIKET);
   const sira = [
     ...bilinen,
     ...Object.keys(by)
       .filter((k) => !bilinen.includes(k))
-      .sort((a, b) => a.localeCompare(b)),
+      .sort((a, b) => a.localeCompare(b))
   ];
   return sira
     .filter((k) => sayiMi(by[k]) && by[k] > 0)
@@ -817,14 +889,16 @@ function yukleyiciOzeti(result: unknown): { satirlar: string[]; sorun: boolean }
     hosts_not_attempted?: number;
     excluded?: { host?: string; issue?: string }[];
   };
-  if (!sayiMi(o.hosts_total) && !sayiMi(o.hosts_written) && !sayiMi(o.hosts_excluded))
+  if (!sayiMi(o.hosts_total) && !sayiMi(o.hosts_written) && !sayiMi(o.hosts_excluded)) {
     return {
       satirlar: ['Yükleyici sonucu okunamadı — kaç sunucunun veritabanına yazıldığı bilinmiyor.'],
-      sorun: true,
+      sorun: true
     };
+  }
   const satirlar: string[] = [];
-  if (sayiMi(o.hosts_written) && sayiMi(o.hosts_total))
+  if (sayiMi(o.hosts_written) && sayiMi(o.hosts_total)) {
     satirlar.push(`${o.hosts_written}/${o.hosts_total} sunucu yazıldı`);
+  }
   const ex = sayiMi(o.hosts_excluded) ? o.hosts_excluded : 0;
   const na = sayiMi(o.hosts_not_attempted) ? o.hosts_not_attempted : 0;
   if (ex > 0) {
@@ -834,17 +908,20 @@ function yukleyiciOzeti(result: unknown): { satirlar: string[]; sorun: boolean }
       .map((x) => `${x.host || '?'}: ${x.issue || '?'}`)
       .join(', ');
     satirlar.push(
-      `${ex} sunucu yazılamadı (${sebep || 'sebep bildirilmedi'}${liste.length > 5 ? ` +${liste.length - 5}` : ''}) — bu sunucularda önceki tarama gösterilir`,
+      `${ex} sunucu yazılamadı (${sebep || 'sebep bildirilmedi'}${liste.length > 5 ? ` +${liste.length - 5}` : ''}) — bu sunucularda önceki tarama gösterilir`
     );
   }
-  if (na > 0)
+  if (na > 0) {
     satirlar.push(`${na} sunucu denenmedi (NOT_ATTEMPTED — yükleyici veritabanı hatasında durdu)`);
+  }
   return { satirlar, sorun: ex > 0 || na > 0 };
 }
 
 /** EK-2 kirmizi bant metni; bayat degilse null. */
 function bayatFiloMetni(sf: ShStaleFleet | undefined): string | null {
-  if (!sf) return null;
+  if (!sf) {
+    return null;
+  }
   return sayiMi(sf.ageDays)
     ? `Son başarılı yükleme ${sf.ageDays} gün önce — eylemler kapalı`
     : 'Son başarılı yükleme zamanı bilinmiyor — eylemler kapalı';
@@ -858,14 +935,16 @@ function bayatFiloMetni(sf: ShStaleFleet | undefined): string | null {
  */
 function TaramadanDusenBandi({ td }: { td: TaramadanDusen | null | undefined }) {
   const [acik, setAcik] = useState(false);
-  if (!td || !td.sayi) return null;
+  if (!td || !td.sayi) {
+    return null;
+  }
   return (
     <div
       className="rounded-xl border px-4 py-2 text-[12px]"
       style={{
         borderColor: 'var(--border)',
         background: 'var(--bg-elevated)',
-        color: 'var(--text-secondary)',
+        color: 'var(--text-secondary)'
       }}
     >
       <button
@@ -901,12 +980,14 @@ function TaramadanDusenBandi({ td }: { td: TaramadanDusen | null | undefined }) 
 
 /** Cift satir (2026-11-14): DB'de ayni tarama satiri iki kez vardi; ekran tek satir gosterir ama bunu SOYLER. */
 function CiftSatirBandi({
-  c,
+  c
 }: {
   c: { toplam: number; tablolar: Record<string, number> } | null | undefined;
 }) {
   const ciftVar = c != null && c.toplam > 0;
-  if (!ciftVar) return null;
+  if (!ciftVar) {
+    return null;
+  }
   const ayrinti = Object.entries(c.tablolar || {})
     .map(([t, n]) => `${t.replace(/^Server_Hub_/, '')} ${n}`)
     .join(', ');
@@ -916,7 +997,7 @@ function CiftSatirBandi({
       style={{
         borderColor: 'var(--border)',
         background: 'var(--bg-elevated)',
-        color: 'var(--text-secondary)',
+        color: 'var(--text-secondary)'
       }}
       title="Aynı sunucu, aynı gün ve aynı anahtar için veritabanında birden fazla satır var; en son yüklenen kullanıldı. Kalıcı temizlik: Server Hub README 'Çift satır'."
     >
@@ -930,7 +1011,9 @@ function CiftSatirBandi({
 
 function BayatFiloBandi({ sf }: { sf: ShStaleFleet | undefined }) {
   const metin = bayatFiloMetni(sf);
-  if (!metin) return null;
+  if (!metin) {
+    return null;
+  }
   return (
     <div
       role="alert"
@@ -938,7 +1021,7 @@ function BayatFiloBandi({ sf }: { sf: ShStaleFleet | undefined }) {
       style={{
         borderColor: 'var(--status-danger)',
         background: 'var(--status-danger-bg)',
-        color: 'var(--status-danger)',
+        color: 'var(--status-danger)'
       }}
       title="Tarama verisi bayat: düzeltme eylemleri sunucuda kapatıldı (bayat kanıtla satır yorumlanmaz, JVM emekliye ayrılmaz). Açılış hazırlığı bu sunucular için 'bilinmiyor' der."
     >
@@ -957,7 +1040,9 @@ function BayatFiloBandi({ sf }: { sf: ShStaleFleet | undefined }) {
  * tarayicidan" denmez (bilinmiyor), sebep sema okunamamasidir.
  */
 function geriAlmaMetni(rb: ShRollback | null | undefined): string | null {
-  if (!rb || rb.allowed !== false) return null;
+  if (!rb || rb.allowed !== false) {
+    return null;
+  }
   const ayrinti =
     (rb.message || '').trim() ||
     (rb.schemaUnknown === true
@@ -978,7 +1063,9 @@ function semaBilinmiyorMetni(su: boolean | null | undefined): string | null {
 }
 function SemaBandi({ su }: { su: boolean | null | undefined }) {
   const metin = semaBilinmiyorMetni(su);
-  if (!metin) return null;
+  if (!metin) {
+    return null;
+  }
   return (
     <div
       role="alert"
@@ -986,7 +1073,7 @@ function SemaBandi({ su }: { su: boolean | null | undefined }) {
       style={{
         borderColor: 'var(--status-danger)',
         background: 'var(--status-danger-bg)',
-        color: 'var(--status-danger)',
+        color: 'var(--status-danger)'
       }}
       title={SEMA_ACIKLAMA}
     >
@@ -1001,18 +1088,22 @@ function SemaBandi({ su }: { su: boolean | null | undefined }) {
  * cfg_ports dahil) BAGIMSIZ olarak engeller; aciklama engeli "portu bilinmeyen" ile daraltmaz.
  */
 function hedefKesikRozeti(
-  kesik: boolean | null | undefined,
+  kesik: boolean | null | undefined
 ): { metin: string; aciklama: string } | null {
-  if (kesik !== true) return null;
+  if (kesik !== true) {
+    return null;
+  }
   return {
     metin: 'hedef listesi kesik',
     aciklama:
-      "Proxy hedef listesi yükleyicide kesildi (~): kesilen kısımda hangi sunucu:port olduğu bilinmiyor. Kesilen kısımdaki hedef bilinmediği için katmandaki durmuş JVM'lere (port bilgisinden bağımsız) retire önerilmez.",
+      "Proxy hedef listesi yükleyicide kesildi (~): kesilen kısımda hangi sunucu:port olduğu bilinmiyor. Kesilen kısımdaki hedef bilinmediği için katmandaki durmuş JVM'lere (port bilgisinden bağımsız) retire önerilmez."
   };
 }
 function HedefKesikRozeti({ kesik }: { kesik: boolean | null | undefined }) {
   const r = hedefKesikRozeti(kesik);
-  if (!r) return null;
+  if (!r) {
+    return null;
+  }
   return (
     <span
       className="mt-0.5 inline-flex px-1.5 py-0.5 rounded-full border font-sans text-[9px] font-semibold whitespace-nowrap"
@@ -1030,18 +1121,22 @@ function HedefKesikRozeti({ kesik }: { kesik: boolean | null | undefined }) {
  * bulunamadi: hedef bilinmez. "Proxy yok" DEGIL; kesik liste de degil (liste tam, hedef yok).
  */
 function dinamikProxyRozeti(
-  dinamik: boolean | null | undefined,
+  dinamik: boolean | null | undefined
 ): { metin: string; aciklama: string } | null {
-  if (dinamik !== true) return null;
+  if (dinamik !== true) {
+    return null;
+  }
   return {
     metin: 'dinamik proxy',
     aciklama:
-      "Bu vhost'un trafiği conf'ta hedef kaydı bırakmayan bir mekanizmayla (RewriteRule [P], JkMount, Include, mod_proxy_cluster, fastcgi/uwsgi/grpc_pass) taşınıyor ya da vhost conf'u okunamadığı / bloğu bulunamadığı için hedefleri görülmedi (~DYNAMIC). Hedef bilinmediği için trafiği varsa ya da ölçülemediyse katmandaki durmuş JVM'lere (port bilgisinden bağımsız) retire önerilmez.",
+      "Bu vhost'un trafiği conf'ta hedef kaydı bırakmayan bir mekanizmayla (RewriteRule [P], JkMount, Include, mod_proxy_cluster, fastcgi/uwsgi/grpc_pass) taşınıyor ya da vhost conf'u okunamadığı / bloğu bulunamadığı için hedefleri görülmedi (~DYNAMIC). Hedef bilinmediği için trafiği varsa ya da ölçülemediyse katmandaki durmuş JVM'lere (port bilgisinden bağımsız) retire önerilmez."
   };
 }
 function DinamikProxyRozeti({ dinamik }: { dinamik: boolean | null | undefined }) {
   const r = dinamikProxyRozeti(dinamik);
-  if (!r) return null;
+  if (!r) {
+    return null;
+  }
   return (
     <span
       className="mt-0.5 inline-flex px-1.5 py-0.5 rounded-full border font-sans text-[9px] font-semibold whitespace-nowrap"
@@ -1062,7 +1157,7 @@ function DinamikProxyRozeti({ dinamik }: { dinamik: boolean | null | undefined }
 const ATF_TUR: Record<string, string> = {
   PORT: "port hiçbir JVM'e ait değil",
   HEDEF: 'hedefi bilinmeyen proxy',
-  EKSIK: 'hedef listesi kesik',
+  EKSIK: 'hedef listesi kesik'
 };
 /** EK-7.5 unattributed[].reason (yalniz HEDEF) -> ekran etiketi; assess metniyle ayni kok neden. */
 const ATF_NEDEN: Record<string, string> = {
@@ -1070,7 +1165,7 @@ const ATF_NEDEN: Record<string, string> = {
   DINAMIK: 'dinamik proxy — hedef kaydı yok',
   JVMSIZ: 'hedef sunucuda JVM ya da bu portu dinleyen ölçülmüş vhost yok',
   TARANMAMIS: 'hedef sunucu taranmamış',
-  CONF_OKUNAMADI: "vhost conf'u okunamadı — hedefleri görülmedi",
+  CONF_OKUNAMADI: "vhost conf'u okunamadı — hedefleri görülmedi"
 };
 /** TRAFFIC_UNATTRIBUTED ekindeki tek kayit: nereden -> nereye · tur (neden) · trafik. */
 function atfedilemeyenSatiri(x: ShUnattributed): string {
@@ -1091,7 +1186,9 @@ function atfedilemeyenSatiri(x: ShUnattributed): string {
 /** Bulgunun ayrinti paneli: atfedilemeyen proxy kayitlari (kind + target). */
 function AtfedilemeyenTrafik({ f }: { f: ShFinding }) {
   const liste = Array.isArray(f.unattributed) ? f.unattributed : [];
-  if (!liste.length) return null;
+  if (!liste.length) {
+    return null;
+  }
   return (
     <details className="mt-1">
       <summary
@@ -1118,12 +1215,14 @@ function AtfedilemeyenTrafik({ f }: { f: ShFinding }) {
 /** SUNUCU_RETIRE_ADAYI (2026-11-28): sunucu panelinde ölçülmüş kanıt ve elle doğrulanacak kontroller. */
 export function SunucuRetireKanit({ f }: { f: ShFinding }) {
   const k = f.sunucuRetire;
-  if (!k) return null;
+  if (!k) {
+    return null;
+  }
   const ozet = [
     k.urunler.join(' + '),
     k.jvmSayisi ? `${k.jvmSayisi} kapalı JVM` : '',
     k.vhostSayisi ? `${k.vhostSayisi} boş vhost` : '',
-    k.hcToplam24h > 0 ? `LB sağlık kontrolü 24 saatte ${k.hcToplam24h}` : '',
+    k.hcToplam24h > 0 ? `LB sağlık kontrolü 24 saatte ${k.hcToplam24h}` : ''
   ]
     .filter(Boolean)
     .join(' · ');
@@ -1148,7 +1247,9 @@ export function SunucuRetireKanit({ f }: { f: ShFinding }) {
 
 function GeriAlmaBandi({ rb }: { rb: ShRollback | null | undefined }) {
   const metin = geriAlmaMetni(rb);
-  if (!metin) return null;
+  if (!metin) {
+    return null;
+  }
   return (
     <div
       role="note"
@@ -1156,7 +1257,7 @@ function GeriAlmaBandi({ rb }: { rb: ShRollback | null | undefined }) {
       style={{
         borderColor: 'var(--status-warning)',
         background: 'var(--status-warning-bg)',
-        color: 'var(--text-secondary)',
+        color: 'var(--text-secondary)'
       }}
       title={metin}
     >
@@ -1174,7 +1275,7 @@ function Bar({
   total,
   color = 'var(--accent)',
   restColor,
-  title,
+  title
 }: {
   value: number;
   total: number;
@@ -1204,7 +1305,7 @@ function Kpi({
   title,
   children,
   tone,
-  onClick,
+  onClick
 }: {
   title: string;
   children: React.ReactNode;
@@ -1216,7 +1317,7 @@ function Kpi({
       className={`rounded-xl border p-4 ${onClick ? 'cursor-pointer hover:shadow-sm' : ''}`}
       style={{
         borderColor: tone && tone !== 'ok' ? SEV[tone].color : 'var(--border-subtle)',
-        background: 'var(--bg-surface)',
+        background: 'var(--bg-surface)'
       }}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
@@ -1254,7 +1355,7 @@ function KapsamaSatiri({
   tar,
   eksikHosts,
   birim = 'sunucu',
-  envBilinmiyor = false,
+  envBilinmiyor = false
 }: {
   ad: string;
   env: number;
@@ -1266,7 +1367,7 @@ function KapsamaSatiri({
 }) {
   // "SUTUN YOK" ILE "ENVANTERDE YOK" AYRI: ikisini 0 diye gostermek, envanterde hic
   // kayit olmadigi izlenimi verir ve kapsama yuzdesi uydurma olur.
-  if (envBilinmiyor)
+  if (envBilinmiyor) {
     return (
       <tr className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
         <td className="px-2.5 py-1.5 font-semibold">{ad}</td>
@@ -1289,6 +1390,7 @@ function KapsamaSatiri({
         </td>
       </tr>
     );
+  }
   const p = env > 0 ? Math.round((tar / env) * 100) : 0;
   // RENK OLCUTU KAPSAMA: %100 yesil, %90+ sari, altinda kirmizi. Dusuk kapsama bir
   // "bulgu yok" degil, "bakamadik" demektir.
@@ -1336,7 +1438,9 @@ function KapsamaSatiri({
  * DUZELTMEZ - aradaki fark bilgidir ve gosterilmesi gereken sey tam olarak odur.
  */
 function KapsamaPaneli({ c }: { c: NonNullable<ShOverview['summary']>['scanCoverage'] }) {
-  if (!c) return null;
+  if (!c) {
+    return null;
+  }
   return (
     <div
       className="rounded-xl border overflow-hidden"
@@ -1346,7 +1450,7 @@ function KapsamaPaneli({ c }: { c: NonNullable<ShOverview['summary']>['scanCover
         className="px-3 py-2 text-[12px] font-semibold border-b"
         style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
       >
-        Kapsama — envanterde ne var, tarama neye erişebildi
+        <span>Kapsama — envanterde ne var, tarama neye erişebildi</span>
         <span className="ml-2 font-normal" style={{ color: 'var(--text-muted)' }}>
           aşağıdaki tüm sayılar yalnız <b>taranan</b> sunuculardan hesaplanır
         </span>
@@ -1454,11 +1558,15 @@ function ReadinessTab() {
   const [busy, setBusy] = useState(false);
 
   const calistir = async () => {
-    if (!metin.trim()) return;
+    if (!metin.trim()) {
+      return;
+    }
     setBusy(true);
     try {
       const cevap = await serverHubApi.rebootReadiness(metin);
-      if (!cevap.ok) toast.error(cevap.message || 'Rapor alınamadı.');
+      if (!cevap.ok) {
+        toast.error(cevap.message || 'Rapor alınamadı.');
+      }
       setR(cevap.ok ? cevap : null);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -1471,20 +1579,20 @@ function ReadinessTab() {
     blocked: {
       label: 'AÇILMAZ',
       color: SEV.danger.color,
-      aciklama: 'yeniden başlatınca servis gelmez',
+      aciklama: 'yeniden başlatınca servis gelmez'
     },
     unknown: {
       label: 'BİLİNMİYOR',
       color: SEV.warning.color,
-      aciklama: 'ölçülemedi — "sorun yok" demek değil',
+      aciklama: 'ölçülemedi — "sorun yok" demek değil'
     },
     risk: { label: 'DİKKAT', color: SEV.info.color, aciklama: 'açılır ama sürpriz var' },
     ok: { label: 'HAZIR', color: SEV.ok.color, aciklama: 'bilinen engel yok' },
     notScanned: {
       label: 'TARANMADI',
       color: 'var(--status-neutral)',
-      aciklama: 'bu sunucu taramada yok',
-    },
+      aciklama: 'bu sunucu taramada yok'
+    }
   };
   const s = r?.summary;
 
@@ -1576,12 +1684,12 @@ function ReadinessTab() {
                           ? SEV.danger.color
                           : t.tip === 'unknown'
                             ? SEV.warning.color
-                            : SEV.info.color,
+                            : SEV.info.color
                     }}
                   >
                     ●
                   </span>{' '}
-                  {hazirlikSebebi(t)} — <b>{t.hostCount}</b> sunucu
+                  {hazirlikSebebi(t)} — <b>{t.hostCount}</b> <span>sunucu</span>
                   <span className="ml-1 font-mono" style={{ color: 'var(--text-muted)' }}>
                     {t.hosts.slice(0, 8).join(', ')}
                     {t.hostCount > 8 ? ` +${t.hostCount - 8}` : ''}
@@ -1638,17 +1746,19 @@ function ReadinessTab() {
 
 /** Admin'in degistirdigi seviye sayisi / ayarlar okunamadi (Kurallar & Limitler). */
 function SeviyeAyarBandi({
-  ayar,
+  ayar
 }: {
   ayar?: { okunamadi: boolean; seviyeDegisen: number } | null;
 }) {
-  if (!ayar || (!ayar.okunamadi && !ayar.seviyeDegisen)) return null;
+  if (!ayar || (!ayar.okunamadi && !ayar.seviyeDegisen)) {
+    return null;
+  }
   return (
     <div
       className="text-[12px] rounded-lg border px-3 py-2"
       style={{
         borderColor: ayar.okunamadi ? 'var(--status-warning)' : 'var(--border-subtle)',
-        color: ayar.okunamadi ? 'var(--status-warning-text)' : 'var(--text-secondary)',
+        color: ayar.okunamadi ? 'var(--status-warning-text)' : 'var(--text-secondary)'
       }}
     >
       {ayar.okunamadi
@@ -1662,13 +1772,15 @@ function SeviyeAyarBandi({
 function SeviyeDegistiIsareti({
   d,
   ortam,
-  prod,
+  prod
 }: {
   d?: ShSeverity;
   ortam?: boolean;
   prod?: ShSeverity;
 }) {
-  if (!d) return null;
+  if (!d) {
+    return null;
+  }
   // NON-PROD TAVANI (2026-11-15): Non-Production sunucuda kritik bulgu uyari sayilir; gizlenmez, isaretlenir.
   // prod: prod'daki etkin seviye (Admin degisikligi dahil); eski rapor satirinda yoksa varsayilan.
   if (ortam) {
@@ -1704,7 +1816,7 @@ function SevPill({ s, n }: { s: ShSeverity; n?: number }) {
       style={{
         color: s === 'warning' ? 'var(--status-warning-text)' : t.color,
         background: t.bg,
-        borderColor: t.color,
+        borderColor: t.color
       }}
     >
       <I className="w-3 h-3" />
@@ -1840,7 +1952,7 @@ export default function ServerHubPage() {
               { id: 'kurallar', label: 'Kurallar & Limitler' },
               { id: 'topluautostart', label: 'Toplu Auto-Start' },
               { id: 'toplurestart', label: 'Toplu Restart' },
-              { id: 'eartemizlik', label: 'EAR Temizliği' },
+              { id: 'eartemizlik', label: 'EAR Temizliği' }
             ] as const
           )
             .filter(
@@ -1848,7 +1960,7 @@ export default function ServerHubPage() {
                 (t.id !== 'topluautostart' || topluAutoStartGorur) &&
                 (t.id !== 'toplurestart' || topluRestartGorur) &&
                 (t.id !== 'eartemizlik' || earTemizlikGorur) &&
-                (t.id !== 'kopyadurumu' || kopyaDurumuGorur),
+                (t.id !== 'kopyadurumu' || kopyaDurumuGorur)
             )
             .map((t) => (
               <button
@@ -1857,7 +1969,7 @@ export default function ServerHubPage() {
                 className={`px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
                 style={{
                   background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 {t.label}
@@ -1935,7 +2047,7 @@ function sunucuKolonlari(
   olcumMetni: string,
   mesgul: boolean,
   onTara: (host: string) => void,
-  onAyrinti: (host: string) => void,
+  onAyrinti: (host: string) => void
 ): EarKolon<ShHostRowV3>[] {
   const soluk: React.CSSProperties = { color: 'var(--text-muted)' };
   const sayi = (
@@ -1943,7 +2055,7 @@ function sunucuKolonlari(
     baslik: string,
     aciklama: string,
     f: (h: ShHostRowV3) => number | null,
-    varsayilan = false,
+    varsayilan = false
   ): EarKolon<ShHostRowV3> => ({
     anahtar,
     baslik,
@@ -1955,7 +2067,7 @@ function sunucuKolonlari(
     hucre: (h) => {
       const v = f(h);
       return <span className="tabular-nums">{v == null ? '—' : v || '—'}</span>;
-    },
+    }
   });
   return [
     {
@@ -1965,7 +2077,7 @@ function sunucuKolonlari(
       suzgec: 'metin',
       sirala: true,
       deger: (h) => h.host,
-      hucre: (h) => <span className="font-mono font-semibold">{h.host}</span>,
+      hucre: (h) => <span className="font-mono font-semibold">{h.host}</span>
     },
     {
       anahtar: 'ortam',
@@ -1974,7 +2086,7 @@ function sunucuKolonlari(
       suzgec: 'secim',
       sirala: true,
       deger: (h) => h.env || null,
-      hucre: (h) => <span style={soluk}>{h.env || h.envGroup || '—'}</span>,
+      hucre: (h) => <span style={soluk}>{h.env || h.envGroup || '—'}</span>
     },
     {
       anahtar: 'durum',
@@ -1985,7 +2097,7 @@ function sunucuKolonlari(
         { deger: 'danger', etiket: 'kritik' },
         { deger: 'warning', etiket: 'uyarı' },
         { deger: 'info', etiket: 'bilgi' },
-        { deger: 'ok', etiket: 'sorun yok' },
+        { deger: 'ok', etiket: 'sorun yok' }
       ],
       deger: (h) => h.status,
       hucre: (h) => (
@@ -1993,7 +2105,7 @@ function sunucuKolonlari(
           s={h.status}
           n={h.status === 'ok' ? undefined : h.counts.danger + h.counts.warning + h.counts.info}
         />
-      ),
+      )
     },
     sayi('kritik', 'Kritik', 'Kritik bulgu sayısı.', (h) => h.counts.danger),
     sayi('uyari', 'Uyarı', 'Uyarı sayısı.', (h) => h.counts.warning),
@@ -2008,7 +2120,7 @@ function sunucuKolonlari(
         <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>
           {h.products.join(' · ') || '—'}
         </span>
-      ),
+      )
     },
     {
       anahtar: 'jvm',
@@ -2028,13 +2140,13 @@ function sunucuKolonlari(
         >
           {jvmSayimMetni(h)}
         </span>
-      ),
+      )
     },
     sayi(
       'olculemeyen',
       'Ölçülemeyen JVM',
       'Çalışma durumu ölçülemeyen JVM (hidepid / ps körlüğü).',
-      (h) => (sayiMi(h.jvmsUnmeasured) ? (h.jvmsUnmeasured as number) : null),
+      (h) => (sayiMi(h.jvmsUnmeasured) ? (h.jvmsUnmeasured as number) : null)
     ),
     sayi('vhost', 'vhost', 'Web sunucusu vhost sayısı.', (h) => h.vhosts, true),
     sayi('bostaIp', 'Boşta IP', 'Hiçbir şeyin dinlemediği ikincil IP.', (h) => h.unusedIps, true),
@@ -2052,7 +2164,7 @@ function sunucuKolonlari(
         >
           {h.topFinding || <span style={{ color: SEV.ok.color }}>temiz</span>}
         </div>
-      ),
+      )
     },
     {
       anahtar: 'tarama',
@@ -2066,7 +2178,7 @@ function sunucuKolonlari(
           {h.scanDate ? fmtDate(h.scanDate) : '—'}
           {h.cpuS != null ? ` · ${h.cpuS.toFixed(1)}s cpu` : ''}
         </span>
-      ),
+      )
     },
     {
       anahtar: 'taze',
@@ -2080,7 +2192,7 @@ function sunucuKolonlari(
           <span style={{ color: 'var(--status-warning-text)' }}>bayat</span>
         ) : (
           'taze'
-        ),
+        )
     },
     {
       anahtar: 'seviyeSira',
@@ -2090,7 +2202,7 @@ function sunucuKolonlari(
       sirala: true,
       varsayilan: false,
       deger: (h) => sevSirasi[h.status],
-      hucre: (h) => sevSirasi[h.status],
+      hucre: (h) => sevSirasi[h.status]
     },
     {
       anahtar: 'islem',
@@ -2124,8 +2236,8 @@ function sunucuKolonlari(
             <BoltIcon className="w-3.5 h-3.5" /> Şimdi tara
           </button>
         </span>
-      ),
-    },
+      )
+    }
   ];
 }
 /** Hazır görünümler (kişisel olanlar tarayıcıda). */
@@ -2133,42 +2245,42 @@ const SUNUCU_GORUNUMLERI: EarGorunum[] = [
   {
     ad: 'Kritik sunucular',
     aciklama: 'En az bir kritik bulgusu olan sunucular.',
-    f: [{ k: 'durum', op: 'in', v: ['danger'] }],
+    f: [{ k: 'durum', op: 'in', v: ['danger'] }]
   },
   {
     ad: 'Prod kritik',
     aciklama: 'Production ortamında kritik bulgusu olan sunucular.',
     f: [
       { k: 'durum', op: 'in', v: ['danger'] },
-      { k: 'ortam', op: 'in', v: ['PROD'] },
-    ],
+      { k: 'ortam', op: 'in', v: ['PROD'] }
+    ]
   },
   {
     ad: 'Bayat tarama',
     aciklama: 'Taraması bayat ya da son yüklemede dışarıda kalan sunucular.',
     f: [{ k: 'taze', op: 'hayir' }],
-    kolonlar: ['host', 'ortam', 'durum', 'tarama', 'taze', 'islem'],
+    kolonlar: ['host', 'ortam', 'durum', 'tarama', 'taze', 'islem']
   },
   {
     ad: 'Ölçülemeyen JVM',
     aciklama: 'Çalışma durumu ölçülemeyen JVM’i olan sunucular.',
-    f: [{ k: 'olculemeyen', op: 'min', v: 1 }],
+    f: [{ k: 'olculemeyen', op: 'min', v: 1 }]
   },
   {
     ad: 'Boşta IP',
     aciklama: 'Kullanılmayan ikincil IP’si olan sunucular.',
-    f: [{ k: 'bostaIp', op: 'min', v: 1 }],
+    f: [{ k: 'bostaIp', op: 'min', v: 1 }]
   },
   {
     ad: 'En çok bulgu',
     aciklama: 'Önem sırasına, sonra kritik sayısına göre.',
     f: [],
-    s: 'kritik:desc',
-  },
+    s: 'kritik:desc'
+  }
 ];
 
 function HostsTab({
-  onGoFindings,
+  onGoFindings
 }: {
   onGoFindings: (f: { area?: string; code?: string; product?: string; envGroup?: string }) => void;
 }) {
@@ -2180,7 +2292,7 @@ function HostsTab({
   const ortakSunucu = useOrtakGorunumler('server-hub-sunucular', gorunur);
   // Sayfaya donuste son yanit hemen gorunur (logo yok); eskiyse arkada sessizce tazelenir.
   const [data, setData] = useState<ShOverviewV3 | null>(() =>
-    shOnbellek.oku<ShOverviewV3>('overview'),
+    shOnbellek.oku<ShOverviewV3>('overview')
   );
   const [loading, setLoading] = useState(() => !shOnbellek.oku('overview'));
   const [err, setErr] = useState('');
@@ -2206,14 +2318,19 @@ function HostsTab({
   const retireYukle = useCallback(async (fresh = false) => {
     try {
       const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) setRetire(r);
-      else toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      if (r.ok) {
+        setRetire(r);
+      } else {
+        toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   }, []);
   useAsyncEffect(async () => {
-    if (gorunur && panelAcildi && !retire) await retireYukle();
+    if (gorunur && panelAcildi && !retire) {
+      await retireYukle();
+    }
   }, [gorunur, panelAcildi, retire, retireYukle]);
   const load = useCallback(async (fresh = false) => {
     setLoading(true);
@@ -2223,7 +2340,9 @@ function HostsTab({
         setData(r as ShOverviewV3);
         shOnbellek.yaz('overview', r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -2231,27 +2350,33 @@ function HostsTab({
     }
   }, []);
   useAsyncEffect(async () => {
-    if (gorunur && shOnbellek.yas('overview') > shOnbellek.TAZE_MS) await load();
+    if (gorunur && shOnbellek.yas('overview') > shOnbellek.TAZE_MS) {
+      await load();
+    }
   }, [gorunur, load]);
 
   function trackJob(
     title: string,
     r: { jobId: number | null; awxServerId: number },
-    onDone?: (status: string, result: unknown) => void,
+    onDone?: (status: string, result: unknown) => void
   ) {
-    if (r.jobId == null) return;
+    if (r.jobId == null) {
+      return;
+    }
     let done = false;
     addJob({
       title,
       fetchStatus: async () => {
         const s = await serverHubApi.jobStatus(r.awxServerId, r.jobId as number);
-        if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+        if (!s.ok) {
+          throw new Error(s.message || 'Durum okunamadı.');
+        }
         if (TERMINAL.has(s.status) && !done) {
           done = true;
           onDone?.(s.status, s.result);
         }
         return { status: s.status, output: s.output || '', result: s.result };
-      },
+      }
     });
   }
 
@@ -2273,9 +2398,11 @@ function HostsTab({
           // NOT_ATTEMPTED yukleyicinin durdugunu gosterir. Sonuc yoksa "bilinmiyor" denir.
           const oz = yukleyiciOzeti(result);
           setYukleme({ baslik: `${baslik}: ${status}`, ...oz });
-          if (oz.sorun) toast.warning(`${baslik}: ${oz.satirlar.join(' · ')}`);
+          if (oz.sorun) {
+            toast.warning(`${baslik}: ${oz.satirlar.join(' · ')}`);
+          }
           void load(true);
-        },
+        }
       );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -2286,7 +2413,9 @@ function HostsTab({
 
   const products = useMemo(() => {
     const s = new Set<string>();
-    for (const h of data?.hosts || []) h.products.forEach((p) => s.add(p));
+    for (const h of data?.hosts || []) {
+      h.products.forEach((p) => s.add(p));
+    }
     return [...s].sort((a, b) => a.localeCompare(b));
   }, [data]);
   // Yazarken kutu takilmaz: suzme ertelenmis degerle (React 19), cizim siniri suzgec degisince 300'e doner.
@@ -2298,14 +2427,16 @@ function HostsTab({
         (h.hostClass || 'genel') === cls &&
         (sev === 'all' || h.status === sev) &&
         (product === 'all' || h.products.includes(product)) &&
-        (!needle || h.host.includes(needle) || (h.topFinding || '').toUpperCase().includes(needle)),
+        (!needle || h.host.includes(needle) || (h.topFinding || '').toUpperCase().includes(needle))
     );
   }, [data, qErtelenmis, sev, product, cls]);
   // Satirdaki "Simdi tara" KARARLI bir setter'la istek birakir (kolonlar her cizimde yeniden kurulmasin:
   // EarTablo suzulen kumeyi bildirir, kararsiz kolonlar dongu yapardi); taramayi effect baslatir.
   const [taraIstegi, setTaraIstegi] = useState<string | null>(null);
   useAsyncEffect(async () => {
-    if (!taraIstegi) return;
+    if (!taraIstegi) {
+      return;
+    }
     setTaraIstegi(null);
     await scanNow([taraIstegi]);
   }, [taraIstegi]);
@@ -2315,31 +2446,36 @@ function HostsTab({
   const mesgul = busy != null;
   const kolonlar = useMemo(
     () => sunucuKolonlari(olcumSebebi(sema), mesgul, setTaraIstegi, setOpenHost),
-    [sema, mesgul],
+    [sema, mesgul]
   );
   const clsCounts = useMemo(() => {
     const all = data?.hosts || [];
     return {
       genel: all.filter((h) => (h.hostClass || 'genel') === 'genel').length,
-      ozel: all.filter((h) => h.hostClass === 'ozel').length,
+      ozel: all.filter((h) => h.hostClass === 'ozel').length
     };
   }, [data]);
 
-  if (loading && !data) return <LoadingLogo compact />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo compact />;
+  }
+  if (err) {
     return (
       <div
         className="text-sm rounded-xl px-3 py-2 border"
         style={{
           color: 'var(--status-danger)',
           background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)',
+          borderColor: 'var(--status-danger)'
         }}
       >
         {err}
       </div>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
   const s = data.summary;
   // Kart basliklarinin olculemeyen sebebi (liste kolonu ayni bayraktan, sunucuKolonlari'na verilir).
   const olcumMetni = olcumSebebi(sema);
@@ -2372,7 +2508,7 @@ function HostsTab({
           style={{
             borderColor: yukleme.sorun ? 'var(--status-warning)' : 'var(--border-subtle)',
             background: yukleme.sorun ? 'var(--status-warning-bg)' : 'var(--bg-surface)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-secondary)'
           }}
         >
           <div className="min-w-0 flex-1">
@@ -2398,7 +2534,7 @@ function HostsTab({
           style={{
             borderColor: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-secondary)'
           }}
         >
           {data.message}
@@ -2432,7 +2568,7 @@ function HostsTab({
                   { value: s.hosts.ok, color: SEV.ok.color, title: 'sorun yok' },
                   { value: s.hosts.info, color: SEV.info.color, title: 'bilgi' },
                   { value: s.hosts.warning, color: SEV.warning.color, title: 'uyarı' },
-                  { value: s.hosts.danger, color: SEV.danger.color, title: 'kritik' },
+                  { value: s.hosts.danger, color: SEV.danger.color, title: 'kritik' }
                 ]}
               />
             </Kpi>
@@ -2452,8 +2588,8 @@ function HostsTab({
                     color: 'var(--status-neutral)',
                     // NE BILINMIYOR (kullanici, 2026-09-28): tek kelime dort apayri durumu
                     // ortuyordu. "Bilinmiyor" hicbirinde "KAPALI" demek DEGILDIR.
-                    title: `bilinmiyor${autoBilinmiyorKirilimi(s.jvm.autoUnknownBy) ? ` — ${autoBilinmiyorKirilimi(s.jvm.autoUnknownBy)}` : ''}`,
-                  },
+                    title: `bilinmiyor${autoBilinmiyorKirilimi(s.jvm.autoUnknownBy) ? ` — ${autoBilinmiyorKirilimi(s.jvm.autoUnknownBy)}` : ''}`
+                  }
                 ]}
               />
               <div
@@ -2496,10 +2632,10 @@ function HostsTab({
                         {
                           value: s.jvm.unmeasured,
                           color: SEV.warning.color,
-                          title: `bilinmiyor (${olcumSebebi(sema)})`,
-                        },
+                          title: `bilinmiyor (${olcumSebebi(sema)})`
+                        }
                       ]
-                    : []),
+                    : [])
                 ]}
               />
               {/* Kullanici (2026-09-22): "ne gosteriyor anlamadim" -> her sayi acik yazilir */}
@@ -2553,18 +2689,18 @@ function HostsTab({
                         {
                           value: s.ips.total - s.ips.unused - s.ips.unverified,
                           color: SEV.ok.color,
-                          title: 'kullanımda',
+                          title: 'kullanımda'
                         },
                         { value: s.ips.unverified, color: SEV.info.color, title: 'doğrulanamadı' },
-                        { value: s.ips.unused, color: SEV.info.color, title: 'boşta' },
+                        { value: s.ips.unused, color: SEV.info.color, title: 'boşta' }
                       ]
                     : [
                         {
                           value: s.ips.total - s.ips.unused,
                           color: SEV.ok.color,
-                          title: 'boşta değil (doğrulanamayan dahil)',
+                          title: 'boşta değil (doğrulanamayan dahil)'
                         },
-                        { value: s.ips.unused, color: SEV.info.color, title: 'boşta' },
+                        { value: s.ips.unused, color: SEV.info.color, title: 'boşta' }
                       ]
                 }
               />
@@ -2636,7 +2772,9 @@ function HostsTab({
               const pi = s.productInit?.[p];
               // Ne web satiri ne JBoss olcumu yoksa kart BASILMAZ: bos bir kart "bu urun
               // yok" izlenimi verir, oysa tarama o urunu hic gormemis olabilir.
-              if (!w && !jc && !pi) return null;
+              if (!w && !jc && !pi) {
+                return null;
+              }
               const ustPay = jb ? (jc?.ok ?? 0) : (w?.syntaxOk ?? 0);
               const ustPayda = jb ? (jc?.hosts ?? 0) : (w?.hosts ?? 0);
               const ustTon: ShSeverity = jb
@@ -2763,7 +2901,7 @@ function HostsTab({
                         color:
                           kapsama.inventory > kapsama.scanned
                             ? 'var(--status-warning)'
-                            : 'var(--text-muted)',
+                            : 'var(--text-muted)'
                       }}
                       title="Envanter (dbo.Inventory) bu ürünü kaç sunucuda gösteriyor, tarama kaçında görebildi. Fark, ürünün yok olduğu anlamına gelmez - tarama yetki ya da yol farkı yüzünden görememiş olabilir."
                     >
@@ -2790,7 +2928,7 @@ function HostsTab({
               style={{
                 borderColor: 'var(--border-subtle)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-secondary)',
+                color: 'var(--text-secondary)'
               }}
             >
               <b>{nf(s.productOverlap.multi)}</b> sunucu birden fazla ürün taşıyor; o sunucular
@@ -2807,7 +2945,7 @@ function HostsTab({
                         `${c.combo
                           .split('+')
                           .map((x) => URUN_ADI[x as UrunKarti] || x)
-                          .join(' + ')} (${nf(c.hosts)})`,
+                          .join(' + ')} (${nf(c.hosts)})`
                     )
                     .join(' · ')}
                   .
@@ -2898,7 +3036,7 @@ function HostsTab({
                                 {p}:{' '}
                                 <b style={{ color: SEV.danger.color }}>{e.web[p].syntaxFail}</b>
                               </span>
-                            ) : null,
+                            ) : null
                           )}
                         </td>
                       </tr>
@@ -2917,7 +3055,7 @@ function HostsTab({
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-elevated)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-secondary)'
           }}
         >
           …EVM* ve …PRV* sunucuları <b>genel envanterden ayrı</b> tutulur: yukarıdaki özet ve ortam
@@ -2941,7 +3079,7 @@ function HostsTab({
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
         </div>
@@ -2953,7 +3091,7 @@ function HostsTab({
               className="px-2.5 py-1 text-[11px] font-medium rounded-md"
               style={{
                 background: sev === k ? 'var(--bg-surface)' : 'transparent',
-                color: sev === k ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: sev === k ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
             >
               {k === 'all' ? 'tümü' : SEV[k].label}
@@ -2969,7 +3107,7 @@ function HostsTab({
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         >
           <option value="all">tüm ürünler</option>
@@ -2983,7 +3121,7 @@ function HostsTab({
           {(
             [
               { id: 'genel', label: 'Genel envanter' },
-              { id: 'ozel', label: '…EVM / …PRV' },
+              { id: 'ozel', label: '…EVM / …PRV' }
             ] as const
           ).map((c) => (
             <button
@@ -2992,7 +3130,7 @@ function HostsTab({
               className="px-2.5 py-1 text-[11px] font-medium rounded-md"
               style={{
                 background: cls === c.id ? 'var(--bg-surface)' : 'transparent',
-                color: cls === c.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: cls === c.id ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
               title={
                 c.id === 'ozel'
@@ -3083,7 +3221,7 @@ function HostModal({
   onClose,
   onScan,
   trackJob,
-  reload,
+  reload
 }: {
   host: string;
   onClose: () => void;
@@ -3091,7 +3229,7 @@ function HostModal({
   trackJob: (
     title: string,
     r: { jobId: number | null; awxServerId: number },
-    onDone?: (status: string, result: unknown) => void,
+    onDone?: (status: string, result: unknown) => void
   ) => void;
   reload: () => void;
 }) {
@@ -3100,7 +3238,7 @@ function HostModal({
   // HIZ (2026-11-14, B3): ayni sunucu penceresi yeniden acilinca son ayrinti HEMEN gorunur (modul duzeyi
   // onbellek); her acilista arkada tazelenir (sunucu onbellegi sicakken ucuz).
   const [d, setD] = useState<ShHostDetailV3 | null>(() =>
-    shOnbellek.oku<ShHostDetailV3>(`host:${host}`),
+    shOnbellek.oku<ShHostDetailV3>(`host:${host}`)
   );
   const [err, setErr] = useState('');
   // Onbellekteki ayrinti gosterilirken arka plan tazelemesi duserse sessiz kalinmaz (inceleme 2026-11-14).
@@ -3112,7 +3250,7 @@ function HostModal({
   // hemen gorunur, TAZE_MS'den eskiyse arkada tazelenir.
   const retireAnahtar = `retire:${host}`;
   const [retire, setRetire] = useState<ShRetireSonuc | null>(() =>
-    shOnbellek.oku<ShRetireSonuc>(retireAnahtar),
+    shOnbellek.oku<ShRetireSonuc>(retireAnahtar)
   );
   const retireYukle = useCallback(
     async (fresh = false) => {
@@ -3126,11 +3264,12 @@ function HostModal({
         /* panel "Etiketler yukleniyor" der; pencerenin oteki sekmeleri etkilenmez */
       }
     },
-    [host],
+    [host]
   );
   useAsyncEffect(async () => {
-    if (tab === 'ozet' && (!retire || shOnbellek.yas(retireAnahtar) > shOnbellek.TAZE_MS))
+    if (tab === 'ozet' && (!retire || shOnbellek.yas(retireAnahtar) > shOnbellek.TAZE_MS)) {
       await retireYukle();
+    }
   }, [tab, retire, retireYukle, retireAnahtar]);
   const [fix, setFix] = useState<{
     f: ShFinding;
@@ -3142,7 +3281,9 @@ function HostModal({
   // Duzelt katmani: ESC arka plan tiklamasiyla AYNI kurala uyar (plan / uygulama surerken
   // kapatmaz) ve yalniz katmani kapatir; alttaki sunucu penceresi acik kalir.
   useEscIleKapat(!!fix, () => {
-    if (fix && (fix.phase === 'ask' || fix.phase === 'planned')) setFix(null);
+    if (fix && (fix.phase === 'ask' || fix.phase === 'planned')) {
+      setFix(null);
+    }
   });
   // DOMAIN KAPALIYKEN HOST XML ile auto-start KAPAT (2026-11-15; XmlAutoStartKapat.tsx): JVM satiri (1 JVM) ya da
   // JBOSS_DOMAIN_DOWN bulgusu (domain'in durmus + auto-start acik JVM'leri). Once plan, sonra onay.
@@ -3178,15 +3319,18 @@ function HostModal({
   // olculemedi" uyarisini tasir (bkz. autoStartOnayMetni).
   const jvmAutoStart = async (j: ShJvmV3) => {
     const ac = j.autoStart !== 'true';
-    if (asIsleri.has(autoStartAnahtari(host, j.gen, j.name))) return;
+    if (asIsleri.has(autoStartAnahtari(host, j.gen, j.name))) {
+      return;
+    }
     if (
       !(await onayla({
         baslik: 'Auto-start',
         metin: autoStartOnayMetni(host, j, ac, d?.schemaUnknown === true),
-        onayMetni: ac ? 'Auto-start aç' : 'Auto-start kapat',
+        onayMetni: ac ? 'Auto-start aç' : 'Auto-start kapat'
       }))
-    )
+    ) {
       return;
+    }
     await autoStartBaslat({ host, gen: j.gen, jvm: j.name, ac, addJob });
   };
   // BITIS HER ACIK PENCEREYE (inceleme 2026-11-14): eskiden sonuc, isi BASLATAN pencere ornegine bagliydi;
@@ -3195,7 +3339,9 @@ function HostModal({
   useEffect(
     () =>
       autoStartBittiDinle((e: AutoStartBitisi) => {
-        if (e.host !== host) return;
+        if (e.host !== host) {
+          return;
+        }
         const son = e.sonuc;
         if (son.deger) {
           const deger = son.deger;
@@ -3211,12 +3357,12 @@ function HostModal({
                           autoStart: deger,
                           autoStartTarama:
                             x.autoStartTarama ?? (x.autoStart !== deger ? x.autoStart : undefined),
-                          autoStartDogrulama: { jobId: son.jobId ?? 0, at },
+                          autoStartDogrulama: { jobId: son.jobId ?? 0, at }
                         }
-                      : x,
-                  ),
+                      : x
+                  )
                 }
-              : cur,
+              : cur
           );
         }
         // Sunucu ayni dogrulanmis degeri /host'ta (JVM + bulgular) tasir. Taze filo okumasi GEREKMEZ.
@@ -3231,7 +3377,7 @@ function HostModal({
           })
           .catch(() => {});
       }),
-    [host],
+    [host]
   );
   const asSonuclari = useAutoStartSonuclari();
 
@@ -3239,19 +3385,28 @@ function HostModal({
     let alive = true;
     const onceki = shOnbellek.oku<ShHostDetailV3>(`host:${host}`);
     const dustu = (m: string) => {
-      if (!alive) return;
-      if (onceki) setTazeHata(m);
-      else setErr(m);
+      if (!alive) {
+        return;
+      }
+      if (onceki) {
+        setTazeHata(m);
+      } else {
+        setErr(m);
+      }
     };
     serverHubApi
       .host(host)
       .then((r) => {
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setD(r.host);
           setTazeHata('');
           shOnbellek.yaz(`host:${host}`, r.host);
-        } else dustu(r.message || 'Sunucu verisi alınamadı.');
+        } else {
+          dustu(r.message || 'Sunucu verisi alınamadı.');
+        }
       })
       .catch((e) => dustu(e instanceof Error ? e.message : String(e)));
     return () => {
@@ -3260,7 +3415,9 @@ function HostModal({
   }, [host]);
 
   const runFix = async (confirmed: boolean) => {
-    if (!fix) return;
+    if (!fix) {
+      return;
+    }
     setFix({ ...fix, phase: confirmed ? 'applying' : 'planning' });
     try {
       const r = await serverHubApi.fix({
@@ -3268,7 +3425,7 @@ function HostModal({
         code: fix.f.code,
         fix: fix.f.fix!,
         confirmed,
-        reload: fix.reload,
+        reload: fix.reload
       });
       if (!r.ok) {
         toast.error(r.message || 'İş başlatılamadı.');
@@ -3281,11 +3438,11 @@ function HostModal({
         (status, result) => {
           const line = (result as { line?: string } | null)?.line || '';
           const msg = line.split('\t').slice(2).join(' — ') || status;
-          if (!confirmed)
+          if (!confirmed) {
             setFix((cur) =>
-              cur ? { ...cur, phase: 'planned', plan: msg, jobId: r.jobId ?? undefined } : cur,
+              cur ? { ...cur, phase: 'planned', plan: msg, jobId: r.jobId ?? undefined } : cur
             );
-          else {
+          } else {
             if (status === 'successful') {
               toast.success(`Uygulandı: ${msg}`);
               setFix(null);
@@ -3299,10 +3456,10 @@ function HostModal({
               setFix((cur) => (cur ? { ...cur, phase: 'planned', plan: msg } : cur));
             }
           }
-        },
+        }
       );
       toast.success(
-        `${confirmed ? 'Düzeltme' : 'Plan'} işi başladı (#${r.jobId}). Sonuç bu pencerede görünecek.`,
+        `${confirmed ? 'Düzeltme' : 'Plan'} işi başladı (#${r.jobId}). Sonuç bu pencerede görünecek.`
       );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -3316,7 +3473,7 @@ function HostModal({
     { id: 'jvm', label: d ? `JVM · ${jvmSayisiMetni(d.jvms).replace(/ JVM/, '')}` : 'JVM' },
     { id: 'web', label: `Web / vhost${d ? ` · ${d.vhosts.length}` : ''}` },
     { id: 'init', label: `Init${d ? ` · ${d.init.length}` : ''}` },
-    { id: 'ip', label: `IP${d ? ` · ${d.ips.length}` : ''}` },
+    { id: 'ip', label: `IP${d ? ` · ${d.ips.length}` : ''}` }
   ] as const;
 
   return (
@@ -3350,7 +3507,7 @@ function HostModal({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           {err}
@@ -3382,7 +3539,7 @@ function HostModal({
                 className="px-3 py-1.5 text-xs font-medium rounded-md"
                 style={{
                   background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 {t.label}
@@ -3406,7 +3563,7 @@ function HostModal({
                 style={{
                   borderColor: SEV.ok.color,
                   background: SEV.ok.bg,
-                  color: 'var(--text-secondary)',
+                  color: 'var(--text-secondary)'
                 }}
               >
                 <b style={{ color: SEV.ok.color }}>Sorun yok.</b> Reboot için engel görünmüyor.
@@ -3423,7 +3580,7 @@ function HostModal({
                       style={{
                         borderColor: 'var(--border-subtle)',
                         background: 'var(--bg-surface)',
-                        boxShadow: `inset 3px 0 0 ${t.color}`,
+                        boxShadow: `inset 3px 0 0 ${t.color}`
                       }}
                     >
                       <I className="w-4 h-4 shrink-0 mt-0.5" style={{ color: t.color }} />
@@ -3458,7 +3615,9 @@ function HostModal({
                         !xmlKapatSunucuEngeli(d) &&
                         (() => {
                           const ad = xmlKapatAdaylari(d.jvms, f.gen);
-                          if (!ad.length) return null;
+                          if (!ad.length) {
+                            return null;
+                          }
                           return (
                             <button
                               onClick={() => setXmlKapat({ gen: Number(f.gen), jvms: ad })}
@@ -3468,7 +3627,7 @@ function HostModal({
                                 whiteSpace: 'normal',
                                 height: 'auto',
                                 paddingTop: 4,
-                                paddingBottom: 4,
+                                paddingBottom: 4
                               }}
                               data-testid="xml-kapat-domain"
                               title={`Domain kapalı: ${ad.join(', ')} — auto-start host XML'de false yapılır (önce plan)`}
@@ -3503,7 +3662,7 @@ function HostModal({
                       'Portlar',
                       'Web katmanı',
                       '24 sa',
-                      '7 gün',
+                      '7 gün'
                     ].map((h) => (
                       <th
                         key={h}
@@ -3539,12 +3698,12 @@ function HostModal({
                           <span
                             style={{
                               color: jvmDurumu(j, d.schemaUnknown === true).renk,
-                              fontWeight: 600,
+                              fontWeight: 600
                             }}
                             title={
                               [
                                 jvmDurumu(j, d.schemaUnknown === true).aciklama,
-                                j.runningSrc ? `kaynak: ${j.runningSrc}` : '',
+                                j.runningSrc ? `kaynak: ${j.runningSrc}` : ''
                               ]
                                 .filter(Boolean)
                                 .join(' · ') || undefined
@@ -3562,7 +3721,7 @@ function HostModal({
                                   : j.autoStart === 'false'
                                     ? SEV.warning.color
                                     : 'var(--status-neutral)',
-                              fontWeight: 600,
+                              fontWeight: 600
                             }}
                             title={
                               j.autoStartDogrulama
@@ -3592,8 +3751,9 @@ function HostModal({
                               !son ||
                               son.tur !== 'fail' ||
                               asIsleri.has(autoStartAnahtari(host, j.gen, j.name))
-                            )
+                            ) {
                               return null;
+                            }
                             return (
                               <span
                                 className="ml-1 text-[10px]"
@@ -3760,7 +3920,7 @@ function HostModal({
                           : w.syntax === 'FAIL'
                             ? SEV.danger.color
                             : 'var(--text-muted)',
-                      fontWeight: 600,
+                      fontWeight: 600
                     }}
                   >
                     syntax {w.syntax}
@@ -3790,7 +3950,7 @@ function HostModal({
                         '24 sa',
                         '7 gün',
                         'hc 24 sa',
-                        'Log',
+                        'Log'
                       ].map((h) => (
                         <th
                           key={h}
@@ -4024,12 +4184,10 @@ function HostModal({
       )}
       {/* ── Duzelt: once PLAN, sonra onay ── */}
       {fix && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu, klavyede ESC.
-          role="presentation"
-          onClick={() => (fix.phase === 'ask' || fix.phase === 'planned' ? setFix(null) : null)}
+          onKapat={() => (fix.phase === 'ask' || fix.phase === 'planned' ? setFix(null) : null)}
         >
           <div
             className="w-full max-w-lg rounded-2xl border p-5 space-y-3"
@@ -4037,7 +4195,6 @@ function HostModal({
             role="dialog"
             aria-modal="true"
             aria-label={`Düzelt — ${fix.f.fix!.action}`}
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-2">
               <WrenchScrewdriverIcon
@@ -4107,7 +4264,7 @@ function HostModal({
                 style={{
                   borderColor: 'var(--status-info)',
                   background: 'var(--status-info-bg)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 <b>Plan:</b> {fix.plan}
@@ -4139,7 +4296,7 @@ function HostModal({
                   style={{
                     ...smBtn(true),
                     background: 'var(--status-danger)',
-                    borderColor: 'var(--status-danger)',
+                    borderColor: 'var(--status-danger)'
                   }}
                 >
                   Onayla ve uygula
@@ -4147,7 +4304,7 @@ function HostModal({
               )}
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
     </Modal>
   );
@@ -4168,7 +4325,9 @@ function HostModal({
  * yokluğudur — "7 gündür istek yok" iddiasının dayanağı sayılamaz.
  */
 function LogKanit({ f }: { f: ShFinding }) {
-  if (!f.logs || !f.logs.length) return null;
+  if (!f.logs || !f.logs.length) {
+    return null;
+  }
   // OLCULDU = okundu VE sayi >= 0 (v3: -1 degismezi). Sunucu read=true dese bile -1/null kanit degil.
   const okunan = f.logs.filter((l) => logOlculdu(l));
   const okunamayan = f.logs.filter((l) => !logOlculdu(l));
@@ -4213,7 +4372,7 @@ const AREA_TR: Record<string, string> = {
   scan: 'Tarama',
   ear: 'Uygulama (EAR)',
   capraz: 'Çapraz kontrol',
-  sunucu: 'Sunucu',
+  sunucu: 'Sunucu'
 };
 // ── BULGULAR TABLOSU (2026-11-07): EarTablo kolonlari ve hazir gorunumler ─────────────────────────
 // TOPLU ISLEM YOK: Islem kolonu her satirda TEK (host, jvm) auto-start duzeltmesi ister (ayri onay).
@@ -4222,7 +4381,7 @@ const autoStartFix = (f: ShFindingRow) =>
 function bulguKolonlari(
   autoStartDuzelt: (f: { host: string; fix?: ShFix | null }) => void,
   asBusy: ReadonlyMap<string, AutoStartIsDurumu>,
-  kodGoster = true,
+  kodGoster = true
 ): EarKolon<ShFindingRow>[] {
   const soluk: React.CSSProperties = { color: 'var(--text-muted)' };
   return [
@@ -4233,7 +4392,7 @@ function bulguKolonlari(
       suzgec: 'metin',
       sirala: true,
       deger: (f) => f.host,
-      hucre: (f) => <span className="font-mono font-semibold">{f.host}</span>,
+      hucre: (f) => <span className="font-mono font-semibold">{f.host}</span>
     },
     {
       anahtar: 'ortam',
@@ -4246,7 +4405,7 @@ function bulguKolonlari(
         <span className="text-[11px]" style={soluk}>
           {f.env || f.envGroup || '—'}
         </span>
-      ),
+      )
     },
     {
       anahtar: 'onem',
@@ -4257,7 +4416,7 @@ function bulguKolonlari(
         { deger: 'danger', etiket: 'kritik' },
         { deger: 'warning', etiket: 'uyarı' },
         { deger: 'info', etiket: 'bilgi' },
-        { deger: 'ok', etiket: 'sorun yok' },
+        { deger: 'ok', etiket: 'sorun yok' }
       ],
       deger: (f) => f.severity,
       hucre: (f) => (
@@ -4273,7 +4432,7 @@ function bulguKolonlari(
             </div>
           )}
         </>
-      ),
+      )
     },
     {
       anahtar: 'alan',
@@ -4282,7 +4441,7 @@ function bulguKolonlari(
       suzgec: 'secim',
       secenekler: Object.entries(AREA_TR).map(([deger, etiket]) => ({ deger, etiket })),
       deger: (f) => f.area,
-      hucre: (f) => AREA_TR[f.area] || f.area,
+      hucre: (f) => AREA_TR[f.area] || f.area
     },
     {
       anahtar: 'kod',
@@ -4294,7 +4453,7 @@ function bulguKolonlari(
       suzgec: 'secim',
       sirala: true,
       deger: (f) => (kodGoster ? f.code : kodAdi(f.code)),
-      hucre: (f) => <KodHucresi kod={f.code} soluk={soluk} />,
+      hucre: (f) => <KodHucresi kod={f.code} soluk={soluk} />
     },
     {
       anahtar: 'bulgu',
@@ -4306,7 +4465,7 @@ function bulguKolonlari(
         <div className="max-w-[40rem] truncate" title={f.text}>
           {f.text}
         </div>
-      ),
+      )
     },
     {
       anahtar: 'urunler',
@@ -4318,7 +4477,7 @@ function bulguKolonlari(
         <span className="text-[11px]" style={soluk}>
           {f.products.join(' · ')}
         </span>
-      ),
+      )
     },
     {
       anahtar: 'sinif',
@@ -4328,10 +4487,10 @@ function bulguKolonlari(
       varsayilan: false,
       secenekler: [
         { deger: 'genel', etiket: 'genel envanter' },
-        { deger: 'ozel', etiket: '…EVM / …PRV' },
+        { deger: 'ozel', etiket: '…EVM / …PRV' }
       ],
       deger: (f) => f.hostClass || 'genel',
-      hucre: (f) => ((f.hostClass || 'genel') === 'ozel' ? '…EVM / …PRV' : 'genel'),
+      hucre: (f) => ((f.hostClass || 'genel') === 'ozel' ? '…EVM / …PRV' : 'genel')
     },
     {
       anahtar: 'tarama',
@@ -4341,7 +4500,7 @@ function bulguKolonlari(
       sirala: true,
       varsayilan: false,
       deger: (f) => f.scanDate || null,
-      hucre: (f) => f.scanDate || '—',
+      hucre: (f) => f.scanDate || '—'
     },
     {
       anahtar: 'islem',
@@ -4350,7 +4509,7 @@ function bulguKolonlari(
       suzgec: 'bit',
       deger: (f) => autoStartFix(f),
       hucre: (f) => {
-        if (f.autoStartDogrulama)
+        if (f.autoStartDogrulama) {
           return (
             <span
               style={soluk}
@@ -4360,7 +4519,10 @@ function bulguKolonlari(
               ✓ iş #{f.autoStartDogrulama.jobId} · tarama bekleniyor
             </span>
           );
-        if (!autoStartFix(f) || !f.fix) return <span style={soluk}>—</span>;
+        }
+        if (!autoStartFix(f) || !f.fix) {
+          return <span style={soluk}>—</span>;
+        }
         const k = `${f.host}|${f.fix.gen}|${f.fix.jvm}`;
         const ac = f.fix.action === 'jboss_autostart_on';
         const is = asBusy.get(k);
@@ -4384,8 +4546,8 @@ function bulguKolonlari(
             {is ? isMetni(is) : ac ? 'Auto-start AÇ' : 'Auto-start KAPAT'}
           </button>
         );
-      },
-    },
+      }
+    }
   ];
 }
 /** Hazır görünümler (kişisel olanlar tarayıcıda; görünüm tablonun süzgeci olur). */
@@ -4393,42 +4555,42 @@ const BULGU_GORUNUMLERI: EarGorunum[] = [
   {
     ad: 'Kritikler',
     aciklama: 'Yalnız kritik bulgular.',
-    f: [{ k: 'onem', op: 'in', v: ['danger'] }],
+    f: [{ k: 'onem', op: 'in', v: ['danger'] }]
   },
   {
     ad: 'Prod kritikler',
     aciklama: 'Production ortamındaki kritik bulgular.',
     f: [
       { k: 'onem', op: 'in', v: ['danger'] },
-      { k: 'ortam', op: 'in', v: ['PROD'] },
-    ],
+      { k: 'ortam', op: 'in', v: ['PROD'] }
+    ]
   },
   {
     ad: 'Auto-start uyumsuz',
     aciklama: 'Çalışıyor + auto-start kapalı ya da kapalı + auto-start açık.',
-    f: [{ k: 'kod', op: 'in', v: ['REBOOT_RISK', 'STOPPED_AUTOSTART_ON'] }],
+    f: [{ k: 'kod', op: 'in', v: ['REBOOT_RISK', 'STOPPED_AUTOSTART_ON'] }]
   },
   {
     ad: 'Çapraz kontrol',
     aciklama: 'Kopyalar, ortamlar, OpenShift ve Retirement kaydı.',
-    f: [{ k: 'alan', op: 'in', v: ['capraz'] }],
+    f: [{ k: 'alan', op: 'in', v: ['capraz'] }]
   },
   {
     ad: 'Retire adayı ve Retirement çelişkisi',
     aciklama: 'Kapalı + trafiksiz JVM’ler ve Retirement kaydıyla çelişenler.',
-    f: [{ k: 'kod', op: 'in', v: ['RETIRE_CANDIDATE', 'RETIRE_KAYDI_CELISKI'] }],
+    f: [{ k: 'kod', op: 'in', v: ['RETIRE_CANDIDATE', 'RETIRE_KAYDI_CELISKI'] }]
   },
   {
     ad: 'Retire edilebilir sunucular (JBoss 7 / IHS)',
     aciklama:
       'Makinenin kendisi kapatılıp silinebilir: yalnız JBoss 7 / IHS, tüm JVM’ler kapalı, tüm vhost’lar 7 gündür boş.',
-    f: [{ k: 'kod', op: 'in', v: ['SUNUCU_RETIRE_ADAYI'] }],
+    f: [{ k: 'kod', op: 'in', v: ['SUNUCU_RETIRE_ADAYI'] }]
   },
   {
     ad: 'Satırdan düzeltilebilir',
     aciklama: 'Auto-start düzeltmesi satırdan yapılabilen bulgular.',
-    f: [{ k: 'islem', op: 'evet' }],
-  },
+    f: [{ k: 'islem', op: 'evet' }]
+  }
 ];
 /**
  * Kodlar kapalıyken (varsayılan, 2026-11-11) Kod kolonunun değeri okunur addır (kodAdi): hazır görünümün kod
@@ -4438,14 +4600,14 @@ function gorunumKodAdiyla(g: EarGorunum): EarGorunum {
   return {
     ...g,
     f: g.f.map((x) =>
-      x.k === 'kod' && Array.isArray(x.v) ? { ...x, v: x.v.map((k) => kodAdi(String(k))) } : x,
-    ),
+      x.k === 'kod' && Array.isArray(x.v) ? { ...x, v: x.v.map((k) => kodAdi(String(k))) } : x
+    )
   };
 }
 const BULGU_GORUNUMLERI_ADLI = BULGU_GORUNUMLERI.map(gorunumKodAdiyla);
 /** Açılan satırın içeriği ilk kez çizilince haber verir (etiket verisi o zaman iner). */
 function PanelAcildi({ onAcildi, children }: { onAcildi: () => void; children: React.ReactNode }) {
-  useAsyncEffect(async () => {
+  useAsyncEffect(() => {
     onAcildi();
   }, []);
   return <>{children}</>;
@@ -4453,7 +4615,7 @@ function PanelAcildi({ onAcildi, children }: { onAcildi: () => void; children: R
 
 export function FindingsTab({
   initial,
-  onRetirementAc,
+  onRetirementAc
 }: {
   initial?: {
     area?: string;
@@ -4471,7 +4633,7 @@ export function FindingsTab({
   const ortakBulgu = useOrtakGorunumler('server-hub-bulgular', gorunur);
   // Sayfaya / sekmeye donuste son yanit hemen gorunur; eskiyse arkada sessizce tazelenir.
   const [data, setData] = useState<ShFindingsResult | null>(() =>
-    shOnbellek.oku<ShFindingsResult>('findings'),
+    shOnbellek.oku<ShFindingsResult>('findings')
   );
   const [loading, setLoading] = useState(() => !shOnbellek.oku('findings'));
   // Kopya Durumu sekmesinden gecis uygulama adiyla arar (2026-11-14).
@@ -4497,8 +4659,11 @@ export function FindingsTab({
     setRetireYuk(true);
     try {
       const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) setRetire(r);
-      else toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      if (r.ok) {
+        setRetire(r);
+      } else {
+        toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -4507,7 +4672,9 @@ export function FindingsTab({
   }, []);
   const retireGerek = panelAcildi;
   useAsyncEffect(async () => {
-    if (gorunur && retireGerek && !retire) await retireYukle();
+    if (gorunur && retireGerek && !retire) {
+      await retireYukle();
+    }
   }, [gorunur, retireGerek, retire, retireYukle]);
   // SATIR BAZINDA AUTO-START (kullanici, 2026-10-01). Dugme once yalniz sunucu detayinin
   // JVM sekmesindeydi; auto-start sorunlarina BAKILAN yer ise burasi - her bulgu icin
@@ -4522,22 +4689,27 @@ export function FindingsTab({
   const autoStartDuzelt = useCallback(
     async (f: { host: string; fix?: ShFix | null }) => {
       const fix = f.fix;
-      if (!fix || !fix.jvm || fix.gen == null) return;
+      if (!fix || !fix.jvm || fix.gen == null) {
+        return;
+      }
       const ac = fix.action === 'jboss_autostart_on';
-      if (autoStartIsVar(autoStartAnahtari(f.host, fix.gen, fix.jvm))) return;
+      if (autoStartIsVar(autoStartAnahtari(f.host, fix.gen, fix.jvm))) {
+        return;
+      }
       if (
         !(await onayla({
           baslik: 'Auto-start',
           metin:
             `${f.host} üzerinde ${fix.jvm} (JBoss ${fix.gen}) için auto-start ` +
             `${ac ? 'AÇILACAK' : 'KAPATILACAK'}.\n\nYalnız bu JVM etkilenir. Devam edilsin mi?`,
-          onayMetni: ac ? 'Auto-start aç' : 'Auto-start kapat',
+          onayMetni: ac ? 'Auto-start aç' : 'Auto-start kapat'
         }))
-      )
+      ) {
         return;
+      }
       await autoStartBaslat({ host: f.host, gen: fix.gen, jvm: fix.jvm, ac, addJob });
     },
-    [onayla, addJob],
+    [onayla, addJob]
   );
 
   const load = useCallback(async (fresh = false) => {
@@ -4547,7 +4719,9 @@ export function FindingsTab({
       if (r.ok) {
         setData(r);
         shOnbellek.yaz('findings', r);
-      } else toast.error(r.message || 'Bulgular alınamadı.');
+      } else {
+        toast.error(r.message || 'Bulgular alınamadı.');
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -4555,7 +4729,9 @@ export function FindingsTab({
     }
   }, []);
   useAsyncEffect(async () => {
-    if (gorunur && shOnbellek.yas('findings') > shOnbellek.TAZE_MS) await load();
+    if (gorunur && shOnbellek.yas('findings') > shOnbellek.TAZE_MS) {
+      await load();
+    }
   }, [gorunur, load]);
   // Auto-start isi bitince (hangi ekrandan baslatilmis olursa olsun) liste tazelenir: sunucu dogrulanan
   // bulgunun dugmesini kaldirip "is #N ile dogrulandi" isareti tasir. Taze filo okumasi DEGIL (onbellek).
@@ -4563,8 +4739,12 @@ export function FindingsTab({
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
     const birak = autoStartBittiDinle((e) => {
-      if (!e.sonuc.deger) return;
-      if (t) clearTimeout(t);
+      if (!e.sonuc.deger) {
+        return;
+      }
+      if (t) {
+        clearTimeout(t);
+      }
       t = setTimeout(() => {
         t = null;
         void load();
@@ -4572,7 +4752,9 @@ export function FindingsTab({
     });
     return () => {
       birak();
-      if (t) clearTimeout(t);
+      if (t) {
+        clearTimeout(t);
+      }
     };
   }, [load]);
   // useMemo: `|| []` her render'da YENI dizi uretiyordu; asagidaki dort useMemo her seferinde
@@ -4581,13 +4763,13 @@ export function FindingsTab({
   const codes = useMemo(
     () =>
       [...new Set(all.filter((f) => area === 'all' || f.area === area).map((f) => f.code))].sort(
-        (a, b) => a.localeCompare(b),
+        (a, b) => a.localeCompare(b)
       ),
-    [all, area],
+    [all, area]
   );
   const products = useMemo(
     () => [...new Set(all.flatMap((f) => f.products))].sort((a, b) => a.localeCompare(b)),
-    [all],
+    [all]
   );
   // Yazarken kutu takilmaz: suzme ertelenmis degerle.
   const qErtelenmis = useDeferredValue(q);
@@ -4601,28 +4783,30 @@ export function FindingsTab({
         (product === 'all' || f.products.includes(product)) &&
         (envGroup === 'all' || (f.envGroup || 'Bilinmiyor') === envGroup) &&
         (fCls === 'all' || (f.hostClass || 'genel') === fCls) &&
-        (!n || f.host.toLowerCase().includes(n) || f.text.toLowerCase().includes(n)),
+        (!n || f.host.toLowerCase().includes(n) || f.text.toLowerCase().includes(n))
     );
   }, [all, qErtelenmis, area, code, sev, product, envGroup, fCls]);
   // Satir anahtari: bulgunun tum listedeki sirasi (ayni sunucuda ayni kod birden cok kez olabilir).
   const anahtarOf = useMemo(
     () => new Map((data?.findings || []).map((f, i) => [f, `${f.host}|${f.code}|${i}`])),
-    [data],
+    [data]
   );
   const kolonlar = useMemo(
     () => bulguKolonlari(autoStartDuzelt, asBusy, kodGoster),
-    [autoStartDuzelt, asBusy, kodGoster],
+    [autoStartDuzelt, asBusy, kodGoster]
   );
   const byCode = useMemo(() => {
     const m = new Map<string, number>();
-    for (const f of rows) m.set(f.code, (m.get(f.code) || 0) + 1);
+    for (const f of rows) {
+      m.set(f.code, (m.get(f.code) || 0) + 1);
+    }
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [rows]);
   // Rehber sayaci kod suzgeci HARIC: bir kod secildikten sonra rehber yine listedeki tum turleri gosterir.
   const kodSayaci = useMemo(() => {
     const m = new Map<string, number>();
     const n = qErtelenmis.trim().toLowerCase();
-    for (const f of all)
+    for (const f of all) {
       if (
         (area === 'all' || f.area === area) &&
         (sev === 'all' || f.severity === sev) &&
@@ -4630,15 +4814,17 @@ export function FindingsTab({
         (envGroup === 'all' || (f.envGroup || 'Bilinmiyor') === envGroup) &&
         (fCls === 'all' || (f.hostClass || 'genel') === fCls) &&
         (!n || f.host.toLowerCase().includes(n) || f.text.toLowerCase().includes(n))
-      )
+      ) {
         m.set(f.code, (m.get(f.code) || 0) + 1);
+      }
+    }
     return m;
   }, [all, qErtelenmis, area, sev, product, envGroup, fCls]);
   const sel = 'h-8 px-2 text-xs border rounded-lg';
   const selStyle: React.CSSProperties = {
     borderColor: 'var(--border)',
     background: 'var(--bg-surface)',
-    color: 'var(--text-primary)',
+    color: 'var(--text-primary)'
   };
   return (
     <div className="space-y-3">
@@ -4752,7 +4938,7 @@ export function FindingsTab({
                 checked={kodGoster}
                 onChange={(e) => setKodGoster(e.target.checked)}
               />
-              Kodları göster
+              <span>Kodları göster</span>
             </label>
             <button
               type="button"
@@ -4785,7 +4971,7 @@ export function FindingsTab({
                 style={{
                   borderColor: code === c ? 'var(--accent)' : 'var(--border-subtle)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--text-secondary)'
                 }}
               >
                 {kodGoster ? c : kodAdi(c)} <b className="tabular-nums">{fmtNumber(n)}</b>
@@ -4854,12 +5040,13 @@ export function FindingsTab({
 /** Bulgu tablosundaki kod hucresi: kodlar kapaliyken yalniz okunur ad (2026-11-11). */
 function KodHucresi({ kod, soluk }: { kod: string; soluk: React.CSSProperties }) {
   const goster = useKodGorunur();
-  if (!goster)
+  if (!goster) {
     return (
       <span className="text-[12px]" title={kod}>
         {KOD_ETIKET[kod] || kod}
       </span>
     );
+  }
   return (
     <span className="font-mono text-[11px]" title={kodEtiketi(kod)}>
       {kod}

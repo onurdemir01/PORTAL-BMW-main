@@ -11,7 +11,7 @@
 const {
   bayraklariNormallestir,
   icIceSinirsizNiceleyici,
-  davranisDenetle,
+  davranisDenetle
 } = require('./maske-deseni.cjs');
 
 const RULES = [
@@ -33,7 +33,7 @@ const RULES = [
   {
     name: 'AUTH_HDR',
     re: /Authorization:[ \t]*(?:[a-z]+[ \t]+)?[^\s,;]+/gi,
-    tag: 'Authorization: [REDACTED]',
+    tag: 'Authorization: [REDACTED]'
   },
   // Passwords in JSON/query-string patterns
   { name: 'PASSWORD', re: /("password"\s*:\s*)"[^"]*"/gi, tag: '$1"[REDACTED]"' },
@@ -44,11 +44,11 @@ const RULES = [
   {
     name: 'PHONE_TR',
     re: /(\+90|0)[\s-]?(5\d{2})[\s\-]?(\d{3})[\s\-]?(\d{2})[\s\-]?(\d{2})\b/g,
-    tag: '[PHONE]',
+    tag: '[PHONE]'
   },
   // Generic phone-like (10+ consecutive digits not already matched by TCKN rule)
   // Intentionally placed AFTER TCKN to avoid double-masking
-  { name: 'PHONE_GEN', re: /(?<!\d)\d{10,12}(?!\d)/g, tag: '[PHONE]' },
+  { name: 'PHONE_GEN', re: /(?<!\d)\d{10,12}(?!\d)/g, tag: '[PHONE]' }
 ];
 
 // ── DB'den yuklenen kural seti (cache) ────────────────────────────────────────
@@ -65,11 +65,13 @@ let _reddedilen = [];
 function compileRule(row) {
   const flags = bayraklariNormallestir(row.flags || 'g');
   const yapisal = icIceSinirsizNiceleyici(row.pattern);
-  if (yapisal) return { red: { name: row.name, sebep: yapisal } };
+  if (yapisal) {
+    return { red: { name: row.name, sebep: yapisal } };
+  }
   try {
     return {
       kural: { name: row.name, re: new RegExp(row.pattern, flags), tag: row.replacement },
-      flags,
+      flags
     };
   } catch (e) {
     return { red: { name: row.name, sebep: `derlenemedi: ${e.message}` } };
@@ -92,22 +94,28 @@ async function sinirliParalel(ogeler, esZaman, fn) {
 async function reloadMaskRules() {
   const db = require('../db/index.cjs');
   const { rows } = await db.query(
-    `SELECT name, pattern, flags, replacement, sort_order FROM logx_mask_rules WHERE enabled = 1 ORDER BY sort_order, id`,
+    `SELECT name, pattern, flags, replacement, sort_order FROM logx_mask_rules WHERE enabled = 1 ORDER BY sort_order, id`
   );
   const reddedilen = [];
   const adaylar = [];
   for (const row of rows) {
     const c = compileRule(row);
-    if (c.red) reddedilen.push(c.red);
-    else adaylar.push({ row, ...c });
+    if (c.red) {
+      reddedilen.push(c.red);
+    } else {
+      adaylar.push({ row, ...c });
+    }
   }
   const sinamalar = await sinirliParalel(adaylar, 4, (a) =>
-    davranisDenetle(a.row.pattern, a.flags),
+    davranisDenetle(a.row.pattern, a.flags)
   );
   const compiled = [];
   adaylar.forEach((a, i) => {
-    if (sinamalar[i].ok) compiled.push(a.kural);
-    else reddedilen.push({ name: a.row.name, sebep: sinamalar[i].sebep });
+    if (sinamalar[i].ok) {
+      compiled.push(a.kural);
+    } else {
+      reddedilen.push({ name: a.row.name, sebep: sinamalar[i].sebep });
+    }
   });
   for (const r of reddedilen) {
     console.warn(`[Masker] kural UYGULANMIYOR (${r.name}):`, r.sebep);
@@ -141,7 +149,9 @@ function activeRules() {
  * @returns {{ masked: string, counts: Record<string, number> }}
  */
 function maskString(input) {
-  if (typeof input !== 'string') return { masked: String(input), counts: {} };
+  if (typeof input !== 'string') {
+    return { masked: String(input), counts: {} };
+  }
 
   let text = input;
   const counts = {};
@@ -163,7 +173,9 @@ function maskString(input) {
  * @returns {{ maskedLines: string[], totalMasked: number, countsByRule: Record<string, number> }}
  */
 function maskLines(lines) {
-  if (!Array.isArray(lines)) return { maskedLines: [], totalMasked: 0, countsByRule: {} };
+  if (!Array.isArray(lines)) {
+    return { maskedLines: [], totalMasked: 0, countsByRule: {} };
+  }
 
   const maskedLines = [];
   const countsByRule = {};
@@ -188,5 +200,5 @@ module.exports = {
   reloadMaskRules,
   reddedilenKurallar,
   // Yalniz test: sabit (DB'siz) kurallar seed ile birebir ayni olmali (MD9).
-  _SABIT_KURALLAR: RULES,
+  _SABIT_KURALLAR: RULES
 };

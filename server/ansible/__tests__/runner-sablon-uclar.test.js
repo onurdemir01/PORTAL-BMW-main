@@ -20,9 +20,9 @@ const SORULAR = [
     type: 'multiplechoice',
     required: true,
     default: 'qa',
-    choices: 'qa\nprod',
+    choices: 'qa\nprod'
   },
-  { variable: 'gizli_alan', question_name: 'Gizli', type: 'text', required: false, default: 'x' },
+  { variable: 'gizli_alan', question_name: 'Gizli', type: 'text', required: false, default: 'x' }
 ];
 const sablon = (id, ek = {}) => ({
   id,
@@ -43,20 +43,20 @@ const sablon = (id, ek = {}) => ({
     project: { name: 'proj1' },
     credentials: [
       { name: 'ssh-key', kind: 'ssh' },
-      { name: 'vault', credential_type_name: 'Vault' },
+      { name: 'vault', credential_type_name: 'Vault' }
     ],
     recent_jobs: [
       { id: 9, status: 'successful', finished: '2026-11-19T10:00:00Z' },
-      { id: 8, status: 'failed' },
-    ],
+      { id: 8, status: 'failed' }
+    ]
   },
-  ...ek,
+  ...ek
 });
 const SABLONLAR = {
   41: sablon(41),
   42: sablon(42, { survey_enabled: false }),
   43: sablon(43),
-  45: sablon(45),
+  45: sablon(45)
 };
 const awx = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -66,12 +66,18 @@ const awx = http.createServer((req, res) => {
   };
   let m;
   if ((m = /^\/api\/v2\/job_templates\/(\d+)\/survey_spec\/$/.exec(u.pathname))) {
-    if (m[1] === '43') return json(404, { detail: 'Not found' });
-    if (m[1] === '45') return json(500, { detail: 'survey ic hata' });
+    if (m[1] === '43') {
+      return json(404, { detail: 'Not found' });
+    }
+    if (m[1] === '45') {
+      return json(500, { detail: 'survey ic hata' });
+    }
     return json(200, { name: 's', spec: SORULAR });
   }
   if ((m = /^\/api\/v2\/job_templates\/(\d+)\/$/.exec(u.pathname))) {
-    if (m[1] === '44') return json(403, { detail: 'Bu sablona yetkiniz yok' });
+    if (m[1] === '44') {
+      return json(403, { detail: 'Bu sablona yetkiniz yok' });
+    }
     return json(200, SABLONLAR[m[1]] || {});
   }
   json(404, {});
@@ -85,7 +91,7 @@ const ogeler = [
     awx_template_id: 41,
     enabled: 1,
     access_mode: 'herkes',
-    access_groups: null,
+    access_groups: null
   },
   {
     id: 'b',
@@ -94,7 +100,7 @@ const ogeler = [
     awx_template_id: 46,
     enabled: 0,
     access_mode: 'kapali',
-    access_groups: null,
+    access_groups: null
   },
   {
     id: 'c',
@@ -103,8 +109,8 @@ const ogeler = [
     awx_template_id: 42,
     enabled: 1,
     access_mode: 'herkes',
-    access_groups: null,
-  },
+    access_groups: null
+  }
 ];
 const ozel = [
   {
@@ -113,11 +119,11 @@ const ozel = [
     data: JSON.stringify({
       fieldOverrides: [
         { fieldName: 'env_mode', label: 'Hedef ortam' },
-        { fieldName: 'gizli_alan', hidden: true },
+        { fieldName: 'gizli_alan', hidden: true }
       ],
       ocoCheck: { enabled: true, environments: [' PROD ', '', null] },
-      smartApproval: { enabled: true },
-    }),
+      smartApproval: { enabled: true }
+    })
   },
   {
     awx_server_id: 1,
@@ -125,17 +131,17 @@ const ozel = [
     data: JSON.stringify({
       customSurveyFields: [
         { name: 'bilet', label: 'Bilet', type: 'text' },
-        { name: 'ic', label: 'Ic', type: 'text', hidden: true },
-      ],
-    }),
+        { name: 'ic', label: 'Ic', type: 'text', hidden: true }
+      ]
+    })
   },
   {
     awx_server_id: 1,
     template_id: 43,
     data: JSON.stringify({
-      fieldOverrides: [{ fieldName: 'adet', label: 'Adet', required: true, defaultValue: '5' }],
-    }),
-  },
+      fieldOverrides: [{ fieldName: 'adet', label: 'Adet', required: true, defaultValue: '5' }]
+    })
+  }
 ];
 function sahte(rel, exports) {
   const p = require.resolve(path.join(__dirname, '..', '..', rel));
@@ -144,11 +150,17 @@ function sahte(rel, exports) {
 sahte('db/index.cjs', {
   query: async (sql) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.startsWith('SELECT * FROM ansible_ss_items')) return { rows: ogeler };
-    if (s === 'SELECT * FROM ansible_ss_customizations') return { rows: ozel };
-    if (/COUNT\(\*\) AS n/.test(s)) return { rows: [{ n: 1 }] };
+    if (s.startsWith('SELECT * FROM ansible_ss_items')) {
+      return { rows: ogeler };
+    }
+    if (s === 'SELECT * FROM ansible_ss_customizations') {
+      return { rows: ozel };
+    }
+    if (/COUNT\(\*\) AS n/.test(s)) {
+      return { rows: [{ n: 1 }] };
+    }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 sahte('audit/index.cjs', { auditPortal: () => {}, auditLogin: () => {} });
 
@@ -160,9 +172,11 @@ const app = new Proxy(
       k === 'use'
         ? () => {}
         : (yol, ...fn) => {
-            if (typeof yol === 'string') uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
-          },
-  },
+            if (typeof yol === 'string') {
+              uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
+            }
+          }
+  }
 );
 function cagir(uc, { params, query = {}, user }) {
   return new Promise((resolve, reject) => {
@@ -174,7 +188,7 @@ function cagir(uc, { params, query = {}, user }) {
       },
       json(govde) {
         resolve({ status: this.kod, body: govde });
-      },
+      }
     };
     Promise.resolve(uclar[uc]({ params, query, session: { user } }, res)).catch(reject);
   });
@@ -183,7 +197,7 @@ const survey = (templateId, user, query) =>
   cagir('get /api/ansible/survey/:serverId/:templateId', {
     params: { serverId: '1', templateId: String(templateId) },
     query,
-    user,
+    user
   });
 const KULLANICI = { username: 'ornekkisi', role: 'User', groups: [] };
 const ADMIN = { username: 'adm1', role: 'Admin', groups: [] };
@@ -193,7 +207,9 @@ const sessiz = {};
 
 before(async () => {
   await new Promise((r) => awx.listen(0, '127.0.0.1', r));
-  for (const k of ENV) eskiEnv[k] = process.env[k];
+  for (const k of ENV) {
+    eskiEnv[k] = process.env[k];
+  }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
   process.env.AWX_1_TOKEN = 'test-token';
   sessiz.log = console.log;
@@ -203,7 +219,9 @@ before(async () => {
   require('../runner.cjs').initAnsibleRunner(app);
   require('../../smart/poller.cjs').stopPoller();
   require('../../oco/poller.cjs').stopPoller();
-  for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 50; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
 });
 after(() => {
   require('../../smart/poller.cjs').stopPoller();
@@ -212,15 +230,18 @@ after(() => {
   console.log = sessiz.log;
   console.warn = sessiz.warn;
   for (const k of ENV) {
-    if (eskiEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = eskiEnv[k];
+    if (eskiEnv[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = eskiEnv[k];
+    }
   }
 });
 
 test('SU1 survey: bilinmeyen sunucu 404, erisilemeyen oge 403', async () => {
   const yok = await cagir('get /api/ansible/survey/:serverId/:templateId', {
     params: { serverId: '9', templateId: '41' },
-    user: KULLANICI,
+    user: KULLANICI
   });
   assert.equal(yok.status, 404);
   const kapali = await survey(46, KULLANICI);
@@ -236,7 +257,7 @@ test('SU2 survey acik: sorular, override, gizli alan ve kapilar', async () => {
   assert.deepEqual(
     r.body.fields.map((f) => f.name),
     ['env_mode'],
-    'gizli alan kullaniciya gitti',
+    'gizli alan kullaniciya gitti'
   );
   assert.equal(r.body.fields[0].label, 'Hedef ortam');
   assert.equal(r.body.fields[0].required, true);
@@ -246,7 +267,7 @@ test('SU2 survey acik: sorular, override, gizli alan ve kapilar', async () => {
   const adm = await survey(41, ADMIN, { admin: '1' });
   assert.deepEqual(
     adm.body.fields.map((f) => f.name),
-    ['env_mode', 'gizli_alan'],
+    ['env_mode', 'gizli_alan']
   );
   const admDuz = await survey(41, ADMIN);
   assert.equal(admDuz.body.fields.length, 1, 'admin=1 olmadan gizli alan gosterilmemeli');
@@ -257,13 +278,13 @@ test('SU3 survey kapali: ozel alanlar, gizli olan yalniz admin gorunumunde', asy
   assert.equal(r.body.surveyEnabled, false);
   assert.deepEqual(
     r.body.fields.map((f) => f.name),
-    ['bilet'],
+    ['bilet']
   );
   assert.deepEqual(r.body.gates, { oco: false, ocoEnvironments: null, smart: false });
   const adm = await survey(42, ADMIN, { admin: '1' });
   assert.deepEqual(
     adm.body.fields.map((f) => f.name),
-    ['bilet', 'ic'],
+    ['bilet', 'ic']
   );
 });
 
@@ -276,7 +297,7 @@ test('SU4 survey_spec yoksa extra_vars varsayilanlari; sir tasiyan degisken alan
   const adet = r.body.fields.find((f) => f.name === 'adet');
   assert.deepEqual(
     { label: adet.label, required: adet.required, defaultValue: adet.defaultValue },
-    { label: 'Adet', required: true, defaultValue: '5' },
+    { label: 'Adet', required: true, defaultValue: '5' }
   );
   assert.equal(r.body.fields.find((f) => f.name === 'hedef').defaultValue, 'ORNAPP01');
 });
@@ -298,21 +319,21 @@ test('SU6 template-detail: eslemeler, gizli degiskenler, son isler, survey hatas
   assert.equal(t.project, 'proj1');
   assert.deepEqual(t.credentials, [
     { name: 'ssh-key', kind: 'ssh' },
-    { name: 'vault', kind: 'Vault' },
+    { name: 'vault', kind: 'Vault' }
   ]);
   assert.ok(!t.extraVars.includes('cokgizli'), 'sir degeri tarayiciya gitti');
   assert.deepEqual(t.hiddenVariables, ['vault_password']);
   assert.deepEqual(t.extraVarsParsed, { hedef: 'ORNAPP01', adet: '2' });
   assert.deepEqual(t.recentJobs, [
     { id: 9, status: 'successful', finished: '2026-11-19T10:00:00Z' },
-    { id: 8, status: 'failed', finished: null },
+    { id: 8, status: 'failed', finished: null }
   ]);
   assert.equal(t.askLimit, true);
   assert.equal(t.askInventory, false);
   assert.deepEqual(
     t.surveyFields.map((f) => f.name),
     ['env_mode'],
-    'Admin olmayana gizli survey alani gitti',
+    'Admin olmayana gizli survey alani gitti'
   );
   const adm = await cagir(uc, { params: { serverId: '1', templateId: '41' }, user: ADMIN });
   assert.equal(adm.body.template.surveyFields.length, 2);

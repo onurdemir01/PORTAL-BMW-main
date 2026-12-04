@@ -34,13 +34,13 @@ test('OE2 5xx -> "yanit veremiyor, tekrar deneyin"; 401/403 -> "yoneticiye bildi
 test('OE3 servis govdesi: JSON mesaji ipucu olur, HTML hata sayfasi ATILIR', () => {
   assert.equal(
     upstreamHint('{"Message":"No record for wfInstanceId"}'),
-    'No record for wfInstanceId',
+    'No record for wfInstanceId'
   );
   assert.equal(
     upstreamHint(
-      '<!DOCTYPE html><html><body><h1>404 - File or directory not found.</h1></body></html>',
+      '<!DOCTYPE html><html><body><h1>404 - File or directory not found.</h1></body></html>'
     ),
-    '',
+    ''
   );
   assert.equal(upstreamHint(''), '');
   assert.match(describeUpstreamError(404, '{"Message":"yok"}', '5').message, /\(yok\)$/);
@@ -58,18 +58,18 @@ test('OE4 nginx tarafindan yakalanan kodlar (404/502/503) HTTP katmaninda 400 ol
   assert.equal(httpStatus({}), 400);
   const src = fs.readFileSync(
     path.join(__dirname, '..', '..', 'ansible', 'change-gates.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.match(
     src,
     /status: ocoClient\.httpStatus\(ocoErr\)/,
-    'change-gates OCO hatasinda ham status donuyor (404 -> HTML)',
+    'change-gates OCO hatasinda ham status donuyor (404 -> HTML)'
   );
   const runner = fs.readFileSync(path.join(__dirname, '..', '..', 'ansible', 'runner.cjs'), 'utf8');
   assert.match(
     runner,
     esnek(/httpStatus\(err\)\)\.json\(\{ ok: false, message: err\.message \}\)/),
-    'oco/validate ucu ham status donuyor',
+    'oco/validate ucu ham status donuyor'
   );
 });
 

@@ -13,7 +13,7 @@ import {
   ClipboardDocumentIcon,
   CheckIcon,
   ExclamationTriangleIcon,
-  MagnifyingGlassIcon,
+  MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import type { FilexResult, FilexHostResult, FilexFileEntry } from '@/api/filexApi';
 import { fmtDateTime } from '@/utils/datetime';
@@ -22,7 +22,9 @@ const ROW_HEIGHT = 32;
 const GRID_COLUMNS = '1fr 70px 130px 90px 160px 200px';
 
 function formatSize(bytes: number): string {
-  if (!Number.isFinite(bytes)) return '-';
+  if (!Number.isFinite(bytes)) {
+    return '-';
+  }
   const units = ['B', 'KB', 'MB', 'GB'];
   let v = bytes,
     i = 0;
@@ -34,7 +36,9 @@ function formatSize(bytes: number): string {
 }
 
 function formatMtime(epochSeconds: number): string {
-  if (!Number.isFinite(epochSeconds)) return '-';
+  if (!Number.isFinite(epochSeconds)) {
+    return '-';
+  }
   return fmtDateTime(epochSeconds * 1000);
 }
 
@@ -69,7 +73,7 @@ const HostFileList: React.FC<{ files: FilexFileEntry[] }> = ({ files }) => {
     count: files.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => ROW_HEIGHT,
-    overscan: 15,
+    overscan: 15
   });
   const virtualItems = virtualizer.getVirtualItems();
 
@@ -101,7 +105,7 @@ const HostFileList: React.FC<{ files: FilexFileEntry[] }> = ({ files }) => {
                 style={{
                   gridTemplateColumns: GRID_COLUMNS,
                   height: ROW_HEIGHT,
-                  transform: `translateY(${vRow.start}px)`,
+                  transform: `translateY(${vRow.start}px)`
                 }}
               >
                 <div
@@ -143,7 +147,7 @@ const HostFileList: React.FC<{ files: FilexFileEntry[] }> = ({ files }) => {
 const HostBlock: React.FC<{ h: FilexHostResult; files: FilexFileEntry[]; searching: boolean }> = ({
   h,
   files,
-  searching,
+  searching
 }) => (
   <div className="border border-[var(--border)] rounded-xl overflow-hidden">
     <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--bg-elevated)]">
@@ -184,7 +188,7 @@ const HostBlock: React.FC<{ h: FilexHostResult; files: FilexFileEntry[]; searchi
 
 const FileListResultStep: React.FC<{ result: FilexResult; onRestart: () => void }> = ({
   result,
-  onRestart,
+  onRestart
 }) => {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -192,10 +196,12 @@ const FileListResultStep: React.FC<{ result: FilexResult; onRestart: () => void 
   // Yol (path) uzerinden basit alt-metin arama — sunucular arasi hepsi tek kutudan
   // filtrelenir, her host kendi eslesen alt kumesini virtualized olarak gosterir.
   const filteredHosts = useMemo(() => {
-    if (!query) return result.hosts.map((h) => ({ h, files: h.files }));
+    if (!query) {
+      return result.hosts.map((h) => ({ h, files: h.files }));
+    }
     return result.hosts.map((h) => ({
       h,
-      files: h.files.filter((f) => f.path.toLowerCase().includes(query)),
+      files: h.files.filter((f) => f.path.toLowerCase().includes(query))
     }));
   }, [result.hosts, query]);
 

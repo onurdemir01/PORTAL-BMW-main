@@ -15,10 +15,10 @@ const SMART_ROZET: Record<string, { label: string; className: string }> = {
   bekliyor: { label: 'Smart onayı yok', className: 'bg-amber-50 text-amber-700 border-amber-200' },
   bilinmiyor: {
     label: 'Smart onaylı değil',
-    className: 'bg-amber-50 text-amber-700 border-amber-200',
+    className: 'bg-amber-50 text-amber-700 border-amber-200'
   },
   reddedildi: { label: 'Smart reddetti', className: 'bg-red-50 text-red-700 border-red-200' },
-  okunamadi: { label: 'Smart okunamadı', className: 'bg-red-50 text-red-700 border-red-200' },
+  okunamadi: { label: 'Smart okunamadı', className: 'bg-red-50 text-red-700 border-red-200' }
 };
 
 interface Props {
@@ -37,7 +37,9 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
   const [sending, setSending] = useState(false);
   // Arka plan tiklamasiyla ayni kural klavyede: gonderim surerken ESC de kapatmaz.
   useEscIleKapat(true, () => {
-    if (!sending) onClose();
+    if (!sending) {
+      onClose();
+    }
   });
 
   async function loadCheck() {
@@ -69,7 +71,9 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
     (!ocoLu || (mode === 'oco' ? ocoGecerli : confirmOutside));
 
   async function gonder() {
-    if (!hazir) return;
+    if (!hazir) {
+      return;
+    }
     setSending(true);
     try {
       const r = await ansibleApi.smartTicketRetrigger(ticket.id, {
@@ -78,7 +82,7 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
           ? mode === 'oco'
             ? { mode, ocoNumber: ocoNumber.trim() }
             : { mode, outsideWindowConfirm: true }
-          : {}),
+          : {})
       });
       if (r.ok && r.warning) {
         // İş AWX'te başladı/zamanlandı ama talep kaydı yazılamadı: başarı gibi gösterilmez.
@@ -90,12 +94,14 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
             ? `İş ${r.runAtText || 'kesinti penceresine'} zamanlandı.`
             : r.jobId
               ? `İş tetiklendi: AWX job #${r.jobId}.`
-              : r.message || 'İş tetiklendi.',
+              : r.message || 'İş tetiklendi.'
         );
         onDone();
       } else {
         toast.error(r.message || 'Tetiklenemedi.');
-        if (r.smart) setCheck((c) => (c ? { ...c, smart: r.smart } : c));
+        if (r.smart) {
+          setCheck((c) => (c ? { ...c, smart: r.smart } : c));
+        }
       }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -112,7 +118,9 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
       // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu, klavyede ESC.
       role="presentation"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !sending) onClose();
+        if (e.target === e.currentTarget && !sending) {
+          onClose();
+        }
       }}
     >
       <div
@@ -203,7 +211,7 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
               {/* Baslik metni etiketin ikinci duzeyinde: ic ice uc span'de erisilebilir ad
                   okunamiyordu (Sonar S6853). Gorunum ayni: aciklama blok olarak alta iner. */}
               <span className="font-semibold text-gray-800">
-                Yeni OCO numarası ile
+                <span>Yeni OCO numarası ile</span>
                 <span className="block font-normal text-gray-500">
                   Pencere açıksa hemen çalışır, henüz açılmadıysa başlangıcına zamanlanır, geçmişse
                   reddedilir.
@@ -229,7 +237,7 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
                 className="mt-0.5"
               />
               <span className="font-semibold text-gray-800">
-                Pencere dışında hemen çalıştır
+                Pencere dışında hemen çalıştır{' '}
                 <span className="block font-normal text-gray-500">
                   Production'da OCO penceresi dışında değişiklik demektir.
                 </span>

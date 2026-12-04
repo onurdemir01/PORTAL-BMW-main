@@ -16,7 +16,7 @@ import {
   opsxApi,
   type OpsxServerConfig,
   type OpsxServerConfigSelection,
-  type OpsxOperation,
+  type OpsxOperation
 } from '@/api/opsxApi';
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
@@ -28,7 +28,7 @@ function cfgKey(host: string, name: string): string {
 const OPERATION_LABELS: Record<string, string> = {
   restart: 'Restart Et',
   stop: 'Durdur',
-  start: 'Başlat',
+  start: 'Başlat'
 };
 
 // Buton metni ("Başlat") ile soru cümlesindeki fiil çekimi ("başlatılsın") Türkçe'de
@@ -38,7 +38,7 @@ const OPERATION_LABELS: Record<string, string> = {
 const OPERATION_QUESTION_VERBS: Record<string, string> = {
   restart: 'yeniden başlatılsın',
   stop: 'durdurulsun',
-  start: 'başlatılsın',
+  start: 'başlatılsın'
 };
 
 // 2026-08-17 (kullanici istegi): zaten durmus bir JVM'e "durdur", zaten calisan bir
@@ -47,8 +47,12 @@ const OPERATION_QUESTION_VERBS: Record<string, string> = {
 // secimi en bastan ENGELLEMEK daha net). "restart" HER durumda anlamli kabul edilir
 // (durmus bir JVM'i "restart" etmek "baslat" ile ayni sonucu verir).
 function isEligible(status: string, operation: OpsxOperation): boolean {
-  if (operation === 'stop') return status !== 'stopped';
-  if (operation === 'start') return status !== 'running';
+  if (operation === 'stop') {
+    return status !== 'stopped';
+  }
+  if (operation === 'start') {
+    return status !== 'running';
+  }
   return true;
 }
 
@@ -85,9 +89,11 @@ const ServerConfigSelectStep: React.FC<{
         const init = await opsxApi.discoverLegacyServerConfigs(
           application,
           targetHosts,
-          targetMajors,
+          targetMajors
         );
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (init.jobId == null) {
           setError(init.message || 'JVM keşfi işi başlatılamadı.');
           return;
@@ -95,7 +101,9 @@ const ServerConfigSelectStep: React.FC<{
 
         while (alive()) {
           const r = await opsxApi.legacyServerConfigStatus(init.awxServerId, init.jobId);
-          if (!alive()) return;
+          if (!alive()) {
+            return;
+          }
           if (!TERMINAL.has(r.status)) {
             await new Promise((resolve) => window.setTimeout(resolve, 3000));
             continue;
@@ -121,17 +129,23 @@ const ServerConfigSelectStep: React.FC<{
           return;
         }
       } catch (err: unknown) {
-        if (alive()) setError(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [application, hostsKey, hostMajorsKey, operation, nonce],
+    [application, hostsKey, hostMajorsKey, operation, nonce]
   );
 
   const grouped = useMemo(() => {
     const g: Record<string, OpsxServerConfig[]> = {};
-    for (const c of configs) (g[c.host] ||= []).push(c);
+    for (const c of configs) {
+      (g[c.host] ||= []).push(c);
+    }
     return g;
   }, [configs]);
 
@@ -139,8 +153,11 @@ const ServerConfigSelectStep: React.FC<{
     setSelected((prev) => {
       const next = new Set(prev);
       const k = cfgKey(host, name);
-      if (next.has(k)) next.delete(k);
-      else next.add(k);
+      if (next.has(k)) {
+        next.delete(k);
+      } else {
+        next.add(k);
+      }
       return next;
     });
   }
@@ -150,8 +167,8 @@ const ServerConfigSelectStep: React.FC<{
       new Set(
         configs
           .filter((c) => isEligible(c.status, operation))
-          .map((c) => cfgKey(c.host, c.serverConfig)),
-      ),
+          .map((c) => cfgKey(c.host, c.serverConfig))
+      )
     );
   }
 
@@ -162,7 +179,9 @@ const ServerConfigSelectStep: React.FC<{
   function submit() {
     const serverConfigMap: Record<string, OpsxServerConfigSelection[]> = {};
     for (const c of configs) {
-      if (!selected.has(cfgKey(c.host, c.serverConfig))) continue;
+      if (!selected.has(cfgKey(c.host, c.serverConfig))) {
+        continue;
+      }
       (serverConfigMap[c.host] ||= []).push({ name: c.serverConfig, jbossMajor: c.jbossMajor });
     }
     onSubmit({ serverConfigMap });

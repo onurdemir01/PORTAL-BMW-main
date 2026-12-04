@@ -28,7 +28,7 @@ const TABAN = [
   'portal_logx_fetch_log',
   'portal_logx_analyze_log',
   'portal_logx_job_result',
-  'portal_splunk_search',
+  'portal_splunk_search'
 ];
 const CIZGI = '─'.repeat(40);
 
@@ -67,15 +67,21 @@ async function ortamla(vars, fn) {
   const eski = {};
   for (const [k, v] of Object.entries(vars)) {
     eski[k] = process.env[k];
-    if (v === undefined) delete process.env[k];
-    else process.env[k] = v;
+    if (v === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = v;
+    }
   }
   try {
     return await fn();
   } finally {
     for (const [k, v] of Object.entries(eski)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
     }
   }
 }
@@ -87,7 +93,7 @@ test('AT1 host listesi: host basina gruplar, tekrarlari ve bos hostu atar, arar,
     { host: 'srv-b', env: 'prod', app: 'app2' },
     { host: '  ', env: 'x', app: 'y' },
     { host: 'srv-a', env: null, app: null },
-    ...['a1', 'a2', 'a3', 'a4', 'a5'].map((app) => ({ host: ' srv-c ', env: 'qa', app })),
+    ...['a1', 'a2', 'a3', 'a4', 'a5'].map((app) => ({ host: ' srv-c ', env: 'qa', app }))
   ]);
   const a = await arac(t, 'portal_logx_list_hosts');
   assert.equal(
@@ -96,19 +102,19 @@ test('AT1 host listesi: host basina gruplar, tekrarlari ve bos hostu atar, arar,
       '3 host bulundu (ilk 3 gösteriliyor):',
       'srv-a | env=- | uygulamalar: -',
       'srv-b | env=test/prod | uygulamalar: app1, app2',
-      'srv-c | env=qa | uygulamalar: a1, a2, a3, a4 (+1)',
-    ].join('\n'),
+      'srv-c | env=qa | uygulamalar: a1, a2, a3, a4 (+1)'
+    ].join('\n')
   );
   // Arama: host adinda ya da uygulama adinda, buyuk / kucuk harf duyarsiz, bosluk kirpilir.
   assert.match(await a.exec({ search: ' SRV-B ' }), /^1 host bulundu[^\n]*\nsrv-b \|/);
   assert.match(await a.exec({ search: 'A5' }), /^1 host bulundu[^\n]*\nsrv-c \|/);
   assert.equal(
     await a.exec({ search: 'yok' }),
-    'Eşleşen host bulunamadı — arama terimini değiştirin veya boş bırakın.',
+    'Eşleşen host bulunamadı — arama terimini değiştirin veya boş bırakın.'
   );
 
   t.mock.method(envanter, 'getHostsForAiTools', async () =>
-    Array.from({ length: 30 }, (_, i) => ({ host: `h${String(29 - i).padStart(2, '0')}` })),
+    Array.from({ length: 30 }, (_, i) => ({ host: `h${String(29 - i).padStart(2, '0')}` }))
   );
   const cok = (await a.exec()).split('\n');
   assert.equal(cok[0], '30 host bulundu (ilk 25 gösteriliyor):');
@@ -122,22 +128,22 @@ test('AT2 envanter kaydi: tam eslesme kismiden once, kismi eslesme, bulunamadi, 
     { host: 'web012', env: 'test', app: 'z' },
     { host: 'web01', env: 'prod', app: 'a' },
     { host: 'web01', env: 'prod', app: 'b' },
-    { host: 'bos01' },
+    { host: 'bos01' }
   ]);
   const a = await arac(t, 'portal_inventory_lookup');
   await assert.rejects(a.exec({}), /hostname zorunlu\./);
   assert.equal(
     await a.exec({ hostname: ' WEB01 ' }),
-    'hostname: web01\nenvironment: prod\nuygulama sayısı: 2\nuygulamalar: a, b',
+    'hostname: web01\nenvironment: prod\nuygulama sayısı: 2\nuygulamalar: a, b'
   );
   assert.match(await a.exec({ hostname: 'eb012' }), /^hostname: web012\n/);
   assert.equal(
     await a.exec({ hostname: 'bos01' }),
-    'hostname: bos01\nenvironment: -\nuygulama sayısı: 0\nuygulamalar: -',
+    'hostname: bos01\nenvironment: -\nuygulama sayısı: 0\nuygulamalar: -'
   );
   assert.equal(
     await a.exec({ hostname: 'zzz' }),
-    '"zzz" envanterde (EnvanterApps) bulunamadı — hostname\'i doğrulamak için portal_logx_list_hosts kullan.',
+    '"zzz" envanterde (EnvanterApps) bulunamadı — hostname\'i doğrulamak için portal_logx_list_hosts kullan.'
   );
 });
 
@@ -149,15 +155,15 @@ test('AT3 log cekme: zorunlu alanlar, AWX / sablon yoksa acik hata, satir siniri
   t.mock.method(runner, 'isConfigured', () => false);
   await assert.rejects(
     a.exec({ hostname: 'h1', logFilePath: '/l' }),
-    /AWX yapılandırılmamış — log çekme kullanılamaz\./,
+    /AWX yapılandırılmamış — log çekme kullanılamaz\./
   );
 
   const launch = awx(t, { cikti: 'satir' });
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: undefined }, () =>
     assert.rejects(
       a.exec({ hostname: 'h1', logFilePath: '/l' }),
-      /AWX_LOG_FETCH_TEMPLATE_ID tanımlı değil — log çekme kullanılamaz\./,
-    ),
+      /AWX_LOG_FETCH_TEMPLATE_ID tanımlı değil — log çekme kullanılamaz\./
+    )
   );
   assert.equal(launch.mock.callCount(), 0);
 
@@ -166,13 +172,13 @@ test('AT3 log cekme: zorunlu alanlar, AWX / sablon yoksa acik hata, satir siniri
       [undefined, '200'],
       ['abc', '200'],
       [50, '50'],
-      [9999, '500'],
+      [9999, '500']
     ]) {
       await a.exec({ hostname: 'h1', logFilePath: '/l', lines });
       assert.deepEqual(launch.mock.calls.at(-1).arguments, [
         42,
         { target_host: 'h1', log_file_path: '/l', grep_pattern: '', lines: beklenen },
-        'h1',
+        'h1'
       ]);
     }
     await a.exec({ hostname: 'h1', logFilePath: '/l', grepPattern: 'ERROR' });
@@ -181,7 +187,7 @@ test('AT3 log cekme: zorunlu alanlar, AWX / sablon yoksa acik hata, satir siniri
     awx(t, { durum: 'failed', jobId: 777 });
     await assert.rejects(
       a.exec({ hostname: 'h1', logFilePath: '/l' }),
-      /Log çekme job'ı başarısız: failed \(job #777\)/,
+      /Log çekme job'ı başarısız: failed \(job #777\)/
     );
   });
 });
@@ -192,7 +198,7 @@ test('AT4 log cekme sonucu: PII maskelenir ve basliga yazilir, filtre basliga gi
     awx(t, { cikti: 'giris ali@ornek.com\ntckn 12345678901' });
     assert.equal(
       await a.exec({ hostname: 'h1', logFilePath: '/var/log/a.log', grepPattern: 'giris|tckn' }),
-      `[h1:/var/log/a.log] son 200 satır, filtre: giris|tckn — 2 PII değeri maskelendi\n${CIZGI}\ngiris [EMAIL]\ntckn [TCKN]`,
+      `[h1:/var/log/a.log] son 200 satır, filtre: giris|tckn — 2 PII değeri maskelendi\n${CIZGI}\ngiris [EMAIL]\ntckn [TCKN]`
     );
 
     const uzun = `${'B'.repeat(5000)}\n${'S'.repeat(4999)}`;
@@ -200,7 +206,7 @@ test('AT4 log cekme sonucu: PII maskelenir ve basliga yazilir, filtre basliga gi
     const metin = await a.exec({ hostname: 'h1', logFilePath: '/l', lines: 10 });
     assert.equal(
       metin,
-      `[h1:/l] son 10 satır\n${CIZGI}\n…(baş taraf kırpıldı)\n${uzun.slice(-8000)}`,
+      `[h1:/l] son 10 satır\n${CIZGI}\n…(baş taraf kırpıldı)\n${uzun.slice(-8000)}`
     );
   });
 });
@@ -213,7 +219,7 @@ test('AT5 log analizi: LogX AI ozeti bicimlenir; baglam varsayilani, kullanici a
     summary: 'Bellek doldu',
     severity: 'high',
     possibleCauses: ['heap kucuk', 'sizinti'],
-    recommendations: ['Xmx artir'],
+    recommendations: ['Xmx artir']
   }));
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: '42' }, async () => {
     awx(t, { cikti: 'l1\nl2' });
@@ -222,7 +228,7 @@ test('AT5 log analizi: LogX AI ozeti bicimlenir; baglam varsayilani, kullanici a
     assert.equal(
       r.text,
       '[h1:/l] LogX AI analizi (yerel/m1, 3 PII maskelendi):\nÖZET: Bellek doldu\nSEVİYE: high\n' +
-        'OLASI NEDENLER:\n- heap kucuk\n- sizinti\nÖNERİLER:\n- Xmx artir',
+        'OLASI NEDENLER:\n- heap kucuk\n- sizinti\nÖNERİLER:\n- Xmx artir'
     );
     assert.deepEqual(analiz.mock.calls[0].arguments, [['l1', 'l2'], 'Host: h1, dosya: /l', 'ayse']);
 
@@ -232,14 +238,14 @@ test('AT5 log analizi: LogX AI ozeti bicimlenir; baglam varsayilani, kullanici a
       maskedCount: 0,
       summary: 'Temiz',
       severity: 'low',
-      possibleCauses: [],
+      possibleCauses: []
     }));
     // Oturumsuz cagri: kullanici adi 'anonymous'.
     const anonim = (await pt.getPortalTools()).find((x) => x.name === 'portal_logx_analyze_log');
     const r2 = await anonim.exec({ hostname: 'h1', logFilePath: '/l', context: 'deploy sonrasi' });
     assert.equal(
       r2.text,
-      '[h1:/l] LogX AI analizi (p/m, 0 PII maskelendi):\nÖZET: Temiz\nSEVİYE: low\n',
+      '[h1:/l] LogX AI analizi (p/m, 0 PII maskelendi):\nÖZET: Temiz\nSEVİYE: low\n'
     );
     assert.deepEqual(analiz.mock.calls[1].arguments.slice(1), ['deploy sonrasi', 'anonymous']);
   });
@@ -254,7 +260,7 @@ test('AT6 is sonucu: basarisiz is kaydi siler ve soyler; durum alani bossa "bili
     assert.match(await a.exec({ hostname: 'h1', logFilePath: '/l' }), /jobId=61/);
     assert.equal(
       (await sonuc.exec({ jobId: '61' })).text,
-      'Job #61 hâlâ çalışıyor (durum=bilinmiyor). Birkaç saniye sonra tekrar deneyin.',
+      'Job #61 hâlâ çalışıyor (durum=bilinmiyor). Birkaç saniye sonra tekrar deneyin.'
     );
     assert.ok(pt._pendingJobs.has(61));
 
@@ -270,17 +276,17 @@ test('AT7 Splunk: yapilandirilmamissa hata; pencere 1-60 dk, baslik aranan pence
   t.mock.method(splunk, 'isConfigured', () => false);
   await assert.rejects(
     a.exec({ product: 'nginx' }),
-    /Splunk yapılandırılmamış \(SPLUNK_BASE_URL\/SPLUNK_TOKEN\)\./,
+    /Splunk yapılandırılmamış \(SPLUNK_BASE_URL\/SPLUNK_TOKEN\)\./
   );
 
   t.mock.method(splunk, 'isConfigured', () => true);
   const ara = t.mock.method(splunk, 'search', async () => ({
     eventCount: 7,
-    sample: ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'],
+    sample: ['e1', 'e2', 'e3', 'e4', 'e5', 'e6']
   }));
   assert.equal(
     (await a.exec({ product: 'nginx', windowMinutes: 500 })).text,
-    'Splunk "nginx" (son 60 dk): 7 kayıt bulundu.\nÖrnek kayıtlar:\ne1\ne2\ne3\ne4\ne5',
+    'Splunk "nginx" (son 60 dk): 7 kayıt bulundu.\nÖrnek kayıtlar:\ne1\ne2\ne3\ne4\ne5'
   );
   assert.deepEqual(ara.mock.calls[0].arguments, [{ product: 'nginx', windowMinutes: 60 }]);
   for (const [girdi, pencere] of [
@@ -288,7 +294,7 @@ test('AT7 Splunk: yapilandirilmamissa hata; pencere 1-60 dk, baslik aranan pence
     ['abc', 15],
     [-5, 1],
     [0, 15],
-    [30, 30],
+    [30, 30]
   ]) {
     const r = await a.exec({ product: 'jboss', windowMinutes: girdi });
     assert.equal(ara.mock.calls.at(-1).arguments[0].windowMinutes, pencere);
@@ -298,7 +304,7 @@ test('AT7 Splunk: yapilandirilmamissa hata; pencere 1-60 dk, baslik aranan pence
   ara.mock.mockImplementation(async () => ({ eventCount: 0, sample: [] }));
   assert.equal(
     (await a.exec({ product: 'httpd' })).text,
-    'Splunk "httpd" (son 15 dk): 0 kayıt bulundu.\n',
+    'Splunk "httpd" (son 15 dk): 0 kayıt bulundu.\n'
   );
 });
 
@@ -308,11 +314,11 @@ const KAYITLAR = [
     displayName: 'JVM heap',
     description: 'Heap durumu.',
     handler: 'host_target',
-    templateId: 77,
+    templateId: 77
   },
   { keyName: 'gizli', displayName: 'Gizli', handler: 'host_target', templateId: 78 },
   { keyName: 'ayarsiz', displayName: 'Ayarsiz', handler: 'host_target', templateId: null },
-  { keyName: 'ocp_pod', displayName: 'OCP pod', handler: 'ocp_cluster', templateId: 79 },
+  { keyName: 'ocp_pod', displayName: 'OCP pod', handler: 'ocp_cluster', templateId: 79 }
 ];
 
 test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; kayit / motor hatasi sohbeti dusurmez', async (t) => {
@@ -321,12 +327,12 @@ test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; k
   assert.deepEqual(adlar, [...TABAN, 'portal_playbook_jvm_heap', 'portal_playbook_ocp_pod']);
   assert.deepEqual(
     gor.mock.calls.map((c) => c.arguments[1]),
-    ['aitool:jvm_heap', 'aitool:gizli', 'aitool:ocp_pod'],
+    ['aitool:jvm_heap', 'aitool:gizli', 'aitool:ocp_pod']
   );
   assert.equal(gor.mock.calls[0].arguments[0], KULLANICI);
 
   const jvm = (await pt.getPortalTools(KULLANICI)).find(
-    (x) => x.name === 'portal_playbook_jvm_heap',
+    (x) => x.name === 'portal_playbook_jvm_heap'
   );
   assert.match(jvm.description, /^Heap durumu\. Önce portal_logx_list_hosts/);
 
@@ -337,17 +343,13 @@ test('AT8 playbook kaydi: sablonu olmayan ve gorunurlugu kapali arac sunulmaz; k
   adlar = (await pt.getPortalTools(KULLANICI)).map((x) => x.name);
   assert.deepEqual(adlar, TABAN);
 
-  // Gorunurluk motoru dusmusse araclar engellenmez (belgelenmis davranis).
+  // Gorunurluk motoru dusmusse arac SUNULMAZ (O1, 2026-12-04; eskiden `return true` ile her araca izin).
   kayit.listEnabled.mock.mockImplementation(async () => [KAYITLAR[1]]);
   gorunurluk.canSee.mock.mockImplementation(async () => {
     throw new Error('motor yok');
   });
   adlar = (await pt.getPortalTools(KULLANICI)).map((x) => x.name);
-  const gizli = (await pt.getPortalTools(KULLANICI)).find(
-    (x) => x.name === 'portal_playbook_gizli',
-  );
-  assert.deepEqual(adlar, [...TABAN, 'portal_playbook_gizli']);
-  assert.match(gizli.description, /^Gizli Önce portal_logx_list_hosts/);
+  assert.deepEqual(adlar, TABAN);
 });
 
 test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000, pending ve sonradan sonuc', async (t) => {
@@ -381,7 +383,7 @@ test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok,
   t.mock.method(runner, 'getOcpClusters', () => [
     { name: 'ocp-ank-yedek', display: 'Ankara Yedek', jumpHost: 'jump9' },
     { name: 'ocp-ank', display: 'Ankara OCP', jumpHost: 'jump1', namespace: 'ns-def' },
-    { name: 'ocp-ist', display: 'Istanbul', jumpHost: '' },
+    { name: 'ocp-ist', display: 'Istanbul', jumpHost: '' }
   ]);
   const launch = awx(t, { cikti: 'pod listesi' });
 
@@ -390,7 +392,7 @@ test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok,
   assert.deepEqual(launch.mock.calls[0].arguments, [
     79,
     { jump_host: 'jump1', namespace: 'ns-def', label_selector: '' },
-    'jump1',
+    'jump1'
   ]);
   assert.equal(r.text, `[Ankara OCP] OCP pod:\n${CIZGI}\npod listesi`);
 
@@ -398,23 +400,23 @@ test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok,
   assert.deepEqual(launch.mock.calls[1].arguments[1], {
     jump_host: 'jump1',
     namespace: 'odeme',
-    label_selector: 'app=x',
+    label_selector: 'app=x'
   });
 
   await a.exec({ clusterName: 'yedek' });
   assert.deepEqual(launch.mock.calls[2].arguments[1], {
     jump_host: 'jump9',
     namespace: '',
-    label_selector: '',
+    label_selector: ''
   });
 
   assert.equal(
     (await a.exec({ clusterName: 'ocp-ist' })).text,
-    '"Istanbul" cluster\'ı için jump/bastion host tanımlı değil — Admin > OCP Yapılandırma > OCP Cluster Hiyerarşisi\'nden ekleyin.',
+    '"Istanbul" cluster\'ı için jump/bastion host tanımlı değil — Admin > OCP Yapılandırma > OCP Cluster Hiyerarşisi\'nden ekleyin.'
   );
   assert.equal(
     (await a.exec({ clusterName: 'izmir' })).text,
-    '"izmir" adında kayıtlı bir OCP cluster bulunamadı. Kayıtlı cluster\'lar: Ankara Yedek, Ankara OCP, Istanbul',
+    '"izmir" adında kayıtlı bir OCP cluster bulunamadı. Kayıtlı cluster\'lar: Ankara Yedek, Ankara OCP, Istanbul'
   );
   runner.getOcpClusters.mock.mockImplementation(() => []);
   assert.match((await a.exec({ clusterName: 'izmir' })).text, /Kayıtlı cluster'lar: \(yok\)$/);
@@ -454,7 +456,7 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
   const kayitla = t.mock.method(denetim, 'log', async () => {});
   const launch = t.mock.method(runner, 'launchJob', async () => ({
     jobId: 900,
-    status: 'pending',
+    status: 'pending'
   }));
   const durum = t.mock.method(runner, 'getJobStatus', async () => ({ status: 'running' }));
 
@@ -463,7 +465,7 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
   assert.deepEqual(durum.mock.calls[0].arguments, [900]);
   assert.equal(
     r.text,
-    'AWX job başlatıldı: templateId=12, jobId=900, durum=running (henüz sonuçlanmamış olabilir — portal_ansible_job_status ile takip edin).',
+    'AWX job başlatıldı: templateId=12, jobId=900, durum=running (henüz sonuçlanmamış olabilir — portal_ansible_job_status ile takip edin).'
   );
   assert.deepEqual(kayitla.mock.calls[0].arguments, [
     {
@@ -471,8 +473,8 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
       role: 'Admin',
       action: 'ai_ansible_launch',
       result: 'success',
-      detail: 'templateId=12 extraVars={"a":1} limit=h1 jobId=900',
-    },
+      detail: 'templateId=12 extraVars={"a":1} limit=h1 jobId=900'
+    }
   ]);
 
   // Varsayilanlar ve durum okunamazsa baslatma durumu; denetim yazilamasa da sonuc doner.
@@ -487,7 +489,7 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
   assert.match(r.text, /jobId=900, durum=pending \(/);
   assert.equal(
     kayitla.mock.calls[1].arguments[0].detail,
-    'templateId=12 extraVars={} limit=- jobId=900',
+    'templateId=12 extraVars={} limit=- jobId=900'
   );
 
   // Uzun extraVars denetim kaydinda 500 karakterle sinirli.
@@ -496,7 +498,7 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
   const detay = kayitla.mock.calls[2].arguments[0].detail;
   assert.equal(
     detay,
-    `templateId=12 extraVars=${JSON.stringify({ v: 'y'.repeat(900) }).slice(0, 500)} limit=- jobId=900`,
+    `templateId=12 extraVars=${JSON.stringify({ v: 'y'.repeat(900) }).slice(0, 500)} limit=- jobId=900`
   );
 
   // Runner reddederse (or. allowlist disi): hata aynen yukari, denetime 'error'.
@@ -505,14 +507,14 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
   });
   await assert.rejects(
     a.exec({ templateId: 99, limit: 'h9' }),
-    /Template 99 izin listesinde degil/,
+    /Template 99 izin listesinde degil/
   );
   assert.deepEqual(kayitla.mock.calls[3].arguments[0], {
     username: 'yonetici',
     role: 'Admin',
     action: 'ai_ansible_launch',
     result: 'error',
-    detail: 'templateId=99 extraVars={} limit=h9 error=Template 99 izin listesinde degil',
+    detail: 'templateId=99 extraVars={} limit=h9 error=Template 99 izin listesinde degil'
   });
   assert.equal(durum.mock.callCount(), 3);
 });
@@ -521,11 +523,11 @@ test('AT13 AWX is durumu: sayisal jobId, eksik zamanlar "-"', async (t) => {
   const a = await arac(t, 'portal_ansible_job_status', ADMIN);
   const durum = t.mock.method(runner, 'getJobStatus', async () => ({
     status: 'successful',
-    started: '2026-11-27T10:00:00Z',
+    started: '2026-11-27T10:00:00Z'
   }));
   assert.equal(
     (await a.exec({ jobId: '7' })).text,
-    'Job #7: durum=successful, başladı=2026-11-27T10:00:00Z, bitti=-',
+    'Job #7: durum=successful, başladı=2026-11-27T10:00:00Z, bitti=-'
   );
   assert.deepEqual(durum.mock.calls[0].arguments, [7]);
   durum.mock.mockImplementation(async () => ({ status: 'pending' }));
@@ -540,7 +542,9 @@ test('AT14 bekleyen isler: en cok 200 kayit, en eskisi duser; ayni is yeniden so
   t.mock.method(runner, 'launchJob', async () => ({ jobId: siradaki, status: 'pending' }));
   t.mock.method(runner, 'getJobStatus', async () => ({ status: 'running' }));
   await ortamla({ AWX_LOG_FETCH_TEMPLATE_ID: '42' }, async () => {
-    for (; siradaki <= 200; siradaki++) await a.exec({ hostname: 'h', logFilePath: '/l' });
+    for (; siradaki <= 200; siradaki++) {
+      await a.exec({ hostname: 'h', logFilePath: '/l' });
+    }
     assert.equal(pt._pendingJobs.size, 200);
     // 5 numarali is yeniden bekleniyor: kaydi tazelenir ve sona alinir (yerinde kalmaz).
     siradaki = 5;
@@ -549,11 +553,16 @@ test('AT14 bekleyen isler: en cok 200 kayit, en eskisi duser; ayni is yeniden so
     assert.equal(pt._pendingJobs.get(5).logFilePath, '/yeni');
     assert.ok(pt._pendingJobs.has(1));
     // Bes yeni is: en eski bes (1-4 ve 6) duser; sona alinan 5 kalir.
-    for (siradaki = 201; siradaki <= 205; siradaki++)
+    for (siradaki = 201; siradaki <= 205; siradaki++) {
       await a.exec({ hostname: 'h', logFilePath: '/l' });
+    }
     assert.equal(pt._pendingJobs.size, 200);
-    for (const id of [1, 2, 3, 4, 6]) assert.equal(pt._pendingJobs.has(id), false, `is ${id}`);
-    for (const id of [5, 7, 200, 205]) assert.ok(pt._pendingJobs.has(id), `is ${id}`);
+    for (const id of [1, 2, 3, 4, 6]) {
+      assert.equal(pt._pendingJobs.has(id), false, `is ${id}`);
+    }
+    for (const id of [5, 7, 200, 205]) {
+      assert.ok(pt._pendingJobs.has(id), `is ${id}`);
+    }
   });
 });
 

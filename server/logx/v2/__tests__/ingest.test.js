@@ -29,7 +29,7 @@ function mockRes() {
       this.body = b;
       this.headersSent = true;
       return this;
-    },
+    }
   };
 }
 function mockReq(token) {
@@ -43,7 +43,7 @@ test("issueIngestToken(): logx_v2_ingest'e token + request_id + basename(filenam
     async (sql, params) => {
       captured = { sql, params };
       return { rows: [], rowCount: 1 };
-    },
+    }
   ).then((info) => {
     assert.match(info.token, /^[a-f0-9]{64}$/);
     assert.match(info.url, /\/api\/logx\/v2\/ingest\/[a-f0-9]{64}$/);
@@ -65,7 +65,7 @@ test("handleIngestRoute(): token DB'de yok → 404", async () => {
   const t = 'a'.repeat(64);
   await withMock(
     () => ingest.handleIngestRoute(mockReq(t), res),
-    async () => ({ rows: [] }),
+    async () => ({ rows: [] })
   );
   assert.equal(res.statusCode, 404);
 });
@@ -82,10 +82,10 @@ test('handleIngestRoute(): token zaten tüketilmiş → 409', async () => {
           consumed: 1,
           expires_at: new Date(Date.now() + 3600e3),
           filename: 'x.zip',
-          fallback_dir: '/tmp',
-        },
-      ],
-    }),
+          fallback_dir: '/tmp'
+        }
+      ]
+    })
   );
   assert.equal(res.statusCode, 409);
 });
@@ -102,10 +102,10 @@ test('handleIngestRoute(): token süresi dolmuş → 410', async () => {
           consumed: 0,
           expires_at: new Date(Date.now() - 1000),
           filename: 'x.zip',
-          fallback_dir: '/tmp',
-        },
-      ],
-    }),
+          fallback_dir: '/tmp'
+        }
+      ]
+    })
   );
   assert.equal(res.statusCode, 410);
 });

@@ -36,7 +36,7 @@ test('EU1 kapidan sonra baglanir; yurutucu ayri baslar', () => {
   const kapi = kaynak.indexOf("require('../auth/ek-sayfa-kapisi.cjs').ekSayfaKapisi(");
   assert.ok(kaynak.indexOf("gor.requireVisiblePrefix('ServerHub')") > 0, 'ServerHub kapisi yok');
   const admin = kaynak.indexOf(
-    "res.status(403).json({ ok: false, message: 'Server Hub yalnız Admin.' })",
+    "res.status(403).json({ ok: false, message: 'Server Hub yalnız Admin.' })"
   );
   const bag = kaynak.indexOf("require('./ear-envanter.cjs').mount(router");
   assert.ok(kapi > 0 && admin > 0 && bag > 0, 'isaretler bulunamadi (kor)');
@@ -45,7 +45,7 @@ test('EU1 kapidan sonra baglanir; yurutucu ayri baslar', () => {
   const giris = fs.readFileSync(path.join(__dirname, '..', '..', 'index.cjs'), 'utf8');
   assert.match(
     giris,
-    /name: 'earEnvanter',\s*init: \(\) => require\('\.\/server-hub\/ear-envanter-poller\.cjs'\)\.startPoller\(\)/,
+    /name: 'earEnvanter',\s*init: \(\) => require\('\.\/server-hub\/ear-envanter-poller\.cjs'\)\.startPoller\(\)/
   );
 });
 
@@ -81,7 +81,7 @@ const post = (url, govde) =>
   fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(govde),
+    body: JSON.stringify(govde)
   });
 
 test('EU2 POST /ear/kosu kapsam acik', async () => {
@@ -91,16 +91,16 @@ test('EU2 POST /ear/kosu kapsam acik', async () => {
     assert.equal(
       (await post(`${kok}/ear/kosu`, { kip: 'TAM', kapsam: 'SECILI', hostlar: [] })).status,
       400,
-      'bos liste',
+      'bos liste'
     );
     assert.equal(
       (await post(`${kok}/ear/kosu`, { kip: 'TAM', kapsam: 'SECILI', hostlar: 'iyi kotu;ad' }))
         .status,
-      200,
+      200
     );
     assert.equal(
       (await post(`${kok}/ear/kosu`, { kip: 'TAM', kapsam: 'SECILI', hostlar: ['a/b'] })).status,
-      400,
+      400
     );
     assert.equal(cagrilar.length, 1);
     assert.deepEqual(cagrilar[0].hedefler, [{ host: 'IYI' }, { host: 'KOTU' }, { host: 'AD' }]);
@@ -116,18 +116,15 @@ test('EU3 durum kodlari', () => {
   const { durumKodu } = require('../ear-envanter.cjs');
   assert.deepEqual(
     [400, 409, 422, 424, 404, 403, 501, 502, 503, 504, 500, undefined].map(durumKodu),
-    [400, 409, 422, 424, 409, 409, 409, 424, 424, 424, 500, 500],
+    [400, 409, 422, 424, 409, 409, 409, 424, 424, 424, 500, 500]
   );
 });
 
 test('EU4 CSV ucu', async () => {
   F.dbKur(
     F.sahteDb([
-      [
-        /WITH son AS/,
-        () => ({ rows: [{ host: 'APPSRV01', ad: '=cmd', durum: 'TAM', toplam: 1 }] }),
-      ],
-    ]),
+      [/WITH son AS/, () => ({ rows: [{ host: 'APPSRV01', ad: '=cmd', durum: 'TAM', toplam: 1 }] })]
+    ])
   );
   await sunucu(async (kok) => {
     assert.equal((await fetch(`${kok}/ear/disa-aktar/gizli.csv`)).status, 400);
@@ -135,7 +132,7 @@ test('EU4 CSV ucu', async () => {
     assert.equal(r.status, 200);
     assert.match(
       r.headers.get('content-disposition'),
-      /attachment; filename="ear-envanter_uygulamalar_\d+\.csv"/,
+      /attachment; filename="ear-envanter_uygulamalar_\d+\.csv"/
     );
     const metin = Buffer.from(await r.arrayBuffer()).toString('utf8');
     assert.ok(metin.startsWith('\uFEFFsunucu;'));
@@ -147,8 +144,9 @@ test('EU5 /sw saklamasi', async () => {
   const saklama = require('../ear-envanter-saklama.cjs');
   const kok = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ear-sak-')));
   const dizin = path.join(kok, 'BMW', 'ear');
-  for (const n of ['kosu-1', 'kosu-2', 'kosu-3', 'kosu-99', 'baska', 'kosu-x'])
+  for (const n of ['kosu-1', 'kosu-2', 'kosu-3', 'kosu-99', 'baska', 'kosu-x']) {
     fs.mkdirSync(path.join(dizin, n, 'raw'), { recursive: true });
+  }
   fs.writeFileSync(path.join(dizin, 'kosu-4'), 'dosya, dizin degil');
   fs.mkdirSync(path.join(kok, 'disarda'));
   fs.writeFileSync(path.join(kok, 'disarda', 'onemli'), 'x');
@@ -159,8 +157,8 @@ test('EU5 /sw saklamasi', async () => {
   F.dbKur(
     F.sahteDb([
       [/SELECT id, kip, durum FROM ear_envanter_kosulari/, () => ({ rows: [{ id: 3 }] })],
-      [/SELECT id FROM ear_envanter_kosulari/, () => ({ rows: [{ id: 1 }, { id: 2 }, { id: 3 }] })],
-    ]),
+      [/SELECT id FROM ear_envanter_kosulari/, () => ({ rows: [{ id: 1 }, { id: 2 }, { id: 3 }] })]
+    ])
   );
   const r = await saklama.hamSaklama(3, { dizin });
   assert.deepEqual(r.silinen.sort(), ['kosu-1', 'kosu-2', 'kosu-99']);
@@ -181,9 +179,9 @@ test('EU5 /sw saklamasi', async () => {
         /ear_envanter_kosulari/,
         () => {
           throw new Error('DB yok');
-        },
-      ],
-    ]),
+        }
+      ]
+    ])
   );
   await assert.rejects(saklama.hamSaklama(1, { dizin }));
   assert.ok(fs.existsSync(path.join(dizin, 'kosu-3')));
@@ -193,8 +191,9 @@ test('EU7 /sw saklamasi: AWX dizinleri', async () => {
   const saklama = require('../ear-envanter-saklama.cjs');
   const kok = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ear-sak-awx-')));
   const dizin = path.join(kok, 'BMW', 'ear');
-  for (const n of ['awx-500', 'awx-501', 'awx-502', 'awx-503', 'awx-x'])
+  for (const n of ['awx-500', 'awx-501', 'awx-502', 'awx-503', 'awx-x']) {
     fs.mkdirSync(path.join(dizin, n, 'raw'), { recursive: true });
+  }
   const eski = new Date(Date.now() - 30 * 86400000);
   fs.utimesSync(path.join(dizin, 'awx-503'), eski, eski);
   F.dbKur(
@@ -206,11 +205,11 @@ test('EU7 /sw saklamasi: AWX dizinleri', async () => {
         () => ({
           rows: [
             { awx_job_id: 500, kosu_id: 7 },
-            { awx_job_id: 501, kosu_id: 8 },
-          ],
-        }),
-      ],
-    ]),
+            { awx_job_id: 501, kosu_id: 8 }
+          ]
+        })
+      ]
+    ])
   );
   const r = await saklama.hamSaklama(3, { dizin });
   // 500: korunan kosu 7; 501: kosu 8 korunmuyor; 502: alinmamis, yeni; 503: alinmamis, 30 gunluk.
@@ -226,14 +225,14 @@ test('EU8 agac AWX kosusunda awx-<is>/raw okunur', async () => {
   fs.mkdirSync(path.join(d, 'kosu-88', 'raw'), { recursive: true });
   fs.writeFileSync(
     path.join(d, 'kosu-88', 'raw', 'APPSRV01.out'),
-    F.paketYap(F.ornekYuk({ uygulamalar: [] })),
+    F.paketYap(F.ornekYuk({ uygulamalar: [] }))
   );
   const poller = require('../ear-envanter-poller.cjs');
   const asil = poller.kosuOku;
   poller.kosuOku = async (id) => ({
     id: Number(id),
     kaynak: 'AWX',
-    parametreler: JSON.stringify({ dizin: d, awx_job_id: 901 }),
+    parametreler: JSON.stringify({ dizin: d, awx_job_id: 901 })
   });
   try {
     await sunucu(async (kok) => {
@@ -254,9 +253,9 @@ test('EU6 DB saklamasi', async () => {
     [/SELECT COUNT\(\*\) AS adet, MIN\(id\) AS sinir/, () => ({ rows: [{ adet: 12, sinir: 30 }] })],
     [
       /SELECT MIN\(id\) AS id FROM ear_envanter_kosulari WHERE durum = 'CALISIYOR'/,
-      () => ({ rows: [{ id: null }] }),
+      () => ({ rows: [{ id: null }] })
     ],
-    [/DELETE TOP/, () => ({ rowCount: 0 })],
+    [/DELETE TOP/, () => ({ rowCount: 0 })]
   ]);
   F.dbKur(db);
   const r = await saklama.dbSaklama(12);
@@ -267,13 +266,13 @@ test('EU6 DB saklamasi', async () => {
   assert.ok(silmeler.length >= 7, 'silme parcali olmali');
   assert.ok(
     silmeler.some((c) =>
-      /FROM ear_envanter_kosulari WHERE id < \$1 AND durum <> 'CALISIYOR'/.test(c.sql),
-    ),
+      /FROM ear_envanter_kosulari WHERE id < \$1 AND durum <> 'CALISIYOR'/.test(c.sql)
+    )
   );
 
   // Yeterli filo kosusu yoksa kosu silinmez (yalniz yetim set temizligi).
   const db2 = F.sahteDb([
-    [/SELECT COUNT\(\*\) AS adet/, () => ({ rows: [{ adet: 3, sinir: 1 }] })],
+    [/SELECT COUNT\(\*\) AS adet/, () => ({ rows: [{ adet: 3, sinir: 1 }] })]
   ]);
   F.dbKur(db2);
   const r2 = await saklama.dbSaklama(12);
@@ -298,11 +297,11 @@ test('EU9 CSV akisi eksiksiz, suzgec gider, degisirse kesilir', async () => {
             ad: 'A.ear',
             kosu_id: 1,
             uyg_no: off + i,
-            toplam,
-          })),
+            toplam
+          }))
         };
-      },
-    ],
+      }
+    ]
   ]);
   F.dbKur(db);
   await sunucu(async (kok) => {
@@ -318,7 +317,7 @@ test('EU9 CSV akisi eksiksiz, suzgec gider, degisirse kesilir', async () => {
     assert.ok(satirlar[1].startsWith('H0;') && satirlar.at(-1).startsWith('H11999;'));
     assert.equal(new Set(satirlar.slice(1).map((x) => x.split(';')[0])).size, 12000, 'tekrar yok');
     const sorgular = db.cagrilar.filter((c) =>
-      /OVER\(\) AS toplam\s+FROM ear_envanter_uygulamalari/.test(c.sql),
+      /OVER\(\) AS toplam\s+FROM ear_envanter_uygulamalari/.test(c.sql)
     );
     assert.deepEqual(
       sorgular.map((c) => c.params.slice(-2)),
@@ -326,15 +325,15 @@ test('EU9 CSV akisi eksiksiz, suzgec gider, degisirse kesilir', async () => {
         [0, 1],
         [0, 5000],
         [5000, 5000],
-        [10000, 5000],
-      ],
+        [10000, 5000]
+      ]
     );
     for (const c of sorgular) {
       assert.match(c.sql, /u\.jboss = \$\d+/, 'ekrandaki suzgec CSV ye de uygulanir');
       assert.match(c.sql, /ORDER BY u\.jsp DESC/);
     }
     const kotu = await fetch(
-      `${kok}/ear/disa-aktar/uygulamalar.csv?f=${encodeURIComponent('[{"k":"yok","op":"esit","v":"a"}]')}`,
+      `${kok}/ear/disa-aktar/uygulamalar.csv?f=${encodeURIComponent('[{"k":"yok","op":"esit","v":"a"}]')}`
     );
     assert.equal(kotu.status, 400, 'gecersiz suzgec baslik gitmeden reddedilir');
     // Akis sirasinda toplam degisir: yarim dosya "tam" sanilmasin, baglanti kesilsin.
@@ -342,13 +341,14 @@ test('EU9 CSV akisi eksiksiz, suzgec gider, degisirse kesilir', async () => {
     const asil = db.mod.query;
     db.mod.query = async (sql, params) => {
       const r2 = await asil(sql, params);
-      if (/OVER\(\) AS toplam\s+FROM ear_envanter_uygulamalari/.test(sql) && ++n === 3)
+      if (/OVER\(\) AS toplam\s+FROM ear_envanter_uygulamalari/.test(sql) && ++n === 3) {
         toplam = 11000;
+      }
       return r2;
     };
     await assert.rejects(
       fetch(`${kok}/ear/disa-aktar/uygulamalar.csv`).then((x) => x.text()),
-      'degisen veride indirme hata ile biter',
+      'degisen veride indirme hata ile biter'
     );
     // Toplam akista degisip GERI donerse son sayim tutar; arada veri degismistir: yine kesilmeli.
     toplam = 12000;
@@ -362,7 +362,7 @@ test('EU9 CSV akisi eksiksiz, suzgec gider, degisirse kesilir', async () => {
     };
     await assert.rejects(
       fetch(`${kok}/ear/disa-aktar/uygulamalar.csv`).then((x) => x.text()),
-      'gecici degisim de yakalanir',
+      'gecici degisim de yakalanir'
     );
   });
 });
@@ -371,8 +371,8 @@ test('EU10 warlar set izi vermez; degerler kolonu dogrular', async () => {
   const db = F.sahteDb([
     [
       /FROM ear_envanter_warlari w\s+JOIN son/,
-      () => ({ rows: [{ host: 'H1', ad: 'A.war', kutuphane_seti: 'abc', toplam: 1 }] }),
-    ],
+      () => ({ rows: [{ host: 'H1', ad: 'A.war', kutuphane_seti: 'abc', toplam: 1 }] })
+    ]
   ]);
   F.dbKur(db);
   await sunucu(async (kok) => {
@@ -394,7 +394,7 @@ test('EU11 yapi farki parametresi ve OZET kopya', async () => {
     F.paketYap({
       ...F.ornekYuk(),
       kip: 'OZET',
-      uygulamalar: [{ ...F.ornekUygulama(), satirlar: [] }],
+      uygulamalar: [{ ...F.ornekUygulama(), satirlar: [] }]
     });
   try {
     await sunucu(async (kok) => {
@@ -412,7 +412,7 @@ test('EU11 yapi farki parametresi ve OZET kopya', async () => {
 test('EU12 eslenik uclari', async () => {
   require('../ear-envanter-eslenik.cjs')._sifirlaForTest();
   const db = F.sahteDb([
-    [/SELECT COUNT\(\*\) AS n, MAX\(id\) AS m/, () => ({ rows: [{ n: 0, m: 0 }] })],
+    [/SELECT COUNT\(\*\) AS n, MAX\(id\) AS m/, () => ({ rows: [{ n: 0, m: 0 }] })]
   ]);
   F.dbKur(db);
   await sunucu(async (kok) => {
@@ -422,12 +422,12 @@ test('EU12 eslenik uclari', async () => {
     assert.deepEqual([r.ok, r.toplam, r.satirlar], [true, 0, []]);
     assert.equal(
       (await fetch(`${kok}/ear/eslenik?tur=ORTAM_ICI&ad=A.ear&ortam=PROD&jboss=8`)).status,
-      409,
+      409
     );
     assert.equal((await fetch(`${kok}/ear/eslenik?ad=`)).status, 400);
     assert.equal(
       (await fetch(`${kok}/ear/eslenik?tur=NESIL&ad=A.ear&host=k%C3%B6t%C3%BC`)).status,
-      400,
+      400
     );
     const csv = await fetch(`${kok}/ear/disa-aktar/eslenikler.csv?tur=ORTAMLAR_ARASI`);
     assert.equal(csv.status, 200);

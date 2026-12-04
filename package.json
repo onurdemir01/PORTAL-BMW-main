@@ -38,8 +38,6 @@
     "kapsam:kurumsal": "node scripts/kapsam-yayinla.cjs --kurumsal",
     "kurumsal:derle": "node scripts/kurumsal-derle.cjs",
     "kurumsal:prova": "node scripts/kurumsal-prova.cjs",
-    "teslim:yaz": "node scripts/teslim.cjs --yaz",
-    "teslim:dogrula": "node scripts/teslim.cjs --dogrula",
     "lint:ascii": "node scripts/check-ascii.cjs",
     "kapi": "node scripts/kapi.cjs",
     "kapi:hizli": "node scripts/kapi.cjs --hizli",
@@ -64,19 +62,19 @@
     "@heroicons/react": "^2.2.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@tanstack/react-virtual": "^3.14.28",
-    "compression": "^1.8.1",
+    "compression": "^1.8.2",
     "dotenv": "^18.0.10",
-    "express": "^5.2.1",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
     "ldapts": "^9.3.6",
     "mssql": "^12.8.1",
     "nunjucks": "^3.2.4",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "semver": "^7.8.6",
-    "undici": "^7.30.2"
+    "undici": "^8.13.1"
   },
   "overrides": {
     "compression": {

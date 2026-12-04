@@ -38,7 +38,7 @@ test('TY1 `/hosts` kisitli uygulamanin SUNUCU LISTESINI vermez', () => {
   assert.match(
     d,
     /assertAllowed\(\s*'legacy_app'/,
-    'sunucu listesi kisitlamasiz donuyor — LogX gizlerken Telnet siziyor',
+    'sunucu listesi kisitlamasiz donuyor — LogX gizlerken Telnet siziyor'
   );
   // Kapi `hostsForApp`tan ONCE gelmeli; sonra gelirse liste zaten okunmus olur.
   const kapi = d.indexOf('assertAllowed');
@@ -47,7 +47,7 @@ test('TY1 `/hosts` kisitli uygulamanin SUNUCU LISTESINI vermez', () => {
   assert.doesNotMatch(
     d,
     esnek(/if\s*\(\s*(true|false|0|null|undefined)\s*\)/),
-    'sabit kosullu dal',
+    'sabit kosullu dal'
   );
 });
 
@@ -87,7 +87,7 @@ test('TY3 HER kapi PAYLASILAN modulu kullanir (yerel taklit kabul edilmez)', () 
     const once = telnet.slice(Math.max(0, m.index - 500), m.index);
     assert.ok(
       once.includes(PAYLASILAN),
-      `assertAllowed cagrisi (offset ${m.index}) paylasilan modulden gelmiyor — yerel taklit`,
+      `assertAllowed cagrisi (offset ${m.index}) paylasilan modulden gelmiyor — yerel taklit`
     );
   }
   assert.ok(bulunan >= 2, `beklenen en az iki kapi, bulunan ${bulunan}`);
@@ -95,7 +95,7 @@ test('TY3 HER kapi PAYLASILAN modulu kullanir (yerel taklit kabul edilmez)', () 
   assert.doesNotMatch(
     telnet,
     esnek(/assertAllowed\s*:\s*(async\s*)?\(/),
-    'Telnet icinde yerel bir assertAllowed tanimi var',
+    'Telnet icinde yerel bir assertAllowed tanimi var'
   );
 });
 

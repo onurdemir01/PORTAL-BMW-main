@@ -12,7 +12,7 @@ const {
   resolveTarget,
   migrationGroups,
   servisAnahtari,
-  sahteServisMi,
+  sahteServisMi
 } = require('../nginx-migration.cjs');
 
 const APPS = '.apps.fw.sirket.invalid';
@@ -27,7 +27,7 @@ test('gruplar kullanicinin verdigi sunucularla BIREBIR', () => {
     'ORRVPAP03',
     'ORRVPAP04',
     'ORRVPAP05',
-    'ORRVPAP06',
+    'ORRVPAP06'
   ]);
   assert.deepEqual(g.glomo.newHosts, [
     'ORNGXP40',
@@ -35,7 +35,7 @@ test('gruplar kullanicinin verdigi sunucularla BIREBIR', () => {
     'ORNGXP48',
     'ORNGXP49',
     'ORNGXAP34',
-    'ORNGXAP35',
+    'ORNGXAP35'
   ]);
   assert.deepEqual(g.other.oldHosts, ['ORRVPP01', 'ORRVPP02', 'ORRVPAP01', 'ORRVPAP02']);
   assert.deepEqual(g.other.newHosts, [
@@ -44,7 +44,7 @@ test('gruplar kullanicinin verdigi sunucularla BIREBIR', () => {
     'ORNGXP58',
     'ORNGXP59',
     'ORNGXAP32',
-    'ORNGXAP33',
+    'ORNGXAP33'
   ]);
 });
 
@@ -58,20 +58,20 @@ test('hedef cozumu: route adresi KESIN; tireli ns/app belirsizligi dogmaz; yedek
       'a-b-app-v1-c-prod',
       [
         { namespace: 'c-prod', application: 'a-b-app-v1' },
-        { namespace: 'b-c-prod', application: 'a-app-v1' }, // etiketi ayni ureten ikinci cift
-      ],
-    ],
+        { namespace: 'b-c-prod', application: 'a-app-v1' } // etiketi ayni ureten ikinci cift
+      ]
+    ]
   ]);
   let r = resolveTarget('sube-portali-app-v1-kurumsal-prod' + APPS, routeByAddress, ocpByLabel);
   assert.deepEqual(
     [r.namespace, r.application, r.how],
-    ['kurumsal-prod', 'sube-portali-app-v1', 'route'],
+    ['kurumsal-prod', 'sube-portali-app-v1', 'route']
   );
   r = resolveTarget('https://x-app-v2-glomo-prod' + APPS + ':443/', routeByAddress, ocpByLabel);
   assert.equal(
     r.how,
     'unresolved',
-    'hostOf uygulanmadan tam URL gecirilirse etiket bulunmaz (cagiran hostOf uygular)',
+    'hostOf uygulanmadan tam URL gecirilirse etiket bulunmaz (cagiran hostOf uygular)'
   );
   r = resolveTarget('x-app-v2-glomo-prod' + APPS, routeByAddress, ocpByLabel);
   assert.deepEqual([r.namespace, r.application, r.how], ['glomo-prod', 'x-app-v2', 'inventory']);
@@ -84,27 +84,27 @@ test('hedef cozumu: route adresi KESIN; tireli ns/app belirsizligi dogmaz; yedek
 
 test('"-prod" eksiz yazim: once oldugu gibi, tutmazsa -prod eklenerek cozulur ve isaretlenir', () => {
   const routeByAddress = new Map([
-    ['base-app-v0-digital-banking-ch-prod' + APPS, 'digital-banking-ch-prod'],
+    ['base-app-v0-digital-banking-ch-prod' + APPS, 'digital-banking-ch-prod']
   ]);
   const routeByLabel = new Map([
-    ['base-app-v0-digital-banking-ch-prod', 'digital-banking-ch-prod'],
+    ['base-app-v0-digital-banking-ch-prod', 'digital-banking-ch-prod']
   ]);
   const ocpByLabel = new Map([
-    ['other-app-v1-x-ch-prod', [{ namespace: 'x-ch-prod', application: 'other-app-v1' }]],
+    ['other-app-v1-x-ch-prod', [{ namespace: 'x-ch-prod', application: 'other-app-v1' }]]
   ]);
 
   // ciplak upstream adi, -prod yok -> route etiketiyle (-prod eklenerek)
   let r = resolveTarget('base-app-v0-digital-banking-ch', routeByAddress, ocpByLabel, routeByLabel);
   assert.deepEqual(
     [r.namespace, r.application, r.how, r.suffixAdded],
-    ['digital-banking-ch-prod', 'base-app-v0', 'route', true],
+    ['digital-banking-ch-prod', 'base-app-v0', 'route', true]
   );
   // FQDN, -prod yok -> adres -prod eklenerek birebir
   r = resolveTarget(
     'base-app-v0-digital-banking-ch' + APPS,
     routeByAddress,
     ocpByLabel,
-    routeByLabel,
+    routeByLabel
   );
   assert.deepEqual([r.namespace, r.how, r.suffixAdded], ['digital-banking-ch-prod', 'route', true]);
   // -prod zaten varsa ek DENENMEZ, isaret yok
@@ -112,14 +112,14 @@ test('"-prod" eksiz yazim: once oldugu gibi, tutmazsa -prod eklenerek cozulur ve
     'base-app-v0-digital-banking-ch-prod',
     routeByAddress,
     ocpByLabel,
-    routeByLabel,
+    routeByLabel
   );
   assert.deepEqual([r.namespace, r.suffixAdded], ['digital-banking-ch-prod', false]);
   // envanter yedegi de -prod ile
   r = resolveTarget('other-app-v1-x-ch', routeByAddress, ocpByLabel, routeByLabel);
   assert.deepEqual(
     [r.namespace, r.application, r.how, r.suffixAdded],
-    ['x-ch-prod', 'other-app-v1', 'inventory', true],
+    ['x-ch-prod', 'other-app-v1', 'inventory', true]
   );
   // hicbiri: cozulemedi
   r = resolveTarget('yok-app-v1-yok-ch', routeByAddress, ocpByLabel, routeByLabel);

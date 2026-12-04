@@ -22,19 +22,19 @@ test('RZ1 kesin tarih verilmisse gun sayisini EZER (acanin bilincli karari)', ()
   assert.equal(
     etkinSilmeGunu({ plannedDeleteAt: '2026-12-01', stopAt: '2026-10-01', deleteAfterDays: 45 }),
     '2026-12-01',
-    'ekranda ayrica doldurulan kesin tarih yok sayilmis',
+    'ekranda ayrica doldurulan kesin tarih yok sayilmis'
   );
 });
 
 test('RZ2 kesin tarih yoksa stop + gun', () => {
   assert.equal(
     etkinSilmeGunu({ plannedDeleteAt: null, stopAt: '2026-10-01T00:00:00Z', deleteAfterDays: 45 }),
-    '2026-11-15',
+    '2026-11-15'
   );
   assert.equal(
     etkinSilmeGunu({ plannedDeleteAt: null, stopAt: '2026-10-01T00:00:00Z', deleteAfterDays: 0 }),
     '2026-10-01',
-    'gun 0 gecerli bir degerdir (ayni gun)',
+    'gun 0 gecerli bir degerdir (ayni gun)'
   );
 });
 
@@ -45,7 +45,7 @@ test('RZ3 STOP YAPILMADIYSA silme gunu YOKTUR (null)', () => {
   assert.equal(
     silmeZamaniGeldi({ plannedDeleteAt: null, stopAt: null, deleteAfterDays: 45 }, N),
     false,
-    'durdurulmamis uygulama silmeye zamanlanmis',
+    'durdurulmamis uygulama silmeye zamanlanmis'
   );
 });
 
@@ -53,16 +53,17 @@ test('RZ4 bozuk/EKSIK gun degeri silmeye yol acmaz', () => {
   // `Number(null)` ve `Number('')` SIFIR doner: eksik bir deger "stop + 0 gun" = BUGUN
   // silme anlamina geliyordu. Sema NOT NULL DEFAULT 45 ama tek bir bozuk satir hic
   // beklemeden silme tetiklerdi. 0 mesru (ayni gun), null DEGIL.
-  for (const g of [NaN, -1, 'abc', null, undefined, ''])
+  for (const g of [NaN, -1, 'abc', null, undefined, '']) {
     assert.equal(
       etkinSilmeGunu({ plannedDeleteAt: null, stopAt: '2026-10-01', deleteAfterDays: g }),
       null,
-      `bozuk gun degeri (${String(g)}) tarih uretti`,
+      `bozuk gun degeri (${String(g)}) tarih uretti`
     );
+  }
   // 0 ACIK bir sayi olarak mesrudur
   assert.equal(
     etkinSilmeGunu({ plannedDeleteAt: null, stopAt: '2026-10-01T00:00:00Z', deleteAfterDays: 0 }),
-    '2026-10-01',
+    '2026-10-01'
   );
 });
 
@@ -75,14 +76,14 @@ test('RZ5 silme gun (TR) <= bugun VE saat >= 23:00 (TR); kacirilan pencere ERTES
   assert.equal(
     r('2026-10-06', '2026-10-06T12:00:00Z'),
     false,
-    'vade gunu 15:00 TR - 23:00 beklenmeli',
+    'vade gunu 15:00 TR - 23:00 beklenmeli'
   );
   assert.equal(r('2026-10-06', '2026-10-06T19:59:00Z'), false, '22:59 TR');
   assert.equal(r('2026-10-06', '2026-10-06T20:00:00Z'), true, '23:00 TR');
   assert.equal(
     r('2026-10-05', '2026-10-06T08:00:00Z'),
     false,
-    'KACIRILAN pencere gunduze KAYMAZ (11:00 TR)',
+    'KACIRILAN pencere gunduze KAYMAZ (11:00 TR)'
   );
   assert.equal(r('2026-10-05', '2026-10-06T20:30:00Z'), true, 'ertesi gece 23:30 TR');
   assert.equal(r('2026-10-07', '2026-10-06T20:30:00Z'), false, 'gelecek tarih');
@@ -97,15 +98,15 @@ test('RZ5b admin "beklemeyi atla" SAATI atlar ama GUNU atlamaz', () => {
         plannedDeleteAt: g,
         stopAt: null,
         deleteAfterDays: 45,
-        deleteNowAt: '2026-10-06T08:00:00Z',
+        deleteNowAt: '2026-10-06T08:00:00Z'
       },
-      new Date(t),
+      new Date(t)
     );
   assert.equal(r('2026-10-06', '2026-10-06T08:00:00Z'), true, 'beklemeyi atla saat beklememeli');
   assert.equal(
     r('2026-10-07', '2026-10-06T08:00:00Z'),
     false,
-    'gelecek gunlu kayitta bayrak tek basina silme tetiklememeli',
+    'gelecek gunlu kayitta bayrak tek basina silme tetiklememeli'
   );
 });
 
@@ -113,11 +114,11 @@ test('RZ5c stop gunu TURKIYE gunu (00:30 TR stop bir gun erkene kaymaz)', () => 
   // 2026-10-07T21:30Z = 2026-10-08 00:30 TR. UTC gunu kullanilsaydi +0 gun "10-07" olurdu.
   assert.equal(
     etkinSilmeGunu({ plannedDeleteAt: null, stopAt: '2026-10-07T21:30:00Z', deleteAfterDays: 0 }),
-    '2026-10-08',
+    '2026-10-08'
   );
   assert.equal(
     etkinSilmeGunu({ plannedDeleteAt: null, stopAt: '2026-10-07T21:30:00Z', deleteAfterDays: 45 }),
-    '2026-11-22',
+    '2026-11-22'
   );
 });
 
@@ -126,7 +127,7 @@ test('RZ5d silme ANI ekran icin: gun + 23:00 TR = 20:00Z; bozuk saat ayari 23e d
   assert.deepEqual(silmeAni({ plannedDeleteAt: '2026-11-21' }), {
     gun: '2026-11-21',
     saat: '23:00',
-    iso: '2026-11-21T20:00:00.000Z',
+    iso: '2026-11-21T20:00:00.000Z'
   });
   assert.equal(silmeAni({ plannedDeleteAt: null, stopAt: null, deleteAfterDays: 45 }), null);
   const eski = process.env.RETIREMENT_DELETE_HOUR;
@@ -138,15 +139,18 @@ test('RZ5d silme ANI ekran icin: gun + 23:00 TR = 20:00Z; bozuk saat ayari 23e d
     process.env.RETIREMENT_DELETE_HOUR = '2';
     assert.equal(silmeSaati(), 2);
   } finally {
-    if (eski === undefined) delete process.env.RETIREMENT_DELETE_HOUR;
-    else process.env.RETIREMENT_DELETE_HOUR = eski;
+    if (eski === undefined) {
+      delete process.env.RETIREMENT_DELETE_HOUR;
+    } else {
+      process.env.RETIREMENT_DELETE_HOUR = eski;
+    }
   }
 });
 
 test('RZ6 STOP: pencere acilmadan KOSMAZ', () => {
   const r = stopZamani(
     { scheduledAt: '2026-10-06T22:00:00Z', windowEnd: '2026-10-07T00:00:00Z' },
-    N,
+    N
   );
   assert.equal(r.durum, 'wait');
   assert.match(r.sebep, /acilmadi/);
@@ -155,7 +159,7 @@ test('RZ6 STOP: pencere acilmadan KOSMAZ', () => {
 test('RZ7 STOP: pencere ACIKSA kosar', () => {
   const r = stopZamani(
     { scheduledAt: '2026-10-06T10:00:00Z', windowEnd: '2026-10-06T14:00:00Z' },
-    N,
+    N
   );
   assert.equal(r.durum, 'run');
 });
@@ -164,14 +168,14 @@ test('RZ8 STOP: pencere KAPANDIYSA baslatilmaz ve sebebi NE YAPILACAGINI soyler'
   // Sessizce kosturmak, onaylanmamis bir saatte uretimi durdurmak olurdu.
   const r = stopZamani(
     { scheduledAt: '2026-10-05T10:00:00Z', windowEnd: '2026-10-05T12:00:00Z' },
-    N,
+    N
   );
   assert.equal(r.durum, 'expired');
   assert.match(r.sebep, /yeni bir OCO/i);
   // Pencere SONU bilinmiyorsa (eski kayit) sure asimi IDDIA EDILMEZ; zamani gelmisse kosar
   assert.equal(
     stopZamani({ scheduledAt: '2026-10-05T10:00:00Z', windowEnd: null }, N).durum,
-    'run',
+    'run'
   );
   // Zamanlama hic yoksa bekler - "simdi kos" demek, onay akisini atlamak olurdu
   assert.equal(stopZamani({ scheduledAt: null, windowEnd: null }, N).durum, 'wait');

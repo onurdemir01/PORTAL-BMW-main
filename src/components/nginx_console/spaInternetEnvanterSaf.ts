@@ -18,7 +18,7 @@ import type {
   NcServisEnvanter,
   NcServisFilo,
   NcServisSatiri,
-  SpaOzetSatir,
+  SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
 import type { PaketTon } from './spaUygulamaPaketSaf';
@@ -47,15 +47,19 @@ const karar = (k: Partial<Karar> & { metin: string }): Karar => ({
   olcum: false,
   soluk: false,
   ipucu: '',
-  ...k,
+  ...k
 });
 const olculemedi = (ipucu: string, metin = 'ölçülemedi'): Karar =>
   karar({ metin, ton: 'uyari', olcum: true, ipucu });
 
 /** Servis adı: sunucunun özel kovaları okunur adla; ötekiler normalize anahtar (büyük harf). */
 export function servisAdi(s: string): string {
-  if (s === '@host') return "Kendi vhost'u";
-  if (s === '?') return 'Servise bağlanamayan';
+  if (s === '@host') {
+    return "Kendi vhost'u";
+  }
+  if (s === '?') {
+    return 'Servise bağlanamayan';
+  }
   return s;
 }
 
@@ -80,9 +84,15 @@ export interface Sayfa {
 /** Uygulamanın location'ları (tanımlı hücrelerden, tekil, sıralı). Hiçbiri yoksa [null]. */
 function locationlar(r: NcServisSatiri): (string | null)[] {
   const s = new Set<string>();
-  for (const c of Object.values(r.hucreler))
-    if (c.tanim === 'var' && c.location)
-      for (const l of c.location.split(', ')) if (l && l !== '-') s.add(l);
+  for (const c of Object.values(r.hucreler)) {
+    if (c.tanim === 'var' && c.location) {
+      for (const l of c.location.split(', ')) {
+        if (l && l !== '-') {
+          s.add(l);
+        }
+      }
+    }
+  }
   const l = [...s].sort((a, b) => a.localeCompare(b));
   return l.length ? l : [null];
 }
@@ -94,12 +104,14 @@ export function filoSayfalari(f: NcServisFilo): Sayfa[] {
     .map((s) => ({ host: s.host, neden: s.neden }));
   return f.servisler.map((s) => {
     const satirlar: Satir[] = [];
-    for (const r of s.uygulamalar)
-      for (const l of locationlar(r))
+    for (const r of s.uygulamalar) {
+      for (const l of locationlar(r)) {
         satirlar.push({ id: `${s.servis}|${l ?? '-'}|${r.key}`, location: l, r });
+      }
+    }
     satirlar.sort(
       (a, b) =>
-        (a.location ?? '~').localeCompare(b.location ?? '~') || a.r.key.localeCompare(b.r.key),
+        (a.location ?? '~').localeCompare(b.location ?? '~') || a.r.key.localeCompare(b.r.key)
     );
     return {
       id: `${f.id}:${s.servis}`,
@@ -109,7 +121,7 @@ export function filoSayfalari(f: NcServisFilo): Sayfa[] {
       hostlar: f.hosts,
       olculemeyen,
       uygulamaSayisi: s.uygulamalar.length,
-      satirlar,
+      satirlar
     };
   });
 }
@@ -117,7 +129,7 @@ export function filoSayfalari(f: NcServisFilo): Sayfa[] {
 /** Yanıt -> internet filoları (sırası INTERNET_FILOLARI). Yanıtta olmayan filo yer almaz. */
 export function internetFilolari(d: NcServisEnvanter): NcServisFilo[] {
   return INTERNET_FILOLARI.map((id) => d.filolar.find((f) => f.id === id)).filter(
-    (f): f is NcServisFilo => !!f,
+    (f): f is NcServisFilo => !!f
   );
 }
 
@@ -132,9 +144,15 @@ export interface SurumKarari {
 }
 
 const surumMetni = (c: NcServisSatiri['hucreler'][string] | undefined) => {
-  if (!c || c.paket === 'olculemedi') return { metin: 'ölçülemedi', olcum: true };
-  if (c.paket === 'okunamadi') return { metin: 'okunamadı', olcum: true };
-  if (c.paket === 'yok') return { metin: 'paket yok', olcum: false };
+  if (!c || c.paket === 'olculemedi') {
+    return { metin: 'ölçülemedi', olcum: true };
+  }
+  if (c.paket === 'okunamadi') {
+    return { metin: 'okunamadı', olcum: true };
+  }
+  if (c.paket === 'yok') {
+    return { metin: 'paket yok', olcum: false };
+  }
   return { metin: c.version || 'sürüm yok', olcum: false };
 };
 
@@ -154,12 +172,13 @@ export function surumKarari(r: NcServisSatiri, hostlar: readonly string[]): Suru
     !r.surumKismi &&
     !bayat.size &&
     hepsiOlculdu
-  )
+  ) {
     return {
       tek: r.varyantlar[0].version || 'sürüm yok',
       liste: [],
-      ipucu: `Paket ${fmtNumber(hostlar.length)} sunucunun hepsinde aynı (sürüm, içerik ve config).`,
+      ipucu: `Paket ${fmtNumber(hostlar.length)} sunucunun hepsinde aynı (sürüm, içerik ve config).`
     };
+  }
   const liste = hostlar.map((h) => {
     const m = surumMetni(r.hucreler[h]);
     const eski = !m.olcum && bayat.has(h);
@@ -168,21 +187,24 @@ export function surumKarari(r: NcServisSatiri, hostlar: readonly string[]): Suru
       host: h,
       metin: eski ? `${m.metin} (sıkıştırma eski)` : m.metin,
       farkli,
-      olcum: m.olcum,
+      olcum: m.olcum
     };
   });
   const notlar: string[] = [];
-  if (r.varyantlar.length > 1 && r.fark.length && !r.fark.includes('version'))
+  if (r.varyantlar.length > 1 && r.fark.length && !r.fark.includes('version')) {
     notlar.push('Sürüm adı aynı, ama dosya içeriği ya da config farklı.');
-  if (bayat.size)
+  }
+  if (bayat.size) {
     notlar.push(
-      `Sıkıştırılmış dosyalar (.gz/.br) kaynağından eski: ${[...bayat].join(', ')}. İstemci eski içeriği alabilir.`,
+      `Sıkıştırılmış dosyalar (.gz/.br) kaynağından eski: ${[...bayat].join(', ')}. İstemci eski içeriği alabilir.`
     );
+  }
   const olcumsuz = liste.filter((x) => x.olcum).map((x) => x.host);
-  if (olcumsuz.length)
+  if (olcumsuz.length) {
     notlar.push(
-      `Ölçülemeyen sunucu: ${olcumsuz.join(', ')}. Yalnız ölçülen sunucular karşılaştırıldı.`,
+      `Ölçülemeyen sunucu: ${olcumsuz.join(', ')}. Yalnız ölçülen sunucular karşılaştırıldı.`
     );
+  }
   return { tek: null, liste, ipucu: notlar.join('\n') };
 }
 
@@ -191,15 +213,23 @@ export function farkliSunucular(r: NcServisSatiri, hostlar: readonly string[]): 
   const imzaSay = new Map<string, number>();
   for (const h of hostlar) {
     const c = r.hucreler[h];
-    if (c?.tanim === 'var' && c.imza) imzaSay.set(c.imza, (imzaSay.get(c.imza) || 0) + 1);
+    if (c?.tanim === 'var' && c.imza) {
+      imzaSay.set(c.imza, (imzaSay.get(c.imza) || 0) + 1);
+    }
   }
   const cogunlukImza = [...imzaSay].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const cogunlukPaket = new Set(r.varyantlar[0]?.hosts || []);
   return hostlar.filter((h) => {
     const c = r.hucreler[h];
-    if (!c) return false;
-    if (c.tanim === 'yok' || c.paket === 'yok') return true;
-    if (c.tanim === 'var' && cogunlukImza && c.imza !== cogunlukImza) return true;
+    if (!c) {
+      return false;
+    }
+    if (c.tanim === 'yok' || c.paket === 'yok') {
+      return true;
+    }
+    if (c.tanim === 'var' && cogunlukImza && c.imza !== cogunlukImza) {
+      return true;
+    }
     return c.paket === 'var' && r.varyantlar.length > 1 && !cogunlukPaket.has(h);
   });
 }
@@ -207,7 +237,7 @@ export function farkliSunucular(r: NcServisSatiri, hostlar: readonly string[]): 
 /** Eşitlik özeti: "Tüm sunucularda eşit" / "N sunucuda farklı" / ölçülemedi (eşit denmez). */
 export function esitlikKarari(r: NcServisSatiri, hostlar: readonly string[]): Karar {
   const farkli = farkliSunucular(r, hostlar);
-  if (farkli.length)
+  if (farkli.length) {
     return karar({
       metin: `${fmtNumber(farkli.length)} sunucuda farklı`,
       ton: 'kotu',
@@ -215,29 +245,33 @@ export function esitlikKarari(r: NcServisSatiri, hostlar: readonly string[]): Ka
         r.sikistirmaBayat?.length
           ? `\nSıkıştırması (.gz/.br) eski: ${r.sikistirmaBayat.join(', ')}`
           : ''
-      }`,
+      }`
     });
+  }
   // Ölçülmüş fark, ama sunucu adı çoğunluk karşılaştırmasından çıkmıyor (tek varyant + eski .gz/.br): ölçülemedi
   // DEĞİL, ne farklıysa o yazılır (doğrulama bulgusu 2026-12-02).
   const bayat = r.sikistirmaBayat || [];
-  if (r.fark.includes('sikistirma') && bayat.length && r.surumDurumu === 'farkli')
+  if (r.fark.includes('sikistirma') && bayat.length && r.surumDurumu === 'farkli') {
     return karar({
       metin: `${fmtNumber(bayat.length)} sunucuda sıkıştırma eski`,
       ton: 'kotu',
-      ipucu: `Paket aynı, ama sıkıştırılmış dosyalar (.gz/.br) kaynağından eski: ${bayat.join(', ')}. İstemci eski içeriği alabilir.`,
+      ipucu: `Paket aynı, ama sıkıştırılmış dosyalar (.gz/.br) kaynağından eski: ${bayat.join(', ')}. İstemci eski içeriği alabilir.`
     });
-  if (['farkli', 'eksik'].includes(r.surumDurumu) || ['farkli', 'eksik'].includes(r.tanimDurumu))
+  }
+  if (['farkli', 'eksik'].includes(r.surumDurumu) || ['farkli', 'eksik'].includes(r.tanimDurumu)) {
     return karar({
       metin: 'farklı',
       ton: 'kotu',
-      ipucu: `Ölçülen sunucular arasında fark var${r.fark.length ? ` (${r.fark.join(', ')})` : ''}.`,
+      ipucu: `Ölçülen sunucular arasında fark var${r.fark.length ? ` (${r.fark.join(', ')})` : ''}.`
     });
-  if (r.tanimDurumu === 'esit' && r.surumDurumu === 'ayni' && !r.surumKismi)
+  }
+  if (r.tanimDurumu === 'esit' && r.surumDurumu === 'ayni' && !r.surumKismi) {
     return karar({
       metin: 'Tüm sunucularda eşit',
       ton: 'iyi',
-      ipucu: 'Tanım ve paket filonun her sunucusunda aynı.',
+      ipucu: 'Tanım ve paket filonun her sunucusunda aynı.'
     });
+  }
   const eksik = hostlar.filter((h) => {
     const c = r.hucreler[h];
     return !c || c.tanim === 'olculemedi' || c.paket === 'olculemedi' || c.paket === 'okunamadi';
@@ -245,7 +279,7 @@ export function esitlikKarari(r: NcServisSatiri, hostlar: readonly string[]): Ka
   return olculemedi(
     eksik.length
       ? `Ölçülemeyen sunucu: ${eksik.join(', ')}. Ölçülenler aynı, ama "eşit" denmez.`
-      : 'Filonun her sunucusu taze ölçülemedi; "eşit" denmez.',
+      : 'Filonun her sunucusu taze ölçülemedi; "eşit" denmez.'
   );
 }
 
@@ -258,20 +292,21 @@ const kismiNotu = (o: { kismi?: boolean; olculemeyen: string[] }) =>
   o.kismi && o.olculemeyen.length ? `\nÖlçülemeyen sunucu: ${o.olculemeyen.join(', ')}` : '';
 
 function corsTekMetni(c: Omit<NcCorsHucre, 'durum'> & { durum: string }): Karar | null {
-  if (c.durum === 'tum')
+  if (c.durum === 'tum') {
     return karar({
       metin: 'Tüm originler (*)',
       ton: 'uyari',
-      ipucu: 'CORS map her origin için başlık döndürüyor.',
+      ipucu: 'CORS map her origin için başlık döndürüyor.'
     });
+  }
   if (c.durum === 'liste') {
     const n = c.origins?.length || 0;
     return karar({
       metin: `${fmtNumber(n)} origin`,
-      ipucu: `İzinli origin: ${(c.origins || []).join(', ')}${c.nullOrigin ? '\n"null" origin de izinli.' : ''}`,
+      ipucu: `İzinli origin: ${(c.origins || []).join(', ')}${c.nullOrigin ? '\n"null" origin de izinli.' : ''}`
     });
   }
-  if (c.durum === 'bos' || c.durum === 'yok')
+  if (c.durum === 'bos' || c.durum === 'yok') {
     return karar({
       metin: 'yok',
       ipucu:
@@ -279,53 +314,61 @@ function corsTekMetni(c: Omit<NcCorsHucre, 'durum'> & { durum: string }): Karar 
           ? `CORS map'i var, ama izinli origin yok.${c.nullOrigin ? ' Yalnız "null" origin izinli.' : ''}`
           : c.neden === 'baslik-yok'
             ? "Uygulamanın CORS map'i var, ama bu servis vhost'u CORS başlığı göndermiyor."
-            : "Uygulamanın CORS map'i yok. Şablondaki CORS başlık satırları tek başına izin vermez.",
+            : "Uygulamanın CORS map'i yok. Şablondaki CORS başlık satırları tek başına izin vermez."
     });
+  }
   return null;
 }
 
 /** CORS sütunu (filo özeti). */
 export function corsKarari(o: NcFiloOzetiOf<NcCorsHucre> | undefined): Karar {
-  if (!o || o.durum === 'olculemedi')
+  if (!o || o.durum === 'olculemedi') {
     return olculemedi(
       o?.neden === 'kapsam-yok'
         ? KAPSAM_YOK
-        : 'CORS map ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.',
+        : 'CORS map ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.'
     );
-  if (o.durum === 'farkli')
+  }
+  if (o.durum === 'farkli') {
     return karar({
       metin: 'sunucularda farklı',
       ton: 'kotu',
       ipucu: Object.entries(o.sunucular || {})
         .map(([h, c]) => `${h}: ${corsTekMetni(c)?.metin ?? c.durum}`)
-        .join('\n'),
+        .join('\n')
     });
+  }
   const k = corsTekMetni(o);
-  if (!k) return olculemedi('CORS hükmü yok.');
+  if (!k) {
+    return olculemedi('CORS hükmü yok.');
+  }
   return { ...k, ipucu: k.ipucu + kismiNotu(o) };
 }
 
 /** NO_CACHE sütunu (filo özeti). */
 export function noCacheKarari(o: NcFiloOzetiOf<NcNoCacheHucre> | undefined): Karar {
-  if (!o || o.durum === 'olculemedi')
+  if (!o || o.durum === 'olculemedi') {
     return olculemedi(
       o?.neden === 'kapsam-yok'
         ? KAPSAM_YOK
-        : 'NO_CACHE ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.',
+        : 'NO_CACHE ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.'
     );
-  if (o.durum === 'farkli')
+  }
+  if (o.durum === 'farkli') {
     return karar({
       metin: 'sunucularda farklı',
       ton: 'kotu',
       ipucu: Object.entries(o.sunucular || {})
         .map(([h, c]) => `${h}: ${c.durum === 'var' ? (c.dosyalar || []).join(', ') : 'yok'}`)
-        .join('\n'),
+        .join('\n')
     });
-  if (o.durum === 'var')
+  }
+  if (o.durum === 'var') {
     return karar({
       metin: 'var',
-      ipucu: `Önbelleğe alınmayan JS: ${(o.dosyalar || []).map((d) => `${d}.js`).join(', ')}${kismiNotu(o)}`,
+      ipucu: `Önbelleğe alınmayan JS: ${(o.dosyalar || []).map((d) => `${d}.js`).join(', ')}${kismiNotu(o)}`
     });
+  }
   return karar({ metin: 'yok', ipucu: `NO_CACHE_JS_FILES tanımlı değil.${kismiNotu(o)}` });
 }
 
@@ -340,14 +383,18 @@ const anahtar = (ns: string, app: string) => `${ns}|${app}`.toLowerCase();
  */
 export function ozetSatiriBul(
   r: NcServisSatiri,
-  harita: ReadonlyMap<string, SpaOzetSatir>,
+  harita: ReadonlyMap<string, SpaOzetSatir>
 ): SpaOzetSatir | null {
   const adaylar = [
     r.networkDomain?.namespace ? anahtar(r.networkDomain.namespace, r.app) : null,
     anahtar(r.ns, r.app),
-    r.ns.toLowerCase().endsWith('-prod') ? null : anahtar(`${r.ns}-prod`, r.app),
+    r.ns.toLowerCase().endsWith('-prod') ? null : anahtar(`${r.ns}-prod`, r.app)
   ];
-  for (const a of adaylar) if (a && harita.has(a)) return harita.get(a) || null;
+  for (const a of adaylar) {
+    if (a && harita.has(a)) {
+      return harita.get(a) || null;
+    }
+  }
   return null;
 }
 
@@ -357,26 +404,34 @@ const ALT_SINIR_METNI: Record<string, string> = {
   'eslesmeyen-host': 'sunucuda hiçbir uygulamaya yazılamayan istek var',
   'kaynak-yok': 'ölçüm kaynağı olmayan tanım da var',
   ayrilamaz: 'uygulamaya ayrılamayan (paylaşımlı) tanım da var',
-  'host-taranmadi': 'ortamın bir RP sunucusu son taramada yok',
+  'host-taranmadi': 'ortamın bir RP sunucusu son taramada yok'
 };
 
 /** Sayının alt sınır olduğu nedenler (boşsa sayı tamdır). */
 export function istekAltSinir(t: NonNullable<SpaOzetSatir['trafik']>): string[] {
   const kodlar: string[] = t.rpIstekNeden || [];
   const out = kodlar.map((n) => ALT_SINIR_METNI[n] || n);
-  if (t.rpPencereSa != null && t.rpPencereSa < 168 && !kodlar.includes('pencere'))
+  if (t.rpPencereSa != null && t.rpPencereSa < 168 && !kodlar.includes('pencere')) {
     out.push(`ölçülen en kısa pencere ${fmtNumber(t.rpPencereSa)} saat (7 günden kısa)`);
+  }
   const m = /^(\d+)\/(\d+)$/.exec(t.rpOlcum || '');
-  if (m && m[1] !== m[2]) out.push(`ölçülen tanım ${m[1]}/${m[2]}`);
+  if (m && m[1] !== m[2]) {
+    out.push(`ölçülen tanım ${m[1]}/${m[2]}`);
+  }
   return out;
 }
 
 /** İstek (7 gün) sütunu: Nginx_Spa_Traffic location / host satırları (spa-rp rpIstek); uygulama toplamı. */
 export function istekKarari(b: OzetBagi): Karar {
-  if (b.durum === 'yukleniyor') return karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' });
-  if (b.durum === 'hata') return olculemedi(`SPA özeti okunamadı: ${b.sebep}`);
-  if (b.durum === 'satir-yok' || !b.satir.trafik)
+  if (b.durum === 'yukleniyor') {
+    return karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' });
+  }
+  if (b.durum === 'hata') {
+    return olculemedi(`SPA özeti okunamadı: ${b.sebep}`);
+  }
+  if (b.durum === 'satir-yok' || !b.satir.trafik) {
     return olculemedi('Uygulama SPA özetinde yok; istek okunamadı.');
+  }
   const t = b.satir.trafik;
   const not = '\nUygulamanın tüm tanımlarının toplamı (Nginx trafik taraması, son 7 gün).';
   switch (t.rpIstek) {
@@ -384,12 +439,13 @@ export function istekKarari(b: OzetBagi): Karar {
       const sayi = t.rpReq7 == null ? 'var' : fmtNumber(t.rpReq7);
       // Sayı alt sınırsa tam sayı gibi yazılmaz (doğrulama bulgusu 2026-12-02).
       const alt = istekAltSinir(t);
-      if (alt.length)
+      if (alt.length) {
         return karar({
           metin: t.rpReq7 == null ? 'var' : `≥ ${sayi}`,
           ton: 'uyari',
-          ipucu: `Son 7 günde istek var; sayı alt sınır: ${alt.join('; ')}.${not}`,
+          ipucu: `Son 7 günde istek var; sayı alt sınır: ${alt.join('; ')}.${not}`
         });
+      }
       return karar({ metin: sayi, ipucu: `Son 7 günde istek var.${not}` });
     }
     case 'yok':
@@ -399,12 +455,12 @@ export function istekKarari(b: OzetBagi): Karar {
         metin: 'kısmi',
         ton: 'uyari',
         olcum: true,
-        ipucu: `Ölçülen kısımda istek görülmedi, ama ölçüm 7 günü ya da tüm sunucuları kapsamıyor; "0" denmez.${not}`,
+        ipucu: `Ölçülen kısımda istek görülmedi, ama ölçüm 7 günü ya da tüm sunucuları kapsamıyor; "0" denmez.${not}`
       });
     case 'ayrilamaz':
       return olculemedi(
         'Tanım başka uygulamalarla paylaşılıyor; trafik bu uygulamaya ayrılamıyor.',
-        'ayrılamaz',
+        'ayrılamaz'
       );
     case 'kaynak-yok':
       return olculemedi('Bu tanım için trafik ölçüm satırı yok (bilinmiyor).');
@@ -412,7 +468,7 @@ export function istekKarari(b: OzetBagi): Karar {
       return karar({
         metin: 'kapsam dışı',
         soluk: true,
-        ipucu: "Uygulamanın kendi ortamının internet RP'sinde tanımı bulunamadı; istek sorulmadı.",
+        ipucu: "Uygulamanın kendi ortamının internet RP'sinde tanımı bulunamadı; istek sorulmadı."
       });
     default:
       return olculemedi('Trafik taraması hata verdi ya da sunucu taranmadı (bilinmiyor).');
@@ -427,8 +483,11 @@ export function istekTekrarlari(satirlar: readonly Satir[]): Map<string, string 
   const ilk = new Map<string, string | null>();
   const out = new Map<string, string | null>();
   for (const s of satirlar) {
-    if (ilk.has(s.r.key)) out.set(s.id, ilk.get(s.r.key) ?? null);
-    else ilk.set(s.r.key, s.location);
+    if (ilk.has(s.r.key)) {
+      out.set(s.id, ilk.get(s.r.key) ?? null);
+    } else {
+      ilk.set(s.r.key, s.location);
+    }
   }
   return out;
 }
@@ -438,6 +497,6 @@ export function istekTekrarKarari(ilkLocation: string | null): Karar {
   return karar({
     metin: 'aynı uygulama',
     soluk: true,
-    ipucu: `İstek uygulamanın toplamıdır; ${ilkLocation ?? 'ilk'} satırında yazıldı (location başına ayrı sayı yok).`,
+    ipucu: `İstek uygulamanın toplamıdır; ${ilkLocation ?? 'ilk'} satırında yazıldı (location başına ayrı sayı yok).`
   });
 }

@@ -25,7 +25,9 @@ let _launch = null; // (rec) => Promise<{ jobId }> — runner.cjs enjekte eder
 let _ticking = false;
 
 async function tick(now = new Date()) {
-  if (!_launch) return;
+  if (!_launch) {
+    return;
+  }
   if (_ticking) {
     console.warn('[OCO] onceki tick hala calisiyor — bu tur atlandi.');
     return;
@@ -63,7 +65,7 @@ async function _tickBody(now) {
   } catch (e) {
     console.warn(
       '[OCO] bagli Smart biletleri okunamadi - bu tur hicbir kayit baslatilmadi:',
-      e.message,
+      e.message
     );
     return;
   }
@@ -79,7 +81,7 @@ async function _tickBody(now) {
       return null;
     });
     console.log(
-      `[OCO] #${rec.id} zaten Smart biletine bagli (#${t.externalTicketId}, ${t.status}) - ikinci bilet ACILMADI; kayit -> ${yeni || 'degismedi'}.`,
+      `[OCO] #${rec.id} zaten Smart biletine bagli (#${t.externalTicketId}, ${t.status}) - ikinci bilet ACILMADI; kayit -> ${yeni || 'degismedi'}.`
     );
   }
 
@@ -94,7 +96,9 @@ async function _tickBody(now) {
       console.log(`[OCO] #${rec.id} penceresi kapandi (OCO ${rec.ocoNumber}) - tetiklenmedi.`);
       continue;
     }
-    if (now.getTime() < runAt.getTime()) continue; // henuz saati gelmedi
+    if (now.getTime() < runAt.getTime()) {
+      continue;
+    } // henuz saati gelmedi
 
     // CLAIM (2026-08-28): AWX cagrisi ag uzerinde saniyeler surer. Once kaydi
     // SCHEDULED -> LAUNCHING yapip KAZANIRSAK tetikleriz. Kaybedersek (kullanici bu
@@ -107,7 +111,7 @@ async function _tickBody(now) {
     });
     if (!claimed) {
       console.log(
-        `[OCO] #${rec.id} atlandi — kayit artik SCHEDULED degil (iptal edilmis ya da baska bir ornek kapmis).`,
+        `[OCO] #${rec.id} atlandi — kayit artik SCHEDULED degil (iptal edilmis ya da baska bir ornek kapmis).`
       );
       continue;
     }
@@ -119,10 +123,10 @@ async function _tickBody(now) {
       if (result?.pendingApproval) {
         await store.markPendingApproval(rec.id, {
           smartTicketId: result.ticketId,
-          externalTicketId: result.externalTicketId,
+          externalTicketId: result.externalTicketId
         });
         console.log(
-          `[OCO] #${rec.id} icin Smart onay talebi acildi (bilet #${result.externalTicketId}) — is HENUZ tetiklenmedi.`,
+          `[OCO] #${rec.id} icin Smart onay talebi acildi (bilet #${result.externalTicketId}) — is HENUZ tetiklenmedi.`
         );
         continue;
       }
@@ -131,11 +135,11 @@ async function _tickBody(now) {
         // Job AWX'te BASLADI ama kayit arada iptal edilmis. Sessizce yutulmaz —
         // operatorun calisan job'i bilmesi gerekir.
         console.warn(
-          `[OCO] #${rec.id} AWX job ${result?.jobId} BASLATILDI ama kayit arada iptal edilmis — job AWX'te calisiyor.`,
+          `[OCO] #${rec.id} AWX job ${result?.jobId} BASLATILDI ama kayit arada iptal edilmis — job AWX'te calisiyor.`
         );
       } else {
         console.log(
-          `[OCO] #${rec.id} tetiklendi (OCO ${rec.ocoNumber}) -> AWX job ${result?.jobId}`,
+          `[OCO] #${rec.id} tetiklendi (OCO ${rec.ocoNumber}) -> AWX job ${result?.jobId}`
         );
       }
     } catch (e) {
@@ -150,7 +154,9 @@ async function _tickBody(now) {
 
 function startPoller(launchFn) {
   _launch = launchFn;
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   const cfg = getConfig();
   _timer = setInterval(() => {
     tick().catch((e) => console.warn('[OCO] poller tick hatasi:', e.message));

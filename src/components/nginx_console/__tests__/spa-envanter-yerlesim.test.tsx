@@ -34,10 +34,10 @@ vi.mock('@/components/nginx_console/NginxSpaDiscovery', () => ({
         sunucu-ac
       </button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/nginx_console/SpaOzetGenel', () => ({
-  default: () => <div data-testid="ozet-taklit">ozet</div>,
+  default: () => <div data-testid="ozet-taklit">ozet</div>
 }));
 
 function Konum() {
@@ -49,8 +49,8 @@ const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 describe('SPA Uygulamaları › bölüm yerleşimi', () => {
@@ -62,12 +62,14 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
       vi.fn((u: string) => {
         cagrilar.push(String(u));
         // Nginx filoları: yetki/biçim hatası LoadError ile görünür; yerleşim testi için yeter.
-        if (String(u).includes('/spa-discovery/envanter/servis'))
+        if (String(u).includes('/spa-discovery/envanter/servis')) {
           return yanit({ ok: false, message: 'taklit' }, 500);
-        if (String(u).includes('/drift'))
+        }
+        if (String(u).includes('/drift')) {
           return yanit({ ok: true, groups: [], services: [], generatedAt: 'x' });
+        }
         return yanit({ ok: true });
-      }),
+      })
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -78,7 +80,7 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     expect(screen.queryByTestId('kesif-taklit')).toBeNull();
     expect(
       screen.getAllByRole('button').map((b) => b.textContent),
-      'Özet ilk bölüm değil ya da kaldırılan Ortamlar geri gelmiş',
+      'Özet ilk bölüm değil ya da kaldırılan Ortamlar geri gelmiş'
     ).toEqual(['Özet', 'Uygulamalar', 'Nginx filoları']);
     expect(screen.getByTestId('spa-veri-tazeligi')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
@@ -92,7 +94,7 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     expect(await screen.findByTestId('internet-hata')).toBeTruthy();
     expect(
       screen.getAllByRole('tab').map((t) => t.textContent),
-      'Nginx filoları sekmeleri (I8: yalnız Internet ve Intranet)',
+      'Nginx filoları sekmeleri (I8: yalnız Internet ve Intranet)'
     ).toEqual(['Internet', 'Intranet']);
     fireEvent.click(screen.getByRole('tab', { name: 'Intranet' }));
     expect(await screen.findByTestId('intranet-hata')).toBeTruthy();
@@ -142,7 +144,7 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
           <NginxSpaBirlesik gorunur={gorunur} onOpen={() => {}} />
           <Konum />
         </>,
-        { initialEntries: [giris] },
+        { initialEntries: [giris] }
       );
     const ilk = goster('/nginx-console?tab=spadiscovery&bolum=filo');
     expect(await screen.findByRole('tab', { name: 'Intranet' })).toBeTruthy();
@@ -159,7 +161,7 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     // Eski Bulgular derin linki Uygulamalar'ı açar; sorun kalır (Uygulamalar okur), öteki eski parametreler
     // ilk bölüm değişiminde silinir; Uygulamalar'dan çıkınca sorun da silinir.
     const ikinci = goster(
-      '/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&ortam=prod&ac=a%7Cb&baska=1',
+      '/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&ortam=prod&ac=a%7Cb&baska=1'
     );
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Uygulamalar' }).className).toContain('shadow-sm');
@@ -169,7 +171,7 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
       'spadiscovery',
       'kesif',
       '1',
-      's8',
+      's8'
     ]);
     expect([p.get('ortam'), p.get('ac')]).toEqual([null, null]);
     fireEvent.click(screen.getByRole('button', { name: 'Özet' }));
@@ -201,7 +203,7 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
           <NginxSpaBirlesik gorunur onOpen={() => {}} />
           <Konum />
         </>,
-        { initialEntries: [giris] },
+        { initialEntries: [giris] }
       );
     const varsayilan = goster('/nginx-console?tab=spadiscovery');
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
@@ -213,17 +215,17 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
       ['/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s2', 'soru', 's2'],
       ['/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8', 'soru', 's8'],
       ['/nginx-console?tab=spadiscovery&soru=s45&ac=a%7Cb', 'soru', 's45'],
-      ['/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s6&kanit=guclu', 'sorun', 's6'],
+      ['/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s6&kanit=guclu', 'sorun', 's6']
     ]) {
       const r = goster(giris);
       expect(screen.getByTestId('kesif-taklit'), giris).toBeTruthy();
       expect(screen.queryByTestId('ozet-taklit'), giris).toBeNull();
       expect(screen.getByRole('button', { name: 'Uygulamalar' }).className, giris).toContain(
-        'shadow-sm',
+        'shadow-sm'
       );
       expect(
         new URLSearchParams(screen.getByTestId('konum').textContent || '').get(param),
-        giris,
+        giris
       ).toBe(deger);
       r.unmount();
     }

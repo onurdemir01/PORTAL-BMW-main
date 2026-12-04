@@ -8,7 +8,7 @@ import {
   DocumentMagnifyingGlassIcon,
   CircleStackIcon,
   SignalIcon,
-  TrashIcon,
+  TrashIcon
 } from '@heroicons/react/24/outline';
 import {
   OCP_POD_ISLEMLERI,
@@ -17,7 +17,7 @@ import {
   opsxApi,
   type OpsxOcpOperation,
   type OpsxOcpOperationDef,
-  type OpsxOcpPair,
+  type OpsxOcpPair
 } from '@/api/opsxApi';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 
@@ -26,7 +26,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   threaddump: DocumentMagnifyingGlassIcon,
   heapdump: CircleStackIcon,
   tcpdump: SignalIcon,
-  poddelete: TrashIcon,
+  poddelete: TrashIcon
 };
 
 const OcpOperationStep: React.FC<{
@@ -57,13 +57,16 @@ const OcpOperationStep: React.FC<{
   // rollout'udur, '*' ile çalıştırılamaz (sunucu da reddeder).
   const tumPodlar = pairs.some((p) => p.application === OCP_TUM_PODLAR);
 
-  if (loading) return <LoadingLogo compact />;
-  if (error)
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (error) {
     return (
       <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
         {error}
       </div>
     );
+  }
 
   return (
     <div className="space-y-4">
@@ -88,7 +91,7 @@ const OcpOperationStep: React.FC<{
           style={{
             borderColor: 'var(--status-warning)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-secondary)'
           }}
         >
           {ops.find((o) => o.needsApproval)?.approvalMessage}

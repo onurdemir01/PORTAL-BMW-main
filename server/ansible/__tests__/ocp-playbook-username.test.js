@@ -24,7 +24,7 @@ const { allPlaybookFiles, MIN_PLAYBOOK_COUNT, PLAYBOOKS, abs } = require('../pat
 const OCP_PLAYBOOKS = [
   PLAYBOOKS.logxOcpNamespaceDiscovery,
   PLAYBOOKS.logxOcpDiscoverFetch,
-  PLAYBOOKS.logxOcpAppDiscovery,
+  PLAYBOOKS.logxOcpAppDiscovery
 ].map(abs);
 
 function read(file) {
@@ -42,7 +42,7 @@ for (const file of OCP_PLAYBOOKS) {
       assert.match(
         line,
         /--username=\{\{\s*(cluster|unit|target)\.username\s*\|\s*quote\s*\}\}/,
-        `AWX inventory dosyasina bagimli ciplak degisken: ${line.trim()}`,
+        `AWX inventory dosyasina bagimli ciplak degisken: ${line.trim()}`
       );
     }
   });
@@ -62,7 +62,7 @@ for (const file of OCP_PLAYBOOKS) {
     assert.match(
       read(file),
       /cluster_exists:[\s\S]{0,400}?resolved_username \| trim \| length > 0/,
-      'cluster_exists kullanici adini kontrol etmeli',
+      'cluster_exists kullanici adini kontrol etmeli'
     );
   });
 
@@ -75,7 +75,7 @@ for (const file of OCP_PLAYBOOKS) {
     assert.match(
       header,
       /ASIL KAYNAK PORTALDIR|api_url/,
-      'portal metadata sozlesmesi belgelenmeli',
+      'portal metadata sozlesmesi belgelenmeli'
     );
   });
 }
@@ -91,10 +91,12 @@ test('overall_status bastan/sondan bosluk BIRAKMAZ (Jinja bosluk denetimi)', () 
     assert.ok(idx > 0, `${file}: overall_status yayinlanmali`);
     const block = text.slice(idx, idx + 1400);
     const setTags = block.match(/\{%-?\s*set /g) || [];
-    if (setTags.length === 0) continue; // tek satirlik ifade — sizinti yok
+    if (setTags.length === 0) {
+      continue;
+    } // tek satirlik ifade — sizinti yok
     assert.ok(
       setTags.every((t) => t.startsWith('{%-')),
-      `${file}: overall_status icindeki her {% set %} '{%-' ile baslamali`,
+      `${file}: overall_status icindeki her {% set %} '{%-' ile baslamali`
     );
     assert.match(block, /\{%-[^%]*-%\}/, `${file}: set etiketleri '-%}' ile bitmeli`);
     assert.match(block, /\{\{-/, `${file}: cikti ifadesi '{{-' ile baslamali`);
@@ -120,11 +122,17 @@ test('kayit sonucu uzerinden donen label ifadeleri DOGRU dongu degiskenine bakiy
     const loopVarOf = {};
     let pendingVar = 'item';
     for (const line of lines) {
-      if (/^\s*-\s+name:/.test(line)) pendingVar = 'item';
+      if (/^\s*-\s+name:/.test(line)) {
+        pendingVar = 'item';
+      }
       const lv = /^\s*loop_var:\s*(\S+)/.exec(line);
-      if (lv) pendingVar = lv[1];
+      if (lv) {
+        pendingVar = lv[1];
+      }
       const reg = /^\s*register:\s*(\S+)/.exec(line);
-      if (reg) loopVarOf[reg[1]] = pendingVar;
+      if (reg) {
+        loopVarOf[reg[1]] = pendingVar;
+      }
     }
 
     // 2) `<X>.results` uzerinde donen gorevlerin label'lerini dogrula
@@ -140,13 +148,15 @@ test('kayit sonucu uzerinden donen label ifadeleri DOGRU dongu degiskenine bakiy
         return;
       }
       const lab = /^\s*label:\s*"(.+)"\s*$/.exec(line);
-      if (!lab || !src || !(src in loopVarOf)) return;
+      if (!lab || !src || !(src in loopVarOf)) {
+        return;
+      }
       const expected = loopVarOf[src];
       for (const m of lab[1].matchAll(/\{\{\s*item\.([A-Za-z_][A-Za-z0-9_]*)/g)) {
         const seg = m[1];
         assert.ok(
           seg === expected || ASYNC_FIELDS.has(seg),
-          `${file}:${i + 1}: label 'item.${seg}' diyor ama '${src}' gorevinin dongu degiskeni '${expected}'`,
+          `${file}:${i + 1}: label 'item.${seg}' diyor ama '${src}' gorevinin dongu degiskeni '${expected}'`
         );
       }
     });
@@ -175,7 +185,7 @@ test("OCP playbook'larinda kacirilmis apostrof (\\') YOK", () => {
     assert.deepEqual(
       bad.map((b) => `${file}:${b.no}: ${b.line.trim()}`),
       [],
-      'apostrof iceren metin cift tirnakli string icine alinmali',
+      'apostrof iceren metin cift tirnakli string icine alinmali'
     );
   }
 });
@@ -186,7 +196,7 @@ test('hata mesajindaki apostrof CIFT TIRNAKLI string icinde', () => {
     assert.match(
       read(file),
       /~ "alanini doldurun ya da OCP Calistirma Ayarlari'nda genel varsayilani girin: "/,
-      `${file}: kullanici adi hata mesaji cift tirnakli olarak durmali`,
+      `${file}: kullanici adi hata mesaji cift tirnakli olarak durmali`
     );
   }
 });
@@ -207,8 +217,12 @@ test('Jinja ifadelerinin ICINE `#` yorum satiri konmamis', () => {
           keyIndent = m[1].length;
           return;
         }
-        if (keyIndent === null) return;
-        if (line.trim() === '') return;
+        if (keyIndent === null) {
+          return;
+        }
+        if (line.trim() === '') {
+          return;
+        }
         const indent = line.length - line.trimStart().length;
         if (indent <= keyIndent) {
           keyIndent = null;
@@ -216,7 +230,7 @@ test('Jinja ifadelerinin ICINE `#` yorum satiri konmamis', () => {
         }
         assert.ok(
           !/^\s*#/.test(line),
-          `${file}:${i + 1}: katlamali skaler icinde '#' yorum satiri`,
+          `${file}:${i + 1}: katlamali skaler icinde '#' yorum satiri`
         );
       });
   }

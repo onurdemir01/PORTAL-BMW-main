@@ -10,7 +10,7 @@ const {
   karar,
   xrayTabanKontrol,
   gercekDuzeltme,
-  kokDuzeltmeVar,
+  kokDuzeltmeVar
 } = require('../../scripts/guvenlik-denetim.cjs');
 
 const KOK = path.join(__dirname, '..', '..');
@@ -19,17 +19,17 @@ test('karar(): runtime bulgu veya duzeltmesi olan dev bulgu dusurur; duzeltmesiz
   const kilit = {
     'node_modules/hono': { version: '4.13.18', dev: false },
     'node_modules/picomatch': { version: '4.0.7', dev: true },
-    'node_modules/vite': { version: '8.3.7', dev: true },
+    'node_modules/vite': { version: '8.3.7', dev: true }
   };
   const r = karar(
     {
       vulnerabilities: {
         hono: { severity: 'high', fixAvailable: false },
         picomatch: { severity: 'high', fixAvailable: false },
-        vite: { severity: 'moderate', fixAvailable: true },
-      },
+        vite: { severity: 'moderate', fixAvailable: true }
+      }
     },
-    kilit,
+    kilit
   );
   assert.equal(r.bilgi.length, 1);
   assert.match(r.bilgi[0], /picomatch/);
@@ -42,7 +42,7 @@ test('karar(): eski ana surume inme onerisi duzeltme sayilmaz; yeni surume yukse
   const kilit = {
     'node_modules/picomatch': { version: '4.0.7', dev: true },
     'node_modules/vite': { version: '8.3.7', dev: true },
-    'node_modules/fdir': { version: '6.4.0', dev: true },
+    'node_modules/fdir': { version: '6.4.0', dev: true }
   };
   // 2026-11-18 gercek audit bicimi: picomatch <=4.0.7, npm "vite 6.2.7 (ana surum)" oneriyor.
   const geri = { name: 'vite', version: '6.2.7', isSemVerMajor: true };
@@ -51,39 +51,39 @@ test('karar(): eski ana surume inme onerisi duzeltme sayilmaz; yeni surume yukse
       vulnerabilities: {
         picomatch: { severity: 'high', fixAvailable: geri },
         fdir: { severity: 'high', fixAvailable: geri },
-        vite: { severity: 'high', fixAvailable: geri },
-      },
+        vite: { severity: 'high', fixAvailable: geri }
+      }
     },
-    kilit,
+    kilit
   );
   assert.deepEqual(r.dusuren, []);
   assert.equal(r.bilgi.length, 3);
   // Yukseltme gercek duzeltmedir (ana surum olsa bile); calisma zamani bulgusu her durumda dusurur.
   assert.equal(
     gercekDuzeltme({ name: 'vite', version: '9.0.1', isSemVerMajor: true }, kilit),
-    true,
+    true
   );
   assert.equal(
     gercekDuzeltme({ name: 'vite', version: '8.3.8', isSemVerMajor: false }, kilit),
-    true,
+    true
   );
   assert.equal(gercekDuzeltme(true, kilit), true);
   assert.equal(gercekDuzeltme(false, kilit), false);
   assert.equal(
     gercekDuzeltme({ name: 'bilinmeyen', version: '1.0.0' }, kilit),
     true,
-    'bilinmeyen kurulu surum siki tarafta kalmali',
+    'bilinmeyen kurulu surum siki tarafta kalmali'
   );
   const calisma = karar(
     {
       vulnerabilities: {
         hono: {
           severity: 'high',
-          fixAvailable: { name: 'hono', version: '3.0.0', isSemVerMajor: true },
-        },
-      },
+          fixAvailable: { name: 'hono', version: '3.0.0', isSemVerMajor: true }
+        }
+      }
     },
-    { 'node_modules/hono': { version: '4.13.18', dev: false } },
+    { 'node_modules/hono': { version: '4.13.18', dev: false } }
   );
   assert.equal(calisma.dusuren.length, 1, 'calisma zamani bulgusu duzeltme olmasa da dusurmeli');
 });
@@ -92,21 +92,21 @@ test('karar(): zincir bulgusu kok danismanin duzeltmesine bakar (ara paketin yan
   const kilit = {
     'node_modules/picomatch': { version: '4.0.7', dev: true },
     'node_modules/fdir': { version: '6.5.0', dev: true },
-    'node_modules/vite': { version: '8.3.7', dev: true },
+    'node_modules/vite': { version: '8.3.7', dev: true }
   };
   const danisma = { source: 1, name: 'picomatch', range: '<=4.0.7', severity: 'high' };
   const z = {
     picomatch: {
       severity: 'high',
       via: [danisma],
-      fixAvailable: { name: 'vite', version: '6.2.7', isSemVerMajor: true },
+      fixAvailable: { name: 'vite', version: '6.2.7', isSemVerMajor: true }
     },
-    fdir: { severity: 'high', via: ['picomatch'], fixAvailable: true },
+    fdir: { severity: 'high', via: ['picomatch'], fixAvailable: true }
   };
   assert.equal(
     kokDuzeltmeVar('fdir', z, kilit),
     false,
-    'kok danismanin duzeltmesi yok; ara paket dusurmemeli',
+    'kok danismanin duzeltmesi yok; ara paket dusurmemeli'
   );
   assert.deepEqual(karar({ vulnerabilities: z }, kilit).dusuren, []);
   // Kok danisma duzeltilince (picomatch yeni surum) zincirin tamami yine dusurur.
@@ -120,7 +120,7 @@ test('karar(): zincir bulgusu kok danismanin duzeltmesine bakar (ara paketin yan
 test('karar(): dongulu audit zinciri (vitest <-> coverage-v8) yalanci yama uretmez; gercek ileri yama tum zinciri bloke eder', () => {
   const kilit = {
     'node_modules/picomatch': { version: '4.0.7', dev: true },
-    'node_modules/vite': { version: '8.3.7', dev: true },
+    'node_modules/vite': { version: '8.3.7', dev: true }
   };
   const audit = {
     vulnerabilities: {
@@ -128,27 +128,27 @@ test('karar(): dongulu audit zinciri (vitest <-> coverage-v8) yalanci yama uretm
         severity: 'high',
         nodes: ['node_modules/picomatch'],
         via: [{ url: 'https://github.com/advisories/GHSA-fc5q-39xc-vjpf' }],
-        fixAvailable: { name: 'vite', version: '6.2.7' },
+        fixAvailable: { name: 'vite', version: '6.2.7' }
       },
       vite: {
         severity: 'high',
         nodes: ['node_modules/vite'],
         via: ['picomatch'],
-        fixAvailable: { name: 'vite', version: '6.2.7' },
+        fixAvailable: { name: 'vite', version: '6.2.7' }
       },
       vitest: {
         severity: 'high',
         nodes: ['node_modules/vitest'],
         via: ['coverage-v8', 'vite'],
-        fixAvailable: { name: 'vitest', version: '3.1.4' },
+        fixAvailable: { name: 'vitest', version: '3.1.4' }
       },
       'coverage-v8': {
         severity: 'high',
         nodes: ['node_modules/coverage-v8'],
         via: ['vitest'],
-        fixAvailable: true,
-      },
-    },
+        fixAvailable: true
+      }
+    }
   };
   const yamasiz = karar(audit, kilit);
   assert.deepEqual(yamasiz.dusuren, []);
@@ -180,14 +180,14 @@ test('xrayTabanKontrol(): eski Xray surumlerini, gercek uri-js ve runtime picoma
       'node_modules/brace-expansion': { version: '5.0.12', dev: true },
       'node_modules/uri-js': {
         version: '4.4.1',
-        resolved: 'https://registry.npmjs.org/uri-js/-/uri-js-4.4.1.tgz',
+        resolved: 'https://registry.npmjs.org/uri-js/-/uri-js-4.4.1.tgz'
       },
-      'node_modules/picomatch': { version: '4.0.7', dev: true },
+      'node_modules/picomatch': { version: '4.0.7', dev: true }
     },
     {
       'node_modules/picomatch': { version: '4.0.7', dev: false },
-      'node_modules/eslint': { version: '9.0.0', dev: true },
-    },
+      'node_modules/eslint': { version: '9.0.0', dev: true }
+    }
   );
   assert.ok(r.dusuren.some((s) => s.includes('hono@4.13.0')));
   assert.ok(r.dusuren.some((s) => s.includes('@hono/node-server@2.1.6')));

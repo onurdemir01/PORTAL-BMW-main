@@ -181,7 +181,7 @@ export const ansibleApi = {
     fetch(`${BASE}/servers`).then(okJson),
 
   templates: (
-    serverId: number,
+    serverId: number
   ): Promise<{ ok: boolean; templates: AwxTemplate[]; message?: string }> =>
     fetch(`${BASE}/templates/${serverId}`).then(safeJson),
 
@@ -209,22 +209,22 @@ export const ansibleApi = {
     fetch(`${BASE}/awx/recent-jobs`).then(okJson),
 
   addCluster: (
-    data: Omit<OcpCluster, 'id'>,
+    data: Omit<OcpCluster, 'id'>
   ): Promise<{ ok: boolean; cluster: OcpCluster; message?: string }> =>
     fetch(`${BASE}/clusters`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     }).then(safeJson),
 
   updateCluster: (
     id: string,
-    data: Partial<Omit<OcpCluster, 'id'>>,
+    data: Partial<Omit<OcpCluster, 'id'>>
   ): Promise<{ ok: boolean; cluster: OcpCluster; message?: string }> =>
     fetch(`${BASE}/clusters/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     }).then(safeJson),
 
   deleteCluster: (id: string): Promise<{ ok: boolean; clusters: OcpCluster[]; message?: string }> =>
@@ -232,7 +232,7 @@ export const ansibleApi = {
 
   // Hafif erişilebilirlik testi (jump-host GEREKMEZ, "Pod Durumu"ndan bağımsız) — bkz. actions.md #9
   testClusterConnection: (
-    id: string,
+    id: string
   ): Promise<{ ok: boolean; message?: string; responseTimeMs?: number; status?: string }> =>
     fetch(`${BASE}/clusters/${id}/test-connection`, { method: 'POST' }).then(safeJson),
 
@@ -240,23 +240,23 @@ export const ansibleApi = {
   clusterPodStatus: (
     id: string,
     namespace?: string,
-    labelSelector?: string,
+    labelSelector?: string
   ): Promise<{ ok: boolean; output?: string; message?: string; jobId?: number }> =>
     fetch(`${BASE}/clusters/${id}/pod-status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ namespace, labelSelector }),
+      body: JSON.stringify({ namespace, labelSelector })
     }).then(safeJson),
 
   run: (
     templateId: number,
     extraVars: Record<string, string> = {},
-    limit = '',
+    limit = ''
   ): Promise<{ ok: boolean; jobId: number; status: string; message?: string }> =>
     fetch(`${BASE}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ templateId, extraVars, limit }),
+      body: JSON.stringify({ templateId, extraVars, limit })
     }).then(safeJson),
 
   jobStatus: (jobId: number): Promise<{ ok: boolean } & JobStatus> =>
@@ -270,12 +270,12 @@ export const ansibleApi = {
     fetch(`${BASE}/ss/items`).then(okJson),
 
   saveSsItem: (
-    item: Partial<AnsibleSsItem>,
+    item: Partial<AnsibleSsItem>
   ): Promise<{ ok: boolean; item?: AnsibleSsItem; items: AnsibleSsItem[]; message?: string }> =>
     fetch(`${BASE}/ss/items`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(item),
+      body: JSON.stringify(item)
     }).then(safeJson),
 
   deleteSsItem: (id: string): Promise<{ ok: boolean; items: AnsibleSsItem[] }> =>
@@ -285,33 +285,33 @@ export const ansibleApi = {
   awxSunucuYonetim: (): Promise<{ ok: boolean; servers?: AwxSunucuKaydi[]; message?: string }> =>
     fetch(`${BASE}/awx-servers/yonetim`).then(safeJson),
   awxSunucuBagimlilik: (
-    no: number,
+    no: number
   ): Promise<{ ok: boolean; ozet?: AwxBagimlilikOzeti; message?: string }> =>
     fetch(`${BASE}/awx-servers/${no}/bagimlilik`).then(safeJson),
   awxSunucuDurum: (
     no: number,
-    enabled: boolean,
+    enabled: boolean
   ): Promise<{ ok: boolean; yuklendi?: boolean; message?: string; ozet?: AwxBagimlilikOzeti }> =>
     fetch(`${BASE}/awx-servers/${no}/durum`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled }),
+      body: JSON.stringify({ enabled })
     }).then(safeJson),
 
   // Servisin kime açık olduğu ("Alanları Yönet" > Kimler kullanabilir?). Admin.
   saveSsAccess: (
     id: string,
-    access: { mode: SsErisimModu; groups: string[] },
+    access: { mode: SsErisimModu; groups: string[] }
   ): Promise<{ ok: boolean; item?: AnsibleSsItem | null; message?: string }> =>
     fetch(`${BASE}/ss/items/${encodeURIComponent(id)}/access`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(access),
+      body: JSON.stringify(access)
     }).then(safeJson),
 
   surveySpec: (
     serverId: number,
-    templateId: number,
+    templateId: number
   ): Promise<{
     ok: boolean;
     fields: SurveyField[];
@@ -330,7 +330,7 @@ export const ansibleApi = {
   // Admin rolündeki oturumlarda onurlandırır (client bayrağına güvenilmez).
   surveySpecAdmin: (
     serverId: number,
-    templateId: number,
+    templateId: number
   ): Promise<{
     ok: boolean;
     fields: SurveyField[];
@@ -343,7 +343,7 @@ export const ansibleApi = {
 
   templateDetail: (
     serverId: number,
-    templateId: number,
+    templateId: number
   ): Promise<{ ok: boolean; template?: AwxTemplateDetail; message?: string }> =>
     fetch(`${BASE}/template-detail/${serverId}/${templateId}`).then(safeJson),
 
@@ -367,7 +367,7 @@ export const ansibleApi = {
     // OCO Kontrolu acik bir PRODUCTION talebinde sunucu once ocoRequired, sonra
     // ocoDecisionRequired doner; istemci ayni cagriyi bu iki alani doldurarak
     // TEKRAR yapar (bkz. server/ansible/runner.cjs "OCO KONTROLU" blogu).
-    oco: { ocoNumber?: string; ocoAction?: 'schedule' | 'later' } = {},
+    oco: { ocoNumber?: string; ocoAction?: 'schedule' | 'later' } = {}
   ): Promise<{
     ok: boolean;
     jobId?: number;
@@ -394,28 +394,31 @@ export const ansibleApi = {
     fetch(`${BASE}/launch-ss/${serverId}/${templateId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ extraVars, templateName, ...options, ...oco }),
+      body: JSON.stringify({ extraVars, templateName, ...options, ...oco })
     }).then(safeJson),
 
   // OCO numarasini SORGULAR, hicbir sey tetiklemez — arayuz kullaniciya secenekleri
   // sunmadan once kesinti penceresini gostermek icin cagirir.
   ocoValidate: (
-    ocoNumber: string,
+    ocoNumber: string
   ): Promise<{ ok: boolean; oco?: OcoWindowInfo; message?: string }> =>
     fetch(`${BASE}/ss/oco/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ocoNumber }),
+      body: JSON.stringify({ ocoNumber })
     }).then(safeJson),
 
   // TÜM kullanıcıların OCO tetiklemeleri (Admin). Smart talepleriyle aynı sayfalama
   // sözleşmesi: limit/offset/status/username/q.
   ocoScheduledAll: (
-    opts: { limit?: number; offset?: number; status?: string; username?: string; q?: string } = {},
+    opts: { limit?: number; offset?: number; status?: string; username?: string; q?: string } = {}
   ): Promise<{ ok: boolean; items?: AdminOcoSchedule[]; total?: number; message?: string }> => {
     const qs = new URLSearchParams();
-    for (const [k, v] of Object.entries(opts))
-      if (v !== undefined && v !== '') qs.set(k, String(v));
+    for (const [k, v] of Object.entries(opts)) {
+      if (v !== undefined && v !== '') {
+        qs.set(k, String(v));
+      }
+    }
     return fetch(`${BASE}/ss/oco/scheduled/all?${qs.toString()}`).then(safeJson);
   },
 
@@ -423,7 +426,7 @@ export const ansibleApi = {
   // tarafini temizler (schedule + varsa calisan job), ancak o basarili olursa kaydi
   // iptal eder — ters sirada kayit "iptal" gorunup is yine tetiklenebilirdi.
   ocoScheduledAdminCancel: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; note?: string; message?: string }> =>
     fetch(`${BASE}/ss/oco/scheduled/${id}/admin-cancel`, { method: 'POST' }).then(safeJson),
 
@@ -435,7 +438,7 @@ export const ansibleApi = {
 
   ssJobStatus: (
     serverId: number,
-    jobId: number,
+    jobId: number
   ): Promise<{
     ok: boolean;
     status: string;
@@ -456,7 +459,7 @@ export const ansibleApi = {
   // tetiklendigi ve hangi Smart kaydinin acildigi (bkz. server/ansible/runner.cjs GET
   // /ss/smart-ticket/:id/detail).
   smartTicketDetail: (
-    ticketId: number,
+    ticketId: number
   ): Promise<{
     ok: boolean;
     id?: number;
@@ -484,13 +487,17 @@ export const ansibleApi = {
   // Bir kaynağın seçenekleri; bağımlı alan değerleri sorgu parametresi olarak gider.
   choices: (
     source: string,
-    params: Record<string, string>,
+    params: Record<string, string>
   ): Promise<{ ok: boolean; choices: DynamicChoice[]; count?: number; message?: string }> => {
     const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
+    for (const [k, v] of Object.entries(params)) {
+      if (v) {
+        q.set(k, v);
+      }
+    }
     const qs = q.toString();
     return fetch(`${BASE}/ss/choices/${encodeURIComponent(source)}${qs ? `?${qs}` : ''}`).then(
-      safeJson,
+      safeJson
     );
   },
 
@@ -498,53 +505,57 @@ export const ansibleApi = {
   choiceDetails: (
     source: string,
     params: Record<string, string>,
-    value: string,
+    value: string
   ): Promise<{ ok: boolean; detay?: ChoiceDetails; message?: string }> => {
     const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) if (v && k !== 'value') q.set(k, v);
+    for (const [k, v] of Object.entries(params)) {
+      if (v && k !== 'value') {
+        q.set(k, v);
+      }
+    }
     q.set('value', value);
     return fetch(`${BASE}/ss/choices/${encodeURIComponent(source)}/details?${q.toString()}`).then(
-      safeJson,
+      safeJson
     );
   },
 
   getCustomization: (
     serverId: number,
-    templateId: number,
+    templateId: number
   ): Promise<{ ok: boolean; customization: FieldCustomization; message?: string }> =>
     fetch(`${BASE}/ss/custom/${serverId}/${templateId}`).then(safeJson),
 
   // Ayar gecmisi (her kayittan onceki surum saklanir) ve geri yukleme.
   customizationHistory: (
     serverId: number,
-    templateId: number,
+    templateId: number
   ): Promise<{ ok: boolean; items: CustomizationHistoryItem[]; message?: string }> =>
     fetch(`${BASE}/ss/custom/${serverId}/${templateId}/history`).then(safeJson),
   restoreCustomization: (
     serverId: number,
     templateId: number,
-    historyId: number,
+    historyId: number
   ): Promise<{ ok: boolean; customization?: FieldCustomization; message?: string }> =>
     fetch(`${BASE}/ss/custom/${serverId}/${templateId}/restore/${historyId}`, {
-      method: 'POST',
+      method: 'POST'
     }).then(safeJson),
 
   saveCustomization: (
     serverId: number,
     templateId: number,
-    data: FieldCustomization,
+    data: FieldCustomization
   ): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/ss/custom/${serverId}/${templateId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     }).then(safeJson),
 
   // Smart RFF'in bir flowKey icin BEKLEDIGI metadata alanlarini (ElementName/IsRequired/
   // DataType) sorgular — createTicket() su an SABIT {application, requestedBy} govdesi
   // gonderiyor; flow farkli/ek alan bekliyorsa bu, tahmin yerine GERCEGI gosterir.
   smartFlowMetadata: (
-    flowKey: string,
+    flowKey: string
   ): Promise<{ ok: boolean; fields?: Array<Record<string, unknown>>; message?: string }> =>
     fetch(`${BASE}/ss/smart-flow-metadata/${encodeURIComponent(flowKey)}`).then(safeJson),
   /** Metadata eslemesini ornek survey degerleriyle render eder (Smart'a ne gidecek) - admin. */
@@ -558,7 +569,7 @@ export const ansibleApi = {
     fetch(`${BASE}/ss/smart-metadata-preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   // "Taleplerim" ekrani — kullanicinin ACTIGI TUM Smart taleplerinin (durum farketmeksizin)
@@ -580,7 +591,7 @@ export const ansibleApi = {
       status?: string;
       username?: string;
       q?: string;
-    } = {},
+    } = {}
   ): Promise<{
     ok: boolean;
     total: number;
@@ -593,7 +604,9 @@ export const ansibleApi = {
   }> => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) {
-      if (v !== undefined && v !== null && String(v) !== '') qs.set(k, String(v));
+      if (v !== undefined && v !== null && String(v) !== '') {
+        qs.set(k, String(v));
+      }
     }
     return fetch(`${BASE}/ss/smart-tickets/all?${qs.toString()}`).then(safeJson);
   },
@@ -605,7 +618,7 @@ export const ansibleApi = {
   // istemci kullaniciya "Smart kaydini ayrica kapatin" uyarisini gostermek icin kullanir.
   cancelSmartTicket: (
     ticketId: number,
-    note = '',
+    note = ''
   ): Promise<{
     ok: boolean;
     status?: string;
@@ -616,7 +629,7 @@ export const ansibleApi = {
     fetch(`${BASE}/ss/smart-ticket/${ticketId}/cancel`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ note }),
+      body: JSON.stringify({ note })
     }).then(safeJson),
 
   // ADMIN YENIDEN TETIKLEME (2026-11-11): zaman asimina dusmus talep. Kurallar
@@ -631,7 +644,7 @@ export const ansibleApi = {
       mode?: 'oco' | 'pencereDisi';
       ocoNumber?: string;
       outsideWindowConfirm?: boolean;
-    },
+    }
   ): Promise<{
     ok: boolean;
     status?: string;
@@ -647,7 +660,7 @@ export const ansibleApi = {
     fetch(`${BASE}/ss/smart-ticket/${ticketId}/retrigger`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   // Admin > Test Senaryoları — dry-run: hicbir job/Smart bileti tetiklenmez, yalnizca
@@ -656,7 +669,7 @@ export const ansibleApi = {
     serverId: number,
     templateId: number,
     extraVars: Record<string, string>,
-    templateName: string,
+    templateName: string
   ): Promise<{
     ok: boolean;
     valid?: boolean;
@@ -668,7 +681,7 @@ export const ansibleApi = {
     fetch(`${BASE}/ss/test/validate/${serverId}/${templateId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ extraVars, templateName }),
+      body: JSON.stringify({ extraVars, templateName })
     }).then(safeJson),
 
   // GERCEK tetikleme — confirm:true zorunlu (bkz. server/ansible/runner.cjs). Admin'in
@@ -678,7 +691,7 @@ export const ansibleApi = {
     templateId: number,
     extraVars: Record<string, string>,
     templateName: string,
-    scenarioName: string,
+    scenarioName: string
   ): Promise<{
     ok: boolean;
     jobId?: number;
@@ -692,8 +705,8 @@ export const ansibleApi = {
     fetch(`${BASE}/ss/test/run/${serverId}/${templateId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ extraVars, templateName, scenarioName, confirm: true }),
-    }).then(safeJson),
+      body: JSON.stringify({ extraVars, templateName, scenarioName, confirm: true })
+    }).then(safeJson)
 };
 
 export interface SmartRetriggerKarari {

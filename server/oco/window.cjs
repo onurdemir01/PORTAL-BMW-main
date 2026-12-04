@@ -28,15 +28,21 @@ const EQUAL_DATE_WINDOW_MS = 2 * 60 * 60 * 1000;
 const WCF_DATE_RE = /^\/Date\((-?\d+)(?:[+-]\d{4})?\)\/$/;
 
 function parseOcoDate(value) {
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  if (typeof value !== 'string') return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value;
+  }
+  if (typeof value !== 'string') {
+    return null;
+  }
   const w = value.trim().match(WCF_DATE_RE);
   if (w) {
     const d = new Date(Number(w[1]));
     return Number.isNaN(d.getTime()) ? null : d;
   }
   const m = value.trim().match(/^(\d{2})\.(\d{2})\.(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const [, dd, MM, yyyy, HH, mm, ss] = m;
   const d = new Date(
     Number(yyyy),
@@ -45,7 +51,7 @@ function parseOcoDate(value) {
     Number(HH),
     Number(mm),
     Number(ss || 0),
-    0,
+    0
   );
   // Tasma kontrolu: "31.02.2026" gibi bir deger JS'te 3 Mart'a KAYAR. Geri okuyup
   // dogrulamazsak gecersiz bir OCO tarihi sessizce baska bir gune oturur.
@@ -53,8 +59,9 @@ function parseOcoDate(value) {
     d.getFullYear() !== Number(yyyy) ||
     d.getMonth() !== Number(MM) - 1 ||
     d.getDate() !== Number(dd)
-  )
+  ) {
     return null;
+  }
   return d;
 }
 
@@ -74,7 +81,7 @@ function evaluateWindow({ startDate, endDate, now = new Date() }) {
     return {
       ok: false,
       reason: 'PARSE',
-      message: `OCO kaydindaki kesinti baslangic tarihi okunamadi: "${startDate}".`,
+      message: `OCO kaydindaki kesinti baslangic tarihi okunamadi: "${startDate}".`
     };
   }
   // Bitis okunamazsa baslangica esit SAYILIR (2 saatlik pencere) - "bitis yok" diye
@@ -91,15 +98,19 @@ function evaluateWindow({ startDate, endDate, now = new Date() }) {
     return {
       ok: false,
       reason: 'INVALID_RANGE',
-      message: `OCO kaydindaki kesinti araligi gecersiz: bitis (${fmt(end)}) baslangictan (${fmt(start)}) once.`,
+      message: `OCO kaydindaki kesinti araligi gecersiz: bitis (${fmt(end)}) baslangictan (${fmt(start)}) once.`
     };
   }
 
   const t = now.getTime();
   let phase;
-  if (t < windowStart.getTime()) phase = 'before';
-  else if (t <= windowEnd.getTime()) phase = 'inside';
-  else phase = 'expired';
+  if (t < windowStart.getTime()) {
+    phase = 'before';
+  } else if (t <= windowEnd.getTime()) {
+    phase = 'inside';
+  } else {
+    phase = 'expired';
+  }
 
   return {
     ok: true,
@@ -116,12 +127,14 @@ function evaluateWindow({ startDate, endDate, now = new Date() }) {
     canRunNow: phase === 'inside',
     canSchedule: phase === 'before',
     message: (() => {
-      if (phase === 'expired')
+      if (phase === 'expired') {
         return 'OCO kaydınızı kaçırdınız. Lütfen yeni bir OCO veya Problem kaydı açarak tekrar işlem deneyiniz.';
-      if (phase === 'inside')
+      }
+      if (phase === 'inside') {
         return `OCO kesinti penceresi AÇIK (${fmt(windowStart)} — ${fmt(windowEnd)}). İşlem şimdi çalıştırılabilir.`;
+      }
       return `OCO'da belirtilen kesinti ${fmt(windowStart)} tarihinde başlıyor.`;
-    })(),
+    })()
   };
 }
 
@@ -150,7 +163,7 @@ function nextRunAt({ windowStart, windowEnd, now = new Date(), graceMs = 60000 }
       mode: 'schedule',
       runAt: ws,
       text: fmt(ws),
-      reason: `Kesinti penceresi ${fmt(ws)} tarihinde açılıyor; iş o ana zamanlandı.`,
+      reason: `Kesinti penceresi ${fmt(ws)} tarihinde açılıyor; iş o ana zamanlandı.`
     };
   }
   if (t <= we.getTime() + graceMs) {
@@ -158,7 +171,7 @@ function nextRunAt({ windowStart, windowEnd, now = new Date(), graceMs = 60000 }
       mode: 'now',
       runAt: now,
       text: fmt(now),
-      reason: `Kesinti penceresi açık (${fmt(ws)} — ${fmt(we)}); iş hemen çalıştırılıyor.`,
+      reason: `Kesinti penceresi açık (${fmt(ws)} — ${fmt(we)}); iş hemen çalıştırılıyor.`
     };
   }
   // PENCERE KAPANDI. "Ertesi gune ertele" BILEREK YAPILMIYOR: OCO kaydi TEK bir kesinti
@@ -170,7 +183,7 @@ function nextRunAt({ windowStart, windowEnd, now = new Date(), graceMs = 60000 }
     mode: 'none',
     runAt: null,
     text: '',
-    reason: `OCO kesinti penceresi ${fmt(we)} tarihinde kapandı; iş çalıştırılamaz. Yeni bir OCO kaydı ile tekrar deneyin.`,
+    reason: `OCO kesinti penceresi ${fmt(we)} tarihinde kapandı; iş çalıştırılamaz. Yeni bir OCO kaydı ile tekrar deneyin.`
   };
 }
 
@@ -182,9 +195,13 @@ function nextRunAt({ windowStart, windowEnd, now = new Date(), graceMs = 60000 }
 // Donen nesne `source` tasir ('planned' | 'interruption') — bildirim/loglama icin.
 function extractPlannedInterruption(payload) {
   const result = payload?.GetChangeOrderByWfInstanceIdResult?.Result;
-  if (!result || typeof result !== 'object') return null;
+  if (!result || typeof result !== 'object') {
+    return null;
+  }
   const pickFrom = (obj, name) => {
-    if (!obj || typeof obj !== 'object') return undefined;
+    if (!obj || typeof obj !== 'object') {
+      return undefined;
+    }
     const key = Object.keys(obj).find((k) => k.toLowerCase() === name.toLowerCase());
     return key ? obj[key] : undefined;
   };
@@ -194,13 +211,17 @@ function extractPlannedInterruption(payload) {
     return { startDate: ps, endDate: pe, source: 'planned' };
   }
   const pi = pickFrom(result, 'PlannedInterruption');
-  if (!pi || typeof pi !== 'object') return null;
+  if (!pi || typeof pi !== 'object') {
+    return null;
+  }
   const is = pickFrom(pi, 'InterruptionStartDate');
-  if (is === undefined || is === null || String(is).trim() === '') return null;
+  if (is === undefined || is === null || String(is).trim() === '') {
+    return null;
+  }
   return {
     startDate: is,
     endDate: pickFrom(pi, 'InterruptionEndDate'),
-    source: 'interruption',
+    source: 'interruption'
   };
 }
 
@@ -222,5 +243,5 @@ module.exports = {
   extractPlannedInterruption,
   fmt,
   toRRuleStamp,
-  EQUAL_DATE_WINDOW_MS,
+  EQUAL_DATE_WINDOW_MS
 };

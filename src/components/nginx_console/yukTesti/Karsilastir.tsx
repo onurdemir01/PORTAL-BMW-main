@@ -21,7 +21,7 @@ import {
   sayiVeya,
   type NlKarsilastirma,
   type NlKosu,
-  type NlProtokol,
+  type NlProtokol
 } from '@/api/nginxLoadtestApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -41,7 +41,7 @@ import {
   kosuProtokolu,
   ondalik,
   yuzde,
-  type AdimBirimi,
+  type AdimBirimi
 } from './yukTestiOrtak';
 
 /** Tabloda gosterilen olculer (analiz.cjs FARK_ALANLARI'ndan); `iyi`: dusuk olan iyi mi. */
@@ -50,7 +50,7 @@ const OLCULER: { k: string; ad: string; basamak: number; oran?: boolean; dusukIy
   { k: 'p95', ad: 'p95 ms', basamak: 1, dusukIyi: true },
   { k: 'p99', ad: 'p99 ms', basamak: 1, dusukIyi: true },
   { k: 'hata_orani', ad: 'Hata', basamak: 3, oran: true, dusukIyi: true },
-  { k: 'host_cpu_ort', ad: 'Host CPU %', basamak: 0, dusukIyi: true },
+  { k: 'host_cpu_ort', ad: 'Host CPU %', basamak: 0, dusukIyi: true }
 ];
 /** Secici metni; gecerlilik GECERLILIK tablosunun Turkce etiketiyle ("kısmen geçerli"; ham kod "kismi" DEGIL). */
 const kosuEtiketi = (k: NlKosu) =>
@@ -89,9 +89,11 @@ export default function Karsilastir() {
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
 
   const refK = kosular?.find((k) => String(k.id) === ref) ?? null;
@@ -100,12 +102,16 @@ export default function Karsilastir() {
   // Iki wrk kosusu secildiyse is parcacigi ve hiz tavani ayrintidan okunur (karar oncesi uyari icin; karar sunucuda).
   useAsyncEffect(
     async (alive) => {
-      if (!ikisiWrk || !refK || !adayK) return;
+      if (!ikisiWrk || !refK || !adayK) {
+        return;
+      }
       for (const id of [refK.id, adayK.id]) {
-        if (id in wrkParam) continue;
+        if (id in wrkParam) {
+          continue;
+        }
         let w: { isParcacigi: number | null; tavanRps: number | null } = {
           isParcacigi: null,
-          tavanRps: null,
+          tavanRps: null
         };
         try {
           const p = (await nginxLoadtestApi.kosu(id)).kosu.parametreler;
@@ -113,11 +119,13 @@ export default function Karsilastir() {
         } catch {
           /* uyari gosterilmez; karar sunucuda yine VERI YOK der */
         }
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setWrkParam((m) => ({ ...m, [id]: w }));
       }
     },
-    [ikisiWrk, refK?.id, adayK?.id],
+    [ikisiWrk, refK?.id, adayK?.id]
   );
   const esik = (s: string) =>
     /^\d{1,2}(\.\d+)?$/.test(s.trim()) && Number(s) > 0 && Number(s) <= 50 ? Number(s) : null;
@@ -150,7 +158,9 @@ export default function Karsilastir() {
   const farkliProtokol = !!refK && !!adayK && protokolAdi(refK) !== protokolAdi(adayK);
 
   async function karsilastir() {
-    if (!refK || !adayK || !hazir) return;
+    if (!refK || !adayK || !hazir) {
+      return;
+    }
     const no = ++istekNo.current;
     setBekliyor(true);
     setHata('');
@@ -159,25 +169,29 @@ export default function Karsilastir() {
         ref: refK.id,
         aday: adayK.id,
         esikCpu: esik(esikCpu) as number,
-        esikP95: esik(esikP95) as number,
+        esikP95: esik(esikP95) as number
       });
-      if (no === istekNo.current) setSonuc(r);
+      if (no === istekNo.current) {
+        setSonuc(r);
+      }
     } catch (e) {
       if (no === istekNo.current) {
         setSonuc(null);
         setHata(e instanceof Error ? e.message : String(e));
       }
     } finally {
-      if (no === istekNo.current) setBekliyor(false);
+      if (no === istekNo.current) {
+        setBekliyor(false);
+      }
     }
   }
 
   const gorunenOlculer = useMemo(
     () =>
       OLCULER.filter((o) =>
-        sonuc?.tablo.some((t) => sayiVeya(t.ref?.[o.k]) != null || sayiVeya(t.aday?.[o.k]) != null),
+        sonuc?.tablo.some((t) => sayiVeya(t.ref?.[o.k]) != null || sayiVeya(t.aday?.[o.k]) != null)
       ),
-    [sonuc],
+    [sonuc]
   );
   const karar = sonuc ? kararBilgisi(sonuc.karar) : null;
   // Kademe birimi referansin motoruyla (farkli motorda karar VERI YOK; tablo bos gelir).
@@ -193,7 +207,7 @@ export default function Karsilastir() {
       sonuc.ref.hedefNginx === false ||
       sonuc.aday.hedefNginx === false ||
       sonuc.nedenler.some(
-        (n) => n.startsWith('CPU olculmedi (') || n.startsWith('CPU-ms olculmedi ('),
+        (n) => n.startsWith('CPU olculmedi (') || n.startsWith('CPU-ms olculmedi (')
       ));
   // Taraf protokolu: sunucu yaniti (yoksa secilen kosu satiri). Iki taraf HTTP/1.1 ise satir BIREBIR eskisi (yazilmaz).
   const tarafProt = (t: 'ref' | 'aday'): NlProtokol =>
@@ -363,7 +377,7 @@ export default function Karsilastir() {
             className="rounded-lg px-4 py-3"
             style={{
               background: TON[karar.ton].zemin,
-              boxShadow: `inset 4px 0 0 ${TON[karar.ton].renk}, inset 0 0 0 1px ${TON[karar.ton].kenar}`,
+              boxShadow: `inset 4px 0 0 ${TON[karar.ton].renk}, inset 0 0 0 1px ${TON[karar.ton].kenar}`
             }}
             role="status"
           >
@@ -401,7 +415,7 @@ export default function Karsilastir() {
                 style={{
                   borderColor: 'var(--border-subtle)',
                   background: 'var(--bg-elevated)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 {sonuc.nedenler.map((n, i) => (

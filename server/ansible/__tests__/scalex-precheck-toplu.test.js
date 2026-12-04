@@ -47,11 +47,11 @@ function nUygulama(n) {
     env: {
       ACTION: 'stop',
       WORKLOAD_KINDS: adlar.map((a) => `${a}=deploy`).join(','),
-      APP_RAW: adlar.join(','),
+      APP_RAW: adlar.join(',')
     },
     model: {
-      nesneler: { deploy: adlar.map((a) => ({ name: a, spec: 2 })), sts: [], dc: [], rollout: [] },
-    },
+      nesneler: { deploy: adlar.map((a) => ({ name: a, spec: 2 })), sts: [], dc: [], rollout: [] }
+    }
   };
 }
 test('J1 precheck cagri sayisi uygulama sayisiyla ARTMIYOR', () => {
@@ -62,13 +62,13 @@ test('J1 precheck cagri sayisi uygulama sayisiyla ARTMIYOR', () => {
     agda(buyuk.cagrilar).length,
     agda(kucuk.cagrilar).length,
     `12 uygulama ${agda(buyuk.cagrilar).length}, 2 uygulama ${agda(kucuk.cagrilar).length} cagri — ` +
-      `uygulama basina cagri kalmis. ${bicim(agda(buyuk.cagrilar))}`,
+      `uygulama basina cagri kalmis. ${bicim(agda(buyuk.cagrilar))}`
   );
   // Ve 12 uygulamanin HEPSI kontrol edilmis olmali.
   assert.equal(
     buyuk.satirlar.filter((l) => /;PRECHECK;OK;/.test(l)).length,
     12,
-    'uygulamalarin bir kismi kontrol edilmemis',
+    'uygulamalarin bir kismi kontrol edilmemis'
   );
 });
 
@@ -81,8 +81,8 @@ test('J3 bes uygulamalik stop/restore precheck butcesi', () => {
     // Uygulama adiyla yapilan TEK bir `get` bile kalmamali.
     const tekil = c.filter((x) =>
       /^get \S+ (odeme-api|kafka|eski-app|sifir-app|legacy-app|faz-app|scalex-state-|chaos-scale-state-)/.test(
-        x,
-      ),
+        x
+      )
     );
     assert.deepEqual(tekil, [], `${ad}: uygulama basina okuma kalmis`);
   }
@@ -100,7 +100,7 @@ test('J4 hpa, durum kaydi ve is yuku dizini AYNI ANDA okunuyor (kaynak sirasi)',
   const path = require('node:path');
   const src = fs.readFileSync(
     path.join(__dirname, '..', 'playbooks', 'bmw_portal/scalex/scalex_app/files/scalex_runner.sh'),
-    'utf8',
+    'utf8'
   );
   const i = src.indexOf('pc_prefetch() {');
   const govde = src.slice(i, src.indexOf('\n}\n', i));
@@ -114,7 +114,7 @@ test('J4 hpa, durum kaydi ve is yuku dizini AYNI ANDA okunuyor (kaynak sirasi)',
     const sonrakiOkuma = govde.indexOf('oc ', j + okuma.length);
     assert.ok(
       satirSonu > 0 && (sonrakiOkuma < 0 || satirSonu < sonrakiOkuma),
-      `${okuma} arka planda baslatilmiyor (seri)`,
+      `${okuma} arka planda baslatilmiyor (seri)`
     );
   }
   assert.match(govde, /for p in \$pids; do wait "\$p"/, 'arka plan okumalari beklenmiyor');
@@ -128,7 +128,7 @@ test('J4 hpa, durum kaydi ve is yuku dizini AYNI ANDA okunuyor (kaynak sirasi)',
 test('J5 durum kaydi listesi yasakken ad aramasi uygulama basina BIR kez', () => {
   const { cagrilar } = kostur(SENARYOLAR['stop-cm-listesi-yasak']);
   const eski = cagrilar.filter((c) =>
-    /^get cm (scalex-state-|chaos-scale-state-)eski-app -n ns1$/.test(c),
+    /^get cm (scalex-state-|chaos-scale-state-)eski-app -n ns1$/.test(c)
   );
   // Yeni onek yok -> eski onek var: iki arama, bir kez.
   assert.equal(eski.length, 2, `eski-app icin ${eski.length} ad aramasi:\n  ${eski.join('\n  ')}`);
@@ -144,15 +144,15 @@ test('J6 okunamayan tipte uygulama tekil okumayla bulunur (dizin "yok" demez)', 
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'kafka' },
     model: {
       yasakTipler: ['sts'],
-      nesneler: { sts: [{ name: 'kafka', spec: 3 }], deploy: [], dc: [], rollout: [] },
-    },
+      nesneler: { sts: [{ name: 'kafka', spec: 3 }], deploy: [], dc: [], rollout: [] }
+    }
   });
   // Sahte `oc` liste yasagini tekil `get`e de uyguluyor (gercek RBAC'ta
   // `get` ile `list` ayri fiillerdir); yani burada BEKLENEN "bulunamadi".
   // Onemli olan, kararin dizinden degil TEKIL OKUMADAN gelmesi.
   assert.ok(
     cagrilar.some((c) => /^get sts kafka -n ns1$/.test(c)),
-    'okunamayan tipte tekil okuma yapilmadi — dizinin "yok" cevabi yetkisiz kullanildi',
+    'okunamayan tipte tekil okuma yapilmadi — dizinin "yok" cevabi yetkisiz kullanildi'
   );
   assert.ok(satirlar.some((l) => /;kafka;-;PRECHECK;FAIL;/.test(l)));
 });

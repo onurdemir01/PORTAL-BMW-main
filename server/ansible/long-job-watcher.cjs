@@ -20,7 +20,7 @@ function getConfig() {
   return {
     webhookUrl: (process.env.TEAMS_LONGJOB_WEBHOOK_URL || '').trim(),
     thresholdMinutes: Number(process.env.TEAMS_LONGJOB_THRESHOLD_MINUTES || 30),
-    pollIntervalSeconds: Number(process.env.TEAMS_LONGJOB_POLL_INTERVAL_SECONDS || 300),
+    pollIntervalSeconds: Number(process.env.TEAMS_LONGJOB_POLL_INTERVAL_SECONDS || 300)
   };
 }
 
@@ -64,7 +64,7 @@ async function sendTeamsNotification(job, elapsedMinutes) {
                       type: 'Column',
                       width: 'auto',
                       verticalContentAlignment: 'Center',
-                      items: [{ type: 'TextBlock', text: '⏱️', size: 'ExtraLarge' }],
+                      items: [{ type: 'TextBlock', text: '⏱️', size: 'ExtraLarge' }]
                     },
                     {
                       type: 'Column',
@@ -76,20 +76,20 @@ async function sendTeamsNotification(job, elapsedMinutes) {
                           text: 'Uzun Süredir Çalışan Ansible İşi',
                           weight: 'Bolder',
                           size: 'Large',
-                          wrap: true,
+                          wrap: true
                         },
                         {
                           type: 'TextBlock',
                           text: `${job.serverName} sunucusu`,
                           isSubtle: true,
                           spacing: 'none',
-                          wrap: true,
-                        },
-                      ],
-                    },
-                  ],
-                },
-              ],
+                          wrap: true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             },
             {
               type: 'FactSet',
@@ -98,23 +98,23 @@ async function sendTeamsNotification(job, elapsedMinutes) {
                 { title: 'İş', value: job.jobName },
                 { title: 'Job No', value: String(job.jobId) },
                 { title: 'Başlangıç', value: startedLocal },
-                { title: 'Geçen Süre', value: `${Math.floor(elapsedMinutes)} dakika` },
-              ],
+                { title: 'Geçen Süre', value: `${Math.floor(elapsedMinutes)} dakika` }
+              ]
             },
-            { type: 'TextBlock', text: `[AWX'te aç](${job.url})`, wrap: true, spacing: 'Medium' },
-          ],
-        },
-      },
-    ],
+            { type: 'TextBlock', text: `[AWX'te aç](${job.url})`, wrap: true, spacing: 'Medium' }
+          ]
+        }
+      }
+    ]
   };
 
   const dispatcher = buildDispatcher(cfg.webhookUrl, 'teams-longjob');
-  const res = await fetch(cfg.webhookUrl, {
+  const res = await require('../util/undici-h1.cjs').fetch(cfg.webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     dispatcher,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(15_000)
   });
   if (!res.ok) {
     // SINIRLI OKUMA: `.text()` govdenin TAMAMINI bellege alir; ardindan gelen
@@ -149,7 +149,7 @@ async function tick(deps = {}) {
   if (_inFlight) {
     _skipStreak += 1;
     console.warn(
-      `[LongJobWatcher] onceki tarama hala suruyor; bu tick atlandi (${_skipStreak} ust uste)`,
+      `[LongJobWatcher] onceki tarama hala suruyor; bu tick atlandi (${_skipStreak} ust uste)`
     );
     if (_skipStreak >= STUCK_SKIPS) {
       try {
@@ -159,7 +159,7 @@ async function tick(deps = {}) {
           intervalSeconds: pollIntervalSeconds(),
           webhookUrl: getConfig().webhookUrl,
           audit: auditOf(deps),
-          runner: deps.runner,
+          runner: deps.runner
         });
       } catch (e) {
         console.error('[LongJobWatcher] tarama-bitmiyor alarmi verilemedi:', e?.message);
@@ -202,8 +202,8 @@ function failedScanOf(runner, message) {
       running: 0,
       queued: 0,
       truncated: false,
-      complete: { job: false, workflow: false },
-    })),
+      complete: { job: false, workflow: false }
+    }))
   };
 }
 
@@ -223,7 +223,7 @@ async function tickInner(deps) {
     ljc.recordSkippedTick(
       cancelCfg.enabled
         ? 'Otomatik iptal AÇIK ama izin listesi BOŞ — hiçbir iş iptal edilmez; AWX taranmadı.'
-        : 'Otomatik iptal KAPALI — AWX taranmadı.',
+        : 'Otomatik iptal KAPALI — AWX taranmadı.'
     );
     return;
   }
@@ -250,30 +250,36 @@ async function tickInner(deps) {
     console.error('[LongJobCancel] islem hatasi:', e.message);
     ljc.recordSkippedTick(`İptal döngüsü hata verdi: ${e.message}`);
   }
-  if (!notify) return;
+  if (!notify) {
+    return;
+  }
 
   // 30 dk BILDIRIMI: yalniz CALISAN klasik job'lar (eski davranis; workflow'un ic
   // job'lari zaten bu listede oldugu icin workflow'a ayrica kart gonderilmez).
   const jobs = (scan.jobs || []).filter(
-    (j) => j.kind === 'job' && j.status === 'running' && j.started,
+    (j) => j.kind === 'job' && j.status === 'running' && j.started
   );
   const stillRunningKeys = new Set();
   for (const job of jobs) {
     const key = `${job.serverId}:${job.jobId}`;
     stillRunningKeys.add(key);
     const elapsedMinutes = (Date.now() - new Date(job.started).getTime()) / 60000;
-    if (elapsedMinutes < cfg.thresholdMinutes) continue;
-    if (_notified.has(key)) continue;
+    if (elapsedMinutes < cfg.thresholdMinutes) {
+      continue;
+    }
+    if (_notified.has(key)) {
+      continue;
+    }
     try {
       await sendTeamsNotification(job, elapsedMinutes);
       _notified.add(key);
       console.log(
-        `[LongJobWatcher] ${job.serverName} job #${job.jobId} (${Math.floor(elapsedMinutes)} dk) icin Teams bildirimi gonderildi.`,
+        `[LongJobWatcher] ${job.serverName} job #${job.jobId} (${Math.floor(elapsedMinutes)} dk) icin Teams bildirimi gonderildi.`
       );
     } catch (e) {
       console.warn(
         `[LongJobWatcher] ${job.serverName} job #${job.jobId} icin bildirim gonderilemedi:`,
-        e.message,
+        e.message
       );
     }
   }
@@ -281,11 +287,13 @@ async function tickInner(deps) {
   // Artik calismayan job'lari Set'ten temizle (sinirsiz buyumesin) — YALNIZ job listesi
   // tam taranan sunucularda; tarama hatasinda silmek ayni isi yeniden bildirirdi.
   const complete = new Set(
-    (scan.servers || []).filter((s) => s.complete?.job).map((s) => Number(s.serverId)),
+    (scan.servers || []).filter((s) => s.complete?.job).map((s) => Number(s.serverId))
   );
   for (const key of _notified) {
     const sid = Number(key.split(':')[0]);
-    if (!stillRunningKeys.has(key) && complete.has(sid)) _notified.delete(key);
+    if (!stillRunningKeys.has(key) && complete.has(sid)) {
+      _notified.delete(key);
+    }
   }
 }
 
@@ -300,7 +308,9 @@ function pollIntervalSeconds() {
 }
 
 function startWatcher() {
-  if (_timer) return; // zaten calisiyor (or. hot-reload/test ortami)
+  if (_timer) {
+    return;
+  } // zaten calisiyor (or. hot-reload/test ortami)
   const run = () => tick().catch((e) => console.warn('[LongJobWatcher] tick hatasi:', e.message));
   _timer = setInterval(run, pollIntervalSeconds() * 1000);
   _timer.unref?.();
@@ -330,7 +340,7 @@ function getWatcherInfo() {
     lastTickStartedAt: _tickInfo.startedAt,
     lastTickFinishedAt: _tickInfo.finishedAt,
     lastTickError: _tickInfo.error,
-    notifyConfigured: isConfigured(),
+    notifyConfigured: isConfigured()
   };
 }
 
@@ -341,5 +351,5 @@ module.exports = {
   isConfigured,
   getConfig,
   cancelEnabled,
-  getWatcherInfo,
+  getWatcherInfo
 };

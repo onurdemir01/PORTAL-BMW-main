@@ -22,10 +22,16 @@ async function kur(secenek) {
   app.use(nginxRedCevirici(secenek));
   app.all('/kod/:kod', (req, res) => {
     const kod = Number(req.params.kod);
-    if (req.query.metin) return res.status(kod).send('duz metin');
-    if (req.query.oksuz) return res.status(kod).json({ mesaj: 'ok alani yok' });
+    if (req.query.metin) {
+      return res.status(kod).send('duz metin');
+    }
+    if (req.query.oksuz) {
+      return res.status(kod).json({ mesaj: 'ok alani yok' });
+    }
     const govde = { ok: false, message: `ret ${kod}`, ayrinti: { a: 1 } };
-    if (req.query.kodlu) govde.code = 'cagiranin_kodu';
+    if (req.query.kodlu) {
+      govde.code = 'cagiranin_kodu';
+    }
     return res.status(kod).json(govde);
   });
   const s = await new Promise((r) => {
@@ -47,7 +53,7 @@ async function kur(secenek) {
     kapat: () => {
       s.closeAllConnections();
       s.close();
-    },
+    }
   };
 }
 
@@ -63,7 +69,7 @@ test('NG1 403 / 404 her yontemde 409; kod, asil durum, mesaj ve ayrinti korunur'
         ayrinti: { a: 1 },
         code: 'ornek_forbidden',
         upstreamStatus: 403,
-        nginxRed: true,
+        nginxRed: true
       });
       r = await u.istek(method, '/kod/404');
       assert.equal(r.status, 409, method);
@@ -115,7 +121,7 @@ test('NG3 401, 500, eylem5xx kapaliyken 5xx, ok:false olmayan ve metin govde DEG
       [acik, 'POST', '/kod/403?oksuz=1', 403],
       [acik, 'POST', '/kod/503?oksuz=1', 503],
       [acik, 'POST', '/kod/404?metin=1', 404],
-      [acik, 'GET', '/kod/200', 200],
+      [acik, 'GET', '/kod/200', 200]
     ]) {
       const r = await u.istek(method, yol);
       assert.equal(r.status, kod, `${method} ${yol}`);
@@ -131,8 +137,9 @@ test('NG4 haric onekler cevrilmez; onek siniri tam', async () => {
   const app = express();
   app.disable('x-powered-by');
   app.use('/api', nginxRedCevirici({ onek: 'ornek', eylem5xx: true, haric: ['/opsx'] }));
-  for (const yol of ['/api/opsx/x', '/api/opsx', '/api/opsxyz/x', '/api/diger/x'])
+  for (const yol of ['/api/opsx/x', '/api/opsx', '/api/opsxyz/x', '/api/diger/x']) {
     app.post(yol, (req, res) => res.status(403).json({ ok: false, message: 'ret' }));
+  }
   const s = await new Promise((r) => {
     const x = app.listen(0, '127.0.0.1', () => r(x));
   });
@@ -142,7 +149,7 @@ test('NG4 haric onekler cevrilmez; onek siniri tam', async () => {
       ['/api/opsx/x', 403],
       ['/api/opsx', 403],
       ['/api/opsxyz/x', 409],
-      ['/api/diger/x', 409],
+      ['/api/diger/x', 409]
     ]) {
       const r = await fetch(url + yol, { method: 'POST' });
       assert.equal(r.status, kod, yol);
@@ -165,7 +172,7 @@ test('NG5 hataYanitlayici: GET disi 5xx 424 olur, GET 5xx ve 4xx aynen; ek alanl
     json(b) {
       this.govde = b;
       return this;
-    },
+    }
   });
   const hata = (status, message, code, ek) =>
     Object.assign(new Error(message), { status, code, ek });
@@ -178,7 +185,7 @@ test('NG5 hataYanitlayici: GET disi 5xx 424 olur, GET 5xx ve 4xx aynen; ek alanl
     message: 'db okunamadi',
     code: 'ornek_sunucu_hatasi',
     upstreamStatus: 500,
-    nginxRed: true,
+    nginxRed: true
   });
   r = yanitla(istek('DELETE'), res(), hata(503, 'awx yok', 'awx_yok', { isNo: 7 }));
   assert.equal(r.kod, 424);
@@ -188,7 +195,7 @@ test('NG5 hataYanitlayici: GET disi 5xx 424 olur, GET 5xx ve 4xx aynen; ek alanl
     code: 'awx_yok',
     upstreamStatus: 503,
     nginxRed: true,
-    isNo: 7,
+    isNo: 7
   });
   for (const m of ['GET', 'HEAD']) {
     r = yanitla(istek(m), res(), hata(500, 'okuma hatasi'));

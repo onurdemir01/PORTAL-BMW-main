@@ -40,7 +40,7 @@ const pkg = (ns, app, o = {}) => ({
   dosya: 10,
   versionZamani: '2026-11-04 04:03',
   tanimli: true,
-  ...o,
+  ...o
 });
 
 /**
@@ -51,14 +51,16 @@ function satir(key, v) {
   const m = new Map();
   for (const [h, pkgs] of Object.entries(v)) {
     const p = pkgs.find((x) => `${x.ns}/${x.app}` === key);
-    if (p) m.set(h, p);
+    if (p) {
+      m.set(h, p);
+    }
   }
   return uygulamaSatiri(
     key,
     m,
     Object.keys(v)
       .sort()
-      .map((host) => ({ host })),
+      .map((host) => ({ host }))
   );
 }
 
@@ -78,11 +80,11 @@ test('PT2 surum, dosyalar ve config farki ayri adlandirilir; cogunluk ilk varyan
   const sapan = [
     pkg('ns', 'surum', { version: '0.9.0-7-prod', icerik: 'bbbbbbbbbbbb' }),
     pkg('ns', 'dosya', { icerik: 'dddddddddddd', dosya: 30 }),
-    pkg('ns', 'config', { config: '771b609c89a4' }),
+    pkg('ns', 'config', { config: '771b609c89a4' })
   ];
   const v = { ORNGXP40: ana, ORNGXP41: ana, ORNGXAP34: sapan };
   const by = Object.fromEntries(
-    ['surum', 'dosya', 'config'].map((app) => [app, satir(`ns/${app}`, v)]),
+    ['surum', 'dosya', 'config'].map((app) => [app, satir(`ns/${app}`, v)])
   );
   assert.ok(Object.values(by).every((a) => a.durum === 'farkli'));
   assert.deepEqual(by.surum.fark, ['version', 'icerik']);
@@ -97,7 +99,7 @@ test('PT2 surum, dosyalar ve config farki ayri adlandirilir; cogunluk ilk varyan
   const x = satir('ns/x', {
     ORNGXP40: [pkg('ns', 'x')],
     ORNGXP41: [pkg('ns', 'x')],
-    ORNGXAP34: [pkg('ns', 'x', { version: null })],
+    ORNGXAP34: [pkg('ns', 'x', { version: null })]
   });
   assert.equal(x.durum, 'farkli');
   assert.equal(x.yalnizVersion, true);
@@ -114,9 +116,9 @@ test('PT3 dizin bir sunucuda yok ya da conf gosteriyor ama dizin yok -> eksik', 
         version: null,
         icerik: null,
         config: null,
-        dosya: 0,
-      },
-    ],
+        dosya: 0
+      }
+    ]
   });
   assert.equal(r.durum, 'eksik');
   assert.deepEqual(r.yok, ['ORNGXAP34']);
@@ -125,14 +127,14 @@ test('PT3 dizin bir sunucuda yok ya da conf gosteriyor ama dizin yok -> eksik', 
   const f = satir('ns/a', {
     ORNGXP40: [pkg('ns', 'a')],
     ORNGXP41: [pkg('ns', 'a', { icerik: 'eeeeeeeeeeee' })],
-    ORNGXAP34: [],
+    ORNGXAP34: []
   });
   assert.equal(f.durum, 'eksik');
   // listede hic olmayan (dizini silinmis, conf'u da yok) uygulama da eksik
   const h = satir('ns/b', {
     ORNGXP40: [pkg('ns', 'b')],
     ORNGXP41: [pkg('ns', 'b')],
-    ORNGXAP34: [],
+    ORNGXAP34: []
   });
   assert.equal(h.durum, 'eksik');
   assert.deepEqual(h.yok, ['ORNGXAP34']);
@@ -161,8 +163,8 @@ test('PT6 @@SPAPKG ayristirma: CRLF, bicim disi satir atlanir, bolum yoksa null'
       'ns\tapp\tbilinmeyen\tv\ti\tc\t1\t-\t1',
       '@@END',
       '@@TREE',
-      '@@END',
-    ].join('\r\n'),
+      '@@END'
+    ].join('\r\n')
   );
   assert.equal(d.pkgs.length, 2);
   assert.deepEqual(d.pkgs[0], {
@@ -175,7 +177,7 @@ test('PT6 @@SPAPKG ayristirma: CRLF, bicim disi satir atlanir, bolum yoksa null'
     dosya: 953,
     versionZamani: '2026-11-16 16:44',
     tanimli: true,
-    bayatSikistirma: null,
+    bayatSikistirma: null
   });
   assert.equal(d.pkgs[1].durum, 'yok');
   assert.equal(d.pkgs[1].version, null);
@@ -204,7 +206,7 @@ const dokum = (host, satirlar) =>
     '@@SPAPKG',
     ...satirlar,
     '@@END',
-    '',
+    ''
   ].join('\n');
 const pkgSatiri = (app, icerik = 'aaaaaaaaaaaa') =>
   `glomo-ns\t${app}\tvar\t1.0.0-1-prod\t${icerik}\tcccccccccccc\t10\t2026-11-04 04:03\t1`;
@@ -226,8 +228,8 @@ test('PT7 eski semadaki ozet yan dosyasi (pkgs yok) kullanilmaz, dokumden yenide
       certUses: [],
       fileCount: 0,
       loaded: null,
-      sslFiles: [],
-    }),
+      sslFiles: []
+    })
   );
   const sm = idx._loadSummaryForTest('ORPKGT01');
   assert.ok(Array.isArray(sm.pkgs), 'eski yan dosya pkgs olmadan donmemeli');
@@ -240,7 +242,7 @@ test('PT7 eski semadaki ozet yan dosyasi (pkgs yok) kullanilmaz, dokumden yenide
 test('PT9 okunamayan uygulama esit sayilmaz; okunabilenler farkliysa farkli', () => {
   const ok = [pkg('ns', 'a')];
   const okunamaz = [
-    { ...pkg('ns', 'a'), durum: 'okunamadi', icerik: null, config: null, dosya: null },
+    { ...pkg('ns', 'a'), durum: 'okunamadi', icerik: null, config: null, dosya: null }
   ];
   const g = satir('ns/a', { ORNGXP40: ok, ORNGXP41: ok, ORNGXAP34: okunamaz });
   assert.equal(g.durum, 'olculemedi', 'okunamayan paket ESIT gosterilmemeli');
@@ -249,7 +251,7 @@ test('PT9 okunamayan uygulama esit sayilmaz; okunabilenler farkliysa farkli', ()
   const f = satir('ns/a', {
     ORNGXP40: ok,
     ORNGXP41: [pkg('ns', 'a', { icerik: 'ffffffffffff' })],
-    ORNGXAP34: okunamaz,
+    ORNGXAP34: okunamaz
   });
   assert.equal(f.durum, 'farkli');
   // dokumde "var" ama ozet bos gelen satir (cd basarisiz) ayristirmada okunamadi olur
@@ -259,15 +261,15 @@ test('PT9 okunamayan uygulama esit sayilmaz; okunabilenler farkliysa farkli', ()
       '@@SPAPKG',
       ['ns', 'a', 'var', '-', '', '', '', '-', '1'].join('\t'),
       ['ns', 'b', 'okunamadi', 'v1', '-', '-', '-', '-', '1', '-'].join('\t'),
-      '@@END',
-    ].join('\n'),
+      '@@END'
+    ].join('\n')
   );
   assert.deepEqual(
     d.pkgs.map((x) => [x.app, x.durum, x.icerik]),
     [
       ['a', 'okunamadi', null],
-      ['b', 'okunamadi', null],
-    ],
+      ['b', 'okunamadi', null]
+    ]
   );
 });
 
@@ -276,7 +278,7 @@ test('PT11 kaynagindan eski .gz/.br esit dedirtmez (tum sunucularda ayni olsa da
   const g = satir('ns/a', {
     ORNGXP40: p,
     ORNGXP41: p,
-    ORNGXAP34: [pkg('ns', 'a', { bayatSikistirma: 2 })],
+    ORNGXAP34: [pkg('ns', 'a', { bayatSikistirma: 2 })]
   });
   assert.equal(g.durum, 'farkli');
   assert.deepEqual(g.fark, ['sikistirma']);
@@ -285,6 +287,6 @@ test('PT11 kaynagindan eski .gz/.br esit dedirtmez (tum sunucularda ayni olsa da
   const hepsi = [pkg('ns', 'a', { bayatSikistirma: 1 })];
   assert.equal(
     satir('ns/a', { ORNGXP40: hepsi, ORNGXP41: hepsi, ORNGXAP34: hepsi }).durum,
-    'farkli',
+    'farkli'
   );
 });

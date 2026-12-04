@@ -54,7 +54,7 @@ export function SourceNote({ source, scanDate, extra }: Props) {
       style={{
         borderColor: 'var(--border-subtle)',
         background: 'var(--bg-elevated)',
-        color: 'var(--text-muted)',
+        color: 'var(--text-muted)'
       }}
     >
       <InformationCircleIcon aria-hidden="true" className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />

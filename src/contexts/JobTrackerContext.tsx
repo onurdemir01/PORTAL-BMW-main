@@ -88,16 +88,20 @@ export function JobTrackerProvider({ children }: { children: React.ReactNode }) 
         minimized: true,
         done: false,
         filterable: input.filterable,
-        startedAt: nowMs(),
-      },
+        startedAt: nowMs()
+      }
     ]);
 
     const tick = (errCount: number) => {
-      if (stoppedRef.current.has(id)) return;
+      if (stoppedRef.current.has(id)) {
+        return;
+      }
       input
         .fetchStatus()
         .then((r) => {
-          if (stoppedRef.current.has(id)) return;
+          if (stoppedRef.current.has(id)) {
+            return;
+          }
           const terminal = TERMINAL.has(r.status);
           setJobs((prev) =>
             prev.map((j) =>
@@ -110,10 +114,10 @@ export function JobTrackerProvider({ children }: { children: React.ReactNode }) 
                     // yoklamalar, daha once alinmis bir sonucu SILMEMELI.
                     result: r.result ?? j.result,
                     pollErr: '',
-                    done: terminal,
+                    done: terminal
                   }
-                : j,
-            ),
+                : j
+            )
           );
           if (terminal) {
             if (!r.output && (r.status === 'failed' || r.status === 'error')) {
@@ -123,10 +127,10 @@ export function JobTrackerProvider({ children }: { children: React.ReactNode }) 
                     ? {
                         ...j,
                         output:
-                          'Job başarısız oldu ancak AWX bu iş için stdout döndürmedi. AWX arayüzünden job detayını kontrol edin.',
+                          'Job başarısız oldu ancak AWX bu iş için stdout döndürmedi. AWX arayüzünden job detayını kontrol edin.'
                       }
-                    : j,
-                ),
+                    : j
+                )
               );
             }
             return;
@@ -134,7 +138,9 @@ export function JobTrackerProvider({ children }: { children: React.ReactNode }) 
           window.setTimeout(() => tick(0), r.output ? RUN_MS : IDLE_MS);
         })
         .catch((e: unknown) => {
-          if (stoppedRef.current.has(id)) return;
+          if (stoppedRef.current.has(id)) {
+            return;
+          }
           const next = errCount + 1;
           if (next >= MAX_ERRORS) {
             setJobs((prev) =>
@@ -143,10 +149,10 @@ export function JobTrackerProvider({ children }: { children: React.ReactNode }) 
                   ? {
                       ...j,
                       pollErr: `Durum güncellenemiyor: ${e instanceof Error ? e.message : String(e)}`,
-                      done: true,
+                      done: true
                     }
-                  : j,
-              ),
+                  : j
+              )
             );
             return;
           }
@@ -154,8 +160,8 @@ export function JobTrackerProvider({ children }: { children: React.ReactNode }) 
             prev.map((j) =>
               j.id === id
                 ? { ...j, pollErr: `Bağlantı yenileniyor… (deneme ${next}/${MAX_ERRORS})` }
-                : j,
-            ),
+                : j
+            )
           );
           window.setTimeout(() => tick(next), Math.min(RUN_MS * next, 6000));
         });
@@ -187,6 +193,8 @@ export function JobTrackerProvider({ children }: { children: React.ReactNode }) 
 
 export function useJobTracker(): JobTrackerContextValue {
   const ctx = useContext(JobTrackerContext);
-  if (!ctx) throw new Error('useJobTracker, JobTrackerProvider içinde kullanılmalı.');
+  if (!ctx) {
+    throw new Error('useJobTracker, JobTrackerProvider içinde kullanılmalı.');
+  }
   return ctx;
 }

@@ -45,7 +45,7 @@ const hostSatiri = (host, vis = 'FULL') => ({
   scan_errors: '',
   proc_visibility: vis,
   sock_visibility: 'PID',
-  loaded_at: `${GUN}T06:00:00Z`,
+  loaded_at: `${GUN}T06:00:00Z`
 });
 const jvm = (host, gen, ad, running, autoStart, ek = {}) => ({
   host,
@@ -58,7 +58,7 @@ const jvm = (host, gen, ad, running, autoStart, ek = {}) => ({
   ports: '',
   running_src: 'PS',
   cfg_src: 'XML',
-  ...ek,
+  ...ek
 });
 /** host: sunucu; jboss: JBOSS satirlari; jvms: JVM satirlari. */
 const veri = (host, jboss, jvms, vis) => ({
@@ -68,7 +68,7 @@ const veri = (host, jboss, jvms, vis) => ({
   jvms,
   web: [],
   vhosts: [],
-  ips: [],
+  ips: []
 });
 const kapaliVeri = (host) =>
   veri(
@@ -80,14 +80,14 @@ const kapaliVeri = (host) =>
         host_name: 'master',
         host_state: '',
         cli: 'SKIP',
-        note: `${HC_NOT}; host XML tahmini: host.xml`,
-      },
+        note: `${HC_NOT}; host XML tahmini: host.xml`
+      }
     ],
     [
       jvm(host, 8, 'app1', 0, 'true'),
       jvm(host, 8, 'app2', 0, 'true'),
-      jvm(host, 8, 'app3', 0, 'false'),
-    ],
+      jvm(host, 8, 'app3', 0, 'false')
+    ]
   );
 const sunucu = (r, host) => r.hosts.find((h) => h.host === host);
 const kodlar = (h, kod) => h.findings.filter((f) => f.code === kod);
@@ -106,16 +106,16 @@ test('DK1 domain kapali: tek JBOSS_DOMAIN_DOWN (uyari), JVM bazinda STOPPED_AUTO
     assert.equal(d[0].autoStartAcik, 2);
     assert.equal(
       d[0].text,
-      "JBoss 8 domain kapalı (host controller çalışmıyor) — 3 JVM durmuş (2 tanesinde host XML'de auto-start açık: reboot'ta açılabilir); JVM bazında auto-start bulgusu üretilmedi",
+      "JBoss 8 domain kapalı (host controller çalışmıyor) — 3 JVM durmuş (2 tanesinde host XML'de auto-start açık: reboot'ta açılabilir); JVM bazında auto-start bulgusu üretilmedi"
     );
     assert.equal(
       kodlar(h, 'STOPPED_AUTOSTART_ON').length,
       0,
-      'JVM bazinda kritik bulgu uretilmemeli',
+      'JVM bazinda kritik bulgu uretilmemeli'
     );
     assert.ok(
       !h.findings.some((f) => f.fix && /^jboss_autostart_/.test(f.fix.action)),
-      'auto-start eylemi kalmamali',
+      'auto-start eylemi kalmamali'
     );
     assert.equal(kodlar(h, 'CLI_SKIP').length, 1, 'CLI_SKIP teshisi kalir');
     assert.deepEqual(h.jbossDomainKapali, [8]);
@@ -127,7 +127,7 @@ test('DK1 domain kapali: tek JBOSS_DOMAIN_DOWN (uyari), JVM bazinda STOPPED_AUTO
         .filter((a) => a.kural === 'R8')
         .map((a) => a.ad)
         .sort(),
-      ['app1', 'app2'],
+      ['app1', 'app2']
     );
   }
 });
@@ -142,7 +142,7 @@ test('DK1b domain kapali nesilde calisan + auto-start kapali JVM: REBOOT_RISK ka
   assert.equal(f.fix, null, 'domain kapali: jboss_autostart_on onerilmez');
   assert.match(
     kodlar(h, 'JBOSS_DOMAIN_DOWN')[0].text,
-    / 3 JVM durmuş \(2 tanesinde host XML'de auto-start açık: reboot'ta açılabilir\), 1 JVM süreci görünüyor;/,
+    / 3 JVM durmuş \(2 tanesinde host XML'de auto-start açık: reboot'ta açılabilir\), 1 JVM süreci görünüyor;/
   );
 });
 
@@ -153,13 +153,13 @@ test('DK2 Non-Production: bilgi (varsayilan uyari, ortamTavani); Admin seviyesi 
   const [f] = kodlar(h, 'JBOSS_DOMAIN_DOWN');
   assert.deepEqual(
     [f.severity, f.defaultSeverity, f.ortamTavani, f.prodSeverity],
-    ['info', 'warning', true, 'warning'],
+    ['info', 'warning', true, 'warning']
   );
   assert.equal(h.status, 'info');
   // Admin kritik yapti: non-prod tavani kritigi uyariya indirir (genel kural), bilgiye degil
   const k = kodlar(
     sunucu(assess(kapaliVeri(host), { seviyeler: { JBOSS_DOMAIN_DOWN: 'danger' } }), host),
-    'JBOSS_DOMAIN_DOWN',
+    'JBOSS_DOMAIN_DOWN'
   )[0];
   assert.deepEqual([k.severity, k.defaultSeverity, k.ortamTavani], ['warning', 'warning', true]);
   // ekran "prod'da Kritik" demeli (Admin kritik yapti), varsayilan uyariyi DEGIL (inceleme A#3)
@@ -167,16 +167,16 @@ test('DK2 Non-Production: bilgi (varsayilan uyari, ortamTavani); Admin seviyesi 
   // Admin acikca uyari dedi: o gecerli (ortam inisi yok)
   const u = kodlar(
     sunucu(assess(kapaliVeri(host), { seviyeler: { JBOSS_DOMAIN_DOWN: 'warning' } }), host),
-    'JBOSS_DOMAIN_DOWN',
+    'JBOSS_DOMAIN_DOWN'
   )[0];
   assert.deepEqual([u.severity, u.ortamTavani], ['warning', undefined]);
   // Admin prod'da bilgi yapti
   const p = kodlar(
     sunucu(
       assess(kapaliVeri('ORBFAP01'), { seviyeler: { JBOSS_DOMAIN_DOWN: 'info' } }),
-      'ORBFAP01',
+      'ORBFAP01'
     ),
-    'JBOSS_DOMAIN_DOWN',
+    'JBOSS_DOMAIN_DOWN'
   )[0];
   assert.deepEqual([p.severity, p.defaultSeverity], ['info', 'warning']);
 });
@@ -187,23 +187,23 @@ test('DK3 BLIND / baska SKIP notu / CLI FAIL "Connection refused" domain kapali 
     // BLIND: tarayici CLI'yi yine dener; dustuyse FAIL yazar (bu not yazilmaz)
     {
       vis: 'BLIND',
-      b: { cli: 'FAIL', note: 'cli rc=1 Failed to connect to the controller: Connection refused' },
+      b: { cli: 'FAIL', note: 'cli rc=1 Failed to connect to the controller: Connection refused' }
     },
     { vis: 'FULL', b: { cli: 'SKIP', note: 'dzdo yok, was olarak kosulamaz' } },
     {
       vis: 'FULL',
       b: {
         cli: 'SKIP',
-        note: 'jboss-cli GORULEMEDI (/usr/jboss8/bin) - izin, dosya orada olabilir',
-      },
-    },
+        note: 'jboss-cli GORULEMEDI (/usr/jboss8/bin) - izin, dosya orada olabilir'
+      }
+    }
   ];
   for (const { vis, b } of durumlar) {
     const d = veri(
       host,
       [{ host, gen: 8, host_name: 'master', host_state: '', ...b }],
       [jvm(host, 8, 'app1', 0, 'true')],
-      vis,
+      vis
     );
     const h = sunucu(assess(d), host);
     assert.equal(kodlar(h, 'JBOSS_DOMAIN_DOWN').length, 0, `${vis} ${b.note}`);
@@ -212,7 +212,7 @@ test('DK3 BLIND / baska SKIP notu / CLI FAIL "Connection refused" domain kapali 
     assert.equal(
       kodlar(h, 'STOPPED_AUTOSTART_ON').length,
       1,
-      `${vis} ${b.note}: bulgu eskisi gibi`,
+      `${vis} ${b.note}: bulgu eskisi gibi`
     );
   }
 });
@@ -222,7 +222,7 @@ test('DK4 host controller calisiyor: STOPPED_AUTOSTART_ON + jboss_autostart_off 
   const d = veri(
     host,
     [{ host, gen: 8, host_name: 'master', host_state: 'running', cli: 'OK', note: '' }],
-    [jvm(host, 8, 'app1', 0, 'true', { cfg_src: 'CLI_WILDCARD' })],
+    [jvm(host, 8, 'app1', 0, 'true', { cfg_src: 'CLI_WILDCARD' })]
   );
   const h = sunucu(assess(d), host);
   const s = kodlar(h, 'STOPPED_AUTOSTART_ON');
@@ -239,16 +239,16 @@ test('DK5 ayni sunucuda JBoss 7 kapali, JBoss 8 acik: yalniz 7 bastirilir; ayni 
     [
       { host, gen: 7, host_name: 'master', host_state: '', cli: 'SKIP', note: HC_NOT },
       { host, gen: 7, host_name: 'slave', host_state: '', cli: 'SKIP', note: HC_NOT },
-      { host, gen: 8, host_name: 'master', host_state: 'running', cli: 'OK', note: '' },
+      { host, gen: 8, host_name: 'master', host_state: 'running', cli: 'OK', note: '' }
     ],
-    [jvm(host, 7, 'eski', 0, 'true'), jvm(host, 8, 'yeni', 0, 'true', { cfg_src: 'CLI_WILDCARD' })],
+    [jvm(host, 7, 'eski', 0, 'true'), jvm(host, 8, 'yeni', 0, 'true', { cfg_src: 'CLI_WILDCARD' })]
   );
   const h = sunucu(assess(d), host);
   assert.equal(kodlar(h, 'JBOSS_DOMAIN_DOWN').length, 1);
   assert.match(kodlar(h, 'JBOSS_DOMAIN_DOWN')[0].text, /^JBoss 7 domain kapalı .* 1 JVM durmuş/);
   assert.deepEqual(
     kodlar(h, 'STOPPED_AUTOSTART_ON').map((f) => f.fix && f.fix.jvm),
-    ['yeni'],
+    ['yeni']
   );
   assert.equal(h.jvms.find((j) => j.name === 'eski').domainKapali, true);
   assert.equal(h.jvms.find((j) => j.name === 'yeni').domainKapali, undefined);
@@ -268,27 +268,27 @@ test('DK6 Toplu Auto-Start: domain kapali JVM aday degil, dislanan nedeni acik; 
     host_name: 'master',
     host_state: 'running',
     cli: 'OK',
-    note: '',
+    note: ''
   });
   d.jvms.push(jvm(acik, 8, 'acikapp', 0, 'true', { cfg_src: 'CLI_WILDCARD' }));
   const A = assess(d);
   const { adaylar, dislananlar, xmlAdaylar } = T.adaylariTuret(A, { autoStart: null });
   assert.deepEqual(
     adaylar.map((x) => `${x.host}/${x.jvm}/${x.eylem}`),
-    [`${acik}/acikapp/kapat`],
+    [`${acik}/acikapp/kapat`]
   );
   // 2026-11-15 ("olur ekle lutfen"): domain kapali durmus + auto-start true JVM'ler CLI adayi degil, dislanan da
   // degil: ayri host XML grubu (xmlAdaylar, eylem xml_kapat, prod isaretli).
   assert.deepEqual(
     dislananlar.filter((x) => x.host === host),
-    [],
+    []
   );
   assert.deepEqual(
     xmlAdaylar.map((x) => `${x.host}/${x.jvm}/${x.eylem}/${x.action}/${x.prod}`).sort(),
     [
       `${host}/app1/xml_kapat/jboss_autostart_xml_off/true`,
-      `${host}/app2/xml_kapat/jboss_autostart_xml_off/true`,
-    ],
+      `${host}/app2/xml_kapat/jboss_autostart_xml_off/true`
+    ]
   );
   // tek satir dugmesi (/jvm-autostart) ayni kapi: iki yon de
   const j = sunucu(A, host).jvms.find((x) => x.name === 'app1');
@@ -299,9 +299,9 @@ test('DK6 Toplu Auto-Start: domain kapali JVM aday degil, dislanan nedeni acik; 
   assert.equal(
     jvmAutoStartKapisi(
       { ...j, domainKapali: undefined },
-      { host, jvm: 'app1', gen: 8, enable: false },
+      { host, jvm: 'app1', gen: 8, enable: false }
     ),
-    null,
+    null
   );
 });
 
@@ -312,14 +312,16 @@ test('DK7 tutarlilik: Acilis Hazirligi auto-start riski saymaz; Uygulama 360 uyu
   const satir = r.rows[0];
   assert.ok(
     !satir.reasons.some((x) => x.code === 'STOPPED_AUTOSTART_ON'),
-    'auto-start riski sayilmamali',
+    'auto-start riski sayilmamali'
   );
   const dd = satir.reasons.find((x) => x.code === 'JBOSS_DOMAIN_DOWN');
   assert.ok(dd, 'domain kapali nedeni gorunmeli');
   assert.equal(dd.tip, 'unknown');
   assert.equal(satir.verdict, 'unknown');
   const h = sunucu(A, host);
-  for (const j of h.jvms) assert.equal(kopyaOf(h, j).autostartUyumsuz, null, j.name);
+  for (const j of h.jvms) {
+    assert.equal(kopyaOf(h, j).autostartUyumsuz, null, j.name);
+  }
   // host controller calisan sunucuda uyumsuzluk eskisi gibi
   const j0 = { ...h.jvms[0], domainKapali: undefined };
   assert.equal(kopyaOf(h, j0).autostartUyumsuz, 'STOPPED_AUTOSTART_ON');
@@ -330,13 +332,13 @@ test('DK9 metin: JVM satiri yoksa "0 JVM durmus" yazilmaz; auto-start acik yoksa
   // host XML belirsiz (scan "host XML belirsiz: host-master.xml,host-slave.xml"): JVM satiri gelmez
   const bos = sunucu(
     assess(
-      veri(host, [{ host, gen: 8, host_name: '', host_state: '', cli: 'SKIP', note: HC_NOT }], []),
+      veri(host, [{ host, gen: 8, host_name: '', host_state: '', cli: 'SKIP', note: HC_NOT }], [])
     ),
-    host,
+    host
   );
   assert.equal(
     kodlar(bos, 'JBOSS_DOMAIN_DOWN')[0].text,
-    'JBoss 8 domain kapalı (host controller çalışmıyor) — JVM tanımı okunamadı; JVM bazında auto-start bulgusu üretilmedi',
+    'JBoss 8 domain kapalı (host controller çalışmıyor) — JVM tanımı okunamadı; JVM bazında auto-start bulgusu üretilmedi'
   );
   const d = kapaliVeri(host);
   d.jvms = d.jvms.map((j) => ({ ...j, auto_start: 'false' }));
@@ -344,7 +346,7 @@ test('DK9 metin: JVM satiri yoksa "0 JVM durmus" yazilmaz; auto-start acik yoksa
   // 2026-11-15 (host XML ile kapatma): hepsi false -> reboot'ta acilacak JVM yok, her ortamda bilgi (xml-autostart-kapat XK2)
   assert.equal(
     kodlar(kapali, 'JBOSS_DOMAIN_DOWN')[0].text,
-    "JBoss 8 domain kapalı (host controller çalışmıyor) — 3 JVM durmuş, hepsinde host XML'de auto-start kapalı: reboot'ta açılacak JVM yok; JVM bazında auto-start bulgusu üretilmedi",
+    "JBoss 8 domain kapalı (host controller çalışmıyor) — 3 JVM durmuş, hepsinde host XML'de auto-start kapalı: reboot'ta açılacak JVM yok; JVM bazında auto-start bulgusu üretilmedi"
   );
   assert.equal(kodlar(kapali, 'JBOSS_DOMAIN_DOWN')[0].autoStartAcik, 0);
   assert.equal(kodlar(kapali, 'JBOSS_DOMAIN_DOWN')[0].severity, 'info');
@@ -354,7 +356,7 @@ test('DK9 metin: JVM satiri yoksa "0 JVM durmus" yazilmaz; auto-start acik yoksa
   const bk = kodlar(sunucu(assess(b), host), 'JBOSS_DOMAIN_DOWN')[0];
   assert.equal(
     bk.text,
-    'JBoss 8 domain kapalı (host controller çalışmıyor) — 3 JVM durmuş; JVM bazında auto-start bulgusu üretilmedi',
+    'JBoss 8 domain kapalı (host controller çalışmıyor) — 3 JVM durmuş; JVM bazında auto-start bulgusu üretilmedi'
   );
   assert.equal(bk.severity, 'warning');
 });
@@ -364,30 +366,30 @@ test('DK10 genel non-prod tavani: Admin uyari->kritik yaptiysa prodSeverity krit
   const d = veri(
     host,
     [{ host, gen: 8, host_name: 'master', host_state: 'running', cli: 'OK', note: '' }],
-    [jvm(host, 8, 'app1', 0, 'true', { cfg_src: 'CLI_WILDCARD' })],
+    [jvm(host, 8, 'app1', 0, 'true', { cfg_src: 'CLI_WILDCARD' })]
   );
   const A = assess(d, { seviyeler: { JBOSS_DOMAIN_DOWN: 'danger' } });
   const [s] = kodlar(sunucu(A, host), 'STOPPED_AUTOSTART_ON');
   assert.deepEqual(
     [s.severity, s.defaultSeverity, s.prodSeverity, s.ortamTavani],
-    ['warning', 'danger', 'danger', true],
+    ['warning', 'danger', 'danger', true]
   );
   // Bulgular sekmesi / CSV satiri da tasir (ekran isareti oradan okur)
   const satir = flattenFindings(A.hosts).find((x) => x.code === 'STOPPED_AUTOSTART_ON');
   assert.deepEqual([satir.prodSeverity, satir.ortamTavani], ['danger', true]);
   const k = flattenFindings(
-    assess(kapaliVeri(host), { seviyeler: { JBOSS_DOMAIN_DOWN: 'danger' } }).hosts,
+    assess(kapaliVeri(host), { seviyeler: { JBOSS_DOMAIN_DOWN: 'danger' } }).hosts
   ).find((x) => x.code === 'JBOSS_DOMAIN_DOWN');
   assert.deepEqual(
     [k.severity, k.defaultSeverity, k.prodSeverity],
-    ['warning', 'warning', 'danger'],
+    ['warning', 'warning', 'danger']
   );
   // prod sunucuda tavan yok -> prodSeverity yazilmaz
   const p = 'ORBFAP01';
   const dp = veri(
     p,
     [{ host: p, gen: 8, host_name: 'master', host_state: 'running', cli: 'OK', note: '' }],
-    [jvm(p, 8, 'app1', 0, 'true', { cfg_src: 'CLI_WILDCARD' })],
+    [jvm(p, 8, 'app1', 0, 'true', { cfg_src: 'CLI_WILDCARD' })]
   );
   assert.equal(kodlar(sunucu(assess(dp), p), 'STOPPED_AUTOSTART_ON')[0].prodSeverity, undefined);
 });

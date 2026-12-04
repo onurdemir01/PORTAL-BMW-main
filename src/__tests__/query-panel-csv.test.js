@@ -23,11 +23,11 @@ const path = require('node:path');
 test('Custom SQL panelinde sorgu sonucu icin CSV dugmesi var ve tum satirlari verir', () => {
   const src = fs.readFileSync(
     path.join(__dirname, '..', 'components/envanter/QueryPanel.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     src.includes('downloadResultCsv(visibleCols, result.rows'),
-    'CSV dugmesi sonucun tamamini vermeli',
+    'CSV dugmesi sonucun tamamini vermeli'
   );
   assert.ok(/disabled=\{result\.rows\.length === 0\}/.test(src), 'bos sonucta dugme pasif');
   // Uretim ORTAK yardimciya devredilmis olmali; yerel bir kopya geri gelmemeli.
@@ -36,7 +36,7 @@ test('Custom SQL panelinde sorgu sonucu icin CSV dugmesi var ve tum satirlari ve
   assert.doesNotMatch(
     src,
     /separator\s*:\s*['"]/,
-    'ayirici sabitlenmis — kullanicinin tercihi bu ekranda etkisiz kalir',
+    'ayirici sabitlenmis — kullanicinin tercihi bu ekranda etkisiz kalir'
   );
 });
 

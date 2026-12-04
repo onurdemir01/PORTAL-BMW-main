@@ -26,7 +26,7 @@ const TAB_LABELS: Record<string, string> = {
   audit: 'Audit',
   spadiscovery: 'SPA Uygulamaları',
   // Yuk Testi (2026-10-27): sekme acilan Admin olmayan kullanici sonuclari okur; kosu baslatamaz.
-  yuktesti: 'Yük Testi',
+  yuktesti: 'Yük Testi'
 };
 
 export default function NginxAccessTab() {

@@ -40,7 +40,7 @@ import {
   type NlSinirlar,
   type NlSonucOzeti,
   type NlAe,
-  type NlSunucuAyari,
+  type NlSunucuAyari
 } from '@/api/nginxLoadtestApi';
 import { fmtNumber } from '@/utils/datetime';
 
@@ -51,7 +51,7 @@ export const KOSU_DURUM: Record<NlDurum, { etiket: string; ton: Ton; canli?: boo
   DONE: { etiket: 'bitti', ton: 'basari' },
   FAILED: { etiket: 'başarısız', ton: 'hata' },
   CANCELED: { etiket: 'durduruldu', ton: 'uyari' },
-  OKUNAMADI: { etiket: 'sonuç okunamadı', ton: 'uyari' },
+  OKUNAMADI: { etiket: 'sonuç okunamadı', ton: 'uyari' }
 };
 export const kosuDurumu = (d: string | null | undefined) =>
   KOSU_DURUM[d as NlDurum] ?? { etiket: d || 'bilinmiyor', ton: 'notr' as Ton };
@@ -64,19 +64,19 @@ export const GECERLILIK: Record<NlGecerlilik, { etiket: string; ton: Ton; acikla
   GECERLI: {
     etiket: 'geçerli',
     ton: 'basari',
-    aciklama: 'Bütün adımlar geçerli; ölçüm karşılaştırmada kullanılabilir.',
+    aciklama: 'Bütün adımlar geçerli; ölçüm karşılaştırmada kullanılabilir.'
   },
   KISMI: {
     etiket: 'kısmen geçerli',
     ton: 'uyari',
-    aciklama: 'Bazı adımlar geçersiz; yalnız geçerli adımlar hesaba katılır.',
+    aciklama: 'Bazı adımlar geçersiz; yalnız geçerli adımlar hesaba katılır.'
   },
   GECERSIZ: {
     etiket: 'geçersiz',
     ton: 'hata',
-    aciklama: 'Ölçüm güvenilmez; karşılaştırmada kullanmayın, koşuyu yineleyin.',
+    aciklama: 'Ölçüm güvenilmez; karşılaştırmada kullanmayın, koşuyu yineleyin.'
   },
-  OKUNAMADI: { etiket: 'okunamadı', ton: 'uyari', aciklama: OKUNAMADI_ACIKLAMASI },
+  OKUNAMADI: { etiket: 'okunamadı', ton: 'uyari', aciklama: OKUNAMADI_ACIKLAMASI }
 };
 /** Poller sonucu en cok bu kadar dener (sonra OKUNAMADI). FINALIZING'de "Sonuç okunuyor (deneme N/3)". */
 export const SONUC_DENEME_SINIRI = 3;
@@ -90,13 +90,13 @@ export const sunucuAyariGeriAlinmamis = (k: { sunucuAyari?: NlSunucuAyari | null
   k.sunucuAyari?.geriAlma?.durum === 'hata';
 /** "Kalan süreçleri durdur": AWX iptali uzak k6 / kaydediciyi durdurmaz; iptal edilmis KOSUDA durdur kipi yeniden calistirilabilir. Sunucu ayari geri alinamamissa her bitmis satirda. */
 export const kalanSurecDurdurulabilir = (
-  k: Pick<NlKosu, 'islem' | 'durum'> & { sunucuAyari?: NlSunucuAyari | null },
+  k: Pick<NlKosu, 'islem' | 'durum'> & { sunucuAyari?: NlSunucuAyari | null }
 ) => (k.islem === 'kosu' && k.durum === 'CANCELED') || sunucuAyariGeriAlinmamis(k);
 /** Kosunun durdurma isi baslamadi: sunucunun 424 durdur_baslatilamadi metniyle ayni kalip (mesaj gelmezse yedek).
  *  k6 + sunucu metni BIREBIR eskisi; serbestte kaydedici yoktur (hedefe baglanilmaz), wrk'de arac adi wrk. */
 export function durdurBaslatilamadiMetni(
   r: Pick<NlEylem, 'iptal' | 'durdurHatasi'>,
-  { hedefTuru = 'sunucu', motor = 'k6' }: { hedefTuru?: NlHedefTuru; motor?: NlMotor } = {},
+  { hedefTuru = 'sunucu', motor = 'k6' }: { hedefTuru?: NlHedefTuru; motor?: NlMotor } = {}
 ): string {
   const iptalOldu = !!(r.iptal && (r.iptal.canceled || r.iptal.alreadyTerminal));
   const suren = hedefTuru === 'serbest' ? motor : `${motor} / kaydedici`;
@@ -109,7 +109,7 @@ export const ADIM_GECERLILIK: Record<NlAdimGecerlilik, { etiket: string; ton: To
   GECERLI: { etiket: 'geçerli', ton: 'basari' },
   DOYMA: { etiket: 'doyma', ton: 'uyari' },
   GECERSIZ: { etiket: 'geçersiz', ton: 'hata' },
-  HATALI: { etiket: 'hatalı', ton: 'hata' },
+  HATALI: { etiket: 'hatalı', ton: 'hata' }
 };
 export const adimGecerliligi = (g: string | null | undefined) =>
   ADIM_GECERLILIK[g as NlAdimGecerlilik] ?? { etiket: g || '—', ton: 'notr' as Ton };
@@ -119,35 +119,35 @@ export const KARAR: Record<NlKarar, { etiket: string; ton: Ton; aciklama: string
     etiket: 'KALICI',
     ton: 'basari',
     aciklama:
-      'Aday, eşiği aşan bir kazanç gösterdi ve hiçbir kademede zarar yok — değişiklik kalabilir.',
+      'Aday, eşiği aşan bir kazanç gösterdi ve hiçbir kademede zarar yok — değişiklik kalabilir.'
   },
   NOTR: {
     etiket: 'NÖTR',
     ton: 'notr',
-    aciklama: 'Fark gürültü ya da eşik içinde — değişiklik ölçülebilir bir kazanç getirmedi.',
+    aciklama: 'Fark gürültü ya da eşik içinde — değişiklik ölçülebilir bir kazanç getirmedi.'
   },
   RET: {
     etiket: 'RET',
     ton: 'hata',
     aciklama:
-      'Aday bir kademede kötüleşti (CPU, p95, hata ya da 429/5xx) — değişiklik geri alınmalı.',
+      'Aday bir kademede kötüleşti (CPU, p95, hata ya da 429/5xx) — değişiklik geri alınmalı.'
   },
   GECERSIZ: {
     etiket: 'GEÇERSİZ',
     ton: 'uyari',
-    aciklama: 'Bir tarafta yeterli geçerli koşu yok — karar verilemez; koşuyu yineleyin.',
+    aciklama: 'Bir tarafta yeterli geçerli koşu yok — karar verilemez; koşuyu yineleyin.'
   },
   VERI_YOK: {
     etiket: 'VERİ YOK',
     ton: 'notr',
-    aciklama: 'Karşılaştırılacak ortak kademe ya da ölçüm yok.',
+    aciklama: 'Karşılaştırılacak ortak kademe ya da ölçüm yok.'
   },
   DOYMA: {
     etiket: 'DOYMA',
     ton: 'uyari',
     aciklama:
-      'Yük sunucusu ya da hedef doydu (dropped > 0, host CPU > %90 ya da yük makinesinin boşta CPU’su < %20) — sonuç sınırda.',
-  },
+      'Yük sunucusu ya da hedef doydu (dropped > 0, host CPU > %90 ya da yük makinesinin boşta CPU’su < %20) — sonuç sınırda.'
+  }
 };
 export const kararBilgisi = (k: string | null | undefined) =>
   KARAR[k as NlKarar] ?? { etiket: k || '—', ton: 'notr' as Ton, aciklama: '' };
@@ -157,7 +157,7 @@ export const KIP_ETIKETI: Record<string, string> = { yeni: 'yeni bağlantı', ka
 export const AE_ETIKETI: Record<string, string> = {
   br: 'brotli (br)',
   gzip: 'gzip',
-  identity: 'sıkıştırmasız',
+  identity: 'sıkıştırmasız'
 };
 export const PROTOKOL_ETIKETI: Record<NlProtokol, string> = { h1: 'HTTP/1.1', h2: 'HTTP/2' };
 /** Kanonik parametrenin protokolu: yalniz 'h2' HTTP/2'dir; alani olmayan eski kayit ve bilinmeyen deger h1. */
@@ -207,7 +207,7 @@ const NEDEN: Record<string, string> = {
   duraklatma_suruyor: 'koşu durduruluyor; durunca yeniden deneyin',
   hedef_farkli: 'kuyruk tek hedefe yük basar; öğenin hedefi kuyruğunkiyle aynı olmalı',
   oge_basladi: 'öğe başlamış; artık değiştirilemez',
-  sablon_var: 'bu adla kayıtlı bir test var',
+  sablon_var: 'bu adla kayıtlı bir test var'
 };
 export const nedenMetni = (kod: string | null | undefined) => (kod ? (NEDEN[kod] ?? kod) : '');
 /**
@@ -228,22 +228,26 @@ export const GIRDIYE_BAGLI_RETLER = new Set([
   'serbest_kapali',
   'ip_izinli_agda_degil',
   'ip_yasakli_agda',
-  'ip_yasak_listesi_gecersiz',
+  'ip_yasak_listesi_gecersiz'
 ]);
 /** On kontrol APACHE bilgi satiri (2026-11-17; YALNIZ BILGI, engel/uyari degil). apache: true / false / null (olculemedi);
  *  nginx: on kontrolun nginx tespiti (true / false / null; undefined = eski playbook). Ne olculemediyse satir yok. */
 export function apacheBilgisi(
   apache: boolean | null | undefined,
-  nginx: boolean | null | undefined,
+  nginx: boolean | null | undefined
 ): string | null {
   if (apache === true) {
-    if (nginx === false)
+    if (nginx === false) {
       return 'Hedefte Apache / IHS çalışıyor, nginx çalışmıyor: test nginx’siz yapılır (genel CPU ve istemci metrikleri).';
-    if (nginx === true)
+    }
+    if (nginx === true) {
       return 'Hedefte nginx’in yanında Apache / IHS de çalışıyor: genel CPU ikisini birlikte görür.';
+    }
     return 'Hedefte Apache / IHS çalışıyor.';
   }
-  if (apache === false && nginx === false) return 'Hedefte ne nginx ne Apache / IHS çalışıyor.';
+  if (apache === false && nginx === false) {
+    return 'Hedefte ne nginx ne Apache / IHS çalışıyor.';
+  }
   return null;
 }
 
@@ -264,14 +268,14 @@ export type AdimBirimi = 'istek/sn' | 'bağlantı';
  * `hizlar` yoktur; eski kayitta motor yoktur). Ekran adim sayisini, kademe etiketini ve birimi BURADAN okur.
  */
 export function adimDegerleri(
-  p: Partial<Pick<NlParametreler, 'motor' | 'hizlar' | 'baglantilar'>> | null | undefined,
+  p: Partial<Pick<NlParametreler, 'motor' | 'hizlar' | 'baglantilar'>> | null | undefined
 ): { motor: NlMotor; degerler: number[]; birim: AdimBirimi } {
   const motor = motorOf(p);
   const ham = motor === 'wrk' ? p?.baglantilar : p?.hizlar;
   return {
     motor,
     degerler: Array.isArray(ham) ? ham.filter((x) => Number.isFinite(x)) : [],
-    birim: motor === 'wrk' ? 'bağlantı' : 'istek/sn',
+    birim: motor === 'wrk' ? 'bağlantı' : 'istek/sn'
   };
 }
 /** Kademe metni: k6 "250/sn" (eski metinler aynen), wrk "8 bağlantı". */
@@ -285,7 +289,7 @@ export const ADIM_EK_SN = 20;
  *  (k6 hiz, wrk baglanti kademesi; motor'suz = k6). Alan yoksa 0 adim: cokmez. */
 export function butceSn(
   p: Pick<NlParametreler, 'tekrar' | 'isinma' | 'sure' | 'bosluk' | 'bosta'> &
-    Partial<Pick<NlParametreler, 'motor' | 'hizlar' | 'baglantilar'>>,
+    Partial<Pick<NlParametreler, 'motor' | 'hizlar' | 'baglantilar'>>
 ): number {
   return (
     p.bosta +
@@ -298,7 +302,9 @@ const sayiListesi = (metin: string): number[] | null => {
     .trim()
     .split(/[\s,;]+/)
     .filter(Boolean);
-  if (!parcalar.length || parcalar.some((p) => !/^\d{1,4}$/.test(p))) return null;
+  if (!parcalar.length || parcalar.some((p) => !/^\d{1,4}$/.test(p))) {
+    return null;
+  }
   return parcalar.map(Number);
 };
 /** "100 250 400" / "100,250" -> sayilar; gecersiz parca varsa null. */
@@ -318,7 +324,7 @@ export const hazirlikPayiSn = (p: Pick<NlParametreler, 'sunucuAyar'> | null | un
 export const SRV_BUTCE_TAVANI_SN = 1800;
 export const butceTavani = (
   s: Pick<NlSinirlar, 'maxButceSn' | 'maxButceSnSunucuAyar'>,
-  sunucuAyarli: boolean,
+  sunucuAyarli: boolean
 ) =>
   sunucuAyarli
     ? Math.min(s.maxButceSn, s.maxButceSnSunucuAyar ?? SRV_BUTCE_TAVANI_SN)
@@ -343,27 +349,29 @@ export function srvDizinYaz(v: string) {
 export function sunucuAyarHatalari(
   ae: NlAe,
   seviye: string,
-  dizin: string,
+  dizin: string
 ): { seviye?: string; dizin?: string } {
   const h: { seviye?: string; dizin?: string } = {};
   if (ae !== 'identity') {
     const ust = SRV_SEVIYE_MAX[ae];
     const n = /^\s*\d{1,2}\s*$/.test(seviye) ? Number(seviye) : Number.NaN;
-    if (!(n >= 1 && n <= ust))
+    if (!(n >= 1 && n <= ust)) {
       h.seviye = `${ae === 'br' ? 'Brotli' : 'Gzip'} seviyesi 1–${ust} olmalı.`;
+    }
   }
-  if (!dizin.trim())
+  if (!dizin.trim()) {
     h.dizin =
       'Dizini yazın (static kapalıyken de gerekir: .gz / .br dosyaları bu dizinde silinir).';
-  else if (!srvDizinGecerli(dizin.trim()))
+  } else if (!srvDizinGecerli(dizin.trim())) {
     h.dizin =
       'Dizin /usr/nginx/applications/ altında olmalı (yalnız harf, rakam, . _ - ve /; “..” yok).';
+  }
   return h;
 }
 /** Istenen sunucu ayari metni: "HTTP/2 açık · brotli 6 · static"; `dosya` verilirse sonuna "· 120 .br". */
 export function sunucuAyarMetni(
   a: { http2: boolean; ae: NlAe | null; seviye: number | null; static: boolean },
-  dosya: number | null = null,
+  dosya: number | null = null
 ): string {
   const uzanti = a.ae === 'br' ? '.br' : '.gz';
   return [
@@ -374,7 +382,7 @@ export function sunucuAyarMetni(
         ? `gzip ${a.seviye ?? '?'}`
         : 'sıkıştırmasız',
     ...(a.static ? ['static'] : []),
-    ...(a.static && dosya != null ? [`${fmtNumber(dosya)} ${uzanti}`] : []),
+    ...(a.static && dosya != null ? [`${fmtNumber(dosya)} ${uzanti}`] : [])
   ].join(' · ');
 }
 /** Kosu ayrintisi satiri: sayi = bu kosuda uretilen + zaten guncel olan (atlanan) dosya; kanit yoksa sayi yok. */
@@ -385,7 +393,7 @@ export function sunucuAyariSatiri(a: NlSunucuAyari): string {
 }
 /** Parametrelerden ozet (form, kuyruk, baslat onayi); ayarsizsa ''. */
 export function parametreSunucuAyari(
-  p: Pick<NlParametreler, 'protokol' | 'ae' | 'sunucuAyar'>,
+  p: Pick<NlParametreler, 'protokol' | 'ae' | 'sunucuAyar'>
 ): string {
   const a = p.sunucuAyar;
   return a
@@ -401,8 +409,9 @@ export function sinirlariTamamla(s: NlSinirlar): TamSinirlar {
   const t = { ...s };
   for (const [k, v] of Object.entries(EK_SINIRLAR)) {
     const x = (s as unknown as Record<string, unknown>)[k];
-    if (typeof x !== 'number' || !Number.isFinite(x))
+    if (typeof x !== 'number' || !Number.isFinite(x)) {
       (t as unknown as Record<string, number>)[k] = v;
+    }
   }
   return t;
 }
@@ -412,41 +421,65 @@ export function parametreHatalari(p: NlParametreler, sinir: NlSinirlar): Paramet
   const h: ParametreHatalari = {};
   if (motorOf(p) === 'wrk') {
     const b = Array.isArray(p.baglantilar) ? p.baglantilar : [];
-    if (!b.length || b.length > s.maxBaglantiSayisi)
+    if (!b.length || b.length > s.maxBaglantiSayisi) {
       h.baglantilar = '1 ile 5 arası bağlantı kademesi girin.';
-    else if (b.some((x) => !aralik(x, s.baglantiMin, s.maxBaglanti)))
+    } else if (b.some((x) => !aralik(x, s.baglantiMin, s.maxBaglanti))) {
       h.baglantilar = `Her bağlantı 1–${s.maxBaglanti} olmalı.`;
-    else if (new Set(b).size !== b.length) h.baglantilar = 'Aynı bağlantı sayısı iki kez yazılmış.';
+    } else if (new Set(b).size !== b.length) {
+      h.baglantilar = 'Aynı bağlantı sayısı iki kez yazılmış.';
+    }
     const t = p.is_parcacigi;
-    if (!aralik(t, s.isParcacigiMin, s.maxIsParcacigi))
+    if (!aralik(t, s.isParcacigiMin, s.maxIsParcacigi)) {
       h.is_parcacigi = 'İş parçacığı 1–16 olmalı.';
+    }
     // wrk baglantilari c / t tam sayi bolmesiyle dagitir: bolunmeyen sayi TUR adindaki baglanti sayisini yalanlar.
-    else if (!h.baglantilar && (t as number) > Math.min(...b))
+    else if (!h.baglantilar && (t as number) > Math.min(...b)) {
       h.is_parcacigi = 'İş parçacığı en küçük bağlantı sayısından büyük olamaz.';
-    else if (!h.baglantilar && b.some((x) => x % (t as number) !== 0))
+    } else if (!h.baglantilar && b.some((x) => x % (t as number) !== 0)) {
       h.is_parcacigi = 'Her bağlantı sayısı iş parçacığı sayısına tam bölünmeli.';
+    }
   } else {
     const hz = Array.isArray(p.hizlar) ? p.hizlar : [];
-    if (!hz.length || hz.length > 5) h.hizlar = '1 ile 5 arası hız girin (ör. 100 250 400).';
-    else if (hz.some((x) => !aralik(x, 1, s.maxHiz)))
+    if (!hz.length || hz.length > 5) {
+      h.hizlar = '1 ile 5 arası hız girin (ör. 100 250 400).';
+    } else if (hz.some((x) => !aralik(x, 1, s.maxHiz))) {
       h.hizlar = `Her hız 1–${s.maxHiz} istek/sn olmalı.`;
-    else if (new Set(hz).size !== hz.length) h.hizlar = 'Aynı hız iki kez yazılmış.';
-    if (!aralik(p.maxvu, 10, s.maxVu)) h.maxvu = `10–${s.maxVu}`;
+    } else if (new Set(hz).size !== hz.length) {
+      h.hizlar = 'Aynı hız iki kez yazılmış.';
+    }
+    if (!aralik(p.maxvu, 10, s.maxVu)) {
+      h.maxvu = `10–${s.maxVu}`;
+    }
   }
-  if (!aralik(p.tekrar, 1, s.maxTekrar)) h.tekrar = `1–${s.maxTekrar}`;
-  if (!aralik(p.isinma, 5, s.isinmaMax)) h.isinma = `5–${s.isinmaMax} sn`;
-  if (!aralik(p.sure, s.sureMin, s.sureMax)) h.sure = `${s.sureMin}–${s.sureMax} sn`;
-  if (!aralik(p.bosluk, 0, 120)) h.bosluk = '0–120 sn';
-  if (!aralik(p.bosta, 30, 120)) h.bosta = '30–120 sn';
-  if (p.kip !== 'yeni' && p.kip !== 'ka') h.kip = 'yeni ya da ka';
-  if (!['br', 'gzip', 'identity'].includes(p.ae)) h.ae = 'br, gzip ya da identity';
+  if (!aralik(p.tekrar, 1, s.maxTekrar)) {
+    h.tekrar = `1–${s.maxTekrar}`;
+  }
+  if (!aralik(p.isinma, 5, s.isinmaMax)) {
+    h.isinma = `5–${s.isinmaMax} sn`;
+  }
+  if (!aralik(p.sure, s.sureMin, s.sureMax)) {
+    h.sure = `${s.sureMin}–${s.sureMax} sn`;
+  }
+  if (!aralik(p.bosluk, 0, 120)) {
+    h.bosluk = '0–120 sn';
+  }
+  if (!aralik(p.bosta, 30, 120)) {
+    h.bosta = '30–120 sn';
+  }
+  if (p.kip !== 'yeni' && p.kip !== 'ka') {
+    h.kip = 'yeni ya da ka';
+  }
+  if (!['br', 'gzip', 'identity'].includes(p.ae)) {
+    h.ae = 'br, gzip ya da identity';
+  }
   // HTTP/2 (sunucu dogrula.parametreler ile ayni kurallar; alan yoksa h1).
-  if (p.protokol !== undefined && p.protokol !== 'h1' && p.protokol !== 'h2')
+  if (p.protokol !== undefined && p.protokol !== 'h1' && p.protokol !== 'h2') {
     h.protokol = "protokol 'h1' ya da 'h2' olmalı.";
-  else if (p.protokol === 'h2' && motorOf(p) === 'wrk')
+  } else if (p.protokol === 'h2' && motorOf(p) === 'wrk') {
     h.protokol = 'HTTP/2 yalnız k6 ile seçilebilir; wrk yalnız HTTP/1.1 konuşur.';
-  else if (p.protokol === 'h2' && p.kip !== 'ka')
+  } else if (p.protokol === 'h2' && p.kip !== 'ka') {
     h.kip = 'HTTP/2 yalnız keep-alive (ka) bağlantı kipiyle koşulur.';
+  }
   const tavan = butceTavani(s, !!p.sunucuAyar);
   if (!Object.keys(h).length && butceSn(p) > tavan) {
     h.butce = `Toplam süre ${Math.ceil(butceSn(p) / 60)} dk; üst sınır ${Math.floor(tavan / 60)} dk${p.sunucuAyar ? ' (sunucu ayarlı koşu)' : ''}. ${motorOf(p) === 'wrk' ? 'Bağlantı kademesi' : 'Hız'}, tekrar ya da süreyi azaltın.`;
@@ -461,15 +494,17 @@ export function parametreHatalari(p: NlParametreler, sinir: NlSinirlar): Paramet
 export function hedefSinirlari(
   s: NlSinirlar,
   _h: Pick<NlHedef, 'hizSiniri' | 'vuSiniri'> | null | undefined,
-  { hedefTuru = 'sunucu' }: { hedefTuru?: NlHedefTuru | null } = {},
+  { hedefTuru = 'sunucu' }: { hedefTuru?: NlHedefTuru | null } = {}
 ): TamSinirlar {
   const t = sinirlariTamamla(s);
-  if (hedefTuru !== 'serbest') return t;
+  if (hedefTuru !== 'serbest') {
+    return t;
+  }
   return {
     ...t,
     maxHiz: Math.min(t.maxHiz, t.serbestTavanRps),
     maxVu: Math.min(t.maxVu, t.serbestMaxBaglanti),
-    maxBaglanti: Math.min(t.maxBaglanti, t.serbestMaxBaglanti),
+    maxBaglanti: Math.min(t.maxBaglanti, t.serbestMaxBaglanti)
   };
 }
 /**
@@ -480,10 +515,12 @@ export function hedefSinirlari(
 export function tavanRps(
   s: NlSinirlar,
   _h: Pick<NlHedef, 'hizSiniri'> | null | undefined,
-  hedefTuru: NlHedefTuru | null | undefined,
+  hedefTuru: NlHedefTuru | null | undefined
 ): number {
   const t = sinirlariTamamla(s);
-  if (hedefTuru === 'serbest') return Math.min(t.maxHiz, t.serbestTavanRps);
+  if (hedefTuru === 'serbest') {
+    return Math.min(t.maxHiz, t.serbestTavanRps);
+  }
   return typeof t.maxTavanRps === 'number' && Number.isFinite(t.maxTavanRps)
     ? t.maxTavanRps
     : t.maxHiz;
@@ -492,7 +529,7 @@ export function tavanRps(
 export function tavanNedeni(
   _s: NlSinirlar,
   _h: Pick<NlHedef, 'hizSiniri'> | null | undefined,
-  hedefTuru: NlHedefTuru | null | undefined,
+  hedefTuru: NlHedefTuru | null | undefined
 ): string {
   return hedefTuru === 'serbest' ? 'serbest hedef tavanı' : 'genel üst sınır';
 }
@@ -508,10 +545,12 @@ export function limitMetni(y: number): string {
  */
 export function limitUyarilari(
   p: Partial<NlParametreler> | null | undefined,
-  h: Pick<NlHedef, 'limitReq' | 'limitConn'> | null | undefined,
+  h: Pick<NlHedef, 'limitReq' | 'limitConn'> | null | undefined
 ): string[] {
   const u: string[] = [];
-  if (!p || !h) return u;
+  if (!p || !h) {
+    return u;
+  }
   const wrk = p.motor === 'wrk';
   const req =
     typeof h.limitReq === 'number' && Number.isFinite(h.limitReq) && h.limitReq > 0
@@ -523,21 +562,23 @@ export function limitUyarilari(
       : null;
   if (req !== null && !wrk && Array.isArray(p.hizlar) && p.hizlar.length) {
     const x = Math.max(...p.hizlar);
-    if (x > req)
+    if (x > req) {
       u.push(
-        `Seçilen hız (${x}/sn) hedefin ölçülmüş limit_req değerini (${limitMetni(req)} r/s) aşıyor; 429 alınırsa koşu durur.`,
+        `Seçilen hız (${x}/sn) hedefin ölçülmüş limit_req değerini (${limitMetni(req)} r/s) aşıyor; 429 alınırsa koşu durur.`
       );
+    }
   }
   if (conn !== null) {
     if (wrk && Array.isArray(p.baglantilar) && p.baglantilar.length) {
       const x = Math.max(...p.baglantilar);
-      if (x > conn)
+      if (x > conn) {
         u.push(
-          `Seçilen en çok bağlantı (${x}) hedefin ölçülmüş limit_conn değerini (${conn}) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.`,
+          `Seçilen en çok bağlantı (${x}) hedefin ölçülmüş limit_conn değerini (${conn}) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.`
         );
+      }
     } else if (!wrk && Number.isInteger(p.maxvu) && (p.maxvu as number) > conn) {
       u.push(
-        `Seçilen en çok VU (${p.maxvu}) hedefin ölçülmüş limit_conn değerini (${conn}) aşıyor; bu kadar bağlantı aynı anda açılırsa fazlası reddedilir (429 ya da 503) ve koşu durur ya da adım geçersiz sayılır.`,
+        `Seçilen en çok VU (${p.maxvu}) hedefin ölçülmüş limit_conn değerini (${conn}) aşıyor; bu kadar bağlantı aynı anda açılırsa fazlası reddedilir (429 ya da 503) ve koşu durur ya da adım geçersiz sayılır.`
       );
     }
   }
@@ -547,10 +588,12 @@ export function limitUyarilari(
 export function yukMakinesiUyarilari(
   o: Partial<NlOnKontrol> | null | undefined,
   p: Partial<NlParametreler> | null | undefined,
-  motor: NlMotor,
+  motor: NlMotor
 ): string[] {
   const u: string[] = [];
-  if (!o || !p) return u;
+  if (!o || !p) {
+    return u;
+  }
   const wrk = motor === 'wrk';
   const hiz = !wrk && Array.isArray(p.hizlar) && p.hizlar.length ? Math.max(...p.hizlar) : null;
   const port = o.yukPortSayisi ?? null;
@@ -560,14 +603,14 @@ export function yukMakinesiUyarilari(
       const tw = o.yukTwReuse ?? null;
       const ts = o.yukTcpTs ?? null;
       u.push(
-        `Yük makinesinin yerel port aralığı ${port} port (tcp_tw_reuse ${tw === null ? '?' : tw}, tcp_timestamps ${ts === null ? '?' : ts}): "yeni" kipte istemci bağlantıyı önce kapatırsa saniyede yaklaşık ${tavan} yeni bağlantıya yeter; seçilen hız (${hiz}/sn) bunu aşıyor. Bağlantıyı hangi tarafın önce kapattığı (TIME_WAIT'in nerede biriktiği) doğrulanmadı; bağlantı hatası görürseniz hızı düşürün ya da "ka" kipini seçin.`,
+        `Yük makinesinin yerel port aralığı ${port} port (tcp_tw_reuse ${tw === null ? '?' : tw}, tcp_timestamps ${ts === null ? '?' : ts}): "yeni" kipte istemci bağlantıyı önce kapatırsa saniyede yaklaşık ${tavan} yeni bağlantıya yeter; seçilen hız (${hiz}/sn) bunu aşıyor. Bağlantıyı hangi tarafın önce kapattığı (TIME_WAIT'in nerede biriktiği) doğrulanmadı; bağlantı hatası görürseniz hızı düşürün ya da "ka" kipini seçin.`
       );
     }
   }
   const mem = o.yukMemKb ?? null;
   if (!wrk && Number.isInteger(p.maxvu) && mem !== null && mem < (p.maxvu as number) * 8192) {
     u.push(
-      `Yük makinesinde boş bellek ${Math.floor(mem / 1024)} MB; en çok ${p.maxvu} VU için önerilen en az ${(p.maxvu as number) * 8} MB. k6 bellek yetmezliğinden düşebilir; en çok VU'yu azaltın.`,
+      `Yük makinesinde boş bellek ${Math.floor(mem / 1024)} MB; en çok ${p.maxvu} VU için önerilen en az ${(p.maxvu as number) * 8} MB. k6 bellek yetmezliğinden düşebilir; en çok VU'yu azaltın.`
     );
   }
   return u;
@@ -578,12 +621,12 @@ export const baglantiBeklemesiMs = (n: number, tavan: number) =>
 /** RFC1123 kucuk harf host (port / joker yok) — sunucu ve playbook ayni kurali uygular. */
 export const vhostGecerli = (v: string) =>
   /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(
-    v,
+    v
   );
 /** Noktali IPv4 (bastaki sifir yok) — sunucunun gecerliIpv4 deseni. 0/8, 127/8 ... reddini sunucu verir (400). */
 export const ipGecerli = (v: string) =>
   /^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}$/.test(
-    v,
+    v
   );
 /** D7: Host basligi her iki kipte serbest metin. Sunucu kipinde listede olmayan ad ENGEL degil; ekran bu notu gosterir. */
 export const VHOST_LISTEDE_YOK_NOTU =
@@ -600,9 +643,11 @@ export const hedefEtiketi = (k: Pick<NlKosu, 'hedefHost' | 'hedefIp'>) =>
 export function kosuSahibiMi(
   k: Pick<NlKosu, 'createdBy'>,
   isAdmin: boolean,
-  kullaniciAdi?: string | null,
+  kullaniciAdi?: string | null
 ): boolean {
-  if (isAdmin) return true;
+  if (isAdmin) {
+    return true;
+  }
   const a = (kullaniciAdi || '').trim().toLowerCase();
   return !!a && (k.createdBy || '').trim().toLowerCase() === a;
 }
@@ -617,7 +662,9 @@ export const WRK_CIP_IPUCU =
 export const RHEL8_GLIBC = '2.28';
 export function glibcRhel8Ustu(g: string | null | undefined): boolean {
   const m = /^(\d+)\.(\d+)/.exec(String(g ?? '').trim());
-  if (!m) return false;
+  if (!m) {
+    return false;
+  }
   const [maj, min] = [Number(m[1]), Number(m[2])];
   const [rMaj, rMin] = RHEL8_GLIBC.split('.').map(Number);
   return maj > rMaj || (maj === rMaj && min > rMin);
@@ -692,20 +739,32 @@ export function hedefNginxsiz(
         onKontrol?: Pick<NlOnKontrol, 'hedefNginx'> | null;
       }
     | null
-    | undefined,
+    | undefined
 ): boolean {
-  if (!k || k.hedefTuru === 'serbest') return false;
-  if (typeof k.hedefNginx === 'boolean') return k.hedefNginx === false;
+  if (!k || k.hedefTuru === 'serbest') {
+    return false;
+  }
+  if (typeof k.hedefNginx === 'boolean') {
+    return k.hedefNginx === false;
+  }
   return k.onKontrol?.hedefNginx === false;
 }
 /** Secici satirinin nginx ipucu: son on kontrol, yoksa envanter, o da yoksa '?'. Kesin karar on kontrolde. */
 export function nginxIpucu(
-  h: { nginxSon?: boolean | null; nginxEnvanter?: boolean | null } | null | undefined,
+  h: { nginxSon?: boolean | null; nginxEnvanter?: boolean | null } | null | undefined
 ): string {
-  if (h?.nginxSon === true) return 'nginx';
-  if (h?.nginxSon === false) return 'nginx yok';
-  if (h?.nginxEnvanter === true) return 'nginx (envanter)';
-  if (h?.nginxEnvanter === false) return 'nginx yok (envanter)';
+  if (h?.nginxSon === true) {
+    return 'nginx';
+  }
+  if (h?.nginxSon === false) {
+    return 'nginx yok';
+  }
+  if (h?.nginxEnvanter === true) {
+    return 'nginx (envanter)';
+  }
+  if (h?.nginxEnvanter === false) {
+    return 'nginx yok (envanter)';
+  }
   return 'nginx ?';
 }
 export const SERBEST_ON_KONTROL_BILGISI =
@@ -722,113 +781,154 @@ const wrkSurumu = (s: string) => s.replace(/^wrk\s+/i, '');
  */
 export function onKontrolDegerlendir(k: DegerlendirmeGirdisi | null): OnKontrolDegerlendirmesi {
   const d: OnKontrolDegerlendirmesi = { engeller: [], uyarilar: [], bilgiler: [] };
-  if (!k) return d;
-  if (AKTIF_DURUMLAR.has(k.durum)) return d;
+  if (!k) {
+    return d;
+  }
+  if (AKTIF_DURUMLAR.has(k.durum)) {
+    return d;
+  }
   const o = k.onKontrol;
   const serbest = k.hedefTuru === 'serbest';
   const motor: NlMotor = k.motor === 'wrk' || k.motor === 'k6' ? k.motor : motorOf(k.parametreler);
   // Basarisiz on kontrolun ASIL nedeni (set_stats hata: playbook engeli, girdi reddi ...) once; yoksa genel metin.
-  if (k.durum !== 'DONE')
+  if (k.durum !== 'DONE') {
     d.engeller.push(
       k.isHatasi
         ? `Ön kontrol başarısız: ${k.isHatasi}`
-        : `Ön kontrol ${kosuDurumu(k.durum).etiket} — iş çıktısına bakın, düzeltip yeniden çalıştırın.`,
+        : `Ön kontrol ${kosuDurumu(k.durum).etiket} — iş çıktısına bakın, düzeltip yeniden çalıştırın.`
     );
-  else if (k.isDurumu && k.isDurumu.toUpperCase() !== 'OK')
+  } else if (k.isDurumu && k.isDurumu.toUpperCase() !== 'OK') {
     d.engeller.push(`Ön kontrol sonucu ${k.isDurumu}${k.isHatasi ? `: ${k.isHatasi}` : ''}.`);
+  }
   if (!o) {
-    if (k.durum === 'DONE')
+    if (k.durum === 'DONE') {
       d.engeller.push('Ön kontrol sonucu okunamadı (set_stats yok) — yeniden çalıştırın.');
+    }
     return d;
   }
-  if (o.k6Surum)
+  if (o.k6Surum) {
     d.bilgiler.push(`k6 ${o.k6Surum}${o.k6Sha256 ? ` · sha256 ${o.k6Sha256.slice(0, 12)}…` : ''}`);
-  if (o.wrkSurum)
+  }
+  if (o.wrkSurum) {
     d.bilgiler.push(
-      `wrk ${wrkSurumu(o.wrkSurum)}${o.wrkSha256 ? ` · sha256 ${o.wrkSha256.slice(0, 12)}…` : ''}`,
+      `wrk ${wrkSurumu(o.wrkSurum)}${o.wrkSha256 ? ` · sha256 ${o.wrkSha256.slice(0, 12)}…` : ''}`
     );
-  if (o.aracGlibc) d.bilgiler.push(`yük sunucusu glibc ${o.aracGlibc}`);
+  }
+  if (o.aracGlibc) {
+    d.bilgiler.push(`yük sunucusu glibc ${o.aracGlibc}`);
+  }
   // Hic yol denenmediyse (0 / 0) sikistirma sifirlari OLCULMEDI: olculmus gibi yazilmaz.
-  if (o.sikistirma && (o.yollarToplam ?? 0) > 0)
+  if (o.sikistirma && (o.yollarToplam ?? 0) > 0) {
     d.bilgiler.push(
-      `Sıkıştırma: statik ${fmtNumber(o.sikistirma.statik)}, dinamik ${fmtNumber(o.sikistirma.dinamik)}, sıkıştırmasız ${fmtNumber(o.sikistirma.sikistirmasiz)}`,
+      `Sıkıştırma: statik ${fmtNumber(o.sikistirma.statik)}, dinamik ${fmtNumber(o.sikistirma.dinamik)}, sıkıştırmasız ${fmtNumber(o.sikistirma.sikistirmasiz)}`
     );
-  if (serbest) d.bilgiler.push(SERBEST_ON_KONTROL_BILGISI);
+  }
+  if (serbest) {
+    d.bilgiler.push(SERBEST_ON_KONTROL_BILGISI);
+  }
   // TEK HEDEF MODELI: alan yoksa (eski playbook) kurallar BIREBIR eskisi; false nginx'siz, null belirlenemedi (ENGEL).
   const nginxAlani = !serbest && o.hedefNginx !== undefined;
   const nginxsiz = nginxAlani && o.hedefNginx === false;
   const belirsiz = nginxAlani && o.hedefNginx !== true && o.hedefNginx !== false;
-  if (!serbest && o.hedefNproc != null)
+  if (!serbest && o.hedefNproc != null) {
     d.bilgiler.push(`hedef ${fmtNumber(o.hedefNproc)} çekirdek`);
+  }
   // APACHE BILGISI (2026-11-17, kullanici: "Apache bilgisini de on kontrole ekle"): yalniz bilgi; karari nginx tespiti verir.
   const apache = apacheBilgisi(serbest ? null : o.hedefApache, serbest ? undefined : o.hedefNginx);
-  if (apache) d.bilgiler.push(apache);
+  if (apache) {
+    d.bilgiler.push(apache);
+  }
   if (k.sunucuDegerlendirmesi) {
     d.engeller.push(...k.sunucuDegerlendirmesi.engeller.map(buyukBasla));
     d.uyarilar.push(...k.sunucuDegerlendirmesi.uyarilar.map(buyukBasla));
     return d;
   }
   if (serbest) {
-    if (o.ipYukMakinesinde !== false)
+    if (o.ipYukMakinesinde !== false) {
       d.engeller.push('Hedef IP yük sunucusunda yerel ya da ölçülemedi — istek gönderilmedi.');
+    }
   } else {
-    if (o.ipYerel === false) d.engeller.push('Seçilen IP hedef sunucuda yerel değil.');
-    if (belirsiz) d.engeller.push(NGINX_BELIRSIZ_ENGELI);
+    if (o.ipYerel === false) {
+      d.engeller.push('Seçilen IP hedef sunucuda yerel değil.');
+    }
+    if (belirsiz) {
+      d.engeller.push(NGINX_BELIRSIZ_ENGELI);
+    }
     // D7: Host basligi listede olmamak (ya da olculememek) olcum dogrulugu sorunudur: onay isteyen UYARI, listenin basinda.
     // Nginx'siz hedefte server_name olcumu yok: uyari da yok.
-    if (!nginxsiz && o.serverNameVar !== true) d.uyarilar.unshift(HOST_LISTEDE_YOK_UYARISI);
+    if (!nginxsiz && o.serverNameVar !== true) {
+      d.uyarilar.unshift(HOST_LISTEDE_YOK_UYARISI);
+    }
   }
   // Tur 4: aracli satirda (eski satir aracId null: kural YOK) dogrulanmamis kopya engeldir; motor maddesinden once.
-  if (k.aracId != null && o.aracDogrulandi !== true)
+  if (k.aracId != null && o.aracDogrulandi !== true) {
     d.engeller.push(`Yük aracı kopyası doğrulanamadı: ${o.aracHata ?? 'ölçülemedi'}.`);
+  }
   if (motor === 'wrk') {
     if (o.wrkVar !== true) {
       d.engeller.push(
         o.wrkCalisiyor === true
           ? `Yük sunucusunda wrk çalışıyor ama sürümü okunamadı ya da 4 altında (${o.wrkSurum || '-'}); araç setini yeniden hazırlayın (Yük Testi › Araçlar).`
-          : 'Yük sunucusunda wrk bulunamadı ya da çalıştırılamıyor.',
+          : 'Yük sunucusunda wrk bulunamadı ya da çalıştırılamıyor.'
       );
     }
-  } else if (o.k6Var === false) d.engeller.push('Yük sunucusunda k6 bulunamadı.');
+  } else if (o.k6Var === false) {
+    d.engeller.push('Yük sunucusunda k6 bulunamadı.');
+  }
   // HTTP/2: hedef h2 sunmuyorsa ya da olculemediyse kosu baslatilamaz (fail-closed); sunucunun metinleri ve sirasi.
   if (motor !== 'wrk' && kosuProtokolu(k) === 'h2') {
     const h2 = h2Engeli(o);
-    if (h2) d.engeller.push(h2);
+    if (h2) {
+      d.engeller.push(h2);
+    }
   }
   if (o.yollarToplam != null && o.yollar200 != null && o.yollar200 < o.yollarToplam) {
     d.uyarilar.push(
-      `${fmtNumber(o.yollarToplam - o.yollar200)} / ${fmtNumber(o.yollarToplam)} yol 200 dönmedi — HAR alındıktan sonra deploy olmuş olabilir; k6 kurulum adımında bu yollarla koşu durur.`,
+      `${fmtNumber(o.yollarToplam - o.yollar200)} / ${fmtNumber(o.yollarToplam)} yol 200 dönmedi — HAR alındıktan sonra deploy olmuş olabilir; k6 kurulum adımında bu yollarla koşu durur.`
     );
   }
-  if (o.sikistirma?.statik != null && o.sikistirma.statik > 0)
+  if (o.sikistirma?.statik != null && o.sikistirma.statik > 0) {
     d.uyarilar.push(
-      `Hedefte ön-sıkıştırılmış dosyalar var (${fmtNumber(o.sikistirma.statik)} yol statik .br/.gz ile dönüyor) — CPU ölçümü sıkıştırma maliyetini içermez.`,
+      `Hedefte ön-sıkıştırılmış dosyalar var (${fmtNumber(o.sikistirma.statik)} yol statik .br/.gz ile dönüyor) — CPU ölçümü sıkıştırma maliyetini içermez.`
     );
-  if (nginxsiz && k.parametreler?.sunucuAyar) d.engeller.push(NGINX_YOK_AYAR_ENGELI);
+  }
+  if (nginxsiz && k.parametreler?.sunucuAyar) {
+    d.engeller.push(NGINX_YOK_AYAR_ENGELI);
+  }
   if (!serbest && !nginxsiz) {
-    if (o.webLogDf != null && o.webLogDf >= 65)
+    if (o.webLogDf != null && o.webLogDf >= 65) {
       d.uyarilar.push(
-        `/web_log doluluğu %${fmtNumber(o.webLogDf)} (≥ %65) — koşu geçersiz sayılır.`,
+        `/web_log doluluğu %${fmtNumber(o.webLogDf)} (≥ %65) — koşu geçersiz sayılır.`
       );
-    if (o.logFormatUa === false)
+    }
+    if (o.logFormatUa === false) {
       d.uyarilar.push(
-        'Etkin log_format “user-agent=” alanını yazmıyor — sunucu tarafı ölçüm test satırlarını ayıramaz.',
+        'Etkin log_format “user-agent=” alanını yazmıyor — sunucu tarafı ölçüm test satırlarını ayıramaz.'
       );
-    if (o.masterSayisi != null && o.masterSayisi !== 1)
+    }
+    if (o.masterSayisi != null && o.masterSayisi !== 1) {
       d.engeller.push(
-        `Hedefte ${fmtNumber(o.masterSayisi)} nginx master süreci var (1 bekleniyordu) — CPU kaydedici bu durumda başlamaz.`,
+        `Hedefte ${fmtNumber(o.masterSayisi)} nginx master süreci var (1 bekleniyordu) — CPU kaydedici bu durumda başlamaz.`
       );
+    }
     // Playbook bunu ENGEL sayar (durum FAIL); sunucu da (onKontrolDegerlendir) - ekran uyari demez.
-    if (o.logDiziniOkunur === false)
+    if (o.logDiziniOkunur === false) {
       d.engeller.push(
-        'Log dizini /web_log okunamıyor — sunucu tarafı istek sayısı ve süreleri ölçülemez.',
+        'Log dizini /web_log okunamıyor — sunucu tarafı istek sayısı ve süreleri ölçülemez.'
       );
+    }
   }
   // 2026-11-03: yuk makinesi port / bellek olcumu (sunucu ile ayni yer: sabit uyarilardan once).
   d.uyarilar.push(...yukMakinesiUyarilari(o, k.parametreler, motor));
-  if (serbest) d.uyarilar.push(SERBEST_UYARISI);
-  if (nginxsiz) d.uyarilar.push(NGINX_YOK_UYARISI);
-  if (motor === 'wrk') d.uyarilar.push(WRK_UYARISI);
+  if (serbest) {
+    d.uyarilar.push(SERBEST_UYARISI);
+  }
+  if (nginxsiz) {
+    d.uyarilar.push(NGINX_YOK_UYARISI);
+  }
+  if (motor === 'wrk') {
+    d.uyarilar.push(WRK_UYARISI);
+  }
   return d;
 }
 /** HTTP/2 on kontrol engeli (ilk tutan TEK madde; sunucu dogrula.onKontrolDegerlendir ile ayni metin ve sira); yoksa null. */
@@ -836,22 +936,26 @@ export function h2Engeli(
   o: Pick<
     NlOnKontrol,
     'protokol' | 'curlH2' | 'alpnH2' | 'yollarYanitli' | 'yollarH2' | 'alpnKaynak'
-  >,
+  >
 ): string | null {
-  if (typeof o.protokol === 'string' && o.protokol !== 'h2')
+  if (typeof o.protokol === 'string' && o.protokol !== 'h2') {
     return 'Ön kontrol HTTP/2 için yapılmadı; ön kontrolü yeniden çalıştırın.';
+  }
   // curl HTTP/2'siz: yeni playbook ALPN'i openssl ile olcer (alpnKaynak 'openssl'); kaynak yoksa eski engel (fail-closed).
   const opensslAlpn = o.alpnKaynak === 'openssl';
-  if (o.curlH2 === false && !opensslAlpn)
+  if (o.curlH2 === false && !opensslAlpn) {
     return 'Yük sunucusundaki curl HTTP/2 desteklemiyor; HTTP/2 ön kontrolü yapılamadı.';
+  }
   if (o.alpnH2 === false) {
-    if (opensslAlpn)
+    if (opensslAlpn) {
       return 'Hedef bu Host için HTTP/2 sunmuyor (ALPN, openssl ile ölçüldü; yük makinesindeki curl HTTP/2 desteklemediği için yollar HTTP/1.1 ile denendi). nginx’te bu server bloğunda http2 açık değil ya da SNI kapalıyken IP:443’ün varsayılan sunucusu HTTP/2 sunmuyor; HTTP/1.1 ile koşun ya da SNI’yi açın.';
+    }
     const s = (v: number | null | undefined) => (v == null ? '?' : String(v));
     return `Hedef bu Host için HTTP/2 sunmuyor (ALPN): ${s(o.yollarH2)}/${s(o.yollarYanitli)} yol HTTP/2 ile yanıt verdi. nginx’te bu server bloğunda http2 açık değil ya da SNI kapalıyken IP:443’ün varsayılan sunucusu HTTP/2 sunmuyor; HTTP/1.1 ile koşun ya da SNI’yi açın.`;
   }
-  if (o.alpnH2 !== true)
+  if (o.alpnH2 !== true) {
     return 'HTTP/2 desteği ölçülemedi (playbook HTTP/2 ön kontrolünü desteklemiyor olabilir; Ansible deposunu güncelleyin).';
+  }
   return null;
 }
 /** On kontrolun kalan gecerlilik suresi (ms). Sunucu yasi verdiyse (onKontrolYasSn, `alindi` anindaki) o esas
@@ -859,10 +963,11 @@ export function h2Engeli(
 export function onKontrolKalanMs(
   k: (Pick<NlKosuAyrinti, 'finishedAt'> & Partial<Pick<NlKosuAyrinti, 'onKontrolYasSn'>>) | null,
   simdi = Date.now(),
-  alindi?: number | null,
+  alindi?: number | null
 ): number | null {
-  if (k?.onKontrolYasSn != null && alindi != null)
+  if (k?.onKontrolYasSn != null && alindi != null) {
     return ON_KONTROL_OMRU_MS - k.onKontrolYasSn * 1000 - (simdi - alindi);
+  }
   const t = k?.finishedAt ? Date.parse(k.finishedAt) : Number.NaN;
   return Number.isFinite(t) ? t + ON_KONTROL_OMRU_MS - simdi : null;
 }
@@ -877,13 +982,23 @@ export function ciktiBirlestir(
   onceki: string,
   gelen: string,
   since: number,
-  ofset?: number | null,
+  ofset?: number | null
 ): string {
   const g = String(gelen ?? '');
-  if (typeof ofset === 'number' && Number.isInteger(ofset) && ofset >= 0 && ofset <= onceki.length)
+  if (
+    typeof ofset === 'number' &&
+    Number.isInteger(ofset) &&
+    ofset >= 0 &&
+    ofset <= onceki.length
+  ) {
     return onceki.slice(0, ofset) + g;
-  if (!since || !onceki) return g;
-  if (g.length >= onceki.length && g.startsWith(onceki)) return g;
+  }
+  if (!since || !onceki) {
+    return g;
+  }
+  if (g.length >= onceki.length && g.startsWith(onceki)) {
+    return g;
+  }
   return onceki + g;
 }
 
@@ -930,7 +1045,9 @@ export function turKodunuCoz(tur: string): { hiz: number; tekrar: number } | nul
 export function turCumlesi(tur: string, adimlar: NlAdim[], birim: AdimBirimi): string {
   const a = adimlar.find((x) => x.tur === tur);
   const c = a && a.hiz != null ? { hiz: a.hiz, tekrar: a.tekrar } : turKodunuCoz(tur);
-  if (!c) return tur;
+  if (!c) {
+    return tur;
+  }
   const deneme = a && a.deneme != null && a.deneme > 1 ? ` (deneme ${fmtNumber(a.deneme)})` : '';
   return `${kademeMetni(c.hiz, birim)} adımının ${c.tekrar == null ? '?' : fmtNumber(c.tekrar)}. tekrarında${deneme}`;
 }
@@ -943,8 +1060,9 @@ const ADIM_UYARISI_OZET_RE = /^… ve \d+ adım uyarısı daha$/;
 export function uyarilariAyir(uyarilar: string[]): { genel: string[]; adim: string[] } {
   const genel: string[] = [];
   const adim: string[] = [];
-  for (const u of uyarilar)
+  for (const u of uyarilar) {
     (ADIM_UYARISI_RE.test(u) || ADIM_UYARISI_OZET_RE.test(u) ? adim : genel).push(u);
+  }
   return { genel, adim };
 }
 /** Tablo ve grafik sirasi: seri, hiz, tekrar, deneme (yeni dizi; girdi degismez). */
@@ -952,7 +1070,9 @@ export function adimSirala(adimlar: NlAdim[]): NlAdim[] {
   return [...adimlar].sort((a, b) => {
     const sa = seriAdi(a);
     const sb = seriAdi(b);
-    if (sa !== sb) return sa < sb ? -1 : 1;
+    if (sa !== sb) {
+      return sa < sb ? -1 : 1;
+    }
     return (
       (a.hiz ?? 0) - (b.hiz ?? 0) ||
       (a.tekrar ?? 0) - (b.tekrar ?? 0) ||
@@ -963,7 +1083,9 @@ export function adimSirala(adimlar: NlAdim[]): NlAdim[] {
 const gecersizMi = (g: string | null) => g === 'GECERSIZ' || g === 'HATALI';
 /** DOYMA nedenlerinin HEPSI yuk makinesi (doyma:yuk_cpu_bosta_): hedef tarafi doyma yok (sunucu analiz.yukDoymaYalniz). */
 export function yukDoymaYalniz(a: NlAdim): boolean {
-  if (a.gecerlilik !== 'DOYMA') return false;
+  if (a.gecerlilik !== 'DOYMA') {
+    return false;
+  }
   const d = a.nedenler.filter((n) => n.startsWith('doyma:'));
   return d.length > 0 && d.every((n) => n.startsWith('doyma:yuk_cpu_bosta_'));
 }
@@ -974,11 +1096,16 @@ export function yukDoymaYalniz(a: NlAdim): boolean {
 export function hizGrupla(adimlar: NlAdim[], nproc?: number | null): HizGrubu[] {
   const m = new Map<string, NlAdim[]>();
   for (const a of adimlar) {
-    if (a.hiz == null) continue;
+    if (a.hiz == null) {
+      continue;
+    }
     const k = `${seriAdi(a)}|${a.hiz}`;
     const l = m.get(k);
-    if (l) l.push(a);
-    else m.set(k, [a]);
+    if (l) {
+      l.push(a);
+    } else {
+      m.set(k, [a]);
+    }
   }
   const out: HizGrubu[] = [];
   for (const [anahtar, rs] of m) {
@@ -1010,7 +1137,7 @@ export function hizGrupla(adimlar: NlAdim[], nproc?: number | null): HizGrubu[] 
           ? 'KISMI'
           : gecerli.some((r) => r.gecerlilik === 'DOYMA')
             ? 'DOYMA'
-            : 'GECERLI',
+            : 'GECERLI'
     });
   }
   return out.sort((a, b) => (a.seri === b.seri ? a.hiz - b.hiz : a.seri < b.seri ? -1 : 1));
@@ -1019,7 +1146,9 @@ export function hizGrupla(adimlar: NlAdim[], nproc?: number | null): HizGrubu[] 
 // ── Bicim ───────────────────────────────────────────────────────────────────────────
 /** Ondalikli sayi (tr-TR); olculmedi = '—'. */
 export function ondalik(x: number | null | undefined, basamak = 1): string {
-  if (x == null || !Number.isFinite(x)) return '—';
+  if (x == null || !Number.isFinite(x)) {
+    return '—';
+  }
   const k = 10 ** basamak;
   return fmtNumber(Math.round(x * k) / k);
 }
@@ -1040,7 +1169,9 @@ export const yuzde = (oran: number | null | undefined, basamak = 2) =>
   oran == null || !Number.isFinite(oran) ? '—' : `%${ondalik(oran * 100, basamak)}`;
 /** Isaretli fark yuzdesi: "+4,2 %" / "−3,1 %". */
 export function farkMetni(x: number | null | undefined): string {
-  if (x == null || !Number.isFinite(x)) return '—';
+  if (x == null || !Number.isFinite(x)) {
+    return '—';
+  }
   const r = Math.round(x * 10) / 10;
   return `${r > 0 ? '+' : r < 0 ? '−' : '±'}${fmtNumber(Math.abs(r))} %`;
 }
@@ -1060,7 +1191,7 @@ export function sonucOzetiHesapla(adimlar: NlAdim[]): NlSonucOzeti {
   const gecerli = adimlar.filter((a) => gecerliMi(a.gecerlilik));
   const p95Gecerli = gecerli.filter((a) => !a.yukDoydu);
   const p95Kume = (p95Gecerli.some((a) => a.p95 != null) ? p95Gecerli : adimlar).filter(
-    (a) => a.p95 != null && Number.isFinite(a.p95),
+    (a) => a.p95 != null && Number.isFinite(a.p95)
   );
   const kapsam: NlSonucOzeti['p95Kapsam'] = !p95Kume.length
     ? null
@@ -1070,8 +1201,12 @@ export function sonucOzetiHesapla(adimlar: NlAdim[]): NlSonucOzeti {
   let iyi: NlAdim | null = null;
   let kotu: NlAdim | null = null;
   for (const a of p95Kume) {
-    if (!iyi || (a.p95 as number) < (iyi.p95 as number)) iyi = a;
-    if (!kotu || (a.p95 as number) > (kotu.p95 as number)) kotu = a;
+    if (!iyi || (a.p95 as number) < (iyi.p95 as number)) {
+      iyi = a;
+    }
+    if (!kotu || (a.p95 as number) > (kotu.p95 as number)) {
+      kotu = a;
+    }
   }
   const hatalar = adimlar
     .map((a) => a.hataOrani)
@@ -1090,13 +1225,15 @@ export function sonucOzetiHesapla(adimlar: NlAdim[]): NlSonucOzeti {
     cpuOlculemeyenAdim: adimlar.filter((a) => a.cpuOlculemedi != null).length,
     konfDegisti: null,
     reloadlar: [],
-    yukDoyduAdim: adimlar.filter((a) => a.yukDoydu).length,
+    yukDoyduAdim: adimlar.filter((a) => a.yukDoydu).length
   };
 }
 /** TUR adi -> okunur adim etiketi ("250/sn · 2. tekrar"); adim bulunamazsa ham kod cozulur, o da olmazsa TUR adi. */
 export function turEtiketi(tur: string, adimlar: NlAdim[], birim: AdimBirimi): string {
   const a = adimlar.find((x) => x.tur === tur);
-  if (a) return `${kademeMetni(a.hiz, birim)} · ${adimEtiketi(a)}`;
+  if (a) {
+    return `${kademeMetni(a.hiz, birim)} · ${adimEtiketi(a)}`;
+  }
   const c = turKodunuCoz(tur);
   return c ? `${kademeMetni(c.hiz, birim)} · ${tekrarMetni(c.tekrar)}` : tur;
 }
@@ -1104,7 +1241,7 @@ export function turEtiketi(tur: string, adimlar: NlAdim[], birim: AdimBirimi): s
 // ── 2026-11-03 gosterim: CPU-ms, kapasite / host CPU ipuclari, bellek ───────────────────
 const IKI_ONDALIK = new Intl.NumberFormat('tr-TR', {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 2
 });
 /** E2: CPU-ms/istek "3,92 ms" (iki ondalik + birim; binlik ayirici gibi okunmaz); olculmedi '—'. */
 export const cpuMsMetni = (x: number | null | undefined) =>
@@ -1128,7 +1265,9 @@ export function enYuksekNginxBellek(adimlar: NlAdim[]): { mb: number; tur: strin
   let en: { mb: number; tur: string } | null = null;
   for (const a of adimlar) {
     const v = a.bellek?.nginxRssMaxMb;
-    if (v != null && Number.isFinite(v) && (!en || v > en.mb)) en = { mb: v, tur: a.tur };
+    if (v != null && Number.isFinite(v) && (!en || v > en.mb)) {
+      en = { mb: v, tur: a.tur };
+    }
   }
   return en;
 }
@@ -1136,17 +1275,25 @@ export function enYuksekNginxBellek(adimlar: NlAdim[]): { mb: number; tur: strin
 // ── 2026-11-03 gosterim: bant genisligi ve bellek ayrisimi (YALNIZ BILGI) ──────────────────
 const BIR_ONDALIK = new Intl.NumberFormat('tr-TR', {
   minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
+  maximumFractionDigits: 1
 });
 /** Bit/sn -> ondalik (10^6) birim: >= 1 Gbps "1,23 Gbps", >= 1 Mbps "12,4 Mbps", alti "850 kbps"; 0 < x < 500 bps "<1 kbps"; olculmedi '—'.
  *  2026-11-04 (inceleme B9): birim YUVARLAMADAN SONRA secilir (999.600 bps "1,0 Mbps", 999,96 Mbps "1,00 Gbps"; "1.000 kbps" yok). */
 export function bantMetni(bps: number | null | undefined): string {
-  if (bps == null || !Number.isFinite(bps) || bps < 0) return '—';
-  if (bps > 0 && bps < 500) return '<1 kbps';
+  if (bps == null || !Number.isFinite(bps) || bps < 0) {
+    return '—';
+  }
+  if (bps > 0 && bps < 500) {
+    return '<1 kbps';
+  }
   const k = Math.round(bps / 1e3);
-  if (k < 1000) return `${fmtNumber(k)} kbps`;
+  if (k < 1000) {
+    return `${fmtNumber(k)} kbps`;
+  }
   const m = Math.round(bps / 1e5) / 10;
-  if (m < 1000) return `${BIR_ONDALIK.format(m)} Mbps`;
+  if (m < 1000) {
+    return `${BIR_ONDALIK.format(m)} Mbps`;
+  }
   return `${IKI_ONDALIK.format(bps / 1e9)} Gbps`;
 }
 /** Bant genisligi kolonu / kutusu yalniz olculmus adim varsa (eski kosu: kolon gizli, tablo BIREBIR eskisi). */
@@ -1169,15 +1316,23 @@ export function enYuksekTestTrafigi(adimlar: NlAdim[]): { bps: number; tur: stri
   let en: { bps: number; tur: string } | null = null;
   for (const a of adimlar) {
     const v = a.ag?.testAlinanBps ?? null;
-    if (v != null && Number.isFinite(v) && (!en || v > en.bps)) en = { bps: v, tur: a.tur };
+    if (v != null && Number.isFinite(v) && (!en || v > en.bps)) {
+      en = { bps: v, tur: a.tur };
+    }
   }
   return en;
 }
 /** NIC secim kodu (ag_*.txt secim=) -> kisa Turkce aciklama. */
 export function nicSecimMetni(secim: string | null | undefined): string {
-  if (!secim) return 'arayüz bilinmiyor';
-  if (secim === 'hedef_ip') return 'hedef IP’nin arayüzü';
-  if (secim === 'ip_route') return 'hedefe giden yolun arayüzü';
+  if (!secim) {
+    return 'arayüz bilinmiyor';
+  }
+  if (secim === 'hedef_ip') {
+    return 'hedef IP’nin arayüzü';
+  }
+  if (secim === 'ip_route') {
+    return 'hedefe giden yolun arayüzü';
+  }
   const m = /^lo_disi_toplam\(([a-z_]+)\)$/.exec(secim);
   if (m) {
     const neden: Record<string, string> = {
@@ -1185,7 +1340,7 @@ export function nicSecimMetni(secim: string | null | undefined): string {
       ip_komutu_yok: 'ip komutu yok',
       arayuz_bulunamadi: 'arayüz bulunamadı',
       hedef_ip_lo_uzerinde: 'hedef IP lo üzerinde (DSR)',
-      arayuz_net_dev_de_yok: 'arayüz sayaçta yok',
+      arayuz_net_dev_de_yok: 'arayüz sayaçta yok'
     };
     return `lo dışı tüm arayüzlerin toplamı (${neden[m[1]] ?? m[1]}); test dışı trafik de içerir`;
   }
@@ -1205,40 +1360,43 @@ export const BELLEK_NEDEN_METNI: Record<string, string> = {
   anon_artti_dinlenme_yok:
     'Anon yükte arttı; dinlenme ölçülmedi (adımlar arası boşluk kısa ya da kayıt erken durdu): tampon mu kalıcı mı ayrılamadı.',
   isci_degisti:
-    'Worker süreçleri taban / dinlenme ile ölçüm sonu arasında değişti (reload ya da yeniden doğuş): o noktayla karşılaştırma yapılmadı.',
+    'Worker süreçleri taban / dinlenme ile ölçüm sonu arasında değişti (reload ya da yeniden doğuş): o noktayla karşılaştırma yapılmadı.'
 };
 /** bellekSizinti 'belirsiz' nedeni -> cumle parcasi (gorunum.cjs). */
 const SIZINTI_BELIRSIZ_NEDENI: Record<string, string> = {
   dinlenme_yok: 'bir adımda dinlenme ölçülmedi',
   taban_yok: 'ilk adımın tabanı ölçülmedi',
   baglanti_degisti: 'bağlantı sayısı adımlar arasında değişti (rampa)',
-  anon_inmedi: 'Anon dinlenmede tabana inmedi ama sürekli artış da yok',
+  anon_inmedi: 'Anon dinlenmede tabana inmedi ama sürekli artış da yok'
 };
 /** Kosu duzeyi sizinti metni (gorunum.cjs bellekSizinti); yoksa null. */
 export function bellekSizintiMetni(
-  s: { durum: string; kaynak: string | null; neden?: string | null } | null | undefined,
+  s: { durum: string; kaynak: string | null; neden?: string | null } | null | undefined
 ): { ton: 'uyari' | 'bilgi'; metin: string } | null {
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   if (s.durum === 'olasi_sizinti') {
     return {
       ton: 'uyari',
       metin:
         s.kaynak === 'anon'
           ? 'Olası sızıntı: worker Anon belleği adımlar boyunca sürekli arttı, bağlantı sayısı sabitken dinlenmede inmedi. Aynı koşuyu tekrarlayın.'
-          : 'Olası sızıntı: nginx RSS adımlar boyunca arttı ve geri inmedi (Anon ölçümü yok: paylaşılan / dosya ayrımı yapılamadı). Aynı koşuyu tekrarlayın.',
+          : 'Olası sızıntı: nginx RSS adımlar boyunca arttı ve geri inmedi (Anon ölçümü yok: paylaşılan / dosya ayrımı yapılamadı). Aynı koşuyu tekrarlayın.'
     };
   }
-  if (s.durum === 'rss_artisi_anon_degil')
+  if (s.durum === 'rss_artisi_anon_degil') {
     return {
       ton: 'bilgi',
       metin:
-        'RSS artışı Anon kaynaklı değil (paylaşılan bölge / eşlenen dosya); dinlenmede Anon iniyor: sızıntı olasılığı düşük.',
+        'RSS artışı Anon kaynaklı değil (paylaşılan bölge / eşlenen dosya); dinlenmede Anon iniyor: sızıntı olasılığı düşük.'
     };
+  }
   if (s.durum === 'belirsiz') {
     const n = (s.neden && SIZINTI_BELIRSIZ_NEDENI[s.neden]) || 'Anon kuralı değerlendirilemedi';
     return {
       ton: 'uyari',
-      metin: `RSS adımlar boyunca arttı; kaynağı belirsiz (${n}): sızıntı ne doğrulandı ne dışlandı. Aynı koşuyu sabit bağlantıyla tekrarlayın.`,
+      metin: `RSS adımlar boyunca arttı; kaynağı belirsiz (${n}): sızıntı ne doğrulandı ne dışlandı. Aynı koşuyu sabit bağlantıyla tekrarlayın.`
     };
   }
   return null;

@@ -23,13 +23,13 @@ const api = vi.hoisted(() => ({
   customizationHistory: vi.fn(),
   smartMetadataPreview: vi.fn(),
   smartFlowMetadata: vi.fn(),
-  restoreCustomization: vi.fn(),
+  restoreCustomization: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 // Pencere hatalari toast olarak cikar (FieldOverridesModal: kirmizi kutu gorunmuyordu).
 const toastHata = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useToast', () => ({
-  toast: { error: toastHata, success: vi.fn(), info: vi.fn() },
+  toast: { error: toastHata, success: vi.fn(), info: vi.fn() }
 }));
 import FieldOverridesModal from '../FieldOverridesModal';
 import { SsErisimBolumu, ssErisimModu, grupEtiketi } from '../SsErisimBolumu';
@@ -45,7 +45,7 @@ const SS = {
   enabled: false,
   order: 1,
   accessMode: 'kapali' as const,
-  accessGroups: [] as string[],
+  accessGroups: [] as string[]
 };
 
 function Kontrollu(props: {
@@ -77,16 +77,16 @@ describe('Self Service erişimi', () => {
       fields: [],
       surveyEnabled: true,
       launchOptions: null,
-      askVariables: false,
+      askVariables: false
     });
     api.getCustomization.mockResolvedValue({
       ok: true,
-      customization: { fieldOverrides: [], rawExtraVars: '', launchOptionOverrides: {} },
+      customization: { fieldOverrides: [], rawExtraVars: '', launchOptionOverrides: {} }
     });
     api.saveCustomization.mockResolvedValue({ ok: true });
     api.saveSsAccess.mockResolvedValue({
       ok: true,
-      item: { ...SS, enabled: true, accessMode: 'herkes' },
+      item: { ...SS, enabled: true, accessMode: 'herkes' }
     });
   });
 
@@ -104,7 +104,7 @@ describe('Self Service erişimi', () => {
     vi.useFakeTimers();
     try {
       const search = vi.fn().mockResolvedValue({
-        groups: [{ dn: DN, cn: 'GT-Middleware', description: 'Middleware ekibi' }],
+        groups: [{ dn: DN, cn: 'GT-Middleware', description: 'Middleware ekibi' }]
       });
       render(<Kontrollu search={search} />);
       fireEvent.change(screen.getByLabelText('LDAP grubu ara'), { target: { value: 'GT-Mid' } });
@@ -146,13 +146,13 @@ describe('Self Service erişimi', () => {
       expect(screen.getByTestId('ss-erisim-sonuc').textContent).not.toContain('bulunamadı');
       fireEvent.keyDown(kutu, { key: 'Enter' });
       expect(JSON.parse(screen.getByTestId('durum').textContent || '{}').groups).toEqual([
-        'GT-Network',
+        'GT-Network'
       ]);
       // Aynı grup (harf farkıyla da) ikinci kez eklenmez
       fireEvent.change(kutu, { target: { value: 'gt-network' } });
       fireEvent.keyDown(kutu, { key: 'Enter' });
       expect(JSON.parse(screen.getByTestId('durum').textContent || '{}').groups).toEqual([
-        'GT-Network',
+        'GT-Network'
       ]);
     } finally {
       vi.useRealTimers();
@@ -175,7 +175,7 @@ describe('Self Service erişimi', () => {
         ssErisimItem={SS}
         onClose={onClose2}
         onErisimKaydedildi={haber}
-      />,
+      />
     );
     expect(screen.getByTestId('ss-erisim-kapali')).toBeChecked();
     fireEvent.click(screen.getByTestId('ss-erisim-herkes'));
@@ -192,7 +192,7 @@ describe('Self Service erişimi', () => {
     expect(screen.getByTestId('ss-erisim-ekip-yok')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
-      expect(toastHata).toHaveBeenCalledWith(expect.stringMatching(/hiç ekip eklenmedi/), 8000),
+      expect(toastHata).toHaveBeenCalledWith(expect.stringMatching(/hiç ekip eklenmedi/), 8000)
     );
     expect(api.saveCustomization).not.toHaveBeenCalled();
     expect(api.saveSsAccess).not.toHaveBeenCalled();
@@ -208,8 +208,8 @@ describe('Self Service erişimi', () => {
     await waitFor(() =>
       expect(toastHata).toHaveBeenCalledWith(
         'Alan ayarları kaydedildi, erişim kaydedilemedi: Kaydedilemedi: invalid column',
-        8000,
-      ),
+        8000
+      )
     );
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -219,7 +219,7 @@ describe('Self Service erişimi', () => {
       <FieldOverridesModal
         item={{ awxServerId: 2, awxTemplateId: 9, title: 'ScaleX' }}
         onClose={vi.fn()}
-      />,
+      />
     );
     await screen.findByRole('button', { name: 'Kaydet' });
     expect(screen.queryByTestId('ss-erisim')).toBeNull();
@@ -231,11 +231,11 @@ describe('Self Service erişimi', () => {
     expect(ss).toMatch(/saveSsItem\(\{ \.\.\.draft, enabled: false,/);
     expect(ss).not.toMatch(/saveSsItem\(\{ \.\.\.draft, enabled: true/);
     expect(
-      ss.match(/<FieldOverridesModal\s+item=\{fieldsItem\}\s+ssErisimItem=\{fieldsItem\}/g)?.length,
+      ss.match(/<FieldOverridesModal\s+item=\{fieldsItem\}\s+ssErisimItem=\{fieldsItem\}/g)?.length
     ).toBe(2);
     const ap = readFileSync(join(kok, 'ansible', 'AnsiblePage.tsx'), 'utf8');
     expect(ap).toMatch(
-      esnek(/<FieldOverridesModal item=\{fieldsReviewItem\} ssErisimItem=\{fieldsReviewItem\}/),
+      esnek(/<FieldOverridesModal item=\{fieldsReviewItem\} ssErisimItem=\{fieldsReviewItem\}/)
     );
     expect(ap).toMatch(/enabled: false,/);
   });

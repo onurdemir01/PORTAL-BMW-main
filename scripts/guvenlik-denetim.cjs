@@ -35,7 +35,7 @@ const XRAY_TABAN = {
   minimatch: { 11: '11.0.8' },
   'brace-expansion': { 5: '5.0.13' },
   vite: { 8: '8.3.7' },
-  semver: { 7: '7.5.2' },
+  semver: { 7: '7.5.2' }
 };
 
 function parseSemver(v) {
@@ -45,7 +45,9 @@ function parseSemver(v) {
 
 function cmpSemver(a, b) {
   for (let i = 0; i < 3; i += 1) {
-    if (a[i] !== b[i]) return a[i] - b[i];
+    if (a[i] !== b[i]) {
+      return a[i] - b[i];
+    }
   }
   return 0;
 }
@@ -62,7 +64,9 @@ function xrayTabanKontrol(tamKilitPaketleri, kokKilitPaketleri = {}) {
   const bilgi = [];
 
   for (const [yol, meta] of Object.entries(tamKilitPaketleri || {})) {
-    if (!yol || !meta || typeof meta !== 'object') continue;
+    if (!yol || !meta || typeof meta !== 'object') {
+      continue;
+    }
     const ad = paketAdi(yol);
     const surumStr = String(meta.version || '');
     const sv = parseSemver(surumStr);
@@ -72,13 +76,13 @@ function xrayTabanKontrol(tamKilitPaketleri, kokKilitPaketleri = {}) {
       const taban = tabanStr ? parseSemver(tabanStr) : null;
       if (!sv || !taban || cmpSemver(sv, taban) < 0) {
         dusuren.push(
-          `${ad}@${surumStr || '?'} (xray taban ${tabanStr || 'hat yok'}${meta.dev ? ', gelistirme' : ', calisma zamani'}): ${yol}`,
+          `${ad}@${surumStr || '?'} (xray taban ${tabanStr || 'hat yok'}${meta.dev ? ', gelistirme' : ', calisma zamani'}): ${yol}`
         );
       }
     }
     if (ad === 'uri-js' && !String(meta.resolved || '').includes('/fast-uri/-/fast-uri-')) {
       dusuren.push(
-        `uri-js@${surumStr || '?'} (gercek uri-js yasak, fast-uri alias gerekli): ${yol}`,
+        `uri-js@${surumStr || '?'} (gercek uri-js yasak, fast-uri alias gerekli): ${yol}`
       );
     }
     if (ad === 'picomatch') {
@@ -91,7 +95,9 @@ function xrayTabanKontrol(tamKilitPaketleri, kokKilitPaketleri = {}) {
   }
 
   for (const [yol, meta] of Object.entries(kokKilitPaketleri || {})) {
-    if (!yol || !meta || typeof meta !== 'object') continue;
+    if (!yol || !meta || typeof meta !== 'object') {
+      continue;
+    }
     const ad = paketAdi(yol);
     if (meta.dev || meta.devOptional) {
       dusuren.push(`${ad}@${meta.version || '?'} (kok kilitte dev/devOptional yasak): ${yol}`);
@@ -103,7 +109,7 @@ function xrayTabanKontrol(tamKilitPaketleri, kokKilitPaketleri = {}) {
 
   return {
     dusuren: dusuren.toSorted((a, b) => a.localeCompare(b)),
-    bilgi: bilgi.toSorted((a, b) => a.localeCompare(b)),
+    bilgi: bilgi.toSorted((a, b) => a.localeCompare(b))
   };
 }
 
@@ -115,13 +121,19 @@ function xrayTabanKontrol(tamKilitPaketleri, kokKilitPaketleri = {}) {
  * surum kapatilmis zafiyetleri geri getirir.
  */
 function gercekDuzeltme(fixAvailable, kilitPaketleri) {
-  if (fixAvailable === false || fixAvailable == null) return false;
-  if (fixAvailable === true) return true;
+  if (fixAvailable === false || fixAvailable == null) {
+    return false;
+  }
+  if (fixAvailable === true) {
+    return true;
+  }
   const kurulu = parseSemver(
-    String(kilitPaketleri[`node_modules/${fixAvailable.name}`]?.version || ''),
+    String(kilitPaketleri[`node_modules/${fixAvailable.name}`]?.version || '')
   );
   const oneri = parseSemver(String(fixAvailable.version || ''));
-  if (!kurulu || !oneri) return true; // bilinemiyorsa siki tarafta kal
+  if (!kurulu || !oneri) {
+    return true;
+  } // bilinemiyorsa siki tarafta kal
   return cmpSemver(oneri, kurulu) > 0;
 }
 
@@ -132,15 +144,21 @@ function gercekDuzeltme(fixAvailable, kilitPaketleri) {
  * (2026-11-18 olculdu: `npm audit fix` sonrasi 13 bulgunun 13'u yerinde). Saf islev.
  */
 function kokDuzeltmeVar(ad, zafiyetler, kilitPaketleri, gorulen = new Set()) {
-  if (gorulen.has(ad)) return false;
+  if (gorulen.has(ad)) {
+    return false;
+  }
   gorulen.add(ad);
   const v = zafiyetler[ad];
-  if (!v) return false;
+  if (!v) {
+    return false;
+  }
   const via = Array.isArray(v.via) ? v.via : [];
   const kendiDanismasi = !via.length || via.some((x) => x && typeof x === 'object');
-  if (kendiDanismasi && gercekDuzeltme(v.fixAvailable, kilitPaketleri)) return true;
+  if (kendiDanismasi && gercekDuzeltme(v.fixAvailable, kilitPaketleri)) {
+    return true;
+  }
   return via.some(
-    (x) => typeof x === 'string' && kokDuzeltmeVar(x, zafiyetler, kilitPaketleri, gorulen),
+    (x) => typeof x === 'string' && kokDuzeltmeVar(x, zafiyetler, kilitPaketleri, gorulen)
   );
 }
 
@@ -153,12 +171,15 @@ function karar(audit, kilitPaketleri) {
     const calisma = yollar.some((y) => kilitPaketleri[y] && !kilitPaketleri[y].dev);
     const duzeltmeVar = kokDuzeltmeVar(ad, audit.vulnerabilities, kilitPaketleri);
     const satir = `${ad} (${v.severity}${calisma ? ', calisma zamani' : ', gelistirme'}${duzeltmeVar ? '' : ', duzeltme yok'}): ${yollar.join(', ')}`;
-    if (calisma || duzeltmeVar) dusuren.push(satir);
-    else bilgi.push(satir);
+    if (calisma || duzeltmeVar) {
+      dusuren.push(satir);
+    } else {
+      bilgi.push(satir);
+    }
   }
   return {
     dusuren: dusuren.toSorted((a, b) => a.localeCompare(b)),
-    bilgi: bilgi.toSorted((a, b) => a.localeCompare(b)),
+    bilgi: bilgi.toSorted((a, b) => a.localeCompare(b))
   };
 }
 
@@ -166,7 +187,7 @@ function main() {
   const r = spawnSync(aracYolu('npm'), ['audit', '--json'], {
     cwd: TAM,
     encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024
   });
   let audit;
   try {
@@ -189,11 +210,12 @@ function main() {
   const xraySonuc = xrayTabanKontrol(kilit, kokKilit);
   const bilgi = [...auditSonuc.bilgi, ...xraySonuc.bilgi];
   const dusuren = [...auditSonuc.dusuren, ...xraySonuc.dusuren];
-  for (const s of bilgi)
+  for (const s of bilgi) {
     console.log(`[guvenlik] bilgi (gelistirme, duzeltme yok, pakete girmez): ${s}`);
+  }
   if (dusuren.length) {
     console.error(
-      `[guvenlik] ${dusuren.length} zafiyet kapiyi dusuruyor:\n  ${dusuren.join('\n  ')}`,
+      `[guvenlik] ${dusuren.length} zafiyet kapiyi dusuruyor:\n  ${dusuren.join('\n  ')}`
     );
     process.exit(1);
   }
@@ -201,4 +223,6 @@ function main() {
 }
 
 module.exports = { XRAY_TABAN, karar, gercekDuzeltme, kokDuzeltmeVar, xrayTabanKontrol };
-if (require.main === module) main();
+if (require.main === module) {
+  main();
+}

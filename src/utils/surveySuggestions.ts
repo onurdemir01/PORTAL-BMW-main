@@ -77,7 +77,7 @@ const CHANGE_HINTS = [
   'güncelle',
   'kur',
   'tasi',
-  'taşı',
+  'taşı'
 ];
 
 // Prod tespiti SUNUCUDA yalnızca bu iki anahtara bakar (`server/oco/prod-detect.cjs`
@@ -92,7 +92,9 @@ const lower = (s?: string | null) => String(s ?? '').toLowerCase();
 
 export function looksLikeChange(templateName?: string | null): boolean {
   const n = lower(templateName);
-  if (!n) return false;
+  if (!n) {
+    return false;
+  }
   // Salt-okunur şablonlar (status/durum/list/rapor) bu listeyle zaten EŞLEŞMEZ;
   // ayrı bir "salt-okunur" listesi tutmak aynı kararı iki kez yazmak olurdu.
   return CHANGE_HINTS.some((h) => n.includes(h));
@@ -105,7 +107,9 @@ export function buildSuggestions(input: SuggestionInput): SurveySuggestion[] {
   const out: SurveySuggestion[] = [];
 
   const push = (s: SurveySuggestion) => {
-    if (!dismissed.has(s.id)) out.push(s);
+    if (!dismissed.has(s.id)) {
+      out.push(s);
+    }
   };
 
   // 1) SMART onayı — değişiklik ima eden bir şablonda kapı yoksa.
@@ -116,7 +120,7 @@ export function buildSuggestions(input: SuggestionInput): SurveySuggestion[] {
       why:
         `Şablon adı bir DEĞİŞİKLİK işlemi ima ediyor ("${String(input.templateName)}") ` +
         'ama Smart onayı kapalı. Kapalıyken bu iş hiçbir onaydan geçmeden çalışır.',
-      patch: { kind: 'smartApproval' },
+      patch: { kind: 'smartApproval' }
     });
   }
 
@@ -131,7 +135,7 @@ export function buildSuggestions(input: SuggestionInput): SurveySuggestion[] {
         `Şablonda "${envField}" alanı var ve sunucudaki prod tespiti tam olarak bu ` +
         "anahtara bakıyor — yani bu şablon production'a gidebilir. OCO kapalıyken " +
         'prod değişikliği kesinti penceresi sorulmadan çalışır.',
-      patch: { kind: 'ocoCheck' },
+      patch: { kind: 'ocoCheck' }
     });
   }
 
@@ -146,7 +150,7 @@ export function buildSuggestions(input: SuggestionInput): SurveySuggestion[] {
         'bir soru hem de bir sahtecilik yolu: kullanıcı başkasının adını yazabilir. ' +
         "Sunucu bu değeri launch'ın en son adımında OTURUMDAN yazar ve üzerine " +
         'yazılamaz.',
-      patch: { kind: 'injectUserInfo' },
+      patch: { kind: 'injectUserInfo' }
     });
   }
 
@@ -158,7 +162,7 @@ export function buildSuggestions(input: SuggestionInput): SurveySuggestion[] {
       why:
         'Alan `password` tipinde ama gizli değil. Gizlenmediğinde değer ekranda ' +
         'durur ve yöneticinin girdiği sabit değer yerine kullanıcının yazdığı değer gider.',
-      patch: { kind: 'hideField', fieldName: f },
+      patch: { kind: 'hideField', fieldName: f }
     });
   }
 

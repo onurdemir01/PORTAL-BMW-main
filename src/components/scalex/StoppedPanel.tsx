@@ -11,7 +11,7 @@ import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
   ExclamationTriangleIcon,
-  ArrowUturnLeftIcon,
+  ArrowUturnLeftIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { scalexApi, type ScaleXStoppedItem } from '@/api/scalexApi';
@@ -76,9 +76,13 @@ const MAX_AUDIT_GROUPS = 12;
 const MAX_AUDIT_NAMESPACES = 60;
 
 function daysSince(iso: string | null): number | null {
-  if (!iso) return null;
+  if (!iso) {
+    return null;
+  }
   const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return null;
+  if (!Number.isFinite(t)) {
+    return null;
+  }
   return Math.floor((Date.now() - t) / 86_400_000);
 }
 
@@ -90,7 +94,7 @@ function daysSince(iso: string | null): number | null {
 const DRIFT_TEXT: Record<string, string> = {
   missing_on_cluster:
     "Cluster'da durum kaydı YOK ve uygulama ayakta DEĞİL — geri alma bilgisi kayıp, önceki replica sayısı bilinmiyor.",
-  unknown_to_portal: "Cluster'da durdurulmuş ama portal kaydı yok — AWX'ten elle durdurulmuş.",
+  unknown_to_portal: "Cluster'da durdurulmuş ama portal kaydı yok — AWX'ten elle durdurulmuş."
 };
 
 const StoppedPanel: React.FC<Props> = ({
@@ -101,7 +105,7 @@ const StoppedPanel: React.FC<Props> = ({
   maxAuditGroups = MAX_AUDIT_GROUPS,
   maxAuditNamespaces = MAX_AUDIT_NAMESPACES,
   gomulu = false,
-  onSayim,
+  onSayim
 }) => {
   const [items, setItems] = useState<ScaleXStoppedItem[]>([]);
   // Yetki nedeniyle gizlenen ve sinir nedeniyle kirpilan kayit sayilari. Bunlari
@@ -127,7 +131,9 @@ const StoppedPanel: React.FC<Props> = ({
   // `null`: henuz okunmadi ya da okunamadi — o zaman vaat edilmez.
   const [geriAlmaKural, setGeriAlmaKural] = useState<KapiKurali | null>(null);
   useEffect(() => {
-    if (!showBulk || !env || !tenant) return undefined;
+    if (!showBulk || !env || !tenant) {
+      return undefined;
+    }
     let alive = true;
     Promise.resolve()
       .then(() => scalexApi.gateSummary(env, tenant))
@@ -152,13 +158,17 @@ const StoppedPanel: React.FC<Props> = ({
   // Bu yuzden `loading` yalnizca ILK yuklemede kullanilir; sonraki tazelemeler sessiz.
   const load = useCallback(
     async (opts: { silent?: boolean } = {}) => {
-      if (!opts.silent) setLoading(true);
+      if (!opts.silent) {
+        setLoading(true);
+      }
       setError(null);
       // Hata metni NEYIN okunamadigini soyler: ScaleX acilisinda uc istek gider; ucu de
       // dustugunde ekranda ayirt edilemeyen uc "Sunucu hatasi" kutusu duruyordu.
       try {
         const r = await scalexApi.stopped(env, tenant);
-        if (!aliveRef.current) return;
+        if (!aliveRef.current) {
+          return;
+        }
         if (r.ok) {
           setItems(r.items || []);
           setHiddenCount(r.hiddenCount || 0);
@@ -175,10 +185,12 @@ const StoppedPanel: React.FC<Props> = ({
           onSayimRef.current?.(null);
         }
       } finally {
-        if (aliveRef.current && !opts.silent) setLoading(false);
+        if (aliveRef.current && !opts.silent) {
+          setLoading(false);
+        }
       }
     },
-    [env, tenant],
+    [env, tenant]
   );
 
   // Bilesen sokuldukten sonra `setState` yapmayalim: hem React uyarisi hem de
@@ -201,7 +213,9 @@ const StoppedPanel: React.FC<Props> = ({
   // kullanici ayni satira tekrar basabiliyordu.
   const lastReloadRef = useRef(0);
   useAsyncEffect(async () => {
-    if (!reloadKey || reloadKey === lastReloadRef.current) return;
+    if (!reloadKey || reloadKey === lastReloadRef.current) {
+      return;
+    }
     lastReloadRef.current = reloadKey;
     await load({ silent: true });
   }, [reloadKey, load]);
@@ -212,7 +226,9 @@ const StoppedPanel: React.FC<Props> = ({
   // "Islerim" yoklamasindan ya da uzlastiricidan geliyor.
   const hasRestoring = items.some((i) => i.phase === 'restoring');
   useEffect(() => {
-    if (!hasRestoring) return;
+    if (!hasRestoring) {
+      return;
+    }
     const t = setInterval(() => {
       void load({ silent: true });
     }, 20_000);
@@ -230,7 +246,9 @@ const StoppedPanel: React.FC<Props> = ({
   // `continue` ile SESSIZCE yutuyor ve ekran yine de "tarandi" yaziyordu. Hicbir sey
   // taranmiyordu. `ScaleXStoppedItem` zaten `env` ve `tenant` tasiyor.
   async function runAudit() {
-    if (busyRef.current || !items.length) return;
+    if (busyRef.current || !items.length) {
+      return;
+    }
 
     // ── KAPSAM = (ortam, tenant, cluster); NAMESPACE'LER TEK ISTE ────────────
     //
@@ -251,13 +269,15 @@ const StoppedPanel: React.FC<Props> = ({
       const k = `${it.env}|${it.tenant}|${it.clusterName}`;
       const g = groups.get(k);
       if (g) {
-        if (!g.namespaces.includes(it.namespace)) g.namespaces.push(it.namespace);
+        if (!g.namespaces.includes(it.namespace)) {
+          g.namespaces.push(it.namespace);
+        }
       } else {
         groups.set(k, {
           env: it.env,
           tenant: it.tenant,
           cluster: it.clusterName,
-          namespaces: [it.namespace],
+          namespaces: [it.namespace]
         });
       }
     }
@@ -269,7 +289,7 @@ const StoppedPanel: React.FC<Props> = ({
       setAuditNote(null);
       setError(
         `Bu listede ${groups.size} ayrı kapsam var (sınır ${maxAuditGroups}). ` +
-          'Tarama başlatılmadı — üstten ortam/platform seçip listeyi daraltın.',
+          'Tarama başlatılmadı — üstten ortam/platform seçip listeyi daraltın.'
       );
       return;
     }
@@ -281,7 +301,7 @@ const StoppedPanel: React.FC<Props> = ({
       setAuditNote(null);
       setError(
         `Bu listede ${toplamNs} namespace var (sınır ${maxAuditNamespaces}). ` +
-          'Tarama başlatılmadı — üstten ortam/platform seçip listeyi daraltın.',
+          'Tarama başlatılmadı — üstten ortam/platform seçip listeyi daraltın.'
       );
       return;
     }
@@ -307,9 +327,9 @@ const StoppedPanel: React.FC<Props> = ({
               // olarak bekliyor ve `namespaces` yalnizca ekliyor.
               namespace: g.namespaces[0],
               namespaces: g.namespaces,
-              clusters: [g.cluster],
+              clusters: [g.cluster]
             },
-            'state',
+            'state'
           );
         } catch (e) {
           failures.push(`${label} (${(e as Error).message})`);
@@ -328,19 +348,27 @@ const StoppedPanel: React.FC<Props> = ({
         for (let i = 0; i < yoklamaSayisi(60_000); i++) {
           await yoklamaBekle(basladi);
           // Panel sokulduyse dongu SUSMALI — yoksa her turda bosa istek.
-          if (!aliveRef.current) return;
+          if (!aliveRef.current) {
+            return;
+          }
           try {
             const st = await scalexApi.discoverStatus(launched.serverId, launched.jobId);
             pollErrors = 0;
-            if (st.finished) break;
+            if (st.finished) {
+              break;
+            }
           } catch {
             // Gecici bir hata dongulu yoklamayi bitirmemeli, ama KALICI bir hata da
             // sonsuza dek istek attirmamali.
-            if (++pollErrors >= MAX_POLL_ERRORS) break;
+            if (++pollErrors >= MAX_POLL_ERRORS) {
+              break;
+            }
           }
         }
       }
-      if (!aliveRef.current) return;
+      if (!aliveRef.current) {
+        return;
+      }
       await load({ silent: true });
       // UC AYRI CUMLE. Tek sabit metin ("tarandi") hicbir sey taranmadiginda da
       // yaziliyordu ve bu bir YALANDI.
@@ -349,7 +377,7 @@ const StoppedPanel: React.FC<Props> = ({
         setError(`Hiçbir kapsam taranamadı: ${failures.join('; ')}`);
       } else if (failures.length) {
         setAuditNote(
-          `${groups.size} kapsamdan ${scanned}'i tarandı. Taranamayanlar: ${failures.join('; ')}`,
+          `${groups.size} kapsamdan ${scanned}'i tarandı. Taranamayanlar: ${failures.join('; ')}`
         );
       } else {
         // SAYI ISLERI DEGIL NAMESPACE'LERI SAYAR. Artik bir is birden fazla
@@ -367,7 +395,9 @@ const StoppedPanel: React.FC<Props> = ({
   }
 
   async function runRestoreAll() {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBulkBusy(true);
     setError(null);
@@ -393,26 +423,29 @@ const StoppedPanel: React.FC<Props> = ({
           fetchStatus: async () => {
             const st = await scalexApi.runStatus(j.serverId, j.jobId);
             return { status: st.status, output: st.output, result: st.result };
-          },
+          }
         });
       }
 
       const parts: string[] = [];
-      if (r.launched?.length) parts.push(`${r.launched.length} iş başlatıldı`);
+      if (r.launched?.length) {
+        parts.push(`${r.launched.length} iş başlatıldı`);
+      }
       if (r.pendingApproval?.length) {
         parts.push(
-          `${r.pendingApproval.length} grup için SMART talebi açıldı — “Kapama Onayı”nda TAMAMLA’ya basılınca başlar`,
+          `${r.pendingApproval.length} grup için SMART talebi açıldı — “Kapama Onayı”nda TAMAMLA’ya basılınca başlar`
         );
         window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
       }
-      if (r.blocked?.length)
+      if (r.blocked?.length) {
         parts.push(
-          `${r.blocked.length} grup başlatılamadı: ${r.blocked.map((b) => `${b.namespace}@${b.cluster} — ${b.message}`).join(' · ')}`,
+          `${r.blocked.length} grup başlatılamadı: ${r.blocked.map((b) => `${b.namespace}@${b.cluster} — ${b.message}`).join(' · ')}`
         );
+      }
       setAuditNote(
         parts.length
           ? `${parts.join(' · ')} — sonuçlar “İşlerim” panelinde.`
-          : 'Geri alınacak kayıt bulunamadı.',
+          : 'Geri alınacak kayıt bulunamadı.'
       );
       // Liste, isler AWX'te HALA CALISIRKEN okunuyor: ayna ancak `finalizeOperation`
       // ile temizlenir. Bu cagri "islem surüyor" rozetini getirmek icin; listenin
@@ -461,10 +494,10 @@ const StoppedPanel: React.FC<Props> = ({
   }, [items]);
   const totalGroupCount = allGroups.length;
   const failedGroupCount = allGroups.filter((rows) =>
-    rows.some((r) => (r.restoreAttempts ?? 0) > 0),
+    rows.some((r) => (r.restoreAttempts ?? 0) > 0)
   ).length;
   const driftedGroupCount = allGroups.filter((rows) =>
-    rows.some((r) => r.driftStatus !== 'in_sync'),
+    rows.some((r) => r.driftStatus !== 'in_sync')
   ).length;
 
   const groupedItems = React.useMemo(() => {
@@ -480,7 +513,7 @@ const StoppedPanel: React.FC<Props> = ({
           key,
           appName: it.appName,
           scopeText: env && tenant ? it.namespace : `${it.env}/${it.tenant}/${it.namespace}`,
-          rows: [],
+          rows: []
         };
         map.set(key, g);
       }
@@ -497,7 +530,7 @@ const StoppedPanel: React.FC<Props> = ({
       const oldest = rows.reduce(
         (acc, r) =>
           !acc || (r.stoppedAt && acc.stoppedAt && r.stoppedAt < acc.stoppedAt) ? r : acc,
-        rows[0],
+        rows[0]
       );
       return {
         ...g,
@@ -510,7 +543,7 @@ const StoppedPanel: React.FC<Props> = ({
         // sayi yazmak YANLIS olurdu — o durumda hic yazilmaz, kunyeler ayrintiyi verir.
         previousReplicas: rows.every((r) => r.previousReplicas === rows[0].previousReplicas)
           ? rows[0].previousReplicas
-          : null,
+          : null
       };
     });
 
@@ -519,9 +552,15 @@ const StoppedPanel: React.FC<Props> = ({
     // Cluster satirlarini ayrica suzmek, "dortten ikisi olmadi" resmini bozardi.
     const q = query.trim().toLowerCase();
     return groups.filter((g) => {
-      if (onlyFailed && g.failed === 0) return false;
-      if (onlyDrifted && !g.rows.some((r) => r.driftStatus !== 'in_sync')) return false;
-      if (!q) return true;
+      if (onlyFailed && g.failed === 0) {
+        return false;
+      }
+      if (onlyDrifted && !g.rows.some((r) => r.driftStatus !== 'in_sync')) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
       return (
         g.appName.toLowerCase().includes(q) ||
         g.scopeText.toLowerCase().includes(q) ||
@@ -530,8 +569,9 @@ const StoppedPanel: React.FC<Props> = ({
     });
   }, [items, env, tenant, query, onlyFailed, onlyDrifted]);
 
-  if (loading)
+  if (loading) {
     return <p className="text-sm text-[var(--text-muted)]">Durdurulmuş uygulamalar yükleniyor…</p>;
+  }
   if (error) {
     return (
       <div className="flex items-start gap-2 bg-red-50 border border-red-100 rounded-xl p-3 text-sm text-red-700">
@@ -865,7 +905,7 @@ const StoppedPanel: React.FC<Props> = ({
                     <span className="font-mono">{r.clusterName}</span> — {DRIFT_TEXT[r.driftStatus]}
                   </span>
                 </p>
-              ) : null,
+              ) : null
             )}
           </div>
         ))}

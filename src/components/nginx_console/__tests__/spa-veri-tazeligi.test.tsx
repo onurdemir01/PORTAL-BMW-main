@@ -26,7 +26,7 @@ import * as T from '@/components/nginx_console/spaVeriTazeligiSaf';
 import {
   nginxConsoleApi,
   type SpaOzetVeriSagligi,
-  type SpaTazelikYanit,
+  type SpaTazelikYanit
 } from '@/api/nginxConsoleApi';
 
 const requireCjs = createRequire(import.meta.url);
@@ -49,7 +49,7 @@ const D = (o: Record<string, unknown>) => ({
   note: '',
   match_by: 'selector',
   scan_date: GUN,
-  ...o,
+  ...o
 });
 const A = (app: string, o: Record<string, unknown> = {}) =>
   D({ route: app, workload: app, host: `${app}-kart-test.apps-t.fw.sirket.invalid`, ...o });
@@ -62,7 +62,7 @@ const RUN = (cluster: string, durum: string, sebep = '') => ({
   spa: durum === 'ok' ? 2 : null,
   eslesmeyen: 0,
   sebep,
-  scan_date: GUN,
+  scan_date: GUN
 });
 
 /** Sunucunun GERÇEK keşif hesabı -> kesifNotlari (spaGirdisi ile, ozet yanıtındaki gibi). */
@@ -73,7 +73,7 @@ function kesifNotlari(disc: unknown[], runs: unknown[]) {
     dir: [],
     ups: [],
     trf: [],
-    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' },
+    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' }
   });
   return B.kesifNotlari(B.spaGirdisi({ deger: { ...r, scanDate: GUN } }));
 }
@@ -93,15 +93,15 @@ const taze = (): SpaOzetVeriSagligi =>
           n: 2,
           taze: 2,
           enEski: new Date(Date.now() - 2 * SAAT).toISOString(),
-          olculemeyen: [],
+          olculemeyen: []
         },
         intranet: {
           n: 2,
           taze: 2,
           enEski: new Date(Date.now() - SAAT).toISOString(),
-          olculemeyen: [],
-        },
-      },
+          olculemeyen: []
+        }
+      }
     },
     dynatrace: { durum: 'taze', scanDate: GUN },
     rp: { durum: 'taze', configTarih: GUN },
@@ -109,7 +109,7 @@ const taze = (): SpaOzetVeriSagligi =>
     routeTrafik: { durum: 'taze', sonGun: GUN, tabloSonGun: GUN },
     routesuz: { durum: 'taze' },
     npDizin: { durum: 'taze' },
-    ozet: { taze: 9, toplam: 9 },
+    ozet: { taze: 9, toplam: 9 }
   }) as SpaOzetVeriSagligi;
 
 const yanitOf = (o: Partial<SpaTazelikYanit> = {}): SpaTazelikYanit => ({
@@ -120,15 +120,15 @@ const yanitOf = (o: Partial<SpaTazelikYanit> = {}): SpaTazelikYanit => ({
   filo: { uyarilar: [], haric: [], beklenen: null, hata: null },
   veriSagligi: taze(),
   kesifNotlari: null,
-  ...o,
+  ...o
 });
 
 const json = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 let cagrilar: string[] = [];
 function kur(govde: unknown, status = 200) {
@@ -138,7 +138,7 @@ function kur(govde: unknown, status = 200) {
     vi.fn((u: string) => {
       cagrilar.push(String(u));
       return json(govde, status);
-    }),
+    })
   );
 }
 
@@ -158,10 +158,10 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     expect(satir.getAttribute('data-bayat')).toBe('0');
     // Playbook adı ipucunda (iş adı kullanıcının AWX'teki adı).
     expect(satir.querySelector('[title]')?.getAttribute('title')).toContain(
-      'openshift_spa_discovery.yml',
+      'openshift_spa_discovery.yml'
     );
     expect(screen.getByTestId('tazelik-dokum').textContent).toContain(
-      '4 sunucu, en eski 2 saat önce',
+      '4 sunucu, en eski 2 saat önce'
     );
     expect(screen.getByTestId('tazelik-dokum').getAttribute('data-bayat')).toBe('0');
     expect(screen.getByTestId('spa-tazelik-uyarilari').textContent).toBe('');
@@ -177,12 +177,12 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     const rt = await screen.findByTestId('tazelik-routeTrafik');
     expect([rt.getAttribute('data-bayat'), rt.textContent]).toEqual([
       '1',
-      'SPA Route Metrics Prometheus 2026-11-28',
+      'SPA Route Metrics Prometheus 2026-11-28'
     ]);
     const dt = screen.getByTestId('tazelik-dynatrace');
     expect([dt.getAttribute('data-bayat'), dt.textContent]).toEqual([
       '1',
-      'SPA Route Metrics Dynatrace okunamadı',
+      'SPA Route Metrics Dynatrace okunamadı'
     ]);
     expect(dt.getAttribute('style')).toContain('var(--status-warning-text)');
     expect(screen.getByTestId('tazelik-dokum').getAttribute('data-bayat')).toBe('1');
@@ -195,18 +195,18 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     vs.ozet = { taze: 8, toplam: 9 };
     expect(T.isZamani(T.VERI_ISLERI[1], vs)).toMatchObject({
       metin: `${GUN} (kısmi)`,
-      bayat: true,
+      bayat: true
     });
     kur(yanitOf({ veriSagligi: vs }));
     render(<SpaVeriTazeligi />);
     const rt = await screen.findByTestId('tazelik-routeTrafik');
     expect([rt.getAttribute('data-bayat'), rt.textContent]).toEqual([
       '1',
-      `SPA Route Metrics Prometheus ${GUN} (kısmi)`,
+      `SPA Route Metrics Prometheus ${GUN} (kısmi)`
     ]);
     expect(rt.getAttribute('title')).toContain('conn_total kolonu yok');
     expect(screen.getByTestId('tazelik-kaynaklar').textContent).toContain(
-      'OCP route trafiği: kısmi',
+      'OCP route trafiği: kısmi'
     );
   });
 
@@ -216,15 +216,15 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
         A('kart-ui'),
         A('bos-ui', { match_by: 'ad' }),
         A('api-svc', { is_spa: 0 }),
-        A('esles-yok', { note: 'servis bulunamadi: x', is_spa: 0, match_by: '' }),
+        A('esles-yok', { note: 'servis bulunamadi: x', is_spa: 0, match_by: '' })
       ],
-      [RUN('orocptest1', 'ok'), RUN('orocptest2', 'login', 'oc login rc=1')],
+      [RUN('orocptest1', 'ok'), RUN('orocptest2', 'login', 'oc login rc=1')]
     );
     expect(n.spaDegil).toBe(1);
     kur(yanitOf({ kesifNotlari: n }));
     render(<SpaVeriTazeligi />);
     expect((await screen.findByTestId('spa-degil-notu')).textContent).toContain(
-      '1 uygulama SPA değil',
+      '1 uygulama SPA değil'
     );
     const es = screen.getByTestId('tazelik-eslesme');
     expect(es.textContent).toContain('Eşleşme kanıtı:');
@@ -246,8 +246,8 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     const n = kesifNotlari([A('kart-ui')], [RUN('orocptest1', 'ok')]);
     kur(
       yanitOf({
-        kesifNotlari: { ...n, platformHidden: { routes: 0, namespaces: 0 }, rpKapsam: null },
-      }),
+        kesifNotlari: { ...n, platformHidden: { routes: 0, namespaces: 0 }, rpKapsam: null }
+      })
     );
     render(<SpaVeriTazeligi />);
     await screen.findByTestId('tazelik-kesif');
@@ -261,7 +261,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
   it('VT3 ad benzerliği baskınsa uyarı ve yetki sebebi; platform namespace notu', async () => {
     const n = kesifNotlari(
       [A('a1', { match_by: 'ad' }), A('a2', { match_by: 'ad' }), A('a3')],
-      [RUN('orocptest1', 'ok')],
+      [RUN('orocptest1', 'ok')]
     );
     kur(yanitOf({ kesifNotlari: { ...n, platformHidden: { routes: 12, namespaces: 3 } } }));
     render(<SpaVeriTazeligi />);
@@ -270,7 +270,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     expect(es.textContent).toContain('Düzeltmesi kod değil yetki: services (get/list) okuma izni.');
     expect(es.getAttribute('style')).toContain('var(--status-warning-text)');
     expect(screen.getByTestId('tazelik-kapsam-disi').textContent).toContain(
-      "OpenShift platform namespace'leri kapsam dışı (3 namespace, 12 route)",
+      "OpenShift platform namespace'leri kapsam dışı (3 namespace, 12 route)"
     );
   });
 
@@ -278,20 +278,20 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     expect(T.kesifSaglikNotu(undefined)).toBeNull();
     expect(T.kesifSaglikNotu({ durum: 'taze' })).toBeNull();
     expect(T.kesifSaglikNotu({ durum: 'bayat', taze: 7, toplam: 10 })).toBe(
-      'SPA keşfi 3 cluster’da güncel değil; sayılar eski olabilir.',
+      'SPA keşfi 3 cluster’da güncel değil; sayılar eski olabilir.'
     );
     expect(T.kesifSaglikNotu({ durum: 'kismi' })).toBe(
-      'SPA keşfi kurum ayarındaki bazı cluster’ları taramadı; sayılar en az.',
+      'SPA keşfi kurum ayarındaki bazı cluster’ları taramadı; sayılar en az.'
     );
     expect(T.kesifSaglikNotu({ durum: 'olculmedi' })).toBe(
-      'SPA keşfi hiçbir cluster taramamış; sayılar ölçülemedi.',
+      'SPA keşfi hiçbir cluster taramamış; sayılar ölçülemedi.'
     );
     expect(T.kesifSaglikNotu({ durum: 'okunamadi' })).toBe(
-      'SPA keşfi okunamadı; sayılar ölçülemedi.',
+      'SPA keşfi okunamadı; sayılar ölçülemedi.'
     );
     // Cluster'lar sorunsuz ama iş koşmayı bıraktı (sunucu son koşunun yaşını ölçer): son koşu günüyle.
     expect(T.kesifSaglikNotu({ durum: 'bayat', taze: 2, toplam: 2, sonKosu: '2026-11-01' })).toBe(
-      'SPA keşfinin son koşusu 2026-11-01; sayılar eski olabilir.',
+      'SPA keşfinin son koşusu 2026-11-01; sayılar eski olabilir.'
     );
     const vs = taze();
     vs.kesif = { durum: 'kismi', taze: 2, toplam: 2, sonKosu: GUN };
@@ -299,7 +299,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     kur(yanitOf({ veriSagligi: vs }));
     const r = render(<SpaVeriTazeligi />);
     expect((await screen.findByTestId('tazelik-kesif-notu')).textContent).toBe(
-      'SPA keşfi kurum ayarındaki bazı cluster’ları taramadı; sayılar en az.',
+      'SPA keşfi kurum ayarındaki bazı cluster’ları taramadı; sayılar en az.'
     );
     r.unmount();
     // Bayat da satırda: iş koşmayı bıraktıysa kapsam satırı yok, not ve sarı zaman söyler.
@@ -309,12 +309,12 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     kur(yanitOf({ veriSagligi: eski }));
     render(<SpaVeriTazeligi />);
     expect((await screen.findByTestId('tazelik-kesif-notu')).textContent).toBe(
-      'SPA keşfinin son koşusu 2026-11-01; sayılar eski olabilir.',
+      'SPA keşfinin son koşusu 2026-11-01; sayılar eski olabilir.'
     );
     const k = screen.getByTestId('tazelik-kesif');
     expect([k.getAttribute('data-bayat'), k.textContent]).toEqual([
       '1',
-      'SPA Applications 2026-11-01',
+      'SPA Applications 2026-11-01'
     ]);
   });
 
@@ -325,7 +325,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
       olculen: 1,
       toplam: 2,
       taranmayan: [{ host: 'ORNGXT33', ortam: 'test', durum: 'taranmadi' }],
-      taranmayanToplam: 1,
+      taranmayanToplam: 1
     };
     vs.nd = { durum: 'okunamadi', sebep: 'nd db yok' };
     vs.ozet = { taze: 7, toplam: 9 };
@@ -334,7 +334,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     render(<SpaVeriTazeligi />);
     const k = await screen.findByTestId('tazelik-kaynaklar');
     expect(k.textContent).toBe(
-      'Veri: 7/9 kaynak taze — networkDomain: okunamadı · Non-PROD dizin taraması: kısmi',
+      'Veri: 7/9 kaynak taze — networkDomain: okunamadı · Non-PROD dizin taraması: kısmi'
     );
     const ipucu = [...k.querySelectorAll('[title]')].map((x) => x.getAttribute('title'));
     expect(ipucu[0]).toBe('nd db yok');
@@ -350,11 +350,11 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
           uyarilar: [
             { kod: 'filo_kesisimi', host: 'ORNGXP40', filolar: ['glomo', 'intranet'] },
             { kod: 'bos_filo', filo: 'nonglomo' },
-            { kod: 'beklenmeyen_sayi', filo: 'glomo', sayi: 5, beklenen: 6 },
+            { kod: 'beklenmeyen_sayi', filo: 'glomo', sayi: 5, beklenen: 6 }
           ],
-          haric: [{ host: 'ORNGXP99', filo: 'intranet', neden: 'prod-degil' }],
-        },
-      }),
+          haric: [{ host: 'ORNGXP99', filo: 'intranet', neden: 'prod-degil' }]
+        }
+      })
     );
     const r = render(<SpaVeriTazeligi />);
     const f = await screen.findByTestId('filo-uyarilari');
@@ -364,7 +364,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     // Filo dışında kalanlar sorun değil: satır çizilmez, döküm ipucunda.
     expect(screen.getByTestId('spa-veri-tazeligi').textContent).not.toContain('Filo dışında');
     expect(
-      screen.getByTestId('tazelik-dokum').querySelector('[title]')?.getAttribute('title'),
+      screen.getByTestId('tazelik-dokum').querySelector('[title]')?.getAttribute('title')
     ).toContain('Filo dışında kalan sunucular: ORNGXP99 (Intranet: PROD değil)');
     r.unmount();
     // Yalnız filo dışında kalan sunucu varsa (sorun yok) filo uyarısı satırı hiç yok.
@@ -374,9 +374,9 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
           hata: null,
           beklenen: null,
           uyarilar: [],
-          haric: [{ host: 'ORNGXP99', filo: 'intranet', neden: 'prod-degil' }],
-        },
-      }),
+          haric: [{ host: 'ORNGXP99', filo: 'intranet', neden: 'prod-degil' }]
+        }
+      })
     );
     const r2 = render(<SpaVeriTazeligi />);
     await screen.findByTestId('tazelik-kesif');
@@ -386,7 +386,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     kur(yanitOf({ filo: { hata: 'ayar yok', uyarilar: [], haric: [], beklenen: null } }));
     render(<SpaVeriTazeligi />);
     expect((await screen.findByTestId('filo-uyarilari')).textContent).toContain(
-      'Filo listesi kurum ayarından okunamadı: ayar yok',
+      'Filo listesi kurum ayarından okunamadı: ayar yok'
     );
   });
 
@@ -404,17 +404,17 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
             proxyKolonu: true,
             tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'okunamadi' },
             hostlar: [
-              { host: 'ORNGXP60', env: 'PROD', rol: 'prod-yeni', taranan: true, trafik: 'var' },
+              { host: 'ORNGXP60', env: 'PROD', rol: 'prod-yeni', taranan: true, trafik: 'var' }
             ],
             taranmayan: { TEST: ['ORRVPT01'] },
             cozulemeyen: {},
             belirsiz: 0,
             hostKipi: false,
             envanterOkunamadi: true,
-            dynatraceOkunamadi: false,
-          },
-        },
-      }),
+            dynatraceOkunamadi: false
+          }
+        }
+      })
     );
     render(<SpaVeriTazeligi />);
     const u = await screen.findByTestId('spa-tazelik-uyarilari');
@@ -429,7 +429,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     kur({ ok: false, message: 'yetki yok' }, 403);
     const r = render(<SpaVeriTazeligi />);
     expect((await screen.findByTestId('tazelik-hata')).textContent).toBe(
-      'Veri tazeliği okunamadı: yetki yok',
+      'Veri tazeliği okunamadı: yetki yok'
     );
     expect(screen.getByTestId('tazelik-kesif').textContent).toBe('SPA Applications okunamadı');
     expect(screen.getByTestId('tazelik-dokum').textContent).toBe('Nginx Hub dökümü okunamadı');
@@ -437,7 +437,7 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
     kur({ ok: true });
     render(<SpaVeriTazeligi />);
     expect((await screen.findByTestId('tazelik-hata')).textContent).toContain(
-      'beklenen biçimde değil',
+      'beklenen biçimde değil'
     );
   });
 
@@ -460,15 +460,15 @@ describe('SPA Uygulamaları › veri tazeliği satırı', () => {
       vi.fn((u: string) => {
         cagrilar.push(String(u));
         return json(
-          String(u).includes('tazelik=1') ? yeni : { ok: true, satirlar: [], veriSagligi: vs },
+          String(u).includes('tazelik=1') ? yeni : { ok: true, satirlar: [], veriSagligi: vs }
         );
-      }),
+      })
     );
     await act(async () => {
       await nginxConsoleApi.spaEnvanterOzeti(true);
     });
     await waitFor(() =>
-      expect(screen.getByTestId('tazelik-routeTrafik').getAttribute('data-bayat')).toBe('1'),
+      expect(screen.getByTestId('tazelik-routeTrafik').getAttribute('data-bayat')).toBe('1')
     );
     expect(cagrilar.filter((u) => u.endsWith('?tazelik=1'))).toHaveLength(2);
     expect(cagrilar).toContain('/api/nginx-console/spa-discovery/envanter/ozet?fresh=1');

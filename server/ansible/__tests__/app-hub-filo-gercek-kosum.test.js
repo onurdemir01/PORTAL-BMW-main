@@ -42,11 +42,11 @@ const ATLA = {
     (process.platform === 'win32' && 'POSIX kabuk gerekir') ||
     (!VAR('ansible-playbook') && 'ansible-playbook yok') ||
     (!VAR('timeout') && 'timeout yok (coreutils)') ||
-    (!VAR('bash') && 'bash yok'),
+    (!VAR('bash') && 'bash yok')
 };
 const SSH_ATLA = { skip: ATLA.skip || (!VAR('ssh', '-V') && 'ssh istemcisi yok') };
 const ROOT_ATLA = {
-  skip: ATLA.skip || (process.getuid?.() === 0 && 'root izin hatasi uretemez'),
+  skip: ATLA.skip || (process.getuid?.() === 0 && 'root izin hatasi uretemez')
 };
 const PAROLA = `Kosum-Parola-${crypto.randomBytes(6).toString('hex')}`;
 
@@ -61,7 +61,7 @@ function ortam({ taramadaSil = false, kalintiBirak = false, yaziciyiKopar = fals
   fs.mkdirSync(gv, { recursive: true });
   fs.writeFileSync(
     path.join(gv, 'credentials.yaml'),
-    `ocp_username: sahte\nsahte_cred: ${PAROLA}\n`,
+    `ocp_username: sahte\nsahte_cred: ${PAROLA}\n`
   );
   const gunluk = path.join(kok, 'oc.log');
   const baglanti = path.join(kok, 'wr-baglanti');
@@ -71,7 +71,7 @@ function ortam({ taramadaSil = false, kalintiBirak = false, yaziciyiKopar = fals
     kalintiBirak
       ? 'K="/tmp/app-hub-fleet-w.$FLEET_JOB.kalinti"; mkdir -p "$K/k" && : > "$K/k/f" && chmod 500 "$K/k"'
       : '',
-    yaziciyiKopar ? `echo ssh > '${baglanti}'` : '',
+    yaziciyiKopar ? `echo ssh > '${baglanti}'` : ''
   ]
     .filter(Boolean)
     .map((k) => `${k}; `)
@@ -92,9 +92,9 @@ function ortam({ taramadaSil = false, kalintiBirak = false, yaziciyiKopar = fals
       '    esac ;;',
       'esac',
       'exit 0',
-      '',
+      ''
     ].join('\n'),
-    { mode: 0o755 },
+    { mode: 0o755 }
   );
   const py = ansiblePythonu() || 'python3';
   const inv = path.join(kok, 'envanter.ini');
@@ -105,8 +105,8 @@ function ortam({ taramadaSil = false, kalintiBirak = false, yaziciyiKopar = fals
       `bast1 ansible_connection=local ansible_python_interpreter=${py}`,
       "bast2 ansible_host=127.0.0.1 ansible_port=1 ansible_connection=ssh ansible_ssh_common_args='-o ConnectTimeout=2'",
       `wr ansible_python_interpreter=${py}`,
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   // Yazici host'un baglanti turu her gorevde dosyadan okunur: oc tarama sirasinda 'ssh' yazinca ulasilamaz olur.
   fs.mkdirSync(path.join(kok, 'host_vars'));
@@ -117,8 +117,8 @@ function ortam({ taramadaSil = false, kalintiBirak = false, yaziciyiKopar = fals
       'ansible_host: 127.0.0.1',
       'ansible_port: 1',
       'ansible_ssh_common_args: "-o ConnectTimeout=2"',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   return { kok, inv, oc, gunluk };
 }
@@ -134,7 +134,9 @@ function parolaIceren(dizin) {
   }
   for (const ad of ogeler) {
     try {
-      if (fs.readFileSync(path.join(dizin, ad), 'utf8').includes(PAROLA)) n++;
+      if (fs.readFileSync(path.join(dizin, ad), 'utf8').includes(PAROLA)) {
+        n++;
+      }
     } catch {
       /* dosya o an silindi */
     }
@@ -152,8 +154,8 @@ async function oynat(o, ek = {}, bayrak = []) {
         cluster_name: 'c1',
         terminal_host: 'bast1',
         api_url: 'https://api.c1:6443',
-        credential_key: 'sahte_cred',
-      },
+        credential_key: 'sahte_cred'
+      }
     ],
     app_hub_fleet_run: '41',
     app_hub_fleet_dir: path.join(o.kok, 'cikti'),
@@ -163,7 +165,7 @@ async function oynat(o, ek = {}, bayrak = []) {
     app_hub_fleet_slot_wait: 30,
     app_hub_fleet_cluster_timeout: 60,
     app_hub_fleet_poll_delay: 1,
-    ...ek,
+    ...ek
   };
   const c = spawn(
     'ansible-playbook',
@@ -173,7 +175,7 @@ async function oynat(o, ek = {}, bayrak = []) {
       o.inv,
       path.join(o.kok, 'bmw_portal', 'app_hub', 'app_hub_fleet.yml'),
       '-e',
-      JSON.stringify(ev),
+      JSON.stringify(ev)
     ],
     {
       cwd: o.kok,
@@ -184,9 +186,9 @@ async function oynat(o, ek = {}, bayrak = []) {
         ANSIBLE_NOCOLOR: '1',
         ANSIBLE_RETRY_FILES_ENABLED: 'False',
         ANSIBLE_HOST_KEY_CHECKING: 'False',
-        ANSIBLE_ASYNC_DIR: asyncDizin,
-      },
-    },
+        ANSIBLE_ASYNC_DIR: asyncDizin
+      }
+    }
   );
   let stdout = '';
   let stderr = '';
@@ -222,7 +224,7 @@ test(
       assert.deepEqual(r.stats.cleanup_errors, []);
       assert.deepEqual(
         [r.stats.results[0].ok, r.stats.results[0].written, r.stats.results[0].complete],
-        [true, true, true],
+        [true, true, true]
       );
       const dosya = path.join(r.ev.app_hub_fleet_dir, 'run-41', 'raw', 'c1.out');
       assert.match(fs.readFileSync(dosya, 'utf8'), /@@APPHUB_FLEET_END@@/);
@@ -232,7 +234,7 @@ test(
       assert.ok(!login.includes(PAROLA), "parola oc argv'sinde (ps ile gorunur)");
       assert.ok(
         r.gunluk.includes(`login-stdin ${PAROLA}\n`),
-        "parola oc login'e stdin ile ulasmadi",
+        "parola oc login'e stdin ile ulasmadi"
       );
       const kc = /KUBECONFIG=(\S+)/.exec(login)[1];
       assert.match(kc, new RegExp(`^/tmp/app-hub-fleet-w\\.${r.is}\\.[A-Za-z0-9]+/kubeconfig$`));
@@ -241,7 +243,7 @@ test(
       assert.notEqual(
         slot,
         `/tmp/app-hub-fleet-slots-${r.is}`,
-        'kosu dizini is numarasindan tahmin edilebilir',
+        'kosu dizini is numarasindan tahmin edilebilir'
       );
       assert.equal(fs.existsSync(path.dirname(kc)), false, 'kubeconfig is dizini kaldi');
       assert.equal(fs.existsSync(slot), false, 'kosu dizini (slot + parola dosyasi) kaldi');
@@ -249,7 +251,7 @@ test(
     } finally {
       fs.rmSync(o.kok, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test('FK2 paylasilan dosya yazilamazsa written:false, failed, sebep; is FAILED', ATLA, async () => {
@@ -262,7 +264,7 @@ test('FK2 paylasilan dosya yazilamazsa written:false, failed, sebep; is FAILED',
     assert.deepEqual([c1.ok, c1.written, c1.complete], [false, false, true]);
     assert.match(
       c1.error,
-      /^could not write to the shared directory: Destination directory .* does not exist/,
+      /^could not write to the shared directory: Destination directory .* does not exist/
     );
     assert.deepEqual(r.kalan, []);
   } finally {
@@ -280,7 +282,7 @@ test(
         cluster_name: ad,
         terminal_host: bast,
         api_url: `https://api.${ad}:6443`,
-        credential_key: 'sahte_cred',
+        credential_key: 'sahte_cred'
       });
       const r = await oynat(
         o,
@@ -290,10 +292,10 @@ test(
             kayit('c1', 'bast1'),
             kayit('c2', 'bast2'),
             kayit('c3', ''),
-            kayit('c4', null),
-          ],
+            kayit('c4', null)
+          ]
         },
-        ['-vvv'],
+        ['-vvv']
       );
       assert.equal(r.status, 0, r.stdout.slice(-3000));
       assert.equal(r.stats.overall_status, 'partial');
@@ -309,7 +311,7 @@ test(
     } finally {
       fs.rmSync(o.kok, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test(
@@ -328,7 +330,7 @@ test(
     } finally {
       fs.rmSync(o.kok, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test('FK5 gecici dosya silinemezse sonuc yine yayinlanir, is sonra FAILED', ROOT_ATLA, async () => {
@@ -345,12 +347,16 @@ test('FK5 gecici dosya silinemezse sonuc yine yayinlanir, is sonra FAILED', ROOT
     assert.match(
       r.stats.cleanup_errors[0],
       new RegExp(
-        `^bast1: temporary credential, script or run files could not be removed: .*${r.is}\\.kalinti`,
-      ),
+        `^bast1: temporary credential, script or run files could not be removed: .*${r.is}\\.kalinti`
+      )
     );
   } finally {
-    if (kalinti && fs.existsSync(`${kalinti}/k`)) fs.chmodSync(`${kalinti}/k`, 0o700);
-    if (kalinti) fs.rmSync(kalinti, { recursive: true, force: true });
+    if (kalinti && fs.existsSync(`${kalinti}/k`)) {
+      fs.chmodSync(`${kalinti}/k`, 0o700);
+    }
+    if (kalinti) {
+      fs.rmSync(kalinti, { recursive: true, force: true });
+    }
     fs.rmSync(o.kok, { recursive: true, force: true });
   }
 });

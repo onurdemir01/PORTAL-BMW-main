@@ -37,7 +37,7 @@ const { PLAYBOOKS, abs } = require('../paths.cjs');
 const FILES = [
   PLAYBOOKS.logxOcpNamespaceDiscovery,
   PLAYBOOKS.logxOcpAppDiscovery,
-  PLAYBOOKS.logxOcpDiscoverFetch,
+  PLAYBOOKS.logxOcpDiscoverFetch
 ];
 const read = (f) => fs.readFileSync(abs(f), 'utf8');
 
@@ -67,7 +67,9 @@ const codeOnly = (s) =>
 function varsFilesBlock(src) {
   const lines = src.split('\n');
   const at = lines.findIndex((l) => /^[ \t]*vars_files:[ \t]*$/.test(l));
-  if (at === -1) return '';
+  if (at === -1) {
+    return '';
+  }
   const indent = lines[at].length - lines[at].trimStart().length;
   const out = [];
   for (let i = at + 1; i < lines.length; i++) {
@@ -78,7 +80,9 @@ function varsFilesBlock(src) {
     }
     const ind = line.length - line.trimStart().length;
     // Ayni ya da daha az girintili bir ANAHTAR blogu bitirir (`vars:`, `tasks:` ...).
-    if (ind <= indent) break;
+    if (ind <= indent) {
+      break;
+    }
     out.push(line);
   }
   return out.join('\n');
@@ -90,20 +94,20 @@ test('C1 kimlik dosyasi EN AZ UC derinlikte aranir (playbook tasinsa da bulunur)
     assert.match(
       block,
       /first_found/,
-      `${f}: kimlik dosyasi sabit bir yolla araniyor — playbook tasininca SESSIZCE bos parola doner`,
+      `${f}: kimlik dosyasi sabit bir yolla araniyor — playbook tasininca SESSIZCE bos parola doner`
     );
     const depths = (block.match(/credentials\.yaml/g) || []).length;
     assert.ok(
       depths >= 3,
       `${f}: credentials.yaml yalnizca ${depths} derinlikte araniyor; ` +
-        'en az 3 olmali (bmw_portal/<mod>/, bmw_portal/<mod>/<alt>/, kok).',
+        'en az 3 olmali (bmw_portal/<mod>/, bmw_portal/<mod>/<alt>/, kok).'
     );
     // Yollar `playbook_dir`e gore olmali: Ansible'in goreli yol cozumu calisma
     // dizinine gore degisebiliyor; `playbook_dir` dosyanin KENDI yerine sabitlenir.
     assert.match(
       block,
       /playbook_dir[^]*credentials\.yaml/,
-      `${f}: kimlik yollari playbook_dir'e gore kurulmamis`,
+      `${f}: kimlik yollari playbook_dir'e gore kurulmamis`
     );
   }
 });
@@ -123,14 +127,14 @@ test('C2 kimlik dosyasi bulunamazsa is ACIK BIR MESAJLA DURUR', () => {
     assert.match(
       code,
       /ansible\.builtin\.assert:/,
-      `${f}: kimlik dosyasi icin bir kapi yok — dosya yoksa is bos parolayla ilerler`,
+      `${f}: kimlik dosyasi icin bir kapi yok — dosya yoksa is bos parolayla ilerler`
     );
     const gate = code.slice(code.indexOf('Kimlik dosyasi bulundu mu'));
     assert.ok(gate.length > 0, `${f}: kimlik kapisi gorevi bulunamadi`);
     assert.match(
       gate.slice(0, 1600),
       /logx_credentials_file \| length > 0/,
-      `${f}: kapi dosyanin bulundugunu DOGRULAMIYOR`,
+      `${f}: kapi dosyanin bulundugunu DOGRULAMIYOR`
     );
 
     // 2) Mesaj denenen yollari SOYLUYOR. "Bulunamadi" demek yetmez; kullanici
@@ -143,13 +147,19 @@ test('C2 kimlik dosyasi bulunamazsa is ACIK BIR MESAJLA DURUR', () => {
     const failMsg = (() => {
       const lines = gate.split('\n');
       const at = lines.findIndex((l) => /^\s*fail_msg:/.test(l));
-      if (at === -1) return '';
+      if (at === -1) {
+        return '';
+      }
       const ind = lines[at].length - lines[at].trimStart().length;
       const out = [lines[at]];
       for (let i = at + 1; i < lines.length; i++) {
-        if (lines[i].trim() === '') break;
+        if (lines[i].trim() === '') {
+          break;
+        }
         const cur = lines[i].length - lines[i].trimStart().length;
-        if (cur <= ind) break;
+        if (cur <= ind) {
+          break;
+        }
         out.push(lines[i]);
       }
       return out.join('\n');
@@ -157,7 +167,7 @@ test('C2 kimlik dosyasi bulunamazsa is ACIK BIR MESAJLA DURUR', () => {
     assert.match(
       failMsg,
       /logx_credentials_candidates/,
-      `${f}: hata mesaji denenen yollari yazmiyor — kullanici yeri duzeltemez`,
+      `${f}: hata mesaji denenen yollari yazmiyor — kullanici yeri duzeltemez`
     );
 
     // 3) Kapi HER SEYDEN ONCE calismali: bastion'a dokunmadan, hatta girdi
@@ -167,7 +177,7 @@ test('C2 kimlik dosyasi bulunamazsa is ACIK BIR MESAJLA DURUR', () => {
     const otherTask = code.indexOf('- name:', tasksAt);
     assert.ok(
       gateAt > 0 && gateAt < code.indexOf('- name:', otherTask + 10),
-      `${f}: kimlik kapisi ilk gorev degil`,
+      `${f}: kimlik kapisi ilk gorev degil`
     );
 
     // 4) Opsiyonel envanter dosyasi HALA opsiyonel (geriye uyum kirilmasin).
@@ -177,7 +187,7 @@ test('C2 kimlik dosyasi bulunamazsa is ACIK BIR MESAJLA DURUR', () => {
       assert.match(
         flat(block.slice(invIdx)),
         /errors\s*=\s*'ignore'/,
-        `${f}: opsiyonel envanter dosyasi zorunlu hale gelmis — eski cagrilar kirilir`,
+        `${f}: opsiyonel envanter dosyasi zorunlu hale gelmis — eski cagrilar kirilir`
       );
     }
   }
@@ -201,12 +211,12 @@ test('C3 `cluster_exists` kapisi PAROLAYA bakar VE parola o gorevde TANIMLI', ()
       assert.match(
         expr,
         /resolved_password \| trim \| length > 0/,
-        `${f} / ${name}: kapi parolaya bakmiyor — bos parolali cluster ise giriyor`,
+        `${f} / ${name}: kapi parolaya bakmiyor — bos parolali cluster ise giriyor`
       );
       assert.match(
         expr,
         /resolved_username \| trim \| length > 0/,
-        `${f} / ${name}: kullanici adi kapisi dusmus`,
+        `${f} / ${name}: kullanici adi kapisi dusmus`
       );
 
       // 2) VE o degisken AYNI gorevde TANIMLI mi.
@@ -221,7 +231,7 @@ test('C3 `cluster_exists` kapisi PAROLAYA bakar VE parola o gorevde TANIMLI', ()
         t,
         /^\s+resolved_password: >-/m,
         `${f} / ${name}: kapi \`resolved_password\`a bakiyor ama o degisken BU GOREVDE ` +
-          'tanimli degil — Jinja calisma aninda patlar ve no_log sebebi gizler',
+          'tanimli degil — Jinja calisma aninda patlar ve no_log sebebi gizler'
       );
     }
   }
@@ -238,13 +248,13 @@ test('C4 `oc login` hatasi YUTULMAZ (stderr yakalanir, akis durur)', () => {
       assert.match(
         snippet,
         /2>&1 >\/dev\/null/,
-        `${f}: login hatasi yutuluyor — kullanici gercek sebebi ("401 Unauthorized" gibi) goremez`,
+        `${f}: login hatasi yutuluyor — kullanici gercek sebebi ("401 Unauthorized" gibi) goremez`
       );
       assert.match(snippet, /LOGIN_FAILED/, `${f}: login hatasi raporlanmiyor`);
       assert.match(
         snippet,
         /exit 1/,
-        `${f}: login patlayinca akis DURMUYOR — sonraki oc cagrisi yaniltici hata uretir`,
+        `${f}: login patlayinca akis DURMUYOR — sonraki oc cagrisi yaniltici hata uretir`
       );
     }
   }
@@ -256,7 +266,7 @@ test('C5 parola sizintisi kapisi acilmadi (no_log korunuyor)', () => {
   const EXPECTED_MIN = {
     'logx_ocp_namespace_discovery.yml': 4,
     'logx_ocp_app_discovery.yml': 4,
-    'logx_ocp_discover_fetch.yml': 6,
+    'logx_ocp_discover_fetch.yml': 6
   };
   for (const f of FILES) {
     // Anahtar TEMEL AD: FILES artik AWX agacindaki goreli yolu tasiyor
@@ -265,7 +275,7 @@ test('C5 parola sizintisi kapisi acilmadi (no_log korunuyor)', () => {
     const n = (read(f).match(/no_log:\s*true/g) || []).length;
     assert.ok(
       n >= EXPECTED_MIN[key],
-      `${f}: no_log sayisi ${n}, en az ${EXPECTED_MIN[key]} olmali — parola log'a dusebilir`,
+      `${f}: no_log sayisi ${n}, en az ${EXPECTED_MIN[key]} olmali — parola log'a dusebilir`
     );
   }
 });

@@ -16,7 +16,7 @@ import { ArrowPathIcon } from '@heroicons/react/24/outline';
 export default function YenidenBaslatmaBandi({
   liste,
   onAyaraGit,
-  onTemizle,
+  onTemizle
 }: {
   liste: ReadonlyMap<string, string>;
   onAyaraGit: (key: string) => void;

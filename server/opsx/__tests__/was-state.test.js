@@ -8,6 +8,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const ws = require('../was-state.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 test('WT1 durum tablosu (tasarim 3) satir satir', () => {
   const t = [
@@ -24,7 +25,7 @@ test('WT1 durum tablosu (tasarim 3) satir satir', () => {
     [-1, 'ULASILAMIYOR', 'OLCULEMEDI'],
     [0, 'TANIMSIZ', 'OLCULEMEDI'],
     [1, 'TANIMSIZ', 'OLCULEMEDI'],
-    [Number.NaN, 'UP', 'OLCULEMEDI'],
+    [Number.NaN, 'UP', 'OLCULEMEDI']
   ];
   for (const [pids, ss, beklenen] of t) {
     assert.equal(ws.classify(pids, ss), beklenen, `pids=${pids} ss=${ss}`);
@@ -39,33 +40,33 @@ test('WT2 bildirilen durum ham olcumle celisirse OLCULEMEDI (asla STOPPED)', () 
         overall: 'ok',
         reason: '',
         profiles: [{ profile: 'AppSrv01', cell: 'C', node: 'N', kimlik: 'var', servers }],
-        ...extra,
-      },
-    ],
+        ...extra
+      }
+    ]
   });
   const tek = (s, extra) =>
     ws.parseDiscoverResult(host([s], extra)).hosts[0].profiles[0].servers[0];
 
   assert.equal(
     tek({ server: 'A', state: 'STOPPED', pids: 0, ss: 'ULASILAMIYOR' }).state,
-    'STOPPED',
+    'STOPPED'
   );
   // ADMU0509I tek basina STOPPED degil: surec varsa ASKIDA olmaliydi; playbook STOPPED
   // dediyse tutarsiz -> OLCULEMEDI.
   assert.equal(
     tek({ server: 'A', state: 'STOPPED', pids: 1, ss: 'ULASILAMIYOR' }).state,
-    'OLCULEMEDI',
+    'OLCULEMEDI'
   );
   assert.equal(
     tek({ server: 'A', state: 'STOPPED', pids: -1, ss: 'ULASILAMIYOR' }).state,
-    'OLCULEMEDI',
+    'OLCULEMEDI'
   );
   assert.equal(tek({ server: 'A', state: 'STOPPED', pids: 0, ss: '?' }).state, 'OLCULEMEDI');
   assert.equal(tek({ server: 'A', state: 'RUNNING', pids: 0, ss: 'UP' }).state, 'OLCULEMEDI');
   // Bilinmeyen durum adi / eksik alanlar
   assert.equal(
     tek({ server: 'A', state: 'stopped', pids: 0, ss: 'ULASILAMIYOR' }).state,
-    'OLCULEMEDI',
+    'OLCULEMEDI'
   );
   assert.equal(tek({ server: 'A' }).state, 'OLCULEMEDI');
   assert.equal(tek({ server: 'A', state: 'RUNNING', pids: '1', ss: 'UP' }).state, 'RUNNING');
@@ -73,13 +74,13 @@ test('WT2 bildirilen durum ham olcumle celisirse OLCULEMEDI (asla STOPPED)', () 
   // Host olculemediyse altindaki her sey OLCULEMEDI
   const s = tek(
     { server: 'A', state: 'RUNNING', pids: 1, ss: 'UP' },
-    { overall: 'olculemedi', reason: 'ssh' },
+    { overall: 'olculemedi', reason: 'ssh' }
   );
   assert.equal(s.state, 'OLCULEMEDI');
   assert.match(s.reason, /ssh/);
   // Bilinmeyen overall / kimlik degeri
   const r = ws.parseDiscoverResult(
-    host([{ server: 'A', state: 'RUNNING', pids: 1, ss: 'UP' }], { overall: 'OK' }),
+    host([{ server: 'A', state: 'RUNNING', pids: 1, ss: 'UP' }], { overall: 'OK' })
   );
   assert.equal(r.hosts[0].overall, 'olculemedi');
   const r2 = ws.parseDiscoverResult({
@@ -87,9 +88,9 @@ test('WT2 bildirilen durum ham olcumle celisirse OLCULEMEDI (asla STOPPED)', () 
       {
         host: 'h1',
         overall: 'ok',
-        profiles: [{ profile: 'p', cell: 'c', node: 'n', kimlik: 'evet', servers: [] }],
-      },
-    ],
+        profiles: [{ profile: 'p', cell: 'c', node: 'n', kimlik: 'evet', servers: [] }]
+      }
+    ]
   });
   assert.equal(r2.hosts[0].profiles[0].kimlik, 'olculemedi');
 });
@@ -98,15 +99,15 @@ test('WT3 istenen ama sonucta olmayan host listeden DUSMEZ', () => {
   const r = ws.parseDiscoverResult({ hosts: [{ host: 'h1', overall: 'ok', profiles: [] }] }, [
     'H1',
     'h2',
-    'H3',
+    'H3'
   ]);
   assert.deepEqual(
     r.hosts.map((h) => [h.host, h.overall]),
     [
       ['H1', 'ok'],
       ['H2', 'olculemedi'],
-      ['H3', 'olculemedi'],
-    ],
+      ['H3', 'olculemedi']
+    ]
   );
   const bos = ws.parseDiscoverResult(null, ['h9']);
   assert.equal(bos.hosts[0].overall, 'olculemedi');
@@ -119,7 +120,7 @@ test('WT4 islem-durum kapisi', () => {
     state,
     kimlik: 'var',
     hostOverall: 'ok',
-    ...extra,
+    ...extra
   });
   assert.equal(ws.gateOperation(t('RUNNING'), 'stop').ok, true);
   assert.equal(ws.gateOperation(t('RUNNING'), 'restart').ok, true);
@@ -154,16 +155,16 @@ test('WT5 uyarilar: ASKIDA ve son calisan ornek', () => {
               cell: 'C1',
               node: 'N1',
               kimlik: 'var',
-              servers: [{ server: 'APP', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }],
-            },
-          ],
+              servers: [{ server: 'APP', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }]
+            }
+          ]
         },
         {
           host: 'H2',
           overall: 'ok',
-          profiles: [{ profile: 'P', cell: 'C2', node: 'N2', kimlik: 'var', servers: [ikinci] }],
-        },
-      ],
+          profiles: [{ profile: 'P', cell: 'C2', node: 'N2', kimlik: 'var', servers: [ikinci] }]
+        }
+      ]
     });
   const hedef = (d) =>
     ws.findTarget(d, { host: 'h1', profile: 'P', cell: 'C1', node: 'N1', server: 'APP' });
@@ -172,25 +173,25 @@ test('WT5 uyarilar: ASKIDA ve son calisan ornek', () => {
   d = kesif({ server: 'APP', cluster: 'CL', state: 'STOPPED', pids: 0, ss: 'ULASILAMIYOR' });
   assert.deepEqual(
     ws.computeWarnings(d, hedef(d), 'stop').map((w) => w.code),
-    ['SON_CALISAN'],
+    ['SON_CALISAN']
   );
   assert.deepEqual(
     ws.computeWarnings(d, hedef(d), 'restart').map((w) => w.code),
-    ['SON_CALISAN'],
+    ['SON_CALISAN']
   );
   // Karsilik OLCULEMEDI: "calisiyor" sayilmaz -> yine uyari
   d = kesif({ server: 'APP', cluster: 'CL', state: 'OLCULEMEDI', pids: -1, ss: '?' });
   const w = ws.computeWarnings(d, hedef(d), 'stop');
   assert.deepEqual(
     w.map((x) => x.code),
-    ['SON_CALISAN'],
+    ['SON_CALISAN']
   );
   assert.match(w[0].message, /ölçülemedi/);
   // Baska uygulamanin ayni hosttaki JVM'i karsilik DEGIL
   d = kesif({ server: 'BASKA', cluster: '', state: 'RUNNING', pids: 1, ss: 'UP' });
   assert.deepEqual(
     ws.computeWarnings(d, hedef(d), 'stop').map((x) => x.code),
-    ['SON_CALISAN'],
+    ['SON_CALISAN']
   );
   // start'ta uyari yok
   assert.deepEqual(ws.computeWarnings(d, hedef(d), 'start'), []);
@@ -215,14 +216,14 @@ test('WT6 hedef satirlari yalniz server === app; diger JVM adlari disari cikmaz'
                 cluster: 'CL',
                 state: 'STOPPED',
                 pids: 0,
-                ss: 'ULASILAMIYOR',
+                ss: 'ULASILAMIYOR'
               },
-              { server: 'APP1', cluster: '', state: 'RUNNING', pids: 1, ss: 'UP' },
-            ],
-          },
-        ],
-      },
-    ],
+              { server: 'APP1', cluster: '', state: 'RUNNING', pids: 1, ss: 'UP' }
+            ]
+          }
+        ]
+      }
+    ]
   });
   const rows = ws.targetsForApp(d, 'APP');
   assert.equal(rows.length, 1);
@@ -250,15 +251,15 @@ test('WT7 ortam normalizasyonu, NOAPP, OS', () => {
     { host: 'gb01', env: 'PROD', os: 'LINUX' },
     { host: 'GB01', env: 'TEST', os: 'LINUX' },
     { host: 'gb02', env: 'PROD', os: 'AIX' },
-    { host: 'gb;03', env: 'PROD', os: 'LINUX' },
+    { host: 'gb;03', env: 'PROD', os: 'LINUX' }
   ]);
   assert.deepEqual(
     hosts.map((h) => [h.host, h.env, h.selectable]),
     [
       ['GB01', 'Production', true],
       ['GB02', 'Production', false],
-      ['GB;03', 'Production', false],
-    ],
+      ['GB;03', 'Production', false]
+    ]
   );
 });
 
@@ -273,17 +274,18 @@ test('WT8 kesif yasi: 15 dk siniri, okunamayan zaman GECERSIZ', () => {
 
 test('WT9 islem sonucu: tanimsiz sonuc OLCULEMEDI, sirlar maskelenir', () => {
   assert.equal(ws.parseOpResult(null), null);
+  const [p1, p2] = [sahteSir('S3cr3t'), sahteSir()];
   const r = ws.parseOpResult({
     result: 'BASARILI',
     before: 'RUNNING',
     after: 'stopped',
-    steps: [{ step: 'stop', status: 'OK', msg: 'stopServer -password S3cr3t -user x' }],
-    line: 'RESULT\tstop\tOK\tRUNNING\tSTOPPED\tpassword=abc',
+    steps: [{ step: 'stop', status: 'OK', msg: `stopServer -password ${p1} -user x` }],
+    line: `RESULT\tstop\tOK\tRUNNING\tSTOPPED\tpassword=${p2}`
   });
   assert.equal(r.result, 'OLCULEMEDI');
   assert.equal(r.before, 'RUNNING');
   assert.equal(r.after, 'OLCULEMEDI');
-  assert.doesNotMatch(JSON.stringify(r), /S3cr3t|=abc/);
+  assert.ok(!JSON.stringify(r).includes(p1) && !JSON.stringify(r).includes(p2));
   // Playbook'un geri donus yolu (girdi kapisi / erisilemeyen host) once/sonra icin '-'
   // yazar: olcum yapilmadi -> bos; asla STOPPED ya da RUNNING degil.
   const fb = ws.parseOpResult({ result: 'FAIL', before: '-', after: ' - ', steps: [] });
@@ -291,7 +293,7 @@ test('WT9 islem sonucu: tanimsiz sonuc OLCULEMEDI, sirlar maskelenir', () => {
   assert.equal(fb.after, '');
   assert.equal(
     ws.parseOpResult({ result: 'OK', before: 'RUNNING', after: 'STOPPED' }).after,
-    'STOPPED',
+    'STOPPED'
   );
   assert.equal(ws.resultSeverity('OK'), 'ok');
   assert.equal(ws.resultSeverity('SKIP'), 'skip');
@@ -310,7 +312,7 @@ test("WT10 kilit suresi template timeout'undan UZUN", () => {
   assert.equal(ws.lockTtlMinutes({ OPSX_WAS_LOCK_TTL_MIN: '90' }), 90);
   assert.deepEqual(ws.lockKeys({ app: 'APP', host: 'h1', cell: 'C', node: 'N', server: 'APP' }), {
     app: 'A|APP',
-    target: 'T|H1|C|N|APP',
+    target: 'T|H1|C|N|APP'
   });
 });
 
@@ -325,20 +327,24 @@ function sahteDb() {
       const s = String(sql).replace(/\s+/g, ' ').trim();
       log.push(s.slice(0, 60));
       if (/^IF NOT EXISTS/.test(s)) {
-        if (!rows.has(p[0])) rows.set(p[0], { held: 0 });
+        if (!rows.has(p[0])) {
+          rows.set(p[0], { held: 0 });
+        }
         return { rows: [], rowCount: 1 };
       }
       if (/^UPDATE opsx_was_locks SET held = 1/.test(s)) {
         const r = rows.get(p[0]);
         const free = !r.held || r.locked_until < Date.now();
-        if (!free) return { rows: [], rowCount: 0 };
+        if (!free) {
+          return { rows: [], rowCount: 0 };
+        }
         Object.assign(r, {
           held: 1,
           holder: p[1],
           lock_id: p[2],
           locked_until: Date.now() + p[4] * 60000,
           awx_server_id: null,
-          awx_job_id: null,
+          awx_job_id: null
         });
         return { rows: [], rowCount: 1 };
       }
@@ -347,7 +353,7 @@ function sahteDb() {
       }
       if (
         /^UPDATE opsx_was_locks SET held = 0, updated_at = GETUTCDATE\(\).* WHERE lock_key = \$1 AND lock_id = \$2/.test(
-          s,
+          s
         )
       ) {
         const r = rows.get(p[0]);
@@ -366,12 +372,13 @@ function sahteDb() {
       }
       if (/^UPDATE opsx_was_locks SET awx_server_id/.test(s)) {
         const r = rows.get(p[0]);
-        if (r && r.held && r.lock_id === p[1])
+        if (r && r.held && r.lock_id === p[1]) {
           Object.assign(r, { awx_server_id: p[2], awx_job_id: p[3] });
+        }
         return { rows: [], rowCount: 1 };
       }
       throw new Error(`beklenmeyen: ${s}`);
-    },
+    }
   };
 }
 
@@ -395,7 +402,7 @@ test('WT12 bayat kilit: bagli is TERMINAL ise birakilir; AWX sorgusu hata verirs
     lock_id: 'eski',
     locked_until: Date.now() + 60_000,
     awx_server_id: 1,
-    awx_job_id: 77,
+    awx_job_id: 77
   });
   let r = await ws.acquireLocks(db, k, {
     lockId: 'yeni',
@@ -404,7 +411,7 @@ test('WT12 bayat kilit: bagli is TERMINAL ise birakilir; AWX sorgusu hata verirs
     ttlMin: 60,
     isJobTerminal: async () => {
       throw new Error('AWX yok');
-    },
+    }
   });
   assert.equal(r.ok, false, 'AWX okunamadiginda kilit ACILDI (fail-open)');
   r = await ws.acquireLocks(db, k, {
@@ -412,7 +419,7 @@ test('WT12 bayat kilit: bagli is TERMINAL ise birakilir; AWX sorgusu hata verirs
     holder: 'ali',
     desc: 'x',
     ttlMin: 60,
-    isJobTerminal: async () => false,
+    isJobTerminal: async () => false
   });
   assert.equal(r.ok, false);
   r = await ws.acquireLocks(db, k, {
@@ -420,7 +427,7 @@ test('WT12 bayat kilit: bagli is TERMINAL ise birakilir; AWX sorgusu hata verirs
     holder: 'ali',
     desc: 'x',
     ttlMin: 60,
-    isJobTerminal: async (sid, jid) => sid === 1 && jid === 77,
+    isJobTerminal: async (sid, jid) => sid === 1 && jid === 77
   });
   assert.equal(r.ok, true);
   assert.equal(db.rows.get(k.app).lock_id, 'yeni');
@@ -430,7 +437,7 @@ test('WT12 bayat kilit: bagli is TERMINAL ise birakilir; AWX sorgusu hata verirs
     lock_id: 'eski2',
     locked_until: Date.now() + 60_000,
     awx_server_id: 1,
-    awx_job_id: 78,
+    awx_job_id: 78
   });
   db.rows.set(k.target, { held: 0 });
   r = await ws.acquireLocks(db, k, {
@@ -438,13 +445,13 @@ test('WT12 bayat kilit: bagli is TERMINAL ise birakilir; AWX sorgusu hata verirs
     holder: 'ali',
     desc: 'x',
     ttlMin: 60,
-    isJobTerminal: async () => ({ terminal: true, finished: '2026-10-02T10:00:00.123456Z' }),
+    isJobTerminal: async () => ({ terminal: true, finished: '2026-10-02T10:00:00.123456Z' })
   });
   assert.equal(r.ok, true);
   assert.equal(
     db.rows.get(k.app).last_op_finished_at,
     '2026-10-02T10:00:00.123Z',
-    'bayat kilit yolunda son islem zamani yazilmadi',
+    'bayat kilit yolunda son islem zamani yazilmadi'
   );
   r = await ws.acquireLocks(
     db,
@@ -454,8 +461,8 @@ test('WT12 bayat kilit: bagli is TERMINAL ise birakilir; AWX sorgusu hata verirs
       holder: 'ali',
       desc: 'x',
       ttlMin: 60,
-      isJobTerminal: async () => ({ terminal: false, finished: null }),
-    },
+      isJobTerminal: async () => ({ terminal: false, finished: null })
+    }
   );
   assert.equal(r.ok, true);
 });
@@ -485,7 +492,7 @@ const CAPRAZ = {
               state: 'RUNNING',
               pids: 1,
               ss: 'UP',
-              reason: 'pid 1395954; serverStatus rc 0, ADMU0508I',
+              reason: 'pid 1395954; serverStatus rc 0, ADMU0508I'
             },
             {
               server: 'app10',
@@ -493,7 +500,7 @@ const CAPRAZ = {
               state: 'RUNNING',
               pids: 1,
               ss: 'UP',
-              reason: 'pid 1395958; cluster bilgisi olculemedi (CL2/cluster.xml okunamadi)',
+              reason: 'pid 1395958; cluster bilgisi olculemedi (CL2/cluster.xml okunamadi)'
             },
             {
               server: 'app3',
@@ -501,17 +508,17 @@ const CAPRAZ = {
               state: 'RUNNING',
               pids: 1,
               ss: 'UP',
-              reason: 'pid 1395960; cluster bilgisi olculemedi (CL2/cluster.xml okunamadi)',
-            },
-          ],
-        },
-      ],
+              reason: 'pid 1395960; cluster bilgisi olculemedi (CL2/cluster.xml okunamadi)'
+            }
+          ]
+        }
+      ]
     },
     {
       host: 'ORWAST02',
       overall: 'olculemedi',
       reason: 'hedefe ulasilamadi: Failed to connect to the host via ssh: timed out',
-      profiles: [],
+      profiles: []
     },
     {
       host: 'ORWAST04',
@@ -531,7 +538,7 @@ const CAPRAZ = {
               state: 'STOPPED',
               pids: 0,
               ss: 'ULASILAMIYOR',
-              reason: 'surec yok; ADMU0509I',
+              reason: 'surec yok; ADMU0509I'
             },
             {
               server: 'app10',
@@ -539,7 +546,7 @@ const CAPRAZ = {
               state: 'COKLU_SUREC',
               pids: 2,
               ss: 'UP',
-              reason: '2 surec',
+              reason: '2 surec'
             },
             {
               server: 'app3',
@@ -547,14 +554,14 @@ const CAPRAZ = {
               state: 'STOPPED',
               pids: 0,
               ss: 'ULASILAMIYOR',
-              reason: 'surec yok; ADMU0509I',
-            },
-          ],
-        },
-      ],
-    },
+              reason: 'surec yok; ADMU0509I'
+            }
+          ]
+        }
+      ]
+    }
   ],
-  reason: '',
+  reason: ''
 };
 
 test("WT14 kume '?' = BILINMIYOR: ad gibi gruplanmaz, hedefin kumesi '?' ise SON_CALISAN her zaman sorulur", () => {
@@ -570,7 +577,7 @@ test("WT14 kume '?' = BILINMIYOR: ad gibi gruplanmaz, hedefin kumesi '?' ise SON
     assert.deepEqual(
       w.map((x) => x.code),
       ['SON_CALISAN'],
-      `${op}: kume bilinmezken uyari yok`,
+      `${op}: kume bilinmezken uyari yok`
     );
     assert.match(w[0].message, /küme bilgisi ölçülemedi/);
     assert.doesNotMatch(w[0].message, /"\?"/, "'?' kume adi gibi gosterildi");
@@ -585,19 +592,19 @@ test("WT14 kume '?' = BILINMIYOR: ad gibi gruplanmaz, hedefin kumesi '?' ise SON
     profile: 'AppSrv01',
     cell: 'C1',
     node: 'N1',
-    server: 'app10',
+    server: 'app10'
   });
   const w2 = ws.computeWarnings(d2, t2, 'stop');
   assert.deepEqual(
     w2.map((x) => x.code),
-    ['SON_CALISAN'],
+    ['SON_CALISAN']
   );
   assert.match(w2[0].message, /Aynı adlı 1 örnek/);
   // Bilinen kume (CL1) bozulmadi: app1'in tek kardesi ORWAST04'teki app1 (durmus) -> son calisan.
   const w1 = ws.computeWarnings(d, hedef('app1'), 'stop');
   assert.deepEqual(
     w1.map((x) => x.code),
-    ['SON_CALISAN'],
+    ['SON_CALISAN']
   );
   assert.match(w1[0].message, /"CL1" kümesinin/);
   // UI satiri: peers.clusterKnown false
@@ -619,31 +626,28 @@ test('WT15 kume kardesligi: farkli hucrede ayni kume adi ve bos kume kardes DEGI
               cell: 'C1',
               node: 'N1',
               kimlik: 'var',
-              servers: [
-                { server: 'A', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' },
-                ikinci,
-              ],
-            },
-          ],
-        },
-      ],
+              servers: [{ server: 'A', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }, ikinci]
+            }
+          ]
+        }
+      ]
     });
   const peers = (ikinci) => {
     const d = kesif(ikinci);
     return ws.peerSummary(
       d,
-      ws.findTarget(d, { host: 'H1', profile: 'P', cell: 'C1', node: 'N1', server: 'A' }),
+      ws.findTarget(d, { host: 'H1', profile: 'P', cell: 'C1', node: 'N1', server: 'A' })
     );
   };
   assert.equal(
     peers({ server: 'B', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }).running,
-    1,
+    1
   );
   assert.equal(peers({ server: 'B', cluster: '', state: 'RUNNING', pids: 1, ss: 'UP' }).total, 0);
   assert.equal(peers({ server: 'B', cluster: '?', state: 'RUNNING', pids: 1, ss: 'UP' }).total, 0);
   assert.equal(
     peers({ server: 'B', cluster: 'X,CL', state: 'RUNNING', pids: 1, ss: 'UP' }).running,
-    1,
+    1
   );
   // farkli hucre: ayni profil altinda olamaz; iki host ile kur
   const d = ws.parseDiscoverResult({
@@ -657,9 +661,9 @@ test('WT15 kume kardesligi: farkli hucrede ayni kume adi ve bos kume kardes DEGI
             cell: 'C1',
             node: 'N1',
             kimlik: 'var',
-            servers: [{ server: 'A', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }],
-          },
-        ],
+            servers: [{ server: 'A', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }]
+          }
+        ]
       },
       {
         host: 'H2',
@@ -670,11 +674,11 @@ test('WT15 kume kardesligi: farkli hucrede ayni kume adi ve bos kume kardes DEGI
             cell: 'C2',
             node: 'N2',
             kimlik: 'var',
-            servers: [{ server: 'B', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }],
-          },
-        ],
-      },
-    ],
+            servers: [{ server: 'B', cluster: 'CL', state: 'RUNNING', pids: 1, ss: 'UP' }]
+          }
+        ]
+      }
+    ]
   });
   const t = ws.findTarget(d, { host: 'H1', profile: 'P', cell: 'C1', node: 'N1', server: 'A' });
   assert.equal(ws.peerSummary(d, t).total, 0, 'baska hucredeki ayni adli kume kardes sayildi');
@@ -693,16 +697,16 @@ test("WT16 islem adimlari: bilinmeyen durum OLCULEMEDI; 'UYARI:' ile baslayan OK
       { step: 'nodeagent', status: 'OK', msg: 'UYARI: nodeagent sureci yok' },
       { step: 'stabilite', status: 'OK', msg: 'UYARI: JVM 60s icinde kendiliginden geri geldi' },
       { step: 'stop_dogrulama', status: 'OK', msg: 'STOPPED: surec yok' },
-      { step: 'kill', status: 'FAIL', msg: 'UYARI degil' },
-    ],
+      { step: 'kill', status: 'FAIL', msg: 'UYARI degil' }
+    ]
   });
   assert.deepEqual(
     p.steps.map((s) => s.status),
-    ['OLCULEMEDI', 'OLCULEMEDI', 'OK', 'OK', 'OK', 'FAIL'],
+    ['OLCULEMEDI', 'OLCULEMEDI', 'OK', 'OK', 'OK', 'FAIL']
   );
   assert.deepEqual(
     p.steps.map((s) => s.warning),
-    [false, false, true, true, false, false],
+    [false, false, true, true, false, false]
   );
   assert.equal(p.requestId, 'r-1');
 });
@@ -733,17 +737,17 @@ test('WT18 bayat kesif: kesif son islem BITMEDEN baslamissa red', () => {
 test('WT13 kilit SQL: CAS kosulu ve DELETE yok', () => {
   const src = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'was-state.cjs'),
-    'utf8',
+    'utf8'
   );
   const flat = src.replace(/\s+/g, ' ');
   assert.match(
     flat,
     /UPDATE opsx_was_locks SET held = 1, .*? WHERE lock_key = \$1 AND \(held IS NULL OR held = 0 OR locked_until IS NULL OR locked_until < GETUTCDATE\(\)\)/,
-    'CAS kosulu yok - kilit kosulsuz yaziliyor',
+    'CAS kosulu yok - kilit kosulsuz yaziliyor'
   );
   assert.match(
     flat,
     /WHERE lock_key = \$1 AND lock_id = \$2 AND held = 1/,
-    'birakma baskasinin kilidini da birakabilir',
+    'birakma baskasinin kilidini da birakabilir'
   );
 });

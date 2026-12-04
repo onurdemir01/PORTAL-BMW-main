@@ -18,6 +18,6 @@ export function isProdEnv(env?: string | null): boolean {
   return PROD_VALUES.includes(
     String(env ?? '')
       .trim()
-      .toLowerCase(),
+      .toLowerCase()
   );
 }

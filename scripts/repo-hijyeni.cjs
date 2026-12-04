@@ -16,9 +16,7 @@
 //
 // "Anma" = dosyanin yolu ya da uzantili taban adi metinde gecer; modul icin ayrica uzantisiz import
 // belirteci ('@/utils/x', '../x'). kalite/kapsam/ (uretilen kapsam raporu tum dosyalari listeler),
-// kalite/teslim.json (uretilen teslim imzasi her izlenen dosyanin yolunu tasir; sayilsaydi her modul
-// 'anilmis' olur, olu kod kurali hic tetiklenmezdi; 2026-11-27'de bileseni silinmis bir modul
-// boyle gorulmedi) ve CHANGELOG.md (tarihce; anmasi kullanim degildir) referans kaynagi sayilmaz.
+// ve CHANGELOG.md (tarihce; anmasi kullanim degildir) referans kaynagi sayilmaz.
 //
 // Kullanim: node scripts/repo-hijyeni.cjs   (yetim varsa listeler, exit 1)
 
@@ -35,17 +33,16 @@ const KOK_STANDART = new Set([
   'SECURITY.md',
   'AGENTS.md',
   'CLAUDE.md',
-  'GEMINI.md',
+  'GEMINI.md'
 ]);
 
 /** Testlerin ortak yardimcisi olup test agaci disinda duran moduller (gerekceli). */
 const YALNIZ_TEST_IZINLI = new Map([
-  ['server/util/guard-text.cjs', 'bekci testlerinin ortak kaynak-metin okuyucusu'],
+  ['server/util/guard-text.cjs', 'bekci testlerinin ortak kaynak-metin okuyucusu']
 ]);
 
 /** Referans kaynagi SAYILMAYAN dosyalar. */
-const REFERANS_DEGIL = (f) =>
-  f.startsWith('kalite/kapsam/') || f === 'kalite/teslim.json' || f === 'CHANGELOG.md';
+const REFERANS_DEGIL = (f) => f.startsWith('kalite/kapsam/') || f === 'CHANGELOG.md';
 
 const testMi = (f) => /(^|\/)__tests__\/|\.test\.|^src\/test\//.test(f);
 const belgeKapsami = (f) =>
@@ -72,11 +69,17 @@ const KELIME = /\w/;
  */
 function uzantiSonu(s) {
   for (let i = s.lastIndexOf('.'); i >= 1; i = s.lastIndexOf('.', i - 1)) {
-    if (s[i - 1] === '/') continue;
+    if (s[i - 1] === '/') {
+      continue;
+    }
     let n = 0;
-    while (i + 1 + n < s.length && ALNUM.test(s[i + 1 + n])) n += 1;
+    while (i + 1 + n < s.length && ALNUM.test(s[i + 1 + n])) {
+      n += 1;
+    }
     const sonraki = s[i + 1 + n];
-    if (n >= 1 && n <= 8 && (sonraki === undefined || !KELIME.test(sonraki))) return i + 1 + n;
+    if (n >= 1 && n <= 8 && (sonraki === undefined || !KELIME.test(sonraki))) {
+      return i + 1 + n;
+    }
   }
   return -1;
 }
@@ -89,7 +92,9 @@ function uzantiliYollar(metin) {
     for (let son = uzantiSonu(s); son > 0; son = uzantiSonu(s)) {
       out.push(s.slice(0, son));
       let i = son;
-      while (s[i] === '/') i += 1;
+      while (s[i] === '/') {
+        i += 1;
+      }
       s = s.slice(i);
     }
   }
@@ -109,7 +114,9 @@ function anilanlar(metin) {
     const parcalar = m[1].split('/');
     const son = parcalar[parcalar.length - 1].replace(/\.(c?js|mjs|tsx?)$/, '');
     belirtec.add(son);
-    if (son === 'index' && parcalar.length > 1) belirtec.add(parcalar[parcalar.length - 2]);
+    if (son === 'index' && parcalar.length > 1) {
+      belirtec.add(parcalar[parcalar.length - 2]);
+    }
   }
   return { adlar, belirtec };
 }
@@ -123,17 +130,29 @@ function anilanlar(metin) {
 function yetimler(dosyalar, oku) {
   const anma = new Map();
   for (const f of dosyalar) {
-    if (REFERANS_DEGIL(f)) continue;
+    if (REFERANS_DEGIL(f)) {
+      continue;
+    }
     const t = oku(f);
-    if (t != null) anma.set(f, anilanlar(t));
+    if (t != null) {
+      anma.set(f, anilanlar(t));
+    }
   }
   const anar = (kaynak, hedef, modul) => {
     const a = anma.get(kaynak);
-    if (!a || kaynak === hedef) return false;
-    if (a.adlar.has(hedef) || a.adlar.has(path.posix.basename(hedef))) return true;
-    if (!modul) return false;
+    if (!a || kaynak === hedef) {
+      return false;
+    }
+    if (a.adlar.has(hedef) || a.adlar.has(path.posix.basename(hedef))) {
+      return true;
+    }
+    if (!modul) {
+      return false;
+    }
     const ad = path.posix.basename(hedef).replace(/\.(c?js|mjs|tsx?)$/, '');
-    if (ad === 'index') return a.belirtec.has(path.posix.basename(path.posix.dirname(hedef)));
+    if (ad === 'index') {
+      return a.belirtec.has(path.posix.basename(path.posix.dirname(hedef)));
+    }
     return a.belirtec.has(ad);
   };
   const sonuc = [];
@@ -145,7 +164,9 @@ function yetimler(dosyalar, oku) {
   while (degisti) {
     degisti = false;
     for (const b of belgeler) {
-      if (canli.has(b)) continue;
+      if (canli.has(b)) {
+        continue;
+      }
       for (const k of canli) {
         if (anar(k, b, false)) {
           canli.add(b);
@@ -156,33 +177,40 @@ function yetimler(dosyalar, oku) {
     }
   }
   for (const b of belgeler) {
-    if (!canli.has(b))
+    if (!canli.has(b)) {
       sonuc.push({
         dosya: b,
         tur: 'belge',
-        neden: 'hicbir kod, test, yapilandirma ya da canli belge anmiyor',
+        neden: 'hicbir kod, test, yapilandirma ya da canli belge anmiyor'
       });
+    }
   }
 
   // 2. Kaynak modulleri: test disi bir dosya anmali.
   for (const m of dosyalar.filter(modulKapsami)) {
-    if (YALNIZ_TEST_IZINLI.has(m)) continue;
+    if (YALNIZ_TEST_IZINLI.has(m)) {
+      continue;
+    }
     let urun = false;
     let test = false;
     for (const k of anma.keys()) {
-      if (!anar(k, m, true)) continue;
-      if (testMi(k)) test = true;
-      else {
+      if (!anar(k, m, true)) {
+        continue;
+      }
+      if (testMi(k)) {
+        test = true;
+      } else {
         urun = true;
         break;
       }
     }
-    if (!urun)
+    if (!urun) {
       sonuc.push({
         dosya: m,
         tur: 'modul',
-        neden: test ? 'yalniz testler yukluyor (olu kod)' : 'hicbir dosya yuklemiyor',
+        neden: test ? 'yalniz testler yukluyor (olu kod)' : 'hicbir dosya yuklemiyor'
       });
+    }
   }
   return sonuc.sort((a, b) => (a.dosya < b.dosya ? -1 : 1));
 }
@@ -194,7 +222,9 @@ function repoTaramasi(kok = path.join(__dirname, '..')) {
   return yetimler(dosyalar, (f) => {
     try {
       const b = fs.readFileSync(path.join(kok, f));
-      if (b.length > 4e6 || b.includes(0)) return null;
+      if (b.length > 4e6 || b.includes(0)) {
+        return null;
+      }
       return b.toString('utf8');
     } catch {
       return null;
@@ -209,7 +239,9 @@ if (require.main === module) {
     process.exit(0);
   }
   console.error(`[repo-hijyeni] ${y.length} yetim dosya (bagla ya da sil):`);
-  for (const x of y) console.error(`  ${x.tur.padEnd(5)} ${x.dosya} — ${x.neden}`);
+  for (const x of y) {
+    console.error(`  ${x.tur.padEnd(5)} ${x.dosya} — ${x.neden}`);
+  }
   process.exit(1);
 }
 
@@ -219,5 +251,5 @@ module.exports = {
   anilanlar,
   uzantiliYollar,
   KOK_STANDART,
-  YALNIZ_TEST_IZINLI,
+  YALNIZ_TEST_IZINLI
 };

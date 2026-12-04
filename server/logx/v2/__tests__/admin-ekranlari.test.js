@@ -64,7 +64,7 @@ test('AE2 grup DN`i GOVDEDE gider, yol parametresinde DEGIL', () => {
   assert.doesNotMatch(
     d,
     /group-grants\/\$\{/,
-    'DN yol parametresine konulmus — kacis sorunu + erisim loglarinda grup adi',
+    'DN yol parametresine konulmus — kacis sorunu + erisim loglarinda grup adi'
   );
 });
 
@@ -77,7 +77,7 @@ test('AE3 maskeleme kurallari CRUD`u ekrana bagli', () => {
   assert.match(
     LOGX(),
     /<MaskRulesSection \/>/,
-    'maskeleme bolumu LogX Yonetimi`nde render edilmiyor',
+    'maskeleme bolumu LogX Yonetimi`nde render edilmiyor'
   );
 });
 
@@ -94,7 +94,7 @@ test('AE4 maskelemenin GERCEK KAPSAMI ekranda soyleniyor (yanlis guvence yok)', 
   assert.doesNotMatch(
     dl,
     /maskLines/,
-    'teslim yolu artik maskeliyor — ekrandaki uyari YANLIS oldu',
+    'teslim yolu artik maskeliyor — ekrandaki uyari YANLIS oldu'
   );
 });
 
@@ -119,7 +119,7 @@ test('AE6 OCO zamanlama paneli NE zamanlandigini gosterir', () => {
   assert.doesNotMatch(
     k,
     esnek(/if \(!items\.length && !error\) return null;/),
-    'bos listede panel hic cizilmiyor — "zamanlanmis isim var miydi" cevapsiz kalir',
+    'bos listede panel hic cizilmiyor — "zamanlanmis isim var miydi" cevapsiz kalir'
   );
   // Bicimsiz kapsam panelin tamamini dusurmemeli.
   const d = dilim(k, 'function kapsamCoz', 'const ISLEM_ADI');
@@ -127,7 +127,7 @@ test('AE6 OCO zamanlama paneli NE zamanlandigini gosterir', () => {
   assert.match(
     d,
     /Array\.isArray/,
-    'dizi olmayan cluster/uygulama listesi panelin tamamini dusurur',
+    'dizi olmayan cluster/uygulama listesi panelin tamamini dusurur'
   );
 });
 

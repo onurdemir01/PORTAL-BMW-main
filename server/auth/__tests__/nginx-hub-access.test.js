@@ -39,7 +39,7 @@ const TABS = [
   'envanter',
   'audit',
   // Yuk Testi (2026-10-27): ayri router; seed varsayilani KAPALI, render kapisi canSee.
-  'yuktesti',
+  'yuktesti'
 ];
 
 // Ekranda SEKME olarak cizilenler: 'spa' artik bir sekme DEGIL (birlesik sayfanin alt
@@ -84,26 +84,26 @@ test('NH-A1 seed: her sekme element olarak kayıtlı, parent NginxConsole, varsa
     assert.ok(blk.includes("parent_key: 'NginxConsole'"), `tab:nginx:${t} parent yanlış`);
     assert.ok(
       blk.includes('default_visible: 0'),
-      `tab:nginx:${t} varsayılanı AÇIK — sayfayı gören herkes tüm sekmeleri görür`,
+      `tab:nginx:${t} varsayılanı AÇIK — sayfayı gören herkes tüm sekmeleri görür`
     );
   }
   assert.ok(src.includes("element_key: 'admintab:nginxaccess'"), 'admin sekmesi seed yok');
   // Kapatma turunda mevcut erisim sahipleri bos ekranda kalmasin: tek seferlik migration.
   assert.ok(
     src.includes('migration:nginx-hub-tabs-default-closed-2026-09-23'),
-    'kapatma migration isareti yok',
+    'kapatma migration isareti yok'
   );
   assert.ok(
     /WHERE element_key = 'NginxConsole' AND allow = 1 AND principal_type IN \('user', 'group'\)/.test(
-      src,
+      src
     ),
-    'migration mevcut erisim sahiplerini bulmuyor',
+    'migration mevcut erisim sahiplerini bulmuyor'
   );
   assert.ok(
     read('src/config/elements.ts').includes(
-      "{ id: 'admintab:nginxaccess', label: 'Nginx Hub Erişimi' }",
+      "{ id: 'admintab:nginxaccess', label: 'Nginx Hub Erişimi' }"
     ),
-    'elements.ts admintab kaydı yok',
+    'elements.ts admintab kaydı yok'
   );
 });
 
@@ -116,7 +116,7 @@ test('NH-A2 panel uçları: sayfaya + seçilen sekmelere allow yazılır (seçil
     assert.match(
       routes,
       new RegExp(`router\\.${m}\\(['"]\\/nginx-access['"], requireAdmin`),
-      `uç yok ya da admin kapısız: ${m} /nginx-access`,
+      `uç yok ya da admin kapısız: ${m} /nginx-access`
     );
   }
   // Tirnak turu degisebilir (prettier).
@@ -126,20 +126,21 @@ test('NH-A2 panel uçları: sayfaya + seçilen sekmelere allow yazılır (seçil
   const blk = routes.slice(i, i + 2500).replace(/\s+/g, ' ');
   assert.ok(
     blk.includes("const allow = key === 'NginxConsole' ? true : want.includes(tab);"),
-    'seçim kuralı yok',
+    'seçim kuralı yok'
   );
   // Parantez istege bagli: prettier disaridaki parantezleri kaldiriyor.
   assert.match(
     blk,
     /\(?key === 'NginxConsole' \|\| allow\)? \? \[\{ principalType: pt, principalId: pid, allow: true \}\] : \[\]/,
-    'seçilmeyen sekmeye kural yazılmamalı (varsayılan kapalı)',
+    'seçilmeyen sekmeye kural yazılmamalı (varsayılan kapalı)'
   );
   // DILIM KAPANIS `];`E KADAR. Once SABIT 400 karakterdi; listeye bir yorum eklenince
   // sonraki girdiler pencerenin DISINA tasiyor ve test "sekme listede yok" diye
   // dusuyordu (2026-10-08). Bekci, kaynaktaki bicimlendirmeye degil YAPIYA bakmali.
   const tabKeysBlk = anahtarBloku(routes);
-  for (const t of TABS)
+  for (const t of TABS) {
     assert.ok(new RegExp(`'${t}'`).test(tabKeysBlk), `NGINX_TAB_KEYS içinde ${t} yok`);
+  }
 
   // GELEN SEKME LISTESI BEYAZ LISTEYE SUZULMELI. Suzgec olmadan govdede gonderilen
   // herhangi bir dizge element anahtari gibi islenir ve ona allow kurali yazilir -
@@ -148,13 +149,13 @@ test('NH-A2 panel uçları: sayfaya + seçilen sekmelere allow yazılır (seçil
   assert.match(
     routes,
     /\.filter\(\(t\) =>\s*NGINX_TAB_KEYS\.includes\(t\),?\s*\)/,
-    'panel ucu gelen sekme listesini NGINX_TAB_KEYS ile süzmüyor',
+    'panel ucu gelen sekme listesini NGINX_TAB_KEYS ile süzmüyor'
   );
   // 'all' de AYNI listeye genisler: beyaz listeyi atlayan bir kisayol olmamali.
   assert.match(
     routes,
-    /(?:tabs === 'all'\s*\?\s*NGINX_TAB_KEYS|if \(tabs === 'all'\) return NGINX_TAB_KEYS)/,
-    "'all' seçimi NGINX_TAB_KEYS dışına genişliyor",
+    esnek(/(?:tabs === 'all'\s*\?\s*NGINX_TAB_KEYS|if \(tabs === 'all'\) return NGINX_TAB_KEYS)/),
+    "'all' seçimi NGINX_TAB_KEYS dışına genişliyor"
   );
 });
 
@@ -163,7 +164,7 @@ test('NH-A3 sunucu kapıları: uçlar sayfa + sekme kapısından geçer', () => 
   assert.ok(con.includes("requireVisiblePrefix('NginxConsole')"), 'sayfa kapısı yok');
   assert.ok(
     con.includes("requireVisible(sekmeler.map((t) => 'tab:nginx:' + t))"),
-    'sekme kapısı yok',
+    'sekme kapısı yok'
   );
   for (const t of ['config', 'certs', 'changes', 'orphans', 'drift']) {
     assert.ok(new RegExp(`'${t}'\\]`).test(con), `yol eşlemesinde ${t} yok`);
@@ -172,14 +173,14 @@ test('NH-A3 sunucu kapıları: uçlar sayfa + sekme kapısından geçer', () => 
   // (2026-12-01; eski `spa` yetkisi Ortamlar kalkinca buraya tasindi).
   assert.ok(
     con.includes("[/^\\/spa-discovery(\\/|$)/, ['spadiscovery', 'spa']]"),
-    '/spa-discovery iki görünürlük anahtarına bağlı değil',
+    '/spa-discovery iki görünürlük anahtarına bağlı değil'
   );
   // /hosts BILEREK sayfa kapisinda: dashboard/instances/config ayni listeyi okur. 2026-10-14'ten
   // beri ADMIN_DISI_OKUMA'da da /hosts deseni var (salt okunur erisim); olcut metin degil ESLEME.
   const { _SEKME_YOLLARI } = require('../../nginx-console/index.cjs');
   assert.ok(
     !_SEKME_YOLLARI.some(([re]) => re.test('/hosts')),
-    '/hosts bir sekmeye bağlanmış — diğer sekmeler kırılır',
+    '/hosts bir sekmeye bağlanmış — diğer sekmeler kırılır'
   );
 
   const cis = read('server/nginx-cis/index.cjs');
@@ -189,20 +190,20 @@ test('NH-A3 sunucu kapıları: uçlar sayfa + sekme kapısından geçer', () => 
   const yt = read('server/nginx-loadtest/index.cjs');
   // 2026-11-13: Yuk Testi BMW Hub sayfasi (YukTesti) YA DA eski Nginx Hub sayfa + sekme izni (canSee ile).
   assert.ok(
-    yt.includes("if (await canSee(user, 'YukTesti')) return next();"),
-    'Yük Testi uçları YukTesti sayfa kapısında değil',
+    iceriyor(yt, "if (await canSee(user, 'YukTesti')) return next();"),
+    'Yük Testi uçları YukTesti sayfa kapısında değil'
   );
   assert.ok(
     yt.includes(
-      "(await canSee(user, 'NginxConsole')) && (await canSee(user, 'tab:nginx:yuktesti'))",
+      "(await canSee(user, 'NginxConsole')) && (await canSee(user, 'tab:nginx:yuktesti'))"
     ),
-    'Yük Testi eski sekme izni (sayfa + sekme birlikte) değil',
+    'Yük Testi eski sekme izni (sayfa + sekme birlikte) değil'
   );
 
   const den = read('server/audit/denetim.cjs');
   assert.ok(
     den.includes("requireVisible('tab:nginx:' + nx[1])"),
-    'denetim nginx yolları sekme kapısında değil',
+    'denetim nginx yolları sekme kapısında değil'
   );
   // 'spa' eslemesi (nginx-spa / nginx-spa-coverage / route-stats / nginx-migration) uclarla
   // birlikte 2026-12-01'de kalkti (SPA > Ortamlar).
@@ -216,7 +217,7 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
   const page = read('src/components/nginx_console/NginxConsolePage.tsx');
   assert.ok(
     page.includes('HUB_TABS.filter((x) => canSee(`tab:nginx:${x.id}`))'),
-    'üst sekme grubu süzülmüyor',
+    'üst sekme grubu süzülmüyor'
   );
   // DENETIM GRUBU (2026-10-08 birlesmesinden sonra): 'spa' ve 'spadiscovery' tek sekmede
   // birlesti ve giris IKI anahtardan BIRIYLE acilir. Suzgec artik tek satir degil, ama
@@ -224,13 +225,13 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
   // adiyla andigi olculur. Suzgeci tamamen kaldiran bir degisiklik buradan GECEMEZ.
   assert.ok(
     /HUB_AUDIT_TABS\.filter\(\(x\) =>[\s\S]{0,260}canSee\(`tab:nginx:\$\{x\.id\}`\)/.test(page),
-    'denetim sekme grubu canSee ile süzülmüyor',
+    'denetim sekme grubu canSee ile süzülmüyor'
   );
   assert.ok(
     page.includes(
-      "const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');",
+      "const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');"
     ) && /HUB_AUDIT_TABS\.filter\(\(x\) =>[\s\S]{0,120}spaGorunur/.test(page),
-    'birleşik sekme iki görünürlük anahtarından birini okumuyor',
+    'birleşik sekme iki görünürlük anahtarından birini okumuyor'
   );
   // Icerik de kapali olmali: gorunmeyen sekmenin bileseni render EDILMEMELI.
   for (const t of RENDER_TABS) {
@@ -238,43 +239,43 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
       // Birlesik sayfa: iki anahtardan biri yeterli, ama HICBIRI yoksa render EDILMEZ.
       assert.ok(
         page.includes("{tab === 'spadiscovery' && spaGorunur && ("),
-        'birleşik sayfa içeriği koşulsuz render ediliyor',
+        'birleşik sayfa içeriği koşulsuz render ediliyor'
       );
       // Bolumler tek kapiya bagli (2026-12-01): iki anahtarin VEYA'si kabuga da gecer.
       assert.ok(
         /<NginxSpaBirlesik gorunur=\{spaGorunur\}/.test(page),
-        'birleşik sayfa görünürlük kapısını almıyor',
+        'birleşik sayfa görünürlük kapısını almıyor'
       );
       continue;
     }
     assert.ok(
       page.includes(`{tab === '${t}' && canSee('tab:nginx:${t}')`),
-      `${t} içeriği koşulsuz render ediliyor`,
+      `${t} içeriği koşulsuz render ediliyor`
     );
   }
   // ESKI BAGLANTI: ?tab=spa sessizce Dashboard'a DUSMEMELI.
   assert.ok(
-    /raw === 'spa'\) return 'spadiscovery'/.test(page),
-    'eski ?tab=spa bağlantısı yönlendirilmiyor',
+    esnek(/raw === 'spa'\) return 'spadiscovery'/).test(page),
+    'eski ?tab=spa bağlantısı yönlendirilmiyor'
   );
   assert.ok(page.includes('Bu sayfada size açık bir bölüm yok'), 'boş durum mesajı yok');
   assert.ok(
-    /if \(visibleIds\.length && !visibleIds\.includes\(tab\)\) setTab\(visibleIds\[0\]\)/.test(
-      page,
-    ),
-    'kapalı sekmede kalınca ilk görünür sekmeye geçilmiyor',
+    esnek(
+      /if \(visibleIds\.length && !visibleIds\.includes\(tab\)\) setTab\(visibleIds\[0\]\)/
+    ).test(page),
+    'kapalı sekmede kalınca ilk görünür sekmeye geçilmiyor'
   );
 
   const admin = read('src/components/admin/AdminPage.tsx');
   assert.ok(
     iceriyor(admin, "{ id: 'nginxaccess', label: 'Nginx Hub Erişimi'") &&
       iceriyor(admin, "{activeTab === 'nginxaccess' && <NginxAccessTab />}"),
-    'admin sekmesi bağlı değil',
+    'admin sekmesi bağlı değil'
   );
   const tab = read('src/components/admin/tabs/NginxAccessTab.tsx');
   assert.ok(
     tab.includes('nginxAccessApi') && tab.includes('TabAccessPanel'),
-    'panel/API bağlı değil',
+    'panel/API bağlı değil'
   );
   // Kullanicinin saydigi sekmeler etiketli olmali (ekranda anlasilir adlar).
   for (const s of ['CIS', 'SPA', 'API Envanteri', 'Envanter', 'Audit']) {
@@ -293,7 +294,7 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
 const SEKME_OLMAYAN_ANAHTARLAR = new Set([
   // 'spa': 2026-10-08'de 'spadiscovery' ile birlesti. Sekme DEGIL ama yetki anahtari
   // olarak YASIYOR - 2026-12-01'den beri 'spadiscovery' ile VEYA'lanip SPA Uygulamalari'ni aciyor.
-  'spa',
+  'spa'
 ]);
 
 test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var', () => {
@@ -305,14 +306,14 @@ test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var'
   assert.deepEqual(
     seedDisi,
     [],
-    `ekranda olup seed'de OLMAYAN sekme(ler): ${seedDisi.join(', ')} — admin panelinden yetki verilemez, kapi belirsiz`,
+    `ekranda olup seed'de OLMAYAN sekme(ler): ${seedDisi.join(', ')} — admin panelinden yetki verilemez, kapi belirsiz`
   );
 
   const ekranDisi = seed.filter((k) => !ui.includes(k) && !SEKME_OLMAYAN_ANAHTARLAR.has(k));
   assert.deepEqual(
     ekranDisi,
     [],
-    `seed'de olup ekranda sekme OLMAYAN anahtar(lar): ${ekranDisi.join(', ')} — olu yetki mi, bilincli alt sekme mi? SEKME_OLMAYAN_ANAHTARLAR'a yazin`,
+    `seed'de olup ekranda sekme OLMAYAN anahtar(lar): ${ekranDisi.join(', ')} — olu yetki mi, bilincli alt sekme mi? SEKME_OLMAYAN_ANAHTARLAR'a yazin`
   );
 
   // Her EKRAN sekmesinin render kapisi yetkiye bagli olmali.
@@ -322,7 +323,7 @@ test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var'
       t === 'spadiscovery' &&
       page.includes("{tab === 'spadiscovery' && spaGorunur && (") &&
       page.includes(
-        "const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');",
+        "const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');"
       );
     assert.ok(tekAnahtar || birlesik, `${t} icerigi yetki kapisi OLMADAN render ediliyor`);
   }
@@ -333,6 +334,6 @@ test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var'
   assert.match(
     page,
     /<NginxSpaBirlesik gorunur=\{spaGorunur\}\s*onOpen=\{\(h\) => go\('config', h\)\}/,
-    'SPA Uygulamalari Envanter sunucu baglantisi Konfigurasyon sekmesine gitmiyor',
+    'SPA Uygulamalari Envanter sunucu baglantisi Konfigurasyon sekmesine gitmiyor'
   );
 });

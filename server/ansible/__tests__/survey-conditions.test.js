@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const {
   isFieldActive,
   allConditions,
-  hasNoConditions,
+  hasNoConditions
 } = require('../../../shared/surveyConditions.cjs');
 
 // Kullanicinin istedigi sekil: (ortam=X VEYA Y VEYA Z) VE (operasyon=P)
@@ -24,11 +24,11 @@ const IKI_DUZEY = {
       conditions: [
         { field: 'ortam', equals: 'X' },
         { field: 'ortam', equals: 'Y' },
-        { field: 'ortam', equals: 'Z' },
-      ],
+        { field: 'ortam', equals: 'Z' }
+      ]
     },
-    { mode: 'all', conditions: [{ field: 'operasyon', equals: 'P' }] },
-  ],
+    { mode: 'all', conditions: [{ field: 'operasyon', equals: 'P' }] }
+  ]
 };
 
 test('(X VEYA Y VEYA Z) VE P — her VEYA dali P ile birlikte gecerli', () => {
@@ -54,11 +54,11 @@ test('Gruplar arasi VEYA: gruplardan biri yeterli', () => {
         mode: 'all',
         conditions: [
           { field: 'a', equals: '1' },
-          { field: 'b', equals: '2' },
-        ],
+          { field: 'b', equals: '2' }
+        ]
       },
-      { mode: 'all', conditions: [{ field: 'c', equals: '3' }] },
-    ],
+      { mode: 'all', conditions: [{ field: 'c', equals: '3' }] }
+    ]
   };
   assert.equal(isFieldActive(dep, { a: '1', b: '2' }), true, 'ilk grup tuttu');
   assert.equal(isFieldActive(dep, { c: '3' }), true, 'ikinci grup tuttu');
@@ -70,8 +70,8 @@ test('GERIYE DONUK UYUM: eski duz conditions listesi aynen calisir', () => {
     mode: 'any',
     conditions: [
       { field: 'op', equals: 'activate' },
-      { field: 'op', equals: 'deactivate' },
-    ],
+      { field: 'op', equals: 'deactivate' }
+    ]
   };
   assert.equal(isFieldActive(eskiVeya, { op: 'activate' }), true);
   assert.equal(isFieldActive(eskiVeya, { op: 'deactivate' }), true);
@@ -81,8 +81,8 @@ test('GERIYE DONUK UYUM: eski duz conditions listesi aynen calisir', () => {
     mode: 'all',
     conditions: [
       { field: 'env', equals: 'prod' },
-      { field: 'op', equals: 'update' },
-    ],
+      { field: 'op', equals: 'update' }
+    ]
   };
   assert.equal(isFieldActive(eskiVe, { env: 'prod', op: 'update' }), true);
   assert.equal(isFieldActive(eskiVe, { env: 'prod', op: 'create' }), false);
@@ -94,7 +94,7 @@ test('Tek gruba tasima ANLAM DEGISTIRMEZ (normalizer bunu yapiyor)', () => {
   // sessizce degistirirdi.
   const conds = [
     { field: 'op', equals: 'activate' },
-    { field: 'op', equals: 'deactivate' },
+    { field: 'op', equals: 'deactivate' }
   ];
   const eski = { mode: 'any', conditions: conds };
   const yeni = { mode: 'all', groups: [{ mode: 'any', conditions: conds }] };
@@ -106,7 +106,7 @@ test('Tek gruba tasima ANLAM DEGISTIRMEZ (normalizer bunu yapiyor)', () => {
 test('notEmpty operatoru: herhangi bir deger yeterli, bosluk sayilmaz', () => {
   const dep = {
     mode: 'all',
-    groups: [{ mode: 'all', conditions: [{ field: 'x', operator: 'notEmpty' }] }],
+    groups: [{ mode: 'all', conditions: [{ field: 'x', operator: 'notEmpty' }] }]
   };
   assert.equal(isFieldActive(dep, { x: 'herhangi' }), true);
   assert.equal(isFieldActive(dep, { x: '   ' }), false, 'yalniz bosluk = bos');
@@ -125,8 +125,8 @@ test('BOS grup YOK SAYILIR — yarim kalmis grup alani sessizce gizlememeli', ()
     mode: 'all',
     groups: [
       { mode: 'all', conditions: [{ field: 'a', equals: '1' }] },
-      { mode: 'all', conditions: [] }, // admin "Grup Ekle" dedi, henuz doldurmadi
-    ],
+      { mode: 'all', conditions: [] } // admin "Grup Ekle" dedi, henuz doldurmadi
+    ]
   };
   assert.equal(isFieldActive(dep, { a: '1' }), true, 'dolu grup tuttu, bos grup engellememeli');
 });

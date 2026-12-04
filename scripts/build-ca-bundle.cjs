@@ -31,7 +31,7 @@ const includeRoots = !process.argv.includes('--no-roots');
 
 function splitPems(text) {
   return [
-    ...String(text).matchAll(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g),
+    ...String(text).matchAll(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g)
   ].map((m) => m[0]);
 }
 
@@ -43,12 +43,17 @@ function fingerprint(pem) {
 // Kurumsal zincir dosyalarini bul (*-ca-chain.pem, combined haric)
 function findCorporateChains() {
   const found = [];
-  if (!fs.existsSync(CERTS_DIR)) return found;
+  if (!fs.existsSync(CERTS_DIR)) {
+    return found;
+  }
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (/-ca-chain\.pem$/i.test(entry.name) && full !== OUT) found.push(full);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (/-ca-chain\.pem$/i.test(entry.name) && full !== OUT) {
+        found.push(full);
+      }
     }
   };
   walk(CERTS_DIR);

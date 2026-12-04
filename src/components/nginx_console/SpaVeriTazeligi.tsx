@@ -25,7 +25,7 @@ import {
   type NgSpaRpHost,
   type NgSpaRpKapsam,
   type SpaKesifNotlari,
-  type SpaTazelikYanit,
+  type SpaTazelikYanit
 } from '@/api/nginxConsoleApi';
 import * as T from './spaVeriTazeligiSaf';
 
@@ -46,17 +46,21 @@ export default function SpaVeriTazeligi() {
     async (alive) => {
       try {
         const r = await nginxConsoleApi.spaVeriTazeligi();
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setS(
           r.ok
             ? { durum: 'hazir', d: r }
-            : { durum: 'hata', sebep: r.message || 'Veri tazeliği okunamadı.' },
+            : { durum: 'hata', sebep: r.message || 'Veri tazeliği okunamadı.' }
         );
       } catch (e) {
-        if (alive()) setS({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) });
+        if (alive()) {
+          setS({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) });
+        }
       }
     },
-    [surum],
+    [surum]
   );
 
   const vs = s.durum === 'hazir' ? s.d.veriSagligi : null;
@@ -95,19 +99,20 @@ export default function SpaVeriTazeligi() {
 
 /** İşin zamanı: taze ise hafif vurgulu rozet; bayat / okunamadı sarı. */
 function Zaman({ ad, z, testId }: { ad: string; z: T.IsZamani; testId: string }) {
-  if (!z.bayat)
+  if (!z.bayat) {
     return (
       <span data-testid={testId} data-bayat="0">
         <GuncellemeRozeti etiket={ad} tarih={z.metin} title={z.ipucu} />
       </span>
     );
+  }
   return (
     <span
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border whitespace-nowrap"
       style={{
         background: 'var(--status-warning-bg)',
         borderColor: 'var(--status-warning)',
-        color: 'var(--status-warning-text)',
+        color: 'var(--status-warning-text)'
       }}
       title={z.ipucu}
       data-testid={testId}
@@ -125,7 +130,7 @@ function Uyari({
   tehlike = false,
   soluk = false,
   title,
-  testId,
+  testId
 }: {
   children: React.ReactNode;
   tehlike?: boolean;
@@ -134,8 +139,11 @@ function Uyari({
   testId?: string;
 }) {
   let renk = 'var(--status-warning-text)';
-  if (tehlike) renk = 'var(--status-danger-text)';
-  else if (soluk) renk = SOLUK;
+  if (tehlike) {
+    renk = 'var(--status-danger-text)';
+  } else if (soluk) {
+    renk = SOLUK;
+  }
   return (
     <div
       className="text-[11px] leading-snug min-w-0"
@@ -180,7 +188,7 @@ const DURUM_ETIKETI: Record<string, string> = {
   login: 'giriş yapılamadı',
   hata: 'taranamadı',
   erisilemedi: 'sonuç gelmedi',
-  bilinmiyor: 'durum bilinmiyor',
+  bilinmiyor: 'durum bilinmiyor'
 };
 
 /** Keşif taramasının notları: kapsam, eşleşme kanıtı, kapsam dışı, reverse proxy kaynakları. */
@@ -201,7 +209,7 @@ function KesifNotlari({ n }: { n: SpaKesifNotlari }) {
   const eksikTarama = [
     cv && cv.failed > 0 ? `${nf(cv.failed)} cluster taranamadı` : '',
     cv && cv.partial > 0 ? `${nf(cv.partial)} cluster kısmi tarandı` : '',
-    cv && (cv.error || (!cv.measured && (n.uygulama || 0) > 0)) ? 'cluster kapsamı bilinmiyor' : '',
+    cv && (cv.error || (!cv.measured && (n.uygulama || 0) > 0)) ? 'cluster kapsamı bilinmiyor' : ''
   ]
     .filter(Boolean)
     .join(', ');
@@ -263,22 +271,26 @@ function KesifNotlari({ n }: { n: SpaKesifNotlari }) {
  * diyordu. "Taranamadı" ile "SPA'sı yok" AYRILIR; yalnız sorunlu cluster varsa tek satır, ayrıntısı ipucunda.
  */
 function Kapsam({ k, eksikTarama }: { k: NgSpaCoverage; eksikTarama: string }) {
-  if (k.error)
+  if (k.error) {
     return (
       <Uyari testId="tazelik-kapsam">
         SPA keşfinin cluster kapsamı ölçülemedi: {k.error} — hangi cluster'ların taranamadığı şu an
         bilinmiyor.
       </Uyari>
     );
-  if (!k.measured)
+  }
+  if (!k.measured) {
     return (
       <Uyari soluk testId="tazelik-kapsam">
         Cluster tarama durumu kaydı yok (yükleyicinin eski sürümüyle yüklenmiş veri) — hangi
         cluster'ların taranamadığı bilinmiyor.
       </Uyari>
     );
+  }
   const sorunlu = k.clusters.filter((c) => c.bucket !== 'guncel');
-  if (!sorunlu.length) return null;
+  if (!sorunlu.length) {
+    return null;
+  }
   const ipucu = sorunlu
     .map((c) => {
       const e =
@@ -286,8 +298,11 @@ function Kapsam({ k, eksikTarama }: { k: NgSpaCoverage; eksikTarama: string }) {
           ? `son koşuya dahil değildi (son tarama ${c.runDate})`
           : DURUM_ETIKETI[c.status] || DURUM_ETIKETI.bilinmiyor;
       let veri = `veri ${c.dataDate}`;
-      if (c.noData) veri = 'ekranda verisi yok';
-      else if (c.stale) veri = `ekrandaki veri ${c.dataDate} tarihli, önceki koşudan`;
+      if (c.noData) {
+        veri = 'ekranda verisi yok';
+      } else if (c.stale) {
+        veri = `ekrandaki veri ${c.dataDate} tarihli, önceki koşudan`;
+      }
       return `${c.cluster}: ${e}; ${veri}${c.reason ? `; ${c.reason}` : ''}`;
     })
     .join('\n');
@@ -307,8 +322,12 @@ function Kapsam({ k, eksikTarama }: { k: NgSpaCoverage; eksikTarama: string }) {
 
 /** Tablo durumu + tarih: "2026-10-01" | "tablo yok" | "okunamadı". */
 const kaynakMetni = (durum: string | undefined, tarih: string) => {
-  if (durum === 'yok') return 'tablo yok';
-  if (durum === 'okunamadi') return 'okunamadı';
+  if (durum === 'yok') {
+    return 'tablo yok';
+  }
+  if (durum === 'okunamadi') {
+    return 'okunamadı';
+  }
   return tarih || 'satır yok';
 };
 const kovaToplam = (k?: NgSpaRpHost['kova']) => (k ? k.eslesmeyen + k.ip + k.alansiz : 0);
@@ -328,7 +347,7 @@ function RpKaynaklari({ k }: { k: NgSpaRpKapsam }) {
   const hostKipiYok = t.trf === 'var' && k.hostKipi === false && yeniProd.length > 0;
   const kovali = hostlar.filter((h) => kovaToplam(h.kova) > 0);
   const tabloSorunu = (['cfg', 'dir', 'trf', 'ups'] as const).some(
-    (x) => t[x] === 'yok' || t[x] === 'okunamadi',
+    (x) => t[x] === 'yok' || t[x] === 'okunamadi'
   );
   const tarih = `config ${kaynakMetni(t.cfg, k.configTarih)} · dizin ${kaynakMetni(t.dir, k.dizinTarih)} · trafik ${kaynakMetni(t.trf, k.trafikTarih)} · upstream ${kaynakMetni(t.ups, k.upsTarih)}`;
   return (
@@ -398,9 +417,13 @@ function RpKaynaklari({ k }: { k: NgSpaRpKapsam }) {
  * sunucular sorun değil (bilgi): satır çizmez, Nginx Hub dökümü ipucundadır (dokumOzeti).
  */
 function FiloUyarilari({ filo }: { filo: SpaTazelikYanit['filo'] }) {
-  if (!filo) return null;
+  if (!filo) {
+    return null;
+  }
   const { hata, uyarilar } = filo;
-  if (!hata && uyarilar.length === 0) return null;
+  if (!hata && uyarilar.length === 0) {
+    return null;
+  }
   return (
     <div className="space-y-0.5" data-testid="filo-uyarilari">
       {hata && <Uyari tehlike>Filo listesi kurum ayarından okunamadı: {hata}</Uyari>}

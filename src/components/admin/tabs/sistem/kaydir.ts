@@ -14,7 +14,9 @@ const PAY = 8;
 export function kaydirmaKabi(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const oy = window.getComputedStyle(p).overflowY;
-    if (oy === 'auto' || oy === 'scroll') return p;
+    if (oy === 'auto' || oy === 'scroll') {
+      return p;
+    }
   }
   return null;
 }

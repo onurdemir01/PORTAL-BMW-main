@@ -16,11 +16,19 @@ function hasControlChars(value, opts = {}) {
   const c1 = Boolean(opts.c1);
   for (let i = 0; i < s.length; i++) {
     const code = s.codePointAt(i);
-    if (code <= 0x1f || code === 0x7f) return true;
-    if (c1 && code >= 0x80 && code <= 0x9f) return true;
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+    if (c1 && code >= 0x80 && code <= 0x9f) {
+      return true;
+    }
   }
-  if (opts.lineSep && LINE_SEP_RE.test(s)) return true;
-  if (opts.invisible && INVISIBLE_RE.test(s)) return true;
+  if (opts.lineSep && LINE_SEP_RE.test(s)) {
+    return true;
+  }
+  if (opts.invisible && INVISIBLE_RE.test(s)) {
+    return true;
+  }
   return false;
 }
 
@@ -49,5 +57,5 @@ function replaceControlCharsWithSpace(value) {
 
 module.exports = {
   hasControlChars,
-  replaceControlCharsWithSpace,
+  replaceControlCharsWithSpace
 };

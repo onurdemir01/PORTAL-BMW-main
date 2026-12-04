@@ -37,7 +37,7 @@ const codeOf = (p) =>
 // Gercek kaynagi derleyip CALISTIRIR — kopyasini degil.
 function load(rel) {
   const out = ts.transpileModule(read(rel), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', out)(m, m.exports, require);
@@ -51,7 +51,7 @@ const J = load('utils/jboss.ts');
 const HOST_STEPS = [
   'components/logx_v2/steps/legacy/HostSelectStep.tsx',
   'components/opsx/steps/HostSelectStep.tsx',
-  'components/common/sihirbaz/SunucuSecimAdimi.tsx',
+  'components/common/sihirbaz/SunucuSecimAdimi.tsx'
 ];
 // Ortak adimi kullanan sarmalayicilar: dosya -> render etmesi gereken ortak bilesen.
 const SARMALAYICILAR = {
@@ -59,7 +59,7 @@ const SARMALAYICILAR = {
   'components/filex/steps/HostSelectStep.tsx': 'SunucuSecimAdimi',
   'components/telnet/steps/JbossVersionStep.tsx': 'JbossSurumAdimi',
   'components/filex/steps/JbossVersionStep.tsx': 'JbossSurumAdimi',
-  'components/opsx/steps/JbossVersionStep.tsx': 'JbossSurumAdimi',
+  'components/opsx/steps/JbossVersionStep.tsx': 'JbossSurumAdimi'
 };
 const SURUM_ADIMLARI = ['components/common/sihirbaz/JbossSurumAdimi.tsx'];
 
@@ -96,11 +96,11 @@ test('J2: dort sunucu ekraninda da satir/secim kimligi host adi DEGIL', () => {
     const src = codeOf(rel);
     assert.ok(
       !/key=\{h\.host\}/.test(src),
-      `${rel}: satir key'i hala host adi — ayni host iki kez gelince React ayni key'i iki kez alir`,
+      `${rel}: satir key'i hala host adi — ayni host iki kez gelince React ayni key'i iki kez alir`
     );
     assert.ok(
       !/selected\.has\(h\.host\)/.test(src),
-      `${rel}: secim hala host adiyla kontrol ediliyor — iki satir tek onay kutusunu paylasir`,
+      `${rel}: secim hala host adiyla kontrol ediliyor — iki satir tek onay kutusunu paylasir`
     );
     assert.ok(/hostKey\(/.test(src), `${rel}: ortak hostKey() kullanilmiyor`);
     // KULLANIMI ara, adi DEGIL: yalnizca `import JbossTag ...` satiri de "JbossTag"
@@ -108,7 +108,7 @@ test('J2: dort sunucu ekraninda da satir/secim kimligi host adi DEGIL', () => {
     // dogrulandi — ilk yazimda tam olarak bu yasandi).
     assert.ok(
       /<JbossTag[\s/>]/.test(src),
-      `${rel}: satirda JBoss rozeti RENDER EDILMIYOR — iki satir gorsel olarak ayirt edilemez`,
+      `${rel}: satirda JBoss rozeti RENDER EDILMIYOR — iki satir gorsel olarak ayirt edilemez`
     );
   }
 });
@@ -118,11 +118,11 @@ test('J2b: Telnet / FileX sunucu ve tum surum adimlari ortak adimi RENDER eder (
     const src = codeOf(rel);
     assert.ok(
       new RegExp(`<${bilesen}[\\s/>]`).test(src),
-      `${rel}: ortak ${bilesen} render edilmiyor`,
+      `${rel}: ortak ${bilesen} render edilmiyor`
     );
     assert.ok(
       !/useState\(/.test(src),
-      `${rel}: kendi durumunu tutuyor - ortak adimin kopyasi geri gelmis`,
+      `${rel}: kendi durumunu tutuyor - ortak adimin kopyasi geri gelmis`
     );
   }
 });
@@ -132,13 +132,13 @@ test("J3: jbossMajorOf bir modulun sihirbaz adimindan DEGIL, utils/jboss.ts'ten 
   assert.equal(typeof J.jbossMajorOf, 'function');
   assert.ok(
     !/export function jbossMajorOf/.test(codeOf('components/opsx/steps/JbossVersionStep.tsx')),
-    'jbossMajorOf hala OpsX adimindan export ediliyor — Telnet oraya bagimli kalir',
+    'jbossMajorOf hala OpsX adimindan export ediliyor — Telnet oraya bagimli kalir'
   );
   const all = [...HOST_STEPS, ...SURUM_ADIMLARI, ...Object.keys(SARMALAYICILAR)];
   for (const rel of all) {
     assert.ok(
       !/from "@\/components\/opsx\/steps\/JbossVersionStep"/.test(codeOf(rel)),
-      `${rel}: hala OpsX'in adimindan import ediyor`,
+      `${rel}: hala OpsX'in adimindan import ediyor`
     );
   }
 });
@@ -161,7 +161,7 @@ test("J4b: surum adimi (uc modulun ortak adimi) TAM surum string'ine gore grupla
     // Eski hatali desen: ham surumu dogrudan sayac anahtari yapmak.
     assert.ok(
       !/counts\.set\(v,/.test(src),
-      `${rel}: hala tam surum string'ine gore grupluyor — "8.0.7" secilince "8.1.2" host'lari kaybolur`,
+      `${rel}: hala tam surum string'ine gore grupluyor — "8.0.7" secilince "8.1.2" host'lari kaybolur`
     );
     assert.ok(/majorOfHost\(/.test(src), `${rel}: ortak majorOfHost() kullanilmiyor`);
   }
@@ -191,7 +191,7 @@ test('J6: rozet majoru METIN olarak yazar (renk tek basina ayirt etmez)', () => 
   const tag = codeOf('components/common/JbossTag.tsx');
   assert.ok(
     /jbossLabel\(major\)/.test(tag),
-    'rozet metni yazmiyor — ayirt etme yalniz renge kaliyor',
+    'rozet metni yazmiyor — ayirt etme yalniz renge kaliyor'
   );
   // Durum renkleri (yesil/kirmizi/sari) surum bilgisine tasinmamali: ayni ekranda
   // "calisiyor/durmus" rozetleri var, iki farkli sey ayni dile girmemeli.
@@ -199,7 +199,7 @@ test('J6: rozet majoru METIN olarak yazar (renk tek basina ayirt etmez)', () => 
     'pf-label--green',
     'pf-label--red',
     'pf-label--gold',
-    'pf-label--orange',
+    'pf-label--orange'
   ]) {
     assert.ok(!tag.includes(forbidden), `JbossTag durum rengi kullaniyor: ${forbidden}`);
   }

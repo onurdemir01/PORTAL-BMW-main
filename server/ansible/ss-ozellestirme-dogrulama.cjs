@@ -22,7 +22,7 @@ const LAUNCH_OPTION_LABELS = {
   jobTags: 'Job Tags',
   skipTags: 'Skip Tags',
   verbosity: 'Verbosity',
-  jobType: 'Job Type',
+  jobType: 'Job Type'
 };
 
 function dogrula(specFieldsGirdi, dataGirdi) {
@@ -34,7 +34,9 @@ function dogrula(specFieldsGirdi, dataGirdi) {
   // Secenek kaynagi: yalnizca metin tipli survey alanlari kaynaga baglanabilir.
   const specNames = specFields.map((f) => f.variable);
   for (const ov of overrides) {
-    if (!ov?.choicesSource) continue;
+    if (!ov?.choicesSource) {
+      continue;
+    }
     if (!ov.choicesSource.source) {
       delete ov.choicesSource;
       continue;
@@ -42,34 +44,41 @@ function dogrula(specFieldsGirdi, dataGirdi) {
     const field = specFields.find((f) => f.variable === ov.fieldName);
     if (field && !['text', 'textarea', 'multiselect'].includes(field.type)) {
       hatalar.push(
-        `"${field.question_name || field.variable}" metin/çoklu seçim alanı değil (${field.type}); seçenek kaynağı yalnızca bunlara bağlanabilir.`,
+        `"${field.question_name || field.variable}" metin/çoklu seçim alanı değil (${field.type}); seçenek kaynağı yalnızca bunlara bağlanabilir.`
       );
       continue;
     }
     const problem = choiceSources.validateChoicesSource(ov.choicesSource, specNames);
-    if (problem)
+    if (problem) {
       hatalar.push(`"${field?.question_name || ov.fieldName}" seçenek kaynağı: ${problem}`);
+    }
   }
 
   // Gizlenen alanin cozumlenen varsayilani bos olamaz.
   for (const ov of overrides) {
-    if (!ov?.hidden) continue;
+    if (!ov?.hidden) {
+      continue;
+    }
     const field = specFields.find((f) => f.variable === ov.fieldName);
-    if (!field) continue; // survey'de olmayan (extra_vars fallback) pseudo-alan - serbest
+    if (!field) {
+      continue;
+    } // survey'de olmayan (extra_vars fallback) pseudo-alan - serbest
     const resolvedDefault = ov.defaultValue !== undefined ? ov.defaultValue : field.default || '';
     if (!resolvedDefault) {
       hatalar.push(
-        `"${field.question_name || field.variable}" alanının varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.`,
+        `"${field.question_name || field.variable}" alanının varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.`
       );
     }
   }
 
   // Gizli built-in launch seceneginin bos olmayan bir varsayilani olmali.
   for (const [key, ov] of Object.entries(data.launchOptionOverrides || {})) {
-    if (!ov?.hidden) continue;
+    if (!ov?.hidden) {
+      continue;
+    }
     if (ov.default === undefined || ov.default === null || String(ov.default).trim() === '') {
       hatalar.push(
-        `"${LAUNCH_OPTION_LABELS[key] || key}" gizli ama varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.`,
+        `"${LAUNCH_OPTION_LABELS[key] || key}" gizli ama varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.`
       );
     }
   }
@@ -77,7 +86,7 @@ function dogrula(specFieldsGirdi, dataGirdi) {
   const outputFilter = data.outputFilter;
   if (outputFilter?.enabled && !String(outputFilter.contains || '').trim()) {
     hatalar.push(
-      'Çıktı filtresi etkin ama aranacak metin boş — bir metin girin veya filtreyi kapatın.',
+      'Çıktı filtresi etkin ama aranacak metin boş — bir metin girin veya filtreyi kapatın.'
     );
   }
 
@@ -92,7 +101,7 @@ function dogrula(specFieldsGirdi, dataGirdi) {
     }
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
       hatalar.push(
-        `Geçersiz değişken adı: "${name}" — yalnızca harf, rakam, alt çizgi içerebilir ve rakamla başlayamaz.`,
+        `Geçersiz değişken adı: "${name}" — yalnızca harf, rakam, alt çizgi içerebilir ve rakamla başlayamaz.`
       );
       continue;
     }
@@ -107,15 +116,17 @@ function dogrula(specFieldsGirdi, dataGirdi) {
     }
     if (f.hidden && !String(f.defaultValue || '').trim()) {
       hatalar.push(
-        `"${f.label}" gizli ama varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.`,
+        `"${f.label}" gizli ama varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.`
       );
       continue;
     }
-    if (!f.choicesSource?.source) delete f.choicesSource;
+    if (!f.choicesSource?.source) {
+      delete f.choicesSource;
+    }
     if (f.choicesSource) {
       const problem = choiceSources.validateChoicesSource(
         f.choicesSource,
-        customSurveyFields.map((o) => String(o?.name || '').trim()),
+        customSurveyFields.map((o) => String(o?.name || '').trim())
       );
       if (problem) {
         hatalar.push(`"${f.label}" seçenek kaynağı: ${problem}`);

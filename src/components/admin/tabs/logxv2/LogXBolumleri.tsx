@@ -11,7 +11,7 @@ import {
   type PlaybookReadinessRow,
   type MaskRuleRed,
   type MaskRuleRow,
-  type AdminRequestRow,
+  type AdminRequestRow
 } from '@/api/logxV2Api';
 import SimpleCrudTable, { type ColumnDef } from './SimpleCrudTable';
 import { useCrudSection } from './useCrudSection';
@@ -24,13 +24,13 @@ const ENVSUFFIX_COLUMNS: ColumnDef<EnvSuffixRow>[] = [
   { key: 'suffix', label: 'EAR Klasör Son-Eki', placeholder: '-T (boş = son-ek yok)' },
   { key: 'env_label', label: 'Ortam Etiketi', placeholder: 'TEST' },
   { key: 'sort_order', label: 'Sıra', type: 'number' },
-  { key: 'is_active', label: 'Aktif', type: 'checkbox' },
+  { key: 'is_active', label: 'Aktif', type: 'checkbox' }
 ];
 const ENVSUFFIX_EMPTY: Partial<EnvSuffixRow> = {
   suffix: '',
   env_label: '',
   sort_order: 0,
-  is_active: true,
+  is_active: true
 };
 
 // LEGACY ORTAM SON-EKİ: EAR klasör son-eki ("-T") → ortam etiketi ("TEST"). LogX'in
@@ -40,11 +40,14 @@ export const EnvSuffixSection: React.FC = () => {
     logxV2Api.admin.listEnvSuffixMap,
     logxV2Api.admin.createEnvSuffix,
     logxV2Api.admin.updateEnvSuffix,
-    logxV2Api.admin.deleteEnvSuffix,
+    logxV2Api.admin.deleteEnvSuffix
   );
-  if (envSuffix.loading) return <LoadingLogo compact />;
-  if (envSuffix.error)
+  if (envSuffix.loading) {
+    return <LoadingLogo compact />;
+  }
+  if (envSuffix.error) {
     return <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{envSuffix.error}</div>;
+  }
   return (
     <SimpleCrudTable
       columns={ENVSUFFIX_COLUMNS}
@@ -92,9 +95,11 @@ export const MaskRulesSection: React.FC = () => {
 
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await load();
+      if (alive()) {
+        await load();
+      }
     },
-    [load],
+    [load]
   );
 
   const columns: ColumnDef<MaskRuleRow>[] = [
@@ -103,7 +108,7 @@ export const MaskRulesSection: React.FC = () => {
     { key: 'flags', label: 'Bayrak', placeholder: 'g' },
     { key: 'replacement', label: 'Yerine', placeholder: '[TCKN]' },
     { key: 'sort_order', label: 'Sıra', type: 'number' },
-    { key: 'enabled', label: 'Açık', type: 'checkbox' },
+    { key: 'enabled', label: 'Açık', type: 'checkbox' }
   ];
 
   return (
@@ -114,7 +119,8 @@ export const MaskRulesSection: React.FC = () => {
         Teslim yoluna bağlanması ayrı bir iş.
       </div>
       <p className="text-xs text-[var(--text-muted)]">
-        Desen sunucuda <code>new RegExp(desen, bayrak)</code> ile <strong>derlenerek</strong> ve
+        Desen sunucuda <code>new RegExp(desen, bayrak)</code> ile <strong>derlenerek</strong>{' '}
+        <span>ve</span>
         <strong> hız açısından sınanarak</strong> doğrulanır: derlenmeyen ya da felaket geri izleme
         riski taşıyan (ör. <code>(\w+\s?)+$</code>) kural kaydedilmez, çünkü maskeleme sırasında
         bütün portalı kilitleyebilir. Bayrağa <code>g</code> her zaman eklenir (yoksa satırdaki
@@ -156,7 +162,7 @@ export const MaskRulesSection: React.FC = () => {
             flags: 'g',
             replacement: '',
             sort_order: 0,
-            enabled: true,
+            enabled: true
           }}
           onCreate={async (d) => {
             await logxV2Api.admin.createMaskRule(d);
@@ -181,7 +187,7 @@ const SURUYOR = new Set([
   'discovering',
   'namespace_discovering',
   'app_discovering',
-  'transferring',
+  'transferring'
 ]);
 
 /**
@@ -204,7 +210,7 @@ export const RequestsSection: React.FC = () => {
     try {
       const r = await logxV2Api.admin.listRequests({
         ...(state ? { state } : {}),
-        ...(platform ? { platform } : {}),
+        ...(platform ? { platform } : {})
       });
       setRows(r.requests || []);
       setErr(null);
@@ -217,14 +223,16 @@ export const RequestsSection: React.FC = () => {
 
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await load();
+      if (alive()) {
+        await load();
+      }
     },
-    [load],
+    [load]
   );
 
   const durumlar = React.useMemo(
     () => [...new Set(rows.map((r) => r.state).filter(Boolean))],
-    [rows],
+    [rows]
   );
 
   return (
@@ -274,7 +282,7 @@ export const RequestsSection: React.FC = () => {
                 'Hata',
                 'Oluşturma',
                 'Güncelleme',
-                'Son kullanma',
+                'Son kullanma'
               ],
               rows.map((r) => [
                 r.id,
@@ -284,8 +292,8 @@ export const RequestsSection: React.FC = () => {
                 r.errorMessage,
                 r.createdAt,
                 r.updatedAt,
-                r.expiresAt,
-              ]),
+                r.expiresAt
+              ])
             )
           }
           className="text-xs text-[var(--accent)] hover:underline disabled:opacity-50"
@@ -393,7 +401,7 @@ export const PlaybookReadinessPanel: React.FC = () => {
   }, []);
 
   const problems = (rows || []).filter(
-    (r) => !r.templateId || r.foundOnAwx === false || r.promptOnLaunch === false || !r.enabled,
+    (r) => !r.templateId || r.foundOnAwx === false || r.promptOnLaunch === false || !r.enabled
   );
 
   return (

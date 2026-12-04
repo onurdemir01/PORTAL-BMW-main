@@ -14,7 +14,7 @@ import {
   EnvSuffixSection,
   MaskRulesSection,
   PlaybookReadinessPanel,
-  RequestsSection,
+  RequestsSection
 } from './logxv2/LogXBolumleri';
 import InventoryGapsTab from './InventoryGapsTab';
 
@@ -23,30 +23,30 @@ const BOLUMLER = [
     id: 'logx-erisim',
     baslik: 'Erişim',
     aciklama:
-      'Kim, hangi uygulama / namespace / ortamın loglarını alabilir; kaynak sahipleri; "neden reddedildi?" ve red günlüğü.',
+      'Kim, hangi uygulama / namespace / ortamın loglarını alabilir; kaynak sahipleri; "neden reddedildi?" ve red günlüğü.'
   },
   {
     id: 'logx-awx',
     baslik: 'AWX hazırlık durumu',
-    aciklama: 'LogX işlerinin bağlı olduğu AWX şablonları başlatılmaya hazır mı.',
+    aciklama: 'LogX işlerinin bağlı olduğu AWX şablonları başlatılmaya hazır mı.'
   },
   { id: 'logx-istekler', baslik: 'İstek İzleme', aciklama: 'Son LogX istekleri ve durumları.' },
   {
     id: 'logx-maske',
     baslik: 'Maskeleme Kuralları',
-    aciklama: 'AI analizinde uygulanan PII maskeleri.',
+    aciklama: 'AI analizinde uygulanan PII maskeleri.'
   },
   {
     id: 'logx-sonek',
     baslik: 'Legacy Ortam Son-Eki',
     aciklama:
-      'EAR klasör son-eki ("-T") → ortam etiketi ("TEST"); Legacy ortam kısıtları buradan türer.',
+      'EAR klasör son-eki ("-T") → ortam etiketi ("TEST"); Legacy ortam kısıtları buradan türer.'
   },
   {
     id: 'logx-bosluk',
     baslik: 'Envanter Boşlukları',
-    aciklama: 'Kullanıcıların elle girdiği ama envanterde olmayan uygulama/sunucular.',
-  },
+    aciklama: 'Kullanıcıların elle girdiği ama envanterde olmayan uygulama/sunucular.'
+  }
 ] as const;
 
 const ICERIK: Record<(typeof BOLUMLER)[number]['id'], React.ReactNode> = {
@@ -55,7 +55,7 @@ const ICERIK: Record<(typeof BOLUMLER)[number]['id'], React.ReactNode> = {
   'logx-istekler': <RequestsSection />,
   'logx-maske': <MaskRulesSection />,
   'logx-sonek': <EnvSuffixSection />,
-  'logx-bosluk': <InventoryGapsTab />,
+  'logx-bosluk': <InventoryGapsTab />
 };
 
 const LogXAdminTab: React.FC = () => (
@@ -68,7 +68,7 @@ const LogXAdminTab: React.FC = () => (
       <div>
         <p className="text-sm font-semibold text-[var(--text-primary)]">LogX Yönetimi</p>
         <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-          LogX&apos;e özgü ayarlar. Cluster / vault anahtarı / bastion bilgisi
+          <span>LogX&apos;e özgü ayarlar. Cluster / vault anahtarı / bastion bilgisi</span>
           <strong> burada değil</strong>: onlar OCP Yapılandırma sekmesinde, tek yerde tutulur ve
           OpsX, Telnet, ScaleX ile <strong>paylaşılır</strong>.
         </p>

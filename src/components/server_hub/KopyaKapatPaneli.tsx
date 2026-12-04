@@ -23,7 +23,7 @@ import {
   type ShKopyaKapatOge,
   type ShKopyaKapatOgeDurum,
   type ShKopyaTrafik,
-  type ShTopluIs,
+  type ShTopluIs
 } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -47,18 +47,18 @@ const MUTED: React.CSSProperties = { color: 'var(--text-muted)' };
 const KIRMIZI: React.CSSProperties = {
   borderColor: 'var(--status-danger)',
   background: 'var(--status-danger-bg)',
-  color: 'var(--status-danger-text)',
+  color: 'var(--status-danger-text)'
 };
 const SARI: React.CSSProperties = {
   borderColor: 'var(--status-warning)',
   background: 'var(--status-warning-bg)',
-  color: 'var(--status-warning-text)',
+  color: 'var(--status-warning-text)'
 };
 
 export const EYLEM_ETIKETI: Record<ShKopyaKapatEylem, string> = {
   DURDUR_VE_KAPAT: 'durdur + auto-start kapat',
   YALNIZ_AUTOSTART_KAPAT: 'yalnız auto-start kapat',
-  ATLA: 'dokunulmaz',
+  ATLA: 'dokunulmaz'
 };
 
 type Ton = 'iyi' | 'kotu' | 'uyari' | 'suren' | 'notr';
@@ -77,7 +77,7 @@ export const OGE_DURUMU: Record<ShKopyaKapatOgeDurum, { etiket: string; ton: Ton
   FAIL: { etiket: 'başarısız', ton: 'kotu' },
   ATLANDI: { etiket: 'atlandı', ton: 'uyari' },
   IPTAL: { etiket: 'iptal', ton: 'notr' },
-  YARIM_KALDI: { etiket: 'yarım kaldı', ton: 'kotu' },
+  YARIM_KALDI: { etiket: 'yarım kaldı', ton: 'kotu' }
 };
 const IS_ETIKETI: Record<string, string> = {
   PLANLANIYOR: 'önizleme taraması sürüyor',
@@ -89,21 +89,27 @@ const IS_ETIKETI: Record<string, string> = {
   IPTAL: 'iptal edildi',
   YARIM_KALDI: 'yarım kaldı',
   PLAN_HATA: 'plan hatası',
-  PLAN_ESKIDI: 'plan süresi doldu',
+  PLAN_ESKIDI: 'plan süresi doldu'
 };
 const TON_RENGI: Record<Ton, string> = {
   iyi: 'var(--status-success)',
   kotu: 'var(--status-danger)',
   uyari: 'var(--status-warning-text)',
   suren: 'var(--status-info)',
-  notr: 'var(--text-secondary)',
+  notr: 'var(--text-secondary)'
 };
 
 /** Trafik metni (saf): VAR sayıyla, ölçülemedi "yok" sayılmaz, ölçüm yoksa (durdurulmayan kopya) tire. */
 export function trafikMetni(t: ShKopyaTrafik | null | undefined): string {
-  if (!t) return '—';
-  if (t.durum === 'VAR') return t.req7d != null ? `var (${fmtNumber(t.req7d)} istek)` : 'var';
-  if (t.durum === 'YOK') return 'yok';
+  if (!t) {
+    return '—';
+  }
+  if (t.durum === 'VAR') {
+    return t.req7d != null ? `var (${fmtNumber(t.req7d)} istek)` : 'var';
+  }
+  if (t.durum === 'YOK') {
+    return 'yok';
+  }
   return 'ölçülemedi';
 }
 
@@ -122,7 +128,7 @@ export function trafikOzeti(ogeler: TrafikOgesi[]): {
   const d = ogeler.filter((o) => o.eylem === 'DURDUR_VE_KAPAT' && o.durum !== 'DUSTU');
   return {
     var: d.filter((o) => o.trafik?.durum === 'VAR'),
-    olculemedi: d.filter((o) => !o.trafik || o.trafik.durum === 'OLCULEMEDI'),
+    olculemedi: d.filter((o) => !o.trafik || o.trafik.durum === 'OLCULEMEDI')
   };
 }
 
@@ -135,12 +141,13 @@ export const kopyaProdRedMi = (x: unknown) => {
 /** Yalnız durdurulacak kopyada çizilir: ölçüm yoksa (null) "ölçülemedi" (trafikOzeti ile aynı; tire "yok" okunur). */
 function TrafikHucresi({ t }: { t: ShKopyaTrafik | null | undefined }) {
   const metin = t ? trafikMetni(t) : 'ölçülemedi';
-  if (t?.durum === 'VAR')
+  if (t?.durum === 'VAR') {
     return (
       <span className="font-semibold" style={{ color: 'var(--status-danger)' }} data-trafik="VAR">
         {metin}
       </span>
     );
+  }
   return (
     <span
       style={t?.durum === 'YOK' ? undefined : MUTED}
@@ -227,7 +234,9 @@ const TD = 'px-2 py-1 align-top';
 /** Oluşturma öncesi önizleme: satırdaki karardan (sunucu kapatKarari) plan tablosu. */
 function Onizleme({ g }: { g: ShKopyaGrubu }) {
   const k = g.kapat;
-  if (!k) return null;
+  if (!k) {
+    return null;
+  }
   return (
     <div
       className="overflow-x-auto rounded-lg border"
@@ -362,7 +371,7 @@ export function sonucOzeti(ogeler: Pick<ShKopyaKapatOge, 'durum'>[]) {
     atlandi: say('ATLANDI'),
     dustu: say('DUSTU'),
     iptal: say('IPTAL'),
-    yarim: say('YARIM_KALDI'),
+    yarim: say('YARIM_KALDI')
   };
 }
 
@@ -371,8 +380,12 @@ export function sonucOzeti(ogeler: Pick<ShKopyaKapatOge, 'durum'>[]) {
  * uyarı (iş "kapandı 0" ile bitebilir ve uygulama hâlâ çalışan kopyaya sahip olabilir: sessiz başarı yok).
  */
 export function sonucTonu(oz: ReturnType<typeof sonucOzeti>): 'kotu' | 'uyari' | 'notr' {
-  if (oz.fail || oz.kapanmadi || oz.yarim) return 'kotu';
-  if (oz.atlandi || oz.dustu) return 'uyari';
+  if (oz.fail || oz.kapanmadi || oz.yarim) {
+    return 'kotu';
+  }
+  if (oz.atlandi || oz.dustu) {
+    return 'uyari';
+  }
   return 'notr';
 }
 
@@ -390,7 +403,7 @@ export default function KopyaKapatPaneli({
   onIsAcildi,
   onIsDurumu,
   onBitti,
-  onKapat,
+  onKapat
 }: {
   /** Önizleme için seçilen satır (isId yokken). */
   grup: ShKopyaGrubu | null;
@@ -427,13 +440,17 @@ export default function KopyaKapatPaneli({
       onIsDurumu(r.is);
       const once = oncekiDurum.current;
       oncekiDurum.current = r.is.durum;
-      if (once && KK_AKTIF.has(once) && !KK_AKTIF.has(r.is.durum)) onBitti();
+      if (once && KK_AKTIF.has(once) && !KK_AKTIF.has(r.is.durum)) {
+        onBitti();
+      }
     },
-    [onIsDurumu, onBitti],
+    [onIsDurumu, onBitti]
   );
 
   useAsyncEffect(async () => {
-    if (isId == null) return;
+    if (isId == null) {
+      return;
+    }
     setOgeler([]);
     oncekiDurum.current = null;
     await durumOku(isId).catch((e) => setMesaj(e instanceof Error ? e.message : String(e)));
@@ -452,10 +469,12 @@ export default function KopyaKapatPaneli({
     onayBekliyor,
     durumOku,
     yoklamaMs: YOKLAMA_MS,
-    planYoklamaMs: PLAN_YOKLAMA_MS,
+    planYoklamaMs: PLAN_YOKLAMA_MS
   });
   useEffect(() => {
-    if (!onayBekliyor) return undefined;
+    if (!onayBekliyor) {
+      return undefined;
+    }
     const t = setInterval(() => setSimdi(Date.now()), 1000);
     return () => clearInterval(t);
   }, [onayBekliyor]);
@@ -468,23 +487,28 @@ export default function KopyaKapatPaneli({
   const gecen = ogeler.filter((o) => o.durum === 'PLAN_GECTI');
 
   const olustur = async (prodOnay: boolean, onayAdi: string) => {
-    if (!grup) return;
+    if (!grup) {
+      return;
+    }
     setGonderiliyor(true);
     setMesaj('');
     const baslangic = Date.now();
     try {
       const r = await serverHubApi.kopyaKapatOlustur(
         grup.anahtar,
-        prodOnay ? { prodOnay: true, onayAdi } : undefined,
+        prodOnay ? { prodOnay: true, onayAdi } : undefined
       );
-      if (r.ok && r.id != null) onIsAcildi(r.id);
-      else if (kopyaProdRedMi(r))
+      if (r.ok && r.id != null) {
+        onIsAcildi(r.id);
+      } else if (kopyaProdRedMi(r)) {
         setPencere({
           tur: 'plan',
           prodZorla: true,
-          uyari: `Sunucu prod onayını reddetti: ${r.message || r.code}`,
+          uyari: `Sunucu prod onayını reddetti: ${r.message || r.code}`
         });
-      else setMesaj(r.message || 'Kopya kapatma işi açılamadı.');
+      } else {
+        setMesaj(r.message || 'Kopya kapatma işi açılamadı.');
+      }
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
       if (kopyaProdRedMi(e)) {
@@ -496,15 +520,19 @@ export default function KopyaKapatPaneli({
       try {
         const l = await serverHubApi.kopyaKapatListe();
         const a = l.ok ? l.aktif : null;
-        if (a && (!a.createdAt || new Date(a.createdAt).getTime() >= baslangic - 60000)) acilan = a;
+        if (a && (!a.createdAt || new Date(a.createdAt).getTime() >= baslangic - 60000)) {
+          acilan = a;
+        }
       } catch {
         // okunamadı: mesaj aşağıda söyler
       }
-      if (acilan) onIsAcildi(acilan.id);
+      if (acilan) {
+        onIsAcildi(acilan.id);
+      }
       setMesaj(
         acilan
           ? `İstek sonucu belirsiz (${m}); açılmış iş #${acilan.id} gösteriliyor.`
-          : `İstek sonucu belirsiz (${m}). Yeniden göndermeden önce listeyi yenileyin.`,
+          : `İstek sonucu belirsiz (${m}). Yeniden göndermeden önce listeyi yenileyin.`
       );
     } finally {
       setGonderiliyor(false);
@@ -512,28 +540,34 @@ export default function KopyaKapatPaneli({
   };
 
   const onayGonder = async (prodOnay: boolean, onayAdi: string) => {
-    if (!gosterilenIs || gosterilenIs.durum !== 'PLAN_HAZIR') return;
+    if (!gosterilenIs || gosterilenIs.durum !== 'PLAN_HAZIR') {
+      return;
+    }
     const id = gosterilenIs.id;
     setGonderiliyor(true);
     setMesaj('');
     try {
       const r = await serverHubApi.kopyaKapatOnayla(
         id,
-        prodOnay ? { prodOnay: true, onayAdi } : undefined,
+        prodOnay ? { prodOnay: true, onayAdi } : undefined
       );
-      if (!r.ok && kopyaProdRedMi(r))
+      if (!r.ok && kopyaProdRedMi(r)) {
         setPencere({
           tur: 'uygula',
           prodZorla: true,
-          uyari: `Sunucu prod onayını reddetti: ${r.message || r.code}`,
+          uyari: `Sunucu prod onayını reddetti: ${r.message || r.code}`
         });
-      else if (!r.ok) setMesaj(r.message || 'Onay verilemedi.');
+      } else if (!r.ok) {
+        setMesaj(r.message || 'Onay verilemedi.');
+      }
       await durumOku(id);
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
-      if (kopyaProdRedMi(e))
+      if (kopyaProdRedMi(e)) {
         setPencere({ tur: 'uygula', prodZorla: true, uyari: `Sunucu prod onayını reddetti: ${m}` });
-      else setMesaj(m);
+      } else {
+        setMesaj(m);
+      }
       await durumOku(id).catch(() => {});
     } finally {
       setGonderiliyor(false);
@@ -541,7 +575,9 @@ export default function KopyaKapatPaneli({
   };
 
   const iptalEt = async () => {
-    if (!gosterilenIs) return;
+    if (!gosterilenIs) {
+      return;
+    }
     if (
       !(await onayla({
         baslik: 'Kopya kapatma işini iptal et',
@@ -551,13 +587,16 @@ export default function KopyaKapatPaneli({
             : 'Plan iptal edilir; hiçbir JVM’e dokunulmaz.',
         onayMetni: 'İptal et',
         iptalMetni: 'Devam etsin',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     try {
       const r = await serverHubApi.kopyaKapatIptal(gosterilenIs.id);
-      if (!r.ok) setMesaj(r.message || 'İptal edilemedi.');
+      if (!r.ok) {
+        setMesaj(r.message || 'İptal edilemedi.');
+      }
       await durumOku(gosterilenIs.id);
     } catch (e) {
       setMesaj(e instanceof Error ? e.message : String(e));
@@ -567,9 +606,14 @@ export default function KopyaKapatPaneli({
   const pencereOnayla = (prodOnay: boolean, onayAdi: string) => {
     const p = pencere;
     setPencere(null);
-    if (!p) return;
-    if (p.tur === 'plan') void olustur(prodOnay, onayAdi);
-    else void onayGonder(prodOnay, onayAdi);
+    if (!p) {
+      return;
+    }
+    if (p.tur === 'plan') {
+      void olustur(prodOnay, onayAdi);
+    } else {
+      void onayGonder(prodOnay, onayAdi);
+    }
   };
 
   // Pencere kapsamı: önizlemede satır kararı, onayda plandan geçen öğeler.
@@ -712,7 +756,7 @@ export default function KopyaKapatPaneli({
                 {
                   kotu: KIRMIZI,
                   uyari: SARI,
-                  notr: { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' },
+                  notr: { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }
                 }[sonucTonu(oz)]
               }
             >

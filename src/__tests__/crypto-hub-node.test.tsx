@@ -28,7 +28,7 @@ import type {
   NodeEnv,
   NodeGrup,
   NodeSonuc,
-  NodeTalepOzet,
+  NodeTalepOzet
 } from '@/api/cryptoHubApi';
 
 const kimlik = vi.hoisted(() => ({ rol: 'User' }));
@@ -47,7 +47,7 @@ const m = vi.hoisted(() => ({
   tenants: vi.fn(),
   actions: vi.fn(),
   overview: vi.fn(),
-  takip: vi.fn(),
+  takip: vi.fn()
 }));
 vi.mock('@/api/cryptoHubApi', () => ({
   cryptoNodeApi: {
@@ -59,7 +59,7 @@ vi.mock('@/api/cryptoHubApi', () => ({
     smartOnizle: m.smartOnizle,
     smartAyar: m.smartAyar,
     smartAyarKaydet: m.smartAyarKaydet,
-    smartAyarOnizle: m.smartAyarOnizle,
+    smartAyarOnizle: m.smartAyarOnizle
   },
   cryptoHubApi: {
     tenants: m.tenants,
@@ -67,19 +67,19 @@ vi.mock('@/api/cryptoHubApi', () => ({
     overview: m.overview,
     rescan: vi.fn(),
     plan: vi.fn(),
-    jobStatus: vi.fn(),
+    jobStatus: vi.fn()
   },
-  cryptoOpsApi: { run: vi.fn(), result: vi.fn(), valuesApply: vi.fn() },
+  cryptoOpsApi: { run: vi.fn(), result: vi.fn(), valuesApply: vi.fn() }
 }));
 vi.mock('@/components/opsx/useOnaySonrasiTakip', () => ({
-  useOnaySonrasiTakip: (...a: unknown[]) => m.takip(...a),
+  useOnaySonrasiTakip: (...a: unknown[]) => m.takip(...a)
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'ali', role: kimlik.rol } }),
+  useAuth: () => ({ user: { username: 'ali', role: kimlik.rol } })
 }));
 vi.mock('@/api/ansibleApi', () => ({
-  ansibleApi: { smartFlowMetadata: m.flowMeta, ocoValidate: m.ocoValidate },
+  ansibleApi: { smartFlowMetadata: m.flowMeta, ocoValidate: m.ocoValidate }
 }));
 
 import { NodePanel } from '@/components/crypto_hub/NodePanel';
@@ -88,12 +88,14 @@ import CryptoHubPage from '@/components/crypto_hub/CryptoHubPage';
 import CryptoHubSmartModal from '@/components/crypto_hub/CryptoHubSmartModal';
 import { METIN, bekleyenMetni, sonucMetni } from '@/components/crypto_hub/nodeOrtak';
 import { fmtDateTime } from '@/utils/datetime';
+import { sahteSir } from '@/test/sahteSir';
 
 const UIS = 'uis:evm-ethereum-mainnet';
 const DOT = 'eski:polkadot-assethub';
 const H = (c: string) => c.repeat(64);
 const sha = (v: string) => createHash('sha256').update(v, 'utf8').digest('hex');
-const SIR = 'SIRSIR123';
+// Sizinti nobetcisi deger her kosuda uretilir (repoda sabit sir yok).
+const SIR = sahteSir('SIRSIR');
 // Canlı değerler (ekran yalnız maskeli + sha görür) ve kullanıcının yazacağı yeni değer.
 const VA = 'https://eth-a.example.net/v3/KEYA';
 const VB = 'https://eth-b.example.net/v3/KEYB';
@@ -109,7 +111,7 @@ const dep = (ad: string, bilesen: NodeDep['bilesen'], ek: Partial<NodeDep> = {})
   hazir: 1,
   gitops: 'hayir',
   nodeBagli: true,
-  ...ek,
+  ...ek
 });
 const env = (deployment: string, ek: Partial<NodeEnv> = {}): NodeEnv => ({
   deployment,
@@ -120,7 +122,7 @@ const env = (deployment: string, ek: Partial<NodeEnv> = {}): NodeEnv => ({
   maskeli: 'https://eth-a.example.net/****',
   sha: sha(VA),
   helm: 'hayir',
-  ...ek,
+  ...ek
 });
 const AD = 'hmz-harmonize-uis-adapter-evm-ethereum-mainnet';
 const IX = 'hmz-harmonize-uis-indexer-evm-ethereum-mainnet';
@@ -149,7 +151,7 @@ function uisGrup(ek: Partial<NodeGrup> = {}): NodeGrup {
     degistirilebilir: true,
     engel: null,
     okumaBekleniyor: false,
-    ...ek,
+    ...ek
   };
 }
 function eskiGrup(ek: Partial<NodeGrup> = {}): NodeGrup {
@@ -167,7 +169,7 @@ function eskiGrup(ek: Partial<NodeGrup> = {}): NodeGrup {
     degistirilebilir: false,
     engel:
       "Bu deployment'lar GitOps (Argo CD) sahipli ya da sahiplik ölçülemedi — Portal değiştirmez.",
-    ...ek,
+    ...ek
   };
 }
 /** Eski tip, iki rollü (url + sır) grup: polkadot. */
@@ -183,7 +185,7 @@ function dotGrup(ek: Partial<NodeGrup> = {}): NodeGrup {
     deploymentlar: [d],
     roller: [
       { rol: 'auth', envler: ['SIDECAR_AUTH_VALUE'], bicim: 'sir' },
-      { rol: 'url', envler: ['SIDECAR_URL'], bicim: 'url' },
+      { rol: 'url', envler: ['SIDECAR_URL'], bicim: 'url' }
     ],
     envler: [
       env(d.ad, {
@@ -191,18 +193,18 @@ function dotGrup(ek: Partial<NodeGrup> = {}): NodeGrup {
         env: 'SIDECAR_AUTH_VALUE',
         rol: 'auth',
         maskeli: '****',
-        sha: sha('eski-sir'),
+        sha: sha('eski-sir')
       }),
       env(d.ad, {
         container: 'sidecar',
         env: 'SIDECAR_URL',
         rol: 'url',
         maskeli: 'https://dot.example.net/****',
-        sha: sha('https://dot.example.net/x'),
-      }),
+        sha: sha('https://dot.example.net/x')
+      })
     ],
     mevcutNode: { maskeli: { auth: '****', url: 'https://dot.example.net/****' } },
-    ...ek,
+    ...ek
   };
 }
 function yanit(ek: Partial<CryptoNodesResponse> = {}, kiraciEk = {}): CryptoNodesResponse {
@@ -217,7 +219,7 @@ function yanit(ek: Partial<CryptoNodesResponse> = {}, kiraciEk = {}): CryptoNode
       production: false,
       nodeAcik: true,
       esKiraci: null,
-      ...kiraciEk,
+      ...kiraciEk
     },
     yetki: { okuma: true, talep: true, admin: false },
     tarama: { scanDate: '2026-11-02T08:00:00Z', eski: false },
@@ -228,11 +230,11 @@ function yanit(ek: Partial<CryptoNodesResponse> = {}, kiraciEk = {}): CryptoNode
       jobId: 11,
       awxServerId: 1,
       eksik: false,
-      araclar: { stdinEnv: 'var', patchFile: 'var' },
+      araclar: { stdinEnv: 'var', patchFile: 'var' }
     },
     gruplar: [uisGrup(), eskiGrup()],
     gecmis: [],
-    ...ek,
+    ...ek
   };
 }
 const talep = (ek: Partial<NodeTalepOzet> = {}): NodeTalepOzet => ({
@@ -254,16 +256,18 @@ const talep = (ek: Partial<NodeTalepOzet> = {}): NodeTalepOzet => ({
   esTalepId: null,
   createdAt: '2026-11-02T10:00:00Z',
   kapandiAt: null,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
-  for (const f of Object.values(m)) f.mockReset();
+  for (const f of Object.values(m)) {
+    f.mockReset();
+  }
   m.takip.mockReturnValue({
     talepSonu: null,
     sifirla: vi.fn(),
     sonDurum: null,
-    sonDurumAlindiMs: null,
+    sonDurumAlindiMs: null
   });
   m.changeDetail.mockResolvedValue({ ok: true, talep: talep(), sonuc: null });
 });
@@ -287,7 +291,7 @@ describe('U1 liste', () => {
     expect(u.getByText('bu ağda yok')).toBeTruthy();
     expect(u.getByText('node bağlantısı yok')).toBeTruthy();
     expect(
-      u.getByText("Tüm bileşenler aynı node'a bağlı: rpc: https://eth-a.example.net/****"),
+      u.getByText("Tüm bileşenler aynı node'a bağlı: rpc: https://eth-a.example.net/****")
     ).toBeTruthy();
     expect(u.getByText('Yeni tip')).toBeTruthy();
     expect(degistir(UIS).disabled).toBe(false);
@@ -309,11 +313,11 @@ describe('U1 liste', () => {
               externalTicketId: 'SR-555',
               username: 'ali',
               createdAt: '2026-11-02T10:00:00Z',
-              durum: 'BEKLIYOR',
-            },
-          }),
-        ],
-      }),
+              durum: 'BEKLIYOR'
+            }
+          })
+        ]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" />);
     const bant = await screen.findByText(/^Onay bekleyen değişiklik: Smart #SR-555 — ali, /);
@@ -328,7 +332,7 @@ describe('U1 liste', () => {
     m.nodes.mockResolvedValue(yanit({ yetki: { okuma: true, talep: false, admin: false } }));
     render(<NodePanel tenantKey="metaco_das_test" />);
     expect(
-      await screen.findByText('Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.'),
+      await screen.findByText('Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.')
     ).toBeTruthy();
     expect(degistir(UIS).disabled).toBe(true);
     expect(degistir(UIS).title).toBe('Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.');
@@ -338,8 +342,8 @@ describe('U1 liste', () => {
     render(<NodePanel tenantKey="metaco_das_prod" nodeAcik={false} />);
     expect(
       screen.getByText(
-        'Bu ortamda node değişikliği şimdilik kapalı (ilk aşamada yalnız test ortamları).',
-      ),
+        'Bu ortamda node değişikliği şimdilik kapalı (ilk aşamada yalnız test ortamları).'
+      )
     ).toBeTruthy();
     await Promise.resolve();
     expect(m.nodes).not.toHaveBeenCalled();
@@ -355,14 +359,14 @@ describe('U1 liste', () => {
           jobId: null,
           awxServerId: null,
           eksik: false,
-          araclar: null,
+          araclar: null
         },
-        gruplar: [uisGrup({ envler: [], mevcutNode: null, okumaBekleniyor: true })],
-      }),
+        gruplar: [uisGrup({ envler: [], mevcutNode: null, okumaBekleniyor: true })]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" />);
     expect(
-      await screen.findByText("Eski tip grupları görmek için mevcut node'ları okuyun."),
+      await screen.findByText("Eski tip grupları görmek için mevcut node'ları okuyun.")
     ).toBeTruthy();
     expect(screen.getAllByText('Henüz okunmadı').length).toBeGreaterThan(0);
   });
@@ -373,7 +377,7 @@ describe('U1 liste', () => {
     env: Record<string, unknown>,
     url: string,
     app = 'metaco',
-    actions: unknown[] = [],
+    actions: unknown[] = []
   ) {
     m.tenants.mockResolvedValue({
       ok: true,
@@ -395,25 +399,25 @@ describe('U1 liste', () => {
                   namespace: 'das-metaco-test',
                   ready: true,
                   open: true,
-                  ...env,
-                },
-              ],
-            },
-          ],
-        },
-      ],
+                  ...env
+                }
+              ]
+            }
+          ]
+        }
+      ]
     });
     m.actions.mockResolvedValue({ ok: true, actions });
     m.overview.mockResolvedValue({
       ok: true,
       components: [],
-      summary: { total: 0, running: 0, stopped: 0, degraded: 0 },
+      summary: { total: 0, running: 0, stopped: 0, degraded: 0 }
     });
     m.nodes.mockResolvedValue(yanit());
     return render(
       <MemoryRouter initialEntries={[url]}>
         <CryptoHubPage />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
   }
   const navDugmeleri = () =>
@@ -486,8 +490,8 @@ const ocoYanit = (basDk: number, sonDk: number) => ({
     windowStartIso: iso(basDk),
     windowEndIso: iso(sonDk),
     equal: false,
-    phase: basDk > 0 ? 'before' : 'inside',
-  },
+    phase: basDk > 0 ? 'before' : 'inside'
+  }
 });
 /** Gerekçe adımında numarayı yazıp doğrular. */
 async function ocoGir(y = ocoYanit(-10, 240)) {
@@ -519,14 +523,14 @@ describe('U2 sihirbaz', () => {
     expect(screen.getByText('Boş — env değişkeni boş değere yazılır.')).toBeTruthy();
     expect(
       screen.getByText(
-        "rpc boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir.",
-      ),
+        "rpc boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir."
+      )
     ).toBeTruthy();
     expect(btn('İleri').disabled).toBe(true);
     // Hatalı: role=alert, sunucuyla aynı kural.
     yaz(RPC_ETIKET, 'https://x.invalid/a b');
     expect(screen.getByRole('alert').textContent).toMatch(
-      /^URL http:\/\/, https:\/\/, ws:\/\/ ya da wss:\/\//,
+      /^URL http:\/\/, https:\/\/, ws:\/\/ ya da wss:\/\//
     );
     expect(btn('İleri').disabled).toBe(true);
     yaz(RPC_ETIKET, 'HTTPS://x.invalid');
@@ -540,8 +544,9 @@ describe('U2 sihirbaz', () => {
     expect(screen.queryByText(/boş bırakıldı/)).toBeNull();
     await waitFor(() => expect(btn('İleri').disabled).toBe(false));
     expect(document.body.textContent).not.toContain(SIR);
-    for (const el of Array.from(document.querySelectorAll('[title]')))
+    for (const el of Array.from(document.querySelectorAll('[title]'))) {
       expect(el.getAttribute('title'), 'değer title niteliğine girdi').not.toContain(SIR);
+    }
     fireEvent.click(btn('İptal'));
     expect(screen.queryByText('Node değişikliği — evm-ethereum-mainnet')).toBeNull();
   });
@@ -549,7 +554,7 @@ describe('U2 sihirbaz', () => {
   it('test ortamı: tutarsızlık onayı, gerekçe, onay adımında maskeli değer; gövde yeni/bosOnay; depo ve console temiz', async () => {
     const ls = vi.spyOn(Storage.prototype, 'setItem');
     const konsol = (['log', 'info', 'warn', 'error', 'debug'] as const).map((k) =>
-      vi.spyOn(console, k),
+      vi.spyOn(console, k)
     );
     m.change.mockResolvedValue({
       ok: true,
@@ -557,12 +562,12 @@ describe('U2 sihirbaz', () => {
       ticketId: 900,
       externalTicketId: 'SR-555',
       talepId: 42,
-      onayZamanAsimiDk: 1440,
+      onayZamanAsimiDk: 1440
     });
     // Gerçek tutarsızlık: adapter B'de, indexer A'da.
     const tutarsizEnv = [
       env(AD, { sha: sha(VB), maskeli: 'https://eth-b.example.net/****' }),
-      env(IX),
+      env(IX)
     ];
     await sihirbazAc(yanit({ gruplar: [uisGrup({ tutarsiz: true, envler: tutarsizEnv })] }));
     fireEvent.click(btn('İleri'));
@@ -577,8 +582,8 @@ describe('U2 sihirbaz', () => {
     expect(btn('İleri').disabled).toBe(true);
     fireEvent.click(
       screen.getByLabelText(
-        "Seçilen bileşenler şu an farklı node'lara bağlı; hepsini seçilen node'a getirmeyi onaylıyorum.",
-      ),
+        "Seçilen bileşenler şu an farklı node'lara bağlı; hepsini seçilen node'a getirmeyi onaylıyorum."
+      )
     );
     expect(btn('İleri').disabled).toBe(false);
     fireEvent.click(btn('İleri'));
@@ -594,8 +599,8 @@ describe('U2 sihirbaz', () => {
     expect(screen.queryByLabelText(/Onaylamak için grup adını yazın/)).toBeNull();
     fireEvent.click(
       screen.getByLabelText(
-        'Smart talebi açılacağını ve onaydan sonra değişikliğin otomatik uygulanacağını anlıyorum.',
-      ),
+        'Smart talebi açılacağını ve onaydan sonra değişikliğin otomatik uygulanacağını anlıyorum.'
+      )
     );
     fireEvent.click(btn('Talep aç'));
     await waitFor(() => expect(m.change).toHaveBeenCalledTimes(1));
@@ -607,15 +612,20 @@ describe('U2 sihirbaz', () => {
       bosOnay: false,
       gerekce: 'Sağlayıcı A kesintide',
       bilesenler: [AD, IX],
-      tutarsizlikOnay: true,
+      tutarsizlikOnay: true
     });
     expect('nodeId' in govde).toBe(false);
     expect(await screen.findByText(/^Smart talebi açıldı \(kayıt no: SR-555\)\./)).toBeTruthy();
     expect(screen.queryByText('Node değişikliği — evm-ethereum-mainnet')).toBeNull();
     // Değer tarayıcı deposuna ve console'a hiç yazılmadı.
-    for (const c of ls.mock.calls) expect(JSON.stringify(c)).not.toContain(SIR);
-    for (const k of konsol)
-      for (const c of k.mock.calls) expect(JSON.stringify(c)).not.toContain(SIR);
+    for (const c of ls.mock.calls) {
+      expect(JSON.stringify(c)).not.toContain(SIR);
+    }
+    for (const k of konsol) {
+      for (const c of k.mock.calls) {
+        expect(JSON.stringify(c)).not.toContain(SIR);
+      }
+    }
     expect(document.body.textContent).not.toContain(SIR);
   });
 
@@ -624,7 +634,7 @@ describe('U2 sihirbaz', () => {
       ok: true,
       ticketId: 901,
       externalTicketId: 'SR-560',
-      talepId: 47,
+      talepId: 47
     });
     await sihirbazAc(yanit({ gruplar: [uisGrup(), dotGrup()] }), DOT);
     fireEvent.click(btn('İleri'));
@@ -639,17 +649,17 @@ describe('U2 sihirbaz', () => {
     // url boş: uyarı + onay kutusu.
     expect(
       screen.getByText(
-        "url boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir.",
-      ),
+        "url boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir."
+      )
     ).toBeTruthy();
     await waitFor(() =>
       expect(
-        screen.getByLabelText('Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).'),
-      ).toBeTruthy(),
+        screen.getByLabelText('Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).')
+      ).toBeTruthy()
     );
     expect(btn('İleri').disabled).toBe(true);
     fireEvent.click(
-      screen.getByLabelText('Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).'),
+      screen.getByLabelText('Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).')
     );
     await waitFor(() => expect(btn('İleri').disabled).toBe(false));
     // Onay ROL LİSTESİNE bağlı: url doldurulup auth boşaltılınca kutu düşer, İleri kapanır.
@@ -657,11 +667,11 @@ describe('U2 sihirbaz', () => {
     yaz('auth — gizli değer', '');
     expect(
       screen.getByText(
-        "auth boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir.",
-      ),
+        "auth boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir."
+      )
     ).toBeTruthy();
     const kutu2 = screen.getByLabelText(
-      'Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).',
+      'Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).'
     ) as HTMLInputElement;
     expect(kutu2.checked, 'başka rolün boş onayı yeni boş role taşındı').toBe(false);
     expect(btn('İleri').disabled).toBe(true);
@@ -669,7 +679,7 @@ describe('U2 sihirbaz', () => {
     yaz('url — URL (http, https, ws, wss)', '');
     yaz('auth — gizli değer', `Bearer ${SIR}`);
     fireEvent.click(
-      screen.getByLabelText('Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).'),
+      screen.getByLabelText('Boş değerle yazılmasını onaylıyorum (iş birimi onaylı).')
     );
     await waitFor(() => expect(btn('İleri').disabled).toBe(false));
     // Erişilebilirlik: kutu env ipucuna ve durum satırına bağlı.
@@ -681,12 +691,12 @@ describe('U2 sihirbaz', () => {
     fireEvent.click(btn('İleri'));
     expect(
       screen.getByText(
-        "url boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir.",
-      ),
+        "url boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir."
+      )
     ).toBeTruthy();
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'Sidecar url kaldırılıyor' },
+      target: { value: 'Sidecar url kaldırılıyor' }
     });
     fireEvent.click(btn('İleri'));
     expect(screen.getByText('Yeni değer (maskeli): auth: ****; url: (bos)')).toBeTruthy();
@@ -696,7 +706,7 @@ describe('U2 sihirbaz', () => {
     expect(m.change.mock.calls[0][0]).toMatchObject({
       grup: DOT,
       yeni: { auth: `Bearer ${SIR}`, url: '' },
-      bosOnay: true,
+      bosOnay: true
     });
     expect(document.body.textContent).not.toContain(SIR);
   });
@@ -706,10 +716,10 @@ describe('U2 sihirbaz', () => {
       ok: true,
       ticketId: 900,
       externalTicketId: 'SR-556',
-      talepId: 43,
+      talepId: 43
     });
     await sihirbazAc(
-      yanit({}, { key: 'metaco_das_prod', production: true, esKiraci: 'metaco_das_prod_ank' }),
+      yanit({}, { key: 'metaco_das_prod', production: true, esKiraci: 'metaco_das_prod_ank' })
     );
     fireEvent.click(btn('İleri'));
     yaz(RPC_ETIKET, YENI);
@@ -717,12 +727,12 @@ describe('U2 sihirbaz', () => {
     fireEvent.click(btn('İleri'));
     expect(
       screen.getByText(
-        'Ankara (metaco_das_prod_ank) bu talepte değiştirilmez; talep açıldıktan sonra ayrıca önerilir.',
-      ),
+        'Ankara (metaco_das_prod_ank) bu talepte değiştirilmez; talep açıldıktan sonra ayrıca önerilir.'
+      )
     ).toBeTruthy();
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'Planlı sağlayıcı geçişi' },
+      target: { value: 'Planlı sağlayıcı geçişi' }
     });
     expect(btn('İleri').disabled, 'production OCO olmadan ilerledi').toBe(true);
     await ocoGir();
@@ -740,7 +750,7 @@ describe('U2 sihirbaz', () => {
       tenant: 'metaco_das_prod',
       onayMetni: UIS,
       yeni: { rpc: YENI },
-      ocoNumber: OCO_NO,
+      ocoNumber: OCO_NO
     });
   });
 
@@ -752,7 +762,7 @@ describe('U2 sihirbaz', () => {
     fireEvent.click(btn('İleri'));
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'x'.repeat(12) },
+      target: { value: 'x'.repeat(12) }
     });
     fireEvent.click(btn('İleri'));
     fireEvent.click(screen.getByRole('checkbox'));
@@ -763,7 +773,7 @@ describe('U2 sihirbaz', () => {
     m.change.mockResolvedValue({
       ok: false,
       blocked: 'node_bekleyen_talep',
-      message: 'Bu grup için açık bir talep var (Smart #SR-1). Sonuçlanmadan yeni talep açılamaz.',
+      message: 'Bu grup için açık bir talep var (Smart #SR-1). Sonuçlanmadan yeni talep açılamaz.'
     });
     await sonaKadar(yanit());
     expect(await screen.findByText(/Bu grup için açık bir talep var \(Smart #SR-1\)/)).toBeTruthy();
@@ -772,7 +782,7 @@ describe('U2 sihirbaz', () => {
 
   it('ağ hatası: geçit metni aynen; diğer hatada gövde önizlemesi değil sabit metin', async () => {
     const gecit = Object.assign(new Error('Portal şu an yeniden başlatılıyor (HTTP 502).'), {
-      gatewayUnavailable: true,
+      gatewayUnavailable: true
     });
     m.change.mockRejectedValueOnce(gecit);
     await sonaKadar(yanit());
@@ -786,7 +796,7 @@ describe('U2 sihirbaz', () => {
   it('sunucunun çevrilmiş reddi (nginxRed) mesajıyla görünür; bağlantı hatası denmez', async () => {
     const mesaj = 'Crypto Hub Smart ayarı eksik: yönetici düzeltmeli.';
     m.change.mockRejectedValueOnce(
-      Object.assign(new Error(mesaj), { status: 503, nginxRed: true }),
+      Object.assign(new Error(mesaj), { status: 503, nginxRed: true })
     );
     await sonaKadar(yanit());
     expect(await screen.findByText(mesaj)).toBeTruthy();
@@ -798,18 +808,18 @@ describe('U2 sihirbaz', () => {
     [
       'node_deger_bicim',
       { rol: 'rpc', neden: 'url', message: 'Geçersiz değer (rpc): url.' },
-      /^rpc: URL http:\/\//,
+      /^rpc: URL http:\/\//
     ],
     [
       'node_ayni_node',
       { message: 'Girilen değer seçilen bileşenlerde zaten kullanımda — değişiklik yok.' },
-      /zaten kullanımda/,
+      /zaten kullanımda/
     ],
     [
       'node_bos_onay',
       { message: 'Boş bırakılan rol var; boş değerle yazılması ayrıca onaylanmalı.' },
-      /^Boş bırakılan rol var/,
-    ],
+      /^Boş bırakılan rol var/
+    ]
   ])('sunucu %s derse "Yeni node" adımına döner ve nedeni söyler', async (blocked, ek, metin) => {
     m.change.mockResolvedValue({ ok: false, blocked, ...ek });
     await sonaKadar(yanit());
@@ -821,7 +831,7 @@ describe('U2 sihirbaz', () => {
   it('okuma bayat: Değiştir okumayı başlatır, okuma bitince grup değiştirilemezse engel metniyle kapanır', async () => {
     const bayat = yanit({
       okuma: { ...yanit().okuma!, durum: 'bayat' },
-      gruplar: [uisGrup({ degistirilebilir: false, engel: 'okuma bayat' })],
+      gruplar: [uisGrup({ degistirilebilir: false, engel: 'okuma bayat' })]
     });
     m.read.mockResolvedValue({ ok: true, jobId: 77, awxServerId: 1, devam: false });
     m.readStatus.mockResolvedValue({ ok: true, status: 'successful', bitti: true });
@@ -831,10 +841,10 @@ describe('U2 sihirbaz', () => {
           uisGrup({
             degistirilebilir: false,
             referans: true,
-            engel: 'Grupta Secret/ConfigMap referanslı env var — Portal bu sürümde değiştirmez.',
-          }),
-        ],
-      }),
+            engel: 'Grupta Secret/ConfigMap referanslı env var — Portal bu sürümde değiştirmez.'
+          })
+        ]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" okumaAralikMs={10} />);
     await screen.findByText('Indexer / Node bağlantıları');
@@ -848,8 +858,8 @@ describe('U2 sihirbaz', () => {
     await waitFor(() => expect(m.readStatus).toHaveBeenCalledWith(1, 77));
     expect(
       await screen.findByText(
-        'Grupta Secret/ConfigMap referanslı env var — Portal bu sürümde değiştirmez.',
-      ),
+        'Grupta Secret/ConfigMap referanslı env var — Portal bu sürümde değiştirmez.'
+      )
     ).toBeTruthy();
     expect(screen.queryByText('Node değişikliği — evm-ethereum-mainnet')).toBeNull();
     expect(m.nodes).toHaveBeenCalledTimes(2);
@@ -867,9 +877,9 @@ describe('U3 takip', () => {
         status: 'PENDING',
         smartStateName: 'Yönetici Onayı Bekliyor',
         deadline: '2026-11-03T10:00:00Z',
-        serverNow: '2026-11-02T10:00:00Z',
+        serverNow: '2026-11-02T10:00:00Z'
       },
-      sonDurumAlindiMs: Date.now(),
+      sonDurumAlindiMs: Date.now()
     });
     render(<NodeTakip tenantKey="metaco_das_test" talepId={42} onKapat={vi.fn()} aralikMs={20} />);
     expect(await screen.findByText(/Onay bekliyor \(Yönetici Onayı Bekliyor\)/)).toBeTruthy();
@@ -882,7 +892,7 @@ describe('U3 takip', () => {
     m.changeDetail.mockResolvedValue({
       ok: true,
       talep: talep(),
-      smart: { status: 'PENDING', statusName: 'Onay Bekliyor', sonTarih, hata: null },
+      smart: { status: 'PENDING', statusName: 'Onay Bekliyor', sonTarih, hata: null }
     });
     render(<NodeTakip tenantKey="metaco_das_test" talepId={42} onKapat={vi.fn()} aralikMs={20} />);
     expect(await screen.findByText(/Onay bekliyor \(Onay Bekliyor\)/)).toBeTruthy();
@@ -907,16 +917,16 @@ describe('U3 takip', () => {
               env: 'ETH_INDEXER_NODE_URI',
               eski: 'https://eth-a.example.net/****',
               yeni: 'https://eth-b.example.net/****',
-              durum: 'yazildi',
-            },
+              durum: 'yazildi'
+            }
           ],
           rollout: [{ deployment: AD, durum: 'ok', sureSn: 42 }],
           verify: [{ deployment: AD, container: 'app', env: 'ETH_INDEXER_NODE_URI', durum: 'ok' }],
           rollback: [],
           yedek: [],
-          hatalar: [],
-        },
-      }),
+          hatalar: []
+        }
+      })
     });
     render(
       <NodeTakip
@@ -925,7 +935,7 @@ describe('U3 takip', () => {
         onKapat={vi.fn()}
         onDegisti={yenile}
         aralikMs={20}
-      />,
+      />
     );
     expect(await screen.findByText("Tamamlandı — env yazıldı, pod'lar hazır.")).toBeTruthy();
     for (const b of [
@@ -937,9 +947,10 @@ describe('U3 takip', () => {
       'Yazıldı',
       'Rollout',
       'Geri okuma',
-      'Durum',
-    ])
+      'Durum'
+    ]) {
       expect(screen.getByRole('columnheader', { name: b })).toBeTruthy();
+    }
     expect(screen.getByText('ok (42 sn)')).toBeTruthy();
     expect(yenile).toHaveBeenCalledTimes(1);
   });
@@ -948,23 +959,23 @@ describe('U3 takip', () => {
     m.changeDetail.mockResolvedValue({
       ok: true,
       talep: talep({ durum: 'GERI_ALINDI', sonucKod: 'ROLLOUT', kapandiAt: 'x' }),
-      sonuc: null,
+      sonuc: null
     });
     const { unmount } = render(
-      <NodeTakip tenantKey="metaco_das_test" talepId={42} onKapat={vi.fn()} />,
+      <NodeTakip tenantKey="metaco_das_test" talepId={42} onKapat={vi.fn()} />
     );
     expect(
-      await screen.findByText("Geri alındı — rollout zamanında bitmedi. Eski node'a dönüldü."),
+      await screen.findByText("Geri alındı — rollout zamanında bitmedi. Eski node'a dönüldü.")
     ).toBeTruthy();
     unmount();
     m.changeDetail.mockResolvedValue({
       ok: true,
       talep: talep({ durum: 'OLCULEMEDI', kapandiAt: 'x' }),
-      sonuc: null,
+      sonuc: null
     });
     render(<NodeTakip tenantKey="metaco_das_test" talepId={42} onKapat={vi.fn()} />);
     expect(
-      await screen.findByText("Durum bilinmiyor — sonuç satırı gelmedi. Mevcut node'ları okuyun."),
+      await screen.findByText("Durum bilinmiyor — sonuç satırı gelmedi. Mevcut node'ları okuyun.")
     ).toBeTruthy();
   });
 
@@ -973,14 +984,14 @@ describe('U3 takip', () => {
     label: 'Production (Ankara)',
     acik,
     grup: UIS,
-    esTalepId: 42,
+    esTalepId: 42
   });
   const yeni = (acik: boolean) => ({
     ok: true,
     ticketId: 900,
     externalTicketId: 'SR-555',
     talepId: 42,
-    esTalepOnerisi: oneri(acik),
+    esTalepOnerisi: oneri(acik)
   });
 
   it('Ankara önerisi yalnız metaco_das_prod; kapalıysa düğme kapalı + title', async () => {
@@ -990,10 +1001,10 @@ describe('U3 takip', () => {
         talepId={42}
         yeniAcildi={yeni(false)}
         onKapat={vi.fn()}
-      />,
+      />
     );
     expect(
-      screen.getByText('Ankara (metaco_das_prod_ank) bu talepte değiştirilmedi.'),
+      screen.getByText('Ankara (metaco_das_prod_ank) bu talepte değiştirilmedi.')
     ).toBeTruthy();
     const d = btn('Ankara için de talep aç');
     expect(d.disabled).toBe(true);
@@ -1005,7 +1016,7 @@ describe('U3 takip', () => {
         talepId={42}
         yeniAcildi={yeni(true)}
         onKapat={vi.fn()}
-      />,
+      />
     );
     expect(screen.queryByText('Ankara için de talep aç')).toBeNull();
   });
@@ -1019,7 +1030,7 @@ describe('U3 takip', () => {
         yeniAcildi={yeni(true)}
         onKapat={vi.fn()}
         onAnkara={onAnkara}
-      />,
+      />
     );
     fireEvent.click(btn('Ankara için de talep aç'));
     expect(onAnkara).toHaveBeenCalledWith(oneri(true));
@@ -1047,32 +1058,32 @@ describe('U3 takip', () => {
                   ready: true,
                   open: true,
                   nodeOnly: true,
-                  nodeOpen: true,
-                },
-              ],
-            },
-          ],
-        },
-      ],
+                  nodeOpen: true
+                }
+              ]
+            }
+          ]
+        }
+      ]
     });
     m.actions.mockResolvedValue({ ok: true, actions: [] });
     m.nodes.mockResolvedValue(
-      yanit({}, { key: 'metaco_das_prod_ank', lokasyon: 'Ankara', production: true }),
+      yanit({}, { key: 'metaco_das_prod_ank', lokasyon: 'Ankara', production: true })
     );
     m.change.mockResolvedValue({
       ok: true,
       ticketId: 901,
       externalTicketId: 'SR-600',
-      talepId: 44,
+      talepId: 44
     });
     render(
       <MemoryRouter
         initialEntries={[
-          `/crypto-hub?t=metaco_das_prod_ank&s=node&g=${encodeURIComponent(UIS)}&es=42`,
+          `/crypto-hub?t=metaco_das_prod_ank&s=node&g=${encodeURIComponent(UIS)}&es=42`
         ]}
       >
         <CryptoHubPage />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     expect(await screen.findByText('Node değişikliği — evm-ethereum-mainnet')).toBeTruthy();
     fireEvent.click(btn('İleri'));
@@ -1082,12 +1093,12 @@ describe('U3 takip', () => {
     fireEvent.click(btn('İleri'));
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'İstanbul ile aynı geçiş' },
+      target: { value: 'İstanbul ile aynı geçiş' }
     });
     await ocoGir();
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText(`Onaylamak için grup adını yazın: ${UIS}`), {
-      target: { value: UIS },
+      target: { value: UIS }
     });
     fireEvent.click(btn('Talep aç'));
     await waitFor(() => expect(m.change).toHaveBeenCalledTimes(1));
@@ -1096,7 +1107,7 @@ describe('U3 takip', () => {
       grup: UIS,
       yeni: { rpc: YENI },
       esTalepId: 42,
-      onayMetni: UIS,
+      onayMetni: UIS
     });
     expect('nodeId' in m.change.mock.calls[0][0]).toBe(false);
     expect(m.read).not.toHaveBeenCalled();
@@ -1107,10 +1118,10 @@ describe('U3 takip', () => {
       ok: true,
       ticketId: 902,
       externalTicketId: 'SR-601',
-      talepId: 45,
+      talepId: 45
     });
     m.nodes.mockResolvedValue(
-      yanit({}, { key: 'metaco_das_prod_ank', lokasyon: 'Ankara', production: true }),
+      yanit({}, { key: 'metaco_das_prod_ank', lokasyon: 'Ankara', production: true })
     );
     render(
       <MemoryRouter>
@@ -1119,7 +1130,7 @@ describe('U3 takip', () => {
           baslangic={{ grup: UIS, esTalepId: 42 }}
           okumaAralikMs={10}
         />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     expect(await screen.findByText('Node değişikliği — evm-ethereum-mainnet')).toBeTruthy();
     fireEvent.click(btn('İptal'));
@@ -1132,12 +1143,12 @@ describe('U3 takip', () => {
     fireEvent.click(btn('İleri'));
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'İstanbul ile aynı geçiş' },
+      target: { value: 'İstanbul ile aynı geçiş' }
     });
     await ocoGir();
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText(`Onaylamak için grup adını yazın: ${UIS}`), {
-      target: { value: UIS },
+      target: { value: UIS }
     });
     fireEvent.click(btn('Talep aç'));
     await waitFor(() => expect(m.change).toHaveBeenCalledTimes(1));
@@ -1153,7 +1164,7 @@ describe('U5 bileşen seçimi', () => {
       ...d,
       nodeBagli: true,
       secilebilir: true,
-      mevcutNode: { maskeli: { rpc: 'https://eth-a.example.net/****' } },
+      mevcutNode: { maskeli: { rpc: 'https://eth-a.example.net/****' } }
     }));
     return { ...g, deploymentlar: deps, envler: ek.envler || [env(AD), env(API), env(IX)] };
   };
@@ -1163,7 +1174,7 @@ describe('U5 bileşen seçimi', () => {
       ok: true,
       ticketId: 903,
       externalTicketId: 'SR-700',
-      talepId: 46,
+      talepId: 46
     });
     await sihirbazAc(yanit({ gruplar: [ucBilesen()] }));
     expect(screen.getByText('Değişecek bileşenler')).toBeTruthy();
@@ -1174,7 +1185,9 @@ describe('U5 bileşen seçimi', () => {
     }
     // Kullanıcı kararı 2026-11-03: yalnız maskeli değer.
     expect(screen.getAllByText('— şu an: rpc: https://eth-a.example.net/****').length).toBe(3);
-    for (const b of ['adapter', 'api', 'indexer']) fireEvent.click(kutu(b));
+    for (const b of ['adapter', 'api', 'indexer']) {
+      fireEvent.click(kutu(b));
+    }
     expect(btn('İleri').disabled).toBe(true);
     expect(screen.getByText('En az bir bileşen seçin.')).toBeTruthy();
     fireEvent.click(kutu('indexer'));
@@ -1189,14 +1202,14 @@ describe('U5 bileşen seçimi', () => {
     expect(within(liste).queryByText(AD)).toBeNull();
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'Yalnız indexer geçiyor' },
+      target: { value: 'Yalnız indexer geçiyor' }
     });
     fireEvent.click(btn('İleri'));
     expect(screen.getByText('Değişecek bileşenler: indexer')).toBeTruthy();
     fireEvent.click(
       screen.getByLabelText(
-        'Smart talebi açılacağını ve onaydan sonra değişikliğin otomatik uygulanacağını anlıyorum.',
-      ),
+        'Smart talebi açılacağını ve onaydan sonra değişikliğin otomatik uygulanacağını anlıyorum.'
+      )
     );
     fireEvent.click(btn('Talep aç'));
     await waitFor(() => expect(m.change).toHaveBeenCalledTimes(1));
@@ -1208,7 +1221,7 @@ describe('U5 bileşen seçimi', () => {
     const envler = [
       env(AD, { sha: sha(VB), maskeli: 'https://eth-b.example.net/****' }),
       env(API),
-      env(IX),
+      env(IX)
     ];
     await sihirbazAc(yanit({ gruplar: [ucBilesen({ tutarsiz: true, envler })] }));
     expect(screen.getByText("Bileşenler farklı node'lara bağlı.")).toBeTruthy();
@@ -1236,7 +1249,7 @@ describe('U5 bileşen seçimi', () => {
     const envler = [
       env(AD, { sha: sha(VB), maskeli: 'https://eth-b.example.net/****' }),
       env(API),
-      env(IX),
+      env(IX)
     ];
     await sihirbazAc(yanit({ gruplar: [ucBilesen({ tutarsiz: true, envler })] }));
     const kutu = (b: string) =>
@@ -1247,8 +1260,8 @@ describe('U5 bileşen seçimi', () => {
     yaz(RPC_ETIKET, VB);
     expect(
       await screen.findByText(
-        'Girilen değer seçilen bileşenlerde zaten kullanımda — değişiklik yok.',
-      ),
+        'Girilen değer seçilen bileşenlerde zaten kullanımda — değişiklik yok.'
+      )
     ).toBeTruthy();
     expect(btn('İleri').disabled).toBe(true);
     // Başka değer: uyarı kalkar, İleri açılır.
@@ -1282,23 +1295,23 @@ describe('U6 görünüm', () => {
     expect(basliklar).toEqual(['Bileşen', 'Kap', 'Env değişkeni', 'Şu anki değer (maskeli)']);
     expect(
       Array.from(panel!.querySelectorAll('thead th')).every(
-        (t) => t.getAttribute('scope') === 'col',
-      ),
+        (t) => t.getAttribute('scope') === 'col'
+      )
     ).toBe(true);
     // Sihirbaz gövdesi 13 px; tablo hücreleri px-3 py-2.
     expect(panel!.querySelector('.space-y-3.text-\\[13px\\]')).toBeTruthy();
     expect(
       Array.from(panel!.querySelectorAll('tbody td')).every(
-        (td) => /\bpx-3\b/.test(td.className) && /\bpy-2\b/.test(td.className),
-      ),
+        (td) => /\bpx-3\b/.test(td.className) && /\bpy-2\b/.test(td.className)
+      )
     ).toBe(true);
     const satirlar = Array.from(panel!.querySelectorAll('tbody tr')).map((tr) =>
-      Array.from(tr.querySelectorAll('td')).map((td) => td.textContent),
+      Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)
     );
     expect(satirlar.map((x) => x.length)).toEqual([4, 4]);
     expect(satirlar.map((x) => x[3])).toEqual([
       'https://eth-a.example.net/****',
-      'https://x.example.net/****',
+      'https://x.example.net/****'
     ]);
     expect(panel!.textContent).not.toMatch(/katalog/i);
     expect(panel!.textContent).not.toContain('Tanımlı değil');
@@ -1310,14 +1323,14 @@ describe('U6 görünüm', () => {
     const mA = { maskeli: { rpc: 'https://eth-a.example.net/****' } };
     const a = dep(AD, 'adapter', { mevcutNode: mA });
     const ix = dep(IX, 'indexer', {
-      mevcutNode: { maskeli: { rpc: 'https://q.example.net/****' } },
+      mevcutNode: { maskeli: { rpc: 'https://q.example.net/****' } }
     });
     const PR = 'hmz-harmonize-uis-processor-evm-ethereum-mainnet';
     const pr = dep(PR, 'processor', { nodeBagli: false });
     const g = uisGrup({
       bilesenler: { adapter: a, api: null, indexer: ix, processor: pr },
       deploymentlar: [a, ix, pr],
-      envler: [env(AD), env(AD, { env: 'ETH_INDEXER_WS_URI', container: 'side' }), env(IX)],
+      envler: [env(AD), env(AD, { env: 'ETH_INDEXER_WS_URI', container: 'side' }), env(IX)]
     });
     m.nodes.mockResolvedValue(yanit({ gruplar: [g, eskiGrup()] }));
     render(<NodePanel tenantKey="metaco_das_test" />);
@@ -1331,10 +1344,10 @@ describe('U6 görünüm', () => {
       'Deployment',
       'Durum',
       'Node değişkeni',
-      'Şu anki değer',
+      'Şu anki değer'
     ]);
     expect(
-      Array.from(tablo.querySelectorAll('th')).every((t) => t.getAttribute('scope') === 'col'),
+      Array.from(tablo.querySelectorAll('th')).every((t) => t.getAttribute('scope') === 'col')
     ).toBe(true);
     expect(tablo.className).toMatch(/\bw-full\b/);
     expect(tablo.className).toMatch(/text-\[12px\]/);
@@ -1343,7 +1356,7 @@ describe('U6 görünüm', () => {
       'adapter',
       'api',
       'indexer',
-      'processor',
+      'processor'
     ]);
     const hucre = (i: number) =>
       Array.from(satir[i].querySelectorAll('td')).map((td) => td.textContent);
@@ -1352,15 +1365,15 @@ describe('U6 görünüm', () => {
       AD,
       'çalışıyor · 1 / 1',
       'ETH_INDEXER_NODE_URI, ETH_INDEXER_WS_URI',
-      'rpc: https://eth-a.example.net/****',
+      'rpc: https://eth-a.example.net/****'
     ]);
     expect(hucre(1)).toEqual(['api', 'bu ağda yok']);
     expect(hucre(2).slice(3)).toEqual(['ETH_INDEXER_NODE_URI', 'rpc: https://q.example.net/****']);
     expect(hucre(3)).toEqual(['processor', PR, 'çalışıyor · 1 / 1', '—', 'node bağlantısı yok']);
     expect(
       within(kart(UIS)).getByText(
-        "Tüm bileşenler aynı node'a bağlı: rpc: https://eth-a.example.net/****",
-      ),
+        "Tüm bileşenler aynı node'a bağlı: rpc: https://eth-a.example.net/****"
+      )
     ).toBeTruthy();
     // eski 'rol: maskeli (deployment / env)' bloğu uis kartında yok
     expect(kart(UIS).textContent).not.toContain(`(${AD} / ETH_INDEXER_NODE_URI)`);
@@ -1383,18 +1396,18 @@ describe('U6 görünüm', () => {
                 container: 'b',
                 env: 'X_URI',
                 maskeli: 'https://z.example.net/****',
-                sha: sha(VB),
-              }),
-            ],
-          }),
-        ],
-      }),
+                sha: sha(VB)
+              })
+            ]
+          })
+        ]
+      })
     );
     cleanup();
     render(<NodePanel tenantKey="metaco_das_test" />);
     await screen.findByText('Indexer / Node bağlantıları');
     expect(kart('eski:ethereum-mainnet').textContent).toContain(
-      `rpc: https://z.example.net/**** (${ed} / X_URI)`,
+      `rpc: https://z.example.net/**** (${ed} / X_URI)`
     );
   });
 
@@ -1403,9 +1416,9 @@ describe('U6 görünüm', () => {
       yanit({
         gruplar: [
           uisGrup({ envler: [], mevcutNode: null, okumaBekleniyor: true }),
-          uisGrup({ id: 'uis:b', baslik: 'b', tutarsiz: true }),
-        ],
-      }),
+          uisGrup({ id: 'uis:b', baslik: 'b', tutarsiz: true })
+        ]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" />);
     await screen.findByText('Indexer / Node bağlantıları');
@@ -1426,11 +1439,11 @@ describe('U6 görünüm', () => {
             deploymentlar: uisGrup().deploymentlar.map((d) => ({
               ...d,
               nodeBagli: false,
-              mevcutNode: null,
-            })),
-          }),
-        ],
-      }),
+              mevcutNode: null
+            }))
+          })
+        ]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" />);
     await screen.findByText('Indexer / Node bağlantıları');
@@ -1448,9 +1461,9 @@ describe('U6 görünüm', () => {
           uisGrup({ mevcutNode: eslesen }),
           eskiGrup({ mevcutNode: eslesen }),
           uisGrup({ id: 'uis:c', baslik: 'c', mevcutNode: mn }),
-          eskiGrup({ id: 'eski:c', baslik: 'c', mevcutNode: mn }),
-        ],
-      }),
+          eskiGrup({ id: 'eski:c', baslik: 'c', mevcutNode: mn })
+        ]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" />);
     await screen.findByText('Indexer / Node bağlantıları');
@@ -1461,8 +1474,8 @@ describe('U6 görünüm', () => {
     }
     expect(
       within(kart('uis:c')).getByText(
-        "Tüm bileşenler aynı node'a bağlı: rpc: https://x.example.net/****",
-      ),
+        "Tüm bileşenler aynı node'a bağlı: rpc: https://x.example.net/****"
+      )
     ).toBeTruthy();
   });
 
@@ -1479,7 +1492,7 @@ describe('U6 görünüm', () => {
     m.smartOnizle.mockResolvedValue({
       ok: true,
       flowKey: 'F',
-      metadata: { ACIKLAMA: 'Yeni node (maskeli): rpc=(önizleme)' },
+      metadata: { ACIKLAMA: 'Yeni node (maskeli): rpc=(önizleme)' }
     });
     render(<NodePanel tenantKey="metaco_das_test" />);
     await screen.findByText('Indexer / Node bağlantıları');
@@ -1488,7 +1501,7 @@ describe('U6 görünüm', () => {
     expect(btn('Önizle').disabled).toBe(false);
     fireEvent.click(btn('Önizle'));
     await waitFor(() =>
-      expect(m.smartOnizle).toHaveBeenCalledWith({ tenant: 'metaco_das_test', grup: UIS }),
+      expect(m.smartOnizle).toHaveBeenCalledWith({ tenant: 'metaco_das_test', grup: UIS })
     );
     expect(await screen.findByText('Yeni node (maskeli): rpc=(önizleme)')).toBeTruthy();
   });
@@ -1502,7 +1515,7 @@ describe('U4 yapı', () => {
     'NodeDegisiklikModal.tsx',
     'NodeTakip.tsx',
     'nodeOrtak.ts',
-    'CryptoHubSmartModal.tsx',
+    'CryptoHubSmartModal.tsx'
   ];
   const oku = (f: string) => fs.readFileSync(path.join(DIR, f), 'utf8');
 
@@ -1534,9 +1547,9 @@ describe('U4 yapı', () => {
   it('Admin › Crypto Hub Erişimi: "node" seçeneğinin etiketi (D5)', () => {
     const s = fs.readFileSync(
       path.join(__dirname, '..', 'components', 'admin', 'tabs', 'CryptoAccessTab.tsx'),
-      'utf8',
+      'utf8'
     );
-    expect(s).toMatch(/^\s+node: 'Indexer \/ Node değişikliği talebi',$/m);
+    expect(s).toMatch(/^\s+node: 'Indexer \/ Node değişikliği talebi',?$/m);
   });
 
   it('istemci gövdesi izinli alanlar: değer yalnız `yeni` (rol -> metin) alanında; nodeId yok', () => {
@@ -1555,7 +1568,7 @@ describe('U4 yapı', () => {
       'esTalepId',
       'bilesenler',
       'onaysizKabul',
-      'ocoNumber',
+      'ocoNumber'
     ]);
     const onizle = /smartOnizle: \(body: \{([^}]*)\}\)/.exec(api);
     expect(onizle, 'smartOnizle imzası bulunamadı').toBeTruthy();
@@ -1576,9 +1589,11 @@ describe('U7 Smart kapalı test yolu', () => {
     fireEvent.click(btn('İleri'));
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'Test ortamı denemesi' },
+      target: { value: 'Test ortamı denemesi' }
     });
-    if (r.tenant?.production) await ocoGir();
+    if (r.tenant?.production) {
+      await ocoGir();
+    }
     fireEvent.click(btn('İleri'));
   }
 
@@ -1589,12 +1604,12 @@ describe('U7 Smart kapalı test yolu', () => {
       onaysiz: true,
       talepId: 7,
       jobId: 3001,
-      awxServerId: 1,
+      awxServerId: 1
     });
     m.changeDetail.mockReturnValue(new Promise(() => {}));
     await sonAdim(yanit({ smartMod: 'kapali', smartKaynak: 'opsx' }));
     expect(
-      screen.getByText(/test ortamında kapalı: node değişiklikleri onaysız başlar/),
+      screen.getByText(/test ortamında kapalı: node değişiklikleri onaysız başlar/)
     ).toBeTruthy();
     expect(screen.getByText(/talep açılmaz, iş onaysız ve hemen başlar/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Talep aç' })).toBeNull();
@@ -1614,7 +1629,7 @@ describe('U7 Smart kapalı test yolu', () => {
     fireEvent.click(btn('İleri'));
     yaz(RPC_ETIKET, YENI);
     expect(
-      await screen.findByText(`Ekranda ve denetimde böyle görünecek: ${YENI_MASKE}`),
+      await screen.findByText(`Ekranda ve denetimde böyle görünecek: ${YENI_MASKE}`)
     ).toBeTruthy();
     expect(screen.queryByText(/Smart'ta böyle görünecek/)).toBeNull();
     expect(screen.queryByText(/Smart'ta ve denetimde/)).toBeNull();
@@ -1635,11 +1650,11 @@ describe('U7 Smart kapalı test yolu', () => {
               externalTicketId: null,
               username: 'ali',
               createdAt: '2026-11-02T08:00:00Z',
-              durum: 'CALISIYOR',
-            },
-          }),
-        ],
-      }),
+              durum: 'CALISIYOR'
+            }
+          })
+        ]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" takipAralikMs={20} />);
     expect(await screen.findByText(/^Uygulanan değişiklik: Portal #7 — ali, /)).toBeTruthy();
@@ -1676,7 +1691,7 @@ describe('U7 Smart kapalı test yolu', () => {
       expect((screen.getByLabelText(ONAYSIZ_KUTU) as HTMLInputElement).checked).toBe(false);
       expect(screen.getByText(/talep açılmaz, iş onaysız ve hemen başlar/)).toBeTruthy();
       expect(m.change).toHaveBeenCalledTimes(1);
-    },
+    }
   );
 
   it('çift tıklama tek istek', async () => {
@@ -1704,7 +1719,7 @@ describe('U7 Smart kapalı test yolu', () => {
       ok: false,
       blocked: 'crypto_node_dogrudan_belirsiz',
       talepId: 9,
-      message: mesaj,
+      message: mesaj
     });
     m.changeDetail.mockReturnValue(new Promise(() => {}));
     await sonAdim(yanit({ smartMod: 'kapali' }));
@@ -1723,7 +1738,7 @@ describe('U7 Smart kapalı test yolu', () => {
 
   it('Smart önizleme alt başlığı kaynağa bağlı', async () => {
     m.nodes.mockResolvedValue(
-      yanit({ smartKaynak: 'crypto', yetki: { okuma: true, talep: true, admin: true } }),
+      yanit({ smartKaynak: 'crypto', yetki: { okuma: true, talep: true, admin: true } })
     );
     render(<NodePanel tenantKey="metaco_das_test" takipAralikMs={20} />);
     await screen.findByText('Indexer / Node bağlantıları');
@@ -1742,7 +1757,7 @@ describe('U9 OCO', () => {
     fireEvent.click(btn('İleri'));
     fireEvent.click(btn('İleri'));
     fireEvent.change(screen.getByLabelText('Gerekçe (10–500 karakter)'), {
-      target: { value: 'Test ortamı denemesi' },
+      target: { value: 'Test ortamı denemesi' }
     });
   }
 
@@ -1790,7 +1805,7 @@ describe('U9 OCO', () => {
     await gerekceAdimi(yanit({ ocoGerekli: true, smartMod: 'kapali' }));
     await ocoGir(ocoYanit(120, 360));
     expect(
-      screen.getByText(/Smart onayı kapalıyken iş bekletilemez; pencere açılınca tekrar açın/),
+      screen.getByText(/Smart onayı kapalıyken iş bekletilemez; pencere açılınca tekrar açın/)
     ).toBeTruthy();
     expect(btn('İleri').disabled).toBe(true);
   });
@@ -1834,7 +1849,7 @@ describe('U9 OCO', () => {
     ['kapanmış', -300, -60, /OCO penceresi kapandı/],
     ['ufuk dışı', 8 * 1440, 8 * 1440 + 240, /7 günden ileride/],
     ['son başlama geçti', -60, 20, /Son başlama saati geçti/],
-    ['kısa pencere', 60, 80, /30 dakikadan kısa/],
+    ['kısa pencere', 60, 80, /30 dakikadan kısa/]
   ])('%s pencere: engel metni, ilerlemez', async (_ad, bas, son, metin) => {
     await gerekceAdimi(yanit({ ocoGerekli: true }));
     await ocoGir(ocoYanit(bas, son));
@@ -1855,7 +1870,7 @@ describe('U9 OCO', () => {
     m.change.mockResolvedValue({
       ok: false,
       blocked: 'node_oco_son_baslama',
-      message: 'Son başlama saati geçti.',
+      message: 'Son başlama saati geçti.'
     });
     await gerekceAdimi(yanit({ ocoGerekli: true }));
     await ocoGir();
@@ -1877,7 +1892,7 @@ describe('U9 OCO', () => {
     'node_oco_kisa',
     'node_oco_son_baslama',
     'node_oco_ufuk',
-    'node_oco_pencere_bekleniyor',
+    'node_oco_pencere_bekleniyor'
   ])('%s: Gerekçe adımına döner, doğrulama düşer', async (blocked) => {
     m.change.mockResolvedValue({ ok: false, blocked, message: 'Sunucu reddi.' });
     await gerekceAdimi(yanit({ ocoGerekli: true }));
@@ -1894,7 +1909,7 @@ describe('U9 OCO', () => {
     m.change.mockResolvedValue({
       ok: false,
       blocked: 'node_oco_son_baslama',
-      message: 'Son başlama saati geçti.',
+      message: 'Son başlama saati geçti.'
     });
     await gerekceAdimi(yanit({ ocoGerekli: true }));
     await ocoGir();
@@ -1917,7 +1932,7 @@ describe('U9 OCO', () => {
     m.ocoValidate.mockReturnValueOnce(
       new Promise((r) => {
         coz = r;
-      }),
+      })
     );
     fireEvent.change(screen.getByLabelText('OCO numarası'), { target: { value: OCO_NO } });
     fireEvent.click(btn('Doğrula'));
@@ -1931,7 +1946,7 @@ describe('U9 OCO', () => {
     m.ocoValidate.mockReturnValueOnce(
       new Promise((_, r) => {
         red = r;
-      }),
+      })
     );
     fireEvent.click(btn('Doğrula'));
     fireEvent.change(screen.getByLabelText('OCO numarası'), { target: { value: '100' } });
@@ -1945,13 +1960,13 @@ describe('U9 OCO', () => {
   it('doğrulama istisnası: geçit metni aynen, diğer hata gövdesi gösterilmez', async () => {
     await gerekceAdimi(yanit({ ocoGerekli: true }));
     m.ocoValidate.mockRejectedValueOnce(
-      Object.assign(new Error('Portal yeniden başlıyor.'), { gatewayUnavailable: true }),
+      Object.assign(new Error('Portal yeniden başlıyor.'), { gatewayUnavailable: true })
     );
     fireEvent.change(screen.getByLabelText('OCO numarası'), { target: { value: '1' } });
     fireEvent.click(btn('Doğrula'));
     expect(await screen.findByText('Portal yeniden başlıyor.')).toBeTruthy();
     m.ocoValidate.mockRejectedValueOnce(
-      Object.assign(new Error('Ayar eksik.'), { nginxRed: true }),
+      Object.assign(new Error('Ayar eksik.'), { nginxRed: true })
     );
     fireEvent.click(btn('Doğrula'));
     expect(await screen.findByText('Ayar eksik.')).toBeTruthy();
@@ -1977,18 +1992,18 @@ describe('U9 OCO', () => {
             pencereBekliyor: true,
             ocoNo: OCO_NO,
             ocoPencereBas: iso(60),
-            ocoPencereSon: iso(300),
+            ocoPencereSon: iso(300)
           }),
-          talep({ talepId: 2, externalTicketId: 'SR-556' }),
-        ],
-      }),
+          talep({ talepId: 2, externalTicketId: 'SR-556' })
+        ]
+      })
     );
     render(<NodePanel tenantKey="metaco_das_test" />);
     await screen.findByText('Indexer / Node bağlantıları');
     const satir = (no: string) => screen.getByText(new RegExp(no)).closest('tr') as HTMLElement;
     expect(within(satir('SR-555')).getByText('Onaylandı, pencere bekleniyor')).toBeTruthy();
     expect(
-      within(satir('SR-555')).getByText(new RegExp(`^OCO ${OCO_NO} · Pencere: `)),
+      within(satir('SR-555')).getByText(new RegExp(`^OCO ${OCO_NO} · Pencere: `))
     ).toBeTruthy();
     expect(within(satir('SR-556')).queryByText('Onaylandı, pencere bekleniyor')).toBeNull();
     expect(within(satir('SR-556')).queryByText(/^OCO /)).toBeNull();
@@ -2003,12 +2018,12 @@ describe('U9 OCO', () => {
         kapandiAt: iso(-1),
         ocoNo: OCO_NO,
         ocoPencereBas: iso(-60),
-        ocoPencereSon: iso(-1),
+        ocoPencereSon: iso(-1)
       }),
-      smart: null,
+      smart: null
     });
     render(
-      <NodeTakip tenantKey="metaco_das_test" talepId={42} onKapat={vi.fn()} aralikMs={1000} />,
+      <NodeTakip tenantKey="metaco_das_test" talepId={42} onKapat={vi.fn()} aralikMs={1000} />
     );
     expect(await screen.findByText(METIN.oco.zamanAsimi)).toBeTruthy();
     expect(screen.queryByText(/24 saat/)).toBeNull();
@@ -2028,17 +2043,17 @@ describe('U9 OCO', () => {
             windowStartIso: iso(60),
             windowEndIso: iso(300),
             sonBaslamaIso: son,
-            bekleyecek: true,
-          },
+            bekleyecek: true
+          }
         }}
         onKapat={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText(METIN.talepAcildiOco('SR-9', fmtDateTime(son)))).toBeTruthy();
     expect(screen.queryByText(/24 saat/)).toBeNull();
     unmount();
     render(
-      <NodeTakip tenantKey="metaco_das_test" talepId={7} yeniAcildi={acildi} onKapat={vi.fn()} />,
+      <NodeTakip tenantKey="metaco_das_test" talepId={7} yeniAcildi={acildi} onKapat={vi.fn()} />
     );
     expect(screen.getByText(/24 saat/)).toBeTruthy();
   });
@@ -2065,7 +2080,7 @@ describe('U9 OCO', () => {
         kapandiAt: null,
         ocoNo: OCO_NO,
         ocoPencereBas: iso(60),
-        ocoPencereSon: iso(300),
+        ocoPencereSon: iso(300)
       },
       smart: {
         status: 'PENDING',
@@ -2073,8 +2088,8 @@ describe('U9 OCO', () => {
         sonTarih: iso(270),
         hata: null,
         approvedAt: iso(-1),
-        pencereBekliyor: true,
-      },
+        pencereBekliyor: true
+      }
     });
     render(<NodeTakip tenantKey="metaco_das_test" talepId={7} onKapat={vi.fn()} aralikMs={1000} />);
     expect((await screen.findAllByText('Onaylandı, pencere bekleniyor')).length).toBeGreaterThan(0);
@@ -2092,7 +2107,7 @@ describe('U9 OCO', () => {
         rollback: [],
         yedek: [],
         hatalar: [],
-        smart: { status: 'TIMEOUT', onayGeldi },
+        smart: { status: 'TIMEOUT', onayGeldi }
       }) as NodeSonuc;
     expect(sonucMetni('ZAMAN_ASIMI', 'TIMEOUT', smart())).toMatch(/24 saat/);
     const yok = sonucMetni('ZAMAN_ASIMI', 'TIMEOUT', smart(), true);
@@ -2113,8 +2128,8 @@ describe('U9 OCO', () => {
         username: 'u',
         createdAt: iso(0),
         durum: 'BEKLIYOR',
-        pencereBekliyor: true,
-      }),
+        pencereBekliyor: true
+      })
     ).toMatch(/^Onaylandı, pencere bekleniyor: Smart #SR-1/);
     expect(METIN.talepAcildiOco('1', 'x')).not.toMatch(/24 saat/);
   });
@@ -2126,7 +2141,7 @@ describe('U9 OCO', () => {
       kaynak: 'opsx',
       durum: 'opsx',
       opsxFlowKey: 'F',
-      sifrelemeVar: true,
+      sifrelemeVar: true
     });
     m.smartAyar.mockResolvedValue(ayar(false));
     m.smartAyarKaydet.mockResolvedValue(ayar(false));
@@ -2154,7 +2169,7 @@ describe('U8 Smart Onayı penceresi', () => {
     durum: 'opsx',
     opsxFlowKey: 'FLOW_OPENSHIFT',
     sifrelemeVar: true,
-    ...ek,
+    ...ek
   });
   const ac = async (r = ayar(), onKaydedildi = vi.fn()) => {
     m.smartAyar.mockResolvedValue(r);
@@ -2170,7 +2185,7 @@ describe('U8 Smart Onayı penceresi', () => {
   async function sayfa(
     env: Record<string, unknown>,
     url = '/crypto-hub?t=metaco_das_test',
-    bekle: string | RegExp = 'Ortamı değiştir',
+    bekle: string | RegExp = 'Ortamı değiştir'
   ) {
     m.tenants.mockResolvedValue({
       ok: true,
@@ -2192,13 +2207,13 @@ describe('U8 Smart Onayı penceresi', () => {
                   open: true,
                   cluster: 'c',
                   namespace: 'n',
-                  ...env,
-                },
-              ],
-            },
-          ],
-        },
-      ],
+                  ...env
+                }
+              ]
+            }
+          ]
+        }
+      ]
     });
     m.actions.mockResolvedValue({ ok: true, actions: [] });
     m.overview.mockResolvedValue({ ok: true, components: [], versions: [] });
@@ -2206,7 +2221,7 @@ describe('U8 Smart Onayı penceresi', () => {
     render(
       <MemoryRouter initialEntries={[url]}>
         <CryptoHubPage />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     await screen.findByText(bekle);
   }
@@ -2228,11 +2243,11 @@ describe('U8 Smart Onayı penceresi', () => {
     await sayfa(
       { nodeOpen: true },
       '/crypto-hub?t=metaco_das_test&s=node',
-      'Indexer / Node bağlantıları',
+      'Indexer / Node bağlantıları'
     );
     const once = m.nodes.mock.calls.length;
     expect(
-      screen.queryByText(/test ortamında kapalı: node değişiklikleri onaysız başlar/),
+      screen.queryByText(/test ortamında kapalı: node değişiklikleri onaysız başlar/)
     ).toBeNull();
     m.smartAyar.mockResolvedValue(ayar());
     m.smartAyarKaydet.mockResolvedValue(ayar());
@@ -2242,7 +2257,7 @@ describe('U8 Smart Onayı penceresi', () => {
     fireEvent.click(btn('Kaydet'));
     await waitFor(() => expect(m.nodes.mock.calls.length).toBeGreaterThan(once));
     expect(
-      await screen.findByText(/test ortamında kapalı: node değişiklikleri onaysız başlar/),
+      await screen.findByText(/test ortamında kapalı: node değişiklikleri onaysız başlar/)
     ).toBeTruthy();
   });
 
@@ -2263,14 +2278,14 @@ describe('U8 Smart Onayı penceresi', () => {
   it('kaynak ve dört durum görünür; token ekrana gelmez', async () => {
     await ac();
     expect(
-      screen.getByText(/Şu an OpsX OpenShift ayarı kullanılıyor \(Flow Key: FLOW_OPENSHIFT\)/),
+      screen.getByText(/Şu an OpsX OpenShift ayarı kullanılıyor \(Flow Key: FLOW_OPENSHIFT\)/)
     ).toBeTruthy();
     cleanup();
     await ac(
       ayar(
         { kaynak: 'crypto', durum: 'kendi' },
-        { flowKey: 'F', metadataFields: 'A: b', integrationKeySet: true },
-      ),
+        { flowKey: 'F', metadataFields: 'A: b', integrationKeySet: true }
+      )
     );
     expect(screen.getByText('Durum: Crypto Hub kendi Smart ayarıyla çalışıyor.')).toBeTruthy();
     const t = screen.getByLabelText('Entegrasyon Anahtarı (opsiyonel)') as HTMLInputElement;
@@ -2290,7 +2305,7 @@ describe('U8 Smart Onayı penceresi', () => {
     m.smartAyarKaydet.mockResolvedValue(ayar({ durum: 'testte_kapali' }, { enabled: false }));
     const kaydedildi = await ac();
     expect(
-      screen.getByText("Yalnız test ortamlarında geçerli; production'da Smart zorunludur."),
+      screen.getByText("Yalnız test ortamlarında geçerli; production'da Smart zorunludur.")
     ).toBeTruthy();
     expect(btn('Kaydet').disabled).toBe(false);
     fireEvent.click(screen.getByLabelText('Smart onayı istensin'));
@@ -2299,8 +2314,8 @@ describe('U8 Smart Onayı penceresi', () => {
     expect(m.smartAyarKaydet).not.toHaveBeenCalled();
     fireEvent.click(
       screen.getByLabelText(
-        'Test ortamlarında node değişikliklerinin onaysız çalışacağını anlıyorum.',
-      ),
+        'Test ortamlarında node değişikliklerinin onaysız çalışacağını anlıyorum.'
+      )
     );
     const d = btn('Kaydet');
     expect(d.disabled).toBe(false);
@@ -2314,7 +2329,7 @@ describe('U8 Smart Onayı penceresi', () => {
       enabled: false,
       flowKey: '',
       metadataFields: '',
-      integrationKey: '',
+      integrationKey: ''
     });
     await waitFor(() => expect(kaydedildi).toHaveBeenCalledTimes(1));
   });
@@ -2341,8 +2356,8 @@ describe('U8 Smart Onayı penceresi', () => {
     fireEvent.click(screen.getByLabelText('Smart onayı istensin'));
     fireEvent.click(
       screen.getByLabelText(
-        'Test ortamlarında node değişikliklerinin onaysız çalışacağını anlıyorum.',
-      ),
+        'Test ortamlarında node değişikliklerinin onaysız çalışacağını anlıyorum.'
+      )
     );
     fireEvent.click(btn('Kaydet'));
     await waitFor(() => expect(m.smartAyar).toHaveBeenCalledTimes(2));
@@ -2355,12 +2370,10 @@ describe('U8 Smart Onayı penceresi', () => {
   it('token: anahtarsız sunucuda kapalı; kayıttan sonra alan temizlenir, yeniden gönderilmez', async () => {
     await ac(ayar({ sifrelemeVar: false }));
     expect(
-      (screen.getByLabelText('Entegrasyon Anahtarı (opsiyonel)') as HTMLInputElement).disabled,
+      (screen.getByLabelText('Entegrasyon Anahtarı (opsiyonel)') as HTMLInputElement).disabled
     ).toBe(true);
     expect(
-      screen.getByText(
-        'Değer şifreleme anahtarı tanımlı değil; entegrasyon anahtarı kaydedilemez.',
-      ),
+      screen.getByText('Değer şifreleme anahtarı tanımlı değil; entegrasyon anahtarı kaydedilemez.')
     ).toBeTruthy();
     cleanup();
     m.smartAyar.mockClear();
@@ -2384,14 +2397,14 @@ describe('U8 Smart Onayı penceresi', () => {
     await ac(
       ayar(
         { kaynak: 'crypto', durum: 'kendi' },
-        { flowKey: 'F', metadataFields: 'A: b', integrationKeySet: true },
-      ),
+        { flowKey: 'F', metadataFields: 'A: b', integrationKeySet: true }
+      )
     );
     expect(screen.queryByText(/Flow Key değişti/)).toBeNull();
     fireEvent.change(screen.getByLabelText('Smart Flow Key'), { target: { value: 'YENI' } });
     expect(screen.getByText(/Flow Key değişti: kayıtlı anahtar bu kayıtla silinir/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Entegrasyon Anahtarı (opsiyonel)'), {
-      target: { value: 'T' },
+      target: { value: 'T' }
     });
     expect(screen.queryByText(/Flow Key değişti/)).toBeNull();
   });
@@ -2400,18 +2413,18 @@ describe('U8 Smart Onayı penceresi', () => {
     await ac(
       ayar(
         { kaynak: 'crypto', durum: 'token_cozulemedi' },
-        { flowKey: 'F', metadataFields: 'A: b', integrationKeySet: true },
-      ),
+        { flowKey: 'F', metadataFields: 'A: b', integrationKeySet: true }
+      )
     );
     expect(
-      screen.getByText(/kayıtlı entegrasyon anahtarı çözülemedi — talep açılamaz/),
+      screen.getByText(/kayıtlı entegrasyon anahtarı çözülemedi — talep açılamaz/)
     ).toBeTruthy();
   });
 
   it('okunamayan ayar kaydedilemez; sunucu reddi görünür', async () => {
     m.smartAyar.mockResolvedValue({
       ok: false,
-      message: 'Crypto Hub Smart ayarı okunamadı, lütfen tekrar deneyin.',
+      message: 'Crypto Hub Smart ayarı okunamadı, lütfen tekrar deneyin.'
     });
     render(<CryptoHubSmartModal open onClose={vi.fn()} />);
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -2420,7 +2433,7 @@ describe('U8 Smart Onayı penceresi', () => {
     m.smartAyarKaydet.mockResolvedValue({
       ok: false,
       blocked: 'crypto_smart_yarim',
-      message: 'Flow Key ile metadata şablonu birlikte dolu',
+      message: 'Flow Key ile metadata şablonu birlikte dolu'
     });
     await ac();
     fireEvent.change(screen.getByLabelText('Smart Flow Key'), { target: { value: 'F' } });
@@ -2431,7 +2444,7 @@ describe('U8 Smart Onayı penceresi', () => {
   it('Alanları Getir + Otomatik Doldur ortak kodla; Önizle taslağı sunucuya gönderir', async () => {
     m.flowMeta.mockResolvedValue({
       ok: true,
-      fields: [{ ElementName: 'KONU', Type: 'text', Label: 'Konu' }],
+      fields: [{ ElementName: 'KONU', Type: 'text', Label: 'Konu' }]
     });
     m.smartAyarOnizle.mockResolvedValue({ ok: true, metadata: { KONU: 'metaco_das_test' } });
     await ac();
@@ -2452,7 +2465,7 @@ describe('U8 Smart Onayı penceresi', () => {
     const ALAN_BASLIK = 'ElementName (gönderilecek "key" budur)';
     m.flowMeta.mockResolvedValue({
       ok: true,
-      fields: [{ ElementName: 'KONU', Type: 'text', Label: 'Konu' }],
+      fields: [{ ElementName: 'KONU', Type: 'text', Label: 'Konu' }]
     });
     m.smartAyarOnizle.mockResolvedValue({ ok: true, metadata: { KONU: 'metaco_das_test' } });
     m.smartAyar.mockResolvedValue(ayar());

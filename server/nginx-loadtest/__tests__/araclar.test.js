@@ -32,8 +32,11 @@ const {
   SHA_K6,
   SHA_WRK,
   SHA_K6_ARSIV,
-  SHA_WRK_KAYNAK,
+  SHA_WRK_KAYNAK
 } = require('./arac-sahte-tablo.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const CIKTI_PAROLA = sahteSir('gizli');
 
 function sahte(rel, exports) {
   const p = Module._resolveFilename(path.join(__dirname, rel), module);
@@ -62,7 +65,7 @@ function sifirla(ek = {}) {
     awxHata: null,
     awxFn: null,
     aracGeriCekYarisi: false,
-    ...ek,
+    ...ek
   });
   for (const k of [
     'NGINX_LOADTEST_DERLEME_HOSTLARI',
@@ -70,7 +73,7 @@ function sifirla(ek = {}) {
     'NGINX_LOADTEST_K6_SURUM',
     'NGINX_LOADTEST_K6_ARSIV_SHA256',
     'NGINX_LOADTEST_WRK_KAYNAK_SHA256',
-    'NGINX_LOADTEST_DIR',
+    'NGINX_LOADTEST_DIR'
   ]) {
     delete process.env[k];
   }
@@ -84,12 +87,16 @@ sifirla();
 function kilitSorgusu(q, params) {
   const s = D.kilitler;
   if (/^IF NOT EXISTS \(SELECT 1 FROM nginx_loadtest_kilitleri/.test(q)) {
-    if (!s.has(params[0])) s.set(params[0], { id: s.size + 1, lock_key: params[0], held: 0 });
+    if (!s.has(params[0])) {
+      s.set(params[0], { id: s.size + 1, lock_key: params[0], held: 0 });
+    }
     return { rows: [], rowCount: 1 };
   }
   if (/^UPDATE nginx_loadtest_kilitleri SET held = 1/.test(q)) {
     const r = s.get(params[0]);
-    if (!r || r.held) return { rows: [], rowCount: 0 };
+    if (!r || r.held) {
+      return { rows: [], rowCount: 0 };
+    }
     Object.assign(r, {
       held: 1,
       holder: params[1],
@@ -97,25 +104,28 @@ function kilitSorgusu(q, params) {
       target_desc: params[3],
       awx_server_id: null,
       awx_job_id: null,
-      bag_turu: null,
+      bag_turu: null
     });
     return { rows: [], rowCount: 1 };
   }
-  if (/^SELECT TOP 1 lock_key/.test(q))
+  if (/^SELECT TOP 1 lock_key/.test(q)) {
     return { rows: s.has(params[0]) ? [{ ...s.get(params[0]) }] : [] };
+  }
   if (
     /^UPDATE nginx_loadtest_kilitleri SET held = 0,.* WHERE lock_key = \$1 AND lock_id = \$2/.test(
-      q,
+      q
     )
   ) {
     const r = s.get(params[0]);
-    if (!r || r.lock_id !== params[1] || !r.held) return { rows: [], rowCount: 0 };
+    if (!r || r.lock_id !== params[1] || !r.held) {
+      return { rows: [], rowCount: 0 };
+    }
     r.held = 0;
     return { rows: [], rowCount: 1 };
   }
   if (
     /^UPDATE nginx_loadtest_kilitleri SET held = 0,.* WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND held = 1$/.test(
-      q,
+      q
     )
   ) {
     let n = 0;
@@ -129,17 +139,18 @@ function kilitSorgusu(q, params) {
   }
   if (
     /^UPDATE nginx_loadtest_kilitleri SET awx_server_id = \$3, awx_job_id = \$4, bag_turu = \$5/.test(
-      q,
+      q
     )
   ) {
     const r = s.get(params[0]);
-    if (r && r.lock_id === params[1] && r.held)
+    if (r && r.lock_id === params[1] && r.held) {
       Object.assign(r, { awx_server_id: params[2], awx_job_id: params[3], bag_turu: params[4] });
+    }
     return { rows: [], rowCount: 1 };
   }
   if (
     /^UPDATE nginx_loadtest_kilitleri SET awx_server_id = NULL, awx_job_id = NULL, bag_turu = NULL/.test(
-      q,
+      q
     )
   ) {
     let n = 0;
@@ -159,36 +170,41 @@ sahte('../../db/index.cjs', {
     const q = String(sql).replace(/\s+/g, ' ').trim();
     D.sorgular.push({ q, params });
     const k = kilitSorgusu(q, params);
-    if (k) return k;
+    if (k) {
+      return k;
+    }
     const a = aracSorgusu(D, q, params);
-    if (a) return a;
+    if (a) {
+      return a;
+    }
     if (/^INSERT INTO ansible_job_history/.test(q)) {
       D.gecmis.push(params);
       return { rows: [], rowCount: 1 };
     }
-    if (/^SELECT 1 AS x FROM ansible_job_output/.test(q))
+    if (/^SELECT 1 AS x FROM ansible_job_output/.test(q)) {
       return {
-        rows: D.arsiv.filter((x) => x[0] === params[0] && x[1] === params[1]).map(() => ({ x: 1 })),
+        rows: D.arsiv.filter((x) => x[0] === params[0] && x[1] === params[1]).map(() => ({ x: 1 }))
       };
+    }
     if (/^INSERT INTO ansible_job_output/.test(q)) {
       D.arsiv.push(params);
       return { rows: [], rowCount: 1 };
     }
     throw new Error(`beklenmeyen Portal sorgusu: ${q}`);
-  },
+  }
 });
 sahte('../../auth/index.cjs', {
   requireAuth: (req, res, next) =>
-    req.session && req.session.user ? next() : res.status(401).json({ ok: false }),
+    req.session && req.session.user ? next() : res.status(401).json({ ok: false })
 });
 sahte('../../auth/visibility.cjs', {
   requireVisiblePrefix: () => (req, res, next) => next(),
-  requireVisible: () => (req, res, next) => next(),
+  requireVisible: () => (req, res, next) => next()
 });
 sahte('../../audit/index.cjs', { auditPortal: (req, eylem, o) => D.denetim.push({ eylem, ...o }) });
 sahte('../../ansible/playbook-registry.cjs', {
   getByKey: async () => D.registry,
-  getEffectiveTemplateId: (r) => r.awxTemplateId || null,
+  getEffectiveTemplateId: (r) => r.awxTemplateId || null
 });
 sahte('../../ansible/template-preflight.cjs', {
   BEKLENEN_PLAYBOOK: { nginx_loadtest_run: 'nginx_loadtest.yml' },
@@ -198,8 +214,8 @@ sahte('../../ansible/template-preflight.cjs', {
   promptKapaliHatasi: () =>
     Object.assign(new Error('prompt kapali'), {
       status: 409,
-      code: 'awx_prompt_on_launch_disabled',
-    }),
+      code: 'awx_prompt_on_launch_disabled'
+    })
 });
 sahte('../../ansible/runner.cjs', {
   redactSecrets: (s) => s,
@@ -207,19 +223,25 @@ sahte('../../ansible/runner.cjs', {
     id === 3 ? { id: 3, url: 'https://awx.test.local/', apiBase: '/api/v2' } : null,
   launchJobOnServer: async (...a) => {
     D.launch.push(a);
-    if (D.launchHata) throw D.launchHata;
+    if (D.launchHata) {
+      throw D.launchHata;
+    }
     return { jobId: D.sonrakiIs++, status: 'pending' };
   },
   getJobStatusOnServer: async (sid, jid) => {
-    if (D.awxFn) return D.awxFn(sid, jid);
-    if (D.awxHata) throw D.awxHata;
+    if (D.awxFn) {
+      return D.awxFn(sid, jid);
+    }
+    if (D.awxHata) {
+      throw D.awxHata;
+    }
     return { jobId: jid, ...D.awx };
   },
-  getJobOutputOnServer: async () => ({ output: 'PLAY [araclar]\npassword=gizli ok\n' }),
+  getJobOutputOnServer: async () => ({ output: `PLAY [araclar]\npassword=${CIKTI_PAROLA} ok\n` }),
   cancelJobOnServer: async (sid, jid) => {
     D.iptal.push([sid, jid]);
     return { canceled: true };
-  },
+  }
 });
 sahte('../../ansible/job-stdout-cache.cjs', { sil: () => {} });
 
@@ -248,7 +270,7 @@ function istek(method, url, { session = ADMIN, body } = {}) {
         return this;
       },
       setHeader() {},
-      getHeader() {},
+      getHeader() {}
     };
     const req = {
       method,
@@ -259,10 +281,10 @@ function istek(method, url, { session = ADMIN, body } = {}) {
       query: {},
       get path() {
         return yol;
-      },
+      }
     };
     router.handle(req, res, (err) =>
-      resolve({ statusCode: 'sonraki', body: { err: err && err.message } }),
+      resolve({ statusCode: 'sonraki', body: { err: err && err.message } })
     );
   });
 }
@@ -278,44 +300,44 @@ test('AR1 ortam: derleme listesi, vekil, k6 surumu, sabit ozetler', () => {
   assert.deepEqual(ar.derlemeHostlari({}), ['ORLABT02']);
   assert.deepEqual(
     ar.derlemeHostlari({ NGINX_LOADTEST_DERLEME_HOSTLARI: ' orngxt34; ORLABT02,ORNGXT34 ' }),
-    ['ORNGXT34', 'ORLABT02'],
+    ['ORNGXT34', 'ORLABT02']
   );
   assert.equal(
     ar.varsayilanDerlemeHost({ NGINX_LOADTEST_DERLEME_HOSTLARI: 'ORNGXT34 ORLABT02' }),
-    'ORNGXT34',
+    'ORNGXT34'
   );
   // Uretim, EDU, ortami bilinmeyen ad ve bicimsiz girdi atilir; hepsi atilirsa ORLABT02.
   assert.deepEqual(
     ar.derlemeHostlari({
-      NGINX_LOADTEST_DERLEME_HOSTLARI: 'ORNGXP01,ORNGXT51,ORXYZ01,x;y,ORNGWAQ02',
+      NGINX_LOADTEST_DERLEME_HOSTLARI: 'ORNGXP01,ORNGXT51,ORXYZ01,x;y,ORNGWAQ02'
     }),
-    ['ORNGWAQ02'],
+    ['ORNGWAQ02']
   );
   assert.deepEqual(ar.derlemeHostlari({ NGINX_LOADTEST_DERLEME_HOSTLARI: 'ORNGXP01 ORNGXT51' }), [
-    'ORLABT02',
+    'ORLABT02'
   ]);
   // Vekil.
   // Varsayilan adres YOK (kurum ayari, repoda tutulmaz): tanimsiz -> hata, arac hazirlama kapali.
   assert.deepEqual(ar.aracProxy({}), {
     proxy: null,
-    hata: 'NGINX_LOADTEST_ARAC_PROXY tanımlı değil',
+    hata: 'NGINX_LOADTEST_ARAC_PROXY tanımlı değil'
   });
   assert.deepEqual(ar.aracProxy({ NGINX_LOADTEST_ARAC_PROXY: '  ' }), {
     proxy: null,
-    hata: 'NGINX_LOADTEST_ARAC_PROXY tanımlı değil',
+    hata: 'NGINX_LOADTEST_ARAC_PROXY tanımlı değil'
   });
   assert.deepEqual(ar.aracProxy({ NGINX_LOADTEST_ARAC_PROXY: 'yok' }), { proxy: '', hata: null });
   assert.deepEqual(ar.aracProxy({ NGINX_LOADTEST_ARAC_PROXY: 'YOK' }), { proxy: '', hata: null });
   assert.deepEqual(ar.aracProxy({ NGINX_LOADTEST_ARAC_PROXY: 'HTTP://X:80' }), {
     proxy: 'http://x:80',
-    hata: null,
+    hata: null
   });
   assert.deepEqual(ar.aracProxy({ NGINX_LOADTEST_ARAC_PROXY: 'http://px.kurum.local:3128' }), {
     proxy: 'http://px.kurum.local:3128',
-    hata: null,
+    hata: null
   });
   for (const kotu of [
-    'http://u:p@x:80',
+    `http://u:${sahteSir()}@x:80`,
     'http://u@x:80',
     'https://x:80',
     'http://x:80/y',
@@ -323,19 +345,20 @@ test('AR1 ortam: derleme listesi, vekil, k6 surumu, sabit ozetler', () => {
     'x:80',
     'http://x :80',
     'http://-x:80',
-    'http://x:123456',
+    'http://x:123456'
   ]) {
     assert.deepEqual(
       ar.aracProxy({ NGINX_LOADTEST_ARAC_PROXY: kotu }),
       { proxy: null, hata: 'NGINX_LOADTEST_ARAC_PROXY geçersiz' },
-      kotu,
+      kotu
     );
   }
   // k6 surumu: v0.45..v0.59; 1.x ve bicimsiz -> varsayilan.
   assert.equal(ar.k6Surum({}), 'v0.49.0');
   assert.equal(ar.k6Surum({ NGINX_LOADTEST_K6_SURUM: 'v0.52.1' }), 'v0.52.1');
-  for (const kotu of ['v1.0.0', 'v0.44.0', '0.49.0', 'v0.49', 'v0.60.0', 'v0.49.0-rc1'])
+  for (const kotu of ['v1.0.0', 'v0.44.0', '0.49.0', 'v0.49', 'v0.60.0', 'v0.49.0-rc1']) {
     assert.equal(ar.k6Surum({ NGINX_LOADTEST_K6_SURUM: kotu }), 'v0.49.0', kotu);
+  }
   // Sabit ozet env'leri: buyuk harf kucultulur, bozuk yok sayilir.
   assert.equal(ar.sabitOzetEnv({ X: 'AB'.repeat(32) }, 'X'), 'ab'.repeat(32));
   assert.equal(ar.sabitOzetEnv({ X: 'a'.repeat(63) }, 'X'), null);
@@ -346,31 +369,31 @@ test('AR1 ortam: derleme listesi, vekil, k6 surumu, sabit ozetler', () => {
   assert.deepEqual(ar.sabitOzetler({ [K]: ` ${'A'.repeat(64)} `, [W]: 'b'.repeat(64) }), {
     k6Arsiv: 'a'.repeat(64),
     wrkKaynak: 'b'.repeat(64),
-    eksikler: [],
+    eksikler: []
   });
   assert.deepEqual(ar.sabitOzetler({}), {
     k6Arsiv: '',
     wrkKaynak: '',
-    eksikler: [`${K} tanımlı değil`, `${W} tanımlı değil`],
+    eksikler: [`${K} tanımlı değil`, `${W} tanımlı değil`]
   });
   for (const kotu of [
     'a'.repeat(65),
     'g'.repeat(64),
     `${'a'.repeat(32)} ${'a'.repeat(31)}`,
-    `sha256:${'a'.repeat(64)}`,
+    `sha256:${'a'.repeat(64)}`
   ]) {
     assert.deepEqual(
       ar.sabitOzetler({ [K]: 'a'.repeat(64), [W]: kotu }).eksikler,
       [`${W} 64 hex değil`],
-      kotu,
+      kotu
     );
   }
   assert.deepEqual(ar.sabitOzetler({ [K]: '  ', [W]: 'b'.repeat(64) }).eksikler, [
-    `${K} tanımlı değil`,
+    `${K} tanımlı değil`
   ]);
   assert.match(
     ar.ozetSabitYokMesaji([`${K} tanımlı değil`]),
-    /^Yük aracı arşiv özetleri sabitlenmemiş \(NGINX_LOADTEST_K6_ARSIV_SHA256 tanımlı değil\): .*“Arşiv özetlerini sabitleme”/,
+    /^Yük aracı arşiv özetleri sabitlenmemiş \(NGINX_LOADTEST_K6_ARSIV_SHA256 tanımlı değil\): .*“Arşiv özetlerini sabitleme”/
   );
   assert.equal(ar.WRK_SURUM, '4.2.0');
   assert.equal(ar.WRK_SURUM, dg.WRK_SURUM);
@@ -389,8 +412,8 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
       'yuk_wrk_kaynak_sha256',
       'yuk_proxy',
       'yuk_cikti_kok',
-      'yuk_son_epoch',
-    ],
+      'yuk_son_epoch'
+    ]
   );
   const bosOzetli = ar.aracEkstraDegiskenler({
     aracId: 7,
@@ -398,13 +421,13 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
     k6Surum: 'v0.49.0',
     proxy: '',
     kok: '/sw/BMW_PORTAL/nginx_loadtest',
-    simdiSn: SIMDI,
+    simdiSn: SIMDI
   });
   assert.deepEqual([bosOzetli.yuk_k6_arsiv_sha256, bosOzetli.yuk_wrk_kaynak_sha256], ['', '']);
   // D1: bos arsiv ozeti (ilk-kullanimda-guven) son kapidan GECMEZ.
   assert.deepEqual(ar.aracEkstraDegiskenleriDenetle(bosOzetli, { simdiSn: SIMDI }), [
     'yuk_k6_arsiv_sha256',
-    'yuk_wrk_kaynak_sha256',
+    'yuk_wrk_kaynak_sha256'
   ]);
   const ev = ar.aracEkstraDegiskenler({
     aracId: 7,
@@ -414,10 +437,12 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
     wrkKaynakSha256: SHA_WRK_KAYNAK,
     proxy: 'http://px.kurum.local:3128',
     kok: '/sw/BMW_PORTAL/nginx_loadtest',
-    simdiSn: SIMDI,
+    simdiSn: SIMDI
   });
   assert.deepEqual(Object.keys(ev), [...ar.ARAC_EKSTRA_ANAHTARLAR]);
-  for (const [k, v] of Object.entries(ev)) assert.equal(typeof v, 'string', k);
+  for (const [k, v] of Object.entries(ev)) {
+    assert.equal(typeof v, 'string', k);
+  }
   assert.deepEqual(ev, {
     yuk_islem: 'araclar',
     yuk_run_id: '7',
@@ -428,7 +453,7 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
     yuk_wrk_kaynak_sha256: SHA_WRK_KAYNAK,
     yuk_proxy: 'http://px.kurum.local:3128',
     yuk_cikti_kok: '/sw/BMW_PORTAL/nginx_loadtest',
-    yuk_son_epoch: String(SIMDI + 900),
+    yuk_son_epoch: String(SIMDI + 900)
   });
   const den = (ek) => ar.aracEkstraDegiskenleriDenetle({ ...ev, ...ek }, { simdiSn: SIMDI });
   assert.deepEqual(den({}), []);
@@ -437,7 +462,7 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
     { yuk_proxy: '' },
     { yuk_k6_arsiv_sha256: 'a'.repeat(64), yuk_wrk_kaynak_sha256: 'b'.repeat(64) },
     { yuk_cikti_kok: '/sw/BMW_PORTAL_DEV/nginx_loadtest' },
-    { yuk_k6_surum: 'v0.59.12' },
+    { yuk_k6_surum: 'v0.59.12' }
   ]) {
     assert.deepEqual(den(ek), [], JSON.stringify(ek));
   }
@@ -460,7 +485,7 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
     [{ yuk_k6_arsiv_sha256: '' }, 'yuk_k6_arsiv_sha256'],
     [{ yuk_wrk_kaynak_sha256: 'a'.repeat(63) }, 'yuk_wrk_kaynak_sha256'],
     [{ yuk_wrk_kaynak_sha256: '' }, 'yuk_wrk_kaynak_sha256'],
-    [{ yuk_proxy: 'http://u:p@h:80' }, 'yuk_proxy'],
+    [{ yuk_proxy: `http://u:${sahteSir()}@h:80` }, 'yuk_proxy'],
     [{ yuk_proxy: 'https://h:80' }, 'yuk_proxy'],
     [{ yuk_proxy: 'http://h' }, 'yuk_proxy'],
     [{ yuk_proxy: 'http://h:80/x' }, 'yuk_proxy'],
@@ -472,12 +497,13 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
     [{ yuk_son_epoch: String(SIMDI - 1) }, 'yuk_son_epoch'],
     [{ yuk_son_epoch: String(SIMDI + 1801) }, 'yuk_son_epoch'],
     [{ http_proxy: 'http://h:80' }, 'http_proxy'],
-    [{ limit: 'ORLABT02' }, 'limit'],
-  ])
+    [{ limit: 'ORLABT02' }, 'limit']
+  ]) {
     assert.ok(
       den(ek).includes(anahtar),
-      `${JSON.stringify(ek)} -> ${anahtar}: ${JSON.stringify(den(ek))}`,
+      `${JSON.stringify(ek)} -> ${anahtar}: ${JSON.stringify(den(ek))}`
     );
+  }
   const eksik = { ...ev };
   delete eksik.yuk_proxy;
   assert.deepEqual(ar.aracEkstraDegiskenleriDenetle(eksik, { simdiSn: SIMDI }), ['yuk_proxy']);
@@ -494,7 +520,7 @@ test(
     r = await istek('POST', '/araclar', { body: { derlemeHost: 'GB LAB' } });
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.message],
-      [400, 'gecersiz_istek', 'Geçersiz derleme makinesi adı.'],
+      [400, 'gecersiz_istek', 'Geçersiz derleme makinesi adı.']
     );
     r = await istek('POST', '/araclar', { body: { derlemeHost: 'orngxt34' } });
     assert.deepEqual(
@@ -502,26 +528,27 @@ test(
       [
         409,
         'derleme_host_izinsiz',
-        'ORNGXT34 derleme makinesi izin listesinde değil (NGINX_LOADTEST_DERLEME_HOSTLARI).',
-      ],
+        'ORNGXT34 derleme makinesi izin listesinde değil (NGINX_LOADTEST_DERLEME_HOSTLARI).'
+      ]
     );
-    process.env.NGINX_LOADTEST_ARAC_PROXY = 'http://u:p@px:80';
+    const vekilParola = sahteSir();
+    process.env.NGINX_LOADTEST_ARAC_PROXY = `http://u:${vekilParola}@px:80`;
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.message],
       [
         409,
         'arac_proxy_gecersiz',
-        'NGINX_LOADTEST_ARAC_PROXY geçersiz (yalnız http://<ad>:<port>, kimlik bilgisi yok); araçlar hazırlanamaz.',
-      ],
+        'NGINX_LOADTEST_ARAC_PROXY geçersiz (yalnız http://<ad>:<port>, kimlik bilgisi yok); araçlar hazırlanamaz.'
+      ]
     );
-    assert.ok(!JSON.stringify(r.body).includes('u:p@'), 'vekil kimligi yanita sizdi');
+    assert.ok(!JSON.stringify(r.body).includes(vekilParola), 'vekil kimligi yanita sizdi');
     delete process.env.NGINX_LOADTEST_ARAC_PROXY;
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code],
       [409, 'arac_proxy_tanimsiz'],
-      'tanimsiz vekil sessizce dogrudan baglantiya dustu',
+      'tanimsiz vekil sessizce dogrudan baglantiya dustu'
     );
     process.env.NGINX_LOADTEST_ARAC_PROXY = 'http://px.kurum.local:3128';
     assert.deepEqual([D.launch.length, D.kilitler.size, D.araclar.length], [0, 0, 0]);
@@ -531,8 +558,8 @@ test(
         (x) =>
           x.eylem === 'nginx_loadtest_araclar_hazirla' &&
           x.result === 'fail' &&
-          x.targetHost === 'ORNGXT34',
-      ),
+          x.targetHost === 'ORNGXT34'
+      )
     );
     // D1: sabit ozetlerden biri eksik / gecersiz -> 409 arac_ozet_sabit_yok; DB, kilit, satir, AWX YOK (onceki
     // DONE setin ozeti DEVRALINMAZ). Ret denetime yazilir.
@@ -540,18 +567,18 @@ test(
       [
         'ikisi yok',
         () => ozetEnvKur({ k6: null, wrk: null }),
-        'NGINX_LOADTEST_K6_ARSIV_SHA256 tanımlı değil, NGINX_LOADTEST_WRK_KAYNAK_SHA256 tanımlı değil',
+        'NGINX_LOADTEST_K6_ARSIV_SHA256 tanımlı değil, NGINX_LOADTEST_WRK_KAYNAK_SHA256 tanımlı değil'
       ],
       [
         'wrk yok (onceki set var)',
         () => ozetEnvKur({ wrk: null }),
-        'NGINX_LOADTEST_WRK_KAYNAK_SHA256 tanımlı değil',
+        'NGINX_LOADTEST_WRK_KAYNAK_SHA256 tanımlı değil'
       ],
       [
         'k6 gecersiz',
         () => ozetEnvKur({ k6: 'z'.repeat(64) }),
-        'NGINX_LOADTEST_K6_ARSIV_SHA256 64 hex değil',
-      ],
+        'NGINX_LOADTEST_K6_ARSIV_SHA256 64 hex değil'
+      ]
     ]) {
       sifirla({ araclar: [aracSatiri()] });
       kur();
@@ -560,21 +587,21 @@ test(
       assert.equal(
         r.body.message,
         `Araçlar hazırlanamaz: ${ar.ozetSabitYokMesaji(eksik.split(', '))}`,
-        ad,
+        ad
       );
       assert.deepEqual(
         [D.launch.length, D.kilitler.size, D.araclar.length, D.aracSorgular.length],
         [0, 0, 1, 0],
-        ad,
+        ad
       );
       assert.ok(
         D.denetim.some(
           (x) =>
             x.eylem === 'nginx_loadtest_araclar_hazirla' &&
             x.result === 'fail' &&
-            JSON.parse(x.detail).code === 'arac_ozet_sabit_yok',
+            JSON.parse(x.detail).code === 'arac_ozet_sabit_yok'
         ),
-        ad,
+        ad
       );
     }
 
@@ -586,9 +613,9 @@ test(
           id: 6,
           istenen_k6_arsiv_sha256: '9'.repeat(64),
           k6_arsiv_sha256: '9'.repeat(64),
-          wrk_kaynak_sha256: '8'.repeat(64),
-        }),
-      ],
+          wrk_kaynak_sha256: '8'.repeat(64)
+        })
+      ]
     });
     r = await istek('POST', '/araclar', { body: {} });
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
@@ -605,7 +632,7 @@ test(
         s.sw_dizin,
         s.awx_server_id,
         s.awx_job_id,
-        s.created_by,
+        s.created_by
       ],
       [
         'RUNNING',
@@ -617,8 +644,8 @@ test(
         '/sw/BMW_PORTAL/nginx_loadtest/araclar/7',
         3,
         950,
-        'onur',
-      ],
+        'onur'
+      ]
     );
     assert.deepEqual(tutulan(), ['A|araclar', 'L|ORLABT02']);
     for (const k of ['A|araclar', 'L|ORLABT02']) {
@@ -626,7 +653,7 @@ test(
       assert.deepEqual(
         [kl.awx_server_id, kl.awx_job_id, kl.bag_turu, kl.target_desc],
         [3, 950, 'araclar', 'araç hazırlama ORLABT02'],
-        k,
+        k
       );
     }
     const [sid, tid, ev, limit] = D.launch[0];
@@ -640,7 +667,7 @@ test(
         ev.yuk_k6_arsiv_sha256,
         ev.yuk_wrk_kaynak_sha256,
         ev.yuk_proxy,
-        ev.yuk_cikti_kok,
+        ev.yuk_cikti_kok
       ],
       [
         'araclar',
@@ -649,8 +676,8 @@ test(
         SHA_K6_ARSIV,
         SHA_WRK_KAYNAK,
         'http://px.kurum.local:3128',
-        '/sw/BMW_PORTAL/nginx_loadtest',
-      ],
+        '/sw/BMW_PORTAL/nginx_loadtest'
+      ]
     );
     assert.deepEqual(ar.aracEkstraDegiskenleriDenetle(ev), []);
     const d = D.denetim.find((x) => x.eylem === 'nginx_loadtest_araclar_hazirla' && !x.result);
@@ -665,7 +692,7 @@ test(
       wrkKaynakSha256: SHA_WRK_KAYNAK,
       jobId: 950,
       awxServerId: 3,
-      templateId: 44,
+      templateId: 44
     });
     assert.match(D.gecmis[0][3], /^Nginx Yük Testi: araç hazırlama A7 ORLABT02$/);
     // Ikinci istek A|araclar'da durur (baska derleme makinesi de olsa; bagli is suruyor).
@@ -675,7 +702,7 @@ test(
     assert.deepEqual([r.statusCode, r.body.code, r.body.kilit], [409, 'kilit_dolu', 'A|araclar']);
     assert.equal(
       r.body.message,
-      'Başka bir araç hazırlama işi sürüyor (onur: araç hazırlama ORLABT02, AWX iş #950). İş bitince kilit kendiliğinden bırakılır.',
+      'Başka bir araç hazırlama işi sürüyor (onur: araç hazırlama ORLABT02, AWX iş #950). İş bitince kilit kendiliğinden bırakılır.'
     );
     // Derleme makinesi bir yuk makinesiyse L| kilidi o makinedeki yuk isini bekletir.
     sifirla();
@@ -686,7 +713,7 @@ test(
       held: 1,
       holder: 'ali',
       lock_id: 'baska',
-      target_desc: 'yük testi ORNGXT33 <- ORNGXT34',
+      target_desc: 'yük testi ORNGXT33 <- ORNGXT34'
     });
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual([r.statusCode, r.body.code, r.body.kilit], [409, 'kilit_dolu', 'L|ORNGXT34']);
@@ -701,15 +728,15 @@ test(
     const s2 = D.araclar.find((x) => x.id === r.body.aracId);
     assert.deepEqual(
       [s2.istenen_k6_arsiv_sha256, s2.istenen_wrk_kaynak_sha256],
-      ['aa'.repeat(32), 'bb'.repeat(32)],
+      ['aa'.repeat(32), 'bb'.repeat(32)]
     );
     assert.deepEqual(
       [
         D.launch[0][2].yuk_k6_arsiv_sha256,
         D.launch[0][2].yuk_wrk_kaynak_sha256,
-        D.launch[0][2].yuk_proxy,
+        D.launch[0][2].yuk_proxy
       ],
-      ['aa'.repeat(32), 'bb'.repeat(32), ''],
+      ['aa'.repeat(32), 'bb'.repeat(32), '']
     );
     // AWX kesin red (4xx): kilit birakilir, satir FAILED.
     sifirla();
@@ -732,11 +759,11 @@ test(
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.message],
-      [409, 'sinir_asildi', 'Gönderilecek değişkenler son denetimi geçemedi: yuk_cikti_kok.'],
+      [409, 'sinir_asildi', 'Gönderilecek değişkenler son denetimi geçemedi: yuk_cikti_kok.']
     );
     assert.deepEqual(
       [tutulan(), D.launch.length, D.araclar[0].durum, D.araclar[0].hata],
-      [[], 0, 'FAILED', 'son kapı: yuk_cikti_kok'],
+      [[], 0, 'FAILED', 'son kapı: yuk_cikti_kok']
     );
     // Satir yazilamadi: kilit birakilir, 424.
     sifirla();
@@ -744,16 +771,16 @@ test(
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code, tutulan(), D.launch.length],
-      [424, 'db_okunamadi', [], 0],
+      [424, 'db_okunamadi', [], 0]
     );
     // Sablon yoksa ne kilit ne satir.
     sifirla({ registry: null });
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code, D.kilitler.size, D.araclar.length],
-      [409, 'sablon_yok', 0, 0],
+      [409, 'sablon_yok', 0, 0]
     );
-  },
+  }
 );
 
 // Sonuclandirma: calisan satir + set_stats.
@@ -780,7 +807,7 @@ function calisanSatir(ek = {}) {
     sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/7',
     created_at: new Date(),
     calisma_yas_sn: 300,
-    ...ek,
+    ...ek
   };
 }
 function aracStats(ek = {}, aek = {}) {
@@ -816,13 +843,13 @@ function aracStats(ek = {}, aek = {}) {
       wrk_luajit: 'LuaJIT 2.1.0-beta3',
       wrk_kutuphaneler: 'linux-vdso.so.1,libm.so.6,libc.so.6',
       sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/7',
-      ...aek,
+      ...aek
     },
-    ...ek,
+    ...ek
   };
 }
 function kilitBagla(jid = 960) {
-  for (const k of ['A|araclar', 'L|ORLABT02'])
+  for (const k of ['A|araclar', 'L|ORLABT02']) {
     D.kilitler.set(k, {
       id: D.kilitler.size + 1,
       lock_key: k,
@@ -830,8 +857,9 @@ function kilitBagla(jid = 960) {
       lock_id: 'arac-7',
       awx_server_id: 3,
       awx_job_id: jid,
-      bag_turu: 'araclar',
+      bag_turu: 'araclar'
     });
+  }
 }
 
 test(
@@ -859,18 +887,18 @@ test(
         s.derleme_rhel,
         s.derleme_glibc,
         s.wrk_glibc_gerekli,
-        s.hata,
+        s.hata
       ],
-      ['DONE', SHA_K6, SHA_WRK, SHA_K6_ARSIV, SHA_WRK_KAYNAK, '9', '2.34', '2.34', null],
+      ['DONE', SHA_K6, SHA_WRK, SHA_K6_ARSIV, SHA_WRK_KAYNAK, '9', '2.34', '2.34', null]
     );
     assert.ok(
       !D.sorgular.some((x) => /kaynak_onay/.test(x.q)),
-      'DONE yazimi kaynak_onay e dokundu',
+      'DONE yazimi kaynak_onay e dokundu'
     );
     assert.equal(JSON.parse(s.sonuc).araclar.wrk_openssl, 'OpenSSL 1.1.1i  8 Dec 2020');
     assert.deepEqual(tutulan(), [], 'basarili isin kilitleri birakilmadi');
     assert.equal(D.arsiv.length, 1);
-    assert.doesNotMatch(D.arsiv[0][2], /gizli/, 'arsiv maskelenmedi');
+    assert.ok(!D.arsiv[0][2].includes(CIKTI_PAROLA), 'arsiv maskelenmedi');
     // PU3: AWX successful ama playbook durum HATA (araclar bolumu tam ve gecerli): FAILED, sha kolonlari NULL.
     ({ s } = await sonuc(
       {},
@@ -878,18 +906,18 @@ test(
         artifacts: {
           nginx_loadtest_result: aracStats({
             durum: 'HATA',
-            hata: 'rescue: /sw geri okumasi yarim',
-          }),
-        },
-      },
+            hata: 'rescue: /sw geri okumasi yarim'
+          })
+        }
+      }
     ));
     assert.deepEqual(
       [s.durum, s.hata, s.k6_sha256, s.wrk_sha256],
-      ['FAILED', 'rescue: /sw geri okumasi yarim', null, null],
+      ['FAILED', 'rescue: /sw geri okumasi yarim', null, null]
     );
     assert.ok(
       ar.aracGecerli(aracStats().araclar, calisanSatir()).ok,
-      'PU3 vakasinin araclar bolumu gecerli olmali',
+      'PU3 vakasinin araclar bolumu gecerli olmali'
     );
     // D1: sabit ozetsiz baslatilmis eski is (istenen NULL) DONE olmaz.
     for (const ek of [{ istenen_wrk_kaynak_sha256: null }, { istenen_k6_arsiv_sha256: null }]) {
@@ -897,7 +925,7 @@ test(
       assert.deepEqual(
         [s.durum, s.hata, s.k6_sha256],
         ['FAILED', 'iş sabit arşiv özetleri olmadan başlatılmış', null],
-        JSON.stringify(ek),
+        JSON.stringify(ek)
       );
     }
     // Gecersiz araclar bolumu -> FAILED + Turkce neden; sha kolonlari NULL kalir.
@@ -906,38 +934,38 @@ test(
         'sw dizini farkli',
         {},
         { sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/8' },
-        '/sw dizini beklenenden farklı',
+        '/sw dizini beklenenden farklı'
       ],
       ['sw dizini yok', {}, { sw_dizin: null }, '/sw dizini beklenenden farklı'],
       [
         'sabit wrk kaynagi farkli',
         { istenen_wrk_kaynak_sha256: '1'.repeat(64) },
         {},
-        'wrk kaynak özeti sabit değerden farklı',
+        'wrk kaynak özeti sabit değerden farklı'
       ],
       [
         'sabit k6 arsivi farkli',
         { istenen_k6_arsiv_sha256: '2'.repeat(64) },
         {},
-        'k6 arşiv özeti sabit değerden farklı',
+        'k6 arşiv özeti sabit değerden farklı'
       ],
       [
         'k6 surum satiri',
         {},
         { k6_surum_satiri: 'k6 v0.50.0 (go1.21.6, linux/amd64)' },
-        'sürüm satırı beklenenle uyuşmuyor',
+        'sürüm satırı beklenenle uyuşmuyor'
       ],
       [
         'k6 surum satiri bitisik',
         {},
         { k6_surum_satiri: 'k6 v0.49.01' },
-        'sürüm satırı beklenenle uyuşmuyor',
+        'sürüm satırı beklenenle uyuşmuyor'
       ],
       [
         'wrk surum satiri',
         {},
         { wrk_surum_satiri: 'wrk  [epoll] Copyright (C) 2012 Will Glozer' },
-        'sürüm satırı beklenenle uyuşmuyor',
+        'sürüm satırı beklenenle uyuşmuyor'
       ],
       ['sha bozuk', {}, { wrk_sha256: 'X'.repeat(64) }, 'sha256 değerleri geçersiz'],
       ['arsiv sha yok', {}, { k6_arsiv_sha256: null }, 'sha256 değerleri geçersiz'],
@@ -946,19 +974,19 @@ test(
         'baska derleme makinesi',
         {},
         { derleme_host: 'ORNGXT34' },
-        'araç sonucu eksik ya da bu işe ait değil',
-      ],
+        'araç sonucu eksik ya da bu işe ait değil'
+      ]
     ]) {
       ({ s } = await sonuc(satirEk, { artifacts: { nginx_loadtest_result: aracStats({}, aek) } }));
       assert.deepEqual(
         [s.durum, s.hata, s.k6_sha256, s.wrk_sha256],
         ['FAILED', neden, null, null],
-        ad,
+        ad
       );
     }
     ({ s } = await sonuc(
       {},
-      { artifacts: { nginx_loadtest_result: { ...aracStats(), araclar: null } } },
+      { artifacts: { nginx_loadtest_result: { ...aracStats(), araclar: null } } }
     ));
     assert.deepEqual([s.durum, s.hata], ['FAILED', 'araç sonucu eksik ya da bu işe ait değil']);
     // Playbook FAIL: hata metni playbook'tan; basarisiz isin kilitleri birakilir.
@@ -970,17 +998,17 @@ test(
           nginx_loadtest_result: aracStats({
             durum: 'FAIL',
             hata: 'derleme makinesi ORLABT02: indirme basarisiz (k6 arsivi): Request failed: <urlopen error Tunnel connection failed: 407>',
-            araclar: null,
-          }),
-        },
-      },
+            araclar: null
+          })
+        }
+      }
     ));
     assert.deepEqual(
       [s.durum, s.hata],
       [
         'FAILED',
-        'derleme makinesi ORLABT02: indirme basarisiz (k6 arsivi): Request failed: <urlopen error Tunnel connection failed: 407>',
-      ],
+        'derleme makinesi ORLABT02: indirme basarisiz (k6 arsivi): Request failed: <urlopen error Tunnel connection failed: 407>'
+      ]
     );
     assert.deepEqual(tutulan(), []);
     // Eski playbook (araclar kipi yok): 1. assert yuk_islem'i reddeder -> ek not.
@@ -994,10 +1022,10 @@ test(
             run_id: '7',
             islem: 'araclar',
             durum: 'FAIL',
-            hata: 'girdi reddedildi, hicbir sey yapilmadi: yuk_islem on_kontrol|kosu|durdur, yuk_run_id rakam, ...; hicbir sey yapilmadi.',
-          },
-        },
-      },
+            hata: 'girdi reddedildi, hicbir sey yapilmadi: yuk_islem on_kontrol|kosu|durdur, yuk_run_id rakam, ...; hicbir sey yapilmadi.'
+          }
+        }
+      }
     ));
     assert.equal(s.durum, 'FAILED');
     assert.ok(s.hata.endsWith(' (Ansible deposu güncel değil: araclar kipi yok)'), s.hata);
@@ -1010,40 +1038,40 @@ test(
         '.',
       // Playbook fail_msg metinleri birebir (asagidaki ayna denetimi kaymayi yakalar).
       "derleme makinesi ORLABT02: k6 checksums dosyasinda k6-v0.49.0-linux-amd64.tar.gz icin tek satir yok ya da Portal'in sabit arsiv ozetiyle (NGINX_LOADTEST_K6_ARSIV_SHA256) farkli; hicbir sey indirilmedi ya da derlenmedi",
-      'derleme makinesi ORLABT02: arsiv ozeti sabit degerden farkli (k6 aaaaaaaaaaaa... / beklenen bbbbbbbbbbbb..., wrk cccccccccccc... / beklenen dddddddddddd...); hicbir sey acilmadi, derlenmedi ya da calistirilmadi',
+      'derleme makinesi ORLABT02: arsiv ozeti sabit degerden farkli (k6 aaaaaaaaaaaa... / beklenen bbbbbbbbbbbb..., wrk cccccccccccc... / beklenen dddddddddddd...); hicbir sey acilmadi, derlenmedi ya da calistirilmadi'
     ]) {
       ({ s } = await sonuc(
         {},
         {
           status: 'failed',
           artifacts: {
-            nginx_loadtest_result: aracStats({ durum: 'FAIL', hata: hm, araclar: null }),
-          },
-        },
+            nginx_loadtest_result: aracStats({ durum: 'FAIL', hata: hm, araclar: null })
+          }
+        }
       ));
       assert.deepEqual([s.durum, s.hata], ['FAILED', `${hm}${ar.OZET_FARKLI_NOTU}`]);
     }
     assert.match(
       ar.OZET_FARKLI_NOTU,
-      /NGINX_LOADTEST_K6_ARSIV_SHA256 \/ NGINX_LOADTEST_WRK_KAYNAK_SHA256/,
+      /NGINX_LOADTEST_K6_ARSIV_SHA256 \/ NGINX_LOADTEST_WRK_KAYNAK_SHA256/
     );
     // Ayna playbook'taki iki "ozet farkli" fail_msg'i hala bu metinlerle duruyor mu (metin kayarsa not sessizce kaybolur).
     const yml = require('node:fs').readFileSync(
       require('node:path').join(
         __dirname,
-        '../../ansible/playbooks/bmw_portal/nginx_loadtest/nginx_loadtest.yml',
+        '../../ansible/playbooks/bmw_portal/nginx_loadtest/nginx_loadtest.yml'
       ),
-      'utf8',
+      'utf8'
     );
     assert.ok(
       yml.includes(
-        "Portal'in sabit arsiv ozetiyle (NGINX_LOADTEST_K6_ARSIV_SHA256) farkli; hicbir sey indirilmedi ya da derlenmedi",
+        "Portal'in sabit arsiv ozetiyle (NGINX_LOADTEST_K6_ARSIV_SHA256) farkli; hicbir sey indirilmedi ya da derlenmedi"
       ),
-      'k6 checksums fail_msg degisti',
+      'k6 checksums fail_msg degisti'
     );
     assert.ok(
       yml.includes('fail_msg: "arsiv ozeti sabit degerden farkli (k6 '),
-      'arsiv yeniden denetim fail_msg degisti',
+      'arsiv yeniden denetim fail_msg degisti'
     );
     // Uzun hata: not kesilmez, toplam <= 1000.
     ({ s } = await sonuc(
@@ -1054,35 +1082,35 @@ test(
           nginx_loadtest_result: aracStats({
             durum: 'FAIL',
             hata: `indirme basarisiz (k6 arsivi): did not match ${'x'.repeat(1500)}`,
-            araclar: null,
-          }),
-        },
-      },
+            araclar: null
+          })
+        }
+      }
     ));
     assert.ok(s.hata.endsWith(ar.OZET_FARKLI_NOTU) && s.hata.length <= 1000, String(s.hata.length));
     // Uyusmazlik: baska isin sonucu -> kullanilmaz (successful ise OKUNAMADI).
     ({ s } = await sonuc({}, { artifacts: { nginx_loadtest_result: aracStats({ run_id: '8' }) } }));
     assert.deepEqual(
       [s.durum, s.hata],
-      ['OKUNAMADI', 'yayınlanan sonuç bu işe ait değil (run_id 8)'],
+      ['OKUNAMADI', 'yayınlanan sonuç bu işe ait değil (run_id 8)']
     );
     ({ s } = await sonuc(
       {},
-      { artifacts: { nginx_loadtest_result: aracStats({ islem: 'on_kontrol' }) } },
+      { artifacts: { nginx_loadtest_result: aracStats({ islem: 'on_kontrol' }) } }
     ));
     assert.deepEqual(
       [s.durum, s.hata],
-      ['OKUNAMADI', 'yayınlanan sonuç bu işe ait değil (islem on_kontrol)'],
+      ['OKUNAMADI', 'yayınlanan sonuç bu işe ait değil (islem on_kontrol)']
     );
     // set_stats yok: successful -> OKUNAMADI, failed -> FAILED (jobExplanation).
     ({ s } = await sonuc({}, { artifacts: {} }));
     assert.deepEqual(
       [s.durum, s.hata],
-      ['OKUNAMADI', 'set_stats sonucu (nginx_loadtest_result) yok'],
+      ['OKUNAMADI', 'set_stats sonucu (nginx_loadtest_result) yok']
     );
     ({ s } = await sonuc(
       {},
-      { status: 'failed', artifacts: {}, jobExplanation: 'Job terminated' },
+      { status: 'failed', artifacts: {}, jobExplanation: 'Job terminated' }
     ));
     assert.deepEqual([s.durum, s.hata], ['FAILED', 'Job terminated']);
     // Iptal: CANCELED; kilit TUTULUR (isten cozulur), uzakta derleme surebilir.
@@ -1092,7 +1120,7 @@ test(
     assert.equal(
       D.kilitler.get('A|araclar').awx_job_id,
       null,
-      'iptal edilen isin kilidi isten cozulmedi',
+      'iptal edilen isin kilidi isten cozulmedi'
     );
     // error: FAILED + kilit tutulur.
     ({ s } = await sonuc({}, { status: 'error', artifacts: {} }));
@@ -1101,7 +1129,7 @@ test(
     // Deneme > 3: OKUNAMADI.
     ({ s } = await sonuc(
       { durum: 'FINALIZING', sonuclandirma_denemesi: 3 },
-      { artifacts: { nginx_loadtest_result: aracStats() } },
+      { artifacts: { nginx_loadtest_result: aracStats() } }
     ));
     assert.deepEqual([s.durum, s.hata], ['OKUNAMADI', 'sonuç 3 denemede okunamadı']);
     // Suren is: QUEUED -> RUNNING, sahiplenme yok.
@@ -1119,7 +1147,7 @@ test(
     await ar.araclariSonuclandir();
     assert.deepEqual(
       [D.araclar[0].durum, D.araclar[0].hata],
-      ['OKUNAMADI', 'AWX iş #960 artık yok'],
+      ['OKUNAMADI', 'AWX iş #960 artık yok']
     );
     // PU2: 404 disi okuma hatasi / AWX sunucusu yapilandirmadan kalkti: butce + pay + 12 sa'e dek satir RUNNING
     // (dugme kapali kalir), esigi gecince OKUNAMADI (kilit isten cozulur; 12 sa devralma zaten acmistir).
@@ -1129,8 +1157,8 @@ test(
       [
         'sunucu yok',
         Object.assign(new Error('AWX sunucusu yok'), { status: 404, code: 'awx_server_missing' }),
-        'awx_server_missing',
-      ],
+        'awx_server_missing'
+      ]
     ]) {
       sifirla({ araclar: [calisanSatir({ calisma_yas_sn: ar.OKUNAMAZ_SURE_SN })] });
       kilitBagla();
@@ -1142,7 +1170,7 @@ test(
       assert.deepEqual(
         [D.araclar[0].durum, D.araclar[0].hata],
         ['OKUNAMADI', `AWX iş #960 durumu 12 saatten uzun süredir okunamıyor (${kod})`],
-        ad,
+        ad
       );
       assert.equal(D.arsiv.length, 0, `${ad}: okunamayan isin ciktisi arsivlenmeye calisildi`);
       assert.equal(D.kilitler.get('A|araclar').awx_job_id, null, `${ad}: kilit isten cozulmedi`);
@@ -1156,14 +1184,14 @@ test(
         status: 'successful',
         eventProcessingFinished: false,
         finished,
-        artifacts: { nginx_loadtest_result: aracStats() },
+        artifacts: { nginx_loadtest_result: aracStats() }
       };
     };
     olayli(new Date(Date.now() - 60 * 1000).toISOString());
     assert.deepEqual(await ar.araclariSonuclandir(), { bayat: 0, kapanan: 0 });
     assert.deepEqual(
       [D.araclar[0].durum, D.araclar[0].sonuclandirma_denemesi, D.arsiv.length, tutulan()],
-      ['RUNNING', 0, 0, ['A|araclar', 'L|ORLABT02']],
+      ['RUNNING', 0, 0, ['A|araclar', 'L|ORLABT02']]
     );
     olayli(new Date(Date.now() - 11 * 60 * 1000).toISOString());
     assert.deepEqual(await ar.araclariSonuclandir(), { bayat: 0, kapanan: 1 });
@@ -1178,7 +1206,7 @@ test(
       status: 'failed',
       eventProcessingFinished: false,
       finished: new Date().toISOString(),
-      artifacts: {},
+      artifacts: {}
     };
     await ar.araclariSonuclandir();
     assert.equal(D.araclar[0].durum, 'RUNNING');
@@ -1188,38 +1216,44 @@ test(
       status: 'successful',
       eventProcessingFinished: true,
       finished: new Date().toISOString(),
-      artifacts: { nginx_loadtest_result: aracStats() },
+      artifacts: { nginx_loadtest_result: aracStats() }
     };
     assert.equal((await ar.araclariSonuclandir()).kapanan, 1);
     // TOP 5 sirasi (aclik kalkani): AWX'i okunamayan 6 ESKI satir yeni isi geride birakmaz; genc once, sonra en eski.
     sifirla({
       araclar: [
         ...[1, 2, 3, 4, 5, 6].map((id) =>
-          calisanSatir({ id, awx_job_id: 800 + id, calisma_yas_sn: 5000 + id }),
+          calisanSatir({ id, awx_job_id: 800 + id, calisma_yas_sn: 5000 + id })
         ),
         calisanSatir({ id: 9, awx_job_id: 960, calisma_yas_sn: 30 }),
-        calisanSatir({ id: 8, awx_job_id: 959, calisma_yas_sn: 60 }),
-      ],
+        calisanSatir({ id: 8, awx_job_id: 959, calisma_yas_sn: 60 })
+      ]
     });
     const okunan = [];
     D.awxFn = (sid, jid) => {
       okunan.push(jid);
-      if (jid > 900) return { jobId: jid, status: 'running', artifacts: {} };
+      if (jid > 900) {
+        return { jobId: jid, status: 'running', artifacts: {} };
+      }
       throw Object.assign(new Error('503'), { status: 503 });
     };
     await ar.araclariSonuclandir();
     assert.deepEqual(
       okunan,
       [960, 959, 801, 802, 803],
-      'genc isler once (en yeni once), sonra eskiler (en eski once)',
+      'genc isler once (en yeni once), sonra eskiler (en eski once)'
     );
     // Eski satirlar esigi gecince en eskisi once kuyruktan cikar.
-    for (const r of D.araclar) if (r.id <= 6) r.calisma_yas_sn = ar.OKUNAMAZ_SURE_SN + 10 - r.id;
+    for (const r of D.araclar) {
+      if (r.id <= 6) {
+        r.calisma_yas_sn = ar.OKUNAMAZ_SURE_SN + 10 - r.id;
+      }
+    }
     okunan.length = 0;
     await ar.araclariSonuclandir();
     assert.deepEqual(
       D.araclar.filter((x) => x.durum === 'OKUNAMADI').map((x) => x.id),
-      [1, 2, 3],
+      [1, 2, 3]
     );
     // Sahiplenme CAS'i alinamazsa hicbir sey yazilmaz.
     sifirla({ araclar: [calisanSatir()], aracSahiplenmez: true });
@@ -1233,26 +1267,26 @@ test(
           durum: 'QUEUED',
           awx_job_id: null,
           awx_server_id: null,
-          created_at: new Date(Date.now() - 16 * 60000),
+          created_at: new Date(Date.now() - 16 * 60000)
         }),
-        calisanSatir({ id: 8, durum: 'QUEUED', awx_job_id: null, created_at: new Date() }),
-      ],
+        calisanSatir({ id: 8, durum: 'QUEUED', awx_job_id: null, created_at: new Date() })
+      ]
     });
     assert.equal((await ar.araclariSonuclandir()).bayat, 1);
     assert.deepEqual(
       D.araclar.map((x) => [x.id, x.durum]),
       [
         [7, 'FAILED'],
-        [8, 'QUEUED'],
-      ],
+        [8, 'QUEUED']
+      ]
     );
     assert.equal(D.araclar[0].hata, 'Başlatma tamamlanmadı (AWX iş numarası kaydedilemedi).');
     // aracGecerli saf: dogru durumda ok.
     assert.deepEqual(ar.aracGecerli(aracStats().araclar, calisanSatir()), {
       ok: true,
-      neden: null,
+      neden: null
     });
-  },
+  }
 );
 
 test(
@@ -1264,7 +1298,7 @@ test(
         aracSatiri({
           id: 2,
           istenen_k6_arsiv_sha256: '7'.repeat(64),
-          k6_arsiv_sha256: '7'.repeat(64),
+          k6_arsiv_sha256: '7'.repeat(64)
         }),
         aracSatiri({ id: 3 }),
         aracSatiri({
@@ -1272,11 +1306,11 @@ test(
           durum: 'FAILED',
           k6_sha256: null,
           wrk_sha256: null,
-          hata: 'derleme: make basarisiz (rc 2): x',
+          hata: 'derleme: make basarisiz (rc 2): x'
         }),
         aracSatiri({ id: 5, geri_ceken: 'ali', geri_cekme_at: new Date('2026-11-02T07:00:00Z') }),
-        calisanSatir({ id: 6 }),
-      ],
+        calisanSatir({ id: 6 })
+      ]
     });
     const vt = require('../../db/index.cjs');
     const e = await ar.etkinAracSeti(vt);
@@ -1297,7 +1331,7 @@ test(
       { istenen_wrk_kaynak_sha256: null },
       { k6_arsiv_sha256: '5'.repeat(64) },
       { wrk_kaynak_sha256: '5'.repeat(64) },
-      { sw_dizin: null },
+      { sw_dizin: null }
     ]) {
       sifirla({ araclar: [aracSatiri({ id: 3 }), aracSatiri({ id: 4, ...ek })] });
       assert.equal((await ar.etkinAracSeti(vt)).id, 3, JSON.stringify(ek));
@@ -1307,7 +1341,7 @@ test(
         aracSatiri({
           id: 2,
           istenen_k6_arsiv_sha256: '7'.repeat(64),
-          k6_arsiv_sha256: '7'.repeat(64),
+          k6_arsiv_sha256: '7'.repeat(64)
         }),
         aracSatiri({ id: 3 }),
         aracSatiri({
@@ -1315,11 +1349,11 @@ test(
           durum: 'FAILED',
           k6_sha256: null,
           wrk_sha256: null,
-          hata: 'derleme: make basarisiz (rc 2): x',
+          hata: 'derleme: make basarisiz (rc 2): x'
         }),
         aracSatiri({ id: 5, geri_ceken: 'ali', geri_cekme_at: new Date('2026-11-02T07:00:00Z') }),
-        calisanSatir({ id: 6 }),
-      ],
+        calisanSatir({ id: 6 })
+      ]
     });
     let r = await istek('GET', '/araclar');
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
@@ -1327,12 +1361,12 @@ test(
     assert.equal(r.body.calisan.id, 6);
     assert.deepEqual(
       r.body.gecmis.map((x) => x.id),
-      [6, 5, 4, 3, 2],
+      [6, 5, 4, 3, 2]
     );
     const g5 = r.body.gecmis.find((x) => x.id === 5);
     assert.deepEqual(
       [g5.geriCekildi, g5.geriCeken, g5.geriCekmeAt, g5.ozetlerGuncel],
-      [true, 'ali', '2026-11-02T07:00:00.000Z', true],
+      [true, 'ali', '2026-11-02T07:00:00.000Z', true]
     );
     assert.equal(r.body.gecmis.find((x) => x.id === 2).ozetlerGuncel, false);
     assert.deepEqual(r.body.kapi, { kod: null, mesaj: null });
@@ -1364,13 +1398,13 @@ test(
       createdBy: 'onur',
       createdAt: '2026-11-01T08:00:00.000Z',
       startedAt: '2026-11-01T08:00:05.000Z',
-      finishedAt: '2026-11-01T08:10:00.000Z',
+      finishedAt: '2026-11-01T08:10:00.000Z'
     });
     // swDizin yalniz DONE iken; FAILED satirin hatasi gorunur.
     const f = r.body.gecmis.find((x) => x.id === 4);
     assert.deepEqual(
       [f.swDizin, f.hata, r.body.calisan.swDizin],
-      [null, 'derleme: make basarisiz (rc 2): x', null],
+      [null, 'derleme: make basarisiz (rc 2): x', null]
     );
     assert.deepEqual(r.body.ayar, {
       derlemeHostlari: ['ORLABT02'],
@@ -1383,34 +1417,34 @@ test(
       k6ArsivSha256: SHA_K6_ARSIV,
       wrkKaynakSha256: SHA_WRK_KAYNAK,
       ozetEksikleri: [],
-      isSuresiSn: 2400,
+      isSuresiSn: 2400
     });
     // Admin disi okur ama vekil adresi null.
     r = await istek('GET', '/araclar', { session: KULLANICI });
     assert.equal(r.statusCode, 200);
     assert.deepEqual(
       [r.body.ayar.proxy, r.body.ayar.proxyTanimli, r.body.etkin.id],
-      [null, true, 3],
+      [null, true, 3]
     );
     // Hatali vekil: proxyHatasi, adres yok; vekilsiz: proxyTanimli false.
     process.env.NGINX_LOADTEST_ARAC_PROXY = 'https://x:80';
     r = await istek('GET', '/araclar');
     assert.deepEqual(
       [r.body.ayar.proxy, r.body.ayar.proxyTanimli, r.body.ayar.proxyHatasi],
-      [null, false, 'NGINX_LOADTEST_ARAC_PROXY geçersiz'],
+      [null, false, 'NGINX_LOADTEST_ARAC_PROXY geçersiz']
     );
     process.env.NGINX_LOADTEST_ARAC_PROXY = 'yok';
     r = await istek('GET', '/araclar');
     assert.deepEqual(
       [r.body.ayar.proxy, r.body.ayar.proxyTanimli, r.body.ayar.proxyHatasi],
-      [null, false, null],
+      [null, false, null]
     );
     // Hic set yok: etkin / calisan null, gecmis bos; kapi hazir degil.
     sifirla();
     r = await istek('GET', '/araclar');
     assert.deepEqual(
       [r.body.etkin, r.body.calisan, r.body.gecmis, r.body.kapi.kod],
-      [null, null, [], 'araclar_hazir_degil'],
+      [null, null, [], 'araclar_hazir_degil']
     );
     // Ozet env'i yok: ayar eksikleri ve kapi metni; set ozetleri guncel degil.
     sifirla({ araclar: [aracSatiri({ id: 3 })] });
@@ -1423,7 +1457,7 @@ test(
         r.body.ayar.wrkKaynakSha256,
         r.body.ayar.ozetEksikleri,
         r.body.kapi.kod,
-        r.body.gecmis[0].ozetlerGuncel,
+        r.body.gecmis[0].ozetlerGuncel
       ],
       [
         null,
@@ -1431,28 +1465,28 @@ test(
         null,
         ['NGINX_LOADTEST_WRK_KAYNAK_SHA256 tanımlı değil'],
         'araclar_ozet_sabit_yok',
-        false,
-      ],
+        false
+      ]
     );
     assert.equal(
       r.body.kapi.mesaj,
-      ar.ozetSabitYokMesaji(['NGINX_LOADTEST_WRK_KAYNAK_SHA256 tanımlı değil']),
+      ar.ozetSabitYokMesaji(['NGINX_LOADTEST_WRK_KAYNAK_SHA256 tanımlı değil'])
     );
     // Gecmis en cok 10.
     sifirla({
-      araclar: Array.from({ length: 12 }, (_, i) => aracSatiri({ id: i + 1, durum: 'FAILED' })),
+      araclar: Array.from({ length: 12 }, (_, i) => aracSatiri({ id: i + 1, durum: 'FAILED' }))
     });
     r = await istek('GET', '/araclar');
     assert.deepEqual(
       r.body.gecmis.map((x) => x.id),
-      [12, 11, 10, 9, 8, 7, 6, 5, 4, 3],
+      [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
     );
     // DB okunamazsa 424.
     sifirla();
     D.aracDbHata = new Error('x');
     r = await istek('GET', '/araclar');
     assert.deepEqual([r.statusCode, r.body.code], [424, 'db_okunamadi']);
-  },
+  }
 );
 
 test(
@@ -1464,8 +1498,8 @@ test(
       araclar: [
         aracSatiri({ id: 4, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/4' }),
         aracSatiri({ id: 7, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/7' }),
-        aracSatiri({ id: 8, durum: 'FAILED' }),
-      ],
+        aracSatiri({ id: 8, durum: 'FAILED' })
+      ]
     });
     let r = await istek('POST', '/araclar/7/geri-cek', { session: KULLANICI, body: {} });
     assert.equal(r.statusCode, 403, 'Admin olmayan gecti');
@@ -1475,7 +1509,7 @@ test(
     r = await istek('POST', '/araclar/9/geri-cek', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.message],
-      [409, 'arac_yok', 'Araç seti bulunamadı.'],
+      [409, 'arac_yok', 'Araç seti bulunamadı.']
     );
     r = await istek('POST', '/araclar/8/geri-cek', { body: {} });
     assert.deepEqual(
@@ -1483,12 +1517,12 @@ test(
       [
         409,
         'arac_geri_cekilemez',
-        'Yalnız başarıyla hazırlanmış (DONE) bir araç seti geri çekilebilir.',
-      ],
+        'Yalnız başarıyla hazırlanmış (DONE) bir araç seti geri çekilebilir.'
+      ]
     );
     assert.ok(
       D.denetim.some((x) => x.eylem === 'nginx_loadtest_araclar_geri_cek' && x.result === 'fail'),
-      'ret denetime yazilmadi',
+      'ret denetime yazilmadi'
     );
     assert.equal((await ar.etkinAracSeti(vt)).id, 7);
     // Basari: etkin #7 geri cekilir, etkin set #4'e duser.
@@ -1496,7 +1530,7 @@ test(
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
     assert.deepEqual(
       [r.body.ok, r.body.arac.id, r.body.arac.geriCekildi, r.body.arac.geriCeken],
-      [true, 7, true, 'onur'],
+      [true, 7, true, 'onur']
     );
     assert.deepEqual(r.body.kapi, { hazir: true, aracId: 4, kod: null, mesaj: null });
     assert.equal(D.araclar[1].geri_ceken, 'onur');
@@ -1512,13 +1546,13 @@ test(
       yeniEtkinAracId: 4,
       kapiKodu: null,
       k6Sha256: SHA_K6,
-      wrkSha256: SHA_WRK,
+      wrkSha256: SHA_WRK
     });
     // Ikinci kez: zaten_geri_cekildi.
     r = await istek('POST', '/araclar/7/geri-cek', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.message],
-      [409, 'zaten_geri_cekildi', 'Bu araç seti zaten geri çekildi.'],
+      [409, 'zaten_geri_cekildi', 'Bu araç seti zaten geri çekildi.']
     );
     // Son uygun set de geri cekilince set yok: kapi araclar_geri_cekildi; etkin olmayan setin denetiminde etkindi true.
     r = await istek('POST', '/araclar/4/geri-cek', { body: {} });
@@ -1527,14 +1561,14 @@ test(
       hazir: false,
       aracId: null,
       kod: 'araclar_geri_cekildi',
-      mesaj: ar.MESAJ.geriCekildi,
+      mesaj: ar.MESAJ.geriCekildi
     });
     assert.equal(
       JSON.parse(
         D.denetim.filter((x) => x.eylem === 'nginx_loadtest_araclar_geri_cek' && !x.result).at(-1)
-          .detail,
+          .detail
       ).etkindi,
-      true,
+      true
     );
     assert.equal(await ar.etkinAracSeti(vt), null);
     // Etkin olmayan (baska ozetli) DONE set de geri cekilebilir (etkindi false).
@@ -1544,18 +1578,18 @@ test(
         aracSatiri({
           id: 6,
           istenen_k6_arsiv_sha256: '9'.repeat(64),
-          k6_arsiv_sha256: '9'.repeat(64),
-        }),
-      ],
+          k6_arsiv_sha256: '9'.repeat(64)
+        })
+      ]
     });
     r = await istek('POST', '/araclar/6/geri-cek', { body: {} });
     assert.equal(r.statusCode, 200);
     assert.deepEqual(r.body.kapi, { hazir: true, aracId: 3, kod: null, mesaj: null });
     assert.equal(
       JSON.parse(
-        D.denetim.find((x) => x.eylem === 'nginx_loadtest_araclar_geri_cek' && !x.result).detail,
+        D.denetim.find((x) => x.eylem === 'nginx_loadtest_araclar_geri_cek' && !x.result).detail
       ).etkindi,
-      false,
+      false
     );
     // Yaris: okuma geri cekilmemis gordu, UPDATE 0 satir -> zaten_geri_cekildi, denetim basarisi yok.
     sifirla({ araclar: [aracSatiri({ id: 7 })], aracGeriCekYarisi: true });
@@ -1572,17 +1606,17 @@ test(
     r = await istek('POST', '/araclar/7/onayla', { body: { onayMetni: 'ffffffffffff' } });
     assert.equal(r.statusCode, 'sonraki');
     assert.equal(ar.aracOnayla, undefined);
-  },
+  }
 );
 
 test('AR7 DB kurulumu (Portal DB): nginx_loadtest_araclar kolonlari, kosular.arac_id CREATE + ALTER, IX_nlarac_job', () => {
   const kod = require('node:fs').readFileSync(
     path.join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'),
-    'utf8',
+    'utf8'
   );
   const tablo = (ad) => {
     const m = new RegExp(
-      `name: '${ad}',\\s*sql: \`\\s*CREATE TABLE ${ad} \\(([\\s\\S]*?)\\n\\s*\\)\``,
+      `name: '${ad}',\\s*sql: \`\\s*CREATE TABLE ${ad} \\(([\\s\\S]*?)\\n\\s*\\)\``
     ).exec(kod);
     assert.ok(m, `${ad} CREATE TABLE bulunamadi`);
     return m[1]
@@ -1593,7 +1627,7 @@ test('AR7 DB kurulumu (Portal DB): nginx_loadtest_araclar kolonlari, kosular.ara
   // Kilit tablosunun ARDINDAN (setup INFORMATION_SCHEMA ile var olani atlar).
   assert.ok(
     kod.indexOf("name: 'nginx_loadtest_araclar'") > kod.indexOf("name: 'nginx_loadtest_kilitleri'"),
-    'tablo kilit tablosundan once',
+    'tablo kilit tablosundan once'
   );
   assert.deepEqual(
     tablo('nginx_loadtest_araclar').map((x) => x.replace(/\s+/g, ' ')),
@@ -1628,38 +1662,39 @@ test('AR7 DB kurulumu (Portal DB): nginx_loadtest_araclar kolonlari, kosular.ara
       'finished_at DATETIME2 NULL',
       'finalized_at DATETIME2 NULL',
       'geri_ceken NVARCHAR(100) NULL',
-      'geri_cekme_at DATETIME2 NULL',
-    ],
+      'geri_cekme_at DATETIME2 NULL'
+    ]
   );
   // D2 kolonlari onceki surumle yaratilmis tabloya da eklenir (idempotent ALTER; yikici goc yok).
   assert.match(
     kod,
-    /table: 'nginx_loadtest_araclar',\s*col: 'geri_ceken',\s*sql: `ALTER TABLE nginx_loadtest_araclar ADD geri_ceken NVARCHAR\(100\) NULL`/,
+    /table: 'nginx_loadtest_araclar',\s*col: 'geri_ceken',\s*sql: `ALTER TABLE nginx_loadtest_araclar ADD geri_ceken NVARCHAR\(100\) NULL`/
   );
   assert.match(
     kod,
-    /table: 'nginx_loadtest_araclar',\s*col: 'geri_cekme_at',\s*sql: `ALTER TABLE nginx_loadtest_araclar ADD geri_cekme_at DATETIME2 NULL`/,
+    /table: 'nginx_loadtest_araclar',\s*col: 'geri_cekme_at',\s*sql: `ALTER TABLE nginx_loadtest_araclar ADD geri_cekme_at DATETIME2 NULL`/
   );
   // Kodun okudugu her kolon tabloda var (ARAC_KOLONLARI).
   const kolonlar = new Set(tablo('nginx_loadtest_araclar').map((x) => x.split(/\s+/)[0]));
   for (const k of ar.ARAC_KOLONLARI.replace(/DATEDIFF\(.*$/s, '')
     .split(',')
     .map((x) => x.trim())
-    .filter(Boolean))
+    .filter(Boolean)) {
     assert.ok(kolonlar.has(k), `kolon yok: ${k}`);
+  }
   assert.ok(
     tablo('nginx_loadtest_kosular')
       .map((x) => x.replace(/\s+/g, ' '))
       .includes('arac_id INT NULL'),
-    'kosular CREATE arac_id yok',
+    'kosular CREATE arac_id yok'
   );
   assert.match(
     kod,
-    /table: 'nginx_loadtest_kosular',\s*col: 'arac_id',\s*sql: `ALTER TABLE nginx_loadtest_kosular ADD arac_id INT NULL`/,
+    /table: 'nginx_loadtest_kosular',\s*col: 'arac_id',\s*sql: `ALTER TABLE nginx_loadtest_kosular ADD arac_id INT NULL`/
   );
   assert.match(
     kod,
-    /\{ name: 'IX_nlarac_job', table: 'nginx_loadtest_araclar', cols: 'awx_server_id, awx_job_id' \}/,
+    /\{ name: 'IX_nlarac_job', table: 'nginx_loadtest_araclar', cols: 'awx_server_id, awx_job_id' \}/
   );
   // TBMWANS'a yazilmaz: arac modulu envanter (TBMWANS) baglantisini kullanmaz.
   const arKod = require('node:fs').readFileSync(path.join(__dirname, '..', 'araclar.cjs'), 'utf8');

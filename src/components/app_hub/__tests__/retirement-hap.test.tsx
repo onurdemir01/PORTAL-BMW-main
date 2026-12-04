@@ -29,7 +29,7 @@ const STOP: JbossRetirement = {
   durum: 'stopped',
   kapatildi: true,
   durduruldu: '2026-10-13T22:30:00.000Z',
-  celiski: [],
+  celiski: []
 };
 const CELISKI: JbossRetirement = { ...STOP, celiski: ['calisiyor'] };
 const jvm = (o: Partial<JbossJvm>): JbossJvm => ({
@@ -51,7 +51,7 @@ const jvm = (o: Partial<JbossJvm>): JbossJvm => ({
   taze: true,
   taramaTarihi: '2026-11-15',
   retirement: null,
-  ...o,
+  ...o
 });
 const sunucu = (o: Partial<JbossSunucu>): JbossSunucu => ({
   host: 'H1',
@@ -72,7 +72,7 @@ const sunucu = (o: Partial<JbossSunucu>): JbossSunucu => ({
   web: [],
   webUyari: null,
   kapasite: null,
-  ...o,
+  ...o
 });
 function detay(sunucular: JbossSunucu[], kaynaklar: JbossDetay['kaynaklar'] = {}): JbossDetay {
   return {
@@ -88,11 +88,11 @@ function detay(sunucular: JbossSunucu[], kaynaklar: JbossDetay['kaynaklar'] = {}
       webSunucuSayisi: 0,
       toplamCpu: null,
       toplamBellekGb: null,
-      yuk: null,
+      yuk: null
     },
     sunucular,
     webSunuculari: [],
-    kaynaklar,
+    kaynaklar
   } as JbossDetay;
 }
 const hap = (metin: string | RegExp) => screen.getByText(metin);
@@ -113,7 +113,7 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
   it('RH1b silinmiş hedef de "Retire edildi" (title "silindi" der)', () => {
     rtlRender(<CalismaHap calisiyor={false} retirement={{ ...STOP, durum: 'deleted' }} />);
     expect(hap('Retire edildi').getAttribute('title')).toMatch(
-      /Retirement #24 · STOP 14\.10\.2026 · silindi/,
+      /Retirement #24 · STOP 14\.10\.2026 · silindi/
     );
   });
 
@@ -122,7 +122,7 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
     const h = hap('Çalışıyor · Retirement ile çelişki');
     expect(renk(h)).toBe('var(--status-danger)');
     expect(h.getAttribute('title')).toMatch(
-      /Retirement #24 · STOP 14\.10\.2026 ama STOP sonrası Server Hub taramasında: JVM çalışıyor/,
+      /Retirement #24 · STOP 14\.10\.2026 ama STOP sonrası Server Hub taramasında: JVM çalışıyor/
     );
     u1.unmount();
     // Canlı okuma düştü (durduruldu null): Server Hub kararı yine kırmızı.
@@ -155,7 +155,7 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
       'failed',
       'rolling_back',
       'rollback_failed',
-      'deleting',
+      'deleting'
     ]) {
       const r: JbossRetirement = { ...STOP, durum, kapatildi: false, celiski: [] };
       const u = rtlRender(<CalismaHap calisiyor={false} retirement={r} />);
@@ -164,12 +164,12 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
     }
     // Ekran durumu yeniden yorumlamaz: kapatildi false ise 'stopped' yazsa da gri olmaz.
     const u3 = rtlRender(
-      <CalismaHap calisiyor={false} retirement={{ ...STOP, kapatildi: false }} />,
+      <CalismaHap calisiyor={false} retirement={{ ...STOP, kapatildi: false }} />
     );
     expect(renk(hap('Kapalı'))).toBe('var(--status-danger)');
     u3.unmount();
     rtlRender(
-      <CalismaHap calisiyor retirement={{ ...STOP, durum: 'pending', kapatildi: false }} />,
+      <CalismaHap calisiyor retirement={{ ...STOP, durum: 'pending', kapatildi: false }} />
     );
     expect(renk(hap('Çalışıyor'))).toBe('var(--status-success)');
   });
@@ -180,17 +180,17 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
         host: 'H1',
         jvmler: [
           jvm({ calisiyor: false, retirement: STOP }),
-          jvm({ ad: 'MUSTERI2', calisiyor: false, retirement: STOP }),
-        ],
+          jvm({ ad: 'MUSTERI2', calisiyor: false, retirement: STOP })
+        ]
       }),
       sunucu({
         host: 'H2',
         jvmler: [
           jvm({ host: 'H2', calisiyor: false, retirement: STOP }),
-          jvm({ host: 'H2', ad: 'MUSTERI2', calisiyor: false }),
-        ],
+          jvm({ host: 'H2', ad: 'MUSTERI2', calisiyor: false })
+        ]
       }),
-      sunucu({ host: 'H3', jvmler: [jvm({ host: 'H3', calisiyor: true, retirement: CELISKI })] }),
+      sunucu({ host: 'H3', jvmler: [jvm({ host: 'H3', calisiyor: true, retirement: CELISKI })] })
     ]);
     render(<JbossGorunum d={d} />);
     const [h1, h2, h3] = screen.getAllByTestId('sunucu-satiri');
@@ -207,16 +207,14 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
 
   it('RH4b sunucu satırı JVM hapıyla aynı kural: kanıtsız çalışan satırda da sarı, kırmızı yok', () => {
     render(
-      <JbossGorunum
-        d={detay([sunucu({ jvmler: [jvm({ calisiyor: true, retirement: STOP })] })])}
-      />,
+      <JbossGorunum d={detay([sunucu({ jvmler: [jvm({ calisiyor: true, retirement: STOP })] })])} />
     );
     const satir = screen.getByTestId('sunucu-satiri');
     expect(renk(metinli(hucre(satir), '1 doğrulama bekliyor'))).toBe('var(--status-warning-text)');
     expect(spanlar(hucre(satir)).some((s) => s.style.color === 'var(--status-danger)')).toBe(false);
     // Tek sunucu: satır açık, JVM hapı da sarı.
     expect(renk(screen.getByText('Çalışıyor · doğrulama bekliyor'))).toBe(
-      'var(--status-warning-text)',
+      'var(--status-warning-text)'
     );
     expect(screen.queryByText(/Retirement ile çelişki|Retirement çelişkisi/)).toBeNull();
   });
@@ -231,8 +229,8 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
         kapasite: null,
         jvmler: [
           { calisiyor: false, retirement: STOP },
-          { calisiyor: false, retirement: { ...STOP, durum: 'deleted' } },
-        ],
+          { calisiyor: false, retirement: { ...STOP, durum: 'deleted' } }
+        ]
       },
       {
         host: 'H2',
@@ -246,9 +244,9 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
           { calisiyor: true, retirement: CELISKI },
           { calisiyor: null },
           // Çalışması ölçülemeyen JVM retire edilmiş hedefe bağlı olsa da "ölçülemedi" (retire değil).
-          { calisiyor: null, retirement: STOP },
-        ],
-      },
+          { calisiyor: null, retirement: STOP }
+        ]
+      }
     ]);
     expect(g).toHaveLength(1);
     expect({
@@ -257,7 +255,7 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
       retire: g[0].retire,
       celiski: g[0].celiski,
       dogrulama: g[0].dogrulama,
-      olculemedi: g[0].olculemedi,
+      olculemedi: g[0].olculemedi
     }).toEqual({ calisan: 2, kapali: 1, retire: 2, celiski: 1, dogrulama: 1, olculemedi: 2 });
 
     render(
@@ -268,11 +266,11 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
               jvm({ calisiyor: false, retirement: STOP }),
               jvm({ ad: 'B', calisiyor: false, retirement: STOP }),
               jvm({ ad: 'C', calisiyor: true, retirement: CELISKI }),
-              jvm({ ad: 'D', calisiyor: true, retirement: STOP }),
-            ],
-          }),
+              jvm({ ad: 'D', calisiyor: true, retirement: STOP })
+            ]
+          })
         ])}
-      />,
+      />
     );
     const satir = screen.getByTestId('ortam-satiri');
     expect(satir.textContent).toContain('2 / 4 çalışıyor');
@@ -292,11 +290,11 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
           sunucu({
             jvmler: [
               jvm({ calisiyor: false }),
-              jvm({ ad: 'B', calisiyor: false, retirement: STOP }),
-            ],
-          }),
+              jvm({ ad: 'B', calisiyor: false, retirement: STOP })
+            ]
+          })
         ])}
-      />,
+      />
     );
     expect(screen.getByTestId('ortam-kapali').textContent).toBe('1 kapalı');
     expect(renk(screen.getByTestId('ortam-kapali'))).toBe('var(--status-danger)');
@@ -305,16 +303,16 @@ describe('Application Hub — Retirement ile durdurulmuş JVM', () => {
 
   it('RH6 retirement okunamadı: kaynak uyarısı görünür; kapalı JVM kırmızı kalır ve "bilinmiyor" der', () => {
     const d = detay([sunucu({ jvmler: [jvm({ calisiyor: false, retirement: null })] })], {
-      retirement: { hata: 'Portal DB bağlantısı yok', okunamadi: true },
+      retirement: { hata: 'Portal DB bağlantısı yok', okunamadi: true }
     });
     render(<JbossGorunum d={d} />);
     expect(screen.getByRole('alert').textContent).toMatch(
-      /Retirement kayıtları okunamadı\..*Portal DB bağlantısı yok/,
+      /Retirement kayıtları okunamadı\..*Portal DB bağlantısı yok/
     );
     const kapali = screen.getAllByText('Kapalı')[0];
     expect(renk(kapali)).toBe('var(--status-danger)');
     expect(kapali.getAttribute('title')).toMatch(
-      /Retirement kayıtları okunamadı: bu JVM Retirement ile durdurulmuş olabilir \(bilinmiyor\)/,
+      /Retirement kayıtları okunamadı: bu JVM Retirement ile durdurulmuş olabilir \(bilinmiyor\)/
     );
     const satirKapali = within(screen.getByTestId('sunucu-satiri')).getByText('1 kapalı');
     expect(satirKapali.getAttribute('title')).toMatch(/Retirement kayıtları okunamadı/);

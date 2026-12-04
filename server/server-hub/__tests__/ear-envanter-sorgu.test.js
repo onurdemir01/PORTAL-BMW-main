@@ -35,8 +35,8 @@ test('ES7 uygulama sorgusu', async () => {
     ...bosAnaliz,
     [
       /COUNT\(\*\) OVER\(\) AS toplam\s+FROM ear_envanter_uygulamalari/,
-      () => ({ rows: [{ toplam: 3, host: 'H1', kosu_id: 1, uyg_no: 0 }] }),
-    ],
+      () => ({ rows: [{ toplam: 3, host: 'H1', kosu_id: 1, uyg_no: 0 }] })
+    ]
   ]);
   F.dbKur(db);
   const u = await sorgu.uygulamalar({
@@ -45,7 +45,7 @@ test('ES7 uygulama sorgusu', async () => {
     durum: 'EKSIK',
     ortam: ' prod ',
     limit: 100000,
-    offset: -5,
+    offset: -5
   });
   assert.equal(u.toplam, 3);
   const c = db.cagrilar.find((x) => /OVER\(\) AS toplam/.test(x.sql));
@@ -55,7 +55,7 @@ test('ES7 uygulama sorgusu', async () => {
   assert.match(
     c.sql,
     /UPPER\(LTRIM\(RTRIM\(h\.ortam\)\)\) IN \(SELECT value FROM OPENJSON/,
-    'ortam BIREBIR (LIKE degil)',
+    'ortam BIREBIR (LIKE degil)'
   );
   assert.doesNotMatch(c.sql, esnek(/u\.jboss =/), 'gecersiz nesil suzgeci yok sayilir');
   assert.equal(c.params[0], 0);
@@ -71,21 +71,18 @@ test('ES7 uygulama sorgusu', async () => {
 test('ES8 ozet hostlari cekmez; bulunamayan eslenik grubu 409', async () => {
   const db = F.sahteDb([
     ...bosAnaliz,
-    [
-      /FROM ear_envanter_kosulari WHERE id = \$1/,
-      () => ({ rows: [{ id: 3, parametreler: '{}' }] }),
-    ],
+    [/FROM ear_envanter_kosulari WHERE id = \$1/, () => ({ rows: [{ id: 3, parametreler: '{}' }] })]
   ]);
   F.dbKur(db);
   const d = await sorgu.kosuDetay(3, { hostlarla: false });
   assert.deepEqual(d.hostlar, []);
   assert.ok(
     !db.cagrilar.some((c) => /veri AS \(SELECT host/.test(c.sql)),
-    'ozet host listesi sorgulamamali',
+    'ozet host listesi sorgulamamali'
   );
   await assert.rejects(
     sorgu.eslenikFarki({ ad: 'A.ear', ortam: 'PROD', jboss: '8' }),
-    (e) => e.status === 409,
+    (e) => e.status === 409
   );
 });
 
@@ -93,52 +90,52 @@ test('ES9 sutun suzgeci guvenligi', async () => {
   const kotu = "x'); DROP TABLE ear_envanter_hostlari;--";
   assert.throws(
     () => kolonlar.suzgecleriAyristir('uygulamalar', [{ k: kotu, op: 'esit', v: 'a' }]),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   assert.throws(
     () => kolonlar.suzgecleriAyristir('uygulamalar', [{ k: 'jsp', op: 'icerir', v: 'a' }]),
     (e) => e.status === 400,
-    'sayi kolonunda metin islemi',
+    'sayi kolonunda metin islemi'
   );
   assert.throws(
     () => kolonlar.suzgecleriAyristir('uygulamalar', [{ k: 'jsp', op: 'in', v: ['1', 'x'] }]),
     (e) => e.status === 400,
-    'sayi IN degeri sayi',
+    'sayi IN degeri sayi'
   );
   assert.throws(
     () =>
       kolonlar.suzgecleriAyristir(
         'uygulamalar',
-        Array.from({ length: 21 }, () => ({ k: 'host', op: 'dolu' })),
+        Array.from({ length: 21 }, () => ({ k: 'host', op: 'dolu' }))
       ),
-    (e) => e.code === 'cok_suzgec',
+    (e) => e.code === 'cok_suzgec'
   );
   assert.throws(
     () =>
       kolonlar.suzgecleriAyristir('uygulamalar', [{ k: 'host', op: 'in', v: Array(51).fill('a') }]),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   assert.throws(
     () => kolonlar.suzgecleriAyristir('uygulamalar', '{bozuk'),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   assert.throws(
     () => kolonlar.suzgecleriAyristir('uygulamalar', [{ k: 'constructor', op: 'esit', v: 'a' }]),
     (e) => e.status === 400,
-    'prototip anahtari kolon degil',
+    'prototip anahtari kolon degil'
   );
   assert.throws(
     () => kolonlar.siraAyristir('uygulamalar', `${kotu}:asc`),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   assert.throws(
     () => kolonlar.siraAyristir('uygulamalar', 'spring_security:asc'),
     (e) => e.status === 400,
-    'WAR teknolojisi siralanmaz',
+    'WAR teknolojisi siralanmaz'
   );
   assert.equal(
     kolonlar.siraAyristir('uygulamalar', 'jsp:desc'),
-    'u.jsp DESC, u.host, u.kok, u.ad, u.id',
+    'u.jsp DESC, u.host, u.kok, u.ad, u.id'
   );
   const db = F.sahteDb(bosAnaliz);
   F.dbKur(db);
@@ -150,18 +147,19 @@ test('ES9 sutun suzgeci guvenligi', async () => {
       { k: 'spring_security', op: 'esit', v: kotu },
       { k: 'taranma_utc', op: 'gun', v: 7 },
       { k: 'application_xml', op: 'hayir' },
-      { k: 'jsp', op: 'min', v: 1 },
+      { k: 'jsp', op: 'min', v: 1 }
     ]),
     s: 'jsp:asc',
-    limit: 50,
+    limit: 50
   });
-  for (const c of db.cagrilar)
+  for (const c of db.cagrilar) {
     assert.ok(!c.sql.includes('DROP TABLE'), 'girdi SQL metnine girmedi');
+  }
   const c = db.cagrilar.find((x) => /OVER\(\) AS toplam/.test(x.sql));
   assert.match(c.sql, /\(u\.ad IN \(SELECT value FROM OPENJSON\(\$\d+\)\) OR u\.ad IS NULL\)/);
   assert.match(
     c.sql,
-    /EXISTS \(SELECT 1 FROM ear_envanter_warlari w WHERE .* AND w\.spring_security = \$\d+\)/,
+    /EXISTS \(SELECT 1 FROM ear_envanter_warlari w WHERE .* AND w\.spring_security = \$\d+\)/
   );
   assert.match(c.sql, /h\.taranma_utc >= DATEADD\(day, -\$\d+, SYSUTCDATETIME\(\)\)/);
   assert.match(c.sql, /\(u\.application_xml = 0 OR u\.application_xml IS NULL\)/);
@@ -173,7 +171,7 @@ test('ES10 kesilme yok: TOP yok, toplam var', async () => {
   const db = F.sahteDb([
     [/GROUP BY s\.ad, s\.surum/, () => ({ rows: [{ ad: 'a', surum: '1', toplam: 25000 }] })],
     [/x AS \(SELECT DISTINCT/, () => ({ rows: [{ host: 'H1', toplam: 7000 }] })],
-    [/FROM ear_envanter_warlari w\s+JOIN son/, () => ({ rows: [{ host: 'H1', toplam: 300000 }] })],
+    [/FROM ear_envanter_warlari w\s+JOIN son/, () => ({ rows: [{ host: 'H1', toplam: 300000 }] })]
   ]);
   F.dbKur(db);
   const k = await sorgu.kutuphaneler({ f: [{ k: 'host_sayisi', op: 'min', v: 2 }] });
@@ -182,8 +180,9 @@ test('ES10 kesilme yok: TOP yok, toplam var', async () => {
   assert.equal(ku.toplam, 7000);
   const w = await sorgu.warlar({});
   assert.equal(w.toplam, 300000);
-  for (const c of db.cagrilar)
+  for (const c of db.cagrilar) {
     assert.doesNotMatch(c.sql, esnek(/TOP \(\d{4,}\)/), 'sessiz TOP kesmesi yok');
+  }
   const kc = db.cagrilar.find((c) => /GROUP BY s\.ad, s\.surum/.test(c.sql));
   assert.match(kc.sql, /HAVING COUNT\(DISTINCT k\.host\) >= \$\d+/);
   await sorgu.kutuphaneler({ limit: 100, offset: 200 });
@@ -204,23 +203,23 @@ test('ES11 sunucu satiri: neden ve playbook hep dolu', async () => {
             ilk_eksik_ad: 'X.ear',
             ilk_eksik_durum: 'KISMI_SINIR',
             uyarilar: '["derinlik siniri: a/b"]',
-            playbook_durum: 'SONUC',
+            playbook_durum: 'SONUC'
           },
           {
             host: 'C',
             durum: 'KOK_YOK',
-            kokler: '[{"yol":"/vhosting","durum":"YOK"},{"yol":"/vhosting8","durum":"YOK"}]',
+            kokler: '[{"yol":"/vhosting","durum":"YOK"},{"yol":"/vhosting8","durum":"YOK"}]'
           },
           { host: 'D', durum: 'ULASILAMADI', hata: null, playbook_durum: 'ULASILAMADI' },
           {
             host: 'E',
             durum: 'KISMI',
             uyarilar: '[]',
-            kokler: '[{"yol":"/vhosting","durum":"HATA","hata":"PermissionError"}]',
-          },
-        ],
-      }),
-    ],
+            kokler: '[{"yol":"/vhosting","durum":"HATA","hata":"PermissionError"}]'
+          }
+        ]
+      })
+    ]
   ]);
   F.dbKur(db);
   const h = await sorgu.hostlar({});
@@ -230,10 +229,12 @@ test('ES11 sunucu satiri: neden ve playbook hep dolu', async () => {
   assert.equal(n.C, '/vhosting ve /vhosting8 yok: bu sunucuda taranacak uygulama yok');
   assert.equal(n.D, 'AWX sunucuya bağlanamadı.');
   assert.equal(n.E, '/vhosting okunamadı (PermissionError)');
-  for (const x of h) assert.ok(x.neden && x.neden !== '—', `${x.host} nedeni bos`);
+  for (const x of h) {
+    assert.ok(x.neden && x.neden !== '—', `${x.host} nedeni bos`);
+  }
   assert.deepEqual(
     h.map((x) => x.playbook_etiket),
-    ['sonuç geldi', 'sonuç geldi', 'kayıt yok', 'ulaşılamadı', 'kayıt yok'],
+    ['sonuç geldi', 'sonuç geldi', 'kayıt yok', 'ulaşılamadı', 'kayıt yok']
   );
   assert.match(db.cagrilar[0].sql, /OUTER APPLY \(SELECT COUNT\(\*\) AS eksik_uygulama/);
 });
@@ -246,10 +247,10 @@ test('ES12 acilir liste degerleri', async () => {
       () => ({
         rows: [
           { deger: 'PROD', sayi: 5, farkli: 2 },
-          { deger: null, sayi: 1, farkli: 2 },
-        ],
-      }),
-    ],
+          { deger: null, sayi: 1, farkli: 2 }
+        ]
+      })
+    ]
   ]);
   F.dbKur(db);
   const r = await sorgu.degerler({
@@ -257,22 +258,22 @@ test('ES12 acilir liste degerleri', async () => {
     kolon: 'ortam',
     f: JSON.stringify([
       { k: 'ortam', op: 'in', v: ['TEST'] },
-      { k: 'jboss', op: 'esit', v: '8' },
+      { k: 'jboss', op: 'esit', v: '8' }
     ]),
-    ara: 'pr',
+    ara: 'pr'
   });
   assert.deepEqual(r, {
     degerler: [
       { deger: 'PROD', sayi: 5 },
-      { deger: null, sayi: 1 },
+      { deger: null, sayi: 1 }
     ],
-    farkli: 2,
+    farkli: 2
   });
   const c = db.cagrilar.find((x) => /AS deger/.test(x.sql));
   assert.doesNotMatch(
     c.sql,
     esnek(/h\.ortam\)\)\) IN \(SELECT/),
-    'kolonun kendi suzgeci uygulanmaz',
+    'kolonun kendi suzgeci uygulanmaz'
   );
   assert.match(c.sql, /u\.jboss = \$\d+/, 'oteki suzgecler uygulanir');
   assert.match(c.sql, /TOP \(200\)/);
@@ -280,12 +281,12 @@ test('ES12 acilir liste degerleri', async () => {
   assert.match(
     db.cagrilar.at(-1).sql,
     /COUNT\(DISTINCT CONCAT\(u\.kosu_id, '\|', u\.host, '\|', u\.uyg_no\)\)/,
-    'WAR teknolojisi uygulama basina',
+    'WAR teknolojisi uygulama basina'
   );
   await assert.rejects(
     sorgu.degerler({ gorunum: 'uygulamalar', kolon: 'jsp' }),
     (e) => e.status === 400,
-    'sayi kolonu acilir liste degil',
+    'sayi kolonu acilir liste degil'
   );
   await assert.rejects(sorgu.degerler({ gorunum: 'yok', kolon: 'x' }), (e) => e.status === 400);
 });
@@ -305,7 +306,7 @@ test('ES13 eslenik listesi', async () => {
     ear_kutuphane_seti: null,
     bag_hedefi: null,
     taranma_utc: null,
-    ...ek,
+    ...ek
   });
   const db = F.sahteDb([
     [/SELECT COUNT\(\*\) AS n, MAX\(id\) AS m/, () => ({ rows: [{ n: 4, m: 9 }] })],
@@ -317,17 +318,17 @@ test('ES13 eslenik listesi', async () => {
           satir('P2', 'prod'),
           satir('Q1', 'PREPROD'),
           satir('Q2', 'PREPROD', { yapi_izi: 'z' }),
-          satir('X1', null),
-        ],
-      }),
-    ],
+          satir('X1', null)
+        ]
+      })
+    ]
   ]);
   F.dbKur(db);
   const eski = await sorgu.eslenikler({ ortam: 'prod' });
   assert.deepEqual(
     eski.gruplar.map((g) => g.ortam),
     ['PROD'],
-    'ortam birebir: PREPROD gelmez',
+    'ortam birebir: PREPROD gelmez'
   );
   assert.deepEqual(eski.gruplar[0].gruplar, [{ iz: 'A', hostlar: ['P1', 'P2'] }]);
   assert.equal(eski.ortamYok.length, 1);
@@ -341,14 +342,14 @@ test('ES13 eslenik listesi', async () => {
   assert.equal(ar.toplam, 1);
   assert.deepEqual(
     ar.satirlar[0].ortamlar.map((o) => o.ortam),
-    ['PREPROD', 'PROD'],
+    ['PREPROD', 'PROD']
   );
   const yok = await sorgu.eslenikler({ tur: 'ORTAM_YOK' });
   assert.deepEqual(yok.satirlar[0].hostlar, ['X1']);
   const k = await sorgu.eslenikler({ tur: 'ORTAM_ICI', karar: 'AYNI' });
   assert.deepEqual(
     k.satirlar.map((g) => g.ortam),
-    ['PROD'],
+    ['PROD']
   );
 });
 
@@ -366,17 +367,17 @@ test('ES14 tarih farki araligi ve plan anahtari', async () => {
     yapi_izi: 'y',
     ear_kutuphane_seti: null,
     bag_hedefi: null,
-    taranma_utc: taranma,
+    taranma_utc: taranma
   });
   const db = F.sahteDb([
     [/SELECT COUNT\(\*\) AS n, MAX\(id\) AS m/, () => ({ rows: [{ n: 2, m: 3 }] })],
     [
       /SELECT u\.kosu_id, u\.host, h\.ortam, u\.uyg_no, u\.kok/,
       () => ({
-        rows: [satir('P1', '2026-10-01T00:00:00'), satir('P2', '2026-11-01T00:00:00')],
-      }),
+        rows: [satir('P1', '2026-10-01T00:00:00'), satir('P2', '2026-11-01T00:00:00')]
+      })
     ],
-    [/FROM ear_envanter_kosulari k ORDER BY id DESC/, () => ({ rows: [] })],
+    [/FROM ear_envanter_kosulari k ORDER BY id DESC/, () => ({ rows: [] })]
   ]);
   F.dbKur(db);
   const say = async (o) => (await sorgu.eslenikler({ tur: 'ORTAM_ICI', ...o })).toplam;

@@ -29,9 +29,13 @@ const BLOB_NAME = 'db_housekeeping:last_run';
 
 function numEnv(raw, fallback, { min, max }) {
   const text = String(raw ?? '').trim();
-  if (text === '') return fallback;
+  if (text === '') {
+    return fallback;
+  }
   const n = Number(text);
-  if (!Number.isFinite(n)) return fallback;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
   return Math.min(max, Math.max(min, Math.trunc(n)));
 }
 
@@ -40,7 +44,7 @@ function getConfig() {
     hour: numEnv(process.env.DB_HOUSEKEEPING_HOUR, 3, { min: 0, max: 23 }),
     checkIntervalMinutes: numEnv(process.env.DB_HOUSEKEEPING_CHECK_INTERVAL_MINUTES, 15, {
       min: 1,
-      max: 60,
+      max: 60
     }),
     alertPercent: numEnv(process.env.DB_USAGE_ALERT_PERCENT, 85, { min: 50, max: 99 }),
     webhookUrl: (
@@ -50,19 +54,19 @@ function getConfig() {
     ).trim(),
     logxBlobRetentionDays: numEnv(process.env.LOGX_V2_BLOB_RETENTION_DAYS, 30, {
       min: 1,
-      max: 3650,
+      max: 3650
     }),
     logxRowRetentionDays: numEnv(process.env.LOGX_V2_ROW_RETENTION_DAYS, 180, {
       min: 7,
-      max: 3650,
+      max: 3650
     }),
     batchSize: numEnv(process.env.DB_HOUSEKEEPING_BATCH, 2000, { min: 100, max: 50000 }),
     // Nginx Yuk Testi kosulari + adimlari (2026-10-27): bir yil; karsilastirma icin referans
     // kosular aylar sonra da okunur. Senaryolar silinmez (kucuk, yumusak silinir).
     nginxLoadtestRetentionDays: numEnv(process.env.NGINX_LOADTEST_RETENTION_DAYS, 365, {
       min: 30,
-      max: 3650,
-    }),
+      max: 3650
+    })
   };
 }
 
@@ -79,7 +83,7 @@ const state = {
   nginxLoadtestRunsDeleted: 0,
   lastError: null,
   alertsSent: {}, // { [fileName]: 'YYYY-MM-DD' } — dosya basina gunde bir uyari
-  lastUsage: null, // son okunan doluluk ozeti (ekran icin, DB'ye gitmeden)
+  lastUsage: null // son okunan doluluk ozeti (ekran icin, DB'ye gitmeden)
 };
 
 let _timer = null;
@@ -92,22 +96,32 @@ let _lastRunDateStr = null;
 const UNLIMITED_PAGES = 268435456;
 
 function fileCapMb(row) {
-  if (row.max_size === -1 || row.max_size >= UNLIMITED_PAGES) return null;
-  if (row.max_size === 0) return row.size_mb; // buyumez: mevcut boyut tavan
+  if (row.max_size === -1 || row.max_size >= UNLIMITED_PAGES) {
+    return null;
+  }
+  if (row.max_size === 0) {
+    return row.size_mb;
+  } // buyumez: mevcut boyut tavan
   return row.max_size / 128;
 }
 
 // Uyari yuzdesi: ust sinir varsa ona gore; yoksa diskteki bos alana gore
 // (kullanilan / (dosya + bos disk)). Disk bilgisi yoksa dosya ici doluluk.
 function effectivePercent(f) {
-  if (f.cap_mb) return (100 * f.used_mb) / f.cap_mb;
-  if (f.volume_free_mb != null) return (100 * f.used_mb) / (f.size_mb + f.volume_free_mb);
+  if (f.cap_mb) {
+    return (100 * f.used_mb) / f.cap_mb;
+  }
+  if (f.volume_free_mb != null) {
+    return (100 * f.used_mb) / (f.size_mb + f.volume_free_mb);
+  }
   return f.pct_of_file;
 }
 
 async function readUsage() {
   const pool = await getPool();
-  if (!pool) throw new Error('Portal DB bağlantısı yok.');
+  if (!pool) {
+    throw new Error('Portal DB bağlantısı yok.');
+  }
 
   const filesRs = await pool.request().query(`
     SELECT f.name, f.type_desc, f.physical_name,
@@ -126,7 +140,9 @@ async function readUsage() {
       FROM sys.master_files mf
       CROSS APPLY sys.dm_os_volume_stats(mf.database_id, mf.file_id) vs
       WHERE mf.database_id = DB_ID()`);
-    for (const r of volRs.recordset) volumes.set(r.name, r);
+    for (const r of volRs.recordset) {
+      volumes.set(r.name, r);
+    }
   } catch {
     /* izin yok — dosya ici dolulukla yetinilir */
   }
@@ -136,9 +152,11 @@ async function readUsage() {
     const rs = await pool
       .request()
       .query(
-        `SELECT log_reuse_wait_desc, recovery_model_desc FROM sys.databases WHERE name = DB_NAME()`,
+        `SELECT log_reuse_wait_desc, recovery_model_desc FROM sys.databases WHERE name = DB_NAME()`
       );
-    if (rs.recordset[0]) dbInfo = rs.recordset[0];
+    if (rs.recordset[0]) {
+      dbInfo = rs.recordset[0];
+    }
   } catch {
     /* yoksay */
   }
@@ -170,7 +188,7 @@ async function readUsage() {
       growth: r.is_percent_growth ? `%${r.growth}` : `${Math.round(r.growth / 128)} MB`,
       volume: vol ? vol.volume_mount_point : null,
       volume_free_mb: vol ? Number(vol.free_mb) : null,
-      volume_total_mb: vol ? Number(vol.total_mb) : null,
+      volume_total_mb: vol ? Number(vol.total_mb) : null
     };
     f.alert_pct = effectivePercent(f);
     return f;
@@ -185,8 +203,8 @@ async function readUsage() {
     topTables: topRs.recordset.map((r) => ({
       name: r.name,
       rows: Number(r.rows_count),
-      reserved_mb: Number(r.reserved_mb),
-    })),
+      reserved_mb: Number(r.reserved_mb)
+    }))
   };
 }
 
@@ -199,7 +217,7 @@ function todayStr() {
 // Esigi asan dosyalar (saf fonksiyon — test edilir). Dosya basina gunde bir.
 function filesNeedingAlert(usage, cfg, alertsSent, today = todayStr()) {
   return (usage?.files || []).filter(
-    (f) => f.alert_pct >= cfg.alertPercent && alertsSent[f.name] !== today,
+    (f) => f.alert_pct >= cfg.alertPercent && alertsSent[f.name] !== today
   );
 }
 
@@ -210,10 +228,14 @@ function buildAlertCard(usage, files, cfg) {
     value:
       `%${f.alert_pct.toFixed(1)} — ${fmt(f.used_mb)} / ` +
       (() => {
-        if (f.cap_mb) return `${fmt(f.cap_mb)} üst sınır`;
-        if (f.volume_free_mb != null) return `disk boş ${fmt(f.volume_free_mb)}`;
+        if (f.cap_mb) {
+          return `${fmt(f.cap_mb)} üst sınır`;
+        }
+        if (f.volume_free_mb != null) {
+          return `disk boş ${fmt(f.volume_free_mb)}`;
+        }
         return `${fmt(f.size_mb)} dosya`;
-      })(),
+      })()
   }));
   if (usage.logReuseWait && usage.logReuseWait !== 'NOTHING') {
     facts.push({ title: 'Log neden boşalmıyor', value: usage.logReuseWait });
@@ -221,12 +243,12 @@ function buildAlertCard(usage, files, cfg) {
   const hints = [];
   if (files.some((f) => f.kind === 'log')) {
     hints.push(
-      "Log: `BACKUP LOG ... TO DISK` (AG üyesi — yalnız log backup boşaltır); kalıcı çözüm 15 dk'lık Agent log backup job'ı.",
+      "Log: `BACKUP LOG ... TO DISK` (AG üyesi — yalnız log backup boşaltır); kalıcı çözüm 15 dk'lık Agent log backup job'ı."
     );
   }
   if (files.some((f) => f.kind === 'data' && f.cap_mb)) {
     hints.push(
-      'Veri: `ALTER DATABASE ... MODIFY FILE (NAME=..., MAXSIZE=UNLIMITED, FILEGROWTH=512MB)` ve Admin › DB Yedekleme ekranındaki büyük tablolara bak.',
+      'Veri: `ALTER DATABASE ... MODIFY FILE (NAME=..., MAXSIZE=UNLIMITED, FILEGROWTH=512MB)` ve Admin › DB Yedekleme ekranındaki büyük tablolara bak.'
     );
   }
   return {
@@ -249,34 +271,34 @@ function buildAlertCard(usage, files, cfg) {
                   text: `🛢️ Veritabanı doluluk uyarısı — ${usage.database || 'Portal DB'}`,
                   weight: 'Bolder',
                   size: 'Large',
-                  wrap: true,
+                  wrap: true
                 },
                 {
                   type: 'TextBlock',
                   text: `Eşik %${cfg.alertPercent} aşıldı. Bu uyarı dosya başına günde bir kez gelir.`,
                   isSubtle: true,
                   wrap: true,
-                  spacing: 'none',
-                },
-              ],
+                  spacing: 'none'
+                }
+              ]
             },
             { type: 'FactSet', spacing: 'Medium', facts },
-            ...hints.map((h) => ({ type: 'TextBlock', text: h, wrap: true, spacing: 'Small' })),
-          ],
-        },
-      },
-    ],
+            ...hints.map((h) => ({ type: 'TextBlock', text: h, wrap: true, spacing: 'Small' }))
+          ]
+        }
+      }
+    ]
   };
 }
 
 async function postTeams(cfg, body) {
   const { buildDispatcher } = require('../mcp/client.cjs');
-  const res = await fetch(cfg.webhookUrl, {
+  const res = await require('../util/undici-h1.cjs').fetch(cfg.webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     dispatcher: buildDispatcher(cfg.webhookUrl, 'teams-dbusage'),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(15_000)
   });
   if (!res.ok) {
     // SINIRLI OKUMA: `.text()` govdenin TAMAMINI bellege alir; ardindan gelen
@@ -293,16 +315,22 @@ async function postTeams(cfg, body) {
 async function checkAndAlert(usage) {
   const cfg = getConfig();
   const due = filesNeedingAlert(usage, cfg, state.alertsSent);
-  if (!due.length) return 0;
+  if (!due.length) {
+    return 0;
+  }
   for (const f of due) {
     console.warn(
-      `[DBHousekeeping] DOLULUK UYARISI ${f.name}: %${f.alert_pct.toFixed(1)} (esik %${cfg.alertPercent})`,
+      `[DBHousekeeping] DOLULUK UYARISI ${f.name}: %${f.alert_pct.toFixed(1)} (esik %${cfg.alertPercent})`
     );
   }
-  if (!cfg.webhookUrl) return 0; // webhook yoksa yalniz log + ekran
+  if (!cfg.webhookUrl) {
+    return 0;
+  } // webhook yoksa yalniz log + ekran
   await postTeams(cfg, buildAlertCard(usage, due, cfg));
   const today = todayStr();
-  for (const f of due) state.alertsSent[f.name] = today;
+  for (const f of due) {
+    state.alertsSent[f.name] = today;
+  }
   await persistState();
   return due.length;
 }
@@ -314,16 +342,22 @@ async function batched(pool, text, batchSize, params = {}) {
   let total = 0;
   for (;;) {
     const req = pool.request().input('n', sql.Int, batchSize);
-    for (const [k, v] of Object.entries(params)) req.input(k, sql.Int, v);
+    for (const [k, v] of Object.entries(params)) {
+      req.input(k, sql.Int, v);
+    }
     const rs = await req.query(text);
     const n = rs.rowsAffected?.[0] ?? 0;
     total += n;
-    if (n < batchSize) return total;
+    if (n < batchSize) {
+      return total;
+    }
   }
 }
 
 async function runHousekeeping() {
-  if (state.status === 'running') return state;
+  if (state.status === 'running') {
+    return state;
+  }
   const cfg = getConfig();
   state.status = 'running';
   state.startedAt = new Date().toISOString();
@@ -335,7 +369,9 @@ async function runHousekeeping() {
   state.nginxLoadtestRunsDeleted = 0;
   try {
     const pool = await getPool();
-    if (!pool) throw new Error('Portal DB bağlantısı yok.');
+    if (!pool) {
+      throw new Error('Portal DB bağlantısı yok.');
+    }
 
     // 1) Eski JSON blob'lari NULL — satir kalir (kim/ne zaman/hangi job), sadece govde gider.
     state.logxBlobsCleared += await batched(
@@ -344,7 +380,7 @@ async function runHousekeeping() {
         WHERE created_at < DATEADD(day, -@d, GETUTCDATE())
           AND (artifacts_json IS NOT NULL OR extra_vars_redacted IS NOT NULL)`,
       cfg.batchSize,
-      { d: cfg.logxBlobRetentionDays },
+      { d: cfg.logxBlobRetentionDays }
     );
     state.logxBlobsCleared += await batched(
       pool,
@@ -354,7 +390,7 @@ async function runHousekeeping() {
           AND expires_at < GETUTCDATE()
           AND (discovery_result_json IS NOT NULL OR selected_files_json IS NOT NULL OR input_json IS NOT NULL)`,
       cfg.batchSize,
-      { d: cfg.logxBlobRetentionDays },
+      { d: cfg.logxBlobRetentionDays }
     );
 
     // 2) Cok eski istekler tamamen silinir (jobs/downloads/ingest CASCADE).
@@ -363,7 +399,7 @@ async function runHousekeeping() {
       `DELETE TOP (@n) FROM logx_v2_requests
         WHERE created_at < DATEADD(day, -@d, GETUTCDATE()) AND expires_at < GETUTCDATE()`,
       Math.min(cfg.batchSize, 500), // cascade ile satir basina daha cok is
-      { d: cfg.logxRowRetentionDays },
+      { d: cfg.logxRowRetentionDays }
     );
 
     // 3) Nginx Yuk Testi: once eski kosularin adim satirlari, sonra adimi kalmamis eski kosular
@@ -375,7 +411,7 @@ async function runHousekeeping() {
                            WHERE created_at < DATEADD(day, -@d, GETUTCDATE())
                              AND durum NOT IN ('QUEUED', 'RUNNING', 'FINALIZING'))`,
       Math.min(cfg.batchSize, NGINX_LOADTEST_PARTI),
-      { d: cfg.nginxLoadtestRetentionDays },
+      { d: cfg.nginxLoadtestRetentionDays }
     );
     state.nginxLoadtestRunsDeleted = await batched(
       pool,
@@ -384,13 +420,13 @@ async function runHousekeeping() {
           AND durum NOT IN ('QUEUED', 'RUNNING', 'FINALIZING')
           AND NOT EXISTS (SELECT 1 FROM nginx_loadtest_adimlar a WHERE a.kosu_id = nginx_loadtest_kosular.id)`,
       Math.min(cfg.batchSize, NGINX_LOADTEST_PARTI),
-      { d: cfg.nginxLoadtestRetentionDays },
+      { d: cfg.nginxLoadtestRetentionDays }
     );
 
     state.status = 'done';
     console.log(
       `[DBHousekeeping] tamam: logx blob=${state.logxBlobsCleared} istek=${state.logxRequestsDeleted}` +
-        ` yuktesti adim=${state.nginxLoadtestStepsDeleted} kosu=${state.nginxLoadtestRunsDeleted}`,
+        ` yuktesti adim=${state.nginxLoadtestStepsDeleted} kosu=${state.nginxLoadtestRunsDeleted}`
     );
   } catch (e) {
     state.status = 'error';
@@ -414,12 +450,12 @@ async function persistState() {
     const payload = JSON.stringify(persisted);
     const upd = await db.query(
       `UPDATE portal_config_blobs SET data = $1, updated_at = GETUTCDATE() WHERE name = $2`,
-      [payload, BLOB_NAME],
+      [payload, BLOB_NAME]
     );
     if (!upd.rowCount) {
       await db.query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
         BLOB_NAME,
-        payload,
+        payload
       ]);
     }
   } catch (e) {
@@ -431,13 +467,17 @@ async function loadPersistedState() {
   try {
     const db = require('./index.cjs');
     const { rows } = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      BLOB_NAME,
+      BLOB_NAME
     ]);
     if (rows.length) {
       const saved = JSON.parse(rows[0].data);
-      if (saved.status === 'running') saved.status = 'idle'; // restart ortasinda kalmis
+      if (saved.status === 'running') {
+        saved.status = 'idle';
+      } // restart ortasinda kalmis
       Object.assign(state, saved);
-      if (!state.alertsSent || typeof state.alertsSent !== 'object') state.alertsSent = {};
+      if (!state.alertsSent || typeof state.alertsSent !== 'object') {
+        state.alertsSent = {};
+      }
     }
   } catch {
     /* ilk calisma */
@@ -461,8 +501,12 @@ async function tick() {
 }
 
 function startScheduler() {
-  if (_timer) return;
-  if (state.finishedAt) _lastRunDateStr = state.finishedAt.slice(0, 10);
+  if (_timer) {
+    return;
+  }
+  if (state.finishedAt) {
+    _lastRunDateStr = state.finishedAt.slice(0, 10);
+  }
   const cfg = getConfig();
   _timer = setInterval(() => tick().catch(() => {}), cfg.checkIntervalMinutes * 60 * 1000);
   _timer.unref?.();
@@ -484,7 +528,9 @@ function initDbHousekeeping(app) {
   void loadPersistedState().finally(startScheduler);
 
   app.get('/api/admin/db-usage', async (req, res) => {
-    if (req.session?.user?.role !== 'Admin') return res.status(403).json({ ok: false });
+    if (req.session?.user?.role !== 'Admin') {
+      return res.status(403).json({ ok: false });
+    }
     try {
       const usage = await readUsage();
       state.lastUsage = usage;
@@ -494,17 +540,20 @@ function initDbHousekeeping(app) {
       res.status(500).json({
         ok: false,
         message: 'Veritabanı doluluk bilgisi okunamadı.',
-        state: stateForClient(),
+        state: stateForClient()
       });
     }
   });
 
   app.post('/api/admin/db-housekeeping/run', (req, res) => {
-    if (req.session?.user?.role !== 'Admin') return res.status(403).json({ ok: false });
-    if (state.status === 'running')
+    if (req.session?.user?.role !== 'Admin') {
+      return res.status(403).json({ ok: false });
+    }
+    if (state.status === 'running') {
       return res.status(409).json({ ok: false, message: 'Zaten çalışıyor.' });
+    }
     runHousekeeping().catch((e) =>
-      console.error('[DBHousekeeping] manuel calisma hatasi:', e.message),
+      console.error('[DBHousekeeping] manuel calisma hatasi:', e.message)
     );
     try {
       require('../audit/index.cjs').auditPortal(req, 'db_housekeeping_manual_run', { detail: '' });
@@ -515,7 +564,7 @@ function initDbHousekeeping(app) {
   });
 
   console.log(
-    '[DBHousekeeping] endpoints mounted at /api/admin/db-usage, /api/admin/db-housekeeping',
+    '[DBHousekeeping] endpoints mounted at /api/admin/db-usage, /api/admin/db-housekeeping'
   );
 }
 
@@ -534,5 +583,5 @@ module.exports = {
   fileCapMb,
   effectivePercent,
   filesNeedingAlert,
-  buildAlertCard,
+  buildAlertCard
 };

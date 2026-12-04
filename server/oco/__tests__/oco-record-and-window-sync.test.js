@@ -52,20 +52,28 @@ function sahteDb(satirlar) {
       if (!tablo || !BILINEN_TABLOLAR.has(tablo)) {
         throw new Error(`Invalid object name '${tablo || '?'}'.`);
       }
-      if (!/^\s*UPDATE/i.test(sql)) return { rows: [], rowCount: 0 };
+      if (!/^\s*UPDATE/i.test(sql)) {
+        return { rows: [], rowCount: 0 };
+      }
 
       // WHERE id = $1 [AND status = 'X']
       const id = params[0];
       const durumSarti = /status\s*=\s*'([A-Z_]+)'\s*$/i.exec(sql.split(/WHERE/i)[1] || '');
       const yeniDurum = /SET\s+status\s*=\s*'([A-Z_]+)'/i.exec(sql);
       const satir = satirlar.find((r) => r.id === id);
-      if (!satir) return { rows: [], rowCount: 0 };
-      if (durumSarti && satir.status !== durumSarti[1]) return { rows: [], rowCount: 0 };
-      if (yeniDurum) satir.status = yeniDurum[1];
+      if (!satir) {
+        return { rows: [], rowCount: 0 };
+      }
+      if (durumSarti && satir.status !== durumSarti[1]) {
+        return { rows: [], rowCount: 0 };
+      }
+      if (yeniDurum) {
+        satir.status = yeniDurum[1];
+      }
       satir.awx_schedule_id = params[1] ?? null;
       satir.run_at = params[2] ?? null;
       return { rows: [{ id: satir.id }], rowCount: 1 };
-    },
+    }
   };
 }
 
@@ -85,10 +93,16 @@ async function storeIle(satirlar, fn) {
   try {
     return await fn(require('../store.cjs'), db);
   } finally {
-    if (kayitliDb) require.cache[dbPath] = kayitliDb;
-    else delete require.cache[dbPath];
-    if (kayitliStore) require.cache[storePath] = kayitliStore;
-    else delete require.cache[storePath];
+    if (kayitliDb) {
+      require.cache[dbPath] = kayitliDb;
+    } else {
+      delete require.cache[dbPath];
+    }
+    if (kayitliStore) {
+      require.cache[storePath] = kayitliStore;
+    } else {
+      delete require.cache[storePath];
+    }
   }
 }
 
@@ -98,7 +112,7 @@ test('OW1 onay sonrasi zamanlama kaydi GERCEKTEN yazilir (var olmayan tabloya gi
     // Yanlis tablo adiyla bu cagri "Invalid object name" FIRLATIR - bekcinin asil kancasi.
     const yazildi = await store.markAwxScheduledAfterApproval(77, {
       awxScheduleId: 9,
-      runAt: new Date('2026-10-08T22:00:00Z'),
+      runAt: new Date('2026-10-08T22:00:00Z')
     });
     assert.equal(yazildi, true, 'kayit guncellenmedi');
     assert.equal(satirlar[0].status, 'AWX_SCHEDULED', "kayit PENDING_APPROVAL'da takili kaldi");
@@ -113,7 +127,7 @@ test("OW2 IPTAL EDILMIS kayit AWX_SCHEDULED'a geri dondurulmez", async () => {
   await storeIle(satirlar, async (store) => {
     const yazildi = await store.markAwxScheduledAfterApproval(77, {
       awxScheduleId: 9,
-      runAt: new Date(),
+      runAt: new Date()
     });
     assert.equal(yazildi, false, 'iptal edilmis kayit icin true donuldu');
     assert.equal(satirlar[0].status, 'CANCELLED', 'iptal EZILDI');
@@ -126,7 +140,9 @@ test('OW3 store.cjs BILINMEYEN hicbir tabloya dokunmaz', async () => {
   const bulunan = new Set();
   const re = /\b(?:UPDATE|FROM|INTO)\s+([a-z_][a-z0-9_]*)/gi;
   let m;
-  while ((m = re.exec(STORE_SRC)) !== null) bulunan.add(m[1]);
+  while ((m = re.exec(STORE_SRC)) !== null) {
+    bulunan.add(m[1]);
+  }
   const yabanci = [...bulunan].filter((t) => !BILINEN_TABLOLAR.has(t));
   assert.deepEqual(yabanci, [], `store.cjs tanimsiz tablo(lar)a yaziyor: ${yabanci.join(', ')}`);
 });
@@ -136,13 +152,13 @@ test('OW4 runner, kaydin yazilmadigini SESSIZCE gecmez', async () => {
   // kaldi. Donus degeri artik `false` olabiliyor (iptal) ve bu da loglanmali.
   const cb = RUNNER_SRC.slice(
     RUNNER_SRC.indexOf('startPoller(async (ticket)'),
-    RUNNER_SRC.indexOf('launchOrRequestApproval'),
+    RUNNER_SRC.indexOf('launchOrRequestApproval')
   );
   assert.ok(cb.length > 0, 'smart poller callback bulunamadi');
   assert.match(
     cb,
     /=\s*await\s+require\('\.\.\/oco\/store\.cjs'\)\.markAwxScheduledAfterApproval\(/,
-    'donus degeri hic alinmiyor - yazilamadi durumu olculemez',
+    'donus degeri hic alinmiyor - yazilamadi durumu olculemez'
   );
   assert.match(cb, /if\s*\(!\s*yazildi\)/, 'yazilamadi durumu kontrol edilmiyor');
 });
@@ -161,10 +177,12 @@ async function kapiIle({ phase }, fn) {
     smartClient: require.resolve('../../smart/client.cjs'),
     smartStore: require.resolve('../../smart/store.cjs'),
     audit: require.resolve('../../audit/index.cjs'),
-    smartGate: require.resolve('../../ansible/smart-gate.cjs'),
+    smartGate: require.resolve('../../ansible/smart-gate.cjs')
   };
   const kayitli = {};
-  for (const [k, p] of Object.entries(yollar)) kayitli[k] = require.cache[p];
+  for (const [k, p] of Object.entries(yollar)) {
+    kayitli[k] = require.cache[p];
+  }
 
   const windowStart = new Date('2026-10-06T14:00:00Z');
   const windowEnd = new Date('2026-10-06T16:00:00Z');
@@ -173,7 +191,7 @@ async function kapiIle({ phase }, fn) {
     prodDetect: { isProductionRequest: () => true, readEnvLabel: () => 'prod' },
     ocoClient: {
       getChangeOrder: async () => ({ payload: {}, result: { Subject: 'Test' } }),
-      httpStatus: () => 400,
+      httpStatus: () => 400
     },
     ocoWindow: {
       extractPlannedInterruption: () => ({ startDate: 'x', endDate: 'y' }),
@@ -187,25 +205,25 @@ async function kapiIle({ phase }, fn) {
         windowEndText: 'we',
         windowStart,
         windowEnd,
-        message: 'm',
-      }),
+        message: 'm'
+      })
     },
     ocoStore: {
       create: async () => ({ id: 77 }),
       createAwxScheduled: async () => ({ id: 88 }),
       markPendingApproval: async () => true,
       // smart-first yolu 2026-10-08'den beri BUNU cagirir (eskisi 'LAUNCHING' kosuluyla hic yazmiyordu).
-      markPendingApprovalAtRequest: async () => true,
+      markPendingApprovalAtRequest: async () => true
     },
     smartClient: { createTicket: async () => ({ ticketId: 'WF-1' }) },
     smartStore: {
       createTicket: async (a) => {
         cagrilar.push(a);
         return { id: 42 };
-      },
+      }
     },
     audit: { auditPortal: () => {} },
-    smartGate: { isSmartRequired: () => true },
+    smartGate: { isSmartRequired: () => true }
   };
   for (const [k, p] of Object.entries(yollar)) {
     const mod = new Module(p, null);
@@ -219,8 +237,11 @@ async function kapiIle({ phase }, fn) {
     return await fn(require(gatesPath), cagrilar, { windowStart, windowEnd });
   } finally {
     for (const [k, p] of Object.entries(yollar)) {
-      if (kayitli[k]) require.cache[p] = kayitli[k];
-      else delete require.cache[p];
+      if (kayitli[k]) {
+        require.cache[p] = kayitli[k];
+      } else {
+        delete require.cache[p];
+      }
     }
     delete require.cache[gatesPath];
   }
@@ -243,7 +264,7 @@ function ctx(extra = {}) {
     createOcoAwxSchedule: async () => ({ scheduleId: 9, scheduleName: 'S', rrule: 'R' }),
     friendlyAwxError: (e) => ({ status: 502, message: e.message }),
     buildSmartMetadata: () => ({ app: 'x' }),
-    ...extra,
+    ...extra
   };
 }
 
@@ -258,7 +279,7 @@ test('OW5 pencere ACIKKEN acilan Smart biletine kesinti penceresi GOMULUR', asyn
     assert.equal(
       pl.ocoWindowEndIso,
       w.windowEnd.toISOString(),
-      'pencere SONU pakete girmedi - bilet sinirsiz bekler',
+      'pencere SONU pakete girmedi - bilet sinirsiz bekler'
     );
     assert.equal(pl.ocoWindowStartIso, w.windowStart.toISOString(), 'pencere BASI pakete girmedi');
     assert.equal(pl.ocoNumber, 'OCO-123', 'OCO numarasi pakete girmedi');
@@ -290,11 +311,11 @@ test('OW7 pencere ACILMADIYSA eski davranis korunur (bilet simdi acilir, is zama
   assert.match(
     GATES_SRC,
     /pendingLaunch\.ocoWindowStartIso\s*=/,
-    'before dali pencere basini yazmiyor',
+    'before dali pencere basini yazmiyor'
   );
   assert.match(
     GATES_SRC,
     /pendingLaunch\.ocoWindowEndIso\s*=/,
-    'before dali pencere sonunu yazmiyor',
+    'before dali pencere sonunu yazmiyor'
   );
 });

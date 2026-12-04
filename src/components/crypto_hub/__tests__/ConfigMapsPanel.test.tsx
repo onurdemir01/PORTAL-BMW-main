@@ -23,7 +23,7 @@ vi.mock('@/components/crypto_hub/OpsPanel', () => ({
         onayla
       </button>
     </div>
-  ),
+  )
 }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
@@ -39,22 +39,22 @@ const liste = (ek: Record<string, unknown> = {}) => ({
       name: 'app-config',
       keys: 2,
       managedBy: 'Helm',
-      rollout: { kaynak: 'kayitli', targets: ['deployment/api'], note: 'api yeniden baslar' },
+      rollout: { kaynak: 'kayitli', targets: ['deployment/api'], note: 'api yeniden baslar' }
     },
     {
       name: 'tahmin-config',
       keys: 1,
       managedBy: null,
-      rollout: { kaynak: 'tahmin', targets: ['deployment/web'], note: 'tahmin' },
+      rollout: { kaynak: 'tahmin', targets: ['deployment/web'], note: 'tahmin' }
     },
-    { name: 'hedefsiz', keys: 0, managedBy: null, rollout: null },
+    { name: 'hedefsiz', keys: 0, managedBy: null, rollout: null }
   ],
-  ...ek,
+  ...ek
 });
 const veri = (data: { key: string; value: string }[]) => ({
   ok: true,
   results: [],
-  configMapData: data,
+  configMapData: data
 });
 
 beforeEach(() => {
@@ -68,7 +68,7 @@ async function ac(ad: string, data: { key: string; value: string }[]) {
   ops.run.mockResolvedValueOnce(veri(data));
   fireEvent.click(screen.getByText(ad).closest('button') as HTMLElement);
   await waitFor(() =>
-    expect(ops.run).toHaveBeenLastCalledWith({ action: 'configmap_get', targets: [], cmName: ad }),
+    expect(ops.run).toHaveBeenLastCalledWith({ action: 'configmap_get', targets: [], cmName: ad })
   );
 }
 
@@ -78,7 +78,7 @@ describe('ConfigMapsPanel', () => {
       ok: true,
       results: [],
       errors: [{ stage: 'oc', message: 'yetki yok' }],
-      configMaps: [],
+      configMaps: []
     });
     render(<ConfigMapsPanel tenantKey="t1" tenantLabel="Kart" namespace="kart-prod" />);
     expect(await screen.findByText('oc: yetki yok')).toBeTruthy();
@@ -97,7 +97,7 @@ describe('ConfigMapsPanel', () => {
     await screen.findByText('app-config');
     await ac('app-config', [
       { key: 'LOG_LEVEL', value: 'info' },
-      { key: 'config.yaml', value: 'a: 1\nb: 2' },
+      { key: 'config.yaml', value: 'a: 1\nb: 2' }
     ]);
     expect(await screen.findByText(/bir sonraki/)).toBeTruthy();
     expect(screen.getByText('Kaydedilmemiş değişiklik yok.')).toBeTruthy();
@@ -121,13 +121,13 @@ describe('ConfigMapsPanel', () => {
     ops.run
       .mockResolvedValueOnce({
         ok: true,
-        results: [{ ok: true, message: 'Config map guncellendi' }],
+        results: [{ ok: true, message: 'Config map guncellendi' }]
       })
       .mockResolvedValueOnce(
         veri([
           { key: 'LOG_LEVEL', value: 'debug' },
-          { key: 'config.yaml', value: 'a: 1\nb: 2' },
-        ]),
+          { key: 'config.yaml', value: 'a: 1\nb: 2' }
+        ])
       );
     fireEvent.click(screen.getByRole('button', { name: 'onayla' }));
     expect(await screen.findByText(/pod’lara yansımadı/)).toBeTruthy();
@@ -137,7 +137,7 @@ describe('ConfigMapsPanel', () => {
 
     ops.run.mockResolvedValueOnce({
       ok: true,
-      results: [{ ok: false, message: 'rollout reddedildi' }],
+      results: [{ ok: false, message: 'rollout reddedildi' }]
     });
     fireEvent.click(screen.getByRole('button', { name: /Rollout et/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('rollout reddedildi'));
@@ -145,7 +145,7 @@ describe('ConfigMapsPanel', () => {
     ops.run.mockResolvedValueOnce({ ok: true, results: [{ ok: true, message: 'baslatildi' }] });
     fireEvent.click(screen.getByRole('button', { name: /Rollout et/ }));
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('Rollout başlatıldı')),
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('Rollout başlatıldı'))
     );
     expect(screen.queryByText(/pod’lara yansımadı/)).toBeNull();
   });
@@ -177,7 +177,7 @@ describe('ConfigMapsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Kaydet/ }));
     ops.run.mockResolvedValueOnce({
       ok: true,
-      results: [{ ok: false, message: 'yedek alinamadi' }],
+      results: [{ ok: false, message: 'yedek alinamadi' }]
     });
     fireEvent.click(screen.getByRole('button', { name: 'onayla' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('yedek alinamadi'));

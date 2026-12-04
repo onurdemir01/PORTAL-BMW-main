@@ -40,13 +40,13 @@ export const DURUM_TON: Record<string, string> = {
   'Sorumlu Grup Açma Onayı': 'var(--status-info)',
   'Yönetici Onayı': 'var(--status-info)',
   'Değişiklik Yönetimi Kontrol Onayı': 'var(--status-warning)',
-  'SRM Test ve Kapama Onayı': 'var(--status-success)',
+  'SRM Test ve Kapama Onayı': 'var(--status-success)'
 };
 
 export function Chip({
   children,
   tone,
-  title,
+  title
 }: {
   children: React.ReactNode;
   tone?: string;
@@ -64,9 +64,13 @@ export function Chip({
 }
 
 export function saat(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) {
+    return '—';
+  }
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) {
+    return '—';
+  }
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(d.getHours())}:${p(d.getMinutes())}`;
 }
@@ -137,7 +141,7 @@ export function OcoDetay({ r, className }: { r: OcoRow; className: string }) {
                 style={{
                   borderColor: 'var(--border)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 <PencilSquareIcon className="h-3.5 w-3.5" /> Düzenle
@@ -149,7 +153,7 @@ export function OcoDetay({ r, className }: { r: OcoRow; className: string }) {
                 style={{
                   borderColor: 'var(--status-danger)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--status-danger)',
+                  color: 'var(--status-danger)'
                 }}
               >
                 <TrashIcon className="h-3.5 w-3.5" /> Sil
@@ -173,7 +177,7 @@ export function OcoDetay({ r, className }: { r: OcoRow; className: string }) {
           style={{
             borderColor: 'var(--border-subtle)',
             background: 'var(--bg-elevated)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-secondary)'
           }}
         >
           {r.explanation}

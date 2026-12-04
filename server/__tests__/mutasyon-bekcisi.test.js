@@ -9,7 +9,7 @@ const {
   MIN_KILL_PCT,
   generateMutants,
   summarizeResults,
-  runMutationSuite,
+  runMutationSuite
 } = require('../../scripts/mutasyon-testi.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -31,14 +31,14 @@ test('mutation tester generates valid mutants across critical targets and enforc
     { id: 'm4', killed: true },
     { id: 'm5', killed: true },
     { id: 'm6', killed: true },
-    { id: 'm7', killed: false },
+    { id: 'm7', killed: false }
   ]);
   assert.equal(passSummary.passed, true);
   assert.equal(passSummary.killPct, 85.71);
 
   const failSummary = summarizeResults([
     { id: 'm1', killed: true },
-    { id: 'm2', killed: false },
+    { id: 'm2', killed: false }
   ]);
   assert.equal(failSummary.passed, false);
 

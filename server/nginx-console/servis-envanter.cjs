@@ -82,12 +82,19 @@ function ifadeler(metin) {
   let bas = 0;
   for (let i = 0; i < temiz.length; i++) {
     const ch = temiz[i];
-    if (ch !== '{' && ch !== ';' && ch !== '}') continue;
+    if (ch !== '{' && ch !== ';' && ch !== '}') {
+      continue;
+    }
     const t = locNorm(temiz.slice(bas, i));
     bas = i + 1;
-    if (ch === '{') out.push({ tur: 'blok', metin: t });
-    else if (t) out.push({ tur: 'direktif', metin: t });
-    if (ch === '}') out.push({ tur: 'kapat' });
+    if (ch === '{') {
+      out.push({ tur: 'blok', metin: t });
+    } else if (t) {
+      out.push({ tur: 'direktif', metin: t });
+    }
+    if (ch === '}') {
+      out.push({ tur: 'kapat' });
+    }
   }
   return out;
 }
@@ -99,12 +106,16 @@ const globRe = (desen) =>
       desen
         .split('')
         .map((c) => {
-          if (c === '*') return '[^/]*';
-          if (c === '?') return '[^/]';
+          if (c === '*') {
+            return '[^/]*';
+          }
+          if (c === '?') {
+            return '[^/]';
+          }
           return regexKacis(c);
         })
         .join('') +
-      '$',
+      '$'
   );
 
 /**
@@ -116,7 +127,9 @@ const globRe = (desen) =>
  */
 function includeHedefleri(arg, buradanDizin, d) {
   const ham = String(arg || '').replace(/^["']|["']$/g, '');
-  if (!ham) return [];
+  if (!ham) {
+    return [];
+  }
   const tabanlar = ham.startsWith('/')
     ? ['']
     : [`${d.prefix}/conf/`, `${d.prefix}/`, `${d.prefix}/conf.d/`, `${buradanDizin}/`];
@@ -125,8 +138,12 @@ function includeHedefleri(arg, buradanDizin, d) {
     if (/[*?]/.test(ham)) {
       const re = globRe(tam);
       const es = d.yollar.filter((y) => re.test(y));
-      if (es.length) return es.map((y) => ({ yol: y, glob: true }));
-    } else if (d.yolSet.has(tam)) return [{ yol: tam, glob: false }];
+      if (es.length) {
+        return es.map((y) => ({ yol: y, glob: true }));
+      }
+    } else if (d.yolSet.has(tam)) {
+      return [{ yol: tam, glob: false }];
+    }
   }
   return /\.conf$|[*?]/.test(ham) ? null : [];
 }
@@ -134,10 +151,14 @@ function includeHedefleri(arg, buradanDizin, d) {
 /** includeHedefleri + kirik kaydi: kirik include servisine yazilir. */
 function includeCoz(arg, buradanDizin, d, servis) {
   const hedefler = includeHedefleri(arg, buradanDizin, d);
-  if (hedefler) return hedefler;
+  if (hedefler) {
+    return hedefler;
+  }
   const ham = String(arg || '').replace(/^["']|["']$/g, '');
   d.kirikInclude.add(ham);
-  if (!d.kirikServis.has(servis)) d.kirikServis.set(servis, new Set());
+  if (!d.kirikServis.has(servis)) {
+    d.kirikServis.set(servis, new Set());
+  }
   d.kirikServis.get(servis).add(ham);
   return [];
 }
@@ -148,7 +169,9 @@ function includeCoz(arg, buradanDizin, d, servis) {
  */
 function globBaskaServisin(yol, servis, d) {
   const ad = L(dosyaAdi(yol));
-  if (ad.startsWith(L(servis) + '-')) return false;
+  if (ad.startsWith(L(servis) + '-')) {
+    return false;
+  }
   return d.servisAdlari.some((s) => s !== servis && ad.startsWith(L(s) + '-'));
 }
 
@@ -157,19 +180,27 @@ function direktifIsle(metin, ctx, yol, d, derinlik) {
   const inc = /^include (.+)$/.exec(metin);
   if (inc) {
     for (const h of includeCoz(inc[1].trim(), dizinOf(yol), d, ctx.servis)) {
-      if (h.glob && globBaskaServisin(h.yol, ctx.servis, d)) continue;
+      if (h.glob && globBaskaServisin(h.yol, ctx.servis, d)) {
+        continue;
+      }
       gez(h.yol, { ...ctx, include: ctx.include || dosyaAdi(h.yol) }, d, derinlik + 1);
     }
     return;
   }
-  for (const m of metin.matchAll(UYG_YOL_RE)) d.kayitEkle(m[1], m[2], ctx);
+  for (const m of metin.matchAll(UYG_YOL_RE)) {
+    d.kayitEkle(m[1], m[2], ctx);
+  }
 }
 
 /** Bir conf dosyasini location baglamiyla gezer; include edilen dosyaya baglam tasinir. */
 function gez(yol, ctx, d, derinlik) {
-  if (derinlik > MAX_DERINLIK) return;
+  if (derinlik > MAX_DERINLIK) {
+    return;
+  }
   const anahtar = `${yol}|${ctx.location || ''}|${ctx.include || ''}`;
-  if (d.ziyaret.has(anahtar)) return;
+  if (d.ziyaret.has(anahtar)) {
+    return;
+  }
   d.ziyaret.add(anahtar);
   const metin = d.icerik.get(yol);
   if (metin == null) {
@@ -177,7 +208,9 @@ function gez(yol, ctx, d, derinlik) {
     return;
   }
   // CORS / NO_CACHE kapsami: servisin gezdigi dosyalar (cors-nocache confTara).
-  if (!d.kapsam.has(ctx.servis)) d.kapsam.set(ctx.servis, new Set());
+  if (!d.kapsam.has(ctx.servis)) {
+    d.kapsam.set(ctx.servis, new Set());
+  }
   d.kapsam.get(ctx.servis).add(yol);
   const yigin = [ctx.location || null];
   for (const s of ifadeler(metin)) {
@@ -188,7 +221,9 @@ function gez(yol, ctx, d, derinlik) {
       const dis = yigin.at(-1);
       yigin.push(m && !dis ? locNorm(m[1]) : dis);
     } else if (s.tur === 'kapat') {
-      if (yigin.length > 1) yigin.pop();
+      if (yigin.length > 1) {
+        yigin.pop();
+      }
     } else {
       direktifIsle(s.metin, { ...ctx, location: yigin.at(-1) }, yol, d, derinlik);
     }
@@ -200,17 +235,27 @@ function gez(yol, ctx, d, derinlik) {
  * da adi <app>-<ns> olan kendi dizinini dogrudan gosteriyor.
  */
 function hostKipiMi(vhost, metin) {
-  if (typeof metin !== 'string') return false;
+  if (typeof metin !== 'string') {
+    return false;
+  }
   const ad = L(vhost);
   for (const s of ifadeler(metin)) {
-    if (s.tur !== 'direktif') continue;
+    if (s.tur !== 'direktif') {
+      continue;
+    }
     const inc = /^include (.+)$/.exec(s.metin);
     if (inc) {
       const hedef = L(dosyaAdi(inc[1].trim().replace(/^["']|["']$/g, '')));
-      if (hedef === `${ad}.conf` && /application-confs\//.test(inc[1])) return true;
+      if (hedef === `${ad}.conf` && /application-confs\//.test(inc[1])) {
+        return true;
+      }
       continue;
     }
-    for (const m of s.metin.matchAll(UYG_YOL_RE)) if (`${L(m[2])}-${L(m[1])}` === ad) return true;
+    for (const m of s.metin.matchAll(UYG_YOL_RE)) {
+      if (`${L(m[2])}-${L(m[1])}` === ad) {
+        return true;
+      }
+    }
   }
   return false;
 }
@@ -229,29 +274,34 @@ function servisHaritasi(ozet) {
   const girdiler = files instanceof Map ? [...files] : Object.entries(files || {});
   for (const [p, v] of girdiler) {
     const c = typeof v === 'string' ? v : v?.content;
-    if (typeof c === 'string') icerik.set(p, c);
+    if (typeof c === 'string') {
+      icerik.set(p, c);
+    }
   }
   const yollar = tekilSirali([...(ozet?.tree || []).map((t) => t.path), ...icerik.keys()]);
   const servisDosyalari = [];
   const servisRe = new RegExp(`^${regexKacis(prefix)}/conf\\.d/([^/]+)\\.conf$`);
   for (const y of yollar) {
     const m = servisRe.exec(y);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const so = SERVIS_ORTAM_RE.exec(m[1]);
-    if (hostKipiMi(m[1], icerik.get(y)))
+    if (hostKipiMi(m[1], icerik.get(y))) {
       servisDosyalari.push({
         yol: y,
         vhost: m[1],
         servis: HOST_KIPI,
-        env: so ? so[2].toUpperCase() : '?',
+        env: so ? so[2].toUpperCase() : '?'
       });
-    else if (so)
+    } else if (so) {
       servisDosyalari.push({
         yol: y,
         vhost: m[1],
         servis: servisAnahtari(m[1]),
-        env: so[2].toUpperCase(),
+        env: so[2].toUpperCase()
       });
+    }
   }
   const kayitlar = new Map();
   const d = {
@@ -272,34 +322,40 @@ function servisHaritasi(ozet) {
         env: ctx.env,
         vhost: ctx.vhost,
         location: ctx.location || null,
-        include: ctx.include || null,
+        include: ctx.include || null
       };
       const liste = kayitlar.get(key) || [];
-      if (!liste.some((x) => JSON.stringify(x) === JSON.stringify(k))) liste.push(k);
+      if (!liste.some((x) => JSON.stringify(x) === JSON.stringify(k))) {
+        liste.push(k);
+      }
       kayitlar.set(key, liste);
-    },
+    }
   };
-  for (const s of servisDosyalari)
+  for (const s of servisDosyalari) {
     gez(
       s.yol,
       { servis: s.servis, env: s.env, vhost: s.vhost, location: null, include: null },
       d,
-      0,
+      0
     );
+  }
   const uyarilar = [];
   const cikti = {};
   for (const key of [...kayitlar.keys()].sort(varsayilanSira)) {
     cikti[key] = kayitlar.get(key);
     const servisler = tekilSirali(cikti[key].map((k) => k.servis)).filter((s) => s !== HOST_KIPI);
-    if (servisler.length > 1) uyarilar.push({ kod: 'cok_servis', key, servisler });
+    if (servisler.length > 1) {
+      uyarilar.push({ kod: 'cok_servis', key, servisler });
+    }
   }
   const eksik = [...d.eksikIcerik].sort(varsayilanSira);
   // CORS map'leri ve NO_CACHE location'lari ayni icerikten (cors-nocache.cjs; Nginx filolari > Internet); NO_CACHE
   // ve CORS basligi servis basina (yalniz servisin gezdigi dosyalar).
   const cn = CN.confTara(icerik, ifadeler, d.kapsam);
   const kirikServis = {};
-  for (const s of [...d.kirikServis.keys()].sort(varsayilanSira))
+  for (const s of [...d.kirikServis.keys()].sort(varsayilanSira)) {
     kirikServis[s] = [...d.kirikServis.get(s)].sort(varsayilanSira);
+  }
   // JSON gidis-donus: alt-dizgeler (slice) ham dokum metnini canli tutmasin (index.cjs MEM1 dersi).
   return JSON.parse(
     JSON.stringify({
@@ -312,15 +368,15 @@ function servisHaritasi(ozet) {
       uyarilar,
       cors: cn.cors,
       noCache: cn.noCache,
-      corsBaslik: cn.corsBaslik,
-    }),
+      corsBaslik: cn.corsBaslik
+    })
   );
 }
 
 /** SAF: bir sunucuda bir servisin uygulama tanim parmak izi (yapi; icerik sha'si degil). */
 function tanimImzasi(kayitlar) {
   return tekilSirali(
-    (kayitlar || []).map((k) => `${k.servis}|${k.location || '-'}|${k.include || '-'}`),
+    (kayitlar || []).map((k) => `${k.servis}|${k.location || '-'}|${k.include || '-'}`)
   ).join(';');
 }
 
@@ -329,7 +385,9 @@ function tanimImzasi(kayitlar) {
 /** ND ozeti -> L(ns)|L(app) haritasi. */
 function ndHaritasi(uygulamalar) {
   const m = new Map();
-  for (const u of uygulamalar || []) m.set(`${L(u.namespace)}|${L(u.uygulama)}`, u);
+  for (const u of uygulamalar || []) {
+    m.set(`${L(u.namespace)}|${L(u.uygulama)}`, u);
+  }
   return m;
 }
 
@@ -340,10 +398,14 @@ function ndHaritasi(uygulamalar) {
  */
 function ndEsle(ndHarita, ns, app, prodSunucu) {
   const dogrudan = ndHarita.get(`${L(ns)}|${L(app)}`) || null;
-  if (dogrudan) return { satir: dogrudan, eslesme: 'dogrudan' };
+  if (dogrudan) {
+    return { satir: dogrudan, eslesme: 'dogrudan' };
+  }
   const ekli =
     prodSunucu && !L(ns).endsWith('-prod') ? ndHarita.get(`${L(ns)}-prod|${L(app)}`) || null : null;
-  if (ekli) return { satir: ekli, eslesme: 'prod-eki' };
+  if (ekli) {
+    return { satir: ekli, eslesme: 'prod-eki' };
+  }
   return { satir: null, eslesme: 'eslesmedi' };
 }
 
@@ -362,28 +424,42 @@ function uygunlukHesapla(filoId, esles, o = {}) {
     uygunluk: 'bilinmiyor',
     sebep,
     kismi,
-    uyumsuzluk: null,
+    uyumsuzluk: null
   });
-  if (o.ndOkunamadi) return bilinmiyor('nd-okunamadi');
-  if (o.ndOlcumYok) return bilinmiyor('nd-olcum-yok');
+  if (o.ndOkunamadi) {
+    return bilinmiyor('nd-okunamadi');
+  }
+  if (o.ndOlcumYok) {
+    return bilinmiyor('nd-olcum-yok');
+  }
   const u = esles.satir;
-  if (!u) return bilinmiyor(esles.eslesme);
+  if (!u) {
+    return bilinmiyor(esles.eslesme);
+  }
   const kismi = (u.eksikCluster || 0) > 0;
   const e = ndEtkin(u);
-  if (!e.olculdu) return bilinmiyor(e.sebep, kismi);
-  if (e.bayat) return bilinmiyor('nd-bayat', kismi);
+  if (!e.olculdu) {
+    return bilinmiyor(e.sebep, kismi);
+  }
+  if (e.bayat) {
+    return bilinmiyor('nd-bayat', kismi);
+  }
   const s = sinifKarari({ nd: e, route: o.route || 'yok', kip: o.kip });
   const sonuc = (uygunluk, sebep) => ({
     uygunluk,
     sebep,
     kismi,
-    uyumsuzluk: s.uyumsuzluk,
+    uyumsuzluk: s.uyumsuzluk
   });
   if (INTERNET_FILOLARI.has(filoId)) {
-    if (s.isSinifi === 'internet') return sonuc('uygun', null);
+    if (s.isSinifi === 'internet') {
+      return sonuc('uygun', null);
+    }
     return sonuc('ihlal', 'kuralB-intranet');
   }
-  if (s.isSinifi !== 'internet') return sonuc('uygun', null);
+  if (s.isSinifi !== 'internet') {
+    return sonuc('uygun', null);
+  }
   return sonuc('ihlal', e.varsayilan ? 'intranet-filo-varsayilan' : 'intranet-filo-internet');
 }
 
@@ -397,7 +473,7 @@ const ndOzeti = (esles) => {
     eslesme: esles.eslesme,
     namespace: u ? u.namespace : null,
     bayat: u ? ndBayatMi(u) : false,
-    okumaZamani: u ? u.okumaZamani || null : null,
+    okumaZamani: u ? u.okumaZamani || null : null
   };
 };
 
@@ -427,22 +503,28 @@ function sunucuBilgisi(H, veri, nowMs, tazeSaat) {
     harita,
     servisSet: new Set((harita?.servisler || []).map((s) => s.servis)),
     pkgs,
-    pkgMap: pkgs ? new Map(pkgs.map((p) => [`${p.ns}/${p.app}`, p])) : null,
+    pkgMap: pkgs ? new Map(pkgs.map((p) => [`${p.ns}/${p.app}`, p])) : null
   };
 }
 
 function paketHucresi(b, key) {
   const p = b.pkgMap ? b.pkgMap.get(key) : null;
   let paket = 'var';
-  if (!b.pkgMap) paket = 'olculemedi';
-  else if (!p || p.durum === 'yok') paket = 'yok';
-  else if (p.durum === 'okunamadi') paket = 'okunamadi';
+  if (!b.pkgMap) {
+    paket = 'olculemedi';
+  } else if (!p || p.durum === 'yok') {
+    paket = 'yok';
+  } else if (p.durum === 'okunamadi') {
+    paket = 'okunamadi';
+  }
   return { paket, version: p?.version ?? null, versionZamani: p?.versionZamani ?? null };
 }
 
 function hucreOf(b, key, servis) {
   const temel = paketHucresi(b, key);
-  if (!b.olculur) return { ...temel, tanim: 'olculemedi', neden: b.neden };
+  if (!b.olculur) {
+    return { ...temel, tanim: 'olculemedi', neden: b.neden };
+  }
   const kayit = b.harita.kayitlar[key] || [];
   if (servis === BAGLANAMADI) {
     const p = b.pkgMap ? b.pkgMap.get(key) : null;
@@ -451,7 +533,7 @@ function hucreOf(b, key, servis) {
     const cn = tanimli
       ? {
           cors: { durum: 'olculemedi', neden: 'kapsam-yok' },
-          noCache: { durum: 'olculemedi', neden: 'kapsam-yok' },
+          noCache: { durum: 'olculemedi', neden: 'kapsam-yok' }
         }
       : {};
     return { ...temel, ...cn, tanim: tanimli ? 'var' : 'yok', imza: tanimli ? BAGLANAMADI : null };
@@ -459,13 +541,16 @@ function hucreOf(b, key, servis) {
   const ks = kayit.filter((k) => k.servis === servis);
   const kirik = b.harita.kirikServis?.[servis];
   // Servisin include ettigi bir .conf dokumde yok: tanim orada olabilir, "yok" denemez.
-  if (!ks.length && kirik?.length)
+  if (!ks.length && kirik?.length) {
     return {
       ...temel,
       tanim: 'olculemedi',
-      neden: `include dökümde yok: ${kirik.slice(0, 3).join(', ')}`,
+      neden: `include dökümde yok: ${kirik.slice(0, 3).join(', ')}`
     };
-  if (!ks.length) return { ...temel, tanim: 'yok', servisYok: !b.servisSet.has(servis) };
+  }
+  if (!ks.length) {
+    return { ...temel, tanim: 'yok', servisYok: !b.servisSet.has(servis) };
+  }
   const [ns, ...rest] = key.split('/');
   return {
     ...temel,
@@ -473,15 +558,21 @@ function hucreOf(b, key, servis) {
     tanim: 'var',
     location: tekilSirali(ks.map((k) => k.location || '-')).join(', '),
     include: tekilSirali(ks.map((k) => k.include || '-')).join(', '),
-    imza: tanimImzasi(ks),
+    imza: tanimImzasi(ks)
   };
 }
 
 function tanimDurumuOf(hucreler) {
   const v = Object.values(hucreler);
-  if (v.some((c) => c.tanim === 'yok')) return 'eksik';
-  if (new Set(v.filter((c) => c.tanim === 'var').map((c) => c.imza)).size > 1) return 'farkli';
-  if (v.some((c) => c.tanim === 'olculemedi')) return 'olculemedi';
+  if (v.some((c) => c.tanim === 'yok')) {
+    return 'eksik';
+  }
+  if (new Set(v.filter((c) => c.tanim === 'var').map((c) => c.imza)).size > 1) {
+    return 'farkli';
+  }
+  if (v.some((c) => c.tanim === 'olculemedi')) {
+    return 'olculemedi';
+  }
   return 'esit';
 }
 
@@ -489,17 +580,30 @@ function tanimDurumuOf(hucreler) {
 function servisAnahtarlari(bilgiler) {
   const m = new Map();
   const ekle = (s, k) => {
-    if (!m.has(s)) m.set(s, new Set());
+    if (!m.has(s)) {
+      m.set(s, new Set());
+    }
     m.get(s).add(k);
   };
   for (const b of bilgiler) {
-    if (!b.harita) continue;
-    for (const s of b.harita.servisler) if (!m.has(s.servis)) m.set(s.servis, new Set());
-    for (const [key, ks] of Object.entries(b.harita.kayitlar))
-      for (const k of ks) ekle(k.servis, key);
-    for (const p of b.pkgs || [])
-      if (p.tanimli && !b.harita.kayitlar[`${p.ns}/${p.app}`])
+    if (!b.harita) {
+      continue;
+    }
+    for (const s of b.harita.servisler) {
+      if (!m.has(s.servis)) {
+        m.set(s.servis, new Set());
+      }
+    }
+    for (const [key, ks] of Object.entries(b.harita.kayitlar)) {
+      for (const k of ks) {
+        ekle(k.servis, key);
+      }
+    }
+    for (const p of b.pkgs || []) {
+      if (p.tanimli && !b.harita.kayitlar[`${p.ns}/${p.app}`]) {
         ekle(BAGLANAMADI, `${p.ns}/${p.app}`);
+      }
+    }
   }
   return m;
 }
@@ -519,7 +623,9 @@ const satirKarsilastir = (a, b) =>
 function servisHukmu(satirlar, bilgiler, okunanSayi) {
   const kesin = (r) =>
     ['eksik', 'farkli'].includes(r.tanimDurumu) || ['eksik', 'farkli'].includes(r.surumDurumu);
-  if (satirlar.some(kesin)) return 'farkli';
+  if (satirlar.some(kesin)) {
+    return 'farkli';
+  }
   const olcEksik =
     satirlar.length === 0 ||
     bilgiler.some((b) => !b.olculur) ||
@@ -532,7 +638,9 @@ function servisSatiri(filo, servis, key, ctx) {
   const [ns, ...rest] = key.split('/');
   const app = rest.join('/');
   const hucreler = {};
-  for (const b of ctx.bilgiler) hucreler[b.host] = hucreOf(b, key, servis);
+  for (const b of ctx.bilgiler) {
+    hucreler[b.host] = hucreOf(b, key, servis);
+  }
   const ps = ctx.paketSatiri(key);
   const esles = ndEsle(ctx.ndHarita, ns, app, true);
   // Route sinifi ND satirinin OCP anahtarindan (ns -prod eki cozulmus): Ozet ile ayni uygulama.
@@ -541,7 +649,7 @@ function servisSatiri(filo, servis, key, ctx) {
     ndOkunamadi: ctx.ndOkunamadi,
     ndOlcumYok: ctx.ndOlcumYok,
     route: ocp ? ctx.routeHarita.get(ocp) || null : null,
-    kip: ctx.kip,
+    kip: ctx.kip
   });
   const tanimDurumu = tanimDurumuOf(hucreler);
   // CORS / NO_CACHE filo ozeti yalniz tanimli sunuculardan; tanim olculemeyen sunucu olculemedi sayilir.
@@ -549,7 +657,7 @@ function servisSatiri(filo, servis, key, ctx) {
     Object.fromEntries(
       Object.entries(hucreler)
         .filter(([, c]) => c.tanim !== 'yok')
-        .map(([h, c]) => [h, c[alan] || { durum: 'olculemedi' }]),
+        .map(([h, c]) => [h, c[alan] || { durum: 'olculemedi' }])
     );
   return {
     key,
@@ -573,7 +681,7 @@ function servisSatiri(filo, servis, key, ctx) {
     kismi: uy.kismi,
     uyumsuzluk: uy.uyumsuzluk,
     cors: CN.filoOzeti(tanimli('cors'), 'cors'),
-    noCache: CN.filoOzeti(tanimli('noCache'), 'noCache'),
+    noCache: CN.filoOzeti(tanimli('noCache'), 'noCache')
   };
 }
 
@@ -593,15 +701,15 @@ function servisOzeti(filo, servis, keys, ctx) {
       tanimFarkli: say((r) => r.tanimDurumu === 'farkli'),
       surumFarkli: say((r) => r.surumDurumu === 'eksik' || r.surumDurumu === 'farkli'),
       ndIhlal: say((r) => r.uygunluk === 'ihlal'),
-      ndBilinmiyor: say((r) => r.uygunluk === 'bilinmiyor'),
+      ndBilinmiyor: say((r) => r.uygunluk === 'bilinmiyor')
     },
-    uygulamalar: satirlar,
+    uygulamalar: satirlar
   };
 }
 
 function filoHesapla(filo, veriler, o) {
   const hosts = [...new Set((filo.hosts || []).map((h) => String(h).toUpperCase()))].sort(
-    varsayilanSira,
+    varsayilanSira
   );
   const bilgiler = hosts.map((h) => sunucuBilgisi(h, veriler.get(h), o.nowMs, o.tazeSaat));
   // Paketler sekmesiyle AYNI kume: paketi okunabilen (bayat olsa da) sunucular.
@@ -616,22 +724,33 @@ function filoHesapla(filo, veriler, o) {
     routeHarita: o.routeHarita,
     kip: o.kip,
     paketSatiri(key) {
-      if (!okunan.length) return null;
+      if (!okunan.length) {
+        return null;
+      }
       if (!psOnbellek.has(key)) {
         const m = new Map();
-        for (const b of okunan) if (b.pkgMap.has(key)) m.set(b.host, b.pkgMap.get(key));
+        for (const b of okunan) {
+          if (b.pkgMap.has(key)) {
+            m.set(b.host, b.pkgMap.get(key));
+          }
+        }
         psOnbellek.set(key, uygulamaSatiri(key, m, okunan));
       }
       return psOnbellek.get(key);
-    },
+    }
   };
   const anahtar = servisAnahtarlari(bilgiler);
   const adlar = [...anahtar.keys()].sort(
-    (a, b) => Number(a === BAGLANAMADI) - Number(b === BAGLANAMADI) || varsayilanSira(a, b),
+    (a, b) => Number(a === BAGLANAMADI) - Number(b === BAGLANAMADI) || varsayilanSira(a, b)
   );
   const cokServis = new Map();
-  for (const b of bilgiler)
-    for (const u of b.harita?.uyarilar || []) if (u.kod === 'cok_servis') cokServis.set(u.key, u);
+  for (const b of bilgiler) {
+    for (const u of b.harita?.uyarilar || []) {
+      if (u.kod === 'cok_servis') {
+        cokServis.set(u.key, u);
+      }
+    }
+  }
   return {
     id: filo.id,
     label: filo.label,
@@ -642,17 +761,19 @@ function filoHesapla(filo, veriler, o) {
       neden: b.neden,
       seenAt: b.seenAt,
       servisler: [...b.servisSet].sort(varsayilanSira),
-      kirikInclude: b.harita ? b.harita.kirikInclude.slice(0, 20) : [],
+      kirikInclude: b.harita ? b.harita.kirikInclude.slice(0, 20) : []
     })),
     uyarilar: [...cokServis.values()].sort((a, b) => varsayilanSira(a.key, b.key)),
-    servisler: adlar.map((s) => servisOzeti(filo, s, anahtar.get(s), ctx)),
+    servisler: adlar.map((s) => servisOzeti(filo, s, anahtar.get(s), ctx))
   };
 }
 
 /** SPA kesfi satirlari -> L(ns)|L(app) -> uzun route sinifi (Ozet satirKur ile ayni: ag yoksa 'yok'). */
 function routeHaritasi(spaApps) {
   const m = new Map();
-  for (const a of spaApps || []) m.set(`${L(a.namespace)}|${L(a.application)}`, a.ag || 'yok');
+  for (const a of spaApps || []) {
+    m.set(`${L(a.namespace)}|${L(a.application)}`, a.ag || 'yok');
+  }
   return m;
 }
 
@@ -675,7 +796,7 @@ function servisEnvanterHesapla(g) {
     // Tablo bos (saatlik OCP taramasi hic kosmamis): "eslesmedi" degil, olcum yok.
     ndOlcumYok: !g.nd?.okunamadi && !(g.nd?.uygulamalar || []).length,
     routeHarita: routeHaritasi(g.spaApps),
-    kip: g.kip,
+    kip: g.kip
   };
   return { tazeSaat, filolar: (g.filolar || []).map((f) => filoHesapla(f, g.veriler, o)) };
 }
@@ -690,5 +811,5 @@ module.exports = {
   uygunlukHesapla,
   servisEnvanterHesapla,
   BAGLANAMADI,
-  HOST_KIPI,
+  HOST_KIPI
 };

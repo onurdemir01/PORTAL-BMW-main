@@ -20,7 +20,7 @@ const BLOCKED_TABLES = [
   'logx_audit_logs',
   'logx_permissions',
   'inventory_hosts',
-  'servers',
+  'servers'
 ];
 
 // Fallback list used when DB is unavailable
@@ -33,7 +33,7 @@ const FALLBACK_TABLES = [
   'WDS_JBOSS',
   'WDS_NGINX',
   'WDS_RHA',
-  'ekip_infos',
+  'ekip_infos'
 ];
 
 // ── Table cache (60 s TTL) ────────────────────────────────────────────────────
@@ -50,7 +50,9 @@ const _colCache = new Map();
 
 function colCacheGet(table) {
   const entry = _colCache.get(table);
-  if (!entry) return null;
+  if (!entry) {
+    return null;
+  }
   if (Date.now() - entry.at > COL_CACHE_TTL) {
     _colCache.delete(table);
     return null;
@@ -62,7 +64,9 @@ function colCacheGet(table) {
 }
 
 function colCacheSet(table, cols, colTypes) {
-  if (_colCache.has(table)) _colCache.delete(table);
+  if (_colCache.has(table)) {
+    _colCache.delete(table);
+  }
   if (_colCache.size >= COL_CACHE_MAX) {
     const firstKey = _colCache.keys().next().value;
     _colCache.delete(firstKey);
@@ -76,10 +80,12 @@ async function readAliases() {
   try {
     // is_active=0 olan bir alias artik gorunmez (raw tablo adina duser) — actions.md #13.
     const result = await query(
-      `SELECT table_name, alias FROM inventory_table_aliases WHERE is_active = 1`,
+      `SELECT table_name, alias FROM inventory_table_aliases WHERE is_active = 1`
     );
     const map = {};
-    for (const r of result.recordset) map[r.table_name] = r.alias;
+    for (const r of result.recordset) {
+      map[r.table_name] = r.alias;
+    }
     return map;
   } catch {
     return {};
@@ -94,7 +100,7 @@ async function setAlias(tableName, alias, extra = {}) {
   const sortOrder = Number.isFinite(Number(extra.sortOrder)) ? Number(extra.sortOrder) : 0;
 
   const exists = await query(`SELECT id FROM inventory_table_aliases WHERE table_name = @t`, [
-    { name: 't', type: sql.NVarChar(255), value: tableName },
+    { name: 't', type: sql.NVarChar(255), value: tableName }
   ]);
   const params = [
     { name: 'a', type: sql.NVarChar(255), value: alias },
@@ -103,7 +109,7 @@ async function setAlias(tableName, alias, extra = {}) {
     { name: 'desc', type: sql.NVarChar(500), value: description },
     { name: 'active', type: sql.Bit, value: isActive },
     { name: 'lang', type: sql.NVarChar(10), value: language },
-    { name: 'sort', type: sql.Int, value: sortOrder },
+    { name: 'sort', type: sql.Int, value: sortOrder }
   ];
   if (exists.recordset.length > 0) {
     await query(
@@ -111,20 +117,20 @@ async function setAlias(tableName, alias, extra = {}) {
          SET alias = @a, schema_name = @schema, description = @desc, is_active = @active,
              language = @lang, sort_order = @sort, updated_at = GETUTCDATE()
        WHERE table_name = @t`,
-      params,
+      params
     );
   } else {
     await query(
       `INSERT INTO inventory_table_aliases (table_name, alias, schema_name, description, is_active, language, sort_order)
        VALUES (@t, @a, @schema, @desc, @active, @lang, @sort)`,
-      params,
+      params
     );
   }
 }
 
 async function removeAlias(tableName) {
   await query(`DELETE FROM inventory_table_aliases WHERE table_name = @t`, [
-    { name: 't', type: sql.NVarChar(255), value: tableName },
+    { name: 't', type: sql.NVarChar(255), value: tableName }
   ]);
 }
 
@@ -142,7 +148,7 @@ async function removeAlias(tableName) {
 // Gorunurlugu ekraninda (InventoryVisibilityTab.tsx) yapilir.
 const DEFAULT_VISIBLE = {
   User: ['Inventory', 'MWAppsInventory', 'OpenshiftInventory'],
-  Admin: '*',
+  Admin: '*'
 };
 
 let _visibleTablesCache = null;
@@ -157,37 +163,41 @@ let _legacyMigrated = false;
 // (yoksa ekler, is_active=1); artik DB'de var olmayan bir tabloya ait eski satir varsa
 // is_active=0 yapar (SILMEZ — gecmis kurallar kaybolmasin, soft-delete).
 async function reconcileTableVisibility(liveTableNames) {
-  if (Date.now() - _reconciledAt < RECONCILE_TTL) return;
+  if (Date.now() - _reconciledAt < RECONCILE_TTL) {
+    return;
+  }
   try {
     await query(
       `IF NOT EXISTS (SELECT 1 FROM inventory_table_visibility WHERE table_name = '*')
        INSERT INTO inventory_table_visibility (schema_name, table_name, display_name, is_active)
-       VALUES ('*', '*', N'Tüm Tablolar (*)', 1)`,
+       VALUES ('*', '*', N'Tüm Tablolar (*)', 1)`
     );
 
     const existing = await query(`SELECT table_name, is_active FROM inventory_table_visibility`);
     const existingMap = new Map(
-      existing.recordset.map((r) => [r.table_name, r.is_active === true || r.is_active === 1]),
+      existing.recordset.map((r) => [r.table_name, r.is_active === true || r.is_active === 1])
     );
     const liveSet = new Set(liveTableNames);
 
     for (const t of liveTableNames) {
       if (!existingMap.has(t)) {
         await query(`INSERT INTO inventory_table_visibility (table_name) VALUES (@t)`, [
-          { name: 't', type: sql.NVarChar(255), value: t },
+          { name: 't', type: sql.NVarChar(255), value: t }
         ]).catch(() => {});
       } else if (existingMap.get(t) === false) {
         await query(
           `UPDATE inventory_table_visibility SET is_active = 1, updated_at = GETUTCDATE() WHERE table_name = @t`,
-          [{ name: 't', type: sql.NVarChar(255), value: t }],
+          [{ name: 't', type: sql.NVarChar(255), value: t }]
         ).catch(() => {});
       }
     }
     for (const [name, active] of existingMap) {
-      if (name === '*' || liveSet.has(name) || !active) continue;
+      if (name === '*' || liveSet.has(name) || !active) {
+        continue;
+      }
       await query(
         `UPDATE inventory_table_visibility SET is_active = 0, updated_at = GETUTCDATE() WHERE table_name = @t`,
-        [{ name: 't', type: sql.NVarChar(255), value: name }],
+        [{ name: 't', type: sql.NVarChar(255), value: name }]
       ).catch(() => {});
     }
     _reconciledAt = Date.now();
@@ -201,7 +211,9 @@ async function reconcileTableVisibility(liveTableNames) {
 // Eski tablo da tamamen bossa (hic yapilandirilmamis taze kurulum) DEFAULT_VISIBLE'i
 // yeni semaya yazar — eski varsayilan davranis korunur.
 async function migrateLegacyVisibleTablesIfNeeded() {
-  if (_legacyMigrated) return;
+  if (_legacyMigrated) {
+    return;
+  }
   try {
     const roleRows = await query(`SELECT COUNT(*) AS n FROM inventory_table_role_visibility`);
     if (Number(roleRows.recordset[0]?.n || 0) > 0) {
@@ -226,8 +238,8 @@ async function migrateLegacyVisibleTablesIfNeeded() {
             `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
             [
               { name: 'id', type: sql.Int, value: sentinelId },
-              { name: 'r', type: sql.NVarChar(50), value: role },
-            ],
+              { name: 'r', type: sql.NVarChar(50), value: role }
+            ]
           ).catch(() => {});
         }
         continue;
@@ -238,13 +250,15 @@ async function migrateLegacyVisibleTablesIfNeeded() {
         .filter(Boolean);
       for (const n of names) {
         const id = idByName.get(n);
-        if (!id) continue; // uzlastirma henuz calismamis/tablo artik yok — sessizce atla
+        if (!id) {
+          continue;
+        } // uzlastirma henuz calismamis/tablo artik yok — sessizce atla
         await query(
           `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
           [
             { name: 'id', type: sql.Int, value: id },
-            { name: 'r', type: sql.NVarChar(50), value: role },
-          ],
+            { name: 'r', type: sql.NVarChar(50), value: role }
+          ]
         ).catch(() => {});
       }
     }
@@ -265,7 +279,7 @@ async function readVisibleTables() {
       `SELECT rv.role_name, tv.table_name
          FROM inventory_table_role_visibility rv
          JOIN inventory_table_visibility tv ON tv.id = rv.table_visibility_id
-        WHERE rv.can_view = 1 AND (tv.table_name = '*' OR tv.is_active = 1)`,
+        WHERE rv.can_view = 1 AND (tv.table_name = '*' OR tv.is_active = 1)`
     );
     const config = {};
     for (const r of recordset) {
@@ -273,11 +287,17 @@ async function readVisibleTables() {
         config[r.role_name] = '*';
         continue;
       }
-      if (config[r.role_name] === '*') continue; // sentinel her zaman kazanir
+      if (config[r.role_name] === '*') {
+        continue;
+      } // sentinel her zaman kazanir
       (config[r.role_name] ??= []).push(r.table_name);
     }
-    if (!('User' in config)) config.User = DEFAULT_VISIBLE.User;
-    if (!('Admin' in config)) config.Admin = DEFAULT_VISIBLE.Admin;
+    if (!('User' in config)) {
+      config.User = DEFAULT_VISIBLE.User;
+    }
+    if (!('Admin' in config)) {
+      config.Admin = DEFAULT_VISIBLE.Admin;
+    }
     _visibleTablesCache = config;
     _visibleTablesCacheAt = Date.now();
     return config;
@@ -291,7 +311,7 @@ async function writeVisibleTablesForRole(role, tables) {
   const idByName = new Map(tvRows.recordset.map((r) => [r.table_name, r.id]));
 
   await query(`DELETE FROM inventory_table_role_visibility WHERE role_name = @r`, [
-    { name: 'r', type: sql.NVarChar(50), value: role },
+    { name: 'r', type: sql.NVarChar(50), value: role }
   ]);
 
   if (tables === '*') {
@@ -301,20 +321,22 @@ async function writeVisibleTablesForRole(role, tables) {
         `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
         [
           { name: 'id', type: sql.Int, value: sentinelId },
-          { name: 'r', type: sql.NVarChar(50), value: role },
-        ],
+          { name: 'r', type: sql.NVarChar(50), value: role }
+        ]
       );
     }
   } else if (Array.isArray(tables)) {
     for (const t of tables) {
       const id = idByName.get(t);
-      if (!id) continue; // bilinmeyen tablo adi sessizce atlanir (eski CSV davranisiyla ayni)
+      if (!id) {
+        continue;
+      } // bilinmeyen tablo adi sessizce atlanir (eski CSV davranisiyla ayni)
       await query(
         `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
         [
           { name: 'id', type: sql.Int, value: id },
-          { name: 'r', type: sql.NVarChar(50), value: role },
-        ],
+          { name: 'r', type: sql.NVarChar(50), value: role }
+        ]
       ).catch(() => {});
     }
   }
@@ -329,10 +351,12 @@ async function getUserOverridesForUser(username) {
        FROM inventory_table_user_override o
        JOIN inventory_table_visibility tv ON tv.id = o.table_visibility_id
       WHERE o.username = @u`,
-    [{ name: 'u', type: sql.NVarChar(255), value: String(username || '').toLowerCase() }],
+    [{ name: 'u', type: sql.NVarChar(255), value: String(username || '').toLowerCase() }]
   );
   const map = new Map();
-  for (const r of recordset) map.set(r.table_name, r.override_type);
+  for (const r of recordset) {
+    map.set(r.table_name, r.override_type);
+  }
   return map;
 }
 
@@ -343,10 +367,12 @@ let _inactiveCache = null;
 let _inactiveCacheAt = 0;
 
 async function getInactiveTableNames() {
-  if (_inactiveCache && Date.now() - _inactiveCacheAt < VISIBLE_TABLES_TTL) return _inactiveCache;
+  if (_inactiveCache && Date.now() - _inactiveCacheAt < VISIBLE_TABLES_TTL) {
+    return _inactiveCache;
+  }
   try {
     const { recordset } = await query(
-      `SELECT table_name FROM inventory_table_visibility WHERE is_active = 0 AND table_name <> '*'`,
+      `SELECT table_name FROM inventory_table_visibility WHERE is_active = 0 AND table_name <> '*'`
     );
     _inactiveCache = new Set(recordset.map((r) => r.table_name));
   } catch {
@@ -363,23 +389,36 @@ async function filterTablesByRole(tables, role, username) {
   const roleKey = role === 'Admin' ? 'Admin' : 'User';
   const allowed = config[roleKey];
   let base = (() => {
-    if (allowed === '*') return tables.slice();
-    if (Array.isArray(allowed)) return tables.filter((t) => allowed.includes(t));
+    if (allowed === '*') {
+      return tables.slice();
+    }
+    if (Array.isArray(allowed)) {
+      return tables.filter((t) => allowed.includes(t));
+    }
     return tables.slice();
   })();
 
   const inactive = await getInactiveTableNames();
-  if (inactive.size) base = base.filter((t) => !inactive.has(t));
+  if (inactive.size) {
+    base = base.filter((t) => !inactive.has(t));
+  }
 
-  if (!username) return base;
+  if (!username) {
+    return base;
+  }
   try {
     const overrides = await getUserOverridesForUser(username);
-    if (!overrides.size) return base;
+    if (!overrides.size) {
+      return base;
+    }
     const baseSet = new Set(base);
     for (const t of tables) {
       const ov = overrides.get(t);
-      if (ov === 'allow') baseSet.add(t);
-      else if (ov === 'deny') baseSet.delete(t);
+      if (ov === 'allow') {
+        baseSet.add(t);
+      } else if (ov === 'deny') {
+        baseSet.delete(t);
+      }
     }
     return tables.filter((t) => baseSet.has(t)); // orijinal sirayi koru
   } catch {
@@ -397,8 +436,12 @@ const GOSTERIMDE_GIZLI_PARAMETRELER = new Set(['limitVal', 'offsetVal']);
 function calisanKosulMetni(where, parametreler) {
   const p = parametreler || {};
   return String(where || '').replace(/@([A-Za-z_]\w*)/g, (tam, ad) => {
-    if (GOSTERIMDE_GIZLI_PARAMETRELER.has(ad)) return tam;
-    if (!Object.hasOwn(p, ad)) return tam;
+    if (GOSTERIMDE_GIZLI_PARAMETRELER.has(ad)) {
+      return tam;
+    }
+    if (!Object.hasOwn(p, ad)) {
+      return tam;
+    }
     const deger = p[ad];
     const v = deger && typeof deger === 'object' ? deger.value : deger;
     return typeof v === 'string' ? `'${v.replaceAll("'", "''")}'` : String(v);
@@ -419,7 +462,9 @@ function buildAdvancedWhereClause(filterGroup, allCols, req, colTypes) {
   const parts = [];
   let idx = 0;
   for (const f of filterGroup.filters) {
-    if (!f.col || !allCols.includes(f.col)) continue;
+    if (!f.col || !allCols.includes(f.col)) {
+      continue;
+    }
     const p = `af${idx++}`;
     // colTypes verilmezse (eski cagrilar/testler) CAST'li guvenli hale duser.
     const { expr: colExpr, ansi } = colExprFor(f.col, colTypes);
@@ -495,13 +540,15 @@ function normalizeSavedQuery(q) {
     isDefault: !!q.isDefault,
     publishedBy: q.publishedBy || '',
     savedAt: q.savedAt || new Date().toISOString(),
-    description: q.description || '',
+    description: q.description || ''
   };
 }
 
 function savedQueriesFileFallback() {
   try {
-    if (!fs.existsSync(SAVED_QUERIES_FILE)) return [];
+    if (!fs.existsSync(SAVED_QUERIES_FILE)) {
+      return [];
+    }
     const raw = JSON.parse(fs.readFileSync(SAVED_QUERIES_FILE, 'utf-8'));
     return Array.isArray(raw) ? raw.map(normalizeSavedQuery) : [];
   } catch {
@@ -521,7 +568,7 @@ function sqRowToQuery(r) {
     isDefault: !!r.is_default,
     publishedBy: r.published_by || '',
     savedAt: r.saved_at instanceof Date ? r.saved_at.toISOString() : String(r.saved_at || ''),
-    description: r.description || '',
+    description: r.description || ''
   };
 }
 
@@ -551,8 +598,8 @@ async function upsertSavedQuery(q) {
       q.publishedBy,
       q.description,
       q.savedAt,
-      q.name,
-    ],
+      q.name
+    ]
   );
   if (!upd.rowCount) {
     await portalDb.query(
@@ -565,8 +612,8 @@ async function upsertSavedQuery(q) {
         q.isDefault ? 1 : 0,
         q.publishedBy,
         q.description,
-        q.savedAt,
-      ],
+        q.savedAt
+      ]
     );
   }
 }
@@ -593,7 +640,7 @@ async function writeSavedQueries(data) {
   if (removed.length > 0) {
     await portalDb.query(
       `DELETE FROM inventory_saved_queries WHERE name IN (${removed.map((_, i) => '$' + (i + 1)).join(',')})`,
-      removed,
+      removed
     );
   }
   _sqCache = queries;
@@ -602,9 +649,13 @@ async function writeSavedQueries(data) {
 // Tek seferlik goc: tablo bossa eski JSON dosyasindan icaktar.
 async function importSavedQueriesIfEmpty() {
   const { rows } = await portalDb.query(`SELECT COUNT(*) AS n FROM inventory_saved_queries`);
-  if (Number(rows[0]?.n || 0) > 0) return;
+  if (Number(rows[0]?.n || 0) > 0) {
+    return;
+  }
   const legacy = savedQueriesFileFallback();
-  if (!legacy.length) return;
+  if (!legacy.length) {
+    return;
+  }
   await writeSavedQueries(legacy);
   console.log(`[DB] migrated inventory-saved-queries (${legacy.length} satir)`);
 }
@@ -617,7 +668,7 @@ async function loadSavedQueriesStore() {
   } catch (e) {
     console.warn(
       "[Inventory] kayitli sorgular DB'den yuklenemedi, dosya fallback aktif:",
-      e.message,
+      e.message
     );
   }
 }
@@ -632,19 +683,35 @@ const KELIME = /\w/;
  * aciktir (SonarQube S5852, 2026-11-15).
  */
 function nesneNoktaSayisi(s, i) {
-  if (s[i] === '[') i++;
-  if (!KELIME.test(s[i] || '')) return 0;
+  if (s[i] === '[') {
+    i++;
+  }
+  if (!KELIME.test(s[i] || '')) {
+    return 0;
+  }
   let nokta = 0;
   for (;;) {
-    while (i < s.length && KELIME.test(s[i])) i++;
-    if (s[i] === ']') i++;
+    while (i < s.length && KELIME.test(s[i])) {
+      i++;
+    }
+    if (s[i] === ']') {
+      i++;
+    }
     let j = i;
-    while (s[j] === ' ') j++;
-    if (s[j] !== '.') return nokta;
+    while (s[j] === ' ') {
+      j++;
+    }
+    if (s[j] !== '.') {
+      return nokta;
+    }
     nokta++;
     i = j + 1;
-    while (s[i] === ' ') i++;
-    if (s[i] === '[') i++;
+    while (s[i] === ' ') {
+      i++;
+    }
+    if (s[i] === '[') {
+      i++;
+    }
   }
 }
 
@@ -652,17 +719,23 @@ function nesneNoktaSayisi(s, i) {
 function linkedServerAdiVar(cleaned) {
   const bas = /\b(?:FROM|JOIN) /g;
   for (let m = bas.exec(cleaned); m; m = bas.exec(cleaned)) {
-    if (nesneNoktaSayisi(cleaned, m.index + m[0].length) >= 3) return true;
+    if (nesneNoktaSayisi(cleaned, m.index + m[0].length) >= 3) {
+      return true;
+    }
   }
   return false;
 }
 
 function isSelectOnly(sqlText) {
   const cleaned = sqlText.replace(/\s+/g, ' ').trim().toUpperCase();
-  if (!cleaned.startsWith('SELECT')) return false;
+  if (!cleaned.startsWith('SELECT')) {
+    return false;
+  }
   // Tek-ifade zorunlulugu: mesru SELECT'ler ';' gerektirmez, coklu-ifade injection'ini
   // (bir sonraki ifade banned-list disi bir sey olsa bile) engeller.
-  if (cleaned.replace(/;\s*$/, '').includes(';')) return false;
+  if (cleaned.replace(/;\s*$/, '').includes(';')) {
+    return false;
+  }
   const banned = new RegExp(
     '\\b(' +
       [
@@ -687,17 +760,21 @@ function isSelectOnly(sqlText) {
         'SHUTDOWN',
         'BACKUP',
         'RESTORE',
-        'KILL',
+        'KILL'
       ].join('|') +
-      ')\\b',
+      ')\\b'
   );
-  if (banned.test(cleaned)) return false;
+  if (banned.test(cleaned)) {
+    return false;
+  }
   // 4-parcali linked-server adlandirmasi (sunucu.veritabani.sema.tablo) — OPENQUERY/
   // OPENDATASOURCE disindaki tek linked-server erisim yolu; extractReferencedTables'in
   // tablo-whitelist'i bunu yakalayamaz (son segment tesaduefen izinli bir tabloyla
   // eslesebilir). Yerel referanslar en fazla tek nokta icerir (dbo.Tablo) — 3+ nokta
   // hep linked-server'dir (kurumsal AI kod incelemesi, review.md #6).
-  if (linkedServerAdiVar(cleaned)) return false;
+  if (linkedServerAdiVar(cleaned)) {
+    return false;
+  }
   return true;
 }
 
@@ -709,7 +786,9 @@ function extractReferencedTables(sqlText) {
   const re = /\b(?:FROM|JOIN)\s+\[?(?:\w+\]?\.\[?)?(\w+)\]?/gi;
   let m;
   while ((m = re.exec(sqlText))) {
-    if (m[1]) names.add(m[1]);
+    if (m[1]) {
+      names.add(m[1]);
+    }
   }
   return [...names];
 }
@@ -725,11 +804,13 @@ async function fetchTableList() {
   if (_tableCache && Date.now() - _tableCacheAt < TABLE_CACHE_TTL) {
     return _tableCache;
   }
-  if (!isAvailable()) return FALLBACK_TABLES;
+  if (!isAvailable()) {
+    return FALLBACK_TABLES;
+  }
   try {
     const result = await query(
       `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME`,
-      [],
+      []
     );
     const tables = result.recordset
       .map((r) => r.TABLE_NAME)
@@ -744,7 +825,9 @@ async function fetchTableList() {
 }
 
 async function isAllowedTable(tableName) {
-  if (BLOCKED_TABLES.includes(tableName)) return false;
+  if (BLOCKED_TABLES.includes(tableName)) {
+    return false;
+  }
   const tables = await fetchTableList();
   return tables.includes(tableName);
 }
@@ -762,10 +845,12 @@ function quoteIdent(name) {
 // ── Column list helper ────────────────────────────────────────────────────────
 async function getColumns(table) {
   const cached = colCacheGet(table);
-  if (cached) return cached.cols;
+  if (cached) {
+    return cached.cols;
+  }
   const result = await query(
     `SELECT COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = @table AND TABLE_SCHEMA = 'dbo' ORDER BY ORDINAL_POSITION`,
-    [{ name: 'table', type: sql.VarChar(128), value: table }],
+    [{ name: 'table', type: sql.VarChar(128), value: table }]
   );
   const cols = result.recordset.map((r) => r.COLUMN_NAME);
   const colTypes = new Map(result.recordset.map((r) => [r.COLUMN_NAME, r.DATA_TYPE]));
@@ -782,15 +867,19 @@ const HIDDEN_COLUMNS_TTL = 60_000;
 async function getHiddenColumnsForTable(tableName) {
   try {
     const tv = await query(`SELECT id FROM inventory_table_visibility WHERE table_name = @t`, [
-      { name: 't', type: sql.NVarChar(255), value: tableName },
+      { name: 't', type: sql.NVarChar(255), value: tableName }
     ]);
     const id = tv.recordset[0]?.id;
-    if (!id) return new Set();
+    if (!id) {
+      return new Set();
+    }
     const cached = _hiddenColumnsCache.get(id);
-    if (cached && Date.now() - cached.at < HIDDEN_COLUMNS_TTL) return cached.cols;
+    if (cached && Date.now() - cached.at < HIDDEN_COLUMNS_TTL) {
+      return cached.cols;
+    }
     const { recordset } = await query(
       `SELECT column_name FROM inventory_column_visibility WHERE table_visibility_id = @id AND role_name = 'ALL' AND is_visible = 0`,
-      [{ name: 'id', type: sql.Int, value: id }],
+      [{ name: 'id', type: sql.Int, value: id }]
     );
     const cols = new Set(recordset.map((r) => r.column_name));
     _hiddenColumnsCache.set(id, { cols, at: Date.now() });
@@ -829,8 +918,12 @@ const ANSI_TEXT_TYPES = new Set(['char', 'varchar']);
  */
 function colExprFor(col, colTypes) {
   const t = String(colTypes?.get?.(col) || '').toLowerCase();
-  if (UNICODE_TEXT_TYPES.has(t)) return { expr: quoteIdent(col), ansi: false };
-  if (ANSI_TEXT_TYPES.has(t)) return { expr: quoteIdent(col), ansi: true };
+  if (UNICODE_TEXT_TYPES.has(t)) {
+    return { expr: quoteIdent(col), ansi: false };
+  }
+  if (ANSI_TEXT_TYPES.has(t)) {
+    return { expr: quoteIdent(col), ansi: true };
+  }
   return { expr: `CAST(${quoteIdent(col)} AS NVARCHAR(MAX))`, ansi: false };
 }
 
@@ -853,9 +946,11 @@ async function getColTypes(table) {
 async function getSearchableColumns(table) {
   await getColumns(table); // cache'i (colTypes dahil) doldurur, yoksa
   const entry = colCacheGet(table);
-  if (!entry) return [];
+  if (!entry) {
+    return [];
+  }
   return entry.cols.filter((c) =>
-    TEXT_COLUMN_TYPES.has(String(entry.colTypes.get(c) || '').toLowerCase()),
+    TEXT_COLUMN_TYPES.has(String(entry.colTypes.get(c) || '').toLowerCase())
   );
 }
 
@@ -869,7 +964,9 @@ const TEAM_COL_HINTS = ['ekip', 'takim', 'takım', 'team', 'sahip', 'owner'];
 let _teamColsCache = null; // { hostCol, teamCol } | false (bulunamadi) | null (henuz denenmedi)
 
 async function resolveTeamColumns() {
-  if (_teamColsCache !== null) return _teamColsCache || null;
+  if (_teamColsCache !== null) {
+    return _teamColsCache || null;
+  }
   try {
     if (!isAvailable() || !(await isAllowedTable('ekip_infos'))) {
       _teamColsCache = false;
@@ -881,7 +978,7 @@ async function resolveTeamColumns() {
     if (!hostCol || !teamCol) {
       console.warn(
         '[Inventory] ekip_infos icinde host/ekip kolonu bulunamadi — takim sahipligi devre disi.',
-        { cols },
+        { cols }
       );
       _teamColsCache = false;
       return null;
@@ -899,10 +996,14 @@ async function resolveTeamColumns() {
 async function getTeamOwnership(hostnames) {
   const result = new Map();
   const names = (hostnames || []).map((h) => String(h || '').trim()).filter(Boolean);
-  if (names.length === 0) return result;
+  if (names.length === 0) {
+    return result;
+  }
 
   const resolved = await resolveTeamColumns();
-  if (!resolved) return result;
+  if (!resolved) {
+    return result;
+  }
   const { hostCol, teamCol } = resolved;
 
   try {
@@ -910,10 +1011,12 @@ async function getTeamOwnership(hostnames) {
     const inputs = names.map((v, i) => ({ name: `h${i}`, type: sql.NVarChar(256), value: v }));
     const rows = await query(
       `SELECT ${quoteIdent(hostCol)} AS host_, ${quoteIdent(teamCol)} AS team_ FROM ${quoteIdent('ekip_infos')} WHERE ${quoteIdent(hostCol)} IN (${placeholders})`,
-      inputs,
+      inputs
     );
     for (const r of rows.recordset || []) {
-      if (r.host_ && r.team_) result.set(String(r.host_).toLowerCase(), String(r.team_));
+      if (r.host_ && r.team_) {
+        result.set(String(r.host_).toLowerCase(), String(r.team_));
+      }
     }
   } catch (err) {
     console.warn('[Inventory] getTeamOwnership sorgusu basarisiz:', err.message);
@@ -938,8 +1041,9 @@ function initInventory(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     router.use(requireVisiblePrefix('Envanter', { exempt: ['/health'] }));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Envanter', e));
   }
 
   // ── Health ──────────────────────────────────────────────────────────────────
@@ -967,7 +1071,7 @@ function initInventory(app) {
           name: t,
           blocklisted: false,
           visibleToUser:
-            userVisible === '*' || (Array.isArray(userVisible) && userVisible.includes(t)),
+            userVisible === '*' || (Array.isArray(userVisible) && userVisible.includes(t))
         }));
         return res.json({
           ok: true,
@@ -975,7 +1079,7 @@ function initInventory(app) {
           tablesMeta,
           cached: !!_tableCache,
           fallback: usingFallback,
-          effectiveRole,
+          effectiveRole
         });
       }
       res.json({ ok: true, tables, cached: !!_tableCache, fallback: usingFallback });
@@ -989,7 +1093,9 @@ function initInventory(app) {
   // Her tablonun tam satiri (aktif/pasif, sira, aciklama) + o tabloya bagli rol/kullanici
   // override sayilari — sentinel ('*') satiri listeye dahil edilmez (gercek bir tablo degil).
   router.get('/table-visibility', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     try {
       // inventory_table_aliases LEFT JOIN: eskiden Admin > Sistem > "Tablo Takma Adlari"
       // ayri bir ekrandi, orada "Aktif/Pasif" alias'in KENDI is_active'iydi (tablonun
@@ -1002,7 +1108,7 @@ function initInventory(app) {
            FROM inventory_table_visibility tv
            LEFT JOIN inventory_table_aliases al ON al.table_name = tv.table_name
           WHERE tv.table_name <> '*'
-          ORDER BY tv.sort_order, tv.table_name`,
+          ORDER BY tv.sort_order, tv.table_name`
       );
       // Rol-bazli gorunurluk (Admin > Sistem'deki eski "Kullanici Tablo Gorunurlugu"
       // ekraniyla AYNI alttaki veri: inventory_table_role_visibility, readVisibleTables
@@ -1026,12 +1132,12 @@ function initInventory(app) {
           overrideCount: r.override_count,
           roleVisible: {
             User: isRoleVisible('User', r.table_name),
-            Admin: isRoleVisible('Admin', r.table_name),
+            Admin: isRoleVisible('Admin', r.table_name)
           },
           // Alias satiri hic yoksa (henuz bir gorunen ad girilmemis) varsayilan true —
           // setAlias() ile ayni varsayilan (bkz. dosya basi).
-          aliasActive: !(r.alias_active === false || r.alias_active === 0),
-        })),
+          aliasActive: !(r.alias_active === false || r.alias_active === 0)
+        }))
       });
     } catch (err) {
       res.status(503).json({ ok: false, error: err.message });
@@ -1042,7 +1148,9 @@ function initInventory(app) {
   // Bu ACIKKEN bireysel tablo anahtarlari (asagidaki /:id/role) anlamsizdir; onyuz o
   // durumda onlari devre disi gosterir (SystemConfigTab'daki eski davranisla AYNI).
   router.put('/table-visibility/role-all', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const { role, allVisible } = req.body || {};
     if (!['User', 'Admin'].includes(role)) {
       return res.status(400).json({ ok: false, error: "role: 'User' veya 'Admin' olmalı." });
@@ -1061,7 +1169,9 @@ function initInventory(app) {
   // ekleme/cikarma yapar (readVisibleTables/writeVisibleTablesForRole zaten var olan,
   // test edilmis fonksiyonlar; burada sadece tek-tablo diff'i hesaplanir).
   router.put('/table-visibility/:id/role', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const id = Number(req.params.id);
     const { role, visible } = req.body || {};
     if (!['User', 'Admin'].includes(role)) {
@@ -1070,18 +1180,19 @@ function initInventory(app) {
     try {
       const tvRow = await query(
         `SELECT table_name FROM inventory_table_visibility WHERE id = @id`,
-        [{ name: 'id', type: sql.Int, value: id }],
+        [{ name: 'id', type: sql.Int, value: id }]
       );
       const tableName = tvRow.recordset[0]?.table_name;
-      if (!tableName || tableName === '*')
+      if (!tableName || tableName === '*') {
         return res.status(404).json({ ok: false, error: 'Tablo bulunamadı.' });
+      }
 
       const config = await readVisibleTables();
       const current = config[role];
       if (current === '*') {
         return res.status(400).json({
           ok: false,
-          error: `Bu rol için "Tüm tabloları göster" açık — önce onu kapatın.`,
+          error: `Bu rol için "Tüm tabloları göster" açık — önce onu kapatın.`
         });
       }
       const list = Array.isArray(current) ? current.slice() : [];
@@ -1096,7 +1207,9 @@ function initInventory(app) {
   });
 
   router.put('/table-visibility/:id', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const id = Number(req.params.id);
     const { isActive, displayName, description, sortOrder, aliasActive } = req.body || {};
     try {
@@ -1111,10 +1224,10 @@ function initInventory(app) {
           {
             name: 's',
             type: sql.Int,
-            value: Number.isFinite(Number(sortOrder)) ? Number(sortOrder) : 0,
+            value: Number.isFinite(Number(sortOrder)) ? Number(sortOrder) : 0
           },
-          { name: 'id', type: sql.Int, value: id },
-        ],
+          { name: 'id', type: sql.Int, value: id }
+        ]
       );
       // Envanter sayfasindaki sekme basliklari bu "Gorunen Ad"i DEGIL,
       // inventory_table_aliases'i okur (bkz. EnvanterPage.tsx) — buradaki alan
@@ -1125,14 +1238,14 @@ function initInventory(app) {
       // varsayilanina (true) duser.
       const tvRow = await query(
         `SELECT table_name FROM inventory_table_visibility WHERE id = @id`,
-        [{ name: 'id', type: sql.Int, value: id }],
+        [{ name: 'id', type: sql.Int, value: id }]
       );
       const tableName = tvRow.recordset[0]?.table_name;
       if (tableName && tableName !== '*') {
         if (displayName && String(displayName).trim()) {
           await setAlias(tableName, String(displayName).trim(), {
             description,
-            isActive: aliasActive,
+            isActive: aliasActive
           });
         } else {
           await removeAlias(tableName);
@@ -1148,11 +1261,13 @@ function initInventory(app) {
 
   // ── Kullanici-bazli tablo override (actions.md #12) ──────────────────────────
   router.get('/table-visibility/:id/user-overrides', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     try {
       const { recordset } = await query(
         `SELECT username, override_type, created_by, created_at FROM inventory_table_user_override WHERE table_visibility_id = @id ORDER BY username`,
-        [{ name: 'id', type: sql.Int, value: Number(req.params.id) }],
+        [{ name: 'id', type: sql.Int, value: Number(req.params.id) }]
       );
       res.json({ ok: true, overrides: recordset });
     } catch (err) {
@@ -1161,7 +1276,9 @@ function initInventory(app) {
   });
 
   router.post('/table-visibility/:id/user-overrides', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const id = Number(req.params.id);
     const { username, overrideType } = req.body || {};
     if (!username || !['allow', 'deny'].includes(overrideType)) {
@@ -1177,8 +1294,8 @@ function initInventory(app) {
         [
           { name: 't', type: sql.NVarChar(10), value: overrideType },
           { name: 'id', type: sql.Int, value: id },
-          { name: 'u', type: sql.NVarChar(255), value: uname },
-        ],
+          { name: 'u', type: sql.NVarChar(255), value: uname }
+        ]
       );
       if (!upd.rowsAffected?.[0]) {
         await query(
@@ -1187,8 +1304,8 @@ function initInventory(app) {
             { name: 'id', type: sql.Int, value: id },
             { name: 'u', type: sql.NVarChar(255), value: uname },
             { name: 't', type: sql.NVarChar(10), value: overrideType },
-            { name: 'c', type: sql.NVarChar(255), value: createdBy },
-          ],
+            { name: 'c', type: sql.NVarChar(255), value: createdBy }
+          ]
         );
       }
       res.json({ ok: true });
@@ -1198,14 +1315,16 @@ function initInventory(app) {
   });
 
   router.delete('/table-visibility/:id/user-overrides/:username', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     try {
       await query(
         `DELETE FROM inventory_table_user_override WHERE table_visibility_id = @id AND username = @u`,
         [
           { name: 'id', type: sql.Int, value: Number(req.params.id) },
-          { name: 'u', type: sql.NVarChar(255), value: req.params.username.toLowerCase() },
-        ],
+          { name: 'u', type: sql.NVarChar(255), value: req.params.username.toLowerCase() }
+        ]
       );
       res.json({ ok: true });
     } catch (err) {
@@ -1217,28 +1336,32 @@ function initInventory(app) {
   // role_name='ALL' — su an tum roller icin tek bir kural seti yonetiliyor (per-rol
   // kolon-gorunurlugu gelecekte bu tabloya role_name ekleyerek genisletilebilir).
   router.get('/table-visibility/:id/columns', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const id = Number(req.params.id);
     try {
       const tv = await query(`SELECT table_name FROM inventory_table_visibility WHERE id = @id`, [
-        { name: 'id', type: sql.Int, value: id },
+        { name: 'id', type: sql.Int, value: id }
       ]);
       const tableName = tv.recordset[0]?.table_name;
-      if (!tableName) return res.status(404).json({ ok: false, error: 'Tablo bulunamadı.' });
+      if (!tableName) {
+        return res.status(404).json({ ok: false, error: 'Tablo bulunamadı.' });
+      }
 
       const liveCols = await getColumns(tableName);
       const { recordset } = await query(
         `SELECT column_name, is_visible FROM inventory_column_visibility WHERE table_visibility_id = @id AND role_name = 'ALL'`,
-        [{ name: 'id', type: sql.Int, value: id }],
+        [{ name: 'id', type: sql.Int, value: id }]
       );
       const hiddenSet = new Set(
         recordset
           .filter((r) => r.is_visible === false || r.is_visible === 0)
-          .map((r) => r.column_name),
+          .map((r) => r.column_name)
       );
       res.json({
         ok: true,
-        columns: liveCols.map((c) => ({ name: c, isVisible: !hiddenSet.has(c) })),
+        columns: liveCols.map((c) => ({ name: c, isVisible: !hiddenSet.has(c) }))
       });
     } catch (err) {
       res.status(503).json({ ok: false, error: err.message });
@@ -1246,7 +1369,9 @@ function initInventory(app) {
   });
 
   router.put('/table-visibility/:id/columns/:columnName', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const id = Number(req.params.id);
     const columnName = req.params.columnName;
     const isVisible = req.body?.isVisible !== false;
@@ -1256,8 +1381,8 @@ function initInventory(app) {
         [
           { name: 'v', type: sql.Bit, value: isVisible },
           { name: 'id', type: sql.Int, value: id },
-          { name: 'c', type: sql.NVarChar(255), value: columnName },
-        ],
+          { name: 'c', type: sql.NVarChar(255), value: columnName }
+        ]
       );
       if (!upd.rowsAffected?.[0]) {
         await query(
@@ -1265,8 +1390,8 @@ function initInventory(app) {
           [
             { name: 'id', type: sql.Int, value: id },
             { name: 'c', type: sql.NVarChar(255), value: columnName },
-            { name: 'v', type: sql.Bit, value: isVisible },
-          ],
+            { name: 'v', type: sql.Bit, value: isVisible }
+          ]
         );
       }
       _hiddenColumnsCache.delete(id);
@@ -1284,7 +1409,7 @@ function initInventory(app) {
     try {
       const result = await query(
         `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME`,
-        [],
+        []
       );
       const tables = result.recordset
         .map((r) => r.TABLE_NAME)
@@ -1320,7 +1445,9 @@ function initInventory(app) {
     if (req.query.multiFilters) {
       try {
         const parsed = JSON.parse(String(req.query.multiFilters));
-        if (parsed && typeof parsed === 'object') otherFilters = parsed;
+        if (parsed && typeof parsed === 'object') {
+          otherFilters = parsed;
+        }
       } catch {
         /* bozuk parametre yok sayilir; uc calismaya devam eder */
       }
@@ -1328,7 +1455,9 @@ function initInventory(app) {
 
     try {
       const pool = await getPool();
-      if (!pool) return res.status(503).json({ ok: false, error: 'Veritabanı bağlantısı yok.' });
+      if (!pool) {
+        return res.status(503).json({ ok: false, error: 'Veritabanı bağlantısı yok.' });
+      }
       const req2 = pool.request();
       req2.input('limitVal', sql.Int, limitVal);
       const colTypes = await getColTypes(table);
@@ -1344,9 +1473,15 @@ function initInventory(app) {
       // Kolon adlari allCols'a karsi DOGRULANIR; deger'ler parametre olarak baglanir.
       let mfIdx = 0;
       for (const [c, vals] of Object.entries(otherFilters)) {
-        if (c === col) continue; // kendi kolonu haric
-        if (!allCols.includes(c)) continue; // beyaz liste disi kolon adi
-        if (!Array.isArray(vals) || vals.length === 0) continue;
+        if (c === col) {
+          continue;
+        } // kendi kolonu haric
+        if (!allCols.includes(c)) {
+          continue;
+        } // beyaz liste disi kolon adi
+        if (!Array.isArray(vals) || vals.length === 0) {
+          continue;
+        }
         const { expr: otherExpr, ansi: otherAnsi } = colExprFor(c, colTypes);
         const ps = vals.map((v) => {
           const p = `dmf${mfIdx++}`;
@@ -1361,7 +1496,7 @@ function initInventory(app) {
          FROM ${quoteIdent(table)}
          ${whereClause}
          GROUP BY ${colExpr}
-         ORDER BY cnt DESC`,
+         ORDER BY cnt DESC`
       );
       const values = result.recordset
         .map((r) => ({ value: r.val ?? '', count: r.cnt }))
@@ -1384,7 +1519,7 @@ function initInventory(app) {
          FROM INFORMATION_SCHEMA.COLUMNS
          WHERE TABLE_NAME = @table AND TABLE_SCHEMA = 'dbo'
          ORDER BY ORDINAL_POSITION`,
-        [{ name: 'table', type: sql.VarChar(128), value: table }],
+        [{ name: 'table', type: sql.VarChar(128), value: table }]
       );
       // E-03: Normalize column keys for frontend compatibility
       let normalized = result.recordset.map((r) => ({
@@ -1394,7 +1529,7 @@ function initInventory(app) {
         characterMaximumLength: r.CHARACTER_MAXIMUM_LENGTH,
         // Keep uppercase originals for backward compat
         COLUMN_NAME: r.COLUMN_NAME,
-        DATA_TYPE: r.DATA_TYPE,
+        DATA_TYPE: r.DATA_TYPE
       }));
       const cols = result.recordset.map((r) => r.COLUMN_NAME);
       const colTypes = new Map(result.recordset.map((r) => [r.COLUMN_NAME, r.DATA_TYPE]));
@@ -1403,7 +1538,9 @@ function initInventory(app) {
       // actions.md #12 — kolon-seviyesi gorunurluk; Admin yonetim ekrani icin BYPASS eder.
       if (!isAdmin(req)) {
         const hidden = await getHiddenColumnsForTable(table);
-        if (hidden.size) normalized = normalized.filter((c) => !hidden.has(c.columnName));
+        if (hidden.size) {
+          normalized = normalized.filter((c) => !hidden.has(c.columnName));
+        }
       }
       res.json({ ok: true, columns: normalized });
     } catch (err) {
@@ -1436,7 +1573,7 @@ function initInventory(app) {
     const visibleForRole = await filterTablesByRole(
       [table],
       requesterRole,
-      getRequestUser(req)?.username,
+      getRequestUser(req)?.username
     );
     if (visibleForRole.length === 0) {
       return res.status(403).json({ ok: false, error: 'Bu tabloya erişim izniniz yok.' });
@@ -1446,7 +1583,9 @@ function initInventory(app) {
     if (req.query.countOnly === 'true') {
       try {
         const pool = await getPool();
-        if (!pool) return res.json({ ok: true, table, total: null, fallback: true });
+        if (!pool) {
+          return res.json({ ok: true, table, total: null, fallback: true });
+        }
         const result = await pool
           .request()
           .query(`SELECT COUNT(*) AS total FROM ${quoteIdent(table)}`);
@@ -1490,7 +1629,9 @@ function initInventory(app) {
     const colFilters = {};
     if (req.query.filters && typeof req.query.filters === 'object') {
       for (const [col, val] of Object.entries(req.query.filters)) {
-        if (val) colFilters[col] = String(val);
+        if (val) {
+          colFilters[col] = String(val);
+        }
       }
     }
 
@@ -1508,7 +1649,9 @@ function initInventory(app) {
         : `ORDER BY (SELECT NULL)`;
 
       const pool = await getPool();
-      if (!pool) return res.status(503).json({ ok: false, error: 'Veritabanı bağlantısı yok.' });
+      if (!pool) {
+        return res.status(503).json({ ok: false, error: 'Veritabanı bağlantısı yok.' });
+      }
 
       // UYGULANAN KOSUL GORUNUR OLSUN (kullanici, 2026-10-01: "envanterde sorgular bir
       // sapitiyor... cluster name orocpqa1 icerir OR cluster name orocpqa2 icerir deyip
@@ -1533,18 +1676,27 @@ function initInventory(app) {
           let needUni = false;
           for (const c of searchCols) {
             const { expr, ansi } = colExprFor(c, colTypes);
-            if (ansi) needAnsi = true;
-            else needUni = true;
+            if (ansi) {
+              needAnsi = true;
+            } else {
+              needUni = true;
+            }
             preds.push(`${expr} LIKE @${ansi ? 'searchA' : 'searchN'}`);
           }
-          if (needAnsi) req2.input('searchA', sql.VarChar(256), `%${search}%`);
-          if (needUni) req2.input('searchN', sql.NVarChar(256), `%${search}%`);
+          if (needAnsi) {
+            req2.input('searchA', sql.VarChar(256), `%${search}%`);
+          }
+          if (needUni) {
+            req2.input('searchN', sql.NVarChar(256), `%${search}%`);
+          }
           parts.push(`(${preds.join(' OR ')})`);
         }
         // Legacy simple filters
         let idx = 0;
         for (const [col, val] of Object.entries(colFilters)) {
-          if (!allCols.includes(col)) continue;
+          if (!allCols.includes(col)) {
+            continue;
+          }
           const p = `filter${idx++}`;
           const { expr, ansi } = colExprFor(col, colTypes);
           req2.input(p, strParam(ansi, 256), `%${val}%`);
@@ -1553,7 +1705,9 @@ function initInventory(app) {
         // Multi-select column filters: col IN (v1, v2, ...)
         let mfIdx = 0;
         for (const [col, vals] of Object.entries(multiFilters)) {
-          if (!allCols.includes(col) || !Array.isArray(vals) || vals.length === 0) continue;
+          if (!allCols.includes(col) || !Array.isArray(vals) || vals.length === 0) {
+            continue;
+          }
           const { expr, ansi } = colExprFor(col, colTypes);
           const params = vals.map((v) => {
             const p = `mf${mfIdx++}`;
@@ -1566,7 +1720,9 @@ function initInventory(app) {
         // (bkz. yukarida fonksiyon tanimi); WHERE eklemek burada, tek yerde yapilir.
         if (filterGroup && Array.isArray(filterGroup.filters) && filterGroup.filters.length > 0) {
           const advancedWhere = buildAdvancedWhereClause(filterGroup, allCols, req2, colTypes);
-          if (advancedWhere) parts.push(`(${advancedWhere})`);
+          if (advancedWhere) {
+            parts.push(`(${advancedWhere})`);
+          }
         }
         const w = parts.length ? `WHERE ${parts.join(' AND ')}` : '';
         // Gosterim metni: @param adlarini baglanan degerlerle degistir.
@@ -1600,12 +1756,14 @@ function initInventory(app) {
       dataReq.input('limit', sql.Int, limit + 1); // +1 = "daha var mi" yoklamasi
       dataReq.input('offset', sql.Int, offset);
       const dataRes = await dataReq.query(
-        `SELECT * FROM ${quoteIdent(table)} ${whereClause} ${orderClause} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+        `SELECT * FROM ${quoteIdent(table)} ${whereClause} ${orderClause} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`
       );
 
       let rows = dataRes.recordset || [];
       const hasMore = rows.length > limit;
-      if (hasMore) rows = rows.slice(0, limit);
+      if (hasMore) {
+        rows = rows.slice(0, limit);
+      }
 
       let total = offset + rows.length;
       let exact = !hasMore;
@@ -1616,7 +1774,7 @@ function initInventory(app) {
         const countReq = pool.request();
         const countWhere = buildWhere(countReq);
         const countResult = await countReq.query(
-          `SELECT COUNT(*) AS total FROM ${quoteIdent(table)} ${countWhere}`,
+          `SELECT COUNT(*) AS total FROM ${quoteIdent(table)} ${countWhere}`
         );
         total = countResult.recordset[0]?.total ?? 0;
         exact = true;
@@ -1633,7 +1791,9 @@ function initInventory(app) {
           responseCols = allCols.filter((c) => !hidden.has(c));
           responseRows = rows.map((row) => {
             const out = {};
-            for (const c of responseCols) out[c] = row[c];
+            for (const c of responseCols) {
+              out[c] = row[c];
+            }
             return out;
           });
         }
@@ -1656,8 +1816,8 @@ function initInventory(app) {
           total,
           pages: Math.max(1, Math.ceil(total / limit) + (exact ? 0 : 1)),
           exact,
-          hasMore,
-        },
+          hasMore
+        }
       });
     } catch (err) {
       res.status(503).json({ ok: false, error: err.message });
@@ -1684,8 +1844,8 @@ function initInventory(app) {
           detail: JSON.stringify({
             sqlText: String(sqlText || '').slice(0, 2000),
             durationMs: Date.now() - startedAt,
-            ...extra,
-          }),
+            ...extra
+          })
         });
       } catch {
         /* audit modulu yoksa yoksay */
@@ -1697,7 +1857,7 @@ function initInventory(app) {
       auditQuery(req.body?.sqlText, {
         ok: false,
         error: 'Admin yetkisi gerekli.',
-        httpStatus: 403,
+        httpStatus: 403
       });
       return res
         .status(403)
@@ -1705,12 +1865,14 @@ function initInventory(app) {
     }
     const { sqlText, save, queryName, description, limit: limitParam } = req.body || {};
 
-    if (!sqlText) return res.status(400).json({ ok: false, error: 'sqlText gerekli.' });
+    if (!sqlText) {
+      return res.status(400).json({ ok: false, error: 'sqlText gerekli.' });
+    }
     if (!isSelectOnly(sqlText)) {
       auditQuery(sqlText, {
         ok: false,
         error: 'Sadece SELECT sorguları çalıştırılabilir.',
-        httpStatus: 403,
+        httpStatus: 403
       });
       return res
         .status(403)
@@ -1727,7 +1889,7 @@ function initInventory(app) {
         ok: false,
         error: `'${blockedTable}' tablosuna erisim izni yok.`,
         httpStatus: 403,
-        referencedTables,
+        referencedTables
       });
       return res
         .status(403)
@@ -1740,7 +1902,7 @@ function initInventory(app) {
     const MAX_ROWS = 10000;
     const limit = Math.min(
       MAX_ROWS,
-      Math.max(1, Number.parseInt(limitParam || String(MAX_ROWS), 10)),
+      Math.max(1, Number.parseInt(limitParam || String(MAX_ROWS), 10))
     );
 
     try {
@@ -1753,11 +1915,11 @@ function initInventory(app) {
       if (!pool) {
         if (readOnlyDb.isConfigured()) {
           console.warn(
-            '[Inventory] Salt-okunur MSSQL havuzuna ulasilamadi, paylasilan havuza dusuluyor.',
+            '[Inventory] Salt-okunur MSSQL havuzuna ulasilamadi, paylasilan havuza dusuluyor.'
           );
         } else if (!_warnedSharedPoolFallback) {
           console.warn(
-            '[Inventory] Custom SQL salt-okunur kimlik bilgisi tanimli degil (MSSQL_RO_USER/MSSQL_RO_PASSWORD), paylasilan havuz kullaniliyor — GUVENLIK ONERISI: ayri, GRANT SELECT-only bir DB kullanicisi tanimlayin.',
+            '[Inventory] Custom SQL salt-okunur kimlik bilgisi tanimli degil (MSSQL_RO_USER/MSSQL_RO_PASSWORD), paylasilan havuz kullaniliyor — GUVENLIK ONERISI: ayri, GRANT SELECT-only bir DB kullanicisi tanimlayin.'
           );
           _warnedSharedPoolFallback = true;
         }
@@ -1769,7 +1931,7 @@ function initInventory(app) {
           ok: false,
           error: 'Veritabanı bağlantısı yok.',
           httpStatus: 503,
-          referencedTables,
+          referencedTables
         });
         return res.status(503).json({ ok: false, error: 'Veritabanı bağlantısı yok.' });
       }
@@ -1791,7 +1953,7 @@ function initInventory(app) {
           isDefault: false,
           publishedBy: username,
           savedAt: new Date().toISOString(),
-          description: description || '',
+          description: description || ''
         };
         if (existing >= 0) {
           // Preserve publish/default state on re-save
@@ -1808,7 +1970,7 @@ function initInventory(app) {
             ok: false,
             error: `Sorgu kaydedilemedi: ${e.message}`,
             httpStatus: 500,
-            referencedTables,
+            referencedTables
           });
           return res.status(500).json({ ok: false, error: `Sorgu kaydedilemedi: ${e.message}` });
         }
@@ -1818,7 +1980,7 @@ function initInventory(app) {
         ok: true,
         rowCount: result.recordset.length,
         referencedTables,
-        usedPool,
+        usedPool
       });
       res.json({
         ok: true,
@@ -1828,7 +1990,7 @@ function initInventory(app) {
         limit,
         // TOP(limit) tam doluysa sonuc BUYUK IHTIMALLE kesilmistir (tam limit satirlik
         // sonuc da olabilir - ayirt edilemez; uyari yine gosterilir, gizlenmez).
-        truncated: result.recordset.length >= limit,
+        truncated: result.recordset.length >= limit
       });
     } catch (err) {
       auditQuery(sqlText, { ok: false, error: err.message, httpStatus: 503, referencedTables });
@@ -1847,14 +2009,20 @@ function initInventory(app) {
 
   // ── Saved queries — publish / unpublish (toggle) — admin only ────────────────
   router.post('/saved-queries/:name/publish', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const name = decodeURIComponent(req.params.name);
     const queries = readSavedQueries();
     const idx = queries.findIndex((q) => q.name === name);
-    if (idx < 0) return res.status(404).json({ ok: false, error: 'Sorgu bulunamadı.' });
+    if (idx < 0) {
+      return res.status(404).json({ ok: false, error: 'Sorgu bulunamadı.' });
+    }
     const username = getRequestUser(req)?.username || '';
     queries[idx].isPublished = !queries[idx].isPublished;
-    if (queries[idx].isPublished) queries[idx].publishedBy = username;
+    if (queries[idx].isPublished) {
+      queries[idx].publishedBy = username;
+    }
     try {
       await writeSavedQueries(queries);
     } catch (e) {
@@ -1865,13 +2033,19 @@ function initInventory(app) {
 
   // ── Saved queries — set default — admin only ─────────────────────────────────
   router.post('/saved-queries/:name/set-default', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const name = decodeURIComponent(req.params.name);
     const queries = readSavedQueries();
     const idx = queries.findIndex((q) => q.name === name);
-    if (idx < 0) return res.status(404).json({ ok: false, error: 'Sorgu bulunamadı.' });
+    if (idx < 0) {
+      return res.status(404).json({ ok: false, error: 'Sorgu bulunamadı.' });
+    }
     // Unset isDefault on all others, then set the target
-    for (const q of queries) q.isDefault = false;
+    for (const q of queries) {
+      q.isDefault = false;
+    }
     queries[idx].isDefault = true;
     try {
       await writeSavedQueries(queries);
@@ -1883,7 +2057,9 @@ function initInventory(app) {
 
   // ── Saved queries — delete — admin only ──────────────────────────────────────
   router.delete('/saved-queries/:name', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const name = decodeURIComponent(req.params.name);
     const queries = readSavedQueries().filter((q) => q.name !== name);
     try {
@@ -1913,7 +2089,7 @@ function initInventory(app) {
         String(s.name || '')
           .toLowerCase()
           .replace(/[\s_-]/g, '')
-          .startsWith('maestro2'),
+          .startsWith('maestro2')
       ) || null
     );
   }
@@ -1922,10 +2098,11 @@ function initInventory(app) {
   // YALNIZ ADMIN (kullanici, 2026-09-17): envanteri yenilemek tum sunuculara baglanan bir
   // AWX job'i baslatir; sunucu tarafinda kapi, dugmeyi gizlemek yetmez (API dogrudan cagrilabilir).
   router.post('/refresh/run', async (req, res) => {
-    if (!isAdmin(req))
+    if (!isAdmin(req)) {
       return res
         .status(403)
         .json({ ok: false, message: 'Envanteri yenilemek için yönetici yetkisi gerekli.' });
+    }
     const { choices } = req.body || {};
     if (!Array.isArray(choices) || choices.length === 0) {
       return res.status(400).json({ ok: false, message: 'En az bir değer seçilmeli.' });
@@ -1936,10 +2113,10 @@ function initInventory(app) {
           .map((c) =>
             String(c || '')
               .trim()
-              .toLowerCase(),
+              .toLowerCase()
           )
-          .filter(Boolean),
-      ),
+          .filter(Boolean)
+      )
     ];
     const invalid = cleaned.filter((c) => !INVENTORY_REFRESH_CHOICES.has(c));
     if (invalid.length) {
@@ -1974,7 +2151,7 @@ function initInventory(app) {
         // kod deposundaki sabit kisiye (DEFAULT_REQUESTER) atfediliyordu — asagida
         // ansible_job_history'ye DOGRU kullaniciyi yazarken AWX'e YANLIS kisiyi
         // gonderiyorduk. Iki kayit birbirini tutmuyordu.
-        getRequestUser(req),
+        getRequestUser(req)
       );
 
       // ansible_job_history: OpsX/Self-Service'in kullandigi AYNI genel-amacli tablo —
@@ -1990,8 +2167,8 @@ function initInventory(app) {
             'Envanteri Yenile',
             result?.jobId,
             result?.status || 'pending',
-            JSON.stringify(extraVars),
-          ],
+            JSON.stringify(extraVars)
+          ]
         );
       } catch (e) {
         console.warn('[Inventory] Yenileme gecmisi kaydedilemedi:', e.message);
@@ -1999,7 +2176,7 @@ function initInventory(app) {
 
       try {
         require('../audit/index.cjs').auditPortal(req, 'inventory_refresh', {
-          detail: JSON.stringify({ choices: cleaned, jobId: result?.jobId ?? null }),
+          detail: JSON.stringify({ choices: cleaned, jobId: result?.jobId ?? null })
         });
       } catch {
         /* denetim kaydi best-effort */
@@ -2010,7 +2187,7 @@ function initInventory(app) {
         jobId: result?.jobId ?? null,
         status: result?.status ?? null,
         awxServerId: server.id,
-        choices: cleaned,
+        choices: cleaned
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -2025,10 +2202,11 @@ function initInventory(app) {
       return res.status(400).json({ ok: false, message: 'Geçersiz iş numarası.' });
     }
     const server = resolveInventoryRefreshServer();
-    if (!server)
+    if (!server) {
       return res
         .status(503)
         .json({ ok: false, message: 'Maestro2 AWX sunucusu yapılandırılmamış.' });
+    }
 
     try {
       const db = require('../db/index.cjs');
@@ -2036,7 +2214,7 @@ function initInventory(app) {
       if (getRequestRole(req) !== 'Admin') {
         const { rows } = await db.query(
           `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-          [jobId, server.id],
+          [jobId, server.id]
         );
         if (
           rows.length &&
@@ -2054,14 +2232,14 @@ function initInventory(app) {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(server.id, jobId),
-        runner.getJobOutputOnServer(server.id, jobId),
+        runner.getJobOutputOnServer(server.id, jobId)
       ]);
       res.json({
         ok: true,
         status: statusInfo.status,
         output: outputInfo.output || '',
         finished: statusInfo.finished,
-        failed: statusInfo.failed,
+        failed: statusInfo.failed
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -2083,7 +2261,7 @@ function initInventory(app) {
         table: t.table,
         label: t.label,
         mode: t.mode,
-        key: t.key,
+        key: t.key
       }));
       res.json({ ok: true, tables });
     } catch (err) {
@@ -2109,7 +2287,9 @@ function initInventory(app) {
       }
       // Gun verildiyse O GUNUN SONU alinir: "1 Eylul'deki hali" denince gun icinde
       // yapilmis degisiklikler dahil beklenir, gun basi degil.
-      if (/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date))) at.setUTCHours(23, 59, 59, 999);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date))) {
+        at.setUTCHours(23, 59, 59, 999);
+      }
       const rows = await require('./history.cjs').rowsAt(String(req.query.table || ''), at);
       res.json({ ok: true, at: at.toISOString(), count: rows.length, rows });
     } catch (err) {
@@ -2122,14 +2302,18 @@ function initInventory(app) {
     try {
       const mk = (v) => {
         const d = new Date(String(v || ''));
-        if (Number.isNaN(d.getTime())) throw new Error('Gecerli bir tarih verin (from/to).');
-        if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) d.setUTCHours(23, 59, 59, 999);
+        if (Number.isNaN(d.getTime())) {
+          throw new Error('Gecerli bir tarih verin (from/to).');
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) {
+          d.setUTCHours(23, 59, 59, 999);
+        }
         return d;
       };
       const out = await require('./history.cjs').diff(
         String(req.query.table || ''),
         mk(req.query.from),
-        mk(req.query.to),
+        mk(req.query.to)
       );
       res.json({ ok: true, ...out });
     } catch (err) {
@@ -2143,7 +2327,7 @@ function initInventory(app) {
       const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 365);
       const series = await require('./history.cjs').rowCountSeries(
         String(req.query.table || ''),
-        days,
+        days
       );
       res.json({ ok: true, series });
     } catch (err) {
@@ -2154,12 +2338,14 @@ function initInventory(app) {
   // GET /api/inventory/history/config — Admin: kapsam yonetimi ekrani icin.
   // Hem KAYITLI satirlari hem de eklenebilecek ADAY tablolari doner.
   router.get('/history/config', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     try {
       const dbx = require('../db/index.cjs');
       const { rows } = await dbx.query(
         `SELECT table_name, label, mode, key_columns, volatile_columns, enabled, updated_at, updated_by
-         FROM inventory_history_config ORDER BY table_name`,
+         FROM inventory_history_config ORDER BY table_name`
       );
       const configured = rows.map((r) => ({
         table: r.table_name,
@@ -2174,7 +2360,7 @@ function initInventory(app) {
         })(),
         enabled: r.enabled === true || r.enabled === 1,
         updatedAt: r.updated_at,
-        updatedBy: r.updated_by,
+        updatedBy: r.updated_by
       }));
       const known = new Set(configured.map((c) => c.table.toLowerCase()));
       const candidates = (await fetchTableList()).filter((t) => !known.has(t.toLowerCase()));
@@ -2186,7 +2372,9 @@ function initInventory(app) {
 
   // GET /api/inventory/history/columns/:table — Admin: anahtar kolon secimi icin.
   router.get('/history/columns/:table', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     try {
       res.json({ ok: true, columns: await getColumns(req.params.table) });
     } catch (err) {
@@ -2200,7 +2388,9 @@ function initInventory(app) {
   // (her satir hem "gelen" hem "giden" gorunur). Bu yuzden bos anahtarla kayit
   // KABUL EDILMEZ; kolonlarin tabloda GERCEKTEN var oldugu da dogrulanir.
   router.put('/history/config', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const { table, label, mode, key, enabled } = req.body || {};
     const name = String(table || '').trim();
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -2211,7 +2401,7 @@ function initInventory(app) {
       return res.status(400).json({
         ok: false,
         message:
-          'Geçmişi tutmak için en az bir anahtar kolon seçin — anahtar, "aynı satır" tanımıdır.',
+          'Geçmişi tutmak için en az bir anahtar kolon seçin — anahtar, "aynı satır" tanımıdır.'
       });
     }
     try {
@@ -2233,21 +2423,21 @@ function initInventory(app) {
         JSON.stringify(keys),
         JSON.stringify(COMMON_VOLATILE),
         enabled ? 1 : 0,
-        getRequestUser(req)?.username || 'unknown',
+        getRequestUser(req)?.username || 'unknown'
       ];
       const upd = await dbx.query(
         `UPDATE inventory_history_config
          SET label = $2, mode = $3, key_columns = $4, volatile_columns = $5,
              enabled = $6, updated_by = $7, updated_at = GETUTCDATE()
          WHERE table_name = $1`,
-        params,
+        params
       );
       if (!upd.rowCount) {
         await dbx.query(
           `INSERT INTO inventory_history_config
              (table_name, label, mode, key_columns, volatile_columns, enabled, updated_by)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          params,
+          params
         );
       }
       invalidateCache(); // sonraki okuma taze kapsami gorsun
@@ -2260,7 +2450,9 @@ function initInventory(app) {
   // POST /api/inventory/history/snapshot — elle tetikleme (yalnizca Admin).
   // Zamanlayici zaten gunde bir calisir; bu uc ilk kurulumda ve sorun ararken gerekir.
   router.post('/history/snapshot', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     try {
       const result = await require('./history-scheduler.cjs').tick({ force: true });
       res.json({ ok: true, result });
@@ -2287,7 +2479,7 @@ function initInventory(app) {
 // (kurumsal AI kod incelemesi, review.md #16). AI araclari artik yalnizca bu fonksiyonu cagirir.
 async function getHostsForAiTools() {
   const result = await query(
-    `SELECT env, host, app FROM ${require('../config/apps-table.cjs').getAppsTable()}`,
+    `SELECT env, host, app FROM ${require('../config/apps-table.cjs').getAppsTable()}`
   );
   return result.recordset || [];
 }
@@ -2300,13 +2492,15 @@ async function getHostsForAiTools() {
  */
 function saglikYaniti(req) {
   const temel = { ok: true, service: 'inventory', mssqlAvailable: isAvailable() };
-  if (getRequestRole(req) !== 'Admin') return temel;
+  if (getRequestRole(req) !== 'Admin') {
+    return temel;
+  }
   return {
     ...temel,
     server: process.env.MSSQL_SERVER || null,
     port: process.env.MSSQL_PORT || '1433',
     database: process.env.MSSQL_DATABASE || null,
-    pool: poolStats(),
+    pool: poolStats()
   };
 }
 
@@ -2344,5 +2538,5 @@ module.exports = {
     _legacyMigrated = false;
     _inactiveCache = null;
     _inactiveCacheAt = 0;
-  },
+  }
 };

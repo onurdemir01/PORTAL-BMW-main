@@ -36,7 +36,7 @@ const {
   ownersFor,
   ownersForApp,
   loadNamespaceOwners,
-  _resetCache,
+  _resetCache
 } = require('../ns-owners.cjs');
 
 const NS_SATIR = [
@@ -44,26 +44,26 @@ const NS_SATIR = [
     namespace: 'muh-dev',
     owner_group_name: 'GT-NS-DEV',
     owner_email: 'nsdev@x',
-    lookup_status: 'OK',
+    lookup_status: 'OK'
   },
   {
     namespace: 'muh-test',
     owner_group_name: 'GT-NS-TEST',
     owner_email: 'nstest@x',
-    lookup_status: 'OK',
+    lookup_status: 'OK'
   },
   {
     namespace: 'muh-prod',
     owner_group_name: 'GT-NS-PROD',
     owner_email: 'nsprod@x',
-    lookup_status: 'OK',
+    lookup_status: 'OK'
   },
   {
     namespace: 'bos-prod',
     owner_group_name: null,
     owner_email: null,
-    lookup_status: 'SORUMLU_YOK',
-  },
+    lookup_status: 'SORUMLU_YOK'
+  }
 ];
 const A = (namespace, application, o = {}) => ({
   cluster: 'orocpprod1',
@@ -76,14 +76,14 @@ const A = (namespace, application, o = {}) => ({
   configuration_id: null,
   lookup_status: 'OK',
   lookup_message: '',
-  ...o,
+  ...o
 });
 const sahipler = (appRows, nsRows = NS_SATIR) => ({
   ready: true,
   nsReady: true,
   byNs: indexOwners(nsRows),
   appReady: appRows !== null,
-  byApp: appRows === null ? new Map() : indexAppOwners(appRows),
+  byApp: appRows === null ? new Map() : indexAppOwners(appRows)
 });
 
 test('AO1 uygulama tablosu yokken birebir eski davranis (kaynak bilgisi yok)', () => {
@@ -107,8 +107,8 @@ test('AO2 uygulamanin kendi CMDB sahibi namespace sahibinin onune gecer', () => 
       owner_email: 'agile@x',
       responsible_id: '12891',
       kaynak: 'SI51_AGILE',
-      configuration_id: 4177193,
-    }),
+      configuration_id: 4177193
+    })
   ]);
   const r = ownersForApp(o, 'accnting-process-app', ['muh-prod']);
   assert.deepEqual(r.groups, ['SI51_AGILE_12891']);
@@ -135,13 +135,13 @@ test('AO4 satir kaynak NAMESPACE: namespace tablosu oncelikli, yoksa satirin ken
     A('yeni-prod', 'app-b', {
       owner_group_name: 'SATIR-NS',
       owner_email: 'satir@x',
-      kaynak: 'namespace',
-    }),
+      kaynak: 'namespace'
+    })
   ]);
   const a = ownersForApp(o, 'app-a', ['muh-prod']);
   assert.deepEqual(
     [a.groups, a.kaynaklar, a.nsSahibi],
-    [['GT-NS-PROD'], ['NAMESPACE'], ['muh-prod']],
+    [['GT-NS-PROD'], ['NAMESPACE'], ['muh-prod']]
   );
   const b = ownersForApp(o, 'app-b', ['yeni-prod']);
   assert.deepEqual([b.groups, b.emails, b.kaynaklar], [['SATIR-NS'], ['satir@x'], ['NAMESPACE']]);
@@ -151,7 +151,7 @@ test('AO5 ortamlar arasi karisik kaynak: her grup kendi kaynagiyla, bilinmeyen g
   const o = sahipler([
     A('muh-dev', 'app', { owner_group_name: 'ARK997_AGILE_12891', kaynak: 'ARK997_AGILE' }),
     A('muh-prod', 'app', { owner_group_name: 'YAZ-13306', kaynak: 'SI51_YAZILIM' }),
-    A('muh-test', 'app', { kaynak: 'YOK', lookup_status: 'CMDB_KAYIT_YOK' }),
+    A('muh-test', 'app', { kaynak: 'YOK', lookup_status: 'CMDB_KAYIT_YOK' })
   ]);
   const r = ownersForApp(o, 'app', ['muh-dev', 'muh-test', 'muh-prod', 'muh-qa']);
   assert.deepEqual(r.groups, ['ARK997_AGILE_12891', 'GT-NS-TEST', 'YAZ-13306']);
@@ -160,7 +160,7 @@ test('AO5 ortamlar arasi karisik kaynak: her grup kendi kaynagiyla, bilinmeyen g
   assert.deepEqual(r.unknownNs, ['muh-qa']);
   // Ayni grup bir ortamda yedekten, digerinde uygulamadan geldiyse kaynak uygulamanindir.
   const ayni = sahipler([
-    A('muh-prod', 'app', { owner_group_name: 'GT-NS-DEV', kaynak: 'ARK997_YAZILIM' }),
+    A('muh-prod', 'app', { owner_group_name: 'GT-NS-DEV', kaynak: 'ARK997_YAZILIM' })
   ]);
   const s = ownersForApp(ayni, 'app', ['muh-dev', 'muh-prod']);
   assert.deepEqual([s.groups, s.kaynaklar], [['GT-NS-DEV'], ['ARK997_YAZILIM']]);
@@ -170,7 +170,7 @@ test('AO5 ortamlar arasi karisik kaynak: her grup kendi kaynagiyla, bilinmeyen g
 test('AO6 kaynak YOK ve yedek de yoksa namespace bilinmeyenler listesinde', () => {
   const o = sahipler([
     A('bos-prod', 'app', { kaynak: 'YOK' }),
-    A('kayip-prod', 'app', { kaynak: '' }),
+    A('kayip-prod', 'app', { kaynak: '' })
   ]);
   const r = ownersForApp(o, 'app', ['bos-prod', 'kayip-prod']);
   assert.deepEqual([r.groups, r.kaynaklar, r.unknownNs], [[], [], ['bos-prod', 'kayip-prod']]);
@@ -185,12 +185,12 @@ test('AO7 ayni ns/app birden cok cluster: kendi sahibini tasiyan satir kazanir (
   const gercek = A('muh-prod', 'app', {
     cluster: 'c2',
     owner_group_name: 'GERCEK',
-    kaynak: 'ARK997_AGILE',
+    kaynak: 'ARK997_AGILE'
   });
   for (const sira of [
     [ns, yok, gercek],
     [gercek, ns, yok],
-    [yok, gercek, ns],
+    [yok, gercek, ns]
   ]) {
     const m = indexAppOwners(sira);
     assert.equal(m.get('muh-prod/app').group, 'GERCEK', JSON.stringify(sira.map((x) => x.cluster)));
@@ -206,13 +206,19 @@ test('AO8 yukleyici: iki tablo bagimsiz; uygulama tablosu yokken eski anlam, sor
     async (q) => {
       const s = String(q);
       kayit.push(s);
-      for (const t of yokTablolar)
-        if (s.includes(t)) throw new Error(`Invalid object name 'dbo.${t}'.`);
-      if (s.includes('dbo.Openshift_Namespace_Owners')) return { recordset: NS_SATIR };
-      if (s.includes('dbo.Openshift_App_Owners'))
+      for (const t of yokTablolar) {
+        if (s.includes(t)) {
+          throw new Error(`Invalid object name 'dbo.${t}'.`);
+        }
+      }
+      if (s.includes('dbo.Openshift_Namespace_Owners')) {
+        return { recordset: NS_SATIR };
+      }
+      if (s.includes('dbo.Openshift_App_Owners')) {
         return {
-          recordset: [A('muh-prod', 'app', { owner_group_name: 'G', kaynak: 'SI51_AGILE' })],
+          recordset: [A('muh-prod', 'app', { owner_group_name: 'G', kaynak: 'SI51_AGILE' })]
         };
+      }
       throw new Error('beklenmeyen sorgu');
     };
   _resetCache();
@@ -220,7 +226,7 @@ test('AO8 yukleyici: iki tablo bagimsiz; uygulama tablosu yokken eski anlam, sor
   const r1 = await loadNamespaceOwners(sorgu(['Openshift_App_Owners'], kayit));
   assert.deepEqual(
     [r1.ready, r1.nsReady, r1.appReady, r1.byApp.size, r1.byNs.size],
-    [true, true, false, 0, 4],
+    [true, true, false, 0, 4]
   );
   const app = kayit.find((s) => s.includes('Openshift_App_Owners'));
   for (const c of [
@@ -229,7 +235,7 @@ test('AO8 yukleyici: iki tablo bagimsiz; uygulama tablosu yokken eski anlam, sor
     'owner_group_name',
     'owner_email',
     'kaynak',
-    'lookup_status',
+    'lookup_status'
   ]) {
     assert.ok(new RegExp(`\\b${c}\\b`).test(app), `uygulama sorgusunda ${c} yok`);
   }
@@ -237,12 +243,12 @@ test('AO8 yukleyici: iki tablo bagimsiz; uygulama tablosu yokken eski anlam, sor
   const r2 = await loadNamespaceOwners(sorgu(['Openshift_Namespace_Owners']));
   assert.deepEqual(
     [r2.ready, r2.nsReady, r2.appReady, r2.byNs.size, r2.byApp.size],
-    [true, false, true, 0, 1],
+    [true, false, true, 0, 1]
   );
   assert.deepEqual(ownersForApp(r2, 'app', ['muh-prod']).kaynaklar, ['SI51_AGILE']);
   _resetCache();
   const r3 = await loadNamespaceOwners(
-    sorgu(['Openshift_Namespace_Owners', 'Openshift_App_Owners']),
+    sorgu(['Openshift_Namespace_Owners', 'Openshift_App_Owners'])
   );
   assert.deepEqual([r3.ready, r3.appReady], [false, false]);
   _resetCache();
@@ -250,7 +256,7 @@ test('AO8 yukleyici: iki tablo bagimsiz; uygulama tablosu yokken eski anlam, sor
 
 test('AO9 buyuk/kucuk harf ve bosluk duyarsiz; uygulama adi bossa eski davranis', () => {
   const o = sahipler([
-    A(' MUH-PROD ', 'Accnting-Process-App', { owner_group_name: 'G', kaynak: 'si51_agile' }),
+    A(' MUH-PROD ', 'Accnting-Process-App', { owner_group_name: 'G', kaynak: 'si51_agile' })
   ]);
   const r = ownersForApp(o, 'ACCNTING-PROCESS-APP ', ['Muh-Prod']);
   assert.deepEqual([r.groups, r.kaynaklar], [['G'], ['SI51_AGILE']]);
@@ -275,11 +281,13 @@ test('AO14 bekci: cagiranlar ownersForApp kullanir ve uygulama adini verir', () 
   const beklenen = {
     'nginx-console/spa-envanter-birlestir.cjs': ['ownersForApp(e.owners, app, [ns])'],
     // Okuyucu (spaEkipOku) sahipleri yukler; sonuc ekipOf'a gider (ownersFor ile namespace-only okuma yok).
-    'nginx-console/index.cjs': ["require('../audit/ns-owners.cjs').loadNamespaceOwners(query)"],
+    'nginx-console/index.cjs': ["require('../audit/ns-owners.cjs').loadNamespaceOwners(query)"]
   };
   for (const [f, parcalar] of Object.entries(beklenen)) {
     const src = yorumsuz(oku(f));
-    for (const p of parcalar) assert.ok(src.includes(p), `${f}: "${p.trim()}" yok (yorum disinda)`);
+    for (const p of parcalar) {
+      assert.ok(src.includes(p), `${f}: "${p.trim()}" yok (yorum disinda)`);
+    }
     // Namespace-only cagri kalmadi (ownersFor( ... yalniz ns-owners.cjs icinde).
     assert.ok(!/\bownersFor\(/.test(src), `${f}: namespace-only ownersFor( cagrisi kaldi`);
   }
@@ -293,19 +301,23 @@ test('AO15 namespace tablosu gecici okunamaz: veri yok (bilinmiyor degil), onbel
     const s = String(t);
     n += 1;
     if (s.includes('dbo.Openshift_Namespace_Owners')) {
-      if (nsHata) throw nsHata;
+      if (nsHata) {
+        throw nsHata;
+      }
       return {
         recordset: [
           {
             namespace: 'b-prod',
             owner_group_name: 'GT-NS',
             owner_email: 'ns@x',
-            lookup_status: 'OK',
-          },
-        ],
+            lookup_status: 'OK'
+          }
+        ]
       };
     }
-    if (s.includes('dbo.Openshift_App_Owners')) return { recordset: [APP_ROW] };
+    if (s.includes('dbo.Openshift_App_Owners')) {
+      return { recordset: [APP_ROW] };
+    }
     throw new Error('beklenmeyen sorgu');
   };
   _resetCache();
@@ -317,7 +329,7 @@ test('AO15 namespace tablosu gecici okunamaz: veri yok (bilinmiyor degil), onbel
     const k = ownersForApp(o, 'kendi', ['a-prod', 'b-prod']);
     assert.deepEqual(
       [k.groups, k.kaynaklar, k.unknownNs, k.veriYokNs],
-      [['GT-Uyg'], ['SI51_AGILE'], [], ['b-prod']],
+      [['GT-Uyg'], ['SI51_AGILE'], [], ['b-prod']]
     );
     // Gecici dusus onbellege girmedi: tablo geri gelince hemen dogru sahip.
     nsHata = null;
@@ -332,7 +344,7 @@ test('AO15 namespace tablosu gecici okunamaz: veri yok (bilinmiyor degil), onbel
     // Tablo YOK (kalici): onbellege girer; ve namespace verisi yok -> veriYokNs.
     _resetCache();
     nsHata = Object.assign(new Error("Invalid object name 'dbo.Openshift_Namespace_Owners'."), {
-      number: 208,
+      number: 208
     });
     const o3 = await loadNamespaceOwners(q);
     const n3 = n;
@@ -342,7 +354,7 @@ test('AO15 namespace tablosu gecici okunamaz: veri yok (bilinmiyor degil), onbel
     // Uygulama tablosu yokken (eski yol) veriYokNs hep bos: ready=false zaten "veri yok" der.
     assert.deepEqual(
       ownersForApp({ ready: false, byNs: new Map() }, 'x', ['b-prod']).veriYokNs,
-      [],
+      []
     );
   } finally {
     _resetCache();
@@ -355,16 +367,16 @@ test('AO16 ARK_DISI satiri namespace yedegi gibi okunur; ayni ns/app ARK satiri 
     owner_group_name: 'GT-NS-PROD',
     kaynak: 'NAMESPACE',
     lookup_status: 'ARK_DISI',
-    lookup_message: 'ARK disi cluster: uygulama duzeyi sahip aranmaz',
+    lookup_message: 'ARK disi cluster: uygulama duzeyi sahip aranmaz'
   });
   const ark = A('muh-prod', 'app', {
     cluster: 'orocpprod1',
     owner_group_name: 'GERCEK',
-    kaynak: 'SI51_AGILE',
+    kaynak: 'SI51_AGILE'
   });
   for (const sira of [
     [disi, ark],
-    [ark, disi],
+    [ark, disi]
   ]) {
     const r = ownersForApp(sahipler(sira), 'app', ['muh-prod']);
     assert.deepEqual([r.groups, r.kaynaklar, r.nsSahibi], [['GERCEK'], ['SI51_AGILE'], []]);
@@ -372,12 +384,12 @@ test('AO16 ARK_DISI satiri namespace yedegi gibi okunur; ayni ns/app ARK satiri 
   const yalniz = ownersForApp(sahipler([disi]), 'app', ['muh-prod']);
   assert.deepEqual(
     [yalniz.groups, yalniz.kaynaklar, yalniz.nsSahibi],
-    [['GT-NS-PROD'], ['NAMESPACE'], ['muh-prod']],
+    [['GT-NS-PROD'], ['NAMESPACE'], ['muh-prod']]
   );
   const yok = A('sahipsiz-prod', 'app', {
     cluster: 'orocpdev9',
     kaynak: 'YOK',
-    lookup_status: 'ARK_DISI',
+    lookup_status: 'ARK_DISI'
   });
   const y = ownersForApp(sahipler([yok]), 'app', ['sahipsiz-prod']);
   assert.deepEqual([y.groups, y.unknownNs], [[], ['sahipsiz-prod']]);

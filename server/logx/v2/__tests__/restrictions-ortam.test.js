@@ -31,16 +31,19 @@ function sahteSorgu(sql, params) {
   if (/FROM logx_v2_restrictions r/.test(s)) {
     if (/r.resource_key = \$2/.test(s)) {
       const [tip, k] = params;
-      if (tip === 'env' && k === 'PROD')
+      if (tip === 'env' && k === 'PROD') {
         return { rows: [{ id: 1, username: null, group_dn: PROD_GRUP }] };
-      if (tip === 'ocp_namespace' && /\/kisitli$/.test(k))
+      }
+      if (tip === 'ocp_namespace' && /\/kisitli$/.test(k)) {
         return { rows: [{ id: 2, username: null, group_dn: NS_GRUP }] };
+      }
       return { rows: [] };
     }
     return { rows: [{ resource_key: 'ark/prod/c1/kisitli', username: null, group_dn: NS_GRUP }] };
   }
-  if (/INSERT INTO logx_v2_restrictions/.test(s))
+  if (/INSERT INTO logx_v2_restrictions/.test(s)) {
     return { rows: [{ id: 9, resource_key: params[1] }] };
+  }
   return { rows: [] };
 }
 
@@ -54,7 +57,7 @@ test('O1 ortam anahtari BUYUK harfe normalize edilir; mesaj ortami soyler', asyn
       .assertEnvAllowed(' prod ', { username: 'veli', role: 'User', groups: [] })
       .then(
         () => null,
-        (x) => x,
+        (x) => x
       );
     assert.ok(e, 'kucuk harfli "prod" PROD kuralina eslesmedi');
     assert.equal(e.status, 403);
@@ -66,7 +69,7 @@ test('O1 ortam anahtari BUYUK harfe normalize edilir; mesaj ortami soyler', asyn
     await restrictions.assertEnvAllowed('PROD', {
       username: 'b',
       role: 'User',
-      groups: [PROD_GRUP],
+      groups: [PROD_GRUP]
     });
     await restrictions.assertEnvAllowed('', { username: 'veli', role: 'User', groups: [] });
     await restrictions.assertEnvAllowed('test', { username: 'veli', role: 'User', groups: [] });
@@ -117,7 +120,7 @@ before(async () => {
     source: 'mixed',
     sources: {},
     counts: {},
-    clusters: {},
+    clusters: {}
   });
   yedek.catApps = ocpCatalog.getApps;
   ocpCatalog.getApps = async () => ({ items: [{ name: 'a' }], cached: true });
@@ -128,7 +131,7 @@ before(async () => {
   yedek.req = {
     row: requests.getRequestRow,
     own: requests.assertOwnership,
-    norm: requests.normalizeRequest,
+    norm: requests.normalizeRequest
   };
   requests.assertOwnership = () => {};
   const legacy = require('../legacy.cjs');
@@ -141,7 +144,9 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    if (oturum) req.session = { user: oturum };
+    if (oturum) {
+      req.session = { user: oturum };
+    }
     next();
   });
   require('../index.cjs').initLogXv2(app);
@@ -178,10 +183,12 @@ function istek(method, yol, user, body) {
         let b = '';
         res.on('data', (c) => (b += c));
         res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(b || '{}') }));
-      },
+      }
     );
     r.on('error', reject);
-    if (body) r.write(JSON.stringify(body));
+    if (body) {
+      r.write(JSON.stringify(body));
+    }
     r.end();
   });
 }
@@ -195,7 +202,7 @@ const admin = kim([], 'Admin');
 function ocpIstegi() {
   require('../requests.cjs').getRequestRow = async () => ({
     request_id: 'r1',
-    input_json: JSON.stringify({ tenant: 'ark', env: 'prod', clusters: ['c1'] }),
+    input_json: JSON.stringify({ tenant: 'ark', env: 'prod', clusters: ['c1'] })
   });
 }
 
@@ -205,7 +212,7 @@ test('O3 cluster seciminde kapali ortam EN ERKEN reddedilir (+ denetim); acik or
   const r = await istek('POST', '/ocp/r1/select', yabanci, {
     env: 'prod',
     tenant: 'ark',
-    clusters: ['c1'],
+    clusters: ['c1']
   });
   reddedildi(r, 403);
   assert.equal(r.body.restriction.resourceType, 'env');
@@ -214,19 +221,19 @@ test('O3 cluster seciminde kapali ortam EN ERKEN reddedilir (+ denetim); acik or
   const t = await istek('POST', '/ocp/r1/select', yabanci, {
     env: 'test',
     tenant: 'ark',
-    clusters: ['c1'],
+    clusters: ['c1']
   });
   assert.equal(t.status, 200, JSON.stringify(t.body));
   const p = await istek('POST', '/ocp/r1/select', prodcu, {
     env: 'prod',
     tenant: 'ark',
-    clusters: ['c1'],
+    clusters: ['c1']
   });
   assert.equal(p.status, 200);
   const a = await istek('POST', '/ocp/r1/select', admin, {
     env: 'prod',
     tenant: 'ark',
-    clusters: ['c1'],
+    clusters: ['c1']
   });
   assert.equal(a.status, 200);
 });
@@ -242,7 +249,7 @@ test('O4 AND: ortam acik ama namespace kapali -> 403; ikisi de acik -> 200', asy
   const c = await istek(
     'GET',
     '/ocp/cache/apps?env=prod&tenant=ark&cluster=c1&namespace=acik',
-    yabanci,
+    yabanci
   );
   reddedildi(c, 403);
   assert.equal(c.body.restriction.resourceType, 'env');
@@ -252,19 +259,19 @@ test('O5 ortam kapaliyken namespace listesi TAMAMEN gizli: sayi + sebep, ad yok'
   const r = await istek(
     'GET',
     '/ocp/inventory/namespaces?env=prod&tenant=ark&clusters=c1',
-    yabanci,
+    yabanci
   );
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.items, []);
   assert.equal(r.body.hiddenCount, 2);
   assert.equal(r.body.restriction.resourceType, 'env');
   assert.ok(
-    !JSON.stringify(r.body).includes('kisitli') && !JSON.stringify(r.body).includes('"acik"'),
+    !JSON.stringify(r.body).includes('kisitli') && !JSON.stringify(r.body).includes('"acik"')
   );
   const t = await istek(
     'GET',
     '/ocp/inventory/namespaces?env=test&tenant=ark&clusters=c1',
-    yabanci,
+    yabanci
   );
   assert.deepEqual(t.body.items, ['acik', 'kisitli']);
 });
@@ -277,7 +284,7 @@ test('O5b onbellek namespace listesi de ortam kapaliyken tamamen gizli', async (
     cached: true,
     fetchedAt: null,
     stale: false,
-    source: 'x',
+    source: 'x'
   });
   try {
     const r = await istek('GET', '/ocp/cache/namespaces?env=prod&tenant=ark&cluster=c1', yabanci);
@@ -300,8 +307,8 @@ test('O5c CANLI kesif sonucu (kucuk harfli `prod` girdisi) ortam kapaliyken tama
     input: { tenant: 'ark', env: 'prod', clusters: ['c1'] },
     discoveryResult: {
       overall_status: 'ok',
-      clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['acik', 'kisitli'] }],
-    },
+      clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['acik', 'kisitli'] }]
+    }
   });
   const r = await istek('GET', '/requests/r3', yabanci);
   const c = r.body.request.discoveryResult.clusters[0];
@@ -315,7 +322,7 @@ test('O6 ortam kapaliyken uygulama listesi bos + sebep', async () => {
   const r = await istek(
     'GET',
     '/ocp/inventory/apps?env=prod&tenant=ark&clusters=c1&namespace=acik',
-    yabanci,
+    yabanci
   );
   assert.deepEqual(r.body.items, []);
   assert.equal(r.body.restriction.resourceType, 'env');
@@ -326,7 +333,7 @@ test('O7 namespace kesfi ve log cekme kapali ortamda reddedilir (istek girdisind
   const k = await istek('POST', '/ocp/r1/namespaces/discover', yabanci);
   reddedildi(k, 403);
   const f = await istek('POST', '/ocp/r1/discover-fetch', yabanci, {
-    targets: [{ namespace: 'acik', appName: 'a' }],
+    targets: [{ namespace: 'acik', appName: 'a' }]
   });
   reddedildi(f, 403);
   assert.equal(f.body.restriction.resourceType, 'env');
@@ -342,10 +349,10 @@ const LEGACY_SONUC = {
       status: 'ok',
       files: [
         { path: '/a/X.ear/p.log', environment: 'PROD' },
-        { path: '/a/X-T.ear/t.log', environment: 'TEST' },
-      ],
-    },
-  ],
+        { path: '/a/X-T.ear/t.log', environment: 'TEST' }
+      ]
+    }
+  ]
 };
 
 test('O8 legacy kesif sonucu: kapali ortamin dosyalari gizli, SAYI ve ortam soylenir', async () => {
@@ -355,14 +362,14 @@ test('O8 legacy kesif sonucu: kapali ortamin dosyalari gizli, SAYI ve ortam soyl
     state: 'discovered',
     platform: 'legacy',
     input: {},
-    discoveryResult: JSON.parse(JSON.stringify(LEGACY_SONUC)),
+    discoveryResult: JSON.parse(JSON.stringify(LEGACY_SONUC))
   });
   const r = await istek('GET', '/requests/r2', yabanci);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const d = r.body.request.discoveryResult;
   assert.deepEqual(
     d.hosts[0].files.map((f) => f.path),
-    ['/a/X-T.ear/t.log'],
+    ['/a/X-T.ear/t.log']
   );
   assert.equal(d.hiddenFiles, 1);
   assert.deepEqual(d.hiddenEnvs, ['PROD']);
@@ -374,15 +381,15 @@ test('O8 legacy kesif sonucu: kapali ortamin dosyalari gizli, SAYI ve ortam soyl
 test('O9 legacy transfer: gizli PROD dosyasinin yolu dogrudan gonderilse de 403', async () => {
   require('../requests.cjs').getRequestRow = async () => ({
     request_id: 'r2',
-    discovery_result_json: JSON.stringify(LEGACY_SONUC),
+    discovery_result_json: JSON.stringify(LEGACY_SONUC)
   });
   const r = await istek('POST', '/legacy/r2/transfer', yabanci, {
-    selected: [{ host: 'h1', path: '/a/X.ear/p.log' }],
+    selected: [{ host: 'h1', path: '/a/X.ear/p.log' }]
   });
   reddedildi(r, 403);
   assert.equal(r.body.restriction.resourceKey, 'PROD');
   const t = await istek('POST', '/legacy/r2/transfer', yabanci, {
-    selected: [{ host: 'h1', path: '/a/X-T.ear/t.log' }],
+    selected: [{ host: 'h1', path: '/a/X-T.ear/t.log' }]
   });
   assert.equal(t.status, 200, JSON.stringify(t.body));
 });
@@ -393,7 +400,7 @@ test('O9 legacy transfer: gizli PROD dosyasinin yolu dogrudan gonderilse de 403'
 test('O10 eylemde 503 -> 424, 501 -> 409 (asil mesajla); GET 503 aynen kalir', async () => {
   require('../requests.cjs').getRequestRow = async () => ({
     request_id: 'r2',
-    discovery_result_json: JSON.stringify(LEGACY_SONUC),
+    discovery_result_json: JSON.stringify(LEGACY_SONUC)
   });
   const legacy = require('../legacy.cjs');
   const once = { transfer: legacy.transfer, hosts: legacy.listHostsForApp };
@@ -401,7 +408,7 @@ test('O10 eylemde 503 -> 424, 501 -> 409 (asil mesajla); GET 503 aynen kalir', a
   try {
     legacy.transfer = async () => {
       throw Object.assign(new Error('AWX yanit vermedi; log aktarimi baslatilamadi.'), {
-        status: 503,
+        status: 503
       });
     };
     const r = await istek('POST', '/legacy/r2/transfer', yabanci, govde);
@@ -433,7 +440,7 @@ test('O10 eylemde 503 -> 424, 501 -> 409 (asil mesajla); GET 503 aynen kalir', a
 test('O11 cevirici LogX yonlendiricisinin ILK katmani ve eylem 5xx cevrimi acik', () => {
   const kaynak = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'index.cjs'),
-    'utf8',
+    'utf8'
   );
   const bas = kaynak.indexOf('function initLogXv2(app)');
   const ilk = kaynak.indexOf('router.use(', bas);
@@ -441,8 +448,8 @@ test('O11 cevirici LogX yonlendiricisinin ILK katmani ve eylem 5xx cevrimi acik'
   assert.match(
     kaynak.slice(ilk, ilk + 140),
     esnek(
-      /^router\.use\(require\('\.\.\/\.\.\/util\/nginx-red\.cjs'\)\.nginxRedCevirici\(\{ onek: 'logx', eylem5xx: true \}\)\)/,
+      /^router\.use\(require\('\.\.\/\.\.\/util\/nginx-red\.cjs'\)\.nginxRedCevirici\(\{ onek: 'logx', eylem5xx: true \}\)\)/
     ),
-    'ilk ara katman cevirici degil ya da eylem 5xx cevrimi kapali',
+    'ilk ara katman cevirici degil ya da eylem 5xx cevrimi kapali'
   );
 });

@@ -27,7 +27,7 @@ import {
   KosuDurumHapi,
   TurMotorCipleri,
   girdiStili,
-  islemEtiketi,
+  islemEtiketi
 } from './YukUi';
 import EtiketDuzenle from './EtiketDuzenle';
 import KosuSilOnayi from './KosuSilOnayi';
@@ -39,7 +39,7 @@ const KOLONLAR: Kolon[] = [
   { anahtar: 'no', baslik: '#', genislik: '3.75rem' },
   { anahtar: 'kosu', baslik: 'Koşu' },
   { anahtar: 'hedef', baslik: 'Hedef', genislik: '32%' },
-  { anahtar: 'durum', baslik: 'Durum', genislik: '8.75rem' },
+  { anahtar: 'durum', baslik: 'Durum', genislik: '8.75rem' }
 ];
 
 /** Sayfa boyu (sunucu tavani 200). */
@@ -50,7 +50,7 @@ export default function KosuListesi({
   yenileAnahtari = 0,
   isAdmin = false,
   kullaniciAdi = null,
-  onTopluRapor,
+  onTopluRapor
 }: {
   onAc: (id: number) => void;
   yenileAnahtari?: number;
@@ -76,7 +76,9 @@ export default function KosuListesi({
       const r = await nginxLoadtestApi.kosular({ limit: SAYFA });
       const ilk = r.kosular || [];
       setKosular((onceki) => {
-        if (!onceki || !eskiSayfa.current || !ilk.length) return ilk;
+        if (!onceki || !eskiSayfa.current || !ilk.length) {
+          return ilk;
+        }
         const enKucuk = Math.min(...ilk.map((k) => k.id));
         return [...ilk, ...onceki.filter((k) => k.id < enKucuk)];
       });
@@ -92,13 +94,15 @@ export default function KosuListesi({
     }
   }, []);
   async function dahaEski() {
-    if (busyRef.current || !kosular?.length) return;
+    if (busyRef.current || !kosular?.length) {
+      return;
+    }
     busyRef.current = true;
     setEskiYukleniyor(true);
     try {
       const r = await nginxLoadtestApi.kosular({
         limit: SAYFA,
-        onceki: Math.min(...kosular.map((k) => k.id)),
+        onceki: Math.min(...kosular.map((k) => k.id))
       });
       eskiSayfa.current = true;
       setKosular((l) => {
@@ -116,13 +120,17 @@ export default function KosuListesi({
   }
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle, yenileAnahtari],
+    [yukle, yenileAnahtari]
   );
   const aktifVar = !!kosular?.some((k) => AKTIF_DURUMLAR.has(k.durum));
   useEffect(() => {
-    if (!aktifVar) return;
+    if (!aktifVar) {
+      return;
+    }
     const z = window.setInterval(() => {
       void yukle();
     }, 15000);
@@ -132,12 +140,12 @@ export default function KosuListesi({
   const hedefler = useMemo(
     () =>
       [...new Set((kosular || []).map(hedefEtiketi).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b),
+        a.localeCompare(b)
       ),
-    [kosular],
+    [kosular]
   );
   const liste = (kosular || []).filter(
-    (k) => (suzgec === 'hepsi' || k.islem === suzgec) && (!hedef || hedefEtiketi(k) === hedef),
+    (k) => (suzgec === 'hepsi' || k.islem === suzgec) && (!hedef || hedefEtiketi(k) === hedef)
   );
 
   // ── Coklu secim ve silme ──
@@ -160,14 +168,19 @@ export default function KosuListesi({
         ? s.includes(id) || s.length >= SIL_MAX_TOPLU
           ? s
           : [...s, id]
-        : s.filter((x) => x !== id),
+        : s.filter((x) => x !== id)
     );
   const gorunenleriSec = (ekle: boolean) =>
     setSecim((s) => {
-      if (!ekle) return s.filter((id) => !gorunenSecilebilir.some((k) => k.id === id));
+      if (!ekle) {
+        return s.filter((id) => !gorunenSecilebilir.some((k) => k.id === id));
+      }
       const yeni = [...s];
-      for (const k of gorunenSecilebilir)
-        if (!yeni.includes(k.id) && yeni.length < SIL_MAX_TOPLU) yeni.push(k.id);
+      for (const k of gorunenSecilebilir) {
+        if (!yeni.includes(k.id) && yeni.length < SIL_MAX_TOPLU) {
+          yeni.push(k.id);
+        }
+      }
       return yeni;
     });
   const byId = new Map((kosular || []).map((k) => [k.id, k]));
@@ -178,11 +191,14 @@ export default function KosuListesi({
     ? [{ anahtar: 'sec', baslik: '', genislik: '2.25rem' }, ...KOLONLAR]
     : KOLONLAR;
   const secimNedeni = (k: NlKosu) => {
-    if (!secilebilir(k))
+    if (!secilebilir(k)) {
       return !sahip(k)
         ? 'Yalnız kaydı başlatan kişi ya da Admin silebilir.'
         : 'Süren iş silinemez.';
-    if (doldu) return `En çok ${SIL_MAX_TOPLU} kayıt seçilebilir.`;
+    }
+    if (doldu) {
+      return `En çok ${SIL_MAX_TOPLU} kayıt seçilebilir.`;
+    }
     return silinebilir(k)
       ? undefined
       : 'Toplu rapor için seçilir; silmeyi yalnız kaydı başlatan kişi ya da Admin yapabilir.';
@@ -201,7 +217,7 @@ export default function KosuListesi({
             [
               ['hepsi', 'Tümü'],
               ['kosu', 'Koşular'],
-              ['on_kontrol', 'Ön kontroller'],
+              ['on_kontrol', 'Ön kontroller']
             ] as const
           ).map(([k, ad]) => (
             <button
@@ -216,7 +232,7 @@ export default function KosuListesi({
                   ? {
                       background: 'var(--bg-surface)',
                       color: 'var(--text-primary)',
-                      boxShadow: 'inset 0 0 0 1px var(--border)',
+                      boxShadow: 'inset 0 0 0 1px var(--border)'
                     }
                   : { color: 'var(--text-secondary)' }
               }
@@ -394,7 +410,7 @@ export default function KosuListesi({
                           etiket={k.etiket}
                           onKaydedildi={(e) =>
                             setKosular((l) =>
-                              (l || []).map((x) => (x.id === k.id ? { ...x, etiket: e } : x)),
+                              (l || []).map((x) => (x.id === k.id ? { ...x, etiket: e } : x))
                             )
                           }
                         />
@@ -503,13 +519,13 @@ export default function KosuListesi({
           }}
           onSilindi={(silinen) => {
             const gid = new Set(
-              silinen.length ? silinen.map((x) => x.id) : silinecekler.map((k) => k.id),
+              silinen.length ? silinen.map((x) => x.id) : silinecekler.map((k) => k.id)
             );
             setKosular((l) => (l || []).filter((k) => !gid.has(k.id)));
             setSecim((s) => s.filter((x) => !gid.has(x)));
             setSilSor(false);
             toast.success(
-              `${fmtNumber(gid.size)} kayıt silindi. Sunucudaki ham ölçüm dosyaları durur.`,
+              `${fmtNumber(gid.size)} kayıt silindi. Sunucudaki ham ölçüm dosyaları durur.`
             );
           }}
         />

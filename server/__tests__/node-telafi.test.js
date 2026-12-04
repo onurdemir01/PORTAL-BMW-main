@@ -39,7 +39,7 @@ const sunucu = http.createServer((req, res) => {
 });
 let taban;
 const hazir = new Promise((r) =>
-  sunucu.listen(0, '127.0.0.1', () => r((taban = `http://127.0.0.1:${sunucu.address().port}`))),
+  sunucu.listen(0, '127.0.0.1', () => r((taban = `http://127.0.0.1:${sunucu.address().port}`)))
 );
 
 after(() => {
@@ -50,11 +50,11 @@ after(() => {
 
 test('NT1 yalniz tabanin altindaki surumde kurulur', () => {
   assert.deepEqual(g.telafiKorumalariniKur({ surum: 'v26.12.1' }), []);
-  assert.deepEqual(g.telafiKorumalariniKur({ surum: 'v22.23.4' }), []);
+  assert.deepEqual(g.telafiKorumalariniKur({ surum: 'v22.23.4' }), []); // telafi tabani Ekim yayini
   assert.equal(
     globalThis.fetch[Symbol.for('portal.yamasizNodeTelafi')],
     undefined,
-    'yamali surumde fetch sarildi',
+    'yamali surumde fetch sarildi'
   );
   assert.deepEqual(g.telafiKorumalariniKur({ surum: 'v22.22.2' }), ['giden-brotli', 'dns-nul']);
   // Ikinci cagri ikinci kez sarmaz.
@@ -78,7 +78,7 @@ test('NT2b sarmalayici HTTPS isteginde alttaki fetch e gzip, deflate verir; veri
       kodlama: init.headers.get('accept-encoding'),
       tur: init.headers.get('content-type'),
       govde: init.body,
-      yontem: init.method,
+      yontem: init.method
     };
     return new Response('{}', { headers: { 'content-type': 'application/json' } });
   };
@@ -88,13 +88,13 @@ test('NT2b sarmalayici HTTPS isteginde alttaki fetch e gzip, deflate verir; veri
   await f('https://ornek.test/x', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: '{"a":1}',
+    body: '{"a":1}'
   });
   assert.deepEqual(gelen, {
     kodlama: 'gzip, deflate',
     tur: 'application/json',
     govde: '{"a":1}',
-    yontem: 'POST',
+    yontem: 'POST'
   });
   await f('https://ornek.test/x', { headers: [['Accept-Encoding', 'identity']] });
   assert.equal(gelen.kodlama, 'identity');
@@ -105,22 +105,22 @@ test('NT3 br yanit reddedilir (global ve undici fetch); gzip ve duz yanit calisi
   const undici = require('undici');
   for (const [ad, f] of [
     ['global', globalThis.fetch],
-    ['undici', undici.fetch],
+    ['undici', undici.fetch]
   ]) {
     await assert.rejects(
       f(`${taban}/br`),
       (e) => e.code === 'BROTLI_YANIT_REDDI' && /CVE-2026-111497/.test(e.message),
-      `${ad}: br reddedilmedi`,
+      `${ad}: br reddedilmedi`
     );
     assert.deepEqual(
       await (await f(`${taban}/gzip`)).json(),
       JSON.parse(GOVDE),
-      `${ad}: gzip bozuldu`,
+      `${ad}: gzip bozuldu`
     );
     assert.deepEqual(
       await (await f(`${taban}/duz`)).json(),
       JSON.parse(GOVDE),
-      `${ad}: duz yanit bozuldu`,
+      `${ad}: duz yanit bozuldu`
     );
   }
 });
@@ -130,11 +130,11 @@ test('NT4 NUL bayti olan konak adi reddedilir; normal ad cozulur', async () => {
     dns.lookup('ornek\u0000.test', (e) => {
       assert.equal(e && e.code, 'ERR_INVALID_ARG_VALUE');
       resolve();
-    }),
+    })
   );
   await assert.rejects(dns.promises.lookup('ornek\u0000.test'), { code: 'ERR_INVALID_ARG_VALUE' });
   await assert.rejects(dns.promises.resolve4('ornek\u0000.test'), {
-    code: 'ERR_INVALID_ARG_VALUE',
+    code: 'ERR_INVALID_ARG_VALUE'
   });
   const r = await dns.promises.lookup('localhost');
   assert.ok(r.address, 'localhost cozulmedi');
@@ -156,12 +156,12 @@ test('NT6 acilista korumalar diger modullerden ONCE kurulur ve loga yazilir', ()
   const servis = kaynak.indexOf("require('./service.cjs')");
   assert.ok(
     log > 0 && kur > log && servis > kur,
-    'telafi korumalari log kurulumundan sonra, service.cjs den once olmali',
+    'telafi korumalari log kurulumundan sonra, service.cjs den once olmali'
   );
   const dinle = kaynak.slice(kaynak.indexOf('app.listen(PORT'));
   assert.match(
     dinle.slice(0, 1500),
     /if \(TELAFI\.length\)[\s\S]{0,80}console\.warn\(/,
-    'devredeki korumalar loga yazilmiyor',
+    'devredeki korumalar loga yazilmiyor'
   );
 });

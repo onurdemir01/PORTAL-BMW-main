@@ -13,13 +13,13 @@ import {
   WrenchScrewdriverIcon,
   KeyIcon,
   SignalIcon,
-  CubeIcon,
+  CubeIcon
 } from '@heroicons/react/24/outline';
 import {
   logxV2Api,
   type OcpClusterIndexRow,
   type OcpTerminalHostRow,
-  type OcpVaultKeyRow,
+  type OcpVaultKeyRow
 } from '@/api/logxV2Api';
 import SimpleCrudTable, { type ColumnDef } from './logxv2/SimpleCrudTable';
 import { useCrudSection } from './logxv2/useCrudSection';
@@ -29,12 +29,13 @@ import { useToast } from '@/hooks/useToast';
 import OcpRuntimeSettings from './logxv2/OcpRuntimeSettings';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useEscIleKapat } from '@/components/common/pencereKlavye';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 const SUB_TABS = [
   { id: 'clusters', label: 'OCP Cluster Hiyerarşisi', icon: ServerStackIcon },
   { id: 'vaultkeys', label: 'Vault Anahtarları', icon: KeyIcon },
   { id: 'terminals', label: 'Terminal/Bastion Host', icon: CommandLineIcon },
-  { id: 'ocpruntime', label: 'OCP Çalıştırma Ayarları', icon: WrenchScrewdriverIcon },
+  { id: 'ocpruntime', label: 'OCP Çalıştırma Ayarları', icon: WrenchScrewdriverIcon }
 ] as const;
 type SubTabId = (typeof SUB_TABS)[number]['id'];
 
@@ -44,7 +45,7 @@ type SubTabId = (typeof SUB_TABS)[number]['id'];
 function clusterColumns(
   terminalRows: OcpTerminalHostRow[],
   clusterRows: OcpClusterIndexRow[],
-  vaultRows: OcpVaultKeyRow[],
+  vaultRows: OcpVaultKeyRow[]
 ): ColumnDef<OcpClusterIndexRow>[] {
   // Öneriler artık "Vault Anahtarları" sekmesindeki KATALOGDAN gelir. Eskiden mevcut
   // cluster satırlarından türetiliyordu; bu yüzden henüz hiçbir cluster'da kullanılmamış
@@ -65,10 +66,10 @@ function clusterColumns(
       placeholder: 'boş = tenant/env yedek eşlemesi',
       emptyHint: (row) => {
         const fb = terminalRows.find(
-          (t) => t.is_active && t.tenant === row.tenant && t.env === row.env,
+          (t) => t.is_active && t.tenant === row.tenant && t.env === row.env
         );
         return fb ? `yedek: ${fb.terminal_host}` : '⚠ eşleme yok';
-      },
+      }
     },
     {
       key: 'api_url',
@@ -77,7 +78,7 @@ function clusterColumns(
       truncate: true,
       // Boşsa playbook eski AWX envanter dosyasına düşer — çalışır ama portalın
       // "her şey DB'de" ilkesinin dışında kalır, bunu görünür kılıyoruz.
-      emptyHint: () => 'envanter dosyasından',
+      emptyHint: () => 'envanter dosyasından'
     },
     {
       key: 'vault_credential_key',
@@ -96,21 +97,21 @@ function clusterColumns(
       valueWarning: (row) =>
         catalogNames.size > 0 && !catalogNames.has(String(row.vault_credential_key || '').trim())
           ? 'katalogda yok'
-          : null,
+          : null
     },
     {
       key: 'ocp_username',
       label: 'OCP Kullanıcı Adı',
       placeholder: 'svcac',
       suggestions: [
-        ...new Set(vaultRows.map((r) => r.default_username).filter(Boolean) as string[]),
+        ...new Set(vaultRows.map((r) => r.default_username).filter(Boolean) as string[])
       ].sort((a, b) => a.localeCompare(b)),
       // `oc login --username`. Bu alan YOKKEN playbook değeri yalnızca AWX'teki
       // openshift_inventory_vars.yaml'dan okuyabiliyordu; o dosya AWX'te olmadığı için
       // 2026-08-09'da tüm cluster'lar "'username' is undefined" ile düştü.
-      emptyHint: () => 'genel varsayılandan',
+      emptyHint: () => 'genel varsayılandan'
     },
-    { key: 'is_active', label: 'Aktif', type: 'checkbox' },
+    { key: 'is_active', label: 'Aktif', type: 'checkbox' }
   ];
 }
 const CLUSTER_EMPTY: Partial<OcpClusterIndexRow> = {
@@ -121,7 +122,7 @@ const CLUSTER_EMPTY: Partial<OcpClusterIndexRow> = {
   api_url: '',
   vault_credential_key: '',
   ocp_username: '',
-  is_active: true,
+  is_active: true
 };
 
 const VAULT_KEY_COLUMNS: ColumnDef<OcpVaultKeyRow>[] = [
@@ -131,15 +132,15 @@ const VAULT_KEY_COLUMNS: ColumnDef<OcpVaultKeyRow>[] = [
     key: 'description',
     label: 'Açıklama',
     placeholder: "Ana kurum cluster'ları",
-    truncate: true,
+    truncate: true
   },
-  { key: 'is_active', label: 'Aktif', type: 'checkbox' },
+  { key: 'is_active', label: 'Aktif', type: 'checkbox' }
 ];
 const VAULT_KEY_EMPTY: Partial<OcpVaultKeyRow> = {
   key_name: '',
   default_username: '',
   description: '',
-  is_active: true,
+  is_active: true
 };
 
 // Cluster satırlarındaki vault anahtarı katalogda yoksa, o cluster'ı seçen HER çalıştırma
@@ -153,23 +154,27 @@ const UnknownVaultKeyBanner: React.FC<{
     vaultRows
       .filter((r) => r.is_active !== false)
       .map((r) => String(r.key_name || '').trim())
-      .filter(Boolean),
+      .filter(Boolean)
   );
   // Katalog yüklenemediyse sessiz kal (bkz. valueWarning'deki aynı gerekçe).
-  if (known.size === 0) return null;
+  if (known.size === 0) {
+    return null;
+  }
   const bad = clusterRows.filter((r) => {
     const key = String(r.vault_credential_key || '').trim();
     return key !== '' && !known.has(key);
   });
-  if (bad.length === 0) return null;
+  if (bad.length === 0) {
+    return null;
+  }
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
       <strong>{bad.length} cluster satırında katalogda olmayan vault anahtarı var:</strong>{' '}
       {bad.map((r) => `${r.cluster_name} → "${r.vault_credential_key}"`).join(', ')}. Bu cluster'lar
-      seçildiğinde işlem <strong>başlatılmadan</strong> reddedilir. Anahtarı
-      <strong> Vault Anahtarları</strong> sekmesinden ekleyin — ve AWX'teki
+      seçildiğinde işlem <strong>başlatılmadan</strong> <span>reddedilir. Anahtarı</span>
+      <strong> Vault Anahtarları</strong> <span>sekmesinden ekleyin — ve AWX'teki</span>
       <code className="mx-1 px-1 rounded bg-amber-100">credentials.yaml</code>
-      içinde de tanımlı olduğundan emin olun (portal AWX vault'unun gerçeğini göremez).
+      <span>içinde de tanımlı olduğundan emin olun (portal AWX vault'unun gerçeğini göremez).</span>
     </div>
   );
 };
@@ -178,11 +183,13 @@ const UnknownVaultKeyBanner: React.FC<{
 // admin oraya gerçek parolayı yapıştırırsa portal veritabanına düz metin yazılırdı.
 const VaultKeyWarning: React.FC = () => (
   <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800">
-    <strong>Vault Anahtarı bir parola DEĞİLDİR.</strong> Buraya AWX'teki
+    <strong>Vault Anahtarı bir parola DEĞİLDİR.</strong> <span>Buraya AWX'teki</span>
     <code className="mx-1 px-1 rounded bg-amber-100">credentials.yaml</code>
-    dosyasında tanımlı <strong>değişkenin adını</strong> yazın (ör.
-    <code className="mx-1 px-1 rounded bg-amber-100">svcac_gar</code>). Parolalar portal
-    veritabanında tutulmaz; playbook değeri doğrudan vault'tan okur.
+    <span>dosyasında tanımlı</span> <strong>değişkenin adını</strong> <span>yazın (ör.</span>
+    <code className="mx-1 px-1 rounded bg-amber-100">svcac_gar</code>
+    <span>
+      ). Parolalar portal veritabanında tutulmaz; playbook değeri doğrudan vault'tan okur.
+    </span>
     <strong className="ml-1">Buraya asla gerçek parola yazmayın.</strong>
   </div>
 );
@@ -191,13 +198,13 @@ const TERMINAL_COLUMNS: ColumnDef<OcpTerminalHostRow>[] = [
   { key: 'tenant', label: 'Tenant', placeholder: 'ark' },
   { key: 'env', label: 'Ortam (env)', placeholder: 'dev' },
   { key: 'terminal_host', label: 'Jump Server (bastion)', placeholder: 'oraocp01' },
-  { key: 'is_active', label: 'Aktif', type: 'checkbox' },
+  { key: 'is_active', label: 'Aktif', type: 'checkbox' }
 ];
 const TERMINAL_EMPTY: Partial<OcpTerminalHostRow> = {
   tenant: '',
   env: '',
   terminal_host: '',
-  is_active: true,
+  is_active: true
 };
 
 // Envanter tohumlaması (bootstrap seed) durumu. Portal ilk açılışta ~60 cluster'ı DB'ye
@@ -217,14 +224,16 @@ const BootstrapSeedPanel: React.FC<{ onSeeded: () => void }> = ({ onSeeded }) =>
   }, []);
 
   async function rerun() {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setNote(null);
     try {
       const r = await logxV2Api.admin.rerunBootstrapSeed();
       const { inserted = 0, skipped = 0, failed = 0 } = r.result || {};
       setNote(
-        `${inserted} yeni cluster eklendi (pasif), ${skipped} zaten vardı${failed ? `, ${failed} eklenemedi` : ''}.`,
+        `${inserted} yeni cluster eklendi (pasif), ${skipped} zaten vardı${failed ? `, ${failed} eklenemedi` : ''}.`
       );
       setSeeded(true);
       onSeeded();
@@ -273,11 +282,13 @@ const ClusterRowActions: React.FC<{ row: OcpClusterIndexRow }> = ({ row }) => {
     try {
       if (kind === 'conn') {
         const r = await logxV2Api.admin.testClusterConnection(row.id);
-        if (r.ok)
+        if (r.ok) {
           toast.success(
-            `${row.cluster_name}: erişilebilir${r.responseTimeMs != null ? ` (${r.responseTimeMs} ms)` : ''}${r.message ? ` — ${r.message}` : ''}`,
+            `${row.cluster_name}: erişilebilir${r.responseTimeMs != null ? ` (${r.responseTimeMs} ms)` : ''}${r.message ? ` — ${r.message}` : ''}`
           );
-        else toast.error(`${row.cluster_name}: ${r.message || 'erişilemedi'}`);
+        } else {
+          toast.error(`${row.cluster_name}: ${r.message || 'erişilemedi'}`);
+        }
       } else {
         const r = await logxV2Api.admin.clusterPodStatus(row.id);
         setPodOutput(r.output || '(çıktı boş)');
@@ -312,17 +323,15 @@ const ClusterRowActions: React.FC<{ row: OcpClusterIndexRow }> = ({ row }) => {
       {podOutput !== null && (
         // Arka plan yalniz fare kisayolu (role="presentation"); iletisim kutusu ROLU icteki
         // panelde: ekran okuyucu pencereyi arka plan katmani degil, panel olarak tanir.
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          role="presentation"
-          onClick={() => setPodOutput(null)}
+          onKapat={() => setPodOutput(null)}
         >
           <div
             className="bg-white rounded-xl max-w-4xl w-full max-h-[80vh] overflow-auto p-4 text-left"
             role="dialog"
             aria-modal="true"
             aria-label={`${row.cluster_name} pod durumu`}
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-sm font-semibold text-[var(--text-secondary)]">
@@ -339,7 +348,7 @@ const ClusterRowActions: React.FC<{ row: OcpClusterIndexRow }> = ({ row }) => {
               {podOutput}
             </pre>
           </div>
-        </div>
+        </ArkaPlan>
       )}
     </>
   );
@@ -352,25 +361,25 @@ const LogXv2AdminTab: React.FC = () => {
     logxV2Api.admin.listClusterIndex,
     logxV2Api.admin.createClusterIndex,
     logxV2Api.admin.updateClusterIndex,
-    logxV2Api.admin.deleteClusterIndex,
+    logxV2Api.admin.deleteClusterIndex
   );
   const terminals = useCrudSection(
     logxV2Api.admin.listTerminalHostMap,
     logxV2Api.admin.createTerminalHost,
     logxV2Api.admin.updateTerminalHost,
-    logxV2Api.admin.deleteTerminalHost,
+    logxV2Api.admin.deleteTerminalHost
   );
   const vaultKeys = useCrudSection(
     logxV2Api.admin.listVaultKeys,
     logxV2Api.admin.createVaultKey,
     logxV2Api.admin.updateVaultKey,
-    logxV2Api.admin.deleteVaultKey,
+    logxV2Api.admin.deleteVaultKey
   );
   // Cluster tablosundaki "boş Jump Server" hücrelerinde yedek eşlemeyi gösterebilmek için
   // terminal-host satırlarına ihtiyaç var (iki sekme de aynı sayfada yüklüdür).
   const clusterCols = React.useMemo(
     () => clusterColumns(terminals.rows, clusters.rows, vaultKeys.rows),
-    [terminals.rows, clusters.rows, vaultKeys.rows],
+    [terminals.rows, clusters.rows, vaultKeys.rows]
   );
 
   return (
@@ -407,15 +416,17 @@ const LogXv2AdminTab: React.FC = () => {
               Her cluster kendi <strong>Jump Server</strong>'ını kullanabilir; aynı işlemde farklı
               cluster'lar farklı jump server'lara gidebilir. Alan boş bırakılırsa{' '}
               <strong>Terminal/Bastion Host</strong>
-              sekmesindeki tenant/env yedek eşlemesi kullanılır. Her ikisi de yoksa o cluster
-              seçildiğinde işlem başlatılamaz.
+              <span>
+                sekmesindeki tenant/env yedek eşlemesi kullanılır. Her ikisi de yoksa o cluster
+                seçildiğinde işlem başlatılamaz.
+              </span>
             </div>
             <div className="bg-blue-50 rounded-xl p-3 text-xs text-blue-800">
               <strong>OCP Kullanıcı Adı</strong>, playbook'un{' '}
               <code className="px-1 rounded bg-blue-100">oc login --username</code>
-              değeridir. Boş bırakılırsa <strong>OCP Çalıştırma Ayarları</strong> sekmesindeki genel
-              varsayılan kullanılır. İkisi de boşsa o cluster keşifte anlaşılır bir hatayla elenir —
-              diğer cluster'lar çalışmaya devam eder.
+              <span>değeridir. Boş bırakılırsa</span> <strong>OCP Çalıştırma Ayarları</strong>{' '}
+              sekmesindeki genel varsayılan kullanılır. İkisi de boşsa o cluster keşifte anlaşılır
+              bir hatayla elenir — diğer cluster'lar çalışmaya devam eder.
             </div>
             <VaultKeyWarning />
             <UnknownVaultKeyBanner clusterRows={clusters.rows} vaultRows={vaultKeys.rows} />

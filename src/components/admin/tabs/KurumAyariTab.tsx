@@ -17,7 +17,7 @@ import {
   type KaydetGovdesi,
   type KaydetYaniti,
   type KurumAyariDurumu,
-  type KurumAyariYedekIcerigi,
+  type KurumAyariYedekIcerigi
 } from '@/api/kurumAyariApi';
 import FarkOnizleme from './kurumayari/FarkOnizleme';
 import YedekGecmisi from './kurumayari/YedekGecmisi';
@@ -28,7 +28,7 @@ import {
   hedefOlustur,
   IHLAL_METNI,
   onizlemeOlustur,
-  type Onizleme,
+  type Onizleme
 } from './kurumayari/duzenleyici';
 
 type Mesaj = { tur: 'ok' | 'hata' | 'bilgi'; metin: string };
@@ -36,7 +36,7 @@ type Mesaj = { tur: 'ok' | 'hata' | 'bilgi'; metin: string };
 const TON: Record<Mesaj['tur'], React.CSSProperties> = {
   ok: { background: 'var(--status-success-bg)', color: 'var(--status-success)' },
   hata: { background: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' },
-  bilgi: { background: 'var(--status-info-bg)', color: 'var(--status-info)' },
+  bilgi: { background: 'var(--status-info-bg)', color: 'var(--status-info)' }
 };
 
 function MesajKutusu({ mesaj }: { mesaj: Mesaj }) {
@@ -59,7 +59,7 @@ function SaltOkunur({ durum }: { durum: KurumAyariDurumu }) {
           tur: 'bilgi',
           metin: durum.envTanimli
             ? `${durum.dosyaAdi} okunamadı: ${durum.hata}. Portal dosya oluşturmaz; dosyanın sunucuda var olduğunu ve Portal kullanıcısının okuyabildiğini kontrol edin.`
-            : `${durum.envAdi} tanımlı değil: düzenlenecek bir kurum ayar dosyası yok.`,
+            : `${durum.envAdi} tanımlı değil: düzenlenecek bir kurum ayar dosyası yok.`
         }}
       />
       {!durum.envTanimli && (
@@ -113,7 +113,7 @@ function DosyaOzeti({ durum }: { durum: KurumAyariDurumu }) {
             metin:
               durum.dosyaYazilabilir === false
                 ? 'Portal kullanıcısının bu dosyaya yazma izni yok (dosya salt okunur ya da başkasına ait); kayıt reddedilir. Dosyaya VE bulunduğu dizine yazma izni gerekir.'
-                : 'Portal kullanıcısının dosyanın bulunduğu dizine yazma izni yok; kayıt izin hatası verir. Dosyaya VE dizine yazma izni gerekir (yedek alt dizini ve geçici dosya aynı dizinde oluşur).',
+                : 'Portal kullanıcısının dosyanın bulunduğu dizine yazma izni yok; kayıt izin hatası verir. Dosyaya VE dizine yazma izni gerekir (yedek alt dizini ve geçici dosya aynı dizinde oluşur).'
           }}
         />
       )}
@@ -121,7 +121,7 @@ function DosyaOzeti({ durum }: { durum: KurumAyariDurumu }) {
         <MesajKutusu
           mesaj={{
             tur: 'bilgi',
-            metin: `${durum.dosyaAdi} repo çalışma ağacının içinde (izlenen dosya): Portal'dan kaydedilmez. Denemek için dosyayı repo dışına kopyalayıp ${durum.envAdi} ile gösterin.`,
+            metin: `${durum.dosyaAdi} repo çalışma ağacının içinde (izlenen dosya): Portal'dan kaydedilmez. Denemek için dosyayı repo dışına kopyalayıp ${durum.envAdi} ile gösterin.`
           }}
         />
       )}
@@ -130,11 +130,12 @@ function DosyaOzeti({ durum }: { durum: KurumAyariDurumu }) {
 }
 
 function sonucMesaji(r: KaydetYaniti): Mesaj {
-  if (r.code === 'sunucu-adi')
+  if (r.code === 'sunucu-adi') {
     return {
       tur: 'hata',
-      metin: `${r.error}\n${(r.ihlaller ?? []).map((x) => `• ${x.yol}: ${IHLAL_METNI[x.neden] ?? x.neden}`).join('\n')}`,
+      metin: `${r.error}\n${(r.ihlaller ?? []).map((x) => `• ${x.yol}: ${IHLAL_METNI[x.neden] ?? x.neden}`).join('\n')}`
     };
+  }
   return { tur: 'hata', metin: r.error || `Kaydedilemedi (HTTP ${r._httpStatus ?? '?'}).` };
 }
 
@@ -176,9 +177,11 @@ export default function KurumAyariTab() {
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
 
   const hedef = useMemo(() => hedefOlustur(veri, bolum, metin), [veri, bolum, metin]);
@@ -193,13 +196,15 @@ export default function KurumAyariTab() {
   };
 
   const farkiGoster = () => {
-    if (!hedef.ok) return;
+    if (!hedef.ok) {
+      return;
+    }
     setOnizleme(
       onizlemeOlustur(bolum ? `“${bolum}” bölümü` : 'Tüm dosya', veri, hedef.metin, hedef.veri, {
         mevcutMetin: durum?.icerik,
         baskasininYollari,
-        maksBayt: durum?.sinirlar.maksBayt,
-      }),
+        maksBayt: durum?.sinirlar.maksBayt
+      })
     );
     setMesaj(null);
   };
@@ -215,8 +220,8 @@ export default function KurumAyariTab() {
       onizlemeOlustur(`Yedeğe dönüş: ${fmtDateTime(y.zaman)} öncesindeki hal`, veri, y.icerik, yv, {
         geriYuklenenYedek: y.ad,
         mevcutMetin: durum?.icerik,
-        maksBayt: durum?.sinirlar.maksBayt,
-      }),
+        maksBayt: durum?.sinirlar.maksBayt
+      })
     );
     setMesaj(null);
   };
@@ -239,21 +244,27 @@ export default function KurumAyariTab() {
       setYedekSurumu((n) => n + 1);
       setMesaj({
         tur: 'ok',
-        metin: `Kaydedildi; yeniden başlatmadan geçerli. Eski hal yedeklendi (${r.yedek}).`,
+        metin: `Kaydedildi; yeniden başlatmadan geçerli. Eski hal yedeklendi (${r.yedek}).`
       });
       return;
     }
-    if (r.code === 'cakisma') setCakisma(true);
+    if (r.code === 'cakisma') {
+      setCakisma(true);
+    }
     setMesaj(sonucMesaji(r));
   };
 
   const kaydet = async () => {
-    if (!onizleme || !durum?.sha || mesgulRef.current) return;
+    if (!onizleme || !durum?.sha || mesgulRef.current) {
+      return;
+    }
     mesgulRef.current = true;
     setMesgul(true);
     try {
       const govde: KaydetGovdesi = { icerik: onizleme.hedefMetin, oncekiSha: durum.sha };
-      if (onizleme.geriYuklenenYedek) govde.geriYuklenenYedek = onizleme.geriYuklenenYedek;
+      if (onizleme.geriYuklenenYedek) {
+        govde.geriYuklenenYedek = onizleme.geriYuklenenYedek;
+      }
       const { silinenBolumler, silinenSunucuAlanlari } = onizleme;
       if (silinenBolumler.length || silinenSunucuAlanlari.length) {
         const satirlar = [
@@ -262,15 +273,17 @@ export default function KurumAyariTab() {
             : '',
           silinenSunucuAlanlari.length
             ? `Silinen sunucu alanı: ${silinenSunucuAlanlari.join(', ')}`
-            : '',
+            : ''
         ].filter(Boolean);
         const evet = await onayla({
           baslik: 'Bölüm ya da sunucu listesi silinecek',
           metin: `${satirlar.join('\n')}\n\nOnları okuyan ekranlar "kurum ayarı yok" der.`,
           onayMetni: 'Sil ve kaydet',
-          tehlikeli: true,
+          tehlikeli: true
         });
-        if (!evet) return;
+        if (!evet) {
+          return;
+        }
         govde.bolumSilmeOnayi = true;
       }
       await sonucuIsle(await kurumAyariApi.kaydet(govde));
@@ -285,7 +298,9 @@ export default function KurumAyariTab() {
   const yenidenYukle = async () => {
     const eskiVeri = veri;
     const d = await yukle(true);
-    if (!d) return;
+    if (!d) {
+      return;
+    }
     const baskasi = degisenYollar(eskiVeri, ayarVerisi(d.icerik));
     setBaskasininYollari(baskasi);
     const ek = bolum
@@ -293,18 +308,23 @@ export default function KurumAyariTab() {
       : ' Tüm dosya kipindesiniz: editördeki metin dosyanın ESKİ haline dayanıyor; kaydederseniz başkasının değişikliği geri alınır. Fark ön izlemesi bu yolları ayrıca işaretler; emin değilseniz "Değişiklikleri at" ile güncel dosyadan başlayın.';
     setMesaj({
       tur: bolum ? 'bilgi' : 'hata',
-      metin: `Dosyanın güncel hali yüklendi; editördeki metniniz korundu. Farkı yeniden gösterip kaydedin.${ek}`,
+      metin: `Dosyanın güncel hali yüklendi; editördeki metniniz korundu. Farkı yeniden gösterip kaydedin.${ek}`
     });
   };
 
   const kaydetEtiketi = onizleme?.geriYuklenenYedek ? 'Bu yedeğe geri dön' : 'Kaydet';
 
-  if (yukHata && !durum)
+  if (yukHata && !durum) {
     return (
       <LoadError title="Kurum ayarı okunamadı" message={yukHata} onRetry={() => void yukle()} />
     );
-  if (!durum) return <LoadingLogo />;
-  if (!durum.okunabilir) return <SaltOkunur durum={durum} />;
+  }
+  if (!durum) {
+    return <LoadingLogo />;
+  }
+  if (!durum.okunabilir) {
+    return <SaltOkunur durum={durum} />;
+  }
 
   return (
     <div className="space-y-5">
@@ -393,7 +413,7 @@ export default function KurumAyariTab() {
             <MesajKutusu
               mesaj={{
                 tur: 'hata',
-                metin: `Bu yolları siz düzenlerken başkası değiştirdi; kaydederseniz onun değişikliği ezilir:\n${onizleme.cakisanYollar.map((y) => `• ${y}`).join('\n')}`,
+                metin: `Bu yolları siz düzenlerken başkası değiştirdi; kaydederseniz onun değişikliği ezilir:\n${onizleme.cakisanYollar.map((y) => `• ${y}`).join('\n')}`
               }}
             />
           )}
@@ -401,7 +421,7 @@ export default function KurumAyariTab() {
             <MesajKutusu
               mesaj={{
                 tur: 'hata',
-                metin: `Dosya en çok ${fmtNumber(durum.sinirlar.maksBayt)} bayt olabilir; kayıt reddedilir.`,
+                metin: `Dosya en çok ${fmtNumber(durum.sinirlar.maksBayt)} bayt olabilir; kayıt reddedilir.`
               }}
             />
           )}
@@ -409,7 +429,7 @@ export default function KurumAyariTab() {
             <MesajKutusu
               mesaj={{
                 tur: 'hata',
-                metin: `Sunucu adı kuralı (harfle başlar; harf, rakam, tire) ihlali — kayıt reddedilir:\n${onizleme.ihlaller.map((x) => `• ${x.yol}: ${IHLAL_METNI[x.neden] ?? x.neden}`).join('\n')}`,
+                metin: `Sunucu adı kuralı (harfle başlar; harf, rakam, tire) ihlali — kayıt reddedilir:\n${onizleme.ihlaller.map((x) => `• ${x.yol}: ${IHLAL_METNI[x.neden] ?? x.neden}`).join('\n')}`
               }}
             />
           )}

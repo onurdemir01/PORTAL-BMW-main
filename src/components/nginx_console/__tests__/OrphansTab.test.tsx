@@ -22,7 +22,7 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
     backups: 1,
     certs: 3,
     ssl: 1,
-    generatedAt: '2026-11-24T08:00:00Z',
+    generatedAt: '2026-11-24T08:00:00Z'
   },
   hosts: [
     {
@@ -34,8 +34,8 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
           path: '/usr/nginx/conf.d/eski.conf',
           size: 2048,
           mtime: '2026-10-01T10:00:00Z',
-          owner: 'nginx',
-        },
+          owner: 'nginx'
+        }
       ],
       backups: [{ path: '/usr/nginx/conf.d/a.conf_123', size: 3 * 1024 * 1024, mtime: null }],
       certs: [
@@ -46,7 +46,7 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
           issuerCn: null,
           notAfter: '2026-12-01T00:00:00Z',
           daysLeft: 7,
-          usedBy: ['/usr/nginx/conf.d/eski.conf'],
+          usedBy: ['/usr/nginx/conf.d/eski.conf']
         },
         {
           path: '/usr/nginx/ssl/eski.crt',
@@ -55,7 +55,7 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
           issuerCn: null,
           notAfter: null,
           daysLeft: -3,
-          usedBy: [],
+          usedBy: []
         },
         {
           path: '/usr/nginx/ssl/yok.crt',
@@ -64,17 +64,17 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
           issuerCn: null,
           notAfter: null,
           daysLeft: null,
-          usedBy: [],
-        },
+          usedBy: []
+        }
       ],
       ssl: [
         {
           path: '/usr/nginx/ssl/sahipsiz.key',
           size: 512,
           mtime: '2026-09-01T10:00:00Z',
-          isKey: true,
-        },
-      ],
+          isKey: true
+        }
+      ]
     },
     {
       host: 'ORNGXP02',
@@ -90,10 +90,10 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
           issuerCn: null,
           notAfter: null,
           daysLeft: 200,
-          usedBy: [],
-        },
+          usedBy: []
+        }
       ],
-      ssl: [],
+      ssl: []
     },
     {
       host: 'ORNGXP03',
@@ -102,10 +102,10 @@ const veri = (ek: Partial<NcOrphansResult> = {}): NcOrphansResult => ({
       unloaded: [],
       backups: [],
       certs: [],
-      ssl: [],
-    },
+      ssl: []
+    }
   ],
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -139,7 +139,7 @@ describe('OrphansTab', () => {
     fireEvent.click(screen.getByText('kullanılmayan sertifika').closest('button') as HTMLElement);
     expect(screen.getByText('2 sunucu')).toBeTruthy();
     fireEvent.click(
-      screen.getByText('belirlenemedi (eski dokum)').closest('button') as HTMLElement,
+      screen.getByText('belirlenemedi (eski dokum)').closest('button') as HTMLElement
     );
     expect(screen.getByText('1 sunucu')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'orngxp03' })).toBeTruthy();
@@ -148,11 +148,11 @@ describe('OrphansTab', () => {
     }
     expect(screen.getByText('3 sunucu'), 'taranan sunucu kutusu tumunu gostermeli').toBeTruthy();
     fireEvent.change(screen.getByLabelText('Dosya ya da sunucu ara'), {
-      target: { value: 'UZUN.ornek' },
+      target: { value: 'UZUN.ornek' }
     });
     expect(screen.getByText('1 sunucu')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Dosya ya da sunucu ara'), {
-      target: { value: 'hicbiri' },
+      target: { value: 'hicbiri' }
     });
     expect(screen.getByText('Süzgeçle eşleşen sunucu yok.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Dosya ya da sunucu ara'), { target: { value: '' } });
@@ -160,7 +160,7 @@ describe('OrphansTab', () => {
     expect(ac).toHaveBeenCalledWith('ORNGXP01');
     expect(
       screen.queryByText(/nginx'in yüklemediği conf dosyaları/),
-      'sunucuya git satiri acti',
+      'sunucuya git satiri acti'
     ).toBeNull();
   });
 
@@ -220,8 +220,8 @@ describe('OrphansTab', () => {
       expect(api.orphansCleanup).toHaveBeenCalledWith({
         host: 'ORNGXP01',
         paths: ['/usr/nginx/conf.d/eski.conf', '/usr/nginx/ssl/sahipsiz.key'],
-        mode: 'plan',
-      }),
+        mode: 'plan'
+      })
     );
     expect(await screen.findByText(/2 dosya için PLAN işi başlatıldı \(job 901\)/)).toBeTruthy();
     expect(screen.getByText('2 dosya seçili'), 'plan secimi temizlememeli').toBeTruthy();
@@ -246,7 +246,7 @@ describe('OrphansTab', () => {
     expect(metin).toContain('"ORNGXP01";"yuklenmeyen_conf";"/usr/nginx/conf.d/eski.conf";"2048"');
     expect(metin).toContain('"yedek"');
     expect(metin).toContain(
-      '"kullanilmayan_sertifika";"/usr/nginx/ssl/kart.crt";"";"2026-12-01";"kart.ornek.invalid yalniz: /usr/nginx/conf.d/eski.conf"',
+      '"kullanilmayan_sertifika";"/usr/nginx/ssl/kart.crt";"";"2026-12-01";"kart.ornek.invalid yalniz: /usr/nginx/conf.d/eski.conf"'
     );
     expect(metin).toContain('hic referans yok');
     expect(metin).toContain('"referanssiz_anahtar"');
@@ -265,9 +265,9 @@ describe('OrphansTab', () => {
           backups: 0,
           certs: 0,
           ssl: 0,
-          generatedAt: '',
-        },
-      }),
+          generatedAt: ''
+        }
+      })
     );
     render(<OrphansTab onOpen={vi.fn()} />);
     expect(await screen.findByText('Henüz dokum yok.')).toBeTruthy();

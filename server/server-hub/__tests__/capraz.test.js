@@ -42,7 +42,7 @@ const K = {
   ocpDus: false,
   kullanimDus: false,
   retDus: false,
-  sorgu: [],
+  sorgu: []
 };
 const N = (s) => String(s).replace(/\s+/g, ' ').trim();
 stub('../../inventory/mssql.cjs', {
@@ -50,25 +50,31 @@ stub('../../inventory/mssql.cjs', {
     const s = N(sql);
     K.sorgu.push(s.slice(0, 60));
     if (s.includes('FROM dbo.Openshift_Inventory')) {
-      if (K.ocpDus) throw new Error('Openshift_Inventory okunamadi');
+      if (K.ocpDus) {
+        throw new Error('Openshift_Inventory okunamadi');
+      }
       return { recordset: K.ocp };
     }
     if (s.includes('FROM dbo.BMW_Application_Usage')) {
-      if (K.kullanimDus) throw new Error('timeout');
+      if (K.kullanimDus) {
+        throw new Error('timeout');
+      }
       return { recordset: K.kullanim };
     }
     throw new Error(`sahte envanter bilinmeyen SQL: ${s.slice(0, 80)}`);
-  },
+  }
 });
 stub('../../db/index.cjs', {
   query: async (sql) => {
     const s = N(sql);
     if (s.includes('FROM retirement_targets t JOIN retirement_records r')) {
-      if (K.retDus) throw new Error('baglanti yok');
+      if (K.retDus) {
+        throw new Error('baglanti yok');
+      }
       return { rows: K.ret };
     }
     throw new Error(`sahte DB bilinmeyen SQL: ${s.slice(0, 80)}`);
-  },
+  }
 });
 
 const {
@@ -78,7 +84,7 @@ const {
   kopyaMetni,
   kalintiMetni,
   ocpMetni,
-  celiskiMetni,
+  celiskiMetni
 } = require('../capraz.cjs');
 const { caprazVeri, caprazDurumu, ocpIndeksi, _sifirla } = require('../capraz-veri.cjs');
 const { olcumIndeksi } = require('../../nginx-console/spa-discovery.cjs');
@@ -92,7 +98,7 @@ const H = (host, env, jvms, ek = {}) => ({
   // Retirement ZAMAN KAPISI: varsayilan tarama STOP'tan (hedef: 2026-10-20) sonra.
   scanDate: '2026-11-05',
   jvms,
-  ...ek,
+  ...ek
 });
 const J = (name, ek = {}) => ({
   gen: 7,
@@ -101,7 +107,7 @@ const J = (name, ek = {}) => ({
   runningKnown: true,
   autoStart: 'true',
   trafficState: 'ACTIVE',
-  ...ek,
+  ...ek
 });
 const KAPALI = { running: false };
 const OCP = (rows) => ({ okunamadi: false, indeks: ocpIndeksi(rows) });
@@ -110,7 +116,7 @@ const RET = (hedefler) => ({ okunamadi: false, hedefler });
 const ocpSatir = (application, namespace, cluster = 'orocpprod1') => ({
   cluster,
   namespace,
-  application,
+  application
 });
 const kulSatir = (app, namespace, req, ek = {}) => ({
   cluster: 'orocpprod1',
@@ -122,7 +128,7 @@ const kulSatir = (app, namespace, req, ek = {}) => ({
   services_total: 1,
   measured: 1,
   note: '',
-  ...ek,
+  ...ek
 });
 const hedef = (host, uygulama, durum, ek = {}) => ({
   hedef: 7,
@@ -136,13 +142,13 @@ const hedef = (host, uygulama, durum, ek = {}) => ({
   durduruldu: '2026-10-20',
   durdurulduMs: Date.parse('2026-10-20T08:00:00Z'),
   silindiMs: null,
-  ...ek,
+  ...ek
 });
 const ac = (hostlar, g) => caprazAnaliz(hostlar, g);
 const jv = (r, host, hostlar, ad, gen = 7) =>
   r.jvm(
     host,
-    hostlar.find((h) => h.host === host).jvms.find((j) => j.name === ad && j.gen === gen),
+    hostlar.find((h) => h.host === host).jvms.find((j) => j.name === ad && j.gen === gen)
   );
 
 test('C1 ad kurallari: taban ad ve normAd', () => {
@@ -164,13 +170,13 @@ test('C2 kopya: ayni ortamdaki sapan kopya isaretlenir; baska ortam / nesil / ba
   assert.equal(jv(r, 'P1', hs, 'pay'), null, 'calisan kopya isaretlenmez');
   assert.deepEqual(jv(r, 'P2', hs, 'pay').kopya.nedenler, ['calisma']);
   assert.deepEqual(jv(r, 'P2', hs, 'pay').kopya.digerleri, [
-    { host: 'P1', calisiyor: true, autoStart: 'true' },
+    { host: 'P1', calisiyor: true, autoStart: 'true' }
   ]);
   // Auto-start: azinlik isaretlenir.
   hs = [
     H('P1', 'PROD', [J('pay')]),
     H('P2', 'PROD', [J('pay', { autoStart: 'false' })]),
-    H('P3', 'PROD', [J('pay')]),
+    H('P3', 'PROD', [J('pay')])
   ];
   r = ac(hs);
   assert.deepEqual(jv(r, 'P2', hs, 'pay').kopya.nedenler, ['autostart']);
@@ -180,7 +186,7 @@ test('C2 kopya: ayni ortamdaki sapan kopya isaretlenir; baska ortam / nesil / ba
   hs = [
     H('P1', 'PROD', [J('pay', { autoStart: 'false' })]),
     H('P2', 'PROD', [J('pay', { autoStart: 'false' })]),
-    H('P3', 'PROD', [J('pay')]),
+    H('P3', 'PROD', [J('pay')])
   ];
   assert.deepEqual(jv(ac(hs), 'P3', hs, 'pay').kopya.nedenler, ['autostart']);
   // Esitlik: 'false' olan isaretlenir (kapatma yonu).
@@ -192,7 +198,7 @@ test('C2 kopya: ayni ortamdaki sapan kopya isaretlenir; baska ortam / nesil / ba
   hs = [
     H('P1', 'PROD', [J('pay')]),
     H('P2', 'PROD', [J('pay', { ...KAPALI, autoStart: 'false' })]),
-    H('P3', 'PROD', [J('pay')]),
+    H('P3', 'PROD', [J('pay')])
   ];
   assert.deepEqual(jv(ac(hs), 'P2', hs, 'pay').kopya.nedenler, ['calisma', 'autostart']);
   // Hepsi kapali (ayni auto-start): tutarli, kimse sapmiyor.
@@ -203,7 +209,7 @@ test('C2 kopya: ayni ortamdaki sapan kopya isaretlenir; baska ortam / nesil / ba
   hs = [
     H('P1', 'PROD', [J('pay')]),
     H('T1', 'TEST', [J('pay', KAPALI)]),
-    H('P2', 'PROD', [J('pay', { ...KAPALI, gen: 8 })]),
+    H('P2', 'PROD', [J('pay', { ...KAPALI, gen: 8 })])
   ];
   r = ac(hs);
   assert.equal(jv(r, 'T1', hs, 'pay'), null, 'baska ortam');
@@ -216,7 +222,7 @@ test('C2 kopya: ayni ortamdaki sapan kopya isaretlenir; baska ortam / nesil / ba
   // Olculemeyen kopya "kapali" degildir.
   hs = [
     H('P1', 'PROD', [J('pay')]),
-    H('P2', 'PROD', [J('pay', { running: false, runningKnown: false })]),
+    H('P2', 'PROD', [J('pay', { running: false, runningKnown: false })])
   ];
   assert.equal(jv(ac(hs), 'P2', hs, 'pay'), null, 'olculemeyen kopya kapali sayildi');
   // Ayni sunucuda tek kopya: grup degil. Ortami bilinmeyen sunucu da karismaz.
@@ -234,13 +240,13 @@ test('C3 kalinti: prod calismiyor ama non-prod kopya calisiyor', () => {
   // Envanter taranmamis bir prod kopyasi biliyor: iddia kurulmaz.
   assert.equal(
     jv(ac(hs, { envanter: [{ app: 'LEGACY', env: 'PROD' }] }), 'T1', hs, 'LEGACY-T'),
-    null,
+    null
   );
   assert.equal(
     jv(ac(hs, { envanter: [{ app: 'LEGACY-T', env: 'TEST' }] }), 'T1', hs, 'LEGACY-T').kalinti
       .neden,
     'PROD_YOK',
-    'envanterdeki TEST satiri prod kaniti degil',
+    'envanterdeki TEST satiri prod kaniti degil'
   );
   // Prod kopyasi kapali.
   hs = [H('T1', 'TEST', [J('LEGACY-T')]), H('P1', 'PROD', [J('LEGACY', KAPALI)])];
@@ -256,7 +262,7 @@ test('C3 kalinti: prod calismiyor ama non-prod kopya calisiyor', () => {
   assert.equal(jv(ac(hs), 'T1', hs, 'LEGACY-T'), null, 'prod calisiyor');
   hs = [
     H('T1', 'TEST', [J('LEGACY-T')]),
-    H('P1', 'PROD', [J('LEGACY', { running: false, runningKnown: false })]),
+    H('P1', 'PROD', [J('LEGACY', { running: false, runningKnown: false })])
   ];
   assert.equal(jv(ac(hs), 'T1', hs, 'LEGACY-T'), null, 'prod olculemedi');
   hs = [H('T1', 'TEST', [J('LEGACY-T')]), H('P1', 'PROD', [J('LEGACY', KAPALI)], { fresh: false })];
@@ -268,7 +274,7 @@ test('C3 kalinti: prod calismiyor ama non-prod kopya calisiyor', () => {
   hs = [
     H('Q1', 'QA', [J('LEGACY-Q')]),
     H('E1', 'EDU', [J('LEGACY')]),
-    H('T1', 'TEST', [J('LEGACY-T', KAPALI)]),
+    H('T1', 'TEST', [J('LEGACY-T', KAPALI)])
   ];
   const r = ac(hs);
   assert.equal(jv(r, 'Q1', hs, 'LEGACY-Q').kalinti.neden, 'PROD_YOK');
@@ -283,13 +289,13 @@ test('C3 kalinti: prod calismiyor ama non-prod kopya calisiyor', () => {
     ac(hs, { capraz: { ocp: OCP([ocpSatir('legacy', 'legacy-prod')]) } }),
     'T1',
     hs,
-    'LEGACY-T',
+    'LEGACY-T'
   ).kalinti;
   assert.deepEqual(ko.ocpProd, [{ namespace: 'legacy-prod', cluster: 'orocpprod1' }]);
   assert.equal(
     jv(ac(hs), 'T1', hs, 'LEGACY-T').kalinti.ocpProd,
     null,
-    'OpenShift okunmadiysa not yok (bos dizi degil)',
+    'OpenShift okunmadiysa not yok (bos dizi degil)'
   );
 });
 
@@ -300,17 +306,17 @@ test('C4 ocp: ayni ortam grubu, birebir normalize ad, Dynatrace ve aday kosullar
     ocpSatir('pay', 'pay-test', 'orocptest1'),
     ocpSatir('Odeme_App', 'odeme-dev', 'orocptest1'),
     ocpSatir('pay-app', 'payapp-qa', 'orocpqa1'),
-    ocpSatir('falcon', 'falcon-operator'),
+    ocpSatir('falcon', 'falcon-operator')
   ]);
   const hs = [
     H('P1', 'PROD', [J('pay'), J('falcon')]),
     H('T1', 'TEST', [J('pay-T'), J('ODEME-APP-T')]),
     H('D1', 'DEV', [J('pay-D')]),
-    H('Q1', 'QA', [J('pay-Q'), J('PAY-APP-Q')]),
+    H('Q1', 'QA', [J('pay-Q'), J('PAY-APP-Q')])
   ];
   const kullanim = KUL([
     kulSatir('pay', 'pay-prod', 120),
-    kulSatir('pay', 'pay-prod', 30, { cluster: 'orocpprod2' }),
+    kulSatir('pay', 'pay-prod', 30, { cluster: 'orocpprod2' })
   ]);
   const r = ac(hs, { capraz: { ocp, kullanim } });
   const p = jv(r, 'P1', hs, 'pay').ocp;
@@ -318,39 +324,39 @@ test('C4 ocp: ayni ortam grubu, birebir normalize ad, Dynatrace ve aday kosullar
     p.eslesme.map((x) => [x.namespace, x.cluster]),
     [
       ['pay-prod', 'orocpprod1'],
-      ['pay-prod', 'orocpprod2'],
-    ],
+      ['pay-prod', 'orocpprod2']
+    ]
   );
   assert.deepEqual(
     [p.istek, p.istekOlculdu, p.pencereGun],
     [150, true, 7],
-    'cluster toplanir, namespace|app bir kez',
+    'cluster toplanir, namespace|app bir kez'
   );
   assert.deepEqual(
     [p.aday, p.tasinmisOlabilir],
     [true, false],
-    'OpenShift istek aliyor -> aday; JBoss canli -> tasinma yok',
+    'OpenShift istek aliyor -> aday; JBoss canli -> tasinma yok'
   );
   assert.deepEqual(
     jv(r, 'T1', hs, 'pay-T').ocp.eslesme.map((x) => x.namespace),
     ['pay-test'],
-    'TEST yalniz -test',
+    'TEST yalniz -test'
   );
   assert.deepEqual(
     jv(r, 'D1', hs, 'pay-D').ocp.eslesme.map((x) => x.namespace),
     ['pay-test'],
-    'DEV + TEST tek grup',
+    'DEV + TEST tek grup'
   );
   assert.equal(jv(r, 'Q1', hs, 'pay-Q'), null, 'QA namespace yok');
   assert.deepEqual(jv(r, 'T1', hs, 'ODEME-APP-T').ocp.ad, {
     jboss: 'ODEME-APP-T',
     taban: 'ODEME-APP',
-    ocp: 'Odeme_App',
+    ocp: 'Odeme_App'
   });
   assert.deepEqual(
     jv(r, 'Q1', hs, 'PAY-APP-Q').ocp.eslesme.map((x) => x.namespace),
     ['payapp-qa'],
-    'pay-app ~ PAY-APP',
+    'pay-app ~ PAY-APP'
   );
   assert.equal(jv(r, 'P1', hs, 'falcon'), null, 'ortami olmayan namespace (operator) eslesmez');
   // Olculmeyen namespace: istek null ('yok' degil); olculen yerde istek varsa sayi kalir.
@@ -359,33 +365,33 @@ test('C4 ocp: ayni ortam grubu, birebir normalize ad, Dynatrace ve aday kosullar
   assert.deepEqual(
     [t.aday, t.tasinmisOlabilir],
     [false, false],
-    'canli + trafikli JBoss, olculmeyen OpenShift: aday degil',
+    'canli + trafikli JBoss, olculmeyen OpenShift: aday degil'
   );
   // Kapali / trafiksiz JBoss: aday; OpenShift istek aliyorsa "tasinmis olabilir".
   const hk = [
     H('P1', 'PROD', [J('pay', KAPALI)]),
-    H('P2', 'PROD', [J('pay', { trafficState: 'NO_RECENT_TRAFFIC' })]),
+    H('P2', 'PROD', [J('pay', { trafficState: 'NO_RECENT_TRAFFIC' })])
   ];
   const rk = ac(hk, { capraz: { ocp, kullanim } });
   assert.deepEqual(
     [jv(rk, 'P1', hk, 'pay').ocp.aday, jv(rk, 'P1', hk, 'pay').ocp.tasinmisOlabilir],
-    [true, true],
+    [true, true]
   );
   assert.deepEqual(
     [jv(rk, 'P2', hk, 'pay').ocp.aday, jv(rk, 'P2', hk, 'pay').ocp.tasinmisOlabilir],
-    [true, true],
+    [true, true]
   );
   // JBoss bosta ama OpenShift istek ALMIYOR (olculdu, 0): aday, ama "tasinmis" denmez.
   const r0b = jv(
     ac(hk, { capraz: { ocp, kullanim: KUL([kulSatir('pay', 'pay-prod', 0)]) } }),
     'P1',
     hk,
-    'pay',
+    'pay'
   ).ocp;
   assert.deepEqual([r0b.istek, r0b.aday, r0b.tasinmisOlabilir], [0, true, false]);
   // Olculemeyen JBoss "kapali" sayilmaz.
   const ho = [
-    H('P1', 'PROD', [J('pay', { running: false, runningKnown: false, trafficState: null })]),
+    H('P1', 'PROD', [J('pay', { running: false, runningKnown: false, trafficState: null })])
   ];
   const ro = jv(ac(ho, { capraz: { ocp, kullanim: KUL([]) } }), 'P1', ho, 'pay').ocp;
   assert.deepEqual([ro.aday, ro.istek], [false, null]);
@@ -394,7 +400,7 @@ test('C4 ocp: ayni ortam grubu, birebir normalize ad, Dynatrace ve aday kosullar
     ac(hs, { capraz: { ocp, kullanim: KUL([kulSatir('pay', 'pay-prod', 0)]) } }),
     'P1',
     hs,
-    'pay',
+    'pay'
   ).ocp;
   assert.deepEqual([r0.istek, r0.aday], [0, false]);
   // Dynatrace okunamadi.
@@ -411,13 +417,13 @@ test('C5 celiski: Retirement STOP / silme yapildi ama sunucu baska soyluyor', ()
     () => ({
       // EAR taramasi STOP'tan (2026-10-20 08:00Z) sonra: ZAMAN KAPISI acik.
       taranma: '2026-11-01T02:00:00.000Z',
-      uygulamalar: adlar.map((ad) => ({ ad, kok: '/vhosting' })),
+      uygulamalar: adlar.map((ad) => ({ ad, kok: '/vhosting' }))
     });
   const c = (hs, hedefler, earOf) => ac(hs, { capraz: { retirement: RET(hedefler) }, earOf });
   let hs = [H('P1', 'PROD', [J('pay')])];
   assert.deepEqual(
     jv(c(hs, [hedef('P1', 'pay', 'stopped')]), 'P1', hs, 'pay').celiski[0].nedenler,
-    ['calisiyor', 'autostart'],
+    ['calisiyor', 'autostart']
   );
   hs = [H('P1', 'PROD', [J('pay', KAPALI)])];
   const cs = jv(c(hs, [hedef('P1', 'pay', 'stopped')]), 'P1', hs, 'pay').celiski;
@@ -428,28 +434,28 @@ test('C5 celiski: Retirement STOP / silme yapildi ama sunucu baska soyluyor', ()
       durum: 'stopped',
       durduruldu: '2026-10-20',
       nedenler: ['autostart'],
-      paket: null,
-    },
+      paket: null
+    }
   ]);
   hs = [H('P1', 'PROD', [J('pay', { ...KAPALI, autoStart: 'false' })])];
   assert.deepEqual(
     jv(c(hs, [hedef('P1', 'pay', 'stopped')]), 'P1', hs, 'pay').celiski,
     [],
-    'STOP tam: celiski yok',
+    'STOP tam: celiski yok'
   );
   assert.deepEqual(
     jv(c(hs, [hedef('P1', 'pay', 'stopped')], ear('pay.ear')), 'P1', hs, 'pay').celiski[0].nedenler,
-    ['paket'],
+    ['paket']
   );
   assert.deepEqual(
     jv(c(hs, [hedef('P1', 'pay', 'stopped')], ear('pay.ear.364244_Delete_6.old')), 'P1', hs, 'pay')
       .celiski,
     [],
-    ".old paket STOP'un beklenen sonucu",
+    ".old paket STOP'un beklenen sonucu"
   );
   assert.deepEqual(
     jv(c(hs, [hedef('P1', 'pay', 'deleted')], ear('pay.ear')), 'P1', hs, 'pay').celiski[0].durum,
-    'deleted',
+    'deleted'
   );
   // Surec durumlari celiski degil ama baglam olarak gorunur.
   hs = [H('P1', 'PROD', [J('pay')])];
@@ -464,7 +470,7 @@ test('C5 celiski: Retirement STOP / silme yapildi ama sunucu baska soyluyor', ()
   assert.deepEqual(
     [fq.celiski.length, fq.retirement.length],
     [1, 1],
-    'FQDN hedef: celiski ve baglam',
+    'FQDN hedef: celiski ve baglam'
   );
   // Bayat sunucu: celiski yok (baglam kalir).
   hs = [H('P1', 'PROD', [J('pay')], { fresh: false })];
@@ -481,13 +487,13 @@ test('C5 celiski: Retirement STOP / silme yapildi ama sunucu baska soyluyor', ()
       durduruldu: '2026-10-20',
       uygulama: 'pay',
       paket: 'pay.ear',
-      kok: '/vhosting',
-    },
+      kok: '/vhosting'
+    }
   ]);
   assert.deepEqual(
     c(hs, [hedef('P1', 'pay', 'deleted')]).host('P1'),
     [],
-    'EAR verisi yok: iddia yok',
+    'EAR verisi yok: iddia yok'
   );
 });
 
@@ -495,18 +501,18 @@ test('C6 okunamayan kaynak: ona dayanan sonuc YOK; ic kontroller (kopya, kalinti
   const hs = [
     H('P1', 'PROD', [J('pay')]),
     H('P2', 'PROD', [J('pay', KAPALI)]),
-    H('T1', 'TEST', [J('LEGACY-T')]),
+    H('T1', 'TEST', [J('LEGACY-T')])
   ];
   const capraz = {
     ocp: {
       okunamadi: true,
       hata: 'x',
       indeks: new Map([
-        ['pay', [{ cluster: 'c', namespace: 'pay-prod', uygulama: 'pay', ortam: 'prod' }]],
-      ]),
+        ['pay', [{ cluster: 'c', namespace: 'pay-prod', uygulama: 'pay', ortam: 'prod' }]]
+      ])
     },
     kullanim: { okunamadi: true, indeks: new Map() },
-    retirement: { okunamadi: true, hedefler: [hedef('P1', 'pay', 'stopped')] },
+    retirement: { okunamadi: true, hedefler: [hedef('P1', 'pay', 'stopped')] }
   };
   for (const g of [{ capraz }, { capraz: null }, {}]) {
     const r = ac(hs, g);
@@ -516,9 +522,9 @@ test('C6 okunamayan kaynak: ona dayanan sonuc YOK; ic kontroller (kopya, kalinti
       [
         jv(r, 'P2', hs, 'pay').ocp,
         jv(r, 'P2', hs, 'pay').celiski,
-        jv(r, 'P2', hs, 'pay').retirement,
+        jv(r, 'P2', hs, 'pay').retirement
       ],
-      [null, [], []],
+      [null, [], []]
     );
     assert.equal(jv(r, 'T1', hs, 'LEGACY-T').kalinti.neden, 'PROD_YOK');
   }
@@ -532,12 +538,12 @@ test('C7 bulgu metinleri: hangi kopya, hangi namespace, hangi kayit', () => {
         nedenler: ['calisma', 'autostart'],
         digerleri: [
           { host: 'P1', calisiyor: true, autoStart: 'true' },
-          { host: 'P3', calisiyor: null, autoStart: 'unknown' },
+          { host: 'P3', calisiyor: null, autoStart: 'unknown' }
         ],
-        kopyaSayisi: 3,
-      },
+        kopyaSayisi: 3
+      }
     ),
-    'bu kopya kapalı, aynı ortamda çalışan kopya var; auto-start KAPALI, öteki kopyalardan farklı — öteki kopyalar: P1 (çalışıyor, auto-start açık), P3 (ölçülemedi, auto-start bilinmiyor)',
+    'bu kopya kapalı, aynı ortamda çalışan kopya var; auto-start KAPALI, öteki kopyalardan farklı — öteki kopyalar: P1 (çalışıyor, auto-start açık), P3 (ölçülemedi, auto-start bilinmiyor)'
   );
   assert.match(
     kopyaMetni(
@@ -545,15 +551,15 @@ test('C7 bulgu metinleri: hangi kopya, hangi namespace, hangi kayit', () => {
       {
         nedenler: ['calisma'],
         digerleri: [{ host: 'P1', calisiyor: true, autoStart: 'true' }],
-        kopyaSayisi: 14,
-      },
+        kopyaSayisi: 14
+      }
     ),
     / \+12$/,
-    'gosterilmeyen kopya sayisi',
+    'gosterilmeyen kopya sayisi'
   );
   assert.equal(
     kalintiMetni({ neden: 'PROD_YOK', prodKopyalar: [], retirement: [], ocpProd: null }),
-    "prod'da kopyası yok (tarama ve envanter)",
+    "prod'da kopyası yok (tarama ve envanter)"
   );
   assert.equal(
     kalintiMetni({
@@ -562,19 +568,19 @@ test('C7 bulgu metinleri: hangi kopya, hangi namespace, hangi kayit', () => {
       retirement: [],
       ocpProd: [
         { namespace: 'l-prod', cluster: 'c1' },
-        { namespace: 'l-prod', cluster: 'c2' },
-      ],
+        { namespace: 'l-prod', cluster: 'c2' }
+      ]
     }),
-    "prod kopyaları kapalı: P1, P2 — OpenShift prod'da var (l-prod @ c1 +1): uygulama taşınmış olabilir",
+    "prod kopyaları kapalı: P1, P2 — OpenShift prod'da var (l-prod @ c1 +1): uygulama taşınmış olabilir"
   );
   assert.equal(
     kalintiMetni({
       neden: 'PROD_RETIRE',
       prodKopyalar: [{ host: 'P1' }],
       retirement: [31, 32],
-      ocpProd: [],
+      ocpProd: []
     }),
-    'prod kopyası Retirement ile durduruldu (#31, #32)',
+    'prod kopyası Retirement ile durduruldu (#31, #32)'
   );
   const o = {
     eslesme: [{ namespace: 'pay-prod', cluster: 'c1' }],
@@ -583,15 +589,15 @@ test('C7 bulgu metinleri: hangi kopya, hangi namespace, hangi kayit', () => {
     istek: 150,
     pencereGun: 7,
     kullanimOkunamadi: false,
-    tasinmisOlabilir: true,
+    tasinmisOlabilir: true
   };
   assert.equal(
     ocpMetni(o),
-    "OpenShift'te de var: pay-prod @ c1 +2 (ad eşleşmesi: PAY ↔ pay) — Dynatrace 7 gün: 150 istek — JBoss kopyası boşta, uygulama OpenShift'e taşınmış olabilir",
+    "OpenShift'te de var: pay-prod @ c1 +2 (ad eşleşmesi: PAY ↔ pay) — Dynatrace 7 gün: 150 istek — JBoss kopyası boşta, uygulama OpenShift'e taşınmış olabilir"
   );
   assert.match(
     ocpMetni({ ...o, istek: null, tasinmisOlabilir: false }),
-    /— Dynatrace isteği ölçülemedi$/,
+    /— Dynatrace isteği ölçülemedi$/
   );
   assert.match(ocpMetni({ ...o, kullanimOkunamadi: true, istek: null }), /Dynatrace okunamadı/);
   assert.doesNotMatch(ocpMetni({ ...o, ad: { jboss: 'pay', ocp: 'pay' } }), esnek(/ad eşleşmesi/));
@@ -601,9 +607,9 @@ test('C7 bulgu metinleri: hangi kopya, hangi namespace, hangi kayit', () => {
       durum: 'stopped',
       durduruldu: '2026-10-20',
       nedenler: ['calisiyor', 'autostart', 'paket'],
-      paket: 'pay.ear',
+      paket: 'pay.ear'
     }),
-    "Retirement #12 hedefi STOP edildi (2026-10-20) ama JVM çalışıyor, auto-start AÇIK (reboot'ta geri gelir), paket özgün adıyla diskte (pay.ear)",
+    "Retirement #12 hedefi STOP edildi (2026-10-20) ama JVM çalışıyor, auto-start AÇIK (reboot'ta geri gelir), paket özgün adıyla diskte (pay.ear)"
   );
   assert.match(
     celiskiMetni({
@@ -611,9 +617,9 @@ test('C7 bulgu metinleri: hangi kopya, hangi namespace, hangi kayit', () => {
       durum: 'deleted',
       durduruldu: null,
       nedenler: ['paket'],
-      paket: 'x.ear',
+      paket: 'x.ear'
     }),
-    /^Retirement #3 hedefi silindi ama paket/,
+    /^Retirement #3 hedefi silindi ama paket/
   );
 });
 
@@ -627,14 +633,14 @@ test('C8 capraz-veri: kaynaklar ayri okunur, onbellek, durum ozeti', async () =>
       ocpDus: false,
       kullanimDus: false,
       retDus: false,
-      sorgu: [],
+      sorgu: []
     });
   };
   sifirla();
   K.ocp = [
     ocpSatir('pay', 'pay-prod'),
     ocpSatir('falcon', 'falcon-operator'),
-    ocpSatir(null, 'x-prod'),
+    ocpSatir(null, 'x-prod')
   ];
   K.kullanim = [kulSatir('pay', 'pay-prod', 9)];
   K.ret = [
@@ -647,7 +653,7 @@ test('C8 capraz-veri: kaynaklar ayri okunur, onbellek, durum ozeti', async () =>
       app_path: '/vhosting/pay.ear',
       status: 'STOPPED',
       stopped_at: new Date('2026-10-20T08:00:00Z'),
-      kayit_durum: 'stopped',
+      kayit_durum: 'stopped'
     },
     {
       id: 5,
@@ -658,14 +664,14 @@ test('C8 capraz-veri: kaynaklar ayri okunur, onbellek, durum ozeti', async () =>
       app_path: null,
       status: 'pending',
       stopped_at: null,
-      kayit_durum: 'open',
-    },
+      kayit_durum: 'open'
+    }
   ];
   let v = await caprazVeri();
   assert.deepEqual(
     [...v.ocp.indeks.keys()],
     ['pay'],
-    'ortami olmayan namespace ve adsiz satir atlanir',
+    'ortami olmayan namespace ve adsiz satir atlanir'
   );
   assert.equal(v.kullanim.indeks.get('pay-prod|pay').reqShown, 9);
   assert.deepEqual(v.retirement.hedefler[0], {
@@ -679,13 +685,13 @@ test('C8 capraz-veri: kaynaklar ayri okunur, onbellek, durum ozeti', async () =>
     kayitDurum: 'stopped',
     durduruldu: '2026-10-20',
     durdurulduMs: Date.parse('2026-10-20T08:00:00Z'),
-    silindiMs: null,
+    silindiMs: null
   });
   assert.deepEqual([v.retirement.hedefler[1].gen, v.retirement.hedefler[1].yol], [null, null]);
   assert.deepEqual(caprazDurumu(v), {
     ocp: { okunamadi: false, hata: '', uygulama: 1 },
     kullanim: { okunamadi: false, hata: '', olcum: 1 },
-    retirement: { okunamadi: false, hata: '', hedef: 2 },
+    retirement: { okunamadi: false, hata: '', hedef: 2 }
   });
   assert.equal(JSON.stringify(caprazDurumu(v)).includes('indeks'), false, 'durum indeks tasimaz');
   // Onbellek: OpenShift / Dynatrace 10 dk tekrar okunmaz; Retirement her seferinde okunur.
@@ -701,7 +707,7 @@ test('C8 capraz-veri: kaynaklar ayri okunur, onbellek, durum ozeti', async () =>
   v = await caprazVeri();
   assert.deepEqual(
     [v.ocp.okunamadi, v.kullanim.okunamadi, v.retirement.okunamadi],
-    [false, true, true],
+    [false, true, true]
   );
   assert.equal(v.kullanim.hata, 'timeout');
   assert.deepEqual(caprazDurumu(v).retirement, { okunamadi: true, hata: 'baglanti yok', hedef: 0 });
@@ -732,36 +738,43 @@ test('C9 hiz: 2000 sunucu / 24 bin JVM tek gecis indeksiyle 1,5 sn altinda', () 
           J(`app${(i * 7 + k) % 900}${ek}`, {
             running: (i + k) % 3 !== 0,
             autoStart: (i + k) % 5 ? 'true' : 'false',
-            trafficState: k % 4 ? 'ACTIVE' : 'NO_RECENT_TRAFFIC',
-          }),
-        ),
-      ),
+            trafficState: k % 4 ? 'ACTIVE' : 'NO_RECENT_TRAFFIC'
+          })
+        )
+      )
     );
   }
   const ocpRows = [];
   const kulRows = [];
-  for (let a = 0; a < 900; a += 2)
+  for (let a = 0; a < 900; a += 2) {
     for (const e of ['prod', 'test', 'qa']) {
       ocpRows.push(
         ocpSatir(`app${a}`, `ns${a}-${e}`),
-        ocpSatir(`app${a}`, `ns${a}-${e}`, 'orocpprod2'),
+        ocpSatir(`app${a}`, `ns${a}-${e}`, 'orocpprod2')
       );
       kulRows.push(kulSatir(`app${a}`, `ns${a}-${e}`, a % 3));
     }
+  }
   const hedefler = Array.from({ length: 500 }, (_, i) =>
     hedef(
       `ORXXAP${String(i * 4).padStart(4, '0')}`,
       `app${(i * 28) % 900}`,
       i % 2 ? 'stopped' : 'planned',
-      { hedef: i },
-    ),
+      { hedef: i }
+    )
   );
   const t0 = Date.now();
   const r = ac(hostlar, {
-    capraz: { ocp: OCP(ocpRows), kullanim: KUL(kulRows), retirement: RET(hedefler) },
+    capraz: { ocp: OCP(ocpRows), kullanim: KUL(kulRows), retirement: RET(hedefler) }
   });
   let say = 0;
-  for (const h of hostlar) for (const j of h.jvms) if (r.jvm(h.host, j)) say++;
+  for (const h of hostlar) {
+    for (const j of h.jvms) {
+      if (r.jvm(h.host, j)) {
+        say++;
+      }
+    }
+  }
   const ms = Date.now() - t0;
   assert.ok(say > 5000, `senaryo kurulamadi (${say})`);
   assert.ok(ms < 1500, `capraz analiz yavas: ${ms} ms (JVM basina filo taramasi mi geldi?)`);

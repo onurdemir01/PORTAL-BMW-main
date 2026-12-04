@@ -39,10 +39,13 @@ function bol(s, ayirici) {
   let bas = 0;
   let tirnak = false;
   for (let i = 0; i < s.length; i += 1) {
-    if (s[i] === "'") tirnak = !tirnak;
-    else if (!tirnak && s[i] === '(') d += 1;
-    else if (!tirnak && s[i] === ')') d -= 1;
-    else if (!tirnak && d === 0 && s.startsWith(ayirici, i)) {
+    if (s[i] === "'") {
+      tirnak = !tirnak;
+    } else if (!tirnak && s[i] === '(') {
+      d += 1;
+    } else if (!tirnak && s[i] === ')') {
+      d -= 1;
+    } else if (!tirnak && d === 0 && s.startsWith(ayirici, i)) {
       out.push(s.slice(bas, i));
       bas = i + ayirici.length;
       i += ayirici.length - 1;
@@ -55,13 +58,24 @@ function bol(s, ayirici) {
 function deger(ifade, p) {
   const e = ifade.trim();
   let m;
-  if ((m = /^\$(\d+)$/.exec(e))) return p[Number(m[1]) - 1];
-  if ((m = /^'([^']*)'$/.exec(e))) return m[1];
-  if (e === 'NULL') return null;
-  if (e === 'SYSUTCDATETIME()') return simdi();
-  if ((m = /^DATEADD\(minute, (-?\d+), SYSUTCDATETIME\(\)\)$/.exec(e)))
+  if ((m = /^\$(\d+)$/.exec(e))) {
+    return p[Number(m[1]) - 1];
+  }
+  if ((m = /^'([^']*)'$/.exec(e))) {
+    return m[1];
+  }
+  if (e === 'NULL') {
+    return null;
+  }
+  if (e === 'SYSUTCDATETIME()') {
+    return simdi();
+  }
+  if ((m = /^DATEADD\(minute, (-?\d+), SYSUTCDATETIME\(\)\)$/.exec(e))) {
     return new Date(simdi().getTime() + Number(m[1]) * 60000);
-  if (/^-?\d+$/.test(e)) return Number(e);
+  }
+  if (/^-?\d+$/.test(e)) {
+    return Number(e);
+  }
   throw new Error(`sahte DB: deger yorumlanamadi: ${e}`);
 }
 
@@ -70,13 +84,24 @@ const esit = (a, b) =>
 
 function kosul(c, row, p) {
   let m;
-  if ((m = /^(\w+) IS NULL$/.exec(c))) return row[m[1]] == null;
-  if ((m = /^(\w+) IS NOT NULL$/.exec(c))) return row[m[1]] != null;
-  if ((m = /^(\w+) IN \((.*)\)$/.exec(c)))
+  if ((m = /^(\w+) IS NULL$/.exec(c))) {
+    return row[m[1]] == null;
+  }
+  if ((m = /^(\w+) IS NOT NULL$/.exec(c))) {
+    return row[m[1]] != null;
+  }
+  if ((m = /^(\w+) IN \((.*)\)$/.exec(c))) {
     return bol(m[2], ',').some((x) => esit(row[m[1]], deger(x, p)));
-  if ((m = /^(\w+) < (.*)$/.exec(c))) return row[m[1]] != null && +row[m[1]] < +deger(m[2], p);
-  if ((m = /^(\w+) > (.*)$/.exec(c))) return row[m[1]] != null && +row[m[1]] > +deger(m[2], p);
-  if ((m = /^(\w+) = (.*)$/.exec(c))) return row[m[1]] != null && esit(row[m[1]], deger(m[2], p));
+  }
+  if ((m = /^(\w+) < (.*)$/.exec(c))) {
+    return row[m[1]] != null && +row[m[1]] < +deger(m[2], p);
+  }
+  if ((m = /^(\w+) > (.*)$/.exec(c))) {
+    return row[m[1]] != null && +row[m[1]] > +deger(m[2], p);
+  }
+  if ((m = /^(\w+) = (.*)$/.exec(c))) {
+    return row[m[1]] != null && esit(row[m[1]], deger(m[2], p));
+  }
   throw new Error(`sahte DB: kosul yorumlanamadi: ${c}`);
 }
 const kosullar = (w, row, p) => bol(w, ' AND ').every((c) => kosul(c, row, p));
@@ -89,45 +114,51 @@ async function query(sql, p = []) {
   if (
     (m =
       /^SELECT (?:TOP (\d+) )?\* FROM server_hub_ear_temizlik WHERE (.*?)(?: ORDER BY id( DESC)?)?$/.exec(
-        q,
+        q
       ))
   ) {
     let r = DB.satirlar
       .filter((x) => kosullar(m[2], x, p))
       .sort((a, b) => (m[3] ? b.id - a.id : a.id - b.id));
-    if (m[1]) r = r.slice(0, Number(m[1]));
+    if (m[1]) {
+      r = r.slice(0, Number(m[1]));
+    }
     return { rows: r.map((x) => ({ ...x })) };
   }
-  if ((m = /^SELECT TOP (\d+) \* FROM server_hub_ear_temizlik ORDER BY id DESC$/.exec(q)))
+  if ((m = /^SELECT TOP (\d+) \* FROM server_hub_ear_temizlik ORDER BY id DESC$/.exec(q))) {
     return {
       rows: [...DB.satirlar]
         .sort((a, b) => b.id - a.id)
         .slice(0, Number(m[1]))
-        .map((x) => ({ ...x })),
+        .map((x) => ({ ...x }))
     };
+  }
   if ((m = /^UPDATE server_hub_ear_temizlik SET (.*) WHERE (.*)$/.exec(q))) {
     const hedef = DB.satirlar.filter((x) => kosullar(m[2], x, p));
     const set = bol(m[1], ',').map((x) => /^(\w+) = (.*)$/.exec(x));
     for (const r of hedef) {
       const yeni = {};
-      for (const [, k, v] of set) yeni[k] = deger(v, p);
+      for (const [, k, v] of set) {
+        yeni[k] = deger(v, p);
+      }
       Object.assign(r, yeni);
     }
     return { rows: [], rowCount: hedef.length };
   }
   if (
     /^INSERT INTO server_hub_ear_temizlik \(host, kok, ad, jboss, ortam, prod, durum, olusturan\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, 'PLANLANIYOR', \$7\) RETURNING id$/.test(
-      q,
+      q
     )
   ) {
     if (
       DB.satirlar.some(
-        (x) => x.host === p[0] && x.kok === p[1] && x.ad === p[2] && AKTIF.includes(x.durum),
+        (x) => x.host === p[0] && x.kok === p[1] && x.ad === p[2] && AKTIF.includes(x.durum)
       )
-    )
+    ) {
       throw new Error(
-        "Cannot insert duplicate key row in object 'dbo.server_hub_ear_temizlik' with unique index 'UX_shet_aktif'",
+        "Cannot insert duplicate key row in object 'dbo.server_hub_ear_temizlik' with unique index 'UX_shet_aktif'"
       );
+    }
     DB.sira += 1;
     const r = {
       id: DB.sira,
@@ -154,7 +185,7 @@ async function query(sql, p = []) {
       sil_istendi_at: null,
       sil_isteyen: null,
       created_at: simdi(),
-      updated_at: simdi(),
+      updated_at: simdi()
     };
     DB.satirlar.push(r);
     return { rows: [{ id: r.id }], rowCount: 1 };
@@ -179,7 +210,7 @@ const S = {
   dbHata: null,
   isGecikme: 0,
   ocoPencere: null,
-  ocoCagri: [],
+  ocoCagri: []
 };
 
 function bulgu(kok, ad, jboss) {
@@ -189,7 +220,7 @@ function bulgu(kok, ad, jboss) {
     code: 'EAR_WAR_YOK',
     text: `${kok}/${ad}: EAR içinde WAR yok`,
     fix: null,
-    ear: { kok, ad, jboss },
+    ear: { kok, ad, jboss }
   };
 }
 // Kullanim olculmus ve temiz (surec yok, son yazma taramadan 30 gun once). Temizlik kapisi fail-closed
@@ -199,7 +230,7 @@ const TEMIZ_KULLANIM = {
   durum: 'YOK',
   surecler: [],
   son_yazma: Date.parse('2026-10-16T10:00:00Z') / 1000,
-  okunamayan: 0,
+  okunamayan: 0
 };
 function temizKayit(kok, ad, jboss) {
   return {
@@ -209,7 +240,7 @@ function temizKayit(kok, ad, jboss) {
     durum: 'TAM',
     warSayisi: 0,
     xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK' },
-    kullanim: TEMIZ_KULLANIM,
+    kullanim: TEMIZ_KULLANIM
   };
 }
 // Kurulumdan sonra bulgu ekler; envanter kaydi da (kullanim temiz) birlikte eklenir.
@@ -221,8 +252,12 @@ function bulguEkle(hostAd, kok, ad, jboss) {
 function host(ad, envGroup, findings, uygulamalar = []) {
   const ul = [...uygulamalar];
   for (const f of findings) {
-    if (!f || f.code !== 'EAR_WAR_YOK' || !f.ear) continue;
-    if (ul.some((u) => u.kok === f.ear.kok && u.ad === f.ear.ad)) continue;
+    if (!f || f.code !== 'EAR_WAR_YOK' || !f.ear) {
+      continue;
+    }
+    if (ul.some((u) => u.kok === f.ear.kok && u.ad === f.ear.ad)) {
+      continue;
+    }
     ul.push(temizKayit(f.ear.kok, f.ear.ad, f.ear.jboss));
   }
   return {
@@ -230,7 +265,7 @@ function host(ad, envGroup, findings, uygulamalar = []) {
     env: envGroup === 'Production' ? 'PROD' : 'TEST',
     envGroup,
     findings,
-    ear: { durum: 'VAR', taranma: '2026-11-15T10:00:00Z', uygulamalar: ul },
+    ear: { durum: 'VAR', taranma: '2026-11-15T10:00:00Z', uygulamalar: ul }
   };
 }
 function varsayilanA() {
@@ -238,7 +273,7 @@ function varsayilanA() {
     hosts: [
       host('HOSTA', 'Non-Production', [
         bulgu('/vhosting', 'APPX.ear', '7'),
-        bulgu('/vhosting8', 'APPY.ear', '8'),
+        bulgu('/vhosting8', 'APPY.ear', '8')
       ]),
       host('HOSTP', 'Production', [bulgu('/vhosting', 'PRODAPP.ear', '7')]),
       host('HOSTU', 'Bilinmiyor', [bulgu('/vhosting', 'UNK.ear', '7')]),
@@ -247,7 +282,7 @@ function varsayilanA() {
         'Non-Production',
         [
           bulgu('/vhosting', 'BAGLI.ear', '7'),
-          { code: 'DIGER', ear: { kok: '/vhosting', ad: 'Z.ear' } },
+          { code: 'DIGER', ear: { kok: '/vhosting', ad: 'Z.ear' } }
         ],
         [
           {
@@ -256,15 +291,15 @@ function varsayilanA() {
             jboss: '7',
             durum: 'TAM',
             warSayisi: 0,
-            xml: { durum: 'VAR' },
-          },
-        ],
+            xml: { durum: 'VAR' }
+          }
+        ]
       ),
       host('HOSTB', 'Non-Production', [
         bulgu('/vhosting', 'TERS.ear', '8'),
-        bulgu('/opt', 'K.ear', '7'),
-      ]),
-    ],
+        bulgu('/opt', 'K.ear', '7')
+      ])
+    ]
   };
 }
 
@@ -300,9 +335,9 @@ function sonucJob(sonuc, mesaj, ear, ek = {}) {
         action: 'ear_cleanup',
         line: `RESULT\tear_cleanup\t${sonuc}\t${mesaj}`,
         ear,
-        ...ek,
-      },
-    },
+        ...ek
+      }
+    }
   };
 }
 const PLAN_EAR = {
@@ -310,15 +345,15 @@ const PLAN_EAR = {
   ls: [
     'drwxr-x--- 3 was was 4096 Nov 1 10:00 /vhosting/APPX.ear',
     'total 8',
-    '-rw-r----- 1 was was 120 Nov 1 10:00 application.xml',
+    '-rw-r----- 1 was was 120 Nov 1 10:00 application.xml'
   ],
   info: ['bicim\tACIK', 'boyut_kb\t12', 'war\t0', 'domain_xml\tyok'],
-  backup: '',
+  backup: ''
 };
 
 const planEar = (kok, ad) => ({
   ...PLAN_EAR,
-  ls: [`drwxr-x--- 3 was was 4096 Nov 1 10:00 ${kok}/${ad}`, ...PLAN_EAR.ls.slice(1)],
+  ls: [`drwxr-x--- 3 was was 4096 Nov 1 10:00 ${kok}/${ad}`, ...PLAN_EAR.ls.slice(1)]
 });
 
 async function hazirPlan(ad = 'APPX.ear', kok = '/vhosting', h = 'HOSTA') {
@@ -332,7 +367,9 @@ async function hazirPlan(ad = 'APPX.ear', kok = '/vhosting', h = 'HOSTA') {
 async function reddeder(p, status, code) {
   await assert.rejects(p, (e) => {
     assert.equal(e.status, status, e.message);
-    if (code) assert.equal(e.code, code);
+    if (code) {
+      assert.equal(e.code, code);
+    }
     return true;
   });
 }
@@ -353,7 +390,7 @@ test('ET1 adaylar: EAR_WAR_YOK bulgulari, prod fail-closed, xml VAR engeli, bici
     envanterTarihi: '2026-11-15T10:00:00Z',
     engel: null,
     kullanimUyarisi: null,
-    kayit: null,
+    kayit: null
   });
   assert.equal(bul('HOSTA', 'APPY.ear').jboss, 8);
   assert.equal(bul('HOSTP', 'PRODAPP.ear').prod, true);
@@ -374,43 +411,43 @@ test('ET2 istemci yolu bulguda yoksa 404, bicim gecersizse 400; launch yok', asy
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'BASKA.ear' }),
     404,
-    'bulgu_yok',
+    'bulgu_yok'
   );
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting8', ad: 'APPX.ear' }),
     404,
-    'bulgu_yok',
+    'bulgu_yok'
   );
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTP', kok: '/vhosting', ad: 'APPX.ear' }),
     404,
-    'bulgu_yok',
+    'bulgu_yok'
   );
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTA', kok: '/opt', ad: 'APPX.ear' }),
     400,
-    'gecersiz_kok',
+    'gecersiz_kok'
   );
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: '../APPX.ear' }),
     400,
-    'gecersiz_ad',
+    'gecersiz_ad'
   );
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.war' }),
     400,
-    'gecersiz_ad',
+    'gecersiz_ad'
   );
   await reddeder(
     ET.onKontrol(istek(), { host: 'HO STA', kok: '/vhosting', ad: 'APPX.ear' }),
     400,
-    'gecersiz_host',
+    'gecersiz_host'
   );
   // bicim engelli bulgu (kok-jboss uyusmazligi) da acilmaz
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTB', kok: '/vhosting', ad: 'TERS.ear' }),
     409,
-    'engel',
+    'engel'
   );
   assert.equal(S.launchlar.length, 0);
   assert.equal(DB.satirlar.length, 0);
@@ -421,7 +458,7 @@ test('ET3 engel (domain.xml deployment) 409, kayit ve launch yok', async () => {
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTX', kok: '/vhosting', ad: 'BAGLI.ear' }),
     409,
-    'engel',
+    'engel'
   );
   assert.equal(S.launchlar.length, 0);
   assert.equal(DB.satirlar.length, 0);
@@ -432,7 +469,7 @@ test('ET4 aktif kayit 409; filtreli tekil yarisi da 409', async () => {
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' }),
     409,
-    'aktif_kayit',
+    'aktif_kayit'
   );
   assert.equal(S.launchlar.length, 1);
   // okuma kapisi INSERT'ten ONCE reddeder (tekil indeks yalniz yaris savunmasi)
@@ -440,7 +477,7 @@ test('ET4 aktif kayit 409; filtreli tekil yarisi da 409', async () => {
   // es zamanli iki istek: ikisi de okumayi gecer, ikincisi INSERT'te UNIQUE ihlali alir
   const [a, b] = await Promise.allSettled([
     ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' }),
-    ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' }),
+    ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' })
   ]);
   const red = [a, b].filter((x) => x.status === 'rejected');
   assert.equal(red.length, 1);
@@ -461,7 +498,7 @@ test('ET5 plan extra_vars birebir (plan_only true, ear_fp bos), kayit PLANLANIYO
     gen: 8,
     ear_root: '/vhosting8',
     ear_name: 'APPY.ear',
-    ear_fp: '',
+    ear_fp: ''
   });
   assert.equal(k.durum, 'PLANLANIYOR');
   assert.equal(k.planJobId, 101);
@@ -479,7 +516,7 @@ test('ET6 plan PLAN -> PLAN_HAZIR, fp + ls + info ekranda', async () => {
   assert.ok(t.kalanSn > 1700 && t.kalanSn <= 1800, String(t.kalanSn));
   assert.ok(t.planBitisAt);
   assert.ok(
-    S.denetim.some((d) => d.op === 'ear_temizlik_sonuc' && d.faz === 'plan' && d.sonuc === 'PLAN'),
+    S.denetim.some((d) => d.op === 'ear_temizlik_sonuc' && d.faz === 'plan' && d.sonuc === 'PLAN')
   );
 });
 
@@ -489,27 +526,27 @@ test('ET7 FAIL / set_stats yok / baska eylem / fp yok -> PLAN_HATA', async () =>
       sonucJob('FAIL', 'sembolik bag - elle incelenmeli', {
         fp: '',
         ls: ['lrwxrwxrwx x'],
-        info: [],
+        info: []
       }),
-      /FAIL sembolik bag/,
+      /FAIL sembolik bag/
     ],
     [{ status: 'successful', artifacts: {} }, /playbook güncel mi/],
     [
       {
         status: 'successful',
         artifacts: {
-          server_hub_fix_result: { action: 'jboss_retire', line: 'RESULT\tjboss_retire\tPLAN\tx' },
-        },
+          server_hub_fix_result: { action: 'jboss_retire', line: 'RESULT\tjboss_retire\tPLAN\tx' }
+        }
       },
-      /playbook güncel mi/,
+      /playbook güncel mi/
     ],
-    [sonucJob('PLAN', 'x', { fp: 'kisa', ls: [], info: [] }), /parmak izi yok/],
+    [sonucJob('PLAN', 'x', { fp: 'kisa', ls: [], info: [] }), /parmak izi yok/]
   ];
   const adlar = [
     ['HOSTA', '/vhosting', 'APPX.ear'],
     ['HOSTA', '/vhosting8', 'APPY.ear'],
     ['HOSTP', '/vhosting', 'PRODAPP.ear'],
-    ['HOSTU', '/vhosting', 'UNK.ear'],
+    ['HOSTU', '/vhosting', 'UNK.ear']
   ];
   for (let i = 0; i < durumlar.length; i += 1) {
     const [h, kok, ad] = adlar[i];
@@ -523,10 +560,10 @@ test('ET7 FAIL / set_stats yok / baska eylem / fp yok -> PLAN_HATA', async () =>
         confirmed: true,
         ocoNo: '123456',
         onayMetni: ad,
-        planJobId: k.planJobId,
+        planJobId: k.planJobId
       }),
       409,
-      'durum',
+      'durum'
     );
   }
   // FAIL'de ls yine gosterilir (neden gorulsun)
@@ -549,10 +586,10 @@ test('ET8 sure dolunca PLAN_ESKIDI, sil reddedilir ve launch yok', async () => {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'plan_eskidi',
+    'plan_eskidi'
   );
   assert.equal(DB.satirlar[0].durum, 'PLAN_ESKIDI');
   assert.equal(S.launchlar.length, 1);
@@ -572,17 +609,17 @@ test('ET8b eskime CAS aninda: kapilar gecse de sure CAS kosulunda dolmus -> plan
     getAssessment: async () => {
       DB.kayma = 31 * 60 * 1000;
       return eski;
-    },
+    }
   });
   await reddeder(
     ET.sil(istek(), t.id, {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'plan_eskidi',
+    'plan_eskidi'
   );
   assert.equal(S.launchlar.length, 1);
 });
@@ -596,26 +633,36 @@ beforeEach(() => {
   const deps = {
     db: {
       query: async (sql, p) => {
-        if (S.dbHata && S.dbHata(temiz(sql))) throw new Error('sahte DB: baglanti koptu');
+        if (S.dbHata && S.dbHata(temiz(sql))) {
+          throw new Error('sahte DB: baglanti koptu');
+        }
         return query(sql, p);
-      },
+      }
     },
     HOST_RE: /^[A-Za-z0-9][A-Za-z0-9-]{1,62}$/,
     getAssessment: async () => S.a,
     launch: async (req, key, tpl, extraVars, detail) => {
       S.launchlar.push({ key, tpl, extraVars, detail, kim: req.session.user.username });
-      if (S.launchGecikme) await new Promise((r) => setTimeout(r, S.launchGecikme));
-      if (S.launchHata) throw S.launchHata;
+      if (S.launchGecikme) {
+        await new Promise((r) => setTimeout(r, S.launchGecikme));
+      }
+      if (S.launchHata) {
+        throw S.launchHata;
+      }
       S.jobNo += 1;
       return { jobId: S.jobNo, status: 'pending', awxServerId: 1 };
     },
     isDurumu: async (sid, jid) => {
-      if (S.isGecikme) await new Promise((r) => setTimeout(r, S.isGecikme));
+      if (S.isGecikme) {
+        await new Promise((r) => setTimeout(r, S.isGecikme));
+      }
       return S.jobs.get(Number(jid)) || { status: 'running' };
     },
     envanterKosu: async (o) => {
       S.envanter.push(o);
-      if (S.envanterHata) throw S.envanterHata;
+      if (S.envanterHata) {
+        throw S.envanterHata;
+      }
       return S.envanterSonuc || { id: 77, beklenen: 1 };
     },
     audit: (req, d) => S.denetim.push(d),
@@ -623,7 +670,7 @@ beforeEach(() => {
     ocoPenceresiOku: async (no) => {
       S.ocoCagri.push(no);
       return S.ocoPencere ? S.ocoPencere(no) : { ok: true, ocoNumber: no };
-    },
+    }
   };
   _mevcut = deps;
   ET.kur(deps);
@@ -637,50 +684,50 @@ test('ET9 onayMetni / planJobId uyusmazligi reddi; launch yok, durum PLAN_HAZIR'
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'appx.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     400,
-    'onay_metni',
+    'onay_metni'
   );
   await reddeder(
     ET.sil(istek(), t.id, {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: ' APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     400,
-    'onay_metni',
+    'onay_metni'
   );
   await reddeder(
     ET.sil(istek(), t.id, { confirmed: true, planJobId: t.planJobId }),
     400,
-    'onay_metni',
+    'onay_metni'
   );
   await reddeder(
     ET.sil(istek(), t.id, {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId + 1,
+      planJobId: t.planJobId + 1
     }),
     409,
-    'plan_degisti',
+    'plan_degisti'
   );
   await reddeder(
     ET.sil(istek(), t.id, { confirmed: true, ocoNo: '123456', onayMetni: 'APPX.ear' }),
     409,
-    'plan_degisti',
+    'plan_degisti'
   );
   await reddeder(
     ET.sil(istek(), 999, {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     404,
-    'kayit_yok',
+    'kayit_yok'
   );
   assert.equal(S.launchlar.length, 1);
   assert.equal(DB.satirlar[0].durum, 'PLAN_HAZIR');
@@ -735,7 +782,7 @@ test('ET13 sil extra_vars birebir: plan_only false, ear_fp = plandaki parmak izi
   const k = await ET.sil(istek('veli'), t.id, {
     confirmed: true,
     onayMetni: 'APPY.ear',
-    planJobId: t.planJobId,
+    planJobId: t.planJobId
   });
   const l = S.launchlar.at(-1);
   assert.equal(l.key, 'server_hub_fix');
@@ -746,7 +793,7 @@ test('ET13 sil extra_vars birebir: plan_only false, ear_fp = plandaki parmak izi
     gen: 8,
     ear_root: '/vhosting8',
     ear_name: 'APPY.ear',
-    ear_fp: FP,
+    ear_fp: FP
   });
   assert.equal(k.onaylayan, 'veli');
   assert.ok(S.denetim.some((d) => d.op === 'ear_temizlik_sil' && d.id === t.id));
@@ -758,15 +805,15 @@ async function silindi(envHata) {
   const k = await ET.sil(istek('veli'), t.id, {
     confirmed: true,
     onayMetni: 'APPX.ear',
-    planJobId: t.planJobId,
+    planJobId: t.planJobId
   });
   S.envanterHata = envHata || null;
   S.jobs.set(
     k.silJobId,
     sonucJob('OK', 'silindi; yedek /var/tmp/server_hub_backup/ear-APPX.ear-1.tgz', {
       ...PLAN_EAR,
-      backup: '/var/tmp/server_hub_backup/ear-APPX.ear-1.tgz',
-    }),
+      backup: '/var/tmp/server_hub_backup/ear-APPX.ear-1.tgz'
+    })
   );
   return (await ET.liste(false)).kayitlar.find((x) => x.id === t.id);
 }
@@ -791,8 +838,8 @@ test('ET15 calisan envanter kosusu (409) -> not', async () => {
   const k = await silindi(
     Object.assign(new Error('Çalışan bir Uygulama Envanteri taraması var'), {
       status: 409,
-      code: 'kosu_calisiyor',
-    }),
+      code: 'kosu_calisiyor'
+    })
   );
   assert.equal(k.durum, 'SILINDI');
   assert.equal(k.envanter.kosuId, null);
@@ -809,13 +856,13 @@ test('ET14b OK ve gecersiz yedek: BELIRSIZ, envanter taramasi yok', async () => 
     '/var/tmp/../archive.tgz',
     '/var/tmp/archive.tgz\n',
     '/var/tmp/archive.zip',
-    `/var/tmp/${'a'.repeat(401)}.tgz`,
+    `/var/tmp/${'a'.repeat(401)}.tgz`
   ]) {
     const t = await hazirPlan();
     const k = await ET.sil(istek('veli'), t.id, {
       confirmed: true,
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     });
     S.jobs.set(k.silJobId, sonucJob('OK', 'silindi', { ...PLAN_EAR, backup }));
     const h = await ET.tekKayit(t.id);
@@ -825,8 +872,8 @@ test('ET14b OK ve gecersiz yedek: BELIRSIZ, envanter taramasi yok', async () => 
     assert.equal(S.envanter.length, 0);
     assert.ok(
       S.denetim.some(
-        (d) => d.op === 'ear_temizlik_sonuc' && d.id === t.id && d.durum === 'BELIRSIZ',
-      ),
+        (d) => d.op === 'ear_temizlik_sonuc' && d.id === t.id && d.durum === 'BELIRSIZ'
+      )
     );
   }
 });
@@ -837,7 +884,7 @@ test('ET16 sil FAIL -> HATA, envanter taramasi yok; set_stats yok -> HATA (playb
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'APPX.ear',
-    planJobId: t.planJobId,
+    planJobId: t.planJobId
   });
   S.jobs.set(k.silJobId, sonucJob('FAIL', 'parmak izi degisti - HICBIR SEY silinmedi', PLAN_EAR));
   const h = await ET.tekKayit(k.id);
@@ -849,7 +896,7 @@ test('ET16 sil FAIL -> HATA, envanter taramasi yok; set_stats yok -> HATA (playb
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'APPY.ear',
-    planJobId: t2.planJobId,
+    planJobId: t2.planJobId
   });
   S.jobs.set(k2.silJobId, { status: 'failed', artifacts: {} });
   const h2 = await ET.tekKayit(k2.id);
@@ -866,10 +913,10 @@ test('ET17 onay aninda bulgu artik yok / engel -> 409, launch yok', async () => 
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'bulgu_yok',
+    'bulgu_yok'
   );
   S.a = {
     hosts: [
@@ -877,19 +924,19 @@ test('ET17 onay aninda bulgu artik yok / engel -> 409, launch yok', async () => 
         'HOSTA',
         'Non-Production',
         [bulgu('/vhosting', 'APPX.ear', '7')],
-        [{ kok: '/vhosting', ad: 'APPX.ear', xml: { durum: 'VAR' } }],
-      ),
-    ],
+        [{ kok: '/vhosting', ad: 'APPX.ear', xml: { durum: 'VAR' } }]
+      )
+    ]
   };
   await reddeder(
     ET.sil(istek(), t.id, {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'engel',
+    'engel'
   );
   assert.equal(S.launchlar.length, 1);
   assert.equal(DB.satirlar[0].durum, 'PLAN_HAZIR');
@@ -908,10 +955,10 @@ test('ET18 iptal: yalniz PLAN_HAZIR', async () => {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'durum',
+    'durum'
   );
 });
 
@@ -952,7 +999,7 @@ test('ET19 HTTP: uclar, confirmed zorunlu, 5xx POST -> 424', async () => {
     'POST',
     '/ear-temizlik/on-kontrol',
     {},
-    { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' },
+    { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' }
   );
   assert.equal(o.code, 200);
   const id = o.body.kayit.id;
@@ -964,7 +1011,7 @@ test('ET19 HTTP: uclar, confirmed zorunlu, 5xx POST -> 424', async () => {
     'POST',
     '/ear-temizlik/:id/sil',
     { id: String(id) },
-    { onayMetni: 'APPX.ear', planJobId: g.body.kayit.planJobId },
+    { onayMetni: 'APPX.ear', planJobId: g.body.kayit.planJobId }
   );
   assert.equal(c.code, 400);
   assert.equal((await cagir(router, 'GET', '/ear-temizlik/:id', { id: 'x' })).code, 400);
@@ -973,7 +1020,7 @@ test('ET19 HTTP: uclar, confirmed zorunlu, 5xx POST -> 424', async () => {
     'POST',
     '/ear-temizlik/on-kontrol',
     {},
-    { host: 'HOSTA', kok: '/vhosting', ad: 'NOPE.ear' },
+    { host: 'HOSTA', kok: '/vhosting', ad: 'NOPE.ear' }
   );
   assert.equal(e.code, 404);
   S.launchHata = Object.assign(new Error('AWX 503'), { status: 503 });
@@ -982,7 +1029,7 @@ test('ET19 HTTP: uclar, confirmed zorunlu, 5xx POST -> 424', async () => {
     'POST',
     '/ear-temizlik/on-kontrol',
     {},
-    { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' },
+    { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' }
   );
   assert.equal(f.code, 424);
   assert.equal(f.body.upstreamStatus, 503);
@@ -993,7 +1040,7 @@ test('ET19 HTTP: uclar, confirmed zorunlu, 5xx POST -> 424', async () => {
     'POST',
     '/ear-temizlik/:id/sil',
     { id: String(id) },
-    { confirmed: true, ocoNo: '123456', onayMetni: 'APPX.ear', planJobId: g.body.kayit.planJobId },
+    { confirmed: true, ocoNo: '123456', onayMetni: 'APPX.ear', planJobId: g.body.kayit.planJobId }
   );
   assert.equal(s.code, 200);
   assert.equal(s.body.kayit.durum, 'SILINIYOR');
@@ -1007,22 +1054,22 @@ test('ET20 ls ciktisi yoksa / liste degilse / ilk satir P degilse PLAN_HATA; kay
     [{ ...PLAN_EAR, ls: [] }, /ls -ltr çıktısı gelmedi — teyit/],
     [
       { ...PLAN_EAR, ls: "['drwxr-x--- 3 was was 4096 Nov 1 10:00 /vhosting/APPX.ear']" },
-      /liste değil: string/,
+      /liste değil: string/
     ],
     [
       { ...PLAN_EAR, ls: ['total 8', '-rw-r----- 1 was was 120 Nov 1 10:00 application.xml'] },
-      /ilk satırı/,
+      /ilk satırı/
     ],
     [
       { ...PLAN_EAR, ls: ['drwxr-x--- 3 was was 4096 Nov 1 10:00 /vhosting/BASKA.ear'] },
-      /ilk satırı/,
-    ],
+      /ilk satırı/
+    ]
   ];
   const adlar = [
     ['HOSTA', '/vhosting', 'APPX.ear'],
     ['HOSTA', '/vhosting8', 'APPY.ear'],
     ['HOSTP', '/vhosting', 'PRODAPP.ear'],
-    ['HOSTU', '/vhosting', 'UNK.ear'],
+    ['HOSTU', '/vhosting', 'UNK.ear']
   ];
   for (let i = 0; i < durumlar.length; i += 1) {
     const [h, kok, ad] = adlar[i];
@@ -1035,7 +1082,7 @@ test('ET20 ls ciktisi yoksa / liste degilse / ilk satir P degilse PLAN_HATA; kay
   // yol ile bitse de ls -ld / ls -l satiri olmayan ilk satir (hata metni, sembolik bag turu) kabul edilmez
   for (const ilk of [
     'ls: okunamadi /vhosting/APPX.ear',
-    'lrwxrwxrwx 1 was was 9 Nov 1 10:00 /vhosting/APPX.ear',
+    'lrwxrwxrwx 1 was was 9 Nov 1 10:00 /vhosting/APPX.ear'
   ]) {
     DB.satirlar = [];
     const k = await ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' });
@@ -1047,7 +1094,7 @@ test('ET20 ls ciktisi yoksa / liste degilse / ilk satir P degilse PLAN_HATA; kay
   // gecerli ls: dizin (ls -ld, SELinux noktasi) ve arsiv (ls -l) satirlari kabul
   for (const [kok, ad, ilk] of [
     ['/vhosting', 'APPX.ear', 'drwxr-x---. 3 was was 4096 Nov 1 10:00 /vhosting/APPX.ear'],
-    ['/vhosting8', 'APPY.ear', '-rw-r----- 1 was was 9 Nov 1 10:00 /vhosting8/APPY.ear'],
+    ['/vhosting8', 'APPY.ear', '-rw-r----- 1 was was 9 Nov 1 10:00 /vhosting8/APPY.ear']
   ]) {
     DB.satirlar = [];
     const k = await ET.onKontrol(istek(), { host: 'HOSTA', kok, ad });
@@ -1064,10 +1111,10 @@ test('ET20 ls ciktisi yoksa / liste degilse / ilk satir P degilse PLAN_HATA; kay
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'ls_yok',
+    'ls_yok'
   );
   DB.satirlar[0].plan_json = JSON.stringify({ fp: FP, ls: ['total 0'], info: [] });
   await reddeder(
@@ -1075,10 +1122,10 @@ test('ET20 ls ciktisi yoksa / liste degilse / ilk satir P degilse PLAN_HATA; kay
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'ls_yok',
+    'ls_yok'
   );
   assert.equal(S.launchlar.length, once);
   assert.equal(DB.satirlar[0].durum, 'PLAN_HAZIR');
@@ -1104,7 +1151,7 @@ test('ET21 ls kesintisi: betigin en cok 302 satiri (tasma notu dahil) korunur; f
     'x1',
     'x2',
     'x3',
-    'x4',
+    'x4'
   ];
   S.jobs.set(k2.planJobId, sonucJob('PLAN', 'plan hazir', { ...PLAN_EAR, ls: fazla }));
   const t2 = await ET.tekKayit(k2.id);
@@ -1118,8 +1165,8 @@ test("ET22 envanter notu: yalniz kosu_calisiyor 'suruyor'; diger 409 ve ilkParti
   const k = await silindi(
     Object.assign(new Error('AWX şablonu farklı playbook koşuyor'), {
       status: 409,
-      code: 'awx_template_playbook_mismatch',
-    }),
+      code: 'awx_template_playbook_mismatch'
+    })
   );
   assert.equal(k.durum, 'SILINDI');
   assert.notEqual(k.envanter.not, ET.ENVANTER_SURUYOR);
@@ -1131,7 +1178,7 @@ test("ET22 envanter notu: yalniz kosu_calisiyor 'suruyor'; diger 409 ve ilkParti
   assert.equal(k2.envanter.kosuId, 78);
   assert.match(
     k2.envanter.not,
-    /#78 açıldı ama AWX işi henüz başlatılamadı \(AWX 503\); yeniden denenecek/,
+    /#78 açıldı ama AWX işi henüz başlatılamadı \(AWX 503\); yeniden denenecek/
   );
   DB.satirlar = [];
   S.envanterSonuc = { id: 79, beklenen: 1, ilkParti: { hata: 'AWX 503', yenidenDenenecek: false } };
@@ -1148,7 +1195,7 @@ test('ET23 silme isi acildi ama is numarasi yazilamadi: 502 kayit_yazilamadi + i
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     (e) => {
       assert.equal(e.status, 502);
@@ -1156,7 +1203,7 @@ test('ET23 silme isi acildi ama is numarasi yazilamadi: 502 kayit_yazilamadi + i
       assert.match(e.message, /Silme işi #102 AWX'te başlatıldı/);
       assert.match(e.message, /tekrar denemeyin/);
       return true;
-    },
+    }
   );
   S.dbHata = null;
   assert.ok(S.denetim.some((d) => d.op === 'ear_temizlik_sil' && d.jobId === 102));
@@ -1167,10 +1214,10 @@ test('ET23 silme isi acildi ama is numarasi yazilamadi: 502 kayit_yazilamadi + i
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPX.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'durum',
+    'durum'
   );
   assert.equal(S.launchlar.filter((l) => l.extraVars.plan_only === false).length, 1);
 });
@@ -1204,7 +1251,7 @@ test('ET24 zaman asimlari: plan -> PLAN_HATA, silme -> BELIRSIZ (asla SILINDI)',
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'APPX.ear',
-    planJobId: t3.planJobId,
+    planJobId: t3.planJobId
   });
   const r3 = DB.satirlar[0];
   r3.sil_job_id = null;
@@ -1221,7 +1268,7 @@ test('ET24 zaman asimlari: plan -> PLAN_HATA, silme -> BELIRSIZ (asla SILINDI)',
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'APPX.ear',
-    planJobId: t4.planJobId,
+    planJobId: t4.planJobId
   });
   const r4 = DB.satirlar[0];
   r4.updated_at = gecmis(179);
@@ -1240,14 +1287,14 @@ test('ET25 es zamanli iki GET: yalniz CAS kazanan envanter taramasi acar', async
   const k = await ET.sil(istek('veli'), t.id, {
     confirmed: true,
     onayMetni: 'APPX.ear',
-    planJobId: t.planJobId,
+    planJobId: t.planJobId
   });
   S.jobs.set(
     k.silJobId,
     sonucJob('OK', 'silindi', {
       ...PLAN_EAR,
-      backup: '/var/tmp/server_hub_backup/ear-APPX.ear-1.tgz',
-    }),
+      backup: '/var/tmp/server_hub_backup/ear-APPX.ear-1.tgz'
+    })
   );
   S.isGecikme = 15;
   const [a, b] = await Promise.all([ET.tekKayit(t.id), ET.tekKayit(t.id)]);
@@ -1262,7 +1309,7 @@ test('ET26 salt okunur on kontrol OK donerse PLAN_HATA + BEKLENMEDIK + denetimde
   const k = await ET.onKontrol(istek(), { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' });
   S.jobs.set(
     k.planJobId,
-    sonucJob('OK', 'silindi; yedek /var/tmp/x.tgz', { ...PLAN_EAR, backup: '/var/tmp/x.tgz' }),
+    sonucJob('OK', 'silindi; yedek /var/tmp/x.tgz', { ...PLAN_EAR, backup: '/var/tmp/x.tgz' })
   );
   const t = await ET.tekKayit(k.id);
   assert.equal(t.durum, 'PLAN_HATA');
@@ -1293,12 +1340,13 @@ const SIRA_DIGER = '11111111-2222-4333-8444-555555555555';
 
 function cokHost(n) {
   const hosts = [];
-  for (let i = 1; i <= n; i += 1)
+  for (let i = 1; i <= n; i += 1) {
     hosts.push(
       host(`H${i}`, i === 1 ? 'Production' : 'Non-Production', [
-        bulgu('/vhosting', `E${i}.ear`, '7'),
-      ]),
+        bulgu('/vhosting', `E${i}.ear`, '7')
+      ])
     );
+  }
   return { hosts };
 }
 
@@ -1306,7 +1354,7 @@ const topluGovde = (planlar, metin) => ({
   confirmed: true,
   ocoNo: '123456',
   onayMetni: metin ?? `${planlar.length} EAR SIL`,
-  kayitlar: planlar.map((t) => ({ id: t.id, planJobId: t.planJobId })),
+  kayitlar: planlar.map((t) => ({ id: t.id, planJobId: t.planJobId }))
 });
 const silLaunchlari = () => S.launchlar.filter((l) => l.extraVars.plan_only === false);
 const okJob = (ad) =>
@@ -1320,15 +1368,15 @@ test('ETT1 toplu on kontrol: kismi basari, hicbiri -> 409, hepsi AWX 5xx -> 5xx'
     getAssessment: async () => {
       degerlendirme += 1;
       return S.a;
-    },
+    }
   });
   const y = await ET.topluOnKontrol(istek(), {
     adaylar: [
       { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' },
       { host: 'HOSTX', kok: '/vhosting', ad: 'BAGLI.ear' },
       { host: 'HOSTA', kok: '/vhosting', ad: 'BASKA.ear' },
-      { host: 'hostp', kok: '/vhosting', ad: 'PRODAPP.ear' },
-    ],
+      { host: 'hostp', kok: '/vhosting', ad: 'PRODAPP.ear' }
+    ]
   });
   assert.equal(degerlendirme, 1, 'tek taze degerlendirme');
   assert.equal(y.basarili, 2);
@@ -1339,8 +1387,8 @@ test('ETT1 toplu on kontrol: kismi basari, hicbiri -> 409, hepsi AWX 5xx -> 5xx'
       ['HOSTA', 'APPX.ear', true],
       ['HOSTX', 'BAGLI.ear', false],
       ['HOSTA', 'BASKA.ear', false],
-      ['HOSTP', 'PRODAPP.ear', true],
-    ],
+      ['HOSTP', 'PRODAPP.ear', true]
+    ]
   );
   assert.equal(y.sonuclar[0].id, 1);
   assert.match(y.sonuclar[1].message, /domain\.xml/);
@@ -1355,8 +1403,8 @@ test('ETT1 toplu on kontrol: kismi basari, hicbiri -> 409, hepsi AWX 5xx -> 5xx'
     ET.topluOnKontrol(istek(), {
       adaylar: [
         { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' },
-        { host: 'HOSTX', kok: '/vhosting', ad: 'BAGLI.ear' },
-      ],
+        { host: 'HOSTX', kok: '/vhosting', ad: 'BAGLI.ear' }
+      ]
     }),
     (e) => {
       assert.equal(e.status, 409);
@@ -1364,7 +1412,7 @@ test('ETT1 toplu on kontrol: kismi basari, hicbiri -> 409, hepsi AWX 5xx -> 5xx'
       assert.equal(e.ek.sonuclar.length, 2);
       assert.match(e.ek.sonuclar[0].message, /hâlâ/);
       return true;
-    },
+    }
   );
   // hepsi AWX 5xx: 5xx (HTTP katmaninda 424)
   S.launchHata = Object.assign(new Error('AWX 503'), { status: 503 });
@@ -1372,14 +1420,14 @@ test('ETT1 toplu on kontrol: kismi basari, hicbiri -> 409, hepsi AWX 5xx -> 5xx'
     ET.topluOnKontrol(istek(), {
       adaylar: [
         { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' },
-        { host: 'HOSTU', kok: '/vhosting', ad: 'UNK.ear' },
-      ],
+        { host: 'HOSTU', kok: '/vhosting', ad: 'UNK.ear' }
+      ]
     }),
     (e) => {
       assert.equal(e.status, 503);
       assert.equal(e.ek.basarisiz, 2);
       return true;
-    },
+    }
   );
 });
 
@@ -1388,11 +1436,11 @@ test('ETT2 toplu on kontrol: tekil olmayan / bos / 51 oge 400; 50 oge kabul', as
     ET.topluOnKontrol(istek(), {
       adaylar: [
         { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' },
-        { host: 'hosta', kok: '/vhosting', ad: 'APPX.ear' },
-      ],
+        { host: 'hosta', kok: '/vhosting', ad: 'APPX.ear' }
+      ]
     }),
     400,
-    'toplu_tekrar',
+    'toplu_tekrar'
   );
   await reddeder(ET.topluOnKontrol(istek(), { adaylar: [] }), 400, 'toplu_bos');
   await reddeder(ET.topluOnKontrol(istek(), {}), 400, 'toplu_bos');
@@ -1408,7 +1456,7 @@ test('ETT2 toplu on kontrol: tekil olmayan / bos / 51 oge 400; 50 oge kabul', as
       assert.equal(e.ek.sonuclar[0].ok, false);
       assert.match(e.ek.sonuclar[0].message, /Kök yalnız/);
       return true;
-    },
+    }
   );
   assert.equal(S.launchlar.length, 0);
   assert.equal(DB.satirlar.length, 0);
@@ -1436,18 +1484,18 @@ test('ETT3 toplu sil hepsi-ya-hic: biri gecmezse hicbir kayit degismez', async (
       kayitlar: [
         { id: t1.id, planJobId: t1.planJobId },
         { id: t2.id, planJobId: t2.planJobId + 99 },
-        { id: t3.id, planJobId: t3.planJobId },
-      ],
+        { id: t3.id, planJobId: t3.planJobId }
+      ]
     }),
     (e) => {
       assert.equal(e.status, 409);
       assert.equal(e.code, 'toplu_red');
       assert.deepEqual(
         e.ek.reddedilenler.map((x) => x.id),
-        [t2.id],
+        [t2.id]
       );
       return true;
-    },
+    }
   );
   degismedi();
   assert.ok(!S.denetim.some((d) => d.op === 'ear_temizlik_toplu_sil'));
@@ -1458,10 +1506,10 @@ test('ETT3 toplu sil hepsi-ya-hic: biri gecmezse hicbir kayit degismez', async (
       onayMetni: '2 EAR SIL',
       kayitlar: [
         { id: t1.id, planJobId: t1.planJobId },
-        { id: 999, planJobId: 1 },
-      ],
+        { id: 999, planJobId: 1 }
+      ]
     }),
-    (e) => e.status === 409 && e.ek.reddedilenler[0].id === 999,
+    (e) => e.status === 409 && e.ek.reddedilenler[0].id === 999
   );
   degismedi();
   // suresi dolmus (yalniz t3)
@@ -1470,7 +1518,7 @@ test('ETT3 toplu sil hepsi-ya-hic: biri gecmezse hicbir kayit degismez', async (
     assert.equal(e.status, 409);
     assert.deepEqual(
       e.ek.reddedilenler.map((x) => x.id),
-      [t3.id],
+      [t3.id]
     );
     assert.match(e.ek.reddedilenler[0].message, /dakikadan eski/);
     return true;
@@ -1479,12 +1527,12 @@ test('ETT3 toplu sil hepsi-ya-hic: biri gecmezse hicbir kayit degismez', async (
   assert.equal(satir(t1.id).durum, 'PLAN_HAZIR');
   // taze bulgu kalkti (t2)
   S.a = {
-    hosts: S.a.hosts.map((h) => (h.host === 'HOSTP' ? { ...h, findings: [] } : h)),
+    hosts: S.a.hosts.map((h) => (h.host === 'HOSTP' ? { ...h, findings: [] } : h))
   };
   await assert.rejects(ET.topluSil(istek(), topluGovde([t1, t2])), (e) => {
     assert.deepEqual(
       e.ek.reddedilenler.map((x) => x.id),
-      [t2.id],
+      [t2.id]
     );
     return true;
   });
@@ -1503,10 +1551,10 @@ test('ETT4 onayMetni tam "<n> EAR SIL" degilse 409; tekrar eden id 400', async (
       confirmed: true,
       ocoNo: '123456',
       onayMetni: '0 EAR SIL',
-      kayitlar: [],
+      kayitlar: []
     }),
     400,
-    'toplu_bos',
+    'toplu_bos'
   );
   assert.equal(silLaunchlari().length, 0);
   assert.equal(satir(t1.id).sil_istendi_at, null);
@@ -1572,7 +1620,9 @@ test('ETT5 kuyruk: ayni sunucuda tek silme, ilki bitince ikincisi; envanter son 
 test('ETT6 global sinir: en cok 5 silme ayni anda', async () => {
   S.a = cokHost(7);
   const planlar = [];
-  for (let i = 1; i <= 7; i += 1) planlar.push(await hazirPlan(`E${i}.ear`, '/vhosting', `H${i}`));
+  for (let i = 1; i <= 7; i += 1) {
+    planlar.push(await hazirPlan(`E${i}.ear`, '/vhosting', `H${i}`));
+  }
   const y = await ET.topluSil(istek(), topluGovde(planlar));
   assert.equal(ET.TOPLU_ESZAMANLI, 5);
   assert.equal(y.baslatilan, 5);
@@ -1605,12 +1655,12 @@ test('ETT7 es zamanli kuyruk cagrilari ayni kaydi iki kez baslatmaz', async () =
     ET.kuyrukIlerlet(),
     ET.liste(false),
     ET.tekKayit(yy.id),
-    ET.kuyrukIlerlet(),
+    ET.kuyrukIlerlet()
   ]);
   const ids = silLaunchlari().map((l) => `${l.extraVars.target_host}:${l.extraVars.ear_name}`);
   assert.deepEqual(
     [...ids].sort((a, b) => a.localeCompare(b)),
-    ['HOSTA:APPX.ear', 'HOSTP:PRODAPP.ear'],
+    ['HOSTA:APPX.ear', 'HOSTP:PRODAPP.ear']
   );
   assert.equal(satir(yy.id).durum, 'PLAN_HAZIR');
   assert.notEqual(satir(x.id).sil_job_id, null);
@@ -1674,7 +1724,7 @@ test('ETT10 toplu iptal yalniz siradakileri iptal eder', async () => {
     sil_istendi_at: simdi(),
     oco_no: '123456',
     toplu_id: SIRA_DIGER,
-    host: 'HOSTP',
+    host: 'HOSTP'
   });
   const r = await ET.topluIptal(istek('ayse'), y.topluId);
   assert.deepEqual(r, { iptal: 1, suren: 2 });
@@ -1703,7 +1753,7 @@ test('ETT11 tekli sil: sunucu doluysa sirada; GET :id ayni sunucuyu ilerletip ba
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'APPX.ear',
-    planJobId: x.planJobId,
+    planJobId: x.planJobId
   });
   assert.equal(k1.durum, 'SILINIYOR');
   assert.equal(k1.sirada, false);
@@ -1712,7 +1762,7 @@ test('ETT11 tekli sil: sunucu doluysa sirada; GET :id ayni sunucuyu ilerletip ba
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'APPY.ear',
-    planJobId: yy.planJobId,
+    planJobId: yy.planJobId
   });
   assert.equal(k2.durum, 'PLAN_HAZIR');
   assert.equal(k2.sirada, true);
@@ -1723,10 +1773,10 @@ test('ETT11 tekli sil: sunucu doluysa sirada; GET :id ayni sunucuyu ilerletip ba
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'APPY.ear',
-      planJobId: yy.planJobId,
+      planJobId: yy.planJobId
     }),
     409,
-    'sirada',
+    'sirada'
   );
   // GET :id (sirada kayit) HOSTA'daki silmeyi ilerletir, sonra kuyruk
   assert.equal((await ET.tekKayit(yy.id)).durum, 'PLAN_HAZIR');
@@ -1742,13 +1792,13 @@ test('ETT11 tekli sil: sunucu doluysa sirada; GET :id ayni sunucuyu ilerletip ba
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'PRODAPP.ear',
-    planJobId: z.planJobId,
+    planJobId: z.planJobId
   });
   const kw = await ET.sil(istek(), w.id, {
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'PROD2.ear',
-    planJobId: w.planJobId,
+    planJobId: w.planJobId
   });
   assert.equal(kw.sirada, true);
   const iw = await ET.iptal(istek(), w.id);
@@ -1772,9 +1822,9 @@ test('ETT12 HTTP: toplu uclar :id uclarindan once; 409 govdesinde reddedilenler;
     {
       adaylar: [
         { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' },
-        { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' },
-      ],
-    },
+        { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' }
+      ]
+    }
   );
   assert.equal(o.code, 200);
   assert.equal(o.body.ok, true);
@@ -1791,7 +1841,7 @@ test('ETT12 HTTP: toplu uclar :id uclarindan once; 409 govdesinde reddedilenler;
     'POST',
     '/ear-temizlik/toplu/sil',
     {},
-    { ...topluGovde(hazir), confirmed: undefined },
+    { ...topluGovde(hazir), confirmed: undefined }
   );
   assert.equal(c.code, 400);
   const red = await cagir(
@@ -1803,22 +1853,22 @@ test('ETT12 HTTP: toplu uclar :id uclarindan once; 409 govdesinde reddedilenler;
       ...topluGovde(hazir),
       kayitlar: [
         { id: hazir[0].id, planJobId: hazir[0].planJobId },
-        { id: hazir[1].id, planJobId: 1 },
-      ],
-    },
+        { id: hazir[1].id, planJobId: 1 }
+      ]
+    }
   );
   assert.equal(red.code, 409);
   assert.equal(red.body.ok, false);
   assert.deepEqual(
     red.body.reddedilenler.map((x) => x.id),
-    [hazir[1].id],
+    [hazir[1].id]
   );
   const s = await cagir(router, 'POST', '/ear-temizlik/toplu/sil', {}, topluGovde(hazir));
   assert.equal(s.code, 200);
   assert.equal(s.body.baslatilan, 1);
   assert.equal(s.body.sirada, 1);
   const i = await cagir(router, 'POST', '/ear-temizlik/toplu/:topluId/iptal', {
-    topluId: s.body.topluId,
+    topluId: s.body.topluId
   });
   assert.deepEqual(i.body, { ok: true, iptal: 1, suren: 1 });
   // hepsi AWX 5xx: 424 + sonuclar
@@ -1828,7 +1878,7 @@ test('ETT12 HTTP: toplu uclar :id uclarindan once; 409 govdesinde reddedilenler;
     'POST',
     '/ear-temizlik/toplu/on-kontrol',
     {},
-    { adaylar: [{ host: 'HOSTP', kok: '/vhosting', ad: 'PRODAPP.ear' }] },
+    { adaylar: [{ host: 'HOSTP', kok: '/vhosting', ad: 'PRODAPP.ear' }] }
   );
   assert.equal(f.code, 424);
   assert.equal(f.body.upstreamStatus, 503);
@@ -1843,7 +1893,7 @@ test('ETT12 HTTP: toplu uclar :id uclarindan once; 409 govdesinde reddedilenler;
     'POST',
     '/ear-temizlik/:id/sil',
     { id: String(t1.id) },
-    { confirmed: true, ocoNo: '123456', onayMetni: 'UNK.ear', planJobId: t1.planJobId },
+    { confirmed: true, ocoNo: '123456', onayMetni: 'UNK.ear', planJobId: t1.planJobId }
   );
   assert.equal(s1.body.sirada, false);
   const s2 = await cagir(
@@ -1851,7 +1901,7 @@ test('ETT12 HTTP: toplu uclar :id uclarindan once; 409 govdesinde reddedilenler;
     'POST',
     '/ear-temizlik/:id/sil',
     { id: String(t2.id) },
-    { confirmed: true, ocoNo: '123456', onayMetni: 'UNK2.ear', planJobId: t2.planJobId },
+    { confirmed: true, ocoNo: '123456', onayMetni: 'UNK2.ear', planJobId: t2.planJobId }
   );
   assert.equal(s2.code, 200);
   assert.equal(s2.body.sirada, true);
@@ -1868,10 +1918,12 @@ test('ETT13 kuyruktan kesin launch reddi -> HATA, digerleri devam', async () => 
     launch: async (req, key, tpl, extraVars, detail) => {
       if (extraVars.plan_only === false) {
         n += 1;
-        if (n === 1) throw Object.assign(new Error('Bad Request'), { status: 400 });
+        if (n === 1) {
+          throw Object.assign(new Error('Bad Request'), { status: 400 });
+        }
       }
       return asil.launch(req, key, tpl, extraVars, detail);
-    },
+    }
   });
   const y = await ET.topluSil(istek(), topluGovde([x, p]));
   assert.equal(y.baslatilan, 1);
@@ -1894,10 +1946,10 @@ test('ETT14 CAS kaybeden: dogrulamadan sonra baskasi isaretlediyse kaybedenler, 
       Object.assign(satir(x.id), {
         sil_istendi_at: simdi(),
         oco_no: '123456',
-        toplu_id: SIRA_DIGER,
+        toplu_id: SIRA_DIGER
       });
       return eski;
-    },
+    }
   });
   const y = await ET.topluSil(istek(), topluGovde([x, p]));
   assert.deepEqual(y.kaybedenler, [x.id]);
@@ -1912,7 +1964,7 @@ test('ETT14 CAS kaybeden: dogrulamadan sonra baskasi isaretlediyse kaybedenler, 
     getAssessment: async () => {
       satir(z.id).durum = 'IPTAL';
       return eski;
-    },
+    }
   });
   await assert.rejects(ET.topluSil(istek(), topluGovde([z])), (e) => {
     assert.equal(e.status, 409);
@@ -1959,7 +2011,7 @@ function bekleyenSilindi(h, kok, ad) {
     oco_no: '123456',
     sil_isteyen: 'admin1',
     created_at: simdi(),
-    updated_at: simdi(),
+    updated_at: simdi()
   };
   DB.satirlar.push(r);
   return r;
@@ -1989,7 +2041,7 @@ test('ETT15 BELIRSIZ gecisi (zaman asimi / numarasiz) ayni sunucudaki bekleyen t
     sil_istendi_at: simdi(),
     oco_no: '123456',
     sil_job_id: null,
-    updated_at: new Date(Date.now() - 11 * 60000),
+    updated_at: new Date(Date.now() - 11 * 60000)
   });
   await ET.tekKayit(z.id);
   assert.equal(satir(z.id).durum, 'BELIRSIZ');
@@ -2004,14 +2056,14 @@ test('ETT16 toplu on kontrol: gecersiz oge yalniz kendisi ok:false; durum kodsuz
       { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' },
       { host: 'HOSTA', kok: '/opt', ad: 'K.ear' },
       { host: 'HO STA', kok: '/vhosting', ad: 'APPX.ear' },
-      null,
-    ],
+      null
+    ]
   });
   assert.equal(y.basarili, 1);
   assert.equal(y.basarisiz, 3);
   assert.deepEqual(
     y.sonuclar.map((x) => x.ok),
-    [true, false, false, false],
+    [true, false, false, false]
   );
   assert.match(y.sonuclar[1].message, /Kök yalnız/);
   assert.match(y.sonuclar[2].message, /sunucu adı/);
@@ -2022,11 +2074,11 @@ test('ETT16 toplu on kontrol: gecersiz oge yalniz kendisi ok:false; durum kodsuz
       adaylar: [
         { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' },
         { host: 'HOSTA', kok: '/opt', ad: 'K.ear' },
-        { host: 'hosta', kok: '/vhosting8', ad: 'APPY.ear' },
-      ],
+        { host: 'hosta', kok: '/vhosting8', ad: 'APPY.ear' }
+      ]
     }),
     400,
-    'toplu_tekrar',
+    'toplu_tekrar'
   );
   // ag kopmasi: launchBelirsiz, status yok -> 502 (HTTP'de 424)
   S.launchHata = Object.assign(new Error('socket hang up'), { launchBelirsiz: true });
@@ -2034,22 +2086,24 @@ test('ETT16 toplu on kontrol: gecersiz oge yalniz kendisi ok:false; durum kodsuz
     ET.topluOnKontrol(istek(), {
       adaylar: [
         { host: 'HOSTA', kok: '/vhosting8', ad: 'APPY.ear' },
-        { host: 'HOSTU', kok: '/vhosting', ad: 'UNK.ear' },
-      ],
+        { host: 'HOSTU', kok: '/vhosting', ad: 'UNK.ear' }
+      ]
     }),
     (e) => {
       assert.equal(e.status, 502);
       assert.equal(e.code, 'toplu_awx');
       assert.equal(e.ek.basarisiz, 2);
       return true;
-    },
+    }
   );
 });
 
 test('ETT17 isaretleme / kuyruk hatasi: isaretlenen silmeler surerken hata yaniti yok', async () => {
   S.a = cokHost(7);
   const planlar = [];
-  for (let i = 1; i <= 3; i += 1) planlar.push(await hazirPlan(`E${i}.ear`, '/vhosting', `H${i}`));
+  for (let i = 1; i <= 3; i += 1) {
+    planlar.push(await hazirPlan(`E${i}.ear`, '/vhosting', `H${i}`));
+  }
   let n = 0;
   S.dbHata = (q) => q.startsWith('UPDATE server_hub_ear_temizlik SET sil_istendi_at') && ++n === 3;
   const y = await ET.topluSil(istek(), topluGovde(planlar));
@@ -2082,7 +2136,7 @@ test('ETT17 isaretleme / kuyruk hatasi: isaretlenen silmeler surerken hata yanit
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'E6.ear',
-    planJobId: t6.planJobId,
+    planJobId: t6.planJobId
   });
   S.dbHata = null;
   assert.equal(k6.sirada, true);
@@ -2097,10 +2151,10 @@ test('ETT17 isaretleme / kuyruk hatasi: isaretlenen silmeler surerken hata yanit
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'E7.ear',
-      planJobId: t7.planJobId,
+      planJobId: t7.planJobId
     }),
     502,
-    'baslatilamadi',
+    'baslatilamadi'
   );
   S.dbHata = null;
   S.launchHata = null;
@@ -2114,7 +2168,7 @@ test('ETT18 sirada kayit baslamadan bulgu kapisi: engel -> IPTAL; degerlendirme 
   await ET.topluSil(istek('veli'), topluGovde([x, yy]));
   // yy sirada iken APPY.ear domain.xml'e baglandi
   S.a.hosts[0].ear.uygulamalar = [
-    { kok: '/vhosting8', ad: 'APPY.ear', jboss: '8', xml: { durum: 'VAR' } },
+    { kok: '/vhosting8', ad: 'APPY.ear', jboss: '8', xml: { durum: 'VAR' } }
   ];
   S.jobs.set(satir(x.id).sil_job_id, okJob('APPX.ear'));
   await ET.liste(false);
@@ -2133,9 +2187,11 @@ test('ETT18 sirada kayit baslamadan bulgu kapisi: engel -> IPTAL; degerlendirme 
   ET.kur({
     ...asil,
     getAssessment: async (fresh) => {
-      if (fresh !== true) throw new Error('degerlendirme yok');
+      if (fresh !== true) {
+        throw new Error('degerlendirme yok');
+      }
       return S.a;
-    },
+    }
   });
   await ET.kuyrukIlerlet();
   assert.equal(satir(u.id).durum, 'PLAN_HAZIR');
@@ -2153,11 +2209,11 @@ test('ETT18 sirada kayit baslamadan bulgu kapisi: engel -> IPTAL; degerlendirme 
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'UNK2.ear',
-    planJobId: w.planJobId,
+    planJobId: w.planJobId
   });
   assert.equal(sw.sirada, true);
   S.a.hosts.find((h) => h.host === 'HOSTU').ear.uygulamalar = [
-    { kok: '/vhosting', ad: 'UNK2.ear', jboss: '7', xml: { durum: 'VAR' } },
+    { kok: '/vhosting', ad: 'UNK2.ear', jboss: '7', xml: { durum: 'VAR' } }
   ];
   S.jobs.set(satir(u.id).sil_job_id, okJob('UNK.ear'));
   await ET.tekKayit(w.id);
@@ -2182,7 +2238,7 @@ test('ETT19 liste: son 50 kayda ek tum aktif kayitlar (sirada olan listeden dusm
   const idler = l.kayitlar.map((q) => q.id);
   assert.deepEqual(
     idler,
-    [...idler].sort((a, b) => b - a),
+    [...idler].sort((a, b) => b - a)
   );
   assert.equal(l.adaylar.find((a) => a.ad === 'APPY.ear').kayit.id, yy.id);
 });
@@ -2216,9 +2272,9 @@ test('ETT21 toplu sil: ls -ltr yok / basligi yanlis / parmak izi yok -> 409, hic
     (pj) => ({ ...pj, ls: [] }),
     (pj) => ({
       ...pj,
-      ls: ['drwxr-x--- 3 was was 4096 Nov 1 10:00 /vhosting/BASKA.ear', ...pj.ls.slice(1)],
+      ls: ['drwxr-x--- 3 was was 4096 Nov 1 10:00 /vhosting/BASKA.ear', ...pj.ls.slice(1)]
     }),
-    (pj) => ({ ...pj, fp: '' }),
+    (pj) => ({ ...pj, fp: '' })
   ];
   for (const boz of bozuklar) {
     DB.satirlar = [];
@@ -2230,7 +2286,7 @@ test('ETT21 toplu sil: ls -ltr yok / basligi yanlis / parmak izi yok -> 409, hic
       assert.equal(e.code, 'toplu_red');
       assert.deepEqual(
         e.ek.reddedilenler.map((q) => q.id),
-        [x.id],
+        [x.id]
       );
       assert.match(e.ek.reddedilenler[0].message, /ls -ltr çıktısı yok|parmak izi yok/);
       return true;
@@ -2248,9 +2304,11 @@ test('ETT22 baslatma CAS: secimden sonra siradan cikan kayit baslamaz', async ()
     ...asil,
     getAssessment: async (fresh) => {
       // kuyruk degerlendirmesi (fresh=false) okunurken kayit siradan cikti
-      if (fresh !== true) satir(x.id).sil_istendi_at = null;
+      if (fresh !== true) {
+        satir(x.id).sil_istendi_at = null;
+      }
       return S.a;
-    },
+    }
   });
   const y = await ET.topluSil(istek(), topluGovde([x]));
   assert.equal(y.baslatilan, 0);
@@ -2293,7 +2351,7 @@ test('ETT25 kuyruktan baslatma hatasi ayni sunucuda bekleyen taramayi baslatir',
     sil_istendi_at: simdi(),
     oco_no: '123456',
     sil_isteyen: 'veli',
-    toplu_id: SIRA_DIGER,
+    toplu_id: SIRA_DIGER
   });
   S.launchHata = Object.assign(new Error('Bad Request'), { status: 400 });
   await ET.kuyrukIlerlet();
@@ -2314,12 +2372,12 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
     durum: 'TAM',
     warSayisi: 0,
     xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', kullanim },
-    kullanim,
+    kullanim
   });
   const SUREC = {
     durum: 'VAR',
     surecler: [{ pid: 76867, comm: 'node', kullanici: 'was', nasil: 'cwd' }],
-    son_yazma: null,
+    son_yazma: null
   };
   S.a.hosts.push(
     host(
@@ -2335,7 +2393,7 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
         'ESKITAR.ear',
         'KORROOT.ear',
         'KORDIGER.ear',
-        'KORESKI.ear',
+        'KORESKI.ear'
       ].map((ad) => bulgu('/vhosting', ad, '7')),
       [
         kullanimli('SUREC.ear', SUREC),
@@ -2345,12 +2403,12 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
           durum: 'KISMI',
           surecler: [],
           son_yazma: null,
-          not: 'surec siniri',
+          not: 'surec siniri'
         }),
         kullanimli('SINIR.ear', {
           durum: 'YOK',
           surecler: [],
-          son_yazma: simdiSn - 7 * 86400 + 60,
+          son_yazma: simdiSn - 7 * 86400 + 60
         }),
         // 2026-11-23 (kullanici karari): izinle okunamayan surec. Hepsi root -> engel degil, uyari; root disi
         // ya da sahibi ayrilmamis (eski tarayici) -> ENGEL (tarayici `was` baskasinin cwd / fd'sini okuyamaz).
@@ -2359,20 +2417,20 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
           surecler: [],
           son_yazma: simdiSn - 30 * 86400,
           okunamayan: 40,
-          okunamayan_diger: 0,
+          okunamayan_diger: 0
         }),
         kullanimli('KORDIGER.ear', {
           durum: 'KISMI',
           surecler: [],
           son_yazma: simdiSn - 30 * 86400,
           okunamayan: 40,
-          okunamayan_diger: 2,
+          okunamayan_diger: 2
         }),
         kullanimli('KORESKI.ear', {
           durum: 'YOK',
           surecler: [],
           son_yazma: simdiSn - 30 * 86400,
-          okunamayan: 40,
+          okunamayan: 40
         }),
         // eski tarayici: xml JVM_YOK ama kullanim alani hic yok
         {
@@ -2381,10 +2439,10 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
           jboss: '7',
           durum: 'TAM',
           warSayisi: 0,
-          xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK' },
-        },
-      ],
-    ),
+          xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK' }
+        }
+      ]
+    )
   );
   const l = await ET.liste(false);
   const engel = (ad) => l.adaylar.find((x) => x.host === 'HOSTK' && x.ad === ad).engel;
@@ -2395,21 +2453,21 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
   // FAIL-CLOSED (kullanici karari 2026-11-17): olculemeyen ya da hic olculmemis kullanim ENGEL
   assert.equal(
     engel('KISMI.ear'),
-    'dizin kullanımı ölçülemedi (surec siniri); silmek için yeni tarayıcıyla yeniden taranmalı',
+    'dizin kullanımı ölçülemedi (surec siniri); silmek için yeni tarayıcıyla yeniden taranmalı'
   );
   assert.match(
     engel('ESKITAR.ear'),
-    /^dizin kullanımı ölçülemedi \(.*eski tarayıcı.*\); silmek için/,
+    /^dizin kullanımı ölçülemedi \(.*eski tarayıcı.*\); silmek için/
   );
   assert.equal(engel('TEMIZ.ear'), null, 'olculmus ve temiz kullanim engel degil');
   assert.equal(engel('KORROOT.ear'), null, 'yalniz root surecleri okunamadi: engel degil');
   assert.equal(
     engel('KORDIGER.ear'),
-    'dizin kullanımı ölçülemedi (uygulama hesabına ait 2 süreç izin yüzünden okunamadı; dizini kullanıyor olabilir); silme kapalı: o süreçlerin bu dizini kullanmadığı doğrulanamıyor (tarama kimliği başka kullanıcıların süreçlerini okuyamaz)',
+    'dizin kullanımı ölçülemedi (uygulama hesabına ait 2 süreç izin yüzünden okunamadı; dizini kullanıyor olabilir); silme kapalı: o süreçlerin bu dizini kullanmadığı doğrulanamıyor (tarama kimliği başka kullanıcıların süreçlerini okuyamaz)'
   );
   assert.equal(
     engel('KORESKI.ear'),
-    'dizin kullanımı ölçülemedi (40 süreç okunamadı ve sahipleri bu tarayıcı sürümünde ayrılmadı); silmek için yeni tarayıcıyla yeniden taranmalı',
+    'dizin kullanımı ölçülemedi (40 süreç okunamadı ve sahipleri bu tarayıcı sürümünde ayrılmadı); silmek için yeni tarayıcıyla yeniden taranmalı'
   );
   // engelli EAR'da ayrica uyari yok (engel metni zaten gosteriliyor); olculmus EAR'da uyari yok
   const uyari = (ad) => l.adaylar.find((x) => x.host === 'HOSTK' && x.ad === ad).kullanimUyarisi;
@@ -2418,7 +2476,7 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
   assert.equal(uyari('SUREC.ear'), null);
   assert.equal(
     uyari('KORROOT.ear'),
-    'dizin kullanımı kısmen görüldü: 40 root / sistem hesabı süreci izin yüzünden yalnız komut satırından denetlendi',
+    'dizin kullanımı kısmen görüldü: 40 root / sistem hesabı süreci izin yüzünden yalnız komut satırından denetlendi'
   );
   for (const ad of [
     'SUREC.ear',
@@ -2426,23 +2484,24 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
     'KISMI.ear',
     'ESKITAR.ear',
     'KORDIGER.ear',
-    'KORESKI.ear',
-  ])
+    'KORESKI.ear'
+  ]) {
     await reddeder(ET.onKontrol(istek(), { host: 'HOSTK', kok: '/vhosting', ad }), 409, 'engel');
+  }
   assert.equal(S.launchlar.length, 0, 'engelli EAR icin AWX isi acilmaz');
   // toplu on kontrol: engelli oge ok:false, digeri baslar
   const y = await ET.topluOnKontrol(istek(), {
     adaylar: [
       { host: 'HOSTK', kok: '/vhosting', ad: 'SUREC.ear' },
-      { host: 'HOSTK', kok: '/vhosting', ad: 'ESKI.ear' },
-    ],
+      { host: 'HOSTK', kok: '/vhosting', ad: 'ESKI.ear' }
+    ]
   });
   assert.deepEqual(
     y.sonuclar.map((x) => [x.ad, x.ok]),
     [
       ['SUREC.ear', false],
-      ['ESKI.ear', true],
-    ],
+      ['ESKI.ear', true]
+    ]
   );
   assert.match(y.sonuclar[0].message, /dizin kullanımda/);
   // plan hazirken kullanim basladi: tekli sil ve toplu sil reddedilir, hicbir kayit degismez
@@ -2453,23 +2512,23 @@ test('ETT26 kullanim engeli: surec ya da 7 gun icinde yazma -> on kontrol / sil 
   const t2 = await hazirPlan('TEMIZ.ear', '/vhosting', 'HOSTK');
   const hk = S.a.hosts.find((h) => h.host === 'HOSTK');
   hk.ear.uygulamalar = hk.ear.uygulamalar.map((u) =>
-    u.ad === 'ESKI.ear' ? kullanimli('ESKI.ear', SUREC) : u,
+    u.ad === 'ESKI.ear' ? kullanimli('ESKI.ear', SUREC) : u
   );
   await reddeder(
     ET.sil(istek(), t.id, {
       confirmed: true,
       ocoNo: '123456',
       onayMetni: 'ESKI.ear',
-      planJobId: t.planJobId,
+      planJobId: t.planJobId
     }),
     409,
-    'engel',
+    'engel'
   );
   await assert.rejects(ET.topluSil(istek(), topluGovde([t, t2])), (e) => {
     assert.equal(e.status, 409);
     assert.deepEqual(
       e.ek.reddedilenler.map((x) => x.id),
-      [t.id],
+      [t.id]
     );
     return true;
   });
@@ -2490,7 +2549,7 @@ test('ETT27 kullanim engeli tarama anina gore: eski taramada taramadan once yazm
     durum: 'TAM',
     warSayisi: 0,
     xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', kullanim },
-    kullanim,
+    kullanim
   });
   const h = host(
     'HOSTE',
@@ -2498,8 +2557,8 @@ test('ETT27 kullanim engeli tarama anina gore: eski taramada taramadan once yazm
     ['ONCE.ear', 'ILERI.ear'].map((ad) => bulgu('/vhosting', ad, '7')),
     [
       kullanimli('ONCE.ear', { durum: 'YOK', surecler: [], son_yazma: sn(TAR - 3600000) }),
-      kullanimli('ILERI.ear', { durum: 'YOK', surecler: [], son_yazma: sn(TAR + 5 * 86400000) }),
-    ],
+      kullanimli('ILERI.ear', { durum: 'YOK', surecler: [], son_yazma: sn(TAR + 5 * 86400000) })
+    ]
   );
   h.ear.taranma = new Date(TAR).toISOString();
   S.a.hosts.push(h);
@@ -2508,12 +2567,12 @@ test('ETT27 kullanim engeli tarama anina gore: eski taramada taramadan once yazm
   assert.match(engel('ONCE.ear'), /^dizin kullanımda \(son yazma: /);
   assert.match(
     engel('ILERI.ear'),
-    /^dizin kullanımı ölçülemedi \(son yazma tarama anından ileri tarihli/,
+    /^dizin kullanımı ölçülemedi \(son yazma tarama anından ileri tarihli/
   );
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTE', kok: '/vhosting', ad: 'ONCE.ear' }),
     409,
-    'engel',
+    'engel'
   );
   assert.equal(S.launchlar.length, 0);
 });
@@ -2530,7 +2589,7 @@ test('ETT28 envanter kaydi olmayan EAR engellenir (kullanim bilinemez)', async (
   await reddeder(
     ET.onKontrol(istek(), { host: 'HOSTN', kok: '/vhosting', ad: 'KAYITSIZ.ear' }),
     409,
-    'engel',
+    'engel'
   );
   assert.equal(S.launchlar.length, 0);
 });
@@ -2540,7 +2599,7 @@ const prodGovde = (t, ek = {}) => ({
   confirmed: true,
   onayMetni: 'PRODAPP.ear',
   planJobId: t.planJobId,
-  ...ek,
+  ...ek
 });
 
 test('ETO1 Production silmesi OCO numarasi ister; yoksa / gecersizse 400 oco_gerekli, is acilmaz', async () => {
@@ -2578,7 +2637,7 @@ test('ETO3 pencere aciksa silme baslar, numara kayitta ve denetimde; Non-Product
     confirmed: true,
     ocoNo: '123456',
     onayMetni: 'APPX.ear',
-    planJobId: n.planJobId,
+    planJobId: n.planJobId
   });
   assert.equal(nk.durum, 'SILINIYOR');
   assert.equal(S.ocoCagri.length, cagri, 'Non-Production icin OCO sorgulandi');
@@ -2591,9 +2650,9 @@ test('ETO4 kuyrukta beklerken pencere kapanirsa is ACILMADAN iptal (neden kayitt
     hosts: [
       host('HOSTP', 'Production', [
         bulgu('/vhosting', 'PRODAPP.ear', '7'),
-        bulgu('/vhosting', 'PROD2.ear', '7'),
-      ]),
-    ],
+        bulgu('/vhosting', 'PROD2.ear', '7')
+      ])
+    ]
   };
   const t1 = await hazirPlan('PRODAPP.ear', '/vhosting', 'HOSTP');
   await ET.sil(istek(), t1.id, prodGovde(t1, { ocoNo: '123456' }));
@@ -2602,7 +2661,7 @@ test('ETO4 kuyrukta beklerken pencere kapanirsa is ACILMADAN iptal (neden kayitt
     confirmed: true,
     onayMetni: 'PROD2.ear',
     planJobId: t2.planJobId,
-    ocoNo: '123456',
+    ocoNo: '123456'
   });
   assert.equal(s2.sirada, true, 'ayni sunucuda ikinci silme sirada olmali');
   const silOnce = silLaunchlari().length;
@@ -2617,19 +2676,21 @@ test('ETO4 kuyrukta beklerken pencere kapanirsa is ACILMADAN iptal (neden kayitt
   S.ocoPencere = null;
   S.a = cokHost(3);
   const planlar = [];
-  for (let i = 1; i <= 3; i += 1) planlar.push(await hazirPlan(`E${i}.ear`, '/vhosting', `H${i}`));
+  for (let i = 1; i <= 3; i += 1) {
+    planlar.push(await hazirPlan(`E${i}.ear`, '/vhosting', `H${i}`));
+  }
   const govde = topluGovde(planlar);
   delete govde.ocoNo;
   await reddeder(ET.topluSil(istek(), govde), 400, 'oco_gerekli');
   assert.ok(
     planlar.every((p) => satir(p.id).sil_istendi_at == null),
-    'numarasiz toplu isaretledi',
+    'numarasiz toplu isaretledi'
   );
   await ET.topluSil(istek(), topluGovde(planlar));
   assert.equal(satir(planlar[0].id).oco_no, '123456', 'prod kayda numara yazilmali');
   assert.equal(
     satir(planlar[1].id).oco_no ?? null,
     null,
-    'Non-Production kayda numara yazilmamali',
+    'Non-Production kayda numara yazilmamali'
   );
 });

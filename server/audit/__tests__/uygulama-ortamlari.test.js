@@ -25,7 +25,9 @@ async function sunucu(t, satirlar) {
   const sorgular = [];
   t.mock.method(envanter, 'query', async (metin) => {
     sorgular.push(metin);
-    if (satirlar instanceof Error) throw satirlar;
+    if (satirlar instanceof Error) {
+      throw satirlar;
+    }
     return { recordset: satirlar };
   });
   const router = express.Router();
@@ -50,26 +52,26 @@ test('AE1 parseApp ad kurali', () => {
     base: 'odeme',
     env: 'DEV',
     standard: true,
-    reason: null,
+    reason: null
   });
   assert.deepEqual(parseApp('odeme-T'), {
     base: 'odeme',
     env: 'TEST',
     standard: true,
-    reason: null,
+    reason: null
   });
   assert.deepEqual(parseApp('odeme-Q'), { base: 'odeme', env: 'QA', standard: true, reason: null });
   assert.deepEqual(parseApp('odeme-q'), {
     base: 'odeme',
     env: 'QA',
     standard: false,
-    reason: 'Küçük harfli son ek',
+    reason: 'Küçük harfli son ek'
   });
   assert.deepEqual(parseApp('odeme-X'), {
     base: 'odeme',
     env: null,
     standard: false,
-    reason: 'Tanınmayan son ek: -X',
+    reason: 'Tanınmayan son ek: -X'
   });
   assert.deepEqual(parseApp('a-b-T').base, 'a-b');
   assert.equal(parseApp('odeme-TT').env, 'PROD', 'iki harfli ek ortam eki sayildi');
@@ -85,7 +87,7 @@ test('AE2 matris, eksik ortamlar ve desenler', async (t) => {
     satir('odeme-Q', 'QA', 'Q1'),
     satir('cari', 'Production', 'H3'),
     satir('cari-T', 'Test', 'T3'),
-    satir('borc-Q', 'QA', 'Q2'),
+    satir('borc-Q', 'QA', 'Q2')
   ]);
   const { status, govde } = await al('/app-envs?source=mw');
   assert.equal(status, 200);
@@ -95,7 +97,7 @@ test('AE2 matris, eksik ortamlar ve desenler', async (t) => {
   assert.equal(govde.label, 'JBoss uygulamalari');
   assert.deepEqual(govde.sources, [
     { key: 'mw', label: 'JBoss uygulamalari' },
-    { key: 'was', label: 'WAS uygulamalari' },
+    { key: 'was', label: 'WAS uygulamalari' }
   ]);
   assert.deepEqual(govde.envs, ['DEV', 'TEST', 'QA', 'PROD']);
   assert.equal(govde.totalRows, 9);
@@ -103,7 +105,7 @@ test('AE2 matris, eksik ortamlar ve desenler', async (t) => {
   assert.equal(govde.completeCount, 1);
   assert.deepEqual(
     govde.rows.map((r) => r.base),
-    ['borc', 'cari', 'odeme'],
+    ['borc', 'cari', 'odeme']
   );
   const odeme = govde.rows.find((r) => r.base === 'odeme');
   assert.deepEqual(odeme.envs.PROD, { hosts: ['H1', 'H2'], rows: 3 });
@@ -116,7 +118,7 @@ test('AE2 matris, eksik ortamlar ve desenler', async (t) => {
   assert.equal(borc.envs.PROD, null);
   assert.deepEqual(govde.patterns, [
     { missing: ['DEV', 'TEST', 'PROD'], count: 1 },
-    { missing: ['DEV', 'QA'], count: 1 },
+    { missing: ['DEV', 'QA'], count: 1 }
   ]);
   assert.deepEqual(govde.nonStandard, []);
   assert.deepEqual(govde.conflicts, []);
@@ -134,11 +136,13 @@ test('AE2b en sik eksik desenleri 8 ile sinirli ve sayiya gore sirali', async (t
     ['D', 'Q'],
     ['T', 'Q'],
     ['D', ''],
-    ['T', ''],
+    ['T', '']
   ];
   const satirlar = [];
   altkumeler.forEach((ekler, i) => {
-    for (const ek of ekler) satirlar.push(satir(ek ? `u${i}-${ek}` : `u${i}`, '', 'H'));
+    for (const ek of ekler) {
+      satirlar.push(satir(ek ? `u${i}-${ek}` : `u${i}`, '', 'H'));
+    }
   });
   // Ayni desen (yalniz PROD) iki kez daha: en sik desen bu olmali. Adlar alfabede SONDA: desen
   // ilk gorulme sirasiyla degil sayiyla siralanmali.
@@ -146,8 +150,9 @@ test('AE2b en sik eksik desenleri 8 ile sinirli ve sayiya gore sirali', async (t
   const { govde } = await al2(t, satirlar);
   assert.equal(govde.patterns.length, 8);
   assert.deepEqual(govde.patterns[0], { missing: ['DEV', 'TEST', 'QA'], count: 3 });
-  for (let i = 1; i < govde.patterns.length; i++)
+  for (let i = 1; i < govde.patterns.length; i++) {
     assert.ok(govde.patterns[i - 1].count >= govde.patterns[i].count);
+  }
 });
 
 async function al2(t, satirlar) {
@@ -163,7 +168,7 @@ test('AE3 sapmalar; ortamsiz ad matrise girmez, bos ad atlanir', async (t) => {
     satir('rapor-d', 'Test', 'T1'),
     satir('arsiv-X', 'Production', 'H4'),
     satir('   ', 'Production', 'H5'),
-    { app: null, env: 'Production', host: 'H6' },
+    { app: null, env: 'Production', host: 'H6' }
   ]);
   assert.equal(govde.totalRows, 7);
   assert.deepEqual(govde.nonStandard, [
@@ -172,15 +177,15 @@ test('AE3 sapmalar; ortamsiz ad matrise girmez, bos ad atlanir', async (t) => {
       app: 'fatura-PROD',
       reason: 'Ortam sözcüğüyle biten ad: -PROD',
       hosts: ['H1', 'H2'],
-      envColumn: ['Production', 'Test'],
+      envColumn: ['Production', 'Test']
     },
     { app: 'kredi-uat', reason: 'Ortam sözcüğüyle biten ad: -uat', hosts: ['H3'], envColumn: [] },
-    { app: 'rapor-d', reason: 'Küçük harfli son ek', hosts: ['T1'], envColumn: ['Test'] },
+    { app: 'rapor-d', reason: 'Küçük harfli son ek', hosts: ['T1'], envColumn: ['Test'] }
   ]);
   // Ortam sozcugu tek harf kuralina takilmaz: ad PROD sayilir; -X matrise hic girmez.
   assert.deepEqual(
     govde.rows.map((r) => r.base),
-    ['fatura-PROD', 'kredi-uat', 'rapor'],
+    ['fatura-PROD', 'kredi-uat', 'rapor']
   );
   assert.ok(!govde.rows.some((r) => r.base === 'arsiv'), 'ortami cozulemeyen ad matrise girdi');
 });
@@ -192,7 +197,7 @@ test('AE4 ad ortami ile env sutunu celiskisi', async (t) => {
     satir('odeme-D', 'Test', 'T1'),
     satir('odeme-Q', 'QA', 'Q1'),
     satir('odeme', 'Test', 'T9'),
-    satir('cari-Q', 'Test', 'T5'),
+    satir('cari-Q', 'Test', 'T5')
   ]);
   assert.deepEqual(govde.conflicts, [
     { app: 'cari-Q', base: 'cari', nameEnv: 'QA', envColumn: 'Test', hosts: ['T5'] },
@@ -202,8 +207,8 @@ test('AE4 ad ortami ile env sutunu celiskisi', async (t) => {
       base: 'odeme',
       nameEnv: 'TEST',
       envColumn: 'Production',
-      hosts: ['P1', 'P2'],
-    },
+      hosts: ['P1', 'P2']
+    }
   ]);
 });
 
@@ -213,13 +218,13 @@ test('AE5 kapsam disi env degerleri celiski sayilmaz, raporlanir', async (t) => 
     satir('cari', 'Alpha', 'A2'),
     satir('cari', 'Alpha', 'A3'),
     satir('borc-T', 'ODM', 'O1'),
-    satir('kasa', 'Gelistirme', 'G1'),
+    satir('kasa', 'Gelistirme', 'G1')
   ]);
   assert.deepEqual(govde.conflicts, []);
   assert.deepEqual(govde.outOfScopeEnvColumns, [
     { envColumn: 'Alpha', appCount: 2, known: true },
     { envColumn: 'ODM', appCount: 1, known: true },
-    { envColumn: 'Gelistirme', appCount: 1, known: false },
+    { envColumn: 'Gelistirme', appCount: 1, known: false }
   ]);
 });
 
@@ -233,7 +238,7 @@ test('AE6 kaynak secimi: was; yok, bilinmeyen ya da prototip adi mw', async (t) 
     '/app-envs',
     '/app-envs?source=',
     '/app-envs?source=xyz',
-    '/app-envs?source=toString',
+    '/app-envs?source=toString'
   ]) {
     r = await al(yol);
     assert.equal(r.status, 200, `${yol}: ${JSON.stringify(r.govde)}`);

@@ -39,8 +39,12 @@ const U = (s) =>
     .trim()
     .toUpperCase();
 const nesilOfKok = (kok) => {
-  if (/\/vhosting8\/?$/.test(String(kok || ''))) return '8';
-  if (/\/vhosting\/?$/.test(String(kok || ''))) return '7';
+  if (/\/vhosting8\/?$/.test(String(kok || ''))) {
+    return '8';
+  }
+  if (/\/vhosting\/?$/.test(String(kok || ''))) {
+    return '7';
+  }
   return '?';
 };
 const iz = (v) => crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 32);
@@ -49,8 +53,12 @@ const kuralSirasi = (a, b) => Number(String(a).slice(1)) - Number(String(b).slic
 
 /** Konu anahtari (manuel kontrolun anahtari da budur). */
 function anahtarOf(a, ortam) {
-  if (a.tur === 'JVM') return `JVM|${U(a.ad)}|${ortam}|${Number(a.gen) || 0}`;
-  if (a.tur === 'EAR') return `EAR|${U(a.ad)}|${ortam}|${nesilOfKok(a.kok)}`;
+  if (a.tur === 'JVM') {
+    return `JVM|${U(a.ad)}|${ortam}|${Number(a.gen) || 0}`;
+  }
+  if (a.tur === 'EAR') {
+    return `EAR|${U(a.ad)}|${ortam}|${nesilOfKok(a.kok)}`;
+  }
   return `GIRDI|${a.ad}|${ortam}|${a.kok}`;
 }
 
@@ -74,19 +82,23 @@ function jvmKopyasi(h, j, adaylar) {
       trafik: m.v?.trafficState || m.trafficState || null,
       istek7g: (() => {
         if (m.v) {
-          if (m.v.req7d == null) return null;
+          if (m.v.req7d == null) {
+            return null;
+          }
           return m.v.req7d;
         }
-        if (m.req7d == null) return null;
+        if (m.req7d == null) {
+          return null;
+        }
         return m.req7d;
       })(),
       log: m.v?.accessLog || '',
-      tur: m.kind || null,
+      tur: m.kind || null
     })),
     kurallar: adaylar.map((a) => a.kural).sort(kuralSirasi),
     engel: adaylar.find((a) => a.engel)?.engel || null,
     // Retirement baglami (capraz.cjs): bu kopyanin acik / kapatilmis Retirement hedefleri.
-    retirement: j.retirement || [],
+    retirement: j.retirement || []
   };
 }
 
@@ -106,14 +118,18 @@ function earKopyasi(h, u, adaylar, jvmAdIndeksi) {
         ad: x.ad,
         autoStart: x.auto_start !== false,
         calisiyor: (() => {
-          if (!sj) return null;
-          if (sj.runningKnown === false) return null;
+          if (!sj) {
+            return null;
+          }
+          if (sj.runningKnown === false) {
+            return null;
+          }
           return !!sj.running;
-        })(),
+        })()
       };
     }),
     taranma: ear.taranma || null,
-    kurallar: adaylar.map((a) => a.kural).sort(kuralSirasi),
+    kurallar: adaylar.map((a) => a.kural).sort(kuralSirasi)
   };
 }
 
@@ -124,7 +140,9 @@ function earKopyasi(h, u, adaylar, jvmAdIndeksi) {
  */
 function indeksle(hostlar, adaylarOf) {
   const ekle = (m, k, v) => {
-    if (!m.has(k)) m.set(k, []);
+    if (!m.has(k)) {
+      m.set(k, []);
+    }
     m.get(k).push(v);
   };
   const ix = { jvm: new Map(), ear: new Map(), jvmAd: new Map(), aday: new Map(), host: new Map() };
@@ -132,16 +150,24 @@ function indeksle(hostlar, adaylarOf) {
     ix.host.set(h.host, h);
     for (const j of h.jvms || []) {
       // "Yalniz envanterde" satiri (2026-11-14) kopya zincirine girmez: tarama JVM'i degil.
-      if (yalnizEnvanter(j)) continue;
+      if (yalnizEnvanter(j)) {
+        continue;
+      }
       ekle(ix.jvm, `${h.env}|${L(j.name)}`, { h, j });
-      if (!ix.jvmAd.has(`${h.host}|${L(j.name)}`)) ix.jvmAd.set(`${h.host}|${L(j.name)}`, j);
+      if (!ix.jvmAd.has(`${h.host}|${L(j.name)}`)) {
+        ix.jvmAd.set(`${h.host}|${L(j.name)}`, j);
+      }
     }
-    if (h.ear?.durum === 'VAR')
-      for (const u of h.ear.uygulamalar || [])
+    if (h.ear?.durum === 'VAR') {
+      for (const u of h.ear.uygulamalar || []) {
         ekle(ix.ear, `${h.env}|${U(u.ad)}|${nesilOfKok(u.kok)}`, { h, u });
+      }
+    }
     for (const a of adaylarOf(h)) {
       const k = anahtarOf(a, h.env);
-      if (!ix.aday.has(k)) ix.aday.set(k, new Map());
+      if (!ix.aday.has(k)) {
+        ix.aday.set(k, new Map());
+      }
       ekle(ix.aday.get(k), h.host, a);
     }
   }
@@ -154,28 +180,32 @@ function kopyalariTopla(konu, ix) {
   const adaOf = (host) => ada.get(host) || [];
   const out = [];
   if (konu.tur === 'JVM') {
-    for (const { h, j } of ix.jvm.get(`${konu.ortam}|${L(konu.ad)}`) || [])
-      if ((Number(j.gen) || 0) === konu.gen) out.push(jvmKopyasi(h, j, adaOf(h.host)));
+    for (const { h, j } of ix.jvm.get(`${konu.ortam}|${L(konu.ad)}`) || []) {
+      if ((Number(j.gen) || 0) === konu.gen) {
+        out.push(jvmKopyasi(h, j, adaOf(h.host)));
+      }
+    }
   } else if (konu.tur === 'EAR') {
-    for (const { h, u } of ix.ear.get(`${konu.ortam}|${U(konu.ad)}|${konu.nesil}`) || [])
+    for (const { h, u } of ix.ear.get(`${konu.ortam}|${U(konu.ad)}|${konu.nesil}`) || []) {
       out.push(earKopyasi(h, u, adaOf(h.host), ix.jvmAd));
+    }
   } else {
     for (const [host, liste] of ada) {
       const h = ix.host.get(host);
-      for (const a of liste)
+      for (const a of liste) {
         out.push({
           host,
           kok: a.kok,
           tip: a.tip || '?',
           hedef: a.hedef || null,
           taranma: h?.ear?.taranma || null,
-          kurallar: [a.kural],
+          kurallar: [a.kural]
         });
+      }
     }
   }
   return out.sort(
-    (a, b) =>
-      a.host.localeCompare(b.host) || String(a.kok || '').localeCompare(String(b.kok || '')),
+    (a, b) => a.host.localeCompare(b.host) || String(a.kok || '').localeCompare(String(b.kok || ''))
   );
 }
 
@@ -191,42 +221,63 @@ function zincirNedenleri(konu, kopyalar, kurallar) {
       kurallar.includes('R8') ||
       kurallar.includes('R13');
     for (const k of kopyalar) {
-      if (kapaliIddiasi && k.calisiyor === null) n.push(`${k.host}: çalışma durumu ölçülemedi`);
-      else if (kapaliIddiasi && k.calisiyor) n.push(`${k.host}: eşlenik kopya çalışıyor`);
-      if (!k.taze) n.push(`${k.host}: tarama bayat (${k.taramaTarihi || '?'})`);
+      if (kapaliIddiasi && k.calisiyor === null) {
+        n.push(`${k.host}: çalışma durumu ölçülemedi`);
+      } else if (kapaliIddiasi && k.calisiyor) {
+        n.push(`${k.host}: eşlenik kopya çalışıyor`);
+      }
+      if (!k.taze) {
+        n.push(`${k.host}: tarama bayat (${k.taramaTarihi || '?'})`);
+      }
     }
     // R1 trafik yok iddiasidir: her kopyanin web katmani olculmus ve bos olmali.
     // R13 "yalniz tekrar eden istek" iddiasidir: her kopyanin web katmani olculmus ve ya bos ya da yalniz
     // tekrar eden istek aliyor olmali (R1 ile birlikteyse R1'in nedenleri yeter).
-    if (kurallar.includes('R13') && !kurallar.includes('R1'))
+    if (kurallar.includes('R13') && !kurallar.includes('R1')) {
       for (const k of kopyalar) {
-        if (k.trafik === 'ACTIVE' && !k.tekrar)
+        if (k.trafik === 'ACTIVE' && !k.tekrar) {
           n.push(`${k.host}: web katmanında gerçek trafik var`);
-        else if (k.trafik === 'UNREADABLE' || k.trafik === 'UNVERIFIED')
+        } else if (k.trafik === 'UNREADABLE' || k.trafik === 'UNVERIFIED') {
           n.push(`${k.host}: trafik ölçülemedi`);
-        else if (k.trafik !== 'NO_RECENT_TRAFFIC' && k.trafik !== 'ACTIVE')
+        } else if (k.trafik !== 'NO_RECENT_TRAFFIC' && k.trafik !== 'ACTIVE') {
           n.push(`${k.host}: web katmanı eşlenemedi (${k.esleme})`);
-        if (k.engel) n.push(`${k.host}: retire kanıtı eksik — ${k.engel}`);
+        }
+        if (k.engel) {
+          n.push(`${k.host}: retire kanıtı eksik — ${k.engel}`);
+        }
       }
-    if (kurallar.includes('R1'))
+    }
+    if (kurallar.includes('R1')) {
       for (const k of kopyalar) {
-        if (k.trafik === 'ACTIVE' && k.tekrar)
+        if (k.trafik === 'ACTIVE' && k.tekrar) {
           n.push(`${k.host}: web katmanına yalnız tekrar eden istek geliyor (olası health check)`);
-        else if (k.trafik === 'ACTIVE') n.push(`${k.host}: web katmanında trafik var`);
-        else if (k.trafik === 'UNREADABLE' || k.trafik === 'UNVERIFIED')
+        } else if (k.trafik === 'ACTIVE') {
+          n.push(`${k.host}: web katmanında trafik var`);
+        } else if (k.trafik === 'UNREADABLE' || k.trafik === 'UNVERIFIED') {
           n.push(`${k.host}: trafik ölçülemedi`);
-        else if (k.trafik !== 'NO_RECENT_TRAFFIC')
+        } else if (k.trafik !== 'NO_RECENT_TRAFFIC') {
           n.push(`${k.host}: web katmanı eşlenemedi (${k.esleme})`);
-        if (k.engel) n.push(`${k.host}: retire kanıtı eksik — ${k.engel}`);
+        }
+        if (k.engel) {
+          n.push(`${k.host}: retire kanıtı eksik — ${k.engel}`);
+        }
       }
+    }
   } else if (konu.tur === 'EAR') {
     for (const k of kopyalar) {
       const calisan = k.jvmler.filter((j) => j.calisiyor === true).map((j) => j.ad);
-      if (calisan.length) n.push(`${k.host}: çalışan JVM'e bağlı (${calisan.join(', ')})`);
-      if (kurallar.includes('R3') && k.warSayisi > 0)
+      if (calisan.length) {
+        n.push(`${k.host}: çalışan JVM'e bağlı (${calisan.join(', ')})`);
+      }
+      if (kurallar.includes('R3') && k.warSayisi > 0) {
         n.push(`${k.host}: bu kopyada ${k.warSayisi} WAR var`);
-      if (kurallar.includes('R5') && k.xml === 'VAR') n.push(`${k.host}: bu kopya JVM'e bağlı`);
-      if (k.xml === 'OLCULEMEDI') n.push(`${k.host}: JBoss yapılandırması okunamadı`);
+      }
+      if (kurallar.includes('R5') && k.xml === 'VAR') {
+        n.push(`${k.host}: bu kopya JVM'e bağlı`);
+      }
+      if (k.xml === 'OLCULEMEDI') {
+        n.push(`${k.host}: JBoss yapılandırması okunamadı`);
+      }
     }
   }
   return [...new Set(n)];
@@ -243,7 +294,8 @@ function retirementOf(kopyalar) {
 function kanitImzasi(konu, kopyalar, kurallar) {
   const satir = (k) => {
     if (konu.tur === 'JVM')
-      // tekrar YALNIZ varken eklenir: mevcut manuel kontrollerin imzasi degismez.
+    // tekrar YALNIZ varken eklenir: mevcut manuel kontrollerin imzasi degismez.
+    {
       return [
         k.host,
         k.gen,
@@ -252,9 +304,10 @@ function kanitImzasi(konu, kopyalar, kurallar) {
         k.trafik,
         k.esleme,
         !!k.engel,
-        k.taze,
+        k.taze
       ].concat(k.tekrar ? ['tekrar'] : []);
-    if (konu.tur === 'EAR')
+    }
+    if (konu.tur === 'EAR') {
       return [
         k.host,
         k.kok,
@@ -262,8 +315,9 @@ function kanitImzasi(konu, kopyalar, kurallar) {
         k.warSayisi,
         k.xml,
         k.xmlNeden,
-        k.jvmler.map((j) => [j.ad, j.calisiyor]),
+        k.jvmler.map((j) => [j.ad, j.calisiyor])
       ];
+    }
     return [k.host, k.kok, k.tip, k.hedef];
   };
   return iz({ anahtar: konu.anahtar, kurallar, kopyalar: kopyalar.map(satir) });
@@ -285,7 +339,7 @@ function etiketle({ hosts, kurallar = {}, kontroller = new Map() }) {
   for (const h of hostlar) {
     for (const a of adaylarOf(h)) {
       const anahtar = anahtarOf(a, h.env);
-      if (!konular.has(anahtar))
+      if (!konular.has(anahtar)) {
         konular.set(anahtar, {
           anahtar,
           tur: a.tur,
@@ -294,8 +348,9 @@ function etiketle({ hosts, kurallar = {}, kontroller = new Map() }) {
           gen: a.tur === 'JVM' ? Number(a.gen) || 0 : null,
           nesil: a.tur === 'EAR' ? nesilOfKok(a.kok) : null,
           kok: a.tur === 'GIRDI' ? a.kok : null,
-          kurallar: new Set(),
+          kurallar: new Set()
         });
+      }
       konular.get(anahtar).kurallar.add(a.kural);
     }
   }
@@ -308,16 +363,25 @@ function etiketle({ hosts, kurallar = {}, kontroller = new Map() }) {
     const seviye = ham === 'KESIN' && nedenler.length ? 'SUPHELI' : ham;
     // Diger nesildeki kopya (JVM): tasinma isareti, etiketi dusurmez.
     const notlar = [];
-    if (konu.tur === 'JVM')
-      for (const { h, j } of ix.jvm.get(`${konu.ortam}|${L(konu.ad)}`) || [])
-        if ((Number(j.gen) || 0) !== konu.gen && j.running && j.runningKnown !== false)
+    if (konu.tur === 'JVM') {
+      for (const { h, j } of ix.jvm.get(`${konu.ortam}|${L(konu.ad)}`) || []) {
+        if ((Number(j.gen) || 0) !== konu.gen && j.running && j.runningKnown !== false) {
           notlar.push(`${h.host}: JBoss ${j.gen} kopyası çalışıyor — uygulama taşınmış olabilir`);
+        }
+      }
+    }
     const imza = kanitImzasi(konu, kopyalar, kl);
     const kayit = kontroller ? kontroller.get(konu.anahtar) || null : null;
     const durum = (() => {
-      if (!kontroller) return 'BILINMIYOR';
-      if (!kayit) return 'BEKLIYOR';
-      if (kayit.imza !== imza) return 'VERI_DEGISTI';
+      if (!kontroller) {
+        return 'BILINMIYOR';
+      }
+      if (!kayit) {
+        return 'BEKLIYOR';
+      }
+      if (kayit.imza !== imza) {
+        return 'VERI_DEGISTI';
+      }
       return kayit.sonuc;
     })();
     etiketler.push({
@@ -344,7 +408,7 @@ function etiketle({ hosts, kurallar = {}, kontroller = new Map() }) {
       // FAZ 0 (2026-11-11, docs/RETIREMENT-MOTOR-BIRLESTIRME.md): kontrol KESIN iken verilmis olmali.
       // SUPHELI iken "dogrulandi" denmis etiket, kural sonradan KESIN'e cekilince kapiyi ACAMAZ
       // (imza seviyeyi icermiyor; kayit.seviye kontrol anindaki seviyedir). Eski satirda seviye yok -> kapali.
-      retirementHazir: seviye === 'KESIN' && durum === 'DOGRULANDI' && kayit?.seviye === 'KESIN',
+      retirementHazir: seviye === 'KESIN' && durum === 'DOGRULANDI' && kayit?.seviye === 'KESIN'
     });
   }
   etiketler.sort(
@@ -352,7 +416,7 @@ function etiketle({ hosts, kurallar = {}, kontroller = new Map() }) {
       SIRA[b.seviye] - SIRA[a.seviye] ||
       a.ortam.localeCompare(b.ortam) ||
       a.tur.localeCompare(b.tur) ||
-      U(a.ad).localeCompare(U(b.ad)),
+      U(a.ad).localeCompare(U(b.ad))
   );
   const say = (f) => etiketler.filter((e) => f(e)).length;
   return {
@@ -365,8 +429,8 @@ function etiketle({ hosts, kurallar = {}, kontroller = new Map() }) {
       bekliyor: say((e) => e.durum === 'BEKLIYOR' || e.durum === 'VERI_DEGISTI'),
       dogrulandi: say((e) => e.durum === 'DOGRULANDI'),
       yanlisAlarm: say((e) => e.durum === 'YANLIS_ALARM'),
-      retirementHazir: say((e) => e.retirementHazir),
-    },
+      retirementHazir: say((e) => e.retirementHazir)
+    }
   };
 }
 

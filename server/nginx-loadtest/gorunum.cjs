@@ -47,8 +47,8 @@ const KIP_KALIPLARI = Object.freeze([
   { kod: 'kip_sikistirma_az', re: /^kip_sikistirma_az\(istenen=(br|gzip),%([0-9]+\.[0-9])\)$/ },
   {
     kod: 'kip_sikistirma_beklenmeyen',
-    re: /^kip_sikistirma_beklenmeyen\(istenen=identity,%([0-9]+\.[0-9])\)$/,
-  },
+    re: /^kip_sikistirma_beklenmeyen\(istenen=identity,%([0-9]+\.[0-9])\)$/
+  }
 ]);
 /** Tek ondaliga asagi, '.' ile (19.96 -> '19.9'). */
 const ondalikAsagi = (x) => (Math.floor(x * 10 + 1e-9) / 10).toFixed(1);
@@ -56,16 +56,22 @@ const tamSayiVeyaNull = (x) => (typeof x === 'number' && Number.isInteger(x) && 
 const turVeyaNull = (x) => (typeof x === 'string' && TUR_RE.test(x) ? x : null);
 
 function reloadAni(x) {
-  if (!x || typeof x !== 'object') return null;
+  if (!x || typeof x !== 'object') {
+    return null;
+  }
   const t = sonlu(x.t);
   const tSon = sonlu(x.t_son);
-  if (t === null || tSon === null || !FAZLAR.has(x.faz)) return null;
+  if (t === null || tSon === null || !FAZLAR.has(x.faz)) {
+    return null;
+  }
   return { t, tOnce: sonlu(x.t_once), tSon, tur: turVeyaNull(x.tur), faz: x.faz };
 }
 
 function reloadOlayi(x) {
   const a = reloadAni(x);
-  if (!a) return null;
+  if (!a) {
+    return null;
+  }
   return {
     ...a,
     kesit: typeof x.kesit === 'string' ? x.kesit.slice(0, 120) : '',
@@ -74,13 +80,15 @@ function reloadOlayi(x) {
     kapananEnCok: sonlu(x.kapanan_en_cok) ?? 0,
     etkilenenTurlar: Array.isArray(x.etkilenen_turlar)
       ? x.etkilenen_turlar.map(turVeyaNull).filter(Boolean)
-      : [],
+      : []
   };
 }
 
 /** ham.bellek -> camelCase (sayi degilse null); hic alan yoksa null (eski kosu). */
 function bellekGorunumu(b) {
-  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  if (!b || typeof b !== 'object' || Array.isArray(b)) {
+    return null;
+  }
   const o = {
     nginxRssOrtMb: sonlu(b.nginx_rss_ort_mb),
     nginxRssMaxMb: sonlu(b.nginx_rss_max_mb),
@@ -88,14 +96,16 @@ function bellekGorunumu(b) {
     hedefBosMinYuzde: sonlu(b.hedef_bos_min_yuzde),
     yukBellekYuzde: sonlu(b.yuk_bellek_yuzde),
     yukBosMinYuzde: sonlu(b.yuk_bos_min_yuzde),
-    aracRssMaxMb: sonlu(b.arac_rss_max_mb),
+    aracRssMaxMb: sonlu(b.arac_rss_max_mb)
   };
   return Object.values(o).some((v) => v !== null) ? o : null;
 }
 
 /** 2026-11-03: ham.ag NIC tarafi -> camelCase; olcum yoksa null. */
 function nicGorunumu(n) {
-  if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
+  if (!n || typeof n !== 'object' || Array.isArray(n)) {
+    return null;
+  }
   const o = {
     rxOrtBps: sonlu(n.rx_ort_bps),
     txOrtBps: sonlu(n.tx_ort_bps),
@@ -104,19 +114,21 @@ function nicGorunumu(n) {
     hizMbps: sonlu(n.hiz_mbps),
     kullanimMaxYuzde: sonlu(n.kullanim_max_yuzde),
     arayuz: typeof n.arayuz === 'string' ? n.arayuz.slice(0, 32) : null,
-    secim: typeof n.secim === 'string' ? n.secim.slice(0, 80) : null,
+    secim: typeof n.secim === 'string' ? n.secim.slice(0, 80) : null
   };
   return o.rxOrtBps !== null || o.txOrtBps !== null ? o : null;
 }
 
 /** 2026-11-03: ham.ag -> { testAlinanBps, testGonderilenBps, hedef, yuk }; hic olcum yoksa null (eski kosu). */
 function agGorunumu(a) {
-  if (!a || typeof a !== 'object' || Array.isArray(a)) return null;
+  if (!a || typeof a !== 'object' || Array.isArray(a)) {
+    return null;
+  }
   const o = {
     testAlinanBps: sonlu(a.test_alinan_bps),
     testGonderilenBps: sonlu(a.test_gonderilen_bps),
     hedef: nicGorunumu(a.hedef),
-    yuk: nicGorunumu(a.yuk),
+    yuk: nicGorunumu(a.yuk)
   };
   return o.testAlinanBps !== null || o.testGonderilenBps !== null || o.hedef || o.yuk ? o : null;
 }
@@ -135,19 +147,21 @@ const BELLEK_NEDEN_ESIKLERI = Object.freeze({
   SIZINTI_MB: 10,
   SIZINTI_ORAN: 0.1,
   KALICI_ORAN: 0.9,
-  BAGLANTI_ORAN: 1.5,
+  BAGLANTI_ORAN: 1.5
 });
 const E = BELLEK_NEDEN_ESIKLERI;
 
 function noktaGorunumu(x) {
-  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  if (!x || typeof x !== 'object' || Array.isArray(x)) {
+    return null;
+  }
   return {
     t: sonlu(x.t),
     anonMb: sonlu(x.anon_mb),
     shmemMb: sonlu(x.shmem_mb),
     fileMb: sonlu(x.file_mb),
     pssMb: sonlu(x.pss_mb),
-    baglanti: sonlu(x.baglanti),
+    baglanti: sonlu(x.baglanti)
   };
 }
 /** 2026-11-04: nokta ile son arasinda worker kumesi degisti mi (analiz *_isci_degisti; true / false / olculmedi null). */
@@ -167,38 +181,58 @@ const fark = (a, b) =>
  */
 function bellekNedenleri(d) {
   const n = [];
-  if (!d) return n;
-  if ((d.kapananMax ?? 0) > 0) n.push('reload');
+  if (!d) {
+    return n;
+  }
+  if ((d.kapananMax ?? 0) > 0) {
+    n.push('reload');
+  }
   const { taban, son } = d;
-  if (!taban || !son) return n;
+  if (!taban || !son) {
+    return n;
+  }
   if (d.tabanIsciDegisti === true) {
     n.push('isci_degisti');
     return n;
   }
   const dinlenme = d.dinlenmeIsciDegisti === true ? null : d.dinlenme;
-  if (d.dinlenme && d.dinlenmeIsciDegisti === true) n.push('isci_degisti');
+  if (d.dinlenme && d.dinlenmeIsciDegisti === true) {
+    n.push('isci_degisti');
+  }
   const anon = fark(son.anonMb, taban.anonMb);
   if (anon !== null && anon >= E.ANON_MB) {
     const inis = dinlenme ? fark(son.anonMb, dinlenme.anonMb) : null;
     const bag = d.baglantiOrt === null || taban.baglanti === null || d.baglantiOrt > taban.baglanti;
-    if (inis !== null && inis >= E.INIS_ORAN * anon && bag) n.push('tampon');
-    else if (inis !== null) n.push('anon_kalici');
-    else n.push('anon_artti_dinlenme_yok');
+    if (inis !== null && inis >= E.INIS_ORAN * anon && bag) {
+      n.push('tampon');
+    } else if (inis !== null) {
+      n.push('anon_kalici');
+    } else {
+      n.push('anon_artti_dinlenme_yok');
+    }
   }
   const sh = fark(son.shmemMb, taban.shmemMb);
   if (sh !== null && sh >= E.SHMEM_MB) {
     const inis = dinlenme ? fark(son.shmemMb, dinlenme.shmemMb) : null;
-    if (inis === null || inis < E.SHMEM_INIS_MB) n.push('paylasilan');
+    if (inis === null || inis < E.SHMEM_INIS_MB) {
+      n.push('paylasilan');
+    }
   }
   const fi = fark(son.fileMb, taban.fileMb);
-  if (fi !== null && fi >= E.FILE_MB) n.push('dosya');
-  if (!n.length && anon !== null && anon < E.ANON_MB) n.push('artis_yok');
+  if (fi !== null && fi >= E.FILE_MB) {
+    n.push('dosya');
+  }
+  if (!n.length && anon !== null && anon < E.ANON_MB) {
+    n.push('artis_yok');
+  }
   return n;
 }
 
 /** 2026-11-03: ham.bellek_detay -> camelCase + nedenler; eski kosu null. */
 function bellekDetayGorunumu(b) {
-  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  if (!b || typeof b !== 'object' || Array.isArray(b)) {
+    return null;
+  }
   const d = {
     t0: sonlu(b.t0),
     anonOrtMb: sonlu(b.anon_ort_mb),
@@ -212,9 +246,11 @@ function bellekDetayGorunumu(b) {
     dinlenme: noktaGorunumu(b.dinlenme),
     dinlenmeSn: sonlu(b.dinlenme_sn),
     tabanIsciDegisti: evetHayir(b.taban_isci_degisti),
-    dinlenmeIsciDegisti: evetHayir(b.dinlenme_isci_degisti),
+    dinlenmeIsciDegisti: evetHayir(b.dinlenme_isci_degisti)
   };
-  if (!d.son) return null;
+  if (!d.son) {
+    return null;
+  }
   return { ...d, nedenler: bellekNedenleri(d) };
 }
 
@@ -229,7 +265,7 @@ function bellekDetayGorunumu(b) {
 function bellekSizinti(adimlar, kosuUyarilari) {
   const rss =
     (Array.isArray(kosuUyarilari) ? kosuUyarilari : []).find(
-      (u) => typeof u === 'string' && u.startsWith('nginx_bellek_artisi('),
+      (u) => typeof u === 'string' && u.startsWith('nginx_bellek_artisi(')
     ) || null;
   const d = adimlar
     .map((a) => a.bellekDetay)
@@ -238,7 +274,7 @@ function bellekSizinti(adimlar, kosuUyarilari) {
   const anonVar = d.length > 0;
   let anon = false;
   const din = d.filter(
-    (x) => x.dinlenme && x.dinlenme.anonMb !== null && x.dinlenmeIsciDegisti !== true,
+    (x) => x.dinlenme && x.dinlenme.anonMb !== null && x.dinlenmeIsciDegisti !== true
   );
   const tumu = anonVar && din.length === d.length;
   const bag = din.map((x) => x.baglantiOrt).filter((x) => x !== null && x > 0);
@@ -252,30 +288,45 @@ function bellekSizinti(adimlar, kosuUyarilari) {
     const kalici = din.every((x) => x.dinlenme.anonMb >= E.KALICI_ORAN * x.son.anonMb);
     anon = artan && kalici && sabit && toplam >= E.SIZINTI_MB && toplam >= E.SIZINTI_ORAN * ilk;
   }
-  if (anon) return { durum: 'olasi_sizinti', kaynak: 'anon', rssUyarisi: rss };
-  if (rss && !anonVar) return { durum: 'olasi_sizinti', kaynak: 'rss', rssUyarisi: rss };
-  if (!rss) return null;
+  if (anon) {
+    return { durum: 'olasi_sizinti', kaynak: 'anon', rssUyarisi: rss };
+  }
+  if (rss && !anonVar) {
+    return { durum: 'olasi_sizinti', kaynak: 'rss', rssUyarisi: rss };
+  }
+  if (!rss) {
+    return null;
+  }
   let neden = null;
-  if (!tumu) neden = 'dinlenme_yok';
-  else if (t0 === null) neden = 'taban_yok';
-  else if (!din.every((x) => x.dinlenme.anonMb <= t0 + E.ANON_MB))
+  if (!tumu) {
+    neden = 'dinlenme_yok';
+  } else if (t0 === null) {
+    neden = 'taban_yok';
+  } else if (!din.every((x) => x.dinlenme.anonMb <= t0 + E.ANON_MB)) {
     neden = sabit ? 'anon_inmedi' : 'baglanti_degisti';
-  if (neden) return { durum: 'belirsiz', kaynak: 'anon', rssUyarisi: rss, neden };
+  }
+  if (neden) {
+    return { durum: 'belirsiz', kaynak: 'anon', rssUyarisi: rss, neden };
+  }
   return { durum: 'rss_artisi_anon_degil', kaynak: 'anon', rssUyarisi: rss };
 }
 
 /** 2026-11-03: ozet.ag_bosta -> camelCase; yoksa null. */
 function agBostaGorunumu(x) {
-  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  if (!x || typeof x !== 'object' || Array.isArray(x)) {
+    return null;
+  }
   const taraf = (t) => {
-    if (!t || typeof t !== 'object') return null;
+    if (!t || typeof t !== 'object') {
+      return null;
+    }
     const o = {
       rxBps: sonlu(t.rx_bps),
       txBps: sonlu(t.tx_bps),
       sn: sonlu(t.sn),
       hizMbps: sonlu(t.hiz_mbps),
       arayuz: typeof t.arayuz === 'string' ? t.arayuz.slice(0, 32) : null,
-      secim: typeof t.secim === 'string' ? t.secim.slice(0, 80) : null,
+      secim: typeof t.secim === 'string' ? t.secim.slice(0, 80) : null
     };
     return o.rxBps !== null || o.txBps !== null ? o : null;
   };
@@ -299,7 +350,7 @@ function kipDogrulama(a, { motor = 'k6', hedefTuru = 'sunucu', protokol = 'h1' }
     istenen: protokol === 'h2' ? 'h2' : 'h1',
     olculen: null,
     uyumsuz: null,
-    durum: 'olculmedi',
+    durum: 'olculmedi'
   };
   if (motor !== 'wrk') {
     if (ham.protokol === 'h1' || ham.protokol === 'h2') {
@@ -311,10 +362,11 @@ function kipDogrulama(a, { motor = 'k6', hedefTuru = 'sunucu', protokol = 'h1' }
     if (p.olculen !== null) {
       const tamam = p.olculen === p.istenen && !(p.uyumsuz > 0);
       p.durum = tamam ? 'tamam' : 'uyari';
-      if (!tamam)
+      if (!tamam) {
         uyarilar.push(
-          `kip_protokol(istenen=${p.istenen},olculen=${p.olculen},uyumsuz=${Math.trunc(p.uyumsuz || 0)})`,
+          `kip_protokol(istenen=${p.istenen},olculen=${p.olculen},uyumsuz=${Math.trunc(p.uyumsuz || 0)})`
         );
+      }
     }
   }
   const kip = a && (a.kip === 'yeni' || a.kip === 'ka') ? a.kip : null;
@@ -326,14 +378,18 @@ function kipDogrulama(a, { motor = 'k6', hedefTuru = 'sunucu', protokol = 'h1' }
     b.istekBaglanti = yuzde > 0 ? 100 / yuzde : null;
     if (kip === 'yeni') {
       const mevcut = (Array.isArray(ham.uyarilar) ? ham.uyarilar : []).find(
-        (u) => typeof u === 'string' && u.startsWith(YENI_UYARI_ONEKI),
+        (u) => typeof u === 'string' && u.startsWith(YENI_UYARI_ONEKI)
       );
       const fazla = !!mevcut || yeniden > YENI_YENIDEN_ESIK;
-      if (fazla) uyarilar.push(mevcut || `${YENI_UYARI_ONEKI}${Math.round(yeniden)}`);
+      if (fazla) {
+        uyarilar.push(mevcut || `${YENI_UYARI_ONEKI}${Math.round(yeniden)}`);
+      }
       b.durum = fazla ? 'uyari' : 'tamam';
     } else {
       const fazla = yuzde > KIP_KA_YENI_ESIK;
-      if (fazla) uyarilar.push(`kip_ka_yeni_baglanti_%${Math.round(yuzde)}`);
+      if (fazla) {
+        uyarilar.push(`kip_ka_yeni_baglanti_%${Math.round(yuzde)}`);
+      }
       b.durum = fazla ? 'uyari' : 'tamam';
     }
   }
@@ -345,7 +401,7 @@ function kipDogrulama(a, { motor = 'k6', hedefTuru = 'sunucu', protokol = 'h1' }
     yok1kbAlti: null,
     kucukYuzde: null,
     istenenYuzde: null,
-    durum: 'olculmedi',
+    durum: 'olculmedi'
   };
   const kod =
     ham.kodlama && typeof ham.kodlama === 'object' && !Array.isArray(ham.kodlama)
@@ -366,14 +422,14 @@ function kipDogrulama(a, { motor = 'k6', hedefTuru = 'sunucu', protokol = 'h1' }
         dagilim,
         yok1kbAlti: kucuk,
         kucukYuzde: (100 * kucuk) / n,
-        durum: 'tamam',
+        durum: 'tamam'
       });
       if (istenen === 'yok') {
         const sik = dagilim.br + dagilim.gzip + dagilim.deflate + dagilim.zstd;
         k.istenenYuzde = (100 * dagilim.yok) / n;
         if (sik > 0) {
           uyarilar.push(
-            `kip_sikistirma_beklenmeyen(istenen=identity,%${ondalikAsagi((100 * sik) / n)})`,
+            `kip_sikistirma_beklenmeyen(istenen=identity,%${ondalikAsagi((100 * sik) / n)})`
           );
           k.durum = 'uyari';
         }
@@ -389,8 +445,12 @@ function kipDogrulama(a, { motor = 'k6', hedefTuru = 'sunucu', protokol = 'h1' }
   }
   const durumlar = [p.durum, b.durum, k.durum];
   const durum = (() => {
-    if (durumlar.includes('uyari')) return 'uyari';
-    if (durumlar.includes('tamam')) return 'tamam';
+    if (durumlar.includes('uyari')) {
+      return 'uyari';
+    }
+    if (durumlar.includes('tamam')) {
+      return 'tamam';
+    }
     return 'olculmedi';
   })();
   return { protokol: p, baglanti: b, sikistirma: k, uyarilar, durum };
@@ -403,8 +463,12 @@ function adimGorunumu(a, secenek = {}) {
   const cpu = sonlu(a.cpuMsIstek);
   const kap = sonlu(a.kapasiteRps);
   let kod = ham && CPU_KODLARI.has(ham.cpu_olculemedi) ? ham.cpu_olculemedi : null;
-  if (!kod && (cpu !== null || kap !== null) && nedenler.includes(RELOAD_NEDENI)) kod = 'reload';
-  if (!kod && ((cpu !== null && cpu <= 0) || (kap !== null && kap <= 0))) kod = 'negatif_deger';
+  if (!kod && (cpu !== null || kap !== null) && nedenler.includes(RELOAD_NEDENI)) {
+    kod = 'reload';
+  }
+  if (!kod && ((cpu !== null && cpu <= 0) || (kap !== null && kap <= 0))) {
+    kod = 'negatif_deger';
+  }
   const reloadlar =
     ham && Array.isArray(ham.reloadlar) ? ham.reloadlar.map(reloadAni).filter(Boolean) : [];
   return {
@@ -422,7 +486,7 @@ function adimGorunumu(a, secenek = {}) {
     kipDogrulama: kipDogrulama(a, secenek),
     // 2026-11-03 (bilgi): bant genisligi ve bellek ayrisimi (eski kosu null).
     ag: agGorunumu(ham?.ag),
-    bellekDetay: bellekDetayGorunumu(ham?.bellek_detay),
+    bellekDetay: bellekDetayGorunumu(ham?.bellek_detay)
   };
 }
 
@@ -430,7 +494,9 @@ function topla(adimlar, alan) {
   let t = null;
   for (const a of adimlar) {
     const v = sonlu(a[alan]);
-    if (v !== null) t = (t ?? 0) + v;
+    if (v !== null) {
+      t = (t ?? 0) + v;
+    }
   }
   return t;
 }
@@ -446,21 +512,30 @@ function sonucOzeti(adimlar, analizOzeti, kosuUyarilari = []) {
   const p95li = (xs) => xs.filter((a) => sonlu(a.p95) !== null);
   let kapsam = null;
   let aday = p95li(gecerli.filter((a) => !yukDoyduMu(a)));
-  if (aday.length) kapsam = 'gecerli';
-  else {
+  if (aday.length) {
+    kapsam = 'gecerli';
+  } else {
     aday = p95li(liste);
-    if (aday.length) kapsam = 'tum';
+    if (aday.length) {
+      kapsam = 'tum';
+    }
   }
   let iyi = null;
   let kotu = null;
   for (const a of aday) {
-    if (!iyi || a.p95 < iyi.deger) iyi = { deger: a.p95, tur: a.tur };
-    if (!kotu || a.p95 > kotu.deger) kotu = { deger: a.p95, tur: a.tur };
+    if (!iyi || a.p95 < iyi.deger) {
+      iyi = { deger: a.p95, tur: a.tur };
+    }
+    if (!kotu || a.p95 > kotu.deger) {
+      kotu = { deger: a.p95, tur: a.tur };
+    }
   }
   let enHata = null;
   for (const a of liste) {
     const v = sonlu(a.hataOrani);
-    if (v !== null && (enHata === null || v > enHata)) enHata = v;
+    if (v !== null && (enHata === null || v > enHata)) {
+      enHata = v;
+    }
   }
   const t429 = topla(liste, 'n429');
   const t5xx = topla(liste, 'n5xx');
@@ -489,7 +564,7 @@ function sonucOzeti(adimlar, analizOzeti, kosuUyarilari = []) {
     reloadlar: reloadlar.slice(0, MAX_RELOAD),
     // 2026-11-03 (bilgi): bosta NIC tabani ve olasi bellek sizintisi (eski kosu null).
     agBosta: agBostaGorunumu(oz?.ag_bosta),
-    bellekSizinti: bellekSizinti(liste, kosuUyarilari),
+    bellekSizinti: bellekSizinti(liste, kosuUyarilari)
   };
 }
 
@@ -507,7 +582,9 @@ const GERI_ALMA_SONUCU_YOK =
  */
 function sunucuAyari(p, sonucOzet, analizOzeti, satir = {}) {
   const sa = p && typeof p === 'object' ? p.sunucuAyar : null;
-  if (!sa || typeof sa !== 'object') return null;
+  if (!sa || typeof sa !== 'object') {
+    return null;
+  }
   const nesne = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
   const k = nesne(nesne(analizOzeti) && analizOzeti.sunucu_ayar);
   const st = nesne(nesne(sonucOzet) && sonucOzet.sunucu_ayar);
@@ -517,18 +594,20 @@ function sunucuAyari(p, sonucOzet, analizOzeti, satir = {}) {
   const dgr = nesne(nesne(sonucOzet) && sonucOzet.durdur_geri_alma);
   const durdurIs = satir.durdurIs == null ? null : Number(satir.durdurIs);
   let geriAlma = (() => {
-    if (ga) return { durum: GERI_ALMA_DURUMLARI.has(ga) ? ga : 'hata', metin };
+    if (ga) {
+      return { durum: GERI_ALMA_DURUMLARI.has(ga) ? ga : 'hata', metin };
+    }
     return null;
   })();
   if (dgr && (durdurIs === null || Number(dgr.is) === durdurIs)) {
     geriAlma = {
       durum: GERI_ALMA_DURUMLARI.has(dgr.durum) ? dgr.durum : 'hata',
-      metin: typeof dgr.metin === 'string' ? dgr.metin.slice(0, 500) : null,
+      metin: typeof dgr.metin === 'string' ? dgr.metin.slice(0, 500) : null
     };
   } else if (satir.terminal && durdurIs !== null && (!geriAlma || geriAlma.durum === 'hata')) {
     geriAlma = {
       durum: 'bekliyor',
-      metin: `Geri alma durdurma işinde (AWX #${durdurIs}); sonucu bekleniyor.`,
+      metin: `Geri alma durdurma işinde (AWX #${durdurIs}); sonucu bekleniyor.`
     };
   } else if (satir.terminal && satir.isVar && !geriAlma) {
     geriAlma = { durum: 'hata', metin: GERI_ALMA_SONUCU_YOK };
@@ -542,19 +621,20 @@ function sunucuAyari(p, sonucOzet, analizOzeti, satir = {}) {
     static: sa.static === true,
     dizin: typeof sa.dizin === 'string' ? sa.dizin : null,
     kanit: (() => {
-      if (k)
+      if (k) {
         return {
           durum: k.durum === 'uyumlu' ? 'uyumlu' : 'kanitsiz',
           sapmalar: Array.isArray(k.sapmalar) ? k.sapmalar.map(String).slice(0, 10) : [],
           gzUretilen: sonlu(k.gz_uretilen),
           brUretilen: sonlu(k.br_uretilen),
           atlanan: sonlu(k.atlanan),
-          uyarilar: Array.isArray(k.uyarilar) ? k.uyarilar.map(String).slice(0, 20) : [],
+          uyarilar: Array.isArray(k.uyarilar) ? k.uyarilar.map(String).slice(0, 20) : []
         };
+      }
       return null;
     })(),
     geriAlma,
-    uyarilar,
+    uyarilar
   };
 }
 
@@ -570,5 +650,5 @@ module.exports = {
   bellekSizinti,
   BELLEK_NEDEN_ESIKLERI,
   RELOAD_NEDENI,
-  KIP_KALIPLARI,
+  KIP_KALIPLARI
 };

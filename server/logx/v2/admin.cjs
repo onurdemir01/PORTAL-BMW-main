@@ -20,8 +20,9 @@ async function insertOrConflict(runQuery, dupMsg) {
   try {
     return await runQuery();
   } catch (err) {
-    if (isUniqueViolation(err))
+    if (isUniqueViolation(err)) {
       throw Object.assign(new Error(dupMsg), { status: 409, code: 'conflict' });
+    }
     throw err;
   }
 }
@@ -35,7 +36,7 @@ async function listClusterIndex() {
     `SELECT id, env, tenant, cluster_name, display, default_namespace, terminal_host,
             api_url, vault_credential_key, ocp_username, is_active, source,
             last_synced_at, sync_status
-     FROM ocp_cluster_index ORDER BY env, tenant, cluster_name`,
+     FROM ocp_cluster_index ORDER BY env, tenant, cluster_name`
   );
   return rows.map(normalizeBit);
 }
@@ -43,7 +44,7 @@ async function listClusterIndex() {
 // Yalnizca aktif satirlardan, sihirbaz icin { env: { tenant: [cluster,...] } } agaci uretir.
 async function getClusterTree() {
   const { rows } = await db.query(
-    `SELECT env, tenant, cluster_name FROM ocp_cluster_index WHERE is_active = 1 ORDER BY env, tenant, cluster_name`,
+    `SELECT env, tenant, cluster_name FROM ocp_cluster_index WHERE is_active = 1 ORDER BY env, tenant, cluster_name`
   );
   const tree = {};
   for (const row of rows) {
@@ -65,11 +66,17 @@ function normalizeTerminalHost(value) {
 // enjeksiyonu ve yanlis hedef riski demektir. Gecersizse NULL (eski inventory yoluna duser).
 function normalizeApiUrl(value) {
   const s = String(value ?? '').trim();
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   try {
     const u = new URL(s);
-    if (u.protocol !== 'https:') return null;
-    if (/[\s"'`$;&|<>\\]/.test(s)) return null;
+    if (u.protocol !== 'https:') {
+      return null;
+    }
+    if (/[\s"'`$;&|<>\\]/.test(s)) {
+      return null;
+    }
     return s;
   } catch {
     return null;
@@ -88,7 +95,9 @@ function normalizeVaultKey(value) {
 // calisma aninda genel varsayilan (Admin > OCP Calistirma Ayarlari) devreye girer.
 function normalizeOcpUsername(value) {
   const s = String(value ?? '').trim();
-  if (!s || s.length > 128) return null;
+  if (!s || s.length > 128) {
+    return null;
+  }
   return /^[A-Za-z0-9][A-Za-z0-9._\-@]*$/.test(s) ? s : null;
 }
 
@@ -112,10 +121,10 @@ async function createClusterIndexRow(data) {
           normalizeApiUrl(data.api_url),
           normalizeVaultKey(data.vault_credential_key),
           normalizeOcpUsername(data.ocp_username),
-          is_active !== false ? 1 : 0,
-        ],
+          is_active !== false ? 1 : 0
+        ]
       ),
-    `Bu kayıt zaten var: ${env}/${tenant}/${cluster_name}.`,
+    `Bu kayıt zaten var: ${env}/${tenant}/${cluster_name}.`
   );
   return normalizeBit(rows[0]);
 }
@@ -137,8 +146,8 @@ async function updateClusterIndexRow(id, data) {
       normalizeVaultKey(data.vault_credential_key),
       normalizeOcpUsername(data.ocp_username),
       is_active !== false ? 1 : 0,
-      id,
-    ],
+      id
+    ]
   );
   return rows[0] ? normalizeBit(rows[0]) : null;
 }
@@ -154,7 +163,7 @@ async function deleteClusterIndexRow(id) {
 async function clusterExists(env, tenant, clusterName) {
   const { rows } = await db.query(
     `SELECT 1 FROM ocp_cluster_index WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND is_active=1`,
-    [env, tenant, clusterName],
+    [env, tenant, clusterName]
   );
   return rows.length > 0;
 }
@@ -166,7 +175,7 @@ async function clusterExists(env, tenant, clusterName) {
 async function listVaultKeys() {
   const { rows } = await db.query(
     `SELECT id, key_name, default_username, description, is_active
-     FROM ocp_vault_key_catalog ORDER BY key_name`,
+     FROM ocp_vault_key_catalog ORDER BY key_name`
   );
   return rows.map(normalizeBit);
 }
@@ -174,7 +183,7 @@ async function listVaultKeys() {
 // Yalnizca aktif anahtar ADLARI (sihirbaz/oneri listesi icin).
 async function listActiveVaultKeyNames() {
   const { rows } = await db.query(
-    `SELECT key_name FROM ocp_vault_key_catalog WHERE is_active = 1 ORDER BY key_name`,
+    `SELECT key_name FROM ocp_vault_key_catalog WHERE is_active = 1 ORDER BY key_name`
   );
   return rows.map((r) => r.key_name);
 }
@@ -189,9 +198,9 @@ function assertVaultKeyName(value) {
     throw Object.assign(
       new Error(
         'Geçersiz vault anahtarı adı. Ansible değişken adı kurallarına uymalı: ' +
-          'harf veya alt çizgi ile başlar, yalnızca harf/rakam/alt çizgi içerir (ör. svcac_gar).',
+          'harf veya alt çizgi ile başlar, yalnızca harf/rakam/alt çizgi içerir (ör. svcac_gar).'
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
   return s;
@@ -210,10 +219,10 @@ async function createVaultKey(data) {
           String(data.description ?? '')
             .trim()
             .slice(0, 400) || null,
-          data.is_active !== false ? 1 : 0,
-        ],
+          data.is_active !== false ? 1 : 0
+        ]
       ),
-    `Bu vault anahtarı zaten tanımlı: ${keyName}.`,
+    `Bu vault anahtarı zaten tanımlı: ${keyName}.`
   );
   return normalizeBit(rows[0]);
 }
@@ -233,10 +242,10 @@ async function updateVaultKey(id, data) {
             .trim()
             .slice(0, 400) || null,
           data.is_active !== false ? 1 : 0,
-          Number(id),
-        ],
+          Number(id)
+        ]
       ),
-    `Bu vault anahtarı zaten tanımlı: ${keyName}.`,
+    `Bu vault anahtarı zaten tanımlı: ${keyName}.`
   );
   return rows[0] ? normalizeBit(rows[0]) : null;
 }
@@ -245,25 +254,27 @@ async function updateVaultKey(id, data) {
 // cluster'lari calisma aninda "parola cozulemedi" hatasina dusururdu.
 async function deleteVaultKey(id) {
   const { rows } = await db.query(`SELECT key_name FROM ocp_vault_key_catalog WHERE id = $1`, [
-    Number(id),
+    Number(id)
   ]);
-  if (!rows.length) return false;
+  if (!rows.length) {
+    return false;
+  }
   const keyName = rows[0].key_name;
 
   const { rows: users } = await db.query(
     `SELECT TOP 5 env, tenant, cluster_name FROM ocp_cluster_index WHERE vault_credential_key = $1`,
-    [keyName],
+    [keyName]
   );
   if (users.length) {
     const list = users.map((r) => `${r.tenant}/${r.env}/${r.cluster_name}`).join(', ');
     throw Object.assign(
       new Error(`Bu anahtar kullanımda, silinemez: ${list}${users.length === 5 ? ' …' : ''}`),
-      { status: 409, code: 'conflict' },
+      { status: 409, code: 'conflict' }
     );
   }
 
   const { rowCount } = await db.query(`DELETE FROM ocp_vault_key_catalog WHERE id = $1`, [
-    Number(id),
+    Number(id)
   ]);
   return rowCount > 0;
 }
@@ -278,7 +289,7 @@ async function listTerminalHostMap() {
 async function getTerminalHost(tenant, env) {
   const { rows } = await db.query(
     `SELECT terminal_host FROM ocp_terminal_host_map WHERE tenant=$1 AND env=$2 AND is_active=1`,
-    [tenant, env],
+    [tenant, env]
   );
   return rows[0]?.terminal_host || null;
 }
@@ -295,16 +306,18 @@ async function getTerminalHost(tenant, env) {
 // playbook eski inventory yoluna duser (asamali gecis).
 async function resolveClusterMeta(env, tenant, clusterNames) {
   const names = [
-    ...new Set((clusterNames || []).map((n) => String(n || '').trim()).filter(Boolean)),
+    ...new Set((clusterNames || []).map((n) => String(n || '').trim()).filter(Boolean))
   ];
   const out = {};
-  if (!names.length) return out;
+  if (!names.length) {
+    return out;
+  }
 
   const { rows } = await db.query(
     `SELECT cluster_name, terminal_host, api_url, vault_credential_key, ocp_username
      FROM ocp_cluster_index
      WHERE env=$1 AND tenant=$2 AND is_active=1`,
-    [env, tenant],
+    [env, tenant]
   );
   const byName = new Map(rows.map((r) => [r.cluster_name, r]));
   const fallbackHost = await getTerminalHost(tenant, env);
@@ -317,7 +330,7 @@ async function resolveClusterMeta(env, tenant, clusterNames) {
       vault_credential_key: String(row.vault_credential_key || '').trim() || null,
       // `oc login --username`. Bos ise cagiran taraf anahtari extra_vars'a KOYMAZ ve
       // playbook genel varsayilana (ocp_username) duser.
-      ocp_username: normalizeOcpUsername(row.ocp_username),
+      ocp_username: normalizeOcpUsername(row.ocp_username)
     };
   }
   return out;
@@ -333,16 +346,18 @@ async function resolveClusterMeta(env, tenant, clusterNames) {
 // kendi baglamina gore kurabilsin.
 async function resolveTerminalHosts(env, tenant, clusterNames) {
   const names = [
-    ...new Set((clusterNames || []).map((n) => String(n || '').trim()).filter(Boolean)),
+    ...new Set((clusterNames || []).map((n) => String(n || '').trim()).filter(Boolean))
   ];
   const hosts = {};
   const missing = [];
-  if (!names.length) return { hosts, missing };
+  if (!names.length) {
+    return { hosts, missing };
+  }
 
   const { rows } = await db.query(
     `SELECT cluster_name, terminal_host FROM ocp_cluster_index
      WHERE env=$1 AND tenant=$2 AND is_active=1`,
-    [env, tenant],
+    [env, tenant]
   );
   const byName = new Map(rows.map((r) => [r.cluster_name, normalizeTerminalHost(r.terminal_host)]));
 
@@ -351,8 +366,11 @@ async function resolveTerminalHosts(env, tenant, clusterNames) {
   for (const name of names) {
     const own = byName.get(name);
     const resolved = own || fallback;
-    if (resolved) hosts[name] = resolved;
-    else missing.push(name);
+    if (resolved) {
+      hosts[name] = resolved;
+    } else {
+      missing.push(name);
+    }
   }
   return { hosts, missing };
 }
@@ -368,9 +386,9 @@ async function createTerminalHostRow(data) {
         `INSERT INTO ocp_terminal_host_map (tenant, env, terminal_host, is_active)
        OUTPUT INSERTED.*
        VALUES ($1,$2,$3,$4)`,
-        [tenant, env, terminal_host, is_active !== false ? 1 : 0],
+        [tenant, env, terminal_host, is_active !== false ? 1 : 0]
       ),
-    `Bu tenant/env için terminal host zaten tanımlı: ${tenant}/${env}.`,
+    `Bu tenant/env için terminal host zaten tanımlı: ${tenant}/${env}.`
   );
   return normalizeBit(rows[0]);
 }
@@ -381,7 +399,7 @@ async function updateTerminalHostRow(id, data) {
     `UPDATE ocp_terminal_host_map SET tenant=$1, env=$2, terminal_host=$3, is_active=$4, updated_at=GETUTCDATE()
      OUTPUT INSERTED.*
      WHERE id=$5`,
-    [tenant, env, terminal_host, is_active !== false ? 1 : 0, id],
+    [tenant, env, terminal_host, is_active !== false ? 1 : 0, id]
   );
   return rows[0] ? normalizeBit(rows[0]) : null;
 }
@@ -409,9 +427,9 @@ async function createEnvSuffixRow(data) {
         `INSERT INTO logx_env_suffix_map (suffix, env_label, sort_order, is_active)
        OUTPUT INSERTED.*
        VALUES ($1,$2,$3,$4)`,
-        [suffix ?? '', env_label, sort_order ?? 0, is_active !== false ? 1 : 0],
+        [suffix ?? '', env_label, sort_order ?? 0, is_active !== false ? 1 : 0]
       ),
-    `Bu son-ek zaten tanımlı: "${suffix ?? ''}".`,
+    `Bu son-ek zaten tanımlı: "${suffix ?? ''}".`
   );
   return normalizeBit(rows[0]);
 }
@@ -422,7 +440,7 @@ async function updateEnvSuffixRow(id, data) {
     `UPDATE logx_env_suffix_map SET suffix=$1, env_label=$2, sort_order=$3, is_active=$4, updated_at=GETUTCDATE()
      OUTPUT INSERTED.*
      WHERE id=$5`,
-    [suffix ?? '', env_label, sort_order ?? 0, is_active !== false ? 1 : 0, id],
+    [suffix ?? '', env_label, sort_order ?? 0, is_active !== false ? 1 : 0, id]
   );
   return rows[0] ? normalizeBit(rows[0]) : null;
 }
@@ -439,7 +457,9 @@ async function resolveEnvLabel(folderName, suffixRows) {
   const activeRows = suffixRows.filter((r) => r.is_active !== false && r.is_active !== 0);
   const candidates = activeRows.filter((r) => r.suffix && upper.endsWith(r.suffix));
   candidates.sort((a, b) => b.suffix.length - a.suffix.length);
-  if (candidates.length > 0) return candidates[0].env_label;
+  if (candidates.length > 0) {
+    return candidates[0].env_label;
+  }
   const noSuffixRow = activeRows.find((r) => !r.suffix);
   return noSuffixRow ? noSuffixRow.env_label : 'PROD';
 }
@@ -463,11 +483,18 @@ async function validateMaskRule(data) {
   const pattern = String(data.pattern || '').trim();
   const flags = String(data.flags || 'g').trim() || 'g';
   const replacement = String(data.replacement ?? '').trim();
-  if (!name) throw Object.assign(new Error('name zorunlu.'), { status: 400 });
-  if (!pattern) throw Object.assign(new Error('pattern zorunlu.'), { status: 400 });
-  if (!replacement) throw Object.assign(new Error('replacement zorunlu.'), { status: 400 });
-  if (!/^[gimsuy]*$/.test(flags))
+  if (!name) {
+    throw Object.assign(new Error('name zorunlu.'), { status: 400 });
+  }
+  if (!pattern) {
+    throw Object.assign(new Error('pattern zorunlu.'), { status: 400 });
+  }
+  if (!replacement) {
+    throw Object.assign(new Error('replacement zorunlu.'), { status: 400 });
+  }
+  if (!/^[gimsuy]*$/.test(flags)) {
     throw Object.assign(new Error('flags gecersiz.'), { status: 400 });
+  }
   const denetim = await maskeDeseniDenetle(pattern, flags);
   if (!denetim.ok) {
     throw Object.assign(new Error(`pattern reddedildi: ${denetim.sebep}`), { status: 400 });
@@ -485,10 +512,10 @@ async function createMaskRule(data) {
         .query(
           `INSERT INTO logx_mask_rules (name, pattern, flags, replacement, sort_order, enabled)
        OUTPUT INSERTED.* VALUES ($1, $2, $3, $4, $5, $6)`,
-          [v.name, v.pattern, v.flags, v.replacement, sortOrder, enabled],
+          [v.name, v.pattern, v.flags, v.replacement, sortOrder, enabled]
         )
         .then((r) => normalizeBit(r.rows[0])),
-    'Bu isimde bir kural zaten var.',
+    'Bu isimde bir kural zaten var.'
   );
 }
 
@@ -499,7 +526,7 @@ async function updateMaskRule(id, data) {
   const { rows } = await db.query(
     `UPDATE logx_mask_rules SET name=$1, pattern=$2, flags=$3, replacement=$4, sort_order=$5, enabled=$6, updated_at=GETUTCDATE()
      OUTPUT INSERTED.* WHERE id=$7`,
-    [v.name, v.pattern, v.flags, v.replacement, sortOrder, enabled, Number(id)],
+    [v.name, v.pattern, v.flags, v.replacement, sortOrder, enabled, Number(id)]
   );
   return rows.length ? normalizeBit(rows[0]) : null;
 }
@@ -537,5 +564,5 @@ module.exports = {
   listMaskRules,
   createMaskRule,
   updateMaskRule,
-  deleteMaskRule,
+  deleteMaskRule
 };

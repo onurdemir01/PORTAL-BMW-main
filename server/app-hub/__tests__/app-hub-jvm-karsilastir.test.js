@@ -48,13 +48,13 @@ const uye = (host, args, ek = {}) => ({
   kaynak: 'CALISAN',
   calisiyor: true,
   taze: true,
-  ...ek,
+  ...ek
 });
 
 test('JK1 sira onemsiz: ayni argumanlar farkli sirada ESIT', () => {
   const r = grupKarsilastir([
     uye('OPJBAP01', '-Xmx2g -Xms1g -XX:+UseG1GC -Da=1'),
-    uye('OPJBAP02', '-Da=1 -XX:+UseG1GC -Xms1g -Xmx2g'),
+    uye('OPJBAP02', '-Da=1 -XX:+UseG1GC -Xms1g -Xmx2g')
   ]);
   assert.equal(r.durum, 'ESIT');
   assert.equal(r.farkSayisi, 0);
@@ -65,7 +65,7 @@ test('JK2 deger farki: cogunluk degeri ve sapan sunucu', () => {
   const r = grupKarsilastir([
     uye('OPJBAP01', '-Xmx2g -Da=1'),
     uye('OPJBAP02', '-Xmx2g -Da=1'),
-    uye('OPJBAP03', '-Xmx4g -Da=1'),
+    uye('OPJBAP03', '-Xmx4g -Da=1')
   ]);
   assert.equal(r.durum, 'FARKLI');
   assert.equal(r.degerFarklari.length, 1);
@@ -75,7 +75,7 @@ test('JK2 deger farki: cogunluk degeri ve sapan sunucu', () => {
   assert.deepEqual(f.cogunlukUyeler, ['OPJBAP01/MUSTERI', 'OPJBAP02/MUSTERI']);
   assert.deepEqual(
     f.sapanlar.map((s) => [s.uye, s.deger]),
-    [['OPJBAP03/MUSTERI', '4g']],
+    [['OPJBAP03/MUSTERI', '4g']]
   );
   // esit bolunme: cogunluk yok, tum degerler sapan
   const e = grupKarsilastir([uye('OPJBAP01', '-Da=1'), uye('OPJBAP02', '-Da=2')]);
@@ -87,7 +87,7 @@ test('JK3 eksik/fazla: yalniz bazi sunucularda olan arguman', () => {
   const r = grupKarsilastir([
     uye('OPJBAP01', '-Da=1 -Db=2'),
     uye('OPJBAP02', '-Da=1 -Db=2'),
-    uye('OPJBAP03', '-Da=1 -Dc=3'),
+    uye('OPJBAP03', '-Da=1 -Dc=3')
   ]);
   assert.equal(r.durum, 'FARKLI');
   assert.equal(r.farkSayisi, 2);
@@ -103,31 +103,31 @@ test('JK4 sunucuya ozgu: host / IP / JVM adi gecen deger esitsizlik sayilmaz', (
   const a = uye(
     'OPJBAP01',
     '-Djboss.server.log.dir=/log/opjbap01/MUSTERI -Dx.url=http://10.0.0.1:8080 -Xmx2g',
-    { ip: '10.0.0.1' },
+    { ip: '10.0.0.1' }
   );
   const b = uye(
     'OPJBAP02',
     '-Djboss.server.log.dir=/log/OPJBAP02/MUSTERI -Dx.url=http://10.0.0.2:8080 -Xmx2g',
-    { ip: '10.0.0.2' },
+    { ip: '10.0.0.2' }
   );
   const r = grupKarsilastir([a, b]);
   assert.equal(r.durum, 'ESIT', JSON.stringify(r.degerFarklari));
   assert.deepEqual(r.sunucuyaOzgu.map((x) => x.anahtar).sort(), [
     '-Djboss.server.log.dir',
-    '-Dx.url',
+    '-Dx.url'
   ]);
   assert.equal(normallestir('/log/opjbap01/MUSTERI', a), '/log/<HOST>/<JVM>');
   // normallestirme gercek farki ortmez: yol ayni sunucu yer tutucusuyla ama farkli kokte
   const c = uye(
     'OPJBAP03',
     '-Djboss.server.log.dir=/baska/OPJBAP03/MUSTERI -Dx.url=http://10.0.0.3:8080 -Xmx2g',
-    { ip: '10.0.0.3' },
+    { ip: '10.0.0.3' }
   );
   const r2 = grupKarsilastir([a, b, c]);
   assert.equal(r2.durum, 'FARKLI');
   assert.deepEqual(
     r2.degerFarklari.map((x) => x.anahtar),
-    ['-Djboss.server.log.dir'],
+    ['-Djboss.server.log.dir']
   );
   assert.equal(r2.degerFarklari[0].cogunluk, '/log/<HOST>/<JVM>');
 });
@@ -135,7 +135,7 @@ test('JK4 sunucuya ozgu: host / IP / JVM adi gecen deger esitsizlik sayilmaz', (
 test('JK5 kimlik anahtari esitsizlik degil; port ofseti sunucular arasi FARKLI, sunucu ici dogal; bind adresi yutulmaz', () => {
   const r = grupKarsilastir([
     uye('OPJBAP01', '-Djboss.node.name=n1 -Djboss.tx.node.id=t1'),
-    uye('OPJBAP02', '-Djboss.node.name=n2 -Djboss.tx.node.id=t2'),
+    uye('OPJBAP02', '-Djboss.node.name=n2 -Djboss.tx.node.id=t2')
   ]);
   assert.equal(r.durum, 'ESIT');
   assert.equal(r.sunucuyaOzgu.length, 2);
@@ -143,34 +143,34 @@ test('JK5 kimlik anahtari esitsizlik degil; port ofseti sunucular arasi FARKLI, 
   const o = grupKarsilastir([
     uye('OPJBAP01', '-Djboss.socket.binding.port-offset=0'),
     uye('OPJBAP02', '-Djboss.socket.binding.port-offset=100'),
-    uye('OPJBAP03', '-Djboss.socket.binding.port-offset=0'),
+    uye('OPJBAP03', '-Djboss.socket.binding.port-offset=0')
   ]);
   assert.equal(o.durum, 'FARKLI');
   assert.deepEqual(
     o.degerFarklari[0].sapanlar.map((s) => s.uye),
-    ['OPJBAP02/MUSTERI'],
+    ['OPJBAP02/MUSTERI']
   );
   // ayni sunucudaki iki JVM 0 / 100, her sunucuda ayni dizilim: dogal fark
   const ic = grupKarsilastir([
     uye('OPJBAP01', '-Djboss.socket.binding.port-offset=0', { etiket: 'OPJBAP01/A', jvm: 'A' }),
     uye('OPJBAP01', '-Djboss.socket.binding.port-offset=100', { etiket: 'OPJBAP01/B', jvm: 'B' }),
     uye('OPJBAP02', '-Djboss.socket.binding.port-offset=0', { etiket: 'OPJBAP02/A', jvm: 'A' }),
-    uye('OPJBAP02', '-Djboss.socket.binding.port-offset=100', { etiket: 'OPJBAP02/B', jvm: 'B' }),
+    uye('OPJBAP02', '-Djboss.socket.binding.port-offset=100', { etiket: 'OPJBAP02/B', jvm: 'B' })
   ]);
   assert.equal(ic.durum, 'ESIT');
   assert.deepEqual(
     ic.sunucuyaOzgu.map((x) => x.anahtar),
-    ['-Djboss.socket.binding.port-offset'],
+    ['-Djboss.socket.binding.port-offset']
   );
   // bind adresi: 0.0.0.0 ile sunucunun kendi IP'si gercek fark; kendi IP'leri ise normallesir
   const b = grupKarsilastir([
     uye('OPJBAP01', '-Djboss.bind.address=0.0.0.0', { ip: '10.0.0.1' }),
-    uye('OPJBAP02', '-Djboss.bind.address=10.0.0.2', { ip: '10.0.0.2' }),
+    uye('OPJBAP02', '-Djboss.bind.address=10.0.0.2', { ip: '10.0.0.2' })
   ]);
   assert.equal(b.durum, 'FARKLI');
   const b2 = grupKarsilastir([
     uye('OPJBAP01', '-Djboss.bind.address=10.0.0.1', { ip: '10.0.0.1' }),
-    uye('OPJBAP02', '-Djboss.bind.address=10.0.0.2', { ip: '10.0.0.2' }),
+    uye('OPJBAP02', '-Djboss.bind.address=10.0.0.2', { ip: '10.0.0.2' })
   ]);
   assert.equal(b2.durum, 'ESIT');
   assert.equal(b2.sunucuyaOzgu[0].normal, '<IP>');
@@ -179,30 +179,30 @@ test('JK5 kimlik anahtari esitsizlik degil; port ofseti sunucular arasi FARKLI, 
 test('JK6 maskeli deger esit sayilir ve notlanir; varlik farki yine fark', () => {
   const r = grupKarsilastir([
     uye('OPJBAP01', '-Ddb.password=*** -Xmx2g'),
-    uye('OPJBAP02', '-Ddb.password=*** -Xmx2g'),
+    uye('OPJBAP02', '-Ddb.password=*** -Xmx2g')
   ]);
   assert.equal(r.durum, 'ESIT');
   assert.deepEqual(r.maskeli, ['-Ddb.password']);
   // maske yalniz parolayi gizler: acik kalan veritabani host farki gorunmeli
   const r1 = grupKarsilastir([
     uye('OPJBAP01', '-Ddb.url=jdbc:oracle:thin:usr/***@PRODDB'),
-    uye('OPJBAP02', '-Ddb.url=jdbc:oracle:thin:usr/***@TESTDB'),
+    uye('OPJBAP02', '-Ddb.url=jdbc:oracle:thin:usr/***@TESTDB')
   ]);
   assert.equal(r1.durum, 'FARKLI');
   assert.deepEqual(r1.maskeli, ['-Ddb.url']);
   const r1b = grupKarsilastir([
     uye('OPJBAP01', '-Ddb.url=jdbc:oracle:thin:usr/***@PRODDB'),
-    uye('OPJBAP02', '-Ddb.url=jdbc:oracle:thin:@TESTDB'),
+    uye('OPJBAP02', '-Ddb.url=jdbc:oracle:thin:@TESTDB')
   ]);
   assert.equal(r1b.durum, 'FARKLI');
   const r1c = grupKarsilastir([
     uye('OPJBAP01', '-Ddb.url=jdbc:oracle:thin:usr/***@PRODDB'),
-    uye('OPJBAP02', '-Ddb.url=jdbc:oracle:thin:usr/***@PRODDB'),
+    uye('OPJBAP02', '-Ddb.url=jdbc:oracle:thin:usr/***@PRODDB')
   ]);
   assert.equal(r1c.durum, 'ESIT');
   const r2 = grupKarsilastir([
     uye('OPJBAP01', '-Ddb.password=*** -Xmx2g'),
-    uye('OPJBAP02', '-Xmx2g'),
+    uye('OPJBAP02', '-Xmx2g')
   ]);
   assert.equal(r2.durum, 'FARKLI');
   assert.equal(r2.eksikFazla[0].anahtar, '-Ddb.password');
@@ -216,19 +216,19 @@ test('JK7 TEK_SUNUCU / OLCULEMEDI / BULUNAMADI', () => {
   assert.match(tekOlculen.uyarilar[0], /OPJBAP02\/MUSTERI/);
   const bayat = grupKarsilastir([
     uye('OPJBAP01', '-Xmx2g', { taze: false }),
-    uye('OPJBAP02', '-Xmx2g', { taze: false }),
+    uye('OPJBAP02', '-Xmx2g', { taze: false })
   ]);
   assert.equal(bayat.durum, 'OLCULEMEDI');
   const yariBayat = grupKarsilastir([
     uye('OPJBAP01', '-Xmx2g', { taze: false }),
-    uye('OPJBAP02', '-Xmx2g'),
+    uye('OPJBAP02', '-Xmx2g')
   ]);
   assert.equal(yariBayat.durum, 'ESIT');
   assert.ok(yariBayat.uyarilar.some((u) => /bayat/.test(u)));
   assert.equal(grupKarsilastir([]).durum, 'BULUNAMADI');
   assert.equal(
     uygulamaKarsilastir('YOK', null, { ortam: 'PROD', nesil: 'hepsi' }).durum,
-    'BULUNAMADI',
+    'BULUNAMADI'
   );
 });
 
@@ -240,7 +240,7 @@ const jvm = (ad, nesil, args, ek = {}) => ({
   yapilandirilanJvmArgs: null,
   taze: true,
   taramaTarihi: '2026-11-16',
-  ...ek,
+  ...ek
 });
 const sunucu = (host, ortam, nesil, jvmler, ek = {}) => ({
   host,
@@ -249,14 +249,14 @@ const sunucu = (host, ortam, nesil, jvmler, ek = {}) => ({
   nesil,
   jvmler,
   kapasite: null,
-  ...ek,
+  ...ek
 });
 const detay = (sunucular, ek = {}) => ({
   tip: 'jboss',
   ad: 'MUSTERI',
   sunucular,
   kaynaklar: { serverHub: { hata: null } },
-  ...ek,
+  ...ek
 });
 
 test('JK8 JBoss 7 ile 8 ayri gruplarda; nesil suzgeci', () => {
@@ -264,7 +264,7 @@ test('JK8 JBoss 7 ile 8 ayri gruplarda; nesil suzgeci', () => {
     sunucu('OPJBAP01', 'PROD', 7, [jvm('MUSTERI', 7, '-Xmx1g')]),
     sunucu('OPJBAP02', 'PROD', 7, [jvm('MUSTERI', 7, '-Xmx1g')]),
     sunucu('OPJBAP03', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g -XX:+UseG1GC')]),
-    sunucu('OPJBAP04', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g -XX:+UseG1GC')]),
+    sunucu('OPJBAP04', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g -XX:+UseG1GC')])
   ]);
   const r = uygulamaKarsilastir('MUSTERI', d, { ortam: 'PROD', nesil: 'hepsi' });
   assert.equal(r.durum, 'ESIT', 'JBoss 7 ile 8 birbiriyle karsilastirildi');
@@ -272,19 +272,19 @@ test('JK8 JBoss 7 ile 8 ayri gruplarda; nesil suzgeci', () => {
     r.gruplar.map((g) => [g.nesil, g.durum, g.jvmSayisi]),
     [
       [7, 'ESIT', 2],
-      [8, 'ESIT', 2],
-    ],
+      [8, 'ESIT', 2]
+    ]
   );
   const r8 = uygulamaKarsilastir('MUSTERI', d, { ortam: 'PROD', nesil: 8 });
   assert.deepEqual(
     r8.gruplar.map((g) => g.nesil),
-    [8],
+    [8]
   );
   assert.equal(r8.sunucuSayisi, 2);
   // JVM nesli yoksa sunucu nesli kullanilir
   const d2 = detay([
     sunucu('OPJBAP01', 'PROD', 8, [jvm('MUSTERI', null, '-Xmx1g')]),
-    sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 0, '-Xmx2g')]),
+    sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 0, '-Xmx2g')])
   ]);
   assert.equal(uygulamaKarsilastir('MUSTERI', d2, { ortam: 'PROD', nesil: 8 }).durum, 'FARKLI');
 });
@@ -294,7 +294,7 @@ test('JK9 ortam suzgeci: PROD varsayilan; Production PROD sayilir; TUMU ortam ba
     sunucu('OPJBAP01', 'Production', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
     sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
     sunucu('OPJBAT01', 'TEST', 8, [jvm('MUSTERI-T', 8, '-Xmx1g')], { uygulama: 'MUSTERI-T' }),
-    sunucu('OPJBAX01', null, 8, [jvm('MUSTERI', 8, '-Xmx9g')]),
+    sunucu('OPJBAX01', null, 8, [jvm('MUSTERI', 8, '-Xmx9g')])
   ]);
   const r = uygulamaKarsilastir('MUSTERI', d, { nesil: 'hepsi' });
   assert.equal(r.durum, 'ESIT', 'TEST ya da ortami bilinmeyen sunucu prod karsilastirmasina girdi');
@@ -305,7 +305,7 @@ test('JK9 ortam suzgeci: PROD varsayilan; Production PROD sayilir; TUMU ortam ba
   const tumu = uygulamaKarsilastir('MUSTERI', d, { ortam: 'TUMU', nesil: 'hepsi' });
   assert.deepEqual(
     tumu.gruplar.map((g) => `${g.ortam}|${g.durum}`),
-    ['BILINMIYOR|TEK_SUNUCU', 'PROD|ESIT', 'TEST|TEK_SUNUCU'],
+    ['BILINMIYOR|TEK_SUNUCU', 'PROD|ESIT', 'TEST|TEK_SUNUCU']
   );
   const yok = uygulamaKarsilastir('MUSTERI', d, { ortam: 'QA', nesil: 'hepsi' });
   assert.equal(yok.durum, 'BULUNAMADI');
@@ -314,9 +314,9 @@ test('JK9 ortam suzgeci: PROD varsayilan; Production PROD sayilir; TUMU ortam ba
   const shYok = uygulamaKarsilastir(
     'MUSTERI',
     detay([sunucu('OPJBAP01', 'PROD', 8, [])], {
-      kaynaklar: { serverHub: { hata: 'baglanti yok' } },
+      kaynaklar: { serverHub: { hata: 'baglanti yok' } }
     }),
-    { ortam: 'PROD', nesil: 'hepsi' },
+    { ortam: 'PROD', nesil: 'hepsi' }
   );
   assert.equal(shYok.durum, 'OLCULEMEDI');
 });
@@ -324,31 +324,31 @@ test('JK9 ortam suzgeci: PROD varsayilan; Production PROD sayilir; TUMU ortam ba
 test('JK10 calismayan JVM yapilandirilan argumanla; grup kaynagi tutarli', () => {
   const d = detay([
     sunucu('OPJBAP01', 'PROD', 8, [
-      jvm('MUSTERI', 8, '-Xmx4g -Djboss.home.dir=/opt/jboss', { yapilandirilanJvmArgs: '-Xmx4g' }),
+      jvm('MUSTERI', 8, '-Xmx4g -Djboss.home.dir=/opt/jboss', { yapilandirilanJvmArgs: '-Xmx4g' })
     ]),
     sunucu('OPJBAP02', 'PROD', 8, [
-      jvm('MUSTERI', 8, null, { calisiyor: false, yapilandirilanJvmArgs: '-Xmx4g' }),
-    ]),
+      jvm('MUSTERI', 8, null, { calisiyor: false, yapilandirilanJvmArgs: '-Xmx4g' })
+    ])
   ]);
   const r = uygulamaKarsilastir('MUSTERI', d, { ortam: 'PROD', nesil: 'hepsi' });
   assert.equal(r.durum, 'ESIT', 'calisan + yapilandirilan karisimi sahte fark uretti');
   assert.deepEqual(
     r.gruplar[0].jvmler.map((j) => j.kaynak),
-    ['YAPILANDIRILAN', 'YAPILANDIRILAN'],
+    ['YAPILANDIRILAN', 'YAPILANDIRILAN']
   );
   // birinde yapilandirilan da yoksa: her biri kendi kaynagindan, karisik kaynak uyarisi
   d.sunucular[0].jvmler[0].yapilandirilanJvmArgs = null;
   const r2 = uygulamaKarsilastir('MUSTERI', d, { ortam: 'PROD', nesil: 'hepsi' });
   assert.deepEqual(
     r2.gruplar[0].jvmler.map((j) => j.kaynak),
-    ['CALISAN', 'YAPILANDIRILAN'],
+    ['CALISAN', 'YAPILANDIRILAN']
   );
   assert.ok(r2.gruplar[0].uyarilar.some((u) => /yapılandırmadan/.test(u)));
 });
 
 test('JK11 anahtar=deger ayristirma', () => {
   const h = argHaritasi(
-    '--add-opens=b/y=ALL -Xmx2g -XX:+UseG1GC -XX:-Foo -XX:MaxMetaspaceSize=512m -cp /a/b.jar -Dk -Dk2=v -Dm=1 -Dm=2 --add-opens=java.base/java.lang=ALL -Xlog:gc*:file=x -server',
+    '--add-opens=b/y=ALL -Xmx2g -XX:+UseG1GC -XX:-Foo -XX:MaxMetaspaceSize=512m -cp /a/b.jar -Dk -Dk2=v -Dm=1 -Dm=2 --add-opens=java.base/java.lang=ALL -Xlog:gc*:file=x -server'
   );
   assert.equal(h.get('-Xmx'), '2g');
   assert.equal(h.get('-XX:UseG1GC'), '+');
@@ -361,7 +361,7 @@ test('JK11 anahtar=deger ayristirma', () => {
   assert.equal(
     h.get('--add-opens'),
     'b/y=ALL | java.base/java.lang=ALL',
-    'cok degerli bayrak sirasiz birlesir',
+    'cok degerli bayrak sirasiz birlesir'
   );
   assert.equal(h.get('-Xlog'), 'gc*:file=x');
   assert.equal(h.get('-server'), '');
@@ -372,18 +372,18 @@ test('JK11 anahtar=deger ayristirma', () => {
   // etkin deger son yazilan: -Xmx2g -Xmx4g (4g) ile -Xmx4g -Xmx2g (2g) esit DEGIL
   const t = grupKarsilastir([
     uye('OPJBAP01', '-Xmx2g -Xmx4g -XX:+UseG1GC -XX:-UseG1GC'),
-    uye('OPJBAP02', '-Xmx4g -Xmx2g -XX:-UseG1GC -XX:+UseG1GC'),
+    uye('OPJBAP02', '-Xmx4g -Xmx2g -XX:-UseG1GC -XX:+UseG1GC')
   ]);
   assert.equal(t.durum, 'FARKLI');
   assert.deepEqual(
     t.degerFarklari.map((f) => f.anahtar),
-    ['-XX:UseG1GC', '-Xmx'],
+    ['-XX:UseG1GC', '-Xmx']
   );
   assert.ok(t.uyarilar.some((u) => /OPJBAP01\/MUSTERI: .*-Xmx.*son yazılan/.test(u)));
   // tekrar edip ayni etkin degere inen: esit
   assert.equal(
     grupKarsilastir([uye('OPJBAP01', '-Xmx2g -Xmx4g'), uye('OPJBAP02', '-Xmx4g')]).durum,
-    'ESIT',
+    'ESIT'
   );
 });
 
@@ -395,7 +395,7 @@ test('JK13a girdi dogrulama (saf)', () => {
     uygulamalar: ['musteri', 'kredi'],
     tabanlar: ['musteri', 'kredi'],
     ortam: 'PROD',
-    nesil: 'hepsi',
+    nesil: 'hepsi'
   });
   // ayni tabana inen adlar (MUSTERI-T -> MUSTERI) tek kez
   const taban = (x) => x.replace(/-[DTQ]$/i, '');
@@ -404,22 +404,24 @@ test('JK13a girdi dogrulama (saf)', () => {
     [t.uygulamalar, t.tabanlar],
     [
       ['MUSTERI-T', 'KREDI'],
-      ['MUSTERI', 'KREDI'],
-    ],
+      ['MUSTERI', 'KREDI']
+    ]
   );
   // ortam yalniz kesifin urettigi kume (PRP / UAT uretilmez)
-  for (const o of ['QA', 'TEST', 'DEV', 'ALPHA', 'ODM', 'TUMU', 'prd'])
+  for (const o of ['QA', 'TEST', 'DEV', 'ALPHA', 'ODM', 'TUMU', 'prd']) {
     assert.equal(girdiDogrula({ uygulamalar: ['a'], ortam: o }, AD).ok, true, o);
-  for (const o of ['PRP', 'UAT', 'BILINMIYOR'])
+  }
+  for (const o of ['PRP', 'UAT', 'BILINMIYOR']) {
     assert.equal(girdiDogrula({ uygulamalar: ['a'], ortam: o }, AD).ok, false, o);
+  }
   assert.equal(
     girdiDogrula({ uygulamalar: ['a'], ortam: 'production', nesil: '7' }, AD).ortam,
-    'PROD',
+    'PROD'
   );
   assert.equal(girdiDogrula({ uygulamalar: ['a'], nesil: '7' }, AD).nesil, 7);
   assert.equal(
     girdiDogrula({ uygulamalar: Array.from({ length: 20 }, (_, i) => `A${i}`) }, AD).ok,
-    true,
+    true
   );
   assert.equal(girdiDogrula({ uygulamalar: [] }, AD).ok, false);
 });
@@ -427,26 +429,32 @@ test('JK13a girdi dogrulama (saf)', () => {
 // ── Uc: sahte veri katmani ───────────────────────────────────────────────────
 sahte(require.resolve('../../inventory/mssql.cjs'), {
   sql: { NVarChar: () => 'nvarchar' },
-  query: async () => ({ recordset: [] }),
+  query: async () => ({ recordset: [] })
 });
 sahte(require.resolve('../../db/index.cjs'), { query: async () => ({ rows: [] }) });
 sahte(require.resolve('../../auth/index.cjs'), {
   requireAdmin: (req, res, next) => {
     const u = req.session && req.session.user;
-    if (!u) return res.status(401).json({ ok: false });
-    if (u.role !== 'Admin') return res.status(403).json({ ok: false, error: 'admin gerekli' });
+    if (!u) {
+      return res.status(401).json({ ok: false });
+    }
+    if (u.role !== 'Admin') {
+      return res.status(403).json({ ok: false, error: 'admin gerekli' });
+    }
     next();
-  },
+  }
 });
 sahte(require.resolve('../../auth/visibility.cjs'), {
-  requireVisiblePrefix: () => (_q, _s, n) => n(),
+  requireVisiblePrefix: () => (_q, _s, n) => n()
 });
 const denetim = [];
 sahte(require.resolve('../../audit/index.cjs'), {
   auditMutations: (onek) => (req, _s, n) => {
-    if (req.method === 'POST') denetim.push({ onek, yol: req.path, govde: req.body });
+    if (req.method === 'POST') {
+      denetim.push({ onek, yol: req.path, govde: req.body });
+    }
     n();
-  },
+  }
 });
 const gercekV = require('../veri.cjs');
 const okunan = [];
@@ -456,9 +464,11 @@ sahte(require.resolve('../veri.cjs'), {
   jbossDetay: async (ad) => {
     okunan.push(ad);
     const d = detaylar.get(ad.toUpperCase());
-    if (d instanceof Error) throw d;
+    if (d instanceof Error) {
+      throw d;
+    }
     return d || null;
-  },
+  }
 });
 const { createRouter, _ic: indexIc } = require('../index.cjs');
 
@@ -477,7 +487,7 @@ async function istek(govde) {
     const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/app-hub/jvm-karsilastir`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(govde),
+      body: JSON.stringify(govde)
     });
     return { status: r.status, body: await r.json() };
   } finally {
@@ -518,18 +528,18 @@ test('JK14 uc: ozet, okunamayan uygulama OLCULEMEDI, denetim kaydi', async () =>
     'MUSTERI',
     detay([
       sunucu('OPJBAP01', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g -Da=1')]),
-      sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g -Da=2')]),
-    ]),
+      sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g -Da=2')])
+    ])
   );
   detaylar.set(
     'KREDI',
     detay(
       [
         sunucu('OPJBAP05', 'PROD', 8, [jvm('KREDI', 8, '-Xmx4g')]),
-        sunucu('OPJBAP06', 'PROD', 8, [jvm('KREDI', 8, '-Xmx4g')]),
+        sunucu('OPJBAP06', 'PROD', 8, [jvm('KREDI', 8, '-Xmx4g')])
       ],
-      { ad: 'KREDI' },
-    ),
+      { ad: 'KREDI' }
+    )
   );
   detaylar.set('BOZUK', new Error('TBMWANS zaman asimi'));
   const r = await istek({ uygulamalar: ['MUSTERI', 'KREDI', 'BOZUK', 'YOKAPP'] });
@@ -540,11 +550,11 @@ test('JK14 uc: ozet, okunamayan uygulama OLCULEMEDI, denetim kaydi', async () =>
     FARKLI: 1,
     TEK_SUNUCU: 0,
     OLCULEMEDI: 1,
-    BULUNAMADI: 1,
+    BULUNAMADI: 1
   });
   assert.deepEqual(
     r.body.uygulamalar.map((u) => `${u.ad}:${u.durum}`),
-    ['MUSTERI:FARKLI', 'KREDI:ESIT', 'BOZUK:OLCULEMEDI', 'YOKAPP:BULUNAMADI'],
+    ['MUSTERI:FARKLI', 'KREDI:ESIT', 'BOZUK:OLCULEMEDI', 'YOKAPP:BULUNAMADI']
   );
   assert.match(r.body.uygulamalar[2].neden, /zaman asimi/);
   assert.equal(r.body.ortam, 'PROD');
@@ -552,7 +562,7 @@ test('JK14 uc: ozet, okunamayan uygulama OLCULEMEDI, denetim kaydi', async () =>
   assert.ok(!('args' in r.body.uygulamalar[0].gruplar[0].jvmler[0]));
   assert.deepEqual(
     denetim.map((d) => [d.onek, d.yol]),
-    [['app_hub', '/jvm-karsilastir']],
+    [['app_hub', '/jvm-karsilastir']]
   );
   assert.deepEqual(denetim[0].govde.uygulamalar, ['MUSTERI', 'KREDI', 'BOZUK', 'YOKAPP']);
   // ayni uygulama 60 sn icinde yeniden istenirse tek uygulama ekraniyla ayni onbellekten okunur
@@ -567,7 +577,7 @@ test('JK14 uc: ozet, okunamayan uygulama OLCULEMEDI, denetim kaydi', async () =>
   assert.deepEqual(okunan, ['MUSTERI']);
   assert.deepEqual(
     t.body.uygulamalar.map((u) => u.ad),
-    ['MUSTERI-T'],
+    ['MUSTERI-T']
   );
   assert.match(t.body.uygulamalar[0].uyarilar[0], /taban adla \(MUSTERI\)/);
 });
@@ -576,7 +586,7 @@ test("JK15 kesik arguman: ...+N belirtec degil; kesik JVM'de olmayan anahtar eks
   const r = grupKarsilastir([
     uye('OPJBAP01', '-Xmx4g -Dx=1 -Dy=2 ...+3'),
     uye('OPJBAP02', '-Xmx4g -Dx=1 ...+4'),
-    uye('OPJBAP03', '-Xmx4g -Dx=1 -Dy=2 -Dz=1'),
+    uye('OPJBAP03', '-Xmx4g -Dx=1 -Dy=2 -Dz=1')
   ]);
   assert.equal(r.durum, 'ESIT', JSON.stringify(r.eksikFazla));
   assert.ok(!r.eksikFazla.some((x) => /^\.\.\./.test(x.anahtar)));
@@ -584,8 +594,8 @@ test("JK15 kesik arguman: ...+N belirtec degil; kesik JVM'de olmayan anahtar eks
     r.karsilastirilamadi.map((x) => [x.anahtar, x.kesik.join(',')]),
     [
       ['-Dy', 'OPJBAP02/MUSTERI'],
-      ['-Dz', 'OPJBAP01/MUSTERI,OPJBAP02/MUSTERI'],
-    ],
+      ['-Dz', 'OPJBAP01/MUSTERI,OPJBAP02/MUSTERI']
+    ]
   );
   assert.ok(r.uyarilar.some((u) => /kesilmiş/.test(u)));
   // tam metinli JVM'de olmayan anahtar yine eksik/fazla (kesik olan da sahip olsa)
@@ -593,17 +603,17 @@ test("JK15 kesik arguman: ...+N belirtec degil; kesik JVM'de olmayan anahtar eks
   assert.equal(f.durum, 'FARKLI');
   assert.deepEqual(
     f.eksikFazla.map((x) => [x.anahtar, x.olmayan.join(',')]),
-    [['-Dfazla', 'OPJBAP02/MUSTERI']],
+    [['-Dfazla', 'OPJBAP02/MUSTERI']]
   );
   // kesik iki JVM'de ortak anahtarin deger farki yine fark
   assert.equal(
     grupKarsilastir([uye('OPJBAP01', '-Xmx4g ...+2'), uye('OPJBAP02', '-Xmx8g ...+2')]).durum,
-    'FARKLI',
+    'FARKLI'
   );
   // yalniz belirtec kalan metin olculemedi sayilir
   assert.equal(
     grupKarsilastir([uye('OPJBAP01', '...+40'), uye('OPJBAP02', '-Xmx4g')]).durum,
-    'OLCULEMEDI',
+    'OLCULEMEDI'
   );
 });
 
@@ -612,7 +622,7 @@ test('JK16 normallestirme belirtec sinirinda, JVM adi harf duyarli; ham/normal c
   assert.equal(
     normallestir('/x/GOJBAP011/y', a),
     '/x/GOJBAP011/y',
-    'host adi daha uzun adin icinde degistirildi',
+    'host adi daha uzun adin icinde degistirildi'
   );
   assert.equal(normallestir('opjbap01.corp', a), '<HOST>.corp');
   assert.equal(normallestir('musteri', a), 'musteri');
@@ -624,7 +634,7 @@ test('JK16 normallestirme belirtec sinirinda, JVM adi harf duyarli; ham/normal c
   const r = grupKarsilastir([
     uye('OPJBAP01', '-Dmaster=OPJBAP01'),
     uye('OPJBAP02', '-Dmaster=OPJBAP01'),
-    uye('OPJBAP03', '-Dmaster=OPJBAP03'),
+    uye('OPJBAP03', '-Dmaster=OPJBAP03')
   ]);
   assert.equal(r.durum, 'FARKLI');
   assert.equal(r.degerFarklari[0].cogunluk, null);
@@ -634,7 +644,7 @@ test('JK16 normallestirme belirtec sinirinda, JVM adi harf duyarli; ham/normal c
   const n = grupKarsilastir([
     uye('OPJBAP01', '-Dlog=/l/OPJBAP01'),
     uye('OPJBAP02', '-Dlog=/l/OPJBAP02'),
-    uye('OPJBAP03', '-Dlog=/k/OPJBAP03'),
+    uye('OPJBAP03', '-Dlog=/k/OPJBAP03')
   ]);
   assert.equal(n.degerFarklari[0].cogunluk, '/l/<HOST>');
   assert.equal(n.degerFarklari[0].belirsiz, false);
@@ -645,32 +655,32 @@ test('JK17 ortam: taninmayan etiket ve kesif hatasi uyarida; Server Hub hatasi n
     [
       sunucu('OPJBAP01', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
       sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
-      sunucu('OPJBAP03', 'P', 8, [jvm('MUSTERI', 8, '-Xmx8g')]),
+      sunucu('OPJBAP03', 'P', 8, [jvm('MUSTERI', 8, '-Xmx8g')])
     ],
-    { kaynaklar: { serverHub: { hata: null }, kesif: { hata: 'zaman asimi' } } },
+    { kaynaklar: { serverHub: { hata: null }, kesif: { hata: 'zaman asimi' } } }
   );
   const r = uygulamaKarsilastir('MUSTERI', d, { ortam: 'PROD', nesil: 'hepsi' });
   assert.equal(r.durum, 'ESIT');
   assert.ok(
     r.uyarilar.some((u) => /tanınmadı \(P\)/.test(u)),
-    JSON.stringify(r.uyarilar),
+    JSON.stringify(r.uyarilar)
   );
   assert.ok(r.uyarilar.some((u) => /Keşif okunamadı/.test(u)));
   const tumu = uygulamaKarsilastir('MUSTERI', d, { ortam: 'TUMU', nesil: 'hepsi' });
   assert.deepEqual(
     tumu.gruplar.map((g) => g.ortam),
-    ['BILINMIYOR', 'PROD'],
+    ['BILINMIYOR', 'PROD']
   );
   const sh = uygulamaKarsilastir(
     'MUSTERI',
     detay(
       [
         sunucu('OPJBAP01', 'PROD', 8, [jvm('MUSTERI', 8, null)]),
-        sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, null)]),
+        sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, null)])
       ],
-      { kaynaklar: { serverHub: { hata: 'TBMWANS baglanti yok' } } },
+      { kaynaklar: { serverHub: { hata: 'TBMWANS baglanti yok' } } }
     ),
-    { ortam: 'PROD', nesil: 'hepsi' },
+    { ortam: 'PROD', nesil: 'hepsi' }
   );
   assert.equal(sh.durum, 'OLCULEMEDI');
   assert.match(sh.gruplar[0].neden, /Server Hub okunamadı: TBMWANS/);
@@ -679,22 +689,22 @@ test('JK17 ortam: taninmayan etiket ve kesif hatasi uyarida; Server Hub hatasi n
 test('JK18 bayat Server Hub degerlendirmesi uyarida yasiyla; taze ise uyari yok', () => {
   const sunucular = [
     sunucu('OPJBAP01', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
-    sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
+    sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')])
   ];
   const sec = { ortam: 'PROD', nesil: 'hepsi' };
   const bayat = uygulamaKarsilastir(
     'MUSTERI',
     detay(sunucular, {
       kaynaklar: {
-        serverHub: { hata: null, degerlendirme: { kaynak: 'bayat', yasMs: 5400000, yasDk: 90 } },
-      },
+        serverHub: { hata: null, degerlendirme: { kaynak: 'bayat', yasMs: 5400000, yasDk: 90 } }
+      }
     }),
-    sec,
+    sec
   );
   assert.equal(bayat.durum, 'ESIT');
   assert.ok(
     bayat.uyarilar.some((u) => /90 dk önceki Server Hub değerlendirmesinden/.test(u)),
-    JSON.stringify(bayat.uyarilar),
+    JSON.stringify(bayat.uyarilar)
   );
   const hatali = uygulamaKarsilastir(
     'MUSTERI',
@@ -702,19 +712,19 @@ test('JK18 bayat Server Hub degerlendirmesi uyarida yasiyla; taze ise uyari yok'
       kaynaklar: {
         serverHub: {
           hata: null,
-          degerlendirme: { kaynak: 'bayat', yasDk: 3, tazelemeHatasi: 'DB yok' },
-        },
-      },
+          degerlendirme: { kaynak: 'bayat', yasDk: 3, tazelemeHatasi: 'DB yok' }
+        }
+      }
     }),
-    sec,
+    sec
   );
   assert.ok(hatali.uyarilar.some((u) => /son tazeleme düştü \(DB yok\)/.test(u)));
   const taze = uygulamaKarsilastir(
     'MUSTERI',
     detay(sunucular, {
-      kaynaklar: { serverHub: { hata: null, degerlendirme: { kaynak: 'taze', yasMs: 0 } } },
+      kaynaklar: { serverHub: { hata: null, degerlendirme: { kaynak: 'taze', yasMs: 0 } } }
     }),
-    sec,
+    sec
   );
   assert.deepEqual(taze.uyarilar, []);
 });

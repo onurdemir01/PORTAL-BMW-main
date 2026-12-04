@@ -44,7 +44,9 @@ before(async () => {
       return setTimeout(() => {
         eszamanli--;
         const s = sablonlar.get(Number(m[1]));
-        if (!s) return gonder(404, { detail: 'Not found.' });
+        if (!s) {
+          return gonder(404, { detail: 'Not found.' });
+        }
         gonder(s.durum, s.govde);
       }, gecikmeMs);
     }
@@ -52,7 +54,9 @@ before(async () => {
       return gonder(200, { count: 0, next: null, results: [] });
     }
     m = /^\/api\/v2\/job_templates\/(\d+)\/survey_spec\/$/.exec(q.url);
-    if (q.method === 'GET' && m) return gonder(200, {});
+    if (q.method === 'GET' && m) {
+      return gonder(200, {});
+    }
     m = /^\/api\/v2\/job_templates\/(\d+)\/launch\/$/.exec(q.url);
     if (q.method === 'POST' && m) {
       q.resume();
@@ -84,12 +88,14 @@ const KAYITLAR = {
   logx_legacy_transfer: { templateId: 502, playbookPath: 'logx/logx_legacy_transfer.yml' },
   logx_ocp_namespace_discovery: { templateId: 503, playbookPath: 'logx/x.yml' },
   logx_ocp_app_discovery: { templateId: 504, playbookPath: 'logx/y.yml' },
-  logx_ocp_discover_fetch: { templateId: 505, playbookPath: 'logx/z.yml' },
+  logx_ocp_discover_fetch: { templateId: 505, playbookPath: 'logx/z.yml' }
 };
 const eklenen = [];
 yer('../../../db/index.cjs', {
   query: async (sql) => {
-    if (/^\s*SELECT \* FROM logx_v2_jobs WHERE request_id/.test(sql)) return { rows: [] };
+    if (/^\s*SELECT \* FROM logx_v2_jobs WHERE request_id/.test(sql)) {
+      return { rows: [] };
+    }
     if (/^\s*INSERT INTO logx_v2_jobs/.test(sql)) {
       const satir = {
         id: eklenen.length + 1,
@@ -97,13 +103,13 @@ yer('../../../db/index.cjs', {
         job_type: 'legacy_discovery',
         awx_server_id: 1,
         awx_job_id: 9001,
-        status: 'pending',
+        status: 'pending'
       };
       eklenen.push(satir);
       return { rows: [satir] };
     }
     throw new Error(`taklit DB tanimiyor: ${sql.slice(0, 80)}`);
-  },
+  }
 });
 yer('../../../ansible/playbook-registry.cjs', {
   getByKey: async (k) =>
@@ -111,15 +117,15 @@ yer('../../../ansible/playbook-registry.cjs', {
       ? { keyName: k, displayName: k, enabled: true, awxServerId: 1, ...KAYITLAR[k] }
       : null,
   getEffectiveTemplateId: (row) => row.templateId,
-  updateServerId: async () => false,
+  updateServerId: async () => false
 });
 yer('../requests.cjs', { getRequestRow: async () => ({ username: 'kullanici1' }) });
 yer('../../../auth/users.cjs', {
   getUserIdentity: async () => ({
     username: 'kullanici1',
     displayName: 'Kullanici Bir',
-    mail: 'k1@ornek.test',
-  }),
+    mail: 'k1@ornek.test'
+  })
 });
 yer('../../audit.cjs', {});
 
@@ -135,8 +141,8 @@ const sablon = (id, alanlar) =>
       playbook: 'logx/logx_legacy_discovery.yml',
       ask_variables_on_launch: true,
       survey_enabled: false,
-      ...alanlar,
-    },
+      ...alanlar
+    }
   });
 const listeCekildi = () => istekler.filter((i) => /^GET \/api\/v2\/job_templates\/\?/.test(i));
 const sablonOkumasi = (id) => istekler.filter((i) => i === `GET /api/v2/job_templates/${id}/`);
@@ -161,7 +167,7 @@ test('ST2 "Prompt on launch" kapali: 409 + ortak kod, is BASLATILMAZ', async () 
       assert.match(e.message, /logx_legacy_discovery/);
       assert.match(e.message, /Sablon 501/);
       return true;
-    },
+    }
   );
   assert.equal(baslatma(501).length, 0, 'degiskenleri yutacak template ile is baslatildi');
 });
@@ -170,7 +176,7 @@ test('ST3 playbook Playbook Kayitlari ile eslesmiyor: 409, is BASLATILMAZ', asyn
   sablon(501, { playbook: 'retirement/app_retirement_stop.yml' });
   await assert.rejects(
     () => jobs.launchJob('R1', 'legacy_discovery', { logx_app: 'UYG' }),
-    (e) => e.status === 409 && /eşleşme hatası/.test(e.message),
+    (e) => e.status === 409 && /eşleşme hatası/.test(e.message)
   );
   assert.equal(baslatma(501).length, 0);
 });
@@ -192,11 +198,12 @@ test('ST5 hazirlik: bes kayit PARALEL ve tek okumayla; bulunamadi / bilinmiyor /
   const satirlar = await readiness.getRows();
   assert.ok(
     enCokEszamanli >= 2,
-    `kayitlar SIRAYLA okundu (en cok ${enCokEszamanli} eszamanli istek)`,
+    `kayitlar SIRAYLA okundu (en cok ${enCokEszamanli} eszamanli istek)`
   );
   assert.deepEqual(listeCekildi(), [], 'hazirlik ucu hala tum template listesini cekiyor');
-  for (const id of [501, 502, 503, 504, 505])
+  for (const id of [501, 502, 503, 504, 505]) {
     assert.equal(sablonOkumasi(id).length, 1, `template ${id}`);
+  }
 
   const k = Object.fromEntries(satirlar.map((s) => [s.keyName, s]));
   assert.deepEqual(Object.keys(k), readiness.LOGX_KEYS, 'satir sirasi degisti');
@@ -207,7 +214,7 @@ test('ST5 hazirlik: bes kayit PARALEL ve tek okumayla; bulunamadi / bilinmiyor /
   assert.equal(
     k.logx_ocp_namespace_discovery.foundOnAwx,
     null,
-    'okuma hatasi "bulunamadi" sayildi',
+    'okuma hatasi "bulunamadi" sayildi'
   );
   assert.equal(k.logx_ocp_namespace_discovery.promptOnLaunch, null);
   assert.equal(k.logx_ocp_app_discovery.foundOnAwx, false, 'AWX 404 "bulunamadi" sayilmadi');
@@ -216,12 +223,12 @@ test('ST5 hazirlik: bes kayit PARALEL ve tek okumayla; bulunamadi / bilinmiyor /
   const pub = readiness.toPublic(satirlar);
   assert.equal(
     pub.find((p) => p.keyName === 'logx_legacy_transfer').reason,
-    'prompt_on_launch_disabled',
+    'prompt_on_launch_disabled'
   );
   assert.equal(
     pub.find((p) => p.keyName === 'logx_ocp_namespace_discovery').ready,
     true,
-    'bilinmiyor HAZIR sayilmali',
+    'bilinmiyor HAZIR sayilmali'
   );
 });
 

@@ -36,7 +36,7 @@ test('GE2 kisaltilmis etiket reddedilir', () => {
     assert.throws(
       () => decryptSecretValue(kapa(kisa)),
       /etiketi uzunlugu/,
-      `${n} bayt kabul edildi`,
+      `${n} bayt kabul edildi`
     );
   }
 });

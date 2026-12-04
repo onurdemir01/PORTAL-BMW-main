@@ -39,13 +39,19 @@ const DOGRUDAN_TURLER = ['fqdn', 'variable', 'unix', 'undefined'];
  */
 /** Dinleme adresi sirasi: '*' (tum adresler) once, gerisi yerel ayar sirasiyla. */
 function yildizOnce(a, b) {
-  if (a === '*') return -1;
-  if (b === '*') return 1;
+  if (a === '*') {
+    return -1;
+  }
+  if (b === '*') {
+    return 1;
+  }
   return a.localeCompare(b);
 }
 
 function serverListesi(servers) {
-  if (servers == null) return null;
+  if (servers == null) {
+    return null;
+  }
   const parca = String(servers)
     .split(' ; ')
     .map((s) => s.trim())
@@ -80,7 +86,7 @@ const LISTEN_PARAM = new Set([
   'deferred',
   'bind',
   'reuseport',
-  'spdy',
+  'spdy'
 ]);
 /** Analiz listen metnini bu uzunlukta keser (Nginx_Audit_Servers.listen NVARCHAR(400)). */
 const LISTEN_SINIR = 400;
@@ -94,31 +100,51 @@ const LISTEN_SINIR = 400;
  * Metin analiz sinirinda (400) ise son belirtec yarim olabilir: atilir (sahte IP / '*' uretmez).
  */
 function listenIpleri(listen) {
-  if (listen == null) return [];
+  if (listen == null) {
+    return [];
+  }
   const metin = String(listen);
-  if (!metin.trim()) return ['*'];
+  if (!metin.trim()) {
+    return ['*'];
+  }
   const belirtecler = metin.trim().split(/\s+/);
-  if (metin.length >= LISTEN_SINIR) belirtecler.pop();
+  if (metin.length >= LISTEN_SINIR) {
+    belirtecler.pop();
+  }
   const out = new Set();
   for (const t of belirtecler) {
-    if (!t || t.includes('=') || t.startsWith('unix:') || LISTEN_PARAM.has(t.toLowerCase()))
+    if (!t || t.includes('=') || t.startsWith('unix:') || LISTEN_PARAM.has(t.toLowerCase())) {
       continue;
+    }
     let ip = null;
-    if (/^\d+$/.test(t) || /^\*(:\d+)?$/.test(t)) ip = '*';
-    else if (/^\[[0-9a-f:.]*\](:\d+)?$/i.test(t)) ip = t.slice(0, t.indexOf(']') + 1).toLowerCase();
-    else if (/^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(t)) ip = t.split(':')[0];
-    else if (/^[a-z0-9][\w.-]*:\d+$/i.test(t)) ip = t.slice(0, t.lastIndexOf(':')).toLowerCase();
+    if (/^\d+$/.test(t) || /^\*(:\d+)?$/.test(t)) {
+      ip = '*';
+    } else if (/^\[[0-9a-f:.]*\](:\d+)?$/i.test(t)) {
+      ip = t.slice(0, t.indexOf(']') + 1).toLowerCase();
+    } else if (/^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(t)) {
+      ip = t.split(':')[0];
+    } else if (/^[a-z0-9][\w.-]*:\d+$/i.test(t)) {
+      ip = t.slice(0, t.lastIndexOf(':')).toLowerCase();
+    }
     // portsuz ad (`listen localhost;`, `listen app.example ssl;`): nginx :80 sayar
-    else if (/^[a-z0-9][\w.-]*$/i.test(t)) ip = t.toLowerCase();
-    if (ip === '0.0.0.0') ip = '*';
-    if (ip) out.add(ip);
+    else if (/^[a-z0-9][\w.-]*$/i.test(t)) {
+      ip = t.toLowerCase();
+    }
+    if (ip === '0.0.0.0') {
+      ip = '*';
+    }
+    if (ip) {
+      out.add(ip);
+    }
   }
   return [...out].sort(yildizOnce);
 }
 
 const ipSayi = (ip) => {
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip || '');
-  if (!m || m.slice(1).some((x) => Number(x) > 255)) return null;
+  if (!m || m.slice(1).some((x) => Number(x) > 255)) {
+    return null;
+  }
   return m.slice(1).reduce((s, x) => s * 256 + Number(x), 0);
 };
 
@@ -128,7 +154,9 @@ function subnetIcinde(ip, cidr) {
   const a = ipSayi(ip);
   const b = ipSayi(ag);
   const n = Number(onek);
-  if (a == null || b == null || !/^\d+$/.test(onek || '') || n > 32) return null;
+  if (a == null || b == null || !/^\d+$/.test(onek || '') || n > 32) {
+    return null;
+  }
   const boy = 2 ** (32 - n);
   return Math.floor(a / boy) === Math.floor(b / boy);
 }
@@ -145,7 +173,9 @@ function agHaritasi(invRows) {
   const m = new Map();
   for (const r of invRows || []) {
     const k = kisaAd(r.hostname);
-    if (!k || m.has(k)) continue;
+    if (!k || m.has(k)) {
+      continue;
+    }
     m.set(k, { ip: bilinen(r.ip), domain: bilinen(r.domain), subnet: bilinen(r.subnet) });
   }
   return m;
@@ -153,7 +183,9 @@ function agHaritasi(invRows) {
 
 /** Belirli (joker olmayan) IPv4 listen adreslerinden birincil subnet disinda kalanlar. */
 function subnetDisi(ipler, subnet) {
-  if (!subnet) return [];
+  if (!subnet) {
+    return [];
+  }
   return ipler.filter((ip) => ip !== '*' && subnetIcinde(ip, subnet) === false);
 }
 
@@ -168,8 +200,12 @@ function agBilgisiEkle(ozet, invRows, listenRows) {
   const dinle = new Map();
   for (const r of listenRows || []) {
     const k = H(r.host);
-    if (!dinle.has(k)) dinle.set(k, new Set());
-    for (const ip of listenIpleri(r.listen)) dinle.get(k).add(ip);
+    if (!dinle.has(k)) {
+      dinle.set(k, new Set());
+    }
+    for (const ip of listenIpleri(r.listen)) {
+      dinle.get(k).add(ip);
+    }
   }
   const hosts = (ozet.hosts || []).map((h) => {
     const a = ag ? ag.get(h.host) || null : null;
@@ -180,7 +216,7 @@ function agBilgisiEkle(ozet, invRows, listenRows) {
       domain: a ? a.domain : null,
       subnet: a ? a.subnet : null,
       listenIp,
-      subnetDisi: listenIp && a ? subnetDisi(listenIp, a.subnet) : [],
+      subnetDisi: listenIp && a ? subnetDisi(listenIp, a.subnet) : []
     };
   });
   return {
@@ -190,8 +226,8 @@ function agBilgisiEkle(ozet, invRows, listenRows) {
       ...ozet.totals,
       agOlculdu: Boolean(invRows),
       listenOlculdu: Boolean(listenRows),
-      agBilinmeyen: ag ? hosts.filter((h) => !ag.has(h.host)).length : hosts.length,
-    },
+      agBilinmeyen: ag ? hosts.filter((h) => !ag.has(h.host)).length : hosts.length
+    }
   };
 }
 
@@ -205,14 +241,22 @@ function http2Durumu(rows) {
   const d = new Set();
   for (const r of rows || []) {
     const v = h2Degeri(r.http2);
-    if (v === true) d.add('acik');
-    else if (v === false && HTTP_DISI.includes(String(r.http2_source || '').trim()))
+    if (v === true) {
+      d.add('acik');
+    } else if (v === false && HTTP_DISI.includes(String(r.http2_source || '').trim())) {
       d.add('http_degil');
-    else if (v === false) d.add('kapali');
-    else d.add('olculmedi');
+    } else if (v === false) {
+      d.add('kapali');
+    } else {
+      d.add('olculmedi');
+    }
   }
-  if (d.has('acik')) return d.size === 1 ? 'acik' : 'kismen';
-  if (!d.size || d.has('olculmedi')) return 'olculmedi';
+  if (d.has('acik')) {
+    return d.size === 1 ? 'acik' : 'kismen';
+  }
+  if (!d.size || d.has('olculmedi')) {
+    return 'olculmedi';
+  }
   return d.has('kapali') ? 'kapali' : 'http_degil';
 }
 
@@ -228,8 +272,10 @@ function upstreamOzeti(hostRows, upsAgg, locAgg, envOf, h2Agg = null) {
   const m = new Map();
   const al = (host) => {
     const k = H(host);
-    if (!k) return null;
-    if (!m.has(k))
+    if (!k) {
+      return null;
+    }
+    if (!m.has(k)) {
       m.set(k, {
         host: k,
         ortam: envOf(k),
@@ -246,17 +292,22 @@ function upstreamOzeti(hostRows, upsAgg, locAgg, envOf, h2Agg = null) {
         bagli: false,
         olculmedi: false,
         http2Acik: h2Agg ? 0 : null,
-        http2Blok: h2Agg ? 0 : null,
+        http2Blok: h2Agg ? 0 : null
       });
+    }
     return m.get(k);
   };
   for (const r of hostRows || []) {
     const h = al(r.host);
-    if (h) h.durum = r.status ? String(r.status) : null;
+    if (h) {
+      h.durum = r.status ? String(r.status) : null;
+    }
   }
   for (const r of upsAgg || []) {
     const h = al(r.host);
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     h.upstream += sayi(r.n);
     h.kullanilan += sayi(r.kullanilan);
     h.resolveYok += sayi(r.resolve_yok);
@@ -264,17 +315,26 @@ function upstreamOzeti(hostRows, upsAgg, locAgg, envOf, h2Agg = null) {
   }
   for (const r of locAgg || []) {
     const h = al(r.host);
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     const k = String(r.target_kind || '');
-    if (k === 'upstream') h.upstreamLocation += sayi(r.n);
-    else if (k === 'fqdn') h.dogrudanLocation += sayi(r.n);
-    else if (k === 'variable') h.degiskenLocation += sayi(r.n);
-    else if (k === 'undefined') h.tanimsizLocation += sayi(r.n);
+    if (k === 'upstream') {
+      h.upstreamLocation += sayi(r.n);
+    } else if (k === 'fqdn') {
+      h.dogrudanLocation += sayi(r.n);
+    } else if (k === 'variable') {
+      h.degiskenLocation += sayi(r.n);
+    } else if (k === 'undefined') {
+      h.tanimsizLocation += sayi(r.n);
+    }
   }
   for (const r of h2Agg || []) {
     // yalniz upstream envanterinde olan sunucular (Hosts satiri olmayan sunucu eklenmez)
     const h = m.get(H(r.host));
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     h.http2Blok += sayi(r.n);
     h.http2Acik += sayi(r.acik);
   }
@@ -285,7 +345,7 @@ function upstreamOzeti(hostRows, upsAgg, locAgg, envOf, h2Agg = null) {
       kullanilmayan: Math.max(0, h.upstream - h.kullanilan),
       bagli,
       // tarama ok degilse "bagli degil" kanitsiz olurdu (bagli kaniti varsa bagli kalir)
-      olculmedi: !bagli && h.durum !== 'ok',
+      olculmedi: !bagli && h.durum !== 'ok'
     };
   });
   hosts.sort((a, b) => Number(b.bagli) - Number(a.bagli) || a.host.localeCompare(b.host));
@@ -304,8 +364,8 @@ function upstreamOzeti(hostRows, upsAgg, locAgg, envOf, h2Agg = null) {
       degiskenLocation: topla('degiskenLocation'),
       tanimsizLocation: topla('tanimsizLocation'),
       http2Olculdu: Boolean(h2Agg),
-      http2Host: hosts.filter((h) => h.http2Acik > 0).length,
-    },
+      http2Host: hosts.filter((h) => h.http2Acik > 0).length
+    }
   };
 }
 
@@ -328,14 +388,18 @@ function upstreamDetayi(upsRows, locRows, srvRows, serversOlculdu) {
       confFile: String(l.conf_file || ''),
       // srv_seq 0 = sahip server bulunamadi (include zinciri cozulemedi): ad uydurulmaz
       serverName: adOf.get(sayi(l.srv_seq)) ?? null,
-      location: String(l.location || ''),
+      location: String(l.location || '')
     };
     if (k === 'upstream') {
-      if (!kullanan.has(hedef)) kullanan.set(hedef, []);
+      if (!kullanan.has(hedef)) {
+        kullanan.set(hedef, []);
+      }
       kullanan.get(hedef).push(satir);
     } else if (DOGRUDAN_TURLER.includes(k)) {
       const a = `${k}\u0000${hedef}`;
-      if (!dogrudan.has(a)) dogrudan.set(a, { hedef, tur: k, kullananlar: [] });
+      if (!dogrudan.has(a)) {
+        dogrudan.set(a, { hedef, tur: k, kullananlar: [] });
+      }
       dogrudan.get(a).kullananlar.push(satir);
     }
   }
@@ -343,7 +407,7 @@ function upstreamDetayi(upsRows, locRows, srvRows, serversOlculdu) {
     xs.sort(
       (a, b) =>
         String(a.serverName || '').localeCompare(String(b.serverName || '')) ||
-        a.location.localeCompare(b.location),
+        a.location.localeCompare(b.location)
     );
   const upstreams = (upsRows || []).map((u) => {
     const sl = serversOlculdu ? serverListesi(u.servers) : null;
@@ -359,14 +423,14 @@ function upstreamDetayi(upsRows, locRows, srvRows, serversOlculdu) {
       keepalive: bit(u.keepalive),
       zone: bit(u.zone),
       kullaniliyor: bit(u.used),
-      kullananlar: sirala(kullanan.get(ad) || []),
+      kullananlar: sirala(kullanan.get(ad) || [])
     };
   });
   upstreams.sort(
     (a, b) =>
       Number(b.kullaniliyor) - Number(a.kullaniliyor) ||
       b.kullananlar.length - a.kullananlar.length ||
-      a.ad.localeCompare(b.ad),
+      a.ad.localeCompare(b.ad)
   );
   const dogrudanListe = [...dogrudan.values()]
     .map((d) => ({ ...d, kullananlar: sirala(d.kullananlar) }))
@@ -390,20 +454,23 @@ function aramaSonucu(rows, q, serversOlculdu) {
     const sl = serversOlculdu ? serverListesi(r.servers) : null;
     const tum = sl ? [...sl.liste] : [];
     const tamListe = !!sl && !sl.kesik;
-    if (!tamListe && r.server && !tum.some((s) => adresOf(s) === adresOf(r.server)))
+    if (!tamListe && r.server && !tum.some((s) => adresOf(s) === adresOf(r.server))) {
       tum.push(String(r.server));
+    }
     const eslesen = [...new Set(tum.filter((s) => s.toLowerCase().includes(ara)).map(adresOf))];
     const adEsler = String(r.name || '')
       .toLowerCase()
       .includes(ara);
-    if (!eslesen.length && !adEsler) continue;
+    if (!eslesen.length && !adEsler) {
+      continue;
+    }
     out.push({
       host: H(r.host),
       upstream: String(r.name || ''),
       eslesen,
       adEsler,
       tamListe,
-      kullaniliyor: bit(r.used),
+      kullaniliyor: bit(r.used)
     });
   }
   out.sort((a, b) => a.host.localeCompare(b.host) || a.upstream.localeCompare(b.upstream));
@@ -427,23 +494,31 @@ function baglantiSatirlari(rows, serversOlculdu, http2Olculdu = false, ag = null
   const h2 = new Map();
   for (const r of rows || []) {
     const k = `${H(r.host)}\u0000${r.server_name ? String(r.server_name) : '(bilinmiyor)'}`;
-    if (!h2.has(k)) h2.set(k, []);
+    if (!h2.has(k)) {
+      h2.set(k, []);
+    }
     h2.get(k).push(r);
   }
   for (const r of rows || []) {
     const host = H(r.host);
     const upstream = String(r.upstream || '');
-    if (!host || !upstream) continue;
+    if (!host || !upstream) {
+      continue;
+    }
     const serverName = r.server_name ? String(r.server_name) : '(bilinmiyor)';
     const sl = serversOlculdu ? serverListesi(r.servers) : null;
     let ucler = sl ? sl.liste.map(adresOf) : [];
     if (!sl || sl.kesik) {
       eksik.add(`${host}\u0000${upstream}`);
-      if (r.server && !ucler.includes(adresOf(r.server))) ucler = [...ucler, adresOf(r.server)];
+      if (r.server && !ucler.includes(adresOf(r.server))) {
+        ucler = [...ucler, adresOf(r.server)];
+      }
     }
     for (const endpoint of ucler.length ? ucler : ['']) {
       const k = `${host}\u0000${serverName}\u0000${upstream}\u0000${endpoint}`;
-      if (gor.has(k)) continue;
+      if (gor.has(k)) {
+        continue;
+      }
       gor.add(k);
       const ayni = h2.get(`${host}\u0000${serverName}`) || [r];
       const http2 = http2Olculdu ? http2Durumu(ayni) : null;
@@ -459,7 +534,7 @@ function baglantiSatirlari(rows, serversOlculdu, http2Olculdu = false, ag = null
         subnetDisi: a ? subnetDisi(listenIp, a.subnet) : [],
         upstream,
         endpoint,
-        http2,
+        http2
       });
     }
   }
@@ -468,7 +543,7 @@ function baglantiSatirlari(rows, serversOlculdu, http2Olculdu = false, ag = null
       a.host.localeCompare(b.host) ||
       a.serverName.localeCompare(b.serverName) ||
       a.upstream.localeCompare(b.upstream) ||
-      a.endpoint.localeCompare(b.endpoint),
+      a.endpoint.localeCompare(b.endpoint)
   );
   return { satirlar: out, eksikUpstream: eksik.size };
 }
@@ -485,5 +560,5 @@ module.exports = {
   adresOf,
   upstreamOzeti,
   upstreamDetayi,
-  aramaSonucu,
+  aramaSonucu
 };

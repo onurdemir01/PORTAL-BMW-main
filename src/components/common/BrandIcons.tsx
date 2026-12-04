@@ -120,7 +120,7 @@ const GAR_GREEN = '#00A650';
 export function DasIcon({
   className = 'h-4 w-4',
   style,
-  title = 'DAS — Dijital Varlık',
+  title = 'DAS — Dijital Varlık'
 }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
@@ -175,15 +175,19 @@ export function DomainIcon({
   domain,
   app,
   className,
-  style,
+  style
 }: {
   domain: string;
   app?: string;
   className?: string;
   style?: React.CSSProperties;
 }) {
-  if (domain === 'das') return <DasIcon className={className} style={style} />;
-  if (domain === 'gar') return <GarIcon className={className} style={style} />;
+  if (domain === 'das') {
+    return <DasIcon className={className} style={style} />;
+  }
+  if (domain === 'gar') {
+    return <GarIcon className={className} style={style} />;
+  }
   return <AppIcon app={app || ''} className={className} style={style} />;
 }
 
@@ -191,13 +195,17 @@ export function DomainIcon({
 export function AppIcon({
   app,
   className,
-  style,
+  style
 }: {
   app: string;
   className?: string;
   style?: React.CSSProperties;
 }) {
-  if (app === 'metaco') return <RippleIcon className={className} style={style} />;
-  if (app === 'wyden') return <WydenIcon className={className} style={style} />;
+  if (app === 'metaco') {
+    return <RippleIcon className={className} style={style} />;
+  }
+  if (app === 'wyden') {
+    return <WydenIcon className={className} style={style} />;
+  }
   return <BitcoinIcon className={className} style={style} />;
 }

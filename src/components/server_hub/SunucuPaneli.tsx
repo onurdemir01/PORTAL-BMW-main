@@ -15,7 +15,7 @@ import {
   type ShHostDetail,
   type ShRetireEtiketHer,
   type ShRetireSonuc,
-  type ShSeverity,
+  type ShSeverity
 } from '@/api/serverHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
@@ -34,7 +34,7 @@ import {
   hostEtiketleri,
   konuMetni,
   retirementUygulamasi,
-  zincirKartlari,
+  zincirKartlari
 } from './retireEtiket';
 import DurumRozeti from './DurumRozeti';
 import { kullanimDurumu, surecMetni, utcMs } from './earEnvanter';
@@ -52,14 +52,14 @@ const SIRA: Record<ShSeverity, number> = { danger: 3, warning: 2, info: 1, ok: 0
  */
 export function BagsizKullanim({
   k,
-  taramaMs,
+  taramaMs
 }: {
   k: EarKullanim | null | undefined;
   taramaMs: number | null;
 }) {
   const [acilis] = useState(() => Date.now());
   const d = kullanimDurumu(k, taramaMs ?? acilis);
-  if (!k || !d)
+  if (!k || !d) {
     return (
       <span className="ml-2" data-testid="bagsiz-kullanim">
         <DurumRozeti
@@ -69,6 +69,7 @@ export function BagsizKullanim({
         />
       </span>
     );
+  }
   return (
     <span className="ml-2" data-testid="bagsiz-kullanim">
       <DurumRozeti metin={d.etiket} ton={d.ton === 'bilgi' ? 'notr' : d.ton} title={d.aciklama} />
@@ -88,7 +89,7 @@ function Bolum({
   onAcik,
   domId,
   children,
-  testId,
+  testId
 }: {
   baslik: React.ReactNode;
   acik: boolean;
@@ -129,7 +130,7 @@ function AcilirEtiket({
   e,
   kurallar,
   onDegisti,
-  onRetirementAc,
+  onRetirementAc
 }: {
   e: ShRetireEtiketHer;
   kurallar: ShEtiketKurali[];
@@ -174,7 +175,7 @@ export default function SunucuPaneli({
   onAutoStart,
   asBusy,
   detay,
-  onTara,
+  onTara
 }: {
   host: string;
   retire: ShRetireSonuc | null;
@@ -203,7 +204,7 @@ export default function SunucuPaneli({
   const bolumProps = (b: BolumId) => ({
     acik: !!acik[b],
     onAcik: (v: boolean) => setAcik((a) => (!!a[b] === v ? a : { ...a, [b]: v })),
-    domId: domId(b),
+    domId: domId(b)
   });
   const bolumeGit = (b: BolumId) => {
     setAcik((a) => ({ ...a, [b]: true }));
@@ -212,25 +213,34 @@ export default function SunucuPaneli({
   const d = detay ?? yuklenen;
   useAsyncEffect(
     async (alive) => {
-      if (detay) return;
+      if (detay) {
+        return;
+      }
       try {
         const r = await serverHubApi.host(host);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setHata('');
-        if (r.ok) setD(r.host);
-        else setHata(r.message || 'Sunucu ayrıntısı alınamadı.');
+        if (r.ok) {
+          setD(r.host);
+        } else {
+          setHata(r.message || 'Sunucu ayrıntısı alınamadı.');
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [host, tazele, detay ? 1 : 0],
+    [host, tazele, detay ? 1 : 0]
   );
   const etiketler = useMemo(() => hostEtiketleri(retire?.etiketler, host), [retire, host]);
   const bulgular = useMemo(
     () => (d ? [...d.findings].sort((a, b) => SIRA[b.severity] - SIRA[a.severity]) : []),
-    [d],
+    [d]
   );
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         title={`${host} ayrıntısı okunamadı`}
@@ -238,16 +248,18 @@ export default function SunucuPaneli({
         onRetry={() => setTazele((n) => n + 1)}
       />
     );
-  if (!d)
+  }
+  if (!d) {
     return (
       <div className="py-6 flex justify-center">
         <LoadingLogo />
       </div>
     );
+  }
   const { kartlar, bagsizEarlar } = zincirKartlari(d);
   const autoStartlar = bulgular.filter(
     (f): f is ShFinding & { fix: ShFix } =>
-      !!f.fix && (f.fix.action === 'jboss_autostart_on' || f.fix.action === 'jboss_autostart_off'),
+      !!f.fix && (f.fix.action === 'jboss_autostart_on' || f.fix.action === 'jboss_autostart_off')
   );
   const kritik = bulgular.filter((f) => f.severity === 'danger');
   const adimlar = dogrulamaAdimlari(bulgular, etiketler, retire?.kurallar || [], bulgudanJvm);
@@ -370,7 +382,7 @@ export default function SunucuPaneli({
                   onClick={() =>
                     onRetirementAc(
                       uyg,
-                      `Server Hub retirement etiketi (${e.kurallar.join(', ')}; ${e.ortam}): ${e.kontrol?.isaretleyen || '?'} doğruladı — ${e.kontrol?.aciklama || ''}`,
+                      `Server Hub retirement etiketi (${e.kurallar.join(', ')}; ${e.ortam}): ${e.kontrol?.isaretleyen || '?'} doğruladı — ${e.kontrol?.aciklama || ''}`
                     )
                   }
                 >
@@ -442,7 +454,7 @@ export default function SunucuPaneli({
                     kotu: 'var(--status-danger-text)',
                     uyari: 'var(--status-warning-text)',
                     notr: 'var(--text-muted)',
-                    bilgi: 'var(--text-primary)',
+                    bilgi: 'var(--text-primary)'
                   }[dm.ton];
                   return (
                     <div data-testid="deployment-satiri">

@@ -14,7 +14,7 @@ import type { KatalogTablo, VeriKataloguResult } from '@/api/denetimApi';
 
 const mockApi = vi.hoisted(() => vi.fn());
 vi.mock('@/api/denetimApi', () => ({
-  denetimApi: { veriKatalogu: mockApi },
+  denetimApi: { veriKatalogu: mockApi }
 }));
 
 const T = (o: Partial<KatalogTablo> & Pick<KatalogTablo, 'db' | 'tablo'>): KatalogTablo => ({
@@ -29,7 +29,7 @@ const T = (o: Partial<KatalogTablo> & Pick<KatalogTablo, 'db' | 'tablo'>): Katal
   durum: 'var',
   satir: 1,
   mb: 0.5,
-  ...o,
+  ...o
 });
 
 const VERI: VeriKataloguResult = {
@@ -44,7 +44,7 @@ const VERI: VeriKataloguResult = {
       boyutVar: true,
       tabloSayisi: 3,
       toplamMb: 3,
-      katalogSayisi: 2,
+      katalogSayisi: 2
     },
     {
       db: 'TBMWANS',
@@ -53,8 +53,8 @@ const VERI: VeriKataloguResult = {
       boyutVar: true,
       tabloSayisi: 2,
       toplamMb: 100,
-      katalogSayisi: 2,
-    },
+      katalogSayisi: 2
+    }
   ],
   tablolar: [
     T({
@@ -68,19 +68,19 @@ const VERI: VeriKataloguResult = {
           ad: 'Giriş akışı',
           dosya: 'server/auth/users.cjs:12',
           nasil: 'MERGE',
-          ne_zaman: 'Her girişte',
-        },
+          ne_zaman: 'Her girişte'
+        }
       ],
       okuyanlar: [
         {
           ad: 'Admin kullanıcı listesi',
           dosya: 'server/admin/users.cjs:5',
-          uzerinden: 'server/auth/user-store.cjs',
-        },
+          uzerinden: 'server/auth/user-store.cjs'
+        }
       ],
       saklama: 'süresiz',
       notlar: 'LDAP ile eşlenir',
-      satir: 50,
+      satir: 50
     }),
     T({
       db: 'Portal',
@@ -90,7 +90,7 @@ const VERI: VeriKataloguResult = {
       guven: 'MAKUL',
       durum: 'yok',
       satir: null,
-      mb: null,
+      mb: null
     }),
     T({
       db: 'TBMWANS',
@@ -102,32 +102,32 @@ const VERI: VeriKataloguResult = {
           ad: 'middleware_inventory',
           dosya: 'bmw_inventory/middleware_inventory.yml',
           nasil: 'TRUNCATE + INSERT',
-          ne_zaman: 'Günlük',
-        },
+          ne_zaman: 'Günlük'
+        }
       ],
       satir: 9000,
-      mb: 120,
+      mb: 120
     }),
     T({
       db: 'TBMWANS',
       tablo: 'Servers',
       yazanlar: [{ tur: 'bilinmiyor', ad: 'bilinmiyor', dosya: '', nasil: '', ne_zaman: '' }],
       kullanilmiyor: true,
-      satir: 3,
-    }),
+      satir: 3
+    })
   ],
   sapma: {
     katalogdaYok: [{ db: 'Portal', tablo: 'yeni_tablo', satir: 7, mb: 0.1 }],
     veritabanindaYok: [
-      { db: 'Portal', tablo: 'splunk_products', alan: 'Ayarlar', kullanilmiyor: true },
-    ],
+      { db: 'Portal', tablo: 'splunk_products', alan: 'Ayarlar', kullanilmiyor: true }
+    ]
   },
   secenekler: {
     veritabanlari: ['Portal', 'TBMWANS'],
     alanlar: ['Ayarlar', 'Envanter', 'Kimlik / Oturum'],
     yazanTurleri: ['portal', 'playbook', 'betik', 'bilinmiyor'],
-    guvenler: ['KESIN', 'MAKUL'],
-  },
+    guvenler: ['KESIN', 'MAKUL']
+  }
 };
 
 const tablolar = () =>
@@ -194,7 +194,7 @@ describe('VeriKatalogu', () => {
     expect(within(a).getByText(/KESİN/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'portal_users ayrıntısı' })).toHaveAttribute(
       'aria-expanded',
-      'true',
+      'true'
     );
     fireEvent.click(screen.getByRole('button', { name: 'portal_users ayrıntısı' }));
     expect(screen.queryByTestId('katalog-ayrinti')).toBeNull();
@@ -221,12 +221,12 @@ describe('VeriKatalogu', () => {
       ...VERI,
       veritabanlari: [
         { db: 'Portal', ok: false, hata: 'Login failed', katalogSayisi: 2 },
-        VERI.veritabanlari[1],
+        VERI.veritabanlari[1]
       ],
       tablolar: VERI.tablolar.map((t) =>
-        t.db === 'Portal' ? { ...t, durum: 'bilinmiyor', satir: null, mb: null } : t,
+        t.db === 'Portal' ? { ...t, durum: 'bilinmiyor', satir: null, mb: null } : t
       ),
-      sapma: { katalogdaYok: [], veritabanindaYok: [] },
+      sapma: { katalogdaYok: [], veritabanindaYok: [] }
     });
     expect(screen.getByText('Portal DB okunamadı')).toBeInTheDocument();
     const satir = screen
@@ -244,12 +244,12 @@ describe('VeriKatalogu', () => {
         ...v,
         ...ortak,
         dbAdi: 'TBMWANS',
-        ayniFiziksel: true,
-      })),
+        ayniFiziksel: true
+      }))
     });
     // StatTile ipucunu title olarak taşır.
     const ipuclari = screen.getAllByTitle(
-      'Ortak fiziksel veritabanı (iki kutucuk aynı): 186 tablo · 2 GB',
+      'Ortak fiziksel veritabanı (iki kutucuk aynı): 186 tablo · 2 GB'
     );
     expect(ipuclari).toHaveLength(2);
     expect(screen.queryByTitle(/^Veritabanında 186 tablo/)).toBeNull();
@@ -261,8 +261,8 @@ describe('VeriKatalogu', () => {
       sapmaKismi: true,
       veritabanlari: [
         { db: 'Portal', ok: false, hata: 'zaman aşımı', katalogSayisi: 2 },
-        VERI.veritabanlari[1],
-      ],
+        VERI.veritabanlari[1]
+      ]
     });
     expect(screen.getByTestId('sapma-kismi')).toHaveTextContent('iki kataloğun birleşimine göre');
   });
@@ -270,7 +270,7 @@ describe('VeriKatalogu', () => {
   it('alan sıralamasında grup başlıkları; satır sütununa göre sıralama', async () => {
     await ac();
     expect(screen.getAllByTestId('alan-basligi').map((x) => x.textContent?.split(' ·')[0])).toEqual(
-      ['Ayarlar', 'Envanter', 'Kimlik / Oturum'],
+      ['Ayarlar', 'Envanter', 'Kimlik / Oturum']
     );
     fireEvent.click(screen.getByRole('button', { name: 'Satır' }));
     expect(screen.queryAllByTestId('alan-basligi')).toHaveLength(0);

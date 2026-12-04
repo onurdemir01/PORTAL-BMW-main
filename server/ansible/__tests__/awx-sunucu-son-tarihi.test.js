@@ -81,7 +81,7 @@ function gercekSonTarihli(sayac = null) {
   return new Function(
     'setTimeout',
     'clearTimeout',
-    `${RUNNER_SRC.slice(i, j)}\nreturn sonTarihli;`,
+    `${RUNNER_SRC.slice(i, j)}\nreturn sonTarihli;`
   )(st, ct);
 }
 
@@ -92,7 +92,7 @@ test('SN1 son tarih gecince YEDEK doner ve BEKLEMEZ', async () => {
   const r = await sureSinirli(
     sonTarihli(asilan, 120, () => ({ ok: false, error: 'zaman asimi' })),
     5000,
-    'SN1',
+    'SN1'
   );
   const gecen = Date.now() - t0;
   assert.equal(r.error, 'zaman asimi');
@@ -105,7 +105,7 @@ test('SN2 is ZAMANINDA biterse GERCEK sonuc doner (yedek kazanmaz)', async () =>
   const r = await sureSinirli(
     sonTarihli(hizli, 5000, () => ({ ok: false, error: 'olmamali' })),
     5000,
-    'SN2',
+    'SN2'
   );
   assert.equal(r.ok, true);
   assert.deepEqual(r.jobs, [1, 2, 3]);
@@ -120,7 +120,7 @@ test('SN3 yedek TEMBEL: is zamaninda biterse yedek HIC uretilmez', async () => {
       return 'yedek';
     }),
     5000,
-    'SN3',
+    'SN3'
   );
   assert.equal(uretildi, 0, 'yedek her cagride uretiliyor — yan etkili bir yedek zarar verirdi');
 });
@@ -131,14 +131,14 @@ test('SN4 KURULAN her zamanlayici TEMIZLENIR (sizinti yok)', async () => {
   await sureSinirli(
     Promise.all(Array.from({ length: 30 }, () => sonTarihli(Promise.resolve(1), 60_000, () => 2))),
     5000,
-    'SN4',
+    'SN4'
   );
   assert.equal(sayac.kurulan, 30, 'zamanlayici kurulmamis — son tarih yok');
   assert.equal(
     sayac.temizlenen,
     30,
     `${sayac.kurulan - sayac.temizlenen} zamanlayici asili kaldi; her biri 60 sn boyunca ` +
-      'kapanisini (ve icindeki `server`/`yedek` nesnelerini) tutar',
+      'kapanisini (ve icindeki `server`/`yedek` nesnelerini) tutar'
   );
 });
 
@@ -149,10 +149,10 @@ test('SN5 is REDDEDERSE red gecer (hata yutulmaz)', async () => {
       sureSinirli(
         sonTarihli(Promise.reject(new Error('patladi')), 5000, () => 'yedek'),
         5000,
-        'SN5',
+        'SN5'
       ),
     /patladi/,
-    'red sessizce yedege cevrildi — gercek hata kaybolurdu',
+    'red sessizce yedege cevrildi — gercek hata kaybolurdu'
   );
 });
 
@@ -161,12 +161,12 @@ test('SN6 recent-jobs HER sunucuyu son tarihe bagliyor', () => {
   const d = dilim(
     kod,
     "app.get('/api/ansible/awx/recent-jobs'",
-    'res.json({ ok: true, servers: results });',
+    'res.json({ ok: true, servers: results });'
   );
   assert.match(
     d,
     /servers\.map\(\(server\) =>\s*\n?\s*sonTarihli\(/,
-    'sunucular son tarihe baglanmamis',
+    'sunucular son tarihe baglanmamis'
   );
   assert.doesNotMatch(d, esnek(/if\s*\(\s*(false|0|null|undefined)\s*\)/), 'olu dal');
 });
@@ -187,7 +187,7 @@ test('SN7 son tarih ISTEMCININ YOKLAMA ARALIGINDAN kucuk', () => {
 
   assert.ok(
     sonTarih < aralik,
-    `son tarih ${sonTarih} ms, yoklama araligi ${aralik} ms — yoklamalar ust uste biner`,
+    `son tarih ${sonTarih} ms, yoklama araligi ${aralik} ms — yoklamalar ust uste biner`
   );
 });
 
@@ -198,13 +198,13 @@ test('SN8 son tarih MEVCUT idle timeoutlardan kucuk (yoksa hic ateslenmez)', () 
   const istek = dilim(
     kodOnly(RUNNER_SRC),
     'function awxRequestToServer(',
-    'const req = lib.request(',
+    'const req = lib.request('
   );
   const t = istek.match(/timeout:\s*(\d+)/);
   assert.ok(t, 'awxRequestToServer timeout bulunamadi');
   assert.ok(
     sonTarih < Number(t[1]),
-    `son tarih (${sonTarih}) istek zaman asimindan (${t[1]}) buyuk — pratikte HIC ateslenmez`,
+    `son tarih (${sonTarih}) istek zaman asimindan (${t[1]}) buyuk — pratikte HIC ateslenmez`
   );
 });
 
@@ -213,7 +213,7 @@ test('SN9 yedek sonuc ucun SOZLESMESINE uyar (ekran onu cizebilmeli)', () => {
   const d = dilim(
     kod,
     'sonTarihli(sunucununIsleri(server)',
-    'res.json({ ok: true, servers: results });',
+    'res.json({ ok: true, servers: results });'
   );
   for (const alan of ['serverId', 'serverName', 'ok', 'jobs', 'error']) {
     assert.match(d, new RegExp(`${alan}\\s*:`), `yedek sonucta ${alan} yok — ekran cizemez`);

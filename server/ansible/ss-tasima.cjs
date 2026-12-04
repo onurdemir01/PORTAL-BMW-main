@@ -24,9 +24,15 @@ const CIP_ONCELIK = ['ESLESME_YOK', 'ENGEL', 'SURVEY_BOS', 'SURVEY_FARKLI', 'OZE
 // Kararli JSON + hash
 // ---------------------------------------------------------------------------
 function kararliJson(v) {
-  if (v === undefined) return 'null';
-  if (v === null || typeof v !== 'object') return JSON.stringify(v);
-  if (Array.isArray(v)) return '[' + v.map(kararliJson).join(',') + ']';
+  if (v === undefined) {
+    return 'null';
+  }
+  if (v === null || typeof v !== 'object') {
+    return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) {
+    return '[' + v.map(kararliJson).join(',') + ']';
+  }
   const anahtarlar = Object.keys(v)
     .filter((k) => v[k] !== undefined)
     .sort((a, b) => Number(a > b) - Number(a < b));
@@ -59,8 +65,12 @@ function eslestir(kartlar, hedefTemplateleri, elleSecimler = {}) {
   const adla = new Map();
   for (const t of hedef) {
     const k = adAnahtari(t?.name);
-    if (!k) continue;
-    if (!adla.has(k)) adla.set(k, []);
+    if (!k) {
+      continue;
+    }
+    if (!adla.has(k)) {
+      adla.set(k, []);
+    }
     adla.get(k).push({ id: Number(t.id), name: String(t.name) });
   }
   const sonuc = new Map();
@@ -77,7 +87,7 @@ function eslestir(kartlar, hedefTemplateleri, elleSecimler = {}) {
               eslesme: 'elle',
               neden: null,
               adaylar: [],
-              cakisma: false,
+              cakisma: false
             }
           : {
               toT: null,
@@ -85,54 +95,63 @@ function eslestir(kartlar, hedefTemplateleri, elleSecimler = {}) {
               eslesme: null,
               neden: 'elle_secim_yok',
               adaylar: [],
-              cakisma: false,
-            },
+              cakisma: false
+            }
       );
       continue;
     }
     const ad = adAnahtari(kart.kaynakAd);
     const adaylar = ad ? adla.get(ad) || [] : [];
-    if (!ad)
+    if (!ad) {
       sonuc.set(kart.id, {
         toT: null,
         toAd: '',
         eslesme: null,
         neden: 'kaynak_adi_yok',
         adaylar: [],
-        cakisma: false,
+        cakisma: false
       });
-    else if (adaylar.length === 0)
+    } else if (adaylar.length === 0) {
       sonuc.set(kart.id, {
         toT: null,
         toAd: '',
         eslesme: null,
         neden: 'ad_yok',
         adaylar: [],
-        cakisma: false,
+        cakisma: false
       });
-    else if (adaylar.length > 1)
+    } else if (adaylar.length > 1) {
       sonuc.set(kart.id, {
         toT: null,
         toAd: '',
         eslesme: null,
         neden: 'birden_fazla_aday',
         adaylar,
-        cakisma: false,
+        cakisma: false
       });
-    else
+    } else {
       sonuc.set(kart.id, {
         toT: adaylar[0].id,
         toAd: adaylar[0].name,
         eslesme: 'ad',
         neden: null,
         adaylar: [],
-        cakisma: false,
+        cakisma: false
       });
+    }
   }
   // Iki kart ayni hedefe esleniyorsa ikisi de ENGEL (UNIQUE(awx_server_id, awx_template_id)).
   const sayac = new Map();
-  for (const v of sonuc.values()) if (v.toT) sayac.set(v.toT, (sayac.get(v.toT) || 0) + 1);
-  for (const v of sonuc.values()) if (v.toT && sayac.get(v.toT) > 1) v.cakisma = true;
+  for (const v of sonuc.values()) {
+    if (v.toT) {
+      sayac.set(v.toT, (sayac.get(v.toT) || 0) + 1);
+    }
+  }
+  for (const v of sonuc.values()) {
+    if (v.toT && sayac.get(v.toT) > 1) {
+      v.cakisma = true;
+    }
+  }
   return sonuc;
 }
 
@@ -145,7 +164,7 @@ const ESLESME_NEDENI = {
   kaynak_okunamadi:
     'Kaynak sunucunun template listesi okunamadı (bağlantı / yetki); ad eşlemesi yapılamadı.',
   hedef_okunamadi:
-    'Hedef sunucunun template listesi okunamadı (bağlantı / yetki); ad eşlemesi yapılamadı.',
+    'Hedef sunucunun template listesi okunamadı (bağlantı / yetki); ad eşlemesi yapılamadı.'
 };
 
 // ---------------------------------------------------------------------------
@@ -153,21 +172,30 @@ const ESLESME_NEDENI = {
 // ---------------------------------------------------------------------------
 // Secenekler KIRPILMAZ: AWX " a" ile "a"yi ayri deger sayar. Yalniz bos satir atilir.
 function secenekler(c) {
-  if (Array.isArray(c))
+  if (Array.isArray(c)) {
     return c.map((x) => String(x == null ? '' : x)).filter((x) => x.trim() !== '');
-  if (typeof c === 'string') return c.split(/\r?\n/).filter((x) => x.trim() !== '');
+  }
+  if (typeof c === 'string') {
+    return c.split(/\r?\n/).filter((x) => x.trim() !== '');
+  }
   return [];
 }
 
 function sayi(v) {
-  if (v === undefined || v === null || v === '') return null;
+  if (v === undefined || v === null || v === '') {
+    return null;
+  }
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
 
 function varsayilanMetni(d) {
-  if (d === undefined || d === null) return '';
-  if (Array.isArray(d)) return d.map((x) => String(x)).join('\n');
+  if (d === undefined || d === null) {
+    return '';
+  }
+  if (Array.isArray(d)) {
+    return d.map((x) => String(x)).join('\n');
+  }
   return String(d);
 }
 
@@ -179,7 +207,9 @@ function varsayilanNormalize(type, d) {
   }
   if (type === 'multiselect') {
     const l = (() => {
-      if (Array.isArray(d)) return d.map((x) => String(x));
+      if (Array.isArray(d)) {
+        return d.map((x) => String(x));
+      }
       return String(d == null ? '' : d).split(/\r?\n/);
     })();
     return l
@@ -191,8 +221,12 @@ function varsayilanNormalize(type, d) {
 }
 
 function specListesi(spec) {
-  if (Array.isArray(spec)) return spec;
-  if (Array.isArray(spec?.spec)) return spec.spec;
+  if (Array.isArray(spec)) {
+    return spec;
+  }
+  if (Array.isArray(spec?.spec)) {
+    return spec.spec;
+  }
   return [];
 }
 
@@ -213,7 +247,7 @@ function surveyNormalize(spec) {
         min: sayi(f.min),
         max: sayi(f.max),
         parola,
-        sira: i,
+        sira: i
       };
     });
 }
@@ -236,7 +270,7 @@ function surveyFarki(kaynakSpec, hedefSpec) {
         kritik: true,
         farklar: ['eksik'],
         kaynak: k,
-        hedef: null,
+        hedef: null
       });
       continue;
     }
@@ -244,46 +278,68 @@ function surveyFarki(kaynakSpec, hedefSpec) {
     const kritikler = [];
     const ekle = (alan, kritik) => {
       farklar.push(alan);
-      if (kritik) kritikler.push(alan);
+      if (kritik) {
+        kritikler.push(alan);
+      }
     };
-    if (k.type !== h.type) ekle('type', true);
+    if (k.type !== h.type) {
+      ekle('type', true);
+    }
     const hSecenek = new Set(h.choices);
     const kSecenek = new Set(k.choices);
-    if (k.choices.some((c) => !hSecenek.has(c))) ekle('choices', true);
-    else if (h.choices.some((c) => !kSecenek.has(c))) ekle('choices', false);
+    if (k.choices.some((c) => !hSecenek.has(c))) {
+      ekle('choices', true);
+    } else if (h.choices.some((c) => !kSecenek.has(c))) {
+      ekle('choices', false);
+    }
     // Kaynak zorunlu, hedef degil: bos deger playbook'a gider (kritik). Hedef zorunlu ve
     // varsayilansiz: kaynakta bos gecen form hedefte reddedilir (kritik).
-    if (k.required !== h.required)
+    if (k.required !== h.required) {
       ekle(
         'required',
         (k.required && !h.required) ||
-          (!k.required && h.required && (h.default === '' || h.default === null)),
+          (!k.required && h.required && (h.default === '' || h.default === null))
       );
-    if (!k.parola && !h.parola && k.default !== h.default) ekle('default', true);
-    if (k.question_name !== h.question_name) ekle('question_name', false);
-    if (k.question_description !== h.question_description) ekle('question_description', false);
+    }
+    if (!k.parola && !h.parola && k.default !== h.default) {
+      ekle('default', true);
+    }
+    if (k.question_name !== h.question_name) {
+      ekle('question_name', false);
+    }
+    if (k.question_description !== h.question_description) {
+      ekle('question_description', false);
+    }
     // Hedefte daha siki sinir (null = sinirsiz): kaynakta gecen deger launch'ta reddedilir -> kritik.
-    if (k.min !== h.min) ekle('min', h.min !== null && (k.min === null || h.min > k.min));
-    if (k.max !== h.max) ekle('max', h.max !== null && (k.max === null || h.max < k.max));
-    if (k.sira !== h.sira) ekle('sira', false);
+    if (k.min !== h.min) {
+      ekle('min', h.min !== null && (k.min === null || h.min > k.min));
+    }
+    if (k.max !== h.max) {
+      ekle('max', h.max !== null && (k.max === null || h.max < k.max));
+    }
+    if (k.sira !== h.sira) {
+      ekle('sira', false);
+    }
     satirlar.push({
       variable: k.variable,
       etiket: farklar.length ? 'farkli' : 'ayni',
       kritik: kritikler.length > 0,
       farklar,
       kaynak: k,
-      hedef: h,
+      hedef: h
     });
   }
   for (const h of H) {
-    if (kMap.has(h.variable)) continue;
+    if (kMap.has(h.variable)) {
+      continue;
+    }
     satirlar.push({
       variable: h.variable,
       etiket: 'yalniz_hedefte',
       kritik: true,
       farklar: ['fazla'],
       kaynak: null,
-      hedef: h,
+      hedef: h
     });
   }
   return {
@@ -292,7 +348,7 @@ function surveyFarki(kaynakSpec, hedefSpec) {
     bilgiVar: satirlar.some((s) => s.etiket !== 'ayni' && !s.kritik),
     kaynakSoru: K.length,
     hedefSoru: H.length,
-    parolaSoru: K.filter((f) => f.parola).length,
+    parolaSoru: K.filter((f) => f.parola).length
   };
 }
 
@@ -303,7 +359,7 @@ function surveyHash(surveyEnabled, spec) {
       const k = { ...f };
       delete k.parola;
       return k;
-    }),
+    })
   });
 }
 
@@ -314,10 +370,18 @@ function surveyHash(surveyEnabled, spec) {
  * OLCULEMEDI detay ya da spec okunamadi / survey_enabled boolean degil
  */
 function surveyModu(detail, spec) {
-  if (!detail || typeof detail !== 'object') return 'OLCULEMEDI';
-  if (detail.survey_enabled === false) return 'TASARIMCI';
-  if (detail.survey_enabled !== true) return 'OLCULEMEDI';
-  if (spec === undefined || spec === null) return 'OLCULEMEDI';
+  if (!detail || typeof detail !== 'object') {
+    return 'OLCULEMEDI';
+  }
+  if (detail.survey_enabled === false) {
+    return 'TASARIMCI';
+  }
+  if (detail.survey_enabled !== true) {
+    return 'OLCULEMEDI';
+  }
+  if (spec === undefined || spec === null) {
+    return 'OLCULEMEDI';
+  }
   return specListesi(spec).length > 0 ? 'AWX' : 'EXTRA_VARS';
 }
 
@@ -327,29 +391,36 @@ function surveyModu(detail, spec) {
  */
 function surveyKarari(kaynakModu, hedefModu, hedefDetail, hedefSpec, fark) {
   const uyarilar = [];
-  if (kaynakModu === 'OLCULEMEDI' || hedefModu === 'OLCULEMEDI')
+  if (kaynakModu === 'OLCULEMEDI' || hedefModu === 'OLCULEMEDI') {
     return { cip: null, eylem: null, olculemedi: true, uyarilar };
+  }
   const hedefSoru = surveyNormalize(hedefSpec).length;
   if (kaynakModu === 'AWX') {
-    if (hedefSoru === 0) return { cip: 'SURVEY_BOS', eylem: 'yaz', olculemedi: false, uyarilar };
-    if (fark?.kritikVar || hedefDetail?.survey_enabled !== true)
+    if (hedefSoru === 0) {
+      return { cip: 'SURVEY_BOS', eylem: 'yaz', olculemedi: false, uyarilar };
+    }
+    if (fark?.kritikVar || hedefDetail?.survey_enabled !== true) {
       return { cip: 'SURVEY_FARKLI', eylem: 'yaz', olculemedi: false, uyarilar };
+    }
     return { cip: null, eylem: null, olculemedi: false, uyarilar };
   }
   if (kaynakModu === 'TASARIMCI') {
-    if (hedefDetail?.survey_enabled === true)
+    if (hedefDetail?.survey_enabled === true) {
       return { cip: 'SURVEY_FARKLI', eylem: 'kapat', olculemedi: false, uyarilar };
+    }
     return { cip: null, eylem: null, olculemedi: false, uyarilar };
   }
   // EXTRA_VARS: kaynak form alanlarini template extra_vars'tan uretiyor.
-  if (hedefModu === 'AWX')
+  if (hedefModu === 'AWX') {
     uyarilar.push(
-      "Kaynak survey'siz (extra_vars yedeği) çalışıyor, hedefte AWX survey'i var: form değişir.",
+      "Kaynak survey'siz (extra_vars yedeği) çalışıyor, hedefte AWX survey'i var: form değişir."
     );
-  if (hedefModu === 'TASARIMCI')
+  }
+  if (hedefModu === 'TASARIMCI') {
     uyarilar.push(
-      'Kaynakta survey açık ama soru yok; hedefte survey kapalı: form alanları görünmez.',
+      'Kaynakta survey açık ama soru yok; hedefte survey kapalı: form alanları görünmez.'
     );
+  }
   return { cip: null, eylem: null, olculemedi: false, uyarilar };
 }
 
@@ -366,12 +437,14 @@ const TEMPLATE_ALANLARI = [
   ['ask_job_type_on_launch', 'Job type (prompt on launch)'],
   ['ask_inventory_on_launch', 'Envanter (prompt on launch)'],
   ['ask_verbosity_on_launch', 'Verbosity (prompt on launch)'],
-  ['ask_forks_on_launch', 'Forks (prompt on launch)'],
+  ['ask_forks_on_launch', 'Forks (prompt on launch)']
 ];
 
 function extraVarsAnahtarlari(detail) {
   const ham = String(detail?.extra_vars || '').trim();
-  if (!ham) return [];
+  if (!ham) {
+    return [];
+  }
   let obj = null;
   try {
     obj = JSON.parse(ham);
@@ -389,7 +462,9 @@ function extraVarsAnahtarlari(detail) {
 
 function templateKarsilastir(kaynak, hedef) {
   const deger = (d, fn) => {
-    if (!d || typeof d !== 'object') return undefined;
+    if (!d || typeof d !== 'object') {
+      return undefined;
+    }
     return fn(d);
   };
   const satir = (alan, etiket, fn) => {
@@ -402,12 +477,12 @@ function templateKarsilastir(kaynak, hedef) {
       hedef: h === undefined ? null : h,
       kaynakOlculemedi: k === undefined,
       hedefOlculemedi: h === undefined,
-      farkli: k === undefined || h === undefined ? true : kararliJson(k) !== kararliJson(h),
+      farkli: k === undefined || h === undefined ? true : kararliJson(k) !== kararliJson(h)
     };
   };
   const satirlar = TEMPLATE_ALANLARI.map(([alan, etiket]) => satir(alan, etiket, (d) => d[alan]));
   satirlar.push(
-    satir('extra_vars', 'extra_vars anahtarları', (d) => extraVarsAnahtarlari(d).join(', ')),
+    satir('extra_vars', 'extra_vars anahtarları', (d) => extraVarsAnahtarlari(d).join(', '))
   );
   satirlar.push(satir('inventory', 'Envanter', (d) => d.summary_fields?.inventory?.name || ''));
   satirlar.push(satir('project', 'Proje', (d) => d.summary_fields?.project?.name || ''));
@@ -416,8 +491,8 @@ function templateKarsilastir(kaynak, hedef) {
       (d.summary_fields?.credentials || [])
         .map((c) => String(c?.name || ''))
         .sort((a, b) => Number(a > b) - Number(a < b))
-        .join(', '),
-    ),
+        .join(', ')
+    )
   );
   return satirlar;
 }
@@ -431,11 +506,14 @@ const GOMULU_KIMLIK_RE = /(template|server)_?id/i;
 function gomuluKimlikTara(data) {
   const yollar = [];
   const gez = (v, yol) => {
-    if (Array.isArray(v)) v.forEach((x, i) => gez(x, `${yol}[${i}]`));
-    else if (v && typeof v === 'object') {
+    if (Array.isArray(v)) {
+      v.forEach((x, i) => gez(x, `${yol}[${i}]`));
+    } else if (v && typeof v === 'object') {
       for (const [k, x] of Object.entries(v)) {
         const y = yol ? `${yol}.${k}` : k;
-        if (GOMULU_KIMLIK_RE.test(k)) yollar.push(y);
+        if (GOMULU_KIMLIK_RE.test(k)) {
+          yollar.push(y);
+        }
         gez(x, y);
       }
     }
@@ -450,7 +528,7 @@ const LAUNCH_BAYRAGI = {
   jobTags: 'ask_tags_on_launch',
   skipTags: 'ask_skip_tags_on_launch',
   verbosity: 'ask_verbosity_on_launch',
-  jobType: 'ask_job_type_on_launch',
+  jobType: 'ask_job_type_on_launch'
 };
 
 const OZEL_PLAYBOOKLAR = [
@@ -464,20 +542,24 @@ const OZEL_PLAYBOOKLAR = [
       } catch {
         return false;
       }
-    },
-  },
+    }
+  }
 ];
 
 function metadataDegiskenleri(metin) {
   const out = new Set();
   const re = /\{\{\s*extraVars\.([A-Za-z_][A-Za-z0-9_]*)/g;
   let m;
-  while ((m = re.exec(String(metin || '')))) out.add(m[1]);
+  while ((m = re.exec(String(metin || '')))) {
+    out.add(m[1]);
+  }
   return [...out];
 }
 
 function rawAnahtarlar(raw) {
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
   try {
     const o = require('../smart/metadata.cjs').parseSimpleYaml(String(raw));
     return o && typeof o === 'object' ? Object.keys(o) : [];
@@ -498,8 +580,9 @@ function ozellestirmeUyumu(data, { hedefSpec, hedefDetail, kaynakDetail, kaynakM
   const specAdlari = new Set(spec.map((f) => String(f.variable)));
 
   // 1) /ss/custom ile ayni kurallar (ortak dogrulayici).
-  for (const m of require('./ss-ozellestirme-dogrulama.cjs').dogrula(spec, d))
+  for (const m of require('./ss-ozellestirme-dogrulama.cjs').dogrula(spec, d)) {
     hatalar.push(`Ayar doğrulaması: ${m}`);
+  }
 
   const overrides = Array.isArray(data?.fieldOverrides) ? data.fieldOverrides : [];
   const ozelAlanlar = Array.isArray(data?.customSurveyFields) ? data.customSurveyFields : [];
@@ -507,11 +590,14 @@ function ozellestirmeUyumu(data, { hedefSpec, hedefDetail, kaynakDetail, kaynakM
   // 2) Yetim alan gecersiz kilmalari ve kosullari (yalniz AWX survey kullanan kaynakta anlamli).
   if (kaynakModu === 'AWX') {
     for (const ov of overrides) {
-      if (!ov?.fieldName) continue;
-      if (!specAdlari.has(String(ov.fieldName)))
+      if (!ov?.fieldName) {
+        continue;
+      }
+      if (!specAdlari.has(String(ov.fieldName))) {
         hatalar.push(
-          `Alan geçersiz kılma "${ov.fieldName}": hedef survey'de yok, sessizce yok sayılır.`,
+          `Alan geçersiz kılma "${ov.fieldName}": hedef survey'de yok, sessizce yok sayılır.`
         );
+      }
       if (ov.dependsOn) {
         let kosullar = [];
         try {
@@ -525,8 +611,9 @@ function ozellestirmeUyumu(data, { hedefSpec, hedefDetail, kaynakDetail, kaynakM
             alan &&
             !specAdlari.has(alan) &&
             !ozelAlanlar.some((o) => String(o?.name || '') === alan)
-          )
+          ) {
             hatalar.push(`"${ov.fieldName}" koşulu "${alan}" alanına bağlı; hedefte bu alan yok.`);
+          }
         }
       }
     }
@@ -539,17 +626,18 @@ function ozellestirmeUyumu(data, { hedefSpec, hedefDetail, kaynakDetail, kaynakM
       ...specAdlari,
       ...ozelAlanlar.map((o) => String(o?.name || '')),
       ...rawAnahtarlar(data.rawExtraVars),
-      ...extraVarsAnahtarlari(hedefDetail),
+      ...extraVarsAnahtarlari(hedefDetail)
     ]);
     if (data.injectUserInfo?.enabled) {
       bilinen.add(String(data.injectUserInfo.emailKey || '').trim() || 'email');
       bilinen.add(String(data.injectUserInfo.usernameKey || '').trim() || 'username');
     }
     for (const v of metadataDegiskenleri(sa.metadataFields)) {
-      if (!bilinen.has(v))
+      if (!bilinen.has(v)) {
         hatalar.push(
-          `Smart metadata şablonu {{extraVars.${v}}} kullanıyor, hedefte bu değişken yok.`,
+          `Smart metadata şablonu {{extraVars.${v}}} kullanıyor, hedefte bu değişken yok.`
         );
+      }
     }
     // Istisna kurali alani yoksa kural TUTMAZ -> onay HER ZAMAN istenir (guvenli taraf): uyari.
     let kurallar = [];
@@ -560,25 +648,32 @@ function ozellestirmeUyumu(data, { hedefSpec, hedefDetail, kaynakDetail, kaynakM
     }
     const kucuk = new Set([...bilinen].map((x) => x.toLowerCase()));
     for (const r of kurallar) {
-      if (!kucuk.has(r.field))
+      if (!kucuk.has(r.field)) {
         uyarilar.push(
-          `Smart istisna kuralı "${r.field}" alanına bakıyor, hedefte yok: onay her zaman istenir.`,
+          `Smart istisna kuralı "${r.field}" alanına bakıyor, hedefte yok: onay her zaman istenir.`
         );
+      }
     }
   }
 
   // 4) Launch secenekleri: hedefte "prompt on launch" kapaliysa AWX degeri SESSIZCE yok sayar.
   for (const [anahtar, ov] of Object.entries(data?.launchOptionOverrides || {})) {
-    if (!ov || typeof ov !== 'object') continue;
+    if (!ov || typeof ov !== 'object') {
+      continue;
+    }
     const bayrak = LAUNCH_BAYRAGI[anahtar];
-    if (!bayrak) continue;
+    if (!bayrak) {
+      continue;
+    }
     const h = hedefDetail?.[bayrak];
     const k = kaynakDetail?.[bayrak];
-    if (h === undefined) hatalar.push(`Hedef template'te ${bayrak} ölçülemedi.`);
-    else if (h !== true && k === true)
+    if (h === undefined) {
+      hatalar.push(`Hedef template'te ${bayrak} ölçülemedi.`);
+    } else if (h !== true && k === true) {
       hatalar.push(
-        `Launch seçeneği "${anahtar}" ayarlı ama hedefte ${bayrak} kapalı: değer sessizce yok sayılır.`,
+        `Launch seçeneği "${anahtar}" ayarlı ama hedefte ${bayrak} kapalı: değer sessizce yok sayılır.`
       );
+    }
   }
 
   // 5) Survey disi ek degiskenler hedefte "Prompt on launch > Variables" ister.
@@ -589,12 +684,16 @@ function ozellestirmeUyumu(data, { hedefSpec, hedefDetail, kaynakDetail, kaynakM
   if (ekDegisken) {
     const h = hedefDetail?.ask_variables_on_launch;
     const k = kaynakDetail?.ask_variables_on_launch;
-    if (h === undefined) hatalar.push("Hedef template'te ask_variables_on_launch ölçülemedi.");
-    else if (h !== true) {
+    if (h === undefined) {
+      hatalar.push("Hedef template'te ask_variables_on_launch ölçülemedi.");
+    } else if (h !== true) {
       const m =
         "Servis survey dışı değişken gönderiyor (rawExtraVars / kullanıcı bilgisi / tasarımcı alanları) ama hedefte 'Prompt on launch > Variables' kapalı.";
-      if (k === true) hatalar.push(m);
-      else uyarilar.push(m + ' (Kaynakta da kapalı.)');
+      if (k === true) {
+        hatalar.push(m);
+      } else {
+        uyarilar.push(m + ' (Kaynakta da kapalı.)');
+      }
     }
   }
 
@@ -602,11 +701,13 @@ function ozellestirmeUyumu(data, { hedefSpec, hedefDetail, kaynakDetail, kaynakM
   const kp = String(kaynakDetail?.playbook || '');
   const hp = String(hedefDetail?.playbook || '');
   const ozel = OZEL_PLAYBOOKLAR.find((o) => o.test(kp));
-  if (ozel && !ozel.test(hp))
+  if (ozel && !ozel.test(hp)) {
     hatalar.push(
-      `Kaynak playbook ${ozel.ad} (${kp}); hedef playbook (${hp || 'boş'}) değil: Portal'ın bu playbook'a özel davranışı kapanır.`,
+      `Kaynak playbook ${ozel.ad} (${kp}); hedef playbook (${hp || 'boş'}) değil: Portal'ın bu playbook'a özel davranışı kapanır.`
     );
-  else if (kp && hp && kp !== hp) uyarilar.push(`Playbook farklı: kaynak ${kp}, hedef ${hp}.`);
+  } else if (kp && hp && kp !== hp) {
+    uyarilar.push(`Playbook farklı: kaynak ${kp}, hedef ${hp}.`);
+  }
 
   return { hatalar, uyarilar, gomulu: gomuluKimlikTara(data) };
 }
@@ -623,7 +724,7 @@ const ENGELLER = [
     ipucu:
       "Admin > Smart Talepleri'nde sonuçlanmasını bekleyin ya da iptal edin. Onaylanırsa iş eski sunucuda koşar.",
     sql: `SELECT COUNT(*) AS n FROM smart_tickets
-           WHERE awx_server_id = $1 AND awx_template_id = $2 AND status IN ('PENDING','LAUNCHING')`,
+           WHERE awx_server_id = $1 AND awx_template_id = $2 AND status IN ('PENDING','LAUNCHING')`
   },
   {
     anahtar: 'oco',
@@ -631,8 +732,8 @@ const ENGELLER = [
     ipucu:
       "Admin > Smart Talepleri > OCO Zamanlamaları'ndan iptal edin. AWX_SCHEDULED kaydı sunucunun kendi zamanlamasıdır.",
     sql: `SELECT COUNT(*) AS n FROM oco_scheduled_launches
-           WHERE awx_server_id = $1 AND awx_template_id = $2 AND status IN ${AKTIF_OCO}`,
-  },
+           WHERE awx_server_id = $1 AND awx_template_id = $2 AND status IN ${AKTIF_OCO}`
+  }
 ];
 
 const SUREN_IS_SQL = `SELECT COUNT(*) AS n FROM ansible_job_history
@@ -648,7 +749,9 @@ async function engelleriSay(db, serverId, templateId, liste = ENGELLER) {
     try {
       const { rows } = await db.query(e.sql, [Number(serverId), Number(templateId)]);
       const n = Number(rows?.[0]?.n) || 0;
-      if (n > 0) engeller.push({ anahtar: e.anahtar, baslik: e.baslik, adet: n, ipucu: e.ipucu });
+      if (n > 0) {
+        engeller.push({ anahtar: e.anahtar, baslik: e.baslik, adet: n, ipucu: e.ipucu });
+      }
     } catch (err) {
       okunamayan.push({ anahtar: e.anahtar, baslik: e.baslik, hata: String(err?.message || err) });
     }
@@ -663,13 +766,21 @@ function durumBelirle({
   eslesmeYok = false,
   engelVar = false,
   surveyCip = null,
-  uyumsuz = false,
+  uyumsuz = false
 } = {}) {
   const var_ = new Set();
-  if (eslesmeYok) var_.add('ESLESME_YOK');
-  if (engelVar) var_.add('ENGEL');
-  if (surveyCip) var_.add(surveyCip);
-  if (uyumsuz) var_.add('OZELLESTIRME_UYUMSUZ');
+  if (eslesmeYok) {
+    var_.add('ESLESME_YOK');
+  }
+  if (engelVar) {
+    var_.add('ENGEL');
+  }
+  if (surveyCip) {
+    var_.add(surveyCip);
+  }
+  if (uyumsuz) {
+    var_.add('OZELLESTIRME_UYUMSUZ');
+  }
   const cipler = CIP_ONCELIK.filter((c) => var_.has(c));
   return { durum: cipler[0] || 'HAZIR', cipler: cipler.length ? cipler : ['HAZIR'] };
 }
@@ -683,7 +794,7 @@ function planHash({ itemId, from, fromT, to, toT, kaynakData, hedefSurveyHash, h
     toT: Number(toT),
     kaynakData: kaynakData || {},
     hedefSurveyHash: hedefSurveyHash || null,
-    hedefDataHash: veriHash(hedefData),
+    hedefDataHash: veriHash(hedefData)
   });
 }
 
@@ -707,12 +818,14 @@ function parolaHazirla(spec, hedefOnceki) {
   const eski = new Map(
     specListesi(hedefOnceki)
       .filter((f) => f?.type === 'password' && f.variable)
-      .map((f) => [String(f.variable), f]),
+      .map((f) => [String(f.variable), f])
   );
   const korunan = [];
   const elle = [];
   const out = specListesi(spec).map((f) => {
-    if (f?.type !== 'password') return f;
+    if (f?.type !== 'password') {
+      return f;
+    }
     const h = eski.get(String(f.variable));
     if (h && typeof h.default === 'string' && h.default !== '') {
       korunan.push(String(f.variable));
@@ -728,24 +841,27 @@ async function surveyYaz(
   istek,
   templateId,
   spec,
-  { enable = true, name = '', description = '' } = {},
+  { enable = true, name = '', description = '' } = {}
 ) {
   const id = Number(templateId);
-  if (!Number.isInteger(id) || id <= 0)
+  if (!Number.isInteger(id) || id <= 0) {
     throw Object.assign(new Error('Geçersiz template ID.'), { status: 400 });
+  }
   // Hedefin su anki spec'i parola varsayilanlarini korumak icin okunur. 404 = survey yok;
   // baska hata FIRLATILIR (bilinmeyen hedefe kor yazim yok).
   let hedefOnceki = [];
   try {
     hedefOnceki = specListesi(await istek('GET', `/api/v2/job_templates/${id}/survey_spec/`));
   } catch (err) {
-    if (!(err?.status === 404)) throw err;
+    if (!(err?.status === 404)) {
+      throw err;
+    }
   }
   const { spec: temiz, korunan, elle } = parolaHazirla(spec, hedefOnceki);
   await istek('POST', `/api/v2/job_templates/${id}/survey_spec/`, {
     name: String(name || ''),
     description: String(description || ''),
-    spec: temiz,
+    spec: temiz
   });
   await istek('PATCH', `/api/v2/job_templates/${id}/`, { survey_enabled: !!enable });
   const detail = await istek('GET', `/api/v2/job_templates/${id}/`);
@@ -760,14 +876,15 @@ async function surveyYaz(
     surveyEnabled: detail ? detail.survey_enabled : undefined,
     hash: surveyHash(detail ? detail.survey_enabled : undefined, geriSpec),
     parolaKorunan: korunan,
-    parolaElle: elle,
+    parolaElle: elle
   };
 }
 
 async function surveyKapat(istek, templateId) {
   const id = Number(templateId);
-  if (!Number.isInteger(id) || id <= 0)
+  if (!Number.isInteger(id) || id <= 0) {
     throw Object.assign(new Error('Geçersiz template ID.'), { status: 400 });
+  }
   await istek('PATCH', `/api/v2/job_templates/${id}/`, { survey_enabled: false });
   const detail = await istek('GET', `/api/v2/job_templates/${id}/`);
   const geri = await istek('GET', `/api/v2/job_templates/${id}/survey_spec/`).catch(() => null);
@@ -775,7 +892,7 @@ async function surveyKapat(istek, templateId) {
     ok: !!detail && detail.survey_enabled === false,
     fark: null,
     surveyEnabled: detail ? detail.survey_enabled : undefined,
-    hash: surveyHash(detail ? detail.survey_enabled : undefined, specListesi(geri)),
+    hash: surveyHash(detail ? detail.survey_enabled : undefined, specListesi(geri))
   };
 }
 
@@ -869,28 +986,39 @@ END CATCH`;
 /** Transaction hatasi -> { status, message } ya da null (beklenmeyen hata). */
 function tasimaHatasi(err) {
   const m = String((err?.number ?? '') || '') + ' ' + String(err?.message || '');
-  if (/ss_tasima_cas|ss_geri_al_cas/.test(m))
+  if (/ss_tasima_cas|ss_geri_al_cas/.test(m)) {
     return { status: 409, message: 'Kart siz bakarken değişti; raporu yenileyin.' };
-  if (/ss_tasima_engel_smart|ss_geri_al_engel_smart/.test(m))
+  }
+  if (/ss_tasima_engel_smart|ss_geri_al_engel_smart/.test(m)) {
     return { status: 409, message: `Onay bekleyen Smart bileti var. ${ENGELLER[0].ipucu}` };
-  if (/ss_tasima_engel_oco|ss_geri_al_engel_oco/.test(m))
+  }
+  if (/ss_tasima_engel_oco|ss_geri_al_engel_oco/.test(m)) {
     return { status: 409, message: `Zamanlanmış OCO başlatması var. ${ENGELLER[1].ipucu}` };
-  if (/ss_tasima_kaynak_degisti/.test(m))
+  }
+  if (/ss_tasima_kaynak_degisti/.test(m)) {
     return { status: 409, message: 'Kaynak ayarları siz bakarken değişti; raporu yenileyin.' };
-  if (/ss_geri_al_kayit/.test(m))
+  }
+  if (/ss_geri_al_kayit/.test(m)) {
     return { status: 409, message: 'Taşıma kaydı siz bakarken değişti; raporu yenileyin.' };
-  if (/UX_ss_migrations_acik/.test(m))
+  }
+  if (/UX_ss_migrations_acik/.test(m)) {
     return { status: 409, message: 'Bu servis için başka bir taşıma açık.' };
-  if (/2627|2601|duplicate|UNIQUE/i.test(m))
+  }
+  if (/2627|2601|duplicate|UNIQUE/i.test(m)) {
     return { status: 409, message: 'Hedef template başka bir servise bağlandı.' };
+  }
   return null;
 }
 
 /** DB satiri -> istemci kaydi (JSON alanlari ayrisitirilir; bozuksa null). */
 function kayitSatiri(r) {
-  if (!r) return null;
+  if (!r) {
+    return null;
+  }
   const js = (v) => {
-    if (v === null || v === undefined || v === '') return null;
+    if (v === null || v === undefined || v === '') {
+      return null;
+    }
     try {
       return JSON.parse(v);
     } catch {
@@ -924,7 +1052,7 @@ function kayitSatiri(r) {
     tasindiAt: r.tasindi_at || null,
     geriAlan: r.geri_alan || null,
     geriAlindiAt: r.geri_alindi_at || null,
-    geriAlmaNotu: r.geri_alma_notu || null,
+    geriAlmaNotu: r.geri_alma_notu || null
   };
 }
 
@@ -934,7 +1062,9 @@ function kayitSatiri(r) {
  * adlari gider.
  */
 function istemciKaydi(k) {
-  if (!k) return null;
+  if (!k) {
+    return null;
+  }
   const { onceki, uygulanan, hedefSurveyOnceki, ...geri } = k;
   const anahtarlar = (o) =>
     o && typeof o === 'object' && !Array.isArray(o)
@@ -947,8 +1077,8 @@ function istemciKaydi(k) {
       uygulananAyarAlanlari: anahtarlar(uygulanan?.kaynakCustom),
       kaynakCustomHash: uygulanan?.kaynakCustomHash || null,
       hedefCustomHash: uygulanan?.hedefCustomHash || null,
-      hedefSurveyOncekiVar: !!hedefSurveyOnceki,
-    },
+      hedefSurveyOncekiVar: !!hedefSurveyOnceki
+    }
   };
 }
 
@@ -961,20 +1091,24 @@ function istemciKaydi(k) {
 function kartBagIhlalleri(items, tasinanlar) {
   const bekl = new Map();
   for (const r of Array.isArray(tasinanlar) ? tasinanlar : []) {
-    if (r?.item_id != null)
+    if (r?.item_id != null) {
       bekl.set(String(r.item_id), [Number(r.to_server), Number(r.to_template)]);
+    }
   }
   const out = [];
   for (const i of Array.isArray(items) ? items : []) {
     const b = bekl.get(String(i?.id)) ?? null;
-    if (!b) continue;
-    if (Number(i.awxServerId) !== b[0] || Number(i.awxTemplateId) !== b[1])
+    if (!b) {
+      continue;
+    }
+    if (Number(i.awxServerId) !== b[0] || Number(i.awxTemplateId) !== b[1]) {
       out.push({
         id: String(i.id),
         title: String(i.title || i.id),
         beklenen: `${b[0]}/${b[1]}`,
-        gelen: `${Number(i.awxServerId)}/${Number(i.awxTemplateId)}`,
+        gelen: `${Number(i.awxServerId)}/${Number(i.awxTemplateId)}`
       });
+    }
   }
   return out;
 }
@@ -990,8 +1124,12 @@ function urlHost(u) {
 
 /** Iki sunucu kaydi ayni AWX mi: ayni id ya da ayni URL host'u (takma ad / eski kayit). */
 function ayniSunucu(a, b) {
-  if (!a || !b) return false;
-  if (Number(a.id) === Number(b.id)) return true;
+  if (!a || !b) {
+    return false;
+  }
+  if (Number(a.id) === Number(b.id)) {
+    return true;
+  }
   const ha = urlHost(a.url);
   return !!ha && ha === urlHost(b.url);
 }
@@ -1002,14 +1140,15 @@ function alanFarki(once, simdi) {
   const b = simdi && typeof simdi === 'object' ? simdi : {};
   const out = [];
   for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort(
-    (a, b) => Number(a > b) - Number(a < b),
+    (a, b) => Number(a > b) - Number(a < b)
   )) {
-    if (kararliJson(a[k]) !== kararliJson(b[k]))
+    if (kararliJson(a[k]) !== kararliJson(b[k])) {
       out.push({
         alan: k,
         once: a[k] === undefined ? null : a[k],
-        simdi: b[k] === undefined ? null : b[k],
+        simdi: b[k] === undefined ? null : b[k]
       });
+    }
   }
   return out;
 }
@@ -1023,23 +1162,33 @@ function oncekiBaglariEkle(items, gocler) {
   const ekle = (id, s, t) => {
     const sn = Number(s);
     const tn = Number(t);
-    if (!(sn >= 0) || !(tn > 0)) return;
-    if (!baglar.has(id)) baglar.set(id, []);
+    if (!(sn >= 0) || !(tn > 0)) {
+      return;
+    }
+    if (!baglar.has(id)) {
+      baglar.set(id, []);
+    }
     const l = baglar.get(id);
-    if (!l.some((b) => b.awxServerId === sn && b.awxTemplateId === tn))
+    if (!l.some((b) => b.awxServerId === sn && b.awxTemplateId === tn)) {
       l.push({ awxServerId: sn, awxTemplateId: tn });
+    }
   };
   for (const g of Array.isArray(gocler) ? gocler : []) {
-    if (g?.item_id == null) continue;
+    if (g?.item_id == null) {
+      continue;
+    }
     const id = String(g.item_id);
-    if (g.status === 'TASINDI' || g.status === 'GERI_ALINDI')
+    if (g.status === 'TASINDI' || g.status === 'GERI_ALINDI') {
       ekle(id, g.from_server, g.from_template);
-    if (g.status === 'GERI_ALINDI') ekle(id, g.to_server, g.to_template);
+    }
+    if (g.status === 'GERI_ALINDI') {
+      ekle(id, g.to_server, g.to_template);
+    }
   }
   return (Array.isArray(items) ? items : []).map((i) => {
     const l = (baglar.get(String(i.id)) || []).filter(
       (b) =>
-        !(b.awxServerId === Number(i.awxServerId) && b.awxTemplateId === Number(i.awxTemplateId)),
+        !(b.awxServerId === Number(i.awxServerId) && b.awxTemplateId === Number(i.awxTemplateId))
     );
     return l.length ? { ...i, oncekiBaglar: l } : i;
   });
@@ -1078,5 +1227,5 @@ module.exports = {
   surveyKapat,
   tasimaHatasi,
   kayitSatiri,
-  alanFarki,
+  alanFarki
 };

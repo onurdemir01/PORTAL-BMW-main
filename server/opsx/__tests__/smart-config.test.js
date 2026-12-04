@@ -31,7 +31,7 @@ const IDX = fs.readFileSync(path.join(OPSX, 'index.cjs'), 'utf8');
 const PAGE = fs.readFileSync(path.join(SRC, 'components', 'opsx', 'OpsXWizardPage.tsx'), 'utf8');
 const MODAL = fs.readFileSync(
   path.join(SRC, 'components', 'opsx', 'OpsXSmartConfigModal.tsx'),
-  'utf8',
+  'utf8'
 );
 
 // Sahte DB: tek bir blob satiri tutar. GERCEK sorgu metnini gorur, boylece "hangi
@@ -52,7 +52,9 @@ function konfigIle(baslangicJson, fn) {
           : { rows: [{ data: durum.data }], rowCount: 1 };
       }
       if (/^\s*UPDATE/i.test(sql)) {
-        if (durum.data == null) return { rows: [], rowCount: 0 };
+        if (durum.data == null) {
+          return { rows: [], rowCount: 0 };
+        }
         durum.data = params[0];
         return { rows: [], rowCount: 1 };
       }
@@ -61,17 +63,23 @@ function konfigIle(baslangicJson, fn) {
         return { rows: [], rowCount: 1 };
       }
       return { rows: [], rowCount: 0 };
-    },
+    }
   };
   mod.loaded = true;
   require.cache[dbPath] = mod;
   delete require.cache[cfgPath];
 
   const geri = () => {
-    if (kayitliDb) require.cache[dbPath] = kayitliDb;
-    else delete require.cache[dbPath];
-    if (kayitliCfg) require.cache[cfgPath] = kayitliCfg;
-    else delete require.cache[cfgPath];
+    if (kayitliDb) {
+      require.cache[dbPath] = kayitliDb;
+    } else {
+      delete require.cache[dbPath];
+    }
+    if (kayitliCfg) {
+      require.cache[cfgPath] = kayitliCfg;
+    } else {
+      delete require.cache[cfgPath];
+    }
   };
   return Promise.resolve(fn(require(cfgPath), durum)).finally(geri);
 }
@@ -82,22 +90,22 @@ test('SC1 uclar ADMIN gerektirir ve requireAdmin fallback DENY', async () => {
   assert.match(
     IDX,
     /app\.get\(\s*'\/api\/opsx\/smart-config',\s*requireAuth,\s*requireAdmin/,
-    'GET /smart-config admin gerektirmiyor',
+    'GET /smart-config admin gerektirmiyor'
   );
   assert.match(
     IDX,
     /app\.put\(\s*\n?\s*'\/api\/opsx\/smart-config',\s*\n?\s*requireAuth,\s*\n?\s*requireAdmin/,
-    'PUT /smart-config admin gerektirmiyor',
+    'PUT /smart-config admin gerektirmiyor'
   );
   // Auth modulu yuklenemezse admin guard'i KAPALI kalir (403), requireAuth'a DUSMEZ.
   const blok = IDX.slice(
     IDX.indexOf('let requireAdmin'),
-    IDX.indexOf('// OpsX sayfasi kullaniciya kapaliysa'),
+    IDX.indexOf('// OpsX sayfasi kullaniciya kapaliysa')
   );
   assert.match(
     blok,
     /let requireAdmin = \(req, res, next\) =>\s*\n?\s*res\.status\(403\)/,
-    'requireAdmin fallback DENY degil',
+    'requireAdmin fallback DENY degil'
   );
   assert.ok(!/requireAdmin = requireAuth/.test(IDX), "requireAdmin requireAuth'a baglanmis");
 });
@@ -105,7 +113,7 @@ test('SC1 uclar ADMIN gerektirir ve requireAdmin fallback DENY', async () => {
 test('SC2 integrationKey DEGERI istemciye HIC donmez', async () => {
   await konfigIle(null, async (cfg) => {
     const pub = cfg.smartPublic({
-      legacy: { flowKey: 'F-L', metadataFields: 'KONU: x', integrationKey: 'GIZLI-TOKEN' },
+      legacy: { flowKey: 'F-L', metadataFields: 'KONU: x', integrationKey: 'GIZLI-TOKEN' }
     });
     const json = JSON.stringify(pub);
     assert.ok(!json.includes('GIZLI-TOKEN'), 'token istemci govdesine sizdi');
@@ -115,7 +123,7 @@ test('SC2 integrationKey DEGERI istemciye HIC donmez', async () => {
   // Okuma ucu smartPublic KULLANMALI; ham `smart` nesnesini dondurmek token'i sizdirirdi.
   const getBlok = IDX.slice(
     IDX.indexOf("app.get('/api/opsx/smart-config'"),
-    IDX.indexOf("app.put(\n    '/api/opsx/smart-config'"),
+    IDX.indexOf("app.put(\n    '/api/opsx/smart-config'")
   );
   assert.match(getBlok, /smart:\s*cfg\.smartPublic\(/, 'okuma ucu smartPublic kullanmiyor');
   assert.ok(!/smart:\s*smart\b/.test(getBlok), 'ham smart nesnesi donduruluyor');
@@ -124,14 +132,14 @@ test('SC2 integrationKey DEGERI istemciye HIC donmez', async () => {
 test('SC3 denetim kaydina DEGER yazilmaz, yalniz "dolu mu" bayragi', () => {
   const blok = IDX.slice(
     IDX.indexOf("'opsx_smart_config_save'"),
-    IDX.indexOf('res.json({ ok: true, smart: cfg.smartPublic(config)'),
+    IDX.indexOf('res.json({ ok: true, smart: cfg.smartPublic(config)')
   );
   assert.match(blok, /flowKeySet: Boolean\(/, 'denetimde bayrak yok');
   assert.match(blok, /integrationKeySet: Boolean\(/, 'denetimde integrationKey bayragi yok');
   // Degerin kendisi JSON'a girmemeli
   assert.ok(
     !/config\[p\]\?\.integrationKey\s*[,}]/.test(blok),
-    'denetim kaydina token DEGERI yaziliyor',
+    'denetim kaydina token DEGERI yaziliyor'
   );
   assert.ok(!/detail: JSON\.stringify\(config\)/.test(blok), 'tum yapilandirma denetime yaziliyor');
 });
@@ -140,11 +148,11 @@ test('SC4 bos integrationKey "degistirmedim" demektir, "sil" DEMEZ', async () =>
   // Okuma yolu degeri hic dondurmedigi icin panel onu geri gonderemez. Bos gelmesi
   // silme istegi sayilirsa, metadata eslemesini degistiren admin token'i de silerdi.
   const baslangic = JSON.stringify({
-    smart: { legacy: { flowKey: 'F-1', metadataFields: 'A: 1', integrationKey: 'KORU-BENI' } },
+    smart: { legacy: { flowKey: 'F-1', metadataFields: 'A: 1', integrationKey: 'KORU-BENI' } }
   });
   await konfigIle(baslangic, async (cfg, durum) => {
     await cfg.saveSmartConfig({
-      legacy: { flowKey: 'F-2', metadataFields: 'A: 2', integrationKey: '' },
+      legacy: { flowKey: 'F-2', metadataFields: 'A: 2', integrationKey: '' }
     });
     const yeni = JSON.parse(durum.data);
     assert.equal(yeni.smart.legacy.integrationKey, 'KORU-BENI', "bos deger token'i SILDI");
@@ -161,9 +169,9 @@ test('SC5 Smart kaydi KOMSU bolumleri (parametre adlari) EZMEZ', async () => {
       applicationKey: 'ozel_app',
       operationKey: 'ozel_op',
       extraVars: 'x: 1',
-      separator: ';',
+      separator: ';'
     },
-    openshift: { ocClusterKey: 'ozel_cluster', ocInputKey: 'ozel_input' },
+    openshift: { ocClusterKey: 'ozel_cluster', ocInputKey: 'ozel_input' }
   });
   await konfigIle(baslangic, async (cfg, durum) => {
     await cfg.saveSmartConfig({ legacy: { flowKey: 'F-1', metadataFields: '' } });
@@ -177,7 +185,7 @@ test('SC5 Smart kaydi KOMSU bolumleri (parametre adlari) EZMEZ', async () => {
 
 test('SC6 parametre kaydi SMART bolumunu EZMEZ (ters yon)', async () => {
   const baslangic = JSON.stringify({
-    smart: { legacy: { flowKey: 'F-KORU', metadataFields: 'A: 1', integrationKey: 'T' } },
+    smart: { legacy: { flowKey: 'F-KORU', metadataFields: 'A: 1', integrationKey: 'T' } }
   });
   await konfigIle(baslangic, async (cfg, durum) => {
     await cfg.saveConfig({ legacy: { applicationKey: 'app2' } });
@@ -192,12 +200,12 @@ test('SC7 GECERSIZ desenli anahtar SESSIZCE atlanmaz, cagirana bildirilir', asyn
     const { config, reddedilen } = await cfg.saveSmartConfig({
       legacy: { flowKey: 'bos luk var', metadataFields: '' },
       was: { flowKey: 'IYI-KEY_1.2:3', metadataFields: '' },
-      openshift: { flowKey: '', metadataFields: '', integrationKey: 'kotu token!' },
+      openshift: { flowKey: '', metadataFields: '', integrationKey: 'kotu token!' }
     });
     assert.ok(reddedilen.includes('legacy.flowKey'), 'gecersiz flowKey bildirilmedi');
     assert.ok(
       reddedilen.includes('openshift.integrationKey'),
-      'gecersiz integrationKey bildirilmedi',
+      'gecersiz integrationKey bildirilmedi'
     );
     assert.equal(config.legacy.flowKey, '', 'gecersiz deger KAYDEDILDI');
     assert.equal(config.was.flowKey, 'IYI-KEY_1.2:3', 'gecerli deger kaydedilmedi');
@@ -208,11 +216,11 @@ test('SC7 GECERSIZ desenli anahtar SESSIZCE atlanmaz, cagirana bildirilir', asyn
 
 test("SC8 bos flow key ACIK bir silme istegidir (kapi fail-closed'a doner)", async () => {
   const baslangic = JSON.stringify({
-    smart: { legacy: { flowKey: 'F-1', metadataFields: '', integrationKey: '' } },
+    smart: { legacy: { flowKey: 'F-1', metadataFields: '', integrationKey: '' } }
   });
   await konfigIle(baslangic, async (cfg) => {
     const { config, reddedilen } = await cfg.saveSmartConfig({
-      legacy: { flowKey: '', metadataFields: '' },
+      legacy: { flowKey: '', metadataFields: '' }
     });
     assert.equal(config.legacy.flowKey, '', 'flow key silinemedi');
     assert.deepEqual(reddedilen, [], 'bos deger gecersiz sayildi');
@@ -223,7 +231,7 @@ test('SC9 metadata eslemesi UZUNLUK siniri tasir (govde sismesi)', async () => {
   await konfigIle(null, async (cfg) => {
     const uzun = 'A'.repeat(cfg.SMART_METADATA_MAX + 500);
     const { config } = await cfg.saveSmartConfig({
-      legacy: { flowKey: 'F-1', metadataFields: uzun },
+      legacy: { flowKey: 'F-1', metadataFields: uzun }
     });
     assert.equal(config.legacy.metadataFields.length, cfg.SMART_METADATA_MAX);
   });
@@ -244,7 +252,7 @@ test('SC10 ekran: dugme ADMINE OZEL, OCO yoklugu YAZILI, kod TEK kopya', () => {
   assert.match(
     MODAL,
     /Flow Key boşsa production işlem reddedilir/,
-    'fail-closed davranis yazili degil',
+    'fail-closed davranis yazili degil'
   );
 
   // "Alanlari Getir" tablosu ve taslak uretici PAYLASILAN modulden gelmeli. Ikinci bir
@@ -252,14 +260,14 @@ test('SC10 ekran: dugme ADMINE OZEL, OCO yoklugu YAZILI, kod TEK kopya', () => {
   assert.match(
     MODAL,
     /from '@\/components\/self_service\/smartMetadata'/,
-    'paylasilan modul kullanilmiyor',
+    'paylasilan modul kullanilmiyor'
   );
   assert.ok(!/function buildMetadataTemplate/.test(MODAL), 'taslak uretici IKINCI KEZ yazilmis');
   assert.ok(!/<thead>/.test(MODAL), 'alan tablosu IKINCI KEZ yazilmis');
 
   const ss = fs.readFileSync(
     path.join(SRC, 'components', 'self_service', 'FieldOverridesModal.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.match(ss, /from '\.\/smartMetadata'/, 'Self Service paylasilan module gecmemis');
   assert.ok(!/function buildMetadataTemplate/.test(ss), "Self Service'te yerel kopya kalmis");
@@ -280,7 +288,7 @@ test('SC11 SMART_KEY_RE bos diziyi REDDEDER (SC4 bu varsayima dayaniyor)', async
     assert.equal(
       cfg.SMART_KEY_RE.test('rff-request-flow.v1:2_3'),
       true,
-      'gercek flow adi reddedildi',
+      'gercek flow adi reddedildi'
     );
   });
 });
@@ -303,10 +311,10 @@ test('SC12 VARSAYILAN ETKIN: kayit yoksa da onay istenir', async () => {
     assert.equal(
       cfg.DEFAULTS.smart.legacy.enabled,
       true,
-      'varsayilan KAPALI - deploy onayi kaldirirdi',
+      'varsayilan KAPALI - deploy onayi kaldirirdi'
     );
     const { config } = await cfg.saveSmartConfig({
-      legacy: { flowKey: 'F-1', metadataFields: '' },
+      legacy: { flowKey: 'F-1', metadataFields: '' }
     });
     assert.equal(config.legacy.enabled, true, 'enabled gonderilmeyince kapandi');
     assert.equal(config.was.enabled, true);
@@ -316,7 +324,7 @@ test('SC12 VARSAYILAN ETKIN: kayit yoksa da onay istenir', async () => {
 
 test('SC13 KISMI govde kapiyi KAPATAMAZ (yalniz gercek boolean)', async () => {
   const baslangic = JSON.stringify({
-    smart: { legacy: { enabled: true, flowKey: 'F-1', metadataFields: '', integrationKey: '' } },
+    smart: { legacy: { enabled: true, flowKey: 'F-1', metadataFields: '', integrationKey: '' } }
   });
   await konfigIle(baslangic, async (cfg) => {
     // Alan HIC yok -> degismez
@@ -328,12 +336,12 @@ test('SC13 KISMI govde kapiyi KAPATAMAZ (yalniz gercek boolean)', async () => {
       assert.equal(
         r.config.legacy.enabled,
         true,
-        `boolean olmayan deger (${String(v)}) kapiyi kapatti`,
+        `boolean olmayan deger (${String(v)}) kapiyi kapatti`
       );
     }
     // ACIK false kapatir
     r = await cfg.saveSmartConfig({
-      legacy: { enabled: false, flowKey: 'F-2', metadataFields: '' },
+      legacy: { enabled: false, flowKey: 'F-2', metadataFields: '' }
     });
     assert.equal(r.config.legacy.enabled, false, 'acik false kapatmadi');
   });
@@ -358,7 +366,7 @@ test('SC15 YAPILANDIRMA OKUNAMAZSA kapi ETKIN sayilir (fail-closed)', async () =
   mod.exports = {
     getConfig: async () => {
       throw new Error('DB yok');
-    },
+    }
   };
   mod.loaded = true;
   require.cache[cfgPath] = mod;
@@ -371,10 +379,16 @@ test('SC15 YAPILANDIRMA OKUNAMAZSA kapi ETKIN sayilir (fail-closed)', async () =
     assert.equal(await ga.smartOnayiEtkinMi('openshift'), true);
   } finally {
     console.warn = eskiWarn;
-    if (kayitliCfg) require.cache[cfgPath] = kayitliCfg;
-    else delete require.cache[cfgPath];
-    if (kayitliGa) require.cache[gaPath] = kayitliGa;
-    else delete require.cache[gaPath];
+    if (kayitliCfg) {
+      require.cache[cfgPath] = kayitliCfg;
+    } else {
+      delete require.cache[cfgPath];
+    }
+    if (kayitliGa) {
+      require.cache[gaPath] = kayitliGa;
+    } else {
+      delete require.cache[gaPath];
+    }
   }
 });
 
@@ -389,19 +403,19 @@ test('SC16 ekran: UC durum ayri gosterilir, KAPALI uyarisi ve denetim izi yazili
   assert.match(
     MODAL,
     /guncel\.enabled && \(\s*\n?\s*<p className="text-\[11px\] text-red-600/,
-    'Flow Key uyarisi kapi kapaliyken de gosteriliyor',
+    'Flow Key uyarisi kapi kapaliyken de gosteriliyor'
   );
 
   // Kapi kapaliyken SESSIZ gecmemeli: denetim kaydi kapiya GOMULU olmali.
   const ga = fs.readFileSync(path.join(OPSX, 'prod-approval.cjs'), 'utf8');
   const blok = ga.slice(
     ga.indexOf('if (!(await smartOnayiEtkinMi('),
-    ga.indexOf('const smartApproval = await'),
+    ga.indexOf('const smartApproval = await')
   );
   assert.match(
     blok,
     /auditPortal\(req, 'opsx_prod_onaysiz_calisti'/,
-    'onaysiz calisma denetime yazilmiyor',
+    'onaysiz calisma denetime yazilmiyor'
   );
   assert.match(blok, /return \{ proceed: true \}/, 'kapi kapaliyken islem gecmiyor');
 });
@@ -416,15 +430,15 @@ test('SC17 kapi KAPALIYKEN denetim kaydi GERCEKTEN yazilir (davranissal)', async
   const kayitli = {
     cfg: require.cache[cfgPath],
     audit: require.cache[auditPath],
-    ga: require.cache[gaPath],
+    ga: require.cache[gaPath]
   };
 
   const kayitlar = [];
   const cfgMod = new Module(cfgPath, null);
   cfgMod.exports = {
     getConfig: async () => ({
-      smart: { legacy: { enabled: false, flowKey: '', metadataFields: '', integrationKey: '' } },
-    }),
+      smart: { legacy: { enabled: false, flowKey: '', metadataFields: '', integrationKey: '' } }
+    })
   };
   cfgMod.loaded = true;
   require.cache[cfgPath] = cfgMod;
@@ -446,7 +460,7 @@ test('SC17 kapi KAPALIYKEN denetim kaydi GERCEKTEN yazilir (davranissal)', async
       // URETIM etiketi: kapi tetiklenmeli, aksi halde test hicbir sey olcmez
       etiketler: [{ alan: 'ortam', deger: 'prod' }],
       req: { session: { user: { username: 'onurd' } } },
-      islemAdi: 'OpsX Legacy restart',
+      islemAdi: 'OpsX Legacy restart'
     });
     assert.equal(k.proceed, true, 'kapi kapaliyken islem GECMEDI');
     const iz = kayitlar.find(([a]) => a === 'opsx_prod_onaysiz_calisti');
@@ -459,10 +473,13 @@ test('SC17 kapi KAPALIYKEN denetim kaydi GERCEKTEN yazilir (davranissal)', async
     for (const [k2, pth] of [
       ['cfg', cfgPath],
       ['audit', auditPath],
-      ['ga', gaPath],
+      ['ga', gaPath]
     ]) {
-      if (kayitli[k2]) require.cache[pth] = kayitli[k2];
-      else delete require.cache[pth];
+      if (kayitli[k2]) {
+        require.cache[pth] = kayitli[k2];
+      } else {
+        delete require.cache[pth];
+      }
     }
   }
 });
@@ -477,8 +494,8 @@ test('SC18 kapi ETKINken onaysiz GECMEZ (SC17 ters yonu)', async () => {
   const mod = new Module(cfgPath, null);
   mod.exports = {
     getConfig: async () => ({
-      smart: { legacy: { enabled: true, flowKey: '', metadataFields: '', integrationKey: '' } },
-    }),
+      smart: { legacy: { enabled: true, flowKey: '', metadataFields: '', integrationKey: '' } }
+    })
   };
   mod.loaded = true;
   require.cache[cfgPath] = mod;
@@ -495,30 +512,38 @@ test('SC18 kapi ETKINken onaysiz GECMEZ (SC17 ters yonu)', async () => {
       limitValue: '',
       etiketler: [{ alan: 'ortam', deger: 'prod' }],
       req: { session: { user: {} } },
-      islemAdi: 'OpsX Legacy restart',
+      islemAdi: 'OpsX Legacy restart'
     });
     assert.equal(k.proceed, false, 'etkin kapi onaysiz gecirdi');
     assert.equal(k.body.blocked, 'opsx_prod_approval_unconfigured');
   } finally {
     process.env = eskiEnv;
-    if (kayitliCfg) require.cache[cfgPath] = kayitliCfg;
-    else delete require.cache[cfgPath];
-    if (kayitliGa) require.cache[gaPath] = kayitliGa;
-    else delete require.cache[gaPath];
+    if (kayitliCfg) {
+      require.cache[cfgPath] = kayitliCfg;
+    } else {
+      delete require.cache[cfgPath];
+    }
+    if (kayitliGa) {
+      require.cache[gaPath] = kayitliGa;
+    } else {
+      delete require.cache[gaPath];
+    }
   }
 });
 
 test('SC12 entegrasyon anahtari base64 olabilir (= + / gecerli); bosluk ve satir sonu YASAK', async () => {
   // Kullanici (2026-10-12): "= karakteri de gecerli olmali"
   const cfg = require('../config.cjs');
-  for (const ok of ['QUJDREVGRw==', 'a+b/c=', 'rff-token.v1:abc_DEF~'])
+  for (const ok of ['QUJDREVGRw==', 'a+b/c=', 'rff-token.v1:abc_DEF~']) {
     assert.equal(cfg.SMART_TOKEN_RE.test(ok), true, `gecerli token reddedildi: ${ok}`);
-  for (const kotu of ['abc def', 'abc\nX-Header: y', 'abc\r', '', 'a'.repeat(513)])
+  }
+  for (const kotu of ['abc def', 'abc\nX-Header: y', 'abc\r', '', 'a'.repeat(513)]) {
     assert.equal(
       cfg.SMART_TOKEN_RE.test(kotu),
       false,
-      `gecersiz token kabul edildi: ${JSON.stringify(kotu)}`,
+      `gecersiz token kabul edildi: ${JSON.stringify(kotu)}`
     );
+  }
   // Flow key deseni GEVSEMEDI
   assert.equal(cfg.SMART_KEY_RE.test('abc='), false, 'flow key deseni de gevsedi');
 });

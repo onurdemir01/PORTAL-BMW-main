@@ -36,14 +36,22 @@ async function getNamespaces({ env, tenant, clusterNames, user }) {
   for (const cluster of clusterNames) {
     const keys = items.map((ns) => nsKey(tenant, env, cluster, ns));
     const allowed = await restrictions.filterAllowed('ocp_namespace', keys, user);
-    for (const k of allowed) allowedSet.add(k.split('/').pop());
+    for (const k of allowed) {
+      allowedSet.add(k.split('/').pop());
+    }
   }
 
   const filtered = items.filter((ns) => allowedSet.has(ns));
   const pick = (obj) => {
-    if (!obj || typeof obj !== 'object') return obj;
+    if (!obj || typeof obj !== 'object') {
+      return obj;
+    }
     const out = {};
-    for (const ns of filtered) if (ns in obj) out[ns] = obj[ns];
+    for (const ns of filtered) {
+      if (ns in obj) {
+        out[ns] = obj[ns];
+      }
+    }
     return out;
   };
   return {
@@ -59,7 +67,7 @@ async function getNamespaces({ env, tenant, clusterNames, user }) {
     fetchedAt: cat.fetchedAt,
     stale: cat.stale,
     source: cat.source,
-    hiddenCount: items.length - filtered.length,
+    hiddenCount: items.length - filtered.length
   };
 }
 
@@ -101,7 +109,7 @@ async function listApps({ env, tenant, clusterNames, namespace, user }) {
       // bir kaydi "hic taranmadi" sayar ve HER SAYFA GIRISINDE yeni bir AWX isi
       // acar — LogX tarafinda uretimde tam bu yasandi (`ocp-cache.cjs`).
       scanUnknown: cat.scanUnknown,
-      source: cat.source,
+      source: cat.source
     };
   }
 
@@ -111,20 +119,28 @@ async function listApps({ env, tenant, clusterNames, namespace, user }) {
   };
   const keys = [];
   for (const it of items) {
-    for (const c of clustersOf(it.name)) keys.push(appKey(tenant, env, c, namespace, it.name));
+    for (const c of clustersOf(it.name)) {
+      keys.push(appKey(tenant, env, c, namespace, it.name));
+    }
   }
   const allowed = new Set(await restrictions.filterAllowed('ocp_app', [...new Set(keys)], user));
   // Bir uygulama, gruptaki cluster'lardan HERHANGI BIRINDE aciksa listede kalir;
   // calistirma aninda her (cluster, uygulama) cifti AYRICA denetlenir
   // (bkz. assertAppsAllowed). Liste daha genis olabilir, kapi asla daha gevsek olamaz.
   const visible = items.filter((it) =>
-    clustersOf(it.name).some((c) => allowed.has(appKey(tenant, env, c, namespace, it.name))),
+    clustersOf(it.name).some((c) => allowed.has(appKey(tenant, env, c, namespace, it.name)))
   );
 
   const pick = (obj) => {
-    if (!obj || typeof obj !== 'object') return {};
+    if (!obj || typeof obj !== 'object') {
+      return {};
+    }
     const out = {};
-    for (const it of visible) if (it.name in obj) out[it.name] = obj[it.name];
+    for (const it of visible) {
+      if (it.name in obj) {
+        out[it.name] = obj[it.name];
+      }
+    }
     return out;
   };
   return {
@@ -140,7 +156,7 @@ async function listApps({ env, tenant, clusterNames, namespace, user }) {
     scannedAt: cat.scannedAt,
     scannedEmpty: cat.scannedEmpty,
     scanUnknown: cat.scanUnknown,
-    source: cat.source,
+    source: cat.source
   };
 }
 
@@ -162,7 +178,7 @@ async function assertAppsAllowed({ env, tenant, clusters, namespace, apps, user 
       await restrictions.assertAllowed(
         'ocp_app',
         appKey(tenant, env, cluster, namespace, app),
-        user,
+        user
       );
     }
   }
@@ -173,7 +189,9 @@ async function assertAppsAllowed({ env, tenant, clusters, namespace, apps, user 
 async function assertClustersExist({ env, tenant, clusters }) {
   for (const c of clusters) {
     const ok = await adminData.clusterExists(env, tenant, c);
-    if (!ok) throw Object.assign(new Error(`Cluster tanımlı/aktif değil: ${c}`), { status: 400 });
+    if (!ok) {
+      throw Object.assign(new Error(`Cluster tanımlı/aktif değil: ${c}`), { status: 400 });
+    }
   }
 }
 
@@ -201,7 +219,9 @@ function stoppedKey(r, fallback = {}) {
 
 async function filterStoppedForUser(rows, { env, tenant, user } = {}) {
   const keys = [...new Set(rows.map((r) => stoppedKey(r, { env, tenant })))];
-  if (keys.length === 0) return rows;
+  if (keys.length === 0) {
+    return rows;
+  }
   const allowed = new Set(await restrictions.filterAllowed('ocp_namespace', keys, user));
   return rows.filter((r) => allowed.has(stoppedKey(r, { env, tenant })));
 }
@@ -231,15 +251,19 @@ function normalizedGroupSet(list) {
       .map((g) =>
         String(g || '')
           .trim()
-          .toLowerCase(),
+          .toLowerCase()
       )
-      .filter(Boolean),
+      .filter(Boolean)
   );
 }
 
 function filterStoppedByOwnership(rows, { user } = {}) {
-  if (!user) return rows;
-  if (String(user.role || '') === 'Admin') return rows;
+  if (!user) {
+    return rows;
+  }
+  if (String(user.role || '') === 'Admin') {
+    return rows;
+  }
 
   const me = String(user.username || '')
     .trim()
@@ -251,12 +275,22 @@ function filterStoppedByOwnership(rows, { user } = {}) {
       .trim()
       .toLowerCase();
     // Sahibi bilinmeyen ya da grup bilgisi hic yazilmamis kayit: GIZLENMEZ.
-    if (!owner || owner === 'bilinmiyor') return true;
-    if (r.stoppedByGroups === null || r.stoppedByGroups === undefined) return true;
-    if (owner === me) return true;
+    if (!owner || owner === 'bilinmiyor') {
+      return true;
+    }
+    if (r.stoppedByGroups === null || r.stoppedByGroups === undefined) {
+      return true;
+    }
+    if (owner === me) {
+      return true;
+    }
     // Ekip kesisimi: sahibin eylem anindaki gruplariyla goruntuleyenin gruplari.
     const ownerGroups = normalizedGroupSet(r.stoppedByGroups);
-    for (const g of ownerGroups) if (myGroups.has(g)) return true;
+    for (const g of ownerGroups) {
+      if (myGroups.has(g)) {
+        return true;
+      }
+    }
     return false;
   });
 }
@@ -271,5 +305,5 @@ module.exports = {
   assertAppsAllowed,
   assertClustersExist,
   filterStoppedForUser,
-  filterStoppedByOwnership,
+  filterStoppedByOwnership
 };

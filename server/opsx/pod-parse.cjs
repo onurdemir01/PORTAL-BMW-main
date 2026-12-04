@@ -19,21 +19,27 @@
 // Tek satir → obje. Bozuk/eksik satir null doner (cagiran filtreler).
 function parsePodLine(line) {
   const raw = String(line == null ? '' : line).trim();
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
 
   const parts = raw.split(/\s+/);
   // NAME READY STATUS RESTARTS AGE → en az 5 alan.
-  if (parts.length < 5) return null;
+  if (parts.length < 5) {
+    return null;
+  }
 
   const name = parts[0];
-  if (!name) return null;
+  if (!name) {
+    return null;
+  }
 
   return {
     name,
     ready: parts[1],
     status: parts[2],
     restarts: parts.slice(3, -1).join(' '),
-    age: parts[parts.length - 1],
+    age: parts[parts.length - 1]
   };
 }
 
@@ -55,17 +61,21 @@ function parsePodDiscoveryResult(artifacts) {
   for (const cr of clusterResults) {
     const cluster = String(cr?.cluster || '').trim();
     const namespace = String(cr?.namespace || '').trim();
-    if (namespace) namespaceSet.add(namespace);
+    if (namespace) {
+      namespaceSet.add(namespace);
+    }
     if (cr?.ok === false) {
       errors.push(
-        `${cluster || '?'}/${namespace || '?'}: ${String(cr?.error || 'Pod listesi alınamadı').trim()}`,
+        `${cluster || '?'}/${namespace || '?'}: ${String(cr?.error || 'Pod listesi alınamadı').trim()}`
       );
       continue;
     }
     const lines = Array.isArray(cr?.lines) ? cr.lines : [];
     for (const line of lines) {
       const parsed = parsePodLine(line);
-      if (parsed) pods.push({ ...parsed, cluster, namespace });
+      if (parsed) {
+        pods.push({ ...parsed, cluster, namespace });
+      }
     }
   }
 
@@ -75,7 +85,7 @@ function parsePodDiscoveryResult(artifacts) {
     overallStatus: String(a.overall_status || 'unknown').trim() || 'unknown',
     namespaces: [...namespaceSet],
     error: errors.join(' | '),
-    pods,
+    pods
   };
 }
 

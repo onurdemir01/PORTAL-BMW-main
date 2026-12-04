@@ -25,13 +25,15 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { ansiblePythonu } = require('./fixtures/python-bul.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const TBMWANS_PAROLA = sahteSir('deneme');
 
 const KAYNAK = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'opsx_was');
 const VAR = (komut) => spawnSync(komut, ['--version'], { stdio: 'ignore' }).status === 0;
 const ATLA = {
   skip:
     (!VAR('ansible-playbook') && 'ansible-playbook yok') ||
-    (!VAR('timeout') && 'timeout yok (coreutils)'),
+    (!VAR('timeout') && 'timeout yok (coreutils)')
 };
 
 function ortam(sahteBetik) {
@@ -47,8 +49,8 @@ function ortam(sahteBetik) {
       `localhost ansible_connection=local ansible_python_interpreter=${py}`,
       `ORWAST01 ansible_connection=local ansible_become=false ansible_python_interpreter=${py}`,
       `ORLABT02 ansible_connection=local ansible_become=false ansible_python_interpreter=${py}`,
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   return { kok, dizin, inv };
 }
@@ -66,10 +68,10 @@ function oynat(sahteBetik, playbook, ev) {
         ANSIBLE_SHOW_CUSTOM_STATS: 'True',
         ANSIBLE_STDOUT_CALLBACK: 'default',
         ANSIBLE_NOCOLOR: '1',
-        ANSIBLE_RETRY_FILES_ENABLED: 'False',
+        ANSIBLE_RETRY_FILES_ENABLED: 'False'
       },
-      timeout: 240000,
-    },
+      timeout: 240000
+    }
   );
   const satir = r.stdout.split('\n').find((s) => s.includes('RUN: {'));
   return { ...r, stats: satir ? JSON.parse(satir.slice(satir.indexOf('{'))) : null };
@@ -84,13 +86,13 @@ const ISLEM = {
   operation: 'restart',
   consent: true,
   confirm_text: 'srv01',
-  opsx_request_id: 'gk-1',
+  opsx_request_id: 'gk-1'
 };
 const BETIK_OK = [
   '#!/bin/bash',
   'printf "STEP\\tstop\\tOK\\tdurdu\\n"',
   'printf "RESULT\\t%s\\tOK\\tSTOPPED\\tRUNNING\\tyeniden baslatildi\\n" "$OP"',
-  '',
+  ''
 ].join('\n');
 
 test('GK1 islem: RESULT OK -> sonuc OK, olculen durumlar, is basarili', ATLA, () => {
@@ -112,7 +114,7 @@ test('GK2 islem: envanter adimi on kosullar yokken FAIL ve sebebi tasir', ATLA, 
   assert.match(
     String(env.msg),
     /tbmwans_pwd \(AWX credential\), portal_yazici_host, portal_envanter_sql_sunucusu tanimli degil/,
-    'sebep bos ya da eksik (sekme bolmesi)',
+    'sebep bos ya da eksik (sekme bolmesi)'
   );
 });
 
@@ -133,7 +135,7 @@ test(
     const alanlar = String(k.line).split('\t');
     assert.equal(alanlar.length, 6, `yedek satir sekmeyle ayrilmali: ${JSON.stringify(k.line)}`);
     assert.deepEqual(alanlar.slice(0, 3), ['RESULT', 'restart', 'FAIL']);
-  },
+  }
 );
 
 test('GK4 kesif: DISCOVER + RESULT OK -> host ok, profiller gelir', ATLA, () => {
@@ -142,7 +144,7 @@ test('GK4 kesif: DISCOVER + RESULT OK -> host ok, profiller gelir', ATLA, () => 
     '#!/bin/bash',
     `printf 'DISCOVER\\t%s\\n' '${veri}'`,
     'printf "RESULT\\tdiscover\\tOK\\t-\\t-\\tkesif tamam\\n"',
-    '',
+    ''
   ].join('\n');
   const r = oynat(betik, 'opsx_was_discover.yml', { target_hosts: 'ORWAST01' });
   const s = r.stats?.opsx_was_discover_result;
@@ -156,9 +158,9 @@ test('GK4 kesif: DISCOVER + RESULT OK -> host ok, profiller gelir', ATLA, () => 
 test('GK5 islem: on kosullar verilince envanter adimi yazici sunucuda kosar', ATLA, () => {
   const r = oynat(BETIK_OK, 'opsx_was_operation.yml', {
     ...ISLEM,
-    tbmwans_pwd: 'deneme-degeri',
+    tbmwans_pwd: TBMWANS_PAROLA,
     portal_yazici_host: 'ORLABT02',
-    portal_envanter_sql_sunucusu: 'db.ornek.invalid,1453',
+    portal_envanter_sql_sunucusu: 'db.ornek.invalid,1453'
   });
   const s = r.stats?.opsx_was_op_result;
   assert.ok(s, `opsx_was_op_result yayinlanmadi\n${r.stdout.slice(-2000)}`);
@@ -171,7 +173,7 @@ test('GK5 islem: on kosullar verilince envanter adimi yazici sunucuda kosar', AT
   assert.match(
     r.stdout,
     /TASK \[--- \[Task\] dbo\.WASAppsInventory tek satir UPDATE/,
-    'UPDATE gorevi yok',
+    'UPDATE gorevi yok'
   );
-  assert.doesNotMatch(r.stdout, /deneme-degeri/, 'parola ciktiya sizdi');
+  assert.ok(!r.stdout.includes(TBMWANS_PAROLA), 'parola ciktiya sizdi');
 });

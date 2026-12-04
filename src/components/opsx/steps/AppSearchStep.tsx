@@ -27,7 +27,7 @@ const AppSearchStep: React.FC<{
   const [onDolumNotu, setOnDolumNotu] = useState<string | null>(null);
   // Otomatik seçim YALNIZ ilk aramada denenir; kullanıcı yazmaya başladıysa bir daha asla.
   const otomatikRef = useRef<string | null>(
-    autoSelectExact && initialSearch ? initialSearch : null,
+    autoSelectExact && initialSearch ? initialSearch : null
   );
   const onSelectRef = useRef(onSelect);
   useEffect(() => {
@@ -44,9 +44,13 @@ const AppSearchStep: React.FC<{
           setApps(r.apps);
           setFallbackMode(r.fallbackMode);
           const hedef = otomatikRef.current;
-          if (hedef === null) return;
+          if (hedef === null) {
+            return;
+          }
           otomatikRef.current = null;
-          if (search !== hedef) return;
+          if (search !== hedef) {
+            return;
+          }
           const tam = tekTamEslesme(r.apps, hedef);
           if (tam) {
             onSelectRef.current(tam);
@@ -55,7 +59,7 @@ const AppSearchStep: React.FC<{
           setOnDolumNotu(
             r.apps.length === 0
               ? `“${hedef}” envanterde bulunamadı — uygulamayı arayıp seçin.`
-              : `“${hedef}” için ${r.apps.length} eşleşme var — işlem yapılacak uygulamayı seçin.`,
+              : `“${hedef}” için ${r.apps.length} eşleşme var — işlem yapılacak uygulamayı seçin.`
           );
         })
         .catch((err) => setError(err instanceof Error ? err.message : String(err)))

@@ -26,7 +26,7 @@ describe('Sonar S8786 dogrusal desenler (arayuz)', () => {
     const noktalar: [RegExp, RegExp, string][] = [
       [H.literalAl(RET, 'const temiz = yol.replace('), /\/+$/, '/'],
       [H.literalAl(DYN, 'problemId).replace('), /[.,)\s]+$/, '.,) '],
-      [H.literalAl(SSP, ".replace(/[^a-z0-9]+/g, '-')\n      .replace("), /^-+|-+$/g, '-'],
+      [H.literalAl(SSP, ".replace(/[^a-z0-9]+/g, '-')\n      .replace("), /^-+|-+$/g, '-']
     ];
     for (const [yeni, eski, x] of noktalar) {
       H.esdeger({
@@ -34,7 +34,7 @@ describe('Sonar S8786 dogrusal desenler (arayuz)', () => {
         yeni,
         kip: 'replace',
         tokenlar: [...x, ...x, 'a', 'pid=1', '/sw/app', '(', ' ', '\t', '\n', 'ş'],
-        enAzEslesen: 500,
+        enAzEslesen: 500
       });
       H.hizli(yeni, `a${x.repeat(20000)}a`, { kip: 'replace' });
     }
@@ -50,7 +50,7 @@ describe('Sonar S8786 dogrusal desenler (arayuz)', () => {
       el: ['a@b.c', 'a@.b.c', 'a@b.', 'a@.b', 'a@b..c', 'a@b@c.d'],
       onek: ['ali@', 'a.b@', 'ş@'],
       maks: 6,
-      enAzEslesen: 150,
+      enAzEslesen: 150
     });
     H.hizli(yeni, `a@${'.a'.repeat(25000)} `, { kip: 'test' });
   });
@@ -64,7 +64,7 @@ describe('Sonar S8786 dogrusal desenler (arayuz)', () => {
       tokenlar: ['-', '1', '0', '9', '.', '.', 'e', ' ', '\u0663'],
       el: ['-.5', '.5', '5.', '1.2.3', '-', '--1', '007'],
       maks: 8,
-      enAzEslesen: 200,
+      enAzEslesen: 200
     });
     H.hizli(yeni, `${'1'.repeat(50000)}a`, { kip: 'test' });
   });
@@ -78,7 +78,7 @@ describe('Sonar S8786 dogrusal desenler (arayuz)', () => {
       yerine: ',',
       tokenlar: [',', ',', ' ', ' ', '\t', 'cn=a', 'ou=b', '\n', '\u00a0', 'ş'],
       el: ['cn=a , , ou=b', ' , ', ',,'],
-      enAzEslesen: 1000,
+      enAzEslesen: 1000
     });
     H.hizli(yeni, `${' '.repeat(50000)}a`, { kip: 'replace', yerine: ',' });
   });
@@ -97,7 +97,7 @@ describe('Sonar S8786 dogrusal desenler (arayuz)', () => {
       'x',
       ' ',
       '\n',
-      '\u0663',
+      '\u0663'
     ];
     H.esdeger({
       eski,
@@ -105,19 +105,23 @@ describe('Sonar S8786 dogrusal desenler (arayuz)', () => {
       tokenlar,
       onek: ['1.', 'nginx/1.', 'NGINX-plus/2.', '1.25.'],
       adet: 6000,
-      enAzEslesen: 300,
+      enAzEslesen: 300
     });
     H.hizli(yeni, `1.${'1'.repeat(50000)}\nx`);
     H.hizli(yeni, `1.1${'.1'.repeat(25000)}\nx`);
     const eskiAyristir = (v: string) => {
       const ham = String(v ?? '').trim();
-      if (/^(unknown|\(bilinmiyor\)|n\/a|-)?$/i.test(ham))
+      if (/^(unknown|\(bilinmiyor\)|n\/a|-)?$/i.test(ham)) {
         return { ham, aile: '', yama: '', ek: '', bilinmiyor: true };
+      }
       const m = eski.exec(ham);
-      if (!m) return { ham, aile: ham, yama: '', ek: '', bilinmiyor: false };
+      if (!m) {
+        return { ham, aile: ham, yama: '', ek: '', bilinmiyor: false };
+      }
       return { ham, aile: m[1], yama: m[2], ek: m[3].trim(), bilinmiyor: false };
     };
-    for (const s of H.girdiler({ tokenlar, adet: 2000 }))
+    for (const s of H.girdiler({ tokenlar, adet: 2000 })) {
       expect(surumAyristir(s)).toEqual(eskiAyristir(s));
+    }
   });
 });

@@ -58,7 +58,9 @@ const LegacyJvmSelectStep: React.FC<{
 
       try {
         const init = await opsxApi.discoverLegacyJvms(application, targetHosts, targetMajors);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (init.jobId == null) {
           setError(init.message || 'JVM keşfi işi başlatılamadı.');
           return;
@@ -66,7 +68,9 @@ const LegacyJvmSelectStep: React.FC<{
 
         while (alive()) {
           const r = await opsxApi.legacyJvmStatus(init.awxServerId, init.jobId);
-          if (!alive()) return;
+          if (!alive()) {
+            return;
+          }
           if (!TERMINAL.has(r.status)) {
             await new Promise((resolve) => window.setTimeout(resolve, 3000));
             continue;
@@ -81,8 +85,9 @@ const LegacyJvmSelectStep: React.FC<{
             }
             const preselected = new Set<string>();
             for (const list of byHost.values()) {
-              if (list.length === 1 && isKnownMajor(list[0]))
+              if (list.length === 1 && isKnownMajor(list[0])) {
                 preselected.add(jvmKey(list[0].host, list[0].pid));
+              }
             }
             setSelected(preselected);
           } else {
@@ -91,17 +96,23 @@ const LegacyJvmSelectStep: React.FC<{
           return;
         }
       } catch (err: unknown) {
-        if (alive()) setError(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [application, hostsKey, hostMajorsKey, nonce],
+    [application, hostsKey, hostMajorsKey, nonce]
   );
 
   const grouped = useMemo(() => {
     const g: Record<string, OpsxJvm[]> = {};
-    for (const j of jvms) (g[j.host] ||= []).push(j);
+    for (const j of jvms) {
+      (g[j.host] ||= []).push(j);
+    }
     return g;
   }, [jvms]);
 
@@ -109,8 +120,11 @@ const LegacyJvmSelectStep: React.FC<{
     setSelected((prev) => {
       const next = new Set(prev);
       const k = jvmKey(host, pid);
-      if (next.has(k)) next.delete(k);
-      else next.add(k);
+      if (next.has(k)) {
+        next.delete(k);
+      } else {
+        next.add(k);
+      }
       return next;
     });
   }
@@ -118,7 +132,9 @@ const LegacyJvmSelectStep: React.FC<{
   function submit() {
     const pidMap: Record<string, OpsxPidSelection[]> = {};
     for (const j of jvms) {
-      if (!selected.has(jvmKey(j.host, j.pid)) || !isKnownMajor(j)) continue;
+      if (!selected.has(jvmKey(j.host, j.pid)) || !isKnownMajor(j)) {
+        continue;
+      }
       (pidMap[j.host] ||= []).push({ pid: j.pid, jbossMajor: j.jbossMajor });
     }
     onSubmit({ pidMap });

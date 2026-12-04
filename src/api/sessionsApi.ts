@@ -17,7 +17,9 @@ export interface OturumSatiri {
 
 async function oku<T>(res: Response): Promise<T> {
   const d = await safeJson(res);
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `HTTP ${res.status}`);
+  if (!res.ok || !d?.ok) {
+    throw new Error(d?.error || `HTTP ${res.status}`);
+  }
   return d as T;
 }
 
@@ -29,13 +31,13 @@ export const sessionsApi = {
   },
   async revoke(id: string): Promise<number> {
     const r = await oku<{ revoked: number }>(
-      await fetch(`/api/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      await fetch(`/api/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
     );
     return r.revoked;
   },
   async revokeOthers(): Promise<number> {
     const r = await oku<{ revoked: number }>(
-      await fetch('/api/auth/sessions?scope=others', { method: 'DELETE' }),
+      await fetch('/api/auth/sessions?scope=others', { method: 'DELETE' })
     );
     return r.revoked;
   },
@@ -44,7 +46,7 @@ export const sessionsApi = {
       return (
         (
           await oku<{ sessions: OturumSatiri[] }>(
-            await fetch(`/api/auth/sessions/admin/${encodeURIComponent(username)}`),
+            await fetch(`/api/auth/sessions/admin/${encodeURIComponent(username)}`)
           )
         ).sessions ?? []
       );
@@ -53,10 +55,10 @@ export const sessionsApi = {
       const q = id ? `?id=${encodeURIComponent(id)}` : '';
       const r = await oku<{ revoked: number }>(
         await fetch(`/api/auth/sessions/admin/${encodeURIComponent(username)}${q}`, {
-          method: 'DELETE',
-        }),
+          method: 'DELETE'
+        })
       );
       return r.revoked;
-    },
-  },
+    }
+  }
 };

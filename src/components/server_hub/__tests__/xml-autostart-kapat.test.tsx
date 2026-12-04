@@ -25,23 +25,23 @@ const m = vi.hoisted(() => ({
   retireEtiketleri: vi.fn(),
   gorunumler: vi.fn(),
   jvmAutoStart: vi.fn(),
-  jvmAutoStartXml: vi.fn(),
+  jvmAutoStartXml: vi.fn()
 }));
 const addJob = vi.hoisted(() => vi.fn());
 const toastM = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   warning: vi.fn(),
-  info: vi.fn(),
+  info: vi.fn()
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob }) }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/components/server_hub/SunucuPaneli', () => ({
-  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>,
+  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>
 }));
 
 import ServerHubPage from '@/components/server_hub/ServerHubPage';
@@ -51,7 +51,7 @@ import {
   xmlKapatilabilir,
   xmlKapatAdaylari,
   xmlSonucunuAyristir,
-  xmlKapatSunucuEngeli,
+  xmlKapatSunucuEngeli
 } from '@/components/server_hub/XmlAutoStartKapat';
 
 const APP = 'ORCJAP01';
@@ -73,7 +73,7 @@ const JVM = (name: string, o: Record<string, unknown> = {}) => ({
   req7d: null,
   matchKind: null,
   vhosts: [],
-  ...o,
+  ...o
 });
 const DOMAIN_BULGU = {
   severity: 'warning',
@@ -83,7 +83,7 @@ const DOMAIN_BULGU = {
   fix: null,
   gen: 8,
   jvmSayisi: 3,
-  autoStartAcik: 2,
+  autoStartAcik: 2
 };
 const DETAY = (o: Record<string, unknown> = {}) => ({
   host: APP,
@@ -98,14 +98,14 @@ const DETAY = (o: Record<string, unknown> = {}) => ({
     JVM('yanlis1'),
     JVM('yanlis2'),
     JVM('zatenkapali', { autoStart: 'false' }),
-    JVM('acikdomain', { gen: 7, domainKapali: undefined, cfgSrc: 'CLI_WILDCARD' }),
+    JVM('acikdomain', { gen: 7, domainKapali: undefined, cfgSrc: 'CLI_WILDCARD' })
   ],
   vhosts: [],
   init: [],
   ips: [],
   web: [],
   jboss: [],
-  ...o,
+  ...o
 });
 const planSonucu = () => ({
   line: `RESULT\t${XA}\tPLAN\t2 JVM auto-start true -> false`,
@@ -113,7 +113,7 @@ const planSonucu = () => ({
   xmlplan: [
     'PLAN\tdosya\t/usr/jboss8/AppServer/domain/configuration/host.xml',
     'PLAN\thost\torcjap01',
-    'PLAN\tyedek\t/var/tmp/server_hub_backup/<zaman damgasi>/host.xml',
+    'PLAN\tyedek\t/var/tmp/server_hub_backup/<zaman damgasi>/host.xml'
   ],
   items: [
     { gen: '8', jvm: 'yanlis1', action: XA, line: `RESULT\t${XA}\tPLAN\ttrue -> false` },
@@ -121,9 +121,9 @@ const planSonucu = () => ({
       gen: '8',
       jvm: 'yanlis2',
       action: XA,
-      line: `RESULT\t${XA}\tPLAN\ttrue (oznitelik yok, JBoss varsayilani) -> false`,
-    },
-  ],
+      line: `RESULT\t${XA}\tPLAN\ttrue (oznitelik yok, JBoss varsayilani) -> false`
+    }
+  ]
 });
 
 beforeEach(() => {
@@ -153,9 +153,9 @@ beforeEach(() => {
         topFinding: null,
         scanDate: '2026-11-15',
         cpuS: 0.4,
-        fresh: true,
-      },
-    ],
+        fresh: true
+      }
+    ]
   });
   m.limitler.mockResolvedValue({ ok: true, limitler: [] });
   m.findings.mockResolvedValue({ ok: true, findings: [] });
@@ -204,7 +204,7 @@ describe('XU2 JVM satırı', () => {
     await pencere(/^JVM · /);
     const tr = (ad: string) => screen.getByText(ad).closest('tr')!;
     expect(
-      within(tr('yanlis1')).getByRole('button', { name: "Auto-start'ı kapat (host XML)" }),
+      within(tr('yanlis1')).getByRole('button', { name: "Auto-start'ı kapat (host XML)" })
     ).toBeInTheDocument();
     expect(within(tr('zatenkapali')).queryByRole('button', { name: /host XML/ })).toBeNull();
     expect(within(tr('zatenkapali')).getByText('değiştirilemez')).toBeInTheDocument();
@@ -224,8 +224,8 @@ describe('XU3 JBOSS_DOMAIN_DOWN bulgusu', () => {
     await pencere(/^Bulgular · /);
     expect(
       screen.getByRole('button', {
-        name: "Bu domain'deki auto-start'ı açık 2 durmuş JVM'in auto-start'ını kapat (host XML)",
-      }),
+        name: "Bu domain'deki auto-start'ı açık 2 durmuş JVM'in auto-start'ını kapat (host XML)"
+      })
     ).toBeInTheDocument();
   });
   it('bayat sunucuda bulgu düğmesi yok', async () => {
@@ -239,8 +239,8 @@ describe('XU3 JBOSS_DOMAIN_DOWN bulgusu', () => {
       ok: true,
       host: DETAY({
         jvms: [JVM('zatenkapali', { autoStart: 'false' })],
-        findings: [{ ...DOMAIN_BULGU, autoStartAcik: 0 }],
-      }),
+        findings: [{ ...DOMAIN_BULGU, autoStartAcik: 0 }]
+      })
     });
     await pencere(/^Bulgular · /);
     expect(screen.queryByTestId('xml-kapat-domain')).toBeNull();
@@ -254,7 +254,7 @@ describe('XU4 pencere', () => {
     const dlg = screen.getByRole('dialog', { name: "Auto-start'ı kapat (host XML)" });
     expect(within(dlg).getByTestId('xml-kapat-jvmler')).toHaveTextContent('yanlis1, yanlis2');
     expect(within(dlg).getByTestId('xml-kapat-prod-uyari')).toHaveTextContent(
-      'PRODUCTION sunucusu.',
+      'PRODUCTION sunucusu.'
     );
     expect(within(dlg).queryByText(/Vazgeç/)).toBeNull();
     fireEvent.click(within(dlg).getByRole('button', { name: 'İptal' }));
@@ -267,7 +267,7 @@ describe('XU4 pencere', () => {
       ok: true,
       jobId: 701,
       awxServerId: 1,
-      planOnly: true,
+      planOnly: true
     });
     await pencere(/^Bulgular · /);
     fireEvent.click(screen.getByTestId('xml-kapat-domain'));
@@ -279,8 +279,8 @@ describe('XU4 pencere', () => {
         gen: 8,
         jvms: ['yanlis1', 'yanlis2'],
         asama: 'plan',
-        prodOnay: false,
-      }),
+        prodOnay: false
+      })
     );
     await waitFor(() => expect(addJob).toHaveBeenCalledTimes(1));
     expect(within(dlg).getByRole('button', { name: 'İptal' })).toBeDisabled();
@@ -297,7 +297,7 @@ describe('XU4 pencere', () => {
       ok: true,
       jobId: 702,
       awxServerId: 1,
-      planOnly: false,
+      planOnly: false
     });
     fireEvent.click(uygula);
     await waitFor(() =>
@@ -306,8 +306,8 @@ describe('XU4 pencere', () => {
         gen: 8,
         jvms: ['yanlis1', 'yanlis2'],
         asama: 'uygula',
-        prodOnay: true,
-      }),
+        prodOnay: true
+      })
     );
     await waitFor(() => expect(addJob).toHaveBeenCalledTimes(2));
     const hostOnce = m.host.mock.calls.length;
@@ -318,12 +318,12 @@ describe('XU4 pencere', () => {
         gen: '8',
         jvm,
         action: XA,
-        line: `RESULT\t${XA}\tOK\tauto-start=false (host XML host.xml, geri okundu)`,
-      })),
+        line: `RESULT\t${XA}\tOK\tauto-start=false (host XML host.xml, geri okundu)`
+      }))
     });
     expect(within(dlg).getAllByText('OK').length).toBeGreaterThanOrEqual(2);
     expect(toastM.success).toHaveBeenCalledWith(
-      expect.stringMatching(/^Auto-start kapatıldı \(host XML\)/),
+      expect.stringMatching(/^Auto-start kapatıldı \(host XML\)/)
     );
     await waitFor(() => expect(m.host.mock.calls.length).toBeGreaterThan(hostOnce));
     expect(m.host).toHaveBeenLastCalledWith(APP, true);
@@ -337,8 +337,8 @@ describe('XU4 pencere', () => {
     await pencere(/^JVM · /);
     fireEvent.click(
       within(screen.getByText('yanlis1').closest('tr')!).getByRole('button', {
-        name: "Auto-start'ı kapat (host XML)",
-      }),
+        name: "Auto-start'ı kapat (host XML)"
+      })
     );
     const dlg = screen.getByRole('dialog', { name: "Auto-start'ı kapat (host XML)" });
     expect(within(dlg).queryByTestId('xml-kapat-prod-uyari')).toBeNull();
@@ -349,13 +349,13 @@ describe('XU4 pencere', () => {
         gen: 8,
         jvms: ['yanlis1'],
         asama: 'plan',
-        prodOnay: false,
-      }),
+        prodOnay: false
+      })
     );
     await waitFor(() => expect(addJob).toHaveBeenCalledTimes(1));
     await isBitir(0, 'failed', {
       line: `RESULT\t${XA}\tFAIL\tJBoss 8 host controller / process controller CALISIYOR`,
-      items: [],
+      items: []
     });
     expect(within(dlg).queryByRole('button', { name: 'Onayla ve uygula' })).toBeNull();
     expect(within(dlg).getByTestId('xml-kapat-plan-sorunu')).toHaveTextContent(/CALISIYOR/);
@@ -364,14 +364,14 @@ describe('XU4 pencere', () => {
   it('sunucu reddederse (400) pencere plan öncesine döner', async () => {
     m.jvmAutoStartXml.mockResolvedValueOnce({
       ok: false,
-      message: "yanlis1 (JBoss 8) domain'i kapalı görünmüyor",
+      message: "yanlis1 (JBoss 8) domain'i kapalı görünmüyor"
     });
     await pencere(/^Bulgular · /);
     fireEvent.click(screen.getByTestId('xml-kapat-domain'));
     const dlg = screen.getByRole('dialog', { name: "Auto-start'ı kapat (host XML)" });
     fireEvent.click(within(dlg).getByRole('button', { name: 'Planı göster' }));
     await waitFor(() =>
-      expect(toastM.error).toHaveBeenCalledWith("yanlis1 (JBoss 8) domain'i kapalı görünmüyor"),
+      expect(toastM.error).toHaveBeenCalledWith("yanlis1 (JBoss 8) domain'i kapalı görünmüyor")
     );
     expect(within(dlg).getByRole('button', { name: 'Planı göster' })).toBeInTheDocument();
     expect(addJob).not.toHaveBeenCalled();
@@ -384,7 +384,7 @@ describe('XU5 koşan işte pencere', () => {
     m.jvmAutoStartXml.mockReturnValueOnce(
       new Promise((r) => {
         yanit = r;
-      }),
+      })
     );
     await pencere(/^Bulgular · /);
     fireEvent.click(screen.getByTestId('xml-kapat-domain'));
@@ -399,7 +399,7 @@ describe('XU5 koşan işte pencere', () => {
     });
     await waitFor(() => expect(addJob).toHaveBeenCalledTimes(1));
     expect(within(dlg).getByTestId('xml-kapat-arka-plan')).toHaveTextContent(
-      'iş arka planda sürer',
+      'iş arka planda sürer'
     );
     expect(within(dlg).getByRole('button', { name: 'İptal' })).toBeDisabled();
     expect(x).toBeEnabled();
@@ -415,7 +415,7 @@ describe('XU5b uygulama isteği', () => {
       ok: true,
       jobId: 706,
       awxServerId: 1,
-      planOnly: true,
+      planOnly: true
     });
     await pencere(/^Bulgular · /);
     fireEvent.click(screen.getByTestId('xml-kapat-domain'));
@@ -427,7 +427,7 @@ describe('XU5b uygulama isteği', () => {
     m.jvmAutoStartXml.mockReturnValueOnce(
       new Promise((r) => {
         yanit = r;
-      }),
+      })
     );
     fireEvent.click(within(dlg).getByRole('button', { name: 'Onayla ve uygula' }));
     await waitFor(() => expect(m.jvmAutoStartXml).toHaveBeenCalledTimes(2));

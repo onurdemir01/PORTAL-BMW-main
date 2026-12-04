@@ -46,9 +46,11 @@ export default function YukMakineleri({ isAdmin }: { isAdmin: boolean }) {
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
 
   const liste = veri?.yukHostlari || [];
@@ -62,25 +64,29 @@ export default function YukMakineleri({ isAdmin }: { isAdmin: boolean }) {
           .toUpperCase()
           .split('/')
           .every((e) => DEV_TEST_QA.has(e)) &&
-        !listede.has(h.host),
+        !listede.has(h.host)
     )
     .map((h) => h.host);
   const yazilan = host.trim().toUpperCase();
 
   async function ekle() {
-    if (!yazilan || mesgul) return;
+    if (!yazilan || mesgul) {
+      return;
+    }
     setMesgul(true);
     try {
       const r = await nginxLoadtestApi.yukMakinesiEkle({
         host: yazilan,
-        not: not.trim() || undefined,
+        not: not.trim() || undefined
       });
       if (r.ok) {
         toast.success(`${yazilan} yük makinesi olarak eklendi.`);
         setHost('');
         setNot('');
         await yukle();
-      } else toast.error(hataMetni(r, 'Yük makinesi eklenemedi.'));
+      } else {
+        toast.error(hataMetni(r, 'Yük makinesi eklenemedi.'));
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -89,7 +95,9 @@ export default function YukMakineleri({ isAdmin }: { isAdmin: boolean }) {
   }
 
   async function cikar() {
-    if (!cikarilacak || mesgul) return;
+    if (!cikarilacak || mesgul) {
+      return;
+    }
     setMesgul(true);
     try {
       const r = await nginxLoadtestApi.yukMakinesiCikar(cikarilacak.host);
@@ -97,7 +105,9 @@ export default function YukMakineleri({ isAdmin }: { isAdmin: boolean }) {
         toast.success(`${cikarilacak.host} yük makinesi listesinden çıkarıldı.`);
         setCikarilacak(null);
         await yukle();
-      } else toast.error(hataMetni(r, 'Yük makinesi çıkarılamadı.'));
+      } else {
+        toast.error(hataMetni(r, 'Yük makinesi çıkarılamadı.'));
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -275,7 +285,9 @@ export default function YukMakineleri({ isAdmin }: { isAdmin: boolean }) {
       <Modal
         open={!!cikarilacak}
         onClose={() => {
-          if (!mesgul) setCikarilacak(null);
+          if (!mesgul) {
+            setCikarilacak(null);
+          }
         }}
         title="Yük makinesi çıkarılsın mı?"
         subtitle={cikarilacak?.host}

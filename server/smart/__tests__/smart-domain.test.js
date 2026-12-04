@@ -12,6 +12,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_DENEME_DEGERI = sahteSir('deneme-deger');
 
 const ORNEK = path.join(__dirname, '..', '..', '..', 'deploy', 'kurum-ayari.ornek.json');
 
@@ -19,18 +21,26 @@ function ortamla(degerler, fn) {
   const eski = {};
   for (const [k, v] of Object.entries(degerler)) {
     eski[k] = process.env[k];
-    if (v === undefined) delete process.env[k];
-    else process.env[k] = v;
+    if (v === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = v;
+    }
   }
   const bitir = () => {
     for (const [k, v] of Object.entries(eski)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
     }
   };
   try {
     const r = fn();
-    if (r && typeof r.then === 'function') return r.finally(bitir);
+    if (r && typeof r.then === 'function') {
+      return r.finally(bitir);
+    }
     bitir();
     return r;
   } catch (e) {
@@ -42,10 +52,10 @@ function ortamla(degerler, fn) {
 test('SD1 SMART_DOMAIN verilmisse o; yoksa kurum ayarindaki smart.domain', () => {
   const { getConfig } = require('../config.cjs');
   ortamla({ SMART_DOMAIN: 'ACIK', KURUM_AYAR_DOSYASI: ORNEK }, () =>
-    assert.equal(getConfig().domain, 'ACIK'),
+    assert.equal(getConfig().domain, 'ACIK')
   );
   ortamla({ SMART_DOMAIN: undefined, KURUM_AYAR_DOSYASI: ORNEK }, () =>
-    assert.equal(getConfig().domain, 'KURUM'),
+    assert.equal(getConfig().domain, 'KURUM')
   );
 });
 
@@ -68,15 +78,15 @@ test('SD2 ikisi de yoksa domain bos; createTicket istek atmadan 503', async () =
         KURUM_AYAR_DOSYASI: ayar,
         SMART_API_URL: 'https://smart.sirket.invalid:8443',
         SMART_API_USERNAME: 'kullanici',
-        SMART_API_PASSWORD: 'deneme-degeri',
+        SMART_API_PASSWORD: SAHTE_DENEME_DEGERI
       },
       async () => {
         assert.equal(getConfig().domain, '');
         await assert.rejects(
           createTicket({ flowKey: 'akis', username: 'ayse', metadata: {} }),
-          (e) => e.status === 503 && /login domain'i tanımlı değil/.test(e.message),
+          (e) => e.status === 503 && /login domain'i tanımlı değil/.test(e.message)
         );
-      },
+      }
     );
   } finally {
     globalThis.fetch = eskiFetch;

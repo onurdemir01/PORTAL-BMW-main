@@ -36,7 +36,7 @@ test('ilk istek MISS ve yaniti saklar; ikinci istek HIT (handler cagrilmaz); fre
     const req = {
       method: 'GET',
       originalUrl: url,
-      query: Object.fromEntries(new URL('http://x' + url).searchParams),
+      query: Object.fromEntries(new URL('http://x' + url).searchParams)
     };
     const res = fakeRes();
     let nextCalled = false;
@@ -128,7 +128,7 @@ const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const getReq = (url) => ({
   method: 'GET',
   originalUrl: url,
-  query: Object.fromEntries(new URL('http://x' + url).searchParams),
+  query: Object.fromEntries(new URL('http://x' + url).searchParams)
 });
 
 test('SF1 tek ucus: ayni anda gelen N kacirma handler-i BIR KEZ kosturur, hepsi ayni govdeyi alir', async () => {
@@ -170,9 +170,13 @@ test('SF2 tek ucus: ilk hesap hata / ok:false / json-suz kapanirsa bekleyenler h
     c.middleware(getReq('/k'), lider, async () => {
       calls++;
       await gate;
-      if (kotu === '500') lider.status(500).json({ ok: false, message: 'hata' });
-      else if (kotu === 'okfalse') lider.json({ ok: false, message: 'yumusak' });
-      else lider.emit('close');
+      if (kotu === '500') {
+        lider.status(500).json({ ok: false, message: 'hata' });
+      } else if (kotu === 'okfalse') {
+        lider.json({ ok: false, message: 'yumusak' });
+      } else {
+        lider.emit('close');
+      }
     });
     const bekleyen = evRes();
     c.middleware(getReq('/k'), bekleyen, () => {
@@ -224,7 +228,7 @@ test('SF3 tek ucus: fresh=1 ucusa katilmaz; clear() bekleyeni serbest birakir, e
   assert.deepEqual(
     JSON.parse(c.store.get('/k').body),
     { ok: true, yeni: true },
-    'clear oncesi hesap yazilmamali',
+    'clear oncesi hesap yazilmamali'
   );
 });
 
@@ -254,7 +258,9 @@ test('SWR1 bayat giris ANINDA STALE doner, arka planda tek yenileme olur, sonra 
     c.middleware(getReq(url), res, async () => {
       calls++;
       const n = calls;
-      if (n > 1) await new Promise((r) => (release = r));
+      if (n > 1) {
+        await new Promise((r) => (release = r));
+      }
       // Yanit gonderildikten sonra handler'in baslik / durum / send cagrilari patlamamali.
       res.setHeader('X-Extra', '1');
       res.status(200).json({ ok: true, n });
@@ -295,8 +301,11 @@ test('SWR2 yenileme basarisizsa bayat giris korunur; fresh=1 bayati atlar; stale
       const res = evRes();
       c.middleware(getReq(url), res, () => {
         calls++;
-        if (mod === 'ok') res.json({ ok: true, n: calls });
-        else res.status(500).json({ ok: false, message: 'db yok' });
+        if (mod === 'ok') {
+          res.json({ ok: true, n: calls });
+        } else {
+          res.status(500).json({ ok: false, message: 'db yok' });
+        }
       });
       return res;
     };
@@ -308,7 +317,7 @@ test('SWR2 yenileme basarisizsa bayat giris korunur; fresh=1 bayati atlar; stale
     assert.deepEqual(
       JSON.parse(c.store.get('/k').body),
       { ok: true, n: 1 },
-      'bayat giris silinmemeli',
+      'bayat giris silinmemeli'
     );
     assert.equal(uyarilar.length, 1);
     assert.doesNotMatch(uyarilar[0], esnek(/db yok/), 'hata govdesi loglanmamali');
@@ -380,13 +389,16 @@ test('SWR4 gercek Express + compression: STALE yanit sonrasi arka plan yenileme 
     const ilk = await Promise.all([al(), al(), al()]);
     assert.equal(calls, 1, 'ayni anda gelen 3 istek tek hesap');
     assert.deepEqual(ilk.map((x) => x.tag).sort(), ['MISS', 'SHARED', 'SHARED']);
-    for (const x of ilk) assert.equal(x.body.n, 1);
+    for (const x of ilk) {
+      assert.equal(x.body.n, 1);
+    }
     await tick(450);
     const s = await al();
     assert.equal(s.tag, 'STALE');
     assert.equal(s.body.n, 1);
-    for (let i = 0; i < 40 && !c.store.get('/api/denetim/veri').body.includes('"n":2'); i++)
+    for (let i = 0; i < 40 && !c.store.get('/api/denetim/veri').body.includes('"n":2'); i++) {
       await tick(10);
+    }
     assert.equal(calls, 2, 'arka plan yenileme kostu');
     const h = await al();
     assert.equal(h.tag, 'HIT');

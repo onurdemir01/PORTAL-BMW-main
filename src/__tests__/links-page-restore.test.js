@@ -34,7 +34,7 @@ test('LR1 menu ogesi ve grubu KAYITLI DEGIL', () => {
   assert.doesNotMatch(
     el,
     esnek(/itemIds: \['Linkler'\]/),
-    'NAV_GROUPS icinde "kaynaklar" grubu hala var',
+    'NAV_GROUPS icinde "kaynaklar" grubu hala var'
   );
 });
 
@@ -48,7 +48,7 @@ test('LR3 sayfayi her aciliste silen temizlik CAGRILIYOR (DB nav grubu da menude
   assert.match(
     setup,
     /^\s*await removeKaynaklarNavGroup\(pool\);/m,
-    'removeKaynaklarNavGroup cagrilmiyor — DB-driven menude grup kalir',
+    'removeKaynaklarNavGroup cagrilmiyor — DB-driven menude grup kalir'
   );
 });
 
@@ -57,17 +57,17 @@ test("LR4 DB seed'i sayfayi YENIDEN OLUSTURMUYOR", () => {
   assert.doesNotMatch(
     setup,
     esnek(/element_key: 'Linkler'/),
-    'ELEMENT_SEED icinde "Linkler" hala var',
+    'ELEMENT_SEED icinde "Linkler" hala var'
   );
   assert.doesNotMatch(
     setup,
     esnek(/element_key: 'navgroup:kaynaklar'/),
-    'nav grubu hala seed ediliyor',
+    'nav grubu hala seed ediliyor'
   );
   assert.doesNotMatch(
     setup,
     esnek(/page_name: 'Linkler'/),
-    'PAGE_VISIBILITY_SEED icinde "Linkler" hala var',
+    'PAGE_VISIBILITY_SEED icinde "Linkler" hala var'
   );
 });
 
@@ -79,7 +79,7 @@ test('LR5 yeni alanlar MEVCUT kurulumlara da gidiyor (ALTER var)', () => {
     assert.match(
       setup,
       new RegExp(`ALTER TABLE portal_links ADD ${col}`),
-      `${col} icin ALTER yok — mevcut kurulumlarda kolon olusmaz`,
+      `${col} icin ALTER yok — mevcut kurulumlarda kolon olusmaz`
     );
   }
 });

@@ -26,7 +26,7 @@ const {
   sortChronological,
   searchChangeOrders,
   aramaHatasi,
-  MAX_PAGES,
+  MAX_PAGES
 } = require('../search.cjs');
 
 const ORNEK = {
@@ -45,7 +45,7 @@ const ORNEK = {
   // Servisin tasidigi ve EKRANIN KULLANMADIGI alanlardan bir demet:
   CreateUserId: 274397,
   SelectedServiceSrmId: 276625,
-  IsServiceTopologyUpdatesCompletedText: null,
+  IsServiceTopologyUpdatesCompletedText: null
 };
 
 test('OC1: WCF tarihi mutlak an olarak cozulur (saat dilimi eki IKI KEZ uygulanmaz)', () => {
@@ -65,20 +65,20 @@ test('OC2: kronolojik sira; TARIHSIZ kayit atilmaz, sona gider', () => {
     normalizeOrder({
       ...ORNEK,
       OcoWfInstanceId: 3,
-      PlannedStartDate: '/Date(1791396000000+0300)/',
+      PlannedStartDate: '/Date(1791396000000+0300)/'
     }),
     normalizeOrder({
       ...ORNEK,
       OcoWfInstanceId: 1,
-      PlannedStartDate: '/Date(1791309600000+0300)/',
+      PlannedStartDate: '/Date(1791309600000+0300)/'
     }),
     // Planlanan tarihi YOK: listeden dusurmek, var olan bir degisikligi yok gibi gosterirdi.
-    normalizeOrder({ ...ORNEK, OcoWfInstanceId: 2, PlannedStartDate: null }),
+    normalizeOrder({ ...ORNEK, OcoWfInstanceId: 2, PlannedStartDate: null })
   ];
   const s = sortChronological(rows);
   assert.deepEqual(
     s.map((r) => r.oco),
-    [1, 3, 2],
+    [1, 3, 2]
   );
   assert.equal(s.length, 3, 'tarihsiz kayit listeden dusuruldu');
 });
@@ -100,7 +100,7 @@ test('OC3: sayfalama - toplam kadar ceker, bos sayfada durur, sinirda TRUNCATED 
   // Iki sayfa, toplam 3 kayit.
   const iki = sahifa([
     { SearchChangeOrderWithOffsetResult: { TotalCount: 3, Result: [kayit(1), kayit(2)] } },
-    { SearchChangeOrderWithOffsetResult: { TotalCount: 3, Result: [kayit(3)] } },
+    { SearchChangeOrderWithOffsetResult: { TotalCount: 3, Result: [kayit(3)] } }
   ]);
   const r = await searchChangeOrders({ groupId: '6203', fetchPage: iki, roller: ['sorumlu'] });
   assert.equal(r.fetched, 3, 'ikinci sayfa alinmamis - kayitlar SESSIZCE kayboluyor');
@@ -110,7 +110,7 @@ test('OC3: sayfalama - toplam kadar ceker, bos sayfada durur, sinirda TRUNCATED 
   // TotalCount yanlis/abartili: bos sayfa gelince DURULUR (sonsuz dongu yok).
   const bos = sahifa([
     { SearchChangeOrderWithOffsetResult: { TotalCount: 999, Result: [kayit(1)] } },
-    { SearchChangeOrderWithOffsetResult: { TotalCount: 999, Result: [] } },
+    { SearchChangeOrderWithOffsetResult: { TotalCount: 999, Result: [] } }
   ]);
   const r2 = await searchChangeOrders({ groupId: '6203', fetchPage: bos, roller: ['sorumlu'] });
   assert.equal(r2.fetched, 1);
@@ -118,7 +118,7 @@ test('OC3: sayfalama - toplam kadar ceker, bos sayfada durur, sinirda TRUNCATED 
 
   // Servis hep dolu sayfa donuyor: ust sinirda DURULUR ve bu SOYLENIR.
   const sonsuz = sahifa([
-    { SearchChangeOrderWithOffsetResult: { TotalCount: 100000, Result: [kayit(1)] } },
+    { SearchChangeOrderWithOffsetResult: { TotalCount: 100000, Result: [kayit(1)] } }
   ]);
   const r3 = await searchChangeOrders({ groupId: '6203', fetchPage: sonsuz, roller: ['sorumlu'] });
   assert.equal(r3.truncated, true, 'eksik liste "tam liste" gibi donuyor');
@@ -157,7 +157,7 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   assert.ok(kod.includes('httpStatus('), 'hata kodlari nginx-guvenli koda cevrilmiyor');
   assert.ok(
     !/res\.status\((503|502|404)\)/.test(kod),
-    'nginx tarafindan yutulacak bir kod dondurulmus',
+    'nginx tarafindan yutulacak bir kod dondurulmus'
   );
   // Sayfa siniri asildiysa ekran bunu gormeli.
   assert.ok(kod.includes('truncated: r.truncated'), 'eksik liste bayragi ekrana tasinmiyor');
@@ -165,32 +165,32 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   // olaylarin Portal DB uclari (/manuel). Yazan yollar BIREBIR bu ucluyle sinirli; yeni bir yazan
   // yol (ya da baska bir yola yazma) bekciyi kirmizi yapar.
   const yazanlar = [...kod.matchAll(/router\.(post|put|delete|patch)\(\s*(['"`])([^'"`]*)\2/g)].map(
-    (m) => `${m[1]} ${m[3]}`,
+    (m) => `${m[1]} ${m[3]}`
   );
   assert.deepEqual(
     yazanlar.sort(),
     ['delete /manuel/:id', 'post /manuel', 'put /manuel/:id'],
-    'OCO takvimi ucu izin listesi disinda YAZAN bir yol acmis',
+    'OCO takvimi ucu izin listesi disinda YAZAN bir yol acmis'
   );
   // Adi verilmeyen (degiskenle kurulan) yazan yol da sayilir: yukaridaki liste onu kaciramaz.
   assert.equal(
     (kod.match(/router\.(post|put|delete|patch)\(/g) || []).length,
     3,
-    'izin listesinde olmayan YAZAN bir yol var',
+    'izin listesinde olmayan YAZAN bir yol var'
   );
   // Elle olay uclari kurumsal OCO servisine GITMEZ: yalniz Portal DB (oco/manuel.cjs).
   const manuelGovde = kod.slice(
     kod.indexOf('function initManuelUclari'),
-    kod.indexOf('module.exports'),
+    kod.indexOf('module.exports')
   );
   assert.ok(manuelGovde.length > 200, 'initManuelUclari govdesi bulunamadi');
   assert.ok(
     manuelGovde.includes("require('./manuel.cjs')"),
-    'elle olay uclari manuel.cjs uzerinden degil',
+    'elle olay uclari manuel.cjs uzerinden degil'
   );
   assert.ok(
     !/require\('\.\/(search|client)\.cjs'\)|searchChangeOrders|getChangeOrder/.test(manuelGovde),
-    'elle olay uclari kurumsal OCO servisine erisiyor',
+    'elle olay uclari kurumsal OCO servisine erisiyor'
   );
   // Gorunurluk kapisi: sol menude gorunen her sayfa gibi bu da motordan gecer.
   assert.ok(kod.includes("requireVisible('OcoTakvimi')"), 'gorunurluk kapisi yok');
@@ -209,16 +209,16 @@ test('OC6: sayfa ofseti HAM kayit sayisidir, ekrana cikan satir sayisi degil', a
     {
       SearchChangeOrderWithOffsetResult: {
         TotalCount: 3,
-        Result: [{ ...ORNEK, OcoWfInstanceId: 1 }, { Subject: 'numarasiz' }],
-      },
+        Result: [{ ...ORNEK, OcoWfInstanceId: 1 }, { Subject: 'numarasiz' }]
+      }
     },
     {
       SearchChangeOrderWithOffsetResult: {
         TotalCount: 3,
-        Result: [{ ...ORNEK, OcoWfInstanceId: 2 }],
-      },
+        Result: [{ ...ORNEK, OcoWfInstanceId: 2 }]
+      }
     },
-    { SearchChangeOrderWithOffsetResult: { TotalCount: 3, Result: [] } },
+    { SearchChangeOrderWithOffsetResult: { TotalCount: 3, Result: [] } }
   ];
   let i = 0;
   const cek = async (skip) => {
@@ -232,7 +232,7 @@ test('OC6: sayfa ofseti HAM kayit sayisidir, ekrana cikan satir sayisi degil', a
   assert.deepEqual(ofsetler.slice(0, 2), [0, 2], 'ofset dusurulen kayitlari saymamis');
   assert.deepEqual(
     r.rows.map((x) => x.oco),
-    [1, 2],
+    [1, 2]
   );
 });
 
@@ -247,13 +247,13 @@ test('OC7: 400 mesaji OCO NUMARASINI degil, cagrilan ADRESI gosterir', () => {
   assert.match(err.message, /HTTP 400/);
   assert.ok(
     err.message.includes(url),
-    'cagrilan adres mesajda yok - yanlis OCO_API_URL ayirt edilemez',
+    'cagrilan adres mesajda yok - yanlis OCO_API_URL ayirt edilemez'
   );
   // "Numarayi kontrol edin" YANLIS YERE BAKTIRIYORDU: 6203 kullanicinin girdigi bir sey degil.
   assert.doesNotMatch(
     err.message,
     esnek(/[Nn]umaray[ıi] kontrol/),
-    'kullanici duzeltemeyecegi bir sey icin yonlendiriliyor',
+    'kullanici duzeltemeyecegi bir sey icin yonlendiriliyor'
   );
   // WCF hata sayfasinin CSS'i EKRANA DOKULMEZ; yalniz baslik tasinir.
   assert.doesNotMatch(err.message, /background-color/, 'HTML/CSS ekrana sizmis');
@@ -273,7 +273,7 @@ test('OC8: arama adresi ayarin YOL/SORGU kismindan bagimsiz kurulur', () => {
     // URETIMDEKI GERCEK DEGER.
     'https://servicerepository/ChangeManagement/ChangeManagementServiceRepository.svc/Change/getChangeOrderByWfInstanceId/?wfInstanceId=',
     // Kok adres olarak girilmis hali de AYNI sonucu vermeli.
-    'https://servicerepository',
+    'https://servicerepository'
   ];
   for (const baseUrl of ayarlar) {
     assert.equal(sayfaUrl({ baseUrl }, 0, '6203'), BEKLENEN, `ayar: ${baseUrl}`);
@@ -281,7 +281,7 @@ test('OC8: arama adresi ayarin YOL/SORGU kismindan bagimsiz kurulur', () => {
   // Ofset yola girer, sorguya DEGIL.
   assert.match(
     sayfaUrl({ baseUrl: 'https://servicerepository' }, 100, '6203'),
-    /SearchChangeOrderWithOffset\/100\/\?/,
+    /SearchChangeOrderWithOffset\/100\/\?/
   );
 });
 
@@ -290,7 +290,7 @@ test('OC9: OCO numarasi KOPYALANABILIR ve kopyalama satiri acmaz', () => {
   const { flatten } = require('../../util/guard-text.cjs');
   const ham = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'OcoTakvimiPage.tsx'),
-    'utf8',
+    'utf8'
   );
   // Yorumlar cikarilir: bekci kendi aciklamasini bulgu saymasin.
   const LF = String.fromCharCode(10);
@@ -299,7 +299,7 @@ test('OC9: OCO numarasi KOPYALANABILIR ve kopyalama satiri acmaz', () => {
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
       .split(LF)
       .filter((l) => !l.trim().startsWith('//'))
-      .join(LF),
+      .join(LF)
   );
   // Kopyalama ortak bilesenle yapilir (her ekranda ayri bir kopyalama davranisi olmasin).
   assert.match(
@@ -307,19 +307,19 @@ test('OC9: OCO numarasi KOPYALANABILIR ve kopyalama satiri acmaz', () => {
     // 2026-11-17: deger ocoKopya(r) (servis OCO'sunda String(r.oco); elle olayda OCO no) - bkz.
     // src/components/oco/__tests__/oco-manuel.test.tsx OM-U6.
     /<CodeChip value=\{ocoKopya\(r\)!\}[^>]*copyable/,
-    'OCO numarasi kopyalanabilir degil',
+    'OCO numarasi kopyalanabilir degil'
   );
   // TIKLAMA SATIRI ACMAMALI: kopyalamak isteyen kisi satiri acmak istemiyor.
   assert.match(
     kod,
     /onClick=\{\(e\) => e\.stopPropagation\(\)\}/,
-    'kopyalama tiklamasi satir aciciya sizip satiri aciyor',
+    'kopyalama tiklamasi satir aciciya sizip satiri aciyor'
   );
   // <button> ICINDE <button> GECERSIZ HTML: satir acici artik role="button" bir div.
   assert.match(
     kod,
     /<div role="button" tabIndex=\{0\}/,
-    'satir acici hala <button> - ic icinde dugme gecersiz HTML',
+    'satir acici hala <button> - ic icinde dugme gecersiz HTML'
   );
   // Klavye erisimi KAYBOLMAMALI: div'in Enter/Space ile calismasi sart.
   assert.match(kod, /e\.key === 'Enter' \|\| e\.key === ' '/, 'satir klavyeyle acilamiyor');
@@ -334,25 +334,27 @@ test('OC10: acan + sorumlu sorgulari birlesir; ortak OCO bir kez, iki iliskiyle;
     '/Change/SearchChangeOrderWithOffset/0/?count=100';
   assert.equal(
     sayfaUrl({ baseUrl: 'https://servicerepository' }, 0, '6203', 'acan'),
-    `${BAS}&pcabRequired=-1&isAgentPatch=-1&changeEnvironment=-1&parameterChange=-1&openningGroupId=6203`,
+    `${BAS}&pcabRequired=-1&isAgentPatch=-1&changeEnvironment=-1&parameterChange=-1&openningGroupId=6203`
   );
   const kayit = (id) => ({ ...ORNEK, OcoWfInstanceId: id });
   const sayfa = (ids) => ({
-    SearchChangeOrderWithOffsetResult: { TotalCount: ids.length, Result: ids.map(kayit) },
+    SearchChangeOrderWithOffsetResult: { TotalCount: ids.length, Result: ids.map(kayit) }
   });
   const roller = [];
   const r = await searchChangeOrders({
     groupId: '6203',
     fetchPage: async (skip, rol) => {
       roller.push(rol);
-      if (skip > 0) return sayfa([]);
+      if (skip > 0) {
+        return sayfa([]);
+      }
       return rol === 'acan' ? sayfa([1, 2]) : sayfa([2, 3]);
-    },
+    }
   });
   assert.deepEqual([...new Set(roller)].sort(), ['acan', 'sorumlu'], 'iki sorgu da cagrilmali');
   assert.deepEqual(
     r.rows.map((x) => x.oco),
-    [1, 2, 3],
+    [1, 2, 3]
   );
   const iliski = Object.fromEntries(r.rows.map((x) => [x.oco, [...x.iliski].sort()]));
   assert.deepEqual(iliski, { 1: ['acan'], 2: ['acan', 'sorumlu'], 3: ['sorumlu'] });
@@ -362,14 +364,16 @@ test('OC10: acan + sorumlu sorgulari birlesir; ortak OCO bir kez, iki iliskiyle;
   const yarim = await searchChangeOrders({
     groupId: '6203',
     fetchPage: async (skip, rol) => {
-      if (rol === 'acan') throw new Error('zaman asimi');
+      if (rol === 'acan') {
+        throw new Error('zaman asimi');
+      }
       return skip > 0 ? sayfa([]) : sayfa([3]);
-    },
+    }
   });
   assert.deepEqual(
     yarim.rows.map((x) => x.oco),
     [3],
-    'bir sorgu dustu diye liste bosalmamali',
+    'bir sorgu dustu diye liste bosalmamali'
   );
   assert.equal(yarim.eksik.length, 1);
   assert.match(yarim.eksik[0].message, /açtığımız OCO'lar alınamadı: zaman asimi/);
@@ -379,8 +383,8 @@ test('OC10: acan + sorumlu sorgulari birlesir; ortak OCO bir kez, iki iliskiyle;
       groupId: '6203',
       fetchPage: async () => {
         throw new Error('kapali');
-      },
+      }
     }),
-    /kapali/,
+    /kapali/
   );
 });

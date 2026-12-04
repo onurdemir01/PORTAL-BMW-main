@@ -15,13 +15,13 @@ export type RozetTonu = 'grey' | 'red' | 'gold' | 'green' | 'blue';
 
 const METIN: Partial<Record<RozetTonu, string>> = {
   green: 'color-mix(in srgb, var(--status-success) 55%, var(--text-primary))',
-  red: 'color-mix(in srgb, var(--status-danger-text) 65%, var(--text-primary))',
+  red: 'color-mix(in srgb, var(--status-danger-text) 65%, var(--text-primary))'
 };
 
 export default function Rozet({
   ton,
   ikon,
-  children,
+  children
 }: {
   ton: RozetTonu;
   ikon?: React.ReactNode;

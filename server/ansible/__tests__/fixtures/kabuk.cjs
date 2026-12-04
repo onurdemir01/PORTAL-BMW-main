@@ -56,19 +56,25 @@ function bashBul() {
     const adaylar = [
       process.env.KABUK_TEST_BASH,
       '/opt/homebrew/bin/bash',
-      '/usr/local/bin/bash',
+      '/usr/local/bin/bash'
     ].filter(Boolean);
     for (const aday of adaylar) {
-      if (fs.existsSync(aday) && bashSurumu(aday) >= 4) return aday;
+      if (fs.existsSync(aday) && bashSurumu(aday) >= 4) {
+        return aday;
+      }
     }
     return 'bash';
   }
   for (const d of (process.env.PATH || '').split(path.delimiter)) {
-    if (!d) continue;
+    if (!d) {
+      continue;
+    }
     for (const ad of ['bash.exe', 'bash']) {
       const aday = path.join(d, ad);
       try {
-        if (fs.statSync(aday).isFile()) return aday;
+        if (fs.statSync(aday).isFile()) {
+          return aday;
+        }
       } catch {
         /* sonraki aday */
       }
@@ -99,14 +105,16 @@ const yolOnbellek = new Map();
  * fonksiyonu: bekcinin Linux'taki davranisi degismez.
  */
 function posixYol(p) {
-  if (!WINDOWS || p == null || p === '') return p;
+  if (!WINDOWS || p == null || p === '') {
+    return p;
+  }
   const anahtar = String(p);
   if (!yolOnbellek.has(anahtar)) {
     yolOnbellek.set(
       anahtar,
       HAS_CYGPATH
         ? execFileSync(CYGPATH, ['-u', anahtar], { encoding: 'utf8' }).trim()
-        : elleCevir(anahtar),
+        : elleCevir(anahtar)
     );
   }
   return yolOnbellek.get(anahtar);
@@ -123,10 +131,13 @@ function posixListe(ogeler, { mirasPath = false } = {}) {
   if (mirasPath) {
     const miras = process.env.PATH || '';
     if (miras) {
-      if (!WINDOWS) parcalar.push(miras);
-      else if (HAS_CYGPATH)
+      if (!WINDOWS) {
+        parcalar.push(miras);
+      } else if (HAS_CYGPATH) {
         parcalar.push(execFileSync(CYGPATH, ['-u', '-p', miras], { encoding: 'utf8' }).trim());
-      else parcalar.push(miras.split(';').filter(Boolean).map(elleCevir).join(':'));
+      } else {
+        parcalar.push(miras.split(';').filter(Boolean).map(elleCevir).join(':'));
+      }
     }
   }
   return parcalar.join(':');
@@ -159,5 +170,5 @@ module.exports = {
   posixListe,
   kabukPath,
   PS_ARGV_KOMUTU,
-  bekle,
+  bekle
 };

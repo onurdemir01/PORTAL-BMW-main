@@ -25,7 +25,7 @@ type Res = {
 
 const m = vi.hoisted(() => ({
   data: vi.fn(),
-  columns: vi.fn(),
+  columns: vi.fn()
 }));
 
 vi.mock('@/api/inventoryApi', () => ({
@@ -37,14 +37,14 @@ vi.mock('@/api/inventoryApi', () => ({
     historyTables: () => Promise.resolve({ ok: true, tables: [] }),
     columns: m.columns,
     data: m.data,
-    runQuery: vi.fn(),
-  },
+    runQuery: vi.fn()
+  }
 }));
 vi.mock('@/api/prefsApi', () => ({
-  prefsApi: { getAll: () => Promise.resolve({}), get: () => null, set: () => Promise.resolve() },
+  prefsApi: { getAll: () => Promise.resolve({}), get: () => null, set: () => Promise.resolve() }
 }));
 vi.mock('../../api/prefsApi', () => ({
-  prefsApi: { getAll: () => Promise.resolve({}), get: () => null, set: () => Promise.resolve() },
+  prefsApi: { getAll: () => Promise.resolve({}), get: () => null, set: () => Promise.resolve() }
 }));
 vi.mock('@/contexts/AuthContext', async () => {
   const R = await import('react');
@@ -55,7 +55,7 @@ vi.mock('@/hooks/useToast', () => ({ toast: { error: vi.fn(), success: vi.fn() }
 vi.mock('@/components/envanter/DynamicTable', () => ({
   default: (p: { rows: Record<string, unknown>[] }) => (
     <div data-testid="satirlar">{p.rows.map((r) => String(r.ad)).join(',')}</div>
-  ),
+  )
 }));
 vi.mock('@/components/envanter/ColumnPicker', () => ({ default: () => null }));
 vi.mock('@/components/envanter/QueryPanel', () => ({ default: () => null }));
@@ -70,7 +70,7 @@ function yanit(ad: string): Res {
     ok: true,
     rows: [{ ad }],
     pagination: { page: 1, pages: 1, total: 1, limit: 200, exact: true, hasMore: false },
-    appliedWhere: null,
+    appliedWhere: null
   };
 }
 
@@ -85,7 +85,7 @@ beforeEach(() => {
   m.data.mockReset();
   m.columns.mockReset();
   m.columns.mockImplementation((t: string) =>
-    Promise.resolve({ ok: true, columns: [{ COLUMN_NAME: `${t}_id` }, { COLUMN_NAME: 'ad' }] }),
+    Promise.resolve({ ok: true, columns: [{ COLUMN_NAME: `${t}_id` }, { COLUMN_NAME: 'ad' }] })
   );
   m.data.mockImplementation((t: string) => Promise.resolve(yanit(`${t}-1`)));
   try {
@@ -142,7 +142,7 @@ describe('EnvanterPage tek veri istegi', () => {
       () =>
         new Promise<Res>((res) => {
           eskiyiCoz = res;
-        }),
+        })
     );
     render(<EnvanterPage />);
     await bekle(1000);

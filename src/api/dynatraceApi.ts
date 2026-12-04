@@ -26,7 +26,9 @@ const HEALTH_TTL = 5 * 60 * 1000;
 // Ham hata mesajlarını kullanıcıya anlamlı Türkçe mesaja çevirir
 const NETWORK_ERROR_PATTERNS = /fetch failed|timeout|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i;
 export function friendlyDtError(rawMessage?: string): string {
-  if (!rawMessage) return 'Dynatrace sunucusuna ulaşılamadı.';
+  if (!rawMessage) {
+    return 'Dynatrace sunucusuna ulaşılamadı.';
+  }
   if (NETWORK_ERROR_PATTERNS.test(rawMessage)) {
     return 'Dynatrace MCP sunucusuna ulaşılamıyor (ağ/VPN erişimi gerekli olabilir).';
   }
@@ -63,8 +65,9 @@ export interface DtEntity {
 
 export const dynatraceApi = {
   health: (): Promise<DtHealth> => {
-    if (_healthCache && Date.now() - _healthCacheAt < HEALTH_TTL)
+    if (_healthCache && Date.now() - _healthCacheAt < HEALTH_TTL) {
       return Promise.resolve(_healthCache);
+    }
     return fetch(`${BASE}/health`)
       .then(safeJson)
       .then((d) => {
@@ -83,7 +86,7 @@ export const dynatraceApi = {
   }> => fetch(`${BASE}/environments`).then(safeJson),
 
   problems: (
-    opts: { env?: string; status?: string; host?: string; refresh?: boolean } = {},
+    opts: { env?: string; status?: string; host?: string; refresh?: boolean } = {}
   ): Promise<{
     ok: boolean;
     problems?: DtProblem[];
@@ -92,19 +95,27 @@ export const dynatraceApi = {
     message?: string;
   }> => {
     const qs = new URLSearchParams();
-    if (opts.env) qs.set('env', opts.env);
-    if (opts.status) qs.set('status', opts.status);
-    if (opts.host) qs.set('host', opts.host);
-    if (opts.refresh) qs.set('refresh', '1');
+    if (opts.env) {
+      qs.set('env', opts.env);
+    }
+    if (opts.status) {
+      qs.set('status', opts.status);
+    }
+    if (opts.host) {
+      qs.set('host', opts.host);
+    }
+    if (opts.refresh) {
+      qs.set('refresh', '1');
+    }
     return fetch(`${BASE}/problems?${qs}`).then(safeJson);
   },
 
   problemDetails: (
     id: string,
-    env?: string,
+    env?: string
   ): Promise<{ ok: boolean; text?: string; message?: string }> =>
     fetch(
-      `${BASE}/problems/${encodeURIComponent(id)}${env ? `?env=${encodeURIComponent(env)}` : ''}`,
+      `${BASE}/problems/${encodeURIComponent(id)}${env ? `?env=${encodeURIComponent(env)}` : ''}`
     ).then(safeJson),
 
   events: (
@@ -117,17 +128,33 @@ export const dynatraceApi = {
       tag?: string;
       managementZone?: string;
       refresh?: boolean;
-    } = {},
+    } = {}
   ): Promise<{ ok: boolean; events?: DtEvent[]; text?: string; message?: string }> => {
     const qs = new URLSearchParams();
-    if (opts.env) qs.set('env', opts.env);
-    if (opts.from) qs.set('from', opts.from);
-    if (opts.to) qs.set('to', opts.to);
-    if (opts.eventType) qs.set('eventType', opts.eventType);
-    if (opts.host) qs.set('host', opts.host);
-    if (opts.tag) qs.set('tag', opts.tag);
-    if (opts.managementZone) qs.set('managementZone', opts.managementZone);
-    if (opts.refresh) qs.set('refresh', '1');
+    if (opts.env) {
+      qs.set('env', opts.env);
+    }
+    if (opts.from) {
+      qs.set('from', opts.from);
+    }
+    if (opts.to) {
+      qs.set('to', opts.to);
+    }
+    if (opts.eventType) {
+      qs.set('eventType', opts.eventType);
+    }
+    if (opts.host) {
+      qs.set('host', opts.host);
+    }
+    if (opts.tag) {
+      qs.set('tag', opts.tag);
+    }
+    if (opts.managementZone) {
+      qs.set('managementZone', opts.managementZone);
+    }
+    if (opts.refresh) {
+      qs.set('refresh', '1');
+    }
     return fetch(`${BASE}/events?${qs}`).then(safeJson);
   },
 
@@ -146,29 +173,45 @@ export const dynatraceApi = {
     message?: string;
   }> => {
     const qs = new URLSearchParams();
-    if (opts.name) qs.set('name', opts.name);
-    if (opts.host) qs.set('host', opts.host);
-    if (opts.type) qs.set('type', opts.type);
-    if (opts.tag) qs.set('tag', opts.tag);
-    if (opts.managementZone) qs.set('managementZone', opts.managementZone);
-    if (opts.env) qs.set('env', opts.env);
+    if (opts.name) {
+      qs.set('name', opts.name);
+    }
+    if (opts.host) {
+      qs.set('host', opts.host);
+    }
+    if (opts.type) {
+      qs.set('type', opts.type);
+    }
+    if (opts.tag) {
+      qs.set('tag', opts.tag);
+    }
+    if (opts.managementZone) {
+      qs.set('managementZone', opts.managementZone);
+    }
+    if (opts.env) {
+      qs.set('env', opts.env);
+    }
     return fetch(`${BASE}/entities?${qs}`).then(safeJson);
   },
 
   entityDetails: (
     id: string,
-    env?: string,
+    env?: string
   ): Promise<{ ok: boolean; text?: string; message?: string }> =>
     fetch(
-      `${BASE}/entities/${encodeURIComponent(id)}${env ? `?env=${encodeURIComponent(env)}` : ''}`,
+      `${BASE}/entities/${encodeURIComponent(id)}${env ? `?env=${encodeURIComponent(env)}` : ''}`
     ).then(safeJson),
 
   metrics: (
-    opts: { search?: string; env?: string } = {},
+    opts: { search?: string; env?: string } = {}
   ): Promise<{ ok: boolean; text?: string; message?: string }> => {
     const qs = new URLSearchParams();
-    if (opts.search) qs.set('search', opts.search);
-    if (opts.env) qs.set('env', opts.env);
+    if (opts.search) {
+      qs.set('search', opts.search);
+    }
+    if (opts.env) {
+      qs.set('env', opts.env);
+    }
     return fetch(`${BASE}/metrics?${qs}`).then(safeJson);
   },
 
@@ -182,7 +225,7 @@ export const dynatraceApi = {
     fetch(`${BASE}/metrics/query`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   logs: (body: {
@@ -195,11 +238,11 @@ export const dynatraceApi = {
     fetch(`${BASE}/logs`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   invalidateCache: () => {
     _healthCache = null;
     _healthCacheAt = 0;
-  },
+  }
 };

@@ -9,7 +9,7 @@ import { render } from '@/test/test-utils';
 
 const auth = { role: 'Admin' };
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'u', role: auth.role }, canSee: () => true }),
+  useAuth: () => ({ user: { username: 'u', role: auth.role }, canSee: () => true })
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
 
@@ -21,8 +21,8 @@ const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const ADAYLAR = {
@@ -39,9 +39,9 @@ const ADAYLAR = {
       dosyalar: ['OROLU001.txt', 'OROLU001.summary.json'],
       tbmwans: { 'dbo.Nginx_Audit_Hosts': 30 },
       portal: { nginx_hub_file_history: 12 },
-      toplamSatir: 42,
-    },
-  ],
+      toplamSatir: 42
+    }
+  ]
 };
 
 describe('Nginx Hub eski sunucular', () => {
@@ -61,15 +61,15 @@ describe('Nginx Hub eski sunucular', () => {
         hostlar: ['OROLU001', 'OROLU002'],
         gun: 14,
         gosteriliyor: false,
-        olculemedi: false,
-      },
+        olculemedi: false
+      }
     };
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string, init?: RequestInit) => {
         cagrilar.push({ url: String(u), init });
         const url = String(u);
-        if (url.endsWith('/eski-sunucular/temizle'))
+        if (url.endsWith('/eski-sunucular/temizle')) {
           return yanit({
             ok: true,
             gun: 14,
@@ -82,14 +82,19 @@ describe('Nginx Hub eski sunucular', () => {
                 silinenSatir: { 'dbo.Nginx_Audit_Hosts': 30 },
                 dosyalar: ['OROLU001.txt'],
                 hatalar: [],
-                tamam: true,
-              },
-            ],
+                tamam: true
+              }
+            ]
           });
-        if (url.endsWith('/eski-sunucular')) return yanit(ADAYLAR);
-        if (url.includes('/hosts')) return yanit(hostsGovde);
+        }
+        if (url.endsWith('/eski-sunucular')) {
+          return yanit(ADAYLAR);
+        }
+        if (url.includes('/hosts')) {
+          return yanit(hostsGovde);
+        }
         return yanit({ ok: true });
-      }),
+      })
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -98,7 +103,7 @@ describe('Nginx Hub eski sunucular', () => {
     render(<NginxConsolePage />, { initialEntries: ['/nginx-console?tab=instances'] });
     const not = await screen.findByTestId('nc-eski-notu');
     expect(not.textContent).toContain(
-      '2 eski sunucu gizlendi (envanterde yok, 14+ gündür taranmadı)',
+      '2 eski sunucu gizlendi (envanterde yok, 14+ gündür taranmadı)'
     );
     expect(not.textContent).toContain('OROLU001, OROLU002');
   });
@@ -109,7 +114,7 @@ describe('Nginx Hub eski sunucular', () => {
       hosts: [],
       consoleDir: '/x',
       inventoryError: null,
-      eskiGizli: { sayi: 0, hostlar: [], gun: 14, olculemedi: true },
+      eskiGizli: { sayi: 0, hostlar: [], gun: 14, olculemedi: true }
     };
     render(<NginxConsolePage />, { initialEntries: ['/nginx-console?tab=instances'] });
     await waitFor(() => expect(cagrilar.some((c) => c.url.includes('/hosts'))).toBe(true));
@@ -121,7 +126,7 @@ describe('Nginx Hub eski sunucular', () => {
     eskiGizliKaydet('apiLocations')({ eskiGizli: { sayi: 2, hostlar: ['B1', 'C1'], gun: 14 } });
     expect(eskiGizliBirlesik(['api', 'apiLocations'])).toMatchObject({
       sayi: 3,
-      hostlar: ['A1', 'B1', 'C1'],
+      hostlar: ['A1', 'B1', 'C1']
     });
     expect(eskiGizliBirlesik(['cis'])).toBeNull();
     const govde = { ok: true, x: 1 };
@@ -173,8 +178,8 @@ describe('Nginx Hub eski sunucular', () => {
       vi.fn((u: string) =>
         String(u).includes('/spa-discovery')
           ? yanit({ ok: true, apps: [], eskiGizli: { sayi: 1, hostlar: ['OROLU009'], gun: 14 } })
-          : yanit({ ok: true }),
-      ),
+          : yanit({ ok: true })
+      )
     );
     await nginxConsoleApi.spaDiscovery();
     expect(eskiGizliBirlesik(['spaKesif'])).toMatchObject({ sayi: 1, hostlar: ['OROLU009'] });

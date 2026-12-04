@@ -31,7 +31,7 @@ function loadServerGate() {
   const mod = { exports: {} };
   new Function('module', 'exports', `${src.slice(from, to)}\nmodule.exports = { urlError };`)(
     mod,
-    mod.exports,
+    mod.exports
   );
   return mod.exports.urlError;
 }
@@ -47,21 +47,21 @@ const REDDEDILMELI = [
   'file:///etc/passwd',
   '//evil.example.com', // protokol-goreli: https gibi gorunur, BASKA origin'e gider
   'not a url at all',
-  '',
+  ''
 ];
 
 const KABUL_EDILMELI = [
   'https://connect.example.com',
   'http://intranet.local/sayfa',
   '/logx', // seed satiri 7 — portal ici yol
-  '/admin/ansible?tab=1',
+  '/admin/ansible?tab=1'
 ];
 
 test('LU1 SUNUCU kapisi tehlikeli semalari REDDEDER', () => {
   for (const u of REDDEDILMELI) {
     assert.ok(
       urlError(u),
-      `sunucu kapisi kabul etti: ${JSON.stringify(u)} — depolanmis XSS yolu acik`,
+      `sunucu kapisi kabul etti: ${JSON.stringify(u)} — depolanmis XSS yolu acik`
     );
   }
 });
@@ -85,6 +85,6 @@ test('LU5 validate() URL kapisini GERCEKTEN cagiriyor', () => {
   assert.doesNotMatch(
     fn.replace(/\s+/g, ' '),
     esnek(/if \(!body\.url \|\| !String\(body\.url\)\.trim\(\)\) errors\.push/),
-    'eski bos-kontrolu geri gelmis',
+    'eski bos-kontrolu geri gelmis'
   );
 });

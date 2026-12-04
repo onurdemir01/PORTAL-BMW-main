@@ -50,7 +50,7 @@ import {
   ESKI_BULGULAR_PARAMLARI,
   SORUN_PARAMLARI,
   spaBolumCoz,
-  type SpaBolum as Bolum,
+  type SpaBolum as Bolum
 } from './spaEnvanterOzetSaf';
 
 interface Props {
@@ -67,33 +67,39 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
     setSearchParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (id !== 'kesif') for (const k of SORUN_PARAMLARI) n.delete(k);
-        for (const k of ESKI_BULGULAR_PARAMLARI) n.delete(k);
+        if (id !== 'kesif') {
+          for (const k of SORUN_PARAMLARI) {
+            n.delete(k);
+          }
+        }
+        for (const k of ESKI_BULGULAR_PARAMLARI) {
+          n.delete(k);
+        }
         n.set('tab', 'spadiscovery');
         n.set('bolum', id);
         return n;
       },
-      { replace: true },
+      { replace: true }
     );
 
   const bolumler: { id: Bolum; label: string; aciklama: string }[] = [
     {
       id: 'ozet',
       label: 'Özet',
-      aciklama: 'Her ortamda kaç internet ve intranet SPA var, kaçı Nginx’e kurulmuş',
+      aciklama: 'Her ortamda kaç internet ve intranet SPA var, kaçı Nginx’e kurulmuş'
     },
     {
       id: 'kesif',
       label: 'Uygulamalar',
       aciklama:
-        'OpenShift’teki SPA uygulamalarının tek listesi: istek, route kapsamı, Nginx servisleri ve eşitliği, Nginx / OpenShift sürümü, ekip ve sorunlar',
+        'OpenShift’teki SPA uygulamalarının tek listesi: istek, route kapsamı, Nginx servisleri ve eşitliği, Nginx / OpenShift sürümü, ekip ve sorunlar'
     },
     {
       id: 'filo',
       label: 'Nginx filoları',
       aciklama:
-        'Yeni PROD Nginx sunucuları — Internet: servis başına location, sürüm, eşitlik, OpenShift, istek, CORS ve NO_CACHE; Intranet: uygulama başına aynı bilgiler ve geçiş takvimi',
-    },
+        'Yeni PROD Nginx sunucuları — Internet: servis başına location, sürüm, eşitlik, OpenShift, istek, CORS ve NO_CACHE; Intranet: uygulama başına aynı bilgiler ve geçiş takvimi'
+    }
   ];
 
   // YETKİ YOKSA bunu AÇIKÇA söyle. Boş bir kabuk göstermek, kullanıcının veri bekleyip
@@ -122,7 +128,7 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
             className={`px-3 py-1.5 text-xs font-medium rounded-md ${etkin === b.id ? 'shadow-sm' : ''}`}
             style={{
               background: etkin === b.id ? 'var(--bg-surface)' : 'transparent',
-              color: etkin === b.id ? 'var(--text-primary)' : 'var(--text-muted)',
+              color: etkin === b.id ? 'var(--text-primary)' : 'var(--text-muted)'
             }}
           >
             {b.label}

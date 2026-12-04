@@ -18,7 +18,7 @@ function kaydet(app, { requireAuth, requireAdmin, registry, kullanim, audit }) {
     try {
       (audit || require('../audit/index.cjs').auditPortal)(req, action, {
         username: req.session?.user?.username || null,
-        detail: JSON.stringify(detail),
+        detail: JSON.stringify(detail)
       });
     } catch {
       /* audit yoksa yoksay */
@@ -35,7 +35,7 @@ function kaydet(app, { requireAuth, requireAdmin, registry, kullanim, audit }) {
         ...row,
         effectiveTemplateId: r.getEffectiveTemplateId(row),
         varsayilan: !!r.varsayilanSatir(row.keyName),
-        kullanan: kul().kullananOzellik(row.keyName),
+        kullanan: kul().kullananOzellik(row.keyName)
       }));
       let silinenVarsayilanlar = null;
       let silinenHata = null;
@@ -53,14 +53,16 @@ function kaydet(app, { requireAuth, requireAdmin, registry, kullanim, audit }) {
   app.delete('/api/ansible/playbooks/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
       const sonuc = await reg().remove(req.params.id, {
-        username: req.session?.user?.username || null,
+        username: req.session?.user?.username || null
       });
-      if (!sonuc) return res.status(404).json({ ok: false, message: 'Kayıt bulunamadı.' });
+      if (!sonuc) {
+        return res.status(404).json({ ok: false, message: 'Kayıt bulunamadı.' });
+      }
       const kullanan = kul().kullananOzellik(sonuc.keyName);
       denetle(req, 'playbook_kayit_sil', {
         keyName: sonuc.keyName,
         varsayilan: sonuc.varsayilan,
-        kullanan,
+        kullanan
       });
       res.json({ ok: true, keyName: sonuc.keyName, varsayilan: sonuc.varsayilan, kullanan });
     } catch (err) {
@@ -74,8 +76,9 @@ function kaydet(app, { requireAuth, requireAdmin, registry, kullanim, audit }) {
     requireAdmin,
     async (req, res) => {
       const keyName = String(req.params.keyName || '');
-      if (!/^[a-z0-9_]+$/.test(keyName))
+      if (!/^[a-z0-9_]+$/.test(keyName)) {
         return res.status(400).json({ ok: false, message: 'Geçersiz anahtar adı.' });
+      }
       try {
         const row = await reg().geriYukle(keyName);
         denetle(req, 'playbook_varsayilan_geri_yukle', { keyName });
@@ -83,7 +86,7 @@ function kaydet(app, { requireAuth, requireAdmin, registry, kullanim, audit }) {
       } catch (err) {
         res.status(err.status === 400 ? 400 : 500).json({ ok: false, message: err.message });
       }
-    },
+    }
   );
 }
 

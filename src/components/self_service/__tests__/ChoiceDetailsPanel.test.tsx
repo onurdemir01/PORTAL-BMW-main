@@ -21,7 +21,7 @@ const KAYNAK = {
   source: 'nginx-api-gateway-confs',
   params: { env: 'env', site: 'site', channel: 'channel' },
   optional: ['site', 'channel'],
-  details: true,
+  details: true
 };
 const DEGERLER = { env: 'prod', site: '', channel: 'customers', op_selection: 'rate_limit_change' };
 const Z = '/das-a/a-channel/v0_rate_limit';
@@ -37,7 +37,7 @@ const uc = (o: Record<string, unknown>) => ({
   ipZone: Z,
   locZone: '',
   etkiler: { ip: true, location: false },
-  ...o,
+  ...o
 });
 const DETAY = {
   conf: 'ORT.CST.REST.A.V1',
@@ -57,10 +57,10 @@ const DETAY = {
       yol: '/das-a/a-channel/v0/ping',
       ip: '',
       ipZone: '',
-      etkiler: { ip: false, location: false },
+      etkiler: { ip: false, location: false }
     }),
-    uc({ yol: '/gar/baska/v0', conf: 'GAR.BASKA.V1', baskaConf: true }),
-  ],
+    uc({ yol: '/gar/baska/v0', conf: 'GAR.BASKA.V1', baskaConf: true })
+  ]
 };
 
 describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
@@ -70,8 +70,8 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
     api.choices.mockResolvedValue({
       ok: true,
       choices: [
-        { value: 'ORT.CST.REST.A.V1', label: 'ORT.CST.REST.A.V1  ·  örnek uç /das-a/a-channel/v0' },
-      ],
+        { value: 'ORT.CST.REST.A.V1', label: 'ORT.CST.REST.A.V1  ·  örnek uç /das-a/a-channel/v0' }
+      ]
     });
     api.choiceDetails.mockResolvedValue({ ok: true, detay: DETAY });
   });
@@ -84,21 +84,21 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     const panel = await screen.findByTestId('secim-ayrinti');
     await waitFor(() =>
-      expect(within(panel).getByText('Birlikte etkilenecek API uçları (3)')).toBeInTheDocument(),
+      expect(within(panel).getByText('Birlikte etkilenecek API uçları (3)')).toBeInTheDocument()
     );
     expect(within(panel).getByTestId('secim-ayrinti-zone').textContent).toContain(Z);
     expect(within(panel).getByTestId('secim-ayrinti-kok').textContent).toBe(
-      'Kök API: /das-a/a-channel/v0',
+      'Kök API: /das-a/a-channel/v0'
     );
     const satirlar = within(panel).getAllByTestId('secim-ayrinti-uc');
     expect(satirlar).toHaveLength(4);
     expect(within(satirlar[0]).getByText('kök')).toBeInTheDocument();
     expect(satirlar[1].textContent).toContain(
-      'IP 50r/s / 60r/s (sunucular arasında farklı) · 11/12 sunucu',
+      'IP 50r/s / 60r/s (sunucular arasında farklı) · 11/12 sunucu'
     );
     expect(satirlar[2].textContent).toContain('limit yok — etkilenmez');
     expect(within(satirlar[3]).getByText('başka konfigürasyon: GAR.BASKA.V1')).toBeInTheDocument();
@@ -113,8 +113,8 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         ...DETAY,
         zoneBilgisi: false,
         zonelar: { ip: [], location: [] },
-        uclar: DETAY.uclar.slice(0, 3),
-      },
+        uclar: DETAY.uclar.slice(0, 3)
+      }
     });
     render(
       <DynamicChoiceSelect
@@ -123,7 +123,7 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     const panel = await screen.findByTestId('secim-ayrinti');
     await waitFor(() => expect(panel.textContent).toContain('Envanter zone adını henüz tutmuyor'));
@@ -139,7 +139,7 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     const uyari = await screen.findByRole('alert');
     expect(uyari.textContent).toContain('ölçülemedi');
@@ -155,12 +155,12 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     await waitFor(() => expect(api.choices).toHaveBeenCalled());
     expect(screen.queryByTestId('secim-ayrinti')).toBeNull();
     rerender(
-      <DynamicChoiceSelect id="c" source={KAYNAK} values={DEGERLER} value="" onChange={vi.fn()} />,
+      <DynamicChoiceSelect id="c" source={KAYNAK} values={DEGERLER} value="" onChange={vi.fn()} />
     );
     await waitFor(() => expect(api.choices).toHaveBeenCalled());
     expect(screen.queryByTestId('secim-ayrinti')).toBeNull();
@@ -172,15 +172,15 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     await screen.findByTestId('secim-ayrinti');
     await waitFor(() =>
       expect(api.choiceDetails).toHaveBeenCalledWith(
         'nginx-api-gateway-confs',
         { env: 'prod', site: '', channel: 'customers' },
-        'ORT.CST.REST.A.V1',
-      ),
+        'ORT.CST.REST.A.V1'
+      )
     );
   });
 
@@ -193,11 +193,11 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     const panel = await screen.findByTestId('secim-ayrinti');
     await waitFor(() =>
-      expect(panel.textContent).toContain("Bu konfigürasyonun zone'larını paylaşan API uçları (3)"),
+      expect(panel.textContent).toContain("Bu konfigürasyonun zone'larını paylaşan API uçları (3)")
     );
     expect(panel.textContent).toContain('Okuma hiçbir şeyi değiştirmez');
     expect(panel.textContent).not.toContain('Birlikte etkilenecek');
@@ -210,8 +210,8 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
       ok: true,
       choices: [
         { value: 'GAR.A', label: 'GAR.A', alt: '/a/v0' },
-        { value: UZUN, label: UZUN, alt: KOK },
-      ],
+        { value: UZUN, label: UZUN, alt: KOK }
+      ]
     });
     render(
       <DynamicChoiceSelect
@@ -220,7 +220,7 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value={UZUN}
         onChange={vi.fn()}
-      />,
+      />
     );
     const secili = await screen.findByTestId('secim-secili');
     await waitFor(() => expect(screen.getByTestId('secim-secili-ad').textContent).toBe(UZUN));
@@ -244,7 +244,7 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
     const kutu = screen.getByRole('textbox');
     fireEvent.change(kutu, { target: { value: '/a/v0' } });
     await waitFor(() =>
-      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['GAR.A/a/v0']),
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['GAR.A/a/v0'])
     );
   });
 
@@ -256,13 +256,13 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={{ ...DEGERLER, env: '' }}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('secim-ayrinti')).toBeNull();
     api.choices.mockResolvedValue({
       ok: true,
-      choices: [{ value: 'BASKA.V1', label: 'BASKA.V1' }],
+      choices: [{ value: 'BASKA.V1', label: 'BASKA.V1' }]
     });
     rerender(
       <DynamicChoiceSelect
@@ -271,7 +271,7 @@ describe('DynamicChoiceSelect + ChoiceDetailsPanel', () => {
         values={DEGERLER}
         value="ORT.CST.REST.A.V1"
         onChange={vi.fn()}
-      />,
+      />
     );
     await waitFor(() => expect(api.choices).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 20));

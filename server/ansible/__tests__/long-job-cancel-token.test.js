@@ -52,9 +52,13 @@ const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const IPTAL_EDILMIS = sahteSir('IPTAL-EDILMIS-');
 
 for (const k of Object.keys(process.env)) {
-  if (/^AWX_/.test(k) || /^(HTTPS?_PROXY|https?_proxy)$/.test(k)) delete process.env[k];
+  if (/^AWX_/.test(k) || /^(HTTPS?_PROXY|https?_proxy)$/.test(k)) {
+    delete process.env[k];
+  }
 }
 delete process.env.TEAMS_LONGJOB_THRESHOLD_MINUTES;
 delete process.env.TEAMS_LONGJOB_POLL_INTERVAL_SECONDS;
@@ -85,7 +89,7 @@ const awx = {
   echoAuth: false, // hata govdesi Authorization'i (Bearer + HAM deger) yansitir
   meStatus: 0, // /api/v2/me/ bu kodla reddedilir (or. 500)
   meHtml: false, // /api/v2/me/ JSON OLMAYAN (vekil HTML) 502 doner ve token'i yansitir
-  readScope: new Set(), // 'read' kapsamli token degerleri (iptal POST'u 403)
+  readScope: new Set() // 'read' kapsamli token degerleri (iptal POST'u 403)
 };
 
 // Ikinci AWX sunucusu (coklu sunucu / adres degisimi bekcileri): ayni sahte, ayri durum.
@@ -99,7 +103,7 @@ const awx2 = {
   istekler: [],
   echoAuth: false,
   meStatus: 0,
-  readScope: new Set(),
+  readScope: new Set()
 };
 
 function awx2Sifirla() {
@@ -128,7 +132,7 @@ function awxSifirla() {
   awx.users = new Map([
     [SVC, 'portal_svc'],
     [KISISEL, 'onurdemir3'],
-    [YENI, 'onurdemir3'],
+    [YENI, 'onurdemir3']
   ]);
   awx.jobs.clear();
   awx.templates.clear();
@@ -145,7 +149,7 @@ function isEkle(j) {
     created: j.started || ago(1),
     createdBy: 'ayse',
     tplName: `tpl-${j.tpl}`,
-    ...j,
+    ...j
   });
 }
 
@@ -159,8 +163,8 @@ function awxJson(j) {
     job_template: j.tpl,
     summary_fields: {
       job_template: { id: j.tpl, name: j.tplName },
-      created_by: { username: j.createdBy },
-    },
+      created_by: { username: j.createdBy }
+    }
   };
 }
 
@@ -177,24 +181,30 @@ function awxIstegi(req, res, a = awx) {
   };
   // Hem "Bearer <deger>" hem HAM deger: Bearer kalibina dayanan maskeleme tek basina yetmesin.
   const echo = a.echoAuth ? ` (got ${auth}; raw ${tok})` : '';
-  if (!user) return send(401, { detail: 'Authentication credentials were not provided.' + echo });
+  if (!user) {
+    return send(401, { detail: 'Authentication credentials were not provided.' + echo });
+  }
   let m;
   if (req.method === 'GET' && u.pathname === '/api/v2/me/') {
     if (a.meHtml) {
       // Vekil/gateway HTML hata sayfasi (JSON DEGIL) ve istegin token'ini HAM yansitir.
       res.writeHead(502, { 'content-type': 'text/html' });
       return res.end(
-        `<html><body>Bad Gateway: upstream rejected Authorization ${auth} (raw ${tok})</body></html>`,
+        `<html><body>Bad Gateway: upstream rejected Authorization ${auth} (raw ${tok})</body></html>`
       );
     }
-    if (a.meStatus) return send(a.meStatus, { detail: 'gecici AWX hatasi' + echo });
+    if (a.meStatus) {
+      return send(a.meStatus, { detail: 'gecici AWX hatasi' + echo });
+    }
     return send(200, {
       count: 1,
-      results: [{ id: user === 'onurdemir3' ? 31 : 9, username: user, is_superuser: false }],
+      results: [{ id: user === 'onurdemir3' ? 31 : 9, username: user, is_superuser: false }]
     });
   }
   if (req.method === 'GET' && (m = u.pathname.match(/^\/api\/v2\/(jobs|workflow_jobs)\/$/))) {
-    if (m[1] === 'workflow_jobs') return send(200, { count: 0, next: null, results: [] });
+    if (m[1] === 'workflow_jobs') {
+      return send(200, { count: 0, next: null, results: [] });
+    }
     const st = (u.searchParams.get('status__in') || '').split(',').filter(Boolean);
     const rows = [...a.jobs.values()].filter((j) => !st.length || st.includes(j.status));
     return send(200, { count: rows.length, next: null, results: rows.map(awxJson) });
@@ -205,12 +215,15 @@ function awxIstegi(req, res, a = awx) {
   }
   if (req.method === 'POST' && (m = u.pathname.match(/^\/api\/v2\/jobs\/(\d+)\/cancel\/$/))) {
     const j = a.jobs.get(Number(m[1]));
-    if (!j) return send(404, { detail: 'Not found.' });
+    if (!j) {
+      return send(404, { detail: 'Not found.' });
+    }
     const t = a.templates.get(j.tpl) || { admins: [] };
     const allowed = j.createdBy === user || t.admins.includes(user);
     // 'read' kapsamli token: isi kendisi baslatmis olsa bile yazma (iptal) 403.
-    if (a.readScope && a.readScope.has(tok))
+    if (a.readScope && a.readScope.has(tok)) {
       return send(403, { detail: 'You do not have permission to perform this action.' + echo });
+    }
     // GERCEK AWX (superuser degil): bitmis ise de 403; aktif ama yetkisiz 403.
     if (!ACTIVE.includes(j.status) || !allowed) {
       return send(403, { detail: 'You do not have permission to perform this action.' + echo });
@@ -220,11 +233,13 @@ function awxIstegi(req, res, a = awx) {
   }
   if (req.method === 'GET' && (m = u.pathname.match(/^\/api\/v2\/job_templates\/(\d+)\/$/))) {
     const t = a.templates.get(Number(m[1]));
-    if (!t) return send(404, { detail: 'Not found.' });
+    if (!t) {
+      return send(404, { detail: 'Not found.' });
+    }
     return send(200, {
       id: Number(m[1]),
       name: t.name,
-      summary_fields: { user_capabilities: { edit: t.admins.includes(user), start: true } },
+      summary_fields: { user_capabilities: { edit: t.admins.includes(user), start: true } }
     });
   }
   return send(404, { detail: 'Not found.' });
@@ -283,7 +298,7 @@ const CFG = (over = {}) => ({
   enabled: true,
   thresholdMinutes: 60,
   templates: [{ serverId: 1, templateId: 42, kind: 'job', name: 'nginx_config_audit' }],
-  ...over,
+  ...over
 });
 
 /** Bellek-ici portal_config_blobs. `yazilan`: DB'ye giden her deger (sizinti bekcisi). */
@@ -292,18 +307,21 @@ function dbOf(cfg) {
     blobs: new Map([['longjob-cancel', JSON.stringify(cfg)]]),
     yazilan: [],
     sorgular: 0,
-    fail: false,
+    fail: false
   };
   d.query = async (sql, params = []) => {
     d.sorgular++;
-    if (d.fail) throw new Error('ConnectionError: Failed to connect to MSSQL TBMWPRT:1433');
+    if (d.fail) {
+      throw new Error('ConnectionError: Failed to connect to MSSQL TBMWPRT:1433');
+    }
     const s = String(sql).trim();
     if (/^SELECT data FROM portal_config_blobs/.test(s)) {
       const v = d.blobs.get(params[0]);
       return { rows: v == null ? [] : [{ data: v }] };
     }
-    if (/^SELECT 1 FROM portal_config_blobs/.test(s))
+    if (/^SELECT 1 FROM portal_config_blobs/.test(s)) {
       return { rows: d.blobs.has(params[0]) ? [{ x: 1 }] : [] };
+    }
     if (/^(UPDATE|INSERT INTO) portal_config_blobs/.test(s)) {
       d.blobs.set(params[0], params[1]);
       d.yazilan.push(String(params[1]));
@@ -361,7 +379,7 @@ async function uygulama({ db, requireAdmin } = {}) {
     getRunner: () => runner,
     getDb: () => db,
     getWatcherInfo: () => null,
-    audit: (_req, action, opts) => audits.push({ kaynak: 'uc', action, ...opts }),
+    audit: (_req, action, opts) => audits.push({ kaynak: 'uc', action, ...opts })
   });
   const srv = await new Promise((r) => {
     const s = app.listen(0, '127.0.0.1', () => r(s));
@@ -371,7 +389,7 @@ async function uygulama({ db, requireAdmin } = {}) {
     const r = await fetch(`${base}${p}`, {
       method,
       headers: { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body)
     });
     const text = await r.text();
     let json = null;
@@ -388,7 +406,7 @@ async function uygulama({ db, requireAdmin } = {}) {
     requireAuth,
     requireAdmin: adm,
     call,
-    kapat: () => new Promise((r) => srv.close(r)),
+    kapat: () => new Promise((r) => srv.close(r))
   };
 }
 
@@ -400,19 +418,25 @@ function konsolYakala(t) {
       satirlar.push(
         a
           .map((x) => {
-            if (x instanceof Error) return x.stack || x.message;
-            if (typeof x === 'string') return x;
+            if (x instanceof Error) {
+              return x.stack || x.message;
+            }
+            if (typeof x === 'string') {
+              return x;
+            }
             return JSON.stringify(x);
           })
-          .join(' '),
-      ),
+          .join(' ')
+      )
     );
   }
   return satirlar;
 }
 
 function sizintiYok(metin, etiket) {
-  for (const s of SIRLAR) assert.ok(!String(metin).includes(s), `${etiket}: token degeri sizdi`);
+  for (const s of SIRLAR) {
+    assert.ok(!String(metin).includes(s), `${etiket}: token degeri sizdi`);
+  }
 }
 
 beforeEach(() => {
@@ -443,14 +467,16 @@ test('TK1 kayit /me ile dogrulanir; DB de yalniz enc:v1: sifreli deger; yanit/GE
     assert.deepEqual(
       me.map((x) => x.user),
       ['onurdemir3'],
-      'dogrulama verilen token ile yapilmadi',
+      'dogrulama verilen token ile yapilmadi'
     );
 
     const blob = db.blobs.get(tokenStore.BLOB_NAME);
     assert.ok(blob, 'DB ye yazilmadi');
     const kayit = JSON.parse(blob).servers['1'];
     assert.match(kayit.tokenEnc, /^enc:v1:/, 'DB deki deger sifreli degil');
-    for (const y of db.yazilan) assert.ok(!y.includes(KISISEL), 'DB ye duz metin yazildi');
+    for (const y of db.yazilan) {
+      assert.ok(!y.includes(KISISEL), 'DB ye duz metin yazildi');
+    }
 
     const g = await app.call('GET', '/api/ansible/longjob-cancel/tokens');
     const s1 = g.json.servers.find((x) => x.serverId === 1);
@@ -464,7 +490,7 @@ test('TK1 kayit /me ile dogrulanir; DB de yalniz enc:v1: sifreli deger; yanit/GE
       sizintiYok(x, 'HTTP yaniti');
       assert.ok(
         !x.includes('enc:v1:'),
-        'sifreli deger bile yanita girmemeli (yalniz yazilir alan)',
+        'sifreli deger bile yanita girmemeli (yalniz yazilir alan)'
       );
     }
     const den = audits.filter((a) => a.action === 'awx_long_job_cancel_token');
@@ -506,8 +532,11 @@ test('TK2 ENV_OVERRIDES_ENCRYPTION_KEY yoksa kayit REDDEDILIR (NODE_ENV=test te 
     sizintiYok(JSON.stringify(audits) + r.text, 'yanit/denetim');
   } finally {
     await app.kapat();
-    if (savedEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = savedEnv;
+    if (savedEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = savedEnv;
+    }
   }
 });
 
@@ -532,14 +561,14 @@ test('TK3 gecersiz token (AWX 401) kaydedilmez ve "gecersiz" denir; AWX 500 -> "
     assert.doesNotMatch(
       fold(r2.json.message),
       esnek(/^Token gecersiz/),
-      'AWX 500 "gecersiz" diye raporlandi',
+      'AWX 500 "gecersiz" diye raporlandi'
     );
     assert.equal(db.blobs.has(tokenStore.BLOB_NAME), false);
 
     // bicim: bos / bosluklu deger AWX e gitmeden reddedilir
     const once = awx.istekler.length;
     const r3 = await app.call('PUT', '/api/ansible/longjob-cancel/tokens/1', {
-      token: 'abc def ghi jkl',
+      token: 'abc def ghi jkl'
     });
     assert.equal(r3.status, 400);
     assert.equal(awx.istekler.length, once, 'bicimi bozuk token AWX e gonderildi');
@@ -549,7 +578,7 @@ test('TK3 gecersiz token (AWX 401) kaydedilmez ve "gecersiz" denir; AWX 500 -> "
     sizintiYok(kons.join('\n'), 'log');
     assert.ok(
       kons.some((l) => l.includes('/api/v2/me/')),
-      'test kurgusu: AWX hata logu yazilmadi',
+      'test kurgusu: AWX hata logu yazilmadi'
     );
   } finally {
     await app.kapat();
@@ -574,26 +603,26 @@ test('TK4 otomatik iptal token la gider (tarama + durum okuma servis kullanicisi
   assert.deepEqual(
     posts().map((p) => [p.path, p.user]),
     [['/api/v2/jobs/700/cancel/', 'onurdemir3']],
-    'iptal iptal token i ile gitmedi',
+    'iptal iptal token i ile gitmedi'
   );
   assert.equal(awx.jobs.get(700).status, 'canceled');
   const listeler = awx.istekler.filter((x) => x.method === 'GET' && x.path === '/api/v2/jobs/');
   assert.ok(
     listeler.length > 0 && listeler.every((x) => x.user === 'portal_svc'),
-    'tarama servis kullanicisiyla yapilmadi',
+    'tarama servis kullanicisiyla yapilmadi'
   );
   const row = s.jobs.find((j) => j.jobId === 700);
   assert.equal(row.decision, 'cancel_requested');
   assert.match(fold(row.reason), /iptal onurdemir3 token'iyla yapildi/);
 
   const kart = teams.kartlar.find((k) =>
-    fold(kartBaslik(k)).includes('Portal tarafindan iptal edildi'),
+    fold(kartBaslik(k)).includes('Portal tarafindan iptal edildi')
   );
   assert.ok(kart, 'iptal karti gitmedi');
   assert.match(
     fold(JSON.stringify(kart)),
     /Iptal onurdemir3 token'iyla yapildi/,
-    'Teams kartinda iz yok',
+    'Teams kartinda iz yok'
   );
   const ok = audits.filter((a) => a.action === 'awx_long_job_cancel' && a.result === 'ok');
   assert.equal(ok.length, 1);
@@ -624,8 +653,9 @@ test('TK5 ScaleX/LogX/Telnet bicimli cagrilar (authToken siz) token tanimliyken 
   assert.equal(r.canceled, true);
   assert.equal(r.via, undefined, 'eski cagri bicimine yeni alan eklendi');
   assert.ok(awx.istekler.length >= 4);
-  for (const x of awx.istekler)
+  for (const x of awx.istekler) {
     assert.equal(x.user, 'portal_svc', `${x.method} ${x.path} iptal token i ile gitti`);
+  }
 });
 
 // ── TK6 ──────────────────────────────────────────────────────────────────────
@@ -637,7 +667,7 @@ test('TK6 token tanimli degilse eski davranis: servis kullanicisi; 403 karti tok
   const s = await cycle(db);
   assert.deepEqual(
     posts().map((p) => p.user),
-    ['portal_svc'],
+    ['portal_svc']
   );
   assert.equal(s.jobs.find((j) => j.jobId === 900).decision, 'cancel_failed');
   const kart = teams.kartlar.find((k) => fold(kartBaslik(k)).includes('IPTAL EDILEMEDI'));
@@ -663,10 +693,10 @@ test('TK7 401: Teams "IPTAL TOKEN I GECERSIZ" + denetim + durum; is IPTAL EDILEM
 
     assert.deepEqual(
       posts().map((p) => p.path),
-      ['/api/v2/jobs/1000/cancel/'],
+      ['/api/v2/jobs/1000/cancel/']
     );
     const kart = teams.kartlar.filter((k) =>
-      fold(kartBaslik(k)).includes("IPTAL TOKEN'I GECERSIZ"),
+      fold(kartBaslik(k)).includes("IPTAL TOKEN'I GECERSIZ")
     );
     assert.equal(kart.length, 1, 'IPTAL TOKEN I GECERSIZ karti gitmedi');
     assert.match(fold(kartBaslik(kart[0])), /IPTAL EDILEMEDI/);
@@ -700,18 +730,18 @@ test('TK7 401: Teams "IPTAL TOKEN I GECERSIZ" + denetim + durum; is IPTAL EDILEM
     assert.equal(
       ljc.getStatus().open.tokenInvalid,
       0,
-      'yeni token sonrasi hala GECERSIZ gorunuyor',
+      'yeni token sonrasi hala GECERSIZ gorunuyor'
     );
     // writeConfig emsali: Kaydet aninda bu sunucunun "iptal edilemedi" kayitlari yeniden denemeye acilir.
     assert.equal(
       ljc.getStatus().open.failed,
       0,
-      'token kaydi iptal edilemeyen isi yeniden denemeye acmadi',
+      'token kaydi iptal edilemeyen isi yeniden denemeye acmadi'
     );
     s = await cycle(db);
     assert.deepEqual(
       posts().map((p) => p.user),
-      [null, 'onurdemir3'],
+      [null, 'onurdemir3']
     );
     assert.equal(awx.jobs.get(1000).status, 'canceled');
     assert.equal(s.jobs.find((j) => j.jobId === 1000).decision, 'cancel_requested');
@@ -736,12 +766,12 @@ test('TK8 403 (token la): kalici red; mesaj "token sahibi onurdemir3 bu template
   const s = await cycle(db);
   assert.deepEqual(
     posts().map((p) => p.user),
-    ['onurdemir3'],
+    ['onurdemir3']
   );
   const detay = awx.istekler.filter((x) => x.method === 'GET' && x.path === '/api/v2/jobs/1100/');
   assert.ok(
     detay.length && detay.every((x) => x.user === 'portal_svc'),
-    'is durumu servis kullanicisiyla okunmadi',
+    'is durumu servis kullanicisiyla okunmadi'
   );
   const row = s.jobs.find((j) => j.jobId === 1100);
   assert.equal(row.decision, 'cancel_failed');
@@ -769,9 +799,9 @@ test('TK9 yetki on kontrolu token SAHIBINE gore (user_capabilities); token yoksa
     CFG({
       templates: [
         { serverId: 1, templateId: 42, kind: 'job', name: 'nginx_config_audit' },
-        { serverId: 1, templateId: 43, kind: 'job', name: 'baska' },
-      ],
-    }),
+        { serverId: 1, templateId: 43, kind: 'job', name: 'baska' }
+      ]
+    })
   );
   const app = await uygulama({ db });
   try {
@@ -780,8 +810,8 @@ test('TK9 yetki on kontrolu token SAHIBINE gore (user_capabilities); token yoksa
       p.json.permissions.map((x) => [x.state, x.via]),
       [
         ['no_admin', 'service'],
-        ['no_admin', 'service'],
-      ],
+        ['no_admin', 'service']
+      ]
     );
     await tokenKaydet(app);
     awx.istekler.length = 0;
@@ -797,13 +827,13 @@ test('TK9 yetki on kontrolu token SAHIBINE gore (user_capabilities); token yoksa
     assert.deepEqual(
       [...new Set(tpl.map((x) => x.user))],
       ['onurdemir3'],
-      'yetki token ile okunmadi',
+      'yetki token ile okunmadi'
     );
     // Kaydet (PUT) yaniti da ayni olcumu yapar
     const put = await app.call(
       'PUT',
       '/api/ansible/longjob-cancel',
-      db.blobs.get('longjob-cancel') ? JSON.parse(db.blobs.get('longjob-cancel')) : CFG(),
+      db.blobs.get('longjob-cancel') ? JSON.parse(db.blobs.get('longjob-cancel')) : CFG()
     );
     assert.equal(put.json.permissions[0].via, 'cancel_token');
     assert.match(fold(put.json.warnings.join(' ')), /iptal token'i sahibi onurdemir3/);
@@ -825,9 +855,9 @@ test('TK10 SIZINTI YOK: AWX Authorization i (Bearer + ham) yansitsa bile token l
     CFG({
       templates: [
         { serverId: 1, templateId: 42, kind: 'job', name: 'a' },
-        { serverId: 1, templateId: 43, kind: 'job', name: 'b' },
-      ],
-    }),
+        { serverId: 1, templateId: 43, kind: 'job', name: 'b' }
+      ]
+    })
   );
   const app = await uygulama({ db });
   try {
@@ -842,23 +872,27 @@ test('TK10 SIZINTI YOK: AWX Authorization i (Bearer + ham) yansitsa bile token l
       await app.call('GET', '/api/ansible/longjob-cancel/tokens'),
       await app.call('GET', '/api/ansible/longjob-cancel/permissions'),
       await app.call('POST', '/api/ansible/longjob-cancel/tokens/1/verify'),
-      await app.call('POST', '/api/ansible/longjob-cancel/dry-run'),
+      await app.call('POST', '/api/ansible/longjob-cancel/dry-run')
     ];
     const hepsi = JSON.stringify({ st: ljc.getStatus(), audits, kartlar: teams.kartlar });
     assert.ok(/You do not have permission/.test(hepsi), 'test kurgusu: 403 kayda gecmedi');
     assert.ok(fold(hepsi).includes("IPTAL TOKEN'I GECERSIZ"), 'test kurgusu: 401 kayda gecmedi');
     assert.ok(
       kons.some((l) => l.includes('raw ***')),
-      'test kurgusu: yansitilan govde loga hic dusmedi',
+      'test kurgusu: yansitilan govde loga hic dusmedi'
     );
     sizintiYok(hepsi, 'durum/denetim/Teams');
-    for (const y of yanitlar) sizintiYok(y.text, 'HTTP yaniti');
+    for (const y of yanitlar) {
+      sizintiYok(y.text, 'HTTP yaniti');
+    }
     sizintiYok(kons.join('\n'), 'log');
-    for (const y of db.yazilan) sizintiYok(y, 'DB');
+    for (const y of db.yazilan) {
+      sizintiYok(y, 'DB');
+    }
     // katman: runner.redactSecrets token i (silinmis olsa bile) tanir
     assert.ok(
       !runner.redactSecrets(`x ${KISISEL} y`).includes(KISISEL),
-      'runner.redactSecrets iptal token ini maskelemiyor',
+      'runner.redactSecrets iptal token ini maskelemiyor'
     );
   } finally {
     await app.kapat();
@@ -876,7 +910,7 @@ test('TK11 token uclari yalniz Admin: reddedilirse DB ye de AWX e de gidilmez', 
       'delete /api/ansible/longjob-cancel/tokens/:serverId',
       'get /api/ansible/longjob-cancel/tokens',
       'post /api/ansible/longjob-cancel/tokens/:serverId/verify',
-      'put /api/ansible/longjob-cancel/tokens/:serverId',
+      'put /api/ansible/longjob-cancel/tokens/:serverId'
     ]);
     for (const k of tokenUclari) {
       assert.equal(k.h[0], app.requireAuth, `${k.m} ${k.p}: ilk bekci requireAuth degil`);
@@ -884,7 +918,7 @@ test('TK11 token uclari yalniz Admin: reddedilirse DB ye de AWX e de gidilmez', 
       const r = await app.call(
         k.m.toUpperCase(),
         k.p.replace(':serverId', '1'),
-        k.m === 'get' ? undefined : { token: KISISEL },
+        k.m === 'get' ? undefined : { token: KISISEL }
       );
       assert.equal(r.status, 403, `${k.m} ${k.p} Admin olmadan acik`);
     }
@@ -913,7 +947,7 @@ test('TK12 Sil: tanimli degil olur, denetime DEGERSIZ yazilir, sonraki iptal ser
       .map((a) => JSON.parse(a.detail));
     assert.deepEqual(
       den.map((d) => d.op),
-      ['set', 'delete'],
+      ['set', 'delete']
     );
     assert.equal(den[1].owner, 'onurdemir3');
     sizintiYok(JSON.stringify(audits) + del.text + g.text, 'silme');
@@ -922,11 +956,11 @@ test('TK12 Sil: tanimli degil olur, denetime DEGERSIZ yazilir, sonraki iptal ser
     assert.deepEqual(
       posts().map((p) => p.user),
       ['portal_svc'],
-      'silinen token la iptal denendi',
+      'silinen token la iptal denendi'
     );
     assert.ok(
       !runner.redactSecrets(`x ${KISISEL}`).includes(KISISEL),
-      'silinen token artik maskelenmiyor',
+      'silinen token artik maskelenmiyor'
     );
   } finally {
     await app.kapat();
@@ -964,19 +998,19 @@ test('TK13 cozulemeyen token (anahtar degisti): IPTAL EDILEMEDI + Teams; servis 
     const put = await app.call('PUT', '/api/ansible/longjob-cancel', CFG());
     for (const [etiket, perms] of [
       ['GET /permissions', p.json.permissions],
-      ['PUT yaniti', put.json.permissions],
+      ['PUT yaniti', put.json.permissions]
     ]) {
       assert.deepEqual(
         perms.map((x) => [x.state, x.via, x.tokenOwner]),
         [['unknown', 'cancel_token', 'onurdemir3']],
-        `${etiket}: cozulemeyen token servis kullanicisina gore olculdu`,
+        `${etiket}: cozulemeyen token servis kullanicisina gore olculdu`
       );
       assert.match(fold(perms[0].message), /Olculemedi/);
     }
     assert.equal(
       awx.istekler.filter((x) => /job_templates/.test(x.path)).length,
       0,
-      'cozulemeyen token yerine servis kullanicisiyla yetki olculdu',
+      'cozulemeyen token yerine servis kullanicisiyla yetki olculdu'
     );
   } finally {
     await app.kapat();
@@ -990,7 +1024,7 @@ test('TK14 DB de onekisiz (duz metin) kayit YOK sayilir: kullanilmaz, ekranda ta
   const db = dbOf(CFG());
   db.blobs.set(
     tokenStore.BLOB_NAME,
-    JSON.stringify({ servers: { 1: { tokenEnc: KISISEL, owner: 'onurdemir3' } } }),
+    JSON.stringify({ servers: { 1: { tokenEnc: KISISEL, owner: 'onurdemir3' } } })
   );
   const app = await uygulama({ db });
   try {
@@ -1001,7 +1035,7 @@ test('TK14 DB de onekisiz (duz metin) kayit YOK sayilir: kullanilmaz, ekranda ta
     assert.deepEqual(
       posts().map((p) => p.user),
       ['portal_svc'],
-      'duz metin kayit iptal icin kullanildi',
+      'duz metin kayit iptal icin kullanildi'
     );
   } finally {
     await app.kapat();
@@ -1040,7 +1074,7 @@ test('TK15 Dogrula: gecerli -> ok; AWX 500 -> olculemedi (kayit degismez); 401 -
       ['set', 'ok'],
       ['verify', 'ok'],
       ['verify', 'fail'],
-      ['verify', 'fail'],
+      ['verify', 'fail']
     ]);
   } finally {
     await app.kapat();
@@ -1063,14 +1097,14 @@ test('TK16 coklu Portal ornegi: token BASKA ornekte kaydedilirse bu ornekte ipta
     server: runner.getServerById(1),
     token: KISISEL,
     by: 'diger_ornek',
-    verify: (tok) => runner.whoAmIWithTokenOnServer(1, tok),
+    verify: (tok) => runner.whoAmIWithTokenOnServer(1, tok)
   });
   tokenStore._expireCache();
   s = await cycle(db);
   assert.deepEqual(
     posts().map((p) => p.user),
     ['portal_svc', 'onurdemir3'],
-    'yeni token la yeniden denenmedi',
+    'yeni token la yeniden denenmedi'
   );
   assert.equal(awx.jobs.get(1600).status, 'canceled');
   assert.equal(s.jobs.find((j) => j.jobId === 1600).decision, 'cancel_requested');
@@ -1085,23 +1119,23 @@ test('TK17 runner sozlesmesi: authToken 401 -> cancelTokenInvalid + kalici + "IP
     () =>
       runner.cancelJobOnServer(1, 1700, {
         kind: 'job',
-        authToken: 'IPTAL-EDILMIS-TOKEN-77',
-        authOwner: 'onurdemir3',
+        authToken: IPTAL_EDILMIS,
+        authOwner: 'onurdemir3'
       }),
     /** @param {any} e */ (e) => {
       assert.equal(e.status, 401);
       assert.equal(e.cancelTokenInvalid, true);
       assert.equal(e.permanent, true);
       assert.match(fold(e.message), /IPTAL TOKEN'I GECERSIZ \(AWX 401; token sahibi onurdemir3\)/);
-      assert.ok(!e.message.includes('IPTAL-EDILMIS-TOKEN-77'), 'token degeri hata mesajina sizdi');
+      assert.ok(!e.message.includes(IPTAL_EDILMIS), 'token degeri hata mesajina sizdi');
       return true;
-    },
+    }
   );
   // authToken'siz cagri (ScaleX/LogX/Telnet) 401'i eski bicimde firlatir: cancelTokenInvalid YOK.
   awx.users.delete(SVC);
   await assert.rejects(
     () => runner.cancelJobOnServer(1, 1700),
-    /** @param {any} e */ (e) => e.status === 401 && e.cancelTokenInvalid === undefined,
+    /** @param {any} e */ (e) => e.status === 401 && e.cancelTokenInvalid === undefined
   );
 });
 
@@ -1131,23 +1165,24 @@ test('TK18 token KAYDI okunamazsa (olculemedi) servis kullanicisina DUSULMEZ: ip
       assert.equal(
         posts().length,
         0,
-        `tur ${i}: kayit okunamazken iptal denendi (servis kullanicisina dusuldu)`,
+        `tur ${i}: kayit okunamazken iptal denendi (servis kullanicisina dusuldu)`
       );
       const row = s.jobs.find((j) => j.jobId === 1800);
       assert.equal(row.decision, 'cancel_failed', `tur ${i}`);
       assert.match(
         fold(row.reason),
         /IPTAL TOKEN KAYDI OKUNAMADI/,
-        `tur ${i}: durum satiri okunamadi demiyor`,
+        `tur ${i}: durum satiri okunamadi demiyor`
       );
       // Kisa neden (ipucu) da ayni seyi soyler: "iptal token kaydi OKUNAMADI — iptal denenmedi".
       assert.match(
         fold(row.reason),
         /iptal token kaydi OKUNAMADI — iptal denenmedi/,
-        `tur ${i}: durum satiri ipucu yok`,
+        `tur ${i}: durum satiri ipucu yok`
       );
-      if (i < ljc.MAX_ATTEMPTS)
+      if (i < ljc.MAX_ATTEMPTS) {
         assert.match(fold(row.reason), /tekrar denenecek/, `tur ${i}: gecici sayilmadi`);
+      }
     }
     // Son denemede (SESSIZ degil) TEK kart: "OKUNAMADI"; servis kullanicisina Admin rolu ONERMEZ.
     const kart = teams.kartlar.filter((k) => fold(kartBaslik(k)).includes('IPTAL EDILEMEDI'));
@@ -1158,7 +1193,7 @@ test('TK18 token KAYDI okunamazsa (olculemedi) servis kullanicisina DUSULMEZ: ip
     assert.doesNotMatch(
       km,
       esnek(/Admin rolu/),
-      'kart yanlis duzeltme (servis kullanicisina Admin rolu) oneriyor',
+      'kart yanlis duzeltme (servis kullanicisina Admin rolu) oneriyor'
     );
     const f = audits
       .filter((a) => a.action === 'awx_long_job_cancel' && a.result === 'fail')
@@ -1176,13 +1211,13 @@ test('TK18 token KAYDI okunamazsa (olculemedi) servis kullanicisina DUSULMEZ: ip
     const p = await app.call('GET', '/api/ansible/longjob-cancel/permissions');
     assert.deepEqual(
       p.json.permissions.map((x) => [x.state, x.via]),
-      [['unknown', 'unknown']],
+      [['unknown', 'unknown']]
     );
     assert.match(fold(p.json.permissions[0].message), /iptal token kaydi OKUNAMADI/);
     assert.equal(
       awx.istekler.length,
       0,
-      'kayit okunamazken yetki AWX te (servis kullanicisiyla) olculdu',
+      'kayit okunamazken yetki AWX te (servis kullanicisiyla) olculdu'
     );
 
     // Kayit okunur hale gelince is token'la YENIDEN denenir ve iptal edilir.
@@ -1191,13 +1226,13 @@ test('TK18 token KAYDI okunamazsa (olculemedi) servis kullanicisina DUSULMEZ: ip
     assert.deepEqual(
       posts().map((x) => x.user),
       ['onurdemir3'],
-      'kayit okununca token la yeniden denenmedi',
+      'kayit okununca token la yeniden denenmedi'
     );
     assert.equal(awx.jobs.get(1800).status, 'canceled');
     assert.equal(s.jobs.find((j) => j.jobId === 1800).decision, 'cancel_requested');
     sizintiYok(
       JSON.stringify({ audits, kartlar: teams.kartlar, st: ljc.getStatus() }),
-      'durum/denetim/Teams',
+      'durum/denetim/Teams'
     );
   } finally {
     await app.kapat();
@@ -1224,7 +1259,7 @@ test('TK19 bozuk (JSON) token kaydi da OLCULEMEDI: token tanimsiz sunucuda bile 
   assert.deepEqual(
     posts().map((x) => x.user),
     ['portal_svc'],
-    'kayit duzelince is yeniden denenmedi',
+    'kayit duzelince is yeniden denenmedi'
   );
   assert.equal(awx.jobs.get(1900).status, 'canceled');
   assert.equal(s.jobs.find((j) => j.jobId === 1900).decision, 'cancel_requested');
@@ -1244,14 +1279,14 @@ test('TK20 coklu AWX sunucusu: token YALNIZ kaydedildigi sunucuya gider; diger s
       status: 'running',
       started: ago(120),
       created: ago(120),
-      createdBy: 'x',
+      createdBy: 'x'
     });
     awx2.templates.set(42, { name: 'nginx_config_audit', admins: ['portal_svc2'] });
     const cfg = CFG({
       templates: [
         { serverId: 1, templateId: 42, kind: 'job', name: 'nginx_config_audit' },
-        { serverId: 2, templateId: 42, kind: 'job', name: 'nginx_config_audit' },
-      ],
+        { serverId: 2, templateId: 42, kind: 'job', name: 'nginx_config_audit' }
+      ]
     });
     const db = dbOf(cfg);
     const app = await uygulama({ db });
@@ -1264,26 +1299,26 @@ test('TK20 coklu AWX sunucusu: token YALNIZ kaydedildigi sunucuya gider; diger s
 
       for (const [etiket, perms] of [
         ['GET /permissions', p.json.permissions],
-        ['PUT yaniti', put.json.permissions],
+        ['PUT yaniti', put.json.permissions]
       ]) {
         assert.deepEqual(
           perms.map((x) => [x.serverId, x.state, x.via, x.tokenOwner]),
           [
             [1, 'admin', 'cancel_token', 'onurdemir3'],
-            [2, 'admin', 'service', null],
+            [2, 'admin', 'service', null]
           ],
-          `${etiket}: yetki yanlis kimlikle olculdu`,
+          `${etiket}: yetki yanlis kimlikle olculdu`
         );
       }
       assert.equal(g.json.servers.find((x) => x.serverId === 2).defined, false);
       assert.deepEqual(
         posts().map((x) => [x.path, x.user]),
-        [['/api/v2/jobs/2000/cancel/', 'onurdemir3']],
+        [['/api/v2/jobs/2000/cancel/', 'onurdemir3']]
       );
       assert.deepEqual(
         awx2.istekler.filter((x) => x.method === 'POST').map((x) => [x.path, x.user]),
         [['/api/v2/jobs/77/cancel/', 'portal_svc2']],
-        'ikinci sunucudaki is servis kullanicisiyla iptal edilmedi',
+        'ikinci sunucudaki is servis kullanicisiyla iptal edilmedi'
       );
       assert.equal(awx2.jobs.get(77).status, 'canceled');
       assert.doesNotMatch(fold(s.jobs.find((j) => j.jobId === 77).reason), /token'iyla/);
@@ -1291,12 +1326,12 @@ test('TK20 coklu AWX sunucusu: token YALNIZ kaydedildigi sunucuya gider; diger s
       for (const r of awx2.istekler) {
         assert.ok(
           !r.auth.includes(KISISEL),
-          `${r.method} ${r.path}: kisisel token IKINCI sunucuya gitti`,
+          `${r.method} ${r.path}: kisisel token IKINCI sunucuya gitti`
         );
         assert.equal(
           r.user,
           'portal_svc2',
-          `${r.method} ${r.path}: ikinci sunucuda servis kullanicisi kullanilmadi`,
+          `${r.method} ${r.path}: ikinci sunucuda servis kullanicisi kullanilmadi`
         );
       }
     } finally {
@@ -1318,7 +1353,7 @@ test('TK21 token kaydedildigi AWX ADRESINE bagli: adres degisirse token yeni adr
   try {
     await tokenKaydet(app);
     const once = (await app.call('GET', '/api/ansible/longjob-cancel/tokens')).json.servers.find(
-      (x) => x.serverId === 1,
+      (x) => x.serverId === 1
     );
     assert.equal(once.boundTo, `http://127.0.0.1:${awx.port}/api/v2`, 'kayit adrese baglanmadi');
     assert.equal(once.addressChanged, false);
@@ -1336,7 +1371,7 @@ test('TK21 token kaydedildigi AWX ADRESINE bagli: adres degisirse token yeni adr
       status: 'running',
       started: ago(120),
       created: ago(120),
-      createdBy: 'x',
+      createdBy: 'x'
     });
     awx2.templates.set(42, { name: 'nginx_config_audit', admins: ['onurdemir3', 'portal_svc2'] });
 
@@ -1349,21 +1384,22 @@ test('TK21 token kaydedildigi AWX ADRESINE bagli: adres degisirse token yeni adr
     await cycle(db); // kalici: tekrar denenmez
 
     assert.ok(awx2.istekler.length > 0, 'test kurgusu: yeni adrese hic istek gitmedi');
-    for (const r of awx2.istekler)
+    for (const r of awx2.istekler) {
       assert.ok(
         !r.auth.includes(KISISEL),
-        `${r.method} ${r.path}: kisisel token YENI adrese gitti`,
+        `${r.method} ${r.path}: kisisel token YENI adrese gitti`
       );
+    }
     assert.equal(
       awx2.istekler.filter((x) => x.method === 'POST').length,
       0,
-      'adres degisince iptal yine denendi',
+      'adres degisince iptal yine denendi'
     );
     assert.equal(awx2.jobs.get(88).status, 'running');
 
     assert.match(
       fold(dry.json.result.jobs.find((j) => j.jobId === 88).reason),
-      /bu AWX adresi icin kaydedilmedi: gercek taramada iptal DENENMEZ/,
+      /bu AWX adresi icin kaydedilmedi: gercek taramada iptal DENENMEZ/
     );
     const row = s.jobs.find((j) => j.jobId === 88);
     assert.equal(row.decision, 'cancel_failed');
@@ -1382,7 +1418,7 @@ test('TK21 token kaydedildigi AWX ADRESINE bagli: adres degisirse token yeni adr
 
     assert.deepEqual(
       p.json.permissions.map((x) => [x.state, x.via, x.tokenOwner]),
-      [['unknown', 'cancel_token', 'onurdemir3']],
+      [['unknown', 'cancel_token', 'onurdemir3']]
     );
     assert.equal(v.json.result.ok, false);
     assert.equal(v.json.result.addressChanged, true);
@@ -1392,10 +1428,12 @@ test('TK21 token kaydedildigi AWX ADRESINE bagli: adres degisirse token yeni adr
     assert.equal(s1.invalid, true);
     assert.match(
       fold(s1.addressMessage),
-      /sunucu simdi http:\/\/127\.0\.0\.1:\d+\/api\/v2 adresini gosteriyor/,
+      /sunucu simdi http:\/\/127\.0\.0\.1:\d+\/api\/v2 adresini gosteriyor/
     );
     assert.equal(st.open.tokenInvalid, 1, 'durum ekraninda token kullanilamiyor bandi yok');
-    for (const y of [dry.text, p.text, v.text, g.text]) sizintiYok(y, 'HTTP yaniti');
+    for (const y of [dry.text, p.text, v.text, g.text]) {
+      sizintiYok(y, 'HTTP yaniti');
+    }
   } finally {
     process.env.AWX_1_URL = eskiUrl;
     process.env.AWX_1_TOKEN = eskiTok;
@@ -1413,30 +1451,30 @@ test('TK22 adres baglamasi olmayan kayit KULLANILMAZ (ilk kullanimda baglanmaz):
   assert.match(enc, /^enc:v1:/);
   db.blobs.set(
     tokenStore.BLOB_NAME,
-    JSON.stringify({ servers: { 1: { tokenEnc: enc, owner: 'onurdemir3' } } }),
+    JSON.stringify({ servers: { 1: { tokenEnc: enc, owner: 'onurdemir3' } } })
   );
   const s = await cycle(db);
   assert.equal(posts().length, 0, 'baglamasiz kayitla (ya da servis kullanicisiyla) iptal denendi');
   assert.ok(
     awx.istekler.every((x) => !x.auth.includes(KISISEL)),
-    'baglamasiz kaydin token i AWX e gitti',
+    'baglamasiz kaydin token i AWX e gitti'
   );
   assert.match(
     fold(s.jobs.find((j) => j.jobId === 2200).reason),
-    /kayitta token'in hangi AWX adresi icin girildigi yok/,
+    /kayitta token'in hangi AWX adresi icin girildigi yok/
   );
   // Baglanan adres: origin (kullanici:sifre@ YOK, kucuk harf) + API tabani; AAP 2.5 gateway yolu
   // (ayni host, farkli taban) da ayri adres sayilir.
   assert.equal(
     tokenStore.serverFingerprint({
-      url: 'https://u:p@AWX.Example:8443/eski/yol',
-      apiBase: 'api/controller/v2/',
+      url: `https://u:${sahteSir()}@AWX.Example:8443/eski/yol`,
+      apiBase: 'api/controller/v2/'
     }),
-    'https://awx.example:8443/api/controller/v2',
+    'https://awx.example:8443/api/controller/v2'
   );
   assert.notEqual(
     tokenStore.serverFingerprint({ url: 'https://awx.example' }),
-    tokenStore.serverFingerprint({ url: 'https://awx.example', apiBase: '/api/controller/v2' }),
+    tokenStore.serverFingerprint({ url: 'https://awx.example', apiBase: '/api/controller/v2' })
   );
 });
 
@@ -1460,12 +1498,12 @@ test('TK23 gecici 401 sonrasi Dogrula GECERLI: kirmizi bant kalkar, iptal edilem
     assert.equal(
       st.open.tokenInvalid,
       0,
-      "Dogrula gecerli dedi ama IPTAL TOKEN'I GECERSIZ bandi kalkmadi",
+      "Dogrula gecerli dedi ama IPTAL TOKEN'I GECERSIZ bandi kalkmadi"
     );
     assert.equal(
       st.open.failed,
       0,
-      'Dogrula sonrasi iptal edilemeyen is yeniden denemeye acilmadi',
+      'Dogrula sonrasi iptal edilemeyen is yeniden denemeye acilmadi'
     );
     assert.equal(v.json.token.invalid, false);
     awx.istekler.length = 0;
@@ -1473,7 +1511,7 @@ test('TK23 gecici 401 sonrasi Dogrula GECERLI: kirmizi bant kalkar, iptal edilem
     assert.deepEqual(
       posts().map((x) => x.user),
       ['onurdemir3'],
-      'Dogrula sonrasi is token la yeniden denenmedi',
+      'Dogrula sonrasi is token la yeniden denenmedi'
     );
     assert.equal(awx.jobs.get(2300).status, 'canceled');
     assert.equal(s.jobs.find((j) => j.jobId === 2300).decision, 'cancel_requested');
@@ -1495,7 +1533,7 @@ test('TK24 kuru calistirma iptalin hangi token la yapilacagini soyler; token yok
     assert.doesNotMatch(
       fold(row.reason),
       /token'iyla/,
-      'token yokken kuru calistirma token dan soz etti',
+      'token yokken kuru calistirma token dan soz etti'
     );
     await tokenKaydet(app);
     r = await app.call('POST', '/api/ansible/longjob-cancel/dry-run');
@@ -1504,7 +1542,7 @@ test('TK24 kuru calistirma iptalin hangi token la yapilacagini soyler; token yok
     assert.match(
       fold(row.reason),
       /iptal onurdemir3 token'iyla yapilir/,
-      'kuru calistirma iptal kimligini soylemiyor',
+      'kuru calistirma iptal kimligini soylemiyor'
     );
     assert.equal(posts().length, 0, 'kuru calistirma iptal istegi gonderdi');
     sizintiYok(r.text, 'kuru calistirma yaniti');
@@ -1530,7 +1568,7 @@ test("TK25 403 + isi token sahibi baslatmis: sebep template Admin rolu DEGIL, to
   const s = await cycle(db);
   assert.deepEqual(
     posts().map((x) => x.user),
-    ['onurdemir3'],
+    ['onurdemir3']
   );
   const row = s.jobs.find((j) => j.jobId === 2500);
   assert.equal(row.decision, 'cancel_failed');
@@ -1538,13 +1576,13 @@ test("TK25 403 + isi token sahibi baslatmis: sebep template Admin rolu DEGIL, to
   assert.match(
     r,
     /isi iptal token'inin sahibi onurdemir3 baslatmis/i,
-    'durum satiri isi token sahibinin baslattigini soylemiyor',
+    'durum satiri isi token sahibinin baslattigini soylemiyor'
   );
   assert.match(r, /'write' kapsamli/);
   assert.doesNotMatch(
     r,
     esnek(/token sahibi onurdemir3 bu template'te Admin degil/i),
-    'yanlis sebep: Admin rolu',
+    'yanlis sebep: Admin rolu'
   );
   const kart = teams.kartlar.find((k) => fold(kartBaslik(k)).includes('IPTAL EDILEMEDI'));
   const km = fold(JSON.stringify(kart));
@@ -1553,10 +1591,10 @@ test("TK25 403 + isi token sahibi baslatmis: sebep template Admin rolu DEGIL, to
   assert.doesNotMatch(
     km,
     esnek(/kullanicisina bu template'te Admin rolu verin/),
-    'kart yanlis duzeltme (Admin rolu) oneriyor',
+    'kart yanlis duzeltme (Admin rolu) oneriyor'
   );
   const d = JSON.parse(
-    audits.find((a) => a.action === 'awx_long_job_cancel' && a.result === 'fail').detail,
+    audits.find((a) => a.action === 'awx_long_job_cancel' && a.result === 'fail').detail
   );
   assert.equal(d.createdByPortal, true);
   assert.equal(d.permanent, true);
@@ -1574,14 +1612,14 @@ test('TK26 runner sozlesmesi: JSON OLMAYAN hata govdesi (vekil HTML) istegin tok
         assert.match(
           String(e.message),
           /JSON değil \(502\)/,
-          'test kurgusu: JSON-olmayan yol calismadi',
+          'test kurgusu: JSON-olmayan yol calismadi'
         );
         assert.ok(
           !String(e.message).includes(KISISEL),
-          'token degeri JSON-olmayan hata metnine sizdi',
+          'token degeri JSON-olmayan hata metnine sizdi'
         );
         return true;
-      },
+      }
     );
   } finally {
     awx.meHtml = false;

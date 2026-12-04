@@ -29,31 +29,31 @@ const SENARYOLAR = {
     env: {
       ACTION: 'stop',
       WORKLOAD_KINDS: HARITA,
-      APP_RAW: 'odeme-api,kafka,eski-app,sifir-app,yok-app',
+      APP_RAW: 'odeme-api,kafka,eski-app,sifir-app,yok-app'
     },
     model: modelle((m) => {
       nesne(m, 'sts', 'kafka').gecikme = 1;
-    }),
+    })
   },
   'restore-harita': {
     env: {
       ACTION: 'restore',
       WORKLOAD_KINDS: HARITA,
-      APP_RAW: 'eski-app,legacy-app,faz-app,odeme-api',
-    },
+      APP_RAW: 'eski-app,legacy-app,faz-app,odeme-api'
+    }
   },
   'scale-degisen': {
-    env: { ACTION: 'scale', TARGET: '2', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' },
+    env: { ACTION: 'scale', TARGET: '2', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' }
   },
   'scale-zaten-hedefte': {
-    env: { ACTION: 'scale', TARGET: '3', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' },
+    env: { ACTION: 'scale', TARGET: '3', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' }
   },
   // Takili uygulama: KAPATMA'da WARN sonra FAIL; digeri ETKILENMEMELI.
   'stop-takili': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' },
     model: modelle((m) => {
       nesne(m, 'sts', 'kafka').takili = true;
-    }),
+    })
   },
   // ACMA'da takili: WARN applied=yes ve BASARILI; HPA sabitleme acikca istendi.
   'restore-takili-hpa-pin': {
@@ -61,12 +61,12 @@ const SENARYOLAR = {
       ACTION: 'restore',
       WORKLOAD_KINDS: HARITA,
       APP_RAW: 'eski-app,faz-app',
-      HPA_PIN: 'true',
+      HPA_PIN: 'true'
     },
     model: modelle((m) => {
       nesne(m, 'deploy', 'faz-app').takili = true;
       m.hpa.push({ name: 'eski-hpa', target: 'eski-app', kind: 'DeploymentConfig' });
-    }),
+    })
   },
   // MUTASYON TURUNDA EKLENDI (K-M10): pod'lar olusuyor ama HAZIR olmuyor.
   // Acma "desired=current=hedef" ile YETINMEMELI; WARN applied=yes beklenir.
@@ -74,16 +74,16 @@ const SENARYOLAR = {
     env: { ACTION: 'restore', WORKLOAD_KINDS: HARITA, APP_RAW: 'faz-app' },
     model: modelle((m) => {
       nesne(m, 'deploy', 'faz-app').hazirTakili = true;
-    }),
+    })
   },
   'stop-patch-red': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'kafka,odeme-api' },
-    model: { patchRed: ['sts'] },
+    model: { patchRed: ['sts'] }
   },
   'stop-durum-yazilamaz': {
     env: { ACTION: 'stop', WORKLOAD_KINDS: HARITA, APP_RAW: 'odeme-api,kafka' },
-    model: { cmYazmaRed: true },
-  },
+    model: { cmYazmaRed: true }
+  }
 };
 
 /** Satirlari uygulama basina gruplar (uygulama ICI sira korunur). */
@@ -98,15 +98,18 @@ function uygulamaBasina(satirlar) {
   return Object.fromEntries(
     Object.keys(g)
       .sort(varsayilanSira)
-      .map((k) => [k, g[k]]),
+      .map((k) => [k, g[k]])
   );
 }
 
 /** Karsilastirilacak son durum: zaman damgalari atilir. */
 function sonDurum(model) {
   const nes = {};
-  for (const [k, liste] of Object.entries(model.nesneler || {}))
-    for (const o of liste) nes[`${k}/${o.name}`] = o.spec;
+  for (const [k, liste] of Object.entries(model.nesneler || {})) {
+    for (const o of liste) {
+      nes[`${k}/${o.name}`] = o.spec;
+    }
+  }
   const cm = {};
   for (const [ad, d] of Object.entries(model.cm || {})) {
     const kalan = { ...d };

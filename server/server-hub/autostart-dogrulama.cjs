@@ -48,19 +48,25 @@ const XML_KAPAT_EYLEMI = 'jboss_autostart_xml_off';
 const XML_KAPAT_MAX = 200;
 /** Eylemin yazdigi auto-start degeri ('true' | 'false'); auto-start eylemi degilse null. */
 const hedefOf = (action) => {
-  if (action === 'jboss_autostart_on') return 'true';
-  if (action === 'jboss_autostart_off' || action === XML_KAPAT_EYLEMI) return 'false';
+  if (action === 'jboss_autostart_on') {
+    return 'true';
+  }
+  if (action === 'jboss_autostart_off' || action === XML_KAPAT_EYLEMI) {
+    return 'false';
+  }
   return null;
 };
 
 /** RESULT\t<action>\t<OK|SKIP|FAIL|PLAN>\t<mesaj> -> { action, durum, mesaj } ya da null. */
 function sonucSatiri(line) {
   const p = String(line || '').split('\t');
-  if (p[0] !== 'RESULT' || p.length < 3) return null;
+  if (p[0] !== 'RESULT' || p.length < 3) {
+    return null;
+  }
   return {
     action: p[1] || '',
     durum: String(p[2] || '').toUpperCase(),
-    mesaj: p.slice(3).join(' ').trim(),
+    mesaj: p.slice(3).join(' ').trim()
   };
 }
 
@@ -83,10 +89,13 @@ function ogeSonuclari(items, result) {
     !!r && (r.action === LISTE_EYLEMI || r.action === XML_KAPAT_EYLEMI) && Array.isArray(r.items);
   const plan = !r || dogruMu(r.plan_only);
   const satirlar = new Map();
-  if (listeMi)
-    for (const x of r.items)
-      if (x && typeof x === 'object')
+  if (listeMi) {
+    for (const x of r.items) {
+      if (x && typeof x === 'object') {
         satirlar.set(`${jvmAnahtari(x.gen, x.jvm)}|${String(x.action || '')}`, x);
+      }
+    }
+  }
   return (items || []).map((m) => {
     const x = satirlar.get(`${jvmAnahtari(m.gen, m.jvm)}|${m.action}`);
     const s = x ? sonucSatiri(x.line) : null;
@@ -97,7 +106,7 @@ function ogeSonuclari(items, result) {
       action: m.action,
       durum,
       mesaj: s ? s.mesaj : '',
-      dogrulandi: !plan && (durum === 'OK' || durum === 'SKIP'),
+      dogrulandi: !plan && (durum === 'OK' || durum === 'SKIP')
     };
   });
 }
@@ -107,17 +116,19 @@ function ogeSonuclari(items, result) {
  * son yuklemede disarida kalan sunucuda auto-start degistirilmez. Donus: null ya da { status, message }.
  */
 function sunucuYazmaKapisi(a, h, host) {
-  if (a?.schemaUnknown === true || h?.schemaUnknown === true)
+  if (a?.schemaUnknown === true || h?.schemaUnknown === true) {
     return {
       status: 400,
       message:
-        'Server Hub şeması (sys.columns) okunamadı — eylem önerilmez; auto-start değiştirilemez, iş açılmadı. Sayfayı yenileyin.',
+        'Server Hub şeması (sys.columns) okunamadı — eylem önerilmez; auto-start değiştirilemez, iş açılmadı. Sayfayı yenileyin.'
     };
-  if (h?.fresh !== true)
+  }
+  if (h?.fresh !== true) {
     return {
       status: 400,
-      message: `${host} taraması bayat (bayat kanıt: ${h?.scanDate || '?'}${h?.loadExcluded ? ', son yükleme dışlandı' : ''}) — auto-start değiştirilemez, iş açılmadı. Önce sunucuyu yeniden tarayın.`,
+      message: `${host} taraması bayat (bayat kanıt: ${h?.scanDate || '?'}${h?.loadExcluded ? ', son yükleme dışlandı' : ''}) — auto-start değiştirilemez, iş açılmadı. Önce sunucuyu yeniden tarayın.`
     };
+  }
   return null;
 }
 
@@ -126,49 +137,55 @@ function sunucuYazmaKapisi(a, h, host) {
  * uygulanmis JVM (uygulaJvm). Donus: null ya da { status, message }.
  */
 function jvmAutoStartKapisi(j, { host, jvm, gen, enable }) {
-  if (!j)
+  if (!j) {
     return {
       status: 400,
-      message: `${host} üzerinde ${jvm} (JBoss ${gen}) taramada yok — sayfayı yenileyin.`,
+      message: `${host} üzerinde ${jvm} (JBoss ${gen}) taramada yok — sayfayı yenileyin.`
     };
+  }
   // YALNIZ ENVANTERDE (2026-11-14): MWAppsInventory satiri, taramada JVM'i yok (gen 0). Playbook'un
   // degistirecegi bir JVM tanimi bilinmiyor: is ACILMAZ.
-  if (j.yalnizEnvanter === true || j.source === 'envanter')
+  if (j.yalnizEnvanter === true || j.source === 'envanter') {
     return {
       status: 400,
-      message: `${host} üzerinde ${jvm} yalnız envanterde (MWAppsInventory) — taramada JVM'i yok, auto-start değiştirilemez; iş açılmadı.`,
+      message: `${host} üzerinde ${jvm} yalnız envanterde (MWAppsInventory) — taramada JVM'i yok, auto-start değiştirilemez; iş açılmadı.`
     };
+  }
   // TANIMSIZ SUREC (EK-6.7, tur 3 #8): cfg_src=UNAVAILABLE JVM tanim kaynaginda YOK;
   // auto-start'i olmayan bir sey degistirilemez (playbook da host XML'de bulamaz).
-  if (j.source === 'cli' && j.cfgSrc === 'UNAVAILABLE')
+  if (j.source === 'cli' && j.cfgSrc === 'UNAVAILABLE') {
     return {
       status: 400,
-      message: `${jvm} (JBoss ${gen}) tanım kaynağında yok (ps'te tanımsız süreç) — auto-start değiştirilemez, iş açılmadı.`,
+      message: `${jvm} (JBoss ${gen}) tanım kaynağında yok (ps'te tanımsız süreç) — auto-start değiştirilemez, iş açılmadı.`
     };
+  }
   // DOMAIN KAPALI (2026-11-15, uretim ORBFAA01 "Connection refused :9990"): taramada host controller
   // calismiyordu (assess hcKapali -> j.domainKapali). Betik auto-start'i yalniz calisan host controller
   // uzerinden okur / yazar; is acilsa "host controller'a baglanilamadi" ile duserdi. Iki yon de kapali.
-  if (j.domainKapali === true)
+  if (j.domainKapali === true) {
     return {
       status: 400,
-      message: `JBoss ${gen} domain kapalı (taramada host controller çalışmıyordu) — auto-start canlı okunamaz; iş açılmaz. Domain sonradan açıldıysa önce sunucuyu yeniden tarayın.`,
+      message: `JBoss ${gen} domain kapalı (taramada host controller çalışmıyordu) — auto-start canlı okunamaz; iş açılmaz. Domain sonradan açıldıysa önce sunucuyu yeniden tarayın.`
     };
+  }
   // ZATEN ISTENEN DURUMDAYSA IS ACILMAZ. "unknown" ise ACILIR: olculemedigi icin
   // kullanici bilerek bir tarafa cekmek isteyebilir.
   const hedef = enable ? 'true' : 'false';
-  if (j.autoStart === hedef)
+  if (j.autoStart === hedef) {
     return {
       status: 400,
-      message: `${jvm} zaten auto-start ${enable ? 'AÇIK' : 'KAPALI'} görünüyor${j.autoStartDogrulama ? ' (iş #' + j.autoStartDogrulama.jobId + ' ile doğrulandı)' : ''} — iş açılmadı.`,
+      message: `${jvm} zaten auto-start ${enable ? 'AÇIK' : 'KAPALI'} görünüyor${j.autoStartDogrulama ? ' (iş #' + j.autoStartDogrulama.jobId + ' ile doğrulandı)' : ''} — iş açılmadı.`
     };
+  }
   // CALISAN JVM'DE KAPAT (2026-11-14, A2): server_hub_fix.sh calisan JVM'in auto-start'ini FORCE olmadan
   // KAPATMAZ (FAIL "su an CALISIYOR"); Portal force gondermez. Calisma durumu OLCULEMEYEN JVM
   // (runningKnown=false) kapi DEGIL (v3: dugme admine acik; betik canli durumu kendisi kontrol eder).
-  if (!enable && j.running === true && j.runningKnown !== false)
+  if (!enable && j.running === true && j.runningKnown !== false) {
     return {
       status: 400,
-      message: `${jvm} son taramada ÇALIŞIYOR — çalışan JVM'in auto-start'ı kapatılmaz (betik reddeder); iş açılmadı. Önce JVM'i durdurun, sonra sunucuyu yeniden tarayın.`,
+      message: `${jvm} son taramada ÇALIŞIYOR — çalışan JVM'in auto-start'ı kapatılmaz (betik reddeder); iş açılmadı. Önce JVM'i durdurun, sonra sunucuyu yeniden tarayın.`
     };
+  }
   return null;
 }
 
@@ -179,48 +196,56 @@ function jvmAutoStartKapisi(j, { host, jvm, gen, enable }) {
  * Donus: null ya da { status, message }.
  */
 function xmlKapatKapisi(j, { host, jvm, gen }) {
-  if (!j)
+  if (!j) {
     return {
       status: 400,
-      message: `${host} üzerinde ${jvm} (JBoss ${gen}) taramada yok — sayfayı yenileyin; iş açılmadı.`,
+      message: `${host} üzerinde ${jvm} (JBoss ${gen}) taramada yok — sayfayı yenileyin; iş açılmadı.`
     };
-  if (j.yalnizEnvanter === true || j.source === 'envanter')
+  }
+  if (j.yalnizEnvanter === true || j.source === 'envanter') {
     return {
       status: 400,
-      message: `${host} üzerinde ${jvm} yalnız envanterde (MWAppsInventory) — host XML'de tanımı bilinmiyor; iş açılmadı.`,
+      message: `${host} üzerinde ${jvm} yalnız envanterde (MWAppsInventory) — host XML'de tanımı bilinmiyor; iş açılmadı.`
     };
-  if (j.domainKapali !== true)
+  }
+  if (j.domainKapali !== true) {
     return {
       status: 400,
-      message: `${jvm} (JBoss ${gen}) domain'i kapalı görünmüyor (taramada host controller çalışıyordu ya da ölçülemedi) — host XML yolu yalnız domain kapalıyken açılır; çalışan domain'de satırdaki Auto-start Kapat'ı kullanın; iş açılmadı.`,
+      message: `${jvm} (JBoss ${gen}) domain'i kapalı görünmüyor (taramada host controller çalışıyordu ya da ölçülemedi) — host XML yolu yalnız domain kapalıyken açılır; çalışan domain'de satırdaki Auto-start Kapat'ı kullanın; iş açılmadı.`
     };
+  }
   // Inceleme 2026-11-15 (F6): arayuz (xmlKapatilabilir) gibi KAYNAKTAN BAGIMSIZ - tanim kaynaginda olmayan JVM'in
   // host XML'de degistirilecek <server> tanimi yoktur (betik de 'tanimli degil' FAIL verirdi).
-  if (String(j.cfgSrc || '').toUpperCase() === 'UNAVAILABLE')
+  if (String(j.cfgSrc || '').toUpperCase() === 'UNAVAILABLE') {
     return {
       status: 400,
-      message: `${jvm} (JBoss ${gen}) tanım kaynağında yok — host XML'de değiştirilecek tanım yok; iş açılmadı.`,
+      message: `${jvm} (JBoss ${gen}) tanım kaynağında yok — host XML'de değiştirilecek tanım yok; iş açılmadı.`
     };
-  if (j.runningKnown === false)
+  }
+  if (j.runningKnown === false) {
     return {
       status: 400,
-      message: `${jvm} çalışma durumu ölçülemedi — host XML yolu yalnız durmuş olduğu ölçülen JVM'de açılır; iş açılmadı.`,
+      message: `${jvm} çalışma durumu ölçülemedi — host XML yolu yalnız durmuş olduğu ölçülen JVM'de açılır; iş açılmadı.`
     };
-  if (j.running === true)
+  }
+  if (j.running === true) {
     return {
       status: 400,
-      message: `${jvm} son taramada ÇALIŞIYOR — host XML yolu yalnız durmuş JVM için; iş açılmadı.`,
+      message: `${jvm} son taramada ÇALIŞIYOR — host XML yolu yalnız durmuş JVM için; iş açılmadı.`
     };
-  if (j.autoStart === 'false')
+  }
+  if (j.autoStart === 'false') {
     return {
       status: 400,
-      message: `${jvm} zaten auto-start KAPALI görünüyor${j.autoStartDogrulama ? ' (iş #' + j.autoStartDogrulama.jobId + ' ile doğrulandı)' : ''} — iş açılmadı.`,
+      message: `${jvm} zaten auto-start KAPALI görünüyor${j.autoStartDogrulama ? ' (iş #' + j.autoStartDogrulama.jobId + ' ile doğrulandı)' : ''} — iş açılmadı.`
     };
-  if (j.autoStart !== 'true')
+  }
+  if (j.autoStart !== 'true') {
     return {
       status: 400,
-      message: `${jvm} auto-start değeri taramada bilinmiyor — host XML yolu açılmaz; iş açılmadı.`,
+      message: `${jvm} auto-start değeri taramada bilinmiyor — host XML yolu açılmaz; iş açılmadı.`
     };
+  }
   return null;
 }
 
@@ -239,12 +264,16 @@ function kur({ simdi = Date.now } = {}) {
       .trim()
       .toLowerCase()}`;
   const sinirla = (m, max) => {
-    while (m.size > max) m.delete(m.keys().next().value);
+    while (m.size > max) {
+      m.delete(m.keys().next().value);
+    }
   };
 
   /** Portal'in baslattigi auto-start isi. h: is acilirken degerlendirmedeki sunucu (tarama damgasi). */
   function isKaydet(serverId, jobId, { host, gen, jvm, action, h }) {
-    if (jobId == null || !AUTOSTART_EYLEMLERI.has(action)) return;
+    if (jobId == null || !AUTOSTART_EYLEMLERI.has(action)) {
+      return;
+    }
     isler.set(`${Number(serverId)}:${Number(jobId)}`, {
       host: String(host || '').toUpperCase(),
       gen: Number(gen),
@@ -253,22 +282,26 @@ function kur({ simdi = Date.now } = {}) {
       hedef: action === 'jboss_autostart_on' ? 'true' : 'false',
       scanDate: h?.scanDate || null,
       loadedAt: h && sayiMi(h.loadedAt) ? h.loadedAt : null,
-      at: simdi(),
+      at: simdi()
     });
     sinirla(isler, IS_MAX);
   }
 
   /** Toplu (liste kipi) host isi: items [{gen, jvm, action}]; h: is acilirkenki sunucu (tarama damgasi). */
   function isKaydetToplu(serverId, jobId, { host, h, items }) {
-    if (jobId == null) return;
+    if (jobId == null) {
+      return;
+    }
     const liste = (items || []).filter((x) => x && hedefOf(x.action) != null);
-    if (!liste.length) return;
+    if (!liste.length) {
+      return;
+    }
     topluIsler.set(`${Number(serverId)}:${Number(jobId)}`, {
       host: String(host || '').toUpperCase(),
       items: liste.map((x) => ({ gen: Number(x.gen), jvm: String(x.jvm || ''), action: x.action })),
       scanDate: h?.scanDate || null,
       loadedAt: h && sayiMi(h.loadedAt) ? h.loadedAt : null,
-      at: simdi(),
+      at: simdi()
     });
     sinirla(topluIsler, IS_MAX);
   }
@@ -290,13 +323,17 @@ function kur({ simdi = Date.now } = {}) {
     if (t) {
       topluIsler.delete(k);
       const ogeler = ogeSonuclari(t.items, result);
-      for (const o of ogeler)
-        if (o.dogrulandi)
+      for (const o of ogeler) {
+        if (o.dogrulandi) {
           dogrulandiYaz(t.host, o.gen, o.jvm, hedefOf(o.action), jobId, t.scanDate, t.loadedAt);
+        }
+      }
       return { kayitli: true, toplu: true, host: t.host, ogeler };
     }
     const m = isler.get(k);
-    if (!m) return { kayitli: false };
+    if (!m) {
+      return { kayitli: false };
+    }
     isler.delete(k);
     const r = result && typeof result === 'object' ? result : null;
     const s = sonucSatiri(r?.line);
@@ -308,23 +345,28 @@ function kur({ simdi = Date.now } = {}) {
       !!s &&
       s.action === m.action &&
       (s.durum === 'OK' || s.durum === 'SKIP');
-    if (!tamam)
+    if (!tamam) {
       return {
         kayitli: true,
         dogrulandi: false,
         durum: s ? s.durum : null,
-        mesaj: s ? s.mesaj : '',
+        mesaj: s ? s.mesaj : ''
       };
+    }
     dogrulandiYaz(m.host, m.gen, m.jvm, m.hedef, jobId, m.scanDate, m.loadedAt);
     return { kayitli: true, dogrulandi: true, deger: m.hedef, durum: s.durum, mesaj: s.mesaj };
   }
 
   /** Bu JVM icin GECERLI dogrulanmis deger (yoksa null). h: guncel degerlendirmedeki sunucu. */
   function gecerli(h, j) {
-    if (!h || !j || dogrulanan.size === 0) return null;
+    if (!h || !j || dogrulanan.size === 0) {
+      return null;
+    }
     const ak = anahtar(h.host, j.gen, j.name);
     const d = dogrulanan.get(ak);
-    if (!d) return null;
+    if (!d) {
+      return null;
+    }
     // Is acildiktan SONRA yeni tarama yuklendiyse tarama tek kaynak. loaded_at yalniz loaded_at ile
     // karsilastirilir (bkz. SAAT TABANI). Is acilirken loaded_at yoktu ama simdi var: yeni yukleyici
     // yeni tarama yazdi. Ikisi de yoksa (eski satir) tarama gunu.
@@ -343,13 +385,17 @@ function kur({ simdi = Date.now } = {}) {
   /** JVM satirina katman: autoStart dogrulanmis deger, autoStartTarama taramadaki deger. */
   function uygulaJvm(h, j) {
     const d = gecerli(h, j);
-    if (!d) return j;
-    if (d.autoStart === j.autoStart) return { ...j, autoStartDogrulama: dogrulamaBilgisi(d) };
+    if (!d) {
+      return j;
+    }
+    if (d.autoStart === j.autoStart) {
+      return { ...j, autoStartDogrulama: dogrulamaBilgisi(d) };
+    }
     return {
       ...j,
       autoStart: d.autoStart,
       autoStartTarama: j.autoStart,
-      autoStartDogrulama: dogrulamaBilgisi(d),
+      autoStartDogrulama: dogrulamaBilgisi(d)
     };
   }
 
@@ -360,16 +406,22 @@ function kur({ simdi = Date.now } = {}) {
    * sekmesi "acik" derken Bulgular "AC" dugmesi gosteriyor, tik 400 "zaten" donuyordu.
    */
   function uygulaBulgu(h, f) {
-    if (f?.code === 'JBOSS_DOMAIN_DOWN') return domainBulgusu(h, f);
-    if (!f?.fix || !AUTOSTART_EYLEMLERI.has(f.fix.action) || dogrulanan.size === 0) return f;
+    if (f?.code === 'JBOSS_DOMAIN_DOWN') {
+      return domainBulgusu(h, f);
+    }
+    if (!f?.fix || !AUTOSTART_EYLEMLERI.has(f.fix.action) || dogrulanan.size === 0) {
+      return f;
+    }
     const d = gecerli(h, { gen: f.fix.gen, name: f.fix.jvm });
     const hedef = f.fix.action === 'jboss_autostart_on' ? 'true' : 'false';
-    if (d?.autoStart !== hedef) return f;
+    if (d?.autoStart !== hedef) {
+      return f;
+    }
     return {
       ...f,
       fix: null,
       ...('fixable' in f ? { fixable: false } : {}),
-      autoStartDogrulama: dogrulamaBilgisi(d),
+      autoStartDogrulama: dogrulamaBilgisi(d)
     };
   }
 
@@ -380,7 +432,9 @@ function kur({ simdi = Date.now } = {}) {
    * degistirdiyse (adminSeviye) o gecerli. Sunucu durumu / sayaclar tarama gelene kadar degismez.
    */
   function domainBulgusu(h, f) {
-    if (dogrulanan.size === 0 || !h || !Array.isArray(h.jvms)) return f;
+    if (dogrulanan.size === 0 || !h || !Array.isArray(h.jvms)) {
+      return f;
+    }
     const nj = h.jvms
       .filter((j) => j?.domainKapali === true && Number(j.gen) === Number(f.gen))
       .map((j) => uygulaJvm(h, j));
@@ -388,9 +442,13 @@ function kur({ simdi = Date.now } = {}) {
       .map((j) => j.autoStartDogrulama)
       .filter(Boolean)
       .sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
-    if (!son) return f;
+    if (!son) {
+      return f;
+    }
     const oz = require('./assess.cjs').domainKapaliOzeti(f.gen, nj);
-    if (oz.text === f.text && oz.autoStartAcik === f.autoStartAcik) return f;
+    if (oz.text === f.text && oz.autoStartAcik === f.autoStartAcik) {
+      return f;
+    }
     const g = { ...f, text: oz.text, autoStartAcik: oz.autoStartAcik, autoStartDogrulama: son };
     if (oz.hepsiKapali && f.adminSeviye !== true) {
       g.severity = 'info';
@@ -404,15 +462,21 @@ function kur({ simdi = Date.now } = {}) {
   /** Bu JVM icin suren (terminal olmamis) kayitli is ya da su an baslatilan is; yoksa null. */
   function surenIs(host, gen, jvm) {
     const ak = anahtar(host, gen, jvm);
-    if (rezerve.has(ak)) return { baslatiliyor: true, serverId: null, jobId: null };
+    if (rezerve.has(ak)) {
+      return { baslatiliyor: true, serverId: null, jobId: null };
+    }
     for (const [k, m] of isler) {
-      if (anahtar(m.host, m.gen, m.jvm) !== ak) continue;
+      if (anahtar(m.host, m.gen, m.jvm) !== ak) {
+        continue;
+      }
       const [serverId, jobId] = k.split(':').map(Number);
       return { baslatiliyor: false, serverId, jobId, action: m.action };
     }
     for (const [k, t] of topluIsler) {
       const o = t.items.find((x) => anahtar(t.host, x.gen, x.jvm) === ak);
-      if (!o) continue;
+      if (!o) {
+        continue;
+      }
       const [serverId, jobId] = k.split(':').map(Number);
       return { baslatiliyor: false, serverId, jobId, action: o.action, toplu: true };
     }
@@ -424,9 +488,11 @@ function kur({ simdi = Date.now } = {}) {
     const ak = xmlAnahtar(host, gen);
     for (const [k, t] of topluIsler) {
       const o = t.items.find(
-        (x) => x.action === XML_KAPAT_EYLEMI && xmlAnahtar(t.host, x.gen) === ak,
+        (x) => x.action === XML_KAPAT_EYLEMI && xmlAnahtar(t.host, x.gen) === ak
       );
-      if (!o) continue;
+      if (!o) {
+        continue;
+      }
       const [serverId, jobId] = k.split(':').map(Number);
       return { serverId, jobId, jvm: o.jvm };
     }
@@ -436,7 +502,9 @@ function kur({ simdi = Date.now } = {}) {
   /** Host XML istegi icin sunucu + nesil rezervasyonu (senkron). Doluysa null, degilse birak(). */
   function xmlRezervasyon(host, gen) {
     const ak = xmlAnahtar(host, gen);
-    if (rezerveXml.has(ak)) return null;
+    if (rezerveXml.has(ak)) {
+      return null;
+    }
     rezerveXml.add(ak);
     return () => rezerveXml.delete(ak);
   }
@@ -464,8 +532,8 @@ function kur({ simdi = Date.now } = {}) {
       topluIsler: topluIsler.size,
       dogrulanan: dogrulanan.size,
       rezerve: rezerve.size,
-      rezerveXml: rezerveXml.size,
-    }),
+      rezerveXml: rezerveXml.size
+    })
   };
 }
 
@@ -481,5 +549,5 @@ module.exports = {
   LISTE_EYLEMI,
   XML_KAPAT_EYLEMI,
   XML_KAPAT_MAX,
-  TTL_MS,
+  TTL_MS
 };

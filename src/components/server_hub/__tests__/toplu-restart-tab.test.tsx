@@ -22,24 +22,24 @@ const m = vi.hoisted(() => ({
   topluRestartDurum: vi.fn(),
   topluRestartOlustur: vi.fn(),
   topluRestartOnayla: vi.fn(),
-  topluRestartIptal: vi.fn(),
+  topluRestartIptal: vi.fn()
 }));
 const toastM = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   warning: vi.fn(),
-  info: vi.fn(),
+  info: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 
 import TopluRestartTab, {
   YOKLAMA_MS,
   PLAN_YOKLAMA_MS,
-  onayMetni,
+  onayMetni
 } from '@/components/server_hub/TopluRestartTab';
 import { SekmeKabi } from '@/components/server_hub/sekmeGorunurlugu';
 
@@ -53,7 +53,7 @@ const aday = (host: string, jvm: string, ek = {}) => ({
   scanDate: '2026-11-14',
   fark: '-Xmx running=2g configured=4g; -Ddb.password running=*** configured=*** (farklı)',
   anahtarlar: ['-Xmx', '-Ddb.password'],
-  ...ek,
+  ...ek
 });
 const isSatiri = (durum: string, ek = {}) => ({
   id: 9,
@@ -73,7 +73,7 @@ const isSatiri = (durum: string, ek = {}) => ({
   planBitisAt: '2026-11-14T10:01:00Z',
   onayAt: null,
   bitisAt: null,
-  ...ek,
+  ...ek
 });
 const oge = (id: number, host: string, jvm: string, durum: string, ek = {}) => ({
   id,
@@ -95,7 +95,7 @@ const oge = (id: number, host: string, jvm: string, durum: string, ek = {}) => (
   startState: null,
   baslamaAt: null,
   bitisAt: null,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -106,16 +106,16 @@ beforeEach(() => {
     dislananlar: [
       {
         ...aday('PRD01', 'prod1'),
-        neden: "prod — OpsX'ten tek tek (Smart onayı; toplu restart prod'a dokunmaz).",
+        neden: "prod — OpsX'ten tek tek (Smart onayı; toplu restart prod'a dokunmaz)."
       },
       {
         ...aday('BAYAT01', 'x'),
-        neden: 'tarama bayat (2026-11-01) — önce sunucuyu yeniden tarayın.',
-      },
+        neden: 'tarama bayat (2026-11-01) — önce sunucuyu yeniden tarayın.'
+      }
     ],
     limit: 50,
     aktif: null,
-    latestScan: '2026-11-14',
+    latestScan: '2026-11-14'
   });
   m.topluRestartListe.mockResolvedValue({ ok: true, aktif: null, son: [] });
 });
@@ -129,7 +129,7 @@ describe('Toplu Restart sekmesi', () => {
     expect(screen.getAllByText('-Xmx running=2g configured=4g').length).toBe(3);
     expect(screen.getAllByText(/-Ddb\.password running=\*\*\* configured=\*\*\*/).length).toBe(3);
     expect(
-      screen.getByText(/1 JVM prod \/ ortamı bilinmeyen ya da standalone sunucuda/),
+      screen.getByText(/1 JVM prod \/ ortamı bilinmeyen ya da standalone sunucuda/)
     ).toBeTruthy();
     fireEvent.click(screen.getByLabelText('APP02 pay seç'));
     expect(screen.getByRole('button', { name: 'Önizle ve restart et (2 JVM)' })).toBeTruthy();
@@ -139,7 +139,7 @@ describe('Toplu Restart sekmesi', () => {
     expect(m.topluRestartOlustur.mock.calls[0][0]).toEqual([
       { host: 'APP01', gen: 8, jvm: 'crm' },
       { host: 'APP02', gen: 8, jvm: 'crm' },
-      { host: 'APP02', gen: 8, jvm: 'pay' },
+      { host: 'APP02', gen: 8, jvm: 'pay' }
     ]);
     await screen.findByText('Önizleme taraması (salt okunur)');
     expect(m.topluRestartOnayla).not.toHaveBeenCalled();
@@ -151,11 +151,11 @@ describe('Toplu Restart sekmesi', () => {
       adaylar: [aday('APP01', 'crm'), aday('APP02', 'crm')],
       dislananlar: [],
       limit: 1,
-      aktif: null,
+      aktif: null
     });
     render(<TopluRestartTab />);
     const dugme = (await screen.findByRole('button', {
-      name: 'Önizle ve restart et (2 JVM)',
+      name: 'Önizle ve restart et (2 JVM)'
     })) as HTMLButtonElement;
     expect(dugme.disabled).toBe(true);
     expect(screen.getByText(/sınır aşıldı/)).toBeTruthy();
@@ -165,17 +165,17 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: isSatiri('PLAN_HAZIR', { planBitisAt: new Date().toISOString() }),
-      son: [],
+      son: []
     });
     const ogeler = [
       oge(1, 'APP01', 'crm', 'PLAN_GECTI'),
       oge(2, 'APP02', 'pay', 'PLAN_GECTI'),
-      oge(3, 'APP02', 'crm', 'DUSTU', { neden: 'önizlemede düştü: JVM artık çalışmıyor' }),
+      oge(3, 'APP02', 'crm', 'DUSTU', { neden: 'önizlemede düştü: JVM artık çalışmıyor' })
     ];
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('PLAN_HAZIR', { planBitisAt: new Date().toISOString() }),
-      ogeler,
+      ogeler
     });
     m.topluRestartOnayla.mockResolvedValue({ ok: true, id: 9, adet: 2 });
     render(<TopluRestartTab />);
@@ -184,7 +184,7 @@ describe('Toplu Restart sekmesi', () => {
     expect(screen.getByRole('button', { name: 'İptal' })).toBeTruthy();
     expect(screen.queryByText(/Vazgeç/)).toBeNull();
     expect(
-      (screen.getByRole('button', { name: /^Önizle ve restart et/ }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: /^Önizle ve restart et/ }) as HTMLButtonElement).disabled
     ).toBe(true);
     fireEvent.click(onay);
     const pencere = await screen.findByRole('dialog');
@@ -202,7 +202,7 @@ describe('Toplu Restart sekmesi', () => {
     const t = onayMetni([
       oge(1, 'H1', 'a', 'PLAN_GECTI'),
       oge(2, 'H1', 'b', 'PLAN_GECTI'),
-      oge(3, 'H2', 'c', 'DUSTU'),
+      oge(3, 'H2', 'c', 'DUSTU')
     ] as never);
     expect(t).toMatch(/^2 JVM, 1 sunucu RESTART edilecek/);
   });
@@ -215,12 +215,12 @@ describe('Toplu Restart sekmesi', () => {
       m.topluRestartDurum.mockResolvedValue({
         ok: true,
         is: isSatiri('CALISIYOR'),
-        ogeler: [oge(1, 'APP01', 'crm', 'CALISIYOR', { restartJobId: 900 })],
+        ogeler: [oge(1, 'APP01', 'crm', 'CALISIYOR', { restartJobId: 900 })]
       });
       const { rerender } = render(
         <SekmeKabi id="toplurestart" etkin="hosts">
           <TopluRestartTab />
-        </SekmeKabi>,
+        </SekmeKabi>
       );
       await act(async () => {
         vi.advanceTimersByTime(YOKLAMA_MS * 5);
@@ -230,7 +230,7 @@ describe('Toplu Restart sekmesi', () => {
       rerender(
         <SekmeKabi id="toplurestart" etkin="toplurestart">
           <TopluRestartTab />
-        </SekmeKabi>,
+        </SekmeKabi>
       );
       await waitFor(() => expect(m.topluRestartDurum).toHaveBeenCalledTimes(1));
       await screen.findByText(/Şu an: APP01\/crm — restart ediliyor \(restart #900\)/);
@@ -239,7 +239,7 @@ describe('Toplu Restart sekmesi', () => {
       rerender(
         <SekmeKabi id="toplurestart" etkin="hosts">
           <TopluRestartTab />
-        </SekmeKabi>,
+        </SekmeKabi>
       );
       await act(async () => {
         vi.advanceTimersByTime(YOKLAMA_MS * 5);
@@ -252,7 +252,7 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI')],
+      son: [isSatiri('BITTI_HATALI')]
     });
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
@@ -262,28 +262,28 @@ describe('Toplu Restart sekmesi', () => {
           restartJobId: 900,
           taramaJobId: 501,
           startState: 'STARTED',
-          neden: 'restart edildi, fark kapandı',
+          neden: 'restart edildi, fark kapandı'
         }),
         oge(2, 'APP02', 'pay', 'KAPANMADI', {
           restartJobId: 901,
           taramaJobId: 502,
           startState: 'STARTED',
           neden:
-            "restart edildi ama fark kapanmadı — tarama yanlış uyarı veriyor olabilir (server-group jvm ayarı domain.xml'de olabilir ya da host XML diskte değişmiş ama host controller yeniden yüklenmemiş olabilir)",
+            "restart edildi ama fark kapanmadı — tarama yanlış uyarı veriyor olabilir (server-group jvm ayarı domain.xml'de olabilir ya da host XML diskte değişmiş ama host controller yeniden yüklenmemiş olabilir)"
         }),
         oge(3, 'APP03', 'crm', 'FAIL', {
           restartJobId: 902,
           startState: 'NOT_STARTED',
-          neden: 'restart işi #902 bitti ama JVM STARTED olmadı',
+          neden: 'restart işi #902 bitti ama JVM STARTED olmadı'
         }),
         oge(4, 'APP04', 'crm', 'ATLANDI', {
-          neden: 'aynı uygulamanın kopyası APP03/crm restart’ta ayağa kalkmadı',
-        }),
-      ],
+          neden: 'aynı uygulamanın kopyası APP03/crm restart’ta ayağa kalkmadı'
+        })
+      ]
     });
     render(<TopluRestartTab />);
     await screen.findByText(
-      /tarama yanlış uyarı veriyor olabilir \(server-group jvm ayarı domain\.xml'de olabilir/,
+      /tarama yanlış uyarı veriyor olabilir \(server-group jvm ayarı domain\.xml'de olabilir/
     );
     expect(screen.getByText(/önizleme #100 · restart #901 · tarama #502/)).toBeTruthy();
     const ozet = screen.getByText(/^Özet: 1 kapandı, 1 kapanmadı, 1 başarısız, 1 atlandı/);
@@ -295,23 +295,23 @@ describe('Toplu Restart sekmesi', () => {
     const kok = path.resolve(__dirname, '..', '..', '..', '..');
     const sh = fs.readFileSync(
       path.join(kok, 'src', 'components', 'server_hub', 'ServerHubPage.tsx'),
-      'utf8',
+      'utf8'
     );
     expect(sh).toMatch(/\{ id: 'toplurestart', label: 'Toplu Restart' \}/);
     expect(sh).toMatch(/canSee\('tab:serverhub:toplurestart'\)/);
     expect(sh).toMatch(/\(t\.id !== 'toplurestart' \|\| topluRestartGorur\)/);
     expect(sh).toMatch(
-      /topluRestartGorur && acilan\.has\('toplurestart'\) && \(\s*<SekmeKabi id="toplurestart" etkin=\{tab\}>\s*<TopluRestartTab \/>/,
+      /topluRestartGorur && acilan\.has\('toplurestart'\) && \(\s*<SekmeKabi id="toplurestart" etkin=\{tab\}>\s*<TopluRestartTab \/>/
     );
     const seed = fs.readFileSync(path.join(kok, 'server', 'db', 'mssql-setup.cjs'), 'utf8');
     expect(seed).toMatch(
-      /element_key: 'tab:serverhub:toplurestart',\s*element_type: 'tab',\s*parent_key: 'ServerHub',[\s\S]{0,80}default_visible: 0/,
+      /element_key: 'tab:serverhub:toplurestart',\s*element_type: 'tab',\s*parent_key: 'ServerHub',[\s\S]{0,80}default_visible: 0/
     );
     const ay = fs.readFileSync(path.join(kok, 'server', 'server-hub', 'ayarlar.cjs'), 'utf8');
     expect(ay).toMatch(/toplu_restart: \{\s*ad: 'Toplu Restart',\s*varsayilan: 200,/);
     const tab = fs.readFileSync(
       path.join(kok, 'src', 'components', 'server_hub', 'TopluRestartTab.tsx'),
-      'utf8',
+      'utf8'
     );
     expect(tab).not.toMatch(/Vazge/);
   });
@@ -321,16 +321,16 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: isSatiri('PLAN_HAZIR', { planBitisAt: eski }),
-      son: [],
+      son: []
     });
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('PLAN_HAZIR', { planBitisAt: eski }),
-      ogeler: [oge(1, 'APP01', 'crm', 'PLAN_GECTI')],
+      ogeler: [oge(1, 'APP01', 'crm', 'PLAN_GECTI')]
     });
     const { unmount } = render(<TopluRestartTab />);
     const onay = (await screen.findByRole('button', {
-      name: 'Onayla ve restart et (1 JVM)',
+      name: 'Onayla ve restart et (1 JVM)'
     })) as HTMLButtonElement;
     expect(onay.disabled).toBe(true);
     expect(screen.getByText(/Süre doldu — onaylanamaz/)).toBeTruthy();
@@ -340,13 +340,13 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('PLANLANIYOR'),
-      ogeler: [oge(1, 'APP01', 'crm', 'PLANLANIYOR')],
+      ogeler: [oge(1, 'APP01', 'crm', 'PLANLANIYOR')]
     });
     const r2 = render(<TopluRestartTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'İptal' }));
     const pencere = await screen.findByRole('dialog');
     expect(pencere.textContent).toMatch(
-      /salt okunur önizleme taraması bitince iş durur; hiçbir JVM’e dokunulmaz/,
+      /salt okunur önizleme taraması bitince iş durur; hiçbir JVM’e dokunulmaz/
     );
     expect(pencere.textContent).not.toMatch(/süren restart/);
     r2.unmount();
@@ -355,7 +355,7 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('BITTI'),
-      ogeler: [oge(1, 'APP01', 'crm', 'DUSTU', { neden: 'fark kalmadı' })],
+      ogeler: [oge(1, 'APP01', 'crm', 'DUSTU', { neden: 'fark kalmadı' })]
     });
     render(<TopluRestartTab />);
     const ozet = await screen.findByText(/^Restart edilen JVM yok: 1 düştü/);
@@ -366,12 +366,12 @@ describe('Toplu Restart sekmesi', () => {
   it('TRT8 oluşturma 5xx / HTML ile dönerse kör yeniden deneme yok: iş yeniden okunur ve izlenir', async () => {
     const hata5 = Object.assign(
       new Error(
-        'Sunucu isteği işlerken hata verdi (HTTP 500); ağ geçidi asıl hata mesajını bir HTML sayfasıyla değiştirdi.',
+        'Sunucu isteği işlerken hata verdi (HTTP 500); ağ geçidi asıl hata mesajını bir HTML sayfasıyla değiştirdi.'
       ),
       {
         status: 500,
-        htmlGovde: true,
-      },
+        htmlGovde: true
+      }
     );
     m.topluRestartOlustur.mockRejectedValue(hata5);
     // ilk okuma (sekme açılışı) iş yok; hatadan sonraki okuma iş #9'u (PLANLANIYOR) bulur
@@ -381,7 +381,7 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('PLANLANIYOR'),
-      ogeler: [oge(1, 'APP01', 'crm', 'SECIM', { planJobId: null })],
+      ogeler: [oge(1, 'APP01', 'crm', 'SECIM', { planJobId: null })]
     });
     const { unmount } = render(<TopluRestartTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'Önizle ve restart et (3 JVM)' }));
@@ -389,7 +389,7 @@ describe('Toplu Restart sekmesi', () => {
     expect(m.topluRestartListe).toHaveBeenCalledTimes(2);
     const mesaj = String(toastM.error.mock.calls.at(-1)?.[0]);
     expect(mesaj).toMatch(
-      /işi #9 kayıtlı \(PLANLANIYOR\) — aşağıda izleniyor; yeniden göndermeyin/,
+      /işi #9 kayıtlı \(PLANLANIYOR\) — aşağıda izleniyor; yeniden göndermeyin/
     );
     expect(mesaj).not.toMatch(/<html|<!doctype/i);
     await screen.findByText('seçim doğrulanıyor (taze tarama)');
@@ -400,12 +400,12 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI', { createdAt: '2020-01-01T00:00:00Z' })],
+      son: [isSatiri('BITTI', { createdAt: '2020-01-01T00:00:00Z' })]
     });
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('BITTI', { createdAt: '2020-01-01T00:00:00Z' }),
-      ogeler: [],
+      ogeler: []
     });
     const r2 = render(<TopluRestartTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'Önizle ve restart et (3 JVM)' }));
@@ -421,13 +421,13 @@ describe('Toplu Restart sekmesi', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Önizle ve restart et (3 JVM)' }));
     await waitFor(() => expect(toastM.error).toHaveBeenCalledTimes(1));
     expect(String(toastM.error.mock.calls[0][0])).toMatch(
-      /açılıp açılmadığı okunamadı — yeniden göndermeden önce/,
+      /açılıp açılmadığı okunamadı — yeniden göndermeden önce/
     );
   });
 
   it('TRT8b istekten önce bilinen son iş (az önceki başarısız deneme, PLAN_HATA) "kayıtlı" sayılmaz', async () => {
     m.topluRestartOlustur.mockRejectedValue(
-      Object.assign(new Error('Sunucu isteği işlerken hata verdi (HTTP 500).'), { status: 500 }),
+      Object.assign(new Error('Sunucu isteği işlerken hata verdi (HTTP 500).'), { status: 500 })
     );
     const onceki = isSatiri('PLAN_HATA', { createdAt: new Date().toISOString() });
     m.topluRestartListe.mockResolvedValue({ ok: true, aktif: null, son: [onceki] });
@@ -442,7 +442,7 @@ describe('Toplu Restart sekmesi', () => {
 
   it('TRT9 kesin ret (4xx, örn. nginxRed 409) durumu yeniden okumaz; sunucunun mesajı gösterilir', async () => {
     m.topluRestartOlustur.mockRejectedValue(
-      Object.assign(new Error('Bu kaynağa erişiminiz kapalı.'), { status: 403, nginxRed: true }),
+      Object.assign(new Error('Bu kaynağa erişiminiz kapalı.'), { status: 403, nginxRed: true })
     );
     render(<TopluRestartTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'Önizle ve restart et (3 JVM)' }));
@@ -458,12 +458,12 @@ describe('Toplu Restart sekmesi', () => {
       m.topluRestartListe.mockResolvedValue({
         ok: true,
         aktif: isSatiri('PLAN_HAZIR', { planBitisAt: taze }),
-        son: [],
+        son: []
       });
       m.topluRestartDurum.mockResolvedValue({
         ok: true,
         is: isSatiri('PLAN_HAZIR', { planBitisAt: taze }),
-        ogeler: [oge(1, 'APP01', 'crm', 'PLAN_GECTI')],
+        ogeler: [oge(1, 'APP01', 'crm', 'PLAN_GECTI')]
       });
       render(<TopluRestartTab />);
       await waitFor(() => expect(m.topluRestartDurum).toHaveBeenCalledTimes(1));
@@ -485,7 +485,7 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI')],
+      son: [isSatiri('BITTI_HATALI')]
     });
     m.topluRestartDurum.mockResolvedValue({
       ok: true,
@@ -494,12 +494,12 @@ describe('Toplu Restart sekmesi', () => {
         oge(1, 'APP01', 'crm', 'KAPANDI', { neden: 'restart edildi, fark kapandı' }),
         oge(2, 'APP02', 'pay', 'FAIL', {
           neden:
-            "restart isteği belirsiz hatayla döndü (AWX'te sürüyor olabilir): socket hang up — AWX'ten kontrol edin",
+            "restart isteği belirsiz hatayla döndü (AWX'te sürüyor olabilir): socket hang up — AWX'ten kontrol edin"
         }),
         oge(3, 'APP03', 'crm', 'IPTAL', { neden: 'iptal edildi (çalıştırılmadı)' }),
         oge(4, 'APP04', 'crm', 'DUSTU', { neden: 'önizlemede düştü: fark kalmadı' }),
-        oge(5, 'APP05', 'crm', 'ATLANDI', { neden: "atlandı: prod — OpsX'ten tek tek" }),
-      ],
+        oge(5, 'APP05', 'crm', 'ATLANDI', { neden: "atlandı: prod — OpsX'ten tek tek" })
+      ]
     });
     render(<TopluRestartTab />);
     await screen.findByRole('group', { name: 'Başarısız öğe kategorileri' });
@@ -513,7 +513,7 @@ describe('Toplu Restart sekmesi', () => {
     expect(satirlar.length).toBe(1);
     expect(satirlar[0].textContent).toMatch(/APP03/);
     expect(screen.getByTestId('kategori-ne-yapilir').textContent).toMatch(
-      /Ne yapılır: İş iptal edildi/,
+      /Ne yapılır: İş iptal edildi/
     );
     // ayni cipe ikinci tik secimi kaldirir
     fireEvent.click(iptal);
@@ -523,33 +523,31 @@ describe('Toplu Restart sekmesi', () => {
   it('TRT11 kategori seçimi işe bağlı: Listeyi yenile başka işi getirince seçim düşer', async () => {
     const ogeleri = () => [
       oge(1, 'APP01', 'crm', 'KAPANDI', { neden: 'restart edildi, fark kapandı' }),
-      oge(3, 'APP03', 'crm', 'IPTAL', { neden: 'iptal edildi (çalıştırılmadı)' }),
+      oge(3, 'APP03', 'crm', 'IPTAL', { neden: 'iptal edildi (çalıştırılmadı)' })
     ];
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI')],
+      son: [isSatiri('BITTI_HATALI')]
     });
     m.topluRestartDurum.mockImplementation(async (id: number) => ({
       ok: true,
       is: isSatiri('BITTI_HATALI', { id }),
-      ogeler: ogeleri(),
+      ogeler: ogeleri()
     }));
     render(<TopluRestartTab />);
     fireEvent.click(
-      await screen.findByRole('button', { name: 'İptal / durduruldu / yarım kaldı 1' }),
+      await screen.findByRole('button', { name: 'İptal / durduruldu / yarım kaldı 1' })
     );
     expect(screen.getByLabelText('Toplu restart #9').querySelectorAll('tbody tr').length).toBe(1);
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI', { id: 10 })],
+      son: [isSatiri('BITTI_HATALI', { id: 10 })]
     });
     fireEvent.click(screen.getByRole('button', { name: 'Listeyi yenile' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Toplu restart #10').querySelectorAll('tbody tr').length).toBe(
-        2,
-      ),
+      expect(screen.getByLabelText('Toplu restart #10').querySelectorAll('tbody tr').length).toBe(2)
     );
     expect(screen.getByRole('button', { name: 'Tümü' }).getAttribute('aria-pressed')).toBe('true');
   });

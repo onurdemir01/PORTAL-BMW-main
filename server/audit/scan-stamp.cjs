@@ -20,13 +20,17 @@ const _colCache = new Map(); // tablo -> boolean (sutun var mi); surec omru boyu
  * @returns {Promise<string|null>} ISO damga ya da null
  */
 async function scanStamp(query, table, where = '') {
-  if (!/^[A-Za-z0-9_.]+$/.test(table)) return null; // savunma: yalniz sabit tablo adlari
+  if (!/^[A-Za-z0-9_.]+$/.test(table)) {
+    return null;
+  } // savunma: yalniz sabit tablo adlari
   try {
     if (!_colCache.has(table)) {
       const c = await query(`SELECT COL_LENGTH('${table}', 'scanned_at') AS c`);
       _colCache.set(table, !!c.recordset?.[0]?.c);
     }
-    if (!_colCache.get(table)) return null;
+    if (!_colCache.get(table)) {
+      return null;
+    }
     // Son taramanin ani: en yeni scan_date icindeki en yeni scanned_at.
     const sql = `SELECT MAX(scanned_at) AS t FROM ${table}
                   WHERE scan_date = (SELECT MAX(scan_date) FROM ${table})${where ? ' AND ' + where : ''}`;

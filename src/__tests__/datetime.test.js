@@ -31,7 +31,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 // Gercek kaynagi derleyip CALISTIRIR — kopyasini degil.
 function load(rel, extraShim = (x) => x) {
   const out = ts.transpileModule(read(rel), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', extraShim(out))(m, m.exports, require);
@@ -53,7 +53,7 @@ test('D8: bos ve gecersiz degerler TEK bir isaretle', () => {
     assert.equal(
       DT.fmtDateTime(v),
       DT.EMPTY_MARK,
-      `bos/gecersiz deger isareti tutarsiz: ${String(v)}`,
+      `bos/gecersiz deger isareti tutarsiz: ${String(v)}`
     );
     assert.equal(DT.fmtDate(v), DT.EMPTY_MARK);
   }
@@ -91,16 +91,19 @@ test('D8: kopya bicimlendiriciler KALMADI', () => {
     'admin/tabs/SmartTicketsTab.tsx',
     'admin/tabs/OcoSchedulesPanel.tsx',
     'admin/tabs/DbBackupTab.tsx',
-    'self_service/RequestsSidePanel.tsx',
+    'self_service/RequestsSidePanel.tsx'
   ];
   const offenders = [];
   for (const f of copies) {
     const src = read(`components/${f}`);
-    if (/^function (formatDate|fmt)\s*\(/m.test(src)) offenders.push(f);
+    if (/^function (formatDate|fmt)\s*\(/m.test(src)) {
+      offenders.push(f);
+    }
     // TIRNAK BAGIMSIZ: prettier tek/cift tirnagi degistiriyor ve bu depoda iki
     // stil de var; kural "ortak modul kullaniliyor mu", tirnagin turu degil.
-    if (!/from ["']@\/utils\/datetime["']/.test(src))
+    if (!/from ["']@\/utils\/datetime["']/.test(src)) {
       offenders.push(`${f} (ortak modulu kullanmiyor)`);
+    }
   }
   assert.deepEqual(offenders, [], `kopya bicimlendirici:\n${offenders.join('\n')}`);
 });
@@ -114,14 +117,17 @@ test('D8: sabitlenen saat dilimi TEK yerde', () => {
   assert.equal(
     (src.match(/Europe\/Istanbul/g) || []).length,
     1,
-    'saat dilimi birden fazla yerde yazili — degistirmek icin tek satir olmali',
+    'saat dilimi birden fazla yerde yazili — degistirmek icin tek satir olmali'
   );
   // Baska hicbir dosyada elle yazilmamis olmali.
   function walk(dir, out = []) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p, out);
-      else if (/\.tsx?$/.test(e.name)) out.push(p);
+      if (e.isDirectory()) {
+        walk(p, out);
+      } else if (/\.tsx?$/.test(e.name)) {
+        out.push(p);
+      }
     }
     return out;
   }
@@ -133,8 +139,8 @@ test('D8: sabitlenen saat dilimi TEK yerde', () => {
           .readFileSync(f, 'utf8')
           .split('\n')
           .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
-          .join('\n'),
-      ),
+          .join('\n')
+      )
     )
     .map((f) => path.relative(ROOT, f));
   assert.deepEqual(leaks, [], `saat dilimi elle yazilmis: ${leaks.join(', ')}`);
@@ -146,7 +152,7 @@ test('D5: baslik menuyle AYNI kaynaktan turetilir (liste kopyalanmaz)', () => {
   assert.match(
     src,
     esnek(/from "@\/config\/elements"/),
-    'ayri bir yol->baslik eslemesi tutulursa yeni sayfa eklendiginde guncellemek unutulur',
+    'ayri bir yol->baslik eslemesi tutulursa yeni sayfa eklendiginde guncellemek unutulur'
   );
 });
 
@@ -158,10 +164,10 @@ test('D5: yol -> baslik esleme davranisi', () => {
         `({ PAGES: [
         { id: 'Dashboard', label: 'Dashboard', route: '/dashboard' },
         { id: 'Admin', label: 'Yönetim', route: '/admin' },
-      ] })`,
+      ] })`
       )
       .replace('require("react")', '({ useEffect: () => {} })')
-      .replace('require("react-router-dom")', '({ useLocation: () => ({ pathname: "/" }) })'),
+      .replace('require("react-router-dom")', '({ useLocation: () => ({ pathname: "/" }) })')
   ).titleForPath;
 
   assert.equal(title('/dashboard'), 'Dashboard · BMW Portal');
@@ -187,7 +193,7 @@ test('D3: BUTON ICI spinner’lara DOKUNULMADI (orada dogru olan spinner)', () =
   // bolduğunde bekci kirilmisti. Olculen sey: Yenile butonunda DONEN bir ikon var.
   assert.match(
     denetim.replace(/\s+/g, ' '),
-    /ArrowPathIcon className=\{`w-3\.5 h-3\.5 \$\{loading \? ["']animate-spin["'] : ["']["']\}`\} \/> ?Yenile/,
+    /ArrowPathIcon className=\{`w-3\.5 h-3\.5 \$\{loading \? ["']animate-spin["'] : ["']["']\}`\} \/> ?Yenile/
   );
 });
 

@@ -32,7 +32,7 @@ function yukle() {
     id: ldaptsYol,
     filename: ldaptsYol,
     loaded: true,
-    exports: { Client: SahteClient },
+    exports: { Client: SahteClient }
   };
   delete require.cache[LDAP_YOL];
   return require(LDAP_YOL);
@@ -41,7 +41,7 @@ function yukle() {
 const KISI = {
   sAMAccountName: 'OnurDemir',
   displayName: 'Deneme Kisi',
-  mail: 'denemekisi@ornekbanka.invalid',
+  mail: 'denemekisi@ornekbanka.invalid'
 };
 
 beforeEach(() => {
@@ -73,7 +73,9 @@ test('LH2 ANR bos donerse genis (ICEREN) aramaya dusulur', async () => {
 
 test('LH3 ANR hata verirse genis arama; ikisi de duserse hata yukari cikar', async () => {
   yanit = (f) => {
-    if (f.includes('anr=')) throw new Error('unsupported');
+    if (f.includes('anr=')) {
+      throw new Error('unsupported');
+    }
     return [KISI];
   };
   let m = yukle();
@@ -109,6 +111,6 @@ test('LH5 sorgu kacisa sokulur', async () => {
   await searchLdapUsers('a*)(x');
   assert.ok(
     filtreler.every((f) => !f.includes('a*)(x')),
-    filtreler.join(' | '),
+    filtreler.join(' | ')
   );
 });

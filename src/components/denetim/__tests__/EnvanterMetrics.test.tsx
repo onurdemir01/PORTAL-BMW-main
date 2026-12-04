@@ -19,7 +19,7 @@ const mockSummary = vi.hoisted(() => vi.fn());
 const mockPivot = vi.hoisted(() => vi.fn());
 
 vi.mock('@/api/denetimApi', () => ({
-  denetimApi: { envanterSummary: mockSummary, envanterPivot: mockPivot },
+  denetimApi: { envanterSummary: mockSummary, envanterPivot: mockPivot }
 }));
 
 const SEP = String.fromCharCode(1); // sunucu tarafiyla AYNI hucre ayirici
@@ -33,13 +33,13 @@ function summary(): EnvanterSummary {
     totals: { rows: 10, hosts: 10, apps: 3, numerics: [] },
     dims: [
       { key: 'domain', label: 'Alan' },
-      { key: 'env', label: 'Ortam' },
+      { key: 'env', label: 'Ortam' }
     ],
     products: [],
     distributions: {
       domain: [{ value: 'a', count: 5, hosts: 5 }],
-      env: [{ value: 'prod', count: 5, hosts: 5 }],
-    },
+      env: [{ value: 'prod', count: 5, hosts: 5 }]
+    }
   } as EnvanterSummary;
 }
 
@@ -51,7 +51,7 @@ function pivot(): EnvanterPivot {
     x: { key: 'domain', label: 'Alan', values: [{ value: 'a', count: 5 }] },
     y: { key: 'env', label: 'Ortam', values: [{ value: 'prod', count: 5 }] },
     cells: { ['a' + SEP + 'prod']: 5 },
-    total: 5,
+    total: 5
   };
 }
 
@@ -80,12 +80,12 @@ describe('EnvanterMetrics', () => {
       source: 'was',
       dims: [
         { key: 'os', label: 'IS' },
-        { key: 'tier', label: 'Katman' },
+        { key: 'tier', label: 'Katman' }
       ],
       distributions: {
         os: [{ value: 'rhel', count: 3, hosts: 3 }],
-        tier: [{ value: 'web', count: 3, hosts: 3 }],
-      },
+        tier: [{ value: 'web', count: 3, hosts: 3 }]
+      }
     }) as EnvanterSummary;
 
   it('EM1 kaynak degisiminde SONSUZ RENDER uretmez (render-sirasi ayarlama yakinsar)', async () => {
@@ -125,7 +125,7 @@ describe('EnvanterMetrics', () => {
       () =>
         new Promise<EnvanterPivot>((res) => {
           cozumle = res;
-        }),
+        })
     );
 
     await act(async () => {
@@ -147,11 +147,11 @@ describe('EnvanterMetrics', () => {
         label: 'Ortam',
         values: [
           { value: 'prod', count: 5 },
-          { value: 'test', count: 1 },
-        ],
+          { value: 'test', count: 1 }
+        ]
       },
       cells: { ['a' + SEP + 'prod']: 5, ['a' + SEP + 'test']: 1 },
-      total: 6,
+      total: 6
     });
     await act(async () => {
       render(<EnvanterMetrics />);

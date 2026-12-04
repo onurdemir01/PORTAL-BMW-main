@@ -28,7 +28,9 @@ function expiryFrom(sess) {
   const e = sess?.cookie?.expires;
   if (e) {
     const d = new Date(e);
-    if (!Number.isNaN(d.getTime())) return d;
+    if (!Number.isNaN(d.getTime())) {
+      return d;
+    }
   }
   return new Date(Date.now() + DEFAULT_TTL_MS);
 }
@@ -46,7 +48,7 @@ function satirAlanlari(sess) {
   return {
     username: u ? String(u).toLowerCase() : null,
     createdAt: Number.isFinite(m.createdAt) ? new Date(m.createdAt) : null,
-    lastSeenAt: Number.isFinite(m.lastSeenAt) ? new Date(m.lastSeenAt) : null,
+    lastSeenAt: Number.isFinite(m.lastSeenAt) ? new Date(m.lastSeenAt) : null
   };
 }
 
@@ -57,7 +59,9 @@ function createMssqlSessionStore(session) {
     get(sid, cb) {
       db.query(`SELECT sess FROM portal_sessions WHERE sid = $1 AND expires > GETUTCDATE()`, [sid])
         .then(({ rows }) => {
-          if (!rows.length) return cb(null, null);
+          if (!rows.length) {
+            return cb(null, null);
+          }
           let parsed = null;
           try {
             parsed = JSON.parse(rows[0].sess);
@@ -86,13 +90,15 @@ function createMssqlSessionStore(session) {
         db
           .query(
             `UPDATE portal_sessions SET sess = $1, expires = $2, username = $3, created_at = $4, last_seen_at = $5 WHERE sid = $6`,
-            [json, expires, f.username, f.createdAt, f.lastSeenAt, sid],
+            [json, expires, f.username, f.createdAt, f.lastSeenAt, sid]
           )
           .then(({ rowCount }) => {
-            if (rowCount > 0) return null;
+            if (rowCount > 0) {
+              return null;
+            }
             return db.query(
               `INSERT INTO portal_sessions (sid, sess, expires, username, created_at, last_seen_at) VALUES ($1, $2, $3, $4, $5, $6)`,
-              [sid, json, expires, f.username, f.createdAt, f.lastSeenAt],
+              [sid, json, expires, f.username, f.createdAt, f.lastSeenAt]
             );
           });
       const dar = () =>
@@ -100,22 +106,26 @@ function createMssqlSessionStore(session) {
           .query(`UPDATE portal_sessions SET sess = $1, expires = $2 WHERE sid = $3`, [
             json,
             expires,
-            sid,
+            sid
           ])
           .then(({ rowCount }) => {
-            if (rowCount > 0) return null;
+            if (rowCount > 0) {
+              return null;
+            }
             return db.query(
               `INSERT INTO portal_sessions (sid, sess, expires) VALUES ($1, $2, $3)`,
-              [sid, json, expires],
+              [sid, json, expires]
             );
           });
       (kolonlarVar ? genis() : dar())
         .catch((err) => {
-          if (!kolonlarVar || !kolonHatasi(err)) throw err;
+          if (!kolonlarVar || !kolonHatasi(err)) {
+            throw err;
+          }
           kolonlarVar = false;
           console.warn(
             '[SessionStore] portal_sessions yeni sutunlari yok — eski sema ile devam:',
-            err.message,
+            err.message
           );
           return dar();
         })
@@ -139,10 +149,12 @@ function createMssqlSessionStore(session) {
     // `username` sutunu; sutun yoksa bos liste (eski sema — liste ozelligi calismaz ama
     // giris etkilenmez).
     listByUser(username, cb) {
-      if (!kolonlarVar) return cb(null, []);
+      if (!kolonlarVar) {
+        return cb(null, []);
+      }
       db.query(
         `SELECT sid, sess FROM portal_sessions WHERE username = $1 AND expires > GETUTCDATE()`,
-        [String(username || '').toLowerCase()],
+        [String(username || '').toLowerCase()]
       )
         .then(({ rows }) => {
           const out = [];
@@ -168,7 +180,9 @@ function createMssqlSessionStore(session) {
     // satir omru yalnizca kunye degisince degisir — o da `set` ile yazilir. Bu yuzden
     // burada DB'ye gidilmez (eskiden her istek bir UPDATE'ti).
     touch(sid, sess, cb) {
-      if (Number.isFinite(sess?.meta?.createdAt)) return cb?.(null);
+      if (Number.isFinite(sess?.meta?.createdAt)) {
+        return cb?.(null);
+      }
       db.query(`UPDATE portal_sessions SET expires = $1 WHERE sid = $2`, [expiryFrom(sess), sid])
         .then(() => cb?.(null))
         .catch((err) => {
@@ -185,9 +199,11 @@ function createMssqlSessionStore(session) {
     () => {
       db.query(`DELETE FROM portal_sessions WHERE expires < GETUTCDATE()`).catch(() => {});
     },
-    30 * 60 * 1000,
+    30 * 60 * 1000
   );
-  if (iv.unref) iv.unref();
+  if (iv.unref) {
+    iv.unref();
+  }
 
   return store;
 }
@@ -198,24 +214,28 @@ function createMssqlSessionStore(session) {
 // BASKA kullanicilarin oturumlarini da silerdi. LIKE yalnizca sutunu henuz bos olan
 // (bu surumden once yazilmis) satirlar icin kalir.
 async function revokeSessionsForUser(username) {
-  if (!username) return 0;
+  if (!username) {
+    return 0;
+  }
   const u = String(username).toLowerCase();
   const needle = `%${JSON.stringify(u).slice(0, -1).replace(/^"/, '"username":"')}"%`;
   if (kolonlarVar) {
     try {
       const { rowCount } = await db.query(
         `DELETE FROM portal_sessions WHERE username = $1 OR (username IS NULL AND LOWER(sess) LIKE $2)`,
-        [u, needle],
+        [u, needle]
       );
       return rowCount || 0;
     } catch (err) {
-      if (!kolonHatasi(err)) return 0; // tablo yoksa (MemoryStore kurulumu) sessizce yoksay
+      if (!kolonHatasi(err)) {
+        return 0;
+      } // tablo yoksa (MemoryStore kurulumu) sessizce yoksay
       kolonlarVar = false;
     }
   }
   try {
     const { rowCount } = await db.query(`DELETE FROM portal_sessions WHERE LOWER(sess) LIKE $1`, [
-      needle,
+      needle
     ]);
     return rowCount || 0;
   } catch {
@@ -226,13 +246,15 @@ async function revokeSessionsForUser(username) {
 // Rol YUKSELTMESINI kullanicinin acik oturumlarina yazar (oturum dusurulmez). Yarisa
 // karsi ikinci katman bellekteki kayittir (session-policy rolYukseltmesiKaydet).
 async function rewriteRoleForUser(username, role) {
-  if (!username || !kolonlarVar) return 0;
+  if (!username || !kolonlarVar) {
+    return 0;
+  }
   const u = String(username).toLowerCase();
   let rows;
   try {
     ({ rows } = await db.query(
       `SELECT sid, sess FROM portal_sessions WHERE username = $1 AND expires > GETUTCDATE()`,
-      [u],
+      [u]
     ));
   } catch {
     return 0;
@@ -245,12 +267,14 @@ async function rewriteRoleForUser(username, role) {
     } catch {
       continue;
     }
-    if (!sess?.user || sess.user.role === role) continue;
+    if (!sess?.user || sess.user.role === role) {
+      continue;
+    }
     sess.user.role = role;
     try {
       await db.query(`UPDATE portal_sessions SET sess = $1 WHERE sid = $2`, [
         JSON.stringify(sess),
-        r.sid,
+        r.sid
       ]);
       n++;
     } catch {
@@ -269,5 +293,5 @@ module.exports = {
   revokeSessionsForUser,
   rewriteRoleForUser,
   expiryFrom,
-  _kolonDurumuSifirla,
+  _kolonDurumuSifirla
 };

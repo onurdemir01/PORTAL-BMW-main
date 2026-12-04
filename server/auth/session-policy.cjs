@@ -21,13 +21,15 @@ const AYARLAR = {
   idleMinutes: ['SESSION_IDLE_MINUTES', 5, 720, 60],
   absoluteHours: ['SESSION_ABSOLUTE_HOURS', 1, 72, 12],
   rememberDays: ['SESSION_REMEMBER_DAYS', 0, 30, 7],
-  warnSeconds: ['SESSION_WARN_SECONDS', 30, 900, 120],
+  warnSeconds: ['SESSION_WARN_SECONDS', 30, 900, 120]
 };
 
 const _uyarildi = new Set();
 function oku([anahtar, alt, ust, vars]) {
   const ham = process.env[anahtar];
-  if (ham === undefined || String(ham).trim() === '') return vars;
+  if (ham === undefined || String(ham).trim() === '') {
+    return vars;
+  }
   const n = Number(ham);
   if (!Number.isFinite(n) || n < alt || n > ust) {
     // Bozuk/sinir disi deger: varsayilana dusulur ve BIR KEZ soylenir (her istekte log basmaz).
@@ -35,7 +37,7 @@ function oku([anahtar, alt, ust, vars]) {
     if (!_uyarildi.has(k)) {
       _uyarildi.add(k);
       console.warn(
-        `[Oturum] ${anahtar}="${ham}" gecersiz (${alt}-${ust}); varsayilan ${vars} kullaniliyor.`,
+        `[Oturum] ${anahtar}="${ham}" gecersiz (${alt}-${ust}); varsayilan ${vars} kullaniliyor.`
       );
     }
     return vars;
@@ -52,7 +54,7 @@ function policy() {
     absoluteMs: absoluteHours * 60 * 60 * 1000,
     rememberMs: rememberDays * 24 * 60 * 60 * 1000,
     rememberEnabled: rememberDays > 0,
-    warnSeconds: oku(AYARLAR.warnSeconds),
+    warnSeconds: oku(AYARLAR.warnSeconds)
   };
 }
 
@@ -81,18 +83,23 @@ const ARKA_PLAN_YOLLARI = new Set([
   '/api/visibility/version', // gorunurluk surum yoklamasi (45 sn, her sayfada)
   '/api/ansible/awx/recent-jobs', // Dashboard kuyruk paneli (15 sn)
   '/api/ansible/ss/smart-tickets/mine', // "Taleplerim" paneli — HER sayfada, 30-120 sn
-  '/api/auth/session', // istemci oturum saati (kendi suresini uzatmamali)
+  '/api/auth/session' // istemci oturum saati (kendi suresini uzatmamali)
 ]);
 
 function etkinlikMi(req) {
   const isaret = String(req.headers['x-portal-activity'] || '').toLowerCase();
-  if (isaret === 'background') return false;
-  if (isaret === 'user') return true;
+  if (isaret === 'background') {
+    return false;
+  }
+  if (isaret === 'user') {
+    return true;
+  }
   if (
     req.method === 'GET' &&
     ARKA_PLAN_YOLLARI.has(String(req.path || req.originalUrl || '').split('?')[0])
-  )
+  ) {
     return false;
+  }
   return true;
 }
 
@@ -129,7 +136,7 @@ function yeniMeta(req, { remember = false } = {}, now = saat()) {
     lastSeenAt: now,
     remember: !!remember,
     ip: String(req.ip || '').slice(0, 64),
-    ua: String(req.headers?.['user-agent'] || '').slice(0, 200),
+    ua: String(req.headers?.['user-agent'] || '').slice(0, 200)
   };
 }
 
@@ -137,7 +144,9 @@ function yeniMeta(req, { remember = false } = {}, now = saat()) {
 // Mutlak sure girisin kendisinden sayilir (`loginAt`) — eski cerez zaten 8 sa ile
 // sinirliydi, yani 12 sa'lik sinir kimseyi erken atmaz.
 function eksikMetaTamamla(sess, now = saat()) {
-  if (Number.isFinite(sess.meta?.createdAt) && Number.isFinite(sess.meta.lastSeenAt)) return false;
+  if (Number.isFinite(sess.meta?.createdAt) && Number.isFinite(sess.meta.lastSeenAt)) {
+    return false;
+  }
   const giris = Date.parse(sess.user?.loginAt);
   const createdAt = Number.isFinite(giris) && giris <= now ? giris : now;
   sess.meta = { id: kisaKimlik(), createdAt, lastSeenAt: now, remember: false, ip: '', ua: '' };
@@ -149,7 +158,9 @@ function eksikMetaTamamla(sess, now = saat()) {
 // tarayicinin ne zaman unutacagini belirler. `rolling: true` ile her yanitta yeniden
 // gonderilir — eski 8 sa'lik kalici cerezler ilk yanitta bu modele gecer.
 function cerezAyarla(sess, p = policy(), now = saat()) {
-  if (!sess?.cookie || !sess.meta) return;
+  if (!sess?.cookie || !sess.meta) {
+    return;
+  }
   if (sess.meta.remember && p.rememberEnabled) {
     // `maxAge` degil `expires`: express-session maxAge'i kendi saatiyle tarihe cevirir;
     // sinir mutlak bir AN oldugu icin dogrudan o an yazilir.
@@ -168,11 +179,15 @@ const ROL_KAYIT_UST = 1000;
 const ROL_KAYIT_OMRU_MS = 72 * 60 * 60 * 1000;
 function rolYukseltmesiKaydet(username, role, now = saat()) {
   const k = String(username || '').toLowerCase();
-  if (!k) return;
+  if (!k) {
+    return;
+  }
   rolYukseltmeleri.delete(k);
   rolYukseltmeleri.set(k, { role, at: now });
   for (const [ad, v] of rolYukseltmeleri) {
-    if (rolYukseltmeleri.size <= ROL_KAYIT_UST && now - v.at < ROL_KAYIT_OMRU_MS) break;
+    if (rolYukseltmeleri.size <= ROL_KAYIT_UST && now - v.at < ROL_KAYIT_OMRU_MS) {
+      break;
+    }
     rolYukseltmeleri.delete(ad);
   }
 }
@@ -182,8 +197,12 @@ function rolKaydiniSil(username) {
 function rolYukseltmesiUygula(sess, now = saat()) {
   const k = String(sess.user.username || '').toLowerCase();
   const kayit = rolYukseltmeleri.get(k);
-  if (!kayit || now - kayit.at >= ROL_KAYIT_OMRU_MS) return false;
-  if (sess.meta.createdAt >= kayit.at || sess.user.role === kayit.role) return false;
+  if (!kayit || now - kayit.at >= ROL_KAYIT_OMRU_MS) {
+    return false;
+  }
+  if (sess.meta.createdAt >= kayit.at || sess.user.role === kayit.role) {
+    return false;
+  }
   sess.user.role = kayit.role;
   return true;
 }
@@ -199,14 +218,16 @@ function oturumuBitir(req, res, sebep, next) {
     const m = req.session.meta || {};
     require('../audit/index.cjs').auditPortal(req, 'session_expired', {
       username: req.session.user?.username,
-      detail: `reason=${sebep} id=${m.id || '-'} ageMin=${Math.round((saat() - (m.createdAt || saat())) / 60000)}`,
+      detail: `reason=${sebep} id=${m.id || '-'} ageMin=${Math.round((saat() - (m.createdAt || saat())) / 60000)}`
     });
   } catch {
     /* denetim yoksa yoksay */
   }
   req.oturumBitti = sebep;
   req.session.regenerate((err) => {
-    if (err) console.warn('[Oturum] suresi dolan oturum silinemedi:', err.message);
+    if (err) {
+      console.warn('[Oturum] suresi dolan oturum silinemedi:', err.message);
+    }
     next();
   });
 }
@@ -220,13 +241,19 @@ function basliklariYaz(res, meta, p) {
 function oturumYaptirimi() {
   return function oturumYaptirimiMw(req, res, next) {
     const sess = req.session;
-    if (!sess?.user) return next();
+    if (!sess?.user) {
+      return next();
+    }
     const now = saat();
     const p = policy();
     eksikMetaTamamla(sess, now);
     const { idleExpiresAt, absoluteExpiresAt } = bitisler(sess.meta, p);
-    if (now >= absoluteExpiresAt) return oturumuBitir(req, res, 'absolute', next);
-    if (now >= idleExpiresAt) return oturumuBitir(req, res, 'idle', next);
+    if (now >= absoluteExpiresAt) {
+      return oturumuBitir(req, res, 'absolute', next);
+    }
+    if (now >= idleExpiresAt) {
+      return oturumuBitir(req, res, 'idle', next);
+    }
 
     rolYukseltmesiUygula(sess, now);
     if (etkinlikMi(req) && now - sess.meta.lastSeenAt >= YAZMA_ARALIGI_MS) {
@@ -247,7 +274,7 @@ function oturumOzeti(sess, p = policy(), now = saat()) {
     idleExpiresAt,
     absoluteExpiresAt,
     warnSeconds: p.warnSeconds,
-    remember: !!(sess.meta.remember && p.rememberEnabled),
+    remember: !!(sess.meta.remember && p.rememberEnabled)
   };
 }
 
@@ -281,5 +308,5 @@ module.exports = {
   BASLIK_MUTLAK,
   simdi,
   _saatAyarla,
-  _rolYukseltmeleri: rolYukseltmeleri,
+  _rolYukseltmeleri: rolYukseltmeleri
 };

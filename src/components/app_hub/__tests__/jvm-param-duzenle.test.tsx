@@ -19,8 +19,9 @@ import {
   JVMOPT_YASAK_RE,
   parametreHatasi,
   duzenlemeBaslangici,
-  eslesenler,
+  eslesenler
 } from '@/components/app_hub/jvmParam';
+import { sahteSir } from '@/test/sahteSir';
 
 const ac = (onDegisti = vi.fn()) => {
   render(
@@ -31,7 +32,7 @@ const ac = (onDegisti = vi.fn()) => {
       uygulama="MUSTERI"
       mevcut="-Xmx1g -Dapp.env=*** -Dfile.encoding=UTF-8 -XX:+UseG1GC"
       onDegisti={onDegisti}
-    />,
+    />
   );
   fireEvent.click(screen.getByRole('button', { name: /Parametre değiştir \/ ekle/ }));
   return onDegisti;
@@ -46,11 +47,11 @@ describe('JVM parametresi', () => {
   it('JD1 istemci ve sunucu izin listesi aynı', () => {
     const sunucu = readFileSync(
       join(__dirname, '..', '..', '..', '..', 'server', 'app-hub', 'jvm-param.cjs'),
-      'utf8',
+      'utf8'
     );
     expect(sunucu).toContain(JVMOPT_RE.source);
     expect(sunucu).toContain(JVMOPT_YASAK_RE.source);
-    expect(parametreHatasi('-Ddb.password=x')).toMatch(/Parola/);
+    expect(parametreHatasi(`-Ddb.password=${sahteSir()}`)).toMatch(/Parola/);
     expect(parametreHatasi('-Dx=a b')).toMatch(/Tek parametre/);
     expect(parametreHatasi('-Dx=***')).toMatch(/Maskeli/);
     expect(parametreHatasi('-XX:OnOutOfMemoryError=x')).toMatch(/değiştirilemez/);
@@ -77,7 +78,7 @@ describe('JVM parametresi', () => {
       status: 'successful',
       finished: true,
       sonuc: 'PLAN',
-      mesaj: 'MUSTERI (jvm=MUSTERI) max-heap-size 1g -> 2g',
+      mesaj: 'MUSTERI (jvm=MUSTERI) max-heap-size 1g -> 2g'
     });
     const onDegisti = ac();
     fireEvent.change(screen.getByLabelText('Parametre'), { target: { value: '-Xmx2g' } });
@@ -88,7 +89,7 @@ describe('JVM parametresi', () => {
       gen: 8,
       jvm: 'MUSTERI',
       parametre: '-Xmx2g',
-      uygulama: 'MUSTERI',
+      uygulama: 'MUSTERI'
     });
     const uygula = screen.getByRole('button', { name: 'Uygula' });
     expect(uygula).toBeDisabled();
@@ -101,14 +102,14 @@ describe('JVM parametresi', () => {
       status: 'successful',
       finished: true,
       sonuc: 'OK',
-      mesaj: 'MUSTERI max-heap-size=2g (CLI ile dogrulandi; restart gerekli)',
+      mesaj: 'MUSTERI max-heap-size=2g (CLI ile dogrulandi; restart gerekli)'
     });
     fireEvent.click(uygula);
     expect(await screen.findByTestId('jvm-param-sonuc')).toHaveTextContent(
-      /yeniden başlatıldığında yürürlüğe girer/,
+      /yeniden başlatıldığında yürürlüğe girer/
     );
     expect(m.jvmParam).toHaveBeenLastCalledWith(
-      expect.objectContaining({ apply: true, onayMetni: 'MUSTERI', parametre: '-Xmx2g' }),
+      expect.objectContaining({ apply: true, onayMetni: 'MUSTERI', parametre: '-Xmx2g' })
     );
     // Sayfa yenilemesi PENCERE KAPANINCA (yenileme pencereyi mesaj okunamadan sokerdi).
     expect(onDegisti).not.toHaveBeenCalled();
@@ -122,7 +123,7 @@ describe('JVM parametresi', () => {
       status: 'successful',
       finished: true,
       sonuc: 'PLAN',
-      mesaj: 'plan',
+      mesaj: 'plan'
     });
     const onDegisti = ac();
     fireEvent.change(screen.getByLabelText('Parametre'), { target: { value: '-Dyeni=1' } });
@@ -133,7 +134,7 @@ describe('JVM parametresi', () => {
     m.jvmParamDurum.mockRejectedValue(new Error('Sunucu hatası (HTTP 502).'));
     fireEvent.click(screen.getByRole('button', { name: 'Uygula' }));
     expect(await screen.findByTestId('jvm-param-sonuc', {}, { timeout: 12000 })).toHaveTextContent(
-      'İş başlatıldı (AWX #12) ama sonucu okunamadı',
+      'İş başlatıldı (AWX #12) ama sonucu okunamadı'
     );
     expect(screen.queryByRole('button', { name: 'Uygula' })).toBeNull();
     expect(m.jvmParam).toHaveBeenCalledTimes(2);
@@ -147,7 +148,7 @@ describe('JVM parametresi', () => {
       status: 'successful',
       finished: true,
       sonuc: 'PLAN',
-      mesaj: 'plan',
+      mesaj: 'plan'
     });
     const onDegisti = ac();
     fireEvent.change(screen.getByLabelText('Parametre'), { target: { value: '-Dyeni=1' } });
@@ -158,7 +159,7 @@ describe('JVM parametresi', () => {
       ok: true,
       pendingApproval: true,
       externalTicketId: 'S-9',
-      message: 'Production işlemi için Smart talebi açıldı (kayıt no: S-9).',
+      message: 'Production işlemi için Smart talebi açıldı (kayıt no: S-9).'
     });
     fireEvent.click(screen.getByRole('button', { name: 'Uygula' }));
     expect(await screen.findByTestId('jvm-param-sonuc')).toHaveTextContent('Smart talebi açıldı');
@@ -176,7 +177,7 @@ describe('JVM parametresi', () => {
       status: 'successful',
       finished: true,
       sonuc: 'PLAN',
-      mesaj: 'plan',
+      mesaj: 'plan'
     });
     fireEvent.change(giris, { target: { value: '-Dyeni=1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Önizle' }));

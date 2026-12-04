@@ -15,14 +15,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ExclamationTriangleIcon,
   ArrowPathIcon,
-  InformationCircleIcon,
+  InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import {
   opsxWasApi,
   type WasHost,
   type WasTarget,
   type WasOperation,
-  type WasDiscoverStatus,
+  type WasDiscoverStatus
 } from '@/api/opsxApi';
 import { fmtTime } from '@/utils/datetime';
 import { WasEnvBadge, WasStateBadge } from './WasBadges';
@@ -53,14 +53,18 @@ interface Props {
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function blockedReason(t: WasTarget): string {
-  if (t.hostOverall !== 'ok')
+  if (t.hostOverall !== 'ok') {
     return `Sunucu ölçülemedi — gerçek durum bilinmiyor${t.reason ? ` (${t.reason})` : ''}.`;
-  if (t.state === 'OLCULEMEDI')
+  }
+  if (t.state === 'OLCULEMEDI') {
     return `Durum ölçülemedi — gerçek durum bilinmiyor${t.reason ? ` (${t.reason})` : ''}.`;
-  if (t.state === 'COKLU_SUREC')
+  }
+  if (t.state === 'COKLU_SUREC') {
     return 'Birden fazla süreç eşleşti — hangisine dokunulacağı belirsiz.';
-  if (t.kimlik !== 'var')
+  }
+  if (t.kimlik !== 'var') {
     return `Profil kimliği (soap.client.props) ${t.kimlik === 'yok' ? 'bulunamadı' : 'ölçülemedi'} — işlem yapılmaz.`;
+  }
   return t.reason || 'Bu JVM üzerinde işlem yapılamaz.';
 }
 
@@ -71,7 +75,7 @@ const WasJvmDiscovery: React.FC<Props & { onRefresh: () => void }> = ({
   busy,
   resume,
   onSubmit,
-  onRefresh,
+  onRefresh
 }) => {
   // Keşif yalnız ilk açılışta başlar; "Keşfi yenile" bileşeni yeniden kurar (key).
   const initial = useRef({ app, hosts, resume });
@@ -97,20 +101,31 @@ const WasJvmDiscovery: React.FC<Props & { onRefresh: () => void }> = ({
     const poll = async (awxServerId: number, jobId: number) => {
       try {
         const r = await opsxWasApi.discoverStatus(awxServerId, jobId);
-        if (cancelled) return;
-        if (!r.ok) return fail(r.message || 'Keşif durumu alınamadı.');
+        if (cancelled) {
+          return;
+        }
+        if (!r.ok) {
+          return fail(r.message || 'Keşif durumu alınamadı.');
+        }
         if (!TERMINAL.has(r.status)) {
           pollTimer = window.setTimeout(() => poll(awxServerId, jobId), 3000);
           return;
         }
-        if (!r.targets) return fail(r.message || 'Keşif sonucu alınamadı.');
+        if (!r.targets) {
+          return fail(r.message || 'Keşif sonucu alınamadı.');
+        }
         setResult(r);
         setPhase('done');
         const kalan = r.validUntil ? Date.parse(r.validUntil) - Date.now() : 0;
-        if (!Number.isFinite(kalan) || kalan <= 0) setExpired(true);
-        else expiryTimer = window.setTimeout(() => setExpired(true), Math.min(kalan, 2147483000));
+        if (!Number.isFinite(kalan) || kalan <= 0) {
+          setExpired(true);
+        } else {
+          expiryTimer = window.setTimeout(() => setExpired(true), Math.min(kalan, 2147483000));
+        }
       } catch (e: unknown) {
-        if (!cancelled) fail(errText(e));
+        if (!cancelled) {
+          fail(errText(e));
+        }
       }
     };
 
@@ -118,28 +133,41 @@ const WasJvmDiscovery: React.FC<Props & { onRefresh: () => void }> = ({
       void poll(prev.awxServerId, prev.jobId);
       return () => {
         cancelled = true;
-        if (pollTimer) window.clearTimeout(pollTimer);
-        if (expiryTimer) window.clearTimeout(expiryTimer);
+        if (pollTimer) {
+          window.clearTimeout(pollTimer);
+        }
+        if (expiryTimer) {
+          window.clearTimeout(expiryTimer);
+        }
       };
     }
 
     opsxWasApi
       .discover(a, h)
       .then((r) => {
-        if (cancelled) return;
-        if (!r.ok || r.jobId == null || r.awxServerId == null)
+        if (cancelled) {
+          return;
+        }
+        if (!r.ok || r.jobId == null || r.awxServerId == null) {
           return fail(r.message || 'Keşif işi başlatılamadı.');
+        }
         setDisc({ jobId: r.jobId, awxServerId: r.awxServerId });
         void poll(r.awxServerId, r.jobId);
       })
       .catch((e: unknown) => {
-        if (!cancelled) fail(errText(e));
+        if (!cancelled) {
+          fail(errText(e));
+        }
       });
 
     return () => {
       cancelled = true;
-      if (pollTimer) window.clearTimeout(pollTimer);
-      if (expiryTimer) window.clearTimeout(expiryTimer);
+      if (pollTimer) {
+        window.clearTimeout(pollTimer);
+      }
+      if (expiryTimer) {
+        window.clearTimeout(expiryTimer);
+      }
     };
   }, []);
 
@@ -185,15 +213,17 @@ const WasJvmDiscovery: React.FC<Props & { onRefresh: () => void }> = ({
   const canContinue = !!selected && !!operation && !expired && !result.appLock && !busy;
 
   function submit() {
-    if (!selected || !operation || !disc || !result) return;
+    if (!selected || !operation || !disc || !result) {
+      return;
+    }
     onSubmit({
       target: selected,
       operation,
       discovery: {
         ...disc,
         finishedAt: result.finishedAt || null,
-        validUntil: result.validUntil || null,
-      },
+        validUntil: result.validUntil || null
+      }
     });
   }
 

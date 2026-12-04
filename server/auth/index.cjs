@@ -55,7 +55,7 @@ function initAuth(app) {
     console.error(
       '[Auth] UYARI: uretimde oturumlar BELLEKTE tutuluyor (SESSION_STORE=memory ya da MSSQL ' +
         'store yuklenemedi). Her yeniden baslatmada tum kullanicilar oturumdan duser. ' +
-        'Cozum: SESSION_STORE satirini kaldirin (varsayilan MSSQL).',
+        'Cozum: SESSION_STORE satirini kaldirin (varsayilan MSSQL).'
     );
   }
 
@@ -80,9 +80,9 @@ function initAuth(app) {
       cookie: {
         secure: oturumCerezi.cookieSecure(),
         httpOnly: true,
-        sameSite: 'lax',
-      },
-    }),
+        sameSite: 'lax'
+      }
+    })
   );
   app.use(sessionPolicy.oturumYaptirimi());
 
@@ -95,8 +95,8 @@ function initAuth(app) {
   try {
     router.use(
       require('../audit/index.cjs').auditMutations('auth', {
-        exclude: ['/login', '/logout', '/prefs'],
-      }),
+        exclude: ['/login', '/logout', '/prefs']
+      })
     );
   } catch {
     /* audit yoksa yoksay */
@@ -108,15 +108,17 @@ function initAuth(app) {
     // Faz C (2026-10-02): girdi TEK yerde normalize edilir (login-input.cjs) —
     // `KURUM\ad`, `ad@kurum`, Turkce I, gorunmez karakter. Hata mesaji kullaniciya aynen.
     const girdi = normalizeLoginInput(username, {
-      searchAttr: process.env.AUTH_LDAP_SEARCH_ATTR || 'sAMAccountName',
+      searchAttr: process.env.AUTH_LDAP_SEARCH_ATTR || 'sAMAccountName'
     });
-    if (!girdi.ok)
+    if (!girdi.ok) {
       return res.status(400).json({ ok: false, code: girdi.code, error: girdi.message });
+    }
     const sifreDurumu = checkPassword(password);
-    if (!sifreDurumu.ok)
+    if (!sifreDurumu.ok) {
       return res
         .status(400)
         .json({ ok: false, code: sifreDurumu.code, error: sifreDurumu.message });
+    }
 
     // Kullanici basina geri cekilme: esik asildiysa AD'ye HIC gidilmez (AD kilidi korunur).
     const kilit = loginThrottle.kontrol(girdi.username);
@@ -126,7 +128,7 @@ function initAuth(app) {
         ok: false,
         code: 'cok_deneme',
         retryAfter: kilit.retryAfter,
-        error: `Çok fazla hatalı deneme. ${kilit.retryAfter} saniye sonra tekrar deneyin.`,
+        error: `Çok fazla hatalı deneme. ${kilit.retryAfter} saniye sonra tekrar deneyin.`
       });
     }
 
@@ -140,7 +142,7 @@ function initAuth(app) {
         code: 'kimlik_tekrar',
         error:
           'Kullanıcı adı veya şifre hatalı. Aynı şifreyi az önce denediniz; hesabınızın ' +
-          'kilitlenmemesi için yeniden gönderilmedi. Şifrenizi kontrol edin.',
+          'kilitlenmemesi için yeniden gönderilmedi. Şifrenizi kontrol edin.'
       });
     }
 
@@ -157,7 +159,9 @@ function initAuth(app) {
 
       // Manuel role override kontrolu (admin panel uzerinden atanmis)
       const override = await roleStore.getRoleOverride(user.username);
-      if (override) user.role = override;
+      if (override) {
+        user.role = override;
+      }
 
       // Kullanici profili: portal_users'a MERGE (last_login/login_count) — best-effort,
       // login'i bloklamaz (bkz. server/auth/users.cjs).
@@ -168,14 +172,16 @@ function initAuth(app) {
       try {
         require('../audit/index.cjs').auditPortal(req, 'login', {
           username: user.username,
-          detail: `authSource=${user.authSource} role=${user.role}`,
+          detail: `authSource=${user.authSource} role=${user.role}`
         });
       } catch {
         /* audit yoksa yoksay */
       }
 
       req.session.regenerate((err) => {
-        if (err) return res.status(500).json({ ok: false, error: 'Oturum başlatılamadı.' });
+        if (err) {
+          return res.status(500).json({ ok: false, error: 'Oturum başlatılamadı.' });
+        }
         req.session.user = {
           username: user.username,
           displayName: user.displayName,
@@ -190,17 +196,19 @@ function initAuth(app) {
           // LDAP kapaliysa / yerel kullanicida bos dizi: kullanici adi grant'lari
           // etkilenmez, mevcut davranis birebir korunur.
           groups: Array.isArray(user.groups) ? user.groups : [],
-          loginAt: new Date().toISOString(),
+          loginAt: new Date().toISOString()
         };
         // Oturum kunyesi: bosta kalma / mutlak sure buradan sayilir. "Beni hatirla"
         // yalnizca Admin acik biraktiysa (SESSION_REMEMBER_DAYS > 0) gecerlidir.
         const pol = sessionPolicy.policy();
         req.session.meta = sessionPolicy.yeniMeta(req, {
-          remember: remember === true && pol.rememberEnabled,
+          remember: remember === true && pol.rememberEnabled
         });
         sessionPolicy.cerezAyarla(req.session, pol);
         req.session.save(async (saveErr) => {
-          if (saveErr) return res.status(500).json({ ok: false, error: 'Oturum kaydedilemedi.' });
+          if (saveErr) {
+            return res.status(500).json({ ok: false, error: 'Oturum kaydedilemedi.' });
+          }
           // Esanli oturum siniri (Admin acarsa): en eski oturumlar kapatilir, kullaniciya soylenir.
           const closedOthers = await esanliSiniriUygula(req, user.username).catch(() => 0);
           res.json({
@@ -212,7 +220,7 @@ function initAuth(app) {
             displayName: user.displayName,
             mail: user.mail || '',
             authSource: user.authSource || 'local',
-            photoUrl: user.photoUrl || null,
+            photoUrl: user.photoUrl || null
           });
         });
       });
@@ -225,13 +233,15 @@ function initAuth(app) {
       // Yalnizca KIMLIK hatasi sayilir: sunucuya ulasilamamasi ya da kilitli hesap
       // kullanicinin deneme hakkini yememeli.
       let sayac = null;
-      if (code === 'kimlik') sayac = loginThrottle.hataKaydet(girdi.username, password);
+      if (code === 'kimlik') {
+        sayac = loginThrottle.hataKaydet(girdi.username, password);
+      }
       // Denetim kaydi: basarisiz giris denemesi (sebep kodu; sifre ASLA yazilmaz).
       try {
         require('../audit/index.cjs').auditPortal(req, 'login_failed', {
           username: girdi.username,
           result: 'fail',
-          detail: `code=${code} ${err.message}`,
+          detail: `code=${code} ${err.message}`
         });
       } catch {
         /* yoksay */
@@ -247,7 +257,7 @@ function initAuth(app) {
         ok: false,
         code,
         error: mesaj,
-        ...(sayac?.retryAfter ? { retryAfter: sayac.retryAfter } : {}),
+        ...(sayac?.retryAfter ? { retryAfter: sayac.retryAfter } : {})
       });
     }
   });
@@ -302,7 +312,7 @@ function initAuth(app) {
       rememberEnabled: p.rememberEnabled,
       rememberDays: Math.round(p.rememberMs / 86400000),
       idleMinutes: Math.round(p.idleMs / 60000),
-      absoluteHours: Math.round(p.absoluteMs / 3600000),
+      absoluteHours: Math.round(p.absoluteMs / 3600000)
     });
   });
 
@@ -316,7 +326,9 @@ function initAuth(app) {
 
   router.get('/prefs', async (req, res) => {
     const me = req.session?.user;
-    if (!me) return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+    if (!me) {
+      return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+    }
     try {
       res.json({ ok: true, prefs: await usersDb.getPrefs(me.username) });
     } catch (e) {
@@ -328,7 +340,9 @@ function initAuth(app) {
   // PUT /prefs — body: { prefs: { key: value, silinecek: null } } (null → tercihi siler)
   router.put('/prefs', async (req, res) => {
     const me = req.session?.user;
-    if (!me) return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+    if (!me) {
+      return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+    }
     const prefs = req.body?.prefs;
     if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) {
       return res.status(400).json({ ok: false, error: 'prefs objesi gerekli.' });
@@ -363,15 +377,15 @@ function initAuth(app) {
     const atla = req.body?.atla === true;
     try {
       await usersDb.setPref(req.session.user.username, ANAHTAR, atla ? '1' : null, {
-        korunanaIzin: true,
+        korunanaIzin: true
       });
       try {
         require('../audit/index.cjs').auditPortal(
           req,
           atla ? 'smart_onayi_admin_kapatti' : 'smart_onayi_admin_acti',
           {
-            detail: JSON.stringify({ kim: req.session.user.username }),
-          },
+            detail: JSON.stringify({ kim: req.session.user.username })
+          }
         );
       } catch {
         /* denetim best-effort */
@@ -402,12 +416,14 @@ function initAuth(app) {
       sessionPolicy: sessionPolicy.policy(),
       cookieSecureConfigured: process.env.NODE_ENV === 'production',
       hint: (() => {
-        if (!req.session?.user && !!oturumCerezi.istektekiOturumCerezi(req))
+        if (!req.session?.user && !!oturumCerezi.istektekiOturumCerezi(req)) {
           return "Cookie var ama session yok → farklı proses/MemoryStore ya da store'da kayıt yok. SESSION_STORE=mssql önerilir.";
-        if (process.env.NODE_ENV === 'production' && req.headers['x-forwarded-proto'] !== 'https')
+        }
+        if (process.env.NODE_ENV === 'production' && req.headers['x-forwarded-proto'] !== 'https') {
           return "Prod'da X-Forwarded-Proto=https YOK → secure cookie set edilmez → login sonrası 401. Ters-proxy header'ı göndermeli.";
+        }
         return 'OK / ek teşhis gerekmez.';
-      })(),
+      })()
     });
   });
 
@@ -428,7 +444,9 @@ function initAuth(app) {
 // require ediyordu — yapisal dongu). Geriye donuk uyumluluk icin ayni isimlerle re-export edilir
 // (server/tasks, server/links, server/inventory bunlari `require("../auth/index.cjs")` ile cekiyor).
 function requireAuth(req, res, next) {
-  if (getRequestUser(req)) return next();
+  if (getRequestUser(req)) {
+    return next();
+  }
   oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı. Lütfen giriş yapın.' });
 }
 
@@ -436,12 +454,14 @@ function requireAuth(req, res, next) {
 // yazmak yerine bunu kullanir (tutarli + secret-kapili header ile guvenli).
 function requireAdmin(req, res, next) {
   const u = getRequestUser(req);
-  if (!u)
+  if (!u) {
     return oturumYok(res)
       .status(401)
       .json({ ok: false, error: 'Oturum bulunamadı. Lütfen giriş yapın.' });
-  if (u.role !== 'Admin')
+  }
+  if (u.role !== 'Admin') {
     return res.status(403).json({ ok: false, error: 'Bu işlem için yönetici yetkisi gerekli.' });
+  }
   next();
 }
 

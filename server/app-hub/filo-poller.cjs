@@ -67,13 +67,20 @@ function dilimAnahtari(simdiMs, aralikDk) {
 async function sablonBul() {
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey(REGISTRY_KEY).catch(() => null);
-  if (!row || row.enabled === false) return null;
+  if (!row || row.enabled === false) {
+    return null;
+  }
   const templateId = Number(reg.getEffectiveTemplateId(row)) || 0;
-  if (!templateId) return null;
+  if (!templateId) {
+    return null;
+  }
   const envServer = Number(String(process.env.OPSX_AWX_SERVER_ID || '').trim());
   let serverId = 0;
-  if (row.awxServerId != null) serverId = Number(row.awxServerId);
-  else if (Number.isInteger(envServer) && envServer >= 0) serverId = envServer;
+  if (row.awxServerId != null) {
+    serverId = Number(row.awxServerId);
+  } else if (Number.isInteger(envServer) && envServer >= 0) {
+    serverId = envServer;
+  }
   return { templateId, serverId };
 }
 
@@ -91,14 +98,16 @@ SELECT @id AS id;`;
 /** Katalogdaki tum aktif cluster'lar icin fan-out extra_vars'i (canli okumayla ayni cozum yolu). */
 async function extraVarsKur(kosuId, a) {
   const { rows } = await db().query(
-    'SELECT env, tenant, cluster_name FROM ocp_cluster_index WHERE is_active = 1',
+    'SELECT env, tenant, cluster_name FROM ocp_cluster_index WHERE is_active = 1'
   );
   const admin = require('../logx/v2/admin.cjs');
   const ocp = require('../logx/v2/ocp.cjs');
   const gruplar = new Map();
   for (const r of rows) {
     const k = `${r.env}|${r.tenant}`;
-    if (!gruplar.has(k)) gruplar.set(k, { env: r.env, tenant: r.tenant, clusters: [] });
+    if (!gruplar.has(k)) {
+      gruplar.set(k, { env: r.env, tenant: r.tenant, clusters: [] });
+    }
     gruplar.get(k).clusters.push(String(r.cluster_name || '').trim());
   }
   const gorulen = new Set();
@@ -110,7 +119,7 @@ async function extraVarsKur(kosuId, a) {
     atlanan.push(...missing);
     const meta = await admin.resolveClusterMeta(g.env, g.tenant, g.clusters).catch(() => ({}));
     const kullan = g.clusters.filter(
-      (c) => c && !missing.includes(c) && !gorulen.has(c.toLowerCase()),
+      (c) => c && !missing.includes(c) && !gorulen.has(c.toLowerCase())
     );
     kullan.forEach((c) => gorulen.add(c.toLowerCase()));
     const ev = ocp.buildOcpExtraVars({
@@ -118,21 +127,25 @@ async function extraVarsKur(kosuId, a) {
       tenant: g.tenant,
       clusters: kullan,
       hosts,
-      meta,
+      meta
     });
     ocpClusters.push(...ev.ocp_clusters);
-    for (const t of ev.terminal_hosts) if (t) terminal.add(t);
+    for (const t of ev.terminal_hosts) {
+      if (t) {
+        terminal.add(t);
+      }
+    }
   }
   if (!ocpClusters.length) {
     throw Object.assign(
       new Error('Katalogda Jump Server (bastion) tanımlı aktif OpenShift cluster yok.'),
-      { status: 422 },
+      { status: 422 }
     );
   }
   const runtime = ocp.buildOcpRuntimeVars(
     await require('../logx/v2/ocp-runtime-config.cjs')
       .getConfig()
-      .catch(() => ({})),
+      .catch(() => ({}))
   );
   const { varsayilanSira } = require('../util/siralama.cjs');
   return {
@@ -142,27 +155,30 @@ async function extraVarsKur(kosuId, a) {
       ocp_clusters: ocpClusters,
       app_hub_fleet_run: kosuId,
       app_hub_fleet_dir: filo().filoDizini(),
-      app_hub_fleet_writer: a.yazici,
+      app_hub_fleet_writer: a.yazici
     },
-    atlanan,
+    atlanan
   };
 }
 
 async function kosuHata(id, mesaj, onceki) {
   await db().query(
     `UPDATE app_hub_ocp_filo_kosu SET durum = 'HATA', hata = $1, bitis = SYSUTCDATETIME() WHERE id = $2 AND durum = $3`,
-    [M(maskele(mesaj), 2000), id, onceki],
+    [M(maskele(mesaj), 2000), id, onceki]
   );
 }
 
 /** Bu dilimde kosu acilmadiysa acar ve AWX isini baslatir. Donus: acilan kosu id'si ya da null. */
 async function zamanla(simdiMs = Date.now()) {
   const a = ayar();
-  if (a.kapali) return null;
+  if (a.kapali) {
+    return null;
+  }
   const s = await sablonBul();
   if (!s) {
-    if (!_sablonYokLog)
+    if (!_sablonYokLog) {
       console.log(`[AppHubFilo] ${REGISTRY_KEY} sablonu tanimli degil; saatlik tarama bekliyor`);
+    }
     _sablonYokLog = true;
     return null;
   }
@@ -170,19 +186,22 @@ async function zamanla(simdiMs = Date.now()) {
   const anahtar = dilimAnahtari(simdiMs, a.aralikDk);
   const { rows } = await db().query(KOSU_AC_SQL, [anahtar, s.serverId], { tekrar: false });
   const id = rows[0]?.id != null ? Number(rows[0].id) : null;
-  if (!id) return null;
+  if (!id) {
+    return null;
+  }
   try {
-    if (!a.yazici)
+    if (!a.yazici) {
       throw Object.assign(new Error('APP_HUB_FILO_YAZICI bos ve sunucu adi okunamadi.'), {
-        status: 422,
+        status: 422
       });
+    }
     const kur = await extraVarsKur(id, a);
     // Yanlis eslenmis sablon baska bir isi her saat filo degiskenleriyle kosturmasin: playbook adi + prompt on launch.
     await require('../ansible/template-preflight.cjs').assertRegistryTemplate(
       s.serverId,
       s.templateId,
       REGISTRY_KEY,
-      kur.extraVars,
+      kur.extraVars
     );
     const job = await require('../ansible/runner.cjs').launchJobOnServer(
       s.serverId,
@@ -192,20 +211,22 @@ async function zamanla(simdiMs = Date.now()) {
       {
         username: SISTEM_KULLANICI,
         displayName: 'Application Hub saatlik tarama',
-        role: 'system',
-      },
+        role: 'system'
+      }
     );
     const jobId = job?.jobId ? Number(job.jobId) : null;
-    if (!jobId) throw new Error('AWX iş numarası dönmedi.');
+    if (!jobId) {
+      throw new Error('AWX iş numarası dönmedi.');
+    }
     await db().query(
       `UPDATE app_hub_ocp_filo_kosu SET durum = 'CALISIYOR', awx_job_id = $1, cluster_sayisi = $2 WHERE id = $3 AND durum = 'BASLATILIYOR'`,
-      [jobId, kur.extraVars.ocp_clusters.length, id],
+      [jobId, kur.extraVars.ocp_clusters.length, id]
     );
     await isGecmisi(s, jobId, id, kur).catch((e) =>
-      console.warn('[AppHubFilo] is gecmisi yazilamadi:', maskele(e?.message)),
+      console.warn('[AppHubFilo] is gecmisi yazilamadi:', maskele(e?.message))
     );
     console.log(
-      `[AppHubFilo] kosu ${id} basladi: job=${jobId} cluster=${kur.extraVars.ocp_clusters.length} atlanan=${kur.atlanan.length}`,
+      `[AppHubFilo] kosu ${id} basladi: job=${jobId} cluster=${kur.extraVars.ocp_clusters.length} atlanan=${kur.atlanan.length}`
     );
   } catch (e) {
     console.warn(`[AppHubFilo] kosu ${id} baslatilamadi:`, maskele(e?.message));
@@ -227,9 +248,9 @@ async function isGecmisi(s, jobId, kosuId, kur) {
       JSON.stringify({
         platform: 'app-hub-ocp-filo',
         kosu: kosuId,
-        cluster_sayisi: kur.extraVars.ocp_clusters.length,
-      }),
-    ],
+        cluster_sayisi: kur.extraVars.ocp_clusters.length
+      })
+    ]
   );
 }
 
@@ -241,7 +262,7 @@ function kosuHatasi(ok, raw) {
   const kalan = Array.isArray(raw?.cleanup_errors) ? raw.cleanup_errors.filter(Boolean) : [];
   const parcalar = [
     ok ? null : 'Hiçbir cluster alınamadı.',
-    kalan.length ? `Bastion'da geçici dosya kaldı: ${M(kalan.join(' | '), 600)}` : null,
+    kalan.length ? `Bastion'da geçici dosya kaldı: ${M(kalan.join(' | '), 600)}` : null
   ].filter(Boolean);
   return parcalar.length ? parcalar.join(' · ') : null;
 }
@@ -254,7 +275,7 @@ async function al(r, st) {
     await kosuHata(
       r.id,
       `İş ${st.status} bitti ama sonuç yayınlanmadı (set_stats ${filo().STATS_KEY}); AWX iş çıktısına bakın.`,
-      'ALINIYOR',
+      'ALINIYOR'
     );
     return;
   }
@@ -272,7 +293,7 @@ async function al(r, st) {
   const sonuc = await filo().kosuyuAl(
     r.id,
     raw,
-    Number.isNaN(zaman.getTime()) ? new Date() : zaman,
+    Number.isNaN(zaman.getTime()) ? new Date() : zaman
   );
   const ok = sonuc.clusterlar.filter((c) => c.ok).length;
   await db().query(
@@ -281,11 +302,11 @@ async function al(r, st) {
       JSON.stringify({
         awx: st.status,
         genel: raw.overall_status || null,
-        clusterlar: sonuc.clusterlar,
+        clusterlar: sonuc.clusterlar
       }),
       kosuHatasi(ok, raw),
-      r.id,
-    ],
+      r.id
+    ]
   );
   try {
     require('./index.cjs')._ic._onbellek.clear();
@@ -310,7 +331,7 @@ async function gecmisiKapat(r, durum) {
     .query(
       `UPDATE ansible_job_history SET status = $1, finished_at = COALESCE(finished_at, GETUTCDATE())
         WHERE job_id = $2 AND awx_server_id = $3 AND status <> $1`,
-      [durum, r.awx_job_id, r.awx_server_id || 0],
+      [durum, r.awx_job_id, r.awx_server_id || 0]
     )
     .catch((e) => console.warn('[AppHubFilo] is gecmisi kapatilamadi:', maskele(e?.message)));
 }
@@ -320,16 +341,18 @@ async function calisaniIlerlet(r) {
   try {
     st = await require('../ansible/runner.cjs').getJobStatusOnServer(
       r.awx_server_id || 0,
-      r.awx_job_id,
+      r.awx_job_id
     );
   } catch (e) {
     // AWX okunamiyor (404, sunucu kaldirilmis, erisilemiyor): kisa kesintide bekle; tavan asilinca kosuyu kapat ki
     // sonraki dilimler kilitli kalmasin.
-    if (r.yas <= IS_KAYIP_SN) throw e;
+    if (r.yas <= IS_KAYIP_SN) {
+      throw e;
+    }
     await kosuHata(
       r.id,
       `AWX işinin durumu ${Math.round(IS_KAYIP_SN / 3600)} saattir okunamıyor: ${e?.message || e}`,
-      'CALISIYOR',
+      'CALISIYOR'
     );
     return;
   }
@@ -339,7 +362,7 @@ async function calisaniIlerlet(r) {
       await kosuHata(
         r.id,
         `AWX işi ${Math.round(IS_KAYIP_SN / 3600)} saatte bitmedi (durum ${st.status}); iş iptal edildi.`,
-        'CALISIYOR',
+        'CALISIYOR'
       );
       await gecmisiKapat(r, 'canceled');
     }
@@ -349,9 +372,11 @@ async function calisaniIlerlet(r) {
   const u = await db().query(
     `UPDATE app_hub_ocp_filo_kosu SET durum = 'ALINIYOR', alim_baslangic = SYSUTCDATETIME() WHERE id = $1 AND durum = 'CALISIYOR'`,
     [r.id],
-    { tekrar: false },
+    { tekrar: false }
   );
-  if (u.rowCount === 1) await al(r, st);
+  if (u.rowCount === 1) {
+    await al(r, st);
+  }
 }
 
 async function alimiYenile(r) {
@@ -359,21 +384,25 @@ async function alimiYenile(r) {
     await kosuHata(
       r.id,
       'Sonuç alımı tekrar tekrar yarım kaldı; koşu kapatıldı (sonraki dilim yeniden tarar).',
-      'ALINIYOR',
+      'ALINIYOR'
     );
     return;
   }
-  if (r.alim_yas == null || r.alim_yas <= ALIM_KAYIP_SN) return;
+  if (r.alim_yas == null || r.alim_yas <= ALIM_KAYIP_SN) {
+    return;
+  }
   const u = await db().query(
     `UPDATE app_hub_ocp_filo_kosu SET alim_baslangic = SYSUTCDATETIME()
       WHERE id = $1 AND durum = 'ALINIYOR' AND DATEDIFF(SECOND, alim_baslangic, SYSUTCDATETIME()) > $2`,
     [r.id, ALIM_KAYIP_SN],
-    { tekrar: false },
+    { tekrar: false }
   );
-  if (u.rowCount !== 1) return;
+  if (u.rowCount !== 1) {
+    return;
+  }
   const st = await require('../ansible/runner.cjs').getJobStatusOnServer(
     r.awx_server_id || 0,
-    r.awx_job_id,
+    r.awx_job_id
   );
   await al(r, st);
 }
@@ -384,19 +413,23 @@ async function ilerlet() {
     `SELECT TOP 5 id, durum, awx_server_id, awx_job_id, baslangic,
             DATEDIFF(SECOND, baslangic, SYSUTCDATETIME()) AS yas,
             DATEDIFF(SECOND, alim_baslangic, SYSUTCDATETIME()) AS alim_yas
-       FROM app_hub_ocp_filo_kosu WHERE durum IN ${AKTIF} ORDER BY id`,
+       FROM app_hub_ocp_filo_kosu WHERE durum IN ${AKTIF} ORDER BY id`
   );
   for (const r of rows) {
     try {
       if (r.durum === 'BASLATILIYOR') {
-        if (r.yas > BASLATMA_KAYIP_SN)
+        if (r.yas > BASLATMA_KAYIP_SN) {
           await kosuHata(
             r.id,
             'Başlatma yarım kaldı (Portal yeniden başlamış olabilir).',
-            'BASLATILIYOR',
+            'BASLATILIYOR'
           );
-      } else if (r.durum === 'CALISIYOR') await calisaniIlerlet(r);
-      else await alimiYenile(r);
+        }
+      } else if (r.durum === 'CALISIYOR') {
+        await calisaniIlerlet(r);
+      } else {
+        await alimiYenile(r);
+      }
     } catch (e) {
       console.warn(`[AppHubFilo] kosu ${r.id} ilerletilemedi:`, maskele(e?.message));
     }
@@ -405,13 +438,15 @@ async function ilerlet() {
 
 /** Alti saatte bir: eski kosular, eski /sw kosu dizinleri, uzun suredir tazelenmeyen onbellek satirlari. */
 async function saklama(simdiMs = Date.now()) {
-  if (simdiMs - _sonSaklama < SAKLAMA_ARALIK_MS) return;
+  if (simdiMs - _sonSaklama < SAKLAMA_ARALIK_MS) {
+    return;
+  }
   _sonSaklama = simdiMs;
   await db().query(
-    `DELETE FROM app_hub_ocp_filo_kosu WHERE durum IN ('BITTI', 'HATA') AND baslangic < DATEADD(DAY, -${KOSU_SAKLAMA_GUN}, SYSUTCDATETIME())`,
+    `DELETE FROM app_hub_ocp_filo_kosu WHERE durum IN ('BITTI', 'HATA') AND baslangic < DATEADD(DAY, -${KOSU_SAKLAMA_GUN}, SYSUTCDATETIME())`
   );
   await db().query(
-    `DELETE FROM app_hub_ocp_filo WHERE alinma < DATEADD(DAY, -${ONBELLEK_SAKLAMA_GUN}, SYSUTCDATETIME())`,
+    `DELETE FROM app_hub_ocp_filo WHERE alinma < DATEADD(DAY, -${ONBELLEK_SAKLAMA_GUN}, SYSUTCDATETIME())`
   );
   dizinleriTemizle(simdiMs);
 }
@@ -430,11 +465,14 @@ function dizinleriTemizle(simdiMs) {
     return;
   }
   for (const ad of adlar) {
-    if (!/^run-\d+$/.test(ad)) continue;
+    if (!/^run-\d+$/.test(ad)) {
+      continue;
+    }
     try {
       const yol = `${dizin}/${ad}`;
-      if (simdiMs - fs.statSync(yol).mtimeMs > DIZIN_SAKLAMA_MS)
+      if (simdiMs - fs.statSync(yol).mtimeMs > DIZIN_SAKLAMA_MS) {
         fs.rmSync(yol, { recursive: true, force: true });
+      }
     } catch (e) {
       console.warn(`[AppHubFilo] ${ad} silinemedi:`, maskele(e?.message));
     }
@@ -448,9 +486,13 @@ async function tur() {
 }
 
 function startPoller() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   _timer = setInterval(() => {
-    if (_ticking) return;
+    if (_ticking) {
+      return;
+    }
     _ticking = true;
     tur()
       .catch((e) => console.warn('[AppHubFilo] tur:', maskele(e?.message)))
@@ -458,7 +500,9 @@ function startPoller() {
         _ticking = false;
       });
   }, TIK_MS);
-  if (_timer.unref) _timer.unref();
+  if (_timer.unref) {
+    _timer.unref();
+  }
   console.log(`[AppHubFilo] saatlik tarama yurutucusu basladi (${TIK_MS / 1000} sn tur)`);
 }
 
@@ -471,5 +515,5 @@ module.exports = {
   saklama,
   extraVarsKur,
   startPoller,
-  _ic: { al },
+  _ic: { al }
 };

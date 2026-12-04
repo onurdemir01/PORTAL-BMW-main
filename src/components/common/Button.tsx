@@ -14,7 +14,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 //   ghost     → PF "link" butonu (cercevesiz, mavi metin)
 const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {
   sm: 'text-[0.875rem] px-3 py-1',
-  md: 'text-[0.875rem] px-4 py-1.5',
+  md: 'text-[0.875rem] px-4 py-1.5'
 };
 
 export default function Button({

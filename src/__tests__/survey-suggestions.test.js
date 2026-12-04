@@ -28,7 +28,7 @@ const codeOnly = (s) =>
 // GERCEK kaynagi derleyip CALISTIRIR — kopyasini degil (datetime.test.js deseni).
 function load(rel) {
   const out = ts.transpileModule(read(rel), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', out)(m, m.exports, require);
@@ -51,12 +51,12 @@ test('SG2 SALT-OKUNUR sablonda kapi onerisi URETILMEZ', () => {
   for (const name of ['Nginx - Status Check', 'Sunucu Durum Raporu', 'List Pods']) {
     const out = S.buildSuggestions({
       templateName: name,
-      fieldNames: ['env', 'namespace'],
+      fieldNames: ['env', 'namespace']
     });
     assert.deepEqual(
       ids(out).filter((i) => i === 'smartApproval' || i === 'ocoCheck'),
       [],
-      `salt-okunur sablonda kapi onerisi cikti: ${name}`,
+      `salt-okunur sablonda kapi onerisi cikti: ${name}`
     );
   }
 });
@@ -82,7 +82,7 @@ test('SG4 OCO YALNIZCA `env`/`ortam` alani varken onerilir', () => {
   const other = S.buildSuggestions({ templateName: 'Deploy App', fieldNames: ['environment'] });
   assert.ok(
     !ids(other).includes('ocoCheck'),
-    'sunucunun okumadigi bir alan icin OCO onerildi — kapi zaten atesnlenmez',
+    'sunucunun okumadigi bir alan icin OCO onerildi — kapi zaten atesnlenmez'
   );
 });
 
@@ -91,7 +91,7 @@ test('SG5 zaten ACIK olan kapi TEKRAR onerilmez', () => {
     templateName: 'Deploy App',
     fieldNames: ['env'],
     ocoEnabled: true,
-    smartEnabled: true,
+    smartEnabled: true
   });
   assert.deepEqual(ids(out), [], 'yapilandirilmis kapilar tekrar oneriliyor');
 });
@@ -117,7 +117,7 @@ test('SG7 kimlik onerisi SALT-OKUNUR sablonda da gecerlidir', () => {
 test('SG8 gizli OLMAYAN password alani icin gizleme onerilir', () => {
   const out = S.buildSuggestions({
     templateName: 'Status Check',
-    visiblePasswordFields: ['vault_pass', 'db_pass'],
+    visiblePasswordFields: ['vault_pass', 'db_pass']
   });
   assert.deepEqual(ids(out), ['hideField:db_pass', 'hideField:vault_pass']);
 });
@@ -127,7 +127,7 @@ test('SG9 sir onerisi SALT-OKUNUR sablonda da URETILIR', () => {
   // sablonun turuyle ilgisiz bir sorundur.
   const out = S.buildSuggestions({
     templateName: 'Sunucu Durum Raporu',
-    visiblePasswordFields: ['vault_pass'],
+    visiblePasswordFields: ['vault_pass']
   });
   assert.deepEqual(ids(out), ['hideField:vault_pass']);
 });
@@ -151,13 +151,13 @@ test('SG11 hicbir oneri bir kapiyi KAPATMAYI onermez', () => {
   const all = S.buildSuggestions({
     templateName: 'Restart Deploy Delete',
     fieldNames: ['env', 'username'],
-    visiblePasswordFields: ['p'],
+    visiblePasswordFields: ['p']
   });
   assert.ok(all.length >= 4, 'ornek girdi tum onerileri uretmedi');
   for (const s of all) {
     assert.ok(
       ['ocoCheck', 'smartApproval', 'injectUserInfo', 'hideField'].includes(s.patch.kind),
-      `bilinmeyen oneri turu: ${s.patch.kind}`,
+      `bilinmeyen oneri turu: ${s.patch.kind}`
     );
   }
 });
@@ -166,7 +166,7 @@ test('SG12 her oneri GEREKCE tasir', () => {
   const all = S.buildSuggestions({
     templateName: 'Restart App',
     fieldNames: ['env', 'email'],
-    visiblePasswordFields: ['p'],
+    visiblePasswordFields: ['p']
   });
   for (const s of all) {
     assert.ok(s.why && s.why.length > 20, `gerekcesiz oneri: ${s.id}`);
@@ -193,7 +193,7 @@ test('SG13 oneriler ekranda RENDER ediliyor ve OTOMATIK UYGULANMIYOR', () => {
     const window = flat.slice(m.index, m.index + 400);
     assert.ok(
       !/applySuggestion\(/.test(window),
-      'oneriler bir effect icinde OTOMATIK uygulaniyor — sessizce kapi aciliyor',
+      'oneriler bir effect icinde OTOMATIK uygulaniyor — sessizce kapi aciliyor'
     );
   }
 });

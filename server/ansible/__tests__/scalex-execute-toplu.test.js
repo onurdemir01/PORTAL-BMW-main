@@ -55,17 +55,17 @@ function nUygulama(n) {
     env: {
       ACTION: 'stop',
       WORKLOAD_KINDS: adlar.map((a) => `${a}=deploy`).join(','),
-      APP_RAW: adlar.join(','),
+      APP_RAW: adlar.join(',')
     },
     model: {
       nesneler: {
         deploy: adlar.map((a) => ({ name: a, spec: 2, gecikme: 1 })),
         sts: [],
         dc: [],
-        rollout: [],
+        rollout: []
       },
-      cm: {},
-    },
+      cm: {}
+    }
   };
 }
 const dogrulamaOkumasi = (c) => /\{\.status\.replicas\}\|\{\.status\.readyReplicas\}/.test(c);
@@ -77,7 +77,7 @@ test('K1 dogrulama okumasi uygulama sayisindan BAGIMSIZ, hepsi son patch`ten SON
   assert.equal(
     say(buyuk),
     say(kucuk),
-    `6 uygulama ${say(buyuk)}, 2 uygulama ${say(kucuk)} dogrulama okumasi — beklemeler uygulama basina`,
+    `6 uygulama ${say(buyuk)}, 2 uygulama ${say(kucuk)} dogrulama okumasi — beklemeler uygulama basina`
   );
   // KORLUK PANZEHIRI: okuma sayisi dusurmenin en kolay yolu dogrulamayi
   // atlamak. Alti uygulamanin ALTISI da VERIFY;OK almis olmali.
@@ -88,7 +88,7 @@ test('K1 dogrulama okumasi uygulama sayisindan BAGIMSIZ, hepsi son patch`ten SON
   const ilkOkuma = buyuk.cagrilar.findIndex(dogrulamaOkumasi);
   assert.ok(
     sonPatch >= 0 && ilkOkuma > sonPatch,
-    `dogrulama (${ilkOkuma}) son patch'ten (${sonPatch}) once basliyor`,
+    `dogrulama (${ilkOkuma}) son patch'ten (${sonPatch}) once basliyor`
   );
   // Ve seri yol GERCEKTEN uygulama basina okuyordu — bekci neyi olctugunu
   // kaybetmesin.
@@ -110,7 +110,7 @@ test('K3 durum kaydi yazilamayan uygulama patch`lenmez, kaydi hazir olan patch`l
   assert.deepEqual(
     patch('odeme-api'),
     [],
-    'kaydi yazilamayan uygulama patch`lendi — geri alinamaz',
+    'kaydi yazilamayan uygulama patch`lendi — geri alinamaz'
   );
   assert.equal(r.son.nesneler['deploy/odeme-api'], 3);
   assert.equal(patch('kafka').length, 1, 'kaydi hazir olan uygulama patch`lenmedi');
@@ -129,7 +129,7 @@ test('K4 takili uygulama listenin basinda olsa bile digerinin patch`i beklemez',
   const odemePatch = r.cagrilar.findIndex((c) => /^patch deploy odeme-api /.test(c));
   assert.ok(
     odemePatch >= 0 && odemePatch < ilkOkuma,
-    'ikinci uygulamanin patch`i takili uygulamanin dogrulamasini bekledi',
+    'ikinci uygulamanin patch`i takili uygulamanin dogrulamasini bekledi'
   );
   assert.ok(r.satirlar.some((l) => /;odeme-api;Deployment;VERIFY;OK;/.test(l)));
   assert.ok(r.satirlar.some((l) => /;kafka;StatefulSet;VERIFY;FAIL;/.test(l)));

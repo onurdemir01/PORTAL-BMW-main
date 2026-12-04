@@ -38,7 +38,9 @@ const APP_LIST_MAX = 5000;
 function readSnapshot() {
   const bos = { apps: [], appHosts: {}, generatedAt: null };
   try {
-    if (!fs.existsSync(SNAPSHOT_FILE)) return bos;
+    if (!fs.existsSync(SNAPSHOT_FILE)) {
+      return bos;
+    }
     // ONCE BOYUTA BAK, SONRA OKU. `readFileSync` + `JSON.parse` dosyanin 3-6
     // kati heap ister; once okuyup sonra uzunluga bakmak hicbir seyi kurtarmaz
     // (portalin yedi OOM'unun ortak dersi).
@@ -49,7 +51,7 @@ function readSnapshot() {
     if (st.size > SNAPSHOT_MAX_BYTES) {
       console.warn(
         `[LogXv2] Legacy snapshot OKUNMADI — ${Math.round(st.size / (1024 * 1024))} MB, ` +
-          `tavan ${Math.round(SNAPSHOT_MAX_BYTES / (1024 * 1024))} MB.`,
+          `tavan ${Math.round(SNAPSHOT_MAX_BYTES / (1024 * 1024))} MB.`
       );
       return bos;
     }
@@ -79,7 +81,7 @@ function writeSnapshotAsync(apps, appHosts) {
       console.warn(
         `[LogXv2] Legacy snapshot YAZILMADI — ${Math.round(bayt / (1024 * 1024))} MB, ` +
           `tavan ${Math.round(SNAPSHOT_MAX_BYTES / (1024 * 1024))} MB. ` +
-          'Envanter beklenenden buyuk; son gecerli yedek korundu.',
+          'Envanter beklenenden buyuk; son gecerli yedek korundu.'
       );
       return;
     }
@@ -94,7 +96,9 @@ async function searchApps(search) {
   const term = String(search || '').trim();
   try {
     const pool = await inventoryDb.getPool();
-    if (!pool) throw new Error('Envanter DB bağlantısı yok.');
+    if (!pool) {
+      throw new Error('Envanter DB bağlantısı yok.');
+    }
     const req = pool.request();
     req.input('q', `%${term}%`);
     // SATIR TAVANI. Bos aramada desen `LIKE '%%'` olur ve TUM tablo doner;
@@ -105,7 +109,7 @@ async function searchApps(search) {
     // kirpmak, ekranda olmayan bir uygulamayi "envanterde yok" sandirirdi —
     // bu depoda `Envanter Bosluklari` sekmesi tam bu yanilgiyi kapatmak icin var.
     const result = await req.query(
-      `SELECT DISTINCT TOP (${APP_LIST_MAX + 1}) app FROM ${getAppsTable()} WHERE app LIKE @q ORDER BY app`,
+      `SELECT DISTINCT TOP (${APP_LIST_MAX + 1}) app FROM ${getAppsTable()} WHERE app LIKE @q ORDER BY app`
     );
     const hepsi = result.recordset.map((r) => r.app);
     const truncated = hepsi.length > APP_LIST_MAX;
@@ -120,7 +124,7 @@ async function searchApps(search) {
   } catch (err) {
     console.warn(
       `[LogXv2] ${getAppsTable()} sorgusu basarisiz, snapshot fallback kullaniliyor:`,
-      err.message,
+      err.message
     );
     const snap = readSnapshot();
     const apps = term
@@ -140,11 +144,13 @@ async function refreshFullSnapshot(pool) {
   const appHosts = {};
   for (const row of allHosts.recordset) {
     appHosts[row.app] ??= [];
-    if (!appHosts[row.app].includes(row.host)) appHosts[row.app].push(row.host);
+    if (!appHosts[row.app].includes(row.host)) {
+      appHosts[row.app].push(row.host);
+    }
   }
   writeSnapshotAsync(
     allApps.recordset.map((r) => r.app),
-    appHosts,
+    appHosts
   );
 }
 
@@ -156,11 +162,13 @@ async function resolveHostsForApp(app, fallbackMode) {
     return snap.appHosts[app] || [];
   }
   const pool = await inventoryDb.getPool();
-  if (!pool) throw Object.assign(new Error('Envanter DB bağlantısı yok.'), { status: 503 });
+  if (!pool) {
+    throw Object.assign(new Error('Envanter DB bağlantısı yok.'), { status: 503 });
+  }
   const req = pool.request();
   req.input('app', app);
   const result = await req.query(
-    `SELECT DISTINCT UPPER(host) AS host FROM ${getAppsTable()} WHERE app = @app`,
+    `SELECT DISTINCT UPPER(host) AS host FROM ${getAppsTable()} WHERE app = @app`
   );
   return result.recordset.map((r) => r.host);
 }
@@ -171,14 +179,18 @@ async function resolveHostsForApp(app, fallbackMode) {
 // Durum CANLI SORGULANMAZ — envanterdeki `status` okunur (ucuz ve anlik).
 async function listHostsForApp(app) {
   const appName = String(app || '').trim();
-  if (!appName) throw Object.assign(new Error('Uygulama adı gerekli.'), { status: 400 });
+  if (!appName) {
+    throw Object.assign(new Error('Uygulama adı gerekli.'), { status: 400 });
+  }
   const pool = await inventoryDb.getPool();
-  if (!pool) throw Object.assign(new Error('Envanter DB bağlantısı yok.'), { status: 503 });
+  if (!pool) {
+    throw Object.assign(new Error('Envanter DB bağlantısı yok.'), { status: 503 });
+  }
   const req = pool.request();
   req.input('app', appName);
   const result = await req.query(
     `SELECT DISTINCT UPPER(host) AS host, env, jboss_version, status
-     FROM ${getAppsTable()} WHERE app = @app ORDER BY host`,
+     FROM ${getAppsTable()} WHERE app = @app ORDER BY host`
   );
   return result.recordset
     .filter((r) => r.host)
@@ -188,7 +200,7 @@ async function listHostsForApp(app) {
       jbossVersion: String(r.jboss_version || '').trim(),
       status: String(r.status || '')
         .trim()
-        .toLowerCase(),
+        .toLowerCase()
     }));
 }
 
@@ -237,9 +249,9 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     throw Object.assign(
       new Error(
         `Uygulama adı biçimi geçersiz: "${appName}". ` +
-          'Yalnızca harf, rakam, nokta, alt çizgi ve tire kullanılabilir (en fazla 128 karakter).',
+          'Yalnızca harf, rakam, nokta, alt çizgi ve tire kullanılabilir (en fazla 128 karakter).'
       ),
-      { status: 400, code: 'manual_app_format' },
+      { status: 400, code: 'manual_app_format' }
     );
   }
 
@@ -251,7 +263,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
   try {
     const found = await searchApps(appName);
     appInInventory = (found.apps || []).some(
-      (a) => String(a).toUpperCase() === appName.toUpperCase(),
+      (a) => String(a).toUpperCase() === appName.toUpperCase()
     );
   } catch {
     // Envanter okunamadi: "elle girildi" DIYE ISARETLEME. Bilinmezligi suclama
@@ -267,10 +279,10 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
             .map((h) =>
               String(h || '')
                 .trim()
-                .toUpperCase(),
+                .toUpperCase()
             )
-            .filter(Boolean),
-        ),
+            .filter(Boolean)
+        )
       ]
     : [];
 
@@ -286,7 +298,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     if (notMine.length && !allowManual) {
       throw Object.assign(
         new Error(`Bu sunucular seçilen uygulamaya ait değil: ${notMine.join(', ')}`),
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -296,9 +308,9 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
         throw Object.assign(
           new Error(
             `Sunucu adı biçimi geçersiz: ${malformed.join(', ')}. ` +
-              `Yalnızca harf, rakam, nokta, tire ve alt çizgi kullanılabilir.`,
+              `Yalnızca harf, rakam, nokta, tire ve alt çizgi kullanılabilir.`
           ),
-          { status: 400, code: 'manual_host_format' },
+          { status: 400, code: 'manual_host_format' }
         );
       }
       manualHosts = notMine;
@@ -315,7 +327,7 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
 
   const job = await jobs.launchJob(requestRow.request_id, 'legacy_discovery', {
     app_name: app,
-    target_hosts: hosts.join(','),
+    target_hosts: hosts.join(',')
   });
 
   await requests.updateRequest(requestRow.request_id, {
@@ -327,8 +339,8 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
       app,
       hosts,
       ...(manualHosts.length ? { manualHosts } : {}),
-      ...(appInInventory ? {} : { manualApp: true }),
-    },
+      ...(appInInventory ? {} : { manualApp: true })
+    }
   });
   return { job, manualHosts, manualApp: !appInInventory };
 }
@@ -339,7 +351,7 @@ async function finalizeDiscovery(requestRow, job) {
   if (!job.artifacts) {
     await requests.updateRequest(requestRow.request_id, {
       state: 'failed',
-      errorMessage: job.errorMessage || 'Keşif başarısız oldu.',
+      errorMessage: job.errorMessage || 'Keşif başarısız oldu.'
     });
     return;
   }
@@ -356,7 +368,7 @@ async function finalizeDiscovery(requestRow, job) {
     state: job.artifacts.overall_status === 'failed' ? 'failed' : 'discovered',
     discoveryResult: job.artifacts,
     errorMessage:
-      job.artifacts.overall_status === 'failed' ? 'Tüm sunucularda keşif başarısız oldu.' : null,
+      job.artifacts.overall_status === 'failed' ? 'Tüm sunucularda keşif başarısız oldu.' : null
   });
 }
 
@@ -381,14 +393,16 @@ async function transfer(requestRow, selected) {
     for (const file of hostEntry.files || []) {
       validPairs.add(`${hostEntry.host}::${file.path}`);
       const size = Number(file.size);
-      if (Number.isFinite(size) && size <= 0) emptyPaths.add(`${hostEntry.host}::${file.path}`);
+      if (Number.isFinite(size) && size <= 0) {
+        emptyPaths.add(`${hostEntry.host}::${file.path}`);
+      }
     }
   }
   const invalid = (selected || []).filter((s) => !validPairs.has(`${s.host}::${s.path}`));
   if (invalid.length > 0) {
     throw Object.assign(
       new Error('Seçilen dosyalardan bazıları keşif sonucuyla eşleşmiyor — işlem reddedildi.'),
-      { status: 400, code: 'toctou_mismatch', invalid },
+      { status: 400, code: 'toctou_mismatch', invalid }
     );
   }
   if (selected.length === 0) {
@@ -400,9 +414,9 @@ async function transfer(requestRow, selected) {
     throw Object.assign(
       new Error(
         'Boş (0 byte) dosya indirilemez — içinde log yok: ' +
-          empty.map((e) => `${e.host}:${e.path}`).join(', '),
+          empty.map((e) => `${e.host}:${e.path}`).join(', ')
       ),
-      { status: 400, code: 'empty_file', empty },
+      { status: 400, code: 'empty_file', empty }
     );
   }
 
@@ -423,9 +437,9 @@ async function transfer(requestRow, selected) {
       new Error(
         `Seçim çok büyük (${selected.length} dosya, ~${Math.round(selectedBytes / 1024)} KB). ` +
           `İstek gövdesi sınırı ${Math.round(TRANSFER_SELECTION_MAX_BYTES / 1024)} KB. ` +
-          `Daha az dosya seçin ya da transferi birkaç parçaya bölün.`,
+          `Daha az dosya seçin ya da transferi birkaç parçaya bölün.`
       ),
-      { status: 400, code: 'selection_too_large' },
+      { status: 400, code: 'selection_too_large' }
     );
   }
 
@@ -451,12 +465,12 @@ async function transfer(requestRow, selected) {
     // okuma tarafi (stagingRoots) hem bunu hem yerel ingest dizinini tarar — eskiden yalniz
     // yerel dizini tariyordu ve fallback'e dusen arsiv asla servis edilemiyordu.
     fallback_dir: require('./downloads.cjs').uzakFallbackDiziniZorunlu(),
-    archive_name: archiveName,
+    archive_name: archiveName
   });
 
   await requests.updateRequest(requestRow.request_id, {
     state: 'transferring',
-    selectedFiles: selected,
+    selectedFiles: selected
   });
   return job;
 }
@@ -471,5 +485,5 @@ module.exports = {
   listHostsForApp,
   discover,
   finalizeDiscovery,
-  transfer,
+  transfer
 };

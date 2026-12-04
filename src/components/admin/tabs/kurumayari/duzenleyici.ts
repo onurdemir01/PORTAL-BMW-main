@@ -7,7 +7,7 @@ import {
   farkHesapla,
   MAKS_DERINLIK,
   onayliSilmeler,
-  yeniSunucuIhlalleri,
+  yeniSunucuIhlalleri
 } from '../../../../../shared/kurumAyari.cjs';
 
 export type AyarNesnesi = Record<string, unknown>;
@@ -42,7 +42,9 @@ const nesneMi = (v: unknown): v is AyarNesnesi =>
 
 /** Dosya metni geçerli bir JSON nesnesiyse nesne, değilse null. */
 export function ayarVerisi(icerik: string | null | undefined): AyarNesnesi | null {
-  if (!icerik) return null;
+  if (!icerik) {
+    return null;
+  }
   try {
     const n: unknown = JSON.parse(icerik);
     return nesneMi(n) ? n : null;
@@ -53,7 +55,9 @@ export function ayarVerisi(icerik: string | null | undefined): AyarNesnesi | nul
 
 /** Editöre konacak metin: bölüm seçiliyse o bölüm, değilse dosyanın kendisi. */
 export function bolumMetni(veri: AyarNesnesi | null, bolum: string, icerik: string | null): string {
-  if (bolum && veri && Object.hasOwn(veri, bolum)) return JSON.stringify(veri[bolum], null, 2);
+  if (bolum && veri && Object.hasOwn(veri, bolum)) {
+    return JSON.stringify(veri[bolum], null, 2);
+  }
   return icerik ?? '';
 }
 
@@ -64,9 +68,13 @@ export function bolumMetni(veri: AyarNesnesi | null, bolum: string, icerik: stri
 export function jsonHataMetni(e: unknown, metin: string): string {
   const mesaj = String((e as Error)?.message ?? '');
   const sc = /line (\d+) column (\d+)/.exec(mesaj);
-  if (sc) return `Geçersiz JSON (satır ${sc[1]}, sütun ${sc[2]})`;
+  if (sc) {
+    return `Geçersiz JSON (satır ${sc[1]}, sütun ${sc[2]})`;
+  }
   const p = /position (\d+)/.exec(mesaj);
-  if (!p) return 'Geçersiz JSON';
+  if (!p) {
+    return 'Geçersiz JSON';
+  }
   const once = metin.slice(0, Number(p[1])).split('\n');
   return `Geçersiz JSON (satır ${once.length}, sütun ${(once.at(-1) ?? '').length + 1})`;
 }
@@ -79,13 +87,18 @@ export function hedefOlustur(veri: AyarNesnesi | null, bolum: string, metin: str
   } catch (e) {
     return { ok: false, hata: jsonHataMetni(e, metin) };
   }
-  if (derinlikAsildi(ayrik))
+  if (derinlikAsildi(ayrik)) {
     return { ok: false, hata: `En çok ${MAKS_DERINLIK} düzey iç içe olabilir.` };
+  }
   if (!bolum) {
-    if (!nesneMi(ayrik)) return { ok: false, hata: 'Dosya bir JSON nesnesi olmalı: { ... }' };
+    if (!nesneMi(ayrik)) {
+      return { ok: false, hata: 'Dosya bir JSON nesnesi olmalı: { ... }' };
+    }
     return { ok: true, metin, veri: ayrik };
   }
-  if (!veri) return { ok: false, hata: 'Bölüm düzenlemek için dosyanın geçerli olması gerekir.' };
+  if (!veri) {
+    return { ok: false, hata: 'Bölüm düzenlemek için dosyanın geçerli olması gerekir.' };
+  }
   const yeni = { ...veri, [bolum]: ayrik };
   return { ok: true, metin: JSON.stringify(yeni, null, 2) + '\n', veri: yeni };
 }
@@ -111,14 +124,14 @@ export function onizlemeOlustur(
   eski: AyarNesnesi | null,
   hedefMetin: string,
   yeni: AyarNesnesi,
-  secenek: OnizlemeSecenekleri = {},
+  secenek: OnizlemeSecenekleri = {}
 ): Onizleme {
   const temel = eski ?? {};
   const fark = farkHesapla(temel, yeni);
   const bos = farkBosMu(fark);
   const { bolumler, sunucuAlanlari } = onayliSilmeler(temel, yeni);
   const benimYollarim = [...fark.eklenen, ...fark.silinen, ...fark.degisen, ...fark.listeler].map(
-    (x) => x.yol,
+    (x) => x.yol
   );
   const baskasi = secenek.baskasininYollari ?? [];
   return {
@@ -133,7 +146,7 @@ export function onizlemeOlustur(
     cakisanYollar: baskasi.filter((q) => benimYollarim.some((p) => yolIliskili(p, q))),
     boyutAsimi:
       !!secenek.maksBayt && new TextEncoder().encode(hedefMetin).length > secenek.maksBayt,
-    geriYuklenenYedek: secenek.geriYuklenenYedek,
+    geriYuklenenYedek: secenek.geriYuklenenYedek
   };
 }
 
@@ -163,5 +176,5 @@ export function anahtarli(l: unknown[]): { k: string; v: unknown }[] {
 export const IHLAL_METNI: Record<string, string> = {
   'gecersiz-ad': 'sunucu adı kuralına uymuyor',
   'liste-degil': 'liste olmalı',
-  'nesne-degil': 'nesne olmalı',
+  'nesne-degil': 'nesne olmalı'
 };

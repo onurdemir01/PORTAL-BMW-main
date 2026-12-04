@@ -31,7 +31,7 @@ const SATIR = {
   error_message: null,
   created_at: 'c',
   updated_at: 'u',
-  resolved_at: null,
+  resolved_at: null
 };
 
 const BILET = {
@@ -52,7 +52,7 @@ const BILET = {
   approvedAt: null,
   createdAt: 'c',
   updatedAt: 'u',
-  resolvedAt: null,
+  resolvedAt: null
 };
 
 /** Yanitlar sirayla doner; cagrilar { sql (bosluklari tek), params } olarak kaydedilir. */
@@ -73,12 +73,12 @@ test('ST1 createTicket parametreleri ve satir eslemesi', async (t) => {
     awxServerId: 2,
     awxTemplateId: 33,
     flowKey: '',
-    pendingLaunch: { extraVars: { a: 1 } },
+    pendingLaunch: { extraVars: { a: 1 } }
   });
   assert.deepEqual(bilet, BILET);
   assert.match(
     c[0].sql,
-    /^INSERT INTO smart_tickets \(.*status, pending_launch_json\) OUTPUT INSERTED\.\* VALUES \(\$1, \$2, \$3, \$4, \$5, 'PENDING', \$6\)$/,
+    /^INSERT INTO smart_tickets \(.*status, pending_launch_json\) OUTPUT INSERTED\.\* VALUES \(\$1, \$2, \$3, \$4, \$5, 'PENDING', \$6\)$/
   );
   assert.deepEqual(c[0].params, ['4711', 'Ali', 2, 33, null, '{"extraVars":{"a":1}}']);
 
@@ -90,14 +90,14 @@ test('ST1 createTicket parametreleri ve satir eslemesi', async (t) => {
         awx_schedule_id: 91,
         cancel_note: 'gerek yok',
         cancelled_by: 'admin',
-        approved_at: 'a',
-      },
-    ],
+        approved_at: 'a'
+      }
+    ]
   });
   const dolu = await store.getTicket(7);
   assert.deepEqual(
     [dolu.awxScheduleId, dolu.cancelNote, dolu.cancelledBy, dolu.approvedAt],
-    [91, 'gerek yok', 'admin', 'a'],
+    [91, 'gerek yok', 'admin', 'a']
   );
 });
 
@@ -107,7 +107,7 @@ test('ST2 getTicket, listPending, listByUsername', async (t) => {
     { rows: [SATIR] },
     { rows: [] },
     { rows: [SATIR, SATIR] },
-    { rows: [SATIR] },
+    { rows: [SATIR] }
   );
   assert.deepEqual(await store.getTicket(7), BILET);
   assert.equal(await store.getTicket(8), null);
@@ -121,9 +121,9 @@ test('ST2 getTicket, listPending, listByUsername', async (t) => {
       ["SELECT * FROM smart_tickets WHERE status = 'PENDING'", undefined],
       [
         'SELECT * FROM smart_tickets WHERE LOWER(username) = LOWER($1) ORDER BY created_at DESC',
-        ['ALI'],
-      ],
-    ],
+        ['ALI']
+      ]
+    ]
   );
 });
 
@@ -134,7 +134,7 @@ test('ST3 listAll filtreleri parametreli, sayfa degerleri sinirli', async (t) =>
   assert.deepEqual(c[0], { sql: 'SELECT COUNT(*) AS n FROM smart_tickets', params: [] });
   assert.equal(
     c[1].sql,
-    'SELECT * FROM smart_tickets ORDER BY created_at DESC OFFSET 0 ROWS FETCH NEXT 100 ROWS ONLY',
+    'SELECT * FROM smart_tickets ORDER BY created_at DESC OFFSET 0 ROWS FETCH NEXT 100 ROWS ONLY'
   );
 
   c = sahteDb(t, { rows: [] }, { rows: [] });
@@ -143,7 +143,7 @@ test('ST3 listAll filtreleri parametreli, sayfa degerleri sinirli', async (t) =>
     username: 'ali',
     q: "4711' OR 1=1",
     offset: 20,
-    limit: 50,
+    limit: 50
   });
   assert.equal(r.total, 0, 'sayim satiri yoksa 0');
   const kosul =
@@ -152,7 +152,7 @@ test('ST3 listAll filtreleri parametreli, sayfa degerleri sinirli', async (t) =>
   assert.deepEqual(c[0].params, ['TIMEOUT', '%ali%', "%4711' OR 1=1%"]);
   assert.equal(
     c[1].sql,
-    `SELECT * FROM smart_tickets ${kosul} ORDER BY created_at DESC OFFSET 20 ROWS FETCH NEXT 50 ROWS ONLY`,
+    `SELECT * FROM smart_tickets ${kosul} ORDER BY created_at DESC OFFSET 20 ROWS FETCH NEXT 50 ROWS ONLY`
   );
   assert.deepEqual(c[1].params, c[0].params);
 
@@ -172,8 +172,8 @@ test('ST4 statusSummary', async (t) => {
   sahteDb(t, {
     rows: [
       { status: 'PENDING', n: '3' },
-      { status: 'LAUNCHED', n: 10 },
-    ],
+      { status: 'LAUNCHED', n: 10 }
+    ]
   });
   assert.deepEqual(await store.statusSummary(), { PENDING: 3, LAUNCHED: 10 });
 });
@@ -185,7 +185,7 @@ test('ST5 cancelTicket sahiplik, not ve iptal eden', async (t) => {
   assert.match(c[0].sql, /SET status = 'CANCELLED', .*cancel_note = \$3, cancelled_by = \$4 /);
   assert.match(
     c[0].sql,
-    /WHERE id = \$1 AND status = 'PENDING' AND LOWER\(username\) = LOWER\(\$2\)$/,
+    /WHERE id = \$1 AND status = 'PENDING' AND LOWER\(username\) = LOWER\(\$2\)$/
   );
   assert.deepEqual(c[0].params, [7, 'ali', null, 'ali']);
 
@@ -207,7 +207,7 @@ test('ST6 durum sahiplenme yalniz beklenen durumdan', async (t) => {
     { rows: [{ ...SATIR, status: 'LAUNCHING' }] },
     { rows: [] },
     { rows: [SATIR] },
-    { rows: [] },
+    { rows: [] }
   );
   assert.equal((await store.claimForLaunch(7)).status, 'LAUNCHING');
   assert.equal(await store.claimForLaunch(7), null);
@@ -217,11 +217,11 @@ test('ST6 durum sahiplenme yalniz beklenen durumdan', async (t) => {
     [0, 'PENDING'],
     [1, 'PENDING'],
     [2, 'TIMEOUT'],
-    [3, 'TIMEOUT'],
+    [3, 'TIMEOUT']
   ]) {
     assert.match(
       c[i].sql,
-      /SET status = 'LAUNCHING', updated_at = GETUTCDATE\(\) OUTPUT INSERTED\.\*/,
+      /SET status = 'LAUNCHING', updated_at = GETUTCDATE\(\) OUTPUT INSERTED\.\*/
     );
     assert.match(c[i].sql, new RegExp(`WHERE id = \\$1 AND status = '${durum}'$`));
     assert.deepEqual(c[i].params, [7]);
@@ -246,20 +246,20 @@ test('ST7 markApproved bir kez; markState kosullu yazim', async (t) => {
       status: 'FAILED',
       errorMessage: 'is dustu',
       resolved: true,
-      expected: 'LAUNCHING',
+      expected: 'LAUNCHING'
     }),
-    false,
+    false
   );
   assert.match(
     c[1].sql,
-    /resolved_at = GETUTCDATE\(\) OUTPUT INSERTED\.id WHERE id = \$5 AND status IN \(\$6\)$/,
+    /resolved_at = GETUTCDATE\(\) OUTPUT INSERTED\.id WHERE id = \$5 AND status IN \(\$6\)$/
   );
   assert.deepEqual(c[1].params, ['FAILED', null, null, 'is dustu', 7, 'LAUNCHING']);
 
   await store.markState(7, {
     status: 'TIMEOUT',
     smartStateName: 'S',
-    expected: ['PENDING', 'LAUNCHING'],
+    expected: ['PENDING', 'LAUNCHING']
   });
   assert.match(c[2].sql, /WHERE id = \$5 AND status IN \(\$6, \$7\)$/);
   assert.deepEqual(c[2].params, ['TIMEOUT', 'S', null, null, 7, 'PENDING', 'LAUNCHING']);
@@ -281,8 +281,8 @@ test('ST8 findByOcoRecordIds kesin esleme ve en yeni bilet', async (t) => {
       satir(28, '{"ocoRecordId":"12"}'),
       satir(27, '{"ocoRecordId":12}'),
       satir(26, 'null'),
-      satir(25, '{"ocoRecordId":99}'),
-    ],
+      satir(25, '{"ocoRecordId":99}')
+    ]
   });
   const m = await store.findByOcoRecordIds(['12', 123, 7]);
   assert.deepEqual([...m.keys()].sort(), [12, 123]);
@@ -290,6 +290,6 @@ test('ST8 findByOcoRecordIds kesin esleme ve en yeni bilet', async (t) => {
   assert.equal(m.get(123).id, 30);
   assert.match(
     c[0].sql,
-    /WHERE pending_launch_json LIKE '%"ocoRecordId":%' AND created_at >= DATEADD\(day, -90, GETUTCDATE\(\)\) ORDER BY id DESC$/,
+    /WHERE pending_launch_json LIKE '%"ocoRecordId":%' AND created_at >= DATEADD\(day, -90, GETUTCDATE\(\)\) ORDER BY id DESC$/
   );
 });

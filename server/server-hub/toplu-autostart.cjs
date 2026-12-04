@@ -88,7 +88,7 @@ const {
   sonucSatiri,
   sunucuYazmaKapisi,
   jvmAutoStartKapisi,
-  xmlKapatKapisi,
+  xmlKapatKapisi
 } = require('./autostart-dogrulama.cjs');
 const {
   M,
@@ -99,7 +99,7 @@ const {
   sozdeIstek,
   sinirliParalel,
   isSatiri,
-  topluCekirdek,
+  topluCekirdek
 } = require('./toplu-cekirdek.cjs');
 
 const TUR = 'AUTOSTART';
@@ -118,7 +118,7 @@ const IS_BASINA_JVM_VARSAYILAN = 10;
 const IS_ZAMAN_ASIMI_MS = 3 * 60 * 60 * 1000;
 const ADAY_KODLARI = {
   jboss_autostart_on: 'REBOOT_RISK',
-  jboss_autostart_off: 'STOPPED_AUTOSTART_ON',
+  jboss_autostart_off: 'STOPPED_AUTOSTART_ON'
 };
 const AKTIF = ['PLANLANIYOR', 'PLAN_HAZIR', 'CALISIYOR', 'IPTAL_ISTENDI'];
 const YURUYEN = ['PLANLANIYOR', 'CALISIYOR', 'IPTAL_ISTENDI'];
@@ -138,7 +138,7 @@ const KILITLI_OGE = [
   'PLAN_GECTI',
   'BEKLIYOR',
   'BASLATILIYOR',
-  'CALISIYOR',
+  'CALISIYOR'
 ];
 // Sonucu BELIRSIZ uygulama ogesinin (YARIM_KALDI / FAIL) nedeninde bu iz bulunur: AWX'te suruyor olabilir.
 // Boyle oge JVM'i AWX isi terminal gorulene kadar (is numarasi yoksa baslamadan IS_ZAMAN_ASIMI_MS boyunca)
@@ -218,9 +218,9 @@ const C = topluCekirdek({
     planOkunamadi: 'Plan hiçbir sunucuda okunamadı — AWX işlerine bakın.',
     planBos: 'Uygulanacak bir şey kalmadı: canlı değerler zaten hedefte ya da okunamadı.',
     yarimKaldi:
-      'Portal yeniden başladı ya da yürütücü durdu — iş kaldığı yerden DEVAM ETTİRİLMEDİ (sessiz yeniden koşma yok). Çalışan host işleri izlenir; gerisi için listeyi yenileyip yeni toplu iş açın.',
+      'Portal yeniden başladı ya da yürütücü durdu — iş kaldığı yerden DEVAM ETTİRİLMEDİ (sessiz yeniden koşma yok). Çalışan host işleri izlenir; gerisi için listeyi yenileyip yeni toplu iş açın.'
   },
-  kancalar: { planIlerlet, uygulaIlerlet, yarimEk, tickSonra },
+  kancalar: { planIlerlet, uygulaIlerlet, yarimEk, tickSonra }
 });
 const {
   autoStart,
@@ -231,7 +231,7 @@ const {
   kiraYenile,
   ogeDurum,
   secimOkunamadi,
-  iptal,
+  iptal
 } = C;
 
 // ── ADAYLAR ──────────────────────────────────────────────────────────────────────────────────────
@@ -263,9 +263,14 @@ function adaylariTuret(a, opts = {}) {
       const tarama = tj.autoStart;
       // Uyumsuzluk TARAMA degerine gore aranir; dogrulama katmani degeri degistirdiyse "dogrulandi" diye dislanir.
       let action = null;
-      if (rk && tj.running === true && tarama === 'false') action = 'jboss_autostart_on';
-      else if (rk && tj.running !== true && tarama === 'true') action = 'jboss_autostart_off';
-      if (!action) continue;
+      if (rk && tj.running === true && tarama === 'false') {
+        action = 'jboss_autostart_on';
+      } else if (rk && tj.running !== true && tarama === 'true') {
+        action = 'jboss_autostart_off';
+      }
+      if (!action) {
+        continue;
+      }
       const satir = {
         host: h.host,
         env: h.env || null,
@@ -276,31 +281,32 @@ function adaylariTuret(a, opts = {}) {
         action,
         running: tj.running === true,
         autoStart: tarama,
-        scanDate: h.scanDate || null,
+        scanDate: h.scanDate || null
       };
       const enable = action === 'jboss_autostart_on';
       const tk = ogeAnahtari(h.host, Number(tj.gen), tj.name);
       if ((tekrar.get(tk) || 0) > 1) {
-        if (!ikiKez.has(tk))
+        if (!ikiKez.has(tk)) {
           dislananlar.push({
             ...satir,
             neden:
-              'Taramada bu sunucuda aynı adlı JVM iki kez var (iki kayıt) — hangisi olduğu belirsiz, iş açılmaz; sunucu ayrıntısından bakın.',
+              'Taramada bu sunucuda aynı adlı JVM iki kez var (iki kayıt) — hangisi olduğu belirsiz, iş açılmaz; sunucu ayrıntısından bakın.'
           });
+        }
         ikiKez.add(tk);
         continue;
       }
       if (!(satir.gen === 7 || satir.gen === 8)) {
         dislananlar.push({
           ...satir,
-          neden: 'JBoss sürümü (7/8) taramada belirlenemedi — iş açılmaz.',
+          neden: 'JBoss sürümü (7/8) taramada belirlenemedi — iş açılmaz.'
         });
         continue;
       }
       if (j.autoStartDogrulama && j.autoStart !== tarama) {
         dislananlar.push({
           ...satir,
-          neden: `iş #${j.autoStartDogrulama.jobId} ile doğrulandı — tarama bekleniyor`,
+          neden: `iş #${j.autoStartDogrulama.jobId} ile doğrulandı — tarama bekleniyor`
         });
         continue;
       }
@@ -315,7 +321,7 @@ function adaylariTuret(a, opts = {}) {
         if (xk) {
           dislananlar.push({
             ...satir,
-            neden: `Domain kapalı; “Domain kapalı — auto-start host XML üzerinden kapat” bölümüne de alınmadı: ${xk.message}`,
+            neden: `Domain kapalı; “Domain kapalı — auto-start host XML üzerinden kapat” bölümüne de alınmadı: ${xk.message}`
           });
           continue;
         }
@@ -323,7 +329,7 @@ function adaylariTuret(a, opts = {}) {
         if (sx) {
           dislananlar.push({
             ...satir,
-            neden: sx.jobId ? `iş #${sx.jobId} sürüyor` : 'iş başlatılıyor',
+            neden: sx.jobId ? `iş #${sx.jobId} sürüyor` : 'iş başlatılıyor'
           });
           continue;
         }
@@ -349,7 +355,7 @@ function adaylariTuret(a, opts = {}) {
           f.code === kod &&
           f.fix?.action === action &&
           f.fix.jvm === tj.name &&
-          Number(f.fix.gen) === Number(tj.gen),
+          Number(f.fix.gen) === Number(tj.gen)
       );
       if (!bulgu) {
         dislananlar.push({ ...satir, neden: 'Bulgu düzeltme önermiyor (assess) — iş açılmaz.' });
@@ -359,7 +365,7 @@ function adaylariTuret(a, opts = {}) {
       if (s) {
         dislananlar.push({
           ...satir,
-          neden: s.jobId ? `iş #${s.jobId} sürüyor` : 'iş başlatılıyor',
+          neden: s.jobId ? `iş #${s.jobId} sürüyor` : 'iş başlatılıyor'
         });
         continue;
       }
@@ -381,7 +387,7 @@ function xmlGrupla(xmlAdaylar) {
   const m = new Map();
   for (const x of xmlAdaylar || []) {
     const k = `${x.host}|${x.gen}`;
-    if (!m.has(k))
+    if (!m.has(k)) {
       m.set(k, {
         host: x.host,
         gen: x.gen,
@@ -389,8 +395,9 @@ function xmlGrupla(xmlAdaylar) {
         envGroup: x.envGroup,
         prod: x.prod === true,
         scanDate: x.scanDate,
-        jvms: [],
+        jvms: []
       });
+    }
     m.get(k).jvms.push({ jvm: x.jvm, autoStart: x.autoStart, running: x.running });
   }
   return [...m.values()];
@@ -420,7 +427,7 @@ function ogeSatiri(r) {
     dogrulandi: r.dogrulandi === true || r.dogrulandi === 1,
     hostXml: r.eylem === XML,
     baslamaAt: iso(r.baslama_at),
-    bitisAt: iso(r.bitis_at),
+    bitisAt: iso(r.bitis_at)
   };
 }
 
@@ -444,11 +451,12 @@ async function topluKilidi(host, gen, jvm, { haricIs = null, belirsizler = null 
          JOIN server_hub_toplu_isler i ON i.id = o.is_id
         WHERE i.tur = $1 AND o.host = $2 AND o.gen = $3 AND o.jvm = $4${haric} AND o.durum IN (${IN(KILITLI_OGE)})
         ORDER BY o.is_id DESC`,
-      p,
+      p
     );
     const r = rows?.[0];
-    if (r)
+    if (r) {
       return `${jvm} toplu auto-start işi #${r.is_id} içinde (${r.durum}) — o iş bitene ya da iptal edilene kadar tek tek iş açılmaz (iş açılmadı). Server Hub › Toplu Auto-Start sekmesinden izleyin.`;
+    }
     const H = String(host || '').toUpperCase();
     const L = (s) => String(s || '').toLowerCase();
     const y = (belirsizler || (await belirsizOgeler())).find(
@@ -456,9 +464,11 @@ async function topluKilidi(host, gen, jvm, { haricIs = null, belirsizler = null 
         x.host === H &&
         Number(x.gen) === Number(gen) &&
         L(x.jvm) === L(jvm) &&
-        (haricIs == null || Number(x.is_id) !== Number(haricIs)),
+        (haricIs == null || Number(x.is_id) !== Number(haricIs))
     );
-    if (!y) return null;
+    if (!y) {
+      return null;
+    }
     const ne = y.jobId
       ? `AWX işi #${y.jobId} henüz bitmedi ya da okunamadı`
       : "iş numarası yok, AWX'e gitmiş olabilir";
@@ -481,7 +491,7 @@ async function belirsizOgeler() {
        FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i ON i.id = o.is_id
       WHERE i.tur = $1 AND o.durum IN ('YARIM_KALDI', 'FAIL') AND o.neden LIKE $2
         AND o.bitis_at > DATEADD(hour, -${BELIRSIZ_PENCERE_SAAT}, SYSUTCDATETIME())`,
-    [TUR, `%${BELIRSIZ_IZ}%`],
+    [TUR, `%${BELIRSIZ_IZ}%`]
   );
   const out = [];
   const durumlar = new Map();
@@ -489,20 +499,24 @@ async function belirsizOgeler() {
     let suruyor;
     if (o.awx_job_id != null) {
       const k = `${o.awx_server_id}|${o.awx_job_id}`;
-      if (!durumlar.has(k)) durumlar.set(k, await isDurumu(o.awx_server_id, o.awx_job_id));
+      if (!durumlar.has(k)) {
+        durumlar.set(k, await isDurumu(o.awx_server_id, o.awx_job_id));
+      }
       const st = durumlar.get(k);
       suruyor = !st || !IS_TERMINAL.has(st.status);
-    } else
+    } else {
       suruyor = !o.baslama_at || Date.now() - new Date(o.baslama_at).getTime() <= IS_ZAMAN_ASIMI_MS;
-    if (suruyor)
+    }
+    if (suruyor) {
       out.push({
         id: o.id,
         is_id: o.is_id,
         host: String(o.host || '').toUpperCase(),
         gen: o.gen,
         jvm: o.jvm,
-        jobId: o.awx_job_id || null,
+        jobId: o.awx_job_id || null
       });
+    }
   }
   return out;
 }
@@ -513,21 +527,26 @@ async function belirsizOgeler() {
 function secimiDuzle(secim, enCok) {
   const out = C.secimiDuzle(secim, enCok, (x, temel) => {
     const eylem = String(x?.eylem || '');
-    if (eylem !== 'ac' && eylem !== 'kapat' && eylem !== XML_SECIM)
+    if (eylem !== 'ac' && eylem !== 'kapat' && eylem !== XML_SECIM) {
       throw hata(400, `Geçersiz eylem: ${temel.host}/${temel.jvm}`);
+    }
     let action = XML;
-    if (eylem === 'ac') action = 'jboss_autostart_on';
-    else if (eylem === 'kapat') action = 'jboss_autostart_off';
+    if (eylem === 'ac') {
+      action = 'jboss_autostart_on';
+    } else if (eylem === 'kapat') {
+      action = 'jboss_autostart_off';
+    }
     return { ...temel, eylem, action };
   });
   // Tek kip: CLI (ac/kapat) ve host XML ogeleri ayni toplu iste olmaz (bkz. baslik, DOMAIN KAPALI - HOST XML).
   const xmlSay = out.filter((x) => x.action === XML).length;
-  if (xmlSay && xmlSay !== out.length)
+  if (xmlSay && xmlSay !== out.length) {
     throw hata(
       400,
       'Host XML (domain kapalı) öğeleri ile CLI (AÇ / KAPAT) öğeleri aynı toplu işte olmaz — ayrı ayrı planlayın.',
-      'karisik_secim',
+      'karisik_secim'
     );
+  }
   return out;
 }
 
@@ -543,12 +562,14 @@ async function prodHostlari(hostlar) {
       _d.getAssessment(false),
       new Promise((resolve) => {
         t = setTimeout(() => resolve(null), PROD_OKUMA_MS);
-      }),
+      })
     ]);
   } catch {
     a = null;
   } finally {
-    if (t) clearTimeout(t);
+    if (t) {
+      clearTimeout(t);
+    }
   }
   const byHost = new Map((a?.hosts || []).map((h) => [h.host, h]));
   return new Set(hostlar.filter((x) => prodMu(byHost.get(x))));
@@ -560,7 +581,7 @@ function prodOnayYok(prodlar) {
   return hata(
     400,
     `Production / ortamı bilinmeyen ${l.length} sunucu seçimde (${l.slice(0, 5).join(', ')}${l.length > 5 ? ' +' + (l.length - 5) : ''}) — host XML ile kapatma için açık prod onayı gerekli (prodOnay).`,
-    'prod_onay',
+    'prod_onay'
   );
 }
 
@@ -576,7 +597,9 @@ async function olustur(req, secim, { prodOnay = false } = {}) {
   const xmlIs = istek.length > 0 && istek[0].action === XML;
   if (xmlIs && prodOnay !== true) {
     const prodlar = await prodHostlari([...new Set(istek.map((c) => c.host))]);
-    if (prodlar.size) throw prodOnayYok(prodlar);
+    if (prodlar.size) {
+      throw prodOnayYok(prodlar);
+    }
   }
   const ekMetni = xmlIs ? JSON.stringify({ prodOnay: prodOnay === true }) : null;
   await C.aktifIsYok();
@@ -594,7 +617,7 @@ async function olustur(req, secim, { prodOnay = false } = {}) {
       'tarama_degeri',
       'calisiyor',
       'tarama_scan_date',
-      'ek',
+      'ek'
     ],
     // env / tarama degeri / calisiyor / tarama tarihi secimDogrula'da taze degerlendirmeden yazilir.
     deger: (c, id, sira) => [
@@ -609,8 +632,8 @@ async function olustur(req, secim, { prodOnay = false } = {}) {
       null,
       null,
       null,
-      ekMetni,
-    ],
+      ekMetni
+    ]
   });
   const hostlar = [...new Set(secilen.map((c) => c.host))];
   denetim(req, {
@@ -618,14 +641,14 @@ async function olustur(req, secim, { prodOnay = false } = {}) {
     id: isId,
     adet: secilen.length,
     hostlar,
-    ...(xmlIs ? { kip: 'xml', prodOnay: prodOnay === true } : {}),
+    ...(xmlIs ? { kip: 'xml', prodOnay: prodOnay === true } : {})
   });
   return {
     id: isId,
     adet: secilen.length,
     hostSayisi: hostlar.length,
     dogrulaniyor: true,
-    kip: xmlIs ? 'xml' : 'cli',
+    kip: xmlIs ? 'xml' : 'cli'
   };
 }
 
@@ -637,7 +660,9 @@ async function olustur(req, secim, { prodOnay = false } = {}) {
  */
 async function secimDogrula(is, og) {
   const liste = og.filter((o) => o.durum === SECIM);
-  if (!liste.length) return true;
+  if (!liste.length) {
+    return true;
+  }
   let a;
   try {
     a = await _d.getAssessment(true);
@@ -645,10 +670,12 @@ async function secimDogrula(is, og) {
     await secimOkunamadi(is, liste, e);
     return false;
   }
-  if (!(await kiraYenile(is.id))) return false;
+  if (!(await kiraYenile(is.id))) {
+    return false;
+  }
   const { adaylar, dislananlar, xmlAdaylar } = adaylariTuret(a);
   const byK = new Map(
-    [...adaylar, ...xmlAdaylar].map((x) => [ogeAnahtari(x.host, x.gen, x.jvm), x]),
+    [...adaylar, ...xmlAdaylar].map((x) => [ogeAnahtari(x.host, x.gen, x.jvm), x])
   );
   const disK = new Map(dislananlar.map((x) => [ogeAnahtari(x.host, x.gen, x.jvm), x]));
   // Sonucu belirsiz eski ogeler bir kez okunur (oge basina sorgu yok); okunamazsa topluKilidi kendisi dener.
@@ -664,15 +691,19 @@ async function secimDogrula(is, og) {
     if (!c || c.action !== o.eylem) {
       const d = disK.get(k);
       let neden = ' (tarama değişti)';
-      if (d) neden = ` (${d.neden})`;
-      else if (c) neden = ' (eylem değişti)';
+      if (d) {
+        neden = ` (${d.neden})`;
+      } else if (c) {
+        neden = ' (eylem değişti)';
+      }
       return { neden: `artık aday değil${neden}` };
     }
     // Taze degerlendirmede prod (ya da ortami bilinmeyen) cikan host XML ogesi olusturmadaki prod onayi olmadan gecemez.
-    if (xmlMi(c) && c.prod && ekOku(o).prodOnay !== true)
+    if (xmlMi(c) && c.prod && ekOku(o).prodOnay !== true) {
       return {
-        neden: `${c.host} Production / ortamı bilinmeyen sunucu — prod onayı verilmedi (host XML ile kapatılmaz)`,
+        neden: `${c.host} Production / ortamı bilinmeyen sunucu — prod onayı verilmedi (host XML ile kapatılmaz)`
       };
+    }
     // DB tabanli kilit: ayni JVM baska bir toplu isin ogesiyse (YARIM_KALDI izlemesi ve sonucu belirsiz oge
     // dahil) gecemez.
     const kilit = await topluKilidi(c.host, c.gen, c.jvm, { haricIs: is.id, belirsizler });
@@ -682,7 +713,7 @@ async function secimDogrula(is, og) {
     const { c, neden } = kararlar[i];
     if (!c) {
       await ogeDurum(o.id, [SECIM], 'DUSTU', {
-        neden: M(`seçim doğrulamasında düştü: ${neden}`, 1000),
+        neden: M(`seçim doğrulamasında düştü: ${neden}`, 1000)
       });
       continue;
     }
@@ -691,7 +722,7 @@ async function secimDogrula(is, og) {
       env: M(c.env, 32) || null,
       tarama_degeri: c.autoStart,
       calisiyor: c.running ? 1 : 0,
-      tarama_scan_date: M(c.scanDate, 32) || null,
+      tarama_scan_date: M(c.scanDate, 32) || null
     });
   }
   await C.secimHatasiTemizle(is);
@@ -720,18 +751,22 @@ async function onayla(req, id, { prodOnay = false } = {}) {
             host: o.host,
             jvm: o.jvm,
             gen: Number(o.gen),
-            enable: o.eylem === 'jboss_autostart_on',
+            enable: o.eylem === 'jboss_autostart_on'
           }));
     return { o, k, prod: xmlMi(o) && prodMu(h) };
   });
   const prodlar = new Set(kararlar.filter((x) => !x.k && x.prod).map((x) => x.o.host));
-  if (prodlar.size && prodOnay !== true) throw prodOnayYok(prodlar);
+  if (prodlar.size && prodOnay !== true) {
+    throw prodOnayYok(prodlar);
+  }
   for (const { o, k } of kararlar) {
-    if (k)
+    if (k) {
       await ogeDurum(o.id, ['PLAN_GECTI'], 'DUSTU', {
-        neden: M(`onay anında: ${k.message}`, 1000),
+        neden: M(`onay anında: ${k.message}`, 1000)
       });
-    else kalan += 1;
+    } else {
+      kalan += 1;
+    }
   }
   return C.onayBitir(
     req,
@@ -739,7 +774,7 @@ async function onayla(req, id, { prodOnay = false } = {}) {
     kim,
     kalan,
     'Onay anında uygulanacak öğe kalmadı (sunucu taraması bayatladı ya da JVM durumu değişti).',
-    prodlar.size ? { prodOnay: true, prodHostlar: [...prodlar] } : {},
+    prodlar.size ? { prodOnay: true, prodHostlar: [...prodlar] } : {}
   );
 }
 
@@ -760,40 +795,44 @@ function parcala(liste, n) {
   const m = new Map();
   for (const o of liste) {
     const a = parcaAnahtari(o);
-    if (!m.has(a)) m.set(a, []);
+    if (!m.has(a)) {
+      m.set(a, []);
+    }
     m.get(a).push(o);
   }
   const out = [];
   for (const l of m.values()) {
     const xml = xmlMi(l[0]);
-    for (let i = 0; i < l.length; i += k)
+    for (let i = 0; i < l.length; i += k) {
       out.push({
         host: l[0].host,
         ...(xml ? { gen: Number(l[0].gen) } : {}),
         xml,
-        liste: l.slice(i, i + k),
+        liste: l.slice(i, i + k)
       });
+    }
   }
   return out;
 }
 
 /** Parcanin AWX extra_vars'i: CLI jboss_autostart_items + jvm_items; host XML jboss_autostart_xml_off + gen + jvms. */
 function isDegiskenleri(host, liste, planOnly) {
-  if (xmlMi(liste[0]))
+  if (xmlMi(liste[0])) {
     return {
       target_host: host,
       action: XML,
       plan_only: planOnly,
       reload: false,
       gen: Number(liste[0].gen),
-      jvms: liste.map((o) => o.jvm).join(' '),
+      jvms: liste.map((o) => o.jvm).join(' ')
     };
+  }
   return {
     target_host: host,
     action: LISTE_EYLEMI,
     plan_only: planOnly,
     reload: false,
-    jvm_items: jvmItems(liste),
+    jvm_items: jvmItems(liste)
   };
 }
 
@@ -805,21 +844,28 @@ function isDegiskenleri(host, liste, planOnly) {
  */
 function parcaSonuclari(liste, result) {
   const s = ogeSonuclari(jvmItems(liste), result);
-  if (!liste.length || !xmlMi(liste[0])) return s;
+  if (!liste.length || !xmlMi(liste[0])) {
+    return s;
+  }
   const r = result && typeof result === 'object' ? result : null;
   const g = r?.action === XML ? sonucSatiri(r.line) : null;
-  if (g?.action !== XML || g.durum !== 'FAIL') return s;
+  if (g?.action !== XML || g.durum !== 'FAIL') {
+    return s;
+  }
   const cj = XML_JVM_CALISIYOR_RE.exec(g.mesaj || '');
   const tek = cj && liste.some((o) => o.jvm === cj[1]) ? cj[1] : null;
   return s.map((x, i) => {
-    if (x.durum) return x;
-    if (tek && liste[i].jvm !== tek)
+    if (x.durum) {
+      return x;
+    }
+    if (tek && liste[i].jvm !== tek) {
       return {
         ...x,
         durum: 'FAIL',
         mesaj: `istek durduruldu (baska JVM reddedildi): ${g.mesaj}`,
-        dogrulandi: false,
+        dogrulandi: false
       };
+    }
     return { ...x, durum: 'FAIL', mesaj: g.mesaj, dogrulandi: false };
   });
 }
@@ -829,7 +875,9 @@ function gruplaIs(liste, sunucuAlani, isAlani) {
   const m = new Map();
   for (const o of liste) {
     const k = o[isAlani] == null ? 'yok' : `${o[sunucuAlani]}|${o[isAlani]}`;
-    if (!m.has(k)) m.set(k, []);
+    if (!m.has(k)) {
+      m.set(k, []);
+    }
     m.get(k).push(o);
   }
   return m;
@@ -839,7 +887,9 @@ function gruplaIs(liste, sunucuAlani, isAlani) {
 async function isBasinaJvm() {
   try {
     const n = Number(await _d.ayarlar.limit('toplu_is_basina_jvm'));
-    if (Number.isInteger(n) && n >= 1) return n;
+    if (Number.isInteger(n) && n >= 1) {
+      return n;
+    }
   } catch {
     // ayar okunamadi: varsayilan
   }
@@ -856,19 +906,20 @@ const yerTutucu = (ids, bas) => ids.map((_, i) => `$${bas + i}`).join(', ');
 async function topluDurdur(
   is,
   neden,
-  kuyruk = "Sonucu bilinmeyen iş AWX'te sürüyor olabilir; AWX'ten kontrol edin, sunucuyu yeniden tarayın, sonra yeni toplu iş açın.",
+  kuyruk = "Sonucu bilinmeyen iş AWX'te sürüyor olabilir; AWX'ten kontrol edin, sunucuyu yeniden tarayın, sonra yeni toplu iş açın."
 ) {
   const r = await db().query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'YARIM_KALDI', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BEKLIYOR'`,
-    [is.id, M(`çalıştırılmadı: toplu iş durduruldu — ${neden}. ${kuyruk}`, 1000)],
+    [is.id, M(`çalıştırılmadı: toplu iş durduruldu — ${neden}. ${kuyruk}`, 1000)]
   );
-  if (r.rowCount)
+  if (r.rowCount) {
     denetim(sozdeIstek(is.onaylayan || is.olusturan), {
       op: 'toplu_autostart_durduruldu',
       id: is.id,
       neden,
-      adet: r.rowCount,
+      adet: r.rowCount
     });
+  }
 }
 
 const jvmItems = (liste) => liste.map((o) => ({ gen: Number(o.gen), jvm: o.jvm, action: o.eylem }));
@@ -897,29 +948,34 @@ const zamanAsimi = (o) =>
  */
 async function planIlerlet(is, og, iptalMi) {
   // Secim once taze degerlendirmeyle dogrulanir (toplu-cekirdek.cjs secimAsamasi); basaramazsa sonraki tick.
-  if (!(await C.secimAsamasi(is, og, iptalMi, secimDogrula))) return;
+  if (!(await C.secimAsamasi(is, og, iptalMi, secimDogrula))) {
+    return;
+  }
   const suren = gruplaIs(
     og.filter((o) => o.durum === 'PLANLANIYOR'),
     'plan_awx_server_id',
-    'plan_job_id',
+    'plan_job_id'
   );
   for (const [k, liste] of suren) {
     const o0 = liste[0];
     if (k === 'yok') {
       // ayni surecte launch suresince olmaz (tick tek); burada gorulmesi = yarim kalmis baslatma
-      for (const o of liste)
+      for (const o of liste) {
         await ogeDurum(o.id, ['PLANLANIYOR'], 'DUSTU', {
-          neden: 'plan başlatılamadı (iş numarası yok)',
+          neden: 'plan başlatılamadı (iş numarası yok)'
         });
+      }
       continue;
     }
     const st = await isDurumu(o0.plan_awx_server_id, o0.plan_job_id);
     if (!st || !IS_TERMINAL.has(st.status)) {
-      if (zamanAsimi(o0))
-        for (const o of liste)
+      if (zamanAsimi(o0)) {
+        for (const o of liste) {
           await ogeDurum(o.id, ['PLANLANIYOR'], 'DUSTU', {
-            neden: `plan işi #${o0.plan_job_id} 3 saatte bitmedi — AWX'ten kontrol edin`,
+            neden: `plan işi #${o0.plan_job_id} 3 saatte bitmedi — AWX'ten kontrol edin`
           });
+        }
+      }
       continue;
     }
     const result = sonucOku(st);
@@ -932,89 +988,105 @@ async function planIlerlet(is, og, iptalMi) {
     for (const [i, o] of liste.entries()) {
       const x = s[i];
       const satir = x.durum ? `${x.durum} ${x.mesaj}`.trim() : null;
-      if (x.durum === 'PLAN')
+      if (x.durum === 'PLAN') {
         await ogeDurum(o.id, ['PLANLANIYOR'], 'PLAN_GECTI', {
           neden: M(x.mesaj || 'canlı değer hâlâ uyumsuz', 1000),
-          sonuc_satiri: M(satir, 1000),
+          sonuc_satiri: M(satir, 1000)
         });
-      else if (x.durum === 'SKIP')
+      } else if (x.durum === 'SKIP') {
         await ogeDurum(o.id, ['PLANLANIYOR'], 'DUSTU', {
           neden: M(
             xml
               ? `host XML'de auto-start zaten false — tarama eski (${x.mesaj})`
               : `canlı değer zaten ${o.hedef} — tarama eski (${x.mesaj})`,
-            1000,
+            1000
           ),
-          sonuc_satiri: M(satir, 1000),
+          sonuc_satiri: M(satir, 1000)
         });
-      else if (gercekRed && durdurulduMu(x))
+      } else if (gercekRed && durdurulduMu(x)) {
         await ogeDurum(o.id, ['PLANLANIYOR'], 'ADAY', {
           neden: M(
             `yeniden planlanacak: plan işi #${o0.plan_job_id} içinde başka JVM reddedildi (bu JVM'e dokunulmadı)`,
-            1000,
+            1000
           ),
           sonuc_satiri: M(satir, 1000),
           plan_awx_server_id: null,
-          plan_job_id: null,
+          plan_job_id: null
         });
-      else if (x.durum)
+      } else if (x.durum) {
         await ogeDurum(o.id, ['PLANLANIYOR'], 'DUSTU', {
           neden: M(
             xml
               ? `host XML planında: ${x.mesaj || x.durum}`
               : `canlı okumada: ${x.mesaj || x.durum}`,
-            1000,
+            1000
           ),
-          sonuc_satiri: M(satir, 1000),
+          sonuc_satiri: M(satir, 1000)
         });
-      else {
+      } else {
         const kipAdi = xml ? XML : LISTE_EYLEMI;
         const statsEki = result
           ? ''
           : `; set_stats yok — AWX'teki server_hub_fix.yml ${kipAdi} kipini tanımıyor olabilir (playbook güncel mi?)`;
         await ogeDurum(o.id, ['PLANLANIYOR'], 'DUSTU', {
-          neden: M(`plan okunamadı (iş #${o0.plan_job_id} ${st.status}${statsEki})`, 1000),
+          neden: M(`plan okunamadı (iş #${o0.plan_job_id} ${st.status}${statsEki})`, 1000)
         });
       }
     }
   }
-  if (iptalMi) return;
+  if (iptalMi) {
+    return;
+  }
   const tazeOg = await ogeler(is.id);
   // Paralellik AWX ISI sayisiyla (PLAN_PARALEL) ve host basina PLAN_HOST_PARALEL ile: ayni hostta ayni anda en
   // cok bu kadar plan isi (jboss-cli acilislari sunucuya / domain controller'a yuk; parcalamadan once de 1'di).
   const surenPlan = gruplaIs(
     tazeOg.filter((o) => o.durum === 'PLANLANIYOR'),
     'plan_awx_server_id',
-    'plan_job_id',
+    'plan_job_id'
   );
   let bos = Math.max(0, PLAN_PARALEL - surenPlan.size);
-  if (bos <= 0) return;
+  if (bos <= 0) {
+    return;
+  }
   const hostta = new Map();
-  for (const l of surenPlan.values()) hostta.set(l[0].host, (hostta.get(l[0].host) || 0) + 1);
+  for (const l of surenPlan.values()) {
+    hostta.set(l[0].host, (hostta.get(l[0].host) || 0) + 1);
+  }
   const n = await isBasinaJvm();
   for (const { host, gen, xml, liste } of parcala(
     tazeOg.filter((o) => o.durum === 'ADAY'),
-    n,
+    n
   )) {
-    if (bos <= 0) break;
-    if ((hostta.get(host) || 0) >= PLAN_HOST_PARALEL) continue;
-    if (!(await kiraYenile(is.id))) return;
+    if (bos <= 0) {
+      break;
+    }
+    if ((hostta.get(host) || 0) >= PLAN_HOST_PARALEL) {
+      continue;
+    }
+    if (!(await kiraYenile(is.id))) {
+      return;
+    }
     const ids = liste.map((o) => o.id);
     const al = await db().query(
       `UPDATE server_hub_toplu_ogeler SET durum = 'PLANLANIYOR', baslama_at = SYSUTCDATETIME()
         WHERE is_id = $1 AND durum = 'ADAY' AND id IN (${yerTutucu(ids, 3)})
           AND EXISTS (SELECT 1 FROM server_hub_toplu_isler WHERE id = $1 AND durum = 'PLANLANIYOR' AND kira_id = $2)`,
-      [is.id, SUREC_ID, ...ids],
+      [is.id, SUREC_ID, ...ids]
     );
-    if (al.rowCount < 1) continue;
+    if (al.rowCount < 1) {
+      continue;
+    }
     bos -= 1;
     hostta.set(host, (hostta.get(host) || 0) + 1);
     // Sahiplenilen ogeler (bu arada iptal edilen dusulur); parca = is numarasi henuz yazilmamis bu ogeler.
     const parca = (await ogeler(is.id)).filter(
-      (o) => ids.includes(o.id) && o.durum === 'PLANLANIYOR' && o.plan_job_id == null,
+      (o) => ids.includes(o.id) && o.durum === 'PLANLANIYOR' && o.plan_job_id == null
     );
     const pids = parca.map((o) => o.id);
-    if (!pids.length) continue;
+    if (!pids.length) {
+      continue;
+    }
     try {
       const r = await _d.launch(
         sozdeIstek(is.olusturan),
@@ -1026,19 +1098,19 @@ async function planIlerlet(is, og, iptalMi) {
           id: is.id,
           host,
           adet: parca.length,
-          ...(xml ? { kip: 'xml', gen } : {}),
-        },
+          ...(xml ? { kip: 'xml', gen } : {})
+        }
       );
       await db().query(
         `UPDATE server_hub_toplu_ogeler SET plan_awx_server_id = $2, plan_job_id = $3
           WHERE is_id = $1 AND durum = 'PLANLANIYOR' AND plan_job_id IS NULL AND id IN (${yerTutucu(pids, 4)})`,
-        [is.id, r.awxServerId, r.jobId, ...pids],
+        [is.id, r.awxServerId, r.jobId, ...pids]
       );
     } catch (e) {
       await db().query(
         `UPDATE server_hub_toplu_ogeler SET durum = 'DUSTU', neden = $2, bitis_at = SYSUTCDATETIME()
           WHERE is_id = $1 AND durum = 'PLANLANIYOR' AND plan_job_id IS NULL AND id IN (${yerTutucu(pids, 3)})`,
-        [is.id, M(`plan başlatılamadı: ${e?.message}`, 1000), ...pids],
+        [is.id, M(`plan başlatılamadı: ${e?.message}`, 1000), ...pids]
       );
     }
   }
@@ -1054,14 +1126,18 @@ async function parcaIsiniIsle(is, liste) {
   if (!st || !IS_TERMINAL.has(st.status)) {
     if (zamanAsimi(o0)) {
       let gecti = 0;
-      for (const o of liste)
+      for (const o of liste) {
         if (
           await ogeDurum(o.id, ['CALISIYOR'], 'FAIL', {
-            neden: `iş #${o0.awx_job_id} 3 saatte bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+            neden: `iş #${o0.awx_job_id} 3 saatte bitmedi (${BELIRSIZ_IZ}) — sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
           })
-        )
+        ) {
           gecti += 1;
-      if (gecti) await topluDurdur(is, `${o0.host} işi #${o0.awx_job_id} 3 saatte bitmedi`);
+        }
+      }
+      if (gecti) {
+        await topluDurdur(is, `${o0.host} işi #${o0.awx_job_id} 3 saatte bitmedi`);
+      }
       return true;
     }
     return false;
@@ -1080,35 +1156,41 @@ async function parcaIsiniIsle(is, liste) {
   for (const [i, o] of liste.entries()) {
     const x = s[i];
     const satir = x.durum ? `${x.durum} ${x.mesaj}`.trim() : null;
-    if (x.dogrulandi)
+    if (x.dogrulandi) {
       await ogeDurum(o.id, ['CALISIYOR'], x.durum, {
         neden: M(x.mesaj, 1000),
         sonuc_satiri: M(satir, 1000),
-        dogrulandi: 1,
+        dogrulandi: 1
       });
-    else
+    } else {
       await ogeDurum(o.id, ['CALISIYOR'], 'FAIL', {
         neden: M(
           x.durum ? x.mesaj || x.durum : `sonuç okunamadı (iş #${o0.awx_job_id} ${st.status})`,
-          1000,
+          1000
         ),
-        sonuc_satiri: M(satir, 1000),
+        sonuc_satiri: M(satir, 1000)
       });
+    }
   }
   // Host XML geri alma basarisiz: dosya elle geri yazilmali; siradaki sunuculara gecilmez (bekleyenler YARIM_KALDI).
-  if (xmlMi(o0) && s.some((x) => x.durum === 'FAIL' && XML_GERI_ALMA_RE.test(x.mesaj || '')))
+  if (xmlMi(o0) && s.some((x) => x.durum === 'FAIL' && XML_GERI_ALMA_RE.test(x.mesaj || ''))) {
     await topluDurdur(
       is,
       `${o0.host} host XML işi #${o0.awx_job_id} geri almada başarısız (dosya elle geri yazılmalı)`,
-      'Önce o sunucudaki host XML dosyasını yedekten elle geri yazın (yedek yolu öğe satırında), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.',
+      'Önce o sunucudaki host XML dosyasını yedekten elle geri yazın (yedek yolu öğe satırında), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
     );
+  }
   // Dosya yazildi ama geri okunan icerik beklenenden farkli: etkin auto-start belirsiz; siradaki sunuculara gecilmez.
-  else if (xmlMi(o0) && s.some((x) => x.durum === 'FAIL' && XML_GERI_OKUMA_RE.test(x.mesaj || '')))
+  else if (
+    xmlMi(o0) &&
+    s.some((x) => x.durum === 'FAIL' && XML_GERI_OKUMA_RE.test(x.mesaj || ''))
+  ) {
     await topluDurdur(
       is,
       `${o0.host} host XML işi #${o0.awx_job_id} yazıldı ama geri okunan dosya beklenenden farklı (etkin auto-start belirsiz)`,
-      'Önce o sunucudaki host XML dosyasını yedekle karşılaştırın (yedek yolu öğe satırında; gerekirse elle geri yazın), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.',
+      'Önce o sunucudaki host XML dosyasını yedekle karşılaştırın (yedek yolu öğe satırında; gerekirse elle geri yazın), sunucuyu yeniden tarayın, sonra yeni toplu iş açın.'
     );
+  }
   return true;
 }
 
@@ -1116,38 +1198,54 @@ async function uygulaIlerlet(is, og) {
   const calisan = gruplaIs(
     og.filter((o) => o.durum === 'CALISIYOR'),
     'awx_server_id',
-    'awx_job_id',
+    'awx_job_id'
   );
   for (const [, liste] of calisan) {
-    if (!(await parcaIsiniIsle(is, liste))) return false;
+    if (!(await parcaIsiniIsle(is, liste))) {
+      return false;
+    }
   }
-  if (calisan.size) og = await ogeler(is.id);
+  if (calisan.size) {
+    og = await ogeler(is.id);
+  }
   // Is numarasi yazilamamis BASLATILIYOR (launch dondu ama DB yazilamadi): 10 dk sonra YARIM_KALDI; asla
   // yeniden baslatilmaz ve toplu is DURUR (ayni hostun siradaki parcasi o is AWX'te surerken acilmasin).
   const takili = og.filter((o) => o.durum === 'BASLATILIYOR');
   if (takili.length) {
     const eski = takili.filter(
-      (o) => o.baslama_at && Date.now() - new Date(o.baslama_at).getTime() > 10 * 60 * 1000,
+      (o) => o.baslama_at && Date.now() - new Date(o.baslama_at).getTime() > 10 * 60 * 1000
     );
     let gecti = null;
-    for (const o of eski)
+    for (const o of eski) {
       if (
         await ogeDurum(o.id, ['BASLATILIYOR'], 'YARIM_KALDI', {
-          neden: `iş numarası yazılamadı — AWX'e gitmiş olabilir (${BELIRSIZ_IZ}); AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
+          neden: `iş numarası yazılamadı — AWX'e gitmiş olabilir (${BELIRSIZ_IZ}); AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
         })
-      )
+      ) {
         gecti = o;
-    if (gecti) await topluDurdur(is, `${gecti.host} parçasının iş numarası yazılamadı`);
+      }
+    }
+    if (gecti) {
+      await topluDurdur(is, `${gecti.host} parçasının iş numarası yazılamadı`);
+    }
     return false;
   }
-  if (is.durum !== 'CALISIYOR') return !og.some((o) => o.durum === 'CALISIYOR');
+  if (is.durum !== 'CALISIYOR') {
+    return !og.some((o) => o.durum === 'CALISIYOR');
+  }
   // Siradaki parca: BEKLIYOR ogesi olan hostlardan toplu iste ILK GORULENI (sira'ya gore ilk ogesi en onde olan;
   // secim sirasi hostlari karistirsa da bir hostun tum parcalari bitmeden sonraki hosta gecilmez - inceleme
   // 2026-11-15, B2), o hostun ilk en cok n BEKLIYOR ogesi. Bir tick'te TEK parca baslatilir.
   const bekleyen = og.filter((o) => o.durum === 'BEKLIYOR');
-  if (!bekleyen.length) return true;
+  if (!bekleyen.length) {
+    return true;
+  }
   const ilkSira = new Map();
-  for (const o of og) if (!ilkSira.has(o.host)) ilkSira.set(o.host, Number(o.sira));
+  for (const o of og) {
+    if (!ilkSira.has(o.host)) {
+      ilkSira.set(o.host, Number(o.sira));
+    }
+  }
   const host = bekleyen.reduce((b, o) => (ilkSira.get(o.host) < ilkSira.get(b.host) ? o : b)).host;
   const n = await isBasinaJvm();
   // Parca anahtari hostun sira'ca ilk BEKLIYOR ogesinden (host XML: ayni host + gen; CLI: host). Kipler karismaz.
@@ -1162,13 +1260,16 @@ async function uygulaIlerlet(is, og) {
   // HOST XML: ayni dosyaya iki is olmasin - rezervasyon (tek satir /jvm-autostart-xml ile ayni) await'ten ONCE alinir;
   // doluysa bu tick beklenir (birkac saniyelik baslatma).
   const birakXml = xml && as ? as.xmlRezervasyon(host, gen) : () => {};
-  if (!birakXml) return false;
+  if (!birakXml) {
+    return false;
+  }
   try {
     if (xml && _d.xmlIsKilidi) {
       const xk = await _d.xmlIsKilidi(host, gen);
       if (xk) {
-        for (const o of liste)
+        for (const o of liste) {
           await ogeDurum(o.id, ['BEKLIYOR'], 'DUSTU', { neden: M(`atlandı: ${xk}`, 1000) });
+        }
         return false;
       }
     }
@@ -1176,12 +1277,19 @@ async function uygulaIlerlet(is, og) {
     const kalan = [];
     for (const o of liste) {
       const k = _d.surenIsKilidi ? await _d.surenIsKilidi(o.host, o.gen, o.jvm) : null;
-      if (k) await ogeDurum(o.id, ['BEKLIYOR'], 'DUSTU', { neden: M(`atlandı: ${k}`, 1000) });
-      else kalan.push(o);
+      if (k) {
+        await ogeDurum(o.id, ['BEKLIYOR'], 'DUSTU', { neden: M(`atlandı: ${k}`, 1000) });
+      } else {
+        kalan.push(o);
+      }
     }
     liste = kalan;
-    if (!liste.length) return false;
-    if (!(await kiraYenile(is.id))) return false;
+    if (!liste.length) {
+      return false;
+    }
+    if (!(await kiraYenile(is.id))) {
+      return false;
+    }
     const ids = liste.map((o) => o.id);
     // Ayni anda TEK parca: toplu iste (ayni host dahil) baska BASLATILIYOR / CALISIYOR oge varsa sahiplenilmez.
     const al = await db().query(
@@ -1190,14 +1298,18 @@ async function uygulaIlerlet(is, og) {
           AND EXISTS (SELECT 1 FROM server_hub_toplu_isler WHERE id = $1 AND durum = 'CALISIYOR' AND kira_id = $2)
           AND NOT EXISTS (SELECT 1 FROM server_hub_toplu_ogeler x WITH (UPDLOCK, HOLDLOCK)
                            WHERE x.is_id = $1 AND x.id NOT IN (${yerTutucu(ids, 3)}) AND x.durum IN ('BASLATILIYOR', 'CALISIYOR'))`,
-      [is.id, SUREC_ID, ...ids],
+      [is.id, SUREC_ID, ...ids]
     );
-    if (al.rowCount < 1) return false;
+    if (al.rowCount < 1) {
+      return false;
+    }
     const tazeListe = (await ogeler(is.id)).filter(
-      (o) => ids.includes(o.id) && o.durum === 'BASLATILIYOR',
+      (o) => ids.includes(o.id) && o.durum === 'BASLATILIYOR'
     );
     const tids = tazeListe.map((o) => o.id);
-    if (!tids.length) return false;
+    if (!tids.length) {
+      return false;
+    }
     const birak = tazeListe.map((o) => (as ? as.rezervasyon(o.host, o.gen, o.jvm) : () => {}));
     let r;
     try {
@@ -1220,8 +1332,8 @@ async function uygulaIlerlet(is, og) {
             id: is.id,
             host,
             items,
-            ...(xml ? { kip: 'xml', gen } : {}),
-          },
+            ...(xml ? { kip: 'xml', gen } : {})
+          }
         );
       } catch (e) {
         if (e?.launchBelirsiz === true) {
@@ -1233,10 +1345,10 @@ async function uygulaIlerlet(is, og) {
               is.id,
               M(
                 `iş isteği belirsiz hatayla döndü (AWX'e gitmiş olabilir, ${BELIRSIZ_IZ}): ${e?.message} — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
-                1000,
+                1000
               ),
-              ...tids,
-            ],
+              ...tids
+            ]
           );
           await topluDurdur(is, `${host} parçasının iş isteği belirsiz hatayla döndü`);
           return false;
@@ -1244,18 +1356,22 @@ async function uygulaIlerlet(is, og) {
         // AWX isi acilmadi (kesin red): bu parca FAIL, toplu is DURMAZ (sonraki tick sonraki parca).
         await db().query(
           `UPDATE server_hub_toplu_ogeler SET durum = 'FAIL', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 3)})`,
-          [is.id, M(`iş başlatılamadı: ${e?.message}`, 1000), ...tids],
+          [is.id, M(`iş başlatılamadı: ${e?.message}`, 1000), ...tids]
         );
         return false;
       }
       // Dogrulama katmani: host XML ogeleri de (action jboss_autostart_xml_off, hedef false); xmlSurenIs bu kaydi gorur.
-      if (as) as.isKaydetToplu(r.awxServerId, r.jobId, { host, h, items });
+      if (as) {
+        as.isKaydetToplu(r.awxServerId, r.jobId, { host, h, items });
+      }
       await db().query(
         `UPDATE server_hub_toplu_ogeler SET durum = 'CALISIYOR', awx_server_id = $2, awx_job_id = $3 WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND id IN (${yerTutucu(tids, 4)})`,
-        [is.id, r.awxServerId, r.jobId, ...tids],
+        [is.id, r.awxServerId, r.jobId, ...tids]
       );
     } finally {
-      for (const b of birak) b();
+      for (const b of birak) {
+        b();
+      }
     }
     return false;
   } finally {
@@ -1269,10 +1385,14 @@ async function izle(is) {
   const calisan = gruplaIs(
     og.filter((o) => o.durum === 'CALISIYOR' && o.awx_job_id != null),
     'awx_server_id',
-    'awx_job_id',
+    'awx_job_id'
   );
-  for (const [, liste] of calisan) await parcaIsiniIsle(is, liste);
-  if (calisan.size) await sayimYaz(is.id);
+  for (const [, liste] of calisan) {
+    await parcaIsiniIsle(is, liste);
+  }
+  if (calisan.size) {
+    await sayimYaz(is.id);
+  }
 }
 
 /**
@@ -1285,8 +1405,8 @@ async function yarimEk(is) {
       WHERE is_id = $1 AND durum = 'BASLATILIYOR' AND awx_job_id IS NULL`,
     [
       is.id,
-      `AWX'e gitmiş olabilir (${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`,
-    ],
+      `AWX'e gitmiş olabilir (${BELIRSIZ_IZ}) — AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın`
+    ]
   );
 }
 
@@ -1295,7 +1415,7 @@ async function tickSonra() {
   const y = await db().query(
     `SELECT DISTINCT i.* FROM server_hub_toplu_isler i JOIN server_hub_toplu_ogeler o ON o.is_id = i.id
       WHERE i.tur = $1 AND i.durum = 'YARIM_KALDI' AND o.durum = 'CALISIYOR'`,
-    [TUR],
+    [TUR]
   );
   for (const is of y.rows || []) {
     try {
@@ -1318,9 +1438,9 @@ function mount(router, deps) {
         _d.getAssessment(req.query.fresh === '1'),
         _d.ayarlar.limit('toplu_autostart'),
         aktifIs().catch(() => null),
-        isBasinaJvm(),
+        isBasinaJvm()
       ]);
-      if (a.tableMissing)
+      if (a.tableMissing) {
         return res.json({
           ok: true,
           adaylar: [],
@@ -1329,8 +1449,9 @@ function mount(router, deps) {
           limit,
           isBasinaJvm: isBasina,
           aktif: isSatiri(akt),
-          latestScan: null,
+          latestScan: null
         });
+      }
       const { adaylar, dislananlar, xmlAdaylar } = adaylariTuret(a);
       res.json({
         ok: true,
@@ -1341,7 +1462,7 @@ function mount(router, deps) {
         isBasinaJvm: isBasina,
         aktif: isSatiri(akt),
         latestScan: a.latestScan || null,
-        schemaUnknown: a.schemaUnknown === true,
+        schemaUnknown: a.schemaUnknown === true
       });
     } catch (err) {
       C.gonder(req, res, err);
@@ -1354,11 +1475,11 @@ function mount(router, deps) {
       const liste = og.map(ogeSatiri);
       return {
         is: { ...isSatiri(is), kip: liste.length && liste[0].hostXml ? 'xml' : 'cli' },
-        ogeler: liste,
+        ogeler: liste
       };
     },
     olustur: (req) => olustur(req, req.body?.secim, { prodOnay: req.body?.prodOnay === true }),
-    onayla: (req, id) => onayla(req, id, { prodOnay: req.body?.prodOnay === true }),
+    onayla: (req, id) => onayla(req, id, { prodOnay: req.body?.prodOnay === true })
   });
 }
 
@@ -1392,5 +1513,5 @@ module.exports = {
   startPoller: C.startPoller,
   SECIM_YENIDEN_MS,
   _secimBeklemeSifirlaForTest: () => C.secimSonraki.clear(),
-  _durdurForTest: () => C.durdur(),
+  _durdurForTest: () => C.durdur()
 };

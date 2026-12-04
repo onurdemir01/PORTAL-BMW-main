@@ -20,16 +20,16 @@ test('TL1 koşucu altında LOG_DIR var, deponun dışında, koşu başına geçi
   const dir = process.env.LOG_DIR;
   assert.ok(
     dir,
-    "LOG_DIR yok: denetim spool'u deponun logs/ dizinine yazar (testi scripts/run-tests.cjs ile kosun)",
+    "LOG_DIR yok: denetim spool'u deponun logs/ dizinine yazar (testi scripts/run-tests.cjs ile kosun)"
   );
   const gercek = fs.realpathSync(dir);
   assert.ok(
     !gercek.startsWith(fs.realpathSync(ROOT) + path.sep),
-    `LOG_DIR deponun icinde: ${gercek}`,
+    `LOG_DIR deponun icinde: ${gercek}`
   );
   assert.ok(
     gercek.startsWith(fs.realpathSync(os.tmpdir())),
-    `LOG_DIR gecici dizinde degil: ${gercek}`,
+    `LOG_DIR gecici dizinde degil: ${gercek}`
   );
   assert.match(path.basename(gercek), /^portal-test-log-/);
 });

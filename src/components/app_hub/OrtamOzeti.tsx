@@ -25,8 +25,12 @@ const BILINMIYOR = '';
 function ortamSirasi(a: string, b: string) {
   const ia = ORTAM_SIRA.indexOf(a.toUpperCase());
   const ib = ORTAM_SIRA.indexOf(b.toUpperCase());
-  if (a === BILINMIYOR) return 1;
-  if (b === BILINMIYOR) return -1;
+  if (a === BILINMIYOR) {
+    return 1;
+  }
+  if (b === BILINMIYOR) {
+    return -1;
+  }
   return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
 }
 
@@ -63,7 +67,7 @@ export function ortamGruplari(satirlar: OrtamSatiri[]): Grup[] {
   const kapasiteSayildi = new Set<string>();
   for (const s of satirlar) {
     const o = s.ortam || BILINMIYOR;
-    if (!m.has(o))
+    if (!m.has(o)) {
       m.set(o, {
         ortam: o,
         hostlar: new Set(),
@@ -76,23 +80,37 @@ export function ortamGruplari(satirlar: OrtamSatiri[]): Grup[] {
         dogrulama: 0,
         olculemedi: 0,
         cpu: 0,
-        bellekGb: 0,
+        bellekGb: 0
       });
+    }
     const g = m.get(o)!;
     g.hostlar.add(s.host);
     const surum = s.surum || '—';
-    if (!g.surumler.has(surum)) g.surumler.set(surum, new Set());
+    if (!g.surumler.has(surum)) {
+      g.surumler.set(surum, new Set());
+    }
     g.surumler.get(surum)!.add(s.host);
-    if (s.java) g.javalar.add(s.java);
+    if (s.java) {
+      g.javalar.add(s.java);
+    }
     for (const j of s.jvmler) {
       // Sunucu satiri ve JVM hapiyla AYNI kural (retireDurumu).
       const rd = retireDurumu(j);
-      if (rd === 'celiski') g.celiski += 1;
-      if (rd === 'dogrulama') g.dogrulama += 1;
-      if (j.calisiyor === true) g.calisan += 1;
-      else if (rd === 'retire') g.retire += 1;
-      else if (j.calisiyor === false) g.kapali += 1;
-      else g.olculemedi += 1;
+      if (rd === 'celiski') {
+        g.celiski += 1;
+      }
+      if (rd === 'dogrulama') {
+        g.dogrulama += 1;
+      }
+      if (j.calisiyor === true) {
+        g.calisan += 1;
+      } else if (rd === 'retire') {
+        g.retire += 1;
+      } else if (j.calisiyor === false) {
+        g.kapali += 1;
+      } else {
+        g.olculemedi += 1;
+      }
     }
     // Ayni sunucu (birden cok satir) kapasiteye bir kez girer.
     const kk = `${o}|${s.host}`;
@@ -113,7 +131,7 @@ export function OrtamOzeti({
   altBilgi,
   jvmGoster = true,
   seciliSurum = '',
-  onSurumSec,
+  onSurumSec
 }: {
   satirlar: OrtamSatiri[];
   surumBasligi: string;
@@ -128,7 +146,9 @@ export function OrtamOzeti({
   jvmGoster?: boolean;
 }) {
   const gruplar = ortamGruplari(satirlar);
-  if (!gruplar.length) return null;
+  if (!gruplar.length) {
+    return null;
+  }
   const tumHost = new Set(satirlar.map((s) => s.host)).size;
   return (
     <section className="card p-0 overflow-hidden" data-testid="ortam-ozeti">
@@ -174,7 +194,7 @@ export function OrtamOzeti({
                     metin: 'Retirement çelişkisi',
                     renk: 'var(--status-danger)',
                     title:
-                      'Retirement hedefi STOP edilmiş / silinmiş ama STOP sonrası Server Hub taraması aksini gösteriyor',
+                      'Retirement hedefi STOP edilmiş / silinmiş ama STOP sonrası Server Hub taraması aksini gösteriyor'
                   },
                   {
                     k: 'dogrulama',
@@ -182,21 +202,21 @@ export function OrtamOzeti({
                     metin: 'doğrulama bekliyor',
                     renk: 'var(--status-warning-text)',
                     title:
-                      "Retirement hedefi STOP edilmiş; JVM çalışıyor görünüyor ama tarama STOP'tan sonra değil",
+                      "Retirement hedefi STOP edilmiş; JVM çalışıyor görünüyor ama tarama STOP'tan sonra değil"
                   },
                   {
                     k: 'retire',
                     n: g.retire,
                     metin: 'retire',
                     renk: 'var(--text-muted)',
-                    title: 'Retirement ile STOP edilmiş / silinmiş JVM (beklenen kapanma)',
+                    title: 'Retirement ile STOP edilmiş / silinmiş JVM (beklenen kapanma)'
                   },
                   {
                     k: 'olculemedi',
                     n: g.olculemedi,
                     metin: 'ölçülemedi',
-                    renk: 'var(--text-muted)',
-                  },
+                    renk: 'var(--text-muted)'
+                  }
                 ].filter((e) => e.n > 0);
               return (
                 <tr
@@ -206,7 +226,7 @@ export function OrtamOzeti({
                   className="cursor-pointer hover:bg-[var(--bg-inset)]"
                   style={{
                     borderTop: '1px solid var(--border-subtle)',
-                    background: sec ? 'var(--ah-hue-soft)' : undefined,
+                    background: sec ? 'var(--ah-hue-soft)' : undefined
                   }}
                   title={sec ? 'Süzgeci kaldır' : 'Sunucu tablosunu bu ortama süz'}
                   data-testid="ortam-satiri"
@@ -236,7 +256,7 @@ export function OrtamOzeti({
                                     : 'var(--bg-inset)',
                                   border: `1px solid ${surumSecili ? 'var(--ah-hue)' : 'var(--border-subtle)'}`,
                                   color: 'var(--text-primary)',
-                                  fontWeight: surumSecili ? 600 : 400,
+                                  fontWeight: surumSecili ? 600 : 400
                                 }}
                               >
                                 {surum}

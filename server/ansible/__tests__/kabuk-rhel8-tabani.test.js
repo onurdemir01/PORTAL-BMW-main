@@ -29,20 +29,23 @@ const BASH5 = [
   { ad: 'wait -p (5.1)', re: /\bwait\s+(-[a-z]*\s+)*-p\b/ },
   {
     ad: '${x@U} / ${x@u} / ${x@L} / ${x@K} / ${x@k} (5.1+)',
-    re: /\$\{[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?@[UuLKk]\}/,
+    re: /\$\{[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?@[UuLKk]\}/
   },
   {
     ad: 'shopt localvar_inherit / localvar_unset / assoc_expand_once (5.0+)',
-    re: /\bshopt\s+-[su]\s+(localvar_inherit|localvar_unset|assoc_expand_once)\b/,
+    re: /\bshopt\s+-[su]\s+(localvar_inherit|localvar_unset|assoc_expand_once)\b/
   },
-  { ad: 'shopt patsub_replacement (5.2)', re: /\bshopt\s+-[su]\s+patsub_replacement\b/ },
+  { ad: 'shopt patsub_replacement (5.2)', re: /\bshopt\s+-[su]\s+patsub_replacement\b/ }
 ];
 
 function dosyalar(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) dosyalar(p, out);
-    else if (/\.(sh|ya?ml)$/.test(e.name)) out.push(p);
+    if (e.isDirectory()) {
+      dosyalar(p, out);
+    } else if (/\.(sh|ya?ml)$/.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -58,8 +61,12 @@ function ihlaller(metin) {
   const bul = [];
   for (const [no, satir] of kodSatirlari(metin)) {
     for (const d of BASH5) {
-      if (!d.re.test(satir)) continue;
-      if (d.degisken && satir.includes('${' + d.degisken + ':-')) continue; // korumali kullanim
+      if (!d.re.test(satir)) {
+        continue;
+      }
+      if (d.degisken && satir.includes('${' + d.degisken + ':-')) {
+        continue;
+      } // korumali kullanim
       bul.push(`${no}: ${d.ad}`);
     }
   }
@@ -70,16 +77,17 @@ test('KR1 AWX agacindaki kabuk kodu bash 5e ozgu yapi kullanmiyor (RHEL 8 = bash
   const liste = dosyalar(AGAC);
   assert.ok(
     liste.filter((f) => f.endsWith('.sh')).length >= 5,
-    `kabuk betikleri bulunamadi (${AGAC}) - bekci yanlis yere bakiyor`,
+    `kabuk betikleri bulunamadi (${AGAC}) - bekci yanlis yere bakiyor`
   );
   assert.ok(
     liste.some((f) => f.endsWith(path.join('opsx_was', 'files', 'opsx_was.sh'))),
-    'opsx_was.sh taranmiyor',
+    'opsx_was.sh taranmiyor'
   );
   const bad = [];
   for (const f of liste) {
-    for (const i of ihlaller(fs.readFileSync(f, 'utf8')))
+    for (const i of ihlaller(fs.readFileSync(f, 'utf8'))) {
       bad.push(`${path.relative(AGAC, f)}:${i}`);
+    }
   }
   assert.deepEqual(bad, [], `RHEL 8 bash 4.4'te olmayan yapi:\n${bad.join('\n')}`);
 });
@@ -92,9 +100,11 @@ test('KR2 desenler kor degil: bash 5 orneklerini yakalar, bash 4.4 yapilarini ya
     'wait -n -p bitti',
     'echo "${ad@U}"',
     'echo "${dizi[0]@L}"',
-    'shopt -s localvar_inherit',
+    'shopt -s localvar_inherit'
   ];
-  for (const s of yakalanmali) assert.equal(ihlaller(s).length, 1, `yakalanmadi: ${s}`);
+  for (const s of yakalanmali) {
+    assert.equal(ihlaller(s).length, 1, `yakalanmadi: ${s}`);
+  }
   const serbest = [
     'mapfile -t PLIST <<< "$pnames"',
     'echo "${ad@Q}"',
@@ -103,7 +113,9 @@ test('KR2 desenler kor degil: bash 5 orneklerini yakalar, bash 4.4 yapilarini ya
     '# $EPOCHSECONDS yorumda',
     // korumali (bash < 5'te yedege duser): yuk testi / ScaleX betiklerindeki gercek desen
     't="${EPOCHREALTIME:-}"; [ -n "$t" ] || t="$(date +%s.%N 2>/dev/null)"',
-    'simdi() { if [ -n "${EPOCHSECONDS:-}" ]; then echo "$EPOCHSECONDS"; else date +%s; fi; }',
+    'simdi() { if [ -n "${EPOCHSECONDS:-}" ]; then echo "$EPOCHSECONDS"; else date +%s; fi; }'
   ];
-  for (const s of serbest) assert.deepEqual(ihlaller(s), [], `yanlis alarm: ${s}`);
+  for (const s of serbest) {
+    assert.deepEqual(ihlaller(s), [], `yanlis alarm: ${s}`);
+  }
 });

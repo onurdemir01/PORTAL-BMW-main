@@ -22,7 +22,7 @@ const alan = (ek: Record<string, unknown> = {}) => ({
   min: null,
   max: null,
   parola: false,
-  ...ek,
+  ...ek
 });
 const kayit = (ek: Record<string, unknown> = {}) => ({
   id: 1,
@@ -41,7 +41,7 @@ const kayit = (ek: Record<string, unknown> = {}) => ({
   denemeJobId: 700,
   surveyYazildi: true,
   denemesizGerekce: null,
-  ...ek,
+  ...ek
 });
 const detay = (ek: Record<string, unknown> = {}) =>
   ({
@@ -59,11 +59,11 @@ const detay = (ek: Record<string, unknown> = {}) =>
           anahtar: 'smart',
           adet: 2,
           baslik: 'Bekleyen Smart talebi',
-          ipucu: 'onaylanmasini bekleyin',
-        },
+          ipucu: 'onaylanmasini bekleyin'
+        }
       ],
       okunamayan: [{ anahtar: 'oco', baslik: 'OCO kayitlari', hata: 'tablo kilitli' }],
-      uyarilar: ['Hedef template son 30 gunde kosmadi'],
+      uyarilar: ['Hedef template son 30 gunde kosmadi']
     },
     templateKarsilastirma: [
       { alan: 'playbook', etiket: 'Playbook', kaynak: 'a.yml', hedef: 'a.yml', farkli: false },
@@ -74,8 +74,8 @@ const detay = (ek: Record<string, unknown> = {}) =>
         kaynak: '',
         hedef: null,
         farkli: false,
-        hedefOlculemedi: true,
-      },
+        hedefOlculemedi: true
+      }
     ],
     surveyFarki: [
       {
@@ -84,7 +84,7 @@ const detay = (ek: Record<string, unknown> = {}) =>
         kritik: false,
         farklar: [],
         kaynak: alan(),
-        hedef: alan(),
+        hedef: alan()
       },
       {
         variable: 'env_mode',
@@ -92,7 +92,7 @@ const detay = (ek: Record<string, unknown> = {}) =>
         kritik: true,
         farklar: ['default', 'min'],
         kaynak: alan({ min: 1, max: 5 }),
-        hedef: alan({ default: 'prod', min: 2, max: 5 }),
+        hedef: alan({ default: 'prod', min: 2, max: 5 })
       },
       {
         variable: 'parola',
@@ -100,7 +100,7 @@ const detay = (ek: Record<string, unknown> = {}) =>
         kritik: false,
         farklar: [],
         kaynak: alan({ parola: true }),
-        hedef: null,
+        hedef: null
       },
       {
         variable: 'yeni',
@@ -108,15 +108,15 @@ const detay = (ek: Record<string, unknown> = {}) =>
         kritik: false,
         farklar: [],
         kaynak: null,
-        hedef: alan({ question_name: 'Yeni soru', choices: [], required: false }),
-      },
+        hedef: alan({ question_name: 'Yeni soru', choices: [], required: false })
+      }
     ],
     uyum: { hatalar: ['SMART ayari hedefte yok'], uyarilar: ['Cikti filtresi hedefte farkli'] },
     uyumTahmin: { hatalar: ['alan sayisi tutmuyor'], uyarilar: [] },
     hedefAyarFarkli: true,
     kayitlar: [kayit()],
     kayitHatasi: null,
-    ...ek,
+    ...ek
   }) as unknown as SsTasimaDetay;
 
 beforeEach(() => api.detay.mockReset());
@@ -143,7 +143,7 @@ describe('SelfServisTasimaDetay', () => {
   it('tasinmis servis: tutarli ve tutarsiz kayit metni, kayit listesi', async () => {
     api.detay.mockResolvedValueOnce(detay({ tasindi: true }));
     const { unmount } = render(
-      <SelfServisTasimaDetay itemId="x" to={2} toT={51} onKapat={vi.fn()} />,
+      <SelfServisTasimaDetay itemId="x" to={2} toT={51} onKapat={vi.fn()} />
     );
     expect(await screen.findByText(/Bu servis taşınmış/)).toBeTruthy();
     expect(screen.getByText(/deneme işi #700/)).toBeTruthy();
@@ -168,7 +168,7 @@ describe('SelfServisTasimaDetay', () => {
     expect(within(karsilastirma).getByText('ölçülemedi')).toBeTruthy();
     expect(within(karsilastirma).getByText('—')).toBeTruthy();
     expect(within(karsilastirma).getByText('Değişken sorar').closest('tr')?.className).toContain(
-      'amber',
+      'amber'
     );
 
     const survey = screen.getByText(/2\. Survey farkı/).closest('section') as HTMLElement;
@@ -191,12 +191,12 @@ describe('SelfServisTasimaDetay', () => {
     expect(screen.getByText('SMART ayari hedefte yok')).toBeTruthy();
     expect(screen.getByText('Cikti filtresi hedefte farkli')).toBeTruthy();
     expect(screen.getByText(/Survey yazılırsa:/).textContent).toContain(
-      'UYUMLU (alan sayisi tutmuyor)',
+      'UYUMLU (alan sayisi tutmuyor)'
     );
     expect(screen.getByText(/deneme koşusu onu onayla ezer/)).toBeTruthy();
     expect(screen.getByText('Önce bitmesi gerekenler')).toBeTruthy();
     expect(screen.getByText(/Bekleyen Smart talebi/).textContent).toContain(
-      '2 × Bekleyen Smart talebi',
+      '2 × Bekleyen Smart talebi'
     );
     expect(screen.getByText('Kontrol edilemeyenler')).toBeTruthy();
     expect(screen.getByText('Hedef template son 30 gunde kosmadi')).toBeTruthy();
@@ -215,14 +215,14 @@ describe('SelfServisTasimaDetay', () => {
           okunamayan: [],
           uyarilar: [],
           tahminSurveyYazilirsa: null,
-          kaynakSurveyModu: null,
+          kaynakSurveyModu: null
         },
         surveyFarki: [],
         uyum: { hatalar: [], uyarilar: [] },
         hedefAyarFarkli: false,
         kayitlar: [],
-        kayitHatasi: 'tablo yok',
-      }),
+        kayitHatasi: 'tablo yok'
+      })
     );
     render(<SelfServisTasimaDetay itemId="x" to={2} toT={51} onKapat={vi.fn()} />);
     expect(await screen.findByText('Ayarlar hedefe uyumlu.')).toBeTruthy();
@@ -248,11 +248,11 @@ describe('SelfServisTasimaDetay', () => {
               surveyYazildi: false,
               denemesizGerekce: 'acil',
               createdBy: null,
-              createdAt: null,
-            }),
+              createdAt: null
+            })
           ] as never
         }
-      />,
+      />
     );
     const satir = screen.getByRole('listitem').textContent || '';
     expect(satir).toContain('elle seçildi');

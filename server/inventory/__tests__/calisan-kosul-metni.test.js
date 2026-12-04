@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const {
   _calisanKosulMetni: calisanKosulMetni,
-  _buildAdvancedWhereClause: buildAdvancedWhereClause,
+  _buildAdvancedWhereClause: buildAdvancedWhereClause
 } = require('../index.cjs');
 
 function sahteReq() {
@@ -21,7 +21,7 @@ function sahteReq() {
     parameters: {},
     input(n, t, v) {
       this.parameters[n] = { name: n, type: t, value: v };
-    },
+    }
   };
 }
 
@@ -30,25 +30,27 @@ test('CK1: gercek WHERE uretecinin parametreleri degerleriyle yazilir (af1 / af1
   const filtreler = Array.from({ length: 12 }, (_, i) => ({
     col: 'app_name',
     op: 'equals',
-    value: `deger${i}`,
+    value: `deger${i}`
   }));
   const where = buildAdvancedWhereClause(
     { mode: 'AND', filters: filtreler },
     ['app_name'],
     req,
-    new Map([['app_name', 'nvarchar']]),
+    new Map([['app_name', 'nvarchar']])
   );
   assert.match(where, /@af10\b/, 'on kosul: en az 11 parametre uretilmeli');
   const metin = calisanKosulMetni(`WHERE ${where}`, req.parameters);
   assert.ok(!/@af\d/.test(metin), `yer tutucu kaldi: ${metin}`);
-  for (let i = 0; i < 12; i += 1) assert.ok(metin.includes(`'deger${i}'`), `deger${i} yok`);
+  for (let i = 0; i < 12; i += 1) {
+    assert.ok(metin.includes(`'deger${i}'`), `deger${i} yok`);
+  }
   assert.ok(!metin.includes("'deger1'0"), 'af10 af1 ile karisti');
 });
 
 test('CK2: deger metni yeniden islenmez; ozel diziler ve tirnak dogru yazilir', () => {
   const p = {
     filter0: { value: "%@filter1 $& o'neil%" },
-    filter1: { value: 'ikinci' },
+    filter1: { value: 'ikinci' }
   };
   const metin = calisanKosulMetni('WHERE a LIKE @filter0 AND b LIKE @filter1', p);
   assert.equal(metin, "WHERE a LIKE '%@filter1 $& o''neil%' AND b LIKE 'ikinci'");
@@ -58,7 +60,7 @@ test('CK3: bilinmeyen ad ve sayfa parametreleri oldugu gibi kalir; sayi tirnaksi
   const p = { limitVal: { value: 50 }, offsetVal: { value: 0 }, mf0: { value: 7 } };
   assert.equal(
     calisanKosulMetni('WHERE x IN (@mf0, @yok) ORDER BY 1 OFFSET @offsetVal FETCH @limitVal', p),
-    'WHERE x IN (7, @yok) ORDER BY 1 OFFSET @offsetVal FETCH @limitVal',
+    'WHERE x IN (7, @yok) ORDER BY 1 OFFSET @offsetVal FETCH @limitVal'
   );
   assert.equal(calisanKosulMetni('', p), '');
 });
@@ -76,19 +78,25 @@ function regexpMetinlerindeGeriAlma(kaynak) {
   let ara = 0;
   for (;;) {
     const bas = kaynak.indexOf('new RegExp(', ara);
-    if (bas < 0) break;
+    if (bas < 0) {
+      break;
+    }
     ara = bas + 1;
     const satir = kaynak.slice(satirBasi(bas), bas);
-    if (/^\s*\/\/|(^|\s)\/\/\s/.test(satir)) continue;
+    if (/^\s*\/\/|(^|\s)\/\/\s/.test(satir)) {
+      continue;
+    }
     for (
       let i = bas + 'new RegExp('.length, derinlik = 1;
       i < kaynak.length && derinlik > 0;
       i += 1
     ) {
       const c = kaynak[i];
-      if (c === '(') derinlik += 1;
-      else if (c === ')') derinlik -= 1;
-      else if (c === "'" || c === '"' || c === '`') {
+      if (c === '(') {
+        derinlik += 1;
+      } else if (c === ')') {
+        derinlik -= 1;
+      } else if (c === "'" || c === '"' || c === '`') {
         let j = i + 1;
         let icerik = '';
         while (j < kaynak.length && kaynak[j] !== c) {
@@ -115,10 +123,15 @@ function regexpMetinlerindeGeriAlma(kaynak) {
 
 function kodDosyalari(dizin, out = []) {
   for (const g of fs.readdirSync(dizin, { withFileTypes: true })) {
-    if (g.name === 'node_modules' || g.name === 'dist' || g.name.startsWith('.')) continue;
+    if (g.name === 'node_modules' || g.name === 'dist' || g.name.startsWith('.')) {
+      continue;
+    }
     const yol = path.join(dizin, g.name);
-    if (g.isDirectory()) kodDosyalari(yol, out);
-    else if (/\.(c|m)?[jt]sx?$/.test(g.name)) out.push(yol);
+    if (g.isDirectory()) {
+      kodDosyalari(yol, out);
+    } else if (/\.(c|m)?[jt]sx?$/.test(g.name)) {
+      out.push(yol);
+    }
   }
   return out;
 }
@@ -129,9 +142,13 @@ test('CK5: RegExp metin argumanlarinda geri alma karakteri yok (ve tarayici kor 
   let taranan = 0;
   for (const d of ['server', 'src', 'scripts', 'shared']) {
     const dizin = path.join(kok, d);
-    if (!fs.existsSync(dizin)) continue;
+    if (!fs.existsSync(dizin)) {
+      continue;
+    }
     for (const dosya of kodDosyalari(dizin)) {
-      if (dosya === __filename) continue;
+      if (dosya === __filename) {
+        continue;
+      }
       taranan += 1;
       for (const satir of regexpMetinlerindeGeriAlma(fs.readFileSync(dosya, 'utf8'))) {
         ihlaller.push(`${path.relative(kok, dosya)}:${satir}`);
@@ -144,7 +161,7 @@ test('CK5: RegExp metin argumanlarinda geri alma karakteri yok (ve tarayici kor 
   const bs = '\\';
   assert.deepEqual(
     regexpMetinlerindeGeriAlma(`x.replace(\n  new RegExp('@' + ad + '${bs}b', 'g'),\n)`),
-    [2],
+    [2]
   );
   assert.deepEqual(regexpMetinlerindeGeriAlma(`new RegExp(\`^${bs}b\${a}\`)`), [1]);
   assert.deepEqual(regexpMetinlerindeGeriAlma(`new RegExp('@' + ad + '${bs}${bs}b', 'g')`), []);
@@ -154,8 +171,8 @@ test('CK5: RegExp metin argumanlarinda geri alma karakteri yok (ve tarayici kor 
   assert.deepEqual(regexpMetinlerindeGeriAlma(`new RegExp(String.raw\`${bs}bTABLE\` + a)`), []);
   assert.deepEqual(
     regexpMetinlerindeGeriAlma(
-      `new RegExp(String.raw\`${bs}bX\` + '${bs}b' + String.raw\`${bs}d\`)`,
+      `new RegExp(String.raw\`${bs}bX\` + '${bs}b' + String.raw\`${bs}d\`)`
     ),
-    [1],
+    [1]
   );
 });

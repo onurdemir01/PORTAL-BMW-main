@@ -18,6 +18,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const SRV = path.join(__dirname, '..', '..');
 const RUNNER_SRC = fs.readFileSync(path.join(SRV, 'ansible', 'runner.cjs'), 'utf8');
@@ -33,14 +34,17 @@ function handlerKaynagi(src, rota) {
   assert.ok(bas > i && bas - i < 200, `handler baslangici bulunamadi: ${rota}`);
   let derinlik = 0;
   for (let k = src.indexOf('{', bas); k < src.length; k++) {
-    if (src[k] === '{') derinlik++;
-    else if (src[k] === '}' && --derinlik === 0) return src.slice(bas, k + 1);
+    if (src[k] === '{') {
+      derinlik++;
+    } else if (src[k] === '}' && --derinlik === 0) {
+      return src.slice(bas, k + 1);
+    }
   }
   throw new Error(`handler sonu bulunamadi: ${rota}`);
 }
 
-const GIZLI = 'Gizli123';
-const HAM = `TASK [x]\nstopServer.sh app1 -password ${GIZLI} password=abc\nRESULT\tstop\tOK\n`;
+const GIZLI = sahteSir('Gizli');
+const HAM = `TASK [x]\nstopServer.sh app1 -password ${GIZLI} password=${sahteSir()}\nRESULT\tstop\tOK\n`;
 
 function sahteDb(dunya) {
   return {
@@ -50,17 +54,23 @@ function sahteDb(dunya) {
         /FROM ansible_job_history WHERE job_id = \$1 AND awx_server_id = \$2/.test(s) &&
         /^SELECT TOP 1/.test(s)
       ) {
-        if (dunya.dbHata) throw new Error('DB erisilemiyor (test)');
+        if (dunya.dbHata) {
+          throw new Error('DB erisilemiyor (test)');
+        }
         return { rows: dunya.gecmis ? [{ ...dunya.gecmis }] : [] };
       }
-      if (/^UPDATE ansible_job_history/.test(s)) return { rows: [], rowCount: 0 };
-      if (/^SELECT 1 FROM ansible_job_output/.test(s)) return { rows: [] };
+      if (/^UPDATE ansible_job_history/.test(s)) {
+        return { rows: [], rowCount: 0 };
+      }
+      if (/^SELECT 1 FROM ansible_job_output/.test(s)) {
+        return { rows: [] };
+      }
       if (/^INSERT INTO ansible_job_output/.test(s)) {
         dunya.arsiv.push(String(params[2]));
         return { rows: [], rowCount: 1 };
       }
       throw new Error(`beklenmeyen sorgu: ${s.slice(0, 120)}`);
-    },
+    }
   };
 }
 
@@ -83,11 +93,21 @@ function dunyaKur({ gecmis, playbook, durum = 'successful', dbHata = false } = {
 
 function sahteRequire(dunya, ek = {}) {
   return (ad) => {
-    if (ad === '../db/index.cjs') return sahteDb(dunya);
-    if (ad === '../audit/index.cjs') return { auditPortal() {} };
-    if (ad === '../opsx/was.cjs' || ad === './was.cjs') return require(WAS_PATH);
-    if (ad === '../opsx/was-state.cjs') return require(WS_PATH);
-    if (ek[ad]) return ek[ad];
+    if (ad === '../db/index.cjs') {
+      return sahteDb(dunya);
+    }
+    if (ad === '../audit/index.cjs') {
+      return { auditPortal() {} };
+    }
+    if (ad === '../opsx/was.cjs' || ad === './was.cjs') {
+      return require(WAS_PATH);
+    }
+    if (ad === '../opsx/was-state.cjs') {
+      return require(WS_PATH);
+    }
+    if (ek[ad]) {
+      return ek[ad];
+    }
     throw new Error(`beklenmeyen require: ${ad}`);
   };
 }
@@ -107,7 +127,7 @@ async function ssJobStatus(dunya, user) {
     'readCustom',
     'applyOutputFilter',
     'console',
-    `return (${SS_KAYNAK});`,
+    `return (${SS_KAYNAK});`
   )(
     sahteRequire(dunya),
     () => ({ id: 1, url: 'https://awx.test' }),
@@ -117,13 +137,13 @@ async function ssJobStatus(dunya, user) {
       status: dunya.durum,
       playbook: dunya.playbook,
       finished: '2026-10-02T10:00:00Z',
-      failed: false,
+      failed: false
     }),
     async () => ({ output: HAM }),
     { sil() {} },
     () => ({}),
     () => ({ filtered: false }),
-    sessiz,
+    sessiz
   );
   const res = yanit();
   await handler({ params: { serverId: '1', jobId: '77' }, session: { user } }, res);
@@ -138,13 +158,13 @@ async function opsxJobStatus(dunya, user) {
       status: dunya.durum,
       playbook: dunya.playbook,
       finished: null,
-      failed: false,
+      failed: false
     }),
-    getJobOutputOnServer: async () => ({ output: HAM }),
+    getJobOutputOnServer: async () => ({ output: HAM })
   };
   const handler = new Function('require', 'console', `return (${OPSX_KAYNAK});`)(
     sahteRequire(dunya, { '../ansible/runner.cjs': runner }),
-    sessiz,
+    sessiz
   );
   const res = yanit();
   await handler({ params: { serverId: '1', jobId: '77' }, session: { user } }, res);
@@ -158,7 +178,7 @@ const WAS_OP_YML = 'bmw_portal/opsx_was/opsx_was_operation.yml';
 const gecmisWas = (platform = 'was-operation') => ({
   username: 'ali',
   template_id: 102,
-  params: JSON.stringify({ platform, app: 'APPX', host: 'ORWASP01', server: 'APPX' }),
+  params: JSON.stringify({ platform, app: 'APPX', host: 'ORWASP01', server: 'APPX' })
 });
 
 test('GU1a ss/job-status WAS isi: sahibine 200 ama cikti EKRANDA ve ARSIVDE maskeli', async () => {
@@ -175,7 +195,7 @@ test('GU1a ss/job-status WAS isi: sahibine 200 ama cikti EKRANDA ve ARSIVDE mask
   assert.doesNotMatch(
     r2.govde.output,
     new RegExp(GIZLI),
-    'platformdan taninan WAS isi maskelenmedi',
+    'platformdan taninan WAS isi maskelenmedi'
   );
 });
 
@@ -185,12 +205,12 @@ test('GU1b ss/job-status WAS isi: sahiplik FAIL-CLOSED (DB hatasi 503, kayitsiz 
   for (const user of [VELI, ALI, ADMIN]) {
     r = await ssJobStatus(
       dunyaKur({ gecmis: gecmisWas(), playbook: WAS_OP_YML, dbHata: true }),
-      user,
+      user
     );
     assert.equal(
       r.kod,
       503,
-      `${user.username}: DB hatasinda WAS isi acildi: ${JSON.stringify(r.govde)}`,
+      `${user.username}: DB hatasinda WAS isi acildi: ${JSON.stringify(r.govde)}`
     );
   }
   r = await ssJobStatus(dunyaKur({ gecmis: null, playbook: WAS_OP_YML }), VELI);
@@ -203,13 +223,13 @@ test('GU1b ss/job-status WAS isi: sahiplik FAIL-CLOSED (DB hatasi 503, kayitsiz 
 test('GU1c ss/job-status WAS OLMAYAN isde davranis degismedi (fail-open, maskesiz ham cikti)', async () => {
   const sonuc = await ssJobStatus(
     dunyaKur({ gecmis: null, playbook: 'bmw_portal/java_app_ops/java_app_ops.yml', dbHata: true }),
-    VELI,
+    VELI
   );
   assert.equal(sonuc.kod, 200, JSON.stringify(sonuc.govde));
   assert.match(
     sonuc.govde.output,
     new RegExp(GIZLI),
-    'WAS disi isin ciktisi degisti (kapsam disi)',
+    'WAS disi isin ciktisi degisti (kapsam disi)'
   );
 });
 
@@ -222,16 +242,16 @@ test('GU2 /api/opsx/job-status WAS isini HIC vermez (409 was_ucu), DB okunamasa 
   }
   const r = await opsxJobStatus(
     dunyaKur({ gecmis: null, playbook: WAS_OP_YML, dbHata: true }),
-    VELI,
+    VELI
   );
   assert.equal(r.kod, 409, `DB hatasinda WAS isi eski uctan acildi: ${JSON.stringify(r.govde)}`);
   // JBoss isi etkilenmez.
   const j = await opsxJobStatus(
     dunyaKur({
       gecmis: { username: 'ali', params: JSON.stringify({ platform: 'legacy' }) },
-      playbook: 'bmw_portal/java_app_ops/java_app_ops.yml',
+      playbook: 'bmw_portal/java_app_ops/java_app_ops.yml'
     }),
-    ALI,
+    ALI
   );
   assert.equal(j.kod, 200, JSON.stringify(j.govde));
 });

@@ -42,27 +42,27 @@ test('OS2 `canManage`: sahip / grup / admin — baskasi HAYIR', () => {
   assert.equal(
     store.canManage(rec, { username: 'ahmet', groups: [], role: 'User' }),
     true,
-    'sahip yonetemiyor',
+    'sahip yonetemiyor'
   );
   assert.equal(
     store.canManage(rec, { username: 'AHMET', groups: [], role: 'User' }),
     true,
-    'kullanici adi harf duyarli',
+    'kullanici adi harf duyarli'
   );
   assert.equal(
     store.canManage(rec, { username: 'mehmet', groups: ['GT-MW'], role: 'User' }),
     true,
-    'grup uyesi yonetemiyor',
+    'grup uyesi yonetemiyor'
   );
   assert.equal(
     store.canManage(rec, { username: 'mehmet', groups: ['BASKA'], role: 'User' }),
     false,
-    'YABANCI yonetebiliyor — SIZINTI',
+    'YABANCI yonetebiliyor — SIZINTI'
   );
   assert.equal(
     store.canManage(rec, { username: 'mehmet', groups: [], role: 'Admin' }),
     true,
-    'admin yonetemiyor',
+    'admin yonetemiyor'
   );
 });
 
@@ -72,7 +72,7 @@ test('OS3 ESKI KAYIT (ownerGroups null) grup uzerinden GORUNMEZ', () => {
   const eski = { username: 'ahmet', ownerGroups: null };
   assert.equal(
     store.canManage(eski, { username: 'mehmet', groups: ['GT-MW'], role: 'User' }),
-    false,
+    false
   );
   // Sahibi yine gorur.
   assert.equal(store.canManage(eski, { username: 'ahmet', groups: [], role: 'User' }), true);
@@ -85,7 +85,7 @@ test('OS4 `owner_groups` HEM CREATE HEM ALTER listesinde', () => {
   assert.match(
     SETUP,
     /col: 'owner_groups'[\s\S]{0,200}ALTER TABLE oco_scheduled_launches ADD owner_groups/,
-    'ALTER listesinde YOK — mevcut kurulumlarda kolon olusmaz',
+    'ALTER listesinde YOK — mevcut kurulumlarda kolon olusmaz'
   );
 });
 
@@ -93,24 +93,24 @@ test('OS5 guncelleme YALNIZCA beklemedeki kayda (tetiklenmisi ezmez)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'store.cjs'), 'utf8');
   const govde = src.slice(
     src.indexOf('async function update('),
-    src.indexOf('async function cancelBy('),
+    src.indexOf('async function cancelBy(')
   );
   assert.match(
     govde,
     /WHERE id = \$1 AND status = 'SCHEDULED'/,
-    'kosulsuz UPDATE — tetiklenmis isi ezer',
+    'kosulsuz UPDATE — tetiklenmis isi ezer'
   );
   assert.match(
     govde,
     /OUTPUT INSERTED\.\*/,
-    'etkilenen satir dondurulmuyor — cagiran basarisizligi GOREMEZ',
+    'etkilenen satir dondurulmuyor — cagiran basarisizligi GOREMEZ'
   );
 });
 
 test('OS6 iptal SESSIZCE "oldu" demiyor (kosullu UPDATE + 409)', () => {
   const govde = IX.slice(
     IX.indexOf("'/oco-schedules/:id/cancel'"),
-    IX.indexOf("'/oco-schedules/:id/update'"),
+    IX.indexOf("'/oco-schedules/:id/update'")
   );
   assert.match(govde, /if \(!iptal\)/, 'kosullu UPDATE sonucu kontrol edilmiyor');
   assert.match(govde, /409/, 'iptal edilemedigi halde basarili donuyor');
@@ -137,7 +137,7 @@ test('OS8 numara DEGISTIRILIRSE yeniden DOGRULANIYOR', () => {
   // NOKTASINDAKI kullanimini degil".
   const govde = IX.slice(
     IX.indexOf("'/oco-schedules/:id/update'"),
-    IX.indexOf("'/admin/oco-diagnose'"),
+    IX.indexOf("'/admin/oco-diagnose'")
   );
 
   // 1) Kosul GERCEK olmali — sabit degil.
@@ -156,30 +156,30 @@ test('OS8 numara DEGISTIRILIRSE yeniden DOGRULANIYOR', () => {
   // 3) OLU DAL YASAK: `if (false)` / `if (0)` gibi bir sabitleme kabul edilmez.
   assert.ok(
     !/if \((?:false|0|null|undefined)\)/.test(govde),
-    'dogrulama OLU DALA alinmis — metinde duruyor ama hic kosmuyor',
+    'dogrulama OLU DALA alinmis — metinde duruyor ama hic kosmuyor'
   );
 });
 
 test('OS9 ScaleX PORTAL zamanlayicisini kullaniyor (AWX-native DEGIL)', () => {
   const govde = IX.slice(
     IX.indexOf('async function runScaleXGates'),
-    IX.indexOf('// ── GERI ALMA KILIDI'),
+    IX.indexOf('// ── GERI ALMA KILIDI')
   );
   assert.match(
     govde,
     /preferPortalScheduler: true/,
-    'AWX-native zamanlamaya dusuyor — guncelleme yapilamaz',
+    'AWX-native zamanlamaya dusuyor — guncelleme yapilamaz'
   );
   assert.match(govde, /ownerGroups:/, 'grup bilgisi kayda GECMIYOR — gorunurluk calismaz');
   // `ocoAction` artik SABIT DEGIL: kullanicinin secimi geliyor.
   assert.ok(
     !/ocoAction: 'later',/.test(govde),
-    '`ocoAction` hala sabit — zamanlama secenegi sunulamaz',
+    '`ocoAction` hala sabit — zamanlama secenegi sunulamaz'
   );
   assert.match(
     govde,
     /ocoAction === 'schedule' \? 'schedule' : 'later'/,
-    'kullanici secimi gecirilmiyor',
+    'kullanici secimi gecirilmiyor'
   );
 });
 
@@ -188,12 +188,12 @@ test('OS10 ortak kapi `preferPortalScheduler`i KARAR NOKTASINDA kullaniyor', () 
   assert.match(
     govde,
     /if \(!smartAlsoRequired && !preferPortalScheduler\)/,
-    '`preferPortalScheduler` AWX-native dalini engellemiyor',
+    '`preferPortalScheduler` AWX-native dalini engellemiyor'
   );
   // Portal dalinda gruplar saklanmali.
   const portalDal = CG.slice(
     CG.indexOf('const rec = await ocoStore.create('),
-    CG.indexOf('selfservice_oco_scheduled'),
+    CG.indexOf('selfservice_oco_scheduled')
   );
   assert.match(portalDal, /ownerGroups/, 'portal kaydinda grup bilgisi YOK');
 });

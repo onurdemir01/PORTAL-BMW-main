@@ -5,7 +5,7 @@ import React, {
   useCallback,
   useRef,
   useContext,
-  useMemo,
+  useMemo
 } from 'react';
 import { User } from '@/types';
 import { pageVisibilityApi, visibilityApi } from '@/api/adminApi';
@@ -16,14 +16,14 @@ import {
   oturumBasligiAbone,
   oturumBittiAbone,
   oturumDurumunuBildir,
-  type OturumBitisSebebi,
+  type OturumBitisSebebi
 } from '@/api/sessionGuard';
 import {
   bitisSebebi,
   oturumSaatiOlustur,
   tarayiciKanali,
   uyariHesapla,
-  type OturumOzeti,
+  type OturumOzeti
 } from './sessionClock';
 import ReloginOverlay from '@/components/ReloginOverlay';
 
@@ -72,7 +72,9 @@ export const AuthContext = createContext<AuthContextType>({} as AuthContextType)
 
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
   return ctx;
 };
 
@@ -85,7 +87,7 @@ async function girisYanitiOku(res: Response): Promise<any> {
     throw new Error(
       res.status >= 500
         ? 'Portal şu an güncelleniyor ya da yanıt vermiyor. Birkaç saniye sonra tekrar deneyin.'
-        : 'Sunucudan beklenmeyen yanıt alındı. Lütfen tekrar deneyin.',
+        : 'Sunucudan beklenmeyen yanıt alındı. Lütfen tekrar deneyin.'
     );
   }
 }
@@ -97,7 +99,7 @@ function kullaniciCikar(d: any): User {
     displayName: d.displayName || d.username,
     mail: d.mail || '',
     photoUrl: d.photoUrl || null,
-    authSource: d.authSource || 'local',
+    authSource: d.authSource || 'local'
   };
 }
 
@@ -112,7 +114,7 @@ const ETKINLIK_OLAYLARI = [
   'scroll',
   'touchstart',
   'mousemove',
-  'focus',
+  'focus'
 ];
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -230,15 +232,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const data = await fetchSessionWithRetry({
         cancelled: () => cancelled,
         onRetry: (attempt) => {
-          if (!cancelled) setRestoreAttempt(attempt);
+          if (!cancelled) {
+            setRestoreAttempt(attempt);
+          }
         },
         onGiveUp: (attempts) =>
           console.warn(
             `[Auth] /api/auth/me ${attempts} denemede yanit vermedi — ` +
-              'sunucu erisilemiyor olabilir; oturum acilmamis sayildi.',
-          ),
+              'sunucu erisilemiyor olabilir; oturum acilmamis sayildi.'
+          )
       });
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       if (data?.ok && data.user) {
         setUser(kullaniciCikar(data.user));
         void saat.tazele();
@@ -265,12 +271,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // işaretlenir ve route guard'ları korumalı sayfaları açmaz (fail-closed). Yalnızca
   // oturum açmış kullanıcı için anlamlıdır — login öncesi 401 normaldir.
   useEffect(() => {
-    if (!user || visibilityReady) return;
+    if (!user || visibilityReady) {
+      return;
+    }
     const id = window.setTimeout(async () => {
       // State updater'ı saf tutmak için sonucu doğrudan refreshVisibility'den okuruz
       // (updater içinde başka setState çağırmak StrictMode'da iki kez çalışırdı).
       const ok = await refreshVisibility();
-      if (!ok) setVisibilityFailed(true);
+      if (!ok) {
+        setVisibilityFailed(true);
+      }
     }, 2500);
     return () => window.clearTimeout(id);
   }, [user, visibilityReady, refreshVisibility]);
@@ -297,7 +307,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Sunucu sebebi yalnizca ILK istege soyler; diger sekmeler kendi saatinden cikarir.
         setOturumDustu({ sebep: sebep ?? bitisSebebi(saat.durum(), Date.now()) });
       }),
-    [saat],
+    [saat]
   );
 
   // Diger sekmeden cikis: bu sekme de giris ekranina duser (sunucuya ayrica gitmez).
@@ -309,7 +319,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         setUyariSurum(null);
       }),
-    [saat],
+    [saat]
   );
 
   // Diger sekmede giris yapildi: bu sekme giris ekranindaysa ya da yeniden giris
@@ -319,7 +329,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     () =>
       saat.girisAbone(async (gelen) => {
         const mevcut = userRef.current;
-        if (mevcut && !oturumDustuRef.current) return;
+        if (mevcut && !oturumDustuRef.current) {
+          return;
+        }
         if (mevcut && gelen.toLowerCase() !== mevcut.username.toLowerCase()) {
           window.location.reload();
           return;
@@ -328,7 +340,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const r = await fetch('/api/auth/me');
           const d = r.ok ? await r.json() : null;
-          if (!d?.ok || !d.user) return;
+          if (!d?.ok || !d.user) {
+            return;
+          }
           setOturumDustu(null);
           setUser(kullaniciCikar(d.user));
           void saat.tazele();
@@ -337,7 +351,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           /* ag hatasi: katman acik kalir, kullanici kendisi girer */
         }
       }),
-    [saat, refreshVisibility],
+    [saat, refreshVisibility]
   );
 
   // Kapi "oturum VARDI ve OLDU" ayrimini yapabilsin diye istemcinin inancini
@@ -357,17 +371,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Artik 401 "oturum bitti" demektir: `setUser(null)` ile uygulama giris
   // ekranina duser ve dongu (bagimlilik `user`) KENDILIGINDEN durur.
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      return;
+    }
     const id = window.setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        return;
+      }
       visibilityApi
         .getVersion()
         .then(({ version, unauthorized }) => {
           // Karar YALNIZCA sessionGuard'in (imzali 401). Eskiden burada ciplak 401
           // kullaniciyi dusuruyordu — kapinin "yalnizca imzali 401" kuralini atlayan
           // ikinci bir yoldu (AWX token 401'i de buradan dusurebilirdi).
-          if (unauthorized) return;
-          if (version !== visibilityVersion.current) void refreshVisibility();
+          if (unauthorized) {
+            return;
+          }
+          if (version !== visibilityVersion.current) {
+            void refreshVisibility();
+          }
         })
         .catch(() => {});
     }, 45_000);
@@ -380,24 +402,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (elementKey: string): boolean => {
       return elementKey in visibilityMap ? visibilityMap[elementKey] : true;
     },
-    [visibilityMap],
+    [visibilityMap]
   );
 
   // Geriye-uyumlu sayfa kontrolü — element motorunun üzerine kurulu. "Admin" sayfası her
   // zaman yalnızca Admin rolüne (motor da aynı sonucu verir; güvenlik için burada da sabit).
   const canViewPage = useCallback(
     (pageId: string): boolean => {
-      if (pageId === 'Admin') return user?.role === 'Admin';
+      if (pageId === 'Admin') {
+        return user?.role === 'Admin';
+      }
       return canSee(pageId);
     },
-    [canSee, user],
+    [canSee, user]
   );
 
   const girisIstegi = async (username: string, password: string, remember: boolean) => {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username.trim(), password, remember }),
+      body: JSON.stringify({ username: username.trim(), password, remember })
     });
     const data = await girisYanitiOku(res);
     if (!data.ok) {
@@ -408,8 +432,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         code?: string;
       };
       const ra = Number(data.retryAfter ?? res.headers.get('Retry-After'));
-      if (ra > 0) e.retryAfter = ra;
-      if (data.code) e.code = data.code;
+      if (ra > 0) {
+        e.retryAfter = ra;
+      }
+      if (data.code) {
+        e.code = data.code;
+      }
       throw e;
     }
     return data as { session?: OturumOzeti } & Record<string, any>;
@@ -424,7 +452,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (Number(data.closedOthers) > 0) {
       setGirisNotu(
         `Eşzamanlı oturum sınırı nedeniyle en eski ${data.closedOthers} oturumunuz kapatıldı. ` +
-          'Tanımadığınız bir giriş olduysa şifrenizi değiştirin.',
+          'Tanımadığınız bir giriş olduysa şifrenizi değiştirin.'
       );
     }
     setOturumDustu(null);
@@ -463,19 +491,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => saat.abone(setSaatDurumu), [saat]);
   const uyariBilgisi = useMemo(
     () => (saatDurumu.bilinen ? uyariHesapla(saatDurumu) : null),
-    [saatDurumu],
+    [saatDurumu]
   );
   const timeoutExtendable = uyariBilgisi?.uzatilabilir ?? true;
   const showTimeoutModal =
     !!user && !oturumDustu && !!uyariBilgisi && uyariSurum === saatDurumu.surum;
   useEffect(() => {
-    if (!user || oturumDustu || !uyariBilgisi) return;
+    if (!user || oturumDustu || !uyariBilgisi) {
+      return;
+    }
     const { bitis, uyariAni } = uyariBilgisi;
     const surum = saatDurumu.surum;
     let geriSayim: number | null = null;
     const kalanSn = () => Math.max(0, Math.round((bitis - Date.now()) / 1000));
     const uyar = () => {
-      if (kapatilanSurum.current === surum) return;
+      if (kapatilanSurum.current === surum) {
+        return;
+      }
       // Uyari ekrandayken karar kullanicinin: ne girdi ne otomatik istek sureyi uzatir.
       uyariEkrandaSurum.current = surum;
       kullaniciEtkinligiSifirla();
@@ -489,7 +521,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
-      if (geriSayim !== null) window.clearInterval(geriSayim);
+      if (geriSayim !== null) {
+        window.clearInterval(geriSayim);
+      }
     };
   }, [user, oturumDustu, uyariBilgisi, saatDurumu.surum, saat]);
 
@@ -497,10 +531,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // sessionClock (API cagrisi uretmeyen etkinlik icin kisitli `extend`). Uyari
   // EKRANDAYKEN bildirilmez — karar kullanicinin acik tiklamasi ("Surdur") olmali.
   useEffect(() => {
-    if (!user || oturumDustu) return;
+    if (!user || oturumDustu) {
+      return;
+    }
     const etkin = () => {
       const ekrandaki = uyariEkrandaSurum.current;
-      if (ekrandaki && ekrandaki === saat.durum().surum) return;
+      if (ekrandaki && ekrandaki === saat.durum().surum) {
+        return;
+      }
       kullaniciEtkinligiBildir();
       saat.etkinlik();
     };
@@ -508,16 +546,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Programatik odak (acilan/kapanan pencere, autofocus) kullanici girdisi degildir;
       // yalnizca PENCERENIN odagi geri almasi (baska uygulamadan donus) sayilir. Bir OGENIN
       // odaklanmasinda hedef bir DOM dugumudur; pencerenin odaklanmasinda degildir.
-      if (e.type === 'focus' && e.target instanceof Node) return;
+      if (e.type === 'focus' && e.target instanceof Node) {
+        return;
+      }
       etkin();
     };
     const gorunurluk = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible') {
+        return;
+      }
       // Sekmeye donus: once saati esitle (baska sekme uzatmis olabilir), sonra etkinlik.
       void saat.tazele().then(etkin);
     };
     ETKINLIK_OLAYLARI.forEach((e) =>
-      window.addEventListener(e, handle, { passive: true, capture: true }),
+      window.addEventListener(e, handle, { passive: true, capture: true })
     );
     document.addEventListener('visibilitychange', gorunurluk);
     return () => {
@@ -527,7 +569,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user, oturumDustu, saat]);
 
   if (loading) {
-    if (restoreAttempt === 0) return null;
+    if (restoreAttempt === 0) {
+      return null;
+    }
     // Sunucu (henuz) yanit vermiyor: buyuk olasilikla release. Oturum DB'de duruyor;
     // login ekranina DUSURMEDEN beklenir, sunucu gelince kaldigi yerden devam eder.
     return (
@@ -539,7 +583,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           className="max-w-md w-full rounded-2xl border px-6 py-5 text-center"
           style={{
             borderColor: 'var(--border-subtle, #ddd)',
-            background: 'var(--bg-surface, #fff)',
+            background: 'var(--bg-surface, #fff)'
           }}
         >
           <div className="text-base font-semibold" style={{ color: 'var(--text-primary, #111)' }}>
@@ -578,7 +622,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canSee,
         visibilityReady,
         visibilityFailed,
-        refreshVisibility,
+        refreshVisibility
       }}
     >
       {children}

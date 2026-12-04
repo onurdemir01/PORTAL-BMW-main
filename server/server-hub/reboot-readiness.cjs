@@ -39,7 +39,7 @@ const KOD_ANLAMI = Object.freeze({
   // olabilir - engel degil ama SURPRIZ.
   STOPPED_AUTOSTART_ON: {
     tip: 'risk',
-    aciklama: 'JVM kapalı ama auto-start açık — açılışta kendiliğinden kalkar',
+    aciklama: 'JVM kapalı ama auto-start açık — açılışta kendiliğinden kalkar'
   },
   INIT_DIFF: { tip: 'risk', aciklama: 'init script referanstan farklı' },
   RESTART_REQUIRED: { tip: 'risk', aciklama: 'JVM yeniden başlatma bekliyor (server-state)' },
@@ -47,7 +47,7 @@ const KOD_ANLAMI = Object.freeze({
   SYNTAX_UNKNOWN: { tip: 'unknown', aciklama: 'web sözdizimi ölçülemedi' },
   SYNTAX_UNVERIFIED: {
     tip: 'unknown',
-    aciklama: 'web sözdizimi doğrulanamadı (dosya erişimi) — açılış belirsiz',
+    aciklama: 'web sözdizimi doğrulanamadı (dosya erişimi) — açılış belirsiz'
   },
   // "okunamadi" DEGIL "bilinmiyor": sebeplerden biri (tanimsiz-surec) okuma hatasi degildir.
   AUTOSTART_UNKNOWN: { tip: 'unknown', aciklama: 'JVM auto-start durumu bilinmiyor' },
@@ -59,46 +59,46 @@ const KOD_ANLAMI = Object.freeze({
   JBOSS_DOMAIN_DOWN: {
     tip: 'unknown',
     aciklama:
-      "JBoss domain taramada kapalıydı (host controller çalışmıyor) — açılışta domain'in ve JVM'lerin kalkıp kalkmayacağı bilinmiyor",
+      "JBoss domain taramada kapalıydı (host controller çalışmıyor) — açılışta domain'in ve JVM'lerin kalkıp kalkmayacağı bilinmiyor"
   },
   // ── SOZLESME v3 (dalga 1): olculemeyen her sey "sorun yok" DEGIL ──
   RUNNING_UNMEASURED: {
     tip: 'unknown',
-    aciklama: 'JVM çalışma durumu ölçülemedi (hidepid / ps körlüğü)',
+    aciklama: 'JVM çalışma durumu ölçülemedi (hidepid / ps körlüğü)'
   },
   INIT_UNREADABLE: { tip: 'unknown', aciklama: 'init script okunamadı — var/yok bilinmiyor' },
   LOAD_EXCLUDED: {
     tip: 'unknown',
-    aciklama: 'son tarama yüklenemedi — gösterilen veri eski yükleme',
+    aciklama: 'son tarama yüklenemedi — gösterilen veri eski yükleme'
   },
   JVM_DATA_MISSING: { tip: 'unknown', aciklama: 'JBoss var ama JVM verisi gelmedi' },
   JVM_INVENTORY_UNMEASURED: {
     tip: 'unknown',
-    aciklama: 'tanımlı JVM envanteri ölçülemedi — durmuş JVM listede olmayabilir',
+    aciklama: 'tanımlı JVM envanteri ölçülemedi — durmuş JVM listede olmayabilir'
   },
   // T2-C2 (cfg_src=UNAVAILABLE): tanim kaynagi OKUNDU, calisan JVM orada tanimli degil. Liste
   // eksik iddiasi YOK; bilinmeyen, bu surecin reboot'ta kimin tarafindan acilacagidir.
   JVM_UNDEFINED_PROCESS: {
     tip: 'unknown',
     aciklama:
-      "çalışan JVM tanım kaynağında yok (ps'te tanımsız süreç) — reboot sonrası açılışı belirsiz",
+      "çalışan JVM tanım kaynağında yok (ps'te tanımsız süreç) — reboot sonrası açılışı belirsiz"
   },
   // Yalniz zaman butcesi (deadline) bir fazi atlattiysa olculemedi; yalniz sigorta (fuse)
   // kesmesi acilisi etkilemez (vhost envanteri).
   SCAN_PARTIAL: {
     tip: 'unknown',
     aciklama: 'tarama zaman bütçesine takıldı — bazı fazlar ölçülmedi',
-    kosul: (f) => f.deadline === true,
+    kosul: (f) => f.deadline === true
   },
   // EK-5: varligi olculemeyen web urunu ve envanterde olup taramanin goremedigi urun
   WEB_PRESENCE_UNKNOWN: {
     tip: 'unknown',
-    aciklama: 'web ürününün varlığı ölçülemedi (yetki/dzdo)',
+    aciklama: 'web ürününün varlığı ölçülemedi (yetki/dzdo)'
   },
   PRODUCT_NOT_SCANNED: {
     tip: 'unknown',
-    aciklama: 'envanterdeki ürün taramada görülemedi',
-  },
+    aciklama: 'envanterdeki ürün taramada görülemedi'
+  }
 });
 
 /**
@@ -109,7 +109,7 @@ const KOD_ANLAMI = Object.freeze({
 const BAYAT = Object.freeze({
   code: 'STALE_EVIDENCE',
   tip: 'unknown',
-  aciklama: 'tarama bayat ya da son yükleme dışlandı — güncel durum bilinmiyor',
+  aciklama: 'tarama bayat ya da son yükleme dışlandı — güncel durum bilinmiyor'
 });
 
 /**
@@ -120,7 +120,7 @@ const BAYAT = Object.freeze({
 const SEMA = Object.freeze({
   code: 'SCHEMA_UNKNOWN',
   tip: 'unknown',
-  aciklama: 'Server Hub şeması okunamadı — güncel durum bilinmiyor',
+  aciklama: 'Server Hub şeması okunamadı — güncel durum bilinmiyor'
 });
 
 const DURUM_SIRASI = ['blocked', 'unknown', 'risk', 'ok', 'notScanned'];
@@ -143,49 +143,63 @@ function rebootReadiness(hosts, istenen, latestScan = null) {
         verdict: 'notScanned',
         scanDate: null,
         reasons: [],
-        note: 'Bu sunucu taramada yok — açılıp açılmayacağı hakkında bir şey söylenemez.',
+        note: 'Bu sunucu taramada yok — açılıp açılmayacağı hakkında bir şey söylenemez.'
       };
     }
     const reasons = [];
     for (const f of h.findings || []) {
       const anlam = KOD_ANLAMI[f.code];
-      if (!anlam) continue;
-      if (typeof anlam.kosul === 'function' && !anlam.kosul(f)) continue;
+      if (!anlam) {
+        continue;
+      }
+      if (typeof anlam.kosul === 'function' && !anlam.kosul(f)) {
+        continue;
+      }
       reasons.push({
         code: f.code,
         tip: anlam.tip,
         aciklama: anlam.aciklama,
         text: f.text || '',
-        area: f.area || null,
+        area: f.area || null
       });
     }
     const bayat = h.fresh === false;
-    if (bayat)
+    if (bayat) {
       reasons.push({
         code: BAYAT.code,
         tip: BAYAT.tip,
         aciklama: BAYAT.aciklama,
         text: `son tarama ${h.scanDate || '?'}`,
-        area: 'scan',
+        area: 'scan'
       });
+    }
     const sema = h.schemaUnknown === true;
-    if (sema)
+    if (sema) {
       reasons.push({
         code: SEMA.code,
         tip: SEMA.tip,
         aciklama: SEMA.aciklama,
         text: 'sys.columns okunamadı',
-        area: 'scan',
+        area: 'scan'
       });
+    }
     const varMi = (t) => reasons.some((r) => r.tip === t);
     // SIRA ONEMLI: engel > olculemedi > risk. Olculemeyeni "risk"in altina koymak,
     // bilmedigimiz bir seyi bildigimiz bir seyden daha masum gostermek olurdu.
     // BAYAT sunucu engel/risk/hazir DEGIL, olculemedidir (EK-2); sema bilinmiyorsa da (C3).
     const verdict = (() => {
-      if (bayat || sema) return 'unknown';
-      if (varMi('blocker')) return 'blocked';
-      if (varMi('unknown')) return 'unknown';
-      if (varMi('risk')) return 'risk';
+      if (bayat || sema) {
+        return 'unknown';
+      }
+      if (varMi('blocker')) {
+        return 'blocked';
+      }
+      if (varMi('unknown')) {
+        return 'unknown';
+      }
+      if (varMi('risk')) {
+        return 'risk';
+      }
       return 'ok';
     })();
     return {
@@ -194,17 +208,21 @@ function rebootReadiness(hosts, istenen, latestScan = null) {
       scanDate: h.scanDate || null,
       reasons,
       note: (() => {
-        if (bayat) return `Tarama bayat (${h.scanDate || '?'}) — güncel durum bilinmiyor.`;
-        if (sema) return 'Server Hub şeması okunamadı — güncel durum bilinmiyor.';
+        if (bayat) {
+          return `Tarama bayat (${h.scanDate || '?'}) — güncel durum bilinmiyor.`;
+        }
+        if (sema) {
+          return 'Server Hub şeması okunamadı — güncel durum bilinmiyor.';
+        }
         return '';
-      })(),
+      })()
     };
   });
 
   satirlar.sort(
     (a, b) =>
       DURUM_SIRASI.indexOf(a.verdict) - DURUM_SIRASI.indexOf(b.verdict) ||
-      a.host.localeCompare(b.host),
+      a.host.localeCompare(b.host)
   );
 
   const say = (v) => satirlar.filter((x) => x.verdict === v).length;
@@ -215,26 +233,29 @@ function rebootReadiness(hosts, istenen, latestScan = null) {
     ok: say('ok'),
     risk: say('risk'),
     blocked: say('blocked'),
-    unknown: say('unknown'),
+    unknown: say('unknown')
   };
 
   // EN SIK SEBEPLER: ozet "kac sunucu" der, bu "neden" der.
   const sebepSayac = new Map();
-  for (const s of satirlar)
+  for (const s of satirlar) {
     for (const r of s.reasons) {
       const k = r.code;
-      if (!sebepSayac.has(k))
+      if (!sebepSayac.has(k)) {
         sebepSayac.set(k, { code: k, tip: r.tip, aciklama: r.aciklama, hosts: [] });
+      }
       const e = sebepSayac.get(k);
-      if (!e.hosts.includes(s.host)) e.hosts.push(s.host);
+      if (!e.hosts.includes(s.host)) {
+        e.hosts.push(s.host);
+      }
     }
+  }
   const topReasons = [...sebepSayac.values()]
     .map((r) => ({ ...r, hostCount: r.hosts.length, hosts: r.hosts.sort().slice(0, 50) }))
     .sort(
       (a, b) =>
         DURUM_SIRASI.indexOf(a.tip === 'blocker' ? 'blocked' : a.tip) -
-          DURUM_SIRASI.indexOf(b.tip === 'blocker' ? 'blocked' : b.tip) ||
-        b.hostCount - a.hostCount,
+          DURUM_SIRASI.indexOf(b.tip === 'blocker' ? 'blocked' : b.tip) || b.hostCount - a.hostCount
     );
 
   return { summary, rows: satirlar, topReasons, latestScan, verdictOrder: DURUM_SIRASI };

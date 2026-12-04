@@ -67,10 +67,10 @@ describe('safeJson ag gecidi davranisi', () => {
       expect(err.htmlGovde).toBe(true);
       expect(err.bodyPreview).toContain('<!doctype html>');
       const buyuk = (await errorOf(
-        htmlResponse(status, '  <HTML>\n<body>x</body></HTML>'),
+        htmlResponse(status, '  <HTML>\n<body>x</body></HTML>')
       )) as Error & { htmlGovde?: boolean };
       expect(buyuk.htmlGovde).toBe(true);
-    },
+    }
   );
 
   it('HTTP2c 4xx tam HTML belgesi eski davranista kalir (onizleme)', async () => {
@@ -83,7 +83,7 @@ describe('safeJson ag gecidi davranisi', () => {
   it('HTTP3 JSON yanitlari `_httpStatus` tasimaya devam ediyor', async () => {
     const res = new Response(JSON.stringify({ ok: false, message: 'yok' }), {
       status: 403,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' }
     });
     const body = await safeJson(res);
     expect(body._httpStatus).toBe(403);
@@ -93,7 +93,7 @@ describe('safeJson ag gecidi davranisi', () => {
   it('HTTP4 basarili JSON dokunulmadan geciyor', async () => {
     const res = new Response(JSON.stringify({ ok: true, n: 1 }), {
       status: 200,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' }
     });
     expect(await safeJson(res)).toEqual({ ok: true, n: 1 });
   });
@@ -121,7 +121,7 @@ describe('okJson', () => {
   it('OK1 basarili yanit govdeyi aynen verir', async () => {
     expect(await okJson(jsonYanit(200, { ok: true, apps: ['A'] }))).toEqual({
       ok: true,
-      apps: ['A'],
+      apps: ['A']
     });
   });
 
@@ -129,14 +129,14 @@ describe('okJson', () => {
     [
       500,
       { ok: false, message: 'Envanter veritabanına ulaşılamadı.' },
-      'Envanter veritabanına ulaşılamadı.',
+      'Envanter veritabanına ulaşılamadı.'
     ],
     [403, { ok: false, error: 'Bu işlem için yetkiniz yok.' }, 'Bu işlem için yetkiniz yok.'],
     // `message` ile `error` birlikteyse kullaniciya yazilan (`message`) once gelir.
     [400, { message: 'Geçersiz uygulama adı.', error: 'bad_request' }, 'Geçersiz uygulama adı.'],
     [502, { ok: false }, 'Sunucu hatası (HTTP 502).'],
     [500, { message: '   ' }, 'Sunucu hatası (HTTP 500).'],
-    [500, 'duz metin', 'Sunucu hatası (HTTP 500).'],
+    [500, 'duz metin', 'Sunucu hatası (HTTP 500).']
   ])('OK2 %i: REDDEDER, mesaj sunucudan (ham govde degil)', async (status, body, beklenen) => {
     const err = await katiHata(jsonYanit(status, body));
     expect(err.message).toBe(beklenen);
@@ -172,8 +172,8 @@ describe('çevrilmiş ret (upstreamStatus)', () => {
         message: 'Bu kaynağa erişiminiz kapalı.',
         code: 'portal_forbidden',
         upstreamStatus: 403,
-        nginxRed: true,
-      }),
+        nginxRed: true
+      })
     )) as Error & { status?: number; code?: string };
     expect(e.message).toBe('Bu kaynağa erişiminiz kapalı.');
     expect(e.status).toBe(403);
@@ -183,8 +183,8 @@ describe('çevrilmiş ret (upstreamStatus)', () => {
         ok: false,
         error: 'Kayıt bulunamadı.',
         upstreamStatus: 404,
-        nginxRed: true,
-      }),
+        nginxRed: true
+      })
     )) as Error & {
       status?: number;
     };
@@ -193,11 +193,11 @@ describe('çevrilmiş ret (upstreamStatus)', () => {
     // okJson aynı hatayı taşır (Admin ekranı `durumKodu === 403 / 404`e bakıyor).
     await expect(
       okJson(
-        cevrilmis(409, { ok: false, message: 'yalnız Admin', upstreamStatus: 403, nginxRed: true }),
-      ),
+        cevrilmis(409, { ok: false, message: 'yalnız Admin', upstreamStatus: 403, nginxRed: true })
+      )
     ).rejects.toMatchObject({
       status: 403,
-      message: 'yalnız Admin',
+      message: 'yalnız Admin'
     });
   });
 
@@ -208,8 +208,8 @@ describe('çevrilmiş ret (upstreamStatus)', () => {
         message: 'AWX yanıt vermedi.',
         code: 'portal_upstream_unavailable',
         upstreamStatus: 503,
-        nginxRed: true,
-      }),
+        nginxRed: true
+      })
     )) as Error & { status?: number };
     expect(e.message).toBe('AWX yanıt vermedi.');
     expect(e.status).toBe(503);
@@ -221,17 +221,17 @@ describe('çevrilmiş ret (upstreamStatus)', () => {
         ok: false,
         message: 'AWX yanıt vermedi.',
         code: 'portal_upstream_unavailable',
-        upstreamStatus: 503,
-      }),
+        upstreamStatus: 503
+      })
     );
     expect(b.ok).toBe(false);
     expect(b.code).toBe('portal_upstream_unavailable');
     expect(b._httpStatus).toBe(424);
     await expect(
-      okJson(cevrilmis(424, { ok: false, message: 'AWX yanıt vermedi.', upstreamStatus: 503 })),
+      okJson(cevrilmis(424, { ok: false, message: 'AWX yanıt vermedi.', upstreamStatus: 503 }))
     ).rejects.toMatchObject({
       status: 503,
-      message: 'AWX yanıt vermedi.',
+      message: 'AWX yanıt vermedi.'
     });
   });
 

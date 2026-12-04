@@ -52,8 +52,9 @@ function ocpNamespaceleri(namespacesForCluster) {
     try {
       const env = String(req.query.env || '').trim();
       const tenant = String(req.query.tenant || '').trim();
-      if (!env || !tenant)
+      if (!env || !tenant) {
         return res.status(400).json({ ok: false, message: 'env ve tenant gerekli.' });
+      }
       const user = req.session?.user || {};
       const namespaces = await namespacesForCluster(env, tenant, user);
       res.json({ ok: true, namespaces });

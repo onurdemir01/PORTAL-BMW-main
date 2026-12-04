@@ -40,7 +40,7 @@ async function reddet(type, key, rows) {
       .assertAllowed(type, key, { username: 'veli', role: 'User', groups: [] })
       .then(
         () => null,
-        (e) => e,
+        (e) => e
       );
   });
   return hata;
@@ -49,7 +49,7 @@ async function reddet(type, key, rows) {
 test('R1 ret: 403 + kural + izinli grup (CN) + kullanici + basvuru yolu', async () => {
   const e = await reddet('ocp_namespace', NS_KEY('odeme-ns'), [
     { id: 1, username: null, group_dn: GROUP },
-    { id: 1, username: 'ali', group_dn: null },
+    { id: 1, username: 'ali', group_dn: null }
   ]);
   assert.ok(e, 'reddedilmedi');
   assert.equal(e.status, 403);
@@ -67,7 +67,7 @@ test('R2 hic izinli yoksa bunu soyler; legacy etiketi', async () => {
   const e = await reddet('legacy_app', APP, [{ id: 1, username: null, group_dn: null }]);
   assert.match(
     e.message,
-    /^"odeme-ear" uygulaması LogX'te kısıtlı\. Bu kaynakta henüz izinli kimse yok\./,
+    /^"odeme-ear" uygulaması LogX'te kısıtlı\. Bu kaynakta henüz izinli kimse yok\./
   );
 });
 
@@ -90,7 +90,7 @@ const yedek = {
   cacheNs: ocpCache.getNamespaces,
   catNs: ocpCatalog.getNamespaces,
   catApps: ocpCatalog.getApps,
-  pool: inventoryDb.getPool,
+  pool: inventoryDb.getPool
 };
 
 let server;
@@ -104,8 +104,9 @@ before(async () => {
     if (/FROM logx_v2_restrictions r/.test(s)) {
       if (/WHERE r.resource_type = \$1 AND r.resource_key = \$2/.test(s)) {
         const k = params[1];
-        if (k === APP || /\/kisitli$/.test(k))
+        if (k === APP || /\/kisitli$/.test(k)) {
           return { rows: [{ id: 1, username: null, group_dn: GROUP }] };
+        }
         return { rows: [] };
       }
       // filterAllowed: tipin TUM satirlari
@@ -113,8 +114,8 @@ before(async () => {
         rows: ['c1', 'c2'].map((c) => ({
           resource_key: NS_KEY('kisitli').replace('c1', c),
           username: null,
-          group_dn: GROUP,
-        })),
+          group_dn: GROUP
+        }))
       };
     }
     return { rows: [] };
@@ -127,7 +128,7 @@ before(async () => {
     cached: true,
     fetchedAt: null,
     stale: false,
-    source: 'x',
+    source: 'x'
   });
   ocpCatalog.getNamespaces = async () => ({
     items: ['acik', 'kisitli'],
@@ -137,20 +138,22 @@ before(async () => {
     source: 'mixed',
     sources: {},
     counts: {},
-    clusters: {},
+    clusters: {}
   });
   ocpCatalog.getApps = async () => ({ items: [{ name: 'a' }], cached: true });
   inventoryDb.getPool = async () => ({
     request: () => ({
       input() {},
-      query: async () => ({ recordset: [{ host: 'h1', env: 'PROD' }] }),
-    }),
+      query: async () => ({ recordset: [{ host: 'h1', env: 'PROD' }] })
+    })
   });
 
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    if (oturum) req.session = { user: oturum };
+    if (oturum) {
+      req.session = { user: oturum };
+    }
     next();
   });
   require('../index.cjs').initLogXv2(app);
@@ -213,7 +216,7 @@ test('R5 admin reddedilmez ve red kaydi DUSMEZ', async () => {
 test('R6 namespace listeleri gizlenen SAYIYI soyler, ADI sizdirmaz', async () => {
   for (const yol of [
     '/ocp/cache/namespaces?env=prod&tenant=ark&cluster=c1',
-    '/ocp/inventory/namespaces?env=prod&tenant=ark&clusters=c1',
+    '/ocp/inventory/namespaces?env=prod&tenant=ark&clusters=c1'
   ]) {
     const r = await al(yol, veli);
     assert.equal(r.status, 200, `${yol}: ${JSON.stringify(r.body)}`);
@@ -234,7 +237,7 @@ test('R7 kisitli namespace`in uygulama listesi: bos + `restriction` + mesaj + de
   assert.match(r.body.message, /"kisitli" namespace'i/);
   assert.ok(
     denetim.some((d) => d.action === 'v2_denied'),
-    'denetime yazilmadi',
+    'denetime yazilmadi'
   );
   const acik = await al('/ocp/inventory/apps?env=prod&tenant=ark&clusters=c1&namespace=acik', veli);
   assert.equal(acik.body.restriction, undefined);
@@ -251,7 +254,7 @@ test('R8 canli kesif sonucu: cluster basina hiddenCount, ad sizmiyor', async () 
     row: requests.getRequestRow,
     own: requests.assertOwnership,
     norm: requests.normalizeRequest,
-    jobs: jobsMod.listJobsForRequest,
+    jobs: jobsMod.listJobsForRequest
   };
   requests.getRequestRow = async () => ({ request_id: 'r1' });
   requests.assertOwnership = () => {};
@@ -261,8 +264,8 @@ test('R8 canli kesif sonucu: cluster basina hiddenCount, ad sizmiyor', async () 
     input: { tenant: 'ark', env: 'prod', clusters: ['c1'] },
     discoveryResult: {
       overall_status: 'ok',
-      clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['acik', 'kisitli'] }],
-    },
+      clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['acik', 'kisitli'] }]
+    }
   });
   jobsMod.listJobsForRequest = async () => [];
   try {

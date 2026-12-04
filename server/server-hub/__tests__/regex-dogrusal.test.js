@@ -19,7 +19,7 @@ test('SH1 sondaki dizi kirpma: 4 nokta eskisiyle ayni, kotu girdide hizli', () =
     [ASSESS, 'const base = U(sp).replace(', /[0-9]+$/, '7'],
     [CAPRAZ, "String(y || '')\n    .replace(", /\/+$/, '/'],
     [ALIM, "String(env.EAR_ENVANTER_DIR || '')\n    .trim()\n    .replace(", /\/+$/, '/'],
-    [ALIM, "const s = String(kok || '').replace(", /\/+$/, '/'],
+    [ALIM, "const s = String(kok || '').replace(", /\/+$/, '/']
   ];
   for (const [metin, capa, eski, x] of noktalar) {
     const yeni = H.literalAl(metin, capa);
@@ -28,7 +28,7 @@ test('SH1 sondaki dizi kirpma: 4 nokta eskisiyle ayni, kotu girdide hizli', () =
       yeni,
       kip: 'replace',
       tokenlar: [x, x, x, '0', 'JBOSS', 'was', '/sw/app', '.', ' ', '\t', '\n', 'ş', '\u0663'],
-      enAzEslesen: 500,
+      enAzEslesen: 500
     });
     H.hizli(yeni, `${x.repeat(50000)}a`, { kip: 'replace' });
   }

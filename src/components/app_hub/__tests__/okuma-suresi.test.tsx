@@ -12,11 +12,11 @@ import AppHubPage from '@/components/app_hub/AppHubPage';
 import { HubBayatNotu } from '@/components/app_hub/ortak';
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: 'Admin' }, canViewPage: () => true }),
+  useAuth: () => ({ user: { username: 'onur', role: 'Admin' }, canViewPage: () => true })
 }));
 const api = vi.hoisted(() => ({ detay: vi.fn() }));
 vi.mock('@/api/appHubApi', () => ({
-  appHubApi: { detay: api.detay, ara: vi.fn().mockResolvedValue({ sonuclar: [] }) },
+  appHubApi: { detay: api.detay, ara: vi.fn().mockResolvedValue({ sonuclar: [] }) }
 }));
 vi.mock('@/api/retirementApi', () => ({ retirementApi: { config: vi.fn() } }));
 vi.mock('@/components/server_hub/RetirementTab', () => ({ CreateModal: () => null }));
@@ -32,12 +32,12 @@ const jboss = {
   ozet: {},
   sunucular: [],
   webSunuculari: [],
-  kaynaklar: {},
+  kaynaklar: {}
 };
 const adimlar = [
   { ad: 'mw', ms: 120 },
   { ad: 'discover', ms: 3400, filo: { kaynak: 'onbellek', yasMs: 30000 } },
-  { ad: 'assessment', ms: 15, kaynak: 'bayat', yasMs: 20 * 60 * 1000 },
+  { ad: 'assessment', ms: 15, kaynak: 'bayat', yasMs: 20 * 60 * 1000 }
 ];
 
 function ac() {
@@ -53,7 +53,7 @@ describe('Application Hub — okuma süresi', () => {
     api.detay.mockResolvedValue({
       uygulama: jboss,
       okundu: null,
-      sureler: { kaynak: 'taze', yanitMs: 3580, okumaMs: 3570, yasMs: 0, adimlar },
+      sureler: { kaynak: 'taze', yanitMs: 3580, okumaMs: 3570, yasMs: 0, adimlar }
     });
     ac();
     const e = await screen.findByTestId('okuma-suresi');
@@ -68,7 +68,7 @@ describe('Application Hub — okuma süresi', () => {
     api.detay.mockResolvedValue({
       uygulama: jboss,
       okundu: null,
-      sureler: { kaynak: 'onbellek', yanitMs: 2, okumaMs: 12300, yasMs: 40000, adimlar },
+      sureler: { kaynak: 'onbellek', yanitMs: 2, okumaMs: 12300, yasMs: 40000, adimlar }
     });
     ac();
     const e = await screen.findByTestId('okuma-suresi');
@@ -91,7 +91,7 @@ describe('Application Hub — okuma süresi', () => {
     expect(screen.getByRole('status').textContent).toContain('20 dk önce hesaplandı');
     unmount();
     const { container } = render(
-      <HubBayatNotu k={{ hata: null, degerlendirme: { ...bayat, kaynak: 'taze', yasDk: 0 } }} />,
+      <HubBayatNotu k={{ hata: null, degerlendirme: { ...bayat, kaynak: 'taze', yasDk: 0 } }} />
     );
     expect(container.textContent).toBe('');
     const hatali = render(<HubBayatNotu k={{ hata: 'DB yok', degerlendirme: bayat }} />);
@@ -108,7 +108,7 @@ describe('Application Hub — okuma süresi', () => {
     render(
       <HubBayatNotu
         k={{ hata: null, degerlendirme: { ...bayat, yasDk: 5, tazelemeHatasi: 'DB yok' } }}
-      />,
+      />
     );
     const uyari = screen.getByRole('alert').textContent || '';
     expect(uyari).toContain('Server Hub tazelenemedi');

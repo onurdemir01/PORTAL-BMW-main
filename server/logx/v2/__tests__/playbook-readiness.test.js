@@ -22,7 +22,7 @@ const ROW = {
   awxServerId: 2,
   foundOnAwx: true,
   templateName: 'BMW Portal - LogX_OCP_App_Discovery',
-  promptOnLaunch: true,
+  promptOnLaunch: true
 };
 
 test('promptOnLaunch=false → ready:false + sebep', () => {
@@ -30,7 +30,7 @@ test('promptOnLaunch=false → ready:false + sebep', () => {
   assert.deepEqual(out, {
     keyName: 'logx_ocp_app_discovery',
     ready: false,
-    reason: 'prompt_on_launch_disabled',
+    reason: 'prompt_on_launch_disabled'
   });
 });
 
@@ -59,7 +59,7 @@ test('LogX bagimliligi olan bes playbook da kapsanir', () => {
     'logx_legacy_transfer',
     'logx_ocp_namespace_discovery',
     'logx_ocp_app_discovery',
-    'logx_ocp_discover_fetch',
+    'logx_ocp_discover_fetch'
   ]);
 });
 
@@ -73,7 +73,7 @@ test('toPublic: birden fazla satir bagimsiz degerlendirilir', () => {
     { keyName: 'a', enabled: true, templateId: 1, promptOnLaunch: true },
     { keyName: 'b', enabled: false, templateId: 2, promptOnLaunch: true },
     { keyName: 'c', enabled: true, templateId: null, promptOnLaunch: null },
-    { keyName: 'd', enabled: true, templateId: 4, promptOnLaunch: false },
+    { keyName: 'd', enabled: true, templateId: 4, promptOnLaunch: false }
   ];
   const out = readiness.toPublic(rows);
   assert.equal(out.length, 4);

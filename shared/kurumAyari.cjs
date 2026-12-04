@@ -27,7 +27,7 @@ const SUNUCU_ALANLARI = Object.freeze([
   { yol: 'opsx.metadataHubTamRestart', tur: 'liste' },
   // server/nginx-console/rvp-ayari.cjs bolum('nginx.rvp') ile okur, ayni kuralla sessizce atar.
   { yol: 'nginx.rvp.sunucular', tur: 'anahtarlar' },
-  { yol: 'nginx.rvp.kutular', tur: 'harita' },
+  { yol: 'nginx.rvp.kutular', tur: 'harita' }
 ]);
 
 const nesneMi = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -40,9 +40,15 @@ function derinlikAsildi(v, sinir = MAKS_DERINLIK) {
   const yigin = [[v, 1]];
   while (yigin.length) {
     const [d, n] = yigin.pop();
-    if (d === null || typeof d !== 'object') continue;
-    if (n > sinir) return true;
-    for (const c of Object.values(d)) yigin.push([c, n + 1]);
+    if (d === null || typeof d !== 'object') {
+      continue;
+    }
+    if (n > sinir) {
+      return true;
+    }
+    for (const c of Object.values(d)) {
+      yigin.push([c, n + 1]);
+    }
   }
   return false;
 }
@@ -51,14 +57,20 @@ const DUZ_ANAHTAR = /^[A-Za-z_$][\w$-]*$/;
 
 /** Okunur anahtar yolu: a.b, a["x.y"], a[3]. */
 function yolEkle(ust, anahtar) {
-  if (typeof anahtar === 'number') return `${ust}[${anahtar}]`;
-  if (!DUZ_ANAHTAR.test(anahtar)) return `${ust}[${JSON.stringify(anahtar)}]`;
+  if (typeof anahtar === 'number') {
+    return `${ust}[${anahtar}]`;
+  }
+  if (!DUZ_ANAHTAR.test(anahtar)) {
+    return `${ust}[${JSON.stringify(anahtar)}]`;
+  }
   return ust ? `${ust}.${anahtar}` : anahtar;
 }
 
 /** Derin esitlik; nesnede anahtar sirasi onemsiz, listede sira onemli. */
 function esit(a, b) {
-  if (a === b) return true;
+  if (a === b) {
+    return true;
+  }
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
       Array.isArray(a) &&
@@ -67,7 +79,9 @@ function esit(a, b) {
       a.every((x, i) => esit(x, b[i]))
     );
   }
-  if (!nesneMi(a) || !nesneMi(b)) return false;
+  if (!nesneMi(a) || !nesneMi(b)) {
+    return false;
+  }
   const ka = Object.keys(a);
   return (
     ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && esit(a[k], b[k]))
@@ -85,21 +99,32 @@ function cokluFark(a, b) {
   for (const v of a) {
     const k = JSON.stringify(v);
     const n = sayac.get(k) || 0;
-    if (n > 0) sayac.set(k, n - 1);
-    else fark.push(v);
+    if (n > 0) {
+      sayac.set(k, n - 1);
+    } else {
+      fark.push(v);
+    }
   }
   return fark;
 }
 
 function gez(a, b, yol, f) {
-  if (esit(a, b)) return;
+  if (esit(a, b)) {
+    return;
+  }
   if (nesneMi(a) && nesneMi(b)) {
     for (const k of Object.keys(a)) {
-      if (Object.hasOwn(b, k)) gez(a[k], b[k], yolEkle(yol, k), f);
-      else f.silinen.push({ yol: yolEkle(yol, k), deger: a[k] });
+      if (Object.hasOwn(b, k)) {
+        gez(a[k], b[k], yolEkle(yol, k), f);
+      } else {
+        f.silinen.push({ yol: yolEkle(yol, k), deger: a[k] });
+      }
     }
-    for (const k of Object.keys(b))
-      if (!Object.hasOwn(a, k)) f.eklenen.push({ yol: yolEkle(yol, k), deger: b[k] });
+    for (const k of Object.keys(b)) {
+      if (!Object.hasOwn(a, k)) {
+        f.eklenen.push({ yol: yolEkle(yol, k), deger: b[k] });
+      }
+    }
     return;
   }
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -111,9 +136,15 @@ function gez(a, b, yol, f) {
     }
     // Nesne ogeli liste: ayni siradaki ogeler alan alan, fazla ogeler eklenen / silinen.
     const n = Math.min(a.length, b.length);
-    for (let i = 0; i < n; i++) gez(a[i], b[i], yolEkle(yol, i), f);
-    for (let i = n; i < b.length; i++) f.eklenen.push({ yol: yolEkle(yol, i), deger: b[i] });
-    for (let i = n; i < a.length; i++) f.silinen.push({ yol: yolEkle(yol, i), deger: a[i] });
+    for (let i = 0; i < n; i++) {
+      gez(a[i], b[i], yolEkle(yol, i), f);
+    }
+    for (let i = n; i < b.length; i++) {
+      f.eklenen.push({ yol: yolEkle(yol, i), deger: b[i] });
+    }
+    for (let i = n; i < a.length; i++) {
+      f.silinen.push({ yol: yolEkle(yol, i), deger: a[i] });
+    }
     return;
   }
   f.degisen.push({ yol, eski: a, yeni: b });
@@ -147,7 +178,7 @@ function farkYollari(f) {
   return {
     eklenen: yollar(f.eklenen),
     silinen: yollar(f.silinen),
-    degisen: yollar([...f.degisen, ...f.listeler]),
+    degisen: yollar([...f.degisen, ...f.listeler])
   };
 }
 
@@ -157,10 +188,15 @@ function alanlariAc(veri, kalip) {
   for (const parca of kalip.split('.')) {
     const sonraki = [];
     for (const a of adaylar) {
-      if (!nesneMi(a.deger)) continue;
+      if (!nesneMi(a.deger)) {
+        continue;
+      }
       const anahtarlar = parca === '*' ? Object.keys(a.deger) : [parca];
-      for (const k of anahtarlar)
-        if (Object.hasOwn(a.deger, k)) sonraki.push({ yol: yolEkle(a.yol, k), deger: a.deger[k] });
+      for (const k of anahtarlar) {
+        if (Object.hasOwn(a.deger, k)) {
+          sonraki.push({ yol: yolEkle(a.yol, k), deger: a.deger[k] });
+        }
+      }
     }
     adaylar = sonraki;
   }
@@ -175,8 +211,9 @@ function listeIhlalleri(yol, deger, out) {
     return;
   }
   deger.forEach((v, i) => {
-    if (!gecerliAd(v))
+    if (!gecerliAd(v)) {
       out.push({ yol: `${yol}[${i}]`, neden: 'gecersiz-ad', iz: `${yol}|${JSON.stringify(v)}` });
+    }
   });
 }
 
@@ -190,20 +227,25 @@ function sunucuIhlalleri(veri) {
   for (const alan of SUNUCU_ALANLARI) {
     for (const { yol, deger } of alanlariAc(veri, alan.yol)) {
       if (alan.tur === 'ad') {
-        if (!gecerliAd(deger))
+        if (!gecerliAd(deger)) {
           out.push({ yol, neden: 'gecersiz-ad', iz: `${yol}|${JSON.stringify(deger)}` });
+        }
       } else if (alan.tur === 'liste') {
         listeIhlalleri(yol, deger, out);
       } else if (alan.tur === 'anahtarlar' && nesneMi(deger)) {
-        for (const k of Object.keys(deger))
-          if (!gecerliAd(k))
+        for (const k of Object.keys(deger)) {
+          if (!gecerliAd(k)) {
             out.push({
               yol: yolEkle(yol, k),
               neden: 'gecersiz-ad',
-              iz: `${yol}|${JSON.stringify(k)}`,
+              iz: `${yol}|${JSON.stringify(k)}`
             });
+          }
+        }
       } else if (nesneMi(deger)) {
-        for (const k of Object.keys(deger)) listeIhlalleri(yolEkle(yol, k), deger[k], out);
+        for (const k of Object.keys(deger)) {
+          listeIhlalleri(yolEkle(yol, k), deger[k], out);
+        }
       } else {
         out.push({ yol, neden: 'nesne-degil', iz: `${yol}|nesne-degil` });
       }
@@ -218,10 +260,14 @@ function sunucuIhlalleri(veri) {
  */
 function yeniSunucuIhlalleri(eski, yeni) {
   const onceki = new Map();
-  for (const { iz } of sunucuIhlalleri(eski)) onceki.set(iz, (onceki.get(iz) || 0) + 1);
+  for (const { iz } of sunucuIhlalleri(eski)) {
+    onceki.set(iz, (onceki.get(iz) || 0) + 1);
+  }
   return sunucuIhlalleri(yeni).filter(({ iz }) => {
     const n = onceki.get(iz) || 0;
-    if (n > 0) onceki.set(iz, n - 1);
+    if (n > 0) {
+      onceki.set(iz, n - 1);
+    }
     return n === 0;
   });
 }
@@ -242,14 +288,16 @@ function onayliSilmeler(eski, yeni) {
   const e = nesneMi(eski) ? eski : {};
   const y = nesneMi(yeni) ? yeni : {};
   const bolumler = Object.keys(e).filter(
-    (k) => !Object.hasOwn(y, k) || (doluMu(e[k]) && (!doluMu(y[k]) || !ayniTur(e[k], y[k]))),
+    (k) => !Object.hasOwn(y, k) || (doluMu(e[k]) && (!doluMu(y[k]) || !ayniTur(e[k], y[k])))
   );
   const sunucuAlanlari = [];
   for (const alan of SUNUCU_ALANLARI) {
     const yenide = new Set(alanlariAc(y, alan.yol).map((x) => x.yol));
-    for (const { yol, deger } of alanlariAc(e, alan.yol))
-      if (!yenide.has(yol) && (doluMu(deger) || (typeof deger === 'string' && deger.trim())))
+    for (const { yol, deger } of alanlariAc(e, alan.yol)) {
+      if (!yenide.has(yol) && (doluMu(deger) || (typeof deger === 'string' && deger.trim()))) {
         sunucuAlanlari.push(yol);
+      }
+    }
   }
   return { bolumler, sunucuAlanlari };
 }
@@ -264,5 +312,5 @@ module.exports = {
   farkYollari,
   sunucuIhlalleri,
   yeniSunucuIhlalleri,
-  onayliSilmeler,
+  onayliSilmeler
 };

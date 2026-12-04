@@ -32,16 +32,23 @@ export interface ScaleXJobBreakdown {
 export function jobBreakdowns(rows: ScaleXDiscoveryTiming[]): ScaleXJobBreakdown[] {
   const isler = new Map<number, ScaleXDiscoveryTiming[]>();
   for (const r of rows) {
-    if (r.awxJobId === null || r.awxJobId === undefined) continue;
+    if (r.awxJobId === null || r.awxJobId === undefined) {
+      continue;
+    }
     const l = isler.get(r.awxJobId);
-    if (l) l.push(r);
-    else isler.set(r.awxJobId, [r]);
+    if (l) {
+      l.push(r);
+    } else {
+      isler.set(r.awxJobId, [r]);
+    }
   }
   const out: ScaleXJobBreakdown[] = [];
   for (const [awxJobId, l] of isler) {
     const ilk = l[0];
     // Kırılım alanı hiç yoksa (eski playbook / eski satır) iş listelenmez.
-    if (ilk.jobMs == null && ilk.transportMs == null && ilk.queueMs == null) continue;
+    if (ilk.jobMs == null && ilk.transportMs == null && ilk.queueMs == null) {
+      continue;
+    }
     const runner = l
       .map((r) => r.elapsedMs)
       .filter((v): v is number => v !== null && v !== undefined);
@@ -62,7 +69,7 @@ export function jobBreakdowns(rows: ScaleXDiscoveryTiming[]): ScaleXJobBreakdown
       publishMs: ilk.publishMs ?? null,
       // Saat kayması negatif "kalan" üretebilir: göstermek yerine ölçülmedi.
       restMs: rest !== null && rest >= 0 ? rest : null,
-      jobMs: ilk.jobMs ?? null,
+      jobMs: ilk.jobMs ?? null
     });
   }
   return out;

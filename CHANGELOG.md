@@ -4,6 +4,71 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (K19: bütün puanlar A, 2026-12-04)
+
+- CI ölçümü (#389, yerelde birebir doğrulandı): 46 541 koku (59 470'ten), 0 bug, 0 zafiyet, 0 hotspot. Güvenlik A, bakım A (borç %3,0). Güvenilirlik B'yi tutan tek bulgu: `nginx-loadtest/sonuc.cjs` indeks döngüsü (S7731) → `entries()`.
+- K19 kapısı bütün puanlarda **A**'ya kilitlendi (`software_quality_reliability_rating GT 1`). Koku tavanı 46 541; yalnız düşer (KK16).
+- K15 tek zafiyet: `fixtures/sahte-sir.cjs` 1024 bit RSA (kurum fixtures'ı kaynak sayar) → 2048 bit.
+
+### Security (CI SonarQube'u parolasız: depo sırrı ve fabrika parolası yok, 2026-12-04)
+
+- Kullanıcı kararı: "asla parola yazma, dummy bile". G3'ün `SONAR_ILK_PAROLA` depo sırrı yolu kaldırıldı; CI'da sonar işi o sır olmadan düşüyordu.
+- `sonar-kapi.cjs`, taze konteynerde rastgele bir yönetici gizlisi üretir. SonarQube'un kendi PBKDF2 kaydını (100000 tur, HmacSHA512; tuz çözülmüş bayt) konteynerin gömülü H2 veritabanına `docker exec` ile yazar. Gizli yalnız bellekte durur. CI `SONAR_KONTEYNER: ${{ job.services.sonarqube.id }}` verir.
+- Yerelde aynı 26.11 imajıyla uçtan uca doğrulandı (`/api/authentication/validate` → geçerli). Testler: ST1–ST4. ST4, CI sonar işinde `secrets.` ve fabrika parolası yolu bulunmadığını da iddia eder.
+
+### Changed (toplu biçim: K19'un iki büyük koku kuralı, 2026-12-04)
+
+- **Sondaki virgül (Sonar S1537, ~14 bin koku):** `.prettierrc` `trailingComma: none`.
+- **Süslü parantez (S121, ~12 bin koku):** ESLint `curly: ['error', 'all']`, `eslint-config-prettier`'den sonra (Prettier ile çatışmaz).
+- **Kapsam:** `eslint --fix` ve `prettier --write` ile 1670 kod dosyası. Davranış aynı; Markdown, CSS, HTML ve JSON (biçim kapısı dışı) dokunulmadan kaldı.
+- **Kaynak metnine bakan bekçiler:** `server/__tests__/fixtures/kod-deseni.cjs` `esnek` iki biçim farkını daha tolere eder.
+  - Tek deyimli gövdenin isteğe bağlı süslü parantezi: `)` ve `else` sonrası `{`, `;` sonrası `}`.
+  - Desenin sonundaki virgül.
+  - Yeni testler: KD1–KD4 (mutant kırmızı). `regex-esdeger` çapası da aynı kuralla güncellendi.
+  - Biçime bağlı ~60 iddia `esnek` / `iceriyor` / `konum`'a geçti; blok kesen testler dengeli ayraç ya da gerçek kapanış kullanır.
+- **Mutasyon kataloğu:** 11 spec biçimden sonra eşleşmiyordu; mutant sessizce üretilmiyordu (bekçi yakaladı). `find` koşul başlığına (`if (…) {`) bağlandı; 35/35 mutant üretilir ve öldürülür.
+- **Veri kataloğu:** `server/katalog/tablolar.json` içindeki 434 `dosya:satır` başvurusu yeni satırlara taşındı.
+- **O1'in testlerdeki izi:** görünürlük motorunu eksik taklit eden testler sessiz açık kalmaya dayanıyordu. Taklitler tamamlandı; motor düşünce 503 ve AI Analist araç reddi artık iddia ediliyor.
+
+### Fixed (K19 güvenilirlik, ön yüz: 227 bulgu, 2026-12-02, PR-R2)
+
+- **`replaceAll` (S7781, 28):** sabit desenli `.replace(/x/g, …)`, `split().join()` ve genel bayraklı düzenli ifadeyle `replace` yerine `replaceAll`.
+- **`codePointAt` / `fromCodePoint` (S7758, 11):** yük testi HAR ayrıştırıcısı ve CSV yazıcıları; karşılaştırmalar `≤ 0x7f` aralığında, sonuç aynı.
+- **Gereksiz `async` (S7503, 10):** `await` içermeyen `useAsyncEffect` geri çağrıları düz işlev (kanca zaten `await run()` ile bekler, erteleme korunur); test yardımcısı `act`'e çözülmüş promise verir.
+- **`new Array` (S7723, 2).**
+- **JSX satır içi öğe yanındaki metin (S6772, 141):** `<input>`, `<code>`, `<b>` vb. yanında yeni satıra düşen metin açık `<span>` ile sarıldı. JSX orada boşluk koymaz, kural bu belirsizliği işaretler; görünüm aynı (`space-x` / `space-y` / `divide` kapsayıcısı ve `span`'a özel CSS seçicisi yok, denetlendi). İki seçenek etiketinde metnin ardından blok bir alt satır geldiği için sarmak yerine açık `{' '}` kullanıldı: üçüncü derinliğe inen etiket metnini K19 doğrulama ölçümü yakaladı (S6853, etiket metni arama derinliği 2).
+- **Erişilebilirlik (S6847 / S1082 / S1077, 35):**
+  - **Pencere arka planı:** 14 pencere yeni ortak `ArkaPlan` bileşenine (`useBackdropDismiss` sarmalayıcısı) geçti. Panelin `onClick={(e) => e.stopPropagation()}` dinleyicisi kalktı; etkileşimsiz `role="dialog"` öğesi dinleyici taşımıyor. Yan kazanç: panelde başlayıp arka planda biten metin seçimi artık pencereyi kapatmıyor (2026-09-11 sürükleme tuzağı bu 14 pencerede de kapandı).
+  - **Esc / kabarcık yakalayıcılar:** iş çıktısı katmanı, EarTablo süzgeç ve görünüm pencereleri, ayar formu, OCO paneli ve yük testi etiket düzenleyicisi. Dinleyici `role="presentation"` sarmalayıcıya taşındı (jsx-a11y'nin kabarcık yakalayıcı için önerdiği yol); sarmalayıcı yerleşimi değiştirmez (blok ya da `contents`).
+  - **SVG adları:** çalışan iş simgesi `role="img"` + "İş çalışıyor"; halka grafik adı her zaman dolu (metin etiket yoksa dilim özeti); boyutlandırma tutamacı süs (`aria-hidden`).
+  - **`ArkaPlan` testleri (AP1–AP5):** kapatma, sürükleme, yayılma sınırı, `kapatabilir=false`, tuş kabarcığı. Mutasyon: `stopPropagation`'sız 1/5, kancasız 3/5 kırmızı.
+
+### Added (K20: kabuk betikleri shellcheck kapısı, 2026-12-02)
+
+- `scripts/kabuk-denetim.cjs`: git izli bütün `.sh` (29 betik; AWX'e giden ScaleX, SPA paketi, yük testi, EAR ve dağıtım betikleri) `shellcheck -S warning` ile taranır; bulgu sayısı `kalite/esikler.json` `kabuk.uyariTavani`'nı geçemez. `npm run kapi` ve CI (`verify`). Sonar kabuk dilini taramadığı için bu betikler hiçbir statik denetimden geçmiyordu.
+- İlk tarama 20 uyarı; 18'i düzeltildi, davranış aynı: kullanılmayan yerel değişkenler, `cd` hatasının yutulması (`|| exit 1`), birleşik `local x=$(…)` dönüş kodunu maskeliyordu, komut adına benzeyen tırnaksız atamalar (`STEP=write`, `PHASE=done`), virgüllü ALPN listesi tırnaklandı, `M=($(…))` satır satır okuma, `bash -s` / `executable: /bin/bash` ile koşan iki betiğe `# shellcheck shell=bash` lehçe bildirimi.
+- Kalan 2 (tavan 2): ScaleX runner'ın kullanılmayan iki yerel değişkeni. Runner'a dokunmak paket sürümünü (VERSION / manifest, S9) artırır ve AWX kopyası güncellenene kadar üretimde sürüm uyuşmazlığı uyarısı üretir; runner'ın bir sonraki gerçek değişikliğinde temizlenir.
+- Bekçiler: KK17 (tavan yalnız düşer, düzey `warning`, kural dışlanamaz), KK7 `shellcheck-disable` sayımı (tavan 3). Mutasyon: 4 / 4 kırmızı.
+- **AWX kopyası:** `nginx_loadtest/files` (4 betik, ayna sha listesi güncellendi), `spa_package_install/files/spa_package_host.sh`, `ear_envanter/files/deployment_oku.sh`, `scalex/scalex_app/files/scalex_batch.sh`. Değişiklikler davranışsız; kopya gecikirse işler aynen koşar.
+
+### Security (görünürlük motoru yüklenemezse sayfa uçları kapalı, O1, 2026-12-04)
+
+- **Bulgu:** 22 yönlendirici sayfa görünürlük kapısını `try { router.use(requireVisible('X')) } catch { /* motor yoksa yoksay */ }` ile kuruyordu. Görünürlük motoru (`server/auth/visibility.cjs`) yüklenemezse kapı sessizce kalkıyor, uçlar oturum açmış herkese açılıyordu (fail-open). Testte kanıtlandı: motor bozukken Telnet ve SPA Raporu uçları 200 döndü. AI Analist araç denetimi (`portal-tools.cjs`) hata durumunda açıkça `return true` ile izin veriyordu.
+- **Düzeltme (kullanıcı kararı: kapalı):** yeni `server/auth/gorunurluk-yok.cjs` ara katmanı. Kurulumda günlüğe modül adı ve hata, her isteğe 503 ve açık ileti. 22 `catch` bunu kurar; AI Analist araç denetimi hata durumunda reddeder.
+- **Kapsam dışı:** zaten kapalı tasarlanmış yerler (Nginx Hub / CIS / Yük Testi `hazir()`, Crypto Hub `canSee` boş küme / false, LogX tanı metni). OpsX başka ekibin alanı; aynı düzeltme PR'da öneri olarak yazılı.
+- **Testler:** `gorunurluk-yok.test.js`.
+  - GY1: yardımcı.
+  - GY2: Telnet, motor bozukken 503.
+  - GY3: SPA Raporu ve Intranet, 503.
+  - GY4: bekçi. `try` içinde görünürlük motorunu yükleyen her `catch` kapalı kapı kurar ya da satıra bağlı, gerekçeli muafiyet listesindedir (en çok 5).
+  - Mutasyon: üç mutantın üçü de kırmızı.
+
+### Changed (bağımlılıklar: 7 günü dolmuş tüm güncellemeler, 2026-12-02, PR-P1)
+
+- `npm update --save --before=<bugün−7 gün>`: 83 alt paket sürümü ve `@types/react` 19.3.3. Paket aralıkları kurulu sürümlere çekildi (`express` ^5.3.0, `react` / `react-dom` ^19.3.1, `compression` ^1.8.2).
+- `--before` geçmişe dönük çözümleme yaptığı için güvenlik istisnasıyla alınmış `cross-spawn` 7.1.0'ı 7.0.6'ya geri düşürüyordu (kritik zafiyet geri gelirdi). Yeniden 7.1.0'a alındı; geri düşen başka paket yok (`ansi-styles` yalnız yer değiştirdi).
+- Daha yeni sürümler (`eslint` 10.16, `vite` 8.4.1, `mssql` 12.8.4 …) 7 günü doldurunca sonraki dilimde.
+
 ### Changed (Nginx Hub › SPA Uygulamaları › Uygulamalar: yeni sütunlar, Sorun süzgeci, Ekip; Bulgular kalktı, 2026-12-04)
 
 - **Sütunlar (P4, I34 sırası):** Namespace | Uygulama (pod adı değil) | Ortam | Ağ | İstek (7g) | Route ("4/4 Tam", "3/4 Kısmi"; erişilemeyen cluster paydaya girmez) | Nginx | Sürüm (Nginx / OpenShift) | Ekip | Sorun. Reverse proxy (tanım + istek), Dynatrace isteği, route envanteri, adreslerin ve cluster'ların tamamı satır açılımına taşındı (hücreleri aynı: ölçülemedi kesik çerçeve, ortam dışı ve sorun kodları rozet). Kolonlar menüsünde İstek (7g), Route ve Ekip gizlenebilir; eski kayıtlı görünümdeki kaldırılan kolonlar atlanır, bilinen gizli kolon gizli kalır; eski kayıttaki `istek` (o zaman Dynatrace "Uygulama isteği" kolonu) anlamı değiştiği için atlanır, yeni İstek (7g) sessizce gizli kalmaz (kayıt artık `surum: 2` taşır). Başlık tek satır; yapışkan ilk kolon Namespace. Tablodan kalkan Adresler kolonunun yetim `.ng-adres*` CSS kuralları ve onları kilitleyen GS28 iddiaları silindi (GS28 artık kuralın kalmadığını kilitler).
@@ -79,6 +144,18 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Kilit:** `surenIsKilidi` bu işin JVM'lerini de kilitler (tek satır auto-start, `/fix`, host XML, Toplu Auto-Start, Toplu Restart); bu modül kendi kapılarında kilidi okuyamazsa fail-closed.
 - **İstemci tipleri:** `serverHubApi.ts` `ShKopyaKapatKarari`, `ShKopyaKapatOge`, `ShKopyaKapatGrup`, `kopyaKapatListe / Durum / Olustur / Onayla / Iptal` (ekran yukarıdaki girdide).
 - Test: `kopya-durumu.test.js` KK1-KK7, `kopya-kapat.test.js` KK10-KK27, `toplu-restart-baslat.test.js` OB9-OB12. On üç mutant (eşitlik, bilinmiyor, düşen, oluşturma / onay prod kapısı, OpsX prod dalı, kanıtsız auto-start, KILL_FAIL kanıt, kalanları atlama, `force`, önizleme kararı, 20 limiti, envanter düşmesi) kırmızı, dosyalar sha256 ile birebir geri.
+
+### Added (K19: "en katı" Sonar — her dilin bütün kuralları, 2026-12-02, PR-T0)
+
+- `scripts/sonar-kapi.cjs --tum-kurallar`: CI `sonar` işinde üçüncü proje (`bmw-portal-tum`). Sunucudaki her dilin bütün (şablon olmayan) kuralları `Portal Tum Kurallar` profilinde etkin; etkin olmayan kural kalırsa kurulum hata verir. Çelişen kurallar kapatılmaz, `kalite/tum-kurallar.json`'da parametreyle bizim biçime ayarlanır: ok fonksiyonu parantezi Prettier'e (S3524), dosya başlığı `// <yol> — …` geleneğine (S1451). Sunucu bilinmeyen parametreyi sessizce yok saydığı için anahtar kuralın tanımıyla doğrulanır.
+- İlk ölçüm (~298 bin satır): 59 470 koku, 15 bug, 0 zafiyet, 0 hotspot; güvenlik ve bakım A (borç %3,4), güvenilirlik D (310 etkili bulgu). Kapı bu değerlerden başlar (`kalite/esikler.json` `sonar.tumKurallar`), tavan yalnız düşer (KK16); hedef her puanda A.
+- `--olc`: yalnız K19 ölçümü; `coverage/k19-olcum.json` kural / dizin / etki kırılımı ve güvenilirlik bulgularının listesi.
+
+### Changed (undici 8, HTTP/1.1 korunarak, 2026-12-02, PR-P3)
+
+- Çalışma zamanı `undici` 7.30.2 → 8.13.1 (2026-11-20; 7 gün). undici 8 HTTPS'te HTTP/2'yi varsayılan açar: OCO, OCO arama, SMART ve MCP / Dynatrace istemcilerinin dispatcher'ları artık tek yardımcıdan (`server/util/undici-h1.cjs`) `allowH2: false` ile kurulur; vekil tüneli de HTTP/1.1 (ProxyAgent seçeneği iç Agent'a geçer). Kurum vekili / TLS davranışı 7.x ile aynı.
+- Bekçi UH2: bu yardımcı dışında `new Agent(` / `new ProxyAgent(` yazılamaz. SMART testi (SI8) HTTP/2'nin kapalı olduğunu da denetler.
+- `dependabot.yml`'deki undici >= 8 erteleme kuralı kaldırıldı. Erteleme koşulu (kurumda vekil + TLS + AWX kanaryası) **sahada doğrulanmadı**; kullanıcı kararıyla (2026-12-04) kanaryasız birleştirildi; sorun çıkarsa geri alınır. CI (Node 22) bir uyumsuzluk yakaladı: undici 8 dispatcher'ı Node'un yerleşik `fetch`'ine verilemiyor (eski gömülü undici), Teams kartları sessizce düşüyordu. `undici-h1.fetch` (npm undici fetch) eklendi; uzun iş iptali / izleme, DB bakımı ve Splunk onu kullanır. UH4 bekçisi dispatcher verilen yerleşik `fetch`'i reddeder.
 
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 
@@ -169,6 +246,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Özet dağılımı (yeni alan `dagilim`):** ortam (Production, QA, Test, Development, Education) × ağ sınıfı başına SPA sayısı ve kaçının Nginx'te olduğu (PROD: filo dökümü; non-PROD: dizin taraması + kendi ortamının internet RP tanımı); Nginx'te değil / **ölçülemedi** / kapsam dışı ayrı sayılır. SPA keşfinin kapsamında cluster'ı olmayan ortam (ör. EDU) **kapsam dışı**, sayıları null (0 değil). Üst kartlar: SPA, internet, intranet, sınıfı ölçülemeyen, ad kalıbına uyan / uymayan, SPA olup olmadığı ölçülemeyen. Ekranda gösterimi sonraki adımda.
 - **Servis adları normalize (tek kaynak `nginx-migration.cjs servisAnahtari`):** ortam eki ve `-ARK` alt eki atılır, büyük harf (`ORNEKDIGITAL-ARK-DEV` → `ORNEKDIGITAL`); Servisler sayfası ve RP servisi aynı kuralı kullanır, aynı servisin iki yazımı tek servise iner. `NON-GLOMO` sunucu etiketi servis sayılmaz (servis tanımdan çözülür). Yeni PROD dizin kurulumunda Glomo dışı grubun "Openbanking / Saklama / Webforms vb." etiketi servis adı gibi yazılmaz (ad bilinmiyorsa boş); `rpServisGrup` alanı kalktı.
 - Veri kataloğu (`server/katalog/tablolar.json`) satır başvuruları güncellendi.
+
+### Security (repoda sıfır parola: testler dahil tüm ağaç taranır, 2026-12-02, PR-G3)
+
+- **Sorun:** kurumsal Sonar'da 8 güvenlik bulgusu açıktı; K15 taklidi aynı kodda 0 zafiyet gösteriyordu (kurumun ticari sürümü, sır ifşası ve sabit kimlik bilgisi kurallarını da koşar). Sır taraması test dosyalarını muaf tutuyor ve yalnız eklenen satırlara bakıyordu; testlerde ~180, kaynakta 5 sabit parola / belirteç satırı vardı.
+- **Bekçi (`scripts/sir-tarama.cjs`):** test muafiyeti kalktı, desenler Sonar'ın sabit parola (S2068), sabit sır (S6418) ve sır ifşası kurallarına yaklaştı: parola adlı ad / özellik / bayrak, `ad=değer`, `--password <değer>`, XML `<password>`, `name="…Password" value=`, `Basic` başlığındaki base64 kimlik, `kullanıcı:parola@`. Yeni **K18** (`--tum`) izlenen tüm dosyaları tarar (push öncesi ve CI); K0 eklenen satırları test dosyasında da tarar. Satır içi bastırma işareti yok.
+- **Testler:** sır biçimli girdiler çalışma anında üretilir (`server/__tests__/fixtures/sahte-sir.cjs`, Vitest `src/test/sahteSir.ts`); JSON fikstürde `{{SIRn}}` işareti. Testler sırrın çıktıda olmadığını değerin kendisiyle denetler (sabit değerden güçlü). ~65 test dosyası.
+- **Kaynak:** yerel SonarQube'un taze konteyner fabrika parolası koddan çıktı (`SONAR_ILK_PAROLA`, CI'da depo sırrı); maskeleyici yorumlarındaki örnek parolalar `<parola>` oldu; `docs/SETUP-SIMPLE.md` artık engellenen `admin/admin` girişini önermiyor.
 
 ### Changed (çalışma zamanı bağımlılıkları: Dependabot #381'in yerine, 2026-12-02, PR-G2b)
 

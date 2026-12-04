@@ -67,7 +67,9 @@ function hostOf(v) {
  */
 function routesForApp(routeRows, namespace, application) {
   const app = L(application);
-  if (!app) return { adaylar: [], how: null, suffixAdded: false };
+  if (!app) {
+    return { adaylar: [], how: null, suffixAdded: false };
+  }
 
   // `-prod` SONEKI: ileri yondeki resolveTarget ayni esnekligi gosteriyor (eski yazimda
   // namespace sonekli, route etiketinde eksik olabiliyor). Once TAM ad denenir; bos
@@ -75,10 +77,14 @@ function routesForApp(routeRows, namespace, application) {
   // bir esneklik, yanlis namespace'e tanim yazdirabilir.
   for (const [ns, suffixAdded] of [
     [L(namespace), false],
-    [L(namespace) ? L(namespace) + '-prod' : '', true],
+    [L(namespace) ? L(namespace) + '-prod' : '', true]
   ]) {
-    if (!ns) continue;
-    if (suffixAdded && ns === L(namespace)) continue;
+    if (!ns) {
+      continue;
+    }
+    if (suffixAdded && ns === L(namespace)) {
+      continue;
+    }
 
     // ADRESTEN ve ROUTE ADINDAN eslesmeler BIRLIKTE toplanir (ikisi de o uygulamanin
     // gercek route'u; sadece KANIT guclerI farkli: adres = kurumsal kalip "<app>-<ns>.apps...",
@@ -93,13 +99,19 @@ function routesForApp(routeRows, namespace, application) {
     // cluster'inda uc satir olarak duruyor.
     const nsAdresler = new Set();
     for (const r of routeRows || []) {
-      if (L(r.namespace_name) !== ns) continue;
+      if (L(r.namespace_name) !== ns) {
+        continue;
+      }
       const url = hostOf(r.route_address);
-      if (!url) continue;
+      if (!url) {
+        continue;
+      }
       nsAdresler.add(url);
       const adresTutar = appFromAddress(url, ns) === app;
       const adTutar = L(r.route_name) === app;
-      if (!adresTutar && !adTutar) continue;
+      if (!adresTutar && !adTutar) {
+        continue;
+      }
       // AYNI ADRES BIRDEN FAZLA CLUSTER'DA: ayni cevaptir, coklu aday DEGIL.
       // (prod'da ns/app orocpprod1/2/4'te birden duruyor.)
       const v = gorulen.get(url) || {
@@ -107,16 +119,22 @@ function routesForApp(routeRows, namespace, application) {
         routeName: String(r.route_name || '').trim(),
         termination: L(r.termination_type) || 'yok',
         clusters: [],
-        how: 'name',
+        how: 'name'
       };
-      if (adresTutar) v.how = 'address';
+      if (adresTutar) {
+        v.how = 'address';
+      }
       const c = String(r.cluster_name || '').trim();
-      if (c && !v.clusters.includes(c)) v.clusters.push(c);
+      if (c && !v.clusters.includes(c)) {
+        v.clusters.push(c);
+      }
       gorulen.set(url, v);
     }
     if (gorulen.size) {
       const adaylar = [...gorulen.values()].sort((a, b) => a.url.localeCompare(b.url));
-      for (const a of adaylar) a.clusters.sort();
+      for (const a of adaylar) {
+        a.clusters.sort();
+      }
       return {
         adaylar,
         // Kart/etiket icin: adaylarin TAMAMI adresten mi cozuldu, biri ada mi dayaniyor
@@ -126,7 +144,7 @@ function routesForApp(routeRows, namespace, application) {
         // ne adi uygulamayla ayni olan route'lar varsa liste EKSIK olabilir. Envanterde
         // route -> service bagi YOK, o yuzden onlari bir uygulamaya atfetmek OLCULEMEZ;
         // sessiz gecmek "bu uygulamanin tek route'u var" izlenimi verirdi.
-        atfedilmeyen: nsAdresler.size - gorulen.size,
+        atfedilmeyen: nsAdresler.size - gorulen.size
       };
     }
   }
@@ -145,7 +163,7 @@ function resolveRouteForApp(routeRows, namespace, application) {
   const { adaylar, how, suffixAdded, atfedilmeyen } = routesForApp(
     routeRows,
     namespace,
-    application,
+    application
   );
   if (!adaylar.length) {
     return {
@@ -155,7 +173,7 @@ function resolveRouteForApp(routeRows, namespace, application) {
       message:
         `${namespace}/${application} için route envanterinde (dbo.BMW_Openshift_Route_Inventory) ` +
         `kayıt yok. URL uydurulmaz: uygulama henüz deploy edilmemiş olabilir ya da envanter ` +
-        `işi (openshift_route_export) güncel değil. Envanter tazelenince tekrar deneyin.`,
+        `işi (openshift_route_export) güncel değil. Envanter tazelenince tekrar deneyin.`
     };
   }
   if (adaylar.length > 1) {
@@ -167,7 +185,7 @@ function resolveRouteForApp(routeRows, namespace, application) {
         `${namespace}/${application} için ${adaylar.length} route var; hangisine tanım ` +
         `yapılacağını envanter söyleyemez (termination tipi uygulamanın ağını belirler). ` +
         `Listeden seçin: ` +
-        adaylar.map((a) => `${a.url} (${a.termination})`).join(' · '),
+        adaylar.map((a) => `${a.url} (${a.termination})`).join(' · ')
     };
   }
   return {
@@ -179,7 +197,7 @@ function resolveRouteForApp(routeRows, namespace, application) {
     // Tek aday bulundu AMA namespace'te atfedilemeyen route'lar da var: cevap "bu
     // uygulamanin TEK route'u bu" DEGIL, "atfedebildigimiz tek route bu"dur. Fark
     // ekranda soylenir (bkz. choice-sources 'ocp-app-routes' etiketi).
-    atfedilmeyen: atfedilmeyen || 0,
+    atfedilmeyen: atfedilmeyen || 0
   };
 }
 

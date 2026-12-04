@@ -54,7 +54,7 @@ test('bugün YEREL saate göre hesaplanır (toISOString UTC olurdu)', () => {
   assert.ok(fn, 'todayLocalIso bulunamadı');
   assert.ok(
     !/toISOString/.test(fn[0]),
-    'toISOString UTC döner; gün sınırında "bugün" satırı yanlış işaretlenirdi',
+    'toISOString UTC döner; gün sınırında "bugün" satırı yanlış işaretlenirdi'
   );
   assert.ok(/getFullYear|getMonth|getDate/.test(fn[0]), 'yerel tarih bileşenleri kullanılmalı');
 });

@@ -14,14 +14,14 @@ import {
   ExclamationTriangleIcon,
   FunnelIcon,
   MagnifyingGlassIcon,
-  BoltSlashIcon,
+  BoltSlashIcon
 } from '@heroicons/react/24/outline';
 import Collapse from '@/components/common/Collapse';
 import {
   scalexApi,
   type ScaleXWorkload,
   type ScaleXScope,
-  type ScaleXKindReport,
+  type ScaleXKindReport
 } from '@/api/scalexApi';
 // ORTAK BICIMLENDIRICI (G19): ham `toLocaleString` deponun kuralina aykiri —
 // tarih bicimi tek yerden yonetiliyor.
@@ -95,42 +95,52 @@ const WORKLOAD_FILTERS: {
     key: 'zero',
     label: 'replica 0',
     title: 'Şu an sıfır replica ile çalışanlar',
-    test: (w) => w.specReplicas === 0,
+    test: (w) => w.specReplicas === 0
   },
   {
     key: 'hpa',
     label: 'HPA var',
     title: 'Otomatik ölçekleyicisi olanlar — replica ≥ 1 iken HPA devralabilir',
-    test: (w) => w.hasHpa === true,
+    test: (w) => w.hasHpa === true
   },
   {
     key: 'gitops',
     label: 'GitOps',
     title: 'ArgoCD/operator yönetiminde — değişiklik geri alınabilir',
-    test: (w) => Boolean(w.gitops),
+    test: (w) => Boolean(w.gitops)
   },
   {
     key: 'stopped',
     label: 'durdurulmuş',
     title: 'ScaleX ile durdurulmuş, geri alınabilir kaydı olanlar',
-    test: (w) => w.restorable === true,
+    test: (w) => w.restorable === true
   },
   {
     key: 'unscalable',
     label: 'ölçeklenemez',
     title: 'DaemonSet/CronJob gibi replica semantiği taşımayanlar',
-    test: (w) => w.scalable === false,
-  },
+    test: (w) => w.scalable === false
+  }
 ];
 
 // Durum gruplamasi icin tek bir etiket. Sira ONEMLI: bir uygulama birden fazla
 // gruba girebilir, en KARAR VERDIRICI olan kazanir.
 function statusGroupOf(rows: ScaleXWorkload[]): string {
-  if (rows.every((w) => w.scalable === false)) return 'Ölçeklenemez';
-  if (rows.some((w) => w.restorable)) return 'Durdurulmuş (geri alınabilir)';
-  if (rows.some((w) => w.specReplicas === 0)) return 'Replica 0';
-  if (rows.some((w) => w.hasHpa)) return 'HPA var';
-  if (rows.some((w) => w.gitops)) return 'GitOps yönetiminde';
+  if (rows.every((w) => w.scalable === false)) {
+    return 'Ölçeklenemez';
+  }
+  if (rows.some((w) => w.restorable)) {
+    return 'Durdurulmuş (geri alınabilir)';
+  }
+  if (rows.some((w) => w.specReplicas === 0)) {
+    return 'Replica 0';
+  }
+  if (rows.some((w) => w.hasHpa)) {
+    return 'HPA var';
+  }
+  if (rows.some((w) => w.gitops)) {
+    return 'GitOps yönetiminde';
+  }
   return 'Çalışıyor';
 }
 
@@ -177,15 +187,25 @@ const SONUC_TAZELIK_MS = 120000;
 function yenidenKullanilabilirSatirlar(
   scope: ScaleXScope,
   rows: ScaleXWorkload[] | undefined,
-  fetchedAt: number | null | undefined,
+  fetchedAt: number | null | undefined
 ): ScaleXWorkload[] | null {
-  if (!rows || !rows.length) return null;
-  if (typeof fetchedAt !== 'number' || !Number.isFinite(fetchedAt)) return null;
-  if (Date.now() - fetchedAt > SONUC_TAZELIK_MS) return null;
+  if (!rows || !rows.length) {
+    return null;
+  }
+  if (typeof fetchedAt !== 'number' || !Number.isFinite(fetchedAt)) {
+    return null;
+  }
+  if (Date.now() - fetchedAt > SONUC_TAZELIK_MS) {
+    return null;
+  }
   const kapsamCluster = new Set(scope.clusters);
   for (const w of rows) {
-    if (!kapsamCluster.has(w.cluster)) return null;
-    if (w.namespace !== scope.namespace) return null;
+    if (!kapsamCluster.has(w.cluster)) {
+      return null;
+    }
+    if (w.namespace !== scope.namespace) {
+      return null;
+    }
   }
   return rows;
 }
@@ -210,7 +230,7 @@ const WorkloadStep: React.FC<Props> = ({
   initialFetchedAt,
   onSubmit,
   onBack,
-  autoScanMemo,
+  autoScanMemo
 }) => {
   // AKIS DEGISTI (2026-09-20). Eskiden namespace secilir secilmez, hic uygulama
   // secilmeden, TUM namespace'i tarayan bir AWX isi aciliyordu; secim listesi ancak
@@ -228,10 +248,10 @@ const WorkloadStep: React.FC<Props> = ({
   // KAPSAMI DA DOĞRULAR — başka bir namespace'in satırlarını göstermek, canlı
   // sanılan bayat veriyle işlem yaptırmak olurdu.
   const [devralinan] = useState(() =>
-    yenidenKullanilabilirSatirlar(scope, initialWorkloads, initialFetchedAt),
+    yenidenKullanilabilirSatirlar(scope, initialWorkloads, initialFetchedAt)
   );
   const [phase, setPhase] = useState<'select' | 'running' | 'done' | 'error'>(
-    devralinan ? 'done' : 'select',
+    devralinan ? 'done' : 'select'
   );
   const [message, setMessage] = useState<string | null>(null);
   const [workloads, setWorkloads] = useState<ScaleXWorkload[]>(devralinan || []);
@@ -316,7 +336,9 @@ const WorkloadStep: React.FC<Props> = ({
   const [job, setJob] = useState<{ serverId: number; jobId: number } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
-    if (phase !== 'running') return;
+    if (phase !== 'running') {
+      return;
+    }
     const t = setInterval(() => setElapsed((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [phase]);
@@ -341,9 +363,11 @@ const WorkloadStep: React.FC<Props> = ({
         env: scope.env,
         tenant: scope.tenant,
         namespace: scope.namespace,
-        clusters,
+        clusters
       });
-      if (!aliveRef.current) return null;
+      if (!aliveRef.current) {
+        return null;
+      }
       if (!r.ok) {
         setCatalogError(r.message || 'Uygulama listesi alınamadı.');
         return null;
@@ -352,8 +376,8 @@ const WorkloadStep: React.FC<Props> = ({
         (r.items || []).map((it) => ({
           name: it.name,
           kind: it.kind ?? null,
-          clusters: r.clusters?.[it.name] || clusters,
-        })),
+          clusters: r.clusters?.[it.name] || clusters
+        }))
       );
       setPreviewHidden(r.hiddenCount || 0);
       setCatalogMeta({
@@ -362,14 +386,18 @@ const WorkloadStep: React.FC<Props> = ({
         scanUnknown: !!r.scanUnknown,
         stale: !!r.stale,
         fetchedAt: r.fetchedAt ?? null,
-        source: r.source,
+        source: r.source
       });
       return r;
     } catch (e) {
-      if (aliveRef.current) setCatalogError((e as Error).message);
+      if (aliveRef.current) {
+        setCatalogError((e as Error).message);
+      }
       return null;
     } finally {
-      if (aliveRef.current) setCatalogLoading(false);
+      if (aliveRef.current) {
+        setCatalogLoading(false);
+      }
     }
   }, [scope.env, scope.tenant, scope.namespace, scopeClustersKey]);
 
@@ -381,7 +409,9 @@ const WorkloadStep: React.FC<Props> = ({
    *   ekrandi.
    */
   async function startDiscovery(apps: string[]) {
-    if (startingRef.current) return;
+    if (startingRef.current) {
+      return;
+    }
     startingRef.current = true;
     setPhase('running');
     setMessage(null);
@@ -391,7 +421,9 @@ const WorkloadStep: React.FC<Props> = ({
     setElapsed(0);
     try {
       const launched = await scalexApi.discover({ ...scope, apps }, 'workloads');
-      if (!aliveRef.current) return;
+      if (!aliveRef.current) {
+        return;
+      }
       if (!launched.ok) {
         setPhase('error');
         setMessage(launched.message || 'Keşif başlatılamadı.');
@@ -419,10 +451,12 @@ const WorkloadStep: React.FC<Props> = ({
     // olarak yasandi; YR2 bekcisi yakaladi.)
     const bekle = () =>
       new Promise((r) =>
-        setTimeout(r, Date.now() - basladi < POLL_FAST_WINDOW_MS ? POLL_FAST_MS : POLL_SLOW_MS),
+        setTimeout(r, Date.now() - basladi < POLL_FAST_WINDOW_MS ? POLL_FAST_MS : POLL_SLOW_MS)
       );
     for (;;) {
-      if (!aliveRef.current) return;
+      if (!aliveRef.current) {
+        return;
+      }
       try {
         const s = await scalexApi.discoverStatus(serverId, jobId);
         errors = 0;
@@ -436,12 +470,12 @@ const WorkloadStep: React.FC<Props> = ({
           // onizlemede gosterilebilir. Aynadan turetilen sentetik satirlarda
           // (`mirror`) o alanlar uydurma olur.
           setWorkloads(
-            (s.result.workloads || []).map((w) => ({ ...w, source: 'discovery' as const })),
+            (s.result.workloads || []).map((w) => ({ ...w, source: 'discovery' as const }))
           );
           fetchedAtRef.current = Date.now();
           setFailedClusters(s.result.failedClusters || []);
           setProblems(
-            (s.result.problems || []).map((p) => ({ cluster: p.cluster, detail: p.detail })),
+            (s.result.problems || []).map((p) => ({ cluster: p.cluster, detail: p.detail }))
           );
           setPdbWarning(s.result.pdbWarning || null);
           setKindReports(s.result.kindReports || []);
@@ -449,9 +483,9 @@ const WorkloadStep: React.FC<Props> = ({
             s.result.expectedPackageVersion
               ? {
                   running: s.result.packageVersion || '0',
-                  expected: s.result.expectedPackageVersion,
+                  expected: s.result.expectedPackageVersion
                 }
-              : null,
+              : null
           );
           // Kısmi başarı GERÇEKTİR: üç cluster'dan biri düştüyse diğer ikisinin
           // uygulamaları gösterilir ama sorun da söylenir.
@@ -459,7 +493,7 @@ const WorkloadStep: React.FC<Props> = ({
         } else {
           setPhase('error');
           setMessage(
-            "İş bitti ama yapılandırılmış sonuç gelmedi — playbook'un güncel sürümü AWX'e kopyalanmamış olabilir.",
+            "İş bitti ama yapılandırılmış sonuç gelmedi — playbook'un güncel sürümü AWX'e kopyalanmamış olabilir."
           );
         }
         return;
@@ -473,7 +507,7 @@ const WorkloadStep: React.FC<Props> = ({
           setMessage(
             httpStatus === 403
               ? 'Bu keşif için yetkiniz yok — yöneticinize başvurun.'
-              : 'Oturumunuz sonlanmış; lütfen yeniden giriş yapın.',
+              : 'Oturumunuz sonlanmış; lütfen yeniden giriş yapın.'
           );
           return;
         }
@@ -503,7 +537,9 @@ const WorkloadStep: React.FC<Props> = ({
     let iptal = false;
     void (async () => {
       const r = await loadCatalog();
-      if (iptal || !aliveRef.current || !r) return;
+      if (iptal || !aliveRef.current || !r) {
+        return;
+      }
 
       // OTOMATIK TARAMA — UC DURUM AYRI, IKI DEGIL.
       //   items var                -> tarama YOK, liste zaten elimizde
@@ -518,16 +554,22 @@ const WorkloadStep: React.FC<Props> = ({
       const {
         devralinan: curDevralinan,
         scope: curScope,
-        startDiscovery: runDiscovery,
+        startDiscovery: runDiscovery
       } = autoScanBridgeRef.current;
-      if (curDevralinan) return;
+      if (curDevralinan) {
+        return;
+      }
 
       const bos = !(r.items || []).length;
-      if (!bos || r.scannedEmpty || r.scanUnknown || r.scannedAt) return;
+      if (!bos || r.scannedEmpty || r.scanUnknown || r.scannedAt) {
+        return;
+      }
 
       // HAFIZA BILESEN DISINDA: remount bunu sifirlamaz (bkz. `autoScanMemo`).
       const anahtar = `${curScope.env}|${curScope.tenant}|${curScope.clusters.join(',')}|${curScope.namespace}`;
-      if (autoScanMemo.has(anahtar)) return;
+      if (autoScanMemo.has(anahtar)) {
+        return;
+      }
       autoScanMemo.set(anahtar, Date.now());
       void runDiscovery([]);
     })();
@@ -543,8 +585,11 @@ const WorkloadStep: React.FC<Props> = ({
     const m = new Map<string, ScaleXWorkload[]>();
     for (const w of workloads) {
       const arr = m.get(w.name);
-      if (arr) arr.push(w);
-      else m.set(w.name, [w]);
+      if (arr) {
+        arr.push(w);
+      } else {
+        m.set(w.name, [w]);
+      }
     }
     return m;
   }, [workloads]);
@@ -553,7 +598,7 @@ const WorkloadStep: React.FC<Props> = ({
   // olceklenebiliyorsa secilebilir olmali — islem o cluster'da anlamli.
   const isLockedName = useCallback(
     (name: string) => (rowsByName.get(name) || []).every((w) => w.scalable === false),
-    [rowsByName],
+    [rowsByName]
   );
 
   // Her adın clusterlar arasındaki kind dağılımı — satırda "Deployment / StatefulSet"
@@ -566,7 +611,9 @@ const WorkloadStep: React.FC<Props> = ({
         map.set(w.name, { kinds: [w.kind], clusterCount: 1 });
         continue;
       }
-      if (!entry.kinds.includes(w.kind)) entry.kinds.push(w.kind);
+      if (!entry.kinds.includes(w.kind)) {
+        entry.kinds.push(w.kind);
+      }
       entry.clusterCount += 1;
     }
     return map;
@@ -589,7 +636,9 @@ const WorkloadStep: React.FC<Props> = ({
         // Suzgecler DARALTIR (VE): her etkin cip bir kosul ekler. Kosul ad
         // duzeyinde "HERHANGI bir cluster'da saglaniyor mu" diye sorulur.
         for (const f of WORKLOAD_FILTERS) {
-          if (filters.has(f.key) && !rows.some(f.test)) return false;
+          if (filters.has(f.key) && !rows.some(f.test)) {
+            return false;
+          }
         }
         return true;
       })
@@ -608,12 +657,18 @@ const WorkloadStep: React.FC<Props> = ({
     for (const f of WORKLOAD_FILTERS) {
       let n = 0;
       for (const [name, rows] of rowsByName) {
-        if (q && !name.toLowerCase().includes(q)) continue;
-        if (!rows.some(f.test)) continue;
+        if (q && !name.toLowerCase().includes(q)) {
+          continue;
+        }
+        if (!rows.some(f.test)) {
+          continue;
+        }
         const others = WORKLOAD_FILTERS.every(
-          (o) => o.key === f.key || !filters.has(o.key) || rows.some(o.test),
+          (o) => o.key === f.key || !filters.has(o.key) || rows.some(o.test)
         );
-        if (others) n++;
+        if (others) {
+          n++;
+        }
       }
       out[f.key] = n;
     }
@@ -623,12 +678,14 @@ const WorkloadStep: React.FC<Props> = ({
   // GORUNEN ve SECILEBILIR adlar — toplu secim yalnizca bunlara dokunur.
   const selectableVisible = useMemo(
     () => list.filter((w) => !isLockedName(w.name)).map((w) => w.name),
-    [list, isLockedName],
+    [list, isLockedName]
   );
 
   // GRUPLAMA. Varsayilan KAPALI — bugunku davranis degismesin; kullanici isterse acar.
   const groups = useMemo(() => {
-    if (groupMode === 'none') return [{ title: '', items: list }];
+    if (groupMode === 'none') {
+      return [{ title: '', items: list }];
+    }
     const m = new Map<string, ScaleXWorkload[]>();
     for (const w of list) {
       const key =
@@ -636,8 +693,11 @@ const WorkloadStep: React.FC<Props> = ({
           ? (kindSummaryByName.get(w.name)?.kinds || [w.kind]).join(' / ')
           : statusGroupOf(rowsByName.get(w.name) || [w]);
       const arr = m.get(key);
-      if (arr) arr.push(w);
-      else m.set(key, [w]);
+      if (arr) {
+        arr.push(w);
+      } else {
+        m.set(key, [w]);
+      }
     }
     return [...m.entries()]
       .sort((a, b) => a[0].localeCompare(b[0], 'tr'))
@@ -656,8 +716,12 @@ const WorkloadStep: React.FC<Props> = ({
   const flatRows = useMemo(() => {
     const out: ({ t: 'header'; title: string } | { t: 'row'; w: ScaleXWorkload })[] = [];
     for (const g of groups) {
-      if (g.title) out.push({ t: 'header', title: `${g.title} (${g.items.length})` });
-      for (const w of g.items) out.push({ t: 'row', w });
+      if (g.title) {
+        out.push({ t: 'header', title: `${g.title} (${g.items.length})` });
+      }
+      for (const w of g.items) {
+        out.push({ t: 'row', w });
+      }
     }
     return out;
   }, [groups]);
@@ -670,7 +734,7 @@ const WorkloadStep: React.FC<Props> = ({
     // Satir yuksekligi DEGISKEN: rozetler sarmalayabilir, ikinci satir uzayabilir.
     // Tahmin sadece baslangic icindir; gercek yukseklik `measureElement` ile olculur.
     estimateSize: (i) => (flatRows[i]?.t === 'header' ? 30 : 64),
-    overscan: 12,
+    overscan: 12
   });
 
   // BAKILAMAYAN TIPLER. Cluster basina ayni tip birden fazla kez bildirilebilir
@@ -680,7 +744,9 @@ const WorkloadStep: React.FC<Props> = ({
     const readable = new Set(kindReports.filter((k) => k.readable).map((k) => k.kind));
     const out = new Map<string, ScaleXKindReport>();
     for (const k of kindReports) {
-      if (k.readable || readable.has(k.kind) || out.has(k.kind)) continue;
+      if (k.readable || readable.has(k.kind) || out.has(k.kind)) {
+        continue;
+      }
       out.set(k.kind, k);
     }
     return [...out.values()];
@@ -706,9 +772,14 @@ const WorkloadStep: React.FC<Props> = ({
     let haric = 0;
     for (const ad of selected) {
       for (const w of rowsByName.get(ad) || []) {
-        if (w.source !== 'discovery' || w.scalable === false) continue;
-        if (excluded.has(hedefAnahtari(w.cluster, ad))) haric++;
-        else dahil++;
+        if (w.source !== 'discovery' || w.scalable === false) {
+          continue;
+        }
+        if (excluded.has(hedefAnahtari(w.cluster, ad))) {
+          haric++;
+        } else {
+          dahil++;
+        }
       }
     }
     return { hedefSayisi: dahil, haricSayisi: haric };
@@ -818,9 +889,7 @@ const WorkloadStep: React.FC<Props> = ({
                     disabled={busy}
                     onChange={() =>
                       setSelected((prev) =>
-                        prev.includes(a.name)
-                          ? prev.filter((x) => x !== a.name)
-                          : [...prev, a.name],
+                        prev.includes(a.name) ? prev.filter((x) => x !== a.name) : [...prev, a.name]
                       )
                     }
                   />
@@ -1131,8 +1200,11 @@ const WorkloadStep: React.FC<Props> = ({
                         e.stopPropagation();
                         setExcluded((prev) => {
                           const y = new Set(prev);
-                          if (y.has(anahtar)) y.delete(anahtar);
-                          else y.add(anahtar);
+                          if (y.has(anahtar)) {
+                            y.delete(anahtar);
+                          } else {
+                            y.add(anahtar);
+                          }
                           return y;
                         });
                       }}
@@ -1161,7 +1233,7 @@ const WorkloadStep: React.FC<Props> = ({
   const bilgiOzeti = [
     'veri kaynağı',
     askable.length > 0 ? 'eksik yetkiler' : '',
-    paketUyusmuyor ? 'paket sürümü' : '',
+    paketUyusmuyor ? 'paket sürümü' : ''
   ]
     .filter(Boolean)
     .join(' · ');
@@ -1316,7 +1388,7 @@ const WorkloadStep: React.FC<Props> = ({
                       onClick={() => {
                         void navigator.clipboard
                           .writeText(
-                            'cp -r server/ansible/playbooks/bmw_portal/ <AWX_PROJECT_DIR>/',
+                            'cp -r server/ansible/playbooks/bmw_portal/ <AWX_PROJECT_DIR>/'
                           )
                           .then(() => {
                             setPkgCopied(true);
@@ -1405,8 +1477,11 @@ const WorkloadStep: React.FC<Props> = ({
                 onClick={() =>
                   setFilters((prev) => {
                     const next = new Set(prev);
-                    if (next.has(f.key)) next.delete(f.key);
-                    else next.add(f.key);
+                    if (next.has(f.key)) {
+                      next.delete(f.key);
+                    } else {
+                      next.add(f.key);
+                    }
                     return next;
                   })
                 }
@@ -1434,7 +1509,7 @@ const WorkloadStep: React.FC<Props> = ({
             </button>
           )}
           <label className="ml-auto flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            Grupla
+            <span>Grupla</span>
             <select
               value={groupMode}
               disabled={busy}
@@ -1615,7 +1690,7 @@ const WorkloadStep: React.FC<Props> = ({
                   w.source === 'discovery' &&
                   selected.includes(w.name) &&
                   w.scalable !== false &&
-                  !excluded.has(hedefAnahtari(w.cluster, w.name)),
+                  !excluded.has(hedefAnahtari(w.cluster, w.name))
               )
               .map((w) => ({ cluster: w.cluster, name: w.name }));
             // Tip haritasi AYNI suzgecten gecer: haric tutulan bir hedefin tipini
@@ -1626,7 +1701,7 @@ const WorkloadStep: React.FC<Props> = ({
                   w.source === 'discovery' &&
                   selected.includes(w.name) &&
                   w.scalable !== false &&
-                  !excluded.has(hedefAnahtari(w.cluster, w.name)),
+                  !excluded.has(hedefAnahtari(w.cluster, w.name))
               )
               .map((w) => ({ cluster: w.cluster, name: w.name, kind: w.kind }));
             onSubmit({
@@ -1635,7 +1710,7 @@ const WorkloadStep: React.FC<Props> = ({
               workloads,
               fetchedAt: fetchedAtRef.current || Date.now(),
               clusterWorkloadKinds,
-              targets: hedefler,
+              targets: hedefler
             });
           }}
         >

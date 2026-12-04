@@ -14,7 +14,7 @@ test('checkRateLimit(): limit altinda false doner, limite ulasinca true', () => 
     assert.equal(
       provider.checkRateLimit(user, 'logs'),
       false,
-      `istek #${i + 1} limit altinda kalmali`,
+      `istek #${i + 1} limit altinda kalmali`
     );
   }
   assert.equal(provider.checkRateLimit(user, 'logs'), true, '11. istek limiti asmali');
@@ -22,7 +22,9 @@ test('checkRateLimit(): limit altinda false doner, limite ulasinca true', () => 
 
 test('checkRateLimit(): farkli feature ayni kullanici icin BAGIMSIZ kota tutar', () => {
   const user = `test-user-${Date.now()}-b`;
-  for (let i = 0; i < 20; i++) provider.checkRateLimit(user, 'chat'); // chat kotasini doldur
+  for (let i = 0; i < 20; i++) {
+    provider.checkRateLimit(user, 'chat');
+  } // chat kotasini doldur
   // logs kotasi chat'ten etkilenmemeli
   assert.equal(provider.checkRateLimit(user, 'logs'), false);
 });
@@ -59,14 +61,19 @@ test('getFeatureLimits(): saat basina limitleri ozetler', () => {
 // OPENAI_API_KEY'e dogrudan erisip kendi header nesnelerini kuruyordu (2 ayri kopya).
 function withEnv(vars, fn) {
   const saved = {};
-  for (const k of Object.keys(vars)) saved[k] = process.env[k];
+  for (const k of Object.keys(vars)) {
+    saved[k] = process.env[k];
+  }
   Object.assign(process.env, vars);
   try {
     return fn();
   } finally {
     for (const k of Object.keys(vars)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
+      if (saved[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = saved[k];
+      }
     }
   }
 }
@@ -75,7 +82,7 @@ test('getApiHeaders(): anthropic icin x-api-key + anthropic-version doner', () =
   withEnv({ AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test' }, () => {
     assert.deepEqual(provider.getApiHeaders(), {
       'x-api-key': 'sk-ant-test',
-      'anthropic-version': '2023-06-01',
+      'anthropic-version': '2023-06-01'
     });
   });
 });

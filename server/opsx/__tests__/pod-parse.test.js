@@ -15,7 +15,7 @@ test('duz satir: NAME READY STATUS RESTARTS AGE dogru ayristirilir', () => {
     ready: '1/1',
     status: 'Running',
     restarts: '0',
-    age: '5d',
+    age: '5d'
   });
 });
 
@@ -46,24 +46,24 @@ test('parsePodDiscoveryResult: tek cluster/namespace - lines -> pods, bozuk sati
           'pod-a-1   1/1   Running   0   5d',
           '',
           'bozuk satir',
-          'pod-b-2   0/1   CrashLoopBackOff   7 (2m ago)   1h',
-        ],
-      },
-    ],
+          'pod-b-2   0/1   CrashLoopBackOff   7 (2m ago)   1h'
+        ]
+      }
+    ]
   });
   assert.equal(out.overallStatus, 'ok');
   assert.deepEqual(out.namespaces, ['deneme-test']);
   assert.equal(out.pods.length, 2);
   assert.deepEqual(
     out.pods.map((p) => p.name),
-    ['pod-a-1', 'pod-b-2'],
+    ['pod-a-1', 'pod-b-2']
   );
   assert.equal(out.pods[1].restarts, '7 (2m ago)');
   assert.equal(out.pods[0].cluster, 'orocpqa1', "her pod HANGI cluster'dan geldigini tasimali");
   assert.equal(
     out.pods[0].namespace,
     'deneme-test',
-    "her pod HANGI namespace'ten geldigini tasimali",
+    "her pod HANGI namespace'ten geldigini tasimali"
   );
 });
 
@@ -75,26 +75,26 @@ test("parsePodDiscoveryResult: coklu cluster x coklu namespace - HER kombinasyon
         cluster: 'orocpqa1',
         namespace: 'ns-a',
         ok: true,
-        lines: ['pod-a-1   1/1   Running   0   5d'],
+        lines: ['pod-a-1   1/1   Running   0   5d']
       },
       {
         cluster: 'orocpqa2',
         namespace: 'ns-a',
         ok: true,
-        lines: ['pod-b-1   1/1   Running   0   2d'],
+        lines: ['pod-b-1   1/1   Running   0   2d']
       },
       {
         cluster: 'orocpqa1',
         namespace: 'ns-b',
         ok: true,
-        lines: ['pod-c-1   1/1   Running   0   1d'],
-      },
-    ],
+        lines: ['pod-c-1   1/1   Running   0   1d']
+      }
+    ]
   });
   assert.equal(out.pods.length, 3);
   assert.deepEqual(
     out.pods.map((p) => `${p.cluster}/${p.namespace}/${p.name}`),
-    ['orocpqa1/ns-a/pod-a-1', 'orocpqa2/ns-a/pod-b-1', 'orocpqa1/ns-b/pod-c-1'],
+    ['orocpqa1/ns-a/pod-a-1', 'orocpqa2/ns-a/pod-b-1', 'orocpqa1/ns-b/pod-c-1']
   );
   assert.deepEqual(out.namespaces.sort(), ['ns-a', 'ns-b']);
 });
@@ -107,10 +107,10 @@ test('parsePodDiscoveryResult: bir (cluster,namespace) cifti basarisiz olsa da d
         cluster: 'orocpqa1',
         namespace: 'ns-a',
         ok: true,
-        lines: ['pod-a-1   1/1   Running   0   5d'],
+        lines: ['pod-a-1   1/1   Running   0   5d']
       },
-      { cluster: 'orocpqa2', namespace: 'ns-a', ok: false, error: 'oc login basarisiz' },
-    ],
+      { cluster: 'orocpqa2', namespace: 'ns-a', ok: false, error: 'oc login basarisiz' }
+    ]
   });
   assert.equal(out.pods.length, 1);
   assert.equal(out.pods[0].cluster, 'orocpqa1');

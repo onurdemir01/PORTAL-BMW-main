@@ -51,7 +51,7 @@ test('IS3 istemci: secim yalniz ozel sunucu varsa gorunur, sayaclar secilen kume
   assert.match(page, /const \[cls, setCls\] = useState<'genel' \| 'ozel'>\('genel'\)/);
   assert.match(
     page,
-    /cls === 'ozel' && data\?\.special \? \(\{ \.\.\.data, \.\.\.data\.special \}/,
+    /cls === 'ozel' && data\?\.special \? \(\{ \.\.\.data, \.\.\.data\.special \}/
   );
   assert.ok(page.includes('{data?.special && ('), 'secim dugmeleri ozel sunucu yoksa cizilmemeli');
   // ozet sayaclari secilen kumeden (shown), ham yanittan degil

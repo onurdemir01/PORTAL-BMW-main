@@ -26,7 +26,7 @@ const {
   buildTree,
   aggregateCerts,
   daysLeft,
-  orphansOf,
+  orphansOf
 } = require('./dump-parse.cjs');
 const history = require('./history.cjs');
 const { computeDrift } = require('./drift.cjs');
@@ -34,7 +34,7 @@ const eskiSunucu = require('./eski-sunucu.cjs');
 
 const REGISTRY_KEYS = Object.freeze({
   fetch: 'nginx_console_fetch',
-  push: 'nginx_console_push',
+  push: 'nginx_console_push'
 });
 
 function consoleDir() {
@@ -103,15 +103,17 @@ function dumpTooLargeError(host, boyut) {
       `${String(host).toUpperCase()} dokumu portalin isleyebilecegi boyutu asiyor ` +
         `(${Math.round(boyut / (1024 * 1024))} MB > ` +
         `${Math.round(DUMP_MAX_BYTES / (1024 * 1024))} MB). ` +
-        'Dokum sunucuda incelenmeli.',
+        'Dokum sunucuda incelenmeli.'
     ),
-    { status: 413, tooLarge: true, host: String(host).toUpperCase(), size: boyut },
+    { status: 413, tooLarge: true, host: String(host).toUpperCase(), size: boyut }
   );
 }
 
 function parseFull(host, st) {
   // `st` ZATEN bir `fs.Stats` — boyut elimizde, ek bir sistem cagrisi gerekmiyor.
-  if (st.size > DUMP_MAX_BYTES) throw dumpTooLargeError(host, st.size);
+  if (st.size > DUMP_MAX_BYTES) {
+    throw dumpTooLargeError(host, st.size);
+  }
   const parsed = parseDump(fs.readFileSync(dumpPathOf(host), 'utf8'));
   parsed.dumpedAt = st.mtime.toISOString();
   parsed.host = parsed.host || host.toUpperCase();
@@ -139,7 +141,7 @@ function summaryOf(parsed, mtimeMs, ingested) {
     fileCount: parsed.tree.length,
     loaded: parsed.loaded, // nginx -T'nin yukledigi dosyalar (eski dokumda null)
     sslFiles: parsed.sslFiles,
-    pkgs: parsed.pkgs, // SPA paket ozetleri (@@SPAPKG; eski dokumde null)
+    pkgs: parsed.pkgs // SPA paket ozetleri (@@SPAPKG; eski dokumde null)
   };
 }
 function writeSummary(host, summary) {
@@ -157,15 +159,21 @@ function writeSummary(host, summary) {
 function loadSummary(host) {
   const H = String(host).toUpperCase();
   const st = statDump(H);
-  if (!st) return null;
+  if (!st) {
+    return null;
+  }
   const hit = _summaries.get(H);
-  if (hit?.mtimeMs === st.mtimeMs) return hit.summary;
+  if (hit?.mtimeMs === st.mtimeMs) {
+    return hit.summary;
+  }
   // yan dosya
   try {
     const raw = JSON.parse(fs.readFileSync(summaryPathOf(H), 'utf8'));
     if (raw?.mtimeMs === st.mtimeMs && raw.ozetSurumu === OZET_SURUMU) {
       _summaries.set(H, { mtimeMs: st.mtimeMs, summary: raw });
-      if (!raw.ingested) scheduleIngest(H, st);
+      if (!raw.ingested) {
+        scheduleIngest(H, st);
+      }
       return raw;
     }
   } catch {
@@ -181,7 +189,9 @@ function loadSummary(host) {
   try {
     tam = parseFull(H, st);
   } catch (e) {
-    if (!e?.tooLarge) throw e;
+    if (!e?.tooLarge) {
+      throw e;
+    }
     // TAVANI ASAN DOKUM: bellege almadan, diskten parca parca okuyarak ozet cikarmayi
     // dene (2026-09-22). Ozet ekranlarinin (host listesi, sertifikalar, tutarlilik,
     // artik dosyalar) dosya ICERIGINE ihtiyaci yok; icerik isteyen uclar yine "cok
@@ -200,7 +210,7 @@ function loadSummary(host) {
         writeSummary(H, ozet);
         console.warn(
           `[NginxHub] dokum tavani asiyor (${Math.round(st.size / 1048576)} MB), ozet AKISLA uretildi (icerik yok):`,
-          H,
+          H
         );
         return ozet;
       } catch (akisHatasi) {
@@ -230,7 +240,7 @@ function loadSummary(host) {
       fileCount: 0,
       loaded: null,
       sslFiles: [],
-      pkgs: null,
+      pkgs: null
     };
     _summaries.set(H, { mtimeMs: st.mtimeMs, summary: bozuk });
     // Yan dosyaya YAZILMAZ: dokum kuculdugunde (ya da tavan yukseldiginde)
@@ -255,21 +265,29 @@ const _ingestQueue = [];
 const _queued = new Set();
 let _ingestBusy = false;
 function runIngest(H, st) {
-  if (_queued.has(H)) return;
+  if (_queued.has(H)) {
+    return;
+  }
   _queued.add(H);
   _ingestQueue.push({ H, mtimeMs: st.mtimeMs });
   pumpIngest();
 }
 function pumpIngest() {
-  if (_ingestBusy) return;
+  if (_ingestBusy) {
+    return;
+  }
   const job = _ingestQueue.shift();
-  if (!job) return;
+  if (!job) {
+    return;
+  }
   _ingestBusy = true;
   void (async () => {
     const { H, mtimeMs } = job;
     try {
       const st = statDump(H);
-      if (!st || st.mtimeMs !== mtimeMs) return; // dokum bu arada degisti; yeni mtime ayrica kuyruga girer
+      if (!st || st.mtimeMs !== mtimeMs) {
+        return;
+      } // dokum bu arada degisti; yeni mtime ayrica kuyruga girer
       const parsed = parseFull(H, st);
       const r = await history.ingestDump(parsed);
       if (r) {
@@ -296,7 +314,9 @@ function ensureIngested(host) {
   const sum = loadSummary(host);
   if (sum && !sum.ingested) {
     const st = statDump(host);
-    if (st && st.mtimeMs === sum.mtimeMs) scheduleIngest(String(host).toUpperCase(), st);
+    if (st && st.mtimeMs === sum.mtimeMs) {
+      scheduleIngest(String(host).toUpperCase(), st);
+    }
   }
   return sum;
 }
@@ -305,7 +325,9 @@ function ensureIngested(host) {
 function loadFull(host) {
   const H = String(host).toUpperCase();
   const st = statDump(H);
-  if (!st) return null;
+  if (!st) {
+    return null;
+  }
   const hit = _full.get(H);
   if (hit?.mtimeMs === st.mtimeMs) {
     _full.delete(H);
@@ -314,7 +336,9 @@ function loadFull(host) {
   }
   const parsed = parseFull(H, st);
   _full.set(H, { mtimeMs: st.mtimeMs, parsed });
-  while (_full.size > FULL_MAX) _full.delete(_full.keys().next().value);
+  while (_full.size > FULL_MAX) {
+    _full.delete(_full.keys().next().value);
+  }
   loadSummary(H); // ozet/ingest de guncel olsun
   return parsed;
 }
@@ -328,8 +352,11 @@ function unutHost(host) {
   _summaries.delete(H);
   _full.delete(H);
   _haritalar.delete(H);
-  for (let i = _ingestQueue.length - 1; i >= 0; i--)
-    if (_ingestQueue[i].H === H) _ingestQueue.splice(i, 1);
+  for (let i = _ingestQueue.length - 1; i >= 0; i--) {
+    if (_ingestQueue[i].H === H) {
+      _ingestQueue.splice(i, 1);
+    }
+  }
   _queued.delete(H);
   history.unut(H);
 }
@@ -344,7 +371,7 @@ function listDumpedHosts() {
         return {
           host: f.slice(0, -4).toUpperCase(),
           dumpedAt: st.mtime.toISOString(),
-          size: st.size,
+          size: st.size
         };
       });
   } catch {
@@ -371,12 +398,18 @@ function seenMap() {
           ? new Date(j.at).toISOString()
           : st.mtime.toISOString();
       const hosts = new Map();
-      if (Array.isArray(j.hosts)) for (const h of j.hosts) hosts.set(String(h).toUpperCase(), at);
-      else if (j.hosts && typeof j.hosts === 'object')
+      if (Array.isArray(j.hosts)) {
+        for (const h of j.hosts) {
+          hosts.set(String(h).toUpperCase(), at);
+        }
+      } else if (j.hosts && typeof j.hosts === 'object') {
         for (const [h, v] of Object.entries(j.hosts)) {
           const d = new Date(v);
-          if (!Number.isNaN(d.getTime())) hosts.set(String(h).toUpperCase(), d.toISOString());
+          if (!Number.isNaN(d.getTime())) {
+            hosts.set(String(h).toUpperCase(), d.toISOString());
+          }
         }
+      }
       _seen = { mtimeMs: st.mtimeMs, at, hosts };
     }
   } catch {
@@ -398,7 +431,7 @@ const filoBilgisi = (f) => ({
   uyarilar: f.uyarilar,
   haric: f.haric,
   beklenen: f.beklenen,
-  hata: f.hata,
+  hata: f.hata
 });
 
 /**
@@ -413,7 +446,9 @@ function filoVerileri(gruplar, ne, o = {}) {
   for (const g of gruplar) {
     for (const h of g.hosts) {
       const H = String(h).toUpperCase();
-      if (veriler.has(H)) continue;
+      if (veriler.has(H)) {
+        continue;
+      }
       let ozet = null;
       try {
         ozet = loadSummary(H);
@@ -445,9 +480,13 @@ function filoVerileri(gruplar, ne, o = {}) {
 const _haritalar = new Map(); // HOST -> { mtimeMs, harita, confImza, hata, confHata? }
 function servisHaritasiOf(H) {
   const st = statDump(H);
-  if (!st) return { harita: null, confImza: null, hata: 'Nginx Hub dökümü yok' };
+  if (!st) {
+    return { harita: null, confImza: null, hata: 'Nginx Hub dökümü yok' };
+  }
   const hit = _haritalar.get(H);
-  if (hit?.mtimeMs === st.mtimeMs) return hit;
+  if (hit?.mtimeMs === st.mtimeMs) {
+    return hit;
+  }
   const { servisHaritasi } = require('./servis-envanter.cjs');
   const { confImzalari } = require('./conf-imza.cjs');
   let kayit;
@@ -471,7 +510,7 @@ function servisHaritasiOf(H) {
       confImza: null,
       hata: e?.tooLarge
         ? 'döküm çok büyük, conf içeriği okunamadı'
-        : `conf içeriği ayrıştırılamadı: ${e.message}`,
+        : `conf içeriği ayrıştırılamadı: ${e.message}`
     };
   }
   _haritalar.set(H, kayit);
@@ -486,8 +525,9 @@ function servisHaritasiOf(H) {
 async function servisUcu(req, res, opts = {}) {
   try {
     const fresh = String(req.query?.fresh || '') === '1';
-    if (!fresh && _servisMemo && Date.now() - _servisMemo.at < SERVIS_MEMO_MS)
+    if (!fresh && _servisMemo && Date.now() - _servisMemo.at < SERVIS_MEMO_MS) {
       return res.json(_servisMemo.deger);
+    }
     const deger = await servisEnvanterYaniti({ ...opts, fresh });
     _servisMemo = { at: Date.now(), deger };
     res.json(deger);
@@ -518,7 +558,7 @@ function spaNdOku(fresh) {
   const { platformKumeleri } = require('../audit/ocp-platforms.cjs');
   return require('../app-hub/network-domain.cjs').oku({
     clusters: platformKumeleri().ark || [],
-    fresh: !!fresh,
+    fresh: !!fresh
   });
 }
 
@@ -531,7 +571,7 @@ function spaOcpSurumOku(nowMs) {
   const { ortamKumeleri } = require('../audit/ocp-platforms.cjs');
   return require('../app-hub/ocp-surum.cjs').oku({
     clusters: ortamKumeleri().ark?.prod || [],
-    simdi: nowMs,
+    simdi: nowMs
   });
 }
 
@@ -546,7 +586,7 @@ function spaRouteTrafikOku(nowMs) {
     clusters: platformKumeleri().ark || [],
     nowMs,
     query,
-    sql,
+    sql
   });
 }
 
@@ -584,9 +624,13 @@ async function servisEnvanterYaniti(opts = {}) {
       : { uygulamalar: [], okunamadi: String(ndS.reason?.message || ndS.reason) };
   let spaApps = null;
   let spaOkunamadi = null;
-  if (spaS.status === 'rejected') spaOkunamadi = String(spaS.reason?.message || spaS.reason);
-  else if (spaS.value?.tableMissing) spaOkunamadi = spaS.value.message || 'SPA keşif tablosu yok.';
-  else spaApps = spaS.value?.apps || [];
+  if (spaS.status === 'rejected') {
+    spaOkunamadi = String(spaS.reason?.message || spaS.reason);
+  } else if (spaS.value?.tableMissing) {
+    spaOkunamadi = spaS.value.message || 'SPA keşif tablosu yok.';
+  } else {
+    spaApps = spaS.value?.apps || [];
+  }
   // Kural B yerlesim sinifi Ozet ile ayni siniflayicidan: kural kipi + SPA kesfinin uzun route sinifi.
   const kural = opts.kural || require('./spa-envanter-ozet.cjs').kuralKipiOku();
   const r = SE.servisEnvanterHesapla({
@@ -595,7 +639,7 @@ async function servisEnvanterYaniti(opts = {}) {
     nd,
     nowMs,
     spaApps,
-    kip: kural.kip,
+    kip: kural.kip
   });
   return {
     ok: true,
@@ -605,14 +649,14 @@ async function servisEnvanterYaniti(opts = {}) {
     nd: {
       sonKosu: ndS.status === 'fulfilled' ? ndS.value.sonKosu || null : null,
       kesildi: ndS.status === 'fulfilled' ? !!ndS.value.kesildi : false,
-      okunamadi: nd.okunamadi,
+      okunamadi: nd.okunamadi
     },
     spa: {
       okunamadi: spaOkunamadi,
-      hesaplandi: spaS.status === 'fulfilled' ? spaS.value?.hesaplandi || null : null,
+      hesaplandi: spaS.status === 'fulfilled' ? spaS.value?.hesaplandi || null : null
     },
     kural,
-    filolar: r.filolar,
+    filolar: r.filolar
   };
 }
 
@@ -655,7 +699,7 @@ function ozetOkuyuculari(opts) {
     // Kurum ayarindaki non-PROD sunucular okuyucuya arguman olarak gider (enjekte edilen okuyucu da alir).
     npDizin: () => (opts.npDizinOku || spaNpDizinOku)(opts.npHostlar || []),
     // Sorumlu ekip (2026-12-04): ns-owners 30 dk onbellekli, uzun havuz (satir.ekip).
-    ekip: opts.ekipOku || spaEkipOku,
+    ekip: opts.ekipOku || spaEkipOku
   };
 }
 
@@ -702,20 +746,21 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
       filolar: f.filolar,
       veriler,
       nd: { uygulamalar: [], okunamadi: 'kullanilmiyor' },
-      nowMs,
+      nowMs
     }),
     eskiGruplar: { glomo: eskiOf('glomo'), other: eskiOf('other') },
     kural: opts.kural || OZ.kuralKipiOku(),
     dnsGecis: opts.dnsGecis || OZ.dnsGecisKalibiOku(),
     ortamKumeleri: ortamKumeleri().ark || {},
-    nowMs,
+    nowMs
   });
 }
 
 /** Bellekteki ozet (60 sn) ya da devam eden / yeni hesap; ayni anda gelen istekler tek Promise. */
 function ozetHesabi(fresh, opts = {}) {
-  if (!fresh && _ozetMemo && Date.now() - _ozetMemo.at < OZET_MEMO_MS)
+  if (!fresh && _ozetMemo && Date.now() - _ozetMemo.at < OZET_MEMO_MS) {
     return Promise.resolve(_ozetMemo);
+  }
   if (!_ozetHesap) {
     const p = spaEnvanterOzetiHesapla({ ...opts, fresh })
       .then((h) => {
@@ -723,7 +768,9 @@ function ozetHesabi(fresh, opts = {}) {
         return _ozetMemo;
       })
       .finally(() => {
-        if (_ozetHesap === p) _ozetHesap = null;
+        if (_ozetHesap === p) {
+          _ozetHesap = null;
+        }
       });
     _ozetHesap = p;
   }
@@ -742,12 +789,14 @@ async function ozetUcu(req, res, opts = {}) {
     const h = await ozetHesabi(String(req.query?.fresh || '') === '1', opts);
     const B = require('./spa-envanter-birlestir.cjs');
     // ?tazelik=1: sayfa ustundeki veri tazeligi satiri (SPA Uygulamalari kabugu); satirlar gitmez.
-    if (String(req.query?.tazelik || '') === '1') return res.json(B.tazelikYaniti(h.yanit));
+    if (String(req.query?.tazelik || '') === '1') {
+      return res.json(B.tazelikYaniti(h.yanit));
+    }
     if (String(req.query?.sunucular || '') === '1') {
       return res.json({
         ok: true,
         generatedAt: h.yanit.generatedAt,
-        sunucular: B.sunucuSatirlari(h),
+        sunucular: B.sunucuSatirlari(h)
       });
     }
     res.json(h.yanit);
@@ -762,13 +811,15 @@ async function ozetUcu(req, res, opts = {}) {
 async function ozetUygulamaUcu(req, res, opts = {}) {
   const ns = typeof req.query?.ns === 'string' ? req.query.ns.trim() : '';
   const app = typeof req.query?.app === 'string' ? req.query.app.trim() : '';
-  if (!OZET_AD_RE.test(ns) || !OZET_AD_RE.test(app))
+  if (!OZET_AD_RE.test(ns) || !OZET_AD_RE.test(app)) {
     return res.status(400).json({ ok: false, message: 'ns ve app parametreleri gerekli.' });
+  }
   try {
     const h = await ozetHesabi(String(req.query?.fresh || '') === '1', opts);
     const d = require('./spa-envanter-birlestir.cjs').ayrintiYaniti(h, ns, app);
-    if (!d)
+    if (!d) {
       return res.status(404).json({ ok: false, message: `Uygulama özette yok: ${ns}/${app}` });
+    }
     res.json(d);
   } catch (err) {
     res
@@ -784,20 +835,20 @@ async function inventoryHosts() {
   const { query } = require('../inventory/mssql.cjs');
   const r = await query(
     `SELECT hostname, env, location, service, services, nginx_version, nginx_prefix, config_count, ip
-       FROM dbo.nginx_inventory ORDER BY env, service, hostname`,
+       FROM dbo.nginx_inventory ORDER BY env, service, hostname`
   );
   let res = new Map();
   try {
     const rr = await query(
-      `SELECT host, TRY_CONVERT(float, cpu) AS cpu, TRY_CONVERT(float, memory) AS memory, os, os_version FROM dbo.Inventory WHERE nginx_version IS NOT NULL AND LTRIM(RTRIM(nginx_version)) <> ''`,
+      `SELECT host, TRY_CONVERT(float, cpu) AS cpu, TRY_CONVERT(float, memory) AS memory, os, os_version FROM dbo.Inventory WHERE nginx_version IS NOT NULL AND LTRIM(RTRIM(nginx_version)) <> ''`
     );
     res = new Map(
       (rr.recordset || []).map((x) => [
         String(x.host || '')
           .trim()
           .toUpperCase(),
-        x,
-      ]),
+        x
+      ])
     );
   } catch (e) {
     console.warn('[NginxHub] Inventory kaynak sorgusu:', e.message);
@@ -823,19 +874,19 @@ async function inventoryHosts() {
         res.get(
           String(x.hostname || '')
             .trim()
-            .toUpperCase(),
+            .toUpperCase()
         )?.cpu ?? null,
       memoryGb:
         res.get(
           String(x.hostname || '')
             .trim()
-            .toUpperCase(),
+            .toUpperCase()
         )?.memory ?? null,
       os: (() => {
         const i = res.get(
           String(x.hostname || '')
             .trim()
-            .toUpperCase(),
+            .toUpperCase()
         );
         return i ? [i.os, i.os_version].filter(Boolean).join(' ') || null : null;
       })(),
@@ -847,12 +898,14 @@ async function inventoryHosts() {
       nginxVersion: x.nginx_version || null,
       prefix: x.nginx_prefix || null,
       configCount: x.config_count == null ? null : Number(x.config_count),
-      ip: x.ip || null,
+      ip: x.ip || null
     }))
     .filter((h) => h.host)
     .map((h) => {
       const e = etiketler.get(h.host);
-      if (!e) return h;
+      if (!e) {
+        return h;
+      }
       const services = et.etkinListe(h.services, e);
       return {
         ...h,
@@ -862,7 +915,7 @@ async function inventoryHosts() {
           e.mod === 'ekle' && h.service && h.service !== 'too_many'
             ? h.service
             : services.find((s) => s !== 'too_many') || h.service,
-        etiket: { mod: e.mod, etiketler: e.etiketler, oto: h.services },
+        etiket: { mod: e.mod, etiketler: e.etiketler, oto: h.services }
       };
     });
 }
@@ -871,7 +924,9 @@ async function inventoryHosts() {
 async function resolveByKey(keyName) {
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey(keyName).catch(() => null);
-  if (!row || row.enabled === false) return { templateId: null, serverId: null, keyName };
+  if (!row || row.enabled === false) {
+    return { templateId: null, serverId: null, keyName };
+  }
   const templateId = reg.getEffectiveTemplateId(row);
   const serverId = row.awxServerId != null ? Number(row.awxServerId) : 0;
   return { templateId: templateId || null, serverId, keyName };
@@ -882,9 +937,9 @@ async function launch(req, keyName, templateName, extraVars, platformDetail) {
   if (!templateId) {
     throw Object.assign(
       new Error(
-        `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`,
+        `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`
       ),
-      { status: 501 },
+      { status: 501 }
     );
   }
   const runner = require('../ansible/runner.cjs');
@@ -892,7 +947,7 @@ async function launch(req, keyName, templateName, extraVars, platformDetail) {
     serverId,
     templateId,
     extraVars,
-    { label: keyName },
+    { label: keyName }
   );
   const user = req.session?.user || {};
   const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user);
@@ -903,11 +958,11 @@ async function launch(req, keyName, templateName, extraVars, platformDetail) {
     result,
     params: {
       ...extraVars,
-      content_b64: extraVars.content_b64 ? `<${extraVars.content_b64.length} b64>` : undefined,
+      content_b64: extraVars.content_b64 ? `<${extraVars.content_b64.length} b64>` : undefined
     },
     etiket: 'NginxConsole',
     denetimTuru: 'nginx_console',
-    detay: platformDetail,
+    detay: platformDetail
   });
   return { jobId: result?.jobId ?? null, status: result?.status ?? null, awxServerId: serverId };
 }
@@ -944,11 +999,11 @@ async function spaKesfiHesapla() {
       summary: null,
       coverage: null,
       rpKapsam: null,
-      scanDate: null,
+      scanDate: null
     };
   }
   const gun = await query(
-    `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.BMW_Spa_Discovery`,
+    `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.BMW_Spa_Discovery`
   )
     .then((r) => r.recordset?.[0]?.d || null)
     .catch(() => null);
@@ -966,7 +1021,7 @@ async function spaKesfiHesapla() {
             (SELECT COUNT(*) FROM sys.columns
               WHERE object_id = OBJECT_ID('dbo.Nginx_Config_Audit')
                 AND name IN ('kind', 'upstream_name', 'target_url', 'upstream_defined')) AS prx,
-            COL_LENGTH('dbo.Nginx_Spa_Traffic', 'first_seen') AS fs`,
+            COL_LENGTH('dbo.Nginx_Spa_Traffic', 'first_seen') AS fs`
   )
     .then((r) => r.recordset?.[0] || {})
     .catch(() => null);
@@ -978,7 +1033,7 @@ async function spaKesfiHesapla() {
   const RP = internetRpHosts();
   const inList = (prefix, arr) => ({
     sqlText: arr.map((_, i) => `@${prefix}${i}`).join(', '),
-    params: arr.map((h, i) => ({ name: `${prefix}${i}`, type: sql.NVarChar(64), value: h })),
+    params: arr.map((h, i) => ({ name: `${prefix}${i}`, type: sql.NVarChar(64), value: h }))
   });
   const rpIn = inList('r', [...RP.all]);
   const yeniIn = inList('n', [...RP.prodNew]);
@@ -997,7 +1052,7 @@ async function spaKesfiHesapla() {
     const arkC = require('../audit/ocp-platforms.cjs').platformKumeleri().ark || [];
     return {
       sqlText: arkC.map((_, i) => `@k${i}`).join(', '),
-      params: arkC.map((c, i) => ({ name: `k${i}`, type: sql.NVarChar(200), value: c })),
+      params: arkC.map((c, i) => ({ name: `k${i}`, type: sql.NVarChar(200), value: c }))
     };
   })();
   const yoksaNull = (p) => p.then((r) => r.recordset || []).catch(() => null);
@@ -1017,7 +1072,7 @@ async function spaKesfiHesapla() {
          JOIN (SELECT cluster, MAX(scan_date) AS sd
                  FROM dbo.BMW_Spa_Discovery
                 GROUP BY cluster) m
-           ON m.cluster = d.cluster AND m.sd = d.scan_date`,
+           ON m.cluster = d.cluster AND m.sd = d.scan_date`
       ).then((r) => r.recordset || []),
       // ROUTE ENVANTERI + termination_type (Ag capraz kontrolu). OKUNAMADI ile KAYITLI DEGIL
       // AYRI: eskiden hata [] olup TUM uygulamalar 'kayitli degil' gorunuyordu.
@@ -1028,8 +1083,8 @@ async function spaKesfiHesapla() {
         query(
           `SELECT cluster_name, namespace_name, route_name, route_address, termination_type
            FROM dbo.BMW_Openshift_Route_Inventory` + ` WHERE cluster_name IN (${arkInv.sqlText})`,
-          arkInv.params,
-        ),
+          arkInv.params
+        )
       ),
       // OLCUM: CLUSTER BASINA EN YENI satir - secim VERITABANINDA yapilir (yarim milyon
       // satir tasimamak icin; ayni ders Route Trafigi'nde olculdu). Hata null: eskiden []
@@ -1051,8 +1106,8 @@ async function spaKesfiHesapla() {
                FROM dbo.BMW_Application_Usage
               WHERE scan_date >= DATEADD(day, -7, CAST(GETDATE() AS DATE))
            ) t
-          WHERE rn = 1`,
-        ),
+          WHERE rn = 1`
+        )
       ),
       // CLUSTER DURUMU: cluster basina EN YENI kosu - taranamayan cluster'in sebebi burada.
       s.run
@@ -1063,7 +1118,7 @@ async function spaKesfiHesapla() {
                SELECT *, ROW_NUMBER() OVER (PARTITION BY cluster ORDER BY scan_date DESC, id DESC) AS rn
                  FROM dbo.BMW_Spa_Discovery_Run
              ) t
-            WHERE rn = 1`,
+            WHERE rn = 1`
           )
             .then((r) => r.recordset || [])
             // OKUNAMADI ile YOK AYRI: null -> kapsam "okunamadi" der, tum uc nokta 500'e
@@ -1073,7 +1128,7 @@ async function spaKesfiHesapla() {
       // (1) RP TANIMLARI: LOC (include) + PRX (eski PROD proxy_pass). kind kolonlari yoksa
       // NULL secilir - kolon yokken adini yazmak sorguyu derleme aninda dusururdu.
       (() => {
-        if (s.cfg)
+        if (s.cfg) {
           return yoksaNull(
             query(
               `SELECT host, vhost, service, env, location_path, application, namespace, status,
@@ -1086,9 +1141,10 @@ async function spaKesfiHesapla() {
                FROM dbo.Nginx_Config_Audit
               WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Config_Audit)
                 AND host IN (${rpIn.sqlText})`,
-              rpIn.params,
-            ),
+              rpIn.params
+            )
           );
+        }
         return Promise.resolve(null);
       })(),
       // (2) YENI PROD DIZIN KURULUMU (GBNGXP4x/AP3x): conf_exists = tanim.
@@ -1100,8 +1156,8 @@ async function spaKesfiHesapla() {
                FROM dbo.Nginx_Intranet_Audit
               WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Intranet_Audit)
                 AND host IN (${yeniIn.sqlText})`,
-              yeniIn.params,
-            ),
+              yeniIn.params
+            )
           )
         : Promise.resolve(null),
       // (3) UPSTREAM TAKMA ADININ GERCEK SERVER'I (tum internet RP'ler; 2 gun saklama, ayri is).
@@ -1112,8 +1168,8 @@ async function spaKesfiHesapla() {
                FROM dbo.Nginx_Audit_Upstreams
               WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Audit_Upstreams)
                 AND host IN (${upsIn.sqlText})`,
-              upsIn.params,
-            ),
+              upsIn.params
+            )
           )
         : Promise.resolve(null),
       // (4) RP TRAFIGI. first_seen kolonu yoksa NULL secilir (CASE WHEN COL_LENGTH kalibi
@@ -1122,7 +1178,7 @@ async function spaKesfiHesapla() {
       // location kipi, '@' = host kipi; vhost '_' = kova). Eski analyzer '@' satiri yazmaz ->
       // spa-rp.cjs hostKipi=false -> dizin tanimlari 'kaynak-yok' (eski davranis).
       (() => {
-        if (s.trf)
+        if (s.trf) {
           return yoksaNull(
             query(
               `SELECT host, vhost, location, req_24h, req_7d, hc_24h, sampled, last_seen, error,
@@ -1131,9 +1187,10 @@ async function spaKesfiHesapla() {
                FROM dbo.Nginx_Spa_Traffic
               WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Spa_Traffic)
                 AND host IN (${trfIn.sqlText})`,
-              trfIn.params,
-            ),
+              trfIn.params
+            )
           );
+        }
         return Promise.resolve(null);
       })(),
       // CLUSTER KATALOGU (2026-10-06): uygulama basina "4/4 Tam / 3/4 Kismi" oraninin
@@ -1150,12 +1207,16 @@ async function spaKesfiHesapla() {
         .getClusterTree()
         .then((tree) => {
           const out = [];
-          for (const [env, tenants] of Object.entries(tree || {}))
-            for (const [tenant, clusters] of Object.entries(tenants || {}))
-              for (const cluster_name of clusters || []) out.push({ env, tenant, cluster_name });
+          for (const [env, tenants] of Object.entries(tree || {})) {
+            for (const [tenant, clusters] of Object.entries(tenants || {})) {
+              for (const cluster_name of clusters || []) {
+                out.push({ env, tenant, cluster_name });
+              }
+            }
+          }
           return out;
         })
-        .catch(() => null),
+        .catch(() => null)
     ]);
   // YALNIZ ARK (kullanici, 2026-11-11): "SPA'ler sadece ve sadece ARK OpenShift cluster'larinda bulunuyor;
   // diger cluster'larla bir iliskisi, gosterimi vb. hicbir seyin olmasina gerek yok." Kesif isi butun jump
@@ -1191,9 +1252,15 @@ async function spaKesfiHesapla() {
   const trf = eskiSuz(trfHam);
   // TABLO DURUMU: 'var' | 'yok' (OBJECT_ID NULL) | 'okunamadi' (sema ya da sorgu dustu).
   const durum = (varMi, rows) => {
-    if (sema === null) return 'okunamadi';
-    if (!varMi) return 'yok';
-    if (rows === null) return 'okunamadi';
+    if (sema === null) {
+      return 'okunamadi';
+    }
+    if (!varMi) {
+      return 'yok';
+    }
+    if (rows === null) {
+      return 'okunamadi';
+    }
     return 'var';
   };
   const rpKaynak = {
@@ -1201,7 +1268,7 @@ async function spaKesfiHesapla() {
       cfg: durum(s.cfg, cfg),
       dir: durum(s.dir, dir),
       trf: durum(s.trf, trf),
-      ups: durum(s.ups, ups),
+      ups: durum(s.ups, ups)
     },
     prxKolon,
     cfg,
@@ -1209,7 +1276,7 @@ async function spaKesfiHesapla() {
     ups,
     trf,
     // ELLE ETIKET (2026-11-12): RP tanimlarinin servisi sunucu etiketine gore (spa-rp.cjs servisOf).
-    etiketler: (await require('../audit/nginx-host-labels.cjs').etiketHaritasi()).m,
+    etiketler: (await require('../audit/nginx-host-labels.cjs').etiketHaritasi()).m
   };
   const { buildSpaDiscovery } = require('./spa-discovery.cjs');
   const sonuc = buildSpaDiscovery(disc, inv, usage, runs, rpKaynak, katalog);
@@ -1222,7 +1289,7 @@ async function spaKesfiHesapla() {
     scanDate: gun,
     ...sonuc,
     hesaplandi: new Date().toISOString(),
-    eskiGizli: esSpa.bilgi(),
+    eskiGizli: esSpa.bilgi()
   };
   // rpDetay SAYILAMAZ (JSON'a girmez); spread onu kopyalamadigi icin acikca tasinir.
   Object.defineProperty(out, 'rpDetay', { value: sonuc.rpDetay, enumerable: false });
@@ -1238,21 +1305,22 @@ const SPA_MEMO_TTL_MS = 10 * 60 * 1000;
 let _spaMemo = null;
 function spaMemoYaz(sonuc) {
   const apps = new Map();
-  for (const a of sonuc.apps || [])
+  for (const a of sonuc.apps || []) {
     apps.set(`${String(a.namespace).toLowerCase()}|${String(a.application).toLowerCase()}`, {
       namespace: a.namespace,
       application: a.application,
       env: a.env,
       rp: a.rp,
       rpNeden: a.rpNeden,
-      rpIstek: a.rpIstek,
+      rpIstek: a.rpIstek
     });
+  }
   _spaMemo = {
     at: Date.now(),
     hesaplandi: sonuc.hesaplandi,
     detay: sonuc.rpDetay,
     kapsam: sonuc.rpKapsam,
-    apps,
+    apps
   };
   return _spaMemo;
 }
@@ -1271,14 +1339,20 @@ function spaHesapPaylas(deneme = 0) {
     const p = spaKesfiHesapla()
       .then((sonuc) => {
         if (et.surum() !== etSurum && deneme < 1) {
-          if (_spaHesap === p) _spaHesap = null;
+          if (_spaHesap === p) {
+            _spaHesap = null;
+          }
           return spaHesapPaylas(deneme + 1);
         }
-        if (!sonuc.tableMissing) spaMemoYaz(sonuc);
+        if (!sonuc.tableMissing) {
+          spaMemoYaz(sonuc);
+        }
         return sonuc;
       })
       .finally(() => {
-        if (_spaHesap === p) _spaHesap = null;
+        if (_spaHesap === p) {
+          _spaHesap = null;
+        }
       });
     _spaHesap = p;
   }
@@ -1305,8 +1379,8 @@ async function spaKesfiUcu(req, res, opts = {}) {
         .then(() => (opts.ndOku || (() => spaNdOku(false)))())
         .then(
           (deger) => ({ deger }),
-          (e) => ({ okunamadi: String(e?.message || e) }),
-        ),
+          (e) => ({ okunamadi: String(e?.message || e) })
+        )
     ]);
     const { spaYanitGovdesi } = require('./spa-discovery.cjs');
     const B = require('./spa-envanter-birlestir.cjs');
@@ -1338,19 +1412,22 @@ async function spaRpAyrintiUcu(req, res) {
   try {
     const ns = String(req.query.ns || '').trim();
     const app = String(req.query.app || '').trim();
-    if (!ns || !app)
+    if (!ns || !app) {
       return res.status(400).json({ ok: false, message: 'ns ve app parametreleri gerekli.' });
+    }
     let memo = _spaMemo;
     if (!memo || Date.now() - memo.at > SPA_MEMO_TTL_MS || String(req.query.fresh || '') === '1') {
       const sonuc = await spaHesapPaylas();
-      if (sonuc.tableMissing)
+      if (sonuc.tableMissing) {
         return res.json({ ok: false, message: sonuc.message || 'SPA keşif tablosu yok.' });
+      }
       memo = _spaMemo || spaMemoYaz(sonuc);
     }
     const { rpTanimlari } = require('./spa-rp.cjs');
     const a = memo.apps.get(`${ns.toLowerCase()}|${app.toLowerCase()}`);
-    if (!a)
+    if (!a) {
       return res.status(404).json({ ok: false, message: `Uygulama keşifte yok: ${ns}/${app}` });
+    }
     const ENV = String(a.env || '').toUpperCase();
     const k = memo.kapsam || {};
     res.json({
@@ -1367,11 +1444,11 @@ async function spaRpAyrintiUcu(req, res) {
         upsTarih: k.upsTarih,
         proxyKolonu: k.proxyKolonu,
         tablolar: k.tablolar,
-        hostKipi: k.hostKipi,
+        hostKipi: k.hostKipi
       },
       // Satirin geldigi hesapla AYNI mi: istemci ana yanitin `hesaplandi`siyla karsilastirir
       // ve farkliysa panelde "tablodan daha yeni bir hesap" uyarisi gosterir.
-      hesaplandi: memo.hesaplandi || new Date(memo.at).toISOString(),
+      hesaplandi: memo.hesaplandi || new Date(memo.at).toISOString()
     });
   } catch (err) {
     res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1397,7 +1474,7 @@ async function eskiTemizleUcu(req, res) {
         .map((h) =>
           String(h || '')
             .trim()
-            .toUpperCase(),
+            .toUpperCase()
         )
         .slice(0, 60)
     : [];
@@ -1406,7 +1483,7 @@ async function eskiTemizleUcu(req, res) {
       require('../audit/index.cjs').auditPortal(req, 'nginx_eski_sunucu_temizlik', {
         result,
         targetHost: istenen.length === 1 ? istenen[0] : null,
-        detail: JSON.stringify(detay),
+        detail: JSON.stringify(detay)
       });
     } catch {
       /* best-effort */
@@ -1421,17 +1498,17 @@ async function eskiTemizleUcu(req, res) {
         satir: h.silinenSatir,
         dosya: h.dosyalar,
         hata: h.hatalar.length ? h.hatalar : undefined,
-        islenmedi: h.islenmedi || undefined,
+        islenmedi: h.islenmedi || undefined
       })),
       toplamSatir: r.toplamSatir,
-      butceDoldu: r.butceDoldu,
+      butceDoldu: r.butceDoldu
     });
     res.json({ ok: true, ...r });
   } catch (err) {
     denetimKaydi(err.status === 409 ? 'denied' : 'error', {
       hosts: istenen,
       mesaj: err.message,
-      reddedilen: err.reddedilen,
+      reddedilen: err.reddedilen
     });
     res
       .status(err.status || 500)
@@ -1459,7 +1536,7 @@ const ADMIN_DISI_OKUMA = [
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
   /^\/(changes|history\/[^/]+|blob\/[^/]+)\/?$/,
-  /^\/spa-discovery(\/rp)?\/?$/,
+  /^\/spa-discovery(\/rp)?\/?$/
 ];
 
 // SEKME BAZLI kapi (2026-09-23): yol -> Nginx Hub sekmesi (tab:nginx:<id>). compare (dosyanin
@@ -1477,7 +1554,7 @@ const SEKME_YOLLARI = [
   [/^\/orphans(\/|$)/, 'orphans'],
   [/^\/drift(\/|$)/, 'drift'],
   [/^\/ratelimit(\/|\.|$)/, 'ratelimit'],
-  [/^\/spa-discovery(\/|$)/, ['spadiscovery', 'spa']],
+  [/^\/spa-discovery(\/|$)/, ['spadiscovery', 'spa']]
 ];
 
 /**
@@ -1490,7 +1567,7 @@ function adminKapisi(gorunurlukHazir) {
   return adminOkumaKapisi({
     okuma: ADMIN_DISI_OKUMA,
     mesaj: 'Nginx Hub yalnız Admin.',
-    hazir: gorunurlukHazir,
+    hazir: gorunurlukHazir
   });
 }
 
@@ -1523,7 +1600,9 @@ function initNginxConsole(app) {
     // listeyi okur; onu bir sekmeye baglamak diger sekmeleri de kirardi. Esleme: SEKME_YOLLARI.
     router.use((req, res, next) => {
       const hit = SEKME_YOLLARI.find(([re]) => re.test(req.path));
-      if (!hit) return next();
+      if (!hit) {
+        return next();
+      }
       const sekmeler = Array.isArray(hit[1]) ? hit[1] : [hit[1]];
       return requireVisible(sekmeler.map((t) => 'tab:nginx:' + t))(req, res, next);
     });
@@ -1560,12 +1639,14 @@ function initNginxConsole(app) {
           certMinDays: parsed ? minDays(parsed) : null,
           // Dokum tavani asiyorsa ozet AKISLA uretilir: agac/sertifika gelir, dosya
           // ICERIGI gelmez. Ekran bunu soylesin ki "dosya acilmiyor" sasirtmasin.
-          dumpTooLarge: parsed?.tooLarge ? Math.round((parsed.tooLargeBytes || 0) / 1048576) : null,
+          dumpTooLarge: parsed?.tooLarge ? Math.round((parsed.tooLargeBytes || 0) / 1048576) : null
         };
       });
       // Envanterde olmayip dokumu olan host'lar da listelenir (envanter gecikmis olabilir)
       for (const d of dumped.values()) {
-        if (seen.has(d.host)) continue;
+        if (seen.has(d.host)) {
+          continue;
+        }
         const parsed = loadDump(d.host);
         const e = etk.m.get(d.host);
         hosts.push({
@@ -1590,7 +1671,7 @@ function initNginxConsole(app) {
           certCount: parsed?.certs ? parsed.certs.length : null,
           certMinDays: parsed ? minDays(parsed) : null,
           dumpTooLarge: parsed?.tooLarge ? Math.round((parsed.tooLargeBytes || 0) / 1048576) : null,
-          inventoryMissing: true,
+          inventoryMissing: true
         });
       }
       // ESKI SUNUCULAR (2026-11-12): envanterde yok + 14+ gundur gorulmedi -> gizlenir.
@@ -1602,7 +1683,7 @@ function initNginxConsole(app) {
         inventoryError: invError,
         etiketHatasi: etk.hata,
         seenAt: seenMap().at,
-        eskiGizli: es.bilgi(),
+        eskiGizli: es.bilgi()
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -1611,16 +1692,18 @@ function initNginxConsole(app) {
 
   router.get('/tree/:host', (req, res) => {
     const host = String(req.params.host || '').toUpperCase();
-    if (!HOST_RE.test(host))
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+    }
     const d = loadDump(host);
-    if (!d)
+    if (!d) {
       return res.json({
         ok: true,
         host,
         dumped: false,
-        message: 'Bu sunucu için henüz dokum yok — "Yenile" ile alın.',
+        message: 'Bu sunucu için henüz dokum yok — "Yenile" ile alın.'
       });
+    }
     res.json({
       ok: true,
       host,
@@ -1632,20 +1715,25 @@ function initNginxConsole(app) {
       tree: buildTree(d.tree, d.prefix),
       fileCount: d.tree.length,
       certs: d.certs.map((c) => ({ ...c, daysLeft: daysLeft(c.notAfter) })),
-      certUses: d.certUses,
+      certUses: d.certUses
     });
   });
 
   router.get('/file/:host', (req, res) => {
     const host = String(req.params.host || '').toUpperCase();
     const p = String(req.query.path || '');
-    if (!HOST_RE.test(host))
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+    }
     const d = loadFull(host);
-    if (!d) return res.status(400).json({ ok: false, message: 'Dokum yok.' });
+    if (!d) {
+      return res.status(400).json({ ok: false, message: 'Dokum yok.' });
+    }
     const f = d.files.get(p);
     const t = d.tree.find((x) => x.path === p);
-    if (!f && !t) return res.status(400).json({ ok: false, message: 'Dosya dokumde yok.' });
+    if (!f && !t) {
+      return res.status(400).json({ ok: false, message: 'Dosya dokumde yok.' });
+    }
     res.json({
       ok: true,
       host,
@@ -1654,7 +1742,7 @@ function initNginxConsole(app) {
       size: f ? f.size : t.size,
       mtime: t ? t.mtime : null,
       content: f ? f.content : null,
-      tooLarge: !f,
+      tooLarge: !f
     });
   });
 
@@ -1673,18 +1761,24 @@ function initNginxConsole(app) {
     const rows = [];
     for (const h of hosts) {
       const d = loadDump(h);
-      if (!d) continue;
+      if (!d) {
+        continue;
+      }
       const t = d.tree.find((x) => x.path === p);
       rows.push({
         host: h,
         exists: !!t,
         sha256: t ? t.sha256 : null,
         size: t ? t.size : null,
-        mtime: t ? t.mtime : null,
+        mtime: t ? t.mtime : null
       });
     }
     const groups = new Map();
-    for (const r of rows) if (r.exists) groups.set(r.sha256, (groups.get(r.sha256) || 0) + 1);
+    for (const r of rows) {
+      if (r.exists) {
+        groups.set(r.sha256, (groups.get(r.sha256) || 0) + 1);
+      }
+    }
     res.json({ ok: true, path: p, rows, variants: groups.size, eskiGizli: es.bilgi() });
   });
 
@@ -1701,16 +1795,22 @@ function initNginxConsole(app) {
         host: sm.host,
         certUses: Array.isArray(sm.certUses) ? sm.certUses : [],
         certs: new Map((Array.isArray(sm.certs) ? sm.certs : []).map((c) => [c.path, c])),
-        loaded: sm.loaded ?? null,
+        loaded: sm.loaded ?? null
       }));
     const certs = aggregateCerts(dumps);
     const sortMode = String(req.query.sort || '').trim();
     const sorted =
       sortMode === 'daysLeft'
         ? [...certs].sort((a, b) => {
-            if (a.daysLeft == null && b.daysLeft == null) return 0;
-            if (a.daysLeft == null) return 1;
-            if (b.daysLeft == null) return -1;
+            if (a.daysLeft == null && b.daysLeft == null) {
+              return 0;
+            }
+            if (a.daysLeft == null) {
+              return 1;
+            }
+            if (b.daysLeft == null) {
+              return -1;
+            }
             return a.daysLeft - b.daysLeft;
           })
         : certs;
@@ -1740,9 +1840,9 @@ function initNginxConsole(app) {
         selfSigned: certs.filter((c) => c.selfSigned).length,
         // yuklu hicbir conf'ta gecmeyen (yalniz yedek/eski dosyada ya da hic) - loaded bilinen sunucularda
         unused: certs.filter((c) => c.loadedUseCount === 0).length,
-        generatedAt: new Date(now).toISOString(),
+        generatedAt: new Date(now).toISOString()
       },
-      eskiGizli: es.bilgi(),
+      eskiGizli: es.bilgi()
     });
   });
 
@@ -1767,7 +1867,7 @@ function initNginxConsole(app) {
       const es = await eskiSunucu.suzgec(req);
       const data = await loadRateLimits({
         scanDate: String(req.query.scanDate || '').trim() || undefined,
-        suz: (rows) => es.ayir(rows),
+        suz: (rows) => es.ayir(rows)
       });
       res.json({ ...data, eskiGizli: es.bilgi() });
     } catch (err) {
@@ -1783,7 +1883,7 @@ function initNginxConsole(app) {
         scanDate: null,
         message: yok
           ? "dbo.NginxRateLimitInventory tablosu yok — nginx_ratelimit_inventory job'i hic kosmamis olabilir."
-          : err.message,
+          : err.message
       });
     }
   });
@@ -1796,7 +1896,7 @@ function initNginxConsole(app) {
       const es = await eskiSunucu.suzgec(req);
       const data = await loadRateLimits({
         scanDate: String(req.query.scanDate || '').trim() || undefined,
-        suz: (rows) => es.ayir(rows),
+        suz: (rows) => es.ayir(rows)
       });
       const ad = `nginx-rate-limit-${data.scanDate || 'bos'}.csv`;
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -1829,20 +1929,24 @@ function initNginxConsole(app) {
             (!svc ||
               (h.services || []).map((x) => x.toUpperCase()).includes(svc) ||
               String(h.service || '').toUpperCase() === svc) &&
-            (!env || String(h.env || '').toLowerCase() === env),
+            (!env || String(h.env || '').toLowerCase() === env)
         );
       const dumps = new Map();
       for (const h of hosts) {
         const sm = loadSummary(h.host);
-        if (sm) dumps.set(h.host, { tree: sm.tree });
+        if (sm) {
+          dumps.set(h.host, { tree: sm.tree });
+        }
       }
       const r = computeDrift(hosts, dumps);
-      if (svc) r.groups = r.groups.filter((g) => g.service === svc);
+      if (svc) {
+        r.groups = r.groups.filter((g) => g.service === svc);
+      }
       const includeLocalParam = req.query.includeLocal;
       if (includeLocalParam === '0' || includeLocalParam === 'false') {
         r.groups = r.groups.map((g) => ({
           ...g,
-          files: (g.files || []).filter((f) => f.status !== 'local'),
+          files: (g.files || []).filter((f) => f.status !== 'local')
         }));
       }
       const totalGroups = r.groups.length;
@@ -1860,10 +1964,10 @@ function initNginxConsole(app) {
           ? { limit, offset, hasMore: offset + pagedGroups.length < totalGroups }
           : {}),
         services: [
-          ...new Set(inv.flatMap((h) => (h.services || []).map((x) => x.toUpperCase()))),
+          ...new Set(inv.flatMap((h) => (h.services || []).map((x) => x.toUpperCase())))
         ].sort((a, b) => Number(a > b) - Number(a < b)),
         generatedAt: new Date().toISOString(),
-        eskiGizli: es.bilgi(),
+        eskiGizli: es.bilgi()
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -1889,7 +1993,7 @@ function initNginxConsole(app) {
   // Intranet'in "Gecis" sutunu. Yetki ozet ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa). Ayrinti:
   // spa-gecis-takvimi.cjs.
   router.get('/spa-discovery/gecis', (req, res) =>
-    require('./spa-gecis-takvimi.cjs').gecisUcu(req, res),
+    require('./spa-gecis-takvimi.cjs').gecisUcu(req, res)
   );
 
   // PAKET KURULUMU (2026-11-23; 2026-12-04 Nginx ARK SPA > Intranet SPA'dan tasindi): Artifactory -> PROD intranet
@@ -1901,7 +2005,7 @@ function initNginxConsole(app) {
       require('./spa-envanter-birlestir.cjs').paketAdaySatirlari(await ozetHesabi(fresh)),
     ozetSil: () => {
       _ozetMemo = null;
-    },
+    }
   });
 
   // Kullanilmayan dosyalar (2026-09-22): nginx -T'nin yuklemedigi conf dosyalari, yalniz onlarda
@@ -1958,9 +2062,9 @@ function initNginxConsole(app) {
         backups: rows.reduce((a, r) => a + r.backups.length, 0),
         certs: rows.reduce((a, r) => a + r.certs.length, 0),
         ssl: rows.reduce((a, r) => a + r.ssl.length, 0),
-        generatedAt: new Date(now).toISOString(),
+        generatedAt: new Date(now).toISOString()
       },
-      eskiGizli: es.bilgi(),
+      eskiGizli: es.bilgi()
     });
   });
 
@@ -1976,17 +2080,19 @@ function initNginxConsole(app) {
           .map((h) =>
             String(h || '')
               .trim()
-              .toUpperCase(),
+              .toUpperCase()
           )
-          .filter((h) => HOST_RE.test(h)),
-      ),
+          .filter((h) => HOST_RE.test(h))
+      )
     ];
-    if (!all && !hosts.length)
+    if (!all && !hosts.length) {
       return res
         .status(400)
         .json({ ok: false, message: 'En az bir sunucu seçilmeli (ya da tüm filo).' });
-    if (hosts.length > 400)
+    }
+    if (hosts.length > 400) {
       return res.status(400).json({ ok: false, message: 'Tek seferde en fazla 400 sunucu.' });
+    }
     try {
       // Ekrandan tetiklenen yenileme her zaman TAM dokum (force_full); zamanlanmis gece/30 dk
       // kosusu bunu gondermez -> playbook parmak iziyle degismeyen sunucuyu atlar.
@@ -1994,14 +2100,14 @@ function initNginxConsole(app) {
         ...(all ? {} : { target_hosts: hosts }),
         force_full: true,
         console_dir: consoleDir(),
-        requester: req.session?.user?.username || '',
+        requester: req.session?.user?.username || ''
       };
       const r = await launch(
         req,
         REGISTRY_KEYS.fetch,
         all ? 'Nginx Hub: TUM filo dokumu' : 'Nginx Hub: dokum yenile',
         extraVars,
-        { op: 'fetch', hosts: all ? 'ALL' : hosts },
+        { op: 'fetch', hosts: all ? 'ALL' : hosts }
       );
       res.json({ ok: true, ...r, hosts: all ? [] : hosts, all });
     } catch (err) {
@@ -2024,7 +2130,9 @@ function initNginxConsole(app) {
 
   function validateCleanPaths(raw) {
     const list = Array.isArray(raw) ? raw : [];
-    if (!list.length) return { ok: false, message: 'Silinecek dosya seçilmedi.' };
+    if (!list.length) {
+      return { ok: false, message: 'Silinecek dosya seçilmedi.' };
+    }
     if (list.length > MAX_CLEAN_PATHS) {
       return { ok: false, message: `Tek seferde en fazla ${MAX_CLEAN_PATHS} dosya.` };
     }
@@ -2032,12 +2140,16 @@ function initNginxConsole(app) {
     for (const x of list) {
       const p = String(x || '').trim();
       // Satir sonu, yol listesini IKIYE BOLERDI: playbook'a satir basina bir yol gidiyor.
-      if (!p || /[\r\n\0]/.test(p)) return { ok: false, message: 'Geçersiz karakter içeren yol.' };
-      if (p.includes('..')) return { ok: false, message: `Yolda '..' olamaz: ${p}` };
+      if (!p || /[\r\n\0]/.test(p)) {
+        return { ok: false, message: 'Geçersiz karakter içeren yol.' };
+      }
+      if (p.includes('..')) {
+        return { ok: false, message: `Yolda '..' olamaz: ${p}` };
+      }
       if (!CLEAN_PATH_RE.test(p)) {
         return {
           ok: false,
-          message: `Yol yalnız /usr/nginx/conf.d/, /usr/nginx/conf/ veya /usr/nginx/ssl/ altında olabilir: ${p}`,
+          message: `Yol yalnız /usr/nginx/conf.d/, /usr/nginx/conf/ veya /usr/nginx/ssl/ altında olabilir: ${p}`
         };
       }
       paths.push(p);
@@ -2046,41 +2158,48 @@ function initNginxConsole(app) {
   }
 
   router.post('/orphans/cleanup', async (req, res) => {
-    if (!isAdmin(req))
+    if (!isAdmin(req)) {
       return res.status(403).json({ ok: false, message: 'Dosya temizliği yalnız Admin.' });
+    }
     const host = String(req.body?.host || '')
       .trim()
       .toUpperCase();
-    if (!HOST_RE.test(host))
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+    }
     const mode = String(req.body?.mode || 'plan')
       .trim()
       .toLowerCase();
-    if (!['plan', 'apply'].includes(mode))
+    if (!['plan', 'apply'].includes(mode)) {
       return res.status(400).json({ ok: false, message: "mode 'plan' ya da 'apply' olmalı." });
+    }
 
     const v = validateCleanPaths(req.body?.paths);
-    if (!v.ok) return res.status(400).json({ ok: false, message: v.message });
+    if (!v.ok) {
+      return res.status(400).json({ ok: false, message: v.message });
+    }
 
     // Bu dokumde GERCEKTEN kullanilmayan mi: ekrandan gelen yol listesini, sunucunun son
     // dokumunden hesaplanan orphan listesiyle karsilastiririz. Ekran bayatsa ya da istek
     // elle uydurulduysa burada durur. (Sunucudaki taze kontrol yine de playbook'ta.)
     const sm = loadSummary(host);
-    if (!sm)
+    if (!sm) {
       return res
         .status(409)
         .json({ ok: false, message: `${host} için döküm yok — önce "Yenile" ile döküm alın.` });
+    }
     const orp = orphansOf(sm, Date.now());
-    if (!orp.known)
+    if (!orp.known) {
       return res.status(409).json({
         ok: false,
-        message: `${host}: ${orp.reason || 'yüklenen dosya listesi bilinmiyor'} — temizlik yapılmaz.`,
+        message: `${host}: ${orp.reason || 'yüklenen dosya listesi bilinmiyor'} — temizlik yapılmaz.`
       });
+    }
     const bilinen = new Set([
       ...orp.unloaded.map((f) => f.path),
       ...orp.backups.map((f) => f.path),
       ...orp.certs.map((c) => c.path),
-      ...orp.ssl.map((f) => f.path),
+      ...orp.ssl.map((f) => f.path)
     ]);
     const disarida = v.paths.filter((p) => !bilinen.has(p));
     if (disarida.length) {
@@ -2090,7 +2209,7 @@ function initNginxConsole(app) {
           `Bu dosyalar ${host} için "kullanılmayan" listesinde DEĞİL: ${disarida.slice(0, 5).join(', ')}` +
           (disarida.length > 5 ? ` (+${disarida.length - 5})` : '') +
           '. Döküm bayat olabilir — "Yenile" deyip tekrar deneyin.',
-        rejected: disarida,
+        rejected: disarida
       });
     }
 
@@ -2098,7 +2217,7 @@ function initNginxConsole(app) {
       const extraVars = {
         target_host: host,
         cleanup_mode: mode,
-        paths_b64: Buffer.from(v.paths.join('\n') + '\n', 'utf8').toString('base64'),
+        paths_b64: Buffer.from(v.paths.join('\n') + '\n', 'utf8').toString('base64')
       };
       const job = await launch(
         req,
@@ -2112,8 +2231,8 @@ function initNginxConsole(app) {
           host,
           mode,
           count: v.paths.length,
-          paths: v.paths.slice(0, 50),
-        },
+          paths: v.paths.slice(0, 50)
+        }
       );
       res.json({ ok: true, job, host, mode, paths: v.paths });
     } catch (err) {
@@ -2122,13 +2241,18 @@ function initNginxConsole(app) {
   });
 
   router.post('/push', async (req, res) => {
-    if (!isAdmin(req))
+    if (!isAdmin(req)) {
       return res
         .status(403)
         .json({ ok: false, message: 'Konfigürasyon değişikliği yalnız Admin.' });
+    }
     const list = (() => {
-      if (Array.isArray(req.body?.hosts)) return req.body.hosts;
-      if (req.body?.host) return [req.body.host];
+      if (Array.isArray(req.body?.hosts)) {
+        return req.body.hosts;
+      }
+      if (req.body?.host) {
+        return [req.body.host];
+      }
       return [];
     })();
     const hosts = [
@@ -2137,23 +2261,26 @@ function initNginxConsole(app) {
           .map((h) =>
             String(h || '')
               .trim()
-              .toUpperCase(),
+              .toUpperCase()
           )
-          .filter(Boolean),
-      ),
+          .filter(Boolean)
+      )
     ];
     const filePath = String(req.body?.path || '').trim();
     const mode = String(req.body?.mode || 'update');
     const content = typeof req.body?.content === 'string' ? req.body.content : null;
     const expectedIn =
       req.body?.expectedSha && typeof req.body.expectedSha === 'object' ? req.body.expectedSha : {};
-    if (req.body?.expectedSha256 && hosts.length === 1)
+    if (req.body?.expectedSha256 && hosts.length === 1) {
       expectedIn[hosts[0]] = String(req.body.expectedSha256);
+    }
     const force = req.body?.force === true;
-    if (!hosts.length || hosts.some((h) => !HOST_RE.test(h)))
+    if (!hosts.length || hosts.some((h) => !HOST_RE.test(h))) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
-    if (hosts.length > 50)
+    }
+    if (hosts.length > 50) {
       return res.status(400).json({ ok: false, message: 'Tek seferde en fazla 50 sunucu.' });
+    }
     if (
       !ALLOWED_PATH_RE.test(filePath) ||
       filePath.includes('..') ||
@@ -2161,16 +2288,21 @@ function initNginxConsole(app) {
     ) {
       return res.status(400).json({
         ok: false,
-        message: 'Yol yalnız /usr/nginx/conf.d/ veya /usr/nginx/conf/ altında olabilir.',
+        message: 'Yol yalnız /usr/nginx/conf.d/ veya /usr/nginx/conf/ altında olabilir.'
       });
     }
-    if (!['create', 'update'].includes(mode))
+    if (!['create', 'update'].includes(mode)) {
       return res.status(400).json({ ok: false, message: 'mode create|update olmalı.' });
-    if (!content?.trim()) return res.status(400).json({ ok: false, message: 'İçerik boş.' });
-    if (Buffer.byteLength(content, 'utf8') > MAX_CONTENT)
+    }
+    if (!content?.trim()) {
+      return res.status(400).json({ ok: false, message: 'İçerik boş.' });
+    }
+    if (Buffer.byteLength(content, 'utf8') > MAX_CONTENT) {
       return res.status(400).json({ ok: false, message: 'İçerik 512 KB sınırını aşıyor.' });
-    if (content.includes('\0'))
+    }
+    if (content.includes('\0')) {
       return res.status(400).json({ ok: false, message: 'İçerikte geçersiz karakter.' });
+    }
 
     // Host basina on kontrol (dokum uzerinden): update'te dosya var mi + sha; create'te dosya yok mu.
     const expected = {};
@@ -2184,24 +2316,26 @@ function initNginxConsole(app) {
           continue;
         }
         const exp = String(expectedIn[h] || '').trim();
-        if (!force && exp && exp !== t.sha256)
+        if (!force && exp && exp !== t.sha256) {
           conflicts.push({
             host: h,
             reason: 'dosya siz açtıktan sonra değişmiş',
-            currentSha256: t.sha256,
+            currentSha256: t.sha256
           });
+        }
         expected[h] = t.sha256; // sunucuda son gorulen hal; betik bununla karsilastirir
       } else if (t && !force) {
         conflicts.push({ host: h, reason: 'bu yolda dosya zaten var — update kullanın' });
       }
     }
-    if (conflicts.length)
+    if (conflicts.length) {
       return res.status(409).json({
         ok: false,
         message: `Ön kontrol: ${conflicts.map((c) => String(c.host) + ': ' + c.reason).join('; ')}`,
         conflicts,
-        currentSha256: conflicts[0]?.currentSha256 || null,
+        currentSha256: conflicts[0]?.currentSha256 || null
       });
+    }
 
     const normalized = content.replaceAll('\r\n', '\n');
     const body = normalized.endsWith('\n') ? normalized : normalized + '\n';
@@ -2216,14 +2350,14 @@ function initNginxConsole(app) {
         expected_sha: force ? {} : expected,
         force,
         console_dir: consoleDir(),
-        requester: req.session?.user?.username || '',
+        requester: req.session?.user?.username || ''
       };
       const r = await launch(
         req,
         REGISTRY_KEYS.push,
         `Nginx Hub: ${mode} ${path.basename(filePath)} → ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
         extraVars,
-        { op: 'publish', hosts, filePath, mode, newSha256: newSha, force },
+        { op: 'publish', hosts, filePath, mode, newSha256: newSha, force }
       );
       // Gecmis: yeni icerik blob olarak simdiden saklanir + beklemede publish satiri (dokum baglar)
       history.putBlob(newSha, body);
@@ -2233,7 +2367,7 @@ function initNginxConsole(app) {
         newSha,
         expected,
         requester: req.session?.user?.username || '',
-        jobId: r.jobId,
+        jobId: r.jobId
       });
       res.json({ ok: true, ...r, hosts, path: filePath, mode, newSha256: newSha });
     } catch (err) {
@@ -2245,8 +2379,9 @@ function initNginxConsole(app) {
   router.get('/history/:host', async (req, res) => {
     const host = String(req.params.host || '').toUpperCase();
     const p = String(req.query.path || '');
-    if (!HOST_RE.test(host) || !p)
+    if (!HOST_RE.test(host) || !p) {
       return res.status(400).json({ ok: false, message: 'Geçersiz istek.' });
+    }
     try {
       res.json({ ok: true, host, path: p, versions: await history.fileHistory(host, p) });
     } catch (err) {
@@ -2262,7 +2397,7 @@ function initNginxConsole(app) {
         host: req.query.host ? String(req.query.host).toUpperCase() : undefined,
         pathLike: req.query.path ? String(req.query.path) : undefined,
         source: req.query.source ? String(req.query.source) : undefined,
-        since: req.query.since ? new Date(String(req.query.since)) : undefined,
+        since: req.query.since ? new Date(String(req.query.since)) : undefined
       });
       // Tek host istenmisse (sunucu gecmisi) oldugu gibi; filo listesi eski sunuculari dusurur.
       // Sonradan suzulur: eski sunucunun degisiklikleri tanim geregi 14+ gun once oldugu icin
@@ -2278,10 +2413,11 @@ function initNginxConsole(app) {
   router.get('/blob/:sha', (req, res) => {
     const sha = String(req.params.sha || '').toLowerCase();
     const content = history.getBlob(sha);
-    if (content == null)
+    if (content == null) {
       return res
         .status(404)
         .json({ ok: false, message: 'İçerik depoda yok (512 KB üstü ya da geçmiş öncesi).' });
+    }
     res.json({ ok: true, sha256: sha, content });
   });
 
@@ -2295,13 +2431,14 @@ function initNginxConsole(app) {
   router.get('/job-status/:serverId/:jobId', async (req, res) => {
     const serverId = Number(req.params.serverId);
     const jobId = Number(req.params.jobId);
-    if (!Number.isInteger(serverId) || !Number.isInteger(jobId) || jobId <= 0)
+    if (!Number.isInteger(serverId) || !Number.isInteger(jobId) || jobId <= 0) {
       return res.status(400).json({ ok: false, message: 'Geçersiz iş numarası.' });
+    }
     try {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(serverId, jobId),
-        runner.getJobOutputOnServer(serverId, jobId),
+        runner.getJobOutputOnServer(serverId, jobId)
       ]);
       const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
       let result = null;
@@ -2327,8 +2464,12 @@ function minDays(parsed) {
   let m = null;
   for (const c of parsed.certs) {
     const dl = daysLeft(c.notAfter);
-    if (dl == null) continue;
-    if (m == null || dl < m) m = dl;
+    if (dl == null) {
+      continue;
+    }
+    if (m == null || dl < m) {
+      m = dl;
+    }
   }
   return m;
 }
@@ -2367,5 +2508,5 @@ module.exports = {
   _spaSifirlaForTest: () => {
     _spaMemo = null;
     _spaHesap = null;
-  },
+  }
 };

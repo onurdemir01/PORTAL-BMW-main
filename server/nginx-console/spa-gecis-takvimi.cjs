@@ -41,35 +41,44 @@ function gecisIndeksi(takvim, plan) {
     const ns = T(r.namespace);
     const app = T(r.uygulama);
     const set = T(r.set_adi);
-    if (!ns || !app || !set) continue;
+    if (!ns || !app || !set) {
+      continue;
+    }
     const k = `${L(ns)}|${L(app)}`;
-    if (!m.has(k)) m.set(k, { namespace: ns, uygulama: app, gecisler: [] });
+    if (!m.has(k)) {
+      m.set(k, { namespace: ns, uygulama: app, gecisler: [] });
+    }
     const u = m.get(k);
-    if (u.gecisler.some((g) => L(g.set) === L(set))) continue;
+    if (u.gecisler.some((g) => L(g.set) === L(set))) {
+      continue;
+    }
     u.gecisler.push({
       set,
       setSira: Number(r.set_sira),
       tarih: T(r.gecis_tarihi),
-      dc: plan ? dcOf.get(L(set)) || null : null,
+      dc: plan ? dcOf.get(L(set)) || null : null
     });
   }
   const out = [...m.values()];
-  for (const u of out)
+  for (const u of out) {
     u.gecisler.sort((a, b) => a.tarih.localeCompare(b.tarih) || a.setSira - b.setSira);
+  }
   return out.sort(
     (a, b) =>
-      L(a.namespace).localeCompare(L(b.namespace)) || L(a.uygulama).localeCompare(L(b.uygulama)),
+      L(a.namespace).localeCompare(L(b.namespace)) || L(a.uygulama).localeCompare(L(b.uygulama))
   );
 }
 
 /** Takvim + plan okur; takvim okunamazsa firlatir, plan okunamazsa planOkunamadi. */
 async function oku(db) {
   const [t, p] = await Promise.allSettled([db.query(TAKVIM_SQL), db.query(PLAN_SQL)]);
-  if (t.status === 'rejected') throw t.reason;
+  if (t.status === 'rejected') {
+    throw t.reason;
+  }
   const plan = p.status === 'fulfilled' ? p.value.rows || [] : null;
   return {
     uygulamalar: gecisIndeksi(t.value.rows || [], plan),
-    planOkunamadi: p.status === 'rejected' ? String(p.reason?.message || p.reason) : null,
+    planOkunamadi: p.status === 'rejected' ? String(p.reason?.message || p.reason) : null
   };
 }
 

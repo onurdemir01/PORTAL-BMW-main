@@ -118,7 +118,7 @@ Ayrıntı: `docs/DEPLOYMENT.md`.
 >   derleme dahil GERÇEKTEN çalıştığı en eski sürümler (`jsdom` bunu istiyor). Bekçi NV1, her hattın
 >   en eski sürümünün kilitteki her paketin şartını karşıladığını denetler. 22.22.2'de `npm ci`
 >   artık uyarı vermez.
-> - **Güvenlik** — `server/node-guvenlik.cjs` `YAMALI` (22.23.4 / 24.22.1 / 26.12.1). Altındaki
+> - **Güvenlik** — `server/node-guvenlik.cjs` `YAMALI` (22.23.5 / 24.22.3 / 26.13.1). Altındaki
 >   sürümde açılışta `[Guvenlik]` uyarısı yazılır ve **telafi korumaları** kurulur:
 >   - giden `fetch` Brotli istemez ve Brotli yanıtı reddeder (CVE-2026-111497);
 >   - NUL baytlı konak adı DNS'e gitmez (CVE-2026-105482 / -48930).
@@ -133,12 +133,12 @@ bırakılmıştı.
 
 > **ARTIK ACİL (2026-10-23):** Node.js 2026-10-21 güvenlik yayını 10 CVE kapattı; en ağırı
 > **CVE-2026-111497** (High, gömülü Brotli çözücüsünde sınır dışı yazma → uzaktan kod çalıştırma).
-> Yamalı sürümler yalnız **22.23.4 / 24.22.1 / 26.12.1**. **20.x 2026-04-30'da ömrünü doldurdu, yama
+> Yamalı sürümler yalnız **22.23.5 / 24.22.3 / 26.13.1**. **20.x 2026-04-30'da ömrünü doldurdu, yama
 > almadı** — 20.20.2 açık kalır. Portal'da çözücüye giden en kısa yol Express 5'in gövde
 > ayrıştırıcısıydı (`Content-Encoding: br` gövdeyi açıyor, oturum kontrolünden önce koşuyor); bu yol
 > `server/auth/brotli-govde-reddi.cjs` ile **kapatıldı** (415). Ama giden `fetch` yanıtları ve TLS /
 > DNS açıkları (CVE-2026-106069, -105483, -106072, -105482) yalnız Node yükseltmesiyle kapanır.
-> Hedef: **en az 22.23.4** (ya da 24.22.1 — geliştirme makinesi 24.x'te, test takımı orada yeşil).
+> Hedef: **en az 22.23.5** (ya da 24.22.3 — geliştirme makinesi 24.x'te, test takımı orada yeşil).
 > RHEL'de `dnf module reset -y nodejs && dnf module enable -y nodejs:22 && dnf install -y nodejs`;
 > Red Hat paketi düzeltmeyi kendi sürüm numarasıyla taşıyabilir — `dnf updateinfo list --security`
 > çıktısında ilgili RHSA'yı doğrulayın. dnf "Nothing to do" diyorsa (sunucu deposu geride):
@@ -161,8 +161,9 @@ PREFLIGHT_NODE_VERSION=20.20.2 npm run preflight
 | **Çalışma zamanı** | `tedious` (>=22)                                                                                                         | **Uygulamanın içinde koşar.** MSSQL sürücüsü; portal her DB çağrısında kullanıyor. Listedeki tek gerçek üretim riski budur. |
 | Geliştirme         | `vitest`, `jsdom`, `lint-staged`, `@testing-library/jest-dom`, `whatwg-url`, `@asamuzakjp/*`, `jsdom`'un iç `undici@8`'i | Yalnızca geliştirici/CI makinesinde koşar. `npm ci` uyarısı verir, prod'u etkilemez.                                        |
 
-> `undici@8.10.1` uyarısı yanıltıcıdır: o **jsdom'un iç kopyasıdır** (geliştirme).
-> Portalın kendi çalışma zamanı `undici`'si `7.29.1` ve Node 20 ile uyumludur.
+> Portalın kendi çalışma zamanı `undici`'si 2026-12-02'den beri 8.x hattındadır (Node >= 22.19; portalın tabanı 22.23).
+> undici 8 HTTPS'te HTTP/2'yi varsayılan açar; portal dışarı giden her dispatcher'ı HTTP/1.1 ile kurar
+> (`server/util/undici-h1.cjs`, `allowH2: false`), yani kurum vekili ve TLS davranışı 7.x ile aynıdır.
 
 ### Geçiş adımları
 

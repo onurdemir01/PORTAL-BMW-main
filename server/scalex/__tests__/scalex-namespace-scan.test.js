@@ -33,7 +33,7 @@ test("NS1 tarama ucu VAR ve AYNI playbook'u calistiriyor", () => {
   assert.match(
     SCALEX,
     /keyName: 'logx_ocp_namespace_discovery'/,
-    "ScaleX kendi ayri namespace playbook'unu calistiriyor — sozlesme ikiye ayrilir",
+    "ScaleX kendi ayri namespace playbook'unu calistiriyor — sozlesme ikiye ayrilir"
   );
 });
 
@@ -42,12 +42,12 @@ test('NS2 sonuc PAYLASILAN onbellege, PAYLASILAN fonksiyonla yazilir', () => {
   assert.match(
     SCALEX,
     /cacheNamespaceDiscovery\(/,
-    'ScaleX onbellege paylasilan fonksiyonla yazmiyor',
+    'ScaleX onbellege paylasilan fonksiyonla yazmiyor'
   );
   assert.doesNotMatch(
     SCALEX,
     esnek(/putNamespaces\(/),
-    'ScaleX onbellege DOGRUDAN yaziyor — LogX ile ayrisir, ayni tabloya iki sekil girer',
+    'ScaleX onbellege DOGRUDAN yaziyor — LogX ile ayrisir, ayni tabloya iki sekil girer'
   );
   // Ve paylasilan fonksiyon gercekten onbellege yaziyor olmali.
   const fn = OCP.slice(OCP.indexOf('async function cacheNamespaceDiscovery'));
@@ -60,12 +60,12 @@ test('NS3 yalnizca BASARILI cluster taramasi onbellege yazilir', () => {
   // bir sonraki okumada liste "bos ama taranmis" gorunur.
   const fn = OCP.slice(
     OCP.indexOf('async function cacheNamespaceDiscovery'),
-    OCP.indexOf('async function finalizeNamespaceDiscovery'),
+    OCP.indexOf('async function finalizeNamespaceDiscovery')
   );
   assert.match(
     fn,
     /c\.status !== 'ok'/,
-    'basarisiz cluster da onbellege yaziliyor — "taranmis ama bos" yalani uretir',
+    'basarisiz cluster da onbellege yaziliyor — "taranmis ama bos" yalani uretir'
   );
 });
 
@@ -74,7 +74,7 @@ test('NS4 LogX de AYNI paylasilan fonksiyonu kullaniyor (kopya kalmadi)', () => 
   assert.match(
     fin.slice(0, 1200),
     /cacheNamespaceDiscovery\(/,
-    'LogX hala kendi kopyasiyla yaziyor — iki yol zamanla ayrisir',
+    'LogX hala kendi kopyasiyla yaziyor — iki yol zamanla ayrisir'
   );
 });
 
@@ -85,12 +85,12 @@ test('NS5 tarama ucunda cluster duzeyinde YETKI kapisi var', () => {
   assert.match(
     body,
     /assertClustersExist\(/,
-    'tarama ucu cluster varligini/yetkisini dogrulamiyor',
+    'tarama ucu cluster varligini/yetkisini dogrulamiyor'
   );
   assert.match(
     body,
     /auditPortal\(req, 'scalex_namespace_discovery'/,
-    'tarama denetime yazilmiyor',
+    'tarama denetime yazilmiyor'
   );
 });
 
@@ -107,14 +107,14 @@ test('NS7 onyuz taranamayan cluster\'i "namespace yok" diye SUNMAZ', () => {
   const ui = codeOnly(
     fs.readFileSync(
       path.join(__dirname, '..', '..', '..', 'src/components/scalex/steps/NamespaceStep.tsx'),
-      'utf8',
-    ),
+      'utf8'
+    )
   );
   assert.match(ui, /discoverNamespaces\(/, 'ekranda tarama dugmesi yok');
   assert.match(
     ui,
     /Hiçbir cluster taranamadı/,
-    'tum cluster\'lar dusunce ekran bunu soylemiyor — kullanici "namespace yok" saniyor',
+    'tum cluster\'lar dusunce ekran bunu soylemiyor — kullanici "namespace yok" saniyor'
   );
   // Basarili tarama sonrasi liste YENIDEN OKUNMALI; yoksa kullanici taradigi
   // namespace'i yine goremez ve tekrar tarar.

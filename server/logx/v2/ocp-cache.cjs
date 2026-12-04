@@ -39,13 +39,17 @@ const APP_NAME_MAX = 150;
 // k8s `creationTimestamp` (ISO8601) → Date. Bicimi bozuk gelirse null: gecersiz bir tarihi
 // DATETIME2'ye gondermek o namespace'in tum yazimini dusururdu.
 function toDateOrNull(value) {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
   const d = new Date(String(value));
   return Number.isFinite(d.getTime()) ? d : null;
 }
 
 function isStale(expiresAt) {
-  if (!expiresAt) return true;
+  if (!expiresAt) {
+    return true;
+  }
   return new Date(expiresAt).getTime() < Date.now();
 }
 
@@ -59,19 +63,19 @@ async function upsertNamespace({ env, tenant, clusterName, namespace, source, tt
     String(clusterName),
     String(namespace),
     String(source || 'discovery'),
-    Number(ttl),
+    Number(ttl)
   ];
   const upd = await db.query(
     `UPDATE ocp_namespace_cache
        SET source=$5, fetched_at=GETUTCDATE(), expires_at=DATEADD(HOUR, $6, GETUTCDATE()), is_deleted=0
      WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4`,
-    params,
+    params
   );
   if (!upd.rowCount) {
     await db.query(
       `INSERT INTO ocp_namespace_cache (env, tenant, cluster_name, namespace, source, expires_at)
        VALUES ($1,$2,$3,$4,$5, DATEADD(HOUR, $6, GETUTCDATE()))`,
-      params,
+      params
     );
   }
 }
@@ -96,7 +100,7 @@ async function putNamespaces({ env, tenant, clusterName, namespaces, source = 'd
   await db.query(
     `UPDATE ocp_namespace_cache SET is_deleted=1
      WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND is_deleted=0 AND fetched_at < $4`,
-    [String(env), String(tenant), String(clusterName), runStart],
+    [String(env), String(tenant), String(clusterName), runStart]
   );
   return { written: list.length };
 }
@@ -106,22 +110,22 @@ async function getNamespaces({ env, tenant, clusterName }) {
     `SELECT namespace, source, fetched_at, expires_at FROM ocp_namespace_cache
      WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND is_deleted=0
      ORDER BY namespace`,
-    [String(env), String(tenant), String(clusterName)],
+    [String(env), String(tenant), String(clusterName)]
   );
   const newest = rows.reduce(
     (acc, r) => (!acc || new Date(r.fetched_at) > new Date(acc) ? r.fetched_at : acc),
-    null,
+    null
   );
   const oldestExpiry = rows.reduce(
     (acc, r) => (!acc || new Date(r.expires_at) < new Date(acc) ? r.expires_at : acc),
-    null,
+    null
   );
   return {
     items: rows.map((r) => r.namespace),
     cached: rows.length > 0,
     fetchedAt: newest,
     stale: rows.length > 0 ? isStale(oldestExpiry) : true,
-    source: rows[0]?.source || null,
+    source: rows[0]?.source || null
   };
 }
 
@@ -136,7 +140,9 @@ async function putApps({ env, tenant, entries, source = 'discovery' }) {
   for (const e of entries || []) {
     // Basarisiz namespace taramasi onbellege YAZILMAZ — aksi halde "hic uygulama yok"
     // gibi gorunur ve kullanici yanilir.
-    if (e?.status !== 'ok' || !e.clusterName || !e.namespace) continue;
+    if (e?.status !== 'ok' || !e.clusterName || !e.namespace) {
+      continue;
+    }
 
     for (const o of e.objects || []) {
       const name = String(o.name || '');
@@ -157,14 +163,14 @@ async function putApps({ env, tenant, entries, source = 'discovery' }) {
         o.labelApp || null,
         toDateOrNull(o.created),
         String(source),
-        Number(ttl),
+        Number(ttl)
       ];
       const upd = await db.query(
         `UPDATE ocp_app_cache
            SET replicas=$7, image=$8, label_app=$9, created_at_k8s=$10, source=$11,
                fetched_at=GETUTCDATE(), expires_at=DATEADD(HOUR, $12, GETUTCDATE()), is_deleted=0
          WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4 AND kind=$5 AND app_name=$6`,
-        params,
+        params
       );
       if (!upd.rowCount) {
         await db.query(
@@ -172,7 +178,7 @@ async function putApps({ env, tenant, entries, source = 'discovery' }) {
              (env, tenant, cluster_name, namespace, kind, app_name, replicas, image, label_app,
               created_at_k8s, source, expires_at)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, DATEADD(HOUR, $12, GETUTCDATE()))`,
-          params,
+          params
         );
       }
       written++;
@@ -186,11 +192,12 @@ async function putApps({ env, tenant, entries, source = 'discovery' }) {
       `UPDATE ocp_app_cache SET is_deleted=1
        WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4
          AND is_deleted=0 AND fetched_at < $5`,
-      [String(env), String(tenant), String(e.clusterName), String(e.namespace), runStart],
+      [String(env), String(tenant), String(e.clusterName), String(e.namespace), runStart]
     );
   }
-  if (skipped)
+  if (skipped) {
     console.warn(`[OcpCache] ${skipped} obje atlandi (ad ${APP_NAME_MAX} karakterden uzun).`);
+  }
   return { written, skipped };
 }
 
@@ -200,15 +207,15 @@ async function getApps({ env, tenant, clusterName, namespace }) {
      FROM ocp_app_cache
      WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4 AND is_deleted=0
      ORDER BY app_name, kind`,
-    [String(env), String(tenant), String(clusterName), String(namespace)],
+    [String(env), String(tenant), String(clusterName), String(namespace)]
   );
   const newest = rows.reduce(
     (acc, r) => (!acc || new Date(r.fetched_at) > new Date(acc) ? r.fetched_at : acc),
-    null,
+    null
   );
   const oldestExpiry = rows.reduce(
     (acc, r) => (!acc || new Date(r.expires_at) < new Date(acc) ? r.expires_at : acc),
-    null,
+    null
   );
   // TARAMANIN KENDISI ayri tutulur: bos bir namespace hicbir satir uretmez, dolayisiyla
   // `rows.length` "hic taranmadi" ile "tarandi, bos cikti"yi AYIRT EDEMEZ. Bu ayrim
@@ -220,7 +227,7 @@ async function getApps({ env, tenant, clusterName, namespace }) {
       name: r.app_name,
       replicas: r.replicas,
       image: r.image,
-      labelApp: r.label_app,
+      labelApp: r.label_app
     })),
     cached: rows.length > 0,
     fetchedAt: newest,
@@ -233,7 +240,7 @@ async function getApps({ env, tenant, clusterName, namespace }) {
     // TARAMA KAYDI OKUNAMADI. Sihirbaz bu durumda OTOMATIK tarama YAPMAMALI: kayit
     // okunamadigi icin tarama sonrasi da ayni belirsizlik surer ve her giris yeni bir
     // AWX job'i acar (sonsuz dongu). Elle tarama yolu acik kalir.
-    scanUnknown: Boolean(scan?.unknown),
+    scanUnknown: Boolean(scan?.unknown)
   };
 }
 
@@ -243,9 +250,11 @@ async function getAppScan({ env, tenant, clusterName, namespace }) {
     const { rows } = await db.query(
       `SELECT app_count, scanned_at FROM ocp_app_scan_log
         WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4`,
-      [String(env), String(tenant), String(clusterName), String(namespace)],
+      [String(env), String(tenant), String(clusterName), String(namespace)]
     );
-    if (!rows.length) return null;
+    if (!rows.length) {
+      return null;
+    }
     return { appCount: Number(rows[0].app_count || 0), scannedAt: rows[0].scanned_at };
   } catch (e) {
     // "SATIR YOK" ile "OKUYAMADIM" AYNI SEY DEGIL.
@@ -267,24 +276,26 @@ async function putAppScan({ env, tenant, entries }) {
   let written = 0;
   for (const e of entries || []) {
     // Basarisiz tarama kaydedilmez: "bos" demek yaniltici olurdu.
-    if (e?.status !== 'ok' || !e.clusterName || !e.namespace) continue;
+    if (e?.status !== 'ok' || !e.clusterName || !e.namespace) {
+      continue;
+    }
     const params = [
       String(env),
       String(tenant),
       String(e.clusterName),
       String(e.namespace),
-      Number((e.objects || []).length),
+      Number((e.objects || []).length)
     ];
     const upd = await db.query(
       `UPDATE ocp_app_scan_log SET app_count=$5, scanned_at=GETUTCDATE()
         WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4`,
-      params,
+      params
     );
     if (!upd.rowCount) {
       await db.query(
         `INSERT INTO ocp_app_scan_log (env, tenant, cluster_name, namespace, app_count)
          VALUES ($1, $2, $3, $4, $5)`,
-        params,
+        params
       );
     }
     written++;
@@ -299,5 +310,5 @@ module.exports = {
   putApps,
   getAppScan,
   putAppScan,
-  isStale,
+  isStale
 };

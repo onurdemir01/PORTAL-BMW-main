@@ -77,7 +77,7 @@ const bosSonuc = (o) => ({
   kumeKesildi: false,
   kumeler: [],
   satirlar: [],
-  ...o,
+  ...o
 });
 
 /**
@@ -90,11 +90,17 @@ const bosSonuc = (o) => ({
  */
 async function oku(g) {
   const clusters = [...new Set((g?.clusters || []).map(T).filter(Boolean))];
-  if (!clusters.length) throw new Error("route'suz SPA: ARK cluster listesi yok (kurum ayarı)");
+  if (!clusters.length) {
+    throw new Error("route'suz SPA: ARK cluster listesi yok (kurum ayarı)");
+  }
   const { query, sql } = g;
   const y = (await query(yoklamaSql())).recordset?.[0] || {};
-  if (y.nr == null) return bosSonuc({ tabloYok: true });
-  if (y.rs == null || y.rk == null) return bosSonuc({ kolonYok: true });
+  if (y.nr == null) {
+    return bosSonuc({ tabloYok: true });
+  }
+  if (y.rs == null || y.rk == null) {
+    return bosSonuc({ kolonYok: true });
+  }
   const yer = clusters.map((_, i) => `@k${i}`).join(', ');
   const kp = clusters.map((c, i) => ({ name: `k${i}`, type: sql.NVarChar(64), value: c }));
   const [kumeR, satirR] = await Promise.all([query(kumeSql(yer), kp), query(satirSql(yer), kp)]);
@@ -107,9 +113,9 @@ async function oku(g) {
       cluster: T(r.cluster),
       scanDate: r.scan_date ? String(r.scan_date).slice(0, 10) : null,
       sayi: r.routesuz == null ? null : Number(r.routesuz),
-      kapsam: r.routesuz_kapsam == null ? null : L(r.routesuz_kapsam),
+      kapsam: r.routesuz_kapsam == null ? null : L(r.routesuz_kapsam)
     })),
-    satirlar: satirHam.slice(0, ROUTESUZ_OKUMA_TAVAN),
+    satirlar: satirHam.slice(0, ROUTESUZ_OKUMA_TAVAN)
   });
 }
 
@@ -135,16 +141,21 @@ const olculduMu = (k) => !!k && Number.isFinite(k.sayi) && KAPSAMLAR.has(k.kapsa
  */
 function kesfet(okuma, b = {}) {
   const bos = { kesildi: false, kumeKesildi: false, kumeler: [], apps: [] };
-  if (!okuma || okuma.okunamadi)
+  if (!okuma || okuma.okunamadi) {
     return {
       ...bos,
       durum: 'okunamadi',
-      sebep: okuma?.okunamadi || "route'suz SPA okuması yapılmadı",
+      sebep: okuma?.okunamadi || "route'suz SPA okuması yapılmadı"
     };
-  if (okuma.tabloYok) return { ...bos, durum: 'tablo-yok', sebep: null };
-  if (okuma.kolonYok) return { ...bos, durum: 'kolon-yok', sebep: null };
+  }
+  if (okuma.tabloYok) {
+    return { ...bos, durum: 'tablo-yok', sebep: null };
+  }
+  if (okuma.kolonYok) {
+    return { ...bos, durum: 'kolon-yok', sebep: null };
+  }
   const kumeHarita = new Map();
-  for (const k of okuma.kumeler || [])
+  for (const k of okuma.kumeler || []) {
     kumeHarita.set(L(k.cluster), {
       cluster: T(k.cluster),
       scanDate: k.scanDate || null,
@@ -152,17 +163,24 @@ function kesfet(okuma, b = {}) {
       kapsam: KAPSAMLAR.has(k.kapsam) ? k.kapsam : null,
       donen: 0,
       capaFarki: 0,
-      kesildi: false,
+      kesildi: false
     });
+  }
   const eslesmeyen = b.eslesmeyenNs instanceof Set ? b.eslesmeyenNs : new Set();
   const olcum = b.olcum instanceof Map ? b.olcum : new Map();
   const gruplar = new Map();
   const taranan = b.taranan instanceof Set ? b.taranan : null;
   for (const r of okuma.satirlar || []) {
-    if (taranan && !taranan.has(L(r.cluster))) continue;
+    if (taranan && !taranan.has(L(r.cluster))) {
+      continue;
+    }
     const kume = kumeHarita.get(L(r.cluster));
-    if (!kume) continue;
-    if (!olculduMu(kume)) continue;
+    if (!kume) {
+      continue;
+    }
+    if (!olculduMu(kume)) {
+      continue;
+    }
     // Capa ve satir sorgusu ayri: arada yeni kosu yazildiysa satirin gunu capadan farklidir -> sayilmaz,
     // cluster eksik isaretlenir (sessizce atilip 'tam olculdu' denmez).
     if (String(r.scan_date || '').slice(0, 10) !== kume.scanDate) {
@@ -172,7 +190,9 @@ function kesfet(okuma, b = {}) {
     kume.donen += 1;
     const ns = T(r.namespace);
     const wl = T(r.workload);
-    if (!wl || !ns || platformNamespace(ns)) continue;
+    if (!wl || !ns || platformNamespace(ns)) {
+      continue;
+    }
     const k = `${L(ns)}|${L(wl)}`;
     let a = gruplar.get(k);
     if (!a) {
@@ -180,13 +200,20 @@ function kesfet(okuma, b = {}) {
       gruplar.set(k, a);
     }
     a.clusters.add(kume.cluster);
-    if (T(r.workload_kind)) a.kinds.add(T(r.workload_kind));
-    if (T(r.signal)) a.signals.add(T(r.signal));
+    if (T(r.workload_kind)) {
+      a.kinds.add(T(r.workload_kind));
+    }
+    if (T(r.signal)) {
+      a.signals.add(T(r.signal));
+    }
   }
   // Okunan satiri Run sayisindan az (satir tavani; yukleyicinin dusurdugu satir) ya da gunu capadan farkli
   // satiri olan cluster'in listesi eksiktir: 'kesildi' (kart 'en az N'; 'tam olculdu' DEGIL).
-  for (const k of kumeHarita.values())
-    if (olculduMu(k) && (k.capaFarki > 0 || k.donen < k.sayi)) k.kesildi = true;
+  for (const k of kumeHarita.values()) {
+    if (olculduMu(k) && (k.capaFarki > 0 || k.donen < k.sayi)) {
+      k.kesildi = true;
+    }
+  }
   const apps = [...gruplar.values()].map((a) => {
     const clusters = [...a.clusters].sort(varsayilanSira);
     const kapsamlar = clusters.map((c) => kumeHarita.get(L(c)).kapsam);
@@ -217,14 +244,14 @@ function kesfet(okuma, b = {}) {
         kinds: [...a.kinds].sort(varsayilanSira),
         kapsam,
         dogrulanmali,
-        kesildi: clusters.some((c) => kumeHarita.get(L(c)).kesildi),
-      },
+        kesildi: clusters.some((c) => kumeHarita.get(L(c)).kesildi)
+      }
     };
   });
   apps.sort(
     (x, y) =>
       varsayilanSira(L(x.namespace), L(y.namespace)) ||
-      varsayilanSira(L(x.application), L(y.application)),
+      varsayilanSira(L(x.application), L(y.application))
   );
   return {
     durum: 'var',
@@ -232,7 +259,7 @@ function kesfet(okuma, b = {}) {
     kesildi: !!okuma.kesildi,
     kumeKesildi: !!okuma.kumeKesildi,
     kumeler: [...kumeHarita.values()].sort((x, y) => varsayilanSira(L(x.cluster), L(y.cluster))),
-    apps,
+    apps
   };
 }
 
@@ -240,5 +267,5 @@ module.exports = {
   ROUTESUZ_OKUMA_TAVAN,
   KUME_TAVANI,
   oku,
-  kesfet,
+  kesfet
 };

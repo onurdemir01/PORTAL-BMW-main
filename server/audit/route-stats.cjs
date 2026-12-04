@@ -18,7 +18,9 @@ const L = (s) =>
 /** Route adresinden uygulama adi: "<app>-<ns>.apps..." -> app (ns biliniyor). */
 function appFromAddress(addr, nsLower) {
   const label = L(addr).split('.')[0];
-  if (!label || !nsLower) return null;
+  if (!label || !nsLower) {
+    return null;
+  }
   const suf = '-' + nsLower;
   return label.endsWith(suf) && label.length > suf.length ? label.slice(0, -suf.length) : null;
 }

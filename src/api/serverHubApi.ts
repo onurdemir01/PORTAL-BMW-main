@@ -1324,13 +1324,13 @@ export interface EtTopluIptalYanit {
 const put = (body: unknown) => ({
   method: 'PUT',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 const json = (body: unknown) => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 // ── RETIREMENT ANALIZI (2026-11-07): iliski grafigi, karar motoru, kalici notlar ──────────────────
@@ -1581,7 +1581,7 @@ export const serverHubApi = {
     fetch(`${BASE}/findings${fresh ? '?fresh=1' : ''}`).then(safeJson),
   host: (
     host: string,
-    fresh = false,
+    fresh = false
   ): Promise<{ ok: boolean; host: ShHostDetail; message?: string }> =>
     fetch(`${BASE}/host/${encodeURIComponent(host)}${fresh ? '?fresh=1' : ''}`).then(safeJson),
   scan: (hosts: string[]): Promise<ShLaunch> =>
@@ -1600,8 +1600,8 @@ export const serverHubApi = {
         code: p.code,
         fixKey: JSON.stringify(p.fix),
         confirmed: p.confirmed,
-        reload: !!p.reload,
-      }),
+        reload: !!p.reload
+      })
     ).then(safeJson),
   // SATIR BAZINDA JVM auto-start (2026-10-01). Toplu uc kaldirildi; bu uc TEK (host, jvm)
   // alir ve sunucuda hedef son taramadan DOGRULANIR.
@@ -1635,8 +1635,8 @@ export const serverHubApi = {
         jvms: p.jvms,
         ...(p.asama === 'plan'
           ? { plan: true }
-          : { confirmed: true, prodOnay: p.prodOnay === true }),
-      }),
+          : { confirmed: true, prodOnay: p.prodOnay === true })
+      })
     ).then(safeJson),
   // ACILIS HAZIRLIGI (2026-10-01): "bu sunucular sorunsuz acilir mi" - SALT OKUNUR,
   // hicbir is baslatmaz. Mevcut taramanin bulgularini yeniden baslatma sorusuna gore
@@ -1654,13 +1654,13 @@ export const serverHubApi = {
     message?: string;
   }> => fetch(`${BASE}/toplu-autostart`).then(safeJson),
   topluAutoStartDurum: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; is?: ShTopluIs; ogeler?: ShTopluOge[]; message?: string }> =>
     fetch(`${BASE}/toplu-autostart/${id}`).then(safeJson),
   // prodOnay (2026-11-15): host XML seçiminde Production / ortamı bilinmeyen sunucu varsa sunucu ister (yoksa 400).
   topluAutoStartOlustur: (
     secim: ShTopluSecim[],
-    secenek?: { prodOnay?: boolean },
+    secenek?: { prodOnay?: boolean }
   ): Promise<{
     ok: boolean;
     id?: number;
@@ -1671,18 +1671,18 @@ export const serverHubApi = {
   }> =>
     fetch(
       `${BASE}/toplu-autostart`,
-      json({ secim, ...(secenek?.prodOnay ? { prodOnay: true } : {}) }),
+      json({ secim, ...(secenek?.prodOnay ? { prodOnay: true } : {}) })
     ).then(safeJson),
   topluAutoStartOnayla: (
     id: number,
-    secenek?: { prodOnay?: boolean },
+    secenek?: { prodOnay?: boolean }
   ): Promise<{ ok: boolean; id?: number; adet?: number; message?: string; code?: string }> =>
     fetch(
       `${BASE}/toplu-autostart/${id}/onayla`,
-      json({ confirmed: true, ...(secenek?.prodOnay ? { prodOnay: true } : {}) }),
+      json({ confirmed: true, ...(secenek?.prodOnay ? { prodOnay: true } : {}) })
     ).then(safeJson),
   topluAutoStartIptal: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; id?: number; durum?: string; message?: string }> =>
     fetch(`${BASE}/toplu-autostart/${id}/iptal`, json({})).then(safeJson),
   // TOPLU RESTART (2026-11-14): fark bulunan calisan JVM'ler; olustur -> salt okunur onizleme taramasi -> onay ->
@@ -1696,11 +1696,11 @@ export const serverHubApi = {
     message?: string;
   }> => fetch(`${BASE}/toplu-restart`).then(safeJson),
   topluRestartDurum: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; is?: ShRestartIs; ogeler?: ShRestartOge[]; message?: string }> =>
     fetch(`${BASE}/toplu-restart/${id}`).then(safeJson),
   topluRestartOlustur: (
-    secim: { host: string; gen: number; jvm: string }[],
+    secim: { host: string; gen: number; jvm: string }[]
   ): Promise<{
     ok: boolean;
     id?: number;
@@ -1710,11 +1710,11 @@ export const serverHubApi = {
     code?: string;
   }> => fetch(`${BASE}/toplu-restart`, json({ secim })).then(safeJson),
   topluRestartOnayla: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; id?: number; adet?: number; message?: string; code?: string }> =>
     fetch(`${BASE}/toplu-restart/${id}/onayla`, json({ confirmed: true })).then(safeJson),
   topluRestartIptal: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; id?: number; durum?: string; message?: string }> =>
     fetch(`${BASE}/toplu-restart/${id}/iptal`, json({})).then(safeJson),
   // EAR TEMIZLIGI (2026-11-16, Admin): aday listesi + son 50 kayit; on kontrol; teyitli yedekle-sil; plan iptali.
@@ -1723,13 +1723,13 @@ export const serverHubApi = {
     fetch(`${BASE}/ear-temizlik/${id}`).then(safeJson),
   earTemizlikOnKontrol: (p: { host: string; kok: string; ad: string }): Promise<EtKayitYanit> =>
     fetch(`${BASE}/ear-temizlik/on-kontrol`, json({ host: p.host, kok: p.kok, ad: p.ad })).then(
-      safeJson,
+      safeJson
     ),
   /** onayMetni EAR adiyla birebir, planJobId ekranda gorulen ciktinin isi olmali (sunucu ikisini de denetler). */
   earTemizlikSil: (
     id: number,
     /** ocoNo: Production / ortamı bilinmeyen sunucuda zorunlu (açık OCO penceresi; sunucu denetler). */
-    p: { onayMetni: string; planJobId: number; ocoNo?: string },
+    p: { onayMetni: string; planJobId: number; ocoNo?: string }
   ): Promise<EtKayitYanit> =>
     fetch(
       `${BASE}/ear-temizlik/${id}/sil`,
@@ -1737,19 +1737,19 @@ export const serverHubApi = {
         confirmed: true,
         onayMetni: p.onayMetni,
         planJobId: p.planJobId,
-        ...(p.ocoNo ? { ocoNo: p.ocoNo } : {}),
-      }),
+        ...(p.ocoNo ? { ocoNo: p.ocoNo } : {})
+      })
     ).then(safeJson),
   earTemizlikIptal: (id: number): Promise<EtKayitYanit> =>
     fetch(`${BASE}/ear-temizlik/${id}/iptal`, json({})).then(safeJson),
   // TOPLU (2026-11-16): secili adaylara ayri ayri on kontrol (kismi basari); teyit edilen planlar tek
   // onayla kuyruga (onayMetni tam "<n> EAR SIL"; sunucu hepsi-ya-hic dogrular); siradakileri iptal.
   earTemizlikTopluOnKontrol: (
-    adaylar: { host: string; kok: string; ad: string }[],
+    adaylar: { host: string; kok: string; ad: string }[]
   ): Promise<EtTopluOnKontrolYanit> =>
     fetch(
       `${BASE}/ear-temizlik/toplu/on-kontrol`,
-      json({ adaylar: adaylar.map((a) => ({ host: a.host, kok: a.kok, ad: a.ad })) }),
+      json({ adaylar: adaylar.map((a) => ({ host: a.host, kok: a.kok, ad: a.ad })) })
     ).then(safeJson),
   earTemizlikTopluSil: (p: {
     onayMetni: string;
@@ -1763,12 +1763,12 @@ export const serverHubApi = {
         confirmed: true,
         onayMetni: p.onayMetni,
         ...(p.ocoNo ? { ocoNo: p.ocoNo } : {}),
-        kayitlar: p.kayitlar.map((k) => ({ id: k.id, planJobId: k.planJobId })),
-      }),
+        kayitlar: p.kayitlar.map((k) => ({ id: k.id, planJobId: k.planJobId }))
+      })
     ).then(safeJson),
   earTemizlikTopluIptal: (topluId: string): Promise<EtTopluIptalYanit> =>
     fetch(`${BASE}/ear-temizlik/toplu/${encodeURIComponent(topluId)}/iptal`, json({})).then(
-      safeJson,
+      safeJson
     ),
   jobStatus: (awxServerId: number, jobId: number): Promise<ShJobStatus> =>
     fetch(`${BASE}/job-status/${awxServerId}/${jobId}`).then(safeJson),
@@ -1783,11 +1783,11 @@ export const serverHubApi = {
   }> => fetch(`${BASE}/limitler`).then(safeJson),
   seviyeDegistir: (kod: string, seviye: ShSeverity, aciklama: string): Promise<ShAyarYazim> =>
     fetch(`${BASE}/kurallar/seviye/${encodeURIComponent(kod)}`, put({ seviye, aciklama })).then(
-      safeJson,
+      safeJson
     ),
   limitDegistir: (ad: ShLimitAd, deger: number, aciklama: string): Promise<ShAyarYazim> =>
     fetch(`${BASE}/kurallar/limit/${encodeURIComponent(ad)}`, put({ deger, aciklama })).then(
-      safeJson,
+      safeJson
     ),
   // RETIREMENT ETIKETLERI (2026-11-06)
   // ORTAK GORUNUMLER (2026-11-07): tablolarin Admin'in kaydettigi suzgec / siralama / kolonlari
@@ -1796,25 +1796,25 @@ export const serverHubApi = {
   gorunumKaydet: (
     ekran: string,
     ad: string,
-    gorunum: { f: unknown[]; s?: string; kolonlar?: string[] },
+    gorunum: { f: unknown[]; s?: string; kolonlar?: string[] }
   ): Promise<ShOrtakGorunumYanit> =>
     fetch(`${BASE}/gorunumler`, put({ ekran, ad, gorunum })).then(safeJson),
   gorunumSil: (ekran: string, ad: string): Promise<ShOrtakGorunumYanit> =>
     fetch(`${BASE}/gorunumler?ekran=${encodeURIComponent(ekran)}&ad=${encodeURIComponent(ad)}`, {
-      method: 'DELETE',
+      method: 'DELETE'
     }).then(safeJson),
   // RETIREMENT ANALIZI (2026-11-07). Okuma uclari okJson: hata "okunamadi" olarak yakalanir (bos sanilmaz).
   iliskiKararlar: (fresh = false): Promise<ShKararlarSonuc> =>
     fetch(`${BASE}/iliski/kararlar${fresh ? '?fresh=1' : ''}`).then((r) =>
-      okJson<ShKararlarSonuc>(r),
+      okJson<ShKararlarSonuc>(r)
     ),
   iliskiKarar: (anahtar: string): Promise<ShKararAyrinti> =>
     fetch(`${BASE}/iliski/karar?anahtar=${encodeURIComponent(anahtar)}`).then((r) =>
-      okJson<ShKararAyrinti>(r),
+      okJson<ShKararAyrinti>(r)
     ),
   iliskiKarsilastirma: (fresh = false): Promise<ShKarsilastirma> =>
     fetch(`${BASE}/iliski/karsilastirma${fresh ? '?fresh=1' : ''}`).then((r) =>
-      okJson<ShKarsilastirma>(r),
+      okJson<ShKarsilastirma>(r)
     ),
   /** Faz 2b: grup elle kontrolu (DOGRULANDI yalniz RETIRE_ADAYI grupta, guncel imzayla). */
   iliskiGrupKontrol: (b: {
@@ -1828,7 +1828,7 @@ export const serverHubApi = {
     fetch(`${BASE}/iliski/ara?q=${encodeURIComponent(q)}`).then((r) => okJson(r)),
   iliskiVarlik: (anahtar: string): Promise<ShVarlik> =>
     fetch(`${BASE}/iliski/varlik?anahtar=${encodeURIComponent(anahtar)}`).then((r) =>
-      okJson<ShVarlik>(r),
+      okJson<ShVarlik>(r)
     ),
   notEkle: (g: ShNotGovde): Promise<{ ok: boolean; id: number; yetim: boolean | null }> =>
     fetch(`${BASE}/notlar`, json(g)).then((r) => okJson(r)),
@@ -1846,12 +1846,12 @@ export const serverHubApi = {
   notKaliciSil: (id: number): Promise<{ ok: boolean }> =>
     fetch(`${BASE}/notlar/${id}?kalici=1&onay=1`, { method: 'DELETE' }).then((r) => okJson(r)),
   sinifKaydet: (
-    s: ShSinifGovde,
+    s: ShSinifGovde
   ): Promise<{ ok: boolean; okunamadi: boolean; siniflar: ShSinif[] }> =>
     fetch(`${BASE}/siniflar`, put(s)).then((r) => okJson(r)),
   sinifSil: (ad: string): Promise<{ ok: boolean; okunamadi: boolean; siniflar: ShSinif[] }> =>
     fetch(`${BASE}/siniflar/${encodeURIComponent(ad)}`, { method: 'DELETE' }).then((r) =>
-      okJson(r),
+      okJson(r)
     ),
   // KOPYA DURUMU (2026-11-14)
   kopyaDurumu: (fresh = false): Promise<ShKopyaDurumuSonuc> =>
@@ -1865,7 +1865,7 @@ export const serverHubApi = {
     message?: string;
   }> => fetch(`${BASE}/kopya-kapat`).then(safeJson),
   kopyaKapatDurum: (
-    id: number,
+    id: number
   ): Promise<{
     ok: boolean;
     is?: ShTopluIs;
@@ -1875,7 +1875,7 @@ export const serverHubApi = {
   }> => fetch(`${BASE}/kopya-kapat/${id}`).then(safeJson),
   kopyaKapatOlustur: (
     anahtar: string,
-    secenek?: { prodOnay?: boolean; onayAdi?: string },
+    secenek?: { prodOnay?: boolean; onayAdi?: string }
   ): Promise<{
     ok: boolean;
     id?: number;
@@ -1889,44 +1889,48 @@ export const serverHubApi = {
       `${BASE}/kopya-kapat`,
       json({
         anahtar,
-        ...(secenek?.prodOnay ? { prodOnay: true, onayAdi: secenek.onayAdi ?? '' } : {}),
-      }),
+        ...(secenek?.prodOnay ? { prodOnay: true, onayAdi: secenek.onayAdi ?? '' } : {})
+      })
     ).then(safeJson),
   kopyaKapatOnayla: (
     id: number,
-    secenek?: { prodOnay?: boolean; onayAdi?: string },
+    secenek?: { prodOnay?: boolean; onayAdi?: string }
   ): Promise<{ ok: boolean; id?: number; adet?: number; message?: string; code?: string }> =>
     fetch(
       `${BASE}/kopya-kapat/${id}/onayla`,
       json({
         confirmed: true,
-        ...(secenek?.prodOnay ? { prodOnay: true, onayAdi: secenek.onayAdi ?? '' } : {}),
-      }),
+        ...(secenek?.prodOnay ? { prodOnay: true, onayAdi: secenek.onayAdi ?? '' } : {})
+      })
     ).then(safeJson),
   kopyaKapatIptal: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; id?: number; durum?: string; message?: string }> =>
     fetch(`${BASE}/kopya-kapat/${id}/iptal`, json({})).then(safeJson),
   // UYGULAMA 360 (2026-11-07)
   uygulamalar360: (fresh = false): Promise<Sh360Sonuc> =>
     fetch(`${BASE}/uygulamalar-360${fresh ? '?fresh=1' : ''}`).then(safeJson),
   uygulama360: (
-    ad: string,
+    ad: string
   ): Promise<{ ok: boolean; uygulama?: Sh360Ayrinti; message?: string; _httpStatus?: number }> =>
     fetch(`${BASE}/uygulama-360/${encodeURIComponent(ad)}`).then(safeJson),
   /** host verilirse yalnız o sunucuyu taşıyan etiketler iner (Ayrıntı penceresi; tüm filo MB'larca). */
   retireEtiketleri: (fresh = false, host?: string): Promise<ShRetireSonuc> => {
     const q = new URLSearchParams();
-    if (fresh) q.set('fresh', '1');
-    if (host) q.set('host', host);
+    if (fresh) {
+      q.set('fresh', '1');
+    }
+    if (host) {
+      q.set('host', host);
+    }
     const qs = q.toString();
     return fetch(`${BASE}/retire-etiketleri${qs ? `?${qs}` : ''}`).then(safeJson);
   },
   retireEtiketAyrinti: (
-    anahtar: string,
+    anahtar: string
   ): Promise<{ ok: boolean; etiket?: ShRetireEtiket; message?: string; _httpStatus?: number }> =>
     fetch(`${BASE}/retire-etiketleri/ayrinti?anahtar=${encodeURIComponent(anahtar)}`).then(
-      safeJson,
+      safeJson
     ),
   retireKontrol: (p: {
     anahtar: string;
@@ -1936,8 +1940,8 @@ export const serverHubApi = {
   }): Promise<ShKontrolYanit> => fetch(`${BASE}/retire-kontrol`, put(p)).then(safeJson),
   etiketSeviyesi: (kural: string, seviye: ShEtiketSeviye, aciklama: string): Promise<ShAyarYazim> =>
     fetch(`${BASE}/kurallar/etiket/${encodeURIComponent(kural)}`, put({ seviye, aciklama })).then(
-      safeJson,
+      safeJson
     ),
   kokYoksay: (liste: string[], aciklama: string): Promise<ShAyarYazim> =>
-    fetch(`${BASE}/kurallar/kok-yoksay`, put({ liste, aciklama })).then(safeJson),
+    fetch(`${BASE}/kurallar/kok-yoksay`, put({ liste, aciklama })).then(safeJson)
 };

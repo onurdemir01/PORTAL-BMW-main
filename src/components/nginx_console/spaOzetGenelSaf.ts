@@ -14,7 +14,7 @@ export const GENEL_ORTAM_ADI: Record<SpaOzetDagilimOrtam['ortam'], string> = {
   qa: 'QA',
   test: 'Test',
   dev: 'Development',
-  edu: 'Education',
+  edu: 'Education'
 };
 
 /** Kapsam dışı sebep kodu -> kısa açıklama (sunucu: npNginxKurulumu / npKurulumu). */
@@ -23,7 +23,7 @@ const KAPSAM_DISI_SEBEP: Record<string, string> = {
   'ortamda-internet-nginx-yok': 'Bu ortamda internet Nginx ya da RP sunucusu tanımlı değil',
   'ortam-listede-yok': 'Bu ortamın Nginx sunucuları kurum ayarında yok',
   'ortam-yok': 'Namespace ortam eki taşımıyor',
-  'kesif-kapsami-disi': 'SPA keşfi bu ortamın cluster’ını taramıyor',
+  'kesif-kapsami-disi': 'SPA keşfi bu ortamın cluster’ını taramıyor'
 };
 export const kapsamDisiAciklama = (kod: string): string => KAPSAM_DISI_SEBEP[kod] || kod;
 
@@ -40,31 +40,37 @@ export type SatirDurumu =
 
 export function satirDurumu(o: SpaOzetDagilimOrtam): SatirDurumu {
   if (o.spa == null || o.internet == null || o.intranet == null) {
-    if (o.kapsam === 'kapsam-disi')
+    if (o.kapsam === 'kapsam-disi') {
       return {
         tip: 'kapsam-disi',
-        aciklama: kapsamDisiAciklama(o.kapsamSebep || 'kesif-kapsami-disi'),
+        aciklama: kapsamDisiAciklama(o.kapsamSebep || 'kesif-kapsami-disi')
       };
+    }
     return { tip: 'olculemedi', aciklama: 'SPA keşfi bu ortam için sayı vermedi' };
   }
   // Satır sayısı ortamın cluster'ından değil namespace ekinden gelir (DEV namespace'leri test / qa cluster'ında):
   // ortamın kendi cluster'ı taranmasa da başka cluster'dan bulunan SPA sayılır, ama "tam" gibi yazılmaz.
-  if (o.kapsam === 'kismi' && o.tarananCluster === 0 && o.spa === 0)
+  if (o.kapsam === 'kismi' && o.tarananCluster === 0 && o.spa === 0) {
     return { tip: 'olculemedi', aciklama: 'Ortamın cluster’ları taranamadı' };
-  if (o.kapsam === 'olculemedi' && o.spa === 0)
+  }
+  if (o.kapsam === 'olculemedi' && o.spa === 0) {
     return { tip: 'olculemedi', aciklama: 'Ortamın keşif kapsamı bilinmiyor' };
-  if (o.kapsam === 'kismi')
+  }
+  if (o.kapsam === 'kismi') {
     return {
       tip: 'sayi',
-      not: `kısmi: ${fmtNumber(o.tarananCluster ?? 0)}/${fmtNumber(o.beklenenCluster ?? 0)} cluster, sayılar en az`,
+      not: `kısmi: ${fmtNumber(o.tarananCluster ?? 0)}/${fmtNumber(o.beklenenCluster ?? 0)} cluster, sayılar en az`
     };
-  if (o.kapsam === 'olculemedi')
+  }
+  if (o.kapsam === 'olculemedi') {
     return { tip: 'sayi', not: 'keşif kapsamı bilinmiyor, sayılar en az' };
-  if (o.kapsam === 'kapsam-disi')
+  }
+  if (o.kapsam === 'kapsam-disi') {
     return {
       tip: 'sayi',
-      not: 'SPA keşfi bu ortamın cluster’ını taramıyor; yalnız başka cluster’da bulunanlar',
+      not: 'SPA keşfi bu ortamın cluster’ını taramıyor; yalnız başka cluster’da bulunanlar'
     };
+  }
   return { tip: 'sayi', not: null };
 }
 
@@ -84,36 +90,45 @@ export function nginxHucresi(c: SpaOzetDagilimSayac): {
   anaSayi: boolean;
   notlar: HucreNotu[];
 } {
-  if (c.toplam === 0) return { ana: '—', anaSayi: false, notlar: [] };
+  if (c.toplam === 0) {
+    return { ana: '—', anaSayi: false, notlar: [] };
+  }
   const kapsamTitle = Object.keys(c.kapsamDisiSebep || {})
     .map(kapsamDisiAciklama)
     .join('; ');
   const notlar: HucreNotu[] = [];
   const olculen = c.nginxte + c.nginxteDegil;
-  if (c.nginxteDegil > 0)
+  if (c.nginxteDegil > 0) {
     notlar.push({ metin: `${fmtNumber(c.nginxteDegil)} Nginx’te değil`, ton: 'uyari' });
+  }
   let ana = fmtNumber(c.nginxte);
   let anaSayi = true;
   if (olculen === 0) {
     anaSayi = false;
     ana = c.olculemedi > 0 ? 'ölçülemedi' : 'kapsam dışı';
   }
-  if (c.olculemedi > 0 && (anaSayi || c.kapsamDisi > 0))
+  if (c.olculemedi > 0 && (anaSayi || c.kapsamDisi > 0)) {
     notlar.push({ metin: `${fmtNumber(c.olculemedi)} ölçülemedi`, ton: 'soluk' });
-  if (c.kapsamDisi > 0 && (anaSayi || c.olculemedi > 0))
+  }
+  if (c.kapsamDisi > 0 && (anaSayi || c.olculemedi > 0)) {
     notlar.push({
       metin: `${fmtNumber(c.kapsamDisi)} kapsam dışı`,
       ton: 'soluk',
-      title: kapsamTitle,
+      title: kapsamTitle
     });
+  }
   return { ana, anaSayi, notlar };
 }
 
 /** Ana metin "kapsam dışı" ise sebebi (ipucu). */
 export function nginxHucresiTitle(c: SpaOzetDagilimSayac): string | undefined {
   const parca: string[] = [];
-  if (c.duzPaket > 0) parca.push(`${fmtNumber(c.duzPaket)} yalnız düz paketle`);
+  if (c.duzPaket > 0) {
+    parca.push(`${fmtNumber(c.duzPaket)} yalnız düz paketle`);
+  }
   const sebepler = Object.keys(c.kapsamDisiSebep || {}).map(kapsamDisiAciklama);
-  if (c.kapsamDisi > 0 && sebepler.length) parca.push(`Kapsam dışı: ${sebepler.join('; ')}`);
+  if (c.kapsamDisi > 0 && sebepler.length) {
+    parca.push(`Kapsam dışı: ${sebepler.join('; ')}`);
+  }
   return parca.length ? parca.join(' · ') : undefined;
 }

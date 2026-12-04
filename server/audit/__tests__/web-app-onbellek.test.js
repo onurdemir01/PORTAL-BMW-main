@@ -30,24 +30,33 @@ const sahte = {
     const t = String(q).replace(/\s+/g, ' ');
     if (t.includes('FROM dbo.MWAppsInventory')) {
       appOkuma += 1;
-      if (appGecikme) await new Promise((ok) => setTimeout(ok, appGecikme));
-      if (appHata) throw new Error(appHata);
+      if (appGecikme) {
+        await new Promise((ok) => setTimeout(ok, appGecikme));
+      }
+      if (appHata) {
+        throw new Error(appHata);
+      }
       return { recordset: veri.apps || [] };
     }
-    if (t.includes('FROM dbo.BMW_Certificates_Inventory')) return { recordset: veri.certs || [] };
-    if (t.includes('sys.columns'))
+    if (t.includes('FROM dbo.BMW_Certificates_Inventory')) {
+      return { recordset: veri.certs || [] };
+    }
+    if (t.includes('sys.columns')) {
       return {
-        recordset: [{ name: 'host' }, { name: 'jvm' }, { name: 'ports' }, { name: 'cfg_ports' }],
+        recordset: [{ name: 'host' }, { name: 'jvm' }, { name: 'ports' }, { name: 'cfg_ports' }]
       };
-    if (t.includes('FROM dbo.Server_Hub_Vhosts')) return { recordset: veri.vhosts || [] };
+    }
+    if (t.includes('FROM dbo.Server_Hub_Vhosts')) {
+      return { recordset: veri.vhosts || [] };
+    }
     return { recordset: [] };
-  },
+  }
 };
 require.cache[Module._resolveFilename(MSSQL, module)] = {
   id: MSSQL,
   filename: MSSQL,
   loaded: true,
-  exports: sahte,
+  exports: sahte
 };
 
 const { registerWebApp, _webAppOnbellekTemizle } = require('../web-app.cjs');
@@ -64,7 +73,7 @@ async function sunucu() {
   return {
     getir: (ek = '') =>
       fetch(taban + ek).then(async (x) => ({ status: x.status, j: await x.json() })),
-    kapat: () => s.close(),
+    kapat: () => s.close()
   };
 }
 
@@ -73,7 +82,7 @@ const uygulamalar = (n) =>
     app: `app${String(i).padStart(4, '0')}`,
     host: `ORCJAP${String((i % 90) + 10)}`,
     env: 'PROD',
-    domain: 'fw.sirket.invalid',
+    domain: 'fw.sirket.invalid'
   }));
 
 beforeEach(() => {
@@ -91,7 +100,7 @@ test('WO1 ayni anda gelen istekler TEK hesap bekler; suren hesap varken "Yenile"
     const [a, b, c] = await Promise.all([
       s.getir(),
       s.getir('&q=app0001'),
-      s.getir('&onlyUnmatched=1'),
+      s.getir('&onlyUnmatched=1')
     ]);
     assert.equal(appOkuma, 1, `envanter ${appOkuma} kez okundu`);
     assert.equal(a.j.total, 3);
@@ -101,7 +110,7 @@ test('WO1 ayni anda gelen istekler TEK hesap bekler; suren hesap varken "Yenile"
     await Promise.all([
       s.getir('&fresh=1'),
       s.getir('&fresh=1&q=app0002'),
-      s.getir('&fresh=1&onlyUnmatched=1'),
+      s.getir('&fresh=1&onlyUnmatched=1')
     ]);
     assert.equal(appOkuma, 2, `art arda Yenile ${appOkuma - 1} hesap baslatti`);
   } finally {
@@ -118,7 +127,7 @@ test('WO2 arama ve suzme onbellekten: DB yeniden okunmaz, sayaclar tam kume uzer
     assert.equal(appOkuma, 1, 'arama DB okumasi tetiklememeli');
     assert.deepEqual(
       ara.j.rows.map((r) => r.app),
-      ['app0002'],
+      ['app0002']
     );
     assert.equal(ara.j.total, 3);
     assert.equal(ara.j.shown, 1);
@@ -212,10 +221,10 @@ test('WO7 Denetim yanit onbellegi /web-app i ATLAR (kendi onbellegi var; ikinci 
   assert.match(
     kod,
     /router\.use\(\s*\(req, res, next\) =>\s*\(?req\.path === '\/web-app' \? next\(\) : responseCache\.middleware\(req, res, next\),?\)?,?\s*\);/,
-    'yanit onbellegi /web-app icin de devrede',
+    'yanit onbellegi /web-app icin de devrede'
   );
   assert.ok(
     !/router\.use\(responseCache\.middleware\);/.test(kod),
-    'yanit onbellegi kosulsuz takili',
+    'yanit onbellegi kosulsuz takili'
   );
 });

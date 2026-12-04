@@ -75,5 +75,5 @@ module.exports = {
   SPA_PATTERN_LABEL,
   labelOf,
   isSpaApp,
-  isSpaLabel,
+  isSpaLabel
 };

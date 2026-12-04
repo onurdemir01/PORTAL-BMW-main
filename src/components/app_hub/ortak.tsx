@@ -5,7 +5,7 @@ import {
   ClipboardDocumentIcon,
   CheckIcon,
   ExclamationTriangleIcon,
-  InformationCircleIcon,
+  InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import type {
   AppSureAdimi,
@@ -13,7 +13,7 @@ import type {
   HubDegerlendirme,
   JbossRetirement,
   Kapasite,
-  KaynakDurumu,
+  KaynakDurumu
 } from '@/api/appHubApi';
 import { fmtDate, fmtNumber } from '@/utils/datetime';
 
@@ -34,13 +34,13 @@ const ADIM_AD: Record<string, string> = {
   route: 'Route envanteri',
   kullanim: 'İstek sayısı (Dynatrace)',
   ocpOnbellek: 'OpenShift uygulama önbelleği',
-  canliVeFilo: 'Canlı okuma + saatlik tarama',
+  canliVeFilo: 'Canlı okuma + saatlik tarama'
 };
 const KAYNAK_METNI: Record<string, string> = {
   onbellek: 'önbellek',
   bayat: 'bayat',
   taze: 'taze',
-  ortak: 'ortak okuma',
+  ortak: 'ortak okuma'
 };
 
 /** ms -> "12,3 sn" (1 ondalık, virgül). */
@@ -49,32 +49,46 @@ export function snMetni(ms: number): string {
 }
 
 function yasMetni(ms: number): string {
-  if (ms < 60000) return `${Math.round(ms / 1000)} sn önce`;
+  if (ms < 60000) {
+    return `${Math.round(ms / 1000)} sn önce`;
+  }
   return `${Math.round(ms / 60000)} dk önce`;
 }
 
 function adimSatiri(a: AppSureAdimi): string {
   const ek: string[] = [];
-  if (a.kaynak) ek.push(KAYNAK_METNI[a.kaynak] || a.kaynak);
-  if (typeof a.yasMs === 'number' && a.yasMs > 0) ek.push(`${yasMetni(a.yasMs)} hesaplandı`);
-  if (a.filo) ek.push(`filo okuması ${KAYNAK_METNI[a.filo.kaynak] || a.filo.kaynak}`);
-  if (a.hata) ek.push('hata');
+  if (a.kaynak) {
+    ek.push(KAYNAK_METNI[a.kaynak] || a.kaynak);
+  }
+  if (typeof a.yasMs === 'number' && a.yasMs > 0) {
+    ek.push(`${yasMetni(a.yasMs)} hesaplandı`);
+  }
+  if (a.filo) {
+    ek.push(`filo okuması ${KAYNAK_METNI[a.filo.kaynak] || a.filo.kaynak}`);
+  }
+  if (a.hata) {
+    ek.push('hata');
+  }
   const sure = a.ms == null ? '—' : snMetni(a.ms);
   return `${ADIM_AD[a.ad] || a.ad}: ${sure}${ek.length ? ` (${ek.join(', ')})` : ''}`;
 }
 
 /** Detay başlığındaki "okuma N,N sn" bilgisi; ipucunda adım dökümü. */
 export function OkumaSuresi({ s }: { s: AppSureler | null | undefined }) {
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   const onbellek = s.kaynak === 'onbellek';
   const ms = onbellek ? s.okumaMs : s.yanitMs;
-  if (ms == null) return null;
+  if (ms == null) {
+    return null;
+  }
   const metin = onbellek ? `önbellekten · okuma ${snMetni(ms)}` : `okuma ${snMetni(ms)}`;
   const ipucu = [
     onbellek
       ? `Önbellekten geldi (veri ${yasMetni(s.yasMs)} okundu); o okuma ${snMetni(ms)} sürdü.`
       : `Bu açılış ${snMetni(s.yanitMs)} sürdü.`,
-    ...s.adimlar.map(adimSatiri),
+    ...s.adimlar.map(adimSatiri)
   ].join('\n');
   return (
     <span
@@ -91,10 +105,12 @@ export function OkumaSuresi({ s }: { s: AppSureler | null | undefined }) {
 /** Server Hub değerlendirmesi bayat kullanıldıysa (App Hub hızı için) bunu açıkça söyler. */
 export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
   const d = (k?.degerlendirme ?? null) as HubDegerlendirme | null;
-  if (!d || k?.hata || d.kaynak !== 'bayat') return null;
+  if (!d || k?.hata || d.kaynak !== 'bayat') {
+    return null;
+  }
   const yas = d.yasDk != null ? ` (${d.yasDk} dk önce hesaplandı)` : '';
   // Son tazeleme düştüyse uyarı tonu: gösterilen değer eski ve şu an tazelenemiyor.
-  if (d.tazelemeHatasi)
+  if (d.tazelemeHatasi) {
     return (
       <div
         className="rounded px-3 py-2 text-[12px] flex items-start gap-1.5"
@@ -102,7 +118,7 @@ export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
         style={{
           background: 'var(--status-warning-bg)',
           color: 'var(--status-warning-text)',
-          border: '1px solid var(--status-warning)',
+          border: '1px solid var(--status-warning)'
         }}
       >
         <ExclamationTriangleIcon className="w-4 h-4 flex-shrink-0" />
@@ -113,6 +129,7 @@ export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
         </span>
       </div>
     );
+  }
   return (
     <div
       className="rounded px-3 py-2 text-[12px] flex items-start gap-1.5"
@@ -120,7 +137,7 @@ export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
       style={{
         background: 'var(--bg-surface)',
         color: 'var(--text-secondary)',
-        border: '1px solid var(--border)',
+        border: '1px solid var(--border)'
       }}
     >
       <InformationCircleIcon className="w-4 h-4 flex-shrink-0" />
@@ -135,7 +152,7 @@ export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
 export const TIP_AD: Record<string, string> = {
   jboss: 'JBoss',
   was: 'WebSphere',
-  ocp: 'OpenShift',
+  ocp: 'OpenShift'
 };
 
 export function TipHap({ tip }: { tip: string }) {
@@ -154,7 +171,7 @@ export function TipHap({ tip }: { tip: string }) {
 export function Hap({
   ton,
   children,
-  title,
+  title
 }: {
   ton: 'iyi' | 'uyari' | 'kritik' | 'notr' | 'bilgi';
   children: React.ReactNode;
@@ -165,7 +182,7 @@ export function Hap({
     uyari: { fg: 'var(--status-warning-text)', bg: 'var(--status-warning-bg)' },
     kritik: { fg: 'var(--status-danger)', bg: 'var(--status-danger-bg)' },
     notr: { fg: 'var(--status-neutral)', bg: 'var(--status-neutral-bg)' },
-    bilgi: { fg: 'var(--status-info)', bg: 'var(--status-info-bg)' },
+    bilgi: { fg: 'var(--status-info)', bg: 'var(--status-info-bg)' }
   }[ton];
   return (
     <span
@@ -195,17 +212,25 @@ type RetirementliJvm = {
 export type RetireDurumu = 'celiski' | 'dogrulama' | 'retire' | null;
 export function retireDurumu(j: RetirementliJvm): RetireDurumu {
   const r = j.retirement;
-  if (!r || r.kapatildi !== true) return null;
-  if (Array.isArray(r.celiski) && r.celiski.length > 0) return 'celiski';
-  if (j.calisiyor === true) return 'dogrulama';
-  if (j.calisiyor === false) return 'retire';
+  if (!r || r.kapatildi !== true) {
+    return null;
+  }
+  if (Array.isArray(r.celiski) && r.celiski.length > 0) {
+    return 'celiski';
+  }
+  if (j.calisiyor === true) {
+    return 'dogrulama';
+  }
+  if (j.calisiyor === false) {
+    return 'retire';
+  }
   return null;
 }
 
 const CELISKI_AD: Record<string, string> = {
   calisiyor: 'JVM çalışıyor',
   autostart: "auto-start AÇIK (reboot'ta geri gelir)",
-  paket: 'paket özgün adıyla diskte',
+  paket: 'paket özgün adıyla diskte'
 };
 
 /** "Retirement #12 · STOP 15.11.2026" (gün kurum saat diliminde; silinmişse "· silindi" eklenir). */
@@ -221,7 +246,7 @@ export function retirementMetni(r: JbossRetirement): string {
 export function CalismaHap({
   calisiyor,
   retirement,
-  retirementOkunamadi,
+  retirementOkunamadi
 }: {
   calisiyor: boolean | null | undefined;
   retirement?: JbossRetirement | null;
@@ -229,7 +254,7 @@ export function CalismaHap({
   retirementOkunamadi?: boolean;
 }) {
   const rd = retireDurumu({ calisiyor, retirement });
-  if (retirement && rd === 'retire')
+  if (retirement && rd === 'retire') {
     return (
       <Hap
         ton="notr"
@@ -238,11 +263,15 @@ export function CalismaHap({
         Retire edildi
       </Hap>
     );
+  }
   if (retirement && rd === 'celiski') {
     const neden = retirement.celiski.map((n) => CELISKI_AD[n] || n).join(', ');
     let durumAd = 'Ölçülemedi';
-    if (calisiyor === true) durumAd = 'Çalışıyor';
-    else if (calisiyor === false) durumAd = 'Kapalı';
+    if (calisiyor === true) {
+      durumAd = 'Çalışıyor';
+    } else if (calisiyor === false) {
+      durumAd = 'Kapalı';
+    }
     return (
       <Hap
         ton="kritik"
@@ -252,7 +281,7 @@ export function CalismaHap({
       </Hap>
     );
   }
-  if (retirement && rd === 'dogrulama')
+  if (retirement && rd === 'dogrulama') {
     return (
       <Hap
         ton="uyari"
@@ -261,8 +290,11 @@ export function CalismaHap({
         Çalışıyor · doğrulama bekliyor
       </Hap>
     );
-  if (calisiyor === true) return <Hap ton="iyi">Çalışıyor</Hap>;
-  if (calisiyor === false)
+  }
+  if (calisiyor === true) {
+    return <Hap ton="iyi">Çalışıyor</Hap>;
+  }
+  if (calisiyor === false) {
     return (
       <Hap
         ton="kritik"
@@ -275,6 +307,7 @@ export function CalismaHap({
         Kapalı
       </Hap>
     );
+  }
   return (
     <Hap ton="notr" title="Server Hub taramasında çalışma durumu ölçülemedi">
       Ölçülemedi
@@ -286,7 +319,7 @@ export function Bolum({
   baslik,
   aciklama,
   sag,
-  children,
+  children
 }: {
   baslik: string;
   aciklama?: React.ReactNode;
@@ -322,13 +355,15 @@ export function Bolum({
 /** Kaynak okunamadıysa bölümün başında açık uyarı: "yok" ile "okunamadı" ayrı. */
 export function KaynakUyarisi({
   kaynaklar,
-  adlar,
+  adlar
 }: {
   kaynaklar: Record<string, KaynakDurumu>;
   adlar: Record<string, string>;
 }) {
   const hatali = Object.entries(kaynaklar || {}).filter(([, v]) => v && v.hata);
-  if (!hatali.length) return null;
+  if (!hatali.length) {
+    return null;
+  }
   return (
     <div
       className="rounded px-3 py-2 text-[12px] space-y-1"
@@ -336,7 +371,7 @@ export function KaynakUyarisi({
       style={{
         background: 'var(--status-warning-bg)',
         color: 'var(--status-warning-text)',
-        border: '1px solid var(--status-warning)',
+        border: '1px solid var(--status-warning)'
       }}
     >
       {hatali.map(([k, v]) => (
@@ -353,7 +388,9 @@ export function KaynakUyarisi({
 }
 
 export function KapasiteHucresi({ k }: { k: Kapasite | null }) {
-  if (!k) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!k) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   return (
     <div className="leading-tight tabular-nums text-[12px]">
       <div style={{ color: 'var(--text-primary)' }}>
@@ -413,7 +450,7 @@ export function JvmArglari({
   args,
   bosMetin,
   baslik,
-  aciklama,
+  aciklama
 }: {
   args: string | null | undefined;
   bosMetin: React.ReactNode;
@@ -457,7 +494,7 @@ export function JvmArglari({
               fontFamily: 'var(--font-mono)',
               background: 'var(--bg-inset)',
               color: t.includes('***') ? 'var(--text-muted)' : 'var(--text-primary)',
-              border: '1px solid var(--border-subtle)',
+              border: '1px solid var(--border-subtle)'
             }}
           >
             {t}
@@ -469,7 +506,9 @@ export function JvmArglari({
 }
 
 export function Sayi({ v, birim }: { v: number | null | undefined; birim?: string }) {
-  if (v == null) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (v == null) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   return (
     <span className="tabular-nums">
       {fmtNumber(v)}
@@ -481,7 +520,7 @@ export function Sayi({ v, birim }: { v: number | null | undefined; birim?: strin
 export function OzetKutusu({
   etiket,
   deger,
-  alt,
+  alt
 }: {
   etiket: string;
   deger: React.ReactNode;
@@ -499,7 +538,7 @@ export function OzetKutusu({
           fontFamily: 'var(--font-display)',
           fontSize: '1.35rem',
           fontWeight: 500,
-          color: 'var(--text-primary)',
+          color: 'var(--text-primary)'
         }}
       >
         {deger}

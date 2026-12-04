@@ -36,17 +36,17 @@ test('CS2 kayit dogrulamasi: bilinmeyen kaynak, bagli olmayan zorunlu parametre,
   assert.match(cs.validateChoicesSource({ source: 'yok' }, ['env']) || '', /Bilinmeyen/);
   assert.match(
     cs.validateChoicesSource({ source: 'nginx-api-locations', params: {} }, ['env']) || '',
-    /form alanı seçilmemiş/,
+    /form alanı seçilmemiş/
   );
   assert.match(
     cs.validateChoicesSource({ source: 'nginx-api-locations', params: { env: 'ortam' } }, [
-      'env',
+      'env'
     ]) || '',
-    /tanımsız bir alana/,
+    /tanımsız bir alana/
   );
   assert.equal(
     cs.validateChoicesSource({ source: 'nginx-api-locations', params: { env: 'env' } }, ['env']),
-    null,
+    null
   );
 });
 
@@ -56,25 +56,27 @@ test('CS3 launch dogrulamasi: listede yoksa 400, kaynak patlarsa 503 (fail-close
     label: 't',
     params: [{ name: 'env', required: true }],
     async load({ env }) {
-      if (env === 'BOOM') throw new Error('db yok');
+      if (env === 'BOOM') {
+        throw new Error('db yok');
+      }
       return [{ value: '/a/v0', label: '/a/v0' }];
-    },
+    }
   };
   try {
     const src = { source: '__test', params: { env: 'env' } };
     await cs.assertValueInSource(src, '/a/v0', { env: 'test' }, 'API');
     await assert.rejects(
       () => cs.assertValueInSource(src, '/a/v0/', { env: 'test' }, 'API'),
-      (e) => e.status === 400 && /envanter listesinde yok/.test(e.message),
+      (e) => e.status === 400 && /envanter listesinde yok/.test(e.message)
     );
     await assert.rejects(
       () => cs.assertValueInSource(src, '/a/v0', { env: 'BOOM' }, 'API'),
-      (e) => e.status === 503 && /İş başlatılmadı/.test(e.message),
+      (e) => e.status === 503 && /İş başlatılmadı/.test(e.message)
     );
     // Bilinmeyen kaynak = yapilandirma hatasi -> 500, kullaniciya "tekrar dene" DEGIL.
     await assert.rejects(
       () => cs.assertValueInSource({ source: 'yok' }, 'x', {}, 'API'),
-      (e) => e.status === 500,
+      (e) => e.status === 500
     );
   } finally {
     delete cs.SOURCES['__test'];
@@ -102,14 +104,14 @@ test('CS5 mapSurveySpec: kaynaga bagli alan secim kutusu olarak sunulur, choices
   assert.match(
     body,
     esnek(
-      /type: (?:choicesSource \? \(field\.type === 'multiselect' \? 'multiselect' : 'multiplechoice'\) : field\.type|\(\(\) => \{ if \(choicesSource\) \{? if \(field\.type === 'multiselect'\) return 'multiselect'; return 'multiplechoice'; \}? return field\.type; \}\)\(\))/,
+      /type: (?:choicesSource \? \(field\.type === 'multiselect' \? 'multiselect' : 'multiplechoice'\) : field\.type|\(\(\) => \{ if \(choicesSource\) \{? if \(field\.type === 'multiselect'\) return 'multiselect'; return 'multiplechoice'; \}? return field\.type; \}\)\(\))/
     ),
-    'tip secim kutusuna cevrilmiyor',
+    'tip secim kutusuna cevrilmiyor'
   );
   assert.match(
     body,
     /\.\.\.\(choicesSource \? \{ choicesSource \} : \{\}\)/,
-    'choicesSource istemciye gitmiyor',
+    'choicesSource istemciye gitmiyor'
   );
 });
 
@@ -117,18 +119,18 @@ test('CS6 istemci: kaynaga bagli alan DynamicChoiceSelect ile cizilir, statik wh
   const page = codeOnly(
     fs.readFileSync(
       path.join(__dirname, '..', '..', '..', 'src', 'components', 'SelfServicePage.tsx'),
-      'utf8',
-    ),
+      'utf8'
+    )
   );
   assert.match(
     page,
     /f\.choicesSource \? \(\s*<DynamicChoiceSelect/,
-    'kaynakli alan icin ozel secim kutusu yok',
+    'kaynakli alan icin ozel secim kutusu yok'
   );
   assert.match(
     page,
     /!f\.choicesSource &&\s*Array\.isArray\(f\.choices\)/,
-    'statik whitelist kaynakli alanda da calisir - liste bos, her deger hatali olur',
+    'statik whitelist kaynakli alanda da calisir - liste bos, her deger hatali olur'
   );
   const sel = fs.readFileSync(
     path.join(
@@ -139,9 +141,9 @@ test('CS6 istemci: kaynaga bagli alan DynamicChoiceSelect ile cizilir, statik wh
       'src',
       'components',
       'self_service',
-      'DynamicChoiceSelect.tsx',
+      'DynamicChoiceSelect.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   assert.match(sel, /ansibleApi\s*\.choices\(/, 'secenekler sunucudan cekilmiyor');
   assert.doesNotMatch(sel, /<datalist/, 'datalist serbest metne izin verir; select olmali');
@@ -159,16 +161,16 @@ test('CS7 nginx_ops kaynaklari kayitli ve zincir parametreleri dogru', () => {
   assert.deepEqual(
     apps.params.map((p) => p.name),
     ['env', 'namespace'],
-    'uygulama listesi namespace secimine bagli olmali',
+    'uygulama listesi namespace secimine bagli olmali'
   );
   const locs = cs.getSource('nginx-locations');
   assert.deepEqual(
     locs.params.filter((p) => p.required).map((p) => p.name),
-    ['env', 'service'],
+    ['env', 'service']
   );
   assert.ok(
     locs.params.some((p) => p.name === 'namespace' && !p.required),
-    'namespace daraltmasi opsiyonel olmali',
+    'namespace daraltmasi opsiyonel olmali'
   );
   // SPA kurali Denetim ile AYNI (nginx-migration.cjs)
   assert.equal(String(cs.SPA_RE), String(require('../../audit/nginx-migration.cjs').SPA_RE));
@@ -185,16 +187,16 @@ test('CS8 istemci opsiyonel parametreyi "eksik" saymaz (liste yine cekilir)', ()
         'src',
         'components',
         'self_service',
-        'DynamicChoiceSelect.tsx',
+        'DynamicChoiceSelect.tsx'
       ),
-      'utf8',
-    ),
+      'utf8'
+    )
   );
   assert.match(sel, /source\.optional/, 'optional listesi okunmuyor');
   assert.match(
     sel,
     /!v && !optional\.has\(k\)/,
-    'eksik parametre hesabi opsiyonelleri disarida birakmiyor',
+    'eksik parametre hesabi opsiyonelleri disarida birakmiyor'
   );
 });
 
@@ -210,41 +212,44 @@ test("CS9 tenant filtresi: yalniz o tenant cluster'lari; sabit secenek parametre
     exports: {
       getClusterTree: async () => ({
         test: { ark: ['ark-test-1', 'ark-test-2'], gls: ['gls-test'] },
-        prod: { ark: ['ark-prod'] },
-      }),
-    },
+        prod: { ark: ['ark-prod'] }
+      })
+    }
   };
   try {
     assert.deepEqual(await cs.clustersForEnv('test', 'ark'), ['ark-test-1', 'ark-test-2']);
     assert.deepEqual(
       await cs.clustersForEnv('TEST', 'ARK'),
       ['ark-test-1', 'ark-test-2'],
-      'buyuk/kucuk harf',
+      'buyuk/kucuk harf'
     );
     assert.deepEqual(
       await cs.clustersForEnv('test'),
       ['ark-test-1', 'ark-test-2', 'gls-test'],
-      'tenant yoksa ortamin tumu',
+      'tenant yoksa ortamin tumu'
     );
     assert.deepEqual(await cs.clustersForEnv('qa', 'ark'), [], 'katalogda olmayan ortam bos');
   } finally {
-    if (saved) require.cache[adminPath] = saved;
-    else delete require.cache[adminPath];
+    if (saved) {
+      require.cache[adminPath] = saved;
+    } else {
+      delete require.cache[adminPath];
+    }
   }
   const p = cs.paramsFromValues(
     { source: 'ocp-namespaces', params: { env: 'env' }, options: { tenant: 'ark' } },
-    { env: 'test' },
+    { env: 'test' }
   );
   assert.deepEqual(p, { env: 'test', tenant: 'ark' });
   const info = cs.listSources().find((s) => s.name === 'ocp-namespaces');
   assert.ok(
     info.options.some((o) => o.name === 'tenant' && o.default === 'ark'),
-    'ocp-namespaces tenant sabiti (varsayilan ark) yok',
+    'ocp-namespaces tenant sabiti (varsayilan ark) yok'
   );
   const apps = cs.listSources().find((s) => s.name === 'ocp-spa-applications');
   assert.ok(
     apps.options.some((o) => o.name === 'tenant'),
-    'ocp-spa-applications tenant sabiti yok',
+    'ocp-spa-applications tenant sabiti yok'
   );
 });
 
@@ -259,27 +264,27 @@ test('CS10 admin ekrani: kaynak editoru METIN alanlarinda cikar (Survey Tasarimc
         'src',
         'components',
         'self_service',
-        'FieldOverridesModal.tsx',
+        'FieldOverridesModal.tsx'
       ),
-      'utf8',
-    ),
+      'utf8'
+    )
   );
   assert.match(modal, /SOURCE_BINDABLE_AWX = new Set\(\['text', 'textarea', 'multiselect'\]\)/);
   assert.match(
     modal,
-    /SOURCE_BINDABLE_CUSTOM = new Set\(\['text', 'textarea', 'multiplechoice', 'multiselect'\]\)/,
+    /SOURCE_BINDABLE_CUSTOM = new Set\(\['text', 'textarea', 'multiplechoice', 'multiselect'\]\)/
   );
   assert.match(
     modal,
     esnek(
-      /SOURCE_BINDABLE_CUSTOM\.has\(f\.type\) && choiceSources\.length > 0 && \(\s*<ChoicesSourceEditor/,
+      /SOURCE_BINDABLE_CUSTOM\.has\(f\.type\) && choiceSources\.length > 0 && \(\s*<ChoicesSourceEditor/
     ),
-    'ozel alanda editor tip kumesine bagli degil',
+    'ozel alanda editor tip kumesine bagli degil'
   );
   assert.doesNotMatch(
     modal,
     esnek(/isChoiceType && choiceSources\.length > 0 && \(\s*<ChoicesSourceEditor/),
-    'editor hala yalnizca secim tiplerinde (Metin alanlarda cikmaz)',
+    'editor hala yalnizca secim tiplerinde (Metin alanlarda cikmaz)'
   );
 });
 
@@ -289,15 +294,15 @@ test('CS11 multiselect: istemci onay kutusu, sunucu satir-sonu -> liste ve her d
   const page = codeOnly(
     fs.readFileSync(
       path.join(__dirname, '..', '..', '..', 'src', 'components', 'SelfServicePage.tsx'),
-      'utf8',
-    ),
+      'utf8'
+    )
   );
   assert.match(page, /f\.type === 'multiselect' \? \(/, 'multiselect icin ayri dal yok');
   assert.match(page, /type="checkbox"/, 'onay kutusu yok');
   assert.match(
     page,
     /multiple=\{f\.type === 'multiselect'\}/,
-    'kaynakli alanda coklu secim gecirilmiyor',
+    'kaynakli alanda coklu secim gecirilmiyor'
   );
   const src = codeOnly(read('runner.cjs'));
   assert.match(src, /function splitMulti\(raw\)/, 'splitMulti yok');
@@ -307,7 +312,7 @@ test('CS11 multiselect: istemci onay kutusu, sunucu satir-sonu -> liste ve her d
   assert.equal(
     occurrences,
     2,
-    'hem AWX survey hem Survey Tasarimcisi cozumleyicisinde multiselect dali olmali',
+    'hem AWX survey hem Survey Tasarimcisi cozumleyicisinde multiselect dali olmali'
   );
   assert.match(src, /extraVars\[field\.variable\] = picked;/, 'AWX yoluna liste gitmiyor');
   assert.match(src, /extraVars\[field\.name\] = picked;/, 'ozel alan yoluna liste gitmiyor');
@@ -320,14 +325,14 @@ test('CS11 multiselect: istemci onay kutusu, sunucu satir-sonu -> liste ve her d
       'src',
       'components',
       'self_service',
-      'DynamicChoiceSelect.tsx',
+      'DynamicChoiceSelect.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   assert.match(sel, /if \(multiple\) \{/, 'kaynakli coklu secim yok');
   assert.ok(
     cs.listSources().some((s) => s.name === 'nginx-hosts'),
-    'nginx-hosts kaynagi yok',
+    'nginx-hosts kaynagi yok'
   );
 });
 
@@ -345,10 +350,10 @@ test('CS12 tekli kaynak secimi combobox: yerel select yok, yazdikca liste, Enter
         'src',
         'components',
         'self_service',
-        'DynamicChoiceSelect.tsx',
+        'DynamicChoiceSelect.tsx'
       ),
-      'utf8',
-    ),
+      'utf8'
+    )
   );
   assert.doesNotMatch(sel, /<Select\b/, 'yerel <select> hala kullaniliyor (arama sonucu gorunmez)');
   assert.match(sel, /role="listbox"/, 'sonuc listesi yok');
@@ -358,7 +363,7 @@ test('CS12 tekli kaynak secimi combobox: yerel select yok, yazdikca liste, Enter
   // hook sirasi: useState(open) erken donusten (multiple) ONCE
   assert.ok(
     sel.indexOf('const [open, setOpen] = useState(false)') < sel.indexOf('if (multiple) {'),
-    'open state erken donusten sonra tanimli (hook sirasi)',
+    'open state erken donusten sonra tanimli (hook sirasi)'
   );
 });
 
@@ -377,7 +382,7 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
     id: adminPath,
     filename: adminPath,
     loaded: true,
-    exports: { getClusterTree: async () => ({ test: { ark: ['ark-test-1'] } }) },
+    exports: { getClusterTree: async () => ({ test: { ark: ['ark-test-1'] } }) }
   };
   require.cache[mssqlPath] = {
     id: mssqlPath,
@@ -388,61 +393,64 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
       query: async (q) => {
         const t = String(q).replace(/\s+/g, ' ');
         sorgular.push(t);
-        if (t.includes('FROM dbo.Openshift_Inventory'))
+        if (t.includes('FROM dbo.Openshift_Inventory')) {
           return {
             recordset: [
               {
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v0',
+                application: 'digi-main-container-app-v0'
               },
               {
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v1',
+                application: 'digi-main-container-app-v1'
               },
               { namespace: 'ges-pension-digital-ch-test', application: 'pension-api-v1' },
-              { namespace: 'baska-ns-test', application: 'x-app-v0' },
-            ],
+              { namespace: 'baska-ns-test', application: 'x-app-v0' }
+            ]
           };
+        }
         if (t.includes('FROM dbo.Nginx_Intranet_Audit')) {
-          if (taramaHatasi) throw new Error('tablo yok');
+          if (taramaHatasi) {
+            throw new Error('tablo yok');
+          }
           return {
             recordset: [
               {
                 host: 'ORNGXT33',
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'public-website-v0',
+                application: 'public-website-v0'
               },
               {
                 host: 'ORNGXT34',
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'public-website-v0',
+                application: 'public-website-v0'
               },
               {
                 host: 'ORNGXT33',
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v0',
+                application: 'digi-main-container-app-v0'
               },
               {
                 host: 'ORNGXQ02',
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'yalniz-qa-v0',
+                application: 'yalniz-qa-v0'
               },
               {
                 host: 'ORNGXT50',
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'intranet-sitesi-v0',
+                application: 'intranet-sitesi-v0'
               },
               {
                 host: 'ORNGXT33',
                 namespace: 'yalniz-sunucuda-ns-test',
-                application: 'eski-site-v2',
-              },
-            ],
+                application: 'eski-site-v2'
+              }
+            ]
           };
         }
         return { recordset: [] };
-      },
-    },
+      }
+    }
   };
   try {
     const apps = await cs
@@ -452,28 +460,28 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
     assert.deepEqual(
       apps.map((a) => a.value),
       ['digi-main-container-app-v0', 'digi-main-container-app-v1', 'public-website-v0'],
-      'standart adlilar once; sunucuda kurulu standart disi eklenir; API (pension-api-v1), QA ve intranet sunucusu karismaz',
+      'standart adlilar once; sunucuda kurulu standart disi eklenir; API (pension-api-v1), QA ve intranet sunucusu karismaz'
     );
     assert.equal(
       byVal['public-website-v0'].group,
-      'Ad standardı dışı (sunucuda kurulu ya da konteynerde nginx)',
+      'Ad standardı dışı (sunucuda kurulu ya da konteynerde nginx)'
     );
     assert.match(byVal['public-website-v0'].alt, /Sunucuda kurulu: ORNGXT33, ORNGXT34/);
     assert.match(byVal['public-website-v0'].alt, /OpenShift envanterinde yok/);
     assert.match(byVal['public-website-v0'].alt, /ad standardı dışı/);
     assert.match(
       byVal['digi-main-container-app-v0'].alt,
-      /^Sunucuda kurulu: ORNGXT33 · OpenShift'te var$/,
+      /^Sunucuda kurulu: ORNGXT33 · OpenShift'te var$/
     );
     assert.match(
       byVal['digi-main-container-app-v1'].alt,
-      /^Sunucuda kurulu değil · OpenShift'te var$/,
+      /^Sunucuda kurulu değil · OpenShift'te var$/
     );
     assert.ok(
       sorgular.some(
-        (q) => /MAX\(scan_date\)/.test(q) && /hys_deployed = 1 OR app_deployed = 1/.test(q),
+        (q) => /MAX\(scan_date\)/.test(q) && /hys_deployed = 1 OR app_deployed = 1/.test(q)
       ),
-      'son tarama ve dizin izi suzgeci SQL de degil',
+      'son tarama ve dizin izi suzgeci SQL de degil'
     );
 
     const nsler = await cs.getSource('ocp-namespaces').load({ env: 'test', tenant: 'ark' });
@@ -481,11 +489,11 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
     assert.equal(
       ns['ges-pension-digital-ch-test'].label,
       'ges-pension-digital-ch-test  (3 SPA)',
-      'sayim tekil: 2 OpenShift + 1 yalniz sunucuda',
+      'sayim tekil: 2 OpenShift + 1 yalniz sunucuda'
     );
     assert.ok(
       ns['yalniz-sunucuda-ns-test'],
-      'yalniz sunucuda kurulu uygulamanin namespace i listelenmiyor',
+      'yalniz sunucuda kurulu uygulamanin namespace i listelenmiyor'
     );
 
     taramaHatasi = true;
@@ -495,17 +503,23 @@ test('CS11 RVP listeleri sunucuda kurulu (ad standardi disi) uygulamalari ekler 
     assert.deepEqual(
       yedek.map((a) => a.value),
       ['digi-main-container-app-v0', 'digi-main-container-app-v1'],
-      'tarama okunamazsa eski davranis',
+      'tarama okunamazsa eski davranis'
     );
     assert.ok(
       yedek.every((a) => /Sunucu taraması okunamadı/.test(a.alt)),
-      'okunamama sessiz',
+      'okunamama sessiz'
     );
   } finally {
-    if (savedAdmin) require.cache[adminPath] = savedAdmin;
-    else delete require.cache[adminPath];
-    if (savedMssql) require.cache[mssqlPath] = savedMssql;
-    else delete require.cache[mssqlPath];
+    if (savedAdmin) {
+      require.cache[adminPath] = savedAdmin;
+    } else {
+      delete require.cache[adminPath];
+    }
+    if (savedMssql) {
+      require.cache[mssqlPath] = savedMssql;
+    } else {
+      delete require.cache[mssqlPath];
+    }
   }
 });
 
@@ -526,9 +540,9 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
     exports: {
       getClusterTree: async () => ({
         test: { ark: ['orocptest1', 'orocptest2'] },
-        prod: { ark: ['orocpprod1'] },
-      }),
-    },
+        prod: { ark: ['orocpprod1'] }
+      })
+    }
   };
   require.cache[mssqlPath] = {
     id: mssqlPath,
@@ -539,43 +553,48 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
       query: async (q) => {
         const t = String(q).replace(/\s+/g, ' ');
         sorgular.push(t);
-        if (t.includes('FROM dbo.Openshift_Inventory'))
+        if (t.includes('FROM dbo.Openshift_Inventory')) {
           return {
             recordset: [
               {
                 namespace: 'ges-pension-digital-ch-test',
-                application: 'digi-main-container-app-v0',
+                application: 'digi-main-container-app-v0'
               },
-              { namespace: 'ges-pension-digital-ch-test', application: 'public-website-v0' },
-            ],
+              { namespace: 'ges-pension-digital-ch-test', application: 'public-website-v0' }
+            ]
           };
-        if (t.includes('FROM dbo.Nginx_Intranet_Audit')) return { recordset: [] };
+        }
+        if (t.includes('FROM dbo.Nginx_Intranet_Audit')) {
+          return { recordset: [] };
+        }
         if (t.includes('FROM dbo.BMW_Spa_Discovery')) {
-          if (kesifHatasi) throw new Error('tablo yok');
+          if (kesifHatasi) {
+            throw new Error('tablo yok');
+          }
           return {
             recordset: [
               {
                 cluster: 'orocptest1',
                 namespace: 'ges-pension-digital-ch-test',
-                workload: 'public-website-v0',
+                workload: 'public-website-v0'
               },
               {
                 cluster: 'OROCPTEST2',
                 namespace: 'ges-pension-digital-ch-test',
-                workload: 'public-website-v0',
+                workload: 'public-website-v0'
               },
               {
                 cluster: 'orocpprod1',
                 namespace: 'ges-pension-digital-ch-test',
-                workload: 'baska-ortam-v0',
+                workload: 'baska-ortam-v0'
               },
-              { cluster: 'orocptest1', namespace: 'ges-pension-digital-ch-test', workload: '' },
-            ],
+              { cluster: 'orocptest1', namespace: 'ges-pension-digital-ch-test', workload: '' }
+            ]
           };
         }
         return { recordset: [] };
-      },
-    },
+      }
+    }
   };
   try {
     const apps = await cs
@@ -584,28 +603,28 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
     assert.deepEqual(
       apps.map((a) => a.value),
       ['digi-main-container-app-v0', 'public-website-v0'],
-      'baska ortamin cluster i karisti ya da kesif kaniti eklenmedi',
+      'baska ortamin cluster i karisti ya da kesif kaniti eklenmedi'
     );
     const pw = apps.find((a) => a.value === 'public-website-v0');
     assert.equal(pw.group, 'Ad standardı dışı (sunucuda kurulu ya da konteynerde nginx)');
     assert.equal(
       pw.alt,
-      "Sunucuda kurulu değil · OpenShift'te var · SPA Keşfi: konteynerde nginx (OROCPTEST2, orocptest1) · ad standardı dışı",
+      "Sunucuda kurulu değil · OpenShift'te var · SPA Keşfi: konteynerde nginx (OROCPTEST2, orocptest1) · ad standardı dışı"
     );
     assert.equal(
       apps.find((a) => a.value === 'digi-main-container-app-v0').alt,
-      "Sunucuda kurulu değil · OpenShift'te var",
+      "Sunucuda kurulu değil · OpenShift'te var"
     );
     const kq = sorgular.find((q) => q.includes('FROM dbo.BMW_Spa_Discovery'));
     assert.ok(
       kq && /d\.is_spa = 1/.test(kq) && /MAX\(scan_date\)/.test(kq) && /GROUP BY cluster/.test(kq),
-      'kesif sorgusu cluster basina son tarama + is_spa suzgeci degil',
+      'kesif sorgusu cluster basina son tarama + is_spa suzgeci degil'
     );
 
     const nsler = await cs.getSource('ocp-namespaces').load({ env: 'test', tenant: 'ark' });
     assert.equal(
       nsler.find((n) => n.value === 'ges-pension-digital-ch-test').label,
-      'ges-pension-digital-ch-test  (2 SPA)',
+      'ges-pension-digital-ch-test  (2 SPA)'
     );
 
     kesifHatasi = true;
@@ -615,12 +634,18 @@ test('CS12 SPA Kesfi kaniti: konteynerinde nginx olan (ad standardi disi, henuz 
     assert.deepEqual(
       yedek.map((a) => a.value),
       ['digi-main-container-app-v0'],
-      'kesif okunamazsa liste dusmeli degil, eski kurala donmeli',
+      'kesif okunamazsa liste dusmeli degil, eski kurala donmeli'
     );
   } finally {
-    if (savedAdmin) require.cache[adminPath] = savedAdmin;
-    else delete require.cache[adminPath];
-    if (savedMssql) require.cache[mssqlPath] = savedMssql;
-    else delete require.cache[mssqlPath];
+    if (savedAdmin) {
+      require.cache[adminPath] = savedAdmin;
+    } else {
+      delete require.cache[adminPath];
+    }
+    if (savedMssql) {
+      require.cache[mssqlPath] = savedMssql;
+    } else {
+      delete require.cache[mssqlPath];
+    }
   }
 });

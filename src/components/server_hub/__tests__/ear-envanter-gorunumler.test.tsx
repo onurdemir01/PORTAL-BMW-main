@@ -18,7 +18,7 @@ import {
   SunucularGorunum,
   EsleniklerGorunum,
   UygulamalarGorunum,
-  KosularGorunum,
+  KosularGorunum
 } from '@/components/server_hub/EarEnvanterGorunumler';
 import type { EarEslenik, EarEslenikFarki, EarHost } from '@/api/earEnvanterApi';
 
@@ -29,11 +29,11 @@ const m = vi.hoisted(() => ({
   ortamlar: vi.fn(),
   uygulamalar: vi.fn(),
   degerler: vi.fn(),
-  kosular: vi.fn(),
+  kosular: vi.fn()
 }));
 vi.mock('@/api/earEnvanterApi', async (orig) => ({
   ...(await orig<typeof import('@/api/earEnvanterApi')>()),
-  earApi: m,
+  earApi: m
 }));
 
 const host = (o: Partial<EarHost>): EarHost =>
@@ -58,7 +58,7 @@ const host = (o: Partial<EarHost>): EarHost =>
     taranma_utc: null,
     alindi_at: null,
     veri_kosu_id: 7,
-    ...o,
+    ...o
   }) as EarHost;
 
 const grup = (o: Partial<EarEslenik> = {}): EarEslenik => ({
@@ -77,10 +77,10 @@ const grup = (o: Partial<EarEslenik> = {}): EarEslenik => ({
   tarih_bilinmeyen: 0,
   degiskenler: [
     { harf: 'A', hostlar: ['APPSRV01'], kopya_sayisi: 1 },
-    { harf: 'B', hostlar: ['APPSRV02'], kopya_sayisi: 1 },
+    { harf: 'B', hostlar: ['APPSRV02'], kopya_sayisi: 1 }
   ],
   gruplar: [],
-  ...o,
+  ...o
 });
 
 const kopyalar = ['APPSRV01', 'APPSRV02'].map((h, i) => ({
@@ -94,7 +94,7 @@ const kopyalar = ['APPSRV01', 'APPSRV02'].map((h, i) => ({
   taranma_utc: null,
   kosu_id: 7 + i,
   uyg_no: 0,
-  degisken: i ? 'B' : 'A',
+  degisken: i ? 'B' : 'A'
 }));
 const fark = (o: Partial<EarEslenikFarki>): EarEslenikFarki => ({
   ok: true,
@@ -102,7 +102,7 @@ const fark = (o: Partial<EarEslenikFarki>): EarEslenikFarki => ({
   farklar: [],
   toplam: 0,
   sayilar: { WAR: 0, EKSIK: 0, SURUM: 0, BOYUT: 0 },
-  ...o,
+  ...o
 });
 const boyutSatiri = (kutuphane: string) => ({
   kategori: 'BOYUT' as const,
@@ -110,8 +110,8 @@ const boyutSatiri = (kutuphane: string) => ({
   kutuphane,
   degerler: {
     'APPSRV01|/vhosting8|ODEME.ear': [['6.1.0', 2048]] as [string, number][],
-    'APPSRV02|/vhosting8|ODEME.ear': [['6.1.0', 4096]] as [string, number][],
-  },
+    'APPSRV02|/vhosting8|ODEME.ear': [['6.1.0', 4096]] as [string, number][]
+  }
 });
 
 beforeEach(() => {
@@ -131,10 +131,10 @@ describe('EG1 Sunucular', () => {
           host({
             host: 'APPSRV02',
             durum: 'KISMI',
-            neden: '3 uygulama eksik tarandı: X.ear (kısmi · sınır) …',
-          }),
+            neden: '3 uygulama eksik tarandı: X.ear (kısmi · sınır) …'
+          })
         ]}
-      />,
+      />
     );
     const tablo = screen.getByRole('table');
     expect(within(tablo).getByText('başarılı · 28 uygulama tam tarandı')).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('EG2-EG4 Eşlenikler', () => {
     render(<EsleniklerGorunum />);
     expect(await screen.findByText('40 gün')).toBeInTheDocument();
     expect(m.eslenikListesi).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tur: 'ORTAM_ICI', limit: 100, offset: 0 }),
+      expect.objectContaining({ tur: 'ORTAM_ICI', limit: 100, offset: 0 })
     );
     const tablo = screen.getByRole('table');
     expect(within(tablo).getAllByText('aynı sürüm, farklı dosya').length).toBe(2);
@@ -168,8 +168,8 @@ describe('EG2-EG4 Eşlenikler', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Uygula' }));
     await waitFor(() =>
       expect(m.eslenikListesi).toHaveBeenLastCalledWith(
-        expect.objectContaining({ karar: 'FARKLI_KUTUPHANE,AYNI' }),
-      ),
+        expect.objectContaining({ karar: 'FARKLI_KUTUPHANE,AYNI' })
+      )
     );
     fireEvent.click(screen.getByRole('button', { name: 'Tarama farkı süz' }));
     fireEvent.change(screen.getByLabelText('Tarama farkı en az'), { target: { value: '7' } });
@@ -177,21 +177,21 @@ describe('EG2-EG4 Eşlenikler', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Uygula' }));
     await waitFor(() =>
       expect(m.eslenikListesi).toHaveBeenLastCalledWith(
-        expect.objectContaining({ tarihFarki: 7, tarihFarkiMax: 30 }),
-      ),
+        expect.objectContaining({ tarihFarki: 7, tarihFarkiMax: 30 })
+      )
     );
     m.eslenikListesi.mockResolvedValue({
       ok: true,
       satirlar: [
-        { uygulama: 'C.ear', jboss: '7', host_sayisi: 2, kopya_sayisi: 2, hostlar: ['X1', 'X2'] },
+        { uygulama: 'C.ear', jboss: '7', host_sayisi: 2, kopya_sayisi: 2, hostlar: ['X1', 'X2'] }
       ],
       toplam: 1,
-      sayilar: {},
+      sayilar: {}
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Ortam bilinmiyor' }));
     expect(await screen.findByText('2: X1, X2')).toBeInTheDocument();
     expect(m.eslenikListesi).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tur: 'ORTAM_YOK' }),
+      expect.objectContaining({ tur: 'ORTAM_YOK' })
     );
     expect(within(screen.getByRole('table')).getByText('ortam bilinmiyor')).toBeInTheDocument();
   });
@@ -203,15 +203,15 @@ describe('EG2-EG4 Eşlenikler', () => {
         fark({
           farklar: [boyutSatiri('spring-core')],
           toplam: 2,
-          sayilar: { WAR: 0, EKSIK: 0, SURUM: 0, BOYUT: 2 },
-        }),
+          sayilar: { WAR: 0, EKSIK: 0, SURUM: 0, BOYUT: 2 }
+        })
       )
       .mockResolvedValueOnce(
         fark({
           farklar: [boyutSatiri('spring-beans')],
           toplam: 2,
-          sayilar: { WAR: 0, EKSIK: 0, SURUM: 0, BOYUT: 2 },
-        }),
+          sayilar: { WAR: 0, EKSIK: 0, SURUM: 0, BOYUT: 2 }
+        })
       );
     render(<EsleniklerGorunum />);
     fireEvent.click(await screen.findByText('ODEME.ear'));
@@ -222,7 +222,7 @@ describe('EG2-EG4 Eşlenikler', () => {
       tur: 'ORTAM_ICI',
       host: undefined,
       limit: 500,
-      offset: 0,
+      offset: 0
     });
     fireEvent.click(screen.getByRole('button', { name: '1 fark daha göster' }));
     expect(await screen.findByText('spring-beans')).toBeInTheDocument();
@@ -230,7 +230,7 @@ describe('EG2-EG4 Eşlenikler', () => {
       tur: 'ORTAM_ICI',
       host: undefined,
       limit: 500,
-      offset: 1,
+      offset: 1
     });
     expect(screen.getByText('spring-core')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /fark daha göster/ })).toBeNull();
@@ -242,7 +242,7 @@ describe('EG2-EG4 Eşlenikler', () => {
       ok: true,
       satirlar: [grup({ karar: 'AYNI', kutuphane: 'AYNI', tarih_farki_gun: 0 })],
       toplam: 1,
-      sayilar: {},
+      sayilar: {}
     });
     const { unmount } = render(<EsleniklerGorunum />);
     fireEvent.click(await screen.findByText('ODEME.ear'));
@@ -254,11 +254,11 @@ describe('EG2-EG4 Eşlenikler', () => {
         grup({
           karar: 'EKSIK_TARAMA',
           kutuphane: 'KARSILASTIRILAMADI',
-          yapi: 'KARSILASTIRILAMADI',
-        }),
+          yapi: 'KARSILASTIRILAMADI'
+        })
       ],
       toplam: 1,
-      sayilar: {},
+      sayilar: {}
     });
     render(<EsleniklerGorunum />);
     fireEvent.click(await screen.findByText('ODEME.ear'));
@@ -271,7 +271,7 @@ describe('EG2-EG4 Eşlenikler', () => {
     m.eslenik.mockResolvedValue(fark({}));
     m.yapiFarki.mockResolvedValueOnce({
       ok: true,
-      hesaplanamadi: 'APPSRV01: ÖZET taramada dosya ağacı tutulmaz; TAM tarama gerekir.',
+      hesaplanamadi: 'APPSRV01: ÖZET taramada dosya ağacı tutulmaz; TAM tarama gerekir.'
     });
     render(<EsleniklerGorunum />);
     fireEvent.click(await screen.findByText('ODEME.ear'));
@@ -284,7 +284,7 @@ describe('EG2-EG4 Eşlenikler', () => {
       yalnizA: ['ODEME.war/a.jsp', 'ODEME.war/b.jsp'],
       yalnizB: [],
       tipFarkli: [],
-      boyutFarkli: [],
+      boyutFarkli: []
     });
     fireEvent.change(screen.getByLabelText('A kopyası'), { target: { value: '8:APPSRV02:0' } });
     fireEvent.change(screen.getByLabelText('B kopyası'), { target: { value: '7:APPSRV01:0' } });
@@ -312,17 +312,17 @@ describe('EG5 Uygulamalar', () => {
     const f = JSON.stringify([{ k: 'log4j', op: 'in', v: ['2.17.1'] }]);
     await waitFor(() =>
       expect(m.uygulamalar).toHaveBeenLastCalledWith(
-        expect.objectContaining({ f, limit: 100, offset: 0 }),
-      ),
+        expect.objectContaining({ f, limit: 100, offset: 0 })
+      )
     );
     expect(m.degerler).toHaveBeenCalledWith('uygulamalar', 'log4j', {
       ara: undefined,
       f: undefined,
-      q: undefined,
+      q: undefined
     });
     const csv = screen.getByRole('link', { name: 'Süzülenleri CSV' });
     expect(csv.getAttribute('href')).toBe(
-      `/api/server-hub/ear/disa-aktar/uygulamalar.csv?f=${encodeURIComponent(f).replace(/%20/g, '+')}`,
+      `/api/server-hub/ear/disa-aktar/uygulamalar.csv?f=${encodeURIComponent(f).replace(/%20/g, '+')}`
     );
   });
 });
@@ -340,12 +340,12 @@ describe('EG7 Uygulamalar seçimi', () => {
       ad: `A${uyg_no}.ear`,
       bicim: 'ACIK',
       durum: 'TAM',
-      taranma_utc: null,
+      taranma_utc: null
     });
     m.uygulamalar.mockResolvedValue({
       ok: true,
       satirlar: [u(0, 'APPSRV01'), u(1, 'APPSRV01'), u(2, 'APPSRV02')],
-      toplam: 3,
+      toplam: 3
     });
     const tara = vi.fn();
     render(<UygulamalarGorunum onAc={vi.fn()} onTara={tara} />);
@@ -375,7 +375,7 @@ describe('EG6 Koşular', () => {
           basarisiz: 0,
           baslatan: 'ear-envanter-zamanlayici',
           created_at: '2026-11-07T23:00:00Z',
-          finished_at: null,
+          finished_at: null
         },
         {
           id: 2,
@@ -391,9 +391,9 @@ describe('EG6 Koşular', () => {
           basarisiz: 0,
           baslatan: 'ayse',
           created_at: '2026-11-06T10:00:00Z',
-          finished_at: null,
-        },
-      ],
+          finished_at: null
+        }
+      ]
     });
     render(<KosularGorunum tazeleme={0} />);
     const tablo = await screen.findByRole('table');

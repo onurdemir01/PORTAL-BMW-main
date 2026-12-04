@@ -12,7 +12,7 @@ import {
   type DownloadInfo,
   type LegacyDiscoveryResult,
   type OcpNamespaceDiscoveryResult,
-  type OcpFetchTarget,
+  type OcpFetchTarget
 } from '@/api/logxV2Api';
 import PlatformStep from './steps/PlatformStep';
 import AppSearchStep from './steps/legacy/AppSearchStep';
@@ -37,8 +37,11 @@ import { logxOnSecimOku, derinBaglantiTemizle, type LogxOnSecim } from '@/utils/
 
 function setUrlParam(id: string | null) {
   const url = new URL(window.location.href);
-  if (id) url.searchParams.set('logxRequest', id);
-  else url.searchParams.delete('logxRequest');
+  if (id) {
+    url.searchParams.set('logxRequest', id);
+  } else {
+    url.searchParams.delete('logxRequest');
+  }
   window.history.replaceState({}, '', url.toString());
 }
 
@@ -96,14 +99,18 @@ interface OcpInput {
 // AWX job'ı bekler ve kısıtlamanın amacı da anlamsızlaşırdı.
 async function loadNamespaceCache(input: OcpInput | undefined): Promise<NamespaceList | null> {
   const { env, tenant, clusters } = input || {};
-  if (!env || !tenant || !clusters?.length) return null;
+  if (!env || !tenant || !clusters?.length) {
+    return null;
+  }
   let out;
   try {
     out = await logxV2Api.inventoryNamespaces(env, tenant, clusters);
   } catch {
     return null; // envanter okunamadi -> canlı keşif fallback'ine düş
   }
-  if (!out.cached) return null;
+  if (!out.cached) {
+    return null;
+  }
   return {
     items: out.items,
     failed: [],
@@ -113,7 +120,7 @@ async function loadNamespaceCache(input: OcpInput | undefined): Promise<Namespac
     clusters: out.clusters,
     unreadableSources: out.unreadableSources,
     hiddenCount: out.hiddenCount || 0,
-    restrictionMessage: out.restriction ? out.message : undefined,
+    restrictionMessage: out.restriction ? out.message : undefined
   };
 }
 
@@ -132,7 +139,7 @@ const STEP_TITLES: Record<string, string> = {
   ocp_app_discovering: 'Uygulamalar Taranıyor',
   ocp_transferring: 'Loglar Toplanıyor',
   ready: 'İndirmeye Hazır',
-  failed: 'Hata',
+  failed: 'Hata'
 };
 
 // Tek calistirmada izin verilen azami (namespace, uygulama) cifti. SUNUCU da ayni siniri
@@ -180,7 +187,7 @@ const JobPollErrorCard: React.FC<{
 const MissingJobCard: React.FC<{ label: string; onRetry: () => void; onRestart: () => void }> = ({
   label,
   onRetry,
-  onRestart,
+  onRestart
 }) => (
   <div className="py-8 flex flex-col items-center gap-3 text-center">
     <ExclamationTriangleIcon aria-hidden="true" className="w-6 h-6 text-[var(--status-warning)]" />
@@ -272,7 +279,7 @@ const LogXWizardPage: React.FC = () => {
   // seçer); `ocpOnArama` AppNameStep aramasını doldurur. İkisi de ilk kullanımda TÜKETİLİR:
   // "← Geri" ile dönen kullanıcı aynı otomatik seçimle tekrar ileri itilmez.
   const [legacyOnSecim, setLegacyOnSecim] = useState<{ app: string; otomatik: boolean } | null>(
-    null,
+    null
   );
   const [ocpOnArama, setOcpOnArama] = useState<{ namespace: string; app: string } | null>(null);
   const [onSecimUyari, setOnSecimUyari] = useState<string | null>(null);
@@ -284,7 +291,9 @@ const LogXWizardPage: React.FC = () => {
   // uygulanmaz) ve istek oluşturulup uygulanır.
   useAsyncEffect(
     async (alive) => {
-      if (acilisYapildiRef.current) return;
+      if (acilisYapildiRef.current) {
+        return;
+      }
       acilisYapildiRef.current = true;
       const params = new URLSearchParams(window.location.search);
       const existing = params.get('logxRequest');
@@ -299,13 +308,19 @@ const LogXWizardPage: React.FC = () => {
           });
           return;
         }
-        if (okuma?.uyari) setOnSecimUyari(okuma.uyari);
-        if (okuma?.onSecim) await onSecimUygula(okuma.onSecim);
+        if (okuma?.uyari) {
+          setOnSecimUyari(okuma.uyari);
+        }
+        if (okuma?.onSecim) {
+          await onSecimUygula(okuma.onSecim);
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [refresh],
+    [refresh]
   );
 
   // Ön-seçimi uygular. Her adım NORMAL akıştaki çağrının aynısıdır (createRequest → select →
@@ -330,7 +345,7 @@ const LogXWizardPage: React.FC = () => {
         setOnSecimUyari(
           !env
             ? `Bağlantıdaki ortam “${os.env}” tanımlı değil — cluster'ı elle seçin.`
-            : `Bağlantıdaki tenant “${os.tenant}” ${env} ortamında yok — cluster'ı elle seçin.`,
+            : `Bağlantıdaki tenant “${os.tenant}” ${env} ortamında yok — cluster'ı elle seçin.`
         );
         return;
       }
@@ -340,7 +355,7 @@ const LogXWizardPage: React.FC = () => {
         const c = bul(grup, os.cluster);
         if (!c) {
           setOnSecimUyari(
-            `Bağlantıdaki cluster “${os.cluster}” ${env} / ${tenant} grubunda yok — cluster'ı elle seçin.`,
+            `Bağlantıdaki cluster “${os.cluster}” ${env} / ${tenant} grubunda yok — cluster'ı elle seçin.`
           );
           return;
         }
@@ -360,7 +375,7 @@ const LogXWizardPage: React.FC = () => {
         const ns = bul(liste.items, os.namespace);
         if (!ns) {
           setOnSecimUyari(
-            `“${os.namespace}” seçilen cluster'ların namespace listesinde yok (ya da erişiminiz yok) — namespace'i listeden seçin.`,
+            `“${os.namespace}” seçilen cluster'ların namespace listesinde yok (ya da erişiminiz yok) — namespace'i listeden seçin.`
           );
           return;
         }
@@ -378,14 +393,18 @@ const LogXWizardPage: React.FC = () => {
   // namespace listesi taşıyorsa kullanılır, taşımıyorsa null.
   const nsFromServer = React.useMemo<NamespaceList | null>(() => {
     const result = request?.discoveryResult as OcpNamespaceDiscoveryResult | null;
-    if (!Array.isArray(result?.clusters)) return null;
+    if (!Array.isArray(result?.clusters)) {
+      return null;
+    }
     const items: string[] = [];
     const failed: string[] = [];
     const failedDetails: { cluster: string; error: string }[] = [];
     let looksLikeNamespaces = false;
     let hiddenCount = 0;
     for (const c of result.clusters) {
-      if (!Array.isArray(c?.namespaces)) continue;
+      if (!Array.isArray(c?.namespaces)) {
+        continue;
+      }
       looksLikeNamespaces = true;
       hiddenCount += Number(c.hiddenCount) || 0;
       if (c.status === 'ok') {
@@ -425,7 +444,9 @@ const LogXWizardPage: React.FC = () => {
   const guarded = useCallback(async (fn: () => Promise<void>) => {
     // Kilit `busy` state'i DEĞİL bir ref: `busy` render anında yakalanır, aynı tick'te gelen
     // iki tık ikisi de `false` görüp İKİ AWX job'ı açabilirdi. Ref anında görünür.
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setBusyError(null);
@@ -440,7 +461,9 @@ const LogXWizardPage: React.FC = () => {
   }, []);
 
   const handleAppDiscover = useCallback(() => {
-    if (!requestId || !activeNamespace) return;
+    if (!requestId || !activeNamespace) {
+      return;
+    }
     return guarded(async () => {
       await logxV2Api.discoverApps(requestId, [activeNamespace]);
       await refresh(requestId);
@@ -475,13 +498,17 @@ const LogXWizardPage: React.FC = () => {
     if (r.status === 'error' && !r.artifacts) {
       setJobPollError(r.errorMessage || 'İşin durumu sorgulanamadı.');
     }
-    if (requestId) refresh(requestId).catch(() => {});
+    if (requestId) {
+      refresh(requestId).catch(() => {});
+    }
   }
 
   // LEGACY: SUNUCU SECIMINE DON — uygulama ve elle eklenen sunucular KORUNUR.
   // Sunucudaki `legacy_app` geri sarmasi istegin `input`unu silmez; degerler oradan okunur.
   async function backToHosts() {
-    if (!requestId) return;
+    if (!requestId) {
+      return;
+    }
     const girdi = (request?.input as { app?: string; manualHosts?: string[] } | null) || {};
     const app = girdi.app || legacyApp;
     const elle = Array.isArray(girdi.manualHosts) ? girdi.manualHosts : legacyManual;
@@ -489,7 +516,9 @@ const LogXWizardPage: React.FC = () => {
       await logxV2Api.resetRequest(requestId, 'legacy_app');
       setJobPollError(null);
       await refresh(requestId);
-      if (app) setLegacyApp(app);
+      if (app) {
+        setLegacyApp(app);
+      }
       setLegacyManual(elle);
     });
   }
@@ -498,7 +527,7 @@ const LogXWizardPage: React.FC = () => {
   // reset endpoint'iyle bir önceki seçim adımına sarılır. İlk seçim adımından geri = platform
   // seçimine dönüş (restart). Bir back hedefi olmayan adımlarda buton hiç render edilmez.
   function backTargetFor(
-    s: string,
+    s: string
   ): 'restart' | 'client' | 'legacy_app' | 'ocp_cluster_select' | null {
     switch (s) {
       case 'legacy_app':
@@ -522,9 +551,13 @@ const LogXWizardPage: React.FC = () => {
   }
 
   async function back(currentStep: string) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     const target = backTargetFor(currentStep);
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     if (target === 'restart') {
       restart();
       return;
@@ -549,7 +582,9 @@ const LogXWizardPage: React.FC = () => {
     // listeyi temizlemek yeter" deniyordu; ama istekte secilen cluster'lar duruyordu, adim yine
     // "namespace hazirlaniyor"a dusuyor ve tekrar-tetikleme korumasi ayni anahtari gordugu icin
     // hicbir sey baslamiyordu: kullanici sonsuz bir bekleme ekraninda kaliyordu.
-    if (!requestId) return;
+    if (!requestId) {
+      return;
+    }
     await guarded(async () => {
       await logxV2Api.resetRequest(requestId, target);
       setChosenNamespace(null);
@@ -563,16 +598,25 @@ const LogXWizardPage: React.FC = () => {
   // ── Adım türetme: her zaman server state'inden, client kendi gerçeğini icat etmez ──
   let step = 'platform';
   if (request) {
-    if (request.state === 'failed') step = 'failed';
-    else if (request.state === 'ready' && download) step = 'ready';
+    if (request.state === 'failed') {
+      step = 'failed';
+    } else if (request.state === 'ready' && download) {
+      step = 'ready';
+    }
     // SAHIPSIZ DURUMLAR platform adimina DUSMEZ: istek varken "platform sec" ekrani
     // kullaniciyi neyin oldugunu bilmeden bastan basladiyordu.
-    else if (request.state === 'expired' || request.state === 'ready') step = 'expired';
-    else if (request.platform === 'legacy') {
-      if (request.state === 'draft') step = legacyApp ? 'legacy_hosts' : 'legacy_app';
-      else if (request.state === 'discovering') step = 'legacy_discovering';
-      else if (request.state === 'discovered') step = 'legacy_file_select';
-      else if (request.state === 'transferring') step = 'legacy_transferring';
+    else if (request.state === 'expired' || request.state === 'ready') {
+      step = 'expired';
+    } else if (request.platform === 'legacy') {
+      if (request.state === 'draft') {
+        step = legacyApp ? 'legacy_hosts' : 'legacy_app';
+      } else if (request.state === 'discovering') {
+        step = 'legacy_discovering';
+      } else if (request.state === 'discovered') {
+        step = 'legacy_file_select';
+      } else if (request.state === 'transferring') {
+        step = 'legacy_transferring';
+      }
     } else if (request.platform === 'openshift') {
       if (request.state === 'draft') {
         // Önbellekten liste geldiyse (nsList) sunucu durumu 'draft' kalsa da picker gösterilir.
@@ -583,19 +627,25 @@ const LogXWizardPage: React.FC = () => {
               ? 'ocp_namespace_picker'
               : 'ocp_namespace_resolving'
           : 'ocp_cluster_select';
-      } else if (request.state === 'namespace_discovering') step = 'ocp_namespace_discovering';
+      } else if (request.state === 'namespace_discovering') {
+        step = 'ocp_namespace_discovering';
+      }
       // Namespace listesi geldiğinde picker gösterilir; kullanıcı bir namespace SEÇİNCE
       // (chosenNamespace set) app_name adımına ilerler. Önceden state hâlâ
       // "namespaces_discovered" olduğu için picker'da takılıp kalıyordu (seçim ilerlemiyordu).
-      else if (request.state === 'namespaces_discovered')
+      else if (request.state === 'namespaces_discovered') {
         step = activeNamespace ? 'ocp_app_name' : 'ocp_namespace_picker';
+      }
       // Uygulama keşfi namespace SEÇİLDİKTEN sonra çalışır; bitince aynı adıma dönülür
       // (liste artık önbellekte dolu). Namespace listesi client'ta (nsList) korunduğu için
       // "← Geri" ile picker'a dönüş bu durumlarda da çalışır.
-      else if (request.state === 'app_discovering') step = 'ocp_app_discovering';
-      else if (request.state === 'apps_discovered')
+      else if (request.state === 'app_discovering') {
+        step = 'ocp_app_discovering';
+      } else if (request.state === 'apps_discovered') {
         step = activeNamespace ? 'ocp_app_name' : 'ocp_namespace_picker';
-      else if (request.state === 'transferring') step = 'ocp_transferring';
+      } else if (request.state === 'transferring') {
+        step = 'ocp_transferring';
+      }
     }
   }
 
@@ -603,7 +653,9 @@ const LogXWizardPage: React.FC = () => {
   // düşen ama listesi olmayan bir durumda kart bomboş kalırdı; bunun yerine çözümleme
   // adımına indiriyoruz — orası listeyi kendiliğinden geri getirir.
   // (Kural: render edemeyeceğimiz bir adımı asla seçme.)
-  if (step === 'ocp_namespace_picker' && !namespaceList) step = 'ocp_namespace_resolving';
+  if (step === 'ocp_namespace_picker' && !namespaceList) {
+    step = 'ocp_namespace_resolving';
+  }
 
   // LEGACY: playbook'un yayinladigi SUNUCU / DOSYA SEBEPLERI. Eskiden yalnizca kismi
   // kesifte gorunuyordu; kesif ya da aktarim tumuyle dustugunde ekran "basarisiz oldu"
@@ -641,10 +693,14 @@ const LogXWizardPage: React.FC = () => {
   const nsResolveRef = React.useRef<string | null>(null);
   useEffect(() => {
     // `loading` sırasında hiçbir şey tetiklenmez: istek henüz sunucudan okunmadı.
-    if (loading || step !== 'ocp_namespace_resolving' || !requestId || busy) return;
+    if (loading || step !== 'ocp_namespace_resolving' || !requestId || busy) {
+      return;
+    }
     const input = request?.input as OcpInput | undefined;
     const key = `${requestId}|${(input?.clusters || []).join(',')}`;
-    if (nsResolveRef.current === key) return;
+    if (nsResolveRef.current === key) {
+      return;
+    }
     nsResolveRef.current = key;
     void guarded(async () => {
       const cached = await loadNamespaceCache(input);
@@ -710,8 +766,8 @@ const LogXWizardPage: React.FC = () => {
                   {
                     label: 'Uygulama',
                     // Sayfa yenilenince istemci durumu bos; deger istek kaydindan okunur.
-                    value: legacyApp || String((i as { app?: string }).app || ''),
-                  },
+                    value: legacyApp || String((i as { app?: string }).app || '')
+                  }
                 ];
               }
               const cl = i.clusters || [];
@@ -719,15 +775,15 @@ const LogXWizardPage: React.FC = () => {
                 {
                   label: 'Ortam',
                   value: i.env,
-                  tone: isProdEnv(i.env) ? ('danger' as const) : ('neutral' as const),
+                  tone: isProdEnv(i.env) ? ('danger' as const) : ('neutral' as const)
                 },
                 { label: 'Tenant', value: i.tenant },
                 {
                   label: 'Cluster',
                   value: cl.length ? (cl.length > 2 ? `${cl.length} cluster` : cl.join(', ')) : '',
-                  title: cl.join(', '),
+                  title: cl.join(', ')
                 },
-                { label: 'Namespace', value: activeNamespace || '' },
+                { label: 'Namespace', value: activeNamespace || '' }
               ];
             })()}
           />
@@ -1017,9 +1073,12 @@ const LogXWizardPage: React.FC = () => {
               setTargets((prev) => {
                 const next = [...prev];
                 for (const appName of appNames) {
-                  if (next.length >= MAX_OCP_TARGETS) break;
-                  if (next.some((t) => t.namespace === activeNamespace && t.appName === appName))
+                  if (next.length >= MAX_OCP_TARGETS) {
+                    break;
+                  }
+                  if (next.some((t) => t.namespace === activeNamespace && t.appName === appName)) {
                     continue;
+                  }
                   next.push({ namespace: activeNamespace, appName });
                 }
                 return next;

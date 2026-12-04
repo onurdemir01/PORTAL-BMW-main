@@ -30,7 +30,7 @@ test('OK1 izin kaydi yalniz onay kimligi varsa ve AYNI on kontrol isine aitse ge
   assert.equal(
     onKontrolIzinleri(JSON.stringify({ jobId: 10, izinler: ['mv:/x'] }), 10),
     null,
-    'onay kimligi olmayan liste kabul edildi',
+    'onay kimligi olmayan liste kabul edildi'
   );
   assert.equal(onKontrolIzinleri('{bozuk', 10), null);
   assert.equal(onKontrolIzinleri(null, 10), null);
@@ -41,7 +41,7 @@ test('OK2 planKaydi: onkontrol ayrintiya, izinler ayri kayda; uzun ayrinti KESIL
     steps: ['STEP\ta\tOK\tx'],
     renamed: [],
     onkontrol: ['ONKONTROL\tozet\t1\tx'],
-    izinler: ['onay:A|JBoss7|H'],
+    izinler: ['onay:A|JBoss7|H']
   };
   const k = planKaydi(r, 5);
   assert.deepEqual(JSON.parse(k.detailJson).onkontrol, ['ONKONTROL\tozet\t1\tx']);
@@ -50,11 +50,11 @@ test('OK2 planKaydi: onkontrol ayrintiya, izinler ayri kayda; uzun ayrinti KESIL
   assert.equal(
     planKaydi({ ...r, izinler: undefined }, 5).izinJson,
     null,
-    'eski playbook ciktisinda izin uyduruldu',
+    'eski playbook ciktisinda izin uyduruldu'
   );
   const uzun = planKaydi(
     { ...r, steps: Array.from({ length: 3000 }, (_, i) => `STEP\tx\tOK\t${'y'.repeat(40)}${i}`) },
-    5,
+    5
   );
   const d = JSON.parse(uzun.detailJson);
   assert.equal(d.kisaltildi, true);
@@ -67,7 +67,7 @@ test('OK3 onayli STOP izin listesi olmadan BASLAMAZ; kapi hedef dongusunde, OCO 
   assert.ok(kapi > 0, 'onayli STOP izin listesi kapisi yok');
   assert.ok(
     kapi < ep.indexOf('ocoClient.getChangeOrder'),
-    'kapi OCO zamanlamasindan sonra - izinsiz zamanlama yazilabilir',
+    'kapi OCO zamanlamasindan sonra - izinsiz zamanlama yazilabilir'
   );
   assert.ok(kapi < ep.indexOf('await launch('), 'kapi launch sonrasi');
 });
@@ -76,22 +76,22 @@ test('OK4 onayli STOP hedef basina onaylanan listeyi gonderir; on kontrol eski l
   const ep = dilim('async function stopBaslat(', "router.post('/:id/targets/:tid/refresh-status'");
   assert.match(
     ep,
-    /const izinOf = \(h\) => \(confirmed \? \{ izinler: h\.stopIzin\.izinler \} : \{\}\);/,
+    /const izinOf = \(h\) => \(confirmed \? \{ izinler: h\.stopIzin\.izinler \} : \{\}\);/
   );
   assert.match(
     ep,
     esnek(/rt_hedefler: hedefler\.map\(\(h\) => \(\{[^}]*\.\.\.izinOf\(h\) \}\)\)/),
-    'toplu iste hedef basina izin gitmiyor',
+    'toplu iste hedef basina izin gitmiyor'
   );
   assert.match(
     ep,
     esnek(/app_path: t\.appPath \|\| '', \.\.\.izinOf\(t\) \}/),
-    'tek hedefte izin gitmiyor',
+    'tek hedefte izin gitmiyor'
   );
   assert.match(
     ep,
     /SET status = \$1, last_job_id = \$2, stop_izin_json = NULL/,
-    'yeni on kontrol eski izin listesini gecersiz kilmiyor',
+    'yeni on kontrol eski izin listesini gecersiz kilmiyor'
   );
 });
 
@@ -101,14 +101,14 @@ test('OK5 on kontrol sonucu (job-status ve tazele) ayrintiyi ve izin listesini y
   assert.match(
     js,
     esnek(
-      /detail_json = \$3, stop_izin_json = \$4, updated_at = GETUTCDATE\(\) WHERE id = \$5`, \[karar\.plan \? 'planned' : 'failed', msg\.slice\(0, 1000\), detailJson, karar\.plan \? izinJson : null, tid\]/,
-    ),
+      /detail_json = \$3, stop_izin_json = \$4, updated_at = GETUTCDATE\(\) WHERE id = \$5`, \[karar\.plan \? 'planned' : 'failed', msg\.slice\(0, 1000\), detailJson, karar\.plan \? izinJson : null, tid\]/
+    )
   );
   const tz = dilim("router.post('/:id/targets/:tid/refresh-status'", '// ── GERI AL');
   assert.match(
     tz,
     /if \(adim\.kind === 'stop' && t\.status === 'planning'\)/,
-    'tazele on kontrolun ayrintisini / izin listesini yazmiyor',
+    'tazele on kontrolun ayrintisini / izin listesini yazmiyor'
   );
   assert.match(tz, /stop_izin_json = \$5/);
 });
@@ -117,7 +117,7 @@ test('OK6 zamanlanmis STOP launcher izin listesini hedef basina betige tasir', (
   const ln = dilim("require('./poller.cjs').startPoller(", 'SONLANDIRICI');
   assert.match(
     ln,
-    /const izinOf = \(h\) => \(kind === 'stop' \? \{ izinler: h\.izinler \|\| \[\] \} : \{\}\);/,
+    /const izinOf = \(h\) => \(kind === 'stop' \? \{ izinler: h\.izinler \|\| \[\] \} : \{\}\);/
   );
   assert.match(ln, esnek(/\.\.\.izinOf\(h\) \}\)\)/));
   assert.match(ln, esnek(/\.\.\.izinOf\(t\) \}/));

@@ -45,9 +45,11 @@ function createTakvimOnbellek({
   tazeMs = VARSAYILAN_TAZE_MS,
   enEskiMs = VARSAYILAN_EN_ESKI_MS,
   eksikTazeMs = EKSIK_TAZE_MS,
-  log = console,
+  log = console
 } = {}) {
-  if (typeof fetch !== 'function') throw new Error('takvim-onbellek: fetch zorunlu');
+  if (typeof fetch !== 'function') {
+    throw new Error('takvim-onbellek: fetch zorunlu');
+  }
   // group -> { value, at, inflight }
   const girisler = new Map();
   let sonIstekAt = null;
@@ -61,7 +63,9 @@ function createTakvimOnbellek({
       // En fazla MAKS_ANAHTAR grup: en eski eklenen (ucusu olmayan) atilir.
       while (girisler.size > MAKS_ANAHTAR) {
         const ilk = [...girisler.entries()].find(([k, v]) => k !== group && !v.inflight);
-        if (!ilk) break;
+        if (!ilk) {
+          break;
+        }
         girisler.delete(ilk[0]);
       }
     }
@@ -70,7 +74,9 @@ function createTakvimOnbellek({
 
   /** Tek-ucus cekim; basarida degeri yazar, hatada onceki degeri KORUR. */
   function cek(group, g) {
-    if (g.inflight) return g.inflight;
+    if (g.inflight) {
+      return g.inflight;
+    }
     g.inflight = Promise.resolve()
       .then(() => fetch(group))
       .then((value) => {
@@ -95,13 +101,17 @@ function createTakvimOnbellek({
     const anahtar = String(group || '');
     sonIstekAt = now();
     const g = giris(anahtar);
-    if (refresh) return { value: await cek(anahtar, g), cache: 'miss' };
+    if (refresh) {
+      return { value: await cek(anahtar, g), cache: 'miss' };
+    }
     if (g.value) {
       const yas = now() - g.at;
-      if (yas <= tazeSure(g.value)) return { value: g.value, cache: 'hit' };
+      if (yas <= tazeSure(g.value)) {
+        return { value: g.value, cache: 'hit' };
+      }
       if (yas <= enEskiMs) {
         cek(anahtar, g).catch((e) =>
-          log.warn(`[OCO] takvim arka plan yenilemesi basarisiz: ${e?.message}`),
+          log.warn(`[OCO] takvim arka plan yenilemesi basarisiz: ${e?.message}`)
         );
         return { value: g.value, cache: 'stale' };
       }
@@ -116,21 +126,29 @@ function createTakvimOnbellek({
   function isit({
     group,
     araMs = envMs('OCO_TAKVIM_ISIT_MS', VARSAYILAN_TAZE_MS),
-    isConfigured = () => true,
+    isConfigured = () => true
   } = {}) {
-    if (isitIv) return false;
+    if (isitIv) {
+      return false;
+    }
     const anahtar = String(group || '');
     isitIv = setInterval(() => {
       isitTuru({ group: anahtar, isConfigured }).catch(() => {});
     }, araMs);
-    if (isitIv.unref) isitIv.unref();
+    if (isitIv.unref) {
+      isitIv.unref();
+    }
     return true;
   }
 
   /** Tek isitma turu (testler dogrudan cagirir). true: cekim baslatildi. */
   async function isitTuru({ group, isConfigured = () => true } = {}) {
-    if (!isConfigured()) return false;
-    if (sonIstekAt == null || now() - sonIstekAt > ISIT_SESSIZ_MS) return false;
+    if (!isConfigured()) {
+      return false;
+    }
+    if (sonIstekAt == null || now() - sonIstekAt > ISIT_SESSIZ_MS) {
+      return false;
+    }
     const anahtar = String(group || '');
     const g = giris(anahtar);
     try {
@@ -142,7 +160,9 @@ function createTakvimOnbellek({
   }
 
   function durdur() {
-    if (isitIv) clearInterval(isitIv);
+    if (isitIv) {
+      clearInterval(isitIv);
+    }
     isitIv = null;
   }
 
@@ -154,5 +174,5 @@ module.exports = {
   VARSAYILAN_TAZE_MS,
   VARSAYILAN_EN_ESKI_MS,
   EKSIK_TAZE_MS,
-  MAKS_ANAHTAR,
+  MAKS_ANAHTAR
 };

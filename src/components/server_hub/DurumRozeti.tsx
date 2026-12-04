@@ -9,17 +9,17 @@ export type DurumTon = 'iyi' | 'uyari' | 'kotu' | 'notr';
 export const DURUM_TON: Record<DurumTon, React.CSSProperties> = {
   iyi: {
     background: 'var(--status-success-bg)',
-    color: 'color-mix(in srgb, var(--status-success) 55%, var(--text-primary))',
+    color: 'color-mix(in srgb, var(--status-success) 55%, var(--text-primary))'
   },
   uyari: { background: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' },
   kotu: { background: 'var(--status-danger-bg)', color: 'var(--status-danger-text)' },
-  notr: { background: 'var(--bg-elevated)', color: 'var(--text-secondary)' },
+  notr: { background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }
 };
 
 export default function DurumRozeti({
   metin,
   ton,
-  title,
+  title
 }: {
   metin: string;
   ton: DurumTon;

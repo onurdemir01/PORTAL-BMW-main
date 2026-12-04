@@ -20,7 +20,7 @@ const OP_LABELS: Record<FilterOp, string> = {
   gt: '>',
   gte: '>=',
   lt: '<',
-  lte: '<=',
+  lte: '<='
 };
 
 const NO_VALUE_OPS: FilterOp[] = ['isNull', 'isNotNull'];
@@ -33,7 +33,7 @@ export function FilterBar({ filterGroup, onChange, columns }: Props) {
   function addFilter() {
     onChange({
       ...filterGroup,
-      filters: [...filterGroup.filters, { col: columns[0] || '', op: 'contains', value: '' }],
+      filters: [...filterGroup.filters, { col: columns[0] || '', op: 'contains', value: '' }]
     });
   }
 
@@ -45,7 +45,7 @@ export function FilterBar({ filterGroup, onChange, columns }: Props) {
   function removeFilter(idx: number) {
     onChange({
       ...filterGroup,
-      filters: filterGroup.filters.filter((_, i) => i !== idx),
+      filters: filterGroup.filters.filter((_, i) => i !== idx)
     });
   }
 

@@ -44,9 +44,9 @@ inventoryDb.getPool = async () => ({
   request: () => ({
     input() {},
     query: async () => ({
-      recordset: [{ host: 'h1', env: 'PROD', jboss_version: '7', status: 'A' }],
-    }),
-  }),
+      recordset: [{ host: 'h1', env: 'PROD', jboss_version: '7', status: 'A' }]
+    })
+  })
 });
 
 let server;
@@ -58,7 +58,9 @@ before(async () => {
   app.use(express.json());
   // Gercek login akisinin oturuma yazdigi bicim (server/auth/index.cjs).
   app.use((req, _res, next) => {
-    if (oturum) req.session = { user: oturum };
+    if (oturum) {
+      req.session = { user: oturum };
+    }
     next();
   });
   const { initLogXv2 } = require('../index.cjs');

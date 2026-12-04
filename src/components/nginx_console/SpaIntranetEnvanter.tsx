@@ -30,7 +30,7 @@ import {
   SOLUK,
   SurumHucre,
   useEnvanterVerisi,
-  type OzetDurumu,
+  type OzetDurumu
 } from './SpaEnvanterOrtak';
 import SpaPaketKurulum from './SpaPaketKurulum';
 
@@ -51,11 +51,13 @@ function useGecisTakvimi() {
     setGecis({ durum: 'yukleniyor' });
     try {
       const r = await nginxConsoleApi.spaGecisTakvimi();
-      if (!r.ok) throw new Error(r.message || 'Geçiş takvimi alınamadı.');
+      if (!r.ok) {
+        throw new Error(r.message || 'Geçiş takvimi alınamadı.');
+      }
       setGecis({
         durum: 'hazir',
         harita: T.gecisHaritasi(r.uygulamalar || []),
-        planOkunamadi: r.planOkunamadi || null,
+        planOkunamadi: r.planOkunamadi || null
       });
     } catch (e) {
       setGecis({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) });
@@ -83,10 +85,10 @@ function IntranetEnvanteri() {
   // Sınıf yalnız özet hazırken bilinir (d null = bilinmiyor: ayıklanmaz, hepsi listelenir).
   const siniflar = useMemo(
     () => uygulamalar.map((u) => ({ u, d: harita ? T.sinifDurumu(u, harita) : null })),
-    [uygulamalar, harita],
+    [uygulamalar, harita]
   );
 
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         compact
@@ -97,11 +99,14 @@ function IntranetEnvanteri() {
         testId="intranet-hata"
       />
     );
-  if (!data) return <LoadingLogo compact />;
+  }
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   const intranet = siniflar.filter((x) => x.d === null || x.d === 'intranet');
   const diger = siniflar.filter(
-    (x): x is { u: T.Uygulama; d: T.SinifDisi } => x.d !== null && x.d !== 'intranet',
+    (x): x is { u: T.Uygulama; d: T.SinifDisi } => x.d !== null && x.d !== 'intranet'
   );
   const sayac = T.sinifSayaci(diger.map((x) => x.d));
   const gosterilen = digerleri ? [...intranet, ...diger] : intranet;
@@ -153,7 +158,7 @@ function IntranetEnvanteri() {
 const SAYI_ETIKETI: Record<OzetDurumu['durum'], string> = {
   hazir: 'intranet SPA',
   hata: 'uygulama (ağ sınıfı ölçülemedi)',
-  yukleniyor: 'uygulama (ağ sınıfı yükleniyor)',
+  yukleniyor: 'uygulama (ağ sınıfı yükleniyor)'
 };
 
 function FiloGovdesi({
@@ -167,7 +172,7 @@ function FiloGovdesi({
   setDigerleri,
   gosterilen,
   ozet,
-  gecis,
+  gecis
 }: {
   filo: NcServisFilo | null;
   uygulamaSayisi: number;
@@ -182,13 +187,14 @@ function FiloGovdesi({
   ozet: OzetDurumu;
   gecis: T.GecisDurumu;
 }) {
-  if (!filo?.hosts.length)
+  if (!filo?.hosts.length) {
     return (
       <Note tone="warning" title="Filo tanımlı değil">
         Intranet filosunun sunucu listesi kurum ayarında yok; uygulamalar ölçülemedi.
       </Note>
     );
-  if (!uygulamaSayisi)
+  }
+  if (!uygulamaSayisi) {
     return (
       <Note tone="warning" title="Uygulama bulunamadı">
         {filo.sunucular.every((s) => s.durum !== 'olculdu')
@@ -196,6 +202,7 @@ function FiloGovdesi({
           : 'Ölçülen sunucularda SPA tanımı bulunamadı.'}
       </Note>
     );
+  }
   const olculemeyen = filo.sunucular.filter((s) => s.durum !== 'olculdu');
   const digerMetni = (Object.keys(T.SINIF_DISI_METNI) as T.SinifDisi[])
     .filter((k) => sayac[k] > 0)
@@ -244,7 +251,7 @@ function UygulamaTablosu({
   satirlar,
   hostlar,
   ozet,
-  gecis,
+  gecis
 }: {
   satirlar: { u: T.Uygulama; d: T.SinifDurumu | null }[];
   hostlar: string[];
@@ -252,8 +259,12 @@ function UygulamaTablosu({
   gecis: T.GecisDurumu;
 }) {
   const bagOf = (u: T.Uygulama): OzetBagi => {
-    if (ozet.durum === 'yukleniyor') return { durum: 'yukleniyor' };
-    if (ozet.durum === 'hata') return { durum: 'hata', sebep: ozet.sebep };
+    if (ozet.durum === 'yukleniyor') {
+      return { durum: 'yukleniyor' };
+    }
+    if (ozet.durum === 'hata') {
+      return { durum: 'hata', sebep: ozet.sebep };
+    }
     const s = ozetSatiriBul(T.paketSatiri(u), ozet.harita);
     return s ? { durum: 'satir', satir: s } : { durum: 'satir-yok' };
   };
@@ -326,7 +337,7 @@ function UygulamaTablosu({
 
 /** Geçiş hücresi: geçiş başına bir satır (set · tarih · DC); takvimde yoksa soluk, okunamadıysa uyarı rozeti. */
 function GecisHucre({ k }: { k: T.GecisKarari }) {
-  if (k.ton)
+  if (k.ton) {
     return (
       <span title={k.ipucu} data-testid="gecis" className="whitespace-nowrap">
         <Rozet ton={k.ton} olcum>
@@ -334,6 +345,7 @@ function GecisHucre({ k }: { k: T.GecisKarari }) {
         </Rozet>
       </span>
     );
+  }
   return (
     <span
       className="flex flex-col gap-0.5 whitespace-nowrap tabular-nums"

@@ -18,7 +18,7 @@ import {
   bitisSebebi,
   UZATMA_ARALIGI_MS,
   type SaatKanali,
-  type SaatMesaji,
+  type SaatMesaji
 } from '../sessionClock';
 
 const DK = 60_000;
@@ -28,7 +28,7 @@ const DK = 60_000;
 function kanalCifti(): [SaatKanali, SaatKanali] {
   const dinleyiciler: [Set<(m: SaatMesaji) => void>, Set<(m: SaatMesaji) => void>] = [
     new Set(),
-    new Set(),
+    new Set()
   ];
   const yap = (ben: 0 | 1): SaatKanali => ({
     gonder: (m) => dinleyiciler[ben === 0 ? 1 : 0].forEach((fn) => fn(structuredClone(m))),
@@ -36,7 +36,7 @@ function kanalCifti(): [SaatKanali, SaatKanali] {
       dinleyiciler[ben].add(fn);
       return () => dinleyiciler[ben].delete(fn);
     },
-    kapat: () => dinleyiciler[ben].clear(),
+    kapat: () => dinleyiciler[ben].clear()
   });
   return [yap(0), yap(1)];
 }
@@ -47,7 +47,9 @@ function sunucu(baslangic: number) {
   const abs = now + 12 * 60 * DK;
   const istek = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     const u = String(url);
-    if (u === '/api/auth/session/extend' && init?.method === 'POST') idle = now + 60 * DK;
+    if (u === '/api/auth/session/extend' && init?.method === 'POST') {
+      idle = now + 60 * DK;
+    }
     if (u.startsWith('/api/auth/session')) {
       return new Response(
         JSON.stringify({
@@ -55,9 +57,9 @@ function sunucu(baslangic: number) {
           serverNow: now,
           idleExpiresAt: idle,
           absoluteExpiresAt: abs,
-          warnSeconds: 120,
+          warnSeconds: 120
         }),
-        { status: 200 },
+        { status: 200 }
       );
     }
     return new Response('{}', { status: 404 });
@@ -68,7 +70,7 @@ function sunucu(baslangic: number) {
     ileri: (ms: number) => {
       now += ms;
     },
-    simdi: () => now,
+    simdi: () => now
   };
 }
 
@@ -116,9 +118,9 @@ describe('sessionClock', () => {
           ok: true,
           serverNow: now,
           idleExpiresAt: idle,
-          absoluteExpiresAt: 12 * 60 * DK,
+          absoluteExpiresAt: 12 * 60 * DK
         }),
-        { status: 200 },
+        { status: 200 }
       );
     });
     const a = oturumSaatiOlustur({ istek: istek as unknown as typeof fetch, simdi: () => now });
@@ -168,11 +170,11 @@ describe('sessionClock', () => {
       {
         bitis: 1000_000,
         uyariAni: 1000_000 - 120_000,
-        uzatilabilir: true,
-      },
+        uzatilabilir: true
+      }
     );
     expect(
-      uyariHesapla({ ...base, idleExpiresAt: 2000_000, absoluteExpiresAt: 1500_000 }).uzatilabilir,
+      uyariHesapla({ ...base, idleExpiresAt: 2000_000, absoluteExpiresAt: 1500_000 }).uzatilabilir
     ).toBe(false);
   });
 
@@ -184,10 +186,10 @@ describe('sessionClock', () => {
             ok: true,
             serverNow: 10 * DK,
             idleExpiresAt: 70 * DK,
-            absoluteExpiresAt: 100 * DK,
+            absoluteExpiresAt: 100 * DK
           }),
-          { status: 200 },
-        ),
+          { status: 200 }
+        )
     );
     const a = oturumSaatiOlustur({ istek: istek as unknown as typeof fetch, simdi: () => 0 });
     await a.tazele();
@@ -201,7 +203,7 @@ describe('sessionClock', () => {
       idleExpiresAt: 1_000_000,
       absoluteExpiresAt: 5_000_000,
       warnSeconds: 120,
-      remember: false,
+      remember: false
     };
     expect(bitisSebebi(d, 1_000_000)).toBe('idle');
     expect(bitisSebebi(d, 1_001_000)).toBe('idle');
@@ -251,10 +253,10 @@ describe('sessionClock', () => {
             ok: true,
             serverNow,
             idleExpiresAt: 5_000_000,
-            absoluteExpiresAt: 9_000_000,
+            absoluteExpiresAt: 9_000_000
           }),
-          { status: 200 },
-        ),
+          { status: 200 }
+        )
     );
     const a = oturumSaatiOlustur({ istek: istek as unknown as typeof fetch, simdi: () => now });
     const gorulen: number[] = [];

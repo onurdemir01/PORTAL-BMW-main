@@ -22,7 +22,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const csvM = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/csv', async (orig) => ({
   ...(await orig<typeof import('@/utils/csv')>()),
-  downloadCsv: csvM,
+  downloadCsv: csvM
 }));
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -33,7 +33,7 @@ import {
   yerelUyar,
   suzgecMetni,
   type EarKolon,
-  type GetirParam,
+  type GetirParam
 } from '@/components/server_hub/EarTablo';
 
 interface Satir {
@@ -52,7 +52,7 @@ const KOLONLAR: EarKolon<Satir>[] = [
     suzgec: 'secim',
     sirala: true,
     hucre: (r) => r.ad ?? '—',
-    deger: (r) => r.ad,
+    deger: (r) => r.ad
   },
   {
     anahtar: 'sayi',
@@ -61,7 +61,7 @@ const KOLONLAR: EarKolon<Satir>[] = [
     suzgec: 'sayi',
     sirala: true,
     hucre: (r) => r.sayi ?? '—',
-    deger: (r) => r.sayi,
+    deger: (r) => r.sayi
   },
   {
     anahtar: 'durum',
@@ -70,10 +70,10 @@ const KOLONLAR: EarKolon<Satir>[] = [
     suzgec: 'secim',
     secenekler: [
       { deger: 'TAM', etiket: 'tam' },
-      { deger: 'KISMI', etiket: 'kısmi' },
+      { deger: 'KISMI', etiket: 'kısmi' }
     ],
     hucre: (r) => r.durum,
-    deger: (r) => r.durum,
+    deger: (r) => r.durum
   },
   {
     anahtar: 'not',
@@ -82,7 +82,7 @@ const KOLONLAR: EarKolon<Satir>[] = [
     suzgec: 'metin',
     varsayilan: false,
     hucre: (r) => r.ad,
-    deger: (r) => r.ad,
+    deger: (r) => r.ad
   },
   {
     anahtar: 'bayrak',
@@ -91,8 +91,8 @@ const KOLONLAR: EarKolon<Satir>[] = [
     suzgec: 'bit',
     varsayilan: false,
     hucre: (r) => String(r.bayrak),
-    deger: (r) => r.bayrak,
-  },
+    deger: (r) => r.bayrak
+  }
 ];
 const satir = (id: number, o: Partial<Satir> = {}): Satir => ({
   id,
@@ -101,7 +101,7 @@ const satir = (id: number, o: Partial<Satir> = {}): Satir => ({
   durum: 'TAM',
   tarih: null,
   bayrak: false,
-  ...o,
+  ...o
 });
 
 let istekler: GetirParam[] = [];
@@ -109,7 +109,7 @@ const getir = vi.fn(async (p: GetirParam) => {
   istekler.push(p);
   return {
     satirlar: Array.from({ length: Math.min(p.limit, 3) }, (_, i) => satir(p.offset + i + 1)),
-    toplam: 48213,
+    toplam: 48213
   };
 });
 
@@ -127,7 +127,7 @@ const tablo = (ek: Partial<React.ComponentProps<typeof EarTablo<Satir>>> = {}) =
       getir={getir}
       satirAnahtari={(r) => String(r.id)}
       {...ek}
-    />,
+    />
   );
 
 describe('EarTablo', () => {
@@ -149,9 +149,9 @@ describe('EarTablo', () => {
     const degerler = vi.fn(async () => ({
       degerler: [
         { deger: 'A1', sayi: 5 },
-        { deger: null, sayi: 2 },
+        { deger: null, sayi: 2 }
       ],
-      farkli: 900,
+      farkli: 900
     }));
     tablo({ degerler });
     await screen.findByText('A1');
@@ -164,7 +164,7 @@ describe('EarTablo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ad süz' }));
     const p = await screen.findByRole('dialog', { name: 'Ad süzgeci' });
     await within(p).findByText('900 farklı değerden en sık 2 tanesi; aradığınızı yazın.', {
-      exact: false,
+      exact: false
     });
     expect(degerler).toHaveBeenLastCalledWith('ad', '', [{ k: 'sayi', op: 'min', v: 3 }], '');
     fireEvent.click(within(p).getByLabelText('Ad: A1'));
@@ -173,8 +173,8 @@ describe('EarTablo', () => {
     await waitFor(() =>
       expect(istekler.at(-1)!.f).toEqual([
         { k: 'sayi', op: 'min', v: 3 },
-        { k: 'ad', op: 'in', v: ['A1', null] },
-      ]),
+        { k: 'ad', op: 'in', v: ['A1', null] }
+      ])
     );
     expect(istekler.at(-1)!.offset).toBe(0);
     expect(screen.getByText('A1, (boş)')).toBeInTheDocument();
@@ -182,7 +182,7 @@ describe('EarTablo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ad süz' }));
     const p2 = await screen.findByRole('dialog', { name: 'Ad süzgeci' });
     await waitFor(() =>
-      expect(degerler).toHaveBeenLastCalledWith('ad', '', [{ k: 'sayi', op: 'min', v: 3 }], ''),
+      expect(degerler).toHaveBeenLastCalledWith('ad', '', [{ k: 'sayi', op: 'min', v: 3 }], '')
     );
     expect(within(p2).getByLabelText('Ad: A1')).toBeChecked();
     fireEvent.click(within(p2).getByRole('button', { name: 'Uygula' }));
@@ -202,15 +202,15 @@ describe('EarTablo', () => {
     await waitFor(() =>
       expect(istekler.at(-1)!.f).toEqual([
         { k: 'sayi', op: 'min', v: 2 },
-        { k: 'sayi', op: 'max', v: 9 },
-      ]),
+        { k: 'sayi', op: 'max', v: 9 }
+      ])
     );
     fireEvent.click(screen.getByRole('button', { name: 'Durum süz' }));
     const p = await screen.findByRole('dialog', { name: 'Durum süzgeci' });
     fireEvent.click(await within(p).findByLabelText('Durum: kısmi'));
     fireEvent.click(within(p).getByRole('button', { name: 'Uygula' }));
     await waitFor(() =>
-      expect(istekler.at(-1)!.f).toContainEqual({ k: 'durum', op: 'in', v: ['KISMI'] }),
+      expect(istekler.at(-1)!.f).toContainEqual({ k: 'durum', op: 'in', v: ['KISMI'] })
     );
     expect(screen.getByText('kısmi')).toBeInTheDocument();
     expect(suzgecMetni({ k: 'x', op: 'icerir', v: 'abc' })).toBe('içerir "abc"');
@@ -230,7 +230,7 @@ describe('EarTablo', () => {
     expect(JSON.parse(window.localStorage.getItem('ear-tablo:test')!).gorunur).toEqual([
       'ad',
       'durum',
-      'not',
+      'not'
     ]);
     unmount();
     tablo();
@@ -281,9 +281,10 @@ describe('EarTablo', () => {
       ['@SUM', "'@SUM"],
       ['\tx', "'\tx"],
       ['ORNEK.ear', 'ORNEK.ear'],
-      [null, ''],
-    ] as const)
+      [null, '']
+    ] as const) {
       expect(formulGuvenli(g)).toBe(c);
+    }
   });
 
   it('ET7 yerel süzgeç anlamı', () => {
@@ -327,7 +328,7 @@ describe('EarTablo', () => {
         kolonlar={KOLONLAR}
         satirlar={[satir(1, { durum: 'KISMI' }), satir(2), satir(3, { ad: null })]}
         satirAnahtari={(r) => String(r.id)}
-      />,
+      />
     );
     expect(screen.getByText('1–3 / 3')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('ara'), { target: { value: 'a2' } });
@@ -364,18 +365,18 @@ describe('EarTablo', () => {
               aciklama: 'kısmi olanlar, büyükten küçüğe',
               f: [{ k: 'durum', op: 'in', v: ['KISMI'] }],
               s: 'sayi:desc',
-              kolonlar: ['ad', 'sayi', 'not'],
-            },
+              kolonlar: ['ad', 'sayi', 'not']
+            }
           ]}
-        />,
+        />
       );
     const { unmount } = ciz();
     expect(screen.getByText('1–3 / 3')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Görünümler' }));
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'Görünümler' })).getByRole('button', {
-        name: /^Kısmiler/,
-      }),
+        name: /^Kısmiler/
+      })
     );
     expect(screen.getByText('1–2 / 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Görünüm: Kısmiler' })).toBeInTheDocument();
@@ -385,7 +386,7 @@ describe('EarTablo', () => {
       .map((r) => r.textContent);
     expect(hucreler[0]).toContain('A3');
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(
-      expect.arrayContaining([expect.stringContaining('Not')]),
+      expect.arrayContaining([expect.stringContaining('Not')])
     );
     // Kişisel: mevcut süzgeci kaydet, temizle, geri uygula; yeniden kurulunca kalır; sil.
     fireEvent.click(screen.getByRole('button', { name: 'Görünüm: Kısmiler' }));
@@ -396,7 +397,7 @@ describe('EarTablo', () => {
     expect(screen.getByRole('button', { name: 'Görünümler' })).toBeInTheDocument();
     // Kolonlar da varsayılana döner (görünümün "Not" kolonu gizlenir).
     expect(
-      screen.getAllByRole('columnheader').some((h) => (h.textContent || '').startsWith('Not')),
+      screen.getAllByRole('columnheader').some((h) => (h.textContent || '').startsWith('Not'))
     ).toBe(false);
     unmount();
     ciz();
@@ -412,7 +413,7 @@ describe('EarTablo', () => {
   it('ET12 yerel CSV: süzülenlerin tamamı, görünen kolonlar', async () => {
     // 130 süzülmüş satır > sayfa boyu 100: CSV sayfayla sınırlı kalırsa yakalanır.
     const satirlar = Array.from({ length: 260 }, (_, i) =>
-      satir(i + 1, { durum: i % 2 ? 'KISMI' : 'TAM' }),
+      satir(i + 1, { durum: i % 2 ? 'KISMI' : 'TAM' })
     );
     render(
       <EarTablo<Satir>
@@ -421,7 +422,7 @@ describe('EarTablo', () => {
         satirlar={satirlar}
         satirAnahtari={(r) => String(r.id)}
         yerelCsv="dosya"
-      />,
+      />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Durum süz' }));
     fireEvent.click(await screen.findByLabelText('Durum: kısmi'));
@@ -439,7 +440,7 @@ describe('EarTablo', () => {
       'A122',
       'A124',
       'A126',
-      'A128',
+      'A128'
     ]);
   });
 
@@ -451,7 +452,7 @@ describe('EarTablo', () => {
         kolonlar={KOLONLAR}
         satirlar={cok}
         satirAnahtari={(r) => String(r.id)}
-      />,
+      />
     );
     fireEvent.click(screen.getByRole('button', { name: /Sonraki/ }));
     expect(screen.getByText('101–150 / 150')).toBeInTheDocument();
@@ -461,7 +462,7 @@ describe('EarTablo', () => {
         kolonlar={KOLONLAR}
         satirlar={cok.slice(0, 40)}
         satirAnahtari={(r) => String(r.id)}
-      />,
+      />
     );
     expect(screen.getByText('1–40 / 40')).toBeInTheDocument();
     expect(screen.getByText('A1')).toBeInTheDocument();
@@ -476,7 +477,7 @@ describe('EarTablo', () => {
         satirAnahtari={(r) => String(r.id)}
         satirEtiketi={(r) => `satır ${r.ad}`}
         acilir={(r) => <div>ayrıntı {r.ad}</div>}
-      />,
+      />
     );
     const d = screen.getByRole('button', { name: 'satır A2 ayrıntısı' });
     expect(d).toHaveAttribute('aria-expanded', 'false');
@@ -489,7 +490,7 @@ describe('EarTablo', () => {
     expect(screen.getByText('ayrıntı A1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'satır A1 ayrıntısı' })).toHaveAttribute(
       'aria-expanded',
-      'true',
+      'true'
     );
   });
 
@@ -517,7 +518,7 @@ describe('EarTablo', () => {
           satirlar={[satir(1)]}
           satirAnahtari={(r) => String(r.id)}
           acilir={(r) => <div>ayrıntı {r.ad}</div>}
-        />,
+        />
       );
       fireEvent.click(screen.getByText('A1'));
       const a = screen.getByTestId('ear-tablo-acilir');
@@ -551,12 +552,12 @@ describe('EarTablo', () => {
           {
             ad: 'Ekip: kısmi',
             aciklama: 'ortak · ayse',
-            f: [{ k: 'durum', op: 'in', v: ['KISMI'] }],
-          },
+            f: [{ k: 'durum', op: 'in', v: ['KISMI'] }]
+          }
         ],
         kaydet,
-        sil,
-      }),
+        sil
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Görünümler' }));
     const d = screen.getByRole('dialog', { name: 'Görünümler' });
@@ -571,8 +572,8 @@ describe('EarTablo', () => {
         ad: 'herkes',
         f: [{ k: 'durum', op: 'in', v: ['KISMI'] }],
         s: '',
-        kolonlar: ['ad', 'sayi', 'durum'],
-      }),
+        kolonlar: ['ad', 'sayi', 'durum']
+      })
     );
     await waitFor(() => expect(screen.getByLabelText('Görünüm adı')).toHaveValue(''));
     fireEvent.click(screen.getByRole('button', { name: 'Ekip: kısmi ortak görünümünü sil' }));
@@ -587,7 +588,9 @@ describe('EarTablo', () => {
     let n = 0;
     const kotu = vi.fn(async () => {
       n += 1;
-      if (n === 1) throw new Error('sunucu yok');
+      if (n === 1) {
+        throw new Error('sunucu yok');
+      }
       return { satirlar: [satir(1)], toplam: 1 };
     });
     tablo({ getir: kotu });

@@ -56,7 +56,7 @@ const BASE = '/api/nginx-loadtest';
 const json = (body: unknown, method = 'POST'): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 export type NlDurum =
@@ -139,7 +139,7 @@ export const EK_SINIRLAR = Object.freeze({
   isParcacigiMin: 1,
   maxIsParcacigi: 16,
   serbestTavanRps: 200,
-  serbestMaxBaglanti: 50,
+  serbestMaxBaglanti: 50
 });
 /**
  * Kanonik parametreler (DB `parametreler` JSON'u). k6: `hizlar` + `maxvu`; wrk: `baglantilar` + `is_parcacigi` (+ sunucunun
@@ -782,23 +782,37 @@ const nesne = (x: unknown): Ham =>
   x && typeof x === 'object' && !Array.isArray(x) ? (x as Ham) : {};
 /** Ilk tanimli alan (camelCase, sonra snake_case). */
 const alan = (r: Ham, ...adlar: string[]): unknown => {
-  for (const a of adlar) if (r[a] !== undefined) return r[a];
+  for (const a of adlar) {
+    if (r[a] !== undefined) {
+      return r[a];
+    }
+  }
   return undefined;
 };
 /** Sayi ya da null. Bos metin / null / NaN = olculmedi (0 DEGIL). */
 export function sayiVeya(x: unknown): number | null {
-  if (x == null || x === '' || typeof x === 'boolean') return null;
+  if (x == null || x === '' || typeof x === 'boolean') {
+    return null;
+  }
   const n = typeof x === 'number' ? x : Number(String(x).trim());
   return Number.isFinite(n) ? n : null;
 }
 /** Ansible'dan metin olarak da gelebilir ('True', 'false', '1'). */
 export function mantikVeya(x: unknown): boolean | null {
-  if (typeof x === 'boolean') return x;
-  if (typeof x === 'number') return x !== 0;
+  if (typeof x === 'boolean') {
+    return x;
+  }
+  if (typeof x === 'number') {
+    return x !== 0;
+  }
   if (typeof x === 'string') {
     const s = x.trim().toLowerCase();
-    if (['true', 'yes', '1', 'evet'].includes(s)) return true;
-    if (['false', 'no', '0', 'hayir', 'hayır'].includes(s)) return false;
+    if (['true', 'yes', '1', 'evet'].includes(s)) {
+      return true;
+    }
+    if (['false', 'no', '0', 'hayir', 'hayır'].includes(s)) {
+      return false;
+    }
   }
   return null;
 }
@@ -808,7 +822,9 @@ export function metinDizisi(x: unknown): string[] {
   let v = x;
   if (typeof v === 'string') {
     const s = v.trim();
-    if (!s) return [];
+    if (!s) {
+      return [];
+    }
     try {
       v = JSON.parse(s);
     } catch {
@@ -849,7 +865,7 @@ const ADIM_ALANLARI: [keyof NlAdim, string][] = [
   ['kapasiteRps', 'kapasite_rps'],
   ['srtP50', 'srt_p50'],
   ['srtP95', 'srt_p95'],
-  ['srtP99', 'srt_p99'],
+  ['srtP99', 'srt_p99']
 ];
 /** TUR soneki `_rN` -> tekrar sirasi (kos.sh adlandirmasi R<id>_<SEN>_<KIP>_<AE>_<hiz>_r<tekrar>). */
 const TEKRAR_SONEKI = /_r(\d+)$/;
@@ -871,10 +887,11 @@ export function adimNormalle(x: unknown): NlAdim {
     pencereKaynak: metinVeya(alan(ham, 'pencere_kaynak', 'pencereKaynak')),
     gecerlilik: metinVeya(alan(r, 'gecerlilik')) as NlAdimGecerlilik | null,
     nedenler: metinDizisi(alan(r, 'nedenler')),
-    sikistirmaTuru: metinVeya(alan(r, 'sikistirmaTuru', 'sikistirma_turu')),
+    sikistirmaTuru: metinVeya(alan(r, 'sikistirmaTuru', 'sikistirma_turu'))
   } as NlAdim;
-  for (const [k, s] of ADIM_ALANLARI)
+  for (const [k, s] of ADIM_ALANLARI) {
     (a as unknown as Record<string, number | null>)[k] = sayiVeya(alan(r, k, s));
+  }
   // CPU-ms/istek ve kapasite ASLA negatif / sifir degildir: sayac sifirlanan (reload) ya da arka plani asan adimda
   // sunucu null + neden verir; eski sunucuya / eski satira karsi ayni kural burada da (deger null, neden negatif_deger
   // ya da reload). Karar ve ortalama bu degerleri kullanmaz.
@@ -890,8 +907,9 @@ export function adimNormalle(x: unknown): NlAdim {
   const reloadNedeni = a.nedenler.some((n) => n.startsWith('reload('));
   const kotu = (x: number | null) => x != null && x <= 0;
   if (reloadNedeni || kotu(a.cpuMsIstek) || kotu(a.kapasiteRps)) {
-    if (!a.cpuOlculemedi && (a.cpuMsIstek != null || a.kapasiteRps != null))
+    if (!a.cpuOlculemedi && (a.cpuMsIstek != null || a.kapasiteRps != null)) {
       a.cpuOlculemedi = reloadNedeni ? 'reload' : 'negatif_deger';
+    }
     a.cpuMsIstek = null;
     a.kapasiteRps = null;
   }
@@ -900,7 +918,9 @@ export function adimNormalle(x: unknown): NlAdim {
 const metinYa = (x: unknown) => (typeof x === 'string' && x ? x : null);
 function nicNormalle(x: unknown): NlNic | null {
   const o = jsonNesne(x);
-  if (!o) return null;
+  if (!o) {
+    return null;
+  }
   const n: NlNic = {
     rxOrtBps: sayiVeya(o.rxOrtBps),
     txOrtBps: sayiVeya(o.txOrtBps),
@@ -909,40 +929,48 @@ function nicNormalle(x: unknown): NlNic | null {
     hizMbps: sayiVeya(o.hizMbps),
     kullanimMaxYuzde: sayiVeya(o.kullanimMaxYuzde),
     arayuz: metinYa(o.arayuz),
-    secim: metinYa(o.secim),
+    secim: metinYa(o.secim)
   };
   return n.rxOrtBps != null || n.txOrtBps != null ? n : null;
 }
 /** Bant genisligi (gorunum.cjs agGorunumu, camelCase); alan yoksa / olcum yoksa null (eski kosu ya da sunucu). */
 function agNormalle(x: unknown): NlAg | null {
   const o = jsonNesne(x);
-  if (!o) return null;
+  if (!o) {
+    return null;
+  }
   const a: NlAg = {
     testAlinanBps: sayiVeya(o.testAlinanBps),
     testGonderilenBps: sayiVeya(o.testGonderilenBps),
     hedef: nicNormalle(o.hedef),
-    yuk: nicNormalle(o.yuk),
+    yuk: nicNormalle(o.yuk)
   };
   return a.testAlinanBps != null || a.testGonderilenBps != null || a.hedef || a.yuk ? a : null;
 }
 function noktaNormalle(x: unknown): NlBellekNoktasi | null {
   const o = jsonNesne(x);
-  if (!o) return null;
+  if (!o) {
+    return null;
+  }
   return {
     t: sayiVeya(o.t),
     anonMb: sayiVeya(o.anonMb),
     shmemMb: sayiVeya(o.shmemMb),
     fileMb: sayiVeya(o.fileMb),
     pssMb: sayiVeya(o.pssMb),
-    baglanti: sayiVeya(o.baglanti),
+    baglanti: sayiVeya(o.baglanti)
   };
 }
 /** Bellek ayrisimi (gorunum.cjs bellekDetayGorunumu); son noktasi yoksa null. */
 function bellekDetayNormalle(x: unknown): NlBellekDetay | null {
   const o = jsonNesne(x);
-  if (!o) return null;
+  if (!o) {
+    return null;
+  }
   const son = noktaNormalle(o.son);
-  if (!son) return null;
+  if (!son) {
+    return null;
+  }
   return {
     t0: sayiVeya(o.t0),
     anonOrtMb: sayiVeya(o.anonOrtMb),
@@ -955,22 +983,26 @@ function bellekDetayNormalle(x: unknown): NlBellekDetay | null {
     son,
     dinlenme: noktaNormalle(o.dinlenme),
     dinlenmeSn: sayiVeya(o.dinlenmeSn),
-    nedenler: metinDizisi(o.nedenler),
+    nedenler: metinDizisi(o.nedenler)
   };
 }
 function agBostaNormalle(x: unknown): NlSonucOzeti['agBosta'] {
   const o = jsonNesne(x);
-  if (!o) return null;
+  if (!o) {
+    return null;
+  }
   const taraf = (v: unknown): NlAgBostaTarafi | null => {
     const t = jsonNesne(v);
-    if (!t) return null;
+    if (!t) {
+      return null;
+    }
     const r = {
       rxBps: sayiVeya(t.rxBps),
       txBps: sayiVeya(t.txBps),
       sn: sayiVeya(t.sn),
       hizMbps: sayiVeya(t.hizMbps),
       arayuz: metinYa(t.arayuz),
-      secim: metinYa(t.secim),
+      secim: metinYa(t.secim)
     };
     return r.rxBps != null || r.txBps != null ? r : null;
   };
@@ -982,14 +1014,17 @@ function bellekSizintiNormalle(x: unknown): NlBellekSizinti | null {
   if (
     !o ||
     (o.durum !== 'olasi_sizinti' && o.durum !== 'rss_artisi_anon_degil' && o.durum !== 'belirsiz')
-  )
+  ) {
     return null;
+  }
   const s: NlBellekSizinti = {
     durum: o.durum,
     kaynak: o.kaynak === 'anon' || o.kaynak === 'rss' ? o.kaynak : null,
-    rssUyarisi: metinYa(o.rssUyarisi),
+    rssUyarisi: metinYa(o.rssUyarisi)
   };
-  if (o.durum === 'belirsiz') s.neden = metinYa(o.neden);
+  if (o.durum === 'belirsiz') {
+    s.neden = metinYa(o.neden);
+  }
   return s;
 }
 /** Bellek: sunucu camelCase (gorunum.cjs) ya da ham.bellek snake_case; hic olcum yoksa null. */
@@ -1002,7 +1037,7 @@ function bellekNormalle(x: unknown): NlBellek | null {
     hedefBosMinYuzde: sayiVeya(alan(o, 'hedefBosMinYuzde', 'hedef_bos_min_yuzde')),
     yukBellekYuzde: sayiVeya(alan(o, 'yukBellekYuzde', 'yuk_bellek_yuzde')),
     yukBosMinYuzde: sayiVeya(alan(o, 'yukBosMinYuzde', 'yuk_bos_min_yuzde')),
-    aracRssMaxMb: sayiVeya(alan(o, 'aracRssMaxMb', 'arac_rss_max_mb')),
+    aracRssMaxMb: sayiVeya(alan(o, 'aracRssMaxMb', 'arac_rss_max_mb'))
   };
   return Object.values(b).some((v) => v != null) ? b : null;
 }
@@ -1012,7 +1047,9 @@ const kipDurumu = (x: unknown): NlKipDurumu =>
 const kipProtokolu = (x: unknown): NlProtokol | null => (x === 'h1' || x === 'h2' ? x : null);
 /** Kip dogrulamasi (gorunum.cjs kipDogrulama): alan yoksa null (eski sunucu). */
 function kipNormalle(x: unknown): NlKipDogrulama | null {
-  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  if (!x || typeof x !== 'object' || Array.isArray(x)) {
+    return null;
+  }
   const o = nesne(x);
   const p = nesne(o.protokol);
   const b = nesne(o.baglanti);
@@ -1021,20 +1058,22 @@ function kipNormalle(x: unknown): NlKipDogrulama | null {
   const dagilim: Record<string, number> = {};
   for (const [ad, v] of Object.entries(dg)) {
     const n = sayiVeya(v);
-    if (n != null) dagilim[ad] = n;
+    if (n != null) {
+      dagilim[ad] = n;
+    }
   }
   return {
     protokol: {
       istenen: kipProtokolu(p.istenen) ?? 'h1',
       olculen: kipProtokolu(p.olculen),
       uyumsuz: sayiVeya(p.uyumsuz),
-      durum: kipDurumu(p.durum),
+      durum: kipDurumu(p.durum)
     },
     baglanti: {
       istenen: metinVeya(b.istenen),
       yeniBaglantiYuzde: sayiVeya(b.yeniBaglantiYuzde),
       istekBaglanti: sayiVeya(b.istekBaglanti),
-      durum: kipDurumu(b.durum),
+      durum: kipDurumu(b.durum)
     },
     sikistirma: {
       istenen: metinVeya(k.istenen),
@@ -1043,22 +1082,24 @@ function kipNormalle(x: unknown): NlKipDogrulama | null {
       yok1kbAlti: sayiVeya(k.yok1kbAlti),
       kucukYuzde: sayiVeya(k.kucukYuzde),
       istenenYuzde: sayiVeya(k.istenenYuzde),
-      durum: kipDurumu(k.durum),
+      durum: kipDurumu(k.durum)
     },
     uyarilar: metinDizisi(o.uyarilar),
-    durum: kipDurumu(o.durum),
+    durum: kipDurumu(o.durum)
   };
 }
 function reloadAniNormalle(x: unknown): NlReloadAni | null {
   const o = nesne(x);
   const t = sayiVeya(o.t);
-  if (t == null) return null;
+  if (t == null) {
+    return null;
+  }
   return {
     t,
     tOnce: sayiVeya(alan(o, 'tOnce', 't_once')),
     tSon: sayiVeya(alan(o, 'tSon', 't_son')) ?? t,
     tur: metinVeya(o.tur),
-    faz: metinVeya(o.faz) ?? 'olcum',
+    faz: metinVeya(o.faz) ?? 'olcum'
   };
 }
 function reloadlarNormalle(x: unknown): NlReloadAni[] {
@@ -1068,7 +1109,9 @@ function reloadlarNormalle(x: unknown): NlReloadAni[] {
 }
 function reloadOlayiNormalle(x: unknown): NlReloadOlayi | null {
   const a = reloadAniNormalle(x);
-  if (!a) return null;
+  if (!a) {
+    return null;
+  }
   const o = nesne(x);
   return {
     ...a,
@@ -1076,13 +1119,15 @@ function reloadOlayiNormalle(x: unknown): NlReloadOlayi | null {
     workerOnce: sayiVeya(alan(o, 'workerOnce', 'worker_once')),
     workerSonra: sayiVeya(alan(o, 'workerSonra', 'worker_sonra')),
     kapananEnCok: sayiVeya(alan(o, 'kapananEnCok', 'kapanan_en_cok')) ?? 0,
-    etkilenenTurlar: metinDizisi(alan(o, 'etkilenenTurlar', 'etkilenen_turlar')),
+    etkilenenTurlar: metinDizisi(alan(o, 'etkilenenTurlar', 'etkilenen_turlar'))
   };
 }
 /** `sonucOzeti` nesnesi (camel ya da snake); alan yoksa null (ekran adimlardan hesaplar). */
 export function sonucOzetiNormalle(x: unknown): NlSonucOzeti | null {
   const o = jsonNesne(x);
-  if (!o || !Object.keys(o).length) return null;
+  if (!o || !Object.keys(o).length) {
+    return null;
+  }
   const p95 = (v: unknown) => {
     const n = jsonNesne(v);
     const d = n ? sayiVeya(n.deger) : null;
@@ -1108,14 +1153,16 @@ export function sonucOzetiNormalle(x: unknown): NlSonucOzeti | null {
       .filter((r): r is NlReloadOlayi => r != null),
     // 2026-11-03 (bilgi): yalniz sunucu verdiyse (eski sunucu yaniti: anahtar yok).
     ...('agBosta' in o ? { agBosta: agBostaNormalle(o.agBosta) } : {}),
-    ...('bellekSizinti' in o ? { bellekSizinti: bellekSizintiNormalle(o.bellekSizinti) } : {}),
+    ...('bellekSizinti' in o ? { bellekSizinti: bellekSizintiNormalle(o.bellekSizinti) } : {})
   };
 }
 /** GET /kosular/:id `durdurIsi` ({ awxServerId, awxJobId }; durdur yanitindaki `jobId` de kabul) -> is numarasi yoksa null. */
 function durdurIsiNormalle(x: unknown): NlKosuAyrinti['durdurIsi'] {
   const o = jsonNesne(x);
   const jobId = o ? sayiVeya(alan(o, 'awxJobId', 'jobId', 'awx_job_id')) : null;
-  if (!o || jobId == null || jobId <= 0) return null;
+  if (!o || jobId == null || jobId <= 0) {
+    return null;
+  }
   return { awxServerId: sayiVeya(alan(o, 'awxServerId', 'awx_server_id')), awxJobId: jobId };
 }
 /** alpn_kaynak yalniz 'curl' ya da 'openssl' (birebir); digeri null. */
@@ -1124,7 +1171,9 @@ function alpnKaynakDegeri(v: unknown): 'curl' | 'openssl' | null {
 }
 export function onKontrolNormalle(x: unknown): NlOnKontrol | null {
   const ham = jsonNesne(x);
-  if (!ham || !Object.keys(ham).length) return null;
+  if (!ham || !Object.keys(ham).length) {
+    return null;
+  }
   const sik = jsonNesne(alan(ham, 'sikistirma'));
   const hatalar = alan(ham, 'ilkHatalar', 'ilk_hatalar');
   return {
@@ -1154,7 +1203,7 @@ export function onKontrolNormalle(x: unknown): NlOnKontrol | null {
       ? {
           statik: sayiVeya(sik.statik),
           dinamik: sayiVeya(sik.dinamik),
-          sikistirmasiz: sayiVeya(sik.sikistirmasiz),
+          sikistirmasiz: sayiVeya(sik.sikistirmasiz)
         }
       : null,
     aracDogrulandi: mantikVeya(alan(ham, 'aracDogrulandi', 'arac_dogrulandi')),
@@ -1177,21 +1226,26 @@ export function onKontrolNormalle(x: unknown): NlOnKontrol | null {
       ? { hedefNginx: nginxDegeri(alan(ham, 'hedefNginx', 'hedef_nginx')) }
       : {}),
     hedefNproc: sayiVeya(alan(ham, 'hedefNproc', 'hedef_nproc')),
-    hedefApache: nginxDegeri(alan(ham, 'hedefApache', 'hedef_apache')),
+    hedefApache: nginxDegeri(alan(ham, 'hedefApache', 'hedef_apache'))
   };
 }
 /** Nginx tespiti yalniz boolean (ya da Ansible metni 'True' / 'False'); digeri null. */
 function nginxDegeri(x: unknown): boolean | null {
-  if (typeof x === 'boolean') return x;
-  if (typeof x === 'string' && /^(true|false)$/i.test(x.trim()))
+  if (typeof x === 'boolean') {
+    return x;
+  }
+  if (typeof x === 'string' && /^(true|false)$/i.test(x.trim())) {
     return x.trim().toLowerCase() === 'true';
+  }
   return null;
 }
 /** Arac seti satiri (camel ya da snake; eksik alan null, bayrak false). id yoksa null (gecersiz satir listeye girmez). */
 export function aracSetiNormalle(x: unknown): NlAracSeti | null {
   const r = nesne(x);
   const id = sayiVeya(alan(r, 'id'));
-  if (id == null) return null;
+  if (id == null) {
+    return null;
+  }
   const m = (...a: string[]) => metinVeya(alan(r, ...a));
   return {
     id,
@@ -1221,7 +1275,7 @@ export function aracSetiNormalle(x: unknown): NlAracSeti | null {
     createdBy: m('createdBy', 'created_by'),
     createdAt: m('createdAt', 'created_at'),
     startedAt: m('startedAt', 'started_at'),
-    finishedAt: m('finishedAt', 'finished_at'),
+    finishedAt: m('finishedAt', 'finished_at')
   };
 }
 /** Hazirlama isinin ust siniri + pay (sunucu ARAC_IS_SURESI_SN + YOK_PAYI_SN); `ayar.isSuresiSn` gelmezse. */
@@ -1254,9 +1308,9 @@ export function araclarNormalle(x: unknown): NlAraclar {
       k6ArsivSha256: metinVeya(alan(a, 'k6ArsivSha256', 'k6_arsiv_sha256')),
       wrkKaynakSha256: metinVeya(alan(a, 'wrkKaynakSha256', 'wrk_kaynak_sha256')),
       ozetEksikleri: metinDizisi(alan(a, 'ozetEksikleri', 'ozet_eksikleri')),
-      isSuresiSn: isSuresi != null && isSuresi > 0 ? isSuresi : ARAC_IS_SURESI_SN,
+      isSuresiSn: isSuresi != null && isSuresi > 0 ? isSuresi : ARAC_IS_SURESI_SN
     },
-    kapi: { kod: metinVeya(kapi.kod), mesaj: metinVeya(kapi.mesaj) },
+    kapi: { kod: metinVeya(kapi.kod), mesaj: metinVeya(kapi.mesaj) }
   };
 }
 /** /hedefler `araclar` alani yoksa (eski sunucu) fail-closed: hazir degil, on kontrol kapali. */
@@ -1266,11 +1320,13 @@ export const ARAC_DURUMU_YOK: Readonly<NlAracDurumu> = Object.freeze({
   k6Surum: null,
   wrkSurum: null,
   kod: 'bilinmiyor',
-  mesaj: 'Sunucu araç durumunu bildirmedi.',
+  mesaj: 'Sunucu araç durumunu bildirmedi.'
 });
 /** `hazir` YALNIZ boolean true ise true ('true' metni, 1 ... hazir DEGIL). */
 function aracDurumuNormalle(x: unknown): NlAracDurumu {
-  if (!x || typeof x !== 'object' || Array.isArray(x)) return { ...ARAC_DURUMU_YOK };
+  if (!x || typeof x !== 'object' || Array.isArray(x)) {
+    return { ...ARAC_DURUMU_YOK };
+  }
   const r = x as Ham;
   return {
     hazir: r.hazir === true,
@@ -1278,7 +1334,7 @@ function aracDurumuNormalle(x: unknown): NlAracDurumu {
     k6Surum: metinVeya(alan(r, 'k6Surum', 'k6_surum')),
     wrkSurum: metinVeya(alan(r, 'wrkSurum', 'wrk_surum')),
     kod: metinVeya(r.kod),
-    mesaj: metinVeya(r.mesaj),
+    mesaj: metinVeya(r.mesaj)
   };
 }
 function kosuAracSetiNormalle(x: unknown): NlKosuAracSeti | null {
@@ -1290,7 +1346,7 @@ function kosuAracSetiNormalle(x: unknown): NlKosuAracSeti | null {
         wrkSurum: s.wrkSurum,
         k6Sha256: s.k6Sha256,
         wrkSha256: s.wrkSha256,
-        derlemeHost: s.derlemeHost,
+        derlemeHost: s.derlemeHost
       }
     : null;
 }
@@ -1315,7 +1371,7 @@ export function kosuSatiriNormalle(x: unknown): NlKosu {
     hedefTuru: hedefTuruVeya(alan(r, 'hedefTuru', 'hedef_turu')),
     motor: motorVeya(alan(r, 'motor'), p?.motor),
     protokol: protokolVeya(alan(r, 'protokol'), p?.protokol),
-    hedefNginx: mantikVeya(alan(r, 'hedefNginx', 'hedef_nginx')),
+    hedefNginx: mantikVeya(alan(r, 'hedefNginx', 'hedef_nginx'))
   };
 }
 export function kosuNormalle(x: unknown): NlKosuAyrinti {
@@ -1341,7 +1397,7 @@ export function kosuNormalle(x: unknown): NlKosuAyrinti {
       Array.isArray(r.onKontrolEngelleri) || Array.isArray(r.onKontrolUyarilari)
         ? {
             engeller: metinDizisi(r.onKontrolEngelleri),
-            uyarilar: metinDizisi(r.onKontrolUyarilari),
+            uyarilar: metinDizisi(r.onKontrolUyarilari)
           }
         : null,
     onKontrolYasSn: sayiVeya(r.onKontrolYasSn),
@@ -1351,14 +1407,14 @@ export function kosuNormalle(x: unknown): NlKosuAyrinti {
       nproc: sayiVeya(oz?.nproc ?? sonuc?.nproc),
       cpuTlsliPay: sayiVeya(oz?.cpu_tlsli_pay ?? sonuc?.cpu_tlsli_pay),
       uyarilar: metinDizisi(pa?.uyarilar ?? sonuc?.uyarilar),
-      okumaHatasi: metinVeya(pa?.hata),
+      okumaHatasi: metinVeya(pa?.hata)
     },
     durdurIsi: durdurIsiNormalle(alan(r, 'durdurIsi')),
     sonuclandirmaDenemesi:
       sayiVeya(alan(r, 'sonuclandirmaDenemesi', 'sonuclandirma_denemesi')) ?? 0,
     aracId: sayiVeya(alan(r, 'aracId', 'arac_id')),
     aracSeti: kosuAracSetiNormalle(alan(r, 'aracSeti', 'arac_seti')),
-    sonucOzeti: sonucOzetiNormalle(alan(r, 'sonucOzeti', 'sonuc_ozeti')),
+    sonucOzeti: sonucOzetiNormalle(alan(r, 'sonucOzeti', 'sonuc_ozeti'))
   };
 }
 const sayiDizisi = (x: unknown): number[] | null =>
@@ -1369,16 +1425,19 @@ export function hedeflerNormalle(x: unknown): NlHedefler {
   const r = nesne(x);
   const s = nesne(r.sinirlar);
   const sinirlar = { ...s } as unknown as NlSinirlar;
-  for (const [k, v] of Object.entries(EK_SINIRLAR))
-    if (sayiVeya(s[k]) == null) (sinirlar as unknown as Record<string, number>)[k] = v;
+  for (const [k, v] of Object.entries(EK_SINIRLAR)) {
+    if (sayiVeya(s[k]) == null) {
+      (sinirlar as unknown as Record<string, number>)[k] = v;
+    }
+  }
   const v = nesne(r.varsayilan);
   const sv = nesne(v.serbest);
   const serbest = nesne(r.serbest);
   const motorlar = (Array.isArray(r.motorlar) ? r.motorlar : []).filter(
-    (m): m is NlMotor => m === 'k6' || m === 'wrk',
+    (m): m is NlMotor => m === 'k6' || m === 'wrk'
   );
   const protokoller = (Array.isArray(r.protokoller) ? r.protokoller : []).filter(
-    (m): m is NlProtokol => m === 'h1' || m === 'h2',
+    (m): m is NlProtokol => m === 'h1' || m === 'h2'
   );
   return {
     ...(r as unknown as NlHedefler),
@@ -1393,19 +1452,21 @@ export function hedeflerNormalle(x: unknown): NlHedefler {
       protokol: protokolVeya(v.protokol),
       baglantilar: sayiDizisi(v.baglantilar) ?? [2, 4, 8],
       is_parcacigi: sayiVeya(v.is_parcacigi) ?? 2,
-      serbest: { hizlar: sayiDizisi(sv.hizlar) ?? [50, 100, 200], maxvu: sayiVeya(sv.maxvu) ?? 50 },
+      serbest: { hizlar: sayiDizisi(sv.hizlar) ?? [50, 100, 200], maxvu: sayiVeya(sv.maxvu) ?? 50 }
     },
     serbest: { acik: serbest.acik === true, aglar: metinDizisi(serbest.aglar) },
     motorlar: motorlar.length ? [...new Set(motorlar)] : ['k6'],
     // h1 her sunucuda gecerlidir (alani olmayan eski sunucu yalniz h1 konusur).
     protokoller: [...new Set<NlProtokol>(['h1', ...protokoller])],
-    araclar: aracDurumuNormalle(r.araclar),
+    araclar: aracDurumuNormalle(r.araclar)
   };
 }
 /** /hedefler satiri: listeler dizi; ipucu alanlari yalniz boolean / null (eski sunucu: alan yok -> null, urunler bos). */
 function hedefSatiriNormalle(x: unknown): NlHedef | null {
   const r = nesne(x);
-  if (typeof r.host !== 'string' || !r.host) return null;
+  if (typeof r.host !== 'string' || !r.host) {
+    return null;
+  }
   return {
     ...(r as unknown as NlHedef),
     ipler: metinDizisi(r.ipler),
@@ -1413,7 +1474,7 @@ function hedefSatiriNormalle(x: unknown): NlHedef | null {
     nginxEnvanter: nginxDegeri(r.nginxEnvanter),
     urunler: metinDizisi(r.urunler),
     nginxSon: nginxDegeri(r.nginxSon),
-    nginxSonAt: metinVeya(r.nginxSonAt),
+    nginxSonAt: metinVeya(r.nginxSonAt)
   };
 }
 /** /ip-sinifi 200 govdesi: listeler dizi, sinirlar sayi ya da null; tur bilinmiyorsa RET (fail-closed). */
@@ -1430,7 +1491,7 @@ function ipSinifiNormalle(x: Ham): NlIpSinifi | NlIpSinifiRet {
       ip,
       host: null,
       ag: String(x.ag ?? ''),
-      digerSahipler: diger.filter((d) => d.host),
+      digerSahipler: diger.filter((d) => d.host)
     };
   }
   if (x.tur === 'sunucu' && typeof x.host === 'string' && x.host) {
@@ -1453,13 +1514,13 @@ function ipSinifiNormalle(x: Ham): NlIpSinifi | NlIpSinifiRet {
       ipler: metinDizisi(x.ipler),
       nginxEnvanter: nginxDegeri(x.nginxEnvanter),
       urunler: metinDizisi(x.urunler),
-      nginxSon: nginxDegeri(x.nginxSon),
+      nginxSon: nginxDegeri(x.nginxSon)
     };
   }
   return {
     ok: false,
     code: 'beklenmeyen',
-    message: 'Sunucu IP’nin sınıfını bildirmedi; yeniden deneyin.',
+    message: 'Sunucu IP’nin sınıfını bildirmedi; yeniden deneyin.'
   };
 }
 function karsilastirmaNormalle(x: NlKarsilastirma & { tablo?: unknown[] }): NlKarsilastirma {
@@ -1485,9 +1546,9 @@ function karsilastirmaNormalle(x: NlKarsilastirma & { tablo?: unknown[] }): NlKa
         hiz: sayiVeya(r.hiz),
         ref: taraf(r.ref),
         aday: taraf(r.aday),
-        farkYuzde: sayilar(alan(r, 'farkYuzde', 'fark_yuzde')),
+        farkYuzde: sayilar(alan(r, 'farkYuzde', 'fark_yuzde'))
       };
-    }),
+    })
   };
 }
 
@@ -1512,7 +1573,7 @@ export const COKLU_OLCULER: readonly NlCokluOlcu[] = [
   'hata',
   'kapasite',
   'bantBps',
-  'bellekMb',
+  'bellekMb'
 ];
 export interface NlCokluHiz {
   hiz: number;
@@ -1586,7 +1647,7 @@ const FARK_DURUMLARI = new Set<NlFarkDurumu>([
   'kotu',
   'gurultu_ici',
   'renklendirilmez',
-  'yok',
+  'yok'
 ]);
 const metinYada = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 function farkNormalle(x: unknown): NlFark {
@@ -1595,7 +1656,7 @@ function farkNormalle(x: unknown): NlFark {
     yuzde: sayiVeya(o.yuzde),
     durum: FARK_DURUMLARI.has(o.durum as NlFarkDurumu) ? (o.durum as NlFarkDurumu) : 'yok',
     esikYuzde: sayiVeya(o.esikYuzde),
-    gurultuBilinmiyor: o.gurultuBilinmiyor === true,
+    gurultuBilinmiyor: o.gurultuBilinmiyor === true
   };
 }
 function cokluHizNormalle(x: unknown): NlCokluHiz {
@@ -1617,12 +1678,12 @@ function cokluHizNormalle(x: unknown): NlCokluHiz {
     tekrar: sayiVeya(o.tekrar),
     gecerliTekrar: sayiVeya(o.gecerliTekrar),
     gurultuCpu: sayiVeya(o.gurultuCpu),
-    gurultuP95: sayiVeya(o.gurultuP95),
+    gurultuP95: sayiVeya(o.gurultuP95)
   };
   if (o.fark && typeof o.fark === 'object') {
     const f = nesne(o.fark);
     h.fark = Object.fromEntries(
-      COKLU_OLCULER.filter((k) => f[k] !== undefined).map((k) => [k, farkNormalle(f[k])]),
+      COKLU_OLCULER.filter((k) => f[k] !== undefined).map((k) => [k, farkNormalle(f[k])])
     );
   }
   return h;
@@ -1650,16 +1711,18 @@ function cokluKosuNormalle(x: unknown): NlCokluKosu {
       o.sunucuAyar && typeof o.sunucuAyar === 'object'
         ? {
             seviye: sayiVeya(nesne(o.sunucuAyar).seviye),
-            static: nesne(o.sunucuAyar).static === true,
+            static: nesne(o.sunucuAyar).static === true
           }
         : null,
     // Alan yalniz nginx'siz sunucu satirinda (deepEqual'li eski fikstur birebir kalir).
-    ...(o.nginx === false ? { nginx: false as const } : {}),
+    ...(o.nginx === false ? { nginx: false as const } : {})
   };
 }
 const hizlarNormalle = (x: unknown) => (Array.isArray(x) ? x.map(cokluHizNormalle) : []);
 function kademeFarkiNormalle(x: unknown): NlKademeFarki | null {
-  if (!x || typeof x !== 'object') return null;
+  if (!x || typeof x !== 'object') {
+    return null;
+  }
   const o = nesne(x);
   const h = sayiVeya(o.hiz);
   return h == null
@@ -1689,8 +1752,8 @@ export function cokluNormalle(x: unknown): NlCokluKarsilastirma {
           p95: kademeFarkiNormalle(kf.p95),
           bant: kademeFarkiNormalle(kf.bant),
           bellek: kademeFarkiNormalle(kf.bellek),
-          hata: kademeFarkiNormalle(kf.hata),
-        },
+          hata: kademeFarkiNormalle(kf.hata)
+        }
       };
     }),
     karsilastirilamaz: (Array.isArray(o.karsilastirilamaz) ? o.karsilastirilamaz : []).map((a) => {
@@ -1700,15 +1763,15 @@ export function cokluNormalle(x: unknown): NlCokluKarsilastirma {
         karar: (metinYada(r.karar) as NlKarar | null) ?? null,
         nedenler: (Array.isArray(r.nedenler) ? r.nedenler : []).map((n) => ({
           kod: metinYada(nesne(n).kod) ?? '',
-          metin: metinYada(nesne(n).metin) ?? '',
-        })),
+          metin: metinYada(nesne(n).metin) ?? ''
+        }))
       };
     }),
     esikler: {
       esikCpu: sayiVeya(e.esikCpu) ?? 10,
       esikP95: sayiVeya(e.esikP95) ?? 10,
-      esikZarar: sayiVeya(e.esikZarar) ?? 5,
-    },
+      esikZarar: sayiVeya(e.esikZarar) ?? 5
+    }
   };
 }
 
@@ -1965,11 +2028,15 @@ export const nginxLoadtestApi = {
    */
   ipSinifi: async (
     ip: string,
-    o: { yukHost?: string | null; hedefHost?: string | null } = {},
+    o: { yukHost?: string | null; hedefHost?: string | null } = {}
   ): Promise<NlIpSinifi | NlIpSinifiRet> => {
     const q = new URLSearchParams({ ip });
-    if (o.yukHost) q.set('yukHost', o.yukHost);
-    if (o.hedefHost) q.set('hedefHost', o.hedefHost);
+    if (o.yukHost) {
+      q.set('yukHost', o.yukHost);
+    }
+    if (o.hedefHost) {
+      q.set('hedefHost', o.hedefHost);
+    }
     const r = await safeJson(await fetch(`${BASE}/ip-sinifi?${q}`));
     return r && typeof r === 'object' && r.ok === true
       ? ipSinifiNormalle(r as Ham)
@@ -1977,41 +2044,57 @@ export const nginxLoadtestApi = {
   },
   /** Liste (id azalan). `dahaVar`: bu sayfadan daha eski kayit var (`onceki` = sayfadaki en kucuk id ile devam). */
   kosular: async (
-    o: NlKosuSuzgeci = {},
+    o: NlKosuSuzgeci = {}
   ): Promise<{ ok: true; kosular: NlKosu[]; dahaVar: boolean }> => {
     const q = new URLSearchParams();
-    if (o.islem) q.set('islem', o.islem);
-    if (o.durum) q.set('durum', o.durum);
-    if (o.hedef) q.set('hedef', o.hedef);
-    if (o.ip) q.set('ip', o.ip);
-    if (o.hedefTuru) q.set('hedefTuru', o.hedefTuru);
-    if (o.motor) q.set('motor', o.motor);
-    if (o.onceki != null) q.set('onceki', String(o.onceki));
-    if (o.limit) q.set('limit', String(o.limit));
+    if (o.islem) {
+      q.set('islem', o.islem);
+    }
+    if (o.durum) {
+      q.set('durum', o.durum);
+    }
+    if (o.hedef) {
+      q.set('hedef', o.hedef);
+    }
+    if (o.ip) {
+      q.set('ip', o.ip);
+    }
+    if (o.hedefTuru) {
+      q.set('hedefTuru', o.hedefTuru);
+    }
+    if (o.motor) {
+      q.set('motor', o.motor);
+    }
+    if (o.onceki != null) {
+      q.set('onceki', String(o.onceki));
+    }
+    if (o.limit) {
+      q.set('limit', String(o.limit));
+    }
     const s = q.toString();
     const r = await okJson<{ ok: true; kosular?: unknown[]; dahaVar?: unknown }>(
-      await fetch(`${BASE}/kosular${s ? `?${s}` : ''}`),
+      await fetch(`${BASE}/kosular${s ? `?${s}` : ''}`)
     );
     return {
       ...r,
       kosular: Array.isArray(r.kosular) ? r.kosular.map(kosuSatiriNormalle) : [],
-      dahaVar: r.dahaVar === true,
+      dahaVar: r.dahaVar === true
     };
   },
   kosu: async (id: number): Promise<{ ok: true; kosu: NlKosuAyrinti; adimlar: NlAdim[] }> => {
     const r = await okJson<{ ok: true; kosu: unknown; adimlar?: unknown[] }>(
-      await fetch(`${BASE}/kosular/${id}`),
+      await fetch(`${BASE}/kosular/${id}`)
     );
     return {
       ok: true,
       kosu: kosuNormalle(r.kosu),
-      adimlar: (Array.isArray(r.adimlar) ? r.adimlar : []).map(adimNormalle),
+      adimlar: (Array.isArray(r.adimlar) ? r.adimlar : []).map(adimNormalle)
     };
   },
   /** Admin. `since`: istemcide olan cikti uzunlugu (artimli okuma); ekran gelen metni `ciktiBirlestir` ile ekler. */
   durum: (id: number, since: number, signal?: AbortSignal): Promise<NlDurumYaniti | NlRet> =>
     fetch(`${BASE}/kosular/${id}/durum?since=${Math.max(0, Math.floor(since))}`, { signal }).then(
-      safeJson,
+      safeJson
     ),
   /** Admin. 409 `baslatiliyor` (koşu henuz AWX isini almadi), 424 `durdur_baslatilamadi` (kosu: durdur isi baslamadi). */
   durdur: (id: number): Promise<NlEylem> =>
@@ -2026,10 +2109,14 @@ export const nginxLoadtestApi = {
     esikP95?: number;
   }): Promise<NlKarsilastirma> => {
     const q = new URLSearchParams({ ref: String(o.ref), aday: String(o.aday) });
-    if (o.esikCpu != null) q.set('esikCpu', String(o.esikCpu));
-    if (o.esikP95 != null) q.set('esikP95', String(o.esikP95));
+    if (o.esikCpu != null) {
+      q.set('esikCpu', String(o.esikCpu));
+    }
+    if (o.esikP95 != null) {
+      q.set('esikP95', String(o.esikP95));
+    }
     return karsilastirmaNormalle(
-      await okJson<NlKarsilastirma>(await fetch(`${BASE}/karsilastir?${q}`)),
+      await okJson<NlKarsilastirma>(await fetch(`${BASE}/karsilastir?${q}`))
     );
   },
   /** Coklu karsilastirma (2026-11-04): ref + en cok 15 aday. 400 (16 siniri / gecersiz numara), 409 kosu_yok / kosu_uygun_degil
@@ -2041,8 +2128,12 @@ export const nginxLoadtestApi = {
     esikP95?: number;
   }): Promise<NlCokluKarsilastirma> => {
     const q = new URLSearchParams({ ref: String(o.ref), kosular: o.kosular.join(',') });
-    if (o.esikCpu != null) q.set('esikCpu', String(o.esikCpu));
-    if (o.esikP95 != null) q.set('esikP95', String(o.esikP95));
+    if (o.esikCpu != null) {
+      q.set('esikCpu', String(o.esikCpu));
+    }
+    if (o.esikP95 != null) {
+      q.set('esikP95', String(o.esikP95));
+    }
     const res = await fetch(`${BASE}/karsilastir-coklu?${q}`);
     // 409 govdesindeki uc liste (bulunamayan, on kontrol, bitmemis) hataya tasinir: ekran onlari secimden cikarir ve
     // her biri icin ayri metin gosterir.
@@ -2057,7 +2148,9 @@ export const nginxLoadtestApi = {
           (Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
         for (const k of ['eksik', 'onKontrol', 'bitmemis'] as const) {
           const l = liste(b[k]);
-          if (l.length) Object.assign(e as object, { [k]: l });
+          if (l.length) {
+            Object.assign(e as object, { [k]: l });
+          }
         }
       }
       throw e;
@@ -2066,13 +2159,13 @@ export const nginxLoadtestApi = {
   /** Toplu rapor (2026-11-04): kuyruk ya da kosular (yalniz biri; en cok 100). 400 sinir / numara, 409 kuyruk_yok. */
   rapor: async (o: { kuyruk: number } | { kosular: number[] }): Promise<NlRapor> => {
     const q = new URLSearchParams(
-      'kuyruk' in o ? { kuyruk: String(o.kuyruk) } : { kosular: o.kosular.join(',') },
+      'kuyruk' in o ? { kuyruk: String(o.kuyruk) } : { kosular: o.kosular.join(',') }
     );
     const r = await okJson<NlRapor>(await fetch(`${BASE}/rapor?${q}`));
     return {
       ...r,
       satirlar: Array.isArray(r.satirlar) ? r.satirlar : [],
-      atlananlar: Array.isArray(r.atlananlar) ? r.atlananlar : [],
+      atlananlar: Array.isArray(r.atlananlar) ? r.atlananlar : []
     };
   },
   /** Admin. Kosu etiketini degistirir (bos = kaldir); 400 uzunluk / kontrol karakteri, 409 kosu_yok. Denetime yazilir. */
@@ -2102,7 +2195,7 @@ export const nginxLoadtestApi = {
   /** Admin. Yuk makinesini cikarir; son makine cikarilamaz (409 son_makine). */
   yukMakinesiCikar: (host: string): Promise<NlEylem & { hostlar?: string[] }> =>
     fetch(`${BASE}/yuk-makineleri/${encodeURIComponent(host)}`, { method: 'DELETE' }).then(
-      safeJson,
+      safeJson
     ),
   /** Gece kuyruklari (okuma Admin disina acik), en yeni once. */
   kuyruklar: (): Promise<{ ok: true; kuyruklar: NlKuyruk[] }> =>
@@ -2125,7 +2218,7 @@ export const nginxLoadtestApi = {
   kuyrukOgeGuncelle: (
     id: number,
     ogeId: number,
-    body: { etiket: string; govde: NlKuyrukGovde; onaylananTurler?: string[] },
+    body: { etiket: string; govde: NlKuyrukGovde; onaylananTurler?: string[] }
   ): Promise<NlKuyrukEylem> =>
     fetch(`${BASE}/kuyruklar/${id}/ogeler/${ogeId}`, json(body, 'PUT')).then(safeJson),
   /** Admin. `surenDurdur`: calisan is durdurulur (kosu devamda bastan kosulur); durdurma hatasi `durdurHatasi`, duraklatma geri alinmaz. 409 kuyruk_duraklatilamaz. */
@@ -2143,5 +2236,5 @@ export const nginxLoadtestApi = {
   sablonGuncelle: (id: number, body: { ad: string; govde: NlKuyrukGovde }): Promise<NlEylem> =>
     fetch(`${BASE}/sablonlar/${id}`, json(body, 'PUT')).then(safeJson),
   sablonSil: (id: number): Promise<NlEylem> =>
-    fetch(`${BASE}/sablonlar/${id}`, { method: 'DELETE' }).then(safeJson),
+    fetch(`${BASE}/sablonlar/${id}`, { method: 'DELETE' }).then(safeJson)
 };

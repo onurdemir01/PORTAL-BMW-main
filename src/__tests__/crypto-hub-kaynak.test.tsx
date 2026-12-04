@@ -15,7 +15,7 @@ import type { CryptoTenant } from '@/api/cryptoHubApi';
 const m = vi.hoisted(() => ({ run: vi.fn(), result: vi.fn() }));
 vi.mock('@/api/cryptoHubApi', () => ({ cryptoOpsApi: { run: m.run, result: m.result } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'ali', role: 'User' } }),
+  useAuth: () => ({ user: { username: 'ali', role: 'User' } })
 }));
 
 const T = 'wyden_qa_h2';
@@ -38,7 +38,7 @@ const WYDEN: CryptoTenant = {
   chartName: 'wyden/wyden',
   resValuesPath: '/vhosting/setup-wyden/4-wyden/qa/1.5.19/clqa1/ornek_values.yaml',
   resValuesVerified: false,
-  resPeerTenants: ['wyden_qa_h3'],
+  resPeerTenants: ['wyden_qa_h3']
 };
 
 const bos = {
@@ -54,7 +54,7 @@ const bos = {
   repl: [],
   plan: null,
   steps: [],
-  obs: [],
+  obs: []
 };
 function getRes(ek: Record<string, unknown> = {}) {
   return {
@@ -66,13 +66,13 @@ function getRes(ek: Record<string, unknown> = {}) {
       sha256: H('a'),
       bayt: 10,
       yazilabilir: 'evet',
-      aciklama: '',
+      aciklama: ''
     },
     files: [
       { bilesen: 'access-gateway', alan: 'requests.cpu', deger: '500m', satir: 44 },
       { bilesen: 'access-gateway', alan: 'requests.memory', deger: 'YOK', satir: null },
       { bilesen: 'access-gateway', alan: 'limits.cpu', deger: '2', satir: 47 },
-      { bilesen: 'access-gateway', alan: 'limits.memory', deger: '2Gi', satir: 48 },
+      { bilesen: 'access-gateway', alan: 'limits.memory', deger: '2Gi', satir: 48 }
     ],
     live: [
       {
@@ -83,23 +83,23 @@ function getRes(ek: Record<string, unknown> = {}) {
         'requests.cpu': '500m',
         'requests.memory': null,
         'limits.cpu': '2',
-        'limits.memory': '2Gi',
-      },
+        'limits.memory': '2Gi'
+      }
     ],
     limitRange: { durum: 'yok', kurallar: [] },
     quota: { durum: 'yok', satirlar: [] },
     peers: [
-      { kiraci: 'wyden_qa_h3', yol: '/vhosting/x', durum: 'tanimli', sha256: H('b'), mesaj: '' },
+      { kiraci: 'wyden_qa_h3', yol: '/vhosting/x', durum: 'tanimli', sha256: H('b'), mesaj: '' }
     ],
     errors: [],
     end: { islem: 'resources_get', sonuc: 'ok', kod: '' },
-    ...ek,
+    ...ek
   };
 }
 const sonuc = (resources: unknown) => ({
   ok: true,
   status: 'successful',
-  result: { pods: [], logs: [], results: [], errors: [], resources },
+  result: { pods: [], logs: [], results: [], errors: [], resources }
 });
 
 beforeEach(() => {
@@ -117,7 +117,7 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
       app: 'metaco',
       chartName: '',
       resValuesPath: '',
-      helmRelease: 'hmz',
+      helmRelease: 'hmz'
     };
     render(
       <ResourcesModal
@@ -126,10 +126,10 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
         kind="Deployment"
         name="hmz-harmonize-api"
         onClose={() => {}}
-      />,
+      />
     );
     expect(await screen.findByTestId('kaynak-kapali')).toHaveTextContent(
-      /chart bastion diskindeki/,
+      /chart bastion diskindeki/
     );
     await waitFor(() => expect(m.run).toHaveBeenCalledTimes(1));
     expect(m.run.mock.calls[0][0].action).toBe('resources_get');
@@ -146,7 +146,7 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     expect(await screen.findByTestId('kaynak-kapali')).toHaveTextContent(/Production/);
     expect(await screen.findByTestId('dosya-limits.memory')).toHaveTextContent('2Gi');
@@ -159,9 +159,9 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
       sonuc(
         getRes({
           limitRange: { durum: 'olculemedi', kurallar: [] },
-          errors: [{ asama: 'limitrange', mesaj: 'Forbidden' }],
-        }),
-      ),
+          errors: [{ asama: 'limitrange', mesaj: 'Forbidden' }]
+        })
+      )
     );
     render(
       <ResourcesModal
@@ -170,7 +170,7 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     expect(await screen.findByTestId('dosya-limits.memory')).toHaveTextContent('2Gi');
     expect(screen.getByTestId('dosya-limits.memory')).toHaveTextContent('dosya');
@@ -192,11 +192,11 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
             sha256: '',
             bayt: null,
             yazilabilir: '',
-            aciklama: 'izin',
+            aciklama: 'izin'
           },
-          files: [],
-        }),
-      ),
+          files: []
+        })
+      )
     );
     render(
       <ResourcesModal
@@ -205,7 +205,7 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     const h = await screen.findByTestId('dosya-requests.memory');
     expect(h).toHaveTextContent('ölçülemedi');
@@ -224,11 +224,11 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
               yol: '',
               durum: 'tanimsiz',
               sha256: '',
-              mesaj: 'es dosya tanimli degil (katalog)',
-            },
-          ],
-        }),
-      ),
+              mesaj: 'es dosya tanimli degil (katalog)'
+            }
+          ]
+        })
+      )
     );
     render(
       <ResourcesModal
@@ -237,7 +237,7 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     expect(await screen.findByText(/eş dosya tanımlı değil/)).toBeInTheDocument();
   });
@@ -251,7 +251,7 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     await screen.findByTestId('dosya-limits.memory');
     fireEvent.change(screen.getByLabelText('yeni limits.memory'), { target: { value: '4G' } });
@@ -275,8 +275,8 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
               ad: 'wydenapp-access-gateway',
               strateji: 'RollingUpdate',
               replika: '2',
-              riskli: true,
-            },
+              riskli: true
+            }
           ],
           plan: {
             durum: 'ok',
@@ -286,19 +286,19 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
             chartSha: H('e'),
             bekleyen: '',
             riskli: true,
-            jeton: H('f'),
+            jeton: H('f')
           },
           planJetonu: jeton,
           planBitis: Date.now() + 900000,
-          end: { islem: 'resources_plan', sonuc: 'ok', kod: '' },
-        }),
+          end: { islem: 'resources_plan', sonuc: 'ok', kod: '' }
+        })
       )
       .mockResolvedValueOnce(
         sonuc({
           ...getRes(),
           steps: [{ adim: 'upgrade', durum: 'ok', mesaj: 'gecti' }],
-          end: { islem: 'resources_apply', sonuc: 'uygulandi', kod: '' },
-        }),
+          end: { islem: 'resources_apply', sonuc: 'uygulandi', kod: '' }
+        })
       );
     render(
       <ResourcesModal
@@ -307,7 +307,7 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     await screen.findByTestId('dosya-limits.memory');
     fireEvent.change(screen.getByLabelText('yeni limits.memory'), { target: { value: '3Gi' } });
@@ -321,10 +321,11 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
       container: 'app',
       kind: 'Deployment',
       name: 'wydenapp-access-gateway',
-      changes: [{ alan: 'limits.memory', eski: '2Gi', yeni: '3Gi' }],
+      changes: [{ alan: 'limits.memory', eski: '2Gi', yeni: '3Gi' }]
     });
-    for (const k of ['valuesPath', 'content', 'release', 'valuesPaths'])
+    for (const k of ['valuesPath', 'content', 'release', 'valuesPaths']) {
       expect(plan).not.toHaveProperty(k);
+    }
     expect(screen.getByText(/ölçülemedi/, { selector: 'span' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Uygula…' }));
     const onayla = await screen.findByRole('button', { name: 'Onayla ve uygula' });
@@ -338,10 +339,11 @@ describe('Crypto Hub CPU/bellek penceresi', () => {
       action: 'resources_apply',
       confirmed: true,
       planToken: jeton,
-      riskyAck: true,
+      riskyAck: true
     });
-    for (const k of ['component', 'changes', 'valuesPath', 'content'])
+    for (const k of ['component', 'changes', 'valuesPath', 'content']) {
       expect(ap).not.toHaveProperty(k);
+    }
     expect(screen.getByRole('button', { name: /Geri al/ })).toBeInTheDocument();
   });
 });

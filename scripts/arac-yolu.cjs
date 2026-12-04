@@ -16,7 +16,7 @@ const path = require('node:path');
 function dizinler({
   platform = process.platform,
   env = process.env,
-  node = process.execPath,
+  node = process.execPath
 } = {}) {
   const nodeDizini = (platform === 'win32' ? path.win32 : path.posix).dirname(node);
   if (platform === 'win32') {
@@ -27,7 +27,7 @@ function dizinler({
       path.win32.join(pf, 'Git', 'cmd'),
       path.win32.join(pf, 'Git', 'usr', 'bin'),
       path.win32.join(pf, 'Docker', 'Docker', 'resources', 'bin'),
-      path.win32.join(sys, 'System32'),
+      path.win32.join(sys, 'System32')
     ];
   }
   return [nodeDizini, '/usr/bin', '/bin', '/usr/local/bin', '/opt/homebrew/bin'];
@@ -47,27 +47,40 @@ function aracYolu(
     platform = process.platform,
     env = process.env,
     node = process.execPath,
-    var_ = calistirilabilir,
-  } = {},
+    var_ = calistirilabilir
+  } = {}
 ) {
-  if (!/^[a-z][a-z0-9-]*$/.test(ad)) throw new Error(`gecersiz arac adi: ${ad}`);
-  if (ad === 'node') return node;
+  if (!/^[a-z][a-z0-9-]*$/.test(ad)) {
+    throw new Error(`gecersiz arac adi: ${ad}`);
+  }
+  if (ad === 'node') {
+    return node;
+  }
   const liste = dizinler({ platform, env, node });
   const birlestir = platform === 'win32' ? path.win32.join : path.posix.join;
-  for (const d of liste)
+  for (const d of liste) {
     for (const u of uzantilar(platform)) {
       const yol = birlestir(d, ad + u);
-      if (var_(yol)) return yol;
+      if (var_(yol)) {
+        return yol;
+      }
     }
-  if (!zorunlu) return null;
+  }
+  if (!zorunlu) {
+    return null;
+  }
   throw new Error(`${ad} guvenli dizinlerde bulunamadi (${liste.join(', ')})`);
 }
 
 function calistirilabilir(yol) {
   try {
     const s = fs.statSync(yol);
-    if (!s.isFile()) return false;
-    if (process.platform !== 'win32') fs.accessSync(yol, fs.constants.X_OK);
+    if (!s.isFile()) {
+      return false;
+    }
+    if (process.platform !== 'win32') {
+      fs.accessSync(yol, fs.constants.X_OK);
+    }
     return true;
   } catch {
     return false;

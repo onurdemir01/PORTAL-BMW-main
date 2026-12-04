@@ -27,17 +27,17 @@ const api = vi.hoisted(() => ({
   history: vi.fn(),
   nobetci: vi.fn(),
   addJob: vi.fn(),
-  jobs: [] as { id: string; status: string; output: string; pollErr?: string }[],
+  jobs: [] as { id: string; status: string; output: string; pollErr?: string }[]
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { username: 'yonetici', role: 'Admin' },
     canViewPage: () => true,
-    canSee: () => true,
-  }),
+    canSee: () => true
+  })
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({
-  useJobTracker: () => ({ addJob: api.addJob, jobs: api.jobs }),
+  useJobTracker: () => ({ addJob: api.addJob, jobs: api.jobs })
 }));
 vi.mock('@/api/selfServiceApi', () => ({ selfServiceApi: { get: api.groups } }));
 vi.mock('@/api/nobetciApi', () => ({ nobetciApi: { today: api.nobetci } }));
@@ -53,12 +53,12 @@ vi.mock('@/api/ansibleApi', async (orig) => {
       ssJobStatus: api.ssJobStatus,
       smartTicketStatus: api.smartTicketStatus,
       ocoValidate: api.ocoValidate,
-      history: api.history,
-    },
+      history: api.history
+    }
   };
 });
 vi.mock('@/components/self_service/NginxTanimOkuma', () => ({
-  default: (p: Record<string, unknown>) => <div data-testid="tanim-okuma">{JSON.stringify(p)}</div>,
+  default: (p: Record<string, unknown>) => <div data-testid="tanim-okuma">{JSON.stringify(p)}</div>
 }));
 
 const SERVIS: AnsibleSsItem = {
@@ -68,17 +68,17 @@ const SERVIS: AnsibleSsItem = {
   awxServerId: 2,
   awxTemplateId: 42,
   enabled: true,
-  order: 1,
+  order: 1
 };
 const alan = (
-  o: Partial<SurveyField> & Pick<SurveyField, 'name' | 'label' | 'type'>,
+  o: Partial<SurveyField> & Pick<SurveyField, 'name' | 'label' | 'type'>
 ): SurveyField => ({
   required: false,
   defaultValue: '',
   choices: [],
   hidden: false,
   description: '',
-  ...o,
+  ...o
 });
 const ALANLAR: SurveyField[] = [
   alan({
@@ -86,14 +86,14 @@ const ALANLAR: SurveyField[] = [
     label: 'Ortam',
     type: 'multiplechoice',
     required: true,
-    choices: ['test', 'prod'],
+    choices: ['test', 'prod']
   }),
   alan({
     name: 'port',
     label: 'Port',
     type: 'integer',
     defaultValue: '8080',
-    description: 'dinlenen port',
+    description: 'dinlenen port'
   }),
   alan({ name: 'oran', label: 'Oran', type: 'float' }),
   // AWX choices'i metin olarak da verebiliyor (satir sonu / virgul)
@@ -102,7 +102,7 @@ const ALANLAR: SurveyField[] = [
     label: 'Dosyalar',
     type: 'multiselect',
     choices: 'a.conf, b.conf\nc.conf' as unknown as string[],
-    choiceLabels: { 'a.conf': 'A dosyası' },
+    choiceLabels: { 'a.conf': 'A dosyası' }
   }),
   alan({ name: 'not', label: 'Not', type: 'textarea' }),
   alan({ name: 'parola', label: 'Parola', type: 'password' }),
@@ -110,9 +110,9 @@ const ALANLAR: SurveyField[] = [
     name: 'onay',
     label: 'Prod onayı',
     type: 'text',
-    dependsOn: { mode: 'all', conditions: [{ field: 'env', equals: 'prod' }] },
+    dependsOn: { mode: 'all', conditions: [{ field: 'env', equals: 'prod' }] }
   }),
-  alan({ name: 'serbest', label: 'Serbest', type: 'text', choices: 42 as unknown as string[] }),
+  alan({ name: 'serbest', label: 'Serbest', type: 'text', choices: 42 as unknown as string[] })
 ];
 const bayrak = (enabled: boolean, current: unknown = '') => ({ enabled, current }) as never;
 const SECENEKLER = (acik: boolean): LaunchOptions => ({
@@ -121,7 +121,7 @@ const SECENEKLER = (acik: boolean): LaunchOptions => ({
   jobTags: bayrak(acik, 'deploy'),
   skipTags: bayrak(acik, ''),
   verbosity: bayrak(acik, 1),
-  jobType: bayrak(acik, 'check'),
+  jobType: bayrak(acik, 'check')
 });
 const spec = (o: Record<string, unknown> = {}) => ({
   ok: true,
@@ -131,7 +131,7 @@ const spec = (o: Record<string, unknown> = {}) => ({
   askVariables: false,
   gates: { oco: false, ocoEnvironments: null, smart: false },
   yerelOkuma: null,
-  ...o,
+  ...o
 });
 const OCO: OcoWindowInfo = {
   ocoNumber: '22502813',
@@ -141,7 +141,7 @@ const OCO: OcoWindowInfo = {
   windowStartText: '27.11 22:00',
   windowEndText: '28.11 02:00',
   equal: false,
-  phase: 'before',
+  phase: 'before'
 };
 
 const el = <T extends HTMLElement = HTMLInputElement>(id: string) =>
@@ -165,7 +165,7 @@ async function ac(yol = '/self-service/servis-baslat') {
     <Routes>
       <Route path="/self-service/:slug?" element={<SelfServicePage />} />
     </Routes>,
-    { initialEntries: [yol] },
+    { initialEntries: [yol] }
   );
 }
 async function formAc(o: Record<string, unknown> = {}) {
@@ -191,9 +191,9 @@ beforeEach(() => {
         label: 'Ansible',
         icon: 'cmd',
         sortOrder: 1,
-        isActive: true,
-      },
-    ],
+        isActive: true
+      }
+    ]
   });
   api.ssItems.mockResolvedValue({ ok: true, items: [SERVIS] });
   api.addJob.mockReturnValue('iz-1');
@@ -266,9 +266,9 @@ describe('Self Servis survey formu', () => {
         jobTags: undefined,
         skipTags: undefined,
         verbosity: undefined,
-        jobType: undefined,
+        jobType: undefined
       },
-      { ocoNumber: undefined, ocoAction: undefined },
+      { ocoNumber: undefined, ocoAction: undefined }
     );
     fireEvent.click(baslat());
     expect(await screen.findByText('AWX kapalı')).toBeTruthy();
@@ -281,7 +281,7 @@ describe('Self Servis survey formu', () => {
       id: 'iz-1',
       status: 'running',
       output: 'PLAY [nginx] ***',
-      pollErr: 'AWX yavaş yanıt veriyor',
+      pollErr: 'AWX yavaş yanıt veriyor'
     });
     fireEvent.click(baslat());
     expect(await screen.findByText('İş başlatıldı — AWX Job #777')).toBeTruthy();
@@ -299,20 +299,20 @@ describe('Self Servis survey formu', () => {
         status: 'failed',
         output: '',
         resultTraceback: '',
-        jobExplanation: 'şablon yok',
+        jobExplanation: 'şablon yok'
       })
       .mockResolvedValueOnce({
         ok: true,
         status: 'failed',
         output: '',
         resultTraceback: 'Traceback',
-        jobExplanation: 'x',
+        jobExplanation: 'x'
       })
       .mockResolvedValueOnce({ ok: true, status: 'successful', output: 'ok=3' })
       .mockResolvedValueOnce({ ok: true, status: 'running', output: '' });
     await expect(sonIs().fetchStatus()).resolves.toEqual({
       status: 'failed',
-      output: 'şablon yok',
+      output: 'şablon yok'
     });
     await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'failed', output: 'Traceback' });
     await expect(sonIs().fetchStatus()).resolves.toEqual({ status: 'successful', output: 'ok=3' });
@@ -365,7 +365,7 @@ describe('Self Servis survey formu', () => {
       jobTags: 'restart',
       skipTags: 'slow',
       verbosity: 3,
-      jobType: 'run',
+      jobType: 'run'
     });
     await act(async () => {
       bitir({ ok: false, message: 'reddedildi' });
@@ -385,7 +385,7 @@ describe('Self Servis survey formu', () => {
       ok: true,
       pendingApproval: true,
       ticketId: 55,
-      externalTicketId: 'SM-901',
+      externalTicketId: 'SM-901'
     });
     await formAc({ gates: { oco: false, ocoEnvironments: null, smart: true } });
     ortamSec('test');
@@ -411,7 +411,7 @@ describe('Self Servis survey formu', () => {
       createdAt: simdi,
       deadline: new Date(Date.now() + 3600000).toISOString(),
       deadlineKaynak: 'sabit',
-      serverNow: simdi,
+      serverNow: simdi
     });
     await yoklamaTik();
     expect(api.smartTicketStatus).toHaveBeenLastCalledWith(55);
@@ -426,45 +426,45 @@ describe('Self Servis survey formu', () => {
     [
       'REJECTED',
       { externalTicketId: 'SM-7' },
-      ['Smart talebi reddedildi.', /Smart talep #SM-7'e bakın/],
+      ['Smart talebi reddedildi.', /Smart talep #SM-7'e bakın/]
     ],
     [
       'REJECTED',
       { externalTicketId: null },
-      ['Smart talebi reddedildi.', /Smart talep #55'e bakın/],
+      ['Smart talebi reddedildi.', /Smart talep #55'e bakın/]
     ],
     [
       'TIMEOUT',
       { errorMessage: 'onaycı yanıt vermedi' },
-      ['Smart onayı zaman aşımına uğradı.', 'onaycı yanıt vermedi'],
+      ['Smart onayı zaman aşımına uğradı.', 'onaycı yanıt vermedi']
     ],
     ['TIMEOUT', {}, ['Smart onayı zaman aşımına uğradı.', 'İş başlatılmadı.']],
     ['ERROR', { errorMessage: 'AWX 500' }, ['Talep onaylandı ama iş başlatılamadı.', 'AWX 500']],
     [
       'ERROR',
       {},
-      ['Talep onaylandı ama iş başlatılamadı.', 'Lütfen sistem yöneticinize başvurun.'],
+      ['Talep onaylandı ama iş başlatılamadı.', 'Lütfen sistem yöneticinize başvurun.']
     ],
     [
       'SCHEDULED',
       {},
-      ['Onay alındı — iş kesinti penceresine zamanlandı.', /kendiliğinden çalışacak/],
+      ['Onay alındı — iş kesinti penceresine zamanlandı.', /kendiliğinden çalışacak/]
     ],
     [
       'SCHEDULED',
       { errorMessage: 'pencere 22:00' },
-      ['Onay alındı — iş kesinti penceresine zamanlandı.', 'pencere 22:00'],
+      ['Onay alındı — iş kesinti penceresine zamanlandı.', 'pencere 22:00']
     ],
     ['ARSIVDE', { externalTicketId: 'SM-8' }, [/Smart talebi durumu:/, 'ARSIVDE', 'SM-8']],
     ['ARSIVDE', { externalTicketId: null }, [/Smart talebi durumu:/, 'ARSIVDE']],
     // is numarasiz LAUNCHED is izlemeye gecmez; durum yazilir
-    ['LAUNCHED', { jobId: null }, [/Smart talebi durumu:/, 'LAUNCHED']],
+    ['LAUNCHED', { jobId: null }, [/Smart talebi durumu:/, 'LAUNCHED']]
   ])('SA3b Smart talebi %s sonucu ekrana yazılır (%#)', async (durum, ek, metinler) => {
     api.nobetci.mockResolvedValueOnce({
       ok: true,
       name: 'Nöbetçi Kişi',
       intercom: null,
-      phone: '555 01',
+      phone: '555 01'
     });
     api.launchSs.mockResolvedValue({ ok: true, pendingApproval: true, ticketId: 55 });
     await formAc();
@@ -474,7 +474,9 @@ describe('Self Servis survey formu', () => {
     expect(await screen.findByText(/\(555 01\)/)).toBeTruthy();
     api.smartTicketStatus.mockResolvedValueOnce({ ok: true, status: durum, ...ek });
     await yoklamaTik();
-    for (const m of metinler) expect(screen.getAllByText(m).length).toBeGreaterThan(0);
+    for (const m of metinler) {
+      expect(screen.getAllByText(m).length).toBeGreaterThan(0);
+    }
     expect(screen.queryByText('Smart üzerinde onay bekleniyor…')).toBeNull();
     expect(api.addJob).not.toHaveBeenCalled();
   });
@@ -493,7 +495,7 @@ describe('Self Servis survey formu', () => {
       .mockResolvedValueOnce({
         ok: false,
         ocoRequired: true,
-        message: 'PRODUCTION için OCO gerekli.',
+        message: 'PRODUCTION için OCO gerekli.'
       })
       .mockResolvedValueOnce({ ok: true, ocoScheduled: true, oco: OCO, awxScheduleId: 12 });
     api.ocoValidate
@@ -545,7 +547,7 @@ describe('Self Servis survey formu', () => {
     const kopya = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: kopya },
-      configurable: true,
+      configurable: true
     });
     const olay = vi.fn();
     window.addEventListener('portal:smart-ticket-created', olay);
@@ -553,7 +555,7 @@ describe('Self Servis survey formu', () => {
       ok: false,
       ocoDecisionRequired: true,
       oco: OCO,
-      message: 'Pencere ileride.',
+      message: 'Pencere ileride.'
     });
     await formAc({ gates: { oco: true, ocoEnvironments: null, smart: true } });
     ortamSec('prod');
@@ -565,7 +567,7 @@ describe('Self Servis survey formu', () => {
       smartFirst: true,
       smartTicketId: 70,
       externalTicketId: 'SM-70',
-      oco: OCO,
+      oco: OCO
     });
     fireEvent.click(dugme(/Otomatik tetikle/));
     const sonuc = await screen.findByTestId('oco-done');
@@ -576,7 +578,7 @@ describe('Self Servis survey formu', () => {
     expect(olay).toHaveBeenCalledTimes(1);
     window.removeEventListener('portal:smart-ticket-created', olay);
     expect(
-      within(sonuc).getByText(/Onay verildiği anda iş 27.11 22:00 kesinti penceresine zamanlanır/),
+      within(sonuc).getByText(/Onay verildiği anda iş 27.11 22:00 kesinti penceresine zamanlanır/)
     ).toBeTruthy();
     // bekleyen talep de gosterilir; metin "hemen degil"
     expect(screen.getByText('Smart üzerinde onay bekleniyor…')).toBeTruthy();
@@ -591,15 +593,15 @@ describe('Self Servis survey formu', () => {
     fireEvent.click(baslat());
     expect(
       await screen.findByText(
-        'Bu iş PRODUCTION ortamına yöneliktir; devam etmek için OCO kaydı gerekir.',
-      ),
+        'Bu iş PRODUCTION ortamına yöneliktir; devam etmek için OCO kaydı gerekir.'
+      )
     ).toBeTruthy();
     // Portal tetikler (AWX zamanlamasi yok, Smart once degil)
     api.launchSs.mockResolvedValueOnce({ ok: true, ocoScheduled: true, oco: OCO });
     fireEvent.click(dugme(/Otomatik tetikle/));
     const sonuc = await screen.findByTestId('oco-done');
     expect(
-      within(sonuc).getByText(/İş 27.11 22:00 saatine zamanlandı\. Bu serviste Smart onayı da/),
+      within(sonuc).getByText(/İş 27.11 22:00 saatine zamanlandı\. Bu serviste Smart onayı da/)
     ).toBeTruthy();
     expect(within(sonuc).queryByText('AWX zamanlaması')).toBeNull();
     fireEvent.click(dugme(/Yeni Talep/));
@@ -616,13 +618,13 @@ describe('Self Servis survey formu', () => {
     const ertele = await screen.findByTestId('oco-done');
     expect(api.launchSs.mock.calls.at(-1)![5]).toEqual({
       ocoNumber: undefined,
-      ocoAction: 'later',
+      ocoAction: 'later'
     });
     expect(within(ertele).getByText('İş başlatılmadı')).toBeTruthy();
     expect(
       within(ertele).getByText(
-        'İş başlatılmadı. 27.11 22:00 — 28.11 02:00 aralığında tekrar gelip çalıştırabilirsiniz.',
-      ),
+        'İş başlatılmadı. 27.11 22:00 — 28.11 02:00 aralığında tekrar gelip çalıştırabilirsiniz.'
+      )
     ).toBeTruthy();
     fireEvent.click(dugme(/Yeni Talep/));
     await waitFor(() => expect(el('f-env')).toBeTruthy());
@@ -632,7 +634,7 @@ describe('Self Servis survey formu', () => {
     api.launchSs.mockResolvedValueOnce({
       ok: false,
       ocoDecisionRequired: true,
-      oco: { ...OCO, phase: 'expired', subject: undefined },
+      oco: { ...OCO, phase: 'expired', subject: undefined }
     });
     fireEvent.click(baslat());
     expect(await screen.findByText(/OCO kaydınızı kaçırdınız\. Lütfen yeni bir OCO/)).toBeTruthy();
@@ -643,13 +645,13 @@ describe('Self Servis survey formu', () => {
     fireEvent.change(screen.getByLabelText('OCO Numarası'), { target: { value: '33' } });
     api.ocoValidate.mockResolvedValueOnce({
       ok: true,
-      oco: { ...OCO, ocoNumber: '33', phase: 'inside' },
+      oco: { ...OCO, ocoNumber: '33', phase: 'inside' }
     });
     fireEvent.click(dugme('Sorgula'));
     // pencere icinde: is simdi baslatilir; sunucu bu kez kacirildi derse form geri gelir
     api.launchSs.mockResolvedValueOnce({ ok: false, ocoExpired: true });
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Kesinti penceresi açık — işi şimdi başlat' }),
+      await screen.findByRole('button', { name: 'Kesinti penceresi açık — işi şimdi başlat' })
     );
     expect(await screen.findByText('OCO kaydınızı kaçırdınız.')).toBeTruthy();
     expect(api.launchSs.mock.calls.at(-1)![5]).toEqual({ ocoNumber: '33', ocoAction: undefined });
@@ -657,7 +659,7 @@ describe('Self Servis survey formu', () => {
     api.launchSs.mockResolvedValueOnce({
       ok: false,
       ocoExpired: true,
-      message: 'Pencere 02:00 kapandı.',
+      message: 'Pencere 02:00 kapandı.'
     });
     fireEvent.click(baslat());
     expect(await screen.findByText('Pencere 02:00 kapandı.')).toBeTruthy();
@@ -680,7 +682,7 @@ describe('Self Servis survey formu', () => {
     const env = alan({ name: 'ORTAM', label: 'Ortam adı', type: 'text' });
     await formAc({
       fields: [env],
-      gates: { oco: true, ocoEnvironments: ['uat', 'prod'], smart: false },
+      gates: { oco: true, ocoEnvironments: ['uat', 'prod'], smart: false }
     });
     const u = screen.getByTestId('oco-prewarn');
     expect(u.textContent).toContain('Bu serviste UAT, PROD seçilirse OCO sorulur.');
@@ -696,11 +698,11 @@ describe('Self Servis survey formu', () => {
       alan({ name: 'action', label: 'Eylem', type: 'multiplechoice', choices: ['read', 'apply'] }),
       alan({ name: 'env', label: 'Ortam', type: 'text' }),
       alan({ name: 'servis', label: 'Servis', type: 'text' }),
-      alan({ name: 'app', label: 'Uygulama', type: 'text' }),
+      alan({ name: 'app', label: 'Uygulama', type: 'text' })
     ];
     await formAc({
       fields: alanlar,
-      yerelOkuma: { tur: 'nginx-tanimlar', eylemAlanlari: ['action'], deger: 'read' },
+      yerelOkuma: { tur: 'nginx-tanimlar', eylemAlanlari: ['action'], deger: 'read' }
     });
     // bos formda "Formu Temizle" kapali
     const temizle = dugme(/Formu Temizle/) as HTMLButtonElement;
@@ -713,7 +715,7 @@ describe('Self Servis survey formu', () => {
     expect(JSON.parse(screen.getByTestId('tanim-okuma').textContent!)).toEqual({
       env: 'prod',
       service: 'WEBFORMS',
-      application: 'odeme',
+      application: 'odeme'
     });
     expect(screen.getByText('Read için iş başlatılmaz — tanımlar yukarıda.')).toBeTruthy();
     dugmeYok(/İş Başlat/);
@@ -721,7 +723,7 @@ describe('Self Servis survey formu', () => {
     expect(screen.queryByTestId('tanim-okuma')).toBeNull();
     expect(baslat()).toBeTruthy();
     expect((dugme(/Formu Temizle/) as HTMLButtonElement).title).toBe(
-      'Girdiğiniz değerleri temizler',
+      'Girdiğiniz değerleri temizler'
     );
     fireEvent.click(dugme(/Formu Temizle/));
     expect(await screen.findByTestId('ss-form-reset-note')).toBeTruthy();
@@ -751,7 +753,7 @@ describe('Self Servis survey formu', () => {
 
   it('SA6b parametresiz şablon ve survey okunamadı', async () => {
     api.surveySpec.mockResolvedValueOnce(
-      spec({ fields: [], ok: false, message: 'Survey okunamadı: 403' }),
+      spec({ fields: [], ok: false, message: 'Survey okunamadı: 403' })
     );
     await ac();
     expect(await screen.findByText('Bu template için ek parametre gerekmez.')).toBeTruthy();
@@ -799,7 +801,7 @@ describe('Self Servis survey formu', () => {
           template_name: 'Servis Başlat',
           job_id: 501,
           status: 'successful',
-          started_at: '2026-11-26T10:00:00Z',
+          started_at: '2026-11-26T10:00:00Z'
         },
         {
           id: 2,
@@ -809,7 +811,7 @@ describe('Self Servis survey formu', () => {
           template_name: 'Servis Başlat',
           job_id: 0,
           status: 'pending',
-          started_at: '2026-11-26T11:00:00Z',
+          started_at: '2026-11-26T11:00:00Z'
         },
         {
           id: 3,
@@ -819,7 +821,7 @@ describe('Self Servis survey formu', () => {
           template_name: 'Başka iş',
           job_id: 600,
           status: 'failed',
-          started_at: '2026-11-26T12:00:00Z',
+          started_at: '2026-11-26T12:00:00Z'
         },
         {
           id: 4,
@@ -829,16 +831,16 @@ describe('Self Servis survey formu', () => {
           template_name: 'Servis Başlat',
           job_id: 502,
           status: 'tuhaf',
-          started_at: '2026-11-26T13:00:00Z',
-        },
-      ],
+          started_at: '2026-11-26T13:00:00Z'
+        }
+      ]
     });
     api.ssJobStatus
       .mockResolvedValueOnce({
         ok: true,
         status: 'failed',
         output: '',
-        resultTraceback: 'Traceback (most recent call last)',
+        resultTraceback: 'Traceback (most recent call last)'
       })
       .mockRejectedValueOnce(new Error('AWX job silinmiş'))
       .mockResolvedValueOnce({ ok: true, status: 'running', output: '' })
@@ -865,7 +867,7 @@ describe('Self Servis survey formu', () => {
     fireEvent.click((await screen.findAllByRole('row'))[1]);
     await waitFor(() => expect(api.ssJobStatus).toHaveBeenCalledTimes(3));
     expect(
-      await screen.findByText('Job hâlâ çalışıyor — konsol çıktısı henüz oluşmadı.'),
+      await screen.findByText('Job hâlâ çalışıyor — konsol çıktısı henüz oluşmadı.')
     ).toBeTruthy();
     // AWX durum vermezse kayittaki durum yazilir; log yoksa "bulunamadi"
     fireEvent.click(geri());
@@ -880,29 +882,29 @@ describe('Self Servis survey formu', () => {
     fireEvent.click(dugme(/Geçmiş/));
     expect(await screen.findByText('Son 30 günde iş yok.')).toBeTruthy();
     fireEvent.click(
-      screen.getAllByRole('button').find((b) => b.closest('.max-w-2xl') && !b.textContent)!,
+      screen.getAllByRole('button').find((b) => b.closest('.max-w-2xl') && !b.textContent)!
     );
     expect(screen.queryByText('Son 30 günde iş yok.')).toBeNull();
 
     api.history.mockResolvedValueOnce({
       ok: false,
-      message: 'Geçmiş okunamadı: veritabanı yanıt vermedi',
+      message: 'Geçmiş okunamadı: veritabanı yanıt vermedi'
     });
     fireEvent.click(dugme(/Geçmiş/));
     const hata = await screen.findByTestId('ss-gecmis-hata');
     expect(hata.textContent).toBe(
-      'İş geçmişi okunamadıGeçmiş okunamadı: veritabanı yanıt vermediTekrar dene',
+      'İş geçmişi okunamadıGeçmiş okunamadı: veritabanı yanıt vermediTekrar dene'
     );
     expect(screen.queryByText('Son 30 günde iş yok.')).toBeNull();
     api.history.mockRejectedValueOnce(new Error('ağ yok'));
     fireEvent.click(within(hata).getByRole('button', { name: 'Tekrar dene' }));
     await waitFor(() =>
       expect(screen.getByTestId('ss-gecmis-hata').textContent).toBe(
-        'İş geçmişi okunamadıağ yokTekrar dene',
-      ),
+        'İş geçmişi okunamadıağ yokTekrar dene'
+      )
     );
     fireEvent.click(
-      within(screen.getByTestId('ss-gecmis-hata')).getByRole('button', { name: 'Tekrar dene' }),
+      within(screen.getByTestId('ss-gecmis-hata')).getByRole('button', { name: 'Tekrar dene' })
     );
     expect(await screen.findByText('Son 30 günde iş yok.')).toBeTruthy();
     expect(screen.queryByTestId('ss-gecmis-hata')).toBeNull();

@@ -30,10 +30,11 @@
 const http = require('node:http');
 const path = require('node:path');
 const Module = require('node:module');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 const SERVER = path.join(__dirname, '..', '..', '..');
 const SUNUCU_ID = 1;
-const TOKEN = 'SX-SIM-TOKEN-5d21c0';
+const TOKEN = sahteSir('SX-SIM-TOKEN');
 const ATLA_ANAHTARI = 'guvenlik.smart_onayi_atla';
 
 for (const k of Object.keys(process.env)) {
@@ -61,29 +62,29 @@ const KULLANICILAR = {
     mail: 'ayse@ornek.test',
     displayName: 'Ayse Ornek',
     role: 'User',
-    groups: ['ekip-a'],
+    groups: ['ekip-a']
   },
   bora: {
     username: 'bora',
     mail: 'bora@ornek.test',
     displayName: 'Bora Ornek',
     role: 'User',
-    groups: ['ekip-b'],
+    groups: ['ekip-b']
   },
   yonetici: {
     username: 'yonetici',
     mail: 'yonetici@ornek.test',
     displayName: 'Yonetici',
     role: 'Admin',
-    groups: ['yoneticiler'],
-  },
+    groups: ['yoneticiler']
+  }
 };
 
 // SMART'in "kullanima hazir" hali: dort parcanin dordu de dolu.
 const SMART_HAZIR = Object.freeze({
   enabled: true,
   flowKey: 'SCALEX_AKIS',
-  metadataFields: 'Talep: {{ scalex.ozet }}\nTalepEden: {{ username }}\nOrtam: {{ scalex.ortam }}',
+  metadataFields: 'Talep: {{ scalex.ozet }}\nTalepEden: {{ username }}\nOrtam: {{ scalex.ortam }}'
 });
 
 const sim = {
@@ -94,7 +95,7 @@ const sim = {
   ayar: null,
   kayit: null,
   awx: { srv: null, port: 0 },
-  portal: { srv: null, port: 0 },
+  portal: { srv: null, port: 0 }
 };
 
 // ── KURGU DUGMELERI ──────────────────────────────────────────────────────────
@@ -117,19 +118,19 @@ function varsayilanAyar() {
         keyName: 'scalex_run',
         enabled: true,
         awxTemplateId: 4711,
-        awxServerId: SUNUCU_ID,
+        awxServerId: SUNUCU_ID
       },
       scalex_discovery: {
         keyName: 'scalex_discovery',
         enabled: true,
         awxTemplateId: 4712,
-        awxServerId: SUNUCU_ID,
-      },
+        awxServerId: SUNUCU_ID
+      }
     },
     katalog: {
       clusters: ['c1', 'c2'],
       namespaces: ['odeme', 'kredi'],
-      apps: ['api', 'worker', 'batch'],
+      apps: ['api', 'worker', 'batch']
     },
     awx: {
       gecikmeMs: 0,
@@ -143,8 +144,8 @@ function varsayilanAyar() {
       listeSayfasi: 3,
       baslatmaDurumu: 0,
       // Bitmis isin tam ciktisi kac ms'de iner (sonucun ciktiyi BEKLEMEDIGINI olcmek icin).
-      ciktiGecikmeMs: 0,
-    },
+      ciktiGecikmeMs: 0
+    }
   };
 }
 
@@ -164,7 +165,7 @@ function bosKayit() {
     smartTalepleri: [],
     biletler: [],
     // Yetki denetimleri (gercekte her biri cluster basina bir portal DB sorgusu).
-    yetkiSorgulari: [],
+    yetkiSorgulari: []
   };
 }
 let sonId = 0;
@@ -181,8 +182,11 @@ sim.sifirla();
 /** SMART kipi `config.smartMode()` her cagrida process.env'den okur; dugme oraya yazar. */
 sim.smartKipi = (deger) => {
   sim.ayar.smartKipi = deger;
-  if (deger === undefined) delete process.env.SCALEX_PROD_SMART_MODE;
-  else process.env.SCALEX_PROD_SMART_MODE = deger;
+  if (deger === undefined) {
+    delete process.env.SCALEX_PROD_SMART_MODE;
+  } else {
+    process.env.SCALEX_PROD_SMART_MODE = deger;
+  }
 };
 /** Bellekleri (on kontrol, anket) SOGUK bir sablon kimligine gecirir. */
 let sogukSayac = 5000;
@@ -207,18 +211,20 @@ const AYAR_SORGULARI = [
     /^UPDATE portal_env_overrides SET env_value = \$1, updated_by = \$2, updated_at = GETUTCDATE\(\) WHERE env_key = \$3$/,
     (p) => {
       const satir = sim.kayit.ayarYazimlari.find((a) => a.key === p[2]);
-      if (!satir) return { rows: [], rowCount: 0 };
+      if (!satir) {
+        return { rows: [], rowCount: 0 };
+      }
       Object.assign(satir, { value: p[0], by: p[1] });
       return { rows: [], rowCount: 1 };
-    },
+    }
   ],
   [
     /^INSERT INTO portal_env_overrides \(env_key, env_value, updated_by\) VALUES \(\$1, \$2, \$3\)$/,
     (p) => {
       sim.kayit.ayarYazimlari.push({ key: p[0], value: p[1], by: p[2] });
       return { rows: [], rowCount: 1 };
-    },
-  ],
+    }
+  ]
 ];
 
 // Uzlastirici turunun (reconciler.tick) okumalari ve onay devralmasi.
@@ -228,13 +234,17 @@ const UZLASTIRICI_SORGULARI = [
     () => {
       const g = new Map();
       for (const r of sim.kayit.islemler) {
-        if (r.status !== 'PENDING_APPROVAL' || r.smart_ticket_id == null) continue;
-        if (!g.has(r.smart_ticket_id)) g.set(r.smart_ticket_id, r.created_at);
+        if (r.status !== 'PENDING_APPROVAL' || r.smart_ticket_id == null) {
+          continue;
+        }
+        if (!g.has(r.smart_ticket_id)) {
+          g.set(r.smart_ticket_id, r.created_at);
+        }
       }
       return {
-        rows: [...g].map(([smart_ticket_id, created_at]) => ({ smart_ticket_id, created_at })),
+        rows: [...g].map(([smart_ticket_id, created_at]) => ({ smart_ticket_id, created_at }))
       };
-    },
+    }
   ],
   [
     /^UPDATE scalex_operations SET status = 'RUNNING', awx_job_id = \$2, awx_server_id = COALESCE\(awx_server_id, \$3\), request_key = CONCAT\(CAST\(COALESCE\(awx_server_id, \$3\) AS NVARCHAR\(20\)\), ':', CAST\(\$2 AS NVARCHAR\(20\)\)\), approval_state = 'APPROVED', approved_at = GETUTCDATE\(\), updated_at = GETUTCDATE\(\) WHERE smart_ticket_id = \$1 AND status = 'PENDING_APPROVAL'$/,
@@ -248,35 +258,38 @@ const UZLASTIRICI_SORGULARI = [
             awx_job_id: p[1],
             awx_server_id: sunucu,
             request_key: `${sunucu}:${p[1]}`,
-            approval_state: 'APPROVED',
+            approval_state: 'APPROVED'
           });
-        },
-      ),
+        }
+      )
   ],
   [
     /^UPDATE scalex_operations SET status = \$2, approval_state = \$3, error_message = \$4, updated_at = GETUTCDATE\(\) WHERE smart_ticket_id = \$1 AND status = 'PENDING_APPROVAL'$/,
     (p) =>
       guncelle(
         (r) => Number(r.smart_ticket_id) === Number(p[0]) && r.status === 'PENDING_APPROVAL',
-        (r) => Object.assign(r, { status: p[1], approval_state: p[2], error_message: p[3] }),
-      ),
+        (r) => Object.assign(r, { status: p[1], approval_state: p[2], error_message: p[3] })
+      )
   ],
   [
     /^SELECT TOP 50 awx_server_id, awx_job_id, MIN\(created_at\) AS created_at FROM scalex_operations WHERE status = 'RUNNING' AND awx_server_id IS NOT NULL AND awx_job_id IS NOT NULL GROUP BY awx_server_id, awx_job_id ORDER BY MIN\(created_at\) ASC$/,
     () => {
       const g = new Map();
       for (const r of sim.kayit.islemler) {
-        if (r.status !== 'RUNNING' || r.awx_server_id == null || r.awx_job_id == null) continue;
+        if (r.status !== 'RUNNING' || r.awx_server_id == null || r.awx_job_id == null) {
+          continue;
+        }
         const k = `${r.awx_server_id}:${r.awx_job_id}`;
-        if (!g.has(k))
+        if (!g.has(k)) {
           g.set(k, {
             awx_server_id: r.awx_server_id,
             awx_job_id: r.awx_job_id,
-            created_at: r.created_at,
+            created_at: r.created_at
           });
+        }
       }
       return { rows: [...g.values()] };
-    },
+    }
   ],
   [
     /^SELECT env, tenant, cluster_name, namespace, app_names_json FROM scalex_operations WHERE action = 'restore' AND status IN \('RUNNING', 'PENDING_APPROVAL'\)$/,
@@ -288,10 +301,10 @@ const UZLASTIRICI_SORGULARI = [
           tenant: r.tenant,
           cluster_name: r.cluster_name,
           namespace: r.namespace,
-          app_names_json: r.app_names_json,
-        })),
-    }),
-  ],
+          app_names_json: r.app_names_json
+        }))
+    })
+  ]
 ];
 
 const SORGULAR = [
@@ -316,7 +329,7 @@ const SORGULAR = [
         reason,
         smart_ticket_id,
         approval_state,
-        username_groups,
+        username_groups
       ] = p;
       sim.kayit.islemler.push({
         id: yeniId(),
@@ -342,10 +355,10 @@ const SORGULAR = [
         result_json: null,
         error_message: null,
         created_at: simdi(),
-        updated_at: simdi(),
+        updated_at: simdi()
       });
       return { rows: [], rowCount: 1 };
-    },
+    }
   ],
   [
     /^INSERT INTO ansible_job_history \(username, awx_server_id, template_id, template_name, job_id, status, started_at, params\) VALUES/,
@@ -356,10 +369,10 @@ const SORGULAR = [
         template_id: p[2],
         template_name: p[3],
         job_id: p[4],
-        status: p[5],
+        status: p[5]
       });
       return { rows: [], rowCount: 1 };
-    },
+    }
   ],
   [
     // Ortak baslatma (`runner.performSsLaunch`): OCO zamanlayicisi pencere saatinde isi
@@ -373,21 +386,21 @@ const SORGULAR = [
         template_name: p[3],
         job_id: p[4],
         status: p[5],
-        kaynak: 'ortak',
+        kaynak: 'ortak'
       });
       return { rows: [], rowCount: 1 };
-    },
+    }
   ],
   [
     /^SELECT TOP 1 username FROM ansible_job_history WHERE job_id = \$1 AND awx_server_id = \$2$/,
     (p) => ({
       rows: sim.kayit.isGecmisi
         .filter(
-          (r) => Number(r.job_id) === Number(p[0]) && Number(r.awx_server_id) === Number(p[1]),
+          (r) => Number(r.job_id) === Number(p[0]) && Number(r.awx_server_id) === Number(p[1])
         )
         .slice(0, 1)
-        .map((r) => ({ username: r.username })),
-    }),
+        .map((r) => ({ username: r.username }))
+    })
   ],
   [
     // Is gecmisi (`/history`): Admin hepsini, kullanici yalniz kendininkini; yeni once.
@@ -398,18 +411,18 @@ const SORGULAR = [
         .slice()
         .reverse()
         .slice(0, 200)
-        .map((r) => ({ ...r })),
-    }),
+        .map((r) => ({ ...r }))
+    })
   ],
   [
     /^SELECT \* FROM scalex_operations WHERE awx_server_id = \$1 AND awx_job_id = \$2$/,
     (p) => ({
       rows: sim.kayit.islemler
         .filter(
-          (r) => Number(r.awx_server_id) === Number(p[0]) && Number(r.awx_job_id) === Number(p[1]),
+          (r) => Number(r.awx_server_id) === Number(p[0]) && Number(r.awx_job_id) === Number(p[1])
         )
-        .map((r) => ({ ...r })),
-    }),
+        .map((r) => ({ ...r }))
+    })
   ],
   [
     /^UPDATE scalex_operations SET status = 'FINISHED', overall_status = \$3, result_json = \$4, updated_at = GETUTCDATE\(\) WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND status = 'RUNNING'$/,
@@ -419,38 +432,42 @@ const SORGULAR = [
           Number(r.awx_server_id) === Number(p[0]) &&
           Number(r.awx_job_id) === Number(p[1]) &&
           r.status === 'RUNNING',
-        (r) => Object.assign(r, { status: 'FINISHED', overall_status: p[2], result_json: p[3] }),
-      ),
+        (r) => Object.assign(r, { status: 'FINISHED', overall_status: p[2], result_json: p[3] })
+      )
   ],
   [
     /^SELECT TOP 50 request_key, MIN\(created_at\) AS created_at FROM scalex_operations WHERE status = 'SCHEDULED' AND request_key LIKE 'oco:%' GROUP BY request_key ORDER BY MIN\(created_at\) ASC$/,
     () => {
       const gruplar = new Map();
       for (const r of sim.kayit.islemler) {
-        if (r.status !== 'SCHEDULED' || !String(r.request_key).startsWith('oco:')) continue;
+        if (r.status !== 'SCHEDULED' || !String(r.request_key).startsWith('oco:')) {
+          continue;
+        }
         const eski = gruplar.get(r.request_key);
-        if (!eski || r.created_at < eski) gruplar.set(r.request_key, r.created_at);
+        if (!eski || r.created_at < eski) {
+          gruplar.set(r.request_key, r.created_at);
+        }
       }
       return {
-        rows: [...gruplar].map(([request_key, created_at]) => ({ request_key, created_at })),
+        rows: [...gruplar].map(([request_key, created_at]) => ({ request_key, created_at }))
       };
-    },
+    }
   ],
   [
     /^UPDATE scalex_operations SET status = \$2, error_message = \$3, updated_at = GETUTCDATE\(\) WHERE request_key = \$1 AND status = 'SCHEDULED'$/,
     (p) =>
       guncelle(
         (r) => r.request_key === p[0] && r.status === 'SCHEDULED',
-        (r) => Object.assign(r, { status: p[1], error_message: p[2] }),
-      ),
+        (r) => Object.assign(r, { status: p[1], error_message: p[2] })
+      )
   ],
   [
     /^UPDATE scalex_operations SET status = 'CANCELLED', error_message = \$2, updated_at = GETUTCDATE\(\) WHERE request_key = \$1 AND status = 'SCHEDULED'$/,
     (p) =>
       guncelle(
         (r) => r.request_key === p[0] && r.status === 'SCHEDULED',
-        (r) => Object.assign(r, { status: 'CANCELLED', error_message: p[1] }),
-      ),
+        (r) => Object.assign(r, { status: 'CANCELLED', error_message: p[1] })
+      )
   ],
   [
     /^UPDATE scalex_operations SET status = 'RUNNING', awx_job_id = \$2, awx_server_id = COALESCE\(awx_server_id, \$3\), request_key = CONCAT\(CAST\(COALESCE\(awx_server_id, \$3\) AS NVARCHAR\(20\)\), ':', CAST\(\$2 AS NVARCHAR\(20\)\)\), updated_at = GETUTCDATE\(\) WHERE request_key = \$1 AND status = 'SCHEDULED'$/,
@@ -463,17 +480,19 @@ const SORGULAR = [
             status: 'RUNNING',
             awx_job_id: p[1],
             awx_server_id: sunucu,
-            request_key: `${sunucu}:${p[1]}`,
+            request_key: `${sunucu}:${p[1]}`
           });
-        },
-      ),
-  ],
+        }
+      )
+  ]
 ];
 
 function guncelle(secici, uygula) {
   let n = 0;
   for (const r of sim.kayit.islemler) {
-    if (!secici(r)) continue;
+    if (!secici(r)) {
+      continue;
+    }
     uygula(r);
     r.updated_at = simdi();
     n++;
@@ -485,7 +504,9 @@ sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const metin = duz(sql);
     for (const [desen, isle] of [...SORGULAR, ...AYAR_SORGULARI, ...UZLASTIRICI_SORGULARI]) {
-      if (desen.test(metin)) return isle(params);
+      if (desen.test(metin)) {
+        return isle(params);
+      }
     }
     if (SIKI_TABLO.test(metin)) {
       sim.kayit.taninmayanSql.push(metin);
@@ -493,7 +514,7 @@ sahte('db/index.cjs', {
     }
     sim.kayit.digerSql.push(metin);
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 
 // ── OTURUM, GORUNURLUK, DENETIM ──────────────────────────────────────────────
@@ -504,23 +525,25 @@ sahte('auth/index.cjs', {
     req.session?.user?.role === 'Admin'
       ? next()
       : res.status(403).json({ ok: false, message: 'Admin' }),
-  getRequestUser: (req) => req.session?.user || null,
+  getRequestUser: (req) => req.session?.user || null
 });
 // Gorunurluk motoru bu duzenegin konusu degil (kendi testleri var): gecirgen.
 sahte('auth/visibility.cjs', {
   requireVisiblePrefix: () => (_req, _res, next) => next(),
-  bumpVersion: () => {},
+  bumpVersion: () => {}
 });
 sahte('auth/users.cjs', {
   getPrefs: async (kim) => {
-    if (sim.ayar.tercihHatasi) throw sim.ayar.tercihHatasi;
+    if (sim.ayar.tercihHatasi) {
+      throw sim.ayar.tercihHatasi;
+    }
     return sim.ayar.tercihler[kim] || {};
   },
   // Pencere saatinde oturum YOKTUR: ortak baslatma tetikleyeni kayittaki addan cozer.
   getUserIdentity: async (kim) => {
     const k = Object.values(KULLANICILAR).find((u) => u.username === kim);
     return k ? { username: k.username, displayName: k.displayName, mail: k.mail } : null;
-  },
+  }
 });
 sahte('audit/index.cjs', {
   auditPortal: (req, action, opts = {}) => {
@@ -534,22 +557,22 @@ sahte('audit/index.cjs', {
         } catch {
           return opts.detail;
         }
-      })(),
+      })()
     });
-  },
+  }
 });
 
 // ── PLAYBOOK KAYDI, SABLON OZELLESTIRMESI ────────────────────────────────────
 sahte('ansible/playbook-registry.cjs', {
   // GERCEK IMZA: `async` (await unutulursa her cagri 501'e duser — bkz. resolveByKey).
   getByKey: async (keyName) => sim.ayar.sablonlar[keyName] || null,
-  getEffectiveTemplateId: (row) => row?.awxTemplateId || null,
+  getEffectiveTemplateId: (row) => row?.awxTemplateId || null
 });
 // GERCEK `readCustom` DB okunamayinca FIRLATMAZ, bos nesne doner: "satir yok" ile
 // "okunamadi" ayni kurgudur (`ozellestirme: null`).
 sahte('ansible/ss-customizations.cjs', {
   readCustom: async () => sim.ayar.ozellestirme || {},
-  invalidate: () => {},
+  invalidate: () => {}
 });
 
 // ── LOGX CLUSTER VERISI, KATALOG, AYNA ───────────────────────────────────────
@@ -558,40 +581,48 @@ sahte('logx/v2/admin.cjs', {
     Object.fromEntries(
       clusters.map((c) => [
         c,
-        { api_url: `https://api.${c}.ornek.test:6443`, vault_credential_key: `vault_${c}` },
-      ]),
+        { api_url: `https://api.${c}.ornek.test:6443`, vault_credential_key: `vault_${c}` }
+      ])
     ),
   resolveTerminalHosts: async (_env, _tenant, clusters) => ({
     hosts: Object.fromEntries(clusters.map((c) => [c, `jump-${c}`])),
-    missing: [],
-  }),
+    missing: []
+  })
 });
 sahte('logx/v2/ocp.cjs', {
   assertVaultKeysKnownOrThrow: async () => {},
-  cacheNamespaceDiscovery: async () => ({}),
+  cacheNamespaceDiscovery: async () => ({})
 });
 sahte('logx/v2/ocp-cache.cjs', { putApps: async () => {} });
 
 const katalogdaYok = (ne, deger) => hata(`${ne} katalogda yok ya da yetkiniz yok: ${deger}`, 403);
 sahte('scalex/catalog.cjs', {
   assertClustersExist: async ({ clusters }) => {
-    for (const c of clusters)
-      if (!sim.ayar.katalog.clusters.includes(c)) throw katalogdaYok('Cluster', c);
+    for (const c of clusters) {
+      if (!sim.ayar.katalog.clusters.includes(c)) {
+        throw katalogdaYok('Cluster', c);
+      }
+    }
   },
   assertNamespaceAllowed: async ({ namespace }) => {
     sim.kayit.yetkiSorgulari.push(`ns:${namespace}`);
-    if (!sim.ayar.katalog.namespaces.includes(namespace))
+    if (!sim.ayar.katalog.namespaces.includes(namespace)) {
       throw katalogdaYok('Namespace', namespace);
+    }
   },
   assertAppsAllowed: async ({ apps }) => {
     sim.kayit.yetkiSorgulari.push(`apps:${apps.length}`);
-    for (const a of apps) if (!sim.ayar.katalog.apps.includes(a)) throw katalogdaYok('Uygulama', a);
+    for (const a of apps) {
+      if (!sim.ayar.katalog.apps.includes(a)) {
+        throw katalogdaYok('Uygulama', a);
+      }
+    }
   },
   filterStoppedForUser: async (rows) => rows,
   filterStoppedByOwnership: (rows) => rows,
   getClusterTree: async () => [],
   getNamespaces: async () => sim.ayar.katalog.namespaces,
-  listApps: async () => sim.ayar.katalog.apps,
+  listApps: async () => sim.ayar.katalog.apps
 });
 
 const aynaAnahtari = (t) => [t.env, t.tenant, t.clusterName, t.namespace, t.appName].join('|');
@@ -600,14 +631,20 @@ sahte('scalex/state.cjs', {
   DRIFT: { IN_SYNC: 'in_sync' },
   tryLockRestore: async (t) => {
     const r = sim.kayit.ayna.get(aynaAnahtari(t));
-    if (!r) return 'absent';
-    if (r.phase === 'restoring') return 'busy';
+    if (!r) {
+      return 'absent';
+    }
+    if (r.phase === 'restoring') {
+      return 'busy';
+    }
     r.phase = 'restoring';
     return 'locked';
   },
   unlockRestore: async (t) => {
     const r = sim.kayit.ayna.get(aynaAnahtari(t));
-    if (r?.phase !== 'restoring') return false;
+    if (r?.phase !== 'restoring') {
+      return false;
+    }
     r.phase = 'scaled_down';
     return true;
   },
@@ -624,11 +661,13 @@ sahte('scalex/state.cjs', {
   },
   recordRestoreFailure: async (t) => {
     const r = sim.kayit.ayna.get(aynaAnahtari(t));
-    if (r) Object.assign(r, { phase: 'scaled_down', lastRestoreError: t.error });
+    if (r) {
+      Object.assign(r, { phase: 'scaled_down', lastRestoreError: t.error });
+    }
   },
   refreshDrift: async () => ({ updated: 0 }),
   adopt: async (t) => t,
-  classifyDrift: () => 'in_sync',
+  classifyDrift: () => 'in_sync'
 });
 /** Aynaya "portaldan durdurulmus" bir uygulama koyar (geri alma kurgulari icin). */
 sim.durdurulmusEkle = ({
@@ -637,14 +676,14 @@ sim.durdurulmusEkle = ({
   clusterName = 'c1',
   namespace = 'odeme',
   appName = 'api',
-  workloadKind = 'Deployment',
+  workloadKind = 'Deployment'
 } = {}) => {
   const t = { env, tenant, clusterName, namespace, appName, workloadKind };
   sim.kayit.ayna.set(aynaAnahtari(t), {
     ...t,
     phase: 'scaled_down',
     driftStatus: 'in_sync',
-    stoppedBy: 'ayse',
+    stoppedBy: 'ayse'
   });
   return t;
 };
@@ -656,11 +695,13 @@ const SAAT = 3600 * 1000;
 const wcf = (ms) => `/Date(${ms})/`;
 function ocoYaniti(numara) {
   const d = sim.ayar.oco;
-  if (d === 'servis_hatasi') throw hata('OCO servisine ulaşılamadı (test).', 502);
+  if (d === 'servis_hatasi') {
+    throw hata('OCO servisine ulaşılamadı (test).', 502);
+  }
   if (d === 'yok') {
     throw hata(
       `OCO ${numara} bulunamadı. Numarayı kontrol edin — kayıt OCO sisteminde açılmış olmalı.`,
-      404,
+      404
     );
   }
   const t = Date.now();
@@ -668,9 +709,11 @@ function ocoYaniti(numara) {
     icinde: [t - SAAT, t + SAAT],
     once: [t + 6 * SAAT, t + 8 * SAAT],
     gecti: [t - 5 * SAAT, t - 3 * SAAT],
-    tarihsiz: null,
+    tarihsiz: null
   }[d];
-  if (aralik === undefined) throw new Error(`[scalex-sim] bilinmeyen OCO kurgusu: ${d}`);
+  if (aralik === undefined) {
+    throw new Error(`[scalex-sim] bilinmeyen OCO kurgusu: ${d}`);
+  }
   const Result = { OcoWfIdSubject: `Planli calisma ${numara}` };
   if (aralik) {
     Result.PlannedStartDate = wcf(aralik[0]);
@@ -679,7 +722,7 @@ function ocoYaniti(numara) {
   return {
     payload: { GetChangeOrderByWfInstanceIdResult: { ResultCode: 1000, Result } },
     result: Result,
-    resultCode: 1000,
+    resultCode: 1000
   };
 }
 // Proxy'nin yuttugu kodlar 400'e cevrilir — GERCEK modulle AYNI kural (bkz. oco/client.cjs).
@@ -694,7 +737,7 @@ sahte('oco/client.cjs', {
   getChangeOrder: async (numara) => {
     sim.kayit.ocoSorgulari.push(String(numara));
     return ocoYaniti(String(numara));
-  },
+  }
 });
 
 const kesisiyor = (a, b) => Array.isArray(a) && Array.isArray(b) && a.some((g) => b.includes(g));
@@ -709,7 +752,7 @@ sahte('oco/store.cjs', {
     runAt,
     windowEnd,
     pendingLaunch,
-    ownerGroups,
+    ownerGroups
   }) => {
     const rec = {
       id: yeniId(),
@@ -731,7 +774,7 @@ sahte('oco/store.cjs', {
       cancelledBy: null,
       cancelNote: null,
       errorMessage: null,
-      createdAt: simdi(),
+      createdAt: simdi()
     };
     sim.kayit.ocoKayitlari.push(rec);
     return rec;
@@ -744,39 +787,45 @@ sahte('oco/store.cjs', {
   get: async (id) => ocoKaydi(id),
   listAll: async () => ({
     items: sim.kayit.ocoKayitlari.slice(),
-    total: sim.kayit.ocoKayitlari.length,
+    total: sim.kayit.ocoKayitlari.length
   }),
   listForUser: async ({ username, groups }) => ({
     items: sim.kayit.ocoKayitlari.filter(
-      (r) => r.username === username || kesisiyor(r.ownerGroups, groups),
+      (r) => r.username === username || kesisiyor(r.ownerGroups, groups)
     ),
-    truncated: false,
+    truncated: false
   }),
   canManage: (rec, { username, groups, role }) =>
     !!rec && (role === 'Admin' || rec.username === username || kesisiyor(rec.ownerGroups, groups)),
   update: async (id, { ocoNumber, runAt, windowEnd }) => {
     const r = ocoKaydi(id);
-    if (r?.status !== 'SCHEDULED') return null;
+    if (r?.status !== 'SCHEDULED') {
+      return null;
+    }
     Object.assign(r, {
       ocoNumber: ocoNumber ?? r.ocoNumber,
       runAt: runAt ?? r.runAt,
-      windowEnd: windowEnd ?? r.windowEnd,
+      windowEnd: windowEnd ?? r.windowEnd
     });
     return r;
   },
   cancelBy: async (id, { cancelledBy, note }) => {
     const r = ocoKaydi(id);
-    if (!r || !['SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL'].includes(r.status)) return null;
+    if (!r || !['SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL'].includes(r.status)) {
+      return null;
+    }
     Object.assign(r, {
       status: 'CANCELLED',
       cancelledBy: cancelledBy || null,
-      cancelNote: note || null,
+      cancelNote: note || null
     });
     return r;
   },
   markPendingApprovalAtRequest: async (id, { smartTicketId }) => {
     const r = ocoKaydi(id);
-    if (r?.status !== 'SCHEDULED') return false;
+    if (r?.status !== 'SCHEDULED') {
+      return false;
+    }
     Object.assign(r, { status: 'PENDING_APPROVAL', smartTicketId });
     return true;
   },
@@ -785,25 +834,33 @@ sahte('oco/store.cjs', {
   listScheduled: async () => sim.kayit.ocoKayitlari.filter((r) => r.status === 'SCHEDULED'),
   claimForLaunch: async (id) => {
     const r = ocoKaydi(id);
-    if (r?.status !== 'SCHEDULED') return null;
+    if (r?.status !== 'SCHEDULED') {
+      return null;
+    }
     r.status = 'LAUNCHING';
     return r;
   },
   markLaunched: async (id, awxJobId) => {
     const r = ocoKaydi(id);
-    if (r?.status !== 'LAUNCHING') return false;
+    if (r?.status !== 'LAUNCHING') {
+      return false;
+    }
     Object.assign(r, { status: 'LAUNCHED', awxJobId });
     return true;
   },
   markPendingApproval: async (id, { smartTicketId }) => {
     const r = ocoKaydi(id);
-    if (r?.status !== 'LAUNCHING') return false;
+    if (r?.status !== 'LAUNCHING') {
+      return false;
+    }
     Object.assign(r, { status: 'PENDING_APPROVAL', smartTicketId });
     return true;
   },
   markFailed: async (id, message) => {
     const r = ocoKaydi(id);
-    if (!r || !['SCHEDULED', 'LAUNCHING', 'PENDING_APPROVAL'].includes(r.status)) return false;
+    if (!r || !['SCHEDULED', 'LAUNCHING', 'PENDING_APPROVAL'].includes(r.status)) {
+      return false;
+    }
     Object.assign(r, { status: 'FAILED', errorMessage: String(message || '') });
     return true;
   },
@@ -812,10 +869,10 @@ sahte('oco/store.cjs', {
     if (r?.status === 'SCHEDULED') {
       Object.assign(r, {
         status: 'EXPIRED',
-        errorMessage: 'OCO kesinti penceresi tetikleme yapilmadan kapandi.',
+        errorMessage: 'OCO kesinti penceresi tetikleme yapilmadan kapandi.'
       });
     }
-  },
+  }
 });
 /**
  * GERCEK OCO zamanlayicisinin bir turu, `simdi` anindaymis gibi (varsayilan: kaydin pencere
@@ -844,10 +901,12 @@ sahte('smart/client.cjs', {
   // `Object.entries(metadata)`. Metadata DIZI gelirse anahtarlar "0, 1, 2" olur —
   // 2026-10-13'te bulunan ve biletin hic acilamamasina yol acan hata tam buydu.
   createTicket: async ({ flowKey, username, metadata, integrationKey }) => {
-    if (sim.ayar.smartHatasi) throw sim.ayar.smartHatasi;
+    if (sim.ayar.smartHatasi) {
+      throw sim.ayar.smartHatasi;
+    }
     const metadatas = Object.entries(metadata || {}).map(([key, value]) => ({
       key,
-      value: String(value),
+      value: String(value)
     }));
     const ticketId = `SMT-${yeniId()}`;
     sim.kayit.smartTalepleri.push({
@@ -855,10 +914,10 @@ sahte('smart/client.cjs', {
       flowKey,
       logonName: username,
       integrationKey,
-      metadatas,
+      metadatas
     });
     return { ticketId };
-  },
+  }
 });
 sahte('smart/store.cjs', {
   createTicket: async ({
@@ -867,7 +926,7 @@ sahte('smart/store.cjs', {
     awxServerId,
     awxTemplateId,
     flowKey,
-    pendingLaunch,
+    pendingLaunch
   }) => {
     const b = {
       id: yeniId(),
@@ -878,7 +937,7 @@ sahte('smart/store.cjs', {
       flowKey,
       status: 'PENDING',
       pendingLaunch: JSON.parse(JSON.stringify(pendingLaunch)),
-      awxJobId: null,
+      awxJobId: null
     };
     sim.kayit.biletler.push(b);
     return b;
@@ -891,10 +950,12 @@ sahte('smart/store.cjs', {
     const out = new Map();
     for (const b of sim.kayit.biletler) {
       const o = Number(b.pendingLaunch?.ocoRecordId);
-      if (istenen.has(o) && !out.has(o)) out.set(o, b);
+      if (istenen.has(o) && !out.has(o)) {
+        out.set(o, b);
+      }
     }
     return out;
-  },
+  }
 });
 
 // ── SAHTE AWX ────────────────────────────────────────────────────────────────
@@ -908,19 +969,23 @@ function awxIstegi(req, res, govde) {
     method: req.method,
     yol: p,
     sorgu: u.search,
-    auth: req.headers.authorization || null,
+    auth: req.headers.authorization || null
   });
   const gonder = (kod, nesne, ekGecikme = 0) =>
     setTimeout(() => {
       res.writeHead(kod, {
-        'Content-Type': typeof nesne === 'string' ? 'text/plain' : 'application/json',
+        'Content-Type': typeof nesne === 'string' ? 'text/plain' : 'application/json'
       });
       res.end(
         (() => {
-          if (nesne === undefined) return '';
-          if (typeof nesne === 'string') return nesne;
+          if (nesne === undefined) {
+            return '';
+          }
+          if (typeof nesne === 'string') {
+            return nesne;
+          }
           return JSON.stringify(nesne);
-        })(),
+        })()
       );
     }, a.gecikmeMs + ekGecikme);
 
@@ -933,12 +998,12 @@ function awxIstegi(req, res, govde) {
             id: s.awxTemplateId,
             name: `ScaleX ${s.keyName}`,
             ask_variables_on_launch: a.promptAcik,
-            survey_enabled: a.anketAcik,
+            survey_enabled: a.anketAcik
           }))
         : Array.from({ length: 3 }, (_, i) => ({
             id: sayfa * 100 + i,
             name: `baska-${sayfa}-${i}`,
-            ask_variables_on_launch: true,
+            ask_variables_on_launch: true
           }));
     return gonder(200, { count: a.listeSayfasi * 3, next: sonraki, previous: null, results });
   }
@@ -949,7 +1014,7 @@ function awxIstegi(req, res, govde) {
       name: 'ScaleX',
       ask_variables_on_launch: a.promptAcik,
       survey_enabled: a.anketAcik,
-      extra_vars: '',
+      extra_vars: ''
     });
   }
   m = /^\/api\/v2\/job_templates\/(\d+)\/survey_spec\/$/.exec(p);
@@ -958,13 +1023,17 @@ function awxIstegi(req, res, govde) {
   }
   m = /^\/api\/v2\/job_templates\/(\d+)\/launch\/$/.exec(p);
   if (req.method === 'POST' && m) {
-    if (a.baslatmaDurumu) return gonder(a.baslatmaDurumu, { detail: 'AWX yanit vermiyor (test)' });
+    if (a.baslatmaDurumu) {
+      return gonder(a.baslatmaDurumu, { detail: 'AWX yanit vermiyor (test)' });
+    }
     const yuk = JSON.parse(govde || '{}');
     const ev = JSON.parse(yuk.extra_vars || '{}');
     const ankette = new Set((a.anketAcik ? a.anket : []).map((q) => q.variable));
     const yutulan = {};
     for (const [k, v] of Object.entries(ev)) {
-      if (a.yokSay.includes(k) || (!a.promptAcik && !ankette.has(k))) yutulan[k] = v;
+      if (a.yokSay.includes(k) || (!a.promptAcik && !ankette.has(k))) {
+        yutulan[k] = v;
+      }
     }
     const id = ++sonIs;
     sim.kayit.isler.set(id, {
@@ -976,19 +1045,21 @@ function awxIstegi(req, res, govde) {
       finished: null,
       artifacts: {},
       stdout: 'PLAY [ScaleX] ***\n',
-      yutulan: Object.keys(yutulan),
+      yutulan: Object.keys(yutulan)
     });
     return gonder(201, {
       job: id,
       id,
       status: 'pending',
-      ignored_fields: Object.keys(yutulan).length ? { extra_vars: yutulan } : {},
+      ignored_fields: Object.keys(yutulan).length ? { extra_vars: yutulan } : {}
     });
   }
   m = /^\/api\/v2\/jobs\/(\d+)\/$/.exec(p);
   if (req.method === 'GET' && m) {
     const is = sim.kayit.isler.get(Number(m[1]));
-    if (!is) return gonder(404, { detail: 'Not found.' });
+    if (!is) {
+      return gonder(404, { detail: 'Not found.' });
+    }
     return gonder(200, {
       id: is.id,
       status: is.status,
@@ -999,30 +1070,36 @@ function awxIstegi(req, res, govde) {
       elapsed: 12.5,
       artifacts: is.artifacts,
       job_template: is.tplId,
-      summary_fields: { launched_by: { name: 'portal_svc' } },
+      summary_fields: { launched_by: { name: 'portal_svc' } }
     });
   }
   m = /^\/api\/v2\/jobs\/(\d+)\/stdout\/$/.exec(p);
   if (req.method === 'GET' && m) {
     const is = sim.kayit.isler.get(Number(m[1]));
-    if (!is) return gonder(404, { detail: 'Not found.' });
+    if (!is) {
+      return gonder(404, { detail: 'Not found.' });
+    }
     // `start_line` YOKSA tam cekimdir; yalniz o gecikir. Varsa GERCEK AWX gibi o
     // satirdan sonrasi doner (runner bindirme satirini dogrular; tum metni donmek
     // artimli yolu her seferinde tam cekime dusururdu).
     const tam = !u.searchParams.has('start_line');
-    if (tam) return gonder(200, is.stdout, a.ciktiGecikmeMs);
+    if (tam) {
+      return gonder(200, is.stdout, a.ciktiGecikmeMs);
+    }
     return gonder(
       200,
       is.stdout
         .split('\n')
         .slice(Number(u.searchParams.get('start_line')) || 0)
-        .join('\n'),
+        .join('\n')
     );
   }
   m = /^\/api\/v2\/jobs\/(\d+)\/cancel\/$/.exec(p);
   if (req.method === 'POST' && m) {
     const is = sim.kayit.isler.get(Number(m[1]));
-    if (is) Object.assign(is, { status: 'canceled', iptal: true });
+    if (is) {
+      Object.assign(is, { status: 'canceled', iptal: true });
+    }
     return gonder(202);
   }
   return gonder(404, { detail: 'Not found.' });
@@ -1031,16 +1108,12 @@ function awxIstegi(req, res, govde) {
 /** Bir isi AWX'te "bitmis" yapar; `targets` verilirse `scalex_result` artifact'i uretilir. */
 sim.isiBitir = (
   jobId,
-  {
-    action = 'stop',
-    mode = 'apply',
-    namespace = 'odeme',
-    targets = [],
-    status = 'successful',
-  } = {},
+  { action = 'stop', mode = 'apply', namespace = 'odeme', targets = [], status = 'successful' } = {}
 ) => {
   const is = sim.kayit.isler.get(Number(jobId));
-  if (!is) throw new Error(`[scalex-sim] is yok: ${jobId}`);
+  if (!is) {
+    throw new Error(`[scalex-sim] is yok: ${jobId}`);
+  }
   const ok = targets.filter((t) => t.status === 'OK').length;
   Object.assign(is, {
     status,
@@ -1057,9 +1130,9 @@ sim.isiBitir = (
         catalog_source: 'portal',
         package_version: '24',
         counts: { planned: targets.length, ok, fail: targets.length - ok },
-        targets,
-      },
-    },
+        targets
+      }
+    }
   });
   return is;
 };
@@ -1071,7 +1144,7 @@ sahte('smart/poller.cjs', {
   startPoller: (fn) => {
     sim.onayBaslaticisi = fn;
   },
-  stopPoller: () => {},
+  stopPoller: () => {}
 });
 sahte('ansible/long-job-watcher.cjs', { startWatcher: () => {} });
 sim.runner = require(yol('ansible/runner.cjs'));
@@ -1097,7 +1170,9 @@ sim.baslat = async () => {
   const express = require('express');
   const app = express();
   app.use((req, _res, next) => {
-    if (sim.ayar.kullanici) req.session = { user: sim.ayar.kullanici };
+    if (sim.ayar.kullanici) {
+      req.session = { user: sim.ayar.kullanici };
+    }
     next();
   });
   sim.scalex.initScaleX(app);
@@ -1138,7 +1213,7 @@ sim.istek = (method, urlYolu, govde) =>
           }
           resolve({ status: res.statusCode, metin: b, json });
         });
-      },
+      }
     );
     req.on('error', reject);
     req.end(veri);
@@ -1154,7 +1229,7 @@ sim.govde = (ek = {}) => ({
   apps: ['api'],
   action: 'stop',
   executionMode: 'apply',
-  ...ek,
+  ...ek
 });
 sim.onizle = (ek) => sim.istek('POST', '/api/scalex/preview', sim.govde(ek));
 sim.calistir = (ek) => sim.istek('POST', '/api/scalex/run', sim.govde(ek));
@@ -1170,8 +1245,9 @@ sim.islemler = (durum) => sim.kayit.islemler.filter((r) => !durum || r.status ==
 
 sim.konsoluSustur = (t) => {
   const cikti = { warn: [], error: [], log: [] };
-  for (const n of ['warn', 'error', 'log'])
+  for (const n of ['warn', 'error', 'log']) {
     t.mock.method(console, n, (...a) => cikti[n].push(a.join(' ')));
+  }
   return cikti;
 };
 

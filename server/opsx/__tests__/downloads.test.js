@@ -24,8 +24,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  if (savedEnv.OPSX_DUMP_STAGING_DIR === undefined) delete process.env.OPSX_DUMP_STAGING_DIR;
-  else process.env.OPSX_DUMP_STAGING_DIR = savedEnv.OPSX_DUMP_STAGING_DIR;
+  if (savedEnv.OPSX_DUMP_STAGING_DIR === undefined) {
+    delete process.env.OPSX_DUMP_STAGING_DIR;
+  } else {
+    process.env.OPSX_DUMP_STAGING_DIR = savedEnv.OPSX_DUMP_STAGING_DIR;
+  }
   try {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   } catch {

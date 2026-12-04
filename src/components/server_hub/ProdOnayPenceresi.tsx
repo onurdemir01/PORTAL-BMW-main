@@ -15,12 +15,20 @@ export function prodOnayEngeli(
   prodVar: boolean,
   isaret: boolean,
   adGerekli: string | undefined,
-  yazilanAd: string,
+  yazilanAd: string
 ): string | undefined {
-  if (!prodVar) return undefined;
-  if (!isaret) return 'Prod onayını işaretleyin';
-  if (adGerekli === undefined) return undefined;
-  if (!adGerekli) return 'Uygulama adı bilinmiyor: prod onayı verilemez';
+  if (!prodVar) {
+    return undefined;
+  }
+  if (!isaret) {
+    return 'Prod onayını işaretleyin';
+  }
+  if (adGerekli === undefined) {
+    return undefined;
+  }
+  if (!adGerekli) {
+    return 'Uygulama adı bilinmiyor: prod onayı verilemez';
+  }
   return yazilanAd === adGerekli ? undefined : 'Uygulama adını birebir yazın';
 }
 
@@ -35,7 +43,7 @@ export function ProdOnayPenceresi({
   uyari,
   children,
   onIptal,
-  onOnayla,
+  onOnayla
 }: {
   acik: boolean;
   baslik: string;
@@ -147,7 +155,7 @@ export function ProdOnayPenceresi({
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: adYanlis ? 'var(--status-danger)' : 'var(--border)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             />
             <p

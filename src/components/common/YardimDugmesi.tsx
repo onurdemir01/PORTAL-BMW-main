@@ -9,7 +9,7 @@ import { QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 
 export default function YardimDugmesi({
   onClick,
-  etiket = 'Nasıl kullanılır?',
+  etiket = 'Nasıl kullanılır?'
 }: {
   onClick: () => void;
   etiket?: string;

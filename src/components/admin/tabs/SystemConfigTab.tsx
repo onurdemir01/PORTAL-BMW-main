@@ -34,7 +34,7 @@ import {
   ozet,
   suzgectenGecer,
   uygulanma,
-  type Suzgec,
+  type Suzgec
 } from './sistem/ayarKurallari';
 import { useSistemAyarlari } from './sistem/useSistemAyarlari';
 import OzetSeridi from './sistem/OzetSeridi';
@@ -81,7 +81,9 @@ const META = new Map(ENV_VARS.map((m) => [m.key, m]));
 const META_GRUBU = new Map<string, Grup>();
 for (const m of ENV_VARS) {
   const g = GRUPLAR.find((x) => x.ad === m.group);
-  if (g) META_GRUBU.set(m.key, g);
+  if (g) {
+    META_GRUBU.set(m.key, g);
+  }
 }
 
 export default function SystemConfigTab() {
@@ -123,7 +125,7 @@ export default function SystemConfigTab() {
     const uygulanmalar = new Set(
       metalar
         .map((m) => uygulanma(s.degerler[m.key]))
-        .filter((u): u is 'canli' | 'restart' => u !== null),
+        .filter((u): u is 'canli' | 'restart' => u !== null)
     );
     const grupUygulanma =
       uygulanmalar.size === 0 ? null : uygulanmalar.size > 1 ? 'karisik' : [...uygulanmalar][0];
@@ -138,7 +140,7 @@ export default function SystemConfigTab() {
       gorunen,
       acik,
       ozet: { tanimli, toplam: bildirilen.length, eksik, kirli },
-      uygulanma: grupUygulanma as 'canli' | 'restart' | 'karisik' | null,
+      uygulanma: grupUygulanma as 'canli' | 'restart' | 'karisik' | null
     };
   });
   const gorunenGruplar = grupVerisi.filter((v) => v.gorunen.length > 0);
@@ -160,8 +162,11 @@ export default function SystemConfigTab() {
     setTercih((t) => ({ ...t, [id]: !simdiAcik }));
     setKapatilan((k) => {
       const n = new Set(k);
-      if (simdiAcik) n.add(id);
-      else n.delete(id);
+      if (simdiAcik) {
+        n.add(id);
+      } else {
+        n.delete(id);
+      }
       return n;
     });
     if (simdiAcik) {
@@ -204,7 +209,9 @@ export default function SystemConfigTab() {
     const gorunur = gorunenGruplar.some((v) => v.grup.id === id);
     grubuGoster(id, gorunur, () => {
       const el = grupBasliklari.current.get(id);
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       ogeyeKaydir(el, aracCubugu.current, hareketAzalt());
       el.focus({ preventScroll: true });
     });
@@ -212,11 +219,15 @@ export default function SystemConfigTab() {
 
   function ayaraGit(key: string) {
     const g = META_GRUBU.get(key);
-    if (!g) return;
+    if (!g) {
+      return;
+    }
     const satirGorunur = gorunenGruplar.some((v) => v.gorunen.some((m) => m.key === key));
     grubuGoster(g.id, satirGorunur, () => {
       const satir = document.getElementById(`ayar-${key}`);
-      if (satir) ogeyeKaydir(satir, aracCubugu.current, hareketAzalt());
+      if (satir) {
+        ogeyeKaydir(satir, aracCubugu.current, hareketAzalt());
+      }
       duzenleDugmeleri.current.get(key)?.focus({ preventScroll: true });
     });
   }
@@ -243,7 +254,9 @@ export default function SystemConfigTab() {
     const g = META_GRUBU.get(key);
     if (g) {
       setKapatilan((k) => {
-        if (!k.has(g.id)) return k;
+        if (!k.has(g.id)) {
+          return k;
+        }
         const n = new Set(k);
         n.delete(g.id);
         return n;
@@ -263,23 +276,32 @@ export default function SystemConfigTab() {
       return true;
     }
     odakBekleyen.current = null;
-    if (sonuc.hata) kayitHatasiniGoster(key, sonuc.hata);
+    if (sonuc.hata) {
+      kayitHatasiniGoster(key, sonuc.hata);
+    }
     return false;
   }
 
   function gonder(m: EnvVarMeta, ham: string) {
     const cv = s.degerler[m.key];
-    if (!cv) return;
+    if (!cv) {
+      return;
+    }
     // Yalniz bosluk = BOS (SA17): sunucu '   ' yazip ayari "Tanimli" gosterirdi; onay penceresi
     // "Silinecek" / "bos" derken sunucuya baska bir sey gitmesin.
     const deger = ham.trim() === '' ? '' : ham;
     const g = onayGerekce(m, cv, deger);
-    if (g) setOnay({ meta: m, cv, yeni: deger, ...g });
-    else void kaydet(m.key, deger);
+    if (g) {
+      setOnay({ meta: m, cv, yeni: deger, ...g });
+    } else {
+      void kaydet(m.key, deger);
+    }
   }
 
   async function onayla() {
-    if (!onay) return;
+    if (!onay) {
+      return;
+    }
     await kaydet(onay.meta.key, onay.yeni);
     setOnay(null);
   }
@@ -361,7 +383,9 @@ export default function SystemConfigTab() {
 
           {BOLUMLER.map((b) => {
             const gruplar = gorunenGruplar.filter((v) => v.grup.bolum === b.id);
-            if (gruplar.length === 0) return null;
+            if (gruplar.length === 0) {
+              return null;
+            }
             return (
               <section key={b.id} aria-labelledby={`sistem-bolum-${b.id}`} className="space-y-3">
                 <h3
@@ -379,8 +403,11 @@ export default function SystemConfigTab() {
                     ozet={v.ozet}
                     uygulanma={v.uygulanma}
                     baslikRef={(el) => {
-                      if (el) grupBasliklari.current.set(v.grup.id, el);
-                      else grupBasliklari.current.delete(v.grup.id);
+                      if (el) {
+                        grupBasliklari.current.set(v.grup.id, el);
+                      } else {
+                        grupBasliklari.current.delete(v.grup.id);
+                      }
                     }}
                   >
                     {v.gorunen.map((m) => (

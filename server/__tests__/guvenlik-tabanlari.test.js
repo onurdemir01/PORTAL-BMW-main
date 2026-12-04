@@ -71,7 +71,7 @@ const TABAN = {
   semver: { 7: '7.5.2' },
   // 7.1.0: GHSA-ghv9-86vm-4v8m (2026-12-02; kritik, cmd.exe toplu dosya kacisi). Calisma zamaninda
   // @modelcontextprotocol/sdk uzerinden; 7 gun dolmadan guvenlik istisnasiyla alindi (asagida).
-  'cross-spawn': { 7: '7.1.0' },
+  'cross-spawn': { 7: '7.1.0' }
 };
 
 test('GT1 guvenlik acisindan duyarli her paketin her kopyasi taban surumun ustunde', () => {
@@ -81,8 +81,9 @@ test('GT1 guvenlik acisindan duyarli her paketin her kopyasi taban surumun ustun
     assert.ok(k.length > 0, `${ad} kilitte yok - liste bayatlamis olabilir`);
     for (const { yer, surum } of k) {
       const taban = hatlar[semver.major(surum)];
-      if (!taban || semver.lt(surum, taban))
+      if (!taban || semver.lt(surum, taban)) {
         ihlal.push(`${yer}@${surum} (taban ${taban || 'bu hat yok'})`);
+      }
     }
   }
   assert.deepEqual(ihlal, []);
@@ -93,7 +94,7 @@ test('GT2 uri-js gercek paket olarak yok; ajv@6 fast-uri kullaniyor', () => {
     assert.match(
       kaynak,
       /\/fast-uri\/-\/fast-uri-/,
-      `${yer}: uri-js gercek paket (bakimsiz, duzeltmesi yok)`,
+      `${yer}: uri-js gercek paket (bakimsiz, duzeltmesi yok)`
     );
   }
 });
@@ -110,7 +111,7 @@ test('GT4 overrides yerinde', () => {
   assert.match(String(o.minimatch), /^\^11\./);
   assert.ok(
     semver.gte(semver.minVersion(o.minimatch), '11.0.8'),
-    `minimatch override ${o.minimatch}`,
+    `minimatch override ${o.minimatch}`
   );
   assert.match(String(o['@babel/core']?.semver), /^\^7\./);
   assert.match(String(o['@babel/helper-compilation-targets']?.semver), /^\^7\./);
@@ -134,7 +135,7 @@ const GELISTIRME_PAKETLERI = [
   'picomatch',
   'minimatch',
   'brace-expansion',
-  'rolldown',
+  'rolldown'
 ];
 
 test('GT5 kok manifest ve kok kilit gelistirme paketi tasimaz', () => {
@@ -143,22 +144,23 @@ test('GT5 kok manifest ve kok kilit gelistirme paketi tasimaz', () => {
   const devGirdi = Object.entries(KOK_KILIT).filter(([, v]) => v.dev || v.devOptional);
   assert.deepEqual(
     devGirdi.map(([k]) => k),
-    [],
+    []
   );
   const adlar = new Set(Object.keys(KOK_KILIT).map((k) => k.replace(/^.*node_modules\//, '')));
   assert.deepEqual(
     GELISTIRME_PAKETLERI.filter((a) => adlar.has(a)),
-    [],
+    []
   );
   // Tam manifestte hepsi VAR (liste bayatlamasin).
   const tamAdlar = new Set(Object.keys(KILIT).map((k) => k.replace(/^.*node_modules\//, '')));
   assert.deepEqual(
     GELISTIRME_PAKETLERI.filter((a) => !tamAdlar.has(a)),
-    [],
+    []
   );
   // Kok override'lari yalniz calisma zamani ust paketleri icindir.
-  for (const ad of Object.keys(KOK_PKG.overrides || {}))
+  for (const ad of Object.keys(KOK_PKG.overrides || {})) {
     assert.ok(KOK_PKG.dependencies[ad], `kok override ${ad} calisma zamani paketi degil`);
+  }
 });
 
 test('GT6 kok manifestler tam manifestten turetilenle esit; turetme surum degistirmez', () => {
@@ -167,7 +169,9 @@ test('GT6 kok manifestler tam manifestten turetilenle esit; turetme surum degist
   assert.deepEqual(KOK_PKG.dependencies, PKG.dependencies);
   // Kok kilitteki her paket tam kilitte AYNI surum ve AYNI butunluk degeriyle var.
   for (const [k, v] of Object.entries(KOK_KILIT)) {
-    if (!k) continue;
+    if (!k) {
+      continue;
+    }
     assert.ok(KILIT[k], `${k} tam kilitte yok`);
     assert.equal(v.version, KILIT[k].version, k);
     assert.equal(v.integrity, KILIT[k].integrity, k);
@@ -209,7 +213,7 @@ test('GT7 prepare husky yokken kurulumu dusurmez', () => {
   // Baska bir hata (bozuk husky) YUTULMAZ.
   assert.match(
     oku('scripts', 'kanca-kur.mjs'),
-    /e\??\.code === 'ERR_MODULE_NOT_FOUND'\) process\.exit\(0\);\s*throw e;/,
+    esnek(/e\??\.code === 'ERR_MODULE_NOT_FOUND'\) process\.exit\(0\);\s*throw e;/)
   );
 });
 
@@ -249,8 +253,9 @@ test('GT8 gelistirici kurulumu bagi kurar ve cozer; arac-kontrol eksigi soyler',
   } finally {
     fs.rmSync(dizin, { recursive: true, force: true });
   }
-  for (const ad of ['predev', 'prebuild', 'prelint', 'pretest:ui'])
+  for (const ad of ['predev', 'prebuild', 'prelint', 'pretest:ui']) {
     assert.equal(KOK_PKG.scripts[ad], 'node scripts/arac-kontrol.cjs', ad);
+  }
   assert.equal(KOK_PKG.scripts.kur, 'node scripts/kur.cjs');
   assert.equal(KOK_PKG.scripts.manifest, 'node scripts/manifest.cjs');
 });
@@ -270,7 +275,7 @@ test('GT9 guvenlik kapisi tam agaca bakar; Jenkins tam kurulumu kullanir', () =>
   assert.doesNotMatch(
     jenkins,
     esnek(/\bnpm ci\b/),
-    'Jenkins kokte npm ci calistiriyor (gelistirme araclari kurulmaz)',
+    'Jenkins kokte npm ci calistiriyor (gelistirme araclari kurulmaz)'
   );
   // Dependabot tam manifesti izler.
   assert.match(oku('.github', 'dependabot.yml'), /\n\s*directory: \/gelistirme\n/);

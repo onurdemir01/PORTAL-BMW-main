@@ -59,8 +59,12 @@ function agacOf(metin) {
       yigin.at(-1).push(d);
       yigin.push(d.cocuk);
     } else if (s.tur === 'kapat') {
-      if (yigin.length > 1) yigin.pop();
-    } else yigin.at(-1).push({ tur: 'direktif', metin: s.metin });
+      if (yigin.length > 1) {
+        yigin.pop();
+      }
+    } else {
+      yigin.at(-1).push({ tur: 'direktif', metin: s.metin });
+    }
   }
   return kok;
 }
@@ -75,15 +79,19 @@ function normIfade(metin, o = {}) {
     .replace(/^listen\s+[^\s;]+:(\d+)/, 'listen *:$1')
     .replace(
       /^(ssl_certificate(?:_key)?)\s+(\S+)/,
-      (_, d, yol) => `${d} ${dosyaAdi(tirnaksiz(yol))}`,
+      (_, d, yol) => `${d} ${dosyaAdi(tirnaksiz(yol))}`
     );
-  if (o.hostRe) t = t.replace(o.hostRe, '<host>');
+  if (o.hostRe) {
+    t = t.replace(o.hostRe, '<host>');
+  }
   return t;
 }
 
 function hostReOf(host) {
   const kisa = L(host).trim().split('.')[0];
-  if (!kisa) return null;
+  if (!kisa) {
+    return null;
+  }
   return new RegExp(`(?<![A-Za-z0-9])${regexKacis(kisa)}(?![A-Za-z0-9])`, 'gi');
 }
 
@@ -94,36 +102,62 @@ function referanslar(metin, c) {
 }
 
 function agac(yol, c) {
-  if (!c.agaclar.has(yol)) c.agaclar.set(yol, agacOf(c.icerik.get(yol)));
+  if (!c.agaclar.has(yol)) {
+    c.agaclar.set(yol, agacOf(c.icerik.get(yol)));
+  }
   return c.agaclar.get(yol);
 }
 
 function hedefler(arg, yol, c) {
   const k = `${dizinOf(yol)}\u0000${arg}`;
-  if (!c.hedefMemo.has(k)) c.hedefMemo.set(k, includeHedefleri(arg, dizinOf(yol), c));
+  if (!c.hedefMemo.has(k)) {
+    c.hedefMemo.set(k, includeHedefleri(arg, dizinOf(yol), c));
+  }
   return c.hedefMemo.get(k);
 }
 
 /** Dosyadan erisilen uygulama kumesi (dogrudan referans + include). Dongu kesilir. */
 function dosyaR(yol, c, yigin = []) {
-  if (c.fR.has(yol)) return c.fR.get(yol);
-  if (!c.icerik.has(yol) || yigin.includes(yol) || yigin.length > MAX_DERINLIK) return new Set();
+  if (c.fR.has(yol)) {
+    return c.fR.get(yol);
+  }
+  if (!c.icerik.has(yol) || yigin.includes(yol) || yigin.length > MAX_DERINLIK) {
+    return new Set();
+  }
   const r = new Set();
-  for (const d of agac(yol, c)) for (const x of dugumR(d, yol, c, [...yigin, yol])) r.add(x);
+  for (const d of agac(yol, c)) {
+    for (const x of dugumR(d, yol, c, [...yigin, yol])) {
+      r.add(x);
+    }
+  }
   c.fR.set(yol, r);
   return r;
 }
 
 function dugumR(d, yol, c, yigin) {
-  if (c.nR.has(d)) return c.nR.get(d);
+  if (c.nR.has(d)) {
+    return c.nR.get(d);
+  }
   const r = new Set();
   const inc = d.tur === 'direktif' ? INCLUDE_RE.exec(d.metin) : null;
   if (inc) {
-    for (const t of hedefler(inc[1].trim(), yol, c) || [])
-      for (const x of dosyaR(t.yol, c, yigin)) r.add(x);
-  } else for (const x of referanslar(d.metin, c)) r.add(x);
-  if (d.tur === 'blok')
-    for (const ch of d.cocuk) for (const x of dugumR(ch, yol, c, yigin)) r.add(x);
+    for (const t of hedefler(inc[1].trim(), yol, c) || []) {
+      for (const x of dosyaR(t.yol, c, yigin)) {
+        r.add(x);
+      }
+    }
+  } else {
+    for (const x of referanslar(d.metin, c)) {
+      r.add(x);
+    }
+  }
+  if (d.tur === 'blok') {
+    for (const ch of d.cocuk) {
+      for (const x of dugumR(ch, yol, c, yigin)) {
+        r.add(x);
+      }
+    }
+  }
   c.nR.set(d, r);
   return r;
 }
@@ -135,14 +169,19 @@ const ilgisiz = (R, a) => R.size > 0 && !R.has(a);
  * @returns {{sha: string|null, sorun: string|null}}
  */
 function budanmis(yol, a, c, yigin, dis, iz) {
-  if (yigin.includes(yol) || yigin.length > MAX_DERINLIK)
+  if (yigin.includes(yol) || yigin.length > MAX_DERINLIK) {
     return { sha: null, sorun: 'include-derinligi' };
-  if (!c.icerik.has(yol)) return { sha: null, sorun: `icerik-eksik: ${yol}` };
+  }
+  if (!c.icerik.has(yol)) {
+    return { sha: null, sorun: `icerik-eksik: ${yol}` };
+  }
   const out = [];
   const durum = { sorun: null };
   yaz(agac(yol, c), { a, yol, c, yigin: [...yigin, yol], out, durum, iz }, dis);
   const r = { sha: sha(out.join('\n')), sorun: durum.sorun };
-  if (dosyaR(yol, c).has(a) && !iz.has(yol)) iz.set(yol, r.sha);
+  if (dosyaR(yol, c).has(a) && !iz.has(yol)) {
+    iz.set(yol, r.sha);
+  }
   return r;
 }
 
@@ -152,9 +191,13 @@ function budanmis(yol, a, c, yigin, dis, iz) {
  */
 function kapsamdaBosGlob(arg, yol, c) {
   const ham = tirnaksiz(arg);
-  if (!c.agacVar || !/[*?]/.test(ham) || !ham.endsWith('.conf')) return false;
+  if (!c.agacVar || !/[*?]/.test(ham) || !ham.endsWith('.conf')) {
+    return false;
+  }
   const dizin = dizinOf(ham);
-  if (/[*?[\]]/.test(dizin) || dizin.split('/').some((x) => x === '..' || x === '.')) return false;
+  if (/[*?[\]]/.test(dizin) || dizin.split('/').some((x) => x === '..' || x === '.')) {
+    return false;
+  }
   const tabanlar = ham.startsWith('/')
     ? ['']
     : [`${c.prefix}/conf/`, `${c.prefix}/`, `${c.prefix}/conf.d/`, `${dizinOf(yol)}/`];
@@ -165,7 +208,9 @@ function kapsamdaBosGlob(arg, yol, c) {
 function includeYaz(d, arg, k, dis) {
   const h = hedefler(arg, k.yol, k.c);
   // Kapsamdaki bos glob: http duzeyindeki R'si bos kardes gibi hic hedefi olmayan include (imzaya girmez).
-  if (h === null && kapsamdaBosGlob(arg, k.yol, k.c)) return;
+  if (h === null && kapsamdaBosGlob(arg, k.yol, k.c)) {
+    return;
+  }
   if (h === null) {
     k.durum.sorun = k.durum.sorun || 'kirik-include';
     k.out.push('include <kirik>;');
@@ -178,20 +223,30 @@ function includeYaz(d, arg, k, dis) {
   const shalar = [];
   for (const t of h) {
     const R = dosyaR(t.yol, k.c);
-    if (ilgisiz(R, k.a) || (t.glob && dis && R.size === 0)) continue;
+    if (ilgisiz(R, k.a) || (t.glob && dis && R.size === 0)) {
+      continue;
+    }
     const b = budanmis(t.yol, k.a, k.c, k.yigin, dis, k.iz);
-    if (b.sorun) k.durum.sorun = k.durum.sorun || b.sorun;
+    if (b.sorun) {
+      k.durum.sorun = k.durum.sorun || b.sorun;
+    }
     shalar.push(b.sha || '-');
   }
-  if (!shalar.length) return;
-  if (h[0].glob) shalar.sort(varsayilanSira);
+  if (!shalar.length) {
+    return;
+  }
+  if (h[0].glob) {
+    shalar.sort(varsayilanSira);
+  }
   const hedefMetni = shalar.map((x) => '<h:' + x + '>').join(' ');
   k.out.push(`include ${hedefMetni};`);
 }
 
 function yaz(dugumler, k, dis) {
   for (const d of dugumler) {
-    if (ilgisiz(dugumR(d, k.yol, k.c, k.yigin), k.a)) continue;
+    if (ilgisiz(dugumR(d, k.yol, k.c, k.yigin), k.a)) {
+      continue;
+    }
     if (d.tur === 'blok') {
       k.out.push(`${normIfade(d.metin, k.c)} {`);
       yaz(d.cocuk, k, d.metin === 'http');
@@ -199,8 +254,11 @@ function yaz(dugumler, k, dis) {
       continue;
     }
     const inc = INCLUDE_RE.exec(d.metin);
-    if (inc) includeYaz(d, inc[1].trim(), k, dis);
-    else k.out.push(`${normIfade(d.metin, k.c)};`);
+    if (inc) {
+      includeYaz(d, inc[1].trim(), k, dis);
+    } else {
+      k.out.push(`${normIfade(d.metin, k.c)};`);
+    }
   }
 }
 
@@ -209,9 +267,15 @@ function includeEdilenler(yol, c) {
   const out = [];
   const gez = (dugumler) => {
     for (const d of dugumler) {
-      if (d.tur === 'blok') gez(d.cocuk);
+      if (d.tur === 'blok') {
+        gez(d.cocuk);
+      }
       const inc = d.tur === 'direktif' ? INCLUDE_RE.exec(d.metin) : null;
-      if (inc) for (const t of hedefler(inc[1].trim(), yol, c) || []) out.push(t.yol);
+      if (inc) {
+        for (const t of hedefler(inc[1].trim(), yol, c) || []) {
+          out.push(t.yol);
+        }
+      }
     }
   };
   gez(agac(yol, c));
@@ -234,15 +298,18 @@ function confImzalari(parsed, o = {}) {
   const files = parsed?.files;
   const girdiler = files instanceof Map ? [...files] : Object.entries(files || {});
   const icerik = new Map();
-  for (const [p, v] of girdiler)
-    if (v && v.sha256 !== '' && typeof v.content === 'string') icerik.set(p, v.content);
+  for (const [p, v] of girdiler) {
+    if (v && v.sha256 !== '' && typeof v.content === 'string') {
+      icerik.set(p, v.content);
+    }
+  }
   const yuklenen = Array.isArray(parsed?.loaded) ? new Set(parsed.loaded) : null;
   // dump-parse orphansOf "known" kurali: nginx -T dustuyse ve liste bossa yuklenen bilinmiyor.
   const bilinen = !!yuklenen && (parsed?.nginxT?.status !== 'fail' || yuklenen.size > 0);
   const servisEder = (p) => !bilinen || yuklenen.has(p);
   const agacYollari = (parsed?.tree || []).map((t) => t.path).filter(Boolean);
   const eksik = [
-    ...new Set(agacYollari.filter((p) => /\.conf$/i.test(p) && !icerik.has(p) && servisEder(p))),
+    ...new Set(agacYollari.filter((p) => /\.conf$/i.test(p) && !icerik.has(p) && servisEder(p)))
   ].sort(varsayilanSira);
   const yollar = [...new Set([...agacYollari, ...icerik.keys()])].sort(varsayilanSira);
   const c = {
@@ -254,20 +321,24 @@ function confImzalari(parsed, o = {}) {
     hostRe: hostReOf(o.host || parsed?.host),
     refRe: new RegExp(
       `(?<![A-Za-z0-9._/-])${regexKacis(prefix)}/applications/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)`,
-      'g',
+      'g'
     ),
     agaclar: new Map(),
     hedefMemo: new Map(),
     fR: new Map(),
-    nR: new WeakMap(),
+    nR: new WeakMap()
   };
   const adaylar = [...icerik.keys()].filter(servisEder).sort(varsayilanSira);
   const ebeveyn = new Map();
   const anahtarlar = new Set();
   for (const p of adaylar) {
-    for (const x of dosyaR(p, c)) anahtarlar.add(x);
+    for (const x of dosyaR(p, c)) {
+      anahtarlar.add(x);
+    }
     for (const t of includeEdilenler(p, c)) {
-      if (!ebeveyn.has(t)) ebeveyn.set(t, new Set());
+      if (!ebeveyn.has(t)) {
+        ebeveyn.set(t, new Set());
+      }
       ebeveyn.get(t).add(p);
     }
   }
@@ -279,14 +350,14 @@ function confImzalari(parsed, o = {}) {
         durum: 'olculemedi',
         imza: null,
         kokler: [],
-        sebep: `icerik-eksik: ${eksik[0]}`,
+        sebep: `icerik-eksik: ${eksik[0]}`
       };
       continue;
     }
     const kokler = adaylar.filter(
       (p) =>
         dosyaR(p, c).has(a) &&
-        ![...(ebeveyn.get(p) || [])].some((e) => adaylar.includes(e) && dosyaR(e, c).has(a)),
+        ![...(ebeveyn.get(p) || [])].some((e) => adaylar.includes(e) && dosyaR(e, c).has(a))
     );
     const iz = new Map();
     let sorun = null;
@@ -305,7 +376,7 @@ function confImzalari(parsed, o = {}) {
           durum: 'olculdu',
           imza: sha(`${CONF_IMZA_SURUMU}\n${shalar.toSorted(varsayilanSira).join('\n')}`),
           kokler: zincir,
-          sebep: null,
+          sebep: null
         };
   }
   // JSON gidis-donus: alt-dizgeler ham dokum metnini canli tutmasin (index.cjs MEM1 dersi).

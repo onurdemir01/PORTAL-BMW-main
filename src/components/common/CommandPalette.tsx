@@ -5,6 +5,7 @@ import { MagnifyingGlassIcon, ArrowRightIcon } from '@heroicons/react/24/outline
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { useAuth } from '@/contexts/AuthContext';
 import { PAGES as PAGE_ELEMENTS } from '@/config/elements';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 interface PaletteItem {
   id: string;
@@ -25,16 +26,16 @@ const META: Record<string, { description: string; keywords?: string }> = {
   Telnet: { description: 'Bağlantı (ip/port) testi', keywords: 'telnet port baglanti test' },
   'Self Service': {
     description: 'Ansible servis istekleri',
-    keywords: 'ansible servis self otomasyon',
+    keywords: 'ansible servis self otomasyon'
   },
   Ansible: { description: 'Template ve job yönetimi', keywords: 'playbook template awx' },
   Performance: {
     description: 'Dynatrace/Instana metrikler',
-    keywords: 'dynatrace instana metric alarm',
+    keywords: 'dynatrace instana metric alarm'
   },
   'AI Analist': { description: 'AI destekli analiz sohbeti', keywords: 'ai analist llm' },
   Nöbet: { description: 'Nöbet çizelgesi', keywords: 'nobet roster' },
-  Admin: { description: 'Sistem yönetimi', keywords: 'admin yonetim' },
+  Admin: { description: 'Sistem yönetimi', keywords: 'admin yonetim' }
 };
 
 const PAGES: PaletteItem[] = PAGE_ELEMENTS.map((p) => ({
@@ -42,7 +43,7 @@ const PAGES: PaletteItem[] = PAGE_ELEMENTS.map((p) => ({
   label: p.label,
   to: p.route,
   description: META[p.id]?.description ?? '',
-  keywords: META[p.id]?.keywords,
+  keywords: META[p.id]?.keywords
 }));
 
 export function CommandPalette() {
@@ -99,19 +100,18 @@ export function CommandPalette() {
     }
   }
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!open || typeof document === 'undefined') {
+    return null;
+  }
 
   // Kendine özgü "üstte hizalı" (pt-[15vh]) konumlandırma korunur — merkezde
   // hizalanan diğer modallerden farklı, bilinçli bir tasarım tercihi. Yalnızca
   // dış katmana overflow-y-auto + kutuya max-h eklenir ki çok kısa bir
   // viewport'ta sonuç listesi kaybolmadan kaydırılabilsin.
   return createPortal(
-    <div
+    <ArkaPlan
       className="fixed inset-0 z-[2000] flex items-start justify-center pt-[15vh] px-4 pb-4 bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto"
-      // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu; klavyede ESC
-      // useCommandPalette'in pencere dinleyicisiyle kapatir.
-      role="presentation"
-      onClick={() => setOpen(false)}
+      onKapat={() => setOpen(false)}
     >
       <div
         // Yardimci teknolojiye bunun bir ILETISIM KUTUSU oldugu soylenir (eskiden rolsuz bir
@@ -120,7 +120,6 @@ export function CommandPalette() {
         aria-modal="true"
         aria-label="Sayfa ara"
         className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[75dvh] animate-scale-in"
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Search input */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-gray-100 flex-shrink-0">
@@ -180,13 +179,13 @@ export function CommandPalette() {
             <kbd className="px-1.5 py-0.5 text-xs border border-gray-200 rounded font-mono bg-white">
               ↑↓
             </kbd>
-            Gezin
+            <span>Gezin</span>
           </span>
           <span className="text-xs text-gray-400 flex items-center gap-1">
             <kbd className="px-1.5 py-0.5 text-xs border border-gray-200 rounded font-mono bg-white">
               ↵
             </kbd>
-            Aç
+            <span>Aç</span>
           </span>
           <span className="ml-auto text-xs text-gray-400">
             <kbd className="px-1.5 py-0.5 text-xs border border-gray-200 rounded font-mono bg-white">
@@ -196,7 +195,7 @@ export function CommandPalette() {
           </span>
         </div>
       </div>
-    </div>,
-    document.body,
+    </ArkaPlan>,
+    document.body
   );
 }

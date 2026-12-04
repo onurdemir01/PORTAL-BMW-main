@@ -25,12 +25,14 @@ let warned = false;
 
 function getAppsTable() {
   const raw = String(process.env.LOGX_APPS_TABLE || '').trim();
-  if (!raw) return DEFAULT_APPS_TABLE;
+  if (!raw) {
+    return DEFAULT_APPS_TABLE;
+  }
   if (!SAFE_IDENTIFIER.test(raw)) {
     if (!warned) {
       console.warn(
         `[Config] LOGX_APPS_TABLE gecersiz bicimde ("${raw}") — yok sayildi, ` +
-          `varsayilan kullaniliyor: ${DEFAULT_APPS_TABLE}`,
+          `varsayilan kullaniliyor: ${DEFAULT_APPS_TABLE}`
       );
       warned = true;
     }
@@ -52,12 +54,14 @@ let warnedWas = false;
 
 function getWasAppsTable() {
   const raw = String(process.env.OPSX_WAS_APPS_TABLE || '').trim();
-  if (!raw) return DEFAULT_WAS_APPS_TABLE;
+  if (!raw) {
+    return DEFAULT_WAS_APPS_TABLE;
+  }
   if (!SAFE_IDENTIFIER.test(raw)) {
     if (!warnedWas) {
       console.warn(
         `[Config] OPSX_WAS_APPS_TABLE gecersiz bicimde ("${raw}") — yok sayildi, ` +
-          `varsayilan kullaniliyor: ${DEFAULT_WAS_APPS_TABLE}`,
+          `varsayilan kullaniliyor: ${DEFAULT_WAS_APPS_TABLE}`
       );
       warnedWas = true;
     }

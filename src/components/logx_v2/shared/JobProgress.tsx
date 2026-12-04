@@ -35,7 +35,7 @@ interface Props {
 const JobProgress: React.FC<Props> = ({
   jobId,
   discoveringLabel = 'Dosyalar taranıyor…',
-  onDone,
+  onDone
 }) => {
   const [status, setStatus] = useState('pending');
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -55,7 +55,9 @@ const JobProgress: React.FC<Props> = ({
   }, [onDone]);
 
   async function handleCancel() {
-    if (cancelling || doneRef.current) return;
+    if (cancelling || doneRef.current) {
+      return;
+    }
     setCancelling(true);
     setCancelError(null);
     try {
@@ -72,10 +74,14 @@ const JobProgress: React.FC<Props> = ({
     doneRef.current = false;
     let cancelled = false;
     const interval = setInterval(async () => {
-      if (cancelled || doneRef.current) return;
+      if (cancelled || doneRef.current) {
+        return;
+      }
       try {
         const r = await logxV2Api.jobStatus(jobId);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setStatus(r.status);
         setElapsedSec(r.elapsedSec || 0);
         setErrorCount(0);
@@ -85,7 +91,7 @@ const JobProgress: React.FC<Props> = ({
             status: r.status,
             artifacts: r.artifacts,
             errorMessage: r.errorMessage,
-            technicalDetail: r.technicalDetail,
+            technicalDetail: r.technicalDetail
           });
         }
       } catch {
@@ -96,7 +102,7 @@ const JobProgress: React.FC<Props> = ({
             onDoneRef.current({
               status: 'error',
               artifacts: null,
-              errorMessage: 'Durum sorgulanamadı (bağlantı sorunu).',
+              errorMessage: 'Durum sorgulanamadı (bağlantı sorunu).'
             });
           }
           return next;
@@ -128,13 +134,17 @@ const JobProgress: React.FC<Props> = ({
   // EKRANA yazılır. Başarılı bir çekim sayacı sıfırlar (geçici bir kesinti
   // panelin canlı takibini kalıcı olarak öldürmesin).
   useEffect(() => {
-    if (!showOutput) return;
+    if (!showOutput) {
+      return;
+    }
     let cancelled = false;
     let ardArdaHata = 0;
     let interval: ReturnType<typeof setInterval> | null = null;
 
     const durdur = () => {
-      if (interval) clearInterval(interval);
+      if (interval) {
+        clearInterval(interval);
+      }
       interval = null;
     };
 
@@ -142,19 +152,23 @@ const JobProgress: React.FC<Props> = ({
       logxV2Api
         .jobOutput(jobId)
         .then((r) => {
-          if (cancelled) return;
+          if (cancelled) {
+            return;
+          }
           ardArdaHata = 0;
           setOutputError(null);
           setOutput(r.output || '');
         })
         .catch((e: unknown) => {
-          if (cancelled) return;
+          if (cancelled) {
+            return;
+          }
           ardArdaHata += 1;
           if (ardArdaHata >= 5) {
             durdur();
             setOutputError(
               (e as Error)?.message ||
-                'Canlı çıktı alınamıyor. İş çalışmaya devam ediyor; sonuç ekranından tam çıktıya bakabilirsiniz.',
+                'Canlı çıktı alınamıyor. İş çalışmaya devam ediyor; sonuç ekranından tam çıktıya bakabilirsiniz.'
             );
           }
         });
@@ -162,7 +176,9 @@ const JobProgress: React.FC<Props> = ({
 
     fetchOutput();
     interval = setInterval(() => {
-      if (!doneRef.current) fetchOutput();
+      if (!doneRef.current) {
+        fetchOutput();
+      }
     }, 3000);
     return () => {
       cancelled = true;

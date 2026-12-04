@@ -103,7 +103,7 @@ function getConfig() {
     // MCP/Splunk/AI gibi diger tum entegrasyonlari da etkiler, admin sadece Smart
     // trafigini proxy'lemek istedi). Bos ise dogrudan baglanti kurulur; bkz. client.cjs
     // buildSmartDispatcher().
-    proxyUrl: (process.env.SMART_PROXY_URL || '').trim(),
+    proxyUrl: (process.env.SMART_PROXY_URL || '').trim()
   };
 }
 

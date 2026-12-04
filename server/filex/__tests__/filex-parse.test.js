@@ -9,7 +9,7 @@ const {
   parseMetaLine,
   parseShaLine,
   parseHostFiles,
-  parseFilexResult,
+  parseFilexResult
 } = require('../filex-parse.cjs');
 
 test('parseMetaLine(): mod|sahip|grup|boyut|mtime|yol tam ayristirilir', () => {
@@ -20,7 +20,7 @@ test('parseMetaLine(): mod|sahip|grup|boyut|mtime|yol tam ayristirilir', () => {
     owner: 'was',
     group: 'was',
     size: 12345,
-    mtime: 1752483600.123456,
+    mtime: 1752483600.123456
   });
 });
 
@@ -59,7 +59,7 @@ test('parseHostFiles(): meta + sha path bazinda birlestirilir', () => {
   const hashB = 'b'.repeat(128);
   const meta = [
     '644|was|was|100|1700000000|/app.ear/a.jar',
-    '644|was|was|200|1700000001|/app.ear/b.jar',
+    '644|was|was|200|1700000001|/app.ear/b.jar'
   ].join('\n');
   const sha = [`${hashA}  /app.ear/a.jar`, `${hashB}  /app.ear/b.jar`].join('\n');
   const files = parseHostFiles(meta, sha);
@@ -79,12 +79,12 @@ test('parseHostFiles(): checksum satiri eksikse dosya DUSMEZ, sha512 bos string 
 test('parseHostFiles(): sonuc yol adina gore alfabetik siralanir', () => {
   const meta = [
     '644|was|was|1|1700000000|/app.ear/z.txt',
-    '644|was|was|1|1700000000|/app.ear/a.txt',
+    '644|was|was|1|1700000000|/app.ear/a.txt'
   ].join('\n');
   const files = parseHostFiles(meta, '');
   assert.deepEqual(
     files.map((f) => f.path),
-    ['/app.ear/a.txt', '/app.ear/z.txt'],
+    ['/app.ear/a.txt', '/app.ear/z.txt']
   );
 });
 
@@ -101,7 +101,7 @@ test('parseFilexResult(): status=ok olmayan host icin files[] uretilmez (ham ver
         status: 'ok',
         ear_dirs: ['/app.ear'],
         meta_raw: '644|was|was|1|1700000000|/app.ear/x',
-        sha_raw: '',
+        sha_raw: ''
       },
       {
         host: 'B',
@@ -109,9 +109,9 @@ test('parseFilexResult(): status=ok olmayan host icin files[] uretilmez (ham ver
         error: 'unreachable',
         ear_dirs: [],
         meta_raw: 'bu-asla-okunmamali',
-        sha_raw: '',
-      },
-    ],
+        sha_raw: ''
+      }
+    ]
   });
   assert.equal(out.hosts[0].files.length, 1);
   assert.deepEqual(out.hosts[1].files, []);

@@ -13,7 +13,7 @@ import {
   ArrowDownTrayIcon,
   XCircleIcon,
   ExclamationTriangleIcon,
-  PlayIcon,
+  PlayIcon
 } from '@heroicons/react/24/outline';
 import { ansibleApi, type AdminSmartTicket } from '@/api/ansibleApi';
 import { toast } from '@/hooks/useToast';
@@ -32,17 +32,17 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
   // tetikleme yarışıyor ve iptal sessizce eziliyordu (claim deseni, 2026-08-28).
   LAUNCHING: {
     label: 'Onaylandı — başlatılıyor',
-    className: 'bg-blue-50 text-blue-700 border-blue-200',
+    className: 'bg-blue-50 text-blue-700 border-blue-200'
   },
   LAUNCHED: {
     label: 'Onaylandı — Çalıştırıldı',
-    className: 'bg-green-50 text-green-700 border-green-200',
+    className: 'bg-green-50 text-green-700 border-green-200'
   },
   REJECTED: { label: 'Reddedildi', className: 'bg-red-50 text-red-700 border-red-200' },
   SCHEDULED: { label: 'Zamanlandı', className: 'bg-blue-50 text-blue-700 border-blue-200' },
   TIMEOUT: { label: 'Zaman Aşımı', className: 'bg-gray-100 text-gray-600 border-gray-200' },
   ERROR: { label: 'Hata', className: 'bg-red-50 text-red-700 border-red-200' },
-  CANCELLED: { label: 'İptal Edildi', className: 'bg-gray-100 text-gray-600 border-gray-200' },
+  CANCELLED: { label: 'İptal Edildi', className: 'bg-gray-100 text-gray-600 border-gray-200' }
 };
 
 const PAGE_SIZE = 50;
@@ -50,12 +50,18 @@ const PAGE_SIZE = 50;
 // Acilis -> sonuclanma arasi gecen sure. Admin "onay ne kadar surmus" ya da
 // "zaman asimina mi dusmus" sorusunu tabloya bakarak yanitlayabilsin.
 function duration(a: string, b?: string | null) {
-  if (!b) return '—';
+  if (!b) {
+    return '—';
+  }
   const ms = new Date(b).getTime() - new Date(a).getTime();
-  if (!Number.isFinite(ms) || ms < 0) return '—';
+  if (!Number.isFinite(ms) || ms < 0) {
+    return '—';
+  }
   const min = Math.floor(ms / 60000);
   const sec = Math.floor((ms % 60000) / 1000);
-  if (min >= 60) return `${Math.floor(min / 60)}s ${min % 60}dk`;
+  if (min >= 60) {
+    return `${Math.floor(min / 60)}s ${min % 60}dk`;
+  }
   return min > 0 ? `${min}dk ${sec}sn` : `${sec}sn`;
 }
 
@@ -71,7 +77,7 @@ const CSV_KOLONLARI = [
   'jobId',
   'createdAt',
   'resolvedAt',
-  'errorMessage',
+  'errorMessage'
 ] as const;
 
 export default function SmartTicketsTab() {
@@ -106,7 +112,9 @@ export default function SmartTicketsTab() {
   const [cancelling, setCancelling] = useState(false);
   // Iptal penceresi arka plan tiklamasiyla ayni kuralla ESC ile de kapanir.
   useEscIleKapat(!!cancelTarget, () => {
-    if (!cancelling) setCancelTarget(null);
+    if (!cancelling) {
+      setCancelTarget(null);
+    }
   });
   // Zaman asimina dusmus talebi admin yeniden tetikler (2026-11-11); null ise modal kapali.
   const [retriggerTarget, setRetriggerTarget] = useState<AdminSmartTicket | null>(null);
@@ -120,7 +128,7 @@ export default function SmartTicketsTab() {
           offset: nextOffset,
           status,
           username,
-          q,
+          q
         });
         if (r.ok) {
           setRows(r.tickets || []);
@@ -137,16 +145,18 @@ export default function SmartTicketsTab() {
         setLoading(false);
       }
     },
-    [offset, status, username, q],
+    [offset, status, username, q]
   );
 
   useAsyncEffect(
     async (alive) => {
-      if (!alive()) return;
+      if (!alive()) {
+        return;
+      }
       setOffset(0);
       await load(0);
     },
-    [status],
+    [status]
   );
 
   function applyFilters() {
@@ -161,7 +171,9 @@ export default function SmartTicketsTab() {
   }
 
   async function doCancel() {
-    if (!cancelTarget) return;
+    if (!cancelTarget) {
+      return;
+    }
     setCancelling(true);
     try {
       const r = await ansibleApi.cancelSmartTicket(cancelTarget.id, cancelNote.trim());
@@ -171,7 +183,7 @@ export default function SmartTicketsTab() {
         toast.success(
           r.smartRecordStillOpen
             ? `Talep iptal edildi, otomasyon tetiklenmeyecek. Smart kaydı ${r.externalTicketId ? `#${r.externalTicketId} ` : ''}hâlâ açık — Smart ekranından ayrıca kapatın.`
-            : 'Talep iptal edildi.',
+            : 'Talep iptal edildi.'
         );
         setCancelTarget(null);
         setCancelNote('');
@@ -194,7 +206,7 @@ export default function SmartTicketsTab() {
     csvIndir(
       'smart_talepleri',
       [...CSV_KOLONLARI],
-      rows.map((r) => CSV_KOLONLARI.map((c) => (r as unknown as Record<string, unknown>)[c])),
+      rows.map((r) => CSV_KOLONLARI.map((c) => (r as unknown as Record<string, unknown>)[c]))
     );
   }
 
@@ -202,7 +214,7 @@ export default function SmartTicketsTab() {
 
   const PANELS: { id: 'smart' | 'oco'; label: string }[] = [
     { id: 'smart', label: 'Smart Talepleri' },
-    { id: 'oco', label: 'OCO Zamanlamaları' },
+    { id: 'oco', label: 'OCO Zamanlamaları' }
   ];
 
   return (
@@ -355,7 +367,7 @@ export default function SmartTicketsTab() {
                 {rows.map((t) => {
                   const meta = STATUS_META[t.status] || {
                     label: t.status,
-                    className: 'bg-gray-100 text-gray-600 border-gray-200',
+                    className: 'bg-gray-100 text-gray-600 border-gray-200'
                   };
                   const open = expanded === t.id;
                   return (
@@ -581,7 +593,9 @@ export default function SmartTicketsTab() {
               // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu, klavyede ESC.
               role="presentation"
               onClick={(e) => {
-                if (e.target === e.currentTarget && !cancelling) setCancelTarget(null);
+                if (e.target === e.currentTarget && !cancelling) {
+                  setCancelTarget(null);
+                }
               }}
             >
               <div

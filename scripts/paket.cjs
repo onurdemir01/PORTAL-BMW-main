@@ -50,7 +50,7 @@ const DAHIL = [
   'tsconfig.json',
   'tsconfig.server-check.json',
   'README.md',
-  '.env.example',
+  '.env.example'
 ];
 // Yalniz gelistirmede kullanilan betikler (gelistirme paketlerine ya da repo duzenine bagli).
 const GELISTIRME_BETIKLERI = new Set([
@@ -77,19 +77,31 @@ const GELISTIRME_BETIKLERI = new Set([
   'scripts/kapsam-esik.cjs',
   'scripts/sir-tarama.cjs',
   'scripts/bicim-kapisi.cjs',
-  'scripts/sonar-kapi.cjs',
+  'scripts/sonar-kapi.cjs'
 ]);
 
 /** Kopyalanmayacak yol mu? `goreli` kok'e gore, `/` ayracli. */
 function haricMi(goreli) {
   const parca = goreli.split('/');
   const ad = parca[parca.length - 1];
-  if (parca.includes('node_modules') || parca.includes('__tests__')) return true;
-  if (/\.test\.[cm]?[jt]sx?$/.test(ad) || /\.spec\.[cm]?[jt]sx?$/.test(ad)) return true;
+  if (parca.includes('node_modules') || parca.includes('__tests__')) {
+    return true;
+  }
+  if (/\.test\.[cm]?[jt]sx?$/.test(ad) || /\.spec\.[cm]?[jt]sx?$/.test(ad)) {
+    return true;
+  }
   // Sir: .env, .env.prod ... (yalniz .env.example girer)
-  if (/^\.env(\.|$)/.test(ad) && ad !== '.env.example') return true;
-  if (ad === '.DS_Store') return true;
-  for (const g of GELISTIRME_BETIKLERI) if (goreli === g || goreli.startsWith(`${g}/`)) return true;
+  if (/^\.env(\.|$)/.test(ad) && ad !== '.env.example') {
+    return true;
+  }
+  if (ad === '.DS_Store') {
+    return true;
+  }
+  for (const g of GELISTIRME_BETIKLERI) {
+    if (goreli === g || goreli.startsWith(`${g}/`)) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -107,7 +119,7 @@ const CALISMA_SCRIPTLERI = [
   'db:seed',
   'playbook:rev',
   // Deploy oncesi sunucuda ic servis sertifikalarini dener (docs/TLS-SETUP.md); dotenv disinda bagimlilik yok.
-  'tls:dene',
+  'tls:dene'
 ];
 
 /** Repo package.json'undan calisma zamani package.json'u. Saf islev. */
@@ -116,7 +128,11 @@ function paketJson(kok) {
   delete p.devDependencies;
   delete p['lint-staged'];
   const scripts = {};
-  for (const ad of CALISMA_SCRIPTLERI) if (kok.scripts?.[ad]) scripts[ad] = kok.scripts[ad];
+  for (const ad of CALISMA_SCRIPTLERI) {
+    if (kok.scripts?.[ad]) {
+      scripts[ad] = kok.scripts[ad];
+    }
+  }
   // `npm run build`: DERLEME DEGIL, hazir dist'in dogrulamasi (Jenkins, release.sh, run.sh cagirir).
   scripts.build = 'node scripts/dist-dogrula.cjs';
   scripts.test = 'node scripts/paket-duman.cjs';
@@ -126,9 +142,16 @@ function paketJson(kok) {
   if (p.overrides) {
     const calisma = new Set(Object.keys(kok.dependencies || {}));
     const o = {};
-    for (const [k, v] of Object.entries(p.overrides)) if (calisma.has(k)) o[k] = v;
-    if (Object.keys(o).length) p.overrides = o;
-    else delete p.overrides;
+    for (const [k, v] of Object.entries(p.overrides)) {
+      if (calisma.has(k)) {
+        o[k] = v;
+      }
+    }
+    if (Object.keys(o).length) {
+      p.overrides = o;
+    } else {
+      delete p.overrides;
+    }
   }
   return p;
 }
@@ -139,8 +162,12 @@ function cozumle(P, yer, ad) {
   let taban = yer;
   for (;;) {
     const aday = (taban ? `${taban}/` : '') + `node_modules/${ad}`;
-    if (P[aday]) return aday;
-    if (!taban) return null;
+    if (P[aday]) {
+      return aday;
+    }
+    if (!taban) {
+      return null;
+    }
     const i = taban.lastIndexOf('/node_modules/');
     taban = i < 0 ? '' : taban.slice(0, i);
   }
@@ -165,19 +192,23 @@ function kilitBudama(kilit, pkg) {
       ...(g.dependencies || {}),
       ...(g.optionalDependencies || {}),
       ...Object.fromEntries(
-        Object.entries(g.peerDependencies || {}).filter(([ad]) => !peerOps[ad]?.optional),
-      ),
+        Object.entries(g.peerDependencies || {}).filter(([ad]) => !peerOps[ad]?.optional)
+      )
     };
     for (const ad of Object.keys(baglar)) {
       const hedef = cozumle(P, yer, ad);
-      if (!hedef || tut.has(hedef)) continue;
+      if (!hedef || tut.has(hedef)) {
+        continue;
+      }
       tut.add(hedef);
       kuyruk.push(hedef);
     }
   }
   const yeni = {};
   for (const [k, v] of Object.entries(P)) {
-    if (!tut.has(k)) continue;
+    if (!tut.has(k)) {
+      continue;
+    }
     const g = { ...v };
     if (k === '') {
       delete g.devDependencies;
@@ -216,10 +247,16 @@ function devSizintisi(dosyalar, calismaZamani) {
   for (const { goreli, metin } of dosyalar) {
     for (const m of metin.matchAll(YUKLEME)) {
       const b = m[1];
-      if (YERLESIK.has(b) || YERLESIK.has(b.split('/')[0])) continue;
-      if (b === 'k6' || b.startsWith('k6/')) continue;
+      if (YERLESIK.has(b) || YERLESIK.has(b.split('/')[0])) {
+        continue;
+      }
+      if (b === 'k6' || b.startsWith('k6/')) {
+        continue;
+      }
       const ad = paketAdi(b);
-      if (!izinli.has(ad)) bulgu.push(`${goreli}: ${ad}`);
+      if (!izinli.has(ad)) {
+        bulgu.push(`${goreli}: ${ad}`);
+      }
     }
   }
   return [...new Set(bulgu)].sort(varsayilanSira);
@@ -230,8 +267,11 @@ function dosyaListesi(dizin, taban = dizin) {
   const out = [];
   for (const e of fs.readdirSync(dizin, { withFileTypes: true })) {
     const p = path.join(dizin, e.name);
-    if (e.isDirectory()) out.push(...dosyaListesi(p, taban));
-    else out.push(path.relative(taban, p).split(path.sep).join('/'));
+    if (e.isDirectory()) {
+      out.push(...dosyaListesi(p, taban));
+    } else {
+      out.push(path.relative(taban, p).split(path.sep).join('/'));
+    }
   }
   return out.sort(varsayilanSira);
 }
@@ -250,7 +290,9 @@ const PAKET_BILGI = '.paket.json';
 function manifestYaz(distDizini, ek) {
   const satirlar = [];
   for (const f of dosyaListesi(distDizini)) {
-    if (f === MANIFEST || f === PAKET_BILGI) continue;
+    if (f === MANIFEST || f === PAKET_BILGI) {
+      continue;
+    }
     satirlar.push(`${sha256(path.join(distDizini, f))}  ${f}`);
   }
   fs.writeFileSync(path.join(distDizini, MANIFEST), `${satirlar.join('\n')}\n`);
@@ -264,10 +306,14 @@ function kopyala(kaynakKok, hedefKok) {
   const kopyalanan = [];
   const yuru = (goreli) => {
     const kaynak = path.join(kaynakKok, goreli);
-    if (!fs.existsSync(kaynak) || haricMi(goreli)) return;
+    if (!fs.existsSync(kaynak) || haricMi(goreli)) {
+      return;
+    }
     const st = fs.statSync(kaynak);
     if (st.isDirectory()) {
-      for (const ad of fs.readdirSync(kaynak)) yuru(`${goreli}/${ad}`);
+      for (const ad of fs.readdirSync(kaynak)) {
+        yuru(`${goreli}/${ad}`);
+      }
       return;
     }
     const hedef = path.join(hedefKok, goreli);
@@ -276,19 +322,28 @@ function kopyala(kaynakKok, hedefKok) {
     fs.chmodSync(hedef, st.mode);
     kopyalanan.push(goreli);
   };
-  for (const g of DAHIL) yuru(g);
+  for (const g of DAHIL) {
+    yuru(g);
+  }
   return kopyalanan;
 }
 
 function argumanlar(argv) {
   const a = { cikti: null, zip: null, derleme: true };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--cikti') a.cikti = argv[++i];
-    else if (argv[i] === '--zip') a.zip = argv[++i];
-    else if (argv[i] === '--derleme-yok') a.derleme = false;
-    else throw new Error(`bilinmeyen arguman: ${argv[i]}`);
+    if (argv[i] === '--cikti') {
+      a.cikti = argv[++i];
+    } else if (argv[i] === '--zip') {
+      a.zip = argv[++i];
+    } else if (argv[i] === '--derleme-yok') {
+      a.derleme = false;
+    } else {
+      throw new Error(`bilinmeyen arguman: ${argv[i]}`);
+    }
   }
-  if (!a.cikti) throw new Error('--cikti <dizin> gerekli');
+  if (!a.cikti) {
+    throw new Error('--cikti <dizin> gerekli');
+  }
   return a;
 }
 
@@ -310,8 +365,9 @@ function git(...args) {
 function ciktiYeriHatasi(cikti, kok = KOK) {
   const icerde = cikti === kok || cikti.startsWith(`${kok}${path.sep}`);
   const build = path.join(kok, 'build');
-  if (icerde && !cikti.startsWith(`${build}${path.sep}`))
+  if (icerde && !cikti.startsWith(`${build}${path.sep}`)) {
     return '--cikti repo DISINDA ya da repo icinde build/ altinda olmali';
+  }
   return null;
 }
 
@@ -319,7 +375,9 @@ function main() {
   const a = argumanlar(process.argv.slice(2));
   const cikti = path.resolve(a.cikti);
   const yerHatasi = ciktiYeriHatasi(cikti);
-  if (yerHatasi) throw new Error(yerHatasi);
+  if (yerHatasi) {
+    throw new Error(yerHatasi);
+  }
   const kokPkg = JSON.parse(fs.readFileSync(path.join(KOK, 'package.json'), 'utf8'));
   const kokKilit = JSON.parse(fs.readFileSync(path.join(KOK, 'package-lock.json'), 'utf8'));
 
@@ -328,15 +386,17 @@ function main() {
     execFileSync(aracYolu('npm'), ['run', 'build'], { cwd: KOK, stdio: 'inherit' });
   }
   const dist = path.join(KOK, 'dist');
-  if (!fs.existsSync(path.join(dist, 'index.html')))
+  if (!fs.existsSync(path.join(dist, 'index.html'))) {
     throw new Error('dist/index.html yok - once derleyin');
+  }
 
   fs.rmSync(cikti, { recursive: true, force: true });
   fs.mkdirSync(cikti, { recursive: true });
   const kopyalanan = kopyala(KOK, cikti);
   fs.cpSync(dist, path.join(cikti, 'dist'), { recursive: true });
-  for (const f of [MANIFEST, PAKET_BILGI, '.manifest.json'])
+  for (const f of [MANIFEST, PAKET_BILGI, '.manifest.json']) {
     fs.rmSync(path.join(cikti, 'dist', f), { force: true });
+  }
 
   const pkg = paketJson(kokPkg);
   fs.writeFileSync(path.join(cikti, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
@@ -349,14 +409,14 @@ function main() {
     // Agac kirliyse neden goruluyor: manifest yalniz bayrak tutar, ilk yollar logda kalir.
     const yollar = kirli.split('\n').filter(Boolean);
     console.warn(
-      `[paket] KIRLI AGAC (${yollar.length} yol):\n  ${yollar.slice(0, 10).join('\n  ')}${yollar.length > 10 ? '\n  ...' : ''}`,
+      `[paket] KIRLI AGAC (${yollar.length} yol):\n  ${yollar.slice(0, 10).join('\n  ')}${yollar.length > 10 ? '\n  ...' : ''}`
     );
   }
   manifestYaz(path.join(cikti, 'dist'), {
     surum: pkg.version,
     commit,
     kirliAgac: Boolean(kirli),
-    olusturma: new Date().toISOString(),
+    olusturma: new Date().toISOString()
   });
   fs.copyFileSync(path.join(KOK, 'docs', 'KURULUM-PAKET.md'), path.join(cikti, 'KURULUM.md'));
 
@@ -366,22 +426,27 @@ function main() {
     .filter((f) => /^(server|shared|scripts)\//.test(f) && /\.(c?js|mjs)$/.test(f))
     .map((goreli) => ({ goreli, metin: fs.readFileSync(path.join(cikti, goreli), 'utf8') }));
   const sizinti = devSizintisi(kod, Object.keys(pkg.dependencies || {}));
-  if (sizinti.length)
+  if (sizinti.length) {
     hatalar.push(`calisma zamaninda olmayan paket yukleniyor:\n  ${sizinti.join('\n  ')}`);
+  }
   const yasak = dosyaListesi(cikti).filter((f) => haricMi(f) && !f.startsWith('dist/'));
-  if (yasak.length)
+  if (yasak.length) {
     hatalar.push(`pakette olmamasi gereken dosya:\n  ${yasak.slice(0, 20).join('\n  ')}`);
+  }
   const surumFarki = Object.entries(kilit.packages)
     .filter(([k, v]) => k && kokKilit.packages[k]?.version !== v.version)
     .map(([k]) => k);
-  if (surumFarki.length) hatalar.push(`budanmis kilitte surum farki: ${surumFarki.join(', ')}`);
+  if (surumFarki.length) {
+    hatalar.push(`budanmis kilitte surum farki: ${surumFarki.join(', ')}`);
+  }
   for (const ad of Object.keys(pkg.dependencies || {})) {
-    if (!kilit.packages[`node_modules/${ad}`])
+    if (!kilit.packages[`node_modules/${ad}`]) {
       hatalar.push(`calisma zamani bagimliligi kilitte yok: ${ad}`);
+    }
   }
   execFileSync(process.execPath, [path.join(cikti, 'scripts', 'dist-dogrula.cjs')], {
     cwd: cikti,
-    stdio: 'inherit',
+    stdio: 'inherit'
   });
   if (hatalar.length) {
     console.error(`[paket] URETILMEDI:\n- ${hatalar.join('\n- ')}`);
@@ -403,7 +468,7 @@ function main() {
   }
   const say = Object.keys(kilit.packages).length - 1;
   console.log(
-    `[paket] tamam: ${cikti} (${kopyalanan.length} kaynak dosya, ${say} calisma zamani paketi, commit ${commit || '?'}${kirli ? ' + KIRLI AGAC' : ''})`,
+    `[paket] tamam: ${cikti} (${kopyalanan.length} kaynak dosya, ${say} calisma zamani paketi, commit ${commit || '?'}${kirli ? ' + KIRLI AGAC' : ''})`
   );
 }
 
@@ -420,7 +485,7 @@ module.exports = {
   manifestYaz,
   MANIFEST,
   PAKET_BILGI,
-  dosyaListesi,
+  dosyaListesi
 };
 
 if (require.main === module) {

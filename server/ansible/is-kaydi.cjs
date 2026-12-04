@@ -9,7 +9,7 @@
 async function isKaydiYaz(
   req,
   user,
-  { serverId, templateId, templateName, result, params, etiket, denetimTuru, detay },
+  { serverId, templateId, templateName, result, params, etiket, denetimTuru, detay }
 ) {
   try {
     await require('../db/index.cjs').query(
@@ -21,15 +21,15 @@ async function isKaydiYaz(
         templateName,
         result?.jobId,
         result?.status || 'pending',
-        JSON.stringify(params),
-      ],
+        JSON.stringify(params)
+      ]
     );
   } catch (e) {
     console.warn(`[${etiket}] job gecmisi yazilamadi:`, e.message);
   }
   try {
     require('../audit/index.cjs').auditPortal(req, denetimTuru, {
-      detail: JSON.stringify({ ...detay, jobId: result?.jobId ?? null }),
+      detail: JSON.stringify({ ...detay, jobId: result?.jobId ?? null })
     });
   } catch {
     /* best-effort */

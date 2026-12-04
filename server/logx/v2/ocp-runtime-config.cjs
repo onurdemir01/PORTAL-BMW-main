@@ -53,14 +53,14 @@ const DEFAULTS = Object.freeze({
   // kalmasin diye — kullanicinin en sik bekledigi job budur). Kontrolsuz AWX yuku
   // olmasin diye tur basina taranacak namespace sayisi sinirlidir; 0 = uygulama
   // kesfini tamamen kapat.
-  periodicSyncMaxNamespaces: 40,
+  periodicSyncMaxNamespaces: 40
 });
 
 // Playbook'a giden degisken adlari — kod icinde tekrarlanmasin diye tek yerde.
 const TIMEOUT_KEYS = Object.freeze({
   ocAsyncTimeout: 'oc_async_timeout',
   ocListTimeout: 'oc_list_timeout',
-  ocLogTimeout: 'oc_log_timeout',
+  ocLogTimeout: 'oc_log_timeout'
 });
 
 // Mutlak yol; kabuk metakarakterine izin YOK (deger playbook'a ve oradan komut satirina gider).
@@ -76,7 +76,9 @@ function normalizePath(value) {
 
 function normalizeTimeout(value, fallback) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
   return Math.min(MAX_TIMEOUT, Math.max(MIN_TIMEOUT, Math.floor(n)));
 }
 
@@ -85,9 +87,13 @@ function normalizeTimeout(value, fallback) {
 // admin ekrani bos alan gonderdiginde deger sessizce ALT SINIRA duserdi (or. TTL 24
 // saat yerine 1 saat, sync araligi 360 yerine 15 dakika).
 function normalizeInt(value, fallback, min, max) {
-  if (value == null || value === '') return fallback;
+  if (value == null || value === '') {
+    return fallback;
+  }
   const n = Number(value);
-  if (!Number.isFinite(n)) return fallback;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
   return Math.min(max, Math.max(min, Math.floor(n)));
 }
 
@@ -95,7 +101,9 @@ function normalizeInt(value, fallback, min, max) {
 // Alan bos birakilabilir (o zaman gonderilmez); gecersiz karakter varsa da bos sayilir.
 function normalizeUsername(value) {
   const s = String(value ?? '').trim();
-  if (!s || s.length > 128) return '';
+  if (!s || s.length > 128) {
+    return '';
+  }
   return /^[A-Za-z0-9][A-Za-z0-9._\-@]*$/.test(s) ? s : '';
 }
 
@@ -131,20 +139,20 @@ function normalize(raw) {
       raw?.periodicSyncIntervalMin,
       DEFAULTS.periodicSyncIntervalMin,
       15,
-      10080,
+      10080
     ),
     periodicSyncMaxClusters: normalizeInt(
       raw?.periodicSyncMaxClusters,
       DEFAULTS.periodicSyncMaxClusters,
       1,
-      500,
+      500
     ),
     periodicSyncMaxNamespaces: normalizeInt(
       raw?.periodicSyncMaxNamespaces,
       DEFAULTS.periodicSyncMaxNamespaces,
       0,
-      500,
-    ),
+      500
+    )
   };
 }
 
@@ -155,13 +163,17 @@ function db() {
 }
 
 async function getConfig() {
-  if (_cache) return _cache;
+  if (_cache) {
+    return _cache;
+  }
   let parsed = null;
   try {
     const { rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      BLOB_NAME,
+      BLOB_NAME
     ]);
-    if (rows.length) parsed = JSON.parse(rows[0].data);
+    if (rows.length) {
+      parsed = JSON.parse(rows[0].data);
+    }
   } catch {
     /* okunamadiysa varsayilana dus (DB kesintisi isi durdurmasin) */
   }
@@ -174,12 +186,12 @@ async function saveConfig(input) {
   const json = JSON.stringify(next);
   const upd = await db().query(
     `UPDATE portal_config_blobs SET data = $1, updated_at = GETUTCDATE() WHERE name = $2`,
-    [json, BLOB_NAME],
+    [json, BLOB_NAME]
   );
   if (!upd.rowCount) {
     await db().query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
       BLOB_NAME,
-      json,
+      json
     ]);
   }
   _cache = next;
@@ -197,5 +209,5 @@ module.exports = {
   normalize,
   DEFAULTS,
   TIMEOUT_KEYS,
-  BLOB_NAME,
+  BLOB_NAME
 };

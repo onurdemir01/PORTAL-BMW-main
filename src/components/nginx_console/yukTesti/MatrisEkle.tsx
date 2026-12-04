@@ -19,7 +19,7 @@ import {
   matrisUret,
   ogeOzeti,
   type MatrisProtokol,
-  type MatrisSecimi,
+  type MatrisSecimi
 } from './matris';
 
 const degistirListe = <T,>(l: T[], x: T, var_: boolean) =>
@@ -33,7 +33,7 @@ export default function MatrisEkle({
   hedef,
   taslakSayisi,
   onKontrolKosuId,
-  onEkle,
+  onEkle
 }: {
   /** Formun etiketsiz govdesi; form kuyruga eklenemez durumdaysa null. */
   govde: NlKuyrukGovde | null;
@@ -56,12 +56,14 @@ export default function MatrisEkle({
     srvAyarli,
     formHazir: !!govde,
     taslakSayisi,
-    ogeSayisi: ogeler.length,
+    ogeSayisi: ogeler.length
   });
   const eklenir = !kapali && ogeler.length > 0;
   const toplamSn = taslakToplamSn(taslakOgeleri, BEKLEME_VARSAYILAN_DK);
   function ekle() {
-    if (!eklenir) return;
+    if (!eklenir) {
+      return;
+    }
     onEkle(
       taslakOgeleri.map((o) => ({
         yerelId: yeniYerelId(),
@@ -70,8 +72,8 @@ export default function MatrisEkle({
         hedef,
         onKontrolKosuId,
         ozet: o.ozet,
-        butceSn: o.butceSn,
-      })),
+        butceSn: o.butceSn
+      }))
     );
   }
   return (
@@ -100,7 +102,7 @@ export default function MatrisEkle({
               onChange={(e) =>
                 setS((x) => ({
                   ...x,
-                  protokoller: degistirListe<MatrisProtokol>(x.protokoller, p.id, e.target.checked),
+                  protokoller: degistirListe<MatrisProtokol>(x.protokoller, p.id, e.target.checked)
                 }))
               }
             />
@@ -156,7 +158,7 @@ export default function MatrisEkle({
             setS((x) => ({ ...x, sikistirmasiz: v }));
           }}
         />
-        Sıkıştırmasız
+        <span>Sıkıştırmasız</span>
       </label>
       <fieldset className="min-w-0 space-y-1">
         <legend

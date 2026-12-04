@@ -58,7 +58,7 @@ function Pencere({
   uygulama,
   mevcut,
   onKapat,
-  onDegisti,
+  onDegisti
 }: Omit<Props, never> & { onKapat: () => void }) {
   const [parametre, setParametre] = useState('');
   const [asama, setAsama] = useState<Asama>('giris');
@@ -78,17 +78,19 @@ function Pencere({
     () => () => {
       canli.current = false;
     },
-    [],
+    []
   );
   const kapat = () => {
     canli.current = false;
     onKapat();
-    if (degisti.current) onDegisti();
+    if (degisti.current) {
+      onDegisti();
+    }
   };
 
   const tokenlar = useMemo(
     () => argBol(mevcut).filter((t) => t.startsWith('-') && !t.startsWith('...')),
-    [mevcut],
+    [mevcut]
   );
   const temiz = parametre.trim();
   const dogrulamaHatasi = temiz ? parametreHatasi(temiz) : null;
@@ -102,10 +104,14 @@ function Pencere({
       try {
         const d = await appHubApi.jvmParamDurum(serverId, jobId);
         hataSay = 0;
-        if (d.finished) return d;
+        if (d.finished) {
+          return d;
+        }
       } catch (e) {
         hataSay += 1;
-        if (hataSay >= 3) throw e;
+        if (hataSay >= 3) {
+          throw e;
+        }
       }
       await new Promise((r) => setTimeout(r, BEKLE_MS));
     }
@@ -118,10 +124,16 @@ function Pencere({
     setAsama('plan');
     try {
       const r = await appHubApi.jvmParam({ host, gen, jvm, parametre: temiz, uygulama });
-      if (!r.jobId || r.serverId == null) throw new Error('İş başlatılamadı.');
+      if (!r.jobId || r.serverId == null) {
+        throw new Error('İş başlatılamadı.');
+      }
       const d = await izle(r.serverId, r.jobId);
-      if (!canli.current) return;
-      if (!d) throw new Error('İş zamanında bitmedi; AWX iş çıktısına bakın.');
+      if (!canli.current) {
+        return;
+      }
+      if (!d) {
+        throw new Error('İş zamanında bitmedi; AWX iş çıktısına bakın.');
+      }
       if (d.sonuc === 'PLAN') {
         setPlanMetni(d.mesaj || '');
         setPlanParametresi(temiz);
@@ -134,7 +146,9 @@ function Pencere({
         setAsama('giris');
       }
     } catch (e) {
-      if (!canli.current) return;
+      if (!canli.current) {
+        return;
+      }
       setHata(e instanceof Error ? e.message : String(e));
       setAsama('giris');
     }
@@ -152,41 +166,51 @@ function Pencere({
         parametre: temiz,
         uygulama,
         apply: true,
-        onayMetni: onay.trim(),
+        onayMetni: onay.trim()
       });
       if (r.pendingApproval) {
         setSonuc({
           ton: 'bilgi',
           metin:
             r.message ||
-            `Production değişikliği için Smart talebi açıldı (${r.externalTicketId || ''}). Onaydan sonra iş kendiliğinden başlar.`,
+            `Production değişikliği için Smart talebi açıldı (${r.externalTicketId || ''}). Onaydan sonra iş kendiliğinden başlar.`
         });
         setAsama('bitti');
         return;
       }
-      if (!r.jobId || r.serverId == null) throw new Error(r.message || 'İş başlatılamadı.');
+      if (!r.jobId || r.serverId == null) {
+        throw new Error(r.message || 'İş başlatılamadı.');
+      }
       isNo = r.jobId;
       const d = await izle(r.serverId, r.jobId);
-      if (!canli.current) return;
-      if (!d) throw new Error('İş zamanında bitmedi.');
+      if (!canli.current) {
+        return;
+      }
+      if (!d) {
+        throw new Error('İş zamanında bitmedi.');
+      }
       if (d.sonuc === 'OK') {
         degisti.current = true;
         setSonuc({
           ton: 'iyi',
-          metin: `${d.mesaj || 'Kaydedildi.'} Değişiklik JVM yeniden başlatıldığında yürürlüğe girer (yeniden başlatma: OpsX). Bu ekrandaki liste Server Hub sunucuyu yeniden taradığında güncellenir.`,
+          metin: `${d.mesaj || 'Kaydedildi.'} Değişiklik JVM yeniden başlatıldığında yürürlüğe girer (yeniden başlatma: OpsX). Bu ekrandaki liste Server Hub sunucuyu yeniden taradığında güncellenir.`
         });
-      } else if (d.sonuc === 'SKIP')
+      } else if (d.sonuc === 'SKIP') {
         setSonuc({ ton: 'bilgi', metin: d.mesaj || 'Değişiklik gerekmedi.' });
-      else setSonuc({ ton: 'kritik', metin: d.mesaj || `İş başarısız (${d.status}).` });
+      } else {
+        setSonuc({ ton: 'kritik', metin: d.mesaj || `İş başarısız (${d.status}).` });
+      }
       setAsama('bitti');
     } catch (e) {
-      if (!canli.current) return;
+      if (!canli.current) {
+        return;
+      }
       const m = e instanceof Error ? e.message : String(e);
       // Is BASLADIYSA "Uygula" yeniden acilmaz: ayni degisiklik ikinci kez baslatilabilirdi.
       if (isNo != null) {
         setSonuc({
           ton: 'uyari',
-          metin: `İş başlatıldı (AWX #${isNo}) ama sonucu okunamadı (${m}). AWX’ten kontrol edin; tekrar denemeden önce sayfayı yenileyin.`,
+          metin: `İş başlatıldı (AWX #${isNo}) ama sonucu okunamadı (${m}). AWX’ten kontrol edin; tekrar denemeden önce sayfayı yenileyin.`
         });
         setAsama('bitti');
       } else {
@@ -201,7 +225,7 @@ function Pencere({
     iyi: 'var(--status-success)',
     uyari: 'var(--status-warning-text)',
     kritik: 'var(--status-danger)',
-    bilgi: 'var(--status-info)',
+    bilgi: 'var(--status-info)'
   };
 
   return (
@@ -241,8 +265,10 @@ function Pencere({
     >
       <div className="space-y-4 text-[13px]" style={{ color: 'var(--text-primary)' }}>
         <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-          Değişiklik bu JVM’in sunucu düzeyindeki tanımına (host.xml) yazılır; öncesinde yedek
-          alınır. Çalışan JVM’e ancak
+          <span>
+            Değişiklik bu JVM’in sunucu düzeyindeki tanımına (host.xml) yazılır; öncesinde yedek
+            alınır. Çalışan JVM’e ancak
+          </span>
           <b> yeniden başlatıldığında</b> yansır. Production sunucuda uygulama Smart onayından
           geçer.
         </p>
@@ -257,7 +283,9 @@ function Pencere({
             onChange={(e) => {
               setParametre(e.target.value);
               setSonuc(null);
-              if (asama === 'planHazir') setAsama('giris');
+              if (asama === 'planHazir') {
+                setAsama('giris');
+              }
             }}
             disabled={mesgul || asama === 'bitti'}
             placeholder="-Dozellik=deger   ·   -Xmx2g   ·   -XX:+UseG1GC"
@@ -268,7 +296,7 @@ function Pencere({
               borderColor: dogrulamaHatasi ? 'var(--status-danger)' : 'var(--border)',
               background: 'var(--bg-surface)',
               color: 'var(--text-primary)',
-              fontFamily: 'var(--font-mono)',
+              fontFamily: 'var(--font-mono)'
             }}
             aria-invalid={!!dogrulamaHatasi}
             aria-describedby="jvm-param-ipucu"
@@ -299,14 +327,16 @@ function Pencere({
                   onClick={() => {
                     setParametre(duzenlemeBaslangici(t));
                     setSonuc(null);
-                    if (asama === 'planHazir') setAsama('giris');
+                    if (asama === 'planHazir') {
+                      setAsama('giris');
+                    }
                   }}
                   className="px-2 py-0.5 rounded border text-[11px] text-left break-all focus-visible:outline focus-visible:outline-2"
                   style={{
                     borderColor: 'var(--border-subtle)',
                     background: 'var(--bg-inset)',
                     color: 'var(--text-secondary)',
-                    fontFamily: 'var(--font-mono)',
+                    fontFamily: 'var(--font-mono)'
                   }}
                   title="Bu parametreyi değiştir"
                 >
@@ -345,7 +375,7 @@ function Pencere({
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
                 color: 'var(--text-primary)',
-                fontFamily: 'var(--font-mono)',
+                fontFamily: 'var(--font-mono)'
               }}
             />
           </div>

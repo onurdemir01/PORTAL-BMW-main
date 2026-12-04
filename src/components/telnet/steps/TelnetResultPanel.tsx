@@ -14,7 +14,7 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   ExclamationTriangleIcon,
-  QuestionMarkCircleIcon,
+  QuestionMarkCircleIcon
 } from '@heroicons/react/24/outline';
 import type { TelnetResult, TelnetTargetResult } from '@/api/telnetApi';
 
@@ -30,8 +30,8 @@ const STATE_META: Record<
   error: {
     label: 'TEST YAPILAMADI',
     cls: 'text-[var(--status-warning-text)]',
-    Icon: ExclamationTriangleIcon,
-  },
+    Icon: ExclamationTriangleIcon
+  }
 };
 
 const OVERALL_META: Record<
@@ -41,23 +41,23 @@ const OVERALL_META: Record<
   open: {
     title: 'Tüm hedeflerde bağlantı AÇIK',
     cls: 'text-[var(--status-success)]',
-    Icon: CheckCircleIcon,
+    Icon: CheckCircleIcon
   },
   partial: {
     title: 'Kısmi — bazı hedeflerde açık',
     cls: 'text-[var(--status-warning-text)]',
-    Icon: ExclamationTriangleIcon,
+    Icon: ExclamationTriangleIcon
   },
   closed: {
     title: 'Hiçbir hedeften bağlantı kurulamadı',
     cls: 'text-[var(--status-danger)]',
-    Icon: XCircleIcon,
+    Icon: XCircleIcon
   },
   error: {
     title: 'Test tamamlanamadı',
     cls: 'text-[var(--status-warning-text)]',
-    Icon: ExclamationTriangleIcon,
-  },
+    Icon: ExclamationTriangleIcon
+  }
 };
 
 const TelnetResultPanel: React.FC<{ result: TelnetResult }> = ({ result }) => {

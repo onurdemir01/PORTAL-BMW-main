@@ -10,7 +10,7 @@ const KAYNAK_AD: Record<string, string> = {
   envanter: 'WAS envanteri (WASAppsInventory)',
   kapasite: 'Sunucu envanteri (Inventory)',
   uygulamaEnvanteri: 'Uygulama Envanteri (server.xml)',
-  web: 'Web eşlemesi (sertifika envanteri)',
+  web: 'Web eşlemesi (sertifika envanteri)'
 };
 
 export default function WasGorunum({ d }: { d: WasDetay }) {
@@ -23,7 +23,7 @@ export default function WasGorunum({ d }: { d: WasDetay }) {
     setSurum('');
   };
   const liste = d.sunucular.filter(
-    (s) => (!ortam || (s.ortam || '') === ortam) && (!surum || (s.wasSurum || '—') === surum),
+    (s) => (!ortam || (s.ortam || '') === ortam) && (!surum || (s.wasSurum || '—') === surum)
   );
   const anahtarlar = satirAnahtarlari(liste.map((s) => s.host));
   return (
@@ -36,7 +36,7 @@ export default function WasGorunum({ d }: { d: WasDetay }) {
           surum: s.wasSurum,
           java: s.jre,
           jvmler: [],
-          kapasite: s.kapasite,
+          kapasite: s.kapasite
         }))}
         surumBasligi="WAS sürümü"
         secili={ortam}
@@ -171,7 +171,7 @@ export default function WasGorunum({ d }: { d: WasDetay }) {
                                         color:
                                           o.deger === '***'
                                             ? 'var(--text-muted)'
-                                            : 'var(--text-primary)',
+                                            : 'var(--text-primary)'
                                       }}
                                     >
                                       ={o.deger}

@@ -61,7 +61,7 @@ const METRIKLER = Object.freeze([
   'kapasite_rps',
   'srt_p50',
   'srt_p95',
-  'srt_p99',
+  'srt_p99'
 ]);
 const ADIM_KOLONLARI = Object.freeze([
   'kosu_id',
@@ -75,7 +75,7 @@ const ADIM_KOLONLARI = Object.freeze([
   'nedenler',
   ...METRIKLER,
   'sikistirma_turu',
-  'ham',
+  'ham'
 ]);
 const MAX_ADIM = 100;
 // analiz.cjs'in katlanan adim uyarilari (en cok 40 + ozet satiri) genel uyarilarin ARDINDAN gelir;
@@ -126,7 +126,9 @@ function cModulu(ad) {
 
 function pollSaniye(env = process.env) {
   const n = Number(String(env.NGINX_LOADTEST_POLL_SN ?? '').trim());
-  if (!String(env.NGINX_LOADTEST_POLL_SN ?? '').trim() || !Number.isInteger(n)) return 30;
+  if (!String(env.NGINX_LOADTEST_POLL_SN ?? '').trim() || !Number.isInteger(n)) {
+    return 30;
+  }
   return Math.min(Math.max(n, 10), 600);
 }
 
@@ -136,7 +138,9 @@ function jsonKisa(v, max) {
 }
 
 const SAYI = (v) => {
-  if (v === null || v === undefined || v === '' || v === '-') return null;
+  if (v === null || v === undefined || v === '' || v === '-') {
+    return null;
+  }
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
@@ -170,7 +174,9 @@ function butceSnOf(kosu) {
 /** Sunucu ayarli isin geri alma sonucu YOK mu (Play 7 kosmamis olabilir)? Ayarsiz satirda false. */
 function geriAlmaBilinmiyor(kosu, stats) {
   const p = parametrelerOf(kosu);
-  if (!p?.sunucuAyar) return false;
+  if (!p?.sunucuAyar) {
+    return false;
+  }
   const sa = stats?.sunucu_ayar;
   return !(sa && typeof sa === 'object' && typeof sa.geri_alma === 'string' && sa.geri_alma.trim());
 }
@@ -190,7 +196,9 @@ function protokolOf(kosu) {
 /** Satirin yasi (sn): COALESCE(started_at, created_at)'ten bu yana; DB saati, yoksa yerel saat. */
 function calismaYasiSn(kosu) {
   const db0 = SAYI(kosu?.calisma_yas_sn);
-  if (db0 !== null) return db0;
+  if (db0 !== null) {
+    return db0;
+  }
   const t = bitisZamani(kosu?.started_at) || bitisZamani(kosu?.created_at);
   return t ? (Date.now() - t.getTime()) / 1000 : null;
 }
@@ -202,19 +210,24 @@ function calismaYasiSn(kosu) {
  * (eski playbook protokol yankisi basmaz; h2 istenip h1 kosulmasini analiz protokol kolonu yakalar).
  */
 function statsNormalle(ham, kosu) {
-  if (!ham || typeof ham !== 'object' || Array.isArray(ham))
+  if (!ham || typeof ham !== 'object' || Array.isArray(ham)) {
     return { stats: null, uyusmazlik: null };
-  if (String(ham.run_id ?? '') !== String(kosu.id))
+  }
+  if (String(ham.run_id ?? '') !== String(kosu.id)) {
     return { stats: null, uyusmazlik: `run_id ${String(ham.run_id ?? '?').slice(0, 20)}` };
-  if (String(ham.islem ?? '') !== String(kosu.islem))
+  }
+  if (String(ham.islem ?? '') !== String(kosu.islem)) {
     return { stats: null, uyusmazlik: `islem ${String(ham.islem ?? '?').slice(0, 20)}` };
+  }
   if (typeof ham.hedef_turu === 'string' && ham.hedef_turu !== (kosu.hedef_turu || 'sunucu')) {
     return { stats: null, uyusmazlik: `hedef_turu ${ham.hedef_turu.slice(0, 20)}` };
   }
-  if (typeof ham.motor === 'string' && ham.motor !== (kosu.motor || 'k6'))
+  if (typeof ham.motor === 'string' && ham.motor !== (kosu.motor || 'k6')) {
     return { stats: null, uyusmazlik: `motor ${ham.motor.slice(0, 20)}` };
-  if (typeof ham.protokol === 'string' && ham.protokol !== protokolOf(kosu))
+  }
+  if (typeof ham.protokol === 'string' && ham.protokol !== protokolOf(kosu)) {
     return { stats: null, uyusmazlik: `protokol ${ham.protokol.slice(0, 20)}` };
+  }
   let s = maskeleDerin(ham);
   s.durum = String(s.durum ?? '')
     .trim()
@@ -222,22 +235,25 @@ function statsNormalle(ham, kosu) {
   if (JSON.stringify(s).length > SONUC_MAX_BAYT && s.kosu && typeof s.kosu === 'object') {
     s = { ...s, kosu: { ...s.kosu, istemci_ozet: null, dosyalar: null }, kirpildi: true };
   }
-  if (JSON.stringify(s).length > SONUC_MAX_BAYT)
+  if (JSON.stringify(s).length > SONUC_MAX_BAYT) {
     s = {
       surum: s.surum,
       run_id: s.run_id,
       islem: s.islem,
       durum: s.durum,
       hata: s.hata,
-      kirpildi: true,
+      kirpildi: true
     };
+  }
   return { stats: s, uyusmazlik: null };
 }
 
 /** On kontrol isinin sonucu (yuk uretmez; /sw okunmaz). */
 function onKontrolKarari(st, stats, uyusmazlik) {
   const ok = stats?.on_kontrol && typeof stats.on_kontrol === 'object' ? stats.on_kontrol : null;
-  if (st.status === 'canceled') return { durum: 'CANCELED', sonuc: stats, onKontrolOzet: ok };
+  if (st.status === 'canceled') {
+    return { durum: 'CANCELED', sonuc: stats, onKontrolOzet: ok };
+  }
   if (!stats) {
     const neden = uyusmazlik
       ? `yayınlanan sonuç bu ön kontrole ait değil (${uyusmazlik})`
@@ -247,7 +263,9 @@ function onKontrolKarari(st, stats, uyusmazlik) {
       : { durum: 'FAILED', sonuc: { hata: maskele(st.jobExplanation || '') || neden } };
   }
   if (st.status === 'successful' && stats.durum === 'OK') {
-    if (!ok) return { durum: 'OKUNAMADI', sonuc: { ...stats, hata: 'on_kontrol bölümü yok' } };
+    if (!ok) {
+      return { durum: 'OKUNAMADI', sonuc: { ...stats, hata: 'on_kontrol bölümü yok' } };
+    }
     return { durum: 'DONE', sonuc: stats, onKontrolOzet: ok };
   }
   return { durum: 'FAILED', sonuc: stats, onKontrolOzet: ok };
@@ -255,9 +273,12 @@ function onKontrolKarari(st, stats, uyusmazlik) {
 
 /** C'nin kosuAnaliz ciktisini sozlesmeye gore suzer; sozlesme disi ciktida HATA atar. */
 function analizNormalle(a) {
-  if (!a || typeof a !== 'object') throw new Error('analiz sonucu yok');
-  if (!KOSU_GECERLILIK.has(a.gecerlilik))
+  if (!a || typeof a !== 'object') {
+    throw new Error('analiz sonucu yok');
+  }
+  if (!KOSU_GECERLILIK.has(a.gecerlilik)) {
     throw new Error(`analiz gecerliligi tanınmadı: ${String(a.gecerlilik).slice(0, 20)}`);
+  }
   const adimlar = [];
   const uyarilar = metinListesi(a.uyarilar, KOSU_UYARI_TAVANI, 500);
   for (const x of (Array.isArray(a.adimlar) ? a.adimlar : []).slice(0, MAX_ADIM)) {
@@ -284,9 +305,11 @@ function analizNormalle(a) {
       ham:
         x.ham === undefined || x.ham === null
           ? null
-          : (jsonKisa(maskeleDerin(x.ham), HAM_MAX_BAYT) ?? JSON.stringify({ kirpildi: true })),
+          : (jsonKisa(maskeleDerin(x.ham), HAM_MAX_BAYT) ?? JSON.stringify({ kirpildi: true }))
     };
-    for (const m of METRIKLER) y[m] = SAYI(x[m]);
+    for (const m of METRIKLER) {
+      y[m] = SAYI(x[m]);
+    }
     adimlar.push(y);
   }
   return {
@@ -297,7 +320,7 @@ function analizNormalle(a) {
     ozet:
       a.ozet && typeof a.ozet === 'object'
         ? JSON.parse(jsonKisa(a.ozet, 64 * 1024) ?? '{"kirpildi":true}')
-        : null,
+        : null
   };
 }
 
@@ -325,7 +348,7 @@ async function adimlariYaz(kosuId, adimlar) {
         JSON.stringify(a.nedenler),
         ...METRIKLER.map((m) => a[m]),
         a.sikistirma_turu,
-        a.ham,
+        a.ham
       ];
       const yer = satir.map((v) => {
         params.push(parametre(v));
@@ -335,7 +358,7 @@ async function adimlariYaz(kosuId, adimlar) {
     });
     await db().query(
       `INSERT INTO nginx_loadtest_adimlar (${ADIM_KOLONLARI.join(', ')}) VALUES ${degerler.join(', ')}`,
-      params,
+      params
     );
   }
 }
@@ -344,22 +367,27 @@ async function adimlariYaz(kosuId, adimlar) {
 async function ciktiArsivle(sid, jid) {
   const ex = await db().query(
     `SELECT 1 AS x FROM ansible_job_output WHERE awx_server_id = $1 AND job_id = $2`,
-    [sid, jid],
+    [sid, jid]
   );
-  if (ex.rows?.length) return false;
+  if (ex.rows?.length) {
+    return false;
+  }
   // Biten iste son metin artimlardan turemez: onbellek birakilir, AWX'ten tam cekilir.
   require('../ansible/job-stdout-cache.cjs').sil(sid, jid);
   const { output } = await runner().getJobOutputOnServer(sid, jid);
   const m = maskele(String(output ?? ''));
-  if (!m) return false;
+  if (!m) {
+    return false;
+  }
   try {
     await db().query(
       `INSERT INTO ansible_job_output (awx_server_id, job_id, stdout) VALUES ($1, $2, $3)`,
-      [sid, jid, m],
+      [sid, jid, m]
     );
   } catch (e) {
-    if (!/2627|2601|duplicate|UNIQUE/i.test(String(e && (e.number ?? '')) + String(e?.message)))
+    if (!/2627|2601|duplicate|UNIQUE/i.test(String(e && (e.number ?? '')) + String(e?.message))) {
       throw e;
+    }
   }
   return true;
 }
@@ -390,7 +418,7 @@ async function kosuKarari(kosu, st, stats, uyusmazlik, { deneme = OKUMA_DENEME_S
       gecerlilik: 'GECERSIZ',
       nedenler: ['koşu iptal edildi'],
       sonuc: stats,
-      swDizin: dizin,
+      swDizin: dizin
     };
   }
   if (!stats) {
@@ -404,31 +432,34 @@ async function kosuKarari(kosu, st, stats, uyusmazlik, { deneme = OKUMA_DENEME_S
           gecerlilik: 'OKUNAMADI',
           nedenler: [neden],
           sonuc: { hata: neden },
-          swDizin: dizin,
+          swDizin: dizin
         }
       : {
           durum: 'FAILED',
           gecerlilik: 'OKUNAMADI',
           nedenler: [neden],
           sonuc: { hata: maskele(st.jobExplanation || '') || neden },
-          swDizin: dizin,
+          swDizin: dizin
         };
   }
   const ekNedenler = [];
   const kosuBolumu = stats.kosu && typeof stats.kosu === 'object' ? stats.kosu : null;
   if (kosuBolumu?.sw_dizin && String(kosuBolumu.sw_dizin).replace(/(?<!\/)\/+$/, '') !== dizin) {
     ekNedenler.push(
-      `playbook başka bir dizin bildirdi (${String(kosuBolumu.sw_dizin).slice(0, 200)}); Portal ${dizin} dizinini okudu`,
+      `playbook başka bir dizin bildirdi (${String(kosuBolumu.sw_dizin).slice(0, 200)}); Portal ${dizin} dizinini okudu`
     );
   }
-  if (stats.durum === 'DUR') ekNedenler.push('koşu erken durdu (DUR)');
+  if (stats.durum === 'DUR') {
+    ekNedenler.push('koşu erken durdu (DUR)');
+  }
   // Tur ve motor satirdan (set_stats yankisindan degil); eski satir: DB varsayilani sunucu / k6.
   const hedefTuru = kosu.hedef_turu || 'sunucu';
   const motor = kosu.motor || 'k6';
   const protokol = protokolOf(kosu);
   const kosRc = kosuBolumu ? SAYI(kosuBolumu.kos_rc) : null;
-  if (kosRc !== null && kosRc !== 0)
+  if (kosRc !== null && kosRc !== 0) {
     ekNedenler.push(`${motor === 'wrk' ? 'wrk_kos.sh' : 'kos.sh'} rc=${kosRc}`);
+  }
   // TEK HEDEF MODELI (2026-11-13): kosu basinda playbook'un nginx tespiti (kosu.hedef_nginx; eski playbook: yok -> null,
   // nginx sayilir). Satirin kolonu on kontrolun tespitidir: ikisi de olculmus ve farkliysa hedef degismis -> KISMI.
   const hn =
@@ -440,7 +471,7 @@ async function kosuKarari(kosu, st, stats, uyusmazlik, { deneme = OKUMA_DENEME_S
   if (hn !== null && okNginx !== null && hn !== okNginx) {
     const m = (v) => (v ? 'nginx var' : 'nginx yok');
     ekNedenler.push(
-      `hedef nginx durumu ön kontrolden bu yana değişti (ön kontrol: ${m(okNginx)}, koşu: ${m(hn)})`,
+      `hedef nginx durumu ön kontrolden bu yana değişti (ön kontrol: ${m(okNginx)}, koşu: ${m(hn)})`
     );
   }
   const basarili = kosuBasarili(st.status, stats.durum);
@@ -454,7 +485,7 @@ async function kosuKarari(kosu, st, stats, uyusmazlik, { deneme = OKUMA_DENEME_S
       gecerlilik: 'GECERSIZ',
       nedenler: [hataMetni, SW_YOK_NEDENI],
       sonuc: { ...stats, portal_analiz: { hata: SW_YOK_NEDENI } },
-      swDizin: dizin,
+      swDizin: dizin
     };
   }
 
@@ -466,8 +497,12 @@ async function kosuKarari(kosu, st, stats, uyusmazlik, { deneme = OKUMA_DENEME_S
     // satiri) yayinlar; eski playbook: yok -> secenek YOK (analiz BIREBIR eskisi).
     const yb = kosuBolumu ? kosuBolumu.yukm_cpu_basladi : undefined;
     const yukKaydedici = (() => {
-      if (yb === true) return 'basladi';
-      if (yb === false) return 'baslamadi';
+      if (yb === true) {
+        return 'basladi';
+      }
+      if (yb === false) {
+        return 'baslamadi';
+      }
       return null;
     })();
     const yukSonSatir =
@@ -487,27 +522,30 @@ async function kosuKarari(kosu, st, stats, uyusmazlik, { deneme = OKUMA_DENEME_S
         ...(yukSonSatir ? { yukSonSatir } : {}),
         ...srv,
         // Nginx'siz hedef: genel CPU (hedefcpu_*), log ve CPU-ms yok. Secenek yalniz false iken (eski satir BIREBIR).
-        ...(hn === false ? { hedefNginx: false } : {}),
-      }),
+        ...(hn === false ? { hedefNginx: false } : {})
+      })
     );
   } catch (e) {
     okumaHatasi = `sonuç dizini okunamadı/çözümlenemedi: ${maskele(e?.message).slice(0, 400)}`;
   }
   // Gecici okuma hatasi (NFS, yarim kopya): satir FINALIZING kalir, sonraki tur yeniden dener.
-  if (!analiz && deneme < OKUMA_DENEME_SINIRI) return { yenidenDenenecek: true, okumaHatasi };
+  if (!analiz && deneme < OKUMA_DENEME_SINIRI) {
+    return { yenidenDenenecek: true, okumaHatasi };
+  }
   const sonuc = (a) => ({
     ...stats,
-    portal_analiz: a ? { ozet: a.ozet, uyarilar: a.uyarilar } : { hata: okumaHatasi },
+    portal_analiz: a ? { ozet: a.ozet, uyarilar: a.uyarilar } : { hata: okumaHatasi }
   });
   if (basarili) {
-    if (!analiz)
+    if (!analiz) {
       return {
         durum: 'OKUNAMADI',
         gecerlilik: 'OKUNAMADI',
         nedenler: [okumaHatasi, ...ekNedenler],
         sonuc: sonuc(null),
-        swDizin: dizin,
+        swDizin: dizin
       };
+    }
     const gec = analiz.gecerlilik === 'GECERLI' && ekNedenler.length ? 'KISMI' : analiz.gecerlilik;
     return {
       durum: 'DONE',
@@ -515,29 +553,32 @@ async function kosuKarari(kosu, st, stats, uyusmazlik, { deneme = OKUMA_DENEME_S
       nedenler: [...analiz.nedenler, ...ekNedenler],
       sonuc: sonuc(analiz),
       adimlar: analiz.adimlar,
-      swDizin: dizin,
+      swDizin: dizin
     };
   }
-  if (!analiz)
+  if (!analiz) {
     return {
       durum: 'FAILED',
       gecerlilik: 'OKUNAMADI',
       nedenler: [hataMetni, okumaHatasi, ...ekNedenler],
       sonuc: sonuc(null),
-      swDizin: dizin,
+      swDizin: dizin
     };
+  }
   return {
     durum: 'FAILED',
     gecerlilik: analiz.gecerlilik === 'GECERLI' ? 'KISMI' : analiz.gecerlilik,
     nedenler: [hataMetni, ...analiz.nedenler, ...ekNedenler],
     sonuc: sonuc(analiz),
     adimlar: analiz.adimlar,
-    swDizin: dizin,
+    swDizin: dizin
   };
 }
 
 function bitisZamani(v) {
-  if (v == null || v === '') return null;
+  if (v == null || v === '') {
+    return null;
+  }
   const t = new Date(String(v));
   return Number.isFinite(t.getTime()) ? t : null;
 }
@@ -548,22 +589,32 @@ function bitisZamani(v) {
  * playbook alan gondermez: kolon NULL kalir ya da kosu satirinda on kontrol kopyasi korunur).
  */
 function hedefNginxOf(kosu, stats) {
-  if ((kosu.hedef_turu || 'sunucu') !== 'sunucu' || !stats) return null;
+  if ((kosu.hedef_turu || 'sunucu') !== 'sunucu' || !stats) {
+    return null;
+  }
   const bolum = (() => {
-    if (kosu.islem === 'on_kontrol') return stats.on_kontrol;
-    if (kosu.islem === 'kosu') return stats.kosu;
+    if (kosu.islem === 'on_kontrol') {
+      return stats.on_kontrol;
+    }
+    if (kosu.islem === 'kosu') {
+      return stats.kosu;
+    }
     return null;
   })();
   const v = bolum && typeof bolum === 'object' ? bolum.hedef_nginx : undefined;
   if (typeof v === 'boolean') {
-    if (v) return 1;
+    if (v) {
+      return 1;
+    }
     return 0;
   }
   return null;
 }
 
 async function sonYaz(kosu, st, k) {
-  if (Array.isArray(k.adimlar)) await adimlariYaz(Number(kosu.id), k.adimlar);
+  if (Array.isArray(k.adimlar)) {
+    await adimlariYaz(Number(kosu.id), k.adimlar);
+  }
   const sonucJson =
     k.sonuc == null
       ? null
@@ -582,8 +633,8 @@ async function sonYaz(kosu, st, k) {
       k.onKontrolOzet ? jsonKisa(k.onKontrolOzet, 64 * 1024) : null,
       k.swDizin ?? null,
       bitisZamani(st?.finished),
-      k.hedefNginx === 1 || k.hedefNginx === 0 ? k.hedefNginx : null,
-    ],
+      k.hedefNginx === 1 || k.hedefNginx === 0 ? k.hedefNginx : null
+    ]
   );
 }
 
@@ -593,12 +644,14 @@ async function sonYaz(kosu, st, k) {
  */
 async function isinKilitleri(kosu, st, sid, jid) {
   const karar = kilit().bagliIsKarari(bagTuruOf(kosu), st.status);
-  if (karar === 'birak') return kilit().releaseLocksForJob(db(), sid, jid, st.finished || null);
+  if (karar === 'birak') {
+    return kilit().releaseLocksForJob(db(), sid, jid, st.finished || null);
+  }
   return kilit().isinKilitleriniCoz(
     db(),
     sid,
     jid,
-    kosu.islem === 'kosu' ? butceSnOf(kosu) + KILIT_EK_SN : null,
+    kosu.islem === 'kosu' ? butceSnOf(kosu) + KILIT_EK_SN : null
   );
 }
 
@@ -609,19 +662,22 @@ async function isinKilitleri(kosu, st, sid, jid) {
 async function geriAlmaTemizligi(kosu, sid, jid) {
   let is = null;
   try {
-    if (_otoDurdur) is = await _otoDurdur(kosu);
+    if (_otoDurdur) {
+      is = await _otoDurdur(kosu);
+    }
   } catch (e) {
     console.warn(
       `[NginxYukTesti poller] kosu ${kosu.id} icin otomatik durdurma baslatilamadi:`,
-      maskele(e?.message),
+      maskele(e?.message)
     );
   }
-  if (is && kosu.kilit_id)
+  if (is && kosu.kilit_id) {
     return kilit().durdurIsineBagla(db(), kosu.kilit_id, {
       awxServerId: is.awxServerId,
       awxJobId: is.jobId,
-      uzatSn: butceSnOf(kosu) + KILIT_EK_SN,
+      uzatSn: butceSnOf(kosu) + KILIT_EK_SN
     });
+  }
   return kilit().isinKilitleriniCoz(db(), sid, jid, butceSnOf(kosu) + KILIT_EK_SN);
 }
 
@@ -633,9 +689,12 @@ async function kosuyuSonuclandir(kosu) {
   const id = Number(kosu.id);
   const sid = Number(kosu.awx_server_id);
   const jid = Number(kosu.awx_job_id);
-  if (!Number.isInteger(sid) || sid < 0 || !Number.isInteger(jid) || jid <= 0)
+  if (!Number.isInteger(sid) || sid < 0 || !Number.isInteger(jid) || jid <= 0) {
     return { terminal: false, isYok: true };
-  if (_suren.has(id)) return { terminal: false, suruyor: true };
+  }
+  if (_suren.has(id)) {
+    return { terminal: false, suruyor: true };
+  }
   _suren.add(id);
   try {
     const butce = butceSnOf(kosu);
@@ -660,7 +719,7 @@ async function kosuyuSonuclandir(kosu) {
           missing: true,
           artifacts: {},
           jobExplanation: `AWX iş #${jid} artık yok`,
-          finished: null,
+          finished: null
         };
       } else {
         throw e;
@@ -674,13 +733,15 @@ async function kosuyuSonuclandir(kosu) {
       const eski = bitis
         ? (Date.now() - bitis.getTime()) / 1000 >= OLAY_BEKLEME_SN
         : yas !== null && yas > butce + YOK_PAYI_SN;
-      if (eski) olayEksik = true;
+      if (eski) {
+        olayEksik = true;
+      }
     }
     if (!TERMINAL.has(st.status) || (st.eventProcessingFinished === false && !olayEksik)) {
       if (kosu.durum === 'QUEUED') {
         await db().query(
           `UPDATE nginx_loadtest_kosular SET durum = 'RUNNING', started_at = COALESCE(started_at, GETUTCDATE()) WHERE id = $1 AND durum = 'QUEUED'`,
-          [id],
+          [id]
         );
       }
       return { terminal: false, awxStatus: st.status };
@@ -688,23 +749,28 @@ async function kosuyuSonuclandir(kosu) {
     const al = await db().query(
       `UPDATE nginx_loadtest_kosular SET durum = 'FINALIZING', sonuclandirma_denemesi = sonuclandirma_denemesi + 1
         WHERE id = $1 AND durum IN ('QUEUED', 'RUNNING', 'FINALIZING') RETURNING sonuclandirma_denemesi`,
-      [id],
+      [id]
     );
-    if (!al.rowCount) return { terminal: true, atlandi: true };
+    if (!al.rowCount) {
+      return { terminal: true, atlandi: true };
+    }
     // Sayac okunamazsa (adaptor OUTPUT dondurmediyse) tek deneme + son karar: eski davranis.
     const deneme = TAM(al.rows?.[0]?.sonuclandirma_denemesi) ?? OKUMA_DENEME_SINIRI;
     const { stats, uyusmazlik } = statsNormalle(
       require('../scalex/result.cjs').extractStatsKey(st.artifacts, STATS_ANAHTARI),
-      kosu,
+      kosu
     );
     try {
-      if (!geriAlmaBilinmiyor(kosu, stats)) await isinKilitleri(kosu, st, sid, jid);
-      else if (kosu.durdur_awx_job_id == null) await geriAlmaTemizligi(kosu, sid, jid);
+      if (!geriAlmaBilinmiyor(kosu, stats)) {
+        await isinKilitleri(kosu, st, sid, jid);
+      } else if (kosu.durdur_awx_job_id == null) {
+        await geriAlmaTemizligi(kosu, sid, jid);
+      }
       // Durdurma isi zaten var (Durdur ya da onceki deneme): kilit ona bagli, burada dokunulmaz.
     } catch (e) {
       console.warn(
         `[NginxYukTesti poller] kosu ${id} kilidi birakilamadi/cozulemedi (supurme/TTL halleder):`,
-        maskele(e?.message),
+        maskele(e?.message)
       );
     }
     if (!st.missing) {
@@ -713,7 +779,7 @@ async function kosuyuSonuclandir(kosu) {
       } catch (e) {
         console.warn(
           `[NginxYukTesti poller] is #${jid} ciktisi arsivlenemedi:`,
-          maskele(e?.message),
+          maskele(e?.message)
         );
       }
     }
@@ -723,12 +789,12 @@ async function kosuyuSonuclandir(kosu) {
         durum: 'OKUNAMADI',
         gecerlilik: kosu.islem === 'kosu' ? 'OKUNAMADI' : null,
         nedenler: [st.jobExplanation],
-        sonuc: { hata: st.jobExplanation },
+        sonuc: { hata: st.jobExplanation }
       };
     } else if (deneme > OKUMA_DENEME_SINIRI) {
       // Onceki denemeler son yazima ulasmadi (surec okuma sirasinda olmus olabilir): /sw OKUNMAZ.
       console.warn(
-        `[NginxYukTesti poller] kosu ${id}: ${deneme}. sonuclandirma denemesi; /sw okunmadan OKUNAMADI yaziliyor`,
+        `[NginxYukTesti poller] kosu ${id}: ${deneme}. sonuclandirma denemesi; /sw okunmadan OKUNAMADI yaziliyor`
       );
       k = {
         durum: 'OKUNAMADI',
@@ -736,7 +802,7 @@ async function kosuyuSonuclandir(kosu) {
         nedenler: [DENEME_NEDENI],
         sonuc: stats
           ? { ...stats, portal_analiz: { hata: DENEME_NEDENI } }
-          : { hata: DENEME_NEDENI },
+          : { hata: DENEME_NEDENI }
       };
     } else if (kosu.islem === 'on_kontrol') {
       k = onKontrolKarari(st, stats, uyusmazlik);
@@ -745,12 +811,14 @@ async function kosuyuSonuclandir(kosu) {
       if (k.yenidenDenenecek) {
         console.warn(
           `[NginxYukTesti poller] kosu ${id} sonucu okunamadi (deneme ${deneme}/${OKUMA_DENEME_SINIRI}); sonraki tur yeniden denenecek:`,
-          k.okumaHatasi,
+          k.okumaHatasi
         );
         return { terminal: false, yenidenDenenecek: true };
       }
     }
-    if (olayEksik) k = { ...k, nedenler: [...(k.nedenler || []), OLAY_EKSIK_NEDENI] };
+    if (olayEksik) {
+      k = { ...k, nedenler: [...(k.nedenler || []), OLAY_EKSIK_NEDENI] };
+    }
     k = { ...k, hedefNginx: hedefNginxOf(kosu, stats) };
     await sonYaz(kosu, st, k);
     return { terminal: true, durum: k.durum };
@@ -769,7 +837,7 @@ async function durdurSonuclari() {
     `SELECT TOP 20 id, islem, sonuc, parametreler, hedef_turu, motor, durdur_awx_server_id, durdur_awx_job_id FROM nginx_loadtest_kosular
       WHERE durdur_awx_job_id IS NOT NULL AND durum NOT IN ('QUEUED', 'RUNNING', 'FINALIZING')
         AND parametreler LIKE '%"sunucuAyar":{%' AND (sonuc IS NULL OR sonuc NOT LIKE '%"durdur_geri_alma"%')
-      ORDER BY id DESC`,
+      ORDER BY id DESC`
   );
   let yazilan = 0;
   for (const k of rows || []) {
@@ -779,13 +847,17 @@ async function durdurSonuclari() {
     try {
       st = await runner().getJobStatusOnServer(sid, jid);
     } catch (e) {
-      if (!(e && Number(e.status) === 404 && e.code !== 'awx_server_missing')) continue;
+      if (!(e && Number(e.status) === 404 && e.code !== 'awx_server_missing')) {
+        continue;
+      }
       st = { status: 'error', missing: true, artifacts: {} };
     }
-    if (!TERMINAL.has(st.status) || st.eventProcessingFinished === false) continue;
+    if (!TERMINAL.has(st.status) || st.eventProcessingFinished === false) {
+      continue;
+    }
     const { stats } = statsNormalle(
       require('../scalex/result.cjs').extractStatsKey(st.artifacts, STATS_ANAHTARI),
-      { ...k, islem: 'durdur' },
+      { ...k, islem: 'durdur' }
     );
     const sa =
       stats?.sunucu_ayar && typeof stats.sunucu_ayar === 'object' ? stats.sunucu_ayar : null;
@@ -794,19 +866,19 @@ async function durdurSonuclari() {
       durdurGeriAlma = {
         is: jid,
         durum: sa.geri_alma.trim().toLowerCase(),
-        metin: typeof sa.geri_alma_metin === 'string' ? sa.geri_alma_metin.slice(0, 500) : null,
+        metin: typeof sa.geri_alma_metin === 'string' ? sa.geri_alma_metin.slice(0, 500) : null
       };
     } else if (stats && st.status === 'successful') {
       durdurGeriAlma = {
         is: jid,
         durum: 'ok',
-        metin: 'Durdurma işi hedefte geri alınacak yedek bulmadı.',
+        metin: 'Durdurma işi hedefte geri alınacak yedek bulmadı.'
       };
     } else {
       durdurGeriAlma = {
         is: jid,
         durum: 'hata',
-        metin: `Durdurma işi AWX #${jid} geri alma sonucu üretmedi (${st.status}); hedefi elle kontrol edin ya da Durdur'u yeniden deneyin.`,
+        metin: `Durdurma işi AWX #${jid} geri alma sonucu üretmedi (${st.status}); hedefi elle kontrol edin ya da Durdur'u yeniden deneyin.`
       };
     }
     let eski = null;
@@ -817,11 +889,11 @@ async function durdurSonuclari() {
     }
     const yeni = JSON.stringify({
       ...(eski && typeof eski === 'object' && !Array.isArray(eski) ? eski : {}),
-      durdur_geri_alma: durdurGeriAlma,
+      durdur_geri_alma: durdurGeriAlma
     });
     const u = await db().query(
       `UPDATE nginx_loadtest_kosular SET sonuc = $2 WHERE id = $1 AND durdur_awx_job_id = $3`,
-      [Number(k.id), yeni, jid],
+      [Number(k.id), yeni, jid]
     );
     yazilan += u.rowCount || 0;
   }
@@ -834,7 +906,7 @@ async function bayatKuyruk() {
     `UPDATE nginx_loadtest_kosular
         SET durum = 'FAILED', sonuc = $1, finalized_at = GETUTCDATE(), finished_at = COALESCE(finished_at, GETUTCDATE())
       WHERE durum = 'QUEUED' AND awx_job_id IS NULL AND created_at < DATEADD(MINUTE, -${BAYAT_KUYRUK_DK}, GETUTCDATE())`,
-    [JSON.stringify({ hata: 'Başlatma tamamlanmadı (AWX iş numarası kaydedilemedi).' })],
+    [JSON.stringify({ hata: 'Başlatma tamamlanmadı (AWX iş numarası kaydedilemedi).' })]
   );
   return r.rowCount || 0;
 }
@@ -852,10 +924,14 @@ async function kilitSupur() {
     } catch {
       continue; // okunamadi: kilit DOLU kalir (fail-closed), TTL birakir
     }
-    if (!TERMINAL.has(st.status)) continue;
-    if (kilit().bagliIsKarari(bagTuru, st.status) === 'birak')
+    if (!TERMINAL.has(st.status)) {
+      continue;
+    }
+    if (kilit().bagliIsKarari(bagTuru, st.status) === 'birak') {
       birakilan += await kilit().releaseLocksForJob(db(), serverId, jobId, st.finished || null);
-    else await kilit().isinKilitleriniCoz(db(), serverId, jobId);
+    } else {
+      await kilit().isinKilitleriniCoz(db(), serverId, jobId);
+    }
   }
   return birakilan;
 }
@@ -868,12 +944,14 @@ async function tick() {
   });
   const { rows } = await db().query(
     `SELECT TOP 20 ${SONUCLANDIRMA_KOLONLARI} FROM nginx_loadtest_kosular
-      WHERE durum IN ('QUEUED', 'RUNNING', 'FINALIZING') AND awx_job_id IS NOT NULL ORDER BY id ASC`,
+      WHERE durum IN ('QUEUED', 'RUNNING', 'FINALIZING') AND awx_job_id IS NOT NULL ORDER BY id ASC`
   );
   for (const k of rows || []) {
     try {
       const o = await kosuyuSonuclandir(k);
-      if (o.terminal && !o.atlandi) kapanan += 1;
+      if (o.terminal && !o.atlandi) {
+        kapanan += 1;
+      }
     } catch (e) {
       // OKUNAMADI != BASARISIZ: satir oldugu gibi kalir, sonraki tur yeniden bakar.
       console.warn(`[NginxYukTesti poller] kosu ${k.id} durumu okunamadi:`, maskele(e?.message));
@@ -894,18 +972,23 @@ async function tick() {
     return 0;
   });
   const aracKapanan = arac?.kapanan || 0;
-  if (b || kapanan || s || aracKapanan)
+  if (b || kapanan || s || aracKapanan) {
     console.log(
-      `[NginxYukTesti poller] bayat=${b} sonuclanan=${kapanan} arac=${aracKapanan} birakilan-kilit=${s}`,
+      `[NginxYukTesti poller] bayat=${b} sonuclanan=${kapanan} arac=${aracKapanan} birakilan-kilit=${s}`
     );
+  }
   return { bayat: b, kapanan, kilit: s, arac: aracKapanan };
 }
 
 function startPoller() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   const sn = pollSaniye();
   _timer = setInterval(() => {
-    if (_ticking) return;
+    if (_ticking) {
+      return;
+    }
     _ticking = true;
     tick()
       .catch((e) => console.warn('[NginxYukTesti poller] tick hatasi:', maskele(e?.message)))
@@ -913,23 +996,29 @@ function startPoller() {
         _ticking = false;
       });
   }, sn * 1000);
-  if (_timer.unref) _timer.unref();
+  if (_timer.unref) {
+    _timer.unref();
+  }
   console.log(`[NginxYukTesti poller] basladi (${sn} sn)`);
 }
 
 /** Durum ucu biten isi gorunce sonuclandirmayi BEKLEMEDEN tetikler (ayni kosu iki kez islenmez). */
 function tetikle(kosuId) {
   const id = Number(kosuId);
-  if (!Number.isInteger(id) || _suren.has(id)) return;
+  if (!Number.isInteger(id) || _suren.has(id)) {
+    return;
+  }
   (async () => {
     const { rows } = await db().query(
       `SELECT ${SONUCLANDIRMA_KOLONLARI} FROM nginx_loadtest_kosular WHERE id = $1`,
-      [id],
+      [id]
     );
     const k = rows?.[0];
-    if (k && AKTIF.includes(k.durum)) await kosuyuSonuclandir(k);
+    if (k && AKTIF.includes(k.durum)) {
+      await kosuyuSonuclandir(k);
+    }
   })().catch((e) =>
-    console.warn(`[NginxYukTesti poller] kosu ${id} tetiklenemedi:`, maskele(e?.message)),
+    console.warn(`[NginxYukTesti poller] kosu ${id} tetiklenemedi:`, maskele(e?.message))
   );
 }
 
@@ -967,10 +1056,12 @@ module.exports = {
   startPoller,
   tetikle,
   _durdurForTest: () => {
-    if (_timer) clearInterval(_timer);
+    if (_timer) {
+      clearInterval(_timer);
+    }
     _timer = null;
     _ticking = false;
     _suren.clear();
     _otoDurdur = null;
-  },
+  }
 };

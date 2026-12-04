@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const jobs = require('../jobs.cjs');
+const { esnek } = require('../../../__tests__/fixtures/kod-deseni.cjs');
 
 // YORUMLARI AT — ZORUNLU. Bu bekcinin ilk surumu YORUM SATIRINI de tariyordu:
 // karar satiri `//` ile devre disi birakildiginda desen hala esliyor ve bekci YESIL
@@ -35,7 +36,7 @@ test('CD1 soguma penceresi ICINDEKI terminal is yeni launch actirmaz', () => {
 
 test('CD2 pencere DISINDAKI terminal is yeni launch acilmasini engellemez', () => {
   const old = {
-    finishedAt: new Date(Date.now() - (jobs.LAUNCH_COOLDOWN_MS + 5_000)).toISOString(),
+    finishedAt: new Date(Date.now() - (jobs.LAUNCH_COOLDOWN_MS + 5_000)).toISOString()
   };
   assert.equal(jobs.isWithinCooldown(old), false);
 });
@@ -62,8 +63,8 @@ test('CD5 launchJob soguma penceresini GERCEKTEN uyguluyor (karar noktasi)', () 
   const src = norm(read('jobs.cjs'));
   assert.match(
     src,
-    /if \(isWithinCooldown\(lastTerminal\)\) return lastTerminal;/,
-    'launchJob soguma penceresini uygulamiyor — terminal is biter bitmez yeni launch serbest',
+    esnek(/if \(isWithinCooldown\(lastTerminal\)\) return lastTerminal;/),
+    'launchJob soguma penceresini uygulamiyor — terminal is biter bitmez yeni launch serbest'
   );
   // ZINCIR KIRILMASINA IZIN VER: prettier `[...existing].reverse().find(` zincirini
   // satirlara boluyor ve `norm` bunlari BOSLUGA cevirdigi icin bitisik desen tutmuyor.
@@ -71,12 +72,12 @@ test('CD5 launchJob soguma penceresini GERCEKTEN uyguluyor (karar noktasi)', () 
   assert.match(
     src,
     /const lastTerminal = \[\.\.\.existing\] ?\.reverse\(\) ?\.find\(/,
-    'son terminal is hic aranmiyor',
+    'son terminal is hic aranmiyor'
   );
   assert.match(
     src,
     /lastTerminal[\s\S]{0,160}TERMINAL_STATUSES\.has\(j\.status\)/,
-    'son terminal is TERMINAL_STATUSES ile suzulmuyor',
+    'son terminal is TERMINAL_STATUSES ile suzulmuyor'
   );
 });
 
@@ -89,7 +90,7 @@ test('CD6 getAppScan DB hatasinda `unknown` isaretiyle doner, null DEGIL', () =>
   assert.match(
     src,
     /return \{ unknown: true, appCount: 0, scannedAt: null \};/,
-    'DB hatasi hala "satir yok" ile ayni sekilde ele aliniyor',
+    'DB hatasi hala "satir yok" ile ayni sekilde ele aliniyor'
   );
 });
 
@@ -98,12 +99,12 @@ test('CD7 `scannedEmpty` bilinmeyen tarama kaydinda TRUE olamaz', () => {
   assert.match(
     src,
     /scannedEmpty: Boolean\((?:scan && !scan\.unknown|!scan\?\.unknown) &&/,
-    '`unknown` tarama kaydi "tarandi ve bos" sayiliyor — yanlis bilgi',
+    '`unknown` tarama kaydi "tarandi ve bos" sayiliyor — yanlis bilgi'
   );
   assert.match(
     src,
     /scanUnknown: Boolean\((?:scan && scan\.unknown|scan\?\.unknown)\)/,
-    'scanUnknown yayinlanmiyor',
+    'scanUnknown yayinlanmiyor'
   );
 });
 
@@ -113,7 +114,7 @@ test('CD8 katalog birlestiricisi `scanUnknown` bayragini TASIYOR', () => {
   assert.match(
     src,
     /scanUnknown: cachedPerCluster\.some\(\(c\) => c\.scanUnknown\)/,
-    'cluster basina scanUnknown birlestirilmiyor',
+    'cluster basina scanUnknown birlestirilmiyor'
   );
 });
 
@@ -135,6 +136,6 @@ test('CD9 `putAppScan` ayri bir try icinde — `putApps` patlasa da calisir', ()
   assert.match(
     between,
     /catch/,
-    'putApps ve putAppScan hala AYNI try icinde — putApps patlarsa tarama kaydi yazilmaz (dongu)',
+    'putApps ve putAppScan hala AYNI try icinde — putApps patlarsa tarama kaydi yazilmaz (dongu)'
   );
 });

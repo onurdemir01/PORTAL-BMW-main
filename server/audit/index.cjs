@@ -62,7 +62,7 @@ function createAuditChain(tableName) {
       action,
       result,
       detail,
-      clientIp,
+      clientIp
     } = entry;
     try {
       const prevHash = await getLastHash();
@@ -85,8 +85,8 @@ function createAuditChain(tableName) {
           storedDetail,
           clientIp || null,
           prevHash,
-          entryHash,
-        ],
+          entryHash
+        ]
       );
       return true;
     } catch (err) {
@@ -104,7 +104,7 @@ function createAuditChain(tableName) {
         err.message,
         alindi
           ? '— kayit spool`a alindi, DB donunce aktarilacak.'
-          : '— SPOOL DA DUSTU, KAYIT KAYIP.',
+          : '— SPOOL DA DUSTU, KAYIT KAYIP.'
       );
       return false;
     }
@@ -135,7 +135,7 @@ function createAuditChain(tableName) {
     action,
     actionPrefix,
     dateFrom,
-    dateTo,
+    dateTo
   } = {}) {
     const conditions = [];
     const params = [];
@@ -169,7 +169,7 @@ function createAuditChain(tableName) {
       `SELECT * FROM ${tableName} ${where}
        ORDER BY created_at DESC
        OFFSET $${params.length - 1} ROWS FETCH NEXT $${params.length} ROWS ONLY`,
-      params,
+      params
     );
     return rows;
   }
@@ -200,9 +200,11 @@ function createAuditChain(tableName) {
         `SELECT id, username, action, detail, prev_hash, entry_hash
          FROM ${tableName} WHERE entry_hash LIKE 'v3:%' ORDER BY id ASC
          OFFSET $1 ROWS FETCH NEXT $2 ROWS ONLY`,
-        [offset, VERIFY_PAGE],
+        [offset, VERIFY_PAGE]
       );
-      if (!rows.length) break;
+      if (!rows.length) {
+        break;
+      }
       for (const row of rows) {
         // Ilk kaydin `prev_hash`i kiyaslanmaz — oncesi yok.
         const prevMismatch = runningPrev !== null && row.prev_hash !== runningPrev;
@@ -210,12 +212,16 @@ function createAuditChain(tableName) {
         const hashMismatch = expected !== row.entry_hash;
         if (prevMismatch || hashMismatch) {
           brokenIds.add(row.id);
-          if (!firstBrokenId) firstBrokenId = row.id;
+          if (!firstBrokenId) {
+            firstBrokenId = row.id;
+          }
         }
         runningPrev = row.entry_hash;
       }
       verified += rows.length;
-      if (rows.length < VERIFY_PAGE) break;
+      if (rows.length < VERIFY_PAGE) {
+        break;
+      }
       offset += VERIFY_PAGE;
     }
 
@@ -233,7 +239,7 @@ function createAuditChain(tableName) {
     const task = _writeQueue.then(() =>
       // `spoolOnFailure: false` — girdi zaten spool'da; basarisiz yazim onu ikinci
       // kez eklemeyecek, `drain` dosyada BIRAKACAK.
-      spool.drain(tableName, (entry) => writeEntry(entry, { spoolOnFailure: false })),
+      spool.drain(tableName, (entry) => writeEntry(entry, { spoolOnFailure: false }))
     );
     _writeQueue = task.catch(() => {});
     return task;
@@ -253,7 +259,9 @@ const portalChain = createAuditChain('portal_audit_logs');
 // action: 'login', 'role_change', 'selfservice_update', 'ansible_launch' ... gibi
 // snake_case eylem adi. opts: { detail, result, targetHost, targetIp, username }.
 function hashSessionId(sid) {
-  if (!sid) return null;
+  if (!sid) {
+    return null;
+  }
   return crypto.createHash('sha256').update(String(sid)).digest('hex').slice(0, 16);
 }
 
@@ -269,7 +277,7 @@ function auditPortal(req, action, opts = {}) {
     action,
     result: opts.result || 'ok',
     detail: opts.detail || null,
-    clientIp: req?.ip || null,
+    clientIp: req?.ip || null
   });
 }
 
@@ -277,12 +285,18 @@ function auditPortal(req, action, opts = {}) {
 const SECRET_KEY_RE = /(pass|password|token|secret|key|credential|authorization)/i;
 
 function redactObject(obj, depth = 0) {
-  if (!obj || typeof obj !== 'object' || depth > 4) return obj;
+  if (!obj || typeof obj !== 'object' || depth > 4) {
+    return obj;
+  }
   const out = Array.isArray(obj) ? [] : {};
   for (const [k, v] of Object.entries(obj)) {
-    if (SECRET_KEY_RE.test(k)) out[k] = '[REDACTED]';
-    else if (v && typeof v === 'object') out[k] = redactObject(v, depth + 1);
-    else out[k] = v;
+    if (SECRET_KEY_RE.test(k)) {
+      out[k] = '[REDACTED]';
+    } else if (v && typeof v === 'object') {
+      out[k] = redactObject(v, depth + 1);
+    } else {
+      out[k] = v;
+    }
   }
   return out;
 }
@@ -293,16 +307,24 @@ function redactObject(obj, depth = 0) {
 // Handler'lara dokunmadan tum CRUD'u kapsar; hassas alanlar redactObject ile maskelenir.
 function auditMutations(prefix, { exclude = [] } = {}) {
   return (req, res, next) => {
-    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      return next();
+    }
     const pathOnly = (req.path || '').toLowerCase();
-    if (exclude.some((e) => pathOnly.startsWith(e))) return next();
+    if (exclude.some((e) => pathOnly.startsWith(e))) {
+      return next();
+    }
     res.on('finish', () => {
-      if (res.statusCode < 200 || res.statusCode >= 300) return;
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        return;
+      }
       let detail = req.originalUrl;
       try {
         if (req.body && typeof req.body === 'object') {
           const body = JSON.stringify(redactObject(req.body));
-          if (body && body !== '{}') detail += ' ' + body.slice(0, 800);
+          if (body && body !== '{}') {
+            detail += ' ' + body.slice(0, 800);
+          }
         }
       } catch {
         /* body serilestirilemedi — yalnizca URL */
@@ -326,7 +348,9 @@ function initPortalAudit(app) {
   } catch {
     /* auth yok → endpoint acilmaz */
   }
-  if (!requireAuth || !requireAdmin) return;
+  if (!requireAuth || !requireAdmin) {
+    return;
+  }
 
   app.get('/api/portal-audit', requireAuth, requireAdmin, async (req, res) => {
     try {
@@ -340,7 +364,7 @@ function initPortalAudit(app) {
         action: req.query.action || undefined,
         actionPrefix: req.query.actionPrefix || undefined,
         dateFrom: req.query.dateFrom || undefined,
-        dateTo: req.query.dateTo || undefined,
+        dateTo: req.query.dateTo || undefined
       });
       res.json({ ok: true, logs: rows });
     } catch (e) {
@@ -374,7 +398,9 @@ function initPortalAudit(app) {
     portalChain.drainSpool().catch(() => {});
   }, 10_000).unref();
   setInterval(() => {
-    if (portalChain.spoolDepth() > 0) portalChain.drainSpool().catch(() => {});
+    if (portalChain.spoolDepth() > 0) {
+      portalChain.drainSpool().catch(() => {});
+    }
   }, DRAIN_INTERVAL_MS).unref();
 
   console.log('[Audit] /api/portal-audit (admin) mounted');
@@ -386,5 +412,5 @@ module.exports = {
   hashSessionId,
   auditMutations,
   portalAudit: portalChain,
-  initPortalAudit,
+  initPortalAudit
 };

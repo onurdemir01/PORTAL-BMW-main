@@ -44,7 +44,7 @@ const DENETIM_ANAHTARLARI = Object.freeze([
   'id',
   // Tur 4: arac hazirlama isi (araclar.cjs).
   'aracId',
-  'derlemeHost',
+  'derlemeHost'
 ]);
 const DENETIM_ISARETLERI = new Set(['kirpildi', 'kirpilan', 'atilan']);
 
@@ -58,10 +58,15 @@ function kisalt(metin, n) {
   return k.length > n ? `${k.slice(0, n).join('')}…` : String(metin);
 }
 const kisaltDerin = (v, n) => {
-  if (typeof v === 'string') return kisalt(v, n);
-  if (Array.isArray(v)) return v.map((x) => kisaltDerin(x, n));
-  if (v && typeof v === 'object')
+  if (typeof v === 'string') {
+    return kisalt(v, n);
+  }
+  if (Array.isArray(v)) {
+    return v.map((x) => kisaltDerin(x, n));
+  }
+  if (v && typeof v === 'object') {
     return Object.fromEntries(Object.entries(v).map(([a, b]) => [a, kisaltDerin(b, n)]));
+  }
   return v;
 };
 
@@ -75,33 +80,46 @@ const kisaltDerin = (v, n) => {
  */
 function denetimAyrintisi(
   nesne,
-  { sinir = DENETIM_SINIRI, anahtarlar = DENETIM_ANAHTARLARI } = {},
+  { sinir = DENETIM_SINIRI, anahtarlar = DENETIM_ANAHTARLARI } = {}
 ) {
   const kaynak = nesne && typeof nesne === 'object' && !Array.isArray(nesne) ? nesne : {};
   let o = { ...kaynak };
   const metin = () => JSON.stringify(o);
-  if (metin().length <= sinir) return metin();
+  if (metin().length <= sinir) {
+    return metin();
+  }
   const anahtar = new Set(anahtarlar);
   const serbestAlan = (k) => !anahtar.has(k) && !DENETIM_ISARETLERI.has(k);
   const diziler = Object.keys(o).filter(
-    (k) => serbestAlan(k) && Array.isArray(o[k]) && o[k].some((x) => typeof x === 'string'),
+    (k) => serbestAlan(k) && Array.isArray(o[k]) && o[k].some((x) => typeof x === 'string')
   );
   for (const n of [160, 80, 40]) {
-    for (const k of diziler)
+    for (const k of diziler) {
       o[k] = kaynak[k].map((x) => (typeof x === 'string' ? kisalt(x, n) : x));
+    }
     o.kirpildi = true;
-    if (metin().length <= sinir) return metin();
+    if (metin().length <= sinir) {
+      return metin();
+    }
   }
   const kirpilan = {};
   for (const k of diziler) {
     kirpilan[k] = kaynak[k].length;
     delete o[k];
     o.kirpilan = { ...kirpilan };
-    if (metin().length <= sinir) return metin();
+    if (metin().length <= sinir) {
+      return metin();
+    }
   }
   for (const n of [200, 60]) {
-    for (const k of Object.keys(o)) if (serbestAlan(k)) o[k] = kisaltDerin(o[k], n);
-    if (metin().length <= sinir) return metin();
+    for (const k of Object.keys(o)) {
+      if (serbestAlan(k)) {
+        o[k] = kisaltDerin(o[k], n);
+      }
+    }
+    if (metin().length <= sinir) {
+      return metin();
+    }
   }
   // Atilan alanlarin SAYISI (adlari cok alanli nesnede attigi kadar yer tutardi).
   const uzunluk = (v) => (JSON.stringify(v) || '').length;
@@ -110,15 +128,17 @@ function denetimAyrintisi(
     .sort((a, b) => uzunluk(o[b]) - uzunluk(o[a]))) {
     delete o[k];
     o.atilan = (o.atilan || 0) + 1;
-    if (metin().length <= sinir) return metin();
+    if (metin().length <= sinir) {
+      return metin();
+    }
   }
   o = {
     ...Object.fromEntries(
       Object.entries(o)
         .filter(([k]) => anahtar.has(k))
-        .map(([k, v]) => [k, kisaltDerin(v, 60)]),
+        .map(([k, v]) => [k, kisaltDerin(v, 60)])
     ),
-    kirpildi: true,
+    kirpildi: true
   };
   return metin().length <= sinir ? metin() : JSON.stringify({ kirpildi: true });
 }
@@ -131,7 +151,9 @@ function maskele(s) {
 function sunucuSec(...adaylar) {
   for (const a of adaylar) {
     const n = Number(String(a ?? '').trim());
-    if (String(a ?? '').trim() !== '' && Number.isInteger(n) && n > 0) return n;
+    if (String(a ?? '').trim() !== '' && Number.isInteger(n) && n > 0) {
+      return n;
+    }
   }
   return 1;
 }
@@ -152,14 +174,18 @@ async function sablonuCoz(env = process.env) {
     row && row.enabled !== false ? Number(reg.getEffectiveTemplateId(row)) || null : null;
   if (!templateId) {
     const neden = (() => {
-      if (!row) return `"${KAYIT_ANAHTARI}" anahtarlı satır YOK`;
-      if (row.enabled === false) return `"${KAYIT_ANAHTARI}" satırı KAPALI (etkinleştirin)`;
+      if (!row) {
+        return `"${KAYIT_ANAHTARI}" anahtarlı satır YOK`;
+      }
+      if (row.enabled === false) {
+        return `"${KAYIT_ANAHTARI}" satırı KAPALI (etkinleştirin)`;
+      }
       return `"${KAYIT_ANAHTARI}" satırında Template ID boş (ya da NGINX_LOADTEST_RUN_TEMPLATE_ID)`;
     })();
     throw hata(
       409,
       'sablon_yok',
-      `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › ${neden}.`,
+      `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › ${neden}.`
     );
   }
   return { templateId, serverId: sunucuSec(row.awxServerId, env.NGINX_LOADTEST_AWX_SERVER_ID) };
@@ -172,7 +198,7 @@ async function playbookDogrula(serverId, templateId) {
   // yuk testi icin dosya adi burada da sabit.
   if (!pf.BEKLENEN_PLAYBOOK?.[KAYIT_ANAHTARI]) {
     await pf.assertTemplatePlaybook(serverId, templateId, BEKLENEN_PLAYBOOK_ADI, {
-      label: KAYIT_ANAHTARI,
+      label: KAYIT_ANAHTARI
     });
   }
 }
@@ -187,12 +213,14 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
   try {
     await playbookDogrula(serverId, templateId);
     await pf.assertTemplateAcceptsExtraVars(serverId, templateId, extraVars, {
-      label: KAYIT_ANAHTARI,
+      label: KAYIT_ANAHTARI
     });
   } catch (e) {
-    if (e?.status === 409) throw Object.assign(e, { belirsiz: false });
+    if (e?.status === 409) {
+      throw Object.assign(e, { belirsiz: false });
+    }
     throw hata(424, 'awx_okunamadi', `AWX şablonu doğrulanamadı: ${maskele(e?.message)}`, {
-      belirsiz: false,
+      belirsiz: false
     });
   }
   const runner = require('../ansible/runner.cjs');
@@ -205,7 +233,7 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
     const st = Number(e?.status);
     const kesin = Number.isInteger(st) && st >= 400 && st < 500;
     throw hata(424, 'awx_okunamadi', `AWX işi başlatılamadı: ${maskele(e?.message)}`, {
-      belirsiz: !kesin,
+      belirsiz: !kesin
     });
   }
   if (result?.jobId == null) {
@@ -213,7 +241,7 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
       424,
       'awx_okunamadi',
       'AWX iş numarası döndürmedi; iş başlamış olabilir, kilit süre dolunca düşer.',
-      { belirsiz: true },
+      { belirsiz: true }
     );
   }
   const yutulan = (result.ignoredFields || []).filter((ad) => String(ad).startsWith('extra_vars'));
@@ -225,14 +253,14 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
       iptal = `İPTAL EDİLEMEDİ (${maskele(e?.message)}) - AWX'ten elle durdurun`;
       console.warn(
         `[NginxYukTesti] yutulan degiskenli is #${result.jobId} iptal edilemedi:`,
-        maskele(e?.message),
+        maskele(e?.message)
       );
     }
     const e = pf.promptKapaliHatasi({
       templateId,
       templateName: '',
       label: KAYIT_ANAHTARI,
-      degiskenSayisi: yutulan.length,
+      degiskenSayisi: yutulan.length
     });
     e.message += ` (AWX iş #${result.jobId} ${iptal}.)`;
     throw Object.assign(e, { belirsiz: false, jobId: result.jobId, awxServerId: serverId });
@@ -247,8 +275,8 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
         String(sablonAdi || '').slice(0, 500),
         result.jobId,
         result.status || 'pending',
-        JSON.stringify(require('./dogrula.cjs').gecmisIcinMaskele(extraVars)),
-      ],
+        JSON.stringify(require('./dogrula.cjs').gecmisIcinMaskele(extraVars))
+      ]
     );
   } catch (e) {
     // Is ZATEN basladi; kayit hatasi geri cevirmez ama yutulmaz.
@@ -263,8 +291,8 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
         ...(d.ayrinti || {}),
         jobId: result.jobId,
         awxServerId: serverId,
-        templateId,
-      }),
+        templateId
+      })
     });
   } catch {
     /* best-effort */
@@ -281,5 +309,5 @@ module.exports = {
   sablonuCoz,
   playbookDogrula,
   isBaslat,
-  denetimAyrintisi,
+  denetimAyrintisi
 };

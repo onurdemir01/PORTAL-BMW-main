@@ -23,7 +23,7 @@ const satir = (o: Partial<ScaleXDiscoveryTiming>): ScaleXDiscoveryTiming => ({
   transportMs: 4000,
   publishMs: 1000,
   jobMs: 17000,
-  ...o,
+  ...o
 });
 
 describe('jobBreakdowns', () => {
@@ -31,7 +31,7 @@ describe('jobBreakdowns', () => {
     const r = jobBreakdowns([
       satir({ clusterName: 'c1', elapsedMs: 1500 }),
       satir({ id: 2, clusterName: 'c2', elapsedMs: 3200 }),
-      satir({ id: 3, clusterName: 'c3', elapsedMs: 900 }),
+      satir({ id: 3, clusterName: 'c3', elapsedMs: 900 })
     ]);
     expect(r).toHaveLength(1);
     expect(r[0].clusters).toBe(3);
@@ -55,7 +55,7 @@ describe('jobBreakdowns', () => {
   it('kırılımı olmayan eski satırlar ve işsiz satırlar listelenmez', () => {
     const r = jobBreakdowns([
       satir({ awxJobId: 8, queueMs: null, transportMs: null, jobMs: null }),
-      satir({ awxJobId: null }),
+      satir({ awxJobId: null })
     ]);
     expect(r).toEqual([]);
   });

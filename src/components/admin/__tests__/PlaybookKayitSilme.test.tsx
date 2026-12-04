@@ -26,14 +26,14 @@ const satir = {
   sortOrder: 0,
   effectiveTemplateId: 12,
   varsayilan: true,
-  kullanan: 'Nginx Hub > Yük Testi',
+  kullanan: 'Nginx Hub > Yük Testi'
 };
 const silinen = {
   keyName: 'jvm_heap_status',
   displayName: 'JVM Heap/GC Durumu',
   category: 'jvm',
   deletedBy: 'ali',
-  deletedAt: null,
+  deletedAt: null
 };
 
 let liste: Record<string, unknown>;
@@ -50,15 +50,18 @@ beforeEach(() => {
       const url = String(girdi);
       const method = init?.method || 'GET';
       istekler.push({ url, method });
-      if (url === '/api/ansible/playbooks' && method === 'GET') return yanit(liste);
+      if (url === '/api/ansible/playbooks' && method === 'GET') {
+        return yanit(liste);
+      }
       if (url.includes('/geri-yukle')) {
         liste = { ok: true, playbooks: [satir], silinenVarsayilanlar: [], silinenHata: null };
         return yanit({ ok: true });
       }
-      if (method === 'DELETE')
+      if (method === 'DELETE') {
         return yanit({ ok: true, varsayilan: true, kullanan: satir.kullanan });
+      }
       return yanit({ ok: true, servers: [] });
-    }),
+    })
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -78,14 +81,14 @@ describe('Playbook Kayıtları silme / geri yükleme', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Nginx Yük Testi kaydını sil' }));
     const pencere = await screen.findByRole('dialog');
     expect(pencere).toHaveTextContent(
-      'Bu kaydı Nginx Hub > Yük Testi kullanıyor; silerseniz o ekran çalışmaz.',
+      'Bu kaydı Nginx Hub > Yük Testi kullanıyor; silerseniz o ekran çalışmaz.'
     );
     expect(istekler.some((i) => i.method === 'DELETE')).toBe(false);
     fireEvent.click(within(pencere).getByRole('button', { name: 'Sil' }));
     await waitFor(() =>
       expect(
-        istekler.some((i) => i.method === 'DELETE' && i.url === '/api/ansible/playbooks/7'),
-      ).toBe(true),
+        istekler.some((i) => i.method === 'DELETE' && i.url === '/api/ansible/playbooks/7')
+      ).toBe(true)
     );
   });
 
@@ -99,9 +102,9 @@ describe('Playbook Kayıtları silme / geri yükleme', () => {
         istekler.some(
           (i) =>
             i.method === 'POST' &&
-            i.url === '/api/ansible/playbooks/silinen/jvm_heap_status/geri-yukle',
-        ),
-      ).toBe(true),
+            i.url === '/api/ansible/playbooks/silinen/jvm_heap_status/geri-yukle'
+        )
+      ).toBe(true)
     );
     await waitFor(() => expect(screen.queryByTestId('silinen-varsayilanlar')).toBeNull());
   });

@@ -15,13 +15,13 @@ const api = vi.hoisted(() => ({
   guncelle: vi.fn(),
   notEkle: vi.fn(),
   sil: vi.fn(),
-  toplu: vi.fn(),
+  toplu: vi.fn()
 }));
 vi.mock('@/api/bmwHubApi', () => ({ bmwHubApi: api }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'admin', displayName: 'Admin' } }),
+  useAuth: () => ({ user: { username: 'admin', displayName: 'Admin' } })
 }));
 
 import BmwHubPage from '../BmwHubPage';
@@ -42,7 +42,7 @@ const is = (id: string, ek: Record<string, unknown> = {}) => ({
   guncelleme: gunOnce(1),
   guncelleyenAd: '',
   kapanis: '',
-  ...ek,
+  ...ek
 });
 const ISLER = [
   // Tarihsiz ama YUKSEK oncelikli: yine tarihlilerden sonra gelir (tarih onceligi oncelikten once).
@@ -56,7 +56,7 @@ const ISLER = [
     beklenen: 'DBA onayi',
     kategori: 'JBoss',
     baslik: 'Geciken benim',
-    guncelleyenAd: 'Ayse',
+    guncelleyenAd: 'Ayse'
   }),
   is('i6', { sahip: 'Ali', sonTarih: '2026-11-11', baslik: 'Bugun bitecek' }),
   is('i4', { durum: 'tamam', sahip: 'Ayse', kapanis: gunOnce(2), baslik: 'Yeni biten' }),
@@ -65,19 +65,19 @@ const ISLER = [
     durum: 'iptal',
     kapanis: gunOnce(40),
     guncelleme: gunOnce(0.5),
-    baslik: 'Eski iptal',
+    baslik: 'Eski iptal'
   }),
   // 14 gunden eski biten: pano "acik" gorunumunde gorunmez. Son tarihi gecikenden ERKEN ama kapali oldugu icin
   // geciken sayilmaz: "Tumu"de geciken yine en ustte.
   is('i7', { durum: 'tamam', kapanis: gunOnce(50), sonTarih: '2026-11-01', baslik: 'Eski biten' }),
   // Tarihsiz, dusuk oncelikli ama EN YENI guncellenmis: oncelik guncellemeden once gelir.
-  is('i8', { oncelik: 'dusuk', guncelleme: gunOnce(0.1), baslik: 'Dusuk tarihsiz' }),
+  is('i8', { oncelik: 'dusuk', guncelleme: gunOnce(0.1), baslik: 'Dusuk tarihsiz' })
 ];
 const LISTE = {
   isler: ISLER,
   ozet: { acik: 4, gecikmis: 1, buHafta: 2, sahipsiz: 1, tamamlanan30: 1 },
   bugun: '2026-11-11',
-  tavan: null,
+  tavan: null
 };
 
 function Konum() {
@@ -98,7 +98,7 @@ const ciz = (adres = '/bmw-hub') =>
           }
         />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 const satirBasliklari = () =>
   screen
@@ -124,21 +124,21 @@ describe('BMW Hub Açık İşler: liste', () => {
       'Bugun bitecek',
       'Ayse devam',
       'Sahipsiz bekleyen',
-      'Dusuk tarihsiz',
+      'Dusuk tarihsiz'
     ]);
     const geciken = screen.getByText('Geciken benim').closest('tr') as HTMLElement;
     expect(within(geciken).getByText('6 gün gecikti')).toBeTruthy();
     expect(within(geciken).getByText('Ayse')).toBeTruthy();
     expect(
-      within(screen.getByText('Bugun bitecek').closest('tr') as HTMLElement).getByText('bugün'),
+      within(screen.getByText('Bugun bitecek').closest('tr') as HTMLElement).getByText('bugün')
     ).toBeTruthy();
     expect(
-      within(screen.getByText('Ayse devam').closest('tr') as HTMLElement).getByText('9 gün kaldı'),
+      within(screen.getByText('Ayse devam').closest('tr') as HTMLElement).getByText('9 gün kaldı')
     ).toBeTruthy();
     expect(
       within(screen.getByText('Sahipsiz bekleyen').closest('tr') as HTMLElement).getByText(
-        'sahipsiz',
-      ),
+        'sahipsiz'
+      )
     ).toBeTruthy();
 
     sekme('Benim işlerim');
@@ -182,10 +182,10 @@ describe('BMW Hub Açık İşler: liste', () => {
     fireEvent.click(screen.getByRole('button', { name: /Benim işlerim/, pressed: false }));
     expect(screen.getByTestId('konum').textContent).toContain('gorunum=benim');
     expect(
-      within(screen.getByRole('region', { name: 'Açık' })).getByText('Geciken benim'),
+      within(screen.getByRole('region', { name: 'Açık' })).getByText('Geciken benim')
     ).toBeTruthy();
     expect(
-      within(screen.getByRole('region', { name: 'Devam ediyor' })).getByText('Bu sütunda iş yok.'),
+      within(screen.getByRole('region', { name: 'Devam ediyor' })).getByText('Bu sütunda iş yok.')
     ).toBeTruthy();
     // Karta tiklamak detayi acar.
     api.detay.mockResolvedValue({ is: ISLER[2], notlar: [] });
@@ -239,17 +239,17 @@ describe('BMW Hub Açık İşler: ekleme', () => {
     fireEvent.click(within(pencere).getByRole('button', { name: /İşi ekle/ }));
     expect(toast.warning).toHaveBeenCalledWith('Başlık gerekli.');
     fireEvent.change(within(pencere).getByLabelText('Başlık'), {
-      target: { value: 'Yeni otomasyon' },
+      target: { value: 'Yeni otomasyon' }
     });
     fireEvent.click(within(pencere).getByRole('button', { name: 'Ben üstleneyim' }));
     expect((within(pencere).getByLabelText('Sahip') as HTMLInputElement).value).toBe('Admin');
     expect(within(pencere).queryByRole('button', { name: 'Ben üstleneyim' })).toBeNull();
     fireEvent.change(within(pencere).getByLabelText('Öncelik'), { target: { value: 'yuksek' } });
     fireEvent.change(within(pencere).getByLabelText('Son tarih'), {
-      target: { value: '2026-12-01' },
+      target: { value: '2026-12-01' }
     });
     fireEvent.change(within(pencere).getByLabelText('Ne bekleniyor'), {
-      target: { value: 'onay' },
+      target: { value: 'onay' }
     });
     api.ekle.mockRejectedValueOnce(new Error('yetki yok'));
     fireEvent.click(within(pencere).getByRole('button', { name: /İşi ekle/ }));
@@ -262,7 +262,7 @@ describe('BMW Hub Açık İşler: ekleme', () => {
       sahip: 'Admin',
       oncelik: 'yuksek',
       sonTarih: '2026-12-01',
-      beklenen: 'onay',
+      beklenen: 'onay'
     });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Yeni iş/ })).toBeNull());
     expect(api.liste).toHaveBeenCalledTimes(2);
@@ -278,7 +278,7 @@ describe('BMW Hub Açık İşler: ekleme', () => {
     fireEvent.change(metin, { target: { value: 'Tarihi bozuk | | 99.99.2026' } });
     expect(within(pencere).getByText('1 satırda hata var.')).toBeTruthy();
     expect(
-      (within(pencere).getByRole('button', { name: '1 işi ekle' }) as HTMLButtonElement).disabled,
+      (within(pencere).getByRole('button', { name: '1 işi ekle' }) as HTMLButtonElement).disabled
     ).toBe(true);
     fireEvent.click(within(pencere).getByRole('button', { name: 'Örneği doldur' }));
     expect(within(pencere).queryByText(/satırda hata var/)).toBeNull();
@@ -295,11 +295,11 @@ describe('BMW Hub Açık İşler: ekleme', () => {
     fireEvent.click(screen.getByRole('button', { name: /Toplu ekle/ }));
     const ikinci = await screen.findByRole('dialog', { name: /Toplu iş ekle/ });
     fireEvent.change(within(ikinci).getByLabelText('Toplu iş metni'), {
-      target: { value: Array.from({ length: 201 }, (_, i) => `Is ${i}`).join('\n') },
+      target: { value: Array.from({ length: 201 }, (_, i) => `Is ${i}`).join('\n') }
     });
     expect(within(ikinci).getByText('Bir seferde en çok 200 iş eklenebilir.')).toBeTruthy();
     expect(
-      (within(ikinci).getByRole('button', { name: '201 işi ekle' }) as HTMLButtonElement).disabled,
+      (within(ikinci).getByRole('button', { name: '201 işi ekle' }) as HTMLButtonElement).disabled
     ).toBe(true);
   });
 });
@@ -310,8 +310,8 @@ describe('BMW Hub Açık İşler: iş detayı', () => {
     notlar: [
       { id: 'n1', tur: 'olusturma', yazanAd: 'Veli', metin: 'İş açıldı', olusturma: gunOnce(20) },
       { id: 'n2', tur: 'not', yazanAd: 'Ayse', metin: 'DBA ile konusuldu', olusturma: gunOnce(1) },
-      { id: 'n3', tur: 'bilinmeyen', yazanAd: 'Ali', metin: 'tuhaf kayit', olusturma: gunOnce(1) },
-    ],
+      { id: 'n3', tur: 'bilinmeyen', yazanAd: 'Ali', metin: 'tuhaf kayit', olusturma: gunOnce(1) }
+    ]
   };
 
   it('değişiklik kaydı, çakışma, not ve silme', async () => {
@@ -329,7 +329,7 @@ describe('BMW Hub Açık İşler: iş detayı', () => {
     // Degisiklik yokken alt dugme "Kapat" (ust kosedeki X de Kapat).
     expect(within(pencere).getAllByRole('button', { name: 'Kapat' })).toHaveLength(2);
     fireEvent.change(within(pencere).getByLabelText('Başlık'), {
-      target: { value: 'Geciken benim (guncel)' },
+      target: { value: 'Geciken benim (guncel)' }
     });
     expect(kaydet().disabled).toBe(false);
     expect(within(pencere).getAllByRole('button', { name: 'İptal' }).length).toBeGreaterThan(0);
@@ -341,7 +341,7 @@ describe('BMW Hub Açık İşler: iş detayı', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Başkası değiştirdi', 9000));
     await waitFor(() => expect(api.detay).toHaveBeenCalledTimes(2));
     fireEvent.change(within(pencere).getByLabelText('Başlık'), {
-      target: { value: 'Yeni baslik' },
+      target: { value: 'Yeni baslik' }
     });
     api.guncelle.mockRejectedValueOnce(new Error('ag'));
     fireEvent.click(kaydet());
@@ -353,14 +353,14 @@ describe('BMW Hub Açık İşler: iş detayı', () => {
     expect(api.guncelle).toHaveBeenLastCalledWith(
       'i1',
       { baslik: 'Yeni baslik' },
-      ISLER[2].guncelleme,
+      ISLER[2].guncelleme
     );
 
     // Not
     const not = within(pencere).getByLabelText('Not');
     fireEvent.change(not, { target: { value: '  ' } });
     expect(
-      (within(pencere).getByRole('button', { name: /Not ekle/ }) as HTMLButtonElement).disabled,
+      (within(pencere).getByRole('button', { name: /Not ekle/ }) as HTMLButtonElement).disabled
     ).toBe(true);
     fireEvent.change(not, { target: { value: ' log yedegi geldi ' } });
     api.notEkle.mockRejectedValueOnce(new Error('not yazilamadi'));
@@ -370,7 +370,7 @@ describe('BMW Hub Açık İşler: iş detayı', () => {
     fireEvent.click(within(pencere).getByRole('button', { name: /Not ekle/ }));
     await waitFor(() => expect(api.notEkle).toHaveBeenLastCalledWith('i1', 'log yedegi geldi'));
     await waitFor(() =>
-      expect((within(pencere).getByLabelText('Not') as HTMLTextAreaElement).value).toBe(''),
+      expect((within(pencere).getByLabelText('Not') as HTMLTextAreaElement).value).toBe('')
     );
 
     // Silme: onay iptal, sonra hata, sonra başarı.
@@ -378,8 +378,8 @@ describe('BMW Hub Açık İşler: iş detayı', () => {
     expect(within(pencere).getByText(/kalıcı olarak silinsin mi/)).toBeTruthy();
     fireEvent.click(
       within(within(pencere).getByText(/kalıcı olarak silinsin mi/)).getByRole('button', {
-        name: 'İptal',
-      }),
+        name: 'İptal'
+      })
     );
     expect(within(pencere).queryByText(/kalıcı olarak silinsin mi/)).toBeNull();
     fireEvent.click(within(pencere).getByRole('button', { name: /^Sil$/ }));

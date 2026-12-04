@@ -44,7 +44,7 @@ const bosSonuc = (o) => ({
   kesildi: false,
   maxTarih: null,
   satirlar: [],
-  ...o,
+  ...o
 });
 
 const bit = (v) => v === true || v === 1 || v === '1';
@@ -64,18 +64,23 @@ async function oku(g) {
         .map((h) =>
           String(h || '')
             .trim()
-            .toUpperCase(),
+            .toUpperCase()
         )
-        .filter(Boolean),
-    ),
+        .filter(Boolean)
+    )
   ];
-  if (!hosts.length) return bosSonuc({});
-  if (hosts.length > HOST_TAVANI)
+  if (!hosts.length) {
+    return bosSonuc({});
+  }
+  if (hosts.length > HOST_TAVANI) {
     return bosSonuc({ okunamadi: `non-PROD sunucu listesi ${HOST_TAVANI} sınırını aşıyor` });
+  }
   const { query, sql } = g;
   try {
     const yok = (await query(yoklamaSql())).recordset?.[0] || {};
-    if (yok.oid == null) return bosSonuc({ tabloYok: true });
+    if (yok.oid == null) {
+      return bosSonuc({ tabloYok: true });
+    }
     const yer = hosts.map((_, i) => `@h${i}`).join(', ');
     const hp = hosts.map((h, i) => ({ name: `h${i}`, type: sql.NVarChar(64), value: h }));
     const [satirR, maxR] = await Promise.all([query(satirSql(yer), hp), query(maxSql())]);
@@ -91,7 +96,7 @@ async function oku(g) {
       app: bit(r.app_deployed),
       conf: bit(r.conf_exists),
       status: String(r.status || '').trim(),
-      scanDate: r.scan_date || null,
+      scanDate: r.scan_date || null
     }));
     return bosSonuc({ kesildi, maxTarih: maxR.recordset?.[0]?.d || null, satirlar });
   } catch (e) {
@@ -102,5 +107,5 @@ async function oku(g) {
 module.exports = {
   oku,
   NP_DIZIN_TAVAN,
-  _ic: { yoklamaSql, satirSql, maxSql, HOST_TAVANI },
+  _ic: { yoklamaSql, satirSql, maxSql, HOST_TAVANI }
 };

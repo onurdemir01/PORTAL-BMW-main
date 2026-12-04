@@ -17,7 +17,7 @@ import {
   ArrowPathIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
-  PencilSquareIcon,
+  PencilSquareIcon
 } from '@heroicons/react/24/outline';
 import {
   cryptoNodeApi,
@@ -25,7 +25,7 @@ import {
   type NodeChangeResult,
   type NodeEsTalepOnerisi,
   type NodeGrup,
-  type NodeSmartOnizleme,
+  type NodeSmartOnizleme
 } from '@/api/cryptoHubApi';
 import { Modal } from '@/components/common/Modal';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -44,7 +44,7 @@ import {
   mevcutNodeMetni,
   smartNo,
   talepGrupBasligi,
-  uisOzetMetni,
+  uisOzetMetni
 } from './nodeOrtak';
 import { NodeDegisiklikModal } from './NodeDegisiklikModal';
 import { NodeRozet, NodeTakip, NODE_BTN, nodeBtnStil } from './NodeTakip';
@@ -52,7 +52,7 @@ import { NodeRozet, NodeTakip, NODE_BTN, nodeBtnStil } from './NodeTakip';
 const DEP_DURUM: Record<string, { metin: string; renk: string }> = {
   running: { metin: 'çalışıyor', renk: 'var(--status-success)' },
   degraded: { metin: 'eksik replika', renk: 'var(--status-warning)' },
-  stopped: { metin: 'kapalı', renk: 'var(--text-muted)' },
+  stopped: { metin: 'kapalı', renk: 'var(--text-muted)' }
 };
 
 function Bant({ ton, children }: { ton: 'info' | 'warn' | 'danger'; children: React.ReactNode }) {
@@ -94,7 +94,7 @@ function GrupKarti({
   onDegistir,
   onBekleyen,
   admin,
-  onOnizle,
+  onOnizle
 }: {
   g: NodeGrup;
   degistir: { acik: boolean; neden: string | null };
@@ -153,7 +153,7 @@ function GrupKarti({
           style={{
             color: 'var(--accent)',
             background: 'var(--accent-bg)',
-            borderColor: 'var(--accent)',
+            borderColor: 'var(--accent)'
           }}
           onClick={() => g.bekleyen && onBekleyen(g.bekleyen.talepId)}
         >
@@ -333,7 +333,7 @@ function SmartOnizlemeModal({
   tenantKey,
   g,
   kaynak,
-  onKapat,
+  onKapat
 }: {
   tenantKey: string;
   g: NodeGrup;
@@ -441,7 +441,7 @@ export function NodePanel({
   onAnkara,
   okumaAralikMs = 4000,
   takipAralikMs,
-  smartSurum = 0,
+  smartSurum = 0
 }: {
   tenantKey: string;
   /** /tenants `nodeOpen`: false ise istek atılmaz (sunucu da 403 döner) */
@@ -462,7 +462,7 @@ export function NodePanel({
   const [okumaHata, setOkumaHata] = useState('');
   const [sihirbaz, setSihirbaz] = useState<Sihirbaz | null>(null);
   const [takip, setTakip] = useState<{ talepId: number; yeni: NodeChangeResult | null } | null>(
-    null,
+    null
   );
   const [onizle, setOnizle] = useState<NodeGrup | null>(null);
   // PS6: Ankara önerisinden gelen İstanbul bağı, sihirbaz kapanıp yeniden açılsa da talep
@@ -485,7 +485,9 @@ export function NodePanel({
   }, [onBaslangicTuketildi]);
 
   const okumaBaslat = useCallback(async () => {
-    if (okumaIsRef.current) return;
+    if (okumaIsRef.current) {
+      return;
+    }
     setOkumaHata('');
     try {
       const r = await cryptoNodeApi.read(tenantKey);
@@ -526,10 +528,14 @@ export function NodePanel({
         if (b && b.grup) {
           baslangicRef.current = null;
           const es = b.esTalepId;
-          if (es != null) setEsBag((x) => ({ ...x, [b.grup]: es }));
+          if (es != null) {
+            setEsBag((x) => ({ ...x, [b.grup]: es }));
+          }
           setSihirbaz({ grupId: b.grup, esTalepId: b.esTalepId });
           onBaslangicTuketildiRef.current?.();
-          if (ok?.durum !== 'taze') void okumaBaslat();
+          if (ok?.durum !== 'taze') {
+            void okumaBaslat();
+          }
         }
         // Okuma bitti: sihirbazdaki grup artık değiştirilemiyorsa engel metniyle kapanır.
         const s = sihirbazRef.current;
@@ -547,27 +553,35 @@ export function NodePanel({
         setHata(e instanceof Error ? e.message : String(e));
       }
     },
-    [tenantKey, okumaBaslat],
+    [tenantKey, okumaBaslat]
   );
 
   useAsyncEffect(
     async (alive) => {
-      if (!nodeAcik || !alive()) return;
+      if (!nodeAcik || !alive()) {
+        return;
+      }
       await yukle();
     },
-    [tenantKey, nodeAcik, smartSurum],
+    [tenantKey, nodeAcik, smartSurum]
   );
 
   // Okuma işi: bitene dek aralıkla sorulur.
   useEffect(() => {
-    if (!okumaIs) return;
+    if (!okumaIs) {
+      return;
+    }
     let iptal = false;
     let t: number | undefined;
     async function tur() {
-      if (!okumaIs) return;
+      if (!okumaIs) {
+        return;
+      }
       try {
         const r = await cryptoNodeApi.readStatus(okumaIs.serverId, okumaIs.jobId);
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         if (!r.ok) {
           setOkumaHata(r.message || 'Okuma durumu alınamadı.');
           okumaIsRef.current = null;
@@ -584,24 +598,36 @@ export function NodePanel({
           return;
         }
       } catch (e: unknown) {
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         setOkumaHata(e instanceof Error ? e.message : String(e));
         okumaIsRef.current = null;
         setOkumaIs(null);
         return;
       }
-      if (!iptal) t = window.setTimeout(tur, okumaAralikMs);
+      if (!iptal) {
+        t = window.setTimeout(tur, okumaAralikMs);
+      }
     }
     t = window.setTimeout(tur, okumaAralikMs);
     return () => {
       iptal = true;
-      if (t) window.clearTimeout(t);
+      if (t) {
+        window.clearTimeout(t);
+      }
     };
   }, [okumaIs, okumaAralikMs, yukle]);
 
-  if (!nodeAcik) return <Bant ton="warn">{METIN.prodKapali}</Bant>;
-  if (hata && !data) return <Bant ton="danger">{hata}</Bant>;
-  if (!data) return <LoadingLogo compact />;
+  if (!nodeAcik) {
+    return <Bant ton="warn">{METIN.prodKapali}</Bant>;
+  }
+  if (hata && !data) {
+    return <Bant ton="danger">{hata}</Bant>;
+  }
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   const t = data.tenant;
   const yetki = data.yetki || { okuma: true, talep: false, admin: false };
@@ -618,7 +644,9 @@ export function NodePanel({
   const degistirAc = (g: NodeGrup) => {
     setUyari('');
     setSihirbaz({ grupId: g.id, esTalepId: esBag[g.id] ?? null });
-    if (!okumaTaze) void okumaBaslat();
+    if (!okumaTaze) {
+      void okumaBaslat();
+    }
   };
 
   const kartlar = (liste: NodeGrup[]) => (
@@ -630,7 +658,7 @@ export function NodePanel({
           degistir={degistirDurumu(g, {
             talep: yetki.talep,
             nodeAcik: t?.nodeAcik !== false,
-            okumaTaze,
+            okumaTaze
           })}
           onDegistir={() => degistirAc(g)}
           onBekleyen={(id) => setTakip({ talepId: id, yeni: null })}
@@ -810,7 +838,7 @@ export function NodePanel({
                         {METIN.oco.takip(
                           h.ocoNo,
                           fmtDateTime(h.ocoPencereBas),
-                          fmtDateTime(h.ocoPencereSon),
+                          fmtDateTime(h.ocoPencereSon)
                         )}
                       </div>
                     )}
@@ -843,7 +871,9 @@ export function NodePanel({
               return y;
             });
             setSihirbaz(null);
-            if (r.talepId != null) setTakip({ talepId: r.talepId, yeni: r });
+            if (r.talepId != null) {
+              setTakip({ talepId: r.talepId, yeni: r });
+            }
             void yukle();
           }}
         />

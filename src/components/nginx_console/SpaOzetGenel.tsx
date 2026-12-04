@@ -27,7 +27,7 @@ import {
   type SpaOzetDagilim,
   type SpaOzetDagilimOrtam,
   type SpaOzetDagilimSayac,
-  type SpaOzetYanit,
+  type SpaOzetYanit
 } from '@/api/nginxConsoleApi';
 import * as G from './spaOzetGenelSaf';
 
@@ -42,7 +42,9 @@ export default function SpaOzetGenel() {
       if (r.ok) {
         setData(r);
         setHata(null);
-      } else setHata(r.message || 'SPA özeti alınamadı.');
+      } else {
+        setHata(r.message || 'SPA özeti alınamadı.');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -53,7 +55,7 @@ export default function SpaOzetGenel() {
     await load();
   }, [load]);
 
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         compact
@@ -64,7 +66,10 @@ export default function SpaOzetGenel() {
         testId="genel-hata"
       />
     );
-  if (!data) return <LoadingLogo compact />;
+  }
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-4 min-w-0" data-testid="spa-genel">
@@ -100,7 +105,7 @@ function Kart({
   etiket,
   deger,
   alt,
-  testId,
+  testId
 }: {
   etiket: string;
   deger: number;
@@ -174,14 +179,14 @@ const soluk = { color: 'var(--text-muted)' } as const;
 /** I21: sınıf rengi (tema token'ı; iki temada kontrast tema-kontrast.test.js). */
 const SINIF_RENGI = {
   internet: { color: 'var(--accent)', fontWeight: 700 },
-  intranet: { color: 'var(--status-success)', fontWeight: 700 },
+  intranet: { color: 'var(--status-success)', fontWeight: 700 }
 } as const;
 type Sinif = keyof typeof SINIF_RENGI;
 
 function SayiHucresi({
   c,
   sinif,
-  testId,
+  testId
 }: {
   c: SpaOzetDagilimSayac;
   sinif: Sinif;
@@ -199,7 +204,7 @@ function SayiHucresi({
 function NginxHucresi({
   c,
   sinif,
-  testId,
+  testId
 }: {
   c: SpaOzetDagilimSayac;
   sinif: Sinif;

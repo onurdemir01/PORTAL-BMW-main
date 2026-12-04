@@ -51,17 +51,23 @@ interface Props {
 function AyarDegeri({
   meta,
   cv,
-  durum,
+  durum
 }: {
   meta: EnvVarMeta;
   cv?: ConfigValue;
   durum: YuklemeDurumu;
 }) {
   const soluk = 'text-xs text-[var(--text-muted)]';
-  if (meta.saltOkunur === 'ortam') return <span className={soluk}>Bu ekranda gösterilmez</span>;
+  if (meta.saltOkunur === 'ortam') {
+    return <span className={soluk}>Bu ekranda gösterilmez</span>;
+  }
   if (!cv) {
-    if (durum === 'yukleniyor') return <SkeletonBar className="h-4 w-32" />;
-    if (durum === 'hata') return <span className={soluk}>okunamadı</span>;
+    if (durum === 'yukleniyor') {
+      return <SkeletonBar className="h-4 w-32" />;
+    }
+    if (durum === 'hata') {
+      return <span className={soluk}>okunamadı</span>;
+    }
     return <span className={soluk}>sunucu bu anahtarı bildirmedi</span>;
   }
   if (!cv.defined) {
@@ -84,7 +90,7 @@ function Ayrintilar({
   meta,
   grup,
   cv,
-  durum,
+  durum
 }: {
   meta: EnvVarMeta;
   grup: Grup;
@@ -199,7 +205,7 @@ export default function AyarSatiri({
   onTaslak,
   onIptal,
   onGonder,
-  onSil,
+  onSil
 }: Props) {
   const duzenleyiciId = useId();
   const duzenleniyor = taslak !== undefined && !!cv;

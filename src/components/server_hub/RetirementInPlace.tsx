@@ -67,7 +67,7 @@ export function inPlaceOzeti(secili: InPlaceHedef[], havuz?: InPlaceHedef[]): In
     .map((t) => {
       const diger = [...(t.digerSurumler || [])];
       const kardes = h.filter(
-        (x) => x !== t && ayniUygulama(x, t) && (x.gen ?? 0) !== (t.gen ?? 0),
+        (x) => x !== t && ayniUygulama(x, t) && (x.gen ?? 0) !== (t.gen ?? 0)
       );
       return {
         anahtar: `${t.host}|${t.appName}|${t.gen ?? ''}`,
@@ -76,7 +76,7 @@ export function inPlaceOzeti(secili: InPlaceHedef[], havuz?: InPlaceHedef[]): In
         gen: t.gen,
         diger,
         digerSecili: diger.filter((g) => kardes.some((x) => (x.gen ?? 0) === g)),
-        elle: (t.web || []).filter((w) => !!w.elle).length,
+        elle: (t.web || []).filter((w) => !!w.elle).length
       };
     });
 }
@@ -86,18 +86,20 @@ export function inPlaceOzeti(secili: InPlaceHedef[], havuz?: InPlaceHedef[]): In
 export function InPlaceUyari({
   hedefler,
   baglam = 'kayit',
-  kayittakiler,
+  kayittakiler
 }: {
   hedefler: InPlaceHedef[];
   baglam?: 'kayit' | 'stop';
   kayittakiler?: InPlaceHedef[];
 }) {
   const l = inPlaceOzeti(hedefler, kayittakiler);
-  if (!l.length) return null;
+  if (!l.length) {
+    return null;
+  }
   const birlikte = l.some((x) => x.digerSecili.length > 0);
   // Her in-place hedefin diger kurulum(lar)i da hedef: hicbiri calismaya devam etmeyecek.
   const hepsiBirlikte = l.every(
-    (x) => x.diger.length > 0 && x.diger.every((g) => x.digerSecili.includes(g)),
+    (x) => x.diger.length > 0 && x.diger.every((g) => x.digerSecili.includes(g))
   );
   const secimAdi = baglam === 'stop' ? 'bu kayıtta hedef' : 'seçili';
   const kontrol = baglam === 'stop' ? 'STOP bittikten sonra' : 'İşi başlattıktan sonra';
@@ -167,17 +169,20 @@ const hedefAnahtari = (t: { host: string; appName: string; gen: number | null })
 export type InPlaceHarita = Map<string, { inPlace: boolean; digerSurumler: number[] }>;
 /** Bugunku kesiften (host|uygulama|surum) -> in-place. Kesif yoksa / basarisizsa null (bilinmiyor). */
 export function inPlaceHaritasi(
-  d: { ok?: boolean; targets?: InPlaceHedef[] } | null | undefined,
+  d: { ok?: boolean; targets?: InPlaceHedef[] } | null | undefined
 ): InPlaceHarita | null {
-  if (!d || d.ok !== true || !Array.isArray(d.targets)) return null;
+  if (!d || d.ok !== true || !Array.isArray(d.targets)) {
+    return null;
+  }
   const m: InPlaceHarita = new Map();
-  for (const t of d.targets)
+  for (const t of d.targets) {
     m.set(
       hedefAnahtari(t),
       t.inPlace === true
         ? { inPlace: true, digerSurumler: [...(t.digerSurumler || [])] }
-        : { inPlace: false, digerSurumler: [] },
+        : { inPlace: false, digerSurumler: [] }
     );
+  }
   return m;
 }
 /** kayitta: diger kurulum(lar)dan bu kayitta (atlanmamis) hedef olanlar - onlar da durdurulacak. */
@@ -191,7 +196,7 @@ export interface InPlaceBilgi {
 export function kayittakiDigerleri(
   t: InPlaceHedef,
   hedefler: InPlaceHedef[] | null | undefined,
-  diger: number[] | null | undefined,
+  diger: number[] | null | undefined
 ): number[] {
   return (diger || []).filter((g) =>
     (hedefler || []).some(
@@ -200,27 +205,29 @@ export function kayittakiDigerleri(
         (t.id == null || x.id !== t.id) &&
         x.status !== 'skipped' &&
         ayniUygulama(x, t) &&
-        (x.gen ?? 0) === g,
-    ),
+        (x.gen ?? 0) === g
+    )
   );
 }
 /** Kayittaki isaret (boolean) ONCELIKLI; eski kayitta (null / alan yok) bugunku kesif; o da yoksa bilinmiyor. */
 export function inPlaceBilgisi(
   t: InPlaceHedef,
   harita?: InPlaceHarita | null,
-  kayittakiler?: InPlaceHedef[] | null,
+  kayittakiler?: InPlaceHedef[] | null
 ): InPlaceBilgi {
   const ile = (
     inPlace: boolean | null,
     digerSurumler: number[] | null,
-    kaynak: InPlaceBilgi['kaynak'],
+    kaynak: InPlaceBilgi['kaynak']
   ): InPlaceBilgi => ({
     inPlace,
     digerSurumler,
     kaynak,
-    kayitta: inPlace ? kayittakiDigerleri(t, kayittakiler, digerSurumler) : [],
+    kayitta: inPlace ? kayittakiDigerleri(t, kayittakiler, digerSurumler) : []
   });
-  if (typeof t.inPlace === 'boolean') return ile(t.inPlace, [...(t.digerSurumler || [])], 'kayit');
+  if (typeof t.inPlace === 'boolean') {
+    return ile(t.inPlace, [...(t.digerSurumler || [])], 'kayit');
+  }
   const k = harita?.get(hedefAnahtari(t));
   return k ? ile(k.inPlace, k.digerSurumler, 'kesif') : ile(null, null, null);
 }
@@ -239,20 +246,31 @@ export interface AsamaHedefi {
 }
 export function inPlaceAsamasi(t: AsamaHedefi): InPlaceAsama | null {
   const s = t.status;
-  if (s === 'stopping' || s === 'rolling_back' || s === 'deleting') return 'suruyor';
-  if (s === 'deleted' || (s === 'stopped' && t.deletedAt)) return 'silindi';
-  if (s === 'stopped') return 'durdu';
-  if (s === 'active') return 'geriAlindi';
-  if (s === 'rollback_failed') return 'hata';
+  if (s === 'stopping' || s === 'rolling_back' || s === 'deleting') {
+    return 'suruyor';
+  }
+  if (s === 'deleted' || (s === 'stopped' && t.deletedAt)) {
+    return 'silindi';
+  }
+  if (s === 'stopped') {
+    return 'durdu';
+  }
+  if (s === 'active') {
+    return 'geriAlindi';
+  }
+  if (s === 'rollback_failed') {
+    return 'hata';
+  }
   // failed: yalniz sunucuda bir sey yapildiysa (onayli STOP / silme / geri alma kostu); basarisiz ON KONTROL bir sey degistirmez.
   if (
     s === 'failed' &&
     ((t.webSonuc || []).length > 0 ||
       (t.awxIsleri || []).some(
-        (x) => x.adim === 'stop' || x.adim === 'delete' || x.adim === 'rollback',
+        (x) => x.adim === 'stop' || x.adim === 'delete' || x.adim === 'rollback'
       ))
-  )
+  ) {
     return 'hata';
+  }
   return null;
 }
 const digerAdi = (d?: number[] | null) =>
@@ -263,7 +281,7 @@ const ayir = (diger?: number[] | null, kayitta: number[] = []) => {
   return {
     kalan,
     birlikte: d.length > 0 && kalan.length === 0,
-    ad: digerAdi(kalan.length ? kalan : d),
+    ad: digerAdi(kalan.length ? kalan : d)
   };
 };
 
@@ -271,16 +289,24 @@ const ayir = (diger?: number[] | null, kayitta: number[] = []) => {
 export function inPlaceSatirNotu(
   asama: InPlaceAsama,
   diger?: number[] | null,
-  kayitta: number[] = [],
+  kayitta: number[] = []
 ): string {
   const { birlikte, ad } = ayir(diger, kayitta);
-  if (birlikte)
+  if (birlikte) {
     return `in-place: diğer kurulum (${ad}) da bu kayıtta hedef — ${asama === 'geriAlindi' ? 'bu kurulumu kontrol edin' : 'onun satırını izleyin'}`;
-  if (asama === 'suruyor') return `in-place: iş bitince diğer kurulumu (${ad}) kontrol edin`;
-  if (asama === 'geriAlindi')
+  }
+  if (asama === 'suruyor') {
+    return `in-place: iş bitince diğer kurulumu (${ad}) kontrol edin`;
+  }
+  if (asama === 'geriAlindi') {
     return `in-place: geri alındı — bu kurulumu ve diğer kurulumu (${ad}) kontrol edin`;
-  if (asama === 'silindi') return `in-place: silindi — diğer kurulumu (${ad}) kontrol edin`;
-  if (asama === 'hata') return `in-place: iş başarısız — diğer kurulumu (${ad}) kontrol edin`;
+  }
+  if (asama === 'silindi') {
+    return `in-place: silindi — diğer kurulumu (${ad}) kontrol edin`;
+  }
+  if (asama === 'hata') {
+    return `in-place: iş başarısız — diğer kurulumu (${ad}) kontrol edin`;
+  }
   return `in-place: diğer kurulumu (${ad}) kontrol edin`;
 }
 
@@ -288,7 +314,7 @@ export function inPlaceSatirNotu(
 export function inPlaceKontrolMaddeleri(
   asama: InPlaceAsama,
   diger?: number[] | null,
-  kayitta: number[] = [],
+  kayitta: number[] = []
 ): string[] {
   const { kalan, birlikte, ad } = ayir(diger, kayitta);
   const bas =
@@ -297,16 +323,17 @@ export function inPlaceKontrolMaddeleri(
       : asama === 'hata'
         ? ['Bu kurulumda hangi adımın yapıldığını İş çıktısında inceleyin']
         : [];
-  if (birlikte)
+  if (birlikte) {
     return [
       ...bas,
       `Diğer kurulum (${ad}) da bu kayıtta hedef: o da durdurulacak — çalışmaya devam etmesi beklenmez; onun satırını izleyin`,
-      'Adı ya da sertifikasıyla eşleşen ‘elle’ vhost’lar otomatik kapatılmaz: kurulumlar durunca elle kapatın',
+      'Adı ya da sertifikasıyla eşleşen ‘elle’ vhost’lar otomatik kapatılmaz: kurulumlar durunca elle kapatın'
     ];
+  }
   const koklar = [
     ...new Set(
-      (kalan.length ? kalan : diger || []).map(kurulumKoku).filter((x): x is string => !!x),
-    ),
+      (kalan.length ? kalan : diger || []).map(kurulumKoku).filter((x): x is string => !!x)
+    )
   ];
   const kok = koklar.length ? `${koklar.join(', ')} altında` : 'kendi kökünde';
   const ek = kayitta.length
@@ -318,7 +345,7 @@ export function inPlaceKontrolMaddeleri(
     `Diğer kurulumun paketi (${kok}) yerinde mi — ${asama === 'silindi' ? 'silinmemiş' : 'yeniden adlandırılmamış'} olmalı`,
     'Diğer kurulumun vhost’u trafik almaya devam ediyor mu (Server Hub trafik / access log)',
     'Uygulamanın adresi açılıyor mu',
-    ...ek,
+    ...ek
   ];
 }
 
@@ -327,7 +354,7 @@ export function InPlaceKontrol({
   asama,
   diger,
   kayitta = [],
-  kaynak,
+  kaynak
 }: {
   asama: InPlaceAsama;
   diger?: number[] | null;

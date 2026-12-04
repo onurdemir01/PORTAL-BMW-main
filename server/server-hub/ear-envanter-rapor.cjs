@@ -14,19 +14,31 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 const BOM = '\uFEFF';
 
 function csvHucre(v) {
-  if (v == null) return '';
-  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
-  if (typeof v === 'boolean') return v ? '1' : '0';
-  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.toISOString() : '';
+  if (v == null) {
+    return '';
+  }
+  if (typeof v === 'number') {
+    return Number.isFinite(v) ? String(v) : '';
+  }
+  if (typeof v === 'boolean') {
+    return v ? '1' : '0';
+  }
+  if (v instanceof Date) {
+    return Number.isFinite(v.getTime()) ? v.toISOString() : '';
+  }
   let s = String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 /** kolonlar: [[baslik, (satir) => deger], ...] */
 function csv(kolonlar, satirlar) {
   const out = [kolonlar.map(([b]) => csvHucre(b)).join(';')];
-  for (const r of satirlar || []) out.push(kolonlar.map(([, f]) => csvHucre(f(r))).join(';'));
+  for (const r of satirlar || []) {
+    out.push(kolonlar.map(([, f]) => csvHucre(f(r))).join(';'));
+  }
   return `${BOM}${out.join('\r\n')}\r\n`;
 }
 
@@ -44,25 +56,34 @@ async function csvAkisi(yaz, kolonlar, parcaGetir, { parca = 5000 } = {}) {
   let beklenen = null;
   for (;;) {
     const { satirlar, toplam } = await parcaGetir(offset, parca);
-    if (beklenen == null) beklenen = toplam;
-    else if (satirlar.length && toplam !== beklenen)
+    if (beklenen == null) {
+      beklenen = toplam;
+    } else if (satirlar.length && toplam !== beklenen) {
       throw Object.assign(new Error('Veri dışa aktarım sırasında değişti; yeniden indirin.'), {
-        code: 'veri_degisti',
+        code: 'veri_degisti'
       });
-    if (satirlar.length) await yaz(satirlar.map((r) => csvSatiri(kolonlar, r)).join(''));
+    }
+    if (satirlar.length) {
+      await yaz(satirlar.map((r) => csvSatiri(kolonlar, r)).join(''));
+    }
     offset += satirlar.length;
-    if (satirlar.length < parca) break;
+    if (satirlar.length < parca) {
+      break;
+    }
   }
-  if (offset !== (beklenen || 0))
+  if (offset !== (beklenen || 0)) {
     throw Object.assign(new Error(`Dışa aktarım eksik kaldı (${offset}/${beklenen}).`), {
-      code: 'eksik_aktarim',
+      code: 'eksik_aktarim'
     });
+  }
   return offset;
 }
 
 const al = (k) => (r) => r[k];
 function jsonListe(v) {
-  if (Array.isArray(v)) return v.map(String);
+  if (Array.isArray(v)) {
+    return v.map(String);
+  }
   try {
     const x = JSON.parse(String(v || '[]'));
     return Array.isArray(x) ? x.map(String) : [];
@@ -73,8 +94,12 @@ function jsonListe(v) {
 const degiskenMetni = (r) =>
   (r.degiskenler || []).map((d) => `${d.harf}=${(d.hostlar || []).join(',')}`).join(' | ');
 const evet = (k) => (r) => {
-  if (r[k] === true || r[k] === 1) return 'evet';
-  if (r[k] === false || r[k] === 0) return 'hayır';
+  if (r[k] === true || r[k] === 1) {
+    return 'evet';
+  }
+  if (r[k] === false || r[k] === 0) {
+    return 'hayır';
+  }
   return '';
 };
 const tarih = (k) => (r) =>
@@ -117,7 +142,7 @@ const KOLONLAR = Object.freeze({
     ['eslenik_ortamlar_arasi', al('eslenik_ortamlar_arasi')],
     ['eslenik_nesil', al('eslenik_nesil')],
     ['kosu', al('kosu_id')],
-    ['taranma_utc', tarih('taranma_utc')],
+    ['taranma_utc', tarih('taranma_utc')]
   ],
   warlar: [
     ['sunucu', al('host')],
@@ -148,14 +173,14 @@ const KOLONLAR = Object.freeze({
     ['struts', al('struts')],
     ['servlet', al('servlet')],
     ['kutuphane_sayisi', al('kutuphane_sayisi')],
-    ['kosu', al('kosu_id')],
+    ['kosu', al('kosu_id')]
   ],
   kutuphaneler: [
     ['kutuphane', al('ad')],
     ['surum', al('surum')],
     ['sunucu_sayisi', al('host_sayisi')],
     ['uygulama_sayisi', al('uygulama_sayisi')],
-    ['kopya', al('kopya')],
+    ['kopya', al('kopya')]
   ],
   sunucular: [
     ['sunucu', al('host')],
@@ -174,7 +199,7 @@ const KOLONLAR = Object.freeze({
     ['kosu', al('kosu_id')],
     ['veri_kosusu', al('veri_kosu_id')],
     ['taranma_utc', tarih('taranma_utc')],
-    ['hata', al('hata')],
+    ['hata', al('hata')]
   ],
   eslenikler: [
     ['uygulama', al('uygulama')],
@@ -187,7 +212,7 @@ const KOLONLAR = Object.freeze({
     ['sunucular', (r) => (r.hostlar || []).join(' ')],
     ['degiskenler', degiskenMetni],
     ['tarih_farki_gun', al('tarih_farki_gun')],
-    ['eksik', (r) => (r.eksik || []).join(' ')],
+    ['eksik', (r) => (r.eksik || []).join(' ')]
   ],
   eslenikler_ortamlar_arasi: [
     ['uygulama', al('uygulama')],
@@ -198,12 +223,12 @@ const KOLONLAR = Object.freeze({
     ['ortam_sayisi', al('ortam_sayisi')],
     [
       'ortamlar',
-      (r) => (r.ortamlar || []).map((o) => `${o.ortam}=${o.harfler.join('+')}`).join(' '),
+      (r) => (r.ortamlar || []).map((o) => `${o.ortam}=${o.harfler.join('+')}`).join(' ')
     ],
     ['farkli_ortamlar', (r) => (r.farkli_ortamlar || []).join(' ')],
     ['degiskenler', degiskenMetni],
     ['tarih_farki_gun', al('tarih_farki_gun')],
-    ['eksik', (r) => (r.eksik || []).join(' ')],
+    ['eksik', (r) => (r.eksik || []).join(' ')]
   ],
   eslenikler_nesil: [
     ['sunucu', al('host')],
@@ -212,15 +237,15 @@ const KOLONLAR = Object.freeze({
     ['karar', al('karar')],
     ['kutuphane', al('kutuphane')],
     ['yapi', al('yapi')],
-    ['tarih_farki_gun', al('tarih_farki_gun')],
+    ['tarih_farki_gun', al('tarih_farki_gun')]
   ],
   eslenikler_ortam_yok: [
     ['uygulama', al('uygulama')],
     ['jboss', al('jboss')],
     ['sunucu_sayisi', al('host_sayisi')],
     ['kopya_sayisi', al('kopya_sayisi')],
-    ['sunucular', (r) => (r.hostlar || []).join(' ')],
-  ],
+    ['sunucular', (r) => (r.hostlar || []).join(' ')]
+  ]
 });
 
 // ── AGAC ────────────────────────────────────────────────────────────────────────────────────────
@@ -243,27 +268,31 @@ function agacMetni({ host, kosu, uygulama, taranmaUtc }) {
     const rel = String(s[0] || '');
     const i = rel.lastIndexOf('/');
     const d = i < 0 ? '.' : rel.slice(0, i);
-    if (!dizinler.has(d)) dizinler.set(d, []);
+    if (!dizinler.has(d)) {
+      dizinler.set(d, []);
+    }
     dizinler.get(d).push(s);
   }
   const out = [
     `# Uygulama Envanteri — ${host} ${u.kok || ''}/${u.ad || ''}`,
     `# kip=${u.kip || ''} durum=${u.durum || ''} bicim=${u.bicim || ''} kosu=${kosu} taranma_utc=${taranmaUtc || ''}`,
-    `# alanlar: inode mod uid gid boyut mtime(UTC) ad [-> bag]; arsiv icindeki girisler ARSIV!/yol`,
+    `# alanlar: inode mod uid gid boyut mtime(UTC) ad [-> bag]; arsiv icindeki girisler ARSIV!/yol`
   ];
-  if (!satirlar.length) out.push('# agac satiri yok (OZET kipinde agac tutulmaz)');
+  if (!satirlar.length) {
+    out.push('# agac satiri yok (OZET kipinde agac tutulmaz)');
+  }
   for (const d of [...dizinler.keys()].sort(varsayilanSira)) {
     out.push('', `${d}:`);
     const liste = dizinler
       .get(d)
       .slice()
       .sort(
-        (a, b) => Number(a[6] || 0) - Number(b[6] || 0) || String(a[0]).localeCompare(String(b[0])),
+        (a, b) => Number(a[6] || 0) - Number(b[6] || 0) || String(a[0]).localeCompare(String(b[0]))
       );
     for (const s of liste) {
       const ad = String(s[0]).slice(String(s[0]).lastIndexOf('/') + 1);
       out.push(
-        `${sag(s[7], 10)} ${sol(s[2], 10)} ${sag(s[3], 5)} ${sag(s[4], 5)} ${sag(s[5], 12)} ${tarihMetni(s[6])} ${ad}${s[8] ? ' -> ' + s[8] : ''}`,
+        `${sag(s[7], 10)} ${sol(s[2], 10)} ${sag(s[3], 5)} ${sag(s[4], 5)} ${sag(s[5], 12)} ${tarihMetni(s[6])} ${ad}${s[8] ? ' -> ' + s[8] : ''}`
       );
     }
   }
@@ -323,10 +352,10 @@ function filoZipGirisleri({ uygulamalar, warlar, kutuphaneler, sunucular, esleni
     { ad: 'eslenikler.csv', veri: csv(KOLONLAR.eslenikler, e.ortamIci) },
     {
       ad: 'eslenikler_ortamlar_arasi.csv',
-      veri: csv(KOLONLAR.eslenikler_ortamlar_arasi, e.ortamlarArasi),
+      veri: csv(KOLONLAR.eslenikler_ortamlar_arasi, e.ortamlarArasi)
     },
     { ad: 'eslenikler_jboss7_8.csv', veri: csv(KOLONLAR.eslenikler_nesil, e.nesil) },
-    { ad: 'eslenikler_ortam_bilinmiyor.csv', veri: csv(KOLONLAR.eslenikler_ortam_yok, e.ortamYok) },
+    { ad: 'eslenikler_ortam_bilinmiyor.csv', veri: csv(KOLONLAR.eslenikler_ortam_yok, e.ortamYok) }
   ];
 }
 
@@ -338,28 +367,30 @@ function hostZipGirisleri({
   yuk,
   uygulamaSatirlari,
   warSatirlari,
-  sunucuSatiri,
+  sunucuSatiri
 }) {
   const girisler = [
     { ad: 'BENIOKU.txt', veri: BENIOKU },
     { ad: 'uygulamalar.csv', veri: csv(KOLONLAR.uygulamalar, uygulamaSatirlari) },
     { ad: 'warlar.csv', veri: csv(KOLONLAR.warlar, warSatirlari) },
-    { ad: 'sunucu.csv', veri: csv(KOLONLAR.sunucular, sunucuSatiri ? [sunucuSatiri] : []) },
+    { ad: 'sunucu.csv', veri: csv(KOLONLAR.sunucular, sunucuSatiri ? [sunucuSatiri] : []) }
   ];
   const gorulen = new Set();
   for (const u of yuk?.uygulamalar || []) {
     const taban = `uygulamalar/${guvenliParca(String(u.kok || '').replace(/^\/+/, ''))}/${guvenliParca(u.ad)}`;
     let dizin = taban;
-    for (let i = 2; gorulen.has(dizin); i++) dizin = `${taban}_${i}`;
+    for (let i = 2; gorulen.has(dizin); i++) {
+      dizin = `${taban}_${i}`;
+    }
     gorulen.add(dizin);
     const taranmaUtc = yuk.baslangic_utc || null;
     girisler.push({
       ad: `${dizin}/tree.txt`,
-      veri: agacMetni({ host, kosu, uygulama: u, taranmaUtc }),
+      veri: agacMetni({ host, kosu, uygulama: u, taranmaUtc })
     });
     girisler.push({
       ad: `${dizin}/inventory.json`,
-      veri: inventoryJson({ host, ortam, kosu, taranmaUtc, uygulama: u }),
+      veri: inventoryJson({ host, ortam, kosu, taranmaUtc, uygulama: u })
     });
   }
   return girisler;
@@ -376,5 +407,5 @@ module.exports = {
   guvenliParca,
   inventoryJson,
   filoZipGirisleri,
-  hostZipGirisleri,
+  hostZipGirisleri
 };

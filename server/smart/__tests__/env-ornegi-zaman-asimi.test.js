@@ -31,7 +31,9 @@ function yorum(index) {
   const onceki = ORNEK.slice(0, index).split(/\r?\n/);
   onceki.pop(); // satirin kendi basi (bos)
   const blok = [];
-  while (onceki.length && /^\s*#/.test(onceki[onceki.length - 1])) blok.unshift(onceki.pop());
+  while (onceki.length && /^\s*#/.test(onceki[onceki.length - 1])) {
+    blok.unshift(onceki.pop());
+  }
   return blok.join('\n');
 }
 
@@ -40,13 +42,13 @@ test('EE1 .env.example: Smart zaman asimi bos (sinirsiz), yorum kodla uyumlu', (
   assert.equal(
     deger,
     '',
-    `sablon ${ANAHTAR}=${deger} - turetilen her kurulum ${deger} dk sinirla calisir`,
+    `sablon ${ANAHTAR}=${deger} - turetilen her kurulum ${deger} dk sinirla calisir`
   );
   const y = yorum(index);
   assert.doesNotMatch(
     y,
     esnek(/15 dakika kullanilir/i),
-    'yorum kodun eski varsayilanini anlatiyor',
+    'yorum kodun eski varsayilanini anlatiyor'
   );
   assert.match(y, /SINIRI YOK|sinirsiz/i, 'yorum bos degerin SINIRSIZ demek oldugunu soylemiyor');
 });
@@ -60,8 +62,11 @@ test('EE2 sablon degeri config.cjs ten gecince sinirsiz olur', () => {
     delete require.cache[configPath];
     assert.equal(require('../config.cjs').getConfig().ticketTimeoutMinutes, null);
   } finally {
-    if (eski === undefined) delete process.env[ANAHTAR];
-    else process.env[ANAHTAR] = eski;
+    if (eski === undefined) {
+      delete process.env[ANAHTAR];
+    } else {
+      process.env[ANAHTAR] = eski;
+    }
     delete require.cache[configPath];
   }
 });

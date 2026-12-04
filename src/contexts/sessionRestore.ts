@@ -49,10 +49,10 @@ export interface SessionRestoreDeps {
 // 11 sn'de pes eden istemci, oturumu DB'de GECERLI olan herkesi login ekranina
 // dusuruyordu. Simdi: ilk denemeler sik, sonra 5 sn'de bir; AuthContext bu sirada
 // "Portal guncelleniyor" ekrani gosterir, login ekrani gostermez.
-const DEFAULT_DELAYS = [400, 800, 1600, 3000, 5000, ...Array(34).fill(5000)];
+const DEFAULT_DELAYS = [400, 800, 1600, 3000, 5000, ...new Array(34).fill(5000)];
 
 export async function fetchSessionWithRetry(
-  deps: SessionRestoreDeps = {},
+  deps: SessionRestoreDeps = {}
 ): Promise<MeResponse | null> {
   const doFetch = deps.fetchFn ?? fetch;
   const timeoutMs = deps.timeoutMs ?? 10_000;
@@ -61,7 +61,9 @@ export async function fetchSessionWithRetry(
   const cancelled = deps.cancelled ?? (() => false);
 
   for (let attempt = 0; ; attempt++) {
-    if (cancelled()) return null;
+    if (cancelled()) {
+      return null;
+    }
     let transient = false;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
@@ -81,10 +83,12 @@ export async function fetchSessionWithRetry(
             return (await r.json()) as MeResponse;
           }
           // 4xx kesindir; 5xx ve timeout gecici hata olarak yeniden denenir.
-          if (r.status < 500) return null;
+          if (r.status < 500) {
+            return null;
+          }
           throw new Error('Session restore temporarily unavailable');
         })(),
-        deadline,
+        deadline
       ]);
     } catch {
       transient = true;
@@ -93,7 +97,9 @@ export async function fetchSessionWithRetry(
     }
 
     if (!transient || attempt >= delays.length) {
-      if (transient) deps.onGiveUp?.(attempt + 1);
+      if (transient) {
+        deps.onGiveUp?.(attempt + 1);
+      }
       return null;
     }
     deps.onRetry?.(attempt + 1, delays[attempt]);

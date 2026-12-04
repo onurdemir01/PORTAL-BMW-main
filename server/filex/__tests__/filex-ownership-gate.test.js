@@ -47,8 +47,9 @@ test('FO1 SAHIPLIK SORGUSUNUN KENDI catch`i erisimi REDDEDER', () => {
   let depth = 0;
   let block = '';
   for (let i = open; i < FILEX.length; i++) {
-    if (FILEX[i] === '{') depth++;
-    else if (FILEX[i] === '}' && --depth === 0) {
+    if (FILEX[i] === '{') {
+      depth++;
+    } else if (FILEX[i] === '}' && --depth === 0) {
       block = FILEX.slice(open, i);
       break;
     }
@@ -57,7 +58,7 @@ test('FO1 SAHIPLIK SORGUSUNUN KENDI catch`i erisimi REDDEDER', () => {
   assert.match(
     block.replace(/\s+/g, ' '),
     /return res[\s\S]*503/,
-    'DB hatasinda erisim REDDEDILMIYOR — bilinmezlikte kapi aciliyor',
+    'DB hatasinda erisim REDDEDILMIYOR — bilinmezlikte kapi aciliyor'
   );
 });
 
@@ -82,7 +83,7 @@ test('FO5 ScaleX ile AYNI katilikta (iki modul ayrismasin)', () => {
   // Ikisi de: DB hatasinda 503, sahip yoksa reddet, reddi denetle.
   for (const [name, src, denied] of [
     ['scalex', scalex, /scalex_access_denied/],
-    ['filex', FILEX, /filex_access_denied/],
+    ['filex', FILEX, /filex_access_denied/]
   ]) {
     assert.match(src, /erisim reddedildi/i, `${name}: DB hatasinda reddetme yok`);
     assert.match(src, denied, `${name}: reddedilen erisim denetlenmiyor`);

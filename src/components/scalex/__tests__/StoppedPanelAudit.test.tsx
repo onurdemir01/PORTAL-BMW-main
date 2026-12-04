@@ -26,12 +26,12 @@ vi.mock('@/api/scalexApi', () => ({
     stopped: mockStopped,
     discover: mockDiscover,
     discoverStatus: mockDiscoverStatus,
-    restoreAll: vi.fn(),
-  },
+    restoreAll: vi.fn()
+  }
 }));
 
 vi.mock('@/contexts/JobTrackerContext', () => ({
-  useJobTracker: () => ({ addJob: vi.fn() }),
+  useJobTracker: () => ({ addJob: vi.fn() })
 }));
 
 function makeItem(over: Partial<ScaleXStoppedItem> = {}): ScaleXStoppedItem {
@@ -49,7 +49,7 @@ function makeItem(over: Partial<ScaleXStoppedItem> = {}): ScaleXStoppedItem {
     stoppedAt: new Date().toISOString(),
     lastSeenAt: new Date().toISOString(),
     driftStatus: 'in_sync',
-    ...over,
+    ...over
   } as ScaleXStoppedItem;
 }
 
@@ -107,8 +107,8 @@ describe('StoppedPanel sapma taramasi', () => {
     mockStopped.mockResolvedValue(
       listOf([
         makeItem({ id: 1, env: 'test', tenant: 'ark' }),
-        makeItem({ id: 2, env: 'prod', tenant: 'ark', appName: 'baska-app' }),
-      ]),
+        makeItem({ id: 2, env: 'prod', tenant: 'ark', appName: 'baska-app' })
+      ])
     );
     mockDiscover.mockResolvedValue({ ok: true, serverId: 1, jobId: 42, status: 'pending' });
 
@@ -145,8 +145,8 @@ describe('StoppedPanel sapma taramasi', () => {
     mockStopped.mockResolvedValue(
       listOf([
         makeItem({ id: 1, env: 'test', tenant: 'ark' }),
-        makeItem({ id: 2, env: 'prod', tenant: 'ark', appName: 'baska-app' }),
-      ]),
+        makeItem({ id: 2, env: 'prod', tenant: 'ark', appName: 'baska-app' })
+      ])
     );
     mockDiscover
       .mockResolvedValueOnce({ ok: true, serverId: 1, jobId: 42, status: 'pending' })
@@ -172,7 +172,7 @@ describe('StoppedPanel sapma taramasi', () => {
   // cesitlendirmek yetiyordu ve o hal artik TEK is demek.
   it('SA5 kapsam (is) sayisi tavani asarsa HIC kesif baslatmaz', async () => {
     const many = Array.from({ length: 13 }, (_, i) =>
-      makeItem({ id: i + 1, clusterName: `orocptest${i}`, appName: `app-${i}` }),
+      makeItem({ id: i + 1, clusterName: `orocptest${i}`, appName: `app-${i}` })
     );
     mockStopped.mockResolvedValue(listOf(many));
     mockDiscover.mockResolvedValue({ ok: true, serverId: 1, jobId: 42, status: 'pending' });
@@ -197,8 +197,8 @@ describe('StoppedPanel sapma taramasi', () => {
       listOf([
         makeItem({ id: 1, namespace: 'ns-a', appName: 'app-a' }),
         makeItem({ id: 2, namespace: 'ns-b', appName: 'app-b' }),
-        makeItem({ id: 3, namespace: 'ns-c', appName: 'app-c' }),
-      ]),
+        makeItem({ id: 3, namespace: 'ns-c', appName: 'app-c' })
+      ])
     );
     mockDiscover.mockResolvedValue({ ok: true, serverId: 1, jobId: 42, status: 'pending' });
     mockDiscoverStatus.mockResolvedValue({ ok: true, finished: true, status: 'successful' });
@@ -226,7 +226,7 @@ describe('StoppedPanel sapma taramasi', () => {
   // engellemek istedigi seyin ta kendisi.
   it('SA7 namespace sayisi tavani asarsa HIC kesif baslatmaz', async () => {
     const many = Array.from({ length: 61 }, (_, i) =>
-      makeItem({ id: i + 1, namespace: `ns-${i}`, appName: `app-${i}` }),
+      makeItem({ id: i + 1, namespace: `ns-${i}`, appName: `app-${i}` })
     );
     mockStopped.mockResolvedValue(listOf(many));
     mockDiscover.mockResolvedValue({ ok: true, serverId: 1, jobId: 42, status: 'pending' });
@@ -248,7 +248,7 @@ describe('StoppedPanel sapma taramasi', () => {
   // ayni tavani tek istekte uygular. Ekran admin'in sayisini soyler, 60'i degil.
   it('SA8 namespace tavani prop (admin ayari) ile gelir; metin o sayiyi soyler', async () => {
     const uc = Array.from({ length: 3 }, (_, i) =>
-      makeItem({ id: i + 1, namespace: `ns-${i}`, appName: `app-${i}` }),
+      makeItem({ id: i + 1, namespace: `ns-${i}`, appName: `app-${i}` })
     );
     mockStopped.mockResolvedValue(listOf(uc));
     mockDiscover.mockResolvedValue({ ok: true, serverId: 1, jobId: 42, status: 'pending' });

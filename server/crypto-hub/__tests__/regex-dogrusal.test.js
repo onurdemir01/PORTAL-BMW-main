@@ -49,7 +49,7 @@ const YAML = [
   '{}',
   'ş',
   ...BOSLUK,
-  ...BOSLUK,
+  ...BOSLUK
 ];
 const VC_ONEK = ['a/b: ', '  - k.x:', '- a/b :', 'k:', '  key:\t'];
 const KV_ONEK = ['key: ', '  db.pass:', '- a_b-c :', 'password:', '  token:\t', '  - k: v'];
@@ -68,7 +68,7 @@ const YAML_UC = [
   'a/b.c: d',
   '"q q": x',
   "'k' : v",
-  'k#x: y',
+  'k#x: y'
 ];
 
 test('CR1 anahtar: deger (index + resources) gruplari ayni, kotu girdide hizli', () => {
@@ -86,15 +86,15 @@ test('CR1 anahtar: deger (index + resources) gruplari ayni, kotu girdide hizli',
   const noktalar = [
     [
       [H.literalAl(INDEX, 'const KV_DEGERLI = '), H.literalAl(INDEX, 'const KV_BOS = ')],
-      /^(\s*)([A-Za-z0-9_.-]+)\s*:\s*(.+?)\s*$/,
+      /^(\s*)([A-Za-z0-9_.-]+)\s*:\s*(.+?)\s*$/
     ],
     [
       [
         H.literalAl(RES, 'const MANIFEST_KV_DEGERLI = '),
-        H.literalAl(RES, 'const MANIFEST_KV_BOS ='),
+        H.literalAl(RES, 'const MANIFEST_KV_BOS =')
       ],
-      /^(\s*-?\s*)([A-Za-z0-9_.-]+)\s*:\s*(.+?)\s*$/,
-    ],
+      /^(\s*-?\s*)([A-Za-z0-9_.-]+)\s*:\s*(.+?)\s*$/
+    ]
   ];
   for (const [[degerli, bos], eski] of noktalar) {
     const yeni = sirayla(degerli, bos);
@@ -106,16 +106,17 @@ test('CR1 anahtar: deger (index + resources) gruplari ayni, kotu girdide hizli',
       el: YAML_UC,
       onek: KV_ONEK,
       adet: 6000,
-      enAzEslesen: 600,
+      enAzEslesen: 600
     });
     for (const kotu of [
       `k: a${' '.repeat(50000)}b\nc`,
       `k:${' \t'.repeat(25000)}`,
       `k:${' '.repeat(50000)}x\ny`,
       `k:${'\n'.repeat(50000)}`,
-      `${' '.repeat(50000)}k`,
-    ])
+      `${' '.repeat(50000)}k`
+    ]) {
       H.hizli(yeni, kotu, { kip: 'fn' });
+    }
   }
 });
 
@@ -127,7 +128,7 @@ test('CR2 resources blok anahtari gruplari ayni, kotu girdide hizli', () => {
     tokenlar: YAML,
     el: YAML_UC,
     adet: 6000,
-    enAzEslesen: 1000,
+    enAzEslesen: 1000
   });
   H.hizli(yeni, `a${' '.repeat(50000)}b`);
   H.hizli(yeni, `a${' b'.repeat(25000)}#`);
@@ -147,7 +148,7 @@ test('CR3 resources data/stringData yorum kirpma: dis desen + ic replace birlikt
     tokenlar: ['#', '#', 'a', ' # b', ' ', 'x:y', '\t', 'ş', '\n'],
     maks: 12,
     onek: ['data:', 'stringData:', 'data: ', 'stringData:\t'],
-    enAzEslesen: 400,
+    enAzEslesen: 400
   });
   H.hizli(kirp(ic), `data:${'#'.repeat(50000)}`, { kip: 'fn' });
 });
@@ -157,23 +158,23 @@ test('CR4 name: / value: / values-compare anahtar: deger gruplari ayni, kotu gir
     [
       H.literalAl(RES, 'const ad = '),
       /^(\s*)-?\s*name:\s*["']?([A-Za-z0-9_.-]+)["']?\s*$/,
-      ['name: ', '  - name:', '- name: "', "name: '", '  name:\t'],
+      ['name: ', '  - name:', '- name: "', "name: '", '  name:\t']
     ],
     [
       H.literalAl(RES, 'const v = '),
       /^(\s*)(-\s*)?value:\s*(.*)$/,
-      ['value: ', '  - value:', '- value: |', 'value:', '  value:\t'],
+      ['value: ', '  - value:', '- value: |', 'value:', '  value:\t']
     ],
     [
-      H.literalAl(VC, "startsWith('#')) continue;\n    const m = l.match("),
+      H.literalAl(VC, "startsWith('#')) {\n      continue;\n    }\n    const m = l.match("),
       /^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(.*)$/,
-      VC_ONEK,
+      VC_ONEK
     ],
     [
-      H.literalAl(VC, "startsWith('#')) continue;\n      const m = l.match("),
+      H.literalAl(VC, "startsWith('#')) {\n        continue;\n      }\n      const m = l.match("),
       /^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(.*)$/,
-      VC_ONEK,
-    ],
+      VC_ONEK
+    ]
   ];
   for (const [yeni, eski, onek] of noktalar) {
     H.esdeger({
@@ -184,7 +185,7 @@ test('CR4 name: / value: / values-compare anahtar: deger gruplari ayni, kotu gir
       onek,
       adet: 6000,
       maks: 10,
-      enAzEslesen: 200,
+      enAzEslesen: 200
     });
     H.hizli(yeni, `${onek[0]}${' '.repeat(50000)}x\ny`);
     H.hizli(yeni, `${' '.repeat(50000)}x`);
@@ -200,7 +201,7 @@ test('CR5 cryptoHubNodes URL_PARCA_RE gruplari ayni, kotu girdide hizli', () => 
     el: ['https://h:1/p?q#f', 'a://\n/', 'a://x\ny/z', 'ldaps://dc.local'],
     onek: ['https://', 'a+b.c-d://', 'x://', '1://'],
     adet: 6000,
-    enAzEslesen: 500,
+    enAzEslesen: 500
   });
   H.hizli(yeni, `a://${'x'.repeat(50000)}/\n`);
   H.hizli(yeni, `a://${'x\n'.repeat(25000)}/\n`);

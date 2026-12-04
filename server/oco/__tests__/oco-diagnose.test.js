@@ -19,7 +19,7 @@ const GATES = fs.readFileSync(path.join(OCO_DIR, '..', 'ansible', 'change-gates.
 const SRC = {
   'client.cjs': fs.readFileSync(path.join(OCO_DIR, 'client.cjs'), 'utf8'),
   'window.cjs': fs.readFileSync(path.join(OCO_DIR, 'window.cjs'), 'utf8'),
-  'change-gates.cjs': GATES,
+  'change-gates.cjs': GATES
 };
 
 // Gercek bir OCO cevabinin bicimi (window.test.js'teki ornekle ayni sekil).
@@ -38,9 +38,9 @@ function ornekYanit(over = {}) {
         RequestedBy: 'bir.kullanici',
         TargetSystems: ['sistem-a', 'sistem-b'],
         Status: 'Scheduled',
-        ...over,
-      },
-    },
+        ...over
+      }
+    }
   };
 }
 
@@ -52,7 +52,7 @@ test('OD1 `READ_FIELDS` listesi KODLA ayrismiyor (ekran yalan soylemez)', () => 
     const leaf = f.path.split('.').pop();
     assert.ok(
       src.includes(leaf),
-      `\`${f.path}\` "${f.reader} okuyor" diyor ama o dosyada \`${leaf}\` GECMIYOR`,
+      `\`${f.path}\` "${f.reader} okuyor" diyor ama o dosyada \`${leaf}\` GECMIYOR`
     );
   }
 });
@@ -64,11 +64,13 @@ test('OD2 kodun okudugu bir alan listede EKSIK degil', () => {
     'PlannedStartDate',
     'PlannedEndDate',
     'InterruptionStartDate',
-    'InterruptionEndDate',
+    'InterruptionEndDate'
   ];
   const listede = new Set(diag.READ_FIELDS.map((f) => f.path.split('.').pop()));
   for (const alan of beklenen) {
-    if (!SRC['window.cjs'].includes(alan)) continue;
+    if (!SRC['window.cjs'].includes(alan)) {
+      continue;
+    }
     assert.ok(listede.has(alan), `window.cjs \`${alan}\` okuyor ama READ_FIELDS'te YOK`);
   }
   // Baslik alanlari da ayni sekilde.
@@ -95,7 +97,9 @@ test('OD3 gezinti YOK SAYILAN alanlari GERCEKTEN gosteriyor', () => {
 
 test('OD4 gezinti SINIRLI (dev/bozuk govde ekrani bogmaz)', () => {
   const dev = { GetChangeOrderByWfInstanceIdResult: { Result: {} } };
-  for (let i = 0; i < 2000; i++) dev.GetChangeOrderByWfInstanceIdResult.Result[`alan${i}`] = i;
+  for (let i = 0; i < 2000; i++) {
+    dev.GetChangeOrderByWfInstanceIdResult.Result[`alan${i}`] = i;
+  }
   const { fields, truncated } = diag.walkFields(dev);
   assert.ok(fields.length <= diag.MAX_FIELDS, `alan sayisi tavani asildi: ${fields.length}`);
   assert.equal(truncated, true, 'kirpma SESSIZ — kullaniciya soylenmiyor');
@@ -175,8 +179,11 @@ test('OD9 `OCO_API_URL` varsayilani YOK — "ayar yok" ile "servis cokmus" ayril
     assert.equal(cfg.getConfig().baseUrl, '', 'kod icinde hala bir varsayilan var');
     assert.equal(cfg.isConfigured(), false, '`isConfigured()` yalan soyluyor (daima true)');
   } finally {
-    if (onceki === undefined) delete process.env.OCO_API_URL;
-    else process.env.OCO_API_URL = onceki;
+    if (onceki === undefined) {
+      delete process.env.OCO_API_URL;
+    } else {
+      process.env.OCO_API_URL = onceki;
+    }
     delete require.cache[require.resolve('../config.cjs')];
   }
 });

@@ -50,9 +50,11 @@ function talepSonTarihi(ticket, cfg) {
 
   for (const iso of [
     ticket?.pendingLaunch?.sonBaslamaIso,
-    ticket?.pendingLaunch?.ocoWindowEndIso,
+    ticket?.pendingLaunch?.ocoWindowEndIso
   ]) {
-    if (!iso) continue;
+    if (!iso) {
+      continue;
+    }
     const until = new Date(iso).getTime();
     const allowed = (until - createdMs) / 60000;
     if (Number.isFinite(allowed)) {
@@ -82,7 +84,7 @@ function talepSonTarihi(ticket, cfg) {
   // NEDEN: 'oco'da tarih dogrudan pencere sonudur; createdAt + dakika geri donusumu
   // kayan nokta yuzunden milisaniye kaydirabilirdi.
   const deadline = new Date(
-    pencereSonuMs != null ? pencereSonuMs : createdMs + timeoutMinutes * 60000,
+    pencereSonuMs != null ? pencereSonuMs : createdMs + timeoutMinutes * 60000
   );
   return { deadline, deadlineKaynak, timeoutMinutes };
 }
@@ -106,7 +108,9 @@ function talepSonTarihiAlanlari(ticket, cfg) {
  */
 function pencereBekliyorMu(ticket, simdiMs = Date.now()) {
   const pl = ticket?.pendingLaunch;
-  if (pl?.pencereBekle !== true) return false;
+  if (pl?.pencereBekle !== true) {
+    return false;
+  }
   const bas = new Date(pl.ocoWindowStartIso).getTime();
   return Number.isFinite(bas) && simdiMs < bas;
 }

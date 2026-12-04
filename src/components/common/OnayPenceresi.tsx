@@ -34,7 +34,7 @@ export function useOnay() {
       cozRef.current?.(false);
       cozRef.current = null;
     },
-    [],
+    []
   );
 
   const onayla = useCallback(
@@ -45,7 +45,7 @@ export function useOnay() {
         cozRef.current = resolve;
         setSecenek(typeof s === 'string' ? { metin: s } : s);
       }),
-    [],
+    []
   );
 
   // Tek sonuc: Promise zaten bir kez cozulur (cift tiklama / ESC + tiklama ikinci kez cozemez).

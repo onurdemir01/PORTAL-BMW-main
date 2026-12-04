@@ -28,7 +28,7 @@ test('initDenetim HATASIZ mount oluyor (alt modullerin hepsi cozulebiliyor)', ()
 const REQUIRED = [
   ['./app-envs.cjs', 'registerAppEnvs'],
   ['./web-app.cjs', 'registerWebApp'],
-  ['./nginx-locations.cjs', 'registerNginxLocations'],
+  ['./nginx-locations.cjs', 'registerNginxLocations']
 ];
 
 for (const [mod, fn] of REQUIRED) {

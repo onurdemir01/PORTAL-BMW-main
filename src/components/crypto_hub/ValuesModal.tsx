@@ -15,7 +15,7 @@ export function ValuesModal({
   namespace = '',
   release,
   files = [],
-  onClose,
+  onClose
 }: {
   tenantKey: string;
   tenantLabel: string;

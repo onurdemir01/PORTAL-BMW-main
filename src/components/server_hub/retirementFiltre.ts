@@ -18,14 +18,14 @@ export const BOS_FILTRE: KayitFiltre = {
   oco: '',
   durum: '',
   ortam: '',
-  acan: '',
+  acan: ''
 };
 // TURKCE I TUZAGI: tr-TR'de 'I' -> 'ı' (noktasiz); envanter adlari Ingilizce buyuk harf (INTERNET),
 // aranan Turkce klavyeden ('internet'). Noktasiz ı da i sayilir ki iki yon eslessin.
 const fNorm = (v: unknown) =>
   String(v ?? '')
     .toLocaleLowerCase('tr-TR')
-    .replace(/ı/g, 'i')
+    .replaceAll('ı', 'i')
     .replace(/[\s_\-.]+/g, '');
 const fIcerir = (deger: unknown, aranan: string) =>
   !aranan.trim() || fNorm(deger).includes(fNorm(aranan));
@@ -38,6 +38,6 @@ export function kayitFiltrele(rows: RtRecordRow[], f: KayitFiltre): RtRecordRow[
       fIcerir(r.ocoNo, f.oco) &&
       (!f.durum || r.status === f.durum) &&
       (!f.ortam || (r.envs || []).some((e) => e.env === f.ortam)) &&
-      fIcerir(r.requestedBy, f.acan),
+      fIcerir(r.requestedBy, f.acan)
   );
 }

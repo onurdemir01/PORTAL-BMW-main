@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   MagnifyingGlassIcon,
   ExclamationTriangleIcon,
-  PlusIcon,
+  PlusIcon
 } from '@heroicons/react/24/outline';
 import { logxV2Api } from '@/api/logxV2Api';
 import { tekTamEslesme } from '@/utils/derinBaglanti';
@@ -31,7 +31,7 @@ const AppSearchStep: React.FC<{
   const [onDolumNotu, setOnDolumNotu] = useState<string | null>(null);
   // Otomatik seçim YALNIZ ilk aramada denenir; kullanıcı yazmaya başladıysa bir daha asla.
   const otomatikRef = useRef<string | null>(
-    autoSelectExact && initialSearch ? initialSearch : null,
+    autoSelectExact && initialSearch ? initialSearch : null
   );
   const onSelectRef = useRef(onSelect);
   useEffect(() => {
@@ -52,9 +52,13 @@ const AppSearchStep: React.FC<{
           setApps(r.apps);
           setFallbackMode(r.fallbackMode);
           const hedef = otomatikRef.current;
-          if (hedef === null) return;
+          if (hedef === null) {
+            return;
+          }
           otomatikRef.current = null;
-          if (search !== hedef) return;
+          if (search !== hedef) {
+            return;
+          }
           const tam = tekTamEslesme(r.apps, hedef);
           if (tam) {
             onSelectRef.current(tam);
@@ -63,7 +67,7 @@ const AppSearchStep: React.FC<{
           setOnDolumNotu(
             r.apps.length === 0
               ? `“${hedef}” envanterde bulunamadı — adıyla devam edebilir ya da başka uygulama arayabilirsiniz.`
-              : `“${hedef}” için ${r.apps.length} eşleşme var — log alınacak uygulamayı seçin.`,
+              : `“${hedef}” için ${r.apps.length} eşleşme var — log alınacak uygulamayı seçin.`
           );
         })
         .catch((err) => setError(err instanceof Error ? err.message : String(err)))
@@ -113,12 +117,19 @@ const AppSearchStep: React.FC<{
           // ENTER: tam eslesme varsa onu, listede yoksa yazilan adi, tek sonuc varsa
           // onu secer; fareye gerek kalmadan ilerlenir.
           onKeyDown={(e) => {
-            if (e.key !== 'Enter' || busy) return;
+            if (e.key !== 'Enter' || busy) {
+              return;
+            }
             const tam = apps.find((a) => a.toUpperCase() === typed);
-            if (tam) onSelect(tam);
-            else if (canAddFreeText) onSelect(typed);
-            else if (!loading && apps.length === 1) onSelect(apps[0]);
-            else return;
+            if (tam) {
+              onSelect(tam);
+            } else if (canAddFreeText) {
+              onSelect(typed);
+            } else if (!loading && apps.length === 1) {
+              onSelect(apps[0]);
+            } else {
+              return;
+            }
             e.preventDefault();
           }}
           placeholder="Uygulama adı ara ya da yazın (Enter ile devam)..."

@@ -23,22 +23,22 @@ import { render } from '@/test/test-utils';
 vi.mock('@/components/filex/steps/AppSearchStep', () => ({
   default: ({ onSelect }: { onSelect: (a: string) => void }) => (
     <button onClick={() => onSelect('UYG')}>uygulama-sec</button>
-  ),
+  )
 }));
 vi.mock('@/components/filex/steps/JbossVersionStep', () => ({
   default: ({ onSubmit }: { onSubmit: (v: string[]) => void }) => (
     <button onClick={() => onSubmit(['jboss8'])}>surum-sec</button>
-  ),
+  )
 }));
 vi.mock('@/components/filex/steps/HostSelectStep', () => ({
   default: ({ onSubmit }: { onSubmit: (h: string[]) => void }) => (
     <button onClick={() => onSubmit(['H1'])}>sunucu-sec</button>
-  ),
+  )
 }));
 vi.mock('@/components/filex/steps/FileListResultStep', () => ({
   default: ({ result }: { result: { hosts: { files: unknown[] }[] } }) => (
     <div data-testid="sonuc">{result.hosts[0].files.length} dosya</div>
-  ),
+  )
 }));
 
 import FileXWizardPage from '@/components/filex/FileXWizardPage';
@@ -49,7 +49,7 @@ const json = (status: number, body: unknown) =>
 const html = (status: number) =>
   new Response('<!doctype html><html><body>vekil</body></html>', {
     status,
-    headers: { 'content-type': 'text/html' },
+    headers: { 'content-type': 'text/html' }
   });
 
 let durumYanitlari: Array<() => Response>;
@@ -72,7 +72,7 @@ beforeEach(() => {
           : json(200, { ok: true, status: 'running', finished: null, failed: false, result: null });
       }
       throw new Error(`beklenmeyen istek: ${url}`);
-    }),
+    })
   );
 });
 afterEach(() => {
@@ -106,8 +106,8 @@ const bitti = (dosya: number) => () =>
     failed: false,
     result: {
       overall_status: 'success',
-      hosts: [{ host: 'H1', status: 'ok', ear_dirs: [], files: Array(dosya).fill({}) }],
-    },
+      hosts: [{ host: 'H1', status: 'ok', ear_dirs: [], files: Array(dosya).fill({}) }]
+    }
   });
 
 describe('FileX yoklamasi', () => {
@@ -118,8 +118,8 @@ describe('FileX yoklamasi', () => {
           ok: false,
           code: 'filex_result_too_large',
           message:
-            'İş bitti (AWX iş #77) ama dosya listesi portalın gösterebileceği boyutu (32 MB) aşıyor.',
-        }),
+            'İş bitti (AWX iş #77) ama dosya listesi portalın gösterebileceği boyutu (32 MB) aşıyor.'
+        })
     ];
     await isiBaslat();
     await turlar(1);
@@ -145,7 +145,7 @@ describe('FileX yoklamasi', () => {
       () => html(503),
       () => html(502),
       () => json(500, { ok: false, message: 'AWX gecici' }),
-      bitti(3),
+      bitti(3)
     ];
     await isiBaslat();
     await turlar(4);
@@ -168,7 +168,7 @@ describe('FileX yoklamasi', () => {
   it('FX5 normal akis degismedi: calisiyor -> bitti -> sonuc', async () => {
     durumYanitlari = [
       () => json(200, { ok: true, status: 'running', finished: null, failed: false, result: null }),
-      bitti(2),
+      bitti(2)
     ];
     await isiBaslat();
     await turlar(1);
@@ -182,7 +182,9 @@ describe('FileX yoklamasi', () => {
     const calisiyor = () =>
       json(200, { ok: true, status: 'running', finished: null, failed: false, result: null });
     durumYanitlari = [];
-    for (let i = 0; i < 14; i++) durumYanitlari.push(() => html(502), calisiyor);
+    for (let i = 0; i < 14; i++) {
+      durumYanitlari.push(() => html(502), calisiyor);
+    }
     durumYanitlari.push(bitti(4));
     await isiBaslat();
     await turlar(29);

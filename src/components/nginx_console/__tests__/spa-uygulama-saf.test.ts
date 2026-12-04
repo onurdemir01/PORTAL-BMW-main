@@ -27,7 +27,7 @@ import type {
   SpaOzetFiloKurulum,
   SpaOzetNpKurulum,
   SpaOzetOcpSurum,
-  SpaOzetSatir,
+  SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import * as Z from '@/components/nginx_console/spaEnvanterOzetSaf';
 import * as U from '@/components/nginx_console/spaUygulamaPaketSaf';
@@ -35,7 +35,7 @@ import type { OzetBagi } from '@/components/nginx_console/spaInternetEnvanterSaf
 
 const filoK = (
   id: 'glomo' | 'nonglomo' | 'intranet',
-  o: Partial<SpaOzetFiloKurulum> = {},
+  o: Partial<SpaOzetFiloKurulum> = {}
 ): SpaOzetFiloKurulum => ({
   id,
   n: 2,
@@ -47,7 +47,7 @@ const filoK = (
   var: false,
   durum: 'yok',
   sebepler: {},
-  ...o,
+  ...o
 });
 
 /** Özet satırı: varsayılan temiz PROD intranet SPA (ns '-prod' ile bitmiyorsa TEST). */
@@ -73,7 +73,7 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       bos: 0,
       kisaDns: 0,
       ozel: 0,
-      hostOkunmadi: 0,
+      hostOkunmadi: 0
     },
     nd: {
       deger: 'intranet',
@@ -84,7 +84,7 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       bayat: false,
       sebep: null,
       okumaZamani: null,
-      eksikCluster: 0,
+      eksikCluster: 0
     },
     sinif: {
       sinif: 'intranet',
@@ -93,7 +93,7 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       uyumsuzluk: null,
       altEtiket: null,
       uyarilar: [],
-      kip: 'gecis',
+      kip: 'gecis'
     },
     agSinifi: { deger: 'intranet', kaynak: 'nd', sebep: null },
     deploy: prod
@@ -108,8 +108,8 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
           filolar: {
             glomo: filoK('glomo'),
             nonglomo: filoK('nonglomo'),
-            intranet: filoK('intranet', { servisEdilebilir: 2, yok: 0, var: true, durum: 'tam' }),
-          },
+            intranet: filoK('intranet', { servisEdilebilir: 2, yok: 0, var: true, durum: 'tam' })
+          }
         }
       : null,
     surum: prod
@@ -125,9 +125,9 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
               cogunluk: '1.0.0',
               eksikTaze: 0,
               eksikBayat: 0,
-              varyantlar: [{ version: '1.0.0', sayi: 2 }],
-            },
-          },
+              varyantlar: [{ version: '1.0.0', sayi: 2 }]
+            }
+          }
         }
       : null,
     yerlesim: prod ? { durum: 'uygun', seviye: 'ok', yon: 'S4', kodlar: [], filolar: [] } : null,
@@ -147,7 +147,7 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
           uzunPassthrough: 0,
           yalnizRoute: false,
           intranetFilo: 'tam',
-          eskiRpTrafigi: false,
+          eskiRpTrafigi: false
         }
       : null,
     trafik: {
@@ -161,12 +161,12 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       rpIstek: 'uygulanamaz',
       rpReq7: null,
       eskiRpTanimli: false,
-      eskiRpProxy: false,
+      eskiRpProxy: false
     },
     ocpSurum: null,
     nginxKurulum: prod ? { durum: 'var', duzPaket: false } : null!,
     onem: { puan: 0, sorunlar: [] },
-    ...o,
+    ...o
   };
 }
 
@@ -181,9 +181,9 @@ const ODEME = satir('odeme-prod', 'odeme-ui', {
     seviye: 'ihlal',
     risk404: true,
     uzunPassthrough: 2,
-    intranetFilo: 'yok',
+    intranetFilo: 'yok'
   },
-  onem: { puan: 576, sorunlar: ['s8', 's2'] },
+  onem: { puan: 576, sorunlar: ['s8', 's2'] }
 });
 const HESAP = satir('hesap-prod', 'hesap-ui', {
   yerlesim: {
@@ -191,10 +191,10 @@ const HESAP = satir('hesap-prod', 'hesap-ui', {
     seviye: 'ihlal',
     yon: 'S4',
     kodlar: ['intranet-internet-sunucuda'],
-    filolar: ['glomo'],
+    filolar: ['glomo']
   },
   surum: { ...KART.surum!, durum: 'surum-farkli', fark: ['version'] },
-  onem: { puan: 288, sorunlar: ['s45', 's3'] },
+  onem: { puan: 288, sorunlar: ['s45', 's3'] }
 });
 // networkDomain anahtarı yok (= internet) + uzun reencrypt: sınıf networkDomain'den, çelişki S1 bulgusu.
 const KREDI = satir('kredi-prod', 'kredi-ui', {
@@ -204,19 +204,19 @@ const KREDI = satir('kredi-prod', 'kredi-ui', {
     isSinifi: 'internet',
     sinifKaynak: 'nd',
     uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true },
-    altEtiket: 'beyan-eksik',
+    altEtiket: 'beyan-eksik'
   },
-  onem: { puan: 8, sorunlar: ['s1'] },
+  onem: { puan: 8, sorunlar: ['s1'] }
 });
 const OLC = satir('olc-prod', 'olc-ui', {
   deploy: {
     ...KART.deploy!,
     durum: 'olculemedi',
     seviye: 'olculemedi',
-    bulunduguFilolar: [],
+    bulunduguFilolar: []
   },
   surum: { durum: 'olculemedi', fark: [], filolar: {} },
-  onem: { puan: 1, sorunlar: [] },
+  onem: { puan: 1, sorunlar: [] }
 });
 
 const taraf = (o: Partial<SpaOzetNpKurulum['internet']> = {}): SpaOzetNpKurulum['internet'] => ({
@@ -226,7 +226,7 @@ const taraf = (o: Partial<SpaOzetNpKurulum['internet']> = {}): SpaOzetNpKurulum[
   iz: 0,
   olculemeyen: 0,
   durum: 'yok',
-  ...o,
+  ...o
 });
 const npK = (o: Partial<SpaOzetNpKurulum> = {}): SpaOzetNpKurulum => ({
   kapsam: 'olculdu',
@@ -235,12 +235,12 @@ const npK = (o: Partial<SpaOzetNpKurulum> = {}): SpaOzetNpKurulum => ({
   intranet: taraf({ n: 1, taranan: 1 }),
   ortamDisi: 0,
   rpTanim: false,
-  ...o,
+  ...o
 });
 const PANEL = satir('panel-test', 'panel-ui', {
   npKurulum: npK({
     internet: taraf({ var: 1, durum: 'var' }),
-    intranet: taraf({ n: 1, taranan: 1, var: 1, durum: 'var' }),
+    intranet: taraf({ n: 1, taranan: 1, var: 1, durum: 'var' })
   }),
   yerlesim: {
     durum: 'ihlal',
@@ -250,16 +250,16 @@ const PANEL = satir('panel-test', 'panel-ui', {
     filolar: ['np-internet'],
     sunucular: ['ORNGXT33'],
     kaynak: 'dizin-taramasi',
-    sebep: null,
+    sebep: null
   },
   nginxKurulum: { durum: 'var', duzPaket: false, sebep: null },
-  onem: { puan: 256, sorunlar: ['np45'] },
+  onem: { puan: 256, sorunlar: ['np45'] }
 });
 const NPOLC = satir('olcnp-test', 'olcnp-ui', {
   npKurulum: npK({
     kapsam: 'olculemedi',
     sebep: 'taranmadi',
-    internet: taraf({ taranan: 0, olculemeyen: 2, durum: 'olculemedi' }),
+    internet: taraf({ taranan: 0, olculemeyen: 2, durum: 'olculemedi' })
   }),
   yerlesim: {
     durum: 'olculemedi',
@@ -269,10 +269,10 @@ const NPOLC = satir('olcnp-test', 'olcnp-ui', {
     filolar: [],
     sunucular: ['ORNGXT33', 'ORNGXT34'],
     kaynak: 'dizin-taramasi',
-    sebep: 'taranmadi',
+    sebep: 'taranmadi'
   },
   nginxKurulum: { durum: 'olculemedi', duzPaket: false, sebep: 'tarama-eksik' },
-  onem: { puan: 0, sorunlar: [] },
+  onem: { puan: 0, sorunlar: [] }
 });
 
 const bag = (s: SpaOzetSatir): OzetBagi => ({ durum: 'satir', satir: s });
@@ -287,10 +287,13 @@ describe('Uygulamalar saf kararları', () => {
     // Eski Bulgular süzgeci virgüllü liste taşırdı: ilk geçerli seçenek.
     expect(oku('sorun=zz,s2,s3')).toBe('s2');
     // Eski kart parametresi; alt kartlar "Yanlış filo"ya.
-    for (const k of ['s4', 's5', 's45', 'np4', 'np5', 'np45'])
+    for (const k of ['s4', 's5', 's45', 'np4', 'np5', 'np45']) {
       expect(oku(`soru=${k}`), k).toBe('s45');
+    }
     // Altı soruda olmayan eski kartlar kendi adıyla (sessizce "tümü"ne düşmez).
-    for (const k of ['s7', 's8', 'ocp', 'rs']) expect(oku(`soru=${k}`), k).toBe(k);
+    for (const k of ['s7', 's8', 'ocp', 'rs']) {
+      expect(oku(`soru=${k}`), k).toBe(k);
+    }
     expect(U.sorunAdi('s8')).toBe('404 riski');
     expect(oku('soru=x9&sorun=yy')).toBe('tumu');
     expect(oku('sorun=olculemedi')).toBe('olculemedi');
@@ -299,7 +302,7 @@ describe('Uygulamalar saf kararları', () => {
       null,
       's3',
       '1',
-      'spadiscovery',
+      'spadiscovery'
     ]);
     expect(U.sorunYaz(p, 'tumu').has('sorun')).toBe(false);
     // Altı soru, kullanıcı kararındaki sırayla (I53).
@@ -320,7 +323,9 @@ describe('Uygulamalar saf kararları', () => {
     expect(U.sorunaUyar(bag(KART), 'ocp')).toBe(false);
     // Özet satırı yok / okunamadı: hiçbir soruya uymaz, "ölçülemedi"ye uyar; yükleniyor hiçbirine.
     for (const b of [SATIR_YOK, { durum: 'hata', sebep: 'x' } as OzetBagi]) {
-      for (const o of U.SORUN_SECENEKLERI) expect(U.sorunaUyar(b, o.id), o.id).toBe(false);
+      for (const o of U.SORUN_SECENEKLERI) {
+        expect(U.sorunaUyar(b, o.id), o.id).toBe(false);
+      }
       expect(U.sorunaUyar(b, 'olculemedi')).toBe(true);
     }
     expect(U.sorunaUyar({ durum: 'yukleniyor' }, 'olculemedi')).toBe(false);
@@ -346,17 +351,17 @@ describe('Uygulamalar saf kararları', () => {
         seviye: 'dogrulanmali',
         yon: 'S4',
         kodlar: ['intranet-internet-sunucuda', 'internet-rp-yayinda'],
-        filolar: ['glomo'],
+        filolar: ['glomo']
       },
       config: { ...HESAP.config!, durum: 'sorunlu', kodlar: ['NGINX_T_FAIL'], sorunluSunucu: 1 },
       surum: { ...HESAP.surum!, durum: 'surum-farkli' },
-      onem: { puan: 2, sorunlar: ['s45', 's6', 's3', 's1'] },
+      onem: { puan: 2, sorunlar: ['s45', 's6', 's3', 's1'] }
     };
     const cipler = Z.sorunCipleri(zayif);
     expect(cipler.length).toBeGreaterThanOrEqual(5);
     expect(cipler.filter((c) => c.ton === 'danger').map((c) => c.metin)).toEqual([]);
     expect(Z.sorunCipleri(KREDI).find((c) => c.metin === 'networkDomain ≠ route')!.ton).toBe(
-      'danger',
+      'danger'
     );
     // Yalnız eski RP tanımı: yön rozeti ve boş parantez yok.
     const rpYalniz: SpaOzetSatir = {
@@ -366,9 +371,9 @@ describe('Uygulamalar saf kararları', () => {
         seviye: 'ihlal',
         yon: 'S4',
         kodlar: ['internet-rp-yayinda'],
-        filolar: [],
+        filolar: []
       },
-      onem: { puan: 256, sorunlar: ['s45'] },
+      onem: { puan: 256, sorunlar: ['s45'] }
     };
     expect(Z.sorunCipleri(rpYalniz).map((c) => c.metin)).toEqual(['eski internet RP’de yayında']);
     // OZ23: non-PROD yanlış Nginx ortam adıyla, sunucu ipucunda; ölçülemeyen non-PROD rozet almaz (karar 5).
@@ -394,15 +399,15 @@ describe('Uygulamalar saf kararları', () => {
           reqSon: 4,
           connSon: null,
           sonGun: '2026-12-03',
-          genisPencere: false,
-        },
+          genisPencere: false
+        }
       },
-      onem: { puan: 4, sorunlar: ['s9'] },
+      onem: { puan: 4, sorunlar: ['s9'] }
     });
     expect(s9.map((c) => c.metin)).toEqual(['Nginx’te kurulu, route’tan hâlâ istek alıyor']);
     expect(s9[0].ton).toBe('warning');
     expect(s9[0].title).toContain(
-      'route düzeyi (OCP router, 1/2 ilgili route istek aldı, 7 gün 40)',
+      'route düzeyi (OCP router, 1/2 ilgili route istek aldı, 7 gün 40)'
     );
   });
 
@@ -417,20 +422,21 @@ describe('Uygulamalar saf kararları', () => {
       nginxKaniti: 'yok',
       yerlesim: null,
       s8: null,
-      npKurulum: null,
+      npKurulum: null
     };
     const p = ned(spaDegil);
     expect(p['Yerleşim']).toBe('Uygulanamaz (SPA değil).');
     expect(p['404 riski']).toBe('Uygulanamaz (SPA değil).');
     const npDegil = ned({ ...spaDegil, ortam: 'test' });
     expect(npDegil['Yerleşim']).toBe('Uygulanamaz (SPA değil).');
-    for (const c of [...Object.values(p), ...Object.values(npDegil)])
+    for (const c of [...Object.values(p), ...Object.values(npDegil)]) {
       expect(c).not.toMatch(/Ölçülemedi/);
+    }
     expect(ned({ ...spaDegil, nginxKaniti: 'olculemedi' })['404 riski']).toBe(
-      'Ölçülemedi (SPA olup olmadığı bilinmiyor).',
+      'Ölçülemedi (SPA olup olmadığı bilinmiyor).'
     );
     expect(ned({ ...spaDegil, ortam: 'test', nginxKaniti: 'olculemedi' })['Non-PROD Nginx']).toBe(
-      'SPA olup olmadığı ölçülemedi; non-PROD Nginx kurulumu aranmadı.',
+      'SPA olup olmadığı ölçülemedi; non-PROD Nginx kurulumu aranmadı.'
     );
     // OZ12: yalnız eski RP tanımı "internet filosunda (" ya da boş parantez yazmaz.
     const rpYalniz: SpaOzetSatir = {
@@ -440,8 +446,8 @@ describe('Uygulamalar saf kararları', () => {
         seviye: 'ihlal',
         yon: 'S4',
         kodlar: ['internet-rp-yayinda'],
-        filolar: [],
-      },
+        filolar: []
+      }
     };
     const yer = ned(rpYalniz)['Yerleşim'];
     expect(yer).not.toContain('()');
@@ -454,7 +460,7 @@ describe('Uygulamalar saf kararları', () => {
     expect(es({ durum: 'olculemedi', filolar: {}, nd: null }).length).toBeGreaterThan(5);
     expect(Z.surumCipi('uygulanamaz').metin).toBe('paket dizini yok');
     expect(ned({ ...ODEME, s8: { ...ODEME.s8!, eskiRpTrafigi: null } })['404 riski']).toContain(
-      'Eski RP ölçülemedi',
+      'Eski RP ölçülemedi'
     );
     // OZ24: düz (flat) kurulum dizin taramasında görünmez: "uygun" yazılmaz; route'suz RP ölçülemez.
     const np = (o: Partial<SpaOzetSatir>) =>
@@ -462,7 +468,7 @@ describe('Uygulamalar saf kararları', () => {
         npKurulum: npK({
           internet: taraf(),
           intranet: taraf({ n: 1, taranan: 1, var: 1, durum: 'var' }),
-          rpTanim: null,
+          rpTanim: null
         }),
         yerlesim: {
           durum: 'paketli-uygun',
@@ -472,9 +478,9 @@ describe('Uygulamalar saf kararları', () => {
           filolar: [],
           sunucular: [],
           kaynak: 'dizin-taramasi',
-          sebep: 'duz-paket-olculmedi',
+          sebep: 'duz-paket-olculmedi'
         },
-        ...o,
+        ...o
       });
     const pu = ned(np({}))['Yerleşim'];
     expect(pu).toContain('düz (flat) kurulum bu taramada görünmez');
@@ -485,8 +491,8 @@ describe('Uygulamalar saf kararları', () => {
         ...np({}).yerlesim!,
         durum: 'olculemedi',
         seviye: 'olculemedi',
-        sebep: 'rp-olculemedi',
-      },
+        sebep: 'rp-olculemedi'
+      }
     });
     expect(ned(rs)['Yerleşim']).toContain('Route’suz');
     expect(ned(rs)['Non-PROD Nginx']).toContain('internet RP tanımı ölçülemez (route’suz');
@@ -495,7 +501,7 @@ describe('Uygulamalar saf kararları', () => {
     // S9: yalnız sorunlarda varsa; route ölçülemediyse kaynak Dynatrace.
     expect(ned(KART)['Route isteği']).toBeUndefined();
     expect(ned({ ...KART, onem: { puan: 4, sorunlar: ['s9'] } })['Route isteği']).toContain(
-      'Dynatrace (route düzeyi ölçülemedi)',
+      'Dynatrace (route düzeyi ölçülemedi)'
     );
   });
 });
@@ -507,13 +513,13 @@ const hucre = (paket: 'var' | 'yok', version = '1.2.3', tanim: 'var' | 'yok' = '
   paket,
   version: paket === 'var' ? version : null,
   versionZamani: null,
-  imza: tanim === 'var' ? 'i1' : null,
+  imza: tanim === 'var' ? 'i1' : null
 });
 function servisSatiri(
   ns: string,
   app: string,
   hucreler: Record<string, ReturnType<typeof hucre>>,
-  o: Partial<NcServisSatiri> = {},
+  o: Partial<NcServisSatiri> = {}
 ): NcServisSatiri {
   const vars = Object.entries(hucreler).filter(([, c]) => c.paket === 'var');
   const versiyonlar = [...new Set(vars.map(([, c]) => c.version))];
@@ -541,12 +547,12 @@ function servisSatiri(
       eslesme: 'prod-eki',
       namespace: `${ns}-prod`,
       bayat: false,
-      okumaZamani: null,
+      okumaZamani: null
     },
     uygunluk: 'uygun',
     uygunlukSebep: null,
     kismi: false,
-    ...o,
+    ...o
   } as NcServisSatiri;
 }
 const ENVANTER: NcServisEnvanter = {
@@ -568,11 +574,11 @@ const ENVANTER: NcServisEnvanter = {
             servisSatiri('odeme', 'iki-ui', {
               ORNGXP40: hucre('var'),
               ORNGXP41: hucre('var'),
-              ORNGXP42: hucre('var'),
-            }),
-          ],
-        },
-      ],
+              ORNGXP42: hucre('var')
+            })
+          ]
+        }
+      ]
     },
     {
       id: 'nonglomo',
@@ -590,20 +596,20 @@ const ENVANTER: NcServisEnvanter = {
             servisSatiri('odeme', 'iki-ui', {
               ORNGXP40: hucre('var', '1.2.3'),
               ORNGXP41: hucre('var', '1.2.3'),
-              ORNGXP42: hucre('var', '1.2.2'),
+              ORNGXP42: hucre('var', '1.2.2')
             }),
             servisSatiri('odeme', 'eksik-ui', {
               ORNGXP40: hucre('var'),
               ORNGXP41: hucre('var'),
-              ORNGXP42: hucre('yok', '', 'yok'),
+              ORNGXP42: hucre('yok', '', 'yok')
             }),
             // Bilinmeyen uygulama: hiçbir satıra bağlanmaz.
-            servisSatiri('baska', 'yabanci-ui', { ORNGXP40: hucre('var') }),
-          ],
-        },
-      ],
-    },
-  ],
+            servisSatiri('baska', 'yabanci-ui', { ORNGXP40: hucre('var') })
+          ]
+        }
+      ]
+    }
+  ]
 };
 
 describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
@@ -617,7 +623,7 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
     expect(iki.tek).toBeNull();
     expect(iki.servisler.map((x) => [x.ad, x.k.metin, x.k.ton])).toEqual([
       ['GLOMO', 'Tüm sunucularda eşit', 'iyi'],
-      ['OPENBANKING', '1 sunucuda farklı', 'kotu'],
+      ['OPENBANKING', '1 sunucuda farklı', 'kotu']
     ]);
     expect(iki.csv).toBe('GLOMO: Tüm sunucularda eşit; OPENBANKING: 1 sunucuda farklı');
     // Tanımı / paketi olmayan sunucu "farklı" değil "eksik".
@@ -630,7 +636,7 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
     expect(tek({ durum: 'yok', duzPaket: false }).metin).toBe('Nginx’te yok');
     expect(tek({ durum: 'olculemedi', duzPaket: false })).toMatchObject({
       metin: 'ölçülemedi',
-      olcum: true,
+      olcum: true
     });
     expect(tek({ durum: 'var', duzPaket: true }).metin).toBe('düz paket');
     expect(tek({ durum: 'var', duzPaket: false }).metin).toBe('Nginx’te');
@@ -640,13 +646,13 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       bag({ ...KART, nginxKurulum: { durum: 'var', duzPaket: false } }),
       'prod',
       { durum: 'hata', sebep: 'zaman aşımı' },
-      'odeme-prod|iki-ui',
+      'odeme-prod|iki-ui'
     ).tek!;
     expect(hata.ipucu).toContain('Servis ayrıntısı okunamadı: zaman aşımı');
     // Özet okunamadı / satır yok / yükleniyor: ölçülemedi ya da "…", "yok" DEĞİL.
     expect(U.nginxKarari(SATIR_YOK, 'prod', hazir, 'x|y').tek!.metin).toBe('ölçülemedi');
     expect(U.nginxKarari({ durum: 'hata', sebep: 'x' }, 'test', hazir, 'x|y').tek!.metin).toBe(
-      'ölçülemedi',
+      'ölçülemedi'
     );
     expect(U.nginxKarari({ durum: 'yukleniyor' }, 'test', hazir, 'x|y').tek!.metin).toBe('…');
     // Non-PROD: npKurulum hükmü + "Int k/n · Intra k/n" eki; kapsam dışı soluk; ölçülemedi sebebiyle.
@@ -661,12 +667,12 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
         nginxKurulum: {
           durum: 'kapsam-disi',
           duzPaket: false,
-          sebep: 'ortamda-intranet-nginx-yok',
-        },
+          sebep: 'ortamda-intranet-nginx-yok'
+        }
       }),
       'test',
       hazir,
-      'panel-test|panel-ui',
+      'panel-test|panel-ui'
     ).tek!;
     expect([kd.metin, kd.soluk]).toEqual(['kapsam dışı', true]);
     expect(kd.ipucu).toContain('intranet Nginx sunucusu yok');
@@ -674,12 +680,12 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       bag({ ...PANEL, nginxKurulum: { durum: 'yok', duzPaket: false, sebep: null } }),
       'test',
       hazir,
-      'panel-test|panel-ui',
+      'panel-test|panel-ui'
     ).tek!;
     expect(npYok.metin).toBe('Nginx’te yok');
     // Servis süzgecinin adları: Nginx servis tanımları + RP servisleri (tekil); özel kovalar ad değil.
     expect(
-      U.servisAdlari({ rpServis: ['GLOMO', 'WEBFORMS'] }, harita.get('odeme-prod|iki-ui') || []),
+      U.servisAdlari({ rpServis: ['GLOMO', 'WEBFORMS'] }, harita.get('odeme-prod|iki-ui') || [])
     ).toEqual(['GLOMO', 'OPENBANKING', 'WEBFORMS']);
     expect(U.servisEtiketi({ filo: 'intranet', servis: 'KREDI' })).toBe('Intranet · KREDI');
     expect(U.servisEtiketi({ filo: 'glomo', servis: '@host' })).toBe("Glomo · Kendi vhost'u");
@@ -696,7 +702,7 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       bayat: false,
       nginx: [{ version: '1.2.3', sayi: 3, karsilastirma: 'esit' }],
       clusterlar: [],
-      ...o,
+      ...o
     });
     const k = (o: Partial<SpaOzetOcpSurum>) =>
       U.surumKarsilastirmasi(bag({ ...KART, ocpSurum: OCP(o) }), 'prod');
@@ -705,18 +711,18 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       '1.2.3',
       '1.2.3',
       'aynı',
-      'iyi',
+      'iyi'
     ]);
     expect(esit.csv).toEqual(['1.2.3', '1.2.3', 'ayni']);
     const geride = k({
       durum: 'nginx-geride',
       ocpEtiket: '1.2.5',
-      ocpEtiketleri: ['1.2.5'],
+      ocpEtiketleri: ['1.2.5']
     });
     expect([geride.ocp.metin, geride.hukum?.metin, geride.hukum?.ton]).toEqual([
       '1.2.5',
       'farklı',
-      'kotu',
+      'kotu'
     ]);
     expect(geride.hukum?.ipucu).toContain('Nginx geride');
     expect(geride.csv[2]).toBe('nginx-geride');
@@ -731,7 +737,7 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       durum: 'farkli',
       sebep: 'ocp-cluster-farkli',
       ocpEtiket: null,
-      ocpEtiketleri: ['a', 'b'],
+      ocpEtiketleri: ['a', 'b']
     });
     expect([cl.ocp.metin, cl.hukum?.metin]).toEqual(['clusterlar farklı', 'karşılaştırılamadı']);
     expect(cl.csv[2]).toBe('olculemedi');
@@ -743,13 +749,13 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       durum: 'farkli',
       nginx: [
         { version: '1.2.3', sayi: 2, karsilastirma: 'esit' },
-        { version: '1.2.2', sayi: 1, karsilastirma: 'farkli' },
-      ],
+        { version: '1.2.2', sayi: 1, karsilastirma: 'farkli' }
+      ]
     });
     expect([iki.nginx.metin, iki.nginx.ton, iki.hukum?.metin]).toEqual([
       '2 sürüm',
       'uyari',
-      'farklı',
+      'farklı'
     ]);
     // Non-PROD: kapsam dışı (iki taraf AYNI karar, hüküm yok; 0 / aynı yazmaz).
     const np = U.surumKarsilastirmasi(bag(PANEL), 'test');
@@ -757,7 +763,7 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       'kapsam dışı',
       true,
       null,
-      'kapsam-disi',
+      'kapsam-disi'
     ]);
     expect(U.surumKarsilastirmasi(SATIR_YOK, 'test').nginx.metin).toBe('kapsam dışı');
     // PROD ama özette yok / özet okunamadı / OCP hükmü yok: ölçülemedi.
@@ -771,15 +777,15 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
     expect(U.routeKapsami({ kapsamDurum: 'tam', kapsamVar: 4, kapsamToplam: 4 })).toEqual({
       metin: '4/4 Tam',
       ton: 'iyi',
-      olcum: false,
+      olcum: false
     });
     expect(U.routeKapsami({ kapsamDurum: 'kismi', kapsamVar: 3, kapsamToplam: 4 }).metin).toBe(
-      '3/4 Kısmi',
+      '3/4 Kısmi'
     );
     expect(U.routeKapsami({ kapsamDurum: 'olculemedi', kapsamVar: 0, kapsamToplam: 0 })).toEqual({
       metin: 'ölçülemedi',
       ton: 'uyari',
-      olcum: true,
+      olcum: true
     });
     // Atıl: ROUTE isteği ölçülüp 0 ile ölçülemedi ayrı; "kısmi" ölçülemedi sayılır (0 DEĞİL). Dynatrace "0"ı servis
     // çağrısıdır, route isteği değil: atıl sayılmaz, ölçülemedi'ye düşer; Dynatrace'in gördüğü istek "var".
@@ -797,8 +803,8 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
         gruplar: ['A', 'B'],
         kaynaklar: ['SI51_AGILE', 'NAMESPACE'],
         namespaceSahibi: true,
-        sebep: null,
-      }),
+        sebep: null
+      })
     ).toBe('A, B (namespace sahibi)');
     expect(
       U.ekipMetni({
@@ -806,8 +812,8 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
         gruplar: [],
         kaynaklar: [],
         namespaceSahibi: false,
-        sebep: 'x',
-      }),
+        sebep: 'x'
+      })
     ).toBe('okunamadı');
     expect(
       U.ekipMetni({
@@ -815,8 +821,8 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
         gruplar: [],
         kaynaklar: [],
         namespaceSahibi: false,
-        sebep: null,
-      }),
+        sebep: null
+      })
     ).toBe('bilinmiyor');
     expect(U.ekipMetni(undefined)).toBe('ölçülemedi');
     // I13: namespace kökü + uygulama adı (büyük / küçük harf duyarsız); eşleşme yoksa "eşlenemedi".
@@ -826,7 +832,7 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
       a('ODEME-qa', 'Odeme-UI'),
       a('odeme-prod', 'odeme-ui'),
       a('odeme', 'odeme-ui'),
-      a('kart-test', 'odeme-ui'),
+      a('kart-test', 'odeme-ui')
     ]);
     expect(U.npKokAnahtari('odeme-prod', 'x')).toBeNull();
     expect(U.npKokAnahtari('odeme', 'x')).toBeNull();
@@ -834,7 +840,7 @@ describe('Uygulamalar Nginx ve sürüm hücreleri', () => {
     expect(k.durum).toBe('eslesti');
     expect(k.durum === 'eslesti' && k.satirlar.map((x) => x.namespace)).toEqual([
       'odeme-test',
-      'ODEME-qa',
+      'ODEME-qa'
     ]);
     expect(U.npKarsiliklari(a('baska-prod', 'odeme-ui'), ind).durum).toBe('eslenemedi');
     expect(U.npKarsiliklari(a('odeme-test', 'odeme-ui'), ind).durum).toBe('uygulanamaz');
@@ -875,9 +881,9 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
           kaynak: 'namespace',
           olculemedi: false,
           eslesenHostlar: ['a'],
-          gecmeyenHostlar: [],
-        }),
-      ),
+          gecmeyenHostlar: []
+        })
+      )
     ).toContain('DNS geçişi kapsamında (namespace’ten; 1 host geçer, 0 host geçmez)');
     expect(
       neden(
@@ -887,15 +893,15 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
             kaynak: null,
             olculemedi: false,
             eslesenHostlar: [],
-            gecmeyenHostlar: ['b'],
+            gecmeyenHostlar: ['b']
           },
-          'dns-gecis-disi',
-        ),
-      ),
+          'dns-gecis-disi'
+        )
+      )
     ).toContain('DNS geçişi dışında');
     const olc = kapsam(
       { kapsamda: false, kaynak: null, olculemedi: true, eslesenHostlar: [], gecmeyenHostlar: [] },
-      'dns-kapsami-olculemedi',
+      'dns-kapsami-olculemedi'
     );
     expect(Z.olculemeyenler(olc)).toContain('404');
     expect(neden(olc)).toContain('DNS geçiş kapsamı ölçülemedi');
@@ -906,9 +912,9 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
         kaynak: 'uygulama',
         olculemedi: false,
         eslesenHostlar: ['a'],
-        gecmeyenHostlar: [],
+        gecmeyenHostlar: []
       },
-      '404-riski',
+      '404-riski'
     );
     const bel = { ...bel0, s8: { ...bel0.s8!, sinifBelirsiz: true } } as SpaOzetSatir;
     expect(Z.olculemeyenler(bel)).not.toContain('404');
@@ -923,17 +929,17 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
     const sinifNeden = (r: SpaOzetSatir) => Z.nedenler(r).find((n) => n.baslik === 'Sınıf')!.cumle;
     const belSinif = {
       ...bel,
-      sinif: { ...bel.sinif!, sinif: 'belirsiz', isSinifi: null },
+      sinif: { ...bel.sinif!, sinif: 'belirsiz', isSinifi: null }
     } as SpaOzetSatir;
     expect(sinifNeden(belSinif)).toContain(
-      'sınıfa bağlı hükümler (yerleşim, beklenen filo) verilmez',
+      'sınıfa bağlı hükümler (yerleşim, beklenen filo) verilmez'
     );
     expect(sinifNeden(belSinif)).toContain('DNS geçişi (S8) sınıftan bağımsızdır');
     expect(sinifNeden(belSinif)).not.toContain('hüküm verilmez');
     // DNS kapsamı ölçülemedi + sınıf belirsiz: ölçülemedi hükmü, "Aday değil" DENMEZ.
     const belOlc = {
       ...olc,
-      s8: { ...olc.s8!, aday: true, sinifBelirsiz: true },
+      s8: { ...olc.s8!, aday: true, sinifBelirsiz: true }
     } as SpaOzetSatir;
     expect(neden(belOlc)).toContain('DNS geçiş kapsamı ölçülemedi');
     expect(neden(belOlc)).not.toContain('Aday değil');
@@ -949,10 +955,10 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
           kaynak: null,
           olculemedi: false,
           eslesenHostlar: [],
-          gecmeyenHostlar: ['b'],
+          gecmeyenHostlar: ['b']
         },
-        null,
-      ),
+        null
+      )
     );
     expect(adayDegil).toContain('Aday değil');
     expect(adayDegil).toContain('DNS geçiş kapsamında uzun route’lu internet uygulaması');
@@ -982,14 +988,14 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
             etiket: '1.0.1',
             durum: 'ok',
             alinma: '2026-12-02T09:00:00Z',
-            bayat: false,
-          },
-        ],
+            bayat: false
+          }
+        ]
       },
-      onem: { puan: 0, sorunlar: [], bilgiler: ['ocp'] },
+      onem: { puan: 0, sorunlar: [], bilgiler: ['ocp'] }
     };
     expect(Z.nedenler(geride).find((n) => n.baslik === 'OCP sürümü')!.cumle).toContain(
-      'orocpprod1 1.0.1',
+      'orocpprod1 1.0.1'
     );
 
     // OZ21: route'suz iş yükü ve uzun route cümleleri.
@@ -1003,9 +1009,9 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
         kinds: [],
         kapsam: 'cluster',
         dogrulanmali: true,
-        kesildi: false,
+        kesildi: false
       },
-      onem: { puan: 0, sorunlar: [], bilgiler: ['rs'] },
+      onem: { puan: 0, sorunlar: [], bilgiler: ['rs'] }
     };
     expect(Z.nedenler(DOG)[0].cumle).toContain('Route’suz iş yükü');
     expect(Z.nedenler(KART).find((n) => n.baslik === 'Route')!.cumle).toContain('Uzun route');

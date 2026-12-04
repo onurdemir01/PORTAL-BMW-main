@@ -52,7 +52,7 @@ for (const f of dosyalar) {
         .filter((k) => k !== 'default')
         .sort(),
       Object.keys(gercek).sort(),
-      `${f}: tarayicinin gorecegi adlar gercek disa aktarimlardan farkli`,
+      `${f}: tarayicinin gorecegi adlar gercek disa aktarimlardan farkli`
     );
     for (const k of Object.keys(gercek)) {
       assert.equal(typeof esm[k], typeof gercek[k], `${f}: ${k} turu farkli`);
@@ -66,7 +66,7 @@ test('SH2 yorumdaki ornek disa aktarim GERCEK sanilmaz; ust kapsamla ad cakismas
     '// Shim yalniz `module.exports = { a, b }` bicimini anlar.',
     'const ALAN = 7;',
     'function topla(x) { return x + ALAN; }',
-    'module.exports = { ALAN, topla, takma: topla, ic: { derin: { x: 1 } } };',
+    'module.exports = { ALAN, topla, takma: topla, ic: { derin: { x: 1 } } };'
   ].join('\n');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shim-'));
   let anahtarlar;
@@ -102,6 +102,6 @@ test('SH4 vite.config.ts shim mantigini bu dosyadan alir (kendi regex kopyasi yo
   assert.match(cfg, /scripts\/shared-cjs-shim\.cjs/);
   assert.ok(
     !/module\\\.exports/.test(cfg),
-    'vite.config.ts icinde metinden ad cikaran regex kalmis',
+    'vite.config.ts icinde metinden ad cikaran regex kalmis'
   );
 });

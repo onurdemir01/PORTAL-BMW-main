@@ -31,24 +31,24 @@ const DESENLER = [
   // belirtecler disarida. Harf tutarli.
   [
     'istirak OCP / sunucu adi',
-    /(?<![A-Za-z0-9])(?:DA|ES|GE|GO)[A-Z]{2,10}\d{2}[A-Z]?(?![A-Za-z0-9])/,
+    /(?<![A-Za-z0-9])(?:DA|ES|GE|GO)[A-Z]{2,10}\d{2}[A-Z]?(?![A-Za-z0-9])/
   ],
   [
     'istirak OCP / sunucu adi',
-    /(?<![A-Za-z0-9])(?:da|es|ge|go)[a-z]{2,10}\d{2}[a-z]?(?![A-Za-z0-9])/,
+    /(?<![A-Za-z0-9])(?:da|es|ge|go)[a-z]{2,10}\d{2}[a-z]?(?![A-Za-z0-9])/
   ],
   // Regex icindeki kacisli bicim de (noktalardan once ters bolu): IU5 testi bu bicimle gozden kacmisti.
   ['kurum alan adi (.com.tr)', /(?<![a-z0-9-])[a-z0-9-]+\\?\.com\\?\.tr(?![a-z0-9-])/i],
   // LDAP DN bicimi (2026-11-26): alan adi `DC=<ad>,DC=com,DC=tr` diye bilesenlere bolunur; noktali desen
   // bunu gormuyordu ve kurumun AD alan adi yedi dosyada (uretim servis hesabi DN'i dahil) duruyordu.
-  ['kurum alan adi (.com.tr)', /dc=[a-z0-9-]+\s*,\s*dc=com\s*,\s*dc=tr(?![a-z0-9])/i],
+  ['kurum alan adi (.com.tr)', /dc=[a-z0-9-]+\s*,\s*dc=com\s*,\s*dc=tr(?![a-z0-9])/i]
 ];
 
 // Rakamsiz kurum onekli ad (ad KURALINI anlatan `<onek>RVP*`, `<onek>NG[WX]` ya da kisa host etiketi
 // `<onek>xx.fw...`): harf tutarli, onekten sonra en az iki harf.
 DESENLER.push(
   ['kurum onekli ad kalibi', /(?<![A-Za-z0-9])GB[A-Z]{2,12}(?![A-Za-z0-9])/],
-  ['kurum onekli ad kalibi', /(?<![A-Za-z0-9])gb[a-z]{2,10}\.[a-z]/],
+  ['kurum onekli ad kalibi', /(?<![A-Za-z0-9])gb[a-z]{2,10}\.[a-z]/]
 );
 
 // KURUM ADI (marka, 2026-11-21): ad repoya YAZILMAZ; sozcuklerin sha256 ozeti karsilastirilir. Marka
@@ -66,14 +66,14 @@ const MARKA = {
     'c56f9bd5162f4e447f2d4dc3765fe73cf9a5b8c702e1975f4f2358b078fb6c58',
     '81d86d207b69079c05f40b2d48495399e531bd679654a19d2b0310d379123f76',
     '52f774b36a01d431c2bf798426c67bb85fd52bc6b1aef1dbe4719a053264c445',
-    '9cef189bd4f608d43a52d0f48e92af9b02fda185154eab9b82a0d497fb554b11',
+    '9cef189bd4f608d43a52d0f48e92af9b02fda185154eab9b82a0d497fb554b11'
   ]),
   bilesikParca: '6852f22c97000168960b9c191c07aa4ce64391dadbe530e91da768d7d4a50d42',
   ikili: new Set([
     '7bc295a30ede2335be51822daf1fbc113b0772341af6f273be6c616004382eb3',
     '5c1d9872c09cda2acdc15350ca497353a7e03bef9e5c8b218862a041a18ee063',
-    'ade4b85d1114a785fafc7ec1bc2e58569a628d5afed82ed017e607adb1150039',
-  ]),
+    'ade4b85d1114a785fafc7ec1bc2e58569a628d5afed82ed017e607adb1150039'
+  ])
 };
 const ozet = (t) => crypto.createHash('sha256').update(t).digest('hex');
 const SOZCUK = /[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*/g;
@@ -83,21 +83,28 @@ function markaVar(satir, ozetler = MARKA) {
   let onceki = null;
   for (const m of String(satir).matchAll(SOZCUK)) {
     const parcalar = m[0].toLowerCase().split(/[._-]/);
-    if (parcalar.some((p) => ozetler.tek.has(ozet(p)))) return true;
-    if (parcalar.length > 1 && parcalar.some((p) => ozet(p) === ozetler.bilesikParca)) return true;
+    if (parcalar.some((p) => ozetler.tek.has(ozet(p)))) {
+      return true;
+    }
+    if (parcalar.length > 1 && parcalar.some((p) => ozet(p) === ozetler.bilesikParca)) {
+      return true;
+    }
     // DN bileseni (`DC=<marka>`) de bilesik kimliktir: ayirici `.` degil `,DC=` oldugu icin parcalara
     // bolunmuyordu (2026-11-26).
     const dnBileseni = /(?:^|[^a-z0-9])dc=$/i.test(
-      String(satir).slice(Math.max(0, m.index - 4), m.index),
+      String(satir).slice(Math.max(0, m.index - 4), m.index)
     );
-    if (dnBileseni && ozet(parcalar[0]) === ozetler.bilesikParca) return true;
+    if (dnBileseni && ozet(parcalar[0]) === ozetler.bilesikParca) {
+      return true;
+    }
     const ilk = parcalar[0];
     if (
       onceki !== null &&
       m.index === onceki.son + 1 &&
       ozetler.ikili.has(ozet(`${onceki.t} ${ilk}`))
-    )
+    ) {
       return true;
+    }
     onceki = { t: parcalar[parcalar.length - 1], son: m.index + m[0].length };
   }
   return false;
@@ -113,14 +120,14 @@ const IP_AGLARI = {
     '8dd188857b5d212413c53b3908b23328c61a8f01a8d36e092ba3248ca71f859e',
     'fc6189ae531c7636e3d7716c2e09a28951a615f0579ea9b07c2b92f826cbc66b',
     '226d08cd5099b48da142b4f810848e389b844bb57c3dd1256ba0932458c7ecd5',
-    '583fbc64285aff02bca7ebaf7ca30f70b21fe6bea13e671b51a1485fbad0e2b9',
+    '583fbc64285aff02bca7ebaf7ca30f70b21fe6bea13e671b51a1485fbad0e2b9'
   ]),
   s24: new Set([
     '58e2e3e17ebc43425c6314f95378885553c8708c433167f035fb597317d912c8',
     '2181e12a90472f47066ce0d8a5e0b500f57563434aad7bf32aacf824d32f2a12',
     '4caa2bc379c52b21f6cb9bae617581f1d0e0236fa448eb9b6572b19fd8273511',
-    '9f3e303e5df9ee0e29a3cc950f585e8f19c287788c3c3c50cd16c1f173c62106',
-  ]),
+    '9f3e303e5df9ee0e29a3cc950f585e8f19c287788c3c3c50cd16c1f173c62106'
+  ])
 };
 const IP_10 = /(?<![0-9.])10\.(\d{1,3})\.\d{1,3}\.\d{1,3}(?![0-9]|\.\d)/g;
 const IP_192 = /(?<![0-9.])192\.168\.(\d{1,3})\.\d{1,3}(?![0-9]|\.\d)/g;
@@ -128,17 +135,33 @@ const IP_192 = /(?<![0-9.])192\.168\.(\d{1,3})\.\d{1,3}(?![0-9]|\.\d)/g;
 /** Satirda bilinen gercek kurum ic agindan bir adres var mi? Saf islev (aglar testte kurgusal verilir). */
 function ipAgiVar(satir, aglar = IP_AGLARI) {
   const metin = String(satir);
-  for (const m of metin.matchAll(IP_10)) if (aglar.s16.has(ozet(`10.${m[1]}`))) return true;
-  for (const m of metin.matchAll(IP_192)) if (aglar.s24.has(ozet(`192.168.${m[1]}`))) return true;
+  for (const m of metin.matchAll(IP_10)) {
+    if (aglar.s16.has(ozet(`10.${m[1]}`))) {
+      return true;
+    }
+  }
+  for (const m of metin.matchAll(IP_192)) {
+    if (aglar.s24.has(ozet(`192.168.${m[1]}`))) {
+      return true;
+    }
+  }
   return false;
 }
 
 /** Tek satir -> bulgu turleri (tekrarsiz). Saf islev. */
 function satirTara(satir) {
   const out = [];
-  for (const [ad, re] of DESENLER) if (re.test(satir) && !out.includes(ad)) out.push(ad);
-  if (markaVar(satir)) out.push('kurum adi');
-  if (ipAgiVar(satir)) out.push('kurum ic IP agi');
+  for (const [ad, re] of DESENLER) {
+    if (re.test(satir) && !out.includes(ad)) {
+      out.push(ad);
+    }
+  }
+  if (markaVar(satir)) {
+    out.push('kurum adi');
+  }
+  if (ipAgiVar(satir)) {
+    out.push('kurum ic IP agi');
+  }
   return out;
 }
 
@@ -148,8 +171,12 @@ function metinTara(metin, { yorumAtla = false } = {}) {
   String(metin)
     .split('\n')
     .forEach((s, i) => {
-      if (yorumAtla && s.startsWith('#')) return;
-      for (const ad of satirTara(s)) out.push({ satir: i + 1, ad });
+      if (yorumAtla && s.startsWith('#')) {
+        return;
+      }
+      for (const ad of satirTara(s)) {
+        out.push({ satir: i + 1, ad });
+      }
     });
   return out;
 }
@@ -170,8 +197,12 @@ function tumAgac() {
     } catch {
       continue; // izlenen ama calisma agacinda silinmis dosya: git kendi gosterir
     }
-    if (!metinMi(buf)) continue;
-    for (const b of metinTara(buf.toString('utf8'))) bulgular.push({ dosya, ...b });
+    if (!metinMi(buf)) {
+      continue;
+    }
+    for (const b of metinTara(buf.toString('utf8'))) {
+      bulgular.push({ dosya, ...b });
+    }
   }
   return { bulgular, baglam: `${dosyalar.length} izlenen dosya` };
 }
@@ -181,8 +212,12 @@ function aralikMesajlari(aralik) {
   const kayitlar = git(['log', '--format=%h%x00%B%x01', aralik]).split('\x01');
   for (const kayit of kayitlar) {
     const [sha, govde] = kayit.replace(/^\n/, '').split('\0');
-    if (!sha || govde === undefined) continue;
-    for (const b of metinTara(govde)) bulgular.push({ dosya: `commit ${sha} mesaji`, ...b });
+    if (!sha || govde === undefined) {
+      continue;
+    }
+    for (const b of metinTara(govde)) {
+      bulgular.push({ dosya: `commit ${sha} mesaji`, ...b });
+    }
   }
   return { bulgular, baglam: `${aralik} commit mesajlari` };
 }
@@ -193,36 +228,44 @@ function rapor({ bulgular, baglam }) {
     return 0;
   }
   console.error(
-    `[ic-ad] KIRMIZI (${baglam}): ${bulgular.length} bulgu. Degerler yazdirilmaz (CI gunlugu public).`,
+    `[ic-ad] KIRMIZI (${baglam}): ${bulgular.length} bulgu. Degerler yazdirilmaz (CI gunlugu public).`
   );
-  for (const b of bulgular.slice(0, 50)) console.error(`  - ${b.dosya}:${b.satir}  ${b.ad}`);
+  for (const b of bulgular.slice(0, 50)) {
+    console.error(`  - ${b.dosya}:${b.satir}  ${b.ad}`);
+  }
   console.error(
     "  Kurum degeri ise kurum ayarina (KURUM_AYAR_DOSYASI) ya da AWX template Variables'a tasi;\n" +
-      '  ornek / test ise kurgusal ad kullan (on ek OR, alan adi *.invalid). docs/KALITE-KAPILARI.md K17.',
+      '  ornek / test ise kurgusal ad kullan (on ek OR, alan adi *.invalid). docs/KALITE-KAPILARI.md K17.'
   );
   return 1;
 }
 
 function main(argv) {
-  if (argv.includes('--tum')) return rapor(tumAgac());
+  if (argv.includes('--tum')) {
+    return rapor(tumAgac());
+  }
   if (argv.includes('--mesaj')) {
     const yol = argv[argv.indexOf('--mesaj') + 1];
     const bulgular = metinTara(fs.readFileSync(yol, 'utf8'), { yorumAtla: true }).map((b) => ({
       dosya: 'commit mesaji',
-      ...b,
+      ...b
     }));
     return rapor({ bulgular, baglam: 'commit mesaji' });
   }
-  if (argv.includes('--aralik')) return rapor(aralikMesajlari(argv[argv.indexOf('--aralik') + 1]));
+  if (argv.includes('--aralik')) {
+    return rapor(aralikMesajlari(argv[argv.indexOf('--aralik') + 1]));
+  }
   // --staged (varsayilan)
   const fark = git(['diff', '--cached', '-U0', '--no-color', '--no-ext-diff']);
   const bulgular = farkAyristir(fark).flatMap(({ dosya, satir, metin }) =>
-    satirTara(metin).map((ad) => ({ dosya, satir, ad })),
+    satirTara(metin).map((ad) => ({ dosya, satir, ad }))
   );
   return rapor({ bulgular, baglam: 'sahnelenen fark' });
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) {
+  process.exitCode = main(process.argv.slice(2));
+}
 
 module.exports = {
   DESENLER,
@@ -233,5 +276,5 @@ module.exports = {
   metinMi,
   markaVar,
   ipAgiVar,
-  ozet,
+  ozet
 };

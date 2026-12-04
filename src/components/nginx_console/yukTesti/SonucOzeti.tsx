@@ -17,7 +17,7 @@ import type {
   NlKosuAyrinti,
   NlProtokol,
   NlReloadAni,
-  NlSonucOzeti,
+  NlSonucOzeti
 } from '@/api/nginxLoadtestApi';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { fmtNumber } from '@/utils/datetime';
@@ -40,7 +40,7 @@ import {
   yukCpuHucre,
   yukCpuKolonuVar,
   yuzde,
-  type AdimBirimi,
+  type AdimBirimi
 } from './yukTestiOrtak';
 
 // ── Kolonlar ve ipuclari ────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ export function ozetKolonlari(
   birim: AdimBirimi,
   serbest: boolean,
   yukCpu = false,
-  nproc: number | null = null,
+  nproc: number | null = null
 ): OzetKolonu[] {
   const wrk = birim === 'bağlantı';
   const kolonlar: OzetKolonu[] = [
@@ -65,14 +65,14 @@ export function ozetKolonlari(
       anahtar: 'adim',
       baslik: 'Adım',
       genislik: '7rem',
-      ipucu: `${wrk ? 'Aynı anda açık bağlantı sayısı ve kaçıncı tekrar olduğu (1. tekrar, 2. tekrar).' : 'İstenen hız (saniyedeki istek) ve kaçıncı tekrar olduğu (1. tekrar, 2. tekrar).'} ${tekrarIpucu(birim)}`,
+      ipucu: `${wrk ? 'Aynı anda açık bağlantı sayısı ve kaçıncı tekrar olduğu (1. tekrar, 2. tekrar).' : 'İstenen hız (saniyedeki istek) ve kaçıncı tekrar olduğu (1. tekrar, 2. tekrar).'} ${tekrarIpucu(birim)}`
     },
     {
       anahtar: 'istek',
       baslik: 'İstek',
       genislik: '4.5rem',
       sag: true,
-      ipucu: 'Ölçüm süresince gönderilen istek sayısı (ısınma hariç).',
+      ipucu: 'Ölçüm süresince gönderilen istek sayısı (ısınma hariç).'
     },
     {
       anahtar: 'rps',
@@ -81,21 +81,21 @@ export function ozetKolonlari(
       sag: true,
       ipucu: wrk
         ? 'Saniyede tamamlanan ortalama istek; kapalı döngüde hızı bağlantı sayısı ve yanıt süresi belirler.'
-        : 'Saniyede gerçekten gönderilen ortalama istek; istenen hızın altındaysa yük aracı ya da hedef yetişemedi.',
+        : 'Saniyede gerçekten gönderilen ortalama istek; istenen hızın altındaysa yük aracı ya da hedef yetişemedi.'
     },
     {
       anahtar: 'p50',
       baslik: 'Medyan',
       genislik: '4.5rem',
       sag: true,
-      ipucu: 'İsteklerin yarısı bu süreden kısa sürede yanıtlandı (ms, p50): tipik yanıt süresi.',
+      ipucu: 'İsteklerin yarısı bu süreden kısa sürede yanıtlandı (ms, p50): tipik yanıt süresi.'
     },
     {
       anahtar: 'p95',
       baslik: 'p95',
       genislik: '4.5rem',
       sag: true,
-      ipucu: 'İsteklerin %95’i bu süreden kısa sürede yanıtlandı (ms); en yavaş %5 bunun üstünde.',
+      ipucu: 'İsteklerin %95’i bu süreden kısa sürede yanıtlandı (ms); en yavaş %5 bunun üstünde.'
     },
     {
       anahtar: 'p99',
@@ -103,7 +103,7 @@ export function ozetKolonlari(
       genislik: '4.5rem',
       sag: true,
       ipucu:
-        'İsteklerin %99’u bu süreden kısa sürede yanıtlandı (ms); en yavaş %1’lik kuyruğu gösterir.',
+        'İsteklerin %99’u bu süreden kısa sürede yanıtlandı (ms); en yavaş %1’lik kuyruğu gösterir.'
     },
     {
       anahtar: 'hata',
@@ -112,21 +112,21 @@ export function ozetKolonlari(
       sag: true,
       ipucu: wrk
         ? 'Başarısız isteklerin oranı: 2xx / 3xx dışı yanıt ya da soket hatası.'
-        : 'Başarısız isteklerin oranı: bağlantı hatası, zaman aşımı ya da 4xx / 5xx yanıt.',
+        : 'Başarısız isteklerin oranı: bağlantı hatası, zaman aşımı ya da 4xx / 5xx yanıt.'
     },
     {
       anahtar: 'n429',
       baslik: '429',
       genislik: '4.5rem',
       sag: true,
-      ipucu: 'Hız sınırı (limit_req / limit_conn) yüzünden reddedilen istek sayısı; 0 olmalı.',
+      ipucu: 'Hız sınırı (limit_req / limit_conn) yüzünden reddedilen istek sayısı; 0 olmalı.'
     },
     {
       anahtar: 'n5xx',
       baslik: '5xx',
       genislik: '4.5rem',
       sag: true,
-      ipucu: 'Sunucunun hata (500–599) döndürdüğü istek sayısı; 0 olmalı.',
+      ipucu: 'Sunucunun hata (500–599) döndürdüğü istek sayısı; 0 olmalı.'
     },
     {
       anahtar: 'cpu',
@@ -135,7 +135,7 @@ export function ozetKolonlari(
       sag: true,
       ipucu: serbest
         ? 'Serbest hedefte sunucu ölçülmez.'
-        : `Ölçüm sırasında hedef sunucunun ortalama CPU kullanımı: ${hostCpuIpucu(nproc)} %90 üstü sunucunun doyduğunu gösterir.`,
+        : `Ölçüm sırasında hedef sunucunun ortalama CPU kullanımı: ${hostCpuIpucu(nproc)} %90 üstü sunucunun doyduğunu gösterir.`
     },
     {
       anahtar: 'yuk',
@@ -143,15 +143,15 @@ export function ozetKolonlari(
       genislik: '4.5rem',
       sag: true,
       ipucu:
-        'Ölçüm sırasında yük makinesinin boşta CPU ortalaması; %20 altında “yük doydu”: sonuç hedefin değil yük makinesinin sınırını gösterebilir (kayıt beklenip ölçülemeyen adım: “ölçülemedi”).',
+        'Ölçüm sırasında yük makinesinin boşta CPU ortalaması; %20 altında “yük doydu”: sonuç hedefin değil yük makinesinin sınırını gösterebilir (kayıt beklenip ölçülemeyen adım: “ölçülemedi”).'
     },
     {
       anahtar: 'sonuc',
       baslik: 'Sonuç',
       genislik: '6.5rem',
       ipucu:
-        'Bu adımın ölçümüne güvenilip güvenilmeyeceği: geçerli, doyma (sınırda), geçersiz ya da hatalı; nedeni üstteki kutuda.',
-    },
+        'Bu adımın ölçümüne güvenilip güvenilmeyeceği: geçerli, doyma (sınırda), geçersiz ya da hatalı; nedeni üstteki kutuda.'
+    }
   ];
   return yukCpu ? kolonlar : kolonlar.filter((k) => k.anahtar !== 'yuk');
 }
@@ -169,7 +169,7 @@ export function KosuOzetSatiri({
   ozet,
   adimlar,
   birim,
-  protokol = 'h1',
+  protokol = 'h1'
 }: {
   ozet: NlSonucOzeti;
   adimlar: NlAdim[];
@@ -178,12 +178,15 @@ export function KosuOzetSatiri({
 }) {
   const etiket = (tur: string) => turEtiketi(tur, adimlar, birim);
   const hatalar: string[] = [];
-  if ((ozet.toplam429 ?? 0) > 0)
+  if ((ozet.toplam429 ?? 0) > 0) {
     hatalar.push(`${fmtNumber(ozet.toplam429 as number)} istek 429 (hız sınırı)`);
-  if ((ozet.toplam5xx ?? 0) > 0)
+  }
+  if ((ozet.toplam5xx ?? 0) > 0) {
     hatalar.push(`${fmtNumber(ozet.toplam5xx as number)} istek 5xx (sunucu hatası)`);
-  if (!hatalar.length && (ozet.enYuksekHataOrani ?? 0) > 0)
+  }
+  if (!hatalar.length && (ozet.enYuksekHataOrani ?? 0) > 0) {
     hatalar.push(`en yüksek hata oranı ${yuzde(ozet.enYuksekHataOrani)}`);
+  }
   const hataTon = hatalar.length ? TON.hata : TON.basari;
   const tablo = (
     <dl
@@ -228,7 +231,9 @@ export function KosuOzetSatiri({
     </dl>
   );
   // h1 gorunumu BIREBIR eskisi (sarmalayici yok).
-  if (protokol !== 'h2') return tablo;
+  if (protokol !== 'h2') {
+    return tablo;
+  }
   return (
     <div className="space-y-1.5">
       <div
@@ -247,7 +252,7 @@ export function KosuOzetSatiri({
 function OzetKutu({
   etiket,
   alt,
-  children,
+  children
 }: {
   etiket: string;
   alt: string;
@@ -285,25 +290,38 @@ export interface NedenGrubu {
 export function nedenGruplari(
   kosu: Pick<NlKosuAyrinti, 'gecersizNedenleri'>,
   adimlar: NlAdim[],
-  ozet: NlSonucOzeti | null,
+  ozet: NlSonucOzeti | null
 ): NedenGrubu[] {
   const m = new Map<string, NedenGrubu>();
   const ekle = (kod: string, tur: string | null) => {
     const a = nedenAcikla(kod);
     const g = m.get(a.cumle) ?? { aciklama: a, turlar: [], reloadlar: [] };
-    if (tur && !g.turlar.includes(tur)) g.turlar.push(tur);
+    if (tur && !g.turlar.includes(tur)) {
+      g.turlar.push(tur);
+    }
     m.set(a.cumle, g);
   };
   const turlar = new Set(adimlar.map((a) => a.tur));
-  for (const a of adimSirala(adimlar))
-    if (a.gecerlilik !== 'GECERLI') for (const n of a.nedenler) ekle(n, a.tur);
+  for (const a of adimSirala(adimlar)) {
+    if (a.gecerlilik !== 'GECERLI') {
+      for (const n of a.nedenler) {
+        ekle(n, a.tur);
+      }
+    }
+  }
   for (const satir of kosu.gecersizNedenleri) {
     const { tur, nedenler } = kosuNedeniniAyir(satir);
-    if (tur && turlar.has(tur)) continue;
-    for (const n of nedenler) ekle(n, tur);
+    if (tur && turlar.has(tur)) {
+      continue;
+    }
+    for (const n of nedenler) {
+      ekle(n, tur);
+    }
   }
   for (const g of m.values()) {
-    if (!/^reload\(/.test(g.aciklama.kod)) continue;
+    if (!/^reload\(/.test(g.aciklama.kod)) {
+      continue;
+    }
     // Reload'la dusen adimin olaylari evre suzgeci OLMADAN: isinmada / boslukta baslayip olcume tasan olay da adimi
     // dusurur (eski worker'lar kapanana dek); adima bagli olmayan reload nedeninde yalniz olcumdekiler.
     const anlar: NlReloadAni[] = [];
@@ -314,11 +332,13 @@ export function nedenGruplari(
       }
     }
     if (!anlar.length && ozet) {
-      for (const r of ozet.reloadlar)
+      for (const r of ozet.reloadlar) {
         if (
           g.turlar.length ? r.etkilenenTurlar.some((t) => g.turlar.includes(t)) : r.faz === 'olcum'
-        )
+        ) {
           anlar.push(r);
+        }
+      }
     }
     const gorulen = new Set<string>();
     g.reloadlar = anlar
@@ -338,13 +358,15 @@ export function nedenGruplari(
 export function NedenListesi({
   gruplar,
   adimlar,
-  birim,
+  birim
 }: {
   gruplar: NedenGrubu[];
   adimlar: NlAdim[];
   birim: AdimBirimi;
 }) {
-  if (!gruplar.length) return null;
+  if (!gruplar.length) {
+    return null;
+  }
   return (
     <ul className="mt-1.5 space-y-2" aria-label="Nedenler">
       {gruplar.map((g) => (
@@ -358,7 +380,7 @@ export function NedenListesi({
               aria-hidden
               className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full"
               style={{
-                background: TON[g.aciklama.ton === 'bilgi' ? 'aksan' : g.aciklama.ton].renk,
+                background: TON[g.aciklama.ton === 'bilgi' ? 'aksan' : g.aciklama.ton].renk
               }}
             />
             <div className="min-w-0">
@@ -393,7 +415,7 @@ const OLCUM_DISI_NOTU: Record<string, string> = {
   isinma: ' (ölçüm etkilenmedi)',
   olcum_kenari: ' (ölçüm etkilenmedi)',
   bosluk: ' (ölçüm etkilenmedi)',
-  kosu_oncesi: ' (ölçüm etkilenmedi)',
+  kosu_oncesi: ' (ölçüm etkilenmedi)'
 };
 /**
  * Kosu ozetindeki reload olaylarindan bir adim nedeninin altinda GOSTERILMEYENLER (isinma / bekleme sirasindaki, ya da
@@ -403,19 +425,21 @@ export function reloadOzetMetni(
   ozet: NlSonucOzeti,
   adimlar: NlAdim[],
   birim: AdimBirimi,
-  gosterilen: Set<number> = new Set(),
+  gosterilen: Set<number> = new Set()
 ): string | null {
   const kalan = ozet.reloadlar.filter((r) => !gosterilen.has(r.t));
-  if (!kalan.length) return null;
+  if (!kalan.length) {
+    return null;
+  }
   // Reload'la dusmus bir adima degen olay icin "olcum etkilenmedi" denmez (evresi ne derse desin).
   const dusen = new Set(
-    adimlar.filter((a) => a.nedenler.some((n) => /^reload\(/.test(n))).map((a) => a.tur),
+    adimlar.filter((a) => a.nedenler.some((n) => /^reload\(/.test(n))).map((a) => a.tur)
   );
   const dusurdu = (r: NlSonucOzeti['reloadlar'][number]) =>
     (r.tur !== null && dusen.has(r.tur)) || r.etkilenenTurlar.some((t) => dusen.has(t));
   const anlar = kalan.map(
     (r) =>
-      `${reloadZamanMetni({ ...r, tur: r.tur ? turCumlesi(r.tur, adimlar, birim) : null })}${dusurdu(r) ? '' : (OLCUM_DISI_NOTU[r.faz] ?? '')}`,
+      `${reloadZamanMetni({ ...r, tur: r.tur ? turCumlesi(r.tur, adimlar, birim) : null })}${dusurdu(r) ? '' : (OLCUM_DISI_NOTU[r.faz] ?? '')}`
   );
   const bas = gosterilen.size ? 'Ayrıca nginx' : 'Koşu sırasında nginx';
   return `${bas} ${fmtNumber(kalan.length)} kez yeniden yüklendi (reload): ${anlar.join('; ')}.`;
@@ -431,7 +455,7 @@ export function OzetTablosu({
   birim,
   serbest,
   aktif,
-  nproc = null,
+  nproc = null
 }: {
   adimlar: NlAdim[];
   birim: AdimBirimi;

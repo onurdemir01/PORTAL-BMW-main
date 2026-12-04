@@ -17,14 +17,14 @@ const row = (host, config_file, api_location, ip = null, srv = null) => ({
   config_file,
   api_location,
   ip_rate_limit: ip,
-  server_rate_limit: srv,
+  server_rate_limit: srv
 });
 
 test('her yol icin ortam -> sunucu kirilimi', () => {
   const { rows, envs } = summarizeLocations([
     row('ORNGWT03', 'x.conf', '/a'),
     row('ORNGWT04', 'x.conf', '/a'),
-    row('ORNGWP01', 'x.conf', '/a'),
+    row('ORNGWP01', 'x.conf', '/a')
   ]);
   assert.deepEqual(envs, ['TEST', 'PROD']);
   assert.equal(rows.length, 1);
@@ -36,7 +36,7 @@ test('her yol icin ortam -> sunucu kirilimi', () => {
 test('bir ortamda hic yoksa EKSIK olarak isaretlenir', () => {
   const { rows } = summarizeLocations([
     row('ORNGWT03', 'x.conf', '/a'),
-    row('ORNGWP01', 'x.conf', '/b'),
+    row('ORNGWP01', 'x.conf', '/b')
   ]);
   const a = rows.find((r) => r.location === '/a');
   const b = rows.find((r) => r.location === '/b');
@@ -47,7 +47,7 @@ test('bir ortamda hic yoksa EKSIK olarak isaretlenir', () => {
 test('SUNUCU farki: ayni ortamda farkli limit -> limitDrift', () => {
   const { rows } = summarizeLocations([
     row('ORNGWP01', 'x.conf', '/a', '300r/s'),
-    row('ORNGWP02', 'x.conf', '/a', '250r/s'),
+    row('ORNGWP02', 'x.conf', '/a', '250r/s')
   ]);
   assert.equal(rows[0].limitDrift, true);
   assert.deepEqual(rows[0].envs.PROD.ipRateLimits, ['250r/s', '300r/s'], 'ikisi de tasinir');
@@ -57,7 +57,7 @@ test('SUNUCU farki: ayni ortamda farkli limit -> limitDrift', () => {
 test('ORTAM farki: ortamlar arasi farkli limit -> envLimitDrift', () => {
   const { rows } = summarizeLocations([
     row('ORNGWT03', 'x.conf', '/a', '50r/s'),
-    row('ORNGWP01', 'x.conf', '/a', '300r/s'),
+    row('ORNGWP01', 'x.conf', '/a', '300r/s')
   ]);
   assert.equal(rows[0].envLimitDrift, true);
   assert.equal(rows[0].limitDrift, false, 'her ortamda tek deger - ic fark yok');
@@ -67,7 +67,7 @@ test('tutarli dagitimda HICBIR bayrak yanmaz', () => {
   const { rows } = summarizeLocations([
     row('ORNGWT03', 'x.conf', '/a', '50r/s'),
     row('ORNGWT04', 'x.conf', '/a', '50r/s'),
-    row('ORNGWP01', 'x.conf', '/a', '50r/s'),
+    row('ORNGWP01', 'x.conf', '/a', '50r/s')
   ]);
   assert.equal(rows[0].limitDrift, false);
   assert.equal(rows[0].envLimitDrift, false);
@@ -77,7 +77,7 @@ test('tutarli dagitimda HICBIR bayrak yanmaz', () => {
 test('limitsiz yollar bayrak URETMEZ (bos kume fark sayilmaz)', () => {
   const { rows } = summarizeLocations([
     row('ORNGWT03', 'x.conf', '/a'),
-    row('ORNGWP01', 'x.conf', '/a'),
+    row('ORNGWP01', 'x.conf', '/a')
   ]);
   assert.equal(rows[0].limitDrift, false);
   assert.equal(rows[0].envLimitDrift, false);
@@ -87,7 +87,7 @@ test('limitsiz yollar bayrak URETMEZ (bos kume fark sayilmaz)', () => {
 test('BILINMIYOR ortam karsilastirmaya KATILMAZ ve eksik saydirmaz', () => {
   const { rows, envs } = summarizeLocations([
     row('ORNGWT03', 'x.conf', '/a', '50r/s'),
-    row('tanimsiz', 'x.conf', '/a', '999r/s'),
+    row('tanimsiz', 'x.conf', '/a', '999r/s')
   ]);
   assert.ok(envs.includes('BILINMIYOR'), 'gizlenmez');
   assert.ok(!rows[0].missingEnvs.includes('BILINMIYOR'));
@@ -97,13 +97,13 @@ test('BILINMIYOR ortam karsilastirmaya KATILMAZ ve eksik saydirmaz', () => {
 test('ayni yol FARKLI dosyalarda ayri satirdir', () => {
   const { rows } = summarizeLocations([
     row('ORNGWT03', 'a.conf', '/ortak'),
-    row('ORNGWT03', 'b.conf', '/ortak'),
+    row('ORNGWT03', 'b.conf', '/ortak')
   ]);
   assert.equal(rows.length, 2);
   assert.deepEqual(
     rows.map((r) => r.config),
     ['a.conf', 'b.conf'],
-    'dosya adina gore sirali',
+    'dosya adina gore sirali'
   );
 });
 
@@ -111,11 +111,11 @@ test('bos/eksik alanlar atlanir, cokme olmaz', () => {
   const { rows } = summarizeLocations([
     row('ORNGWT03', '', '/yok'),
     row('ORNGWT03', 'x.conf', ''),
-    row('ORNGWT03', 'x.conf', '/var'),
+    row('ORNGWT03', 'x.conf', '/var')
   ]);
   assert.deepEqual(
     rows.map((r) => r.location),
-    ['/var'],
+    ['/var']
   );
   assert.deepEqual(summarizeLocations([]).rows, []);
   assert.deepEqual(summarizeLocations(undefined).rows, []);

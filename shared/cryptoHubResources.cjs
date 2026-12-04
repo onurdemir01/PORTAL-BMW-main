@@ -35,7 +35,7 @@ const IKILIK = Object.freeze({
   Gi: 1024n ** 3n,
   Ti: 1024n ** 4n,
   Pi: 1024n ** 5n,
-  Ei: 1024n ** 6n,
+  Ei: 1024n ** 6n
 });
 const ONLUK = Object.freeze({
   k: 10n ** 3n,
@@ -43,7 +43,7 @@ const ONLUK = Object.freeze({
   G: 10n ** 9n,
   T: 10n ** 12n,
   P: 10n ** 15n,
-  E: 10n ** 18n,
+  E: 10n ** 18n
 });
 
 // Degisiklik ozeti AWX'e en cok bu kadar karakterle gider (playbook ve yardimci da denetler):
@@ -59,7 +59,7 @@ const SINIRLAR = Object.freeze({
   bellekLimitTavan: 32n * 1024n ** 3n,
   bellekLimitTaban: 512n * 1024n ** 2n,
   gerekceEnAz: 10,
-  gerekceEnCok: 500,
+  gerekceEnCok: 500
 });
 
 // JVM heap'i MaxRAMPercentage=75 ile bellek limitinin %75'i (generic-chart values.yaml:486).
@@ -86,14 +86,16 @@ class BirimHatasi extends Error {}
  *   DOSYA_TANIMSIZ 409 - katalogda values dosyasi yok: yol TAHMIN EDILMEZ
  */
 function kaynakYazmaKapisi(tenant) {
-  if (!tenant) return { acik: false, kod: 'KIRACI_YOK', status: 400, mesaj: 'Bilinmeyen kiracı.' };
+  if (!tenant) {
+    return { acik: false, kod: 'KIRACI_YOK', status: 400, mesaj: 'Bilinmeyen kiracı.' };
+  }
   if (tenant.production) {
     return {
       acik: false,
       kod: 'PROD_KAPALI',
       status: 403,
       mesaj:
-        'Production ortamlarında CPU/bellek önizleme ve uygulama ilk fazda kapalı (kullanıcı kararı, 2026-10-02). Değerler yalnız gösterilir.',
+        'Production ortamlarında CPU/bellek önizleme ve uygulama ilk fazda kapalı (kullanıcı kararı, 2026-10-02). Değerler yalnız gösterilir.'
     };
   }
   if (!String(tenant.chartName || '').trim()) {
@@ -102,7 +104,7 @@ function kaynakYazmaKapisi(tenant) {
       kod: 'CHART_YOK',
       status: 501,
       mesaj:
-        'Bu uygulamada chart bastion diskindeki bir dizinden kuruluyor; doğru dizin koşan sürüme bağlı olduğu için Portal helm upgrade çalıştırmıyor. CPU/bellek önizleme ve uygulama kapalı — değerler yalnız gösterilir.',
+        'Bu uygulamada chart bastion diskindeki bir dizinden kuruluyor; doğru dizin koşan sürüme bağlı olduğu için Portal helm upgrade çalıştırmıyor. CPU/bellek önizleme ve uygulama kapalı — değerler yalnız gösterilir.'
     };
   }
   if (!String(tenant.resValuesPath || '').trim()) {
@@ -111,7 +113,7 @@ function kaynakYazmaKapisi(tenant) {
       kod: 'DOSYA_TANIMSIZ',
       status: 409,
       mesaj:
-        'Kiracının values dosyası katalogda tanımlı değil — dosya yolu tahmin edilmez ve istemciden alınmaz; CPU/bellek önizleme ve uygulama yapılamaz.',
+        'Kiracının values dosyası katalogda tanımlı değil — dosya yolu tahmin edilmez ve istemciden alınmaz; CPU/bellek önizleme ve uygulama yapılamaz.'
     };
   }
   return { acik: true, kod: '', status: 200, mesaj: '' };
@@ -134,20 +136,36 @@ function miktar(deger, tur) {
   }
   const s = String(deger).trim();
   const m = MIKTAR_RE.exec(s);
-  if (!m) throw new BirimHatasi(`geçersiz miktar: ${s.slice(0, 32)}`);
+  if (!m) {
+    throw new BirimHatasi(`geçersiz miktar: ${s.slice(0, 32)}`);
+  }
   let sayi = m[1];
-  if (sayi.endsWith('.')) sayi += '0';
+  if (sayi.endsWith('.')) {
+    sayi += '0';
+  }
   const v = ondalik(sayi);
   const ek = m[2] || '';
   if (tur === 'cpu') {
-    if (ek === 'm') return v;
-    if (ek === '') return { n: v.n * 1000n, d: v.d };
+    if (ek === 'm') {
+      return v;
+    }
+    if (ek === '') {
+      return { n: v.n * 1000n, d: v.d };
+    }
     throw new BirimHatasi(`cpu için geçersiz birim: ${ek}`);
   }
-  if (tur !== 'memory') throw new BirimHatasi(`bilinmeyen tür: ${tur}`);
-  if (ek === 'm') throw new BirimHatasi('bellekte m (mili) birimi kullanılmaz');
-  if (IKILIK[ek]) return { n: v.n * IKILIK[ek], d: v.d };
-  if (ONLUK[ek]) return { n: v.n * ONLUK[ek], d: v.d };
+  if (tur !== 'memory') {
+    throw new BirimHatasi(`bilinmeyen tür: ${tur}`);
+  }
+  if (ek === 'm') {
+    throw new BirimHatasi('bellekte m (mili) birimi kullanılmaz');
+  }
+  if (IKILIK[ek]) {
+    return { n: v.n * IKILIK[ek], d: v.d };
+  }
+  if (ONLUK[ek]) {
+    return { n: v.n * ONLUK[ek], d: v.d };
+  }
   return v;
 }
 
@@ -164,8 +182,12 @@ function miktarYaDaNull(deger, tur) {
 function kiyasla(a, b) {
   const x = a.n * b.d;
   const y = b.n * a.d;
-  if (x < y) return -1;
-  if (x > y) return 1;
+  if (x < y) {
+    return -1;
+  }
+  if (x > y) {
+    return 1;
+  }
   return 0;
 }
 
@@ -188,7 +210,9 @@ function standartMi(deger, tur) {
 /** Herhangi bir gecerli miktari standart bicime cevirir; temsil edilemiyorsa null. */
 function standartla(deger, tur) {
   const m = miktarYaDaNull(deger, tur);
-  if (!m || m.n <= 0n || m.n % m.d !== 0n) return null;
+  if (!m || m.n <= 0n || m.n % m.d !== 0n) {
+    return null;
+  }
   const v = m.n / m.d;
   if (tur === 'cpu') {
     const s = `${v}m`;
@@ -196,11 +220,13 @@ function standartla(deger, tur) {
   }
   for (const [ek, carpan] of [
     ['Gi', IKILIK.Gi],
-    ['Mi', IKILIK.Mi],
+    ['Mi', IKILIK.Mi]
   ]) {
     if (v % carpan === 0n) {
       const s = `${v / carpan}${ek}`;
-      if (STD_BELLEK.test(s)) return s;
+      if (STD_BELLEK.test(s)) {
+        return s;
+      }
     }
   }
   return null;
@@ -209,15 +235,23 @@ function standartla(deger, tur) {
 /** Gosterim icin okunur bicim (karsilastirma DEGIL). */
 function bicimle(deger, tur) {
   const m = miktarYaDaNull(deger, tur);
-  if (!m) return String(deger == null ? '' : deger);
+  if (!m) {
+    return String(deger == null ? '' : deger);
+  }
   if (tur === 'cpu') {
-    if (m.n % m.d === 0n) return `${m.n / m.d}m`;
+    if (m.n % m.d === 0n) {
+      return `${m.n / m.d}m`;
+    }
     return `${(Number(m.n) / Number(m.d)).toFixed(3)}m`;
   }
-  if (m.n % m.d !== 0n) return `${Number(m.n) / Number(m.d)}`;
+  if (m.n % m.d !== 0n) {
+    return `${Number(m.n) / Number(m.d)}`;
+  }
   const v = m.n / m.d;
   for (const ek of ['Gi', 'Mi', 'Ki']) {
-    if (v !== 0n && v % IKILIK[ek] === 0n) return `${v / IKILIK[ek]}${ek}`;
+    if (v !== 0n && v % IKILIK[ek] === 0n) {
+      return `${v / IKILIK[ek]}${ek}`;
+    }
   }
   return `${v}`;
 }
@@ -225,7 +259,9 @@ function bicimle(deger, tur) {
 /** Yaklasik heap (MiB) = bellek limiti x 0,75. Limit yoksa ya da okunamazsa null. */
 function heapTahminiMi(limitBellek) {
   const m = miktarYaDaNull(limitBellek, 'memory');
-  if (!m || m.n <= 0n) return null;
+  if (!m || m.n <= 0n) {
+    return null;
+  }
   return Math.floor((Number(m.n) / Number(m.d) / 1024 / 1024) * HEAP_ORANI);
 }
 
@@ -281,7 +317,7 @@ const WYDEN_GENEL = [
   'smart-recommendation-engine',
   'swagger-hub',
   'target-registry',
-  'websocket-server',
+  'websocket-server'
 ];
 
 /** @type {Array<{app:string, yol:string, kind:string, is:string, kap:string, durum:string, kanit:string, not?:string}>} */
@@ -294,7 +330,7 @@ const YOL_KAYDI = Object.freeze(
       is: a,
       kap: 'app',
       durum: 'kayitli',
-      kanit: WYDEN_KANIT_GENEL,
+      kanit: WYDEN_KANIT_GENEL
     })),
     {
       app: 'wyden',
@@ -304,7 +340,7 @@ const YOL_KAYDI = Object.freeze(
       kap: 'aeron-node',
       durum: 'kayitli',
       kanit: 'wyden-1.5.13 charts/wyden-aeron/templates/cluster-statefulset.yaml:6,40,90-91',
-      not: 'Aeron: heap + 256m doğrudan bellek + /dev/shm aynı bütçeyi paylaşır; düğümler sırayla yeniden başlar.',
+      not: 'Aeron: heap + 256m doğrudan bellek + /dev/shm aynı bütçeyi paylaşır; düğümler sırayla yeniden başlar.'
     },
     {
       app: 'wyden',
@@ -315,7 +351,7 @@ const YOL_KAYDI = Object.freeze(
       durum: 'kayitli',
       kanit:
         'wyden-1.5.13 charts/wyden-aeron/templates/backup-snapshot-deployment.yaml:6,39,107-108',
-      not: 'Archive Recreate stratejisiyle güncellenir: kısa kesinti olur.',
+      not: 'Archive Recreate stratejisiyle güncellenir: kısa kesinti olur.'
     },
     {
       app: 'wyden',
@@ -326,7 +362,7 @@ const YOL_KAYDI = Object.freeze(
       durum: 'kayitli',
       kanit:
         'wyden-1.5.13 charts/wyden-aeron/templates/backup-snapshot-deployment.yaml:6,129,175-176',
-      not: 'Archive Recreate stratejisiyle güncellenir: kısa kesinti olur.',
+      not: 'Archive Recreate stratejisiyle güncellenir: kısa kesinti olur.'
     },
     {
       app: 'wyden',
@@ -337,7 +373,7 @@ const YOL_KAYDI = Object.freeze(
       durum: 'kayitli',
       kanit:
         'wyden 1.2.4 charts/storage/templates/storage-statefulset.yaml:6,47,127-128 (daha yeni storage chart arşivde yok)',
-      not: 'Storage (Hazelcast) sırayla yeniden başlar.',
+      not: 'Storage (Hazelcast) sırayla yeniden başlar.'
     },
     {
       app: 'wyden',
@@ -347,7 +383,7 @@ const YOL_KAYDI = Object.freeze(
       kap: 'memory-requester',
       durum: 'olu',
       kanit: 'wyden-1.5.13 cluster-statefulset.yaml:112-119 (kap belleği devShmSize ile verilir)',
-      not: 'Chart bu yolu OKUMUYOR: buraya yazılan değer sessizce kaybolur. Bellek devShmSize ile belirlenir (bu fazda düzenlenmez).',
+      not: 'Chart bu yolu OKUMUYOR: buraya yazılan değer sessizce kaybolur. Bellek devShmSize ile belirlenir (bu fazda düzenlenmez).'
     },
     {
       app: 'wyden',
@@ -357,7 +393,7 @@ const YOL_KAYDI = Object.freeze(
       kap: '',
       durum: 'kapsam_disi',
       kanit: 'connector-wrapper iş yükleri helm dışında yaratılıyor',
-      not: 'connectorTemplate bu fazda kapsam dışı: helm yalnız ConfigMap’i günceller.',
+      not: 'connectorTemplate bu fazda kapsam dışı: helm yalnız ConfigMap’i günceller.'
     },
     {
       app: 'wyden',
@@ -368,9 +404,9 @@ const YOL_KAYDI = Object.freeze(
       durum: 'tahmin',
       kanit:
         'wyden 1.2.4 charts/wyden-ui/templates/deployment.yaml resources OKUMUYOR; daha yeni sürüm arşivde yok',
-      not: 'Chart’ın bu yolu okuduğu doğrulanmadı: gösterilir, yazılmaz.',
-    },
-  ].map((x) => Object.freeze(x)),
+      not: 'Chart’ın bu yolu okuduğu doğrulanmadı: gösterilir, yazılmaz.'
+    }
+  ].map((x) => Object.freeze(x))
 );
 
 /** values yolunun kaydi (yoksa null). */
@@ -389,7 +425,9 @@ function isYukuKayitlari(app, release, kind, name) {
   const r = String(release || '');
   const k = String(kind || '').toLowerCase();
   const n = String(name || '');
-  if (!r || !n) return [];
+  if (!r || !n) {
+    return [];
+  }
   return YOL_KAYDI.filter((x) => x.app === a && `${r}-${x.is}` === n && x.kind.toLowerCase() === k);
 }
 
@@ -424,20 +462,28 @@ function degisiklikleriCoz(liste) {
       throw hata('GIRDI_GECERSIZ', `Değişiklik öğesi yalnız alan/eski/yeni taşır: ${fazla[0]}`);
     }
     const alan = String(o.alan || '');
-    if (!ALANLAR.includes(alan)) throw hata('GIRDI_GECERSIZ', `Geçersiz alan: ${alan}`);
-    if (gorulen.has(alan)) throw hata('GIRDI_GECERSIZ', `Alan iki kez verildi: ${alan}`);
+    if (!ALANLAR.includes(alan)) {
+      throw hata('GIRDI_GECERSIZ', `Geçersiz alan: ${alan}`);
+    }
+    if (gorulen.has(alan)) {
+      throw hata('GIRDI_GECERSIZ', `Alan iki kez verildi: ${alan}`);
+    }
     gorulen.add(alan);
     const tur = turOf(alan);
     const yeni = typeof o.yeni === 'string' ? o.yeni.trim() : '';
     if (!standartMi(yeni, tur)) {
       throw hata(
         'BIRIM_GECERSIZ',
-        `${alan}: yeni değer standart biçimde değil (cpu: 1500m ya da 2; bellek: 512Mi ya da 4Gi): ${yeni.slice(0, 32)}`,
+        `${alan}: yeni değer standart biçimde değil (cpu: 1500m ya da 2; bellek: 512Mi ya da 4Gi): ${yeni.slice(0, 32)}`
       );
     }
     const eski = (() => {
-      if (o.eski == null) return '';
-      if (typeof o.eski === 'string') return o.eski.trim();
+      if (o.eski == null) {
+        return '';
+      }
+      if (typeof o.eski === 'string') {
+        return o.eski.trim();
+      }
       return null;
     })();
     if (eski === null || eski.length > 32) {
@@ -459,11 +505,13 @@ function degisiklikleriCoz(liste) {
 function degisiklikB64(kanonik) {
   // Yalniz sunucuda cagrilir (ekran AWX'e dogrudan gondermez); tarayicida Buffer yok.
   const B = globalThis.Buffer;
-  if (!B) throw new Error('degisiklikB64 yalnız sunucuda çalışır.');
+  if (!B) {
+    throw new Error('degisiklikB64 yalnız sunucuda çalışır.');
+  }
   const b64 = B.from(JSON.stringify(kanonik), 'utf8').toString('base64');
   if (b64.length > DEGISIKLIK_AZAMI) {
     throw Object.assign(new Error(`Değişiklik ${DEGISIKLIK_AZAMI} karakteri aşıyor.`), {
-      kod: 'GIRDI_GECERSIZ',
+      kod: 'GIRDI_GECERSIZ'
     });
   }
   return b64;
@@ -497,9 +545,13 @@ function dogrula(p) {
   const etkin = {};
   for (const alan of ALANLAR) {
     const y = yeniOf(alan);
-    if (y !== undefined) etkin[alan] = y;
-    else if (!canli) etkin[alan] = undefined;
-    else etkin[alan] = canli[alan] == null ? null : canli[alan];
+    if (y !== undefined) {
+      etkin[alan] = y;
+    } else if (!canli) {
+      etkin[alan] = undefined;
+    } else {
+      etkin[alan] = canli[alan] == null ? null : canli[alan];
+    }
   }
 
   // 1) Kubernetes kurali: requests <= limits. ASILAMAZ.
@@ -508,16 +560,22 @@ function dogrula(p) {
   let k8sEksik = false;
   const olculemedi = () => {
     k8sEksik = true;
-    if (k8sDurum !== 'dur') k8sDurum = 'olculemedi';
+    if (k8sDurum !== 'dur') {
+      k8sDurum = 'olculemedi';
+    }
   };
   for (const tur of ['cpu', 'memory']) {
     const r = etkin[`requests.${tur}`];
     const l = etkin[`limits.${tur}`];
     if (r === undefined || l === undefined) {
-      if (deg.some((d) => turOf(d.alan) === tur)) olculemedi();
+      if (deg.some((d) => turOf(d.alan) === tur)) {
+        olculemedi();
+      }
       continue;
     }
-    if (r === null || l === null) continue;
+    if (r === null || l === null) {
+      continue;
+    }
     const rm = miktarYaDaNull(r, tur);
     const lm = miktarYaDaNull(l, tur);
     if (!rm || !lm) {
@@ -529,7 +587,7 @@ function dogrula(p) {
       hatalar.push({
         kod: 'K8S_KURAL',
         asilabilir: false,
-        mesaj: `${tur}: requests (${r}) limits'ten (${l}) büyük olamaz — Kubernetes reddeder.`,
+        mesaj: `${tur}: requests (${r}) limits'ten (${l}) büyük olamaz — Kubernetes reddeder.`
       });
     }
   }
@@ -539,7 +597,7 @@ function dogrula(p) {
       kod: 'K8S_KURAL',
       durum: 'olculemedi',
       mesaj:
-        'Çalışan değerler okunamadı: requests ≤ limits denetimi burada YAPILAMADI, önizleme (bastion) denetleyecek.',
+        'Çalışan değerler okunamadı: requests ≤ limits denetimi burada YAPILAMADI, önizleme (bastion) denetleyecek.'
     });
   }
 
@@ -553,7 +611,7 @@ function dogrula(p) {
       // yeni <= 2 x taban  ve  yeni >= taban / 2
       if (y.n * taban.d > BigInt(SINIRLAR.oranUst) * taban.n * y.d) {
         politika.push(
-          `${d.alan}: tek seferde en çok ${SINIRLAR.oranUst} kat artış (${tabanHam} → ${d.yeni}).`,
+          `${d.alan}: tek seferde en çok ${SINIRLAR.oranUst} kat artış (${tabanHam} → ${d.yeni}).`
         );
       }
       if (BigInt(SINIRLAR.oranAlt) * y.n * taban.d < taban.n * y.d) {
@@ -585,7 +643,7 @@ function dogrula(p) {
       asilabilir: false,
       mesaj: p?.admin
         ? `Sınır aşımı için ${SINIRLAR.gerekceEnAz}-${SINIRLAR.gerekceEnCok} karakter gerekçe zorunlu.`
-        : 'Sınır aşımı yalnız Admin tarafından, gerekçe yazılarak yapılabilir.',
+        : 'Sınır aşımı yalnız Admin tarafından, gerekçe yazılarak yapılabilir.'
     });
   }
   if (politika.length) {
@@ -593,11 +651,13 @@ function dogrula(p) {
       uyarilar.push({
         kod: 'POLITIKA',
         durum: 'asildi',
-        mesaj: `Admin gerekçeyle aştı: ${politika.join(' ')}`,
+        mesaj: `Admin gerekçeyle aştı: ${politika.join(' ')}`
       });
       kontroller.push({ kontrol: 'politika', durum: 'uyari' });
     } else {
-      for (const m of politika) hatalar.push({ kod: 'POLITIKA', asilabilir: true, mesaj: m });
+      for (const m of politika) {
+        hatalar.push({ kod: 'POLITIKA', asilabilir: true, mesaj: m });
+      }
       kontroller.push({ kontrol: 'politika', durum: 'dur' });
     }
   } else {
@@ -611,7 +671,7 @@ function dogrula(p) {
       kod: 'LIMITRANGE',
       durum: 'olculemedi',
       mesaj:
-        'LimitRange okunamadı (ölçülemedi) — sınırlar burada denetlenemedi; önizleme denetleyecek.',
+        'LimitRange okunamadı (ölçülemedi) — sınırlar burada denetlenemedi; önizleme denetleyecek.'
     });
   } else if (lr.durum === 'yok') {
     kontroller.push({ kontrol: 'limitrange', durum: 'yok' });
@@ -623,13 +683,15 @@ function dogrula(p) {
       const y = miktar(d.yeni, tur);
       for (const k of kurallar.filter((x) => x.kaynak === tur)) {
         const sinir = miktarYaDaNull(k.deger, tur);
-        if (!sinir) continue;
+        if (!sinir) {
+          continue;
+        }
         if (k.ozellik === 'max' && kiyasla(y, sinir) > 0) {
           lrDur = true;
           hatalar.push({
             kod: 'LIMITRANGE',
             asilabilir: false,
-            mesaj: `${d.alan} ${d.yeni} > LimitRange azami ${k.deger}.`,
+            mesaj: `${d.alan} ${d.yeni} > LimitRange azami ${k.deger}.`
           });
         }
         if (k.ozellik === 'min' && kiyasla(y, sinir) < 0) {
@@ -637,7 +699,7 @@ function dogrula(p) {
           hatalar.push({
             kod: 'LIMITRANGE',
             asilabilir: false,
-            mesaj: `${d.alan} ${d.yeni} < LimitRange asgari ${k.deger}.`,
+            mesaj: `${d.alan} ${d.yeni} < LimitRange asgari ${k.deger}.`
           });
         }
       }
@@ -652,7 +714,7 @@ function dogrula(p) {
         hatalar.push({
           kod: 'LIMITRANGE',
           asilabilir: false,
-          mesaj: `${tur}: limits/requests oranı LimitRange azami oranı (${oran.deger}) aşıyor.`,
+          mesaj: `${tur}: limits/requests oranı LimitRange azami oranı (${oran.deger}) aşıyor.`
         });
       }
     }
@@ -665,7 +727,7 @@ function dogrula(p) {
     uyarilar,
     kontroller,
     asimKullanildi: asimGecerli && politika.length > 0,
-    politikaIhlali: politika.length > 0,
+    politikaIhlali: politika.length > 0
   };
 }
 
@@ -700,5 +762,5 @@ module.exports = {
   riskliYol,
   degisiklikleriCoz,
   degisiklikB64,
-  dogrula,
+  dogrula
 };

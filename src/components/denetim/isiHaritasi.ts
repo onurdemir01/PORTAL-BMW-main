@@ -21,6 +21,6 @@ export function isiStili(n: number, max: number): { backgroundColor: string; col
   const s = isiSeviyesi(n, max);
   return {
     backgroundColor: `color-mix(in srgb, var(--accent) ${s.yuzde}%, transparent)`,
-    color: s.koyuMetin ? 'var(--isi-metin-koyu)' : 'var(--text-primary)',
+    color: s.koyuMetin ? 'var(--isi-metin-koyu)' : 'var(--text-primary)'
   };
 }

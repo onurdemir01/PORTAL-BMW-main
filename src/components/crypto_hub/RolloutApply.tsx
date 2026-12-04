@@ -24,7 +24,7 @@ import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
   ClockIcon,
-  DocumentMagnifyingGlassIcon,
+  DocumentMagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useOps, OpsConfirm, type OpsRequest } from './OpsPanel';
@@ -44,7 +44,7 @@ export function RolloutApply({
   release,
   running,
   files,
-  onApplied,
+  onApplied
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -70,7 +70,9 @@ export function RolloutApply({
   const farkGetir = async () => {
     setSonuc(null);
     const r = await run({ action: 'values_diff', targets: [], release, valuesPath: hedef });
-    if (r) setFark(r);
+    if (r) {
+      setFark(r);
+    }
   };
 
   const onizle = async () => {
@@ -82,10 +84,14 @@ export function RolloutApply({
   };
 
   const uygula = async () => {
-    if (!onay) return;
+    if (!onay) {
+      return;
+    }
     const r = await run(onay);
     setOnay(null);
-    if (!r) return;
+    if (!r) {
+      return;
+    }
     setSonuc(r);
     if (r.results.some((x) => x.ok)) {
       toast.success('helm upgrade geçti — sürüm değişmedi.');
@@ -110,7 +116,7 @@ export function RolloutApply({
         style={{
           color: 'var(--status-warning)',
           background: 'var(--status-warning-bg)',
-          borderColor: 'var(--status-warning)',
+          borderColor: 'var(--status-warning)'
         }}
       >
         Bastion arşivinde uygulanabilecek bir values dosyası görünmüyor — Portal&apos;dan uygulama
@@ -128,7 +134,7 @@ export function RolloutApply({
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
           value={hedef}
           onChange={(e) => {
@@ -217,7 +223,7 @@ export function RolloutApply({
               style={{
                 color: 'var(--status-danger)',
                 background: 'var(--status-danger-bg)',
-                borderColor: 'var(--status-danger)',
+                borderColor: 'var(--status-danger)'
               }}
             >
               <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
@@ -250,7 +256,7 @@ export function RolloutApply({
               style={{
                 color: 'var(--status-danger)',
                 background: 'var(--status-danger-bg)',
-                borderColor: 'var(--status-danger)',
+                borderColor: 'var(--status-danger)'
               }}
             >
               <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
@@ -308,7 +314,7 @@ export function RolloutApply({
                   style={{
                     borderColor: 'var(--border-subtle)',
                     background: 'var(--bg-elevated)',
-                    color: 'var(--text-secondary)',
+                    color: 'var(--text-secondary)'
                   }}
                 >
                   {(onizleme.template?.lines || []).join('\n')}
@@ -331,12 +337,12 @@ export function RolloutApply({
                   ? {
                       color: 'var(--status-success)',
                       background: 'var(--status-success-bg)',
-                      borderColor: 'var(--status-success)',
+                      borderColor: 'var(--status-success)'
                     }
                   : {
                       color: 'var(--status-danger)',
                       background: 'var(--status-danger-bg)',
-                      borderColor: 'var(--status-danger)',
+                      borderColor: 'var(--status-danger)'
                     }
               }
             >
@@ -355,7 +361,7 @@ export function RolloutApply({
               style={{
                 color: 'var(--status-danger)',
                 background: 'var(--status-danger-bg)',
-                borderColor: 'var(--status-danger)',
+                borderColor: 'var(--status-danger)'
               }}
             >
               <b>{kaybolan.length} route KAYBOLDU</b> (runbook bunu uyarıyordu — gerekirse upgrade

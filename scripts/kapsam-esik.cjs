@@ -44,11 +44,14 @@ function kapsamOlc(metin) {
   const say = (harita) => {
     let toplam = 0;
     let kapsanan = 0;
-    for (const m of harita.values())
+    for (const m of harita.values()) {
       for (const v of m.values()) {
         toplam += 1;
-        if (v) kapsanan += 1;
+        if (v) {
+          kapsanan += 1;
+        }
       }
+    }
     return { toplam, kapsanan };
   };
   return { satir: say(satirlar), dal: say(dallar), dosya: satirlar.size };
@@ -79,6 +82,8 @@ function main(argv) {
   return 0;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) {
+  process.exitCode = main(process.argv.slice(2));
+}
 
 module.exports = { kapsamOlc, oran, esikOku };

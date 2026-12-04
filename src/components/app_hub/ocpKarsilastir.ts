@@ -20,13 +20,19 @@ import { imajCoz } from '../../../shared/ocpImaj.cjs';
 
 /** Pod sayısı: hazır / toplam; okunamadıysa null (0 DEĞİL). Eski canlı okumada podOzet yoksa listeden sayılır. */
 export function podSayisi(o?: OcpCanliOkuma): { hazir: number; toplam: number } | null {
-  if (!o || !o.ok) return null;
+  if (!o || !o.ok) {
+    return null;
+  }
   if (o.podOzet) {
-    if (o.podOzet.okunamadi || o.podOzet.toplam == null) return null;
+    if (o.podOzet.okunamadi || o.podOzet.toplam == null) {
+      return null;
+    }
     return { hazir: o.podOzet.hazir ?? 0, toplam: o.podOzet.toplam };
   }
   // Eski kayıt (podOzet yok): pod listesi okunamadıysa sayı yok; liste en çok 200 olduğu için tam sayı da değil.
-  if (!o.podlar || (o.hatalar || []).some((h) => /pod listesi okunamadi/i.test(h))) return null;
+  if (!o.podlar || (o.hatalar || []).some((h) => /pod listesi okunamadi/i.test(h))) {
+    return null;
+  }
   const hazir = o.podlar.filter((p) => {
     const [r, t] = String(p.hazir || '')
       .split('/')
@@ -81,13 +87,17 @@ export const yerAnahtari = (c: string, n: string) => `${c.toLowerCase()}|${n.toL
 // Boş etiket ("reg/ns/app:") etiketsiz sayılır; ayrıştırılamayan adres olduğu gibi gösterilir.
 export function imajSurumu(imaj: string | null | undefined): string {
   const s = String(imaj || '').trim();
-  if (!s) return '—';
+  if (!s) {
+    return '—';
+  }
   const p = imajCoz(s);
   if (p.digest) {
     const [alg, ozet = ''] = p.digest.split(':');
     return ozet ? `${alg}:${ozet.slice(0, 12)}` : p.digest;
   }
-  if (!p.uygulama) return s;
+  if (!p.uygulama) {
+    return s;
+  }
   return p.etiket ?? 'latest (etiketsiz)';
 }
 
@@ -95,7 +105,7 @@ export function imajSurumu(imaj: string | null | undefined): string {
 export function anaNesne(o?: OcpCanliOkuma): OcpCanliNesne | null {
   return (o?.nesneler || []).reduce<OcpCanliNesne | null>(
     (a, n) => (!a || (n.istenen || 0) > (a.istenen || 0) ? n : a),
-    null,
+    null
   );
 }
 
@@ -128,10 +138,10 @@ function uyeKur(yer: OcpYer, okuma?: OcpCanliOkuma): UyeSatiri {
         : c.jvmEnv.map((e) => ({
             ad: e.ad,
             deger: e.deger || '',
-            referans: e.kaynak === 'referans',
-          })),
+            referans: e.kaynak === 'referans'
+          }))
     })),
-    farklar: [],
+    farklar: []
   };
 }
 
@@ -140,7 +150,9 @@ type Deger = { uye: UyeSatiri; deger: string };
 /** Değerleri gruplar; çoğunluk = tek başına en kalabalık değer (beraberlikte null). */
 function cogunluk(liste: Deger[]): { cog: string | null; gruplar: Map<string, UyeSatiri[]> } {
   const gruplar = new Map<string, UyeSatiri[]>();
-  for (const { uye, deger } of liste) gruplar.set(deger, [...(gruplar.get(deger) || []), uye]);
+  for (const { uye, deger } of liste) {
+    gruplar.set(deger, [...(gruplar.get(deger) || []), uye]);
+  }
   const sirali = [...gruplar.entries()].sort((a, b) => b[1].length - a[1].length);
   const cog = sirali.length && (sirali.length === 1 || sirali[0][1].length > sirali[1][1].length);
   return { cog: cog ? sirali[0][0] : null, gruplar };
@@ -151,37 +163,57 @@ function alanKarsilastir(
   alan: FarkAlani,
   liste: Deger[],
   goster: (d: string) => string,
-  onEk = '',
+  onEk = ''
 ) {
-  if (liste.length < 2) return;
+  if (liste.length < 2) {
+    return;
+  }
   const { cog, gruplar } = cogunluk(liste);
-  if (gruplar.size < 2) return;
+  if (gruplar.size < 2) {
+    return;
+  }
   for (const { uye, deger } of liste) {
-    if (deger === cog) continue;
+    if (deger === cog) {
+      continue;
+    }
     const digerleri = [...gruplar.keys()].filter((k) => k !== deger).map(goster);
     uye.farklar.push({
       alan,
       metin: `${onEk}${goster(deger)}`,
-      ipucu: cog !== null ? `çoğunluk: ${goster(cog)}` : `diğerleri: ${digerleri.join(', ')}`,
+      ipucu: cog !== null ? `çoğunluk: ${goster(cog)}` : `diğerleri: ${digerleri.join(', ')}`
     });
   }
 }
 
 /** (anahtar, değer) → yeniden okunur belirteç. */
 export function belirtec(k: string, v: string): string {
-  if (v === '') return k;
-  if (k.startsWith('-XX:') && (v === '+' || v === '-')) return `-XX:${v}${k.slice(4)}`;
-  if (/^-X(ms|mx|ss|mn)$/.test(k)) return `${k}${v}`;
-  if (k.startsWith('-D') || k.startsWith('-XX:') || k.startsWith('--')) return `${k}=${v}`;
-  if (k.startsWith('-')) return `${k}:${v}`;
+  if (v === '') {
+    return k;
+  }
+  if (k.startsWith('-XX:') && (v === '+' || v === '-')) {
+    return `-XX:${v}${k.slice(4)}`;
+  }
+  if (/^-X(ms|mx|ss|mn)$/.test(k)) {
+    return `${k}${v}`;
+  }
+  if (k.startsWith('-D') || k.startsWith('-XX:') || k.startsWith('--')) {
+    return `${k}=${v}`;
+  }
+  if (k.startsWith('-')) {
+    return `${k}:${v}`;
+  }
   return `${k}=${v}`;
 }
 
 /** Tek JVM env değeri → (anahtar → değer). Argüman olmayan değer (ör. JAVA_MAX_MEM_RATIO=80) tek anahtardır. */
 function envHaritasi(e: JvmDegiskeni): Map<string, string> {
-  if (e.referans) return new Map([[e.ad, `(${e.deger})`]]);
+  if (e.referans) {
+    return new Map([[e.ad, `(${e.deger})`]]);
+  }
   const d = e.deger.trim();
-  if (!d.startsWith('-')) return new Map([[e.ad, d]]);
+  if (!d.startsWith('-')) {
+    return new Map([[e.ad, d]]);
+  }
   return argOzu(d).h as Map<string, string>;
 }
 
@@ -189,7 +221,9 @@ function jvmKarsilastir(uyeler: UyeSatiri[], container: string, envAd: string, o
   const katilan = uyeler
     .map((u) => ({ u, c: u.containerlar.find((c) => c.ad === container) }))
     .filter((x) => x.c && x.c.jvm !== null);
-  if (katilan.length < 2) return;
+  if (katilan.length < 2) {
+    return;
+  }
   const haritalar = katilan.map(({ u, c }) => {
     const e = (c?.jvm || []).find((j) => j.ad === envAd);
     return { u, h: e ? envHaritasi(e) : new Map<string, string>() };
@@ -202,19 +236,21 @@ function jvmKarsilastir(uyeler: UyeSatiri[], container: string, envAd: string, o
     const { cog } = cogunluk(degerler);
     if (tutan.length * 2 > n) {
       const ornek = belirtec(k, cog ?? degerler[0].deger);
-      for (const x of haritalar.filter((y) => !y.h.has(k)))
+      for (const x of haritalar.filter((y) => !y.h.has(k))) {
         x.u.farklar.push({
           alan: 'jvm',
           metin: `${onEk}eksik: ${k}`,
-          ipucu: `diğerlerinde: ${ornek}`,
+          ipucu: `diğerlerinde: ${ornek}`
         });
+      }
     } else {
-      for (const d of degerler)
+      for (const d of degerler) {
         d.uye.farklar.push({
           alan: 'jvm',
           metin: `${onEk}${tutan.length * 2 < n ? 'fazla' : 'yalnız bazılarında'}: ${belirtec(k, d.deger)}`,
-          ipucu: `${n - tutan.length} cluster'da yok`,
+          ipucu: `${n - tutan.length} cluster'da yok`
         });
+      }
       continue;
     }
     alanKarsilastir('jvm', degerler, (v) => belirtec(k, v), onEk);
@@ -226,12 +262,12 @@ function grupKarsilastir(uyeler: UyeSatiri[]) {
   alanKarsilastir(
     'tur',
     olcu.map((u) => ({ uye: u, deger: u.tur || '' })),
-    (d) => d,
+    (d) => d
   );
   alanKarsilastir(
     'replika',
     olcu.map((u) => ({ uye: u, deger: String(u.replika?.istenen ?? '') })),
-    (d) => `istenen ${d}`,
+    (d) => `istenen ${d}`
   );
   const containerAdlari = [...new Set(olcu.flatMap((u) => u.containerlar.map((c) => c.ad)))];
   const cokContainer = containerAdlari.length > 1;
@@ -250,24 +286,25 @@ function grupKarsilastir(uyeler: UyeSatiri[]) {
       'surum',
       sahip.map((x) => ({ uye: x.u, deger: x.c?.imaj || '' })),
       surumGoster,
-      onEk,
+      onEk
     );
     alanKarsilastir(
       'kaynak',
       sahip.map((x) => ({ uye: x.u, deger: x.c?.kaynak || '' })),
       (d) => d,
-      onEk,
+      onEk
     );
     const envAdlari = [...new Set(sahip.flatMap((x) => (x.c?.jvm || []).map((j) => j.ad)))].sort(
-      (a, b) => a.localeCompare(b),
+      (a, b) => a.localeCompare(b)
     );
-    for (const e of envAdlari)
+    for (const e of envAdlari) {
       jvmKarsilastir(
         sahip.map((x) => x.u),
         ad,
         e,
-        `${onEk}${envAdlari.length > 1 ? `${e} ` : ''}`,
+        `${onEk}${envAdlari.length > 1 ? `${e} ` : ''}`
       );
+    }
   }
 }
 
@@ -285,25 +322,31 @@ export function ortamGruplari(yerler: OcpYer[], okumalar: OcpCanliOkuma[]): Orta
     const k = y.ortam ? y.ortam.toUpperCase() : '';
     gruplar.set(k, [
       ...(gruplar.get(k) || []),
-      uyeKur(y, ix.get(yerAnahtari(y.cluster, y.namespace))),
+      uyeKur(y, ix.get(yerAnahtari(y.cluster, y.namespace)))
     ]);
   }
   const sonuc: OrtamGrubu[] = [];
   for (const [ortam, uyeler] of gruplar) {
     uyeler.sort(
       (a, b) =>
-        a.yer.cluster.localeCompare(b.yer.cluster) ||
-        a.yer.namespace.localeCompare(b.yer.namespace),
+        a.yer.cluster.localeCompare(b.yer.cluster) || a.yer.namespace.localeCompare(b.yer.namespace)
     );
     const katalogDisi = !ortam;
-    if (!katalogDisi) grupKarsilastir(uyeler);
+    if (!katalogDisi) {
+      grupKarsilastir(uyeler);
+    }
     const farkSayilari: Partial<Record<FarkAlani, number>> = {};
-    for (const u of uyeler)
-      for (const a of new Set(u.farklar.map((f) => f.alan)))
+    for (const u of uyeler) {
+      for (const a of new Set(u.farklar.map((f) => f.alan))) {
         farkSayilari[a] = (farkSayilari[a] || 0) + 1;
+      }
+    }
     const surumSay = new Map<string, number>();
-    for (const u of uyeler)
-      for (const c of u.containerlar) surumSay.set(c.surum, (surumSay.get(c.surum) || 0) + 1);
+    for (const u of uyeler) {
+      for (const c of u.containerlar) {
+        surumSay.set(c.surum, (surumSay.get(c.surum) || 0) + 1);
+      }
+    }
     sonuc.push({
       ortam,
       katalogDisi,
@@ -319,13 +362,13 @@ export function ortamGruplari(yerler: OcpYer[], okumalar: OcpCanliOkuma[]): Orta
           u.pod
             ? { ...a, hazir: a.hazir + u.pod.hazir, toplam: a.toplam + u.pod.toplam }
             : { ...a, olculemeyen: a.olculemeyen + 1 },
-        { hazir: 0, toplam: 0, olculemeyen: 0 },
-      ),
+        { hazir: 0, toplam: 0, olculemeyen: 0 }
+      )
     });
   }
   return sonuc.sort((a, b) =>
     a.katalogDisi !== b.katalogDisi
       ? Number(a.katalogDisi) - Number(b.katalogDisi)
-      : ortamSirasi(a.ortam, b.ortam),
+      : ortamSirasi(a.ortam, b.ortam)
   );
 }

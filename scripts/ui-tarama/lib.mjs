@@ -56,14 +56,17 @@ export async function sekme(cdpPort, taban) {
     if (m.id && bekle.has(m.id)) {
       const [r, j] = bekle.get(m.id);
       bekle.delete(m.id);
-      if (m.error) j(new Error(JSON.stringify(m.error)));
-      else r(m.result);
+      if (m.error) {
+        j(new Error(JSON.stringify(m.error)));
+      } else {
+        r(m.result);
+      }
     } else if (m.method === 'Runtime.exceptionThrown') {
       konsol.push(
         'EXC ' +
           (
             m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text
-          ).slice(0, 300),
+          ).slice(0, 300)
       );
     } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
       konsol.push(
@@ -71,7 +74,7 @@ export async function sekme(cdpPort, taban) {
           m.params.args
             .map((a) => a.value ?? a.description ?? '')
             .join(' ')
-            .slice(0, 300),
+            .slice(0, 300)
       );
     }
   };
@@ -89,29 +92,30 @@ export async function sekme(cdpPort, taban) {
       const r = await send('Runtime.evaluate', {
         expression: expr,
         awaitPromise: true,
-        returnByValue: true,
+        returnByValue: true
       });
-      if (r.exceptionDetails)
+      if (r.exceptionDetails) {
         throw new Error(
-          r.exceptionDetails.exception?.description || JSON.stringify(r.exceptionDetails),
+          r.exceptionDetails.exception?.description || JSON.stringify(r.exceptionDetails)
         );
+      }
       return r.result.value;
     },
     async ac(
       yol,
-      { tema = 'light', w = 1440, h = 900, mod = 'bos', ozel = {}, bekle: ms = 2600 } = {},
+      { tema = 'light', w = 1440, h = 900, mod = 'bos', ozel = {}, bekle: ms = 2600 } = {}
     ) {
       await send('Emulation.setDeviceMetricsOverride', {
         width: w,
         height: h,
         deviceScaleFactor: 1,
-        mobile: false,
+        mobile: false
       });
       await send('Emulation.setEmulatedMedia', {
-        features: [{ name: 'prefers-color-scheme', value: tema }],
+        features: [{ name: 'prefers-color-scheme', value: tema }]
       });
       await send('Page.addScriptToEvaluateOnNewDocument', {
-        source: enjekte(mod, ozel) + `try { localStorage.setItem('theme', '${tema}'); } catch {}`,
+        source: enjekte(mod, ozel) + `try { localStorage.setItem('theme', '${tema}'); } catch {}`
       });
       await send('Page.navigate', { url: taban + yol });
       await sleep(ms);
@@ -126,21 +130,23 @@ export async function sekme(cdpPort, taban) {
         if (sel.startsWith('text=')) { const x = sel.slice(5); el = [...document.querySelectorAll('button,a,label,[role=button],[role=tab],summary')].find(e => e.textContent.trim().includes(x) && e.offsetParent !== null); }
         else el = document.querySelector(sel);
         if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
-      if (!c) return false;
+      if (!c) {
+        return false;
+      }
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: c.x, y: c.y });
       await send('Input.dispatchMouseEvent', {
         type: 'mousePressed',
         x: c.x,
         y: c.y,
         button: 'left',
-        clickCount: 1,
+        clickCount: 1
       });
       await send('Input.dispatchMouseEvent', {
         type: 'mouseReleased',
         x: c.x,
         y: c.y,
         button: 'left',
-        clickCount: 1,
+        clickCount: 1
       });
       await sleep(900);
       return true;
@@ -148,7 +154,7 @@ export async function sekme(cdpPort, taban) {
     async kapat() {
       await fetch(`http://127.0.0.1:${cdpPort}/json/close/${info.id}`).catch(() => {});
       ws.close();
-    },
+    }
   };
   return t;
 }

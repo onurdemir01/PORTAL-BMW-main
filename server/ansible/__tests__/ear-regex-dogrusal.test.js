@@ -32,8 +32,9 @@ function pythonuBul() {
   for (const [komut, on] of adaylar()) {
     if (
       spawnSync(komut, [...on, '-c', 'import re, importlib.util'], { stdio: 'ignore' }).status === 0
-    )
+    ) {
       return { komut, on };
+    }
   }
   return null;
 }
@@ -42,10 +43,12 @@ const SKIP = PY ? false : 'python3 bulunamadi - EAR regex esdegerlik bekcileri K
 
 let sonuc = null;
 function kosu() {
-  if (sonuc) return sonuc;
+  if (sonuc) {
+    return sonuc;
+  }
   const r = spawnSync(PY.komut, [...PY.on, '-I', '-B', BETIK, EAR, WEB], {
     encoding: 'utf8',
-    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' }
   });
   assert.equal(r.status, 0, `betik dustu: ${r.stderr}`);
   sonuc = JSON.parse(r.stdout.trim().split('\n').pop());
@@ -85,9 +88,11 @@ test('EG4 kotu girdide yeni desenler 200 ms altinda', { skip: SKIP }, () => {
     'jar_egik',
     'jar_tire',
     'jvm_egik',
-    'jvm_harf',
+    'jvm_harf'
   ]);
-  for (const [ad, ms] of Object.entries(s)) assert.ok(ms < 200, `${ad}: ${ms} ms`);
+  for (const [ad, ms] of Object.entries(s)) {
+    assert.ok(ms < 200, `${ad}: ${ms} ms`);
+  }
 });
 
 test('EG5 desenler Python 3.6 ile uyumlu (atomik grup / iyelik niceleyici yok)', () => {
@@ -99,7 +104,7 @@ test('EG5 desenler Python 3.6 ile uyumlu (atomik grup / iyelik niceleyici yok)',
     ...fs
       .readFileSync(WEB, 'utf8')
       .split('\n')
-      .filter((l) => /^ACCESS_ISTEK = /.test(l)),
+      .filter((l) => /^ACCESS_ISTEK = /.test(l))
   ];
   assert.equal(satirlar.length, 3, 'uc desen satiri bulunamadi');
   for (const l of satirlar) {

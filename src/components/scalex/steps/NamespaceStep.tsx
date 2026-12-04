@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import {
   ArrowPathIcon,
   ExclamationTriangleIcon,
-  MagnifyingGlassIcon,
+  MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { scalexApi, type ScaleXNamespaceList } from '@/api/scalexApi';
 
@@ -54,15 +54,23 @@ const NamespaceStep: React.FC<Props> = ({ env, tenant, clusters, busy, initial, 
     setLoading(true);
     try {
       const r = await scalexApi.namespaces(env, tenant, clusterList);
-      if (!aliveRef.current) return;
+      if (!aliveRef.current) {
+        return;
+      }
       if (r.ok) {
         setData(r);
         setError(null);
-      } else setError(r.message || 'Namespace listesi alınamadı.');
+      } else {
+        setError(r.message || 'Namespace listesi alınamadı.');
+      }
     } catch (e) {
-      if (aliveRef.current) setError((e as Error).message);
+      if (aliveRef.current) {
+        setError((e as Error).message);
+      }
     } finally {
-      if (aliveRef.current) setLoading(false);
+      if (aliveRef.current) {
+        setLoading(false);
+      }
     }
   }, [env, tenant, clustersKey]);
 
@@ -75,22 +83,30 @@ const NamespaceStep: React.FC<Props> = ({ env, tenant, clusters, busy, initial, 
   // TARAMA. Sonuc PAYLASILAN onbellege yazilir (sunucu tarafinda, durum ucunda) —
   // yani bu tarama LogX'i de besler. Bitince liste yeniden okunur.
   async function runScan() {
-    if (scanning || busy) return;
+    if (scanning || busy) {
+      return;
+    }
     setScanning(true);
     setScanNote(null);
     try {
       const launched = await scalexApi.discoverNamespaces(env, tenant, clusters);
-      if (!launched.ok) throw new Error(launched.message || 'Tarama başlatılamadı.');
+      if (!launched.ok) {
+        throw new Error(launched.message || 'Tarama başlatılamadı.');
+      }
       for (;;) {
         await new Promise((r) => setTimeout(r, 3000));
-        if (!aliveRef.current) return;
+        if (!aliveRef.current) {
+          return;
+        }
         const st = await scalexApi.discoverNamespacesStatus(
           launched.serverId,
           launched.jobId,
           env,
-          tenant,
+          tenant
         );
-        if (!st.finished) continue;
+        if (!st.finished) {
+          continue;
+        }
         const okClusters = st.clusters.filter((c) => c.status === 'ok');
         const failed = st.clusters.filter((c) => c.status !== 'ok');
         // "HICBIRI TARANAMADI" ile "NAMESPACE YOK" AYNI EKRAN DEGILDIR.
@@ -99,23 +115,27 @@ const NamespaceStep: React.FC<Props> = ({ env, tenant, clusters, busy, initial, 
             failed.length
               ? `Hiçbir cluster taranamadı: ${failed.map((c) => c.cluster).join(', ')}. ` +
                   'Bu, namespace olmadığı anlamına GELMEZ.'
-              : st.message || 'Tarama sonuç döndürmedi.',
+              : st.message || 'Tarama sonuç döndürmedi.'
           );
         } else {
           const total = okClusters.reduce((n, c) => n + c.count, 0);
           setScanNote(
             `${okClusters.length} cluster tarandı, ${total} namespace bulundu` +
               (failed.length ? ` · ${failed.length} cluster taranamadı` : '') +
-              '. Liste yenilendi.',
+              '. Liste yenilendi.'
           );
           await loadList();
         }
         return;
       }
     } catch (e) {
-      if (aliveRef.current) setScanNote(`Tarama başarısız: ${(e as Error).message}`);
+      if (aliveRef.current) {
+        setScanNote(`Tarama başarısız: ${(e as Error).message}`);
+      }
     } finally {
-      if (aliveRef.current) setScanning(false);
+      if (aliveRef.current) {
+        setScanning(false);
+      }
     }
   }
 
@@ -130,12 +150,13 @@ const NamespaceStep: React.FC<Props> = ({ env, tenant, clusters, busy, initial, 
     });
   }, [data, query]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="py-8 text-center text-sm text-[var(--text-muted)]">
         Namespace listesi yükleniyor…
       </div>
     );
+  }
   if (error) {
     return (
       <div className="flex items-start gap-2 bg-red-50 border border-red-100 rounded-xl p-3 text-sm text-red-700">

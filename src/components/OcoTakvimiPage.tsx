@@ -30,7 +30,7 @@ import {
   ChevronRightIcon,
   ExclamationTriangleIcon,
   ClockIcon,
-  PlusIcon,
+  PlusIcon
 } from '@heroicons/react/24/outline';
 import { CodeChip } from '@/components/common/CodeChip';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -43,7 +43,7 @@ import {
   OcoRozetleri,
   saat,
   type ManuelEylemler,
-  type OcoRow,
+  type OcoRow
 } from '@/components/oco/OcoOrtak';
 import { Modal } from '@/components/common/Modal';
 import ManuelOlayFormu from '@/components/oco/ManuelOlayFormu';
@@ -54,7 +54,7 @@ import {
   ocoEtiket,
   ocoKopya,
   type ManuelOlay,
-  type ManuelYanit,
+  type ManuelYanit
 } from '@/components/oco/manuelOlay';
 import { gunAnahtari } from '@/components/oco/takvimIzgara';
 import OcoTakvimYapragi from '@/components/oco/OcoTakvimYapragi';
@@ -106,12 +106,16 @@ export function gunlereBol(rows: OcoRow[]): { gun: string; rows: OcoRow[] }[] {
   const harita = new Map<string, OcoRow[]>();
   for (const r of rows) {
     const g = gunAnahtari(r.plannedStart);
-    if (!harita.has(g)) harita.set(g, []);
+    if (!harita.has(g)) {
+      harita.set(g, []);
+    }
     harita.get(g)!.push(r);
   }
   const gunler = [...harita.keys()].filter((g) => g).sort((a, b) => a.localeCompare(b));
   const cikti = gunler.map((g) => ({ gun: g, rows: harita.get(g)! }));
-  if (harita.has('')) cikti.push({ gun: '', rows: harita.get('')! });
+  if (harita.has('')) {
+    cikti.push({ gun: '', rows: harita.get('')! });
+  }
   return cikti;
 }
 
@@ -147,7 +151,7 @@ export default function OcoTakvimiPage() {
         yeni.set('gorunum', g);
         return yeni;
       },
-      { replace: true },
+      { replace: true }
     );
   };
 
@@ -172,7 +176,9 @@ export default function OcoTakvimiPage() {
   };
 
   useAsyncEffect(async (alive) => {
-    if (alive()) await Promise.all([yukle(), yukleManuel()]);
+    if (alive()) {
+      await Promise.all([yukle(), yukleManuel()]);
+    }
   }, []);
 
   const servisRows = useMemo(() => data?.rows || [], [data]);
@@ -188,12 +194,14 @@ export default function OcoTakvimiPage() {
       sil: (o) => {
         setSilHata(null);
         setSilinecek(o);
-      },
+      }
     }),
-    [],
+    []
   );
   const silOnayla = async () => {
-    if (!silinecek) return;
+    if (!silinecek) {
+      return;
+    }
     setSiliniyor(true);
     setSilHata(null);
     try {
@@ -214,9 +222,9 @@ export default function OcoTakvimiPage() {
     () => ({
       acan: rows.filter((r) => r.iliski?.includes('acan')).length,
       sorumlu: rows.filter((r) => r.iliski?.includes('sorumlu')).length,
-      manuel: manuelRows.length,
+      manuel: manuelRows.length
     }),
-    [rows, manuelRows],
+    [rows, manuelRows]
   );
   const suzulmus = useMemo(() => {
     const q = sorgu.trim().toLowerCase();
@@ -226,7 +234,9 @@ export default function OcoTakvimiPage() {
         : iliski === 'manuel'
           ? rows.filter((r) => r.manuel)
           : rows.filter((r) => r.iliski?.includes(iliski));
-    if (!q) return ilk;
+    if (!q) {
+      return ilk;
+    }
     return ilk.filter(
       (r) =>
         (r.manuel
@@ -234,7 +244,7 @@ export default function OcoTakvimiPage() {
           : String(r.oco).includes(q)) ||
         r.subject.toLowerCase().includes(q) ||
         r.statusText.toLowerCase().includes(q) ||
-        r.explanation.toLowerCase().includes(q),
+        r.explanation.toLowerCase().includes(q)
     );
   }, [rows, sorgu, iliski]);
 
@@ -242,7 +252,7 @@ export default function OcoTakvimiPage() {
   const gecmis = useMemo(
     () =>
       suzulmus.filter((r) => gunAnahtari(r.plannedStart) && gunAnahtari(r.plannedStart) < bugun),
-    [suzulmus, bugun],
+    [suzulmus, bugun]
   );
   // Gosterilen gecmis: bugunden gecmisGun gun oncesine kadar (yerel gun anahtari, ISO karsilastirma).
   const gecmisSinir = useMemo(() => {
@@ -252,13 +262,13 @@ export default function OcoTakvimiPage() {
   }, [gecmisGun]);
   const gecmisGorunen = useMemo(
     () => (gecmisGun ? gecmis.filter((r) => gunAnahtari(r.plannedStart) >= gecmisSinir) : []),
-    [gecmis, gecmisGun, gecmisSinir],
+    [gecmis, gecmisGun, gecmisSinir]
   );
   const dahaEski = gecmis.length - gecmisGorunen.length;
   const gelecek = useMemo(
     () =>
       suzulmus.filter((r) => !gunAnahtari(r.plannedStart) || gunAnahtari(r.plannedStart) >= bugun),
-    [suzulmus, bugun],
+    [suzulmus, bugun]
   );
 
   const satir = (r: OcoRow, sinif: GunSinifi = 'gelecek') => {
@@ -336,7 +346,7 @@ export default function OcoTakvimiPage() {
           borderColor: 'var(--border-subtle)',
           borderLeftWidth: vurgu ? 3 : 1,
           borderLeftColor: vurgu ? vurgu.renk : 'var(--border-subtle)',
-          background: 'var(--bg-surface)',
+          background: 'var(--bg-surface)'
         }}
       >
         <div
@@ -347,7 +357,7 @@ export default function OcoTakvimiPage() {
             background: vurgu
               ? `color-mix(in srgb, ${vurgu.renk} 12%, var(--bg-elevated))`
               : 'var(--bg-elevated)',
-            color: vurgu ? vurgu.renk : 'var(--text-muted)',
+            color: vurgu ? vurgu.renk : 'var(--text-muted)'
           }}
         >
           <CalendarDaysIcon className="h-3.5 w-3.5" />
@@ -388,7 +398,7 @@ export default function OcoTakvimiPage() {
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
           <div
@@ -406,7 +416,7 @@ export default function OcoTakvimiPage() {
                 // Elle olay yoksa secenek gosterilmez (bos bir sekme kalabalik yapar).
                 ...(iliskiSay.manuel > 0
                   ? [{ id: 'manuel', label: 'Manuel', n: iliskiSay.manuel } as const]
-                  : []),
+                  : [])
               ] as const
             ).map((s) => (
               <button
@@ -418,7 +428,7 @@ export default function OcoTakvimiPage() {
                 className={`px-2.5 py-1 text-xs font-medium rounded-md ${iliski === s.id ? 'shadow-sm' : ''}`}
                 style={{
                   background: iliski === s.id ? 'var(--bg-surface)' : 'transparent',
-                  color: iliski === s.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                  color: iliski === s.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 {s.label}
@@ -438,7 +448,7 @@ export default function OcoTakvimiPage() {
             {(
               [
                 { id: 'liste', label: 'Liste' },
-                { id: 'takvim', label: 'Takvim' },
+                { id: 'takvim', label: 'Takvim' }
               ] as const
             ).map((s) => (
               <button
@@ -450,7 +460,7 @@ export default function OcoTakvimiPage() {
                 className={`px-2.5 py-1 text-xs font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${gorunum === s.id ? 'shadow-sm' : ''}`}
                 style={{
                   background: gorunum === s.id ? 'var(--bg-surface)' : 'transparent',
-                  color: gorunum === s.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                  color: gorunum === s.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 {s.label}
@@ -465,7 +475,7 @@ export default function OcoTakvimiPage() {
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile
@@ -477,7 +487,7 @@ export default function OcoTakvimiPage() {
             style={{
               borderColor: 'var(--accent)',
               background: 'var(--bg-surface)',
-              color: 'var(--accent)',
+              color: 'var(--accent)'
             }}
             title="Servisin göstermediği bir OCO ya da OCO'suz planlı çalışma ekle"
             data-testid="oco-manuel-ekle"
@@ -501,7 +511,7 @@ export default function OcoTakvimiPage() {
             style={{
               color: 'var(--status-danger)',
               background: 'var(--status-danger-bg)',
-              borderColor: 'var(--status-danger)',
+              borderColor: 'var(--status-danger)'
             }}
           >
             <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
@@ -518,7 +528,7 @@ export default function OcoTakvimiPage() {
             style={{
               color: 'var(--status-warning-text)',
               background: 'var(--status-warning-bg)',
-              borderColor: 'var(--status-warning)',
+              borderColor: 'var(--status-warning)'
             }}
             data-testid="oco-manuel-hata"
           >
@@ -531,7 +541,7 @@ export default function OcoTakvimiPage() {
             style={{
               color: 'var(--status-warning-text)',
               background: 'var(--status-warning-bg)',
-              borderColor: 'var(--status-warning)',
+              borderColor: 'var(--status-warning)'
             }}
           >
             Elle eklenen olaylar <b>eksik</b>: yalnız en yeni {manuel.olaylar?.length} olay
@@ -546,7 +556,7 @@ export default function OcoTakvimiPage() {
             style={{
               color: 'var(--status-warning-text)',
               background: 'var(--status-warning-bg)',
-              borderColor: 'var(--status-warning)',
+              borderColor: 'var(--status-warning)'
             }}
             data-testid="oco-eksik"
           >
@@ -561,7 +571,7 @@ export default function OcoTakvimiPage() {
             style={{
               color: 'var(--status-warning-text)',
               background: 'var(--status-warning-bg)',
-              borderColor: 'var(--status-warning)',
+              borderColor: 'var(--status-warning)'
             }}
           >
             Liste <b>eksik</b>: servis sayfa sınırına takıldı
@@ -570,7 +580,7 @@ export default function OcoTakvimiPage() {
                   .filter((k) => data.kaynak?.[k]?.truncated)
                   .map(
                     (k) =>
-                      `${k === 'acan' ? 'açtığımız' : 'bize açılan'}: ${data.kaynak![k]!.fetched} / ${data.kaynak![k]!.total} kayıt`,
+                      `${k === 'acan' ? 'açtığımız' : 'bize açılan'}: ${data.kaynak![k]!.fetched} / ${data.kaynak![k]!.total} kayıt`
                   )
                   .join(' · ')})`
               : ` (${data.fetched} / ${data.total} kayıt)`}
@@ -707,7 +717,7 @@ export default function OcoTakvimiPage() {
                 style={{
                   borderColor: 'var(--border)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 İptal

@@ -17,10 +17,14 @@ function normalizeSfPath(rawPath, repoRoot = process.cwd()) {
   const s = String(rawPath || '')
     .trim()
     .replaceAll('\\', '/');
-  if (!s) return '';
+  if (!s) {
+    return '';
+  }
   let rootPosix = path.resolve(repoRoot).replaceAll('\\', '/');
   // Sondaki egik cizgiler dongu ile (`/\/+$/` geri izlemede karesel, Sonar S8786).
-  while (rootPosix.endsWith('/')) rootPosix = rootPosix.slice(0, -1);
+  while (rootPosix.endsWith('/')) {
+    rootPosix = rootPosix.slice(0, -1);
+  }
   if (s.startsWith(`${rootPosix}/`)) {
     return s.slice(rootPosix.length + 1);
   }
@@ -37,7 +41,7 @@ function emptyRecord(sf) {
     fns: new Map(),
     fnda: new Map(),
     da: new Map(),
-    brda: new Map(),
+    brda: new Map()
   };
 }
 
@@ -50,14 +54,20 @@ function parseLcovRecords(text, repoRoot = process.cwd()) {
 
   const ensureRecord = (sf) => {
     const key = normalizeSfPath(sf, repoRoot);
-    if (!key) return null;
-    if (!records.has(key)) records.set(key, emptyRecord(key));
+    if (!key) {
+      return null;
+    }
+    if (!records.has(key)) {
+      records.set(key, emptyRecord(key));
+    }
     return records.get(key);
   };
 
   for (const rawLine of String(text || '').split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
     if (line === 'end_of_record') {
       cur = null;
       continue;
@@ -66,14 +76,18 @@ function parseLcovRecords(text, repoRoot = process.cwd()) {
       cur = ensureRecord(line.slice(3));
       continue;
     }
-    if (!cur) continue;
+    if (!cur) {
+      continue;
+    }
 
     if (line.startsWith('FN:')) {
       const idx = line.indexOf(',');
       if (idx > 3) {
         const lineNo = line.slice(3, idx);
         const fnName = line.slice(idx + 1);
-        if (!cur.fns.has(fnName)) cur.fns.set(fnName, lineNo);
+        if (!cur.fns.has(fnName)) {
+          cur.fns.set(fnName, lineNo);
+        }
       }
     } else if (line.startsWith('FNDA:')) {
       const idx = line.indexOf(',');
@@ -96,7 +110,9 @@ function parseLcovRecords(text, repoRoot = process.cwd()) {
         const rawTaken = parts[3];
         const prev = cur.brda.get(key);
         if (rawTaken === '-') {
-          if (prev === undefined) cur.brda.set(key, '-');
+          if (prev === undefined) {
+            cur.brda.set(key, '-');
+          }
         } else {
           const hits = Number(rawTaken) || 0;
           const prevNum = prev === undefined || prev === '-' ? 0 : Number(prev);
@@ -117,10 +133,14 @@ function mergeLcovTexts(texts, repoRoot = process.cwd()) {
   for (const text of texts) {
     const recs = parseLcovRecords(text, repoRoot);
     for (const [sf, rec] of recs.entries()) {
-      if (!merged.has(sf)) merged.set(sf, emptyRecord(sf));
+      if (!merged.has(sf)) {
+        merged.set(sf, emptyRecord(sf));
+      }
       const dst = merged.get(sf);
       for (const [fnName, lineNo] of rec.fns.entries()) {
-        if (!dst.fns.has(fnName)) dst.fns.set(fnName, lineNo);
+        if (!dst.fns.has(fnName)) {
+          dst.fns.set(fnName, lineNo);
+        }
       }
       for (const [fnName, hits] of rec.fnda.entries()) {
         dst.fnda.set(fnName, (dst.fnda.get(fnName) || 0) + hits);
@@ -131,7 +151,9 @@ function mergeLcovTexts(texts, repoRoot = process.cwd()) {
       for (const [brKey, val] of rec.brda.entries()) {
         const prev = dst.brda.get(brKey);
         if (val === '-') {
-          if (prev === undefined) dst.brda.set(brKey, '-');
+          if (prev === undefined) {
+            dst.brda.set(brKey, '-');
+          }
         } else {
           const prevNum = prev === undefined || prev === '-' ? 0 : Number(prev);
           dst.brda.set(brKey, prevNum + Number(val));
@@ -151,7 +173,9 @@ function mergeLcovTexts(texts, repoRoot = process.cwd()) {
     }
     let fnh = 0;
     for (const [fnName, hits] of r.fnda.entries()) {
-      if (hits > 0) fnh += 1;
+      if (hits > 0) {
+        fnh += 1;
+      }
       out.push(`FNDA:${hits},${fnName}`);
     }
     out.push(`FNF:${r.fns.size || r.fnda.size}`);
@@ -159,7 +183,9 @@ function mergeLcovTexts(texts, repoRoot = process.cwd()) {
 
     let brh = 0;
     for (const [brKey, val] of r.brda.entries()) {
-      if (val !== '-' && Number(val) > 0) brh += 1;
+      if (val !== '-' && Number(val) > 0) {
+        brh += 1;
+      }
       out.push(`BRDA:${brKey},${val}`);
     }
     out.push(`BRF:${r.brda.size}`);
@@ -169,7 +195,9 @@ function mergeLcovTexts(texts, repoRoot = process.cwd()) {
     let lh = 0;
     for (const lineNo of lineNums) {
       const hits = r.da.get(lineNo);
-      if (hits > 0) lh += 1;
+      if (hits > 0) {
+        lh += 1;
+      }
       out.push(`DA:${lineNo},${hits}`);
     }
     out.push(`LF:${lineNums.length}`);
@@ -185,7 +213,9 @@ function mergeLcovFiles(inputPaths, outputPath, repoRoot = process.cwd()) {
   const used = [];
   for (const p of inputPaths) {
     const abs = path.isAbsolute(p) ? p : path.resolve(repoRoot, p);
-    if (!fs.existsSync(abs)) continue;
+    if (!fs.existsSync(abs)) {
+      continue;
+    }
     texts.push(fs.readFileSync(abs, 'utf8'));
     used.push(abs);
   }
@@ -213,7 +243,7 @@ if (require.main === module) {
   }
   const res = mergeLcovFiles(inputs, out, process.cwd());
   process.stdout.write(
-    `[lcov] ${res.inputCount} rapor birlestirildi -> ${res.outputPath} (${res.bytes} byte)\n`,
+    `[lcov] ${res.inputCount} rapor birlestirildi -> ${res.outputPath} (${res.bytes} byte)\n`
   );
 }
 
@@ -221,5 +251,5 @@ module.exports = {
   normalizeSfPath,
   parseLcovRecords,
   mergeLcovTexts,
-  mergeLcovFiles,
+  mergeLcovFiles
 };

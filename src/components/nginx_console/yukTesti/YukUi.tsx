@@ -9,7 +9,7 @@ import type {
   NlMotor,
   NlProtokol,
   NlSunucuAyari,
-  NlUyariTuru,
+  NlUyariTuru
 } from '@/api/nginxLoadtestApi';
 import { Cip, Hap, UyariKutusu } from '@/components/server_hub/RetirementUi';
 import {
@@ -19,14 +19,16 @@ import {
   WRK_CIP_IPUCU,
   gecerlilikBilgisi,
   kosuDurumu,
-  ISLEM_ETIKETI,
+  ISLEM_ETIKETI
 } from './yukTestiOrtak';
 
 /** Sunucu ayarinin gorunur uyarilari: geri alma uyari / hata ve hazirlik betiginin uyarilari (ok ise hic bir sey cizilmez). */
 export function SunucuAyarUyarilari({ ayar }: { ayar: NlSunucuAyari }) {
   const ga = ayar.geriAlma;
   const betik = ayar.uyarilar ?? ayar.kanit?.uyarilar ?? [];
-  if ((!ga || ga.durum === 'ok') && !betik.length) return null;
+  if ((!ga || ga.durum === 'ok') && !betik.length) {
+    return null;
+  }
   return (
     <div className="space-y-2">
       {ga && ga.durum === 'hata' && (
@@ -72,7 +74,7 @@ export function UyariTuruOnayi({
   baslik,
   turler,
   onayli,
-  onDegisti,
+  onDegisti
 }: {
   baslik: string;
   turler: NlUyariTuru[];
@@ -132,7 +134,7 @@ export const GIRDI = `${GIRDI_TABAN} h-8 w-full`;
 export const girdiStili = (hatali = false): React.CSSProperties => ({
   borderColor: hatali ? 'var(--status-danger)' : 'var(--border)',
   background: 'var(--bg-surface)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 });
 
 export function Bolum({
@@ -141,7 +143,7 @@ export function Bolum({
   eylem,
   children,
   className = '',
-  govdeSinifi = 'p-4',
+  govdeSinifi = 'p-4'
 }: {
   baslik?: React.ReactNode;
   aciklama?: React.ReactNode;
@@ -198,7 +200,7 @@ export function Alan({
   not,
   hata,
   children,
-  className = '',
+  className = ''
 }: {
   id: string;
   etiket: React.ReactNode;
@@ -221,9 +223,9 @@ export function Alan({
       {React.Children.map(children, (c) =>
         React.isValidElement<{ id?: string }>(c) && c.props.id === id
           ? React.cloneElement(c as React.ReactElement<React.HTMLAttributes<HTMLElement>>, {
-              'aria-describedby': aciklamaId,
+              'aria-describedby': aciklamaId
             })
-          : c,
+          : c
       )}
       {hata ? (
         <p
@@ -261,7 +263,7 @@ export function TurMotorCipleri({
   hedefTuru,
   motor,
   protokol,
-  nginxsiz = false,
+  nginxsiz = false
 }: {
   hedefTuru?: NlHedefTuru | null;
   motor?: NlMotor | null;
@@ -270,7 +272,9 @@ export function TurMotorCipleri({
 }) {
   const h2 = protokol === 'h2' && motor !== 'wrk';
   const ngYok = nginxsiz && hedefTuru !== 'serbest';
-  if (hedefTuru !== 'serbest' && motor !== 'wrk' && !h2 && !ngYok) return null;
+  if (hedefTuru !== 'serbest' && motor !== 'wrk' && !h2 && !ngYok) {
+    return null;
+  }
   return (
     <>
       {hedefTuru === 'serbest' && (
@@ -301,7 +305,7 @@ export function TurMotorCipleri({
 export function Tanim({
   etiket,
   children,
-  title,
+  title
 }: {
   etiket: string;
   children: React.ReactNode;

@@ -34,7 +34,7 @@ function makeFakeDb() {
       const rows = state.history
         .filter(
           (h) =>
-            h.table_name === t && h.valid_from <= at && (h.valid_to === null || h.valid_to > at),
+            h.table_name === t && h.valid_from <= at && (h.valid_to === null || h.valid_to > at)
         )
         .map((h) => ({ row_key: h.row_key, row_json: h.row_json }));
       return { rows, rowCount: rows.length };
@@ -59,7 +59,7 @@ function makeFakeDb() {
           row_hash: params[i + 2],
           row_json: params[i + 3],
           valid_from: params[i + 4],
-          valid_to: null,
+          valid_to: null
         });
       }
       return { rows: [], rowCount: params.length / 5 };
@@ -74,7 +74,7 @@ function makeFakeDb() {
         changed: params[5],
         removed: params[6],
         status: params[7],
-        message: params[8],
+        message: params[8]
       });
       return { rows: [], rowCount: 1 };
     }
@@ -84,7 +84,7 @@ function makeFakeDb() {
     if (s.startsWith('SELECT COUNT(*) AS n FROM inventory_history')) {
       const [t, at] = params;
       const n = state.history.filter(
-        (h) => h.table_name === t && h.valid_from <= at && (h.valid_to === null || h.valid_to > at),
+        (h) => h.table_name === t && h.valid_from <= at && (h.valid_to === null || h.valid_to > at)
       ).length;
       return { rows: [{ n }], rowCount: 1 };
     }
@@ -129,7 +129,7 @@ test('gercek veri degisirse hash DEGISIR', () => {
   const b = { host: 'H1', os: 'RHEL9', last_seen_at: new Date('2026-09-01') };
   assert.notStrictEqual(
     history._sha256(JSON.stringify(history._contentOf(a, DEF.volatile))),
-    history._sha256(JSON.stringify(history._contentOf(b, DEF.volatile))),
+    history._sha256(JSON.stringify(history._contentOf(b, DEF.volatile)))
   );
 });
 
@@ -157,7 +157,7 @@ test('ILK calistirma: tum satirlar "eklendi" olarak acilir', async () => {
   reset();
   fake.__state.source = [
     { host: 'H1', os: 'RHEL8', last_seen_at: T0 },
-    { host: 'H2', os: 'RHEL9', last_seen_at: T0 },
+    { host: 'H2', os: 'RHEL9', last_seen_at: T0 }
   ];
   const r = await history.snapshotTable(DEF, T0);
   assert.strictEqual(r.status, 'ok');
@@ -169,7 +169,7 @@ test('DEGISIKLIK YOKSA hicbir sey yazilmaz (tekrar calistirma guvenli)', async (
   // Yalnizca last_seen_at ilerledi — gercek hayatta HER GECE olan sey budur.
   fake.__state.source = [
     { host: 'H1', os: 'RHEL8', last_seen_at: T1 },
-    { host: 'H2', os: 'RHEL9', last_seen_at: T1 },
+    { host: 'H2', os: 'RHEL9', last_seen_at: T1 }
   ];
   const before = fake.__state.history.length;
   const r = await history.snapshotTable(DEF, T1);
@@ -180,7 +180,7 @@ test('DEGISIKLIK YOKSA hicbir sey yazilmaz (tekrar calistirma guvenli)', async (
 test('DEGISEN satir: eskisi kapatilir, yenisi acilir; SILINEN satir kapatilir', async () => {
   fake.__state.source = [
     { host: 'H1', os: 'RHEL9', last_seen_at: T2 }, // degisti
-    { host: 'H3', os: 'RHEL9', last_seen_at: T2 }, // yeni
+    { host: 'H3', os: 'RHEL9', last_seen_at: T2 } // yeni
     // H2 kayboldu
   ];
   const r = await history.snapshotTable(DEF, T2);
@@ -206,15 +206,15 @@ test('FARK: eklenen / silinen / degisen alan alan cikar', async () => {
   const d = await history.diff(
     'Inventory',
     new Date('2026-09-01T12:00:00Z'),
-    new Date('2026-09-03T12:00:00Z'),
+    new Date('2026-09-03T12:00:00Z')
   );
   assert.deepStrictEqual(
     d.added.map((r) => r.key),
-    ['H3'],
+    ['H3']
   );
   assert.deepStrictEqual(
     d.removed.map((r) => r.key),
-    ['H2'],
+    ['H2']
   );
   assert.strictEqual(d.changed.length, 1);
   assert.deepStrictEqual(d.changed[0].fields.os, { before: 'RHEL8', after: 'RHEL9' });
@@ -234,7 +234,7 @@ test('ANI DUSUS: bozuk tarama gecmise KITLESEL SILME yazmaz', async () => {
   assert.strictEqual(
     fake.__state.history.filter((h) => h.valid_to === null).length,
     100,
-    'hicbir satir kapatilmamali — geri alinamaz veri kaybi olurdu',
+    'hicbir satir kapatilmamali — geri alinamaz veri kaybi olurdu'
   );
   assert.match(fake.__state.runs.at(-1).message, /ani dustu/i);
 });

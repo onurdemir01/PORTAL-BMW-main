@@ -17,8 +17,8 @@ describe('csv', () => {
       ['a', 'b'],
       [
         ['x;y', 'tırnak "içinde"'],
-        ['satır\nsonu', 'düz'],
-      ],
+        ['satır\nsonu', 'düz']
+      ]
     );
     const satirlar = out.split('\r\n');
     expect(satirlar[0]).toBe('"a";"b"');

@@ -39,13 +39,15 @@ function groupTestApis(recordset) {
   const byFile = new Map();
   for (const x of testRows) {
     const file = String(x.config_file || '').trim();
-    if (!file) continue;
+    if (!file) {
+      continue;
+    }
     if (!byFile.has(file)) {
       byFile.set(file, {
         configFile: file,
         api: file.replace(/\.conf$/i, ''),
         hosts: new Set(),
-        locations: new Map(),
+        locations: new Map()
       });
     }
     const e = byFile.get(file);
@@ -55,7 +57,7 @@ function groupTestApis(recordset) {
       e.locations.set(loc, {
         path: loc,
         ipRateLimit: x.ip_rate_limit || null,
-        serverRateLimit: x.server_rate_limit || null,
+        serverRateLimit: x.server_rate_limit || null
       });
     }
   }
@@ -66,10 +68,10 @@ function groupTestApis(recordset) {
         configFile: e.configFile,
         api: e.api,
         hosts: [...e.hosts].sort(varsayilanSira),
-        locations: [...e.locations.values()].sort((a, b) => a.path.localeCompare(b.path)),
+        locations: [...e.locations.values()].sort((a, b) => a.path.localeCompare(b.path))
       }))
       .sort((a, b) => a.configFile.localeCompare(b.configFile)),
-    hosts: [...new Set(testRows.map((x) => String(x.host || '').trim()))].sort(varsayilanSira),
+    hosts: [...new Set(testRows.map((x) => String(x.host || '').trim()))].sort(varsayilanSira)
   };
 }
 
@@ -83,14 +85,14 @@ function initNginxExpose(app) {
   async function readConfig() {
     try {
       const { rows } = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-        CONFIG_NAME,
+        CONFIG_NAME
       ]);
       const raw = rows?.[0]?.data;
       const cfg = typeof raw === 'string' ? JSON.parse(raw) : raw || {};
       return {
         awxServerId: Number(cfg.awxServerId) || 0,
         templateId: Number(cfg.templateId) || 0,
-        targetHost: String(cfg.targetHost || varsayilanHedef()).trim(),
+        targetHost: String(cfg.targetHost || varsayilanHedef()).trim()
       };
     } catch {
       return { awxServerId: 0, templateId: 0, targetHost: varsayilanHedef() };
@@ -103,7 +105,7 @@ function initNginxExpose(app) {
       const { query, sql } = require('../inventory/mssql.cjs');
 
       const dateRes = await query(
-        `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory`,
+        `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory`
       );
       const scanDate = dateRes.recordset?.[0]?.d || null;
       if (!scanDate) {
@@ -112,7 +114,7 @@ function initNginxExpose(app) {
           scanDate: null,
           hosts: [],
           rows: [],
-          config: await readConfig(),
+          config: await readConfig()
         });
       }
 
@@ -121,7 +123,7 @@ function initNginxExpose(app) {
            FROM dbo.NginxRateLimitInventory
           WHERE scan_date = @d
           ORDER BY config_file, api_location, host`,
-        [{ name: 'd', type: sql.NVarChar(10), value: scanDate }],
+        [{ name: 'd', type: sql.NVarChar(10), value: scanDate }]
       );
 
       const { rows, hosts } = groupTestApis(r.recordset || []);
@@ -142,7 +144,7 @@ function initNginxExpose(app) {
     if (!targetHost) {
       return res.status(400).json({
         ok: false,
-        message: 'Hedef sunucu zorunlu (kurum ayarında nginx.exposeHedefi yok).',
+        message: 'Hedef sunucu zorunlu (kurum ayarında nginx.exposeHedefi yok).'
       });
     }
     const data = JSON.stringify({ awxServerId, templateId, targetHost });
@@ -151,12 +153,12 @@ function initNginxExpose(app) {
       if (ex.rows.length) {
         await db.query(`UPDATE portal_config_blobs SET data = $2 WHERE name = $1`, [
           CONFIG_NAME,
-          data,
+          data
         ]);
       } else {
         await db.query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
           CONFIG_NAME,
-          data,
+          data
         ]);
       }
       res.json({ ok: true, config: { awxServerId, templateId, targetHost } });
@@ -180,7 +182,7 @@ function initNginxExpose(app) {
         ok: false,
         message:
           "İnternete açma job'ı henüz yapılandırılmamış. AWX sunucusu ve job template " +
-          'seçildikten sonra buton çalışır (api_expose.yml için açılan template).',
+          'seçildikten sonra buton çalışır (api_expose.yml için açılan template).'
       });
     }
 
@@ -197,13 +199,13 @@ function initNginxExpose(app) {
             AND host = @h AND config_file = @f`,
         [
           { name: 'h', type: sql.NVarChar(64), value: sourceHost },
-          { name: 'f', type: sql.NVarChar(255), value: api + '.conf' },
-        ],
+          { name: 'f', type: sql.NVarChar(255), value: api + '.conf' }
+        ]
       );
       if (!chk.recordset?.length || envOfHost(sourceHost) !== 'TEST') {
         return res.status(400).json({
           ok: false,
-          message: `${api} envanterde ${sourceHost} (TEST) üzerinde bulunamadı.`,
+          message: `${api} envanterde ${sourceHost} (TEST) üzerinde bulunamadı.`
         });
       }
     } catch (err) {
@@ -223,12 +225,12 @@ function initNginxExpose(app) {
           target_host: cfg.targetHost,
           requester_name: user.displayName || user.username || '',
           // Oturum nesnesi `mail` tasir (auth/index.cjs), `email` DEGIL - eskiden hep bos giderdi.
-          requester_email: user.mail || user.email || '',
+          requester_email: user.mail || user.email || ''
         },
         '',
         // Kullanici NESNESI (2026-10-04): `user.username` DIZGISI gecince withRequesterVars
         // mail/username/displayName bulamaz ve is 'bilinmiyor' + DEFAULT_REQUESTER'a atfedilirdi.
-        user,
+        user
       );
       res.json({ ok: true, job, targetHost: cfg.targetHost });
     } catch (err) {
@@ -243,5 +245,5 @@ module.exports = {
   initNginxExpose,
   _groupTestApis: groupTestApis,
   _CONFIG_NAME: CONFIG_NAME,
-  varsayilanHedef,
+  varsayilanHedef
 };

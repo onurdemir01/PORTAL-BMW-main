@@ -28,8 +28,9 @@ let dbBozuk = false;
 let sonrakiId = 1;
 const db = require('../../db/index.cjs');
 db.query = async (sql, params) => {
-  if (dbBozuk)
+  if (dbBozuk) {
     throw new Error("The transaction log for database 'TBMWANS' is full due to 'LOG_BACKUP'");
+  }
   const s = String(sql).replace(/\s+/g, ' ');
   if (s.includes('SELECT TOP 1 entry_hash')) {
     return { rows: tablo.length ? [{ entry_hash: tablo[tablo.length - 1].entry_hash }] : [] };
@@ -41,11 +42,13 @@ db.query = async (sql, params) => {
       action: params[6],
       detail: params[8],
       prev_hash: params[10],
-      entry_hash: params[11],
+      entry_hash: params[11]
     });
     return { rowCount: 1 };
   }
-  if (s.includes('COUNT')) return { rows: [{ n: tablo.length }] };
+  if (s.includes('COUNT')) {
+    return { rows: [{ n: tablo.length }] };
+  }
   return { rows: tablo.map((r) => ({ ...r })) };
 };
 
@@ -97,7 +100,7 @@ test('AS2 DB donunce bekleyen kayitlar aktariliyor', async () => {
   assert.deepEqual(
     tablo.map((x) => x.action),
     ['scalex_stop', 'scalex_restore', 'logx_download'],
-    'SIRA bozuldu — hash zinciri sirali bir yapidir',
+    'SIRA bozuldu — hash zinciri sirali bir yapidir'
   );
 });
 
@@ -132,7 +135,9 @@ test('AS4 hash okunamazsa yazim DUSER (sessiz kirik zincir uretmez)', async () =
   // SELECT dusuyor ama INSERT calisiyor olsa bile yazim tumuyle dusmeli.
   const gercek = db.query;
   db.query = async (sql, params) => {
-    if (String(sql).includes('SELECT TOP 1 entry_hash')) throw new Error('SELECT dustu');
+    if (String(sql).includes('SELECT TOP 1 entry_hash')) {
+      throw new Error('SELECT dustu');
+    }
     return gercek(sql, params);
   };
   try {
@@ -160,13 +165,17 @@ test('AS5 DB saglamken spool BOS kaliyor', async () => {
 // AS6 — KISMI AKTARIM: ortada DB yine duserse KALANLAR KORUNUR.
 test('AS6 aktarim ortasinda DB duserse kalanlar spool`da KALIYOR', async () => {
   dbBozuk = true;
-  for (const a of ['bir', 'iki', 'uc']) await zincir.log({ username: 'u', action: a, detail: a });
+  for (const a of ['bir', 'iki', 'uc']) {
+    await zincir.log({ username: 'u', action: a, detail: a });
+  }
 
   dbBozuk = false;
   let sayac = 0;
   const gercek = db.query;
   db.query = async (sql, params) => {
-    if (String(sql).startsWith('INSERT INTO') && ++sayac > 1) throw new Error('DB yine dustu');
+    if (String(sql).startsWith('INSERT INTO') && ++sayac > 1) {
+      throw new Error('DB yine dustu');
+    }
     return gercek(sql, params);
   };
   try {
@@ -182,7 +191,7 @@ test('AS6 aktarim ortasinda DB duserse kalanlar spool`da KALIYOR', async () => {
   assert.deepEqual(
     tablo.map((x) => x.action),
     ['bir', 'iki', 'uc'],
-    'SIRA bozuldu',
+    'SIRA bozuldu'
   );
 });
 
@@ -197,14 +206,18 @@ test('AS6 aktarim ortasinda DB duserse kalanlar spool`da KALIYOR', async () => {
 // yani dogru sonucu yanlis sebeple veriyordu.
 test('AS7 aktarim sirasinda dusen yazim MUKERRER kayit uretmez', async () => {
   dbBozuk = true;
-  for (const a of ['bir', 'iki']) await zincir.log({ username: 'u', action: a, detail: a });
+  for (const a of ['bir', 'iki']) {
+    await zincir.log({ username: 'u', action: a, detail: a });
+  }
   assert.equal(zincir.spoolDepth(), 2);
 
   // Her INSERT dussun: hicbiri aktarilamaz, ikisi de spool'da KALMALI — 4 degil.
   dbBozuk = false;
   const gercek = db.query;
   db.query = async (sql, params) => {
-    if (String(sql).startsWith('INSERT INTO')) throw new Error('DB yine dustu');
+    if (String(sql).startsWith('INSERT INTO')) {
+      throw new Error('DB yine dustu');
+    }
     return gercek(sql, params);
   };
   try {
@@ -219,6 +232,6 @@ test('AS7 aktarim sirasinda dusen yazim MUKERRER kayit uretmez', async () => {
   assert.deepEqual(
     tablo.map((x) => x.action),
     ['bir', 'iki'],
-    'kayitlar mukerrer ya da eksik',
+    'kayitlar mukerrer ya da eksik'
   );
 });

@@ -36,19 +36,19 @@ test('NL1 dogrulama', () => {
 const satirlar = () => [
   { hostname: 'ORNGXP09', env: 'production', services: 'too_many', service_count: 7 },
   { hostname: 'ORNGXP01', env: 'production', services: 'eski-ad,cso', service_count: 2 },
-  { hostname: 'ORNGXP02', env: 'production', services: 'glomo', service_count: 1 },
+  { hostname: 'ORNGXP02', env: 'production', services: 'glomo', service_count: 1 }
 ];
 
 test('NL2 degistir otomatik listenin yerine gecer; ozet buna uyar', () => {
   const etiketler = new Map([
     [
       'ORNGXP09',
-      { mod: 'degistir', etiketler: ['glomo', 'mobile'], not: null, by: 'onur', at: null },
+      { mod: 'degistir', etiketler: ['glomo', 'mobile'], not: null, by: 'onur', at: null }
     ],
     [
       'ORNGXP01',
-      { mod: 'degistir', etiketler: ['glomo'], not: 'eski-ad aslinda glomo', by: 'onur', at: null },
-    ],
+      { mod: 'degistir', etiketler: ['glomo'], not: 'eski-ad aslinda glomo', by: 'onur', at: null }
+    ]
   ]);
   const rows = et.etiketUygula(satirlar(), etiketler);
   assert.equal(rows[0].services, 'glomo,mobile');
@@ -60,19 +60,19 @@ test('NL2 degistir otomatik listenin yerine gecer; ozet buna uyar', () => {
   assert.equal(
     s.byService.find((x) => x.service === 'eski-ad'),
     undefined,
-    'degistirilen otomatik ad sayimda kaldi',
+    'degistirilen otomatik ad sayimda kaldi'
   );
   assert.deepEqual(
     s.totals.servicesUnlisted,
     [],
-    'etiketlenen too_many sunucusu hala listelenmedi sayiliyor',
+    'etiketlenen too_many sunucusu hala listelenmedi sayiliyor'
   );
 });
 
 test('NL3 ekle otomatik listeyi korur', () => {
   const rows = et.etiketUygula(
     satirlar(),
-    new Map([['ORNGXP02', { mod: 'ekle', etiketler: ['mobile', 'glomo'] }]]),
+    new Map([['ORNGXP02', { mod: 'ekle', etiketler: ['mobile', 'glomo'] }]])
   );
   assert.equal(rows[2].services, 'glomo,mobile');
   assert.deepEqual(rows[2].etiket.oto, ['glomo']);
@@ -80,7 +80,7 @@ test('NL3 ekle otomatik listeyi korur', () => {
   // too_many sunucusuna ekle: liste toplanmadi bilgisi kaybolmaz
   const r9 = et.etiketUygula(
     satirlar(),
-    new Map([['ORNGXP09', { mod: 'ekle', etiketler: ['glomo'] }]]),
+    new Map([['ORNGXP09', { mod: 'ekle', etiketler: ['glomo'] }]])
   )[0];
   assert.equal(r9.services, 'too_many,glomo');
   assert.equal(r9.service_count, 7);
@@ -100,12 +100,12 @@ test('NL5 kablolama', () => {
   assert.match(d, /router\.delete\('\/nginx-inventory\/labels\/:host', requireAdmin,/);
   const blok = d.slice(
     d.indexOf("'/nginx-inventory/labels/:host'"),
-    d.indexOf("router.delete('/nginx-audit/exceptions/:host'"),
+    d.indexOf("router.delete('/nginx-audit/exceptions/:host'")
   );
   assert.equal(
     (blok.match(/responseCache\.clear\(\)/g) || []).length,
     2,
-    'yazinca onbellek temizlenmiyor',
+    'yazinca onbellek temizlenmiyor'
   );
   // envanter ucu etiketi uygular; okunamazsa sayfa dusmez
   assert.match(d, /et\.etiketUygula\(\s*es\.ayir\(\s*r\.recordset/);
@@ -119,7 +119,9 @@ const sahteDb = (satirlar, hata) => {
   db.query = async (q, p) => {
     if (/^SELECT host, kip/.test(q)) {
       db.okuma += 1;
-      if (hata) throw new Error(hata);
+      if (hata) {
+        throw new Error(hata);
+      }
       return { rows: satirlar };
     }
     db.yazma.push([q, p]);
@@ -141,8 +143,8 @@ test('NL6 etiketHaritasi onbellekli, firlatmaz; yazinca bosalir ve haber verir',
       etiketler: 'glomo,mobile',
       note: null,
       updated_by: 'onur',
-      updated_at: null,
-    },
+      updated_at: null
+    }
   ]);
   const r1 = await et.etiketHaritasi(db);
   assert.equal(r1.hata, null);
@@ -165,7 +167,7 @@ test('NL6 etiketHaritasi onbellekli, firlatmaz; yazinca bosalir ve haber verir',
   assert.deepEqual(
     et.etkinListe(['GLOMO'], { mod: 'ekle', etiketler: ['glomo', 'x'] }),
     ['GLOMO', 'x'],
-    'ekle harf duyarsiz tekil',
+    'ekle harf duyarsiz tekil'
   );
   const s0 = et.surum();
   await et.etiketSil(db, 'ORNGXP01');
@@ -180,39 +182,39 @@ test('NL7 SPA RP servisi etikete uyar', () => {
     ['ORNGXP01', { mod: 'degistir', etiketler: ['glomo'] }],
     ['ORNGXP02', { mod: 'degistir', etiketler: ['glomo', 'mobile'] }],
     ['ORNGXP03', { mod: 'ekle', etiketler: ['glomo'] }],
-    ['ORNGXP05', { mod: 'degistir', etiketler: ['webforms'] }],
+    ['ORNGXP05', { mod: 'degistir', etiketler: ['webforms'] }]
   ]);
   assert.deepEqual(servisOf('ESKI-AD', 'orngxp01', RP, m), {
     servis: 'GLOMO',
     servisKaynak: 'etiket',
-    servisOto: 'ESKI-AD',
+    servisOto: 'ESKI-AD'
   });
   assert.deepEqual(
     servisOf('GLOMO', 'ORNGXP01', RP, m),
     { servis: 'GLOMO' },
-    'ayni ad etiket diye isaretlenmemeli',
+    'ayni ad etiket diye isaretlenmemeli'
   );
   assert.deepEqual(
     servisOf('ESKI-AD', 'ORNGXP02', RP, m),
     { servis: 'ESKI-AD' },
-    'coklu etiket tanim adini ezmemeli',
+    'coklu etiket tanim adini ezmemeli'
   );
   assert.deepEqual(
     servisOf('ESKI-AD', 'ORNGXP03', RP, m),
     { servis: 'ESKI-AD' },
-    'ustune ekle tanim adini ezmemeli',
+    'ustune ekle tanim adini ezmemeli'
   );
   assert.deepEqual(
     servisOf('', 'ORNGXP05', RP, m),
     { servis: 'WEBFORMS', servisKaynak: 'etiket' },
-    'etiket gruptan once',
+    'etiket gruptan once'
   );
   // Glomo disi grup birden cok servisi tasir: grup etiketi servis adi gibi yazilmaz (2026-12-02).
   assert.deepEqual(servisOf('', 'ORNGXP05', RP, new Map()), { servis: '' });
   const RPG = { groups: [{ id: 'glomo', label: 'Glomo', oldHosts: ['ORNGXP06'], newHosts: [] }] };
   assert.deepEqual(servisOf('', 'ORNGXP06', RPG, new Map()), {
     servis: 'GLOMO',
-    servisKaynak: 'grup',
+    servisKaynak: 'grup'
   });
   assert.deepEqual(servisOf('X', 'ORNGXP01', RP), { servis: 'X' }, 'harita yoksa eski davranis');
 });
@@ -221,19 +223,19 @@ test('NL8 kablolama: diger ekranlar ayni haritayi okur', () => {
   const nc = oku('server/nginx-console/index.cjs');
   const inv = nc.slice(
     nc.indexOf('async function inventoryHosts()'),
-    nc.indexOf('async function resolveByKey'),
+    nc.indexOf('async function resolveByKey')
   );
   assert.match(inv, /et\.etiketHaritasi\(\)/, 'Nginx Hub sunucu listesi/drift etiketi okumuyor');
   assert.match(inv, /et\.etkinListe\(h\.services, e\)/);
   assert.match(
     nc,
     /etiketler: \(await require\('\.\.\/audit\/nginx-host-labels\.cjs'\)\.etiketHaritasi\(\)\)\.m/,
-    'SPA etiketi okumuyor',
+    'SPA etiketi okumuyor'
   );
   assert.match(
     nc,
     /degisinceHaberVer\(\(\) => \{\s*spaCache\.clear\(\);\s*_spaMemo = null;/,
-    'SPA onbellegi etiket degisince bosalmiyor',
+    'SPA onbellegi etiket degisince bosalmiyor'
   );
   const rp = oku('server/nginx-console/spa-rp.cjs');
   assert.match(rp, /servisOf\(r\.service, host, RP, cfgEtiket\(r\) \|\| ''\)/);
@@ -250,11 +252,11 @@ test('NL9 API Envanteri etikete uyar; tek etiket kurali; denetim kablolamasi', (
   const { summarize } = require('../nginx-api-summary.cjs');
   const rec = [
     { host: 'ORNGXP01', config_file: 'a.conf', locations: 1, no_limit: 0 },
-    { host: 'ORNGXP02', config_file: 'a.conf', locations: 1, no_limit: 0 },
+    { host: 'ORNGXP02', config_file: 'a.conf', locations: 1, no_limit: 0 }
   ];
   const srv = [
     { host: 'ORNGXP01', conf_file: '/x/eski-ad-PROD.conf' },
-    { host: 'ORNGXP02', conf_file: '/x/glomo-PROD.conf' },
+    { host: 'ORNGXP02', conf_file: '/x/glomo-PROD.conf' }
   ];
   const m = new Map([['ORNGXP01', { mod: 'degistir', etiketler: ['glomo'] }]]);
   const s = summarize(rec, srv, m);
@@ -265,13 +267,13 @@ test('NL9 API Envanteri etikete uyar; tek etiket kurali; denetim kablolamasi', (
   assert.deepEqual(
     summarize(rec, srv).byHost.find((x) => x.host === 'ORNGXP01').services,
     ['eski-ad'],
-    'harita yoksa eski davranis',
+    'harita yoksa eski davranis'
   );
   assert.equal(et.tekEtiket(m, ' orngxp01 '), 'GLOMO');
   assert.equal(et.tekEtiket(new Map([['H', { mod: 'ekle', etiketler: ['x'] }]]), 'H'), null);
   assert.equal(
     et.tekEtiket(new Map([['H', { mod: 'degistir', etiketler: ['x', 'y'] }]]), 'H'),
-    null,
+    null
   );
   // Denetim SPA matrisi / kapsam ucunun tanim basina etiket kablolamasi (servisAdi, addSvc, trafik
   // anahtari) 2026-12-01'de /nginx-spa ve /nginx-spa-coverage ile kalkti; tanim basina kural
@@ -280,21 +282,21 @@ test('NL9 API Envanteri etikete uyar; tek etiket kurali; denetim kablolamasi', (
   assert.equal(Buffer.from(d).includes(0), false, 'denetim.cjs ham NUL bayti tasimamali');
   assert.match(
     d,
-    /summarize\(\s*es\.ayir\(aggRes\.recordset \|\| \[\]\),\s*es\.ayir\(srvRes\.recordset \|\| \[\]\),\s*etk\.m,?\s*\)/,
+    /summarize\(\s*es\.ayir\(aggRes\.recordset \|\| \[\]\),\s*es\.ayir\(srvRes\.recordset \|\| \[\]\),\s*etk\.m,?\s*\)/
   );
   assert.match(
     d,
-    /degisinceHaberVer\(\s*\(\) => responseCache\.clear\(\),\s*'denetim-yanit',?\s*\)/,
+    /degisinceHaberVer\(\s*\(\) => responseCache\.clear\(\),\s*'denetim-yanit',?\s*\)/
   );
   // nginx-migration / nginx_ops: conf.d adi otomasyon sozlesmesi, etiket girmez
   for (const f of [
     'server/audit/nginx-migration.cjs',
-    'server/selfservice/nginx-tanim-okuma.cjs',
+    'server/selfservice/nginx-tanim-okuma.cjs'
   ]) {
     assert.doesNotMatch(
       oku(f),
       /nginx-host-labels/,
-      `${f} etiket okumamali (otomasyon sozlesmesi)`,
+      `${f} etiket okumamali (otomasyon sozlesmesi)`
     );
   }
 });
@@ -303,14 +305,14 @@ test('NL10 tanim basina etiket: aynalar anlasmazsa conf.d adi kalir', () => {
   const m = new Map([
     ['ORRVP01', { mod: 'degistir', etiketler: ['glomo'] }],
     ['ORRVP02', { mod: 'degistir', etiketler: ['glomo'] }],
-    ['ORRVP03', { mod: 'degistir', etiketler: ['glomo'] }],
+    ['ORRVP03', { mod: 'degistir', etiketler: ['glomo'] }]
   ]);
   const rows = [
     { host: 'ORRVP01', service: 'X', location_path: '/a/' },
     { host: 'ORRVP02', service: 'X', location_path: '/a/' },
     { host: 'ORRVP04', service: 'X', location_path: '/a/' },
     { host: 'ORRVP01', service: 'Y', location_path: '/b/' },
-    { host: 'ORRVP03', service: 'Y', location_path: '/b/' },
+    { host: 'ORRVP03', service: 'Y', location_path: '/b/' }
   ];
   const f = et.tanimEtiketi(rows, m, (r) => r.service + '|' + r.location_path);
   assert.equal(f(rows[0]), null, 'karisik aynada etiket gecmemeli');
@@ -322,12 +324,12 @@ test('NL10 tanim basina etiket: aynalar anlasmazsa conf.d adi kalir', () => {
   assert.deepEqual(
     servisOf('X', 'ORRVP01', { groups: [] }, ''),
     { servis: 'X' },
-    'cozulmus bos etiket ham adi korur',
+    'cozulmus bos etiket ham adi korur'
   );
   assert.deepEqual(servisOf('X', 'ORRVP01', { groups: [] }, 'glomo'), {
     servis: 'GLOMO',
     servisKaynak: 'etiket',
-    servisOto: 'X',
+    servisOto: 'X'
   });
 });
 
@@ -346,13 +348,13 @@ test('NL11 yarisma: okuma surerken yazma olursa eski harita onbellege girmez; SP
               etiketler: 'eski',
               note: null,
               updated_by: null,
-              updated_at: null,
-            },
-          ],
+              updated_at: null
+            }
+          ]
         };
       }
       return { rows: [] };
-    },
+    }
   };
   const okuma = et.etiketHaritasi(db);
   await new Promise((r) => setImmediate(r));
@@ -360,7 +362,7 @@ test('NL11 yarisma: okuma surerken yazma olursa eski harita onbellege girmez; SP
     { query: async () => ({ rows: [] }) },
     'H1',
     { mod: 'degistir', etiketler: ['yeni'], not: null },
-    'x',
+    'x'
   );
   birak();
   assert.deepEqual((await okuma).m.get('H1').etiketler, ['eski']);
@@ -369,7 +371,7 @@ test('NL11 yarisma: okuma surerken yazma olursa eski harita onbellege girmez; SP
     query: async () => {
       n += 1;
       return { rows: [] };
-    },
+    }
   };
   await et.etiketHaritasi(db2);
   assert.equal(n, 1, 'eski harita onbellege yazilmis (yeniden okunmadi)');

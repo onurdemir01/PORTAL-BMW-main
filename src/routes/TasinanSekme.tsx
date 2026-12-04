@@ -12,7 +12,7 @@ export default function TasinanSekme({
   param,
   deger,
   hedef,
-  children,
+  children
 }: {
   param: string;
   deger: string | string[];
@@ -23,9 +23,13 @@ export default function TasinanSekme({
   const location = useLocation();
   const v = sp.get(param);
   const degerler = Array.isArray(deger) ? deger : [deger];
-  if (!v || !degerler.includes(v)) return children;
+  if (!v || !degerler.includes(v)) {
+    return children;
+  }
   const yol = typeof hedef === 'string' ? hedef : hedef[v];
-  if (!yol) return children;
+  if (!yol) {
+    return children;
+  }
   const kalan = new URLSearchParams(sp);
   kalan.delete(param);
   const q = kalan.toString();

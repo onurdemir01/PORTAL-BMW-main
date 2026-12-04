@@ -104,16 +104,17 @@ const sayi = (v) => (v == null ? null : Number(v));
  */
 function indeksle(kumeSatirlari, routeSatirlari) {
   const kumeler = new Map();
-  for (const r of kumeSatirlari || [])
+  for (const r of kumeSatirlari || []) {
     kumeler.set(L(r.cluster), {
       sonGun: r.son_gun || null,
       connSonGun: r.conn_son_gun || null,
       gunSayisi: Number(r.gun_sayisi) || 0,
       connGunSayisi: Number(r.conn_gun_sayisi) || 0,
-      satir: Number(r.satir) || 0,
+      satir: Number(r.satir) || 0
     });
+  }
   const routelar = new Map();
-  for (const r of routeSatirlari || [])
+  for (const r of routeSatirlari || []) {
     routelar.set(`${L(r.cluster)}|${L(r.namespace)}|${L(r.route)}`, {
       gun: Number(r.gun) || 0,
       req7: sayi(r.req7),
@@ -122,8 +123,9 @@ function indeksle(kumeSatirlari, routeSatirlari) {
       reqSon: sayi(r.req_son),
       connSon: sayi(r.conn_son),
       sonGun: r.son_gun || null,
-      maxPencere: sayi(r.max_pencere),
+      maxPencere: sayi(r.max_pencere)
     });
+  }
   return { kumeler, routelar };
 }
 
@@ -137,7 +139,7 @@ const bosSonuc = (o) => ({
   pencereBas: null,
   kumeler: new Map(),
   routelar: new Map(),
-  ...o,
+  ...o
 });
 
 /**
@@ -147,13 +149,17 @@ const bosSonuc = (o) => ({
  */
 async function oku(g) {
   const clusters = [
-    ...new Set((g?.clusters || []).map((c) => String(c || '').trim()).filter(Boolean)),
+    ...new Set((g?.clusters || []).map((c) => String(c || '').trim()).filter(Boolean))
   ];
-  if (!clusters.length) throw new Error('route trafiği: ARK cluster listesi yok (kurum ayarı)');
+  if (!clusters.length) {
+    throw new Error('route trafiği: ARK cluster listesi yok (kurum ayarı)');
+  }
   const { query, sql } = g;
   const nowMs = Number.isFinite(g.nowMs) ? g.nowMs : Date.now();
   const yok = (await query(yoklamaSql())).recordset?.[0] || {};
-  if (yok.oid == null) return bosSonuc({ tabloYok: true });
+  if (yok.oid == null) {
+    return bosSonuc({ tabloYok: true });
+  }
   const kolonYok = yok.ct == null;
   const conn = kolonYok ? 'CAST(NULL AS BIGINT)' : 't.conn_total';
   const kumeConn = kolonYok ? 'CAST(NULL AS BIGINT)' : 'conn_total';
@@ -166,20 +172,22 @@ async function oku(g) {
     query(routeSql(conn, yer), [
       ...kp,
       bugun,
-      { name: 'nsLike', type: sql.NVarChar(16), value: PROD_NS_LIKE },
-    ]),
+      { name: 'nsLike', type: sql.NVarChar(16), value: PROD_NS_LIKE }
+    ])
   ]);
   const kumeSat = (kumeR.recordset || []).slice(0, KUME_TAVANI);
   const routeHam = routeR.recordset || [];
   const kesildi = routeHam.length > ROUTE_TAVANI || (kumeR.recordset || []).length > KUME_TAVANI;
   const { kumeler, routelar } = indeksle(kumeSat, routeHam.slice(0, ROUTE_TAVANI));
   let tabloSonGun = null;
-  if (kumeler.size)
+  if (kumeler.size) {
     tabloSonGun = [...kumeler.values()].reduce(
       (en, k) => (k.sonGun && (!en || k.sonGun > en) ? k.sonGun : en),
-      null,
+      null
     );
-  else tabloSonGun = (await query(sonGunSql(yer), kp)).recordset?.[0]?.d || null;
+  } else {
+    tabloSonGun = (await query(sonGunSql(yer), kp)).recordset?.[0]?.d || null;
+  }
   const pencereBas = gunEkle(bugunGun, -(PENCERE_GUN - 1));
   return bosSonuc({ kolonYok, kesildi, tabloSonGun, pencereBas, kumeler, routelar });
 }
@@ -197,6 +205,6 @@ module.exports = {
     yoklamaSql,
     sonGunSql,
     gunOf,
-    gunEkle,
-  },
+    gunEkle
+  }
 };

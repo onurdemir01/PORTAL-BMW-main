@@ -23,23 +23,23 @@ const m = vi.hoisted(() => ({
   host: vi.fn(),
   retireEtiketleri: vi.fn(),
   gorunumler: vi.fn(),
-  jvmAutoStart: vi.fn(),
+  jvmAutoStart: vi.fn()
 }));
 const addJob = vi.hoisted(() => vi.fn());
 const toastM = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   warning: vi.fn(),
-  info: vi.fn(),
+  info: vi.fn()
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob }) }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/components/server_hub/SunucuPaneli', () => ({
-  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>,
+  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>
 }));
 
 import ServerHubPage from '@/components/server_hub/ServerHubPage';
@@ -51,12 +51,12 @@ import {
   sonucSatiri,
   isMetni,
   autoStartIsVar,
-  _sifirlaForTest,
+  _sifirlaForTest
 } from '@/components/server_hub/autoStartIsi';
 
 const APP = 'ORCJAP01';
 const satir = (action: string, durum: string, mesaj: string) => ({
-  line: `RESULT\t${action}\t${durum}\t${mesaj}`,
+  line: `RESULT\t${action}\t${durum}\t${mesaj}`
 });
 const JVM = (name: string, o: Record<string, unknown> = {}) => ({
   gen: 7,
@@ -74,7 +74,7 @@ const JVM = (name: string, o: Record<string, unknown> = {}) => ({
   req7d: null,
   matchKind: null,
   vhosts: [],
-  ...o,
+  ...o
 });
 const DETAY = () => ({
   host: APP,
@@ -91,14 +91,14 @@ const DETAY = () => ({
       runningSrc: 'PS',
       autoStart: 'true',
       serverState: 'running',
-      ports: [8080],
-    }),
+      ports: [8080]
+    })
   ],
   vhosts: [],
   init: [],
   ips: [],
   web: [],
-  jboss: [],
+  jboss: []
 });
 
 beforeEach(() => {
@@ -128,9 +128,9 @@ beforeEach(() => {
         topFinding: null,
         scanDate: '2026-11-14',
         cpuS: 0.4,
-        fresh: true,
-      },
-    ],
+        fresh: true
+      }
+    ]
   });
   m.limitler.mockResolvedValue({ ok: true, limitler: [] });
   m.findings.mockResolvedValue({ ok: true, findings: [] });
@@ -143,25 +143,25 @@ describe('AI1 sonuç satırı ve Kapat engeli', () => {
   it('OK / SKIP / FAIL', () => {
     expect(sonucSatiri(satir('jboss_autostart_on', 'OK', 'pay auto-start=true'))).toEqual({
       durum: 'OK',
-      mesaj: 'pay auto-start=true',
+      mesaj: 'pay auto-start=true'
     });
     expect(sonucSatiri({ line: 'cikti yok' })).toBeNull();
     expect(
-      autoStartSonucu('successful', satir('jboss_autostart_on', 'OK', 'dogrulandi'), true, 5),
+      autoStartSonucu('successful', satir('jboss_autostart_on', 'OK', 'dogrulandi'), true, 5)
     ).toEqual({ tur: 'ok', mesaj: 'dogrulandi', deger: 'true', jobId: 5 });
     expect(
       autoStartSonucu('successful', satir('jboss_autostart_off', 'SKIP', 'zaten false'), false, 5)
-        .tur,
+        .tur
     ).toBe('skip');
     expect(
       autoStartSonucu('successful', satir('jboss_autostart_off', 'SKIP', 'zaten false'), false, 5)
-        .deger,
+        .deger
     ).toBe('false');
     const f = autoStartSonucu(
       'failed',
       satir('jboss_autostart_off', 'FAIL', 'pay su an CALISIYOR'),
       false,
-      5,
+      5
     );
     expect(f).toEqual({ tur: 'fail', mesaj: 'pay su an CALISIYOR', deger: null, jobId: 5 });
     expect(autoStartSonucu('successful', null, true, 5).tur).toBe('fail');
@@ -169,7 +169,7 @@ describe('AI1 sonuç satırı ve Kapat engeli', () => {
   });
   it('çalışan JVM Kapat engeli; ölçülemeyen JVM engel değil', () => {
     expect(kapatEngeli({ running: true, runningKnown: true, runningSrc: 'PS' })).toMatch(
-      /çalışıyor/,
+      /çalışıyor/
     );
     expect(kapatEngeli({ running: false, runningKnown: true })).toBe('');
     expect(kapatEngeli({ running: true, runningKnown: false })).toBe('');
@@ -204,14 +204,14 @@ describe('AI2 autoStartBaslat', () => {
       result: satir(
         'jboss_autostart_on',
         'FAIL',
-        "host controller'a baglanilamadi - HICBIR SEY DEGISMEDI",
-      ),
+        "host controller'a baglanilamadi - HICBIR SEY DEGISMEDI"
+      )
     });
     await fetchStatus();
     expect(autoStartIsVar(`${APP}|7|pay`)).toBe(false);
     expect(toastM.error).toHaveBeenCalledWith(
       expect.stringContaining("host controller'a baglanilamadi"),
-      expect.any(Number),
+      expect.any(Number)
     );
     expect(onBitti).toHaveBeenCalledWith(expect.objectContaining({ tur: 'fail', deger: null }));
     expect(isMetni({ jobId: 901, durum: 'running', baslangic: 0 })).toBe('#901 · koşuyor');
@@ -219,7 +219,7 @@ describe('AI2 autoStartBaslat', () => {
   it('başlatma reddedilince kayıt temizlenir (yeniden denenebilir)', async () => {
     m.jvmAutoStart.mockResolvedValue({ ok: false, message: 'kosan son taramada ÇALIŞIYOR' });
     expect(await autoStartBaslat({ host: APP, gen: 7, jvm: 'kosan', ac: false, addJob })).toBe(
-      false,
+      false
     );
     expect(toastM.error).toHaveBeenCalledWith('kosan son taramada ÇALIŞIYOR');
     expect(autoStartIsVar(`${APP}|7|kosan`)).toBe(false);
@@ -247,11 +247,11 @@ describe('AI3 Ayrıntı penceresi', () => {
     expect(within(tr).queryByText('açık')).toBeNull();
     fireEvent.click(within(tr).getByRole('button', { name: 'Aç' }));
     expect(
-      await screen.findByText(/durmus \(JBoss 7\) için auto-start AÇILACAK/),
+      await screen.findByText(/durmus \(JBoss 7\) için auto-start AÇILACAK/)
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Auto-start aç' }));
     await waitFor(() =>
-      expect(within(tr).getByRole('status')).toHaveTextContent('#901 · kuyrukta'),
+      expect(within(tr).getByRole('status')).toHaveTextContent('#901 · kuyrukta')
     );
     expect(within(tr).queryByRole('button', { name: 'Aç' })).toBeNull();
     const { fetchStatus } = addJob.mock.calls[0][0];
@@ -260,7 +260,7 @@ describe('AI3 Ayrıntı penceresi', () => {
     sonra.jvms[0] = JVM('durmus', {
       autoStart: 'true',
       autoStartTarama: 'false',
-      autoStartDogrulama: { jobId: 901, at: '2026-11-14T10:00:00Z' },
+      autoStartDogrulama: { jobId: 901, at: '2026-11-14T10:00:00Z' }
     });
     m.host.mockResolvedValue({ ok: true, host: sonra });
     m.jobStatus.mockResolvedValueOnce({
@@ -270,21 +270,21 @@ describe('AI3 Ayrıntı penceresi', () => {
       result: satir(
         'jboss_autostart_on',
         'OK',
-        'durmus auto-start=true (host=m, CLI ile dogrulandi)',
+        'durmus auto-start=true (host=m, CLI ile dogrulandi)'
       ),
-      autoStart: { dogrulandi: true, deger: 'true' },
+      autoStart: { dogrulandi: true, deger: 'true' }
     });
     await act(async () => {
       await fetchStatus();
     });
     expect(await within(tr).findByText('açık')).toBeInTheDocument();
     expect(within(tr).getByTestId('autostart-dogrulandi')).toHaveTextContent(
-      'iş #901 · tarama bekleniyor',
+      'iş #901 · tarama bekleniyor'
     );
     expect(within(tr).getByRole('button', { name: 'Kapat' })).toBeInTheDocument();
     expect(toastM.success).toHaveBeenCalledWith(
       expect.stringContaining('AÇILDI (CLI ile doğrulandı, iş #901)'),
-      expect.any(Number),
+      expect.any(Number)
     );
     expect(m.overview).toHaveBeenCalledTimes(1);
     // tam filo taze okuması (fresh) yok
@@ -296,7 +296,7 @@ describe('AI4 Özet yalnız bu sunucunun etiketleri', () => {
   it('retireEtiketleri host ile', async () => {
     render(<ServerHubPage />);
     const satirEl = (await screen.findByRole('button', { name: `${APP} ayrıntısı` })).closest(
-      'tr',
+      'tr'
     )!;
     fireEvent.click(within(satirEl).getByRole('button', { name: 'Ayrıntı' }));
     await waitFor(() => expect(m.retireEtiketleri).toHaveBeenCalledWith(false, APP));
@@ -316,7 +316,7 @@ describe('AI5 iş çubuğundan kaldırılan iş', () => {
       m.jvmAutoStart.mockResolvedValue({ ok: true, jobId: 902, awxServerId: 1 });
       const onBitti = vi.fn();
       expect(
-        await autoStartBaslat({ host: APP, gen: 7, jvm: 'pay', ac: true, addJob, onBitti }),
+        await autoStartBaslat({ host: APP, gen: 7, jvm: 'pay', ac: true, addJob, onBitti })
       ).toBe(true);
       const { fetchStatus } = addJob.mock.calls[0][0];
       // izleyici bir kez yokladı (koşuyor), sonra kullanıcı sekmeyi kapattı: fetchStatus bir daha çağrılmaz
@@ -332,12 +332,12 @@ describe('AI5 iş çubuğundan kaldırılan iş', () => {
         ok: true,
         status: 'successful',
         output: '',
-        result: satir('jboss_autostart_on', 'OK', 'pay auto-start=true'),
+        result: satir('jboss_autostart_on', 'OK', 'pay auto-start=true')
       });
       await vi.advanceTimersByTimeAsync(20_000);
       expect(autoStartIsVar(`${APP}|7|pay`)).toBe(false);
       expect(onBitti).toHaveBeenCalledWith(
-        expect.objectContaining({ tur: 'ok', deger: 'true', jobId: 902 }),
+        expect.objectContaining({ tur: 'ok', deger: 'true', jobId: 902 })
       );
       const n = m.jobStatus.mock.calls.length;
       await vi.advanceTimersByTimeAsync(60_000);
@@ -388,14 +388,14 @@ describe('AI6 pencere kapanıp açılınca sonuç yeni pencereye', () => {
     sonra.jvms[0] = JVM('durmus', {
       autoStart: 'true',
       autoStartTarama: 'false',
-      autoStartDogrulama: { jobId: 904, at: '2026-11-14T10:00:00Z' },
+      autoStartDogrulama: { jobId: 904, at: '2026-11-14T10:00:00Z' }
     });
     m.host.mockResolvedValue({ ok: true, host: sonra });
     m.jobStatus.mockResolvedValueOnce({
       ok: true,
       status: 'successful',
       output: '',
-      result: satir('jboss_autostart_on', 'OK', 'ok'),
+      result: satir('jboss_autostart_on', 'OK', 'ok')
     });
     await act(async () => {
       await fetchStatus();
@@ -418,13 +418,13 @@ describe('AI7 FAIL satırda kalır', () => {
       ok: true,
       status: 'failed',
       output: '',
-      result: satir('jboss_autostart_on', 'FAIL', "host controller'a baglanilamadi"),
+      result: satir('jboss_autostart_on', 'FAIL', "host controller'a baglanilamadi")
     });
     await act(async () => {
       await fetchStatus();
     });
     expect(await within(tr).findByTestId('autostart-basarisiz')).toHaveTextContent(
-      "iş #905 başarısız: host controller'a baglanilamadi",
+      "iş #905 başarısız: host controller'a baglanilamadi"
     );
     expect(within(tr).getByRole('button', { name: 'Aç' })).toBeInTheDocument();
   });
@@ -436,7 +436,7 @@ describe('AI8 tazeleme düşerse uyarı', () => {
     m.host.mockRejectedValue(new Error('ag yok'));
     render(<ServerHubPage />);
     const satirEl = (await screen.findByRole('button', { name: `${APP} ayrıntısı` })).closest(
-      'tr',
+      'tr'
     )!;
     fireEvent.click(within(satirEl).getByRole('button', { name: 'Ayrıntı' }));
     expect(await screen.findByTestId('ayrinti-tazelenemedi')).toHaveTextContent('ag yok');

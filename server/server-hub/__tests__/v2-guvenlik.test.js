@@ -20,6 +20,21 @@ const { assess, flattenFindings } = require('../assess.cjs');
 const { rebootReadiness, KOD_ANLAMI } = require('../reboot-readiness.cjs');
 const mask = require('../mask.cjs');
 const { buildTargets, discover } = require('../../retirement/discover.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const XS = {
+  b64: Buffer.from(sahteSir()).toString('base64'),
+  quoted: `quoted ${sahteSir()}`,
+  dsx: sahteSir('Dsx'),
+  tok: sahteSir('T0k')
+};
+const C15 = {
+  ks: sahteSir('ks'),
+  tk: sahteSir('tk'),
+  g1: sahteSir('gizli1'),
+  g2: sahteSir('gizli2')
+};
+const HAM = Array.from({ length: 8 }, (_, i) => sahteSir(`abc${i + 1}`));
 
 // ── ortak fixture yardimcilari ──────────────────────────────────────────────────────
 const BUGUN = '2026-10-01';
@@ -48,7 +63,7 @@ const H3 = (host, ek = {}) => ({
   proc_visibility: 'FULL',
   sock_visibility: 'PID',
   loaded_at: `${ek.scan_date || BUGUN}T06:00:00Z`,
-  ...ek,
+  ...ek
 });
 const W3 = (host, product = 'IHS', ek = {}) => ({
   host,
@@ -62,7 +77,7 @@ const W3 = (host, product = 'IHS', ek = {}) => ({
   check_rc: 0,
   vhost_trust: 'FULL',
   running_src: 'PS',
-  ...ek,
+  ...ek
 });
 // www'nin anahtari okuyamadigi web sunucusu: sozdizimi dogrulanamadi, vhost envanteri yok
 const NONE3 = (host, product = 'IHS') =>
@@ -72,7 +87,7 @@ const NONE3 = (host, product = 'IHS') =>
     check_class: 'ACCESS_DENIED',
     syntax_verification: 'NOT_VERIFIED',
     check_rc: 1,
-    vhost_trust: 'NONE',
+    vhost_trust: 'NONE'
   });
 const V3 = (host, server_name, ek = {}) => ({
   host,
@@ -94,7 +109,7 @@ const V3 = (host, server_name, ek = {}) => ({
   last_req_epoch: null,
   last_line_epoch: null,
   log_read_as: 'www',
-  ...ek,
+  ...ek
 });
 const J3 = (host, jvm, ek = {}) => ({
   host,
@@ -107,7 +122,7 @@ const J3 = (host, jvm, ek = {}) => ({
   ports: '',
   running_src: 'PS_ABSENT',
   cfg_src: 'CLI_WILDCARD',
-  ...ek,
+  ...ek
 });
 // v3 kolonlarini atip ESKI tarayici satiri yap (DDL kosmus ama eski tarayici: NULL)
 const YENI = {
@@ -117,7 +132,7 @@ const YENI = {
     'scan_errors',
     'proc_visibility',
     'sock_visibility',
-    'loaded_at',
+    'loaded_at'
   ],
   jvm: ['running_src', 'cfg_src'],
   web: ['check_class', 'syntax_verification', 'run_as', 'check_rc', 'vhost_trust', 'running_src'],
@@ -127,8 +142,8 @@ const YENI = {
     'cover_from_epoch',
     'last_req_epoch',
     'last_line_epoch',
-    'log_read_as',
-  ],
+    'log_read_as'
+  ]
 };
 const eski = (tur) => (r) =>
   Object.fromEntries(Object.entries(r).filter(([k]) => !YENI[tur].includes(k)));
@@ -142,7 +157,7 @@ const tamKanit = () => ({
   web: [W3(WEB)],
   vhosts: [V3(WEB, 'oldapp.bmw.local')],
   ips: [],
-  sshd: [],
+  sshd: []
 });
 const RETIRE_FIX = { action: 'jboss_retire', gen: 7, jvm: 'oldapp' };
 
@@ -190,9 +205,9 @@ test('D1-C01 esli vhost biri UNREADABLE (-1) biri NRT -> RETIRE/NO_LOAD YOK, TRA
       req_7d: -1,
       hc_24h: -1,
       traffic_state: 'UNREADABLE',
-      traffic_reason: 'PERM_DENIED',
+      traffic_reason: 'PERM_DENIED'
     }),
-    V3(WEB, 'oldapp.b.local'),
+    V3(WEB, 'oldapp.b.local')
   ];
   const r = A(d);
   const h = sunucu(r, APP);
@@ -213,8 +228,8 @@ test('D1-C01 esli vhost biri UNREADABLE (-1) biri NRT -> RETIRE/NO_LOAD YOK, TRA
       running: 1,
       running_src: 'PS',
       server_state: 'running',
-      auto_start: 'true',
-    }),
+      auto_start: 'true'
+    })
   ];
   assert.ok(!A(d).hosts.some((x) => x.findings.some((f) => f.code === 'NO_LOAD')));
 });
@@ -226,7 +241,7 @@ test('D1-C02 ayni senaryo ESKI satirlarla (A -1, B 0) -> RETIRE_CANDIDATE yok', 
   d.web = d.web.map(eski('web'));
   d.vhosts = [
     eski('vhost')(V3(WEB, 'oldapp.a.local', { req_24h: -1, req_7d: -1, hc_24h: -1 })),
-    eski('vhost')(V3(WEB, 'oldapp.b.local')),
+    eski('vhost')(V3(WEB, 'oldapp.b.local'))
   ];
   const r = A(d);
   assert.ok(!bul(r, APP, 'RETIRE_CANDIDATE').length, 'eski -1 satiri 0 istek sayildi (K0#0)');
@@ -251,11 +266,11 @@ test("D1-C03b p1b_probe A: proxy eslesmesinde de webMatch hesaplanir; gateHosts 
     hosts: [
       H3(APP, { products: 'JBOSS7' }),
       H3(X, { products: 'NGINX' }),
-      H3(WEB, { products: 'IHS' }),
+      H3(WEB, { products: 'IHS' })
     ],
     jvms: [J3(APP, 'OLDAPP', { cfg_ports: '8080', cfg_ports_src: 'CLI' })],
     web: [W3(X, 'NGINX'), NONE3(WEB)],
-    vhosts: [V3(X, 'legacy.oldapp', { product: 'NGINX', proxy_targets: 'ORCJAP01:8080' })],
+    vhosts: [V3(X, 'legacy.oldapp', { product: 'NGINX', proxy_targets: 'ORCJAP01:8080' })]
   };
   const r = A(d);
   const j = sunucu(r, APP).jvms[0];
@@ -271,7 +286,7 @@ test("D1-C03c p1b_probe B: W'de VHOST yok + uygulama sunucusunda ad eslesen vhos
     hosts: [H3(APP, { products: 'JBOSS7 NGINX' }), H3(WEB, { products: 'IHS' })],
     jvms: [J3(APP, 'OLDAPP')],
     web: [W3(APP, 'NGINX'), NONE3(WEB)],
-    vhosts: [V3(APP, 'oldapp.local', { product: 'NGINX' })],
+    vhosts: [V3(APP, 'oldapp.local', { product: 'NGINX' })]
   };
   const r = A(d);
   const j = sunucu(r, APP).jvms[0];
@@ -286,7 +301,7 @@ test('D1-C05 + D1-C21 runningKnown: UNMEASURED kapali DEGIL; BLIND+PS bilinen; N
   const d = {
     hosts: [
       H3(APP, { products: 'JBOSS7', proc_visibility: 'BLIND' }),
-      H3(A2, { products: 'JBOSS7', proc_visibility: 'BLIND' }),
+      H3(A2, { products: 'JBOSS7', proc_visibility: 'BLIND' })
     ],
     jvms: [
       J3(APP, 'gizli', { running_src: 'UNMEASURED', auto_start: 'true', server_state: 'unknown' }),
@@ -295,11 +310,11 @@ test('D1-C05 + D1-C21 runningKnown: UNMEASURED kapali DEGIL; BLIND+PS bilinen; N
         running_src: 'PS',
         auto_start: 'false',
         server_state: 'running',
-        ports: '8080',
+        ports: '8080'
       }),
       J3(A2, 'clidur', { running_src: 'CLI_STATUS', auto_start: 'true' }),
-      eski('jvm')(J3(A2, 'eskisatir', { running: 1, auto_start: 'true', server_state: 'running' })),
-    ],
+      eski('jvm')(J3(A2, 'eskisatir', { running: 1, auto_start: 'true', server_state: 'running' }))
+    ]
   };
   const r = A(d);
   const by = Object.fromEntries(r.hosts.flatMap((h) => h.jvms).map((j) => [j.name, j]));
@@ -331,14 +346,14 @@ test('D1-C06 WEB v3: ACCESS_DENIED -> SYNTAX_UNVERIFIED; SYNTAX_ERROR + "~" -> f
       vhost_trust: 'PARTIAL',
       detail:
         "AH00526: Syntax error on line 12 of /usr/IBMIHS/conf/httpd.conf: Invalid command 'Foo'",
-      ...ek,
+      ...ek
     });
   const kos = (web) => A({ hosts: [H3(WEB, { products: 'IHS' })], web: [web] });
   const r1 = kos(NONE3(WEB));
   assert.equal(bul(r1, WEB, 'SYNTAX_UNVERIFIED').length, 1);
   assert.ok(!bul(r1, WEB, 'SYNTAX_FAIL').length, 'erisim reddi sozdizimi hatasi sayildi');
   const r2 = kos(
-    sozHata({ detail: 'Syntax error on line 12 of /usr/IBMIHS/conf/httpd.conf: Invalid ~' }),
+    sozHata({ detail: 'Syntax error on line 12 of /usr/IBMIHS/conf/httpd.conf: Invalid ~' })
   );
   assert.equal(bul(r2, WEB, 'SYNTAX_FAIL')[0].fix, null, "kesilmis ('~') detail'de eylem onerildi");
   const r3 = kos(sozHata());
@@ -346,16 +361,16 @@ test('D1-C06 WEB v3: ACCESS_DENIED -> SYNTAX_UNVERIFIED; SYNTAX_ERROR + "~" -> f
     action: 'apache_comment_line',
     product: 'IHS',
     file: '/usr/IBMIHS/conf/httpd.conf',
-    line: 12,
+    line: 12
   });
   // eski satir: syntax FAIL + erisim deseni -> dogrulanamadi (9675be9 aynen)
   const r4 = kos(
     eski('web')(
       sozHata({
         detail:
-          'AH00526: Syntax error on line 45 of /etc/httpd/conf.d/ssl.conf: SSLCertificateFile: file /x.crt does not exist or is empty',
-      }),
-    ),
+          'AH00526: Syntax error on line 45 of /etc/httpd/conf.d/ssl.conf: SSLCertificateFile: file /x.crt does not exist or is empty'
+      })
+    )
   );
   assert.equal(bul(r4, WEB, 'SYNTAX_UNVERIFIED').length, 1);
   assert.ok(!bul(r4, WEB, 'SYNTAX_FAIL').length);
@@ -369,7 +384,7 @@ test('D1-C25 SYNTAX_FAIL v3: run_as=www + taze -> eylem; run_as=none -> null; ba
       syntax_verification: 'VERIFIED',
       run_as,
       vhost_trust: 'PARTIAL',
-      detail: 'Syntax error on line 7 of /usr/IBMIHS/conf/x.conf: Invalid command Foo',
+      detail: 'Syntax error on line 7 of /usr/IBMIHS/conf/x.conf: Invalid command Foo'
     });
   const kos = (web, scan_date = BUGUN) =>
     bul(A({ hosts: [H3(WEB, { scan_date }), H3('ORZZAP09')], web: [web] }), WEB, 'SYNTAX_FAIL')[0];
@@ -386,8 +401,8 @@ test('D1-C07 IP "unverified" atil SAYILMAZ (bulgu, ozet, satir sayaci)', () => {
     hosts: [H3(WEB)],
     ips: [
       { host: WEB, ip: '10.0.0.8', iface: 'eth0', used_by: 'unverified', is_primary: 0 },
-      { host: WEB, ip: '10.0.0.9', iface: 'eth0', used_by: 'none', is_primary: 0 },
-    ],
+      { host: WEB, ip: '10.0.0.9', iface: 'eth0', used_by: 'none', is_primary: 0 }
+    ]
   });
   const ip = bul(r, WEB, 'IP_UNUSED');
   assert.equal(ip.length, 1);
@@ -408,8 +423,8 @@ test('D1-C08 INIT UNREADABLE: INIT_UNREADABLE (DIFF/MISSING degil), cogunluga gi
       { host: hs[2], root: 'vhosting', file: 'start.sh', status: 'UNREADABLE', sha512: 'BOS' },
       { host: hs[3], root: 'vhosting', file: 'start.sh', status: 'UNREADABLE', sha512: 'BOS' },
       { host: hs[4], root: 'vhosting', file: 'start.sh', status: 'UNREADABLE', sha512: 'BOS' },
-      { host: hs[4], root: 'vhosting', file: 'stop.sh', status: 'UNREADABLE', sha512: '' },
-    ],
+      { host: hs[4], root: 'vhosting', file: 'stop.sh', status: 'UNREADABLE', sha512: '' }
+    ]
   };
   const r = A(d);
   for (const h of hs.slice(0, 2)) {
@@ -436,9 +451,9 @@ test('D1-C09 + D1-C24 LoadIssues: run_at > loaded_at -> LOAD_EXCLUDED (tum eylem
         running_src: 'PS',
         auto_start: 'false',
         server_state: 'running',
-        ports: '8080',
-      }),
-    ],
+        ports: '8080'
+      })
+    ]
   });
   // kontrol: yukleme izi yokken eylem VAR
   assert.ok(bul(A(temel()), APP, 'REBOOT_RISK')[0].fix);
@@ -449,8 +464,8 @@ test('D1-C09 + D1-C24 LoadIssues: run_at > loaded_at -> LOAD_EXCLUDED (tum eylem
       scan_date: BUGUN,
       issue: 'REC_COUNT_MISMATCH',
       detail: 'JVM=3 != 2',
-      run_at: `${BUGUN}T14:00:00Z`,
-    },
+      run_at: `${BUGUN}T14:00:00Z`
+    }
   ];
   const r = A(d);
   const le = bul(r, APP, 'LOAD_EXCLUDED');
@@ -472,8 +487,8 @@ test('D1-C09 + D1-C24 LoadIssues: run_at > loaded_at -> LOAD_EXCLUDED (tum eylem
       scan_date: BUGUN,
       issue: 'FIELD_TOO_LONG',
       detail: 'x',
-      run_at: `${BUGUN}T02:00:00Z`,
-    },
+      run_at: `${BUGUN}T02:00:00Z`
+    }
   ];
   assert.equal(bul(A(e), APP, 'LOAD_EXCLUDED').length, 1);
   e.loadIssues[0].scan_date = gunOnce(1);
@@ -486,8 +501,8 @@ test('D1-C09 + D1-C24 LoadIssues: run_at > loaded_at -> LOAD_EXCLUDED (tum eylem
       scan_date: BUGUN,
       issue: 'HOST_DUPLICATE_SAME_MACHINE',
       detail: 'inv=orcjap01 inv=ORCJAP01.bmw.local',
-      run_at: `${BUGUN}T14:00:00Z`,
-    },
+      run_at: `${BUGUN}T14:00:00Z`
+    }
   ];
   const rs = A(s);
   assert.ok(!bul(rs, APP, 'LOAD_EXCLUDED').length, 'ayni makine dislama sayildi');
@@ -513,7 +528,7 @@ test('D1-C12 VHOST_IDLE: v2 tam -> apache_retire_vhost; UNVERIFIED -> bulgu yok;
     action: 'apache_retire_vhost',
     product: 'IHS',
     file: '/c/lonely.bmw.local.conf',
-    server_name: 'lonely.bmw.local',
+    server_name: 'lonely.bmw.local'
   });
   const f2 = bul(
     kos(
@@ -522,21 +537,21 @@ test('D1-C12 VHOST_IDLE: v2 tam -> apache_retire_vhost; UNVERIFIED -> bulgu yok;
         req_7d: -1,
         hc_24h: -1,
         traffic_state: 'UNVERIFIED',
-        traffic_reason: 'NO_HOST_FIELD',
-      }),
+        traffic_reason: 'NO_HOST_FIELD'
+      })
     ),
     WEB,
-    'VHOST_IDLE',
+    'VHOST_IDLE'
   );
   assert.equal(f2.length, 0, 'dogrulanamayan trafik "bosta" sayildi');
   const f3 = bul(
     A({
       hosts: [eski('host')(H3(WEB))],
       web: [eski('web')(W3(WEB))],
-      vhosts: [eski('vhost')(V3(WEB, 'lonely.bmw.local'))],
+      vhosts: [eski('vhost')(V3(WEB, 'lonely.bmw.local'))]
     }),
     WEB,
-    'VHOST_IDLE',
+    'VHOST_IDLE'
   );
   assert.equal(f3.length, 1);
   assert.equal(f3[0].fix, null, 'eski satirda vhost silme onerildi');
@@ -544,7 +559,7 @@ test('D1-C12 VHOST_IDLE: v2 tam -> apache_retire_vhost; UNVERIFIED -> bulgu yok;
   const f4 = bul(
     kos(V3(WEB, 'lonely.bmw.local'), W3(WEB, 'IHS', { vhost_trust: 'PARTIAL' })),
     WEB,
-    'VHOST_IDLE',
+    'VHOST_IDLE'
   );
   assert.equal(f4.length, 0);
 });
@@ -556,7 +571,7 @@ test('D1-C14 FIX_ACTIONS 5 eylemle DONUK (toplu eylem yok)', () => {
     'apache_retire_vhost',
     'jboss_autostart_off',
     'jboss_autostart_on',
-    'jboss_retire',
+    'jboss_retire'
   ]);
 });
 
@@ -573,11 +588,11 @@ test('D1-C16 BLIND sayaclari: running=1 stopped=0 unmeasured=3; byEnv, hostRow, 
         running_src: 'PS',
         auto_start: 'true',
         server_state: 'running',
-        ports: '8080',
-      }),
+        ports: '8080'
+      })
     ],
     web: [W3(APP, 'IHS', { running: 0, running_src: 'UNMEASURED' })],
-    vhosts: [V3(APP, 'site.bmw.local', { traffic_state: 'ACTIVE', req_7d: 10, req_24h: 1 })],
+    vhosts: [V3(APP, 'site.bmw.local', { traffic_state: 'ACTIVE', req_7d: 10, req_24h: 1 })]
   };
   const r = A(d);
   assert.equal(r.summary.jvm.running, 1);
@@ -617,7 +632,7 @@ test('D1-C17 tazelik: web sunucusu 10 gun once -> RETIRE fix null "bayat kanit: 
   assert.deepEqual(
     bul(A(d), APP, 'RETIRE_CANDIDATE')[0].fix,
     RETIRE_FIX,
-    '1 gun tolerans calismiyor',
+    '1 gun tolerans calismiyor'
   );
 });
 
@@ -631,26 +646,27 @@ test('D1-C18 LOAD_EXCLUDED ve 3 gun once taranmis sunucu: VHOST_IDLE/REBOOT_RISK
         running_src: 'PS',
         auto_start: 'false',
         server_state: 'running',
-        ports: '8080',
-      }),
+        ports: '8080'
+      })
     ],
     web: [
       W3(S, 'IHS', {
         syntax: 'FAIL',
         check_class: 'SYNTAX_ERROR',
         vhost_trust: 'PARTIAL',
-        detail: 'Syntax error on line 3 of /usr/IBMIHS/conf/y.conf: Invalid command Bar',
+        detail: 'Syntax error on line 3 of /usr/IBMIHS/conf/y.conf: Invalid command Bar'
       }),
-      W3(S, 'RHA'),
+      W3(S, 'RHA')
     ],
     vhosts: [V3(S, 'idle.bmw.local', { product: 'RHA' })],
-    loadIssues,
+    loadIssues
   });
   const kodlar = ['VHOST_IDLE', 'REBOOT_RISK', 'SYNTAX_FAIL'];
   // kontrol: taze sunucuda uc eylem de VAR
   const t = A(kur(BUGUN, []));
-  for (const k of kodlar)
+  for (const k of kodlar) {
     assert.ok(bul(t, S, k)[0] && bul(t, S, k)[0].fix, `kontrol: ${k} eylemsiz`);
+  }
   const vakalar = [
     [
       'LOAD_EXCLUDED',
@@ -660,12 +676,12 @@ test('D1-C18 LOAD_EXCLUDED ve 3 gun once taranmis sunucu: VHOST_IDLE/REBOOT_RISK
           scan_date: BUGUN,
           issue: 'CTRL_CHAR',
           detail: 'note',
-          run_at: `${BUGUN}T15:00:00Z`,
-        },
+          run_at: `${BUGUN}T15:00:00Z`
+        }
       ]),
-      BUGUN,
+      BUGUN
     ],
-    ['3 gun once', kur(gunOnce(3), []), gunOnce(3)],
+    ['3 gun once', kur(gunOnce(3), []), gunOnce(3)]
   ];
   for (const [ad, d, tarih] of vakalar) {
     const r = A(d);
@@ -685,7 +701,9 @@ test('D1-C19 web katmani (S3): ayni env+site W2 NONE -> RETIRE fix null "web kat
       d.hosts.push(H3(w2, { products: 'IHS' }));
       d.web.push(NONE3(w2));
     }
-    if (invEnv) d.invEnv = invEnv;
+    if (invEnv) {
+      d.invEnv = invEnv;
+    }
     return A(d);
   };
   const r = kos('ORXXWP02');
@@ -697,19 +715,19 @@ test('D1-C19 web katmani (S3): ayni env+site W2 NONE -> RETIRE fix null "web kat
   assert.deepEqual(
     bul(kos('ORXXWAP02'), APP, 'RETIRE_CANDIDATE')[0].fix,
     RETIRE_FIX,
-    'baska site engelledi',
+    'baska site engelledi'
   );
   assert.deepEqual(
     bul(kos('ORXXWT02'), APP, 'RETIRE_CANDIDATE')[0].fix,
     RETIRE_FIX,
-    'baska ortam engelledi',
+    'baska ortam engelledi'
   );
   // envanterde web urunu olan ama TARANMAMIS ayni katman sunucusu da olculmemistir
   const ri = kos(null, [{ host: 'ORYYWP03', env: 'PROD', invProducts: ['IHS'] }]);
   assert.equal(
     bul(ri, APP, 'RETIRE_CANDIDATE')[0].fix,
     null,
-    'taranmamis katman sunucusu yok sayildi',
+    'taranmamis katman sunucusu yok sayildi'
   );
 });
 
@@ -726,12 +744,12 @@ test('D1-C20 esli web sunucusunda fuse:VHOST -> jboss_retire yok; ayni sunucunun
   const r = kur('fuse:VHOST=3');
   assert.ok(
     !tumFix(r).some((f) => f.action === 'jboss_retire'),
-    'kesilmis vhost envanteriyle retire',
+    'kesilmis vhost envanteriyle retire'
   );
   const vi = bul(r, WEB, 'VHOST_IDLE');
   assert.ok(
     vi.every((f) => f.fix === null),
-    'kesilmis vhost envanteriyle vhost silme onerildi',
+    'kesilmis vhost envanteriyle vhost silme onerildi'
   );
 });
 
@@ -746,17 +764,18 @@ test('D1-C23 cfg_src PS_ONLY -> JVM_INVENTORY_UNMEASURED (warning, hazirlik unkn
           auto_start: 'true',
           server_state: 'running',
           cfg_src,
-          ports: '8080',
-        }),
-      ],
+          ports: '8080'
+        })
+      ]
     });
   const r = kos('PS_ONLY');
   const f = bul(r, APP, 'JVM_INVENTORY_UNMEASURED');
   assert.equal(f.length, 1);
   assert.equal(f[0].severity, 'warning');
   assert.equal(rebootReadiness(r.hosts, [APP]).rows[0].verdict, 'unknown');
-  for (const c of ['XML', 'CLI_WILDCARD'])
+  for (const c of ['XML', 'CLI_WILDCARD']) {
     assert.ok(!bul(kos(c), APP, 'JVM_INVENTORY_UNMEASURED').length);
+  }
 });
 
 // ── T2-C2: cfg_src UNAVAILABLE (kaynak OKUNDU, calisan JVM tanimda yok) != PS_ONLY ──────
@@ -777,7 +796,7 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
           auto_start: 'true',
           server_state: 'running',
           cfg_src: cfg_src === 'PS_ONLY' ? 'PS_ONLY' : 'CLI_WILDCARD',
-          ports: '8080',
+          ports: '8080'
         }),
         J3(APP, 'hayalet', {
           running: 1,
@@ -785,10 +804,10 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
           auto_start: 'unknown',
           server_state: 'unknown',
           cfg_src,
-          ports: '8180',
-        }),
+          ports: '8180'
+        })
       ],
-      ...ek,
+      ...ek
     });
   const metinler = (r) => sunucu(r, APP).findings.map((f) => normalize(f.text));
   const hazirlik = (r) => rebootReadiness(r.hosts, [APP]).rows[0];
@@ -806,7 +825,7 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
   assert.equal(
     bul(u, APP, 'JVM_INVENTORY_UNMEASURED').length,
     0,
-    'UNAVAILABLE yine envanter olculemedi sayildi',
+    'UNAVAILABLE yine envanter olculemedi sayildi'
   );
   for (const m of metinler(u)) {
     assert.ok(!m.includes('okunamad'), `cli=OK iken 'okunamadi': ${m}`);
@@ -821,7 +840,7 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
   assert.equal(
     u.summary.jvm.autoUnknownBy['cli-okunamadi'],
     0,
-    'tanimsiz surec CLI hatasi sayildi',
+    'tanimsiz surec CLI hatasi sayildi'
   );
   const hu = hazirlik(u);
   assert.equal(hu.verdict, 'unknown', 'tanimsiz calisan JVM hazir sayildi');
@@ -831,14 +850,14 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
     assert.ok(!m.includes('listede olmayabilir'), `hazirlikta 'listede olmayabilir': ${m}`);
     assert.ok(
       !m.includes('okunamad') && !m.includes('cevap vermedi'),
-      `hazirlikta yanlis kok neden: ${m}`,
+      `hazirlikta yanlis kok neden: ${m}`
     );
   }
   // envanterde auto-start alani BOS: 'envanterde-yok' ('CLI okunamadi, ...') tanimsiz sureci ortmez
   const ue = kos('UNAVAILABLE', 'OK', {
     mwApps: [
-      { host: APP, app: 'hayalet', domain: 'd', status: 'running', autostarts: '', jvm_count: 1 },
-    ],
+      { host: APP, app: 'hayalet', domain: 'd', status: 'running', autostarts: '', jvm_count: 1 }
+    ]
   });
   const aue = bul(ue, APP, 'AUTOSTART_UNKNOWN');
   assert.equal(aue.length, 1);
@@ -847,7 +866,7 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
   // eylem yok: tanimsiz surece auto-start acma/kapama onerilmez
   assert.ok(
     !sunucu(u, APP).findings.some((f) => f.fix?.jvm === 'hayalet'),
-    'tanimsiz surece eylem',
+    'tanimsiz surece eylem'
   );
 
   // ── PS_ONLY (CLI dustu, XML yok): eski metin KORUNUR ──
@@ -865,14 +884,14 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
     hp.reasons.some(
       (x) =>
         x.code === 'JVM_INVENTORY_UNMEASURED' &&
-        normalize(x.aciklama).includes('listede olmayabilir'),
-    ),
+        normalize(x.aciklama).includes('listede olmayabilir')
+    )
   );
   // kontrol: tanimli kaynak (CLI_WILDCARD) ikisini de uretmez
   const k = kos('CLI_WILDCARD', 'OK');
   assert.equal(
     bul(k, APP, 'JVM_UNDEFINED_PROCESS').length + bul(k, APP, 'JVM_INVENTORY_UNMEASURED').length,
-    0,
+    0
   );
 });
 
@@ -884,7 +903,7 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
 const tanimsizKur = (o = {}) => ({
   hosts: [H3(APP, { products: 'JBOSS7' })],
   jboss: [
-    { host: APP, gen: 7, host_name: 'm', host_state: 'running', cli: o.cli || 'OK', note: '' },
+    { host: APP, gen: 7, host_name: 'm', host_state: 'running', cli: o.cli || 'OK', note: '' }
   ],
   jvms: [
     ...(o.tanimli === false
@@ -896,8 +915,8 @@ const tanimsizKur = (o = {}) => ({
             auto_start: 'true',
             server_state: 'running',
             cfg_src: o.tanimliSrc || 'CLI_WILDCARD',
-            ports: '8080',
-          }),
+            ports: '8080'
+          })
         ]),
     J3(APP, 'hayalet', {
       running: 1,
@@ -905,8 +924,8 @@ const tanimsizKur = (o = {}) => ({
       auto_start: o.taramaAuto || 'unknown',
       server_state: 'unknown',
       cfg_src: 'UNAVAILABLE',
-      ports: '8180',
-    }),
+      ports: '8180'
+    })
   ],
   mwApps:
     o.inv == null
@@ -918,9 +937,9 @@ const tanimsizKur = (o = {}) => ({
             domain: 'd',
             status: 'running',
             autostarts: o.inv,
-            jvm_count: 1,
-          },
-        ],
+            jvm_count: 1
+          }
+        ]
 });
 
 test("T3-C8 UNAVAILABLE + envanter auto-start 'false'/'true': deger EZMEZ (unknown, tanimsiz-surec), REBOOT_RISK ve eylem yok, hazirlik unknown", () => {
@@ -930,7 +949,7 @@ test("T3-C8 UNAVAILABLE + envanter auto-start 'false'/'true': deger EZMEZ (unkno
     assert.equal(
       j.autoStart,
       'unknown',
-      `inv=${inv}: envanter tanimsiz surecin auto-start'ini ezdi`,
+      `inv=${inv}: envanter tanimsiz surecin auto-start'ini ezdi`
     );
     assert.equal(j.autoStartReason, 'tanimsiz-surec', `inv=${inv}: sebep ${j.autoStartReason}`);
     assert.notEqual(j.autoStartSource, 'envanter', `inv=${inv}: kaynak envanter yazildi`);
@@ -943,22 +962,22 @@ test("T3-C8 UNAVAILABLE + envanter auto-start 'false'/'true': deger EZMEZ (unkno
     assert.equal(bul(r, APP, 'AUTOSTART_UNKNOWN')[0].autoStartReason, 'tanimsiz-surec');
     assert.ok(
       !sunucu(r, APP).findings.some((f) => f.fix?.jvm === 'hayalet'),
-      `inv=${inv}: tanimsiz surece eylem`,
+      `inv=${inv}: tanimsiz surece eylem`
     );
     assert.ok(
       !bul(r, APP, 'INV_MISMATCH').some((f) => /auto-start/.test(f.text)),
-      `inv=${inv}: tanimsiz surecte auto-start celiskisi`,
+      `inv=${inv}: tanimsiz surecte auto-start celiskisi`
     );
     assert.equal(
       r.summary.jvm.autoStartFromInventory,
       0,
-      `inv=${inv}: envanterden auto-start sayildi`,
+      `inv=${inv}: envanterden auto-start sayildi`
     );
     assert.equal(r.summary.jvm.autoUnknownBy['tanimsiz-surec'], 1);
     const hz = rebootReadiness(r.hosts, [APP]).rows[0];
     assert.equal(hz.verdict, 'unknown', `inv=${inv}: hazirlik ${hz.verdict}`);
     assert.ok(
-      !hz.reasons.some((x) => x.code === 'REBOOT_RISK' || x.code === 'STOPPED_AUTOSTART_ON'),
+      !hz.reasons.some((x) => x.code === 'REBOOT_RISK' || x.code === 'STOPPED_AUTOSTART_ON')
     );
   }
   // tarayici (varsayimsal) deger yazsa bile tanimi olmayan JVM'in auto-start'i yoktur. TUR 4:
@@ -967,19 +986,19 @@ test("T3-C8 UNAVAILABLE + envanter auto-start 'false'/'true': deger EZMEZ (unkno
   for (const o of [
     { taramaAuto: 'false', inv: 'true' },
     { taramaAuto: 'true' },
-    { taramaAuto: 'true', inv: 'false' },
+    { taramaAuto: 'true', inv: 'false' }
   ]) {
     const t = A(tanimsizKur(o));
     const th = sunucu(t, APP).jvms.find((x) => x.name === 'hayalet');
     assert.equal(
       th.autoStart,
       'unknown',
-      `${JSON.stringify(o)}: tanimsiz surecin auto-start'i ${th.autoStart}`,
+      `${JSON.stringify(o)}: tanimsiz surecin auto-start'i ${th.autoStart}`
     );
     assert.equal(
       th.autoStartReason,
       'tanimsiz-surec',
-      `${JSON.stringify(o)}: sebep ${th.autoStartReason}`,
+      `${JSON.stringify(o)}: sebep ${th.autoStartReason}`
     );
     assert.equal(bul(t, APP, 'REBOOT_RISK').length, 0, 'tanimsiz surece REBOOT_RISK');
     assert.ok(!bul(t, APP, 'INV_MISMATCH').some((f) => /auto-start/.test(f.text)));
@@ -994,8 +1013,8 @@ test("T3-C8 UNAVAILABLE + envanter auto-start 'false'/'true': deger EZMEZ (unkno
         running_src: 'PS',
         auto_start: 'unknown',
         server_state: 'running',
-        ports: '8080',
-      }),
+        ports: '8080'
+      })
     ],
     mwApps: [
       {
@@ -1004,9 +1023,9 @@ test("T3-C8 UNAVAILABLE + envanter auto-start 'false'/'true': deger EZMEZ (unkno
         domain: 'd',
         status: 'running',
         autostarts: 'false',
-        jvm_count: 1,
-      },
-    ],
+        jvm_count: 1
+      }
+    ]
   });
   const kj = sunucu(kd, APP).jvms[0];
   assert.equal(kj.autoStart, 'false');
@@ -1014,7 +1033,7 @@ test("T3-C8 UNAVAILABLE + envanter auto-start 'false'/'true': deger EZMEZ (unkno
   assert.deepEqual(
     bul(kd, APP, 'REBOOT_RISK')[0].fix,
     { action: 'jboss_autostart_on', gen: 7, jvm: 'normal' },
-    "kontrol: tanimli JVM'de eylem kalkti",
+    "kontrol: tanimli JVM'de eylem kalkti"
   );
 });
 
@@ -1055,8 +1074,8 @@ test('EK-2 now 3 gun ileri: TUM fix null, hazirlik TUM sunucularda unknown, stal
       running_src: 'PS',
       auto_start: 'false',
       server_state: 'running',
-      ports: '8080',
-    }),
+      ports: '8080'
+    })
   );
   const t = A(d);
   assert.ok(tumFix(t).length >= 2, 'kontrol: taze filoda eylem yok');
@@ -1065,7 +1084,9 @@ test('EK-2 now 3 gun ileri: TUM fix null, hazirlik TUM sunucularda unknown, stal
   assert.deepEqual(tumFix(r), [], 'yukleyici gunlerdir dusukken eylem onerildi');
   assert.deepEqual(r.staleFleet, { lastLoad: BUGUN, ageDays: 3 });
   const rr = rebootReadiness(r.hosts, [APP, WEB]);
-  for (const x of rr.rows) assert.equal(x.verdict, 'unknown', `${x.host} bayatken ${x.verdict}`);
+  for (const x of rr.rows) {
+    assert.equal(x.verdict, 'unknown', `${x.host} bayatken ${x.verdict}`);
+  }
   // REBOOT_RISK (engel) olsa bile bayat sunucu "blocked" degil "unknown"
   assert.ok(sunucu(r, APP).findings.some((f) => f.code === 'REBOOT_RISK'));
 });
@@ -1079,8 +1100,8 @@ test("EK-3 durmus JVM + ayni sunucuya port belirten ACTIVE vhost (hicbir JVM'e a
       proxy_targets: 'orcjap01.bmw.local:8443',
       req_24h: 7,
       req_7d: 50,
-      traffic_state: 'ACTIVE',
-    }),
+      traffic_state: 'ACTIVE'
+    })
   );
   const r = A(d);
   const f = bul(r, APP, 'RETIRE_CANDIDATE');
@@ -1098,14 +1119,14 @@ test("EK-3 durmus JVM + ayni sunucuya port belirten ACTIVE vhost (hicbir JVM'e a
     req_7d: -1,
     hc_24h: -1,
     traffic_state: 'UNREADABLE',
-    traffic_reason: 'PERM_DENIED',
+    traffic_reason: 'PERM_DENIED'
   });
   assert.equal(bul(A(d), APP, 'RETIRE_CANDIDATE')[0].fix, null);
   // kontrol 1: port calisan bir JVM'e AITSE atfedilebilir -> retire korunur
   d.vhosts[1] = V3(WEB, 'payments.bmw.local', {
     proxy_targets: 'orcjap01:8443',
     req_7d: 50,
-    traffic_state: 'ACTIVE',
+    traffic_state: 'ACTIVE'
   });
   d.jvms.push(
     J3(APP, 'payments', {
@@ -1113,8 +1134,8 @@ test("EK-3 durmus JVM + ayni sunucuya port belirten ACTIVE vhost (hicbir JVM'e a
       running_src: 'PS',
       auto_start: 'true',
       server_state: 'running',
-      ports: '8443',
-    }),
+      ports: '8443'
+    })
   );
   assert.deepEqual(bul(A(d), APP, 'RETIRE_CANDIDATE')[0].fix, RETIRE_FIX);
   // kontrol 2: atfedilemeyen ama OLCULMUS 0 trafik engellemez
@@ -1131,8 +1152,8 @@ test("EK-3 durmus JVM + ayni sunucuya port belirten ACTIVE vhost (hicbir JVM'e a
       req_7d: -1,
       hc_24h: -1,
       traffic_state: 'UNREADABLE',
-      traffic_reason: 'TIMEOUT',
-    }),
+      traffic_reason: 'TIMEOUT'
+    })
   ];
   k.jvms.push(J3(APP, 'kardes'));
   const rk = A(k);
@@ -1158,7 +1179,7 @@ test('EK-5 yalniz web_presence_unknown jetonu: WEB_PRESENCE_UNKNOWN, hazirlik ok
   assert.equal(
     bul(A(d), APP, 'RETIRE_CANDIDATE')[0].fix,
     null,
-    'varligi bilinmeyen katman sunucusu olculmus sayildi',
+    'varligi bilinmeyen katman sunucusu olculmus sayildi'
   );
 });
 
@@ -1172,7 +1193,9 @@ const CRM_FIX = { action: 'jboss_retire', gen: 7, jvm: 'crm' };
 const ek3Kur = (hedef, o = {}) => {
   const webHost = o.webHost || WEB;
   const hosts = [H3(APP, { products: webHost === APP ? 'JBOSS7 IHS' : 'JBOSS7' })];
-  if (webHost !== APP) hosts.push(H3(webHost, { products: 'IHS' }));
+  if (webHost !== APP) {
+    hosts.push(H3(webHost, { products: 'IHS' }));
+  }
   return {
     hosts,
     jvms: [J3(APP, 'crm'), ...(o.ekJvm || [])],
@@ -1185,9 +1208,9 @@ const ek3Kur = (hedef, o = {}) => {
         req_24h: 700,
         req_7d: 5000,
         traffic_state: 'ACTIVE',
-        ...(o.vek || {}),
-      }),
-    ],
+        ...(o.vek || {})
+      })
+    ]
   };
 };
 const crmRetire = (d) => bul(A(d), APP, 'RETIRE_CANDIDATE')[0];
@@ -1197,7 +1220,7 @@ const KOSAN_8180 = J3(APP, 'api', {
   running_src: 'PS',
   auto_start: 'true',
   server_state: 'running',
-  ports: '8180',
+  ports: '8180'
 });
 
 test("C1 EK-3 IP hedefi data.ips ile sunucuya cozulur: atfedilemeyen port retire'i engeller; port calisan JVM'inse retire korunur", () => {
@@ -1215,17 +1238,17 @@ test("C1 EK-3 IP hedefi data.ips ile sunucuya cozulur: atfedilemeyen port retire
   assert.deepEqual(
     crmRetire(ek3Kur('10.1.2.3:8180', { ekJvm: [KOSAN_8180] })).fix,
     CRM_FIX,
-    "IP hedefi APP'e cozulmedi",
+    "IP hedefi APP'e cozulmedi"
   );
   // IP iki sunucuda (VIP / kayan IP): hangisine gittigi bilinmez -> engel
   const ikiSahip = [
     { host: APP, ip: '10.1.2.3', iface: 'eth0', used_by: 'other', is_primary: 1 },
-    { host: 'ORCJAP02', ip: '10.1.2.3', iface: 'eth0', used_by: 'other', is_primary: 0 },
+    { host: 'ORCJAP02', ip: '10.1.2.3', iface: 'eth0', used_by: 'other', is_primary: 0 }
   ];
   assert.equal(
     crmRetire(ek3Kur('10.1.2.3:8180', { ekJvm: [KOSAN_8180], ips: ikiSahip })).fix,
     null,
-    'iki sunucudaki IP tek sunucuya cozuldu',
+    'iki sunucudaki IP tek sunucuya cozuldu'
   );
 });
 
@@ -1238,7 +1261,7 @@ test("C1 EK-3 localhost / 127.0.0.1 / [::1] vhost'un KENDI sunucusudur (2 katman
     assert.deepEqual(
       crmRetire(ek3Kur(hedef, { webHost: APP, ekJvm: [KOSAN_8180] })).fix,
       CRM_FIX,
-      `${hedef}: vhost'un kendi sunucusuna cozulmedi`,
+      `${hedef}: vhost'un kendi sunucusuna cozulmedi`
     );
   }
 });
@@ -1260,7 +1283,7 @@ test('C1 EK-3 cozulemeyen hedef (balancer://, VIP, upstream adi): ayni katmanda 
     req_7d: -1,
     hc_24h: -1,
     traffic_state: 'UNREADABLE',
-    traffic_reason: 'PERM_DENIED',
+    traffic_reason: 'PERM_DENIED'
   };
   assert.equal(crmRetire(ek3Kur('crmcluster', { vek: okunamadi })).fix, null);
   // kontrol: olculmus 0 trafik engellemez
@@ -1268,7 +1291,7 @@ test('C1 EK-3 cozulemeyen hedef (balancer://, VIP, upstream adi): ayni katmanda 
   assert.deepEqual(
     crmRetire(ek3Kur('crmcluster', { vek: sifir })).fix,
     CRM_FIX,
-    'olculmus 0 trafik engelledi',
+    'olculmus 0 trafik engelledi'
   );
   // kontrol: hedefi bilinmeyen proxy BASKA sitedeki (Ankara) web sunucusunda -> ayni katman degil
   const katman = (web2) => {
@@ -1279,8 +1302,8 @@ test('C1 EK-3 cozulemeyen hedef (balancer://, VIP, upstream adi): ayni katmanda 
       V3(web2, 'api.bmw.de', {
         proxy_targets: 'crmcluster',
         req_7d: 5000,
-        traffic_state: 'ACTIVE',
-      }),
+        traffic_state: 'ACTIVE'
+      })
     );
     return crmRetire(d);
   };
@@ -1288,7 +1311,7 @@ test('C1 EK-3 cozulemeyen hedef (balancer://, VIP, upstream adi): ayni katmanda 
   assert.equal(
     katman('ORXXWP05').fix,
     null,
-    'ayni katmandaki (PROD/Pendik) hedefi bilinmeyen proxy engellemedi',
+    'ayni katmandaki (PROD/Pendik) hedefi bilinmeyen proxy engellemedi'
   );
 });
 
@@ -1305,7 +1328,7 @@ test('C4 kesik proxy_targets: kesik parca ayristirilmaz, vhost "hedefi eksik", w
   assert.deepEqual(
     crmRetire(d('orzzap09.bmw.local:80', sifir)).fix,
     CRM_FIX,
-    'kontrol: kesiksiz liste engelledi',
+    'kontrol: kesiksiz liste engelledi'
   );
   // B'nin tasma jetonu (loader TASMA_JETONU, README): son parca tam olarak '~TRUNC'; hic hedef
   // sigmazsa deger yalniz '~TRUNC'. Eski loader: ' ~' soneki (parca ortasindan kesik).
@@ -1313,7 +1336,7 @@ test('C4 kesik proxy_targets: kesik parca ayristirilmaz, vhost "hedefi eksik", w
     'orzzap09.bmw.local:80,~TRUNC',
     '~TRUNC',
     'orzzap09.bmw.local:80,orcjap01.bmw.local:81 ~',
-    'orzzap09.bmw.local:80 ~',
+    'orzzap09.bmw.local:80 ~'
   ]) {
     const r = A(d(hedef, sifir));
     const f = bul(r, APP, 'RETIRE_CANDIDATE')[0];
@@ -1326,15 +1349,15 @@ test('C4 kesik proxy_targets: kesik parca ayristirilmaz, vhost "hedefi eksik", w
     assert.ok(!v.proxyTargets.some((t) => t.port === 81), 'kesik parca (yarim port) ayristirildi');
     assert.ok(
       v.proxyTargets.every((t) => !String(t.host).includes('~')),
-      'kesik parca cop host uretti',
+      'kesik parca cop host uretti'
     );
     assert.ok(
       v.proxyTargetsRaw.endsWith(',~') || v.proxyTargetsRaw === '~',
-      `gosterim: ${v.proxyTargetsRaw}`,
+      `gosterim: ${v.proxyTargetsRaw}`
     );
     assert.ok(
       !v.proxyTargetsRaw.includes('orcjap01.bmw.local:81'),
-      'kesik parcanin icerigi gosterildi',
+      'kesik parcanin icerigi gosterildi'
     );
   }
 });
@@ -1363,7 +1386,7 @@ test("T2-C1 cfg_ports=8180 (CLI) bilinen durmus JVM: cozulemeyen hedef ve kesik 
     ['balancer://crmcluster', ['HEDEF']],
     ['10.9.9.9:8180', ['HEDEF']],
     ['crm-vip.bmw.local:8180', ['HEDEF']],
-    ['x:9000,~TRUNC', ['EKSIK', 'HEDEF']],
+    ['x:9000,~TRUNC', ['EKSIK', 'HEDEF']]
   ];
   for (const [hedef, turler] of vakalar) {
     const r = A(cfgli(hedef));
@@ -1372,7 +1395,7 @@ test("T2-C1 cfg_ports=8180 (CLI) bilinen durmus JVM: cozulemeyen hedef ve kesik 
     assert.equal(
       f.fix,
       null,
-      `${hedef}: cfg_ports bilinen durmus JVM'de hedefi bilinmeyen 5000 istekli proxy varken retire onerildi`,
+      `${hedef}: cfg_ports bilinen durmus JVM'de hedefi bilinmeyen 5000 istekli proxy varken retire onerildi`
     );
     assert.equal(f.retireBlock, 'UNATTRIBUTED', `${hedef}: engel kodu ${f.retireBlock}`);
     const u = bul(r, APP, 'TRAFFIC_UNATTRIBUTED');
@@ -1380,12 +1403,12 @@ test("T2-C1 cfg_ports=8180 (CLI) bilinen durmus JVM: cozulemeyen hedef ve kesik 
     assert.deepEqual(
       [...new Set(u[0].unattributed.map((x) => x.kind))].sort(),
       turler,
-      `${hedef}: tur`,
+      `${hedef}: tur`
     );
     // '~TRUNC' jetonu kendi basina bir HEDEF girdisi olmaz; kesiklik yalniz EKSIK ('~') ile tasinir
     assert.ok(
       !u[0].unattributed.some((x) => x.kind !== 'EKSIK' && String(x.target || '').includes('~')),
-      `${hedef}: kesik jeton sahte hedef oldu: ${JSON.stringify(u[0].unattributed.map((x) => [x.kind, x.target]))}`,
+      `${hedef}: kesik jeton sahte hedef oldu: ${JSON.stringify(u[0].unattributed.map((x) => [x.kind, x.target]))}`
     );
     // portu otoriter bilinen JVM icin "portu olculemedi" denmez (olculeni anlat)
     assert.ok(!normalize(u[0].text).includes('portu ölçülemedi'), `${hedef}: ${u[0].text}`);
@@ -1399,7 +1422,7 @@ test("T2-C1 cfg_ports=8180 (CLI) bilinen durmus JVM: cozulemeyen hedef ve kesik 
   assert.deepEqual(
     pt('x:9000,~TRUNC'),
     [{ host: 'X', port: 9000 }],
-    'parseTargets kesik jetonu hedef yapti',
+    'parseTargets kesik jetonu hedef yapti'
   );
   assert.deepEqual(pt('~TRUNC'), [], 'parseTargets yalniz jetondan hedef uretti');
 
@@ -1411,19 +1434,19 @@ test("T2-C1 cfg_ports=8180 (CLI) bilinen durmus JVM: cozulemeyen hedef ve kesik 
   assert.deepEqual(k.fix, CRM_FIX, "cozulen ve olculmus 0 trafikli hedef retire'i engelledi");
   assert.equal(
     bul(A(cfgli('10.1.2.3:8180', { vek: sifir })), APP, 'TRAFFIC_UNATTRIBUTED').length,
-    0,
+    0
   );
   // ayni hedefte 5000 istek: trafik crm'e ATFEDILIR (ACTIVE), retire adayi bile degil
   assert.equal(
     bul(A(cfgli('10.1.2.3:8180')), APP, 'RETIRE_CANDIDATE').length,
     0,
-    "EXACT_JVM trafigi crm'e atfedilmedi",
+    "EXACT_JVM trafigi crm'e atfedilmedi"
   );
   // KONTROL: hedefi bilinmeyen ama OLCULMUS 0 trafikli proxy engellemez
   assert.deepEqual(
     crmRetire(cfgli('crm-vip.bmw.local:8180', { vek: sifir })).fix,
     CRM_FIX,
-    'olculmus 0 trafik engelledi',
+    'olculmus 0 trafik engelledi'
   );
   // KONTROL: CALISAN ve portu olculmus JVM'e katman genisliginde TRAFFIC_UNATTRIBUTED yazilmaz
   const d = cfgli('crm-vip.bmw.local:8180');
@@ -1433,20 +1456,20 @@ test("T2-C1 cfg_ports=8180 (CLI) bilinen durmus JVM: cozulemeyen hedef ve kesik 
       running_src: 'PS',
       auto_start: 'true',
       server_state: 'running',
-      ports: '8280',
-    }),
+      ports: '8280'
+    })
   );
   const ra = A(d);
   assert.ok(
     !sunucu(ra, APP).findings.some(
-      (x) => x.code === 'TRAFFIC_UNATTRIBUTED' && x.text.startsWith('JBoss7 api '),
+      (x) => x.code === 'TRAFFIC_UNATTRIBUTED' && x.text.startsWith('JBoss7 api ')
     ),
-    "calisan JVM'e gurultu",
+    "calisan JVM'e gurultu"
   );
   assert.equal(
     bul(ra, APP, 'TRAFFIC_UNATTRIBUTED').length,
     1,
-    'kontrol: durmus crm icin bulgu yok',
+    'kontrol: durmus crm icin bulgu yok'
   );
 
   // ── TUR 3 (#7): EK-6.9'un cfg_ports'lu JVM'de kilitlenmemis maddeleri ──
@@ -1473,7 +1496,7 @@ test("T2-C1 cfg_ports=8180 (CLI) bilinen durmus JVM: cozulemeyen hedef ve kesik 
     req_7d: -1,
     hc_24h: -1,
     traffic_state: 'UNREADABLE',
-    traffic_reason: 'PERM_DENIED',
+    traffic_reason: 'PERM_DENIED'
   };
   engel(cfgli('crm-vip.bmw.local:8180', { vek: okunamadi }), 'HEDEF', 'UNREADABLE');
   // (c) KESIK liste + OLCULMUS 0: EKSIK "her zaman" engeldir (kesilen kisim hic bilinmez)
@@ -1502,7 +1525,7 @@ const OKUNAMADI = {
   req_7d: -1,
   hc_24h: -1,
   traffic_state: 'UNREADABLE',
-  traffic_reason: 'PERM_DENIED',
+  traffic_reason: 'PERM_DENIED'
 };
 /** crm retire engellendi mi; engellendiyse tek TRAFFIC_UNATTRIBUTED girdisini dondurur. */
 const engelli = (d, ad) => {
@@ -1521,23 +1544,25 @@ test("T3-C6 '~DYNAMIC' dinamik proxy HEDEF'tir (kesik degil): 5000 ACTIVE -> ret
   assert.deepEqual(crmRetire(ek3Kur('')).fix, CRM_FIX);
   for (const [ad, crm] of [
     ['cfgsiz', null],
-    ['cfg_ports CLI', CFG_CRM],
+    ['cfg_ports CLI', CFG_CRM]
   ]) {
     const kur = (hedef, o = {}) => {
       const d = ek3Kur(hedef, o);
-      if (crm) d.jvms[0] = crm;
+      if (crm) {
+        d.jvms[0] = crm;
+      }
       return d;
     };
     const { r, u } = engelli(kur('~DYNAMIC'), `${ad} ~DYNAMIC`);
     assert.deepEqual(
       u.unattributed.map((x) => [x.kind, x.target, x.reason, x.port, x.host, x.serverName]),
       [['HEDEF', '~DYNAMIC', 'DINAMIK', null, WEB, 'api.bmw.de']],
-      `${ad}: dinamik proxy girdisi`,
+      `${ad}: dinamik proxy girdisi`
     );
     assert.ok(normalize(u.text).includes('dinamik proxy (hedef kaydı yok)'), u.text);
     assert.ok(
       !normalize(u.text).includes('hedef listesi kesik'),
-      `dinamik proxy kesik liste diye anlatildi: ${u.text}`,
+      `dinamik proxy kesik liste diye anlatildi: ${u.text}`
     );
     const v = sunucu(r, WEB).vhosts.find((x) => x.serverName === 'api.bmw.de');
     assert.equal(v.targetsDynamic, true, 'vhost targetsDynamic tasimiyor');
@@ -1548,13 +1573,13 @@ test("T3-C6 '~DYNAMIC' dinamik proxy HEDEF'tir (kesik degil): 5000 ACTIVE -> ret
     const { hostDetail } = require('../index.cjs');
     assert.equal(
       hostDetail(sunucu(r, WEB)).vhosts.find((x) => x.serverName === 'api.bmw.de').targetsDynamic,
-      true,
+      true
     );
     // HEDEF semantigi: OLCULMUS 0 trafikte engel YOK (EKSIK olsaydi her zaman engellerdi)
     assert.deepEqual(
       crmRetire(kur('~DYNAMIC', { vek: SIFIR })).fix,
       CRM_FIX,
-      `${ad}: olculmus 0 dinamik proxy engelledi (EKSIK sanildi)`,
+      `${ad}: olculmus 0 dinamik proxy engelledi (EKSIK sanildi)`
     );
     // trafigi OLCULEMEYEN dinamik proxy engeller
     engelli(kur('~DYNAMIC', { vek: OKUNAMADI }), `${ad} ~DYNAMIC okunamadi`);
@@ -1563,7 +1588,7 @@ test("T3-C6 '~DYNAMIC' dinamik proxy HEDEF'tir (kesik degil): 5000 ACTIVE -> ret
       const k = engelli(kur(hedef), `${ad} karisik ${hedef}`).u;
       assert.ok(
         k.unattributed.some((x) => x.reason === 'DINAMIK'),
-        `${ad}: karisik listede dinamik parca kayboldu (${hedef})`,
+        `${ad}: karisik listede dinamik parca kayboldu (${hedef})`
       );
     }
     // TUR 4 (v): dinamik vhost'un literal hedefi BASKA bir calisan JVM'e (api:8280) EXACT esli.
@@ -1574,7 +1599,7 @@ test("T3-C6 '~DYNAMIC' dinamik proxy HEDEF'tir (kesik degil): 5000 ACTIVE -> ret
       running_src: 'PS',
       auto_start: 'true',
       server_state: 'running',
-      ports: '8280',
+      ports: '8280'
     });
     const dx = kur('~DYNAMIC,orcjap01.bmw.local:8280', { ekJvm: [KOSAN_8280] });
     const ex = engelli(dx, `${ad} dinamik + baska JVM'e EXACT esli`);
@@ -1582,12 +1607,12 @@ test("T3-C6 '~DYNAMIC' dinamik proxy HEDEF'tir (kesik degil): 5000 ACTIVE -> ret
     assert.equal(
       apiJ.mapping,
       'EXACT_JVM',
-      `${ad}: duzenek: api 8280 hedefine EXACT esli degil (${apiJ.mapping})`,
+      `${ad}: duzenek: api 8280 hedefine EXACT esli degil (${apiJ.mapping})`
     );
     assert.deepEqual(
       ex.u.unattributed.map((x) => [x.kind, x.reason, x.target]),
       [['HEDEF', 'DINAMIK', '~DYNAMIC']],
-      `${ad}: baska JVM'e esli dinamik vhost'un dinamik payi kayboldu`,
+      `${ad}: baska JVM'e esli dinamik vhost'un dinamik payi kayboldu`
     );
   }
   // baska sitedeki (Ankara) web sunucusundaki dinamik proxy katman disidir (bilinen korluk)
@@ -1598,8 +1623,8 @@ test("T3-C6 '~DYNAMIC' dinamik proxy HEDEF'tir (kesik degil): 5000 ACTIVE -> ret
     V3('ORXXWAP05', 'api.bmw.de', {
       proxy_targets: '~DYNAMIC',
       req_7d: 5000,
-      traffic_state: 'ACTIVE',
-    }),
+      traffic_state: 'ACTIVE'
+    })
   );
   assert.deepEqual(crmRetire(d).fix, CRM_FIX, 'baska sitedeki dinamik proxy engelledi');
 });
@@ -1610,28 +1635,30 @@ test("T3-C6b JVM'siz ya da taranmamis sunucuya cozulen hedef HEDEF'tir; olculmus
     const o = {
       ips: [
         { host: APP, ip: '10.1.2.3', iface: 'eth0', used_by: 'other', is_primary: 1 },
-        { host: WEB, ip: '10.0.0.1', iface: 'eth0', used_by: 'IHS', is_primary: 1 },
-      ],
+        { host: WEB, ip: '10.0.0.1', iface: 'eth0', used_by: 'IHS', is_primary: 1 }
+      ]
     };
     for (const crm of [null, CFG_CRM]) {
       const d = ek3Kur(hedef, o);
-      if (crm) d.jvms[0] = crm;
+      if (crm) {
+        d.jvms[0] = crm;
+      }
       const { u } = engelli(d, `${hedef}${crm ? ' cfg' : ''}`);
       assert.deepEqual(
         u.unattributed.map((x) => [x.kind, x.reason, x.target]),
         [['HEDEF', 'JVMSIZ', hedef]],
-        `${hedef}: girdi`,
+        `${hedef}: girdi`
       );
       assert.ok(
         normalize(u.text).includes('hedef sunucuda JVM ya da bu portu dinleyen ölçülmüş vhost yok'),
-        u.text,
+        u.text
       );
     }
     // olculmus 0 trafik engellemez
     assert.deepEqual(
       crmRetire(ek3Kur(hedef, { ...o, vek: SIFIR })).fix,
       CRM_FIX,
-      `${hedef}: olculmus 0 engelledi`,
+      `${hedef}: olculmus 0 engelledi`
     );
   }
   // envanterde olup TARANMAMIS sunucu (LB/RP)
@@ -1643,7 +1670,7 @@ test("T3-C6b JVM'siz ya da taranmamis sunucuya cozulen hedef HEDEF'tir; olculmus
   const t = engelli(tar('orcjlb01.bmw.local:443'), 'taranmamis').u;
   assert.deepEqual(
     t.unattributed.map((x) => [x.kind, x.reason, x.port]),
-    [['HEDEF', 'TARANMAMIS', 443]],
+    [['HEDEF', 'TARANMAMIS', 443]]
   );
   assert.ok(normalize(t.text).includes('hedef sunucu taranmamış'), t.text);
   assert.deepEqual(crmRetire(tar('orcjlb01.bmw.local:443', { vek: SIFIR })).fix, CRM_FIX);
@@ -1663,22 +1690,22 @@ test("T3-C6b JVM'siz ya da taranmamis sunucuya cozulen hedef HEDEF'tir; olculmus
   assert.deepEqual(
     crmRetire(hop(W3(W2), '*:8180')).fix,
     CRM_FIX,
-    'olculmus ve 8180 dinleyen sonraki hop HEDEF sayildi',
+    'olculmus ve 8180 dinleyen sonraki hop HEDEF sayildi'
   );
   assert.deepEqual(
     crmRetire(hop(W3(W2), '10.9.9.9:443,8180')).fix,
     CRM_FIX,
-    'coklu listen ayristirilmadi',
+    'coklu listen ayristirilmadi'
   );
   // port tutmuyor: sonraki hop yok
   assert.deepEqual(
     engelli(hop(W3(W2), '*:443'), 'port tutmuyor').u.unattributed.map((x) => x.reason),
-    ['JVMSIZ'],
+    ['JVMSIZ']
   );
   // olculmemis (vhost_trust NONE) sonraki hop: vhost envanteri eksik olabilir -> HEDEF
   assert.deepEqual(
     engelli(hop(NONE3(W2), '*:8180'), 'olculmemis hop').u.unattributed.map((x) => x.reason),
-    ['JVMSIZ'],
+    ['JVMSIZ']
   );
   // ── TUR 4: sonrakiHop'un port ve OLCUM kosulu (mutantlar V1, V2, V4 yesil kaliyordu) ──
   const jvmsiz = (d, ad) => {
@@ -1686,7 +1713,7 @@ test("T3-C6b JVM'siz ya da taranmamis sunucuya cozulen hedef HEDEF'tir; olculmus
     assert.deepEqual(
       u.unattributed.map((x) => [x.kind, x.reason]),
       [['HEDEF', 'JVMSIZ']],
-      `${ad}: girdi`,
+      `${ad}: girdi`
     );
   };
   // (i) port eslesmesi SAYI ile: '*:18180' 8180'i dinlemez (alt dizge degil)
@@ -1703,22 +1730,24 @@ test("T3-C6b JVM'siz ya da taranmamis sunucuya cozulen hedef HEDEF'tir; olculmus
   const oIp = {
     ips: [
       { host: APP, ip: '10.1.2.3', iface: 'eth0', used_by: 'other', is_primary: 1 },
-      { host: WEB, ip: '10.0.0.1', iface: 'eth0', used_by: 'IHS', is_primary: 1 },
-    ],
+      { host: WEB, ip: '10.0.0.1', iface: 'eth0', used_by: 'IHS', is_primary: 1 }
+    ]
   };
   for (const crm of [null, CFG_CRM]) {
     const d = ek3Kur('localhost:8180', { ...oIp, vek: OKUNAMADI });
-    if (crm) d.jvms[0] = crm;
+    if (crm) {
+      d.jvms[0] = crm;
+    }
     const { u } = engelli(d, `localhost:8180 UNREADABLE${crm ? ' cfg' : ''}`);
     assert.deepEqual(
       u.unattributed.map((x) => [x.kind, x.reason, x.trafficState]),
-      [['HEDEF', 'JVMSIZ', 'UNREADABLE']],
+      [['HEDEF', 'JVMSIZ', 'UNREADABLE']]
     );
   }
   const tu = engelli(tar('orcjlb01.bmw.local:443', { vek: OKUNAMADI }), 'taranmamis UNREADABLE').u;
   assert.deepEqual(
     tu.unattributed.map((x) => [x.kind, x.reason, x.trafficState]),
-    [['HEDEF', 'TARANMAMIS', 'UNREADABLE']],
+    [['HEDEF', 'TARANMAMIS', 'UNREADABLE']]
   );
   // KONTROL: JVM'li sunucuya cozulen hedef PORT kapisinda kalir (degismedi)
   assert.equal(engelli(ek3Kur('10.1.2.3:8180'), 'PORT').u.unattributed[0].kind, 'PORT');
@@ -1733,7 +1762,7 @@ test("T3-MS3 gateHosts: crm'in esli vhost'u BASKA sitedeki WEB2'de; WEB2'de hede
     jvms: [CFG_CRM],
     web: [W3(W2)],
     ips: [{ host: APP, ip: '10.1.2.3', iface: 'eth0', used_by: 'other', is_primary: 1 }],
-    vhosts: [V3(W2, 'crm.bmw.de', { proxy_targets: '10.1.2.3:8180' }), ...ek],
+    vhosts: [V3(W2, 'crm.bmw.de', { proxy_targets: '10.1.2.3:8180' }), ...ek]
   });
   const k = A(kur([]));
   const crm = sunucu(k, APP).jvms.find((j) => j.name === 'crm');
@@ -1742,7 +1771,7 @@ test("T3-MS3 gateHosts: crm'in esli vhost'u BASKA sitedeki WEB2'de; WEB2'de hede
   assert.deepEqual(
     bul(k, APP, 'RETIRE_CANDIDATE')[0].fix,
     CRM_FIX,
-    'kontrol: engel yokken retire yok',
+    'kontrol: engel yokken retire yok'
   );
   const { u } = engelli(
     kur([
@@ -1750,14 +1779,14 @@ test("T3-MS3 gateHosts: crm'in esli vhost'u BASKA sitedeki WEB2'de; WEB2'de hede
         proxy_targets: 'balancer://x',
         req_24h: 700,
         req_7d: 5000,
-        traffic_state: 'ACTIVE',
-      }),
+        traffic_state: 'ACTIVE'
+      })
     ]),
-    'gateHost',
+    'gateHost'
   );
   assert.deepEqual(
     u.unattributed.map((x) => [x.host, x.kind, x.target]),
-    [[W2, 'HEDEF', 'balancer://x']],
+    [[W2, 'HEDEF', 'balancer://x']]
   );
 });
 
@@ -1765,7 +1794,7 @@ test("T3-C10 TRAFFIC_UNATTRIBUTED metni olculeni anlatir: cfg'siz durmus JVM'de 
   const { u } = engelli(ek3Kur('crmcluster'), 'cfgsiz');
   assert.ok(
     normalize(u.text).includes('portu ölçülemedi ve'),
-    `cfg'siz JVM'de port bilgisi yoklugu soylenmedi: ${u.text}`,
+    `cfg'siz JVM'de port bilgisi yoklugu soylenmedi: ${u.text}`
   );
   const d = ek3Kur('crmcluster');
   d.jvms[0] = CFG_CRM;
@@ -1784,8 +1813,8 @@ test('C5 proxy_targets userinfo yapisal silinir: assess ciktisinda ve hostDetail
     web: [W3(WEB)],
     vhosts: [
       V3(WEB, 'a.bmw.local', { proxy_targets: 'u:p@h:8080' }),
-      V3(WEB, 'b.bmw.local', { proxy_targets: 'svc:S3cr@backend:8080, u2:p@ss@orcjap01:8443' }),
-    ],
+      V3(WEB, 'b.bmw.local', { proxy_targets: 'svc:S3cr@backend:8080, u2:p@ss@orcjap01:8443' })
+    ]
   });
   const vs = Object.fromEntries(sunucu(r, WEB).vhosts.map((v) => [v.serverName, v]));
   // assess KENDISI temizler (index.cjs'ten bagimsiz)
@@ -1793,8 +1822,9 @@ test('C5 proxy_targets userinfo yapisal silinir: assess ciktisinda ve hostDetail
   assert.deepEqual(vs['a.bmw.local'].proxyTargets, [{ host: 'H', port: 8080 }]);
   assert.equal(vs['b.bmw.local'].proxyTargetsRaw.replace(/ /g, ''), 'backend:8080,orcjap01:8443');
   const json = JSON.stringify(hostDetail(sunucu(r, WEB)));
-  for (const sir of ['p@', 'S3cr', 'u:p', 'ss@'])
+  for (const sir of ['p@', 'S3cr', 'u:p', 'ss@']) {
     assert.ok(!json.includes(sir), `hostDetail yanitinda userinfo: ${sir}`);
+  }
   // hostDetail KENDI temizligini yapar (ucuncu katman): ham sunucu nesnesi
   const h = sunucu(r, WEB);
   const ham = { ...h, vhosts: h.vhosts.map((v) => ({ ...v, proxyTargetsRaw: 'x:Gizli9@z:1' })) };
@@ -1802,7 +1832,7 @@ test('C5 proxy_targets userinfo yapisal silinir: assess ciktisinda ve hostDetail
   assert.equal(det.vhosts[0].proxyTargets, 'z:1');
   assert.ok(
     !JSON.stringify(det).includes('Gizli9'),
-    'hostDetail spread ile ham proxyTargetsRaw sizdi',
+    'hostDetail spread ile ham proxyTargetsRaw sizdi'
   );
 });
 
@@ -1814,7 +1844,7 @@ test('C2 PRODUCT_NOT_SCANNED web urunu: katman kapisinda olculmus SAYILMAZ (dv_p
     hosts: [
       H3(APP, { products: 'JBOSS7' }),
       H3(WEB, { products: 'IHS' }),
-      H3(WEB2, { products: web2Taranmis ? 'NGINX' : 'NONE' }),
+      H3(WEB2, { products: web2Taranmis ? 'NGINX' : 'NONE' })
     ],
     jvms: [J3(APP, 'crm')],
     web: [W3(WEB), ...(web2Taranmis ? [W3(WEB2, 'NGINX')] : [])],
@@ -1822,8 +1852,8 @@ test('C2 PRODUCT_NOT_SCANNED web urunu: katman kapisinda olculmus SAYILMAZ (dv_p
     invEnv: [
       { host: APP, env: 'PRODUCTION', invProducts: ['JBOSS'] },
       { host: WEB, env: 'PRODUCTION', invProducts: ['IHS'] },
-      { host: WEB2, env: 'PRODUCTION', invProducts: ['NGINX'] },
-    ],
+      { host: WEB2, env: 'PRODUCTION', invProducts: ['NGINX'] }
+    ]
   });
   // kontrol: ikinci web sunucusu nginx'i gorduyse katman olculmus -> retire
   assert.deepEqual(crmRetire(kur(true)).fix, CRM_FIX, 'kontrol: tam olculmus katmanda retire yok');
@@ -1834,7 +1864,7 @@ test('C2 PRODUCT_NOT_SCANNED web urunu: katman kapisinda olculmus SAYILMAZ (dv_p
   assert.equal(
     f.fix,
     null,
-    'Portal\'in "olculemedi" dedigi web sunucusu katman kapisinda olculmus sayildi',
+    'Portal\'in "olculemedi" dedigi web sunucusu katman kapisinda olculmus sayildi'
   );
   assert.equal(f.retireBlock, 'WEB_TIER');
   assert.match(f.text, /web katmanında ölçülemeyen host var: ORCJWP02/);
@@ -1852,7 +1882,7 @@ test('C6 latestScan sarti: web sunucusu 2 gun once, uygulama bugun, now bugun ->
   assert.equal(
     f[0].fix,
     null,
-    '2 gunluk web kaniti bugunun retire eylemini besledi (latestScan sarti yok)',
+    '2 gunluk web kaniti bugunun retire eylemini besledi (latestScan sarti yok)'
   );
   assert.ok(f[0].text.includes(`bayat kanıt: ${WEB} ${gunOnce(2)}`), f[0].text);
   assert.equal(sunucu(r, WEB).fresh, false);
@@ -1864,14 +1894,14 @@ test('C6 sinir: ayni gun taranmis filo (latestScan sarti devre disi) - now=g+2 t
   const g2 = A(d, NOW + 2 * 86400000);
   assert.ok(
     g2.hosts.every((h) => h.fresh),
-    'g+2 bayat sayildi (sinir <= FRESH_MAX_DAYS)',
+    'g+2 bayat sayildi (sinir <= FRESH_MAX_DAYS)'
   );
   assert.deepEqual(bul(g2, APP, 'RETIRE_CANDIDATE')[0].fix, RETIRE_FIX, 'g+2 eylem kalkti');
   assert.equal(g2.staleFleet, null);
   const g3 = A(d, NOW + 3 * 86400000);
   assert.ok(
     g3.hosts.every((h) => !h.fresh),
-    'g+3 taze sayildi',
+    'g+3 taze sayildi'
   );
   assert.equal(bul(g3, APP, 'RETIRE_CANDIDATE')[0].fix, null, 'g+3 eylem kalkmadi');
 });
@@ -1889,8 +1919,8 @@ test("M1/M2 tirnakli deger ve XML bicimli sir JBOSS.note / WEB.detail / LoadIssu
         host_name: 'm',
         host_state: 'running',
         cli: 'FAIL',
-        note: 'cli rc=1 <secret value="cGFzc3dvcmQ="/> x',
-      },
+        note: `cli rc=1 <secret value="${XS.b64}"/> x`
+      }
     ],
     web: [
       W3(APP, 'IHS', {
@@ -1898,22 +1928,23 @@ test("M1/M2 tirnakli deger ve XML bicimli sir JBOSS.note / WEB.detail / LoadIssu
         check_class: 'UNKNOWN',
         syntax_verification: 'NOT_VERIFIED',
         vhost_trust: 'NONE',
-        detail: 'ERR password="quoted secret" <password>Dsx77</password>',
-      }),
+        detail: `ERR password="${XS.quoted}" <password>${XS.dsx}</password>`
+      })
     ],
     loadIssues: [
       {
         host: APP,
         scan_date: BUGUN,
         issue: 'SQL_ERROR',
-        detail: 'token="T0k3n"',
-        run_at: `${BUGUN}T14:00:00Z`,
-      },
-    ],
+        detail: `token="${XS.tok}"`,
+        run_at: `${BUGUN}T14:00:00Z`
+      }
+    ]
   });
   const json = JSON.stringify(hostDetail(sunucu(r, APP)));
-  for (const sir of ['cGFzc3dvcmQ=', 'quoted secret', 'Dsx77', 'T0k3n'])
+  for (const sir of [XS.b64, XS.quoted, XS.dsx, XS.tok]) {
     assert.ok(!json.includes(sir), `maskelenmemis sir: ${sir}`);
+  }
   assert.ok(json.includes('<secret value=\\"***\\"/>'), 'XML bicimi korunmadi');
   assert.ok(json.includes('password=\\"***\\"'), 'tirnaklar korunmadi');
 });
@@ -1921,7 +1952,7 @@ test("M1/M2 tirnakli deger ve XML bicimli sir JBOSS.note / WEB.detail / LoadIssu
 // ── G7 (Portal): maskeleme ──────────────────────────────────────────────────────────
 
 const VAKALAR = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'fixtures', 'mask_cases.json'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, 'fixtures', 'mask_cases.json'), 'utf8')
 ).vakalar;
 const sekme = (s) => String(s).replace(/<TAB>/g, '\t');
 
@@ -1929,28 +1960,38 @@ test("D1-C26 ortak 43 maske vakasi (14 sozlesme + M1-M3 + Unicode + jvm_arg_diff
   assert.equal(
     VAKALAR.length,
     43,
-    'ortak vaka listesi 43 degil (14 + M1-M3 5 + T2-M1 Unicode 8 + T2-M2 jvm_arg_diff 6 + R8a 1 + bicimsiz/devam 6 + acik -D degerinde kimlik 3)',
+    'ortak vaka listesi 43 degil (14 + M1-M3 5 + T2-M1 Unicode 8 + T2-M2 jvm_arg_diff 6 + R8a 1 + bicimsiz/devam 6 + acik -D degerinde kimlik 3)'
   );
   assert.deepEqual(
     VAKALAR.map((v) => v.no),
     Array.from({ length: 43 }, (_, i) => i + 1),
-    'vaka numaralari 1..43 sirali degil (TSV ile birebir karsilastirilir)',
+    'vaka numaralari 1..43 sirali degil (TSV ile birebir karsilastirilir)'
   );
   const ISLEV = {
     serbest: mask.maskText,
     alan: mask.maskText,
     jvm_args: mask.maskJvmArgs,
-    jvm_arg_diff: mask.maskJvmArgDiff,
+    jvm_arg_diff: mask.maskJvmArgDiff
   };
   for (const v of VAKALAR) {
-    const girdi = sekme(v.girdi);
-    const beklenen = sekme(v.beklenen);
+    // {{SIRn}}: vaka basina kosuda uretilen sahte sir (ayni n ayni deger, farkli n farkli deger).
+    const sirlar = new Map();
+    const doldur = (s) =>
+      sekme(s).replace(/\{\{SIR(\d+)\}\}/g, (_, n) => {
+        if (!sirlar.has(n)) {
+          sirlar.set(n, sahteSir(`s${n}`));
+        }
+        return sirlar.get(n);
+      });
+    const girdi = doldur(v.girdi);
+    const beklenen = doldur(v.beklenen);
     assert.ok(Object.hasOwn(ISLEV, v.tur), `vaka ${v.no}: bilinmeyen tur ${v.tur}`);
     const cikti = ISLEV[v.tur](girdi);
     assert.equal(cikti, beklenen, `vaka ${v.no}`);
     // -D belirtecleri jvm_args beyaz listesinden de ayni sonucu almali
-    if (v.tur === 'serbest' && girdi.startsWith('-D'))
+    if (v.tur === 'serbest' && girdi.startsWith('-D')) {
       assert.equal(mask.maskJvmArgs(girdi), beklenen, `vaka ${v.no} (beyaz liste)`);
+    }
   }
 });
 
@@ -1964,7 +2005,9 @@ test('G7 desenler sekmeyi asamaz: R1-R6 icinde bosluk sinifi [[:space:]] / \\s Y
 test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ LISTE; discover hub.runningKnown', () => {
   const { hostDetail } = require('../index.cjs');
   const d = {
-    hosts: [H3(APP, { products: 'JBOSS7 IHS', note: 'kullanici=www x.keyStorePassword=abc' })],
+    hosts: [
+      H3(APP, { products: 'JBOSS7 IHS', note: `kullanici=www x.keyStorePassword=${C15.ks}` })
+    ],
     jboss: [
       {
         host: APP,
@@ -1972,8 +2015,8 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
         host_name: 'm',
         host_state: 'running',
         cli: 'FAIL',
-        note: 'x.keyStorePassword=abc dzdo',
-      },
+        note: `x.keyStorePassword=${C15.ks} dzdo`
+      }
     ],
     jvms: [
       J3(APP, 'k1', {
@@ -1982,9 +2025,8 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
         auto_start: 'true',
         server_state: 'running',
         ports: '8080',
-        jvm_args:
-          '-Xmx2g -Dfoo.bar=baz -Djboss.node.name=n1 -Ddb.password=gizli1 -Ddb.url=jdbc://u:gizli2@h',
-      }),
+        jvm_args: `-Xmx2g -Dfoo.bar=baz -Djboss.node.name=n1 -Ddb.password=${C15.g1} -Ddb.url=jdbc://u:${C15.g2}@h`
+      })
     ],
     web: [
       W3(APP, 'IHS', {
@@ -1992,20 +2034,21 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
         check_class: 'UNKNOWN',
         syntax_verification: 'NOT_VERIFIED',
         vhost_trust: 'NONE',
-        detail: 'sozdizimi OLCULEMEDI: token: xyz',
-      }),
-    ],
+        detail: `sozdizimi OLCULEMEDI: token: ${C15.tk}`
+      })
+    ]
   };
   const h = sunucu(A(d), APP);
   const det = hostDetail(h);
   const json = JSON.stringify(det);
-  for (const sir of ['abc', 'xyz', 'gizli1', 'gizli2'])
+  for (const sir of [C15.ks, C15.tk, C15.g1, C15.g2]) {
     assert.ok(!json.includes(sir), `ayrintida maskelenmemis sir: ${sir}`);
+  }
   assert.match(det.jboss[0].note, /keyStorePassword=\*\*\*/);
   // 2026-11-12 (yalniz parolalar gizli): sir adli olmayan -D acik, degerindeki kimlikli URL gizli
   assert.equal(
     det.jvms[0].jvmArgs,
-    '-Xmx2g -Dfoo.bar=baz -Djboss.node.name=n1 -Ddb.password=*** -Ddb.url=jdbc://u:***@h',
+    '-Xmx2g -Dfoo.bar=baz -Djboss.node.name=n1 -Ddb.password=*** -Ddb.url=jdbc://u:***@h'
   );
   // agir kolonlar ayri sorgudan (tek sunucu) gelirse de maskelenir
   const agir = new Map([
@@ -2013,48 +2056,49 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
       '7|k1',
       {
         jvm_args: '-Dapp.encryption.key=K3y -Duser.timezone=UTC',
-        jvm_arg_diff: '-Dfoo.bar running=a configured=b',
-      },
-    ],
+        jvm_arg_diff: '-Dfoo.bar running=a configured=b'
+      }
+    ]
   ]);
   const det2 = hostDetail(h, agir);
   assert.equal(det2.jvms[0].jvmArgs, '-Dapp.encryption.key=*** -Duser.timezone=UTC');
   assert.equal(det2.jvms[0].jvmArgDiff, '-Dfoo.bar running=a configured=b');
   // bulgu listesi (Bulgular sekmesi) de maskeli metin tasir
-  assert.ok(!JSON.stringify(flattenFindings([h])).includes('abc'));
+  assert.ok(!JSON.stringify(flattenFindings([h])).includes(C15.ks));
   // hostDetail KENDI maskesini uygular (assess'ten bagimsiz ucuncu katman): ham sunucu nesnesi
   const ham = {
     ...h,
-    note: 'pass=abc1',
-    findings: [{ code: 'X', severity: 'info', area: 'scan', text: 'token: abc2', fix: null }],
-    jboss: [{ gen: 7, note: 'password=abc3', cliRescue: 'runs=1 secret=abc4' }],
-    web: [{ product: 'IHS', detail: 'pwd=abc5', runningSrc: 'PS' }],
+    note: `pass=${HAM[0]}`,
+    findings: [{ code: 'X', severity: 'info', area: 'scan', text: `token: ${HAM[1]}`, fix: null }],
+    jboss: [{ gen: 7, note: `password=${HAM[2]}`, cliRescue: `runs=1 secret=${HAM[3]}` }],
+    web: [{ product: 'IHS', detail: `pwd=${HAM[4]}`, runningSrc: 'PS' }],
     jvms: [
       {
         ...h.jvms[0],
-        jvmArgs: '-Dfoo.password=abc6',
-        configuredJvmArgs: '-Dbar.token=abc7',
-        jvmArgDiff: '-Dfoo.secret running=abc8 configured=x',
-      },
-    ],
+        jvmArgs: `-Dfoo.password=${HAM[5]}`,
+        configuredJvmArgs: `-Dbar.token=${HAM[6]}`,
+        jvmArgDiff: `-Dfoo.secret running=${HAM[7]} configured=x`
+      }
+    ]
   };
   const hamJson = JSON.stringify(hostDetail(ham));
-  for (const sir of ['abc1', 'abc2', 'abc3', 'abc4', 'abc5', 'abc6', 'abc7', 'abc8'])
+  for (const sir of HAM) {
     assert.ok(!hamJson.includes(sir), `hostDetail maskelemedi: ${sir}`);
+  }
   // discover: UNMEASURED -> bilinmiyor; BLIND+PS ve kolonsuz satir -> bilinen
   const t = buildTargets(
     'CRM',
     [
       { app: 'CRM', host: 'ORCRAP01' },
       { app: 'CRM', host: 'ORCRAP02' },
-      { app: 'CRM', host: 'ORCRAP03' },
+      { app: 'CRM', host: 'ORCRAP03' }
     ],
     [],
     [
       { host: 'ORCRAP01', jvm: 'CRM', running: 0, auto_start: 'true', running_src: 'UNMEASURED' },
       { host: 'ORCRAP02', jvm: 'CRM', running: 1, auto_start: 'true', running_src: 'PS' },
-      { host: 'ORCRAP03', jvm: 'CRM', running: 0, auto_start: 'true' },
-    ],
+      { host: 'ORCRAP03', jvm: 'CRM', running: 0, auto_start: 'true' }
+    ]
   );
   const hub = Object.fromEntries(t.targets.map((x) => [x.host, x.hub]));
   assert.equal(hub.ORCRAP01.runningKnown, false);
@@ -2079,7 +2123,7 @@ const V3_SEMA = {
     'scan_errors',
     'proc_visibility',
     'sock_visibility',
-    'loaded_at',
+    'loaded_at'
   ],
   Server_Hub_Init: ['id', 'scan_date', 'host', 'root', 'file', 'status', 'sha512'],
   Server_Hub_Jboss: [
@@ -2096,7 +2140,7 @@ const V3_SEMA = {
     'cli_rescue',
     'cli_run_as',
     'host_config',
-    'dc_role',
+    'dc_role'
   ],
   Server_Hub_Jvms: [
     'id',
@@ -2125,7 +2169,7 @@ const V3_SEMA = {
     'jvm_args_src',
     'jvm_args',
     'configured_jvm_args',
-    'jvm_arg_diff',
+    'jvm_arg_diff'
   ],
   Server_Hub_Web: [
     'id',
@@ -2140,7 +2184,7 @@ const V3_SEMA = {
     'run_as',
     'check_rc',
     'vhost_trust',
-    'running_src',
+    'running_src'
   ],
   Server_Hub_Vhosts: [
     'id',
@@ -2165,11 +2209,11 @@ const V3_SEMA = {
     'last_line_epoch',
     'log_read_as',
     'repeat_7d',
-    'repeat_uris',
+    'repeat_uris'
   ],
   Server_Hub_Ips: ['id', 'scan_date', 'host', 'ip', 'iface', 'used_by', 'is_primary'],
   Server_Hub_Sshd: ['id', 'scan_date', 'host', 'max_sessions', 'max_startups', 'active_sessions'],
-  Server_Hub_LoadIssues: ['id', 'scan_date', 'host', 'issue', 'detail', 'run_at'],
+  Server_Hub_LoadIssues: ['id', 'scan_date', 'host', 'issue', 'detail', 'run_at']
 };
 const SAYILAR = {
   Server_Hub_Hosts: 13,
@@ -2180,7 +2224,7 @@ const SAYILAR = {
   Server_Hub_Vhosts: 23,
   Server_Hub_Ips: 7,
   Server_Hub_Sshd: 6,
-  Server_Hub_LoadIssues: 6,
+  Server_Hub_LoadIssues: 6
 };
 // Eski 8 tablolu sema: yalniz CREATE TABLE govdeleri (DDL henuz kosmamis)
 const ESKI_SEMA = {
@@ -2191,10 +2235,10 @@ const ESKI_SEMA = {
   Server_Hub_Web: V3_SEMA.Server_Hub_Web.slice(0, 7),
   Server_Hub_Vhosts: V3_SEMA.Server_Hub_Vhosts.slice(0, 15),
   Server_Hub_Ips: V3_SEMA.Server_Hub_Ips,
-  Server_Hub_Sshd: V3_SEMA.Server_Hub_Sshd,
+  Server_Hub_Sshd: V3_SEMA.Server_Hub_Sshd
 };
 const YENI_KOLON_ADLARI = Object.keys(ESKI_SEMA).flatMap((t) =>
-  V3_SEMA[t].filter((c) => !ESKI_SEMA[t].includes(c)),
+  V3_SEMA[t].filter((c) => !ESKI_SEMA[t].includes(c))
 );
 
 /** SQL Server gibi davranan sahte sorgu: semada olmayan kolon/tablo -> istisna. */
@@ -2202,34 +2246,50 @@ function sahteSorgu(sema, satirlar, kayit) {
   return async (sqlText, _params) => {
     const s = String(sqlText);
     kayit.push(s);
-    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) return { recordset: [{ oid: 1 }] };
+    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) {
+      return { recordset: [{ oid: 1 }] };
+    }
     if (/FROM sys\.columns c WHERE c\.object_id IN/.test(s)) {
       const out = [];
-      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g))
-        for (const c of sema[m[1]] || []) out.push({ tbl: m[1], name: c });
+      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g)) {
+        for (const c of sema[m[1]] || []) {
+          out.push({ tbl: m[1], name: c });
+        }
+      }
       return { recordset: out };
     }
     const tekTablo = /sys\.columns WHERE object_id = OBJECT_ID\('dbo\.(\w+)'\)/.exec(s);
-    if (tekTablo) return { recordset: (sema[tekTablo[1]] || []).map((name) => ({ name })) };
-    if (/dbo\.MWAppsInventory|FROM dbo\.Inventory|BMW_Certificates_Inventory/.test(s))
+    if (tekTablo) {
+      return { recordset: (sema[tekTablo[1]] || []).map((name) => ({ name })) };
+    }
+    if (/dbo\.MWAppsInventory|FROM dbo\.Inventory|BMW_Certificates_Inventory/.test(s)) {
       return { recordset: [] };
+    }
     if (/dbo\.Server_Hub_LoadIssues/.test(s)) {
-      if (!sema.Server_Hub_LoadIssues)
+      if (!sema.Server_Hub_LoadIssues) {
         throw new Error("Invalid object name 'dbo.Server_Hub_LoadIssues'.");
+      }
       return { recordset: satirlar.Server_Hub_LoadIssues || [] };
     }
     const m = /FROM dbo\.(Server_Hub_\w+) t\b/.exec(s);
     if (m) {
       const cols = sema[m[1]];
-      if (!cols) throw new Error(`Invalid object name 'dbo.${m[1]}'.`);
-      if (/\bt\.\*/.test(s)) return { recordset: satirlar[m[1]] || [] };
+      if (!cols) {
+        throw new Error(`Invalid object name 'dbo.${m[1]}'.`);
+      }
+      if (/\bt\.\*/.test(s)) {
+        return { recordset: satirlar[m[1]] || [] };
+      }
       const secilen = [...s.matchAll(/\bt\.\[?(\w+)\]?/g)].map((x) => x[1]);
-      for (const c of secilen)
-        if (!cols.includes(c)) throw new Error(`Invalid column name '${c}'.`);
+      for (const c of secilen) {
+        if (!cols.includes(c)) {
+          throw new Error(`Invalid column name '${c}'.`);
+        }
+      }
       return {
         recordset: (satirlar[m[1]] || []).map((r) =>
-          Object.fromEntries(Object.entries(r).filter(([k]) => secilen.includes(k))),
-        ),
+          Object.fromEntries(Object.entries(r).filter(([k]) => secilen.includes(k)))
+        )
       };
     }
     throw new Error(`sahte sorgu: beklenmeyen SQL ${s.slice(0, 80)}`);
@@ -2258,9 +2318,9 @@ const ESKI_SATIRLAR = {
       products: 'JBOSS7',
       wall_s: 1,
       cpu_s: 0.1,
-      note: 'kosan: www',
+      note: 'kosan: www'
     },
-    { id: 2, scan_date: gunumuz, host: WEB, products: 'IHS', wall_s: 1, cpu_s: 0.1, note: '' },
+    { id: 2, scan_date: gunumuz, host: WEB, products: 'IHS', wall_s: 1, cpu_s: 0.1, note: '' }
   ],
   Server_Hub_Init: [],
   Server_Hub_Jboss: [],
@@ -2275,8 +2335,8 @@ const ESKI_SATIRLAR = {
       running: 0,
       auto_start: 'false',
       server_state: 'stopped',
-      ports: '',
-    },
+      ports: ''
+    }
   ],
   Server_Hub_Web: [
     {
@@ -2286,8 +2346,8 @@ const ESKI_SATIRLAR = {
       product: 'IHS',
       running: 1,
       syntax: 'OK',
-      detail: '1 vhost',
-    },
+      detail: '1 vhost'
+    }
   ],
   Server_Hub_Vhosts: [
     {
@@ -2305,20 +2365,23 @@ const ESKI_SATIRLAR = {
       hc_24h: 0,
       shared: 0,
       sampled: 0,
-      conf_file: '/c/o.conf',
-    },
+      conf_file: '/c/o.conf'
+    }
   ],
   Server_Hub_Ips: [],
-  Server_Hub_Sshd: [],
+  Server_Hub_Sshd: []
 };
 
 test('D1-C11 + P9: v3 semada kolonlar acik listede; yildizli SELECT yok; filo Jvms sorgusunda jvm_args ailesi yok; SPEC kolonlari DDL alt kumesi', async () => {
-  for (const [t, n] of Object.entries(SAYILAR))
+  for (const [t, n] of Object.entries(SAYILAR)) {
     assert.equal(V3_SEMA[t].length, n, `${t} kolon sayisi sozlesmeyle uyusmuyor`);
+  }
   const { loadLatest, SH_KOLONLAR, JVM_AGIR_KOLONLAR, ARG_FARK_IFADE } = require('../index.cjs');
-  for (const [t, cols] of Object.entries(SH_KOLONLAR))
-    for (const c of cols)
+  for (const [t, cols] of Object.entries(SH_KOLONLAR)) {
+    for (const c of cols) {
       assert.ok(V3_SEMA[t.slice(4)].includes(c), `SPEC kolonu DDL'de yok (yazim?): ${t}.${c}`);
+    }
+  }
   const kayit = [];
   aktifSorgu = sahteSorgu(
     V3_SEMA,
@@ -2327,37 +2390,40 @@ test('D1-C11 + P9: v3 semada kolonlar acik listede; yildizli SELECT yok; filo Jv
       Server_Hub_Hosts: ESKI_SATIRLAR.Server_Hub_Hosts.map((r) => ({
         ...r,
         scan_ver: '2.1',
-        scan_errors: 'fuse:VHOST=2',
+        scan_errors: 'fuse:VHOST=2'
       })),
       Server_Hub_LoadIssues: [
         {
           host: APP,
           scan_date: gunumuz,
           issue: 'SQL_ERROR',
-          detail: 'password=abc',
-          run_at: new Date(),
-        },
-      ],
+          detail: `password=${sahteSir()}`,
+          run_at: new Date()
+        }
+      ]
     },
-    kayit,
+    kayit
   );
   const { data } = await loadLatest();
   const veri = kayit.filter((s) =>
-    /FROM dbo\.Server_Hub_(Hosts|Init|Jboss|Jvms|Web|Vhosts|Ips|Sshd) t\b/.test(s),
+    /FROM dbo\.Server_Hub_(Hosts|Init|Jboss|Jvms|Web|Vhosts|Ips|Sshd) t\b/.test(s)
   );
   assert.equal(veri.length, 8);
-  for (const s of veri) assert.ok(!/\bt\.\*/.test(s), `yildizli SELECT: ${s.slice(0, 60)}`);
+  for (const s of veri) {
+    assert.ok(!/\bt\.\*/.test(s), `yildizli SELECT: ${s.slice(0, 60)}`);
+  }
   const jvmSql = veri.find((s) => /FROM dbo\.Server_Hub_Jvms t\b/.test(s));
   // JVM_PARAM_FARKI (2026-11-06): agir jvm_arg_diff METNI secilmez; yalniz SQL'de tek sayiya
   // indirgenen isaret (ARG_FARK_IFADE) var. Isaret cikarilinca agir kolon kalmamali.
   assert.ok(jvmSql.includes(ARG_FARK_IFADE), 'v3 semada parametre farki isareti secilmedi');
   const isaretsiz = jvmSql.replace(ARG_FARK_IFADE, '');
-  for (const c of JVM_AGIR_KOLONLAR)
+  for (const c of JVM_AGIR_KOLONLAR) {
     assert.ok(!isaretsiz.includes(`[${c}]`), `filo sorgusunda agir kolon: ${c}`);
+  }
   assert.ok(jvmSql.includes('[running_src]') && jvmSql.includes('[cfg_src]'));
   assert.ok(
     veri.find((s) => /Server_Hub_Init t\b/.test(s)).includes('t.[file]'),
-    "'file' koseli yazilmali",
+    "'file' koseli yazilmali"
   );
   assert.equal(data.hosts[0].scan_ver, '2.1');
   assert.equal(data.loadIssues.length, 1);
@@ -2370,7 +2436,7 @@ test('D1-C11 + P9: v3 semada kolonlar acik listede; yildizli SELECT yok; filo Jv
   assert.ok(i > 0, 'LoadIssues sorgusu bulunamadi');
   assert.ok(
     src.slice(i, i + 500).includes('.catch(() => [])'),
-    'LoadIssues sorgusunda .catch(() => []) yok',
+    'LoadIssues sorgusunda .catch(() => []) yok'
   );
 });
 
@@ -2380,9 +2446,11 @@ test("D1-C22 eski 8 tablolu sema: loadLatest dusmez, SELECT'lerde yeni kolon yok
   const { loadLatest, initServerHub } = require('../index.cjs');
   const { data } = await loadLatest();
   const veri = kayit.filter((s) => /FROM dbo\.Server_Hub_\w+ t\b/.test(s));
-  for (const s of veri)
-    for (const c of YENI_KOLON_ADLARI)
+  for (const s of veri) {
+    for (const c of YENI_KOLON_ADLARI) {
       assert.ok(!new RegExp(`\\[${c}\\]`).test(s), `eski semada yeni kolon secildi: ${c}`);
+    }
+  }
   assert.equal(data.hosts[0].scan_ver, undefined);
   const r = assess(data);
   const h = sunucu(r, APP);
@@ -2421,11 +2489,13 @@ test("D1-C22 eski 8 tablolu sema: loadLatest dusmez, SELECT'lerde yeni kolon yok
     const rr = await fetch(`${kok}/reboot-readiness`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ hosts: [APP, WEB] }),
+      body: JSON.stringify({ hosts: [APP, WEB] })
     });
     assert.equal(rr.status, 200, '/reboot-readiness eski semada dustu');
   } finally {
-    if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+    if (typeof srv.closeAllConnections === 'function') {
+      srv.closeAllConnections();
+    }
     srv.close();
   }
 });
@@ -2439,8 +2509,8 @@ test('D1-C28 discover: running_src kolonu yokken sorgu dusmez (sys.columns), run
       domain: '',
       jboss_version: '7.4',
       app_path: '',
-      status: 'stopped',
-    },
+      status: 'stopped'
+    }
   ];
   const satirlar = {
     Server_Hub_Jvms: [
@@ -2450,23 +2520,25 @@ test('D1-C28 discover: running_src kolonu yokken sorgu dusmez (sys.columns), run
         running: 0,
         auto_start: 'true',
         scan_date: gunumuz,
-        running_src: 'UNMEASURED',
-      },
-    ],
+        running_src: 'UNMEASURED'
+      }
+    ]
   };
   const db = (sema) => ({
     sql: sahteSql,
     query: async (s, p) => {
-      if (/dbo\.MWAppsInventory/.test(s)) return { recordset: inv };
+      if (/dbo\.MWAppsInventory/.test(s)) {
+        return { recordset: inv };
+      }
       return sahteSorgu(sema, satirlar, [])(s, p);
-    },
+    }
   });
   const eskiR = await discover(
     'CRM',
     db({
       Server_Hub_Jvms: ESKI_SEMA.Server_Hub_Jvms,
-      Server_Hub_Hosts: ESKI_SEMA.Server_Hub_Hosts,
-    }),
+      Server_Hub_Hosts: ESKI_SEMA.Server_Hub_Hosts
+    })
   );
   assert.ok(eskiR.targets[0].hub, 'kolon eksikligi hedefleri "tarama yok" gosterdi');
   assert.equal(eskiR.targets[0].hub.runningKnown, true);
@@ -2511,7 +2583,9 @@ async function httpIle(fn) {
   try {
     return await fn(`http://127.0.0.1:${srv.address().port}/api/server-hub`);
   } finally {
-    if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+    if (typeof srv.closeAllConnections === 'function') {
+      srv.closeAllConnections();
+    }
     srv.close();
   }
 }
@@ -2533,7 +2607,7 @@ const v3Satirlar = (gun) => ({
       scan_errors: '',
       proc_visibility: 'BLIND',
       sock_visibility: 'PID',
-      loaded_at: `${gun}T06:00:00Z`,
+      loaded_at: `${gun}T06:00:00Z`
     },
     {
       id: 2,
@@ -2548,8 +2622,8 @@ const v3Satirlar = (gun) => ({
       scan_errors: '',
       proc_visibility: 'FULL',
       sock_visibility: 'PID',
-      loaded_at: `${gun}T06:00:00Z`,
-    },
+      loaded_at: `${gun}T06:00:00Z`
+    }
   ],
   Server_Hub_Init: [],
   Server_Hub_Jboss: [],
@@ -2560,8 +2634,8 @@ const v3Satirlar = (gun) => ({
       ...J3(APP, 'gizli', {
         running_src: 'UNMEASURED',
         auto_start: 'true',
-        server_state: 'unknown',
-      }),
+        server_state: 'unknown'
+      })
     },
     {
       id: 2,
@@ -2571,19 +2645,19 @@ const v3Satirlar = (gun) => ({
         running_src: 'PS',
         auto_start: 'false',
         server_state: 'running',
-        ports: '8080',
-      }),
+        ports: '8080'
+      })
     },
-    { id: 3, scan_date: gun, ...J3(APP, 'oldapp') },
+    { id: 3, scan_date: gun, ...J3(APP, 'oldapp') }
   ],
   Server_Hub_Web: [
     { id: 1, scan_date: gun, ...W3(WEB) },
-    { id: 2, scan_date: gun, ...W3(APP, 'IHS', { running: 0, running_src: 'UNMEASURED' }) },
+    { id: 2, scan_date: gun, ...W3(APP, 'IHS', { running: 0, running_src: 'UNMEASURED' }) }
   ],
   Server_Hub_Vhosts: [{ id: 1, scan_date: gun, ...V3(WEB, 'oldapp.bmw.local') }],
   Server_Hub_Ips: [],
   Server_Hub_Sshd: [],
-  Server_Hub_LoadIssues: [],
+  Server_Hub_LoadIssues: []
 });
 
 test('C3 sys.columns sorgusu duserse KAPALI: hicbir fix yok, running=0 bilinmiyor, rollback.allowed=false, hazirlik unknown, sonuc onbellege alinmaz', async () => {
@@ -2598,7 +2672,7 @@ test('C3 sys.columns sorgusu duserse KAPALI: hicbir fix yok, running=0 bilinmiyo
   assert.deepEqual(
     saglamEylem,
     ['jboss_autostart_on', 'jboss_retire'],
-    `kontrol: saglam semada eylemler beklenmedik: ${saglamEylem}`,
+    `kontrol: saglam semada eylemler beklenmedik: ${saglamEylem}`
   );
   // sys.columns (coklu tablo) gecici hata atar; diger sorgular doner
   let semaSorgusu = 0;
@@ -2618,7 +2692,7 @@ test('C3 sys.columns sorgusu duserse KAPALI: hicbir fix yok, running=0 bilinmiyo
   assert.equal(gizli.runningKnown, false, 'running_src secilemeyen running=0 JVM "kapali" sayildi');
   assert.ok(
     !bul(r, APP, 'STOPPED_AUTOSTART_ON').length,
-    'olculemeyen JVM STOPPED_AUTOSTART_ON uretti',
+    'olculemeyen JVM STOPPED_AUTOSTART_ON uretti'
   );
   assert.equal(r.summary.jvm.stopped, 0);
   assert.equal(r.summary.scanVersion.rollbackAllowed, false);
@@ -2631,7 +2705,7 @@ test('C3 sys.columns sorgusu duserse KAPALI: hicbir fix yok, running=0 bilinmiyo
     assert.equal(
       o.rollback.allowed,
       false,
-      'sema bilinmiyorken geri alma serbest dendi (EK-1 tersine dondu)',
+      'sema bilinmiyorken geri alma serbest dendi (EK-1 tersine dondu)'
     );
     // ONBELLEK YOK: ikinci (fresh olmayan) istek kolonlari YENIDEN okur
     const o2 = await (await fetch(`${kok}/overview`)).json();
@@ -2639,13 +2713,13 @@ test('C3 sys.columns sorgusu duserse KAPALI: hicbir fix yok, running=0 bilinmiyo
     assert.equal(
       semaSorgusu,
       2,
-      `sema bilinmiyor sonucu onbellege alindi (sys.columns ${semaSorgusu} kez)`,
+      `sema bilinmiyor sonucu onbellege alindi (sys.columns ${semaSorgusu} kez)`
     );
     const f = await (await fetch(`${kok}/findings?fresh=1`)).json();
     assert.ok(f.findings.length > 0);
     assert.ok(
       f.findings.every((x) => !x.fix && !x.fixable),
-      '/findings eylem tasiyor',
+      '/findings eylem tasiyor'
     );
     const hd = await (await fetch(`${kok}/host/${APP}?fresh=1`)).json();
     assert.equal(hd.host.schemaUnknown, true);
@@ -2655,11 +2729,12 @@ test('C3 sys.columns sorgusu duserse KAPALI: hicbir fix yok, running=0 bilinmiyo
       await fetch(`${kok}/reboot-readiness`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hosts: [APP, WEB] }),
+        body: JSON.stringify({ hosts: [APP, WEB] })
       })
     ).json();
-    for (const x of rr.rows)
+    for (const x of rr.rows) {
       assert.equal(x.verdict, 'unknown', `${x.host} sema bilinmiyorken ${x.verdict}`);
+    }
     // /fix: sunucu eylemi yeniden turetir; sema bilinmiyorken HICBIR eylem kabul edilmez
     const fx = await fetch(`${kok}/fix`, {
       method: 'POST',
@@ -2667,8 +2742,8 @@ test('C3 sys.columns sorgusu duserse KAPALI: hicbir fix yok, running=0 bilinmiyo
       body: JSON.stringify({
         host: APP,
         code: 'REBOOT_RISK',
-        fixKey: JSON.stringify({ action: 'jboss_autostart_on', gen: 7, jvm: 'kosan' }),
-      }),
+        fixKey: JSON.stringify({ action: 'jboss_autostart_on', gen: 7, jvm: 'kosan' })
+      })
     });
     assert.equal(fx.status, 400, 'sema bilinmiyorken /fix eylemi kabul etti');
   });
@@ -2691,8 +2766,8 @@ test('C3 discover: Server_Hub_Jvms kolon sorgusu duserse hubUnavailable=true ve 
       domain: '',
       jboss_version: '7.4',
       app_path: '',
-      status: 'stopped',
-    },
+      status: 'stopped'
+    }
   ];
   const satirlar = {
     Server_Hub_Jvms: [
@@ -2702,19 +2777,22 @@ test('C3 discover: Server_Hub_Jvms kolon sorgusu duserse hubUnavailable=true ve 
         running: 0,
         auto_start: 'true',
         scan_date: gunumuz,
-        running_src: 'UNMEASURED',
-      },
-    ],
+        running_src: 'UNMEASURED'
+      }
+    ]
   };
   const ic = sahteSorgu(V3_SEMA, satirlar, []);
   const db = {
     sql: sahteSql,
     query: async (s, p) => {
-      if (/dbo\.MWAppsInventory/.test(s)) return { recordset: inv };
-      if (/sys\.columns WHERE object_id = OBJECT_ID\('dbo\.Server_Hub_Jvms'\)/.test(s))
+      if (/dbo\.MWAppsInventory/.test(s)) {
+        return { recordset: inv };
+      }
+      if (/sys\.columns WHERE object_id = OBJECT_ID\('dbo\.Server_Hub_Jvms'\)/.test(s)) {
         throw new Error('deadlock victim');
+      }
       return ic(s, p);
-    },
+    }
   };
   const warn = console.warn;
   console.warn = () => {};
@@ -2727,11 +2805,11 @@ test('C3 discover: Server_Hub_Jvms kolon sorgusu duserse hubUnavailable=true ve 
   assert.equal(
     r.summary.hubUnavailable,
     true,
-    'kolon sorgusu hatasi Server Hub okunamadi sayilmadi',
+    'kolon sorgusu hatasi Server Hub okunamadi sayilmadi'
   );
   assert.ok(
     r.targets.length === 1 && r.targets[0].hub === null,
-    'kolonlari bilinmeyen Jvms satiri hedefe baglandi ("kapali" okunur)',
+    'kolonlari bilinmeyen Jvms satiri hedefe baglandi ("kapali" okunur)'
   );
 });
 
@@ -2746,7 +2824,7 @@ test('C7 /findings staleFleet tasir (HTTP): bayat filoda /overview ile AYNI, taz
     assert.deepEqual(
       f.staleFleet,
       o.staleFleet,
-      '/findings ve /overview bayatligi farkli bildiriyor',
+      '/findings ve /overview bayatligi farkli bildiriyor'
     );
   });
   aktifSorgu = sahteSorgu(V3_SEMA, v3Satirlar(gunumuz), []);
@@ -2764,7 +2842,7 @@ test('C7 /findings staleFleet tasir (HTTP): bayat filoda /overview ile AYNI, taz
 test("T3-C8b /jvm-autostart: UNAVAILABLE JVM 400 'tanim kaynaginda yok' (envanter 'false' olsa da); tanimli JVM kapilari gecer", async () => {
   stub('../../ansible/playbook-registry.cjs', {
     getByKey: async () => null,
-    getEffectiveTemplateId: () => null,
+    getEffectiveTemplateId: () => null
   });
   const g = gunumuz;
   const satirlar = {
@@ -2778,8 +2856,8 @@ test("T3-C8b /jvm-autostart: UNAVAILABLE JVM 400 'tanim kaynaginda yok' (envante
         host_name: 'm',
         host_state: 'running',
         cli: 'OK',
-        note: '',
-      },
+        note: ''
+      }
     ],
     Server_Hub_Jvms: [
       {
@@ -2790,8 +2868,8 @@ test("T3-C8b /jvm-autostart: UNAVAILABLE JVM 400 'tanim kaynaginda yok' (envante
           running_src: 'PS',
           auto_start: 'false',
           server_state: 'running',
-          ports: '8080',
-        }),
+          ports: '8080'
+        })
       },
       {
         id: 2,
@@ -2802,10 +2880,10 @@ test("T3-C8b /jvm-autostart: UNAVAILABLE JVM 400 'tanim kaynaginda yok' (envante
           auto_start: 'unknown',
           server_state: 'unknown',
           cfg_src: 'UNAVAILABLE',
-          ports: '8180',
-        }),
-      },
-    ],
+          ports: '8180'
+        })
+      }
+    ]
   };
   const ic = sahteSorgu(V3_SEMA, satirlar, []);
   const inv = [
@@ -2817,8 +2895,8 @@ test("T3-C8b /jvm-autostart: UNAVAILABLE JVM 400 'tanim kaynaginda yok' (envante
       status: 'running',
       jvm_count: 1,
       autostarts: 'false',
-      tier: null,
-    },
+      tier: null
+    }
   ];
   aktifSorgu = async (s, p) =>
     /dbo\.MWAppsInventory/.test(String(s)) ? { recordset: inv } : ic(s, p);
@@ -2827,14 +2905,14 @@ test("T3-C8b /jvm-autostart: UNAVAILABLE JVM 400 'tanim kaynaginda yok' (envante
       fetch(`${kok}/jvm-autostart`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(Object.assign({ host: APP, gen: 7, confirmed: true }, body)),
+        body: JSON.stringify(Object.assign({ host: APP, gen: 7, confirmed: true }, body))
       });
     for (const enable of [true, false]) {
       const r = await post({ jvm: 'hayalet', enable });
       assert.equal(
         r.status,
         400,
-        `tanimsiz surece auto-start ${enable ? 'acma' : 'kapama'} isi kabul edildi (${r.status})`,
+        `tanimsiz surece auto-start ${enable ? 'acma' : 'kapama'} isi kabul edildi (${r.status})`
       );
       const j = await r.json();
       assert.ok(normalize(j.message).includes('tanım kaynağında yok'), j.message);
@@ -2854,12 +2932,12 @@ test("T3-C8b /jvm-autostart: UNAVAILABLE JVM 400 'tanim kaynaginda yok' (envante
 test('T4-C11 /jvm-autostart: bayat sunucu ve sema okunamadi 400 (is acilmaz); running_src=UNMEASURED kapi DEGIL', async () => {
   stub('../../ansible/playbook-registry.cjs', {
     getByKey: async () => null,
-    getEffectiveTemplateId: () => null,
+    getEffectiveTemplateId: () => null
   });
   const satir = (appGun) => {
     const s = v3Satirlar(gunumuz);
     s.Server_Hub_Hosts = s.Server_Hub_Hosts.map((x) =>
-      x.host === APP ? { ...x, scan_date: appGun, loaded_at: `${appGun}T06:00:00Z` } : x,
+      x.host === APP ? { ...x, scan_date: appGun, loaded_at: `${appGun}T06:00:00Z` } : x
     );
     return s;
   };
@@ -2867,7 +2945,7 @@ test('T4-C11 /jvm-autostart: bayat sunucu ve sema okunamadi 400 (is acilmaz); ru
     fetch(`${kok}/jvm-autostart`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ host: APP, gen: 7, confirmed: true, ...body }),
+      body: JSON.stringify({ host: APP, gen: 7, confirmed: true, ...body })
     });
   // (a) BAYAT: APP 5 gun once taranmis, WEB bugun (latestScan bugun) -> APP !fresh
   const bes = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
@@ -2878,7 +2956,7 @@ test('T4-C11 /jvm-autostart: bayat sunucu ve sema okunamadi 400 (is acilmaz); ru
       assert.equal(
         r.status,
         400,
-        `bayat sunucuda auto-start ${enable ? 'acma' : 'kapama'} isi kabul edildi (${r.status})`,
+        `bayat sunucuda auto-start ${enable ? 'acma' : 'kapama'} isi kabul edildi (${r.status})`
       );
       const j = await r.json();
       assert.ok(normalize(j.message).includes('bayat'), j.message);
@@ -2888,7 +2966,9 @@ test('T4-C11 /jvm-autostart: bayat sunucu ve sema okunamadi 400 (is acilmaz); ru
   // (b) SEMA OKUNAMADI: sys.columns (coklu tablo) dusuyor
   const ic = sahteSorgu(V3_SEMA, satir(gunumuz), []);
   aktifSorgu = async (s, p) => {
-    if (SYS_COLUMNS_COK.test(String(s))) throw new Error('Timeout expired');
+    if (SYS_COLUMNS_COK.test(String(s))) {
+      throw new Error('Timeout expired');
+    }
     return ic(s, p);
   };
   await httpIle(async (kok) => {
@@ -2904,13 +2984,13 @@ test('T4-C11 /jvm-autostart: bayat sunucu ve sema okunamadi 400 (is acilmaz); ru
     assert.equal(
       k.status,
       501,
-      `kontrol: taze sunucuda tanimli JVM launch'a ulasmadi (${k.status})`,
+      `kontrol: taze sunucuda tanimli JVM launch'a ulasmadi (${k.status})`
     );
     const g = await post(kok, { jvm: 'gizli', enable: false });
     assert.equal(
       g.status,
       501,
-      `running_src=UNMEASURED JVM kapida kaldi (${g.status}) - v3: dugme admine acik`,
+      `running_src=UNMEASURED JVM kapida kaldi (${g.status}) - v3: dugme admine acik`
     );
   });
 });
@@ -2927,26 +3007,28 @@ test("T4-C12 CONF_UNREADABLE vhost: '' (eski satir) ve '~DYNAMIC' (yeni tarayici
     hc_24h: -1,
     access_log: '',
     traffic_state: 'UNREADABLE',
-    traffic_reason: 'CONF_UNREADABLE',
+    traffic_reason: 'CONF_UNREADABLE'
   };
   for (const [ad, crm] of [
     ['cfgsiz', null],
-    ['cfg_ports CLI', CFG_CRM],
+    ['cfg_ports CLI', CFG_CRM]
   ]) {
     for (const hedef of ['', '~DYNAMIC']) {
       const d = ek3Kur(hedef, { vek: confU });
-      if (crm) d.jvms[0] = crm;
+      if (crm) {
+        d.jvms[0] = crm;
+      }
       const { u } = engelli(d, `${ad} CONF_UNREADABLE '${hedef}'`);
       assert.deepEqual(
         u.unattributed.map((x) => [x.kind, x.reason, x.target, x.serverName]),
         [['HEDEF', 'CONF_OKUNAMADI', hedef ? '~DYNAMIC' : null, 'api.bmw.de']],
-        `${ad} '${hedef}': tek girdi (CONF_OKUNAMADI) bekleniyordu`,
+        `${ad} '${hedef}': tek girdi (CONF_OKUNAMADI) bekleniyordu`
       );
       const t = normalize(u.text);
       assert.ok(t.includes("hedef bilinmiyor (vhost conf'u okunamadı)"), u.text);
       assert.ok(
         !t.includes('hedef kaydı yok'),
-        `conf okunamadigi halde "hedef kaydi yok" dendi: ${u.text}`,
+        `conf okunamadigi halde "hedef kaydi yok" dendi: ${u.text}`
       );
     }
   }
@@ -2957,13 +3039,13 @@ test("T4-C12 CONF_UNREADABLE vhost: '' (eski satir) ve '~DYNAMIC' (yeni tarayici
     hc_24h: -1,
     access_log: '',
     traffic_state: 'UNVERIFIED',
-    traffic_reason: 'NO_VHOST_LOG',
+    traffic_reason: 'NO_VHOST_LOG'
   };
   assert.deepEqual(
     engelli(ek3Kur('~DYNAMIC', { vek: nvl }), 'blok bulunamadi').u.unattributed.map(
-      (x) => x.reason,
+      (x) => x.reason
     ),
-    ['DINAMIK'],
+    ['DINAMIK']
   );
   // KONTROL: okunan conf'ta proxy'siz vhost (gercekten proxy yok) retire'i engellemez
   assert.deepEqual(crmRetire(ek3Kur('')).fix, CRM_FIX);

@@ -18,7 +18,7 @@ const path = require('node:path');
 const SERVER = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const CLIENT = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'api', 'inventoryApi.ts'),
-  'utf8',
+  'utf8'
 );
 
 const ROUTES = [
@@ -26,18 +26,18 @@ const ROUTES = [
   '/history/runs',
   '/history/at',
   '/history/diff',
-  '/history/series',
+  '/history/series'
 ];
 
 test('istemcinin cagirdigi HER gecmis ucu sunucuda TANIMLI', () => {
   for (const r of ROUTES) {
     assert.ok(
       SERVER.includes(`'${r}'`),
-      `sunucuda tanimli degil: ${r} (istemci bunu cagiriyor, 404 alir)`,
+      `sunucuda tanimli degil: ${r} (istemci bunu cagiriyor, 404 alir)`
     );
     assert.ok(
       CLIENT.includes(r.replace('/history/', '/history/')),
-      `istemcide kullanilmiyor: ${r}`,
+      `istemcide kullanilmiyor: ${r}`
     );
   }
 });
@@ -55,7 +55,7 @@ test('okuma uclari tablo adini DOGRUDAN SQL-e gommuyor', () => {
   // ham query parametresini SQL-e koymamali.
   assert.ok(
     !/FROM dbo\.\$\{|FROM \$\{req\.query/.test(SERVER),
-    'tablo adi SQL-e dogrudan gomulmemeli',
+    'tablo adi SQL-e dogrudan gomulmemeli'
   );
 });
 
@@ -78,7 +78,7 @@ test('last_seen_at anlik goruntu alinan HER tabloda hash DISINDA (en kritik ayar
   for (const t of snapshotTables()) {
     assert.ok(
       (t.volatile || []).some((c) => c.toLowerCase() === 'last_seen_at'),
-      `${t.table}: last_seen_at hash-e girerse HER satir HER gece "degisti" sayilir`,
+      `${t.table}: last_seen_at hash-e girerse HER satir HER gece "degisti" sayilir`
     );
   }
 });
@@ -89,7 +89,7 @@ test('kullanicinin onayladigi bes tablo kapsamda', () => {
     'MWAppsInventory',
     'BMW_Certificates_Inventory',
     'Openshift_Inventory',
-    'NginxRateLimitInventory',
+    'NginxRateLimitInventory'
   ]) {
     assert.ok(getTable(name), `kapsamda degil: ${name}`);
   }
@@ -99,7 +99,7 @@ test('NginxRateLimitInventory anlik goruntu ALMAZ (zaten scan_date ile gecmis tu
   assert.strictEqual(getTable('NginxRateLimitInventory').mode, 'native');
   assert.ok(
     !snapshotTables().some((t) => t.table === 'NginxRateLimitInventory'),
-    'ayni veriyi ikinci kez saklamamali',
+    'ayni veriyi ikinci kez saklamamali'
   );
 });
 
@@ -112,12 +112,12 @@ test('anahtar kolonlari yukleyicilerin DELETE ifadeleriyle ayni', () => {
     'env',
     'host',
     'conf_file',
-    'cert_file',
+    'cert_file'
   ]);
   assert.deepStrictEqual(getTable('Openshift_Inventory').key, [
     'cluster',
     'namespace',
-    'application',
+    'application'
   ]);
 });
 

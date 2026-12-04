@@ -27,16 +27,23 @@ function bol(v) {
 /** Istek govdesini dogrular. Hata metni ya da { mod, etiketler, not } doner. */
 function dogrula(govde) {
   const mod = String(govde?.mod || 'degistir');
-  if (!MODLAR.has(mod)) return { hata: 'Kip geçersiz (degistir | ekle).' };
+  if (!MODLAR.has(mod)) {
+    return { hata: 'Kip geçersiz (degistir | ekle).' };
+  }
   const ham = Array.isArray(govde?.etiketler)
     ? govde.etiketler.flatMap(bol)
     : bol(govde?.etiketler);
   const etiketler = [...new Set(ham)];
-  if (!etiketler.length) return { hata: 'En az bir etiket gerekli.' };
-  if (etiketler.length > EN_COK_ETIKET) return { hata: `En çok ${EN_COK_ETIKET} etiket.` };
+  if (!etiketler.length) {
+    return { hata: 'En az bir etiket gerekli.' };
+  }
+  if (etiketler.length > EN_COK_ETIKET) {
+    return { hata: `En çok ${EN_COK_ETIKET} etiket.` };
+  }
   const kotu = etiketler.find((e) => !ETIKET_RE.test(e) || e.toLowerCase() === 'too_many');
-  if (kotu)
+  if (kotu) {
     return { hata: `Etiket geçersiz: "${kotu.slice(0, 64)}" (harf, rakam, . _ - ; en çok 64).` };
+  }
   const not =
     String(govde?.not || '')
       .trim()
@@ -50,14 +57,18 @@ function dogrula(govde) {
  * @param etiketler Map<HOST, { mod, etiketler: string[], not, by, at }>
  */
 function etiketUygula(rows, etiketler) {
-  if (!etiketler?.size) return rows;
+  if (!etiketler?.size) {
+    return rows;
+  }
   return rows.map((r) => {
     const e = etiketler.get(
       String(r.hostname || '')
         .trim()
-        .toUpperCase(),
+        .toUpperCase()
     );
-    if (!e) return r;
+    if (!e) {
+      return r;
+    }
     const oto = bol(r.services);
     const etkin = etkinListe(oto, e);
     return {
@@ -70,8 +81,8 @@ function etiketUygula(rows, etiketler) {
         not: e.not || null,
         by: e.by || null,
         at: e.at || null,
-        oto,
-      },
+        oto
+      }
     };
   });
 }
@@ -80,7 +91,7 @@ function etiketUygula(rows, etiketler) {
 async function etiketleriOku(db) {
   const r = await db.query(
     `SELECT host, kip, etiketler, note, updated_by, updated_at FROM nginx_host_labels`,
-    [],
+    []
   );
   const m = new Map();
   for (const x of r.rows || []) {
@@ -89,7 +100,7 @@ async function etiketleriOku(db) {
       etiketler: bol(x.etiketler),
       not: x.note || null,
       by: x.updated_by || null,
-      at: x.updated_at ? new Date(x.updated_at).toISOString() : null,
+      at: x.updated_at ? new Date(x.updated_at).toISOString() : null
     });
   }
   return m;
@@ -101,13 +112,17 @@ async function etiketleriOku(db) {
  * @param {{mod:string, etiketler:string[]}|null|undefined} e
  */
 function etkinListe(oto, e) {
-  if (!e) return oto;
-  if (e.mod !== 'ekle') return [...e.etiketler];
+  if (!e) {
+    return oto;
+  }
+  if (e.mod !== 'ekle') {
+    return [...e.etiketler];
+  }
   // Ustune ekle: harf duyarsiz tekil (otomatik 'GLOMO' + etiket 'glomo' iki kez sayilmaz); otomatik yazim kalir.
   const gorulen = new Set(oto.map((x) => String(x).toLowerCase()));
   return [
     ...oto,
-    ...e.etiketler.filter((x) => !gorulen.has(x.toLowerCase()) && gorulen.add(x.toLowerCase())),
+    ...e.etiketler.filter((x) => !gorulen.has(x.toLowerCase()) && gorulen.add(x.toLowerCase()))
   ];
 }
 
@@ -129,7 +144,9 @@ const dinleyiciler = new Map(); // anahtar -> fn (ayni anahtar ikinci kez kaydol
  * modul (router testlerde birden cok kurulur) dinleyici biriktirmez.
  */
 function degisinceHaberVer(fn, anahtar) {
-  if (typeof fn === 'function') dinleyiciler.set(anahtar || fn, fn);
+  if (typeof fn === 'function') {
+    dinleyiciler.set(anahtar || fn, fn);
+  }
 }
 
 /**
@@ -140,7 +157,7 @@ function degisinceHaberVer(fn, anahtar) {
  */
 function tanimEtiketi(rows, m, anahtar, hostOf = (r) => r.host) {
   const k = new Map();
-  if (m?.size)
+  if (m?.size) {
     for (const r of rows || []) {
       const a = anahtar(r);
       const t = tekEtiket(m, hostOf(r));
@@ -148,12 +165,17 @@ function tanimEtiketi(rows, m, anahtar, hostOf = (r) => r.host) {
       k.set(
         a,
         (() => {
-          if (v === undefined) return t;
-          if (v === t) return v;
+          if (v === undefined) {
+            return t;
+          }
+          if (v === t) {
+            return v;
+          }
           return null;
-        })(),
+        })()
       );
     }
+  }
   return (r) => (m?.size ? k.get(anahtar(r)) || null : null);
 }
 
@@ -166,7 +188,7 @@ function tekEtiket(m, host) {
     m?.get?.(
       String(host || '')
         .trim()
-        .toUpperCase(),
+        .toUpperCase()
     ) ?? null;
   return e?.mod === 'degistir' && e.etiketler?.length === 1
     ? String(e.etiketler[0]).toUpperCase()
@@ -191,12 +213,16 @@ function degisti() {
  * @returns {Promise<{ m: Map<string, object>, hata: string|null }>}
  */
 async function etiketHaritasi(db) {
-  if (onbellek && Date.now() - onbellek.at < ONBELLEK_MS) return { m: onbellek.m, hata: null };
+  if (onbellek && Date.now() - onbellek.at < ONBELLEK_MS) {
+    return { m: onbellek.m, hata: null };
+  }
   try {
     const s = surumNo;
     const m = await etiketleriOku(db || require('../db/index.cjs'));
     // Okuma surerken yazma olduysa bu (eski) harita onbellege GIRMEZ (dogrulama bulgusu).
-    if (s === surumNo) onbellek = { at: Date.now(), m };
+    if (s === surumNo) {
+      onbellek = { at: Date.now(), m };
+    }
     return { m, hata: null };
   } catch (e) {
     return { m: new Map(), hata: e.message || String(e) };
@@ -208,12 +234,12 @@ async function etiketYaz(db, host, { mod, etiketler, not }, by) {
   if ((ex.rows || []).length) {
     await db.query(
       `UPDATE nginx_host_labels SET kip = $2, etiketler = $3, note = $4, updated_by = $5, updated_at = GETUTCDATE() WHERE host = $1`,
-      [host, mod, etiketler.join(','), not, by],
+      [host, mod, etiketler.join(','), not, by]
     );
   } else {
     await db.query(
       `INSERT INTO nginx_host_labels (host, kip, etiketler, note, created_by, updated_by) VALUES ($1, $2, $3, $4, $5, $5)`,
-      [host, mod, etiketler.join(','), not, by],
+      [host, mod, etiketler.join(','), not, by]
     );
   }
   degisti();
@@ -240,5 +266,5 @@ module.exports = {
   _bol: bol,
   _sifirla: () => {
     onbellek = null;
-  },
+  }
 };

@@ -27,7 +27,7 @@ const {
   VERITABANLARI,
   ALANLAR,
   YAZAN_TURLERI,
-  GUVENLER,
+  GUVENLER
 } = require('../veri-katalogu.cjs');
 
 const KOK = path.join(__dirname, '..', '..', '..');
@@ -48,11 +48,15 @@ function dosyalar(dizin, uzantilar, cikti = []) {
     return cikti;
   }
   for (const g of girdiler) {
-    if (['node_modules', '.git', '__pycache__', '__tests__', '.claude', 'dist'].includes(g.name))
+    if (['node_modules', '.git', '__pycache__', '__tests__', '.claude', 'dist'].includes(g.name)) {
       continue;
+    }
     const p = path.join(dizin, g.name);
-    if (g.isDirectory()) dosyalar(p, uzantilar, cikti);
-    else if (uzantilar.some((u) => g.name.toLowerCase().endsWith(u))) cikti.push(p);
+    if (g.isDirectory()) {
+      dosyalar(p, uzantilar, cikti);
+    } else if (uzantilar.some((u) => g.name.toLowerCase().endsWith(u))) {
+      cikti.push(p);
+    }
   }
   return cikti;
 }
@@ -67,8 +71,9 @@ function portalCreateTablolari() {
     const src = fs.readFileSync(f, 'utf8');
     for (const m of src.matchAll(CREATE_RE)) {
       const t = m[1];
-      if (!bulunan.has(t.toLowerCase()))
+      if (!bulunan.has(t.toLowerCase())) {
         bulunan.set(t.toLowerCase(), `${path.relative(KOK, f)}: ${t}`);
+      }
     }
   }
   return bulunan;
@@ -79,14 +84,14 @@ test('VB1 Portal kodundaki her CREATE TABLE katalogda (db=Portal)', () => {
   assert.ok(bulunan.size >= 100, `toplayici bozuk: yalniz ${bulunan.size} CREATE TABLE okundu`);
   assert.ok(
     bulunan.has('portal_users') && bulunan.has('ai_conversations'),
-    'bilinen tablolar okunamadi',
+    'bilinen tablolar okunamadi'
   );
   const portal = katalogAdlari('Portal');
   const eksik = [...bulunan.entries()].filter(([k]) => !portal.has(k)).map(([, v]) => v);
   assert.deepEqual(
     eksik,
     [],
-    `Kataloga yazilmamis Portal tablolari (server/katalog/tablolar.json, bkz. docs/VERI-KATALOGU.md):\n${eksik.join('\n')}`,
+    `Kataloga yazilmamis Portal tablolari (server/katalog/tablolar.json, bkz. docs/VERI-KATALOGU.md):\n${eksik.join('\n')}`
   );
 });
 
@@ -96,35 +101,60 @@ test('VB2 her girdi gecerli: db/alan/guven/yazan turu, bos olmayan amac, tekil (
   const gorulen = new Set();
   for (const [i, g] of KATALOG.entries()) {
     const yer = `#${i} ${g.db}:${g.tablo}`;
-    if (!VERITABANLARI.includes(g.db)) hatalar.push(`${yer} gecersiz db '${g.db}'`);
-    if (typeof g.tablo !== 'string' || !/^[A-Za-z_]\w*$/.test(g.tablo))
+    if (!VERITABANLARI.includes(g.db)) {
+      hatalar.push(`${yer} gecersiz db '${g.db}'`);
+    }
+    if (typeof g.tablo !== 'string' || !/^[A-Za-z_]\w*$/.test(g.tablo)) {
       hatalar.push(`${yer} gecersiz tablo adi`);
-    if (typeof g.amac !== 'string' || g.amac.trim().length < 10)
+    }
+    if (typeof g.amac !== 'string' || g.amac.trim().length < 10) {
       hatalar.push(`${yer} amac bos/kisa`);
-    if (!ALANLAR.includes(g.alan))
+    }
+    if (!ALANLAR.includes(g.alan)) {
       hatalar.push(`${yer} gecersiz alan '${g.alan}' (ALANLAR listesine bakin)`);
-    if (!GUVENLER.includes(g.guven)) hatalar.push(`${yer} gecersiz guven '${g.guven}'`);
-    if (typeof g.kullanilmiyor !== 'boolean') hatalar.push(`${yer} kullanilmiyor boolean degil`);
-    if (typeof g.saklama !== 'string' || typeof g.notlar !== 'string')
+    }
+    if (!GUVENLER.includes(g.guven)) {
+      hatalar.push(`${yer} gecersiz guven '${g.guven}'`);
+    }
+    if (typeof g.kullanilmiyor !== 'boolean') {
+      hatalar.push(`${yer} kullanilmiyor boolean degil`);
+    }
+    if (typeof g.saklama !== 'string' || typeof g.notlar !== 'string') {
       hatalar.push(`${yer} saklama/notlar metin degil`);
-    if (!Array.isArray(g.yazanlar) || !Array.isArray(g.okuyanlar))
+    }
+    if (!Array.isArray(g.yazanlar) || !Array.isArray(g.okuyanlar)) {
       hatalar.push(`${yer} yazanlar/okuyanlar dizi degil`);
+    }
     for (const y of g.yazanlar || []) {
-      if (!YAZAN_TURLERI.includes(y.tur)) hatalar.push(`${yer} gecersiz yazan turu '${y.tur}'`);
-      if (!String(y.ad || '').trim()) hatalar.push(`${yer} yazan adi bos`);
-      for (const k of ['dosya', 'nasil', 'ne_zaman'])
-        if (typeof y[k] !== 'string') hatalar.push(`${yer} yazan.${k} metin degil`);
+      if (!YAZAN_TURLERI.includes(y.tur)) {
+        hatalar.push(`${yer} gecersiz yazan turu '${y.tur}'`);
+      }
+      if (!String(y.ad || '').trim()) {
+        hatalar.push(`${yer} yazan adi bos`);
+      }
+      for (const k of ['dosya', 'nasil', 'ne_zaman']) {
+        if (typeof y[k] !== 'string') {
+          hatalar.push(`${yer} yazan.${k} metin degil`);
+        }
+      }
     }
     for (const o of g.okuyanlar || []) {
-      if (!String(o.ad || '').trim()) hatalar.push(`${yer} okuyan adi bos`);
-      if (typeof o.dosya !== 'string') hatalar.push(`${yer} okuyan.dosya metin degil`);
+      if (!String(o.ad || '').trim()) {
+        hatalar.push(`${yer} okuyan adi bos`);
+      }
+      if (typeof o.dosya !== 'string') {
+        hatalar.push(`${yer} okuyan.dosya metin degil`);
+      }
     }
     for (const r of [...(g.yazanlar || []), ...(g.okuyanlar || [])]) {
-      if (r.uzerinden !== undefined && (typeof r.uzerinden !== 'string' || !r.uzerinden.trim()))
+      if (r.uzerinden !== undefined && (typeof r.uzerinden !== 'string' || !r.uzerinden.trim())) {
         hatalar.push(`${yer} uzerinden bos/metin degil`);
+      }
     }
     const k = `${g.db}:${ad(g.tablo)}`;
-    if (gorulen.has(k)) hatalar.push(`${yer} tekrar eden girdi`);
+    if (gorulen.has(k)) {
+      hatalar.push(`${yer} tekrar eden girdi`);
+    }
     gorulen.add(k);
   }
   assert.deepEqual(hatalar, []);
@@ -143,15 +173,15 @@ const YAZMA_RE = new RegExp(
   String.raw`\b(?:INSERT\s+INTO|MERGE(?:\s+INTO)?|UPDATE|TRUNCATE\s+TABLE|CREATE\s+TABLE|DELETE(?:\s+FROM)?|BULK\s+INSERT)\s+` +
     DB_ONEKI +
     String.raw`\[?dbo\]?\.\[?([A-Za-z_]\w*)`,
-  'gi',
+  'gi'
 );
 const SABIT_RE = new RegExp(
   String.raw`\bTABLE(?:_NAME)?\s*=\s*["']` + DB_ONEKI + String.raw`\[?dbo\]?\.\[?([A-Za-z_]\w*)`,
-  'g',
+  'g'
 );
 const TIRNAKLI_RE = new RegExp(
   String.raw`["']` + DB_ONEKI + String.raw`\[?dbo\]?\.\[?([A-Za-z_]\w*)\]?["']`,
-  'g',
+  'g'
 );
 const CSV_DEMET_RE = /\(\s*["']([A-Za-z_]\w*)["']\s*,\s*["'][\w.-]+\.csv["']/g;
 const ANSIBLE_RES = [YAZMA_RE, SABIT_RE, TIRNAKLI_RE, CSV_DEMET_RE];
@@ -170,9 +200,13 @@ function ansibleYazilanlar(metinler) {
     for (const re of ANSIBLE_RES) {
       for (const m of src.matchAll(re)) {
         // "dbo.Server_Hub_" + t gibi birlestirme onekleri tablo degil (hicbir tablo '_' ile bitmez).
-        if (m[1].endsWith('_')) continue;
+        if (m[1].endsWith('_')) {
+          continue;
+        }
         const k = m[1].toLowerCase();
-        if (!bulunan.has(k)) bulunan.set(k, `${dosya}: ${m[1]}`);
+        if (!bulunan.has(k)) {
+          bulunan.set(k, `${dosya}: ${m[1]}`);
+        }
       }
     }
   }
@@ -182,7 +216,7 @@ function ansibleYazilanlar(metinler) {
 function ansibleMetinleri(dizin) {
   return dosyalar(dizin, ['.yml', '.yaml', '.py', '.sh', '.sql', '.j2', '.ps1']).map((f) => [
     path.relative(dizin, f),
-    fs.readFileSync(f, 'utf8'),
+    fs.readFileSync(f, 'utf8')
   ]);
 }
 
@@ -194,14 +228,14 @@ test('VB3a toplayici her ad bicimini gorur (Ansible deposundan bagimsiz)', () =>
     ['d.py', 'TABLE_NAME = "[TBMWANS].[dbo].[SabitOnekli]"'],
     [
       'e.py',
-      'FILES = [\n    ("x.csv", "dbo.TirnakliSabit"),\n]\ncursor.execute(f"TRUNCATE TABLE {table}")',
+      'FILES = [\n    ("x.csv", "dbo.TirnakliSabit"),\n]\ncursor.execute(f"TRUNCATE TABLE {table}")'
     ],
     [
       'f.py',
-      'KINDS = {\n    "ctg": ("WDS_DEMET", "ctg.csv", _BASE),\n}\ntarget = "[" + DATABASE + "].[dbo].[" + table + "]"',
+      'KINDS = {\n    "ctg": ("WDS_DEMET", "ctg.csv", _BASE),\n}\ntarget = "[" + DATABASE + "].[dbo].[" + table + "]"'
     ],
     ['g.sh', 'sqlcmd -Q "MERGE INTO dbo.[Koseli] AS t USING ..."'],
-    ['i.py', 'bilgi.get("dbo.Server_Hub_" + t, {})'],
+    ['i.py', 'bilgi.get("dbo.Server_Hub_" + t, {})']
   ];
   const bulunan = ansibleYazilanlar(ornek);
   for (const ad of [
@@ -211,13 +245,13 @@ test('VB3a toplayici her ad bicimini gorur (Ansible deposundan bagimsiz)', () =>
     'sabitonekli',
     'tirnaklisabit',
     'wds_demet',
-    'koseli',
+    'koseli'
   ]) {
     assert.ok(bulunan.has(ad), `toplayici '${ad}' bicimini goremiyor`);
   }
   // Okuma ve yorum degil: SELECT ... FROM dbo.X ve "dbo.X_*" yazma sayilmaz.
   const okuma = ansibleYazilanlar([
-    ['h.py', 'cur.execute("SELECT a FROM dbo.SadeceOkunan WHERE b = 1")'],
+    ['h.py', 'cur.execute("SELECT a FROM dbo.SadeceOkunan WHERE b = 1")']
   ]);
   assert.equal(okuma.has('sadeceokunan'), false);
   assert.equal(bulunan.has('server_hub_'), false, 'birlestirme oneki tablo sayildi');
@@ -232,13 +266,13 @@ test('VB3 Ansible deposunda yazilan her tablo TBMWANS katalogunda', (t) => {
   const bulunan = ansibleYazilanlar(ansibleMetinleri(dizin));
   assert.ok(
     bulunan.size >= 60,
-    `toplayici bozuk: Ansible deposunda yalniz ${bulunan.size} yazilan tablo okundu`,
+    `toplayici bozuk: Ansible deposunda yalniz ${bulunan.size} yazilan tablo okundu`
   );
   for (const bilinen of [
     'smartoperations',
     'wds_ctg',
     'initscriptsinventory',
-    'cloudformsservices',
+    'cloudformsservices'
   ]) {
     assert.ok(bulunan.has(bilinen), `toplayici bilinen '${bilinen}' tablosunu goremiyor`);
   }
@@ -258,10 +292,14 @@ test('VB5 Portal kodunun dbo.X ile okudugu her tablo katalogda', () => {
   for (const f of dosyalar(path.join(KOK, 'server'), ['.cjs', '.js', '.mjs'])) {
     const satirlar = fs.readFileSync(f, 'utf8').split(/\r?\n/);
     satirlar.forEach((s, i) => {
-      if (YORUM_SATIRI.test(s)) return;
+      if (YORUM_SATIRI.test(s)) {
+        return;
+      }
       for (const m of s.matchAll(PORTAL_DBO_RE)) {
         const k = m[1].toLowerCase();
-        if (!bulunan.has(k)) bulunan.set(k, `${path.relative(KOK, f)}:${i + 1}: dbo.${m[1]}`);
+        if (!bulunan.has(k)) {
+          bulunan.set(k, `${path.relative(KOK, f)}:${i + 1}: dbo.${m[1]}`);
+        }
       }
     });
   }
@@ -270,22 +308,24 @@ test('VB5 Portal kodunun dbo.X ile okudugu her tablo katalogda', () => {
   assert.ok(fb, 'inventory/index.cjs FALLBACK_TABLES bulunamadi (bekci bozuk)');
   for (const m of fb[1].matchAll(/'([A-Za-z_]\w*)'/g)) {
     const k = m[1].toLowerCase();
-    if (!bulunan.has(k)) bulunan.set(k, `server/inventory/index.cjs FALLBACK_TABLES: ${m[1]}`);
+    if (!bulunan.has(k)) {
+      bulunan.set(k, `server/inventory/index.cjs FALLBACK_TABLES: ${m[1]}`);
+    }
   }
   assert.ok(
     bulunan.size >= 30,
-    `toplayici bozuk: Portal kodunda yalniz ${bulunan.size} dbo.X okundu`,
+    `toplayici bozuk: Portal kodunda yalniz ${bulunan.size} dbo.X okundu`
   );
   assert.ok(
     bulunan.has('ekip_infos') && bulunan.has('inventory'),
-    'bilinen TBMWANS okumalari gorulmedi',
+    'bilinen TBMWANS okumalari gorulmedi'
   );
   const hepsi = katalogAdlari();
   const eksik = [...bulunan.entries()].filter(([k]) => !hepsi.has(k)).map(([, v]) => v);
   assert.deepEqual(
     eksik,
     [],
-    `Portal kodunun okudugu ama katalogda olmayan tablolar:\n${eksik.join('\n')}`,
+    `Portal kodunun okudugu ama katalogda olmayan tablolar:\n${eksik.join('\n')}`
   );
 });
 
@@ -306,7 +346,7 @@ function basvurular(katalog) {
   for (const g of katalog) {
     for (const [liste, kayitlar] of [
       ['yazanlar', g.yazanlar || []],
-      ['okuyanlar', g.okuyanlar || []],
+      ['okuyanlar', g.okuyanlar || []]
     ]) {
       kayitlar.forEach((r, i) => out.push({ g, yer: `${g.db}:${g.tablo} ${liste}[${i}]`, r }));
     }
@@ -315,9 +355,12 @@ function basvurular(katalog) {
 }
 
 function cozumle(yol, ansible) {
-  if (PORTAL_KOKLERI.some((k) => yol.startsWith(k)))
+  if (PORTAL_KOKLERI.some((k) => yol.startsWith(k))) {
     return { tam: path.join(KOK, ...yol.split('/')), portal: true };
-  if (!ansible) return null;
+  }
+  if (!ansible) {
+    return null;
+  }
   return { tam: path.join(ansible, ...yol.split('/')), portal: false };
 }
 
@@ -338,9 +381,13 @@ function basvuruHatalari(katalog, { ansible, okuyucu }) {
     const own = ad(g.tablo);
     const re = kelimeRe(g.tablo);
     const m = YOL_RE.exec(String(r.dosya || '').trim());
-    if (!m) continue; // "(yok)", bos ya da serbest metin
+    if (!m) {
+      continue;
+    } // "(yok)", bos ya da serbest metin
     const c = cozumle(m[1], ansible);
-    if (!c) continue; // Ansible yolu, depo yok
+    if (!c) {
+      continue;
+    } // Ansible yolu, depo yok
     const L = satirlar(c.tam);
     if (!L) {
       hatalar.push(`${yer} dosya yok: ${r.dosya}`);
@@ -348,13 +395,13 @@ function basvuruHatalari(katalog, { ansible, okuyucu }) {
     }
     if (m[2]) {
       const n = Number(m[2]);
-      if (n < 1 || n > L.length)
+      if (n < 1 || n > L.length) {
         hatalar.push(`${yer} satir dosyada yok: ${r.dosya} (${L.length} satir)`);
-      else {
+      } else {
         const toks = (L[n - 1].match(/[A-Za-z_]\w*/g) || []).map((x) => x.toLowerCase());
         if (!toks.includes(own) && toks.some((x) => x !== own && tumAdlar.has(x))) {
           hatalar.push(
-            `${yer} ${r.dosya} baska bir tabloyu gosteriyor: ${L[n - 1].trim().slice(0, 100)}`,
+            `${yer} ${r.dosya} baska bir tabloyu gosteriyor: ${L[n - 1].trim().slice(0, 100)}`
           );
         }
       }
@@ -368,7 +415,9 @@ function basvuruHatalari(katalog, { ansible, okuyucu }) {
         hatalar.push(`${yer} uzerinden gecersiz (satirsiz yol olmali): ${r.uzerinden}`);
         continue;
       }
-      if (!cu) continue;
+      if (!cu) {
+        continue;
+      }
       hedef = satirlar(cu.tam);
       hedefAd = r.uzerinden;
       if (!hedef) {
@@ -378,7 +427,7 @@ function basvuruHatalari(katalog, { ansible, okuyucu }) {
     }
     if (!kodda(hedef, re)) {
       hatalar.push(
-        `${yer} ${hedefAd} tabloyu kodda anmiyor (yalniz yorumda ya da hic); yardimci modul varsa 'uzerinden' yazin`,
+        `${yer} ${hedefAd} tabloyu kodda anmiyor (yalniz yorumda ya da hic); yardimci modul varsa 'uzerinden' yazin`
       );
     }
   }
@@ -401,7 +450,7 @@ test('VB4a basvuru denetimi kaymis satiri, yorum-okuyucuyu ve eksik dosyayi yaka
       '// Alfa tablosuna benzer desen\nmodule.exports = {};',
     [path.join(KOK, 'server', 'x', 'yardimci.cjs')]: 'const r = await q(`SELECT * FROM Alfa`);',
     [path.join(KOK, 'server', 'x', 'cagiran.cjs')]:
-      "const { oku } = require('./yardimci.cjs');\nawait oku();",
+      "const { oku } = require('./yardimci.cjs');\nawait oku();"
   };
   const okuyucu = (tam) => dosyalarSahte[tam] ?? null;
   const G = (tablo, okuyanlar) => ({ db: 'Portal', tablo, yazanlar: [], okuyanlar });
@@ -409,11 +458,11 @@ test('VB4a basvuru denetimi kaymis satiri, yorum-okuyucuyu ve eksik dosyayi yaka
     [
       G('Alfa', [
         { ad: 'liste', dosya: 'server/x/liste.cjs:2' },
-        { ad: 'cagiran', dosya: 'server/x/cagiran.cjs:2', uzerinden: 'server/x/yardimci.cjs' },
+        { ad: 'cagiran', dosya: 'server/x/cagiran.cjs:2', uzerinden: 'server/x/yardimci.cjs' }
       ]),
-      G('Beta', []),
+      G('Beta', [])
     ],
-    { ansible: null, okuyucu },
+    { ansible: null, okuyucu }
   );
   assert.deepEqual(temiz, []);
   const kirli = basvuruHatalari(
@@ -424,11 +473,11 @@ test('VB4a basvuru denetimi kaymis satiri, yorum-okuyucuyu ve eksik dosyayi yaka
         { ad: 'uzerinden yok', dosya: 'server/x/cagiran.cjs:2' },
         { ad: 'dosya yok', dosya: 'server/x/yok.cjs:1' },
         { ad: 'satir yok', dosya: 'server/x/liste.cjs:99' },
-        { ad: 'ansible depo yok', dosya: 'bmw_x/files/a.py:3' },
+        { ad: 'ansible depo yok', dosya: 'bmw_x/files/a.py:3' }
       ]),
-      G('Beta', []),
+      G('Beta', [])
     ],
-    { ansible: null, okuyucu },
+    { ansible: null, okuyucu }
   );
   assert.equal(kirli.length, 5, kirli.join('\n'));
   assert.match(kirli[0], /baska bir tabloyu gosteriyor/);
@@ -445,6 +494,6 @@ test('VB4 katalogdaki her dosya/uzerinden basvurusu gercek ve tabloyu kodda aniy
   assert.deepEqual(
     hatalar,
     [],
-    `Katalog basvurulari bozuk (server/katalog/tablolar.json):\n${hatalar.join('\n')}`,
+    `Katalog basvurulari bozuk (server/katalog/tablolar.json):\n${hatalar.join('\n')}`
   );
 });

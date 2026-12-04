@@ -29,12 +29,12 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
   const user = {
     username: 'ademir',
     role: 'User',
-    groups: ['CN=GT-Middleware,OU=Groups,DC=ornek,DC=invalid', 'CN=Herkes,OU=Groups,DC=x'],
+    groups: ['CN=GT-Middleware,OU=Groups,DC=ornek,DC=invalid', 'CN=Herkes,OU=Groups,DC=x']
   };
   const gk = groupKeysOf(user);
   assert.ok(
     gk.has('gt-middleware') && gk.has('cn=gt-middleware,ou=groups,dc=ornek,dc=invalid'),
-    'CN ve tam DN anahtarlari',
+    'CN ve tam DN anahtarlari'
   );
   const idx = (rules) => buildRuleIndex(rules);
   // varsayilan kapali, kural yok -> gizli
@@ -48,14 +48,14 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
           element_key: 'Denetim',
           principal_type: 'group',
           principal_id: 'GT-Middleware',
-          allow: 1,
-        },
+          allow: 1
+        }
       ]),
       'User',
       'ademir',
-      gk,
+      gk
     ),
-    true,
+    true
   );
   // grup tam DN ile allow -> gorunur
   assert.equal(
@@ -66,14 +66,14 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
           element_key: 'Denetim',
           principal_type: 'group',
           principal_id: 'cn=gt-middleware,ou=groups,dc=ornek,dc=invalid',
-          allow: 1,
-        },
+          allow: 1
+        }
       ]),
       'User',
       'ademir',
-      gk,
+      gk
     ),
-    true,
+    true
   );
   // iki grup: biri deny biri allow -> allow kazanir
   assert.equal(
@@ -85,14 +85,14 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
           element_key: 'Denetim',
           principal_type: 'group',
           principal_id: 'gt-middleware',
-          allow: 1,
-        },
+          allow: 1
+        }
       ]),
       'User',
       'ademir',
-      gk,
+      gk
     ),
-    true,
+    true
   );
   // yalniz deny -> gizli (role allow olsa bile grup rolden ustun)
   assert.equal(
@@ -100,13 +100,13 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
       el,
       idx([
         { element_key: 'Denetim', principal_type: 'group', principal_id: 'herkes', allow: 0 },
-        { element_key: 'Denetim', principal_type: 'role', principal_id: 'User', allow: 1 },
+        { element_key: 'Denetim', principal_type: 'role', principal_id: 'User', allow: 1 }
       ]),
       'User',
       'ademir',
-      gk,
+      gk
     ),
-    false,
+    false
   );
   // user deny, grup allow -> user kazanir (gizli)
   assert.equal(
@@ -118,14 +118,14 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
           element_key: 'Denetim',
           principal_type: 'group',
           principal_id: 'gt-middleware',
-          allow: 1,
-        },
+          allow: 1
+        }
       ]),
       'User',
       'ademir',
-      gk,
+      gk
     ),
-    false,
+    false
   );
   // uyesi olmadigi grup -> etkisiz
   assert.equal(
@@ -134,9 +134,9 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
       idx([{ element_key: 'Denetim', principal_type: 'group', principal_id: 'baska', allow: 1 }]),
       'User',
       'ademir',
-      gk,
+      gk
     ),
-    false,
+    false
   );
   // Admin her zaman
   assert.equal(decide(el, idx([]), 'Admin', 'root', new Set()), true);
@@ -145,13 +145,17 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
 test('seed: Denetim yalniz Admin; sekme elementleri varsayilan kapali; tek seferlik kapatma migration; admintab kayitli', () => {
   const src = read('server/db/mssql-setup.cjs');
   const i = src.indexOf("element_key: 'Denetim',");
-  assert.ok(/roles: \['Admin'\],/.test(src.slice(i, i + 600)), 'Denetim seed roles Admin olmali');
+  assert.ok(
+    esnek(/roles: \['Admin'\],/).test(src.slice(i, i + 900)),
+    'Denetim seed roles Admin olmali'
+  );
   // nginx* sekmeleri 2026-09-22'de Nginx Hub'a tasindi: seed'de OLMAMALI (removeMovedDenetimTabs siler)
-  for (const t of ['nginx', 'nginxapi', 'nginxenv', 'nginxaudit'])
+  for (const t of ['nginx', 'nginxapi', 'nginxenv', 'nginxaudit']) {
     assert.ok(
       !src.includes(`element_key: 'tab:denetim:${t}',`),
-      `tab:denetim:${t} seed'i kalmamali (Nginx Hub'a tasindi)`,
+      `tab:denetim:${t} seed'i kalmamali (Nginx Hub'a tasindi)`
     );
+  }
   for (const t of [
     'ocp',
     'ocproute',
@@ -162,28 +166,28 @@ test('seed: Denetim yalniz Admin; sekme elementleri varsayilan kapali; tek sefer
     'degisim',
     'appenvs',
     'webapp',
-    'katalog',
+    'katalog'
   ]) {
     const j = src.indexOf(`element_key: 'tab:denetim:${t}',`);
     assert.ok(j > 0, `tab:denetim:${t} seed yok`);
     const blk = src.slice(j, j + 300);
     assert.ok(
       blk.includes("parent_key: 'Denetim'") && blk.includes('default_visible: 0'),
-      `tab:denetim:${t} parent/default yanlis`,
+      `tab:denetim:${t} parent/default yanlis`
     );
   }
   assert.ok(
     src.includes('migration:denetim-admin-only-2026-09-17') &&
       src.includes(
-        "DELETE FROM portal_element_visibility WHERE element_key = 'Denetim' AND principal_type = 'role' AND principal_id = 'User'",
+        "DELETE FROM portal_element_visibility WHERE element_key = 'Denetim' AND principal_type = 'role' AND principal_id = 'User'"
       ),
-    'kapatma migration yok',
+    'kapatma migration yok'
   );
   assert.ok(src.includes("element_key: 'admintab:denetimaccess'"), 'admin sekmesi seed yok');
   const els = read('src/config/elements.ts');
   assert.ok(
     els.includes("{ id: 'admintab:denetimaccess', label: 'Denetim Erişimi' }"),
-    'elements.ts admintab kaydi yok',
+    'elements.ts admintab kaydi yok'
   );
 });
 
@@ -205,7 +209,7 @@ function loadSetElementRules() {
     query: async (_sql, params) => {
       yazilan.push(params);
       return { rowCount: 1 };
-    },
+    }
   };
   const fn = new Function('db', `${src.slice(a, b)}; return setElementRules;`)(db);
   return { fn, yazilan };
@@ -218,7 +222,7 @@ test('setElementRules: principal turleri — group kabul, bilinmeyen role`a duse
     { principalType: 'user', principalId: 'ADemir', allow: false },
     { principalType: 'email', principalId: 'A@B.COM', allow: true },
     { principalType: 'sacmalik', principalId: 'Admin', allow: true },
-    { principalType: 'group', principalId: '   ', allow: true },
+    { principalType: 'group', principalId: '   ', allow: true }
   ]);
   // yazilan[0] DELETE'in parametresi; INSERT'ler sonra gelir.
   const satirlar = yazilan.slice(1).map((p) => ({ tip: p[1], kimlik: p[2], allow: p[3] }));
@@ -228,9 +232,9 @@ test('setElementRules: principal turleri — group kabul, bilinmeyen role`a duse
       { tip: 'group', kimlik: 'gt-middleware', allow: 1 }, // grup KABUL ediliyor
       { tip: 'user', kimlik: 'ademir', allow: 0 }, // user kucuk harfe iniyor
       { tip: 'email', kimlik: 'a@b.com', allow: 1 },
-      { tip: 'role', kimlik: 'Admin', allow: 1 }, // bilinmeyen tur role`a DUSER
+      { tip: 'role', kimlik: 'Admin', allow: 1 } // bilinmeyen tur role`a DUSER
     ],
-    'bos principalId atlanmali; role DISINDAKI turler kucuk harfe inmeli',
+    'bos principalId atlanmali; role DISINDAKI turler kucuk harfe inmeli'
   );
 });
 
@@ -247,7 +251,7 @@ test('sunucu: /api/denetim yol -> sekme kapisi; panel uclari', () => {
     'envanter',
     'appenvs',
     'webapp',
-    'katalog',
+    'katalog'
   ]) {
     assert.ok(new RegExp(`'${t}'\\]`).test(den), `yol eslemesinde ${t} yok`);
   }
@@ -255,11 +259,11 @@ test('sunucu: /api/denetim yol -> sekme kapisi; panel uclari', () => {
   // ayrica O SEKMENIN kapisindan: "istedigim kullanicilar yalniz istedigim sekmeleri gorsun".
   assert.ok(
     /NGINX_PATH\.test\(req\.path\)/.test(den) && /requireVisible\('NginxConsole'\)/.test(den),
-    'nginx yollari NginxConsole kapisiyla korunmali',
+    'nginx yollari NginxConsole kapisiyla korunmali'
   );
   assert.ok(
     /requireVisible\('tab:nginx:' \+ nx\[1\]\)/.test(den),
-    'nginx yollari sekme kapisindan gecmiyor',
+    'nginx yollari sekme kapisindan gecmiyor'
   );
   const routes = read('server/auth/visibility-routes.cjs');
   // TIRNAK TURU IDDIANIN KONUSU DEGIL: bicimlendirici (prettier) cift tirnagi tek
@@ -269,7 +273,7 @@ test('sunucu: /api/denetim yol -> sekme kapisi; panel uclari', () => {
     assert.match(
       routes,
       new RegExp(`router\\.${m}\\(['"]\\/denetim-access['"], requireAdmin`),
-      `uc yok ya da admin kapisiz: ${m} /denetim-access`,
+      `uc yok ya da admin kapisiz: ${m} /denetim-access`
     );
   }
   assert.ok(routes.includes('visibilityEngine.bumpVersion()'), 'degisiklik yayilmali');
@@ -300,24 +304,24 @@ test('istemci: DenetimPage sekmeleri canSee ile suzer, hic yoksa mesaj; Admin se
     /\{\s*activeTab === 'ocp'\s*&& <OcpCoverage \/>\}/.test(page);
   assert.ok(
     korumali || turetilmis,
-    'icerik de kapali olmali: ham `tab` durumu kosulsuz render ediliyor',
+    'icerik de kapali olmali: ham `tab` durumu kosulsuz render ediliyor'
   );
   const admin = read('src/components/admin/AdminPage.tsx');
   assert.ok(
     iceriyor(admin, "{ id: 'denetimaccess', label: 'Denetim Erişimi'") &&
       iceriyor(admin, "{activeTab === 'denetimaccess' && <DenetimAccessTab />}"),
-    'admin sekmesi bagli degil',
+    'admin sekmesi bagli degil'
   );
   // Panel 2026-09-23'te ortaklastirildi (TabAccessPanel): Nginx Hub Erisimi ayni bileseni
   // kullaniyor. Sekme dosyasi API'yi baglar, davranis panelde.
   const tab = read('src/components/admin/tabs/DenetimAccessTab.tsx');
   assert.ok(
     tab.includes('denetimAccessApi') && tab.includes('TabAccessPanel'),
-    "Denetim sekmesi ortak paneli/API'yi baglamiyor",
+    "Denetim sekmesi ortak paneli/API'yi baglamiyor"
   );
   const panel = read('src/components/admin/tabs/TabAccessPanel.tsx');
   assert.ok(
     panel.includes('api.set(') && panel.includes('<option value="group">'),
-    'panelde grup secenegi / kayit yok',
+    'panelde grup secenegi / kayit yok'
   );
 });

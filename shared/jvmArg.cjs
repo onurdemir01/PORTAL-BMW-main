@@ -12,7 +12,9 @@
 function varsayilanSira(a, b) {
   const x = String(a);
   const y = String(b);
-  if (x < y) return -1;
+  if (x < y) {
+    return -1;
+  }
   return x > y ? 1 : 0;
 }
 
@@ -28,7 +30,7 @@ const DEGERLI_BAYRAK = new Set([
   '--add-opens',
   '--add-exports',
   '--add-reads',
-  '--patch-module',
+  '--patch-module'
 ]);
 // Birden cok kez verilmesi olagan, her degeri ayri gecerli olan bayraklar: sirasiz birlestirilir.
 const COK_DEGERLI = new Set([
@@ -41,7 +43,7 @@ const COK_DEGERLI = new Set([
   '-agentlib',
   '-agentpath',
   '-Xlog',
-  '-verbose',
+  '-verbose'
 ]);
 // Tarayicinin kesme belirteci (server_hub_scan.sh SH_JA_CUT_AWK): son belirtec '...+N'.
 const KESIK_RE = /^\.\.\.\+(\d+)$/;
@@ -55,12 +57,16 @@ function anahtarDeger(tok) {
   }
   if (s.startsWith('-XX:')) {
     const govde = s.slice(4);
-    if (govde.startsWith('+') || govde.startsWith('-')) return [`-XX:${govde.slice(1)}`, govde[0]];
+    if (govde.startsWith('+') || govde.startsWith('-')) {
+      return [`-XX:${govde.slice(1)}`, govde[0]];
+    }
     const eq = govde.indexOf('=');
     return eq < 0 ? [s, ''] : [`-XX:${govde.slice(0, eq)}`, govde.slice(eq + 1)];
   }
   const xm = /^-X(ms|mx|ss|mn)(.*)$/.exec(s);
-  if (xm) return [`-X${xm[1]}`, xm[2]];
+  if (xm) {
+    return [`-X${xm[1]}`, xm[2]];
+  }
   if (
     s.startsWith('-X') ||
     s.startsWith('-javaagent') ||
@@ -104,15 +110,19 @@ function argOzu(metin) {
     } else {
       [anahtar, deger] = anahtarDeger(tok[i]);
     }
-    if (!coklu.has(anahtar)) coklu.set(anahtar, []);
+    if (!coklu.has(anahtar)) {
+      coklu.set(anahtar, []);
+    }
     coklu.get(anahtar).push(deger);
   }
   const h = new Map();
   const tekrarlar = [];
   for (const [k, v] of coklu) {
-    if (v.length === 1) h.set(k, v[0]);
-    else if (COK_DEGERLI.has(k)) h.set(k, [...v].sort(varsayilanSira).join(' | '));
-    else {
+    if (v.length === 1) {
+      h.set(k, v[0]);
+    } else if (COK_DEGERLI.has(k)) {
+      h.set(k, [...v].sort(varsayilanSira).join(' | '));
+    } else {
       h.set(k, v[v.length - 1]);
       tekrarlar.push(k);
     }

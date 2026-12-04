@@ -65,16 +65,17 @@ export function rvpSunucu(host: string, ayar: RvpAyari = BOS_RVP_AYARI): RvpSunu
 /** Kutunun sunuculari; ayarda yoksa kutu TANIMSIZ (bos liste "sunucu yok" demek olurdu). */
 function kutu(ayar: RvpAyari, ad: RvpKutu, not?: string): RvpBlok {
   const hosts = ayar.kutular[ad] || [];
-  if (!hosts.length)
+  if (!hosts.length) {
     return {
       durum: 'tanimsiz',
       sunucular: [],
-      not: `Kurum ayarında bu kutunun sunucuları yok (nginx.rvp.kutular.${ad}).`,
+      not: `Kurum ayarında bu kutunun sunucuları yok (nginx.rvp.kutular.${ad}).`
     };
+  }
   return {
     durum: 'sunucu',
     sunucular: hosts.map((h) => rvpSunucu(h, ayar)),
-    ...(not ? { not } : {}),
+    ...(not ? { not } : {})
   };
 }
 const icAlanMetni = (ayar: RvpAyari) => (ayar.icAlan ? ` (${ayar.icAlan})` : '');
@@ -117,42 +118,55 @@ export interface RvpSecim {
  *   intranet'te ise non-prod ortami zaten internete acilmaz.
  */
 export function rvpSiradakiSoru(s: RvpSecim): 'backend' | 'kitle' | 'glomo' | 'nprAcik' | null {
-  if (!s.backend) return 'backend';
-  if (s.backend === 'hicbiri') return null;
-  if (!s.kitle) return 'kitle';
-  if (s.backend === 'ark' && s.kitle === 'internet' && !s.glomo) return 'glomo';
-  if (s.kitle === 'internet' && !(s.backend === 'ark' && s.glomo === 'glomo') && !s.nprAcik)
+  if (!s.backend) {
+    return 'backend';
+  }
+  if (s.backend === 'hicbiri') {
+    return null;
+  }
+  if (!s.kitle) {
+    return 'kitle';
+  }
+  if (s.backend === 'ark' && s.kitle === 'internet' && !s.glomo) {
+    return 'glomo';
+  }
+  if (s.kitle === 'internet' && !(s.backend === 'ark' && s.glomo === 'glomo') && !s.nprAcik) {
     return 'nprAcik';
+  }
   return null;
 }
 
 /** Karar tablosu (kullanici, 2026-10-05). Eksik secimde null doner — ekran soruyu sormaya devam eder. */
 export function rvpOner(s: RvpSecim, ayar: RvpAyari = BOS_RVP_AYARI): RvpOneri | null {
-  if (rvpSiradakiSoru(s) !== null) return null;
+  if (rvpSiradakiSoru(s) !== null) {
+    return null;
+  }
 
-  if (s.backend === 'hicbiri')
+  if (s.backend === 'hicbiri') {
     return {
       durum: 'ekip',
       baslik: `${GT_EKIP} ekibiyle iletişime geçin`,
       aciklama:
         'Backend uygulaması ARK ya da Hosting üzerinde koşmuyorsa reverse proxy hizmetinin nereden ' +
         'verileceği bu sayfadaki kutulardan birine düşmüyor. Uygulamanın nerede koştuğunu ve kime ' +
-        `hizmet edeceğini yazarak ${GT_EKIP} ekibine danışın.`,
+        `hizmet edeceğini yazarak ${GT_EKIP} ekibine danışın.`
     };
+  }
 
   const internet = s.kitle === 'internet';
 
-  if (s.backend === 'ark' && internet && s.glomo === 'glomo')
+  if (s.backend === 'ark' && internet && s.glomo === 'glomo') {
     return {
       durum: 'rvp',
       baslik: 'Glomo: RVP kaydı açılmalı',
       aciklama:
         'Glomo uygulamaları için bu sayfada sunucu seçilmez; tanım Self Servis üzerindeki ' +
         '"Nginx - RVP Operations" otomasyonuyla yapılır (RVP tanımları yalnız ARK cluster’ı içindir).',
-      rvpYolu: RVP_YOLU,
+      rvpYolu: RVP_YOLU
     };
+  }
 
-  if (s.backend === 'ark' && internet)
+  if (s.backend === 'ark' && internet) {
     return {
       durum: 'sunucu',
       baslik: 'ARK · internete açılacak · Non-Glomo',
@@ -166,12 +180,13 @@ export function rvpOner(s: RvpSecim, ayar: RvpAyari = BOS_RVP_AYARI): RvpOneri |
               ayar,
               'nprKapali',
               `Non-production ortamı internete açılmayacak: bu havuz iç domainde${icAlanMetni(ayar)} ` +
-                'durur. Aşama sırası Dev → T14/T15, Test → T16/T17, QA → T18/T19, Edu → T20/T21.',
+                'durur. Aşama sırası Dev → T14/T15, Test → T16/T17, QA → T18/T19, Edu → T20/T21.'
             ),
-      prod: kutu(ayar, 'arkInternetProd'),
+      prod: kutu(ayar, 'arkInternetProd')
     };
+  }
 
-  if (s.backend === 'ark')
+  if (s.backend === 'ark') {
     return {
       durum: 'sunucu',
       baslik: 'ARK · intranet',
@@ -179,10 +194,11 @@ export function rvpOner(s: RvpSecim, ayar: RvpAyari = BOS_RVP_AYARI): RvpOneri |
         'Uygulama kurum içine hizmet edecek (Step, Connect, Corpus gibi). Reverse proxy katmanı ' +
         `iç domainde${icAlanMetni(ayar)} durur.`,
       nonProd: kutu(ayar, 'arkIntranetNpr'),
-      prod: kutu(ayar, 'arkIntranetProd'),
+      prod: kutu(ayar, 'arkIntranetProd')
     };
+  }
 
-  if (internet)
+  if (internet) {
     return {
       durum: 'sunucu',
       baslik: 'Hosting · internete açılacak',
@@ -196,10 +212,11 @@ export function rvpOner(s: RvpSecim, ayar: RvpAyari = BOS_RVP_AYARI): RvpOneri |
               ayar,
               'nprKapali',
               `Non-production ortamı internete açılmayacak: iç domaindeki${icAlanMetni(ayar)} havuz ` +
-                'kullanılır. Aşama sırası Dev → T14/T15, Test → T16/T17, QA → T18/T19, Edu → T20/T21.',
+                'kullanılır. Aşama sırası Dev → T14/T15, Test → T16/T17, QA → T18/T19, Edu → T20/T21.'
             ),
-      prod: kutu(ayar, 'hostingInternetProd'),
+      prod: kutu(ayar, 'hostingInternetProd')
     };
+  }
 
   // Hosting + intranet: PRODUCTION KARSILIGI HENUZ TANIMLI DEGIL (kullanici, 2026-10-05:
   // "suan bu sorunun karsiligi yok haber verecegim"). Bos liste basmak "sunucu yok" demek
@@ -216,7 +233,7 @@ export function rvpOner(s: RvpSecim, ayar: RvpAyari = BOS_RVP_AYARI): RvpOneri |
       sunucular: [],
       not:
         'Bu kutunun production karşılığı HENÜZ TANIMLI DEĞİL — "sunucu yok" demek değildir. ' +
-        `Production tanımı gerekiyorsa ${GT_EKIP} ekibine danışın.`,
-    },
+        `Production tanımı gerekiyorsa ${GT_EKIP} ekibine danışın.`
+    }
   };
 }

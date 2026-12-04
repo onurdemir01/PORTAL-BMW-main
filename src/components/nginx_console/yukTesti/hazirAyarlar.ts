@@ -20,7 +20,7 @@ import type {
   NlParametreler,
   NlProtokol,
   NlSinirlar,
-  NlVarsayilanlar,
+  NlVarsayilanlar
 } from '@/api/nginxLoadtestApi';
 import { butceSn, sinirlariTamamla } from './yukTestiOrtak';
 
@@ -30,18 +30,18 @@ export const HAZIR_AYAR_ETIKETI: Record<HazirAyarAdi, { ad: string; aciklama: st
   hizli: {
     ad: 'Hızlı deneme',
     aciklama:
-      'Küçük yükle iki kısa adım, tekrar yok: kurulumun ve senaryonun çalıştığını görmek için (yaklaşık 5 dakika).',
+      'Küçük yükle iki kısa adım, tekrar yok: kurulumun ve senaryonun çalıştığını görmek için (yaklaşık 5 dakika).'
   },
   standart: {
     ad: 'Standart',
     aciklama:
-      'Üç yük kademesi, her biri iki kez: bir değişikliği öncesi / sonrası karşılaştırmak için önerilen ayar.',
+      'Üç yük kademesi, her biri iki kez: bir değişikliği öncesi / sonrası karşılaştırmak için önerilen ayar.'
   },
   kapasite: {
     ad: 'Kapasite',
     aciklama:
-      'Portalın izin verdiği üst sınıra kadar beş kademe (sunucu hedefinde 1000–5000 istek/sn), her biri iki kez: sunucunun nerede zorlandığını bulmak için. Hedefin limit_req değeri daha düşükse ön kontrol uyarır.',
-  },
+      'Portalın izin verdiği üst sınıra kadar beş kademe (sunucu hedefinde 1000–5000 istek/sn), her biri iki kez: sunucunun nerede zorlandığını bulmak için. Hedefin limit_req değeri daha düşükse ön kontrol uyarır.'
+  }
 };
 
 /** Hazir ayarin doldurdugu form alanlari (metin; form bunlari oldugu gibi yazar). Iki motorun alanlari birlikte:
@@ -79,7 +79,7 @@ interface Zamanlama {
 const HIZLI_TABAN = 450;
 const ZAMANLAMA: Record<Exclude<HazirAyarAdi, 'standart'>, Zamanlama> = {
   hizli: { tekrar: 1, isinma: 10, sure: 40, bosluk: 10, bosta: 30 },
-  kapasite: { tekrar: 2, isinma: 30, sure: 120, bosluk: 30, bosta: 60 },
+  kapasite: { tekrar: 2, isinma: 30, sure: 120, bosluk: 30, bosta: 60 }
 };
 function zamanKirp(z: Zamanlama, s: Sinir): Zamanlama {
   return {
@@ -87,15 +87,21 @@ function zamanKirp(z: Zamanlama, s: Sinir): Zamanlama {
     isinma: kirp(z.isinma, 5, s.isinmaMax),
     sure: kirp(z.sure, s.sureMin, s.sureMax),
     bosluk: kirp(z.bosluk, 0, 120),
-    bosta: kirp(z.bosta, 30, 120),
+    bosta: kirp(z.bosta, 30, 120)
   };
 }
 
 function k6Hizlari(ad: HazirAyarAdi, s: Sinir, v: { hizlar: number[] }): number[] {
   const tavan = s.maxHiz;
-  if (tavan < 1) return [];
-  if (ad === 'hizli') return oranlardan([0.1, 0.2], Math.min(tavan, HIZLI_TABAN));
-  if (ad === 'kapasite') return oranlardan([0.2, 0.4, 0.6, 0.8, 1], tavan);
+  if (tavan < 1) {
+    return [];
+  }
+  if (ad === 'hizli') {
+    return oranlardan([0.1, 0.2], Math.min(tavan, HIZLI_TABAN));
+  }
+  if (ad === 'kapasite') {
+    return oranlardan([0.2, 0.4, 0.6, 0.8, 1], tavan);
+  }
   const vars = tekilArtan(v.hizlar.filter((x) => Number.isInteger(x) && x >= 1));
   return vars.length && vars.length <= 5 && vars.every((x) => x <= tavan)
     ? vars
@@ -105,10 +111,12 @@ function k6Hizlari(ad: HazirAyarAdi, s: Sinir, v: { hizlar: number[] }): number[
 function wrkKademeleri(
   ad: HazirAyarAdi,
   s: Sinir,
-  v: { baglantilar: number[]; is_parcacigi: number },
+  v: { baglantilar: number[]; is_parcacigi: number }
 ): { baglantilar: number[]; is_parcacigi: number } {
   const tavan = s.maxBaglanti;
-  if (tavan < 1) return { baglantilar: [], is_parcacigi: 1 };
+  if (tavan < 1) {
+    return { baglantilar: [], is_parcacigi: 1 };
+  }
   if (ad === 'standart') {
     const b = tekilArtan(v.baglantilar.filter((x) => Number.isInteger(x) && x >= 1));
     const t = v.is_parcacigi;
@@ -119,8 +127,9 @@ function wrkKademeleri(
       t >= 1 &&
       t <= s.maxIsParcacigi &&
       t <= b[0]
-    )
+    ) {
       return { baglantilar: b, is_parcacigi: t };
+    }
   }
   const aday = ad === 'hizli' ? [2, 4] : ad === 'kapasite' ? [2, 4, 8, 16, 32] : [2, 4, 8];
   const b = aday.filter((x) => x <= tavan).slice(0, s.maxBaglantiSayisi);
@@ -133,24 +142,31 @@ function wrkKademeleri(
 function butceyeSigdir(
   z: Zamanlama,
   kademeSayisi: number,
-  s: Sinir,
+  s: Sinir
 ): { z: Zamanlama; kademe: number } {
   const b = (zz: Zamanlama, n: number) =>
     zz.bosta + n * zz.tekrar * (zz.isinma + zz.sure + zz.bosluk + 20) + 120;
   let x = { ...z };
   let n = kademeSayisi;
   for (let i = 0; i < 100 && b(x, n) > s.maxButceSn; i++) {
-    if (x.tekrar > 1) x = { ...x, tekrar: x.tekrar - 1 };
-    else if (x.sure > s.sureMin) x = { ...x, sure: Math.max(s.sureMin, x.sure - 20) };
-    else if (n > 1) n -= 1;
-    else break;
+    if (x.tekrar > 1) {
+      x = { ...x, tekrar: x.tekrar - 1 };
+    } else if (x.sure > s.sureMin) {
+      x = { ...x, sure: Math.max(s.sureMin, x.sure - 20) };
+    } else if (n > 1) {
+      n -= 1;
+    } else {
+      break;
+    }
   }
   return { z: x, kademe: n };
 }
 /** Kademeyi azaltirken en kucuk ve en buyuk korunur (ortadan atilir): yukun alt ve ust ucu olculmeye devam eder. */
 function kademeAzalt(xs: number[], n: number): number[] {
   const l = [...xs];
-  while (l.length > Math.max(1, n)) l.splice(Math.floor(l.length / 2), 1);
+  while (l.length > Math.max(1, n)) {
+    l.splice(Math.floor(l.length / 2), 1);
+  }
   return l;
 }
 
@@ -164,7 +180,7 @@ export function hazirAyar(
   ad: HazirAyarAdi,
   sinir: NlSinirlar,
   varsayilan: NlVarsayilanlar,
-  { serbest = false }: { serbest?: boolean } = {},
+  { serbest = false }: { serbest?: boolean } = {}
 ): HazirAyarDegerleri {
   const s = sinirlariTamamla(sinir);
   const k6v = serbest ? varsayilan.serbest : { hizlar: varsayilan.hizlar, maxvu: varsayilan.maxvu };
@@ -175,7 +191,7 @@ export function hazirAyar(
           isinma: varsayilan.isinma,
           sure: varsayilan.sure,
           bosluk: varsayilan.bosluk,
-          bosta: varsayilan.bosta,
+          bosta: varsayilan.bosta
         }
       : ZAMANLAMA[ad];
   let hizlar = k6Hizlari(ad, s, k6v);
@@ -196,7 +212,7 @@ export function hazirAyar(
     isinma: String(z.isinma),
     sure: String(z.sure),
     bosluk: String(z.bosluk),
-    bosta: String(z.bosta),
+    bosta: String(z.bosta)
   };
 }
 
@@ -207,7 +223,7 @@ export function hazirAyarParametresi(
   motor: NlMotor,
   kip: NlParametreler['kip'] = 'yeni',
   ae: NlParametreler['ae'] = 'br',
-  protokol: NlProtokol = 'h1',
+  protokol: NlProtokol = 'h1'
 ): NlParametreler {
   const sayilar = (x: string) => x.split(/\s+/).filter(Boolean).map(Number);
   const h2 = protokol === 'h2' && motor !== 'wrk';
@@ -223,7 +239,7 @@ export function hazirAyarParametresi(
     bosta: Number(d.bosta),
     kip: h2 ? 'ka' : kip,
     ae,
-    protokol: h2 ? 'h2' : 'h1',
+    protokol: h2 ? 'h2' : 'h1'
   };
 }
 export const hazirAyarSuresiSn = (d: HazirAyarDegerleri, motor: NlMotor) =>
@@ -233,7 +249,7 @@ export const hazirAyarSuresiSn = (d: HazirAyarDegerleri, motor: NlMotor) =>
 export function hangiHazirAyar(
   form: HazirAyarDegerleri,
   motor: NlMotor,
-  ayarlar: Record<HazirAyarAdi, HazirAyarDegerleri>,
+  ayarlar: Record<HazirAyarAdi, HazirAyarDegerleri>
 ): HazirAyarAdi | null {
   const norm = (x: string) =>
     x
@@ -249,10 +265,13 @@ export function hangiHazirAyar(
     'isinma',
     'sure',
     'bosluk',
-    'bosta',
+    'bosta'
   ];
-  for (const ad of HAZIR_AYAR_SIRASI)
-    if (alanlar.every((k) => norm(form[k]) === norm(ayarlar[ad][k]))) return ad;
+  for (const ad of HAZIR_AYAR_SIRASI) {
+    if (alanlar.every((k) => norm(form[k]) === norm(ayarlar[ad][k]))) {
+      return ad;
+    }
+  }
   return null;
 }
 
@@ -304,5 +323,5 @@ export const ALAN_ACIKLAMASI = {
   srvDizin:
     'Örn. /usr/nginx/applications/uygulama. Static kapalıyken bu dizindeki .gz / .br dosyaları silinir (yalnız kaynağı yanında duranlar); silinenler geri getirilmez.',
   kipH2:
-    'HTTP/2 yalnız keep-alive ile koşulur: tarayıcılar HTTP/2’de bağlantıyı açık tutar, her isteğe yeni bağlantı açmaz.',
+    'HTTP/2 yalnız keep-alive ile koşulur: tarayıcılar HTTP/2’de bağlantıyı açık tutar, her isteğe yeni bağlantı açmaz.'
 } as const;

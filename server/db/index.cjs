@@ -25,7 +25,9 @@ const { timeQuery } = require('../metrics.cjs');
 // eslesme ve ayni kolonlar, dogrusal (Sonar S8786; esdegerlik: __tests__/regex-dogrusal DR1).
 function handleReturning(sql) {
   const m = sql.match(/\bRETURNING\b\s([^;]+)(?:;\s*)?$/i);
-  if (!m) return sql;
+  if (!m) {
+    return sql;
+  }
 
   const rawCols = m[1].trim();
   const outputCols =
@@ -101,17 +103,31 @@ function adaptSql(pgSql) {
 }
 
 function inferType(val) {
-  if (val === null || val === undefined) return mssql.NVarChar(mssql.MAX);
-  if (typeof val === 'boolean') return mssql.Bit;
-  if (typeof val === 'number') return Number.isInteger(val) ? mssql.Int : mssql.Float;
-  if (val instanceof Date) return mssql.DateTime2;
+  if (val === null || val === undefined) {
+    return mssql.NVarChar(mssql.MAX);
+  }
+  if (typeof val === 'boolean') {
+    return mssql.Bit;
+  }
+  if (typeof val === 'number') {
+    return Number.isInteger(val) ? mssql.Int : mssql.Float;
+  }
+  if (val instanceof Date) {
+    return mssql.DateTime2;
+  }
   return mssql.NVarChar(mssql.MAX);
 }
 
 function coerce(val) {
-  if (val === undefined) return null;
-  if (Array.isArray(val)) return JSON.stringify(val);
-  if (typeof val === 'boolean') return val ? 1 : 0;
+  if (val === undefined) {
+    return null;
+  }
+  if (Array.isArray(val)) {
+    return JSON.stringify(val);
+  }
+  if (typeof val === 'boolean') {
+    return val ? 1 : 0;
+  }
   return val;
 }
 
@@ -123,7 +139,9 @@ async function _execQuery(pgSql, params, opts = {}) {
   const w0 = process.hrtime.bigint();
   const pool = await getPool().catch(() => null);
   const waitNs = process.hrtime.bigint() - w0;
-  if (!pool) throw new Error('Database not available. MSSQL bağlantısı yok.');
+  if (!pool) {
+    throw new Error('Database not available. MSSQL bağlantısı yok.');
+  }
 
   const request = pool.request();
   (params || []).forEach((val, idx) => {
@@ -132,7 +150,7 @@ async function _execQuery(pgSql, params, opts = {}) {
 
   const sql = adaptSql(pgSql);
   const result = await timeQuery('portal', waitNs, sql, () => request.query(sql), {
-    retry: !!opts.retry,
+    retry: !!opts.retry
   });
 
   const rows = result.recordset || [];
@@ -165,7 +183,9 @@ async function query(pgSql, params = [], opts = {}) {
 // batch icindeki T-SQL CATCH'e dusmeyebilir; rollback bu nedenle uygulama katmanindadir.
 async function transaction(work) {
   const pool = await getPool().catch(() => null);
-  if (!pool) throw new Error('Database not available. MSSQL bağlantısı yok.');
+  if (!pool) {
+    throw new Error('Database not available. MSSQL bağlantısı yok.');
+  }
   const tx = new mssql.Transaction(pool);
   let active = false;
   try {
@@ -199,7 +219,9 @@ async function transaction(work) {
 async function isAvailable() {
   try {
     const pool = await getPool();
-    if (!pool) return false;
+    if (!pool) {
+      return false;
+    }
     await pool.request().query('SELECT 1 AS ok');
     return true;
   } catch {
@@ -214,5 +236,5 @@ module.exports = {
   // saf ceviri yardimcilari — birim testleri icin acildi (DB gerektirmez)
   _adaptSql: adaptSql,
   _handleReturning: handleReturning,
-  _coerce: coerce,
+  _coerce: coerce
 };

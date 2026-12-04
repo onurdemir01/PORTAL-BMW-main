@@ -17,7 +17,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowPathIcon,
   ArrowUturnLeftIcon,
-  WrenchScrewdriverIcon,
+  WrenchScrewdriverIcon
 } from '@heroicons/react/24/outline';
 import { nginxLoadtestApi, type NlAraclar, type NlAracSeti } from '@/api/nginxLoadtestApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -31,7 +31,7 @@ import {
   SM_BTN,
   TBL_BTN,
   TON,
-  smBtn,
+  smBtn
 } from '@/components/server_hub/retirementStil';
 import { Cip, TabloIskelet, UyariKutusu, type Kolon } from '@/components/server_hub/RetirementUi';
 import { Alan, Bolum, GIRDI, KosuDurumHapi, Tanim, girdiStili } from './YukUi';
@@ -66,7 +66,7 @@ const GECMIS_KOLONLARI: Kolon[] = [
   { anahtar: 'wrk', baslik: 'wrk', genislik: '4rem' },
   { anahtar: 'kim', baslik: 'Hazırlayan', genislik: '7rem' },
   { anahtar: 'tarih', baslik: 'Tarih', genislik: '8.5rem' },
-  { anahtar: 'hata', baslik: 'Hata' },
+  { anahtar: 'hata', baslik: 'Hata' }
 ];
 
 /** sha256 hucresi: ilk 16 hane + "…", tamami title'da (mono). */
@@ -106,13 +106,17 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
   const calisiyor = !!veri?.calisan;
   useEffect(() => {
-    if (!calisiyor) return;
+    if (!calisiyor) {
+      return;
+    }
     const z = window.setInterval(() => {
       void yukle();
     }, YOKLAMA_MS);
@@ -120,13 +124,18 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
   }, [calisiyor, yukle]);
 
   async function hazirla(host: string) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setMesgul('hazirla');
     try {
       const r = await nginxLoadtestApi.araclariHazirla({ derlemeHost: host });
-      if (r.ok) toast.success(`Araç hazırlama işi AWX #${r.jobId ?? '?'} başlatıldı.`);
-      else toast.error(hataMetni(r, 'Araç hazırlama işi başlatılamadı.'));
+      if (r.ok) {
+        toast.success(`Araç hazırlama işi AWX #${r.jobId ?? '?'} başlatıldı.`);
+      } else {
+        toast.error(hataMetni(r, 'Araç hazırlama işi başlatılamadı.'));
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -138,7 +147,9 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
   }
 
   async function geriCek() {
-    if (busyRef.current || !geriCekilecek) return;
+    if (busyRef.current || !geriCekilecek) {
+      return;
+    }
     busyRef.current = true;
     setMesgul('geri');
     setGeriHata(null);
@@ -152,17 +163,21 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
         toast.success(
           yeni != null
             ? `Araç seti #${id} geri çekildi; etkin set artık #${yeni}.`
-            : `Araç seti #${id} geri çekildi; kullanılabilir araç seti yok.`,
+            : `Araç seti #${id} geri çekildi; kullanılabilir araç seti yok.`
         );
         setGeriCekilecek(null);
-      } else setGeriHata(hataMetni(r, 'Araç seti geri çekilemedi.'));
+      } else {
+        setGeriHata(hataMetni(r, 'Araç seti geri çekilemedi.'));
+      }
     } catch (e) {
       setGeriHata(e instanceof Error ? e.message : String(e));
     } finally {
       busyRef.current = false;
       setMesgul(null);
     }
-    if (tamam) await yukle();
+    if (tamam) {
+      await yukle();
+    }
   }
 
   if (!veri) {
@@ -268,7 +283,7 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
             style={{
               background: TON.aksan.zemin,
               boxShadow: `inset 0 0 0 1px ${TON.aksan.kenar}`,
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             <ArrowPathIcon
@@ -333,7 +348,7 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
             <p
               className="min-w-0 self-center text-[12px] leading-5 wrap-anywhere"
               style={{
-                color: ayar.proxyHatasi ? 'var(--status-danger-text)' : 'var(--text-secondary)',
+                color: ayar.proxyHatasi ? 'var(--status-danger-text)' : 'var(--text-secondary)'
               }}
             >
               {ayar.proxyHatasi
@@ -465,7 +480,9 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
       <Modal
         open={hazirlaSor}
         onClose={() => {
-          if (mesgul !== 'hazirla') setHazirlaSor(false);
+          if (mesgul !== 'hazirla') {
+            setHazirlaSor(false);
+          }
         }}
         title="Araçlar hazırlansın mı?"
         size="md"
@@ -512,7 +529,9 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
       <Modal
         open={!!geriCekilecek}
         onClose={() => {
-          if (mesgul !== 'geri') setGeriCekilecek(null);
+          if (mesgul !== 'geri') {
+            setGeriCekilecek(null);
+          }
         }}
         title="Araç seti geri çekilsin mi?"
         subtitle={geriCekilecek ? `Araç seti #${geriCekilecek.id}` : undefined}

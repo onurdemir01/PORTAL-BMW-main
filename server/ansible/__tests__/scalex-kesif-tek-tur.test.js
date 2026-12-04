@@ -61,7 +61,7 @@ function sahteRunner(iz) {
     "  kirik*) echo 'sahte patladi' >&2; exit 7 ;;",
     'esac',
     'printf \'%s;%s;odeme-api;Deployment;WORKLOAD;OK;ns=%s\\n\' "$CLUSTER" "$JUMP_SERVER" "$NS"',
-    'exit 0',
+    'exit 0'
   ].join('\n');
 }
 
@@ -90,10 +90,10 @@ function termGonder(tmp, env, iz) {
         'sleep 1.5',
         'kill -TERM "$p" 2>/dev/null',
         'wait "$p" 2>/dev/null',
-        'exit 0',
-      ].join('\n'),
+        'exit 0'
+      ].join('\n')
     ],
-    { env, encoding: 'utf8', timeout: 60000 },
+    { env, encoding: 'utf8', timeout: 60000 }
   );
 }
 
@@ -109,7 +109,7 @@ function sarmalayiciKostur(clusters, { zamanAsimi = 30, tmpdir, sinyal } = {}) {
       TMPDIR: posixYol(kok),
       NS: 'ns1',
       SCALEX_BATCH_TIMEOUT: String(zamanAsimi),
-      SCALEX_BATCH_IDX: clusters.map((_, i) => i).join(' '),
+      SCALEX_BATCH_IDX: clusters.map((_, i) => i).join(' ')
     };
     clusters.forEach((c, i) => {
       env[`SCALEX_T${i}_CLUSTER`] = c;
@@ -123,11 +123,13 @@ function sarmalayiciKostur(clusters, { zamanAsimi = 30, tmpdir, sinyal } = {}) {
           input: sahteRunner(iz),
           env,
           encoding: 'utf8',
-          timeout: 60000,
+          timeout: 60000
         });
     // Sinyal senaryosunda cocuklarin kapanmasina firsat ver.
     // Yavas runner 5 sn uyuyor: 6 sn sonra hala yazmadiysa GERCEKTEN olduruldu.
-    if (sinyal) bekle(6);
+    if (sinyal) {
+      bekle(6);
+    }
     const trace = fs.existsSync(iz) ? fs.readFileSync(iz, 'utf8').split('\n').filter(Boolean) : [];
     const kalan = fs.readdirSync(kok).filter((x) => x.startsWith('scalex_batch_'));
     return { status: r.status, out: r.stdout || '', err: r.stderr || '', trace, kalan };
@@ -154,7 +156,7 @@ test('M2 sarmalayici cluster`lari AYNI ANDA kosar (ic ice gecme)', { skip: !HAS_
     'c2;jump-c2;odeme-api;Deployment;WORKLOAD;OK;ns=ns1',
     '__SCALEX_DONE__;c2',
     'c3;jump-c3;odeme-api;Deployment;WORKLOAD;OK;ns=ns1',
-    '__SCALEX_DONE__;c3',
+    '__SCALEX_DONE__;c3'
   ]);
 });
 
@@ -166,21 +168,22 @@ test('M3 rc!=0, zaman asimi ve bos cevap FAIL satiri uretir', { skip: !HAS_TIMEO
   assert.ok(s.includes('iyi;jump-iyi;odeme-api;Deployment;WORKLOAD;OK;ns=ns1'), r.out);
   assert.ok(
     s.includes(
-      'kirik;jump-kirik;-;-;RUNNER;FAIL;Discovery could not complete because of SSH/transport/shell/runtime failure (rc=7: sahte patladi)',
+      'kirik;jump-kirik;-;-;RUNNER;FAIL;Discovery could not complete because of SSH/transport/shell/runtime failure (rc=7: sahte patladi)'
     ),
-    r.out,
+    r.out
   );
   assert.ok(
     s.includes('bos;jump-bos;-;-;RUNNER;FAIL;Discovery returned no structured result rows'),
-    r.out,
+    r.out
   );
   assert.ok(
     s.some((x) => x.startsWith('yavas;jump-yavas;-;-;RUNNER;FAIL;') && x.includes('(rc=124')),
-    `zaman asimi rc=124 satiri yok: ${r.out}`,
+    `zaman asimi rc=124 satiri yok: ${r.out}`
   );
   // Hatali cluster'lar da BITTI isareti alir: ansible tarafi onlari ikinci kez saymaz.
-  for (const c of ['iyi', 'kirik', 'bos', 'yavas'])
+  for (const c of ['iyi', 'kirik', 'bos', 'yavas']) {
     assert.ok(s.includes(`__SCALEX_DONE__;${c}`), c);
+  }
   // Iyi cluster'da FAIL yok.
   assert.ok(!s.some((x) => x.startsWith('iyi;') && x.includes(';FAIL;')), r.out);
 });
@@ -203,9 +206,9 @@ test(
     // cluster'a `oc` cagirmaya devam ederdi. Iptal edilen is arkada is birakmaz.
     assert.ok(
       !s.trace.includes('BITTI yavas1'),
-      `runner sinyalden sonra yasamaya devam etti: ${JSON.stringify(s.trace)}`,
+      `runner sinyalden sonra yasamaya devam etti: ${JSON.stringify(s.trace)}`
     );
-  },
+  }
 );
 
 // ── M5: PAROLA ARGV'DE YOK, cluster'lar arasi SIZINTI YOK ───────────────────
@@ -218,7 +221,7 @@ test(
     // `ps` bakamadiysa bu bekci hicbir sey KANITLAMAZ: bos cikis basari degil.
     assert.ok(
       !r.trace.some((x) => x.startsWith('PS_YOK')),
-      `ps argv'ye bakamadi: ${JSON.stringify(r.trace)}`,
+      `ps argv'ye bakamadi: ${JSON.stringify(r.trace)}`
     );
     assert.ok(!r.trace.some((x) => x.startsWith('ARGV_SIZINTI')), JSON.stringify(r.trace));
     assert.ok(r.trace.includes('PW c1 gizli-c1-parola'), JSON.stringify(r.trace));
@@ -226,7 +229,7 @@ test(
     // Runner'in ortaminda HIC `SCALEX_T*` kalmaz: oteki cluster'in parolasi da gitti.
     assert.ok(r.trace.includes('ENV c1 0'), JSON.stringify(r.trace));
     assert.ok(r.trace.includes('ENV c2 0'), JSON.stringify(r.trace));
-  },
+  }
 );
 
 // ── M6: ORTAM ANAHTARLARI eski paralel launch blogu ile AYNI ────────────────
@@ -235,7 +238,7 @@ test('M6 runner`a verilen ortam anahtarlari eski paralel yolla ayni', () => {
   const par = fs.readFileSync(path.join(DISC, '10_discover_parallel.yml'), 'utf8');
   const blok =
     /Launch every selected cluster in parallel[\s\S]*?environment:\n([\s\S]*?)\n {2}delegate_to:/.exec(
-      par,
+      par
     );
   assert.ok(blok, 'paralel launch ortam blogu bulunamadi');
   const eski = new Set([...blok[1].matchAll(/^ {4}([A-Z_]+):/gm)].map((m) => m[1]));
@@ -265,7 +268,7 @@ function ansibleKostur({
   hosts = 1,
   clusters = ['c1', 'c2'],
   exitKodu = 0,
-  batch,
+  batch
 } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sx-bat-'));
   try {
@@ -284,13 +287,13 @@ function ansibleKostur({
         `printf 'BITTI %s\\n' "$CLUSTER" >> ${JSON.stringify(iz)}`,
         `[ ${exitKodu} -ne 0 ] && echo 'sahte patladi' >&2`,
         'printf \'%s;%s;odeme-api;Deployment;WORKLOAD;OK;ns=%s\\n\' "$CLUSTER" "$JUMP_SERVER" "$NS"',
-        `exit ${exitKodu}`,
+        `exit ${exitKodu}`
       ].join('\n'),
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     fs.writeFileSync(
       path.join(tmp, 'files', 'scalex_batch.sh'),
-      batch ?? fs.readFileSync(BATCH, 'utf8'),
+      batch ?? fs.readFileSync(BATCH, 'utf8')
     );
     const matrix = clusters.map((c, i) => ({
       cluster: c,
@@ -300,7 +303,7 @@ function ansibleKostur({
       api_url: 'https://a:6443',
       credential: 'pw',
       tls_verify: false,
-      oc_paths: ['/bin/oc'],
+      oc_paths: ['/bin/oc']
     }));
     const vars = {
       target_matrix: matrix,
@@ -316,7 +319,7 @@ function ansibleKostur({
       scalex_cluster_kinds_effective: {},
       scalex_extra_kinds_fallback: '',
       _discovery_rows: [],
-      _failed_clusters: [],
+      _failed_clusters: []
     };
     const play = path.join(tmp, 'p.yml');
     fs.writeFileSync(
@@ -341,8 +344,8 @@ function ansibleKostur({
         '        - ansible.builtin.debug:',
         '            msg: "FAILED={{ _failed_clusters | join(\',\') }}"',
         '      rescue:',
-        '        - ansible.builtin.debug: { msg: "PLAY_FAILED" }',
-      ].join('\n'),
+        '        - ansible.builtin.debug: { msg: "PLAY_FAILED" }'
+      ].join('\n')
     );
     const r = spawnSync('ansible-playbook', [play], {
       encoding: 'utf8',
@@ -350,8 +353,8 @@ function ansibleKostur({
       env: {
         ...process.env,
         ANSIBLE_LOCALHOST_WARNING: 'False',
-        ANSIBLE_DEPRECATION_WARNINGS: 'False',
-      },
+        ANSIBLE_DEPRECATION_WARNINGS: 'False'
+      }
     });
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     const yakala = (re) => {
@@ -367,7 +370,7 @@ function ansibleKostur({
         .split(',')
         .filter(Boolean),
       trace: fs.existsSync(iz) ? fs.readFileSync(iz, 'utf8').split('\n').filter(Boolean) : [],
-      playFailed: /PLAY_FAILED/.test(out),
+      playFailed: /PLAY_FAILED/.test(out)
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -385,15 +388,15 @@ for (const hosts of [1, 2]) {
       assert.ok(!r.playFailed, r.out.slice(-2500));
       assert.deepEqual(sirali(r.rows), [
         'c1;jump-c1;odeme-api;Deployment;WORKLOAD;OK;ns=ns1',
-        'c2;jump-c2;odeme-api;Deployment;WORKLOAD;OK;ns=ns1',
+        'c2;jump-c2;odeme-api;Deployment;WORKLOAD;OK;ns=ns1'
       ]);
       assert.deepEqual(r.failed, []);
       const basla = r.trace.filter((x) => x.startsWith('BASLA'));
       assert.ok(
         r.trace.indexOf(basla[1]) < r.trace.findIndex((x) => x.startsWith('BITTI')),
-        JSON.stringify(r.trace),
+        JSON.stringify(r.trace)
       );
-    },
+    }
   );
 
   // M1: eski paralel yolla AYNI satirlar (basari ve sifir disi cikis).
@@ -406,12 +409,12 @@ for (const hosts of [1, 2]) {
         const eski = ansibleKostur({ hosts, exitKodu, gorev: '10_discover_parallel.yml' });
         assert.ok(
           !yeni.playFailed && !eski.playFailed,
-          `${yeni.out.slice(-1500)}\n${eski.out.slice(-1500)}`,
+          `${yeni.out.slice(-1500)}\n${eski.out.slice(-1500)}`
         );
         assert.deepEqual(sirali(yeni.rows), sirali(eski.rows), `exit=${exitKodu}`);
         assert.deepEqual(sirali(yeni.failed), sirali(eski.failed), `exit=${exitKodu}`);
       }
-    },
+    }
   );
 
   // Sarmalayici isaret basamadan olurse (SSH koptu, iptal): cluster SESSIZCE kaybolmaz.
@@ -428,10 +431,10 @@ for (const hosts of [1, 2]) {
       for (const c of ['c1', 'c2']) {
         assert.ok(
           r.rows.some((x) => x.startsWith(`${c};jump-${c};-;-;RUNNER;FAIL;`) && x.includes('rc=5')),
-          JSON.stringify(r.rows),
+          JSON.stringify(r.rows)
         );
       }
-    },
+    }
   );
 }
 
@@ -441,7 +444,7 @@ test('M9 batch / async / serial yollari birbirini dislar', () => {
   const play = fs.readFileSync(path.join(APP, 'discovery.yml'), 'utf8');
   const kosul = (dosya) => {
     const m = new RegExp(
-      `include_tasks: tasks/discovery/${dosya.replace('.', '\\.')}[\\s\\S]{0,400}?when: (.+)`,
+      `include_tasks: tasks/discovery/${dosya.replace('.', '\\.')}[\\s\\S]{0,400}?when: (.+)`
     ).exec(play);
     assert.ok(m, `${dosya} icin when yok`);
     return m[1];
@@ -455,6 +458,6 @@ test('M9 batch / async / serial yollari birbirini dislar', () => {
   // Seri secildiginde transport ASLA batch/async olamaz.
   assert.match(
     prep,
-    /discovery_transport_effective:[\s\S]{0,200}'serial' if not \(\(scalex_discovery_parallel/,
+    /discovery_transport_effective:[\s\S]{0,200}'serial' if not \(\(scalex_discovery_parallel/
   );
 });

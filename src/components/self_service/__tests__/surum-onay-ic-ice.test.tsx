@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   customizationHistory: vi.fn(),
   smartMetadataPreview: vi.fn(),
   smartFlowMetadata: vi.fn(),
-  restoreCustomization: vi.fn(),
+  restoreCustomization: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 import FieldOverridesModal from '../FieldOverridesModal';
@@ -30,7 +30,7 @@ const SURUM = {
   fieldOverrides: 1,
   smart: false,
   oco: false,
-  customFieldNames: [],
+  customFieldNames: []
 };
 
 async function gecmisiAc() {
@@ -54,11 +54,11 @@ describe('FieldOverridesModal içinde sürüm geri yükleme onayı (iç içe pen
       fields: [],
       surveyEnabled: true,
       launchOptions: null,
-      askVariables: false,
+      askVariables: false
     });
     api.getCustomization.mockResolvedValue({
       ok: true,
-      customization: { fieldOverrides: [], rawExtraVars: '', launchOptionOverrides: {} },
+      customization: { fieldOverrides: [], rawExtraVars: '', launchOptionOverrides: {} }
     });
     api.customizationHistory.mockResolvedValue({ ok: true, items: [SURUM] });
     api.restoreCustomization.mockResolvedValue({ ok: true });

@@ -32,7 +32,7 @@ const PF6_GRAYS = new Set([
   '#292929',
   '#1f1f1f',
   '#151515',
-  '#000000',
+  '#000000'
 ]);
 
 // Gri olmasi BEKLENEN token'lar: yuzeyler, kenarliklar, metin, masthead/nav.
@@ -54,7 +54,7 @@ const GRAY_TOKENS = [
   '--nav-hover-bg',
   '--nav-current-bg',
   '--nav-text',
-  '--nav-text-muted',
+  '--nav-text-muted'
 ];
 
 // `:root { ... }` ve `:root[data-theme="dark"] { ... }` bloklarini ayikla.
@@ -76,7 +76,9 @@ const DARK = themeBlock(':root[data-theme="dark"] {');
 
 function isNeutral(hex) {
   const h = hex.replace('#', '');
-  if (h.length !== 6) return false;
+  if (h.length !== 6) {
+    return false;
+  }
   return h.slice(0, 2) === h.slice(2, 4) && h.slice(2, 4) === h.slice(4, 6);
 }
 
@@ -85,7 +87,9 @@ test('acik tema: gri token’larin TAMAMI PF6 rampasindan', () => {
   for (const t of GRAY_TOKENS) {
     const v = tokenValue(LIGHT, t);
     assert.ok(v, `${t} acik temada tanimli degil`);
-    if (!PF6_GRAYS.has(v.toLowerCase())) bad.push(`${t}: ${v}`);
+    if (!PF6_GRAYS.has(v.toLowerCase())) {
+      bad.push(`${t}: ${v}`);
+    }
   }
   assert.deepEqual(bad, [], `PF6 rampasi disinda gri:\n${bad.join('\n')}`);
 });
@@ -95,8 +99,12 @@ test('koyu tema: gri token’larin TAMAMI PF6 rampasindan', () => {
   for (const t of GRAY_TOKENS) {
     // Koyu blok yalnizca DEGISENLERI yeniden tanimlar; tanimsizsa acik degeri gecerli.
     const v = tokenValue(DARK, t);
-    if (v === null) continue;
-    if (!PF6_GRAYS.has(v.toLowerCase())) bad.push(`${t}: ${v}`);
+    if (v === null) {
+      continue;
+    }
+    if (!PF6_GRAYS.has(v.toLowerCase())) {
+      bad.push(`${t}: ${v}`);
+    }
   }
   assert.deepEqual(bad, [], `PF6 rampasi disinda gri (koyu):\n${bad.join('\n')}`);
 });
@@ -105,12 +113,16 @@ test('NOTRLUK: hicbir gri token’da R/G/B sapmasi yok (PF5 geri gelmesin)', () 
   const bad = [];
   for (const [name, block] of [
     ['acik', LIGHT],
-    ['koyu', DARK],
+    ['koyu', DARK]
   ]) {
     for (const t of GRAY_TOKENS) {
       const v = tokenValue(block, t);
-      if (!v || !v.startsWith('#')) continue;
-      if (!isNeutral(v)) bad.push(`${name}/${t}: ${v}`);
+      if (!v || !v.startsWith('#')) {
+        continue;
+      }
+      if (!isNeutral(v)) {
+        bad.push(`${name}/${t}: ${v}`);
+      }
     }
   }
   assert.deepEqual(bad, [], `notr OLMAYAN gri (PF5 mavi-yesil sapmasi):\n${bad.join('\n')}`);
@@ -127,7 +139,7 @@ test('PF5’in bilinen gri degerleri kaynakta KALMADI', () => {
     '#6a6e73',
     '#212427',
     '#1b1d21',
-    '#0f1214',
+    '#0f1214'
   ];
   // Yorum satirlari HARIC — aciklamalar farki ANLATMAK icin bu degerlerden bahsediyor.
   const code = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -191,7 +203,7 @@ test('AKSAN USTU METIN: token var, buton onu okuyor, koyu temada kontrast yeterl
   assert.match(
     CSS,
     /\.btn-primary \{[\s\S]*?color: var\(--text-on-accent\);/,
-    'btn-primary hala sabit renk kullaniyor',
+    'btn-primary hala sabit renk kullaniyor'
   );
 
   // Kontrast (WCAG 2.x nispi parlaklik). Eski koyu tema cifti (#2b9af3 + beyaz)
@@ -209,14 +221,14 @@ test('AKSAN USTU METIN: token var, buton onu okuyor, koyu temada kontrast yeterl
 
   for (const [name, block] of [
     ['acik', LIGHT],
-    ['koyu', DARK],
+    ['koyu', DARK]
   ]) {
     const bg = tokenValue(block, '--accent');
     const fg = tokenValue(block, '--text-on-accent');
     const r = ratio(bg, fg);
     assert.ok(
       r >= 4.5,
-      `${name} tema: aksan ustu metin kontrasti ${r.toFixed(2)}:1 — AA (4.5) altinda`,
+      `${name} tema: aksan ustu metin kontrasti ${r.toFixed(2)}:1 — AA (4.5) altinda`
     );
   }
 });

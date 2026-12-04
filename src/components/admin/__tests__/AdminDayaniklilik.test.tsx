@@ -16,7 +16,7 @@ import AdminPage from '@/components/admin/AdminPage';
 const m = vi.hoisted(() => ({
   cokenSekme: null as string | null,
   getAll: vi.fn(),
-  set: vi.fn(),
+  set: vi.fn()
 }));
 
 // Sekmelerin KENDISI burada sinanmaz: her biri adini basan bir yer tutucudur; `cokenSekme`
@@ -24,9 +24,11 @@ const m = vi.hoisted(() => ({
 function yerTutucu(ad: string) {
   return {
     default: () => {
-      if (m.cokenSekme === ad) throw new Error(`${ad} render sirasinda dustu`);
+      if (m.cokenSekme === ad) {
+        throw new Error(`${ad} render sirasinda dustu`);
+      }
       return <div data-testid="sekme-icerigi">{ad}</div>;
-    },
+    }
   };
 }
 vi.mock('@/components/admin/tabs/AuditLogTab', () => yerTutucu('audit'));
@@ -59,7 +61,7 @@ function ac(adres: string) {
     <MemoryRouter initialEntries={[adres]}>
       <AdminPage />
       <Konum />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 const icerik = () => screen.getByTestId('sekme-icerigi').textContent;

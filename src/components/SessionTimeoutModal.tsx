@@ -26,7 +26,7 @@ const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
   extendFailed = false,
   onExtend,
   onDismiss,
-  onLogout,
+  onLogout
 }) => {
   const minutes = Math.floor(countdown / 60);
   const seconds = countdown % 60;

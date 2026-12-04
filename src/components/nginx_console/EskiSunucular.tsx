@@ -10,7 +10,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ArchiveBoxXMarkIcon,
   ArrowPathIcon,
-  InformationCircleIcon,
+  InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -22,7 +22,7 @@ import {
   type EskiAday,
   type EskiAdaylarSonuc,
   type EskiKaynak,
-  type EskiTemizlikSonuc,
+  type EskiTemizlikSonuc
 } from '@/api/nginxEskiSunucuApi';
 
 /** Onay metni: 'SIL' ya da Türkçe Q klavyede Caps Lock ile çıkan 'SİL' (sunucu ikisini de kabul eder). */
@@ -31,7 +31,9 @@ const onayGecerli = (m: string): boolean => ['SIL', 'SİL'].includes(m.trim());
 /** Gizlenen sunucu varsa kısa not; yoksa hiçbir şey. */
 export function EskiSunucuNotu({ kaynaklar }: { kaynaklar: readonly EskiKaynak[] }) {
   const e = useEskiGizli(kaynaklar);
-  if (!kaynaklar.length || !e || !e.sayi) return null;
+  if (!kaynaklar.length || !e || !e.sayi) {
+    return null;
+  }
   const liste =
     e.hostlar.slice(0, 30).join(', ') +
     (e.hostlar.length > 30 ? ` (+${e.hostlar.length - 30})` : '');
@@ -42,7 +44,7 @@ export function EskiSunucuNotu({ kaynaklar }: { kaynaklar: readonly EskiKaynak[]
       style={{
         borderColor: 'var(--border-subtle)',
         background: 'var(--bg-elevated)',
-        color: 'var(--text-muted)',
+        color: 'var(--text-muted)'
       }}
       title={liste}
     >
@@ -62,7 +64,7 @@ const tabloAdi = (t: string) => t.replace(/^dbo\./, '');
 function KaynakDokumu({ a }: { a: EskiAday }) {
   const satirlar = [
     ...Object.entries(a.portal || {}).map(([t, n]) => ({ kaynak: 'Portal DB', t, n })),
-    ...Object.entries(a.tbmwans || {}).map(([t, n]) => ({ kaynak: 'TBMWANS', t, n })),
+    ...Object.entries(a.tbmwans || {}).map(([t, n]) => ({ kaynak: 'TBMWANS', t, n }))
   ].filter((x) => x.n > 0);
   return (
     <div className="text-[11px] space-y-0.5" style={{ color: 'var(--text-secondary)' }}>
@@ -106,7 +108,7 @@ export function EskiSunucuTemizligi() {
       } else {
         setVeri(null);
         setHata(
-          r.message || (r as unknown as { error?: string }).error || 'Aday listesi alınamadı.',
+          r.message || (r as unknown as { error?: string }).error || 'Aday listesi alınamadı.'
         );
       }
     } catch (e) {
@@ -120,7 +122,7 @@ export function EskiSunucuTemizligi() {
   const maksSatir = veri?.sinirlar?.maksSatir ?? 20000;
   const seciliAdaylar = useMemo(
     () => (veri?.adaylar || []).filter((a) => secili.has(a.host)),
-    [veri, secili],
+    [veri, secili]
   );
   const seciliSatir = seciliAdaylar.reduce((t, a) => t + a.toplamSatir, 0);
   const seciliDosya = seciliAdaylar.reduce((t, a) => t + a.dosyalar.length, 0);
@@ -128,8 +130,11 @@ export function EskiSunucuTemizligi() {
   const degistir = (h: string) =>
     setSecili((s) => {
       const n = new Set(s);
-      if (n.has(h)) n.delete(h);
-      else if (n.size < maksHost) n.add(h);
+      if (n.has(h)) {
+        n.delete(h);
+      } else if (n.size < maksHost) {
+        n.add(h);
+      }
       return n;
     });
   const hepsi = () =>
@@ -145,12 +150,14 @@ export function EskiSunucuTemizligi() {
           : {
               ...r,
               message:
-                r.message || (r as unknown as { error?: string }).error || 'Temizlik yapılamadı.',
-            },
+                r.message || (r as unknown as { error?: string }).error || 'Temizlik yapılamadı.'
+            }
       );
       setOnayAcik(false);
       setOnayMetni('');
-      if (r.ok) setSecili(new Set());
+      if (r.ok) {
+        setSecili(new Set());
+      }
       await yukle();
     } catch (e) {
       setSonuc({ ok: false, message: e instanceof Error ? e.message : String(e) });
@@ -182,7 +189,7 @@ export function EskiSunucuTemizligi() {
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             <ArrowPathIcon className={`w-3.5 h-3.5 ${yukleniyor ? 'animate-spin' : ''}`} />{' '}
@@ -199,7 +206,7 @@ export function EskiSunucuTemizligi() {
             style={{
               borderColor: 'var(--status-danger)',
               background: 'var(--bg-surface)',
-              color: 'var(--status-danger-text, var(--status-danger))',
+              color: 'var(--status-danger-text, var(--status-danger))'
             }}
           >
             Seçilileri sil ({secili.size})
@@ -223,7 +230,7 @@ export function EskiSunucuTemizligi() {
           style={{
             borderColor:
               sonuc.ok && !sonuc.kalanVar ? 'var(--status-success)' : 'var(--status-warning)',
-            background: 'var(--bg-elevated)',
+            background: 'var(--bg-elevated)'
           }}
         >
           {sonuc.ok ? (
@@ -348,7 +355,9 @@ export function EskiSunucuTemizligi() {
       <Modal
         open={onayAcik}
         onClose={() => {
-          if (!siliniyor) setOnayAcik(false);
+          if (!siliniyor) {
+            setOnayAcik(false);
+          }
         }}
         title="Eski sunucu verisini sil"
         size="lg"
@@ -394,7 +403,7 @@ export function EskiSunucuTemizligi() {
           </div>
           <label className="block text-xs">
             Onaylamak için <b className="font-mono">SIL</b> yazın (büyük harfle;{' '}
-            <span className="font-mono">SİL</span> de kabul edilir):
+            <span className="font-mono">SİL</span> <span>de kabul edilir):</span>
             <input
               data-testid="nc-eski-onay-metni"
               value={onayMetni}
@@ -403,7 +412,7 @@ export function EskiSunucuTemizligi() {
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
               autoComplete="off"
             />

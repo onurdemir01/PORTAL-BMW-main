@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import NginxTanimOkuma from '@/components/self_service/NginxTanimOkuma';
 import type { NginxTanimlar } from '@/api/selfServiceApi';
+import { esnek } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
 const mockOku = vi.hoisted(() => vi.fn());
 vi.mock('@/api/selfServiceApi', () => ({ selfServiceApi: { nginxTanimlari: mockOku } }));
@@ -36,16 +37,16 @@ const VAR: NginxTanimlar = {
           namespace: 'ob-prod',
           tahmin: false,
           hedef: null,
-          sunucular: [{ host: 'ORNGXP44', filo: 'yeni' }],
+          sunucular: [{ host: 'ORNGXP44', filo: 'yeni' }]
         },
         {
           application: 'ob-app-v1',
           namespace: null,
           tahmin: true,
           hedef: 'https://ob-app-v1-ob-prod.apps.fw',
-          sunucular: [{ host: 'ORRVPP01', filo: 'eski' }],
-        },
-      ],
+          sunucular: [{ host: 'ORRVPP01', filo: 'eski' }]
+        }
+      ]
     },
     {
       location: '/sigorta/',
@@ -56,11 +57,11 @@ const VAR: NginxTanimlar = {
           namespace: 'sigorta-prod',
           tahmin: false,
           hedef: null,
-          sunucular: [{ host: 'ORNGXP45', filo: 'yeni' }],
-        },
-      ],
-    },
-  ],
+          sunucular: [{ host: 'ORNGXP45', filo: 'yeni' }]
+        }
+      ]
+    }
+  ]
 };
 
 describe('Nginx tanım okuma (read)', () => {
@@ -80,10 +81,10 @@ describe('Nginx tanım okuma (read)', () => {
       env: 'prod',
       service: 'webforms',
       namespace: 'ob-prod',
-      application: undefined,
+      application: undefined
     });
     expect(screen.getByText(/Read için iş başlatılmaz/).textContent).toMatch(
-      /son tarama 2026-10-19; bugün yapılan değişiklik yarınki taramada görünür/,
+      /son tarama 2026-10-19; bugün yapılan değişiklik yarınki taramada görünür/
     );
     const ob = screen.getByText('/ob/').closest('tr') as HTMLElement;
     expect(within(ob).getByText('sunucular arasında farklı')).toBeTruthy();
@@ -92,17 +93,17 @@ describe('Nginx tanım okuma (read)', () => {
     const eski = screen.getByText(/ORRVPP01/);
     expect(eski.textContent).toMatch(/eski filo/);
     expect(screen.getByText('(tahmin: proxy hedefinden)').getAttribute('title')).toBe(
-      'proxy hedefi: https://ob-app-v1-ob-prod.apps.fw',
+      'proxy hedefi: https://ob-app-v1-ob-prod.apps.fw'
     );
     expect(screen.getByText(/location’da sunucular arasında farklı uygulama var/)).toBeTruthy();
     // arama: Türkçe büyük I → ı tuzağı
     fireEvent.change(screen.getByLabelText('Location, uygulama ya da namespace ara'), {
-      target: { value: 'SIGORTA-APP' },
+      target: { value: 'SIGORTA-APP' }
     });
     expect(screen.queryByText('/ob/')).toBeNull();
     expect(screen.getByText('/sigorta/')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Location, uygulama ya da namespace ara'), {
-      target: { value: 'yok-boyle' },
+      target: { value: 'yok-boyle' }
     });
     expect(screen.getByText('Aramaya uyan location yok.')).toBeTruthy();
   });
@@ -114,13 +115,13 @@ describe('Nginx tanım okuma (read)', () => {
       sebep: 'Tanım taraması okunamadı: zaman aşımı',
       env: 'TEST',
       service: 'GLOMO',
-      satirlar: [],
+      satirlar: []
     });
     const { unmount } = render(<NginxTanimOkuma env="test" service="glomo" />);
     expect(
       await screen.findByText(
-        /Tanım taraması okunamadı: zaman aşımı Bu “tanım yok” demek değildir\./,
-      ),
+        /Tanım taraması okunamadı: zaman aşımı Bu “tanım yok” demek değildir\./
+      )
     ).toBeTruthy();
     unmount();
     mockOku.mockResolvedValue({
@@ -129,7 +130,7 @@ describe('Nginx tanım okuma (read)', () => {
       env: 'TEST',
       service: 'GLOMO',
       taramaTarihi: '2026-10-19',
-      satirlar: [],
+      satirlar: []
     });
     const u2 = render(<NginxTanimOkuma env="test" service="glomo" />);
     expect(await screen.findByText(/Son taramada bu ortam \/ servis için tanım yok/)).toBeTruthy();
@@ -146,12 +147,12 @@ describe('Nginx tanım okuma (read)', () => {
       env: 'PROD',
       service: 'GLOMO',
       glomoProd: true,
-      eskiFiloGizli: 7,
+      eskiFiloGizli: 7
     });
     render(<NginxTanimOkuma env="prod" service="glomo" />);
     expect(await screen.findByText(/GLOMO production: yalnız/)).toBeTruthy();
     expect(screen.getByText(/GLOMO production: yalnız/).textContent).toMatch(
-      /eski filoya hiçbir işte gidilmez \(7 eski filo satırı listelenmedi\)/,
+      /eski filoya hiçbir işte gidilmez \(7 eski filo satırı listelenmedi\)/
     );
   });
 
@@ -159,17 +160,19 @@ describe('Nginx tanım okuma (read)', () => {
     const sp = fs.readFileSync(path.resolve(__dirname, '..', '..', 'SelfServicePage.tsx'), 'utf8');
     expect(sp).toMatch(/setYerelOkuma\(r\.yerelOkuma \|\| null\);/);
     expect(sp).toMatch(
-      /const yerelOkumaAktif =\s*!!yerelOkuma && alanDegeri\(yerelOkuma\.eylemAlanlari\)\.toLowerCase\(\) === yerelOkuma\.deger;/,
+      /const yerelOkumaAktif =\s*!!yerelOkuma && alanDegeri\(yerelOkuma\.eylemAlanlari\)\.toLowerCase\(\) === yerelOkuma\.deger;/
     );
     expect(sp).toMatch(
-      /async function launch\(ocoAction\?: 'schedule' \| 'later'\) \{\s*if \(yerelOkumaAktif\) return;/,
+      esnek(
+        /async function launch\(ocoAction\?: 'schedule' \| 'later'\) \{\s*if \(yerelOkumaAktif\) return;/
+      )
     );
     expect(sp).toMatch(/\{!jobId && !pendingTicket && !ocoState && !yerelOkumaAktif && \(/);
     expect(sp).toMatch(/env=\{alanDegeri\(\['env', 'ortam'\]\)\}/);
     expect(sp).toMatch(/service=\{alanDegeri\(\['service', 'servis'\]\)\}/);
     expect(sp).toMatch(/\{yerelOkumaAktif && !resultView && \(\s*<NginxTanimOkuma/);
     expect(sp).toMatch(
-      /if \(adlar\.includes\(k\.toLowerCase\(\)\)\) return String\(v \?\? ''\)\.trim\(\);/,
+      esnek(/if \(adlar\.includes\(k\.toLowerCase\(\)\)\) return String\(v \?\? ''\)\.trim\(\);/)
     );
   });
 });

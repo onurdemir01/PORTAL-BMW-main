@@ -73,7 +73,9 @@ function zamanlayici() {
       const b = Date.now();
       const bitti = (sonuc, basarili) => {
         a.ms = Date.now() - b;
-        if (!basarili) a.hata = true;
+        if (!basarili) {
+          a.hata = true;
+        }
         if (basarili && typeof ek === 'function') {
           try {
             Object.assign(a, ek(sonuc) || {});
@@ -90,12 +92,12 @@ function zamanlayici() {
         (e) => {
           bitti(null, false);
           throw e;
-        },
+        }
       );
     },
     ozet() {
       return { toplamMs: Date.now() - t0, adimlar: adimlar.map((a) => ({ ...a })) };
-    },
+    }
   };
 }
 /** zamanlayici verilmediyse olcmeyen esdegeri (eski cagiranlar: jvm-karsilastir, ocp canli). */
@@ -140,25 +142,29 @@ async function ara(q) {
   const [jb, wa, oc] = await Promise.all([
     guvenli(
       `SELECT TOP 400 app, UPPER(host) AS host FROM dbo.${t.jboss} WHERE app ${HARF_DUYARSIZ} LIKE '%' + @q + '%'`,
-      p,
+      p
     ),
     guvenli(
       `SELECT TOP 100 app, COUNT(DISTINCT host) AS n FROM dbo.${t.was}
         WHERE app ${HARF_DUYARSIZ} LIKE '%' + @q + '%' AND app <> 'NOAPP' GROUP BY app`,
-      p,
+      p
     ),
     guvenli(
       `SELECT TOP 100 application AS app, COUNT(DISTINCT namespace) AS ns, COUNT(DISTINCT cluster) AS cl
          FROM dbo.Openshift_Inventory WHERE application ${HARF_DUYARSIZ} LIKE '%' + @q + '%' GROUP BY application`,
-      p,
-    ),
+      p
+    )
   ]);
   const jbGrup = new Map();
   for (const r of jb.rows) {
     const base = parseAppName(r.app).base;
-    if (!base) continue;
+    if (!base) {
+      continue;
+    }
     const k = U(base);
-    if (!jbGrup.has(k)) jbGrup.set(k, { ad: base, hostlar: new Set(), varyant: new Set() });
+    if (!jbGrup.has(k)) {
+      jbGrup.set(k, { ad: base, hostlar: new Set(), varyant: new Set() });
+    }
     const g = jbGrup.get(k);
     g.hostlar.add(r.host);
     g.varyant.add(r.app);
@@ -166,8 +172,12 @@ async function ara(q) {
   const skor = (ad) => {
     const a = L(ad);
     const b = L(q);
-    if (a === b) return 0;
-    if (a.startsWith(b)) return 1;
+    if (a === b) {
+      return 0;
+    }
+    if (a.startsWith(b)) {
+      return 1;
+    }
     return 2;
   };
   const sirala = (x) =>
@@ -178,22 +188,28 @@ async function ara(q) {
         ad: g.ad,
         tip: 'jboss',
         ozet: `${g.hostlar.size} sunucu`,
-        varyantlar: [...g.varyant].sort(varsayilanSira),
-      })),
+        varyantlar: [...g.varyant].sort(varsayilanSira)
+      }))
     ),
     ...sirala(wa.rows.map((r) => ({ ad: String(r.app), tip: 'was', ozet: `${r.n} sunucu` }))),
     ...sirala(
       oc.rows.map((r) => ({
         ad: String(r.app),
         tip: 'ocp',
-        ozet: `${r.ns} namespace · ${r.cl} cluster`,
-      })),
-    ),
+        ozet: `${r.ns} namespace · ${r.cl} cluster`
+      }))
+    )
   ].sort((a, b) => skor(a.ad) - skor(b.ad));
   const okunamayan = [];
-  if (jb.hata) okunamayan.push({ tip: 'jboss', hata: jb.hata });
-  if (wa.hata) okunamayan.push({ tip: 'was', hata: wa.hata });
-  if (oc.hata) okunamayan.push({ tip: 'ocp', hata: oc.hata });
+  if (jb.hata) {
+    okunamayan.push({ tip: 'jboss', hata: jb.hata });
+  }
+  if (wa.hata) {
+    okunamayan.push({ tip: 'was', hata: wa.hata });
+  }
+  if (oc.hata) {
+    okunamayan.push({ tip: 'ocp', hata: oc.hata });
+  }
   return { sonuclar, okunamayan, kesildi: jb.rows.length >= 400 };
 }
 
@@ -202,12 +218,14 @@ async function ara(q) {
 async function kapasiteOku(hostlar) {
   const liste = [...new Set((hostlar || []).map(U).filter(Boolean))].slice(0, HOST_TAVAN);
   const out = new Map();
-  if (!liste.length) return { harita: out, hata: null };
+  if (!liste.length) {
+    return { harita: out, hata: null };
+  }
   const { sql } = mssql();
   const params = liste.map((h, i) => ({ name: `h${i}`, type: sql.NVarChar(128), value: h }));
   const r = await guvenli(
     `SELECT * FROM dbo.Inventory WHERE UPPER(host) IN (${liste.map((_, i) => '@h' + i).join(', ')})`,
-    params,
+    params
   );
   for (const row of r.rows) {
     const mb = sayi(row.memory);
@@ -223,7 +241,7 @@ async function kapasiteOku(hostlar) {
       ihsSurum: nz(row.ihs_version),
       rhaSurum: nz(row.rha_version),
       nginxSurum: nz(row.nginx_version),
-      jvmSayisi: sayi(row.jvm_count),
+      jvmSayisi: sayi(row.jvm_count)
     });
   }
   return { harita: out, hata: r.hata };
@@ -233,7 +251,9 @@ async function kapasiteOku(hostlar) {
 
 const heap = (v) => {
   const s = nz(v);
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   return /^\d+$/.test(s) ? `${s} MB` : s;
 };
 
@@ -270,17 +290,21 @@ async function retirementOku() {
  * bagliOkunamadi: JVM <-> hedef eslesmesi hic yok (her JVM'de retirement null, "bilinmiyor").
  */
 function retirementKaynagi(capRet, taze) {
-  if (!capRet)
+  if (!capRet) {
     return {
       bagliOkunamadi: true,
-      hata: 'Server Hub değerlendirmesi retirement durumunu taşımıyor',
+      hata: 'Server Hub değerlendirmesi retirement durumunu taşımıyor'
     };
-  if (capRet.okunamadi) return { bagliOkunamadi: true, hata: String(capRet.hata || 'okunamadı') };
-  if (!taze || taze.okunamadi)
+  }
+  if (capRet.okunamadi) {
+    return { bagliOkunamadi: true, hata: String(capRet.hata || 'okunamadı') };
+  }
+  if (!taze || taze.okunamadi) {
     return {
       bagliOkunamadi: false,
-      hata: `güncel durum ve STOP tarihi okunamadı (${String(taze?.hata || 'okunamadı')}); Server Hub değerlendirmesindeki durum gösteriliyor`,
+      hata: `güncel durum ve STOP tarihi okunamadı (${String(taze?.hata || 'okunamadı')}); Server Hub değerlendirmesindeki durum gösteriliyor`
     };
+  }
   return { bagliOkunamadi: false, hata: null };
 }
 
@@ -298,12 +322,16 @@ const anISO = (ms) =>
  *   durduruldu: string|null, celiski: string[] }|null}
  */
 function retirementSec(bagli, tazeIx, celiskiler) {
-  if (!Array.isArray(bagli) || !bagli.length) return null;
+  if (!Array.isArray(bagli) || !bagli.length) {
+    return null;
+  }
   const adaylar = [];
   for (const r of bagli) {
     const hedef = Number(r.hedef);
     const t = tazeIx ? tazeIx.get(hedef) : null;
-    if (tazeIx && !t) continue;
+    if (tazeIx && !t) {
+      continue;
+    }
     const durum = L(t ? t.durum : r.durum);
     adaylar.push({
       kayit: Number(r.kayit),
@@ -311,19 +339,25 @@ function retirementSec(bagli, tazeIx, celiskiler) {
       durum,
       kapatildi: RETIRE_KAPATILMIS.has(durum),
       durduruldu: t ? anISO(t.durdurulduMs) : null,
-      celiski: [],
+      celiski: []
     });
   }
-  if (!adaylar.length) return null;
+  if (!adaylar.length) {
+    return null;
+  }
   adaylar.sort(
-    (a, b) => Number(b.kapatildi) - Number(a.kapatildi) || b.kayit - a.kayit || b.hedef - a.hedef,
+    (a, b) => Number(b.kapatildi) - Number(a.kapatildi) || b.kayit - a.kayit || b.hedef - a.hedef
   );
   const sec = adaylar[0];
   const kapali = new Set(adaylar.filter((x) => x.kapatildi).map((x) => x.hedef));
   const nedenler = new Set();
-  for (const c of Array.isArray(celiskiler) ? celiskiler : [])
-    if (c && kapali.has(Number(c.hedef)))
-      for (const n of Array.isArray(c.nedenler) ? c.nedenler : []) nedenler.add(n);
+  for (const c of Array.isArray(celiskiler) ? celiskiler : []) {
+    if (c && kapali.has(Number(c.hedef))) {
+      for (const n of Array.isArray(c.nedenler) ? c.nedenler : []) {
+        nedenler.add(n);
+      }
+    }
+  }
   sec.celiski = CELISKI_NEDENLERI.filter((n) => nedenler.has(n));
   return sec;
 }
@@ -350,7 +384,7 @@ function agirOku(sh, hedefHostlar) {
   return sinirliParalel(hedefHostlar, JVM_AGIR_ESZAMAN, (h) =>
     Promise.resolve()
       .then(() => (kolP !== null ? sh.loadJvmAgir(h.host, { kol: kolP }) : sh.loadJvmAgir(h.host)))
-      .catch(() => new Map()),
+      .catch(() => new Map())
   );
 }
 
@@ -376,18 +410,18 @@ async function jbossDetay(adHam, zaman) {
 
   const mwP = z.olc(
     'mw',
-    guvenli(`SELECT * FROM dbo.${t.jboss} WHERE app = @b OR app LIKE @b + '-_'`, p),
+    guvenli(`SELECT * FROM dbo.${t.jboss} WHERE app = @b OR app LIKE @b + '-_'`, p)
   );
   const discP = z.olc(
     'discover',
     discover(base, undefined, { filoOnbellek: true }).then(
       (d) => ({ d, hata: null }),
-      (e) => ({ d: null, hata: hataMetni(e) }),
+      (e) => ({ d: null, hata: hataMetni(e) })
     ),
     (r) => ({
       ...(r.d?.summary?.filoOkuma ? { filo: r.d.summary.filoOkuma } : {}),
-      ...(r.d?.summary?.sureler ? { ic: r.d.summary.sureler } : {}),
-    }),
+      ...(r.d?.summary?.sureler ? { ic: r.d.summary.sureler } : {})
+    })
   );
   const retP = z.olc('retirement', retirementOku());
   // Server Hub: degerlendirme onbellekten; agir JVM kolonlari yalniz bu uygulamanin sunuculari
@@ -399,7 +433,7 @@ async function jbossDetay(adHam, zaman) {
       .then(() => {
         const sh = require('../server-hub/index.cjs');
         return Promise.resolve(sh.getAssessment(false, shOlcum, { bayatSinirsiz: true })).then(
-          (a) => ({ sh, a, hata: null }),
+          (a) => ({ sh, a, hata: null })
         );
       })
       .catch((e) => ({ sh: null, a: null, hata: hataMetni(e) })),
@@ -409,16 +443,20 @@ async function jbossDetay(adHam, zaman) {
       // Taze okumada Server Hub'in kendi alt sureleri (DB okumasi / degerlendirme CPU'su).
       ...(shOlcum.kaynak === 'taze'
         ? { ic: { dbMs: Number(shOlcum.db) || 0, assessMs: Number(shOlcum.assess) || 0 } }
-        : {}),
-    }),
+        : {})
+    })
   );
   const hostlarP = mwP.then((mw) => [...new Set(mw.rows.map((r) => U(r.host)).filter(Boolean))]);
   const kapP = hostlarP.then((hostlar) => z.olc('kapasite', kapasiteOku(hostlar)));
   const agirP = Promise.all([hostlarP, shP]).then(([hostlar, s]) => {
-    if (!s.a || !hostlar.length) return { hedefHostlar: [], agirlar: [], hata: null };
+    if (!s.a || !hostlar.length) {
+      return { hedefHostlar: [], agirlar: [], hata: null };
+    }
     try {
       const hedefHostlar = hubHedefHostlari(s.a, hostlar);
-      if (!hedefHostlar.length) return { hedefHostlar, agirlar: [], hata: null };
+      if (!hedefHostlar.length) {
+        return { hedefHostlar, agirlar: [], hata: null };
+      }
       return z
         .olc('jvmAgir', agirOku(s.sh, hedefHostlar))
         .then((agirlar) => ({ hedefHostlar, agirlar, hata: null }));
@@ -430,7 +468,9 @@ async function jbossDetay(adHam, zaman) {
   // ENVANTERDE YOK (404): diger adimlar beklenmeden doner (eskiden assessment'tan ONCE donuyordu;
   // soguk Server Hub onbelleginde 404 tam degerlendirmeyi beklemesin). Baslamis sozler reddetmez.
   const mw = await mwP;
-  if (!mw.hata && !mw.rows.length) return null;
+  if (!mw.hata && !mw.rows.length) {
+    return null;
+  }
   const [disc, retTaze, shR, kap, agirR] = await Promise.all([discP, retP, shP, kapP, agirP]);
 
   const hostlar = [...new Set(mw.rows.map((r) => U(r.host)).filter(Boolean))];
@@ -438,8 +478,12 @@ async function jbossDetay(adHam, zaman) {
   let hub = { hata: null, jvmler: [], sonTarama: null, retirement: null, degerlendirme: null };
   const retBagli = new Map();
   try {
-    if (shR.hata) throw new Error(shR.hata);
-    if (agirR.hata) throw new Error(agirR.hata);
+    if (shR.hata) {
+      throw new Error(shR.hata);
+    }
+    if (agirR.hata) {
+      throw new Error(agirR.hata);
+    }
     const sh = shR.sh;
     const a = shR.a;
     hub.sonTarama = a.latestScan || null;
@@ -449,9 +493,11 @@ async function jbossDetay(adHam, zaman) {
       yasMs: typeof shOlcum.yasMs === 'number' ? shOlcum.yasMs : null,
       yasDk: dkMetni(shOlcum.yasMs),
       hesaplandi: shOlcum.hesaplandi || null,
-      tazelemeHatasi: shOlcum.tazelemeHatasi || null,
+      tazelemeHatasi: shOlcum.tazelemeHatasi || null
     };
-    if (a.tableMissing) hub.hata = 'Server Hub tablolari bulunamadi.';
+    if (a.tableMissing) {
+      hub.hata = 'Server Hub tablolari bulunamadi.';
+    }
     const { hedefHostlar, agirlar } = agirR;
     for (const [i, h] of hedefHostlar.entries()) {
       const agir = agirlar[i];
@@ -459,8 +505,9 @@ async function jbossDetay(adHam, zaman) {
       for (const j of d.jvms || []) {
         // Numarali / grup eslesmesi (2026-11-14, assess envanterEslestir): ORFACELIFTSUBE-T1 JVM'i
         // envanter uygulamasi ORFACELIFTSUBE-T'ye eslendiyse invApp tasir; uygulama ona gore secilir.
-        if (U(tabanAd(j.name)) !== U(base) && !(j.invApp && U(tabanAd(j.invApp)) === U(base)))
+        if (U(tabanAd(j.name)) !== U(base) && !(j.invApp && U(tabanAd(j.invApp)) === U(base))) {
           continue;
+        }
         const jvmSatiri = {
           host: U(String(h.host).split('.')[0]),
           ad: j.name,
@@ -492,11 +539,11 @@ async function jbossDetay(adHam, zaman) {
           envanterDurumu: j.invStatus || null,
           uyumsuzluk: Array.isArray(j.mismatch) ? j.mismatch : [],
           domain: j.domain || null,
-          retirement: null,
+          retirement: null
         };
         retBagli.set(jvmSatiri, {
           bagli: Array.isArray(j.retirement) ? j.retirement : [],
-          celiski: j.capraz?.celiski || [],
+          celiski: j.capraz?.celiski || []
         });
         hub.jvmler.push(jvmSatiri);
       }
@@ -509,20 +556,25 @@ async function jbossDetay(adHam, zaman) {
     ? { bagliOkunamadi: true, hata: null }
     : retirementKaynagi(hub.retirement, retTaze);
   const tazeIx = retTaze.okunamadi ? null : new Map(retTaze.hedefler.map((x) => [x.hedef, x]));
-  if (!retKaynak.bagliOkunamadi)
+  if (!retKaynak.bagliOkunamadi) {
     for (const j of hub.jvmler) {
       const b = retBagli.get(j);
       j.retirement = retirementSec(b.bagli, tazeIx, b.celiski);
     }
+  }
 
   const hubIx = new Map();
   for (const j of hub.jvmler) {
     const k = `${j.host}|${L(j.envanterUygulamasi || j.ad)}`;
-    if (!hubIx.has(k)) hubIx.set(k, []);
+    if (!hubIx.has(k)) {
+      hubIx.set(k, []);
+    }
     hubIx.get(k).push(j);
   }
   const hedefIx = new Map();
-  for (const tg of disc.d?.targets || []) hedefIx.set(`${U(tg.host)}|${L(tg.appName)}`, tg);
+  for (const tg of disc.d?.targets || []) {
+    hedefIx.set(`${U(tg.host)}|${L(tg.appName)}`, tg);
+  }
 
   // TEKILLESTIRME (kullanici, 2026-11-12: "sunucu sekmeleri ya acilmiyor ya kapanmiyor"):
   // MWAppsInventory ayni host + uygulama icin domain basina ayri satir tasiyabiliyor; her satir
@@ -531,8 +583,12 @@ async function jbossDetay(adHam, zaman) {
   const tekil = new Map();
   for (const r of mw.rows) {
     const k = `${U(r.host)}|${L(r.app)}`;
-    if (!tekil.has(k)) tekil.set(k, { r, domainler: new Set() });
-    if (nz(r.domain)) tekil.get(k).domainler.add(String(r.domain));
+    if (!tekil.has(k)) {
+      tekil.set(k, { r, domainler: new Set() });
+    }
+    if (nz(r.domain)) {
+      tekil.get(k).domainler.add(String(r.domain));
+    }
   }
   const sunucular = [...tekil.values()]
     .map(({ r, domainler }) => {
@@ -560,7 +616,7 @@ async function jbossDetay(adHam, zaman) {
         domainler: [...domainler].sort(varsayilanSira),
         web: tg?.web || [],
         webUyari: tg?.webUyari || null,
-        kapasite: kap.harita.get(host) || null,
+        kapasite: kap.harita.get(host) || null
       };
     })
     .sort((a, b) => String(a.ortam).localeCompare(String(b.ortam)) || a.host.localeCompare(b.host));
@@ -569,22 +625,27 @@ async function jbossDetay(adHam, zaman) {
   for (const s of sunucular) {
     for (const w of s.web) {
       const k = U(w.host);
-      if (!webIx.has(k))
+      if (!webIx.has(k)) {
         webIx.set(k, {
           host: k,
           urun: w.product || null,
           vhostlar: new Set(),
           istek7g: 0,
           olculdu: false,
-          uygulamaSunuculari: new Set(),
+          uygulamaSunuculari: new Set()
         });
+      }
       const g = webIx.get(k);
-      if (w.serverName) g.vhostlar.add(w.serverName);
+      if (w.serverName) {
+        g.vhostlar.add(w.serverName);
+      }
       g.uygulamaSunuculari.add(s.host);
       if (w.trafik?.durum === 'var') {
         g.istek7g += Number(w.trafik.req7) || 0;
         g.olculdu = true;
-      } else if (w.trafik?.durum === 'yok') g.olculdu = true;
+      } else if (w.trafik?.durum === 'yok') {
+        g.olculdu = true;
+      }
     }
   }
   const webSunuculari = [...webIx.values()]
@@ -592,12 +653,12 @@ async function jbossDetay(adHam, zaman) {
       ...g,
       vhostlar: [...g.vhostlar].sort(varsayilanSira),
       uygulamaSunuculari: [...g.uygulamaSunuculari].sort(varsayilanSira),
-      istek7g: g.olculdu ? g.istek7g : null,
+      istek7g: g.olculdu ? g.istek7g : null
     }))
     .sort((a, b) => a.host.localeCompare(b.host));
 
   const surumler = [...new Set(sunucular.map((s) => s.jbossSurum).filter(Boolean))].sort(
-    varsayilanSira,
+    varsayilanSira
   );
   const ortamlar = [...new Set(sunucular.map((s) => s.ortam).filter(Boolean))];
   return {
@@ -615,7 +676,7 @@ async function jbossDetay(adHam, zaman) {
       toplamBellekGb:
         Math.round(sunucular.reduce((a, s) => a + (s.kapasite?.bellekGb || 0), 0) * 10) / 10 ||
         null,
-      yuk: disc.d?.summary ? disc.d.summary.trafik || null : null,
+      yuk: disc.d?.summary ? disc.d.summary.trafik || null : null
     },
     sunucular,
     webSunuculari,
@@ -625,13 +686,13 @@ async function jbossDetay(adHam, zaman) {
         hata: disc.hata,
         serverHubOkunamadi: !!disc.d?.summary?.hubUnavailable,
         // Filo web okumasi (sertifika / vhost / IP) en cok 60 sn paylasilir; yasi burada.
-        filoOkuma: disc.d?.summary?.filoOkuma || null,
+        filoOkuma: disc.d?.summary?.filoOkuma || null
       },
       // degerlendirme: { kaynak: onbellek | bayat | taze, yasMs, yasDk, hesaplandi } - bayatsa ekran soyler.
       serverHub: { hata: hub.hata, sonTarama: hub.sonTarama, degerlendirme: hub.degerlendirme },
       retirement: { hata: retKaynak.hata, okunamadi: !!retKaynak.bagliOkunamadi && !hub.hata },
-      kapasite: { hata: kap.hata },
-    },
+      kapasite: { hata: kap.hata }
+    }
   };
 }
 
@@ -640,7 +701,9 @@ async function jbossDetay(adHam, zaman) {
 async function wasOzetleri(hostlar) {
   // Uygulama Envanteri (Portal DB): host basina en yeni veri_var=1 kosunun was_ozeti JSON'u.
   const out = new Map();
-  if (!hostlar.length) return { harita: out, hata: null };
+  if (!hostlar.length) {
+    return { harita: out, hata: null };
+  }
   try {
     const db = require('../db/index.cjs');
     const liste = hostlar.slice(0, HOST_TAVAN);
@@ -649,7 +712,7 @@ async function wasOzetleri(hostlar) {
          JOIN (SELECT host, MAX(kosu_id) AS k FROM ear_envanter_hostlari WHERE veri_var = 1 GROUP BY host) m
            ON m.host = h.host AND m.k = h.kosu_id
         WHERE UPPER(h.host) IN (${liste.map((_, i) => '$' + (i + 1)).join(', ')})`,
-      liste,
+      liste
     );
     for (const r of rows) {
       let oz = null;
@@ -660,7 +723,7 @@ async function wasOzetleri(hostlar) {
       }
       out.set(U(r.host), {
         ozet: oz,
-        taranma: r.taranma_utc ? new Date(r.taranma_utc).toISOString() : null,
+        taranma: r.taranma_utc ? new Date(r.taranma_utc).toISOString() : null
       });
     }
     return { harita: out, hata: null };
@@ -675,10 +738,14 @@ async function wasOzetleri(hostlar) {
  * jvm.durum OKUNDU degilse yalniz durum doner (server.xml okunamadi; "parametre yok" DEGIL).
  */
 function wasSunucuBilgisi(oz, ad) {
-  if (!oz || typeof oz !== 'object') return null;
+  if (!oz || typeof oz !== 'object') {
+    return null;
+  }
   const sunucular = Array.isArray(oz.sunucular) ? oz.sunucular : [];
   const s = sunucular.find((x) => L(x?.ad) === L(ad));
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   const j = s.jvm && typeof s.jvm === 'object' ? s.jvm : null;
   const okundu = !!j && j.durum === 'OKUNDU';
   return {
@@ -691,7 +758,7 @@ function wasSunucuBilgisi(oz, ad) {
     maxHeap: okundu && j.en_cok_heap_mb != null ? String(j.en_cok_heap_mb) : null,
     jvmArgs: okundu ? nz(j.jvm_argumanlari) : null,
     sistemOzellikleri: okundu && Array.isArray(j.sistem_ozellikleri) ? j.sistem_ozellikleri : [],
-    ozellikKesildi: okundu && j.ozellik_kesildi === true,
+    ozellikKesildi: okundu && j.ozellik_kesildi === true
   };
 }
 
@@ -707,33 +774,41 @@ let _sertifika = null; // { at, ucus, ix }
 function sertifikaIndeksi() {
   const f = _sertifika;
   if (f) {
-    if (f.ucus) return f.ucus.then((r) => (r.hata ? r : { ...r, kaynak: 'ortak' }));
-    if (Date.now() - f.at < SERTIFIKA_MS)
+    if (f.ucus) {
+      return f.ucus.then((r) => (r.hata ? r : { ...r, kaynak: 'ortak' }));
+    }
+    if (Date.now() - f.at < SERTIFIKA_MS) {
       return Promise.resolve({
         ix: f.ix,
         hata: null,
         kaynak: 'onbellek',
-        yasMs: Math.max(0, Date.now() - f.at),
+        yasMs: Math.max(0, Date.now() - f.at)
       });
+    }
   }
   const kayit = { at: Date.now(), ucus: null, ix: null };
   kayit.ucus = guvenli(
-    `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`,
+    `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`
   )
     .then((certs) => {
-      if (certs.hata) return { ix: null, hata: certs.hata, kaynak: 'taze', yasMs: 0 };
+      if (certs.hata) {
+        return { ix: null, hata: certs.hata, kaynak: 'taze', yasMs: 0 };
+      }
       return {
         ix: require('../audit/web-app.cjs').buildCertIndex(certs.rows),
         hata: null,
         kaynak: 'taze',
-        yasMs: 0,
+        yasMs: 0
       };
     })
     .catch((e) => ({ ix: null, hata: hataMetni(e), kaynak: 'taze', yasMs: 0 }))
     .then((r) => {
       if (_sertifika === kayit) {
-        if (r.hata) _sertifika = null;
-        else Object.assign(kayit, { ucus: null, ix: r.ix });
+        if (r.hata) {
+          _sertifika = null;
+        } else {
+          Object.assign(kayit, { ucus: null, ix: r.ix });
+        }
       }
       return r;
     });
@@ -748,7 +823,9 @@ async function wasDetay(ad, zaman) {
   const { maskJvmArgs } = require('../server-hub/mask.cjs');
   const p = [{ name: 'a', type: sql.NVarChar(128), value: ad }];
   const r = await z.olc('was', guvenli(`SELECT * FROM dbo.${t.was} WHERE app = @a`, p));
-  if (!r.hata && !r.rows.length) return null;
+  if (!r.hata && !r.rows.length) {
+    return null;
+  }
   const hostlar = [...new Set(r.rows.map((x) => U(x.host)).filter(Boolean))];
   const [kap, ear, web] = await Promise.all([
     z.olc('kapasite', kapasiteOku(hostlar)),
@@ -757,7 +834,9 @@ async function wasDetay(ad, zaman) {
       'web',
       (async () => {
         const sert = await sertifikaIndeksi();
-        if (sert.hata) return { hata: sert.hata, harita: new Map(), sert };
+        if (sert.hata) {
+          return { hata: sert.hata, harita: new Map(), sert };
+        }
         const wa = require('../audit/web-app.cjs');
         const ix = sert.ix;
         const harita = new Map();
@@ -765,7 +844,7 @@ async function wasDetay(ad, zaman) {
           try {
             const m = wa.matchWebForApp(
               { app: row.app, appHost: row.host, domain: row.domain },
-              ix,
+              ix
             );
             harita.set(U(row.host), m);
           } catch {
@@ -774,8 +853,8 @@ async function wasDetay(ad, zaman) {
         }
         return { hata: null, harita, sert };
       })(),
-      (w) => ({ kaynak: w.sert?.kaynak || null, yasMs: w.sert?.yasMs ?? null }),
-    ),
+      (w) => ({ kaynak: w.sert?.kaynak || null, yasMs: w.sert?.yasMs ?? null })
+    )
   ]);
   const sunucular = r.rows
     .map((row) => {
@@ -794,12 +873,13 @@ async function wasDetay(ad, zaman) {
         alan: nz(row.domain),
         kapasite: kap.harita.get(host) || null,
         jvm: (() => {
-          if (bilgi)
+          if (bilgi) {
             return {
               ...bilgi,
               jvmArgs: bilgi.jvmArgs ? maskJvmArgs(bilgi.jvmArgs) : null,
-              taranma: e.taranma,
+              taranma: e.taranma
             };
+          }
           return null;
         })(),
         jvmToplandi: !!(bilgi?.jvmDurumu === 'OKUNDU'),
@@ -810,32 +890,36 @@ async function wasDetay(ad, zaman) {
                 serverName: w.serverName || null,
                 product: w.product || null,
                 port: w.port || null,
-                kaynak: w.kaynak || null,
+                kaynak: w.kaynak || null
               }))
             : [],
-        tier: m ? m.tier || null : null,
+        tier: m ? m.tier || null : null
       };
     })
     .sort((a, b) => String(a.ortam).localeCompare(String(b.ortam)) || a.host.localeCompare(b.host));
   const webIx = new Map();
-  for (const s of sunucular)
+  for (const s of sunucular) {
     for (const w of s.web) {
-      if (!webIx.has(w.host))
+      if (!webIx.has(w.host)) {
         webIx.set(w.host, {
           host: w.host,
           urun: w.product,
           vhostlar: new Set(),
-          uygulamaSunuculari: new Set(),
+          uygulamaSunuculari: new Set()
         });
+      }
       const g = webIx.get(w.host);
-      if (w.serverName) g.vhostlar.add(w.serverName);
+      if (w.serverName) {
+        g.vhostlar.add(w.serverName);
+      }
       g.uygulamaSunuculari.add(s.host);
     }
+  }
   const webSunuculari = [...webIx.values()].map((g) => ({
     ...g,
     vhostlar: [...g.vhostlar].sort(varsayilanSira),
     uygulamaSunuculari: [...g.uygulamaSunuculari].sort(varsayilanSira),
-    istek7g: null,
+    istek7g: null
   }));
   return {
     tip: 'was',
@@ -847,8 +931,7 @@ async function wasDetay(ad, zaman) {
       webSunucuSayisi: webSunuculari.length,
       toplamCpu: sunucular.reduce((a, s) => a + (s.kapasite?.cpu || 0), 0) || null,
       toplamBellekGb:
-        Math.round(sunucular.reduce((a, s) => a + (s.kapasite?.bellekGb || 0), 0) * 10) / 10 ||
-        null,
+        Math.round(sunucular.reduce((a, s) => a + (s.kapasite?.bellekGb || 0), 0) * 10) / 10 || null
     },
     sunucular,
     webSunuculari,
@@ -856,8 +939,8 @@ async function wasDetay(ad, zaman) {
       envanter: { hata: r.hata },
       kapasite: { hata: kap.hata },
       uygulamaEnvanteri: { hata: ear.hata },
-      web: { hata: web.hata },
-    },
+      web: { hata: web.hata }
+    }
   };
 }
 
@@ -866,18 +949,20 @@ async function wasDetay(ad, zaman) {
 async function clusterIndeksi() {
   const db = require('../db/index.cjs');
   const { rows } = await db.query(
-    `SELECT env, tenant, cluster_name, display, console_url FROM ocp_cluster_index WHERE is_active = 1`,
+    `SELECT env, tenant, cluster_name, display, console_url FROM ocp_cluster_index WHERE is_active = 1`
   );
   const ix = new Map();
   for (const r of rows) {
     const k = L(r.cluster_name);
-    if (!ix.has(k)) ix.set(k, []);
+    if (!ix.has(k)) {
+      ix.set(k, []);
+    }
     ix.get(k).push({
       env: r.env,
       tenant: r.tenant,
       ad: r.cluster_name,
       gorunen: r.display || null,
-      konsol: r.console_url || null,
+      konsol: r.console_url || null
     });
   }
   return ix;
@@ -897,17 +982,19 @@ async function ocpDetay(ad, zaman) {
       .then(clusterIndeksi)
       .then(
         (ix) => ({ ix, hata: null }),
-        (e) => ({ ix: new Map(), hata: hataMetni(e) }),
-      ),
+        (e) => ({ ix: new Map(), hata: hataMetni(e) })
+      )
   );
   const inv = await z.olc(
     'envanter',
     guvenli(
       `SELECT DISTINCT cluster, namespace, application FROM dbo.Openshift_Inventory WHERE application = @a`,
-      p,
-    ),
+      p
+    )
   );
-  if (!inv.hata && !inv.rows.length) return null;
+  if (!inv.hata && !inv.rows.length) {
+    return null;
+  }
   const { ix: cix, hata: cixHata } = await cixP;
   const namespaces = [...new Set(inv.rows.map((r) => String(r.namespace)))];
   const nsParams = namespaces
@@ -920,27 +1007,31 @@ async function ocpDetay(ad, zaman) {
   // girdi sirasinda (sinirliParalel). Satir basina hata yine yalniz o satirin onbellegini null yapar.
   const onbellekOku = (r) => {
     const ct = (cix.get(L(r.cluster)) || [])[0] || null;
-    if (!ct) return Promise.resolve(null);
+    if (!ct) {
+      return Promise.resolve(null);
+    }
     return Promise.resolve()
       .then(() =>
         ocpCache.getApps({
           env: ct.env,
           tenant: ct.tenant,
           clusterName: ct.ad,
-          namespace: r.namespace,
-        }),
+          namespace: r.namespace
+        })
       )
       .then(
         (c) => {
           const it = (c.items || []).filter((x) => L(x.name) === L(ad));
-          if (!it.length) return null;
+          if (!it.length) {
+            return null;
+          }
           return {
             kayitlar: it,
             alinma: c.fetchedAt ? new Date(c.fetchedAt).toISOString() : null,
-            bayat: !!c.stale,
+            bayat: !!c.stale
           };
         },
-        () => null,
+        () => null
       );
   };
   const [rot, kul, onbellekler] = await Promise.all([
@@ -950,9 +1041,9 @@ async function ocpDetay(ad, zaman) {
         ? guvenli(
             `SELECT cluster_name, namespace_name, route_name, route_address, resolved_ip, termination_type
              FROM dbo.BMW_Openshift_Route_Inventory WHERE namespace_name IN (${inNs})`,
-            nsParams,
+            nsParams
           )
-        : Promise.resolve({ rows: [], hata: null }),
+        : Promise.resolve({ rows: [], hata: null })
     ),
     z.olc(
       'kullanim',
@@ -962,10 +1053,10 @@ async function ocpDetay(ad, zaman) {
          JOIN (SELECT cluster, namespace, app, MAX(scan_date) AS d FROM dbo.BMW_Application_Usage WHERE app = @a GROUP BY cluster, namespace, app) m
            ON m.cluster = u.cluster AND m.namespace = u.namespace AND m.app = u.app AND m.d = u.scan_date
         WHERE u.app = @a`,
-        p,
-      ),
+        p
+      )
     ),
-    z.olc('ocpOnbellek', sinirliParalel(inv.rows, OCP_ONBELLEK_ESZAMAN, onbellekOku)),
+    z.olc('ocpOnbellek', sinirliParalel(inv.rows, OCP_ONBELLEK_ESZAMAN, onbellekOku))
   ]);
   const { routesForApp } = require('../audit/nginx-app-routes.cjs');
   const yerler = [];
@@ -977,7 +1068,7 @@ async function ocpDetay(ad, zaman) {
     const rr = routesForApp(
       rot.rows.filter((x) => L(x.cluster_name) === L(r.cluster)),
       r.namespace,
-      ad,
+      ad
     );
     // Toplayici (application_usage) cluster kolonunu uretimde BOS ('') yazar: Dynatrace
     // clusterName vermez. Envanter satirinin cluster'i ise doludur; yalniz birebir cluster
@@ -1001,28 +1092,29 @@ async function ocpDetay(ad, zaman) {
         adres: a.url,
         ad: a.routeName || null,
         tls: a.termination || null,
-        kanit: a.how === 'address' ? 'adres' : 'route adı',
+        kanit: a.how === 'address' ? 'adres' : 'route adı'
       })),
       routeEslesme: rr.how || null,
       atfedilmeyenRoute: rr.atfedilmeyen || 0,
       istek: (() => {
-        if (ku)
+        if (ku) {
           return {
             toplam: sayi(ku.req_total),
             gun: sayi(ku.window_days),
             olculdu: Number(ku.measured) === 1,
             tarih: ku.scan_date ? new Date(ku.scan_date).toISOString().slice(0, 10) : null,
-            tumCluster: !L(ku.cluster),
+            tumCluster: !L(ku.cluster)
           };
+        }
         return null;
-      })(),
+      })()
     });
   }
   yerler.sort(
     (a, b) =>
       String(a.ortam).localeCompare(String(b.ortam)) ||
       a.cluster.localeCompare(b.cluster) ||
-      a.namespace.localeCompare(b.namespace),
+      a.namespace.localeCompare(b.namespace)
   );
   return {
     tip: 'ocp',
@@ -1031,15 +1123,15 @@ async function ocpDetay(ad, zaman) {
       clusterSayisi: new Set(yerler.map((y) => y.cluster)).size,
       namespaceSayisi: namespaces.length,
       ortamlar: [...new Set(yerler.map((y) => y.ortam).filter(Boolean))],
-      routeSayisi: yerler.reduce((a, y) => a + y.routelar.length, 0),
+      routeSayisi: yerler.reduce((a, y) => a + y.routelar.length, 0)
     },
     yerler,
     kaynaklar: {
       envanter: { hata: inv.hata },
       clusterKatalogu: { hata: cixHata },
       route: { hata: rot.hata },
-      kullanim: { hata: kul.hata },
-    },
+      kullanim: { hata: kul.hata }
+    }
   };
 }
 
@@ -1064,6 +1156,6 @@ module.exports = {
     SERTIFIKA_MS,
     sertifikaSifirlaForTest: () => {
       _sertifika = null;
-    },
-  },
+    }
+  }
 };

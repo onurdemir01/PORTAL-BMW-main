@@ -34,9 +34,11 @@ export function useBackdropDismiss(onClose: () => void, enabled = true) {
       const upOnBackdrop = e.target === e.currentTarget;
       const both = downOnBackdrop.current && upOnBackdrop;
       downOnBackdrop.current = false;
-      if (enabled && both) onClose();
+      if (enabled && both) {
+        onClose();
+      }
     },
-    [onClose, enabled],
+    [onClose, enabled]
   );
 
   return { onMouseDown, onClick };

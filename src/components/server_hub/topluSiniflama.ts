@@ -41,42 +41,42 @@ export const KATEGORI_SIRASI: readonly TopluKategori[] = [
   'elle',
   'iptal',
   'baglanti_sure',
-  'diger',
+  'diger'
 ];
 
 export const KATEGORI: Record<TopluKategori, { etiket: string; ne: string }> = {
   hc_kapali: {
     etiket: 'JBoss domain kapalı',
-    ne: 'JBoss bilerek kapatılmış olabilir; domain açılınca sunucuyu yeniden tarayıp yeniden planlayın — taramada domain’i kapalı görünen JVM’ler CLI adayı olmaz, auto-start’ları “Domain kapalı — auto-start host XML üzerinden kapat” bölümünden kapatılır.',
+    ne: 'JBoss bilerek kapatılmış olabilir; domain açılınca sunucuyu yeniden tarayıp yeniden planlayın — taramada domain’i kapalı görünen JVM’ler CLI adayı olmaz, auto-start’ları “Domain kapalı — auto-start host XML üzerinden kapat” bölümünden kapatılır.'
   },
   ortam_yetki: {
     etiket: 'Sunucu ortamı / yetki',
-    ne: 'Sunucu kurulumu: AWX’teki güncel betikle yeniden deneyin, sürerse dizin sahibini / dzdo kuralını kontrol edin.',
+    ne: 'Sunucu kurulumu: AWX’teki güncel betikle yeniden deneyin, sürerse dizin sahibini / dzdo kuralını kontrol edin.'
   },
   tarama_eski: {
     etiket: 'Tarama eski / zaten hedefte',
-    ne: 'Canlı durum taramadan farklıydı: işlem gerekmeyebilir; sunucuyu yeniden tarayıp listeyi yenileyin.',
+    ne: 'Canlı durum taramadan farklıydı: işlem gerekmeyebilir; sunucuyu yeniden tarayıp listeyi yenileyin.'
   },
   tanim: {
     etiket: 'JVM tanımı',
-    ne: 'JVM tanımı bulunamadı ya da belirsiz: sunucu ayrıntısından JVM’i ve host controller tanımını kontrol edin (gerekirse elle).',
+    ne: 'JVM tanımı bulunamadı ya da belirsiz: sunucu ayrıntısından JVM’i ve host controller tanımını kontrol edin (gerekirse elle).'
   },
   elle: {
     etiket: 'Elle müdahale (host XML)',
-    ne: 'Host XML dosyası betikle güvenle değiştirilemiyor (sembolik / sert bağ, ACL, SELinux, varsayılan dışı dizin, ayrıştırılamayan dosya ya da geri alma başarısız): sunucuda dosyayı elle kontrol edin (yedek yolu satırda), sonra sunucuyu yeniden tarayın.',
+    ne: 'Host XML dosyası betikle güvenle değiştirilemiyor (sembolik / sert bağ, ACL, SELinux, varsayılan dışı dizin, ayrıştırılamayan dosya ya da geri alma başarısız): sunucuda dosyayı elle kontrol edin (yedek yolu satırda), sonra sunucuyu yeniden tarayın.'
   },
   iptal: {
     etiket: 'İptal / durduruldu / yarım kaldı',
-    ne: 'İş iptal edildi, başka öğe düştüğü için durduruldu ya da Portal yeniden başladı: yarım kalanı önce AWX’ten kontrol edin, sonra listeyi yenileyip kalanlar için yeni toplu iş açın.',
+    ne: 'İş iptal edildi, başka öğe düştüğü için durduruldu ya da Portal yeniden başladı: yarım kalanı önce AWX’ten kontrol edin, sonra listeyi yenileyip kalanlar için yeni toplu iş açın.'
   },
   baglanti_sure: {
     etiket: 'Bağlantı / süre / AWX',
-    ne: 'AWX işine ve sunucu erişimine bakın; geçiciyse listeyi yenileyip yeniden planlayın.',
+    ne: 'AWX işine ve sunucu erişimine bakın; geçiciyse listeyi yenileyip yeniden planlayın.'
   },
   diger: {
     etiket: 'Diğer',
-    ne: 'Nedeni satırda: “OpsX’ten tek tek” diyorsa işlemi OpsX’ten yapın; AWX işi varsa çıktısına bakın, sonra sunucuyu yeniden tarayın.',
-  },
+    ne: 'Nedeni satırda: “OpsX’ten tek tek” diyorsa işlemi OpsX’ten yapın; AWX işi varsa çıktısına bakın, sonra sunucuyu yeniden tarayın.'
+  }
 };
 
 const TR: Record<string, string> = {
@@ -91,7 +91,7 @@ const TR: Record<string, string> = {
   Ğ: 'g',
   Ö: 'o',
   Ş: 's',
-  Ü: 'u',
+  Ü: 'u'
 };
 /** Küçük harf + Türkçe harfler ASCII + kıvrık kesme işareti düz. */
 export function sade(s: string | null | undefined): string {
@@ -104,27 +104,27 @@ export function sade(s: string | null | undefined): string {
 const DESEN: [TopluKategori, RegExp][] = [
   [
     'hc_kapali',
-    /failed to connect to the controller|controller is not available|host controller'a baglanilamadi|domain kapali|host controller calismiyor|(connection refused|could not connect)[\s\S]*(:99\d\d|controller)|(:99\d\d|controller)[\s\S]*(connection refused|could not connect)/,
+    /failed to connect to the controller|controller is not available|host controller'a baglanilamadi|domain kapali|host controller calismiyor|(connection refused|could not connect)[\s\S]*(:99\d\d|controller)|(:99\d\d|controller)[\s\S]*(connection refused|could not connect)/
   ],
   // `/<yol> okunamadi - ...`: once sabit metin, yol kosulu arkaya bakar (geri izleme yok; `\/\S+ okunamadi`
   // uzun bosluksuz metinde her `/` icin bastan tariyordu, Sonar S8786). Eslesme kumesi ayni (TS6).
   [
     'ortam_yetki',
-    /yedek dizini acilamadi| okunamadi - hicbir sey degismedi(?<=\/\S+ okunamadi - hicbir sey degismedi)|ps okunamadi; host controller'in kapali oldugu dogrulanamadi|yedek alinamadi|yedek yolu dolu|gecici dizin acilamadi|gecici (dosya|kopya)|dosyaya yazilamadi|mv basarisiz|flock yok|kilit icin acilamadi|okunamiyor - hicbir sey degismedi|ile kostu|become_user|permission denied|dzdo|izin vermedi|not allowed|yetki reddi|(dosya|dizin\w*) yazilamadi|yazilamiyor|olarak kosulmuyor|java_home|jboss-cli yok|playbook guncel mi/,
+    /yedek dizini acilamadi| okunamadi - hicbir sey degismedi(?<=\/\S+ okunamadi - hicbir sey degismedi)|ps okunamadi; host controller'in kapali oldugu dogrulanamadi|yedek alinamadi|yedek yolu dolu|gecici dizin acilamadi|gecici (dosya|kopya)|dosyaya yazilamadi|mv basarisiz|flock yok|kilit icin acilamadi|okunamiyor - hicbir sey degismedi|ile kostu|become_user|permission denied|dzdo|izin vermedi|not allowed|yetki reddi|(dosya|dizin\w*) yazilamadi|yazilamiyor|olarak kosulmuyor|java_home|jboss-cli yok|playbook guncel mi/
   ],
   [
     'tarama_eski',
-    /zaten|artik aday degil|tarama degisti|tarama eski|bayat|plan eskidi|onizleme eskidi|eylem degisti|fark kalmadi|fark degisti|fark artik olculemiyor|yeni taramada yok|artik calismiyor|su an calisiyor|son taramada calisiyor/,
+    /zaten|artik aday degil|tarama degisti|tarama eski|bayat|plan eskidi|onizleme eskidi|eylem degisti|fark kalmadi|fark degisti|fark artik olculemiyor|yeni taramada yok|artik calismiyor|su an calisiyor|son taramada calisiyor/
   ],
   [
     'tanim',
-    /tanimli degil|kez tanimli|bulunamadi|iki kez|taramada yok|taramada jvm'i yok|yalniz envanterde|eslesen uygulama yok|tanim kaynaginda yok|gecersiz|beklenmeyen|belirlenemedi|surumu \(7\/8\) bilinmiyor|ifade \(/,
+    /tanimli degil|kez tanimli|bulunamadi|iki kez|taramada yok|taramada jvm'i yok|yalniz envanterde|eslesen uygulama yok|tanim kaynaginda yok|gecersiz|beklenmeyen|belirlenemedi|surumu \(7\/8\) bilinmiyor|ifade \(/
   ],
   ['iptal', /iptal edildi|yarim kaldi|portal yeniden basladi/],
   [
     'baglanti_sure',
-    /host xml isi|ulasilamadi|unreachable|timeout|zaman asimi|bitmedi|basarilamadi|awx'ten kontrol|awx'te suruyor|awx'e gitmis|is numarasi (yok|yazilamadi)|baslatilamadi|okunamadi|awx/,
-  ],
+    /host xml isi|ulasilamadi|unreachable|timeout|zaman asimi|bitmedi|basarilamadi|awx'ten kontrol|awx'te suruyor|awx'e gitmis|is numarasi (yok|yazilamadi)|baslatilamadi|okunamadi|awx/
+  ]
 ];
 // HOST XML: dosya betikle güvenle değiştirilemiyor (server_hub_fix.sh jboss_autostart_xml_off). "ifade (${...}) ile tanimli"
 // CLI'daki gibi tanım kümesinde kalır; "XML elle duzenlenmez" (CLI host controller mesajı) burada eşleşmez.
@@ -142,38 +142,55 @@ const AWX_CIKTI = /awx ciktisina bakin/g;
  */
 export function siniflandir(
   neden: string | null | undefined,
-  durum?: string | null,
+  durum?: string | null
 ): TopluKategori {
-  const t = sade(neden).replace(AWX_CIKTI, '');
+  const t = sade(neden).replaceAll(AWX_CIKTI, '');
   // Hiç çalıştırılmayan satır (Toplu Restart "toplu iş durduruldu: <başka öğe> <neden>", Toplu Auto-Start "çalıştırılmadı:
   // toplu iş durduruldu — <başka öğe> <neden>"): içteki neden başka öğenindir (ör. "yazıldı ama geri okunan" elle değil).
-  if (/^(atlandi: |calistirilmadi: )?toplu is durduruldu/.test(t)) return 'iptal';
+  if (/^(atlandi: |calistirilmadi: )?toplu is durduruldu/.test(t)) {
+    return 'iptal';
+  }
   // Host XML: betik başka JVM'i reddettiği için bu JVM'i hiç denemedi.
-  if (/istek durduruldu \(baska jvm reddedildi\)/.test(t)) return 'iptal';
-  if (XML_ELLE.test(t)) return 'elle';
-  if (XML_HC_ACIK.test(t)) return 'tarama_eski';
+  if (/istek durduruldu \(baska jvm reddedildi\)/.test(t)) {
+    return 'iptal';
+  }
+  if (XML_ELLE.test(t)) {
+    return 'elle';
+  }
+  if (XML_HC_ACIK.test(t)) {
+    return 'tarama_eski';
+  }
   // Server Hub şeması (sys.columns) okunamadı: Portal tarafı; bağlantı / AWX değil.
-  if (/semasi \(sys\.columns\) okunamadi/.test(t)) return 'diger';
+  if (/semasi \(sys\.columns\) okunamadi/.test(t)) {
+    return 'diger';
+  }
   // server_hub_fix.sh JN eki (rc != 0): JDK yok / JAVA_HOME geçersiz. jboss-cli hiç başlamadıysa "host controller'a
   // bağlanılamadı" sarmalayıcısı da yazılır ama neden host controller değil, sunucu kurulumudur.
   if (
     /java_home='[^']*' gecersiz/.test(t) &&
     !/connection refused|could not connect|controller is not available/.test(t)
-  )
+  ) {
     return 'ortam_yetki';
+  }
   // "artık aday değil (<iç neden>)": iç neden bir kümeye uyuyorsa o.
   const ic = /artik aday degil \((.*)$/.exec(t);
   if (ic) {
     const k = desenle(ic[1].replace(/\)\s*$/, ''), durum);
-    if (k) return k;
+    if (k) {
+      return k;
+    }
   }
   return desenle(t, durum) || (durum === 'IPTAL' || durum === 'YARIM_KALDI' ? 'iptal' : 'diger');
 }
 
 function desenle(t: string, durum?: string | null): TopluKategori | null {
   for (const [k, re] of DESEN) {
-    if (k === 'baglanti_sure' && (durum === 'IPTAL' || durum === 'YARIM_KALDI')) return 'iptal';
-    if (re.test(t)) return k;
+    if (k === 'baglanti_sure' && (durum === 'IPTAL' || durum === 'YARIM_KALDI')) {
+      return 'iptal';
+    }
+    if (re.test(t)) {
+      return k;
+    }
   }
   return null;
 }
@@ -187,17 +204,19 @@ export const RESTART_BASARISIZ = new Set([
   'YARIM_KALDI',
   'IPTAL',
   'ATLANDI',
-  'KAPANMADI',
+  'KAPANMADI'
 ]);
 
 /** Kategori sayımı: yalnız sıfır olmayanlar, KATEGORI_SIRASI'yla. */
 export function kategoriSayimi(
   ogeler: { durum: string; neden?: string | null }[],
-  basarisiz: Set<string>,
+  basarisiz: Set<string>
 ): { kategori: TopluKategori; adet: number }[] {
   const n = new Map<TopluKategori, number>();
   for (const o of ogeler) {
-    if (!basarisiz.has(o.durum)) continue;
+    if (!basarisiz.has(o.durum)) {
+      continue;
+    }
     const k = siniflandir(o.neden, o.durum);
     n.set(k, (n.get(k) || 0) + 1);
   }
@@ -208,11 +227,13 @@ export function kategoriSayimi(
 export function kategoriyeGore<T extends { durum: string; neden?: string | null }>(
   ogeler: T[],
   basarisiz: Set<string>,
-  secili: TopluKategori | null,
+  secili: TopluKategori | null
 ): T[] {
-  if (!secili) return ogeler;
+  if (!secili) {
+    return ogeler;
+  }
   const s = ogeler.filter(
-    (o) => basarisiz.has(o.durum) && siniflandir(o.neden, o.durum) === secili,
+    (o) => basarisiz.has(o.durum) && siniflandir(o.neden, o.durum) === secili
   );
   return s.length ? s : ogeler;
 }

@@ -47,7 +47,7 @@ const SEMA = {
     'scan_errors',
     'proc_visibility',
     'sock_visibility',
-    'loaded_at',
+    'loaded_at'
   ],
   Server_Hub_Init: ['id', 'scan_date', 'host', 'root', 'file', 'status', 'sha512'],
   Server_Hub_Jboss: ['id', 'scan_date', 'host', 'gen', 'host_name', 'host_state', 'cli', 'note'],
@@ -64,7 +64,7 @@ const SEMA = {
     'ports',
     'running_src',
     'cfg_src',
-    'jvm_args',
+    'jvm_args'
   ],
   Server_Hub_Web: ['id', 'scan_date', 'host', 'product', 'running', 'syntax', 'detail'],
   Server_Hub_Vhosts: [
@@ -82,10 +82,10 @@ const SEMA = {
     'hc_24h',
     'shared',
     'sampled',
-    'conf_file',
+    'conf_file'
   ],
   Server_Hub_Ips: ['id', 'scan_date', 'host', 'ip', 'iface', 'used_by', 'is_primary'],
-  Server_Hub_Sshd: ['id', 'scan_date', 'host', 'max_sessions', 'max_startups', 'active_sessions'],
+  Server_Hub_Sshd: ['id', 'scan_date', 'host', 'max_sessions', 'max_startups', 'active_sessions']
 };
 const jvm = (ad, ek) => ({
   id: ad,
@@ -100,7 +100,7 @@ const jvm = (ad, ek) => ({
   ports: '',
   running_src: 'PS_ABSENT',
   cfg_src: 'CLI_WILDCARD',
-  ...ek,
+  ...ek
 });
 let loadedAt = new Date(Date.now() - 3600 * 1000).toISOString();
 const satirlar = () => ({
@@ -118,8 +118,8 @@ const satirlar = () => ({
       scan_errors: '',
       proc_visibility: 'FULL',
       sock_visibility: 'PID',
-      loaded_at: loadedAt,
-    },
+      loaded_at: loadedAt
+    }
   ],
   Server_Hub_Jboss: [
     {
@@ -130,8 +130,8 @@ const satirlar = () => ({
       host_name: 'm',
       host_state: 'running',
       cli: 'OK',
-      note: '',
-    },
+      note: ''
+    }
   ],
   Server_Hub_Jvms: [
     jvm('durmus'),
@@ -140,10 +140,10 @@ const satirlar = () => ({
       running_src: 'PS',
       auto_start: 'true',
       server_state: 'running',
-      ports: '8080',
+      ports: '8080'
     }),
-    jvm('gizli', { running_src: 'UNMEASURED', auto_start: 'true', server_state: 'unknown' }),
-  ],
+    jvm('gizli', { running_src: 'UNMEASURED', auto_start: 'true', server_state: 'unknown' })
+  ]
 });
 
 let tamOkuma = 0;
@@ -159,17 +159,26 @@ stub('../../inventory/mssql.cjs', {
     }
     if (/FROM sys\.columns c WHERE c\.object_id IN/.test(s)) {
       semaOkuma += 1;
-      if (semaDussun) throw new Error('Timeout expired');
+      if (semaDussun) {
+        throw new Error('Timeout expired');
+      }
       const out = [];
-      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g))
-        for (const c of SEMA[m[1]] || []) out.push({ tbl: m[1], name: c });
+      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g)) {
+        for (const c of SEMA[m[1]] || []) {
+          out.push({ tbl: m[1], name: c });
+        }
+      }
       return { recordset: out };
     }
-    if (/sys\.columns WHERE object_id/.test(s)) return { recordset: [] };
+    if (/sys\.columns WHERE object_id/.test(s)) {
+      return { recordset: [] };
+    }
     const m = /FROM dbo\.(Server_Hub_\w+) t\b/.exec(s);
-    if (m) return { recordset: satirlar()[m[1]] || [] };
+    if (m) {
+      return { recordset: satirlar()[m[1]] || [] };
+    }
     return { recordset: [] };
-  },
+  }
 });
 stub('../../db/index.cjs', { query: async () => ({ rows: [] }) });
 stub('../../auth/index.cjs', { requireAuth: (_q, _s, n) => n() });
@@ -177,10 +186,10 @@ stub('../../auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _s, n) => n
 stub('../../audit/index.cjs', { auditPortal: () => {} });
 stub('../../ansible/playbook-registry.cjs', {
   getByKey: async () => ({ enabled: true, awxServerId: 1 }),
-  getEffectiveTemplateId: () => 77,
+  getEffectiveTemplateId: () => 77
 });
 stub('../../opsx/index.cjs', {
-  extractStatsKey: (a, k) => (a && a[k] && typeof a[k] === 'object' ? a[k] : null),
+  extractStatsKey: (a, k) => (a && a[k] && typeof a[k] === 'object' ? a[k] : null)
 });
 
 // Sahte AWX: sablon tek GET / liste sayaclari, baslatilan isler, is durumlari.
@@ -190,13 +199,15 @@ const awx = {
   launch: [],
   durum: new Map(),
   ozetDussun: false,
-  playbook: 'bmw_automation_folder/server_hub/server_hub_fix.yml',
+  playbook: 'bmw_automation_folder/server_hub/server_hub_fix.yml'
 };
 stub('../../ansible/runner.cjs', {
   getServers: () => [{ id: 1 }],
   getTemplateSummaryOnServer: async (_s, id) => {
     awx.ozet += 1;
-    if (awx.ozetDussun) throw new Error('AWX yok');
+    if (awx.ozetDussun) {
+      throw new Error('AWX yok');
+    }
     return { id, name: 'fix', playbook: awx.playbook, askVariablesOnLaunch: true };
   },
   listTemplatesForServer: async () => {
@@ -210,7 +221,7 @@ stub('../../ansible/runner.cjs', {
   },
   getJobStatusOnServer: async (_s, jobId) =>
     awx.durum.get(jobId) || { status: 'running', artifacts: {} },
-  getJobOutputOnServer: async () => ({ output: '' }),
+  getJobOutputOnServer: async () => ({ output: '' })
 });
 
 const SH = require('../index.cjs');
@@ -248,7 +259,9 @@ async function httpIle(fn) {
   try {
     return await fn(`http://127.0.0.1:${srv.address().port}/api/server-hub`);
   } finally {
-    if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+    if (typeof srv.closeAllConnections === 'function') {
+      srv.closeAllConnections();
+    }
     srv.close();
   }
 }
@@ -257,7 +270,7 @@ const post = (kok, body) =>
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ host: APP, gen: 7, confirmed: true, ...body }),
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(5000)
   });
 const al = (url) => fetch(url, { signal: AbortSignal.timeout(5000) });
 const sonuc = (action, durum, mesaj = 'x') => ({
@@ -265,8 +278,8 @@ const sonuc = (action, durum, mesaj = 'x') => ({
     host: APP,
     action,
     plan_only: false,
-    line: `RESULT\t${action}\t${durum}\t${mesaj}`,
-  },
+    line: `RESULT\t${action}\t${durum}\t${mesaj}`
+  }
 });
 
 test('AS1 dogrulama katmani', () => {
@@ -274,7 +287,7 @@ test('AS1 dogrulama katmani', () => {
   assert.deepEqual(sonucSatiri('RESULT\tjboss_autostart_on\tOK\tpay auto-start=true'), {
     action: 'jboss_autostart_on',
     durum: 'OK',
-    mesaj: 'pay auto-start=true',
+    mesaj: 'pay auto-start=true'
   });
   assert.equal(sonucSatiri('cikti yok'), null);
   let simdi = 1_000_000;
@@ -285,11 +298,11 @@ test('AS1 dogrulama katmani', () => {
     action,
     plan_only: false,
     line: `RESULT\t${action}\t${durum}\tm`,
-    ...ek,
+    ...ek
   });
   // bilinmeyen is: katmanin isi degil (cagiran onbellegi siler)
   assert.deepEqual(k.isBitti(1, 5, 'successful', sr('jboss_autostart_on', 'OK')), {
-    kayitli: false,
+    kayitli: false
   });
   // FAIL / PLAN / baska eylem / failed durum: deger YOK
   for (const [st, r] of [
@@ -299,7 +312,7 @@ test('AS1 dogrulama katmani', () => {
     ['successful', sr('jboss_autostart_on', 'PLAN')],
     ['successful', sr('jboss_autostart_on', 'PLAN', { plan_only: 'True' })],
     ['successful', sr('jboss_autostart_off', 'OK')],
-    ['successful', null],
+    ['successful', null]
   ]) {
     k.isKaydet(1, 6, { host: APP, gen: 7, jvm: 'pay', action: 'jboss_autostart_on', h });
     const b = k.isBitti(1, 6, st, r);
@@ -317,7 +330,7 @@ test('AS1 dogrulama katmani', () => {
   assert.equal(ok.dogrulandi, true);
   assert.equal(ok.deger, 'true');
   assert.deepEqual(k.isBitti(1, 8, 'successful', sr('jboss_autostart_on', 'OK')), {
-    kayitli: false,
+    kayitli: false
   });
   const u = k.uygulaJvm(h, j);
   assert.equal(u.autoStart, 'true');
@@ -353,7 +366,7 @@ test('AS2 calisan JVM de KAPAT 400, is acilmaz; olculemeyen kapi degil; durmus J
       plan_only: false,
       reload: false,
       gen: 7,
-      jvm: 'durmus',
+      jvm: 'durmus'
     });
     assert.match(d.headers.get('server-timing'), /^assess;dur=\d+, launch;dur=\d+$/);
   });
@@ -384,7 +397,7 @@ test('AS4 uctan uca: dogrulanan deger /host ta, ikinci tik zaten, onbellek silin
     const jobId = d.jobId;
     awx.durum.set(jobId, {
       status: 'successful',
-      artifacts: sonuc('jboss_autostart_on', 'OK', 'durmus auto-start=true (CLI ile dogrulandi)'),
+      artifacts: sonuc('jboss_autostart_on', 'OK', 'durmus auto-start=true (CLI ile dogrulandi)')
     });
     const okuma0 = tamOkuma;
     const js = await (await al(`${kok}/job-status/1/${jobId}`)).json();
@@ -394,7 +407,7 @@ test('AS4 uctan uca: dogrulanan deger /host ta, ikinci tik zaten, onbellek silin
     assert.equal(
       h.headers.get('server-timing'),
       'sh;desc="onbellek"',
-      'auto-start isi bitince onbellek silindi',
+      'auto-start isi bitince onbellek silindi'
     );
     assert.equal(tamOkuma, okuma0, 'auto-start isi bitince tam okuma yapildi');
     const j = (await h.json()).host.jvms.find((x) => x.name === 'durmus');
@@ -405,7 +418,7 @@ test('AS4 uctan uca: dogrulanan deger /host ta, ikinci tik zaten, onbellek silin
     assert.equal(ikinci.status, 400);
     assert.match(
       (await ikinci.json()).message,
-      new RegExp(`zaten auto-start AÇIK.*iş #${jobId} ile doğrulandı`),
+      new RegExp(`zaten auto-start AÇIK.*iş #${jobId} ile doğrulandı`)
     );
     assert.equal(awx.launch.length, 1, 'ayni is ikinci kez acildi');
     // Baska is (or. tarama; katmanda kaydi yok) bitince onbellek eskisi gibi silinir.
@@ -431,22 +444,22 @@ test('AS5 preflight: tek okuma dusunce liste yedek yolu; ayni hata kodlari', asy
     () =>
       pf.sablonKontrol(
         { name: 'x', playbook: 'a/b.yml', ask_variables: true },
-        { templateId: 77, key: 'server_hub_fix', extraVars: { a: 1 } },
+        { templateId: 77, key: 'server_hub_fix', extraVars: { a: 1 } }
       ),
-    (e) => e.status === 409 && e.code === 'awx_template_playbook_mismatch',
+    (e) => e.status === 409 && e.code === 'awx_template_playbook_mismatch'
   );
   assert.throws(
     () =>
       pf.sablonKontrol(
         { name: 'x', playbook: 'server_hub_fix.yml', ask_variables: false },
-        { templateId: 77, key: 'server_hub_fix', extraVars: { a: 1 } },
+        { templateId: 77, key: 'server_hub_fix', extraVars: { a: 1 } }
       ),
-    (e) => e.status === 409 && e.code === 'awx_prompt_on_launch_disabled',
+    (e) => e.status === 409 && e.code === 'awx_prompt_on_launch_disabled'
   );
   pf.sablonKontrol(null, { templateId: 77, key: 'server_hub_fix', extraVars: { a: 1 } }); // fail-open
   pf.sablonKontrol(
     { name: 'x', playbook: 'server_hub_fix.yml', ask_variables: null },
-    { templateId: 77, key: 'server_hub_fix', extraVars: { a: 1 } },
+    { templateId: 77, key: 'server_hub_fix', extraVars: { a: 1 } }
   );
 });
 
@@ -461,14 +474,14 @@ test('AS6 etiket hesabi onbellegi (ayni girdi -> yeniden hesap yok)', async () =
       ozet: { toplam: 2 },
       etiketler: [
         { anahtar: 'e1', hostlar: [APP, 'GBX'], kopyalar: [{}, {}] },
-        { anahtar: 'e2', hostlar: ['GBX'], kopyalar: [{}] },
-      ],
+        { anahtar: 'e2', hostlar: ['GBX'], kopyalar: [{}] }
+      ]
     };
   };
   const bag = {
     getAssessment: async () => a,
     ayarlar: { oku: async () => ({ etiketler: { R1: 'KESIN' } }) },
-    kontrol: { kontrolleriOku: async () => kontroller },
+    kontrol: { kontrolleriOku: async () => kontroller }
   };
   const hesap = etiketHesabiKur({ ...bag, etiketleFn });
   const r1 = await hesap(false);
@@ -492,9 +505,9 @@ test('AS6b ?host= suzgeci etiketleri gercekten daraltir', async () => {
       ozet: { toplam: 2 },
       etiketler: [
         { anahtar: 'e1', hostlar: [APP, 'GBX'], kopyalar: [{}, {}] },
-        { anahtar: 'e2', hostlar: ['GBX'], kopyalar: [{}] },
-      ],
-    }),
+        { anahtar: 'e2', hostlar: ['GBX'], kopyalar: [{}] }
+      ]
+    })
   });
   delete require.cache[p];
   try {
@@ -506,7 +519,7 @@ test('AS6b ?host= suzgeci etiketleri gercekten daraltir', async () => {
       getAssessment: async () => ({ tableMissing: false, hosts: [] }),
       ayarlar: { oku: async () => ({ etiketler: {} }) },
       kontrol: { kontrolleriOku: async () => new Map() },
-      audit: () => {},
+      audit: () => {}
     });
     app.use(router);
     const srv = await new Promise((r) => {
@@ -518,12 +531,12 @@ test('AS6b ?host= suzgeci etiketleri gercekten daraltir', async () => {
       const tek = await (await al(`${kok}/retire-etiketleri?host=${APP}`)).json();
       assert.deepEqual(
         tum.etiketler.map((e) => e.anahtar),
-        ['e1', 'e2'],
+        ['e1', 'e2']
       );
       assert.deepEqual(
         tek.etiketler.map((e) => e.anahtar),
         ['e1'],
-        'host suzgeci daraltmadi',
+        'host suzgeci daraltmadi'
       );
       assert.deepEqual(tek.ozet, tum.ozet, 'ozet filo geneli kalmali');
       assert.equal(tek.etiketler[0].kopyaSayisi, 2);
@@ -531,10 +544,16 @@ test('AS6b ?host= suzgeci etiketleri gercekten daraltir', async () => {
       srv.close();
     }
   } finally {
-    if (kayitli) require.cache[etPath] = kayitli;
-    else delete require.cache[etPath];
-    if (kayitliUc) require.cache[p] = kayitliUc;
-    else delete require.cache[p];
+    if (kayitli) {
+      require.cache[etPath] = kayitli;
+    } else {
+      delete require.cache[etPath];
+    }
+    if (kayitliUc) {
+      require.cache[p] = kayitliUc;
+    } else {
+      delete require.cache[p];
+    }
   }
 });
 
@@ -548,10 +567,12 @@ test('AS7 iliski /iliski/karar bayat grafik hemen, arkada tek tazeleme', async (
     getAssessment: async () => a,
     iliskiVerisi: async () => {
       okuma += 1;
-      if (coz) await new Promise((r) => (coz = r));
+      if (coz) {
+        await new Promise((r) => (coz = r));
+      }
       return {};
     },
-    simdi: () => simdi,
+    simdi: () => simdi
   });
   const ilk = await hesap(false);
   assert.equal(okuma, 1);
@@ -636,7 +657,7 @@ test('AS9 saat tabani: loaded_at +3 saat kaymis olsa da dogrulama katmani kalir'
     assert.equal(
       det.host.jvms.find((x) => x.name === 'durmus').autoStart,
       'true',
-      'ekran eski degere dondu',
+      'ekran eski degere dondu'
     );
     const ikinci = await post(kok, { jvm: 'durmus', enable: true });
     assert.equal(ikinci.status, 400);
@@ -676,7 +697,7 @@ test('AS11 bulgu katmani: dogrulanan auto-start bulgusunun dugmesi kalkar', () =
     host: APP,
     code: 'REBOOT_RISK',
     fixable: true,
-    fix: { action: 'jboss_autostart_on', gen: 7, jvm: 'pay' },
+    fix: { action: 'jboss_autostart_on', gen: 7, jvm: 'pay' }
   };
   assert.equal(k.uygulaBulgu(h, f), f, 'katman bosken bulgu degismemeli');
   k.isKaydet(1, 60, { host: APP, gen: 7, jvm: 'pay', action: 'jboss_autostart_on', h });
@@ -708,16 +729,16 @@ test('AS11b /findings ve /host bulgulari katmanli', async () => {
       area: 'jvm',
       code: 'REBOOT_RISK',
       text: 't',
-      fix: { action: 'jboss_autostart_on', gen: 7, jvm: 'durmus' },
+      fix: { action: 'jboss_autostart_on', gen: 7, jvm: 'durmus' }
     });
     const fl = (await (await al(`${kok}/findings`)).json()).findings.find(
-      (f) => f.code === 'REBOOT_RISK',
+      (f) => f.code === 'REBOOT_RISK'
     );
     assert.ok(fl, 'bulgu listede yok');
     assert.equal(fl.fix, null, '/findings dugmesi kalkmadi');
     assert.equal(fl.autoStartDogrulama.jobId, d.jobId);
     const df = (await (await al(`${kok}/host/${APP}`)).json()).host.findings.find(
-      (f) => f.code === 'REBOOT_RISK',
+      (f) => f.code === 'REBOOT_RISK'
     );
     assert.equal(df.fix, null, '/host bulgusu dugmesini kaybetmedi');
   });
@@ -729,12 +750,12 @@ test('AS13 iliski bayat grafik yalniz ayni tarama verisinden', async () => {
   let a = {
     tableMissing: false,
     latestScan: gun,
-    hosts: [{ host: APP, loadedAt: 100, jvms: [], findings: [] }],
+    hosts: [{ host: APP, loadedAt: 100, jvms: [], findings: [] }]
   };
   const hesap = iliskiHesabiKur({
     getAssessment: async () => a,
     iliskiVerisi: async () => ({}),
-    simdi: () => simdi,
+    simdi: () => simdi
   });
   const ilk = await hesap(false);
   // ayni veri, yeni nesne (onbellek tazelendi): bayat grafik hemen

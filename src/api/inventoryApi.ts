@@ -183,7 +183,7 @@ export const inventoryApi = {
   // viewAsRole: sadece gerçek rolü Admin olan kullanıcılar için sunucu tarafında geçerli
   // olur (bkz. server/inventory/index.cjs) — "farklı rol gibi görüntüle" önizlemesi içindir.
   tables: (
-    viewAsRole?: 'User' | 'Admin',
+    viewAsRole?: 'User' | 'Admin'
   ): Promise<{ ok: boolean; tables: string[]; effectiveRole?: string }> => {
     if (!viewAsRole && _tablesCache.data && Date.now() - _tablesCache.at < TABLES_TTL) {
       return Promise.resolve({ ok: true, tables: _tablesCache.data });
@@ -202,8 +202,9 @@ export const inventoryApi = {
 
   columns: (table: string): Promise<{ ok: boolean; columns: ColumnMeta[] }> => {
     const cached = _colCache.get(table);
-    if (cached && Date.now() - cached.at < COL_TTL)
+    if (cached && Date.now() - cached.at < COL_TTL) {
       return Promise.resolve(cached.data as { ok: boolean; columns: ColumnMeta[] });
+    }
     return fetch(`${BASE}/columns/${encodeURIComponent(table)}`)
       .then(safeJson)
       .then((d) => {
@@ -217,16 +218,18 @@ export const inventoryApi = {
     col: string,
     search?: string,
     /** Diger kolonlarda AKTIF olan filtreler; secenekler bunlara gore daralir. */
-    multiFilters?: Record<string, string[]>,
+    multiFilters?: Record<string, string[]>
   ): Promise<{ ok: boolean; values: { value: string; count: number }[] }> => {
     const qs = new URLSearchParams({ limit: '200' });
-    if (search) qs.set('search', search);
+    if (search) {
+      qs.set('search', search);
+    }
     // Kendi kolonu sunucu tarafinda haric tutulur; burada olduğu gibi gonderilir.
     if (multiFilters && Object.keys(multiFilters).length) {
       qs.set('multiFilters', JSON.stringify(multiFilters));
     }
     return fetch(
-      `${BASE}/distinct/${encodeURIComponent(table)}/${encodeURIComponent(col)}?${qs}`,
+      `${BASE}/distinct/${encodeURIComponent(table)}/${encodeURIComponent(col)}?${qs}`
     ).then(safeJson);
   },
 
@@ -244,23 +247,37 @@ export const inventoryApi = {
       /** Toplam sayiyi KESIN olarak istet. Varsayilan hizli yol yalnizca alt sinir
        *  dondurur (bkz. server/inventory: limit+1 yoklamasi). */
       exactCount?: boolean;
-    } = {},
+    } = {}
   ): Promise<TableDataResult> => {
     const qs = new URLSearchParams();
-    if (params.page) qs.set('page', String(params.page));
-    if (params.limit) qs.set('limit', String(params.limit));
-    if (params.search) qs.set('search', params.search);
-    if (params.orderBy) qs.set('orderBy', params.orderBy);
-    if (params.orderDir) qs.set('orderDir', params.orderDir);
-    if (params.exactCount) qs.set('exactCount', '1');
+    if (params.page) {
+      qs.set('page', String(params.page));
+    }
+    if (params.limit) {
+      qs.set('limit', String(params.limit));
+    }
+    if (params.search) {
+      qs.set('search', params.search);
+    }
+    if (params.orderBy) {
+      qs.set('orderBy', params.orderBy);
+    }
+    if (params.orderDir) {
+      qs.set('orderDir', params.orderDir);
+    }
+    if (params.exactCount) {
+      qs.set('exactCount', '1');
+    }
     if (params.filters) {
       for (const [col, val] of Object.entries(params.filters)) {
-        if (val) qs.set(`filters[${col}]`, val);
+        if (val) {
+          qs.set(`filters[${col}]`, val);
+        }
       }
     }
     if (params.multiFilters) {
       const active = Object.fromEntries(
-        Object.entries(params.multiFilters).filter(([, v]) => v.length > 0),
+        Object.entries(params.multiFilters).filter(([, v]) => v.length > 0)
       );
       if (Object.keys(active).length > 0) {
         qs.set('multiFilters', JSON.stringify(active));
@@ -295,12 +312,12 @@ export const inventoryApi = {
       description?: string;
       sortOrder?: number;
       aliasActive?: boolean;
-    },
+    }
   ) =>
     fetch(`${BASE}/table-visibility/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     }).then(safeJson),
 
   // Tek bir tablonun bir role gore gorunurlugunu acar/kapatir. "Tum tablolari goster"
@@ -309,7 +326,7 @@ export const inventoryApi = {
     fetch(`${BASE}/table-visibility/${id}/role`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role, visible }),
+      body: JSON.stringify({ role, visible })
     }).then(safeJson),
 
   // Bir rol icin toplu "tum tablolar gorunur / hicbiri gorunmez" anahtari.
@@ -317,7 +334,7 @@ export const inventoryApi = {
     fetch(`${BASE}/table-visibility/role-all`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role, allVisible }),
+      body: JSON.stringify({ role, allVisible })
     }).then(safeJson),
 
   listTableUserOverrides: (id: number): Promise<{ ok: boolean; overrides: TableUserOverride[] }> =>
@@ -327,16 +344,16 @@ export const inventoryApi = {
     fetch(`${BASE}/table-visibility/${id}/user-overrides`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, overrideType }),
+      body: JSON.stringify({ username, overrideType })
     }).then(safeJson),
 
   removeTableUserOverride: (id: number, username: string) =>
     fetch(`${BASE}/table-visibility/${id}/user-overrides/${encodeURIComponent(username)}`, {
-      method: 'DELETE',
+      method: 'DELETE'
     }).then(safeJson),
 
   listTableColumnVisibility: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; columns: { name: string; isVisible: boolean }[] }> =>
     fetch(`${BASE}/table-visibility/${id}/columns`).then(safeJson),
 
@@ -344,20 +361,20 @@ export const inventoryApi = {
     fetch(`${BASE}/table-visibility/${id}/columns/${encodeURIComponent(columnName)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isVisible }),
+      body: JSON.stringify({ isVisible })
     }).then(safeJson),
 
   runQuery: (
     sqlText: string,
-    opts: { save?: boolean; queryName?: string; description?: string } = {},
+    opts: { save?: boolean; queryName?: string; description?: string } = {}
   ): Promise<QueryResult> =>
     fetch(`${BASE}/query`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-portal-role': 'Admin',
+        'x-portal-role': 'Admin'
       },
-      body: JSON.stringify({ sqlText, ...opts }),
+      body: JSON.stringify({ sqlText, ...opts })
     }).then(safeJson),
 
   savedQueries: (): Promise<{ ok: boolean; queries: SavedQuery[] }> =>
@@ -366,17 +383,17 @@ export const inventoryApi = {
   deleteSavedQuery: (name: string) =>
     fetch(`${BASE}/saved-queries/${encodeURIComponent(name)}`, {
       method: 'DELETE',
-      headers: { 'x-portal-role': 'Admin' },
+      headers: { 'x-portal-role': 'Admin' }
     }).then(safeJson),
 
   publishQuery: (name: string) =>
     fetch(`${BASE}/saved-queries/${encodeURIComponent(name)}/publish`, {
-      method: 'POST',
+      method: 'POST'
     }).then(safeJson),
 
   setDefaultQuery: (name: string) =>
     fetch(`${BASE}/saved-queries/${encodeURIComponent(name)}/set-default`, {
-      method: 'POST',
+      method: 'POST'
     }).then(safeJson),
 
   invalidateCache: () => {
@@ -390,7 +407,7 @@ export const inventoryApi = {
     fetch(`${BASE}/refresh/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ choices }),
+      body: JSON.stringify({ choices })
     }).then(safeJson),
 
   refreshJobStatus: (jobId: number): Promise<InventoryRefreshJobStatus> =>
@@ -402,21 +419,21 @@ export const inventoryApi = {
 
   historyAt: (
     table: string,
-    date: string,
+    date: string
   ): Promise<{ ok: boolean; at: string; count: number; rows: HistoryRow[]; message?: string }> =>
     fetch(
-      `${BASE}/history/at?table=${encodeURIComponent(table)}&date=${encodeURIComponent(date)}`,
+      `${BASE}/history/at?table=${encodeURIComponent(table)}&date=${encodeURIComponent(date)}`
     ).then(safeJson),
 
   historyDiff: (table: string, from: string, to: string): Promise<HistoryDiff> =>
     fetch(
       `${BASE}/history/diff?table=${encodeURIComponent(table)}` +
-        `&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+        `&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
     ).then(safeJson),
 
   historySeries: (
     table: string,
-    days: number,
+    days: number
   ): Promise<{ ok: boolean; series: { date: string; count: number }[]; message?: string }> =>
     fetch(`${BASE}/history/series?table=${encodeURIComponent(table)}&days=${days}`).then(safeJson),
 
@@ -444,6 +461,6 @@ export const inventoryApi = {
     fetch(`${BASE}/history/config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }).then(safeJson),
+      body: JSON.stringify(body)
+    }).then(safeJson)
 };

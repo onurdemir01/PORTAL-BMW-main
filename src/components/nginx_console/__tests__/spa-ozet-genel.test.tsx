@@ -22,15 +22,15 @@ import * as G from '@/components/nginx_console/spaOzetGenelSaf';
 import type {
   SpaOzetDagilim,
   SpaOzetDagilimOrtam,
-  SpaOzetDagilimSayac,
+  SpaOzetDagilimSayac
 } from '@/api/nginxConsoleApi';
 
 const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const sayac = (o: Partial<SpaOzetDagilimSayac> = {}): SpaOzetDagilimSayac => {
@@ -41,14 +41,14 @@ const sayac = (o: Partial<SpaOzetDagilimSayac> = {}): SpaOzetDagilimSayac => {
     kapsamDisi: 0,
     kapsamDisiSebep: {},
     duzPaket: 0,
-    ...o,
+    ...o
   };
   return { toplam: s.nginxte + s.nginxteDegil + s.olculemedi + s.kapsamDisi, ...s };
 };
 
 const ortam = (
   ad: SpaOzetDagilimOrtam['ortam'],
-  o: Partial<SpaOzetDagilimOrtam> = {},
+  o: Partial<SpaOzetDagilimOrtam> = {}
 ): SpaOzetDagilimOrtam => {
   const internet = o.internet === undefined ? sayac() : o.internet;
   const intranet = o.intranet === undefined ? sayac() : o.intranet;
@@ -62,7 +62,7 @@ const ortam = (
     sinifOlculemedi: 0,
     ...o,
     internet,
-    intranet,
+    intranet
   };
 };
 
@@ -70,19 +70,19 @@ const DAGILIM: SpaOzetDagilim = {
   ortamlar: [
     ortam('prod', {
       internet: sayac({ nginxte: 12, nginxteDegil: 3, olculemedi: 2 }),
-      intranet: sayac({ nginxte: 40 }),
+      intranet: sayac({ nginxte: 40 })
     }),
     ortam('qa', {
       internet: sayac({ kapsamDisi: 4, kapsamDisiSebep: { 'ortamda-internet-nginx-yok': 4 } }),
       intranet: sayac({ olculemedi: 5 }),
-      sinifOlculemedi: 1,
+      sinifOlculemedi: 1
     }),
     ortam('test', {
       kapsam: 'kismi',
       beklenenCluster: 2,
       tarananCluster: 1,
       internet: sayac({ nginxte: 1 }),
-      intranet: sayac(),
+      intranet: sayac()
     }),
     ortam('dev', { kapsam: 'kismi', beklenenCluster: 1, tarananCluster: 0 }),
     ortam('edu', {
@@ -93,8 +93,8 @@ const DAGILIM: SpaOzetDagilim = {
       spa: null,
       internet: null,
       intranet: null,
-      sinifOlculemedi: null,
-    }),
+      sinifOlculemedi: null
+    })
   ],
   ust: {
     spa: 68,
@@ -104,8 +104,8 @@ const DAGILIM: SpaOzetDagilim = {
     adKalibinaUyan: 60,
     adKalibinaUymayan: 8,
     spaOlculemedi: 3,
-    ortamYok: 2,
-  },
+    ortamYok: 2
+  }
 };
 
 const govde = (dagilim: SpaOzetDagilim | null, o: Record<string, unknown> = {}) => ({
@@ -113,13 +113,13 @@ const govde = (dagilim: SpaOzetDagilim | null, o: Record<string, unknown> = {}) 
   satirlar: [],
   veriSagligi: {},
   dagilim,
-  ...o,
+  ...o
 });
 
 function kur(g: unknown, status = 200) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => yanit(g, status)),
+    vi.fn(() => yanit(g, status))
   );
 }
 
@@ -146,8 +146,8 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     kur(
       govde({
         ...DAGILIM,
-        ust: { ...DAGILIM.ust, spaOlculemedi: 0, sinifOlculemedi: 0, ortamYok: 0 },
-      }),
+        ust: { ...DAGILIM.ust, spaOlculemedi: 0, sinifOlculemedi: 0, ortamYok: 0 }
+      })
     );
     render(<SpaOzetGenel />);
     await screen.findByTestId('genel-tablo');
@@ -162,7 +162,7 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(
       within(tablo)
         .getAllByRole('columnheader')
-        .map((h) => h.textContent),
+        .map((h) => h.textContent)
     ).toEqual(['Ortam', 'Internet SPA', 'Internet Nginx’te', 'Intranet SPA', 'Intranet Nginx’te']);
     // I21: sınıf rengi tema token'ıyla (sabit renk değil), kalın; başlık ve sütun aynı renk.
     const basliklar = within(tablo).getAllByRole('columnheader');
@@ -171,12 +171,12 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
       'var(--accent)',
       'var(--accent)',
       'var(--status-success)',
-      'var(--status-success)',
+      'var(--status-success)'
     ]);
     expect(
       basliklar
         .slice(1)
-        .every((h) => (h.firstElementChild as HTMLElement).style.fontWeight === '700'),
+        .every((h) => (h.firstElementChild as HTMLElement).style.fontWeight === '700')
     ).toBe(true);
     expect(renk(screen.getByTestId('genel-prod-internet'))).toBe('var(--accent)');
     expect(renk(screen.getByTestId('genel-prod-internet-nginx-ana'))).toBe('var(--accent)');
@@ -186,7 +186,7 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
       within(tablo)
         .getAllByRole('row')
         .slice(1)
-        .map((r) => within(r).getAllByRole('cell')[0].querySelector('div')?.textContent),
+        .map((r) => within(r).getAllByRole('cell')[0].querySelector('div')?.textContent)
     ).toEqual(['Production', 'QA', 'Test', 'Development', 'Education']);
     expect(metin('genel-prod-internet')).toBe('17');
     expect(metin('genel-prod-internet-nginx-ana')).toBe('12');
@@ -204,12 +204,12 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(metin('genel-qa-internet')).toBe('4');
     expect(metin('genel-qa-internet-nginx-ana')).toBe('kapsam dışı');
     expect(
-      screen.getByTestId('genel-qa-internet-nginx').closest('td')?.getAttribute('title'),
+      screen.getByTestId('genel-qa-internet-nginx').closest('td')?.getAttribute('title')
     ).toContain('internet Nginx ya da RP sunucusu tanımlı değil');
     // QA intranet: hepsi ölçülemedi.
     expect(metin('genel-qa-intranet-nginx-ana')).toBe('ölçülemedi');
     expect(
-      within(screen.getByTestId('genel-qa')).getByText('1 SPA’nın sınıfı ölçülemedi'),
+      within(screen.getByTestId('genel-qa')).getByText('1 SPA’nın sınıfı ölçülemedi')
     ).toBeTruthy();
     // Test: kısmi kapsam notu; SPA'sı olmayan sınıfta Nginx'te "—".
     expect(within(screen.getByTestId('genel-test')).getByText(/kısmi: 1\/2 cluster/)).toBeTruthy();
@@ -221,7 +221,9 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(metin('genel-edu-durum')).toContain('Kapsam dışı');
     expect(metin('genel-edu-durum')).toContain('SPA keşfi bu ortamın cluster’ını taramıyor');
     expect(screen.queryByTestId('genel-edu-internet')).toBeNull();
-    for (const o of ['dev', 'edu']) expect(metin(`genel-${o}`), o).not.toMatch(/\b0\b/);
+    for (const o of ['dev', 'edu']) {
+      expect(metin(`genel-${o}`), o).not.toMatch(/\b0\b/);
+    }
   });
 
   it('OG4 SPA keşfi okunamadı: uyarı; uç hatası LoadError', async () => {
@@ -240,28 +242,28 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(G.satirDurumu(ortam('prod'))).toEqual({ tip: 'sayi', not: null });
     expect(
       G.satirDurumu(ortam('qa', { kapsam: 'olculemedi', spa: 0 })).tip,
-      'kapsamı bilinmeyen ve satırsız ortam 0 değil',
+      'kapsamı bilinmeyen ve satırsız ortam 0 değil'
     ).toBe('olculemedi');
     expect(G.satirDurumu(ortam('qa', { kapsam: 'olculemedi', spa: 3 }))).toEqual({
       tip: 'sayi',
-      not: 'keşif kapsamı bilinmiyor, sayılar en az',
+      not: 'keşif kapsamı bilinmiyor, sayılar en az'
     });
     expect(
       G.satirDurumu(
-        ortam('edu', { kapsam: 'kapsam-disi', spa: null, internet: null, intranet: null }),
-      ).tip,
+        ortam('edu', { kapsam: 'kapsam-disi', spa: null, internet: null, intranet: null })
+      ).tip
     ).toBe('kapsam-disi');
     // Kapsam dışı ama başka cluster'dan satırı olan ortam sayılır, notla.
     expect(G.satirDurumu(ortam('edu', { kapsam: 'kapsam-disi', spa: 2 }))).toEqual({
       tip: 'sayi',
-      not: 'SPA keşfi bu ortamın cluster’ını taramıyor; yalnız başka cluster’da bulunanlar',
+      not: 'SPA keşfi bu ortamın cluster’ını taramıyor; yalnız başka cluster’da bulunanlar'
     });
 
     expect(G.nginxHucresi(sayac())).toEqual({ ana: '—', anaSayi: false, notlar: [] });
     expect(G.nginxHucresi(sayac({ nginxteDegil: 2 }))).toEqual({
       ana: '0',
       anaSayi: true,
-      notlar: [{ metin: '2 Nginx’te değil', ton: 'uyari' }],
+      notlar: [{ metin: '2 Nginx’te değil', ton: 'uyari' }]
     });
     const karma = G.nginxHucresi(sayac({ olculemedi: 1, kapsamDisi: 2 }));
     expect([karma.ana, karma.anaSayi]).toEqual(['ölçülemedi', false]);
@@ -275,7 +277,7 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
       beklenenCluster: 3,
       tarananCluster: 0,
       internet: sayac({ nginxte: 4 }),
-      intranet: sayac({ nginxte: 3 }),
+      intranet: sayac({ nginxte: 3 })
     });
     expect(G.satirDurumu(dev)).toEqual({ tip: 'sayi', not: 'kısmi: 0/3 cluster, sayılar en az' });
     const edu = ortam('edu', {
@@ -283,16 +285,16 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
       kapsamSebep: 'kesif-kapsami-disi',
       beklenenCluster: 0,
       tarananCluster: 0,
-      internet: sayac({ nginxte: 1, nginxteDegil: 1 }),
+      internet: sayac({ nginxte: 1, nginxteDegil: 1 })
     });
     const qa = ortam('qa', { kapsam: 'olculemedi', internet: sayac({ nginxte: 3 }) });
     kur(
       govde({
         ...DAGILIM,
         ortamlar: DAGILIM.ortamlar.map((o) =>
-          o.ortam === 'dev' ? dev : o.ortam === 'edu' ? edu : o.ortam === 'qa' ? qa : o,
-        ),
-      }),
+          o.ortam === 'dev' ? dev : o.ortam === 'edu' ? edu : o.ortam === 'qa' ? qa : o
+        )
+      })
     );
     render(<SpaOzetGenel />);
     await screen.findByTestId('genel-tablo');

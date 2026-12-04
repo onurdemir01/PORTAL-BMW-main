@@ -26,7 +26,7 @@ const m = vi.hoisted(() => ({
   gorunumler: vi.fn(),
   gorunumKaydet: vi.fn(),
   gorunumSil: vi.fn(),
-  rebootReadiness: vi.fn(),
+  rebootReadiness: vi.fn()
 }));
 const izle = vi.hoisted(() => ({ addJob: vi.fn() }));
 const toastM = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
@@ -34,7 +34,7 @@ vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => izle }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 
 import ServerHubPage from '@/components/server_hub/ServerHubPage';
@@ -56,7 +56,7 @@ const H = (host: string, o: Record<string, unknown> = {}) => ({
   scanDate: '2026-11-26',
   cpuS: 0.4,
   fresh: true,
-  ...o,
+  ...o
 });
 const OZET_V3 = {
   hosts: { total: 12, ok: 6, info: 1, warning: 3, danger: 2 },
@@ -77,12 +77,12 @@ const OZET_V3 = {
       'yeni-sebep': 1,
       'tanimsiz-surec': 1,
       'cli-okunamadi': 2,
-      'envanterde-yok': 0,
+      'envanterde-yok': 0
     },
     fromInventory: 2,
     mismatched: 1,
     unmeasured: 4,
-    retireBlockedByWebTier: 1,
+    retireBlockedByWebTier: 1
   },
   web: {
     NGINX: {
@@ -93,7 +93,7 @@ const OZET_V3 = {
       vhosts: 20,
       idleVhosts: 4,
       syntaxUnknown: 1,
-      notRunningUnmeasured: 2,
+      notRunningUnmeasured: 2
     },
     RHA: { hosts: 4, syntaxOk: 4, syntaxFail: 0, notRunning: 0, vhosts: 10, idleVhosts: 1 },
     IHS: {
@@ -103,8 +103,8 @@ const OZET_V3 = {
       notRunning: 0,
       vhosts: 3,
       idleVhosts: 0,
-      syntaxUnknown: 1,
-    },
+      syntaxUnknown: 1
+    }
   },
   ips: { total: 30, unused: 3, unverified: 2 },
   ssh: { hosts: 12, lowMaxSessions: 2, near: 1 },
@@ -117,17 +117,17 @@ const OZET_V3 = {
       diffFiles: 0,
       olcutHosts: 3,
       noOlcutHosts: 2,
-      unreadableFiles: 2,
+      unreadableFiles: 2
     },
     JBOSS: { hosts: 8, compliant: 7, diffFiles: 1, olcutHosts: 8, otherDiffFiles: 3 },
-    RHA: { hosts: 4, compliant: 4, diffFiles: 0 },
+    RHA: { hosts: 4, compliant: 4, diffFiles: 0 }
   },
   productOverlap: {
     multi: 3,
     combos: [
       { combo: 'RHA+JBOSS', hosts: 2 },
-      { combo: 'IHS+YENI', hosts: 1 },
-    ],
+      { combo: 'IHS+YENI', hosts: 1 }
+    ]
   },
   byEnv: {
     Production: {
@@ -141,7 +141,7 @@ const OZET_V3 = {
       autoOff: 3,
       rebootRisk: 2,
       initDiff: 1,
-      web: { NGINX: { hosts: 3, syntaxFail: 1, notRunning: 0 } },
+      web: { NGINX: { hosts: 3, syntaxFail: 1, notRunning: 0 } }
     },
     'Non-Production': {
       hosts: 4,
@@ -153,8 +153,8 @@ const OZET_V3 = {
       autoOff: 2,
       rebootRisk: 1,
       initDiff: 0,
-      web: {},
-    },
+      web: {}
+    }
   },
   scanCoverage: {
     hosts: { inventory: 14, scanned: 12, scannedNotInInventory: 1, missing: 2 },
@@ -165,7 +165,7 @@ const OZET_V3 = {
         scanned: 9,
         scannedNotInInventory: 0,
         missing: 1,
-        missingHosts: ['ORCWAP09'],
+        missingHosts: ['ORCWAP09']
       },
       IHS: {
         inventoryUnknown: true,
@@ -173,9 +173,9 @@ const OZET_V3 = {
         scanned: 2,
         scannedNotInInventory: 2,
         missing: 0,
-        missingHosts: [],
+        missingHosts: []
       },
-      NGINX: { inventory: 0, scanned: 0, scannedNotInInventory: 0, missing: 0, missingHosts: [] },
+      NGINX: { inventory: 0, scanned: 0, scannedNotInInventory: 0, missing: 0, missingHosts: [] }
     },
     jvm: {
       inventory: 42,
@@ -184,17 +184,17 @@ const OZET_V3 = {
       scannedTotal: 41,
       scannedOverInventory: 1,
       scannedNotInInventory: 2,
-      scannedNotInInventoryHosts: 1,
-    },
+      scannedNotInInventoryHosts: 1
+    }
   },
   taramadanDusen: {
     sayi: 2,
     sunucular: [
       { host: 'ORCJAP77', scanDate: '2026-10-01', env: 'PROD', products: ['JBOSS7'] },
-      { host: 'ORCJAP78', scanDate: null, env: null, products: [] },
-    ],
+      { host: 'ORCJAP78', scanDate: null, env: null, products: [] }
+    ]
   },
-  ciftSatir: { toplam: 3, tablolar: { Server_Hub_Jvm: 2, Server_Hub_Web: 1 } },
+  ciftSatir: { toplam: 3, tablolar: { Server_Hub_Jvm: 2, Server_Hub_Web: 1 } }
 };
 const yanit = (o: Record<string, unknown> = {}) => ({
   ok: true,
@@ -202,7 +202,7 @@ const yanit = (o: Record<string, unknown> = {}) => ({
   latestScan: '2026-11-26',
   summary: OZET_V3,
   hosts: [H('ORCJAP01'), H('ORCJAP02')],
-  ...o,
+  ...o
 });
 
 beforeEach(() => {
@@ -246,43 +246,43 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(hucreler('Red Hat Apache')).toEqual(['Red Hat Apache', '10', '9', '%90', '1 sunucu']);
     expect(satir('Red Hat Apache').querySelectorAll('td')[4]).toHaveAttribute(
       'title',
-      'Erişilemeyen (ilk 1): ORCWAP09',
+      'Erişilemeyen (ilk 1): ORCWAP09'
     );
     // Envanterde sutun yok: sayi 0 DEGIL, bilinmiyor.
     expect(hucreler('IBM HTTP Server')).toEqual([
       'IBM HTTP Server',
       'envanter sütunu yok',
       '—',
-      'taramada 2',
+      'taramada 2'
     ]);
     // Envanter 0: yuzde uydurulmaz.
     expect(hucreler('Nginx')).toEqual(['Nginx', '0', '0', '%0', '—']);
     expect(metin(kapsama)).toContain('1 sunucu taramada çıktı ama envanterde yok');
     expect(metin(kapsama)).toContain(
-      'Taramada toplam 41 JVM çıktı; 1’i envanterin o sunucu için yazdığı sayıdan fazla, 2’i envanterde JBoss olarak görünmeyen 1 sunucuda — “veri çekilen”e sayılmadı',
+      'Taramada toplam 41 JVM çıktı; 1’i envanterin o sunucu için yazdığı sayıdan fazla, 2’i envanterde JBoss olarak görünmeyen 1 sunucuda — “veri çekilen”e sayılmadı'
     );
     expect(metin(kapsama)).toContain('2 uygulama yalnız envanterde');
 
     // Auto-start: bilinmiyor kirilimi bilinen sirayla, etiketsiz yeni anahtar ham adiyla, 0 olan yok.
     const auto = kart('JBoss JVM auto-start');
     expect(metin(auto)).toContain(
-      "bilinmiyor — CLI cevap vermedi: 2 · JVM tanımda yok (ps'te tanımsız süreç): 1 · yeni-sebep: 1",
+      "bilinmiyor — CLI cevap vermedi: 2 · JVM tanımda yok (ps'te tanımsız süreç): 1 · yeni-sebep: 1"
     );
     expect(metin(auto)).not.toContain('envanterde alan boş');
     expect(metin(auto)).toContain(
-      '3 reboot riski · 2 restart gerekli · 2 uygulama yalnız envanterde · 1 envanterle çelişiyor',
+      '3 reboot riski · 2 restart gerekli · 2 uygulama yalnız envanterde · 1 envanterle çelişiyor'
     );
     const durum = kart('JVM durumu / trafik');
     expect(metin(durum)).toContain('bilinmiyor (süreç görünmüyor)');
     expect(metin(durum)).toContain("4 JVM'in çalışma durumu ölçülemedi");
     expect(metin(durum)).toContain(
-      '1 retire adayı eylemsiz (web katmanında ölçülemeyen sunucu var)',
+      '1 retire adayı eylemsiz (web katmanında ölçülemeyen sunucu var)'
     );
     const olculemeyen = durum.querySelector('b[title^="Süreç listesi"]') as HTMLElement;
     expect(olculemeyen).toHaveTextContent('4');
     expect(olculemeyen).toHaveAttribute(
       'title',
-      "Süreç listesi kısıtlı (hidepid) ve CLI durum vermedi: bu JVM'ler ne çalışan ne kapalı sayıldı.",
+      "Süreç listesi kısıtlı (hidepid) ve CLI durum vermedi: bu JVM'ler ne çalışan ne kapalı sayıldı."
     );
     const ip = kart('Boşta IP');
     // Dogrulanamayan IP ayri dilim: kullanimda = toplam - bosta - dogrulanamadi.
@@ -295,18 +295,18 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     const nginx = kart('Nginx');
     expect(metin(nginx)).toContain('Sözdizimi uyumu3 / 5 sunucu');
     expect(metin(nginx)).toContain(
-      '1 hatalı · 1 sözdizimi ölçülemedi · 1 çalışmıyor · 2 durumu ölçülemedi · 20 vhost, 4 yüksüz',
+      '1 hatalı · 1 sözdizimi ölçülemedi · 1 çalışmıyor · 2 durumu ölçülemedi · 20 vhost, 4 yüksüz'
     );
     expect(metin(nginx)).toContain('0 / 3 sunucu çoğunlukla aynı');
     expect(metin(nginx)).toContain(
-      '2 dosya OKUNAMADI — çoğunluk kurulamadı · 0 farklı · 2 sunucuda ölçüt dosyası yok (ölçülemedi)',
+      '2 dosya OKUNAMADI — çoğunluk kurulamadı · 0 farklı · 2 sunucuda ölçüt dosyası yok (ölçülemedi)'
     );
     expect(nginx.style.borderColor).toBe('var(--status-danger)');
     // JBoss: sozdizimi degil "yapilandirma okundu (CLI)".
     const jboss = kart('JBoss');
     expect(metin(jboss)).toContain('Yapılandırma okundu (CLI)4 / 8 sunucu');
     expect(metin(jboss)).toContain(
-      '1 yetki reddi · 1 erişilemedi · 1 hiç denenmedi · 1 sunucuda CLI satırı gelmedi · 2 sunucuda kalıntı JBoss dizini (sayılmadı)',
+      '1 yetki reddi · 1 erişilemedi · 1 hiç denenmedi · 1 sunucuda CLI satırı gelmedi · 2 sunucuda kalıntı JBoss dizini (sayılmadı)'
     );
     expect(metin(jboss)).toContain('1 farklı · 3 fark ölçüt dışı dosyada');
     expect(jboss.style.borderColor).toBe('var(--status-warning)');
@@ -323,7 +323,7 @@ describe('Server Hub özeti (sözleşme v3)', () => {
 
     // Ortusme: urun adlari okunur, bilinmeyen urun ham adiyla.
     expect(
-      screen.getByText(/sunucu birden fazla ürün taşıyor/).closest('div')!.textContent,
+      screen.getByText(/sunucu birden fazla ürün taşıyor/).closest('div')!.textContent
     ).toContain('En sık birliktelikler: Red Hat Apache + JBoss (2) · IBM HTTP Server + YENI (1).');
 
     // Ortam kirilimi: olculemeyen JVM alani yoksa "—", sozdizimi hatasi urun adiyla.
@@ -341,8 +341,8 @@ describe('Server Hub özeti (sözleşme v3)', () => {
         staleFleet: { ageDays: 3, lastLoad: '2026-11-23T08:00:00Z' },
         schemaUnknown: true,
         rollback: { allowed: false, message: '', schemaUnknown: true },
-        ayar: { okunamadi: false, seviyeDegisen: 4 },
-      }),
+        ayar: { okunamadi: false, seviyeDegisen: 4 }
+      })
     );
     render(<ServerHubPage />);
     const bayat = await screen.findByText(/Son başarılı yükleme 3 gün önce — eylemler kapalı/);
@@ -351,20 +351,20 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     // Sema okunamadiysa olculemeyenin sebebi sema; geri alma metni de bunu soyler.
     expect(metin(kart('JVM durumu / trafik'))).toContain('bilinmiyor (şema okunamadı)');
     expect(
-      screen.getByText(/Portal'ı geri almadan önce: Server Hub şeması okunamadı/),
+      screen.getByText(/Portal'ı geri almadan önce: Server Hub şeması okunamadı/)
     ).toBeTruthy();
     expect(
-      screen.getByText(/Bu raporda 4 bulgu kodunun seviyesi Admin tarafından değiştirildi/),
+      screen.getByText(/Bu raporda 4 bulgu kodunun seviyesi Admin tarafından değiştirildi/)
     ).toBeTruthy();
     expect(screen.getByText('3 çift tarama satırı ayıklandı').parentElement).toHaveTextContent(
-      '(en son yükleme kullanıldı; Jvm 2, Web 1)',
+      '(en son yükleme kullanıldı; Jvm 2, Web 1)'
     );
     // Taramadan dusen: liste kapali baslar, acilir, kapanir.
     const dusen = screen.getByRole('button', { name: /2 sunucu son taramada yok/ });
     expect(screen.queryByText('ORCJAP77')).toBeNull();
     fireEvent.click(dusen);
     expect(screen.getByText('ORCJAP77').parentElement).toHaveTextContent(
-      'ORCJAP77 · 01.10.2026 · PROD',
+      'ORCJAP77 · 01.10.2026 · PROD'
     );
     expect(screen.getByText('ORCJAP78').parentElement).toHaveTextContent('ORCJAP78 · ?');
     fireEvent.click(dusen);
@@ -382,7 +382,7 @@ describe('Server Hub özeti (sözleşme v3)', () => {
         missingFiles: 1,
         refDiffFiles: [{ file: 'start.sh', hosts: 3 }],
         olcutDosyasi: 'start.sh',
-        otherDiffFiles: 2,
+        otherDiffFiles: 2
       },
       jvm: { ...OZET_V3.jvm, unmeasured: undefined, retireBlockedByWebTier: undefined },
       ips: { total: 30, unused: 0 },
@@ -393,31 +393,31 @@ describe('Server Hub özeti (sözleşme v3)', () => {
       byEnv: {},
       scanCoverage: undefined,
       taramadanDusen: undefined,
-      ciftSatir: { toplam: 0, tablolar: {} },
+      ciftSatir: { toplam: 0, tablolar: {} }
     };
     m.overview.mockResolvedValue(
       yanit({
         summary: eski,
         staleFleet: { ageDays: null },
         rollback: { allowed: false, message: '', v3Hosts: 5 },
-        ayar: { okunamadi: true, seviyeDegisen: 0 },
-      }),
+        ayar: { okunamadi: true, seviyeDegisen: 0 }
+      })
     );
     render(<ServerHubPage />);
     const init = await screen.findByRole('heading', { name: 'Init script uyumu', level: 3 });
     expect(metin(init.closest('section') as HTMLElement)).toContain(
-      '10 dosya OKUNAMADI — çoğunluk kurulamadı, aşağıdaki sayılar ölçüm değil · 0 dosya çoğunluktan farklı · 1 eksik · 1 dosyada çoğunluk repo referansından farklı · ölçüt: start.sh · 2 fark ölçüt dışı dosyada (sayıma katılmaz)',
+      '10 dosya OKUNAMADI — çoğunluk kurulamadı, aşağıdaki sayılar ölçüm değil · 0 dosya çoğunluktan farklı · 1 eksik · 1 dosyada çoğunluk repo referansından farklı · ölçüt: start.sh · 2 fark ölçüt dışı dosyada (sayıma katılmaz)'
     );
     expect(
-      screen.getByText('Son başarılı yükleme zamanı bilinmiyor — eylemler kapalı'),
+      screen.getByText('Son başarılı yükleme zamanı bilinmiyor — eylemler kapalı')
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Portal'ı geri almadan önce: 5 sunucunun son taraması yeni tarayıcıdan (scan_ver dolu) — Portal eski sürüme geri alınmamalı",
-      ),
+        "Portal'ı geri almadan önce: 5 sunucunun son taraması yeni tarayıcıdan (scan_ver dolu) — Portal eski sürüme geri alınmamalı"
+      )
     ).toBeTruthy();
     expect(
-      screen.getByText('Server Hub ayarları okunamadı: bu raporda varsayılan seviyeler uygulandı.'),
+      screen.getByText('Server Hub ayarları okunamadı: bu raporda varsayılan seviyeler uygulandı.')
     ).toBeTruthy();
     const durum = metin(kart('JVM durumu / trafik'));
     expect(durum).not.toContain('ölçülemedi');
@@ -478,7 +478,7 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(m.scan).toHaveBeenCalledWith(['ORCJAP01', 'ORCJAP02']);
     expect(is.title).toBe('Server Hub: tara 2 sunucu');
     expect(toastM.success).toHaveBeenCalledWith(
-      'Tarama başladı (iş #77). Bitince liste yenilenir.',
+      'Tarama başladı (iş #77). Bitince liste yenilenir.'
     );
     m.jobStatus.mockResolvedValueOnce({ ok: false, status: '', output: '', message: 'AWX yok' });
     await expect(is.fetchStatus()).rejects.toThrow('AWX yok');
@@ -492,9 +492,9 @@ describe('Server Hub özeti (sözleşme v3)', () => {
           hosts_written: 1,
           hosts_excluded: 7,
           hosts_not_attempted: 1,
-          excluded: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ host: `ORCJAP1${i}`, issue: 'kilit' })),
-        }),
-      },
+          excluded: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ host: `ORCJAP1${i}`, issue: 'kilit' }))
+        })
+      }
     });
     const yuklemeOnce = m.overview.mock.calls.length;
     await act(async () => {
@@ -503,10 +503,10 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(m.jobStatus).toHaveBeenLastCalledWith(2, 77);
     const bant = await screen.findByText('Tarama #77 (2 sunucu): successful');
     expect(metin(bant.parentElement as HTMLElement)).toContain(
-      '1/9 sunucu yazıldı7 sunucu yazılamadı (ORCJAP11: kilit, ORCJAP12: kilit, ORCJAP13: kilit, ORCJAP14: kilit, ORCJAP15: kilit +2) — bu sunucularda önceki tarama gösterilir1 sunucu denenmedi (NOT_ATTEMPTED — yükleyici veritabanı hatasında durdu)',
+      '1/9 sunucu yazıldı7 sunucu yazılamadı (ORCJAP11: kilit, ORCJAP12: kilit, ORCJAP13: kilit, ORCJAP14: kilit, ORCJAP15: kilit +2) — bu sunucularda önceki tarama gösterilir1 sunucu denenmedi (NOT_ATTEMPTED — yükleyici veritabanı hatasında durdu)'
     );
     expect(toastM.warning).toHaveBeenCalledWith(
-      expect.stringMatching(/^Tarama #77 \(2 sunucu\): 1\/9 sunucu yazıldı · 7 sunucu yazılamadı/),
+      expect.stringMatching(/^Tarama #77 \(2 sunucu\): 1\/9 sunucu yazıldı · 7 sunucu yazılamadı/)
     );
     await waitFor(() => expect(m.overview.mock.calls.length).toBe(yuklemeOnce + 1));
     // Ayni is ikinci kez terminal donerse sonuc yeniden islenmez.
@@ -522,22 +522,22 @@ describe('Server Hub özeti (sözleşme v3)', () => {
       ok: true,
       status: 'failed',
       output: '',
-      result: { loader: '{bozuk' },
+      result: { loader: '{bozuk' }
     });
     await act(async () => {
       await is.fetchStatus();
     });
     expect(
       await screen.findByText(
-        'Yükleyici sonucu okunamadı — kaç sunucunun veritabanına yazıldığı bilinmiyor.',
-      ),
+        'Yükleyici sonucu okunamadı — kaç sunucunun veritabanına yazıldığı bilinmiyor.'
+      )
     ).toBeTruthy();
     is = await tara();
     m.jobStatus.mockResolvedValueOnce({
       ok: true,
       status: 'successful',
       output: '',
-      result: { loader: { hosts_total: 2, hosts_written: 2 } },
+      result: { loader: { hosts_total: 2, hosts_written: 2 } }
     });
     toastM.warning.mockClear();
     await act(async () => {
@@ -581,9 +581,9 @@ describe('Açılış Hazırlığı', () => {
           tip: 'unknown',
           aciklama: 'şema okunamadı',
           hostCount: 10,
-          hosts: Array.from({ length: 10 }, (_, i) => `ORCJAP${String(i + 10)}`),
+          hosts: Array.from({ length: 10 }, (_, i) => `ORCJAP${String(i + 10)}`)
         },
-        { code: 'YENI_KOD', tip: 'risk', aciklama: '', hostCount: 1, hosts: ['ORCJAP02'] },
+        { code: 'YENI_KOD', tip: 'risk', aciklama: '', hostCount: 1, hosts: ['ORCJAP02'] }
       ],
       rows: [
         {
@@ -592,9 +592,9 @@ describe('Açılış Hazırlığı', () => {
           scanDate: '2026-11-26',
           reasons: [
             { code: 'REBOOT_RISK', tip: 'blocker', aciklama: '', text: '', area: 'jvm' },
-            { code: 'YENI_KOD', tip: 'risk', aciklama: '', text: '', area: null },
+            { code: 'YENI_KOD', tip: 'risk', aciklama: '', text: '', area: null }
           ],
-          note: '',
+          note: ''
         },
         { host: 'ORCJAP02', verdict: 'risk', scanDate: null, reasons: [], note: '' },
         {
@@ -602,38 +602,39 @@ describe('Açılış Hazırlığı', () => {
           verdict: 'notScanned',
           scanDate: null,
           reasons: [],
-          note: 'bu sunucu taramada yok',
-        },
-      ],
+          note: 'bu sunucu taramada yok'
+        }
+      ]
     });
     fireEvent.click(dugme);
     await waitFor(() =>
-      expect(m.rebootReadiness).toHaveBeenCalledWith('ORCJAP01, ORCJAP02 ORCJAP03'),
+      expect(m.rebootReadiness).toHaveBeenCalledWith('ORCJAP01, ORCJAP02 ORCJAP03')
     );
     const ozet = await screen.findByText(/sunucu soruldu/);
     expect(metin(ozet as HTMLElement)).toBe(
-      '3 sunucu soruldu. 1 tanesi şu an yeniden başlatılırsa sorunsuz açılmaz. 1 sunucuda ölçüm yapılamadı — bunlar için güvence verilemez. 1 sunucu hiç taranmamış; listede duruyor ama hakkında bir şey söylenemez. 1 sunucuda açılışta sürpriz var (durdurulmuş JVM kalkar gibi).',
+      '3 sunucu soruldu. 1 tanesi şu an yeniden başlatılırsa sorunsuz açılmaz. 1 sunucuda ölçüm yapılamadı — bunlar için güvence verilemez. 1 sunucu hiç taranmamış; listede duruyor ama hakkında bir şey söylenemez. 1 sunucuda açılışta sürpriz var (durdurulmuş JVM kalkar gibi).'
     );
-    for (const k of ['AÇILMAZ 1', 'BİLİNMİYOR 1', 'DİKKAT 1', 'HAZIR 0', 'TARANMADI 1'])
+    for (const k of ['AÇILMAZ 1', 'BİLİNMİYOR 1', 'DİKKAT 1', 'HAZIR 0', 'TARANMADI 1']) {
       expect(screen.getByText(k)).toBeTruthy();
+    }
     expect(screen.getByText(/Son taramanın verisine bakar \(2026-11-26\)/)).toBeTruthy();
     // Sebepler: aciklama bossa kod etiketi, etiket de yoksa ham kod; 8'den fazla sunucu "+N".
     // (Sunucu listesi ayri, kenar bosluklu bir span: metinde aradaki bosluk yok.)
     const sebepler = screen.getByText('Sebepler').parentElement as HTMLElement;
     const satirlar = [...sebepler.querySelectorAll(':scope > div[title]')].map((d) =>
-      metin(d as HTMLElement),
+      metin(d as HTMLElement)
     );
     expect(satirlar).toEqual([
       '● JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz — 1 sunucuORCJAP01',
       '● şema okunamadı — 10 sunucuORCJAP10, ORCJAP11, ORCJAP12, ORCJAP13, ORCJAP14, ORCJAP15, ORCJAP16, ORCJAP17 +2',
-      '● YENI_KOD — 1 sunucuORCJAP02',
+      '● YENI_KOD — 1 sunucuORCJAP02'
     ]);
     // Tablo: sebepler, bos sebep, not.
     const tablo = screen.getByRole('table');
     const satir = (h: string) => within(tablo).getByText(h).closest('tr')!.querySelectorAll('td');
     expect(metin(satir('ORCJAP01')[1] as HTMLElement)).toBe('AÇILMAZ');
     expect(metin(satir('ORCJAP01')[2] as HTMLElement)).toBe(
-      'JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz · YENI_KOD',
+      'JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz · YENI_KOD'
     );
     expect(metin(satir('ORCJAP02')[2] as HTMLElement)).toBe('bilinen engel yok');
     expect(metin(satir('ORCJAP03')[2] as HTMLElement)).toBe('bu sunucu taramada yok');
@@ -643,13 +644,13 @@ describe('Açılış Hazırlığı', () => {
       ok: true,
       summary: { requested: 1, scanned: 1, notScanned: 0, ok: 1, risk: 0, blocked: 0, unknown: 0 },
       rows: [],
-      topReasons: [],
+      topReasons: []
     });
     fireEvent.click(dugme);
     await waitFor(() =>
       expect(metin(screen.getByText(/sunucu soruldu/) as HTMLElement)).toBe(
-        '1 sunucu soruldu. Bilinen bir açılış engeli yok.',
-      ),
+        '1 sunucu soruldu. Bilinen bir açılış engeli yok.'
+      )
     );
     expect(screen.queryByText('Sebepler')).toBeNull();
     m.rebootReadiness.mockResolvedValueOnce({ ok: false, message: 'liste çok uzun' });

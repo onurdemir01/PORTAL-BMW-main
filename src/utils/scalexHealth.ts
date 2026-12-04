@@ -39,7 +39,9 @@ function pairs(detail: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const part of String(detail || '').split(' ')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i)] = part.slice(i + 1);
+    if (i > 0) {
+      out[part.slice(0, i)] = part.slice(i + 1);
+    }
   }
   return out;
 }
@@ -55,7 +57,7 @@ const RESOURCE_TR: Record<string, string> = {
   pods: 'pod',
   events: 'olay (event)',
   poddisruptionbudgets: 'PodDisruptionBudget',
-  configmaps: 'ConfigMap',
+  configmaps: 'ConfigMap'
 };
 
 export function humanizeHealth(rows: ScaleXHealthRow[], namespace?: string): HealthSummary {
@@ -72,12 +74,12 @@ export function humanizeHealth(rows: ScaleXHealthRow[], namespace?: string): Hea
       lines.push({
         ...base,
         tone: 'info',
-        text: `${res} bilgisi okunamadı — portalın OCP kullanıcısının bu namespace'te yetkisi yok.`,
+        text: `${res} bilgisi okunamadı — portalın OCP kullanıcısının bu namespace'te yetkisi yok.`
       });
       asks.add(
         `Platform ekibinden isteyin: ${namespace ? `\`${namespace}\` namespace'inde ` : ''}` +
           `portalın OCP kullanıcısına \`${p.verb || 'list'} ${p.resource || '?'}\` yetkisi ` +
-          "(genellikle `view` ClusterRole binding'i yeterli).",
+          "(genellikle `view` ClusterRole binding'i yeterli)."
       );
       continue;
     }
@@ -91,14 +93,18 @@ export function humanizeHealth(rows: ScaleXHealthRow[], namespace?: string): Hea
         const complete = readyIsComplete(p.ready || '');
         const restarts = Number(p.restarts || 0);
         const bits = [`hazır ${p.ready || '?'}`, p.status || '?'];
-        if (restarts > 0) bits.push(`${restarts} yeniden başlatma`);
-        if (p.age) bits.push(p.age);
+        if (restarts > 0) {
+          bits.push(`${restarts} yeniden başlatma`);
+        }
+        if (p.age) {
+          bits.push(p.age);
+        }
         lines.push({
           ...base,
           // Hazır olmayan pod bir UYARI: "replica geldi ama uygulama ayağa kalkmadı"
           // durumu playbook'un başarı ölçütünden kaçıyor.
           tone: complete && restarts === 0 ? 'ok' : 'warn',
-          text: `${p.pod} · ${bits.join(' · ')}`,
+          text: `${p.pod} · ${bits.join(' · ')}`
         });
         continue;
       }
@@ -113,7 +119,7 @@ export function humanizeHealth(rows: ScaleXHealthRow[], namespace?: string): Hea
         lines.push({
           ...base,
           tone: 'warn',
-          text: `Uyarı olayı: ${p.reason}${p.object ? ` (${p.object})` : ''}${p.age ? ` · ${p.age}` : ''}`,
+          text: `Uyarı olayı: ${p.reason}${p.object ? ` (${p.object})` : ''}${p.age ? ` · ${p.age}` : ''}`
         });
         continue;
       }
@@ -126,7 +132,7 @@ export function humanizeHealth(rows: ScaleXHealthRow[], namespace?: string): Hea
       lines.push({
         ...base,
         tone: r.status === 'OK' ? 'ok' : r.status === 'FAIL' ? 'warn' : 'info',
-        text: raw,
+        text: raw
       });
     }
   }

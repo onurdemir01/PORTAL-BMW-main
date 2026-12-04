@@ -20,6 +20,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'spa-discovery.cjs'), 'utf8');
 // 2026-12-04 (P1): oran Uygulamalar'in veri notlarindan sayfa ustundeki veri tazeligi uyarilarina tasindi.
@@ -32,14 +33,14 @@ const UI = fs.readFileSync(
     'src',
     'components',
     'nginx_console',
-    'SpaVeriTazeligi.tsx',
+    'SpaVeriTazeligi.tsx'
   ),
-  'utf8',
+  'utf8'
 );
 
 test('KO1 byMatch kirilimi sunucu ozetinde URETILIYOR', () => {
   assert.match(SRC, /byMatch: rows\.reduce/, 'byMatch histogrami yok');
-  assert.match(SRC, /if \(r\.matchBy\) m\[r\.matchBy\]/, 'matchBy sayilmiyor');
+  assert.match(SRC, esnek(/if \(r\.matchBy\) m\[r\.matchBy\]/), 'matchBy sayilmiyor');
 });
 
 test('KO2 ORAN ekranda gorunuyor ve selector/ad AYRI yaziliyor', () => {

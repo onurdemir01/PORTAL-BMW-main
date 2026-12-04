@@ -33,7 +33,7 @@ test('RD3: kesif tum ortamlari ve iki siteyi toplar; web sunucusu 5. harf A->W +
       domain: 'x',
       jboss_version: '7.4',
       app_path: '/vhosting/crm/crm.ear',
-      status: 'running',
+      status: 'running'
     },
     {
       app: 'CRM',
@@ -42,7 +42,7 @@ test('RD3: kesif tum ortamlari ve iki siteyi toplar; web sunucusu 5. harf A->W +
       domain: 'x',
       jboss_version: '7.4',
       app_path: '/vhosting/crm/crm.ear',
-      status: 'running',
+      status: 'running'
     },
     {
       app: 'CRM-T',
@@ -51,7 +51,7 @@ test('RD3: kesif tum ortamlari ve iki siteyi toplar; web sunucusu 5. harf A->W +
       domain: 'x',
       jboss_version: '8.0',
       app_path: '',
-      status: 'stopped',
+      status: 'stopped'
     },
     {
       app: 'CRMX',
@@ -60,8 +60,8 @@ test('RD3: kesif tum ortamlari ve iki siteyi toplar; web sunucusu 5. harf A->W +
       domain: 'x',
       jboss_version: '7',
       app_path: '',
-      status: 'running',
-    }, // baska uygulama
+      status: 'running'
+    } // baska uygulama
   ];
   const certs = [
     {
@@ -71,12 +71,12 @@ test('RD3: kesif tum ortamlari ve iki siteyi toplar; web sunucusu 5. harf A->W +
       server_name: 'crm.fw.local',
       conf_file: '/c',
       product: 'IHS',
-      env: 'P',
-    },
+      env: 'P'
+    }
   ];
   // JBoss 7 hedefi: yalniz adla eslesen RHA artik sayilmaz (IN10), bu yuzden ornek IHS
   const r = buildTargets('CRM', inv, certs, [
-    { host: 'ORCRAAP01', jvm: 'CRM', running: 1, auto_start: 'true', scan_date: '2026-09-21' },
+    { host: 'ORCRAAP01', jvm: 'CRM', running: 1, auto_start: 'true', scan_date: '2026-09-21' }
   ]);
   assert.equal(r.summary.total, 3);
   assert.deepEqual(r.summary.bySite, { Pendik: 2, Ankara: 1 });
@@ -97,7 +97,7 @@ test('RD3: kesif tum ortamlari ve iki siteyi toplar; web sunucusu 5. harf A->W +
 test('RD4: ayni host+app tekrar satirlari tek hedef', () => {
   const inv = [
     { app: 'A', host: 'H1', jboss_version: '7' },
-    { app: 'A', host: 'h1', jboss_version: '7', app_path: '/x' },
+    { app: 'A', host: 'h1', jboss_version: '7', app_path: '/x' }
   ];
   assert.equal(buildTargets('A', inv, [], []).targets.length, 1);
 });
@@ -108,12 +108,12 @@ test('RD5: taban adi farkli olan uygulama disarida', () => {
       'CRM',
       [
         { app: 'CRM2', host: 'H' },
-        { app: 'CRM-Q', host: 'H2' },
+        { app: 'CRM-Q', host: 'H2' }
       ],
       [],
-      [],
+      []
     ).targets.length,
-    1,
+    1
   );
 });
 
@@ -128,7 +128,7 @@ test('RD9 eksiz paket adi QA sunucusundaysa QA (envanter env), PROD DEGIL; son e
   assert.equal(
     hedefOrtami('ORPAYMENT-D', 'Test'),
     'DEV',
-    'son ek envanterden once gelmeli (sutun D/T ayirt edemez)',
+    'son ek envanterden once gelmeli (sutun D/T ayirt edemez)'
   );
   assert.equal(hedefOrtami('ORPAYMENT-Q', 'Production'), 'QA');
   const out = buildTargets(
@@ -141,7 +141,7 @@ test('RD9 eksiz paket adi QA sunucusundaysa QA (envanter env), PROD DEGIL; son e
         domain: 'x',
         jboss_version: '8.0',
         app_path: '',
-        status: 'running',
+        status: 'running'
       },
       {
         app: 'ORPAYMENT',
@@ -150,12 +150,12 @@ test('RD9 eksiz paket adi QA sunucusundaysa QA (envanter env), PROD DEGIL; son e
         domain: 'x',
         jboss_version: '8.0',
         app_path: '',
-        status: 'running',
-      },
+        status: 'running'
+      }
     ],
     [],
     [],
-    [],
+    []
   );
   const by = Object.fromEntries(out.targets.map((t) => [t.host, t.env]));
   assert.deepEqual(by, { ORJBOQ16: 'QA', ORJBOP16: 'PROD' });
@@ -172,8 +172,8 @@ test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM port
       domain: 'fw.sirket.invalid',
       jboss_version: '7.4',
       app_path: '',
-      status: 'stopped',
-    },
+      status: 'stopped'
+    }
   ]; // IHS -> JBoss 7
   const jvm = [
     {
@@ -183,8 +183,8 @@ test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM port
       auto_start: 'false',
       scan_date: '2026-10-12',
       ports: '',
-      cfg_ports: '8159,8230',
-    },
+      cfg_ports: '8159,8230'
+    }
   ];
   const V = (host, sn, px, listen = '10.9.9.9:443') => ({
     host,
@@ -192,7 +192,7 @@ test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM port
     listen,
     conf_file: `/usr/IBMIHS/conf/${sn}.conf`,
     product: 'IHS',
-    proxy_targets: px,
+    proxy_targets: px
   });
   const vh = [
     V('ORJBOWP10', 'cansu.fw.sirket.invalid', 'orjbop10:8159'), // ad tutmuyor, AJP tutuyor
@@ -200,24 +200,24 @@ test('RD10 AJP/proxy: ad tutmasa da vhost hedefi uygulamanin sunucusu + JVM port
     V('ORJBOWP10', 'vip.fw.sirket.invalid', '10.5.5.5:8159'), // IP iki sunucuda (VIP) -> cozulmez
     V('ORJBOWP10', 'baska-port.fw.sirket.invalid', 'orjbop10:9999'), // port JVM'in degil
     V('ORJBOWP10', 'dinamik.fw.sirket.invalid', '~DYNAMIC'), // olculemedi: eslesme sayilmaz
-    V('ORJBOP10', 'yerel.fw.sirket.invalid', 'localhost:8159'), // ayni sunucuda localhost
+    V('ORJBOP10', 'yerel.fw.sirket.invalid', 'localhost:8159') // ayni sunucuda localhost
   ];
   const ips = [
     { host: 'ORJBOP10', ip: '10.1.2.3' },
     { host: 'ORJBOP10', ip: '10.5.5.5' },
-    { host: 'ORJBOP11', ip: '10.5.5.5' },
+    { host: 'ORJBOP11', ip: '10.5.5.5' }
   ];
   const t = buildTargets('ONUR', inv, [], jvm, vh, ips).targets[0];
   const bulunan = t.web.map((w) => [w.serverName, w.kaynak]).sort();
   assert.deepEqual(bulunan, [
     ['cansu.fw.sirket.invalid', 'ajp'],
     ['ip-hedef.fw.sirket.invalid', 'ajp'],
-    ['yerel.fw.sirket.invalid', 'ajp'],
+    ['yerel.fw.sirket.invalid', 'ajp']
   ]);
   assert.match(t.webHow, /AJP\/proxy hedefi = JVM portu \(3 vhost, 3 yalniz AJP ile bulundu\)/);
   assert.equal(
     t.web.find((w) => w.serverName === 'cansu.fw.sirket.invalid').ajpHedef,
-    'orjbop10:8159',
+    'orjbop10:8159'
   );
 });
 
@@ -228,8 +228,8 @@ test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMA
       host: 'ORJBOP10',
       env: 'Production',
       domain: 'fw.sirket.invalid',
-      jboss_version: '7.4',
-    },
+      jboss_version: '7.4'
+    }
   ]; // IHS -> JBoss 7
   const vh = [
     {
@@ -238,8 +238,8 @@ test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMA
       listen: '*:443',
       conf_file: '/c',
       product: 'IHS',
-      proxy_targets: 'orjbop10:8159',
-    },
+      proxy_targets: 'orjbop10:8159'
+    }
   ];
   const t = buildTargets(
     'ONUR',
@@ -247,11 +247,11 @@ test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMA
     [],
     [{ host: 'ORJBOP10', jvm: 'ONUR', running: 0, ports: '', cfg_ports: null }],
     vh,
-    [],
+    []
   ).targets[0];
   assert.deepEqual(
     t.web.map((w) => [w.serverName, w.kaynak]),
-    [['onur.fw.sirket.invalid', 'ad']],
+    [['onur.fw.sirket.invalid', 'ad']]
   );
 });
 
@@ -259,7 +259,7 @@ test('RD11 JVM portu bilinmiyorsa (cfg_ports ve ports bos) AJP eslesmesi YAPILMA
 // (5. harf A->W) var olmayan OPJBWB03'u uretiyordu; web katmani sessizce "eslenemedi" kaliyordu.
 test('T3W1 OPJBAB03 -> web OPJBWP03 (Server Hub vhost) bulunur', () => {
   const inv = [
-    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' },
+    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
   ];
   const vh = [
     {
@@ -268,8 +268,8 @@ test('T3W1 OPJBAB03 -> web OPJBWP03 (Server Hub vhost) bulunur', () => {
       aliases: '',
       listen: '*:443',
       conf_file: '/x/a.conf',
-      product: 'IHS',
-    },
+      product: 'IHS'
+    }
   ];
   const t = buildTargets('GFYSVC', inv, [], [], vh).targets[0];
   assert.equal(t.web.length, 1, t.webHow);
@@ -279,7 +279,7 @@ test('T3W1 OPJBAB03 -> web OPJBWP03 (Server Hub vhost) bulunur', () => {
 
 test('T3W2 sertifika envanterinde OPJBWP03 de bulunur', () => {
   const inv = [
-    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' },
+    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
   ];
   const certs = [
     {
@@ -287,8 +287,8 @@ test('T3W2 sertifika envanterinde OPJBWP03 de bulunur', () => {
       server_name: 'gfysvc-d.odmz.invalid',
       port: '443',
       conf_file: '/x/a.conf',
-      product: 'IHS',
-    },
+      product: 'IHS'
+    }
   ];
   const t = buildTargets('GFYSVC', inv, certs, [], []).targets[0];
   assert.equal(t.web[0]?.host, 'OPJBWP03', t.webHow);
@@ -296,7 +296,7 @@ test('T3W2 sertifika envanterinde OPJBWP03 de bulunur', () => {
 
 test('T3W3 web bulunamazsa SESSIZ KALINMAZ: 3-tier uyarisi denenen adaylarla', () => {
   const inv = [
-    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' },
+    { app: 'GFYSVC-D', host: 'OPJBAB03', env: 'DEV', domain: 'odmz.invalid', jboss_version: '7' }
   ];
   const r = buildTargets('GFYSVC', inv, [], [], []);
   const t = r.targets[0];

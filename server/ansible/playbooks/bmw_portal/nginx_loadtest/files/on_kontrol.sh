@@ -79,7 +79,7 @@ ip_yerel_mi() {
 }
 
 tek_yol() {   # tek_yol "<sira><TAB><yol>": tek istek, tek satir (PIPE_BUF altinda: paralel cikti karismaz)
-  local sira="${1%%$'\t'*}" yol="${1#*$'\t'}" url ust out
+  local sira="${1%%$'\t'*}" yol="${1#*$'\t'}" url out
   local a=(-q -sS -o /dev/null -D - --max-time "$ZAMAN" --connect-timeout "$ZAMAN" -k --noproxy '*'
            -H 'Accept-Encoding: br, gzip' -A "$UA_ONEK/onkontrol/1" -w '\n@@KOD %{http_code}\n')
   [ -n "$HTTP_SURUM" ] && a+=("$HTTP_SURUM")
@@ -109,7 +109,7 @@ tek_yol() {   # tek_yol "<sira><TAB><yol>": tek istek, tek satir (PIPE_BUF altin
 #   olmadan bir kez daha denenir. Cikti yalniz gecici dosyada; BASILMAZ. 1 (h2), 0 (h2 disi ya da ALPN yok),
 #   - (openssl/timeout yok, baglanti ya da el sikisma kurulamadi, -alpn desteklenmiyor, ALPN satiri yok).
 alpn_openssl() {
-  local a=(s_client -connect "$HEDEF_IP:443" -alpn h2,http/1.1)
+  local a=(s_client -connect "$HEDEF_IP:443" -alpn 'h2,http/1.1')
   if ! command -v openssl >/dev/null 2>&1 || ! command -v timeout >/dev/null 2>&1; then echo "-"; return; fi
   if [ "$SNI" = 1 ]; then a+=(-servername "$HOST_BASLIGI"); else a+=(-noservername); fi
   timeout -k 2 "$ZAMAN" openssl ${a[@]+"${a[@]}"} < /dev/null > "$d/alpn" 2>&1

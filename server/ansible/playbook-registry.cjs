@@ -32,7 +32,7 @@ function parseRow(row) {
     visibility: row.visibility || 'User,Admin',
     sortOrder: row.sort_order ?? 0,
     createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    updatedAt: row.updated_at
   };
 }
 
@@ -46,14 +46,14 @@ async function listAll() {
 
 async function listEnabled() {
   const { rows } = await db.query(
-    `SELECT * FROM ansible_playbook_registry WHERE enabled = true ORDER BY display_name`,
+    `SELECT * FROM ansible_playbook_registry WHERE enabled = true ORDER BY display_name`
   );
   return rows.map(parseRow);
 }
 
 async function getByKey(keyName) {
   const { rows } = await db.query(`SELECT * FROM ansible_playbook_registry WHERE key_name = $1`, [
-    keyName,
+    keyName
   ]);
   return rows[0] ? parseRow(rows[0]) : null;
 }
@@ -62,7 +62,9 @@ async function getByKey(keyName) {
 // kullanildigi icin tutarlilik gerekir — bkz. portal-tools.cjs makeHostTargetTool).
 async function create(data) {
   const keyName = String(data.keyName || '').trim();
-  if (!keyName) throw new Error('keyName zorunlu.');
+  if (!keyName) {
+    throw new Error('keyName zorunlu.');
+  }
   if (!/^[a-z0-9_]+$/.test(keyName)) {
     throw new Error('keyName yalnızca küçük harf, rakam ve alt çizgi içerebilir.');
   }
@@ -86,8 +88,8 @@ async function create(data) {
       data.sourceType ? String(data.sourceType) : 'awx_template',
       data.isReadonly !== false,
       data.visibility ? String(data.visibility) : 'User,Admin',
-      Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0,
-    ],
+      Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0
+    ]
   );
   return parseRow(rows[0]);
 }
@@ -95,7 +97,9 @@ async function create(data) {
 // key_name ve handler kasitli olarak guncellenemez (bkz. create() yorumu).
 async function update(id, fields) {
   const current = await db.query(`SELECT * FROM ansible_playbook_registry WHERE id = $1`, [id]);
-  if (!current.rows[0]) return null;
+  if (!current.rows[0]) {
+    return null;
+  }
   const row = current.rows[0];
 
   const displayName =
@@ -105,14 +109,18 @@ async function update(id, fields) {
   const category = fields.category !== undefined ? String(fields.category) : row.category;
   const awxTemplateId = (() => {
     if (fields.awxTemplateId !== undefined) {
-      if (fields.awxTemplateId === null || fields.awxTemplateId === '') return null;
+      if (fields.awxTemplateId === null || fields.awxTemplateId === '') {
+        return null;
+      }
       return Number(fields.awxTemplateId);
     }
     return row.awx_template_id;
   })();
   const awxServerId = (() => {
     if (fields.awxServerId !== undefined) {
-      if (fields.awxServerId === null || fields.awxServerId === '') return null;
+      if (fields.awxServerId === null || fields.awxServerId === '') {
+        return null;
+      }
       return Number(fields.awxServerId);
     }
     return row.awx_server_id;
@@ -141,8 +149,8 @@ async function update(id, fields) {
       isReadonly,
       visibility,
       sortOrder,
-      id,
-    ],
+      id
+    ]
   );
   return rows[0] ? parseRow(rows[0]) : null;
 }
@@ -160,12 +168,14 @@ function varsayilanSatir(keyName) {
 // Doner: null (satir yok) | { keyName, displayName, varsayilan }.
 async function remove(id, { username } = {}) {
   const { rows } = await db.query(`SELECT * FROM ansible_playbook_registry WHERE id = $1`, [id]);
-  if (!rows[0]) return null;
+  if (!rows[0]) {
+    return null;
+  }
   const row = parseRow(rows[0]);
   const varsayilan = !!varsayilanSatir(row.keyName);
   if (!varsayilan) {
     const { rowCount } = await db.query(`DELETE FROM ansible_playbook_registry WHERE id = $1`, [
-      id,
+      id
     ]);
     return rowCount > 0 ? { keyName: row.keyName, displayName: row.displayName, varsayilan } : null;
   }
@@ -176,7 +186,7 @@ async function remove(id, { username } = {}) {
        INSERT INTO ansible_playbook_registry_silinen (key_name, deleted_by) VALUES ($2, $3);
      DELETE FROM ansible_playbook_registry OUTPUT DELETED.key_name WHERE id = $1 AND key_name = $2;
      COMMIT TRANSACTION;`,
-    [id, row.keyName, username ? String(username).slice(0, 255) : null],
+    [id, row.keyName, username ? String(username).slice(0, 255) : null]
   );
   return r.rows.length ? { keyName: row.keyName, displayName: row.displayName, varsayilan } : null;
 }
@@ -186,18 +196,20 @@ async function listSilinenVarsayilanlar() {
   const { rows } = await db.query(
     `SELECT s.key_name, s.deleted_by, s.deleted_at FROM ansible_playbook_registry_silinen s
       WHERE NOT EXISTS (SELECT 1 FROM ansible_playbook_registry r WHERE r.key_name = s.key_name)
-      ORDER BY s.key_name`,
+      ORDER BY s.key_name`
   );
   const out = [];
   for (const r of rows) {
     const seed = varsayilanSatir(r.key_name);
-    if (!seed) continue;
+    if (!seed) {
+      continue;
+    }
     out.push({
       keyName: r.key_name,
       displayName: seed.display_name,
       category: seed.category,
       deletedBy: r.deleted_by || null,
-      deletedAt: r.deleted_at || null,
+      deletedAt: r.deleted_at || null
     });
   }
   return out;
@@ -228,8 +240,8 @@ async function geriYukle(keyName) {
       seed.category,
       seed.handler,
       seed.playbook_path,
-      seed.env_var_name,
-    ],
+      seed.env_var_name
+    ]
   );
   return getByKey(seed.key_name);
 }
@@ -239,10 +251,12 @@ async function geriYukle(keyName) {
 // cok-sunuculu tarama) yapmadan dogrudan dogru sunucuya gitsin (bkz. jobs.cjs launchJob).
 async function updateServerId(keyName, awxServerId) {
   const n = Number(awxServerId);
-  if (!Number.isInteger(n) || n <= 0) return false;
+  if (!Number.isInteger(n) || n <= 0) {
+    return false;
+  }
   const { rowCount } = await db.query(
     `UPDATE ansible_playbook_registry SET awx_server_id = $1, updated_at = GETUTCDATE() WHERE key_name = $2`,
-    [n, keyName],
+    [n, keyName]
   );
   return rowCount > 0;
 }
@@ -251,10 +265,14 @@ async function updateServerId(keyName, awxServerId) {
 // bakilir. Ikisi de yoksa null doner (cagiran taraf bunu "yapilandirilmamis" olarak
 // ele almali — hata degil, sessiz yokluk).
 function getEffectiveTemplateId(row) {
-  if (row.awxTemplateId) return row.awxTemplateId;
+  if (row.awxTemplateId) {
+    return row.awxTemplateId;
+  }
   if (row.envVarName && process.env[row.envVarName]) {
     const n = Number(process.env[row.envVarName]);
-    if (!Number.isNaN(n) && n > 0) return n;
+    if (!Number.isNaN(n) && n > 0) {
+      return n;
+    }
   }
   return null;
 }
@@ -270,5 +288,5 @@ module.exports = {
   getEffectiveTemplateId,
   varsayilanSatir,
   listSilinenVarsayilanlar,
-  geriYukle,
+  geriYukle
 };

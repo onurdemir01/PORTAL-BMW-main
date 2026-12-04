@@ -54,7 +54,7 @@ const SMART_DEFAULTS = Object.freeze({
   enabled: true,
   flowKey: '',
   metadataFields: '',
-  integrationKey: '',
+  integrationKey: ''
 });
 
 // Flow key SAFE_KEY'e uymak ZORUNDA DEGIL: gercek Smart flow adlari tire/nokta
@@ -93,7 +93,7 @@ const DEFAULTS = Object.freeze({
     // Her calistirmaya eklenen sabit degiskenler ("key: value" satirlari).
     extraVars: '',
     // Sunucu listesi ayiraci (AWX `limit` alaninda kullanilir).
-    separator: ',',
+    separator: ','
   },
   openshift: {
     // OpsX'in KENDI /api/opsx/run yolunun kullandigi alanlar (env HARIC — yukaridaki nota bak).
@@ -112,13 +112,13 @@ const DEFAULTS = Object.freeze({
     // Cluster listesinin AWX'e hangi SEKILDE gidecegi (bugun hicbir akis okumuyor; ust not).
     //   'joined'     → TEK oge, cluster_name'ler `separator` ile birlesik (varsayilan).
     //   'perCluster' → her cluster ayri oge + kendi terminal_host'u + terminal_hosts[].
-    clusterListStyle: 'joined',
+    clusterListStyle: 'joined'
   },
   smart: {
     legacy: { ...SMART_DEFAULTS },
     was: { ...SMART_DEFAULTS },
-    openshift: { ...SMART_DEFAULTS },
-  },
+    openshift: { ...SMART_DEFAULTS }
+  }
 });
 
 // Hangi platformda hangi anahtar alanlari duzenlenebilir.
@@ -131,8 +131,8 @@ const KEY_FIELDS = Object.freeze({
     'terminalHostsKey',
     'namespaceKey',
     'appNameKey',
-    'clustersKey',
-  ],
+    'clustersKey'
+  ]
 });
 
 // Anahtar-adi olmayan, sabit secenekli alanlar (Telnet icin).
@@ -152,12 +152,18 @@ function normalizePlatform(platform, raw, fallback) {
   const out = { ...fallback };
   for (const k of KEY_FIELDS[platform]) {
     const v = String(raw?.[k] || '').trim();
-    if (v && SAFE_KEY.test(v)) out[k] = v;
+    if (v && SAFE_KEY.test(v)) {
+      out[k] = v;
+    }
   }
-  if (typeof raw?.extraVars === 'string') out.extraVars = raw.extraVars;
+  if (typeof raw?.extraVars === 'string') {
+    out.extraVars = raw.extraVars;
+  }
   const sep = raw?.separator;
   // Ayirac tek bir noktalama/bosluk karakteri olmali.
-  if (typeof sep === 'string' && sep.length >= 1 && sep.length <= 3) out.separator = sep;
+  if (typeof sep === 'string' && sep.length >= 1 && sep.length <= 3) {
+    out.separator = sep;
+  }
   if (platform === 'openshift' && CLUSTER_LIST_STYLES.includes(raw?.clusterListStyle)) {
     out.clusterListStyle = raw.clusterListStyle;
   }
@@ -180,7 +186,9 @@ function normalizeSmartPlatform(raw, onceki = SMART_DEFAULTS) {
     // YALNIZ GERCEK BOOLEAN kabul edilir. `Boolean(raw.enabled)` yazmak, alan HIC
     // gonderilmediginde (undefined) onay kapisini KAPATIRDI - kismi bir govde
     // production'i onaysiz birakamaz.
-    if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled;
+    if (typeof raw.enabled === 'boolean') {
+      out.enabled = raw.enabled;
+    }
     if (typeof raw.flowKey === 'string') {
       const v = raw.flowKey.trim();
       // Bos ACIK bir silme istegidir (admin flow key'i kaldirmak isteyebilir); gecersiz
@@ -192,7 +200,9 @@ function normalizeSmartPlatform(raw, onceki = SMART_DEFAULTS) {
     }
     if (typeof raw.integrationKey === 'string') {
       const v = raw.integrationKey.trim();
-      if (v !== '') out.integrationKey = SMART_TOKEN_RE.test(v) ? v : out.integrationKey;
+      if (v !== '') {
+        out.integrationKey = SMART_TOKEN_RE.test(v) ? v : out.integrationKey;
+      }
     }
   }
   return out;
@@ -210,9 +220,11 @@ function normalizeSmart(raw, onceki) {
 async function readRawBlob() {
   try {
     const { rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      BLOB_NAME,
+      BLOB_NAME
     ]);
-    if (rows.length) return JSON.parse(rows[0].data);
+    if (rows.length) {
+      return JSON.parse(rows[0].data);
+    }
   } catch {
     /* okunamadiysa bos */
   }
@@ -223,24 +235,28 @@ async function writeBlob(obj) {
   const json = JSON.stringify(obj);
   const upd = await db().query(
     `UPDATE portal_config_blobs SET data = $1, updated_at = GETUTCDATE() WHERE name = $2`,
-    [json, BLOB_NAME],
+    [json, BLOB_NAME]
   );
   if (!upd.rowCount) {
     await db().query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
       BLOB_NAME,
-      json,
+      json
     ]);
   }
 }
 
 async function getConfig() {
-  if (_cache) return _cache;
+  if (_cache) {
+    return _cache;
+  }
   let parsed = null;
   try {
     const { rows } = await db().query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      BLOB_NAME,
+      BLOB_NAME
     ]);
-    if (rows.length) parsed = JSON.parse(rows[0].data);
+    if (rows.length) {
+      parsed = JSON.parse(rows[0].data);
+    }
   } catch {
     /* okunamadiysa varsayilana dus */
   }
@@ -248,7 +264,7 @@ async function getConfig() {
   _cache = {
     legacy: normalizePlatform('legacy', parsed?.legacy, DEFAULTS.legacy),
     openshift: normalizePlatform('openshift', parsed?.openshift, DEFAULTS.openshift),
-    smart: normalizeSmart(parsed?.smart, DEFAULTS.smart),
+    smart: normalizeSmart(parsed?.smart, DEFAULTS.smart)
   };
   return _cache;
 }
@@ -262,7 +278,7 @@ async function saveConfig(input) {
   const next = {
     ...(ham && typeof ham === 'object' ? ham : {}),
     legacy: normalizePlatform('legacy', input?.legacy, DEFAULTS.legacy),
-    openshift: normalizePlatform('openshift', input?.openshift, DEFAULTS.openshift),
+    openshift: normalizePlatform('openshift', input?.openshift, DEFAULTS.openshift)
   };
   await writeBlob(next);
   invalidate();
@@ -294,7 +310,7 @@ async function saveSmartConfig(input) {
 
   const next = {
     ...(ham && typeof ham === 'object' ? ham : {}),
-    smart: normalizeSmart(input, onceki),
+    smart: normalizeSmart(input, onceki)
   };
   await writeBlob(next);
   invalidate();
@@ -310,7 +326,7 @@ function smartPublic(smart) {
       enabled: s.enabled !== false,
       flowKey: s.flowKey || '',
       metadataFields: s.metadataFields || '',
-      integrationKeySet: Boolean(s.integrationKey),
+      integrationKeySet: Boolean(s.integrationKey)
     };
   }
   return out;
@@ -328,7 +344,9 @@ function parseExtraVarLines(text) {
   const rejected = [];
   for (const line of String(text || '').split('\n')) {
     const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
+    if (!trimmed || trimmed.startsWith('#')) {
+      continue;
+    }
     const idx = trimmed.indexOf(':');
     if (idx <= 0) {
       rejected.push(trimmed);
@@ -361,5 +379,5 @@ module.exports = {
   SMART_DEFAULTS,
   SMART_KEY_RE,
   SMART_TOKEN_RE,
-  SMART_METADATA_MAX,
+  SMART_METADATA_MAX
 };

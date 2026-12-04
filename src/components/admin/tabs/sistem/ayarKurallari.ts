@@ -21,13 +21,13 @@ export interface ConfigValue {
 export const katla = (s: string) =>
   s
     .toLocaleLowerCase('tr')
-    .replace(/ı/g, 'i')
-    .replace(/ş/g, 's')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .replace(/â/g, 'a');
+    .replaceAll('ı', 'i')
+    .replaceAll('ş', 's')
+    .replaceAll('ğ', 'g')
+    .replaceAll('ü', 'u')
+    .replaceAll('ö', 'o')
+    .replaceAll('ç', 'c')
+    .replaceAll('â', 'a');
 
 /**
  * Arama eslesmesi: etiket, anahtar, aciklama ve grup adi. Deger yalniz GIZLI DEGILSE
@@ -37,12 +37,16 @@ export function eslesir(
   m: EnvVarMeta,
   cv: ConfigValue | undefined,
   grupAd: string,
-  q: string,
+  q: string
 ): boolean {
   const aranan = katla(q.trim());
-  if (!aranan) return true;
+  if (!aranan) {
+    return true;
+  }
   const alanlar = [m.label, m.key, m.description, grupAd];
-  if (cv && !cv.masked && cv.value) alanlar.push(cv.value);
+  if (cv && !cv.masked && cv.value) {
+    alanlar.push(cv.value);
+  }
   return alanlar.some((a) => katla(a).includes(aranan));
 }
 
@@ -54,7 +58,7 @@ export const SUZGEC_ETIKETI: Record<Suzgec, string> = {
   tanimsiz: 'Tanımsız',
   portalda: "Portal'da ayarlı",
   restart: 'Restart bekleyen',
-  taslak: 'Kaydedilmemiş',
+  taslak: 'Kaydedilmemiş'
 };
 
 export function suzgectenGecer(
@@ -62,7 +66,7 @@ export function suzgectenGecer(
   m: EnvVarMeta,
   cv: ConfigValue | undefined,
   kirli: boolean,
-  restart: boolean,
+  restart: boolean
 ): boolean {
   switch (s) {
     case 'tumu':
@@ -96,7 +100,7 @@ export interface Ozet {
 export function ozet(
   metalar: EnvVarMeta[],
   degerler: Record<string, ConfigValue>,
-  restartBekleyen: ReadonlyMap<string, string>,
+  restartBekleyen: ReadonlyMap<string, string>
 ): Ozet {
   let eksik = 0;
   let zorunlu = 0;
@@ -104,15 +108,25 @@ export function ozet(
   let toplam = 0;
   let portalda = 0;
   for (const m of metalar) {
-    if (m.saltOkunur === 'ortam') continue;
+    if (m.saltOkunur === 'ortam') {
+      continue;
+    }
     const cv = degerler[m.key];
-    if (!cv) continue;
+    if (!cv) {
+      continue;
+    }
     toplam++;
-    if (!cv.defined) tanimsiz++;
-    if (cv.source === 'db') portalda++;
+    if (!cv.defined) {
+      tanimsiz++;
+    }
+    if (cv.source === 'db') {
+      portalda++;
+    }
     if (m.required) {
       zorunlu++;
-      if (!cv.defined) eksik++;
+      if (!cv.defined) {
+        eksik++;
+      }
     }
   }
   return { eksik, zorunlu, tanimsiz, toplam, portalda, restart: restartBekleyen.size };
@@ -120,18 +134,26 @@ export function ozet(
 
 /** Kaydedince ne zaman gecerli olur. Bilgi yoksa null (rozet cizilmez — tahmin yok). */
 export function uygulanma(cv?: ConfigValue): 'canli' | 'restart' | null {
-  if (!cv || typeof cv.hotReloadable !== 'boolean') return null;
+  if (!cv || typeof cv.hotReloadable !== 'boolean') {
+    return null;
+  }
   return cv.hotReloadable ? 'canli' : 'restart';
 }
 
 export type KontrolTuru = 'gizli' | 'secim' | 'sayi' | 'metin';
 
 export function kontrolTuru(m: EnvVarMeta, cv: ConfigValue | undefined): KontrolTuru {
-  if (cv?.masked) return 'gizli';
+  if (cv?.masked) {
+    return 'gizli';
+  }
   // Sunucudaki deger seceneklerin DISINDAYSA (elle girilmis eski bir deger) radyo grubu onu
   // gosteremezdi; metin kutusu degeri oldugu gibi korur.
-  if (m.secenekler && (!cv || cv.value === '' || m.secenekler.includes(cv.value))) return 'secim';
-  if (m.tur === 'sayi') return 'sayi';
+  if (m.secenekler && (!cv || cv.value === '' || m.secenekler.includes(cv.value))) {
+    return 'secim';
+  }
+  if (m.tur === 'sayi') {
+    return 'sayi';
+  }
   return 'metin';
 }
 
@@ -150,9 +172,13 @@ export interface OnayGerekcesi {
  * adi da uyari alir (yanlis alarm yalniz bir onay penceresi, kacirilan sonek ise acik kapi).
  */
 function kamuSonekiJokeri(host: string): boolean {
-  if (!host.startsWith('*.')) return false;
+  if (!host.startsWith('*.')) {
+    return false;
+  }
   const etiketler = host.slice(2).replace(/\.$/, '').split('.');
-  if (etiketler.length === 1) return true;
+  if (etiketler.length === 1) {
+    return true;
+  }
   return etiketler.length === 2 && /^[a-z]{2}$/.test(etiketler[1]);
 }
 
@@ -174,16 +200,24 @@ export type TehlikeliDeger = 'csrfOff' | 'csrfLog' | 'frameYildiz' | 'frameSonek
 export function tehlikeliDeger(key: string, yeni: string): TehlikeliDeger | null {
   const v = yeni.trim().toLowerCase();
   if (key === 'CSRF_ORIGIN_CHECK') {
-    if (v === 'off') return 'csrfOff';
-    if (v === 'log') return 'csrfLog';
+    if (v === 'off') {
+      return 'csrfOff';
+    }
+    if (v === 'log') {
+      return 'csrfLog';
+    }
   }
   if (key === 'PORTAL_FRAME_ANCESTORS') {
     const hostlar = v
       .split(/[\s,]+/)
       .map((o) => (o === '*' ? '*' : /^https?:\/\/([^/:]+)(?::(?:\d{1,5}|\*))?\/?$/.exec(o)?.[1]))
       .filter((h): h is string => !!h);
-    if (hostlar.includes('*')) return 'frameYildiz';
-    if (hostlar.some(kamuSonekiJokeri)) return 'frameSonek';
+    if (hostlar.includes('*')) {
+      return 'frameYildiz';
+    }
+    if (hostlar.some(kamuSonekiJokeri)) {
+      return 'frameSonek';
+    }
   }
   return null;
 }
@@ -217,22 +251,33 @@ export function sabitlenebilir(cv: ConfigValue): boolean {
 export function onayGerekce(
   m: EnvVarMeta,
   cv: ConfigValue | undefined,
-  yeni: string,
+  yeni: string
 ): OnayGerekcesi | null {
-  if (!cv) return null;
+  if (!cv) {
+    return null;
+  }
   const gerekceler: Gerekce[] = [];
   // Yalniz bosluktan olusan deger BOS sayilir: aksi halde kapi atlanir, sunucu '   ' yazar ve
   // ayar "Tanimli" gorunur (denetim 2026-10-15). Ekran da gondermeden once bosa cevirir.
   const bos = yeni.trim() === '';
   const gizliSilme = cv.masked && cv.defined && bos;
-  if (gizliSilme) gerekceler.push('gizliSilme');
-  if (!cv.masked && cv.defined && bos) gerekceler.push('bosaltma');
+  if (gizliSilme) {
+    gerekceler.push('gizliSilme');
+  }
+  if (!cv.masked && cv.defined && bos) {
+    gerekceler.push('bosaltma');
+  }
   // Kritik anahtarda "Portal'a sabitle" de (deger ayni, kaynak ortam dosyasi) onaydan gecer:
   // deger degismese de ortam dosyasindaki sonraki duzeltme artik etkisiz kalir.
-  if (m.kritik && (yeni !== (cv.masked ? '' : cv.value) || sabitlenebilir(cv)))
+  if (m.kritik && (yeni !== (cv.masked ? '' : cv.value) || sabitlenebilir(cv))) {
     gerekceler.push('kritik');
+  }
   const tehlike = tehlikeliDeger(m.key, yeni) !== null;
-  if (tehlike) gerekceler.push('tehlikeliDeger');
-  if (gerekceler.length === 0) return null;
+  if (tehlike) {
+    gerekceler.push('tehlikeliDeger');
+  }
+  if (gerekceler.length === 0) {
+    return null;
+  }
   return { gerekceler, tehlikeli: gizliSilme || tehlike };
 }

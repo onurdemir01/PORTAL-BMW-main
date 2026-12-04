@@ -60,7 +60,7 @@ export const OCP_TUM_PODLAR = '*';
 export const OCP_POD_ISLEMLERI: ReadonlySet<string> = new Set([
   'threaddump',
   'heapdump',
-  'poddelete',
+  'poddelete'
 ]);
 /** Ekranda cift etiketi: '*' yerine anlasilir metin. */
 export const ocpCiftEtiketi = (p: OpsxOcpPair) =>
@@ -412,12 +412,12 @@ const WAS = `${BASE}/was`;
 export const opsxWasApi = {
   // NOAPP satırları ve (Admin değilseniz) kısıtlı uygulamalar listelenmez.
   searchApps: (
-    search: string,
+    search: string
   ): Promise<{ ok: boolean; apps?: string[]; truncated?: boolean; message?: string }> =>
     fetch(`${WAS}/apps?search=${encodeURIComponent(search)}`).then(safeJson),
 
   getHosts: (
-    app: string,
+    app: string
   ): Promise<{ ok: boolean; hosts?: WasHost[]; maxDiscoverHosts?: number; message?: string }> =>
     fetch(`${WAS}/hosts?app=${encodeURIComponent(app)}`).then(safeJson),
 
@@ -426,7 +426,7 @@ export const opsxWasApi = {
     fetch(`${WAS}/discover`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(hosts ? { app, hosts } : { app }),
+      body: JSON.stringify(hosts ? { app, hosts } : { app })
     }).then(safeJson),
 
   discoverStatus: (awxServerId: number, jobId: number): Promise<WasDiscoverStatus> =>
@@ -436,11 +436,11 @@ export const opsxWasApi = {
     fetch(`${WAS}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   runStatus: (awxServerId: number, jobId: number): Promise<WasRunStatus> =>
-    fetch(`${WAS}/run/${awxServerId}/${jobId}/status`).then(safeJson),
+    fetch(`${WAS}/run/${awxServerId}/${jobId}/status`).then(safeJson)
 };
 
 // ── Smart onay yapilandirmasi (admin, OpsX sayfasinin kendi icinde) ─────────────────
@@ -484,12 +484,12 @@ export const opsxApi = {
   // Sessiz atlama olmaz — admin "kaydettim" sanip production'in reddedilmeye devam
   // etmesi, en bastaki sorunun aynisi olurdu.
   saveSmartConfig: (
-    smart: Partial<Record<OpsxSmartPlatform, OpsxSmartConfigSave>>,
+    smart: Partial<Record<OpsxSmartPlatform, OpsxSmartConfigSave>>
   ): Promise<OpsxSmartConfigResponse & { reddedilen?: string[] }> =>
     fetch(`${BASE}/smart-config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ smart }),
+      body: JSON.stringify({ smart })
     }).then(safeJson),
 
   // Uygulama arama — LogX legacy ile aynı kaynak; DB erişilemezse fallbackMode=true
@@ -515,28 +515,32 @@ export const opsxApi = {
   // Kullanıcı bunlardan seçebilir ya da bilmiyorsa serbest metin girebilir.
   getOcpNamespaces: (env: string, tenant: string): Promise<{ ok: boolean; namespaces: string[] }> =>
     fetch(
-      `${BASE}/ocp/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}`,
+      `${BASE}/ocp/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}`
     ).then(safeJson),
 
   // Namespace seçildiğinde otomatik dolan, SADECE listeden seçilebilen uygulama dropdown'u.
   getOcpApps: (
     env: string,
     tenant: string,
-    namespace: string,
+    namespace: string
   ): Promise<{ ok: boolean; apps: string[] }> =>
     fetch(
-      `${BASE}/ocp/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&namespace=${encodeURIComponent(namespace)}`,
+      `${BASE}/ocp/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&namespace=${encodeURIComponent(namespace)}`
     ).then(safeJson),
 
   // Openshift bacağındaki işlem butonları (restart/threaddump/heapdump/tcpdump) — hangisi aktif sunucudan gelir.
   // env/tenant verilirse sunucu her işleme `blocked` ekler (geçici production kapısı).
   getOcpOperations: (
     env?: string,
-    tenant?: string,
+    tenant?: string
   ): Promise<{ ok: boolean; operations: OpsxOcpOperationDef[] }> => {
     const q = new URLSearchParams();
-    if (env) q.set('env', env);
-    if (tenant) q.set('tenant', tenant);
+    if (env) {
+      q.set('env', env);
+    }
+    if (tenant) {
+      q.set('tenant', tenant);
+    }
     const qs = q.toString();
     return fetch(`${BASE}/ocp/operations${qs ? `?${qs}` : ''}`).then(safeJson);
   },
@@ -573,7 +577,7 @@ export const opsxApi = {
     fetch(`${BASE}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   // Tetiklenen job'ın canlı durumu + stdout'u. Self Service'in ss/job-status'uyla
@@ -587,12 +591,12 @@ export const opsxApi = {
   discoverLegacyJvms: (
     application: string,
     hosts: string[],
-    hostMajors?: string[],
+    hostMajors?: string[]
   ): Promise<OpsxJvmDiscoveryLaunch> =>
     fetch(`${BASE}/legacy/jvm/discover`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ application, hosts, hostMajors }),
+      body: JSON.stringify({ application, hosts, hostMajors })
     }).then(safeJson),
 
   // Keşif job'ının durumu — terminal + başarılıysa `jvms` dolu döner.
@@ -605,18 +609,18 @@ export const opsxApi = {
   discoverLegacyServerConfigs: (
     application: string,
     hosts: string[],
-    hostMajors?: string[],
+    hostMajors?: string[]
   ): Promise<OpsxServerConfigDiscoveryLaunch> =>
     fetch(`${BASE}/legacy/serverconfig/discover`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ application, hosts, hostMajors }),
+      body: JSON.stringify({ application, hosts, hostMajors })
     }).then(safeJson),
 
   // Keşif job'ının durumu — terminal + başarılıysa `serverConfigs` dolu döner.
   legacyServerConfigStatus: (
     awxServerId: number,
-    jobId: number,
+    jobId: number
   ): Promise<OpsxServerConfigDiscoveryStatus> =>
     fetch(`${BASE}/legacy/serverconfig/${awxServerId}/${jobId}/status`).then(safeJson),
 
@@ -630,12 +634,12 @@ export const opsxApi = {
     hosts: string[],
     dumpType: OpsxDumpType,
     pidMap: Record<string, OpsxPidSelection[]>,
-    hostMajors?: string[],
+    hostMajors?: string[]
   ): Promise<OpsxDumpLaunchResult> =>
     fetch(`${BASE}/dump/legacy`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ application, hosts, dumpType, pidMap, hostMajors }),
+      body: JSON.stringify({ application, hosts, dumpType, pidMap, hostMajors })
     }).then(safeJson),
 
   // Seçili namespace'lerdeki (birden fazla olabilir) pod'ları listelemek için anlık bir
@@ -644,12 +648,12 @@ export const opsxApi = {
   discoverOcpPods: (
     env: string,
     tenant: string,
-    pairs: OpsxOcpPair[],
+    pairs: OpsxOcpPair[]
   ): Promise<OpsxPodDiscoveryLaunch> =>
     fetch(`${BASE}/ocp/pods/discover`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ env, tenant, pairs }),
+      body: JSON.stringify({ env, tenant, pairs })
     }).then(safeJson),
 
   // Keşif job'ının durumu — terminal + başarılıysa `pods` dolu döner.
@@ -669,7 +673,7 @@ export const opsxApi = {
     pods: { cluster: string; namespace: string; pod: string }[],
     dumpType: OpsxDumpType,
     threadDumpCount?: number,
-    threadDumpInterval?: number,
+    threadDumpInterval?: number
   ): Promise<OpsxDumpLaunchResult> =>
     fetch(`${BASE}/dump/openshift`, {
       method: 'POST',
@@ -681,8 +685,8 @@ export const opsxApi = {
         pods,
         dumpType,
         threadDumpCount,
-        threadDumpInterval,
-      }),
+        threadDumpInterval
+      })
     }).then(safeJson),
 
   // Pod silme/restart (2026-09-18): dump ile AYNI kesif + pod secimi; `consent` zorunlu.
@@ -691,12 +695,12 @@ export const opsxApi = {
     tenant: string,
     pairs: OpsxOcpPair[],
     pods: { cluster: string; namespace: string; pod: string }[],
-    consent: boolean,
+    consent: boolean
   ): Promise<OpsxDumpLaunchResult> =>
     fetch(`${BASE}/poddelete/openshift`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ env, tenant, pairs, pods, consent }),
+      body: JSON.stringify({ env, tenant, pairs, pods, consent })
     }).then(safeJson),
   podDeleteStatus: (awxServerId: number, jobId: number): Promise<OpsxPodDeleteStatus> =>
     fetch(`${BASE}/poddelete/${awxServerId}/${jobId}/status`).then(safeJson),
@@ -707,5 +711,5 @@ export const opsxApi = {
     fetch(`${BASE}/dump/${awxServerId}/${jobId}/status`).then(safeJson),
 
   // İndirme URL'i — doğrudan <a href> olarak kullanılır, ayrı bir fetch gerekmez.
-  dumpDownloadUrl: (token: string): string => `${BASE}/dump/download/${token}`,
+  dumpDownloadUrl: (token: string): string => `${BASE}/dump/download/${token}`
 };

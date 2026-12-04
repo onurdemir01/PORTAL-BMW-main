@@ -57,7 +57,7 @@ const istek = (url, method, govde) =>
   fetch(url, {
     method,
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(govde),
+    body: JSON.stringify(govde)
   });
 
 test('EK1 POST /ear/kosu kapsamlari', async () => {
@@ -67,39 +67,39 @@ test('EK1 POST /ear/kosu kapsamlari', async () => {
         await istek(`${kok}/ear/kosu`, 'POST', {
           kip: 'OZET',
           kapsam: 'ORTAM',
-          ortamlar: [' test', 'PROD'],
+          ortamlar: [' test', 'PROD']
         })
       ).status,
-      200,
+      200
     );
     assert.deepEqual([c[0].kapsam, c[0].hedefler], ['ORTAM:PROD,TEST', null]);
     assert.equal(
       (await istek(`${kok}/ear/kosu`, 'POST', { kip: 'OZET', kapsam: 'ORTAM' })).status,
-      400,
+      400
     );
     assert.equal(
       (await istek(`${kok}/ear/kosu`, 'POST', { kip: 'OZET', kapsam: 'HEPSI' })).status,
-      400,
+      400
     );
     assert.equal(
       (await istek(`${kok}/ear/kosu`, 'POST', { kip: 'TAM', kapsam: 'SORUNLU' })).status,
-      200,
+      200
     );
     assert.equal(c[1].kapsam, 'SORUNLU');
     assert.equal(
       (await istek(`${kok}/ear/kosu`, 'POST', { kip: 'TAM', kapsam: 'SECILI', hostlar: [] }))
         .status,
-      400,
+      400
     );
     assert.equal(
       (
         await istek(`${kok}/ear/kosu`, 'POST', {
           kip: 'TAM',
           kapsam: 'SECILI',
-          hostlar: 'APPSRV01',
+          hostlar: 'APPSRV01'
         })
       ).status,
-      200,
+      200
     );
     assert.deepEqual([c[2].kapsam, c[2].hedefler], [null, [{ host: 'APPSRV01' }]]);
   });
@@ -138,14 +138,14 @@ test('EK4 ozet planlari', async () => {
   F.dbKur(
     F.sahteDb([
       [/SELECT anahtar, deger/, () => ({ rows: [{ anahtar: 'p2_acik', deger: 'ACIK' }] })],
-      [/FROM ear_envanter_kosulari k ORDER BY id DESC/, () => ({ rows: [] })],
-    ]),
+      [/FROM ear_envanter_kosulari k ORDER BY id DESC/, () => ({ rows: [] })]
+    ])
   );
   require.cache[REG_YOLU] = {
     id: REG_YOLU,
     filename: REG_YOLU,
     loaded: true,
-    exports: { getByKey: async () => null, getEffectiveTemplateId: () => null },
+    exports: { getByKey: async () => null, getEffectiveTemplateId: () => null }
   };
   await sunucu(async (kok) => {
     const r = await (await fetch(`${kok}/ear/ozet`)).json();
@@ -153,8 +153,8 @@ test('EK4 ozet planlari', async () => {
       r.planlar.map((p) => [p.ad, p.acik, p.kip]),
       [
         ['P1', false, 'OZET'],
-        ['P2', true, 'TAM'],
-      ],
+        ['P2', true, 'TAM']
+      ]
     );
     assert.equal(r.planlar[0].sonraki.length, 0);
     assert.equal(r.planlar[1].sonraki.length, 3);

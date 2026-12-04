@@ -46,33 +46,42 @@ function kilitDb() {
       r.locked_until != null &&
       r.locked_until < durum.simdi - 12 * SAAT);
   const sonIs = (r, fin) => {
-    if (fin && (!r.last_op_finished_at || r.last_op_finished_at < fin)) r.last_op_finished_at = fin;
+    if (fin && (!r.last_op_finished_at || r.last_op_finished_at < fin)) {
+      r.last_op_finished_at = fin;
+    }
   };
   // `locked_until = CASE ... DATEADD(SECOND, $n, ...)`: en az simdi + n sn (kisaltmaz).
   const uzat = (r, q, params) => {
     const m =
       /locked_until = CASE WHEN locked_until IS NULL OR locked_until < DATEADD\(SECOND, \$(\d), GETUTCDATE\(\)\) THEN DATEADD\(SECOND, \$\1, GETUTCDATE\(\)\) ELSE locked_until END/.exec(
-        q,
+        q
       );
-    if (!m) return;
+    if (!m) {
+      return;
+    }
     const hedef = durum.simdi + Number(params[Number(m[1]) - 1]) * 1000;
-    if (r.locked_until == null || r.locked_until < hedef) r.locked_until = hedef;
+    if (r.locked_until == null || r.locked_until < hedef) {
+      r.locked_until = hedef;
+    }
   };
   durum.query = async (sql, params = []) => {
     const q = String(sql).replace(/\s+/g, ' ').trim();
     durum.sorgular.push({ q, params });
     if (
       /^IF NOT EXISTS \(SELECT 1 FROM nginx_loadtest_kilitleri WHERE lock_key = \$1\) INSERT INTO nginx_loadtest_kilitleri/.test(
-        q,
+        q
       )
     ) {
-      if (!satirlar.has(params[0]))
+      if (!satirlar.has(params[0])) {
         satirlar.set(params[0], { id: ++sira, lock_key: params[0], held: 0, locked_until: null });
+      }
       return { rows: [], rowCount: 1 };
     }
     if (/^UPDATE nginx_loadtest_kilitleri SET held = 1/.test(q)) {
       const r = satirlar.get(params[0]);
-      if (!r || !bosMu(r, q)) return { rows: [], rowCount: 0 };
+      if (!r || !bosMu(r, q)) {
+        return { rows: [], rowCount: 0 };
+      }
       Object.assign(r, {
         held: 1,
         holder: params[1],
@@ -81,9 +90,11 @@ function kilitDb() {
         locked_until: durum.simdi + params[4] * 60000,
         awx_server_id: null,
         awx_job_id: null,
-        ttl: params[4],
+        ttl: params[4]
       });
-      if (q.includes('bag_turu = NULL')) r.bag_turu = null;
+      if (q.includes('bag_turu = NULL')) {
+        r.bag_turu = null;
+      }
       return { rows: [], rowCount: 1 };
     }
     if (/^SELECT TOP 1 lock_key, held, holder, lock_id/.test(q)) {
@@ -92,28 +103,32 @@ function kilitDb() {
     }
     if (
       /^UPDATE nginx_loadtest_kilitleri SET held = 0,.* WHERE lock_key = \$1 AND lock_id = \$2 AND held = 1$/.test(
-        q,
+        q
       )
     ) {
       const r = satirlar.get(params[0]);
-      if (!r || r.lock_id !== params[1] || !r.held) return { rows: [], rowCount: 0 };
+      if (!r || r.lock_id !== params[1] || !r.held) {
+        return { rows: [], rowCount: 0 };
+      }
       r.held = 0;
       sonIs(r, params[2]);
       return { rows: [], rowCount: 1 };
     }
     if (
       /^UPDATE nginx_loadtest_kilitleri SET awx_server_id = \$3, awx_job_id = \$4, bag_turu = \$5, updated_at = GETUTCDATE\(\) WHERE lock_key = \$1 AND lock_id = \$2 AND held = 1$/.test(
-        q,
+        q
       )
     ) {
       const r = satirlar.get(params[0]);
-      if (!r || r.lock_id !== params[1] || !r.held) return { rows: [], rowCount: 0 };
+      if (!r || r.lock_id !== params[1] || !r.held) {
+        return { rows: [], rowCount: 0 };
+      }
       Object.assign(r, { awx_server_id: params[2], awx_job_id: params[3], bag_turu: params[4] });
       return { rows: [], rowCount: 1 };
     }
     if (
       /^UPDATE nginx_loadtest_kilitleri SET held = 0,.* WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND held = 1$/.test(
-        q,
+        q
       )
     ) {
       let n = 0;
@@ -129,7 +144,7 @@ function kilitDb() {
     // isinKilitleriniCoz: isten COZ (birakma); istege bagli sure uzatma.
     if (
       /^UPDATE nginx_loadtest_kilitleri SET awx_server_id = NULL, awx_job_id = NULL, bag_turu = NULL, updated_at = GETUTCDATE\(\)(, locked_until = CASE .* END)? WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND held = 1$/.test(
-        q,
+        q
       )
     ) {
       let n = 0;
@@ -145,7 +160,7 @@ function kilitDb() {
     // durdurIsineBagla: kilit_id ile, yalniz DOLU kilitler.
     if (
       /^UPDATE nginx_loadtest_kilitleri SET awx_server_id = \$2, awx_job_id = \$3, bag_turu = 'durdur', locked_until = CASE .* END, updated_at = GETUTCDATE\(\) WHERE lock_id = \$1 AND held = 1$/.test(
-        q,
+        q
       )
     ) {
       let n = 0;
@@ -167,8 +182,8 @@ function kilitDb() {
           .map((r) => ({
             awx_server_id: r.awx_server_id,
             awx_job_id: r.awx_job_id,
-            bag_turu: r.bag_turu ?? null,
-          })),
+            bag_turu: r.bag_turu ?? null
+          }))
       };
     }
     throw new Error(`beklenmeyen sorgu: ${q}`);
@@ -183,11 +198,11 @@ test('YK1 anahtarlar ve sira', () => {
   assert.deepEqual(kl.kilitAnahtarlari({ hedef: 'orngxt33', yuk: ' ORNGXT34 ', kosu: true }), [
     'G|global',
     'T|ORNGXT33',
-    'L|ORNGXT34',
+    'L|ORNGXT34'
   ]);
   assert.deepEqual(kl.kilitAnahtarlari({ hedef: 'ORNGXT33', yuk: 'ORNGXT34' }), [
     'T|ORNGXT33',
-    'L|ORNGXT34',
+    'L|ORNGXT34'
   ]);
 });
 
@@ -197,7 +212,7 @@ test('YK2 tumu ya da hicbiri: dolu anahtar alinan anahtarlari geri birakir', asy
   const r = await AL(
     db,
     kl.kilitAnahtarlari({ hedef: 'ORNGXT33', yuk: 'ORNGXT34', kosu: true }),
-    'ben',
+    'ben'
   );
   assert.equal(r.ok, false);
   assert.equal(r.busyKey, 'L|ORNGXT34');
@@ -218,7 +233,7 @@ test('YK3 dolu kilit ikinci isi reddeder; yabanci lock_id birakamaz', async () =
   assert.equal((await AL(db, keys, 'b')).ok, true);
   assert.match(
     kl.doluKilitMesaji('G|global', { holder: 'ali', target_desc: 'yük testi X', awx_job_id: 9 }),
-    /Başka bir yük testi koşuyor \(ali: yük testi X, AWX iş #9\)/,
+    /Başka bir yük testi koşuyor \(ali: yük testi X, AWX iş #9\)/
   );
   assert.match(kl.doluKilitMesaji('T|ORNGXT33', null), /ORNGXT33 üzerinde başka bir iş var/);
 });
@@ -233,22 +248,22 @@ test('YK4 bayat kilit: bagli is terminalse devralinir; okunamazsa ya da surerse 
     isJobTerminal: async (sid, jid) => {
       sorulan.push([sid, jid]);
       return { terminal: false };
-    },
+    }
   });
   assert.equal(surer.ok, false);
   assert.deepEqual(sorulan, [[1, 50]]);
   const okunamaz = await AL(db, keys, 'yeni', {
     isJobTerminal: async () => {
       throw new Error('AWX yok');
-    },
+    }
   });
   assert.equal(okunamaz.ok, false, 'AWX okunamazken kilit devralindi (fail-open)');
   const bitti = await AL(db, keys, 'yeni', {
     isJobTerminal: async () => ({
       terminal: true,
       finished: '2026-10-27T09:59:00Z',
-      status: 'successful',
-    }),
+      status: 'successful'
+    })
   });
   assert.equal(bitti.ok, true);
   assert.equal(db.satirlar.get('T|ORNGXT33').lock_id, 'yeni');
@@ -263,10 +278,10 @@ test('YK4 bayat kilit: bagli is terminalse devralinir; okunamazsa ya da surerse 
         isJobTerminal: async () => {
           soruldu = true;
           return { terminal: true, status: 'successful' };
-        },
+        }
       })
     ).ok,
-    false,
+    false
   );
   assert.equal(soruldu, false);
 });
@@ -282,7 +297,7 @@ test('YK5 TTL dolan kilit devralinir; TTL sinirlari', async () => {
   assert.equal(
     (await AL(db, keys, 'b')).ok,
     true,
-    'suresi dolan (ise bagli olmayan) kilit devralinmadi',
+    'suresi dolan (ise bagli olmayan) kilit devralinmadi'
   );
   assert.equal(kl.kilitSuresiDk({}), 75);
   assert.equal(kl.kilitSuresiDk({ NGINX_LOADTEST_LOCK_TTL_MIN: '30' }), 65);
@@ -299,27 +314,28 @@ test('YK6 ise baglama (bag turu ile), is bitince birakma, supurme listesi', asyn
   const keys = kl.kilitAnahtarlari({ hedef: 'ORNGXT33', yuk: 'ORNGXT34', kosu: true });
   assert.equal((await AL(db, keys, 'k1')).ok, true);
   await kl.bindLocks(db, keys, 'k1', { awxServerId: 2, awxJobId: 77, bagTuru: 'kosu' });
-  for (const k of keys)
+  for (const k of keys) {
     assert.equal(db.satirlar.get(k).bag_turu, 'kosu', `${k}: bag turu yazilmadi`);
+  }
   // Yabanci kimlik baglayamaz.
   await kl.bindLocks(db, ['G|global'], 'yabanci', {
     awxServerId: 9,
     awxJobId: 9,
-    bagTuru: 'on_kontrol',
+    bagTuru: 'on_kontrol'
   });
   assert.equal(db.satirlar.get('G|global').awx_job_id, 77);
   assert.equal(db.satirlar.get('G|global').bag_turu, 'kosu');
   assert.deepEqual(
     await kl.bekleyenKilitIsleri(db),
     [{ serverId: 2, jobId: 77, bagTuru: 'kosu' }],
-    'is tekil listelenmedi',
+    'is tekil listelenmedi'
   );
   // Ayni ise farkli bag turu (beklenmez) gelirse EN SIKI olani alinir.
   db.satirlar.get('L|ORNGXT34').bag_turu = 'durdur';
   assert.equal(
     (await kl.bekleyenKilitIsleri(db))[0].bagTuru,
     'durdur',
-    'supurme gevsek bag turunu secti',
+    'supurme gevsek bag turunu secti'
   );
   db.satirlar.get('L|ORNGXT34').bag_turu = 'kosu';
   assert.equal(await kl.releaseLocksForJob(db, 2, 76), 0);
@@ -348,8 +364,9 @@ test('YK7 satir silinmez; deger SQL metnine gomulmez', async () => {
   await kl.bindLocks(db, keys, 'k1', { awxServerId: 2, awxJobId: 4321, bagTuru: 'kosu' });
   await kl.durdurIsineBagla(db, 'k1', { awxServerId: 2, awxJobId: 4322, uzatSn: 3333 });
   await kl.isinKilitleriniCoz(db, 2, 4322, 3333);
-  for (const s of db.sorgular)
+  for (const s of db.sorgular) {
     assert.doesNotMatch(s.q, /ORNGXT3|k1|onur|432[12]|3333/, `deger SQL metninde: ${s.q}`);
+  }
 });
 
 test('YK9 bagliIsKarari: bag turu x AWX durumu', () => {
@@ -359,18 +376,18 @@ test('YK9 bagliIsKarari: bag turu x AWX durumu', () => {
       null: 'birak',
       kosu: 'birak',
       durdur: 'birak',
-      onk_srv: 'birak',
+      onk_srv: 'birak'
     },
     failed: { on_kontrol: 'birak', null: 'birak', kosu: 'birak', durdur: 'tut', onk_srv: 'birak' },
     canceled: { on_kontrol: 'birak', null: 'birak', kosu: 'tut', durdur: 'tut', onk_srv: 'tut' },
-    error: { on_kontrol: 'birak', null: 'birak', kosu: 'tut', durdur: 'tut', onk_srv: 'tut' },
+    error: { on_kontrol: 'birak', null: 'birak', kosu: 'tut', durdur: 'tut', onk_srv: 'tut' }
   };
   for (const [durum, sutun] of Object.entries(beklenen)) {
     for (const [tur, karar] of Object.entries(sutun)) {
       assert.equal(
         kl.bagliIsKarari(tur === 'null' ? null : tur, durum),
         karar,
-        `${tur} + ${durum}`,
+        `${tur} + ${durum}`
       );
     }
   }
@@ -381,15 +398,16 @@ test('YK9 bagliIsKarari: bag turu x AWX durumu', () => {
   assert.equal(kl.bagliIsKarari('', 'canceled'), 'birak');
   assert.equal(kl.bagliIsKarari('bilinmeyen', 'failed'), 'tut');
   // Terminal olmayan / bilinmeyen durum asla 'birak' degil.
-  for (const s of ['running', 'pending', 'waiting', null, undefined, ''])
+  for (const s of ['running', 'pending', 'waiting', null, undefined, '']) {
     assert.equal(kl.bagliIsKarari('on_kontrol', s), 'tut', String(s));
+  }
 });
 
 test('YK10 bayat-kilit yolu kurala uyar: kosu iptali dolu kalir ve isten cozulur', async () => {
   const durum = (status) => async () => ({
     terminal: true,
     finished: '2026-10-27T09:59:00Z',
-    status,
+    status
   });
   const kur = async (bagTuru) => {
     const db = kilitDb();
@@ -408,7 +426,7 @@ test('YK10 bayat-kilit yolu kurala uyar: kosu iptali dolu kalir ve isten cozulur
     assert.deepEqual(
       [s.held, s.lock_id, s.awx_server_id, s.awx_job_id, s.bag_turu],
       [1, 'eski', null, null, null],
-      `${k} cozulmedi`,
+      `${k} cozulmedi`
     );
   }
   // Cozulen kilit artik AWX'e sorulmaz; TTL dolunca (ise bagli degil) devralinir.
@@ -417,14 +435,14 @@ test('YK10 bayat-kilit yolu kurala uyar: kosu iptali dolu kalir ve isten cozulur
     isJobTerminal: async () => {
       soruldu += 1;
       return { terminal: true, status: 'successful' };
-    },
+    }
   });
   assert.deepEqual([r.ok, soruldu], [false, 0]);
   db.simdi += 76 * 60000;
   assert.equal(
     (await AL(db, ['T|ORNGXT33'], 'yeni')).ok,
     true,
-    'TTL dolan cozulmus kilit devralinmadi',
+    'TTL dolan cozulmus kilit devralinmadi'
   );
   // kosu + error de tutulur; kosu + failed birakilir.
   ({ db } = await kur('kosu'));
@@ -435,25 +453,25 @@ test('YK10 bayat-kilit yolu kurala uyar: kosu iptali dolu kalir ve isten cozulur
   ({ db } = await kur('durdur'));
   assert.equal(
     (await AL(db, ['L|ORNGXT34'], 'yeni', { isJobTerminal: durum('failed') })).ok,
-    false,
+    false
   );
   assert.equal(db.satirlar.get('L|ORNGXT34').awx_job_id, null);
   ({ db } = await kur('durdur'));
   assert.equal(
     (await AL(db, ['L|ORNGXT34'], 'yeni', { isJobTerminal: durum('successful') })).ok,
-    true,
+    true
   );
   // on_kontrol + canceled birakilir (on kontrol yuk uretmez).
   ({ db } = await kur('on_kontrol'));
   assert.equal(
     (await AL(db, ['T|ORNGXT33'], 'yeni', { isJobTerminal: durum('canceled') })).ok,
-    true,
+    true
   );
   // Durumu soylemeyen eski bicim (true) fail-closed: kosu kilidi tutulur.
   ({ db } = await kur('kosu'));
   assert.equal(
     (await AL(db, ['T|ORNGXT33'], 'yeni', { isJobTerminal: async () => true })).ok,
-    false,
+    false
   );
 });
 
@@ -483,9 +501,9 @@ test('YK11 casLock: suresi dolmus kilit yalniz ise bagli degilse devralinir', as
     [
       db.satirlar.get('G|global').lock_id,
       db.satirlar.get('G|global').awx_job_id,
-      db.satirlar.get('G|global').bag_turu,
+      db.satirlar.get('G|global').bag_turu
     ],
-    ['yeni', null, null],
+    ['yeni', null, null]
   );
 });
 
@@ -504,7 +522,7 @@ test('YK12 isinKilitleriniCoz: yalniz o isin dolu kilitleri, uzatma kisaltmaz', 
     assert.deepEqual(
       [s.held, s.awx_job_id, s.bag_turu, s.locked_until],
       [1, null, null, ttlSonu],
-      k,
+      k
     );
   }
   assert.equal(db.satirlar.get('T|ORNGXT40').awx_job_id, 901, 'baska isin kilidi cozuldu');
@@ -513,7 +531,7 @@ test('YK12 isinKilitleriniCoz: yalniz o isin dolu kilitleri, uzatma kisaltmaz', 
   assert.equal(
     db.satirlar.get('T|ORNGXT40').locked_until,
     db.simdi + 75 * 60000,
-    'uzatma kilidi kisaltti',
+    'uzatma kilidi kisaltti'
   );
   await AL(db, ['T|ORNGXT41'], 'k3');
   await kl.bindLocks(db, ['T|ORNGXT41'], 'k3', { awxServerId: 3, awxJobId: 902, bagTuru: 'kosu' });
@@ -521,7 +539,7 @@ test('YK12 isinKilitleriniCoz: yalniz o isin dolu kilitleri, uzatma kisaltmaz', 
   assert.equal(
     db.satirlar.get('T|ORNGXT41').locked_until,
     db.simdi + (2700 + 180 + 3600) * 1000,
-    'kilit butce + pay kadar uzatilmadi',
+    'kilit butce + pay kadar uzatilmadi'
   );
   // Birakilmis kilit cozulmez (held = 0).
   await AL(db, ['T|ORNGXT42'], 'k4');
@@ -541,9 +559,9 @@ test('YK13 durdurIsineBagla: kosunun dolu kilitleri durdur isine baglanir, sure 
     await kl.durdurIsineBagla(db, 'kosu-kilidi', {
       awxServerId: 3,
       awxJobId: 950,
-      uzatSn: 1380 + 180,
+      uzatSn: 1380 + 180
     }),
-    3,
+    3
   );
   for (const k of keys) {
     const s = db.satirlar.get(k);
@@ -551,13 +569,13 @@ test('YK13 durdurIsineBagla: kosunun dolu kilitleri durdur isine baglanir, sure 
     assert.equal(
       s.locked_until,
       db.simdi + (1380 + 180) * 1000,
-      `${k}: sure butce + 180'e uzamadi`,
+      `${k}: sure butce + 180'e uzamadi`
     );
   }
   assert.equal(
     db.satirlar.get('T|ORNGXT40').bag_turu ?? null,
     null,
-    'baska kilit durdur isine baglandi',
+    'baska kilit durdur isine baglandi'
   );
   // Durdur isi basariyla bitince supurme kurali birakir; basarisizsa tutar.
   assert.equal(kl.bagliIsKarari(db.satirlar.get('G|global').bag_turu, 'successful'), 'birak');
@@ -566,12 +584,12 @@ test('YK13 durdurIsineBagla: kosunun dolu kilitleri durdur isine baglanir, sure 
   await kl.releaseLocksForJob(db, 3, 950);
   assert.equal(
     await kl.durdurIsineBagla(db, 'kosu-kilidi', { awxServerId: 3, awxJobId: 951, uzatSn: 100 }),
-    0,
+    0
   );
   const once = db.sorgular.length;
   assert.equal(
     await kl.durdurIsineBagla(db, null, { awxServerId: 3, awxJobId: 952, uzatSn: 100 }),
-    0,
+    0
   );
   assert.equal(db.sorgular.length, once);
 });
@@ -580,16 +598,16 @@ test('YK14 tur 3 anahtarlari: serbest on kontrol de G alir, T|IP; gecersiz IP ha
   // Sunucu hedefi: tur 2 ile ayni (IP anahtara girmez).
   assert.deepEqual(
     kl.kilitAnahtarlari({ hedef: 'ORNGXT33', hedefIp: '10.0.0.9', yuk: 'ORNGXT34', kosu: true }),
-    ['G|global', 'T|ORNGXT33', 'L|ORNGXT34'],
+    ['G|global', 'T|ORNGXT33', 'L|ORNGXT34']
   );
   assert.deepEqual(
     kl.kilitAnahtarlari({
       hedef: 'orngxt33',
       hedefIp: '10.0.0.9',
       hedefTuru: 'sunucu',
-      yuk: 'ORNGXT34',
+      yuk: 'ORNGXT34'
     }),
-    ['T|ORNGXT33', 'L|ORNGXT34'],
+    ['T|ORNGXT33', 'L|ORNGXT34']
   );
   // Serbest hedef: on kontrolde DE G; T anahtari IP.
   assert.deepEqual(
@@ -597,9 +615,9 @@ test('YK14 tur 3 anahtarlari: serbest on kontrol de G alir, T|IP; gecersiz IP ha
       hedef: null,
       hedefIp: '10.20.30.40',
       hedefTuru: 'serbest',
-      yuk: 'orngxt34',
+      yuk: 'orngxt34'
     }),
-    ['G|global', 'T|IP:10.20.30.40', 'L|ORNGXT34'],
+    ['G|global', 'T|IP:10.20.30.40', 'L|ORNGXT34']
   );
   assert.deepEqual(
     kl.kilitAnahtarlari({
@@ -607,9 +625,9 @@ test('YK14 tur 3 anahtarlari: serbest on kontrol de G alir, T|IP; gecersiz IP ha
       hedefIp: '10.20.30.40',
       hedefTuru: 'serbest',
       yuk: 'ORNGXT34',
-      kosu: true,
+      kosu: true
     }),
-    ['G|global', 'T|IP:10.20.30.40', 'L|ORNGXT34'],
+    ['G|global', 'T|IP:10.20.30.40', 'L|ORNGXT34']
   );
   // Gecerli IPv4 yoksa anahtar URETILMEZ (sessiz T|NULL / T|IP: yok); taninmayan tur da hata.
   for (const ip of [
@@ -620,7 +638,7 @@ test('YK14 tur 3 anahtarlari: serbest on kontrol de G alir, T|IP; gecersiz IP ha
     ' 10.20.30.40',
     '10.20.30.40/24',
     'ORNGXT33',
-    '10.20.30.256',
+    '10.20.30.256'
   ]) {
     assert.throws(
       () =>
@@ -628,15 +646,15 @@ test('YK14 tur 3 anahtarlari: serbest on kontrol de G alir, T|IP; gecersiz IP ha
           hedef: 'ORNGXT33',
           hedefIp: ip,
           hedefTuru: 'serbest',
-          yuk: 'ORNGXT34',
+          yuk: 'ORNGXT34'
         }),
       TypeError,
-      String(ip),
+      String(ip)
     );
   }
   assert.throws(
     () => kl.kilitAnahtarlari({ hedef: 'ORNGXT33', hedefTuru: 'lb', yuk: 'ORNGXT34' }),
-    TypeError,
+    TypeError
   );
   // Serbest anahtarlar ayni CAS ile alinir; ayni IP'ye ikinci is T|IP'de durur.
   const db = kilitDb();
@@ -647,34 +665,35 @@ test('YK14 tur 3 anahtarlari: serbest on kontrol de G alir, T|IP; gecersiz IP ha
   const r = await AL(
     db,
     kl.kilitAnahtarlari({ hedefIp: '10.20.30.40', hedefTuru: 'serbest', yuk: 'ORNGXT35' }),
-    'b',
+    'b'
   );
   assert.deepEqual([r.ok, r.busyKey], [false, 'T|IP:10.20.30.40']);
-  for (const s of db.sorgular)
+  for (const s of db.sorgular) {
     assert.doesNotMatch(s.q, /10\.20\.30\.40/, `IP SQL metninde: ${s.q}`);
+  }
   // doluKilitMesaji: T|IP dali T| dalindan ONCE; G / T / L metinleri degismez.
   assert.equal(
     kl.doluKilitMesaji('T|IP:10.20.30.40', {
       holder: 'ali',
       target_desc: 'ön kontrol 10.20.30.40 (serbest) <- ORNGXT34 (wrk)',
-      awx_job_id: 9,
+      awx_job_id: 9
     }),
-    "10.20.30.40 IP'sine yönelik başka bir iş var (ali: ön kontrol 10.20.30.40 (serbest) <- ORNGXT34 (wrk), AWX iş #9). İş bitince kilit kendiliğinden bırakılır.",
+    "10.20.30.40 IP'sine yönelik başka bir iş var (ali: ön kontrol 10.20.30.40 (serbest) <- ORNGXT34 (wrk), AWX iş #9). İş bitince kilit kendiliğinden bırakılır."
   );
   assert.equal(
     kl.doluKilitMesaji('G|global', {
       holder: 'ali',
-      target_desc: 'ön kontrol 10.20.30.40 (serbest) <- ORNGXT34',
+      target_desc: 'ön kontrol 10.20.30.40 (serbest) <- ORNGXT34'
     }),
-    'Başka bir yük testi koşuyor (ali: ön kontrol 10.20.30.40 (serbest) <- ORNGXT34). İş bitince kilit kendiliğinden bırakılır.',
+    'Başka bir yük testi koşuyor (ali: ön kontrol 10.20.30.40 (serbest) <- ORNGXT34). İş bitince kilit kendiliğinden bırakılır.'
   );
   assert.equal(
     kl.doluKilitMesaji('T|ORNGXT33', null),
-    'ORNGXT33 üzerinde başka bir iş var. İş bitince kilit kendiliğinden bırakılır.',
+    'ORNGXT33 üzerinde başka bir iş var. İş bitince kilit kendiliğinden bırakılır.'
   );
   assert.equal(
     kl.doluKilitMesaji('L|ORNGXT34', null),
-    'ORNGXT34 yük makinesi meşgul. İş bitince kilit kendiliğinden bırakılır.',
+    'ORNGXT34 yük makinesi meşgul. İş bitince kilit kendiliğinden bırakılır.'
   );
 });
 
@@ -686,21 +705,22 @@ test('YK8 AWX sunucusunu kapatma ozeti suren yuk testini ve tutulan kilidi ENGEL
   assert.match(
     q,
     /FROM nginx_loadtest_kilitleri WHERE held = 1 AND awx_server_id = \$1/,
-    'tutulan yuk testi kilidi sayilmiyor',
+    'tutulan yuk testi kilidi sayilmiyor'
   );
   assert.match(
     q,
     /FROM nginx_loadtest_kosular WHERE awx_server_id = \$1 AND awx_job_id IS NOT NULL AND durum IN \('QUEUED','RUNNING','FINALIZING'\)/,
-    'suren yuk testi kosusu sayilmiyor',
+    'suren yuk testi kosusu sayilmiyor'
   );
   assert.match(q, /UNION/, 'ayni is kilit + satir olarak iki kez sayiliyor');
   // Engel tablosu okunamazsa (tablo yok) ozet "kapatilabilir" DEMEZ.
   const db = {
     query: async (sql) => {
-      if (/nginx_loadtest_/.test(sql))
+      if (/nginx_loadtest_/.test(sql)) {
         throw new Error("Invalid object name 'nginx_loadtest_kilitleri'");
+      }
       return /COUNT|CASE WHEN/.test(sql) ? { rows: [{ n: 0 }] } : { rows: [] };
-    },
+    }
   };
   const o = await bagimlilikOzeti(2, { db, env: {} });
   assert.equal(o.kapatilabilir, false);
@@ -712,7 +732,7 @@ test("YK15 kilit alma ortasinda istisna: acquireLocks firlatir; releaseLocks yal
   const keys = kl.kilitAnahtarlari({
     hedefIp: '10.20.30.40',
     hedefTuru: 'serbest',
-    yuk: 'ORNGXT34',
+    yuk: 'ORNGXT34'
   });
   // L baska bir isin; bu istek G'yi alir, T|IP satir garantisi gecici hata atar (deadlock kurbani).
   assert.equal((await AL(db, ['L|ORNGXT34'], 'yabanci')).ok, true);
@@ -730,19 +750,19 @@ test("YK15 kilit alma ortasinda istisna: acquireLocks firlatir; releaseLocks yal
   // acquireLocks istisnada alinmisi BIRAKMAZ: birakma cagiranin (index.cjs kosuyuBaslat catch'i).
   assert.deepEqual(
     [db.satirlar.get('G|global').held, db.satirlar.get('G|global').lock_id],
-    [1, 'ben'],
+    [1, 'ben']
   );
   await kl.releaseLocks(db, keys, 'ben');
   assert.equal(db.satirlar.get('G|global').held, 0, 'bu istegin G kilidi birakilmadi');
   assert.deepEqual(
     [db.satirlar.get('L|ORNGXT34').held, db.satirlar.get('L|ORNGXT34').lock_id],
     [1, 'yabanci'],
-    'yabanci kilit birakildi',
+    'yabanci kilit birakildi'
   );
   assert.equal(
     db.satirlar.has('T|IP:10.20.30.40'),
     false,
-    'fikstur: T|IP satiri yazilmamis olmali',
+    'fikstur: T|IP satiri yazilmamis olmali'
   );
   assert.equal((await AL(db, ['G|global'], 'sonraki')).ok, true, 'birakilan G yeniden alinamadi');
 });
@@ -752,10 +772,11 @@ test('YK16 tur 4 araclar: bagliIsKarari kosu sutunu, BAG_SIRASI 0, A|araclar dol
   // successful / failed birakir; canceled / error TUTAR (uzakta timeout -k 30 1800 ile biten derleme olabilir).
   assert.deepEqual(
     ['successful', 'failed', 'canceled', 'error'].map((s) => kl.bagliIsKarari('araclar', s)),
-    ['birak', 'birak', 'tut', 'tut'],
+    ['birak', 'birak', 'tut', 'tut']
   );
-  for (const s of ['running', 'pending', null])
+  for (const s of ['running', 'pending', null]) {
     assert.equal(kl.bagliIsKarari('araclar', s), 'tut', String(s));
+  }
   assert.equal(kl.BAG_SIRASI('araclar'), 0);
   assert.deepEqual(
     [
@@ -763,25 +784,25 @@ test('YK16 tur 4 araclar: bagliIsKarari kosu sutunu, BAG_SIRASI 0, A|araclar dol
       kl.BAG_SIRASI('on_kontrol'),
       kl.BAG_SIRASI('kosu'),
       kl.BAG_SIRASI('durdur'),
-      kl.BAG_SIRASI('x'),
+      kl.BAG_SIRASI('x')
     ],
-    [0, 0, 1, 2, 2],
+    [0, 0, 1, 2, 2]
   );
   assert.equal(
     kl.doluKilitMesaji('A|araclar', {
       holder: 'ali',
       target_desc: 'araç hazırlama ORLABT02',
-      awx_job_id: 77,
+      awx_job_id: 77
     }),
-    'Başka bir araç hazırlama işi sürüyor (ali: araç hazırlama ORLABT02, AWX iş #77). İş bitince kilit kendiliğinden bırakılır.',
+    'Başka bir araç hazırlama işi sürüyor (ali: araç hazırlama ORLABT02, AWX iş #77). İş bitince kilit kendiliğinden bırakılır.'
   );
   assert.equal(
     kl.doluKilitMesaji('A|araclar', null),
-    'Başka bir araç hazırlama işi sürüyor. İş bitince kilit kendiliğinden bırakılır.',
+    'Başka bir araç hazırlama işi sürüyor. İş bitince kilit kendiliğinden bırakılır.'
   );
   assert.equal(
     kl.doluKilitMesaji('L|ORLABT02', null),
-    'ORLABT02 yük makinesi meşgul. İş bitince kilit kendiliğinden bırakılır.',
+    'ORLABT02 yük makinesi meşgul. İş bitince kilit kendiliğinden bırakılır.'
   );
   // Supurme: araclar'a bagli iki kilit tek is olarak, bag turu korunur.
   const db = kilitDb();
@@ -789,9 +810,9 @@ test('YK16 tur 4 araclar: bagliIsKarari kosu sutunu, BAG_SIRASI 0, A|araclar dol
   await kl.bindLocks(db, ['A|araclar', 'L|ORLABT02'], 'arac-1', {
     awxServerId: 3,
     awxJobId: 501,
-    bagTuru: 'araclar',
+    bagTuru: 'araclar'
   });
   assert.deepEqual(await kl.bekleyenKilitIsleri(db), [
-    { serverId: 3, jobId: 501, bagTuru: 'araclar' },
+    { serverId: 3, jobId: 501, bagTuru: 'araclar' }
   ]);
 });

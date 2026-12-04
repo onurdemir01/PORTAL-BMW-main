@@ -24,7 +24,7 @@ function loadNormalizer() {
   const body = SRC.slice(a, b);
   assert.ok(
     body.includes('function normalizeTelnetResult('),
-    'dilim normalizeTelnetResult`i icermiyor — sinirlar kaymis',
+    'dilim normalizeTelnetResult`i icermiyor — sinirlar kaymis'
   );
 
   return new Function(`${body}; return normalizeTelnetResult;`)();
@@ -41,7 +41,7 @@ test('normalizeTelnetResult: detail 500 karakterle sinirlanir (stdout tasmaz)', 
   const long = 'x'.repeat(1000);
   const r = normalize({
     overall_status: 'open',
-    targets: [{ cluster: 'c', state: 'open', detail: long }],
+    targets: [{ cluster: 'c', state: 'open', detail: long }]
   });
   assert.equal(r.targets[0].detail.length, 500);
 });
@@ -51,8 +51,8 @@ test('normalizeTelnetResult: counts.total hedeflenmemisse targets.length kullani
     overall_status: 'open',
     targets: [
       { cluster: 'c1', state: 'open' },
-      { cluster: 'c2', state: 'closed' },
-    ],
+      { cluster: 'c2', state: 'closed' }
+    ]
   });
   assert.equal(r.counts.total, 2, 'counts.total yoksa targets.length kullanilmali');
 });
@@ -61,7 +61,7 @@ test("normalizeTelnetResult: NaN/bos count degerleri 0'a duser", () => {
   const r = normalize({
     overall_status: 'error',
     counts: { total: 'abc', open: null, closed: undefined, error: '' },
-    targets: [],
+    targets: []
   });
   assert.equal(r.counts.total, 0);
   assert.equal(r.counts.open, 0);
@@ -92,12 +92,12 @@ test('normalizeTelnetResult: gecerli overall_status degerleri korunur', () => {
 // ── rememberJobOwner ──────────────────────────────────────────────────────────
 function loadRememberJobOwner() {
   const m = SRC.match(
-    /const JOB_OWNER_CACHE = new Map\(\);[\s\S]*?const JOB_OWNER_CACHE_MAX = \d+;[\s\S]*?\nfunction rememberJobOwner\([\s\S]*?\n\}/,
+    /const JOB_OWNER_CACHE = new Map\(\);[\s\S]*?const JOB_OWNER_CACHE_MAX = \d+;[\s\S]*?\nfunction rememberJobOwner\([\s\S]*?\n\}/
   );
   assert.ok(m, 'rememberJobOwner bulunamadi');
 
   return new Function(
-    `${m[0]}; return { rememberJobOwner, JOB_OWNER_CACHE, JOB_OWNER_CACHE_MAX };`,
+    `${m[0]}; return { rememberJobOwner, JOB_OWNER_CACHE, JOB_OWNER_CACHE_MAX };`
   )();
 }
 
@@ -125,7 +125,7 @@ test('rememberJobOwner: MAX sinirina ulasildiginda EN ESKI girdi atilir (sinirsi
   }
   assert.ok(
     JOB_OWNER_CACHE.size <= JOB_OWNER_CACHE_MAX,
-    `onbellek ${JOB_OWNER_CACHE_MAX} sinirini asmamali`,
+    `onbellek ${JOB_OWNER_CACHE_MAX} sinirini asmamali`
   );
   // En eski girdi atilmis olmali.
   assert.equal(JOB_OWNER_CACHE.has('1:0'), false, 'en eski girdi (jobId=0) atilmali');

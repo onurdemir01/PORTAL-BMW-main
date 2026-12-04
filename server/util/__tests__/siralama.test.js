@@ -50,7 +50,7 @@ const HAVUZ = [
   false,
   undefined,
   'null',
-  'undefined',
+  'undefined'
 ];
 
 test('SR1 rastgele karisik dizilerde varsayilan siranin aynisi', () => {
@@ -79,16 +79,22 @@ test('SR3 karsilastiricisiz .sort() sayisi tavani asmaz', () => {
   const bulunan = [];
   const gez = (dizin) => {
     for (const g of fs.readdirSync(dizin, { withFileTypes: true })) {
-      if (g.name === 'node_modules' || g.name === '__tests__' || g.name === 'bmw_portal') continue;
+      if (g.name === 'node_modules' || g.name === '__tests__' || g.name === 'bmw_portal') {
+        continue;
+      }
       const yol = path.join(dizin, g.name);
-      if (g.isDirectory()) gez(yol);
-      else if (/\.(c|m)?js$/.test(g.name)) {
+      if (g.isDirectory()) {
+        gez(yol);
+      } else if (/\.(c|m)?js$/.test(g.name)) {
         fs.readFileSync(yol, 'utf8')
           .split('\n')
           .forEach((satir, i) => {
-            if (/^\s*(\/\/|\*)/.test(satir)) return;
-            for (const _ of satir.matchAll(/\.sort\(\s*\)/g))
+            if (/^\s*(\/\/|\*)/.test(satir)) {
+              return;
+            }
+            for (const _ of satir.matchAll(/\.sort\(\s*\)/g)) {
               bulunan.push(`${path.relative(KOK, yol)}:${i + 1}`);
+            }
           });
       }
     }
@@ -97,21 +103,25 @@ test('SR3 karsilastiricisiz .sort() sayisi tavani asmaz', () => {
   gez(path.join(KOK, 'shared'));
   assert.ok(
     bulunan.length <= TAVAN,
-    `karsilastiricisiz .sort() ${bulunan.length} > ${TAVAN}:\n${bulunan.join('\n')}`,
+    `karsilastiricisiz .sort() ${bulunan.length} > ${TAVAN}:\n${bulunan.join('\n')}`
   );
   assert.ok(bulunan.length >= TAVAN - 5, `tavan bayat (${bulunan.length}); TAVAN'i dusurun`);
 });
 
 test('SR4 kucukBuyuk yerinde yazilan karsilastiriciyla ayni, metinde varsayilan sira', () => {
   const yerinde = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // eski yazim (S3358)
-  for (const a of HAVUZ) for (const b of HAVUZ) assert.equal(kucukBuyuk(a, b), yerinde(a, b));
+  for (const a of HAVUZ) {
+    for (const b of HAVUZ) {
+      assert.equal(kucukBuyuk(a, b), yerinde(a, b));
+    }
+  }
   assert.equal(kucukBuyuk(9, 10), -1);
   const r = rastgele(20261120);
   const metinler = HAVUZ.filter((x) => typeof x === 'string');
   for (let n = 0; n < 500; n++) {
     const dizi = Array.from(
       { length: Math.floor(r() * 12) },
-      () => metinler[Math.floor(r() * metinler.length)],
+      () => metinler[Math.floor(r() * metinler.length)]
     );
     assert.deepEqual([...dizi].sort(kucukBuyuk), [...dizi].sort(), JSON.stringify(dizi));
   }

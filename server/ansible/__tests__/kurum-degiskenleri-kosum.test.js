@@ -39,8 +39,8 @@ function envanter() {
       `localhost ansible_connection=local ansible_python_interpreter=${py}`,
       // Hedef olarak verilen ad ulasilamaz bir adrese gider: kapidan gecse bile bir sey yapamaz.
       "ORNGXT01 ansible_host=192.0.2.1 ansible_connection=ssh ansible_ssh_common_args='-o ConnectTimeout=2'",
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   return { kok, inv };
 }
@@ -58,11 +58,11 @@ function oynat(playbook, ev) {
         ANSIBLE_HOST_KEY_CHECKING: 'False',
         ANSIBLE_STDOUT_CALLBACK: 'default',
         ANSIBLE_NOCOLOR: '1',
-        ANSIBLE_RETRY_FILES_ENABLED: 'False',
+        ANSIBLE_RETRY_FILES_ENABLED: 'False'
       },
       cwd: kok,
-      timeout: 240000,
-    },
+      timeout: 240000
+    }
   );
   const satir = r.stdout.split('\n').find((s) => s.includes('RUN: {'));
   const stats = satir ? JSON.parse(satir.slice(satir.indexOf('{'))) : null;
@@ -72,7 +72,7 @@ function oynat(playbook, ev) {
 const EKSIK = {
   tanimsiz: {},
   bos: { portal_yazici_host: '', portal_edu_hostlari: '' },
-  null: { portal_yazici_host: null, portal_edu_hostlari: null },
+  null: { portal_yazici_host: null, portal_edu_hostlari: null }
 };
 const PATLAMA = /is undefined|Empty hostname|cannot have empty values/;
 
@@ -87,8 +87,8 @@ const YT_KIPLER = {
     yuk_derleme_host: 'ORNGXT01',
     yuk_k6_surum: 'v0.50.0',
     yuk_wrk_surum: '4.2.0',
-    yuk_cikti_kok: '/sw/BMW_PORTAL/kd',
-  },
+    yuk_cikti_kok: '/sw/BMW_PORTAL/kd'
+  }
 };
 
 const KD1_DURUMLAR = [
@@ -96,7 +96,7 @@ const KD1_DURUMLAR = [
   ['kosu', 'bos'],
   ['kosu', 'null'],
   ['araclar', 'bos'],
-  ['araclar', 'null'],
+  ['araclar', 'null']
 ];
 for (const [kip, eksik] of KD1_DURUMLAR) {
   test(
@@ -110,7 +110,7 @@ for (const [kip, eksik] of KD1_DURUMLAR) {
       assert.ok(sonuc, `nginx_loadtest_result yayinlanmadi\n${r.stdout.slice(-1500)}`);
       assert.equal(sonuc.durum, 'FAIL');
       assert.match(String(sonuc.hata), /AWX sablon degiskenleri eksik: portal_yazici_host/);
-    },
+    }
   );
 }
 
@@ -122,21 +122,21 @@ test(
       ...YT_KIPLER.on_kontrol,
       yuk_hedef_host: 'ORNGXT51',
       portal_yazici_host: 'ORLABT02',
-      portal_edu_hostlari: ['ORNGXT51'],
+      portal_edu_hostlari: ['ORNGXT51']
     });
     const sonuc = r.stats?.nginx_loadtest_result;
     assert.ok(sonuc, 'nginx_loadtest_result yayinlanmadi');
     assert.equal(sonuc.durum, 'FAIL');
     assert.doesNotMatch(String(sonuc.hata), /AWX sablon degiskenleri eksik/);
     assert.match(String(sonuc.hata), /EDU degil/, 'EDU hedef reddedilmeli');
-  },
+  }
 );
 
 for (const eksik of Object.keys(EKSIK)) {
   test(`KD2 nginx_console_fetch (${eksik}): set_stats "tanimli degil" der`, ATLA, () => {
     const r = oynat('nginx_console/nginx_console_fetch.yml', {
       target_hosts: ['ORNGXT01'],
-      ...EKSIK[eksik],
+      ...EKSIK[eksik]
     });
     assert.notEqual(r.status, 0, 'is basarili bitmemeli');
     assert.doesNotMatch(r.cikti, PATLAMA, 'eksik degisken sablonlamada patladi');
@@ -151,7 +151,7 @@ for (const eksik of Object.keys(EKSIK)) {
 test('KD2 nginx_console_fetch: envanterde olmayan yazici sunucu "envanterde yok" der', ATLA, () => {
   const r = oynat('nginx_console/nginx_console_fetch.yml', {
     target_hosts: ['ORNGXT01'],
-    portal_yazici_host: 'ORYOKT99',
+    portal_yazici_host: 'ORYOKT99'
   });
   assert.notEqual(r.status, 0, 'is basarili bitmemeli');
   const sonuc = r.stats?.nginx_console_fetch_result;
@@ -166,7 +166,7 @@ for (const eksik of Object.keys(EKSIK)) {
       file_path: '/usr/nginx/conf.d/kd.conf',
       mode: 'create',
       content_b64: Buffer.from('server {}\n').toString('base64'),
-      ...EKSIK[eksik],
+      ...EKSIK[eksik]
     });
     assert.notEqual(r.status, 0, 'is basarili bitmemeli');
     assert.doesNotMatch(r.cikti, PATLAMA);
@@ -174,7 +174,7 @@ for (const eksik of Object.keys(EKSIK)) {
     assert.doesNotMatch(
       r.cikti,
       /PLAY \[--- \[Play\] Uygula ---\][^\n]*\n+TASK/,
-      'hedefe gorev gitmemeli',
+      'hedefe gorev gitmemeli'
     );
   });
 }

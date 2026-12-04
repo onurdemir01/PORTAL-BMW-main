@@ -8,7 +8,7 @@ interface WrapperOptions {
 
 export function renderWithRouter(
   ui: ReactElement,
-  { initialEntries = ['/'], ...renderOptions }: WrapperOptions & RenderOptions = {},
+  { initialEntries = ['/'], ...renderOptions }: WrapperOptions & RenderOptions = {}
 ) {
   function Wrapper({ children }: { children: React.ReactNode }) {
     return <MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>;

@@ -29,9 +29,11 @@ function smartDurumu(p: ScaleXGatePolicy): SmartDurumu {
  */
 export function degisiklikKurali(
   p: ScaleXGatePolicy,
-  { secimeBagli = false }: { secimeBagli?: boolean } = {},
+  { secimeBagli = false }: { secimeBagli?: boolean } = {}
 ): KapiKurali | null {
-  if (p.blocked) return { ton: 'engel', satirlar: [p.blocked.message] };
+  if (p.blocked) {
+    return { ton: 'engel', satirlar: [p.blocked.message] };
+  }
   const satirlar: string[] = [];
   if (p.oco === 'require') {
     satirlar.push('OCO numarası istenecek; iş yalnızca OCO penceresi içinde başlar.');
@@ -55,7 +57,9 @@ export function degisiklikKurali(
     default:
       break;
   }
-  if (!satirlar.length) return null;
+  if (!satirlar.length) {
+    return null;
+  }
   if (secimeBagli) {
     satirlar.push('Kesin karar, namespace ve işlem seçildikten sonra önizlemede gösterilir.');
   }
@@ -67,11 +71,13 @@ export function degisiklikKurali(
  * ifadesinin devamı olarak okunur. Engelse sunucunun metni.
  */
 export function geriAlmaKurali(p: ScaleXGatePolicy): KapiKurali {
-  if (p.blocked) return { ton: 'engel', satirlar: [p.blocked.message] };
+  if (p.blocked) {
+    return { ton: 'engel', satirlar: [p.blocked.message] };
+  }
   const parcalar = [
     p.oco === 'warn'
       ? 'OCO penceresi dışında da çalışır, ama gerekçe zorunludur'
-      : 'gerekçe zorunludur',
+      : 'gerekçe zorunludur'
   ];
   switch (smartDurumu(p)) {
     case 'ready':

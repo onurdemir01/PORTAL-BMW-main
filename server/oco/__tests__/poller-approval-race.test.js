@@ -55,7 +55,7 @@ function loadPollerWith({ records, claimWins = true }) {
     markExpired: async (id) => {
       calls.push(['markExpired', id]);
       return true;
-    },
+    }
   };
 
   require.cache[storePath] = new Module(storePath, null);
@@ -65,12 +65,21 @@ function loadPollerWith({ records, claimWins = true }) {
 
   const poller = require('../poller.cjs');
   const restore = () => {
-    if (savedStore) require.cache[storePath] = savedStore;
-    else delete require.cache[storePath];
-    if (savedPoller) require.cache[pollerPath] = savedPoller;
-    else delete require.cache[pollerPath];
-    if (savedSmart) require.cache[smartPath] = savedSmart;
-    else delete require.cache[smartPath];
+    if (savedStore) {
+      require.cache[storePath] = savedStore;
+    } else {
+      delete require.cache[storePath];
+    }
+    if (savedPoller) {
+      require.cache[pollerPath] = savedPoller;
+    } else {
+      delete require.cache[pollerPath];
+    }
+    if (savedSmart) {
+      require.cache[smartPath] = savedSmart;
+    } else {
+      delete require.cache[smartPath];
+    }
   };
   return { poller, calls, restore };
 }
@@ -83,7 +92,7 @@ function dueRecord(id = 7) {
     awxTemplateId: 2,
     runAt: new Date(Date.now() - 60000).toISOString(), // saati GELDI
     windowEnd: new Date(Date.now() + 3600000).toISOString(), // pencere ACIK
-    pendingLaunch: {},
+    pendingLaunch: {}
   };
 }
 
@@ -93,7 +102,7 @@ test('B1: onay bekleyen sonuc LAUNCHED yazilmaz, PENDING_APPROVAL yazilir', asyn
     poller.startPoller(async () => ({
       pendingApproval: true,
       ticketId: 55,
-      externalTicketId: 'SMART-9',
+      externalTicketId: 'SMART-9'
     }));
     await poller.tick();
 
@@ -101,7 +110,7 @@ test('B1: onay bekleyen sonuc LAUNCHED yazilmaz, PENDING_APPROVAL yazilir', asyn
     assert.equal(
       launched.length,
       0,
-      'onay bekleyen kayit LAUNCHED yazilmis — panel yesil gorunur, job YOK',
+      'onay bekleyen kayit LAUNCHED yazilmis — panel yesil gorunur, job YOK'
     );
 
     const pending = calls.find((c) => c[0] === 'markPendingApproval');
@@ -109,7 +118,7 @@ test('B1: onay bekleyen sonuc LAUNCHED yazilmaz, PENDING_APPROVAL yazilir', asyn
     assert.equal(
       pending[2].smartTicketId,
       55,
-      'bilet ID kaydedilmeli — onay gelince kayit bu ID ile kapanir',
+      'bilet ID kaydedilmeli — onay gelince kayit bu ID ile kapanir'
     );
   } finally {
     restore();
@@ -143,7 +152,7 @@ test('B2: tetiklemeden ONCE claim edilir', async () => {
     assert.equal(order[0], 'launch');
     assert.ok(
       calls[claimIdx] && calls[claimIdx][0] === 'claim' && claimIdx === 0,
-      'claim ILK islem olmali',
+      'claim ILK islem olmali'
     );
   } finally {
     restore();

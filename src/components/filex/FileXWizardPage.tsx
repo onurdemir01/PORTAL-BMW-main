@@ -21,7 +21,7 @@ const STEP_TITLES: Record<Step, string> = {
   jboss_version: 'JBoss Sürümü',
   hosts: 'Sunucu Seçimi',
   running: 'Dosyalar Taranıyor',
-  result: 'Dosya Listesi',
+  result: 'Dosya Listesi'
 };
 
 const POLL_INTERVAL_MS = 2500;
@@ -58,7 +58,9 @@ const FileXWizardPage: React.FC = () => {
 
   // GECEN SURE: is takildiginda kullanicinin elindeki ilk isaret budur.
   useEffect(() => {
-    if (!startedAt) return;
+    if (!startedAt) {
+      return;
+    }
     const t = setInterval(() => setElapsedSec(Math.round((Date.now() - startedAt) / 1000)), 1000);
     return () => clearInterval(t);
   }, [startedAt]);
@@ -76,9 +78,11 @@ const FileXWizardPage: React.FC = () => {
   useEffect(
     () => () => {
       runIdRef.current += 1; // uçuştaki yanıtları geçersiz kıl
-      if (pollRef.current) clearInterval(pollRef.current);
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+      }
     },
-    [],
+    []
   );
 
   function restart() {
@@ -110,11 +114,15 @@ const FileXWizardPage: React.FC = () => {
 
   function back() {
     const target = backTargetFor(step);
-    if (target) setStep(target);
+    if (target) {
+      setStep(target);
+    }
   }
 
   async function runQuery(selectedHosts: string[]) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -154,23 +162,33 @@ const FileXWizardPage: React.FC = () => {
           const s = await filexApi.jobStatus(r.awxServerId, r.jobId as number);
           // Yanıt ağdan dönene kadar kullanıcı sayfadan ayrılmış ya da yeni bir sorgu
           // başlatmış olabilir — o durumda bu yanıt ARTIK geçersizdir.
-          if (myRun !== runIdRef.current) return;
-          if (kapandi) return;
+          if (myRun !== runIdRef.current) {
+            return;
+          }
+          if (kapandi) {
+            return;
+          }
           // SUNUCU HATASI DA BİR YANIT (2026-10-14). safeJson 4xx/5xx JSON'unu REDDETMEZ,
           // gövdeyi döndürür. Eskiden `s.finished` boş olduğu için yoklama SONSUZA DEK
           // sessizce dönüyordu: "bu iş size ait değil" ya da "sonuç çok büyük" hiç
           // görünmüyordu. 4xx kalıcıdır (dur, mesajı göster); 5xx geçici sayılır.
           if (s.ok === false) {
             const mesaj = s.message || `Sunucu hatası (HTTP ${s._httpStatus ?? '?'}).`;
-            if ((s._httpStatus ?? 0) >= 500 && ++geciciHata < GECICI_HATA_TAVANI) return;
+            if ((s._httpStatus ?? 0) >= 500 && ++geciciHata < GECICI_HATA_TAVANI) {
+              return;
+            }
             kapat(mesaj);
             return;
           }
           geciciHata = 0;
           // Durum ARTIK ekrana yaziliyor — cekip atmak, elimizdeki tek gercek
           // ilerleme bilgisini cope atmakti.
-          if (s.status) setAwxStatus(s.status);
-          if (!s.finished) return;
+          if (s.status) {
+            setAwxStatus(s.status);
+          }
+          if (!s.finished) {
+            return;
+          }
           if (s.failed || !s.result) {
             kapat('İşlem tamamlanamadı — sonuç okunamadı. Lütfen sistem yöneticinize başvurun.');
             return;
@@ -179,8 +197,12 @@ const FileXWizardPage: React.FC = () => {
           setResult(s.result);
           setStep('result');
         } catch (err: unknown) {
-          if (myRun !== runIdRef.current) return;
-          if (kapandi) return;
+          if (myRun !== runIdRef.current) {
+            return;
+          }
+          if (kapandi) {
+            return;
+          }
           // Ağ geçidi (502/503/504, gövde HTML) ya da ağ hatası: portal yeniden
           // başlatılıyor olabilir, iş AWX'te sürüyor. Birkaç tur daha denenir.
           const durum = (err as { status?: number })?.status;
@@ -188,7 +210,9 @@ const FileXWizardPage: React.FC = () => {
             (err as { gatewayUnavailable?: boolean })?.gatewayUnavailable === true ||
             durum === undefined ||
             durum >= 500;
-          if (gecici && ++geciciHata < GECICI_HATA_TAVANI) return;
+          if (gecici && ++geciciHata < GECICI_HATA_TAVANI) {
+            return;
+          }
           kapat(err instanceof Error ? err.message : String(err));
         }
       }, POLL_INTERVAL_MS);

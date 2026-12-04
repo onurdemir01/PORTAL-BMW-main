@@ -21,6 +21,8 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_FILEX_TEST_TOKEN = sahteSir('filex-test-t');
 
 const MB = 1024 * 1024;
 
@@ -59,12 +61,12 @@ function filexGovdesi(jobId, dosyaSayisi, { bitti = true } = {}) {
                 status: 'ok',
                 ear_dirs: ['/opt/x.ear'],
                 meta_raw: meta.join('\n'),
-                sha_raw: sha.join('\n'),
-              },
-            ],
-          },
+                sha_raw: sha.join('\n')
+              }
+            ]
+          }
         }
-      : {},
+      : {}
   });
 }
 
@@ -87,7 +89,9 @@ before(async () => {
       k.son = Date.now();
     });
     r.on('close', () => {
-      if (!k.son) k.son = Date.now();
+      if (!k.son) {
+        k.son = Date.now();
+      }
     });
     r.writeHead(200, { 'content-type': 'application/json' });
     // Parca parca yaz: genis okumalarin ZAMAN araligi olcullebilsin (FB4).
@@ -97,19 +101,24 @@ before(async () => {
       while (i < govde.length) {
         const ok = r.write(govde.slice(i, i + parca));
         i += parca;
-        if (!ok) return r.once('drain', () => setTimeout(yaz, 5));
+        if (!ok) {
+          return r.once('drain', () => setTimeout(yaz, 5));
+        }
       }
       r.end();
     };
     // FB6: isin N. istegi geciktirilebilir (genis okuma surerken baska yoklama gelsin).
     const gecikme = gecikmeler.get(k.jobId);
     const sira = kayit.filter((x) => x.jobId === k.jobId).length;
-    if (gecikme && gecikme.sira === sira) setTimeout(yaz, gecikme.ms);
-    else yaz();
+    if (gecikme && gecikme.sira === sira) {
+      setTimeout(yaz, gecikme.ms);
+    } else {
+      yaz();
+    }
   });
   await new Promise((ok) => awx.listen(0, '127.0.0.1', ok));
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
-  process.env.AWX_1_TOKEN = 'filex-test-token';
+  process.env.AWX_1_TOKEN = SAHTE_FILEX_TEST_TOKEN;
   process.env.AWX_1_NAME = 'awx-filex-test';
 
   // Auth ve gorunurluk: testin konusu degil. Admin oturumu sahiplik sorgusunu (DB) atlar.
@@ -121,7 +130,7 @@ before(async () => {
     requireAuth: (req, _res, next) => {
       req.session = { user: { username: 'yonetici', role: 'Admin' } };
       next();
-    },
+    }
   });
   yer('../../auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _r, n) => n() });
 
@@ -141,7 +150,7 @@ after(() => {
 
 async function durum(jobId) {
   const r = await fetch(
-    `http://127.0.0.1:${portal.address().port}/api/filex/job-status/1/${jobId}`,
+    `http://127.0.0.1:${portal.address().port}/api/filex/job-status/1/${jobId}`
   );
   return { status: r.status, body: await r.json() };
 }
@@ -174,7 +183,7 @@ test('FB2 ust uste yoklamalar TEK genis okuma yapar; bitmis is yeniden INDIRILME
   assert.equal(
     isinIstekleri(102).length,
     once,
-    'bitmis buyuk is her yoklamada yeniden indiriliyor',
+    'bitmis buyuk is her yoklamada yeniden indiriliyor'
   );
 });
 
@@ -185,14 +194,14 @@ test('FB3 genis tavani da asan is: 422 + acik mesaj, sonraki yoklama AWX`e GITME
   assert.equal(
     ilk.status,
     422,
-    'vekilin degistirmedigi bir 4xx bekleniyordu (5xx govdesi kullaniciya ulasmaz)',
+    'vekilin degistirmedigi bir 4xx bekleniyordu (5xx govdesi kullaniciya ulasmaz)'
   );
   assert.equal(ilk.body.code, 'filex_result_too_large');
   assert.match(ilk.body.message, /AWX iş #103/);
   assert.doesNotMatch(
     ilk.body.message,
     esnek(/tekrar deneyin/i),
-    'kalici durumda "tekrar deneyin" denmemeli',
+    'kalici durumda "tekrar deneyin" denmemeli'
   );
 
   const once = isinIstekleri(103).length;
@@ -212,7 +221,7 @@ test('FB4 iki farkli buyuk is AYNI ANDA genis okunmaz (surec basina tek)', async
   const [x, y] = genis.sort((p, q) => p.bas - q.bas);
   assert.ok(
     y.bas >= x.son,
-    `iki genis okuma ust uste bindi (${x.bas}-${x.son} / ${y.bas}-${y.son})`,
+    `iki genis okuma ust uste bindi (${x.bas}-${x.son} / ${y.bas}-${y.son})`
   );
 });
 
@@ -225,7 +234,7 @@ test('FB5 kucuk ve calisan is: TEK okuma, cevap bicimi ayni', async () => {
     'finished',
     'ok',
     'result',
-    'status',
+    'status'
   ]);
   assert.equal(kucuk.body.result.hosts[0].files.length, 10);
   assert.equal(isinIstekleri(106).length, 1);
@@ -258,7 +267,7 @@ test('FB6 genis okuma surerken gelen yoklama normal okumayi TEKRARLAMAZ', async 
   assert.equal(
     istekler.filter((k) => !k.tamam).length,
     1,
-    'ikinci yoklama da once normal okuma yapip 4 MB indirdi',
+    'ikinci yoklama da once normal okuma yapip 4 MB indirdi'
   );
   assert.equal(istekler.length, 2);
 });

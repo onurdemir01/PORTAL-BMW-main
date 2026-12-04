@@ -29,7 +29,7 @@ const NONPROD_ADLARI = new Set([
   'EDU',
   'ALPHA',
   'NON-PRODUCTION',
-  NONPROD_KAT,
+  NONPROD_KAT
 ]);
 
 /** Ham ortam (ör. "QA", "test", "production") -> iki kategori ya da "Kalıp dışı". */
@@ -37,20 +37,24 @@ export function ortamKategorisi(o: string | null | undefined): OrtamKategorisi {
   const e = String(o ?? '')
     .trim()
     .toUpperCase();
-  if (PROD_ADLARI.has(e)) return PROD_KAT;
-  if (NONPROD_ADLARI.has(e)) return NONPROD_KAT;
+  if (PROD_ADLARI.has(e)) {
+    return PROD_KAT;
+  }
+  if (NONPROD_ADLARI.has(e)) {
+    return NONPROD_KAT;
+  }
   return BILINMIYOR_KAT;
 }
 
 const KATEGORI_AD: Record<OrtamKategorisi, string> = {
   PROD: 'Production',
   NONPROD: 'Non-Production',
-  BILINMIYOR: 'Kalıp dışı',
+  BILINMIYOR: 'Kalıp dışı'
 };
 const KATEGORI_RENK: Record<OrtamKategorisi, string> = {
   PROD: 'var(--nh-hub)',
   NONPROD: 'var(--accent)',
-  BILINMIYOR: 'var(--status-neutral)',
+  BILINMIYOR: 'var(--status-neutral)'
 };
 
 /** Ham ortamın ya da kategori anahtarının görünen adı. */
@@ -70,13 +74,15 @@ export function kategoriSirala(a: string, b: string): number {
  * her kategoride ham ortamlar (geldikleri sırayla, tekrarsız).
  */
 export function kategoriyeGrupla(
-  envs: readonly string[],
+  envs: readonly string[]
 ): { kat: OrtamKategorisi; ortamlar: string[] }[] {
   const m = new Map<OrtamKategorisi, string[]>();
   for (const e of envs) {
     const k = ortamKategorisi(e);
     const l = m.get(k) ?? [];
-    if (!l.includes(e)) l.push(e);
+    if (!l.includes(e)) {
+      l.push(e);
+    }
     m.set(k, l);
   }
   return KATEGORI_SIRA.filter((k) => m.has(k)).map((k) => ({ kat: k, ortamlar: m.get(k)! }));
@@ -120,7 +126,7 @@ export function OrtamRozeti({ ortam, title }: { ortam: string; title?: string })
       style={{
         borderColor: 'var(--border-subtle)',
         color: 'var(--text-primary)',
-        background: 'var(--bg-surface)',
+        background: 'var(--bg-surface)'
       }}
       title={ipucu || undefined}
     >

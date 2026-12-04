@@ -28,12 +28,12 @@ test('runLoop(): isDone=true ise tek turda biter, pushAssistantTurn/pushToolResu
     },
     pushToolResults: () => {
       resultsPushed = true;
-    },
+    }
   });
   assert.equal(
     assistantPushed,
     false,
-    "final yanitta assistant turu convo'ya yazilmamali (orijinal davranis)",
+    "final yanitta assistant turu convo'ya yazilmamali (orijinal davranis)"
   );
   assert.equal(resultsPushed, false);
   assert.deepEqual(events, [{ type: 'text', text: 'final cevap' }]);
@@ -58,13 +58,13 @@ test("runLoop(): arac basariyla calisirsa tool_call + tool_result(ok:true) emit 
         ? {
             textParts: [],
             toolCalls: [{ id: 't1', name: 'test_tool', args: { x: 42 } }],
-            isDone: false,
+            isDone: false
           }
         : { textParts: ['bitti'], toolCalls: [], isDone: true },
     pushAssistantTurn: () => {},
     pushToolResults: (results) => {
       pushedResults = results;
-    },
+    }
   });
 
   assert.equal(callCount, 2, 'ilk turda arac cagrisi, ikinci turda final yanit');
@@ -91,7 +91,7 @@ test('runLoop(): bilinmeyen arac adi HATA olarak yakalanir, dongu cokmez', async
         ? { textParts: [], toolCalls: [{ id: 'x', name: 'olmayan_arac', args: {} }], isDone: false }
         : { textParts: ['tamam'], toolCalls: [], isDone: true },
     pushAssistantTurn: () => {},
-    pushToolResults: () => {},
+    pushToolResults: () => {}
   });
   const toolResultEvent = events.find((e) => e.type === 'tool_result');
   assert.equal(toolResultEvent.ok, false);
@@ -112,9 +112,9 @@ test('runLoop(): deadline gecmisse hemen hata firlatir (API cagirilmadan)', asyn
         },
         parseResponse: () => ({ textParts: [], toolCalls: [], isDone: true }),
         pushAssistantTurn: () => {},
-        pushToolResults: () => {},
+        pushToolResults: () => {}
       }),
-    /süre bütçesi aşıldı/,
+    /süre bütçesi aşıldı/
   );
   assert.equal(called, false);
 });
@@ -130,10 +130,10 @@ test('runLoop(): MAX_ITERATIONS (15) turu da arac istegi donerse azami-iterasyon
     parseResponse: () => ({
       textParts: [],
       toolCalls: [{ id: '1', name: 't', args: {} }],
-      isDone: false,
+      isDone: false
     }),
     pushAssistantTurn: () => {},
-    pushToolResults: () => {},
+    pushToolResults: () => {}
   });
   const last = events[events.length - 1];
   assert.equal(last.type, 'text');

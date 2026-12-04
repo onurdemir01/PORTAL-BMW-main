@@ -22,23 +22,23 @@ const m = vi.hoisted(() => ({
   topluAutoStartDurum: vi.fn(),
   topluAutoStartOlustur: vi.fn(),
   topluAutoStartOnayla: vi.fn(),
-  topluAutoStartIptal: vi.fn(),
+  topluAutoStartIptal: vi.fn()
 }));
 const toastM = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   warning: vi.fn(),
-  info: vi.fn(),
+  info: vi.fn()
 }));
 const yay = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/components/server_hub/autoStartIsi', async (orig) => ({
   ...(await orig<typeof import('@/components/server_hub/autoStartIsi')>()),
-  autoStartSonucYay: yay,
+  autoStartSonucYay: yay
 }));
 
 import TopluAutoStartTab, {
@@ -48,7 +48,7 @@ import TopluAutoStartTab, {
   awxIsSayisi,
   isOzeti,
   belirsizMi,
-  acilanIsSayisi,
+  acilanIsSayisi
 } from '@/components/server_hub/TopluAutoStartTab';
 import { SekmeKabi } from '@/components/server_hub/sekmeGorunurlugu';
 
@@ -62,7 +62,7 @@ const aday = (host: string, jvm: string, eylem: 'ac' | 'kapat') => ({
   action: eylem === 'ac' ? 'jboss_autostart_on' : 'jboss_autostart_off',
   running: eylem === 'ac',
   autoStart: eylem === 'ac' ? 'false' : 'true',
-  scanDate: '2026-11-14',
+  scanDate: '2026-11-14'
 });
 const isSatiri = (durum: string, ek = {}) => ({
   id: 7,
@@ -82,7 +82,7 @@ const isSatiri = (durum: string, ek = {}) => ({
   planBitisAt: '2026-11-14T10:01:00Z',
   onayAt: null,
   bitisAt: null,
-  ...ek,
+  ...ek
 });
 const oge = (id: number, host: string, jvm: string, durum: string, ek = {}) => ({
   id,
@@ -105,7 +105,7 @@ const oge = (id: number, host: string, jvm: string, durum: string, ek = {}) => (
   dogrulandi: false,
   baslamaAt: null,
   bitisAt: null,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -117,7 +117,7 @@ beforeEach(() => {
     dislananlar: [{ ...aday('BAYAT01', 'x', 'ac'), neden: 'BAYAT01 taraması bayat' }],
     limit: 50,
     aktif: null,
-    latestScan: '2026-11-14',
+    latestScan: '2026-11-14'
   });
   m.topluAutoStartListe.mockResolvedValue({ ok: true, aktif: null, son: [] });
 });
@@ -139,7 +139,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     expect(m.topluAutoStartOlustur.mock.calls[0][0]).toEqual([
       { host: 'APP01', gen: 7, jvm: 'a1', eylem: 'ac' },
       { host: 'APP01', gen: 7, jvm: 'k1', eylem: 'kapat' },
-      { host: 'APP02', gen: 7, jvm: 'a2', eylem: 'ac' },
+      { host: 'APP02', gen: 7, jvm: 'a2', eylem: 'ac' }
     ]);
     await screen.findByText('Plan okunuyor (salt okunur)');
     expect(m.topluAutoStartOnayla).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe('Toplu Auto-Start sekmesi', () => {
 
   it('TT1c oluşturma 5xx ile dönerse iş yeniden okunur ve izlenir (kör yeniden deneme yok)', async () => {
     m.topluAutoStartOlustur.mockRejectedValue(
-      Object.assign(new Error('Sunucu isteği işlerken hata verdi (HTTP 500).'), { status: 500 }),
+      Object.assign(new Error('Sunucu isteği işlerken hata verdi (HTTP 500).'), { status: 500 })
     );
     m.topluAutoStartListe
       .mockResolvedValueOnce({ ok: true, aktif: null, son: [] })
@@ -157,7 +157,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Planla (3 JVM)' }));
     await waitFor(() => expect(m.topluAutoStartDurum).toHaveBeenCalledWith(7));
     expect(String(toastM.error.mock.calls.at(-1)?.[0])).toMatch(
-      /Toplu auto-start işi #7 kayıtlı \(PLANLANIYOR\) — aşağıda izleniyor; yeniden göndermeyin/,
+      /Toplu auto-start işi #7 kayıtlı \(PLANLANIYOR\) — aşağıda izleniyor; yeniden göndermeyin/
     );
     await screen.findByText('Plan okunuyor (salt okunur)');
   });
@@ -168,11 +168,11 @@ describe('Toplu Auto-Start sekmesi', () => {
       adaylar: [aday('APP01', 'a1', 'ac'), aday('APP02', 'a2', 'ac')],
       dislananlar: [],
       limit: 1,
-      aktif: null,
+      aktif: null
     });
     render(<TopluAutoStartTab />);
     const dugme = (await screen.findByRole('button', {
-      name: 'Planla (2 JVM)',
+      name: 'Planla (2 JVM)'
     })) as HTMLButtonElement;
     expect(dugme.disabled).toBe(true);
     expect(screen.getByText(/sınır aşıldı/)).toBeTruthy();
@@ -182,17 +182,17 @@ describe('Toplu Auto-Start sekmesi', () => {
     m.topluAutoStartListe.mockResolvedValue({
       ok: true,
       aktif: isSatiri('PLAN_HAZIR', { planBitisAt: new Date().toISOString() }),
-      son: [],
+      son: []
     });
     const ogeler = [
       oge(1, 'APP01', 'a1', 'PLAN_GECTI'),
       oge(2, 'APP01', 'k1', 'PLAN_GECTI', { hedef: 'false', eylem: 'jboss_autostart_off' }),
-      oge(3, 'APP02', 'a2', 'DUSTU', { neden: 'canlı değer zaten true — tarama eski' }),
+      oge(3, 'APP02', 'a2', 'DUSTU', { neden: 'canlı değer zaten true — tarama eski' })
     ];
     m.topluAutoStartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('PLAN_HAZIR', { planBitisAt: new Date().toISOString() }),
-      ogeler,
+      ogeler
     });
     m.topluAutoStartOnayla.mockResolvedValue({ ok: true, id: 7, adet: 2 });
     render(<TopluAutoStartTab />);
@@ -202,24 +202,24 @@ describe('Toplu Auto-Start sekmesi', () => {
     expect(screen.queryByText(/Vazgeç/)).toBeNull();
     // aktif is varken yeni plan acilmaz
     expect((screen.getByRole('button', { name: /^Planla/ }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     fireEvent.click(onay);
     const pencere = await screen.findByRole('dialog');
     expect(pencere.textContent).toMatch(
-      /2 JVM, 1 sunucu: 1 JVM'de auto-start AÇILACAK, 1 JVM'de KAPATILACAK/,
+      /2 JVM, 1 sunucu: 1 JVM'de auto-start AÇILACAK, 1 JVM'de KAPATILACAK/
     );
     expect(pencere.textContent).toMatch(
-      /Her sunucu için ayrı AWX işi açılır, işler sırayla çalışır/,
+      /Her sunucu için ayrı AWX işi açılır, işler sırayla çalışır/
     );
     expect(pencere.textContent).toMatch(
-      /sonucu belirsiz iş \(AWX’te sürüyor olabilir\) toplu işi durdurur/,
+      /sonucu belirsiz iş \(AWX’te sürüyor olabilir\) toplu işi durdurur/
     );
     // 15 dk onay suresi planlama BITTIGINDE baslar (kullanicilar planlama suresini de sayiyordu)
     expect(
       screen.getByText(
-        /15 dakikalık onay süresi planlama BİTTİĞİNDE başladı \(planlamanın kendi süresi buna dahil değil\)/,
-      ),
+        /15 dakikalık onay süresi planlama BİTTİĞİNDE başladı \(planlamanın kendi süresi buna dahil değil\)/
+      )
     ).toBeTruthy();
     expect(m.topluAutoStartOnayla).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Onayla ve uygula' }));
@@ -230,7 +230,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     const t = onayMetni([
       oge(1, 'H1', 'a', 'PLAN_GECTI'),
       oge(2, 'H2', 'b', 'PLAN_GECTI'),
-      oge(3, 'H2', 'c', 'DUSTU'),
+      oge(3, 'H2', 'c', 'DUSTU')
     ] as never);
     expect(t).toMatch(/^2 JVM, 2 sunucu: 2 JVM'de auto-start AÇILACAK, 0 JVM'de KAPATILACAK/);
   });
@@ -243,10 +243,10 @@ describe('Toplu Auto-Start sekmesi', () => {
     expect(awxIsSayisi([], 10)).toBe(0);
     expect(isOzeti(cok, 10)).toBe('4 AWX işi, iş başına en çok 10 JVM');
     const ogeler = Array.from({ length: 12 }, (_, i) =>
-      oge(i + 1, 'BUYUK01', `j${i}`, 'PLAN_GECTI'),
+      oge(i + 1, 'BUYUK01', `j${i}`, 'PLAN_GECTI')
     );
     expect(onayMetni(ogeler as never, 5)).toMatch(
-      /iş başına en çok 5 JVM'lik AWX işlerine bölünür \(3 AWX işi, iş başına en çok 5 JVM\); işler tek tek, sırayla/,
+      /iş başına en çok 5 JVM'lik AWX işlerine bölünür \(3 AWX işi, iş başına en çok 5 JVM\); işler tek tek, sırayla/
     );
     m.topluAutoStartAdaylar.mockResolvedValue({
       ok: true,
@@ -254,7 +254,7 @@ describe('Toplu Auto-Start sekmesi', () => {
       dislananlar: [],
       limit: 500,
       isBasinaJvm: 10,
-      aktif: null,
+      aktif: null
     });
     m.topluAutoStartListe.mockResolvedValue({ ok: true, aktif: isSatiri('CALISIYOR'), son: [] });
     m.topluAutoStartDurum.mockResolvedValue({
@@ -263,15 +263,15 @@ describe('Toplu Auto-Start sekmesi', () => {
       ogeler: [
         oge(1, 'BUYUK01', 'j0', 'OK', { planJobId: 11, awxJobId: 21 }),
         oge(2, 'BUYUK01', 'j1', 'CALISIYOR', { planJobId: 11, awxJobId: 22 }),
-        oge(3, 'BUYUK01', 'j2', 'BEKLIYOR', { planJobId: 12 }),
-      ],
+        oge(3, 'BUYUK01', 'j2', 'BEKLIYOR', { planJobId: 12 })
+      ]
     });
     render(<TopluAutoStartTab />);
     expect((await screen.findByTestId('toplu-is-ozeti')).textContent).toBe(
-      '· 5 AWX işi, iş başına en çok 10 JVM',
+      '· 5 AWX işi, iş başına en çok 10 JVM'
     );
     expect((await screen.findByTestId('toplu-awx-isleri')).textContent).toBe(
-      'AWX işi: plan 2 · uygulama 2 (iş başına en çok 10 JVM)',
+      'AWX işi: plan 2 · uygulama 2 (iş başına en çok 10 JVM)'
     );
     // satir basina is baglantisi kalir
     expect(screen.getByText('#22')).toBeTruthy();
@@ -286,12 +286,12 @@ describe('Toplu Auto-Start sekmesi', () => {
       m.topluAutoStartDurum.mockResolvedValue({
         ok: true,
         is: isSatiri('CALISIYOR'),
-        ogeler: [oge(1, 'APP01', 'a1', 'CALISIYOR')],
+        ogeler: [oge(1, 'APP01', 'a1', 'CALISIYOR')]
       });
       const { rerender } = render(
         <SekmeKabi id="topluautostart" etkin="hosts">
           <TopluAutoStartTab />
-        </SekmeKabi>,
+        </SekmeKabi>
       );
       await act(async () => {
         vi.advanceTimersByTime(YOKLAMA_MS * 5);
@@ -301,7 +301,7 @@ describe('Toplu Auto-Start sekmesi', () => {
       rerender(
         <SekmeKabi id="topluautostart" etkin="topluautostart">
           <TopluAutoStartTab />
-        </SekmeKabi>,
+        </SekmeKabi>
       );
       await waitFor(() => expect(m.topluAutoStartDurum).toHaveBeenCalledTimes(1));
       await zamanlayiciKuruluncaIlerlet(YOKLAMA_MS);
@@ -309,7 +309,7 @@ describe('Toplu Auto-Start sekmesi', () => {
       rerender(
         <SekmeKabi id="topluautostart" etkin="hosts">
           <TopluAutoStartTab />
-        </SekmeKabi>,
+        </SekmeKabi>
       );
       await act(async () => {
         vi.advanceTimersByTime(YOKLAMA_MS * 5);
@@ -327,16 +327,16 @@ describe('Toplu Auto-Start sekmesi', () => {
         is: isSatiri('CALISIYOR'),
         ogeler: [
           oge(1, 'APP01', 'eski', 'OK', { dogrulandi: true, awxJobId: 900 }),
-          oge(2, 'APP02', 'a2', 'CALISIYOR', { awxJobId: 901 }),
-        ],
+          oge(2, 'APP02', 'a2', 'CALISIYOR', { awxJobId: 901 })
+        ]
       });
       m.topluAutoStartDurum.mockResolvedValue({
         ok: true,
         is: isSatiri('BITTI'),
         ogeler: [
           oge(1, 'APP01', 'eski', 'OK', { dogrulandi: true, awxJobId: 900 }),
-          oge(2, 'APP02', 'a2', 'SKIP', { dogrulandi: true, awxJobId: 901, neden: 'zaten true' }),
-        ],
+          oge(2, 'APP02', 'a2', 'SKIP', { dogrulandi: true, awxJobId: 901, neden: 'zaten true' })
+        ]
       });
       render(<TopluAutoStartTab />);
       await waitFor(() => expect(m.topluAutoStartDurum).toHaveBeenCalledTimes(1));
@@ -348,7 +348,7 @@ describe('Toplu Auto-Start sekmesi', () => {
         tur: 'skip',
         mesaj: 'zaten true',
         deger: 'true',
-        jobId: 901,
+        jobId: 901
       });
       await screen.findByText(/Tamamlandı: 1 JVM değişti, 1 zaten hedefteydi/);
       await act(async () => {
@@ -364,24 +364,24 @@ describe('Toplu Auto-Start sekmesi', () => {
     const kok = path.resolve(__dirname, '..', '..', '..', '..');
     const sh = fs.readFileSync(
       path.join(kok, 'src', 'components', 'server_hub', 'ServerHubPage.tsx'),
-      'utf8',
+      'utf8'
     );
     expect(sh).toMatch(/\{ id: 'topluautostart', label: 'Toplu Auto-Start' \}/);
     expect(sh).toMatch(/canSee\('tab:serverhub:topluautostart'\)/);
     // 2026-11-14: suzgec Toplu Restart sekmesiyle birlikte tek .filter icinde (toplu-restart-tab.test.tsx TRT5).
     expect(sh).toMatch(
-      /\.filter\(\s*\(t\) =>\s*\(?t\.id !== 'topluautostart' \|\| topluAutoStartGorur\)?/,
+      /\.filter\(\s*\(t\) =>\s*\(?t\.id !== 'topluautostart' \|\| topluAutoStartGorur\)?/
     );
     expect(sh).toMatch(
-      /topluAutoStartGorur && acilan\.has\('topluautostart'\) && \(\s*<SekmeKabi id="topluautostart" etkin=\{tab\}>\s*<TopluAutoStartTab \/>/,
+      /topluAutoStartGorur && acilan\.has\('topluautostart'\) && \(\s*<SekmeKabi id="topluautostart" etkin=\{tab\}>\s*<TopluAutoStartTab \/>/
     );
     const seed = fs.readFileSync(path.join(kok, 'server', 'db', 'mssql-setup.cjs'), 'utf8');
     expect(seed).toMatch(
-      /element_key: 'tab:serverhub:topluautostart',\s*element_type: 'tab',\s*parent_key: 'ServerHub',[\s\S]{0,80}default_visible: 0/,
+      /element_key: 'tab:serverhub:topluautostart',\s*element_type: 'tab',\s*parent_key: 'ServerHub',[\s\S]{0,80}default_visible: 0/
     );
     const tab = fs.readFileSync(
       path.join(kok, 'src', 'components', 'server_hub', 'TopluAutoStartTab.tsx'),
-      'utf8',
+      'utf8'
     );
     expect(tab).not.toMatch(/Vazge/);
   });
@@ -391,16 +391,16 @@ describe('Toplu Auto-Start sekmesi', () => {
     m.topluAutoStartListe.mockResolvedValue({
       ok: true,
       aktif: isSatiri('PLAN_HAZIR', { planBitisAt: eski }),
-      son: [],
+      son: []
     });
     m.topluAutoStartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('PLAN_HAZIR', { planBitisAt: eski }),
-      ogeler: [oge(1, 'APP01', 'a1', 'PLAN_GECTI')],
+      ogeler: [oge(1, 'APP01', 'a1', 'PLAN_GECTI')]
     });
     const r1 = render(<TopluAutoStartTab />);
     const onay = (await screen.findByRole('button', {
-      name: 'Onayla ve uygula (1 JVM)',
+      name: 'Onayla ve uygula (1 JVM)'
     })) as HTMLButtonElement;
     expect(onay.disabled).toBe(true);
     expect(screen.getByText(/Süre doldu — onaylanamaz/)).toBeTruthy();
@@ -409,13 +409,13 @@ describe('Toplu Auto-Start sekmesi', () => {
     m.topluAutoStartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('PLANLANIYOR'),
-      ogeler: [oge(1, 'APP01', 'a1', 'PLANLANIYOR')],
+      ogeler: [oge(1, 'APP01', 'a1', 'PLANLANIYOR')]
     });
     const r2 = render(<TopluAutoStartTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'İptal' }));
     const pencere = await screen.findByRole('dialog');
     expect(pencere.textContent).toMatch(
-      /salt okunur plan işi .* bitince iş durur; hiçbir JVM’e dokunulmaz/,
+      /salt okunur plan işi .* bitince iş durur; hiçbir JVM’e dokunulmaz/
     );
     expect(pencere.textContent).not.toMatch(/Yeni sunucu başlatılmaz/);
     r2.unmount();
@@ -426,8 +426,8 @@ describe('Toplu Auto-Start sekmesi', () => {
       is: isSatiri('BITTI'),
       ogeler: [
         oge(1, 'APP01', 'a1', 'OK', { dogrulandi: true }),
-        oge(2, 'APP02', 'a2', 'YARIM_KALDI', { neden: 'AWX e gitmis olabilir' }),
-      ],
+        oge(2, 'APP02', 'a2', 'YARIM_KALDI', { neden: 'AWX e gitmis olabilir' })
+      ]
     });
     const r3 = render(<TopluAutoStartTab />);
     const ozet = await screen.findByText(/^Özet: 1 OK, 0 başarısız, 1 yarım kaldı/);
@@ -438,7 +438,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     m.topluAutoStartDurum.mockResolvedValue({
       ok: true,
       is: isSatiri('BITTI'),
-      ogeler: [oge(1, 'APP01', 'a1', 'DUSTU', { neden: 'canlı değer zaten true' })],
+      ogeler: [oge(1, 'APP01', 'a1', 'DUSTU', { neden: 'canlı değer zaten true' })]
     });
     render(<TopluAutoStartTab />);
     const notr = await screen.findByText(/^Uygulanan JVM yok: 1 düştü/);
@@ -453,12 +453,12 @@ describe('Toplu Auto-Start sekmesi', () => {
       m.topluAutoStartListe.mockResolvedValue({
         ok: true,
         aktif: isSatiri('PLAN_HAZIR', { planBitisAt: taze }),
-        son: [],
+        son: []
       });
       m.topluAutoStartDurum.mockResolvedValue({
         ok: true,
         is: isSatiri('PLAN_HAZIR', { planBitisAt: taze }),
-        ogeler: [oge(1, 'APP01', 'a1', 'PLAN_GECTI')],
+        ogeler: [oge(1, 'APP01', 'a1', 'PLAN_GECTI')]
       });
       render(<TopluAutoStartTab />);
       await waitFor(() => expect(m.topluAutoStartDurum).toHaveBeenCalledTimes(1));
@@ -478,7 +478,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     m.topluAutoStartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI')],
+      son: [isSatiri('BITTI_HATALI')]
     });
     m.topluAutoStartDurum.mockResolvedValue({
       ok: true,
@@ -486,14 +486,14 @@ describe('Toplu Auto-Start sekmesi', () => {
       ogeler: [
         oge(1, 'APP01', 'a1', 'OK', {
           dogrulandi: true,
-          neden: 'a1 auto-start=true (host=m, CLI ile dogrulandi)',
+          neden: 'a1 auto-start=true (host=m, CLI ile dogrulandi)'
         }),
         oge(2, 'ORBFAA01', 'h1', 'DUSTU', { neden: HC }),
         oge(3, 'ORBFAA01', 'h2', 'DUSTU', { neden: HC }),
         oge(4, 'APP02', 'z1', 'DUSTU', {
-          neden: 'canlı değer zaten true — tarama eski (z1 auto-start zaten true)',
-        }),
-      ],
+          neden: 'canlı değer zaten true — tarama eski (z1 auto-start zaten true)'
+        })
+      ]
     });
     render(<TopluAutoStartTab />);
     const grup = await screen.findByRole('group', { name: 'Başarısız öğe kategorileri' });
@@ -512,7 +512,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     expect(satirSay()).toBe(2);
     expect(hc.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByTestId('kategori-ne-yapilir').textContent).toMatch(
-      /JBoss bilerek kapatılmış olabilir; domain açılınca sunucuyu yeniden tarayıp yeniden planlayın/,
+      /JBoss bilerek kapatılmış olabilir; domain açılınca sunucuyu yeniden tarayıp yeniden planlayın/
     );
     fireEvent.click(screen.getByRole('button', { name: 'Tümü' }));
     expect(satirSay()).toBe(4);
@@ -524,17 +524,17 @@ describe('Toplu Auto-Start sekmesi', () => {
       "canlı okumada: host controller'a baglanilamadi (controller orbfaa01:9990) - HICBIR SEY DEGISMEDI";
     const ogeleri = () => [
       oge(1, 'APP01', 'a1', 'OK', { neden: 'a1 auto-start=true' }),
-      oge(2, 'ORBFAA01', 'h1', 'DUSTU', { neden: HC }),
+      oge(2, 'ORBFAA01', 'h1', 'DUSTU', { neden: HC })
     ];
     m.topluAutoStartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI')],
+      son: [isSatiri('BITTI_HATALI')]
     });
     m.topluAutoStartDurum.mockImplementation(async (id: number) => ({
       ok: true,
       is: isSatiri('BITTI_HATALI', { id }),
-      ogeler: ogeleri(),
+      ogeler: ogeleri()
     }));
     render(<TopluAutoStartTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'JBoss domain kapalı 1' }));
@@ -543,11 +543,11 @@ describe('Toplu Auto-Start sekmesi', () => {
     m.topluAutoStartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI', { id: 8 })],
+      son: [isSatiri('BITTI_HATALI', { id: 8 })]
     });
     fireEvent.click(screen.getByRole('button', { name: 'Listeyi yenile' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Toplu iş #8').querySelectorAll('tbody tr').length).toBe(2),
+      expect(screen.getByLabelText('Toplu iş #8').querySelectorAll('tbody tr').length).toBe(2)
     );
     expect(screen.getByRole('button', { name: 'Tümü' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByTestId('kategori-ne-yapilir')).toBeNull();
@@ -561,26 +561,26 @@ describe('Toplu Auto-Start sekmesi', () => {
       "çalıştırılmadı: toplu iş durduruldu — BUYUK01 parçasının iş isteği belirsiz hatayla döndü. Sonucu bilinmeyen iş AWX'te sürüyor olabilir; AWX'ten kontrol edin";
     expect(belirsizMi({ durum: 'YARIM_KALDI', neden: BEL })).toBe(true);
     expect(
-      belirsizMi({ durum: 'FAIL', neden: 'iş #9 3 saatte bitmedi (sonucu belirsiz) — x' }),
+      belirsizMi({ durum: 'FAIL', neden: 'iş #9 3 saatte bitmedi (sonucu belirsiz) — x' })
     ).toBe(true);
     expect(
-      belirsizMi({ durum: 'YARIM_KALDI', neden: "AWX'e gitmiş olabilir — AWX'ten kontrol edin" }),
+      belirsizMi({ durum: 'YARIM_KALDI', neden: "AWX'e gitmiş olabilir — AWX'ten kontrol edin" })
     ).toBe(true);
     expect(belirsizMi({ durum: 'YARIM_KALDI', neden: CAL })).toBe(false);
     expect(
-      belirsizMi({ durum: 'YARIM_KALDI', neden: 'Portal yeniden başladı — çalıştırılmadı' }),
+      belirsizMi({ durum: 'YARIM_KALDI', neden: 'Portal yeniden başladı — çalıştırılmadı' })
     ).toBe(false);
     expect(belirsizMi({ durum: 'OK', neden: BEL })).toBe(false);
     const iki = [
       oge(1, 'A', 'a', 'OK', { awxServerId: 1, awxJobId: 5, planJobId: 9 }),
-      oge(2, 'A', 'b', 'OK', { awxServerId: 2, awxJobId: 5, planJobId: 9 }),
+      oge(2, 'A', 'b', 'OK', { awxServerId: 2, awxJobId: 5, planJobId: 9 })
     ];
     expect(acilanIsSayisi(iki as never, 'uygulama')).toBe(2);
     expect(acilanIsSayisi(iki as never, 'plan')).toBe(1);
     m.topluAutoStartListe.mockResolvedValue({
       ok: true,
       aktif: null,
-      son: [isSatiri('BITTI_HATALI')],
+      son: [isSatiri('BITTI_HATALI')]
     });
     m.topluAutoStartDurum.mockResolvedValue({
       ok: true,
@@ -589,13 +589,13 @@ describe('Toplu Auto-Start sekmesi', () => {
         oge(1, 'BUYUK01', 'j0', 'OK', { awxJobId: 21 }),
         oge(2, 'BUYUK01', 'j1', 'YARIM_KALDI', { neden: BEL }),
         oge(3, 'BUYUK01', 'j2', 'YARIM_KALDI', { neden: BEL }),
-        oge(4, 'BUYUK01', 'j3', 'YARIM_KALDI', { neden: CAL }),
-      ],
+        oge(4, 'BUYUK01', 'j3', 'YARIM_KALDI', { neden: CAL })
+      ]
     });
     render(<TopluAutoStartTab />);
     expect((await screen.findByTestId('toplu-belirsiz')).textContent).toBe('sonucu belirsiz 2');
     expect(screen.getByTestId('toplu-calistirilmadi').textContent).toBe(
-      'yarım kaldı (çalıştırılmadı) 1',
+      'yarım kaldı (çalıştırılmadı) 1'
     );
   });
 });

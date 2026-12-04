@@ -24,12 +24,12 @@ const m = vi.hoisted(() => ({
   iliskiAra: vi.fn(),
   iliskiVarlik: vi.fn(),
   notEkle: vi.fn(),
-  notGuncelle: vi.fn(),
+  notGuncelle: vi.fn()
 }));
 const toastM = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 
@@ -44,7 +44,7 @@ const SINIF: ShSinif[] = [
     etki: 'BILINEN',
     aciklama: '',
     sira: 10,
-    varsayilan: true,
+    varsayilan: true
   },
   {
     ad: 'DUZELTILECEK',
@@ -53,10 +53,10 @@ const SINIF: ShSinif[] = [
     etki: 'BILGI',
     aciklama: '',
     sira: 30,
-    varsayilan: true,
+    varsayilan: true
   },
   { ad: 'OZEL_A', baslik: 'Özel A', renk: 'bilgi', etki: 'BILGI', aciklama: 'boş sınıf', sira: 60 },
-  { ad: 'OZEL_B', baslik: 'Özel B', renk: 'aksan', etki: 'BILGI', aciklama: '', sira: 70 },
+  { ad: 'OZEL_B', baslik: 'Özel B', renk: 'aksan', etki: 'BILGI', aciklama: '', sira: 70 }
 ];
 type N = ShNotlarSonuc['notlar'][number];
 const not = (id: number, ek: Partial<N>): N => ({
@@ -76,7 +76,7 @@ const not = (id: number, ek: Partial<N>): N => ({
   guncellendi: null,
   yetim: false,
   veriDegisti: false,
-  ...ek,
+  ...ek
 });
 const veri = (ek: Partial<ShNotlarSonuc> = {}): ShNotlarSonuc => ({
   ok: true,
@@ -91,24 +91,26 @@ const veri = (ek: Partial<ShNotlarSonuc> = {}): ShNotlarSonuc => ({
       konu_tur: 'sunucu',
       sinif: 'OZEL_B',
       yetim: true,
-      metin: 'eski sunucu',
+      metin: 'eski sunucu'
     }),
     not(3, { konu: 'app:APP2', sinif: 'BILINEN', durum: 'ARSIV', metin: 'arşivdeki not' }),
     not(4, {
       konu: 'vhost:WEBSRV|IHS|a.ornek|443',
       konu_tur: 'vhost',
       sinif: 'BILINEN',
-      metin: 'vhost notu',
-    }),
+      metin: 'vhost notu'
+    })
   ],
-  ...ek,
+  ...ek
 });
 const notlar = () => screen.queryAllByTestId('yonetim-notu');
 const dugme = (ad: string | RegExp, kap: HTMLElement = document.body) =>
   within(kap).getByRole('button', { name: ad });
 
 beforeEach(() => {
-  for (const f of [...Object.values(m), toastM.success, toastM.error]) f.mockReset();
+  for (const f of [...Object.values(m), toastM.success, toastM.error]) {
+    f.mockReset();
+  }
   m.notlarListe.mockResolvedValue(veri());
   m.notArsivle.mockResolvedValue({ ok: true });
   m.notGeriAl.mockResolvedValue({ ok: true });
@@ -121,8 +123,9 @@ describe('Not ve sınıf yönetimi', () => {
   it('NY1 süzgeç sayıları, arama, sınıf süzgeci; Analizde aç yalnız kartlı ve konusu olan notta', async () => {
     render(<NotYonetimi onKapat={vi.fn()} onAc={vi.fn()} />);
     await screen.findByText('auto-start düzeltilecek');
-    for (const ad of ['Aktif 3', 'Konusu bulunamayan 1', 'Veri değişti 1', 'Arşiv 1'])
+    for (const ad of ['Aktif 3', 'Konusu bulunamayan 1', 'Veri değişti 1', 'Arşiv 1']) {
       expect(dugme(ad)).toBeInTheDocument();
+    }
     expect(dugme('Aktif 3')).toHaveAttribute('aria-pressed', 'true');
     expect(notlar()).toHaveLength(3);
     // app:APP1 açılır; yetim sunucu ve vhost (kartı yok) açılmaz
@@ -205,9 +208,9 @@ describe('Not ve sınıf yönetimi', () => {
           islem: 'GUNCELLE',
           onceki: { sinif: 'BILINEN', metin: 'eski metin' },
           kim: 'ali',
-          zaman: '2026-11-07T11:30:00.000Z',
-        },
-      ],
+          zaman: '2026-11-07T11:30:00.000Z'
+        }
+      ]
     });
     render(<NotYonetimi onKapat={vi.fn()} />);
     await screen.findByText('auto-start düzeltilecek');
@@ -228,12 +231,12 @@ describe('Not ve sınıf yönetimi', () => {
     expect(dugme('Sil', satir('BILINEN'))).toBeDisabled();
     expect(dugme('Sil', satir('BILINEN'))).toHaveAttribute(
       'title',
-      expect.stringContaining('Varsayılan'),
+      expect.stringContaining('Varsayılan')
     );
     expect(dugme('Sil', satir('OZEL_B'))).toBeDisabled();
     expect(dugme('Sil', satir('OZEL_B'))).toHaveAttribute(
       'title',
-      expect.stringContaining('1 aktif not'),
+      expect.stringContaining('1 aktif not')
     );
     fireEvent.click(dugme('Sil', satir('OZEL_A')));
     expect(m.sinifSil).not.toHaveBeenCalled();
@@ -253,11 +256,11 @@ describe('Not ve sınıf yönetimi', () => {
     expect(within(form).getByText(/Ad BÜYÜK_HARF/)).toBeInTheDocument();
     expect(dugme('Kaydet', form)).toBeDisabled();
     fireEvent.change(within(form).getByLabelText('Sınıf adı'), {
-      target: { value: 'sahibi onayladi' },
+      target: { value: 'sahibi onayladi' }
     });
     expect(within(form).getByLabelText('Sınıf adı')).toHaveValue('SAHIBI_ONAYLADI');
     fireEvent.change(within(form).getByLabelText('Sınıf başlığı'), {
-      target: { value: ' Sahibi onayladı ' },
+      target: { value: ' Sahibi onayladı ' }
     });
     fireEvent.change(within(form).getByLabelText('Sınıf rengi'), { target: { value: 'basari' } });
     fireEvent.change(within(form).getByLabelText('Sınıf etkisi'), { target: { value: 'BILINEN' } });
@@ -269,20 +272,20 @@ describe('Not ve sınıf yönetimi', () => {
         renk: 'basari',
         etki: 'BILINEN',
         aciklama: '',
-        sira: 100,
-      }),
+        sira: 100
+      })
     );
     await waitFor(() => expect(screen.queryByTestId('sinif-formu')).toBeNull());
     // Düzenle: ad salt okunur; sunucu reddi formu açık bırakır
     m.sinifKaydet.mockRejectedValueOnce(new Error('Sınıf kaydedilemedi: depo'));
     const bilinen = (await screen.findAllByTestId('yonetim-sinifi')).find((s) =>
-      s.textContent!.includes('BILINEN'),
+      s.textContent!.includes('BILINEN')
     )!;
     fireEvent.click(dugme('Düzenle', bilinen));
     const f2 = screen.getByTestId('sinif-formu');
     expect(within(f2).getByLabelText('Sınıf adı')).toHaveAttribute('readonly');
     fireEvent.change(within(f2).getByLabelText('Sınıf başlığı'), {
-      target: { value: 'Biliniyor' },
+      target: { value: 'Biliniyor' }
     });
     fireEvent.click(dugme('Kaydet', f2));
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('Sınıf kaydedilemedi: depo'));
@@ -302,7 +305,7 @@ describe('Not ve sınıf yönetimi', () => {
     m.notlarListe.mockResolvedValue(veri({ okunamadi: true, hata: 'tablo yok', notlar: [] }));
     const { unmount: u2 } = render(<NotYonetimi onKapat={vi.fn()} />);
     expect(
-      await screen.findByText(/Not tablosu okunamadı; notlar gösterilemiyor/),
+      await screen.findByText(/Not tablosu okunamadı; notlar gösterilemiyor/)
     ).toBeInTheDocument();
     expect(screen.queryByText('Henüz not yok.')).toBeNull();
     fireEvent.click(dugme(/^Sınıflar/));
@@ -344,7 +347,7 @@ describe('Not ve sınıf yönetimi', () => {
       notOkunamadi: false,
       siniflar: SINIF,
       yetimNotSayisi: 1,
-      uygulamalar: [],
+      uygulamalar: []
     };
     m.iliskiKararlar.mockResolvedValue(liste);
     render(<RetirementAnaliziTab />);

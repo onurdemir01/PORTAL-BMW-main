@@ -39,7 +39,7 @@ const S = {
   settings: { askLimitOnLaunch: true },
   settingsHata: null,
   poolSorgu: 0,
-  launchHata: null,
+  launchHata: null
 };
 stub('../../inventory/mssql.cjs', {
   getPool: async () => ({
@@ -52,15 +52,15 @@ stub('../../inventory/mssql.cjs', {
         query: async () => {
           S.poolSorgu += 1;
           return { recordset: S.inv.filter((r) => r.app === inp.app) };
-        },
+        }
       };
-    },
-  }),
+    }
+  })
 });
 stub('../../config/apps-table.cjs', { getAppsTable: () => 'dbo.MWAppsInventory' });
 stub('../../ansible/playbook-registry.cjs', {
   getByKey: async (k) => (k === 'opsx_legacy_operation' ? { enabled: true, awxServerId: 3 } : null),
-  getEffectiveTemplateId: () => 77,
+  getEffectiveTemplateId: () => 77
 });
 stub('../config.cjs', {
   getConfig: async () => ({
@@ -68,32 +68,38 @@ stub('../config.cjs', {
       extraVars: '',
       applicationKey: 'application',
       operationKey: 'operation',
-      separator: ',',
-    },
+      separator: ','
+    }
   }),
-  parseExtraVarLines: () => ({ vars: {}, rejected: [] }),
+  parseExtraVarLines: () => ({ vars: {}, rejected: [] })
 });
 stub('../../ansible/runner.cjs', {
   getTemplateLaunchSettingsOnServer: async () => {
-    if (S.settingsHata) throw new Error(S.settingsHata);
+    if (S.settingsHata) {
+      throw new Error(S.settingsHata);
+    }
     return S.settings;
   },
   launchJobOnServer: async (serverId, templateId, extraVars, limit, user) => {
     S.launches.push({ serverId, templateId, extraVars, limit, user: user && user.username });
-    if (S.launchHata) throw S.launchHata;
+    if (S.launchHata) {
+      throw S.launchHata;
+    }
     return { jobId: 4242, status: 'pending' };
-  },
+  }
 });
 stub('../../ansible/template-preflight.cjs', { assertTemplateAcceptsExtraVars: async () => {} });
 stub('../../db/index.cjs', {
   query: async (sql, p) => {
-    if (/INSERT INTO ansible_job_history/.test(sql)) S.history.push(p);
+    if (/INSERT INTO ansible_job_history/.test(sql)) {
+      S.history.push(p);
+    }
     return { rows: [], rowCount: 1 };
-  },
+  }
 });
 stub('../../audit/index.cjs', {
   auditPortal: (req, tur, d) =>
-    S.audits.push({ user: req.session.user.username, tur, d: JSON.parse(d.detail) }),
+    S.audits.push({ user: req.session.user.username, tur, d: JSON.parse(d.detail) })
 });
 
 const O = require('../index.cjs');
@@ -105,13 +111,13 @@ const satir = (host, env, appPath) => ({
   env,
   jboss_version: '8.0.1',
   status: 'running',
-  app_path: appPath,
+  app_path: appPath
 });
 
 beforeEach(() => {
   S.inv = [
     satir('APP01', 'TEST', '/vhosting8/crm.ear'),
-    satir('APP02', 'TEST', '/vhosting/crm.ear'),
+    satir('APP02', 'TEST', '/vhosting/crm.ear')
   ];
   S.launches = [];
   S.history = [];
@@ -133,11 +139,11 @@ test('OB1 test ortami: tek JVM, limit host + ORLABT02, kurulum kolu, gecmis + de
     application: 'crm',
     host: 'app01',
     gen: 8,
-    jvm: 'crm',
+    jvm: 'crm'
   });
   assert.deepEqual(
     [r.jobId, r.awxServerId, r.templateId, r.limit],
-    [4242, 3, 77, 'APP01,ORLABT02'],
+    [4242, 3, 77, 'APP01,ORLABT02']
   );
   assert.equal(S.launches.length, 1);
   const l = S.launches[0];
@@ -145,7 +151,7 @@ test('OB1 test ortami: tek JVM, limit host + ORLABT02, kurulum kolu, gecmis + de
     application: 'crm',
     operation: 'restart',
     jboss_version: 'jboss8',
-    server_config_map: { APP01: [{ name: 'crm', jbossMajor: '8' }] },
+    server_config_map: { APP01: [{ name: 'crm', jbossMajor: '8' }] }
   });
   assert.equal(l.limit, 'APP01,ORLABT02');
   assert.equal(l.user, 'mehmet');
@@ -153,7 +159,7 @@ test('OB1 test ortami: tek JVM, limit host + ORLABT02, kurulum kolu, gecmis + de
   assert.equal(S.audits.length, 1);
   assert.deepEqual(
     [S.audits[0].tur, S.audits[0].user, S.audits[0].d.jobId],
-    ['opsx_operation', 'mehmet', 4242],
+    ['opsx_operation', 'mehmet', 4242]
   );
 });
 
@@ -161,12 +167,12 @@ test('OB2 uretim hic baslatilmaz: envanter prod, bos ortam, prod sunucu adi', as
   S.inv = [satir('APP01', 'Production', '/vhosting8/crm.ear')];
   await assert.rejects(
     O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP01', gen: 8, jvm: 'crm' }),
-    (e) => e.status === 409 && e.code === 'uretim' && /OpsX'ten tek tek/.test(e.message),
+    (e) => e.status === 409 && e.code === 'uretim' && /OpsX'ten tek tek/.test(e.message)
   );
   S.inv = [satir('APP01', '', '/vhosting8/crm.ear')];
   await assert.rejects(
     O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP01', gen: 8, jvm: 'crm' }),
-    (e) => e.code === 'uretim' && /ortamı bilinmiyor/.test(e.message),
+    (e) => e.code === 'uretim' && /ortamı bilinmiyor/.test(e.message)
   );
   S.inv = [satir('ORJBPROD01', 'TEST', '/vhosting8/crm.ear')];
   await assert.rejects(
@@ -175,9 +181,9 @@ test('OB2 uretim hic baslatilmaz: envanter prod, bos ortam, prod sunucu adi', as
       application: 'crm',
       host: 'ORJBPROD01',
       gen: 8,
-      jvm: 'crm',
+      jvm: 'crm'
     }),
-    (e) => e.code === 'uretim' && /sunucu=ORJBPROD01/.test(e.message),
+    (e) => e.code === 'uretim' && /sunucu=ORJBPROD01/.test(e.message)
   );
   assert.equal(S.launches.length, 0);
   assert.equal(S.audits.length, 0);
@@ -188,17 +194,17 @@ test('OB3 sablon Limit kabul etmiyor / olculemiyor: launch YOK', async () => {
   await assert.rejects(
     O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP01', gen: 8, jvm: 'crm' }),
     (e) =>
-      e.status === 409 && e.code === 'limit_kabul_edilmiyor' && /Prompt on launch/.test(e.message),
+      e.status === 409 && e.code === 'limit_kabul_edilmiyor' && /Prompt on launch/.test(e.message)
   );
   S.settings = {};
   await assert.rejects(
     O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP01', gen: 8, jvm: 'crm' }),
-    (e) => e.code === 'limit_kabul_edilmiyor',
+    (e) => e.code === 'limit_kabul_edilmiyor'
   );
   S.settingsHata = 'AWX 502';
   await assert.rejects(
     O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP01', gen: 8, jvm: 'crm' }),
-    (e) => e.status === 503 && e.code === 'limit_olculemedi',
+    (e) => e.status === 503 && e.code === 'limit_olculemedi'
   );
   await assert.rejects(O.legacyLimitKontrol(), (e) => e.code === 'limit_olculemedi');
   assert.equal(S.launches.length, 0);
@@ -208,7 +214,7 @@ test('OB4 metadatahub standalone: envantere gidilmeden reddedilir', async () => 
   for (const h of ['ORABAT01', 'orabap02', 'ORABAT01X']) {
     await assert.rejects(
       O.topluRestartBaslat({ req: istek(), application: 'crm', host: h, gen: 8, jvm: 'crm' }),
-      (e) => e.code === 'standalone',
+      (e) => e.code === 'standalone'
     );
   }
   assert.equal(O.metadatahubHostMu('ORABAX01'), false);
@@ -219,11 +225,11 @@ test('OB4 metadatahub standalone: envantere gidilmeden reddedilir', async () => 
 test('OB5 anti-TOCTOU: uygulama sunucuda yok / kurulum kolu farkli -> 400', async () => {
   await assert.rejects(
     O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP09', gen: 8, jvm: 'crm' }),
-    (e) => e.status === 400 && /ait değil/.test(e.message),
+    (e) => e.status === 400 && /ait değil/.test(e.message)
   );
   await assert.rejects(
     O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP02', gen: 8, jvm: 'crm' }),
-    (e) => e.status === 400 && /JBoss 8/.test(e.message),
+    (e) => e.status === 400 && /JBoss 8/.test(e.message)
   );
   await assert.rejects(
     O.topluRestartBaslat({
@@ -231,9 +237,9 @@ test('OB5 anti-TOCTOU: uygulama sunucuda yok / kurulum kolu farkli -> 400', asyn
       application: 'crm',
       host: 'APP01',
       gen: 8,
-      jvm: 'crm;rm',
+      jvm: 'crm;rm'
     }),
-    (e) => e.status === 400 && /server-config/.test(e.message),
+    (e) => e.status === 400 && /server-config/.test(e.message)
   );
   assert.equal(S.launches.length, 0);
 });
@@ -242,7 +248,7 @@ test("OB6 kaynak bekcisi: route ayni fonksiyonlar; prod kapisi route'ta launch't
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   const route = src.slice(
     src.indexOf("app.post('/api/opsx/run'"),
-    src.indexOf('// ── Thread/Heap Dump'),
+    src.indexOf('// ── Thread/Heap Dump')
   );
   assert.match(route, /await legacyIstegiHazirla\(/);
   const kapi = route.indexOf('opsxProductionKapisi(');
@@ -250,7 +256,7 @@ test("OB6 kaynak bekcisi: route ayni fonksiyonlar; prod kapisi route'ta launch't
   assert.ok(kapi > 0 && bas > kapi, "route: prod kapisi launch'tan once olmali");
   const fn = src.slice(
     src.indexOf('async function topluRestartBaslat('),
-    src.indexOf('function initOpsX('),
+    src.indexOf('function initOpsX(')
   );
   assert.ok(!fn.includes('opsxProductionKapisi'), 'toplu yol Smart bileti acmamali');
   const u = fn.indexOf('uretimIstegi(');
@@ -268,14 +274,15 @@ test('OB7 ad kurali: envanter TEST ama ad prod (ortam harfi P) -> uretim, launch
       application: 'crm',
       host: 'ORJBOP18',
       gen: 8,
-      jvm: 'crm',
+      jvm: 'crm'
     }),
-    (e) => e.status === 409 && e.code === 'uretim' && /ad. kural/.test(e.message),
+    (e) => e.status === 409 && e.code === 'uretim' && /ad. kural/.test(e.message)
   );
   assert.equal(S.launches.length, 0);
   assert.equal(O.adKuraliProdMu('opjbwp03.dom.local'), true);
-  for (const h of ['ORJBOT18', 'ORJBOD01', 'APP01', 'OPJBAQ03'])
+  for (const h of ['ORJBOT18', 'ORJBOD01', 'APP01', 'OPJBAQ03']) {
     assert.equal(O.adKuraliProdMu(h), false, h);
+  }
 });
 
 test('OB8 belirsiz launch: zaman asimi / 5xx isaretlenir, AWX 4xx reddi isaretlenmez', async () => {
@@ -283,12 +290,12 @@ test('OB8 belirsiz launch: zaman asimi / 5xx isaretlenir, AWX 4xx reddi isaretle
     [new Error('socket hang up'), true],
     [Object.assign(new Error('AWX HTTP 502'), { status: 502 }), true],
     [Object.assign(new Error('AWX HTTP 400: limit'), { status: 400 }), false],
-    [Object.assign(new Error('AWX HTTP 403'), { status: 403 }), false],
+    [Object.assign(new Error('AWX HTTP 403'), { status: 403 }), false]
   ]) {
     S.launchHata = hata;
     await assert.rejects(
       O.topluRestartBaslat({ req: istek(), application: 'crm', host: 'APP01', gen: 8, jvm: 'crm' }),
-      (e) => e === hata && (e.launchBelirsiz === true) === belirsiz,
+      (e) => e === hata && (e.launchBelirsiz === true) === belirsiz
     );
   }
   assert.equal(S.history.length, 0, 'basarisiz launch gecmise yazilmaz');
@@ -308,7 +315,7 @@ const durdur = (ek = {}) =>
     host: 'APP01',
     gen: 8,
     jvm: 'crm',
-    ...ek,
+    ...ek
   });
 
 test('OB9 kopyaDurdurBaslat test ortami: stop, tek JVM, limit, denetimde kaynak', async () => {
@@ -318,12 +325,12 @@ test('OB9 kopyaDurdurBaslat test ortami: stop, tek JVM, limit, denetimde kaynak'
     application: 'crm',
     operation: 'stop',
     jboss_version: 'jboss8',
-    server_config_map: { APP01: [{ name: 'crm', jbossMajor: '8' }] },
+    server_config_map: { APP01: [{ name: 'crm', jbossMajor: '8' }] }
   });
   assert.equal(S.launches[0].user, 'ayse');
   assert.deepEqual(
     [S.audits[0].tur, S.audits[0].d.kaynak, S.audits[0].d.prodOnay],
-    ['opsx_operation', 'server-hub-kopya-kapat', false],
+    ['opsx_operation', 'server-hub-kopya-kapat', false]
   );
 });
 
@@ -332,14 +339,14 @@ test('OB10 kopyaDurdurBaslat PROD: prodOnay yoksa 409 prod_onay, launch yok; pro
     [satir('APP01', 'Production', '/vhosting8/crm.ear'), 'APP01'],
     [satir('APP01', '', '/vhosting8/crm.ear'), 'APP01'],
     [satir('ORJBPROD01', 'TEST', '/vhosting8/crm.ear'), 'ORJBPROD01'],
-    [satir('ORJBOP18', 'TEST', '/vhosting8/crm.ear'), 'ORJBOP18'],
+    [satir('ORJBOP18', 'TEST', '/vhosting8/crm.ear'), 'ORJBOP18']
   ];
   for (const [inv, host] of durumlar) {
     S.inv = [inv];
     await assert.rejects(
       durdur({ host }),
       (e) => e.status === 409 && e.code === 'prod_onay' && /prod/.test(e.message),
-      host,
+      host
     );
     await assert.rejects(durdur({ host, prodOnay: 'true' }), (e) => e.code === 'prod_onay');
   }
@@ -352,16 +359,16 @@ test('OB10 kopyaDurdurBaslat PROD: prodOnay yoksa 409 prod_onay, launch yok; pro
   assert.equal(S.launches.length, durumlar.length);
   assert.ok(S.launches.every((l) => l.extraVars.operation === 'stop'));
   assert.ok(
-    S.audits.every((a) => a.d.prodOnay === true && a.d.kaynak === 'server-hub-kopya-kapat'),
+    S.audits.every((a) => a.d.prodOnay === true && a.d.kaynak === 'server-hub-kopya-kapat')
   );
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   const fn = src.slice(
     src.indexOf('async function kopyaDurdurBaslat('),
-    src.indexOf('function initOpsX('),
+    src.indexOf('function initOpsX(')
   );
   assert.ok(
     !fn.includes('opsxProductionKapisi'),
-    'kopya kapat Smart bileti acmaz (kullanici karari)',
+    'kopya kapat Smart bileti acmaz (kullanici karari)'
   );
 });
 
@@ -373,7 +380,7 @@ test('OB11 kopyaDurdurBaslat: standalone, Limit kapali, anti-TOCTOU', async () =
   await assert.rejects(durdur({ host: 'APP09' }), (e) => e.status === 400);
   await assert.rejects(
     durdur({ host: 'APP02' }),
-    (e) => e.status === 400 && /JBoss 8/.test(e.message),
+    (e) => e.status === 400 && /JBoss 8/.test(e.message)
   );
   assert.equal(S.launches.length, 0);
 });
@@ -387,9 +394,9 @@ test('OB12 topluRestartBaslat prod politikasi degismedi (prodOnay yok sayilir)',
       host: 'APP01',
       gen: 8,
       jvm: 'crm',
-      prodOnay: true,
+      prodOnay: true
     }),
-    (e) => e.code === 'uretim' && /OpsX'ten tek tek/.test(e.message),
+    (e) => e.code === 'uretim' && /OpsX'ten tek tek/.test(e.message)
   );
   assert.equal(S.launches.length, 0);
   assert.equal(S.audits.length, 0, 'restart denetiminde kaynak alani yok (eski bicim korunur)');
@@ -399,7 +406,7 @@ test('OB12 topluRestartBaslat prod politikasi degismedi (prodOnay yok sayilir)',
     application: 'crm',
     host: 'APP01',
     gen: 8,
-    jvm: 'crm',
+    jvm: 'crm'
   });
   assert.equal(S.audits[0].d.kaynak, undefined);
 });

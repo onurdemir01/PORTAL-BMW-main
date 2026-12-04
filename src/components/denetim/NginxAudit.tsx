@@ -24,7 +24,7 @@ import {
   denetimApi,
   type NginxAuditHost,
   type NginxAuditResult,
-  type NginxAuditAllowedValue,
+  type NginxAuditAllowedValue
 } from '@/api/denetimApi';
 import { Panel, StatTile, Pill, TableShell, Th, Td, Code, Note } from './ui';
 import { Modal } from '@/components/common/Modal';
@@ -38,10 +38,16 @@ const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 
 /** Sunucu onbellegindeki hesabin yasi (warm-cache _cache.yasMs). */
 function hesapYasi(ms?: number): string {
-  if (ms == null || !Number.isFinite(ms)) return '';
+  if (ms == null || !Number.isFinite(ms)) {
+    return '';
+  }
   const dk = Math.floor(ms / 60000);
-  if (dk < 1) return 'az önce hesaplandı';
-  if (dk < 60) return `${dk} dk önce hesaplandı`;
+  if (dk < 1) {
+    return 'az önce hesaplandı';
+  }
+  if (dk < 60) {
+    return `${dk} dk önce hesaplandı`;
+  }
   return `${Math.floor(dk / 60)} sa ${dk % 60} dk önce hesaplandı`;
 }
 
@@ -74,25 +80,31 @@ export function NginxAudit() {
   const loadAllowed = useCallback(async () => {
     try {
       const r = await denetimApi.nginxAuditAllowed();
-      if (r.ok) setAllowed(r.rows || []);
+      if (r.ok) {
+        setAllowed(r.rows || []);
+      }
     } catch {
       /* panel bos kalir */
     }
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await loadAllowed();
+      if (alive()) {
+        await loadAllowed();
+      }
     },
-    [loadAllowed],
+    [loadAllowed]
   );
   const addAllowed = async () => {
-    if (!allowedForm.directive.trim() || !allowedForm.value.trim()) return;
+    if (!allowedForm.directive.trim() || !allowedForm.value.trim()) {
+      return;
+    }
     setAllowedBusy(true);
     try {
       const r = await denetimApi.nginxAuditAllowedAdd(
         allowedForm.directive.trim(),
         allowedForm.value.trim(),
-        allowedForm.note.trim(),
+        allowedForm.note.trim()
       );
       if (!r.ok) {
         toast.error(r.message || 'Eklenemedi.');
@@ -103,7 +115,9 @@ export function NginxAudit() {
       await loadAllowed();
       try {
         const d = await denetimApi.nginxAudit(true);
-        if (d.ok) setData(d);
+        if (d.ok) {
+          setData(d);
+        }
       } catch {
         /* eski liste kalir */
       }
@@ -124,7 +138,9 @@ export function NginxAudit() {
       await loadAllowed();
       try {
         const d = await denetimApi.nginxAudit(true);
-        if (d.ok) setData(d);
+        if (d.ok) {
+          setData(d);
+        }
       } catch {
         /* eski liste kalir */
       }
@@ -139,7 +155,7 @@ export function NginxAudit() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Admin';
   const [excEdit, setExcEdit] = useState<{ host: string; note: string; existing: boolean } | null>(
-    null,
+    null
   );
   const [excBusy, setExcBusy] = useState(false);
   const [excMsg, setExcMsg] = useState('');
@@ -151,7 +167,9 @@ export function NginxAudit() {
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -165,15 +183,23 @@ export function NginxAudit() {
     void (async () => {
       try {
         const r = await denetimApi.nginxAudit();
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setData(r);
           setErr('');
-        } else setErr(r.message || 'Veri alınamadı.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive) setErr(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -187,12 +213,16 @@ export function NginxAudit() {
   // yukleme gostergesi olmadan tazelenir (toplam kartlari o zaman oturur).
   function applyExceptionLocally(host: string, exception: NginxAuditHost['exception']) {
     setData((prev) => {
-      if (!prev) return prev;
+      if (!prev) {
+        return prev;
+      }
       const hosts = prev.hosts.map((h) => {
-        if (h.host !== host) return h;
+        if (h.host !== host) {
+          return h;
+        }
         const raw = {
           fqdn: h.proxyFqdnRaw ?? h.proxyFqdn,
-          undef: h.proxyUndefinedRaw ?? h.proxyUndefined,
+          undef: h.proxyUndefinedRaw ?? h.proxyUndefined
         };
         return {
           ...h,
@@ -200,7 +230,7 @@ export function NginxAudit() {
           proxyFqdnRaw: raw.fqdn,
           proxyUndefinedRaw: raw.undef,
           proxyFqdn: exception ? 0 : raw.fqdn,
-          proxyUndefined: exception ? 0 : raw.undef,
+          proxyUndefined: exception ? 0 : raw.undef
         };
       });
       const excepted = hosts.filter((h) => h.exception).length;
@@ -210,13 +240,17 @@ export function NginxAudit() {
   async function refreshQuietly() {
     try {
       const r = await denetimApi.nginxAudit(true);
-      if (r.ok) setData(r);
+      if (r.ok) {
+        setData(r);
+      }
     } catch {
       /* iyimser durum zaten ekranda; bir sonraki Yenile duzeltir */
     }
   }
   async function saveException() {
-    if (!excEdit) return;
+    if (!excEdit) {
+      return;
+    }
     setExcBusy(true);
     setExcMsg('');
     try {
@@ -225,11 +259,13 @@ export function NginxAudit() {
         applyExceptionLocally(excEdit.host, {
           note: excEdit.note.trim(),
           by: r.by ?? null,
-          at: new Date().toISOString(),
+          at: new Date().toISOString()
         });
         setExcEdit(null);
         void refreshQuietly();
-      } else setExcMsg(r.message || 'Kaydedilemedi.');
+      } else {
+        setExcMsg(r.message || 'Kaydedilemedi.');
+      }
     } catch (e: unknown) {
       setExcMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -237,7 +273,9 @@ export function NginxAudit() {
     }
   }
   async function clearException() {
-    if (!excEdit) return;
+    if (!excEdit) {
+      return;
+    }
     setExcBusy(true);
     try {
       const r = await denetimApi.nginxAuditExceptionClear(excEdit.host);
@@ -245,7 +283,9 @@ export function NginxAudit() {
         applyExceptionLocally(excEdit.host, null);
         setExcEdit(null);
         void refreshQuietly();
-      } else setExcMsg(r.message || 'Kaldırılamadı.');
+      } else {
+        setExcMsg(r.message || 'Kaldırılamadı.');
+      }
     } catch (e: unknown) {
       setExcMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -256,7 +296,7 @@ export function NginxAudit() {
   const envs = useMemo(
     () =>
       data ? [...new Set(data.hosts.map((h) => h.env))].sort((a, b) => a.localeCompare(b)) : [],
-    [data],
+    [data]
   );
 
   // Uyum skoruna gore siralama (kullanici, 2026-09-24). Baslik tikladikca: kotuden iyiye ->
@@ -265,16 +305,29 @@ export function NginxAudit() {
   const [sortCompliance, setSortCompliance] = useState<'none' | 'asc' | 'desc'>('none');
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     const list = data.hosts.filter((h) => {
-      if (env && h.env !== env) return false;
-      if (needle && !h.host.toLowerCase().includes(needle)) return false;
-      if (onlyProblem && h.issues === 0) return false;
-      if (issue === 'tfail' && h.status === 'ok') return false;
-      if (issue === 'compliance' && !(h.compliance != null && h.compliance < 90)) return false;
-      if (issue && issue !== 'tfail' && issue !== 'compliance' && (Number(h[issue]) || 0) <= 0)
+      if (env && h.env !== env) {
         return false;
+      }
+      if (needle && !h.host.toLowerCase().includes(needle)) {
+        return false;
+      }
+      if (onlyProblem && h.issues === 0) {
+        return false;
+      }
+      if (issue === 'tfail' && h.status === 'ok') {
+        return false;
+      }
+      if (issue === 'compliance' && !(h.compliance != null && h.compliance < 90)) {
+        return false;
+      }
+      if (issue && issue !== 'tfail' && issue !== 'compliance' && (Number(h[issue]) || 0) <= 0) {
+        return false;
+      }
       return true;
     });
     // Kullanicinin actigi siralama, suzgecin ortuk siralamasini EZER.
@@ -285,12 +338,13 @@ export function NginxAudit() {
         const y = b.compliance ?? yok;
         return (sortCompliance === 'asc' ? x - y : y - x) || a.host.localeCompare(b.host);
       });
-    } else if (issue === 'compliance')
+    } else if (issue === 'compliance') {
       list.sort(
-        (a, b) => (a.compliance ?? 101) - (b.compliance ?? 101) || a.host.localeCompare(b.host),
+        (a, b) => (a.compliance ?? 101) - (b.compliance ?? 101) || a.host.localeCompare(b.host)
       );
-    else if (issue && issue !== 'tfail')
+    } else if (issue && issue !== 'tfail') {
       list.sort((a, b) => Number(b[issue]) - Number(a[issue]) || a.host.localeCompare(b.host));
+    }
     return list;
   }, [data, q, env, onlyProblem, issue, sortCompliance]);
   const issueCounts = useMemo(() => {
@@ -302,18 +356,23 @@ export function NginxAudit() {
       proxyUndefined: hs.filter((h) => h.proxyUndefined > 0).length,
       settingsMismatch: hs.filter((h) => h.settingsMismatch > 0).length,
       tfail: hs.filter((h) => h.status !== 'ok').length,
-      compliance: hs.filter((h) => h.compliance != null && h.compliance < 90).length,
+      compliance: hs.filter((h) => h.compliance != null && h.compliance < 90).length
     };
   }, [data]);
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
 
   if (!data.schemaReady) {
     return (
@@ -427,7 +486,7 @@ export function NginxAudit() {
             ['proxyUndefined', 'tanımsız hedef', issueCounts.proxyUndefined],
             ['settingsMismatch', 'ayar sapması', issueCounts.settingsMismatch],
             ['tfail', 'nginx -T hatalı', issueCounts.tfail],
-            ['compliance', 'uyum < %90', issueCounts.compliance],
+            ['compliance', 'uyum < %90', issueCounts.compliance]
           ] as const
         ).map(([id, label, n]) => (
           <button
@@ -437,7 +496,7 @@ export function NginxAudit() {
             style={{
               borderColor: issue === id ? 'var(--accent)' : 'var(--border-subtle)',
               background: 'var(--bg-surface)',
-              color: issue === id ? 'var(--text-primary)' : 'var(--text-secondary)',
+              color: issue === id ? 'var(--text-primary)' : 'var(--text-secondary)'
             }}
             title={
               id === 'upsNoResolve'
@@ -646,7 +705,7 @@ export function NginxAudit() {
                 checked={onlyProblem}
                 onChange={(e) => setOnlyProblem(e.target.checked)}
               />
-              Sadece sorunlular
+              <span>Sadece sorunlular</span>
             </label>
             <button
               onClick={() =>
@@ -671,7 +730,7 @@ export function NginxAudit() {
                     'hedef_tanimsiz',
                     'referanstan_sapan_ayar',
                     'referanstan_farkli_dosya',
-                    'sunucuda_olmayan_dosya',
+                    'sunucuda_olmayan_dosya'
                   ],
                   rows.map((h) => [
                     h.host,
@@ -692,8 +751,8 @@ export function NginxAudit() {
                     h.proxyUndefined,
                     h.settingsMismatch,
                     h.refFilesDiff,
-                    h.refFilesMissing,
-                  ]),
+                    h.refFilesMissing
+                  ])
                 )
               }
               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -726,7 +785,7 @@ export function NginxAudit() {
                   title="Uyum oranı: denetlenen kontrollerin kaçı geçti — upstream resolve/keepalive/zone/kullanım, proxy hedefi, global ayarlar, kurulum dosyaları. nginx -T düşen sunucu %0; veri yoksa —. Tıklayınca sırala: önce en düşük, sonra en yüksek, sonra kapalı."
                   aria-label="Uyum skoruna göre sırala"
                 >
-                  Uyum
+                  <span>Uyum</span>
                   <span aria-hidden="true">
                     {sortCompliance === 'asc' ? '↑' : sortCompliance === 'desc' ? '↓' : '↕'}
                   </span>
@@ -769,7 +828,7 @@ export function NginxAudit() {
                   setExcEdit({
                     host: h.host,
                     note: h.exception?.note || '',
-                    existing: !!h.exception,
+                    existing: !!h.exception
                   })
                 }
               />
@@ -846,9 +905,15 @@ export function NginxAudit() {
 }
 
 function envSourceHint(src: string): string {
-  if (src === 'name') return 'Ortam sunucu adı kalıbından türetildi';
-  if (src === 'inventory') return 'Ortam dbo.Inventory (middleware_inventory) kaydından alındı';
-  if (src === 'inventory-unknown') return 'Envanter kaydı var ama ortam değeri tanınmıyor';
+  if (src === 'name') {
+    return 'Ortam sunucu adı kalıbından türetildi';
+  }
+  if (src === 'inventory') {
+    return 'Ortam dbo.Inventory (middleware_inventory) kaydından alındı';
+  }
+  if (src === 'inventory-unknown') {
+    return 'Envanter kaydı var ama ortam değeri tanınmıyor';
+  }
   return 'Ne ad kalıbı ne envanter ortamı biliyor';
 }
 
@@ -856,7 +921,7 @@ function HostRow({
   h,
   filesReady,
   canEdit,
-  onEditException,
+  onEditException
 }: {
   h: NginxAuditHost;
   filesReady: boolean;
@@ -883,7 +948,9 @@ function HostRow({
     <tr
       className="hover:bg-[var(--bg-elevated)]/60 cursor-pointer"
       onClick={(e) => {
-        if (e.ctrlKey || e.metaKey || e.button !== 0) return;
+        if (e.ctrlKey || e.metaKey || e.button !== 0) {
+          return;
+        }
         void navigate(to);
       }}
       title="Sunucu sayfasını aç"
@@ -926,7 +993,7 @@ function HostRow({
                     ? 'var(--status-success)'
                     : h.compliance >= 80
                       ? 'var(--status-warning)'
-                      : 'var(--status-danger)',
+                      : 'var(--status-danger)'
               }}
             >
               %{h.compliance}
@@ -944,7 +1011,7 @@ function HostRow({
                       ? 'var(--status-success)'
                       : h.compliance >= 80
                         ? 'var(--status-warning)'
-                        : 'var(--status-danger)',
+                        : 'var(--status-danger)'
                 }}
               />
             </span>

@@ -36,10 +36,13 @@ function diziGovdesi(src, ad) {
   let derinlik = 0;
   for (let j = i; j < src.length; j += 1) {
     const c = src[j];
-    if (c === '[') derinlik += 1;
-    else if (c === ']') {
+    if (c === '[') {
+      derinlik += 1;
+    } else if (c === ']') {
       derinlik -= 1;
-      if (derinlik === 0) return src.slice(i + 1, j);
+      if (derinlik === 0) {
+        return src.slice(i + 1, j);
+      }
     }
   }
   throw new Error(`${ad} dizisi kapanmiyor`);
@@ -53,11 +56,15 @@ function girdiler(govde) {
   for (let i = 0; i < govde.length; i += 1) {
     const c = govde[i];
     if (c === '{') {
-      if (derinlik === 0) bas = i;
+      if (derinlik === 0) {
+        bas = i;
+      }
       derinlik += 1;
     } else if (c === '}') {
       derinlik -= 1;
-      if (derinlik === 0) out.push(govde.slice(bas, i + 1));
+      if (derinlik === 0) {
+        out.push(govde.slice(bas, i + 1));
+      }
     }
   }
   return out;
@@ -76,7 +83,7 @@ function seedSayfalari() {
     .map((b) => ({
       key: alan(b, 'element_key'),
       parent: alan(b, 'parent_key'),
-      route: alan(b, 'route'),
+      route: alan(b, 'route')
     }));
 }
 
@@ -85,7 +92,7 @@ function frontendSayfalari() {
   const src = norm(read('src/config/elements.ts'));
   return girdiler(diziGovdesi(src, 'PAGES')).map((b) => ({
     id: alan(b, 'id'),
-    route: alan(b, 'route'),
+    route: alan(b, 'route')
   }));
 }
 
@@ -97,7 +104,9 @@ function navGruplari() {
     const id = alan(b, 'id');
     const liste = /itemIds:\s*\[([^\]]*)\]/.exec(b);
     const ogeler = liste ? [...liste[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : [];
-    if (id) m.set(id, ogeler);
+    if (id) {
+      m.set(id, ogeler);
+    }
   }
   return m;
 }
@@ -108,12 +117,12 @@ test('NM1: DB seed edilen her sayfa frontend PAGES listesinde AYNI route ile var
     assert.ok(
       front.has(s.key),
       `"${s.key}" DB'ye seed ediliyor ama src/config/elements.ts PAGES listesinde YOK — ` +
-        `sayfa adresten acilir, SOL MENUDE GORUNMEZ (PageNav ALL_NAV_ITEMS'i PAGES'ten turetir).`,
+        `sayfa adresten acilir, SOL MENUDE GORUNMEZ (PageNav ALL_NAV_ITEMS'i PAGES'ten turetir).`
     );
     assert.equal(
       front.get(s.key),
       s.route,
-      `"${s.key}" route'u iki yerde farkli: seed=${s.route}, elements.ts=${front.get(s.key)}`,
+      `"${s.key}" route'u iki yerde farkli: seed=${s.route}, elements.ts=${front.get(s.key)}`
     );
   }
 });
@@ -121,14 +130,16 @@ test('NM1: DB seed edilen her sayfa frontend PAGES listesinde AYNI route ile var
 test('NM2: her sayfa, seed parent_key ile AYNI nav grubunda listeli', () => {
   const gruplar = navGruplari();
   for (const s of seedSayfalari()) {
-    if (!s.parent || !s.parent.startsWith('navgroup:')) continue;
+    if (!s.parent || !s.parent.startsWith('navgroup:')) {
+      continue;
+    }
     const grup = s.parent.replace(/^navgroup:/, '');
     const ogeler = gruplar.get(grup);
     assert.ok(ogeler, `"${s.key}" icin nav grubu "${grup}" elements.ts'te YOK`);
     assert.ok(
       ogeler.includes(s.key),
       `"${s.key}" NAV_GROUPS "${grup}" grubunda YOK — DB'ye ulasilamazsa (fallback yolu) ` +
-        `menuden duser ve sebebi hicbir yerde gorunmez.`,
+        `menuden duser ve sebebi hicbir yerde gorunmez.`
     );
   }
 });
@@ -139,7 +150,7 @@ test('NM3: PAGES icindeki her route App.tsx te bagli', () => {
     assert.match(
       app,
       new RegExp(`path='${p.route.replace(/\//g, '\\/')}'`),
-      `"${p.id}" menude var ama App.tsx'te ${p.route} route'u YOK — tiklayinca bos sayfa.`,
+      `"${p.id}" menude var ama App.tsx'te ${p.route} route'u YOK — tiklayinca bos sayfa.`
     );
   }
 });
@@ -147,11 +158,11 @@ test('NM3: PAGES icindeki her route App.tsx te bagli', () => {
 test('NM4: OCO Takvimi UC YERDE de kayitli (2026-09-28 olayinin kendisi)', () => {
   assert.ok(
     seedSayfalari().some((s) => s.key === 'OcoTakvimi'),
-    'ELEMENT_SEED',
+    'ELEMENT_SEED'
   );
   assert.ok(
     frontendSayfalari().some((p) => p.id === 'OcoTakvimi'),
-    'elements.ts PAGES',
+    'elements.ts PAGES'
   );
   assert.match(norm(read('src/App.tsx')), /path='\/oco-takvimi'/, 'App.tsx route');
 });

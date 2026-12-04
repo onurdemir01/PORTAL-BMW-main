@@ -25,7 +25,7 @@ const {
   onKontrolOku,
   onKontrolBasladi,
   onKontrolSonucu,
-  onKontrolGecerli,
+  onKontrolGecerli
 } = require('./stop-sonuc.cjs');
 
 const db = require('../db/index.cjs');
@@ -34,7 +34,7 @@ const {
   etkinSilmeGunu,
   silmeZamaniGeldi,
   silmeOnKontrolZamaniGeldi,
-  silmePlanTazeDk,
+  silmePlanTazeDk
 } = require('./schedule.cjs');
 
 let _timer = null;
@@ -61,7 +61,7 @@ function zamanlayici() {
     aralikSn,
     sonTurAt: _sonTur ? new Date(_sonTur).toISOString() : null,
     sonrakiTurAt: _timer && temel ? new Date(temel + aralikSn * 1000).toISOString() : null,
-    turSuruyor: _ticking,
+    turSuruyor: _ticking
   };
 }
 function awxDurumu(jobId) {
@@ -78,7 +78,7 @@ async function olay(recordId, kind, text) {
   try {
     await db.query(
       `INSERT INTO retirement_events (record_id, username, kind, text) VALUES ($1, $2, $3, $4)`,
-      [recordId, null, kind, String(text || '').slice(0, 1000)],
+      [recordId, null, kind, String(text || '').slice(0, 1000)]
     );
   } catch (e) {
     console.warn('[Retirement poller] olay yazilamadi:', e.message);
@@ -93,21 +93,23 @@ async function stopTick(now) {
             r.smart_no, r.oco_no, r.status AS rec_status
        FROM retirement_targets t
        JOIN retirement_records r ON r.id = t.record_id
-      WHERE t.status = 'stop_scheduled' AND r.status <> 'cancelled'`,
+      WHERE t.status = 'stop_scheduled' AND r.status <> 'cancelled'`
   );
   let kosan = 0;
   let gecen = 0;
   const gruplar = new Map();
   for (const t of rows || []) {
     const k = stopZamani({ scheduledAt: t.scheduled_at, windowEnd: t.window_end }, now);
-    if (k.durum === 'wait') continue;
+    if (k.durum === 'wait') {
+      continue;
+    }
     if (k.durum === 'expired') {
       // SESSIZ GECME YOK: kayit 'stop_scheduled'da sonsuza dek asili kalirsa kimse
       // penceresinin kacirildigini gormez.
       const u = await db.query(
         `UPDATE retirement_targets SET status = 'failed', result_text = $1, updated_at = GETUTCDATE()
           WHERE id = $2 AND status = 'stop_scheduled'`,
-        [k.sebep.slice(0, 1000), t.id],
+        [k.sebep.slice(0, 1000), t.id]
       );
       if (u.rowCount) {
         gecen += 1;
@@ -125,21 +127,24 @@ async function stopTick(now) {
           WHERE id = $2 AND status = 'stop_scheduled'`,
         [
           'Onaylanan ön kontrolün izin listesi yok — zamanlanmış STOP başlatılmadı, hiçbir şey yapılmadı. Ön kontrolü yeniden çalıştırıp onaylayın.',
-          t.id,
-        ],
+          t.id
+        ]
       );
-      if (u.rowCount)
+      if (u.rowCount) {
         await olay(
           t.record_id,
           'schedule-expired',
-          `${t.app_name} @ ${t.host}: onaylanan on kontrol izin listesi yok - STOP baslatilmadi`,
+          `${t.app_name} @ ${t.host}: onaylanan on kontrol izin listesi yok - STOP baslatilmadi`
         );
+      }
       continue;
     }
     // TOPLU STOP (2026-10-08): ayni kayit + ayni zamanlama ani = kullanici onlari TEK iste
     // secti; pencere acilinca da TEK is baslar (tek SCC maili). Asagida gruplanir.
     const g = `${t.record_id}|${new Date(t.scheduled_at).getTime()}`;
-    if (!gruplar.has(g)) gruplar.set(g, []);
+    if (!gruplar.has(g)) {
+      gruplar.set(g, []);
+    }
     gruplar.get(g).push(t);
   }
   for (const grup of gruplar.values()) {
@@ -150,11 +155,15 @@ async function stopTick(now) {
       const claim = await db.query(
         `UPDATE retirement_targets SET status = 'stopping', updated_at = GETUTCDATE()
           WHERE id = $1 AND status = 'stop_scheduled'`,
-        [t.id],
+        [t.id]
       );
-      if (claim.rowCount) alinan.push(t);
+      if (claim.rowCount) {
+        alinan.push(t);
+      }
     }
-    if (!alinan.length) continue;
+    if (!alinan.length) {
+      continue;
+    }
     const t = alinan[0];
     const hedef = (x) => ({
       targetId: x.id,
@@ -162,7 +171,7 @@ async function stopTick(now) {
       application: x.app_name,
       gen: x.jboss_gen,
       appPath: x.app_path,
-      izinler: x.izinler,
+      izinler: x.izinler
     });
     const etiket =
       alinan.length > 1
@@ -176,45 +185,47 @@ async function stopTick(now) {
         env: t.env,
         smartNo: t.smart_no,
         ocoNo: t.oco_no,
-        hedefler: alinan.length > 1 ? alinan.map(hedef) : undefined,
+        hedefler: alinan.length > 1 ? alinan.map(hedef) : undefined
       });
     } catch (e) {
       // YALNIZCA LAUNCH DUSERSE CLAIM GERI ALINIR. AWX isi basladiktan sonra Portal
       // yazimi duserse geri almak, ayni dis islemi sonraki tick'te ikinci kez baslatir.
-      for (const x of alinan)
+      for (const x of alinan) {
         await db.query(
           `UPDATE retirement_targets SET status = 'stop_scheduled', result_text = $1, updated_at = GETUTCDATE()
             WHERE id = $2 AND status = 'stopping' AND last_job_id IS NULL`,
-          [`STOP baslatilamadi: ${e.message}`.slice(0, 1000), x.id],
+          [`STOP baslatilamadi: ${e.message}`.slice(0, 1000), x.id]
         );
+      }
       await olay(t.record_id, 'error', `${etiket}: STOP baslatilamadi — ${e.message}`);
       continue;
     }
     try {
-      for (const x of alinan)
+      for (const x of alinan) {
         await db.query(
           `UPDATE retirement_targets SET last_job_id = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-          [r?.jobId ?? null, x.id],
+          [r?.jobId ?? null, x.id]
         );
+      }
       await db.query(
         `UPDATE retirement_records SET status = 'stopping', updated_at = GETUTCDATE() WHERE id = $1 AND status = 'open'`,
-        [t.record_id],
+        [t.record_id]
       );
       await olay(
         t.record_id,
         'stop',
-        `${etiket}: kesinti penceresi acildi, STOP isi #${r?.jobId ?? '?'}${alinan.length > 1 ? ' (' + alinan.length + ' hedef tek iste)' : ''}`,
+        `${etiket}: kesinti penceresi acildi, STOP isi #${r?.jobId ?? '?'}${alinan.length > 1 ? ' (' + alinan.length + ' hedef tek iste)' : ''}`
       );
       kosan += alinan.length;
     } catch (e) {
       console.error(
         `[Retirement poller] STOP isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi; claim korunuyor:`,
-        e.message,
+        e.message
       );
       await olay(
         t.record_id,
         'error',
-        `${etiket}: STOP isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi — ${e.message}`,
+        `${etiket}: STOP isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi — ${e.message}`
       );
     }
   }
@@ -240,7 +251,7 @@ async function deleteTick(now) {
             t.delete_now_at AS hedef_delete_now_at
        FROM retirement_targets t
        JOIN retirement_records r ON r.id = t.record_id
-      WHERE t.status = 'stopped' AND t.deleted_at IS NULL AND r.status NOT IN ('cancelled', 'deleted')`,
+      WHERE t.status = 'stopped' AND t.deleted_at IS NULL AND r.status NOT IN ('cancelled', 'deleted')`
   );
   let kosan = 0;
   let planlanan = 0;
@@ -251,28 +262,38 @@ async function deleteTick(now) {
       stopAt: t.stop_at,
       deleteAfterDays: t.delete_after_days,
       // ADMIN "beklemeyi atla": 23:00 kuralini atlar (bkz. schedule.cjs madde 3).
-      deleteNowAt: t.delete_now_at,
+      deleteNowAt: t.delete_now_at
     };
     // HEDEF BASINA "beklemeyi atla" (2026-10-12): yalniz bu hedef icin tarih ve 23:00 beklenmez.
     const atla = !!t.hedef_delete_now_at;
-    if (!atla && !silmeOnKontrolZamaniGeldi(bilgi, now)) continue;
+    if (!atla && !silmeOnKontrolZamaniGeldi(bilgi, now)) {
+      continue;
+    }
     const plan = onKontrolOku(t.delete_onkontrol_json);
     const planAni = plan ? Date.parse(plan.at) : Number.NaN;
     const taze = Number.isFinite(planAni) && now.getTime() - planAni < tazeDk * 60000;
     const izinler = onKontrolGecerli(plan, 'delete', { maxYasDk: tazeDk, now });
     if (!izinler) {
       // Taze ama henuz bitmemis / basarisiz on kontrol: bekle (yeniden baslatma yok).
-      if (taze && plan && !plan.kullanildi) continue;
-      if (await silmeOnKontrolBaslat(t, now)) planlanan += 1;
+      if (taze && plan && !plan.kullanildi) {
+        continue;
+      }
+      if (await silmeOnKontrolBaslat(t, now)) {
+        planlanan += 1;
+      }
       continue;
     }
-    if (!atla && !silmeZamaniGeldi(bilgi, now)) continue;
+    if (!atla && !silmeZamaniGeldi(bilgi, now)) {
+      continue;
+    }
     const claim = await db.query(
       `UPDATE retirement_targets SET status = 'deleting', updated_at = GETUTCDATE()
         WHERE id = $1 AND status = 'stopped'`,
-      [t.id],
+      [t.id]
     );
-    if (!claim.rowCount) continue;
+    if (!claim.rowCount) {
+      continue;
+    }
     let r;
     try {
       // EKSTRA ONAY YOK, ON KONTROL VAR: plan_only=false YALNIZ on kontrolun izin listesiyle gider.
@@ -286,18 +307,18 @@ async function deleteTick(now) {
         env: t.env,
         smartNo: t.smart_no,
         planOnly: false,
-        izinler,
+        izinler
       });
     } catch (e) {
       await db.query(
         `UPDATE retirement_targets SET status = 'stopped', result_text = $1, updated_at = GETUTCDATE()
           WHERE id = $2 AND status = 'deleting' AND delete_job_id IS NULL`,
-        [`DELETE baslatilamadi: ${e.message}`.slice(0, 1000), t.id],
+        [`DELETE baslatilamadi: ${e.message}`.slice(0, 1000), t.id]
       );
       await olay(
         t.record_id,
         'error',
-        `${t.app_name} @ ${t.host}: DELETE baslatilamadi — ${e.message}`,
+        `${t.app_name} @ ${t.host}: DELETE baslatilamadi — ${e.message}`
       );
       continue;
     }
@@ -306,27 +327,27 @@ async function deleteTick(now) {
       const kullanildi = JSON.stringify({
         ...plan,
         kullanildi: true,
-        deleteJobId: r?.jobId ?? null,
+        deleteJobId: r?.jobId ?? null
       });
       await db.query(
         `UPDATE retirement_targets SET delete_job_id = $1, delete_onkontrol_json = $2, updated_at = GETUTCDATE() WHERE id = $3`,
-        [r?.jobId ?? null, kullanildi, t.id],
+        [r?.jobId ?? null, kullanildi, t.id]
       );
       await olay(
         t.record_id,
         'delete',
-        `${t.app_name} @ ${t.host}: silme tarihi geldi (${etkinSilmeGunu(bilgi)}), DELETE isi #${r?.jobId ?? '?'} - on kontrol #${plan.jobId} listesiyle (${izinler.length - 1} islem)`,
+        `${t.app_name} @ ${t.host}: silme tarihi geldi (${etkinSilmeGunu(bilgi)}), DELETE isi #${r?.jobId ?? '?'} - on kontrol #${plan.jobId} listesiyle (${izinler.length - 1} islem)`
       );
       kosan += 1;
     } catch (e) {
       console.error(
         `[Retirement poller] DELETE isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi; claim korunuyor:`,
-        e.message,
+        e.message
       );
       await olay(
         t.record_id,
         'error',
-        `${t.app_name} @ ${t.host}: DELETE isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi — ${e.message}`,
+        `${t.app_name} @ ${t.host}: DELETE isi #${r?.jobId ?? '?'} basladi ancak Portal kaydi tamamlanamadi — ${e.message}`
       );
     }
   }
@@ -341,15 +362,17 @@ async function silmeOnKontrolBaslat(t, now) {
   const claimJson = JSON.stringify({
     durum: 'baslatiliyor',
     at: now.toISOString(),
-    kaynak: 'zamanlayici',
+    kaynak: 'zamanlayici'
   });
   const c = await db.query(
     eski == null
       ? `UPDATE retirement_targets SET delete_onkontrol_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'stopped' AND delete_onkontrol_json IS NULL`
       : `UPDATE retirement_targets SET delete_onkontrol_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND status = 'stopped' AND delete_onkontrol_json = $3`,
-    eski == null ? [claimJson, t.id] : [claimJson, t.id, eski],
+    eski == null ? [claimJson, t.id] : [claimJson, t.id, eski]
   );
-  if (!c.rowCount) return false;
+  if (!c.rowCount) {
+    return false;
+  }
   let r;
   try {
     r = await _launch('delete', {
@@ -361,17 +384,17 @@ async function silmeOnKontrolBaslat(t, now) {
       appPath: t.app_path,
       env: t.env,
       smartNo: t.smart_no,
-      planOnly: true,
+      planOnly: true
     });
   } catch (e) {
     await db.query(
       `UPDATE retirement_targets SET delete_onkontrol_json = $1, updated_at = GETUTCDATE() WHERE id = $2 AND delete_onkontrol_json = $3`,
-      [eski, t.id, claimJson],
+      [eski, t.id, claimJson]
     );
     await olay(
       t.record_id,
       'error',
-      `${t.app_name} @ ${t.host}: silme on kontrolu baslatilamadi — ${e.message}`,
+      `${t.app_name} @ ${t.host}: silme on kontrolu baslatilamadi — ${e.message}`
     );
     return false;
   }
@@ -380,16 +403,16 @@ async function silmeOnKontrolBaslat(t, now) {
     [
       onKontrolBasladi(r?.jobId ?? null, {
         kaynak: 'zamanlayici',
-        awxServerId: r?.awxServerId ?? null,
+        awxServerId: r?.awxServerId ?? null
       }),
       t.id,
-      claimJson,
-    ],
+      claimJson
+    ]
   );
   await olay(
     t.record_id,
     'delete-plan',
-    `${t.app_name} @ ${t.host}: silme on kontrolu #${r?.jobId ?? '?'} baslatildi - silme yalniz bu listeyle yapilir`,
+    `${t.app_name} @ ${t.host}: silme on kontrolu #${r?.jobId ?? '?'} baslatildi - silme yalniz bu listeyle yapilir`
   );
   return true;
 }
@@ -401,21 +424,25 @@ async function silmeOnKontrolBaslat(t, now) {
 // kayit 'running' KALIR, sonraki tur tekrar bakar.
 const ONKONTROL_ALANI = Object.freeze({
   delete: 'delete_onkontrol_json',
-  rollback: 'rollback_onkontrol_json',
+  rollback: 'rollback_onkontrol_json'
 });
 async function onKontrolTick(recordId = null) {
-  if (typeof _finalize !== 'function') return { kapanan: 0 };
+  if (typeof _finalize !== 'function') {
+    return { kapanan: 0 };
+  }
   const { rows } = await db.query(
     `SELECT id, record_id, host, app_name, delete_onkontrol_json, rollback_onkontrol_json
        FROM retirement_targets
       WHERE (delete_onkontrol_json LIKE '%"durum":"running"%' OR rollback_onkontrol_json LIKE '%"durum":"running"%')${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : [],
+    recordId != null ? [recordId] : []
   );
   let kapanan = 0;
   for (const t of rows || []) {
     for (const [kind, alan] of Object.entries(ONKONTROL_ALANI)) {
       const o = onKontrolOku(t[alan]);
-      if (o?.durum !== 'running' || !o.jobId) continue;
+      if (o?.durum !== 'running' || !o.jobId) {
+        continue;
+      }
       let s;
       try {
         s = await _finalize(kind, { job_id: o.jobId, host: t.host });
@@ -423,19 +450,23 @@ async function onKontrolTick(recordId = null) {
         console.warn(`[Retirement poller] ${kind} on kontrolu #${o.jobId} okunamadi:`, e.message);
         continue;
       }
-      if (!s?.terminal) continue;
+      if (!s?.terminal) {
+        continue;
+      }
       const yeni = onKontrolSonucu(kind, s.awxStatus, s.sonuc, o.jobId, o);
       const u = await db.query(
         `UPDATE retirement_targets SET ${alan} = $1, updated_at = GETUTCDATE() WHERE id = $2 AND ${alan} = $3`,
-        [yeni, t.id, t[alan]],
+        [yeni, t.id, t[alan]]
       );
-      if (!u.rowCount) continue;
+      if (!u.rowCount) {
+        continue;
+      }
       kapanan += 1;
       const y = JSON.parse(yeni);
       await olay(
         t.record_id,
         y.durum === 'ok' ? `${kind}-plan` : 'error',
-        `${t.app_name} @ ${t.host}: ${kind === 'delete' ? 'silme' : 'geri alma'} on kontrolu #${o.jobId} ${y.durum === 'ok' ? 'HAZIR' : 'BASARISIZ'} - ${y.mesaj}`,
+        `${t.app_name} @ ${t.host}: ${kind === 'delete' ? 'silme' : 'geri alma'} on kontrolu #${o.jobId} ${y.durum === 'ok' ? 'HAZIR' : 'BASARISIZ'} - ${y.mesaj}`
       );
     }
   }
@@ -466,7 +497,7 @@ const ADIMLAR = Object.freeze([
     kind: 'stop',
     basarili: 'stopped',
     basarisiz: 'failed',
-    zamanAlani: 'stopped_at',
+    zamanAlani: 'stopped_at'
   },
   {
     durum: 'deleting',
@@ -474,7 +505,7 @@ const ADIMLAR = Object.freeze([
     kind: 'delete',
     basarili: 'deleted',
     basarisiz: 'failed',
-    zamanAlani: 'deleted_at',
+    zamanAlani: 'deleted_at'
   },
   {
     durum: 'rolling_back',
@@ -482,8 +513,8 @@ const ADIMLAR = Object.freeze([
     kind: 'rollback',
     basarili: 'active',
     basarisiz: 'rollback_failed',
-    zamanAlani: 'rolled_back_at',
-  },
+    zamanAlani: 'rolled_back_at'
+  }
 ]);
 
 async function finalizeAdim(adim, recordId = null) {
@@ -491,7 +522,7 @@ async function finalizeAdim(adim, recordId = null) {
     `SELECT id, record_id, host, app_name, env, ${adim.isAlani} AS job_id
        FROM retirement_targets
       WHERE status = '${adim.durum}' AND ${adim.isAlani} IS NOT NULL${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : [],
+    recordId != null ? [recordId] : []
   );
   let kapanan = 0;
   for (const t of rows || []) {
@@ -505,47 +536,52 @@ async function finalizeAdim(adim, recordId = null) {
       console.warn(`[Retirement poller] is #${t.job_id} durumu okunamadi:`, e.message);
       continue;
     }
-    if (o?.awxStatus)
+    if (o?.awxStatus) {
       _awxDurum.set(Number(t.job_id), { status: String(o.awxStatus), at: Date.now() });
-    if (!o?.terminal) continue;
+    }
+    if (!o?.terminal) {
+      continue;
+    }
     _awxDurum.delete(Number(t.job_id));
     if (o.ok) {
       await db.query(
         `UPDATE retirement_targets SET status = '${adim.basarili}', result_text = $1, ${adim.zamanAlani} = GETUTCDATE(), updated_at = GETUTCDATE()
           WHERE id = $2 AND status = '${adim.durum}'`,
-        [String(o.message || '').slice(0, 1000), t.id],
+        [String(o.message || '').slice(0, 1000), t.id]
       );
       await olay(
         t.record_id,
         `${adim.kind}-result`,
-        `${t.app_name} @ ${t.host}: ${o.message || adim.basarili}`,
+        `${t.app_name} @ ${t.host}: ${o.message || adim.basarili}`
       );
       if (adim.kind === 'stop') {
         // STOP'ta kayit 'stopped' olur ve stop_at ILK stop'ta yazilir - silme tarihi
         // buradan sayilir (bkz. schedule.etkinSilmeGunu).
         await db.query(
           `UPDATE retirement_records SET stop_at = COALESCE(stop_at, GETUTCDATE()), updated_at = GETUTCDATE() WHERE id = $1`,
-          [t.record_id],
+          [t.record_id]
         );
         const kalan = await db.query(
           `SELECT COUNT(*) AS n FROM retirement_targets WHERE record_id = $1 AND status NOT IN ('stopped', 'deleting', 'deleted', 'skipped')`,
-          [t.record_id],
+          [t.record_id]
         );
-        if (Number(kalan.rows?.[0]?.n) === 0)
+        if (Number(kalan.rows?.[0]?.n) === 0) {
           await db.query(
             `UPDATE retirement_records SET status = 'stopped', updated_at = GETUTCDATE() WHERE id = $1 AND status = 'stopping'`,
-            [t.record_id],
+            [t.record_id]
           );
+        }
       } else if (adim.kind === 'delete') {
         const kalan = await db.query(
           `SELECT COUNT(*) AS n FROM retirement_targets WHERE record_id = $1 AND status NOT IN ('deleted', 'skipped')`,
-          [t.record_id],
+          [t.record_id]
         );
-        if (Number(kalan.rows?.[0]?.n) === 0)
+        if (Number(kalan.rows?.[0]?.n) === 0) {
           await db.query(
             `UPDATE retirement_records SET status = 'deleted', updated_at = GETUTCDATE() WHERE id = $1`,
-            [t.record_id],
+            [t.record_id]
           );
+        }
       } else if (adim.kind === 'rollback') {
         // DALLANMA ACIK YAZILDI. Eskiden `else` dali DELETE varsayiyordu; ucuncu adim
         // eklenince geri alma oraya duser ve basarili bir GERI ALMA kaydi 'deleted'
@@ -556,25 +592,26 @@ async function finalizeAdim(adim, recordId = null) {
         // 'cancelled' kayitlara DOKUNULMAZ.
         const kalan = await db.query(
           `SELECT COUNT(*) AS n FROM retirement_targets WHERE record_id = $1 AND status IN ('stopped', 'stopping', 'stop_scheduled', 'deleting')`,
-          [t.record_id],
+          [t.record_id]
         );
-        if (Number(kalan.rows?.[0]?.n) === 0)
+        if (Number(kalan.rows?.[0]?.n) === 0) {
           await db.query(
             `UPDATE retirement_records SET status = 'open', stop_at = NULL, updated_at = GETUTCDATE()
               WHERE id = $1 AND status NOT IN ('deleted', 'cancelled')`,
-            [t.record_id],
+            [t.record_id]
           );
+        }
       }
     } else {
       await db.query(
         `UPDATE retirement_targets SET status = '${adim.basarisiz}', result_text = $1, updated_at = GETUTCDATE()
           WHERE id = $2 AND status = '${adim.durum}'`,
-        [String(o.message || `${adim.kind} basarisiz`).slice(0, 1000), t.id],
+        [String(o.message || `${adim.kind} basarisiz`).slice(0, 1000), t.id]
       );
       await olay(
         t.record_id,
         `${adim.kind}-result`,
-        `${t.app_name} @ ${t.host}: BASARISIZ — ${o.message || ''}`,
+        `${t.app_name} @ ${t.host}: BASARISIZ — ${o.message || ''}`
       );
     }
     kapanan += 1;
@@ -602,12 +639,14 @@ const APACHE_URUN = new Set(['RHA', 'IHS', 'APACHE', 'IBMIHS']);
 // gelmez) - ekran bunu ayrica gosterir ve geri alma yolu acik kalir.
 // `recordId`: yalniz o kaydin hedefleri (ekranin canli tazelemesi icin).
 async function webTick(recordId = null) {
-  if (typeof _web !== 'function') return { kosan: 0, elle: 0 };
+  if (typeof _web !== 'function') {
+    return { kosan: 0, elle: 0 };
+  }
   const { rows } = await db.query(
     `SELECT id, record_id, host, app_name, web_result_json
        FROM retirement_targets
       WHERE status IN ('stopping', 'stopped') AND web_result_json IS NOT NULL AND web_result_json LIKE '%"pending"%'${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : [],
+    recordId != null ? [recordId] : []
   );
   let kosan = 0;
   let elle = 0;
@@ -618,7 +657,9 @@ async function webTick(recordId = null) {
     } catch {
       continue;
     }
-    if (!Array.isArray(liste)) continue;
+    if (!Array.isArray(liste)) {
+      continue;
+    }
     let degisti = false;
     // AYNI VHOST IKI KEZ listede ise IKI is baslatilmaz (bkz. web-liste.cjs).
     const tek = webTekille(liste);
@@ -628,11 +669,13 @@ async function webTick(recordId = null) {
       await olay(
         t.record_id,
         'web',
-        `${t.app_name}: web listesinde ${tek.atilan} tekrar eden vhost cikarildi (ayni host/conf/ServerName)`,
+        `${t.app_name}: web listesinde ${tek.atilan} tekrar eden vhost cikarildi (ayni host/conf/ServerName)`
       );
     }
     for (const w of liste) {
-      if (w.status !== 'pending') continue;
+      if (w.status !== 'pending') {
+        continue;
+      }
       if (!APACHE_URUN.has(String(w.product || '').toUpperCase())) {
         w.status = 'manual';
         w.message = `${w.product || 'bilinmeyen urun'}: otomatik kaldirma yok (apache_retire_vhost yalniz Apache/IHS). Nginx icin nginx_ops action=delete ile elle yapilmali.`;
@@ -652,7 +695,7 @@ async function webTick(recordId = null) {
           webHost: w.host,
           product: w.product,
           confFile: w.confFile,
-          serverName: w.serverName,
+          serverName: w.serverName
         });
         w.jobId = r?.jobId ?? null;
         w.awxServerId = r?.awxServerId ?? null;
@@ -664,7 +707,7 @@ async function webTick(recordId = null) {
         await olay(
           t.record_id,
           'web',
-          `${t.app_name}: ${w.host} / ${w.serverName} vhost kaldirma isi #${w.jobId ?? '?'}`,
+          `${t.app_name}: ${w.host} / ${w.serverName} vhost kaldirma isi #${w.jobId ?? '?'}`
         );
       } catch (e) {
         // 'pending' KALIR: bir sonraki tick tekrar dener. 'failed' yazmak, hic
@@ -672,15 +715,16 @@ async function webTick(recordId = null) {
         await olay(
           t.record_id,
           'error',
-          `${t.app_name}: ${w.host} / ${w.serverName} vhost isi baslatilamadi — ${e.message}`,
+          `${t.app_name}: ${w.host} / ${w.serverName} vhost isi baslatilamadi — ${e.message}`
         );
       }
     }
-    if (degisti)
+    if (degisti) {
       await db.query(
         `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-        [JSON.stringify(liste).slice(0, 60000), t.id],
+        [JSON.stringify(liste).slice(0, 60000), t.id]
       );
+    }
   }
   return { kosan, elle };
 }
@@ -696,11 +740,13 @@ async function webTick(recordId = null) {
 //   diger / sonuc yok -> 'failed'  (set_stats yoksa ne yapildigi bilinmiyor)
 // OKUNAMADI != BASARISIZ: AWX'e ulasilamazsa 'running' KALIR, sonraki tur tekrar bakar.
 async function webSonucTick(recordId = null) {
-  if (typeof _finalize !== 'function') return { kapanan: 0 };
+  if (typeof _finalize !== 'function') {
+    return { kapanan: 0 };
+  }
   const { rows } = await db.query(
     `SELECT id, record_id, app_name, web_result_json FROM retirement_targets
       WHERE web_result_json IS NOT NULL AND web_result_json LIKE '%"running"%'${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : [],
+    recordId != null ? [recordId] : []
   );
   let kapanan = 0;
   for (const t of rows || []) {
@@ -710,15 +756,19 @@ async function webSonucTick(recordId = null) {
     } catch {
       continue;
     }
-    if (!Array.isArray(liste)) continue;
+    if (!Array.isArray(liste)) {
+      continue;
+    }
     let degisti = false;
     for (const w of liste) {
-      if (w.status !== 'running') continue;
+      if (w.status !== 'running') {
+        continue;
+      }
       // IZ BIRAKMADAN BEKLEMEK YOK: is numarasi yoksa sonuc hic okunamaz; okuma hatasi da
       // sessiz kalmamali - ekran "suruyor" derken sebebi logda olmali.
       if (!w.jobId) {
         console.warn(
-          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi 'running' ama is numarasi yok - sonuc okunamaz (elle kontrol)`,
+          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi 'running' ama is numarasi yok - sonuc okunamaz (elle kontrol)`
         );
         continue;
       }
@@ -727,14 +777,20 @@ async function webSonucTick(recordId = null) {
         s = await _finalize('web', { job_id: w.jobId });
       } catch (e) {
         console.warn(
-          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi #${w.jobId} sonucu OKUNAMADI (sonraki tur tekrar): ${e.message}`,
+          `[Retirement poller] #${t.record_id} ${w.host} / ${w.serverName}: web isi #${w.jobId} sonucu OKUNAMADI (sonraki tur tekrar): ${e.message}`
         );
         continue;
       }
-      if (!s?.terminal) continue;
+      if (!s?.terminal) {
+        continue;
+      }
       w.status = (() => {
-        if (s.ok) return 'ok';
-        if (s.skip) return 'skip';
+        if (s.ok) {
+          return 'ok';
+        }
+        if (s.skip) {
+          return 'skip';
+        }
         return 'failed';
       })();
       w.bitti = new Date().toISOString();
@@ -745,31 +801,42 @@ async function webSonucTick(recordId = null) {
         t.record_id,
         w.status === 'failed' ? 'error' : 'web',
         `${t.app_name}: ${w.host} / ${w.serverName} vhost kaldirma ${(() => {
-          if (w.status === 'ok') return 'TAMAM';
-          if (w.status === 'skip') return 'ATLANDI (yapilacak sey bulunmadi)';
+          if (w.status === 'ok') {
+            return 'TAMAM';
+          }
+          if (w.status === 'skip') {
+            return 'ATLANDI (yapilacak sey bulunmadi)';
+          }
           return 'BASARISIZ';
-        })()} - ${w.message}`,
+        })()} - ${w.message}`
       );
     }
-    if (degisti)
+    if (degisti) {
       await db.query(
         `UPDATE retirement_targets SET web_result_json = $1, updated_at = GETUTCDATE() WHERE id = $2`,
-        [JSON.stringify(liste).slice(0, 60000), t.id],
+        [JSON.stringify(liste).slice(0, 60000), t.id]
       );
+    }
   }
   return { kapanan };
 }
 
 /** Hem STOP hem DELETE islerini sonuclandirir. */
 async function finalizeTick(recordId = null) {
-  if (typeof _finalize !== 'function') return { kapanan: 0 };
+  if (typeof _finalize !== 'function') {
+    return { kapanan: 0 };
+  }
   let kapanan = 0;
-  for (const adim of ADIMLAR) kapanan += await finalizeAdim(adim, recordId);
+  for (const adim of ADIMLAR) {
+    kapanan += await finalizeAdim(adim, recordId);
+  }
   return { kapanan };
 }
 
 async function tick(now = new Date()) {
-  if (typeof _launch !== 'function') return { skipped: 'launcher yok' };
+  if (typeof _launch !== 'function') {
+    return { skipped: 'launcher yok' };
+  }
   _sonTur = now.getTime();
   const s = await stopTick(now);
   // On kontrol sonuclari silmeden ONCE okunur: biten silme on kontrolu ayni turda silmeye donusebilsin.
@@ -788,10 +855,11 @@ async function tick(now = new Date()) {
     w.kosan ||
     w.elle ||
     ws.kapanan
-  )
+  ) {
     console.log(
-      `[Retirement poller] STOP kosan=${s.kosan} penceresi-gecen=${s.gecen} · DELETE kosan=${d.kosan} on-kontrol=${d.planlanan} · on-kontrol-sonuc=${ok.kapanan} · kapanan=${f.kapanan} · WEB kosan=${w.kosan} elle=${w.elle} sonuclanan=${ws.kapanan}`,
+      `[Retirement poller] STOP kosan=${s.kosan} penceresi-gecen=${s.gecen} · DELETE kosan=${d.kosan} on-kontrol=${d.planlanan} · on-kontrol-sonuc=${ok.kapanan} · kapanan=${f.kapanan} · WEB kosan=${w.kosan} elle=${w.elle} sonuclanan=${ws.kapanan}`
     );
+  }
   return { stop: s, onKontrol: ok, delete: d, finalize: f, web: w, webSonuc: ws };
 }
 
@@ -799,11 +867,15 @@ function startPoller(launch, finalize, web) {
   _launch = launch;
   _finalize = finalize || null;
   _web = web || null;
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   const { intervalMs } = cfg();
   _baslangic = Date.now();
   _timer = setInterval(() => {
-    if (_ticking) return;
+    if (_ticking) {
+      return;
+    }
     _ticking = true;
     tick()
       .catch((e) => console.warn('[Retirement poller] tick hatasi:', e.message))
@@ -811,7 +883,9 @@ function startPoller(launch, finalize, web) {
         _ticking = false;
       });
   }, intervalMs);
-  if (_timer.unref) _timer.unref();
+  if (_timer.unref) {
+    _timer.unref();
+  }
   console.log(`[Retirement poller] basladi (${Math.round(intervalMs / 1000)} sn)`);
 }
 
@@ -820,8 +894,12 @@ function startPoller(launch, finalize, web) {
 // turunu bekliyordu. Ayni webTick, AYNI kilitle (_ticking) cagrilir: zamanlayici o an calisiyorsa
 // ikinci kez baslatilmaz (ayni vhost icin iki is) - is o turda zaten baslar, cagiran bunu bilir.
 async function webSimdi() {
-  if (typeof _web !== 'function') return { kosan: 0, elle: 0, zamanlayiciYok: true };
-  if (_ticking) return { kosan: 0, elle: 0, kilitli: true };
+  if (typeof _web !== 'function') {
+    return { kosan: 0, elle: 0, zamanlayiciYok: true };
+  }
+  if (_ticking) {
+    return { kosan: 0, elle: 0, kilitli: true };
+  }
   _ticking = true;
   try {
     return await webTick();
@@ -835,7 +913,9 @@ async function webSimdi() {
 // baslatir (bekleyen varsa) ve sonuclarini okur. Zamanlayiciyla AYNI kilit: o calisiyorsa
 // bu tur atlanir (ayni vhost icin iki is / ayni listeye iki yazim olmasin).
 async function kayitCanli(recordId) {
-  if (_ticking) return { kilitli: true };
+  if (_ticking) {
+    return { kilitli: true };
+  }
   _ticking = true;
   try {
     const w = await webTick(recordId);
@@ -853,7 +933,9 @@ async function kayitCanli(recordId) {
 }
 
 function stopPoller() {
-  if (_timer) clearInterval(_timer);
+  if (_timer) {
+    clearInterval(_timer);
+  }
   _timer = null;
   _baslangic = null;
   _launch = null;
@@ -875,5 +957,5 @@ module.exports = {
   _onKontrolTick: onKontrolTick,
   _finalizeTick: finalizeTick,
   _webTick: webTick,
-  _webSonucTick: webSonucTick,
+  _webSonucTick: webSonucTick
 };

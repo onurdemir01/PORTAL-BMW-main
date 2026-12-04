@@ -18,15 +18,15 @@ const m = vi.hoisted(() => ({
   uygulamalar360: vi.fn(),
   uygulama360: vi.fn(),
   retireEtiketleri: vi.fn(),
-  iliskiKarar: vi.fn(),
+  iliskiKarar: vi.fn()
 }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/components/server_hub/SunucuPaneli', () => ({
-  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>,
+  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>
 }));
 
 import Uygulama360Tab from '@/components/server_hub/Uygulama360Tab';
@@ -36,7 +36,7 @@ import {
   ocpMetni,
   ortamRozeti,
   u360Say,
-  u360Suz,
+  u360Suz
 } from '@/components/server_hub/uygulama360';
 
 const oz = (ad: string, o: Partial<Sh360Ozet> = {}): Sh360Ozet => ({
@@ -64,7 +64,7 @@ const oz = (ad: string, o: Partial<Sh360Ozet> = {}): Sh360Ozet => ({
   etiket: null,
   sonTarama: '2026-11-07',
   bayatKopya: 0,
-  ...o,
+  ...o
 });
 const kop = (host: string, o: Partial<Sh360Kopya> = {}): Sh360Kopya => ({
   host,
@@ -84,12 +84,12 @@ const kop = (host: string, o: Partial<Sh360Kopya> = {}): Sh360Kopya => ({
   capraz: null,
   ear: [],
   deployment: null,
-  ...o,
+  ...o
 });
 const PAY = oz('pay', {
   ortamlar: [
     { ortam: 'PROD', toplam: 2, acik: 1, kapali: 1, olculemedi: 0 },
-    { ortam: 'TEST', toplam: 1, acik: 1, kapali: 0, olculemedi: 0 },
+    { ortam: 'TEST', toplam: 1, acik: 1, kapali: 0, olculemedi: 0 }
   ],
   kopyaSayisi: 3,
   autostartUyumsuz: 1,
@@ -100,16 +100,16 @@ const PAY = oz('pay', {
     yerler: [{ namespace: 'pay-prod', cluster: 'c1' }],
     yerSayisi: 2,
     istek: 150,
-    tasinmisOlabilir: true,
+    tasinmisOlabilir: true
   },
   retirement: [{ kayit: 4, hedef: 9, durum: 'stopped', host: 'P2' }],
-  etiket: { seviye: 'SUPHELI', kurallar: ['R8', 'R9', 'R12'], sayi: 1, bekleyen: 1, hazir: 0 },
+  etiket: { seviye: 'SUPHELI', kurallar: ['R8', 'R9', 'R12'], sayi: 1, bekleyen: 1, hazir: 0 }
 });
 const LEGACY = oz('legacy', {
   ortamlar: [{ ortam: 'TEST', toplam: 1, acik: 1, kapali: 0, olculemedi: 0 }],
   kalinti: 1,
   riskliKopya: 1,
-  etiket: { seviye: 'SUPHELI', kurallar: ['R10'], sayi: 1, bekleyen: 1, hazir: 0 },
+  etiket: { seviye: 'SUPHELI', kurallar: ['R10'], sayi: 1, bekleyen: 1, hazir: 0 }
 });
 const SAKIN = oz('sakin');
 const sonuc = (o: Partial<Sh360Sonuc> = {}): Sh360Sonuc => ({
@@ -118,11 +118,11 @@ const sonuc = (o: Partial<Sh360Sonuc> = {}): Sh360Sonuc => ({
   capraz: {
     ocp: { okunamadi: false, uygulama: 3 },
     kullanim: { okunamadi: false, olcum: 3 },
-    retirement: { okunamadi: false, hedef: 1 },
+    retirement: { okunamadi: false, hedef: 1 }
   },
   ear: { okunamadi: false, hostSayisi: 3 },
   uygulamalar: [PAY, LEGACY, SAKIN],
-  ...o,
+  ...o
 });
 const btn = (ad: string | RegExp) => screen.getByRole('button', { name: ad });
 
@@ -132,7 +132,7 @@ beforeEach(() => {
   m.uygulamalar360.mockResolvedValue(sonuc());
   m.retireEtiketleri.mockResolvedValue({ ok: true, kurallar: [], etiketler: [], ozet: {} });
   m.iliskiKarar.mockRejectedValue(
-    Object.assign(new Error('Uygulama artık grafikte yok ya da kopyası yok.'), { status: 409 }),
+    Object.assign(new Error('Uygulama artık grafikte yok ya da kopyası yok.'), { status: 409 })
   );
 });
 
@@ -142,16 +142,18 @@ describe('Uygulama 360', () => {
     await screen.findByText('1–3 / 3');
     const basliklar = () =>
       screen.getAllByRole('columnheader').map((h) => h.textContent?.replace(/ⓘ/g, '').trim());
-    for (const b of ['Uygulama', 'Ortamlar', 'Etiket', 'Risk', 'OpenShift', 'Retirement'])
+    for (const b of ['Uygulama', 'Ortamlar', 'Etiket', 'Risk', 'OpenShift', 'Retirement']) {
       expect(basliklar().some((x) => x?.startsWith(b))).toBe(true);
+    }
     expect(basliklar().some((x) => x?.startsWith('Deployment'))).toBe(false);
     expect(screen.getByText('PROD 1/2')).toBeInTheDocument();
     expect(screen.getByText('taşınmış olabilir')).toBeInTheDocument();
     expect(screen.getByText('#4 · DURDURULDU')).toBeInTheDocument();
     fireEvent.click(btn('Ayrıntılı kolonlar'));
     expect(btn('Ayrıntılı kolonlar')).toHaveAttribute('aria-pressed', 'true');
-    for (const b of ['Deployment', 'JBoss trafik', 'Auto-start uyumsuz', 'OpenShift istek'])
+    for (const b of ['Deployment', 'JBoss trafik', 'Auto-start uyumsuz', 'OpenShift istek']) {
       expect(basliklar().some((x) => x?.startsWith(b))).toBe(true);
+    }
     unmount();
     render(<Uygulama360Tab />);
     await screen.findByText('1–3 / 3');
@@ -201,13 +203,13 @@ describe('Uygulama 360', () => {
               kopya: { nedenler: ['calisma'], digerleri: [], kopyaSayisi: 2 },
               kalinti: null,
               ocp: null,
-              celiski: [{ kayit: 4, hedef: 9, durum: 'stopped', nedenler: ['autostart'] }],
-            },
+              celiski: [{ kayit: 4, hedef: 9, durum: 'stopped', nedenler: ['autostart'] }]
+            }
           }),
-          kop('T1', { ortam: 'TEST', ad: 'pay-T', taze: false, taramaTarihi: '2026-11-01' }),
+          kop('T1', { ortam: 'TEST', ad: 'pay-T', taze: false, taramaTarihi: '2026-11-01' })
         ],
-        etiketler: [],
-      },
+        etiketler: []
+      }
     });
     render(<Uygulama360Tab />);
     await screen.findByText('1–3 / 3');
@@ -216,7 +218,7 @@ describe('Uygulama 360', () => {
     expect(m.uygulama360).toHaveBeenCalledWith('PAY');
     // Retirement Analizi rozeti: ayni taban ad anahtari; 409 "yok" diye yazilir (okunamadi degil)
     expect(
-      await within(a).findByText('Uygulama artık grafikte yok ya da kopyası yok.'),
+      await within(a).findByText('Uygulama artık grafikte yok ya da kopyası yok.')
     ).toBeInTheDocument();
     expect(m.iliskiKarar).toHaveBeenCalledWith('app:PAY');
     const p2 = within(a).getByRole('button', { name: 'P2 sunucu paneli' });
@@ -226,9 +228,10 @@ describe('Uygulama 360', () => {
       'auto-start açık',
       'kopyalardan farklı',
       'Retirement ile çelişiyor',
-      '#4 · DURDURULDU',
-    ])
+      '#4 · DURDURULDU'
+    ]) {
       expect(within(p2).getByText(t)).toBeInTheDocument();
+    }
     expect(within(a).getByText('bayat (2026-11-01)')).toBeInTheDocument();
     expect(within(a).getByText(/P2: #4 STOP edildi ama auto-start açık/)).toBeInTheDocument();
     // Etiket verisi yalnız sunucu paneli açılınca iner.
@@ -244,7 +247,7 @@ describe('Uygulama 360', () => {
     m.uygulama360.mockResolvedValue({
       ok: false,
       message: 'legacy artık listede yok',
-      _httpStatus: 409,
+      _httpStatus: 409
     });
     fireEvent.click(screen.getByText('legacy'));
     expect(await screen.findByText('legacy artık listede yok')).toBeInTheDocument();
@@ -257,14 +260,14 @@ describe('Uygulama 360', () => {
         capraz: {
           ocp: { okunamadi: true, hata: 'x', uygulama: 0 },
           kullanim: { okunamadi: false, olcum: 0 },
-          retirement: { okunamadi: true, hata: 'y', hedef: 0 },
+          retirement: { okunamadi: true, hata: 'y', hedef: 0 }
         },
-        uygulamalar: [SAKIN],
-      }),
+        uygulamalar: [SAKIN]
+      })
     );
     render(<Uygulama360Tab />);
     expect(
-      await screen.findByText(/Okunamayan kaynak: OpenShift envanteri .*Retirement kayıtları/),
+      await screen.findByText(/Okunamayan kaynak: OpenShift envanteri .*Retirement kayıtları/)
     ).toBeInTheDocument();
     expect(screen.getByText('okunamadı')).toBeInTheDocument();
   });
@@ -273,7 +276,7 @@ describe('Uygulama 360', () => {
     m.uygulamalar360.mockResolvedValueOnce({
       ok: false,
       message: 'Server Hub okunamadı',
-      uygulamalar: [],
+      uygulamalar: []
     });
     render(<Uygulama360Tab />);
     expect(await screen.findByText('Server Hub okunamadı')).toBeInTheDocument();
@@ -285,27 +288,27 @@ describe('Uygulama 360', () => {
 describe('UA7 saf yardımcılar', () => {
   it('ortam rozeti, kopya rozetleri, matris, çip sayıları', () => {
     expect(ortamRozeti({ ortam: 'PROD', toplam: 2, acik: 2, kapali: 0, olculemedi: 0 }).ton).toBe(
-      'iyi',
+      'iyi'
     );
     expect(ortamRozeti({ ortam: 'PROD', toplam: 2, acik: 0, kapali: 2, olculemedi: 0 }).ton).toBe(
-      'kotu',
+      'kotu'
     );
     expect(ortamRozeti({ ortam: 'PROD', toplam: 2, acik: 1, kapali: 1, olculemedi: 0 }).ton).toBe(
-      'uyari',
+      'uyari'
     );
     expect(ortamRozeti({ ortam: 'PROD', toplam: 2, acik: 2, kapali: 0, olculemedi: 1 }).ton).toBe(
-      'notr',
+      'notr'
     );
     const r = kopyaRozetleri(kop('P1', { calisiyor: null, autoStart: 'false' }));
     expect(r.map((x) => x.metin)).toEqual(['ölçülemedi', 'auto-start kapalı', 'trafik var']);
     expect(r[1].ton).toBe('notr');
     expect(
-      kopyaRozetleri(kop('P1', { autostartUyumsuz: 'REBOOT_RISK', autoStart: 'false' }))[1].ton,
+      kopyaRozetleri(kop('P1', { autostartUyumsuz: 'REBOOT_RISK', autoStart: 'false' }))[1].ton
     ).toBe('kotu');
     expect(
       matris([kop('P1'), kop('T1', { ortam: 'TEST' }), kop('P1', { gen: 8 }), kop('P2')]).map(
-        (s) => `${s.ortam}:${s.hucreler.map((h) => `${h.host}x${h.kopyalar.length}`).join(',')}`,
-      ),
+        (s) => `${s.ortam}:${s.hucreler.map((h) => `${h.host}x${h.kopyalar.length}`).join(',')}`
+      )
     ).toEqual(['PROD:P1x2,P2x1', 'TEST:T1x1']);
     // Retirement çipi: kaydı olmasa da kayıtla çelişen uygulama.
     expect(u360Suz([oz('c', { celiski: 1 }), SAKIN], 'retirement').map((u) => u.ad)).toEqual(['c']);
@@ -313,7 +316,7 @@ describe('UA7 saf yardımcılar', () => {
     expect([ocpMetni(SAKIN, true), ocpMetni(SAKIN, false), ocpMetni(PAY, true)]).toEqual([
       'okunamadı',
       'yok',
-      'taşınmış olabilir',
+      'taşınmış olabilir'
     ]);
     expect(u360Say([PAY, LEGACY, SAKIN])).toEqual({
       hepsi: 3,
@@ -322,7 +325,7 @@ describe('UA7 saf yardımcılar', () => {
       kopya: 1,
       kalinti: 1,
       ocp: 1,
-      retirement: 1,
+      retirement: 1
     });
   });
 });
@@ -335,11 +338,11 @@ describe('RA10 Retirement ile kapatılmış kopya rozetleri', () => {
       acik: 0,
       kapali: 0,
       olculemedi: 0,
-      retire: 2,
+      retire: 2
     });
     expect([yalniz.metin, yalniz.ton]).toEqual(['PROD 0/0 · 2 retire', 'notr']);
     expect(yalniz.title).toBe(
-      'PROD: 0 açık, 0 kapalı, 2 retire (Retirement ile kapatıldı) (toplam 2)',
+      'PROD: 0 açık, 0 kapalı, 2 retire (Retirement ile kapatıldı) (toplam 2)'
     );
     const karisik = ortamRozeti({
       ortam: 'PROD',
@@ -347,16 +350,16 @@ describe('RA10 Retirement ile kapatılmış kopya rozetleri', () => {
       acik: 1,
       kapali: 0,
       olculemedi: 0,
-      retire: 1,
+      retire: 1
     });
     expect([karisik.metin, karisik.ton]).toEqual(['PROD 1/1 · 1 retire', 'iyi']);
     // Retire dışındaki kopyaların hepsi kapalıysa yine kötü (gerçek alarm korunur).
     expect(
-      ortamRozeti({ ortam: 'PROD', toplam: 1, acik: 0, kapali: 1, olculemedi: 0, retire: 1 }).ton,
+      ortamRozeti({ ortam: 'PROD', toplam: 1, acik: 0, kapali: 1, olculemedi: 0, retire: 1 }).ton
     ).toBe('kotu');
     // Eski yanıt (retire alanı yok): metin değişmez.
     expect(ortamRozeti({ ortam: 'QA', toplam: 1, acik: 1, kapali: 0, olculemedi: 0 }).metin).toBe(
-      'QA 1/1',
+      'QA 1/1'
     );
   });
   it('kapalı retire kopyası nötr "kapalı (retire)"; STOP edilmemiş kayıt uyarı kalır', () => {
@@ -364,22 +367,22 @@ describe('RA10 Retirement ile kapatılmış kopya rozetleri', () => {
       kop('P1', {
         calisiyor: false,
         autoStart: 'false',
-        retirement: [{ kayit: 24, hedef: 7, durum: 'stopped' }],
-      }),
+        retirement: [{ kayit: 24, hedef: 7, durum: 'stopped' }]
+      })
     );
     expect([r[0].metin, r[0].ton, r[0].title]).toEqual([
       'kapalı (retire)',
       'notr',
-      'Retirement #24 ile kapatıldı: beklenen durum',
+      'Retirement #24 ile kapatıldı: beklenen durum'
     ]);
     expect(
       kopyaRozetleri(
         kop('P1', {
           calisiyor: false,
           autoStart: 'false',
-          retirement: [{ kayit: 24, hedef: 7, durum: 'planned' }],
-        }),
-      )[0],
+          retirement: [{ kayit: 24, hedef: 7, durum: 'planned' }]
+        })
+      )[0]
     ).toEqual({ metin: 'kapalı', ton: 'uyari' });
   });
 });
@@ -390,7 +393,7 @@ describe('RA14 Retirement doğrulaması bekliyor (tarama STOP öncesi / STOP gü
     kalinti: null,
     ocp: null,
     celiski: [],
-    dogrulanamadi,
+    dogrulanamadi
   });
   const ret = [{ kayit: 24, hedef: 7, durum: 'stopped' }];
   it('JVM çalışıyor görünüyorsa uyarı rozeti; yeşil "çalışıyor" tek başına kalmaz', () => {
@@ -404,15 +407,15 @@ describe('RA14 Retirement doğrulaması bekliyor (tarama STOP öncesi / STOP gü
             durum: 'stopped',
             kaynak: 'SERVER_HUB',
             nedenler: ['calisiyor', 'autostart'],
-            sira: 'belirsiz',
-          },
-        ]),
-      }),
+            sira: 'belirsiz'
+          }
+        ])
+      })
     );
     const b = r.find((x) => x.metin === 'Retirement doğrulaması bekliyor');
     expect(b?.ton).toBe('uyari');
     expect(b?.title).toBe(
-      'Retirement #24: JVM çalışıyor / auto-start açık görünüyor ama tarama STOP’tan önce ya da STOP günü alınmış; bir sonraki tarama doğrular',
+      'Retirement #24: JVM çalışıyor / auto-start açık görünüyor ama tarama STOP’tan önce ya da STOP günü alınmış; bir sonraki tarama doğrular'
     );
     expect(r.some((x) => x.ton === 'kotu')).toBe(false);
   });
@@ -422,20 +425,18 @@ describe('RA14 Retirement doğrulaması bekliyor (tarama STOP öncesi / STOP gü
         calisiyor: false,
         autoStart: 'false',
         retirement: ret,
-        capraz: cap([
-          { kayit: 24, hedef: 7, durum: 'stopped', kaynak: 'EAR', nedenler: ['paket'] },
-        ]),
-      }),
+        capraz: cap([{ kayit: 24, hedef: 7, durum: 'stopped', kaynak: 'EAR', nedenler: ['paket'] }])
+      })
     );
     expect(r.find((x) => x.metin === 'Retirement doğrulaması bekliyor')?.ton).toBe('notr');
     expect(
       kopyaRozetleri(kop('P1', { capraz: cap([]) })).some(
-        (x) => x.metin === 'Retirement doğrulaması bekliyor',
-      ),
+        (x) => x.metin === 'Retirement doğrulaması bekliyor'
+      )
     ).toBe(false);
     // Eski yanıt (alan yok) düşmez.
     expect(
-      kopyaRozetleri(kop('P1', { capraz: { ...cap([]), dogrulanamadi: undefined } })).length,
+      kopyaRozetleri(kop('P1', { capraz: { ...cap([]), dogrulanamadi: undefined } })).length
     ).toBeGreaterThan(0);
   });
 });

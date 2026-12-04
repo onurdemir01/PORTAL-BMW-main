@@ -43,7 +43,7 @@ const SH_KOLONLAR = Object.freeze({
     'scan_errors',
     'proc_visibility',
     'sock_visibility',
-    'loaded_at',
+    'loaded_at'
   ],
   'dbo.Server_Hub_Init': ['host', 'scan_date', 'root', 'file', 'status', 'sha512'],
   'dbo.Server_Hub_Jboss': [
@@ -59,7 +59,7 @@ const SH_KOLONLAR = Object.freeze({
     'cli_rescue',
     'cli_run_as',
     'host_config',
-    'dc_role',
+    'dc_role'
   ],
   // FILO sorgusu: jvm_args / configured_jvm_args / jvm_arg_diff YOK (agir; yalniz tek
   // sunucu ayrintisinda, maskeli - JVM_AGIR_KOLONLAR).
@@ -86,7 +86,7 @@ const SH_KOLONLAR = Object.freeze({
     'cfg_ports',
     'cfg_ports_src',
     'jvm_arg_status',
-    'jvm_args_src',
+    'jvm_args_src'
   ],
   'dbo.Server_Hub_Web': [
     'host',
@@ -100,7 +100,7 @@ const SH_KOLONLAR = Object.freeze({
     'run_as',
     'check_rc',
     'vhost_trust',
-    'running_src',
+    'running_src'
   ],
   'dbo.Server_Hub_Vhosts': [
     'host',
@@ -124,10 +124,10 @@ const SH_KOLONLAR = Object.freeze({
     'last_line_epoch',
     'log_read_as',
     'repeat_7d',
-    'repeat_uris',
+    'repeat_uris'
   ],
   'dbo.Server_Hub_Ips': ['host', 'scan_date', 'ip', 'iface', 'used_by', 'is_primary'],
-  'dbo.Server_Hub_Sshd': ['host', 'scan_date', 'max_sessions', 'max_startups', 'active_sessions'],
+  'dbo.Server_Hub_Sshd': ['host', 'scan_date', 'max_sessions', 'max_startups', 'active_sessions']
 });
 const JVM_AGIR_KOLONLAR = Object.freeze(['jvm_args', 'configured_jvm_args', 'jvm_arg_diff']);
 // PARAMETRE FARKI ISARETI (2026-11-06, JVM_PARAM_FARKI): agir jvm_arg_diff metni filoya INMEZ; SQL
@@ -153,7 +153,7 @@ const SH_ESKI_KOLONLAR = Object.freeze({
     'running',
     'auto_start',
     'server_state',
-    'ports',
+    'ports'
   ],
   'dbo.Server_Hub_Web': ['host', 'scan_date', 'product', 'running', 'syntax', 'detail'],
   'dbo.Server_Hub_Vhosts': [
@@ -170,10 +170,10 @@ const SH_ESKI_KOLONLAR = Object.freeze({
     'hc_24h',
     'shared',
     'sampled',
-    'conf_file',
+    'conf_file'
   ],
   'dbo.Server_Hub_Ips': ['host', 'scan_date', 'ip', 'iface', 'used_by', 'is_primary'],
-  'dbo.Server_Hub_Sshd': ['host', 'scan_date', 'max_sessions', 'max_startups', 'active_sessions'],
+  'dbo.Server_Hub_Sshd': ['host', 'scan_date', 'max_sessions', 'max_startups', 'active_sessions']
 });
 
 /**
@@ -185,12 +185,14 @@ async function shKolonlari(query) {
   const ids = tablolar.map((t) => `OBJECT_ID('${t}')`).join(', ');
   try {
     const r = await query(
-      `SELECT OBJECT_NAME(c.object_id) AS tbl, c.name AS name FROM sys.columns c WHERE c.object_id IN (${ids})`,
+      `SELECT OBJECT_NAME(c.object_id) AS tbl, c.name AS name FROM sys.columns c WHERE c.object_id IN (${ids})`
     );
     const cols = new Map();
     for (const row of r.recordset || []) {
       const t = `dbo.${String(row.tbl)}`.toLowerCase();
-      if (!cols.has(t)) cols.set(t, new Set());
+      if (!cols.has(t)) {
+        cols.set(t, new Set());
+      }
       cols.get(t).add(String(row.name).toLowerCase());
     }
     return { ok: true, cols };
@@ -201,9 +203,13 @@ async function shKolonlari(query) {
 
 /** Beklenen (SPEC) kolonlarin tabloda MEVCUT olanlari. Tablo yoksa []. */
 function secilecekKolonlar(tablo, kol, beklenen) {
-  if (!kol.ok) return SH_ESKI_KOLONLAR[tablo] || [];
+  if (!kol.ok) {
+    return SH_ESKI_KOLONLAR[tablo] || [];
+  }
   const var_ = kol.cols.get(tablo.toLowerCase());
-  if (!var_) return [];
+  if (!var_) {
+    return [];
+  }
   return beklenen.filter((c) => var_.has(c.toLowerCase()));
 }
 
@@ -214,7 +220,7 @@ const FIX_ACTIONS = new Set([
   'jboss_autostart_off',
   'jboss_retire',
   'apache_comment_line',
-  'apache_retire_vhost',
+  'apache_retire_vhost'
 ]);
 
 // Son degerlendirme onbellegi (tum filo icin 7 tablo okumak 1-2 sn; ekran her acilista yeniden
@@ -254,7 +260,7 @@ function loadIssuesOku(query) {
   return query(
     `SELECT li.host, li.scan_date, li.issue, li.detail, li.run_at FROM dbo.Server_Hub_LoadIssues li
      JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_LoadIssues GROUP BY host) m
-       ON m.host = li.host AND m.d = li.scan_date`,
+       ON m.host = li.host AND m.d = li.scan_date`
   )
     .then((r) => r.recordset || [])
     .catch(() => []);
@@ -263,7 +269,9 @@ function loadIssuesOku(query) {
 async function loadLatest() {
   const { query } = require('../inventory/mssql.cjs');
   const ex = await query(`SELECT OBJECT_ID('dbo.Server_Hub_Hosts') AS oid`);
-  if (!ex.recordset?.[0]?.oid) return { tableMissing: true, data: null };
+  if (!ex.recordset?.[0]?.oid) {
+    return { tableMissing: true, data: null };
+  }
   // PARALEL (2026-11-14, B4): sema, MWAppsInventory, Inventory (kolon -> satir zinciri) ve LoadIssues
   // birbirini beklemez; 8 tablo sorgusu yalniz semayi bekler. Eskiden 5-6 sirali DB tur yolculugu
   // vardi; soguk onbellekte her Ayrinti acilisi bunu bekliyordu.
@@ -272,7 +280,9 @@ async function loadLatest() {
   // (sys.columns ile kesisim); [koseli] ad: 'file' SQL Server'da ayrilmis sozcuk.
   const q = (table, ek = []) => {
     const cols = secilecekKolonlar(table, kol, SH_KOLONLAR[table]);
-    if (!cols.length) return Promise.resolve([]);
+    if (!cols.length) {
+      return Promise.resolve([]);
+    }
     // CIFT SATIR (2026-11-14): id, cift-satir.cjs'in "en son yukleme kalir" secimi icin; ayiklamadan sonra silinir.
     // Sema okunamazsa (C3) id secilmez: kopyalardan HANGISININ kalacagi belirsizdir (assess C3'te eylem onermez).
     const idEk =
@@ -282,7 +292,7 @@ async function loadLatest() {
     return query(
       `SELECT ${[...cols.map((c) => 't.[' + c + ']'), ...ek, ...idEk].join(', ')} FROM ${table} t
        JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m
-         ON m.host = t.host AND m.d = t.scan_date`,
+         ON m.host = t.host AND m.d = t.scan_date`
     ).then((r) => r.recordset || []);
   };
   // JVM GERCEGI (kullanici, 2026-09-22): "JVM bilgilerini middleware_applications_inventory/jboss
@@ -290,7 +300,7 @@ async function loadLatest() {
   // (running/stopped), jvm_count, autostarts ("true false ..."), env, tier. Server Hub'in kendi CLI
   // taramasiyla BIRLESTIRILIR: CLI yoksa envanter, ikisi de varsa celiski bulgusu.
   const mwAppsP = query(
-    `SELECT host, app, env, domain, status, jvm_count, autostarts, tier FROM dbo.MWAppsInventory WHERE host IS NOT NULL AND app IS NOT NULL`,
+    `SELECT host, app, env, domain, status, jvm_count, autostarts, tier FROM dbo.MWAppsInventory WHERE host IS NOT NULL AND app IS NOT NULL`
   )
     .then((r) => r.recordset || [])
     .catch(() => []);
@@ -302,7 +312,7 @@ async function loadLatest() {
   // LoadIssues sorgusu asagida tanimli ama BURADA baslar (paralel).
   const loadIssuesP = loadIssuesOku(query);
   const invCols = await query(
-    `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Inventory')`,
+    `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Inventory')`
   )
     .then((r) => (r.recordset || []).map((c) => String(c.name)))
     .catch(() => []);
@@ -316,7 +326,7 @@ async function loadLatest() {
     //   ihs_version · jboss_version · nginx_version · rha_version · was_version · ctg_version
     { col: 'rha_version', product: 'RHA' },
     { col: 'jboss_version', product: 'JBOSS' },
-    { col: 'was_version', product: 'WAS' },
+    { col: 'was_version', product: 'WAS' }
   ];
   // HANGI URUNUN ENVANTER SUTUNU YOK (2026-10-01): olmayan sutunu sessizce atmak, o urunun
   // envanterini 0 gosteriyordu. Uretimde RHA tam olarak boyle okundu - `apache_version` da
@@ -326,17 +336,21 @@ async function loadLatest() {
   const PRODUCT_COLS_ALL = PRODUCT_COLS;
   const invProductCols = {};
   for (const { col, product } of PRODUCT_COLS_ALL) {
-    if (!invProductCols[product]) invProductCols[product] = { cols: [], present: [] };
+    if (!invProductCols[product]) {
+      invProductCols[product] = { cols: [], present: [] };
+    }
     invProductCols[product].cols.push(col);
-    if (hasCol(col)) invProductCols[product].present.push(col);
+    if (hasCol(col)) {
+      invProductCols[product].present.push(col);
+    }
   }
   const invProductUnknown = Object.fromEntries(
-    Object.entries(invProductCols).map(([p, v]) => [p, v.present.length === 0]),
+    Object.entries(invProductCols).map(([p, v]) => [p, v.present.length === 0])
   );
   const invSelect = [
     'host',
     hasCol('env') ? 'env' : null,
-    ...[...new Set(PRODUCT_COLS_ALL.filter((x) => hasCol(x.col)).map((x) => x.col))],
+    ...[...new Set(PRODUCT_COLS_ALL.filter((x) => hasCol(x.col)).map((x) => x.col))]
   ]
     .filter(Boolean)
     .join(', ');
@@ -345,12 +359,16 @@ async function loadLatest() {
       (r.recordset || []).map((row) => {
         const products = [];
         for (const { col, product } of PRODUCT_COLS_ALL) {
-          if (!hasCol(col)) continue;
+          if (!hasCol(col)) {
+            continue;
+          }
           const v = row[col] == null ? '' : String(row[col]).trim();
-          if (v && !products.includes(product)) products.push(product);
+          if (v && !products.includes(product)) {
+            products.push(product);
+          }
         }
         return { host: row.host, env: row.env, invProducts: products };
-      }),
+      })
     )
     .catch(() => []);
   const kol = await kolP;
@@ -362,12 +380,12 @@ async function loadLatest() {
       'dbo.Server_Hub_Jvms',
       kol.ok && (kol.cols.get('dbo.server_hub_jvms') || new Set()).has('jvm_arg_diff')
         ? [ARG_FARK_IFADE]
-        : [],
+        : []
     ),
     q('dbo.Server_Hub_Web'),
     q('dbo.Server_Hub_Vhosts'),
     q('dbo.Server_Hub_Ips'),
-    q('dbo.Server_Hub_Sshd').catch(() => []), // tablo eski taramada yoksa
+    q('dbo.Server_Hub_Sshd').catch(() => []) // tablo eski taramada yoksa
   ]);
   // CIFT SATIR (uretim 2026-11-14): ayni host+gun icin dogal anahtari ayni satirlar tekillestirilir
   // (en buyuk id kalir) ve sayilir; sayi summary.ciftSatir ile ekrana/loga cikar (cift-satir.cjs).
@@ -379,7 +397,7 @@ async function loadLatest() {
     'dbo.Server_Hub_Web': web0,
     'dbo.Server_Hub_Vhosts': vhosts0,
     'dbo.Server_Hub_Ips': ips0,
-    'dbo.Server_Hub_Sshd': sshd0,
+    'dbo.Server_Hub_Sshd': sshd0
   });
   const {
     'dbo.Server_Hub_Hosts': hosts,
@@ -389,7 +407,7 @@ async function loadLatest() {
     'dbo.Server_Hub_Web': web,
     'dbo.Server_Hub_Vhosts': vhosts,
     'dbo.Server_Hub_Ips': ips,
-    'dbo.Server_Hub_Sshd': sshd,
+    'dbo.Server_Hub_Sshd': sshd
   } = tek.tablolar;
   const [mwApps, invEnv, loadIssues] = await Promise.all([mwAppsP, invEnvP, loadIssuesP]);
   return {
@@ -410,8 +428,8 @@ async function loadLatest() {
       // C3: kolon listesi okunamadi -> sema bilinmiyor (assess kapali kalir)
       schemaUnknown: !kol.ok,
       // ayiklanan cift satir sayisi (toplam + tablo basina); 0 = temiz
-      ciftSatir: tek.ciftSatir,
-    },
+      ciftSatir: tek.ciftSatir
+    }
   };
 }
 
@@ -427,11 +445,17 @@ async function loadLatest() {
 async function loadJvmAgir(host, opts) {
   const { query, sql } = require('../inventory/mssql.cjs');
   let kol = opts?.kol ? await opts.kol : null;
-  if (!kol) kol = await shKolonlari(query);
-  if (!kol.ok) return new Map();
+  if (!kol) {
+    kol = await shKolonlari(query);
+  }
+  if (!kol.ok) {
+    return new Map();
+  }
   const var_ = kol.cols.get('dbo.server_hub_jvms') || new Set();
   const agir = JVM_AGIR_KOLONLAR.filter((c) => var_.has(c));
-  if (!agir.length) return new Map();
+  if (!agir.length) {
+    return new Map();
+  }
   // CIFT SATIR (2026-11-14): ayni (gen, jvm) iki kez varsa Map.set SON satiri tutar; ORDER BY id ile
   // son = en buyuk id = filo okumasinin (cift-satir.cjs) sectigi satir.
   const sirala = var_.has('id') ? '\n     ORDER BY t.[id]' : '';
@@ -441,18 +465,19 @@ async function loadJvmAgir(host, opts) {
             WHERE host = @h OR host LIKE @h + '.%' GROUP BY host) m
        ON m.host = t.host AND m.d = t.scan_date
      WHERE t.host = @h OR t.host LIKE @h + '.%'${sirala}`,
-    [{ name: 'h', type: sql.NVarChar(64), value: host }],
+    [{ name: 'h', type: sql.NVarChar(64), value: host }]
   )
     .then((r) => r.recordset || [])
     .catch(() => []);
   const out = new Map();
-  for (const r of rows)
+  for (const r of rows) {
     out.set(
       `${Number(r.gen)}|${String(r.jvm || '')
         .trim()
         .toLowerCase()}`,
-      r,
+      r
     );
+  }
   return out;
 }
 
@@ -474,18 +499,24 @@ loadJvmAgir.semaOku = jvmAgirSemasi;
 const SEMA_MS = 60 * 1000;
 let _semaBellek = null; // { at, p }
 function semaKisaOnbellek() {
-  if (_semaBellek && Date.now() - _semaBellek.at < SEMA_MS) return _semaBellek.p;
+  if (_semaBellek && Date.now() - _semaBellek.at < SEMA_MS) {
+    return _semaBellek.p;
+  }
   const kayit = { at: Date.now(), p: jvmAgirSemasi() };
   _semaBellek = kayit;
   kayit.p.then(
     (k) => {
       if (!k?.ok) {
-        if (_semaBellek === kayit) _semaBellek = null;
+        if (_semaBellek === kayit) {
+          _semaBellek = null;
+        }
       }
     },
     () => {
-      if (_semaBellek === kayit) _semaBellek = null;
-    },
+      if (_semaBellek === kayit) {
+        _semaBellek = null;
+      }
+    }
   );
   return kayit.p;
 }
@@ -496,21 +527,29 @@ let _sonCiftLog = '';
 function ciftSatirYayinla(value, data) {
   const c = data?.ciftSatir || { toplam: 0, tablolar: {} };
   value.ciftSatir = c;
-  if (value.summary) value.summary.ciftSatir = c;
+  if (value.summary) {
+    value.summary.ciftSatir = c;
+  }
   const imza = JSON.stringify(c);
-  if (imza === _sonCiftLog) return;
+  if (imza === _sonCiftLog) {
+    return;
+  }
   const onceVardi = _sonCiftLog !== '' && !/"toplam":0[,}]/.test(_sonCiftLog);
   _sonCiftLog = imza;
-  if (c.toplam > 0)
+  if (c.toplam > 0) {
     console.warn(
-      `[ServerHub] ${c.toplam} cift satir ayiklandi (en son yukleme tutuldu): ${JSON.stringify(c.tablolar)}`,
+      `[ServerHub] ${c.toplam} cift satir ayiklandi (en son yukleme tutuldu): ${JSON.stringify(c.tablolar)}`
     );
-  else if (onceVardi) console.log('[ServerHub] cift satir 0a indi (DB temiz)');
+  } else if (onceVardi) {
+    console.log('[ServerHub] cift satir 0a indi (DB temiz)');
+  }
 }
 
 /** Tam okuma + degerlendirme (tek ucus; nesil eskiyse sonuc onbellege yazilmaz). */
 function hesapla() {
-  if (_ucus?.nesil === _nesil) return _ucus.p;
+  if (_ucus?.nesil === _nesil) {
+    return _ucus.p;
+  }
   const nesil = _nesil;
   const p = (async () => {
     const t0 = Date.now();
@@ -522,7 +561,7 @@ function hesapla() {
       loadLatest(),
       earSonDurum(),
       caprazVeri(),
-      ayarlar.oku(),
+      ayarlar.oku()
     ]);
     const t1 = Date.now();
     const value = tableMissing
@@ -531,42 +570,50 @@ function hesapla() {
           tableMissing: false,
           ...assess(
             { ...data, ear, capraz },
-            { seviyeler: ayar.seviyeler, kokYoksay: ayar.kokYoksay },
-          ),
+            { seviyeler: ayar.seviyeler, kokYoksay: ayar.kokYoksay }
+          )
         };
     value.ayar = {
       okunamadi: ayar.okunamadi === true,
-      seviyeDegisen: Object.keys(ayar.seviyeler).length,
+      seviyeDegisen: Object.keys(ayar.seviyeler).length
     };
     value.ear = {
       okunamadi: ear.okunamadi === true,
       hata: ear.hata || '',
-      hostSayisi: ear.hostlar.length,
+      hostSayisi: ear.hostlar.length
     };
     value.capraz = caprazDurumu(capraz);
     ciftSatirYayinla(value, data);
     _sonOlcum = { db: t1 - t0, assess: Date.now() - t1 };
-    if (Date.now() - t0 > YAVAS_MS)
+    if (Date.now() - t0 > YAVAS_MS) {
       console.log(
-        `[ServerHub] degerlendirme ${Date.now() - t0} ms (db ${_sonOlcum.db}, assess ${_sonOlcum.assess})`,
+        `[ServerHub] degerlendirme ${Date.now() - t0} ms (db ${_sonOlcum.db}, assess ${_sonOlcum.assess})`
       );
+    }
     // SEMA BILINMIYOR (C3) sonucu onbellege ALINMAZ: gecici hata 60 sn boyunca "kapali" /
     // "geri alma serbest" gostermesin; bir sonraki istek kolonlari yeniden okur. Onceki
     // (saglam) onbellek de silinir - ekran ayni dakika icinde iki farkli gercek gostermesin.
-    if (value.schemaUnknown) _cache = { at: 0, value: null };
-    else if (nesil === _nesil) _cache = { at: Date.now(), value };
+    if (value.schemaUnknown) {
+      _cache = { at: 0, value: null };
+    } else if (nesil === _nesil) {
+      _cache = { at: Date.now(), value };
+    }
     return value;
   })();
   _ucus = { nesil, p };
   p.then(
     () => {
       _sonHata = null;
-      if (_ucus?.p === p) _ucus = null;
+      if (_ucus?.p === p) {
+        _ucus = null;
+      }
     },
     (e) => {
       _sonHata = { at: Date.now(), mesaj: String(e?.message || e || 'okunamadi') };
-      if (_ucus?.p === p) _ucus = null;
-    },
+      if (_ucus?.p === p) {
+        _ucus = null;
+      }
+    }
   );
   return p;
 }
@@ -589,7 +636,9 @@ async function getAssessment(fresh, olcum, secenek) {
   const yas = Date.now() - _cache.at;
   const yasBilgisi = () => ({ yasMs: yas, hesaplandi: new Date(_cache.at).toISOString() });
   if (!fresh && _cache.value && yas < CACHE_MS) {
-    if (olcum) Object.assign(olcum, { kaynak: 'onbellek', ...yasBilgisi() });
+    if (olcum) {
+      Object.assign(olcum, { kaynak: 'onbellek', ...yasBilgisi() });
+    }
     return _cache.value;
   }
   const sinirsiz = secenek?.bayatSinirsiz === true && _sonHata === null && yas < BAYAT_SINIRSIZ_MS;
@@ -597,45 +646,51 @@ async function getAssessment(fresh, olcum, secenek) {
     const bilgi = yasBilgisi();
     const tazelemeHatasi = _sonHata ? _sonHata.mesaj : null;
     hesapla().catch((e) => console.warn('[ServerHub] arka plan tazelemesi dustu:', e?.message));
-    if (olcum) Object.assign(olcum, { kaynak: 'bayat', ...bilgi, tazelemeHatasi });
+    if (olcum) {
+      Object.assign(olcum, { kaynak: 'bayat', ...bilgi, tazelemeHatasi });
+    }
     return _cache.value;
   }
   const v = await hesapla();
-  if (olcum)
+  if (olcum) {
     Object.assign(olcum, {
       kaynak: 'taze',
       ..._sonOlcum,
       yasMs: 0,
-      hesaplandi: new Date(_cache.at || Date.now()).toISOString(),
+      hesaplandi: new Date(_cache.at || Date.now()).toISOString()
     });
+  }
   return v;
 }
 
 /** Server-Timing basligi (DevTools > Network > Timing): kaynak ve sureler. */
 function sureBasligi(res, o) {
   const parca = [`sh;desc="${o.kaynak || 'taze'}"`];
-  if (o.kaynak === 'taze')
+  if (o.kaynak === 'taze') {
     parca.push(`db;dur=${Number(o.db) || 0}`, `assess;dur=${Number(o.assess) || 0}`);
+  }
   res.set('Server-Timing', parca.join(', '));
 }
 
 /** /overview rollback alani (EK-1). Sema bilinmiyorsa v3 sayimi yapilamaz: geri alma YOK. */
 function rollbackBilgisi(a) {
   const sv = a.summary?.scanVersion || null;
-  if (a.schemaUnknown || sv?.schemaUnknown)
+  if (a.schemaUnknown || sv?.schemaUnknown) {
     return {
       allowed: false,
       v3Hosts: null,
       schemaUnknown: true,
       message:
-        'Server Hub şeması (sys.columns) okunamadı — v3 tarama sayısı bilinmiyor; Portal eski sürüme geri alınmamalı. Sayfayı yenileyin.',
+        'Server Hub şeması (sys.columns) okunamadı — v3 tarama sayısı bilinmiyor; Portal eski sürüme geri alınmamalı. Sayfayı yenileyin.'
     };
-  if (sv && sv.v3Hosts > 0)
+  }
+  if (sv && sv.v3Hosts > 0) {
     return {
       allowed: false,
       v3Hosts: sv.v3Hosts,
-      message: `${sv.v3Hosts} sunucunun son taraması yeni tarayıcıdan (scan_ver dolu) — Portal eski sürüme geri alınmamalı; önce Ansible geri alınıp eski tarayıcıyla bir tarama yüklenmeli.`,
+      message: `${sv.v3Hosts} sunucunun son taraması yeni tarayıcıdan (scan_ver dolu) — Portal eski sürüme geri alınmamalı; önce Ansible geri alınıp eski tarayıcıyla bir tarama yüklenmeli.`
     };
+  }
   return { allowed: true, v3Hosts: 0, message: '' };
 }
 
@@ -671,9 +726,9 @@ function hostRow(h) {
           .sort(
             (a, b) =>
               (({ danger: 3, warning: 2, info: 1 })[b.severity] || 0) -
-              ({ danger: 3, warning: 2, info: 1 }[a.severity] || 0),
-          )[0]?.text,
-      ) || null,
+              ({ danger: 3, warning: 2, info: 1 }[a.severity] || 0)
+          )[0]?.text
+      ) || null
   };
 }
 
@@ -700,13 +755,13 @@ function hostDetail(h, agir) {
     findings: h.findings.map((f) => ({
       ...f,
       text: maskText(f.text),
-      dogrulama: KODLAR.get(f.code)?.dogrulama || null,
+      dogrulama: KODLAR.get(f.code)?.dogrulama || null
     })),
     init: h.init,
     jboss: h.jboss.map((b) => ({
       ...b,
       note: maskText(b.note),
-      cliRescue: b.cliRescue == null ? b.cliRescue : maskText(b.cliRescue),
+      cliRescue: b.cliRescue == null ? b.cliRescue : maskText(b.cliRescue)
     })),
     jvms: h.jvms.map((j) => {
       const a = agirOf(j) || {};
@@ -729,8 +784,8 @@ function hostDetail(h, agir) {
           sampled: m.v.sampled,
           kind: m.kind || null,
           trafficState: m.v.trafficState || null,
-          trafficReason: m.v.trafficReason || null,
-        })),
+          trafficReason: m.v.trafficReason || null
+        }))
       };
     }),
     // Ekran web durumunu runningSrc'den okur: calisma durumu bilinmeyen satir (sema okunamadi,
@@ -738,7 +793,7 @@ function hostDetail(h, agir) {
     web: h.web.map((w) => ({
       ...w,
       runningSrc: w.runningSrc || (w.runningKnown === false ? 'UNMEASURED' : null),
-      detail: maskText(w.detail),
+      detail: maskText(w.detail)
     })),
     // proxy_targets (C5): userinfo YAPISAL silinir (assess zaten siler; burada ucuncu katman
     // olarak yeniden). Spread'deki proxyTargetsRaw da AYNI temiz degerle ezilir - eski
@@ -752,7 +807,7 @@ function hostDetail(h, agir) {
     // Uygulama Envanteri (EAR) durumu ve bu sunucunun retirement adaylari (2026-11-06): sunucu
     // paneli zinciri (JVM -> EAR -> web -> trafik) ve etiketleri bundan cizer.
     ear: h.ear || null,
-    retireAdaylari: h.retireAdaylari || [],
+    retireAdaylari: h.retireAdaylari || []
   };
 }
 
@@ -760,10 +815,12 @@ function hostDetail(h, agir) {
 async function resolveByKey(keyName) {
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey(keyName).catch(() => null);
-  if (!row || row.enabled === false) return { templateId: null, serverId: null };
+  if (!row || row.enabled === false) {
+    return { templateId: null, serverId: null };
+  }
   return {
     templateId: reg.getEffectiveTemplateId(row) || null,
-    serverId: row.awxServerId != null ? Number(row.awxServerId) : 0,
+    serverId: row.awxServerId != null ? Number(row.awxServerId) : 0
   };
 }
 
@@ -776,7 +833,9 @@ async function resolveByKey(keyName) {
 function launchHazirla(keyName) {
   return (async () => {
     const { templateId, serverId } = await resolveByKey(keyName);
-    if (!templateId) return { templateId: null, serverId, tpl: null };
+    if (!templateId) {
+      return { templateId: null, serverId, tpl: null };
+    }
     const tpl = await require('../ansible/template-preflight.cjs').sablonOku(serverId, templateId);
     return { templateId, serverId, tpl };
   })().catch(() => ({ templateId: null, serverId: null, tpl: null }));
@@ -787,9 +846,9 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir) {
   if (!templateId) {
     throw Object.assign(
       new Error(
-        `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`,
+        `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`
       ),
-      { status: 501 },
+      { status: 501 }
     );
   }
   const runner = require('../ansible/runner.cjs');
@@ -806,11 +865,13 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir) {
   let result;
   try {
     result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
-      anketBellegi: true,
+      anketBellegi: true
     });
   } catch (e) {
     const st = Number(e?.status);
-    if (e && typeof e === 'object' && !(st >= 400 && st < 500)) e.launchBelirsiz = true;
+    if (e && typeof e === 'object' && !(st >= 400 && st < 500)) {
+      e.launchBelirsiz = true;
+    }
     throw e;
   }
   await isKaydiYaz(req, user, {
@@ -821,7 +882,7 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir) {
     params: extraVars,
     etiket: 'ServerHub',
     denetimTuru: 'server_hub',
-    detay: detail,
+    detay: detail
   });
   return { jobId: result?.jobId ?? null, status: result?.status ?? null, awxServerId: serverId };
 }
@@ -837,7 +898,7 @@ const {
   XML_KAPAT_MAX,
   sunucuYazmaKapisi,
   jvmAutoStartKapisi,
-  xmlKapatKapisi,
+  xmlKapatKapisi
 } = require('./autostart-dogrulama.cjs');
 let _autoStart = require('./autostart-dogrulama.cjs').kur();
 
@@ -858,10 +919,13 @@ function isSonucuIsle(serverId, jobId, statusInfo) {
       null;
     const as = _autoStart.isBitti(serverId, jobId, statusInfo.status, result);
     // Toplu (liste kipi) host isi: oge basina sonuc; DB'ye toplu yurutucu ayrica yazar (AWX'ten okuyarak).
-    if (as.kayitli && as.toplu) autoStart = { toplu: true, ogeler: as.ogeler };
-    else if (as.kayitli)
+    if (as.kayitli && as.toplu) {
+      autoStart = { toplu: true, ogeler: as.ogeler };
+    } else if (as.kayitli) {
       autoStart = { dogrulandi: as.dogrulandi === true, deger: as.deger || null };
-    else onbellekSil();
+    } else {
+      onbellekSil();
+    }
   }
   return { result, autoStart };
 }
@@ -876,30 +940,39 @@ async function surenIsKilidi(
   host,
   gen,
   jvm,
-  { topluHaric = false, restartHaric = false, kopyaHaric = false } = {},
+  { topluHaric = false, restartHaric = false, kopyaHaric = false } = {}
 ) {
   // TOPLU AUTO-START (2026-11-14): JVM bir toplu isin bekleyen / calisan ogesiyse (DB) tek tek is acilmaz.
   // Toplu yurutucu kendi ogeleri icin topluHaric ile cagirir (yalniz bellek kilidi).
   if (!topluHaric) {
     const tk = await require('./toplu-autostart.cjs').topluKilidi(host, gen, jvm);
-    if (tk) return tk;
+    if (tk) {
+      return tk;
+    }
   }
   // TOPLU RESTART (2026-11-14): restart'i bekleyen / suren JVM'de auto-start (tek satir, /fix, Toplu Auto-Start)
   // acilmaz. Restart yurutucusu kendi ogeleri icin restartHaric ile cagirir.
   if (!restartHaric) {
     const rk = await require('./toplu-restart.cjs').topluKilidi(host, gen, jvm);
-    if (rk) return rk;
+    if (rk) {
+      return rk;
+    }
   }
   // KOPYA KAPAT (2026-12-02): durdurulacak / auto-start'i kapatilacak JVM'e (tek satir, /fix, host XML, Toplu
   // Auto-Start, Toplu Restart) is acilmaz. Kendi yurutucusu kopyaHaric (kendi kapisinda fail-closed okur).
   if (!kopyaHaric) {
     const kk = await require('./kopya-kapat.cjs').topluKilidi(host, gen, jvm);
-    if (kk) return kk;
+    if (kk) {
+      return kk;
+    }
   }
   const s = _autoStart.surenIs(host, gen, jvm);
-  if (!s) return null;
-  if (s.baslatiliyor)
+  if (!s) {
+    return null;
+  }
+  if (s.baslatiliyor) {
     return `${jvm} için auto-start işi şu an başlatılıyor — iş açılmadı. Birkaç saniye sonra yeniden deneyin.`;
+  }
   try {
     const st = await require('../ansible/runner.cjs').getJobStatusOnServer(s.serverId, s.jobId);
     if (st && IS_TERMINAL.has(st.status)) {
@@ -936,14 +1009,16 @@ function durumSayaclari(F) {
     counts: {
       danger: F.filter((f) => f.severity === 'danger').length,
       warning: F.filter((f) => f.severity === 'warning').length,
-      info: F.filter((f) => f.severity === 'info').length,
-    },
+      info: F.filter((f) => f.severity === 'info').length
+    }
   };
 }
 
 /** /findings satirlari (flattenFindings) icin dogrulama katmani; katman bossa ayni dizi. */
 function bulgulariKatmanla(hosts, satirlar) {
-  if (_autoStart._boyut().dogrulanan === 0) return satirlar;
+  if (_autoStart._boyut().dogrulanan === 0) {
+    return satirlar;
+  }
   const byHost = new Map((hosts || []).map((h) => [h.host, h]));
   return satirlar.map((f) => _autoStart.uygulaBulgu(byHost.get(f.host), f));
 }
@@ -955,11 +1030,13 @@ let _iliskiHesabi = null;
 async function retirementAnalizi(hedefler) {
   if (!_iliskiHesabi) {
     _iliskiHesabi = require('./iliski-uclar.cjs').iliskiHesabiKur({
-      getAssessment: (f) => getAssessment(f === true),
+      getAssessment: (f) => getAssessment(f === true)
     });
   }
   const h = await _iliskiHesabi(false);
-  if (!h.grafik || !h.kararlar) return { okunamadi: true, hedefler: [] };
+  if (!h.grafik || !h.kararlar) {
+    return { okunamadi: true, hedefler: [] };
+  }
   const { A } = require('./iliski-grafigi.cjs');
   const out = (hedefler || []).map((t) => {
     const gen = t.gen == null || t.gen === '' ? null : Number(t.gen);
@@ -974,7 +1051,7 @@ async function retirementAnalizi(hedefler) {
             k.maddeler.find((m) => m.etki === 'ENGELLER') ||
             k.maddeler.find((m) => m.etki === 'EKSIK')
           )?.kod || null
-        : null,
+        : null
     };
   });
   return { okunamadi: false, hedefler: out };
@@ -985,8 +1062,12 @@ async function retirementAnalizi(hedefler) {
 // sunucuLimiti ile birebir; yeni uc eklenirse burada da acilmali (yoksa yalniz ServerHub gorunurlugu ile acilir).
 function rebootKontroluUcu(req) {
   const p = String(req.path || String(req.url || '').split('?')[0]);
-  if (p === '/reboot-check' || p.startsWith('/reboot-check/')) return true;
-  if (req.method !== 'GET') return false;
+  if (p === '/reboot-check' || p.startsWith('/reboot-check/')) {
+    return true;
+  }
+  if (req.method !== 'GET') {
+    return false;
+  }
   return p === '/host-adlari' || p === '/limitler' || /^\/job-status\/[^/]+\/[^/]+$/.test(p);
 }
 
@@ -996,9 +1077,7 @@ function initServerHub(app) {
   router.use(express.json({ limit: '256kb' }));
   router.use(requireAuth);
   router.use((req, res, next) =>
-    isAdmin(req)
-      ? next()
-      : res.status(403).json({ ok: false, message: 'Server Hub yalnız Admin.' }),
+    isAdmin(req) ? next() : res.status(403).json({ ok: false, message: 'Server Hub yalnız Admin.' })
   );
   try {
     // REBOOT KONTROLU (2026-11-13): BMW Hub menusunde AYRI sayfa ('RebootKontrolu'). Sekmenin kullandigi uclar
@@ -1011,11 +1090,12 @@ function initServerHub(app) {
         anahtar: 'RebootKontrolu',
         ana,
         canSee: gor.canSee,
-        eslesir: rebootKontroluUcu,
-      }),
+        eslesir: rebootKontroluUcu
+      })
     );
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Server Hub', e));
   }
 
   router.get('/overview', async (req, res) => {
@@ -1023,15 +1103,16 @@ function initServerHub(app) {
       const olcum = {};
       const a = await getAssessment(req.query.fresh === '1', olcum);
       sureBasligi(res, olcum);
-      if (a.tableMissing)
+      if (a.tableMissing) {
         return res.json({
           ok: true,
           tableMissing: true,
           message: "dbo.Server_Hub_* tabloları henüz yok — server_hub_scan job'ı bir kez koşmalı.",
           hosts: [],
           summary: null,
-          latestScan: null,
+          latestScan: null
         });
+      }
       res.json({
         ok: true,
         tableMissing: false,
@@ -1048,7 +1129,7 @@ function initServerHub(app) {
         ayar: a.ayar || null,
         summary: a.summary,
         // Taramadan dusen sunucular listede yok; summary.taramadanDusen'de ayri.
-        hosts: a.hosts.filter((h) => !h.taramadanDustu).map(hostRow),
+        hosts: a.hosts.filter((h) => !h.taramadanDustu).map(hostRow)
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Server Hub verisi alınamadı.' });
@@ -1062,7 +1143,7 @@ function initServerHub(app) {
       const a = await getAssessment(false);
       res.json({
         ok: true,
-        hosts: a.tableMissing ? [] : a.hosts.filter((h) => !h.taramadanDustu).map((h) => h.host),
+        hosts: a.tableMissing ? [] : a.hosts.filter((h) => !h.taramadanDustu).map((h) => h.host)
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Sunucu listesi alınamadı.' });
@@ -1076,8 +1157,9 @@ function initServerHub(app) {
       const olcum = {};
       const a = await getAssessment(req.query.fresh === '1', olcum);
       sureBasligi(res, olcum);
-      if (a.tableMissing)
+      if (a.tableMissing) {
         return res.json({ ok: true, tableMissing: true, findings: [], latestScan: null });
+      }
       res.json({
         ok: true,
         tableMissing: false,
@@ -1086,7 +1168,7 @@ function initServerHub(app) {
         staleFleet: a.staleFleet || null,
         schemaUnknown: a.schemaUnknown === true,
         taramadanDusen: a.summary?.taramadanDusen || null,
-        findings: bulgulariKatmanla(a.hosts, flattenFindings(a.hosts)),
+        findings: bulgulariKatmanla(a.hosts, flattenFindings(a.hosts))
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Bulgular alınamadı.' });
@@ -1095,15 +1177,17 @@ function initServerHub(app) {
 
   router.get('/host/:host', async (req, res) => {
     const host = String(req.params.host || '').toUpperCase();
-    if (!HOST_RE.test(host))
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+    }
     try {
       const olcum = {};
       const a = await getAssessment(req.query.fresh === '1', olcum);
       sureBasligi(res, olcum);
       const h = a.hosts.find((x) => x.host === host);
-      if (!h)
+      if (!h) {
         return res.status(400).json({ ok: false, message: `${host} için tarama verisi yok.` });
+      }
       // jvm_args ailesi yalniz burada (tek sunucu) okunur ve maskelenir (P9 / kural 9). Sema 60 sn
       // onbellekten (yalniz basarili okuma).
       const agir = await loadJvmAgir(host, { kol: semaKisaOnbellek() }).catch(() => new Map());
@@ -1116,8 +1200,9 @@ function initServerHub(app) {
       // Inceleme 2026-11-15 (F4): katman bir bulgunun seviyesini degistirdiyse (JBOSS_DOMAIN_DOWN hepsi kapali ->
       // bilgi) ayni pencerenin durum / sayaclari da ayni bulgulardan (assess ile ayni formul). Liste sayfasi
       // (/overview) tarama gelene kadar tarama seviyesini gosterir.
-      if (detay.findings.some((f, i) => f !== tarama[i] && f.severity !== tarama[i].severity))
+      if (detay.findings.some((f, i) => f !== tarama[i] && f.severity !== tarama[i].severity)) {
         Object.assign(detay, durumSayaclari(detay.findings));
+      }
       res.json({ ok: true, host: detay });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -1132,24 +1217,25 @@ function initServerHub(app) {
           .map((h) =>
             String(h || '')
               .trim()
-              .toUpperCase(),
+              .toUpperCase()
           )
-          .filter(Boolean),
-      ),
+          .filter(Boolean)
+      )
     ];
     const enCok = await ayarlar.limit('tara');
-    if (!hosts.length || hosts.length > enCok || hosts.some((h) => !HOST_RE.test(h)))
+    if (!hosts.length || hosts.length > enCok || hosts.some((h) => !HOST_RE.test(h))) {
       return res.status(400).json({
         ok: false,
-        message: `1-${enCok} arası geçerli sunucu adı gerekli (tek seferde en fazla ${enCok} sunucu; Admin Server Hub › Kurallar & Limitler'den artırabilir).`,
+        message: `1-${enCok} arası geçerli sunucu adı gerekli (tek seferde en fazla ${enCok} sunucu; Admin Server Hub › Kurallar & Limitler'den artırabilir).`
       });
+    }
     try {
       const r = await launch(
         req,
         REGISTRY_KEYS.scan,
         `Server Hub: tara ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
         { target_hosts: hosts.join(',') },
-        { op: 'scan', hosts },
+        { op: 'scan', hosts }
       );
       res.json({ ok: true, ...r });
     } catch (err) {
@@ -1165,36 +1251,44 @@ function initServerHub(app) {
     const fixKey = String(req.body?.fixKey || '');
     const confirmed = req.body?.confirmed === true;
     const reload = req.body?.reload === true;
-    if (!HOST_RE.test(host))
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+    }
     try {
       // AWX sablon okumasi degerlendirmeyle AYNI ANDA (kapilar yine taze veriye bakar).
       const hazir = launchHazirla(REGISTRY_KEYS.fix);
       const a = await getAssessment(true);
       const h = a.hosts.find((x) => x.host === host);
-      if (!h)
+      if (!h) {
         return res.status(400).json({ ok: false, message: `${host} için tarama verisi yok.` });
+      }
       const finding = h.findings.find(
-        (f) => f.fix && f.code === code && JSON.stringify(f.fix) === fixKey,
+        (f) => f.fix && f.code === code && JSON.stringify(f.fix) === fixKey
       );
-      if (!finding)
+      if (!finding) {
         return res.status(400).json({
           ok: false,
           message:
-            'Bu bulgu için tanımlı bir düzeltme yok ya da tarama verisi değişti — sayfayı yenileyin.',
+            'Bu bulgu için tanımlı bir düzeltme yok ya da tarama verisi değişti — sayfayı yenileyin.'
         });
+      }
       const fix = finding.fix;
-      if (!FIX_ACTIONS.has(fix.action))
+      if (!FIX_ACTIONS.has(fix.action)) {
         return res.status(400).json({ ok: false, message: 'Bilinmeyen eylem.' });
+      }
       const extraVars = { target_host: host, action: fix.action, plan_only: !confirmed, reload };
-      for (const k of ['gen', 'jvm', 'product', 'file', 'line', 'server_name'])
-        if (fix[k] != null) extraVars[k] = fix[k];
+      for (const k of ['gen', 'jvm', 'product', 'file', 'line', 'server_name']) {
+        if (fix[k] != null) {
+          extraVars[k] = fix[k];
+        }
+      }
       // Auto-start uygulamasi: ayni JVM'de suren is varsa yeni is yok (bkz. surenIsKilidi).
       const asUygula = confirmed && AUTOSTART_EYLEMLERI.has(fix.action);
       if (asUygula) {
         const kilit = await surenIsKilidi(host, fix.gen, fix.jvm);
-        if (kilit)
+        if (kilit) {
           return res.status(409).json({ ok: false, code: 'autostart_is_suruyor', message: kilit });
+        }
       }
       const birak = asUygula ? _autoStart.rezervasyon(host, fix.gen, fix.jvm) : () => {};
       let r;
@@ -1205,16 +1299,17 @@ function initServerHub(app) {
           `Server Hub: ${confirmed ? 'düzelt' : 'plan'} ${fix.action} @ ${host}`,
           extraVars,
           { op: confirmed ? 'fix' : 'plan', host, code, fix },
-          hazir,
+          hazir
         );
-        if (confirmed)
+        if (confirmed) {
           _autoStart.isKaydet(r.awxServerId, r.jobId, {
             host,
             gen: fix.gen,
             jvm: fix.jvm,
             action: fix.action,
-            h,
+            h
           });
+        }
       } finally {
         birak();
       }
@@ -1237,14 +1332,16 @@ function initServerHub(app) {
       // parseTargets ZATEN var ve tarama ekraninda kullaniliyor: ayni yapistirma bicimi
       // (virgul / satir / FQDN / port eki) burada da calissin diye AYNI ayristirici.
       const istenen = parseTargets(metin.replace(/[\s;]+/g, ',')).map((t) => t.host);
-      if (!istenen.length)
+      if (!istenen.length) {
         return res.status(400).json({ ok: false, message: 'Sunucu listesi boş.' });
+      }
       const enCok = await ayarlar.limit('hazirlik');
-      if (istenen.length > enCok)
+      if (istenen.length > enCok) {
         return res.status(400).json({
           ok: false,
-          message: `Tek seferde en fazla ${enCok} sunucu sorgulanabilir (${istenen.length} girildi; Admin Server Hub › Kurallar & Limitler'den artırabilir).`,
+          message: `Tek seferde en fazla ${enCok} sunucu sorgulanabilir (${istenen.length} girildi; Admin Server Hub › Kurallar & Limitler'den artırabilir).`
         });
+      }
       const a = await getAssessment(false);
       const { rebootReadiness } = require('./reboot-readiness.cjs');
       res.json({ ok: true, ...rebootReadiness(a.hosts || [], istenen, a.latestScan || null) });
@@ -1275,13 +1372,18 @@ function initServerHub(app) {
     const gen = Number(req.body?.gen);
     const enable = req.body?.enable === true;
     // ACIK ONAY SART: istemciden kazara gelen bir istek sunucuda bir sey DEGISTIRMEMELI.
-    if (req.body?.confirmed !== true)
+    if (req.body?.confirmed !== true) {
       return res.status(400).json({ ok: false, message: 'Bu işlem açık onay ister (confirmed).' });
-    if (!HOST_RE.test(host))
+    }
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
-    if (!JVM_RE.test(jvm)) return res.status(400).json({ ok: false, message: 'Geçersiz JVM adı.' });
-    if (!Number.isInteger(gen))
+    }
+    if (!JVM_RE.test(jvm)) {
+      return res.status(400).json({ ok: false, message: 'Geçersiz JVM adı.' });
+    }
+    if (!Number.isInteger(gen)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz JBoss sürümü (gen).' });
+    }
     try {
       const t0 = Date.now();
       // HIZ (2026-11-14, A4/A5): AWX sablon okumasi (kayit + tek GET) degerlendirmeyle AYNI ANDA
@@ -1290,8 +1392,9 @@ function initServerHub(app) {
       const a = await getAssessment(true);
       const t1 = Date.now();
       const h = (a.hosts || []).find((x) => x.host === host);
-      if (!h)
+      if (!h) {
         return res.status(400).json({ ok: false, message: `${host} için tarama verisi yok.` });
+      }
       // YAZMA KAPILARI (v3 "bayat sunucuda TUM yazma eylemleri onerilmez", EK-6.13; tur 4): satir
       // dugmesi bulgudan bagimsizdir, /fix'in finding.fix kapilarini (bayat / sema) devralmaz.
       // Sema okunamadiysa running_src / cfg_src / auto_start kaniti secilmedi; bayat ya da son
@@ -1299,14 +1402,17 @@ function initServerHub(app) {
       // running_src=UNMEASURED BILEREK kapi degil (v3: tek-JVM dugmesi admine acik, onay uyarir).
       // Kapilar Toplu Auto-Start ile ORTAK (autostart-dogrulama.cjs sunucuYazmaKapisi / jvmAutoStartKapisi).
       const sk = sunucuYazmaKapisi(a, h, host);
-      if (sk) return res.status(sk.status).json({ ok: false, message: sk.message });
+      if (sk) {
+        return res.status(sk.status).json({ ok: false, message: sk.message });
+      }
       const tj = (h.jvms || []).find((x) => x.name === jvm && Number(x.gen) === gen);
       // SUREN IS KILIDI: ayni JVM'de Portal'in actigi is suruyorsa 409 (biten isin sonucu once islenir,
       // asagidaki "zaten" kapisi da onu gorur).
       if (tj) {
         const kilit = await surenIsKilidi(host, gen, jvm);
-        if (kilit)
+        if (kilit) {
           return res.status(409).json({ ok: false, code: 'autostart_is_suruyor', message: kilit });
+        }
       }
       // Dogrulanmis auto-start (onceki is CLI ile geri okudu, tarama gelmedi) taramanin onune gecer:
       // "zaten" kapisi ayni isi ikinci kez acmasin (eskiden betik SKIP donuyordu, ekran yine "acildi").
@@ -1314,10 +1420,13 @@ function initServerHub(app) {
       // JVM kapilari (taramada yok / tanimsiz surec / ZATEN hedefte / calisan JVM'de kapat): Toplu Auto-Start
       // ile AYNI fonksiyon, ayni mesajlar (autostart-dogrulama.cjs jvmAutoStartKapisi).
       const jk = jvmAutoStartKapisi(j, { host, jvm, gen, enable });
-      if (jk) return res.status(jk.status).json({ ok: false, message: jk.message });
+      if (jk) {
+        return res.status(jk.status).json({ ok: false, message: jk.message });
+      }
       const action = enable ? 'jboss_autostart_on' : 'jboss_autostart_off';
-      if (!FIX_ACTIONS.has(action))
+      if (!FIX_ACTIONS.has(action)) {
         return res.status(400).json({ ok: false, message: 'Bilinmeyen eylem.' });
+      }
       // Launch suresince ayni JVM'e ikinci istek kilide takilir (kayit henuz yok).
       const birak = _autoStart.rezervasyon(host, gen, jvm);
       let r;
@@ -1328,7 +1437,7 @@ function initServerHub(app) {
           `Server Hub: ${action} @ ${host}/${jvm}`,
           { target_host: host, action, plan_only: false, reload: false, gen, jvm },
           { op: 'jvm-autostart', host, fix: { action, gen, jvm } },
-          hazir,
+          hazir
         );
         _autoStart.isKaydet(r.awxServerId, r.jobId, { host, gen, jvm, action, h });
       } finally {
@@ -1363,69 +1472,84 @@ function initServerHub(app) {
     const plan = req.body?.plan === true;
     const confirmed = req.body?.confirmed === true;
     const ham = Array.isArray(req.body?.jvms) ? req.body.jvms : null;
-    if (plan === confirmed)
+    if (plan === confirmed) {
       return res.status(400).json({
         ok: false,
         message:
-          'Önce plan (plan: true) ya da onaylı uygulama (confirmed: true) gerekli — ikisi birden olmaz.',
+          'Önce plan (plan: true) ya da onaylı uygulama (confirmed: true) gerekli — ikisi birden olmaz.'
       });
-    if (!HOST_RE.test(host))
+    }
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
-    if (gen !== 7 && gen !== 8)
+    }
+    if (gen !== 7 && gen !== 8) {
       return res.status(400).json({ ok: false, message: 'Geçersiz JBoss sürümü (gen 7 ya da 8).' });
-    if (!ham || ham.length < 1 || ham.length > XML_KAPAT_MAX)
+    }
+    if (!ham || ham.length < 1 || ham.length > XML_KAPAT_MAX) {
       return res
         .status(400)
         .json({ ok: false, message: `1-${XML_KAPAT_MAX} arası JVM adı gerekli (jvms listesi).` });
+    }
     const jvms = ham.map((x) => String(x || '').trim());
-    if (jvms.some((x) => !JVM_RE.test(x)))
+    if (jvms.some((x) => !JVM_RE.test(x))) {
       return res.status(400).json({ ok: false, message: 'Geçersiz JVM adı.' });
-    if (new Set(jvms).size !== jvms.length)
+    }
+    if (new Set(jvms).size !== jvms.length) {
       return res.status(400).json({ ok: false, message: 'Aynı JVM iki kez verildi.' });
+    }
     const birakXml = confirmed ? _autoStart.xmlRezervasyon(host, gen) : () => {};
-    if (!birakXml)
+    if (!birakXml) {
       return res.status(409).json({
         ok: false,
         code: 'xml_is_suruyor',
-        message: `${host} üzerinde JBoss ${gen} host XML işi şu an başlatılıyor — aynı dosyaya ikinci iş açılmaz (iş açılmadı). Birkaç saniye sonra yeniden deneyin.`,
+        message: `${host} üzerinde JBoss ${gen} host XML işi şu an başlatılıyor — aynı dosyaya ikinci iş açılmaz (iş açılmadı). Birkaç saniye sonra yeniden deneyin.`
       });
+    }
     try {
       const hazir = launchHazirla(REGISTRY_KEYS.fix);
       const a = await getAssessment(true);
       const h = (a.hosts || []).find((x) => x.host === host);
-      if (!h)
+      if (!h) {
         return res.status(400).json({ ok: false, message: `${host} için tarama verisi yok.` });
+      }
       const sk = sunucuYazmaKapisi(a, h, host);
-      if (sk) return res.status(sk.status).json({ ok: false, message: sk.message });
+      if (sk) {
+        return res.status(sk.status).json({ ok: false, message: sk.message });
+      }
       // PROD ONAYI SUNUCUDA (2026-11-22, PR-R F1): Production ya da ortami bilinmeyen sunucuda uygulama acik
       // prodOnay ister (toplu yol ile ayni kural, toplu-autostart.cjs prodOnayYok). Eskiden yalniz ekrandaki
       // kutu vardi: dogrudan API cagrisi prod host XML'ini onaysiz degistirebiliyordu.
-      if (confirmed && h.envGroup !== 'Non-Production' && req.body?.prodOnay !== true)
+      if (confirmed && h.envGroup !== 'Non-Production' && req.body?.prodOnay !== true) {
         return res.status(400).json({
           ok: false,
           code: 'prod_onay',
-          message: `${host} Production ya da ortamı bilinmeyen sunucu — host XML ile kapatma için açık prod onayı gerekli (iş açılmadı).`,
+          message: `${host} Production ya da ortamı bilinmeyen sunucu — host XML ile kapatma için açık prod onayı gerekli (iş açılmadı).`
         });
+      }
       // Ayni sunucu + nesilde kayitli XML isi: AWX'e bir kez sorulur (biten isin sonucu islenir, kilit kalkar).
       const xs = confirmed ? _autoStart.xmlSurenIs(host, gen) : null;
-      if (xs && (await xmlIsSuruyor(xs)))
+      if (xs && (await xmlIsSuruyor(xs))) {
         return res.status(409).json({
           ok: false,
           code: 'xml_is_suruyor',
-          message: `${host} üzerinde JBoss ${gen} host XML işi #${xs.jobId} hâlâ sürüyor — aynı dosyaya ikinci iş açılmaz (iş açılmadı). Sonucu iş çubuğundan izleyin.`,
+          message: `${host} üzerinde JBoss ${gen} host XML işi #${xs.jobId} hâlâ sürüyor — aynı dosyaya ikinci iş açılmaz (iş açılmadı). Sonucu iş çubuğundan izleyin.`
         });
+      }
       const redler = [];
       for (const jvm of jvms) {
         const tj = (h.jvms || []).find((x) => x.name === jvm && Number(x.gen) === gen);
         if (tj && confirmed) {
           const kilit = await surenIsKilidi(host, gen, jvm);
-          if (kilit)
+          if (kilit) {
             return res
               .status(409)
               .json({ ok: false, code: 'autostart_is_suruyor', message: kilit });
+          }
         }
         const k = xmlKapatKapisi(tj ? _autoStart.uygulaJvm(h, tj) : tj, { host, jvm, gen });
-        if (k) redler.push(k.message);
+        if (k) {
+          redler.push(k.message);
+        }
       }
       if (redler.length) {
         const fazlasi = redler.length > 5 ? ` · +${redler.length - 5}` : '';
@@ -1434,7 +1558,7 @@ function initServerHub(app) {
           message:
             redler.length === 1
               ? redler[0]
-              : `${redler.length} JVM reddedildi (iş açılmadı): ${redler.slice(0, 5).join(' · ')}${fazlasi}`,
+              : `${redler.length} JVM reddedildi (iş açılmadı): ${redler.slice(0, 5).join(' · ')}${fazlasi}`
         });
       }
       const birakanlar = confirmed ? jvms.map((jvm) => _autoStart.rezervasyon(host, gen, jvm)) : [];
@@ -1450,19 +1574,22 @@ function initServerHub(app) {
             plan_only: plan,
             reload: false,
             gen,
-            jvms: jvms.join(' '),
+            jvms: jvms.join(' ')
           },
           { op: plan ? 'xml-autostart-plan' : 'xml-autostart-off', host, gen, jvms },
-          hazir,
+          hazir
         );
-        if (confirmed)
+        if (confirmed) {
           _autoStart.isKaydetToplu(r.awxServerId, r.jobId, {
             host,
             h,
-            items: jvms.map((jvm) => ({ gen, jvm, action: XML_KAPAT_EYLEMI })),
+            items: jvms.map((jvm) => ({ gen, jvm, action: XML_KAPAT_EYLEMI }))
           });
+        }
       } finally {
-        for (const b of birakanlar) b();
+        for (const b of birakanlar) {
+          b();
+        }
       }
       res.json({
         ok: true,
@@ -1472,7 +1599,7 @@ function initServerHub(app) {
         host,
         gen,
         jvms,
-        prod: h.envGroup === 'Production',
+        prod: h.envGroup === 'Production'
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1505,13 +1632,15 @@ function initServerHub(app) {
     // Host XML (domain kapali) parcasi: ayni sunucu + nesilde kayitli XML isi suruyorsa (ayni dosya) mesaj, yoksa null.
     xmlIsKilidi: async (host, gen) => {
       const xs = _autoStart.xmlSurenIs(host, gen);
-      if (!xs || !(await xmlIsSuruyor(xs))) return null;
+      if (!xs || !(await xmlIsSuruyor(xs))) {
+        return null;
+      }
       return `${host} üzerinde JBoss ${gen} host XML işi #${xs.jobId} hâlâ sürüyor — aynı dosyaya ikinci iş açılmaz.`;
     },
     audit: (req, detail) =>
       require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-        detail: JSON.stringify(detail),
-      }),
+        detail: JSON.stringify(detail)
+      })
   });
 
   // TOPLU RESTART (kullanici 2026-11-14: "JVM parametreleri calisan surectekinden FARKLI uyarilari ... bunlar icin de
@@ -1530,8 +1659,8 @@ function initServerHub(app) {
     surenIsKilidi: (host, gen, jvm) => surenIsKilidi(host, gen, jvm, { restartHaric: true }),
     audit: (req, detail) =>
       require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-        detail: JSON.stringify(detail),
-      }),
+        detail: JSON.stringify(detail)
+      })
   });
 
   // Reboot Kontrolu (2026-10-08): once/sonra goruntu + otomatik duzeltme (reboot-check.cjs).
@@ -1542,8 +1671,8 @@ function initServerHub(app) {
     launch,
     audit: (req, detail) =>
       require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-        detail: JSON.stringify(detail),
-      }),
+        detail: JSON.stringify(detail)
+      })
   });
 
   // EAR Temizligi (2026-11-16): EAR_WAR_YOK bulgusu olan EAR icin salt okunur on kontrol (ls -ltr + kapilar +
@@ -1556,8 +1685,8 @@ function initServerHub(app) {
     HOST_RE,
     audit: (req, detail) =>
       require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-        detail: JSON.stringify(detail),
-      }),
+        detail: JSON.stringify(detail)
+      })
   });
 
   // ── KURALLAR & LIMITLER (2026-10-20) ───────────────────────────────────────────────
@@ -1573,12 +1702,12 @@ function initServerHub(app) {
     audit: (req, detail) => {
       try {
         require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-          detail: JSON.stringify(detail),
+          detail: JSON.stringify(detail)
         });
       } catch {
         /* best-effort */
       }
-    },
+    }
   });
 
   // ── ORTAK GORUNUMLER (2026-11-07) ── tablolarin Admin'in kaydettigi suzgec / siralama / kolonlari.
@@ -1586,12 +1715,12 @@ function initServerHub(app) {
     audit: (req, detail) => {
       try {
         require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-          detail: JSON.stringify(detail),
+          detail: JSON.stringify(detail)
         });
       } catch {
         /* best-effort */
       }
-    },
+    }
   });
 
   // ── UYGULAMA 360 (2026-11-07) ── taban uygulama adi basina tek satir: kopyalar, EAR, capraz, etiketler.
@@ -1599,8 +1728,8 @@ function initServerHub(app) {
     etiketHesabi: require('./retire-uclar.cjs').etiketHesabiKur({
       ayarlar,
       getAssessment: (fresh) => getAssessment(fresh === true),
-      kontrol: require('./retire-kontrol.cjs'),
-    }),
+      kontrol: require('./retire-kontrol.cjs')
+    })
   });
 
   // ── KOPYA DURUMU (2026-11-14) ── kopya grubu basina "calisan x / y" (capraz.cjs kopyaGruplari; salt okunur).
@@ -1608,7 +1737,7 @@ function initServerHub(app) {
   const kopyaKapat = require('./kopya-kapat.cjs');
   require('./kopya-durumu.cjs').mount(router, {
     getAssessment: (fresh) => getAssessment(fresh === true),
-    kapatYardim: kopyaKapat.kapatYardim,
+    kapatYardim: kopyaKapat.kapatYardim
   });
   // KOPYA KAPAT (2026-12-02, kullanici: "tutarsiz uygulamalari bir tusla auto-start'ini kapatip jvm'ini durdurmam
   // icin buton"): calisan kopyalari azinlikta olan grupta calisanlar OpsX legacy stop ile durdurulur, durdugu
@@ -1624,8 +1753,8 @@ function initServerHub(app) {
     surenIsKilidi: (host, gen, jvm) => surenIsKilidi(host, gen, jvm, { kopyaHaric: true }),
     audit: (req, detail) =>
       require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-        detail: JSON.stringify(detail),
-      }),
+        detail: JSON.stringify(detail)
+      })
   });
 
   // ── ILISKI GRAFIGI (2026-11-07) ── varlik indeksi, kanitli kenarlar, capraz dogrulama (iliski-uclar.cjs).
@@ -1634,12 +1763,12 @@ function initServerHub(app) {
     audit: (req, detail) => {
       try {
         require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-          detail: JSON.stringify(detail),
+          detail: JSON.stringify(detail)
         });
       } catch {
         /* best-effort */
       }
-    },
+    }
   });
   _iliskiHesabi = iliskiHesabi;
   // ── KALICI NOTLAR (2026-11-07) ── Admin notu / etiket / sinif; tarama silmez (notlar-uclar.cjs).
@@ -1648,12 +1777,12 @@ function initServerHub(app) {
     audit: (req, detail) => {
       try {
         require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-          detail: JSON.stringify(detail),
+          detail: JSON.stringify(detail)
         });
       } catch {
         // denetim kaydi yazilamadi: islem yine tamam
       }
-    },
+    }
   });
 
   // ── RETIREMENT ETIKETLERI (2026-11-06) ── bulgudan AYRI; Admin kural seviyesi + manuel kontrol.
@@ -1664,12 +1793,12 @@ function initServerHub(app) {
     audit: (req, detail) => {
       try {
         require('../audit/index.cjs').auditPortal(req, 'server_hub', {
-          detail: JSON.stringify(detail),
+          detail: JSON.stringify(detail)
         });
       } catch {
         /* best-effort */
       }
-    },
+    }
   });
 
   // ── KARSILASTIRMA (Faz 4, 2026-11-11) ── etiket motoru (A) ile Analiz grup karari (B) nerede ayrisiyor.
@@ -1677,21 +1806,22 @@ function initServerHub(app) {
   const etiketHesabi = require('./retire-uclar.cjs').etiketHesabiKur({
     getAssessment: (fresh) => getAssessment(fresh === true),
     ayarlar,
-    kontrol: require('./retire-kontrol.cjs'),
+    kontrol: require('./retire-kontrol.cjs')
   });
   router.get('/iliski/karsilastirma', async (req, res) => {
     try {
       const fresh = req.query.fresh === '1';
       const [et, h] = await Promise.all([etiketHesabi(fresh), iliskiHesabi(fresh)]);
-      if (!h.grafik || !h.kararlar)
+      if (!h.grafik || !h.kararlar) {
         return res
           .status(424)
           .json({ ok: false, message: 'Analiz hesaplanamadı (Server Hub tabloları okunamadı).' });
+      }
       const { karsilastir } = require('./karsilastirma.cjs');
       res.json({
         ok: true,
         latestScan: h.a?.latestScan ? h.a.latestScan : null,
-        ...karsilastir({ etiketler: et.sonuc.etiketler, gruplar: h.kararlar.gruplar }),
+        ...karsilastir({ etiketler: et.sonuc.etiketler, gruplar: h.kararlar.gruplar })
       });
     } catch (e) {
       res.status(424).json({ ok: false, message: e.message || 'Karşılaştırma yapılamadı.' });
@@ -1701,13 +1831,14 @@ function initServerHub(app) {
   router.get('/job-status/:serverId/:jobId', async (req, res) => {
     const serverId = Number(req.params.serverId);
     const jobId = Number(req.params.jobId);
-    if (!Number.isInteger(serverId) || !Number.isInteger(jobId) || jobId <= 0)
+    if (!Number.isInteger(serverId) || !Number.isInteger(jobId) || jobId <= 0) {
       return res.status(400).json({ ok: false, message: 'Geçersiz iş numarası.' });
+    }
     try {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(serverId, jobId),
-        runner.getJobOutputOnServer(serverId, jobId),
+        runner.getJobOutputOnServer(serverId, jobId)
       ]);
       // AUTO-START ISI (2026-11-14, A6): server_hub_fix Server_Hub tablolarina YAZMAZ; onbellegi
       // silmek yalniz herkesi (diger kullanicilar dahil) tam filo okumasini beklemeye zorluyordu.
@@ -1719,7 +1850,7 @@ function initServerHub(app) {
         status: statusInfo.status,
         output: outputInfo.output || '',
         result,
-        ...(autoStart ? { autoStart } : {}),
+        ...(autoStart ? { autoStart } : {})
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1757,5 +1888,5 @@ module.exports = {
     _sonHata = null;
     _semaBellek = null;
     _autoStart = require('./autostart-dogrulama.cjs').kur();
-  },
+  }
 };

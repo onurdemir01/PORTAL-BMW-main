@@ -65,7 +65,9 @@ function bareUses(text, name) {
   const out = [];
   const re = new RegExp(`(^|[^A-Za-z0-9_.'"-])${name}(?![A-Za-z0-9_'"]|\\s*\\()`, 'g');
   let m;
-  while ((m = re.exec(text)) !== null) out.push(m.index);
+  while ((m = re.exec(text)) !== null) {
+    out.push(m.index);
+  }
   return out;
 }
 
@@ -96,7 +98,9 @@ function expressionParts(src) {
   lines.forEach((line, i) => {
     const indent = line.length - line.trimStart().length;
     const push = (text) => {
-      if (text && text.trim()) parts.push({ line: i + 1, text, raw: line });
+      if (text && text.trim()) {
+        parts.push({ line: i + 1, text, raw: line });
+      }
     };
 
     if (/^\s*that:\s*$/.test(line)) {
@@ -104,10 +108,14 @@ function expressionParts(src) {
     } else if (thatIndent >= 0 && line.trim() !== '' && indent <= thatIndent) {
       thatIndent = -1;
     }
-    if (thatIndent >= 0 && /^\s*-\s/.test(line)) push(line.replace(/^\s*-\s/, ''));
+    if (thatIndent >= 0 && /^\s*-\s/.test(line)) {
+      push(line.replace(/^\s*-\s/, ''));
+    }
 
     const w = line.match(/\bwhen:\s*(.+)$/);
-    if (w) push(w[1]);
+    if (w) {
+      push(w[1]);
+    }
   });
   return parts;
 }
@@ -118,7 +126,7 @@ test("JG1 hicbir playbook Jinja global'ini DEGISKEN gibi kullanmiyor", () => {
   // Toplayici yanlis dizine bakarsa bekci bos kumeyle sessizce yesil kalmasin.
   assert.ok(
     files.length >= MIN_PLAYBOOK_COUNT,
-    `yalnizca ${files.length} playbook goruldu (>=${MIN_PLAYBOOK_COUNT} bekleniyor)`,
+    `yalnizca ${files.length} playbook goruldu (>=${MIN_PLAYBOOK_COUNT} bekleniyor)`
   );
 
   const bulgular = [];
@@ -127,7 +135,9 @@ test("JG1 hicbir playbook Jinja global'ini DEGISKEN gibi kullanmiyor", () => {
     for (const part of expressionParts(codeOnly(fs.readFileSync(f, 'utf8')))) {
       taranan++;
       for (const g of JINJA_GLOBALS) {
-        if (bareUses(part.text, g).length === 0) continue;
+        if (bareUses(part.text, g).length === 0) {
+          continue;
+        }
         bulgular.push(`${path.basename(f)}:${part.line}  [${g}]  ${part.raw.trim().slice(0, 110)}`);
       }
     }
@@ -143,7 +153,7 @@ test("JG1 hicbir playbook Jinja global'ini DEGISKEN gibi kullanmiyor", () => {
       bulgular.map((b) => '  ' + b).join('\n') +
       "\n\nBu ad HER ZAMAN `is defined` doner ve `| default('')` bos string DEGIL bir\n" +
       'SINIF dondurur — kontrol kapisi OLU kalir ya da is teshis edilemez bir hatayla\n' +
-      "duser. Dogru yazim: lookup('vars', '<ad>', default='')",
+      "duser. Dogru yazim: lookup('vars', '<ad>', default='')"
   );
 });
 
@@ -152,7 +162,7 @@ test('JG2 tespit mantigi GERCEKTEN calisiyor (yanlis-negatif korumasi)', () => {
   const yakalanmali = [
     "          - (namespaces | default(namespace | default('') | ternary([namespace], []))) | length > 0",
     '    oc_namespace: "{{ oc_namespace_input | default(namespace | default(\'\')) }}"',
-    '        msg: "{{ namespace }}"',
+    '        msg: "{{ namespace }}"'
   ];
   for (const l of yakalanmali) {
     assert.ok(bareUses(l, 'namespace').length > 0, `yakalanmadi: ${l}`);
@@ -167,7 +177,7 @@ test('JG2 tespit mantigi GERCEKTEN calisiyor (yanlis-negatif korumasi)', () => {
     '    ocp_namespaces: "{{ ocp_namespaces | default([]) }}"',
     // FONKSIYON cagrisi mesrudur — hata, ayni adi DEGISKEN sanmaktir.
     '          {%- set ns = namespace(items=[]) -%}',
-    '      loop: "{{ range(0, results | length) | list }}"',
+    '      loop: "{{ range(0, results | length) | list }}"'
   ];
   for (const l of elenmeli) {
     assert.equal(bareUses(l, 'namespace').length, 0, `yanlis pozitif: ${l}`);
@@ -182,6 +192,6 @@ test('JG3 cok satirli Jinja blogu da taranir', () => {
   assert.equal(parts.length, 1, 'cok satirli Jinja blogu bulunamadi');
   assert.ok(
     bareUses(parts[0].text, 'namespace').length > 0,
-    'cok satirli bloktaki rezerv Jinja global kullanimi yakalanmadi',
+    'cok satirli bloktaki rezerv Jinja global kullanimi yakalanmadi'
   );
 });

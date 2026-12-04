@@ -24,14 +24,14 @@ const ocoTalep = (o = {}) => ({
     detail: { id: 876 },
     extraVars: { action: 'create', oco_number: '23737284', env: 'prod' },
     ocoWindowStartIso: '2026-11-10T20:00:00.000Z',
-    ocoWindowEndIso: '2026-11-10T23:00:00.000Z',
+    ocoWindowEndIso: '2026-11-10T23:00:00.000Z'
   },
-  ...o,
+  ...o
 });
 const duzTalep = () => ({
   id: 5,
   status: 'TIMEOUT',
-  pendingLaunch: { detail: { id: 1 }, extraVars: { a: '1' } },
+  pendingLaunch: { detail: { id: 1 }, extraVars: { a: '1' } }
 });
 const NOT = 'onayci izinde, ekip lideri onay verdi';
 
@@ -44,7 +44,7 @@ test('YT1 uygunluk', () => {
     'REJECTED',
     'CANCELLED',
     'ERROR',
-    'SCHEDULED',
+    'SCHEDULED'
   ]) {
     const u = rt.uygunluk(ocoTalep({ status: s }));
     assert.equal(u.ok, false, s);
@@ -91,27 +91,27 @@ test('YT3 istek dogrulama', () => {
   assert.equal(
     rt.istekDogrula({ mode: 'pencereDisi', outsideWindowConfirm: true }, t).ok,
     false,
-    'gerekce yok',
+    'gerekce yok'
   );
   assert.equal(
     rt.istekDogrula({ note: 'kisa', mode: 'pencereDisi', outsideWindowConfirm: true }, t).ok,
-    false,
+    false
   );
   assert.equal(
     rt.istekDogrula({ note: 'x'.repeat(1001), mode: 'pencereDisi', outsideWindowConfirm: true }, t)
       .ok,
-    false,
+    false
   );
   assert.equal(rt.istekDogrula({ note: NOT }, t).ok, false, 'OCO talebinde mod zorunlu');
   assert.equal(rt.istekDogrula({ note: NOT, mode: 'pencereDisi' }, t).ok, false, 'onay kutusu yok');
   assert.equal(
     rt.istekDogrula({ note: NOT, mode: 'pencereDisi', outsideWindowConfirm: 'true' }, t).ok,
     false,
-    'yalniz true',
+    'yalniz true'
   );
   const pd = rt.istekDogrula(
     { note: `  ${NOT}  `, mode: 'pencereDisi', outsideWindowConfirm: true },
-    t,
+    t
   );
   assert.deepEqual(pd, { ok: true, mod: 'pencereDisi', not: NOT, ocoNumber: '' });
   assert.equal(rt.istekDogrula({ note: NOT, mode: 'oco', ocoNumber: '' }, t).ok, false);
@@ -119,13 +119,13 @@ test('YT3 istek dogrulama', () => {
   assert.equal(
     rt.istekDogrula({ note: NOT, mode: 'oco', ocoNumber: '23737284' }, t).ok,
     false,
-    'eski OCO',
+    'eski OCO'
   );
   assert.deepEqual(rt.istekDogrula({ note: NOT, mode: 'oco', ocoNumber: ' 23800001 ' }, t), {
     ok: true,
     mod: 'oco',
     not: NOT,
-    ocoNumber: '23800001',
+    ocoNumber: '23800001'
   });
   assert.equal(rt.istekDogrula({ note: NOT, mode: 'baska' }, t).ok, false);
   // OCO'suz talep: mod ne gelirse gelsin 'dogrudan'.
@@ -140,13 +140,13 @@ test('YT4 yeni OCO degiskenleri kaynagi degistirmez', () => {
   const kaynak = { a: '1', oco_number: '1' };
   const yeni = rt.yeniOcoDegiskenleri(kaynak, '999999', {
     windowStartText: 'S',
-    windowEndText: 'E',
+    windowEndText: 'E'
   });
   assert.deepEqual(yeni, {
     a: '1',
     oco_number: '999999',
     oco_window_start: 'S',
-    oco_window_end: 'E',
+    oco_window_end: 'E'
   });
   assert.deepEqual(kaynak, { a: '1', oco_number: '1' });
   const m = rt.sonucMetni({ admin: 'onur', mod: 'pencereDisi', smartDurum: 'bekliyor', not: NOT });
@@ -160,9 +160,9 @@ test('YT4 yeni OCO degiskenleri kaynagi degistirmez', () => {
       ocoNumber: '42424',
       smartDurum: 'onayli',
       not: NOT,
-      zamanlandi: '12.11.2026 23:00',
+      zamanlandi: '12.11.2026 23:00'
     }),
-    /42424.*zamanlandı.*onaylamıştı/,
+    /42424.*zamanlandı.*onaylamıştı/
   );
 });
 
@@ -175,8 +175,8 @@ test('YT5 rota sirasi ve yetki (statik)', () => {
   assert.match(
     kod,
     esnek(
-      /app\.get\('\/api\/ansible\/ss\/smart-ticket\/:id\/retrigger-check', requireAuth, requireAdmin/,
-    ),
+      /app\.get\('\/api\/ansible\/ss\/smart-ticket\/:id\/retrigger-check', requireAuth, requireAdmin/
+    )
   );
   const i = (s) => {
     const n = konum(govde, s);
@@ -192,26 +192,26 @@ test('YT5 rota sirasi ve yetki (statik)', () => {
   assert.ok(i('retriggerScalexBagliMi(') < claim, 'ScaleX bileti sahiplenmeden ONCE reddedilir');
   assert.ok(
     i("sonuc: 'LAUNCHED'") < i("status: 'LAUNCHED', smartStateName"),
-    'basari denetimi bilet yaziminden ONCE',
+    'basari denetimi bilet yaziminden ONCE'
   );
   assert.ok(
     i("sonuc: 'SCHEDULED'") < i("status: 'SCHEDULED', smartStateName"),
-    'zamanlama denetimi bilet yaziminden ONCE',
+    'zamanlama denetimi bilet yaziminden ONCE'
   );
   assert.equal(
     (govde.match(/markRetriggered\(ocoRecordId/g) || []).length,
     2,
-    'OCO kaydi iki dalda da (zamanla + hemen) guncellenir',
+    'OCO kaydi iki dalda da (zamanla + hemen) guncellenir'
   );
   assert.match(govde, /createAwxScheduled\(/);
   assert.ok(claim < zamanla && claim < launch, 'sahiplenme AWX cagrisindan ONCE');
   assert.ok(govde.indexOf('basladi = true', launch) > launch, 'launch sonrasi basladi bayragi');
   assert.ok(
     govde.indexOf('basladi = true', zamanla) > zamanla,
-    'zamanlama sonrasi basladi bayragi',
+    'zamanlama sonrasi basladi bayragi'
   );
   assert.ok(
     govde.indexOf('if (basladi)') < govde.indexOf("status: 'ERROR'"),
-    'is basladiysa ERROR yazilmaz',
+    'is basladiysa ERROR yazilmaz'
   );
 });

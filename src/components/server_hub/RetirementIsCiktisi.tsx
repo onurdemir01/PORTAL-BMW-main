@@ -18,13 +18,13 @@ import {
   CiktiDugmeleri,
   HataOzeti,
   OkumaHatasiBandi,
-  useCiktiGorunumu,
+  useCiktiGorunumu
 } from '@/components/common/IsCiktisiParcalari';
 import {
   retirementApi,
   type RtHedefIs,
   type RtIsCiktisi,
-  type RtTarget,
+  type RtTarget
 } from '@/api/retirementApi';
 import { fmtDateTime } from '@/utils/datetime';
 import { IS_DURUM, LINK, SECILI_ZEMIN, TBL_BTN, TON, smBtn } from './retirementStil';
@@ -43,7 +43,7 @@ import {
   sureMetni,
   varsayilanIs,
   yoklamaGecikmesi,
-  type IsIpucu,
+  type IsIpucu
 } from './retirementCikti';
 
 /** Bitmis islerin ciktisi (kayit penceresi omru boyunca); anahtar hedef|adim|web|is. */
@@ -69,7 +69,7 @@ export function useIsCiktisi(
   kayitId: number,
   tid: number,
   is: RtHedefIs,
-  o: { onbellek: CiktiOnbellegi; onBitti?: () => void; etiket?: string },
+  o: { onbellek: CiktiOnbellegi; onBitti?: () => void; etiket?: string }
 ) {
   const { onbellek } = o;
   const anahtar = onbellekAnahtari(tid, is);
@@ -81,7 +81,7 @@ export function useIsCiktisi(
     gizli: false,
     sonOkuma: null,
     isDegisti: null,
-    duyuru: '',
+    duyuru: ''
   }));
   const [tetik, setTetik] = useState(0);
   const zorla = useRef(false);
@@ -100,7 +100,9 @@ export function useIsCiktisi(
     let deneme = 0;
     let gizliBekliyor = false;
     const bildir = () => {
-      if (bildirildi.current) return;
+      if (bildirildi.current) {
+        return;
+      }
       bildirildi.current = true;
       geri.current.onBitti?.();
     };
@@ -108,7 +110,9 @@ export function useIsCiktisi(
       zaman = window.setTimeout(oku, ms);
     };
     async function oku() {
-      if (!canli) return;
+      if (!canli) {
+        return;
+      }
       if (typeof document !== 'undefined' && document.hidden) {
         gizliBekliyor = true;
         setD((x) => ({ ...x, gizli: true }));
@@ -128,16 +132,22 @@ export function useIsCiktisi(
       } catch (e) {
         r = e;
       }
-      if (!canli) return;
+      if (!canli) {
+        return;
+      }
       const sinif = ciktiSonucu(r);
-      if (sinif === 'iptal') return;
+      if (sinif === 'iptal') {
+        return;
+      }
       if (sinif === 'veri') {
         const v = r as RtIsCiktisi;
         deneme = 0;
         const uzadi = v.output.length > sonUzunluk.current;
         sonUzunluk.current = v.output.length;
         const degisti = v.jobId !== is.jobId;
-        if (!v.bitti) canliGoruldu.current = true;
+        if (!v.bitti) {
+          canliGoruldu.current = true;
+        }
         const sonuc =
           v.status === 'successful'
             ? 'başarılı'
@@ -159,7 +169,7 @@ export function useIsCiktisi(
           gizli: false,
           sonOkuma: Date.now(),
           isDegisti: degisti ? { eski: is.jobId, yeni: v.jobId } : x.isDegisti,
-          duyuru: duyuru || x.duyuru,
+          duyuru: duyuru || x.duyuru
         }));
         if (degisti) {
           bildir();
@@ -167,7 +177,9 @@ export function useIsCiktisi(
         }
         if (v.bitti) {
           onbellek.set(anahtar, v);
-          if (canliGoruldu.current) bildir();
+          if (canliGoruldu.current) {
+            bildir();
+          }
           return;
         }
         planla(yoklamaGecikmesi(uzadi, v.status));
@@ -184,7 +196,7 @@ export function useIsCiktisi(
           ...x,
           hata: { deneme, sonraSn: null, mesaj: b.message },
           durdu: true,
-          gizli: false,
+          gizli: false
         }));
         return;
       }
@@ -193,12 +205,14 @@ export function useIsCiktisi(
         ...x,
         hata: { deneme, sonraSn: Math.round(ms / 1000), mesaj: b.message },
         durdu: false,
-        gizli: false,
+        gizli: false
       }));
       planla(ms);
     }
     const gorunurluk = () => {
-      if (!canli || document.hidden || !gizliBekliyor) return;
+      if (!canli || document.hidden || !gizliBekliyor) {
+        return;
+      }
       window.clearTimeout(zaman);
       planla(0);
     };
@@ -222,10 +236,18 @@ export function useIsCiktisi(
 }
 
 const KAYITLI_SONUC = (t: RtTarget, is: RtHedefIs): string | null => {
-  if (is.adim === 'web') return (t.webSonuc || [])[is.web ?? -1]?.message || null;
-  if (is.adim === 'delete_onkontrol') return t.silmeOnKontrol?.mesaj || null;
-  if (is.adim === 'rollback_onkontrol') return t.geriAlOnKontrol?.mesaj || null;
-  if (is.adim === 'onkontrol') return t.planText || t.resultText || null;
+  if (is.adim === 'web') {
+    return (t.webSonuc || [])[is.web ?? -1]?.message || null;
+  }
+  if (is.adim === 'delete_onkontrol') {
+    return t.silmeOnKontrol?.mesaj || null;
+  }
+  if (is.adim === 'rollback_onkontrol') {
+    return t.geriAlOnKontrol?.mesaj || null;
+  }
+  if (is.adim === 'onkontrol') {
+    return t.planText || t.resultText || null;
+  }
   return t.resultText || t.planText || null;
 };
 
@@ -235,7 +257,7 @@ export function IsGoruntuleyici({
   t,
   is,
   onbellek,
-  onIsBitti,
+  onIsBitti
 }: {
   kayitId: number;
   t: RtTarget;
@@ -335,7 +357,7 @@ export function IsGoruntuleyici({
           rol="alert"
           baslik={kaliciMesaj(c.red.code, c.red.message, {
             jobId: is.jobId,
-            gecis: GECIS.has(t.status),
+            gecis: GECIS.has(t.status)
           })}
         />
       )}
@@ -353,7 +375,7 @@ export function IsGoruntuleyici({
         rol="alert"
         baslik={kaliciMesaj(c.red.code, c.red.message, {
           jobId: is.jobId,
-          gecis: GECIS.has(t.status),
+          gecis: GECIS.has(t.status)
         })}
         eylem={
           c.red.code === 'hedef_yok' ? (
@@ -413,7 +435,7 @@ export default function RetirementIsCiktisi({
   t,
   ipucu,
   onIsBitti,
-  onbellek,
+  onbellek
 }: {
   kayitId: number;
   t: RtTarget;

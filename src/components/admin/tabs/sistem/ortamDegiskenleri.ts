@@ -48,7 +48,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     example: '3000',
     usedIn: 'server/index.cjs',
     tur: 'sayi',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'NODE_ENV',
@@ -59,7 +59,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: true,
     example: 'production',
     usedIn: 'Genel',
-    saltOkunur: 'ortam',
+    saltOkunur: 'ortam'
   },
   {
     key: 'MSSQL_SERVER',
@@ -69,7 +69,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: true,
     example: '192.0.2.10',
     usedIn: 'server/db/index.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'MSSQL_DATABASE',
@@ -79,7 +79,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: true,
     example: 'TBMWANS',
     usedIn: 'server/db/index.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'MSSQL_RO_USER',
@@ -90,7 +90,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'portal_ro',
     usedIn: 'server/inventory/mssql-readonly.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'MSSQL_RO_PASSWORD',
@@ -101,7 +101,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '••••••••',
     usedIn: 'server/inventory/mssql-readonly.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'LDAP_URL',
@@ -111,7 +111,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: true,
     example: 'ldaps://dc.sirket.invalid',
     usedIn: 'server/auth/ldap.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'LDAP_BASE_DN',
@@ -121,7 +121,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: true,
     example: 'DC=ornek,DC=invalid',
     usedIn: 'server/auth/ldap.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'AWX_URL',
@@ -130,7 +130,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Varsayılan (legacy tek-sunucu) AWX/Tower adresi.',
     required: false,
     example: 'https://awx.sirket.invalid',
-    usedIn: 'server/ansible/runner.cjs',
+    usedIn: 'server/ansible/runner.cjs'
   },
   {
     key: 'AWX_USER',
@@ -139,7 +139,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'AWX_TOKEN tanımlı değilse, token almak için kullanılan servis hesabı.',
     required: false,
     example: 'svc-portal-awx',
-    usedIn: 'server/ansible/runner.cjs (getToken)',
+    usedIn: 'server/ansible/runner.cjs (getToken)'
   },
   {
     key: 'AWX_PASSWORD',
@@ -149,7 +149,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'AWX_USER ile birlikte kullanılır — production ortamında Portal veritabanında şifreli saklanır.',
     required: false,
     example: '••••••••',
-    usedIn: 'server/ansible/runner.cjs (getToken)',
+    usedIn: 'server/ansible/runner.cjs (getToken)'
   },
   {
     key: 'AWX_READ_ONLY_TEMPLATE_IDS',
@@ -159,7 +159,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Virgülle ayrılmış AWX template ID listesi — boşsa TÜM template'ler izinli sayılır.",
     required: false,
     example: '12,47,83',
-    usedIn: 'server/ansible/runner.cjs (listTemplates)',
+    usedIn: 'server/ansible/runner.cjs (listTemplates)'
   },
   {
     key: 'AWX_LOG_FETCH_TEMPLATE_ID',
@@ -169,7 +169,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '51',
     usedIn: 'server/ai-analyst/portal-tools.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'EAR_ENVANTER_DIR',
@@ -179,7 +179,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Server Hub › Uygulama Envanteri taramasının sunucu başına sonuç dosyalarını yazdığı paylaşılan dizin (playbook'a ear_dizin olarak gider). Portal bu dizini okuyabilmeli; AWX işi /sw'ye yazıcı sunucu üzerinden yazar. Boş = /sw/BMW_PORTAL/ear_envanter. Kayıt anında geçerlidir.",
     required: false,
     example: '/sw/BMW_PORTAL/ear_envanter',
-    usedIn: 'server/server-hub/ear-envanter-alim.cjs',
+    usedIn: 'server/server-hub/ear-envanter-alim.cjs'
   },
   {
     key: 'TEAMS_LONGJOB_WEBHOOK_URL',
@@ -189,7 +189,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Boş bırakılırsa özellik tamamen kapalı. Belirli bir süreden uzun çalışan (durumu 'running') AWX job'ları için bu Teams/Power Automate webhook'una bildirim gönderilir. Gizli değer: adres imza (sig=) taşır, bilen herkes kanala kart gönderebilir. Bu yüzden ekranda maskelenir, Portal veritabanına şifreli yazılır ve denetim kaydına değeri yazılmaz.",
     required: false,
     example: 'https://...powerplatform.com/.../invoke?...',
-    usedIn: 'server/ansible/long-job-watcher.cjs',
+    usedIn: 'server/ansible/long-job-watcher.cjs'
   },
   {
     key: 'TEAMS_LONGJOB_THRESHOLD_MINUTES',
@@ -200,7 +200,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '30',
     usedIn: 'server/ansible/long-job-watcher.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'TEAMS_LONGJOB_POLL_INTERVAL_SECONDS',
@@ -210,7 +210,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '300',
     usedIn: 'server/ansible/long-job-watcher.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'NOBETCI_API_URL',
@@ -219,7 +219,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Harici nöbetçi/duty sisteminin API adresi.',
     required: false,
     example: 'https://nobetci.example.invalid/api',
-    usedIn: 'server/nobetci/index.cjs',
+    usedIn: 'server/nobetci/index.cjs'
   },
   {
     key: 'NOBETCI_API_TABAN',
@@ -230,7 +230,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'https://nobetci.example.invalid',
     usedIn: 'server/nobetci/index.cjs',
-    saltOkunur: 'ortam',
+    saltOkunur: 'ortam'
   },
   {
     key: 'NOBETCI_TEAM_NAME',
@@ -239,7 +239,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Görüntülenen takım adı (yalnızca UI etiketi).',
     required: false,
     example: 'BMW Portal Operasyon',
-    usedIn: 'server/nobetci/index.cjs',
+    usedIn: 'server/nobetci/index.cjs'
   },
   {
     key: 'NOBETCI_TEAM_ID',
@@ -248,7 +248,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Harici sistemdeki takım kimliği — sorgu filtresi.',
     required: false,
     example: '42',
-    usedIn: 'server/nobetci/index.cjs',
+    usedIn: 'server/nobetci/index.cjs'
   },
   {
     key: 'NOBETCI_TEAM_TYPE',
@@ -257,7 +257,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Harici sistemin beklediği takım tipi parametresi.',
     required: false,
     example: 'operasyon',
-    usedIn: 'server/nobetci/index.cjs',
+    usedIn: 'server/nobetci/index.cjs'
   },
   {
     key: 'NOBETCI_API_HOST',
@@ -266,7 +266,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'NOBETCI_API_URL yerine yalnızca host bileşeni gerekiyorsa kullanılır.',
     required: false,
     example: 'nobetci.example.invalid',
-    usedIn: 'server/nobetci/index.cjs',
+    usedIn: 'server/nobetci/index.cjs'
   },
   {
     key: 'DT_MANAGED_MCP_URL',
@@ -275,7 +275,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Dynatrace Managed MCP sunucu adresi.',
     required: false,
     example: 'https://dt.sirket.invalid/mcp',
-    usedIn: 'server/dynatrace/index.cjs',
+    usedIn: 'server/dynatrace/index.cjs'
   },
   {
     key: 'INSTANA_MCP_URL',
@@ -284,7 +284,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Instana MCP sunucu adresi.',
     required: false,
     example: 'https://instana.sirket.invalid/mcp',
-    usedIn: 'server/instana/index.cjs',
+    usedIn: 'server/instana/index.cjs'
   },
   {
     key: 'CORP_CA_CERT_PATH',
@@ -294,7 +294,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'Public köklere ek olarak yüklenecek kurumsal CA zinciri (fetch-ca.sh + build-ca-bundle.cjs çıktısı) — MCP/Splunk/AI/Smart gibi dış bağlantılarda "self signed certificate" hatasını çözer. Her istekte diskten YENİDEN okunur (restart gerekmez).',
     required: false,
     example: 'server/certs/combined-ca-chain.pem',
-    usedIn: 'server/ai/ca.cjs (buildCombinedCa)',
+    usedIn: 'server/ai/ca.cjs (buildCombinedCa)'
   },
   {
     key: 'AWX_TLS_CA',
@@ -304,7 +304,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "AWX isteklerinde (her istekte kimlik bilgisi gider) sertifika doğrulanırken sistem CA paketine (NODE_EXTRA_CA_CERTS) ve CORP_CA_CERT_PATH'e EK olarak güvenilecek PEM dosyası. Sunucunun sertifikası iç bir CA ile imzalıysa ve o CA sistem paketinde yoksa doldurun. Önce sunucuda deneyin: npm run tls:dene. Kayıt anında geçerlidir; dosya değişince yeniden okunur.",
     required: false,
     example: '/etc/pki/tls/certs/awx-ca.pem',
-    usedIn: 'server/util/tls-guven.cjs (server/ansible/runner.cjs)',
+    usedIn: 'server/util/tls-guven.cjs (server/ansible/runner.cjs)'
   },
   {
     key: 'AWX_TLS_DOGRULAMA',
@@ -316,7 +316,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     example: 'acik',
     usedIn: 'server/util/tls-guven.cjs (server/ansible/runner.cjs)',
     secenekler: ['acik', 'kapali'],
-    kritik: true,
+    kritik: true
   },
   {
     key: 'OCP_TLS_CA',
@@ -326,7 +326,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "OCP cluster API bağlantı testinde (katalogdaki token gider) sertifika doğrulanırken sistem CA paketine (NODE_EXTRA_CA_CERTS) ve CORP_CA_CERT_PATH'e EK olarak güvenilecek PEM dosyası. Sunucunun sertifikası iç bir CA ile imzalıysa ve o CA sistem paketinde yoksa doldurun. Önce sunucuda deneyin: npm run tls:dene. Kayıt anında geçerlidir; dosya değişince yeniden okunur.",
     required: false,
     example: '/etc/pki/tls/certs/ocp-ca.pem',
-    usedIn: 'server/util/tls-guven.cjs (server/logx/v2/ocp-health.cjs, server/ansible/runner.cjs)',
+    usedIn: 'server/util/tls-guven.cjs (server/logx/v2/ocp-health.cjs, server/ansible/runner.cjs)'
   },
   {
     key: 'OCP_TLS_DOGRULAMA',
@@ -338,7 +338,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     example: 'acik',
     usedIn: 'server/util/tls-guven.cjs (server/logx/v2/ocp-health.cjs, server/ansible/runner.cjs)',
     secenekler: ['acik', 'kapali'],
-    kritik: true,
+    kritik: true
   },
   {
     key: 'NOBETCI_TLS_CA',
@@ -348,7 +348,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Nöbetçi API isteklerinde sertifika doğrulanırken sistem CA paketine (NODE_EXTRA_CA_CERTS) ve CORP_CA_CERT_PATH'e EK olarak güvenilecek PEM dosyası. Sunucunun sertifikası iç bir CA ile imzalıysa ve o CA sistem paketinde yoksa doldurun. Önce sunucuda deneyin: npm run tls:dene. Kayıt anında geçerlidir; dosya değişince yeniden okunur.",
     required: false,
     example: '/etc/pki/tls/certs/nobetci-ca.pem',
-    usedIn: 'server/util/tls-guven.cjs (server/nobetci/index.cjs)',
+    usedIn: 'server/util/tls-guven.cjs (server/nobetci/index.cjs)'
   },
   {
     key: 'NOBETCI_TLS_DOGRULAMA',
@@ -360,7 +360,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     example: 'acik',
     usedIn: 'server/util/tls-guven.cjs (server/nobetci/index.cjs)',
     secenekler: ['acik', 'kapali'],
-    kritik: true,
+    kritik: true
   },
   {
     key: 'AI_PROVIDER',
@@ -370,7 +370,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'anthropic',
     usedIn: 'server/ai/provider.cjs',
-    secenekler: ['anthropic', 'openai'],
+    secenekler: ['anthropic', 'openai']
   },
   {
     key: 'ANTHROPIC_MODEL',
@@ -379,7 +379,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'AI_PROVIDER=anthropic iken kullanılacak model adı.',
     required: false,
     example: 'claude-sonnet-5',
-    usedIn: 'server/ai/provider.cjs',
+    usedIn: 'server/ai/provider.cjs'
   },
   {
     key: 'OPENAI_MODEL',
@@ -388,7 +388,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'AI_PROVIDER=openai iken kullanılacak model adı.',
     required: false,
     example: 'gpt-4o',
-    usedIn: 'server/ai/provider.cjs',
+    usedIn: 'server/ai/provider.cjs'
   },
   {
     key: 'ANTHROPIC_API_KEY',
@@ -398,7 +398,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'Anthropic API kimlik anahtarı — production ortamında Portal veritabanında şifreli saklanır.',
     required: false,
     example: '••••••••',
-    usedIn: 'server/ai/provider.cjs',
+    usedIn: 'server/ai/provider.cjs'
   },
   {
     key: 'OPENAI_API_KEY',
@@ -408,7 +408,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'OpenAI API kimlik anahtarı — production ortamında Portal veritabanında şifreli saklanır.',
     required: false,
     example: '••••••••',
-    usedIn: 'server/ai/provider.cjs',
+    usedIn: 'server/ai/provider.cjs'
   },
   {
     key: 'LOGX_V2_STAGING_LEGACY_DIR',
@@ -417,7 +417,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Legacy EAR indirmelerinin geçici olarak konduğu dizin.',
     required: false,
     example: '/data/logx/staging/legacy',
-    usedIn: 'server/logx/v2/legacy.cjs',
+    usedIn: 'server/logx/v2/legacy.cjs'
   },
   {
     key: 'LOGX_V2_STAGING_OCP_DIR',
@@ -426,7 +426,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'OCP namespace indirmelerinin geçici olarak konduğu dizin.',
     required: false,
     example: '/data/logx/staging/ocp',
-    usedIn: 'server/logx/v2/ocp.cjs',
+    usedIn: 'server/logx/v2/ocp.cjs'
   },
   {
     key: 'LOGX_STAGING_FALLBACK_DIR',
@@ -435,7 +435,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     description: 'Ana staging dizinine erişilemediğinde kullanılan yerel yedek dizin.',
     required: false,
     example: '/opt/bmw-portal/logx-fallback',
-    usedIn: 'server/logx/v2/downloads.cjs',
+    usedIn: 'server/logx/v2/downloads.cjs'
   },
   {
     key: 'LOGX_APPS_TABLE',
@@ -445,7 +445,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'Kurumsal uygulama envanteri tablosu — app, host ve env sütunlarını içermeli. LogX Legacy uygulama arama, OpsX ve AI Analist host araçları bu tabloyu okur. Boş bırakılırsa MWAppsInventory kullanılır.',
     required: false,
     example: 'MWAppsInventory',
-    usedIn: 'server/config/apps-table.cjs',
+    usedIn: 'server/config/apps-table.cjs'
   },
   {
     key: 'OPSX_AWX_SERVER_ID',
@@ -456,7 +456,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '0',
     usedIn: 'server/opsx/index.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OPSX_LEGACY_DUMP_TEMPLATE_ID',
@@ -467,7 +467,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/index.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OPSX_OPENSHIFT_DUMP_TEMPLATE_ID',
@@ -478,7 +478,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/index.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OPSX_OPENSHIFT_PODS_TEMPLATE_ID',
@@ -489,7 +489,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/index.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OPSX_LEGACY_JVM_DISCOVER_TEMPLATE_ID',
@@ -500,7 +500,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/index.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OPSX_DUMP_STAGING_DIR',
@@ -510,7 +510,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Thread/heap dump dosyalarının bırakıldığı, portalın okuyabildiği paylaşılan dizin — hem Legacy (hedef JBoss host'larında) hem Openshift (opsx_get_dump.yaml'ın çalıştığı host'ta, oc rsync sonrası) mount'lu olmalı.",
     required: false,
     example: '/sw/BMW_PORTAL/opsx/dumps',
-    usedIn: 'server/opsx/downloads.cjs',
+    usedIn: 'server/opsx/downloads.cjs'
   },
   {
     key: 'OCO_API_URL',
@@ -520,7 +520,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "ChangeManagement ServiceRepository taban adresi. Self Service'te \"OCO Kontrolü\" açık bir servis PRODUCTION talebi aldığında (extra_vars'ta env|ortam = prod|production) OCO'nun planlanan kesinti penceresi buradan sorgulanır. Boş bırakılırsa varsayılan kullanılır.",
     required: false,
     example: 'https://servicerepository',
-    usedIn: 'server/oco/client.cjs',
+    usedIn: 'server/oco/client.cjs'
   },
   {
     key: 'OCO_CHANGE_ORDER_PATH',
@@ -531,7 +531,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example:
       '/ChangeManagement/ChangeManagementServiceRepository.svc/Change/getChangeOrderByWfInstanceId/',
-    usedIn: 'server/oco/client.cjs',
+    usedIn: 'server/oco/client.cjs'
   },
   {
     key: 'OCO_PROXY_URL',
@@ -541,7 +541,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Yalnızca OCO trafiği için proxy — global HTTPS_PROXY'den bağımsızdır. Boşsa doğrudan bağlanılır.",
     required: false,
     example: 'http://proxy.example.com:8080',
-    usedIn: 'server/oco/client.cjs',
+    usedIn: 'server/oco/client.cjs'
   },
   {
     key: 'OCO_POLL_INTERVAL_SECONDS',
@@ -552,7 +552,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '30',
     usedIn: 'server/oco/poller.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SMART_API_URL',
@@ -562,7 +562,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'Kurum içi talep yönetim sistemi (Smart/RFF) taban adresi — ortama göre değişir; Test / QA / Prod adresleri SOS02-KL-001-EN belgesinde.',
     required: false,
     example: 'https://smart.fw.sirket.invalid:8443',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_API_USERNAME',
@@ -572,7 +572,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Smart API'ye Basic Auth ile bağlanan, L7_SMART_REQUEST LDAP grubuna üye servis hesabı.",
     required: false,
     example: 'svc-portal-smart',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_API_PASSWORD',
@@ -582,7 +582,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'SMART_API_USERNAME ile birlikte kullanılır — production ortamında Portal veritabanında şifreli saklanır.',
     required: false,
     example: '••••••••',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_RFF_TOKEN',
@@ -592,7 +592,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'Designer > "Integration Information" ile alınan anahtar — production ortamında Portal veritabanında şifreli saklanır. Gönderilmezse Smart hata döner.',
     required: false,
     example: '••••••••',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_DOMAIN',
@@ -602,7 +602,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'Talep açan kullanıcının login domain bilgisi (SOS02-KL-001-EN). Boşsa kurum ayarındaki smart.domain kullanılır; ikisi de yoksa Smart talebi açılmaz.',
     required: false,
     example: 'KURUM',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_PROXY_URL',
@@ -612,7 +612,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "Yalnızca Smart trafiğini bu proxy üzerinden gönderir — sistem geneli HTTPS_PROXY'den bilerek bağımsızdır (o, MCP/Splunk/AI gibi diğer tüm entegrasyonları da etkiler). Boşsa doğrudan bağlanılır.",
     required: false,
     example: 'http://proxy.example.com:8080',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_CREATE_TICKET_PATH',
@@ -622,7 +622,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'DOĞRULANDI (SOS02-KL-001-EN) — değiştirmeyin, sadece dokümanla path değişirse güncelleyin.',
     required: false,
     example: '/smart/internal/requestfulfilment/createoperationalrequest/v1',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_GET_METADATA_PATH',
@@ -632,7 +632,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'DOĞRULANDI (SOS02-KL-001-EN) — bir Flow Key\'in beklediği metadata alanlarını sorgular. Self Service > Alanları Yönet > Smart Onayı bölümündeki "Alanları Getir" butonu bunu kullanır.',
     required: false,
     example: '/smart/internal/getmetadataoperationalrequestbyflowname/v1',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_CHECK_TICKET_PATH',
@@ -642,7 +642,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "DOĞRULANDI — resmi uç (kullanıcı tarafından 2026-08-14'te doğrulandı). SMART_API_URL üzerinde, talep açma ile AYNI kimlik doğrulama: POST gövdesinde wfInstanceId gider; yanıtta result.resultCode, result.statusCode ve result.statusName döner. statusCode 1000=Tamamlandı (otomasyon o zaman tetiklenir), 2000=İptal Edildi. Varsayılan değer zaten doğru, genelde değiştirmenize gerek yok.",
     required: false,
     example: '/smart/internal/requestfulfilment/loadwfinstancestatus/v1',
-    usedIn: 'server/smart/client.cjs',
+    usedIn: 'server/smart/client.cjs'
   },
   {
     key: 'SMART_POLL_INTERVAL_SECONDS',
@@ -652,7 +652,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '30',
     usedIn: 'server/smart/poller.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SMART_TICKET_TIMEOUT_MINUTES',
@@ -664,7 +664,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     example: '60',
     usedIn: 'server/smart/deadline.cjs',
     saltOkunur: 'ortam',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'DB_FULL_BACKUP_DIR',
@@ -674,7 +674,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "TBMWANS'taki HER tablonun ayrı CSV'ye yedeklendiği klasör — Portal sunucusunun bu yola doğrudan yazma erişimi olduğu için Ansible/AWX gerekmez.",
     required: false,
     example: '/sw/WAS_IMAGES/Ansible/Middleware_Inventory/backup/daily_full',
-    usedIn: 'server/db/full-backup.cjs',
+    usedIn: 'server/db/full-backup.cjs'
   },
   {
     key: 'DB_FULL_BACKUP_RETENTION_DAYS',
@@ -684,7 +684,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '14',
     usedIn: 'server/db/full-backup.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'DB_FULL_BACKUP_HOUR',
@@ -694,7 +694,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '2',
     usedIn: 'server/db/full-backup.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES',
@@ -704,7 +704,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '15',
     usedIn: 'server/db/full-backup.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_VERIFY_TIMEOUT_DEFAULT',
@@ -715,7 +715,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '300',
     usedIn: 'server/scalex/config.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_VERIFY_TIMEOUT_MIN',
@@ -726,7 +726,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '30',
     usedIn: 'server/scalex/config.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_VERIFY_TIMEOUT_MAX',
@@ -736,7 +736,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '3600',
     usedIn: 'server/scalex/config.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_VERIFY_FAIL_MULTIPLIER',
@@ -746,7 +746,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       "KAPATMADA hata eşiği = uyarı eşiği × bu çarpan. Açmada hata eşiği YOKTUR. 1 yazılırsa uyarı ve hata aynı saniyeye düşer ve 'uyar ama bekle' davranışı kalkar. Boş = 2.",
     required: false,
     example: '2',
-    usedIn: 'server/scalex/config.cjs',
+    usedIn: 'server/scalex/config.cjs'
   },
   {
     key: 'SCALEX_MAX_TARGETS',
@@ -757,7 +757,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '200',
     usedIn: 'server/scalex/launch.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_PROD_CONFIRM_THRESHOLD',
@@ -768,7 +768,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '5',
     usedIn: 'server/scalex/launch.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_MAX_AUDIT_GROUPS',
@@ -779,7 +779,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '12',
     usedIn: 'src/components/scalex/StoppedPanel.tsx',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_MAX_AUDIT_NAMESPACES',
@@ -790,7 +790,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '60',
     usedIn: 'server/scalex/index.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SCALEX_PROD_SMART_MODE',
@@ -801,7 +801,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'required',
     usedIn: 'server/scalex/config.cjs',
-    secenekler: ['required', 'oco_only'],
+    secenekler: ['required', 'oco_only']
   },
   {
     key: 'SESSION_IDLE_MINUTES',
@@ -812,7 +812,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '60',
     usedIn: 'server/auth/session-policy.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SESSION_ABSOLUTE_HOURS',
@@ -823,7 +823,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '12',
     usedIn: 'server/auth/session-policy.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SESSION_REMEMBER_DAYS',
@@ -834,7 +834,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '7',
     usedIn: 'server/auth/session-policy.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SESSION_WARN_SECONDS',
@@ -845,7 +845,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '120',
     usedIn: 'server/auth/session-policy.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'SESSION_MAX_CONCURRENT',
@@ -856,7 +856,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '0',
     usedIn: 'server/auth/sessions-routes.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'LOGIN_USER_MAX_FAILS',
@@ -867,7 +867,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '5',
     usedIn: 'server/auth/login-throttle.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'LOGIN_IP_MAX_PER_MIN',
@@ -878,7 +878,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '30',
     usedIn: 'server/service.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'AUTH_ALLOWED_DOMAINS',
@@ -889,7 +889,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'KURUM',
     usedIn: 'server/auth/login-input.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'AUTH_ALLOWED_UPN_SUFFIXES',
@@ -900,7 +900,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'kurum.invalid',
     usedIn: 'server/auth/login-input.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'PORTAL_ALLOWED_ORIGINS',
@@ -911,7 +911,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'https://portal.kurum.invalid',
     usedIn: 'server/auth/origin-kontrolu.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'CSRF_ORIGIN_CHECK',
@@ -923,7 +923,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     example: 'enforce',
     usedIn: 'server/auth/origin-kontrolu.cjs',
     secenekler: ['enforce', 'log', 'off'],
-    kritik: true,
+    kritik: true
   },
   {
     key: 'PORTAL_FRAME_ANCESTORS',
@@ -934,7 +934,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: "'self'",
     usedIn: 'server/auth/guvenlik-basliklari.cjs',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'PORTAL_HSTS_MAX_AGE',
@@ -946,7 +946,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     example: '0',
     usedIn: 'server/auth/guvenlik-basliklari.cjs',
     tur: 'sayi',
-    kritik: true,
+    kritik: true
   },
   {
     key: 'OPSX_LEGACY_TEMPLATE_ID',
@@ -957,7 +957,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '42',
     usedIn: 'server/db/mssql-setup.cjs (registry seed)',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OPSX_OPENSHIFT_TEMPLATE_ID',
@@ -968,7 +968,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '43',
     usedIn: 'server/db/mssql-setup.cjs (registry seed)',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OCO_TIMEOUT_MS',
@@ -979,7 +979,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '15000',
     usedIn: 'server/oco/config.cjs',
-    tur: 'sayi',
+    tur: 'sayi'
   },
   {
     key: 'OCO_SEARCH_GROUP_ID',
@@ -989,7 +989,7 @@ export const ENV_VARS: EnvVarMeta[] = [
       'OCO Takvimi ekranının hangi ekibin değişiklik kayıtlarını listeleyeceği (arama ucundaki responsibleGroupId: değişikliği yapacak sorumlu ekip). Boş bırakılırsa 6203 kullanılır.',
     required: false,
     example: '6203',
-    usedIn: 'server/oco/search.cjs',
+    usedIn: 'server/oco/search.cjs'
   },
   {
     key: 'OPSX_SMART_FLOW_KEY_LEGACY',
@@ -1000,7 +1000,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/prod-approval.cjs',
-    saltOkunur: 'opsx',
+    saltOkunur: 'opsx'
   },
   {
     key: 'OPSX_SMART_FLOW_KEY_WAS',
@@ -1011,7 +1011,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/prod-approval.cjs',
-    saltOkunur: 'opsx',
+    saltOkunur: 'opsx'
   },
   {
     key: 'OPSX_SMART_FLOW_KEY_OPENSHIFT',
@@ -1022,7 +1022,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/prod-approval.cjs',
-    saltOkunur: 'opsx',
+    saltOkunur: 'opsx'
   },
   {
     key: 'OPSX_SMART_METADATA_FIELDS',
@@ -1033,7 +1033,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '',
     usedIn: 'server/opsx/prod-approval.cjs',
-    saltOkunur: 'opsx',
+    saltOkunur: 'opsx'
   },
   {
     key: 'OPSX_SMART_INTEGRATION_KEY',
@@ -1044,7 +1044,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: '••••••••',
     usedIn: 'server/opsx/prod-approval.cjs',
-    saltOkunur: 'opsx',
+    saltOkunur: 'opsx'
   },
   {
     key: 'KURUM_AYAR_DOSYASI',
@@ -1055,7 +1055,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: true,
     example: '/etc/bmw-portal/kurum-ayari.json',
     usedIn: 'server/util/kurum-ayari.cjs',
-    saltOkunur: 'ortam',
+    saltOkunur: 'ortam'
   },
   {
     key: 'NGINX_RVP_ALT_AGLARI',
@@ -1066,7 +1066,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'JSON nesnesi: "ORNGXD02": "192.0.2.0/24" (biçim .env.example)',
     usedIn: 'server/util/ic-ag-ayari.cjs',
-    saltOkunur: 'ortam',
+    saltOkunur: 'ortam'
   },
   {
     key: 'WEB_APP_DNS_SUNUCULARI',
@@ -1077,6 +1077,6 @@ export const ENV_VARS: EnvVarMeta[] = [
     required: false,
     example: 'JSON nesnesi: bölge -> site -> ["192.0.2.22"] (biçim .env.example)',
     usedIn: 'server/util/ic-ag-ayari.cjs',
-    saltOkunur: 'ortam',
-  },
+    saltOkunur: 'ortam'
+  }
 ];

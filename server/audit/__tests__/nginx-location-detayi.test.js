@@ -34,15 +34,19 @@ const satir = (o) => ({
   app_deployed: 1,
   in_ocp_inventory: 0,
   status: 'OK',
-  ...o,
+  ...o
 });
 
 async function sunucu(t, { tarih = '2026-11-20', satirlar = [], etiket = new Map(), hata } = {}) {
   const sorgular = [];
   t.mock.method(envanter, 'query', async (metin, params) => {
     sorgular.push({ metin: metin.replace(/\s+/g, ' ').trim(), params });
-    if (hata) throw hata;
-    if (/AS d/.test(metin)) return { recordset: [{ d: tarih }] };
+    if (hata) {
+      throw hata;
+    }
+    if (/AS d/.test(metin)) {
+      return { recordset: [{ d: tarih }] };
+    }
     return { recordset: satirlar };
   });
   t.mock.method(etiketler, 'etiketHaritasi', async () => ({ m: etiket, hata: null }));
@@ -72,12 +76,12 @@ test('NL1 tarama yoksa bos yanit; verilen tarih parametreyle normalize edilir', 
     total: 0,
     shown: 0,
     capped: false,
-    rows: [],
+    rows: []
   });
   assert.equal(sorgular.length, 1, 'tarama yokken satir sorgusu atildi');
   assert.equal(
     sorgular[0].metin,
-    'SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit',
+    'SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit'
   );
   assert.deepEqual(sorgular[0].params, []);
 
@@ -110,16 +114,16 @@ test('NL2 aynalar tekillesir; durum sayilari, uyum ve siralama', async (t) => {
         app_deployed: null,
         in_ocp_inventory: 1,
         status: 'BROKEN_INCLUDE',
-        host: null,
+        host: null
       }),
       satir({ location_path: '/eski/', application: 'odeme', status: 'NAME_MISMATCH' }),
       satir({
         location_path: '/bos/',
         application: '',
         include_name: 'bos',
-        status: 'NAME_MISMATCH',
-      }),
-    ],
+        status: 'NAME_MISMATCH'
+      })
+    ]
   });
   const { govde } = await al();
   assert.equal(govde.scanDate, '2026-11-20');
@@ -131,7 +135,7 @@ test('NL2 aynalar tekillesir; durum sayilari, uyum ve siralama', async (t) => {
   assert.deepEqual(govde.statusCounts, [
     { status: 'NAME_MISMATCH', count: 2 },
     { status: 'OK', count: 1 },
-    { status: 'BROKEN_INCLUDE', count: 1 },
+    { status: 'BROKEN_INCLUDE', count: 1 }
   ]);
   assert.deepEqual(
     govde.rows.map((r) => [r.service, r.env, r.application, r.locationPath]),
@@ -139,8 +143,8 @@ test('NL2 aynalar tekillesir; durum sayilari, uyum ve siralama', async (t) => {
       ['CARI', 'TEST', 'Cari', '/cari/'],
       ['ODEME', 'PROD', '', '/bos/'],
       ['ODEME', 'PROD', 'odeme', '/eski/'],
-      ['ODEME', 'PROD', 'odeme', '/odeme/'],
-    ],
+      ['ODEME', 'PROD', 'odeme', '/odeme/']
+    ]
   );
   const odeme = govde.rows[3];
   assert.deepEqual(odeme.hosts, ['h1', 'h2']);
@@ -148,18 +152,18 @@ test('NL2 aynalar tekillesir; durum sayilari, uyum ve siralama', async (t) => {
   assert.equal(odeme.pathMatchesApp, true);
   assert.deepEqual(
     [odeme.includeExists, odeme.appDeployed, odeme.inOcpInventory],
-    [true, true, false],
+    [true, true, false]
   );
   assert.equal('serviceOto' in odeme, false);
   const cari = govde.rows[0];
   assert.deepEqual(
     [cari.includeName, cari.namespace, cari.deployMode, cari.hosts],
-    ['cari', 'ns2', 'flat', []],
+    ['cari', 'ns2', 'flat', []]
   );
   assert.equal(cari.pathMatchesApp, true, 'uyum harf duyarsiz olmali');
   assert.deepEqual(
     [cari.includeExists, cari.appDeployed, cari.inOcpInventory],
-    [false, false, true],
+    [false, false, true]
   );
   assert.equal(govde.rows[2].pathMatchesApp, false, 'uygulama adini tasimayan path uyumlu sayildi');
   assert.equal(govde.rows[1].pathMatchesApp, false, 'bos uygulama adi uyumlu sayildi');
@@ -176,9 +180,9 @@ test('NL3 filtreler; secenekler tum veriden', async (t) => {
         service: 'KREDI',
         location_path: '/kredi/api',
         application: 'kredi',
-        include_name: 'kr-conf',
-      }),
-    ],
+        include_name: 'kr-conf'
+      })
+    ]
   });
   const yollar = async (q) => (await al(q)).govde.rows.map((r) => `${r.service}:${r.env}`);
   assert.deepEqual(await yollar('?service=ODEME'), ['ODEME:PROD', 'ODEME:TEST']);
@@ -201,7 +205,7 @@ test('NL4 elle etiket tanimin tum aynalari ayni tek etiketi tasiyorsa uygulanir'
     ['H2', degistir('yeni-servis')],
     ['H3', degistir('yeni-servis')],
     ['H5', degistir('kasa')],
-    ['H6', { mod: 'ekle', etiketler: ['x'] }],
+    ['H6', { mod: 'ekle', etiketler: ['x'] }]
   ]);
   const { al } = await sunucu(t, {
     etiket,
@@ -211,8 +215,8 @@ test('NL4 elle etiket tanimin tum aynalari ayni tek etiketi tasiyorsa uygulanir'
       satir({ service: 'CARI', location_path: '/cari/', application: 'cari', host: 'h3' }),
       satir({ service: 'CARI', location_path: '/cari/', application: 'cari', host: 'h4' }),
       satir({ service: 'KASA', location_path: '/k/', application: 'kasa', host: 'h5' }),
-      satir({ service: 'BORC', location_path: '/b/', application: 'borc', host: 'h6' }),
-    ],
+      satir({ service: 'BORC', location_path: '/b/', application: 'borc', host: 'h6' })
+    ]
   });
   const { govde } = await al();
   const bul = (app) => govde.rows.find((r) => r.application === app);
@@ -230,7 +234,7 @@ test('NL4 elle etiket tanimin tum aynalari ayni tek etiketi tasiyorsa uygulanir'
 
 test('NL5 1500 satir tavani', async (t) => {
   const satirlar = Array.from({ length: 1501 }, (_, i) =>
-    satir({ location_path: `/p${String(i).padStart(4, '0')}/` }),
+    satir({ location_path: `/p${String(i).padStart(4, '0')}/` })
   );
   const { al } = await sunucu(t, { satirlar });
   const { govde } = await al();

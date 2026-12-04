@@ -30,10 +30,14 @@ function nginxRedCevirici({ onek, eylem5xx = false, haric = [] }) {
   const kodlar = { 403: `${onek}_forbidden`, 404: `${onek}_not_found` };
   const haricMi = (yol) => haric.some((h) => yol === h || yol.startsWith(`${h}/`));
   return function nginxRedCeviriciMw(req, res, next) {
-    if (haric.length && haricMi(req.path)) return next();
+    if (haric.length && haricMi(req.path)) {
+      return next();
+    }
     const asilJson = res.json.bind(res);
     res.json = (body) => {
-      if (!body || typeof body !== 'object' || body.ok !== false) return asilJson(body);
+      if (!body || typeof body !== 'object' || body.ok !== false) {
+        return asilJson(body);
+      }
       const asil = res.statusCode;
       let yeni = null;
       let kod = null;
@@ -49,7 +53,9 @@ function nginxRedCevirici({ onek, eylem5xx = false, haric = [] }) {
           kod = `${onek}_upstream_unavailable`;
         }
       }
-      if (!yeni) return asilJson(body);
+      if (!yeni) {
+        return asilJson(body);
+      }
       res.status(yeni);
       return asilJson({ ...body, code: body.code || kod, upstreamStatus: asil, nginxRed: true });
     };
@@ -71,17 +77,18 @@ function hataYanitlayici({ etiket, kod }) {
     if (status >= 500) {
       console.error(
         `[${etiket}] ${req.method} ${req.originalUrl || req.path} ${status}:`,
-        err?.message,
+        err?.message
       );
-      if (req.method !== 'GET' && req.method !== 'HEAD')
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
         return res.status(424).json({
           ok: false,
           message: err.message,
           code: err.code || kod,
           upstreamStatus: status,
           nginxRed: true,
-          ...ek,
+          ...ek
         });
+      }
     }
     return res
       .status(status)

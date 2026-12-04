@@ -27,8 +27,12 @@ async function resolveTarget() {
   const templateId = playbookRegistry.getEffectiveTemplateId(row);
   const envServer = Number(String(process.env.FILEX_AWX_SERVER_ID || '').trim());
   const serverId = (() => {
-    if (row.awxServerId != null) return Number(row.awxServerId);
-    if (Number.isInteger(envServer) && envServer >= 0) return envServer;
+    if (row.awxServerId != null) {
+      return Number(row.awxServerId);
+    }
+    if (Number.isInteger(envServer) && envServer >= 0) {
+      return envServer;
+    }
     return 0;
   })();
   return { templateId: templateId || null, serverId };
@@ -47,10 +51,12 @@ async function resolveTarget() {
 function extractFilexResult(rawArtifacts) {
   const artifacts = rawArtifacts || {};
   const { parseFilexResult } = require('./filex-parse.cjs');
-  if (artifacts.filex_result && typeof artifacts.filex_result === 'object')
+  if (artifacts.filex_result && typeof artifacts.filex_result === 'object') {
     return parseFilexResult(artifacts.filex_result);
-  if (artifacts.data?.filex_result && typeof artifacts.data.filex_result === 'object')
+  }
+  if (artifacts.data?.filex_result && typeof artifacts.data.filex_result === 'object') {
     return parseFilexResult(artifacts.data.filex_result);
+  }
   if (
     artifacts.ansible_stats?.data?.filex_result &&
     typeof artifacts.ansible_stats.data.filex_result === 'object'
@@ -89,22 +95,31 @@ const _buyuk = {
   ucusta: new Map(),
   sonuc: new Map(),
   buyukIsler: new Set(),
-  cokBuyuk: new Map(),
+  cokBuyuk: new Map()
 };
 
 function sinirliEkle(kume, anahtar, deger, tavan = HATIRLA_TAVAN) {
-  while (kume.size >= tavan) kume.delete(kume.keys().next().value);
-  if (kume instanceof Map) kume.set(anahtar, deger);
-  else kume.add(anahtar);
+  while (kume.size >= tavan) {
+    kume.delete(kume.keys().next().value);
+  }
+  if (kume instanceof Map) {
+    kume.set(anahtar, deger);
+  } else {
+    kume.add(anahtar);
+  }
 }
 
 function sonucuSakla(anahtar, cevap) {
   sinirliEkle(_buyuk.sonuc, anahtar, { at: Date.now(), cevap }, SONUC_TAVAN);
   const t = setTimeout(() => {
     const kayit = _buyuk.sonuc.get(anahtar);
-    if (kayit && Date.now() - kayit.at >= SONUC_SAKLA_MS) _buyuk.sonuc.delete(anahtar);
+    if (kayit && Date.now() - kayit.at >= SONUC_SAKLA_MS) {
+      _buyuk.sonuc.delete(anahtar);
+    }
   }, SONUC_SAKLA_MS);
-  if (typeof t.unref === 'function') t.unref();
+  if (typeof t.unref === 'function') {
+    t.unref();
+  }
 }
 
 // Zincir yalniz SIRAYI tasir, SONUCU degil: `undefined`a cevrilmezse son genis okumanin
@@ -113,7 +128,7 @@ function sirayla(is) {
   const p = _buyuk.sira.then(is);
   _buyuk.sira = p.then(
     () => undefined,
-    () => undefined,
+    () => undefined
   );
   return p;
 }
@@ -126,7 +141,7 @@ function durumCevabi(statusInfo) {
     status: statusInfo.status,
     finished,
     failed: statusInfo.failed || (finished && !result),
-    result,
+    result
   };
 }
 
@@ -135,16 +150,24 @@ function durumCevabi(statusInfo) {
 async function isDurumu(runner, serverId, jobId) {
   const anahtar = `${serverId}:${jobId}`;
   const saklanan = _buyuk.sonuc.get(anahtar);
-  if (saklanan && Date.now() - saklanan.at < SONUC_SAKLA_MS) return saklanan.cevap;
-  if (saklanan) _buyuk.sonuc.delete(anahtar);
+  if (saklanan && Date.now() - saklanan.at < SONUC_SAKLA_MS) {
+    return saklanan.cevap;
+  }
+  if (saklanan) {
+    _buyuk.sonuc.delete(anahtar);
+  }
   const bilinenHata = _buyuk.cokBuyuk.get(anahtar);
-  if (bilinenHata) throw bilinenHata;
+  if (bilinenHata) {
+    throw bilinenHata;
+  }
 
   if (!_buyuk.buyukIsler.has(anahtar)) {
     try {
       return durumCevabi(await runner.getJobStatusOnServer(serverId, jobId));
     } catch (e) {
-      if (!e?.tooLarge) throw e;
+      if (!e?.tooLarge) {
+        throw e;
+      }
       sinirliEkle(_buyuk.buyukIsler, anahtar);
     }
   }
@@ -152,15 +175,19 @@ async function isDurumu(runner, serverId, jobId) {
   let ucus = _buyuk.ucusta.get(anahtar);
   if (!ucus) {
     ucus = sirayla(() =>
-      runner.getJobStatusOnServer(serverId, jobId, { maxBytes: FILEX_SONUC_MAX_BYTES }),
+      runner.getJobStatusOnServer(serverId, jobId, { maxBytes: FILEX_SONUC_MAX_BYTES })
     )
       .then((statusInfo) => {
         const cevap = durumCevabi(statusInfo);
-        if (cevap.finished) sonucuSakla(anahtar, cevap);
+        if (cevap.finished) {
+          sonucuSakla(anahtar, cevap);
+        }
         return cevap;
       })
       .catch((e) => {
-        if (e?.tooLarge) sinirliEkle(_buyuk.cokBuyuk, anahtar, e);
+        if (e?.tooLarge) {
+          sinirliEkle(_buyuk.cokBuyuk, anahtar, e);
+        }
         throw e;
       })
       .finally(() => _buyuk.ucusta.delete(anahtar));
@@ -176,7 +203,9 @@ function initFileX(app) {
     res.status(401).json({ ok: false, message: 'Auth modülü yok.' });
   try {
     const authMod = require('../auth/index.cjs');
-    if (typeof authMod.requireAuth === 'function') requireAuth = authMod.requireAuth;
+    if (typeof authMod.requireAuth === 'function') {
+      requireAuth = authMod.requireAuth;
+    }
   } catch {
     /* auth modulu yoksa deny kalir */
   }
@@ -184,8 +213,9 @@ function initFileX(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/filex', requireVisiblePrefix('FileX'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    app.use('/api/filex', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('FileX', e));
   }
 
   // GET /api/filex/apps?search= — OpsX/LogX ile AYNI kaynak.
@@ -195,7 +225,7 @@ function initFileX(app) {
   app.get(
     '/api/filex/hosts',
     requireAuth,
-    katalog.sunucular((uygulama) => require('../opsx/index.cjs').hostsForApp(uygulama)),
+    katalog.sunucular((uygulama) => require('../opsx/index.cjs').hostsForApp(uygulama))
   );
 
   // POST /api/filex/run — { application, hosts } -> AWX job tetikler.
@@ -209,7 +239,7 @@ function initFileX(app) {
         message:
           `FileX için AWX job template'i henüz tanımlanmadı. Yönetici, Admin > ` +
           `Playbook Kayıtları ekranında "${REGISTRY_KEY}" satırının Template ID ` +
-          `alanını doldurmalı.`,
+          `alanını doldurmalı.`
       });
     }
 
@@ -232,14 +262,14 @@ function initFileX(app) {
       .map((h) =>
         String(h || '')
           .trim()
-          .toUpperCase(),
+          .toUpperCase()
       )
       .filter(Boolean);
     const notMine = requested.filter((h) => !allowed.has(h));
     if (notMine.length) {
       return res.status(400).json({
         ok: false,
-        message: `Bu sunucular seçilen uygulamaya ait değil: ${notMine.join(', ')}`,
+        message: `Bu sunucular seçilen uygulamaya ait değil: ${notMine.join(', ')}`
       });
     }
 
@@ -252,7 +282,7 @@ function initFileX(app) {
         templateId,
         extraVars,
         '',
-        req.session?.user,
+        req.session?.user
       );
 
       try {
@@ -266,8 +296,8 @@ function initFileX(app) {
             'FileX: dosya listeleme',
             result?.jobId,
             result?.status || 'pending',
-            JSON.stringify(extraVars),
-          ],
+            JSON.stringify(extraVars)
+          ]
         );
       } catch (e) {
         console.warn('[FileX] Gecmis kaydedilemedi:', e.message);
@@ -275,20 +305,20 @@ function initFileX(app) {
 
       try {
         require('../audit/index.cjs').auditPortal(req, 'filex_list_files', {
-          detail: JSON.stringify({ extraVars, jobId: result?.jobId ?? null }),
+          detail: JSON.stringify({ extraVars, jobId: result?.jobId ?? null })
         });
       } catch {
         /* denetim kaydi best-effort */
       }
 
       console.log(
-        `[FileX] ${req.session?.user?.username} -> app=${extraVars.app_name} hosts=${extraVars.target_hosts} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+        `[FileX] ${req.session?.user?.username} -> app=${extraVars.app_name} hosts=${extraVars.target_hosts} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
       );
       res.json({
         ok: true,
         jobId: result?.jobId ?? null,
         status: result?.status ?? null,
-        awxServerId: serverId,
+        awxServerId: serverId
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -324,7 +354,7 @@ function initFileX(app) {
         try {
           const { rows } = await db.query(
             `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-            [jobId, serverId],
+            [jobId, serverId]
           );
           owner = rows.length && rows[0].username ? String(rows[0].username).toLowerCase() : null;
         } catch (e) {
@@ -341,7 +371,7 @@ function initFileX(app) {
           try {
             require('../audit/index.cjs').auditPortal(req, 'filex_access_denied', {
               result: 'fail',
-              detail: JSON.stringify({ serverId, jobId, owner: owner || null }),
+              detail: JSON.stringify({ serverId, jobId, owner: owner || null })
             });
           } catch {
             /* denetim yazilamadi — kapi yine de kapali kalir */
@@ -369,7 +399,7 @@ function initFileX(app) {
           message:
             `İş bitti (AWX iş #${jobId}) ama dosya listesi portalın gösterebileceği boyutu ` +
             `(${Math.round(FILEX_SONUC_MAX_BYTES / (1024 * 1024))} MB) aşıyor. Listeyi AWX ` +
-            'arayüzünde bu işin çıktısından inceleyin; işi yeniden başlatmak sonucu değiştirmez.',
+            'arayüzünde bu işin çıktısından inceleyin; işi yeniden başlatmak sonucu değiştirmez.'
         });
       }
       res.status(err.status || 500).json({ ok: false, message: err.message });

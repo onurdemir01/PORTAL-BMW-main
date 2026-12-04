@@ -14,10 +14,11 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const SRC = fs.readFileSync(
   path.join(__dirname, '..', 'components', 'scalex', 'StoppedPanel.tsx'),
-  'utf8',
+  'utf8'
 );
 const flat = SRC.replace(/\s+/g, ' ');
 const codeOnly = SRC.split('\n')
@@ -31,14 +32,18 @@ test('SC1 arama var ve UC alanda birden calisir', () => {
   for (const field of ['appName', 'scopeText', 'clusterName']) {
     assert.ok(
       flat.includes(`${field}.toLowerCase().includes(q)`),
-      `arama ${field} alaninda calismiyor`,
+      `arama ${field} alaninda calismiyor`
     );
   }
 });
 
 test('SC2 "geri alinamadi" suzgeci var — kullanicinin ASIL sorusu', () => {
   assert.match(codeOnly, /onlyFailed/, 'basarisiz geri almalar suzulemiyor');
-  assert.match(flat, /if \(onlyFailed && g\.failed === 0\) return false;/, 'suzgec uygulanmiyor');
+  assert.match(
+    flat,
+    esnek(/if \(onlyFailed && g\.failed === 0\) return false;/),
+    'suzgec uygulanmiyor'
+  );
 });
 
 test('SC3 suzgecler VARSAYILAN KAPALI (mevcut davranis degismesin)', () => {
@@ -48,11 +53,11 @@ test('SC3 suzgecler VARSAYILAN KAPALI (mevcut davranis degismesin)', () => {
   assert.ok(flat.includes("const [query, setQuery] = useState('')"), 'arama varsayilani bos degil');
   assert.ok(
     flat.includes('const [onlyFailed, setOnlyFailed] = useState(false)'),
-    'onlyFailed varsayilan ACIK — mevcut davranis sessizce degisir',
+    'onlyFailed varsayilan ACIK — mevcut davranis sessizce degisir'
   );
   assert.ok(
     flat.includes('const [onlyDrifted, setOnlyDrifted] = useState(false)'),
-    'onlyDrifted varsayilan ACIK — mevcut davranis sessizce degisir',
+    'onlyDrifted varsayilan ACIK — mevcut davranis sessizce degisir'
   );
 });
 
@@ -63,7 +68,7 @@ test('SC4 cip sayaclari SUZGECTEN BAGIMSIZ hesaplanir', () => {
   assert.match(
     flat,
     /failedGroupCount = allGroups\.filter/,
-    'sayac suzulmus listeden hesaplaniyor',
+    'sayac suzulmus listeden hesaplaniyor'
   );
   assert.match(flat, /\}, \[items\]\);/, 'sayac kumesi suzgeclere bagimli — dongusel');
 });
@@ -77,7 +82,7 @@ test('SC5 TOPLU geri almanin suzgecten BAGIMSIZ oldugu ACIKCA yaziyor', () => {
   assert.match(
     flat,
     /\{\(query\.trim\(\) \|\| onlyFailed \|\| onlyDrifted\) && \(/,
-    'uyari suzgec durumuna bagli degil',
+    'uyari suzgec durumuna bagli degil'
   );
 });
 
@@ -86,6 +91,6 @@ test('SC6 suzulmus/toplam sayisi HER ZAMAN gorunur', () => {
   assert.match(
     flat,
     /\{groupedItems\.length\} \/ \{totalGroupCount\}/,
-    'suzulmus/toplam sayaci yok',
+    'suzulmus/toplam sayaci yok'
   );
 });

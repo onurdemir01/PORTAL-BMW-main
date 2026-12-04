@@ -31,9 +31,9 @@ function sahteHavuz() {
         async query(sql) {
           sorgular.push({ sql: String(sql).replace(/\s+/g, ' ').trim(), k: p.k });
           return { recordset: [], rowsAffected: [1] };
-        },
+        }
       };
-    },
+    }
   };
 }
 
@@ -50,20 +50,22 @@ test('KS1 removeRetiredPages ARK SPA grubu ve sayfalarinin menu + gorunurluk kay
     const q = h.sorgular.filter((x) => x.k === k).map((x) => x.sql);
     assert.deepEqual(q, [
       'DELETE FROM portal_element_visibility WHERE element_key = @k',
-      'DELETE FROM portal_elements WHERE element_key = @k',
+      'DELETE FROM portal_elements WHERE element_key = @k'
     ]);
   }
-  for (const x of h.sorgular)
+  for (const x of h.sorgular) {
     assert.match(x.sql, /^DELETE FROM portal_element(_visibility|s) WHERE element_key = @k$/);
+  }
 });
 
 test('KS2 kaldirilan anahtarlar ELEMENT_SEED de yok', () => {
   const anahtarlar = new Set(_ELEMENT_SEED.map((e) => e.element_key));
-  for (const k of [...ARK_SPA, 'ArkGlomoGecis'])
+  for (const k of [...ARK_SPA, 'ArkGlomoGecis']) {
     assert.ok(!anahtarlar.has(k), `${k} seed'de kaldi`);
+  }
   assert.ok(
     !_ELEMENT_SEED.some((e) => e.parent_key === 'navgroup:arkspa'),
-    'navgroup:arkspa altinda seed kaydi kaldi',
+    'navgroup:arkspa altinda seed kaydi kaldi'
   );
 });
 
@@ -76,12 +78,12 @@ test('KS3 ARK SPA sayfalarinin tablolari seed de kalir, DROP / DELETE yok', () =
       duzle(metin)
         .split(`${k} ${t}`)
         .slice(1)
-        .some((sonra) => !/^\w/.test(sonra)),
+        .some((sonra) => !/^\w/.test(sonra))
     );
   // Dedektor kor degil: sentetik silme yakalanir, adi uzayan baska tablo yakalanmaz.
   assert.equal(
     silerMi('x; DELETE  FROM dbo.spa_paket_kurulum WHERE 1=1', 'spa_paket_kurulum'),
-    true,
+    true
   );
   assert.equal(silerMi('DROP TABLE spa_paket_kurulum_eski', 'spa_paket_kurulum'), false);
   const siliniyor = (t) => silerMi(src, t);
@@ -90,7 +92,7 @@ test('KS3 ARK SPA sayfalarinin tablolari seed de kalir, DROP / DELETE yok', () =
     'intranet_spa_set_plani',
     'spa_paket_kurulum',
     'nginx_migration_tracking',
-    'nginx_spa_location_in_use',
+    'nginx_spa_location_in_use'
   ]) {
     assert.ok(src.includes(`CREATE TABLE ${t} (`), `${t} seed'den cikti`);
     assert.equal(siliniyor(t), false, `${t} siliniyor`);

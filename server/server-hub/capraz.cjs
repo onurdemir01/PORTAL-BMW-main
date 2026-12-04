@@ -91,8 +91,12 @@ const yolKoku = (y) => {
 /** Kokun JBoss nesli (ear-envanter-alim.cjs jbossOf ile ayni kural): /vhosting8 -> 8, /vhosting -> 7, diger '?'. */
 const kokNesli = (kok) => {
   const s = sonEgikSiz(kok);
-  if (s.endsWith('/vhosting8')) return '8';
-  if (s.endsWith('/vhosting')) return '7';
+  if (s.endsWith('/vhosting8')) {
+    return '8';
+  }
+  if (s.endsWith('/vhosting')) {
+    return '7';
+  }
   return '?';
 };
 /** Iki kok BILINEN iki farkli JBoss nesline mi ait (in-place 7 + 8: obur neslin koku). */
@@ -130,11 +134,11 @@ function kurumBicimiKur(DTF = Intl.DateTimeFormat) {
       timeZone: KURUM_TZ,
       year: 'numeric',
       month: '2-digit',
-      day: '2-digit',
+      day: '2-digit'
     });
   } catch (e) {
     console.warn(
-      `[ServerHub] ${KURUM_TZ} saat dilimi kullanilamiyor (${e?.message || e}); kurum gunu sabit UTC+3 ile hesaplanir`,
+      `[ServerHub] ${KURUM_TZ} saat dilimi kullanilamiyor (${e?.message || e}); kurum gunu sabit UTC+3 ile hesaplanir`
     );
     return null;
   }
@@ -143,9 +147,13 @@ const kurumGunBicimi = kurumBicimiKur();
 const sayiMi = (x) => typeof x === 'number' && Number.isFinite(x);
 /** Anin kurum saat dilimindeki gun numarasi (gun = 1970'ten beri gun). bicim null: sabit UTC+3. */
 function kurumGunu(ms, bicim = kurumGunBicimi) {
-  if (!bicim) return Math.floor((ms + KURUM_SABIT_OFSET_MS) / GUN_MS);
+  if (!bicim) {
+    return Math.floor((ms + KURUM_SABIT_OFSET_MS) / GUN_MS);
+  }
   const p = {};
-  for (const x of bicim.formatToParts(new Date(ms))) p[x.type] = Number(x.value);
+  for (const x of bicim.formatToParts(new Date(ms))) {
+    p[x.type] = Number(x.value);
+  }
   return Math.floor(Date.UTC(p.year, p.month - 1, p.day) / GUN_MS);
 }
 /** Anin kurum gunu 'YYYY-MM-DD' (STOP / tarama gunu metni; ekranla ayni gun); okunamazsa null. */
@@ -161,7 +169,7 @@ function kurumSaatBicimiKur(DTF = Intl.DateTimeFormat) {
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
-      hourCycle: 'h23',
+      hourCycle: 'h23'
     });
   } catch {
     return null;
@@ -170,12 +178,16 @@ function kurumSaatBicimiKur(DTF = Intl.DateTimeFormat) {
 const kurumSaatBicimi = kurumSaatBicimiKur();
 /** Anin kurum saatiyle 'GG.AA.YYYY SS:dd' metni (2026-11-17 kullanim kaniti); sayi degilse null. */
 function kurumZamanMetni(ms, bicim = kurumSaatBicimi) {
-  if (!sayiMi(ms)) return null;
+  if (!sayiMi(ms)) {
+    return null;
+  }
   const iki = (n) => String(n).padStart(2, '0');
   let p;
   if (bicim) {
     p = {};
-    for (const x of bicim.formatToParts(new Date(ms))) p[x.type] = x.value;
+    for (const x of bicim.formatToParts(new Date(ms))) {
+      p[x.type] = x.value;
+    }
   } else {
     const d = new Date(ms + KURUM_SABIT_OFSET_MS);
     p = {
@@ -183,19 +195,23 @@ function kurumZamanMetni(ms, bicim = kurumSaatBicimi) {
       month: iki(d.getUTCMonth() + 1),
       year: String(d.getUTCFullYear()),
       hour: iki(d.getUTCHours()),
-      minute: iki(d.getUTCMinutes()),
+      minute: iki(d.getUTCMinutes())
     };
   }
   return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}`;
 }
 /** 'YYYY-MM-DD...' -> gun numarasi; okunamazsa null. */
 function gunNo(d) {
-  if (!d) return null;
+  if (!d) {
+    return null;
+  }
   const t = Date.parse(`${String(d).slice(0, 10)}T00:00:00Z`);
   return Number.isFinite(t) ? Math.floor(t / GUN_MS) : null;
 }
 const zamanMs = (x) => {
-  if (x == null || x === '') return null;
+  if (x == null || x === '') {
+    return null;
+  }
   const t = Date.parse(String(x));
   return Number.isFinite(t) ? t : null;
 };
@@ -211,15 +227,27 @@ const SUREC_PAYI_MS = 10 * 60 * 1000;
  * yonunde kullanilir; "sonra" kaniti olarak KULLANILMAZ (tarama yuklemeden saatler once bitmis olabilir).
  */
 function shSira(h, j, refMs) {
-  if (!sayiMi(refMs)) return 'once';
+  if (!sayiMi(refMs)) {
+    return 'once';
+  }
   const ps = sayiMi(j.processStartEpoch) ? j.processStartEpoch * 1000 : null;
-  if (bilinen(j) && j.running && ps != null && ps > refMs + SUREC_PAYI_MS) return 'sonra';
+  if (bilinen(j) && j.running && ps != null && ps > refMs + SUREC_PAYI_MS) {
+    return 'sonra';
+  }
   const g = gunNo(h.scanDate);
-  if (g == null) return 'once';
+  if (g == null) {
+    return 'once';
+  }
   const sg = kurumGunu(refMs);
-  if (g > sg) return 'sonra';
-  if (g < sg) return 'once';
-  if (sayiMi(h.loadedAt) && h.loadedAt < refMs) return 'once';
+  if (g > sg) {
+    return 'sonra';
+  }
+  if (g < sg) {
+    return 'once';
+  }
+  if (sayiMi(h.loadedAt) && h.loadedAt < refMs) {
+    return 'once';
+  }
   return 'belirsiz';
 }
 
@@ -234,12 +262,20 @@ function shSira(h, j, refMs) {
 function kopyaGruplari(hostlar, { bayatDahil = false, dusenDahil = false } = {}) {
   const ix = new Map();
   for (const h of hostlar || []) {
-    if (!ORTAM_GRUBU[h.env]) continue;
-    if (h.taramadanDustu ? !dusenDahil : !bayatDahil && !taze(h)) continue;
+    if (!ORTAM_GRUBU[h.env]) {
+      continue;
+    }
+    if (h.taramadanDustu ? !dusenDahil : !bayatDahil && !taze(h)) {
+      continue;
+    }
     for (const j of h.jvms || []) {
-      if (!j.name || yalnizEnvanter(j)) continue;
+      if (!j.name || yalnizEnvanter(j)) {
+        continue;
+      }
       const k = `${h.env}|${Number(j.gen) || 0}|${L(j.name)}`;
-      if (!ix.has(k)) ix.set(k, []);
+      if (!ix.has(k)) {
+        ix.set(k, []);
+      }
       ix.get(k).push({ h, j });
     }
   }
@@ -252,7 +288,9 @@ function kopyaGruplari(hostlar, { bayatDahil = false, dusenDahil = false } = {})
  * (azinlik; esitlikte 'false' olan).
  */
 function kopyaKarari(grup) {
-  if (new Set(grup.map((c) => c.h.host)).size < 2) return null;
+  if (new Set(grup.map((c) => c.h.host)).size < 2) {
+    return null;
+  }
   const olculen = grup.filter((c) => bilinen(c.j));
   const acik = olculen.filter((c) => c.j.running);
   const kapali = olculen.filter((c) => !c.j.running);
@@ -270,10 +308,14 @@ function kopyaKarari(grup) {
     autoStartTutarsiz: t > 0 && f > 0,
     nedenler: (c) => {
       const n = [];
-      if (acik.length && kapali.includes(c)) n.push('calisma');
-      if (t && f && as.includes(c) && c.j.autoStart !== cogunluk) n.push('autostart');
+      if (acik.length && kapali.includes(c)) {
+        n.push('calisma');
+      }
+      if (t && f && as.includes(c) && c.j.autoStart !== cogunluk) {
+        n.push('autostart');
+      }
       return n;
-    },
+    }
   };
 }
 
@@ -294,35 +336,40 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
   const anahtar = (h, j) => `${h.host}|${Number(j.gen) || 0}|${L(j.name)}`;
   const al = (h, j) => {
     const k = anahtar(h, j);
-    if (!sonuc.has(k))
+    if (!sonuc.has(k)) {
       sonuc.set(k, {
         kopya: null,
         kalinti: null,
         ocp: null,
         celiski: [],
         dogrulanamadi: [],
-        retirement: [],
+        retirement: []
       });
+    }
     return sonuc.get(k);
   };
   const hostBekleyen = new Map();
   const ekle = (m, k, v) => {
-    if (!m.has(k)) m.set(k, []);
+    if (!m.has(k)) {
+      m.set(k, []);
+    }
     m.get(k).push(v);
   };
 
   const canli = hostlar.filter((h) => !h.taramadanDustu);
   // ── Retirement indeksi: host|uygulama -> hedefler ─────────────────────────────
   const retIx = new Map();
-  for (const t of ret || []) ekle(retIx, `${kisaHost(t.host)}|${L(t.uygulama)}`, t);
+  for (const t of ret || []) {
+    ekle(retIx, `${kisaHost(t.host)}|${L(t.uygulama)}`, t);
+  }
   // Retirement hedefinin uygulamasi MWAppsInventory adidir (or. ORFACELIFTSUBE-T); numarali / grup
   // eslesmesiyle baglanan tarama JVM'i (ORFACELIFTSUBE-T1) o kayda invApp uzerinden de baglanir.
   const retOf = (h, j) =>
     [
       ...new Set([
         ...(retIx.get(`${h.host}|${L(j.name)}`) || []),
-        ...((j.invApp && retIx.get(`${h.host}|${L(j.invApp)}`)) || []),
-      ]),
+        ...((j.invApp && retIx.get(`${h.host}|${L(j.invApp)}`)) || [])
+      ])
     ].filter((t) => t.gen == null || t.gen === (Number(j.gen) || 0));
 
   // ── Tek gecis: kopya gruplari (kopyaGruplari: Kopya Durumu sekmesiyle TEK kural), taban ad gruplari ──
@@ -330,25 +377,35 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
   // Bulgu metnindeki payda Kopya Durumu sekmesiyle AYNI: bayat kopya toplamda, "bilinmiyor" olarak.
   const kopyaTumIx = kopyaGruplari(canli, { bayatDahil: true });
   const tabanIx = new Map();
-  for (const h of canli)
+  for (const h of canli) {
     for (const j of h.jvms || []) {
-      if (!j.name) continue;
+      if (!j.name) {
+        continue;
+      }
       // Retirement kaydi bilgi olarak satira baglanir; taban ad indeksine (kalinti) yalniz tarama JVM'i.
       const r0 = retOf(h, j);
-      if (r0.length)
+      if (r0.length) {
         al(h, j).retirement = r0.map((t) => ({ kayit: t.kayit, hedef: t.hedef, durum: t.durum }));
-      if (yalnizEnvanter(j)) continue;
+      }
+      if (yalnizEnvanter(j)) {
+        continue;
+      }
       ekle(tabanIx, U(uygTaban(j)), { h, j });
     }
+  }
 
   // ── kopya: ayni ortamda sapan kopya ─────────────────────────────────────────
   for (const [kopyaAnahtari, grup] of kopyaIx) {
     const karar = kopyaKarari(grup);
-    if (!karar) continue;
+    if (!karar) {
+      continue;
+    }
     const toplam = (kopyaTumIx.get(kopyaAnahtari) || grup).length;
     for (const c of grup) {
       const nedenler = karar.nedenler(c);
-      if (!nedenler.length) continue;
+      if (!nedenler.length) {
+        continue;
+      }
       al(c.h, c.j).kopya = {
         nedenler,
         digerleri: grup
@@ -357,42 +414,57 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
           .map((x) => ({
             host: x.h.host,
             calisiyor: bilinen(x.j) ? !!x.j.running : null,
-            autoStart: x.j.autoStart || 'unknown',
+            autoStart: x.j.autoStart || 'unknown'
           })),
         kopyaSayisi: grup.length,
         // Bulgu metni "x/y kopya calisiyor" (2026-11-14): y = bayat dahil toplam (Kopya Durumu ile ayni);
         // olculemeyen ve bayat kopya "bilinmiyor", kapali sayilmaz.
         calisanSayisi: karar.calisan,
         toplamSayisi: toplam,
-        bilinmeyenSayisi: toplam - karar.calisan - karar.kapali,
+        bilinmeyenSayisi: toplam - karar.calisan - karar.kapali
       };
     }
   }
 
   // ── kalinti: prod'da calismayan uygulamanin non-prod kopyasi calisiyor ─────────
   const envanterProd = new Set();
-  for (const a of envanter || [])
-    if (a?.env === 'PROD' && a.app) envanterProd.add(U(tabanAd(a.app)));
+  for (const a of envanter || []) {
+    if (a?.env === 'PROD' && a.app) {
+      envanterProd.add(U(tabanAd(a.app)));
+    }
+  }
   for (const [taban, liste] of tabanIx) {
     const calisanNonprod = liste.filter(
-      (c) => NONPROD.has(c.h.env) && taze(c.h) && bilinen(c.j) && c.j.running,
+      (c) => NONPROD.has(c.h.env) && taze(c.h) && bilinen(c.j) && c.j.running
     );
-    if (!calisanNonprod.length) continue;
+    if (!calisanNonprod.length) {
+      continue;
+    }
     const prod = liste.filter((c) => c.h.env === 'PROD');
     // Bayat ya da olculemeyen prod kopyasi: prod'un bugunku durumu bilinmiyor, iddia kurulmaz.
-    if (prod.some((c) => !taze(c.h) || !bilinen(c.j))) continue;
-    if (prod.some((c) => c.j.running)) continue;
-    if (!prod.length && envanterProd.has(taban)) continue;
+    if (prod.some((c) => !taze(c.h) || !bilinen(c.j))) {
+      continue;
+    }
+    if (prod.some((c) => c.j.running)) {
+      continue;
+    }
+    if (!prod.length && envanterProd.has(taban)) {
+      continue;
+    }
     const prodRet = prod.flatMap((c) => retOf(c.h, c.j)).filter((x) => KAPATILMIS.has(x.durum));
     const neden = (() => {
-      if (prodRet.length) return 'PROD_RETIRE';
-      if (prod.length) return 'PROD_KAPALI';
+      if (prodRet.length) {
+        return 'PROD_RETIRE';
+      }
+      if (prod.length) {
+        return 'PROD_KAPALI';
+      }
       return 'PROD_YOK';
     })();
     const ocpProd = ocp
       ? (ocp.get(normAd(taban)) || []).filter((x) => NS_GRUBU[x.ortam] === 'prod')
       : null;
-    for (const c of calisanNonprod)
+    for (const c of calisanNonprod) {
       al(c.h, c.j).kalinti = {
         neden,
         // Metinde bu kopyanin kendi yazimi (indeks anahtari buyuk harf).
@@ -403,20 +475,27 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
         retirement: [...new Set(prodRet.map((x) => x.kayit))],
         ocpProd: ocpProd
           ? ocpProd.slice(0, 5).map((x) => ({ namespace: x.namespace, cluster: x.cluster }))
-          : null,
+          : null
       };
+    }
   }
 
   // ── ocp: ayni taban ad OpenShift'te ayni ortam grubunda ─────────────────────────
-  if (ocp)
+  if (ocp) {
     for (const h of canli) {
       const grup = ORTAM_GRUBU[h.env];
-      if (!grup || !taze(h)) continue;
+      if (!grup || !taze(h)) {
+        continue;
+      }
       for (const j of h.jvms || []) {
-        if (!j.name || yalnizEnvanter(j)) continue;
+        if (!j.name || yalnizEnvanter(j)) {
+          continue;
+        }
         const taban = uygTaban(j);
         const hits = (ocp.get(normAd(taban)) || []).filter((x) => NS_GRUBU[x.ortam] === grup);
-        if (!hits.length) continue;
+        if (!hits.length) {
+          continue;
+        }
         // Dynatrace: (namespace, uygulama) basina bir olcum; ayni cift iki cluster'da olsa da bir kez.
         let istek = null;
         let olculdu = !!kullanim;
@@ -425,14 +504,19 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
           istek = 0;
           for (const k of new Set(hits.map((x) => `${L(x.namespace)}|${L(x.uygulama)}`))) {
             const o = kullanim.get(k);
-            if (o?.reqShown == null) olculdu = false;
-            else {
+            if (o?.reqShown == null) {
+              olculdu = false;
+            } else {
               istek += o.reqShown;
-              if (o.windowDays && (!pencere || o.windowDays < pencere)) pencere = o.windowDays;
+              if (o.windowDays && (!pencere || o.windowDays < pencere)) {
+                pencere = o.windowDays;
+              }
             }
           }
           // Olculen bir yerde istek varsa "var" kesin; hepsi olculmediyse 0 "yok" degildir.
-          if (!olculdu && istek === 0) istek = null;
+          if (!olculdu && istek === 0) {
+            istek = null;
+          }
         }
         const jbossBos = (bilinen(j) && !j.running) || j.trafficState === 'NO_RECENT_TRAFFIC';
         al(h, j).ocp = {
@@ -446,18 +530,23 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
           pencereGun: pencere || null,
           kullanimOkunamadi: !kullanim,
           tasinmisOlabilir: jbossBos && istek != null && istek > 0,
-          aday: jbossBos || (istek != null && istek > 0),
+          aday: jbossBos || (istek != null && istek > 0)
         };
       }
     }
+  }
 
   // ── celiski: Retirement STOP / silme yapildi ama sunucu baska soyluyor ─────────
   if (ret) {
     const hostIx = new Map(canli.filter(taze).map((h) => [h.host, h]));
     for (const t of ret) {
-      if (!KAPATILMIS.has(t.durum)) continue;
+      if (!KAPATILMIS.has(t.durum)) {
+        continue;
+      }
       const h = hostIx.get(kisaHost(t.host));
-      if (!h) continue;
+      if (!h) {
+        continue;
+      }
       // Referans an (ZAMAN KAPISI): JVM durumu da paket adi da STOP'la degisir (STOP paketi .<smart>.old
       // yapar). Silinmis hedefte de referans STOP'tur: STOP ile silme arasindaki taramada ozgun ad
       // kalmissa STOP yarim kalmistir (inceleme B3). STOP zamani yoksa silme ani yedektir.
@@ -488,7 +577,7 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
         (j) =>
           !yalnizEnvanter(j) &&
           (L(j.name) === L(t.uygulama) || (!!j.invApp && L(j.invApp) === L(t.uygulama))) &&
-          (t.gen == null || t.gen === (Number(j.gen) || 0)),
+          (t.gen == null || t.gen === (Number(j.gen) || 0))
       );
       const ozet = { kayit: t.kayit, hedef: t.hedef, durum: t.durum, durduruldu: t.durduruldu };
       const earNotu = (u, ek) => ({
@@ -500,21 +589,31 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
         tarama: kurumGunMetni(earMs),
         zamanYok: !sayiMi(ref),
         refTur,
-        ...ek,
+        ...ek
       });
       let earBekleyen = null;
-      if (earAyniKok && !earSonra) earBekleyen = earNotu(earAyniKok, {});
-      else if (earBaskaKok) earBekleyen = earNotu(earBaskaKok, { kokUyusmaz: true, hedefKok: kok });
+      if (earAyniKok && !earSonra) {
+        earBekleyen = earNotu(earAyniKok, {});
+      } else if (earBaskaKok) {
+        earBekleyen = earNotu(earBaskaKok, { kokUyusmaz: true, hedefKok: kok });
+      }
       for (const j of jvmler) {
         const sira = shSira(h, j, ref);
         const nedenler = [];
         const eski = [];
-        if (bilinen(j) && j.running) (sira === 'sonra' ? nedenler : eski).push('calisiyor');
-        if (j.autoStart === 'true') (sira === 'sonra' ? nedenler : eski).push('autostart');
-        if (earDiskte) nedenler.push('paket');
-        if (nedenler.length)
+        if (bilinen(j) && j.running) {
+          (sira === 'sonra' ? nedenler : eski).push('calisiyor');
+        }
+        if (j.autoStart === 'true') {
+          (sira === 'sonra' ? nedenler : eski).push('autostart');
+        }
+        if (earDiskte) {
+          nedenler.push('paket');
+        }
+        if (nedenler.length) {
           al(h, j).celiski.push({ ...ozet, nedenler, paket: earDiskte ? earDiskte.ad : null });
-        if (eski.length)
+        }
+        if (eski.length) {
           al(h, j).dogrulanamadi.push({
             ...ozet,
             kaynak: 'SERVER_HUB',
@@ -523,20 +622,24 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
             tarama: h.scanDate || null,
             zamanYok: !sayiMi(ref),
             refTur,
-            sira: sayiMi(ref) ? sira : null,
+            sira: sayiMi(ref) ? sira : null
           });
-        if (earBekleyen) al(h, j).dogrulanamadi.push(earBekleyen);
+        }
+        if (earBekleyen) {
+          al(h, j).dogrulanamadi.push(earBekleyen);
+        }
       }
       // JVM taramada yok ama paket ozgun adiyla diskte: sunucu duzeyinde (EAR konusu).
-      if (!jvmler.length && earDiskte)
+      if (!jvmler.length && earDiskte) {
         ekle(hostSonuc, h.host, {
           ...ozet,
           uygulama: t.uygulama,
           paket: earDiskte.ad,
-          kok: sonEgikSiz(earDiskte.kok),
+          kok: sonEgikSiz(earDiskte.kok)
         });
-      else if (!jvmler.length && earBekleyen)
+      } else if (!jvmler.length && earBekleyen) {
         ekle(hostBekleyen, h.host, { ...earBekleyen, uygulama: t.uygulama });
+      }
     }
   }
 
@@ -544,14 +647,18 @@ function caprazAnaliz(hostlar, { capraz = null, envanter = [], earOf = () => nul
     jvm: (host, j) => sonuc.get(`${host}|${Number(j.gen) || 0}|${L(j.name)}`) || null,
     host: (host) => hostSonuc.get(host) || [],
     /** Sunucu duzeyi "dogrulama bekliyor" notlari (JVM taramada yok; veri STOP / silmeden eski). */
-    hostBekleyen: (host) => hostBekleyen.get(host) || [],
+    hostBekleyen: (host) => hostBekleyen.get(host) || []
   };
 }
 
 // ── Bulgu metinleri (assess.cjs yazar; ekran ve CSV ayni metni gosterir) ──────────
 const AS_TR = (v) => {
-  if (v === 'true') return 'açık';
-  if (v === 'false') return 'kapalı';
+  if (v === 'true') {
+    return 'açık';
+  }
+  if (v === 'false') {
+    return 'kapalı';
+  }
   return 'bilinmiyor';
 };
 const fazlasi = (toplam, gosterilen) => (toplam > gosterilen ? ` +${toplam - gosterilen}` : '');
@@ -559,23 +666,31 @@ const fazlasi = (toplam, gosterilen) => (toplam > gosterilen ? ` +${toplam - gos
 function kopyaMetni(j, k) {
   const parca = [];
   // "x/y kopya calisiyor" (2026-11-14; kullanici: "prod'da toplam 5 makinede sadece birinde acik").
-  if (typeof k.calisanSayisi === 'number')
+  if (typeof k.calisanSayisi === 'number') {
     parca.push(
-      `${k.calisanSayisi}/${k.toplamSayisi || k.kopyaSayisi} kopya çalışıyor${k.bilinmeyenSayisi ? ' (' + k.bilinmeyenSayisi + ' bilinmiyor)' : ''}`,
+      `${k.calisanSayisi}/${k.toplamSayisi || k.kopyaSayisi} kopya çalışıyor${k.bilinmeyenSayisi ? ' (' + k.bilinmeyenSayisi + ' bilinmiyor)' : ''}`
     );
-  if (k.nedenler.includes('calisma')) parca.push('bu kopya kapalı, aynı ortamda çalışan kopya var');
-  if (k.nedenler.includes('autostart'))
+  }
+  if (k.nedenler.includes('calisma')) {
+    parca.push('bu kopya kapalı, aynı ortamda çalışan kopya var');
+  }
+  if (k.nedenler.includes('autostart')) {
     parca.push(
-      `auto-start ${AS_TR(j.autoStart).toLocaleUpperCase('tr')}, öteki kopyalardan farklı`,
+      `auto-start ${AS_TR(j.autoStart).toLocaleUpperCase('tr')}, öteki kopyalardan farklı`
     );
+  }
   const d = k.digerleri
     .map(
       (x) =>
         `${x.host} (${(() => {
-          if (x.calisiyor == null) return 'ölçülemedi';
-          if (x.calisiyor) return 'çalışıyor';
+          if (x.calisiyor == null) {
+            return 'ölçülemedi';
+          }
+          if (x.calisiyor) {
+            return 'çalışıyor';
+          }
           return 'kapalı';
-        })()}, auto-start ${AS_TR(x.autoStart)})`,
+        })()}, auto-start ${AS_TR(x.autoStart)})`
     )
     .join(', ');
   return `${parca.join('; ')} — öteki kopyalar: ${d}${fazlasi(k.kopyaSayisi - 1, k.digerleri.length)}`;
@@ -583,9 +698,12 @@ function kopyaMetni(j, k) {
 
 function kalintiMetni(k) {
   const neden = (() => {
-    if (k.neden === 'PROD_YOK') return "prod'da kopyası yok (tarama ve envanter)";
-    if (k.neden === 'PROD_RETIRE')
+    if (k.neden === 'PROD_YOK') {
+      return "prod'da kopyası yok (tarama ve envanter)";
+    }
+    if (k.neden === 'PROD_RETIRE') {
       return `prod kopyası Retirement ile durduruldu (#${k.retirement.join(', #')})`;
+    }
     return `prod kopyaları kapalı: ${k.prodKopyalar.map((p) => p.host).join(', ')}`;
   })();
   const o = k.ocpProd?.[0];
@@ -599,8 +717,12 @@ function ocpMetni(o) {
   const e = o.eslesme[0];
   const yer = `${e.namespace} @ ${e.cluster}${fazlasi(o.eslesmeSayisi, 1)}`;
   const istek = (() => {
-    if (o.kullanimOkunamadi) return 'Dynatrace okunamadı';
-    if (o.istek == null) return 'Dynatrace isteği ölçülemedi';
+    if (o.kullanimOkunamadi) {
+      return 'Dynatrace okunamadı';
+    }
+    if (o.istek == null) {
+      return 'Dynatrace isteği ölçülemedi';
+    }
     return `Dynatrace ${o.pencereGun || 7} gün: ${o.istek} istek`;
   })();
   const ad = o.ad.jboss === o.ad.ocp ? '' : ` (ad eşleşmesi: ${o.ad.jboss} ↔ ${o.ad.ocp})`;
@@ -612,9 +734,15 @@ function ocpMetni(o) {
 
 function celiskiMetni(c) {
   const p = [];
-  if (c.nedenler.includes('calisiyor')) p.push('JVM çalışıyor');
-  if (c.nedenler.includes('autostart')) p.push("auto-start AÇIK (reboot'ta geri gelir)");
-  if (c.nedenler.includes('paket')) p.push(`paket özgün adıyla diskte (${c.paket})`);
+  if (c.nedenler.includes('calisiyor')) {
+    p.push('JVM çalışıyor');
+  }
+  if (c.nedenler.includes('autostart')) {
+    p.push("auto-start AÇIK (reboot'ta geri gelir)");
+  }
+  if (c.nedenler.includes('paket')) {
+    p.push(`paket özgün adıyla diskte (${c.paket})`);
+  }
   const ne = c.durum === 'deleted' ? 'silindi' : 'STOP edildi';
   return `Retirement #${c.kayit} hedefi ${ne}${c.durduruldu ? ' (' + c.durduruldu + ')' : ''} ama ${p.join(', ')}`;
 }
@@ -623,22 +751,33 @@ function celiskiMetni(c) {
 function dogrulamaMetni(b) {
   const ne = b.durum === 'deleted' ? 'silindi' : 'STOP edildi';
   const p = [];
-  if (b.nedenler.includes('calisiyor')) p.push('JVM çalışıyor');
-  if (b.nedenler.includes('autostart')) p.push('auto-start açık');
-  if (b.nedenler.includes('paket')) p.push(`paket özgün adıyla diskte (${b.paket})`);
+  if (b.nedenler.includes('calisiyor')) {
+    p.push('JVM çalışıyor');
+  }
+  if (b.nedenler.includes('autostart')) {
+    p.push('auto-start açık');
+  }
+  if (b.nedenler.includes('paket')) {
+    p.push(`paket özgün adıyla diskte (${b.paket})`);
+  }
   const kaynak = b.kaynak === 'EAR' ? 'Uygulama Envanteri (EAR) taraması' : 'Server Hub taraması';
   const silme = b.refTur === 'SILME';
   const bas = `Retirement #${b.kayit} hedefi ${ne}${b.durduruldu ? ' (' + b.durduruldu + ')' : ''}`;
-  if (b.kokUyusmaz)
+  if (b.kokUyusmaz) {
     return `${bas}; paket özgün adıyla başka kökte (${b.kok}/${b.paket}), hedefin kökü ${b.hedefKok || '?'} ${kaynak} (${b.tarama || '?'}) ile eşlenemedi — paketin adı doğrulanamadı`;
-  if (b.zamanYok)
+  }
+  if (b.zamanYok) {
     return `${bas}; kayıtta ${b.durum === 'deleted' ? 'STOP / silme' : 'STOP'} zamanı yok — ${kaynak} (${b.tarama || '?'}) ondan önce olabilir: ${p.join(', ')} doğrulanamadı`;
+  }
   const an = silme ? 'silme' : 'STOP';
-  if (b.sira === 'belirsiz')
+  if (b.sira === 'belirsiz') {
     return `${bas}; son ${kaynak} ${an} gününde (${b.tarama || '?'}), ${silme ? 'silmeden' : "STOP'tan"} önce mi sonra mı bilinmiyor — ${p.join(', ')} görünüyor: yeniden tarayın (ertesi günün taraması kesinleştirir)`;
+  }
   // Server Hub taramasi gun tasir: ayni gun "once" demek olmaz.
   const sira = (() => {
-    if (b.kaynak !== 'EAR') return `${an} günü ya da öncesi`;
+    if (b.kaynak !== 'EAR') {
+      return `${an} günü ya da öncesi`;
+    }
     return silme ? 'silmeden önce' : "STOP'tan önce";
   })();
   return `${bas}; son ${kaynak} ${sira} (${b.tarama || '?'}) — ${p.join(', ')} eski veriye ait, doğrulama bir sonraki taramada`;
@@ -664,5 +803,5 @@ module.exports = {
   // yalniz test (ICU'suz Node yedegi)
   _kurumBicimiKur: kurumBicimiKur,
   _kurumGunu: kurumGunu,
-  _kurumSaatBicimiKur: kurumSaatBicimiKur,
+  _kurumSaatBicimiKur: kurumSaatBicimiKur
 };

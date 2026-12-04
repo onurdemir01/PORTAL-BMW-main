@@ -24,7 +24,7 @@ export interface TalepSonu {
 export function useOnaySonrasiTakip(
   ticketId: number | null | undefined,
   onBasladi: (is: { jobId: number; awxServerId: number }) => void,
-  { ilkMs = 3000, aralikMs = 5000 }: { ilkMs?: number; aralikMs?: number } = {},
+  { ilkMs = 3000, aralikMs = 5000 }: { ilkMs?: number; aralikMs?: number } = {}
 ): {
   talepSonu: TalepSonu | null;
   sifirla: () => void;
@@ -44,14 +44,20 @@ export function useOnaySonrasiTakip(
   });
 
   useEffect(() => {
-    if (!ticketId || talepSonu) return;
+    if (!ticketId || talepSonu) {
+      return;
+    }
     let cancelled = false;
     let timer: number | undefined;
     async function tick() {
       try {
         const r = await ansibleApi.smartTicketStatus(ticketId as number);
-        if (cancelled) return;
-        if (r.ok) setSon({ ticketId: ticketId as number, yanit: r, alindiMs: Date.now() });
+        if (cancelled) {
+          return;
+        }
+        if (r.ok) {
+          setSon({ ticketId: ticketId as number, yanit: r, alindiMs: Date.now() });
+        }
         if (r.ok && r.status === 'LAUNCHED' && r.jobId) {
           basladiRef.current({ jobId: r.jobId, awxServerId: Number(r.awxServerId ?? 0) });
           return;
@@ -63,12 +69,16 @@ export function useOnaySonrasiTakip(
       } catch {
         /* gecici hata: bir sonraki turda yeniden denenir */
       }
-      if (!cancelled) timer = window.setTimeout(tick, aralikMs);
+      if (!cancelled) {
+        timer = window.setTimeout(tick, aralikMs);
+      }
     }
     timer = window.setTimeout(tick, ilkMs);
     return () => {
       cancelled = true;
-      if (timer) window.clearTimeout(timer);
+      if (timer) {
+        window.clearTimeout(timer);
+      }
     };
   }, [ticketId, talepSonu, ilkMs, aralikMs]);
 
@@ -80,6 +90,6 @@ export function useOnaySonrasiTakip(
       setSon(null);
     },
     sonDurum: gecerli ? gecerli.yanit : null,
-    sonDurumAlindiMs: gecerli ? gecerli.alindiMs : null,
+    sonDurumAlindiMs: gecerli ? gecerli.alindiMs : null
   };
 }

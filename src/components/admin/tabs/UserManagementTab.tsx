@@ -7,7 +7,7 @@ import {
   TrashIcon,
   PlusIcon,
   ShieldCheckIcon,
-  UserIcon,
+  UserIcon
 } from '@heroicons/react/24/outline';
 import { Select } from '@/components/ui/Form';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -36,10 +36,10 @@ export default function UserManagementTab() {
         .list()
         .then(setRoles)
         .catch((e: unknown) =>
-          setYuklemeHatasi(e instanceof Error && e.message ? e.message : 'İstek başarısız.'),
+          setYuklemeHatasi(e instanceof Error && e.message ? e.message : 'İstek başarısız.')
         )
         .finally(() => setLoading(false)),
-    [],
+    []
   );
   useEffect(() => {
     void cek();
@@ -52,7 +52,9 @@ export default function UserManagementTab() {
 
   async function handleAdd() {
     const u = addUser.trim().toLowerCase();
-    if (!u) return;
+    if (!u) {
+      return;
+    }
     setSaving(true);
     try {
       const { sessionsRevoked } = await roleApi.set(u, addRole);
@@ -60,7 +62,7 @@ export default function UserManagementTab() {
       setAddUser('');
       toast.success(
         `${u} kullanıcısına ${addRole} rolü atandı.` +
-          (sessionsRevoked > 0 ? ` ${sessionsRevoked} aktif oturum sonlandırıldı.` : ''),
+          (sessionsRevoked > 0 ? ` ${sessionsRevoked} aktif oturum sonlandırıldı.` : '')
       );
     } catch (e: unknown) {
       toast.error((e as Error).message);
@@ -75,7 +77,7 @@ export default function UserManagementTab() {
       setRoles((r) => ({ ...r, [username]: role }));
       toast.success(
         `${username}: ${role}` +
-          (sessionsRevoked > 0 ? ` — ${sessionsRevoked} aktif oturum sonlandırıldı.` : ''),
+          (sessionsRevoked > 0 ? ` — ${sessionsRevoked} aktif oturum sonlandırıldı.` : '')
       );
     } catch (e: unknown) {
       toast.error((e as Error).message);
@@ -92,7 +94,7 @@ export default function UserManagementTab() {
       });
       toast.success(
         `${username} rolü sıfırlandı (LDAP/varsayılan geçerli).` +
-          (sessionsRevoked > 0 ? ` ${sessionsRevoked} aktif oturum sonlandırıldı.` : ''),
+          (sessionsRevoked > 0 ? ` ${sessionsRevoked} aktif oturum sonlandırıldı.` : '')
       );
     } catch (e: unknown) {
       toast.error((e as Error).message);

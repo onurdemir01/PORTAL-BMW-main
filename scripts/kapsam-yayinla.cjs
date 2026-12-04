@@ -14,7 +14,7 @@
 // *.test.js / *.test.tsx'i test sayar (kalite/kurumsal-sonar.json). scripts/ ve __tests__ altindaki
 // yardimcilar (fixtures, harness) kurumda KAYNAKTIR; rapor onlari tasimadiginda kurum, testlerin
 // calistirdigi bu kodu %0 sayiyordu (olcum: ~12 bin satir; yardimcilar %98, scripts %77 kapsaniyor).
-// Kuruma gitmeyen dizinler (scripts/teslim.cjs KURUMA_GITMEYEN) rapora girmez. K13'un kendi
+// Kuruma gitmeyen dizinler (scripts/kuruma-gitmeyen.cjs) rapora girmez. K13'un kendi
 // siniflandirmasi (sonar-project.properties: src, server, shared) bu kumenin alt kumesidir; SonarQube
 // taramadigi dosyanin satirlarini yok sayar.
 // Yalniz SonarQube'un kullandigi satirlar yazilir (SF, DA, BRDA, LF, LH, BRF, BRH): islev
@@ -34,7 +34,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { aracYolu } = require('./arac-yolu.cjs');
-const { KURUMA_GITMEYEN } = require('./teslim.cjs');
+const { KURUMA_GITMEYEN } = require('./kuruma-gitmeyen.cjs');
 
 const KOK = path.join(__dirname, '..');
 const GIRDI = path.join(KOK, 'coverage', 'lcov.info');
@@ -65,7 +65,9 @@ function kaynakMi(yol) {
 function vurusIndir(satir) {
   // Kalan kisim rakamla baslayamaz (\d+ hepsini aldi): `(\d+)(.*)$` belirsizdi (Sonar S8786).
   const m = /^(DA:\d+,|BRDA:\d+,\d+,\d+,)(\d+)(\D.*)?$/.exec(satir);
-  if (!m) return satir;
+  if (!m) {
+    return satir;
+  }
   return `${m[1]}${Number(m[2]) > 0 ? 1 : 0}${m[3] ?? ''}`;
 }
 
@@ -94,11 +96,15 @@ function lcovSuz(metin) {
   const dosyalar = [...kayitlar.keys()].sort((a, b) => Number(a > b) - Number(a < b));
   let lf = 0;
   let lh = 0;
-  for (const d of dosyalar)
+  for (const d of dosyalar) {
     for (const s of kayitlar.get(d)) {
-      if (s.startsWith('LF:')) lf += Number(s.slice(3)) || 0;
-      else if (s.startsWith('LH:')) lh += Number(s.slice(3)) || 0;
+      if (s.startsWith('LF:')) {
+        lf += Number(s.slice(3)) || 0;
+      } else if (s.startsWith('LH:')) {
+        lh += Number(s.slice(3)) || 0;
+      }
     }
+  }
   const govde = dosyalar.map((d) => kayitlar.get(d).join('\n')).join('\n');
   return { metin: govde ? `${govde}\n` : '', dosyalar, lf, lh };
 }
@@ -108,7 +114,7 @@ function kaynakOzeti(kok = KOK) {
   const cikti = execFileSync(aracYolu('git'), ['ls-files', '-z'], {
     cwd: kok,
     encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024
   });
   const dosyalar = cikti
     .split('\0')
@@ -141,19 +147,20 @@ function yayinla() {
     kaynakOzeti: kaynak.ozet,
     kaynakDosya: kaynak.dosya,
     raporDosya: dosyalar.length,
-    satir: { toplam: lf, kapsanan: lh, oran: lf ? Number(((100 * lh) / lf).toFixed(1)) : 0 },
+    satir: { toplam: lf, kapsanan: lh, oran: lf ? Number(((100 * lh) / lf).toFixed(1)) : 0 }
   };
   fs.writeFileSync(path.join(HEDEF_DIZIN, 'ozet.json'), `${JSON.stringify(ozet, null, 2)}\n`);
   console.log(
-    `[kapsam] kalite/kapsam yazildi: ${dosyalar.length} kaynak dosya, satir %${ozet.satir.oran} (${lh}/${lf}).`,
+    `[kapsam] kalite/kapsam yazildi: ${dosyalar.length} kaynak dosya, satir %${ozet.satir.oran} (${lh}/${lf}).`
   );
 }
 
 /** Repodaki rapor kaynak agaciyla ayni mi? Cikmaz; durumu doner. */
 function raporDurumu() {
   const yol = path.join(HEDEF_DIZIN, 'ozet.json');
-  if (!fs.existsSync(yol) || !fs.existsSync(path.join(HEDEF_DIZIN, 'lcov.info')))
+  if (!fs.existsSync(yol) || !fs.existsSync(path.join(HEDEF_DIZIN, 'lcov.info'))) {
     return { durum: 'yok' };
+  }
   const kayitli = JSON.parse(fs.readFileSync(yol, 'utf8'));
   const simdi = kaynakOzeti();
   return { durum: kayitli.kaynakOzeti === simdi.ozet ? 'guncel' : 'bayat', kayitli, simdi };
@@ -163,14 +170,14 @@ function dogrula() {
   const r = raporDurumu();
   if (r.durum === 'yok') {
     console.error(
-      '[kapsam] kalite/kapsam raporu yok. Uret: npm run test:coverage && npm run kapsam:yayinla',
+      '[kapsam] kalite/kapsam raporu yok. Uret: npm run test:coverage && npm run kapsam:yayinla'
     );
     process.exit(1);
   }
   if (r.durum === 'bayat') {
     console.error(
       `[kapsam] rapor BAYAT: kaynak agaci rapordan sonra degismis (${r.kayitli.kaynakDosya} -> ${r.simdi.dosya} dosya).\n` +
-        '  Yenile: npm run test:coverage && npm run kapsam:yayinla',
+        '  Yenile: npm run test:coverage && npm run kapsam:yayinla'
     );
     process.exit(1);
   }
@@ -193,7 +200,7 @@ function kurumsal() {
     fs.mkdirSync(path.dirname(GIRDI), { recursive: true });
     fs.copyFileSync(path.join(HEDEF_DIZIN, 'lcov.info'), GIRDI);
     console.log(
-      `[kapsam] kurumsal: kalite/kapsam/lcov.info -> coverage/lcov.info (satir %${r.kayitli.satir.oran}).`,
+      `[kapsam] kurumsal: kalite/kapsam/lcov.info -> coverage/lcov.info (satir %${r.kayitli.satir.oran}).`
     );
     return 0;
   }
@@ -203,7 +210,7 @@ function kurumsal() {
       : 'kalite/kapsam raporu BAYAT (kaynak rapordan sonra degismis)';
   if (sonarKosusu) {
     console.error(
-      `[kapsam] Sonar kosusu: ${neden}; yanlis eslesen kapsam yuklenmez. CI tazelemesini bekleyip yeniden kosturun.`,
+      `[kapsam] Sonar kosusu: ${neden}; yanlis eslesen kapsam yuklenmez. CI tazelemesini bekleyip yeniden kosturun.`
     );
     return 1;
   }
@@ -212,9 +219,13 @@ function kurumsal() {
 }
 
 if (require.main === module) {
-  if (process.argv.includes('--dogrula')) dogrula();
-  else if (process.argv.includes('--kurumsal')) process.exit(kurumsal());
-  else yayinla();
+  if (process.argv.includes('--dogrula')) {
+    dogrula();
+  } else if (process.argv.includes('--kurumsal')) {
+    process.exit(kurumsal());
+  } else {
+    yayinla();
+  }
 }
 
 module.exports = { lcovSuz, kaynakMi, kaynakOzeti, vurusIndir, KOD, TEST };

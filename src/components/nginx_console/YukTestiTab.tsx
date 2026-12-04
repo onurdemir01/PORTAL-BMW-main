@@ -36,7 +36,7 @@ import {
   WrenchScrewdriverIcon,
   MoonIcon,
   Squares2X2Icon,
-  TableCellsIcon,
+  TableCellsIcon
 } from '@heroicons/react/24/outline';
 import KosuListesi from './yukTesti/KosuListesi';
 import KosuAyrinti from './yukTesti/KosuAyrinti';
@@ -49,7 +49,7 @@ import TopluRapor from './yukTesti/TopluRapor';
 import {
   urlDurumuOku as raporUrlOku,
   urlDurumuYaz as raporUrlYaz,
-  type RaporUrl,
+  type RaporUrl
 } from './yukTesti/topluRaporOrtak';
 import Araclar from './yukTesti/Araclar';
 import GeceKuyrugu from './yukTesti/GeceKuyrugu';
@@ -58,7 +58,7 @@ import {
   taslakOku,
   taslakYaz,
   type DuzenlenenOge,
-  type TaslakOge,
+  type TaslakOge
 } from './yukTesti/kuyrukTaslak';
 
 type Gorunum =
@@ -76,12 +76,12 @@ const GORUNUMLER: {
   { id: 'karsilastir', ad: 'Karşılaştır', ikon: ArrowsRightLeftIcon },
   { id: 'coklu', ad: 'Çoklu karşılaştırma', ikon: Squares2X2Icon },
   { id: 'rapor', ad: 'Toplu rapor', ikon: TableCellsIcon },
-  { id: 'araclar', ad: 'Araçlar', ikon: WrenchScrewdriverIcon },
+  { id: 'araclar', ad: 'Araçlar', ikon: WrenchScrewdriverIcon }
 ];
 
 export function YukTestiTab({
   isAdmin,
-  kullaniciAdi = null,
+  kullaniciAdi = null
 }: {
   isAdmin: boolean;
   kullaniciAdi?: string | null;
@@ -89,27 +89,31 @@ export function YukTestiTab({
   const [sp, setSp] = useSearchParams();
   // Paylasilan / yenilenen coklu karsilastirma baglantisi dogrudan o gorunumde acilir.
   const [gorunum, setGorunumDurum] = useState<Gorunum>(() =>
-    sp.get('yt') === 'coklu' ? 'coklu' : sp.get('yt') === 'rapor' ? 'rapor' : 'kosular',
+    sp.get('yt') === 'coklu' ? 'coklu' : sp.get('yt') === 'rapor' ? 'rapor' : 'kosular'
   );
   // "Hepsini karşılaştır" 16'dan fazla biten koşu getirdiyse disarida kalanlar (ekran soyler; sessizce dusmez).
   const [kuyrukNotu, setKuyrukNotu] = useState<KuyrukNotu | null>(null);
   const setGorunum = (g: Gorunum) => {
     setGorunumDurum(g);
-    if (g !== 'coklu') setKuyrukNotu(null);
+    if (g !== 'coklu') {
+      setKuyrukNotu(null);
+    }
     // Coklu disina cikinca yt kalkar (secim parametreleri kalir: geri donuste ayni secim).
-    if (g !== 'coklu' && sp.get('yt') === 'coklu')
+    if (g !== 'coklu' && sp.get('yt') === 'coklu') {
       setSp(
         (o) => {
           const n = new URLSearchParams(o);
           n.delete('yt');
           return n;
         },
-        { replace: true },
+        { replace: true }
       );
-    if (g === 'coklu' && sp.get('yt') !== 'coklu')
+    }
+    if (g === 'coklu' && sp.get('yt') !== 'coklu') {
       setSp((o) => urlDurumuYaz(o, urlDurumuOku(o)), { replace: true });
+    }
     // Rapor disina cikinca yt ve kuyruk kalkar (kosular kalir: coklu ile ortak secim).
-    if (g !== 'rapor' && g !== 'coklu' && sp.get('yt') === 'rapor')
+    if (g !== 'rapor' && g !== 'coklu' && sp.get('yt') === 'rapor') {
       setSp(
         (o) => {
           const n = new URLSearchParams(o);
@@ -117,10 +121,12 @@ export function YukTestiTab({
           n.delete('kuyruk');
           return n;
         },
-        { replace: true },
+        { replace: true }
       );
-    if (g === 'rapor' && sp.get('yt') !== 'rapor')
+    }
+    if (g === 'rapor' && sp.get('yt') !== 'rapor') {
       setSp((o) => raporUrlYaz(o, raporUrlOku(o)), { replace: true });
+    }
   };
   const raporAc = (d: RaporUrl) => {
     setSp((o) => raporUrlYaz(o, d), { replace: false });
@@ -132,10 +138,10 @@ export function YukTestiTab({
     setKuyrukNotu(
       kosular.length > MAX_COKLU
         ? { alinan: alinan.length, disarida: kosular.slice(MAX_COKLU) }
-        : null,
+        : null
     );
     setSp((o) => urlDurumuYaz(o, { ...urlDurumuOku(o), kosular: alinan, ref: alinan[0] ?? null }), {
-      replace: false,
+      replace: false
     });
     setGorunumDurum('coklu');
     setKosuId(null);
@@ -208,7 +214,7 @@ export function YukTestiTab({
                     ? {
                         background: 'var(--bg-surface)',
                         color: 'var(--text-primary)',
-                        boxShadow: 'inset 0 0 0 1px var(--border)',
+                        boxShadow: 'inset 0 0 0 1px var(--border)'
                       }
                     : { color: 'var(--text-muted)' }
                 }

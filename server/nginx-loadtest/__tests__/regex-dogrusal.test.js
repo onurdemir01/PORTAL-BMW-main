@@ -19,7 +19,7 @@ test('NL1 dizin / server_name sondaki dizi kirpma: cikti ayni, kotu girdide hizl
   const noktalar = [
     [DOGRULA, "String(env.NGINX_LOADTEST_DIR ?? '').trim().replace(", /\/+$/, '/'],
     [POLLER, 'String(kosuBolumu.sw_dizin).replace(', /\/+$/, '/'],
-    [DOGRULA, "String(ad ?? '').trim().toLowerCase().replace(", /;+$/, ';'],
+    [DOGRULA, "String(ad ?? '').trim().toLowerCase().replace(", /;+$/, ';']
   ];
   for (const [metin, capa, eski, x] of noktalar) {
     const yeni = H.literalAl(metin, capa);
@@ -28,7 +28,7 @@ test('NL1 dizin / server_name sondaki dizi kirpma: cikti ayni, kotu girdide hizl
       yeni,
       kip: 'replace',
       tokenlar: [x, x, x, 'a', '/sw/yuk', 'b.c', ' ', '"', "'", '\t', '\n', 'ş'],
-      enAzEslesen: 500,
+      enAzEslesen: 500
     });
     H.hizli(yeni, `${x.repeat(50000)}a`, { kip: 'replace' });
   }
@@ -42,7 +42,7 @@ test('NL2 server_name tirnak kirpma (g): cikti ayni, kotu girdide hizli', () => 
     kip: 'replace',
     tokenlar: ['"', "'", '"', 'a', 'www.x.com', '*', ';', ' ', '\t', 'ş'],
     el: ['"a"', "''", '"', '"\'a\'"', 'a"b"', '""""'],
-    enAzEslesen: 1000,
+    enAzEslesen: 1000
   });
   H.hizli(yeni, `a${'"'.repeat(50000)}a`, { kip: 'replace' });
   H.hizli(yeni, `"${"'".repeat(50000)}`, { kip: 'replace' });
@@ -52,7 +52,9 @@ test('NL3 agirlik metni sondaki sifir kirpma: cikti ayni, kotu girdide hizli', (
   const yeni = H.literalAl(DOGRULA, 'return r.toFixed(6).replace(');
   const sayilar = [];
   const r = H.rastgele(7);
-  for (let i = 0; i < 2000; i += 1) sayilar.push((r(2000000) / 10 ** r(7)).toFixed(6));
+  for (let i = 0; i < 2000; i += 1) {
+    sayilar.push((r(2000000) / 10 ** r(7)).toFixed(6));
+  }
   H.esdeger({
     eski: /\.?0+$/,
     yeni,
@@ -67,9 +69,9 @@ test('NL3 agirlik metni sondaki sifir kirpma: cikti ayni, kotu girdide hizli', (
       '1e+21',
       'NaN',
       '100',
-      ...sayilar,
+      ...sayilar
     ],
-    enAzEslesen: 2000,
+    enAzEslesen: 2000
   });
   H.hizli(yeni, `${'0'.repeat(50000)}1`, { kip: 'replace' });
   H.hizli(yeni, `1${'.0'.repeat(25000)}x`, { kip: 'replace' });

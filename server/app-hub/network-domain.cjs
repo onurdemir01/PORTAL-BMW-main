@@ -34,7 +34,7 @@ const DURUMLAR = new Set([
   'belirsiz',
   'okunamadi',
   'configmap_yok',
-  'olculmedi',
+  'olculmedi'
 ]);
 const OLCULMUS = new Set(['var', 'yok', 'bilinmeyen']);
 
@@ -60,7 +60,7 @@ function clusterBilgisi(cluster, clusterIx) {
   const etiketler = [cluster, ...kayitlar.flatMap((k) => [k.env, k.tenant])];
   return {
     ortam: kayitlar[0]?.env || null,
-    prod: etiketler.some((e) => uretimEtiketi(e)),
+    prod: etiketler.some((e) => uretimEtiketi(e))
   };
 }
 
@@ -69,8 +69,12 @@ function clusterBilgisi(cluster, clusterIx) {
  * harf duyarsiz) varsa 'var', yoksa 'bilinmeyen'. DB'deki nd_etkin kullanilmaz.
  */
 function etkinOku(durum, deger) {
-  if (durum === 'yok') return { durum, etkin: ND_VARSAYILAN };
-  if (durum !== 'var' && durum !== 'bilinmeyen') return { durum, etkin: null };
+  if (durum === 'yok') {
+    return { durum, etkin: ND_VARSAYILAN };
+  }
+  if (durum !== 'var' && durum !== 'bilinmeyen') {
+    return { durum, etkin: null };
+  }
   const etkin = ndBilinen(deger);
   return { durum: etkin ? 'var' : 'bilinmeyen', etkin };
 }
@@ -90,7 +94,7 @@ function clusterSatiri(r, clusterIx, bayatMs, simdi) {
     bicim: r.nd_bicim || null,
     kaynak: r.nd_configmap ? { configmap: r.nd_configmap, anahtar: r.nd_anahtar || null } : null,
     okumaZamani: alinma,
-    bayat: alinma ? simdi - Date.parse(alinma) > bayatMs : true,
+    bayat: alinma ? simdi - Date.parse(alinma) > bayatMs : true
   };
 }
 
@@ -98,14 +102,22 @@ function clusterSatiri(r, clusterIx, bayatMs, simdi) {
 const etkinDeger = (c) => c.etkin || `?${c.deger || ''}`;
 
 function olculmemisDurum(havuz) {
-  if (havuz.some((c) => c.durum === 'okunamadi')) return 'okunamadi';
-  if (havuz.some((c) => c.durum === 'configmap_yok')) return 'configmap_yok';
+  if (havuz.some((c) => c.durum === 'okunamadi')) {
+    return 'okunamadi';
+  }
+  if (havuz.some((c) => c.durum === 'configmap_yok')) {
+    return 'configmap_yok';
+  }
   return 'olculmedi';
 }
 
 function olculmusDurum(olculen) {
-  if (olculen.every((c) => c.durum === 'yok')) return 'yok';
-  if (olculen.some((c) => c.durum === 'bilinmeyen')) return 'bilinmeyen';
+  if (olculen.every((c) => c.durum === 'yok')) {
+    return 'yok';
+  }
+  if (olculen.some((c) => c.durum === 'bilinmeyen')) {
+    return 'bilinmeyen';
+  }
   return 'var';
 }
 
@@ -119,12 +131,17 @@ function uygulamaKarari(clusterlar) {
     prodYok: !prodlar.length,
     eksikCluster: havuz.length - olculen.length,
     varsayilan: false,
-    networkDomainHam: null,
+    networkDomainHam: null
   };
-  if (degerler.size > 1) return { ...temel, networkDomain: null, durum: 'farkli' };
-  if (havuz.some((c) => c.durum === 'belirsiz'))
+  if (degerler.size > 1) {
+    return { ...temel, networkDomain: null, durum: 'farkli' };
+  }
+  if (havuz.some((c) => c.durum === 'belirsiz')) {
     return { ...temel, networkDomain: null, durum: 'belirsiz' };
-  if (!olculen.length) return { ...temel, networkDomain: null, durum: olculmemisDurum(havuz) };
+  }
+  if (!olculen.length) {
+    return { ...temel, networkDomain: null, durum: olculmemisDurum(havuz) };
+  }
   const durum = olculmusDurum(olculen);
   return {
     ...temel,
@@ -132,7 +149,7 @@ function uygulamaKarari(clusterlar) {
     // Ham deger (buyuk/kucuk harf korunur): ekran ve CSV bunu gosterir; networkDomain karsilastirma icindir.
     networkDomainHam: olculen[0].deger ?? null,
     durum,
-    varsayilan: durum === 'yok',
+    varsayilan: durum === 'yok'
   };
 }
 
@@ -148,7 +165,9 @@ function ozetle(satirlar, clusterIx, s = {}) {
   const ix = new Map();
   for (const r of satirlar || []) {
     const k = `${L(r.namespace)}|${L(r.uygulama)}`;
-    if (!ix.has(k)) ix.set(k, { namespace: r.namespace, uygulama: r.uygulama, clusterlar: [] });
+    if (!ix.has(k)) {
+      ix.set(k, { namespace: r.namespace, uygulama: r.uygulama, clusterlar: [] });
+    }
     ix.get(k).clusterlar.push(clusterSatiri(r, clusterIx, bayatMs, simdi));
   }
   return [...ix.values()]
@@ -160,13 +179,13 @@ function ozetle(satirlar, clusterIx, s = {}) {
         uygulama: u.uygulama,
         ...uygulamaKarari(u.clusterlar),
         okumaZamani: zamanlar.length ? zamanlar.sort(varsayilanSira).at(-1) : null,
-        clusterlar: u.clusterlar,
+        clusterlar: u.clusterlar
       };
     })
     .sort(
       (a, b) =>
         String(a.namespace).localeCompare(String(b.namespace)) ||
-        String(a.uygulama).localeCompare(String(b.uygulama)),
+        String(a.uygulama).localeCompare(String(b.uygulama))
     );
 }
 
@@ -175,13 +194,18 @@ function ozetle(satirlar, clusterIx, s = {}) {
  * bos suzgec "hic networkDomain yok" diye sessizce okunmaz (cagiran okunamadi yazar).
  */
 function clusterSuzgeci(v) {
-  if (v == null) return null;
-  if (!Array.isArray(v)) throw new TypeError('networkDomain cluster suzgeci liste olmali');
+  if (v == null) {
+    return null;
+  }
+  if (!Array.isArray(v)) {
+    throw new TypeError('networkDomain cluster suzgeci liste olmali');
+  }
   const liste = [...new Set(v.map((c) => L(c).trim()).filter((c) => CLUSTER_RE.test(c)))].sort(
-    varsayilanSira,
+    varsayilanSira
   );
-  if (!liste.length)
+  if (!liste.length) {
     throw new Error('networkDomain cluster suzgeci bos (kurum ayari cluster listesi yok)');
+  }
   return liste;
 }
 
@@ -197,7 +221,9 @@ async function oku(filtre = {}, bag = {}) {
   const filtreli = !!(namespace || uygulama);
   const anahtar = clusters ? clusters.join(',') : '*';
   const hazir = _onbellek.get(anahtar);
-  if (!filtreli && !fresh && hazir && Date.now() - hazir.at < ONBELLEK_MS) return hazir.deger;
+  if (!filtreli && !fresh && hazir && Date.now() - hazir.at < ONBELLEK_MS) {
+    return hazir.deger;
+  }
   const db = require('../db/index.cjs');
   const kosul = [];
   const p = [];
@@ -222,7 +248,7 @@ async function oku(filtre = {}, bag = {}) {
     (bag.clusterIndeksi || require('./veri.cjs').clusterIndeksi)().catch(() => new Map()),
     require('./filo.cjs')
       .sonKosuDurumu()
-      .catch(() => null),
+      .catch(() => null)
   ]);
   const aralikDk = bag.aralikDk ?? require('./filo-poller.cjs').ayar().aralikDk;
   const deger = {
@@ -231,11 +257,13 @@ async function oku(filtre = {}, bag = {}) {
       : null,
     kesildi: rows.length >= SATIR_TAVANI,
     ...(clusters ? { clusterSuzgeci: clusters } : {}),
-    uygulamalar: ozetle(rows, clusterIx, { aralikDk }),
+    uygulamalar: ozetle(rows, clusterIx, { aralikDk })
   };
   if (!filtreli) {
     _onbellek.delete(anahtar);
-    if (_onbellek.size >= ONBELLEK_TAVANI) _onbellek.delete(_onbellek.keys().next().value);
+    if (_onbellek.size >= ONBELLEK_TAVANI) {
+      _onbellek.delete(_onbellek.keys().next().value);
+    }
     _onbellek.set(anahtar, { at: Date.now(), deger });
   }
   return deger;
@@ -243,7 +271,9 @@ async function oku(filtre = {}, bag = {}) {
 
 /** Sorgu parametresi: yok -> '', tek metin -> kendisi, dizi / nesne -> null (gecersiz). */
 function param(v) {
-  if (v === undefined) return '';
+  if (v === undefined) {
+    return '';
+  }
   return typeof v === 'string' ? v.trim() : null;
 }
 
@@ -257,19 +287,22 @@ function mount(router, bag) {
   router.get('/network-domain', async (req, res) => {
     const namespace = param(req.query.namespace);
     const uygulama = param(req.query.uygulama);
-    if (namespace === null || uygulama === null)
+    if (namespace === null || uygulama === null) {
       return res.status(400).json({ ok: false, error: 'Geçersiz sorgu parametresi.' });
-    if (namespace && !NS_RE.test(namespace))
+    }
+    if (namespace && !NS_RE.test(namespace)) {
       return res.status(400).json({ ok: false, error: 'Geçersiz namespace.' });
-    if (uygulama && !bag.AD_RE.test(uygulama))
+    }
+    if (uygulama && !bag.AD_RE.test(uygulama)) {
       return res.status(400).json({ ok: false, error: 'Geçersiz uygulama adı.' });
+    }
     try {
       const d = await oku(
         { namespace, uygulama, fresh: req.query.fresh === '1' },
         {
           clusterIndeksi: bag.clusterIndeksi,
-          aralikDk: bag.aralikDk ? bag.aralikDk() : undefined,
-        },
+          aralikDk: bag.aralikDk ? bag.aralikDk() : undefined
+        }
       );
       res.json({ ok: true, okundu: new Date().toISOString(), ...d });
     } catch (e) {
@@ -287,6 +320,6 @@ module.exports = {
     SQL,
     bosalt: () => {
       _onbellek.clear();
-    },
-  },
+    }
+  }
 };

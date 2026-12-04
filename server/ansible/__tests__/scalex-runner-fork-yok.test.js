@@ -28,7 +28,7 @@ const {
   SENARYOLAR,
   TEMEL_MODEL,
   kostur,
-  RUNNER,
+  RUNNER
 } = require('./fixtures/scalex-kesif-senaryolar.cjs');
 const ALTIN = require('./fixtures/scalex-kesif-altin.json');
 
@@ -62,7 +62,7 @@ test('N1a disc_emit_kind satir dongusunde alt kabuk/boru yok', () => {
     'disc_has_hpa_v',
     'disc_gitops_v',
     'disc_app_wanted',
-    'kind_to_display_v',
+    'kind_to_display_v'
   ]) {
     const fg = govde(f)
       .split('\n')
@@ -71,7 +71,7 @@ test('N1a disc_emit_kind satir dongusunde alt kabuk/boru yok', () => {
     assert.doesNotMatch(
       fg,
       esnek(/\$\((?!\()|`|\|\s*(tr|sed|cut|grep|awk)\b/),
-      `${f} surec aciyor`,
+      `${f} surec aciyor`
     );
   }
 });
@@ -91,13 +91,13 @@ function shimDizini(log) {
     'wc',
     'paste',
     'head',
-    'tail',
+    'tail'
   ]) {
     const gercek = execFileSync('bash', ['-c', `command -v ${k}`], { encoding: 'utf8' }).trim();
     fs.writeFileSync(
       path.join(dir, k),
       `#!/bin/bash\nprintf '%s\\n' ${k} >> ${JSON.stringify(log)}\nexec ${gercek} "$@"\n`,
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
   }
   return dir;
@@ -109,20 +109,21 @@ function disKomutSayisi(n) {
   const deploy = Array.from({ length: n }, (_, i) => ({
     name: `app-${i}`,
     spec: 1,
-    labels: i % 2 ? { 'argocd.argoproj.io/instance': 'x' } : {},
+    labels: i % 2 ? { 'argocd.argoproj.io/instance': 'x' } : {}
   }));
   const cm = {};
-  for (let i = 0; i < n; i += 3)
+  for (let i = 0; i < n; i += 3) {
     cm[`scalex-state-app-${i}`] = { app: `app-${i}`, previous_replicas: '2', phase: 'scaled_down' };
+  }
   const r = kostur(
     {
       model: {
         nesneler: { ...TEMEL_MODEL.nesneler, deploy },
         cm,
-        hpa: [{ name: 'h', target: 'app-1' }],
-      },
+        hpa: [{ name: 'h', target: 'app-1' }]
+      }
     },
-    { pathEk: shim },
+    { pathEk: shim }
   );
   const sayi = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).length;
   fs.rmSync(shim, { recursive: true, force: true });
@@ -163,7 +164,7 @@ function tekilGetler(cagrilar) {
 }
 function birlesikGetler(cagrilar) {
   return cagrilar.filter((c) =>
-    /^get [^ ]+,[^ ]+ -n \S+ --allow-missing-template-keys=true/.test(c),
+    /^get [^ ]+,[^ ]+ -n \S+ --allow-missing-template-keys=true/.test(c)
   );
 }
 
@@ -194,8 +195,8 @@ test('N3c API yoklugu ile yetki reddi karismaz (absent once, sonra forbidden)', 
     model: {
       yokTipler: ['rollout'],
       yasakTipler: ['sts'],
-      nesneler: { deploy: [], sts: [], dc: [], rollout: [], ds: [], cronjob: [] },
-    },
+      nesneler: { deploy: [], sts: [], dc: [], rollout: [], ds: [], cronjob: [] }
+    }
   });
   const w = (k) =>
     r.satirlar.find((l) => l.includes(`;WORKLOAD_KIND;`) && l.includes(`kind=${k} `));
@@ -212,10 +213,16 @@ test('N4 sanitize_v / disc_val_v eski boru hattiyla ayni (fuzz)', () => {
   const rnd = () => (tohum = (tohum * 1103515245 + 12345) % 2147483648) / 2147483648;
   const r = (n) => Array.from({ length: n }, () => al[Math.floor(rnd() * al.length)]).join('');
   const girdiler = ['', ' ', '  ', ' a ', '\n\n', 'a\r\nb', ';;;', '\t\t x \t', '-'];
-  for (let i = 0; i < 120; i++) girdiler.push(r(Math.floor(rnd() * 60)));
+  for (let i = 0; i < 120; i++) {
+    girdiler.push(r(Math.floor(rnd() * 60)));
+  }
   // Uzun girdiler ASCII: BSD `cut -c` yerel ayara gore karakter, GNU bayt sayar.
-  for (let i = 0; i < 12; i++) girdiler.push('x'.repeat(1590 + i) + ' \t;y'.repeat(i));
-  for (let i = 0; i < 8; i++) girdiler.push('  '.repeat(900) + 'z'.repeat(i * 150));
+  for (let i = 0; i < 12; i++) {
+    girdiler.push('x'.repeat(1590 + i) + ' \t;y'.repeat(i));
+  }
+  for (let i = 0; i < 8; i++) {
+    girdiler.push('  '.repeat(900) + 'z'.repeat(i * 150));
+  }
   const betik = [
     'set -u',
     KAYNAK.match(/^_NL=.*$/m)[0],
@@ -233,11 +240,11 @@ test('N4 sanitize_v / disc_val_v eski boru hattiyla ayni (fuzz)', () => {
     '  a="$(eski_d "$x")"; disc_val_v b "$x"',
     '  [ "$a" = "$b" ] || { bad=$((bad+1)); printf "D %q\\n" "$x" >&2; }',
     'done',
-    'echo "$n $bad"',
+    'echo "$n $bad"'
   ].join('\n');
   const p = spawnSync('bash', ['-c', betik], {
     input: girdiler.join('\0') + '\0',
-    encoding: 'utf8',
+    encoding: 'utf8'
   });
   assert.equal(p.status, 0, p.stderr);
   const [n, bad] = p.stdout.trim().split(' ').map(Number);
@@ -259,10 +266,10 @@ test('N5 ekstra CRD tekil cekimleri AYNI ANDA ve on-cekimle birlikte', () => {
         coklu: 1500,
         'kafkas.kafka.strimzi.io': 1500,
         'conjurfollowers.conjur.cyberark.com': 1500,
-        'prometheuses.metrics.example.com': 1500,
-      },
+        'prometheuses.metrics.example.com': 1500
+      }
     },
-    env: { ...s.env, SAHTE_OC_IZ: iz },
+    env: { ...s.env, SAHTE_OC_IZ: iz }
   });
   const satirlar = fs.readFileSync(iz, 'utf8').split('\n').filter(Boolean);
   const ilkBitti = satirlar.findIndex((l) => l.startsWith('BITTI'));
@@ -279,11 +286,11 @@ test('N6 durum birlestirme awk`i duserse eski tekil yola duser (satirlar ayni)',
   fs.writeFileSync(
     path.join(dir, 'awk'),
     `#!/bin/bash\ncase "$*" in *'FILENAME == sf'*) exit 2 ;; esac\nexec ${gercek} "$@"\n`,
-    { mode: 0o755 },
+    { mode: 0o755 }
   );
   const r = kostur(
     SENARYOLAR.find((x) => x.ad === 'temel'),
-    { pathEk: dir },
+    { pathEk: dir }
   );
   fs.rmSync(dir, { recursive: true, force: true });
   assert.deepEqual(r.satirlar, ALTIN.temel);

@@ -23,7 +23,7 @@ test('HK2 effectivePercent: ust sinir varsa ona gore (kullanicinin %96.4 durumu)
     size_mb: 10000,
     cap_mb: 10000,
     volume_free_mb: 500000,
-    pct_of_file: 96.4,
+    pct_of_file: 96.4
   };
   assert.equal(hk.effectivePercent(f).toFixed(1), '96.4');
 });
@@ -40,20 +40,20 @@ test('HK4 filesNeedingAlert: esik ustu ve bugun uyarilmamis olanlar; dosya basin
     files: [
       { name: 'FG_DATA', alert_pct: 96.4 },
       { name: 'log', alert_pct: 0.2 },
-      { name: 'primary', alert_pct: 90 },
-    ],
+      { name: 'primary', alert_pct: 90 }
+    ]
   };
   const cfg = { alertPercent: 85 };
   const due = hk.filesNeedingAlert(usage, cfg, { primary: '2026-09-18' }, '2026-09-18');
   assert.deepEqual(
     due.map((f) => f.name),
-    ['FG_DATA'],
+    ['FG_DATA']
   );
   // ertesi gun primary yeniden uyarilir
   const due2 = hk.filesNeedingAlert(usage, cfg, { primary: '2026-09-18' }, '2026-09-19');
   assert.deepEqual(
     due2.map((f) => f.name),
-    ['FG_DATA', 'primary'],
+    ['FG_DATA', 'primary']
   );
 });
 
@@ -61,7 +61,7 @@ test('HK5 buildAlertCard: Adaptive Card; log icin BACKUP LOG, veri icin MAXSIZE 
   const usage = { database: 'TBMWANS', logReuseWait: 'LOG_BACKUP' };
   const files = [
     { name: 'TBMWANS_log', kind: 'log', alert_pct: 99.1, used_mb: 9910, cap_mb: 10000 },
-    { name: 'TBMWANS_FG_DATA', kind: 'data', alert_pct: 96.4, used_mb: 9636, cap_mb: 10000 },
+    { name: 'TBMWANS_FG_DATA', kind: 'data', alert_pct: 96.4, used_mb: 9636, cap_mb: 10000 }
   ];
   const card = hk.buildAlertCard(usage, files, { alertPercent: 85 });
   const text = JSON.stringify(card);
@@ -78,7 +78,9 @@ test('HK6 temizlik parti parti: her UPDATE/DELETE "TOP (@n)" tasir (tek buyuk is
   // portal_config_blobs'a yazilan tek satirlik durum UPDATE'i kapsam disi
   const stmts = (src.match(/`\s*(UPDATE|DELETE)[^`]*`/g) || []).filter((s) => /logx_v2_/.test(s));
   assert.ok(stmts.length >= 3, 'en az 3 logx_v2 temizlik ifadesi bekleniyor');
-  for (const s of stmts) assert.match(s, /TOP \(@n\)/, `parti parti degil: ${s.slice(0, 60)}`);
+  for (const s of stmts) {
+    assert.match(s, /TOP \(@n\)/, `parti parti degil: ${s.slice(0, 60)}`);
+  }
   // silme yalniz suresi dolmus istekler (expires_at) — canli sihirbaz oturumu silinmez
   assert.match(src, /DELETE TOP \(@n\) FROM logx_v2_requests[\s\S]*expires_at < GETUTCDATE\(\)/);
 });
@@ -90,7 +92,7 @@ test('HK7 env belgeleri ve kayit: .env.example + server/index.cjs', () => {
     'DB_USAGE_ALERT_WEBHOOK_URL',
     'DB_HOUSEKEEPING_HOUR',
     'LOGX_V2_BLOB_RETENTION_DAYS',
-    'LOGX_V2_ROW_RETENTION_DAYS',
+    'LOGX_V2_ROW_RETENTION_DAYS'
   ]) {
     assert.match(env, new RegExp(`^${k}=`, 'm'), `${k} .env.example'da yok`);
   }
@@ -119,7 +121,7 @@ test('HK9 configForClient: webhook adresi gitmez, yalniz tanimli mi', () => {
     'https://akis.example/workflows/abc/triggers/manual/paths/invoke?api-version=1&sig=ORNEKIMZA0123456789';
   const onceki = {
     a: process.env.DB_USAGE_ALERT_WEBHOOK_URL,
-    b: process.env.TEAMS_LONGJOB_WEBHOOK_URL,
+    b: process.env.TEAMS_LONGJOB_WEBHOOK_URL
   };
   try {
     process.env.DB_USAGE_ALERT_WEBHOOK_URL = ADRES;
@@ -129,13 +131,13 @@ test('HK9 configForClient: webhook adresi gitmez, yalniz tanimli mi', () => {
     assert.equal(c.webhookConfigured, true);
     assert.ok(!('webhookUrl' in c));
     assert.ok(
-      !JSON.stringify(c).includes('ORNEKIMZA') && !JSON.stringify(c).includes('akis.example'),
+      !JSON.stringify(c).includes('ORNEKIMZA') && !JSON.stringify(c).includes('akis.example')
     );
     // Diger alanlar aynen (ekran bunlari gosteriyor).
     const { webhookUrl: _w, ...beklenen } = hk.getConfig();
     assert.deepEqual(
       { ...c, webhookConfigured: undefined },
-      { ...beklenen, webhookConfigured: undefined },
+      { ...beklenen, webhookConfigured: undefined }
     );
     // Yedek kaynak (uzun is webhook'u) da ayni sekilde gizlenir.
     delete process.env.DB_USAGE_ALERT_WEBHOOK_URL;
@@ -143,26 +145,29 @@ test('HK9 configForClient: webhook adresi gitmez, yalniz tanimli mi', () => {
     assert.deepEqual(
       [
         hk.configForClient().webhookConfigured,
-        JSON.stringify(hk.configForClient()).includes('sig='),
+        JSON.stringify(hk.configForClient()).includes('sig=')
       ],
-      [true, false],
+      [true, false]
     );
     delete process.env.TEAMS_LONGJOB_WEBHOOK_URL;
     assert.equal(hk.configForClient().webhookConfigured, false);
   } finally {
     for (const [k, v] of [
       ['DB_USAGE_ALERT_WEBHOOK_URL', onceki.a],
-      ['TEAMS_LONGJOB_WEBHOOK_URL', onceki.b],
+      ['TEAMS_LONGJOB_WEBHOOK_URL', onceki.b]
     ]) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
     }
   }
   // Rota: istemciye giden TEK yapilandirma configForClient'tan gelir.
   const kaynak = fs.readFileSync(path.join(__dirname, '..', 'housekeeping.cjs'), 'utf8');
   assert.match(
     kaynak,
-    /res\.json\(\{ ok: true, usage, config: configForClient\(\), state: stateForClient\(\) \}\)/,
+    /res\.json\(\{ ok: true, usage, config: configForClient\(\), state: stateForClient\(\) \}\)/
   );
   assert.doesNotMatch(kaynak, esnek(/res\.(json|send)\([^)]*getConfig\(\)/));
   const panel = fs.readFileSync(
@@ -175,9 +180,9 @@ test('HK9 configForClient: webhook adresi gitmez, yalniz tanimli mi', () => {
       'components',
       'admin',
       'tabs',
-      'DbUsagePanel.tsx',
+      'DbUsagePanel.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   assert.doesNotMatch(panel, /webhookUrl/);
 });

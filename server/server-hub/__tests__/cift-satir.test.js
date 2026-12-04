@@ -42,7 +42,7 @@ const JVMS = () => [
     grp: 'g',
     running: 1,
     auto_start: 'true',
-    __sh_id: 408954,
+    __sh_id: 408954
   },
   {
     host: 'ORSTPQ01',
@@ -52,7 +52,7 @@ const JVMS = () => [
     grp: 'g',
     running: 1,
     auto_start: 'true',
-    __sh_id: 408957,
+    __sh_id: 408957
   },
   {
     host: 'ORSTPQ01',
@@ -62,7 +62,7 @@ const JVMS = () => [
     grp: 'g',
     running: 0,
     auto_start: 'false',
-    __sh_id: 408983,
+    __sh_id: 408983
   },
   {
     host: 'ORSTPQ01',
@@ -72,7 +72,7 @@ const JVMS = () => [
     grp: 'g',
     running: 1,
     auto_start: 'true',
-    __sh_id: 408986,
+    __sh_id: 408986
   },
   {
     host: 'ORSTPQ01',
@@ -82,8 +82,8 @@ const JVMS = () => [
     grp: 'g',
     running: 1,
     auto_start: 'true',
-    __sh_id: 408990,
-  },
+    __sh_id: 408990
+  }
 ];
 const KOLONLAR = {
   Server_Hub_Hosts: ['id', 'host', 'scan_date', 'products', 'wall_s', 'cpu_s', 'note'],
@@ -97,39 +97,56 @@ const KOLONLAR = {
     'running',
     'auto_start',
     'server_state',
-    'ports',
-  ],
+    'ports'
+  ]
 };
 stub('../../inventory/mssql.cjs', {
   sql: { NVarChar: () => 'nvarchar' },
   query: async (s) => {
     const q = String(s);
     sorgular.push(q);
-    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(q)) return { recordset: [{ oid: 1 }] };
+    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(q)) {
+      return { recordset: [{ oid: 1 }] };
+    }
     if (/FROM sys\.columns c WHERE c\.object_id IN/.test(q)) {
       const out = [];
-      for (const [t, cols] of Object.entries(KOLONLAR))
-        for (const c of cols) if (c !== 'id' || idVar) out.push({ tbl: t, name: c });
+      for (const [t, cols] of Object.entries(KOLONLAR)) {
+        for (const c of cols) {
+          if (c !== 'id' || idVar) {
+            out.push({ tbl: t, name: c });
+          }
+        }
+      }
       return { recordset: out };
     }
     if (/FROM dbo\.Server_Hub_Jvms t/.test(q)) {
       const rows = temiz
         ? JVMS().filter((r) => r.__sh_id !== 408954 && r.__sh_id !== 408957)
         : JVMS();
-      if (!idVar) for (const r of rows) delete r.__sh_id;
+      if (!idVar) {
+        for (const r of rows) {
+          delete r.__sh_id;
+        }
+      }
       return { recordset: rows };
     }
     if (/FROM dbo\.Server_Hub_Hosts t/.test(q)) {
       const r = [
         { host: 'ORSTPQ01', scan_date: gun, products: 'JBOSS8', note: '', __sh_id: 10 },
-        { host: 'ORSTPQ01', scan_date: gun, products: 'JBOSS8', note: 'yeni', __sh_id: 11 },
+        { host: 'ORSTPQ01', scan_date: gun, products: 'JBOSS8', note: 'yeni', __sh_id: 11 }
       ];
-      if (temiz) r.shift();
-      if (!idVar) for (const x of r) delete x.__sh_id;
+      if (temiz) {
+        r.shift();
+      }
+      if (!idVar) {
+        for (const x of r) {
+          delete x.__sh_id;
+        }
+      }
       return { recordset: r };
     }
     return { recordset: [] };
-  },
+  }
 });
 stub('../../db/index.cjs', { query: async () => ({ rows: [] }) });
 stub('../../auth/index.cjs', { requireAuth: (_q, _s, n) => n() });
@@ -145,9 +162,9 @@ stub('../assess.cjs', {
       summary: { scanVersion: {} },
       latestScan: null,
       staleFleet: null,
-      schemaUnknown: false,
+      schemaUnknown: false
     };
-  },
+  }
 });
 const SH = require('../index.cjs');
 
@@ -176,7 +193,7 @@ test('CS1 dogal anahtar ayni -> tek satir, en buyuk id kalir, sayilir', () => {
     assert.equal(mw8.auto_start, 'false', 'en son yukleme (408983) kalmali');
     assert.ok(
       r.satirlar.every((x) => !('__sh_id' in x)),
-      '__sh_id sizdi',
+      '__sh_id sizdi'
     );
   }
 });
@@ -186,18 +203,18 @@ test('CS2 id yoksa son gorulen kalir; farkli gen/jvm dokunulmaz; buyuk/kucuk har
     { host: 'H1', gen: 8, jvm: 'App', v: 1 },
     { host: 'h1', gen: 8, jvm: 'app ', v: 2 },
     { host: 'H1', gen: 7, jvm: 'App', v: 3 },
-    { host: 'H1', gen: 8, jvm: 'App2', v: 4 },
+    { host: 'H1', gen: 8, jvm: 'App2', v: 4 }
   ];
   const r = C.tekillestir('dbo.Server_Hub_Jvms', rows);
   assert.equal(r.atilan, 1);
   assert.deepEqual(
     r.satirlar.map((x) => x.v),
-    [2, 3, 4],
+    [2, 3, 4]
   );
   // bilinmeyen tabloya dokunulmaz
   const b = C.tekillestir('dbo.Server_Hub_Bilinmeyen', [
     { host: 'A', __sh_id: 1 },
-    { host: 'A', __sh_id: 2 },
+    { host: 'A', __sh_id: 2 }
   ]);
   assert.equal(b.atilan, 0);
   assert.equal(b.satirlar.length, 2);
@@ -211,25 +228,25 @@ test('CS3 her tablonun dogal anahtari', () => {
     say('dbo.Server_Hub_Init', [
       { host: 'A', root: '/v', file: 'a' },
       { host: 'A', root: '/v', file: 'b' },
-      { host: 'A', root: '/v', file: 'a' },
+      { host: 'A', root: '/v', file: 'a' }
     ]),
-    1,
+    1
   );
   assert.equal(
     say('dbo.Server_Hub_Jboss', [
       { host: 'A', gen: 7 },
       { host: 'A', gen: 8 },
-      { host: 'A', gen: 8 },
+      { host: 'A', gen: 8 }
     ]),
-    1,
+    1
   );
   assert.equal(
     say('dbo.Server_Hub_Web', [
       { host: 'A', product: 'NGINX' },
       { host: 'A', product: 'IHS' },
-      { host: 'A', product: 'NGINX' },
+      { host: 'A', product: 'NGINX' }
     ]),
-    1,
+    1
   );
   const v = (listen, sn, cf, al = '') => ({
     host: 'A',
@@ -237,7 +254,7 @@ test('CS3 her tablonun dogal anahtari', () => {
     listen,
     server_name: sn,
     aliases: al,
-    conf_file: cf,
+    conf_file: cf
   });
   assert.equal(
     say('dbo.Server_Hub_Vhosts', [
@@ -245,41 +262,42 @@ test('CS3 her tablonun dogal anahtari', () => {
       v('443', 'a', 'y.conf'),
       v('80', 'a', 'x.conf'),
       v('443', 'b', 'x.conf'),
-      v('443', 'a', 'x.conf'),
+      v('443', 'a', 'x.conf')
     ]),
-    1,
+    1
   );
   // nginx: conf_file bos, server_name yalniz ILK ad - farkli aliases iki AYRI blok (ikisi de trafik alir)
   const nx = C.tekillestir('dbo.Server_Hub_Vhosts', [
     v('443', 'api.x.com', '', 'b.x.com'),
-    v('443', 'api.x.com', '', 'c.x.com'),
+    v('443', 'api.x.com', '', 'c.x.com')
   ]);
   assert.equal(nx.atilan, 0, 'farkli alias li vhost kopya sayildi');
   assert.deepEqual(
     nx.satirlar.map((x) => x.aliases),
-    ['b.x.com', 'c.x.com'],
+    ['b.x.com', 'c.x.com']
   );
   assert.equal(
     say('dbo.Server_Hub_Vhosts', [
       v('443', 'api.x.com', '', 'b.x.com'),
-      v('443', 'api.x.com', '', 'b.x.com'),
+      v('443', 'api.x.com', '', 'b.x.com')
     ]),
-    1,
+    1
   );
   assert.equal(
     say('dbo.Server_Hub_Ips', [
       { host: 'A', ip: '1', iface: 'e0' },
       { host: 'A', ip: '1', iface: 'e1' },
-      { host: 'A', ip: '1', iface: 'e0' },
+      { host: 'A', ip: '1', iface: 'e0' }
     ]),
-    1,
+    1
   );
   assert.equal(say('dbo.Server_Hub_Sshd', [{ host: 'A' }, { host: 'A' }]), 1);
   // loadLatest'in okudugu her tablonun anahtari tanimli (yeni tablo eklenirse burasi kirmizi olur)
   for (const t of Object.keys(SH.SH_KOLONLAR)) {
     assert.ok(C.DOGAL_ANAHTAR[t], `${t} icin dogal anahtar yok`);
-    for (const k of C.DOGAL_ANAHTAR[t])
+    for (const k of C.DOGAL_ANAHTAR[t]) {
       assert.ok(SH.SH_KOLONLAR[t].includes(k), `${t}.${k} filo sorgusunda secilmiyor`);
+    }
   }
 });
 
@@ -291,14 +309,14 @@ test('CS4 loadLatest: id secilir, cift JVM tek doner, ciftSatir sayilir', async 
   assert.equal(data.jvms.filter((j) => j.jvm === 'ORSTPMAINWEB' && Number(j.gen) === 8).length, 1);
   assert.equal(
     data.jvms.find((j) => j.jvm === 'ORSTPMAINWEB' && Number(j.gen) === 8).auto_start,
-    'false',
+    'false'
   );
   assert.equal(data.hosts.length, 1);
   assert.equal(data.hosts[0].note, 'yeni');
   assert.ok([...data.jvms, ...data.hosts].every((x) => !('__sh_id' in x)));
   assert.deepEqual(data.ciftSatir, {
     toplam: 3,
-    tablolar: { Server_Hub_Jvms: 2, Server_Hub_Hosts: 1 },
+    tablolar: { Server_Hub_Jvms: 2, Server_Hub_Hosts: 1 }
   });
 });
 
@@ -329,7 +347,7 @@ test('CS8 sayi 0a inince bir kez "0a indi" loglanir (temizlik etkisi gorunur)', 
     assert.equal(
       loglar.filter((l) => /cift satir 0a indi/.test(l)).length,
       1,
-      '0a indi tekrarlandi',
+      '0a indi tekrarlandi'
     );
   } finally {
     console.log = asilLog;
@@ -358,12 +376,15 @@ test('CS10 ekran: ozet seridinde cift satir bandi (sessiz degil)', () => {
   const kok = path.join(__dirname, '..', '..', '..');
   const sayfa = fs.readFileSync(
     path.join(kok, 'src', 'components', 'server_hub', 'ServerHubPage.tsx'),
-    'utf8',
+    'utf8'
   );
   const api = fs.readFileSync(path.join(kok, 'src', 'api', 'serverHubApi.ts'), 'utf8');
   assert.match(sayfa, /<CiftSatirBandi c=\{data\.summary\?\.ciftSatir\} \/>/);
   // Toplam 0 / tanimsiz / NaN iken bant cizilmez (ters karsilastirma yerine adli kosul; Sonar S1940).
-  assert.match(sayfa, /const ciftVar = c != null && c\.toplam > 0;\s*if \(!ciftVar\) return null;/);
+  assert.match(
+    sayfa,
+    esnek(/const ciftVar = c != null && c\.toplam > 0;\s*if \(!ciftVar\) return null;/)
+  );
   assert.match(api, /ciftSatir\?: \{ toplam: number; tablolar: Record<string, number> \};/);
 });
 
@@ -388,8 +409,8 @@ test('CS7 loader bilgi satiri DUPLICATE_ROWS_DROPPED sunucuyu LOAD_EXCLUDED yapm
         wall_s: 1,
         cpu_s: 0.1,
         note: '',
-        loaded_at: t0,
-      },
+        loaded_at: t0
+      }
     ],
     init: [],
     jboss: [],
@@ -408,9 +429,9 @@ test('CS7 loader bilgi satiri DUPLICATE_ROWS_DROPPED sunucuyu LOAD_EXCLUDED yapm
         scan_date: gun,
         issue: 'DUPLICATE_ROWS_DROPPED',
         detail: 'JVM=2',
-        run_at: t1,
-      },
-    ],
+        run_at: t1
+      }
+    ]
   };
   const a = gercek.assess(girdi, {});
   const h = a.hosts.find((x) => x.host === 'ORSTPQ01');
@@ -419,6 +440,6 @@ test('CS7 loader bilgi satiri DUPLICATE_ROWS_DROPPED sunucuyu LOAD_EXCLUDED yapm
   girdi.loadIssues[0].issue = 'FORMAT';
   assert.equal(
     gercek.assess(girdi, {}).hosts.find((x) => x.host === 'ORSTPQ01').loadExcluded,
-    true,
+    true
   );
 });

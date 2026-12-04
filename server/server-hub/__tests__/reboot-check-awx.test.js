@@ -46,8 +46,8 @@ const BOOT = (h) => [`BOOT|${h}||`, 'URUN|NGINX||'];
 const ONCE_SONUC = (hostlar) => ({
   faz: 'once',
   sunucular: Object.fromEntries(
-    hostlar.map((h) => [h, { faz: 'once', betik_surum: '4', goruntu_ok: true, goruntu: BOOT(h) }]),
-  ),
+    hostlar.map((h) => [h, { faz: 'once', betik_surum: '4', goruntu_ok: true, goruntu: BOOT(h) }])
+  )
 });
 const SONRA_SONUC = (hostlar) => ({
   faz: 'sonra',
@@ -64,10 +64,10 @@ const SONRA_SONUC = (hostlar) => ({
         plan: [],
         goruntu: BOOT(h),
         son_goruntu: BOOT(h),
-        durulma: 'ok',
-      },
-    ]),
-  ),
+        durulma: 'ok'
+      }
+    ])
+  )
 });
 
 /**
@@ -82,7 +82,7 @@ function sahteDb() {
     satirlar.some(
       (r) =>
         (r.once_server_id === s && r.once_job_id === j) ||
-        (r.sonra_server_id === s && r.sonra_job_id === j),
+        (r.sonra_server_id === s && r.sonra_job_id === j)
     );
   const simdi = () => new Date();
   const mod = {
@@ -93,7 +93,7 @@ function sahteDb() {
       sorgular.push(q.slice(0, 60));
       if (
         q.startsWith(
-          'SELECT TOP 1 id FROM reboot_checks WHERE (once_server_id = $1 AND once_job_id = $2)',
+          'SELECT TOP 1 id FROM reboot_checks WHERE (once_server_id = $1 AND once_job_id = $2)'
         )
       ) {
         return {
@@ -102,18 +102,20 @@ function sahteDb() {
               (r) =>
                 isVar(p[0], p[1]) &&
                 ((r.once_server_id === p[0] && r.once_job_id === p[1]) ||
-                  (r.sonra_server_id === p[0] && r.sonra_job_id === p[1])),
+                  (r.sonra_server_id === p[0] && r.sonra_job_id === p[1]))
             )
-            .slice(0, 1),
+            .slice(0, 1)
         };
       }
       if (
         q.includes(
-          'INSERT INTO reboot_checks (hosts_json, notes, status, created_by, once_job_id, once_server_id, kaynak, awx_workflow_id)',
+          'INSERT INTO reboot_checks (hosts_json, notes, status, created_by, once_job_id, once_server_id, kaynak, awx_workflow_id)'
         )
       ) {
         assert.match(q, /WITH \(UPDLOCK, HOLDLOCK\)/);
-        if (isVar(p[4], p[3])) return { rows: [{ id: null }] };
+        if (isVar(p[4], p[3])) {
+          return { rows: [{ id: null }] };
+        }
         const id = ++sira;
         satirlar.push({
           id,
@@ -134,17 +136,19 @@ function sahteDb() {
           sonra_hedef_json: null,
           sonra_json: null,
           ozet_json: null,
-          updated_at: simdi(),
+          updated_at: simdi()
         });
         return { rows: [{ id }] };
       }
       if (
         q.includes(
-          'INSERT INTO reboot_checks (hosts_json, notes, status, created_by, once_json, once_at, ozet_json, sonra_job_id',
+          'INSERT INTO reboot_checks (hosts_json, notes, status, created_by, once_json, once_at, ozet_json, sonra_job_id'
         )
       ) {
         assert.match(q, /WITH \(UPDLOCK, HOLDLOCK\)/);
-        if (isVar(p[6], p[5])) return { rows: [{ id: null }] };
+        if (isVar(p[6], p[5])) {
+          return { rows: [{ id: null }] };
+        }
         const id = ++sira;
         satirlar.push({
           id,
@@ -165,34 +169,35 @@ function sahteDb() {
           once_server_id: null,
           sonra_at: null,
           sonra_json: null,
-          updated_at: simdi(),
+          updated_at: simdi()
         });
         return { rows: [{ id }] };
       }
       if (q.includes("UPDATE reboot_checks SET status = 'sonra_kosuyor', sonra_job_id = $1")) {
         assert.match(q, /WITH \(UPDLOCK, HOLDLOCK\)/);
         const r = satirlar.find((x) => x.id === p[3]);
-        if (!r || r.sonra_job_id != null || r.status !== 'once_hazir' || isVar(p[1], p[0]))
+        if (!r || r.sonra_job_id != null || r.status !== 'once_hazir' || isVar(p[1], p[0])) {
           return { rows: [{ n: 0 }] };
+        }
         Object.assign(r, {
           status: 'sonra_kosuyor',
           sonra_job_id: p[0],
           sonra_server_id: p[1],
           sonra_hedef_json: p[2],
           sonra_json: null,
-          updated_at: simdi(),
+          updated_at: simdi()
         });
         return { rows: [{ n: 1 }] };
       }
       if (
         q.startsWith(
-          "SELECT TOP 50 * FROM reboot_checks WHERE kaynak = 'AWX' AND once_server_id = $1 AND sonra_job_id IS NULL AND status = 'once_hazir' AND once_job_id IS NOT NULL AND once_job_id < $2",
+          "SELECT TOP 50 * FROM reboot_checks WHERE kaynak = 'AWX' AND once_server_id = $1 AND sonra_job_id IS NULL AND status = 'once_hazir' AND once_job_id IS NOT NULL AND once_job_id < $2"
         )
       ) {
         // Sira AWX is numarasiyla (once < sonra) - SQL metni birebir; ice alma ani (once_at) kullanilmaz.
         assert.match(
           q,
-          /AND once_job_id IS NOT NULL AND once_job_id < \$2 AND created_at >= DATEADD\(day, -7, SYSUTCDATETIME\(\)\) ORDER BY once_job_id DESC$/,
+          /AND once_job_id IS NOT NULL AND once_job_id < \$2 AND created_at >= DATEADD\(day, -7, SYSUTCDATETIME\(\)\) ORDER BY once_job_id DESC$/
         );
         assert.doesNotMatch(q, /once_at/);
         return {
@@ -204,50 +209,55 @@ function sahteDb() {
                 r.sonra_job_id == null &&
                 r.status === 'once_hazir' &&
                 r.once_job_id != null &&
-                r.once_job_id < p[1],
+                r.once_job_id < p[1]
             )
             .sort((a, b) => b.once_job_id - a.once_job_id)
-            .slice(0, 50),
+            .slice(0, 50)
         };
       }
       if (q.startsWith('SELECT TOP 1 1 AS var FROM ansible_job_history WHERE job_id = $1')) {
-        if (mod.gecmisPatlar) throw new Error('gecmis okunamadi');
+        if (mod.gecmisPatlar) {
+          throw new Error('gecmis okunamadi');
+        }
         return { rows: (mod.portalIsleri || []).includes(p[0]) ? [{ var: 1 }] : [] };
       }
-      if (q === 'SELECT * FROM reboot_checks WHERE id = $1')
+      if (q === 'SELECT * FROM reboot_checks WHERE id = $1') {
         return { rows: satirlar.filter((r) => r.id === p[0]) };
+      }
       if (
         q.startsWith('UPDATE reboot_checks SET status = $1, once_json = $2, once_at = GETUTCDATE()')
       ) {
         const r = satirlar.find((x) => x.id === p[3] && x.status === 'once_kosuyor');
-        if (r)
+        if (r) {
           Object.assign(r, {
             status: p[0],
             once_json: p[1],
             once_at: mod.onceAt || simdi(),
             ozet_json: p[2],
-            updated_at: simdi(),
+            updated_at: simdi()
           });
+        }
         return { rows: [] };
       }
       if (
         q.startsWith(
-          'UPDATE reboot_checks SET status = $1, sonra_json = $2, sonra_at = GETUTCDATE()',
+          'UPDATE reboot_checks SET status = $1, sonra_json = $2, sonra_at = GETUTCDATE()'
         )
       ) {
         const r = satirlar.find((x) => x.id === p[3] && x.status === 'sonra_kosuyor');
-        if (r)
+        if (r) {
           Object.assign(r, {
             status: p[0],
             sonra_json: p[1],
             sonra_at: simdi(),
             ozet_json: p[2],
-            updated_at: simdi(),
+            updated_at: simdi()
           });
+        }
         return { rows: [] };
       }
       throw new Error(`beklenmeyen sorgu: ${q.slice(0, 160)}`);
-    },
+    }
   };
   return mod;
 }
@@ -256,20 +266,25 @@ let awx;
 let rc;
 let db;
 beforeEach(() => {
-  for (const k of Object.keys(require.cache))
-    if (/reboot-check(-awx)?\.cjs$/.test(k)) delete require.cache[k];
+  for (const k of Object.keys(require.cache)) {
+    if (/reboot-check(-awx)?\.cjs$/.test(k)) {
+      delete require.cache[k];
+    }
+  }
   db = sahteDb();
   sahteModul(DB_YOLU, db);
   sahteModul(REG_YOLU, {
     getByKey: async () => ({ enabled: true, awxServerId: 2 }),
-    getEffectiveTemplateId: () => 77,
+    getEffectiveTemplateId: () => 77
   });
   awx = require('../reboot-check-awx.cjs');
   rc = require('../reboot-check.cjs');
   awx._sifirlaForTest();
 });
 afterEach(() => {
-  for (const y of [DB_YOLU, REG_YOLU, RUNNER_YOLU]) delete require.cache[y];
+  for (const y of [DB_YOLU, REG_YOLU, RUNNER_YOLU]) {
+    delete require.cache[y];
+  }
 });
 
 /** Sahte AWX: isler { id: { status, artifacts, workflowJobId, started, extraVarsHam, templateId } }. */
@@ -283,12 +298,14 @@ function awxKur(isler, { liste = null, okunamaz = new Set() } = {}) {
       return (liste || Object.keys(isler).map(Number)).map((id) => ({
         id,
         status: 'successful',
-        finished: '2026-11-17T10:00:00Z',
+        finished: '2026-11-17T10:00:00Z'
       }));
     },
     getJobStatusOnServer: async (serverId, jobId) => {
       okunan.push(jobId);
-      if (okunamaz.has(jobId)) throw new Error('AWX zaman asimi');
+      if (okunamaz.has(jobId)) {
+        throw new Error('AWX zaman asimi');
+      }
       const j = isler[jobId];
       return {
         jobId,
@@ -297,9 +314,9 @@ function awxKur(isler, { liste = null, okunamaz = new Set() } = {}) {
         launchedBy: 'unix-ekip',
         created: '2026-11-17T09:00:00Z',
         extraVarsHam: '',
-        ...j,
+        ...j
       };
-    },
+    }
   });
   return okunan;
 }
@@ -311,19 +328,19 @@ test('RA1 sablon yok / 2 dk siniri / Portal isi / alinmayan isler', async () => 
     listTemplateJobsOnServer: async () => {
       liste += 1;
       return [];
-    },
+    }
   });
   assert.deepEqual(await awx.awxIsleriniAl({ simdi: 1_000_000 }), { atlandi: 'template_yok' });
   assert.equal(liste, 0);
   assert.equal(
     await awx.awxIsleriniAl({ simdi: 1_000_000 + 60_000 }),
     null,
-    '2 dk dolmadan tarama yok',
+    '2 dk dolmadan tarama yok'
   );
 
   sahteModul(REG_YOLU, {
     getByKey: async () => ({ enabled: true, awxServerId: 2 }),
-    getEffectiveTemplateId: () => 77,
+    getEffectiveTemplateId: () => 77
   });
   // Portal'in kendi kaydi: once 10, sonra 11.
   db.satirlar.push({
@@ -332,7 +349,7 @@ test('RA1 sablon yok / 2 dk siniri / Portal isi / alinmayan isler', async () => 
     once_job_id: 10,
     sonra_server_id: 2,
     sonra_job_id: 11,
-    status: 'tamam',
+    status: 'tamam'
   });
   const okunan = awxKur(
     {
@@ -342,16 +359,16 @@ test('RA1 sablon yok / 2 dk siniri / Portal isi / alinmayan isler', async () => 
       13: { templateId: 99, artifacts: { reboot_check_result: ONCE_SONUC(['A']) } },
       14: { artifacts: { reboot_check_result: { faz: 'once', sunucular: { 'kotu ad': {} } } } },
       15: { artifacts: { reboot_check_result: { faz: 'baska', sunucular: { A: {} } } } },
-      16: {},
+      16: {}
     },
-    { okunamaz: new Set([16]) },
+    { okunamaz: new Set([16]) }
   );
   const r = await awx.awxIsleriniAl({ simdi: 2_000_000, zorla: true });
   assert.deepEqual(r, { alinan: [] });
   assert.deepEqual(
     okunan.sort((a, b) => a - b),
     [12, 13, 14, 15, 16],
-    'Portal isinin (10, 11) detayi okunmaz',
+    'Portal isinin (10, 11) detayi okunmaz'
   );
   assert.equal(db.satirlar.length, 1, 'hicbir kayit acilmadi');
   okunan.length = 0;
@@ -366,18 +383,18 @@ test('RA2 workflow: once kayit acar, ayni workflow sonra ayni kayda baglanir ve 
       502: {
         workflowJobId: 7000,
         started: '2026-11-17T09:30:00Z',
-        artifacts: { reboot_check_result: SONRA_SONUC(['ORNGXT13']) },
+        artifacts: { reboot_check_result: SONRA_SONUC(['ORNGXT13']) }
       },
       501: {
         workflowJobId: 7000,
         started: '2026-11-17T08:00:00Z',
         artifacts: {
           reboot_check_result: ONCE_SONUC(['ORNGXT13']),
-          rc_once: { ORNGXT13: BOOT('ORNGXT13') },
-        },
-      },
+          rc_once: { ORNGXT13: BOOT('ORNGXT13') }
+        }
+      }
     },
-    { liste: [502, 501] },
+    { liste: [502, 501] }
   );
   db.onceAt = new Date('2026-11-17T08:05:00Z');
   const r = await awx.awxIsleriniAl({ simdi: Date.parse('2026-11-17T10:00:00Z'), zorla: true });
@@ -396,7 +413,7 @@ test('RA2 workflow: once kayit acar, ayni workflow sonra ayni kayda baglanir ve 
   assert.equal(ozet.sonra.sorunsuz, 1);
   // Alinan kayit Portal'in rc_once girdisini kurabilir (Portal'dan sonra da calisir).
   assert.deepEqual(rc.onceGirdisi(JSON.parse(k.once_json).sunucular), {
-    ORNGXT13: BOOT('ORNGXT13'),
+    ORNGXT13: BOOT('ORNGXT13')
   });
 });
 
@@ -411,39 +428,39 @@ test("RA3 workflow'suz sonra: kapsayan en yeni once kaydina; baska workflow / do
       status: 'once_hazir',
       once_json: JSON.stringify(ONCE_SONUC(['A', 'B'])),
       awx_workflow_id: null,
-      ...o,
+      ...o
     });
   ekle({
     id: 1,
     once_job_id: 1,
     hosts_json: '["A","B"]',
-    once_at: t(new Date(Date.now() - 3600_000).toISOString()),
+    once_at: t(new Date(Date.now() - 3600_000).toISOString())
   }); // uygun ama eski
   ekle({
     id: 2,
     once_job_id: 2,
     hosts_json: '["A","B"]',
-    once_at: t(new Date(Date.now() - 1800_000).toISOString()),
+    once_at: t(new Date(Date.now() - 1800_000).toISOString())
   }); // uygun, en yeni
   ekle({
     id: 3,
     once_job_id: 3,
     hosts_json: '["A"]',
-    once_at: t(new Date(Date.now() - 600_000).toISOString()),
+    once_at: t(new Date(Date.now() - 600_000).toISOString())
   }); // B'yi kapsamaz
   ekle({
     id: 4,
     once_job_id: 4,
     hosts_json: '["A","B"]',
     once_at: t(new Date(Date.now() - 300_000).toISOString()),
-    awx_workflow_id: 55,
+    awx_workflow_id: 55
   }); // baska workflow
   ekle({
     id: 5,
     // AWX'te sonra isinden (700) SONRA kosmus once (is numarasi buyuk): baglanmaz. Sira is numarasiyla (once_at degil).
     once_job_id: 800,
     hosts_json: '["A","B"]',
-    once_at: t(new Date(Date.now() - 60_000).toISOString()),
+    once_at: t(new Date(Date.now() - 60_000).toISOString())
   }); // sonradan kosmus
   ekle({
     id: 6,
@@ -452,24 +469,24 @@ test("RA3 workflow'suz sonra: kapsayan en yeni once kaydina; baska workflow / do
     once_at: t(new Date(Date.now() - 100_000).toISOString()),
     sonra_job_id: 66,
     sonra_server_id: 2,
-    status: 'tamam',
+    status: 'tamam'
   });
   awxKur(
     {
       700: {
         workflowJobId: 99,
         started: new Date().toISOString(),
-        artifacts: { reboot_check_result: SONRA_SONUC(['a', 'B']) },
-      },
+        artifacts: { reboot_check_result: SONRA_SONUC(['a', 'B']) }
+      }
     },
-    { liste: [700] },
+    { liste: [700] }
   );
   await awx.awxIsleriniAl({ zorla: true });
   const bagli = db.satirlar.filter((r) => r.sonra_job_id === 700);
   assert.deepEqual(
     bagli.map((r) => r.id),
     [2],
-    'kucuk harfli a dahil, kapsayan en yeni kayit',
+    'kucuk harfli a dahil, kapsayan en yeni kayit'
   );
   assert.equal(db.satirlar.length, 6, 'yeni kayit acilmadi');
 });
@@ -478,18 +495,18 @@ test("RA4 eslesmeyen sonra: rc_once varsa once ondan, yoksa once'siz kayit", asy
   awxKur({
     801: {
       artifacts: { reboot_check_result: SONRA_SONUC(['C']) },
-      extraVarsHam: JSON.stringify({ rc_faz: 'sonra', rc_once: { C: BOOT('C') } }),
+      extraVarsHam: JSON.stringify({ rc_faz: 'sonra', rc_once: { C: BOOT('C') } })
     },
     // rc_once verilmeyen sunucuda playbook once_var false yazar (rc_once_var: host rc_once'ta degil).
     802: {
       artifacts: {
         reboot_check_result: {
           faz: 'sonra',
-          sunucular: { D: { ...SONRA_SONUC(['D']).sunucular.D, once_var: false } },
-        },
+          sunucular: { D: { ...SONRA_SONUC(['D']).sunucular.D, once_var: false } }
+        }
       },
-      extraVarsHam: 'rc_faz: sonra\n',
-    },
+      extraVarsHam: 'rc_faz: sonra\n'
+    }
   });
   await awx.awxIsleriniAl({ zorla: true });
   const c = db.satirlar.find((r) => r.sonra_job_id === 801);
@@ -512,12 +529,13 @@ test("RA5 ayni is iki kez alinmaz; yazilan kolonlar DDL/ALTER'de", async () => {
   const r = await db.query(awx.ONCE_EKLE_SQL, ['["E"]', 'x', 'awx:x', 901, 2, null]);
   assert.equal(r.rows[0].id, null);
   assert.equal(db.satirlar.filter((x) => x.once_job_id === 901).length, 1);
-  for (const kolon of ['kaynak', 'awx_workflow_id'])
+  for (const kolon of ['kaynak', 'awx_workflow_id']) {
     assert.match(
       DDL,
       new RegExp(`ALTER TABLE reboot_checks ADD ${kolon} `),
-      `${kolon} ALTER ile eklenir`,
+      `${kolon} ALTER ile eklenir`
     );
+  }
   for (const kolon of [
     'hosts_json',
     'notes',
@@ -530,9 +548,10 @@ test("RA5 ayni is iki kez alinmaz; yazilan kolonlar DDL/ALTER'de", async () => {
     'ozet_json',
     'sonra_job_id',
     'sonra_server_id',
-    'sonra_hedef_json',
-  ])
+    'sonra_hedef_json'
+  ]) {
     assert.match(DDL, new RegExp(`\\b${kolon}\\s+(INT|NVARCHAR|DATETIME2)`), `${kolon} DDL'de`);
+  }
 });
 
 test('RA6 kucuk harfli hedef: yazim korunur, once_hazir', async () => {
@@ -547,7 +566,7 @@ test('RA7 liste satiri kaynak / awxWorkflowId tasir', () => {
   const kaynak = fs.readFileSync(path.join(KOK, 'server-hub', 'reboot-check.cjs'), 'utf8');
   assert.match(
     kaynak,
-    /sonra_job_id, sonra_server_id, sonra_at, ozet_json, kaynak, awx_workflow_id FROM reboot_checks/,
+    /sonra_job_id, sonra_server_id, sonra_at, ozet_json, kaynak, awx_workflow_id FROM reboot_checks/
   );
   assert.match(kaynak, /kaynak: r\.kaynak === 'AWX' \? 'AWX' : null/);
 });
@@ -555,7 +574,7 @@ test('RA7 liste satiri kaynak / awxWorkflowId tasir', () => {
 test('RA8 rcOnceOf', () => {
   assert.deepEqual(
     awx.rcOnceOf(JSON.stringify({ rc_once: { a: ['BOOT|1', 2], 'kotu ad': ['x'], b: 'x' } })),
-    { a: ['BOOT|1', '2'] },
+    { a: ['BOOT|1', '2'] }
   );
   for (const v of [
     '',
@@ -563,9 +582,10 @@ test('RA8 rcOnceOf', () => {
     '{bozuk',
     JSON.stringify({ rc_once: [] }),
     JSON.stringify({ rc_once: {} }),
-    JSON.stringify({}),
-  ])
+    JSON.stringify({})
+  ]) {
     assert.equal(awx.rcOnceOf(v), null, v);
+  }
 });
 
 // Dogrulama bulgulari (2026-11-17):
@@ -582,10 +602,10 @@ test('RA9 ayni workflow iki once: rc_once ile dogru kayit', async () => {
       603: {
         workflowJobId: 9000,
         artifacts: { reboot_check_result: SONRA_SONUC(['A', 'B']) },
-        extraVarsHam: JSON.stringify({ rc_faz: 'sonra', rc_once: { A: BOOT('A'), B: BOOT('B') } }),
-      },
+        extraVarsHam: JSON.stringify({ rc_faz: 'sonra', rc_once: { A: BOOT('A'), B: BOOT('B') } })
+      }
     },
-    { liste: [601, 602, 603] },
+    { liste: [601, 602, 603] }
   );
   await awx.awxIsleriniAl({ zorla: true });
   const ab = db.satirlar.find((r) => r.once_job_id === 601);
@@ -626,13 +646,13 @@ test('RA11 gec alinan once yine eslesir (sira is numarasiyla)', async () => {
     once_json: JSON.stringify(ONCE_SONUC(['A'])),
     // ice alma ani sonra isinin baslangicindan SONRA (ayni turda / gecikmeli alim)
     once_at: new Date(Date.now() + 3600_000),
-    awx_workflow_id: null,
+    awx_workflow_id: null
   });
   awxKur({
     650: {
       started: new Date().toISOString(),
-      artifacts: { reboot_check_result: SONRA_SONUC(['A']) },
-    },
+      artifacts: { reboot_check_result: SONRA_SONUC(['A']) }
+    }
   });
   await awx.awxIsleriniAl({ zorla: true });
   assert.equal(db.satirlar.find((r) => r.id === 50).sonra_job_id, 650);
@@ -647,21 +667,21 @@ test("RA9b iki aday da sunuculari kapsiyor: rc_once hangi once'den geldiyse o ka
       613: {
         workflowJobId: 9100,
         artifacts: { reboot_check_result: SONRA_SONUC(['A', 'B']) },
-        extraVarsHam: JSON.stringify({ rc_faz: 'sonra', rc_once: { A: BOOT('A'), B: BOOT('B') } }),
-      },
+        extraVarsHam: JSON.stringify({ rc_faz: 'sonra', rc_once: { A: BOOT('A'), B: BOOT('B') } })
+      }
     },
-    { liste: [611, 612, 613] },
+    { liste: [611, 612, 613] }
   );
   await awx.awxIsleriniAl({ zorla: true });
   assert.equal(
     db.satirlar.find((r) => r.once_job_id === 611).sonra_job_id,
     613,
-    'rc_once {A,B} -> A,B kaydi',
+    'rc_once {A,B} -> A,B kaydi'
   );
   assert.equal(
     db.satirlar.find((r) => r.once_job_id === 612).sonra_job_id,
     null,
-    'daha yeni A,B,C kaydi secilmez',
+    'daha yeni A,B,C kaydi secilmez'
   );
 });
 
@@ -675,7 +695,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
 
   sahteModul(REG_YOLU, {
     getByKey: async () => ({ enabled: true, awxServerId: 2 }),
-    getEffectiveTemplateId: () => 77,
+    getEffectiveTemplateId: () => 77
   });
   db.satirlar.push({ id: 900, once_server_id: 2, once_job_id: 10, status: 'tamam' });
   db.portalIsleri = [11];
@@ -686,9 +706,9 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
       12: { artifacts: {} },
       13: { templateId: 99, artifacts: {} },
       14: {},
-      15: { artifacts: { reboot_check_result: ONCE_SONUC(['A']) } },
+      15: { artifacts: { reboot_check_result: ONCE_SONUC(['A']) } }
     },
-    { okunamaz: new Set([14]) },
+    { okunamaz: new Set([14]) }
   );
   await awx.awxIsleriniAl({ simdi: 2_000_000, zorla: true });
   d = awx.alimDurumu();
@@ -700,7 +720,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
   assert.deepEqual(
     d.isler.map((x) => x.jobId),
     [15, 14, 13, 12, 11, 10],
-    'en yeni is ustte',
+    'en yeni is ustte'
   );
   assert.equal(by[10].neden, 'portal_bilinen');
   assert.equal(by[11].neden, 'portal_gecmisi');
@@ -717,7 +737,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
     redactSecrets: (x) => x,
     listTemplateJobsOnServer: async () => {
       throw new Error('AWX baglanti hatasi');
-    },
+    }
   });
   await assert.rejects(awx.awxIsleriniAl({ simdi: 3_000_000, zorla: true }));
   d = awx.alimDurumu();
@@ -742,7 +762,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
       liste += 1;
       await bekle;
       return [];
-    },
+    }
   });
   // (1) zorlasiz cagri suren taramaya katilir: AWX bir kez listelenir.
   kilitle();
@@ -771,7 +791,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
     getByKey: async () => {
       throw new Error('Portal DB baglantisi yok');
     },
-    getEffectiveTemplateId: () => 77,
+    getEffectiveTemplateId: () => 77
   });
   await assert.rejects(awx.awxIsleriniAl({ zorla: true }));
   d = awx.alimDurumu();
@@ -780,7 +800,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
   assert.equal(d.sablon, null);
   sahteModul(REG_YOLU, {
     getByKey: async () => ({ enabled: true, awxServerId: 2 }),
-    getEffectiveTemplateId: () => 77,
+    getEffectiveTemplateId: () => 77
   });
 
   // Uc: ?tara=1 siniri atlar ve taramayi bekler; :id ucundan once tanimli.
@@ -792,13 +812,13 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
       yollar.push(yol);
       isleyici[yol] = fn;
     },
-    post: () => {},
+    post: () => {}
   };
   rcMod.mount(router, { launch: async () => ({}), HOST_RE: /.*/, limit: null });
   assert.ok(yollar.indexOf('/reboot-check/awx-alim') >= 0);
   assert.ok(
     yollar.indexOf('/reboot-check/awx-alim') < yollar.indexOf('/reboot-check/:id'),
-    ':id ucundan once',
+    ':id ucundan once'
   );
   liste = 0;
   const cevap = (q) =>
@@ -810,7 +830,7 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
     listTemplateJobsOnServer: async () => {
       liste += 1;
       return [];
-    },
+    }
   });
   // Az once taranmis gibi: 2 dk siniri dolmadi; tara=1 yine de taramali.
   await awx.awxIsleriniAl({ zorla: true });
@@ -831,7 +851,7 @@ test('RA13 eslesmeyen sonra: rc_once yoksa sunucudaki sakli once (once_goruntu) 
   sonra.sunucular.F.once_goruntu = ['URUN|NGINX||'];
   sonra.sunucular.F.once_var = false;
   awxKur({
-    901: { artifacts: { reboot_check_result: sonra }, extraVarsHam: '{"rc_faz":"sonra"}' },
+    901: { artifacts: { reboot_check_result: sonra }, extraVarsHam: '{"rc_faz":"sonra"}' }
   });
   await awx.awxIsleriniAl({ zorla: true });
   const k = db.satirlar.find((r) => r.sonra_job_id === 901);
@@ -841,12 +861,12 @@ test('RA13 eslesmeyen sonra: rc_once yoksa sunucudaki sakli once (once_goruntu) 
   assert.deepEqual(
     rc.onceGirdisi(once.sunucular),
     { E: BOOT('E') },
-    "BOOT'suz sakli goruntu alinmaz",
+    "BOOT'suz sakli goruntu alinmaz"
   );
   assert.doesNotMatch(k.notes, /bulunamadı/);
   assert.equal(JSON.parse(k.ozet_json).once.job, 'sunucu');
   assert.deepEqual(
     awx.sakliOnceOf({ X: { once_goruntu: ['URUN|A||'] }, 'kotu ad': { once_goruntu: BOOT('x') } }),
-    null,
+    null
   );
 });

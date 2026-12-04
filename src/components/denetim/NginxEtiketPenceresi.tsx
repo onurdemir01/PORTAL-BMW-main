@@ -20,15 +20,15 @@ export function etiketleriAyir(metin: string): string[] {
       metin
         .split(/[\s,;]+/)
         .map((x) => x.trim())
-        .filter(Boolean),
-    ),
+        .filter(Boolean)
+    )
   ];
 }
 
 export function NginxEtiketPenceresi({
   host,
   onClose,
-  onKaydedildi,
+  onKaydedildi
 }: {
   host: NginxInvHost;
   onClose: () => void;
@@ -38,7 +38,7 @@ export function NginxEtiketPenceresi({
   const oto = e ? e.oto : (host.services || '').split(/[\s,;]+/).filter(Boolean);
   const [mod, setMod] = useState<'degistir' | 'ekle'>(e?.mod || 'degistir');
   const [metin, setMetin] = useState(
-    (e?.etiketler || oto.filter((x) => x !== 'too_many')).join(', '),
+    (e?.etiketler || oto.filter((x) => x !== 'too_many')).join(', ')
   );
   const [not, setNot] = useState(e?.not || '');
   const [mesgul, setMesgul] = useState(false);
@@ -58,15 +58,19 @@ export function NginxEtiketPenceresi({
         : '';
 
   async function kaydet() {
-    if (hata) return;
+    if (hata) {
+      return;
+    }
     setMesgul(true);
     try {
       const r = await denetimApi.nginxInventoryLabelSet(host.hostname, {
         mod,
         etiketler,
-        not: not.trim() || undefined,
+        not: not.trim() || undefined
       });
-      if (!r.ok) throw new Error(r.message || 'Kaydedilemedi.');
+      if (!r.ok) {
+        throw new Error(r.message || 'Kaydedilemedi.');
+      }
       toast.success(`${host.hostname} etiketi kaydedildi`);
       onKaydedildi();
     } catch (err) {
@@ -80,7 +84,9 @@ export function NginxEtiketPenceresi({
     setMesgul(true);
     try {
       const r = await denetimApi.nginxInventoryLabelClear(host.hostname);
-      if (!r.ok) throw new Error(r.message || 'Kaldırılamadı.');
+      if (!r.ok) {
+        throw new Error(r.message || 'Kaldırılamadı.');
+      }
       toast.success(`${host.hostname} otomatik keşfe döndü`);
       onKaydedildi();
     } catch (err) {
@@ -132,7 +138,7 @@ export function NginxEtiketPenceresi({
                   style={{
                     fontFamily: 'var(--font-mono)',
                     background: 'var(--bg-elevated)',
-                    color: 'var(--text-secondary)',
+                    color: 'var(--text-secondary)'
                   }}
                 >
                   {s === 'too_many' ? '5+ service (liste toplanmadı)' : s}
@@ -159,13 +165,13 @@ export function NginxEtiketPenceresi({
                 {
                   id: 'degistir',
                   ad: 'Yerine geç',
-                  acik: 'Otomatik liste yok sayılır; yalnız sizin etiketleriniz görünür.',
+                  acik: 'Otomatik liste yok sayılır; yalnız sizin etiketleriniz görünür.'
                 },
                 {
                   id: 'ekle',
                   ad: 'Üstüne ekle',
-                  acik: 'Otomatik keşif sürer; etiketleriniz listeye eklenir.',
-                },
+                  acik: 'Otomatik keşif sürer; etiketleriniz listeye eklenir.'
+                }
               ] as const
             ).map((k) => (
               <label
@@ -173,7 +179,7 @@ export function NginxEtiketPenceresi({
                 className="flex gap-2 items-start rounded-lg border px-3 py-2 cursor-pointer"
                 style={{
                   borderColor: mod === k.id ? 'var(--accent)' : 'var(--border-subtle)',
-                  background: mod === k.id ? 'var(--accent-bg)' : 'var(--bg-surface)',
+                  background: mod === k.id ? 'var(--accent-bg)' : 'var(--bg-surface)'
                 }}
               >
                 <input
@@ -257,7 +263,7 @@ export function NginxEtiketPenceresi({
                     fontFamily: 'var(--font-mono)',
                     borderColor: oto.includes(s) ? 'var(--border-subtle)' : 'var(--accent-light)',
                     background: oto.includes(s) ? 'var(--bg-surface)' : 'var(--accent-bg)',
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
                   }}
                 >
                   {s === 'too_many' ? '5+ service' : s}

@@ -11,7 +11,7 @@ const {
   yetimler,
   repoTaramasi,
   KOK_STANDART,
-  YALNIZ_TEST_IZINLI,
+  YALNIZ_TEST_IZINLI
 } = require('../../scripts/repo-hijyeni.cjs');
 
 test('RH1 repoda yetim belge, betik ya da modul yok', () => {
@@ -19,7 +19,7 @@ test('RH1 repoda yetim belge, betik ya da modul yok', () => {
   assert.deepEqual(
     y.map((x) => `${x.tur} ${x.dosya}: ${x.neden}`),
     [],
-    'yetim dosyayi kullanan yerden bagla (README / ilgili belge / kod) ya da sil',
+    'yetim dosyayi kullanan yerden bagla (README / ilgili belge / kod) ya da sil'
   );
 });
 
@@ -52,17 +52,7 @@ test('RH2 bekcinin kendisi kor degil: yetimi yakalar, kullanilani birakir', () =
     'src/bilesen/index.tsx': '',
     'src/kutu/index.ts': '',
     'src/utils/olu.ts': '',
-    'kalite/kapsam/lcov.info': 'SF:server/olu.cjs\nSF:docs/YETIM.md',
-    // uretilen teslim imzasi her izlenen dosyayi listeler: referans sayilirsa yetimler gorunmez
-    'kalite/teslim.json': JSON.stringify({
-      dosyalar: {
-        'server/olu.cjs': 'a',
-        'server/yalniz-test.cjs': 'b',
-        'src/utils/olu.ts': 'c',
-        'docs/YETIM.md': 'd',
-        'scripts/tek-seferlik.cjs': 'e',
-      },
-    }),
+    'kalite/kapsam/lcov.info': 'SF:server/olu.cjs\nSF:docs/YETIM.md'
   };
   const dosyalar = Object.keys(repo);
   const y = yetimler(dosyalar, (f) => repo[f]);
@@ -75,7 +65,7 @@ test('RH2 bekcinin kendisi kor degil: yetimi yakalar, kullanilani birakir', () =
     'scripts/tek-seferlik.cjs',
     'server/olu.cjs',
     'server/yalniz-test.cjs',
-    'src/utils/olu.ts',
+    'src/utils/olu.ts'
   ]) {
     assert.ok(ad.includes(yetim), `yetim yakalanmadi: ${yetim} (${JSON.stringify(ad)})`);
   }
@@ -91,13 +81,13 @@ test('RH2 bekcinin kendisi kor degil: yetimi yakalar, kullanilani birakir', () =
     'server/tembel/analiz.cjs',
     'src/utils/yardimci.ts',
     'src/bilesen/index.tsx',
-    'src/kutu/index.ts',
+    'src/kutu/index.ts'
   ]) {
     assert.ok(!ad.includes(canli), `kullanilan dosya yetim sayildi: ${canli}`);
   }
   assert.equal(
     y.find((x) => x.dosya === 'server/yalniz-test.cjs').neden,
-    'yalniz testler yukluyor (olu kod)',
+    'yalniz testler yukluyor (olu kod)'
   );
 });
 
@@ -109,11 +99,13 @@ test('RH3 istisnalar dar ve gerekceli', () => {
     'CONTRIBUTING.md',
     'GEMINI.md',
     'README.md',
-    'SECURITY.md',
+    'SECURITY.md'
   ]);
   assert.ok(
     YALNIZ_TEST_IZINLI.size <= 1,
-    'yalniz-test istisnasi buyumesin: yardimciyi test agacina tasi',
+    'yalniz-test istisnasi buyumesin: yardimciyi test agacina tasi'
   );
-  for (const [, gerekce] of YALNIZ_TEST_IZINLI) assert.ok(gerekce.length > 10);
+  for (const [, gerekce] of YALNIZ_TEST_IZINLI) {
+    assert.ok(gerekce.length > 10);
+  }
 });

@@ -24,7 +24,7 @@ const ROOT = path.join(__dirname, '..');
 // GERCEK kaynagi derleyip CALISTIRIR — kopyasini degil (survey-suggestions deseni).
 function load(rel) {
   const out = ts.transpileModule(fs.readFileSync(path.join(ROOT, rel), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', out)(m, m.exports, require);
@@ -43,7 +43,7 @@ test('OE1 kubeconfig duvari kullaniciyi YANLIS YERE yonlendirmez', () => {
   assert.doesNotMatch(
     h.text,
     /kube\/config|--config|KUBECONFIG/,
-    'kullanici hala kubeconfig ariyor',
+    'kullanici hala kubeconfig ariyor'
   );
   assert.match(h.text, /kimlik/i, 'gercek sebep (kimlik cozulemedi) soylenmiyor');
   // Ham metin KAYBOLMAZ: operasyon ekibi onu okuyabilmeli.

@@ -128,7 +128,7 @@ export const selfServiceApi = {
     const r = await fetch(`${BASE}/ip-check`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ips }),
+      body: JSON.stringify({ ips })
     });
     return json(r);
   },
@@ -138,7 +138,7 @@ export const selfServiceApi = {
     const r = await fetch(`${BASE}/server-ip-check`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ servers }),
+      body: JSON.stringify({ servers })
     });
     return json(r);
   },
@@ -158,7 +158,7 @@ export const selfServiceApi = {
     const r = await fetch(`${BASE}/openshift-check`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items }),
+      body: JSON.stringify({ items })
     });
     return json(r);
   },
@@ -170,8 +170,12 @@ export const selfServiceApi = {
     application?: string;
   }): Promise<NginxTanimlar> {
     const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(p)) if (v) q.set(k, v);
+    for (const [k, v] of Object.entries(p)) {
+      if (v) {
+        q.set(k, v);
+      }
+    }
     const r = await fetch(`${BASE}/nginx-tanimlar?${q.toString()}`);
     return r.json().catch(() => ({ ok: false, message: 'Yanıt okunamadı.', satirlar: [] }));
-  },
+  }
 };

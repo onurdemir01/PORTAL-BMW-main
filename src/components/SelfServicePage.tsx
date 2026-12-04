@@ -11,13 +11,13 @@ import type {
   SurveyField,
   JobHistoryRecord,
   LaunchOptions,
-  SurveyGates,
+  SurveyGates
 } from '@/api/ansibleApi';
 import FieldOverridesModal from '@/components/self_service/FieldOverridesModal';
 import { ssErisimModu, grupEtiketi } from '@/components/self_service/SsErisimBolumu';
 import DynamicChoiceSelect, {
   MULTI_SEP,
-  splitMulti,
+  splitMulti
 } from '@/components/self_service/DynamicChoiceSelect';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
@@ -37,7 +37,7 @@ import {
   UserIcon,
   ChevronRightIcon,
   CheckCircleIcon,
-  ArrowPathIcon,
+  ArrowPathIcon
 } from '@heroicons/react/24/outline';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import { useBackdropDismiss } from '@/components/common/backdropDismiss';
@@ -75,26 +75,26 @@ const RENDERED_TICKET_STATES = [
   'SCHEDULED',
   'REJECTED',
   'TIMEOUT',
-  'ERROR',
+  'ERROR'
 ];
 
 const SELF_SERVICE_HELP_SECTIONS: HelpSection[] = [
   {
     icon: CommandLineIcon,
     title: 'Ansible ve Check Sekmeleri',
-    body: '"Ansible" AWX üzerinden başlatılabilen otomasyon servislerini gösterir. "Check" içinde iki alt-sekme var: "IP" yapıştırılan bir IP listesinin envanterde (IPInventory) bulunup bulunmadığını, "OpenShift" ise yapıştırılan bir namespace/uygulama listesinin OpenShift envanterinde hangi sahip grup/e-posta ile kayıtlı olduğunu gösterir.',
+    body: '"Ansible" AWX üzerinden başlatılabilen otomasyon servislerini gösterir. "Check" içinde iki alt-sekme var: "IP" yapıştırılan bir IP listesinin envanterde (IPInventory) bulunup bulunmadığını, "OpenShift" ise yapıştırılan bir namespace/uygulama listesinin OpenShift envanterinde hangi sahip grup/e-posta ile kayıtlı olduğunu gösterir.'
   },
   {
     icon: PlayIcon,
     title: 'Bir Servisi Başlatmak',
-    body: 'Ansible sekmesinde bir servise tıklayıp gerekli alanları (varsa) doldurduktan sonra başlat butonuna basmak, AWX üzerinde bir iş (job) tetikler; sonucu ve geçmiş çalıştırmaları aynı ekrandan takip edebilirsiniz.',
+    body: 'Ansible sekmesinde bir servise tıklayıp gerekli alanları (varsa) doldurduktan sonra başlat butonuna basmak, AWX üzerinde bir iş (job) tetikler; sonucu ve geçmiş çalıştırmaları aynı ekrandan takip edebilirsiniz.'
   },
   {
     icon: ShieldCheckIcon,
     title: 'Katalog Yönetimi (Ekle/Düzenle/Sil)',
     body: 'Ansible servislerini AWX şablonlarından kayıt olarak eklemek/düzenlemek/silmek yalnızca Admin rolüne açıktır — normal kullanıcılar yalnızca görüntüleyip başlatabilir.',
-    adminOnly: true,
-  },
+    adminOnly: true
+  }
 ];
 
 type TopTab = 'ansible' | 'svc:new' | `svc:${string}`;
@@ -122,7 +122,7 @@ function formImzasi(d: {
     d.jobTags.trim(),
     d.skipTags.trim(),
     d.verbosity,
-    d.jobType,
+    d.jobType
   ]);
 }
 
@@ -195,7 +195,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
   const [onCall, setOnCall] = useState<NobetciResult | null>(null);
   const pendingTicketId = pendingTicket?.id ?? null;
   useEffect(() => {
-    if (pendingTicketId == null) return;
+    if (pendingTicketId == null) {
+      return;
+    }
     nobetciApi
       .today()
       .then(setOnCall)
@@ -216,7 +218,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
     size: floatSize,
     style: floatStyle,
     startMove,
-    startResize,
+    startResize
   } = // 2026-08-26: genislik 640 -> 760. OCO kontrolu paneli uzun Turkce cumleler
     // iceriyor ve 640'ta secenek metinleri kirpiliyordu; ayni genislik normal
     // survey formlarina da yariyor (uzun etiketler alt satira dusmuyor).
@@ -227,10 +229,10 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
     useFloatingWindow(
       {
         w: Math.min(1280, (typeof window !== 'undefined' ? window.innerWidth : 1280) - 40),
-        h: 640,
+        h: 640
       },
       { w: 420, h: 380 },
-      { autoHeight: true },
+      { autoHeight: true }
     );
   // Satır-içi doğrulama (Faz 5): alan dokunulunca veya submit denenince hata gösterilir.
   const [touched, setTouched] = useState<Set<string>>(new Set());
@@ -260,12 +262,14 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
       .then((r) => {
         const normalizedFields = (r.fields || []).map((f) => ({
           ...f,
-          choices: normalizeChoices((f as { choices?: unknown }).choices),
+          choices: normalizeChoices((f as { choices?: unknown }).choices)
         }));
         setFields(normalizedFields);
         const defaults: Record<string, string> = {};
         for (const f of normalizedFields) {
-          if (f.defaultValue) defaults[f.name] = f.defaultValue;
+          if (f.defaultValue) {
+            defaults[f.name] = f.defaultValue;
+          }
         }
         setValues(defaults);
         setGates(r.gates || null);
@@ -277,7 +281,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
           jobTags: lo ? String(lo.jobTags?.current ?? '') : '',
           skipTags: lo ? String(lo.skipTags?.current ?? '') : '',
           verbosity: lo ? String(lo.verbosity?.current ?? '0') : '0',
-          jobType: lo ? String(lo.jobType?.current || 'run') : 'run',
+          jobType: lo ? String(lo.jobType?.current || 'run') : 'run'
         };
         if (lo) {
           setLaunchOptions(lo);
@@ -289,7 +293,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
           setJobType(bas.jobType);
         }
         setAcilisImzasi(formImzasi({ values: defaults, ...bas }));
-        if (!r.ok && r.message) setErr(r.message);
+        if (!r.ok && r.message) {
+          setErr(r.message);
+        }
       })
       .catch((e) => setErr(e.message))
       .finally(() => setLoading(false));
@@ -305,8 +311,11 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
   const visibleFields = fields.filter(isFieldActive);
   // Alan adi harf duyarsiz (AWX survey'leri "ENV"/"env" yazabiliyor).
   const alanDegeri = (adlar: string[]) => {
-    for (const [k, v] of Object.entries(values))
-      if (adlar.includes(k.toLowerCase())) return String(v ?? '').trim();
+    for (const [k, v] of Object.entries(values)) {
+      if (adlar.includes(k.toLowerCase())) {
+        return String(v ?? '').trim();
+      }
+    }
     return '';
   };
   const yerelOkumaAktif =
@@ -317,10 +326,14 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
   // `env|ortam` alani, deger `prod|production` — ya da admin ortam listesi verdiyse o liste.
   // Bagla degil, yalnizca uyarinin tonunu belirler.
   const ocoHint = (() => {
-    if (!gates?.oco) return null;
+    if (!gates?.oco) {
+      return null;
+    }
     let envLabel = '';
     for (const f of visibleFields) {
-      if (!['env', 'ortam'].includes(f.name.trim().toLowerCase())) continue;
+      if (!['env', 'ortam'].includes(f.name.trim().toLowerCase())) {
+        continue;
+      }
       const v = String(values[f.name] || '')
         .trim()
         .toLowerCase();
@@ -345,10 +358,18 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
   // Alan-bazlı canlı doğrulama (Faz 5): zorunlu boş / sayısal tip / choices whitelist.
   function fieldError(f: SurveyField): string | null {
     const v = String(values[f.name] ?? '').trim();
-    if (f.required && !v) return `${f.label} zorunlu.`;
-    if (!v) return null;
-    if (f.type === 'integer' && !/^-?\d+$/.test(v)) return 'Tam sayı girin.';
-    if (f.type === 'float' && !/^-?(?:\d*\.)?\d+$/.test(v)) return 'Geçerli bir sayı girin.';
+    if (f.required && !v) {
+      return `${f.label} zorunlu.`;
+    }
+    if (!v) {
+      return null;
+    }
+    if (f.type === 'integer' && !/^-?\d+$/.test(v)) {
+      return 'Tam sayı girin.';
+    }
+    if (f.type === 'float' && !/^-?(?:\d*\.)?\d+$/.test(v)) {
+      return 'Geçerli bir sayı girin.';
+    }
     // Kaynaktan beslenen alanlarda liste istemcide anlık yüklenir; whitelist kararı
     // sunucuda (assertChoiceSources) verilir — burada statik listeye bakılmaz.
     if (
@@ -366,8 +387,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
       Array.isArray(f.choices) &&
       f.choices.length > 0
     ) {
-      if (splitMulti(v).some((x) => !f.choices.includes(x)))
+      if (splitMulti(v).some((x) => !f.choices.includes(x))) {
         return 'Listeden geçerli seçenekler seçin.';
+      }
     }
     return null;
   }
@@ -383,11 +405,11 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
           // Log önceliği: stdout > traceback > explanation.
           const log = r.output || r.resultTraceback || r.jobExplanation || '';
           return { status: r.status, output: log };
-        },
+        }
       });
       setTrackedJobId(trackerId);
     },
-    [addJob, item.title, item.awxServerId],
+    [addJob, item.title, item.awxServerId]
   );
 
   // Smart onayı bekleyen bir talebi periyodik kontrol eder. LAUNCHED olunca normal
@@ -400,12 +422,15 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
       !trackedPendingId ||
       !trackedPendingStatus ||
       !WAITING_TICKET_STATES.includes(trackedPendingStatus)
-    )
+    ) {
       return;
+    }
     const timer = setInterval(async () => {
       try {
         const r = await ansibleApi.smartTicketStatus(trackedPendingId);
-        if (!r.ok) return;
+        if (!r.ok) {
+          return;
+        }
         setTalepDurumu({ id: trackedPendingId, yanit: r, alindiMs: Date.now() });
         if (r.status === 'LAUNCHED' && r.jobId) {
           clearInterval(timer);
@@ -420,7 +445,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
             id: trackedPendingId,
             status: r.status,
             errorMessage: r.errorMessage,
-            externalTicketId: r.externalTicketId,
+            externalTicketId: r.externalTicketId
           });
         }
       } catch {
@@ -479,17 +504,21 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
   }
 
   async function launch(ocoAction?: 'schedule' | 'later') {
-    if (yerelOkumaAktif) return; // read is baslatmaz; tanimlar formda
+    if (yerelOkumaAktif) {
+      return;
+    } // read is baslatmaz; tanimlar formda
     setSubmitAttempted(true); // tüm alan hatalarını göster
     if (hasAnyFieldError) {
       setErr(
         missingRequiredLabels.length > 0
           ? `Zorunlu alan(lar) eksik: ${missingRequiredLabels.join(', ')}`
-          : 'Bazı alanlar geçersiz — lütfen kırmızı uyarıları düzeltin.',
+          : 'Bazı alanlar geçersiz — lütfen kırmızı uyarıları düzeltin.'
       );
       return;
     }
-    if (launchingRef.current) return;
+    if (launchingRef.current) {
+      return;
+    }
     launchingRef.current = true;
     setLaunching(true);
     setErr('');
@@ -497,7 +526,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
       const extraVars: Record<string, string> = {};
       for (const f of visibleFields) {
         const val = (values[f.name] ?? '').trim();
-        if (!val) continue;
+        if (!val) {
+          continue;
+        }
         extraVars[f.name] = val;
       }
 
@@ -512,9 +543,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
           jobTags: launchOptions?.jobTags.enabled ? jobTags : undefined,
           skipTags: launchOptions?.skipTags.enabled ? skipTags : undefined,
           verbosity: launchOptions?.verbosity.enabled ? Number(verbosity) : undefined,
-          jobType: launchOptions?.jobType.enabled ? jobType : undefined,
+          jobType: launchOptions?.jobType.enabled ? jobType : undefined
         },
-        { ocoNumber: ocoNumber.trim() || undefined, ocoAction },
+        { ocoNumber: ocoNumber.trim() || undefined, ocoAction }
       );
 
       // OCO dallari EN BASTA: bunlarin hicbirinde is baslatilmis DEGILDIR.
@@ -543,14 +574,14 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
             kind: r.smartFirst ? 'smart-first' : r.awxScheduleId ? 'awx' : 'portal',
             externalTicketId: r.externalTicketId ?? null,
             awxScheduleId: r.awxScheduleId ?? null,
-            runAtText: r.oco?.windowStartText ?? null,
-          },
+            runAtText: r.oco?.windowStartText ?? null
+          }
         });
         if (r.smartFirst && r.smartTicketId != null) {
           setPendingTicket({
             id: r.smartTicketId,
             status: 'PENDING',
-            externalTicketId: r.externalTicketId,
+            externalTicketId: r.externalTicketId
           });
           window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
         }
@@ -561,7 +592,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
           phase: 'done',
           info: r.oco,
           done: { kind: 'deferred', runAtText: r.oco?.windowStartText ?? null },
-          message: `İş başlatılmadı. ${r.oco?.windowStartText} — ${r.oco?.windowEndText} aralığında tekrar gelip çalıştırabilirsiniz.`,
+          message: `İş başlatılmadı. ${r.oco?.windowStartText} — ${r.oco?.windowEndText} aralığında tekrar gelip çalıştırabilirsiniz.`
         });
         return;
       }
@@ -570,7 +601,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
         setPendingTicket({
           id: r.ticketId,
           status: 'PENDING',
-          externalTicketId: r.externalTicketId,
+          externalTicketId: r.externalTicketId
         });
         // "Taleplerim" paneline HABER VER. Panel AppLayout'ta, Outlet'in DISINDA
         // mount edilir; sayfa gezinmesinde yeniden mount OLMAZ ve kendiliginden
@@ -601,7 +632,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
     (acilisImzasi !== null &&
       formImzasi({ values, limit, forks, jobTags, skipTags, verbosity, jobType }) !== acilisImzasi);
 
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {
+    return null;
+  }
 
   // Arka plan tiklamasi KAPALI (useBackdropDismiss(onClose, false)): kullanici burada
   // form dolduruyor. Yanlislikla saga-sola surukleme / arka plana tek tiklama pencereyi
@@ -630,7 +663,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
             style={{
               borderColor: ocoHint.willAsk ? 'var(--status-warning)' : 'var(--status-info)',
               background: ocoHint.willAsk ? 'var(--status-warning-bg)' : 'var(--status-info-bg)',
-              boxShadow: `inset 4px 0 0 ${ocoHint.willAsk ? 'var(--status-warning)' : 'var(--status-info)'}`,
+              boxShadow: `inset 4px 0 0 ${ocoHint.willAsk ? 'var(--status-warning)' : 'var(--status-info)'}`
             }}
           >
             <ShieldCheckIcon
@@ -809,11 +842,11 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
                           Kendim çalıştıracağım
                         </span>
                         <span className="block text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
-                          Şimdi hiçbir şey başlatılmaz. Pencere açıkken (
+                          <span>Şimdi hiçbir şey başlatılmaz. Pencere açıkken (</span>
                           <b className="font-semibold text-[var(--text-secondary)] tabular-nums">
                             {ocoState.info.windowStartText} — {ocoState.info.windowEndText}
                           </b>
-                          ) tekrar gelip başlatırsınız.
+                          <span>) tekrar gelip başlatırsınız.</span>
                         </span>
                       </span>
                       <ChevronRightIcon className="w-4 h-4 flex-shrink-0 mt-1 text-[var(--text-muted)]" />
@@ -867,7 +900,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
                       type="button"
                       onClick={() => {
                         const no = ocoState.done?.externalTicketId;
-                        if (no) void navigator.clipboard?.writeText(no);
+                        if (no) {
+                          void navigator.clipboard?.writeText(no);
+                        }
                       }}
                       className="ml-auto text-[11px] font-medium text-emerald-700 hover:text-emerald-900 transition"
                       title="Smart kayıt numarasını kopyala"
@@ -966,7 +1001,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
                           error={!!err}
                           multiple={f.type === 'multiselect'}
                           alanlar={Object.fromEntries(
-                            visibleFields.map((v) => [v.name, v.label || v.name]),
+                            visibleFields.map((v) => [v.name, v.label || v.name])
                           )}
                         />
                       ) : f.type === 'multiselect' ? (
@@ -988,8 +1023,11 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
                                   type="checkbox"
                                   checked={picked.has(c)}
                                   onChange={() => {
-                                    if (picked.has(c)) picked.delete(c);
-                                    else picked.add(c);
+                                    if (picked.has(c)) {
+                                      picked.delete(c);
+                                    } else {
+                                      picked.add(c);
+                                    }
                                     set(f.choices.filter((x) => picked.has(x)).join(MULTI_SEP));
                                   }}
                                 />
@@ -1352,7 +1390,9 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
       </div>
     </>
   );
-  if (inline) return <div className="flex flex-col -m-5">{body}</div>;
+  if (inline) {
+    return <div className="flex flex-col -m-5">{body}</div>;
+  }
   return createPortal(
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" {...backdrop}>
       <div
@@ -1396,7 +1436,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
         <ResizeHandle onPointerDown={startResize} />
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -1470,22 +1510,30 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
 
   useAsyncEffect(
     async (alive) => {
-      if (!selected || !selected.job_id || !alive()) return;
+      if (!selected || !selected.job_id || !alive()) {
+        return;
+      }
       setLogLoading(true);
       setLogErr('');
       setLogOutput('');
       try {
         const r = await ansibleApi.ssJobStatus(selected.awx_server_id, selected.job_id);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setLogStatus(r.status || selected.status);
         setLogOutput(r.output || r.resultTraceback || r.jobExplanation || '');
       } catch (e) {
-        if (alive()) setLogErr(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setLogErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive()) setLogLoading(false);
+        if (alive()) {
+          setLogLoading(false);
+        }
       }
     },
-    [selected],
+    [selected]
   );
 
   const statusBadge: Record<string, string> = {
@@ -1494,10 +1542,12 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
     error: 'bg-red-100 text-red-700',
     canceled: 'bg-amber-100 text-amber-700',
     running: 'bg-blue-100 text-blue-700',
-    pending: 'bg-gray-100 text-gray-600',
+    pending: 'bg-gray-100 text-gray-600'
   };
 
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {
+    return null;
+  }
 
   return createPortal(
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto p-4">
@@ -1624,7 +1674,7 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -1639,7 +1689,7 @@ function AnsibleSection({
   isAdmin,
   selected = null,
   onItems,
-  onSelect,
+  onSelect
 }: {
   isAdmin: boolean;
   selected?: string | null;
@@ -1657,7 +1707,7 @@ function AnsibleSection({
     title: '',
     description: '',
     awxServerId: 1,
-    awxTemplateId: 0,
+    awxTemplateId: 0
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -1668,7 +1718,9 @@ function AnsibleSection({
   // basiyoruz; kendiliginden kayboluyor.
   const [resetNote, setResetNote] = useState(false);
   useEffect(() => {
-    if (!resetNote) return;
+    if (!resetNote) {
+      return;
+    }
     const timer = setTimeout(() => setResetNote(false), 2500);
     return () => clearTimeout(timer);
   }, [resetNote]);
@@ -1683,7 +1735,7 @@ function AnsibleSection({
       .ssItems()
       .then((r) => setItems(r.items || []))
       .catch((e: unknown) =>
-        setListeHatasi(e instanceof Error && e.message ? e.message : 'İstek başarısız.'),
+        setListeHatasi(e instanceof Error && e.message ? e.message : 'İstek başarısız.')
       )
       .finally(() => setLoading(false));
   }, []);
@@ -1697,16 +1749,20 @@ function AnsibleSection({
   }, []);
 
   useAsyncEffect(
-    async (alive) => {
-      if (alive()) reload();
+    (alive) => {
+      if (alive()) {
+        reload();
+      }
     },
-    [reload],
+    [reload]
   );
   // Yalnizca YUKLENMIS liste bildirilir: mount anindaki bos [] ust bilesenin (sayfa
   // acilisinda URL slug'ini cozmek icin zaten yukledigi) listesini silip slug'i
   // "bilinmiyor"a dusuruyordu (2026-09-21).
   useEffect(() => {
-    if (loading) return;
+    if (loading) {
+      return;
+    }
     onItems?.(isAdmin ? items : items.filter((i) => i.enabled));
   }, [items, isAdmin, onItems, loading]);
   // Menuden "Servis Ekle" secilince form acik gelsin
@@ -1725,17 +1781,20 @@ function AnsibleSection({
         baslik: 'Servisi kaldır',
         metin: 'Bu servis katalogdan kaldırılsın mı?',
         onayMetni: 'Kaldır',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     await ansibleApi.deleteSsItem(id);
     onSelect?.(null);
     reload();
   }
 
   async function saveItem() {
-    if (!draft.title.trim() || !draft.awxTemplateId) return;
+    if (!draft.title.trim() || !draft.awxTemplateId) {
+      return;
+    }
     setSaving(true);
     setSaveError('');
     try {
@@ -1753,12 +1812,16 @@ function AnsibleSection({
       setDraft({ title: '', description: '', awxServerId: 1, awxTemplateId: 0 });
       setAddForm(false);
       reload();
-      if (r.item) onSelect?.(r.item.id);
+      if (r.item) {
+        onSelect?.(r.item.id);
+      }
       // Template otomatik çekilip kaydedildiği için, kullanıcı launch ekranında
       // göreceği TÜM alanlarla eksiksiz karşılaşsın diye alan incelemesi/gizleme
       // kararı SONRADAN erişilen ayrı bir aksiyon değil, kayıt anının doğal bir
       // devamı olarak HEMEN açılır.
-      if (r.item) setFieldsItem(r.item);
+      if (r.item) {
+        setFieldsItem(r.item);
+      }
     } catch (e: unknown) {
       setSaveError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1766,12 +1829,13 @@ function AnsibleSection({
     }
   }
 
-  if (loading)
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-32">
         <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
       </div>
     );
+  }
 
   // enabled=false yalnizca NORMAL kullanicilardan gizlenir (Admin > Self Service'teki
   // gorunurluk anahtari) — admin her zaman TUM kayitlari gorur ve calistirabilir,
@@ -1799,7 +1863,7 @@ function AnsibleSection({
               style={{
                 borderColor: 'var(--status-success)',
                 color: 'var(--status-success)',
-                background: 'var(--status-success-bg)',
+                background: 'var(--status-success-bg)'
               }}
             >
               <CheckCircleIcon className="w-3.5 h-3.5" /> Form sıfırlandı
@@ -2024,7 +2088,7 @@ function AnsibleSection({
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: item.enabled ? 'var(--border-subtle)' : 'var(--status-warning)',
-                boxShadow: 'var(--shadow-sm)',
+                boxShadow: 'var(--shadow-sm)'
               }}
             >
               <div className="mb-3">
@@ -2113,12 +2177,12 @@ export function ssSlug(title: string): string {
     ü: 'u',
     â: 'a',
     î: 'i',
-    û: 'u',
+    û: 'u'
   };
   return (
     title
-      .replace(/İ/g, 'i')
-      .replace(/I/g, 'i')
+      .replaceAll('İ', 'i')
+      .replaceAll('I', 'i')
       .toLowerCase()
       .replace(/[çğıöşüâîû]/g, (c) => tr[c] || c)
       .normalize('NFKD')
@@ -2132,7 +2196,7 @@ const FIXED_SLUG: Record<string, string> = { 'svc:new': 'servis-ekle' };
 // IP / OpenShift sorgulari BMW Hub'a tasindi (kullanici, 2026-11-12); eski yer imleri oraya yonlenir.
 const TASINAN_SLUG: Record<string, string> = {
   'ip-sorgu': '/ip-sorgu',
-  'openshift-sorgu': '/ocp-sorgu',
+  'openshift-sorgu': '/ocp-sorgu'
 };
 
 export default function SelfServicePage() {
@@ -2159,17 +2223,25 @@ export default function SelfServicePage() {
         // gelince cozulur; yoksa sayfa bir an "tumu"ne dusup sonra servise atlardi.
         const [r, x] = await Promise.all([
           selfServiceApi.get(),
-          ansibleApi.ssItems().catch(() => ({ items: [] as AnsibleSsItem[] })),
+          ansibleApi.ssItems().catch(() => ({ items: [] as AnsibleSsItem[] }))
         ]);
-        if (alive()) setGroups(r.groups || []);
-        if (alive()) setSsItems(isAdmin ? x.items || [] : (x.items || []).filter((i) => i.enabled));
+        if (alive()) {
+          setGroups(r.groups || []);
+        }
+        if (alive()) {
+          setSsItems(isAdmin ? x.items || [] : (x.items || []).filter((i) => i.enabled));
+        }
       } catch (e: unknown) {
-        if (alive()) setErr(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [isAdmin],
+    [isAdmin]
   );
 
   // 2026-09-21: Admin Merkezi ile AYNI kabuk (kullanici istegi) — solda bolumlu menu, sagda
@@ -2185,13 +2257,13 @@ export default function SelfServicePage() {
       ansible: {
         label: `${ansibleGroup?.label || 'Ansible'} — tümü`,
         icon: CommandLineIcon,
-        hint: 'Tanımlı Ansible servislerine genel bakış; her servis soldaki menüde ayrı bir giriştir.',
+        hint: 'Tanımlı Ansible servislerine genel bakış; her servis soldaki menüde ayrı bir giriştir.'
       },
       'svc:new': {
         label: 'Servis Ekle',
         icon: PlusIcon,
-        hint: "AWX job template'ini Portal'a servis olarak tanımlayın; alanlar kayıttan sonra hemen düzenlenir.",
-      },
+        hint: "AWX job template'ini Portal'a servis olarak tanımlayın; alanlar kayıttan sonra hemen düzenlenir."
+      }
     };
     const slugs: Record<string, string> = { ...FIXED_SLUG };
     const usedSlugs = new Set<string>(Object.values(FIXED_SLUG));
@@ -2202,10 +2274,12 @@ export default function SelfServicePage() {
           label: i.title,
           icon: PlayIcon,
           hint: i.description || `AWX template #${i.awxTemplateId}`,
-          muted: !i.enabled,
+          muted: !i.enabled
         };
         let sl = ssSlug(i.title);
-        if (usedSlugs.has(sl)) sl = `${sl}-${i.id}`;
+        if (usedSlugs.has(sl)) {
+          sl = `${sl}-${i.id}`;
+        }
         usedSlugs.add(sl);
         slugs[`svc:${i.id}`] = sl;
         return `svc:${i.id}` as TopTab;
@@ -2222,15 +2296,16 @@ export default function SelfServicePage() {
       void navigate(TASINAN_SLUG[slug], { replace: true });
       return;
     }
-    if (!loading && slug && !Object.values(SLUG).includes(slug))
+    if (!loading && slug && !Object.values(SLUG).includes(slug)) {
       void navigate('/self-service', { replace: true });
+    }
   }, [loading, slug, SLUG, navigate]);
   const SECTIONS: { title: string; icon: React.ElementType; ids: TopTab[] }[] = [
     {
       title: ansibleGroup?.label || 'Ansible',
       icon: CommandLineIcon,
-      ids: ['ansible', ...svcIds, ...(isAdmin ? (['svc:new'] as TopTab[]) : [])],
-    },
+      ids: ['ansible', ...svcIds, ...(isAdmin ? (['svc:new'] as TopTab[]) : [])]
+    }
   ];
   const current = ENTRIES[activeTop] || ENTRIES.ansible;
   const isAnsibleView = activeTop === 'ansible' || activeTop.startsWith('svc:');
@@ -2295,7 +2370,7 @@ export default function SelfServicePage() {
                             background: active ? 'var(--bg-elevated)' : 'transparent',
                             color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
                             fontWeight: active ? 600 : 500,
-                            boxShadow: active ? 'inset 3px 0 0 var(--accent)' : 'none',
+                            boxShadow: active ? 'inset 3px 0 0 var(--accent)' : 'none'
                           }}
                         >
                           <Icon
@@ -2330,7 +2405,7 @@ export default function SelfServicePage() {
               style={{
                 background: 'var(--bg-surface)',
                 color: 'var(--accent)',
-                boxShadow: 'var(--shadow-sm)',
+                boxShadow: 'var(--shadow-sm)'
               }}
             >
               <CurrentIcon className="w-5 h-5" />

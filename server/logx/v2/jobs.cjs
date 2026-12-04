@@ -15,7 +15,7 @@ const JOB_KEY_BY_TYPE = {
   legacy_transfer: 'logx_legacy_transfer',
   ocp_namespace_discovery: 'logx_ocp_namespace_discovery',
   ocp_app_discovery: 'logx_ocp_app_discovery',
-  ocp_discover_fetch: 'logx_ocp_discover_fetch',
+  ocp_discover_fetch: 'logx_ocp_discover_fetch'
 };
 
 const TERMINAL_STATUSES = new Set(['successful', 'failed', 'error', 'canceled']);
@@ -29,13 +29,19 @@ function isAwx404Error(err) {
 async function findServerIdsContainingTemplate(templateId, preferredServerId) {
   const targetId = Number(templateId);
   const servers = (runner.getServers?.() || []).filter(
-    (s) => s && (s.token || (s.user && s.password)),
+    (s) => s && (s.token || (s.user && s.password))
   );
-  if (servers.length === 0) return [];
+  if (servers.length === 0) {
+    return [];
+  }
 
   const ordered = [...servers].sort((a, b) => {
-    if (Number(a.id) === Number(preferredServerId)) return -1;
-    if (Number(b.id) === Number(preferredServerId)) return 1;
+    if (Number(a.id) === Number(preferredServerId)) {
+      return -1;
+    }
+    if (Number(b.id) === Number(preferredServerId)) {
+      return 1;
+    }
     return Number(a.id) - Number(b.id);
   });
 
@@ -79,7 +85,9 @@ function extractLogxResultFromArtifacts(rawArtifacts) {
     if (typeof artifacts[key] === 'string') {
       try {
         const parsed = JSON.parse(artifacts[key]);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object') {
+          return parsed;
+        }
       } catch {
         // ignore invalid JSON
       }
@@ -102,7 +110,7 @@ function summarizeArtifactKeys(rawArtifacts) {
   return {
     top,
     data: dataKeys,
-    ansibleStatsData: statsDataKeys,
+    ansibleStatsData: statsDataKeys
   };
 }
 
@@ -125,23 +133,29 @@ function assertTemplateMatchesRegistry(tpl, serverId, templateId, expectedPlaybo
     .basename(String(expectedPlaybookPath || ''))
     .trim()
     .toLowerCase();
-  if (!expectedFile) return;
+  if (!expectedFile) {
+    return;
+  }
 
-  if (!tpl) return; // Template metadata alinamazsa launch'i bloklamayalim.
+  if (!tpl) {
+    return;
+  } // Template metadata alinamazsa launch'i bloklamayalim.
 
   const actualFile = path
     .basename(String(tpl.playbook || ''))
     .trim()
     .toLowerCase();
-  if (!actualFile) return;
+  if (!actualFile) {
+    return;
+  }
 
   if (actualFile !== expectedFile) {
     throw Object.assign(
       new Error(
         `Playbook Registry eşleşme hatası: templateId=${templateId} (AWX ${serverId}) playbook='${actualFile}', ` +
-          `beklenen='${expectedFile}'. Admin > Playbook Registry'de template ID veya awx_server_id yanlış olabilir.`,
+          `beklenen='${expectedFile}'. Admin > Playbook Registry'de template ID veya awx_server_id yanlış olabilir.`
       ),
-      { status: 409 },
+      { status: 409 }
     );
   }
 }
@@ -159,7 +173,7 @@ function assertAlternatifAyniIs(
   configuredServerId,
   templateId,
   expectedPlaybookPath,
-  keyName,
+  keyName
 ) {
   const beklenen = path
     .basename(String(expectedPlaybookPath || ''))
@@ -171,20 +185,28 @@ function assertAlternatifAyniIs(
         .trim()
         .toLowerCase()
     : '';
-  if (beklenen && gercek && beklenen === gercek) return;
+  if (beklenen && gercek && beklenen === gercek) {
+    return;
+  }
   const neden = (() => {
-    if (!beklenen) return `"${keyName}" kaydında playbook yolu boş`;
-    if (!tpl) return `AWX ${alternative} üzerindeki template okunamadı`;
-    if (!gercek) return `AWX ${alternative} üzerindeki template'in playbook alanı boş`;
+    if (!beklenen) {
+      return `"${keyName}" kaydında playbook yolu boş`;
+    }
+    if (!tpl) {
+      return `AWX ${alternative} üzerindeki template okunamadı`;
+    }
+    if (!gercek) {
+      return `AWX ${alternative} üzerindeki template'in playbook alanı boş`;
+    }
     return `AWX ${alternative} üzerindeki template başka bir playbook koşuyor ('${gercek}', beklenen '${beklenen}')`;
   })();
   throw Object.assign(
     new Error(
       `Template #${templateId} kayıtlı AWX ${configuredServerId} üzerinde çalıştırılamadı; AWX ${alternative} üzerindeki ` +
         `aynı numaralı template'in aynı iş olduğu doğrulanamadı (${neden}). İş başlatılmadı. ` +
-        `Admin > Playbook Kayıtları'nda "${keyName}" satırının AWX sunucusunu ve template ID'sini düzeltin.`,
+        `Admin > Playbook Kayıtları'nda "${keyName}" satırının AWX sunucusunu ve template ID'sini düzeltin.`
     ),
-    { status: 409, code: 'awx_alternatif_dogrulanamadi' },
+    { status: 409, code: 'awx_alternatif_dogrulanamadi' }
   );
 }
 
@@ -193,13 +215,17 @@ function assertAlternatifAyniIs(
 // Hata metni ve kodu ortak (template-preflight.promptKapaliHatasi): ScaleX ve eski yol
 // ile AYNI. Yalniz bayrak ACIKCA false ise reddedilir; okunamadi/bilinmiyor gecer.
 function assertTemplateAcceptsExtraVars(tpl, templateId, extraVars, label) {
-  if (!extraVars || typeof extraVars !== 'object' || Object.keys(extraVars).length === 0) return;
-  if (tpl?.askVariablesOnLaunch !== false) return;
+  if (!extraVars || typeof extraVars !== 'object' || Object.keys(extraVars).length === 0) {
+    return;
+  }
+  if (tpl?.askVariablesOnLaunch !== false) {
+    return;
+  }
   throw require('../../ansible/template-preflight.cjs').promptKapaliHatasi({
     templateId,
     templateName: tpl.name,
     label,
-    degiskenSayisi: Object.keys(extraVars).length,
+    degiskenSayisi: Object.keys(extraVars).length
   });
 }
 
@@ -212,12 +238,18 @@ const LAUNCH_COOLDOWN_MS = 60_000;
 // icinde mi? `finishedAt` yoksa pencere UYGULANMAZ — zamani bilinmeyen bir isi
 // gerekcesiz engellemek, kullaniciyi calisan bir yoldan mahrum birakirdi.
 function isWithinCooldown(lastTerminalJob, now = Date.now()) {
-  if (!lastTerminalJob?.finishedAt) return false;
+  if (!lastTerminalJob?.finishedAt) {
+    return false;
+  }
   const finished = new Date(lastTerminalJob.finishedAt).getTime();
-  if (!Number.isFinite(finished)) return false;
+  if (!Number.isFinite(finished)) {
+    return false;
+  }
   const age = now - finished;
   // Gelecek tarihli damga (sunucu saati kaymasi) pencereyi SONSUZ yapmamali.
-  if (age < 0) return false;
+  if (age < 0) {
+    return false;
+  }
   return age < LAUNCH_COOLDOWN_MS;
 }
 
@@ -245,14 +277,16 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
     const row = await require('./requests.cjs').getRequestRow(requestId);
     if (row?.username) {
       requester = (await require('../../auth/users.cjs').getUserIdentity(row.username)) || {
-        username: row.username,
+        username: row.username
       };
     }
   } catch {
     /* atif ikincil; is akisini durdurmaz */
   }
 
-  if (!keyName) throw Object.assign(new Error(`Bilinmeyen job tipi: ${jobType}`), { status: 400 });
+  if (!keyName) {
+    throw Object.assign(new Error(`Bilinmeyen job tipi: ${jobType}`), { status: 400 });
+  }
 
   // Idempotency guard: ayni request icin ayni tipte HÂLÂ calisan (terminal-olmayan) bir job
   // varsa yeni job acma — mevcut olani dondur. Frontend busy-kilidi ile birlikte, ag
@@ -261,7 +295,9 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
   const inFlight = [...existing]
     .reverse()
     .find((j) => j.jobType === jobType && !TERMINAL_STATUSES.has(j.status));
-  if (inFlight) return inFlight;
+  if (inFlight) {
+    return inFlight;
+  }
 
   // SOGUMA PENCERESI. Yukaridaki idempotency yalnizca UCUSTAKI isi yakaliyordu: is
   // `successful` olur olmaz ayni istek+tip icin yeni bir launch serbest kaliyordu,
@@ -275,21 +311,23 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
   const lastTerminal = [...existing]
     .reverse()
     .find((j) => j.jobType === jobType && TERMINAL_STATUSES.has(j.status));
-  if (isWithinCooldown(lastTerminal)) return lastTerminal;
+  if (isWithinCooldown(lastTerminal)) {
+    return lastTerminal;
+  }
 
   const registryRow = await playbookRegistry.getByKey(keyName);
   if (!registryRow?.enabled) {
     throw Object.assign(
       new Error(
-        `"${keyName}" playbook kaydı bulunamadı veya devre dışı — admin panelinden yapılandırılmalı.`,
+        `"${keyName}" playbook kaydı bulunamadı veya devre dışı — admin panelinden yapılandırılmalı.`
       ),
-      { status: 503 },
+      { status: 503 }
     );
   }
   const templateId = playbookRegistry.getEffectiveTemplateId(registryRow);
   if (!templateId) {
     throw Object.assign(new Error(`"${keyName}" için AWX template ID yapılandırılmamış.`), {
-      status: 503,
+      status: 503
     });
   }
   // Hangi AWX sunucusunda calisacagi: admin panelinden set edilmis awx_server_id
@@ -306,17 +344,19 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
     assertTemplateAcceptsExtraVars(tpl, templateId, extraVars, keyName);
     launch = await runner.launchJobOnServer(awxServerId, templateId, extraVars, limit, requester);
   } catch (err) {
-    if (!isAwx404Error(err)) throw err;
+    if (!isAwx404Error(err)) {
+      throw err;
+    }
 
     const candidateServerIds = await findServerIdsContainingTemplate(
       templateId,
-      configuredServerId,
+      configuredServerId
     );
     const alternative = candidateServerIds.find((id) => id !== Number(configuredServerId));
 
     if (alternative) {
       console.warn(
-        `[LogXv2] Template ${templateId} AWX ${configuredServerId} uzerinde bulunamadi, AWX ${alternative} ile yeniden deneniyor.`,
+        `[LogXv2] Template ${templateId} AWX ${configuredServerId} uzerinde bulunamadi, AWX ${alternative} ile yeniden deneniyor.`
       );
       awxServerId = alternative;
       const tpl = await readTemplateSummary(awxServerId, templateId);
@@ -326,7 +366,7 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
         configuredServerId,
         templateId,
         registryRow.playbookPath,
-        keyName,
+        keyName
       );
       assertTemplateMatchesRegistry(tpl, awxServerId, templateId, registryRow.playbookPath);
       assertTemplateAcceptsExtraVars(tpl, templateId, extraVars, keyName);
@@ -336,13 +376,14 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
       playbookRegistry
         .updateServerId(keyName, alternative)
         .then((ok) => {
-          if (ok)
+          if (ok) {
             console.warn(
-              `[LogXv2] "${keyName}" registry awx_server_id → ${alternative} olarak kalıcı güncellendi (otomatik-iyileştirme).`,
+              `[LogXv2] "${keyName}" registry awx_server_id → ${alternative} olarak kalıcı güncellendi (otomatik-iyileştirme).`
             );
+          }
         })
         .catch((e) =>
-          console.warn(`[LogXv2] awx_server_id otomatik-iyilestirme yazilamadi: ${e.message}`),
+          console.warn(`[LogXv2] awx_server_id otomatik-iyilestirme yazilamadi: ${e.message}`)
         );
     } else {
       const hint =
@@ -354,16 +395,16 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
       if (err.code === 'awx_server_missing') {
         throw Object.assign(
           new Error(
-            `${err.message} "${keyName}" kaydı bu sunucuyu gösteriyor. ${hint} Admin > Playbook Kayıtları'nda AWX sunucusunu ve template ID'sini güncelleyin.`,
+            `${err.message} "${keyName}" kaydı bu sunucuyu gösteriyor. ${hint} Admin > Playbook Kayıtları'nda AWX sunucusunu ve template ID'sini güncelleyin.`
           ),
-          { status: 503, code: 'awx_server_missing' },
+          { status: 503, code: 'awx_server_missing' }
         );
       }
       throw Object.assign(
         new Error(
-          `AWX HTTP 404: job template bulunamadı (templateId=${templateId}, awxServerId=${configuredServerId}). ${hint} Admin > Playbook Registry'de awx_server_id alanını veya AWX_LOGX_SERVER_ID değerini kontrol edin.`,
+          `AWX HTTP 404: job template bulunamadı (templateId=${templateId}, awxServerId=${configuredServerId}). ${hint} Admin > Playbook Registry'de awx_server_id alanını veya AWX_LOGX_SERVER_ID değerini kontrol edin.`
         ),
-        { status: 404 },
+        { status: 404 }
       );
     }
   }
@@ -374,7 +415,7 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
     `INSERT INTO logx_v2_jobs (request_id, job_type, awx_server_id, awx_job_id, status, extra_vars_redacted, started_at)
      OUTPUT INSERTED.*
      VALUES ($1,$2,$3,$4,$5,$6,GETUTCDATE())`,
-    [requestId, jobType, awxServerId, awxJobId, status || 'pending', JSON.stringify(extraVars)],
+    [requestId, jobType, awxServerId, awxJobId, status || 'pending', JSON.stringify(extraVars)]
   );
   return normalizeJob(rows[0]);
 }
@@ -387,7 +428,7 @@ async function getJobById(jobDbId) {
 async function listJobsForRequest(requestId) {
   const { rows } = await db.query(
     `SELECT * FROM logx_v2_jobs WHERE request_id = $1 ORDER BY id ASC`,
-    [requestId],
+    [requestId]
   );
   return rows.map(normalizeJob);
 }
@@ -447,10 +488,14 @@ function extractPlaybookRevision(rawArtifacts) {
  */
 function buildPlaybookStalenessWarning(live) {
   const expected = require('../../ansible/paths.cjs').expectedRevisionFor(live?.playbook);
-  if (!expected) return null;
+  if (!expected) {
+    return null;
+  }
 
   const actual = extractPlaybookRevision(live?.artifacts);
-  if (actual === expected) return null;
+  if (actual === expected) {
+    return null;
+  }
 
   const kopyala =
     `Aşağıdaki hata güncel koda ait olmayabilir — ` +
@@ -478,7 +523,9 @@ function buildTechnicalJobDetail(job, live, keyInfo) {
 // AWX'ten guncel durumu ceker, terminal durumdaysa logx_v2_jobs'i artifacts ile gunceller.
 // Zaten terminal durumdaki bir job'i tekrar AWX'e sormaz (cache'lenmis satiri doner).
 async function pollJob(job) {
-  if (TERMINAL_STATUSES.has(job.status)) return job;
+  if (TERMINAL_STATUSES.has(job.status)) {
+    return job;
+  }
 
   const live = await runner.getJobStatusOnServer(job.awxServerId, job.awxJobId);
   if (!TERMINAL_STATUSES.has(live.status)) {
@@ -507,7 +554,7 @@ async function pollJob(job) {
         username: 'system',
         action: 'v2_job_failed',
         result: live.status,
-        detail: technicalDetail,
+        detail: technicalDetail
       })
       .catch(() => {});
   }
@@ -517,7 +564,7 @@ async function pollJob(job) {
        SET status = $1, artifacts_json = $2, finished_at = GETUTCDATE(), error_message = $3
      OUTPUT INSERTED.*
      WHERE id = $4`,
-    [live.status, artifacts ? JSON.stringify(artifacts) : null, errorMessage, job.id],
+    [live.status, artifacts ? JSON.stringify(artifacts) : null, errorMessage, job.id]
   );
   return { ...normalizeJob(rows[0]), technicalDetail };
 }
@@ -526,7 +573,9 @@ async function pollJob(job) {
 // terminal durumdaysa AWX'e dokunmadan mevcut satiri doner (idempotent). Iptal sonrasi
 // sihirbaz, request state'i uzerinden uygun ekrana toparlanir (bkz. index.cjs cancel route).
 async function cancelJob(job) {
-  if (TERMINAL_STATUSES.has(job.status)) return job;
+  if (TERMINAL_STATUSES.has(job.status)) {
+    return job;
+  }
 
   await runner.cancelJobOnServer(job.awxServerId, job.awxJobId);
   const { rows } = await db.query(
@@ -535,7 +584,7 @@ async function cancelJob(job) {
            error_message = COALESCE(error_message, 'Kullanıcı tarafından iptal edildi.')
      OUTPUT INSERTED.*
      WHERE id = $1`,
-    [job.id],
+    [job.id]
   );
   return normalizeJob(rows[0]);
 }
@@ -559,7 +608,7 @@ function normalizeJob(row) {
     artifacts: row.artifacts_json ? JSON.parse(row.artifacts_json) : null,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
-    errorMessage: row.error_message,
+    errorMessage: row.error_message
   };
 }
 
@@ -577,5 +626,5 @@ module.exports = {
   buildPlaybookStalenessWarning,
   extractPlaybookRevision,
   isWithinCooldown,
-  LAUNCH_COOLDOWN_MS,
+  LAUNCH_COOLDOWN_MS
 };

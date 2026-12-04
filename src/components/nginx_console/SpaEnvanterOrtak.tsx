@@ -13,7 +13,7 @@ const TON_SINIFI: Record<PaketTon, string> = {
   kotu: 'pf-label--red',
   uyari: 'pf-label--gold',
   notr: 'pf-label--grey',
-  bilgi: 'pf-label--orange',
+  bilgi: 'pf-label--orange'
 };
 export const SOLUK = 'var(--text-muted)';
 
@@ -38,20 +38,26 @@ export function useEnvanterVerisi() {
     void nginxConsoleApi
       .spaEnvanterOzeti(fresh)
       .then((r) => {
-        if (!r.ok) throw new Error(r.message || 'SPA özeti alınamadı.');
+        if (!r.ok) {
+          throw new Error(r.message || 'SPA özeti alınamadı.');
+        }
         const harita = new Map<string, SpaOzetSatir>();
-        for (const s of r.satirlar) harita.set(`${s.namespace}|${s.uygulama}`.toLowerCase(), s);
+        for (const s of r.satirlar) {
+          harita.set(`${s.namespace}|${s.uygulama}`.toLowerCase(), s);
+        }
         setOzet({ durum: 'hazir', harita });
       })
       .catch((e: unknown) =>
-        setOzet({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) }),
+        setOzet({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) })
       );
     try {
       const r = await nginxConsoleApi.servisEnvanteri(fresh);
       if (r.ok) {
         setData(r);
         setHata(null);
-      } else setHata(r.message || 'Servis envanteri alınamadı.');
+      } else {
+        setHata(r.message || 'Servis envanteri alınamadı.');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -67,7 +73,7 @@ export function useEnvanterVerisi() {
 export function Rozet({
   ton,
   olcum,
-  children,
+  children
 }: {
   ton: PaketTon;
   olcum?: boolean;
@@ -88,7 +94,7 @@ export function KararHucre({
   k,
   testId,
   sayi,
-  kaynak,
+  kaynak
 }: {
   k: Karar;
   testId: string;
@@ -146,7 +152,7 @@ export function OcpHucre({ k }: { k: PaketKarar }) {
 }
 
 export function SurumHucre({ k }: { k: SurumKarari }) {
-  if (k.tek)
+  if (k.tek) {
     return (
       <span
         className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums"
@@ -157,6 +163,7 @@ export function SurumHucre({ k }: { k: SurumKarari }) {
         {k.tek}
       </span>
     );
+  }
   return (
     <span className="flex flex-col gap-0.5" title={k.ipucu} data-testid="surum">
       {k.liste.map((x) => (
@@ -173,12 +180,15 @@ export function SurumHucre({ k }: { k: SurumKarari }) {
 }
 
 function SurumMetni({ x }: { x: SurumKarari['liste'][number] }) {
-  if (x.farkli) return <Rozet ton="kotu">{x.metin}</Rozet>;
-  if (x.olcum)
+  if (x.farkli) {
+    return <Rozet ton="kotu">{x.metin}</Rozet>;
+  }
+  if (x.olcum) {
     return (
       <Rozet ton="uyari" olcum>
         {x.metin}
       </Rozet>
     );
+  }
   return <>{x.metin}</>;
 }

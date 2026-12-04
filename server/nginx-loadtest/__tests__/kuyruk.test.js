@@ -45,22 +45,26 @@ const D = {};
 const DK = 60000;
 
 function sifirla() {
-  for (const k of Object.keys(D)) delete D[k];
+  for (const k of Object.keys(D)) {
+    delete D[k];
+  }
   Object.assign(D, {
     simdi: BAS,
     kuyruk: [],
     ogeler: [],
     kosular: [],
     kilitler: new Map(),
-    kuyrukSorgular: [],
+    kuyrukSorgular: []
   });
 }
 const db = {
   query: async (sql, params = []) => {
     const r = kuyrukSorgusu(D, sql, params);
-    if (!r) throw new Error(`beklenmeyen sorgu: ${sql}`);
+    if (!r) {
+      throw new Error(`beklenmeyen sorgu: ${sql}`);
+    }
     return r;
-  },
+  }
 };
 
 /** Sahte islem: index.cjs ile ayni sira (satir -> kanca -> launch). */
@@ -82,19 +86,23 @@ function sahteIslem() {
     okOncesi: null,
     yetkiVarMi: async (u) => {
       I.cagri.push(['yetki', u]);
-      if (I.yetki instanceof Error) throw I.yetki;
+      if (I.yetki instanceof Error) {
+        throw I.yetki;
+      }
       return I.yetki;
     },
     plan: async (g) => {
       I.cagri.push(['plan', g.etiket]);
-      if (I.planHata) throw I.planHata;
+      if (I.planHata) {
+        throw I.planHata;
+      }
       return {
         hedefTuru: 'sunucu',
         hedefHost: I.hedef,
         hedefIp: g.hedefIp,
         parametreler: { butceSn: I.butce, sunucuAyar: I.sunucuAyar },
         uyarilar: [],
-        etiket: g.etiket,
+        etiket: g.etiket
       };
     },
     kosuOku: async (id) => {
@@ -102,22 +110,28 @@ function sahteIslem() {
       return k
         ? {
             ...k,
-            yas_sn: k.finished_at == null ? null : Math.round((D.simdi - k.finished_at) / 1000),
+            yas_sn: k.finished_at == null ? null : Math.round((D.simdi - k.finished_at) / 1000)
           }
         : null;
     },
     onKontrolBaslat: async (u, plan, kanca) => {
       I.cagri.push(['onKontrol', plan.etiket]);
-      if (I.okOncesi) await I.okOncesi();
-      if (I.okHata.length) throw I.okHata.shift();
+      if (I.okOncesi) {
+        await I.okOncesi();
+      }
+      if (I.okHata.length) {
+        throw I.okHata.shift();
+      }
       return baslat('on_kontrol', u, plan.etiket, kanca);
     },
     kosuBaslat: async (u, { okId, confirmText, onaylananTurler, kosuKaydedildi }) => {
       I.cagri.push(['kosu', okId, confirmText]);
       kuyruk.uyariKarariOf(onaylananTurler)(I.uyarilar);
-      if (I.kosuHata.length) throw I.kosuHata.shift();
+      if (I.kosuHata.length) {
+        throw I.kosuHata.shift();
+      }
       return baslat('kosu', u, `kosu<-${okId}`, kosuKaydedildi);
-    },
+    }
   };
   async function baslat(islem, u, etiket, kanca) {
     const id = 100 + D.kosular.length + 1;
@@ -129,9 +143,11 @@ function sahteIslem() {
       created_by: u,
       kilit_id: `L${id}`,
       parametreler: JSON.stringify({ butceSn: I.butce, sunucuAyar: I.sunucuAyar }),
-      finished_at: null,
+      finished_at: null
     });
-    if (I.oncesiKanca) await I.oncesiKanca(id);
+    if (I.oncesiKanca) {
+      await I.oncesiKanca(id);
+    }
     try {
       await kanca(id);
     } catch (e) {
@@ -160,9 +176,9 @@ function bitir(id, durum = 'DONE', ek = {}) {
     finished_at: D.simdi,
     sonuc: JSON.stringify({
       durum: durum === 'DONE' ? 'OK' : 'FAIL',
-      ...(ek.hata ? { hata: ek.hata } : {}),
+      ...(ek.hata ? { hata: ek.hata } : {})
     }),
-    ...ek,
+    ...ek
   });
 }
 
@@ -178,7 +194,7 @@ test('KQ1 sira: ogeler sirayla, ikinci oge birinci bitmeden baslamaz; on kontrol
   assert.equal(oge(2).durum, 'BEKLIYOR');
   assert.ok(
     I.cagri.some((c) => c[0] === 'plan' && c[1] === '[K1] A1'),
-    'kosu etiketi [K<id>] <etiket> degil',
+    'kosu etiketi [K<id>] <etiket> degil'
   );
   await tur(I);
   assert.equal(I.launch.length, 1, 'on kontrol surerken ikinci is basladi');
@@ -188,7 +204,7 @@ test('KQ1 sira: ogeler sirayla, ikinci oge birinci bitmeden baslamaz; on kontrol
   assert.deepEqual(
     I.cagri.find((c) => c[0] === 'kosu'),
     ['kosu', 101, 'ORNGXT33'],
-    'onay metni kuyrugun onay hedefi degil',
+    'onay metni kuyrugun onay hedefi degil'
   );
   assert.equal(oge(1).kosu_id, 102);
   assert.equal(oge(2).durum, 'BEKLIYOR');
@@ -199,7 +215,7 @@ test('KQ2 dinlenme kosu kilidi birakildiktan SONRA baslar, bekleme_dk surer', as
   const I = sahteIslem();
   const id = kuyrukKur(D, {
     kuyruk: { bekleme_dk: 5 },
-    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }],
+    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }]
   });
   await tur(I);
   bitir(101);
@@ -209,7 +225,7 @@ test('KQ2 dinlenme kosu kilidi birakildiktan SONRA baslar, bekleme_dk surer', as
     lock_id: 'L102',
     held: 1,
     locked_until: D.simdi + 20 * DK,
-    awx_job_id: null,
+    awx_job_id: null
   });
   bitir(102);
   await tur(I);
@@ -226,7 +242,7 @@ test('KQ2 dinlenme kosu kilidi birakildiktan SONRA baslar, bekleme_dk surer', as
   assert.equal(
     kq(id).dinlenme_bitis,
     birakma + 5 * DK,
-    'bekleme kilit birakildiktan sonra sayilmali',
+    'bekleme kilit birakildiktan sonra sayilmali'
   );
   D.simdi += 4 * DK + 59000;
   await tur(I);
@@ -247,7 +263,7 @@ test('KQ2 dinlenme kosu kilidi birakildiktan SONRA baslar, bekleme_dk surer', as
     lock_id: 'L102',
     held: 1,
     locked_until: D.simdi - DK,
-    awx_job_id: 900,
+    awx_job_id: 900
   });
   bitir(102);
   await tur(I2);
@@ -275,8 +291,8 @@ test('KQ3 ATLANDI kurallari: engel, kosu kapisi, yeni uyari turu, sure, yetki, p
   I.kosuHata.push(
     Object.assign(new Error('Ön kontrol koşuya izin vermiyor: log dizini okunamıyor.'), {
       status: 409,
-      code: 'on_kontrol_eski',
-    }),
+      code: 'on_kontrol_eski'
+    })
   );
   kuyrukKur(D, { ogeler: [{ etiket: 'A1' }] });
   await tur(I);
@@ -291,7 +307,7 @@ test('KQ3 ATLANDI kurallari: engel, kosu kapisi, yeni uyari turu, sure, yetki, p
   const onayli = kuyruk.uyariTurleri(['/web_log %70 dolu (>= %65)']);
   kuyrukKur(D, {
     kuyruk: { onaylanan_turler: JSON.stringify(onayli) },
-    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }],
+    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }]
   });
   I.uyarilar = ['/web_log %81 dolu (>= %65)'];
   await tur(I);
@@ -316,8 +332,8 @@ test('KQ3 ATLANDI kurallari: engel, kosu kapisi, yeni uyari turu, sure, yetki, p
     kuyruk: { en_gec_bitis: BAS + 10 * DK },
     ogeler: [
       { etiket: 'uzun', butce_sn: 600 },
-      { etiket: 'kisa', butce_sn: 200 },
-    ],
+      { etiket: 'kisa', butce_sn: 200 }
+    ]
   });
   I.butce = 200;
   await tur(I);
@@ -325,7 +341,7 @@ test('KQ3 ATLANDI kurallari: engel, kosu kapisi, yeni uyari turu, sure, yetki, p
   assert.match(oge(1).neden, /^süre yetmedi: tahmini 15 dk, en geç bitişe 10 dk kaldı/);
   assert.ok(
     !I.cagri.some((c) => c[0] === 'onKontrol' && c[1] === '[K1] uzun'),
-    'suresi yetmeyen oge on kontrole gitti',
+    'suresi yetmeyen oge on kontrole gitti'
   );
   assert.equal(oge(2).durum, 'CALISIYOR', 'sigan oge baslamadi');
   // kosu oncesi de: on kontrol uzadi, kalan butceye yetmiyor.
@@ -360,7 +376,7 @@ test('KQ3 ATLANDI kurallari: engel, kosu kapisi, yeni uyari turu, sure, yetki, p
   I = sahteIslem();
   I.planHata = Object.assign(new Error('ORNGXT33 üretim sunucusu'), {
     status: 409,
-    code: 'hedef_uretim',
+    code: 'hedef_uretim'
   });
   kuyrukKur(D, { ogeler: [{ etiket: 'A1' }] });
   await tur(I);
@@ -380,13 +396,13 @@ test('KQ4 hatadan sonra devam: FAILED / OKUNAMADI / CANCELED (Durdur) -> HATALI,
   for (const [durum, re] of [
     ['FAILED', /^koşu #102 FAILED$/],
     ['OKUNAMADI', /^koşu #102 OKUNAMADI$/],
-    ['CANCELED', /^koşu #102 durduruldu \(CANCELED\)$/],
+    ['CANCELED', /^koşu #102 durduruldu \(CANCELED\)$/]
   ]) {
     sifirla();
     const I = sahteIslem();
     const id = kuyrukKur(D, {
       kuyruk: { bekleme_dk: 2 },
-      ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }],
+      ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }]
     });
     await tur(I);
     bitir(101);
@@ -423,7 +439,7 @@ test('KQ5 iptal: bekleyenler IPTAL, on kontrol sonrasi kosu yok, suren kosu izle
   assert.deepEqual(
     (await db.query(kuyruk.SQL.aktifKuyruklar)).rows,
     [],
-    'biten iptal kuyrugu aktif listede',
+    'biten iptal kuyrugu aktif listede'
   );
   // b) kosu surerken iptal: kosu DURDURULMAZ, izlenir, BITTI; dinlenme yok.
   sifirla();
@@ -462,8 +478,8 @@ test('KQ6 yeniden baslatma ve birden cok surec: cift baslatma yok', async () => 
     kuyruk: { durum: 'CALISIYOR', kira_id: 'P0', kira_bitis: BAS - 1000 },
     ogeler: [
       { etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', deneme_id: 'eski' },
-      { etiket: 'A2' },
-    ],
+      { etiket: 'A2' }
+    ]
   });
   await tur(I);
   assert.deepEqual(I.launch, [['on_kontrol', 101]], 'numarasiz oge tek kez baslamali');
@@ -474,7 +490,7 @@ test('KQ6 yeniden baslatma ve birden cok surec: cift baslatma yok', async () => 
   I = sahteIslem();
   D.kosular.push(
     { id: 77, islem: 'kosu', durum: 'RUNNING', kilit_id: 'L77' },
-    { id: 76, islem: 'on_kontrol', durum: 'DONE', kilit_id: 'L76', finished_at: BAS },
+    { id: 76, islem: 'on_kontrol', durum: 'DONE', kilit_id: 'L76', finished_at: BAS }
   );
   id = kuyrukKur(D, {
     kuyruk: { durum: 'CALISIYOR', kira_id: 'P0', kira_bitis: BAS - 1000 },
@@ -485,10 +501,10 @@ test('KQ6 yeniden baslatma ve birden cok surec: cift baslatma yok', async () => 
         asama: 'kosu',
         deneme_id: 'x',
         on_kontrol_kosu_id: 76,
-        kosu_id: 77,
+        kosu_id: 77
       },
-      { etiket: 'A2' },
-    ],
+      { etiket: 'A2' }
+    ]
   });
   await tur(I);
   await tur(I);
@@ -507,13 +523,13 @@ test('KQ6 yeniden baslatma ve birden cok surec: cift baslatma yok', async () => 
     durum: 'DONE',
     kilit_id: 'L50',
     finished_at: BAS - DK,
-    parametreler: '{"butceSn":600}',
+    parametreler: '{"butceSn":600}'
   });
   kuyrukKur(D, {
     kuyruk: { durum: 'CALISIYOR', kira_id: null },
     ogeler: [
-      { etiket: 'A1', durum: 'CALISIYOR', asama: 'kosu', deneme_id: 'y', on_kontrol_kosu_id: 50 },
-    ],
+      { etiket: 'A1', durum: 'CALISIYOR', asama: 'kosu', deneme_id: 'y', on_kontrol_kosu_id: 50 }
+    ]
   });
   await tur(I);
   assert.deepEqual(I.launch, [['kosu', 102]]);
@@ -524,7 +540,7 @@ test('KQ6 yeniden baslatma ve birden cok surec: cift baslatma yok', async () => 
   I = sahteIslem();
   id = kuyrukKur(D, {
     kuyruk: { kira_id: 'P0', kira_bitis: BAS + 5 * DK },
-    ogeler: [{ etiket: 'A1' }],
+    ogeler: [{ etiket: 'A1' }]
   });
   await tur(I, 'P1');
   assert.equal(I.launch.length, 0, 'baska surecin kuyrugu islendi');
@@ -539,8 +555,8 @@ test('KQ6 yeniden baslatma ve birden cok surec: cift baslatma yok', async () => 
     kuyruk: { durum: 'CALISIYOR', kira_id: 'P1', kira_bitis: BAS + DK },
     ogeler: [
       { etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', on_kontrol_kosu_id: 5 },
-      { etiket: 'A2' },
-    ],
+      { etiket: 'A2' }
+    ]
   });
   const r = await db.query(kuyruk.SQL.ogeSahiplen, [2, 't', 'P1', oge(2).govde, oge(2).etiket]);
   assert.equal(r.rowCount, 0, 'ikinci oge sahiplenildi');
@@ -554,10 +570,10 @@ test('KQ7 ayni hedef kilidi: kilit_dolu -> oge bekler (deneme sayilmaz), kilit a
   I.okHata.push(
     Object.assign(
       new Error(
-        'ORNGXT33 üzerinde başka bir iş var (veli). İş bitince kilit kendiliğinden bırakılır.',
+        'ORNGXT33 üzerinde başka bir iş var (veli). İş bitince kilit kendiliğinden bırakılır.'
       ),
-      { status: 409, code: 'kilit_dolu' },
-    ),
+      { status: 409, code: 'kilit_dolu' }
+    )
   );
   await tur(I);
   assert.equal(oge(1).durum, 'BEKLIYOR');
@@ -570,8 +586,8 @@ test('KQ7 ayni hedef kilidi: kilit_dolu -> oge bekler (deneme sayilmaz), kilit a
   I.kosuHata.push(
     Object.assign(new Error('Başka bir yük testi koşuyor (veli).'), {
       status: 409,
-      code: 'kilit_dolu',
-    }),
+      code: 'kilit_dolu'
+    })
   );
   bitir(101);
   await tur(I);
@@ -586,14 +602,16 @@ test("KQ8 gecici hata: geri cekilmeyle 6 denemede HATALI; kosuId'li ama kesin ba
     Object.assign(new Error('AWX şablonu doğrulanamadı: ECONNREFUSED'), {
       status: 424,
       code: 'awx_okunamadi',
-      belirsiz: false,
+      belirsiz: false
     });
   // a) Gercek akis: satir + numara (kanca) yazildi, sonra AWX sablon dogrulamasi 424 (belirsiz degil, is yok, kilit birakildi).
   //    Kisa AWX kesintisi kuyrugu BITIRMEZ: numara silinir, oge geri cekilmeyle (1, 2, 4, 8, 15 dk) ayni yerde bekler.
   sifirla();
   let I = sahteIslem();
   let id = kuyrukKur(D, { ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }] });
-  for (let i = 0; i < 6; i += 1) I.launchHata.push(awx424());
+  for (let i = 0; i < 6; i += 1) {
+    I.launchHata.push(awx424());
+  }
   for (let i = 1; i <= 5; i += 1) {
     await tur(I);
     assert.equal(oge(1).durum, 'BEKLIYOR', `deneme ${i}`);
@@ -608,7 +626,7 @@ test("KQ8 gecici hata: geri cekilmeyle 6 denemede HATALI; kosuId'li ama kesin ba
     assert.equal(
       I.cagri.filter((c) => c[0] === 'onKontrol').length,
       cagri,
-      `geri cekilme (${bekle / 1000} sn) dolmadan yeniden denendi`,
+      `geri cekilme (${bekle / 1000} sn) dolmadan yeniden denendi`
     );
     D.simdi += 1000;
   }
@@ -628,7 +646,7 @@ test("KQ8 gecici hata: geri cekilmeyle 6 denemede HATALI; kosuId'li ama kesin ba
   await tur(I);
   assert.deepEqual(
     [oge(1).durum, oge(1).asama, oge(1).kosu_id, oge(1).on_kontrol_kosu_id, oge(1).deneme],
-    ['CALISIYOR', 'on_kontrol', null, 101, 1],
+    ['CALISIYOR', 'on_kontrol', null, 101, 1]
   );
   assert.equal(kosu(102).durum, 'FAILED');
   await tur(I);
@@ -649,14 +667,14 @@ test("KQ8 gecici hata: geri cekilmeyle 6 denemede HATALI; kosuId'li ama kesin ba
     Object.assign(new Error('AWX işi başlatılamadı: zaman aşımı'), {
       status: 424,
       code: 'awx_okunamadi',
-      belirsiz: true,
-    }),
+      belirsiz: true
+    })
   );
   D.kilitler.set('T|ORNGXT33', {
     lock_id: 'L102',
     held: 1,
     locked_until: D.simdi + 60 * 60000,
-    awx_job_id: null,
+    awx_job_id: null
   });
   await tur(I);
   assert.equal(oge(1).durum, 'HATALI');
@@ -664,7 +682,7 @@ test("KQ8 gecici hata: geri cekilmeyle 6 denemede HATALI; kosuId'li ama kesin ba
   assert.deepEqual(
     [kq(id).durum, kq(id).dinlenme_kosu_id, kq(id).dinlenme_bitis],
     ['DINLENME', 102, null],
-    'belirsiz baslatmadan sonra dinlenme yok',
+    'belirsiz baslatmadan sonra dinlenme yok'
   );
   D.simdi += 10 * 60000;
   await tur(I);
@@ -702,26 +720,30 @@ test('KQ8f ardisik olmayan tur hatalari birikmez (hataSifirla); kuyruk HATALI ol
     islem: 'on_kontrol',
     durum: 'RUNNING',
     kilit_id: 'L9',
-    finished_at: null,
+    finished_at: null
   });
   const id = kuyrukKur(D, {
     kuyruk: { durum: 'CALISIYOR' },
     ogeler: [
       { etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', on_kontrol_kosu_id: 9 },
-      { etiket: 'A2' },
-    ],
+      { etiket: 'A2' }
+    ]
   });
   const gercek = I.kosuOku;
   const bozuk = async () => {
     throw new Error('Portal veritabanı okunamadı');
   };
   I.kosuOku = bozuk;
-  for (let i = 0; i < kuyruk.KUYRUK_HATA_SINIRI - 1; i += 1) await tur(I);
+  for (let i = 0; i < kuyruk.KUYRUK_HATA_SINIRI - 1; i += 1) {
+    await tur(I);
+  }
   I.kosuOku = gercek;
   await tur(I);
   assert.equal(kq(id).hata_sayisi, 0, 'basarili tur sayaci sifirlamadi');
   I.kosuOku = bozuk;
-  for (let i = 0; i < kuyruk.KUYRUK_HATA_SINIRI - 1; i += 1) await tur(I);
+  for (let i = 0; i < kuyruk.KUYRUK_HATA_SINIRI - 1; i += 1) {
+    await tur(I);
+  }
   assert.equal(kq(id).durum, 'CALISIYOR', 'ardisik olmayan hatalar kuyrugu durdurdu');
   await tur(I);
   assert.equal(kq(id).durum, 'HATALI');
@@ -743,7 +765,7 @@ test('KQ9 on kontrol kilit beklenirken eskidi: yeniden on kontrol', async () => 
   await tur(I);
   bitir(101);
   I.kosuHata.push(
-    Object.assign(new Error('Başka bir yük testi koşuyor.'), { status: 409, code: 'kilit_dolu' }),
+    Object.assign(new Error('Başka bir yük testi koşuyor.'), { status: 409, code: 'kilit_dolu' })
   );
   await tur(I);
   D.simdi += 15 * DK;
@@ -757,31 +779,32 @@ test('KQ10 SQL sozlesmesi: kosullu yazimlar', () => {
   const t = (q) => q.replace(/\s+/g, ' ');
   assert.match(
     t(S.ogeSahiplen),
-    /WHERE id = \$1 AND durum = 'BEKLIYOR' AND on_kontrol_kosu_id IS NULL AND kosu_id IS NULL AND EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk q WHERE q\.id = nginx_loadtest_kuyruk_ogeler\.kuyruk_id AND q\.durum = 'CALISIYOR' AND q\.duraklat_at IS NULL AND q\.kira_id = \$3\) AND NOT EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk_ogeler o2 WHERE o2\.kuyruk_id = nginx_loadtest_kuyruk_ogeler\.kuyruk_id AND o2\.durum = 'CALISIYOR'\)/,
+    /WHERE id = \$1 AND durum = 'BEKLIYOR' AND on_kontrol_kosu_id IS NULL AND kosu_id IS NULL AND EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk q WHERE q\.id = nginx_loadtest_kuyruk_ogeler\.kuyruk_id AND q\.durum = 'CALISIYOR' AND q\.duraklat_at IS NULL AND q\.kira_id = \$3\) AND NOT EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk_ogeler o2 WHERE o2\.kuyruk_id = nginx_loadtest_kuyruk_ogeler\.kuyruk_id AND o2\.durum = 'CALISIYOR'\)/
   );
-  for (const ad of ['okKaydet', 'kosuKaydet'])
+  for (const ad of ['okKaydet', 'kosuKaydet']) {
     assert.match(
       t(S[ad]),
       /WHERE id = \$1 AND deneme_id = \$3 AND durum = 'CALISIYOR' AND asama = '(on_kontrol|kosu)' AND (on_kontrol_kosu_id|kosu_id) IS NULL AND EXISTS \(.*q\.durum = 'CALISIYOR' AND q\.duraklat_at IS NULL AND q\.kira_id = \$4\)/,
-      ad,
+      ad
     );
+  }
   assert.match(
     t(S.kiraAl),
-    /WHERE id = \$1 AND \(kira_id IS NULL OR kira_id = \$2 OR kira_bitis IS NULL OR kira_bitis < GETUTCDATE\(\)\)/,
+    /WHERE id = \$1 AND \(kira_id IS NULL OR kira_id = \$2 OR kira_bitis IS NULL OR kira_bitis < GETUTCDATE\(\)\)/
   );
   assert.match(t(S.dinlenmeBaslat), /AND durum = 'DINLENME' AND dinlenme_bitis IS NULL$/);
   assert.match(t(S.dinlenmeBitti), /dinlenme_bitis <= GETUTCDATE\(\)$/);
   assert.match(
     t(S.kilitTutuluyor),
-    /lock_id = \$1 AND held = 1 AND locked_until IS NOT NULL AND locked_until >= DATEADD\(HOUR, -12, GETUTCDATE\(\)\) AND \(locked_until >= GETUTCDATE\(\) OR awx_job_id IS NOT NULL\)/,
+    /lock_id = \$1 AND held = 1 AND locked_until IS NOT NULL AND locked_until >= DATEADD\(HOUR, -12, GETUTCDATE\(\)\) AND \(locked_until >= GETUTCDATE\(\) OR awx_job_id IS NOT NULL\)/
   );
   assert.match(
     t(S.kuyrukBitti),
-    /NOT EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk_ogeler o WHERE o\.kuyruk_id = \$1 AND o\.durum IN \('BEKLIYOR', 'CALISIYOR'\)\)/,
+    /NOT EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk_ogeler o WHERE o\.kuyruk_id = \$1 AND o\.durum IN \('BEKLIYOR', 'CALISIYOR'\)\)/
   );
   assert.match(
     t(S.ogeGeriAl),
-    /on_kontrol_kosu_id IS NULL AND kosu_id IS NULL AND \(deneme_id = \$2 OR \$2 IS NULL\)/,
+    /on_kontrol_kosu_id IS NULL AND kosu_id IS NULL AND \(deneme_id = \$2 OR \$2 IS NULL\)/
   );
   assert.match(t(S.aktifKuyruklar), /q\.hazir = 1/);
   // Inceleme 2 kor noktalari: kosullar metinde (sahte tablo da metinden uygular).
@@ -789,78 +812,80 @@ test('KQ10 SQL sozlesmesi: kosullu yazimlar', () => {
   assert.match(t(S.calisanOge), /durum = 'CALISIYOR' ORDER BY sira ASC, id ASC$/);
   assert.match(
     t(S.kosuGeriAl),
-    /asama = 'kosu' AND kosu_id IS NULL AND \(deneme_id = \$2 OR \$2 IS NULL\)/,
+    /asama = 'kosu' AND kosu_id IS NULL AND \(deneme_id = \$2 OR \$2 IS NULL\)/
   );
   assert.match(
     t(S.aktifKuyruklar),
-    /q\.durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\) OR \(q\.durum IN \('IPTAL', 'HATALI'\) AND EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk_ogeler o WHERE o\.kuyruk_id = q\.id AND o\.durum = 'CALISIYOR'\)\)/,
+    /q\.durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\) OR \(q\.durum IN \('IPTAL', 'HATALI'\) AND EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk_ogeler o WHERE o\.kuyruk_id = q\.id AND o\.durum = 'CALISIYOR'\)\)/
   );
   assert.match(
     t(S.dinlenmeBaslat),
-    /SET dinlenme_bitis = DATEADD\(MINUTE, bekleme_dk, GETUTCDATE\(\)\)/,
+    /SET dinlenme_bitis = DATEADD\(MINUTE, bekleme_dk, GETUTCDATE\(\)\)/
   );
   assert.match(
     t(S.kuyrukIptal),
-    /WHERE id = \$1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\)$/,
+    /WHERE id = \$1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\)$/
   );
   assert.match(
     t(S.kosuAsamasi),
-    /on_kontrol_kosu_id = \$2 AND kosu_id IS NULL AND EXISTS \(.*q\.durum = 'CALISIYOR' AND q\.duraklat_at IS NULL AND q\.kira_id = \$4\)$/,
+    /on_kontrol_kosu_id = \$2 AND kosu_id IS NULL AND EXISTS \(.*q\.durum = 'CALISIYOR' AND q\.duraklat_at IS NULL AND q\.kira_id = \$4\)$/
   );
   // BEKLIYOR'a geri alma yalniz kuyruk CALISIYOR iken (iptal yarisinda yetim oge yok).
   for (const ad of ['ogeGeriAl', 'kosuGeriAl', 'onKontrolYenile', 'okSifirla', 'kosuSifirla']) {
     assert.match(
       t(S[ad]),
       /AND EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk q WHERE q\.id = nginx_loadtest_kuyruk_ogeler\.kuyruk_id AND q\.durum = 'CALISIYOR'\)$/,
-      ad,
+      ad
     );
   }
   assert.match(
     t(S.okSifirla),
-    /WHERE id = \$1 AND deneme_id = \$2 AND durum = 'CALISIYOR' AND asama = 'on_kontrol' AND on_kontrol_kosu_id = \$5 AND kosu_id IS NULL/,
+    /WHERE id = \$1 AND deneme_id = \$2 AND durum = 'CALISIYOR' AND asama = 'on_kontrol' AND on_kontrol_kosu_id = \$5 AND kosu_id IS NULL/
   );
   assert.match(
     t(S.kosuSifirla),
-    /WHERE id = \$1 AND deneme_id = \$2 AND durum = 'CALISIYOR' AND asama = 'kosu' AND kosu_id = \$5/,
+    /WHERE id = \$1 AND deneme_id = \$2 AND durum = 'CALISIYOR' AND asama = 'kosu' AND kosu_id = \$5/
   );
   assert.match(
     t(S.ogeErtele),
-    /SET sonraki_deneme_at = DATEADD\(SECOND, \$2, GETUTCDATE\(\)\) WHERE id = \$1 AND durum IN \('BEKLIYOR', 'CALISIYOR'\)$/,
+    /SET sonraki_deneme_at = DATEADD\(SECOND, \$2, GETUTCDATE\(\)\) WHERE id = \$1 AND durum IN \('BEKLIYOR', 'CALISIYOR'\)$/
   );
   assert.match(
     t(S.ayniHedefAktif),
-    /WHERE onay_hedefi = \$1 AND hazir = 1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\)/,
+    /WHERE onay_hedefi = \$1 AND hazir = 1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\)/
   );
   // db/index.cjs RETURNING cevirisi ^INSERT ister: etiket ilk anahtar sozcukten SONRA.
-  for (const [ad, q] of Object.entries(S))
+  for (const [ad, q] of Object.entries(S)) {
     assert.match(q.trimStart(), /^(SELECT|UPDATE|INSERT) \/\*KQ:\w+\*\//, ad);
+  }
   const dbi = require('../../db/index.cjs');
   assert.match(dbi._adaptSql(S.kuyrukEkle), /OUTPUT INSERTED\.id VALUES/);
   // Sema: iki tablo setup'ta, kuyruk basina tek calisan oge filtreli tekil indeksle.
   const kur = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'),
-    'utf8',
+    'utf8'
   );
-  for (const tb of ['nginx_loadtest_kuyruk', 'nginx_loadtest_kuyruk_ogeler'])
+  for (const tb of ['nginx_loadtest_kuyruk', 'nginx_loadtest_kuyruk_ogeler']) {
     assert.match(kur, new RegExp(`name: '${tb}',\\s+sql: .\\s+CREATE TABLE ${tb} \\(`), tb);
+  }
   assert.match(
     kur,
-    /CREATE UNIQUE INDEX UX_nlko_calisan ON nginx_loadtest_kuyruk_ogeler \(kuyruk_id\) WHERE durum = 'CALISIYOR'/,
+    /CREATE UNIQUE INDEX UX_nlko_calisan ON nginx_loadtest_kuyruk_ogeler \(kuyruk_id\) WHERE durum = 'CALISIYOR'/
   );
   assert.match(kur, /hazir\s+BIT NOT NULL DEFAULT 0/);
   // Geri cekilme sutunu: yeni kurulumda CREATE TABLE'da, ilk surumle kurulmus tabloda ALTER ile.
   assert.match(
     kur,
-    /CREATE TABLE nginx_loadtest_kuyruk_ogeler \([^`]*sonraki_deneme_at\s+DATETIME2 NULL/,
+    /CREATE TABLE nginx_loadtest_kuyruk_ogeler \([^`]*sonraki_deneme_at\s+DATETIME2 NULL/
   );
   assert.match(
     kur,
-    /table: 'nginx_loadtest_kuyruk_ogeler',\s+col: 'sonraki_deneme_at',\s+sql: `ALTER TABLE nginx_loadtest_kuyruk_ogeler ADD sonraki_deneme_at DATETIME2 NULL`/,
+    /table: 'nginx_loadtest_kuyruk_ogeler',\s+col: 'sonraki_deneme_at',\s+sql: `ALTER TABLE nginx_loadtest_kuyruk_ogeler ADD sonraki_deneme_at DATETIME2 NULL`/
   );
   // Sira: tek ifade, yalniz BEKLIYOR.
   assert.match(
     t(kuyruk.siraSql(2)),
-    /SET sira = CASE id WHEN \$2 THEN \$4 \+ 1 WHEN \$3 THEN \$4 \+ 2 END WHERE kuyruk_id = \$1 AND durum = 'BEKLIYOR' AND id IN \(\$2, \$3\)$/,
+    /SET sira = CASE id WHEN \$2 THEN \$4 \+ 1 WHEN \$3 THEN \$4 \+ 2 END WHERE kuyruk_id = \$1 AND durum = 'BEKLIYOR' AND id IN \(\$2, \$3\)$/
   );
 });
 
@@ -869,27 +894,27 @@ test('KQ11 uyari turu, govde dogrulama, zamanlama, kuyruk HATALI', async () => {
   assert.notEqual(kuyruk.uyariTuru('3/12 yol 200 dönmedi'), kuyruk.uyariTuru('/web_log %70 dolu'));
   assert.deepEqual(
     kuyruk.uyariTurleri(['a 1', 'a 2', 'b']).map((t) => t.ornek),
-    ['a 1', 'b'],
+    ['a 1', 'b']
   );
   assert.throws(
     () => kuyruk.uyariKarariOf([{ kod: kuyruk.uyariTuru('a 1') }])(['a 9', 'b']),
-    (e) => e.code === 'yeni_uyari' && /U[0-9a-f]{10} b/.test(e.message),
+    (e) => e.code === 'yeni_uyari' && /U[0-9a-f]{10} b/.test(e.message)
   );
   assert.doesNotThrow(() => kuyruk.uyariKarariOf([kuyruk.uyariTuru('a 1')])(['a 9']));
   const simdiMs = BAS;
   const govde = { senaryoId: 1 };
   assert.throws(
     () => kuyruk.kuyrukGovdesi({ ogeler: [{ etiket: ' ', govde }] }, { simdiMs }),
-    /etiket zorunlu/,
+    /etiket zorunlu/
   );
   assert.throws(() => kuyruk.kuyrukGovdesi({ ogeler: [] }, { simdiMs }), /en az bir öğe/);
   assert.throws(
     () => kuyruk.kuyrukGovdesi({ beklemeDk: 31, ogeler: [{ etiket: 'a', govde }] }, { simdiMs }),
-    /1–30/,
+    /1–30/
   );
   assert.throws(
     () => kuyruk.kuyrukGovdesi({ beklemeDk: 0, ogeler: [{ etiket: 'a', govde }] }, { simdiMs }),
-    /1–30/,
+    /1–30/
   );
   assert.throws(
     () =>
@@ -897,22 +922,22 @@ test('KQ11 uyari turu, govde dogrulama, zamanlama, kuyruk HATALI', async () => {
         {
           baslangic: new Date(BAS + 2 * 3600000).toISOString(),
           enGecBitis: new Date(BAS + 3600000).toISOString(),
-          ogeler: [{ etiket: 'a', govde }],
+          ogeler: [{ etiket: 'a', govde }]
         },
-        { simdiMs },
+        { simdiMs }
       ),
-    /başlangıçtan sonra/,
+    /başlangıçtan sonra/
   );
   assert.throws(
     () => kuyruk.kuyrukGovdesi({ ogeler: [{ etiket: 'x'.repeat(101), govde }] }, { simdiMs }),
-    /en çok 100/,
+    /en çok 100/
   );
   const g = kuyruk.kuyrukGovdesi(
     {
       ogeler: [{ etiket: ' A3 brotli seviye 4 ', govde, onKontrolKosuId: '12' }],
-      onaylananTurler: ['U0123456789', 'kotu'],
+      onaylananTurler: ['U0123456789', 'kotu']
     },
-    { simdiMs },
+    { simdiMs }
   );
   assert.equal(g.beklemeDk, 5);
   assert.deepEqual(g.ogeler[0], { etiket: 'A3 brotli seviye 4', govde, onKontrolKosuId: 12 });
@@ -924,22 +949,22 @@ test('KQ11 uyari turu, govde dogrulama, zamanlama, kuyruk HATALI', async () => {
     bekleme_dk: 5,
     dinlenme_bitis: new Date(BAS + 252000),
     dinlenme_kalan_sn: 252,
-    en_gec_bitis: new Date(BAS + 30 * DK),
+    en_gec_bitis: new Date(BAS + 30 * DK)
   };
   const z = kuyruk.zamanlama(
     k,
     [
       { id: 1, durum: 'BITTI' },
       { id: 2, durum: 'BEKLIYOR', butce_sn: 600 },
-      { id: 3, durum: 'BEKLIYOR', butce_sn: 600 },
+      { id: 3, durum: 'BEKLIYOR', butce_sn: 600 }
     ],
-    BAS,
+    BAS
   );
   assert.equal(z.siradakiKalanSn, 252);
   assert.equal(z.ogeler.get(2).tahminiBaslangic, new Date(BAS + 252000).toISOString());
   assert.equal(
     z.ogeler.get(3).tahminiBaslangic,
-    new Date(BAS + 252000 + 900000 + 300000).toISOString(),
+    new Date(BAS + 252000 + 900000 + 300000).toISOString()
   );
   assert.equal(z.ogeler.get(2).sureYetmeyebilir, false);
   assert.equal(z.ogeler.get(3).sureYetmeyebilir, true);
@@ -952,13 +977,15 @@ test('KQ11 uyari turu, govde dogrulama, zamanlama, kuyruk HATALI', async () => {
     kuyruk: { durum: 'CALISIYOR' },
     ogeler: [
       { etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', on_kontrol_kosu_id: 9 },
-      { etiket: 'A2' },
-    ],
+      { etiket: 'A2' }
+    ]
   });
   I.kosuOku = async () => {
     throw new Error('Portal veritabanı okunamadı');
   };
-  for (let i = 0; i < kuyruk.KUYRUK_HATA_SINIRI - 1; i += 1) await tur(I);
+  for (let i = 0; i < kuyruk.KUYRUK_HATA_SINIRI - 1; i += 1) {
+    await tur(I);
+  }
   assert.equal(kq(id).durum, 'CALISIYOR');
   await tur(I);
   assert.equal(kq(id).durum, 'HATALI');
@@ -979,8 +1006,8 @@ test("KQ12 iptal ile geri alma yarisi: iptal edilen kuyrukta oge BEKLIYOR'a donm
   I.okHata.push(
     Object.assign(new Error('ORNGXT33 üzerinde başka bir iş var (veli).'), {
       status: 409,
-      code: 'kilit_dolu',
-    }),
+      code: 'kilit_dolu'
+    })
   );
   await tur(I);
   assert.notEqual(oge(1).durum, 'BEKLIYOR', "iptal edilen kuyrukta oge BEKLIYOR'a dondu");
@@ -988,7 +1015,7 @@ test("KQ12 iptal ile geri alma yarisi: iptal edilen kuyrukta oge BEKLIYOR'a donm
   await tur(I);
   assert.deepEqual(
     D.ogeler.map((o) => o.durum),
-    ['IPTAL', 'IPTAL'],
+    ['IPTAL', 'IPTAL']
   );
   assert.match(oge(1).neden, /^kuyruk iptal edildi; iş başlatılmamıştı/);
   assert.equal(I.launch.length, 0);
@@ -1018,8 +1045,8 @@ test('KQ13 sira sutunu: once sira degeri kucuk olan oge baslar (id sirasi degil)
   kuyrukKur(D, {
     ogeler: [
       { etiket: 'A1', sira: 5 },
-      { etiket: 'A2', sira: 2 },
-    ],
+      { etiket: 'A2', sira: 2 }
+    ]
   });
   await tur(I);
   assert.deepEqual([oge(1).durum, oge(2).durum], ['BEKLIYOR', 'CALISIYOR']);
@@ -1031,7 +1058,7 @@ test('KQ14 sure kapisi plandaki butceyle de: saklanan butce kucuk, yeniden olcul
   const I = sahteIslem();
   kuyrukKur(D, {
     kuyruk: { en_gec_bitis: BAS + 10 * DK },
-    ogeler: [{ etiket: 'A1', butce_sn: 100 }],
+    ogeler: [{ etiket: 'A1', butce_sn: 100 }]
   });
   I.butce = 600;
   await tur(I);
@@ -1045,14 +1072,14 @@ test('KQ15 kirasi baska surecte olan kuyruga dokunulmaz (numarasiz calisan oge g
   const I = sahteIslem();
   kuyrukKur(D, {
     kuyruk: { durum: 'CALISIYOR', kira_id: 'P0', kira_bitis: BAS + 5 * DK },
-    ogeler: [{ etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', deneme_id: 'p0' }],
+    ogeler: [{ etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', deneme_id: 'p0' }]
   });
   D.kuyrukSorgular = [];
   await tur(I, 'P1');
   assert.deepEqual(
     D.kuyrukSorgular.map((x) => x.ad),
     ['aktifKuyruklar', 'kiraAl'],
-    'kirasiz surec kuyrugu isledi',
+    'kirasiz surec kuyrugu isledi'
   );
   assert.deepEqual([oge(1).durum, oge(1).deneme_id], ['CALISIYOR', 'p0']);
   assert.equal(I.cagri.length, 0);
@@ -1064,21 +1091,21 @@ test('KQ16 kuyruk etiketi / adi kontrol karakteri tasiyamaz', () => {
     assert.throws(
       () => kuyruk.kuyrukGovdesi({ ogeler: [{ etiket, govde }] }, { simdiMs: BAS }),
       /Öğe 1: etiket satır sonu \/ kontrol karakteri içeremez/,
-      JSON.stringify(etiket),
+      JSON.stringify(etiket)
     );
   }
   assert.throws(
     () =>
       kuyruk.kuyrukGovdesi(
         { ad: 'gece\u0007x', ogeler: [{ etiket: 'a', govde }] },
-        { simdiMs: BAS },
+        { simdiMs: BAS }
       ),
-    /Kuyruk adı/,
+    /Kuyruk adı/
   );
   assert.equal(
     kuyruk.kuyrukGovdesi({ ogeler: [{ etiket: 'A3 brotli 4 – ç', govde }] }, { simdiMs: BAS })
       .ogeler[0].etiket,
-    'A3 brotli 4 – ç',
+    'A3 brotli 4 – ç'
   );
 });
 
@@ -1088,7 +1115,7 @@ test('KQ17 static sunucu ayari: sure kapilari dosya uretimi payini sayar', async
   let I = sahteIslem();
   kuyrukKur(D, {
     kuyruk: { en_gec_bitis: BAS + 10 * DK },
-    ogeler: [{ etiket: 'A1', butce_sn: 100 }],
+    ogeler: [{ etiket: 'A1', butce_sn: 100 }]
   });
   I.butce = 300;
   I.sunucuAyar = { seviye: 6, static: true, dizin: '/usr/nginx/applications/a' };
@@ -1100,7 +1127,7 @@ test('KQ17 static sunucu ayari: sure kapilari dosya uretimi payini sayar', async
   I = sahteIslem();
   kuyrukKur(D, {
     kuyruk: { en_gec_bitis: BAS + 10 * DK },
-    ogeler: [{ etiket: 'A1', butce_sn: 100 }],
+    ogeler: [{ etiket: 'A1', butce_sn: 100 }]
   });
   I.butce = 300;
   I.sunucuAyar = { seviye: 6, static: false, dizin: '/usr/nginx/applications/a' };
@@ -1111,7 +1138,7 @@ test('KQ17 static sunucu ayari: sure kapilari dosya uretimi payini sayar', async
   I = sahteIslem();
   kuyrukKur(D, {
     kuyruk: { en_gec_bitis: BAS + 15 * DK },
-    ogeler: [{ etiket: 'A1', butce_sn: 100 }],
+    ogeler: [{ etiket: 'A1', butce_sn: 100 }]
   });
   I.butce = 300;
   I.sunucuAyar = { seviye: 6, static: true, dizin: '/usr/nginx/applications/a' };
@@ -1146,19 +1173,19 @@ test('KQ18 duraklat kapilari: BEKLIYOR kuyruk baslamaz, siradaki baslamaz, sirad
   I = sahteIslem();
   id = kuyrukKur(D, {
     kuyruk: { durum: 'CALISIYOR' },
-    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }],
+    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }]
   });
   await duraklat(id);
   await tur(I);
   await tur(I);
   assert.deepEqual(
     [kq(id).durum, oge(1).durum, I.cagri.length, I.launch.length],
-    ['CALISIYOR', 'BEKLIYOR', 0, 0],
+    ['CALISIYOR', 'BEKLIYOR', 0, 0]
   );
   assert.deepEqual(
     (await db.query(kuyruk.SQL.aktifKuyruklar)).rows,
     [{ id }],
-    'duraklatilmis kuyruk izlenmiyor',
+    'duraklatilmis kuyruk izlenmiyor'
   );
   // c) Siradaki oge yok: duraklatilmis olsa da kuyruk normal BITTI olur (bekleyecek bir sey yok).
   sifirla();
@@ -1201,14 +1228,14 @@ test('KQ19 duraklat + on kontrol: sonuc kullanilmaz, oge BEKLIYOR, kosu yok; kil
       lock_id: 'L101',
       held: 1,
       locked_until: D.simdi + 20 * DK,
-      awx_job_id: 901,
+      awx_job_id: 901
     });
     bitir(101, durum);
     await tur(I);
     assert.deepEqual(
       [oge(1).durum, oge(1).on_kontrol_kosu_id],
       ['CALISIYOR', 101],
-      `${durum}: kilit tutulurken oge birakildi`,
+      `${durum}: kilit tutulurken oge birakildi`
     );
     D.kilitler.get('T|ORNGXT33').held = 0;
     await tur(I);
@@ -1219,7 +1246,7 @@ test('KQ19 duraklat + on kontrol: sonuc kullanilmaz, oge BEKLIYOR, kosu yok; kil
         oge(1).deneme_id,
         oge(1).on_kontrol_kosu_id,
         oge(1).neden,
-        oge(1).deneme,
+        oge(1).deneme
       ],
       [
         'BEKLIYOR',
@@ -1227,9 +1254,9 @@ test('KQ19 duraklat + on kontrol: sonuc kullanilmaz, oge BEKLIYOR, kosu yok; kil
         null,
         null,
         'kuyruk duraklatıldı; devamda ön kontrol yeniden çalışacak',
-        0,
+        0
       ],
-      durum,
+      durum
     );
     assert.ok(!I.cagri.some((c) => c[0] === 'kosu'), `${durum}: duraklatilmisken kosu baslatildi`);
     assert.equal(I.launch.length, 1, durum);
@@ -1241,11 +1268,11 @@ test('KQ19 duraklat + on kontrol: sonuc kullanilmaz, oge BEKLIYOR, kosu yok; kil
     assert.deepEqual(
       I.launch.at(-1),
       ['on_kontrol', 102],
-      `${durum}: devamda on kontrol yeniden calismadi`,
+      `${durum}: devamda on kontrol yeniden calismadi`
     );
     assert.deepEqual(
       [oge(1).durum, oge(1).on_kontrol_kosu_id, oge(1).neden],
-      ['CALISIYOR', 102, null],
+      ['CALISIYOR', 102, null]
     );
     bitir(102);
     await tur(I);
@@ -1257,13 +1284,13 @@ test('KQ20 duraklat + suren kosu: normal biter, DINLENME sayilir, sonra kapida d
   for (const [durum, oDurum] of [
     ['DONE', 'BITTI'],
     ['FAILED', 'HATALI'],
-    ['OKUNAMADI', 'HATALI'],
+    ['OKUNAMADI', 'HATALI']
   ]) {
     sifirla();
     const I = sahteIslem();
     const id = kuyrukKur(D, {
       kuyruk: { bekleme_dk: 2 },
-      ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }],
+      ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }]
     });
     await tur(I);
     bitir(101);
@@ -1292,7 +1319,7 @@ test('KQ21 duraklatmada durdurulan kosu: oge HATALI olmaz, bastan kosulur; DINLE
   const I = sahteIslem();
   const id = kuyrukKur(D, {
     kuyruk: { bekleme_dk: 2 },
-    ogeler: [{ etiket: 'A1', neden: 'eski' }, { etiket: 'A2' }],
+    ogeler: [{ etiket: 'A1', neden: 'eski' }, { etiket: 'A2' }]
   });
   await tur(I);
   bitir(101);
@@ -1302,7 +1329,7 @@ test('KQ21 duraklatmada durdurulan kosu: oge HATALI olmaz, bastan kosulur; DINLE
     lock_id: 'L102',
     held: 1,
     locked_until: D.simdi + 20 * DK,
-    awx_job_id: 901,
+    awx_job_id: 901
   });
   bitir(102, 'CANCELED');
   await tur(I);
@@ -1315,7 +1342,7 @@ test('KQ21 duraklatmada durdurulan kosu: oge HATALI olmaz, bastan kosulur; DINLE
       oge(1).on_kontrol_kosu_id,
       oge(1).baslama_at,
       oge(1).bitis_at,
-      oge(1).neden,
+      oge(1).neden
     ],
     [
       'BEKLIYOR',
@@ -1325,13 +1352,13 @@ test('KQ21 duraklatmada durdurulan kosu: oge HATALI olmaz, bastan kosulur; DINLE
       null,
       null,
       null,
-      'koşu #102 duraklatmada durduruldu; devamda baştan koşulacak',
-    ],
+      'koşu #102 duraklatmada durduruldu; devamda baştan koşulacak'
+    ]
   );
   assert.deepEqual(
     [kq(id).durum, kq(id).dinlenme_kosu_id, kq(id).dinlenme_bitis],
     ['DINLENME', 102, null],
-    'kilit birakilmadan dinlenme sayildi',
+    'kilit birakilmadan dinlenme sayildi'
   );
   D.simdi += 5 * DK;
   await tur(I);
@@ -1348,7 +1375,7 @@ test('KQ21 duraklatmada durdurulan kosu: oge HATALI olmaz, bastan kosulur; DINLE
   assert.deepEqual(I.launch.at(-1), ['on_kontrol', 103]);
   assert.deepEqual(
     [oge(1).durum, oge(1).on_kontrol_kosu_id, oge(1).kosu_id, oge(2).durum],
-    ['CALISIYOR', 103, null, 'BEKLIYOR'],
+    ['CALISIYOR', 103, null, 'BEKLIYOR']
   );
   assert.equal(oge(1).baslama_at, D.simdi, 'baslama saati yenilenmedi');
   bitir(103);
@@ -1367,7 +1394,7 @@ test('KQ21 duraklatmada durdurulan kosu: oge HATALI olmaz, bastan kosulur; DINLE
   assert.equal(
     (await db.query(kuyruk.SQL.kosuYenidenSirala, [1, 999, 'x'])).rowCount,
     0,
-    'baska kosu numarasiyla oge sifirlandi',
+    'baska kosu numarasiyla oge sifirlandi'
   );
   assert.equal(oge(1).durum, 'CALISIYOR');
 });
@@ -1389,21 +1416,21 @@ test('KQ22 duraklatma yarislari: sahiplenme / kanca / kosu asamasi arasinda is b
   I = sahteIslem();
   id = kuyrukKur(D, {
     kuyruk: { durum: 'CALISIYOR' },
-    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }],
+    ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }]
   });
   I.oncesiKanca = async () => duraklat(id);
   await tur(I);
   assert.deepEqual(
     [I.launch.length, kosu(101).durum, oge(1).durum, oge(1).on_kontrol_kosu_id],
     [0, 'FAILED', 'CALISIYOR', null],
-    'duraklatilan kuyrukta is baslatildi',
+    'duraklatilan kuyrukta is baslatildi'
   );
   I.oncesiKanca = null;
   await tur(I);
   assert.deepEqual(
     [oge(1).durum, oge(1).asama, oge(1).deneme_id, oge(1).deneme, I.launch.length],
     ['BEKLIYOR', null, null, 0, 0],
-    'numarasiz oge geri alinmadi',
+    'numarasiz oge geri alinmadi'
   );
   await devam(id);
   await tur(I);
@@ -1423,7 +1450,7 @@ test('KQ22 duraklatma yarislari: sahiplenme / kanca / kosu asamasi arasinda is b
   assert.deepEqual(
     [oge(1).durum, oge(1).asama, I.launch.length],
     ['CALISIYOR', 'on_kontrol', 1],
-    'kosu asamasina gecti',
+    'kosu asamasina gecti'
   );
   I.yetkiVarMi = yetki;
   await tur(I);
@@ -1440,14 +1467,14 @@ test('KQ22 duraklatma yarislari: sahiplenme / kanca / kosu asamasi arasinda is b
   assert.deepEqual(
     [I.launch.length, kosu(102).durum, oge(1).asama, oge(1).kosu_id],
     [1, 'FAILED', 'kosu', null],
-    'kancayi gecti',
+    'kancayi gecti'
   );
   I.oncesiKanca = null;
   await tur(I);
   assert.deepEqual(
     [oge(1).durum, oge(1).asama, oge(1).on_kontrol_kosu_id, oge(1).kosu_id],
     ['BEKLIYOR', null, null, null],
-    'numarasiz kosu asamasi kurtarilmadi',
+    'numarasiz kosu asamasi kurtarilmadi'
   );
   assert.equal(I.launch.length, 1);
   await devam(id);
@@ -1462,15 +1489,15 @@ test('KQ22 duraklatma yarislari: sahiplenme / kanca / kosu asamasi arasinda is b
       kira_id: 'P0',
       kira_bitis: BAS - 1000,
       duraklat_at: BAS - DK,
-      duraklatan: 'onur',
+      duraklatan: 'onur'
     },
-    ogeler: [{ etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', deneme_id: 'eski' }],
+    ogeler: [{ etiket: 'A1', durum: 'CALISIYOR', asama: 'on_kontrol', deneme_id: 'eski' }]
   });
   await tur(I);
   assert.deepEqual(
     [oge(1).durum, I.launch.length],
     ['BEKLIYOR', 0],
-    'yeni surec duraklatilmis kuyrukta is baslatti',
+    'yeni surec duraklatilmis kuyrukta is baslatti'
   );
 });
 
@@ -1490,7 +1517,7 @@ test('KQ23 duraklatilmisken IPTAL calisir: on kontrol sonrasi kosu yok, CANCELED
   await tur(I);
   assert.deepEqual(
     D.ogeler.map((o) => o.durum),
-    ['IPTAL', 'IPTAL'],
+    ['IPTAL', 'IPTAL']
   );
   assert.match(oge(1).neden, /kuyruk iptal edildi; ön kontrol #101 sonrası/);
   assert.deepEqual((await db.query(kuyruk.SQL.aktifKuyruklar)).rows, []);
@@ -1511,26 +1538,26 @@ test('KQ23 duraklatilmisken IPTAL calisir: on kontrol sonrasi kosu yok, CANCELED
   sifirla();
   id = kuyrukKur(D, {
     kuyruk: { durum: 'IPTAL' },
-    ogeler: [{ etiket: 'A1', durum: 'CALISIYOR', asama: 'kosu', kosu_id: 7 }],
+    ogeler: [{ etiket: 'A1', durum: 'CALISIYOR', asama: 'kosu', kosu_id: 7 }]
   });
   assert.equal(
     (await db.query(kuyruk.SQL.kosuYenidenSirala, [1, 7, 'x'])).rowCount,
     0,
-    'iptal edilen kuyrukta oge BEKLIYOR oldu',
+    'iptal edilen kuyrukta oge BEKLIYOR oldu'
   );
 });
 
 test('KQ24 duraklatmada zamanlama ve API: bekleyene tahmin yok, tahmini bitis yok; suren ogenin tahmini kalir', () => {
   const ogeler = [
     { id: 1, durum: 'CALISIYOR', butce_sn: 600, baslama_at: new Date(BAS) },
-    { id: 2, durum: 'BEKLIYOR', butce_sn: 600 },
+    { id: 2, durum: 'BEKLIYOR', butce_sn: 600 }
   ];
   const kq0 = { durum: 'CALISIYOR', bekleme_dk: 5 };
   assert.equal(kuyruk.zamanlama(kq0, ogeler, BAS).ogeler.size, 2);
   const z = kuyruk.zamanlama({ ...kq0, duraklat_at: new Date(BAS) }, ogeler, BAS);
   assert.deepEqual(
     [z.ogeler.has(1), z.ogeler.has(2), z.tahminiBitis, z.siradakiKalanSn],
-    [true, false, null, null],
+    [true, false, null, null]
   );
   const zd = kuyruk.zamanlama(
     {
@@ -1538,10 +1565,10 @@ test('KQ24 duraklatmada zamanlama ve API: bekleyene tahmin yok, tahmini bitis yo
       bekleme_dk: 5,
       dinlenme_bitis: new Date(BAS + 60000),
       dinlenme_kalan_sn: 60,
-      duraklat_at: new Date(BAS),
+      duraklat_at: new Date(BAS)
     },
     [ogeler[1]],
-    BAS,
+    BAS
   );
   assert.deepEqual([zd.ogeler.size, zd.tahminiBitis, zd.siradakiKalanSn], [0, null, null]);
   const a = kuyruk.kuyrukApi({
@@ -1549,7 +1576,7 @@ test('KQ24 duraklatmada zamanlama ve API: bekleyene tahmin yok, tahmini bitis yo
     durum: 'CALISIYOR',
     bekleme_dk: 5,
     duraklat_at: new Date(BAS),
-    duraklatan: 'onur',
+    duraklatan: 'onur'
   });
   assert.deepEqual([a.duraklatAt, a.duraklatan], [new Date(BAS).toISOString(), 'onur']);
   const b = kuyruk.kuyrukApi({ id: 1, durum: 'CALISIYOR', bekleme_dk: 5 });
@@ -1560,13 +1587,13 @@ test('KQ24 duraklatmada zamanlama ve API: bekleyene tahmin yok, tahmini bitis yo
       sira: 1,
       etiket: 'a',
       durum: 'BEKLIYOR',
-      govde: JSON.stringify({ sni: true }),
+      govde: JSON.stringify({ sni: true })
     }).ayar.sni,
-    true,
+    true
   );
   assert.equal(
     kuyruk.ogeApi({ id: 1, sira: 1, etiket: 'a', durum: 'BEKLIYOR', govde: '{}' }).ayar.sni,
-    false,
+    false
   );
 });
 
@@ -1589,13 +1616,13 @@ test('KQ25 oge duzenleme yarisi: plan yapilirken duzenlenirse eski govdeyle is b
   assert.deepEqual(I.launch, [['on_kontrol', 101]]);
   assert.ok(
     I.cagri.some((c) => c[0] === 'onKontrol' && c[1] === '[K1] A1 yeni'),
-    'yeni etiketle baslamadi',
+    'yeni etiketle baslamadi'
   );
   // Baslamis oge duzenlenemez; numarasi geri donmus (BEKLIYOR + numara) durum da tutmaz.
   assert.equal(
     (await db.query(kuyruk.SQL.ogeGuncelle, [1, 1, 'x', '{}', 1, '[]'])).rowCount,
     0,
-    'baslamis oge duzenlendi',
+    'baslamis oge duzenlendi'
   );
   assert.equal(oge(1).etiket, 'A1 yeni');
   sifirla();
@@ -1604,15 +1631,15 @@ test('KQ25 oge duzenleme yarisi: plan yapilirken duzenlenirse eski govdeyle is b
     ogeler: [
       { etiket: 'A1', on_kontrol_kosu_id: 5 },
       { etiket: 'A2', kosu_id: 6 },
-      { etiket: 'A3' },
-    ],
+      { etiket: 'A3' }
+    ]
   });
   assert.equal((await db.query(kuyruk.SQL.ogeGuncelle, [1, 1, 'x', '{}', 1, '[]'])).rowCount, 0);
   assert.equal((await db.query(kuyruk.SQL.ogeGuncelle, [1, 2, 'x', '{}', 1, '[]'])).rowCount, 0);
   assert.equal(
     (await db.query(kuyruk.SQL.ogeGuncelle, [9, 3, 'x', '{}', 1, '[]'])).rowCount,
     0,
-    'baska kuyrugun ogesi duzenlendi',
+    'baska kuyrugun ogesi duzenlendi'
   );
   assert.equal((await db.query(kuyruk.SQL.ogeGuncelle, [1, 3, 'x', '{}', 1, '[]'])).rowCount, 1);
 });
@@ -1621,8 +1648,9 @@ test('KQ26 SQL sozlesmesi: duraklat, duzenleme, sema', () => {
   const S = kuyruk.SQL;
   const t = (q) => q.replace(/\s+/g, ' ');
   assert.match(t(S.kuyrukBasla), /kira_id = \$2 AND duraklat_at IS NULL AND \(baslangic_at/);
-  for (const ad of ['ogeSahiplen', 'okKaydet', 'kosuAsamasi', 'kosuKaydet'])
+  for (const ad of ['ogeSahiplen', 'okKaydet', 'kosuAsamasi', 'kosuKaydet']) {
     assert.match(t(S[ad]), /q\.duraklat_at IS NULL/, `${ad} duraklatmayi denetlemiyor`);
+  }
   // Kurtarma / geri alma yollari duraklatmadan ETKILENMEZ (yoksa oge CALISIYOR kalirdi).
   for (const ad of [
     'ogeGeriAl',
@@ -1630,65 +1658,67 @@ test('KQ26 SQL sozlesmesi: duraklat, duzenleme, sema', () => {
     'onKontrolYenile',
     'okSifirla',
     'kosuSifirla',
-    'kosuYenidenSirala',
-  ])
+    'kosuYenidenSirala'
+  ]) {
     assert.doesNotMatch(t(S[ad]), /duraklat_at/, ad);
+  }
   assert.match(t(S.ogeSahiplen), /AND govde = \$4 AND etiket = \$5$/);
   assert.match(
     t(S.kuyrukDuraklat),
-    /WHERE id = \$1 AND hazir = 1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\) AND duraklat_at IS NULL$/,
+    /WHERE id = \$1 AND hazir = 1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\) AND duraklat_at IS NULL$/
   );
   assert.match(
     t(S.kuyrukDevam),
-    /SET duraklat_at = NULL, duraklatan = NULL WHERE id = \$1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\) AND duraklat_at IS NOT NULL$/,
+    /SET duraklat_at = NULL, duraklatan = NULL WHERE id = \$1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\) AND duraklat_at IS NOT NULL$/
   );
   assert.match(
     t(S.kosuYenidenSirala),
-    /SET durum = 'BEKLIYOR', asama = NULL, deneme_id = NULL, kosu_id = NULL, on_kontrol_kosu_id = NULL, baslama_at = NULL, neden = \$3 WHERE/,
+    /SET durum = 'BEKLIYOR', asama = NULL, deneme_id = NULL, kosu_id = NULL, on_kontrol_kosu_id = NULL, baslama_at = NULL, neden = \$3 WHERE/
   );
   assert.match(
     t(S.kosuYenidenSirala),
-    /WHERE id = \$1 AND durum = 'CALISIYOR' AND asama = 'kosu' AND kosu_id = \$2 AND EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk q WHERE q\.id = nginx_loadtest_kuyruk_ogeler\.kuyruk_id AND q\.durum IN \('CALISIYOR', 'DINLENME'\)\)$/,
+    /WHERE id = \$1 AND durum = 'CALISIYOR' AND asama = 'kosu' AND kosu_id = \$2 AND EXISTS \(SELECT 1 FROM nginx_loadtest_kuyruk q WHERE q\.id = nginx_loadtest_kuyruk_ogeler\.kuyruk_id AND q\.durum IN \('CALISIYOR', 'DINLENME'\)\)$/
   );
   assert.match(
     t(S.ogeGuncelle),
-    /SET etiket = \$3, govde = \$4, butce_sn = \$5, uyari_turleri = \$6, neden = NULL, deneme = 0, sonraki_deneme_at = NULL WHERE id = \$2 AND kuyruk_id = \$1 AND durum = 'BEKLIYOR' AND on_kontrol_kosu_id IS NULL AND kosu_id IS NULL$/,
+    /SET etiket = \$3, govde = \$4, butce_sn = \$5, uyari_turleri = \$6, neden = NULL, deneme = 0, sonraki_deneme_at = NULL WHERE id = \$2 AND kuyruk_id = \$1 AND durum = 'BEKLIYOR' AND on_kontrol_kosu_id IS NULL AND kosu_id IS NULL$/
   );
   assert.match(t(S.kuyrukTurlerEkle), /COALESCE\(onaylanan_turler, ''\) = \$3$/);
   const sablon = require('../sablon.cjs');
-  for (const [ad, q] of Object.entries(sablon.SQL))
+  for (const [ad, q] of Object.entries(sablon.SQL)) {
     assert.match(q.trimStart(), /^(SELECT|UPDATE|INSERT) \/\*KQ:\w+\*\//, ad);
+  }
   assert.match(
     require('../../db/index.cjs')._adaptSql(sablon.SQL.ekle),
-    /OUTPUT INSERTED\.id VALUES/,
+    /OUTPUT INSERTED\.id VALUES/
   );
   const kur = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.match(
     kur,
-    /CREATE TABLE nginx_loadtest_kuyruk \([^`]*duraklat_at\s+DATETIME2 NULL,\s+duraklatan\s+NVARCHAR\(100\) NULL/,
+    /CREATE TABLE nginx_loadtest_kuyruk \([^`]*duraklat_at\s+DATETIME2 NULL,\s+duraklatan\s+NVARCHAR\(100\) NULL/
   );
   assert.match(
     kur,
-    /table: 'nginx_loadtest_kuyruk',\s*col: 'duraklat_at',\s*sql: `ALTER TABLE nginx_loadtest_kuyruk ADD duraklat_at DATETIME2 NULL`/,
+    /table: 'nginx_loadtest_kuyruk',\s*col: 'duraklat_at',\s*sql: `ALTER TABLE nginx_loadtest_kuyruk ADD duraklat_at DATETIME2 NULL`/
   );
   assert.match(
     kur,
-    /table: 'nginx_loadtest_kuyruk',\s*col: 'duraklatan',\s*sql: `ALTER TABLE nginx_loadtest_kuyruk ADD duraklatan NVARCHAR\(100\) NULL`/,
+    /table: 'nginx_loadtest_kuyruk',\s*col: 'duraklatan',\s*sql: `ALTER TABLE nginx_loadtest_kuyruk ADD duraklatan NVARCHAR\(100\) NULL`/
   );
   assert.match(
     kur,
-    /name: 'nginx_loadtest_sablonlar',\s+sql: .\s+CREATE TABLE nginx_loadtest_sablonlar \(/,
+    /name: 'nginx_loadtest_sablonlar',\s+sql: .\s+CREATE TABLE nginx_loadtest_sablonlar \(/
   );
   assert.match(
     kur,
-    /CREATE TABLE nginx_loadtest_sablonlar \([^`]*ad\s+NVARCHAR\(120\) NOT NULL[^`]*govde\s+NVARCHAR\(MAX\) NOT NULL[^`]*silindi\s+BIT NOT NULL DEFAULT 0/,
+    /CREATE TABLE nginx_loadtest_sablonlar \([^`]*ad\s+NVARCHAR\(120\) NOT NULL[^`]*govde\s+NVARCHAR\(MAX\) NOT NULL[^`]*silindi\s+BIT NOT NULL DEFAULT 0/
   );
   assert.match(
     kur,
-    /CREATE UNIQUE INDEX UX_nls_ad ON nginx_loadtest_sablonlar \(ad\) WHERE silindi = 0/,
+    /CREATE UNIQUE INDEX UX_nls_ad ON nginx_loadtest_sablonlar \(ad\) WHERE silindi = 0/
   );
 });
 
@@ -1696,7 +1726,7 @@ test('KQ27 ortak etiket kurali: duzenleme de olusturmayla ayni, kod suzgeci', ()
   assert.equal(kuyruk.ogeEtiketi(' A3 ', 'Öğe: '), 'A3');
   assert.throws(
     () => kuyruk.ogeEtiketi('  ', 'Öğe: '),
-    (e) => e.status === 400 && /^Öğe: etiket zorunlu/.test(e.message),
+    (e) => e.status === 400 && /^Öğe: etiket zorunlu/.test(e.message)
   );
   assert.throws(() => kuyruk.ogeEtiketi(5, 'Öğe: '), /etiket zorunlu/);
   assert.throws(() => kuyruk.ogeEtiketi('x'.repeat(101), 'Öğe: '), /en çok 100/);
@@ -1712,7 +1742,7 @@ test('KQ28 durdurulan kosunun iki yazimi: arada kesinti dinlenmeyi kaybetmez, so
     const I = sahteIslem();
     const id = kuyrukKur(D, {
       kuyruk: { bekleme_dk: 2 },
-      ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }],
+      ogeler: [{ etiket: 'A1' }, { etiket: 'A2' }]
     });
     await tur(I);
     bitir(101);
@@ -1722,7 +1752,7 @@ test('KQ28 durdurulan kosunun iki yazimi: arada kesinti dinlenmeyi kaybetmez, so
       lock_id: 'L102',
       held: 1,
       locked_until: D.simdi + 20 * DK,
-      awx_job_id: 901,
+      awx_job_id: 901
     });
     bitir(102, 'CANCELED');
     return { I, id };
@@ -1737,12 +1767,12 @@ test('KQ28 durdurulan kosunun iki yazimi: arada kesinti dinlenmeyi kaybetmez, so
     assert.deepEqual(
       [oge(1).durum, oge(1).kosu_id, kq(id).durum, kq(id).dinlenme_kosu_id, kq(id).dinlenme_bitis],
       ['BEKLIYOR', null, 'DINLENME', 102, null],
-      `${ad} kesintisinden sonra tamamlanmadi`,
+      `${ad} kesintisinden sonra tamamlanmadi`
     );
     assert.equal(
       D.kuyrukSorgular.filter((x) => x.ad === 'dinlenmeyeGec' && x.params[1] === 102).length,
       ad === 'dinlenmeyeGec' ? 2 : 1,
-      'dinlenme ikinci kez kuruldu',
+      'dinlenme ikinci kez kuruldu'
     );
   }
   // Kuyruk DINLENME'de, oge yazilamadi, bu sirada IPTAL: oge bastan kosulmaz, HATALI kapanir (yetim BEKLIYOR yok).
@@ -1771,7 +1801,7 @@ test('KQ29 Durdur basilmis FAILED kosu da bastan kosulur; Durdur basilmamis FAIL
   assert.deepEqual(
     [oge(1).durum, oge(1).kosu_id, kq(id).durum],
     ['BEKLIYOR', null, 'DINLENME'],
-    'durdurulan kosu sessizce HATALI oldu',
+    'durdurulan kosu sessizce HATALI oldu'
   );
   assert.match(oge(1).neden, /duraklatmada durduruldu/);
   ({ I, id } = await kur());
@@ -1800,7 +1830,7 @@ test('KQ30 kapi kararlari govdeye bagli: karar verilirken duzenlenen oge ATLANDI
     vhost: 'app.test.local',
     yukHost: 'ORNGXT34',
     sni: false,
-    parametreler: { hizlar: [100] },
+    parametreler: { hizlar: [100] }
   });
   const duzenle = (id) =>
     db.query(kuyruk.SQL.ogeGuncelle, [id, 1, 'A1 duzeltildi', yeniGovde, 100, '[]']);
@@ -1813,14 +1843,14 @@ test('KQ30 kapi kararlari govdeye bagli: karar verilirken duzenlenen oge ATLANDI
     await duzenle(id);
     throw Object.assign(new Error('eski ayar kapidan gecmedi'), {
       status: 409,
-      code: 'host_uretim',
+      code: 'host_uretim'
     });
   };
   await tur(I);
   assert.deepEqual(
     [oge(1).durum, oge(1).etiket, oge(1).neden],
     ['BEKLIYOR', 'A1 duzeltildi', null],
-    'duzeltilen oge eski kararla atlandi',
+    'duzeltilen oge eski kararla atlandi'
   );
   I.plan = asilPlan;
   await tur(I);
@@ -1848,8 +1878,8 @@ test('KQ31 duzenleme gecici hata sayacini ve geri cekilmeyi sifirlar: oge hemen 
   const I = sahteIslem();
   const id = kuyrukKur(D, {
     ogeler: [
-      { etiket: 'A1', deneme: 5, sonraki_deneme_at: D.simdi + 15 * DK, neden: 'geçici hata (5/6)' },
-    ],
+      { etiket: 'A1', deneme: 5, sonraki_deneme_at: D.simdi + 15 * DK, neden: 'geçici hata (5/6)' }
+    ]
   });
   await tur(I);
   assert.equal(I.launch.length, 0, 'geri cekilmede oge baslamamali');
@@ -1859,7 +1889,7 @@ test('KQ31 duzenleme gecici hata sayacini ve geri cekilmeyi sifirlar: oge hemen 
     'A1 yeni',
     '{"senaryoId":2,"hedefIp":"10.0.0.9"}',
     100,
-    '[]',
+    '[]'
   ]);
   assert.deepEqual([oge(1).deneme, oge(1).sonraki_deneme_at, oge(1).neden], [0, null, null]);
   I.okHata.push(Object.assign(new Error('AWX yok'), { status: 424 }));
@@ -1867,7 +1897,7 @@ test('KQ31 duzenleme gecici hata sayacini ve geri cekilmeyi sifirlar: oge hemen 
   assert.deepEqual(
     [oge(1).durum, oge(1).deneme],
     ['BEKLIYOR', 1],
-    'eski denemeler yeni ayara sayildi',
+    'eski denemeler yeni ayara sayildi'
   );
   assert.match(oge(1).neden, /geçici hata \(1\/6\)/);
 });

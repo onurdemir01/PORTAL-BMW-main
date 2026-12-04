@@ -18,7 +18,7 @@ import type {
   NcServisFilo,
   NcServisSatiri,
   SpaGecisUygulama,
-  SpaOzetSatir,
+  SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
 import {
@@ -28,7 +28,7 @@ import {
   ozetSatiriBul,
   servisAdi,
   type Karar,
-  type OzetBagi,
+  type OzetBagi
 } from './spaInternetEnvanterSaf';
 
 const karar = (k: Partial<Karar> & { metin: string }): Karar => ({
@@ -36,7 +36,7 @@ const karar = (k: Partial<Karar> & { metin: string }): Karar => ({
   olcum: false,
   soluk: false,
   ipucu: '',
-  ...k,
+  ...k
 });
 const olculemedi = (ipucu: string): Karar =>
   karar({ metin: 'ölçülemedi', ton: 'uyari', olcum: true, ipucu });
@@ -57,12 +57,13 @@ export interface Uygulama {
 /** Filo -> uygulama satırları (anahtar sırasıyla; servis ayrımı satır içinde). */
 export function intranetUygulamalari(f: NcServisFilo): Uygulama[] {
   const m = new Map<string, Uygulama>();
-  for (const s of f.servisler)
+  for (const s of f.servisler) {
     for (const r of s.uygulamalar) {
       const u = m.get(r.key) || { key: r.key, ns: r.ns, app: r.app, servisler: [] };
       u.servisler.push({ servis: s.servis, r });
       m.set(r.key, u);
     }
+  }
   return [...m.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
@@ -79,9 +80,13 @@ export type SinifDurumu =
   'intranet' | 'internet' | 'internet-varsayilan' | 'olculemedi' | 'ozet-yok';
 export function sinifDurumu(u: Uygulama, harita: ReadonlyMap<string, SpaOzetSatir>): SinifDurumu {
   const s = ozetSatiriBul(paketSatiri(u), harita);
-  if (!s) return 'ozet-yok';
+  if (!s) {
+    return 'ozet-yok';
+  }
   const a = s.agSinifi;
-  if (a?.deger === 'internet' && a.kaynak === 'nd-varsayilan') return 'internet-varsayilan';
+  if (a?.deger === 'internet' && a.kaynak === 'nd-varsayilan') {
+    return 'internet-varsayilan';
+  }
   return a?.deger || 'olculemedi';
 }
 
@@ -90,7 +95,7 @@ export const SINIF_DISI_METNI: Record<SinifDisi, string> = {
   internet: 'sınıfı internet',
   'internet-varsayilan': 'sınıfı internet (networkDomain beyanı yok)',
   olculemedi: 'sınıfı ölçülemedi',
-  'ozet-yok': 'SPA özetinde yok',
+  'ozet-yok': 'SPA özetinde yok'
 };
 
 /**
@@ -99,21 +104,25 @@ export const SINIF_DISI_METNI: Record<SinifDisi, string> = {
  */
 export function servisBirlesimi(
   kararlar: { servis: string; k: Karar }[],
-  bos: () => Karar = () => olculemedi('Tanım yok.'),
+  bos: () => Karar = () => olculemedi('Tanım yok.')
 ): Karar {
-  if (!kararlar.length) return bos();
+  if (!kararlar.length) {
+    return bos();
+  }
   const ilk = kararlar[0].k;
   if (kararlar.every((x) => x.k.metin === ilk.metin && x.k.ton === ilk.ton)) {
-    if (kararlar.length === 1) return ilk;
+    if (kararlar.length === 1) {
+      return ilk;
+    }
     return {
       ...ilk,
-      ipucu: `${ilk.ipucu}\nServisler: ${kararlar.map((x) => servisAdi(x.servis)).join(', ')}`,
+      ipucu: `${ilk.ipucu}\nServisler: ${kararlar.map((x) => servisAdi(x.servis)).join(', ')}`
     };
   }
   return karar({
     metin: 'servislerde farklı',
     ton: 'kotu',
-    ipucu: kararlar.map((x) => `${servisAdi(x.servis)}: ${x.k.metin}`).join('\n'),
+    ipucu: kararlar.map((x) => `${servisAdi(x.servis)}: ${x.k.metin}`).join('\n')
   });
 }
 
@@ -133,7 +142,9 @@ export function esitlikBirlesik(u: Uygulama, hostlar: readonly string[]): Karar 
   const ks = u.servisler.map((x) => ({ servis: x.servis, k: esitlikKarari(x.r, hostlar) }));
   const kotu = ks.find((x) => x.k.ton === 'kotu');
   const secilen = kotu || ks.find((x) => x.k.olcum) || ks[0];
-  if (ks.length === 1) return secilen.k;
+  if (ks.length === 1) {
+    return secilen.k;
+  }
   return { ...secilen.k, ipucu: `${servisAdi(secilen.servis)}: ${secilen.k.ipucu}` };
 }
 
@@ -152,12 +163,14 @@ const ROUTE_SEBEP: Record<string, string> = {
   'baglanti-olculmedi': 'bağlantı sayacı ölçülmedi',
   'seri-yok': 'route son günde seri üretmedi',
   'eksik-gun': 'route bazı günlerde ölçülmedi',
-  bayat: 'ölçüm eski',
+  bayat: 'ölçüm eski'
 };
 
 /** Route düzeyinin neden karar veremediği (ipucu için). */
 function routeNedeni(o: NonNullable<SpaOzetSatir['trafik']['ocp']> | null | undefined): string {
-  if (!o) return "OpenShift: uygulamanın uzun route'u yok.";
+  if (!o) {
+    return "OpenShift: uygulamanın uzun route'u yok.";
+  }
   const s = Object.entries(o.sebepler || {})
     .map(([k, n]) => `${ROUTE_SEBEP[k] || k} (${fmtNumber(n)})`)
     .join(', ');
@@ -189,43 +202,47 @@ function dynatraceKarari(t: SpaOzetSatir['trafik'], routeNot: string): IstekKara
     : '';
   const not = `${routeNot}\nDynatrace servis çağrıları${pencereMetni}.${kapsam}`;
   if (t.istek === 'var') {
-    if (t.reqShown == null)
+    if (t.reqShown == null) {
       return {
         ...karar({ metin: 'var', ton: 'uyari', ipucu: `İstek var; sayı yok.\n${not}` }),
-        kaynak: 'Dynatrace',
+        kaynak: 'Dynatrace'
       };
+    }
     const sayi = fmtNumber(t.reqShown);
-    if (uzun)
+    if (uzun) {
       return {
         ...karar({
           metin: pencere == null ? 'var' : `${fmtNumber(pencere)} günde var`,
           ton: 'uyari',
-          ipucu: `${pencere == null ? 'Pencere bilinmiyor' : `${fmtNumber(pencere)} günde`}: ${sayi} istek. Son 7 günde istek olup olmadığı bilinmiyor.\n${not}`,
+          ipucu: `${pencere == null ? 'Pencere bilinmiyor' : `${fmtNumber(pencere)} günde`}: ${sayi} istek. Son 7 günde istek olup olmadığı bilinmiyor.\n${not}`
         }),
-        kaynak: 'Dynatrace',
+        kaynak: 'Dynatrace'
       };
-    if (kisa || kismi)
+    }
+    if (kisa || kismi) {
       return {
         ...karar({
           metin: `≥ ${sayi}`,
           ton: 'uyari',
-          ipucu: `Sayı alt sınır (pencere 7 günden kısa ya da cluster'ların bir kısmı ölçüldü).\n${not}`,
+          ipucu: `Sayı alt sınır (pencere 7 günden kısa ya da cluster'ların bir kısmı ölçüldü).\n${not}`
         }),
-        kaynak: 'Dynatrace',
+        kaynak: 'Dynatrace'
       };
+    }
     return { ...karar({ metin: sayi, ipucu: `İstek var.\n${not}` }), kaynak: 'Dynatrace' };
   }
   if (t.istek === 'yok') {
-    if (pencere == null || kisa)
+    if (pencere == null || kisa) {
       return {
         ...karar({
           metin: 'kısmi',
           ton: 'uyari',
           olcum: true,
-          ipucu: `${pencere == null ? 'Ölçülen pencerede' : `Ölçülen ${fmtNumber(pencere)} günde`} istek görülmedi; 7 gün için "0" denmez.\n${not}`,
+          ipucu: `${pencere == null ? 'Ölçülen pencerede' : `Ölçülen ${fmtNumber(pencere)} günde`} istek görülmedi; 7 gün için "0" denmez.\n${not}`
         }),
-        kaynak: 'Dynatrace',
+        kaynak: 'Dynatrace'
       };
+    }
     return { ...karar({ metin: '0', ipucu: `Ölçüldü: istek yok.\n${not}` }), kaynak: 'Dynatrace' };
   }
   const neden =
@@ -240,11 +257,15 @@ function dynatraceKarari(t: SpaOzetSatir['trafik'], routeNot: string): IstekKara
  * (uzun route yok ya da ölçülemedi) Dynatrace; ikisi de yoksa ölçülemedi. Ölçülmeyen hiçbir zaman "0" değil.
  */
 export function ocpIstekKarari(b: OzetBagi): IstekKarari {
-  if (b.durum === 'yukleniyor')
+  if (b.durum === 'yukleniyor') {
     return { ...karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }), kaynak: null };
-  if (b.durum === 'hata') return { ...olculemedi(`SPA özeti okunamadı: ${b.sebep}`), kaynak: null };
-  if (b.durum === 'satir-yok' || !b.satir.trafik)
+  }
+  if (b.durum === 'hata') {
+    return { ...olculemedi(`SPA özeti okunamadı: ${b.sebep}`), kaynak: null };
+  }
+  if (b.durum === 'satir-yok' || !b.satir.trafik) {
     return { ...olculemedi('Uygulama SPA özetinde yok; istek okunamadı.'), kaynak: null };
+  }
   const t = b.satir.trafik;
   const o = t.ocp;
   const routeNot = "OpenShift router, son 7 gün, uygulamanın tüm uzun route'ları";
@@ -255,47 +276,50 @@ export function ocpIstekKarari(b: OzetBagi): IstekKarari {
       ? `\n${fmtNumber(o.baglanti)} route yalnız bağlantı sayıyor (HTTP isteği bilinmiyor).`
       : '';
     const eksik = o.olculemedi ? `\n${routeNedeni(o)}` : '';
-    if (o.req7 == null || (o.req7 === 0 && o.baglanti))
+    if (o.req7 == null || (o.req7 === 0 && o.baglanti)) {
       return {
         ...karar({
           metin: 'var',
           ton: 'uyari',
-          ipucu: `İstek ya da bağlantı var; sayı bilinmiyor.${bag}${eksik}\n${routeNot}${gun}.`,
+          ipucu: `İstek ya da bağlantı var; sayı bilinmiyor.${bag}${eksik}\n${routeNot}${gun}.`
         }),
-        kaynak: 'OpenShift',
+        kaynak: 'OpenShift'
       };
-    if (o.altSinir)
+    }
+    if (o.altSinir) {
       return {
         ...karar({
           metin: `≥ ${fmtNumber(o.req7)}`,
           ton: 'uyari',
-          ipucu: `Sayı alt sınır.${bag}${eksik}\n${routeNot}${gun}.`,
+          ipucu: `Sayı alt sınır.${bag}${eksik}\n${routeNot}${gun}.`
         }),
-        kaynak: 'OpenShift',
+        kaynak: 'OpenShift'
       };
+    }
     return {
       ...karar({ metin: fmtNumber(o.req7), ipucu: `${routeNot}.` }),
-      kaynak: 'OpenShift',
+      kaynak: 'OpenShift'
     };
   }
   if (o?.durum === 'yok') {
-    if (o.olculenGun != null && o.olculenGun < 7)
+    if (o.olculenGun != null && o.olculenGun < 7) {
       return {
         ...karar({
           metin: 'kısmi',
           ton: 'uyari',
           olcum: true,
-          ipucu: `Ölçülen ${fmtNumber(o.olculenGun)} günde istek görülmedi; 7 gün için "0" denmez.\n${routeNot}.`,
+          ipucu: `Ölçülen ${fmtNumber(o.olculenGun)} günde istek görülmedi; 7 gün için "0" denmez.\n${routeNot}.`
         }),
-        kaynak: 'OpenShift',
+        kaynak: 'OpenShift'
       };
+    }
     const celiski =
       t.istek === 'var'
         ? '\nDynatrace istek görüyor (kısa DNS ya da küme içi çağrı olabilir).'
         : '';
     return {
       ...karar({ metin: '0', ipucu: `Ölçüldü: route'lar istek almadı.${celiski}\n${routeNot}.` }),
-      kaynak: 'OpenShift',
+      kaynak: 'OpenShift'
     };
   }
   return dynatraceKarari(t, routeNedeni(o));
@@ -307,9 +331,11 @@ export function sinifSayaci(durumlar: readonly SinifDisi[]): Record<SinifDisi, n
     internet: 0,
     'internet-varsayilan': 0,
     olculemedi: 0,
-    'ozet-yok': 0,
+    'ozet-yok': 0
   };
-  for (const d of durumlar) out[d] += 1;
+  for (const d of durumlar) {
+    out[d] += 1;
+  }
   return out;
 }
 
@@ -339,14 +365,18 @@ export function gecisHaritasi(liste: readonly SpaGecisUygulama[]): Map<string, S
 export function gecisBul(
   u: Uygulama,
   ozetSatiri: SpaOzetSatir | null,
-  harita: ReadonlyMap<string, SpaGecisUygulama>,
+  harita: ReadonlyMap<string, SpaGecisUygulama>
 ): SpaGecisUygulama | null {
   const adaylar = [
     ozetSatiri ? gecisAnahtari(ozetSatiri.namespace, ozetSatiri.uygulama) : null,
     gecisAnahtari(u.ns, u.app),
-    u.ns.toLowerCase().endsWith('-prod') ? null : gecisAnahtari(`${u.ns}-prod`, u.app),
+    u.ns.toLowerCase().endsWith('-prod') ? null : gecisAnahtari(`${u.ns}-prod`, u.app)
   ];
-  for (const a of adaylar) if (a && harita.has(a)) return harita.get(a) || null;
+  for (const a of adaylar) {
+    if (a && harita.has(a)) {
+      return harita.get(a) || null;
+    }
+  }
   return null;
 }
 
@@ -371,19 +401,22 @@ export interface GecisKarari {
  * dizin anahtarları tutmadıysa eşleme ÖLÇÜLEMEDİ; "takvimde yok" yalnız OCP adıyla da arandıysa yazılır.
  */
 export function gecisKarari(g: GecisDurumu, u: Uygulama, bag: OzetBagi): GecisKarari {
-  if (g.durum === 'yukleniyor')
+  if (g.durum === 'yukleniyor') {
     return { satirlar: ['…'], ton: null, soluk: true, ipucu: 'Yükleniyor' };
-  if (g.durum === 'hata')
+  }
+  if (g.durum === 'hata') {
     return {
       satirlar: ['okunamadı'],
       ton: 'uyari',
       soluk: false,
-      ipucu: `Geçiş takvimi okunamadı: ${g.sebep}`,
+      ipucu: `Geçiş takvimi okunamadı: ${g.sebep}`
     };
+  }
   const x = gecisBul(u, bag.durum === 'satir' ? bag.satir : null, g.harita);
-  if (!x && bag.durum === 'yukleniyor')
+  if (!x && bag.durum === 'yukleniyor') {
     return { satirlar: ['…'], ton: null, soluk: true, ipucu: 'SPA özeti yükleniyor' };
-  if (!x && bag.durum !== 'satir')
+  }
+  if (!x && bag.durum !== 'satir') {
     return {
       satirlar: ['eşlenemedi'],
       ton: 'uyari',
@@ -392,27 +425,31 @@ export function gecisKarari(g: GecisDurumu, u: Uygulama, bag: OzetBagi): GecisKa
         (bag.durum === 'hata'
           ? `SPA özeti okunamadı (${bag.sebep}); `
           : 'Uygulama SPA özetinde yok; ') +
-        'OpenShift adı bilinmiyor, Nginx dizin adıyla takvimde bulunamadı.',
+        'OpenShift adı bilinmiyor, Nginx dizin adıyla takvimde bulunamadı.'
     };
-  if (!x?.gecisler.length)
+  }
+  if (!x?.gecisler.length) {
     return {
       satirlar: ['takvimde yok'],
       ton: null,
       soluk: true,
-      ipucu: 'Uygulama Intranet SPA geçiş takviminde yok.',
+      ipucu: 'Uygulama Intranet SPA geçiş takviminde yok.'
     };
+  }
   const dcOf = (dc: string | null) => {
-    if (dc) return dc;
+    if (dc) {
+      return dc;
+    }
     return g.planOkunamadi ? 'DC okunamadı' : null;
   };
   return {
     satirlar: x.gecisler.map((v) =>
-      [v.set, gecisTarihi(v.tarih), dcOf(v.dc)].filter(Boolean).join(' · '),
+      [v.set, gecisTarihi(v.tarih), dcOf(v.dc)].filter(Boolean).join(' · ')
     ),
     ton: null,
     soluk: false,
     ipucu:
       `Geçiş takvimi: ${x.namespace}/${x.uygulama}` +
-      (g.planOkunamadi ? `\nSet planı okunamadı (DC bilinmiyor): ${g.planOkunamadi}` : ''),
+      (g.planOkunamadi ? `\nSet planı okunamadı (DC bilinmiyor): ${g.planOkunamadi}` : '')
   };
 }

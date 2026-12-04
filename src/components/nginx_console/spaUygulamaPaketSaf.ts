@@ -24,7 +24,7 @@ import type {
   SpaOzetEkip,
   SpaOzetKart,
   SpaOzetOcpSurum,
-  SpaOzetSatir,
+  SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
 import { FILO_ADI, npMini, npTaramaMetni, ocpSebebi } from './spaEnvanterOzetSaf';
@@ -33,7 +33,7 @@ import {
   farkliSunucular,
   servisAdi,
   type Karar,
-  type OzetBagi,
+  type OzetBagi
 } from './spaInternetEnvanterSaf';
 import type { IstekKarari } from './spaIntranetEnvanterSaf';
 
@@ -71,18 +71,20 @@ export const ozetAnahtari = (ns: string, app: string) => `${ns}|${app}`.toLowerC
 /** Özet satırları -> anahtar haritası (tam satır: sorun, ekip, Nginx, istek ve sürüm aynı satırdan okunur). */
 export function ozetHaritasi(satirlar: readonly SpaOzetSatir[]): Map<string, SpaOzetSatir> {
   const m = new Map<string, SpaOzetSatir>();
-  for (const s of satirlar) m.set(ozetAnahtari(s.namespace, s.uygulama), s);
+  for (const s of satirlar) {
+    m.set(ozetAnahtari(s.namespace, s.uygulama), s);
+  }
   return m;
 }
 
 const karar = (
-  o: Partial<PaketKarar> & Pick<PaketKarar, 'metin' | 'ipucu' | 'csv'>,
+  o: Partial<PaketKarar> & Pick<PaketKarar, 'metin' | 'ipucu' | 'csv'>
 ): PaketKarar => ({
   ton: null,
   olcum: false,
   soluk: false,
   rozet: null,
-  ...o,
+  ...o
 });
 
 const YUKLENIYOR = karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor', csv: '' });
@@ -99,37 +101,37 @@ export const SORUN_SECENEKLERI = [
   {
     id: 's2',
     ad: 'Nginx’e kurulmamış',
-    ipucu: 'PROD: Nginx’te yok, kısmi kurulu ya da yanlış internet filosunda',
+    ipucu: 'PROD: Nginx’te yok, kısmi kurulu ya da yanlış internet filosunda'
   },
   {
     id: 's3',
     ad: 'Sürüm / paket farkı',
     ipucu:
-      'PROD: paketin sürümü, içeriği ya da config’i Nginx sunucuları arasında farklı ya da sıkıştırılmış dosyaları eski',
+      'PROD: paketin sürümü, içeriği ya da config’i Nginx sunucuları arasında farklı ya da sıkıştırılmış dosyaları eski'
   },
   {
     id: 's45',
     ad: 'Yanlış filo',
     ipucu:
-      'Intranet uygulama internet Nginx’te ya da internet uygulama intranet Nginx’te (PROD filoları; non-PROD dizin taraması)',
+      'Intranet uygulama internet Nginx’te ya da internet uygulama intranet Nginx’te (PROD filoları; non-PROD dizin taraması)'
   },
   {
     id: 's6',
     ad: 'Konfigürasyon hatası',
     ipucu:
-      'PROD: conf / paket dizini / server bloğu eksik, nginx -t düşüyor, kırık include ya da tanım sunucular arasında farklı',
+      'PROD: conf / paket dizini / server bloğu eksik, nginx -t düşüyor, kırık include ya da tanım sunucular arasında farklı'
   },
   {
     id: 's1',
     ad: 'networkDomain ≠ route',
-    ipucu: 'networkDomain beyanı uzun route sınıfıyla çelişiyor ya da sınıf belirlenemedi',
+    ipucu: 'networkDomain beyanı uzun route sınıfıyla çelişiyor ya da sınıf belirlenemedi'
   },
   {
     id: 's9',
     ad: 'Nginx’te kurulu, route’tan istek alıyor',
     ipucu:
-      'PROD: Nginx’te kurulu (tam ya da kısmi), ama OpenShift route’u hâlâ istek alıyor (route düzeyi; ölçülemediyse Dynatrace)',
-  },
+      'PROD: Nginx’te kurulu (tam ya da kısmi), ama OpenShift route’u hâlâ istek alıyor (route düzeyi; ölçülemediyse Dynatrace)'
+  }
 ] as const satisfies readonly { id: SpaOzetKart; ad: string; ipucu: string }[];
 export type SorunSecenek = (typeof SORUN_SECENEKLERI)[number]['id'];
 
@@ -141,7 +143,7 @@ export const ESKI_SORUN_ADI = {
   s7: 'Eşlenik değil',
   s8: '404 riski',
   ocp: 'Nginx sürümü OpenShift’ten farklı',
-  rs: 'Route’u olmayan SPA',
+  rs: 'Route’u olmayan SPA'
 } as const;
 type EskiSorun = keyof typeof ESKI_SORUN_ADI;
 /** Süzgecin değeri: tümü, altı soru, eski bağlantı kartı ya da özet satırı olmayan (ölçülemedi). */
@@ -152,7 +154,7 @@ const ESKI_ESLEME: Record<string, SorunSecenek> = {
   s5: 's45',
   np4: 's45',
   np5: 's45',
-  np45: 's45',
+  np45: 's45'
 };
 const secenekMi = (k: string): k is SorunSecenek => SORUN_SECENEKLERI.some((o) => o.id === k);
 const eskiMi = (k: string): k is EskiSorun => Object.hasOwn(ESKI_SORUN_ADI, k);
@@ -163,8 +165,12 @@ export function sorunOku(p: URLSearchParams): SorunSecim {
     .map((x) => x.trim())
     .filter(Boolean);
   for (const k of adaylar) {
-    if (k === 'olculemedi' || secenekMi(k) || eskiMi(k)) return k;
-    if (ESKI_ESLEME[k]) return ESKI_ESLEME[k];
+    if (k === 'olculemedi' || secenekMi(k) || eskiMi(k)) {
+      return k;
+    }
+    if (ESKI_ESLEME[k]) {
+      return ESKI_ESLEME[k];
+    }
   }
   return 'tumu';
 }
@@ -173,16 +179,25 @@ export function sorunOku(p: URLSearchParams): SorunSecim {
 export function sorunYaz(p: URLSearchParams, s: SorunSecim): URLSearchParams {
   const n = new URLSearchParams(p);
   n.delete('soru');
-  if (s === 'tumu') n.delete('sorun');
-  else n.set('sorun', s);
+  if (s === 'tumu') {
+    n.delete('sorun');
+  } else {
+    n.set('sorun', s);
+  }
   return n;
 }
 
 /** Sorun süzgecinin adı (seçenek ve sayaç metni). */
 export function sorunAdi(s: SorunSecim): string {
-  if (s === 'tumu') return 'tümü';
-  if (s === 'olculemedi') return 'ölçülemedi (SPA özetinde yok)';
-  if (eskiMi(s)) return ESKI_SORUN_ADI[s];
+  if (s === 'tumu') {
+    return 'tümü';
+  }
+  if (s === 'olculemedi') {
+    return 'ölçülemedi (SPA özetinde yok)';
+  }
+  if (eskiMi(s)) {
+    return ESKI_SORUN_ADI[s];
+  }
   return SORUN_SECENEKLERI.find((o) => o.id === s)?.ad || s;
 }
 
@@ -191,11 +206,19 @@ export function sorunAdi(s: SorunSecim): string {
  * non-PROD np45'i birlikte sayar. Özet satırı olmayan ya da özet okunamayan uygulama yalnız "ölçülemedi"de.
  */
 export function sorunaUyar(b: OzetBagi, s: SorunSecim): boolean {
-  if (s === 'tumu') return true;
-  if (s === 'olculemedi') return b.durum === 'hata' || b.durum === 'satir-yok';
-  if (b.durum !== 'satir') return false;
+  if (s === 'tumu') {
+    return true;
+  }
+  if (s === 'olculemedi') {
+    return b.durum === 'hata' || b.durum === 'satir-yok';
+  }
+  if (b.durum !== 'satir') {
+    return false;
+  }
   const sorunlar: readonly string[] = b.satir.onem.sorunlar;
-  if (s === 's45') return sorunlar.includes('s45') || sorunlar.includes('np45');
+  if (s === 's45') {
+    return sorunlar.includes('s45') || sorunlar.includes('np45');
+  }
   return sorunlar.includes(s) || (b.satir.onem.bilgiler || []).includes(s);
 }
 
@@ -218,37 +241,46 @@ const FILO_SIRASI: readonly NcServisFilo['id'][] = ['glomo', 'nonglomo', 'intran
  */
 export function servisHaritasi(
   d: NcServisEnvanter,
-  anahtarlar: ReadonlySet<string>,
+  anahtarlar: ReadonlySet<string>
 ): Map<string, NginxServisGirdisi[]> {
   const m = new Map<string, NginxServisGirdisi[]>();
-  for (const f of d.filolar || [])
-    for (const s of f.servisler || [])
+  for (const f of d.filolar || []) {
+    for (const s of f.servisler || []) {
       for (const r of s.uygulamalar || []) {
         const adaylar = [
           r.networkDomain?.namespace ? ozetAnahtari(r.networkDomain.namespace, r.app) : null,
           ozetAnahtari(r.ns, r.app),
-          r.ns.toLowerCase().endsWith('-prod') ? null : ozetAnahtari(`${r.ns}-prod`, r.app),
+          r.ns.toLowerCase().endsWith('-prod') ? null : ozetAnahtari(`${r.ns}-prod`, r.app)
         ];
         const a = adaylar.find((x): x is string => !!x && anahtarlar.has(x));
-        if (!a) continue;
+        if (!a) {
+          continue;
+        }
         const l = m.get(a) || [];
         l.push({ filo: f.id, servis: s.servis, r, hostlar: f.hosts });
         m.set(a, l);
       }
-  for (const l of m.values())
+    }
+  }
+  for (const l of m.values()) {
     l.sort(
       (x, y) =>
         FILO_SIRASI.indexOf(x.filo) - FILO_SIRASI.indexOf(y.filo) ||
-        x.servis.localeCompare(y.servis, 'tr'),
+        x.servis.localeCompare(y.servis, 'tr')
     );
+  }
   return m;
 }
 
 /** Servis tanımının görünen adı: internet servisi kendi adıyla; intranet ve özel kovalar filo adıyla. */
 export function servisEtiketi(g: Pick<NginxServisGirdisi, 'filo' | 'servis'>): string {
   const ad = servisAdi(g.servis);
-  if (g.filo === 'intranet') return `Intranet · ${ad}`;
-  if (g.servis.startsWith('@') || g.servis === '?') return `${FILO_ADI[g.filo]} · ${ad}`;
+  if (g.filo === 'intranet') {
+    return `Intranet · ${ad}`;
+  }
+  if (g.servis.startsWith('@') || g.servis === '?') {
+    return `${FILO_ADI[g.filo]} · ${ad}`;
+  }
   return ad;
 }
 
@@ -258,18 +290,21 @@ export function servisEtiketi(g: Pick<NginxServisGirdisi, 'filo' | 'servis'>): s
  */
 export function servisEsitligi(g: NginxServisGirdisi): Karar {
   const k = esitlikKarari(g.r, g.hostlar);
-  if (k.ton !== 'kotu') return k;
+  if (k.ton !== 'kotu') {
+    return k;
+  }
   const farkli = farkliSunucular(g.r, g.hostlar);
   const eksik = g.hostlar.filter((h) => {
     const c = g.r.hucreler[h];
     return c?.tanim === 'yok' || c?.paket === 'yok';
   });
-  if (farkli.length && farkli.every((h) => eksik.includes(h)))
+  if (farkli.length && farkli.every((h) => eksik.includes(h))) {
     return {
       ...k,
       metin: `${fmtNumber(farkli.length)} sunucuda eksik`,
-      ipucu: `Tanımı ya da paketi olmayan sunucu: ${farkli.join(', ')}`,
+      ipucu: `Tanımı ya da paketi olmayan sunucu: ${farkli.join(', ')}`
     };
+  }
   return k;
 }
 
@@ -293,21 +328,21 @@ const NP_SEBEP: Record<string, string> = {
   'ortamda-intranet-nginx-yok': 'bu ortamda intranet Nginx sunucusu yok (kurum ayarı)',
   'ortamda-internet-nginx-yok': 'bu ortamda internet Nginx / RP sunucusu yok (kurum ayarı)',
   'sinif-yok': 'ağ sınıfı belirsiz ve bir tarafın sunucu listesi yok',
-  'rp-olculemedi': 'internet RP tanımı ölçülemedi',
+  'rp-olculemedi': 'internet RP tanımı ölçülemedi'
 };
 const npSebebi = (x: string | null | undefined) => (x ? NP_SEBEP[x] || npTaramaMetni(x) || x : '');
 
 const tekKarar = (k: Karar): NginxKarari => ({
   servisler: [],
   tek: k,
-  csv: k.metin === '…' ? '' : k.metin,
+  csv: k.metin === '…' ? '' : k.metin
 });
 const kKarar = (o: Partial<Karar> & { metin: string }): Karar => ({
   ton: null,
   olcum: false,
   soluk: false,
   ipucu: '',
-  ...o,
+  ...o
 });
 const kOlculemedi = (ipucu: string): Karar =>
   kKarar({ metin: 'ölçülemedi', ton: 'uyari', olcum: true, ipucu });
@@ -324,7 +359,7 @@ export function nginxKarari(
   b: OzetBagi,
   ortam: string | null,
   servis: ServisDurumu,
-  anahtar: string,
+  anahtar: string
 ): NginxKarari {
   const prod = b.durum === 'satir' ? b.satir.ortam === 'prod' : prodMu(ortam);
   if (prod && servis.durum === 'hazir') {
@@ -334,42 +369,52 @@ export function nginxKarari(
       return {
         servisler,
         tek: null,
-        csv: servisler.map((x) => `${x.ad}: ${x.k.metin}`).join('; '),
+        csv: servisler.map((x) => `${x.ad}: ${x.k.metin}`).join('; ')
       };
     }
   }
-  if (b.durum === 'yukleniyor' || (prod && servis.durum === 'yukleniyor'))
+  if (b.durum === 'yukleniyor' || (prod && servis.durum === 'yukleniyor')) {
     return tekKarar(kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }));
-  if (b.durum === 'hata') return tekKarar(kOlculemedi(`SPA özeti okunamadı: ${b.sebep}`));
-  if (b.durum === 'satir-yok')
+  }
+  if (b.durum === 'hata') {
+    return tekKarar(kOlculemedi(`SPA özeti okunamadı: ${b.sebep}`));
+  }
+  if (b.durum === 'satir-yok') {
     return tekKarar(kOlculemedi('Uygulama SPA özetinde yok; Nginx kurulumu okunamadı.'));
+  }
   const n = b.satir.nginxKurulum;
-  if (!n) return tekKarar(kOlculemedi('Nginx kurulum hükmü yok (sunucu yanıtı eski).'));
-  if (prod) return tekKarar(prodNginxTek(n, servis));
+  if (!n) {
+    return tekKarar(kOlculemedi('Nginx kurulum hükmü yok (sunucu yanıtı eski).'));
+  }
+  if (prod) {
+    return tekKarar(prodNginxTek(n, servis));
+  }
   return tekKarar(npNginxTek(n, b.satir));
 }
 
 function prodNginxTek(n: NonNullable<SpaOzetSatir['nginxKurulum']>, servis: ServisDurumu): Karar {
   const servisNotu = servis.durum === 'hata' ? `\nServis ayrıntısı okunamadı: ${servis.sebep}` : '';
-  if (n.durum === 'yok')
+  if (n.durum === 'yok') {
     return kKarar({
       metin: 'Nginx’te yok',
       ton: 'uyari',
-      ipucu: 'Yeni PROD Nginx filolarının taze ölçülen hiçbir sunucusunda kurulu değil.',
+      ipucu: 'Yeni PROD Nginx filolarının taze ölçülen hiçbir sunucusunda kurulu değil.'
     });
-  if (n.durum === 'var')
+  }
+  if (n.durum === 'var') {
     return n.duzPaket
       ? kKarar({
           metin: 'düz paket',
           ton: 'uyari',
-          ipucu: `Yalnız aynı adlı düz (flat) paket dizini var; servis tanımı yok.${servisNotu}`,
+          ipucu: `Yalnız aynı adlı düz (flat) paket dizini var; servis tanımı yok.${servisNotu}`
         })
       : kKarar({
           metin: 'Nginx’te',
-          ipucu: `Yeni PROD Nginx filosunda kurulu; servis tanımı servis envanterinde bulunamadı.${servisNotu}`,
+          ipucu: `Yeni PROD Nginx filosunda kurulu; servis tanımı servis envanterinde bulunamadı.${servisNotu}`
         });
+  }
   return kOlculemedi(
-    `Bir filonun sunucusu taze ölçülemedi ya da filo boş; "yok" denmez.${servisNotu}`,
+    `Bir filonun sunucusu taze ölçülemedi ya da filo boş; "yok" denmez.${servisNotu}`
   );
 }
 
@@ -379,34 +424,37 @@ function npNginxTek(n: NonNullable<SpaOzetSatir['nginxKurulum']>, s: SpaOzetSati
   const ayrinti = [
     ...mini.map((x) => x.title),
     s.npKurulum?.rpTanim === true ? 'Kendi ortamının internet RP’sinde tanımlı.' : '',
-    'Kaynak: kurum ayarındaki non-PROD Nginx sunucularının gece dizin taraması + internet RP tanımı.',
+    'Kaynak: kurum ayarındaki non-PROD Nginx sunucularının gece dizin taraması + internet RP tanımı.'
   ]
     .filter(Boolean)
     .join('\n');
-  if (n.durum === 'var')
+  if (n.durum === 'var') {
     return kKarar({ metin: ek ? `Nginx’te · ${ek}` : 'Nginx’te', ipucu: ayrinti });
-  if (n.durum === 'yok')
+  }
+  if (n.durum === 'yok') {
     return kKarar({
       metin: 'Nginx’te yok',
       ton: 'uyari',
-      ipucu: `Ortamın taranan Nginx sunucularında ve RP’sinde yok.\n${ayrinti}`,
+      ipucu: `Ortamın taranan Nginx sunucularında ve RP’sinde yok.\n${ayrinti}`
     });
-  if (n.durum === 'kapsam-disi')
+  }
+  if (n.durum === 'kapsam-disi') {
     return kKarar({
       metin: 'kapsam dışı',
       soluk: true,
-      ipucu: `${npSebebi(n.sebep) || 'kapsam dışı'}.\n${ayrinti}`,
+      ipucu: `${npSebebi(n.sebep) || 'kapsam dışı'}.\n${ayrinti}`
     });
+  }
   return kOlculemedi(`${npSebebi(n.sebep) || 'ölçülemedi'}; "yok" denmez.\n${ayrinti}`);
 }
 
 /** Uygulamanın servis adları (Servis süzgeci): Nginx servis tanımları + kendi ortamının RP servisleri (tekil). */
 export function servisAdlari(
   a: Pick<NgSpaApp, 'rpServis'>,
-  girdiler: readonly NginxServisGirdisi[],
+  girdiler: readonly NginxServisGirdisi[]
 ): string[] {
   return [...new Set([...girdiler.map((g) => g.servis), ...(a.rpServis || [])])].filter(
-    (x) => !!x && !x.startsWith('@') && x !== '?',
+    (x) => !!x && !x.startsWith('@') && x !== '?'
   );
 }
 
@@ -425,7 +473,7 @@ const ikiTaraf = (k: Karar, csv: string): SurumKarsilastirma => ({
   nginx: k,
   ocp: k,
   hukum: null,
-  csv: [csv, csv, csv],
+  csv: [csv, csv, csv]
 });
 
 function ocpIpucu(o: SpaOzetOcpSurum): string {
@@ -442,7 +490,7 @@ function ocpIpucu(o: SpaOzetOcpSurum): string {
     o.kismi && o.durum !== 'olculemedi' ? 'Kısmi ölçüm: fark ölçülen sunucuda kanıtlı.' : '',
     o.durum === 'nginx-geride' || o.durum === 'nginx-ileride'
       ? 'Sıralama varsayımla: aynı ekli X.Y.Z-N biçimi.'
-      : '',
+      : ''
   ]
     .filter(Boolean)
     .join('\n');
@@ -451,7 +499,7 @@ function ocpIpucu(o: SpaOzetOcpSurum): string {
 const HUKUM_METNI: Partial<Record<SpaOzetOcpSurum['durum'], string>> = {
   'nginx-geride': 'Nginx geride: OpenShift’te daha yeni sürüm koşuyor.',
   'nginx-ileride': 'Nginx ileride: OpenShift’te daha eski sürüm koşuyor.',
-  farkli: 'Nginx’teki sürüm OpenShift’tekinden farklı.',
+  farkli: 'Nginx’teki sürüm OpenShift’tekinden farklı.'
 };
 
 /**
@@ -460,70 +508,85 @@ const HUKUM_METNI: Partial<Record<SpaOzetOcpSurum['durum'], string>> = {
  * da "aynı" DEĞİL). OpenShift cluster'ları farklı etiketle koşuyorsa fark Nginx'in değil: "karşılaştırılamadı".
  */
 export function surumKarsilastirmasi(b: OzetBagi, ortam: string | null): SurumKarsilastirma {
-  if (b.durum === 'yukleniyor') return ikiTaraf(kKarar({ metin: '…', soluk: true }), '');
-  if (b.durum === 'hata')
+  if (b.durum === 'yukleniyor') {
+    return ikiTaraf(kKarar({ metin: '…', soluk: true }), '');
+  }
+  if (b.durum === 'hata') {
     return ikiTaraf(kOlculemedi(`SPA özeti okunamadı: ${b.sebep}`), 'olculemedi');
+  }
   const kapsam = () =>
     ikiTaraf(
       kKarar({
         metin: 'kapsam dışı',
         soluk: true,
         ipucu:
-          'Paket sürümü ve OpenShift sürümü yalnız PROD’da okunur (yeni Nginx filoları, App Hub OCP taraması).',
+          'Paket sürümü ve OpenShift sürümü yalnız PROD’da okunur (yeni Nginx filoları, App Hub OCP taraması).'
       }),
-      'kapsam-disi',
+      'kapsam-disi'
     );
-  if (b.durum === 'satir-yok')
+  if (b.durum === 'satir-yok') {
     return prodMu(ortam)
       ? ikiTaraf(kOlculemedi('Uygulama SPA özetinde yok; sürüm okunamadı.'), 'olculemedi')
       : kapsam();
-  if (b.satir.ortam !== 'prod') return kapsam();
+  }
+  if (b.satir.ortam !== 'prod') {
+    return kapsam();
+  }
   const o = b.satir.ocpSurum;
-  if (!o)
+  if (!o) {
     return ikiTaraf(kOlculemedi('Sürüm hükmü yok (sunucu yanıtında okunmadı).'), 'olculemedi');
+  }
   const ipucu = ocpIpucu(o);
   let nginx: Karar;
-  if (o.nginx.length === 1) nginx = kKarar({ metin: o.nginx[0].version, ipucu });
-  else if (o.nginx.length > 1)
+  if (o.nginx.length === 1) {
+    nginx = kKarar({ metin: o.nginx[0].version, ipucu });
+  } else if (o.nginx.length > 1) {
     nginx = kKarar({ metin: `${fmtNumber(o.nginx.length)} sürüm`, ton: 'uyari', ipucu });
-  else if (o.durum === 'uygulanamaz')
+  } else if (o.durum === 'uygulanamaz') {
     nginx = kKarar({
       metin: 'paket yok',
       soluk: true,
-      ipucu: 'Yeni PROD Nginx filolarında paket yok; karşılaştırılmadı.',
+      ipucu: 'Yeni PROD Nginx filolarında paket yok; karşılaştırılmadı.'
     });
-  else nginx = kOlculemedi(ipucu || 'Nginx sürümü okunmadı.');
+  } else {
+    nginx = kOlculemedi(ipucu || 'Nginx sürümü okunmadı.');
+  }
   const etiket = o.ocpEtiket || (o.ocpEtiketleri.length === 1 ? o.ocpEtiketleri[0] : null);
   const clusterFarkli = !etiket && o.ocpEtiketleri.length > 1;
   let ocp: Karar;
-  if (etiket)
+  if (etiket) {
     ocp = kKarar({ metin: etiket, ipucu: o.bayat ? `${ipucu}\nOCP okuması bayat.` : ipucu });
-  else if (clusterFarkli) ocp = kKarar({ metin: 'clusterlar farklı', ton: 'uyari', ipucu });
-  else ocp = kOlculemedi(ipucu || 'OpenShift sürümü okunamadı.');
+  } else if (clusterFarkli) {
+    ocp = kKarar({ metin: 'clusterlar farklı', ton: 'uyari', ipucu });
+  } else {
+    ocp = kOlculemedi(ipucu || 'OpenShift sürümü okunamadı.');
+  }
   let hukum: Karar | null = null;
-  if (o.durum === 'esit') hukum = kKarar({ metin: 'aynı', ton: 'iyi', ipucu });
-  else if (clusterFarkli && o.durum !== 'uygulanamaz')
+  if (o.durum === 'esit') {
+    hukum = kKarar({ metin: 'aynı', ton: 'iyi', ipucu });
+  } else if (clusterFarkli && o.durum !== 'uygulanamaz') {
     hukum = kKarar({
       metin: 'karşılaştırılamadı',
       ton: 'notr',
       olcum: true,
-      ipucu: `OpenShift cluster’ları farklı etiketle koşuyor; fark Nginx’in değil.\n${ipucu}`,
+      ipucu: `OpenShift cluster’ları farklı etiketle koşuyor; fark Nginx’in değil.\n${ipucu}`
     });
-  else if (HUKUM_METNI[o.durum])
+  } else if (HUKUM_METNI[o.durum]) {
     hukum = kKarar({
       metin: 'farklı',
       ton: o.durum === 'nginx-ileride' ? 'uyari' : 'kotu',
-      ipucu: `${HUKUM_METNI[o.durum]}\n${ipucu}`,
+      ipucu: `${HUKUM_METNI[o.durum]}\n${ipucu}`
     });
-  else if (o.durum === 'olculemedi' && etiket && o.nginx.length)
+  } else if (o.durum === 'olculemedi' && etiket && o.nginx.length) {
     hukum = kKarar({ metin: 'karşılaştırılamadı', ton: 'notr', olcum: true, ipucu });
+  }
   const kod: Record<SpaOzetOcpSurum['durum'], string> = {
     esit: 'ayni',
     'nginx-geride': 'nginx-geride',
     'nginx-ileride': 'nginx-ileride',
     farkli: 'farkli',
     olculemedi: 'olculemedi',
-    uygulanamaz: 'uygulanamaz',
+    uygulanamaz: 'uygulanamaz'
   };
   return {
     nginx,
@@ -532,8 +595,8 @@ export function surumKarsilastirmasi(b: OzetBagi, ortam: string | null): SurumKa
     csv: [
       o.nginx.map((v) => v.version).join(' ') || nginx.metin,
       etiket || o.ocpEtiketleri.join(' / ') || 'ölçülemedi',
-      clusterFarkli && o.durum !== 'uygulanamaz' ? 'olculemedi' : kod[o.durum],
-    ],
+      clusterFarkli && o.durum !== 'uygulanamaz' ? 'olculemedi' : kod[o.durum]
+    ]
   };
 }
 
@@ -548,11 +611,15 @@ export function routeKapsami(a: Pick<NgSpaApp, 'kapsamDurum' | 'kapsamVar' | 'ka
   ton: PaketTon | null;
   olcum: boolean;
 } {
-  if (a.kapsamDurum === 'tam')
+  if (a.kapsamDurum === 'tam') {
     return { metin: `${a.kapsamVar}/${a.kapsamToplam} Tam`, ton: 'iyi', olcum: false };
-  if (a.kapsamDurum === 'kismi')
+  }
+  if (a.kapsamDurum === 'kismi') {
     return { metin: `${a.kapsamVar}/${a.kapsamToplam} Kısmi`, ton: 'uyari', olcum: false };
-  if (a.kapsamDurum === 'yok') return { metin: `0/${a.kapsamToplam}`, ton: 'kotu', olcum: false };
+  }
+  if (a.kapsamDurum === 'yok') {
+    return { metin: `0/${a.kapsamToplam}`, ton: 'kotu', olcum: false };
+  }
   return { metin: 'ölçülemedi', ton: 'uyari', olcum: true };
 }
 
@@ -563,19 +630,29 @@ export function routeKapsami(a: Pick<NgSpaApp, 'kapsamDurum' | 'kapsamVar' | 'ka
  */
 export type AtilDurumu = 'var' | 'sifir' | 'olculemedi' | 'yukleniyor';
 export function atilDurumu(k: Pick<IstekKarari, 'metin' | 'olcum' | 'kaynak'>): AtilDurumu {
-  if (k.metin === '…') return 'yukleniyor';
-  if (k.metin === '0') return k.kaynak === 'OpenShift' ? 'sifir' : 'olculemedi';
+  if (k.metin === '…') {
+    return 'yukleniyor';
+  }
+  if (k.metin === '0') {
+    return k.kaynak === 'OpenShift' ? 'sifir' : 'olculemedi';
+  }
   return k.olcum ? 'olculemedi' : 'var';
 }
 
 /** Ekip hücresinin CSV / arama metni: gruplar ("(namespace sahibi)" işaretli); okunamadı ve bilinmiyor ayrı. */
 export function ekipMetni(e: SpaOzetEkip | null | undefined): string {
-  if (!e) return 'ölçülemedi';
-  if (e.durum === 'okunamadi') return 'okunamadı';
-  if (e.durum === 'bilinmiyor' || !e.gruplar.length) return 'bilinmiyor';
+  if (!e) {
+    return 'ölçülemedi';
+  }
+  if (e.durum === 'okunamadi') {
+    return 'okunamadı';
+  }
+  if (e.durum === 'bilinmiyor' || !e.gruplar.length) {
+    return 'bilinmiyor';
+  }
   return e.gruplar
     .map((g, i) =>
-      String(e.kaynaklar[i] || '').toUpperCase() === 'NAMESPACE' ? `${g} (namespace sahibi)` : g,
+      String(e.kaynaklar[i] || '').toUpperCase() === 'NAMESPACE' ? `${g} (namespace sahibi)` : g
     )
     .join(', ');
 }
@@ -591,12 +668,14 @@ export function npKokAnahtari(ns: string, app: string): string | null {
 
 /** Non-PROD uygulamaların kök indeksi (npKarsiliklari girdisi). */
 export function npKarsilikIndeksi<T extends Pick<NgSpaApp, 'namespace' | 'application'>>(
-  apps: readonly T[],
+  apps: readonly T[]
 ): Map<string, T[]> {
   const m = new Map<string, T[]>();
   for (const a of apps) {
     const k = npKokAnahtari(a.namespace, a.application);
-    if (!k) continue;
+    if (!k) {
+      continue;
+    }
     const l = m.get(k) || [];
     l.push(a);
     m.set(k, l);
@@ -612,10 +691,12 @@ export function npKarsilikIndeksi<T extends Pick<NgSpaApp, 'namespace' | 'applic
  */
 export function npKarsiliklari<T extends Pick<NgSpaApp, 'namespace' | 'application'>>(
   a: Pick<NgSpaApp, 'namespace' | 'application'>,
-  indeks: ReadonlyMap<string, readonly T[]>,
+  indeks: ReadonlyMap<string, readonly T[]>
 ): { durum: 'uygulanamaz' } | { durum: 'eslenemedi' } | { durum: 'eslesti'; satirlar: T[] } {
   const ns = a.namespace.toLowerCase();
-  if (!ns.endsWith('-prod')) return { durum: 'uygulanamaz' };
+  if (!ns.endsWith('-prod')) {
+    return { durum: 'uygulanamaz' };
+  }
   const l = indeks.get(`${ns.slice(0, -5)}|${a.application.toLowerCase()}`) || [];
   return l.length ? { durum: 'eslesti', satirlar: [...l] } : { durum: 'eslenemedi' };
 }
@@ -625,56 +706,70 @@ export function npKarsiliklari<T extends Pick<NgSpaApp, 'namespace' | 'applicati
 const OCP_ROZET: Partial<Record<SpaOzetOcpSurum['durum'], { metin: string; ton: PaketTon }>> = {
   'nginx-geride': { metin: 'Nginx geride', ton: 'kotu' },
   'nginx-ileride': { metin: 'Nginx ileride', ton: 'uyari' },
-  farkli: { metin: "Nginx'ten farklı", ton: 'uyari' },
+  farkli: { metin: "Nginx'ten farklı", ton: 'uyari' }
 };
 
 /** OpenShift sütunu: PROD imaj etiketi; Nginx sürümünden farklıysa ikinci satırda işaret. */
 export function ocpKarari(b: OzetBag, ortam: string | null): PaketKarar {
-  if (b.durum === 'yukleniyor') return { ...YUKLENIYOR, ipucu: 'OpenShift sürümü yükleniyor' };
-  if (b.durum === 'hata') return olculemedi(`SPA özeti okunamadı: ${b.sebep}`);
+  if (b.durum === 'yukleniyor') {
+    return { ...YUKLENIYOR, ipucu: 'OpenShift sürümü yükleniyor' };
+  }
+  if (b.durum === 'hata') {
+    return olculemedi(`SPA özeti okunamadı: ${b.sebep}`);
+  }
   const OCP_KAPSAM_DISI =
     "OpenShift sürümü yalnız PROD namespace'lerinde okunur (App Hub OCP taraması).";
-  if (b.durum === 'satir-yok')
+  if (b.durum === 'satir-yok') {
     return String(ortam || '').toLowerCase() === 'prod'
       ? olculemedi('Uygulama SPA özetinde yok; OpenShift sürümü okunamadı.')
       : kapsamDisi(OCP_KAPSAM_DISI);
-  if (b.satir.ortam !== 'prod') return kapsamDisi(OCP_KAPSAM_DISI);
+  }
+  if (b.satir.ortam !== 'prod') {
+    return kapsamDisi(OCP_KAPSAM_DISI);
+  }
   const o = b.satir.ocpSurum;
-  if (!o) return olculemedi('OpenShift sürüm hükmü yok.');
+  if (!o) {
+    return olculemedi('OpenShift sürüm hükmü yok.');
+  }
   const etiket = o.ocpEtiket || (o.ocpEtiketleri.length === 1 ? o.ocpEtiketleri[0] : null);
   const ipucu = ocpIpucu(o);
   // PROD cluster'ları farklı etiketle koşuyor: fark Nginx'in değil OpenShift'in kendi içinde; "Nginx'ten farklı"
   // denmez, "—" de yazılmaz (sürüm VAR). Cluster başına etiketler ipucunda.
-  if (!etiket && o.ocpEtiketleri.length > 1 && o.durum !== 'olculemedi')
+  if (!etiket && o.ocpEtiketleri.length > 1 && o.durum !== 'olculemedi') {
     return karar({
       metin: 'clusterlar farklı',
       ton: 'uyari',
       ipucu,
-      csv: o.ocpEtiketleri.join(' / '),
+      csv: o.ocpEtiketleri.join(' / ')
     });
+  }
   const r = OCP_ROZET[o.durum];
-  if (r)
+  if (r) {
     return karar({
       metin: etiket || `${fmtNumber(o.ocpEtiketleri.length)} etiket`,
       ipucu,
       csv: etiket || '',
-      rozet: { ...r, olcum: false },
+      rozet: { ...r, olcum: false }
     });
+  }
   if (o.durum === 'olculemedi') {
-    if (!etiket) return olculemedi(ipucu || 'OpenShift sürümü ölçülemedi.');
+    if (!etiket) {
+      return olculemedi(ipucu || 'OpenShift sürümü ölçülemedi.');
+    }
     return karar({
       metin: etiket,
       ipucu,
       csv: etiket,
-      rozet: { metin: 'karşılaştırılamadı', ton: 'uyari', olcum: true },
+      rozet: { metin: 'karşılaştırılamadı', ton: 'uyari', olcum: true }
     });
   }
-  if (o.durum === 'uygulanamaz')
+  if (o.durum === 'uygulanamaz') {
     return karar({
       metin: etiket || '—',
       soluk: !etiket,
       ipucu: [ipucu, "Nginx'te paket yok; karşılaştırılmadı."].filter(Boolean).join('\n'),
-      csv: etiket || '',
+      csv: etiket || ''
     });
+  }
   return karar({ metin: etiket || '—', ipucu, csv: etiket || '' });
 }

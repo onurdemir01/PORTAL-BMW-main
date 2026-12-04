@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowPathIcon, ArrowsPointingOutIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { TBL_BTN, smBtn } from '@/components/server_hub/retirementStil';
 import { EN_COK_DENEME, type hataOzeti } from '@/components/server_hub/retirementCikti';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 /**
  * Goruntuleyici durumu: takip (otomatik kaydirma), buyutme katmani, saniyelik sayac. Sayac yalniz is surerken
@@ -17,7 +18,9 @@ export function useCiktiGorunumu({ suruyor, gizli }: { suruyor: boolean; gizli: 
   const [buyuk, setBuyuk] = useState(false);
   const [simdi, setSimdi] = useState(() => Date.now());
   useEffect(() => {
-    if (!suruyor || gizli) return;
+    if (!suruyor || gizli) {
+      return;
+    }
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
     return () => window.clearInterval(z);
   }, [suruyor, gizli]);
@@ -30,7 +33,7 @@ export function CanliGosterge({
   g,
   suruyor,
   sonOkuma,
-  gizli,
+  gizli
 }: {
   g: CiktiGorunumu;
   suruyor: boolean;
@@ -57,7 +60,7 @@ export function CiktiDugmeleri({
   yenile,
   yenileIpucu,
   katmanda,
-  ek,
+  ek
 }: {
   g: CiktiGorunumu;
   suruyor: boolean;
@@ -71,12 +74,17 @@ export function CiktiDugmeleri({
   const kapatRef = useRef<HTMLButtonElement>(null);
   const acildi = useRef(false);
   useEffect(() => {
-    if (katmanda) kapatRef.current?.focus();
+    if (katmanda) {
+      kapatRef.current?.focus();
+    }
   }, [katmanda]);
   useEffect(() => {
-    if (katmanda) return;
-    if (g.buyuk) acildi.current = true;
-    else if (acildi.current) {
+    if (katmanda) {
+      return;
+    }
+    if (g.buyuk) {
+      acildi.current = true;
+    } else if (acildi.current) {
       acildi.current = false;
       buyutRef.current?.focus();
     }
@@ -136,13 +144,15 @@ export function CiktiDugmeleri({
 export function OkumaHatasiBandi({
   hata,
   durdu,
-  yenile,
+  yenile
 }: {
   hata: { deneme: number; sonraSn: number | null; mesaj: string } | null;
   durdu: boolean;
   yenile: () => void;
 }) {
-  if (!hata) return null;
+  if (!hata) {
+    return null;
+  }
   return (
     <div
       className="flex flex-wrap items-center gap-2 text-[11px] leading-4"
@@ -172,7 +182,7 @@ export function OkumaHatasiBandi({
 export function HataOzeti({
   ozet,
   aciklama,
-  traceback,
+  traceback
 }: {
   ozet: ReturnType<typeof hataOzeti>;
   aciklama?: string | null;
@@ -227,7 +237,7 @@ export function CiktiAlani({
   g,
   yukseklik,
   enAz,
-  govde,
+  govde
 }: {
   g: CiktiGorunumu;
   yukseklik: string;
@@ -261,7 +271,7 @@ export function BuyukKatman({
   serit,
   bantlar,
   govde,
-  isaret,
+  isaret
 }: {
   g: CiktiGorunumu;
   etiket: string;
@@ -272,7 +282,9 @@ export function BuyukKatman({
   isaret?: Record<string, string>;
 }) {
   const katmanRef = useRef<HTMLDivElement>(null);
-  if (!g.buyuk) return null;
+  if (!g.buyuk) {
+    return null;
+  }
   // ODAK TUZAGI (denetim B2): katman acikken Tab / Shift+Tab katmanin icinde doner; olay Modal'in window
   // dinleyicisine ulasmaz (o tum panelde dolasip odagi katmanin ARKASINA tasirdi, sonra Esc kaydi kapatirdi).
   const katmanTusu = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -281,12 +293,14 @@ export function BuyukKatman({
       g.setBuyuk(false);
       return;
     }
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab') {
+      return;
+    }
     e.stopPropagation();
     const l = Array.from(
       katmanRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ) ?? [],
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ) ?? []
     );
     if (!l.length) {
       e.preventDefault();
@@ -305,11 +319,11 @@ export function BuyukKatman({
     }
   };
   return (
-    <div
+    <ArkaPlan
       className="fixed inset-0 z-[60] flex p-4"
       style={{ background: 'rgba(0,0,0,.45)' }}
-      role="presentation"
-      onClick={() => g.setBuyuk(false)}
+      onKapat={() => g.setBuyuk(false)}
+      onKeyDown={katmanTusu}
       {...isaret}
     >
       <div
@@ -319,13 +333,11 @@ export function BuyukKatman({
         aria-label={`İş çıktısı — ${etiket}`}
         className="flex h-full w-full flex-col gap-2 rounded-2xl border p-4"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={katmanTusu}
       >
         {serit}
         {bantlar}
         <div className="min-h-0 flex-1">{govde}</div>
       </div>
-    </div>
+    </ArkaPlan>
   );
 }

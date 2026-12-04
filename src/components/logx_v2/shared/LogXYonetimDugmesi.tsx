@@ -16,10 +16,14 @@ const LogXYonetimDugmesi: React.FC = () => {
 
   useAsyncEffect(async (alive) => {
     const r = await logxV2Api.manage.resources().catch(() => null);
-    if (alive()) setSahip(!!r && !r.isAdmin && (r.resources || []).length > 0);
+    if (alive()) {
+      setSahip(!!r && !r.isAdmin && (r.resources || []).length > 0);
+    }
   }, []);
 
-  if (!sahip) return null;
+  if (!sahip) {
+    return null;
+  }
   return (
     <>
       <button

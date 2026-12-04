@@ -88,7 +88,7 @@ const TEST_DIRS = [
   'src/components/ansible/__tests__',
   'src/components/dynatrace/__tests__',
   'src/hooks/__tests__',
-  'src/utils/__tests__',
+  'src/utils/__tests__'
 ];
 
 // Node testleri `*.test.js` (2026-11-18, kurumsal is #49): kurumsal Sonar testi YALNIZ `*.test.js` /
@@ -100,16 +100,21 @@ function collect() {
   const eskiAd = [];
   for (const d of TEST_DIRS) {
     const abs = path.join(ROOT, d);
-    if (!fs.existsSync(abs)) continue;
+    if (!fs.existsSync(abs)) {
+      continue;
+    }
     for (const f of fs.readdirSync(abs)) {
-      if (f.endsWith('.test.js')) files.push(path.join(d, f));
-      else if (f.endsWith('.test.cjs')) eskiAd.push(path.join(d, f));
+      if (f.endsWith('.test.js')) {
+        files.push(path.join(d, f));
+      } else if (f.endsWith('.test.cjs')) {
+        eskiAd.push(path.join(d, f));
+      }
     }
   }
   if (eskiAd.length) {
     console.error(
       `[test] ESKI AD: Node testleri *.test.js olmali (kurumsal Sonar yalniz onu test sayar):\n` +
-        eskiAd.map((f) => `  - ${f} -> ${f.replace(/\.test\.cjs$/, '.test.js')}`).join('\n'),
+        eskiAd.map((f) => `  - ${f} -> ${f.replace(/\.test\.cjs$/, '.test.js')}`).join('\n')
     );
     process.exit(1);
   }
@@ -128,7 +133,7 @@ if (!all.length) {
 }
 
 const needsMocks = all.filter((f) =>
-  /mock\.module/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+  /mock\.module/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))
 );
 const canMock = supportsModuleMocks();
 
@@ -141,7 +146,7 @@ if (process.argv.includes('--coverage')) {
     '--test-reporter=spec',
     '--test-reporter-destination=stdout',
     '--test-reporter=lcov',
-    '--test-reporter-destination=coverage/node-lcov.info',
+    '--test-reporter-destination=coverage/node-lcov.info'
   );
 }
 if (canMock) {
@@ -152,7 +157,7 @@ if (canMock) {
     `[test] Node ${process.versions.node} \`--experimental-test-module-mocks\` desteklemiyor ` +
       `(22.3+ gerekli). ATLANAN ${needsMocks.length} dosya:\n` +
       needsMocks.map((f) => `  - ${f}`).join('\n') +
-      '\n[test] Kalan suit KOSUYOR; tam kapsam icin Node 22.3+ kullanin.',
+      '\n[test] Kalan suit KOSUYOR; tam kapsam icin Node 22.3+ kullanin.'
   );
 }
 
@@ -169,8 +174,10 @@ const env = {
   ...process.env,
   KURUM_AYAR_DOSYASI:
     process.env.KURUM_AYAR_DOSYASI || path.join(ROOT, 'deploy', 'kurum-ayari.ornek.json'),
-  ...(geciciLog ? { LOG_DIR: geciciLog } : {}),
+  ...(geciciLog ? { LOG_DIR: geciciLog } : {})
 };
 const r = spawnSync(process.execPath, [...args, ...files], { cwd: ROOT, stdio: 'inherit', env });
-if (geciciLog) fs.rmSync(geciciLog, { recursive: true, force: true });
+if (geciciLog) {
+  fs.rmSync(geciciLog, { recursive: true, force: true });
+}
 process.exit(r.status == null ? 1 : r.status);

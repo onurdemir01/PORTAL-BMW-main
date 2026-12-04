@@ -55,6 +55,9 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { adaylar } = require('./fixtures/python-bul.cjs');
+const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi degerler her kosuda uretilir (GIZLI_ oneki sizinti kontrolu icin; repoda sabit sir yok).
+const gz = (etiket) => `GIZLI_${etiket}_${rastgele(8)}`;
 
 const BETIK = path.join(
   __dirname,
@@ -63,14 +66,15 @@ const BETIK = path.join(
   'bmw_portal',
   'ear_envanter',
   'files',
-  'ear_tara.py',
+  'ear_tara.py'
 );
 const KAYNAK = fs.readFileSync(BETIK, 'utf8');
 
 function pythonuBul() {
   for (const [komut, on] of adaylar()) {
-    if (spawnSync(komut, [...on, '-c', 'import zipfile, zlib'], { stdio: 'ignore' }).status === 0)
+    if (spawnSync(komut, [...on, '-c', 'import zipfile, zlib'], { stdio: 'ignore' }).status === 0) {
       return { komut, on };
+    }
   }
   return null;
 }
@@ -105,7 +109,7 @@ function zipYaz(hedef, girisler) {
     '        z.writestr(ad, open(veri, "rb").read() if os.path.isfile(veri) else veri)\n';
   fs.mkdirSync(path.dirname(hedef), { recursive: true });
   const r = spawnSync(PY.komut, [...PY.on, '-c', kod], {
-    input: JSON.stringify({ hedef, girisler }),
+    input: JSON.stringify({ hedef, girisler })
   });
   assert.equal(r.status, 0, String(r.stderr));
 }
@@ -118,7 +122,7 @@ const JARLAR = [
   ['thymeleaf-3.1.5.RELEASE.jar', 945388],
   ['jakarta.servlet-api-6.1.0.jar', 398424],
   ['logback-classic-1.5.18.jar', 306760],
-  ['javassist-3.29.0-GA.jar', 794034],
+  ['javassist-3.29.0-GA.jar', 794034]
 ];
 
 function secpanel(kok, { springCore = 'spring-core-7.0.9.jar' } = {}) {
@@ -128,16 +132,18 @@ function secpanel(kok, { springCore = 'spring-core-7.0.9.jar' } = {}) {
     ['web.prd.xml', 1500],
     ['web.tst.xml', 1500],
     ['jboss-web.xml', 96],
-    ['jboss-deployment-structure.xml', 780],
+    ['jboss-deployment-structure.xml', 780]
   ]) {
     dosya(path.join(w, 'WEB-INF', ad), b);
   }
   fs.mkdirSync(path.join(w, 'WEB-INF', 'tld'), { recursive: true }); // ornekteki gibi BOS
   dosya(path.join(w, 'WEB-INF', 'logs', 'uygulama.log'), 5000);
-  for (const [ad, b] of JARLAR)
+  for (const [ad, b] of JARLAR) {
     dosya(path.join(w, 'WEB-INF', 'lib', ad === 'spring-core-7.0.9.jar' ? springCore : ad), b);
-  for (const ad of ['toolsIndex.jsp', 'ng2index.jsp', 'error.jsp'])
+  }
+  for (const ad of ['toolsIndex.jsp', 'ng2index.jsp', 'error.jsp']) {
     dosya(path.join(w, 'WEB-INF', 'jsp', ad), 285);
+  }
   dosya(path.join(w, 'WEB-INF', 'jsp', 'error', '404.jsp'), 300);
   dosya(path.join(w, 'WEB-INF', 'classes', 'com', 'ornek', 'AnaKontrol.class'), 4096);
   dosya(path.join(kok, 'ORNEKPANEL.ear', 'META-INF', 'application.xml'), 600);
@@ -156,15 +162,17 @@ function tara(kokler, ortam = {}) {
       LC_ALL: 'C',
       PYTHONIOENCODING: 'utf-8:surrogateescape',
       EAR_KOKLER: kokler.join(':'),
-      ...ortam,
+      ...ortam
     },
     maxBuffer: 64 * 1024 * 1024,
     // Bekleyen okuma (FIFO / aygit) testi kilitlemesin: sure dolarsa status null -> KIRMIZI.
-    timeout: 120000,
+    timeout: 120000
   });
   assert.equal(r.status, 0, `tarayici kod ${r.status}: ${String(r.stderr).slice(0, 500)}`);
   const s = String(r.stdout);
-  if (ortam.EAR_CIKTI === 'insan') return s;
+  if (ortam.EAR_CIKTI === 'insan') {
+    return s;
+  }
   const a = s.indexOf('@@EAR_ENVANTER_BASLA@@');
   const b = s.indexOf('@@EAR_ENVANTER_BITTI@@');
   assert.ok(a >= 0 && b > a, `paket isaretleri yok: ${s.slice(0, 200)}`);
@@ -174,7 +182,7 @@ function tara(kokler, ortam = {}) {
 
 const uyg = (yuk, ad) => yuk.uygulamalar.find((u) => u.ad === ad);
 const surumler = (w, ad) => [
-  ...new Set(w.kutuphaneler.filter((k) => k[0] === ad).map((k) => k[1])),
+  ...new Set(w.kutuphaneler.filter((k) => k[0] === ad).map((k) => k[1]))
 ];
 
 function goruntu(kok) {
@@ -190,11 +198,15 @@ function goruntu(kok) {
       const p = path.join(d, e.name);
       const st = fs.lstatSync(p, { bigint: true });
       let ozet = '';
-      if (e.isFile()) ozet = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+      if (e.isFile()) {
+        ozet = crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+      }
       out[path.relative(kok, p)] = [st.mode, st.size, st.mtimeNs, st.ino, st.ctimeNs, ozet]
         .map(String)
         .join('|');
-      if (e.isDirectory() && !e.isSymbolicLink()) gez(p);
+      if (e.isDirectory() && !e.isSymbolicLink()) {
+        gez(p);
+      }
     }
   };
   gez(kok);
@@ -208,12 +220,12 @@ test(
     const kok = geciciKok('et1');
     secpanel(path.join(kok, 'vhosting8'));
     const yuk = tara([path.join(kok, 'vhosting'), path.join(kok, 'vhosting8')], {
-      EAR_KIP: 'OZET',
+      EAR_KIP: 'OZET'
     });
     assert.equal(yuk.durum, 'TAM');
     assert.deepEqual(
       yuk.kokler.map((k) => k.durum),
-      ['YOK', 'VAR'],
+      ['YOK', 'VAR']
     );
     const u = uyg(yuk, 'ORNEKPANEL.ear');
     assert.equal(u.durum, 'TAM');
@@ -227,7 +239,7 @@ test(
     assert.deepEqual(
       surumler(w, 'thymeleaf'),
       ['3.1.5.RELEASE'],
-      'surum metni kucuk harfe cevrilmemeli',
+      'surum metni kucuk harfe cevrilmemeli'
     );
     assert.deepEqual(surumler(w, 'javassist'), ['3.29.0-GA']);
     assert.equal(w.jsp, 4);
@@ -241,9 +253,9 @@ test(
     assert.equal(u.satirlar.length, 0, 'OZET kipte agac satiri olmaz');
     assert.ok(
       w.kutuphaneler.every((k) => typeof k[2] === 'number' && k[2] > 0),
-      'kutuphane boyutu OZET kipte de okunur',
+      'kutuphane boyutu OZET kipte de okunur'
     );
-  },
+  }
 );
 
 test(
@@ -256,7 +268,7 @@ test(
       ['WEB-INF/lib/spring-core-5.3.39.jar', 'x'],
       ['WEB-INF/lib/log4j-1.2.17.jar', 'x'],
       ['index.jsp', '<html/>'],
-      ['WEB-INF/a.tld', '<t/>'],
+      ['WEB-INF/a.tld', '<t/>']
     ]);
     const yuk = tara([path.join(kok, 'vhosting8')], { EAR_KIP: 'OZET' });
     const u = uyg(yuk, 'PAKETLI.ear');
@@ -269,7 +281,7 @@ test(
     assert.equal(w.jsp, 1);
     assert.equal(w.tld, 1);
     assert.equal(w.web_xml, true);
-  },
+  }
 );
 
 test('ET3 .ear arsivi: OZET ic WAR acmaz (KISMI), TAM acar (TAM)', { skip: SKIP }, () => {
@@ -277,12 +289,12 @@ test('ET3 .ear arsivi: OZET ic WAR acmaz (KISMI), TAM acar (TAM)', { skip: SKIP 
   const icWar = path.join(kok, 'ic.war');
   zipYaz(icWar, [
     ['WEB-INF/lib/spring-boot-3.3.4.jar', 'x'],
-    ['WEB-INF/web.xml', '<w/>'],
+    ['WEB-INF/web.xml', '<w/>']
   ]);
   zipYaz(path.join(kok, 'vhosting', 'ARSIV.ear'), [
     ['META-INF/application.xml', '<a/>'],
     ['ARSIVWEB.war', icWar],
-    ['lib/ortak-2.0.jar', 'x'],
+    ['lib/ortak-2.0.jar', 'x']
   ]);
   fs.rmSync(icWar);
   const ozet = tara([path.join(kok, 'vhosting')], { EAR_KIP: 'OZET' });
@@ -293,7 +305,7 @@ test('ET3 .ear arsivi: OZET ic WAR acmaz (KISMI), TAM acar (TAM)', { skip: SKIP 
   assert.equal(ozet.durum, 'KISMI', 'acilmayan arsiv varken host TAM gorunmemeli');
   assert.deepEqual(
     uo.ear_kutuphaneleri.map((k) => k[0]),
-    ['ortak'],
+    ['ortak']
   );
   const tam = tara([path.join(kok, 'vhosting')], { EAR_KIP: 'TAM' });
   const ut = uyg(tam, 'ARSIV.ear');
@@ -308,7 +320,7 @@ test(
   { skip: SKIP },
   () => {
     const kok = geciciKok('et4');
-    for (let i = 0; i < 300; i++)
+    for (let i = 0; i < 300; i++) {
       dosya(
         path.join(
           kok,
@@ -318,10 +330,11 @@ test(
           'WEB-INF',
           'classes',
           `p${i % 10}`,
-          `C${i}.class`,
+          `C${i}.class`
         ),
-        10,
+        10
       );
+    }
     secpanel(path.join(kok, 'vhosting'));
     const yuk = tara([path.join(kok, 'vhosting')], { EAR_KIP: 'OZET', EAR_SINIR_UYGULAMA: '100' });
     const u = uyg(yuk, 'BUYUK.ear');
@@ -331,18 +344,18 @@ test(
     assert.equal(
       uyg(yuk, 'ORNEKPANEL.ear').durum,
       'TAM',
-      'sinir uygulama basina; komsu uygulama etkilenmez',
+      'sinir uygulama basina; komsu uygulama etkilenmez'
     );
     assert.equal(yuk.durum, 'KISMI', 'eksik uygulama varken host TAM gorunmemeli');
 
     // Paketli WAR ayni kurala uyar: merkez dizin sinirda kesilirse WAR TAM kalmaz.
     zipYaz(
       path.join(kok, 'vhosting8', 'PAKETBUYUK.ear', 'PAKETBUYUK.war'),
-      Array.from({ length: 150 }, (_, i) => [`WEB-INF/classes/C${i}.class`, 'x']),
+      Array.from({ length: 150 }, (_, i) => [`WEB-INF/classes/C${i}.class`, 'x'])
     );
     const yuk8 = tara([path.join(kok, 'vhosting8')], {
       EAR_KIP: 'OZET',
-      EAR_SINIR_UYGULAMA: '100',
+      EAR_SINIR_UYGULAMA: '100'
     });
     const p = uyg(yuk8, 'PAKETBUYUK.ear');
     assert.equal(p.warlar[0].bicim, 'ARSIV');
@@ -352,11 +365,11 @@ test(
     // Dis .ear merkez dizini de ayni uygulama sinirina uyar; onceki kod tum infolist'i gezip TAM diyordu.
     zipYaz(
       path.join(kok, 'arsiv', 'ARSIVBUYUK.ear'),
-      Array.from({ length: 150 }, (_, i) => [`classes/C${i}.class`, 'x']),
+      Array.from({ length: 150 }, (_, i) => [`classes/C${i}.class`, 'x'])
     );
     const arsiv = tara([path.join(kok, 'arsiv')], {
       EAR_KIP: 'TAM',
-      EAR_SINIR_UYGULAMA: '100',
+      EAR_SINIR_UYGULAMA: '100'
     });
     const au = uyg(arsiv, 'ARSIVBUYUK.ear');
     assert.equal(au.durum, 'KISMI_SINIR');
@@ -367,12 +380,12 @@ test(
     // Host toplam siniri da dis arsiv dongusunde her giristen once uygulanir.
     zipYaz(
       path.join(kok, 'host', 'HOSTBUYUK.ear'),
-      Array.from({ length: 1100 }, (_, i) => [`classes/H${i}.class`, 'x']),
+      Array.from({ length: 1100 }, (_, i) => [`classes/H${i}.class`, 'x'])
     );
     const host = tara([path.join(kok, 'host')], {
       EAR_KIP: 'OZET',
       EAR_SINIR_UYGULAMA: '500000',
-      EAR_SINIR_HOST: '1000',
+      EAR_SINIR_HOST: '1000'
     });
     const hu = uyg(host, 'HOSTBUYUK.ear');
     assert.equal(hu.durum, 'KISMI_SINIR');
@@ -386,7 +399,7 @@ test(
       /def arsiv_uygulama\(u, tam\):([\s\S]*?)\ndef bitir\(/.exec(KAYNAK)?.[1] || '';
     assert.match(
       arsivFonksiyonu,
-      /for i in sorted\([\s\S]*?if sure_doldu\(\):[\s\S]*?u\['giris'\] >= SINIR_UYGULAMA or HOST\['giris'\] >= SINIR_HOST/,
+      /for i in sorted\([\s\S]*?if sure_doldu\(\):[\s\S]*?u\['giris'\] >= SINIR_UYGULAMA or HOST\['giris'\] >= SINIR_HOST/
     );
 
     const sureProbe = (ear, kip) => {
@@ -405,11 +418,11 @@ test(
         'm.zipfile.ZipFile=yasak',
         'u=m.yeni_uygulama("/probe", "A.ear", "ARSIV")',
         'm.bitir(u, *m.arsiv_uygulama(u, g["ear"]))',
-        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"uyarilar":u["uyarilar"],"war":u["warlar"][0]["durum"] if u["warlar"] else None,"cagri":n[0]}))',
+        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"uyarilar":u["uyarilar"],"war":u["warlar"][0]["durum"] if u["warlar"] else None,"cagri":n[0]}))'
       ].join('\n');
       // -B: betigi import eden sonda AWX'e aynen kopyalanan agaca __pycache__ birakmasin.
       const r = spawnSync(PY.komut, [...PY.on, '-B', '-c', kod], {
-        input: JSON.stringify({ betik: BETIK, ear, kip }),
+        input: JSON.stringify({ betik: BETIK, ear, kip })
       });
       assert.equal(r.status, 0, String(r.stderr));
       return JSON.parse(String(r.stdout));
@@ -421,13 +434,13 @@ test(
       giris: 0,
       uyarilar: ['sure butcesi doldu'],
       war: null,
-      cagri: 1,
+      cagri: 1
     });
     const icWar = path.join(kok, 'sure', 'IC.war');
     zipYaz(icWar, [
       ['WEB-INF/a.class', 'x'],
       ['WEB-INF/b.class', 'x'],
-      ['WEB-INF/c.class', 'x'],
+      ['WEB-INF/c.class', 'x']
     ]);
     const icEar = path.join(kok, 'sure', 'IC.ear');
     zipYaz(icEar, [['IC.war', icWar]]);
@@ -442,7 +455,7 @@ test(
     const sahte = path.join(kok, 'arsiv', 'SAHTE-EOCD.ear');
     zipYaz(
       sahte,
-      Array.from({ length: 150 }, (_, i) => [`classes/S${i}.class`, 'x']),
+      Array.from({ length: 150 }, (_, i) => [`classes/S${i}.class`, 'x'])
     );
     const yorum = spawnSync(PY.komut, [
       ...PY.on,
@@ -450,9 +463,9 @@ test(
       [
         'import sys, zipfile',
         'with zipfile.ZipFile(sys.argv[1], "a") as z:',
-        ' z.comment = b"PK\\x05\\x06" + b"\\x00" * 18',
+        ' z.comment = b"PK\\x05\\x06" + b"\\x00" * 18'
       ].join('\n'),
-      sahte,
+      sahte
     ]);
     assert.equal(yorum.status, 0, String(yorum.stderr));
     const sahteSonuc = tara([path.dirname(sahte)], { EAR_KIP: 'TAM', EAR_SINIR_UYGULAMA: '100' });
@@ -466,7 +479,7 @@ test(
     const sayacSahte = path.join(kok, 'arsiv', 'SAYAC-SAHTE.ear');
     zipYaz(
       sayacSahte,
-      Array.from({ length: 150 }, (_, i) => [`classes/F${i}.class`, 'x']),
+      Array.from({ length: 150 }, (_, i) => [`classes/F${i}.class`, 'x'])
     );
     const sayacYama = spawnSync(PY.komut, [
       ...PY.on,
@@ -480,14 +493,14 @@ test(
         ' assert yer >= 0',
         ' y=bytearray(data)',
         ' struct.pack_into("<HH", y, yer + 8, 1, 1)',
-        ' f.seek(0); f.write(y); f.truncate()',
+        ' f.seek(0); f.write(y); f.truncate()'
       ].join('\n'),
-      sayacSahte,
+      sayacSahte
     ]);
     assert.equal(sayacYama.status, 0, String(sayacYama.stderr));
     const sayacSonuc = tara([path.dirname(sayacSahte)], {
       EAR_KIP: 'TAM',
-      EAR_SINIR_UYGULAMA: '100',
+      EAR_SINIR_UYGULAMA: '100'
     });
     const ssu = uyg(sayacSonuc, 'SAYAC-SAHTE.ear');
     assert.equal(ssu.durum, 'KISMI_SINIR');
@@ -507,7 +520,7 @@ test(
     zipYaz(eski, [['classes/Eski.class', 'x']]);
     zipYaz(
       yeni,
-      Array.from({ length: 150 }, (_, i) => [`classes/Y${i}.class`, 'x']),
+      Array.from({ length: 150 }, (_, i) => [`classes/Y${i}.class`, 'x'])
     );
     const race = probe(
       [
@@ -524,9 +537,9 @@ test(
         'm.zip_merkez_giris_sayisi=degistir',
         'u=m.yeni_uygulama("/probe", "DEGISEN.ear", "ARSIV")',
         'm.bitir(u, *m.arsiv_uygulama(u, g["eski"]))',
-        'print(json.dumps({"durum":u["durum"],"giris":u["giris"]}))',
+        'print(json.dumps({"durum":u["durum"],"giris":u["giris"]}))'
       ].join('\n'),
-      { betik: BETIK, eski, yeni },
+      { betik: BETIK, eski, yeni }
     );
     assert.deepEqual(race, { durum: 'TAM', giris: 1 });
 
@@ -534,7 +547,7 @@ test(
     const nestedWar = path.join(kok, 'sure', 'NESTED-BIG.war');
     zipYaz(
       nestedWar,
-      Array.from({ length: 150 }, (_, i) => [`WEB-INF/classes/N${i}.class`, 'x']),
+      Array.from({ length: 150 }, (_, i) => [`WEB-INF/classes/N${i}.class`, 'x'])
     );
     const nestedEar = path.join(kok, 'sure', 'NESTED-BIG.ear');
     zipYaz(nestedEar, [['NESTED-BIG.war', nestedWar]]);
@@ -552,16 +565,16 @@ test(
         'm.zipfile.ZipFile=bekci',
         'u=m.yeni_uygulama("/probe", "IC.ear", "ARSIV")',
         'm.bitir(u, *m.arsiv_uygulama(u, g["ear"]))',
-        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"war":u["warlar"][0]["durum"]}))',
+        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"war":u["warlar"][0]["durum"]}))'
       ].join('\n'),
-      { betik: BETIK, ear: nestedEar },
+      { betik: BETIK, ear: nestedEar }
     );
     assert.deepEqual(warProbe, { durum: 'KISMI_SINIR', giris: 1, war: 'KISMI_SINIR' });
 
     const directWar = path.join(kok, 'sure', 'DIRECT-BIG.war');
     zipYaz(
       directWar,
-      Array.from({ length: 150 }, (_, i) => [`WEB-INF/classes/D${i}.class`, 'x']),
+      Array.from({ length: 150 }, (_, i) => [`WEB-INF/classes/D${i}.class`, 'x'])
     );
     const directProbe = probe(
       [
@@ -574,16 +587,16 @@ test(
         'm.zipfile.ZipFile=bekci',
         'u=m.yeni_uygulama("/probe", "A.ear", "ACIK")',
         'm.paketli_war(u, g["war"], "DIRECT-BIG.war", m.Iz())',
-        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"war":u["warlar"][0]["durum"]}))',
+        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"war":u["warlar"][0]["durum"]}))'
       ].join('\n'),
-      { betik: BETIK, war: directWar },
+      { betik: BETIK, war: directWar }
     );
     assert.deepEqual(directProbe, { durum: 'KISMI_SINIR', giris: 0, war: 'KISMI_SINIR' });
 
     const timeWar = path.join(kok, 'sure', 'DIRECT-TIME.war');
     zipYaz(timeWar, [
       ['WEB-INF/a.class', 'x'],
-      ['WEB-INF/b.class', 'x'],
+      ['WEB-INF/b.class', 'x']
     ]);
     const timeProbe = probe(
       [
@@ -597,9 +610,9 @@ test(
         'm.zipfile.ZipFile=bekci',
         'u=m.yeni_uygulama("/probe", "A.ear", "ACIK")',
         'm.paketli_war(u, g["war"], "DIRECT-TIME.war", m.Iz())',
-        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"war":u["warlar"][0]["durum"]}))',
+        'print(json.dumps({"durum":u["durum"],"giris":u["giris"],"war":u["warlar"][0]["durum"]}))'
       ].join('\n'),
-      { betik: BETIK, war: timeWar },
+      { betik: BETIK, war: timeWar }
     );
     assert.deepEqual(timeProbe, { durum: 'KISMI_ZAMAN', giris: 0, war: 'KISMI_ZAMAN' });
 
@@ -611,9 +624,9 @@ test(
       [
         'import sys, zipfile',
         'with zipfile.ZipFile(sys.argv[1], "w") as z:',
-        ' with z.open("classes/Z.class", "w", force_zip64=True) as f: f.write(b"x")',
+        ' with z.open("classes/Z.class", "w", force_zip64=True) as f: f.write(b"x")'
       ].join('\n'),
-      zip64,
+      zip64
     ]);
     assert.equal(zip64Yaz.status, 0, String(zip64Yaz.stderr));
     const zip64Sonuc = tara([path.dirname(zip64)], { EAR_KIP: 'TAM', EAR_SINIR_UYGULAMA: '100' });
@@ -636,7 +649,7 @@ test(
     const nestedBadU = uyg(bozuk, 'NESTED.ear');
     assert.equal(nestedBadU.durum, 'ARSIV_ACILMADI');
     assert.equal(nestedBadU.warlar[0].durum, 'ARSIV_ACILMADI');
-  },
+  }
 );
 
 test('ET5 kok yok -> KOK_YOK; tek kok yoksa ve gerisi temizse TAM', { skip: SKIP }, () => {
@@ -668,7 +681,7 @@ test(
     } finally {
       fs.chmodSync(gizli, 0o700);
     }
-  },
+  }
 );
 
 test(
@@ -691,13 +704,13 @@ test(
     const dongu = u.satirlar.find((s) => s[0] === 'BAGLI.war/dongu');
     assert.ok(
       dongu && dongu[1] === 'L' && dongu[8] === '..',
-      'ic bag L olarak kaydedilmeli, izlenmemeli',
+      'ic bag L olarak kaydedilmeli, izlenmemeli'
     );
     assert.ok(!u.satirlar.some((s) => s[0].startsWith('BAGLI.war/dongu/')), 'ic bag izlendi');
     const k = uyg(yuk, 'KENDI.ear');
     assert.equal(k.durum, 'HATA');
     assert.match(k.uyarilar.join(' '), /kokun kendisini/);
-  },
+  }
 );
 
 // --- JBoss yapilandirma fiksturleri (ET8, ET13-ET15) ---
@@ -711,19 +724,23 @@ function domainXml(deploymentlar, { ekGruplar = [], ek = '' } = {}) {
       (x) =>
         `  <deployment name="${xmlKac(x.ad)}" runtime-name="${xmlKac(x.calisma || x.ad)}">` +
         (() => {
-          if (x.yol)
+          if (x.yol) {
             return `<fs-${x.arsiv ? 'archive' : 'exploded'} path="${xmlKac(x.yol)}"${x.goreli ? ' relative-to="' + x.goreli + '"' : ''}/>`;
+          }
           return '<content sha1="0123456789abcdef"/>';
         })() +
-        '</deployment>',
+        '</deployment>'
     )
     .join('\n');
   const gruplar = new Map(ekGruplar.map((g) => [g, []]));
-  for (const x of deploymentlar)
+  for (const x of deploymentlar) {
     for (const g of x.gruplar || (x.grup ? [x.grup] : [])) {
-      if (!gruplar.has(g)) gruplar.set(g, []);
+      if (!gruplar.has(g)) {
+        gruplar.set(g, []);
+      }
       gruplar.get(g).push(x);
     }
+  }
   const sg = [...gruplar]
     .map(
       ([g, xs]) =>
@@ -731,10 +748,10 @@ function domainXml(deploymentlar, { ekGruplar = [], ek = '' } = {}) {
         xs
           .map(
             (x) =>
-              `<deployment name="${xmlKac(x.ad)}" runtime-name="${xmlKac(x.ad)}"${x.acik === false ? ' enabled="false"' : ''}/>`,
+              `<deployment name="${xmlKac(x.ad)}" runtime-name="${xmlKac(x.ad)}"${x.acik === false ? ' enabled="false"' : ''}/>`
           )
           .join('') +
-        '</deployments></server-group>',
+        '</deployments></server-group>'
     )
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<domain xmlns="${NS}">\n${ek}<deployments>\n${d}\n</deployments>\n<server-groups>\n${sg}\n</server-groups>\n</domain>\n`;
@@ -744,7 +761,7 @@ function hostXml(sunucular, hostAdi = 'master') {
   const s = sunucular
     .map(
       (x) =>
-        `  <server name="${x.ad}" group="${x.grup}"${x.auto === undefined ? '' : ' auto-start="' + x.auto + '"'}><jvm name="default"/></server>`,
+        `  <server name="${x.ad}" group="${x.grup}"${x.auto === undefined ? '' : ' auto-start="' + x.auto + '"'}><jvm name="default"/></server>`
     )
     .join('\n');
   return `<?xml version="1.0"?>\n<host name="${hostAdi}" xmlns="${NS}">\n<servers>\n${s}\n</servers>\n</host>\n`;
@@ -753,13 +770,17 @@ function hostXml(sunucular, hostAdi = 'master') {
 function jbossYaz(kok, nesil, { domain, host, alt = 'domain/configuration' }) {
   const dizin = path.join(kok, 'usr', nesil, 'AppServer', ...alt.split('/'));
   fs.mkdirSync(dizin, { recursive: true });
-  if (domain != null) fs.writeFileSync(path.join(dizin, 'domain.xml'), domain);
-  if (host != null) fs.writeFileSync(path.join(dizin, 'host.xml'), host);
+  if (domain != null) {
+    fs.writeFileSync(path.join(dizin, 'domain.xml'), domain);
+  }
+  if (host != null) {
+    fs.writeFileSync(path.join(dizin, 'host.xml'), host);
+  }
   return dizin;
 }
 const jbossKokleri = (kok) =>
   [path.join(kok, 'usr', 'jboss', 'AppServer'), path.join(kok, 'usr', 'jboss8', 'AppServer')].join(
-    ':',
+    ':'
   );
 const kokler2 = (kok) => [path.join(kok, 'vhosting'), path.join(kok, 'vhosting8')];
 
@@ -770,20 +791,20 @@ test(
     const kok = geciciKok('et8');
     secpanel(path.join(kok, 'vhosting8'));
     zipYaz(path.join(kok, 'vhosting8', 'PAKETLI.ear', 'PAKETLI.war'), [
-      ['WEB-INF/web.xml', '<w/>'],
+      ['WEB-INF/web.xml', '<w/>']
     ]);
     dosya(path.join(kok, 'vhosting8', 'ESKI.ear.bak'), 10);
     jbossYaz(kok, 'jboss8', {
       domain: domainXml([
-        { ad: 'ORNEKPANEL.ear', yol: path.join(kok, 'vhosting8', 'ORNEKPANEL.ear'), grup: 'g1' },
+        { ad: 'ORNEKPANEL.ear', yol: path.join(kok, 'vhosting8', 'ORNEKPANEL.ear'), grup: 'g1' }
       ]),
-      host: hostXml([{ ad: 'JVM1', grup: 'g1' }]),
+      host: hostXml([{ ad: 'JVM1', grup: 'g1' }])
     });
     const jb = { EAR_JBOSS: jbossKokleri(kok) };
     const once = goruntu(kok);
     const y = tara([path.join(kok, 'vhosting'), path.join(kok, 'vhosting8')], {
       EAR_KIP: 'TAM',
-      ...jb,
+      ...jb
     });
     tara([path.join(kok, 'vhosting'), path.join(kok, 'vhosting8')], { EAR_KIP: 'OZET', ...jb });
     // Korluk: XML gercekten okunmadiysa salt okunur kaniti XML'i kapsamaz.
@@ -793,10 +814,12 @@ test(
     assert.deepEqual(
       Object.keys(sonra).sort(),
       Object.keys(once).sort(),
-      'giris eklendi ya da silindi',
+      'giris eklendi ya da silindi'
     );
-    for (const [k, v] of Object.entries(once)) assert.equal(sonra[k], v, `degisti: ${k}`);
-  },
+    for (const [k, v] of Object.entries(once)) {
+      assert.equal(sonra[k], v, `degisti: ${k}`);
+    }
+  }
 );
 
 test(
@@ -806,11 +829,12 @@ test(
     const r = spawnSync(
       PY.komut,
       [...PY.on, '-c', 'import ast, sys; ast.parse(sys.stdin.read(), feature_version=(3, 6))'],
-      { input: KAYNAK },
+      { input: KAYNAK }
     );
     assert.equal(r.status, 0, `Python 3.6 sozdizimi disi: ${String(r.stderr).slice(-300)}`);
-    for (const kotu of ['{{', '{%', '{#', 'EAR_TARA_SON'])
+    for (const kotu of ['{{', '{%', '{#', 'EAR_TARA_SON']) {
       assert.ok(!KAYNAK.includes(kotu), `betikte '${kotu}' var (playbook heredoc / Jinja bozulur)`);
+    }
     const kod = KAYNAK.split('\n')
       .filter((s) => !/^\s*#/.test(s))
       .join('\n');
@@ -828,7 +852,7 @@ test(
       'shutil',
       'subprocess',
       'tempfile',
-      'os.popen',
+      'os.popen'
     ]) {
       assert.ok(!kod.includes(kotu), `salt okunur betikte yasak cagri: ${kotu}`);
     }
@@ -836,13 +860,14 @@ test(
     const yazanlar = kod.split('\n').filter((s) => s.includes('.write('));
     assert.ok(
       yazanlar.length > 0 && yazanlar.every((s) => /sys\.stdout\.(buffer\.)?write\(/.test(s)),
-      `stdout disinda yazma: ${yazanlar.join(' | ')}`,
+      `stdout disinda yazma: ${yazanlar.join(' | ')}`
     );
     // Tirnaksiz heredoc'a donulse bile hedef kabukta komut calismasin (mutasyonda ters tirnakli
     // yorum gercekten bir dosya yaratti).
-    for (const kotu of ['`', '$('])
+    for (const kotu of ['`', '$(']) {
       assert.ok(!KAYNAK.includes(kotu), `betikte '${kotu}' var (kabuk yerine koyma)`);
-  },
+    }
+  }
 );
 
 // ET9'un metin listesi bir YASAK listesi: listede olmayan her yazan cagri (pathlib, os.symlink,
@@ -940,7 +965,7 @@ test(
     assert.ok(s.nitelik >= 20, `modul niteligi bulunamadi (${s.nitelik}); denetim kor`);
     assert.ok(s.ac >= 2, `os.open cagrisi bulunamadi (${s.ac}); bayrak denetimi kor`);
     assert.deepEqual(s.ihlal, [], `salt okunur betikte izin disi kullanim: ${s.ihlal.join(', ')}`);
-  },
+  }
 );
 
 test(
@@ -973,9 +998,9 @@ test(
     assert.notEqual(
       c1.kutuphane_izi,
       a1.kutuphane_izi,
-      'jar surumu farki kutuphane izine yansimali',
+      'jar surumu farki kutuphane izine yansimali'
     );
-  },
+  }
 );
 
 test('ET11 insan kipi Turkce dosya adini kirmadan basar', { skip: SKIP }, () => {
@@ -999,9 +1024,10 @@ test(
       'TANIMSIZ.ear',
       'GRUPSUZ.ear',
       'SUNUCUSUZ.ear',
-      'IKI.ear',
-    ])
+      'IKI.ear'
+    ]) {
       dosya(path.join(v7, ad, 'META-INF', 'application.xml'), 10);
+    }
     dosya(path.join(v8, 'IKI.ear', 'META-INF', 'application.xml'), 10);
     dosya(path.join(v8, 'SEKIZ.ear', 'META-INF', 'application.xml'), 10);
     // EAR icindeki modul ayri deployment (ODCRAAP11 2026-11-16) ve onek tuzagi (TUZ.ear1 TUZ.ear degil)
@@ -1022,15 +1048,15 @@ test(
         // bag hedefinin yolu ile
         { ad: 'bagli', yol: surum, grup: 'g-bagli', acik: false },
         // goreli yol yol eslesmesine girmez
-        { ad: 'goreli', yol: path.join(v7, 'TANIMSIZ.ear'), goreli: 'jboss.home.dir' },
+        { ad: 'goreli', yol: path.join(v7, 'TANIMSIZ.ear'), goreli: 'jboss.home.dir' }
       ]),
       host: hostXml([
         { ad: 'YOLLU_JVM', grup: 'g-yollu', auto: 'false' },
         { ad: 'ADLI_JVM1', grup: 'g-adli' },
         { ad: 'ADLI_JVM2', grup: 'g-adli-2', auto: 'TRUE' },
         { ad: 'IKI_JVM7', grup: 'g-iki' },
-        { ad: 'BAGLI_JVM', grup: 'g-bagli' },
-      ]),
+        { ad: 'BAGLI_JVM', grup: 'g-bagli' }
+      ])
     });
     jbossYaz(kok, 'jboss8', {
       alt: 'jboss/domain/configuration',
@@ -1038,9 +1064,9 @@ test(
         { ad: 'IKI.ear', grup: 'g8' },
         { ad: 'SEKIZ.ear', grup: 'g8' },
         { ad: 'DA-ALTLI-prd.war', yol: path.join(v8, 'ALTLI.ear', 'ALTLI.war'), grup: 'g8' },
-        { ad: 'DA-TUZ-prd.war', yol: path.join(v8, 'TUZ.ear1', 'TUZ.war'), grup: 'g8' },
+        { ad: 'DA-TUZ-prd.war', yol: path.join(v8, 'TUZ.ear1', 'TUZ.war'), grup: 'g8' }
       ]),
-      host: hostXml([{ ad: 'IKI_JVM8', grup: 'g8' }], 'primary'),
+      host: hostXml([{ ad: 'IKI_JVM8', grup: 'g8' }], 'primary')
     });
     const yuk = tara(kokler2(kok), { EAR_JBOSS: jbossKokleri(kok) });
     const x = (ad, k = v7) => yuk.uygulamalar.find((u) => u.ad === ad && u.kok === k).xml_eslesme;
@@ -1057,15 +1083,15 @@ test(
       jv(x('ADLI.ear')),
       [
         ['ADLI_JVM1', true],
-        ['ADLI_JVM2', true],
+        ['ADLI_JVM2', true]
       ],
-      'nitelik yok -> true; TRUE -> true',
+      'nitelik yok -> true; TRUE -> true'
     );
 
     assert.deepEqual(
       { d: x('TANIMSIZ.ear').durum, n: x('TANIMSIZ.ear').neden },
       { d: 'JVM_YOK', n: 'TANIM_YOK' },
-      'goreli (relative-to) yol mutlak yol gibi eslesmemeli',
+      'goreli (relative-to) yol mutlak yol gibi eslesmemeli'
     );
     assert.equal(x('GRUPSUZ.ear').neden, 'GRUPTA_YOK');
     assert.equal(x('SUNUCUSUZ.ear').neden, 'SUNUCU_YOK');
@@ -1076,20 +1102,20 @@ test(
     assert.equal(
       x('SEKIZ.ear', v8).durum,
       'VAR',
-      'alternatif jboss/domain/configuration yolu okunmali',
+      'alternatif jboss/domain/configuration yolu okunmali'
     );
     const alt = x('ALTLI.ear', v8);
     assert.equal(
       alt.durum,
       'VAR',
-      'EAR icindeki modulun deployment yolu EAR ile eslesmeli (TANIM_YOK degil)',
+      'EAR icindeki modulun deployment yolu EAR ile eslesmeli (TANIM_YOK degil)'
     );
     assert.equal(alt.deploymentlar[0].yontem, 'ALT_YOL');
     assert.deepEqual(jv(alt), [['IKI_JVM8', true]]);
     assert.deepEqual(
       { d: x('TUZ.ear', v8).durum, n: x('TUZ.ear', v8).neden },
       { d: 'JVM_YOK', n: 'TANIM_YOK' },
-      'TUZ.ear1 altindaki yol TUZ.ear ile eslesmemeli (onek siniri /)',
+      'TUZ.ear1 altindaki yol TUZ.ear ile eslesmemeli (onek siniri /)'
     );
 
     const b = x('BAGLI.ear');
@@ -1103,7 +1129,7 @@ test(
     assert.ok(k8.dizin.endsWith('/jboss/domain/configuration'));
     assert.equal(k7.sunucular.length, 5);
     assert.equal(yuk.durum, 'TAM', 'XML eslemesi host tarama durumunu degistirmez');
-  },
+  }
 );
 
 test(
@@ -1114,9 +1140,11 @@ test(
       const kok = geciciKok('et14');
       dosya(path.join(kok, 'vhosting', 'A.ear', 'META-INF', 'application.xml'), 10);
       const dizin = jbossYaz(kok, 'jboss', { domain, host });
-      if (hazirla) hazirla(dizin);
+      if (hazirla) {
+        hazirla(dizin);
+      }
       const yuk = tara([path.join(kok, 'vhosting')], {
-        EAR_JBOSS: path.join(kok, 'usr', 'jboss', 'AppServer'),
+        EAR_JBOSS: path.join(kok, 'usr', 'jboss', 'AppServer')
       });
       return { k: yuk.yapilandirma[0], x: yuk.uygulamalar[0].xml_eslesme, yuk };
     };
@@ -1127,10 +1155,10 @@ test(
       [
         'DOCTYPE',
         '<?xml version="1.0"?><!DOCTYPE domain [<!ENTITY a "aaaa">]>' +
-          iyi.replace(/^<\?xml[^>]*>/, ''),
+          iyi.replace(/^<\?xml[^>]*>/, '')
       ],
       ['kucuk harf doctype', '<!doctype domain>' + iyi.replace(/^<\?xml[^>]*>/, '')],
-      ['yalniz ENTITY', iyi.replace('<deployments>', '<!ENTITY x "y"><deployments>')],
+      ['yalniz ENTITY', iyi.replace('<deployments>', '<!ENTITY x "y"><deployments>')]
     ]) {
       const r = durumu(metin);
       assert.equal(r.k.domain, 'REDDEDILDI', ad);
@@ -1138,7 +1166,7 @@ test(
       assert.match(r.x.neden, /domain\.xml REDDEDILDI/);
     }
     const buyuk = durumu(
-      iyi.replace('</domain>', '<!--' + 'x'.repeat(5 * 1024 * 1024) + '--></domain>'),
+      iyi.replace('</domain>', '<!--' + 'x'.repeat(5 * 1024 * 1024) + '--></domain>')
     );
     assert.equal(buyuk.k.domain, 'BUYUK');
     assert.equal(buyuk.x.durum, 'OLCULEMEDI');
@@ -1168,7 +1196,7 @@ test(
     const kok = geciciKok('et14yok');
     dosya(path.join(kok, 'vhosting', 'A.ear', 'META-INF', 'application.xml'), 10);
     const yok = tara([path.join(kok, 'vhosting')], {
-      EAR_JBOSS: path.join(kok, 'usr', 'jboss', 'AppServer'),
+      EAR_JBOSS: path.join(kok, 'usr', 'jboss', 'AppServer')
     });
     assert.equal(yok.yapilandirma[0].domain, 'YOK');
     assert.equal(yok.uygulamalar[0].xml_eslesme.durum, 'OLCULEMEDI');
@@ -1177,21 +1205,21 @@ test(
     const sirli = durumu(
       domainXml([{ ad: 'A.ear', grup: 'g' }], {
         ek:
-          '<system-properties><property name="db.sifre" value="GIZLI_DEGER_1"/></system-properties>\n' +
-          '<profiles><profile name="p"><datasource><password>GIZLI_DEGER_2</password></datasource></profile></profiles>\n',
+          `<system-properties><property name="db.sifre" value="${gz('DEGER_1')}"/></system-properties>\n` +
+          `<profiles><profile name="p"><datasource><password>${gz('DEGER_2')}</password></datasource></profile></profiles>\n`
       }),
       hostXml([{ ad: 'J', grup: 'g' }]).replace(
         '<servers>',
-        '<management><secret value="GIZLI_DEGER_3"/></management><servers>',
-      ),
+        `<management><secret value="${gz('DEGER_3')}"/></management><servers>`
+      )
     );
     assert.equal(sirli.x.durum, 'VAR');
     assert.ok(
       !JSON.stringify(sirli.yuk).includes('GIZLI_DEGER'),
-      'yapilandirma degeri pakete girdi',
+      'yapilandirma degeri pakete girdi'
     );
     assert.ok(!JSON.stringify(sirli.yuk).includes('db.sifre'), 'ozellik adi pakete girdi');
-  },
+  }
 );
 
 test(
@@ -1202,12 +1230,12 @@ test(
     dosya(path.join(kok, 'vhosting', 'A.ear', 'META-INF', 'application.xml'), 10);
     const dizin = jbossYaz(kok, 'jboss', {
       domain: domainXml([{ ad: 'A.ear', grup: 'g' }]),
-      host: hostXml([{ ad: 'J', grup: 'g' }]),
+      host: hostXml([{ ad: 'J', grup: 'g' }])
     });
     fs.chmodSync(path.join(dizin, 'domain.xml'), 0);
     try {
       const yuk = tara([path.join(kok, 'vhosting')], {
-        EAR_JBOSS: path.join(kok, 'usr', 'jboss', 'AppServer'),
+        EAR_JBOSS: path.join(kok, 'usr', 'jboss', 'AppServer')
       });
       assert.equal(yuk.yapilandirma[0].domain, 'IZIN');
       assert.equal(yuk.uygulamalar[0].xml_eslesme.durum, 'OLCULEMEDI');
@@ -1215,7 +1243,7 @@ test(
     } finally {
       fs.chmodSync(path.join(dizin, 'domain.xml'), 0o644);
     }
-  },
+  }
 );
 
 test(
@@ -1235,7 +1263,7 @@ test(
     assert.deepEqual(Object.keys(g).sort(), ['ESKI.war', 'UYG.ear.bak', 'onceki', 'scripts']);
     assert.deepEqual(
       [g['UYG.ear.bak'].tip, g['UYG.ear.bak'].boyut, g['UYG.ear.bak'].kok],
-      ['F', 1234, v],
+      ['F', 1234, v]
     );
     assert.equal(g['UYG.ear.bak'].mtime, Math.floor(T.getTime() / 1000));
     assert.equal(g.scripts.tip, 'D');
@@ -1246,12 +1274,13 @@ test(
     const cok = geciciKok('et15b');
     const vc = path.join(cok, 'vhosting');
     fs.mkdirSync(vc);
-    for (let i = 0; i < 505; i++)
+    for (let i = 0; i < 505; i++) {
       fs.writeFileSync(path.join(vc, `d${String(i).padStart(3, '0')}.txt`), '');
+    }
     const y2 = tara([vc], { EAR_JBOSS: path.join(cok, 'yok') });
     assert.equal(y2.kok_girdileri.length, 500);
     assert.equal(y2.kok_girdisi_kesilen, 5, 'kesilen girdi sayilmali (sessiz kesilme yok)');
-  },
+  }
 );
 
 // --- FAZ A (2026-11-07) ---
@@ -1318,7 +1347,7 @@ test(
       domain: faz8Domain({ ofset: '\${grp.ofset:10}' })
         .replace('__YOL__', path.join(v8, 'APP8.ear'))
         .replace('__KAYIP__', path.join(v8, 'KAYIP.ear')),
-      host: faz8Host(),
+      host: faz8Host()
     });
     // EAP 6: mod-cluster-config proxy-list + web connector AJP
     jbossYaz(kok, 'jboss', {
@@ -1326,7 +1355,7 @@ test(
       <subsystem xmlns="urn:jboss:domain:modcluster:1.2"><mod-cluster-config advertise-socket="modcluster" proxy-list="websrv07:6666,websrv08:6666" connector="ajp"/></subsystem>
       <subsystem xmlns="urn:jboss:domain:web:2.2"><connector name="ajp" protocol="AJP/1.3" scheme="http" socket-binding="ajp"/></subsystem>
       </profile></profiles></domain>`,
-      host: hostXml([]),
+      host: hostXml([])
     });
     const y = tara(kokler2(kok), { EAR_JBOSS: jbossKokleri(kok) });
     const k8 = y.yapilandirma.find((k) => k.nesil === '8');
@@ -1338,19 +1367,19 @@ test(
       balancer: 'mybal',
       advertise: false,
       advertise_soketi: '',
-      dinleyici: 'ajp',
+      dinleyici: 'ajp'
     });
     assert.deepEqual([p.ajp, p.http], [['ajp'], ['http']]);
     const sg = k8.soket_gruplari[0];
     assert.deepEqual(sg.soketler, { ajp: 8009, http: 8080, https: 8443, garip: null });
     assert.deepEqual(sg.outbound, [
       { ad: 'web1', host: 'websrv01', port: 6666 },
-      { ad: 'web2', host: 'websrv02', port: 6666 },
+      { ad: 'web2', host: 'websrv02', port: 6666 }
     ]);
     const g = Object.fromEntries(k8.gruplar.map((x) => [x.ad, x]));
     assert.deepEqual(
       [g.grp8.profil, g.grp8.soket_grubu, g.grp8.port_ofseti],
-      ['full-ha', 'full-ha-sockets', 10],
+      ['full-ha', 'full-ha-sockets', 10]
     );
     assert.deepEqual(g.bosgrup.deploymentlar, [], 'bos grup listede');
     const s = Object.fromEntries(k8.sunucular.map((x) => [x.ad, x]));
@@ -1358,7 +1387,7 @@ test(
     assert.equal(
       s['APP8-JVM2'].port_ofseti,
       null,
-      'sunucu ofseti yoksa null (grup ofseti PORTAL tarafinda uygulanir)',
+      'sunucu ofseti yoksa null (grup ofseti PORTAL tarafinda uygulanir)'
     );
     const d = Object.fromEntries(k8.deploymentlar.map((x) => [x.ad, x]));
     assert.equal(d['APP8.ear'].yol_durumu, 'VAR');
@@ -1387,7 +1416,7 @@ test(
     assert.deepEqual(k7.profiller[0].modcluster.proxy_list, ['websrv07:6666', 'websrv08:6666']);
     assert.deepEqual(k7.profiller[0].ajp, ['ajp']);
     assert.deepEqual(y.baglanti, { durum: 'KAPALI' }, 'baglanti goruntusu varsayilan KAPALI');
-  },
+  }
 );
 
 /** Sahte /proc/net/tcp: [durum, yerelPort, uzakIp] satirlari. */
@@ -1402,13 +1431,13 @@ function sahteTcp(dizin, satirlar) {
   const govde = satirlar
     .map(
       ([d, port, uzak], i) =>
-        `  ${i}: 0500000A:${port.toString(16).toUpperCase().padStart(4, '0')} ${hex(uzak)}:D431 ${d} 00000000:00000000 00:00000000 00000000  1000 0 ${i}`,
+        `  ${i}: 0500000A:${port.toString(16).toUpperCase().padStart(4, '0')} ${hex(uzak)}:D431 ${d} 00000000:00000000 00:00000000 00000000  1000 0 ${i}`
     )
     .join('\n');
   fs.mkdirSync(path.join(dizin, 'net'), { recursive: true });
   fs.writeFileSync(
     path.join(dizin, 'net', 'tcp'),
-    `  sl  local_address rem_address   st\n${govde}\n`,
+    `  sl  local_address rem_address   st\n${govde}\n`
   );
 }
 
@@ -1419,7 +1448,7 @@ test(
     const kok = geciciKok('et17');
     jbossYaz(kok, 'jboss8', {
       domain: faz8Domain({ ofset: '0' }).replace(/__YOL__|__KAYIP__/g, '/yok'),
-      host: faz8Host(),
+      host: faz8Host()
     });
     const proc = path.join(kok, 'proc');
     // JVM1: ofset 100 -> ajp 8109, http 8180; JVM2: grup ofseti 0 -> ajp 8009, http 8080
@@ -1432,7 +1461,7 @@ test(
       ['01', 8080, '10.0.0.40'],
       ['01', 22, '10.0.0.99'],
       ['06', 8109, '10.0.0.77'],
-      ['08', 8109, '10.0.0.78'],
+      ['08', 8109, '10.0.0.78']
     ]);
     const ortam = {
       EAR_JBOSS: jbossKokleri(kok),
@@ -1440,7 +1469,7 @@ test(
       EAR_BAGLANTI_ORNEK: '2',
       EAR_BAGLANTI_ARA: '0',
       EAR_PROC: proc,
-      EAR_WAS: path.join(kok, 'yok'),
+      EAR_WAS: path.join(kok, 'yok')
     };
     const b = tara(kokler2(kok), ortam).baglanti;
     assert.equal(b.durum, 'OLCULDU');
@@ -1450,28 +1479,28 @@ test(
       Object.keys(p)
         .map(Number)
         .sort((a, c) => a - c),
-      [8009, 8080, 8109, 8180, 8443, 8543, 8909],
+      [8009, 8080, 8109, 8180, 8443, 8543, 8909]
     );
     // Sunucunun kendi socket-binding-group'u grubunkini ezer (JVM3: ozel-sockets, ajp 8909)
     assert.deepEqual(
       p[8909].sahipler.map((x) => [x.jvm, x.tur]),
-      [['APP8-JVM3', 'ajp']],
+      [['APP8-JVM3', 'ajp']]
     );
     assert.deepEqual(p[8109].sahipler, [
-      { jvm: 'APP8-JVM1', kurulum: path.join(kok, 'usr', 'jboss8', 'AppServer'), tur: 'ajp' },
+      { jvm: 'APP8-JVM1', kurulum: path.join(kok, 'usr', 'jboss8', 'AppServer'), tur: 'ajp' }
     ]);
     assert.equal(p[8109].dinleniyor, true);
     assert.equal(p[8109].en_cok, 3, 'ornek basina en cok eszamanli');
     // TIME_WAIT (06) / CLOSE_WAIT (08) ESTABLISHED degildir: sayilmaz
     assert.deepEqual(p[8109].uzaklar, [
       { ip: '10.0.0.21', gozlem: 4 },
-      { ip: '10.0.0.22', gozlem: 2 },
+      { ip: '10.0.0.22', gozlem: 2 }
     ]);
     assert.deepEqual([p[8080].dinleniyor, p[8080].uzaklar[0].ip], [true, '10.0.0.40']);
     assert.deepEqual(
       [p[8009].dinleniyor, p[8009].en_cok],
       [false, 0],
-      'dinlenmeyen yapilandirilmis port ayri gorunur',
+      'dinlenmeyen yapilandirilmis port ayri gorunur'
     );
     assert.ok(!p[22], 'yapilandirilmamis port sayilmaz');
     // /proc/net okunamazsa OLCULEMEDI (asla "baglanti yok" degil)
@@ -1481,9 +1510,9 @@ test(
     const bos = geciciKok('et17b');
     assert.equal(
       tara(kokler2(bos), { ...ortam, EAR_JBOSS: jbossKokleri(bos) }).baglanti.durum,
-      'PORT_YOK',
+      'PORT_YOK'
     );
-  },
+  }
 );
 
 test(
@@ -1500,7 +1529,7 @@ test(
       'cells',
       'hucre1',
       'nodes',
-      'dugum1',
+      'dugum1'
     );
     fs.mkdirSync(dugum, { recursive: true });
     fs.writeFileSync(
@@ -1515,58 +1544,58 @@ test(
     <specialEndpoints endPointName="WC_defaulthost_secure"><endPoint host="*" port="9443"/></specialEndpoints>
   </serverEntries>
   <serverEntries serverName="nodeagent" serverType="NODE_AGENT"/>
-</serverindex:ServerIndex>`,
+</serverindex:ServerIndex>`
     );
     const proc = path.join(kok, 'proc');
     sahteTcp(proc, [
       ['0A', 9080, '0.0.0.0'],
-      ['01', 9080, '10.0.0.50'],
+      ['01', 9080, '10.0.0.50']
     ]);
     const y = tara(kokler2(kok), {
       EAR_JBOSS: path.join(kok, 'yok'),
       EAR_WAS: `${was}:${path.join(kok, 'yokwas')}`,
       EAR_BAGLANTI: '1',
       EAR_BAGLANTI_ORNEK: '1',
-      EAR_PROC: proc,
+      EAR_PROC: proc
     });
     assert.deepEqual(
       y.was.kokler.map((k) => k.durum),
-      ['VAR', 'YOK'],
+      ['VAR', 'YOK']
     );
     const s = y.was.sunucular.find((x) => x.ad === 'srv1');
     assert.deepEqual(
       [s.profil, s.hucre, s.dugum, s.tur],
-      ['AppSrv01', 'hucre1', 'dugum1', 'APPLICATION_SERVER'],
+      ['AppSrv01', 'hucre1', 'dugum1', 'APPLICATION_SERVER']
     );
     assert.deepEqual(s.uygulamalar, ['APP4', 'ikinci']);
     assert.deepEqual(
       s.uclar.map((u) => [u.ad, u.port]),
       [
         ['WC_defaulthost', 9080],
-        ['WC_defaulthost_secure', 9443],
-      ],
+        ['WC_defaulthost_secure', 9443]
+      ]
     );
     const p = y.baglanti.portlar.find((x) => x.port === 9080);
     assert.deepEqual(
       [p.sahipler[0].tur, p.dinleniyor, p.uzaklar[0].ip],
-      ['was_http', true, '10.0.0.50'],
+      ['was_http', true, '10.0.0.50']
     );
     assert.equal(y.baglanti.portlar.find((x) => x.port === 9443).sahipler[0].tur, 'was_https');
     assert.ok(
       !y.baglanti.portlar.some((x) => x.port === 2809),
-      'BOOTSTRAP gibi WC_ disi uc noktalar alinmaz',
+      'BOOTSTRAP gibi WC_ disi uc noktalar alinmaz'
     );
     fs.writeFileSync(
       path.join(dugum, 'serverindex.xml'),
-      '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "y">]><a/>',
+      '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "y">]><a/>'
     );
     const y2 = tara(kokler2(kok), { EAR_JBOSS: path.join(kok, 'yok'), EAR_WAS: was });
     assert.deepEqual(
       y2.was.dosyalar.map((d) => d.durum),
-      ['REDDEDILDI'],
+      ['REDDEDILDI']
     );
     assert.deepEqual(y2.was.sunucular, []);
-  },
+  }
 );
 
 test(
@@ -1583,7 +1612,7 @@ test(
       'cells',
       'hucre1',
       'nodes',
-      'dugum1',
+      'dugum1'
     );
     const sunucuDizini = (ad) => path.join(dugum, 'servers', ad);
     fs.mkdirSync(sunucuDizini('srv1'), { recursive: true });
@@ -1598,40 +1627,40 @@ test(
   <serverEntries serverName="srv3" serverType="APPLICATION_SERVER"/>
   <serverEntries serverName="srv4" serverType="APPLICATION_SERVER"/>
   <serverEntries serverName="../srv1" serverType="APPLICATION_SERVER"/>
-</serverindex:ServerIndex>`,
+</serverindex:ServerIndex>`
     );
     const argumanlar = [
       '-Xquickstart',
       '-XX:MaxMetaspaceSize=512m',
       '-Djava.awt.headless=true',
       '-Dapp.ortam=PROD_ACIK_A',
-      '-Djavax.net.ssl.keyStorePassword=GIZLI_B',
-      '--password=GIZLI_C',
-      '-javaagent:/opt/a.jar=token=GIZLI_D',
-      '-Dbayrak',
+      `-Djavax.net.ssl.keyStorePassword=${gz('B')}`,
+      `--password=${gz('C')}`,
+      `-javaagent:/opt/a.jar=token=${gz('D')}`,
+      '-Dbayrak'
     ].join(' ');
     fs.writeFileSync(
       path.join(sunucuDizini('srv1'), 'server.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>
 <process:Server xmlns:process="http://www.ibm.com/websphere/appserver/schemas/5.0/process.xmi" xmlns:xmi="http://www.omg.org/XMI" name="srv1">
   <processDefinitions xmi:type="processexec:JavaProcessDef" executableName="\${JAVA_HOME}/bin/java">
-    <jvmEntries initialHeapSize="512" maximumHeapSize="2048" debugArgs="-agentlib:jdwp=GIZLI_H" genericJvmArguments="${argumanlar}&#10;-Duser.timezone=Europe/Istanbul">
+    <jvmEntries initialHeapSize="512" maximumHeapSize="2048" debugArgs="-agentlib:jdwp=${gz('H')}" genericJvmArguments="${argumanlar}&#10;-Duser.timezone=Europe/Istanbul">
       <systemProperties name="java.security.policy" value="/opt/policy"/>
       <systemProperties name="com.ibm.ozel" value="ACIK_E"/>
-      <systemProperties name="javax.net.ssl.trustStorePassword" value="GIZLI_F"/>
-      <systemProperties name="jboss.AP&#304;_KEY" value="GIZLI_G"/>
+      <systemProperties name="javax.net.ssl.trustStorePassword" value="${gz('F')}"/>
+      <systemProperties name="jboss.AP&#304;_KEY" value="${gz('G')}"/>
       <systemProperties name="degersiz"/>
     </jvmEntries>
   </processDefinitions>
-</process:Server>`,
+</process:Server>`
     );
     fs.writeFileSync(
       path.join(sunucuDizini('srv3'), 'server.xml'),
-      '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "y">]><a/>',
+      '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "y">]><a/>'
     );
     fs.writeFileSync(
       path.join(sunucuDizini('srv4'), 'server.xml'),
-      '<?xml version="1.0"?><process:Server xmlns:process="p" name="srv4"/>',
+      '<?xml version="1.0"?><process:Server xmlns:process="p" name="srv4"/>'
     );
     const y = tara(kokler2(kok), { EAR_JBOSS: path.join(kok, 'yok'), EAR_WAS: was });
     const s = (ad) => y.was.sunucular.find((x) => x.ad === ad);
@@ -1644,14 +1673,14 @@ test(
       j1.jvm_argumanlari,
       '-Xquickstart -XX:MaxMetaspaceSize=512m -Djava.awt.headless=true -Dapp.ortam=PROD_ACIK_A ' +
         '-Djavax.net.ssl.keyStorePassword=*** --password=*** -javaagent:/opt/a.jar=token=*** -Dbayrak ' +
-        '-Duser.timezone=Europe/Istanbul',
+        '-Duser.timezone=Europe/Istanbul'
     );
     assert.deepEqual(j1.sistem_ozellikleri, [
       { ad: 'java.security.policy', deger: '/opt/policy' },
       { ad: 'com.ibm.ozel', deger: 'ACIK_E' },
       { ad: 'javax.net.ssl.trustStorePassword', deger: '***' },
       { ad: 'jboss.APİ_KEY', deger: '***' },
-      { ad: 'degersiz', deger: null },
+      { ad: 'degersiz', deger: null }
     ]);
     assert.equal(j1.ozellik_kesildi, false);
     // olculemedi ayrimi: dosya yok / DOCTYPE reddi / jvmEntries yok / agac disina cikan ad okunmaz
@@ -1659,46 +1688,47 @@ test(
     assert.equal(s('srv3').jvm.durum, 'REDDEDILDI');
     assert.equal(s('srv4').jvm.durum, 'JVM_YOK');
     assert.deepEqual(s('../srv1').jvm, { yol: '', durum: 'HATA' });
-    for (const x of ['srv2', 'srv3', 'srv4'])
+    for (const x of ['srv2', 'srv3', 'srv4']) {
       assert.equal(s(x).jvm.jvm_argumanlari, undefined, `${x} olculemedi ama arguman var`);
+    }
     assert.ok(
       !JSON.stringify(y).includes('GIZLI'),
-      `sir pakete girdi: ${JSON.stringify(y.was).match(/.{0,40}GIZLI.{0,10}/)}`,
+      `sir pakete girdi: ${JSON.stringify(y.was).match(/.{0,40}GIZLI.{0,10}/)}`
     );
 
     // Sinirlar: 2000 karakteri asan arguman belirtec sinirinda ' ...+N'; 100'den cok ozellik -> ozellik_kesildi
     const uzun = Array.from({ length: 400 }, (_, i) => `-Djava.x${i}=v${i}`).join(' ');
     const cok = Array.from(
       { length: 120 },
-      (_, i) => `<systemProperties name="java.p${i}" value="${i}"/>`,
+      (_, i) => `<systemProperties name="java.p${i}" value="${i}"/>`
     ).join('');
     fs.writeFileSync(
       path.join(sunucuDizini('srv1'), 'server.xml'),
-      `<?xml version="1.0"?><process:Server xmlns:process="p"><processDefinitions><jvmEntries genericJvmArguments="${uzun}">${cok}</jvmEntries></processDefinitions></process:Server>`,
+      `<?xml version="1.0"?><process:Server xmlns:process="p"><processDefinitions><jvmEntries genericJvmArguments="${uzun}">${cok}</jvmEntries></processDefinitions></process:Server>`
     );
     const j2 = tara(kokler2(kok), {
       EAR_JBOSS: path.join(kok, 'yok'),
-      EAR_WAS: was,
+      EAR_WAS: was
     }).was.sunucular.find((x) => x.ad === 'srv1').jvm;
     assert.ok(
       j2.jvm_argumanlari.length <= 2000,
-      `arguman siniri asildi: ${j2.jvm_argumanlari.length}`,
+      `arguman siniri asildi: ${j2.jvm_argumanlari.length}`
     );
     const m = j2.jvm_argumanlari.match(/ \.\.\.\+(\d+)$/);
     assert.ok(m, 'kesilme isareti yok');
     assert.equal(
       j2.jvm_argumanlari.split(' ').length - 1 + Number(m[1]),
       400,
-      'kesilen sayisi tutmuyor',
+      'kesilen sayisi tutmuyor'
     );
     assert.deepEqual(
       [j2.ilk_heap_mb, j2.en_cok_heap_mb],
       [null, null],
-      'heap yoksa null (0 DEGIL)',
+      'heap yoksa null (0 DEGIL)'
     );
     assert.equal(j2.sistem_ozellikleri.length, 100);
     assert.equal(j2.ozellik_kesildi, true);
-  },
+  }
 );
 
 // ET20 KULLANIM KANITI (surum 4, 2026-11-17; ODCRPAP01: domain.xml'de olmayan EAR'da canli Node.js sureci). GERCEK
@@ -1709,7 +1739,9 @@ const { spawn } = require('node:child_process');
 
 function bekleyenSurec(komut, args, cwd, hazirMetni) {
   const c = spawn(komut, args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] });
-  if (!hazirMetni) return { c, hazir: Promise.resolve() };
+  if (!hazirMetni) {
+    return { c, hazir: Promise.resolve() };
+  }
   const hazir = new Promise((coz, red) => {
     c.stdout.on('data', (b) => String(b).includes(hazirMetni) && coz());
     c.on('exit', (k) => red(new Error(`surec erken bitti: ${k}`)));
@@ -1740,7 +1772,7 @@ test(
     yaz(path.join(v8, 'BAGLI.ear', 'META-INF', 'application.xml'), eski);
     jbossYaz(kok, 'jboss8', {
       domain: domainXml([{ ad: 'BAGLI.ear', grup: 'g' }]),
-      host: hostXml([{ ad: 'J1', grup: 'g' }]),
+      host: hostXml([{ ad: 'J1', grup: 'g' }])
     });
     // ET20 GERCEK /proc'ta surec ESLESMESINI sinar; okunamayan surecin sahibi ET22'nin isi. Makinedeki yabanci
     // uygulama hesabi surecleri (CI kosucusu) YOKAPP'i KISMI yapmasin: UID_MIN en buyuk deger (hicbiri sayilmaz).
@@ -1749,14 +1781,14 @@ test(
     const ORT = {
       EAR_JBOSS: jbossKokleri(kok),
       EAR_WAS: path.join(kok, 'yok'),
-      EAR_LOGIN_DEFS: defs,
+      EAR_LOGIN_DEFS: defs
     };
     const k = (yuk, ad) => uyg(yuk, ad).kullanim;
     const saniye = (an) => Math.floor(an.getTime() / 1000);
     if (GERCEK_PROC_YOK) {
       t.diagnostic(GERCEK_PROC_YOK);
     } else {
-      const SIR = 'GIZLI_PAROLA_8f3a';
+      const SIR = gz('PAROLA');
       const surecler = [
         bekleyenSurec('sleep', ['60'], war),
         bekleyenSurec('sleep', ['60'], path.join(v8, 'NODEAPP.ear1')),
@@ -1767,10 +1799,10 @@ test(
             '-I',
             '-c',
             'import sys,time; f=open(sys.argv[1],"rb"); print("hazir", flush=True); time.sleep(60)',
-            path.join(v8, 'FDAPP.ear', 'veri.dat'),
+            path.join(v8, 'FDAPP.ear', 'veri.dat')
           ],
           '/',
-          'hazir',
+          'hazir'
         ),
         bekleyenSurec(
           PY.komut,
@@ -1780,11 +1812,11 @@ test(
             '-c',
             'print("hazir", flush=True); import time; time.sleep(60)',
             `--db-password=${SIR}`,
-            `--app=${path.join(v8, 'CMDAPP.ear', 'app.js')}`,
+            `--app=${path.join(v8, 'CMDAPP.ear', 'app.js')}`
           ],
           '/',
-          'hazir',
-        ),
+          'hazir'
+        )
       ];
       try {
         await Promise.all(surecler.map((s) => s.hazir));
@@ -1796,7 +1828,7 @@ test(
         assert.deepEqual(
           n.surecler.map((p) => [p.pid, p.nasil, p.comm]),
           [[surecler[0].c.pid, 'cwd', 'sleep']],
-          'cwd = EAR/X.war sureci (ve YALNIZ o: X.ear1 onek tuzagi degil)',
+          'cwd = EAR/X.war sureci (ve YALNIZ o: X.ear1 onek tuzagi degil)'
         );
         assert.ok(n.surecler[0].kullanici, 'kullanici adi / uid');
         assert.deepEqual(Object.keys(n).sort(), [
@@ -1806,25 +1838,25 @@ test(
           'okunamayan',
           'okunamayan_diger',
           'son_yazma',
-          'surecler',
+          'surecler'
         ]);
         assert.deepEqual(Object.keys(n.surecler[0]).sort(), ['comm', 'kullanici', 'nasil', 'pid']);
         assert.ok(
           n.son_yazma > Date.now() / 1000 - 3600,
-          'logs/ altindaki bugunku yazma son_yazma olmali',
+          'logs/ altindaki bugunku yazma son_yazma olmali'
         );
         assert.deepEqual(
           k(yuk, 'FDAPP.ear').surecler.map((p) => [p.pid, p.nasil]),
-          [[surecler[2].c.pid, 'fd']],
+          [[surecler[2].c.pid, 'fd']]
         );
         assert.deepEqual(
           k(yuk, 'CMDAPP.ear').surecler.map((p) => [p.pid, p.nasil]),
-          [[surecler[3].c.pid, 'cmdline']],
+          [[surecler[3].c.pid, 'cmdline']]
         );
         const metin = JSON.stringify(yuk);
         assert.ok(
           !metin.includes(SIR) && !metin.includes('db-password'),
-          'cmdline metni pakete girdi',
+          'cmdline metni pakete girdi'
         );
         const y = k(yuk, 'YOKAPP.ear');
         assert.deepEqual([y.durum, y.surecler, y.son_yazma], ['YOK', [], saniye(enYeni)]);
@@ -1835,7 +1867,7 @@ test(
         // TAM kip: ayni geziden; OZET agac siniri -> KISMI; surec sayi siniri -> KISMI
         assert.equal(
           k(tara([v8], { ...ORT, EAR_KIP: 'TAM' }), 'YOKAPP.ear').son_yazma,
-          saniye(enYeni),
+          saniye(enYeni)
         );
         const ks = k(tara([v8], { ...ORT, EAR_SON_YAZMA_SINIRI: '1' }), 'YOKAPP.ear');
         assert.equal(ks.durum, 'KISMI');
@@ -1844,7 +1876,9 @@ test(
         assert.equal(ss.durum, 'KISMI');
         assert.match(ss.not, /sayi siniri/);
       } finally {
-        for (const s of surecler) s.c.kill('SIGKILL');
+        for (const s of surecler) {
+          s.c.kill('SIGKILL');
+        }
       }
     }
 
@@ -1865,7 +1899,7 @@ test(
     fs.mkdirSync(proc);
     fs.writeFileSync(
       path.join(proc, 'mounts'),
-      'proc /proc proc rw,nosuid,nodev,noexec,relatime,hidepid=2 0 0\n',
+      'proc /proc proc rw,nosuid,nodev,noexec,relatime,hidepid=2 0 0\n'
     );
     pidKur(proc, 100, { fdler: ['/dev/null', `${ear}/a/b/c.txt (deleted)`] });
     pidKur(proc, 101, { cwd: `${ear}1/x` });
@@ -1878,12 +1912,14 @@ test(
         s.surecler.map((p) => [p.pid, p.nasil, p.comm]),
         [
           [100, 'fd', 'java'],
-          [102, 'cmdline', 'java'],
+          [102, 'cmdline', 'java']
         ],
-        JSON.stringify(s),
+        JSON.stringify(s)
       );
       assert.match(s.not, /hidepid=2/);
-      if (!ROOT) assert.match(s.not, /1 surec okunamadi/);
+      if (!ROOT) {
+        assert.match(s.not, /1 surec okunamadi/);
+      }
       const f1 = k(tara([v8], { ...ORT, EAR_PROC: proc, EAR_FD_SINIRI: '1' }), 'YOKAPP.ear');
       assert.match(f1.not, /fd siniri 1/);
     } finally {
@@ -1896,17 +1932,17 @@ test(
     assert.equal(
       k(tara([v8], { ...ORT, EAR_PROC: proc2, EAR_FD_SINIRI: '3' }), 'YOKAPP.ear').durum,
       'YOK',
-      'kontrol: sinir icinde YOK',
+      'kontrol: sinir icinde YOK'
     );
     fs.mkdirSync(path.join(kok, 'procbos'));
     assert.equal(
       k(tara([v8], { ...ORT, EAR_PROC: path.join(kok, 'procbos') }), 'YOKAPP.ear').durum,
-      'OLCULEMEDI',
+      'OLCULEMEDI'
     );
     const yok = k(tara([v8], { ...ORT, EAR_PROC: path.join(kok, 'yokproc') }), 'YOKAPP.ear');
     assert.equal(yok.durum, 'OLCULEMEDI');
     assert.match(yok.not, /okunamadi/);
-  },
+  }
 );
 
 // ET21 INCELEME (2026-11-17): B8 maps (silme betigi de maps'e bakar; fd'si kapatilmis mmap), B3 okunamayan / hidepid
@@ -1941,13 +1977,13 @@ test(
           ...PY.on,
           '-I',
           '-c',
-          "import ctypes,os,time; L=ctypes.CDLL(None); L.mmap.restype=ctypes.c_void_p; L.mmap.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_long]; fd=os.open(os.environ['MAPYOL'],os.O_RDONLY); a=L.mmap(None,8,1,2,fd,0); os.close(fd); assert a not in (None, ctypes.c_void_p(-1).value); print('hazir', flush=True); time.sleep(60)",
+          "import ctypes,os,time; L=ctypes.CDLL(None); L.mmap.restype=ctypes.c_void_p; L.mmap.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_long]; fd=os.open(os.environ['MAPYOL'],os.O_RDONLY); a=L.mmap(None,8,1,2,fd,0); os.close(fd); assert a not in (None, ctypes.c_void_p(-1).value); print('hazir', flush=True); time.sleep(60)"
         ],
         {
           cwd: '/',
           stdio: ['ignore', 'pipe', 'ignore'],
-          env: { ...process.env, MAPYOL: path.join(v8, 'MAPAPP.ear', 'lib', 'native.so') },
-        },
+          env: { ...process.env, MAPYOL: path.join(v8, 'MAPAPP.ear', 'lib', 'native.so') }
+        }
       );
       try {
         await new Promise((coz, red) => {
@@ -1959,20 +1995,20 @@ test(
         assert.deepEqual(
           mp.surecler.map((p) => [p.pid, p.nasil]),
           [[c.pid, 'maps']],
-          JSON.stringify(mp),
+          JSON.stringify(mp)
         );
         assert.ok(!JSON.stringify(yuk).includes('MAPYOL'), 'ortam metni pakete girmez');
         const lb = k(yuk, 'LOGBAG.ear');
         assert.ok(
           lb.son_yazma > Date.now() / 1000 - 3600,
-          `dis bagli logs/ izlenmeli: ${JSON.stringify(lb)}`,
+          `dis bagli logs/ izlenmeli: ${JSON.stringify(lb)}`
         );
         assert.match(lb.not, /dis bag izlendi: logs/);
         assert.equal(typeof lb.okunamayan, 'number');
         assert.equal(typeof lb.hidepid, 'string');
         assert.ok(
           k(yuk, 'BOS.ear').son_yazma < Date.now() / 1000 - 20 * 86400,
-          'dis bag yalniz kendi EAR inda',
+          'dis bag yalniz kendi EAR inda'
         );
       } finally {
         c.kill('SIGKILL');
@@ -1989,14 +2025,18 @@ test(
       fs.symlinkSync('/usr/bin/java', path.join(d, 'exe'));
       fs.writeFileSync(path.join(d, 'cmdline'), cmd);
       fs.writeFileSync(path.join(d, 'comm'), 'java\n');
-      if (maps != null) fs.writeFileSync(path.join(d, 'maps'), maps);
-      if (fdKilit) fs.chmodSync(path.join(d, 'fd'), 0);
+      if (maps != null) {
+        fs.writeFileSync(path.join(d, 'maps'), maps);
+      }
+      if (fdKilit) {
+        fs.chmodSync(path.join(d, 'fd'), 0);
+      }
       return d;
     };
     fs.mkdirSync(proc);
     fs.writeFileSync(path.join(proc, 'mounts'), 'proc /proc proc rw,hidepid=invisible 0 0\n');
     pidKur(300, {
-      maps: `7f00-7f01 r-xp 00000000 08:01 1234 ${ear}/lib/x.so\n7f01-7f02 r--p 00000000 08:01 1 /usr/lib/libc.so\n`,
+      maps: `7f00-7f01 r-xp 00000000 08:01 1234 ${ear}/lib/x.so\n7f01-7f02 r--p 00000000 08:01 1 /usr/lib/libc.so\n`
     });
     pidKur(301, { cmd: '', fdKilit: true });
     pidKur(302, { fdKilit: true });
@@ -2004,7 +2044,7 @@ test(
       const f = k(tara([v8], { ...ORT, EAR_PROC: proc }), 'BOS.ear');
       assert.deepEqual(
         f.surecler.map((p) => [p.pid, p.nasil]),
-        [[300, 'maps']],
+        [[300, 'maps']]
       );
       assert.equal(f.hidepid, 'invisible');
       if (!ROOT) {
@@ -2012,16 +2052,18 @@ test(
         assert.equal(
           f.okunamayan_diger,
           1,
-          'status dosyasi yok: sahip bilinmiyor -> root disi (fail-closed)',
+          'status dosyasi yok: sahip bilinmiyor -> root disi (fail-closed)'
         );
       }
       const ms = k(tara([v8], { ...ORT, EAR_PROC: proc, EAR_MAPS_BAYT: '10' }), 'BOS.ear');
       assert.equal(ms.durum, 'KISMI');
       assert.match(ms.not, /maps siniri 10 bayt/);
     } finally {
-      for (const p of [301, 302]) fs.chmodSync(path.join(proc, String(p), 'fd'), 0o755);
+      for (const p of [301, 302]) {
+        fs.chmodSync(path.join(proc, String(p), 'fd'), 0o755);
+      }
     }
-  },
+  }
 );
 
 test(
@@ -2048,11 +2090,12 @@ test(
       fs.symlinkSync('/usr/sbin/sshd', path.join(d, 'exe'));
       fs.writeFileSync(path.join(d, 'cmdline'), 'sshd\0');
       fs.writeFileSync(path.join(d, 'comm'), 'sshd\n');
-      if (uid !== undefined)
+      if (uid !== undefined) {
         fs.writeFileSync(
           path.join(d, 'status'),
-          `Name:\tsshd\nPPid:\t${ppid}\nUid:\t${uid}\t${uid}\t${uid}\t${uid}\n`,
+          `Name:\tsshd\nPPid:\t${ppid}\nUid:\t${uid}\t${uid}\t${uid}\t${uid}\n`
         );
+      }
       fs.chmodSync(path.join(d, 'fd'), 0);
       kilitli.push(path.join(d, 'fd'));
     };
@@ -2060,7 +2103,7 @@ test(
     const kul = (ek = {}) =>
       uyg(
         tara([v8], { ...ORT, EAR_PROC: proc, EAR_LOGIN_DEFS: path.join(kok, 'yok.defs'), ...ek }),
-        'TEK.ear',
+        'TEK.ear'
       ).kullanim;
     try {
       pidKur(500, 0);
@@ -2069,25 +2112,25 @@ test(
       assert.deepEqual(
         [r.durum, r.okunamayan, r.okunamayan_diger],
         ['YOK', 2, 0],
-        JSON.stringify(r),
+        JSON.stringify(r)
       );
       assert.match(
         r.not,
-        /2 surec okunamadi \(izin; yalniz komut satiri denetlendi; 0 uygulama hesabi\)/,
+        /2 surec okunamadi \(izin; yalniz komut satiri denetlendi; 0 uygulama hesabi\)/
       );
       pidKur(502, 1001);
       const d = kul();
       assert.deepEqual(
         [d.durum, d.okunamayan, d.okunamayan_diger],
         ['KISMI', 3, 1],
-        JSON.stringify(d),
+        JSON.stringify(d)
       );
       pidKur(503);
       const b = kul();
       assert.deepEqual(
         [b.durum, b.okunamayan, b.okunamayan_diger],
         ['KISMI', 4, 2],
-        'status yok: bilinmeyen sahip root sayilmaz',
+        'status yok: bilinmeyen sahip root sayilmaz'
       );
       // Sistem hesabi (uid < UID_MIN; login.defs yoksa 1000): yalniz uyari.
       pidKur(504, 600);
@@ -2100,7 +2143,7 @@ test(
       fs.mkdirSync(path.join(proc, '700'));
       fs.writeFileSync(
         path.join(proc, '700', 'status'),
-        'Name:\tpython3\nPPid:\t701\nUid:\t1001\t1001\t1001\t1001\n',
+        'Name:\tpython3\nPPid:\t701\nUid:\t1001\t1001\t1001\t1001\n'
       );
       fs.symlinkSync('700', path.join(proc, 'self'));
       pidKur(701, 1001, 1);
@@ -2108,10 +2151,12 @@ test(
       assert.deepEqual(
         [z.okunamayan, z.okunamayan_diger],
         [6, 2],
-        'taramanin kendi sshd / kabuk zinciri engel sayildi',
+        'taramanin kendi sshd / kabuk zinciri engel sayildi'
       );
     } finally {
-      for (const f of kilitli) fs.chmodSync(f, 0o755);
+      for (const f of kilitli) {
+        fs.chmodSync(f, 0o755);
+      }
     }
-  },
+  }
 );

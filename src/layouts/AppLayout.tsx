@@ -55,11 +55,13 @@ export default function AppLayout() {
     logout,
     countdown,
     girisNotu,
-    girisNotunuTemizle,
+    girisNotunuTemizle
   } = useContext(AuthContext);
   // Giris notu (or. esanli oturum siniri): toast kabi burada dogar, not burada gosterilir.
   useEffect(() => {
-    if (!girisNotu) return;
+    if (!girisNotu) {
+      return;
+    }
     const id = window.setTimeout(() => {
       globalToast.warning(girisNotu, 10000);
       girisNotunuTemizle();
@@ -73,7 +75,7 @@ export default function AppLayout() {
 
   const [navOpen, setNavOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 1024,
+    () => typeof window !== 'undefined' && window.innerWidth < 1024
   );
 
   useEffect(() => {
@@ -91,7 +93,9 @@ export default function AppLayout() {
   const [prevPathname, setPrevPathname] = useState(location.pathname);
   if (location.pathname !== prevPathname) {
     setPrevPathname(location.pathname);
-    if (isMobile) setNavOpen(false);
+    if (isMobile) {
+      setNavOpen(false);
+    }
   }
 
   return (
@@ -132,7 +136,7 @@ export default function AppLayout() {
                   top: 'var(--masthead-h)',
                   opacity: navOpen ? 1 : 0,
                   pointerEvents: navOpen ? 'auto' : 'none',
-                  transition: 'opacity 220ms ease-out',
+                  transition: 'opacity 220ms ease-out'
                 }}
                 onClick={() => setNavOpen(false)}
                 aria-hidden="true"
@@ -149,13 +153,13 @@ export default function AppLayout() {
                       bottom: 0,
                       height: 'auto',
                       transform: navOpen ? 'translateX(0)' : 'translateX(-100%)',
-                      transition: 'transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1)',
+                      transition: 'transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1)'
                     }
                   : {
                       width: navOpen ? 'var(--nav-w)' : 0,
                       opacity: navOpen ? 1 : 0,
                       transition:
-                        'width 220ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 180ms ease-out',
+                        'width 220ms cubic-bezier(0.2, 0.7, 0.3, 1), opacity 180ms ease-out'
                     }
               }
               inert={!navOpen}
@@ -163,7 +167,9 @@ export default function AppLayout() {
             >
               <PageNav
                 onNavigate={() => {
-                  if (isMobile) setNavOpen(false);
+                  if (isMobile) {
+                    setNavOpen(false);
+                  }
                 }}
               />
             </div>

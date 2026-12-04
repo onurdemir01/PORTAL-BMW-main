@@ -39,19 +39,25 @@ function geciciDizin(t, ad) {
 async function ac(t, { env = {}, argv = [], sahte } = {}) {
   const logDir = geciciDizin(t, 'acilis-log');
   const ortam = { SESSION_STORE: 'memory', PORT: '0', LOG_DIR: logDir, ...env };
-  for (const ad of GECEN) if (process.env[ad] !== undefined) ortam[ad] = process.env[ad];
-  if (sahte) ortam.ACILIS_SAHTE = JSON.stringify(sahte);
+  for (const ad of GECEN) {
+    if (process.env[ad] !== undefined) {
+      ortam[ad] = process.env[ad];
+    }
+  }
+  if (sahte) {
+    ortam.ACILIS_SAHTE = JSON.stringify(sahte);
+  }
   const cocuk = spawn(process.execPath, ['-r', ON, GIRIS, ...argv], {
     cwd: KOK,
     env: ortam,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe']
   });
   const s = { cocuk, logDir, cikti: '', stdout: '', port: null, cikisKodu: null };
   const bitti = new Promise((resolve) =>
     cocuk.on('exit', (kod) => {
       s.cikisKodu = kod;
       resolve(kod);
-    }),
+    })
   );
   s.bitti = bitti;
   t.after(async () => {
@@ -63,7 +69,7 @@ async function ac(t, { env = {}, argv = [], sahte } = {}) {
   await new Promise((resolve, reject) => {
     const sure = setTimeout(
       () => reject(new Error(`sunucu ${ACILIS_SURESI_MS} ms icinde acilmadi:\n${s.cikti}`)),
-      ACILIS_SURESI_MS,
+      ACILIS_SURESI_MS
     );
     // Port satiri ve acilis satiri ayni tikte stdout'a yazilir; stderr araya giremesin diye
     // yalniz stdout'ta aranir.
@@ -95,7 +101,7 @@ async function iste(s, yol, { method = 'GET', govde, basliklar = {} } = {}) {
   const r = await fetch(`http://127.0.0.1:${s.port}${yol}`, {
     method,
     body: govde,
-    headers: basliklar,
+    headers: basliklar
   });
   const metin = await r.text();
   let json = null;
@@ -138,12 +144,12 @@ test('SA1 gelistirme acilisi: DB yok, kurum ayari yok; hatalar JSON, surec dusme
   assert.deepEqual(dotenvSirasi(s), ['.env.local', '.env'], 'APP_ENV yokken ortam dosyasi sirasi');
   assert.match(
     s.cikti,
-    /\[kurum-ayari\] KURUM_AYAR_DOSYASI tanimli degil: nginx, OCP ve Crypto Hub/,
+    /\[kurum-ayari\] KURUM_AYAR_DOSYASI tanimli degil: nginx, OCP ve Crypto Hub/
   );
   assert.match(s.cikti, /\[kurum-ayari\] PORTAL_DEFAULT_REQUESTER_EMAIL tanimli degil/);
   assert.match(
     s.cikti,
-    /\[Server\] listening on :0 {2}· {2}ortam=\(APP_ENV yok — \.env\.local\/\.env\) {2}· {2}NODE_ENV=\(unset\)/,
+    /\[Server\] listening on :0 {2}· {2}ortam=\(APP_ENV yok — \.env\.local\/\.env\) {2}· {2}NODE_ENV=\(unset\)/
   );
   assert.doesNotMatch(s.cikti, /TRUST_PROXY tanimli degil/, 'gelistirmede TRUST_PROXY uyarisi');
   assert.ok(fs.existsSync(path.join(s.logDir, 'dev.app.log')), 'surec ici log dosyasi yok');
@@ -158,7 +164,7 @@ test('SA1 gelistirme acilisi: DB yok, kurum ayari yok; hatalar JSON, surec dusme
   r = await iste(s, '/api/olmayan-uc', {
     method: 'POST',
     govde: '{',
-    basliklar: { 'content-type': 'application/json' },
+    basliklar: { 'content-type': 'application/json' }
   });
   assert.equal(r.status, 400);
   assert.match(r.headers.get('content-type'), /application\/json/);
@@ -167,7 +173,7 @@ test('SA1 gelistirme acilisi: DB yok, kurum ayari yok; hatalar JSON, surec dusme
   await bekle(
     s,
     new RegExp(`\\[Server\\] \\[${r.json.correlationId}\\] POST /api/olmayan-uc hata:`),
-    'iliski kimlikli hata satiri',
+    'iliski kimlikli hata satiri'
   );
 
   // Express'e hic ulasmayan soket hatasi: 400 ve teshis satiri.
@@ -176,7 +182,7 @@ test('SA1 gelistirme acilisi: DB yok, kurum ayari yok; hatalar JSON, surec dusme
   await bekle(
     s,
     /\[Server\] clientError remotePort=\d+ .*HPE_INVALID_METHOD/,
-    'clientError satiri',
+    'clientError satiri'
   );
 
   // Yakalanmamis red ve istisna loglanir, surec ayakta kalir.
@@ -201,21 +207,21 @@ test('SA2 APP_ENV argumandan; override PORT; kurum ayari tam; uretimde TRUST_PRO
       LOG_TO_STDOUT: '1', // uretimde log yalniz dosyaya gider (server/log.cjs)
       TRUST_PROXY: '1',
       KURUM_AYAR_DOSYASI: ayar,
-      PORTAL_DEFAULT_REQUESTER_EMAIL: 'istekci@ornek.invalid',
+      PORTAL_DEFAULT_REQUESTER_EMAIL: 'istekci@ornek.invalid'
     },
-    sahte: { envOverrides: { PORT: '0' } },
+    sahte: { envOverrides: { PORT: '0' } }
   });
   assert.ok(s.port, `sunucu acilmadi:\n${s.cikti}`);
   assert.deepEqual(dotenvSirasi(s), ['.env.test', '.env.local', '.env'], 'ortam dosyasi onceligi');
   assert.match(
     s.cikti,
-    /\[Server\] listening on :0 {2}· {2}ortam=test {2}· {2}NODE_ENV=production/,
+    /\[Server\] listening on :0 {2}· {2}ortam=test {2}· {2}NODE_ENV=production/
   );
   assert.doesNotMatch(s.cikti, /\[kurum-ayari\]/, 'kurum ayari tamken uyari');
   assert.doesNotMatch(s.cikti, /TRUST_PROXY tanimli degil/);
   assert.ok(
     fs.existsSync(path.join(s.logDir, 'test.app.log')),
-    'log dosyasi ortam adini tasimiyor',
+    'log dosyasi ortam adini tasimiyor'
   );
   assert.equal(await kapat(s), 0);
 });
@@ -227,13 +233,13 @@ test('SA3 APP_ENV ortamdan ustun; acilis adimlarinin hatalari acilisi durdurmaz'
       APP_ENV: 'QA',
       NODE_ENV: 'production',
       LOG_TO_STDOUT: '1',
-      KURUM_AYAR_DOSYASI: '/yok/kurum-ayari.json',
+      KURUM_AYAR_DOSYASI: '/yok/kurum-ayari.json'
     },
     sahte: {
       setupTablesBoz: true,
       envOverrides: 'boz',
-      boz: [['opsx/index.cjs', 'initOpsX']],
-    },
+      boz: [['opsx/index.cjs', 'initOpsX']]
+    }
   });
   assert.ok(s.port, `sunucu acilmadi:\n${s.cikti}`);
   assert.deepEqual(dotenvSirasi(s), ['.env.qa', '.env.local', '.env']);

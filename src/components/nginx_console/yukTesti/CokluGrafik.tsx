@@ -26,7 +26,7 @@ export default function CokluGrafik({
   olcu,
   xBirimi,
   vurgu,
-  setVurgu,
+  setVurgu
 }: {
   seriler: CokluSeri[];
   olcu: NlCokluOlcu;
@@ -41,10 +41,10 @@ export default function CokluGrafik({
   const etkin = gecici ?? vurgu;
   const olc = (y: number) => y * t.olcek;
   const tum = seriler.flatMap((s) =>
-    s.noktalar.filter((n) => n.y != null && Number.isFinite(n.y)).map((n) => olc(n.y as number)),
+    s.noktalar.filter((n) => n.y != null && Number.isFinite(n.y)).map((n) => olc(n.y as number))
   );
   const xler = [...new Set(seriler.flatMap((s) => s.noktalar.map((n) => n.x)))].sort(
-    (a, b) => a - b,
+    (a, b) => a - b
   );
   const enX = xler.length ? xler[xler.length - 1] : 1;
   const xUst = xler.length > 1 ? enX * 1.08 : enX * 1.25 || 1;
@@ -70,7 +70,7 @@ export default function CokluGrafik({
     : `${t.ad}: ölçülmüş değer yok`;
   // Vurgulanan seri en ustte cizilir.
   const cizimSirasi = [...seriler].sort(
-    (a, b) => Number(a.id === etkin) - Number(b.id === etkin) || Number(a.ref) - Number(b.ref),
+    (a, b) => Number(a.id === etkin) - Number(b.id === etkin) || Number(a.ref) - Number(b.ref)
   );
 
   return (
@@ -90,7 +90,7 @@ export default function CokluGrafik({
             style={{
               height: YUKSEKLIK,
               borderColor: 'var(--border)',
-              color: 'var(--text-secondary)',
+              color: 'var(--text-secondary)'
             }}
           >
             Bu ölçü seçili koşularda ölçülmedi.
@@ -185,7 +185,7 @@ export default function CokluGrafik({
                       >
                         <title>{`${s.ad}${s.ref ? ' (referans)' : ''} · ${n.x} ${xBirimi}: ${deger(n.y)}`}</title>
                       </circle>
-                    ),
+                    )
                   )}
                 </g>
               );
@@ -201,7 +201,7 @@ export default function CokluGrafik({
               top: Math.max(py(ipucu.y) - 46, 0),
               background: 'var(--bg-surface)',
               borderColor: 'var(--border)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             <div className="font-semibold">
@@ -235,7 +235,7 @@ export default function CokluGrafik({
                     color: 'var(--text-primary)',
                     background: secili ? 'var(--bg-elevated)' : undefined,
                     boxShadow: secili ? 'inset 0 0 0 1px var(--border)' : undefined,
-                    opacity: soluk(s) ? 0.55 : 1,
+                    opacity: soluk(s) ? 0.55 : 1
                   }}
                 >
                   <svg width="22" height="8" aria-hidden>

@@ -14,7 +14,7 @@ import type { OcpCoverageResult, OcpCoverageRow } from '@/api/denetimApi';
 
 const mockRoute = vi.hoisted(() => vi.fn());
 vi.mock('@/api/denetimApi', () => ({
-  denetimApi: { ocpRouteCoverage: mockRoute },
+  denetimApi: { ocpRouteCoverage: mockRoute }
 }));
 
 const satir = (route: string, taban: string, clusters: string[]): OcpCoverageRow => ({
@@ -24,7 +24,7 @@ const satir = (route: string, taban: string, clusters: string[]): OcpCoverageRow
   envs: { prod: clusters.map((cluster) => ({ cluster, namespace: `${taban}-prod` })) },
   present: ['prod'],
   missing: [],
-  missingCount: 0,
+  missingCount: 0
 });
 
 const VERI: OcpCoverageResult = {
@@ -42,15 +42,15 @@ const VERI: OcpCoverageResult = {
       { cluster: 'orocpprod1', apps: 3 },
       { cluster: 'orocpprod2', apps: 1 },
       { cluster: 'orocpdrcprod1', apps: 0, veriYok: true },
-      { cluster: 'orocpprod3', apps: 1, beklenmeyen: true },
-    ],
+      { cluster: 'orocpprod3', apps: 1, beklenmeyen: true }
+    ]
   },
   envClusterKaynagi: { prod: 'resmi' },
   rows: [
     satir('kart-api', 'kart', ['orocpprod1', 'orocpprod2']),
     satir('IBAN-web', 'odeme', ['orocpprod1']),
-    satir('eski-app', 'arsiv', ['orocpprod1', 'orocpprod3']),
-  ],
+    satir('eski-app', 'arsiv', ['orocpprod1', 'orocpprod3'])
+  ]
 };
 
 const satirlar = () => screen.getAllByRole('row').slice(2);
@@ -64,17 +64,18 @@ describe('OcpRouteProd', () => {
   it('sutunlar prod cluster’lari; veri yok n’ye katilmaz', async () => {
     render(<OcpRouteProd />);
     await screen.findByText('kart-api');
-    for (const c of ['orocpprod1', 'orocpprod2', 'orocpdrcprod1', 'orocpprod3'])
+    for (const c of ['orocpprod1', 'orocpprod2', 'orocpdrcprod1', 'orocpprod3']) {
       expect(screen.getAllByRole('columnheader', { name: new RegExp(c) }).length).toBeGreaterThan(
-        0,
+        0
       );
+    }
     expect(screen.getAllByText('veri yok').length).toBeGreaterThan(0);
     const kart = satirlar().find((r) => within(r).queryByText('kart-api'))!;
     expect(within(kart).getByText('2/2')).toBeTruthy();
     const iban = satirlar().find((r) => within(r).queryByText('IBAN-web'))!;
     expect(within(iban).getByText('1/2')).toBeTruthy();
     expect(
-      (screen.getByLabelText('orocpdrcprod1 sütununa göre süz') as HTMLSelectElement).disabled,
+      (screen.getByLabelText('orocpdrcprod1 sütununa göre süz') as HTMLSelectElement).disabled
     ).toBe(true);
   });
 
@@ -89,14 +90,14 @@ describe('OcpRouteProd', () => {
 
     fireEvent.click(screen.getByText('Filtreleri temizle'));
     fireEvent.change(screen.getByLabelText('orocpprod2 sütununa göre süz'), {
-      target: { value: 'yok' },
+      target: { value: 'yok' }
     });
     expect(screen.queryByText('kart-api')).toBeNull();
     expect(screen.getByText('IBAN-web')).toBeTruthy();
     expect(screen.getByText('eski-app')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('orocpprod3 sütununa göre süz'), {
-      target: { value: 'var' },
+      target: { value: 'var' }
     });
     expect(screen.queryByText('IBAN-web')).toBeNull();
     expect(screen.getByText('eski-app')).toBeTruthy();
@@ -108,7 +109,7 @@ describe('OcpRouteProd', () => {
 
     fireEvent.click(screen.getByText('Filtreleri temizle'));
     fireEvent.change(screen.getByLabelText('Namespace adına göre süz'), {
-      target: { value: 'arsiv' },
+      target: { value: 'arsiv' }
     });
     expect(screen.getByText('eski-app')).toBeTruthy();
     expect(screen.queryByText('kart-api')).toBeNull();

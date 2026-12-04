@@ -25,7 +25,7 @@ test('createConversation(): RETURNING id kullanilir, ham OUTPUT INSERTED DEGIL',
   assert.doesNotMatch(
     captured.sql,
     esnek(/OUTPUT INSERTED/i),
-    'adaptorun cevirdigi tasinabilir sozdizimi kullanilmali',
+    'adaptorun cevirdigi tasinabilir sozdizimi kullanilmali'
   );
   assert.equal(captured.params[0], 'jdoe', 'username lowercase saklanir');
 });

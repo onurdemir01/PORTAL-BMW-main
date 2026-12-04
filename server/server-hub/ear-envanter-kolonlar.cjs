@@ -33,13 +33,13 @@ const ISLECLER = new Set([
   'gun',
   'evet',
   'hayir',
-  'eksik',
+  'eksik'
 ]);
 const TIP_ISLEC = {
   metin: new Set(['in', 'icerir', 'esit', 'bos', 'dolu', 'eksik']),
   sayi: new Set(['in', 'min', 'max', 'bos', 'dolu']),
   tarih: new Set(['gun', 'bos', 'dolu']),
-  bit: new Set(['evet', 'hayir']),
+  bit: new Set(['evet', 'hayir'])
 };
 
 const SON_JOIN_U = `JOIN son ON son.host = u.host AND son.kosu_id = u.kosu_id
@@ -88,18 +88,18 @@ const GORUNUMLER = Object.freeze({
       ...Object.fromEntries(
         WAR_TEK.map((k) => [
           k,
-          { ifade: `w.${k}`, tip: 'metin', secim: true, sirala: false, war: true },
-        ]),
+          { ifade: `w.${k}`, tip: 'metin', secim: true, sirala: false, war: true }
+        ])
       ),
       eslenik_ortam_ici: { tip: 'metin', secim: true, sirala: false, eslenik: 'ortam_ici' },
       eslenik_ortamlar_arasi: {
         tip: 'metin',
         secim: true,
         sirala: false,
-        eslenik: 'ortamlar_arasi',
+        eslenik: 'ortamlar_arasi'
       },
-      eslenik_nesil: { tip: 'metin', secim: true, sirala: false, eslenik: 'nesil' },
-    },
+      eslenik_nesil: { tip: 'metin', secim: true, sirala: false, eslenik: 'nesil' }
+    }
   },
   warlar: {
     kaynak: `ear_envanter_warlari w
@@ -137,8 +137,8 @@ const GORUNUMLER = Object.freeze({
       thymeleaf: m('w.thymeleaf'),
       struts: m('w.struts'),
       servlet: m('w.servlet'),
-      kutuphane_sayisi: n('w.kutuphane_sayisi'),
-    },
+      kutuphane_sayisi: n('w.kutuphane_sayisi')
+    }
   },
   kutuphaneler: {
     // Toplanmis gorunum: ad / surum WHERE'de, sayilar HAVING'de.
@@ -150,9 +150,9 @@ const GORUNUMLER = Object.freeze({
       surum: m('s.surum'),
       host_sayisi: n('COUNT(DISTINCT k.host)', { having: true }),
       uygulama_sayisi: n("COUNT(DISTINCT CONCAT(k.host, '|', k.uyg_no))", { having: true }),
-      kopya: n('COUNT(*)', { having: true }),
-    },
-  },
+      kopya: n('COUNT(*)', { having: true })
+    }
+  }
 });
 
 function hata(status, message, code) {
@@ -171,43 +171,62 @@ const metinOf = (v) => String(v == null ? '' : v).slice(0, SINIR_METIN);
 /** Istekteki `f` -> dogrulanmis suzgec listesi. Bilinmeyen kolon / islec / bicim 400. */
 function suzgecleriAyristir(gorunum, ham) {
   const g = GORUNUMLER[gorunum];
-  if (!g) throw hata(400, 'Bilinmeyen görünüm.', 'gecersiz_gorunum');
-  if (ham == null || ham === '') return [];
+  if (!g) {
+    throw hata(400, 'Bilinmeyen görünüm.', 'gecersiz_gorunum');
+  }
+  if (ham == null || ham === '') {
+    return [];
+  }
   let dizi = ham;
   if (typeof ham === 'string') {
-    if (ham.length > SINIR_F) throw hata(400, 'Süzgeç çok uzun.', 'gecersiz_suzgec');
+    if (ham.length > SINIR_F) {
+      throw hata(400, 'Süzgeç çok uzun.', 'gecersiz_suzgec');
+    }
     try {
       dizi = JSON.parse(ham);
     } catch {
       throw hata(400, 'Süzgeç okunamadı (JSON).', 'gecersiz_suzgec');
     }
   }
-  if (!Array.isArray(dizi)) throw hata(400, 'Süzgeç bir liste olmalı.', 'gecersiz_suzgec');
-  if (dizi.length > SINIR_SUZGEC)
+  if (!Array.isArray(dizi)) {
+    throw hata(400, 'Süzgeç bir liste olmalı.', 'gecersiz_suzgec');
+  }
+  if (dizi.length > SINIR_SUZGEC) {
     throw hata(400, `En çok ${SINIR_SUZGEC} süzgeç uygulanabilir.`, 'cok_suzgec');
+  }
   return dizi.map((x) => {
     const k = String(x?.k || '');
     const op = String(x?.op || '');
     const kol = Object.hasOwn(g.kolonlar, k) ? g.kolonlar[k] : null;
-    if (!kol) throw hata(400, `Bilinmeyen kolon: ${k.slice(0, 40)}`, 'gecersiz_kolon');
-    if (!ISLECLER.has(op) || !TIP_ISLEC[kol.tip].has(op))
+    if (!kol) {
+      throw hata(400, `Bilinmeyen kolon: ${k.slice(0, 40)}`, 'gecersiz_kolon');
+    }
+    if (!ISLECLER.has(op) || !TIP_ISLEC[kol.tip].has(op)) {
       throw hata(400, `${k} için geçersiz işlem: ${op.slice(0, 20)}`, 'gecersiz_islec');
+    }
     let v = x.v;
     if (op === 'in') {
-      if (!Array.isArray(v) || !v.length || v.length > SINIR_DEGER)
+      if (!Array.isArray(v) || !v.length || v.length > SINIR_DEGER) {
         throw hata(400, `${k}: 1-${SINIR_DEGER} değer seçilmeli.`, 'gecersiz_deger');
+      }
       v = v.map((d) => (d == null ? null : metinOf(d)));
       // Sayi kolonunda metin deger SQL donusum hatasina (500) gitmesin: once burada reddedilir.
-      if (kol.tip === 'sayi' && v.some((d) => d != null && !/^\d{1,12}$/.test(d)))
+      if (kol.tip === 'sayi' && v.some((d) => d != null && !/^\d{1,12}$/.test(d))) {
         throw hata(400, `${k}: değerler sayı olmalı.`, 'gecersiz_deger');
+      }
     } else if (op === 'icerir' || op === 'esit') {
       v = metinOf(v);
-      if (!v) throw hata(400, `${k}: değer boş.`, 'gecersiz_deger');
+      if (!v) {
+        throw hata(400, `${k}: değer boş.`, 'gecersiz_deger');
+      }
     } else if (op === 'min' || op === 'max' || op === 'gun') {
       v = Number(v);
-      if (!Number.isFinite(v) || v < 0 || v > 1e12)
+      if (!Number.isFinite(v) || v < 0 || v > 1e12) {
         throw hata(400, `${k}: sayı geçersiz.`, 'gecersiz_deger');
-    } else v = null;
+      }
+    } else {
+      v = null;
+    }
     return { k, op, v, kol };
   });
 }
@@ -217,11 +236,14 @@ function siraAyristir(gorunum, ham) {
   const g = GORUNUMLER[gorunum];
   const sabit = g.sabitSira.join(', ');
   const s = String(ham || '');
-  if (!s) return sabit;
+  if (!s) {
+    return sabit;
+  }
   const [k, yon] = s.split(':');
   const kol = Object.hasOwn(g.kolonlar, k) ? g.kolonlar[k] : null;
-  if (!kol?.sirala || !['asc', 'desc'].includes(yon))
+  if (!kol?.sirala || !['asc', 'desc'].includes(yon)) {
     throw hata(400, `Bu kolona göre sıralanamaz: ${String(k).slice(0, 40)}`, 'gecersiz_sira');
+  }
   return `${kol.ifade} ${yon === 'desc' ? 'DESC' : 'ASC'}, ${sabit}`;
 }
 
@@ -239,18 +261,23 @@ async function kosullar(gorunum, suzgecler, { ilk, q, eslenikAnahtarlari, haric 
     return `$${ilk + params.length - 1}`;
   };
   const qd = likeDeseni(q);
-  if (qd) where.push(g.ara(p(qd)));
+  if (qd) {
+    where.push(g.ara(p(qd)));
+  }
   for (const s of suzgecler) {
-    if (haric && s.k === haric) continue;
+    if (haric && s.k === haric) {
+      continue;
+    }
     const kol = s.kol;
     if (kol.eslenik) {
       const anahtarlar = await (async () => {
-        if (eslenikAnahtarlari)
+        if (eslenikAnahtarlari) {
           return await eslenikAnahtarlari(kol.eslenik, s.op === 'in' ? s.v : null, s.op);
+        }
         return [];
       })();
       where.push(
-        `CONCAT(u.host, '|', u.kok, '|', u.ad) IN (SELECT value FROM OPENJSON(${p(JSON.stringify(anahtarlar))}))`,
+        `CONCAT(u.host, '|', u.kok, '|', u.ad) IN (SELECT value FROM OPENJSON(${p(JSON.stringify(anahtarlar))}))`
       );
       continue;
     }
@@ -259,25 +286,41 @@ async function kosullar(gorunum, suzgecler, { ilk, q, eslenikAnahtarlari, haric 
     if (s.op === 'in') {
       const dolu = s.v.filter((x) => x != null);
       const parca = [];
-      if (dolu.length)
+      if (dolu.length) {
         parca.push(`${e} IN (SELECT value FROM OPENJSON(${p(JSON.stringify(dolu))}))`);
-      if (dolu.length !== s.v.length) parca.push(`${e} IS NULL`);
+      }
+      if (dolu.length !== s.v.length) {
+        parca.push(`${e} IS NULL`);
+      }
       k = `(${parca.join(' OR ')})`;
-    } else if (s.op === 'icerir') k = `${e} LIKE ${p(likeDeseni(s.v))} ESCAPE '\\'`;
-    else if (s.op === 'esit') k = `${e} = ${p(s.v)}`;
-    else if (s.op === 'bos')
+    } else if (s.op === 'icerir') {
+      k = `${e} LIKE ${p(likeDeseni(s.v))} ESCAPE '\\'`;
+    } else if (s.op === 'esit') {
+      k = `${e} = ${p(s.v)}`;
+    } else if (s.op === 'bos') {
       k = kol.tip === 'metin' ? `(${e} IS NULL OR ${e} = '')` : `${e} IS NULL`;
-    else if (s.op === 'dolu')
+    } else if (s.op === 'dolu') {
       k = kol.tip === 'metin' ? `(${e} IS NOT NULL AND ${e} <> '')` : `${e} IS NOT NULL`;
-    else if (s.op === 'min') k = `${e} >= ${p(s.v)}`;
-    else if (s.op === 'max') k = `${e} <= ${p(s.v)}`;
-    else if (s.op === 'gun') k = `${e} >= DATEADD(day, -${p(Math.floor(s.v))}, SYSUTCDATETIME())`;
-    else if (s.op === 'evet') k = `${e} = 1`;
-    else if (s.op === 'hayir') k = `(${e} = 0 OR ${e} IS NULL)`;
-    else if (s.op === 'eksik') k = `${e} <> 'TAM'`;
-    if (kol.war) where.push(WAR_VAR(k));
-    else if (kol.having) having.push(k);
-    else where.push(k);
+    } else if (s.op === 'min') {
+      k = `${e} >= ${p(s.v)}`;
+    } else if (s.op === 'max') {
+      k = `${e} <= ${p(s.v)}`;
+    } else if (s.op === 'gun') {
+      k = `${e} >= DATEADD(day, -${p(Math.floor(s.v))}, SYSUTCDATETIME())`;
+    } else if (s.op === 'evet') {
+      k = `${e} = 1`;
+    } else if (s.op === 'hayir') {
+      k = `(${e} = 0 OR ${e} IS NULL)`;
+    } else if (s.op === 'eksik') {
+      k = `${e} <> 'TAM'`;
+    }
+    if (kol.war) {
+      where.push(WAR_VAR(k));
+    } else if (kol.having) {
+      having.push(k);
+    } else {
+      where.push(k);
+    }
   }
   return { where, having, params };
 }
@@ -298,5 +341,5 @@ module.exports = {
   suzgecleriAyristir,
   siraAyristir,
   kosullar,
-  kolonOf,
+  kolonOf
 };

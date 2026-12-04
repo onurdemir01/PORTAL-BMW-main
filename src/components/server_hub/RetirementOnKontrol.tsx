@@ -24,7 +24,7 @@ const TURLER: OnKontrolTur[] = ['uygulama', 'konfig', 'komut', 'dosya', 'dokunul
 
 /** `ONKONTROL\t<tur>\t<ne>\t<ayrinti>` satırlarını türlerine ayırır; tanınmayan satır atılır. */
 export function onKontrolAyristir(
-  satirlar: string[] | undefined | null,
+  satirlar: string[] | undefined | null
 ): Record<OnKontrolTur, OnKontrolSatiri[]> {
   const out = Object.fromEntries(TURLER.map((t) => [t, [] as OnKontrolSatiri[]])) as Record<
     OnKontrolTur,
@@ -32,9 +32,13 @@ export function onKontrolAyristir(
   >;
   for (const x of satirlar || []) {
     const p = String(x).split('\t');
-    if (p[0] !== 'ONKONTROL') continue;
+    if (p[0] !== 'ONKONTROL') {
+      continue;
+    }
     const tur = p[1] as OnKontrolTur;
-    if (!TURLER.includes(tur)) continue;
+    if (!TURLER.includes(tur)) {
+      continue;
+    }
     out[tur].push({ tur, ne: p[2] || '', ayrinti: p.slice(3).join(' ') });
   }
   return out;
@@ -60,15 +64,19 @@ export function geriAlHazir(t: Pick<RtTarget, 'geriAlOnKontrol'>): boolean {
 export const ONKONTROL_TAKILDI_MS = 30 * 60000;
 export function onKontrolSuruyor(
   k: RtOnKontrolKaydi | null | undefined,
-  simdi: number = Date.now(),
+  simdi: number = Date.now()
 ): boolean {
-  if (!k || (k.durum !== 'running' && k.durum !== 'baslatiliyor')) return false;
+  if (!k || (k.durum !== 'running' && k.durum !== 'baslatiliyor')) {
+    return false;
+  }
   const t = k.at ? Date.parse(k.at) : Number.NaN;
   return !Number.isFinite(t) || simdi - t < ONKONTROL_TAKILDI_MS;
 }
 /** Geri alma onayı açılabilecek hedef durumu (sunucunun kapısıyla aynı). */
 export function geriAlinabilir(t: Pick<RtTarget, 'status' | 'deletedAt' | 'webSonuc'>): boolean {
-  if (t.deletedAt) return false;
+  if (t.deletedAt) {
+    return false;
+  }
   return (
     t.status === 'stopped' ||
     t.status === 'rollback_failed' ||
@@ -100,7 +108,7 @@ const BASLIK: Record<
     ),
     hazirDegil: 'Bu ön kontrolün izin listesi yok — onay açılmaz; ön kontrolü yeniden çalıştırın.',
     listeYok:
-      'Hangi komutların, konfigürasyonların ve dizinlerin etkileneceği gösterilemediği için onay açılmaz: önce betikler yüklenmeli, sonra “Retirement’ı başlat” ile ön kontrol yeniden çalıştırılmalı.',
+      'Hangi komutların, konfigürasyonların ve dizinlerin etkileneceği gösterilemediği için onay açılmaz: önce betikler yüklenmeli, sonra “Retirement’ı başlat” ile ön kontrol yeniden çalıştırılmalı.'
   },
   silme: {
     konfig: 'Kaldırılacak JBoss tanımları',
@@ -117,7 +125,7 @@ const BASLIK: Record<
     hazirDegil:
       'Bu liste silmede kullanılamaz (başarısız, bayat ya da kullanılmış) — zamanlayıcı silmeden önce yeni ön kontrol koşar.',
     listeYok:
-      'Neyin silineceği gösterilemediği için silme yapılmaz: önce betikler yüklenmeli; zamanlayıcı ön kontrolü yeniden koşar.',
+      'Neyin silineceği gösterilemediği için silme yapılmaz: önce betikler yüklenmeli; zamanlayıcı ön kontrolü yeniden koşar.'
   },
   'geri-al': {
     konfig: 'Değişecek konfigürasyon',
@@ -133,8 +141,8 @@ const BASLIK: Record<
     hazirDegil:
       'Bu ön kontrol onaya verilemez (başarısız ya da kullanılmış) — onay açılmaz; ön kontrolü yeniden çalıştırın.',
     listeYok:
-      'Hangi komutların, konfigürasyonların ve dizinlerin etkileneceği gösterilemediği için onay açılmaz: önce betikler yüklenmeli, sonra ön kontrol yeniden çalıştırılmalı.',
-  },
+      'Hangi komutların, konfigürasyonların ve dizinlerin etkileneceği gösterilemediği için onay açılmaz: önce betikler yüklenmeli, sonra ön kontrol yeniden çalıştırılmalı.'
+  }
 };
 
 function Baslik({ children }: { children: React.ReactNode }) {
@@ -153,7 +161,7 @@ export function OnKontrolGorunumu({
   satirlar,
   hazir,
   kip,
-  kisaltildi,
+  kisaltildi
 }: {
   satirlar: string[] | undefined | null;
   hazir: boolean;
@@ -217,7 +225,7 @@ export function OnKontrolGorunumu({
                   yazar
                     ? {
                         background: 'var(--status-danger-bg, var(--bg-elevated))',
-                        color: 'var(--status-danger-text)',
+                        color: 'var(--status-danger-text)'
                       }
                     : { background: 'var(--bg-elevated)', color: 'var(--text-muted)' }
                 }
@@ -248,7 +256,7 @@ export function OnKontrolGorunumu({
             <div key={i} className="font-mono break-all">
               {d.ne} <span style={{ color: 'var(--text-muted)' }}>→</span> {d.ayrinti}
             </div>
-          ),
+          )
         )}
       </div>
       {g.dokunulmaz.length > 0 && (

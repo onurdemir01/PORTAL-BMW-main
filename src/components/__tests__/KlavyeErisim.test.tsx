@@ -31,10 +31,10 @@ beforeEach(() => {
           JSON.stringify({ ok: true, prefs: {}, rememberEnabled: true, rememberDays: 7 }),
           {
             status: 200,
-            headers: { 'content-type': 'application/json' },
-          },
-        ),
-    ),
+            headers: { 'content-type': 'application/json' }
+          }
+        )
+    )
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -44,7 +44,7 @@ const oturum = (ek: Record<string, unknown> = {}) =>
     user: { username: 'ayse', displayName: 'Ayşe Yılmaz', role: 'Admin' },
     logout: vi.fn(),
     canViewPage: () => true,
-    ...ek,
+    ...ek
   }) as never;
 
 describe('Ust bant: kullanici menusu', () => {
@@ -56,7 +56,7 @@ describe('Ust bant: kullanici menusu', () => {
             <Masthead onToggleNav={() => {}} />
           </MemoryRouter>
         </ThemeProvider>
-      </AuthContext.Provider>,
+      </AuthContext.Provider>
     );
   const dugme = () => screen.getByRole('button', { name: /Ayşe Yılmaz/ });
 
@@ -99,7 +99,7 @@ describe('Komut paleti', () => {
         <MemoryRouter>
           <CommandPalette />
         </MemoryRouter>
-      </AuthContext.Provider>,
+      </AuthContext.Provider>
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
@@ -121,7 +121,7 @@ describe('Giris ekrani', () => {
             <Route path="/login" element={<LoginPage />} />
           </Routes>
         </MemoryRouter>
-      </AuthContext.Provider>,
+      </AuthContext.Provider>
     );
     fireEvent.change(screen.getByLabelText('Kullanıcı adı'), { target: { value: 'ayse' } });
     fireEvent.change(screen.getByLabelText('Şifre'), { target: { value: 'yanlis' } });
@@ -138,7 +138,7 @@ describe('403 sayfasi', () => {
     render(
       <MemoryRouter>
         <ForbiddenPage />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     const bag = screen.getByRole('link', { name: 'Dashboard’a Dön' });
     expect(bag.className).toContain('btn-primary');
@@ -157,17 +157,17 @@ describe('Ortak pencere', () => {
     const { unmount } = render(
       <Modal open onClose={vi.fn()} title="Yeni iş" subtitle="alt baslik">
         govde
-      </Modal>,
+      </Modal>
     );
     const pencere = screen.getByRole('dialog', { name: 'Yeni iş' });
     expect(pencere.getAttribute('aria-labelledby')).toBe(
-      screen.getByRole('heading', { name: 'Yeni iş' }).id,
+      screen.getByRole('heading', { name: 'Yeni iş' }).id
     );
     unmount();
     render(
       <Modal open onClose={vi.fn()}>
         govde
-      </Modal>,
+      </Modal>
     );
     expect(screen.getByRole('dialog').hasAttribute('aria-labelledby')).toBe(false);
   });

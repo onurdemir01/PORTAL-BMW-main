@@ -7,13 +7,15 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { buildOcpExtraVars } = require('../ocp.cjs');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
+const META_PAROLA = sahteSir('GIZLI');
 
 test('buildOcpExtraVars(): tek bastion — eski payload birebir korunur (golden)', () => {
   const vars = buildOcpExtraVars({
     env: 'lab',
     tenant: 'ark',
     clusters: ['c1', 'c2'],
-    hosts: { c1: 'ORAOCP01', c2: 'ORAOCP01' },
+    hosts: { c1: 'ORAOCP01', c2: 'ORAOCP01' }
   });
 
   // Eski sozlesme: skaler terminal_host + cluster basina oge.
@@ -22,8 +24,8 @@ test('buildOcpExtraVars(): tek bastion — eski payload birebir korunur (golden)
     vars.ocp_clusters.map((c) => ({ env: c.env, tenant: c.tenant, cluster_name: c.cluster_name })),
     [
       { env: 'lab', tenant: 'ark', cluster_name: 'c1' },
-      { env: 'lab', tenant: 'ark', cluster_name: 'c2' },
-    ],
+      { env: 'lab', tenant: 'ark', cluster_name: 'c2' }
+    ]
   );
   // Yeni alanlar ustkume olarak eklenir.
   assert.deepEqual(vars.terminal_hosts, ['ORAOCP01']);
@@ -35,13 +37,13 @@ test('buildOcpExtraVars(): cok bastion — her cluster kendi bastion bilgisini t
     env: 'dev',
     tenant: 'ark',
     clusters: ['c1', 'c2', 'c3'],
-    hosts: { c1: 'jump02', c2: 'jump01', c3: 'jump02' },
+    hosts: { c1: 'jump02', c2: 'jump01', c3: 'jump02' }
   });
 
   assert.deepEqual(vars.ocp_clusters, [
     { env: 'dev', tenant: 'ark', cluster_name: 'c1', terminal_host: 'jump02' },
     { env: 'dev', tenant: 'ark', cluster_name: 'c2', terminal_host: 'jump01' },
-    { env: 'dev', tenant: 'ark', cluster_name: 'c3', terminal_host: 'jump02' },
+    { env: 'dev', tenant: 'ark', cluster_name: 'c3', terminal_host: 'jump02' }
   ]);
 });
 
@@ -50,7 +52,7 @@ test('buildOcpExtraVars(): terminal_hosts benzersiz + sirali, skaler = ilk oge (
     env: 'dev',
     tenant: 'ark',
     clusters: ['c1', 'c2', 'c3'],
-    hosts: { c1: 'jump05', c2: 'jump01', c3: 'jump05' },
+    hosts: { c1: 'jump05', c2: 'jump01', c3: 'jump05' }
   });
 
   assert.deepEqual(vars.terminal_hosts, ['jump01', 'jump05']);
@@ -61,7 +63,7 @@ test('buildOcpExtraVars(): terminal_hosts benzersiz + sirali, skaler = ilk oge (
     env: 'dev',
     tenant: 'ark',
     clusters: ['c3', 'c2', 'c1'],
-    hosts: { c1: 'jump05', c2: 'jump01', c3: 'jump05' },
+    hosts: { c1: 'jump05', c2: 'jump01', c3: 'jump05' }
   });
   assert.deepEqual(other.terminal_hosts, vars.terminal_hosts);
   assert.equal(other.terminal_host, vars.terminal_host);
@@ -72,12 +74,12 @@ test('buildOcpExtraVars(): tek cluster — payload minimal ve tutarli', () => {
     env: 'lab',
     tenant: 'ark',
     clusters: ['solo'],
-    hosts: { solo: 'oraocp01' },
+    hosts: { solo: 'oraocp01' }
   });
   assert.deepEqual(vars, {
     terminal_host: 'oraocp01',
     terminal_hosts: ['oraocp01'],
-    ocp_clusters: [{ env: 'lab', tenant: 'ark', cluster_name: 'solo', terminal_host: 'oraocp01' }],
+    ocp_clusters: [{ env: 'lab', tenant: 'ark', cluster_name: 'solo', terminal_host: 'oraocp01' }]
   });
 });
 
@@ -90,10 +92,10 @@ test('buildOcpExtraVars(): meta verilmezse cikti v2 ile BIREBIR ayni (regresyon)
     env: 'lab',
     tenant: 'ark',
     clusters: ['c1'],
-    hosts: { c1: 'b1' },
+    hosts: { c1: 'b1' }
   });
   assert.deepEqual(v2.ocp_clusters, [
-    { env: 'lab', tenant: 'ark', cluster_name: 'c1', terminal_host: 'b1' },
+    { env: 'lab', tenant: 'ark', cluster_name: 'c1', terminal_host: 'b1' }
   ]);
   assert.ok(!('api_url' in v2.ocp_clusters[0]), 'meta yokken api_url anahtari OLMAMALI');
   assert.ok(!('credential_key' in v2.ocp_clusters[0]));
@@ -108,9 +110,9 @@ test('buildOcpExtraVars(): meta doluysa api_url + credential_key tasinir', () =>
     meta: {
       orocpprod1: {
         api_url: 'https://api.orocpprod1.fw.sirket.invalid:6443',
-        vault_credential_key: 'svcac_gar',
-      },
-    },
+        vault_credential_key: 'svcac_gar'
+      }
+    }
   });
   assert.deepEqual(vars.ocp_clusters[0], {
     env: 'prod',
@@ -118,7 +120,7 @@ test('buildOcpExtraVars(): meta doluysa api_url + credential_key tasinir', () =>
     cluster_name: 'orocpprod1',
     terminal_host: 'orarkp51',
     api_url: 'https://api.orocpprod1.fw.sirket.invalid:6443',
-    credential_key: 'svcac_gar',
+    credential_key: 'svcac_gar'
   });
 });
 
@@ -129,11 +131,15 @@ test("buildOcpExtraVars(): PAROLA hicbir kosulda payload'a girmez", () => {
     clusters: ['c1'],
     hosts: { c1: 'b1' },
     meta: {
-      c1: { api_url: 'https://api.x:6443', vault_credential_key: 'svcac_gar', password: 'GIZLI' },
-    },
+      c1: {
+        api_url: 'https://api.x:6443',
+        vault_credential_key: 'svcac_gar',
+        password: META_PAROLA
+      }
+    }
   });
   const json = JSON.stringify(vars);
-  assert.ok(!json.includes('GIZLI'), "meta icinde parola gelse bile payload'a KOPYALANMAMALI");
+  assert.ok(!json.includes(META_PAROLA), "meta icinde parola gelse bile payload'a KOPYALANMAMALI");
   assert.ok(!json.includes('password'), 'password anahtari hic olmamali');
 });
 
@@ -143,7 +149,7 @@ test('buildOcpExtraVars(): kismi meta — yalniz dolu alan gonderilir', () => {
     tenant: 'ark',
     clusters: ['a', 'b'],
     hosts: { a: 'b1', b: 'b1' },
-    meta: { a: { api_url: 'https://api.a:6443', vault_credential_key: null }, b: {} },
+    meta: { a: { api_url: 'https://api.a:6443', vault_credential_key: null }, b: {} }
   });
   assert.equal(vars.ocp_clusters[0].api_url, 'https://api.a:6443');
   assert.ok(!('credential_key' in vars.ocp_clusters[0]), 'bos anahtar gonderilmemeli');
@@ -166,9 +172,9 @@ test("buildOcpExtraVars(): cluster satirindaki ocp_username payload'a `username`
       orocpankprod2: {
         api_url: 'https://api.orocpankprod2.fw.sirket.invalid:6443',
         vault_credential_key: 'svcac_gar',
-        ocp_username: 'svcac',
-      },
-    },
+        ocp_username: 'svcac'
+      }
+    }
   });
   assert.equal(vars.ocp_clusters[0].username, 'svcac');
 });
@@ -184,13 +190,13 @@ test('buildOcpExtraVars(): ocp_username BOSSA anahtar HIC konmaz (playbook genel
         c1: {
           api_url: 'https://api.c1:6443',
           vault_credential_key: 'svcac_gar',
-          ocp_username: empty,
-        },
-      },
+          ocp_username: empty
+        }
+      }
     });
     assert.ok(
       !('username' in vars.ocp_clusters[0]),
-      `bos deger (${JSON.stringify(empty)}) anahtar uretmemeli`,
+      `bos deger (${JSON.stringify(empty)}) anahtar uretmemeli`
     );
   }
 });
@@ -205,14 +211,14 @@ test('buildOcpExtraVars(): her cluster KENDI kullanici adiyla gider (tek degere 
       a: {
         api_url: 'https://api.a:6443',
         vault_credential_key: 'svcac_gar',
-        ocp_username: 'svcac',
+        ocp_username: 'svcac'
       },
       b: {
         api_url: 'https://api.b:6443',
         vault_credential_key: 'svcac_das',
-        ocp_username: 'svc-das',
-      },
-    },
+        ocp_username: 'svc-das'
+      }
+    }
   });
   assert.equal(vars.ocp_clusters.find((c) => c.cluster_name === 'a').username, 'svcac');
   assert.equal(vars.ocp_clusters.find((c) => c.cluster_name === 'b').username, 'svc-das');
@@ -234,14 +240,14 @@ test('ocp-runtime-config: kabuk metakarakteri iceren kullanici adi ELENIR', () =
     assert.equal(
       cfg.normalize({ defaultOcpUsername: bad }).defaultOcpUsername,
       '',
-      `reddedilmeli: ${bad}`,
+      `reddedilmeli: ${bad}`
     );
   }
   for (const good of ['svcac', 'svc-ocp', 'svc_ocp.1', 'user@realm']) {
     assert.equal(
       cfg.normalize({ defaultOcpUsername: good }).defaultOcpUsername,
       good,
-      `kabul edilmeli: ${good}`,
+      `kabul edilmeli: ${good}`
     );
   }
 });
@@ -268,12 +274,12 @@ test('normalizeTargets(): kirpar, bos olani atar, tekillestirir', () => {
       { namespace: 'ns1', appName: 'app1' }, // mukerrer
       { namespace: 'ns1', appName: '' }, // uygulama bos → atilir
       { namespace: '', appName: 'app2' }, // namespace bos → atilir
-      { namespace: 'ns2', app_name: 'app2' }, // playbook alan adi da kabul
+      { namespace: 'ns2', app_name: 'app2' } // playbook alan adi da kabul
     ]),
     [
       { namespace: 'ns1', appName: 'app1' },
-      { namespace: 'ns2', appName: 'app2' },
-    ],
+      { namespace: 'ns2', appName: 'app2' }
+    ]
   );
 });
 
@@ -287,21 +293,21 @@ test('normalizeTargets(): KARARLI sira (namespace, sonra uygulama)', () => {
       { namespace: 'ns2', appName: 'b' },
       { namespace: 'ns1', appName: 'z' },
       { namespace: 'ns2', appName: 'a' },
-      { namespace: 'ns1', appName: 'a' },
+      { namespace: 'ns1', appName: 'a' }
     ]),
     [
       { namespace: 'ns1', appName: 'a' },
       { namespace: 'ns1', appName: 'z' },
       { namespace: 'ns2', appName: 'a' },
-      { namespace: 'ns2', appName: 'b' },
-    ],
+      { namespace: 'ns2', appName: 'b' }
+    ]
   );
 });
 
 test('normalizeTargets(): TEK nesne de kabul edilir (eski cagri sekli)', () => {
   const { normalizeTargets } = require('../ocp.cjs');
   assert.deepEqual(normalizeTargets({ namespace: 'ns1', appName: 'app1' }), [
-    { namespace: 'ns1', appName: 'app1' },
+    { namespace: 'ns1', appName: 'app1' }
   ]);
 });
 
@@ -329,15 +335,15 @@ test('normalizeTargets gecersiz karakterli namespace/uygulama adini 400 ile redd
   for (const kotu of [
     { namespace: 'ns', appName: 'a b' },
     { namespace: 'ns;rm', appName: 'a' },
-    { namespace: 'ns', appName: '$(id)' },
+    { namespace: 'ns', appName: '$(id)' }
   ]) {
     assert.throws(
       () => normalizeTargets([kotu]),
       (e) => e.status === 400,
-      JSON.stringify(kotu),
+      JSON.stringify(kotu)
     );
   }
   assert.deepEqual(normalizeTargets([{ namespace: 'odeme-ns', appName: 'risk.engine_v3' }]), [
-    { namespace: 'odeme-ns', appName: 'risk.engine_v3' },
+    { namespace: 'odeme-ns', appName: 'risk.engine_v3' }
   ]);
 });

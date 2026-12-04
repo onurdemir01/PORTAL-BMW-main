@@ -27,7 +27,7 @@ const vh = (host: string, ip: string, site: string, ek: Record<string, unknown> 
   confFile: '/c',
   product: 'IHS',
   site,
-  ...ek,
+  ...ek
 });
 const satir = (appHost: string, ek: Partial<WebAppRow> = {}): WebAppRow => ({
   app: 'crm',
@@ -41,15 +41,15 @@ const satir = (appHost: string, ek: Partial<WebAppRow> = {}): WebAppRow => ({
   matched: true,
   nasil: [
     `Topoloji 3-tier: envanterdeki domain odmz.invalid`,
-    `${appHost} → ORCRWP01: 5. harf A→W — server_name'de "crm" geçiyor`,
+    `${appHost} → ORCRWP01: 5. harf A→W — server_name'de "crm" geçiyor`
   ],
   web: [
     vh('ORCRWP01', '10.0.0.1', 'Pendik'),
-    vh('ORCRWP02', '10.0.0.2', 'Pendik', { kaynak: 'mc', mcBalancer: 'crm' }),
+    vh('ORCRWP02', '10.0.0.2', 'Pendik', { kaynak: 'mc', mcBalancer: 'crm' })
   ],
   webHostCandidate: 'ORCRWP01',
   vhostCountOnHost: 2,
-  ...ek,
+  ...ek
 });
 const veri = (rows: WebAppRow[]): WebAppResult => ({
   ok: true,
@@ -63,7 +63,7 @@ const veri = (rows: WebAppRow[]): WebAppResult => ({
   matchedTotal: rows.length,
   matchSummary: [{ how: 'harf-dönüşümü + server_name (tam ad)', count: rows.length }],
   tierSummary: [{ tier: '3-tier', count: rows.length }],
-  rows,
+  rows
 });
 
 describe('Web-App: uygulama başına tek satır', () => {
@@ -93,13 +93,13 @@ describe('Web-App: uygulama başına tek satır', () => {
     expect(bloklar).toHaveLength(2);
     expect(
       within(bloklar[0]).getByText(
-        'ORCRAP01 → ORCRWP01: 5. harf A→W — server_name\'de "crm" geçiyor',
-      ),
+        'ORCRAP01 → ORCRWP01: 5. harf A→W — server_name\'de "crm" geçiyor'
+      )
     ).toBeInTheDocument();
     expect(
       within(bloklar[1]).getByText(
-        'ORCRAP02 → ORCRWP01: 5. harf A→W — server_name\'de "crm" geçiyor',
-      ),
+        'ORCRAP02 → ORCRWP01: 5. harf A→W — server_name\'de "crm" geçiyor'
+      )
     ).toBeInTheDocument();
     expect(within(bloklar[0]).getByText('eşleşti')).toBeInTheDocument();
   });
@@ -115,7 +115,7 @@ describe('Web-App: uygulama başına tek satır', () => {
       domain: '',
       dnsBolge: null,
       tierKaynak: 'eşleşme',
-      web: [vh('ODCRWAP01', '20.0.0.1', 'Ankara', { dnsBolge: 'dmz' })],
+      web: [vh('ODCRWAP01', '20.0.0.1', 'Ankara', { dnsBolge: 'dmz' })]
     });
     mockWebApp.mockResolvedValue(veri([r]));
     mockDns.mockResolvedValue({
@@ -123,9 +123,9 @@ describe('Web-App: uygulama başına tek satır', () => {
       sonuc: {
         'dmz|crm.odmz.invalid': {
           Pendik: { ips: ['10.9.9.9'] },
-          Ankara: { ips: ['20.9.9.9'], dnsSunucusu: '198.51.100.22' },
-        },
-      },
+          Ankara: { ips: ['20.9.9.9'], dnsSunucusu: '198.51.100.22' }
+        }
+      }
     });
     render(<WebApp />);
     expect(await screen.findByText('20.9.9.9')).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('Web-App: uygulama başına tek satır', () => {
     const tr = (await screen.findAllByTestId('webapp-satir'))[0];
     expect(within(tr).getByText('3-tier')).toHaveAttribute(
       'title',
-      'Envanterde domain yok — eşleşme kanıtından',
+      'Envanterde domain yok — eşleşme kanıtından'
     );
   });
 
@@ -154,10 +154,10 @@ describe('Web-App: uygulama başına tek satır', () => {
     expect(screen.queryByText(/Eşleşme yolları/)).not.toBeInTheDocument();
     expect(screen.queryByText('Eşleştirme kuralları')).not.toBeInTheDocument();
     expect(
-      screen.queryByText(/harf-dönüşümü \+ server_name \(tam ad\) · 1/),
+      screen.queryByText(/harf-dönüşümü \+ server_name \(tam ad\) · 1/)
     ).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Server Hub okunamadı (vhost: zaman aşımı)',
+      'Server Hub okunamadı (vhost: zaman aşımı)'
     );
   });
 
@@ -182,7 +182,7 @@ describe('Web-App: uygulama başına tek satır', () => {
         () =>
           new Promise<WebAppResult>((ok) => {
             eskiCoz = ok;
-          }),
+          })
       )
       .mockResolvedValueOnce(veri([satir('ORYENI01', { app: 'yeni' })]));
     render(<WebApp />);
@@ -220,7 +220,7 @@ describe('Web-App: uygulama başına tek satır', () => {
     const g = grupla([
       satir('ORCRAP01'),
       satir('ORCRAP02'),
-      satir('ORCRAP03', { matched: false, web: [], how: 'eşleşmedi' }),
+      satir('ORCRAP03', { matched: false, web: [], how: 'eşleşmedi' })
     ]);
     expect(g).toHaveLength(1);
     expect(g[0].satirlar.map((r) => r.appHost)).toEqual(['ORCRAP01', 'ORCRAP02', 'ORCRAP03']);

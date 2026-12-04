@@ -21,6 +21,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ga = require('../prod-approval.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 
 test('PA1 URETIM etiketleri yakalanir (serbest yazim + kelime icine gomulu)', () => {
@@ -41,32 +42,47 @@ test('PA1 URETIM etiketleri yakalanir (serbest yazim + kelime icine gomulu)', ()
     // GERCEK cluster/host adlari: isaret ayirici olmadan gomulu
     'orocpprod1',
     'oiocpank3rdwyprod1',
-    'ODCRWAP01-PROD',
-  ])
+    'ODCRWAP01-PROD'
+  ]) {
     assert.equal(ga.uretimEtiketi(e), true, `uretim sayilmadi: ${e}`);
+  }
 });
 
 test('PA2 URETIM OLMAYAN etiketler onaya SOKULMAZ', () => {
-  for (const e of ['test', 'TEST', 'qa', 'lab', 'dev', 'edu', 'alpha', 'odm', '', null, undefined])
+  for (const e of [
+    'test',
+    'TEST',
+    'qa',
+    'lab',
+    'dev',
+    'edu',
+    'alpha',
+    'odm',
+    '',
+    null,
+    undefined
+  ]) {
     assert.equal(ga.uretimEtiketi(e), false, `yanlislikla uretim sayildi: ${String(e)}`);
+  }
 });
 
 test('PA3 preprod / nonprod URETIM DEGILDIR (yanlis pozitif kapisi)', () => {
-  for (const e of ['preprod', 'pre-prod', 'nonprod', 'non_prod', 'prod-test', 'sandbox'])
+  for (const e of ['preprod', 'pre-prod', 'nonprod', 'non_prod', 'prod-test', 'sandbox']) {
     assert.equal(ga.uretimEtiketi(e), false, `yanlislikla uretim sayildi: ${e}`);
+  }
 });
 
 test('PA4 uretimIstegi ILK tutan alani SEBEP olarak doner', () => {
   const r = ga.uretimIstegi([
     { alan: 'ortam', deger: 'test' },
-    { alan: 'cluster', deger: ['orocptest1', 'oiocpank3rdwyprod1'] },
+    { alan: 'cluster', deger: ['orocptest1', 'oiocpank3rdwyprod1'] }
   ]);
   assert.equal(r.uretim, true);
   assert.equal(r.sebep, 'cluster=oiocpank3rdwyprod1');
   // Hicbiri tutmazsa sebep null
   assert.deepEqual(ga.uretimIstegi([{ alan: 'ortam', deger: 'qa' }]), {
     uretim: false,
-    sebep: null,
+    sebep: null
   });
 });
 
@@ -75,7 +91,7 @@ test('PA5 KATALOG/ENVANTER HATASI kapiyi acmaz: tum etiketler olculur', () => {
   // adi prod olan bir sunucu onaysiz gecmez.
   const r = ga.uretimIstegi([
     { alan: 'ortam', deger: ['', null] },
-    { alan: 'sunucu', deger: ['ORJBOSSPROD03'] },
+    { alan: 'sunucu', deger: ['ORJBOSSPROD03'] }
   ]);
   assert.equal(r.uretim, true);
   assert.match(r.sebep, /sunucu=ORJBOSSPROD03/);
@@ -95,10 +111,16 @@ function konfigIle(smart, fn) {
   require.cache[cfgPath] = mod;
   delete require.cache[gaPath];
   const geri = () => {
-    if (kayitliCfg) require.cache[cfgPath] = kayitliCfg;
-    else delete require.cache[cfgPath];
-    if (kayitliGa) require.cache[gaPath] = kayitliGa;
-    else delete require.cache[gaPath];
+    if (kayitliCfg) {
+      require.cache[cfgPath] = kayitliCfg;
+    } else {
+      delete require.cache[cfgPath];
+    }
+    if (kayitliGa) {
+      require.cache[gaPath] = kayitliGa;
+    } else {
+      delete require.cache[gaPath];
+    }
   };
   return Promise.resolve(fn(require(gaPath))).finally(geri);
 }
@@ -113,7 +135,7 @@ test('PA6 PLATFORM BASINA flow key (kullanici karari)', async () => {
       assert.equal(
         await m.smartApprovalFor('legacy'),
         null,
-        'anahtar yokken onay yapilandirmasi uretildi',
+        'anahtar yokken onay yapilandirmasi uretildi'
       );
       process.env.OPSX_SMART_FLOW_KEY_LEGACY = 'FLOW-LEGACY';
       assert.equal((await m.smartApprovalFor('legacy')).flowKey, 'FLOW-LEGACY');
@@ -160,7 +182,7 @@ test('PA14 PANEL degeri ortam degiskenini EZER, panel bossa env GECERLI kalir', 
         assert.equal(l.metadataFields, 'KONU: x');
         // Panelde HIC girilmemis platform env'e duser
         assert.equal((await m.smartApprovalFor('was')).flowKey, 'ENV-WAS');
-      },
+      }
     );
   } finally {
     process.env = eski;
@@ -179,13 +201,13 @@ test('PA15 metadata eslemesi PLATFORM BASINA ayrisir (ortak env sizmaz)', async 
     await konfigIle(
       {
         legacy: { flowKey: '', metadataFields: 'SADECE_LEGACY: 1' },
-        openshift: { flowKey: '', metadataFields: '' },
+        openshift: { flowKey: '', metadataFields: '' }
       },
       async (m) => {
         assert.equal((await m.smartApprovalFor('legacy')).metadataFields, 'SADECE_LEGACY: 1');
         // OpenShift'in kendi eslemesi YOK -> ortak env degeri (eski davranis) surer
         assert.equal((await m.smartApprovalFor('openshift')).metadataFields, 'ORTAK: env-degeri');
-      },
+      }
     );
   } finally {
     process.env = eski;
@@ -204,7 +226,7 @@ test('PA16 yapilandirma OKUNAMAZSA ortam degiskenine duser, SESSIZ KALMAZ', asyn
   mod.exports = {
     getConfig: async () => {
       throw new Error('DB yok');
-    },
+    }
   };
   mod.loaded = true;
   require.cache[cfgPath] = mod;
@@ -219,15 +241,21 @@ test('PA16 yapilandirma OKUNAMAZSA ortam degiskenine duser, SESSIZ KALMAZ', asyn
     assert.equal((await m.smartApprovalFor('legacy')).flowKey, 'ENV-ONLY');
     assert.ok(
       uyarilar.some((u) => /okunamadi/i.test(u)),
-      'yapilandirma okunamadi uyarisi basilmadi',
+      'yapilandirma okunamadi uyarisi basilmadi'
     );
   } finally {
     console.warn = eskiWarn;
     process.env = eski;
-    if (kayitliCfg) require.cache[cfgPath] = kayitliCfg;
-    else delete require.cache[cfgPath];
-    if (kayitliGa) require.cache[gaPath] = kayitliGa;
-    else delete require.cache[gaPath];
+    if (kayitliCfg) {
+      require.cache[cfgPath] = kayitliCfg;
+    } else {
+      delete require.cache[cfgPath];
+    }
+    if (kayitliGa) {
+      require.cache[gaPath] = kayitliGa;
+    } else {
+      delete require.cache[gaPath];
+    }
   }
 });
 
@@ -246,7 +274,7 @@ test('PA8 LIMIT FAIL-CLOSED: template limit kabul etmiyorsa is BASLATILMAZ', asy
       limitValue: 'HOST1,ORLABT02',
       etiketler: [{ alan: 'ortam', deger: 'prod' }],
       req: { session: { user: { username: 'u' } } },
-      islemAdi: 'Legacy restart',
+      islemAdi: 'Legacy restart'
     });
     assert.equal(k.proceed, false);
     assert.equal(k.body.blocked, 'opsx_prod_limit_not_accepted');
@@ -277,7 +305,7 @@ test('PA9 LIMIT OLCULEMEDIYSE de is BASLATILMAZ ("olculemedi" != "kabul eder")',
       limitValue: 'HOST1',
       etiketler: [{ alan: 'ortam', deger: 'prod' }],
       req: {},
-      islemAdi: 'Legacy restart',
+      islemAdi: 'Legacy restart'
     });
     assert.equal(k.proceed, false);
     assert.equal(k.body.blocked, 'opsx_prod_limit_unmeasured');
@@ -297,7 +325,7 @@ test('PA10 URETIM DEGILSE kapi SEFFAF (test/qa akislari aynen devam eder)', asyn
     limitValue: 'HOST1',
     etiketler: [{ alan: 'ortam', deger: 'test' }],
     req: {},
-    islemAdi: 'Legacy restart',
+    islemAdi: 'Legacy restart'
   });
   assert.deepEqual(k, { proceed: true }, 'test ortami onaya sokulmus');
 });
@@ -312,11 +340,11 @@ test('PA11 UCLAR KAPIYA BAGLI: run (Legacy+Openshift) ve poddelete; dump KAPSAM 
   // cagrilir ama sonucu yok sayilir ve prod pod silme onaysiz kosar (mutasyon M9).
   assert.ok(
     /if \(!kapi\.proceed\) \{/.test(pd),
-    'poddelete kapinin kararina uymuyor - cagri yerinde ama etkisiz',
+    'poddelete kapinin kararina uymuyor - cagri yerinde ama etkisiz'
   );
   assert.ok(
     /staleWarning/.test(pd),
-    'pod adlarinin donduruldugu uyarisi yok - sessiz bir "tamamlandi" en kotu sonuc',
+    'pod adlarinin donduruldugu uyarisi yok - sessiz bir "tamamlandi" en kotu sonuc'
   );
   // dump ucu KAPSAM DISI olmali (salt tani)
   const dBas = IDX.indexOf("'/api/opsx/dump/openshift'");
@@ -324,7 +352,7 @@ test('PA11 UCLAR KAPIYA BAGLI: run (Legacy+Openshift) ve poddelete; dump KAPSAM 
   assert.ok(dBas > 0 && dSon > dBas, 'uc siralamasi beklenenden farkli');
   assert.ok(
     !IDX.slice(dBas, dSon).includes('opsxProductionKapisi('),
-    'dump ucu da onaya sokulmus - kullanici restart dedi, tani akisi beklememeli',
+    'dump ucu da onaya sokulmus - kullanici restart dedi, tani akisi beklememeli'
   );
 });
 
@@ -345,7 +373,11 @@ test('PA13 BILET LIMIT TASIR: detail.ask_limit_on_launch + resolvedLaunchOptions
   try {
     process.env.OPSX_SMART_FLOW_KEY_LEGACY = 'FLOW-LEGACY';
     runner.getTemplateLaunchSettingsOnServer = async () => ({ askLimitOnLaunch: true });
-    runner.prefillSurveyDefaultsOnServer = async (_s, _t, ev) => ({ ...ev, tbmwans_pwd: 'x' });
+    const varsayilanParola = sahteSir();
+    runner.prefillSurveyDefaultsOnServer = async (_s, _t, ev) => ({
+      ...ev,
+      tbmwans_pwd: varsayilanParola
+    });
     gates.openSmartTicket = async (arg) => {
       gecen = arg;
       return { ticketId: 7, externalTicketId: 'SMART-7' };
@@ -358,21 +390,25 @@ test('PA13 BILET LIMIT TASIR: detail.ask_limit_on_launch + resolvedLaunchOptions
       limitValue: 'HOST1,HOST2,ORLABT02',
       etiketler: [{ alan: 'ortam', deger: 'prod' }],
       req: { session: { user: { username: 'u', mail: 'u@x' } } },
-      islemAdi: 'Legacy restart',
+      islemAdi: 'Legacy restart'
     });
     assert.ok(gecen, 'Smart bileti hic acilmadi');
     assert.equal(
       gecen.detail.ask_limit_on_launch,
       true,
-      'detail limit bayragi tasimiyor - onay sonrasi is --limit OLMADAN kosar (TOPLU ISLEM)',
+      'detail limit bayragi tasimiyor - onay sonrasi is --limit OLMADAN kosar (TOPLU ISLEM)'
     );
     assert.equal(
       gecen.resolvedLaunchOptions.limit,
       'HOST1,HOST2,ORLABT02',
-      'limit degeri bilete yazilmamis',
+      'limit degeri bilete yazilmamis'
     );
     // ZORUNLU SURVEY VARSAYILANLARI onceden dolduruldu: replay yolu bunu yapmaz
-    assert.equal(gecen.extraVars.tbmwans_pwd, 'x', 'survey varsayilanlari doldurulmamis');
+    assert.equal(
+      gecen.extraVars.tbmwans_pwd,
+      varsayilanParola,
+      'survey varsayilanlari doldurulmamis'
+    );
     // GERCEK sunucu/template kimligi: 0 ya da uydurma deger, onaylanmis isi
     // "AWX sunucusu bulunamadi" ile sessizce oldururdu
     assert.equal(gecen.server.id, 3);
@@ -394,19 +430,19 @@ test('PA12 KAPI COZUMDEN SONRA cagrilir ve KATALOGDAN COZULMUS degerleri olcer',
   // Istemcinin gonderdigi env/tenant DEGIL: resolveOpenshiftTargets'in dogruladigi.
   assert.ok(
     /ocEnvForGate = envKey;/.test(IDX) && /ocTenantForGate = tenantKey;/.test(IDX),
-    'OpenShift dali kapiya katalogdan cozulmus env/tenant tasimiyor',
+    'OpenShift dali kapiya katalogdan cozulmus env/tenant tasimiyor'
   );
   // "Tum cluster'lar" secildiginde grubun TAMAMI olcume girmeli
   assert.ok(
     /ocKapiHedefleri = targetCluster \? \[targetCluster\] : clusterNames;/.test(IDX),
-    "'Tum cluster'lar' secildiginde grubun tamami olculmuyor",
+    "'Tum cluster'lar' secildiginde grubun tamami olculmuyor"
   );
   // Legacy: secilen host'larin ENVANTERDEKI env'i olculur (istemci degeri degil)
   assert.ok(/seciliEnvler/.test(IDX), 'Legacy ortam etiketi envanterden okunmuyor');
   // GECICI BLOK KALDIRILDI: artik reddetme degil onay
   assert.ok(
     !/ocp-prod-restart-gate/.test(IDX),
-    'gecici blok hala bagli - Smart onayi onun yerini aldi, ikisi birden OpenShift prod"u kapatir',
+    'gecici blok hala bagli - Smart onayi onun yerini aldi, ikisi birden OpenShift prod"u kapatir'
   );
 });
 
@@ -442,18 +478,18 @@ test('PA17 ONAY SURESI 15 DK: bilet kurali tasir (Legacy + Openshift), kullanici
         limitValue: platform === 'legacy' ? 'HOST1,ORLABT02' : '',
         etiketler: [{ alan: 'ortam', deger: 'prod' }],
         req: { session: { user: { username: 'u', mail: 'u@x' } } },
-        islemAdi: `${platform} islem`,
+        islemAdi: `${platform} islem`
       });
       assert.ok(gecen, `${platform}: Smart bileti acilmadi`);
       assert.equal(
         gecen.pendingLaunchExtras?.onayZamanAsimiDk,
         15,
-        `${platform}: bilet 15 dk kuralini tasimiyor`,
+        `${platform}: bilet 15 dk kuralini tasimiyor`
       );
       const { talepSonTarihi } = require('../../smart/deadline.cjs');
       const r = talepSonTarihi(
         { createdAt: '2026-10-15T08:00:00.000Z', pendingLaunch: { ...gecen.pendingLaunchExtras } },
-        { ticketTimeoutMinutes: 240 },
+        { ticketTimeoutMinutes: 240 }
       );
       assert.equal(r.deadlineKaynak, 'islem');
       assert.equal(r.deadline.toISOString(), '2026-10-15T08:15:00.000Z');

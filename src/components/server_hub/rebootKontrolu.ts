@@ -28,7 +28,7 @@ export const URUN_ADI: Record<string, string> = {
   CTG: 'CTG',
   JBOSS7: 'JBoss 7',
   JBOSS8: 'JBoss 8',
-  WAS: 'WebSphere (WAS)',
+  WAS: 'WebSphere (WAS)'
 };
 export const JVM_URUNLERI = new Set(['JBOSS7', 'JBOSS8', 'WAS']);
 
@@ -63,9 +63,12 @@ export function goruntuAyristir(x: unknown): Goruntu {
     if (p[0] === 'BOOT') {
       g.boot = p[1] || null;
       g.bicimTamam = true;
-    } else if (p[0] === 'URUN' && p[1]) g.urunler.add(p[1]);
-    else if (p[0] === 'JVM' && p[1] && p[2]) {
-      if (!g.jvmler.has(p[1])) g.jvmler.set(p[1], new Set());
+    } else if (p[0] === 'URUN' && p[1]) {
+      g.urunler.add(p[1]);
+    } else if (p[0] === 'JVM' && p[1] && p[2]) {
+      if (!g.jvmler.has(p[1])) {
+        g.jvmler.set(p[1], new Set());
+      }
       g.jvmler.get(p[1])!.add(p[2]);
     }
   }
@@ -83,7 +86,7 @@ export function islemAyristir(x: unknown): IslemSatiri[] {
         urun: p[2] || '?',
         ad: p[3] || '',
         sonuc: s,
-        mesaj: p.slice(5).join('|'),
+        mesaj: p.slice(5).join('|')
       };
     });
 }
@@ -142,10 +145,12 @@ export function nesilKarsilastirilamaz(once: unknown, diger: unknown): boolean {
  */
 export function onceNesilCevir(
   once: unknown,
-  diger: unknown,
+  diger: unknown
 ): { satirlar: string[]; cevrildi: boolean; belirsiz: string[] } {
   const o = satirlar(once);
-  if (!nesilKarsilastirilamaz(o, diger)) return { satirlar: o, cevrildi: false, belirsiz: [] };
+  if (!nesilKarsilastirilamaz(o, diger)) {
+    return { satirlar: o, cevrildi: false, belirsiz: [] };
+  }
   const ev = (d: string | undefined) =>
     String(d || '').startsWith('jboss_home=') ? String(d).slice(11) : '';
   const harita = new Map<string, string>();
@@ -154,24 +159,32 @@ export function onceNesilCevir(
     const q = l.split('|');
     if (q[0] === 'JVM' && /^JBOSS[78]$/.test(q[1])) {
       const h = ev(q[3]);
-      if (h) harita.set(h, q[1]);
+      if (h) {
+        harita.set(h, q[1]);
+      }
     }
-    if (q[0] === 'URUN' && q[1] === 'JBOSS7') d7 = true;
+    if (q[0] === 'URUN' && q[1] === 'JBOSS7') {
+      d7 = true;
+    }
   }
   let j7 = false;
   const cev = o.map((l) => {
     const q = l.split('|');
-    if (q[0] !== 'JVM' || !/^JBOSS[78]$/.test(q[1])) return l;
+    if (q[0] !== 'JVM' || !/^JBOSS[78]$/.test(q[1])) {
+      return l;
+    }
     const h = ev(q[3]);
     const g = h && harita.has(h) ? harita.get(h)! : /jboss8|vhosting8/.test(h) ? 'JBOSS8' : q[1];
-    if (g === 'JBOSS7') j7 = true;
+    if (g === 'JBOSS7') {
+      j7 = true;
+    }
     return [q[0], g, ...q.slice(2)].join('|');
   });
   const belirsiz = !j7 && !d7 && cev.some((l) => l.startsWith('URUN|JBOSS7|'));
   return {
     satirlar: belirsiz ? cev.filter((l) => !l.startsWith('URUN|JBOSS7|')) : cev,
     cevrildi: true,
-    belirsiz: belirsiz ? ['JBOSS7'] : [],
+    belirsiz: belirsiz ? ['JBOSS7'] : []
   };
 }
 
@@ -189,8 +202,12 @@ export function onceNesilCevir(
 export const BOS_KORUNAN: readonly string[] = [];
 export function kapatmaKorunan(once: unknown): Set<string> {
   const o = satirlar(once);
-  if (!o.some((l) => l.startsWith('BOOT|'))) return new Set<string>(URUNLER);
-  if (!o.some((l) => /^(URUN|JVM)\|/.test(l))) return new Set<string>(BOS_KORUNAN);
+  if (!o.some((l) => l.startsWith('BOOT|'))) {
+    return new Set<string>(URUNLER);
+  }
+  if (!o.some((l) => /^(URUN|JVM)\|/.test(l))) {
+    return new Set<string>(BOS_KORUNAN);
+  }
   return !o.some((l) => l.startsWith('SURUM|')) && o.some((l) => /^(URUN|JVM)\|JBOSS[78]\|/.test(l))
     ? new Set<string>(['JBOSS7', 'JBOSS8'])
     : new Set<string>();
@@ -213,7 +230,7 @@ export function betikSurumu(r: { betik_surum?: number | string } | null | undefi
   const n = Number(ham);
   return {
     guncel: yazili && Number.isFinite(n) && n >= BETIK_SURUM_GEREKLI,
-    etiket: yazili ? `sürüm ${String(ham).trim()}` : 'sürüm yok',
+    etiket: yazili ? `sürüm ${String(ham).trim()}` : 'sürüm yok'
   };
 }
 /**
@@ -271,14 +288,14 @@ const SUNUCU_URUN_ADI: Record<string, string> = {
   CTG: 'CTG',
   JBOSS7: 'JBoss 7',
   JBOSS8: 'JBoss 8',
-  WAS: 'WebSphere',
+  WAS: 'WebSphere'
 };
 export function betikEtkisi(
   once: unknown,
   r:
     | { betik_surum?: number | string; plan?: unknown; goruntu?: unknown; son_goruntu?: unknown }
     | null
-    | undefined,
+    | undefined
 ): BetikEtkisi {
   const surum = betikSurumu(r);
   const yok: BetikEtkisi = {
@@ -288,23 +305,27 @@ export function betikEtkisi(
     gecti: [],
     kapatmaz: new Set(),
     metin: '',
-    gectiNotu: '',
+    gectiNotu: ''
   };
-  if (!r || surum.guncel) return yok;
+  if (!r || surum.guncel) {
+    return yok;
+  }
   const n = Number(r.betik_surum);
   if (!(Number.isFinite(n) && n >= 3)) {
     return {
       ...yok,
       eski: true,
       kapatmaz: new Set(URUNLER),
-      metin: betikEskiMetni([surum.etiket]),
+      metin: betikEskiMetni([surum.etiket])
     };
   }
   const o = satirlar(once);
   const bos = o.some((l) => l.startsWith('BOOT|'))
     ? !o.some((l) => /^(URUN|JVM)\|/.test(l))
     : satirlar(r.plan).some((l) => l.startsWith('BILGI|BOS|'));
-  if (!bos) return yok;
+  if (!bos) {
+    return yok;
+  }
   // Önce boş: ürün kümesi boş, JVM'i çalışan ürün de çalışıyor sayılır (sunucu sonKume ile aynı).
   const calisan = (x: unknown) => {
     const g = goruntuAyristir(x);
@@ -314,7 +335,9 @@ export function betikEtkisi(
   const son = calisan(r.son_goruntu);
   const hala = V3_BOS_KAPATMAZ.filter((u) => son.has(u));
   const gecti = V3_BOS_KAPATMAZ.filter((u) => !son.has(u) && ilk.has(u));
-  if (!hala.length && !gecti.length) return yok;
+  if (!hala.length && !gecti.length) {
+    return yok;
+  }
   const ad = (x: string[]) => x.map((u) => SUNUCU_URUN_ADI[u]).join(', ');
   return {
     ...surum,
@@ -327,7 +350,7 @@ export function betikEtkisi(
       : '',
     gectiNotu: gecti.length
       ? `${ad(gecti)} reboot öncesi çalışmıyordu, reboot sonrası çalıştı ve son kontrolde kendiliğinden kapanmıştı; ${surum.etiket} betik reboot öncesi görüntüsü boş sunucuda bunlara dokunmaz. Son durum reboot öncesiyle aynı (yeniden çalıştırmak bir şey değiştirmez) — beklenen durum mu kontrol edin.`
-      : '',
+      : ''
   };
 }
 
@@ -336,9 +359,11 @@ export function betikEtkisi(
  * BOOT satırı); alınamamış önce görüntüsü (goruntu_ok=false) ham haliyle kullanılmaz → undefined (plan BILGI|BOS'a bakılır).
  */
 export function onceTamamGoruntu(
-  r: { goruntu_ok?: boolean; goruntu?: unknown } | null | undefined,
+  r: { goruntu_ok?: boolean; goruntu?: unknown } | null | undefined
 ): string[] | undefined {
-  if (!r?.goruntu_ok || !Array.isArray(r.goruntu)) return undefined;
+  if (!r?.goruntu_ok || !Array.isArray(r.goruntu)) {
+    return undefined;
+  }
   return r.goruntu.some((l) => String(l).startsWith('BOOT|')) ? r.goruntu.map(String) : undefined;
 }
 
@@ -359,13 +384,14 @@ export function urunTablosu(
   islemler: IslemSatiri[],
   haric: ReadonlySet<string> = new Set(),
   korunan: ReadonlySet<string> = new Set(),
-  betik?: BetikSurumu & { kapatmaz?: ReadonlySet<string> },
+  betik?: BetikSurumu & { kapatmaz?: ReadonlySet<string> }
 ): UrunSatiri[] {
   // Komutsuz kalan yeni ürünün nedeni: sürüm biliniyorsa kesin, bilinmiyorsa (eski çağıran) "olabilir". 2026-11-16: betikEtkisi
   // verildiyse ürün bazında — yalnız eski betiğin gerçekten kapatmadığı ürün (kapatmaz) "betik eski" der.
   const kapatmadi = (u: string) => {
-    if (!betik)
+    if (!betik) {
       return 'otomasyon kapatmadı (eski betik sürümü olabilir; güncel betikle yeniden çalıştırın)';
+    }
     const eski = betik.kapatmaz ? betik.kapatmaz.has(u) : !betik.guncel;
     return eski
       ? `otomasyon kapatmadı — AWX'teki betik eski (${betik.etiket}); güncel betikle yeniden çalıştırın`
@@ -381,7 +407,9 @@ export function urunTablosu(
         ? `${onek} — açma komutu başarısız döndü, sonra kalktı`
         : `${onek}, kendiliğinden kalktı`;
   for (const u of URUNLER) {
-    if (haric.has(u)) continue;
+    if (haric.has(u)) {
+      continue;
+    }
     const o = onceCalisiyordu(once, u);
     const onceCikarim = o && !once.urunler.has(u);
     // Çıkarım (betik simdi_dosya / sunucu sonKume): önce çalışmayan ürünün yalnız JVM'i görülüyorsa ürün de çalışıyor.
@@ -389,7 +417,9 @@ export function urunTablosu(
     const i = calisir(ilk);
     const s = son ? calisir(son) : null;
     const islem = bul(u, '');
-    if (!o && !i && !s && !islem) continue;
+    if (!o && !i && !s && !islem) {
+      continue;
+    }
     const kor = korunan.has(u);
     const durdur = islem?.islem === 'durdur' ? islem.sonuc : undefined;
     let durum: Durum;
@@ -453,7 +483,7 @@ export function urunTablosu(
       // SONUC satırındaki adlar da: yalnız durulma görüntüsünde görülüp JVM planıyla kapatılan JVM ilk/son görüntüde yok.
       const xj = islemler.filter((x) => x.urun === u && x.ad).map((x) => x.ad);
       const adlar = [...new Set([...oj, ...ij, ...(sj || []), ...xj])].sort((a, b) =>
-        a.localeCompare(b),
+        a.localeCompare(b)
       );
       for (const ad of adlar) {
         const jo = oj.has(ad);
@@ -514,7 +544,7 @@ export function urunTablosu(
       islem,
       jvmAyni,
       jvmDegisim,
-      ...(onceCikarim ? { onceCikarim: true } : {}),
+      ...(onceCikarim ? { onceCikarim: true } : {})
     });
   }
   return out;
@@ -522,8 +552,9 @@ export function urunTablosu(
 
 /** Reboot gerçekten oldu mu: boot id önce ve reboot sonrası farklıysa evet; aynıysa hayır; bilinmiyorsa null. */
 export function rebootOldu(once: Goruntu, ilk: Goruntu): boolean | null {
-  if (!once.boot || !ilk.boot || once.boot === 'bilinmiyor' || ilk.boot === 'bilinmiyor')
+  if (!once.boot || !ilk.boot || once.boot === 'bilinmiyor' || ilk.boot === 'bilinmiyor') {
     return null;
+  }
   return once.boot !== ilk.boot;
 }
 
@@ -532,13 +563,13 @@ export function rebootOldu(once: Goruntu, ilk: Goruntu): boolean | null {
  * sayılır ve urunSatiriYok ile işaretlenir (betik onu çalışıyor sayar).
  */
 export function onceOzeti(
-  g: Goruntu,
+  g: Goruntu
 ): { urun: string; ad: string; jvm: number | null; urunSatiriYok?: boolean }[] {
   return URUNLER.filter((u) => onceCalisiyordu(g, u)).map((u) => ({
     urun: u,
     ad: URUN_ADI[u] || u,
     jvm: JVM_URUNLERI.has(u) ? g.jvmler.get(u)?.size || 0 : null,
-    ...(g.urunler.has(u) ? {} : { urunSatiriYok: true }),
+    ...(g.urunler.has(u) ? {} : { urunSatiriYok: true })
   }));
 }
 
@@ -551,36 +582,49 @@ export function nedenListesi(plan: unknown, haricTur: readonly string[] = []): s
     .filter((b) => b.tur !== 'HATA' && !haricTur.includes(b.tur))
     .map((b) => {
       const ad = URUN_ADI[b.urun] || b.urun;
-      if (b.tur === 'BOS')
+      if (b.tur === 'BOS') {
         return 'Reboot öncesi görüntüde izlenen ürün/JVM yoktu — reboot sonrası çalışan her ürün (Nginx/Apache/IHS/CTG/JBoss/WAS) reboot öncesi haline (kapalı) döndürülür ve kontrol edilecek.';
-      if (b.tur === 'ESKI')
+      }
+      if (b.tur === 'ESKI') {
         return "Önce görüntüsü eski betik sürümüyle alınmış — JBoss ürün/JVM'leri karşılaştırılmadı ve dokunulmadı.";
-      if (b.tur === 'NESIL')
+      }
+      if (b.tur === 'NESIL') {
         return 'Önce görüntüsü eski betik sürümüyle alınmış — JBoss satırları jboss_home ile yeni nesil kuralına çevrilerek karşılaştırıldı.';
-      if (b.tur === 'BELIRSIZ')
+      }
+      if (b.tur === 'BELIRSIZ') {
         return `${ad}: önce görüntüsü eski sürüm, ürün satırının nesli belirlenemedi (JBoss 8 olabilir) — dokunulmadı, elle kontrol edin.`;
-      if (b.tur === 'CIKARIM')
+      }
+      if (b.tur === 'CIKARIM') {
         return `${ad}: önce görüntüsünde ürün satırı yoktu; JVM'i çalıştığı için reboot öncesi çalışıyor sayıldı.`;
-      if (b.tur === 'YENI_CIKARIM')
+      }
+      if (b.tur === 'YENI_CIKARIM') {
         return `${ad}: şimdiki görüntüde ürün satırı yok ama JVM'i çalışıyor — ürün çalışıyor sayıldı (reboot öncesi çalışmıyordu, kapatılır).`;
-      if (b.ad && /urun asamasinda kapatilir/.test(b.mesaj))
+      }
+      if (b.ad && /urun asamasinda kapatilir/.test(b.mesaj)) {
         return `${ad} / ${b.ad}: ürün reboot öncesi çalışmıyordu — JVM'ine tek tek işlem yapılmadı, ürünle birlikte kapatılır.`;
+      }
       // Kapının koruduğu her not 'kapatilmadi' içerir; yalnız 'dokunulmadi' diyen not eski betik sürümündendir (inceleme R2 #5).
       // İnceleme B3: sürüm 3 betiği JVM notunda "once goruntusu bos / eski surum" yazardı (hangisi olduğu ayrılmaz).
-      if (b.ad && /goruntusu bos/.test(b.mesaj))
+      if (b.ad && /goruntusu bos/.test(b.mesaj)) {
         return `${ad} / ${b.ad}: ürün reboot öncesi görüntüde yoktu — o koşudaki betik (sürüm 3) önce görüntüsü boş ya da eski sürüm olduğu için ürünü kapatmadı, JVM'ine dokunmadı; sürüm 4 boş önce görüntüsünde ürünü kapatır.`;
-      if (b.ad && /kapatilmadi/.test(b.mesaj))
+      }
+      if (b.ad && /kapatilmadi/.test(b.mesaj)) {
         return `${ad} / ${b.ad}: ürün reboot öncesi görüntüde yoktu — önce görüntüsü eski sürüm olduğu için ürün kapatılmadı, JVM'ine dokunulmadı.`;
-      if (b.ad && /dokunulmadi/.test(b.mesaj))
+      }
+      if (b.ad && /dokunulmadi/.test(b.mesaj)) {
         return `${ad} / ${b.ad}: ürün reboot öncesi görüntüde yoktu — eski betik sürümü JVM'ine dokunmadı; güncel betik ürünü (JVM'leriyle) kapatır, yeniden çalıştırın.`;
+      }
       // 2026-11-15: yeni betik önce çalışmayan ürünü KAPATIR; BILGI|NEW yalnız kapatma kapısında (v4: yalnız eski sürüm önce) gelir.
       // İnceleme B3: sürüm 3 betiğinin boş önce notu ("reboot oncesi goruntu bos - calisan urun kapatilmadi") eski sürüm DEĞİLDİR.
-      if (b.tur === 'NEW' && !b.ad && /goruntu bos/.test(b.mesaj))
+      if (b.tur === 'NEW' && !b.ad && /goruntu bos/.test(b.mesaj)) {
         return `${ad}: reboot öncesi çalışmıyordu — önce görüntüsü boştu; o koşudaki betik (sürüm 3) bu durumda yalnız web ürünlerini kapatırdı, bu ürüne dokunmadı. Sürüm 4 kapatır; "Reboot sonrası kontrol et ve düzelt"i yeniden çalıştırın.`;
-      if (b.tur === 'NEW' && !b.ad && /kapatilmadi/.test(b.mesaj))
+      }
+      if (b.tur === 'NEW' && !b.ad && /kapatilmadi/.test(b.mesaj)) {
         return `${ad}: reboot öncesi çalışmıyordu — önce görüntüsü eski sürüm olduğu için kapatılmadı (dokunulmadı).`;
-      if (b.tur === 'NEW' && !b.ad)
+      }
+      if (b.tur === 'NEW' && !b.ad) {
         return `${ad}: reboot öncesi çalışmıyordu — eski betik sürümü ürüne dokunmadı; güncel betik bu ürünü kapatır, "Reboot sonrası kontrol et ve düzelt"i yeniden çalıştırın.`;
+      }
       return `${b.urun}${b.ad ? ` / ${b.ad}` : ''}: ${b.mesaj}`;
     });
 }
@@ -595,8 +639,8 @@ export function sunucuListesi(metin: string): string[] {
       String(metin || '')
         .split(/[\s,;]+/)
         .map((s) => s.trim().toUpperCase())
-        .filter(Boolean),
-    ),
+        .filter(Boolean)
+    )
   ];
 }
 
@@ -611,5 +655,5 @@ export const DURUM: Record<
   tamam: { etiket: 'Sorunsuz', ton: 'ok' },
   sorunlu: { etiket: 'Sorun kaldı', ton: 'danger' },
   kontrol: { etiket: 'Kontrol gerekli', ton: 'warning' },
-  sonra_hata: { etiket: 'Reboot sonrası iş sonuç vermedi', ton: 'danger' },
+  sonra_hata: { etiket: 'Reboot sonrası iş sonuç vermedi', ton: 'danger' }
 };

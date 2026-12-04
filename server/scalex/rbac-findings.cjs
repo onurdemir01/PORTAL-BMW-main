@@ -33,9 +33,11 @@ const S = (v, max) =>
 // dusurmek cozdugu sorundan buyuk olurdu.
 async function record({ env, tenant, namespace, kindReports }) {
   const rows = (kindReports || []).filter(
-    (k) => k?.readable === false && KNOWN_REASONS.has(String(k.reason || '')),
+    (k) => k?.readable === false && KNOWN_REASONS.has(String(k.reason || ''))
   );
-  if (!rows.length) return { written: 0 };
+  if (!rows.length) {
+    return { written: 0 };
+  }
 
   let written = 0;
   for (const k of rows) {
@@ -51,9 +53,11 @@ async function record({ env, tenant, namespace, kindReports }) {
       S(k.kind, 64),
       S(k.resource, 200) || null,
       S(k.reason, 32),
-      S(k.verb, 32) || null,
+      S(k.verb, 32) || null
     ];
-    if (!params[2] || !params[4]) continue; // cluster/kind bos ise satirin anlami yok
+    if (!params[2] || !params[4]) {
+      continue;
+    } // cluster/kind bos ise satirin anlami yok
     try {
       // UPDATE-once, 0 satir etkilendiyse INSERT (repo genelindeki upsert deseni).
       // `first_seen_at` KORUNUR: bir eksigin NE ZAMANDIR durdugu, kac kez
@@ -63,14 +67,14 @@ async function record({ env, tenant, namespace, kindReports }) {
             SET resource_name = $6, reason = $7, verb = $8, last_seen_at = GETUTCDATE()
           WHERE env = $1 AND tenant = $2 AND cluster_name = $3
             AND namespace = $4 AND kind = $5`,
-        params,
+        params
       );
       if (!upd.rowCount) {
         await db.query(
           `INSERT INTO scalex_rbac_findings
              (env, tenant, cluster_name, namespace, kind, resource_name, reason, verb)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          params,
+          params
         );
       }
       written++;
@@ -100,7 +104,7 @@ async function list({ reason } = {}) {
            FROM scalex_rbac_findings
           WHERE reason = $1
           ORDER BY last_seen_at DESC`,
-        [String(reason)],
+        [String(reason)]
       )
     : await db.query(
         `SELECT TOP 500
@@ -108,7 +112,7 @@ async function list({ reason } = {}) {
                 reason, verb, first_seen_at, last_seen_at
            FROM scalex_rbac_findings
           ORDER BY last_seen_at DESC`,
-        [],
+        []
       );
   return rows.map((r) => ({
     id: r.id,
@@ -121,7 +125,7 @@ async function list({ reason } = {}) {
     reason: r.reason,
     verb: r.verb,
     firstSeenAt: r.first_seen_at,
-    lastSeenAt: r.last_seen_at,
+    lastSeenAt: r.last_seen_at
   }));
 }
 

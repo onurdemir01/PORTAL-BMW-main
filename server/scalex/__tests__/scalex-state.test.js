@@ -27,7 +27,7 @@ test('B4: cluster-sourced onCluster satirlar last_seen_at GUNCELLER (dogal anaht
   assert.match(
     block,
     /last_seen_at = GETUTCDATE\(\)/,
-    'cluster satirlari icin last_seen_at guncellenmesi YOK',
+    'cluster satirlari icin last_seen_at guncellenmesi YOK'
   );
   // Dogal anahtar (id yoksa bile): env + tenant + cluster_name + namespace + app_name
   assert.match(block, /cluster_name = \$3/, 'dogal anahtar cluster_name icermeli');
@@ -48,7 +48,7 @@ test('B4: portal-sourced satirlar drift DEGISMESE BILE last_seen_at GUNCELLER', 
   assert.match(
     block,
     /last_seen_at = GETUTCDATE\(\)/,
-    'degismeyen satirlarda last_seen_at guncellenmesi YOK',
+    'degismeyen satirlarda last_seen_at guncellenmesi YOK'
   );
 });
 
@@ -69,14 +69,20 @@ test('upsertStopped: MERGE deseni MATCHED ve NOT MATCHED dallarini icerir', () =
     let i = SRC.indexOf('(', idx);
     let paren = 0;
     for (; i < SRC.length; i++) {
-      if (SRC[i] === '(') paren++;
-      else if (SRC[i] === ')' && --paren === 0) break;
+      if (SRC[i] === '(') {
+        paren++;
+      } else if (SRC[i] === ')' && --paren === 0) {
+        break;
+      }
     }
     const open = SRC.indexOf('{', i);
     let depth = 0;
     for (let j = open; j < SRC.length; j++) {
-      if (SRC[j] === '{') depth++;
-      else if (SRC[j] === '}' && --depth === 0) return SRC.slice(open, j);
+      if (SRC[j] === '{') {
+        depth++;
+      } else if (SRC[j] === '}' && --depth === 0) {
+        return SRC.slice(open, j);
+      }
     }
     return '';
   })();
@@ -90,7 +96,7 @@ test('upsertStopped: MERGE deseni MATCHED ve NOT MATCHED dallarini icerir', () =
 test('DRIFT sabitleri Object.freeze ile korunur', () => {
   assert.match(
     SRC,
-    /Object\.freeze\(\{[\s\S]*?IN_SYNC[\s\S]*?MISSING_ON_CLUSTER[\s\S]*?UNKNOWN_TO_PORTAL/,
+    /Object\.freeze\(\{[\s\S]*?IN_SYNC[\s\S]*?MISSING_ON_CLUSTER[\s\S]*?UNKNOWN_TO_PORTAL/
   );
 });
 
@@ -100,6 +106,6 @@ test('keyOf: env/tenant/cluster/namespace/app birlestir (ayrac \\u001f)', () => 
   assert.match(
     fnBody,
     /\.join\(.\\u001f.\)/,
-    'keyOf birlestiricisi \\u001f olmali (benzersiz ayirac)',
+    'keyOf birlestiricisi \\u001f olmali (benzersiz ayirac)'
   );
 });

@@ -6,8 +6,8 @@ import KodRehberi from '@/components/server_hub/KodRehberi';
 const mockKurallar = vi.hoisted(() => vi.fn());
 vi.mock('@/api/serverHubApi', () => ({
   serverHubApi: {
-    kurallar: mockKurallar,
-  },
+    kurallar: mockKurallar
+  }
 }));
 
 describe('KodRehberi modal and keyboard/filter interactions', () => {
@@ -28,8 +28,8 @@ describe('KodRehberi modal and keyboard/filter interactions', () => {
           neTaranir: 'apachectl -t',
           ciktilar: [
             { kod: 'SYNTAX_FAIL', kosul: 'Bad syntax', varsayilan: 'danger', gecerli: 'danger' },
-            { kod: null, kosul: 'OK', varsayilan: 'ok', gecerli: 'ok' },
-          ],
+            { kod: null, kosul: 'OK', varsayilan: 'ok', gecerli: 'ok' }
+          ]
         },
         {
           id: 'r2',
@@ -39,10 +39,10 @@ describe('KodRehberi modal and keyboard/filter interactions', () => {
           neTaranir: 'auto-start',
           ciktilar: [
             { kod: 'REBOOT_RISK', kosul: 'Risk', varsayilan: 'warning', gecerli: 'danger' },
-            { kod: 'STOPPED_AUTOSTART_ON', kosul: 'Off', varsayilan: 'info', gecerli: 'info' },
-          ],
-        },
-      ],
+            { kod: 'STOPPED_AUTOSTART_ON', kosul: 'Off', varsayilan: 'info', gecerli: 'info' }
+          ]
+        }
+      ]
     });
 
     const onKapat = vi.fn();
@@ -55,12 +55,12 @@ describe('KodRehberi modal and keyboard/filter interactions', () => {
         listede={
           new Map([
             ['REBOOT_RISK', 3],
-            ['SYNTAX_FAIL', 1],
+            ['SYNTAX_FAIL', 1]
           ])
         }
         seciliKod="REBOOT_RISK"
         onSec={onSec}
-      />,
+      />
     );
 
     await waitFor(() => expect(mockKurallar).toHaveBeenCalledTimes(1));
@@ -96,7 +96,7 @@ describe('KodRehberi modal and keyboard/filter interactions', () => {
         listede={new Map()}
         seciliKod=""
         onSec={vi.fn()}
-      />,
+      />
     );
     await waitFor(() => expect(screen.getByText(/network down/)).toBeTruthy());
   });

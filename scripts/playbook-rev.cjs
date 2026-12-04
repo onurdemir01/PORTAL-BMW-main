@@ -36,7 +36,7 @@ const STAMP_RE = /^([ \t]*)logx_playbook_revision:[ \t]*"[0-9a-f]*"[ \t]*$/gm;
 const STAMPED = [
   PLAYBOOKS.logxOcpNamespaceDiscovery,
   PLAYBOOKS.logxOcpAppDiscovery,
-  PLAYBOOKS.logxOcpDiscoverFetch,
+  PLAYBOOKS.logxOcpDiscoverFetch
 ];
 
 /**
@@ -84,13 +84,17 @@ function main() {
     const current = stamps.map((m) => m[0].match(/"([0-9a-f]*)"/)[1]);
     const okStamp = stamps.length > 0 && current.every((v) => v === revision);
     const okManifest = stored[rel]?.hash === hash && stored[rel]?.revision === revision;
-    if (okStamp && okManifest) continue;
+    if (okStamp && okManifest) {
+      continue;
+    }
 
     stale.push(rel);
-    if (check) continue;
+    if (check) {
+      continue;
+    }
     fs.writeFileSync(
       path.join(AWX_TREE, rel),
-      src.replace(STAMP_RE, `$1logx_playbook_revision: "${revision}"`),
+      src.replace(STAMP_RE, `$1logx_playbook_revision: "${revision}"`)
     );
   }
 
@@ -106,7 +110,7 @@ function main() {
         'Playbook surum damgasi GUNCEL DEGIL:\n' +
           stale.map((r) => `  - ${r}`).join('\n') +
           '\n`npm run playbook:rev` calistirip degisikligi commit edin.\n' +
-          'Damga guncellenmezse portal AWX kopyasinin bayat oldugunu ANLAYAMAZ.',
+          'Damga guncellenmezse portal AWX kopyasinin bayat oldugunu ANLAYAMAZ.'
       );
       process.exitCode = 1;
     } else {
@@ -118,13 +122,15 @@ function main() {
   if (stale.length) {
     console.log('Damga guncellendi:\n' + stale.map((r) => `  - ${r}`).join('\n'));
     console.log(
-      "\nAWX'e KOPYALAMAYI unutmayin: server/ansible/playbooks/bmw_portal/ -> AWX bmw_portal/",
+      "\nAWX'e KOPYALAMAYI unutmayin: server/ansible/playbooks/bmw_portal/ -> AWX bmw_portal/"
     );
   } else {
     console.log('Damgalar zaten guncel.');
   }
 }
 
-if (require.main === module) main();
+if (require.main === module) {
+  main();
+}
 
 module.exports = { contentHash, computeAll, STAMPED, MANIFEST, STAMP_RE };

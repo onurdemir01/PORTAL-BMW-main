@@ -57,14 +57,14 @@ test('TS3 `cleanupExpiredDownloads` hem TAVAN hem PARCALAMA tasir', () => {
   const d = dilim(
     kodOnly(oku('server/logx/v2/downloads.cjs')),
     'async function cleanupExpiredDownloads',
-    'module.exports',
+    'module.exports'
   );
   assert.match(d, /SELECT TOP \(/, 'sinirsiz SELECT — once bellegi doldurur');
   assert.match(d, /for \(const parca of chunk\(/, 'DELETE parcalanmiyor — 2100 parametre siniri');
   assert.doesNotMatch(
     d,
     esnek(/if\s*\(\s*(true|false|0|null|undefined)\s*\)/),
-    'sabit kosullu dal',
+    'sabit kosullu dal'
   );
 });
 
@@ -72,14 +72,14 @@ test('TS4 `expireOldRequests` UPDATE`i GORULEN satirlara hedefler (yetim dosya y
   const d = dilim(
     kodOnly(oku('server/logx/v2/requests.cjs')),
     'async function expireOldRequests',
-    'async function listRequestsForAdmin',
+    'async function listRequestsForAdmin'
   );
   assert.match(d, /SELECT TOP \(/, 'sinirsiz SELECT');
   // ASIL SINAV: UPDATE artik WHERE predikatiyla TOPLU kosmamali.
   assert.doesNotMatch(
     d,
     esnek(/UPDATE logx_v2_requests SET state = 'expired'\s*\n?\s*WHERE expires_at/),
-    'UPDATE hala TOPLU — okunmayan isteklerin dosyalari yetim kalir',
+    'UPDATE hala TOPLU — okunmayan isteklerin dosyalari yetim kalir'
   );
   assert.match(d, /WHERE request_id IN \(/, 'UPDATE gorulen satirlari hedeflemiyor');
   assert.match(d, /chunk\(/, 'hedefli UPDATE parcalanmiyor — 2100 parametre siniri geri geldi');
@@ -110,7 +110,7 @@ test('TS6 cikti yoklamasinin KENDI durdurucusu var', () => {
   assert.match(
     hataDali,
     /setOutputError\(/,
-    'sebep HATA dalinda ekrana yazilmiyor — kullanici bos terminal gorur ve nedenini ogrenemez',
+    'sebep HATA dalinda ekrana yazilmiyor — kullanici bos terminal gorur ve nedenini ogrenemez'
   );
 });
 
@@ -127,6 +127,6 @@ test('TS7 BASARILI cekim sayaci SIFIRLAR (gecici kesinti kalici olmasin)', () =>
   assert.match(
     basariDali,
     /ardArdaHata\s*=\s*0/,
-    'sayac BASARI dalinda sifirlanmiyor — tek gecici hata birikir ve yoklama kalici olarak olur',
+    'sayac BASARI dalinda sifirlanmiyor — tek gecici hata birikir ve yoklama kalici olarak olur'
   );
 });

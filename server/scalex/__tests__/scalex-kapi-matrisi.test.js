@@ -20,6 +20,7 @@
 // BEKLENEN SONUC asagidaki `beklenen()` ile uretilir: uygulamadan BAGIMSIZ, duz bir karar
 // tablosu. Uygulama degisir de tablo ile ayrisirsa hangi hucrenin ayristigi adiyla yazilir.
 'use strict';
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 // Ornek yazma bayragi. Adi BILEREK `SCALEX_` ile baslamiyor: o onek urun ayarlarina ayrili —
 // simulator yuklenirken hepsini siler ve devreye alma on kontrolu (preflight PF6) her
@@ -38,23 +39,40 @@ const OCO_NO = '1234567';
 
 // ── KARAR TABLOSU ────────────────────────────────────────────────────────────
 function beklenen(s) {
-  if (s.mode !== 'apply' || s.env !== 'prod') return { sonuc: 'baslar', smart: 'yok' };
+  if (s.mode !== 'apply' || s.env !== 'prod') {
+    return { sonuc: 'baslar', smart: 'yok' };
+  }
   let smart;
-  if (s.kip === 'oco_only') smart = 'kapali';
-  else if (s.kim === 'yonetici-atlar') smart = 'atla';
-  else if (s.smart === 'hazir') smart = 'hazir';
-  else smart = 'eksik';
-  if (smart === 'eksik') return { sonuc: 'engel', smart };
+  if (s.kip === 'oco_only') {
+    smart = 'kapali';
+  } else if (s.kim === 'yonetici-atlar') {
+    smart = 'atla';
+  } else if (s.smart === 'hazir') {
+    smart = 'hazir';
+  } else {
+    smart = 'eksik';
+  }
+  if (smart === 'eksik') {
+    return { sonuc: 'engel', smart };
+  }
   if (s.action !== 'restore') {
-    if (s.oco === 'numarasiz') return { sonuc: 'oco_iste', smart };
-    if (s.oco === 'yok' || s.oco === 'servis_hatasi') return { sonuc: 'oco_iste', smart };
-    if (s.oco === 'tarihsiz') return { sonuc: 'oco_ret', smart };
-    if (s.oco === 'gecti') return { sonuc: 'oco_gecti', smart };
+    if (s.oco === 'numarasiz') {
+      return { sonuc: 'oco_iste', smart };
+    }
+    if (s.oco === 'yok' || s.oco === 'servis_hatasi') {
+      return { sonuc: 'oco_iste', smart };
+    }
+    if (s.oco === 'tarihsiz') {
+      return { sonuc: 'oco_ret', smart };
+    }
+    if (s.oco === 'gecti') {
+      return { sonuc: 'oco_gecti', smart };
+    }
     if (s.oco === 'once') {
       const zamanlanabilir = smart === 'kapali' || smart === 'atla';
       return {
         sonuc: s.eylem === 'schedule' && zamanlanabilir ? 'zamanlandi' : 'ertelendi',
-        smart,
+        smart
       };
     }
   }
@@ -66,35 +84,49 @@ const SMART_DURUMU = {
   atla: 'admin_skip',
   hazir: 'ready',
   eksik: 'not_configured',
-  yok: 'not_applicable',
+  yok: 'not_applicable'
 };
 
 function kur(s) {
   sim.sifirla();
   sim.smartKipi(
     (() => {
-      if (s.kip === 'oco_only') return 'oco_only';
-      if (s.kip === 'required') return 'required';
+      if (s.kip === 'oco_only') {
+        return 'oco_only';
+      }
+      if (s.kip === 'required') {
+        return 'required';
+      }
       return undefined;
-    })(),
+    })()
   );
-  if (s.smart === 'hazir' || s.smart === 'baglantisiz')
+  if (s.smart === 'hazir' || s.smart === 'baglantisiz') {
     sim.ayar.ozellestirme = { smartApproval: { ...sim.SMART_HAZIR } };
-  if (s.smart === 'akissiz')
+  }
+  if (s.smart === 'akissiz') {
     sim.ayar.ozellestirme = { smartApproval: { ...sim.SMART_HAZIR, flowKey: '' } };
-  if (s.smart === 'baglantisiz') sim.ayar.smartBaglanti = false;
-  if (s.kim === 'ayse') sim.ayar.kullanici = sim.KULLANICILAR.ayse;
+  }
+  if (s.smart === 'baglantisiz') {
+    sim.ayar.smartBaglanti = false;
+  }
+  if (s.kim === 'ayse') {
+    sim.ayar.kullanici = sim.KULLANICILAR.ayse;
+  }
   if (s.kim === 'ayse-tercihli') {
     // Tercih anahtari yalniz Admin icin anlamli; siradan kullanicida dolu olsa da ATLANMAZ.
     sim.ayar.kullanici = sim.KULLANICILAR.ayse;
     sim.adminAtlasin('ayse');
   }
-  if (s.kim === 'yonetici') sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
+  if (s.kim === 'yonetici') {
+    sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
+  }
   if (s.kim === 'yonetici-atlar') {
     sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
     sim.adminAtlasin('yonetici');
   }
-  if (s.oco !== 'numarasiz') sim.ayar.oco = s.oco;
+  if (s.oco !== 'numarasiz') {
+    sim.ayar.oco = s.oco;
+  }
   return {
     env: s.env,
     action: s.action,
@@ -102,7 +134,7 @@ function kur(s) {
     ...(s.action === 'scale' ? { targetReplicas: 2 } : {}),
     ...(s.action === 'restore' ? { reason: 'INC-42 geri alma' } : {}),
     ...(s.oco !== 'numarasiz' ? { ocoNumber: OCO_NO } : {}),
-    ...(s.eylem === 'schedule' ? { ocoAction: 'schedule' } : {}),
+    ...(s.eylem === 'schedule' ? { ocoAction: 'schedule' } : {})
   };
 }
 
@@ -126,31 +158,36 @@ function* hucreler() {
   const OCO = ['numarasiz', 'yok', 'servis_hatasi', 'tarihsiz', 'gecti', 'once', 'icinde'];
   // prod + apply: TAM carpim (kapilarin calistigi tek bolge).
   for (const action of ['stop', 'scale', 'restore']) {
-    for (const kip of KIP)
-      for (const smart of SMART)
+    for (const kip of KIP) {
+      for (const smart of SMART) {
         for (const kim of KIM) {
           // Geri almada OCO sorulmaz; OCO boyutu sonucu degistirmez -> iki ornek yeter.
           const ocolar = action === 'restore' ? ['numarasiz', 'gecti'] : OCO;
-          for (const oco of ocolar)
+          for (const oco of ocolar) {
             for (const eylem of ['-', 'schedule']) {
               yield { env: 'prod', action, mode: 'apply', kip, smart, kim, oco, eylem };
             }
+          }
         }
+      }
+    }
   }
   // Kapilarin DEVREDE OLMADIGI bolge: hicbir ayar bir isi durdurmamali, hicbir dis
   // sisteme gidilmemeli.
   for (const [env, mode] of [
     ['prod', 'dry_run'],
     ['test', 'apply'],
-    ['test', 'dry_run'],
+    ['test', 'dry_run']
   ]) {
-    for (const action of ['stop', 'scale', 'restore'])
-      for (const kip of KIP)
+    for (const action of ['stop', 'scale', 'restore']) {
+      for (const kip of KIP) {
         for (const smart of ['yok', 'hazir']) {
           for (const kim of ['ayse', 'yonetici-atlar']) {
             yield { env, action, mode, kip, smart, kim, oco: 'numarasiz', eylem: '-' };
           }
         }
+      }
+    }
   }
 }
 
@@ -175,38 +212,42 @@ test('KM1 karar matrisi: her hucrede alti degismez', async (t) => {
         sim.kayit.islemler.length +
         sim.kayit.smartTalepleri.length,
       0,
-      `${ad}: onizleme yan etki uretti`,
+      `${ad}: onizleme yan etki uretti`
     );
     assert.equal(p.smartStatus, SMART_DURUMU[b.smart], `${ad}: smartStatus`);
     assert.equal(
       p.smart,
       b.smart === 'hazir' || b.smart === 'eksik' ? 'require' : 'skip',
-      `${ad}: policy.smart`,
+      `${ad}: policy.smart`
     );
     const prodApply = s.env === 'prod' && s.mode === 'apply';
     assert.equal(
       p.oco,
       (() => {
-        if (!prodApply) return 'skip';
-        if (s.action === 'restore') return 'warn';
+        if (!prodApply) {
+          return 'skip';
+        }
+        if (s.action === 'restore') {
+          return 'warn';
+        }
         return 'require';
       })(),
-      `${ad}: policy.oco`,
+      `${ad}: policy.oco`
     );
     assert.equal(
       !!p.blocked,
       b.sonuc === 'engel',
-      `${ad}: onizleme engeli bastan soylemiyor / fazladan soyluyor`,
+      `${ad}: onizleme engeli bastan soylemiyor / fazladan soyluyor`
     );
     assert.equal(
       p.schedulable === true,
       p.oco === 'require' && (b.smart === 'kapali' || b.smart === 'atla'),
-      `${ad}: schedulable`,
+      `${ad}: schedulable`
     );
     assert.equal(
       p.smartGateDisabled === true,
       b.smart === 'kapali',
-      `${ad}: kapali SMART kapisi gorunur olmali`,
+      `${ad}: kapali SMART kapisi gorunur olmali`
     );
 
     // ── CALISTIRMA ────────────────────────────────────────────────────────────
@@ -218,14 +259,14 @@ test('KM1 karar matrisi: her hucrede alti degismez', async (t) => {
     assert.equal(
       basladi,
       b.sonuc === 'baslar' ? 1 : 0,
-      `${ad}: AWX baslatma sayisi (${r.status} ${r.metin.slice(0, 200)})`,
+      `${ad}: AWX baslatma sayisi (${r.status} ${r.metin.slice(0, 200)})`
     );
 
     // (3) her ret 4xx + mesaj
     if (['engel', 'oco_iste', 'oco_ret', 'oco_gecti'].includes(b.sonuc)) {
       assert.ok(
         r.status >= 400 && r.status < 500,
-        `${ad}: ret ${r.status} — 5xx govdesi kullaniciya ULASMAZ`,
+        `${ad}: ret ${r.status} — 5xx govdesi kullaniciya ULASMAZ`
       );
       assert.ok(typeof j.message === 'string' && j.message.length > 20, `${ad}: ret mesajsiz`);
       assert.equal(j.ok, false, ad);
@@ -253,16 +294,20 @@ test('KM1 karar matrisi: her hucrede alti degismez', async (t) => {
     assert.equal(
       ocoSoruldu,
       p.oco === 'require' && !p.blocked && s.oco !== 'numarasiz',
-      `${ad}: OCO sorgusu`,
+      `${ad}: OCO sorgusu`
     );
-    if (b.sonuc === 'oco_iste') assert.equal(j.ocoRequired, true, ad);
-    if (b.sonuc === 'oco_gecti') assert.equal(j.ocoExpired, true, ad);
+    if (b.sonuc === 'oco_iste') {
+      assert.equal(j.ocoRequired, true, ad);
+    }
+    if (b.sonuc === 'oco_gecti') {
+      assert.equal(j.ocoExpired, true, ad);
+    }
     if (b.sonuc === 'ertelendi') {
       assert.equal(j.ocoDeferred, true, ad);
       assert.equal(
         j.schedulable,
         p.schedulable,
-        `${ad}: ekran "zamanla" diye sorabilir mi — onizlemeyle ayni olmali`,
+        `${ad}: ekran "zamanla" diye sorabilir mi — onizlemeyle ayni olmali`
       );
       assert.equal(sim.kayit.ocoKayitlari.length, 0, `${ad}: ertelenen istek kayit acti`);
     }
@@ -291,7 +336,7 @@ test('KM1 karar matrisi: her hucrede alti degismez', async (t) => {
       assert.deepEqual(
         kayit.pendingLaunch.overrides.smartApproval,
         {},
-        `${ad}: zamanlanan plan SMART ayari tasiyor`,
+        `${ad}: zamanlanan plan SMART ayari tasiyor`
       );
       assert.equal(sim.kayit.smartTalepleri.length, 0, ad);
     } else {
@@ -303,11 +348,13 @@ test('KM1 karar matrisi: her hucrede alti degismez', async (t) => {
     assert.equal(
       sim.denetimde('scalex_smart_gate_disabled').length,
       ilerledi && b.smart === 'kapali' ? 1 : 0,
-      `${ad}: kapali kapi izi`,
+      `${ad}: kapali kapi izi`
     );
     const atlama = sim.denetimde('smart_onayi_admin_atladi');
     assert.equal(atlama.length, ilerledi && b.smart === 'atla' ? 1 : 0, `${ad}: admin atlama izi`);
-    if (atlama.length) assert.equal(atlama[0].detail.yer, 'scalex', ad);
+    if (atlama.length) {
+      assert.equal(atlama[0].detail.yer, 'scalex', ad);
+    }
 
     assert.deepEqual(sim.kayit.taninmayanSql, [], `${ad}: taninmayan SQL`);
   }
@@ -321,11 +368,11 @@ test('KM1 karar matrisi: her hucrede alti degismez', async (t) => {
     'oco_gecti',
     'ertelendi',
     'zamanlandi',
-    'onay',
+    'onay'
   ]) {
     assert.ok(
       sayac[sonuc] > 0,
-      `matriste "${sonuc}" sonucu hic uretilmedi: ${JSON.stringify(sayac)}`,
+      `matriste "${sonuc}" sonucu hic uretilmedi: ${JSON.stringify(sayac)}`
     );
   }
 });
@@ -337,17 +384,17 @@ test('KM2 uretim olayi: prod + gecerli OCO + SMART tanimsiz -> 409, OCO sorulmaz
   assert.equal(
     on.json.gatePolicy.blocked.code,
     'smart_not_configured',
-    'onizleme engeli soylemiyor',
+    'onizleme engeli soylemiyor'
   );
   assert.match(
     on.json.gatePolicy.blocked.message,
     /Admin > ScaleX Yönetimi > Onay kapıları/,
-    'yol tarifi yok',
+    'yol tarifi yok'
   );
   assert.match(
     on.json.gatePolicy.blocked.message,
     /Önce kontrol et/,
-    'kullanilabilir secenek soylenmiyor',
+    'kullanilabilir secenek soylenmiyor'
   );
 
   const r = await sim.calistir({ ocoNumber: OCO_NO });
@@ -356,7 +403,7 @@ test('KM2 uretim olayi: prod + gecerli OCO + SMART tanimsiz -> 409, OCO sorulmaz
   assert.equal(
     sim.kayit.ocoSorgulari.length,
     0,
-    'OCO servisi BOSUNA soruldu — is zaten baslayamazdi',
+    'OCO servisi BOSUNA soruldu — is zaten baslayamazdi'
   );
   assert.equal(sim.baslatmalar().length, 0);
   // Ret denetimde: bes kez deneyen kullanici bes iz birakir.
@@ -375,7 +422,7 @@ test('KM2 uretim olayi: prod + gecerli OCO + SMART tanimsiz -> 409, OCO sorulmaz
   assert.equal(
     [...sim.kayit.ayna.values()][0].phase,
     'scaled_down',
-    'engelli istek geri alma kilidi aldi',
+    'engelli istek geri alma kilidi aldi'
   );
 
   // Cikis yolu 1: on kontrol (dry_run) her zaman calisir.
@@ -394,7 +441,7 @@ test('KM2 uretim olayi: prod + gecerli OCO + SMART tanimsiz -> 409, OCO sorulmaz
   assert.equal(
     sim.denetimde('scalex_smart_gate_disabled').length,
     1,
-    'kapali kapidan gecen is iz birakmadi',
+    'kapali kapidan gecen is iz birakmadi'
   );
 });
 
@@ -429,14 +476,14 @@ test('KM4 SMART bileti: metadata NESNE, anahtarlar admin sablonundan, scalex deg
         'Ortam: {{ scalex.ortam }} / {{ scalex.tenant }}',
         'Hedef: {{ scalex.namespace }} @ {{ scalex.clusterlar }} — {{ scalex.uygulamalar }}',
         'Islem: {{ scalex.islem }} ({{ scalex.hedefSayisi }} hedef)',
-        'OCO: {{ scalex.oco }}',
-      ].join('\n'),
-    },
+        'OCO: {{ scalex.oco }}'
+      ].join('\n')
+    }
   };
   const r = await sim.calistir({
     ocoNumber: OCO_NO,
     clusters: ['c1', 'c2'],
-    apps: ['api', 'worker'],
+    apps: ['api', 'worker']
   });
   assert.equal(r.status, 200, r.metin);
   assert.equal(r.json.pendingApproval, true);
@@ -451,15 +498,16 @@ test('KM4 SMART bileti: metadata NESNE, anahtarlar admin sablonundan, scalex deg
   assert.deepEqual(
     Object.keys(alan),
     ['Baslik', 'Isteyen', 'Ortam', 'Hedef', 'Islem', 'OCO'],
-    'anahtarlar admin sablonundan gelmiyor',
+    'anahtarlar admin sablonundan gelmiyor'
   );
   assert.equal(alan.Isteyen, 'ayse <ayse@ornek.test>');
   assert.equal(alan.Ortam, 'prod / t1');
   assert.match(alan.Hedef, /^odeme @ c1, c2 — api, worker$/);
   assert.match(alan.Islem, /\(4 hedef\)$/);
   assert.equal(alan.OCO, OCO_NO);
-  for (const [k, v] of Object.entries(alan))
+  for (const [k, v] of Object.entries(alan)) {
     assert.ok(v && !/undefined|\[object/.test(v), `${k} bos/bozuk: ${v}`);
+  }
 
   // Bilet, onay gelince isi BASLATACAK paketi tasir: gercek sablon kimligi ve degiskenler.
   const [bilet] = sim.kayit.biletler;
@@ -469,15 +517,15 @@ test('KM4 SMART bileti: metadata NESNE, anahtarlar admin sablonundan, scalex deg
   assert.equal(bilet.pendingLaunch.extraVars.oco_number, OCO_NO);
   assert.ok(
     bilet.pendingLaunch.ocoWindowEndIso,
-    'bilet OCO penceresinin sonunu tasimiyor — onay pencere kapandiktan sonra gelirse is calisirdi',
+    'bilet OCO penceresinin sonunu tasimiyor — onay pencere kapandiktan sonra gelirse is calisirdi'
   );
   // Iki cluster -> iki satir, ikisi de ayni bilete bagli.
   assert.deepEqual(
     sim.kayit.islemler.map((x) => [x.cluster_name, x.status, x.smart_ticket_id]),
     [
       ['c1', 'PENDING_APPROVAL', bilet.id],
-      ['c2', 'PENDING_APPROVAL', bilet.id],
-    ],
+      ['c2', 'PENDING_APPROVAL', bilet.id]
+    ]
   );
 });
 
@@ -495,7 +543,7 @@ test('KM5 SMART bileti acilamazsa: 4xx + asil kod govdede, is BASLAMAZ, satir YA
   // Sablonda OLMAYAN bir degisken: bilet acilmaz, sebep adiyla soylenir.
   sim.sifirla();
   sim.ayar.ozellestirme = {
-    smartApproval: { ...sim.SMART_HAZIR, metadataFields: 'Baslik: {{ scalex.olmayanAlan }}' },
+    smartApproval: { ...sim.SMART_HAZIR, metadataFields: 'Baslik: {{ scalex.olmayanAlan }}' }
   };
   const r2 = await sim.calistir({ ocoNumber: OCO_NO });
   assert.ok(r2.status >= 400 && r2.status < 500, `${r2.status} ${r2.metin}`);
@@ -524,7 +572,7 @@ test('KM6 admin tercihi okunamazsa ATLAMA YOK; kapi iki kez farkli karar verirse
     get() {
       okuma++;
       return okuma === 1 ? {} : { yonetici: { [sim.ATLA_ANAHTARI]: '1' } };
-    },
+    }
   });
   const r2 = await sim.calistir({ ocoNumber: OCO_NO });
   assert.equal(okuma, 2, 'kurgu calismadi: tercih iki kez okunmali');
@@ -533,7 +581,7 @@ test('KM6 admin tercihi okunamazsa ATLAMA YOK; kapi iki kez farkli karar verirse
   assert.equal(
     sim.baslatmalar().length,
     0,
-    'SMART gerekli dendi, bilet acilmadi, is yine de BASLADI',
+    'SMART gerekli dendi, bilet acilmadi, is yine de BASLADI'
   );
   assert.equal(sim.kayit.islemler.length, 0);
 });
@@ -572,7 +620,7 @@ test('KM7 SMART istisna kurali: gorunur, denetimli, yalniz sunucunun urettigi al
     op_selection: 'read',
     hedef: 'serbest',
     extraVars: { op_selection: 'read' },
-    gateVars: { op_selection: 'read' },
+    gateVars: { op_selection: 'read' }
   });
   assert.equal(sizma.json.pendingApproval, true, 'istemcinin gonderdigi alan onayi ATLATTI');
   assert.equal(sim.baslatmalar().length, 0);
@@ -580,7 +628,7 @@ test('KM7 SMART istisna kurali: gorunur, denetimli, yalniz sunucunun urettigi al
   // SMART kapali (enabled:false) iken kural SORULMAZ: "hazir degil" engeli surer.
   sim.sifirla();
   sim.ayar.ozellestirme = {
-    smartApproval: { ...sim.SMART_HAZIR, enabled: false, skipWhen: 'action: stop' },
+    smartApproval: { ...sim.SMART_HAZIR, enabled: false, skipWhen: 'action: stop' }
   };
   const kapali = await sim.calistir({ ocoNumber: OCO_NO });
   assert.equal(kapali.status, 409);
@@ -626,7 +674,7 @@ test('KM8 OCO ayari: ortam listesi, kapali kapi izi, ayar okunamazsa kapi ACIK k
   assert.equal(
     sim.denetimde('scalex_oco_gate_disabled').length,
     1,
-    'OCO kapisi kapaliyken gecen prod isi iz birakmadi',
+    'OCO kapisi kapaliyken gecen prod isi iz birakmadi'
   );
 
   // OCO kapali + SMART hazir: bilet acilir; onay gelince is OCO SORULMADAN calisacagi
@@ -641,7 +689,7 @@ test('KM8 OCO ayari: ortam listesi, kapali kapi izi, ayar okunamazsa kapi ACIK k
   assert.equal(
     sim.denetimde('scalex_oco_gate_disabled').length,
     0,
-    'baslamayan is "kapali kapidan gecti" diye izlendi',
+    'baslamayan is "kapali kapidan gecti" diye izlendi'
   );
 
   // Bos liste "hicbir ortam" demektir; liste YOKLUGU "prod" demektir.
@@ -666,7 +714,7 @@ test('KM9 ScaleX sablonu cozulemezse: onizleme soyler, calistirma 409 + yol tari
     ['smart-gerekli', () => {}, { ocoNumber: OCO_NO }],
     ['yalniz-oco', () => sim.smartKipi('oco_only'), { ocoNumber: OCO_NO }],
     ['prod-disi', () => {}, { env: 'test' }],
-    ['on-kontrol', () => {}, { executionMode: 'dry_run' }],
+    ['on-kontrol', () => {}, { executionMode: 'dry_run' }]
   ]) {
     sim.sifirla();
     sim.ayar.sablonlar.scalex_run = { keyName: 'scalex_run', enabled: true, awxTemplateId: null };
@@ -705,7 +753,7 @@ test('KM10 baslatma basina AWX cagrisi: eski yol liste+anket+baslatma, yeni yol 
   assert.deepEqual(yollar(), [
     'GET /api/vN/job_templates/N/',
     'GET /api/vN/job_templates/N/survey_spec/',
-    'POST /api/vN/job_templates/N/launch/',
+    'POST /api/vN/job_templates/N/launch/'
   ]);
 
   // YENI YOL, sicak: YALNIZ baslatma.
@@ -715,7 +763,7 @@ test('KM10 baslatma basina AWX cagrisi: eski yol liste+anket+baslatma, yeni yol 
   assert.equal(
     say() - once,
     1,
-    `sicak baslatma ${say() - once} AWX cagrisi yapti: ${yollar().slice(once).join(' | ')}`,
+    `sicak baslatma ${say() - once} AWX cagrisi yapti: ${yollar().slice(once).join(' | ')}`
   );
   assert.ok(eski > 1, 'karsilastirma anlamsiz');
 
@@ -727,7 +775,7 @@ test('KM10 baslatma basina AWX cagrisi: eski yol liste+anket+baslatma, yeni yol 
   assert.deepEqual(
     yollar().slice(onceDiger),
     ['GET /api/vN/job_templates/N/survey_spec/', 'POST /api/vN/job_templates/N/launch/'],
-    'anket bellegi, istemeyen cagiranda da kullanildi',
+    'anket bellegi, istemeyen cagiranda da kullanildi'
   );
 
   // SURE (cagri basina 120 ms'lik bir AWX ile): sicak baslatma tek turun suresine yakin.
@@ -742,18 +790,18 @@ test('KM10 baslatma basina AWX cagrisi: eski yol liste+anket+baslatma, yeni yol 
     1,
     sim.ayar.sablonlar.scalex_run.awxTemplateId,
     ev,
-    { label: 'eski' },
+    { label: 'eski' }
   );
   await sim.runner.launchJobOnServer(
     1,
     sim.ayar.sablonlar.scalex_run.awxTemplateId,
     ev,
     '',
-    sim.KULLANICILAR.ayse,
+    sim.KULLANICILAR.ayse
   );
   const eskiMs = Date.now() - t1;
   t.diagnostic(
-    `baslatma: eski yol ${eski} AWX cagrisi / ${eskiMs} ms, yeni yol sicak 1 cagri / ${sicakMs} ms (cagri basina 120 ms)`,
+    `baslatma: eski yol ${eski} AWX cagrisi / ${eskiMs} ms, yeni yol sicak 1 cagri / ${sicakMs} ms (cagri basina 120 ms)`
   );
   assert.ok(sicakMs < eskiMs / 2, `sicak baslatma hizlanmamis: ${sicakMs} ms vs ${eskiMs} ms`);
 });
@@ -803,7 +851,7 @@ test('KM12 AWX baslatmada yanit vermezse: 424 awx_unreachable (5xx degil), geri 
   assert.equal(
     [...sim.kayit.ayna.values()][0].phase,
     'scaled_down',
-    'kilit asili kaldi: kullanici bir daha geri alamaz',
+    'kilit asili kaldi: kullanici bir daha geri alamaz'
   );
 
   // AWX donunce ayni hedef geri alinabilir; ikinci istek cakisma olarak reddedilir.
@@ -831,7 +879,7 @@ test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam 
   assert.equal(kosuyor.json.outputFinal, false);
 
   sim.isiBitir(jobId, {
-    targets: [{ cluster: 'c1', app: 'api', kind: 'Deployment', status: 'OK', verified: true }],
+    targets: [{ cluster: 'c1', app: 'api', kind: 'Deployment', status: 'OK', verified: true }]
   });
   sim.ayar.awx.ciktiGecikmeMs = 600;
   const tamOnce = sim.tamCiktiOkumalari().length;
@@ -850,7 +898,7 @@ test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam 
   assert.equal(
     sim.kayit.ayna.size,
     1,
-    'durdurulan uygulama aynaya dusmedi (Geri Al kisayolu cikmaz)',
+    'durdurulan uygulama aynaya dusmedi (Geri Al kisayolu cikmaz)'
   );
 
   const tam = await durum('?cikti=tam');
@@ -858,7 +906,7 @@ test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam 
   assert.equal(
     sim.tamCiktiOkumalari().length,
     tamOnce + 1,
-    'tam metin tam olarak BIR kez cekilmeli',
+    'tam metin tam olarak BIR kez cekilmeli'
   );
   assert.match(tam.json.output, /PLAY RECAP/);
   assert.deepEqual(tam.json.result, bitti.json.result, 'iki cagri farkli sonuc dondu');
@@ -872,7 +920,7 @@ test('KM14 zamanlanan is: pencere saatinde baslayinca portal isi tanir, sonucu a
   const z = await sim.calistir({
     ocoNumber: OCO_NO,
     ocoAction: 'schedule',
-    clusters: ['c1', 'c2'],
+    clusters: ['c1', 'c2']
   });
   assert.equal(z.json.ocoScheduled, true, z.metin);
   assert.equal(sim.baslatmalar().length, 0, 'zamanlanan is HEMEN basladi');
@@ -880,8 +928,8 @@ test('KM14 zamanlanan is: pencere saatinde baslayinca portal isi tanir, sonucu a
     sim.kayit.islemler.map((x) => [x.cluster_name, x.status]),
     [
       ['c1', 'SCHEDULED'],
-      ['c2', 'SCHEDULED'],
-    ],
+      ['c2', 'SCHEDULED']
+    ]
   );
   const anahtar = `oco:${z.json.scheduleId}`;
   const cfg = { batchSize: 20, staleHours: 24 };
@@ -889,7 +937,7 @@ test('KM14 zamanlanan is: pencere saatinde baslayinca portal isi tanir, sonucu a
   // Pencere acilmadan: uzlastirici bekler.
   assert.deepEqual(await sim.reconciler.adoptScheduledLaunches(cfg), {
     scheduledAdopted: 0,
-    scheduledClosed: 0,
+    scheduledClosed: 0
   });
 
   // Zamanlayici isi baslatti (oco/poller): portal bunu uzlastiricinin BIR SONRAKI TURUNDA
@@ -908,12 +956,12 @@ test('KM14 zamanlanan is: pencere saatinde baslayinca portal isi tanir, sonucu a
     sim.kayit.islemler.map((x) => [x.status, x.request_key, x.awx_job_id]),
     [
       ['RUNNING', `1:${jobId}`, jobId],
-      ['RUNNING', `1:${jobId}`, jobId],
-    ],
+      ['RUNNING', `1:${jobId}`, jobId]
+    ]
   );
   assert.equal(
     sim.kayit.islemler.some((x) => x.request_key === anahtar),
-    false,
+    false
   );
   const iz = sim.denetimde('scalex_schedule_adopted');
   assert.equal(iz.length, 1);
@@ -923,8 +971,8 @@ test('KM14 zamanlanan is: pencere saatinde baslayinca portal isi tanir, sonucu a
   sim.isiBitir(jobId, {
     targets: [
       { cluster: 'c1', app: 'api', kind: 'Deployment', status: 'OK', verified: true },
-      { cluster: 'c2', app: 'api', kind: 'Deployment', status: 'OK', verified: true },
-    ],
+      { cluster: 'c2', app: 'api', kind: 'Deployment', status: 'OK', verified: true }
+    ]
   });
   // Kimse durum ekranina bakmasa da (sekme kapandi) bir sonraki tur sonucu isler.
   const tur2 = await sim.reconciler.tick();
@@ -932,7 +980,7 @@ test('KM14 zamanlanan is: pencere saatinde baslayinca portal isi tanir, sonucu a
   assert.equal(sim.islemler('FINISHED').length, 2);
   assert.deepEqual(
     [...sim.kayit.ayna.values()].map((a) => `${a.clusterName}/${a.appName}`).sort(),
-    ['c1/api', 'c2/api'],
+    ['c1/api', 'c2/api']
   );
   assert.deepEqual(sim.kayit.taninmayanSql, []);
 });
@@ -959,7 +1007,7 @@ test('KM15 zamanlama iptali / suresi gecmesi: islem satirlari KAPANIR, yaniltici
   assert.deepEqual(
     sim.kayit.islemler.map((x) => x.status),
     ['CANCELLED'],
-    'iptalden sonra is gecmisi hala "zamanlandi" diyor',
+    'iptalden sonra is gecmisi hala "zamanlandi" diyor'
   );
   assert.equal(sim.denetimde('scalex_oco_schedule_cancelled').length, 1);
   // Ikinci iptal sessizce "tamam" demez.
@@ -990,25 +1038,25 @@ test('KM15 zamanlama iptali / suresi gecmesi: islem satirlari KAPANIR, yaniltici
   for (const [durum, beklenenSatir] of [
     ['EXPIRED', 'FAILED'],
     ['FAILED', 'FAILED'],
-    ['CANCELLED', 'CANCELLED'],
+    ['CANCELLED', 'CANCELLED']
   ]) {
     id = await zamanla();
     sim.ocoKaydi(id).status = durum;
     assert.deepEqual(
       await sim.reconciler.adoptScheduledLaunches(cfg),
       { scheduledAdopted: 0, scheduledClosed: 1 },
-      durum,
+      durum
     );
     assert.deepEqual(
       sim.kayit.islemler.map((x) => x.status),
       [beklenenSatir],
-      durum,
+      durum
     );
     assert.ok(sim.kayit.islemler[0].error_message, `${durum}: sebep yazilmadi`);
     assert.equal(
       sim.denetimde('scalex_schedule_closed').length,
       durum === 'CANCELLED' ? 0 : 1,
-      durum,
+      durum
     );
   }
   assert.deepEqual(sim.kayit.taninmayanSql, []);
@@ -1032,7 +1080,7 @@ test('KM16 toplu geri alma tekil geri alma ile AYNI kapidan gecer', async (t) =>
   assert.equal(sim.baslatmalar().length, 0);
   assert.ok(
     [...sim.kayit.ayna.values()].every((a) => a.phase === 'scaled_down'),
-    'reddedilen toplu geri alma kilit birakti',
+    'reddedilen toplu geri alma kilit birakti'
   );
 
   // Yalniz OCO: geri almada OCO sorulmaz; her grup baslar, her biri iz birakir.
@@ -1068,12 +1116,12 @@ test('KM16 toplu geri alma tekil geri alma ile AYNI kapidan gecer', async (t) =>
   assert.deepEqual(
     r.json.launched.map((g) => g.namespace),
     ['kredi'],
-    'kuralin kapsadigi grup baslamadi',
+    'kuralin kapsadigi grup baslamadi'
   );
   assert.deepEqual(
     r.json.pendingApproval.map((g) => g.namespace),
     ['odeme'],
-    'kuralin kapsamadigi grup onaysiz gecti',
+    'kuralin kapsamadigi grup onaysiz gecti'
   );
   assert.equal(sim.denetimde('scalex_smart_skipped_by_rule').length, 1);
 });
@@ -1098,31 +1146,31 @@ test('KM17 admin durum karti: yalniz Admin; kip, eksikler, bilet onizlemesi, sir
   // Admin'in KENDI atlamasi karti yaniltmaz: kart siradan kullanicinin kararini gosterir.
   sim.adminAtlasin('yonetici');
   sim.ayar.ozellestirme = {
-    smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'action: restore\nbozuk satir' },
+    smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'action: restore\nbozuk satir' }
   };
   r = await kart();
   assert.equal(
     r.json.policy.smartStatus,
     'ready',
-    'kart admin_skip gosteriyor: kullanicilarin durumu gizlendi',
+    'kart admin_skip gosteriyor: kullanicilarin durumu gizlendi'
   );
   assert.equal(r.json.adminSkipSelf, true);
   assert.deepEqual(r.json.smart.missing, []);
   assert.deepEqual(r.json.smart.onizleme, {
     Talep: r.json.ornekBaglam.ozet,
     TalepEden: 'yonetici',
-    Ortam: 'prod',
+    Ortam: 'prod'
   });
   assert.deepEqual(r.json.smart.skipRules, [{ field: 'action', values: ['restore'] }]);
   assert.deepEqual(
     r.json.smart.skipRulesInvalid,
     ['bozuk satir'],
-    'gecersiz kural satiri gizlendi',
+    'gecersiz kural satiri gizlendi'
   );
 
   // Bozuk sablon: kart hatayi adiyla soyler, 500 vermez.
   sim.ayar.ozellestirme = {
-    smartApproval: { ...sim.SMART_HAZIR, metadataFields: 'A: {{ scalex.yok }}' },
+    smartApproval: { ...sim.SMART_HAZIR, metadataFields: 'A: {{ scalex.yok }}' }
   };
   r = await kart();
   assert.equal(r.status, 200);
@@ -1146,7 +1194,7 @@ test('KM18 SMART kurali anahtari: yalniz Admin, yalniz iki deger, ANINDA gecerli
   assert.equal(
     (await sim.calistir({ ocoNumber: OCO_NO })).status,
     409,
-    'yetkisiz istek kipi degistirdi',
+    'yetkisiz istek kipi degistirdi'
   );
 
   sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
@@ -1163,7 +1211,7 @@ test('KM18 SMART kurali anahtari: yalniz Admin, yalniz iki deger, ANINDA gecerli
   assert.equal(r.status, 200, r.metin);
   assert.deepEqual([r.json.smartMode, r.json.onceki], ['oco_only', 'required']);
   assert.deepEqual(sim.kayit.ayarYazimlari, [
-    { key: 'SCALEX_PROD_SMART_MODE', value: 'oco_only', by: 'yonetici' },
+    { key: 'SCALEX_PROD_SMART_MODE', value: 'oco_only', by: 'yonetici' }
   ]);
   let iz = sim.denetimde('scalex_smart_mode_changed');
   assert.equal(iz.length, 1);
@@ -1176,7 +1224,7 @@ test('KM18 SMART kurali anahtari: yalniz Admin, yalniz iki deger, ANINDA gecerli
   assert.equal(
     (await sim.calistir({ ocoNumber: OCO_NO })).status,
     200,
-    'anahtar kaydedildi ama etki etmedi',
+    'anahtar kaydedildi ama etki etmedi'
   );
   assert.equal(sim.baslatmalar().length, 1);
 
@@ -1190,7 +1238,7 @@ test('KM18 SMART kurali anahtari: yalniz Admin, yalniz iki deger, ANINDA gecerli
   assert.equal(
     (await sim.calistir({ ocoNumber: OCO_NO })).status,
     409,
-    'geri acilan kapi islemiyor',
+    'geri acilan kapi islemiyor'
   );
   assert.deepEqual(sim.kayit.taninmayanSql, []);
 });
@@ -1218,19 +1266,26 @@ const ORNEK_DOSYASI = path.join(
   'scalex',
   '__tests__',
   'fixtures',
-  'kapi-yanitlari.json',
+  'kapi-yanitlari.json'
 );
 
 const TARIH = /\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}(:\d{2})?/g;
 function sabitle(v) {
-  if (Array.isArray(v)) return v.map(sabitle);
+  if (Array.isArray(v)) {
+    return v.map(sabitle);
+  }
   if (v && typeof v === 'object') {
     const o = {};
     for (const [k, d] of Object.entries(v)) {
-      if (k === 'jobId' && typeof d === 'number') o[k] = 9001;
-      else if (k === 'ticketId' || k === 'scheduleId') o[k] = 1;
-      else if (k === 'externalTicketId') o[k] = 'SMT-1';
-      else o[k] = sabitle(d);
+      if (k === 'jobId' && typeof d === 'number') {
+        o[k] = 9001;
+      } else if (k === 'ticketId' || k === 'scheduleId') {
+        o[k] = 1;
+      } else if (k === 'externalTicketId') {
+        o[k] = 'SMT-1';
+      } else {
+        o[k] = sabitle(d);
+      }
     }
     return o;
   }
@@ -1246,41 +1301,41 @@ const KURGULAR = {
       sim.smartKipi('oco_only');
       sim.ayar.oco = 'yok';
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   oco_penceresi_gecti: {
     hazirla: () => {
       sim.smartKipi('oco_only');
       sim.ayar.oco = 'gecti';
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   ertelendi_zamanlanabilir: {
     hazirla: () => {
       sim.smartKipi('oco_only');
       sim.ayar.oco = 'once';
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   ertelendi_zamanlanamaz: {
     hazirla: () => {
       sim.ayar.ozellestirme = SMART();
       sim.ayar.oco = 'once';
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   zamanlandi: {
     hazirla: () => {
       sim.smartKipi('oco_only');
       sim.ayar.oco = 'once';
     },
-    govde: { ocoNumber: OCO_NO, ocoAction: 'schedule' },
+    govde: { ocoNumber: OCO_NO, ocoAction: 'schedule' }
   },
   onay_bekliyor: {
     hazirla: () => {
       sim.ayar.ozellestirme = SMART();
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   basladi_smart_kapali: { hazirla: () => sim.smartKipi('oco_only'), govde: { ocoNumber: OCO_NO } },
   basladi_admin_atladi: {
@@ -1289,15 +1344,15 @@ const KURGULAR = {
       sim.adminAtlasin('yonetici');
       sim.ayar.ozellestirme = SMART();
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   basladi_istisna_kurali: {
     hazirla: () => {
       sim.ayar.ozellestirme = {
-        smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'action: restore' },
+        smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'action: restore' }
       };
     },
-    govde: { action: 'restore', reason: 'INC-7' },
+    govde: { action: 'restore', reason: 'INC-7' }
   },
   basladi_on_kontrol: { govde: { executionMode: 'dry_run' } },
   basladi_test_ortami: { govde: { env: 'test' } },
@@ -1306,7 +1361,7 @@ const KURGULAR = {
     hazirla: () => {
       sim.ayar.sablonlar.scalex_run = { keyName: 'scalex_run', enabled: true, awxTemplateId: null };
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   // Ayni durumun ON KONTROL hali: politika hicbir kapi istemez (OCO yok, SMART yok) ama is
   // yine baslayamaz. Ekran testinde "Calistir" dugmesini kapatan TEK sey engelin kendisidir.
@@ -1314,29 +1369,29 @@ const KURGULAR = {
     hazirla: () => {
       sim.ayar.sablonlar.scalex_run = { keyName: 'scalex_run', enabled: true, awxTemplateId: null };
     },
-    govde: { executionMode: 'dry_run' },
+    govde: { executionMode: 'dry_run' }
   },
   awx_yanit_vermiyor: {
     hazirla: () => {
       sim.smartKipi('oco_only');
       sim.ayar.awx.baslatmaDurumu = 503;
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   smart_talebi_acilamadi: {
     hazirla: () => {
       sim.ayar.ozellestirme = SMART();
       sim.ayar.smartHatasi = Object.assign(new Error('Smart 400 Invalid Request'), { status: 502 });
     },
-    govde: { ocoNumber: OCO_NO },
+    govde: { ocoNumber: OCO_NO }
   },
   oco_kapisi_kapali: {
     hazirla: () => {
       sim.smartKipi('oco_only');
       sim.ayar.ozellestirme = { ocoCheck: { enabled: false } };
     },
-    govde: {},
-  },
+    govde: {}
+  }
 };
 
 test('KM19 ekran testlerinin ornek yanitlari GERCEK sunucu yanitlariyla ayni', async (t) => {
@@ -1344,13 +1399,15 @@ test('KM19 ekran testlerinin ornek yanitlari GERCEK sunucu yanitlariyla ayni', a
   const kurgular = {};
   for (const [ad, k] of Object.entries(KURGULAR)) {
     sim.sifirla();
-    if (k.hazirla) k.hazirla();
+    if (k.hazirla) {
+      k.hazirla();
+    }
     const on = await sim.onizle(k.govde);
     const ca = await sim.calistir(k.govde);
     assert.equal(on.status, 200, `${ad}: onizleme ${on.metin}`);
     kurgular[ad] = {
       onizleme: sabitle(on.json),
-      calistirma: { status: ca.status, govde: sabitle(ca.json) },
+      calistirma: { status: ca.status, govde: sabitle(ca.json) }
     };
   }
 
@@ -1367,17 +1424,17 @@ test('KM19 ekran testlerinin ornek yanitlari GERCEK sunucu yanitlariyla ayni', a
         kind: 'Deployment',
         status: 'OK',
         verified: true,
-        detail: 'replicas 3 -> 0',
-      },
-    ],
+        detail: 'replicas 3 -> 0'
+      }
+    ]
   });
   const bitenIs = {
     yoklama: sabitle(
-      (await sim.istek('GET', `/api/scalex/run/${is.serverId}/${is.jobId}/status`)).json,
+      (await sim.istek('GET', `/api/scalex/run/${is.serverId}/${is.jobId}/status`)).json
     ),
     tamCikti: sabitle(
-      (await sim.istek('GET', `/api/scalex/run/${is.serverId}/${is.jobId}/status?cikti=tam`)).json,
-    ),
+      (await sim.istek('GET', `/api/scalex/run/${is.serverId}/${is.jobId}/status?cikti=tam`)).json
+    )
   };
 
   // ADMIN DURUM KARTI: uc durum.
@@ -1388,11 +1445,11 @@ test('KM19 ekran testlerinin ornek yanitlari GERCEK sunucu yanitlariyla ayni', a
       'hazir',
       () => {
         sim.ayar.ozellestirme = {
-          smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'action: restore\nbozuk satir' },
+          smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'action: restore\nbozuk satir' }
         };
-      },
+      }
     ],
-    ['kapali', () => sim.smartKipi('oco_only')],
+    ['kapali', () => sim.smartKipi('oco_only')]
   ]) {
     sim.sifirla();
     sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
@@ -1411,37 +1468,37 @@ test('KM19 ekran testlerinin ornek yanitlari GERCEK sunucu yanitlariyla ayni', a
         sim.ayar.ozellestirme = SMART();
         sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
         sim.adminAtlasin('yonetici');
-      },
+      }
     ],
     [
       'istisna_namespace',
       () =>
         (sim.ayar.ozellestirme = {
-          smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'namespace: odeme' },
-        }),
+          smartApproval: { ...sim.SMART_HAZIR, skipWhen: 'namespace: odeme' }
+        })
     ],
     [
       'oco_kapali_yalniz_oco',
       () => {
         sim.smartKipi('oco_only');
         sim.ayar.ozellestirme = { ocoCheck: { enabled: false } };
-      },
-    ],
+      }
+    ]
   ]) {
     sim.sifirla();
     hazirla();
     ozet[ad] = sabitle(
-      (await sim.istek('GET', '/api/scalex/gate-summary?env=prod&tenant=t1&clusters=c1')).json,
+      (await sim.istek('GET', '/api/scalex/gate-summary?env=prod&tenant=t1&clusters=c1')).json
     );
   }
   sim.sifirla();
   sim.ayar.ozellestirme = { ocoCheck: { enabled: true, environments: ['prod', 'test'] } };
   ozet.prod_disi_oco_listesinde = sabitle(
-    (await sim.istek('GET', '/api/scalex/gate-summary?env=test&tenant=t1&clusters=c1')).json,
+    (await sim.istek('GET', '/api/scalex/gate-summary?env=test&tenant=t1&clusters=c1')).json
   );
   sim.sifirla();
   ozet.prod_disi = sabitle(
-    (await sim.istek('GET', '/api/scalex/gate-summary?env=test&tenant=t1&clusters=c1')).json,
+    (await sim.istek('GET', '/api/scalex/gate-summary?env=test&tenant=t1&clusters=c1')).json
   );
 
   const uretilen = { kurgular, bitenIs, kart, ozet };
@@ -1456,13 +1513,13 @@ test('KM19 ekran testlerinin ornek yanitlari GERCEK sunucu yanitlariyla ayni', a
   assert.deepEqual(
     Object.keys(depodaki.kurgular).sort(),
     Object.keys(kurgular).sort(),
-    'kurgu listesi ornek dosyasiyla ayrismis',
+    'kurgu listesi ornek dosyasiyla ayrismis'
   );
   for (const ad of Object.keys(kurgular)) {
     assert.deepEqual(
       depodaki.kurgular[ad],
       kurgular[ad],
-      `${ad}: sunucu yaniti ornekten ayrildi — ekran testleri bayat girdiyle kosuyor`,
+      `${ad}: sunucu yaniti ornekten ayrildi — ekran testleri bayat girdiyle kosuyor`
     );
   }
   assert.deepEqual(depodaki.bitenIs, bitenIs, 'biten isin durum yaniti ornekten ayrildi');
@@ -1497,14 +1554,14 @@ test('KM20 SMART onayi geldikten sonra: is devralinir, sonucu aynaya yazilir; re
   const jobId = baslayan.jobId;
   sim.biletiOnayla(r.json.ticketId, jobId);
   sim.isiBitir(jobId, {
-    targets: [{ cluster: 'c1', app: 'api', kind: 'Deployment', status: 'OK', verified: true }],
+    targets: [{ cluster: 'c1', app: 'api', kind: 'Deployment', status: 'OK', verified: true }]
   });
   tur = await sim.reconciler.tick();
   // AYNI turda devralinir ve sonuclandirilir.
   assert.deepEqual([tur.adopted, tur.finalized], [1, 1], JSON.stringify(tur));
   assert.deepEqual(
     sim.kayit.islemler.map((x) => [x.status, x.request_key, x.approval_state]),
-    [['FINISHED', `1:${jobId}`, 'APPROVED']],
+    [['FINISHED', `1:${jobId}`, 'APPROVED']]
   );
   assert.equal(sim.kayit.ayna.size, 1, 'onayli durdurma aynaya dusmedi — Geri Al kisayolu cikmaz');
   assert.equal(sim.denetimde('scalex_approval_adopted')[0].username, 'ayse');
@@ -1518,7 +1575,7 @@ test('KM20 SMART onayi geldikten sonra: is devralinir, sonucu aynaya yazilir; re
   assert.equal(tur.cancelled, 1);
   assert.deepEqual(
     sim.kayit.islemler.map((x) => [x.status, x.approval_state]),
-    [['CANCELLED', 'REJECTED']],
+    [['CANCELLED', 'REJECTED']]
   );
   assert.equal(sim.baslatmalar().length, 0);
   assert.deepEqual(sim.kayit.taninmayanSql, []);
@@ -1534,12 +1591,12 @@ test('KM21 onay beklerken tutulan geri alma kilidi: bilet cozulene kadar durur, 
   assert.equal(
     satir().phase,
     'restoring',
-    'onay beklerken kilit tutulmuyor — ikinci bir geri alma baslatilabilir',
+    'onay beklerken kilit tutulmuyor — ikinci bir geri alma baslatilabilir'
   );
   // Ayni hedef icin ikinci istek: cakisma.
   assert.equal(
     (await sim.calistir({ action: 'restore', reason: 'INC-3' })).json.code,
-    'restore_in_progress',
+    'restore_in_progress'
   );
   // Tur: bilet hala bekliyor -> kilit YETIM DEGIL, birakilmaz.
   let tur = await sim.reconciler.tick();
@@ -1553,7 +1610,7 @@ test('KM21 onay beklerken tutulan geri alma kilidi: bilet cozulene kadar durur, 
   assert.equal(
     satir().phase,
     'scaled_down',
-    'reddedilen onayin kilidi asili kaldi: kullanici bir daha geri alamaz',
+    'reddedilen onayin kilidi asili kaldi: kullanici bir daha geri alamaz'
   );
   assert.deepEqual(sim.kayit.taninmayanSql, []);
 });
@@ -1578,7 +1635,7 @@ test('KM22 zamanlanmis islemler listesi: her rolde DIZI; Admin herkesinkini, kul
   };
   // ORTAK TABLO: ayni kullanicinin bir Self Service zamanlamasi da var; ham paketinde
   // anketin parola alani duruyor.
-  const PAROLA = 'Gizli-Parola-7731';
+  const PAROLA = sahteSir('Gizli-Parola');
   sim.kayit.ocoKayitlari.push({
     id: 99001,
     username: 'ayse',
@@ -1592,12 +1649,12 @@ test('KM22 zamanlanmis islemler listesi: her rolde DIZI; Admin herkesinkini, kul
     pendingLaunch: {
       templateName: 'Nginx Reverse Proxy Operations',
       detail: { id: 31, name: 'Nginx Reverse Proxy Operations' },
-      extraVars: { action: 'reload', tbmwans_pwd: PAROLA },
+      extraVars: { action: 'reload', tbmwans_pwd: PAROLA }
     },
     ownerGroups: ['ekip-a'],
     cancelledBy: null,
     errorMessage: null,
-    createdAt: new Date(),
+    createdAt: new Date()
   });
 
   const admin = await liste('yonetici');
@@ -1605,13 +1662,13 @@ test('KM22 zamanlanmis islemler listesi: her rolde DIZI; Admin herkesinkini, kul
   assert.deepEqual(
     admin.items.map((x) => x.id),
     [z.json.scheduleId],
-    'Admin baskasinin kaydini gormedi / ScaleX disi kayit listelendi',
+    'Admin baskasinin kaydini gormedi / ScaleX disi kayit listelendi'
   );
   const ayse = await liste('ayse');
   assert.deepEqual(
     ayse.items.map((x) => x.id),
     [z.json.scheduleId],
-    'ScaleX panelinde Self Service kaydi',
+    'ScaleX panelinde Self Service kaydi'
   );
   assert.deepEqual((await liste('bora')).items, [], 'baska ekibin kaydi gorundu');
 
@@ -1632,7 +1689,7 @@ test('KM22 zamanlanmis islemler listesi: her rolde DIZI; Admin herkesinkini, kul
     apps: ['api'],
     action: 'stop',
     executionMode: 'apply',
-    targetReplicas: null,
+    targetReplicas: null
   });
 
   // Baska modulun kaydi ScaleX'ten iptal edilemez / guncellenemez (varligi da soylenmez).
@@ -1640,7 +1697,7 @@ test('KM22 zamanlanmis islemler listesi: her rolde DIZI; Admin herkesinkini, kul
   const ssIptal = await sim.istek('POST', '/api/scalex/oco-schedules/99001/cancel', {});
   nginxeUlasmayanRed(ssIptal, 404, 'baska modulun kaydi iptal');
   const ssGuncel = await sim.istek('POST', '/api/scalex/oco-schedules/99001/update', {
-    ocoNumber: '7654321',
+    ocoNumber: '7654321'
   });
   nginxeUlasmayanRed(ssGuncel, 404, 'baska modulun kaydi guncelleme');
   assert.equal(sim.ocoKaydi(99001).status, 'SCHEDULED');
@@ -1648,7 +1705,7 @@ test('KM22 zamanlanmis islemler listesi: her rolde DIZI; Admin herkesinkini, kul
   const iptal = await sim.istek(
     'POST',
     `/api/scalex/oco-schedules/${z.json.scheduleId}/cancel`,
-    {},
+    {}
   );
   assert.equal(iptal.status, 200, iptal.metin);
   assert.ok(!iptal.metin.includes('pendingLaunch'), 'iptal yaniti ham paketi tasiyor');
@@ -1690,7 +1747,7 @@ test('KM23 zamanlanan is pencere saatinde ANLIK isle AYNI degiskenlerle baslar; 
   assert.deepEqual(
     pencereDisi(zIs.ev),
     pencereDisi(anlik),
-    'zamanlanan is anlik isten FARKLI degiskenlerle basladi',
+    'zamanlanan is anlik isten FARKLI degiskenlerle basladi'
   );
   assert.equal(zIs.ev.execution_mode, 'apply');
   assert.equal(zIs.ev.oco_number, OCO_NO);
@@ -1699,13 +1756,13 @@ test('KM23 zamanlanan is pencere saatinde ANLIK isle AYNI degiskenlerle baslar; 
   assert.deepEqual(
     sim.kayit.smartTalepleri,
     [],
-    '"yalniz OCO" iken pencere saatinde SMART bileti acildi',
+    '"yalniz OCO" iken pencere saatinde SMART bileti acildi'
   );
   assert.ok(
     sim.kayit.isGecmisi.some(
-      (r) => r.kaynak === 'ortak' && Number(r.job_id) === Number(kayit.awxJobId),
+      (r) => r.kaynak === 'ortak' && Number(r.job_id) === Number(kayit.awxJobId)
     ),
-    'pencere saatinde baslayan is gecmise yazilmadi',
+    'pencere saatinde baslayan is gecmise yazilmadi'
   );
   assert.equal((await sim.reconciler.tick()).scheduledAdopted, 1);
 
@@ -1806,7 +1863,7 @@ test('KM25 ertelenen baslatmada AWX degisken yutarsa is IPTAL edilir; bayraksiz 
   sim.ayar.awx.promptAcik = false;
   await assert.rejects(
     () => sim.onayBaslaticisi(bilet),
-    (e) => e.code === 'awx_prompt_on_launch_disabled',
+    (e) => e.code === 'awx_prompt_on_launch_disabled'
   );
   assert.equal(sim.iptaller().length, 1);
 
@@ -1830,8 +1887,8 @@ test('KM25 ertelenen baslatmada AWX degisken yutarsa is IPTAL edilir; bayraksiz 
       specFields: [],
       overrides: {},
       username: 'ayse',
-      templateName: 'Self Service Ornek',
-    },
+      templateName: 'Self Service Ornek'
+    }
   });
   await sim.penceredeTur(99101);
   assert.equal(sim.ocoKaydi(99101).status, 'LAUNCHED', 'bayraksiz plan davranisi DEGISTI');
@@ -1850,9 +1907,9 @@ test('KM26 kapi ozeti (kapsam adimi) = onizleme karari; admin ayari degisince AN
     return r.json;
   };
   let hucre = 0;
-  for (const kip of ['varsayilan', 'oco_only'])
-    for (const smart of ['yok', 'hazir', 'akissiz'])
-      for (const kim of ['ayse', 'yonetici-atlar'])
+  for (const kip of ['varsayilan', 'oco_only']) {
+    for (const smart of ['yok', 'hazir', 'akissiz']) {
+      for (const kim of ['ayse', 'yonetici-atlar']) {
         for (const env of ['prod', 'test']) {
           const s = {
             env,
@@ -1862,7 +1919,7 @@ test('KM26 kapi ozeti (kapsam adimi) = onizleme karari; admin ayari degisince AN
             smart,
             kim,
             oco: 'numarasiz',
-            eylem: '-',
+            eylem: '-'
           };
           kur(s);
           const oz = await ozetAl(env);
@@ -1875,7 +1932,7 @@ test('KM26 kapi ozeti (kapsam adimi) = onizleme karari; admin ayari degisince AN
             assert.deepEqual(
               ozetteki,
               beklenenPolitika,
-              `${etiket({ ...s, action })}: ozet onizlemeden ayrisiyor`,
+              `${etiket({ ...s, action })}: ozet onizlemeden ayrisiyor`
             );
             hucre++;
           }
@@ -1883,6 +1940,9 @@ test('KM26 kapi ozeti (kapsam adimi) = onizleme karari; admin ayari degisince AN
           const b = beklenen(s);
           assert.equal(oz.change.smartStatus, SMART_DURUMU[b.smart], `${etiket(s)}: smartStatus`);
         }
+      }
+    }
+  }
   assert.equal(hucre, 72);
 
   // ADMIN ANAHTARI ANINDA: ayni oturumda gerekli -> yalniz OCO -> gerekli.
@@ -1908,7 +1968,7 @@ test('KM26 kapi ozeti (kapsam adimi) = onizleme karari; admin ayari degisince AN
   sim.ayar.ozellestirme = { ocoCheck: { enabled: false } };
   assert.deepEqual((await sim.istek('GET', '/api/scalex/admin/gate-status')).json.oco, {
     enabled: false,
-    environments: null,
+    environments: null
   });
   sim.ayar.kullanici = sim.KULLANICILAR.ayse;
 
@@ -1930,13 +1990,13 @@ test('KM26 kapi ozeti (kapsam adimi) = onizleme karari; admin ayari degisince AN
   const once = [
     sim.kayit.awxIstekleri.length,
     sim.kayit.ocoSorgulari.length,
-    sim.kayit.smartTalepleri.length,
+    sim.kayit.smartTalepleri.length
   ];
   await ozetAl('prod');
   assert.deepEqual(
     [sim.kayit.awxIstekleri.length, sim.kayit.ocoSorgulari.length, sim.kayit.smartTalepleri.length],
     once,
-    'ozet bir dis sisteme gitti (AWX / OCO / SMART)',
+    'ozet bir dis sisteme gitti (AWX / OCO / SMART)'
   );
 });
 
@@ -1954,11 +2014,14 @@ test('KM27 is gecmisi UNKNOWN esigini AYARDAN soyler (ekran "24 saat" diye sabit
     assert.equal(
       (await sim.istek('GET', '/api/scalex/history')).json.unknownAfterHours,
       6,
-      'ayar ANINDA yansimadi',
+      'ayar ANINDA yansimadi'
     );
   } finally {
-    if (eski === undefined) delete process.env.SCALEX_RECONCILE_STALE_HOURS;
-    else process.env.SCALEX_RECONCILE_STALE_HOURS = eski;
+    if (eski === undefined) {
+      delete process.env.SCALEX_RECONCILE_STALE_HOURS;
+    } else {
+      process.env.SCALEX_RECONCILE_STALE_HOURS = eski;
+    }
   }
 });
 
@@ -1975,11 +2038,13 @@ test('KM28 onizleme sonuc kontrolu esigini, hedef tavanini ve yazili onay esigin
   const ANAHTARLAR = [
     'SCALEX_VERIFY_FAIL_MULTIPLIER',
     'SCALEX_MAX_TARGETS',
-    'SCALEX_PROD_CONFIRM_THRESHOLD',
+    'SCALEX_PROD_CONFIRM_THRESHOLD'
   ];
   const eski = Object.fromEntries(ANAHTARLAR.map((k) => [k, process.env[k]]));
   try {
-    for (const k of ANAHTARLAR) delete process.env[k];
+    for (const k of ANAHTARLAR) {
+      delete process.env[k];
+    }
     const fabrika = await sim.onizle({ verificationTimeout: '300' });
     assert.equal(fabrika.status, 200, fabrika.metin);
     assert.deepEqual(fabrika.json.verification, { warnSeconds: 300, failSeconds: 600 });
@@ -1988,7 +2053,7 @@ test('KM28 onizleme sonuc kontrolu esigini, hedef tavanini ve yazili onay esigin
     // Butce verilmezse sunucu varsayilani: esik onun uzerinden.
     assert.deepEqual((await sim.onizle()).json.verification, {
       warnSeconds: 300,
-      failSeconds: 600,
+      failSeconds: 600
     });
 
     process.env.SCALEX_VERIFY_FAIL_MULTIPLIER = '3';
@@ -1999,13 +2064,13 @@ test('KM28 onizleme sonuc kontrolu esigini, hedef tavanini ve yazili onay esigin
     assert.deepEqual(
       on.json.verification,
       { warnSeconds: 240, failSeconds: 720 },
-      'carpan ANINDA yansimadi',
+      'carpan ANINDA yansimadi'
     );
     assert.equal(on.json.blastRadius.maxTargets, 40, 'hedef tavani ayardan gelmiyor');
     assert.equal(
       on.json.blastRadius.writtenConfirmThreshold,
       7,
-      'yazili onay esigi ayardan gelmiyor',
+      'yazili onay esigi ayardan gelmiyor'
     );
 
     // Calistirma AYNI esigi AWX'e gonderir.
@@ -2018,12 +2083,15 @@ test('KM28 onizleme sonuc kontrolu esigini, hedef tavanini ve yazili onay esigin
     assert.equal(
       Number(ev.verify_fail_seconds),
       on.json.verification.failSeconds,
-      'onizleme ile calistirma ayrisiyor',
+      'onizleme ile calistirma ayrisiyor'
     );
   } finally {
     for (const k of ANAHTARLAR) {
-      if (eski[k] === undefined) delete process.env[k];
-      else process.env[k] = eski[k];
+      if (eski[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = eski[k];
+      }
     }
   }
 });
@@ -2045,7 +2113,7 @@ test('KM29 kesif namespace tavani ve bicimi sunucuda: asan istek DB ye ve AWX e 
       namespaces,
       clusters: ['c1', 'c2'],
       mode: 'state',
-      ...ek,
+      ...ek
     });
   const dokunulmadi = (neden) => {
     assert.deepEqual(sim.kayit.yetkiSorgulari, [], `${neden}: yetki sorgusu yapildi`);
@@ -2089,8 +2157,11 @@ test('KM29 kesif namespace tavani ve bicimi sunucuda: asan istek DB ye ve AWX e 
     assert.deepEqual(sim.kayit.yetkiSorgulari, ['ns:odeme', 'ns:kredi']);
     assert.equal(sim.baslatmalar().length, 1, 'kesif isi baslamadi');
   } finally {
-    if (eski === undefined) delete process.env.SCALEX_MAX_AUDIT_NAMESPACES;
-    else process.env.SCALEX_MAX_AUDIT_NAMESPACES = eski;
+    if (eski === undefined) {
+      delete process.env.SCALEX_MAX_AUDIT_NAMESPACES;
+    } else {
+      process.env.SCALEX_MAX_AUDIT_NAMESPACES = eski;
+    }
   }
 });
 
@@ -2116,17 +2187,19 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
   const OCO_AYARLARI = {
     varsayilan: null,
     kapali: { enabled: false },
-    listeli: { enabled: true, environments: ['prod', 'test'] },
+    listeli: { enabled: true, environments: ['prod', 'test'] }
   };
   let hucre = 0;
   const kartlar = {};
-  for (const kip of ['varsayilan', 'oco_only'])
-    for (const smart of ['yok', 'hazir'])
+  for (const kip of ['varsayilan', 'oco_only']) {
+    for (const smart of ['yok', 'hazir']) {
       for (const [ocoAdi, ocoCheck] of Object.entries(OCO_AYARLARI)) {
         const ad = `kip=${kip} smart=${smart} oco=${ocoAdi}`;
         const kurulum = (s) => {
           const govde = kur({ kip, smart, kim: 'ayse', oco: 'numarasiz', eylem: '-', ...s });
-          if (ocoCheck) sim.ayar.ozellestirme = { ...(sim.ayar.ozellestirme || {}), ocoCheck };
+          if (ocoCheck) {
+            sim.ayar.ozellestirme = { ...(sim.ayar.ozellestirme || {}), ocoCheck };
+          }
           return govde;
         };
         kurulum({ env: 'prod', action: 'stop', mode: 'apply' });
@@ -2137,20 +2210,20 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
 
         // Prod disi ornek ortam ve dry_run: onizlemenin AYNI secimdeki karari.
         let on = await sim.onizle(
-          kurulum({ env: k.prodDisi.ortam, action: 'stop', mode: 'apply' }),
+          kurulum({ env: k.prodDisi.ortam, action: 'stop', mode: 'apply' })
         );
         assert.equal(on.status, 200, on.metin);
         assert.deepEqual(
           ozet(k.prodDisi),
           ozet(on.json.gatePolicy),
-          `${ad}: prod disi kurali onizlemeden ayrisiyor`,
+          `${ad}: prod disi kurali onizlemeden ayrisiyor`
         );
         on = await sim.onizle(kurulum({ env: 'prod', action: 'stop', mode: 'dry_run' }));
         assert.equal(on.status, 200, on.metin);
         assert.deepEqual(
           ozet(k.dryRun),
           ozet(on.json.gatePolicy),
-          `${ad}: dry_run kurali onizlemeden ayrisiyor`,
+          `${ad}: dry_run kurali onizlemeden ayrisiyor`
         );
 
         // Ortami bilinmeyen istek: SMART icin prod sayilir. OCO ortam LISTESI tanimliysa bos
@@ -2159,17 +2232,17 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
         assert.equal(
           k.bilinmeyenOrtam.prodSayilir,
           true,
-          `${ad}: bilinmeyen ortam prod sayilmiyor`,
+          `${ad}: bilinmeyen ortam prod sayilmiyor`
         );
         assert.deepEqual(
           [k.bilinmeyenOrtam.smart, k.bilinmeyenOrtam.smartStatus],
           [kart.policy.smart, kart.policy.smartStatus],
-          `${ad}: bilinmeyen ortamda SMART prod kararindan ayrisiyor`,
+          `${ad}: bilinmeyen ortamda SMART prod kararindan ayrisiyor`
         );
         assert.equal(
           k.bilinmeyenOrtam.oco,
           ocoAdi === 'listeli' ? 'skip' : kart.policy.oco,
-          `${ad}: bilinmeyen ortamin OCO karari`,
+          `${ad}: bilinmeyen ortamin OCO karari`
         );
 
         // Geri Al: karar onizlemeyle ayni; gerekce kurali `/run`in uyguladigiyla ayni.
@@ -2179,7 +2252,7 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
         assert.deepEqual(
           ozet(k.geriAl),
           ozet(on.json.gatePolicy),
-          `${ad}: Geri Al kurali onizlemeden ayrisiyor`,
+          `${ad}: Geri Al kurali onizlemeden ayrisiyor`
         );
         const gerekcesiz = { ...geriAlGovde };
         delete gerekcesiz.reason;
@@ -2188,11 +2261,13 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
           assert.equal(
             r.status === 400 && r.json?.reasonRequired === true,
             k.geriAl.gerekceZorunlu,
-            `${ad}: kart "gerekce ${k.geriAl.gerekceZorunlu ? 'zorunlu' : 'istenmez'}" diyor, calistirma ${r.status} ${r.metin}`,
+            `${ad}: kart "gerekce ${k.geriAl.gerekceZorunlu ? 'zorunlu' : 'istenmez'}" diyor, calistirma ${r.status} ${r.metin}`
           );
         }
         hucre++;
       }
+    }
+  }
   assert.equal(hucre, 12);
 
   // BOS ORTAM HICBIR KARAR UCUNA ULASMAZ (bilinmeyen ortam kurali yalniz savunma katmani).
@@ -2200,7 +2275,7 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
   const once = [
     sim.kayit.awxIstekleri.length,
     sim.kayit.ocoSorgulari.length,
-    sim.kayit.smartTalepleri.length,
+    sim.kayit.smartTalepleri.length
   ];
   for (const [ad, r] of [
     ['onizleme', await sim.onizle({ env: '' })],
@@ -2210,17 +2285,17 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
       await sim.istek('POST', '/api/scalex/restore-all', {
         env: '',
         tenant: 't1',
-        reason: 'INC-1',
-      }),
+        reason: 'INC-1'
+      })
     ],
-    ['kapi ozeti', await sim.istek('GET', '/api/scalex/gate-summary?env=')],
+    ['kapi ozeti', await sim.istek('GET', '/api/scalex/gate-summary?env=')]
   ]) {
     assert.equal(r.status, 400, `${ad}: bos ortam reddedilmedi (${r.status} ${r.metin})`);
   }
   assert.deepEqual(
     [sim.kayit.awxIstekleri.length, sim.kayit.ocoSorgulari.length, sim.kayit.smartTalepleri.length],
     once,
-    'bos ortamli istek bir dis sisteme gitti',
+    'bos ortamli istek bir dis sisteme gitti'
   );
 
   // MUTLAK DEGERLER (tutarlilik tek basina yetmez: cozucu bozulsa iki taraf birlikte kayardi).
@@ -2229,18 +2304,18 @@ test('KM30 admin kartinin kural kutusu = onizleme ve calistirma karari; ayar deg
   assert.deepEqual([v.dryRun.oco, v.dryRun.smart], ['skip', 'skip']);
   assert.deepEqual(
     [v.geriAl.oco, v.geriAl.gerekceZorunlu, v.geriAl.smart],
-    ['warn', true, 'require'],
+    ['warn', true, 'require']
   );
   const kapali = kartlar['kip=varsayilan smart=hazir oco=kapali'];
   assert.deepEqual(
     [kapali.geriAl.oco, kapali.geriAl.gerekceZorunlu],
     ['skip', false],
-    'OCO kapaliyken Geri Al karti degismedi',
+    'OCO kapaliyken Geri Al karti degismedi'
   );
   assert.equal(
     kartlar['kip=oco_only smart=hazir oco=varsayilan'].geriAl.smart,
     'skip',
-    'yalniz OCO kipi Geri Al kartina yansimadi',
+    'yalniz OCO kipi Geri Al kartina yansimadi'
   );
 });
 
@@ -2261,9 +2336,9 @@ test('KM31 yetki / sahiplik reddi 409 + asil kodla ekrana ulasir; is baslamaz, d
         tenant: 't1',
         namespace: 'yasak-ns',
         clusters: ['c1'],
-        apps: ['api'],
-      }),
-    ],
+        apps: ['api']
+      })
+    ]
   ]) {
     nginxeUlasmayanRed(r, 403, ad);
     assert.match(r.json.message, /yasak-ns/, `${ad}: asil neden kayboldu`);
@@ -2279,12 +2354,12 @@ test('KM31 yetki / sahiplik reddi 409 + asil kodla ekrana ulasir; is baslamaz, d
   nginxeUlasmayanRed(
     await sim.istek('GET', `/api/scalex/run/${serverId}/${jobId}/status`),
     403,
-    'baskasinin isinin durumu',
+    'baskasinin isinin durumu'
   );
   nginxeUlasmayanRed(
     await sim.istek('POST', `/api/scalex/cancel/${serverId}/${jobId}`, {}),
     403,
-    'baskasinin isini iptal',
+    'baskasinin isini iptal'
   );
   assert.equal(sim.denetimde('scalex_access_denied').length, 2, 'yetkisiz deneme izlenmedi');
   assert.equal(sim.iptaller().length, 0, 'baskasinin isi iptal edildi');

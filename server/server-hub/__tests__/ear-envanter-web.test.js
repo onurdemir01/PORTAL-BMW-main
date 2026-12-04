@@ -30,7 +30,7 @@ const PLAYBOOK = path.join(
   'playbooks',
   'bmw_portal',
   'ear_envanter',
-  'ear_envanter.yml',
+  'ear_envanter.yml'
 );
 const BETIK = path.join(
   KOK,
@@ -40,7 +40,7 @@ const BETIK = path.join(
   'bmw_portal',
   'ear_envanter',
   'files',
-  'web_tara.py',
+  'web_tara.py'
 );
 
 const sahteModul = (yol, exports) => {
@@ -50,8 +50,11 @@ let poller;
 let alim;
 let ayar;
 beforeEach(() => {
-  for (const k of Object.keys(require.cache))
-    if (/ear-envanter-(poller|ayar|alim|saklama)\.cjs$/.test(k)) delete require.cache[k];
+  for (const k of Object.keys(require.cache)) {
+    if (/ear-envanter-(poller|ayar|alim|saklama)\.cjs$/.test(k)) {
+      delete require.cache[k];
+    }
+  }
   poller = require('../ear-envanter-poller.cjs');
   alim = require('../ear-envanter-alim.cjs');
   ayar = require('../ear-envanter-ayar.cjs');
@@ -65,9 +68,11 @@ afterEach(() => {
 function webBlogu(yuk, { bitti = true } = {}) {
   const b64 = zlib.deflateSync(Buffer.from(JSON.stringify(yuk))).toString('base64');
   const satirlar = [];
-  for (let i = 0; i < b64.length; i += 4000) satirlar.push(b64.slice(i, i + 4000));
+  for (let i = 0; i < b64.length; i += 4000) {
+    satirlar.push(b64.slice(i, i + 4000));
+  }
   return Buffer.from(
-    `@@EAR_WEB_BASLA@@\n${satirlar.join('\n')}\n${bitti ? '@@EAR_WEB_BITTI@@\n' : ''}`,
+    `@@EAR_WEB_BASLA@@\n${satirlar.join('\n')}\n${bitti ? '@@EAR_WEB_BITTI@@\n' : ''}`
   );
 }
 const ornekWeb = (ek = {}) => ({
@@ -94,15 +99,15 @@ const ornekWeb = (ek = {}) => ({
       moduller: ['jk_module'],
       dosyalar: [
         { yol: '/usr/IBMIHS/conf/httpd.conf', durum: 'OKUNDU' },
-        { yol: '/x.conf', durum: 'IZIN' },
+        { yol: '/x.conf', durum: 'IZIN' }
       ],
       hatalar: [
         {
           tur: 'EKSIK_INCLUDE',
           dosya: '/usr/IBMIHS/conf/httpd.conf',
           satir: 9,
-          deger: 'conf/yok.conf',
-        },
+          deger: 'conf/yok.conf'
+        }
       ],
       if_kararlari: [{ tur: 'IfDefine', belirsiz: true }, { tur: 'IfModule' }],
       dinle: [{ adres: '*', port: 80, dosya: '/usr/IBMIHS/conf/httpd.conf', satir: 2 }],
@@ -126,8 +131,8 @@ const ornekWeb = (ek = {}) => ({
               port: 8009,
               dosya: '/a',
               satir: 3,
-              gizli: 'x',
-            },
+              gizli: 'x'
+            }
           ],
           ssl: { sertifika: '/usr/IBMIHS/conf/ssl/app1.crt', var: true },
           jk_mount: [{ yol: '/app1/*', worker: 'app1lb', dosya: '/a', satir: 4 }],
@@ -156,16 +161,16 @@ const ornekWeb = (ek = {}) => ({
               ornek: false,
               ayristirilamayan: 0,
               satir: 10125,
-              dosyalar: [{ yol: '/usr/IBMIHS/logs/app1_access_log', durum: 'OKUNDU', bayt: 1000 }],
-            },
-          ],
-        },
+              dosyalar: [{ yol: '/usr/IBMIHS/logs/app1_access_log', durum: 'OKUNDU', bayt: 1000 }]
+            }
+          ]
+        }
       ],
       ana: {
         server_name: '',
         hedefler: [],
         access_log: ['/usr/IBMIHS/logs/access_log'],
-        error_log: '/usr/IBMIHS/logs/error_log',
+        error_log: '/usr/IBMIHS/logs/error_log'
       },
       balancerlar: [],
       jk: {
@@ -173,11 +178,11 @@ const ornekWeb = (ek = {}) => ({
           yol: '/usr/IBMIHS/conf/workers.properties',
           durum: 'OKUNDU',
           workerlar: [
-            { ad: 'app1lb', tur: 'lb', host: '', port: null, uyeler: ['a'], listede: true },
-          ],
+            { ad: 'app1lb', tur: 'lb', host: '', port: null, uyeler: ['a'], listede: true }
+          ]
         },
         mount_global: [],
-        log: '/usr/IBMIHS/logs/mod_jk.log',
+        log: '/usr/IBMIHS/logs/mod_jk.log'
       },
       mod_cluster: { yuklu: false, yonergeler: {}, mcmp_vhostlari: [] },
       was: null,
@@ -185,29 +190,29 @@ const ornekWeb = (ek = {}) => ({
         {
           yol: '/usr/IBMIHS/logs/error_log',
           durum: 'OKUNDU',
-          hatalar: [{ tur: 'proxy', hedef: 'appsrv01:8009', n: 2, son: 1762500000 }],
-        },
+          hatalar: [{ tur: 'proxy', hedef: 'appsrv01:8009', n: 2, son: 1762500000 }]
+        }
       ],
-      kesildi: false,
-    },
+      kesildi: false
+    }
   ],
   soketler: { durum: 'OLCULDU', dinlenen: [{ adres: '0.0.0.0', port: 80, aile: 4 }] },
   ipler: { durum: 'OLCULDU', liste: [{ ip: '10.0.0.5', onek: 24, iface: 'eth0', aile: 4 }] },
   uyarilar: [],
   bilinmeyen_alan: 'atilmali',
-  ...ek,
+  ...ek
 });
 
 test('EW1 webCoz: blok yok null; PYTHON_YOK / KESIK / BOZUK / SEMA ayri durum', () => {
   assert.equal(alim.webCoz(Buffer.from('@@EAR_ENVANTER_BITTI@@\n')), null);
   assert.deepEqual(alim.webCoz(Buffer.from('x\n@@EAR_WEB_PYTHON_YOK@@\n')), {
     durum: 'PYTHON_YOK',
-    surum: null,
+    surum: null
   });
   assert.equal(alim.webCoz(webBlogu(ornekWeb(), { bitti: false })).durum, 'KESIK');
   assert.equal(
     alim.webCoz(Buffer.from('@@EAR_WEB_BASLA@@\nbm90LXpsaWI=\n@@EAR_WEB_BITTI@@\n')).durum,
-    'BOZUK',
+    'BOZUK'
   );
   assert.equal(alim.webCoz(webBlogu({ ...ornekWeb(), sema: 2 })).durum, 'SEMA');
 });
@@ -226,7 +231,7 @@ test('EW2 beyaz liste: bilinmeyen alan yok, kirpma, sayi ve durum dogrulama', ()
     tur: 'EKSIK_INCLUDE',
     dosya: '/usr/IBMIHS/conf/httpd.conf',
     satir: 9,
-    deger: 'conf/yok.conf',
+    deger: 'conf/yok.conf'
   });
   const v = k.vhostlar[0];
   assert.ok(!('gizli' in v.hedefler[0]));
@@ -242,11 +247,11 @@ test('EW2 beyaz liste: bilinmeyen alan yok, kirpma, sayi ve durum dogrulama', ()
     webBlogu(
       ornekWeb({
         kurulumlar: [
-          { ...ornekWeb().kurulumlar[0], kok: 'x'.repeat(2000), surec_sayisi: -5, urun: 'NGINX' },
+          { ...ornekWeb().kurulumlar[0], kok: 'x'.repeat(2000), surec_sayisi: -5, urun: 'NGINX' }
         ],
-        soketler: { durum: 'BASKA', dinlenen: [{ adres: '1.2.3.4', port: 99999, aile: 9 }] },
-      }),
-    ),
+        soketler: { durum: 'BASKA', dinlenen: [{ adres: '1.2.3.4', port: 99999, aile: 9 }] }
+      })
+    )
   );
   assert.equal(uzun.kurulumlar[0].kok.length, 400);
   assert.equal(uzun.kurulumlar[0].surec_sayisi, 0);
@@ -260,10 +265,10 @@ test('EW3 DB siniri: vhostlar kirpilir, kesildi + KISMI', () => {
   const cok = Array.from({ length: 2000 }, (_, i) => ({
     ...vh,
     server_name: `v${i}.ornek.local`,
-    aliases: Array.from({ length: 100 }, (_, j) => `a${j}-${'y'.repeat(40)}`),
+    aliases: Array.from({ length: 100 }, (_, j) => `a${j}-${'y'.repeat(40)}`)
   }));
   const w = alim.webCoz(
-    webBlogu(ornekWeb({ kurulumlar: [{ ...ornekWeb().kurulumlar[0], vhostlar: cok }] })),
+    webBlogu(ornekWeb({ kurulumlar: [{ ...ornekWeb().kurulumlar[0], vhostlar: cok }] }))
   );
   assert.equal(w.kesildi, true);
   assert.equal(w.durum, 'KISMI');
@@ -280,11 +285,11 @@ test('EW4 hostKaydi web_ozeti; bosHostKaydi null; kolon tanimlari', () => {
     ortam: 'PROD',
     playbookDurum: 'SONUC',
     hamBayt: 10,
-    web: w,
+    web: w
   });
   assert.deepEqual(
     JSON.parse(kayit.host.web_ozeti).kurulumlar[0].vhostlar[0].server_name,
-    'app1.ornek.local',
+    'app1.ornek.local'
   );
   const yok = alim.hostKaydi(F.ornekYuk(), {
     host: 'APPSRV01',
@@ -292,7 +297,7 @@ test('EW4 hostKaydi web_ozeti; bosHostKaydi null; kolon tanimlari', () => {
     partiNo: 1,
     ortam: 'PROD',
     playbookDurum: 'SONUC',
-    hamBayt: 10,
+    hamBayt: 10
   });
   assert.equal(yok.host.web_ozeti, null, 'blok yoksa NULL = olculmedi');
   assert.equal(alim.bosHostKaydi({ partiNo: 1, durum: 'HATA' }).host.web_ozeti, null);
@@ -302,7 +307,7 @@ test('EW4 hostKaydi web_ozeti; bosHostKaydi null; kolon tanimlari', () => {
   assert.match(
     setup,
     /ALTER TABLE ear_envanter_hostlari ADD web_ozeti NVARCHAR\(MAX\) NULL/,
-    'eski kurulum icin gec kolon',
+    'eski kurulum icin gec kolon'
   );
 });
 
@@ -317,15 +322,15 @@ const kosu = (p = {}) => ({
     kokler: '/vhosting:/vhosting8',
     okuma_kullanicisi: 'was',
     dizin: '/sw/ORNEK/ear',
-    ...p,
-  }),
+    ...p
+  })
 });
 const parti = () => ({
   id: 7,
   kosu_id: 41,
   parti_no: 1,
   hostlar: JSON.stringify([{ host: 'WEBSRV01', ortam: '' }]),
-  host_sayisi: 1,
+  host_sayisi: 1
 });
 
 test('EW5 extraVars: Faz W yalniz ACIK iken; playbook assertlerini gecer ve belgeli', () => {
@@ -335,36 +340,38 @@ test('EW5 extraVars: Faz W yalniz ACIK iken; playbook assertlerini gecer ve belg
   assert.deepEqual(
     Object.keys(kapali).filter((k) => k.startsWith('ear_web')),
     [],
-    'kapaliyken Faz W degiskeni gitti',
+    'kapaliyken Faz W degiskeni gitti'
   );
   const acik = poller.extraVarsOf(
     kosu({
       web_kontrolu: 'ACIK',
       web_hc: 'hc.html,hc.jsp,ping.html',
       web_kokler: '/usr/IBMIHS:/etc/httpd',
-      web_okuma_kullanicisi: 'ihsokur',
+      web_okuma_kullanicisi: 'ihsokur'
     }),
-    parti(),
+    parti()
   );
   assert.deepEqual(
     [acik.ear_web_kontrol, acik.ear_web_hc, acik.ear_web_kokler, acik.ear_web_okuma_kullanicisi],
-    [true, 'hc.html,hc.jsp,ping.html', '/usr/IBMIHS:/etc/httpd', 'ihsokur'],
+    [true, 'hc.html,hc.jsp,ping.html', '/usr/IBMIHS:/etc/httpd', 'ihsokur']
   );
   // bos okuma kimligi gonderilmez (playbook ear_okuma_kullanicisi'na duser)
   assert.ok(
     !(
       'ear_web_okuma_kullanicisi' in
       poller.extraVarsOf(kosu({ web_kontrolu: 'ACIK', web_okuma_kullanicisi: '' }), parti())
-    ),
+    )
   );
-  for (const k of Object.keys(acik).filter((x) => x.startsWith('ear_web')))
+  for (const k of Object.keys(acik).filter((x) => x.startsWith('ear_web'))) {
     assert.ok(belgeli.has(k), `${k} playbook basliginda belgeli degil`);
+  }
   const regexler = [
-    ...yml.matchAll(/\((ear_web_\w+) \| default\([^)]*\)(?: \| string)?\) is match\('([^']+)'\)/g),
+    ...yml.matchAll(/\((ear_web_\w+) \| default\([^)]*\)(?: \| string)?\) is match\('([^']+)'\)/g)
   ];
   assert.equal(regexler.length, 6, 'Faz W assert regexleri: iki play, ucer tane');
-  for (const [, ad, re] of regexler)
+  for (const [, ad, re] of regexler) {
     assert.match(String(acik[ad]), new RegExp(re), `${ad} playbook assert'ini gecmez`);
+  }
 });
 
 test('EW6 ayarlar ve kapsam dogrulama', async () => {
@@ -382,7 +389,7 @@ test('EW6 ayarlar ve kapsam dogrulama', async () => {
   assert.equal(
     A.web_kokler.dogrula(Array.from({ length: 11 }, (_, i) => `/k${i}`).join(':')),
     null,
-    'en cok 10 aday kok',
+    'en cok 10 aday kok'
   );
   assert.equal(A.web_kokler.dogrula('/a/../etc'), null);
   assert.equal(A.web_kokler.dogrula('goreli/yol'), null);
@@ -402,46 +409,48 @@ test('EW7 kapsam WEB: IHS / RHA urunlu sunucular; FILO_WEB birlesim; okunamazsa 
   sahteModul(INV_YOLU, {
     query: async (q) => {
       sql.push(q);
-      if (/Server_Hub_Hosts/.test(q))
+      if (/Server_Hub_Hosts/.test(q)) {
         return {
           recordset: [
             { host: 'websrv01.ornek.local', products: 'IHS,JBOSS7' },
             { host: 'websrv02', products: 'RHA' },
             { host: 'appsrv09', products: 'JBOSS8' },
             { host: 'ngxsrv01', products: 'NGINX' },
-            { host: 'bos', products: null },
-          ],
+            { host: 'bos', products: null }
+          ]
         };
+      }
       return {
         recordset: [
           { host: 'appsrv01', env: 'PROD' },
-          { host: 'websrv02', env: 'PROD' },
-        ],
+          { host: 'websrv02', env: 'PROD' }
+        ]
       };
-    },
+    }
   });
   const adlar = async (k) => (await poller.kapsamHedefleri(k)).hedefler.map((x) => x.host);
   assert.deepEqual(await adlar('WEB'), ['WEBSRV01', 'WEBSRV02']);
   assert.ok(
     sql.some((q) => /MAX\(scan_date\)/.test(q)),
-    'yalniz son tarama',
+    'yalniz son tarama'
   );
   assert.deepEqual(await adlar('FILO_WEB'), ['APPSRV01', 'WEBSRV01', 'WEBSRV02']);
   sahteModul(INV_YOLU, {
     query: async () => {
       throw new Error('baglanti yok');
-    },
+    }
   });
   await assert.rejects(
     poller.kapsamHedefleri('WEB'),
-    (e) => e.status === 424 && /okunamadı/.test(e.message),
+    (e) => e.status === 424 && /okunamadı/.test(e.message)
   );
 });
 
 function pythonuBul() {
   for (const [komut, on] of adaylar()) {
-    if (spawnSync(komut, [...on, '-c', 'import gzip, zlib'], { stdio: 'ignore' }).status === 0)
+    if (spawnSync(komut, [...on, '-c', 'import gzip, zlib'], { stdio: 'ignore' }).status === 0) {
       return { komut, on };
+    }
   }
   return null;
 }
@@ -456,7 +465,7 @@ test(
     fs.mkdirSync(path.join(ihs, 'conf'), { recursive: true });
     fs.writeFileSync(
       path.join(ihs, 'conf', 'httpd.conf'),
-      'Listen 80\n<VirtualHost *:80>\n  ServerName e2e.ornek.local\n  ProxyPass / ajp://appsrv07:8009/\n</VirtualHost>\n',
+      'Listen 80\n<VirtualHost *:80>\n  ServerName e2e.ornek.local\n  ProxyPass / ajp://appsrv07:8009/\n</VirtualHost>\n'
     );
     fs.mkdirSync(path.join(kok, 'proc', '1'), { recursive: true });
     fs.writeFileSync(path.join(kok, 'proc', '1', 'cmdline'), 'init\0');
@@ -467,14 +476,14 @@ test(
         LC_ALL: 'C',
         EAR_WEB_KOKLER: ihs,
         EAR_WEB_PROC: path.join(kok, 'proc'),
-        EAR_WEB_IP_DOSYA: path.join(kok, 'yok'),
-      },
+        EAR_WEB_IP_DOSYA: path.join(kok, 'yok')
+      }
     });
     assert.equal(r.status, 0, String(r.stderr));
     const ham = Buffer.concat([
       F.paketYap(F.ornekYuk()),
       Buffer.from('@@EAR_DEPLOYMENT_BASLA@@\nsurum=1\n@@EAR_DEPLOYMENT_BITTI@@\n'),
-      r.stdout,
+      r.stdout
     ]);
     assert.equal(alim.paketCoz(ham).sema, 1, 'tarama paketi etkilenmez');
     const w = alim.webCoz(ham);
@@ -485,9 +494,9 @@ test(
     assert.equal(v.server_name, 'e2e.ornek.local');
     assert.deepEqual(
       [v.hedefler[0].host, v.hedefler[0].port, v.hedefler[0].sema],
-      ['appsrv07', 8009, 'ajp'],
+      ['appsrv07', 8009, 'ajp']
     );
     assert.equal(v.loglar.length, 0);
     assert.equal(w.ipler.durum, 'OLCULEMEDI');
-  },
+  }
 );

@@ -23,7 +23,7 @@ function dosZamani(d) {
   const yil = Math.max(1980, t.getUTCFullYear());
   return {
     saat: (t.getUTCHours() << 11) | (t.getUTCMinutes() << 5) | Math.floor(t.getUTCSeconds() / 2),
-    tarih: ((yil - 1980) << 9) | ((t.getUTCMonth() + 1) << 5) | t.getUTCDate(),
+    tarih: ((yil - 1980) << 9) | ((t.getUTCMonth() + 1) << 5) | t.getUTCDate()
   };
 }
 
@@ -47,11 +47,14 @@ function adDogrula(ad) {
  */
 function zipOlustur(
   girisler,
-  { zaman = new Date(), sinirGiris = SINIR_GIRIS, sinirBayt = SINIR_BAYT } = {},
+  { zaman = new Date(), sinirGiris = SINIR_GIRIS, sinirBayt = SINIR_BAYT } = {}
 ) {
-  if (!Array.isArray(girisler)) throw hata('giris listesi yok');
-  if (girisler.length > Math.min(sinirGiris, 65535))
+  if (!Array.isArray(girisler)) {
+    throw hata('giris listesi yok');
+  }
+  if (girisler.length > Math.min(sinirGiris, 65535)) {
     throw hata(`en cok ${Math.min(sinirGiris, 65535)} dosya`);
+  }
   const { saat, tarih } = dosZamani(zaman);
   const yerel = [];
   const merkez = [];
@@ -59,7 +62,9 @@ function zipOlustur(
   let ofset = 0;
   for (const g of girisler) {
     const ad = adDogrula(g.ad);
-    if (gorulen.has(ad)) throw hata(`ayni ad iki kez: ${ad.slice(0, 80)}`);
+    if (gorulen.has(ad)) {
+      throw hata(`ayni ad iki kez: ${ad.slice(0, 80)}`);
+    }
     gorulen.add(ad);
     const ham = Buffer.isBuffer(g.veri) ? g.veri : Buffer.from(String(g.veri ?? ''), 'utf8');
     const sikis = zlib.deflateRawSync(ham, { level: 6 });
@@ -103,7 +108,9 @@ function zipOlustur(
     yerel.push(bas, adBuf, govde);
     merkez.push(md, adBuf);
     ofset += bas.length + adBuf.length + govde.length;
-    if (ofset > sinirBayt) throw hata(`arsiv ${Math.round(sinirBayt / 1048576)} MB sinirini asti`);
+    if (ofset > sinirBayt) {
+      throw hata(`arsiv ${Math.round(sinirBayt / 1048576)} MB sinirini asti`);
+    }
   }
   const merkezBoyut = merkez.reduce((t, b) => t + b.length, 0);
   const son = Buffer.alloc(22);

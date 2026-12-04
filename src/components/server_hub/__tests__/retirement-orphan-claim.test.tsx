@@ -6,7 +6,7 @@ import type { RtTarget } from '@/api/retirementApi';
 import RetirementCanli, {
   hedefAktif,
   hedefTazelenmeli,
-  orphanUzlastirilabilir,
+  orphanUzlastirilabilir
 } from '../RetirementCanli';
 
 const hedef = (status: RtTarget['status'], overrides: Partial<RtTarget> = {}): RtTarget => ({
@@ -33,7 +33,7 @@ const hedef = (status: RtTarget['status'], overrides: Partial<RtTarget> = {}): R
   windowEnd: null,
   webSonuc: null,
   detail: null,
-  ...overrides,
+  ...overrides
 });
 
 describe('Retirement orphan claim gorunurlugu', () => {
@@ -50,8 +50,8 @@ describe('Retirement orphan claim gorunurlugu', () => {
     expect(
       screen.getByText(
         (_, el) =>
-          el?.tagName === 'SPAN' && /Silme.*iş #77.*AWX durumu okunuyor/.test(el.textContent || ''),
-      ),
+          el?.tagName === 'SPAN' && /Silme.*iş #77.*AWX durumu okunuyor/.test(el.textContent || '')
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/Silme.*çalışıyor/)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -84,15 +84,15 @@ describe('Retirement orphan claim gorunurlugu', () => {
       kullanici: null,
       kullanildi: false,
       hazir: false,
-      izinler: [],
+      izinler: []
     });
     expect(hedefTazelenmeli(hedef('stopped'))).toBe(false);
     expect(hedefTazelenmeli(hedef('stopped', { silmeOnKontrol: ok('running') }))).toBe(true);
     expect(hedefTazelenmeli(hedef('stopped', { geriAlOnKontrol: ok('baslatiliyor') }))).toBe(true);
     expect(
       hedefTazelenmeli(
-        hedef('stopped', { geriAlOnKontrol: ok('ok'), silmeOnKontrol: ok('failed') }),
-      ),
+        hedef('stopped', { geriAlOnKontrol: ok('ok'), silmeOnKontrol: ok('failed') })
+      )
     ).toBe(false);
   });
 

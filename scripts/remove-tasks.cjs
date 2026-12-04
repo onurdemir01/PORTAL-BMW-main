@@ -40,7 +40,7 @@ const db = require('../server/db/index.cjs');
 
 async function tableExists(name) {
   const { rows } = await db.query(`SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = $1`, [
-    name,
+    name
   ]);
   return rows.length > 0;
 }
@@ -56,32 +56,36 @@ async function rowCount(name) {
 
 async function main() {
   console.log(
-    `[remove-tasks] APP_ENV=${process.env.APP_ENV || '(yok)'}  DB=${process.env.PORTAL_DB_DATABASE || process.env.MSSQL_DATABASE || '?'}`,
+    `[remove-tasks] APP_ENV=${process.env.APP_ENV || '(yok)'}  DB=${process.env.PORTAL_DB_DATABASE || process.env.MSSQL_DATABASE || '?'}`
   );
   console.log(
     `[remove-tasks] mod: ${(() => {
-      if (DRY_RUN) return 'DRY-RUN';
-      if (DROP_TABLES) return 'TABLOLAR DAHIL SILME';
+      if (DRY_RUN) {
+        return 'DRY-RUN';
+      }
+      if (DROP_TABLES) {
+        return 'TABLOLAR DAHIL SILME';
+      }
       return 'yalniz menu/gorunurluk (tablolar korunur)';
-    })()}`,
+    })()}`
   );
 
   const hasTasks = await tableExists('portal_tasks');
   const hasComments = await tableExists('portal_task_comments');
   console.log(`\n--- Durum ---`);
   console.log(
-    `portal_tasks:          ${hasTasks ? 'var (' + (await rowCount('portal_tasks')) + ' kayit)' : 'yok'}`,
+    `portal_tasks:          ${hasTasks ? 'var (' + (await rowCount('portal_tasks')) + ' kayit)' : 'yok'}`
   );
   console.log(
-    `portal_task_comments:  ${hasComments ? 'var (' + (await rowCount('portal_task_comments')) + ' kayit)' : 'yok'}`,
+    `portal_task_comments:  ${hasComments ? 'var (' + (await rowCount('portal_task_comments')) + ' kayit)' : 'yok'}`
   );
 
   const { rows: elems } = await db.query(
     `SELECT element_key, element_type FROM portal_elements
-      WHERE element_key IN (N'Görevler', 'admintab:tasks')`,
+      WHERE element_key IN (N'Görevler', 'admintab:tasks')`
   );
   console.log(
-    `portal_elements:       ${elems.length ? elems.map((e) => e.element_key).join(', ') : '(temiz)'}`,
+    `portal_elements:       ${elems.length ? elems.map((e) => e.element_key).join(', ') : '(temiz)'}`
   );
 
   if (DRY_RUN) {
@@ -94,13 +98,13 @@ async function main() {
 
   // 1) Gorunurluk kurallari (element_key'e bagli)
   const vis = await db.query(
-    `DELETE FROM portal_element_visibility WHERE element_key IN (N'Görevler', 'admintab:tasks')`,
+    `DELETE FROM portal_element_visibility WHERE element_key IN (N'Görevler', 'admintab:tasks')`
   );
   console.log(`\n[remove-tasks] gorunurluk kurallari silindi (satir: ${vis.rowCount})`);
 
   // 2) portal_elements satirlari
   const el = await db.query(
-    `DELETE FROM portal_elements WHERE element_key IN (N'Görevler', 'admintab:tasks')`,
+    `DELETE FROM portal_elements WHERE element_key IN (N'Görevler', 'admintab:tasks')`
   );
   console.log(`[remove-tasks] portal_elements satirlari silindi (satir: ${el.rowCount})`);
 

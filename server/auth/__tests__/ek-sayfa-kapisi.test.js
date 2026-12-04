@@ -29,10 +29,10 @@ function kos(mw, req) {
       json(b) {
         resolve({ ne: 'yanit', kod: this.statusCode, body: b });
         return this;
-      },
+      }
     };
     Promise.resolve(mw(req, res, () => resolve({ ne: 'gecti' }))).catch((e) =>
-      resolve({ ne: 'hata', e }),
+      resolve({ ne: 'hata', e })
     );
   });
 }
@@ -42,7 +42,7 @@ const gecen = (req, res, next) => next();
 const oturum = (user = { username: 'u', role: 'User' }) => ({
   path: '/x',
   method: 'GET',
-  session: { user },
+  session: { user }
 });
 
 test('EK1 eslesmeyen istek eski kapiya gider', async () => {
@@ -50,12 +50,12 @@ test('EK1 eslesmeyen istek eski kapiya gider', async () => {
     anahtar: 'Yeni',
     ana: reddeden,
     canSee: async () => true,
-    eslesir: () => false,
+    eslesir: () => false
   });
   assert.deepEqual(await kos(mw, oturum()), {
     ne: 'yanit',
     kod: 403,
-    body: { ok: false, eski: true },
+    body: { ok: false, eski: true }
   });
 });
 
@@ -64,7 +64,7 @@ test('EK2 eslesen istek + yeni anahtar gorunur: gecer', async () => {
   const mw = ekSayfaKapisi({
     anahtar: 'Yeni',
     ana: reddeden,
-    canSee: async (u, k) => (sorulan.push(k), k === 'Yeni'),
+    canSee: async (u, k) => (sorulan.push(k), k === 'Yeni')
   });
   assert.deepEqual(await kos(mw, oturum()), { ne: 'gecti' });
   assert.deepEqual(sorulan, ['Yeni']);
@@ -74,17 +74,17 @@ test('EK3 yeni anahtar gorunmez: eski kapi karar verir', async () => {
   const gizli = async () => false;
   assert.equal(
     (await kos(ekSayfaKapisi({ anahtar: 'Yeni', ana: reddeden, canSee: gizli }), oturum())).kod,
-    403,
+    403
   );
   assert.deepEqual(
     await kos(ekSayfaKapisi({ anahtar: 'Yeni', ana: gecen, canSee: gizli }), oturum()),
-    { ne: 'gecti' },
+    { ne: 'gecti' }
   );
   // canSee yalniz true ile gecirir (truthy deger degil).
   assert.equal(
     (await kos(ekSayfaKapisi({ anahtar: 'Yeni', ana: reddeden, canSee: async () => 1 }), oturum()))
       .kod,
-    403,
+    403
   );
 });
 
@@ -94,7 +94,7 @@ test('EK4 motor hatasi / oturum yok / canSee yok: eski kapi', async () => {
   };
   assert.equal(
     (await kos(ekSayfaKapisi({ anahtar: 'Yeni', ana: reddeden, canSee: patlar }), oturum())).kod,
-    403,
+    403
   );
   let sorgu = 0;
   const say = async () => (sorgu++, true);
@@ -103,15 +103,15 @@ test('EK4 motor hatasi / oturum yok / canSee yok: eski kapi', async () => {
       await kos(ekSayfaKapisi({ anahtar: 'Yeni', ana: reddeden, canSee: say }), {
         path: '/x',
         method: 'GET',
-        headers: {},
+        headers: {}
       })
     ).kod,
-    403,
+    403
   );
   assert.equal(sorgu, 0, 'oturumsuz istek icin gorunurluk sorulmamali');
   assert.equal(
     (await kos(ekSayfaKapisi({ anahtar: 'Yeni', ana: reddeden, canSee: undefined }), oturum())).kod,
-    403,
+    403
   );
   assert.throws(() => ekSayfaKapisi({ anahtar: 'Yeni', ana: null }), /ana kapi/);
   assert.throws(() => ekSayfaKapisi({ anahtar: '', ana: gecen }), /anahtar/);
@@ -127,7 +127,7 @@ test('EK5 Server Hub: yalniz Reboot Kontrolu uclari eslesir', () => {
     ['POST', '/reboot-check/12/sonra'],
     ['GET', '/host-adlari'],
     ['GET', '/limitler'],
-    ['GET', '/job-status/1/77'],
+    ['GET', '/job-status/1/77']
   ];
   const hayir = [
     ['GET', '/overview'],
@@ -139,12 +139,14 @@ test('EK5 Server Hub: yalniz Reboot Kontrolu uclari eslesir', () => {
     ['GET', '/job-status/1'],
     ['GET', '/job-status/1/2/3'],
     ['GET', '/kurallar'],
-    ['POST', '/reboot-readiness'],
+    ['POST', '/reboot-readiness']
   ];
-  for (const [method, p] of evet)
+  for (const [method, p] of evet) {
     assert.equal(rebootKontroluUcu({ method, path: p }), true, `${method} ${p}`);
-  for (const [method, p] of hayir)
+  }
+  for (const [method, p] of hayir) {
     assert.equal(rebootKontroluUcu({ method, path: p }), false, `${method} ${p}`);
+  }
 });
 
 test('EK6 Server Hub router: RebootKontrolu reboot ucunu acar, diger uclari acmaz', async () => {
@@ -158,8 +160,8 @@ test('EK6 Server Hub router: RebootKontrolu reboot ucunu acar, diger uclari acma
     exports: {
       requireVisiblePrefix: (k) => (req, res, next) =>
         gorunen.has(k) ? next() : res.status(403).json({ ok: false, kapi: k }),
-      canSee: async (_u, k) => gorunen.has(k),
-    },
+      canSee: async (_u, k) => gorunen.has(k)
+    }
   };
   const shYol = require.resolve('../../server-hub/index.cjs');
   delete require.cache[shYol];
@@ -168,8 +170,10 @@ test('EK6 Server Hub router: RebootKontrolu reboot ucunu acar, diger uclari acma
     let router = null;
     initServerHub({
       use: (p, r) => {
-        if (p === '/api/server-hub') router = r;
-      },
+        if (p === '/api/server-hub') {
+          router = r;
+        }
+      }
     });
     assert.ok(router, 'router baglanmadi');
     const istek = (method, url) =>
@@ -189,7 +193,7 @@ test('EK6 Server Hub router: RebootKontrolu reboot ucunu acar, diger uclari acma
           getHeader() {},
           set() {
             return this;
-          },
+          }
         };
         router.handle(
           {
@@ -197,34 +201,37 @@ test('EK6 Server Hub router: RebootKontrolu reboot ucunu acar, diger uclari acma
             url,
             headers: {},
             session: { user: { username: 'a', role: 'Admin' } },
-            query: {},
+            query: {}
           },
           res,
-          () => resolve({ kod: 'sonraki' }),
+          () => resolve({ kod: 'sonraki' })
         );
       });
     const kapali = await istek('GET', '/overview');
     assert.deepEqual(
       [kapali.kod, kapali.body.kapi],
       [403, 'ServerHub'],
-      'ServerHub gormeyen /overview a ulasti',
+      'ServerHub gormeyen /overview a ulasti'
     );
     const job = await istek('GET', '/job-status/abc/def');
     assert.notEqual(
       job.body && job.body.kapi,
       'ServerHub',
-      'reboot sayfasinin kullandigi uc kapida kaldi',
+      'reboot sayfasinin kullandigi uc kapida kaldi'
     );
     gorunen.clear();
     const hic = await istek('GET', '/job-status/abc/def');
     assert.deepEqual(
       [hic.kod, hic.body.kapi],
       [403, 'ServerHub'],
-      'iki anahtar da yokken uc acildi',
+      'iki anahtar da yokken uc acildi'
     );
   } finally {
     delete require.cache[shYol];
-    if (eski) require.cache[yol] = eski;
-    else delete require.cache[yol];
+    if (eski) {
+      require.cache[yol] = eski;
+    } else {
+      delete require.cache[yol];
+    }
   }
 });

@@ -20,7 +20,7 @@ Eşiklerin tek kaynağı: [`kalite/esikler.json`](../kalite/esikler.json).
 
 | K | Kapı | Komut | Nerede | Eşik |
 |---|---|---|---|---|
-| K0 | Sır taraması | `node scripts/sir-tarama.cjs` | commit öncesi, commit mesajı, CI (PR aralığı) | 0 bulgu; `.har`, `.env`, anahtar dosyası eklenemez |
+| K0 | Sır taraması | `node scripts/sir-tarama.cjs` | commit öncesi, commit mesajı, CI (PR aralığı) | 0 bulgu (test dosyası dahil); `.har`, `.env`, anahtar dosyası eklenemez |
 | K1 | Tip denetimi | `npx tsc --noEmit` | push öncesi, CI | `strict`, 0 hata |
 | K2 | Lint | `npm run lint` | commit öncesi (değişen dosya), push öncesi, CI | 0 hata, 0 uyarı (`src`, `server`, `shared`, `scripts`) |
 | K3 | ASCII kuralı | `npm run lint:ascii` | push öncesi, CI | 0 ihlal |
@@ -38,6 +38,9 @@ Eşiklerin tek kaynağı: [`kalite/esikler.json`](../kalite/esikler.json).
 | K15 | Kurumsal Sonar taklidi | `node scripts/sonar-kapi.cjs --ci --kurumsal` | CI (`sonar` işi) | K13 koşulları + inceleme bekleyen 0 hotspot (inceleme kaydı uygulanmaz); kurumun sınıflandırması ve kural profiliyle ([`kalite/kurumsal-sonar.json`](../kalite/kurumsal-sonar.json)) ayrı projede |
 | K16 | `main` geçmişi | `node scripts/gecmis-denetim.cjs` | commit mesajı (konu satırı), CI (`main` push aralığı, PR) | `main`'e giden her first-parent commit birleşmiş bir PR'dan gelir (`github-actions[bot]` muaf); konu satırı 8–120 karakter |
 | K17 | Kurum iç adı | `node scripts/ic-ad-bekcisi.cjs` | commit öncesi (eklenen satırlar), commit mesajı, push öncesi ve CI (tüm ağaç + aralıktaki commit mesajları) | 0 kurum sunucu adı ve ad kalıbı, 0 `.com.tr` alan adı (kaçışlı biçim dahil), 0 kurum adı biçimi, 0 bilinen kurum iç ağı adresi; bulunan değer yazdırılmaz |
+| K18 | Sır ve parola (tüm ağaç) | `node scripts/sir-tarama.cjs --tum` | push öncesi, CI (tüm ağaç) | izlenen her dosyada (test, fikstür, belge, betik dahil) 0 sabit parola / belirteç / anahtar; bulunan değer yazdırılmaz |
+| K19 | Sonar tüm kurallar (en katı) | `node scripts/sonar-kapi.cjs --ci --kurumsal --tum-kurallar` | CI (`sonar` işi); yerelde `--olc` ile ölçüm | her dilin **bütün** kuralları etkin ayrı projede ([`kalite/tum-kurallar.json`](../kalite/tum-kurallar.json) yalnız parametre ayarı, kural kapatma yok); 0 zafiyet, hotspot %100; bug, koku sayısı ve puanlar `kalite/esikler.json` `sonar.tumKurallar` tavanının altında (tavan yalnız düşer, hedef her puanda A) |
+| K20 | Kabuk betikleri | `node scripts/kabuk-denetim.cjs` | `npm run kapi`, CI | git izli bütün `.sh`: `shellcheck -S warning` bulgusu ≤ `kalite/esikler.json` `kabuk.uyariTavani` (yalnız düşer); `# shellcheck disable` KK7'de sayılır. shellcheck PATH'te aranmaz; yoksa kapı kırmızı |
 
 **Kurum iç adı (K17, 2026-11-20).** Repo public: kurumun sunucu adları ve alan adları koda, teste,
 belgeye ya da commit mesajına yazılmaz. Kodun bildiği kurum listeleri kurum ayarındadır
@@ -58,6 +61,37 @@ gerçek ad listesi repoya girmez. Kurallar:
 Özetlerin kaynağı git dışında (`.ai-workspace/ic-ad/`). Bulgu yalnız `dosya:satır` ve türüyle yazılır;
 değer yazdırılmaz, çünkü CI günlüğü de public. Testi `server/__tests__/ic-ad-bekcisi.test.js`; mantık
 kurgusal özetlerle sınanır, gerçek listeler yalnız biçimce.
+
+**Sır ve parola (K0 / K18, 2026-12-02).** Repoda sabit parola, belirteç ya da anahtar durmaz; test,
+fikstür, belge ve betik dahil. Kurumsal Sonar testteki sahte parolayı da güvenlik bulgusu sayar.
+`scripts/sir-tarama.cjs` her dosyada aynı desenleri arar (test muafiyeti yok); K0 eklenen satırları
+(commit öncesi, CI aralığı), K18 izlenen tüm dosyaları tarar. Desenler Sonar'ın sabit parola (S2068),
+sabit sır (S6418) ve sır ifşası kurallarına yakındır:
+
+- **Parola:** adında parola sözcüğü geçen ad, özellik ya da bayrak (`password`, `pwd`, `passphrase`, `parola`, `şifre`, tek başına `pass`) ve sabit değer; `ad=değer`, `-D….password=`, `--password <değer>`, XML `<password>`, `name="…Password" value=…`.
+- **Sır / belirteç:** adı `secret`, `token`, `api_key`, `belirteç`, `gizli`, `sır` ile biten ad ve sır gibi görünen değer (harf + rakam, 8+ karakter ya da 16+ karakter).
+- **Adres ve başlık:** `kullanıcı:parola@`, `Basic <base64 kullanıcı:parola>`, `Bearer`, JWT, özel anahtar başlığı, bulut / GitHub / Slack belirteci.
+- **Sır sayılmayan:** yer tutucu (`***`, `<parola>`, `${DEGISKEN}`, `{{ jinja }}`, `$X`, `%X%`), ortam değişkeni adı (`DB_PASSWORD`), ekran etiketi (boşluklu metin), yol / adres, düzenli ifade parçası, `PASS` durum kodu. Satır içi bastırma işareti yoktur.
+
+**Testte sır biçimli girdi** çalışma anında üretilir: `server/__tests__/fixtures/sahte-sir.cjs`
+(`sahteSir`, `sahteJwt`, `sahteOzelAnahtar`, `sahteAwsAnahtari`, `rastgele`), Vitest'te `src/test/sahteSir.ts`.
+JSON fikstürde değerin yerinde `{{SIRn}}` durur, test yükleyicisi doldurur. Test "değer çıktıda yok"
+diye değerin kendisine bakar. Sızıntı nöbetçisi önekli değerlerde (`GIZLI_…`, `GZ…`) önek sabit, gövde
+rastgeledir. Deneme ve yerel koşuların parolaları da koda yazılmaz: `.env` / `.env.local`'a (git dışı, push
+edilmez) yazılır; üretimde bunlar yoktur. Taze SonarQube konteyneri ise hiç parola istemez: `sonar-kapi.cjs`
+rastgele bir yönetici gizlisi üretip özetini konteynerin gömülü H2 veritabanına yazar (`SONAR_KONTEYNER`;
+depo sırrı ve fabrika parolası yok, `server/__tests__/sonar-tohum.test.js`).
+
+**Sonar tüm kurallar (K19, 2026-12-02).** "En katı" SonarQube: sunucudaki her dilin bütün (şablon
+olmayan) kuralları `Portal Tum Kurallar` profilinde etkindir; etkin olmayan kural kalırsa kurulum hata verir.
+Birbiriyle ya da Prettier ile çelişen kurallar kapatılmaz, parametreyle bizim biçime ayarlanır
+([`kalite/tum-kurallar.json`](../kalite/tum-kurallar.json); her ayar gerekçeli, bilinmeyen parametre anahtarı
+kurulumu düşürür, çünkü sunucu onu sessizce yok sayar). İlk ölçüm (2026-12-02, ~298 bin satır): 59 470 koku,
+15 bug, 0 zafiyet, 0 hotspot; güvenlik ve bakım A (borç %3,4), güvenilirlik D (310 etkili bulgu). Kapı bu
+değerlerden başlar; her PR tavanı ve puanları yalnız iyileştirir (KK16), hedef her puanda A. Yerel ölçüm:
+`node scripts/sonar-kapi.cjs --docker --ci --olc` (rapor `coverage/k19-olcum.json`: kural, dizin, etki
+kırılımı ve güvenilirlik bulgularının listesi). Worktree'de sembolik bağlı `node_modules` tarayıcıyı
+kilitler; ayrı `npm run kur` ile kurulmuş ağaçta koşun.
 
 **Commit öncesi biçim çırığı** (`scripts/bicim-kapisi.cjs`): biçimli (prettier) dosya biçimli kalır, yeni dosya biçimli olur. Biçimsiz eski dosyaya dokunmak serbesttir; toplu biçimleme ayrı, tek commit'te yapılır.
 
@@ -88,23 +122,13 @@ Kurumsal iş tanımının kaynağı [`deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORT
   - **Neden:** groovy her dala aynı anda uygulanır; kod ise dal dal ilerler. 2026-11-18'deki iş #46'da groovy, kurumsal dalda henüz bulunmayan `kapsam:kurumsal` betiğini çağırdı ve iş `npm error Missing script` ile düştü.
   - **Kural:** adım eklemek ya da değiştirmek groovy değişikliği gerektirmez; değişiklik bu betikte yapılır. Groovy'ye yeni bir `run …` eklenmez (bekçi KJ1 / KJ3).
   - **Kurumsal depo:** yeni sözleşmeyle ilk kez çalışacak dala önce güncel kod gönderilir.
-- **Kurumsal aktarım (ZIP):** kurumsal dal main'in **birebir** kopyası olur. Kurumsal PC GitHub'a git ile erişemediği için kod main ZIP'iyle taşınır. Yöntem, kurumsal klonda, kurumsal dalda:
-  1. `git pull`
-  2. `git rm -r -q .`: izlenen bütün dosyalar silinir. Kopyalarken "üzerine yaz / atla" sorusu çıkmaz ve main'de silinmiş dosyalar geride kalmaz.
-  3. GitHub'dan main ZIP'i indirilir; `PORTAL-BMW-main-main` klasörünün **içeriği** klonun köküne kopyalanır. ZIP, GitHub Actions'taki "Teslim imzası" ve "Kapsam raporu" işleri bittikten sonra indirilir.
-  4. Kuruma gitmeyen dizinler silinir: `.github`, `.claude`, `.agent`, `sunum`, `server/ansible/playbooks`.
-  5. `git add -A`. Node varsa `node scripts/teslim.cjs --dogrula` çalıştırılır; `BIREBIR` yazmalı.
-  6. Commit (kurumun PBI biçimiyle), push, iş yeniden koşturulur.
-  - **Neden:** 2026-11-18'deki iş #48'de dal, main'in yarım bir kopyasıydı. Aynı commit'te gelen iki dosyadan `scripts/kurumsal-derle.cjs` gelmiş, `package.json` satırı gelmemişti; iş `npm error Missing script` ile düştü. Var olan dosyaların üzerine kopyalama bu tür karışık ağaç üretir.
-  - **Kuruma gitmeyenler:** liste tek yerde, [`scripts/teslim.cjs`](../scripts/teslim.cjs) `KURUMA_GITMEYEN`. Kurumsal derlemede kullanılmazlar ve kurumsal depoya gitmezler. İmza onları iki yönde de yok sayar: kopyalansalar da kopyalanmasalar da ilk adım geçer.
+- **Kurumsal aktarım:** kurumsal dal main'in birebir kopyası **olmak zorunda değildir** (kullanıcı kararı, 2026-12-04). Kurumsal tarafta istenen dosya alınır, istenmeyen silinir ya da orada değiştirilir; kurumsal derleme main ile eşitlik aramaz, teslim imzası yoktur. Eksik bir parça ilgili adımın kendi hatasıyla durur (örneğin derleme araçları yoksa `kur.cjs`, `package.json` satırı yoksa npm).
+  - **Önerilen yöntem (zorunlu değil):** kurumsal klonda `git rm -r -q .`, ardından main ZIP'inin içeriğini kopyalayıp kuruma gitmeyen dizinleri silmek. Var olan dosyaların üzerine kopyalama karışık ağaç üretebilir (iş #48: `scripts/kurumsal-derle.cjs` gelmiş, `package.json` satırı gelmemişti).
+  - **Kuruma gitmeyenler:** liste tek yerde, [`scripts/kuruma-gitmeyen.cjs`](../scripts/kuruma-gitmeyen.cjs). Kapsam raporu, kurumsal prova ve Sonar taklidi (K15) bu listeyle kurumun ağacına yaklaşır.
     - `.github/`, `.claude/`, `.agent/`: GitHub CI ve ajan talimatları (iş #50).
     - `sunum/`: tanıtım sunumu (iş #50).
-    - `server/ansible/playbooks/`: Ansible playbook'ları; AWX aynası `bmw_portal/` ve tanı playbook'ları (iş #52). Portal bunları çalıştırmaz, AWX çalıştırır; AWX'e kopyalama [AWX-KOPYALAMA-HARITASI.md](AWX-KOPYALAMA-HARITASI.md). Kurumsal Sonar 14 hotspot'un 11'ini ve 6 Python bulgusunu burada buluyordu. Çalışma zamanı yalnız `server/ansible/playbook-revisions.json`'u okur; o bu dizinin dışındadır.
-  - **Teslim imzası:** [`kalite/teslim.json`](../kalite/teslim.json), main'deki her izlenen dosyanın git blob sha'sı (`kalite/` ve kuruma gitmeyenler hariç). [`.github/workflows/teslim-imzasi.yml`](../.github/workflows/teslim-imzasi.yml) her main push'undan sonra tazeler; elle düzenlenmez. `kurumsal:derle`'nin ilk adımı ([`scripts/teslim.cjs`](../scripts/teslim.cjs) `--dogrula`) kodu bununla karşılaştırır. Fark varsa iş orada durur ve farkı dosya dosya söyler: içeriği farklı, eksik, fazla.
-  - **Tazeleme penceresi:** main'e push'tan sonra yaklaşık bir dakika imza eskidir. O arada indirilen ZIP ilk adımda düşer; mesaj nedenini söyler, ZIP yeniden indirilir.
-  - **Sınır:** `package.json`'ın kendisi eskiyse `kurumsal:derle` hiç çalışmaz (iş #48). Onu yalnız bu aktarım yöntemi önler.
+    - `server/ansible/playbooks/`: Ansible playbook'ları; AWX aynası `bmw_portal/` ve tanı playbook'ları (iş #52). Portal bunları çalıştırmaz, AWX çalıştırır; AWX'e kopyalama [AWX-KOPYALAMA-HARITASI.md](AWX-KOPYALAMA-HARITASI.md). Çalışma zamanı yalnız `server/ansible/playbook-revisions.json`'u okur; o bu dizinin dışındadır.
 - **Prova (K14):** [`scripts/kurumsal-prova.cjs`](../scripts/kurumsal-prova.cjs) kurumsal işi CI'da tekrarlar. Kurumsal klon gibi temiz bir git ağacında, groovy'deki Node sürümüyle:
-  - imzayı yazar;
   - kuruma gitmeyen dizinleri ağaçtan ve indeksten siler (kurumsal depodaki ağaç);
   - `npm install` çalıştırır (kurumun `jf npm install`'ı);
   - groovy'nin geri kalan komutlarını aynen `npm <komut>` olarak koşturur;
@@ -131,7 +155,7 @@ Kurumsal iş tanımının kaynağı [`deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORT
 - **TST ve PRD:** [`TST_…`](../deploy/jenkins/TST_JAVASCRIPT_GAR_BMW_PORTAL.groovy) ve [`PRD_…`](../deploy/jenkins/PRD_JAVASCRIPT_GAR_BMW_PORTAL.groovy). Derleme, paket, war ve staging DVL ile birebir aynıdır (bekçi KJ4).
   - TST deployment adı `BMWPORTAL-T`. Kurumdaki `-D` / `-T` / `-Q` kalıbından türetildi; TST SI kaydıyla doğrulanmalı.
   - PRD'de deploy adımı yoktur. Üretim kurulumu staging'deki `BMWPORTAL.war`'dan ayrı süreçle yapılır.
-- **Bekçi:** `server/__tests__/kurumsal-pipeline.test.js` (teslim imzası: `server/__tests__/teslim.test.js`). Şunları denetler:
+- **Bekçi:** `server/__tests__/kurumsal-pipeline.test.js`. Şunları denetler:
   - Node sürümü izin listesinde ve Dockerfile ile aynı;
   - araç yalnız nodejs, elle ajan yok;
   - komut sırası ve betiklerin varlığı;
@@ -168,7 +192,7 @@ Kurumsal iş tanımının kaynağı [`deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORT
 
   Kaydı olmayan bulgu açık kalır ve kapı kırmızı olur. Kayıt yalnız gerçekten güvenli olup kodda dürüst düzeltmesi olmayan bulgu içindir ve CODEOWNERS onayından geçer. Her kaydın dosyası ve içerik metni gerçekten var olmalıdır; bayat kayıt test tarafından reddedilir.
 - **Tip bilgisi:** tarama geliştirme ağacı kurulu (`npm run kur`) yapılır. Tip denetimli kurallar (örn. bekletilmeyen promise, S9383) ancak böyle çalışır.
-- **Yerelde:** Docker varsa `node scripts/sonar-kapi.cjs --docker` konteyneri kendi açar. Çalışan bir sunucu varsa `SONAR_HOST_URL` + `SONAR_TOKEN` (ya da `SONAR_ADMIN_PASSWORD`) verilir.
+- **Yerelde:** Docker varsa `node scripts/sonar-kapi.cjs --docker` konteyneri kendi açar. Çalışan bir sunucu varsa `SONAR_HOST_URL` + `SONAR_TOKEN` (ya da `SONAR_ADMIN_PASSWORD`) verilir. Taze konteynerde (`--ci`) parola yoktur: betik rastgele bir yönetici gizlisi üretir ve özetini konteynerin gömülü H2'sine `docker exec` ile yazar (`SONAR_KONTEYNER`; `--docker` kipinde kendi konteyneri, CI'da `job.services.sonarqube.id`). Fabrika parolası ve depo sırrı kullanılmaz.
 - **Kurumsal SonarQube'un kapısı ayrıdır ve daha gevşektir.** Bu kapı, kurumda kırmızı çıkmamanın yerel garantisidir.
 
 ## Onaylayıcı (PR inceleyen) kontrol listesi

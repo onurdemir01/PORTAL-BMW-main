@@ -7,7 +7,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   ExclamationCircleIcon,
   ExclamationTriangleIcon,
-  InformationCircleIcon,
+  InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import { fmtNumber } from '@/utils/datetime';
 import { LINK, TH_STIL, TON, type Ton } from './retirementStil';
@@ -18,7 +18,7 @@ export function Hap({
   ton,
   nabiz = false,
   ikon: Ikon,
-  title,
+  title
 }: {
   label: string;
   ton: Ton;
@@ -53,7 +53,7 @@ export function Cip({
   ton = 'notr',
   cerceve = false,
   title,
-  children,
+  children
 }: {
   ton?: Ton;
   cerceve?: boolean;
@@ -83,7 +83,7 @@ export function UyariKutusu({
   rol,
   eylem,
   vurgu = false,
-  children,
+  children
 }: {
   ton: 'hata' | 'uyari' | 'bilgi';
   baslik: React.ReactNode;
@@ -108,7 +108,7 @@ export function UyariKutusu({
         background: v.zemin,
         boxShadow: vurgu
           ? `inset 4px 0 0 ${v.renk}, inset 0 0 0 1px ${v.kenar}`
-          : `inset 0 0 0 1px ${v.kenar}`,
+          : `inset 0 0 0 1px ${v.kenar}`
       }}
     >
       <Ikon className="mt-0.5 h-4 w-4" style={{ color: v.metin }} aria-hidden />
@@ -132,7 +132,7 @@ export function Sayac({ etiket, n, ton }: { etiket: string; n: number; ton?: 'uy
     ? {
         background: TON[ton].zemin,
         color: TON[ton].metin,
-        boxShadow: `inset 0 0 0 1px ${TON[ton].kenar}`,
+        boxShadow: `inset 0 0 0 1px ${TON[ton].kenar}`
       }
     : { color: 'var(--text-secondary)', boxShadow: 'inset 0 0 0 1px var(--border-subtle)' };
   return (
@@ -149,7 +149,7 @@ export function OzetHucre({
   etiket,
   alt,
   eylem,
-  children,
+  children
 }: {
   etiket: string;
   alt?: React.ReactNode;
@@ -188,7 +188,7 @@ export type Kolon = {
 /** colgroup + thead. `table-fixed` ile kolon genislikleri burada sabitlenir; th'de leading-* yok (katmansiz CSS). */
 export function TabloIskelet({
   kolonlar,
-  secimBasligi,
+  secimBasligi
 }: {
   kolonlar: Kolon[];
   secimBasligi?: React.ReactNode;
@@ -235,7 +235,7 @@ export function TabloIskelet({
 export function SonucMetni({
   metin,
   hata,
-  onCikti,
+  onCikti
 }: {
   metin: string;
   hata: boolean;
@@ -246,7 +246,9 @@ export function SonucMetni({
   const [tasiyor, setTasiyor] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || acik || typeof ResizeObserver === 'undefined') return;
+    if (!el || acik || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     // Yeni gozlemci gozleme baslarken bir kez bildirir: metin degisince de olculur.
     const ro = new ResizeObserver(() => setTasiyor(el.scrollHeight > el.clientHeight + 1));
     ro.observe(el);

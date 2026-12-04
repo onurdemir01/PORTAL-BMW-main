@@ -16,13 +16,15 @@ import {
   kullaniciEtkinligiBildir,
   kullaniciEtkinligiSifirla,
   ETKINLIK_PENCERESI_MS,
-  BASLIK_ETKINLIK,
+  BASLIK_ETKINLIK
 } from '../sessionGuard';
 import { safeJson } from '../http';
 
 function yanit(status: number, imzali: boolean): Response {
   const h: Record<string, string> = { 'content-type': 'application/json' };
-  if (imzali) h[SESSION_HEADER] = 'expired';
+  if (imzali) {
+    h[SESSION_HEADER] = 'expired';
+  }
   return new Response(JSON.stringify({ ok: false, error: 'x' }), { status, headers: h });
 }
 
@@ -73,7 +75,9 @@ describe('sessionGuard', () => {
     ag.mockClear();
 
     // Dongu donmeye devam etse bile sunucuya TEK BIR istek gitmez.
-    for (let i = 0; i < 25; i++) await window.fetch('/api/ansible/ss/smart-tickets/mine');
+    for (let i = 0; i < 25; i++) {
+      await window.fetch('/api/ansible/ss/smart-tickets/mine');
+    }
     expect(ag).not.toHaveBeenCalled();
   });
 
@@ -138,7 +142,7 @@ describe('sessionGuard', () => {
       window.fetch('/api/visibility/version'),
       window.fetch('/api/auth/prefs'),
       window.fetch('/api/ansible/ss/smart-tickets/mine'),
-      window.fetch('/api/presence/online'),
+      window.fetch('/api/presence/online')
     ]);
     expect(ag).toHaveBeenCalledTimes(4); // dordude ucustaydi
     expect(haber).toHaveBeenCalledTimes(1);
@@ -190,13 +194,13 @@ describe('sessionGuard', () => {
     ag.mockResolvedValueOnce(
       new Response('{}', {
         status: 200,
-        headers: { 'X-Portal-Session-Expires': '1000', 'X-Portal-Session-Absolute': '2000' },
-      }),
+        headers: { 'X-Portal-Session-Expires': '1000', 'X-Portal-Session-Absolute': '2000' }
+      })
     );
     await window.fetch('/api/herhangi');
     expect(dinle).toHaveBeenCalledWith({ idleExpiresAt: 1000, absoluteExpiresAt: 2000 });
     ag.mockResolvedValueOnce(
-      new Response('{}', { status: 200, headers: { 'X-Portal-Session-Expires': 'abc' } }),
+      new Response('{}', { status: 200, headers: { 'X-Portal-Session-Expires': 'abc' } })
     );
     await window.fetch('/api/herhangi');
     expect(dinle).toHaveBeenCalledTimes(1);
@@ -219,8 +223,8 @@ describe('sessionGuard', () => {
     eskiYanitiVer(
       new Response('{}', {
         status: 200,
-        headers: { 'X-Portal-Session-Expires': '1000', 'X-Portal-Session-Absolute': '2000' },
-      }),
+        headers: { 'X-Portal-Session-Expires': '1000', 'X-Portal-Session-Absolute': '2000' }
+      })
     );
     await eskiIstek;
 
@@ -234,8 +238,8 @@ describe('sessionGuard', () => {
     ag.mockResolvedValueOnce(
       new Response('{}', {
         status: 401,
-        headers: { [SESSION_HEADER]: 'expired', 'X-Portal-Session-Reason': 'absolute' },
-      }),
+        headers: { [SESSION_HEADER]: 'expired', 'X-Portal-Session-Reason': 'absolute' }
+      })
     );
     await window.fetch('/api/x');
     expect(haber).toHaveBeenCalledWith('absolute');
@@ -243,8 +247,8 @@ describe('sessionGuard', () => {
     ag.mockResolvedValueOnce(
       new Response('{}', {
         status: 401,
-        headers: { [SESSION_HEADER]: 'expired', 'X-Portal-Session-Reason': '<script>' },
-      }),
+        headers: { [SESSION_HEADER]: 'expired', 'X-Portal-Session-Reason': '<script>' }
+      })
     );
     await window.fetch('/api/x');
     expect(haber).toHaveBeenLastCalledWith(undefined);
@@ -293,7 +297,7 @@ describe('sessionGuard', () => {
     expect(isaret(ag.mock.calls[0])).toBe('background');
     await window.fetch('/api/auth/session/extend', {
       method: 'POST',
-      headers: { [BASLIK_ETKINLIK]: 'user' },
+      headers: { [BASLIK_ETKINLIK]: 'user' }
     });
     expect(isaret(ag.mock.calls[1])).toBe('user');
     // `/api` disi isteklere baslik EKLENMEZ (dis servise ozel baslik = CORS on-ucusu).

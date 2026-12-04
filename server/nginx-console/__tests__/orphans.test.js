@@ -58,7 +58,7 @@ const DUMP = [
   'issuer=CN=CA',
   'notAfter=Sep 19 18:46:18 2025 GMT',
   'fingerprint=OO',
-  '@@END',
+  '@@END'
 ].join('\n');
 
 function summaryOf(text) {
@@ -70,7 +70,7 @@ function summaryOf(text) {
     certUses: p.certUses,
     certs: [...p.certs.values()],
     loaded: p.loaded,
-    sslFiles: p.sslFiles,
+    sslFiles: p.sslFiles
   };
 }
 
@@ -79,14 +79,14 @@ test('OR1 parseDump: @@LOADED ve @@SSLDIR okunur; bolum yoksa loaded null', () =
   assert.deepEqual(p.loaded, [
     '/usr/nginx/nginx.conf',
     '/usr/nginx/conf.d/A-TEST.conf',
-    '/usr/nginx/conf/bmw_defaults.conf',
+    '/usr/nginx/conf/bmw_defaults.conf'
   ]);
   assert.equal(p.sslFiles.length, 4);
   assert.equal(p.sslFiles[0].path, '/usr/nginx/ssl/a.crt');
   assert.equal(
     parseDump('@@HOST X\n@@NGINX_T ok\n@@END\n').loaded,
     null,
-    'eski dokum: loaded null',
+    'eski dokum: loaded null'
   );
 });
 
@@ -96,7 +96,7 @@ test('OR2 orphansOf: yuklenmeyen conf, yedek kalibi, kullanilmayan sertifika, re
   assert.deepEqual(
     o.unloaded.map((f) => f.path),
     ['/usr/nginx/conf.d/B-OLD.conf'],
-    'yuklenmeyen ve yedek olmayan tek dosya',
+    'yuklenmeyen ve yedek olmayan tek dosya'
   );
   // 2026-09-22 (kullanici: "yedek dosyalara bakma, cikti sisiyor"): yalniz *.conf degerlendirilir;
   // .console_backup/ altindaki .conf.<tarih> ve .conf_<job> / .conf.bak artik hic gelmez.
@@ -104,7 +104,7 @@ test('OR2 orphansOf: yuklenmeyen conf, yedek kalibi, kullanilmayan sertifika, re
   // a.crt yuklu conf'ta -> yok; b.crt yalniz B-OLD (yuklenmeyen) -> var; old.crt hic referanssiz -> var
   assert.deepEqual(o.certs.map((c) => c.path).sort(), [
     '/usr/nginx/ssl/b.crt',
-    '/usr/nginx/ssl/old.crt',
+    '/usr/nginx/ssl/old.crt'
   ]);
   const b = o.certs.find((c) => c.path.endsWith('b.crt'));
   assert.deepEqual(b.usedBy, ['/usr/nginx/conf.d/B-OLD.conf']);
@@ -116,7 +116,7 @@ test('OR2 orphansOf: yuklenmeyen conf, yedek kalibi, kullanilmayan sertifika, re
   // ssl: a.crt/a.key referansli (A-TEST yuklu), old.crt/old.key referanssiz
   assert.deepEqual(o.ssl.map((f) => f.path).sort(), [
     '/usr/nginx/ssl/old.crt',
-    '/usr/nginx/ssl/old.key',
+    '/usr/nginx/ssl/old.key'
   ]);
   assert.equal(o.ssl.find((f) => f.path.endsWith('.key')).isKey, true);
 });
@@ -135,7 +135,7 @@ test('OR3 orphansOf: eski dokum (loaded yok) ve nginx -T dusen sunucu "belirlene
 test('OR4 aggregateCerts loadedUseCount: yalniz yuklu conf kullanimi; loaded bilinmiyorsa = useCount', () => {
   const p = parseDump(DUMP);
   const certs = aggregateCerts([
-    { host: 'ORNGXT01', certUses: p.certUses, certs: p.certs, loaded: p.loaded },
+    { host: 'ORNGXT01', certUses: p.certUses, certs: p.certs, loaded: p.loaded }
   ]);
   const a = certs.find((c) => c.fingerprint === 'AA');
   assert.equal(a.useCount, 1);
@@ -147,17 +147,17 @@ test('OR4 aggregateCerts loadedUseCount: yalniz yuklu conf kullanimi; loaded bil
   assert.equal(o.useCount, 0);
   assert.equal(o.loadedUseCount, 0);
   const noInfo = aggregateCerts([
-    { host: 'X', certUses: p.certUses, certs: p.certs, loaded: null },
+    { host: 'X', certUses: p.certUses, certs: p.certs, loaded: null }
   ]);
   assert.equal(
     noInfo.find((c) => !c.exists).loadedUseCount,
     1,
-    'loaded bilinmiyorsa kullanim yuklu sayilir',
+    'loaded bilinmiyorsa kullanim yuklu sayilir'
   );
   assert.ok(
     BACKUP_RE.test('/usr/nginx/conf.d/X.conf_945') &&
       BACKUP_RE.test('/x/y.conf.bak') &&
-      !BACKUP_RE.test('/usr/nginx/conf.d/A-TEST.conf'),
+      !BACKUP_RE.test('/usr/nginx/conf.d/A-TEST.conf')
   );
 });
 
@@ -180,7 +180,7 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
   fs.writeFileSync(`${pfx}/nginx.conf`, 'include conf.d/*.conf;\n');
   fs.writeFileSync(
     `${pfx}/conf.d/A.conf`,
-    `server {\n  server_name a.test;\n  ssl_certificate ${pp}/ssl/a.crt;\n  ssl_certificate_key ${pp}/ssl/a.key;\n}\n`,
+    `server {\n  server_name a.test;\n  ssl_certificate ${pp}/ssl/a.crt;\n  ssl_certificate_key ${pp}/ssl/a.key;\n}\n`
   );
   fs.writeFileSync(`${pfx}/conf.d/B.conf_77`, 'server { server_name old; }\n');
   fs.writeFileSync(`${pfx}/ssl/a.crt`, 'X');
@@ -189,15 +189,15 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
   // sahte nginx: -t -> ok; -T -> "# configuration file" satirlari; -e ve dzdo zorunlu
   fs.writeFileSync(
     `${pfx}/sbin/nginx`,
-    `#!/bin/bash\ncase " $* " in *" -e "*) ;; *) echo "-e yok" >&2; exit 1;; esac\ncase " $* " in *" -T "*) echo "# configuration file ${pp}/nginx.conf:"; echo "x"; echo "# configuration file ${pp}/conf.d/A.conf:"; exit 0;; esac\necho "syntax is ok"; exit 0\n`,
+    `#!/bin/bash\ncase " $* " in *" -e "*) ;; *) echo "-e yok" >&2; exit 1;; esac\ncase " $* " in *" -T "*) echo "# configuration file ${pp}/nginx.conf:"; echo "x"; echo "# configuration file ${pp}/conf.d/A.conf:"; exit 0;; esac\necho "syntax is ok"; exit 0\n`
   );
   fs.writeFileSync(
     `${tmp}/bin/dzdo`,
-    '#!/bin/bash\n[ "$1" = "-n" ] && shift\necho "DZDO" >> "$DZDO_LOG"\nexec "$@"\n',
+    '#!/bin/bash\n[ "$1" = "-n" ] && shift\necho "DZDO" >> "$DZDO_LOG"\nexec "$@"\n'
   );
   fs.writeFileSync(
     `${tmp}/bin/openssl`,
-    '#!/bin/bash\necho "subject=CN=fake"; echo "issuer=CN=fake"; echo "notAfter=Sep 19 18:46:18 2027 GMT"; exit 0\n',
+    '#!/bin/bash\necho "subject=CN=fake"; echo "issuer=CN=fake"; echo "notAfter=Sep 19 18:46:18 2027 GMT"; exit 0\n'
   );
   fs.chmodSync(`${pfx}/sbin/nginx`, 0o700);
   fs.chmodSync(`${tmp}/bin/dzdo`, 0o700);
@@ -211,7 +211,7 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
     'bmw_portal',
     'nginx_console',
     'files',
-    'nginx_console_dump.sh',
+    'nginx_console_dump.sh'
   );
   const r = spawnSync('bash', [script], {
     encoding: 'utf8',
@@ -220,8 +220,8 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
       PATH: `${tmp}/bin:${process.env.PATH}`,
       NGINX_PREFIX: pp,
       NGINX_ERRLOG: `${tmp}/error.log`,
-      DZDO_LOG: `${tmp}/dzdo.log`,
-    },
+      DZDO_LOG: `${tmp}/dzdo.log`
+    }
   });
   assert.equal(r.status, 0, r.stderr);
   const out = r.stdout;
@@ -231,20 +231,20 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
   assert.deepEqual(
     p.loaded,
     [`${pp}/conf.d/A.conf`, `${pp}/nginx.conf`],
-    'yuklenen liste nginx -T ciktisindan',
+    'yuklenen liste nginx -T ciktisindan'
   );
   assert.deepEqual(
     p.sslFiles.map((f) => f.path).sort(),
     [`${pp}/ssl/a.crt`, `${pp}/ssl/a.key`, `${pp}/ssl/orphan.crt`],
-    'ssl/ dizini ayri bolum: .conf filtresi burada uygulanmaz',
+    'ssl/ dizini ayri bolum: .conf filtresi burada uygulanmaz'
   );
   assert.ok(
     !p.tree.some((f) => /\.conf_77$/.test(f.path)),
-    'yedek dosya agacta yok (*.conf filtresi)',
+    'yedek dosya agacta yok (*.conf filtresi)'
   );
   assert.ok(
     p.certs.has(`${pp}/ssl/orphan.crt`),
-    'ssl/ altindaki referanssiz sertifika da @@CERT ile gelmeli',
+    'ssl/ altindaki referanssiz sertifika da @@CERT ile gelmeli'
   );
   assert.ok(!p.certs.has(`${pp}/ssl/a.key`), 'anahtar asla sertifika gibi okunmaz');
   const o = orphansOf({
@@ -254,20 +254,20 @@ test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T list
     certUses: p.certUses,
     certs: [...p.certs.values()],
     loaded: p.loaded,
-    sslFiles: p.sslFiles,
+    sslFiles: p.sslFiles
   });
   assert.deepEqual(
     o.backups.map((f) => f.path),
     [],
-    'yedek dosya (.conf degil) dokuma girmez',
+    'yedek dosya (.conf degil) dokuma girmez'
   );
   assert.deepEqual(
     o.certs.map((c) => c.path),
-    [`${pp}/ssl/orphan.crt`],
+    [`${pp}/ssl/orphan.crt`]
   );
   assert.deepEqual(
     o.ssl.map((f) => f.path),
-    [`${pp}/ssl/orphan.crt`],
+    [`${pp}/ssl/orphan.crt`]
   );
 });
 
@@ -288,9 +288,9 @@ test('OR7 dump betigi `\\s` GNU eklentisine dayanmiyor (POSIX [[:space:]])', () 
       'bmw_portal',
       'nginx_console',
       'files',
-      'nginx_console_dump.sh',
+      'nginx_console_dump.sh'
     ),
-    'utf8',
+    'utf8'
   );
   const satirlar = script
     .split('\n')
@@ -303,11 +303,11 @@ test('OR6 UI/uc sozlesmesi: /orphans ucu, Kullanilmayan sekmesi, Sertifikalar "k
   const idx = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   assert.ok(
     idx.includes("router.get('/orphans'") && idx.includes('orphansOf(sm, now)'),
-    '/orphans ucu',
+    '/orphans ucu'
   );
   assert.ok(
     /unused: certs\.filter\(\(c\) => c\.loadedUseCount === 0\)/.test(idx),
-    '/certs summary.unused',
+    '/certs summary.unused'
   );
   const page = fs.readFileSync(
     path.join(
@@ -318,23 +318,23 @@ test('OR6 UI/uc sozlesmesi: /orphans ucu, Kullanilmayan sekmesi, Sertifikalar "k
       'src',
       'components',
       'nginx_console',
-      'NginxConsolePage.tsx',
+      'NginxConsolePage.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   // Kapi (canSee) arada olabilir; onemli olan sekmenin OrphansTab'i acmasi.
   assert.ok(
     /\{tab === 'orphans'[\s\S]{0,80}<OrphansTab/.test(page) &&
       page.includes("label: 'Kullanılmayan'"),
-    'Kullanilmayan sekmesi',
+    'Kullanilmayan sekmesi'
   );
   assert.ok(
     page.includes("['unused', 'Kullanılmayan']") && /only === 'unused'/.test(page),
-    'Sertifikalar kullanilmayan filtresi',
+    'Sertifikalar kullanilmayan filtresi'
   );
   const tab = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', 'OrphansTab.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(!/confirm\(|alert\(/.test(tab), 'tarayici popup yok');
   assert.ok(/title=\{path\}/.test(tab) && /title=\{c\.path\}/.test(tab), 'kirpilan yollarda title');

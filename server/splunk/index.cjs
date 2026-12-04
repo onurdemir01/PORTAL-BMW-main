@@ -14,7 +14,9 @@ function initSplunk(app) {
   let requireAuth = (req, res, next) => next();
   try {
     const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') requireAuth = ra;
+    if (typeof ra === 'function') {
+      requireAuth = ra;
+    }
   } catch {
     /* auth modulu yoksa passthrough */
   }
@@ -23,8 +25,9 @@ function initSplunk(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/splunk', requireVisiblePrefix('Performance', { exempt: ['/health'] }));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    app.use('/api/splunk', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Performance', e));
   }
 
   // ── Health ────────────────────────────────────────────────────────────────
@@ -37,11 +40,13 @@ function initSplunk(app) {
       reachable,
       message: (() => {
         if (configured) {
-          if (reachable) return undefined;
+          if (reachable) {
+            return undefined;
+          }
           return 'Splunk sunucusuna ulaşılamıyor (ağ/VPN erişimi gerekli olabilir).';
         }
         return 'SPLUNK_BASE_URL/SPLUNK_TOKEN tanımlı değil — Splunk entegrasyonu devre dışı.';
-      })(),
+      })()
     });
   });
 
@@ -53,19 +58,22 @@ function initSplunk(app) {
   // ── Arama (sabit urun+zaman araligi, serbest SPL yok) ─────────────────────
   app.get('/api/splunk/search', requireAuth, async (req, res) => {
     const { product, windowMinutes, refresh } = req.query;
-    if (!product)
+    if (!product) {
       return res.status(400).json({ ok: false, message: 'product query param zorunlu.' });
+    }
 
     const cacheKey = `splunk-${product}-${windowMinutes || 15}`;
     if (refresh !== '1') {
       const cached = cache.get(cacheKey, SEARCH_TTL);
-      if (cached) return res.json({ ok: true, source: 'cache', ...cached });
+      if (cached) {
+        return res.json({ ok: true, source: 'cache', ...cached });
+      }
     }
 
     try {
       const result = await search({
         product: String(product),
-        windowMinutes: Number(windowMinutes) || 15,
+        windowMinutes: Number(windowMinutes) || 15
       });
       cache.set(cacheKey, result);
       res.json({ ok: true, source: 'live', ...result });

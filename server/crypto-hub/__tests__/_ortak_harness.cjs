@@ -9,7 +9,9 @@ function sahteAuth() {
   return {
     requireAuth(req, res, next) {
       const h = req.headers['x-test-user'];
-      if (!h) return res.status(401).json({ ok: false });
+      if (!h) {
+        return res.status(401).json({ ok: false });
+      }
       req.session = { user: JSON.parse(h) };
       next();
     },
@@ -18,7 +20,7 @@ function sahteAuth() {
         return res.status(403).json({ ok: false });
       }
       next();
-    },
+    }
   };
 }
 
@@ -39,8 +41,8 @@ function istekci(port) {
           headers: {
             'content-type': 'application/json',
             ...(user ? { 'x-test-user': JSON.stringify(user) } : {}),
-            ...(veri ? { 'content-length': Buffer.byteLength(veri) } : {}),
-          },
+            ...(veri ? { 'content-length': Buffer.byteLength(veri) } : {})
+          }
         },
         (res) => {
           let s = '';
@@ -54,10 +56,12 @@ function istekci(port) {
             }
             resolve({ status: res.statusCode, body: j });
           });
-        },
+        }
       );
       req.on('error', reject);
-      if (veri) req.write(veri);
+      if (veri) {
+        req.write(veri);
+      }
       req.end();
     });
   };

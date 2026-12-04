@@ -24,7 +24,7 @@ const ITEMS = [
     fix: 'nginx binary bulunamadı — kurulum/izin kontrolü.',
     rationale:
       'Denetimin diğer maddeleri nginx’in çalıştırılabilmesine bağlıdır; binary yoksa hiçbir ölçü alınamaz.',
-    check: '`nginx -V` çalıştırılır; sürüm satırı okunur.',
+    check: '`nginx -V` çalıştırılır; sürüm satırı okunur.'
   },
   {
     id: '2.1.2',
@@ -36,7 +36,7 @@ const ITEMS = [
     fix: 'nginx WebDAV (--with-http_dav_module) olmadan derlenmeli.',
     rationale:
       'WebDAV modülü açıkken uzaktan dosya yazma yolları açılabilir; web sunucusunda gereksizdir.',
-    check: '`nginx -V` derleme argümanlarında `http_dav_module` aranır.',
+    check: '`nginx -V` derleme argümanlarında `http_dav_module` aranır.'
   },
   {
     id: '2.1.3',
@@ -48,7 +48,7 @@ const ITEMS = [
     fix: 'gzip off; (BREACH/CRIME riski). Kurumda gzip gerekiyorsa istisnaya alın.',
     rationale:
       'TLS üzerinden sıkıştırma (BREACH/CRIME) oturum çerezlerinin sızmasına yol açabilir.',
-    check: '`nginx -V` modülü + birleşik konfigürasyonda `gzip` direktifi.',
+    check: '`nginx -V` modülü + birleşik konfigürasyonda `gzip` direktifi.'
   },
   {
     id: '2.1.4',
@@ -59,7 +59,7 @@ const ITEMS = [
     expects: 'off',
     fix: 'autoindex off; — dizin listeleme kapatılmalı.',
     rationale: 'autoindex açıkken dizin içeriği listelenir; dosya adları ve yapı dışarı sızar.',
-    check: 'Birleşik konfigürasyonda `autoindex` değerleri.',
+    check: 'Birleşik konfigürasyonda `autoindex` değerleri.'
   },
   {
     id: '2.2.1',
@@ -71,7 +71,7 @@ const ITEMS = [
     fix: 'user www; (kurum standardı).',
     rationale:
       'Web sunucusu ayrıcalıksız bir servis hesabıyla çalışmalı; root ile çalışan nginx’te tek açık tüm sunucuyu verir.',
-    check: 'Global bağlamdaki `user` direktifi kurum standardı (www) ile karşılaştırılır.',
+    check: 'Global bağlamdaki `user` direktifi kurum standardı (www) ile karşılaştırılır.'
   },
   {
     id: '2.2.2',
@@ -83,7 +83,7 @@ const ITEMS = [
     fix: 'passwd -l www',
     rationale:
       'Servis hesabıyla interaktif giriş yapılamamalı; kilitli hesap parola ile oturum açmayı engeller.',
-    check: '`passwd -S <kullanıcı>` çıktısındaki durum alanı.',
+    check: '`passwd -S <kullanıcı>` çıktısındaki durum alanı.'
   },
   {
     id: '2.2.3',
@@ -94,7 +94,7 @@ const ITEMS = [
     expects: null,
     fix: 'chsh -s /sbin/nologin www',
     rationale: 'Kabuğu olan servis hesabı, ele geçirilen bir süreçten kalıcı erişime dönüşebilir.',
-    check: '`getent passwd` çıktısındaki kabuk /sbin/nologin ya da /bin/false olmalı.',
+    check: '`getent passwd` çıktısındaki kabuk /sbin/nologin ya da /bin/false olmalı.'
   },
   {
     id: '2.3.1',
@@ -105,7 +105,7 @@ const ITEMS = [
     expects: null,
     fix: 'chown root:root /usr/nginx/nginx.conf',
     rationale: 'Konfigürasyonu yazma yetkisi genişse saldırgan yönlendirme ekleyebilir.',
-    check: '`stat` ile nginx.conf sahibi okunur (root ya da servis hesabı).',
+    check: '`stat` ile nginx.conf sahibi okunur (root ya da servis hesabı).'
   },
   {
     id: '2.3.2',
@@ -117,7 +117,7 @@ const ITEMS = [
     fix: 'chmod 640 /usr/nginx/nginx.conf (diğerlerine kapalı).',
     rationale:
       'Diğer kullanıcılara okuma/yazma açık konfigürasyon, upstream adresleri ve sertifika yollarını sızdırır.',
-    check: '`stat -c %a` ile nginx.conf izinleri; “diğerleri” biti kapalı olmalı.',
+    check: '`stat -c %a` ile nginx.conf izinleri; “diğerleri” biti kapalı olmalı.'
   },
   {
     id: '2.3.3',
@@ -129,7 +129,7 @@ const ITEMS = [
     fix: 'chmod 644 nginx.pid, sahibi root.',
     rationale:
       'PID dosyasına yazabilen bir kullanıcı, nginx’in sinyal göndereceği süreci değiştirebilir.',
-    check: '`stat` ile PID dosyası izni ve sahibi.',
+    check: '`stat` ile PID dosyası izni ve sahibi.'
   },
   {
     id: '2.4.1',
@@ -141,7 +141,7 @@ const ITEMS = [
     fix: 'Dinlenen port listesi kurum politikasıyla karşılaştırılmalı (manuel).',
     rationale: 'Beklenmeyen portta dinleyen bir vhost, denetlenmemiş bir giriş noktasıdır.',
     check:
-      'Birleşik konfigürasyondaki tüm `listen` portları listelenir; karşılaştırma kurum politikasına göre elle yapılır.',
+      'Birleşik konfigürasyondaki tüm `listen` portları listelenir; karşılaştırma kurum politikasına göre elle yapılır.'
   },
   {
     id: '2.4.3',
@@ -153,7 +153,7 @@ const ITEMS = [
     fix: 'keepalive_timeout 10; (kurum değeri farklıysa Kendi referansım ile tanımlayın).',
     rationale:
       'Uzun keepalive, az sayıda istemcinin tüm bağlantı havuzunu tutmasına (DoS) izin verir.',
-    check: 'Global `keepalive_timeout` değeri saniyeye çevrilip sınırla karşılaştırılır.',
+    check: 'Global `keepalive_timeout` değeri saniyeye çevrilip sınırla karşılaştırılır.'
   },
   {
     id: '2.4.4',
@@ -164,7 +164,7 @@ const ITEMS = [
     expects: '10',
     fix: 'send_timeout 10;',
     rationale: 'Yavaş istemciler yanıt gönderimini uzatarak bağlantıları meşgul edebilir.',
-    check: 'Global `send_timeout` değeri.',
+    check: 'Global `send_timeout` değeri.'
   },
   {
     id: '2.5.1',
@@ -175,7 +175,7 @@ const ITEMS = [
     expects: 'off',
     fix: 'server_tokens off; — sürüm bilgisi gizlenir.',
     rationale: 'Sürüm bilgisi, o sürüme ait bilinen açıkların hedefli denenmesini kolaylaştırır.',
-    check: 'Global `server_tokens` değeri; tanımsızsa nginx varsayılanı “on”dur.',
+    check: 'Global `server_tokens` değeri; tanımsızsa nginx varsayılanı “on”dur.'
   },
   {
     id: '2.5.2',
@@ -186,7 +186,7 @@ const ITEMS = [
     expects: null,
     fix: 'error_page ile kurum hata sayfası (gt-error-page.html).',
     rationale: 'Varsayılan hata sayfaları sunucu ve sürüm bilgisini gösterir.',
-    check: 'Konfigürasyonda `error_page` tanımı aranır (kurumda gt-error-page.html).',
+    check: 'Konfigürasyonda `error_page` tanımı aranır (kurumda gt-error-page.html).'
   },
   {
     id: '2.5.4',
@@ -197,7 +197,7 @@ const ITEMS = [
     expects: null,
     fix: 'proxy_hide_header X-Powered-By; (ve benzerleri).',
     rationale: 'Upstream’in döndürdüğü X-Powered-By gibi başlıklar iç mimariyi açık eder.',
-    check: '`proxy_hide_header` satırlarının sayısı.',
+    check: '`proxy_hide_header` satırlarının sayısı.'
   },
   {
     id: '3.2',
@@ -208,7 +208,7 @@ const ITEMS = [
     expects: null,
     fix: 'access_log tanımlı olmalı (bmw formatı).',
     rationale: 'Erişim günlüğü olmadan bir saldırının izi sürülemez.',
-    check: 'Konfigürasyondaki `access_log` değerleri; “off” ya da tanımsız başarısızdır.',
+    check: 'Konfigürasyondaki `access_log` değerleri; “off” ya da tanımsız başarısızdır.'
   },
   {
     id: '3.3',
@@ -219,7 +219,7 @@ const ITEMS = [
     expects: null,
     fix: 'error_log /web_log/error.log warn; (info|notice|warn|error).',
     rationale: 'Hata günlüğü uygun seviyede tutulmazsa saldırı belirtileri kaydedilmez.',
-    check: 'Global `error_log` satırındaki seviye (info|notice|warn|error).',
+    check: 'Global `error_log` satırındaki seviye (info|notice|warn|error).'
   },
   {
     id: '3.4',
@@ -230,7 +230,7 @@ const ITEMS = [
     expects: null,
     fix: 'nginx_log_rotate job’ı /web_log altına logrotate kurar.',
     rationale: 'Rotasyon yoksa disk dolar ve günlükler kaybolur; olay incelemesi imkânsızlaşır.',
-    check: '/etc/logrotate.d altında nginx kaydı ya da /web_log altındaki kurum rotasyon dosyası.',
+    check: '/etc/logrotate.d altında nginx kaydı ya da /web_log altındaki kurum rotasyon dosyası.'
   },
   {
     id: '3.7',
@@ -241,7 +241,7 @@ const ITEMS = [
     expects: null,
     fix: 'proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;',
     rationale: 'Proxy arkasında gerçek istemci IP’si geçirilmezse günlükler tek bir IP gösterir.',
-    check: '`proxy_set_header X-Forwarded-For` satırlarının sayısı.',
+    check: '`proxy_set_header X-Forwarded-For` satırlarının sayısı.'
   },
   {
     id: '4.1.1',
@@ -252,7 +252,7 @@ const ITEMS = [
     expects: null,
     fix: 'return 301 https://$host$request_uri;',
     rationale: 'Şifresiz HTTP isteği, kimlik bilgilerini açık metin olarak taşır.',
-    check: 'Konfigürasyonda `return 301/302 https://` yönlendirmesi aranır.',
+    check: 'Konfigürasyonda `return 301/302 https://` yönlendirmesi aranır.'
   },
   {
     id: '4.1.3',
@@ -263,7 +263,7 @@ const ITEMS = [
     expects: null,
     fix: 'chmod 600 (yalnız sahibi) — ssl_certificate_key dosyaları.',
     rationale: 'Özel anahtarı okuyabilen herkes trafiği çözebilir ve sunucuyu taklit edebilir.',
-    check: '`ssl_certificate_key` dosyalarının izinleri; yalnız sahibine açık olmalı.',
+    check: '`ssl_certificate_key` dosyalarının izinleri; yalnız sahibine açık olmalı.'
   },
   {
     id: '4.1.4',
@@ -274,7 +274,7 @@ const ITEMS = [
     expects: 'TLSv1.2 TLSv1.3',
     fix: 'ssl_protocols TLSv1.2 TLSv1.3;',
     rationale: 'TLS 1.0/1.1 ve SSL sürümlerinde bilinen kriptografik zayıflıklar vardır.',
-    check: 'Global `ssl_protocols` değeri.',
+    check: 'Global `ssl_protocols` değeri.'
   },
   {
     id: '4.1.5',
@@ -286,7 +286,7 @@ const ITEMS = [
     fix: 'ssl_ciphers listesinde RC4/MD5/DES/NULL/EXPORT olmamalı.',
     rationale: 'Zayıf şifre takımları trafiğin çözülmesini kolaylaştırır.',
     check:
-      '`ssl_ciphers` listesindeki pozitif girdilerde RC4/MD5/DES/NULL/EXPORT aranır (`!` ile dışlananlar sayılmaz).',
+      '`ssl_ciphers` listesindeki pozitif girdilerde RC4/MD5/DES/NULL/EXPORT aranır (`!` ile dışlananlar sayılmaz).'
   },
   {
     id: '4.1.6',
@@ -297,7 +297,7 @@ const ITEMS = [
     expects: null,
     fix: 'ssl_dhparam /usr/nginx/ssl/dhparam.pem; (2048+ bit).',
     rationale: 'Paylaşılan/zayıf DH parametreleri Logjam türü saldırılara açıktır.',
-    check: '`ssl_dhparam` tanımı.',
+    check: '`ssl_dhparam` tanımı.'
   },
   {
     id: '4.1.7',
@@ -309,7 +309,7 @@ const ITEMS = [
     fix: 'ssl_stapling on; ssl_stapling_verify on;',
     rationale:
       'OCSP stapling, iptal edilmiş sertifikanın hızlı fark edilmesini sağlar ve gizliliği artırır.',
-    check: 'Global `ssl_stapling` değeri.',
+    check: 'Global `ssl_stapling` değeri.'
   },
   {
     id: '4.1.8',
@@ -320,7 +320,7 @@ const ITEMS = [
     expects: null,
     fix: 'add_header Strict-Transport-Security "max-age=15768000" always;',
     rationale: 'HSTS, tarayıcının HTTPS’e zorlanmasını sağlar; düşürme saldırılarını engeller.',
-    check: '`Strict-Transport-Security` başlığındaki `max-age` değeri.',
+    check: '`Strict-Transport-Security` başlığındaki `max-age` değeri.'
   },
   {
     id: '4.1.13',
@@ -332,7 +332,7 @@ const ITEMS = [
     fix: 'ssl_session_tickets off;',
     rationale:
       'Session ticket anahtarları düzenli değişmezse ileri gizlilik (forward secrecy) kaybolur.',
-    check: 'Global `ssl_session_tickets` değeri.',
+    check: 'Global `ssl_session_tickets` değeri.'
   },
   {
     id: '5.2.1',
@@ -343,7 +343,7 @@ const ITEMS = [
     expects: null,
     fix: 'client_header_timeout 10; client_body_timeout 10;',
     rationale: 'Yavaş istek saldırıları (Slowloris) bağlantıları açık tutarak sunucuyu tüketir.',
-    check: 'Global `client_header_timeout` ve `client_body_timeout` değerleri.',
+    check: 'Global `client_header_timeout` ve `client_body_timeout` değerleri.'
   },
   {
     id: '5.2.2',
@@ -354,7 +354,7 @@ const ITEMS = [
     expects: '100K',
     fix: 'CIS 100K önerir; kurum değerini “Kendi referansım” ile tanımlayın (ör. 1m, 10m).',
     rationale: 'Sınırsız gövde boyutu, bellek/disk tüketen yükleme saldırılarına izin verir.',
-    check: 'Global `client_max_body_size` değeri; kurum sınırı Portal’dan tanımlanır.',
+    check: 'Global `client_max_body_size` değeri; kurum sınırı Portal’dan tanımlanır.'
   },
   {
     id: '5.2.3',
@@ -365,7 +365,7 @@ const ITEMS = [
     expects: '2 1k',
     fix: 'large_client_header_buffers 2 1k;',
     rationale: 'Aşırı büyük başlık tamponları bellek tüketimi için kullanılabilir.',
-    check: 'Global `large_client_header_buffers` değeri.',
+    check: 'Global `large_client_header_buffers` değeri.'
   },
   {
     id: '5.3.1',
@@ -376,7 +376,7 @@ const ITEMS = [
     expects: null,
     fix: 'add_header X-Frame-Options "SAMEORIGIN";',
     rationale: 'Çerçeveleme (clickjacking) saldırılarında sayfa görünmez bir çerçevede açılır.',
-    check: '`add_header X-Frame-Options` satırı.',
+    check: '`add_header X-Frame-Options` satırı.'
   },
   {
     id: '5.3.2',
@@ -387,7 +387,7 @@ const ITEMS = [
     expects: 'nosniff',
     fix: 'add_header X-Content-Type-Options "nosniff";',
     rationale: 'Tarayıcının içerik türünü tahmin etmesi (MIME sniffing) XSS’e yol açabilir.',
-    check: '`add_header X-Content-Type-Options` satırı.',
+    check: '`add_header X-Content-Type-Options` satırı.'
   },
   {
     id: '5.3.3',
@@ -398,8 +398,8 @@ const ITEMS = [
     expects: '1; mode=block',
     fix: 'add_header X-XSS-Protection "1; mode=block";',
     rationale: 'Eski tarayıcılarda yansıyan XSS için ek koruma sağlar.',
-    check: '`add_header X-XSS-Protection` satırı.',
-  },
+    check: '`add_header X-XSS-Protection` satırı.'
+  }
 ];
 
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
@@ -410,7 +410,9 @@ function cmpItemId(a, b) {
   const pb = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d;
+    if (d) {
+      return d;
+    }
   }
   return 0;
 }
@@ -442,13 +444,23 @@ function numUnit(v) {
   return m ? { n: Number(m[1]), u: m[2] } : null;
 }
 function sameVal(a, b) {
-  if (normVal(a) === normVal(b)) return true;
+  if (normVal(a) === normVal(b)) {
+    return true;
+  }
   const A = numUnit(a);
   const B = numUnit(b);
-  if (!A || !B) return false;
-  if (A.u === B.u) return A.n === B.n;
-  if (!A.u || !B.u) return A.n === B.n;
-  if (BYTE_UNIT[A.u] && BYTE_UNIT[B.u]) return A.n * BYTE_UNIT[A.u] === B.n * BYTE_UNIT[B.u];
+  if (!A || !B) {
+    return false;
+  }
+  if (A.u === B.u) {
+    return A.n === B.n;
+  }
+  if (!A.u || !B.u) {
+    return A.n === B.n;
+  }
+  if (BYTE_UNIT[A.u] && BYTE_UNIT[B.u]) {
+    return A.n * BYTE_UNIT[A.u] === B.n * BYTE_UNIT[B.u];
+  }
   return false;
 }
 

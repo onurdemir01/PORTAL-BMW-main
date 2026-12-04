@@ -14,17 +14,23 @@ const FIELDS = 7;
 // Tek satir → obje. Bozuk/eksik satir null doner (cagiran filtreler).
 function parseObjectLine(line) {
   const raw = String(line == null ? '' : line);
-  if (!raw.trim()) return null;
+  if (!raw.trim()) {
+    return null;
+  }
 
   const parts = raw.split('|');
   // Alan sayisi TAM tutmali. Az ise satir yarim; FAZLA ise bir alan (pratikte `image`,
   // cunku Kubernetes image dizesini bicim olarak dogrulamaz) icinde `|` gecmis ve tum
   // alanlar KAYMIS demektir — sessizce yanlis veri yazmaktansa satiri atiyoruz.
   // Ad ve etiket degerlerinde `|` zaten yasak, o yuzden kayma yalnizca buradan gelebilir.
-  if (parts.length !== FIELDS) return null;
+  if (parts.length !== FIELDS) {
+    return null;
+  }
 
   const [kind, name, replicas, image, podImage, labelApp, created] = parts.map((p) => p.trim());
-  if (!name) return null;
+  if (!name) {
+    return null;
+  }
 
   const n = Number(replicas);
   return {
@@ -35,7 +41,7 @@ function parseObjectLine(line) {
     // Is yuklerinde spec.template.spec.containers[0], Pod'da spec.containers[0].
     image: image || podImage || null,
     labelApp: labelApp || null,
-    created: created || null,
+    created: created || null
   };
 }
 
@@ -48,7 +54,7 @@ function parseResultEntry(entry) {
     namespace: String(e.namespace || ''),
     status: e.status === 'ok' ? 'ok' : 'error',
     error: String(e.error || ''),
-    objects,
+    objects
   };
 }
 
@@ -60,12 +66,14 @@ function parseAppDiscoveryResult(artifacts) {
 
   const byCluster = new Map();
   for (const e of entries) {
-    if (!byCluster.has(e.clusterName)) byCluster.set(e.clusterName, []);
+    if (!byCluster.has(e.clusterName)) {
+      byCluster.set(e.clusterName, []);
+    }
     byCluster.get(e.clusterName).push({
       namespace: e.namespace,
       status: e.status,
       error: e.error,
-      objects: e.objects,
+      objects: e.objects
     });
   }
 
@@ -75,10 +83,10 @@ function parseAppDiscoveryResult(artifacts) {
     overallStatus: String(a.overall_status || 'unknown').trim() || 'unknown',
     clusters: [...byCluster.entries()].map(([clusterName, namespaces]) => ({
       clusterName,
-      namespaces,
+      namespaces
     })),
     // Onbellege yazarken duz liste daha kullanisli.
-    entries,
+    entries
   };
 }
 

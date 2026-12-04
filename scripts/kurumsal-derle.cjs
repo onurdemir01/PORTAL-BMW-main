@@ -8,10 +8,9 @@
 // bu betigi cagirir; derleme adimlari KODLA BIRLIKTE surumlenir ve her dal kendi adimlarini kosar.
 // Adim eklemek / degistirmek groovy degisikligi GEREKTIRMEZ.
 //
-// ILK ADIM TESLIM BUTUNLUGU (2026-11-18, kurumsal is #48): kurumsal dal main'in yarim bir kopyasiydi
-// (bu betik gelmis, package.json satiri gelmemisti). scripts/teslim.cjs kodu main'in imzasiyla
-// (kalite/teslim.json) karsilastirir; yarim kopya anlasilmaz bir adimda degil, burada ve dosya dosya
-// soylenerek durur.
+// Teslim imzasi YOK (2026-12-04, kullanici karari): kurumsal tarafta dosya alinir, silinir ya da
+// degistirilir; derleme main ile birebir esitlik aramaz. Eksik bir parca, ilgili adimin kendi hatasiyla
+// durur (or. derleme araclari yoksa kur.cjs, paket satiri yoksa npm).
 //
 // SOZLESME (degismez; deploy/jenkins/*.groovy ve server/__tests__/kurumsal-pipeline.test.js):
 //   - betik adi: kurumsal:derle
@@ -28,8 +27,6 @@ const CIKTI = 'build/BMWPORTAL/PORTAL-BMW-main';
 const NODE = process.execPath;
 
 const ADIMLAR = [
-  // Kurumsal daldaki kod main'in birebir kopyasi mi (yarim aktarim: is #48)?
-  { ad: 'teslim butunlugu', komut: NODE, argumanlar: ['scripts/teslim.cjs', '--dogrula'] },
   // Derleme araclari (vite vb.) gelistirme/ agacindan; kokteki `npm install` yalniz calisma zamani.
   { ad: 'derleme araclari', komut: NODE, argumanlar: ['scripts/kur.cjs'] },
   // CI'in gercek testlerle urettigi kapsam raporu -> coverage/lcov.info (bayatsa Sonar kosusu duser).
@@ -39,8 +36,8 @@ const ADIMLAR = [
   {
     ad: 'calisma zamani paketi',
     komut: NODE,
-    argumanlar: ['scripts/paket.cjs', '--cikti', CIKTI, '--derleme-yok'],
-  },
+    argumanlar: ['scripts/paket.cjs', '--cikti', CIKTI, '--derleme-yok']
+  }
 ];
 
 /** Adimlari sirayla kosar; ilk dusen adimda durur. Cikis kodunu doner (0 = hepsi tamam). */
@@ -49,18 +46,22 @@ const coz = (komut) => (path.isAbsolute(komut) ? komut : aracYolu(komut));
 
 function calistir(
   adimlar = ADIMLAR,
-  { kos = spawnSync, yaz = console.log, hata = console.error, cozumle = coz } = {},
+  { kos = spawnSync, yaz = console.log, hata = console.error, cozumle = coz } = {}
 ) {
   for (const [i, a] of adimlar.entries()) {
     yaz(
-      `[kurumsal] ${i + 1}/${adimlar.length} ${a.ad}: ${[path.basename(a.komut), ...a.argumanlar].join(' ')}`,
+      `[kurumsal] ${i + 1}/${adimlar.length} ${a.ad}: ${[path.basename(a.komut), ...a.argumanlar].join(' ')}`
     );
     const r = kos(cozumle(a.komut), a.argumanlar, { cwd: KOK, stdio: 'inherit', env: process.env });
     const kod = r.error || r.status == null ? 1 : r.status;
     if (kod !== 0) {
       const ayrinti = [`cikis ${kod}`];
-      if (r.error) ayrinti.push(r.error.message);
-      if (r.signal) ayrinti.push(`sinyal ${r.signal}`);
+      if (r.error) {
+        ayrinti.push(r.error.message);
+      }
+      if (r.signal) {
+        ayrinti.push(`sinyal ${r.signal}`);
+      }
       hata(`[kurumsal] ADIM DUSTU: ${a.ad} (${ayrinti.join(', ')})`);
       return kod;
     }
@@ -69,6 +70,8 @@ function calistir(
   return 0;
 }
 
-if (require.main === module) process.exit(calistir());
+if (require.main === module) {
+  process.exit(calistir());
+}
 
 module.exports = { ADIMLAR, CIKTI, calistir };

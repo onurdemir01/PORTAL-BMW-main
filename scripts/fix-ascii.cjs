@@ -21,7 +21,7 @@ const {
   CONSOLE_RE,
   kaynakDosyalari,
   findCommentStart,
-  denetlenenBolumler,
+  denetlenenBolumler
 } = require('./ascii-kurali.cjs');
 
 const TR_MAP = {
@@ -36,7 +36,7 @@ const TR_MAP = {
   ş: 's',
   Ş: 'S',
   ü: 'u',
-  Ü: 'U',
+  Ü: 'U'
 };
 const TR_RE_G = /[çğıöşüÇĞİÖŞÜ]/g;
 
@@ -65,7 +65,9 @@ function stripComments(text) {
       continue;
     }
     const rest = line.slice(ci);
-    if (rest.startsWith('/*') && !rest.includes('*/')) inBlock = true;
+    if (rest.startsWith('/*') && !rest.includes('*/')) {
+      inBlock = true;
+    }
     out.push(line.slice(0, ci));
   }
   return out.join('\n');
@@ -78,12 +80,16 @@ function fixFile(file) {
   for (const { satir, bas, son } of denetlenenBolumler(lines)) {
     const line = lines[satir];
     const bolum = line.slice(bas, son);
-    if (!TR_RE.test(bolum)) continue;
+    if (!TR_RE.test(bolum)) {
+      continue;
+    }
     lines[satir] = line.slice(0, bas) + translit(bolum) + line.slice(son);
     changed++;
   }
 
-  if (!changed) return 0;
+  if (!changed) {
+    return 0;
+  }
   const result = lines.join('\n');
 
   // GUVENLIK KAPISI: yorumlar disinda hicbir sey degismemeli.

@@ -32,7 +32,7 @@ test('ask_variables=false + DOLU extra_vars → 409 ile reddedilir (proxy 5xx go
       await assert.rejects(
         () =>
           preflight.assertTemplateAcceptsExtraVars(1, 42, VARS, {
-            label: 'logx_ocp_app_discovery',
+            label: 'logx_ocp_app_discovery'
           }),
         (err) => {
           // 503 DEGIL: ters-proxy 5xx govdesini SPA ile degistirdigi icin mesaj kullaniciya
@@ -43,9 +43,9 @@ test('ask_variables=false + DOLU extra_vars → 409 ile reddedilir (proxy 5xx go
           assert.match(err.message, /Prompt on launch/i);
           assert.match(err.message, /logx_ocp_app_discovery/);
           return true;
-        },
+        }
       );
-    },
+    }
   );
 });
 

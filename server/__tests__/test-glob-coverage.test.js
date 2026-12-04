@@ -31,8 +31,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 
 function findTestDirs(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
-    if (e.name === 'node_modules' || e.name === '.git') continue;
+    if (!e.isDirectory()) {
+      continue;
+    }
+    if (e.name === 'node_modules' || e.name === '.git') {
+      continue;
+    }
     const p = path.join(dir, e.name);
     if (e.name === '__tests__') {
       out.push(path.relative(ROOT, p));
@@ -46,7 +50,7 @@ function findTestDirs(dir, out = []) {
 test('npm test glob’u TUM test dizinlerini kapsiyor', () => {
   const dirs = [
     ...findTestDirs(path.join(ROOT, 'server')),
-    ...findTestDirs(path.join(ROOT, 'src')),
+    ...findTestDirs(path.join(ROOT, 'src'))
   ];
   assert.ok(dirs.length > 5, `test dizini taramasi suphesiz az sonuc verdi: ${dirs.length}`);
 
@@ -54,7 +58,7 @@ test('npm test glob’u TUM test dizinlerini kapsiyor', () => {
   assert.deepEqual(
     missing,
     [],
-    `bu dizinlerdeki testler HIC KOSMUYOR — scripts/run-tests.cjs TEST_DIRS'e ekle:\n${missing.join('\n')}`,
+    `bu dizinlerdeki testler HIC KOSMUYOR — scripts/run-tests.cjs TEST_DIRS'e ekle:\n${missing.join('\n')}`
   );
 });
 
@@ -105,7 +109,7 @@ test('CI VITEST de kosuyor (React bilesen testleri kosmayan suit olmasin)', () =
   assert.match(
     jenkinsShSteps(),
     /npm run test:ui\b/,
-    'Jenkinsfile bir adimda `npm run test:ui` calistirmali — bilesen testleri CI da kosmuyor',
+    'Jenkinsfile bir adimda `npm run test:ui` calistirmali — bilesen testleri CI da kosmuyor'
   );
 });
 
@@ -114,7 +118,7 @@ test('CI ESLINT kosuyor (kurulmus ama cagrilmayan kapi olmasin)', () => {
   assert.match(
     jenkinsShSteps(),
     /npm run lint\b(?!:)/,
-    'Jenkinsfile bir adimda `npm run lint` calistirmali',
+    'Jenkinsfile bir adimda `npm run lint` calistirmali'
   );
 });
 
@@ -192,7 +196,7 @@ test('RT1 `--max-warnings` siniri GERCEK uyari sayisiyla AYNI', () => {
     out = execFileSync(process.execPath, [eslintBin, 'src/', 'server/', '-f', 'json'], {
       cwd: ROOT,
       encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
+      maxBuffer: 64 * 1024 * 1024
     });
   } catch (err) {
     // eslint uyari varken de 0 doner (hata yoksa); yine de savunmaci okuyoruz.
@@ -209,6 +213,6 @@ test('RT1 `--max-warnings` siniri GERCEK uyari sayisiyla AYNI', () => {
     `Sinir ${declared}, gercek uyari ${actual}.\n` +
       (actual < declared
         ? `Uyari AZALMIS — sinirI ${actual} yapin ki kazanim KILITLENSIN.`
-        : `Uyari ARTMIS — yeni uyari eklenmis. Ya duzeltin ya da bilerek siniri yukseltin.`),
+        : `Uyari ARTMIS — yeni uyari eklenmis. Ya duzeltin ya da bilerek siniri yukseltin.`)
   );
 });

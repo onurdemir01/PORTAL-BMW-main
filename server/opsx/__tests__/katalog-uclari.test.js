@@ -26,7 +26,7 @@ const res = () => ({
   json(b) {
     this.govde = b;
     return this;
-  },
+  }
 });
 const hata = (status) => Object.assign(new Error('okunamadi'), status ? { status } : {});
 
@@ -36,7 +36,7 @@ test('KU1 uygulama arama LogX kaynagindan; hata durumu korunur', async () => {
   await K.uygulamaAra({ query: { search: 'api' } }, r);
   assert.deepEqual(
     [r.kod, r.govde],
-    [200, { ok: true, apps: [{ name: 'pay-api' }], kaynak: 'envanter' }],
+    [200, { ok: true, apps: [{ name: 'pay-api' }], kaynak: 'envanter' }]
   );
   durum.legacy = async () => {
     throw hata(503);
@@ -50,7 +50,9 @@ test('KU2 sunucular verilen hostsForApp ile', async () => {
   const sorulan = [];
   const uc = K.sunucular(async (app) => {
     sorulan.push(app);
-    if (app === 'yok') throw hata();
+    if (app === 'yok') {
+      throw hata();
+    }
     return [{ host: 'APP01' }];
   });
   let r = res();
@@ -79,7 +81,9 @@ test("KU4 namespace'ler: env / tenant zorunlu, kullanici kapiya gider", async ()
   const cagri = [];
   const uc = K.ocpNamespaceleri(async (env, tenant, user) => {
     cagri.push([env, tenant, user.username]);
-    if (tenant === 'kirik') throw hata(409);
+    if (tenant === 'kirik') {
+      throw hata(409);
+    }
     return ['ns-a'];
   });
   for (const query of [{}, { env: 'dev' }, { tenant: 'pay' }, { env: ' ', tenant: 'pay' }]) {
@@ -95,6 +99,6 @@ test("KU4 namespace'ler: env / tenant zorunlu, kullanici kapiya gider", async ()
   assert.equal(r.kod, 409);
   assert.deepEqual(cagri, [
     ['dev', 'pay', 'u'],
-    ['dev', 'kirik', undefined],
+    ['dev', 'kirik', undefined]
   ]);
 });

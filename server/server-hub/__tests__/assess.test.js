@@ -16,14 +16,14 @@ const assess = (d, o) => assessHam(d, { now: NOW, ...(o || {}) });
 const base = () => ({
   hosts: [
     { host: 'ODCRAAP01', scan_date: D, products: 'JBOSS7 RHA', wall_s: 4.2, cpu_s: 1.1 },
-    { host: 'ODCRWAP01', scan_date: D, products: 'RHA', wall_s: 2, cpu_s: 0.5 },
+    { host: 'ODCRWAP01', scan_date: D, products: 'RHA', wall_s: 2, cpu_s: 0.5 }
   ],
   init: [
     { host: 'ODCRAAP01', root: 'vhosting', file: 'start.sh', status: 'OK' },
-    { host: 'ODCRAAP01', root: 'vhosting', file: 'functions.sh', status: 'DIFF' },
+    { host: 'ODCRAAP01', root: 'vhosting', file: 'functions.sh', status: 'DIFF' }
   ],
   jboss: [
-    { host: 'ODCRAAP01', gen: 7, host_name: 'master', host_state: 'running', cli: 'OK', note: '' },
+    { host: 'ODCRAAP01', gen: 7, host_name: 'master', host_state: 'running', cli: 'OK', note: '' }
   ],
   jvms: [
     {
@@ -34,7 +34,7 @@ const base = () => ({
       running: 1,
       auto_start: 'false',
       server_state: 'running',
-      ports: '8080,9990',
+      ports: '8080,9990'
     },
     {
       host: 'ODCRAAP01',
@@ -44,7 +44,7 @@ const base = () => ({
       running: 0,
       auto_start: 'false',
       server_state: 'stopped',
-      ports: '',
+      ports: ''
     },
     {
       host: 'ODCRAAP01',
@@ -54,8 +54,8 @@ const base = () => ({
       running: 1,
       auto_start: 'true',
       server_state: 'restart-required',
-      ports: '8180',
-    },
+      ports: '8180'
+    }
   ],
   web: [{ host: 'ODCRWAP01', product: 'RHA', running: 1, syntax: 'OK', detail: '2 vhost' }],
   vhosts: [
@@ -72,7 +72,7 @@ const base = () => ({
       hc_24h: 5,
       shared: 0,
       sampled: 0,
-      conf_file: '/usr/apache/conf/vhosts.conf',
+      conf_file: '/usr/apache/conf/vhosts.conf'
     },
     {
       host: 'ODCRWAP01',
@@ -87,14 +87,14 @@ const base = () => ({
       hc_24h: 40,
       shared: 0,
       sampled: 0,
-      conf_file: '/usr/apache/conf/old.conf',
-    },
+      conf_file: '/usr/apache/conf/old.conf'
+    }
   ],
   ips: [
     { host: 'ODCRWAP01', ip: '10.1.1.13', iface: 'eth0', used_by: 'RHA', is_primary: 0 },
     { host: 'ODCRWAP01', ip: '10.1.1.99', iface: 'eth0', used_by: 'none', is_primary: 0 },
-    { host: 'ODCRWAP01', ip: '10.1.1.10', iface: 'eth0', used_by: 'other', is_primary: 1 },
-  ],
+    { host: 'ODCRWAP01', ip: '10.1.1.10', iface: 'eth0', used_by: 'other', is_primary: 1 }
+  ]
 });
 
 test("SH1: proxy hedefi (host:port) ile JVM<->vhost kesin eslesir; trafik JVM'e yazilir", () => {
@@ -165,7 +165,7 @@ test('SH4: web sunucusu: bosta IP BILGI (uyari degil, 2026-10-19), JVM\'e esli v
     hc_24h: 0,
     shared: 0,
     sampled: 0,
-    conf_file: '/usr/apache/conf/lonely.conf',
+    conf_file: '/usr/apache/conf/lonely.conf'
   });
   const r = assess(d);
   const web = r.hosts.find((h) => h.host === 'ODCRWAP01');
@@ -190,14 +190,14 @@ test('SH5: apache sozdizimi hatasi -> danger + satir yorumlama eylemi (dosya:sat
     product: 'IHS',
     running: 0,
     syntax: 'FAIL',
-    detail: "Syntax error on line 12 of /usr/IBMIHS/conf/httpd.conf: Invalid command 'Foo'",
+    detail: "Syntax error on line 12 of /usr/IBMIHS/conf/httpd.conf: Invalid command 'Foo'"
   });
   d.web.push({
     host: 'ODCRWAP01',
     product: 'NGINX',
     running: 1,
     syntax: 'FAIL',
-    detail: 'nginx: [emerg] unknown directive',
+    detail: 'nginx: [emerg] unknown directive'
   });
   const r = assess(d);
   const web = r.hosts.find((h) => h.host === 'ODCRWAP01');
@@ -208,7 +208,7 @@ test('SH5: apache sozdizimi hatasi -> danger + satir yorumlama eylemi (dosya:sat
     action: 'apache_comment_line',
     product: 'IHS',
     file: '/usr/IBMIHS/conf/httpd.conf',
-    line: 12,
+    line: 12
   });
   assert.equal(fails.find((f) => f.text.startsWith('NGINX')).fix, null);
   assert.equal(web.status, 'danger');
@@ -249,14 +249,14 @@ test('SH7: kapali JVM web katmanina eslenemezse retire adayi DENMEZ (kanit yok)'
 test('SH8: parseTargets host:port / ajp / IPv6 / bos', () => {
   assert.deepEqual(parseTargets('odcraap01.fw.local:8080, 10.1.1.5:8180'), [
     { host: 'ODCRAAP01', port: 8080 },
-    { host: '10.1.1.5', port: 8180 },
+    { host: '10.1.1.5', port: 8180 }
   ]);
   assert.deepEqual(parseTargets('app1_up'), [{ host: 'APP1_UP', port: null }]);
   assert.deepEqual(parseTargets(''), []);
   // koseli IPv6 literal (2026-10-02, C1): eskiden desene uymadigi icin hedef DUSUYORDU
   assert.deepEqual(parseTargets('[::1]:8180, [FE80::1]'), [
     { host: '::1', port: 8180 },
-    { host: 'fe80::1', port: null },
+    { host: 'fe80::1', port: null }
   ]);
   // kesik liste (C4): '~' iceren parca (yarim hedef ya da ~TRUNC jetonu) hedef SAYILMAZ
   const { hedefListesi } = require('../assess.cjs');
@@ -264,7 +264,7 @@ test('SH8: parseTargets host:port / ajp / IPv6 / bos', () => {
     parcalar: ['a.bmw.de:80'],
     eksik: true,
     dinamik: false,
-    gosterim: 'a.bmw.de:80,~',
+    gosterim: 'a.bmw.de:80,~'
   });
   assert.deepEqual(hedefListesi('a.bmw.de:80,~TRUNC').parcalar, ['a.bmw.de:80']);
   // ayristirici da jetonu hedef saymaz (README: '~TRUNC' host[:port] desenine uyar)
@@ -273,46 +273,46 @@ test('SH8: parseTargets host:port / ajp / IPv6 / bos', () => {
     parcalar: ['a.bmw.de:80'],
     eksik: false,
     dinamik: false,
-    gosterim: 'a.bmw.de:80',
+    gosterim: 'a.bmw.de:80'
   });
   // DINAMIK PROXY JETONU (tur 3, #6): '~DYNAMIC' kesme DEGIL (liste tam), hedef de DEGIL
   assert.deepEqual(hedefListesi('a.bmw.de:80,~DYNAMIC'), {
     parcalar: ['a.bmw.de:80'],
     eksik: false,
     dinamik: true,
-    gosterim: 'a.bmw.de:80,~DYNAMIC',
+    gosterim: 'a.bmw.de:80,~DYNAMIC'
   });
   assert.deepEqual(hedefListesi('~DYNAMIC'), {
     parcalar: [],
     eksik: false,
     dinamik: true,
-    gosterim: '~DYNAMIC',
+    gosterim: '~DYNAMIC'
   });
   // tarayici bicimi (A, scan.sh rec()): jeton listenin BASINDA; sira gosterimde korunur
   assert.deepEqual(hedefListesi('~DYNAMIC,crm-vip.bmw.local:8180'), {
     parcalar: ['crm-vip.bmw.local:8180'],
     eksik: false,
     dinamik: true,
-    gosterim: '~DYNAMIC,crm-vip.bmw.local:8180',
+    gosterim: '~DYNAMIC,crm-vip.bmw.local:8180'
   });
   // dinamik + kesik birlikte: ikisi de isaretlenir
   assert.deepEqual(hedefListesi('a.bmw.de:80,~DYNAMIC,~TRUNC'), {
     parcalar: ['a.bmw.de:80'],
     eksik: true,
     dinamik: true,
-    gosterim: 'a.bmw.de:80,~DYNAMIC,~',
+    gosterim: 'a.bmw.de:80,~DYNAMIC,~'
   });
   // yarim kalmis jeton (yukleyici kesmesi) dinamik DEGIL, kesiktir
   assert.deepEqual(hedefListesi('a.bmw.de:80,~DYN ~'), {
     parcalar: ['a.bmw.de:80'],
     eksik: true,
     dinamik: false,
-    gosterim: 'a.bmw.de:80,~',
+    gosterim: 'a.bmw.de:80,~'
   });
   assert.deepEqual(
     parseTargets('a.bmw.de:80,~DYNAMIC'),
     [{ host: 'A', port: 80 }],
-    'jeton hedef sanildi',
+    'jeton hedef sanildi'
   );
 });
 
@@ -321,7 +321,7 @@ test('SH9: init uyumu FILO COGUNLUGUNA gore (Denetim ile ayni): repo referansind
   const d = base();
   d.hosts.push(
     { host: 'H2', scan_date: D, products: 'JBOSS7' },
-    { host: 'H3', scan_date: D, products: 'JBOSS7' },
+    { host: 'H3', scan_date: D, products: 'JBOSS7' }
   );
   // start.sh: 3 sunucuda ayni sha 'A' ama repo referansi baska (hepsi DIFF geldi) -> cogunluk A, hepsi OK
   d.init = [
@@ -332,14 +332,14 @@ test('SH9: init uyumu FILO COGUNLUGUNA gore (Denetim ile ayni): repo referansind
     { host: 'ODCRAAP01', root: 'vhosting', file: 'functions.sh', status: 'OK', sha512: 'B' },
     { host: 'H2', root: 'vhosting', file: 'functions.sh', status: 'OK', sha512: 'B' },
     { host: 'H3', root: 'vhosting', file: 'functions.sh', status: 'DIFF', sha512: 'C' },
-    { host: 'H3', root: 'vhosting', file: 'startNginx.sh', status: 'MISSING', sha512: null },
+    { host: 'H3', root: 'vhosting', file: 'startNginx.sh', status: 'MISSING', sha512: null }
   ];
   const r = assess(d);
   const h1 = r.hosts.find((h) => h.host === 'ODCRAAP01'),
     h3 = r.hosts.find((h) => h.host === 'H3');
   assert.ok(
     !h1.findings.some((f) => f.code === 'INIT_DIFF'),
-    'repo referansindan farkli ama cogunlukla ayni -> bulgu yok',
+    'repo referansindan farkli ama cogunlukla ayni -> bulgu yok'
   );
   assert.equal(h1.init.find((i) => i.file === 'start.sh').status, 'OK');
   // OLCUT YALNIZ start.sh (2026-10-06): H3'teki fark functions.sh'ta -> info, olcut disi.
@@ -348,7 +348,7 @@ test('SH9: init uyumu FILO COGUNLUGUNA gore (Denetim ile ayni): repo referansind
   assert.ok(f && /functions\.sh/.test(f.text) && /çoğunluk 2\/3/.test(f.text), f && f.text);
   assert.ok(
     !h3.findings.some((x) => x.code === 'INIT_DIFF'),
-    'olcut disi dosya warning INIT_DIFF uretmemeli',
+    'olcut disi dosya warning INIT_DIFF uretmemeli'
   );
   assert.ok(h3.findings.some((x) => x.code === 'INIT_MISSING'));
   // Uc sunucunun da start.sh'i cogunlukla ayni (sha A) -> ucu de uyumlu. ESKIDEN H3
@@ -360,7 +360,7 @@ test('SH9: init uyumu FILO COGUNLUGUNA gore (Denetim ile ayni): repo referansind
   assert.deepEqual(
     r.summary.init.refDiffFiles,
     [{ file: 'vhosting/start.sh', hosts: 3 }],
-    'cogunluk repo referansindan farkli -> bilgi',
+    'cogunluk repo referansindan farkli -> bilgi'
   );
 });
 
@@ -377,16 +377,16 @@ test('SH9b: appdomain.service sunucuya OZELDIR - warning degil, metrikleri bozma
     { host: 'ODCRAAP01', root: 'systemd', file: 'appdomain.service', status: 'DIFF', sha512: 'X' },
     { host: 'H2', root: 'systemd', file: 'appdomain.service', status: 'DIFF', sha512: 'Y' },
     { host: 'ODCRAAP01', root: 'vhosting', file: 'start.sh', status: 'OK', sha512: 'B' },
-    { host: 'H2', root: 'vhosting', file: 'start.sh', status: 'OK', sha512: 'B' },
+    { host: 'H2', root: 'vhosting', file: 'start.sh', status: 'OK', sha512: 'B' }
   ];
   const r = assess(d);
   const azinlik = r.hosts.find((h) =>
-    h.init.some((i) => i.file === 'appdomain.service' && i.status === 'DIFF'),
+    h.init.some((i) => i.file === 'appdomain.service' && i.status === 'DIFF')
   );
   assert.ok(azinlik, 'cogunluk disinda kalan sunucu yok - senaryo kurulamadi');
   assert.ok(
     !azinlik.findings.some((f) => f.code === 'INIT_DIFF'),
-    'appdomain.service hala warning uretiyor',
+    'appdomain.service hala warning uretiyor'
   );
   const bilgi = azinlik.findings.find((f) => f.code === 'INIT_HOST_SPECIFIC');
   assert.ok(bilgi, 'fark tamamen GIZLENMIS - Denetim tarafinda bakilacak konu gorunmez oldu');
@@ -397,7 +397,7 @@ test('SH9b: appdomain.service sunucuya OZELDIR - warning degil, metrikleri bozma
   assert.equal(
     r.summary.init.compliant,
     2,
-    'appdomain.service yuzunden sunucular uyumsuz sayilmis',
+    'appdomain.service yuzunden sunucular uyumsuz sayilmis'
   );
 });
 
@@ -421,7 +421,7 @@ test('SH9c: NO_LOAD bulgusu HANGI LOGA dayandigini tasir; okunamayan log KANIT D
       hc_24h: 0,
       shared: 0,
       sampled: 0,
-      conf_file: '/usr/apache/conf/vhosts.conf',
+      conf_file: '/usr/apache/conf/vhosts.conf'
     },
     {
       host: 'ODCRWAP01',
@@ -436,8 +436,8 @@ test('SH9c: NO_LOAD bulgusu HANGI LOGA dayandigini tasir; okunamayan log KANIT D
       hc_24h: null,
       shared: 0,
       sampled: 0,
-      conf_file: '/usr/apache/conf/vhosts.conf',
-    },
+      conf_file: '/usr/apache/conf/vhosts.conf'
+    }
   ];
   // SOZLESME v3 (K0#0, D1-C01): esli loglardan biri OKUNAMADIYSA "7 gundur istek yok"
   // iddiasi HIC kurulmaz - eskiden yalniz okunabilen loglar toplaniyor ve okunamayan log
@@ -446,7 +446,7 @@ test('SH9c: NO_LOAD bulgusu HANGI LOGA dayandigini tasir; okunamayan log KANIT D
   const h0 = r0.hosts.find((x) => x.host === 'ODCRAAP01');
   assert.ok(
     !h0.findings.some((x) => x.code === 'NO_LOAD'),
-    'okunamayan log varken "yuk yok" iddia edildi',
+    'okunamayan log varken "yuk yok" iddia edildi'
   );
   assert.equal(h0.jvms.find((j) => j.name === 'crm').req7d, null);
   // Ikinci log da okununca (0) NO_LOAD gelir ve HANGI loglara dayandigini tasir.
@@ -459,7 +459,7 @@ test('SH9c: NO_LOAD bulgusu HANGI LOGA dayandigini tasir; okunamayan log KANIT D
   assert.ok(f, 'NO_LOAD bulgusu uretilmedi - senaryo kurulamadi');
   assert.ok(
     Array.isArray(f.logs) && f.logs.length === 2,
-    'bulgu hangi loglara dayandigini tasimiyor',
+    'bulgu hangi loglara dayandigini tasimiyor'
   );
   assert.deepEqual(f.logs.map((l) => l.path).sort(), ['/l/crm', '/l/crm2']);
   const a = f.logs.find((l) => l.path === '/l/crm');
@@ -487,7 +487,7 @@ test('SH9d: auto-start "bilinmiyor" SEBEBIYLE gelir; ucu ayri sayilir', () => {
       running: 1,
       auto_start: '',
       server_state: 'running',
-      ports: '8080',
+      ports: '8080'
     },
     // Envanterde kayit VAR ama autostarts alani celiskili.
     {
@@ -498,8 +498,8 @@ test('SH9d: auto-start "bilinmiyor" SEBEBIYLE gelir; ucu ayri sayilir', () => {
       running: 1,
       auto_start: '',
       server_state: 'running',
-      ports: '8081',
-    },
+      ports: '8081'
+    }
   ];
   d.mwApps = [
     {
@@ -508,8 +508,8 @@ test('SH9d: auto-start "bilinmiyor" SEBEBIYLE gelir; ucu ayri sayilir', () => {
       domain: 'd1',
       status: 'running',
       autostarts: 'true false',
-      jvm_count: 2,
-    },
+      jvm_count: 2
+    }
   ];
   const r = assess(d);
   const h = r.hosts.find((x) => x.host === 'ODCRAAP01');
@@ -520,7 +520,7 @@ test('SH9d: auto-start "bilinmiyor" SEBEBIYLE gelir; ucu ayri sayilir', () => {
   // Metin de sebebi SOYLEMELI: "okunamadi" tek basina neyin okunamadigini anlatmiyor.
   assert.ok(
     bulgular.some((f) => /çelişkili/.test(f.text)),
-    'bulgu metni sebebi anlatmiyor',
+    'bulgu metni sebebi anlatmiyor'
   );
   // Ozet kirilimi: tek sayi "neyi bilmiyoruz" sorusunu cevapsiz birakiyordu.
   assert.equal(r.summary.jvm.autoUnknown, 2);
@@ -540,7 +540,7 @@ test('SH10: flattenFindings tum sunuculari tek listede, en agirdan hafife', () =
   const sevOrder = rows.map((x) => ({ danger: 3, warning: 2, info: 1 })[x.severity]);
   assert.deepEqual(
     sevOrder,
-    [...sevOrder].sort((a, b) => b - a),
+    [...sevOrder].sort((a, b) => b - a)
   );
   assert.ok(rows.some((x) => x.code === 'SYNTAX_FAIL' || x.code === 'REBOOT_RISK'));
 });
@@ -557,7 +557,7 @@ test("SH11: JVM gercegi dbo.MWAppsInventory ile birlesir - CLI auto-start bilmiy
         running: 1,
         auto_start: 'unknown',
         server_state: 'running',
-        ports: '8080',
+        ports: '8080'
       },
       {
         host: 'ORCJAP01',
@@ -567,8 +567,8 @@ test("SH11: JVM gercegi dbo.MWAppsInventory ile birlesir - CLI auto-start bilmiy
         running: 1,
         auto_start: 'true',
         server_state: 'running',
-        ports: '8180',
-      },
+        ports: '8180'
+      }
     ],
     mwApps: [
       {
@@ -577,7 +577,7 @@ test("SH11: JVM gercegi dbo.MWAppsInventory ile birlesir - CLI auto-start bilmiy
         env: 'Production',
         status: 'running',
         jvm_count: 2,
-        autostarts: 'true true',
+        autostarts: 'true true'
       },
       {
         host: 'ORCJAP01',
@@ -585,7 +585,7 @@ test("SH11: JVM gercegi dbo.MWAppsInventory ile birlesir - CLI auto-start bilmiy
         env: 'Production',
         status: 'stopped',
         jvm_count: 1,
-        autostarts: 'false',
+        autostarts: 'false'
       },
       {
         host: 'ORCJAP01',
@@ -593,10 +593,10 @@ test("SH11: JVM gercegi dbo.MWAppsInventory ile birlesir - CLI auto-start bilmiy
         env: 'Production',
         status: 'stopped',
         jvm_count: 1,
-        autostarts: 'false',
-      },
+        autostarts: 'false'
+      }
     ],
-    invEnv: [{ host: 'ORCJAP01', env: 'Production' }],
+    invEnv: [{ host: 'ORCJAP01', env: 'Production' }]
   };
   const h = assess(d).hosts[0];
   const crm = h.jvms.find((j) => j.name === 'crm');
@@ -606,11 +606,11 @@ test("SH11: JVM gercegi dbo.MWAppsInventory ile birlesir - CLI auto-start bilmiy
   const odeme = h.jvms.find((j) => j.name === 'odeme');
   assert.deepEqual(odeme.mismatch, [
     'durum: envanter stopped, tarama çalışıyor',
-    'auto-start: envanter false, tarama true',
+    'auto-start: envanter false, tarama true'
   ]);
   assert.ok(
     h.findings.some((f) => f.code === 'INV_MISMATCH' && /odeme/.test(f.text)),
-    'celiski bulgusu',
+    'celiski bulgusu'
   );
   const batch = h.jvms.find((j) => j.name === 'batch');
   assert.equal(batch.source, 'envanter');
@@ -626,7 +626,7 @@ test('SH12: ortam kirilimi (Production / Non-Production) ve kart -> bulgu gecisi
     hosts: [
       { host: 'ORCJAP01', scan_date: D, products: 'JBOSS7' },
       { host: 'ORCJAT01', scan_date: D, products: 'JBOSS7' },
-      { host: 'XX99', scan_date: D, products: 'NONE' },
+      { host: 'XX99', scan_date: D, products: 'NONE' }
     ],
     jvms: [
       {
@@ -637,13 +637,13 @@ test('SH12: ortam kirilimi (Production / Non-Production) ve kart -> bulgu gecisi
         running: 1,
         auto_start: 'false',
         server_state: 'running',
-        ports: '',
-      },
+        ports: ''
+      }
     ],
     invEnv: [
       { host: 'ORCJAP01', env: 'Production' },
-      { host: 'ORCJAT01', env: 'Test' },
-    ],
+      { host: 'ORCJAT01', env: 'Test' }
+    ]
   };
   const r = assess(d);
   assert.equal(r.hosts.find((h) => h.host === 'ORCJAP01').envGroup, 'Production');
@@ -651,7 +651,7 @@ test('SH12: ortam kirilimi (Production / Non-Production) ve kart -> bulgu gecisi
   assert.equal(
     r.hosts.find((h) => h.host === 'XX99').envGroup,
     'Bilinmiyor',
-    'envanterde ve ad kalibinda yoksa bilinmiyor',
+    'envanterde ve ad kalibinda yoksa bilinmiyor'
   );
   assert.equal(r.summary.byEnv.Production.hosts, 1);
   assert.equal(r.summary.byEnv.Production.rebootRisk, 1);
@@ -661,7 +661,7 @@ test('SH12: ortam kirilimi (Production / Non-Production) ve kart -> bulgu gecisi
   assert.ok(rows.every((x) => x.envGroup));
   const page = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'ServerHubPage.tsx'),
-    'utf8',
+    'utf8'
   );
   // Urun kartlari (2026-10-06) gecisi kosullu ifadeyle yapiyor; sozlesme FILTRE
   // PARCASIDIR, cagrinin tam metni degil (yoksa bekci bicimlendirmeye takilir).
@@ -669,19 +669,19 @@ test('SH12: ortam kirilimi (Production / Non-Production) ve kart -> bulgu gecisi
     page.includes("area: 'init'") &&
       page.includes("area: 'web', product: p") &&
       page.includes("area: 'jboss'"),
-    'kartlar bulgu detayina gitmeli',
+    'kartlar bulgu detayina gitmeli'
   );
   assert.ok(
     /Ortam kırılımı/.test(page) && /onGoFindings\(\{ envGroup: g \}\)/.test(page),
-    'ortam kirilimi paneli',
+    'ortam kirilimi paneli'
   );
   // BICIMLENDIRICIDEN BAGIMSIZ: prettier imzayi cok satira bolunce bu iddia, kod
   // degismedigi halde kirmiziya donuyordu (bkz. server/util/guard-text.cjs).
   assert.ok(
     /function FindingsTab\(\s*\{\s*initial\b/.test(
-      require('../../util/guard-text.cjs').flatten(page),
+      require('../../util/guard-text.cjs').flatten(page)
     ),
-    'Bulgular sekmesi disaridan suzgec almali',
+    'Bulgular sekmesi disaridan suzgec almali'
   );
 });
 
@@ -705,7 +705,7 @@ test('SH13: OREVM/ORPRV genel envanterden ayri - ozete girmez, bulgusu ve sunucu
   assert.equal(ozel.hostClass, 'ozel');
   assert.ok(
     ozel.findings.some((f) => f.code === 'IP_UNUSED'),
-    'ozel sunucunun bulgusu uretilmeli',
+    'ozel sunucunun bulgusu uretilmeli'
   );
 
   // ozet sayaclari ozel sunucunun bulgusunu SAYMAZ
@@ -728,8 +728,8 @@ test('SH10: nginx sozdizimi OLCULEMEDI ile HATALI ayri raporlanir', () => {
       product: 'NGINX',
       running: 1,
       syntax: 'UNKNOWN',
-      detail: 'yetki (kosan: www) - dosya okunamadi, sozdizimi OLCULEMEDI',
-    },
+      detail: 'yetki (kosan: www) - dosya okunamadi, sozdizimi OLCULEMEDI'
+    }
   ];
   const r = assess(d);
   const host = r.hosts.find((h) => h.host === 'ODCRWAP01');
@@ -738,7 +738,7 @@ test('SH10: nginx sozdizimi OLCULEMEDI ile HATALI ayri raporlanir', () => {
   assert.equal(bulgular[0].severity, 'info', 'olculemedi bir HATA degil, bilgidir');
   assert.ok(
     !(host.findings || []).some((f) => f.code === 'SYNTAX_FAIL'),
-    'yetki hatasi FAIL sayilmamali',
+    'yetki hatasi FAIL sayilmamali'
   );
   assert.equal(r.summary.web.NGINX.syntaxUnknown, 1);
   assert.equal(r.summary.web.NGINX.syntaxFail, 0);
@@ -757,13 +757,13 @@ const KP_INV = [
   { host: 'ORAPP01', env: 'PROD', invProducts: ['JBOSS', 'NGINX'] },
   { host: 'ORAPP02', env: 'PROD', invProducts: ['JBOSS'] },
   { host: 'ORWEB01', env: 'PROD', invProducts: ['RHA'] },
-  { host: 'ORWEB02', env: 'PROD', invProducts: ['IHS'] },
+  { host: 'ORWEB02', env: 'PROD', invProducts: ['IHS'] }
 ];
 const KP_DATA = {
   hosts: [
     { host: 'ORAPP01', scan_date: '2026-10-01', products: 'JBOSS7 NGINX' },
     { host: 'ORWEB01', scan_date: '2026-10-01', products: 'RHA' },
-    { host: 'OREKSTRA', scan_date: '2026-10-01', products: 'NGINX' },
+    { host: 'OREKSTRA', scan_date: '2026-10-01', products: 'NGINX' }
   ],
   init: [],
   jboss: [],
@@ -775,13 +775,13 @@ const KP_DATA = {
       running: 1,
       auto_start: 'true',
       server_state: 'running',
-      ports: '',
-    },
+      ports: ''
+    }
   ],
   web: [
     { host: 'ORAPP01', product: 'NGINX', running: 1, syntax: 'OK', detail: '' },
     { host: 'ORWEB01', product: 'RHA', running: 1, syntax: 'OK', detail: '' },
-    { host: 'OREKSTRA', product: 'NGINX', running: 1, syntax: 'OK', detail: '' },
+    { host: 'OREKSTRA', product: 'NGINX', running: 1, syntax: 'OK', detail: '' }
   ],
   vhosts: [],
   ips: [],
@@ -793,7 +793,7 @@ const KP_DATA = {
       env: 'PROD',
       status: 'running',
       jvm_count: 1,
-      autostarts: 'true',
+      autostarts: 'true'
     },
     {
       host: 'ORAPP02',
@@ -801,10 +801,10 @@ const KP_DATA = {
       env: 'PROD',
       status: 'running',
       jvm_count: 3,
-      autostarts: 'true true false',
-    },
+      autostarts: 'true true false'
+    }
   ],
-  invEnv: KP_INV,
+  invEnv: KP_INV
 };
 
 test('KP1 SUNUCU kapsamasi envanterin TAMAMINI payda alir', () => {
@@ -850,7 +850,7 @@ test('KP4b JVM veri cekilen envanteri ASAMAZ: fazlasi ve envanter disi ayri sayi
     running: 1,
     auto_start: 'true',
     server_state: 'running',
-    ports: '',
+    ports: ''
   });
   const d = {
     ...KP_DATA,
@@ -859,8 +859,8 @@ test('KP4b JVM veri cekilen envanteri ASAMAZ: fazlasi ve envanter disi ayri sayi
       jvm('ORAPP01', 'app1b'),
       jvm('ORAPP01', 'app1c'),
       jvm('OREKSTRA', 'x1'),
-      jvm('OREKSTRA', 'x2'),
-    ],
+      jvm('OREKSTRA', 'x2')
+    ]
   };
   const c = assess(d).summary.scanCoverage.jvm;
   assert.equal(c.inventory, 4);
@@ -870,14 +870,14 @@ test('KP4b JVM veri cekilen envanteri ASAMAZ: fazlasi ve envanter disi ayri sayi
   assert.equal(
     c.scannedNotInInventory,
     2,
-    'envanterde JBoss olmayan sunucunun JVMleri ayri sayilmiyor',
+    'envanterde JBoss olmayan sunucunun JVMleri ayri sayilmiyor'
   );
   assert.equal(c.scannedNotInInventoryHosts, 1);
   assert.equal(c.scannedTotal, 5);
   assert.equal(
     c.scannedTotal,
     c.scanned + c.scannedOverInventory + c.scannedNotInInventory,
-    'ozdeslik bozuk',
+    'ozdeslik bozuk'
   );
 });
 
@@ -890,7 +890,7 @@ test('KP5 ESKI `coverage` alani EZILMEDI (ekranin urun kartlari ona bagli)', () 
   assert.equal(
     sm.scanCoverage.products.JBOSS.inventory,
     2,
-    'yeni kapsama envanterin tamamini almiyor',
+    'yeni kapsama envanterin tamamini almiyor'
   );
 });
 
@@ -911,7 +911,7 @@ test('KP7 envanter urun sutunlari GERCEK tablo sutunlariyla ayni', () => {
   // degisirse yakalar.
   const idx = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'index.cjs'),
-    'utf8',
+    'utf8'
   );
   const i = idx.indexOf('const PRODUCT_COLS = [');
   assert.ok(i > 0, 'PRODUCT_COLS bulunamadi');
@@ -921,18 +921,18 @@ test('KP7 envanter urun sutunlari GERCEK tablo sutunlariyla ayni', () => {
     ['ihs_version', 'IHS'],
     ['rha_version', 'RHA'],
     ['jboss_version', 'JBOSS'],
-    ['was_version', 'WAS'],
+    ['was_version', 'WAS']
   ]) {
     assert.ok(
       new RegExp(`col: '${col}', product: '${prod}'`).test(blok),
-      `envanter sutun eslemesi eksik/yanlis: ${col} -> ${prod}`,
+      `envanter sutun eslemesi eksik/yanlis: ${col} -> ${prod}`
     );
   }
   // Var OLMAYAN sutunlar geri gelmesin: sessiz 0'in kaynagi buydu.
   for (const yok of ['apache_version', 'httpd_version']) {
     assert.ok(
       !new RegExp(`col: '${yok}'`).test(blok),
-      `dbo.Inventory'de olmayan sutun geri gelmis: ${yok}`,
+      `dbo.Inventory'de olmayan sutun geri gelmis: ${yok}`
     );
   }
 });
@@ -947,34 +947,34 @@ const AH_HOSTS = [
   {
     host: 'ORAPP01',
     scanDate: '2026-10-01',
-    findings: [{ code: 'SYNTAX_FAIL', area: 'web', text: 'nginx -t FAIL' }],
+    findings: [{ code: 'SYNTAX_FAIL', area: 'web', text: 'nginx -t FAIL' }]
   },
   {
     host: 'ORAPP02',
     scanDate: '2026-10-01',
-    findings: [{ code: 'REBOOT_RISK', area: 'jvm', text: 'kosuyor, auto-start kapali' }],
+    findings: [{ code: 'REBOOT_RISK', area: 'jvm', text: 'kosuyor, auto-start kapali' }]
   },
   {
     host: 'ORAPP03',
     scanDate: '2026-10-01',
-    findings: [{ code: 'STOPPED_AUTOSTART_ON', area: 'jvm', text: 'kapali, auto-start acik' }],
+    findings: [{ code: 'STOPPED_AUTOSTART_ON', area: 'jvm', text: 'kapali, auto-start acik' }]
   },
   {
     host: 'ORAPP04',
     scanDate: '2026-10-01',
-    findings: [{ code: 'SYNTAX_UNKNOWN', area: 'web', text: 'yetki' }],
+    findings: [{ code: 'SYNTAX_UNKNOWN', area: 'web', text: 'yetki' }]
   },
   {
     host: 'ORAPP05',
     scanDate: '2026-10-01',
-    findings: [{ code: 'VHOST_IDLE', area: 'web', text: 'atil vhost' }],
-  },
+    findings: [{ code: 'VHOST_IDLE', area: 'web', text: 'atil vhost' }]
+  }
 ];
 const AH = () =>
   rebootReadiness(
     AH_HOSTS,
     ['orapp01', 'ORAPP02', 'orapp03', 'orapp04', 'orapp05', 'ORYOK99'],
-    '2026-10-01',
+    '2026-10-01'
   );
 
 test('AH1 TARANMAMIS sunucu "hazir" SAYILMAZ (en pahali yanlis)', () => {
@@ -1024,7 +1024,7 @@ test('AH5 sebepler sunucu adlariyla toplanir; uc SALT OKUNUR', () => {
   assert.equal(r.topReasons[0].tip, 'blocker');
   const idx = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'index.cjs'),
-    'utf8',
+    'utf8'
   );
   const i = idx.indexOf("router.post('/reboot-readiness'");
   assert.ok(i > 0, 'uc yok');
@@ -1049,13 +1049,13 @@ test('SHX1 erisim kaynakli FAIL "dogrulanamadi" olur ve HICBIR config eylemi one
   for (const detail of [
     'AH00526: Syntax error on line 45 of /etc/httpd/conf.d/ssl.conf: SSLCertificateFile: file /x.crt does not exist or is empty',
     '(13)Permission denied: AH00091: httpd: could not open error log file /web_log/error.log.',
-    "Syntax error on line 9 of /usr/IBMIHS/conf/httpd.conf: Can't create directory corresponding to MemManagerFile",
+    "Syntax error on line 9 of /usr/IBMIHS/conf/httpd.conf: Can't create directory corresponding to MemManagerFile"
   ]) {
     const f = webBul(detail);
     assert.equal(
       f.filter((x) => x.code === 'SYNTAX_FAIL').length,
       0,
-      `erisim sozdizimi hatasi sayildi: ${detail}`,
+      `erisim sozdizimi hatasi sayildi: ${detail}`
     );
     const u = f.find((x) => x.code === 'SYNTAX_UNVERIFIED');
     assert.ok(u, `dogrulanamadi bulgusu yok: ${detail}`);
@@ -1067,7 +1067,7 @@ test('SHX2 GERCEK sozdizimi hatasi (satir 13 dahil) yine SYNTAX_FAIL + duzeltme'
   // Regresyon: desen ilk yaziminda '\(13\)' bir JS dizgisinde '(13)' oluyordu ve
   // "line 13" iceren GERCEK bir hatayi da "erisim kaynakli" sayiyordu.
   const f = webBul(
-    'AH00526: Syntax error on line 13 of /usr/IBMIHS/conf/httpd.conf: Invalid command Foo',
+    'AH00526: Syntax error on line 13 of /usr/IBMIHS/conf/httpd.conf: Invalid command Foo'
   );
   const s = f.find((x) => x.code === 'SYNTAX_FAIL');
   assert.ok(s, 'gercek sozdizimi hatasi dusuruldu');
@@ -1075,7 +1075,7 @@ test('SHX2 GERCEK sozdizimi hatasi (satir 13 dahil) yine SYNTAX_FAIL + duzeltme'
     action: 'apache_comment_line',
     product: 'IHS',
     file: '/usr/IBMIHS/conf/httpd.conf',
-    line: 13,
+    line: 13
   });
 });
 
@@ -1094,7 +1094,7 @@ const webBulRunAs = (runAs) => {
     check_class: 'SYNTAX_ERROR',
     // tarayici SYNTAX_ERROR'da SV=VERIFIED yazar (web_trust_fields)
     syntax_verification: 'VERIFIED',
-    run_as: runAs,
+    run_as: runAs
   });
   return assess(d).hosts.find((h) => h.host === 'ODCRWAP01').findings;
 };
@@ -1109,9 +1109,9 @@ test("SHX4 run_as='dzdo' (scan_ver 2.2 estate bicimi) duzeltme onerisini ENGELLE
         action: 'apache_comment_line',
         product: 'IHS',
         file: '/usr/IBMIHS/conf/httpd.conf',
-        line: 13,
+        line: 13
       },
-      `run_as=${runAs} icin duzeltme onerilmedi`,
+      `run_as=${runAs} icin duzeltme onerilmedi`
     );
   }
   // komut HIC kosmadiysa satiri yorumlamak onerilmez: hata metni olculmus bir
@@ -1139,14 +1139,14 @@ const pu = () => {
     // DORT URUN BIRDEN
     { host: 'H-DORT', scan_date: D, products: 'NGINX RHA IHS JBOSS7', wall_s: 1, cpu_s: 1 },
     // SAF NGINX: /vhosting agaci yok -> olcut dosyasi YOK (uyumsuz DEGIL, olculemedi)
-    { host: 'H-NGX', scan_date: D, products: 'NGINX', wall_s: 1, cpu_s: 1 },
+    { host: 'H-NGX', scan_date: D, products: 'NGINX', wall_s: 1, cpu_s: 1 }
   ];
   d.init = [
     { host: 'H-RHA-JB8', root: 'vhosting8', file: 'start.sh', status: 'OK' },
     { host: 'H-IHS-JB7', root: 'vhosting', file: 'start.sh', status: 'DIFF' },
     { host: 'H-DORT', root: 'vhosting', file: 'start.sh', status: 'OK' },
     // olcut DISI dosya: uyum sayisini bozmaz
-    { host: 'H-DORT', root: 'vhosting', file: 'functions.sh', status: 'DIFF' },
+    { host: 'H-DORT', root: 'vhosting', file: 'functions.sh', status: 'DIFF' }
   ];
   d.web = [
     { host: 'H-RHA-JB8', product: 'RHA', running: 1, syntax: 'OK', detail: '' },
@@ -1154,7 +1154,7 @@ const pu = () => {
     { host: 'H-DORT', product: 'NGINX', running: 1, syntax: 'OK', detail: '' },
     { host: 'H-DORT', product: 'RHA', running: 1, syntax: 'FAIL', detail: 'Invalid command Foo' },
     { host: 'H-DORT', product: 'IHS', running: 1, syntax: 'OK', detail: '' },
-    { host: 'H-NGX', product: 'NGINX', running: 1, syntax: 'OK', detail: '' },
+    { host: 'H-NGX', product: 'NGINX', running: 1, syntax: 'OK', detail: '' }
   ];
   d.vhosts = [];
   d.jvms = [];
@@ -1166,11 +1166,11 @@ const pu = () => {
       host_name: 'master',
       host_state: 'running',
       cli: 'DENIED',
-      note: 'x',
+      note: 'x'
     },
     // ayni sunucuda IKI nesil: biri OK biri FAIL -> sunucu "okundu" SAYILMAZ
     { host: 'H-DORT', gen: 7, host_name: 'master', host_state: 'running', cli: 'OK', note: '' },
-    { host: 'H-DORT', gen: 8, host_name: 'primary', host_state: 'running', cli: 'FAIL', note: 'y' },
+    { host: 'H-DORT', gen: 8, host_name: 'primary', host_state: 'running', cli: 'FAIL', note: 'y' }
   ];
   return assess(d).summary;
 };
@@ -1191,7 +1191,7 @@ test('PU1 ortak sunucu TASIDIGI HER URUNUN init barinda sayilir (kartlar ayrik d
   // ayni sunucu (H-DORT) hem NGINX hem RHA hem IHS hem JBOSS barinda sayildi
   assert.ok(
     pi.NGINX.hosts + pi.RHA.hosts + pi.IHS.hosts + pi.JBOSS.hosts > 4,
-    'kartlar ayrik kume gibi hesaplanmis - ortak sunucu kaybolur',
+    'kartlar ayrik kume gibi hesaplanmis - ortak sunucu kaybolur'
   );
 });
 

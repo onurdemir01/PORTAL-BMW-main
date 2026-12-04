@@ -37,20 +37,20 @@ import {
   spaUygulamaDoldur,
   type NgSpaApp,
   type NgSpaDiscovery,
-  type SpaOzetSatir,
+  type SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { downloadCsv } from '@/utils/csv';
 
 // CSV içeriği (K3 süzgeç/CSV tutarlılığı): indirme yerine çağrı argümanları okunur.
 vi.mock('@/utils/csv', async (orijinal) => ({
   ...(await orijinal<typeof import('@/utils/csv')>()),
-  downloadCsv: vi.fn(),
+  downloadCsv: vi.fn()
 }));
 
 const requireCjs = createRequire(import.meta.url);
 const KOK = '../../../../server';
 const { buildSpaDiscovery, spaYanitGovdesi, YANIT_SUNUCU_ICI } = requireCjs(
-  `${KOK}/nginx-console/spa-discovery.cjs`,
+  `${KOK}/nginx-console/spa-discovery.cjs`
 );
 const { internetRpHosts } = requireCjs(`${KOK}/audit/nginx-hosts.cjs`);
 const { rpTanimlari } = requireCjs(`${KOK}/nginx-console/spa-rp.cjs`);
@@ -72,7 +72,7 @@ const D = (o: Satir): Satir => ({
   note: '',
   match_by: 'selector',
   scan_date: GUN,
-  ...o,
+  ...o
 });
 const A = (app: string, ns: string, o: Satir = {}) =>
   D({
@@ -80,7 +80,7 @@ const A = (app: string, ns: string, o: Satir = {}) =>
     workload: app,
     namespace: ns,
     host: `${app}-${ns}.apps-t.fw.sirket.invalid`,
-    ...o,
+    ...o
   });
 const LOC = (host: string, ns: string, app: string): Satir => ({
   host,
@@ -94,7 +94,7 @@ const LOC = (host: string, ns: string, app: string): Satir => ({
   kind: 'spa',
   upstream_name: null,
   target_url: null,
-  scan_date: GUN,
+  scan_date: GUN
 });
 const IZ = (host: string) => ({ ...LOC(host, 'iz-yok-test', 'iz'), vhost: 'IZ-X' });
 
@@ -109,9 +109,9 @@ function sunucuSonucu(hesaplandi: string) {
     A('cok-route', 'kart-test', {
       route: 'cok-route-int',
       host: 'cok-route-int-kart-test.apps-t.fw.sirket.invalid',
-      cluster: 'orocptest2',
+      cluster: 'orocptest2'
     }),
-    A('esles-yok', 'kart-test', { note: 'servis bulunamadi: x', is_spa: 0, match_by: '' }),
+    A('esles-yok', 'kart-test', { note: 'servis bulunamadi: x', is_spa: 0, match_by: '' })
   ];
   const inv = [
     {
@@ -119,8 +119,8 @@ function sunucuSonucu(hesaplandi: string) {
       namespace_name: 'kart-test',
       route_name: 'cok-route',
       route_address: 'x',
-      termination_type: 'passthrough',
-    },
+      termination_type: 'passthrough'
+    }
   ];
   const use = [
     {
@@ -131,13 +131,13 @@ function sunucuSonucu(hesaplandi: string) {
       window_days: 7,
       req_total: 42,
       services_total: 1,
-      measured: 1,
-    },
+      measured: 1
+    }
   ];
   const cfg = [
     ...RP.byEnv.TEST.map(IZ),
     LOC('ORNGXT33', 'kart-test', 'kart-ui'),
-    LOC('ORNGXT34', 'kart-test', 'kart-ui'),
+    LOC('ORNGXT34', 'kart-test', 'kart-ui')
   ];
   const kaynak = {
     prxKolon: 4,
@@ -145,7 +145,7 @@ function sunucuSonucu(hesaplandi: string) {
     dir: [],
     ups: [],
     trf: [],
-    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' },
+    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' }
   };
   const r = buildSpaDiscovery(disc, inv, use, [], kaynak);
   return { ok: true, tableMissing: false, scanDate: GUN, ...r, hesaplandi };
@@ -156,7 +156,7 @@ const yanit = (body: unknown) => ({
   status: 200,
   headers: { get: () => 'application/json' },
   json: async () => JSON.parse(JSON.stringify(body)),
-  text: async () => JSON.stringify(body),
+  text: async () => JSON.stringify(body)
 });
 
 interface Sahte {
@@ -187,7 +187,7 @@ beforeEach(() => {
     ozet: () => ({ ok: true, satirlar: [], veriSagligi: {} }),
     ozetCagri: [],
     servis: () => ({ ok: true, filolar: [] }),
-    servisCagri: [],
+    servisCagri: []
   };
   vi.stubGlobal(
     'fetch',
@@ -208,7 +208,7 @@ beforeEach(() => {
           tanimlar: sahte.rpTanim ? sahte.rpTanim(new URL(u, 'http://x')) : [],
           beklenen: [],
           kapsam: null,
-          hesaplandi: sahte.rpHesap(),
+          hesaplandi: sahte.rpHesap()
         });
       }
       if (u.includes('/spa-discovery')) {
@@ -216,7 +216,7 @@ beforeEach(() => {
         return yanit(sahte.govde(sahte.ana.length));
       }
       throw new Error('beklenmeyen istek: ' + u);
-    }),
+    })
   );
 });
 afterEach(() => {
@@ -228,9 +228,11 @@ const satirlar = (c: HTMLElement) =>
   [...c.querySelectorAll('tbody tr.cursor-pointer')] as HTMLElement[];
 const satirOf = (c: HTMLElement, app: string) => {
   const s = satirlar(c).find((tr) =>
-    tr.querySelector('td[data-kolon="uygulama"] button')?.textContent?.includes(app),
+    tr.querySelector('td[data-kolon="uygulama"] button')?.textContent?.includes(app)
   );
-  if (!s) throw new Error('satır yok: ' + app);
+  if (!s) {
+    throw new Error('satır yok: ' + app);
+  }
   return s;
 };
 /** Kolon kimlikleri (başlık ve satır aynı listeden çizilir; sıra "kolon düzeni" testinde). */
@@ -247,13 +249,17 @@ type Kolon =
   | 'sorun';
 const hucre = (tr: HTMLElement, kolon: Kolon) => {
   const td = tr.querySelector(`:scope > td[data-kolon="${kolon}"]`);
-  if (!td) throw new Error(`hücre yok: ${kolon}`);
+  if (!td) {
+    throw new Error(`hücre yok: ${kolon}`);
+  }
   return td as HTMLElement;
 };
 /** Satırı açar (açık değilse; tıklama açık satırı kapatırdı) ve satırı döner. */
 const ac = (c: HTMLElement, app: string) => {
   const tr = satirOf(c, app);
-  if (!tr.classList.contains('ng-secili')) fireEvent.click(tr);
+  if (!tr.classList.contains('ng-secili')) {
+    fireEvent.click(tr);
+  }
   return satirOf(c, app);
 };
 /** Satır açılımındaki alan (2026-12-04: RP tanım / RP isteği / Dynatrace / route envanteri / non-PROD karşılığı). */
@@ -261,9 +267,13 @@ type Alan = 'rp' | 'rpIstek' | 'istek' | 'envanter' | 'np';
 const alan = (c: HTMLElement, app: string, k: Alan) => {
   const tr = ac(c, app);
   const ayr = tr.nextElementSibling;
-  if (!ayr?.classList.contains('ng-ayrinti')) throw new Error('açılım yok: ' + app);
+  if (!ayr?.classList.contains('ng-ayrinti')) {
+    throw new Error('açılım yok: ' + app);
+  }
   const el = ayr.querySelector(`[data-alan="${k}"]`);
-  if (!el) throw new Error(`açılımda alan yok: ${app}/${k}`);
+  if (!el) {
+    throw new Error(`açılımda alan yok: ${app}/${k}`);
+  }
   return el as HTMLElement;
 };
 /** Hücrenin ipucu: td'nin ilk öğesi bütün hücrenin title'ını taşır. */
@@ -294,7 +304,7 @@ const OZ = (uygulama: string, o: OzSatir = {}, namespace = 'odeme-prod'): OzSati
       bos: 0,
       kisaDns: 0,
       ozel: 0,
-      hostOkunmadi: 0,
+      hostOkunmadi: 0
     },
     routeDurumu: 'var',
     routesuz: null,
@@ -307,7 +317,7 @@ const OZ = (uygulama: string, o: OzSatir = {}, namespace = 'odeme-prod'): OzSati
       bayat: false,
       sebep: null,
       okumaZamani: null,
-      eksikCluster: 0,
+      eksikCluster: 0
     },
     sinif: {
       sinif: 'internet',
@@ -316,7 +326,7 @@ const OZ = (uygulama: string, o: OzSatir = {}, namespace = 'odeme-prod'): OzSati
       uyumsuzluk: null,
       altEtiket: null,
       uyarilar: [],
-      kip: 'gecis',
+      kip: 'gecis'
     },
     agSinifi: { deger: 'internet', kaynak: 'nd', sebep: null },
     deploy: null,
@@ -338,12 +348,12 @@ const OZ = (uygulama: string, o: OzSatir = {}, namespace = 'odeme-prod'): OzSati
       rpIstek: 'uygulanamaz',
       rpReq7: null,
       eskiRpTanimli: null,
-      eskiRpProxy: null,
+      eskiRpProxy: null
     },
     ekip: { durum: 'bilinmiyor', gruplar: [], kaynaklar: [], namespaceSahibi: false, sebep: null },
     nginxKurulum: { durum: prod ? 'var' : 'yok', duzPaket: false },
     onem: { puan: 0, sorunlar: [] },
-    ...o,
+    ...o
   };
 };
 /** OpenShift route trafiği (trafik.ocp): tüm uzun route'lar, son 7 gün. */
@@ -358,7 +368,7 @@ const OCP_ISTEK = (o: OzSatir = {}) => ({
   olculenGun: 7,
   baglanti: 0,
   altSinir: false,
-  ...o,
+  ...o
 });
 const ozetYaniti = (satirlar: OzSatir[]) => ({ ok: true, satirlar, veriSagligi: {} });
 
@@ -409,21 +419,26 @@ describe('NginxSpaDiscovery — kırpılmış gövde', () => {
       // routes: adreste geçen route adı yazılmaz (ekran adres varken route göstermez);
       // invRoutes/routeCount: yalnız envanter 'kismen' iken gelir (ekran yalnız orada okur).
       for (const k of Object.keys(tamJ)) {
-        if (k === 'routes') continue;
+        if (k === 'routes') {
+          continue;
+        }
         // Yalniz sunucu ici alan (routeDetay): ekran kullanmaz, govdede OLMAMALI (sizma da kirmizi).
         if (YANIT_SUNUCU_ICI.includes(k)) {
           expect(k in govde.apps[i], `${t.application}.${k} HTTP govdesine yazildi`).toBe(false);
           continue;
         }
-        if ((k === 'invRoutes' || k === 'routeCount') && tamJ.inventory !== 'kismen') continue;
+        if ((k === 'invRoutes' || k === 'routeCount') && tamJ.inventory !== 'kismen') {
+          continue;
+        }
         expect(dolu[k], `${t.application}.${k}`).toEqual(tamJ[k]);
       }
       const eksik = (t.routes || []).filter((r) => !(dolu.routes as string[]).includes(r));
-      for (const r of eksik)
+      for (const r of eksik) {
         expect(
           t.hosts.some((h) => h.toLowerCase().includes(r.toLowerCase())),
-          `${t.application}: ${r}`,
+          `${t.application}: ${r}`
         ).toBe(true);
+      }
     });
   });
 });
@@ -449,7 +464,7 @@ describe('NginxSpaDiscovery — ayrıntı paneli', () => {
     await waitFor(() => expect(satirlar(r1.container).length).toBeGreaterThan(0));
     fireEvent.click(satirOf(r1.container, 'kart-ui'));
     await waitFor(() =>
-      expect(r1.container.querySelector('[data-testid="rp-ayrinti-farkli-hesap"]')).not.toBeNull(),
+      expect(r1.container.querySelector('[data-testid="rp-ayrinti-farkli-hesap"]')).not.toBeNull()
     );
     r1.unmount();
 
@@ -476,7 +491,7 @@ const elle = (o: Partial<NgSpaApp>): Partial<NgSpaApp> => ({
   inventory: 'kayitli',
   clusters: ['orocpprod1'],
   hosts: ['x.apps.fw.sirket.invalid'],
-  ...o,
+  ...o
 });
 const govdeElle = (apps: Partial<NgSpaApp>[]): NgSpaDiscovery =>
   ({
@@ -499,8 +514,8 @@ const govdeElle = (apps: Partial<NgSpaApp>[]): NgSpaDiscovery =>
       belirsiz: 0,
       dizinFarkli: false,
       envanterOkunamadi: false,
-      dynatraceOkunamadi: false,
-    },
+      dynatraceOkunamadi: false
+    }
   }) as unknown as NgSpaDiscovery;
 
 describe('NginxSpaDiscovery — yeni kodların etiketleri', () => {
@@ -513,7 +528,7 @@ describe('NginxSpaDiscovery — yeni kodların etiketleri', () => {
           rpYol: ['proxy'],
           rpHost: '1/14',
           rpEsles: 'paylasimli',
-          rpIstek: 'ayrilamaz',
+          rpIstek: 'ayrilamaz'
         }),
         elle({
           application: 'kis-ui',
@@ -525,7 +540,7 @@ describe('NginxSpaDiscovery — yeni kodların etiketleri', () => {
           rpReq7: 0,
           rpReq24: 0,
           rpOlcum: '1/1',
-          rpPencereSa: 720,
+          rpPencereSa: 720
         }),
         elle({ application: 'hed-ui', rp: 'olculemedi', rpNeden: 'hedef-cozulemedi' }),
         elle({
@@ -533,9 +548,9 @@ describe('NginxSpaDiscovery — yeni kodların etiketleri', () => {
           namespace: 'a-test',
           env: 'test',
           rp: 'olculemedi',
-          rpNeden: 'belirsiz',
+          rpNeden: 'belirsiz'
         }),
-        elle({ application: 'tar-ui', rp: 'olculemedi', rpNeden: 'tarih-farkli:dizin' }),
+        elle({ application: 'tar-ui', rp: 'olculemedi', rpNeden: 'tarih-farkli:dizin' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(5));
@@ -548,9 +563,10 @@ describe('NginxSpaDiscovery — yeni kodların etiketleri', () => {
     for (const [app, parca] of [
       ['hed-ui', 'arka ucu bulunamayan'],
       ['bel-ui', 'birden çok namespace'],
-      ['tar-ui', 'farklı günden'],
-    ] as const)
+      ['tar-ui', 'farklı günden']
+    ] as const) {
       expect(ipucu(alan(container, app, 'rp')), app).toContain(parca);
+    }
     // Ayrıntı satırı: eşleşme adı 'undefined' basmaz.
     ac(container, 'pay-ui');
     await waitFor(() => expect(sahte.rp.at(-1)).toContain('app=pay-ui'));
@@ -574,9 +590,9 @@ describe('NginxSpaDiscovery — satır memo', () => {
             rpYol: ['proxy'],
             rpIstek: 'var',
             rpReq7: 70 + i,
-            rpReq24: 10 + i,
-          }),
-        ),
+            rpReq24: 10 + i
+          })
+        )
       );
     // Özet satırları: Sürüm hücresi satır başına sayı biçimler (Nginx sunucu sayısı ipucunda).
     sahte.ozet = () =>
@@ -584,15 +600,15 @@ describe('NginxSpaDiscovery — satır memo', () => {
         Array.from({ length: N }, (_, i) =>
           OZ(`app-${i}`, {
             ocpSurum: OCP(),
-            trafik: { ...(OZ('x').trafik as OzSatir), ocp: OCP_ISTEK({ req7: 1000 + i }) },
-          }),
-        ),
+            trafik: { ...(OZ('x').trafik as OzSatir), ocp: OCP_ISTEK({ req7: 1000 + i }) }
+          })
+        )
       );
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(N));
     // Özet de gelmiş olsun: geç gelen özet ölçümü bozmasın.
     await waitFor(() =>
-      expect(container.querySelectorAll('[data-testid="surum-hukum"]').length).toBe(N),
+      expect(container.querySelectorAll('[data-testid="surum-hukum"]').length).toBe(N)
     );
     // Sayı biçimleme satır başına en az bir kez çağrılır (Sürüm hücresinin ipucu); memo'suz bir tıklama bunu N
     // satırın HEPSİ için yeniden yapar.
@@ -602,17 +618,19 @@ describe('NginxSpaDiscovery — satır memo', () => {
     });
     const cagri = spy.mock.calls.length;
     expect(cagri, `tıklamada ${cagri} sayı biçimleme: tüm satırlar yeniden çizildi`).toBeLessThan(
-      N,
+      N
     );
     // YOĞUNLUK tablo özniteliğinde (CSS): Sıkı/Rahat geçişi satırları yeniden ÇİZMEZ.
     spy.mockClear();
     const rahat = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Rahat');
-    if (!rahat) throw new Error('Rahat düğmesi yok');
+    if (!rahat) {
+      throw new Error('Rahat düğmesi yok');
+    }
     await act(async () => {
       fireEvent.click(rahat);
     });
     expect(container.querySelector('table.ng-spa-tablo')?.getAttribute('data-yogunluk')).toBe(
-      'rahat',
+      'rahat'
     );
     const yog = spy.mock.calls.length;
     expect(yog, `yoğunlukta ${yog} sayı biçimleme: tüm satırlar yeniden çizildi`).toBeLessThan(N);
@@ -625,7 +643,7 @@ const PROD_ALL = RP.byEnv.PROD;
 const PA = (app: string) =>
   A(app, 'odeme-prod', {
     cluster: 'orocpprod1',
-    host: `${app}-odeme-prod.apps.fw.sirket.invalid`,
+    host: `${app}-odeme-prod.apps.fw.sirket.invalid`
   });
 const DIZIN = (host: string, app: string): Satir => ({
   host,
@@ -635,7 +653,7 @@ const DIZIN = (host: string, app: string): Satir => ({
   app_deployed: 1,
   conf_exists: 1,
   conf_name: `${app}-odeme-prod.conf`,
-  scan_date: GUN,
+  scan_date: GUN
 });
 const HTRF = (host: string, vhost: string, o: Satir = {}): Satir => ({
   host,
@@ -651,7 +669,7 @@ const HTRF = (host: string, vhost: string, o: Satir = {}): Satir => ({
   error: null,
   first_seen: '20260901000000',
   scan_date: GUN,
-  ...o,
+  ...o
 });
 function kararSonucu() {
   const disc = [A('disi-ui', 'kart-test'), PA('yp-var'), PA('yp-kova'), PA('yp-err')];
@@ -671,13 +689,13 @@ function kararSonucu() {
       kind: 'proxy',
       upstream_name: 'disi-ui-kart-test.apps-t.fw.sirket.invalid',
       target_url: 'disi-ui-kart-test.apps-t.fw.sirket.invalid',
-      scan_date: GUN,
-    },
+      scan_date: GUN
+    }
   ];
   const dir = [
     DIZIN('ORNGXP40', 'yp-var'),
     DIZIN('ORNGXP41', 'yp-kova'),
-    DIZIN('ORNGXP44', 'yp-err'),
+    DIZIN('ORNGXP44', 'yp-err')
   ];
   const trf = [
     HTRF('ORNGXP40', 'yp-var-odeme-prod', { req_7d: 50, req_24h: 5 }),
@@ -689,8 +707,8 @@ function kararSonucu() {
       req_7d: null,
       hc_24h: null,
       first_seen: null,
-      error: 'access_log off - vhost loglamiyor',
-    },
+      error: 'access_log off - vhost loglamiyor'
+    }
   ];
   const kaynak = {
     prxKolon: 4,
@@ -698,13 +716,13 @@ function kararSonucu() {
     dir,
     ups: [],
     trf,
-    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' },
+    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' }
   };
   // rpDetay sayılamaz alan: yayma (spread) onu kopyalamaz, ayrıca taşınır.
   const s = buildSpaDiscovery(disc, [], [], [], kaynak);
   return {
     sonuc: { ok: true, tableMissing: false, scanDate: GUN, ...s, hesaplandi: 'H1' },
-    detay: s.rpDetay,
+    detay: s.rpDetay
   };
 }
 
@@ -726,20 +744,20 @@ describe('NginxSpaDiscovery — ortam dışı tanım ve yeni PROD host kipi', ()
     vi.mocked(downloadCsv).mockClear();
     fireEvent.click(
       [...container.querySelectorAll('button')].find((b) =>
-        /CSV \(/.test(b.textContent || ''),
-      ) as HTMLButtonElement,
+        /CSV \(/.test(b.textContent || '')
+      ) as HTMLButtonElement
     );
     const [, baslik, satir] = vi.mocked(downloadCsv).mock.calls[0] as unknown as [
       string,
       string[],
-      unknown[][],
+      unknown[][]
     ];
     const csvRp = satir.find((r) => r[baslik.indexOf('uygulama')] === 'disi-ui');
     expect(csvRp?.[baslik.indexOf('reverse_proxy')]).toBe('tanimsiz');
     expect(String(csvRp?.[baslik.indexOf('rp_sorun')])).toContain('ORTAM_DISI(PROD)');
     // Panel: başka ortamın tanımı listelenir ve kendi ortamına sayılmadığı yazar.
     await waitFor(() =>
-      expect(container.querySelector('[data-testid="rp-ayrinti-yalniz-disi"]')).not.toBeNull(),
+      expect(container.querySelector('[data-testid="rp-ayrinti-yalniz-disi"]')).not.toBeNull()
     );
     expect(container.textContent).toContain('ortam dışı');
   });
@@ -758,7 +776,7 @@ describe('NginxSpaDiscovery — ortam dışı tanım ve yeni PROD host kipi', ()
     expect(container.textContent).toContain('log / betik hatası');
     ac(container, 'yp-var');
     await waitFor(() =>
-      expect(container.textContent).toContain('yp-var-odeme-prod.irp.ornekbanka.invalid'),
+      expect(container.textContent).toContain('yp-var-odeme-prod.irp.ornekbanka.invalid')
     );
     expect(container.textContent).not.toContain('undefined');
   });
@@ -787,7 +805,7 @@ const K3_TRF = (host: string, vhost: string, location: string, o: Satir = {}): S
   error: null,
   first_seen: '20260901000000',
   scan_date: GUN,
-  ...o,
+  ...o
 });
 const K3_PRX = (app: string, loc: string): Satir => ({
   host: 'ORRVPP07',
@@ -801,7 +819,7 @@ const K3_PRX = (app: string, loc: string): Satir => ({
   kind: 'proxy',
   upstream_name: K3_UST(app),
   target_url: K3_UST(app),
-  scan_date: GUN,
+  scan_date: GUN
 });
 function k3Sonucu() {
   const apps = ['k3-yok', 'k3-var', 'k3-olc', 'k3-disi'];
@@ -817,7 +835,7 @@ function k3Sonucu() {
         LOC('ORNGXT33', 'kart-test', 'k3-yok'),
         LOC('ORNGXT33', 'kart-test', 'k3-var'),
         { ...LOC('ORNGXT33', 'kart-test', 'k3-olc'), vhost: 'OLC-TEST' },
-        ...apps.map((x) => K3_PRX(x, `/${x}-p/`)),
+        ...apps.map((x) => K3_PRX(x, `/${x}-p/`))
       ],
       dir: [],
       ups: [],
@@ -825,14 +843,14 @@ function k3Sonucu() {
         K3_TRF('ORNGXT33', 'KART-TEST', '/k3-yok/'),
         K3_TRF('ORNGXT33', 'KART-TEST', '/k3-var/', { req_7d: 50, req_24h: 5 }),
         { ...K3_TRF('ORNGXT33', 'OLC-TEST', ''), location: null, error: 'log dosyası yok' },
-        ...apps.map((x) => K3_TRF('ORRVPP07', 'GLOMO-PROD', `/${x}-p/`, { req_7d: 900 })),
+        ...apps.map((x) => K3_TRF('ORRVPP07', 'GLOMO-PROD', `/${x}-p/`, { req_7d: 900 }))
       ],
-      tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' },
-    },
+      tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' }
+    }
   );
   return {
     sonuc: { ok: true, tableMissing: false, scanDate: GUN, ...s, hesaplandi: 'H1' },
-    detay: s.rpDetay,
+    detay: s.rpDetay
   };
 }
 
@@ -853,7 +871,7 @@ describe('NginxSpaDiscovery — K3: RP isteği yalnız kendi ortamından, başka
     // Başka ortamın sayısı KENDİ rozetinde (2026-10-03: kolon "Reverse proxy › İstek" altında
     // olduğu için rozetteki "RP" sözcüğü düştü; eskiden "(ortam dışı PROD RP: 900)").
     expect(yok.querySelector('[data-testid="rp-istek-disi"]')?.textContent).toBe(
-      'ortam dışı PROD: 900',
+      'ortam dışı PROD: 900'
     );
     expect(ipucuOf(yok)).toContain("son 7 gün (TEST RP'leri): 0");
     expect(ipucuOf(yok)).toContain('PROD RP tanımında son 7 günde 900 istek görüldü');
@@ -874,7 +892,7 @@ describe('NginxSpaDiscovery — K3: RP isteği yalnız kendi ortamından, başka
     const disi = alan(container, 'k3-disi', 'rpIstek');
     expect(disi.textContent).toBe('—');
     expect(ipucuOf(disi)).toContain(
-      "Kendi ortamının (TEST) RP'sinde tanım yok — RP isteği sorulmaz",
+      "Kendi ortamının (TEST) RP'sinde tanım yok — RP isteği sorulmaz"
     );
     expect(ipucuOf(disi)).toContain('PROD RP tanımında son 7 günde 900 istek görüldü');
     expect(container.textContent).not.toContain('undefined');
@@ -888,15 +906,17 @@ describe('NginxSpaDiscovery — K3: RP isteği yalnız kendi ortamından, başka
     expect(container.querySelector('select[title="RP isteği (access log)"]')).toBeNull();
     expect(container.querySelector('select[title="Reverse proxy\'de tanımlı mı"]')).toBeNull();
     const csvDugme = [...container.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('CSV'),
+      b.textContent?.includes('CSV')
     );
-    if (!csvDugme) throw new Error('CSV düğmesi yok');
+    if (!csvDugme) {
+      throw new Error('CSV düğmesi yok');
+    }
     fireEvent.click(csvDugme);
     expect(vi.mocked(downloadCsv)).toHaveBeenCalledTimes(1);
     const [, baslik, satir] = vi.mocked(downloadCsv).mock.calls[0] as unknown as [
       string,
       string[],
-      unknown[][],
+      unknown[][]
     ];
     const i = (k: string) => {
       const n = baslik.indexOf(k);
@@ -907,17 +927,17 @@ describe('NginxSpaDiscovery — K3: RP isteği yalnız kendi ortamından, başka
       i('uygulama'),
       i('rp_istegi'),
       i('rp_istek_7g'),
-      i('rp_istek_7g_ortam_disi'),
+      i('rp_istek_7g_ortam_disi')
     ];
     const csvSatir = Object.fromEntries(
-      satir.map((r) => [String(r[iApp]), [r[iIstek], r[i7], r[iDisi]]]),
+      satir.map((r) => [String(r[iApp]), [r[iIstek], r[i7], r[iDisi]]])
     );
     expect(csvSatir).toEqual({
       'k3-yok': ['yok', 0, 900],
       'k3-var': ['var', 50, 900],
       // Ölçülemeyen / sorulmayan RP isteğine 0 YAZILMAZ (boş hücre).
       'k3-olc': ['olculemedi', '', 900],
-      'k3-disi': ['uygulanamaz', '', 900],
+      'k3-disi': ['uygulanamaz', '', 900]
     });
   });
 
@@ -926,16 +946,16 @@ describe('NginxSpaDiscovery — K3: RP isteği yalnız kendi ortamından, başka
     await waitFor(() => expect(satirlar(container).length).toBe(4));
     fireEvent.click(satirOf(container, 'k3-yok'));
     await waitFor(() =>
-      expect(container.querySelector('[data-testid="rp-ayrinti-karisik"]')).not.toBeNull(),
+      expect(container.querySelector('[data-testid="rp-ayrinti-karisik"]')).not.toBeNull()
     );
     expect(container.querySelector('[data-testid="rp-ayrinti-yalniz-disi"]')).toBeNull();
     expect(
-      container.querySelector('[data-testid="rp-ayrinti-disi-istek"]')?.textContent || '',
+      container.querySelector('[data-testid="rp-ayrinti-disi-istek"]')?.textContent || ''
     ).toContain('900 istek');
     fireEvent.click(satirOf(container, 'k3-yok'));
     fireEvent.click(satirOf(container, 'k3-disi'));
     await waitFor(() =>
-      expect(container.querySelector('[data-testid="rp-ayrinti-yalniz-disi"]')).not.toBeNull(),
+      expect(container.querySelector('[data-testid="rp-ayrinti-yalniz-disi"]')).not.toBeNull()
     );
     expect(container.querySelector('[data-testid="rp-ayrinti-karisik"]')).toBeNull();
     expect(container.textContent).toContain("Kendi ortamının (TEST) RP'sinde tanım yok");
@@ -952,8 +972,8 @@ describe('NginxSpaDiscovery — K3: RP isteği yalnız kendi ortamından, başka
           rpNeden: 'host-taranmadi',
           rpSorun: ['ORTAM_DISI'],
           rpOrtamDisi: ['PROD'],
-          rpReq7Disi: 900,
-        }),
+          rpReq7Disi: 900
+        })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(1));
@@ -982,12 +1002,14 @@ const DUZEN: [Kolon, string][] = [
   ['nginx', 'Nginx'],
   ['surum', 'Sürüm'],
   ['ekip', 'Ekip'],
-  ['sorun', 'Sorun'],
+  ['sorun', 'Sorun']
 ];
 const GORUNUM_ANAHTARI = 'nginx-hub:spa-kesfi:gorunum';
 const tablo = (c: HTMLElement) => {
   const t = c.querySelector('table.ng-spa-tablo');
-  if (!t) throw new Error('tablo yok');
+  if (!t) {
+    throw new Error('tablo yok');
+  }
   return t as HTMLTableElement;
 };
 /** Başlık hücreleri soldan sağa (tek satırlı başlık; ikinci satır ya da grup başlığı YOK). */
@@ -1005,8 +1027,9 @@ const basligi = (th: HTMLElement) => th.firstChild?.textContent || '';
 /** Başlık sırası = her satırın hücre sırası = <col> sayısı (data-kolon ile aranan hücre YANLIŞ kolonda durmaz). */
 function basligiYerlesimleDogrula(c: HTMLElement) {
   const bas = yaprakBasliklar(c).map((th) => th.dataset.kolon);
-  for (const tr of satirlar(c))
+  for (const tr of satirlar(c)) {
     expect([...tr.children].map((td) => (td as HTMLElement).dataset.kolon)).toEqual(bas);
+  }
   expect(tablo(c).querySelectorAll(':scope > colgroup > col').length).toBe(bas.length);
 }
 
@@ -1022,16 +1045,17 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(ist).toContain('OpenShift');
     expect(ist).toContain('Dynatrace');
     expect(yap.find((th) => th.dataset.kolon === 'ag')?.getAttribute('title')).toContain(
-      'networkDomain',
+      'networkDomain'
     );
     // Pod adı değil uygulama adı (I34).
     expect(yap.find((th) => th.dataset.kolon === 'uygulama')?.getAttribute('title')).toContain(
-      'pod adı değil',
+      'pod adı değil'
     );
-    for (const tr of satirlar(container))
+    for (const tr of satirlar(container)) {
       expect([...tr.children].map((td) => (td as HTMLElement).dataset.kolon)).toEqual(
-        DUZEN.map(([k]) => k),
+        DUZEN.map(([k]) => k)
       );
+    }
     basligiYerlesimleDogrula(container);
     // YAPIŞKAN ilk kolon ve başlık bağlantısı (görsel ölçü jsdom'da yok; CSS kuralları ve kabın yükseklik
     // sınırı nginx-console.test.js GS28'de).
@@ -1040,13 +1064,15 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(kap.classList.contains('overflow-auto')).toBe(true);
     const ilkler = [
       tablo(container).querySelector(':scope > thead th[data-kolon="namespace"]'),
-      ...satirlar(container).map((tr) => hucre(tr, 'namespace')),
+      ...satirlar(container).map((tr) => hucre(tr, 'namespace'))
     ];
-    for (const el of ilkler) expect(el?.classList.contains('ng-yapiskan')).toBe(true);
+    for (const el of ilkler) {
+      expect(el?.classList.contains('ng-yapiskan')).toBe(true);
+    }
     expect(tablo(container).querySelectorAll('.ng-yapiskan').length).toBe(ilkler.length);
     // ESNEYEN KOLON: artan genişliği YALNIZ son kolon (Sorun) alır (öteki <col>'lar 1px = içerik kadar).
     const genislik = [...tablo(container).querySelectorAll(':scope > colgroup > col')].map(
-      (col) => (col as HTMLElement).style.width,
+      (col) => (col as HTMLElement).style.width
     );
     expect(genislik).toEqual(DUZEN.map(([k]) => (k === 'sorun' ? '' : '1px')));
   });
@@ -1061,11 +1087,11 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
           application: 'miss-ui',
           namespace: 'odeme-merkez',
           pattern: 'uymuyor',
-          patternMiss: true,
+          patternMiss: true
         }),
         elle({ application: 'yalanci-app-v', spa: 'hayir', patternFalse: true }),
         elle({ application: `${UZUN}-app-v`, namespace: 'odeme-merkez' }),
-        elle({ application: `${UZUN}-app-emb-v`, namespace: 'odeme-merkez' }),
+        elle({ application: `${UZUN}-app-emb-v`, namespace: 'odeme-merkez' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     // SPA olmayan (yalanci-app-v) 2026-12-02'den beri listelenmez.
@@ -1074,7 +1100,9 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     const s = satirOf(container, 'miss-ui');
     const u = hucre(s, 'uygulama');
     const dugme = u.querySelector('button');
-    if (!dugme) throw new Error('ad düğmesi yok');
+    if (!dugme) {
+      throw new Error('ad düğmesi yok');
+    }
     // Kısaltılan (truncate) her metin ipucunda TAM okunur.
     expect(dugme.textContent).toBe('miss-ui');
     expect(dugme.getAttribute('title')).toBe('miss-ui');
@@ -1112,7 +1140,7 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     const hosts = [
       'cok-ui-odeme-prod.apps.fw.sirket.invalid',
       'a2.apps.fw.sirket.invalid',
-      'a3.ornekbanka.invalid',
+      'a3.ornekbanka.invalid'
     ];
     const clusters = ['orocpprod1', 'orocpprod2', 'orocpankprod1'];
     sahte.govde = () =>
@@ -1125,11 +1153,11 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
           kapsamDurum: 'kismi',
           kapsamVar: 3,
           kapsamToplam: 4,
-          kapsamBakilamayan: 1,
+          kapsamBakilamayan: 1
         }),
         elle({ application: 'tam-ui', kapsamDurum: 'tam', kapsamVar: 4, kapsamToplam: 4 }),
         elle({ application: 'olc-ui', kapsamDurum: 'olculemedi', kapsamVar: 0, kapsamToplam: 0 }),
-        elle({ application: 'adressiz-ui', hosts: [], routes: ['adressiz-route'] }),
+        elle({ application: 'adressiz-ui', hosts: [], routes: ['adressiz-route'] })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(4));
@@ -1144,21 +1172,25 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(r.textContent).toContain('1 cluster ölçülemedi');
     expect(r.textContent).toContain('1/3 önceki koşudan');
     const rIpucu = ipucu(r);
-    for (const c of clusters) expect(rIpucu).toContain(c);
+    for (const c of clusters) {
+      expect(rIpucu).toContain(c);
+    }
     expect(rIpucu).toContain('orocpprod2 · önceki koşudan');
     expect(rIpucu).not.toContain('orocpprod1 · önceki');
     // Açılım: adreslerin ve cluster'ların hepsi; eski cluster işaretli; adres yoksa route adı.
     ac(container, 'cok-ui');
     const ayr = container.querySelector('[data-testid="ayrinti-uygulama"]')?.textContent || '';
-    for (const x of [...hosts, ...clusters]) expect(ayr).toContain(x);
+    for (const x of [...hosts, ...clusters]) {
+      expect(ayr).toContain(x);
+    }
     expect(ayr).toContain('orocpprod2 önceki koşudan');
     ac(container, 'adressiz-ui');
     expect(container.querySelector('[data-testid="ayrinti-uygulama"]')?.textContent).toContain(
-      'adressiz-route',
+      'adressiz-route'
     );
     // Eski "+N" hücreleri yok.
     expect(
-      container.querySelector('[data-kolon="adresler"], [data-kolon="clusterlar"]'),
+      container.querySelector('[data-kolon="adresler"], [data-kolon="clusterlar"]')
     ).toBeNull();
   });
 
@@ -1179,7 +1211,7 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
       'ag',
       { agSinifi: { deger: 'olculemedi', kaynak: null, sebep: 'networkDomain okunamadı' } },
       'ölçülemedi',
-      true,
+      true
     ],
     ['ag-sinifsiz', 'ag', { ag: 'internet' }, 'ölçülemedi', true],
     ['rp-olculemedi', 'rp', { rp: 'olculemedi', rpNeden: 'host-taranmadi' }, 'ölçülemedi', true],
@@ -1189,19 +1221,19 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
       'rpIstek',
       { rp: 'tanimli', rpIstek: 'olculemedi', rpOlcum: '0/1' },
       'ölçülemedi (0/1)',
-      true,
+      true
     ],
     [
       'rpi-kaynakyok',
       'rpIstek',
       { rp: 'tanimli', rpIstek: 'kaynak-yok' },
       'ölçüm kaynağı yok',
-      true,
+      true
     ],
     ['rpi-yok', 'rpIstek', { rp: 'tanimli', rpIstek: 'yok', rpReq7: 0 }, 'istek yok', false],
     ['rpi-ayrilamaz', 'rpIstek', { rp: 'tanimli', rpIstek: 'ayrilamaz' }, 'ayrılamaz', false],
     ['env-olculemedi', 'envanter', { inventory: 'olculemedi' }, 'ölçülemedi', true],
-    ['env-degil', 'envanter', { inventory: 'kayitli-degil' }, 'kayıtlı değil', false],
+    ['env-degil', 'envanter', { inventory: 'kayitli-degil' }, 'kayıtlı değil', false]
   ];
 
   it('"ölçülemedi" türü rozet "yok"tan renk DIŞINDA da ayrılır (kesik çerçeve) — her yerde, her durumda', async () => {
@@ -1225,10 +1257,10 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
           application: 'spa-bilinmiyor',
           spa: 'bilinmiyor',
           notes: ['x-not'],
-          rp: 'uygulanamaz',
+          rp: 'uygulanamaz'
         }),
         elle({ application: 'spa-hayir', spa: 'hayir', rp: 'uygulanamaz' }),
-        elle({ application: 'spa-evet', spa: 'evet' }),
+        elle({ application: 'spa-evet', spa: 'evet' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(1));
@@ -1253,8 +1285,8 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     // "süzgeçleri temizle" SPA görünümüne döner.
     fireEvent.click(
       [...container.querySelectorAll('button')].find(
-        (b) => b.textContent === 'süzgeçleri temizle',
-      ) as HTMLButtonElement,
+        (b) => b.textContent === 'süzgeçleri temizle'
+      ) as HTMLButtonElement
     );
     await waitFor(() => expect(satirlar(container)[0]?.textContent).toContain('spa-evet'));
   });
@@ -1270,14 +1302,14 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(JSON.parse(localStorage.getItem(GORUNUM_ANAHTARI) || 'null')).toEqual({
       yogunluk: 'siki',
       gizli: ['istek'],
-      surum: 2,
+      surum: 2
     });
     r1.unmount();
     const r2 = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(r2.container).length).toBe(1));
     expect(r2.container.querySelector('[data-kolon="istek"]')).toBeNull();
     expect(yaprakBasliklar(r2.container).map((th) => th.dataset.kolon)).toEqual(
-      DUZEN.map(([k]) => k).filter((k) => k !== 'istek'),
+      DUZEN.map(([k]) => k).filter((k) => k !== 'istek')
     );
     basligiYerlesimleDogrula(r2.container);
   });
@@ -1286,7 +1318,7 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     sahte.govde = () =>
       govdeElle([
         elle({ application: 'olc-ui', rp: 'olculemedi', rpNeden: 'host-taranmadi' }),
-        elle({ application: 'yok-ui', istek: 'yok', reqShown: 0, rp: 'tanimsiz' }),
+        elle({ application: 'yok-ui', istek: 'yok', reqShown: 0, rp: 'tanimsiz' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(2));
@@ -1313,7 +1345,7 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(JSON.parse(localStorage.getItem(GORUNUM_ANAHTARI) || 'null')).toEqual({
       yogunluk: 'rahat',
       gizli: [],
-      surum: 2,
+      surum: 2
     });
     fireEvent.click(r1.getByRole('button', { name: /^Kolonlar/ }));
     fireEvent.click(r1.getByRole('checkbox', { name: 'Ekip' }));
@@ -1321,7 +1353,7 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(JSON.parse(localStorage.getItem(GORUNUM_ANAHTARI) || 'null')).toEqual({
       yogunluk: 'rahat',
       gizli: ['ekip'],
-      surum: 2,
+      surum: 2
     });
     r1.unmount();
     const r2 = render(<NginxSpaDiscovery />);
@@ -1332,7 +1364,7 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(r2.getByRole('button', { name: /^Kolonlar/ }).textContent).toContain('1 gizli');
     // Artan genişliği SON kolon alır; ötekiler içerik kadar.
     const g = [...tablo(r2.container).querySelectorAll(':scope > colgroup > col')].map(
-      (col) => (col as HTMLElement).style.width,
+      (col) => (col as HTMLElement).style.width
     );
     expect(g.at(-1)).toBe('');
     expect(g.slice(0, -1).every((w) => w === '1px')).toBe(true);
@@ -1348,9 +1380,9 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
         () =>
           localStorage.setItem(
             GORUNUM_ANAHTARI,
-            JSON.stringify({ yogunluk: 'dev', gizli: ['sorun', 'uygulama', 'olmayan'] }),
+            JSON.stringify({ yogunluk: 'dev', gizli: ['sorun', 'uygulama', 'olmayan'] })
           ),
-        DUZEN.length,
+        DUZEN.length
       ],
       [
         // 2026-12-04 öncesi (sürümsüz) kayıt: kaldırılan kolonlar (Adresler, Cluster'lar, Route envanteri) atlanır;
@@ -1361,10 +1393,10 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
             GORUNUM_ANAHTARI,
             JSON.stringify({
               yogunluk: 'siki',
-              gizli: ['adresler', 'clusterlar', 'envanter', 'istek'],
-            }),
+              gizli: ['adresler', 'clusterlar', 'envanter', 'istek']
+            })
           ),
-        DUZEN.length,
+        DUZEN.length
       ],
       [
         // Sürümsüz kayıtta yalnız anlamı değişen kolon düşer; bilinen öteki gizlenebilir kolon (Ekip) gizli kalır.
@@ -1372,9 +1404,9 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
         () =>
           localStorage.setItem(
             GORUNUM_ANAHTARI,
-            JSON.stringify({ yogunluk: 'siki', gizli: ['istek', 'ekip'] }),
+            JSON.stringify({ yogunluk: 'siki', gizli: ['istek', 'ekip'] })
           ),
-        DUZEN.length - 1,
+        DUZEN.length - 1
       ],
       [
         // Yeni (sürümlü) kayıtta gizlenen "İstek (7g)" gizli kalır.
@@ -1382,9 +1414,9 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
         () =>
           localStorage.setItem(
             GORUNUM_ANAHTARI,
-            JSON.stringify({ yogunluk: 'siki', gizli: ['istek'], surum: 2 }),
+            JSON.stringify({ yogunluk: 'siki', gizli: ['istek'], surum: 2 })
           ),
-        DUZEN.length - 1,
+        DUZEN.length - 1
       ],
       [
         'erişim hatası',
@@ -1392,8 +1424,8 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
           vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
             throw new Error('SecurityError');
           }),
-        DUZEN.length,
-      ],
+        DUZEN.length
+      ]
     ];
     for (const [ad, kur, n] of kurulumlar) {
       localStorage.clear();
@@ -1417,23 +1449,27 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
   it('gizli kolonla ayrıntı satırı ve boş sonuç satırı colSpan = görünür kolon sayısı = satırdaki hücre sayısı', async () => {
     localStorage.setItem(
       GORUNUM_ANAHTARI,
-      JSON.stringify({ yogunluk: 'siki', gizli: ['route', 'ekip'] }),
+      JSON.stringify({ yogunluk: 'siki', gizli: ['route', 'ekip'] })
     );
     sahte.govde = () => govdeElle([elle({ application: 'a-ui' }), elle({ application: 'b-ui' })]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(2));
     const n = yaprakBasliklar(container).length;
     expect(n).toBe(DUZEN.length - 2);
-    for (const tr of satirlar(container)) expect(tr.children.length).toBe(n);
+    for (const tr of satirlar(container)) {
+      expect(tr.children.length).toBe(n);
+    }
     expect(tablo(container).querySelectorAll(':scope > colgroup > col').length).toBe(n);
     fireEvent.click(satirOf(container, 'a-ui'));
     const ayr = container.querySelector('tr.ng-ayrinti > td') as HTMLTableCellElement | null;
     expect(ayr?.colSpan).toBe(n);
     const ara = container.querySelector('input[placeholder="uygulama, namespace, adres, ekip"]');
-    if (!ara) throw new Error('arama kutusu yok');
+    if (!ara) {
+      throw new Error('arama kutusu yok');
+    }
     fireEvent.change(ara, { target: { value: 'hicbiri-yok' } });
     await waitFor(() =>
-      expect(container.querySelector('[data-testid="bos-sonuc"]')).not.toBeNull(),
+      expect(container.querySelector('[data-testid="bos-sonuc"]')).not.toBeNull()
     );
     const bos = container.querySelector('[data-testid="bos-sonuc"]') as HTMLTableCellElement;
     expect(bos.colSpan).toBe(n);
@@ -1449,11 +1485,13 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     fireEvent.click(dugme);
     expect(dugme.getAttribute('aria-expanded')).toBe('true');
     const panel = document.getElementById(dugme.getAttribute('aria-controls') || '-');
-    if (!panel) throw new Error('aria-controls paneli göstermiyor');
+    if (!panel) {
+      throw new Error('aria-controls paneli göstermiyor');
+    }
     expect([...panel.querySelectorAll('label')].map((l) => l.textContent?.trim())).toEqual([
       'İstek (7g)',
       'Route',
-      'Ekip',
+      'Ekip'
     ]);
     const kutu = getByRole('checkbox', { name: 'Route' }) as HTMLInputElement;
     expect(kutu.checked).toBe(true);
@@ -1489,7 +1527,7 @@ const IKINCI_FIXTURE = (): Partial<NgSpaApp>[] => [
     rpNeden: 'host-taranmadi',
     rpSorun: ['ORTAM_DISI'],
     rpOrtamDisi: ['PROD'],
-    rpReq7Disi: 900,
+    rpReq7Disi: 900
   }),
   // (c) RP isteği kısmi (sunucu taranmadı) + başka ortamın isteği.
   elle({
@@ -1506,7 +1544,7 @@ const IKINCI_FIXTURE = (): Partial<NgSpaApp>[] => [
     rpReq7: 0,
     rpReq24: 0,
     rpReq7Disi: 900,
-    rpPencereSa: 168,
+    rpPencereSa: 168
   }),
   // İki sorun kodu + ortam dışı + eşleşme; Ağ: envanter farkı + intranet/RP çelişkisi.
   elle({
@@ -1524,14 +1562,14 @@ const IKINCI_FIXTURE = (): Partial<NgSpaApp>[] => [
     rpSorun: ['BROKEN_INCLUDE', 'NOT_DEPLOYED', 'ORTAM_DISI'],
     rpOrtamDisi: ['TEST'],
     rpIstek: 'var',
-    rpReq7: 9,
+    rpReq7: 9
   }),
   elle({
     application: 'zayif-ui',
     weakEvidence: true,
     istek: 'var',
     reqShown: 5,
-    agSinifi: { deger: 'internet', kaynak: 'nd-varsayilan', sebep: null },
+    agSinifi: { deger: 'internet', kaynak: 'nd-varsayilan', sebep: null }
   }),
   elle({ application: 'miss-ui', pattern: 'uymuyor', patternMiss: true }),
   // networkDomain kullanılamadı: sınıf route'tan (yedek) — 2. satırda "route'tan" rozeti.
@@ -1539,21 +1577,21 @@ const IKINCI_FIXTURE = (): Partial<NgSpaApp>[] => [
     application: 'kar-ui',
     ag: 'karisik',
     agSay: { passthrough: 1, reencrypt: 1 },
-    agSinifi: { deger: 'internet', kaynak: 'route', sebep: null },
+    agSinifi: { deger: 'internet', kaynak: 'route', sebep: null }
   }),
   elle({ application: 'dig-ui', ag: 'diger', agSay: { edge: 1 }, rp: 'uygulanamaz' }),
   elle({
     application: 'bil-ui',
     ag: 'bilinmiyor',
     agSay: { bos: 1 },
-    agSinifi: { deger: 'olculemedi', kaynak: null, sebep: 'networkDomain bayat' },
+    agSinifi: { deger: 'olculemedi', kaynak: null, sebep: 'networkDomain bayat' }
   }),
   elle({
     application: 'eski-ui',
     clusters: ['orocpprod1', 'orocpprod2'],
-    staleClusters: ['orocpprod2'],
+    staleClusters: ['orocpprod2']
   }),
-  elle({ application: 'kap-ui', rp: 'kapsam-disi', rpNeden: 'rp-listesi-yok' }),
+  elle({ application: 'kap-ui', rp: 'kapsam-disi', rpNeden: 'rp-listesi-yok' })
 ];
 
 describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)', () => {
@@ -1568,26 +1606,29 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
         : el.classList.contains('ng-kisa')
           ? 'metin'
           : el.className,
-      el.textContent,
+      el.textContent
     ]);
   /** Tablodaki (satırlar + açık satırın açılımı) her 2. satırın yapısı. */
   const yapiDogrula = (c: HTMLElement) => {
     const hepsi = [...tablo(c).querySelectorAll('.ng-ikinci')] as HTMLElement[];
     for (const s of hepsi) {
       const yer = `${s.closest('tr')?.querySelector('button')?.textContent}/${(s.closest('td') as HTMLElement)?.dataset.kolon}/${(s.closest('[data-alan]') as HTMLElement | null)?.dataset.alan || ''}`;
-      for (const n of [...s.childNodes])
-        if (n.nodeType === Node.TEXT_NODE)
+      for (const n of [...s.childNodes]) {
+        if (n.nodeType === Node.TEXT_NODE) {
           expect(n.textContent?.trim(), `${yer}: 2. satırda çıplak metin`).toBe('');
+        }
+      }
       const tur = [...s.children].map((el) =>
-        el.classList.contains('pf-label') ? 'r' : el.classList.contains('ng-kisa') ? 'm' : '?',
+        el.classList.contains('pf-label') ? 'r' : el.classList.contains('ng-kisa') ? 'm' : '?'
       );
       expect(tur.join(''), `${yer}: 2. satır sırası`).toMatch(/^r*m?$/);
-      for (const k of s.querySelectorAll('.ng-kisa'))
+      for (const k of s.querySelectorAll('.ng-kisa')) {
         expect(k.children.length, `${yer}: kısaltılan metnin içinde öğe`).toBe(0);
+      }
       const kirmizi = [...s.children].map((el) => el.classList.contains('pf-label--red'));
       expect(
         kirmizi.indexOf(false) === -1 || kirmizi.lastIndexOf(true) < kirmizi.indexOf(false),
-        `${yer}: kırmızı rozet sonda`,
+        `${yer}: kırmızı rozet sonda`
       ).toBe(true);
     }
     return hepsi;
@@ -1600,8 +1641,11 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
     // Her satırı sırayla aç: açılımdaki reverse proxy / Dynatrace / envanter hücreleri de aynı kurala uyar.
     for (const a of IKINCI_FIXTURE()) {
       ac(container, String(a.application));
-      for (const s of yapiDogrula(container))
-        if (s.querySelector('.pf-label') && s.querySelector('.ng-kisa')) karisik = true;
+      for (const s of yapiDogrula(container)) {
+        if (s.querySelector('.pf-label') && s.querySelector('.ng-kisa')) {
+          karisik = true;
+        }
+      }
     }
     // Ön koşul: fixture rozet + metin karışımını gerçekten üretiyor.
     expect(karisik).toBe(true);
@@ -1612,7 +1656,7 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
     await waitFor(() => expect(satirlar(container).length).toBe(IKINCI_FIXTURE().length));
     expect(parcalar(alan(container, 'b-ui', 'rp'))).toEqual([
       ['rozet', "PROD RP'sinde tanımlı"],
-      ['metin', 'sunucu taranmadı'],
+      ['metin', 'sunucu taranmadı']
     ]);
     const c = alan(container, 'c-ui', 'rpIstek');
     // "kısmi" bir ALT SINIRDIR: "istek yok" DEĞİL (K8).
@@ -1620,7 +1664,7 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
     expect(c.textContent).not.toContain('istek yok');
     expect(parcalar(c)).toEqual([
       ['rozet', 'ortam dışı PROD: 900'],
-      ['metin', 'sunucu taranmadı'],
+      ['metin', 'sunucu taranmadı']
     ]);
   });
 
@@ -1630,7 +1674,7 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
     const s = satirOf(container, 'cok-sorun-ui');
     expect(parcalar(hucre(s, 'ag'))).toEqual([
       ['rozet', "RP'de tanımlı"],
-      ['rozet', 'envanter farklı (3)'],
+      ['rozet', 'envanter farklı (3)']
     ]);
     expect(ipucu(hucre(s, 'ag'))).toContain('Çelişki');
     const rp = alan(container, 'cok-sorun-ui', 'rp');
@@ -1638,13 +1682,14 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
       ['rozet', 'BROKEN_INCLUDE'],
       ['rozet', 'NOT_DEPLOYED'],
       ['rozet', 'ortam dışı: TEST'],
-      ['rozet', "'-prod' eki"],
+      ['rozet', "'-prod' eki"]
     ]);
-    for (const r of rp.querySelectorAll('[data-testid="rp-sorun"]'))
+    for (const r of rp.querySelectorAll('[data-testid="rp-sorun"]')) {
       expect(r.classList.contains('pf-label--red'), r.textContent || '').toBe(true);
+    }
     // Açılım açık (alan açtı): çelişki panelde de yazar.
     expect(container.querySelector('[data-testid="ayrinti-ag-celisme"]')?.textContent).toContain(
-      "internet RP'de tanımlı",
+      "internet RP'de tanımlı"
     );
     expect(container.querySelector('tr.ng-ayrinti')?.textContent).toContain('(3 route)');
   });
@@ -1663,29 +1708,30 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
       ['cok-sorun-ui', 'Intranet'],
       ['kar-ui', 'Internet'],
       ['dig-ui', 'ölçülemedi'],
-      ['bil-ui', 'ölçülemedi'],
-    ] as const)
+      ['bil-ui', 'ölçülemedi']
+    ] as const) {
       expect(ilkSatir(app, 'ag'), app).toBe(t);
+    }
     expect(parcalar(hucre(satirOf(container, 'kar-ui'), 'ag'))).toEqual([['rozet', "route'tan"]]);
     expect(ipucu(hucre(satirOf(container, 'kar-ui'), 'ag'))).toContain('Route TLS: karışık');
     expect(ipucu(hucre(satirOf(container, 'zayif-ui'), 'ag'))).toContain(
-      'networkDomain etiketi yok → internet',
+      'networkDomain etiketi yok → internet'
     );
     expect(ipucu(hucre(satirOf(container, 'bil-ui'), 'ag'))).toContain(
-      'Ağ sınıfı ölçülemedi: networkDomain bayat',
+      'Ağ sınıfı ölçülemedi: networkDomain bayat'
     );
     // Zayıf kanıt satırda YOK (kullanıcı, 2026-11-12); ayrıntı panelinde 'SPA kanıtı'nda yazar.
     expect(
-      hucre(satirOf(container, 'zayif-ui'), 'uygulama').querySelector('[data-testid="spa-durum"]'),
+      hucre(satirOf(container, 'zayif-ui'), 'uygulama').querySelector('[data-testid="spa-durum"]')
     ).toBeNull();
     expect(satirOf(container, 'zayif-ui').textContent).not.toContain('zayıf kanıt');
     expect(
-      hucre(satirOf(container, 'miss-ui'), 'uygulama').querySelector('[data-testid="spa-durum"]'),
+      hucre(satirOf(container, 'miss-ui'), 'uygulama').querySelector('[data-testid="spa-durum"]')
     ).toBeNull();
     expect(container.textContent).not.toContain('kalıba uymuyor');
     expect(alan(container, 'kap-ui', 'rp').textContent).toBe('kapsam dışı RP listesi yok');
     expect(parcalar(hucre(satirOf(container, 'eski-ui'), 'route'))).toEqual([
-      ['rozet', '1/2 önceki koşudan'],
+      ['rozet', '1/2 önceki koşudan']
     ]);
   });
 });
@@ -1708,9 +1754,9 @@ describe('NginxSpaDiscovery — Ağ sayıları etiketleri (2026-12-01)', () => {
             bos: 6,
             kisaDns: 7,
             ozel: 8,
-            hostOkunmadi: 9,
-          },
-        }),
+            hostOkunmadi: 9
+          }
+        })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(1));
@@ -1719,10 +1765,11 @@ describe('NginxSpaDiscovery — Ağ sayıları etiketleri (2026-12-01)', () => {
         .querySelector('[title]')
         ?.getAttribute('title') || '';
     expect(ipucu).toContain(
-      "Route'lar: passthrough 2 · reencrypt 3 · edge/diğer 4 · TLS'siz 5 · bilinmiyor 6 · kısa DNS (sınıfa girmez) 7 · özel alan adı 8 · host okunmadı 9",
+      "Route'lar: passthrough 2 · reencrypt 3 · edge/diğer 4 · TLS'siz 5 · bilinmiyor 6 · kısa DNS (sınıfa girmez) 7 · özel alan adı 8 · host okunmadı 9"
     );
-    for (const ham of ['hostOkunmadi', 'kisaDns', 'tlsYok', 'ozel ', 'bos '])
+    for (const ham of ['hostOkunmadi', 'kisaDns', 'tlsYok', 'ozel ', 'bos ']) {
       expect(ipucu, ham).not.toContain(ham);
+    }
   });
 });
 
@@ -1736,15 +1783,15 @@ describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-1
           rp: 'tanimli',
           rpYol: ['include'],
           rpHost: '2/2',
-          rpServis: ['GLOMO'],
+          rpServis: ['GLOMO']
         }),
         elle({
           application: 'web-ui',
           rp: 'tanimli',
           rpYol: ['dizin'],
-          rpHost: '1/2',
+          rpHost: '1/2'
         }),
-        elle({ application: 'yok-ui', rp: 'tanimsiz' }),
+        elle({ application: 'yok-ui', rp: 'tanimsiz' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(3));
@@ -1764,19 +1811,19 @@ describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-1
         elle({
           application: 'nd-int-ui',
           ag: 'intranet',
-          agSinifi: { deger: 'internet', kaynak: 'nd', sebep: null },
+          agSinifi: { deger: 'internet', kaynak: 'nd', sebep: null }
         }),
         elle({
           application: 'nd-intra-ui',
           ag: 'internet',
-          agSinifi: { deger: 'intranet', kaynak: 'nd', sebep: null },
+          agSinifi: { deger: 'intranet', kaynak: 'nd', sebep: null }
         }),
         elle({
           application: 'olc-ui',
           ag: 'karisik',
-          agSinifi: { deger: 'olculemedi', kaynak: null, sebep: 'x' },
+          agSinifi: { deger: 'olculemedi', kaynak: null, sebep: 'x' }
         }),
-        elle({ application: 'eski-ui', ag: 'yok' }),
+        elle({ application: 'eski-ui', ag: 'yok' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(4));
@@ -1787,17 +1834,17 @@ describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-1
       ['tumu', 'ağ: tümü'],
       ['intranet', 'Intranet (1)'],
       ['internet', 'Internet (1)'],
-      ['diger', 'Diğer (2)'],
+      ['diger', 'Diğer (2)']
     ]);
     for (const [deger, beklenen] of [
       ['internet', ['nd-int-ui']],
       ['intranet', ['nd-intra-ui']],
-      ['diger', ['olc-ui', 'eski-ui']],
+      ['diger', ['olc-ui', 'eski-ui']]
     ] as const) {
       fireEvent.change(sel, { target: { value: deger } });
       expect(
         satirlar(container).map((tr) => tr.querySelector('button')?.textContent),
-        deger,
+        deger
       ).toEqual([...beklenen]);
     }
   });
@@ -1810,8 +1857,8 @@ describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-1
         status: 403,
         headers: { get: () => 'text/html' },
         json: async () => JSON.parse('<!doctype html>'),
-        text: async () => '<!doctype html><html><body>Forbidden</body></html>',
-      })),
+        text: async () => '<!doctype html><html><body>Forbidden</body></html>'
+      }))
     );
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(container.textContent).toContain('SPA keşfi okunamadı'));
@@ -1829,7 +1876,7 @@ describe('NginxSpaDiscovery — ortam süzgeci (2026-11-11)', () => {
       A('kart-ui', 'kart-prod', { cluster: 'orocpprod1' }),
       A('pos-ui', 'pos-prod', { cluster: 'orocpprod2' }),
       A('kart-ui', 'kart-qa', { cluster: 'orocpqa1' }),
-      A('ekim-ui', 'ekim', { cluster: 'orocptest2' }),
+      A('ekim-ui', 'ekim', { cluster: 'orocptest2' })
     ];
     const kaynak = {
       prxKolon: 4,
@@ -1837,7 +1884,7 @@ describe('NginxSpaDiscovery — ortam süzgeci (2026-11-11)', () => {
       dir: [],
       ups: [],
       trf: [],
-      tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' },
+      tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var' }
     };
     const r = buildSpaDiscovery(disc, [], [], [], kaynak);
     return spaYanitGovdesi({
@@ -1845,14 +1892,16 @@ describe('NginxSpaDiscovery — ortam süzgeci (2026-11-11)', () => {
       tableMissing: false,
       scanDate: GUN,
       ...r,
-      hesaplandi: 'H1',
+      hesaplandi: 'H1'
     });
   };
   const dugme = (c: HTMLElement, ad: RegExp) => {
     const b = [...c.querySelectorAll('[data-testid="ortam-secimi"] button')].find((x) =>
-      ad.test(x.textContent || ''),
+      ad.test(x.textContent || '')
     );
-    if (!b) throw new Error('ortam düğmesi yok: ' + ad);
+    if (!b) {
+      throw new Error('ortam düğmesi yok: ' + ad);
+    }
     return b as HTMLButtonElement;
   };
 
@@ -1871,7 +1920,7 @@ describe('NginxSpaDiscovery — ortam süzgeci (2026-11-11)', () => {
     // Ortam sütunu satırın ortamını yazar; Belirsiz (namespace eki yok) "—".
     expect(satirlar(container).map((tr) => hucre(tr, 'ortam').textContent)).toEqual([
       'prod',
-      'prod',
+      'prod'
     ]);
     // Namespace ve cluster süzgeçleri kalktı (2026-12-04, I33 / I55: sade).
     expect(container.querySelector('select[title="Namespace"]')).toBeNull();
@@ -1890,7 +1939,7 @@ describe('NginxSpaDiscovery — ortam süzgeci (2026-11-11)', () => {
       govdeElle([
         elle({ application: 'kart-ui', namespace: 'kart-test', env: 'test', rpServis: ['KART'] }),
         elle({ application: 'kart-ui', namespace: 'kart-qa', env: 'qa' }),
-        elle({ application: 'pos-ui', namespace: 'pos-prod', env: 'prod', rpServis: ['GLOMO'] }),
+        elle({ application: 'pos-ui', namespace: 'pos-prod', env: 'prod', rpServis: ['GLOMO'] })
       ]);
     const { container, unmount } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(3));
@@ -1908,7 +1957,7 @@ describe('NginxSpaDiscovery — ortam süzgeci (2026-11-11)', () => {
     await waitFor(() => expect(satirlar(ikinci.container).length).toBe(1));
     expect(dugme(ikinci.container, /^QA/).getAttribute('aria-checked')).toBe('true');
     const temizle = [...ikinci.container.querySelectorAll('button')].find(
-      (b) => b.textContent === 'süzgeçleri temizle',
+      (b) => b.textContent === 'süzgeçleri temizle'
     ) as HTMLButtonElement;
     fireEvent.click(temizle);
     expect(satirlar(ikinci.container).length).toBe(3);
@@ -1921,14 +1970,14 @@ describe('NginxSpaDiscovery — ortam süzgeci (2026-11-11)', () => {
     await waitFor(() => expect(satirlar(container).length).toBe(5));
     fireEvent.click(dugme(container, /^Test/));
     const csvDugme = [...container.querySelectorAll('button')].find((b) =>
-      /CSV \(/.test(b.textContent || ''),
+      /CSV \(/.test(b.textContent || '')
     ) as HTMLButtonElement;
     vi.mocked(downloadCsv).mockClear();
     fireEvent.click(csvDugme);
     const [ad, baslik, satir] = vi.mocked(downloadCsv).mock.calls[0] as [
       string,
       string[],
-      unknown[][],
+      unknown[][]
     ];
     expect(ad).toBe('spa_uygulamalari_test');
     // Tablonun sırası: önce Namespace, Uygulama, Ortam (I34).
@@ -1950,17 +1999,17 @@ describe('NginxSpaDiscovery — servis süzgeci (2026-11-12)', () => {
     expect(secenekler[secenekler.length - 1]).toBe(`servisi yok ya da bilinmiyor (${toplam - 1})`);
     fireEvent.change(sel, { target: { value: 'KART' } });
     expect(
-      satirlar(container).map((tr) => hucre(tr, 'uygulama').textContent?.includes('kart-ui')),
+      satirlar(container).map((tr) => hucre(tr, 'uygulama').textContent?.includes('kart-ui'))
     ).toEqual([true]);
     fireEvent.change(sel, { target: { value: 'yok' } });
     expect(satirlar(container).length).toBe(toplam - 1);
     expect(
-      satirlar(container).some((tr) => hucre(tr, 'uygulama').textContent?.includes('kart-ui')),
+      satirlar(container).some((tr) => hucre(tr, 'uygulama').textContent?.includes('kart-ui'))
     ).toBe(false);
     fireEvent.click(
       [...container.querySelectorAll('button')].find(
-        (b) => b.textContent === 'süzgeçleri temizle',
-      ) as HTMLButtonElement,
+        (b) => b.textContent === 'süzgeçleri temizle'
+      ) as HTMLButtonElement
     );
     expect(satirlar(container).length).toBe(toplam);
   });
@@ -1977,7 +2026,7 @@ describe('NginxSpaDiscovery — servis süzgeci veriden, Glomo kapsamı yok (202
         elle({ application: 'dig-ui', rp: 'tanimli', rpServis: ['ORNEKDIGITAL'] }),
         elle({ application: 'iki-ui', rp: 'tanimli', rpServis: ['GLOMO', 'ORNEKDIGITAL'] }),
         elle({ application: 'adsiz-ui', rp: 'tanimli' }),
-        elle({ application: 'intra-ui', rp: 'uygulanamaz' }),
+        elle({ application: 'intra-ui', rp: 'uygulanamaz' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(5));
@@ -1988,12 +2037,12 @@ describe('NginxSpaDiscovery — servis süzgeci veriden, Glomo kapsamı yok (202
       'tüm servisler',
       'GLOMO (2)',
       'ORNEKDIGITAL (2)',
-      'servisi yok ya da bilinmiyor (2)',
+      'servisi yok ya da bilinmiyor (2)'
     ]);
     fireEvent.change(sel, { target: { value: 'ORNEKDIGITAL' } });
     expect(satirlar(container).map((tr) => tr.querySelector('button')?.textContent)).toEqual([
       'dig-ui',
-      'iki-ui',
+      'iki-ui'
     ]);
   });
 });
@@ -2013,7 +2062,7 @@ const OCP = (o: Partial<NonNullable<SpaOzetSatir['ocpSurum']>> = {}) => ({
   bayat: false,
   nginx: [{ version: '1.2.3', sayi: 3, karsilastirma: 'esit' as const }],
   clusterlar: [],
-  ...o,
+  ...o
 });
 const HOSTLAR = ['ORNGXP40', 'ORNGXP41', 'ORNGXP42'];
 const HC = (paket: 'var' | 'yok', version = '1.2.3') => ({
@@ -2021,12 +2070,12 @@ const HC = (paket: 'var' | 'yok', version = '1.2.3') => ({
   paket,
   version: paket === 'var' ? version : null,
   versionZamani: null,
-  imza: paket === 'var' ? 'i1' : null,
+  imza: paket === 'var' ? 'i1' : null
 });
 /** Servis envanteri satırı (sunucu servis-envanter.cjs biçimi; ekranın okuduğu alanlar). */
 const SRV = (app: string, surumler: (string | null)[]) => {
   const hucreler = Object.fromEntries(
-    HOSTLAR.map((h, i) => [h, surumler[i] == null ? HC('yok') : HC('var', String(surumler[i]))]),
+    HOSTLAR.map((h, i) => [h, surumler[i] == null ? HC('yok') : HC('var', String(surumler[i]))])
   );
   const vars = HOSTLAR.filter((_, i) => surumler[i] != null);
   const farklar = [...new Set(surumler.filter((x): x is string => x != null))];
@@ -2052,11 +2101,11 @@ const SRV = (app: string, surumler: (string | null)[]) => {
       eslesme: 'prod-eki',
       namespace: 'odeme-prod',
       bayat: false,
-      okumaZamani: null,
+      okumaZamani: null
     },
     uygunluk: 'uygun',
     uygunlukSebep: null,
-    kismi: false,
+    kismi: false
   };
 };
 const FILO_ENV = (id: string, servisler: [string, ReturnType<typeof SRV>[]][]) => ({
@@ -2070,8 +2119,8 @@ const FILO_ENV = (id: string, servisler: [string, ReturnType<typeof SRV>[]][]) =
     hukum: 'esit',
     servisYok: [],
     sayac: {},
-    uygulamalar,
-  })),
+    uygulamalar
+  }))
 });
 /** Glomo + Openbanking'e tanımlı iki-ui (Openbanking'de bir sunucu farklı), yalnız Openbanking'de eksik-ui. */
 const SERVIS_ENV = () => ({
@@ -2082,10 +2131,10 @@ const SERVIS_ENV = () => ({
     FILO_ENV('nonglomo', [
       [
         'OPENBANKING',
-        [SRV('iki-ui', ['1.2.3', '1.2.3', '1.2.2']), SRV('eksik-ui', ['1.2.3', '1.2.3', null])],
-      ],
-    ]),
-  ],
+        [SRV('iki-ui', ['1.2.3', '1.2.3', '1.2.2']), SRV('eksik-ui', ['1.2.3', '1.2.3', null])]
+      ]
+    ])
+  ]
 });
 const NP_KURULUM = (internetVar: number) => ({
   kapsam: 'olculdu',
@@ -2096,11 +2145,11 @@ const NP_KURULUM = (internetVar: number) => ({
     var: internetVar,
     iz: 0,
     olculemeyen: 0,
-    durum: internetVar ? 'var' : 'yok',
+    durum: internetVar ? 'var' : 'yok'
   },
   intranet: { n: 1, taranan: 1, var: 0, iz: 0, olculemeyen: 0, durum: 'yok' },
   ortamDisi: 0,
-  rpTanim: false,
+  rpTanim: false
 });
 function Konum() {
   const l = useLocation();
@@ -2121,7 +2170,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
         elle({ application: 'tek-ui' }),
         elle({ application: 'olc-ui' }),
         elle({ application: 'test-ui', namespace: 'odeme-test', env: 'test' }),
-        elle({ application: 'tdis-ui', namespace: 'odeme-test', env: 'test' }),
+        elle({ application: 'tdis-ui', namespace: 'odeme-test', env: 'test' })
       ]);
     sahte.servis = SERVIS_ENV;
     sahte.ozet = () =>
@@ -2134,9 +2183,9 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
           'test-ui',
           {
             npKurulum: NP_KURULUM(1),
-            nginxKurulum: { durum: 'var', duzPaket: false, sebep: null },
+            nginxKurulum: { durum: 'var', duzPaket: false, sebep: null }
           },
-          'odeme-test',
+          'odeme-test'
         ),
         OZ(
           'tdis-ui',
@@ -2145,23 +2194,23 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
             nginxKurulum: {
               durum: 'kapsam-disi',
               duzPaket: false,
-              sebep: 'ortamda-internet-nginx-yok',
-            },
+              sebep: 'ortamda-internet-nginx-yok'
+            }
           },
-          'odeme-test',
-        ),
+          'odeme-test'
+        )
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(6));
     await waitFor(() => expect(servisler(container, 'iki-ui').length).toBe(2));
     expect(servisler(container, 'iki-ui')).toEqual([
       'GLOMO Tüm sunucularda eşit',
-      'OPENBANKING 1 sunucuda farklı',
+      'OPENBANKING 1 sunucuda farklı'
     ]);
     // Kırmızı fark rozet; eşit yeşil; eksik "farklı" değil "eksik".
     expect(
       nginx(container, 'iki-ui').querySelector('[data-servis="OPENBANKING"] .pf-label--red')
-        ?.textContent,
+        ?.textContent
     ).toBe('1 sunucuda farklı');
     expect(servisler(container, 'eksik-ui')).toEqual(['OPENBANKING 1 sunucuda eksik']);
     // Servis tanımı yok: özetin hükmü; ölçülemedi kesik çerçeve, "yok" yazmaz.
@@ -2173,7 +2222,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect(nginx(container, 'tdis-ui').textContent).toBe('kapsam dışı');
     expect(nginx(container, 'tdis-ui').querySelector('.pf-label')).toBeNull();
     expect(ipucu(hucre(satirOf(container, 'tdis-ui'), 'nginx'))).toContain(
-      'internet Nginx / RP sunucusu yok',
+      'internet Nginx / RP sunucusu yok'
     );
     // Servis süzgeci: her servis kendi altında (iki-ui ikisinde de).
     const sel = container.querySelector('select[title^="Servis"]') as HTMLSelectElement;
@@ -2181,7 +2230,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'tüm servisler',
       'GLOMO (1)',
       'OPENBANKING (2)',
-      'servisi yok ya da bilinmiyor (4)',
+      'servisi yok ya da bilinmiyor (4)'
     ]);
     const adlar = () => satirlar(container).map((tr) => tr.querySelector('button')?.textContent);
     fireEvent.change(sel, { target: { value: 'GLOMO' } });
@@ -2198,12 +2247,12 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() =>
       expect(container.querySelector('[data-testid="servis-okunamadi"]')?.textContent).toContain(
-        'servis envanteri hesaplanamadı',
-      ),
+        'servis envanteri hesaplanamadı'
+      )
     );
     await waitFor(() => expect(nginx(container, 'iki-ui').textContent).toBe('Nginx’te'));
     expect(ipucu(hucre(satirOf(container, 'iki-ui'), 'nginx'))).toContain(
-      'Servis ayrıntısı okunamadı: servis envanteri hesaplanamadı',
+      'Servis ayrıntısı okunamadı: servis envanteri hesaplanamadı'
     );
     expect(container.querySelector('tbody')?.textContent).not.toContain('eşit');
   });
@@ -2215,7 +2264,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       imaj: null,
       durum: 'ok',
       alinma: null,
-      bayat: false,
+      bayat: false
     });
     sahte.govde = () =>
       govdeElle([
@@ -2225,16 +2274,16 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
         elle({ application: 'cl-ui' }),
         elle({ application: 'paketsiz-ui' }),
         elle({ application: 'ozetsiz-ui' }),
-        elle({ application: 'test-ui', namespace: 'odeme-test', env: 'test' }),
+        elle({ application: 'test-ui', namespace: 'odeme-test', env: 'test' })
       ]);
     sahte.ozet = () =>
       ozetYaniti([
         OZ('esit-ui', { ocpSurum: OCP() }),
         OZ('geride-ui', {
-          ocpSurum: OCP({ durum: 'nginx-geride', ocpEtiket: '1.2.5', ocpEtiketleri: ['1.2.5'] }),
+          ocpSurum: OCP({ durum: 'nginx-geride', ocpEtiket: '1.2.5', ocpEtiketleri: ['1.2.5'] })
         }),
         OZ('bayat-ui', {
-          ocpSurum: OCP({ durum: 'olculemedi', ocpEtiket: '1.2.3-1', sebep: 'ocp-bayat' }),
+          ocpSurum: OCP({ durum: 'olculemedi', ocpEtiket: '1.2.3-1', sebep: 'ocp-bayat' })
         }),
         OZ('cl-ui', {
           ocpSurum: OCP({
@@ -2242,11 +2291,11 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
             sebep: 'ocp-cluster-farkli',
             ocpEtiket: null,
             ocpEtiketleri: ['1.2.3', '1.2.4'],
-            clusterlar: [cl('orocpprod1', '1.2.3'), cl('orocpprod2', '1.2.4')],
-          } as unknown as Partial<NonNullable<SpaOzetSatir['ocpSurum']>>),
+            clusterlar: [cl('orocpprod1', '1.2.3'), cl('orocpprod2', '1.2.4')]
+          } as unknown as Partial<NonNullable<SpaOzetSatir['ocpSurum']>>)
         }),
         OZ('paketsiz-ui', { ocpSurum: OCP({ durum: 'uygulanamaz', nginx: [] }) }),
-        OZ('test-ui', {}, 'odeme-test'),
+        OZ('test-ui', {}, 'odeme-test')
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(7));
@@ -2256,7 +2305,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     await waitFor(() => expect(taraf('esit-ui', 'hukum')?.textContent).toBe('aynı'));
     expect([taraf('esit-ui', 'nginx')?.textContent, taraf('esit-ui', 'ocp')?.textContent]).toEqual([
       '1.2.3',
-      '1.2.3',
+      '1.2.3'
     ]);
     // Hüküm AÇIK rozet (ikinci satıra saklanmaz): aynı yeşil, farklı kırmızı.
     expect(taraf('esit-ui', 'hukum')?.classList.contains('pf-label--green')).toBe(true);
@@ -2272,7 +2321,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect(taraf('cl-ui', 'hukum')?.textContent).toBe('karşılaştırılamadı');
     expect(sur('cl-ui').textContent).not.toContain('farklı/');
     expect(taraf('cl-ui', 'ocp')?.getAttribute('title')).toContain(
-      'OpenShift: orocpprod1 1.2.3, orocpprod2 1.2.4',
+      'OpenShift: orocpprod1 1.2.3, orocpprod2 1.2.4'
     );
     // Paket yok: hüküm yok, "paket yok" soluk.
     expect(taraf('paketsiz-ui', 'nginx')?.textContent).toBe('paket yok');
@@ -2282,28 +2331,30 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect(taraf('ozetsiz-ui', 'ikisi')?.querySelector('.ng-olcum')).not.toBeNull();
     expect(taraf('test-ui', 'ikisi')?.textContent).toBe('kapsam dışı');
     expect(taraf('test-ui', 'ikisi')?.querySelector('.pf-label')).toBeNull();
-    for (const app of ['ozetsiz-ui', 'test-ui', 'bayat-ui', 'cl-ui', 'paketsiz-ui'])
+    for (const app of ['ozetsiz-ui', 'test-ui', 'bayat-ui', 'cl-ui', 'paketsiz-ui']) {
       expect(sur(app).textContent, app).not.toContain('aynı');
+    }
   });
 
   it('özet okunamazsa liste yine çizilir; özetten gelen sütunlar "ölçülemedi" + bant; Yenile özeti ve servisi de tazeler', async () => {
     sahte.govde = () =>
       govdeElle([
         elle({ application: 'esit-ui' }),
-        elle({ application: 'test-ui', namespace: 'odeme-test', env: 'test' }),
+        elle({ application: 'test-ui', namespace: 'odeme-test', env: 'test' })
       ]);
     sahte.ozet = () => ({ ok: false, message: 'özet hesaplanamadı: zaman aşımı' });
     const { container, getAllByText } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(2));
     await waitFor(() =>
       expect(container.querySelector('[data-testid="ozet-okunamadi"]')?.textContent).toContain(
-        'zaman aşımı',
-      ),
+        'zaman aşımı'
+      )
     );
     for (const app of ['esit-ui', 'test-ui']) {
       const s = satirOf(container, app);
-      for (const k of ['nginx', 'ekip', 'sorun', 'istek'] as const)
+      for (const k of ['nginx', 'ekip', 'sorun', 'istek'] as const) {
         expect(hucre(s, k).textContent, `${app}/${k}`).toBe('ölçülemedi');
+      }
     }
     expect(hucre(satirOf(container, 'esit-ui'), 'surum').textContent).toBe('ölçülemedi');
     expect(container.querySelector('tbody')?.textContent).not.toMatch(/eşit|aynı/);
@@ -2319,10 +2370,10 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     }
     const atil = container.querySelector('select[title^="Atıl"]') as HTMLSelectElement;
     expect(atil.querySelector('option[value="sifir"]')?.textContent).toBe(
-      'route isteği yok (7g, ölçüldü) (ölçülemedi)',
+      'route isteği yok (7g, ölçüldü) (ölçülemedi)'
     );
     expect(atil.querySelector('option[value="olculemedi"]')?.textContent).toBe(
-      'route isteği ölçülemedi (2)',
+      'route isteği ölçülemedi (2)'
     );
     sahte.ozet = () => ozetYaniti([OZ('esit-ui', { ocpSurum: OCP() })]);
     fireEvent.click(getAllByText('Yenile')[0]);
@@ -2331,8 +2382,8 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     await waitFor(() =>
       expect(
         hucre(satirOf(container, 'esit-ui'), 'surum').querySelector('[data-testid="surum-hukum"]')
-          ?.textContent,
-      ).toBe('aynı'),
+          ?.textContent
+      ).toBe('aynı')
     );
     expect(container.querySelector('[data-testid="ozet-okunamadi"]')).toBeNull();
   });
@@ -2342,7 +2393,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       govdeElle([
         elle({ application: 'sahipli-ui' }),
         elle({ application: 'okunamaz-ui' }),
-        elle({ application: 'bilinmez-ui' }),
+        elle({ application: 'bilinmez-ui' })
       ]);
     sahte.ozet = () =>
       ozetYaniti([
@@ -2352,8 +2403,8 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
             gruplar: ['ODEME TAKIMI', 'ALTYAPI'],
             kaynaklar: ['SI51_AGILE', 'NAMESPACE'],
             namespaceSahibi: true,
-            sebep: null,
-          },
+            sebep: null
+          }
         }),
         OZ('okunamaz-ui', {
           ekip: {
@@ -2361,10 +2412,10 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
             gruplar: [],
             kaynaklar: [],
             namespaceSahibi: false,
-            sebep: 'sorumlu ekip tabloları okunamadı',
-          },
+            sebep: 'sorumlu ekip tabloları okunamadı'
+          }
         }),
-        OZ('bilinmez-ui'),
+        OZ('bilinmez-ui')
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(3));
@@ -2372,17 +2423,17 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     await waitFor(() => expect(ekip('sahipli-ui').textContent).toContain('ODEME TAKIMI'));
     expect(ekip('sahipli-ui').textContent).toBe('ODEME TAKIMI, ALTYAPI (namespace sahibi)');
     expect(
-      ekip('sahipli-ui').querySelector('[title^="ODEME TAKIMI"]')?.getAttribute('title'),
+      ekip('sahipli-ui').querySelector('[title^="ODEME TAKIMI"]')?.getAttribute('title')
     ).toContain('CMDB Code Repository kaydı');
     expect(ekip('okunamaz-ui').textContent).toBe('okunamadı');
     expect(ekip('okunamaz-ui').querySelector('[data-okunamadi]')?.getAttribute('title')).toContain(
-      'sorumlu ekip tabloları okunamadı',
+      'sorumlu ekip tabloları okunamadı'
     );
     expect(ekip('bilinmez-ui').textContent).toBe('bilinmiyor');
     const ara = container.querySelector('input[placeholder="uygulama, namespace, adres, ekip"]');
     fireEvent.change(ara as HTMLInputElement, { target: { value: 'odeme takimi' } });
     expect(satirlar(container).map((tr) => tr.querySelector('button')?.textContent)).toEqual([
-      'sahipli-ui',
+      'sahipli-ui'
     ]);
   });
 
@@ -2394,13 +2445,13 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
         elle({ application: 'np-filo-ui', namespace: 'odeme-test', env: 'test' }),
         elle({ application: 'istekli-ui' }),
         elle({ application: 'temiz-ui' }),
-        elle({ application: 'ozetsiz-ui' }),
+        elle({ application: 'ozetsiz-ui' })
       ]);
     sahte.ozet = () =>
       ozetYaniti([
         OZ('kurulmamis-ui', {
           deploy: { durum: 'yok', seviye: 'uyari', filolar: {}, bulunduguFilolar: [] },
-          onem: { puan: 64, sorunlar: ['s2'] },
+          onem: { puan: 64, sorunlar: ['s2'] }
         }),
         OZ('filo-ui', {
           yerlesim: {
@@ -2408,9 +2459,9 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
             seviye: 'ihlal',
             yon: 'S4',
             kodlar: ['intranet-internet-sunucuda'],
-            filolar: ['glomo'],
+            filolar: ['glomo']
           },
-          onem: { puan: 256, sorunlar: ['s45'] },
+          onem: { puan: 256, sorunlar: ['s45'] }
         }),
         OZ(
           'np-filo-ui',
@@ -2423,14 +2474,14 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
               filolar: ['np-intranet'],
               sunucular: ['ORNGXT50'],
               kaynak: 'dizin-taramasi',
-              sebep: null,
+              sebep: null
             },
-            onem: { puan: 256, sorunlar: ['np45'] },
+            onem: { puan: 256, sorunlar: ['np45'] }
           },
-          'odeme-test',
+          'odeme-test'
         ),
         OZ('istekli-ui', { onem: { puan: 4, sorunlar: ['s9'] } }),
-        OZ('temiz-ui'),
+        OZ('temiz-ui')
       ]);
     const goster = (giris = '/nginx-console?tab=spadiscovery&bolum=kesif') =>
       render(
@@ -2438,7 +2489,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
           <NginxSpaDiscovery />
           <Konum />
         </>,
-        { initialEntries: [giris] },
+        { initialEntries: [giris] }
       );
     const r1 = goster();
     const c = r1.container;
@@ -2449,7 +2500,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect(sorunHucre('filo-ui').textContent).toBe('intranet uygulaması internet Nginx’te');
     expect(sorunHucre('np-filo-ui').textContent).toBe('internet uygulama intranet Nginx’te (TEST)');
     expect(sorunHucre('istekli-ui').textContent).toBe(
-      'Nginx’te kurulu, route’tan hâlâ istek alıyor',
+      'Nginx’te kurulu, route’tan hâlâ istek alıyor'
     );
     // Özette yok: "sorunsuz" denmez, kesik "ölçülemedi".
     expect(sorunHucre('ozetsiz-ui').textContent).toBe('ölçülemedi');
@@ -2463,7 +2514,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       ['s6', 'Konfigürasyon hatası (0)'],
       ['s1', 'networkDomain ≠ route (0)'],
       ['s9', 'Nginx’te kurulu, route’tan istek alıyor (1)'],
-      ['olculemedi', 'ölçülemedi (SPA özetinde yok) (1)'],
+      ['olculemedi', 'ölçülemedi (SPA özetinde yok) (1)']
     ]);
     const adlar = () => satirlar(c).map((tr) => tr.querySelector('button')?.textContent);
     // Sayı = süzülen satır; seçim adrese yazılır (Uygulamalar bölümü).
@@ -2473,41 +2524,41 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect([p.get('sorun'), p.get('bolum'), p.get('tab')]).toEqual([
       's45',
       'kesif',
-      'spadiscovery',
+      'spadiscovery'
     ]);
     fireEvent.change(sel, { target: { value: 'olculemedi' } });
     expect(adlar()).toEqual(['ozetsiz-ui']);
     // "süzgeçleri temizle" sorunu da adresten siler.
     fireEvent.click(
       [...c.querySelectorAll('button')].find(
-        (b) => b.textContent === 'süzgeçleri temizle',
-      ) as HTMLButtonElement,
+        (b) => b.textContent === 'süzgeçleri temizle'
+      ) as HTMLButtonElement
     );
     expect(adlar().length).toBe(6);
     expect(
-      new URLSearchParams(c.querySelector('[data-testid="konum"]')?.textContent || '').has('sorun'),
+      new URLSearchParams(c.querySelector('[data-testid="konum"]')?.textContent || '').has('sorun')
     ).toBe(false);
     r1.unmount();
     // Eski Bulgular derin linki: ?soru=s4 (alt kart) "Yanlış filo"ya düşer; ?soru=s8 kendi adıyla seçili.
     const r2 = goster('/nginx-console?tab=spadiscovery&bolum=kesif&soru=s4');
     await waitFor(() => expect(satirlar(r2.container).length).toBe(2));
     expect((r2.container.querySelector('select[title^="Sorun"]') as HTMLSelectElement).value).toBe(
-      's45',
+      's45'
     );
     r2.unmount();
     const r3 = goster('/nginx-console?tab=spadiscovery&bolum=kesif&soru=s8');
     await waitFor(() =>
       expect(
-        (r3.container.querySelector('select[title^="Sorun"]') as HTMLSelectElement).value,
-      ).toBe('s8'),
+        (r3.container.querySelector('select[title^="Sorun"]') as HTMLSelectElement).value
+      ).toBe('s8')
     );
     expect(
-      r3.container.querySelector('select[title^="Sorun"] option[value="s8"]')?.textContent,
+      r3.container.querySelector('select[title^="Sorun"] option[value="s8"]')?.textContent
     ).toBe('404 riski');
     await waitFor(() =>
       expect(r3.container.querySelector('[data-testid="bos-sonuc"]')?.textContent).toContain(
-        'Bu süzgeçlerle uygulama yok',
-      ),
+        'Bu süzgeçlerle uygulama yok'
+      )
     );
   });
 
@@ -2519,27 +2570,27 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
         elle({ application: 'kismi-ui' }),
         elle({ application: 'dyn-ui', namespace: 'odeme-test', env: 'test' }),
         elle({ application: 'dyn0-ui', namespace: 'odeme-test', env: 'test' }),
-        elle({ application: 'olc-ui', namespace: 'odeme-test', env: 'test' }),
+        elle({ application: 'olc-ui', namespace: 'odeme-test', env: 'test' })
       ]);
     const trafik = (o: OzSatir) => ({ ...(OZ('x').trafik as OzSatir), ...o });
     sahte.ozet = () =>
       ozetYaniti([
         OZ('aktif-ui', { trafik: trafik({ ocp: OCP_ISTEK({ req7: 1234 }) }) }),
         OZ('atil-ui', {
-          trafik: trafik({ ocp: OCP_ISTEK({ durum: 'yok', var: 0, yok: 1, req7: 0 }) }),
+          trafik: trafik({ ocp: OCP_ISTEK({ durum: 'yok', var: 0, yok: 1, req7: 0 }) })
         }),
         OZ('kismi-ui', {
           trafik: trafik({
-            ocp: OCP_ISTEK({ durum: 'yok', var: 0, yok: 1, req7: 0, olculenGun: 3 }),
-          }),
+            ocp: OCP_ISTEK({ durum: 'yok', var: 0, yok: 1, req7: 0, olculenGun: 3 })
+          })
         }),
         OZ(
           'dyn-ui',
           { trafik: trafik({ istek: 'var', reqShown: 40, pencereGun: 7 }) },
-          'odeme-test',
+          'odeme-test'
         ),
         OZ('dyn0-ui', { trafik: trafik({ istek: 'yok', pencereGun: 7 }) }, 'odeme-test'),
-        OZ('olc-ui', { trafik: trafik({ istek: 'olculemedi' }) }, 'odeme-test'),
+        OZ('olc-ui', { trafik: trafik({ istek: 'olculemedi' }) }, 'odeme-test')
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(6));
@@ -2557,7 +2608,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect([...sel.options].map((o) => o.textContent)).toEqual([
       'istek: tümü',
       'route isteği yok (7g, ölçüldü) (1)',
-      'route isteği ölçülemedi (3)',
+      'route isteği ölçülemedi (3)'
     ]);
     const adlar = () => satirlar(container).map((tr) => tr.querySelector('button')?.textContent);
     fireEvent.change(sel, { target: { value: 'sifir' } });
@@ -2573,31 +2624,31 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
         elle({ application: 'kart-ui', rp: 'tanimli', rpYol: ['dizin'], rpHost: '1/1' }),
         elle({ application: 'yalniz-ui' }),
         elle({ application: 'kart-ui', namespace: 'odeme-test', env: 'test' }),
-        elle({ application: 'kart-ui', namespace: 'odeme-qa', env: 'qa' }),
+        elle({ application: 'kart-ui', namespace: 'odeme-qa', env: 'qa' })
       ]);
     sahte.ozet = () =>
       ozetYaniti([
         OZ('kart-ui', {
           deploy: { durum: 'yok', seviye: 'uyari', filolar: {}, bulunduguFilolar: [] },
-          onem: { puan: 64, sorunlar: ['s2'] },
+          onem: { puan: 64, sorunlar: ['s2'] }
         }),
         OZ('yalniz-ui'),
         OZ(
           'kart-ui',
           {
             npKurulum: NP_KURULUM(1),
-            nginxKurulum: { durum: 'var', duzPaket: false, sebep: null },
+            nginxKurulum: { durum: 'var', duzPaket: false, sebep: null }
           },
-          'odeme-test',
+          'odeme-test'
         ),
         OZ(
           'kart-ui',
           {
             npKurulum: NP_KURULUM(0),
-            nginxKurulum: { durum: 'yok', duzPaket: false, sebep: null },
+            nginxKurulum: { durum: 'yok', duzPaket: false, sebep: null }
           },
-          'odeme-qa',
-        ),
+          'odeme-qa'
+        )
       ]);
     sahte.rpTanim = () => [
       {
@@ -2610,27 +2661,31 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
         yol: 'dizin',
         status: 'OK',
         esles: 'kesin',
-        trafik: null,
-      },
+        trafik: null
+      }
     ];
     const { container } = render(<NginxSpaDiscovery onOpen={onOpen} />);
     await waitFor(() => expect(satirlar(container).length).toBe(4));
     const prod = satirlar(container).find((tr) => hucre(tr, 'ortam').textContent === 'prod');
-    if (!prod) throw new Error('PROD satırı yok');
+    if (!prod) {
+      throw new Error('PROD satırı yok');
+    }
     await waitFor(() => expect(hucre(prod, 'sorun').textContent).toBe("Nginx'te yok"));
     fireEvent.click(prod);
     const np = container.querySelector('tr.ng-ayrinti [data-alan="np"]') as HTMLElement;
     expect(
-      [...np.querySelectorAll('[data-np-ortam]')].map((x) => x.textContent?.replace(/\s+/g, ' ')),
+      [...np.querySelectorAll('[data-np-ortam]')].map((x) => x.textContent?.replace(/\s+/g, ' '))
     ).toEqual(['TEST Nginx’te · Int 1/2 · Intra 0/1', 'QA Nginx’te yok']);
     // Neden cümleleri (eski Bulgular satır ayrıntısı): deploy hükmü.
     expect(container.querySelector('[data-neden="Deploy"]')?.textContent).toContain("Nginx'te yok");
     // RP tanımındaki sunucu adı Konfigürasyon'da açılır (satırı kapatmaz).
     const sunucu = await waitFor(() => {
       const b = [...container.querySelectorAll('tr.ng-ayrinti button')].find(
-        (x) => x.textContent === 'ORNGXP40',
+        (x) => x.textContent === 'ORNGXP40'
       );
-      if (!b) throw new Error('sunucu düğmesi yok');
+      if (!b) {
+        throw new Error('sunucu düğmesi yok');
+      }
       return b as HTMLButtonElement;
     });
     fireEvent.click(sunucu);
@@ -2639,7 +2694,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     // Eşleşmeyen PROD uygulaması: "eşlenemedi" (non-PROD'da yok DENMEZ).
     ac(container, 'yalniz-ui');
     expect(container.querySelector('tr.ng-ayrinti [data-alan="np"]')?.textContent).toBe(
-      'eşlenemedi',
+      'eşlenemedi'
     );
     // Non-PROD satırında karşılık sorulmaz.
     const test = satirlar(container).find((tr) => hucre(tr, 'ortam').textContent === 'test');
@@ -2652,7 +2707,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       govdeElle([
         elle({ application: 'iki-ui', kapsamDurum: 'tam', kapsamVar: 4, kapsamToplam: 4 }),
         elle({ application: 'ozetsiz-ui' }),
-        elle({ application: 'iki-ui', namespace: 'odeme-test', env: 'test' }),
+        elle({ application: 'iki-ui', namespace: 'odeme-test', env: 'test' })
       ]);
     sahte.servis = SERVIS_ENV;
     sahte.ozet = () =>
@@ -2665,36 +2720,36 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
             gruplar: ['ODEME'],
             kaynaklar: ['NAMESPACE'],
             namespaceSahibi: true,
-            sebep: null,
+            sebep: null
           },
-          onem: { puan: 4, sorunlar: ['s9'] },
+          onem: { puan: 4, sorunlar: ['s9'] }
         }),
         OZ(
           'iki-ui',
           {
             npKurulum: NP_KURULUM(1),
-            nginxKurulum: { durum: 'var', duzPaket: false, sebep: null },
+            nginxKurulum: { durum: 'var', duzPaket: false, sebep: null }
           },
-          'odeme-test',
-        ),
+          'odeme-test'
+        )
       ]);
     vi.mocked(downloadCsv).mockClear();
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(3));
     await waitFor(() =>
       expect(hucre(satirlar(container)[0], 'nginx').querySelectorAll('[data-servis]').length).toBe(
-        2,
-      ),
+        2
+      )
     );
     fireEvent.click(
       [...container.querySelectorAll('button')].find((b) =>
-        /CSV \(/.test(b.textContent || ''),
-      ) as HTMLButtonElement,
+        /CSV \(/.test(b.textContent || '')
+      ) as HTMLButtonElement
     );
     const [, baslik, satir] = vi.mocked(downloadCsv).mock.calls[0] as unknown as [
       string,
       string[],
-      unknown[][],
+      unknown[][]
     ];
     expect(baslik.slice(0, 14)).toEqual([
       'namespace',
@@ -2710,7 +2765,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'surum_hukmu',
       'ekip',
       'sorunlar',
-      'non_prod_karsiligi',
+      'non_prod_karsiligi'
     ]);
     // Açılımın ayrıntıları da (eski CSV'nin kolonları) yerinde.
     for (const k of [
@@ -2718,9 +2773,10 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'rp_istegi',
       'dynatrace_istegi',
       'route_envanteri',
-      'adresler',
-    ])
+      'adresler'
+    ]) {
       expect(baslik, k).toContain(k);
+    }
     const csv = Object.fromEntries(satir.map((r) => [`${r[0]}|${r[1]}`, r.slice(2, 14)]));
     expect(csv['odeme-prod|iki-ui']).toEqual([
       'prod',
@@ -2735,7 +2791,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'nginx-geride',
       'ODEME (namespace sahibi)',
       'Nginx’te kurulu, route’tan hâlâ istek alıyor',
-      'TEST: Nginx’te · Int 1/2 · Intra 0/1',
+      'TEST: Nginx’te · Int 1/2 · Intra 0/1'
     ]);
     // Özette yok (PROD): ölçülemedi kodları, boş değil; non-PROD karşılığı eşlenemedi.
     expect(csv['odeme-prod|ozetsiz-ui'].slice(2, 12)).toEqual([
@@ -2748,7 +2804,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'olculemedi',
       'ölçülemedi',
       'ölçülemedi',
-      'eşlenemedi',
+      'eşlenemedi'
     ]);
     // Non-PROD: sürüm kapsam dışı (0 / aynı DEĞİL), karşılık sorulmaz.
     expect(csv['odeme-test|iki-ui'].slice(5, 12)).toEqual([
@@ -2758,7 +2814,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'kapsam-disi',
       'bilinmiyor',
       '',
-      '',
+      ''
     ]);
   });
 });
@@ -2767,9 +2823,11 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
 describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)', () => {
   const ortamDugmesi = (c: HTMLElement, ad: RegExp) => {
     const b = [...c.querySelectorAll('[data-testid="ortam-secimi"] button')].find((x) =>
-      ad.test(x.textContent || ''),
+      ad.test(x.textContent || '')
     );
-    if (!b) throw new Error('ortam düğmesi yok: ' + ad);
+    if (!b) {
+      throw new Error('ortam düğmesi yok: ' + ad);
+    }
     return b as HTMLButtonElement;
   };
 
@@ -2782,8 +2840,8 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
           namespace: 'odeme-test',
           env: 'test',
           spa: 'bilinmiyor',
-          rp: 'uygulanamaz',
-        }),
+          rp: 'uygulanamaz'
+        })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(1));
@@ -2800,18 +2858,18 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
     sahte.govde = () =>
       govdeElle([
         elle({ application: 'api-ui', spa: 'hayir', rp: 'uygulanamaz' }),
-        elle({ application: 'bil-ui', spa: 'bilinmiyor', rp: 'uygulanamaz' }),
+        elle({ application: 'bil-ui', spa: 'bilinmiyor', rp: 'uygulanamaz' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() =>
       expect(container.querySelector('[data-testid="bos-sonuc"]')?.textContent).toContain(
-        'SPA bulunamadı',
-      ),
+        'SPA bulunamadı'
+      )
     );
     const bos = container.querySelector('[data-testid="bos-sonuc"]') as HTMLElement;
     expect(bos.textContent).not.toContain('Keşif verisi yok');
     expect(bos.textContent).toBe(
-      'SPA bulunamadı: 1 uygulama SPA değil, 1 uygulamanın SPA olup olmadığı ölçülemedi.',
+      'SPA bulunamadı: 1 uygulama SPA değil, 1 uygulamanın SPA olup olmadığı ölçülemedi.'
     );
   });
 
@@ -2820,8 +2878,8 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() =>
       expect(container.querySelector('[data-testid="bos-sonuc"]')?.textContent).toBe(
-        'Keşif verisi yok.',
-      ),
+        'Keşif verisi yok.'
+      )
     );
   });
 
@@ -2833,10 +2891,10 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
           rp: 'tanimli',
           rpHost: '1/2',
           rpEslenik: 'eksik',
-          rpEslenikEksik: ['ORNGXAP34'],
+          rpEslenikEksik: ['ORNGXAP34']
         }),
         elle({ application: 'es-tam-ui', rp: 'tanimli', rpHost: '2/2', rpEslenik: 'tam' }),
-        elle({ application: 'es-yok-ui', rp: 'tanimli', rpHost: '2/2' }),
+        elle({ application: 'es-yok-ui', rp: 'tanimli', rpHost: '2/2' })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container).length).toBe(3));
@@ -2844,7 +2902,7 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
       alan(container, app, 'rp').querySelector('[data-testid="rp-eslenik"]');
     expect(rozet('es-eksik-ui')?.textContent).toBe('1 sunucuda yok');
     expect(ipucu(alan(container, 'es-eksik-ui', 'rp'))).toContain(
-      'Eşlenik: aynı servisin şu RP sunucularında tanım yok: ORNGXAP34',
+      'Eşlenik: aynı servisin şu RP sunucularında tanım yok: ORNGXAP34'
     );
     expect(rozet('es-tam-ui')).toBeNull();
     expect(rozet('es-yok-ui')).toBeNull();
@@ -2854,7 +2912,7 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
     const govde = (okunamadi: string | null, kip: 'gecis' | 'kalici') => () =>
       ({
         ...govdeElle([elle({ application: 'nd-ui' })]),
-        agSinifiKaynak: { okunamadi, kip },
+        agSinifiKaynak: { okunamadi, kip }
       }) as unknown as NgSpaDiscovery;
     const bant = (c: HTMLElement) => c.querySelector('[data-testid="ag-sinifi-okunamadi"]');
 
@@ -2862,7 +2920,7 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
     const r1 = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(r1.container).length).toBe(1));
     expect(bant(r1.container)?.textContent).toBe(
-      "networkDomain okunamadı (tablo yok) — Ağ sınıfı route TLS tipinden (yedek); route'u olmayanlar ölçülemedi (Diğer).",
+      "networkDomain okunamadı (tablo yok) — Ağ sınıfı route TLS tipinden (yedek); route'u olmayanlar ölçülemedi (Diğer)."
     );
     r1.unmount();
 
@@ -2870,7 +2928,7 @@ describe('NginxSpaDiscovery — Uygulamalar doğrulama bulguları (2026-12-02)',
     const r2 = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(r2.container).length).toBe(1));
     expect(bant(r2.container)?.textContent).toBe(
-      'networkDomain okunamadı (zaman aşımı) — Ağ sınıfı ölçülemedi (Diğer); internet ya da intranet sayılmadı.',
+      'networkDomain okunamadı (zaman aşımı) — Ağ sınıfı ölçülemedi (Diğer); internet ya da intranet sayılmadı.'
     );
     r2.unmount();
 

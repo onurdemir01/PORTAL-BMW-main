@@ -24,7 +24,7 @@ vi.mock('@/components/admin/LdapUserPicker', async () => {
     LdapUserPicker: ({
       value,
       onChange,
-      className,
+      className
     }: {
       value: string;
       onChange: (u: string) => void;
@@ -36,16 +36,16 @@ vi.mock('@/components/admin/LdapUserPicker', async () => {
           'data-testid': 'ldap-input',
           value,
           className,
-          onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+          onChange: (e: { target: { value: string } }) => onChange(e.target.value)
         }),
         React.createElement(
           'button',
           { key: 'b', type: 'button', onClick: () => onChange('ornekkisi') },
-          'ornekkisi secenegi',
-        ),
+          'ornekkisi secenegi'
+        )
       ]),
     default: () => null,
-    ldapUserSearch: vi.fn(),
+    ldapUserSearch: vi.fn()
   };
 });
 
@@ -61,7 +61,7 @@ function kur(principalTypes?: ('user' | 'group' | 'email')[]) {
       emptyText="yok"
       subject="Crypto Hub"
       principalTypes={principalTypes}
-    />,
+    />
   );
 }
 
@@ -82,7 +82,7 @@ describe('TabAccessPanel', () => {
 
     // ASIL IDDIA: secim alana islendi.
     await waitFor(() =>
-      expect((screen.getByTestId('ldap-input') as HTMLInputElement).value).toBe('ornekkisi'),
+      expect((screen.getByTestId('ldap-input') as HTMLInputElement).value).toBe('ornekkisi')
     );
 
     fireEvent.click(screen.getByLabelText('Metaco'));
@@ -92,7 +92,7 @@ describe('TabAccessPanel', () => {
     expect(mockSet.mock.calls[0][0]).toMatchObject({
       principalType: 'user',
       principalId: 'ornekkisi',
-      tabs: ['metaco'],
+      tabs: ['metaco']
     });
   });
 

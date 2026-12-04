@@ -30,7 +30,7 @@ import {
   saklananTaslaklar,
   taslakSakla,
   taslakSil,
-  useRestartBekleyen,
+  useRestartBekleyen
 } from './sistemOturumu';
 
 export type YuklemeDurumu = 'yukleniyor' | 'tamam' | 'hata';
@@ -51,7 +51,9 @@ const META = new Map(ENV_VARS.map((m) => [m.key, m]));
 
 /** Nesneden tek anahtari cikarir (degismez kopya). */
 function anahtarsiz<T>(o: Record<string, T>, key: string): Record<string, T> {
-  if (!(key in o)) return o;
+  if (!(key in o)) {
+    return o;
+  }
   const k = { ...o };
   delete k[key];
   return k;
@@ -59,7 +61,9 @@ function anahtarsiz<T>(o: Record<string, T>, key: string): Record<string, T> {
 
 function hataMetni(e: unknown): string {
   const durumKodu = (e as { status?: number } | null)?.status;
-  if (durumKodu === 403) return 'Bu ekran yalnız Admin rolüne açık (HTTP 403).';
+  if (durumKodu === 403) {
+    return 'Bu ekran yalnız Admin rolüne açık (HTTP 403).';
+  }
   return e instanceof Error && e.message ? e.message : 'İstek başarısız.';
 }
 
@@ -74,7 +78,9 @@ export function useSistemAyarlari() {
     // Depo baska bir kullaniciya aitse burada sifirlanir (abonelikten ONCE, ilk render).
     oturumSahibiniDogrula(kullanici);
     const t: Record<string, string> = {};
-    for (const [k, v] of saklananTaslaklar()) t[k] = v.deger;
+    for (const [k, v] of saklananTaslaklar()) {
+      t[k] = v.deger;
+    }
     return t;
   });
   const [bayat, setBayat] = useState<Record<string, string>>({});
@@ -102,29 +108,41 @@ export function useSistemAyarlari() {
         message?: string;
         error?: string;
       }>(await fetch(UC));
-      if (!r.ok) throw new Error(r.message || r.error || 'Sunucu hatası.');
-      if (!bagliRef.current || no !== yuklemeNo.current) return;
+      if (!r.ok) {
+        throw new Error(r.message || r.error || 'Sunucu hatası.');
+      }
+      if (!bagliRef.current || no !== yuklemeNo.current) {
+        return;
+      }
       const map: Record<string, ConfigValue> = {};
-      for (const v of r.values || []) map[v.key] = v;
+      for (const v of r.values || []) {
+        map[v.key] = v;
+      }
       // Geri yuklenen (ya da acik) taslagin temeli sunucuda degistiyse kullaniciya soylenir.
       const yeniBayat: Record<string, string> = {};
       for (const [k, t] of saklananTaslaklar()) {
         const cv = map[k];
-        if (cv && !cv.masked && t.temel !== cv.value) yeniBayat[k] = cv.value;
+        if (cv && !cv.masked && t.temel !== cv.value) {
+          yeniBayat[k] = cv.value;
+        }
       }
       setDegerler(map);
       setBayat(yeniBayat);
       setHata(null);
       setDurum('tamam');
     } catch (e: unknown) {
-      if (!bagliRef.current || no !== yuklemeNo.current) return;
+      if (!bagliRef.current || no !== yuklemeNo.current) {
+        return;
+      }
       setHata(hataMetni(e));
       setDurum('hata');
     }
   }, []);
 
   useAsyncEffect(async (alive) => {
-    if (alive()) await yukle();
+    if (alive()) {
+      await yukle();
+    }
   }, []);
 
   const tekrarDene = useCallback(() => {
@@ -135,20 +153,22 @@ export function useSistemAyarlari() {
   const temel = useCallback(
     (key: string) => {
       const cv = degerler[key];
-      if (cv) return cv.masked ? '' : cv.value;
+      if (cv) {
+        return cv.masked ? '' : cv.value;
+      }
       return saklananTaslaklar().get(key)?.temel ?? '';
     },
-    [degerler],
+    [degerler]
   );
 
   const kirliMi = useCallback(
     (key: string) => key in taslaklar && taslaklar[key] !== temel(key),
-    [taslaklar, temel],
+    [taslaklar, temel]
   );
 
   const kirliSayisi = useMemo(
     () => Object.keys(taslaklar).filter((k) => taslaklar[k] !== temel(k)).length,
-    [taslaklar, temel],
+    [taslaklar, temel]
   );
 
   const taslakYaz = useCallback(
@@ -156,18 +176,22 @@ export function useSistemAyarlari() {
       setTaslaklar((t) => ({ ...t, [key]: v }));
       const cv = degerler[key];
       // GIZLI DEGER DEPOYA YAZILMAZ — yalniz bu bilesenin state'inde kalir.
-      if (cv && !cv.masked) taslakSakla(key, v, cv.value);
+      if (cv && !cv.masked) {
+        taslakSakla(key, v, cv.value);
+      }
     },
-    [degerler],
+    [degerler]
   );
 
   const duzenlemeyiAc = useCallback(
     (key: string) => {
       const cv = degerler[key];
-      if (!cv) return;
+      if (!cv) {
+        return;
+      }
       taslakYaz(key, cv.masked ? '' : cv.value);
     },
-    [degerler, taslakYaz],
+    [degerler, taslakYaz]
   );
 
   // Kayit surerken duzenleyici bunu CAGIRMAZ (Iptal kapali, Esc yok sayilir — AyarDuzenleyici,
@@ -182,7 +206,9 @@ export function useSistemAyarlari() {
   const kaydet = useCallback(
     async (key: string, deger: string): Promise<KayitSonucu> => {
       // H1: ayni tick'te ikinci gonderim yok (state degeri bu tick'te hala eski).
-      if (kaydediliyorRef.current.has(key)) return { ok: false };
+      if (kaydediliyorRef.current.has(key)) {
+        return { ok: false };
+      }
       kaydediliyorRef.current.add(key);
       setKaydediliyor(new Set(kaydediliyorRef.current));
       const etiket = META.get(key)?.label ?? key;
@@ -190,12 +216,16 @@ export function useSistemAyarlari() {
         const res = await fetch(UC, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key, value: deger }),
+          body: JSON.stringify({ key, value: deger })
         });
         const r = await okJson<{ ok: boolean; error?: string; restartRequired?: boolean }>(res);
-        if (!r.ok) throw new Error(r.error || 'Kaydedilemedi.');
+        if (!r.ok) {
+          throw new Error(r.error || 'Kaydedilemedi.');
+        }
         // SUNUCU KARAR VERIR (S13): sicak yuklenen ayarda restart denmez.
-        if (r.restartRequired !== false) restartBekleyeneEkle(key, etiket);
+        if (r.restartRequired !== false) {
+          restartBekleyeneEkle(key, etiket);
+        }
         taslakSil(key);
         if (bagliRef.current) {
           setTaslaklar((o) => anahtarsiz(o, key));
@@ -203,7 +233,9 @@ export function useSistemAyarlari() {
           setBayat((o) => anahtarsiz(o, key));
           setYeniKaydedilen((y) => ({ ...y, [key]: true }));
           setTimeout(() => {
-            if (bagliRef.current) setYeniKaydedilen((o) => anahtarsiz(o, key));
+            if (bagliRef.current) {
+              setYeniKaydedilen((o) => anahtarsiz(o, key));
+            }
           }, 3000);
         }
         toast.success(`${etiket} kaydedildi.`);
@@ -222,16 +254,20 @@ export function useSistemAyarlari() {
         return { ok: false };
       } finally {
         kaydediliyorRef.current.delete(key);
-        if (bagliRef.current) setKaydediliyor(new Set(kaydediliyorRef.current));
+        if (bagliRef.current) {
+          setKaydediliyor(new Set(kaydediliyorRef.current));
+        }
       }
     },
-    [yukle],
+    [yukle]
   );
 
   // Kaydedilmemis degisiklik varken sayfadan cikis tarayici onayi ister.
   const kirliVar = kirliSayisi > 0;
   useEffect(() => {
-    if (!kirliVar) return;
+    if (!kirliVar) {
+      return;
+    }
     const uyar = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
@@ -257,7 +293,7 @@ export function useSistemAyarlari() {
     alanHatasi,
     yeniKaydedilen,
     restartBekleyen,
-    restartListesiniTemizle,
+    restartListesiniTemizle
   };
 }
 

@@ -14,7 +14,7 @@ import {
   XCircleIcon,
   ShieldExclamationIcon,
   InformationCircleIcon,
-  ArrowUturnLeftIcon,
+  ArrowUturnLeftIcon
 } from '@heroicons/react/24/outline';
 import type { ScaleXRunResult } from '@/api/scalexApi';
 import { humanizeRunLog } from '@/utils/scalexLog';
@@ -22,18 +22,18 @@ import { humanizeRunLog } from '@/utils/scalexLog';
 const OVERALL: Record<string, { title: string; cls: string; Icon: typeof CheckCircleIcon }> = {
   OK: { title: 'Başarılı', cls: 'pf-label pf-label--green', Icon: CheckCircleIcon },
   WARN: { title: 'Uyarı', cls: 'pf-label pf-label--gold', Icon: ExclamationTriangleIcon },
-  FAIL: { title: 'Başarısız', cls: 'pf-label pf-label--red', Icon: XCircleIcon },
+  FAIL: { title: 'Başarısız', cls: 'pf-label pf-label--red', Icon: XCircleIcon }
 };
 const LOG_TONE: Record<string, string> = {
   ok: 'pf-label pf-label--green',
   warn: 'pf-label pf-label--gold',
   fail: 'pf-label pf-label--red',
-  info: 'pf-label pf-label--grey',
+  info: 'pf-label pf-label--grey'
 };
 const ROW: Record<string, string> = {
   OK: 'pf-label pf-label--green',
   WARN: 'pf-label pf-label--gold',
-  FAIL: 'pf-label pf-label--red',
+  FAIL: 'pf-label pf-label--red'
 };
 
 const ScaleXResultPanel: React.FC<{
@@ -45,7 +45,7 @@ const ScaleXResultPanel: React.FC<{
   const meta = OVERALL[result.overallStatus] || {
     title: result.overallStatus || 'Bilinmiyor',
     cls: 'pf-label pf-label--grey',
-    Icon: InformationCircleIcon,
+    Icon: InformationCircleIcon
   };
   const { Icon } = meta;
 
@@ -171,7 +171,9 @@ const ScaleXResultPanel: React.FC<{
           log'unun 360 satirini acarak bulabiliyordu. Kapali baslar — gurultu olmasin. */}
       {(() => {
         const entries = humanizeRunLog(result.rows);
-        if (!entries.length) return null;
+        if (!entries.length) {
+          return null;
+        }
         return (
           <details className="rounded-xl border border-[var(--border)]">
             <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-[var(--text-secondary)]">
@@ -216,9 +218,13 @@ const ScaleXResultPanel: React.FC<{
           kapsar; asagidaki not bunu acikca soyler — sessizce eksik geri almak,
           kullaniciya "hepsi geri alindi" yalani soylemek olurdu. */}
       {(() => {
-        if (!onUndo || result.action !== 'stop' || result.mode !== 'apply') return null;
+        if (!onUndo || result.action !== 'stop' || result.mode !== 'apply') {
+          return null;
+        }
         const okTargets = result.targets.filter((t) => t.status === 'OK');
-        if (!okTargets.length) return null;
+        if (!okTargets.length) {
+          return null;
+        }
         return (
           <div className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-inset)] p-3">
             <p className="text-xs text-[var(--text-muted)]">

@@ -31,12 +31,16 @@ function sifirla() {
 }
 async function sahteSorgu(sql, p = []) {
   const s = String(sql).replace(/\s+/g, ' ');
-  if (dbHata && /logx_v2_restriction_owners/.test(s)) throw new Error('db down');
+  if (dbHata && /logx_v2_restriction_owners/.test(s)) {
+    throw new Error('db down');
+  }
   if (/INSERT INTO portal_audit_logs/.test(s)) {
     portalDenetim.push(p);
     return { rows: [] };
   }
-  if (/FROM portal_audit_logs/.test(s)) return { rows: [] };
+  if (/FROM portal_audit_logs/.test(s)) {
+    return { rows: [] };
+  }
   // sahipler
   if (/INSERT INTO logx_v2_restriction_owners/.test(s)) {
     const [rt, rk, pt, pr, cb] = p;
@@ -46,17 +50,18 @@ async function sahteSorgu(sql, p = []) {
           o.resource_type === rt &&
           o.resource_key === rk &&
           o.principal_type === pt &&
-          o.principal === pr,
+          o.principal === pr
       )
-    )
+    ) {
       throw Object.assign(new Error('Violation of UNIQUE KEY'), { number: 2627 });
+    }
     const row = {
       id: T.seq++,
       resource_type: rt,
       resource_key: rk,
       principal_type: pt,
       principal: pr,
-      created_by: cb,
+      created_by: cb
     };
     T.owners.push(row);
     return { rows: [row] };
@@ -66,9 +71,12 @@ async function sahteSorgu(sql, p = []) {
     T.owners = T.owners.filter((o) => String(o.id) !== String(p[0]));
     return { rows: [], rowCount: n - T.owners.length };
   }
-  if (/FROM logx_v2_restriction_owners WHERE resource_type = \$1 AND resource_key = \$2/.test(s))
+  if (/FROM logx_v2_restriction_owners WHERE resource_type = \$1 AND resource_key = \$2/.test(s)) {
     return { rows: T.owners.filter((o) => o.resource_type === p[0] && o.resource_key === p[1]) };
-  if (/FROM logx_v2_restriction_owners/.test(s)) return { rows: [...T.owners] };
+  }
+  if (/FROM logx_v2_restriction_owners/.test(s)) {
+    return { rows: [...T.owners] };
+  }
   // kisitlamalar
   if (/INSERT INTO logx_v2_restrictions/.test(s)) {
     const row = {
@@ -76,7 +84,7 @@ async function sahteSorgu(sql, p = []) {
       resource_type: p[0],
       resource_key: p[1],
       description: p[2],
-      created_by: p[3],
+      created_by: p[3]
     };
     T.restrictions.push(row);
     return { rows: [row] };
@@ -86,8 +94,9 @@ async function sahteSorgu(sql, p = []) {
     T.restrictions = T.restrictions.filter((r) => String(r.id) !== String(p[0]));
     return { rows: [], rowCount: n - T.restrictions.length };
   }
-  if (/FROM logx_v2_restrictions WHERE id = \$1/.test(s))
+  if (/FROM logx_v2_restrictions WHERE id = \$1/.test(s)) {
     return { rows: T.restrictions.filter((r) => String(r.id) === String(p[0])) };
+  }
   if (/INSERT INTO logx_v2_restriction_grants/.test(s)) {
     const row = { id: T.seq++, restriction_id: Number(p[0]), username: p[1] };
     T.grants.push(row);
@@ -106,24 +115,27 @@ async function sahteSorgu(sql, p = []) {
         .map((g) => ({ username: g.username, group_dn: null })),
       ...T.groupGrants
         .filter((g) => g.restriction_id === r.id)
-        .map((g) => ({ username: null, group_dn: g.group_dn })),
+        .map((g) => ({ username: null, group_dn: g.group_dn }))
     ];
     let liste = T.restrictions;
-    if (/r.resource_key = \$2/.test(s))
+    if (/r.resource_key = \$2/.test(s)) {
       liste = liste.filter((r) => r.resource_type === p[0] && r.resource_key === p[1]);
+    }
     for (const r of liste) {
       const iz = izin(r);
       const temel = { ...r, id: r.id };
-      if (!iz.length)
+      if (!iz.length) {
         satirlar.push({
           ...temel,
           username: null,
           group_dn: null,
           grant_username: null,
-          grant_group: null,
+          grant_group: null
         });
-      for (const g of iz)
+      }
+      for (const g of iz) {
         satirlar.push({ ...temel, ...g, grant_username: g.username, grant_group: g.group_dn });
+      }
     }
     return { rows: satirlar };
   }
@@ -141,17 +153,17 @@ test('S0 addOwner dogrulamasi: ikisi birden/hicbiri 400; env anahtari BUYUK harf
       { resourceType: 'legacy_app', resourceKey: 'X' },
       { resourceType: 'legacy_app', resourceKey: 'X', username: 'a', groupDn: SAHIP_GRUP },
       { resourceType: 'yok', resourceKey: 'X', username: 'a' },
-      { resourceType: 'legacy_app', resourceKey: ' ', username: 'a' },
+      { resourceType: 'legacy_app', resourceKey: ' ', username: 'a' }
     ]) {
       const e = await owners.addOwner(govde, 'admin').then(
         () => null,
-        (x) => x,
+        (x) => x
       );
       assert.equal(e?.status, 400, JSON.stringify(govde));
     }
     const o = await owners.addOwner(
       { resourceType: 'env', resourceKey: ' prod ', username: 'ali' },
-      'admin',
+      'admin'
     );
     assert.equal(o.resourceKey, 'PROD');
     assert.equal(await owners.canManage({ username: 'ALI', role: 'User' }, 'env', 'prod'), true);
@@ -169,16 +181,16 @@ test('S0b sahip tablosu okunamazsa yonetim KAPALI (yazma yetkisi; bilmiyorum = h
       resource_type: 'legacy_app',
       resource_key: 'X',
       principal_type: 'user',
-      principal: 'ali',
+      principal: 'ali'
     });
     dbHata = true;
     assert.equal(
       await owners.canManage({ username: 'ali', role: 'User' }, 'legacy_app', 'X'),
-      false,
+      false
     );
     assert.equal(
       await owners.canManage({ username: 'boss', role: 'Admin' }, 'legacy_app', 'X'),
-      true,
+      true
     );
   } finally {
     db.query = yedekQuery;
@@ -195,7 +207,9 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    if (oturum) req.session = { user: oturum };
+    if (oturum) {
+      req.session = { user: oturum };
+    }
     next();
   });
   require('../index.cjs').initLogXv2(app);
@@ -223,10 +237,12 @@ function istek(method, yol, user, body) {
         let b = '';
         res.on('data', (c) => (b += c));
         res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(b || '{}') }));
-      },
+      }
     );
     r.on('error', reject);
-    if (body) r.write(JSON.stringify(body));
+    if (body) {
+      r.write(JSON.stringify(body));
+    }
     r.end();
   });
 }
@@ -235,7 +251,7 @@ const kim = (username, extra = {}) => ({
   role: 'User',
   authSource: 'ldap',
   groups: [],
-  ...extra,
+  ...extra
 });
 const admin = kim('boss', { role: 'Admin' });
 const ali = kim('ali');
@@ -250,7 +266,7 @@ test('S1 baslangicta KIMSE sahip degil: admin-disi kullanici hicbir kaynagi yone
   assert.equal(l.body.isAdmin, false);
   const k = await istek('POST', '/manage/restrictions', ali, {
     resourceType: 'legacy_app',
-    resourceKey: 'X',
+    resourceKey: 'X'
   });
   reddedildi(k, 403);
   assert.equal(T.restrictions.length, 0);
@@ -260,13 +276,13 @@ test('S2 sahip ekleme/silme YALNIZCA admin; sahip bile sahip ekleyemez', async (
   const a = await istek('POST', '/manage/owners', admin, {
     resourceType: 'legacy_app',
     resourceKey: 'X',
-    username: 'ali',
+    username: 'ali'
   });
   assert.equal(a.status, 200, JSON.stringify(a.body));
   const b = await istek('POST', '/manage/owners', ali, {
     resourceType: 'legacy_app',
     resourceKey: 'X',
-    username: 'veli',
+    username: 'veli'
   });
   reddedildi(b, 403, 'sahip sahip ekleyebildi');
   const c = await istek('DELETE', `/manage/owners/${a.body.owner.id}`, ali);
@@ -283,37 +299,37 @@ test('S3 sahip KENDI kaynagini kisitlar ve izinlerini yonetir; baskasininkine do
   await owners.addOwner({ resourceType: 'legacy_app', resourceKey: 'X', username: 'ali' }, 'admin');
   const k = await istek('POST', '/manage/restrictions', ali, {
     resourceType: 'legacy_app',
-    resourceKey: 'X',
+    resourceKey: 'X'
   });
   assert.equal(k.status, 200, JSON.stringify(k.body));
   const id = k.body.restriction.id;
   assert.equal(
     (await istek('POST', `/manage/restrictions/${id}/grants`, ali, { username: 'veli' })).status,
-    200,
+    200
   );
   assert.equal(
     (await istek('POST', `/manage/restrictions/${id}/group-grants`, ali, { groupDn: SAHIP_GRUP }))
       .status,
-    200,
+    200
   );
   assert.equal(T.grants.length, 1);
   assert.equal(T.groupGrants.length, 1);
   // Baska kaynak: 403, hicbir sey yazilmaz.
   const y = await istek('POST', '/manage/restrictions', ali, {
     resourceType: 'legacy_app',
-    resourceKey: 'Y',
+    resourceKey: 'Y'
   });
   reddedildi(y, 403);
   // Admin'in olusturdugu baska bir kisitlamanin izinleri: 403.
   const z = (
     await istek('POST', '/manage/restrictions', admin, {
       resourceType: 'legacy_app',
-      resourceKey: 'Z',
+      resourceKey: 'Z'
     })
   ).body.restriction.id;
   reddedildi(
     await istek('POST', `/manage/restrictions/${z}/grants`, ali, { username: 'ali' }),
-    403,
+    403
   );
   reddedildi(await istek('DELETE', `/manage/restrictions/${z}`, ali), 403);
   assert.equal(T.grants.length, 1, 'yetkisiz izin yazildi');
@@ -325,16 +341,16 @@ test('S4 GRUP sahibi oturumdaki gruplarla eslesir', async () => {
   await owners.addOwner({ resourceType: 'env', resourceKey: 'PROD', groupDn: SAHIP_GRUP }, 'admin');
   const r = await istek('POST', '/manage/restrictions', lider, {
     resourceType: 'env',
-    resourceKey: 'prod',
+    resourceKey: 'prod'
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(T.restrictions[0].resource_key, 'PROD');
   reddedildi(
     await istek('POST', '/manage/restrictions', veli, {
       resourceType: 'env',
-      resourceKey: 'PROD',
+      resourceKey: 'PROD'
     }),
-    403,
+    403
   );
 });
 
@@ -342,13 +358,13 @@ test('S5 kaynak listesi: sahip yalniz KENDININKI, admin hepsini (sahipli ama kis
   await owners.addOwner({ resourceType: 'legacy_app', resourceKey: 'X', username: 'ali' }, 'admin');
   await owners.addOwner(
     { resourceType: 'legacy_app', resourceKey: 'Y', username: 'veli' },
-    'admin',
+    'admin'
   );
   await restrictions.createRestriction({ resourceType: 'legacy_app', resourceKey: 'Z' }, 'admin');
   const a = await istek('GET', '/manage/resources', ali);
   assert.deepEqual(
     a.body.resources.map((r) => r.resourceKey),
-    ['X'],
+    ['X']
   );
   assert.equal(a.body.resources[0].restriction, null, 'sahipli ama kisitsiz kaynak');
   const b = await istek('GET', '/manage/resources', admin);
@@ -360,17 +376,17 @@ test('S6 ret mesaji kaynak SAHIPLERINI basvuru yolu olarak soyler', async () => 
   await owners.addOwner({ resourceType: 'legacy_app', resourceKey: 'X', username: 'ali' }, 'admin');
   await owners.addOwner(
     { resourceType: 'legacy_app', resourceKey: 'X', groupDn: SAHIP_GRUP },
-    'admin',
+    'admin'
   );
   await restrictions.createRestriction({ resourceType: 'legacy_app', resourceKey: 'X' }, 'admin');
   const e = await restrictions.assertAllowed('legacy_app', 'X', veli).then(
     () => null,
-    (x) => x,
+    (x) => x
   );
   assert.ok(e);
   assert.match(
     e.message,
-    /Erişim için: kaynak sahipleri \(.*ali.*\) ya da LogX yöneticisi \(Admin\)\./,
+    /Erişim için: kaynak sahipleri \(.*ali.*\) ya da LogX yöneticisi \(Admin\)\./
   );
   assert.match(e.message, /grup odeme-lider/);
   assert.deepEqual(e.restriction.owners.sort(), ['ali', 'grup odeme-lider'].sort());

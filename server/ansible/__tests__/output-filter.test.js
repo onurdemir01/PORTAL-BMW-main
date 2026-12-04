@@ -19,7 +19,7 @@ const STDOUT = [
   '  TASK [Gathering Facts] *******',
   'ok: [oransp01]',
   '  ÖZET: 3 sunucu guncellendi',
-  'PLAY RECAP *********************',
+  'PLAY RECAP *********************'
 ].join('\n');
 
 test('filtre YOKSA cikti AYNEN doner', () => {
@@ -58,7 +58,7 @@ test('HICBIR satir eslesmezse bu DURUM RAPORLANIR (sessiz kalmaz)', () => {
   // Cagiran taraf `matchedLines === 0 && totalLines > 0` durumunu uyari olarak
   // loglar — "log gozukmuyor" sikayetinin ilk bakilacak yeri budur.
   const r = applyOutputFilter(STDOUT, {
-    outputFilter: { enabled: true, contains: 'BOYLE_BIR_SEY_YOK' },
+    outputFilter: { enabled: true, contains: 'BOYLE_BIR_SEY_YOK' }
   });
   assert.equal(r.filtered, true);
   assert.equal(r.output, '');
@@ -78,7 +78,7 @@ test('cok satirli eslesme sirasi KORUNUR', () => {
   const r = applyOutputFilter(STDOUT, { outputFilter: { enabled: true, contains: 'PLAY' } });
   assert.deepEqual(r.output.split('\n'), [
     'PLAY [deploy] ******************',
-    'PLAY RECAP *********************',
+    'PLAY RECAP *********************'
   ]);
 });
 

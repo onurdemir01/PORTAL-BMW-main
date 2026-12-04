@@ -19,7 +19,7 @@ const JSON_ANAHTARLARI = Object.freeze(
     'tur adim senaryo kip ae hiz n_olcum rps_gercek p50 p95 p99 ttfb_p95 tls_p95 ' +
     'connect_p95 hata_orani n_429 n_5xx dropped http2 bayt_istek p95_buyuk sikistirma_turu isinma_sn sure_sn deneme ' +
     'p95_js p95_css p95_html p95_json p95_config'
-  ).split(' '),
+  ).split(' ')
 );
 // wrk'nin olcemedigi istemci alanlari (5.4): null, CSV'de bos hucre.
 const WRK_OLCULMEYEN = Object.freeze([
@@ -32,26 +32,34 @@ const WRK_OLCULMEYEN = Object.freeze([
   'p95_html',
   'p95_json',
   'p95_config',
-  'p95_buyuk',
+  'p95_buyuk'
 ]);
 /** wrk satirinda ZORLA yazilan alanlar: olculmeyenler null, http2 0. */
 const WRK_ALANLARI = Object.freeze({
   ...Object.fromEntries(WRK_OLCULMEYEN.map((k) => [k, null])),
-  http2: 0,
+  http2: 0
 });
 
 /** C printf %.15g (fikstur buyuklukleri icin; ussel bicim gerektiren deger fikstur hatasidir). */
 function g15(x) {
-  if (x === 0) return '0';
+  if (x === 0) {
+    return '0';
+  }
   const us = Math.floor(Math.log10(Math.abs(x)));
-  if (us < -4 || us >= 15) throw new Error(`fikstur: %.15g ussel bicim desteklenmez (${x})`);
+  if (us < -4 || us >= 15) {
+    throw new Error(`fikstur: %.15g ussel bicim desteklenmez (${x})`);
+  }
   return String(Number(x.toPrecision(15)));
 }
 
 /** wrk_kos.sh CSV hucresi: sayi %.15g(int(v*1000+0.5)/1000), null bos, metinde virgul / CR / LF bosluk. */
 function wrkHucre(v) {
-  if (v === null || v === undefined) return '';
-  if (typeof v === 'number') return g15(Math.trunc(v * 1000 + 0.5) / 1000);
+  if (v === null || v === undefined) {
+    return '';
+  }
+  if (typeof v === 'number') {
+    return g15(Math.trunc(v * 1000 + 0.5) / 1000);
+  }
   return String(v).replace(/[,\r\n]/g, ' ');
 }
 
@@ -63,12 +71,17 @@ function wrkIstemci(d) {
   const x = { ...Object.fromEntries(KOLON.map((k) => [k, null])), ...d, ...WRK_ALANLARI };
   const csv = KOLON.join(',') + '\n' + KOLON.map((k) => wrkHucre(x[k])).join(',') + '\n';
   const j = {};
-  for (const k of JSON_ANAHTARLARI)
+  for (const k of JSON_ANAHTARLARI) {
     j[k] = (() => {
-      if (typeof x[k] === 'number') return Number(g15(x[k]));
-      if (x[k] === undefined) return null;
+      if (typeof x[k] === 'number') {
+        return Number(g15(x[k]));
+      }
+      if (x[k] === undefined) {
+        return null;
+      }
       return x[k];
     })();
+  }
   return { csv, json: JSON.stringify(j, null, 2) + '\n' };
 }
 
@@ -81,14 +94,18 @@ function wrkKosu(kurgu, o = {}) {
 function wrkDosyalari(kurgu, dosyalar) {
   const out = new Map(dosyalar);
   const yaz = (ad, icerik) => {
-    if (out.has(ad)) out.set(ad, { ...out.get(ad), icerik });
+    if (out.has(ad)) {
+      out.set(ad, { ...out.get(ad), icerik });
+    }
   };
   for (const d of kurgu.istemci) {
     const { csv, json } = wrkIstemci(d);
     yaz(`istemci_${d.tur}.csv`, csv);
     yaz(`istemci_${d.tur}.json`, json);
   }
-  for (const d of kurgu.hatali) yaz(`hatali_istemci_${d.tur}.csv`, wrkIstemci(d).csv);
+  for (const d of kurgu.hatali) {
+    yaz(`hatali_istemci_${d.tur}.csv`, wrkIstemci(d).csv);
+  }
   return out;
 }
 
@@ -125,7 +142,7 @@ const WRK_ORNEK = Object.freeze({
     sikistirma_turu: 'STATIK',
     isinma_sn: 30,
     sure_sn: 120,
-    deneme: 1,
+    deneme: 1
   }),
   csv:
     KOLON.join(',') +
@@ -164,10 +181,10 @@ const WRK_ORNEK = Object.freeze({
     '  "p95_json": null,',
     '  "p95_config": null',
     '}',
-    '',
+    ''
   ].join('\n'),
   zaman: 'tur,bas_epoch,bit_epoch,rc,deneme\nR70_K_ka_br_4_r1,1800000060,1800000211,0,1\n',
-  baslatilan: 'tur,bas_epoch,deneme\nR70_K_ka_br_4_r1,1800000060,1\n',
+  baslatilan: 'tur,bas_epoch,deneme\nR70_K_ka_br_4_r1,1800000060,1\n'
 });
 
 /** WRK_ORNEK'in serbest kosu dizini dosyalari (portalDuzeniYaz bicimi; SHA256SUMS'i o yazar). */
@@ -177,7 +194,7 @@ function wrkOrnekDosyalari() {
     [`istemci_${WRK_ORNEK.tur}.csv`, f(WRK_ORNEK.csv)],
     [`istemci_${WRK_ORNEK.tur}.json`, f(WRK_ORNEK.json)],
     ['zaman.csv', f(WRK_ORNEK.zaman)],
-    ['baslatilan.csv', f(WRK_ORNEK.baslatilan)],
+    ['baslatilan.csv', f(WRK_ORNEK.baslatilan)]
   ]);
 }
 
@@ -192,5 +209,5 @@ module.exports = {
   wrkKosu,
   wrkDosyalari,
   serbestDosyalari,
-  wrkOrnekDosyalari,
+  wrkOrnekDosyalari
 };

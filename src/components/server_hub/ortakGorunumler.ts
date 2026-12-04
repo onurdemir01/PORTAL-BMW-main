@@ -13,7 +13,7 @@ const gorunumOf = (g: ShOrtakGorunum): EarGorunum => ({
   aciklama: g.kaydeden ? `ortak · ${g.kaydeden}` : 'ortak',
   f: g.f,
   s: g.s,
-  kolonlar: g.kolonlar,
+  kolonlar: g.kolonlar
 });
 
 export function useOrtakGorunumler(ekran: string, etkin = true): EarOrtakGorunumler {
@@ -22,41 +22,51 @@ export function useOrtakGorunumler(ekran: string, etkin = true): EarOrtakGorunum
   const [yuklendi, setYuklendi] = useState(false);
   useAsyncEffect(
     async (alive) => {
-      if (!etkin || yuklendi) return;
+      if (!etkin || yuklendi) {
+        return;
+      }
       try {
         const r = await serverHubApi.gorunumler(ekran);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setListe((r.gorunumler || []).map(gorunumOf));
         setOkunamadi(!r.ok || r.okunamadi === true);
       } catch {
-        if (alive()) setOkunamadi(true);
+        if (alive()) {
+          setOkunamadi(true);
+        }
       } finally {
-        if (alive()) setYuklendi(true);
+        if (alive()) {
+          setYuklendi(true);
+        }
       }
     },
-    [ekran, etkin, yuklendi],
+    [ekran, etkin, yuklendi]
   );
   const yanit = useCallback(
     (r: { ok: boolean; message?: string; gorunumler?: ShOrtakGorunum[]; okunamadi?: boolean }) => {
-      if (!r.ok) throw new Error(r.message || 'Ortak görünüm kaydedilemedi.');
+      if (!r.ok) {
+        throw new Error(r.message || 'Ortak görünüm kaydedilemedi.');
+      }
       setListe((r.gorunumler || []).map(gorunumOf));
       setOkunamadi(r.okunamadi === true);
     },
-    [],
+    []
   );
   const kaydet = useCallback(
     async (g: EarGorunum) =>
       yanit(
-        await serverHubApi.gorunumKaydet(ekran, g.ad, { f: g.f, s: g.s, kolonlar: g.kolonlar }),
+        await serverHubApi.gorunumKaydet(ekran, g.ad, { f: g.f, s: g.s, kolonlar: g.kolonlar })
       ),
-    [ekran, yanit],
+    [ekran, yanit]
   );
   const sil = useCallback(
     async (ad: string) => yanit(await serverHubApi.gorunumSil(ekran, ad)),
-    [ekran, yanit],
+    [ekran, yanit]
   );
   return useMemo(
     () => ({ gorunumler: liste, okunamadi, kaydet, sil }),
-    [liste, okunamadi, kaydet, sil],
+    [liste, okunamadi, kaydet, sil]
   );
 }

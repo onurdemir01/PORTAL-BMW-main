@@ -41,7 +41,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       return res.status(207).json({
         ok: false,
         error: `Bazı sayfalar kaydedilemedi: ${result.failed.join(', ')}`,
-        failed: result.failed,
+        failed: result.failed
       });
     }
     try {
@@ -98,7 +98,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
         pageKeys: pages
           .filter((p) => p.parentKey === g.key)
           .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((p) => p.key),
+          .map((p) => p.key)
       }));
       res.json({ ok: true, groups: result });
     } catch (err) {
@@ -109,7 +109,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   router.get('/elements', requireAdmin, async (req, res) => {
     const [elements, rules] = await Promise.all([
       elementsStore.listElements(),
-      elementsStore.listRules(),
+      elementsStore.listRules()
     ]);
     res.json({ ok: true, elements, rules, version: visibilityEngine.getVersion() });
   });
@@ -191,16 +191,18 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   router.get('/explain', requireAuth, async (req, res) => {
     const me = req.session?.user;
     const elementKey = String(req.query.element || '').trim();
-    if (!elementKey)
+    if (!elementKey) {
       return res.status(400).json({ ok: false, error: 'element parametresi gerekli.' });
+    }
 
     let hedef = me;
     const simule = String(req.query.email || req.query.username || '').trim();
     if (simule) {
-      if (me.role !== 'Admin')
+      if (me.role !== 'Admin') {
         return res
           .status(403)
           .json({ ok: false, error: 'Baska kullanici sorgulamak icin Admin olmalisiniz.' });
+      }
       hedef = req.query.email
         ? { username: '', mail: String(req.query.email), role: 'User', groups: [] }
         : { username: String(req.query.username), mail: '', role: 'User', groups: [] };
@@ -216,9 +218,11 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       if (req.query.username) {
         try {
           const kimlik = await require('./users.cjs').getUserIdentity(String(req.query.username));
-          if (kimlik?.mail) hedef.mail = kimlik.mail;
+          if (kimlik?.mail) {
+            hedef.mail = kimlik.mail;
+          }
           const ldap = await require('./ldap.cjs').findLdapUserByUsername(
-            String(req.query.username),
+            String(req.query.username)
           );
           if (ldap) {
             hedef.username = ldap.username || hedef.username;
@@ -244,7 +248,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
         kimlikKaynagi: hedef.kimlikKaynagi || null,
         kimlikUyarisi: hedef.kimlikUyarisi || null,
         gruplar: Array.isArray(hedef.groups) ? hedef.groups.length : 0,
-        ...(await visibilityEngine.explainVisibility(hedef, elementKey)),
+        ...(await visibilityEngine.explainVisibility(hedef, elementKey))
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -254,7 +258,9 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   // SIKI OGE: admin muafiyetini KALDIRIR (acik kural olmadan kimse goremez).
   router.put('/elements/:key/strict', requireAdmin, async (req, res) => {
     const ok = await elementsStore.setElementStrict(req.params.key, req.body?.strict === true);
-    if (!ok) return res.status(404).json({ ok: false, error: 'Element bulunamadi.' });
+    if (!ok) {
+      return res.status(404).json({ ok: false, error: 'Element bulunamadi.' });
+    }
     visibilityEngine.bumpVersion();
     res.json({ ok: true });
   });
@@ -288,28 +294,32 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
     'degisim',
     'appenvs',
     'webapp',
-    'katalog',
+    'katalog'
   ];
   const denetimKeys = () => ['Denetim', ...DENETIM_TAB_KEYS.map((t) => 'tab:denetim:' + t)];
 
   router.get('/denetim-access', requireAdmin, async (_req, res) => {
     try {
       const rules = (await elementsStore.listRules()).filter(
-        (r) => denetimKeys().includes(r.elementKey) && r.principalType !== 'role',
+        (r) => denetimKeys().includes(r.elementKey) && r.principalType !== 'role'
       );
       const byP = new Map();
       for (const r of rules) {
         const k = r.principalType + '|' + r.principalId;
-        if (!byP.has(k))
+        if (!byP.has(k)) {
           byP.set(k, {
             principalType: r.principalType,
             principalId: r.principalId,
             page: false,
-            tabs: [],
+            tabs: []
           });
+        }
         const e = byP.get(k);
-        if (r.elementKey === 'Denetim') e.page = r.allow;
-        else if (r.allow) e.tabs.push(r.elementKey.replace('tab:denetim:', ''));
+        if (r.elementKey === 'Denetim') {
+          e.page = r.allow;
+        } else if (r.allow) {
+          e.tabs.push(r.elementKey.replace('tab:denetim:', ''));
+        }
       }
       res.json({
         ok: true,
@@ -317,8 +327,8 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
         grants: [...byP.values()].sort(
           (a, b) =>
             a.principalType.localeCompare(b.principalType) ||
-            a.principalId.localeCompare(b.principalId),
-        ),
+            a.principalId.localeCompare(b.principalId)
+        )
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -329,31 +339,38 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   router.put('/denetim-access', requireAdmin, async (req, res) => {
     try {
       const pt = (() => {
-        if (req.body?.principalType === 'group') return 'group';
-        if (req.body?.principalType === 'user') return 'user';
+        if (req.body?.principalType === 'group') {
+          return 'group';
+        }
+        if (req.body?.principalType === 'user') {
+          return 'user';
+        }
         return null;
       })();
       const pid = String(req.body?.principalId || '')
         .trim()
         .toLowerCase();
-      if (!pt || !pid)
+      if (!pt || !pid) {
         return res
           .status(400)
           .json({ ok: false, error: 'principalType (user|group) ve principalId zorunlu.' });
+      }
       const want = (() => {
-        if (req.body?.tabs === 'all') return DENETIM_TAB_KEYS;
+        if (req.body?.tabs === 'all') {
+          return DENETIM_TAB_KEYS;
+        }
         return (Array.isArray(req.body?.tabs) ? req.body.tabs : []).filter((t) =>
-          DENETIM_TAB_KEYS.includes(t),
+          DENETIM_TAB_KEYS.includes(t)
         );
       })();
-      if (want.length === 0)
+      if (want.length === 0) {
         return res.status(400).json({ ok: false, error: 'En az bir sekme secilmeli.' });
+      }
       const all = await elementsStore.listRules();
       for (const key of denetimKeys()) {
         const others = all.filter(
           (r) =>
-            r.elementKey === key &&
-            !(r.principalType === pt && r.principalId.toLowerCase() === pid),
+            r.elementKey === key && !(r.principalType === pt && r.principalId.toLowerCase() === pid)
         );
         const tab = key.replace('tab:denetim:', '');
         const allow = key === 'Denetim' ? true : want.includes(tab);
@@ -375,13 +392,14 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       const pid = String(req.query.principalId || '')
         .trim()
         .toLowerCase();
-      if (!pid) return res.status(400).json({ ok: false, error: 'principalId zorunlu.' });
+      if (!pid) {
+        return res.status(400).json({ ok: false, error: 'principalId zorunlu.' });
+      }
       const all = await elementsStore.listRules();
       for (const key of denetimKeys()) {
         const others = all.filter(
           (r) =>
-            r.elementKey === key &&
-            !(r.principalType === pt && r.principalId.toLowerCase() === pid),
+            r.elementKey === key && !(r.principalType === pt && r.principalId.toLowerCase() === pid)
         );
         await elementsStore.setElementRules(key, others);
       }
@@ -418,7 +436,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
     'spadiscovery',
     'rvpsecim',
     // Yuk Testi (2026-10-27): ayri router /api/nginx-loadtest, requireVisible('tab:nginx:yuktesti').
-    'yuktesti',
+    'yuktesti'
   ];
   const nginxKeys = () => ['NginxConsole', ...NGINX_TAB_KEYS.map((t) => 'tab:nginx:' + t)];
 
@@ -437,7 +455,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   const CRYPTO_OGE = Object.freeze({
     metaco: 'cryptohub:app:metaco',
     wyden: 'cryptohub:app:wyden',
-    node: 'cryptohub:node:degistir',
+    node: 'cryptohub:node:degistir'
   });
   const cryptoSekmesi = (elementKey) =>
     CRYPTO_APP_KEYS.find((a) => CRYPTO_OGE[a] === elementKey) || null;
@@ -446,21 +464,25 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   router.get('/crypto-access', requireAdmin, async (_req, res) => {
     try {
       const rules = (await elementsStore.listRules()).filter(
-        (r) => cryptoKeys().includes(r.elementKey) && r.principalType !== 'role',
+        (r) => cryptoKeys().includes(r.elementKey) && r.principalType !== 'role'
       );
       const byP = new Map();
       for (const r of rules) {
         const k = r.principalType + '|' + r.principalId;
-        if (!byP.has(k))
+        if (!byP.has(k)) {
           byP.set(k, {
             principalType: r.principalType,
             principalId: r.principalId,
             page: false,
-            tabs: [],
+            tabs: []
           });
+        }
         const e = byP.get(k);
-        if (r.elementKey === 'CryptoHub') e.page = r.allow;
-        else if (r.allow && cryptoSekmesi(r.elementKey)) e.tabs.push(cryptoSekmesi(r.elementKey));
+        if (r.elementKey === 'CryptoHub') {
+          e.page = r.allow;
+        } else if (r.allow && cryptoSekmesi(r.elementKey)) {
+          e.tabs.push(cryptoSekmesi(r.elementKey));
+        }
       }
       res.json({
         ok: true,
@@ -468,8 +490,8 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
         grants: [...byP.values()].sort(
           (a, b) =>
             a.principalType.localeCompare(b.principalType) ||
-            a.principalId.localeCompare(b.principalId),
-        ),
+            a.principalId.localeCompare(b.principalId)
+        )
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -488,25 +510,28 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       const pid = String(req.body?.principalId || '')
         .trim()
         .toLowerCase();
-      if (!pt || !pid)
+      if (!pt || !pid) {
         return res.status(400).json({
           ok: false,
-          error: 'principalType (user|group|email) ve principalId zorunlu.',
+          error: 'principalType (user|group|email) ve principalId zorunlu.'
         });
+      }
       const want = (() => {
-        if (req.body?.tabs === 'all') return CRYPTO_APP_KEYS;
+        if (req.body?.tabs === 'all') {
+          return CRYPTO_APP_KEYS;
+        }
         return (Array.isArray(req.body?.tabs) ? req.body.tabs : []).filter((t) =>
-          CRYPTO_APP_KEYS.includes(t),
+          CRYPTO_APP_KEYS.includes(t)
         );
       })();
-      if (want.length === 0)
+      if (want.length === 0) {
         return res.status(400).json({ ok: false, error: 'En az bir uygulama secilmeli.' });
+      }
       const all = await elementsStore.listRules();
       for (const key of cryptoKeys()) {
         const others = all.filter(
           (r) =>
-            r.elementKey === key &&
-            !(r.principalType === pt && r.principalId.toLowerCase() === pid),
+            r.elementKey === key && !(r.principalType === pt && r.principalId.toLowerCase() === pid)
         );
         const app = cryptoSekmesi(key);
         const allow = key === 'CryptoHub' ? true : want.includes(app);
@@ -532,7 +557,9 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       const pid = String(req.query.principalId || '')
         .trim()
         .toLowerCase();
-      if (!pid) return res.status(400).json({ ok: false, error: 'principalId zorunlu.' });
+      if (!pid) {
+        return res.status(400).json({ ok: false, error: 'principalId zorunlu.' });
+      }
       const all = await elementsStore.listRules();
       for (const key of cryptoKeys()) {
         await elementsStore.setElementRules(
@@ -540,8 +567,8 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
           all.filter(
             (r) =>
               r.elementKey === key &&
-              !(r.principalType === pt && r.principalId.toLowerCase() === pid),
-          ),
+              !(r.principalType === pt && r.principalId.toLowerCase() === pid)
+          )
         );
       }
       visibilityEngine.bumpVersion();
@@ -554,21 +581,25 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   router.get('/nginx-access', requireAdmin, async (_req, res) => {
     try {
       const rules = (await elementsStore.listRules()).filter(
-        (r) => nginxKeys().includes(r.elementKey) && r.principalType !== 'role',
+        (r) => nginxKeys().includes(r.elementKey) && r.principalType !== 'role'
       );
       const byP = new Map();
       for (const r of rules) {
         const k = r.principalType + '|' + r.principalId;
-        if (!byP.has(k))
+        if (!byP.has(k)) {
           byP.set(k, {
             principalType: r.principalType,
             principalId: r.principalId,
             page: false,
-            tabs: [],
+            tabs: []
           });
+        }
         const e = byP.get(k);
-        if (r.elementKey === 'NginxConsole') e.page = r.allow;
-        else if (r.allow) e.tabs.push(r.elementKey.replace('tab:nginx:', ''));
+        if (r.elementKey === 'NginxConsole') {
+          e.page = r.allow;
+        } else if (r.allow) {
+          e.tabs.push(r.elementKey.replace('tab:nginx:', ''));
+        }
       }
       res.json({
         ok: true,
@@ -576,8 +607,8 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
         grants: [...byP.values()].sort(
           (a, b) =>
             a.principalType.localeCompare(b.principalType) ||
-            a.principalId.localeCompare(b.principalId),
-        ),
+            a.principalId.localeCompare(b.principalId)
+        )
       });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -588,30 +619,35 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   router.put('/nginx-access', requireAdmin, async (req, res) => {
     try {
       const pt = (() => {
-        if (req.body?.principalType === 'group') return 'group';
-        if (req.body?.principalType === 'user') return 'user';
+        if (req.body?.principalType === 'group') {
+          return 'group';
+        }
+        if (req.body?.principalType === 'user') {
+          return 'user';
+        }
         return null;
       })();
       const pid = String(req.body?.principalId || '')
         .trim()
         .toLowerCase();
-      if (!pt || !pid)
+      if (!pt || !pid) {
         return res
           .status(400)
           .json({ ok: false, error: 'principalType (user|group) ve principalId zorunlu.' });
+      }
       const rawTabs = Array.isArray(req.body?.tabs) ? req.body.tabs : [];
       const want =
         req.body?.tabs === 'all'
           ? NGINX_TAB_KEYS
           : rawTabs.filter((t) => NGINX_TAB_KEYS.includes(t));
-      if (want.length === 0)
+      if (want.length === 0) {
         return res.status(400).json({ ok: false, error: 'En az bir sekme secilmeli.' });
+      }
       const all = await elementsStore.listRules();
       for (const key of nginxKeys()) {
         const others = all.filter(
           (r) =>
-            r.elementKey === key &&
-            !(r.principalType === pt && r.principalId.toLowerCase() === pid),
+            r.elementKey === key && !(r.principalType === pt && r.principalId.toLowerCase() === pid)
         );
         const tab = key.replace('tab:nginx:', '');
         // Sayfa: allow. Sekme: secildiyse allow, secilmediyse kural yok (varsayilan kapali).
@@ -635,13 +671,14 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       const pid = String(req.query.principalId || '')
         .trim()
         .toLowerCase();
-      if (!pid) return res.status(400).json({ ok: false, error: 'principalId zorunlu.' });
+      if (!pid) {
+        return res.status(400).json({ ok: false, error: 'principalId zorunlu.' });
+      }
       const all = await elementsStore.listRules();
       for (const key of nginxKeys()) {
         const others = all.filter(
           (r) =>
-            r.elementKey === key &&
-            !(r.principalType === pt && r.principalId.toLowerCase() === pid),
+            r.elementKey === key && !(r.principalType === pt && r.principalId.toLowerCase() === pid)
         );
         await elementsStore.setElementRules(key, others);
       }

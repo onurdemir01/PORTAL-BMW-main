@@ -27,7 +27,7 @@
 // gorsel yerlesim (tek satir, hiza) jsdom/AST ile olculmez, sartname §11. Davranis: vitest retirement-kayit (RK1-RK6).
 'use strict';
 
-const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
+const { esnek, iceriyor } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,7 +54,7 @@ const YENI = [
   // Kayit penceresinin icinde (denetim B15: sari metin acik temada 2.2:1).
   'RetirementDnsIp.tsx',
   // Is ciktisi goruntuleyicisinin ortak parcalari (2026-11-24, RetirementIsCiktisi'ndan tasindi).
-  '../common/IsCiktisiParcalari.tsx',
+  '../common/IsCiktisiParcalari.tsx'
 ];
 const oku = (ad) => fs.readFileSync(path.join(SH, ad), 'utf8');
 
@@ -63,7 +63,7 @@ function tsYukle() {
     return require('typescript');
   } catch (e) {
     throw new Error(
-      'typescript paketi yuklenemedi - bekci KOSAMADI (yesil sayilmaz): ' + e.message,
+      'typescript paketi yuklenemedi - bekci KOSAMADI (yesil sayilmaz): ' + e.message
     );
   }
 }
@@ -73,7 +73,7 @@ const SF = ts.createSourceFile(
   RT_RAW,
   ts.ScriptTarget.ES2020,
   true,
-  ts.ScriptKind.TSX,
+  ts.ScriptKind.TSX
 );
 const ustFonksiyon = (ad) => {
   const fn = SF.statements.find((s) => ts.isFunctionDeclaration(s) && s.name && s.name.text === ad);
@@ -85,8 +85,14 @@ const metin = (n) => normalize(n.getText(SF));
 const govdeHam = (ad) => ustFonksiyon(ad).getText(SF);
 const ustSabit = (ad) => {
   for (const s of SF.statements) {
-    if (!ts.isVariableStatement(s)) continue;
-    for (const d of s.declarationList.declarations) if (d.name.getText(SF) === ad) return d;
+    if (!ts.isVariableStatement(s)) {
+      continue;
+    }
+    for (const d of s.declarationList.declarations) {
+      if (d.name.getText(SF) === ad) {
+        return d;
+      }
+    }
   }
   assert.fail(`${ad} ust duzey sabiti yok`);
 };
@@ -103,11 +109,21 @@ function yerlesim(fnAd, etiket) {
       .flatMap((a) => {
         const ad = a.name.getText(SF);
         const d = a.initializer ? metin(a.initializer) : '{true}';
-        if (ad === 'hidden' && d !== '{false}') return [`hidden=${d}`];
-        if (ad === 'aria-hidden' && !/false/.test(d)) return [`aria-hidden=${d}`];
-        if (ad === 'className' && gizliSinif.test(d)) return [`className=${d}`];
-        if (ad === 'style' && /display: ?'none'|visibility: ?'hidden'|opacity: ?0(?![.\d])/.test(d))
+        if (ad === 'hidden' && d !== '{false}') {
+          return [`hidden=${d}`];
+        }
+        if (ad === 'aria-hidden' && !/false/.test(d)) {
+          return [`aria-hidden=${d}`];
+        }
+        if (ad === 'className' && gizliSinif.test(d)) {
+          return [`className=${d}`];
+        }
+        if (
+          ad === 'style' &&
+          /display: ?'none'|visibility: ?'hidden'|opacity: ?0(?![.\d])/.test(d)
+        ) {
           return [`style=${d}`];
+        }
         return [];
       });
   const gez = (n) => {
@@ -116,11 +132,13 @@ function yerlesim(fnAd, etiket) {
       n.tagName.getText(SF) === etiket
     ) {
       const ozellik = {};
-      for (const a of n.attributes.properties)
-        if (ts.isJsxAttribute(a))
+      for (const a of n.attributes.properties) {
+        if (ts.isJsxAttribute(a)) {
           ozellik[a.name.getText(SF)] = a.initializer
             ? metin(a.initializer).replace(/^\{|\}$/g, '')
             : true;
+        }
+      }
       const kosullar = [];
       const gizli = gizlilik(n.attributes);
       let cocuk = ts.isJsxOpeningElement(n) ? n.parent : n;
@@ -130,19 +148,26 @@ function yerlesim(fnAd, etiket) {
           ustIfade = cocuk;
           break;
         }
-        if (ts.isBinaryExpression(p) && ['&&', '||', '??'].includes(p.operatorToken.getText(SF)))
+        if (ts.isBinaryExpression(p) && ['&&', '||', '??'].includes(p.operatorToken.getText(SF))) {
           kosullar.push(
             p.right === cocuk
               ? `${metin(p.left)} ${p.operatorToken.getText(SF)}`
-              : `${p.operatorToken.getText(SF)} ${metin(p.right)}`,
+              : `${p.operatorToken.getText(SF)} ${metin(p.right)}`
           );
-        else if (ts.isConditionalExpression(p)) {
-          if (p.whenTrue === cocuk) kosullar.push(`${metin(p.condition)} ?`);
-          else if (p.whenFalse === cocuk) kosullar.push(`${metin(p.condition)} :`);
-        } else if (ts.isIfStatement(p)) kosullar.push(`if (${metin(p.expression)})`);
-        else if (ts.isFunctionLike(p)) kosullar.push('=>');
-        else if (ts.isJsxElement(p)) {
-          if (p.openingElement.tagName.getText(SF) === 'details') gizli.push('<details>');
+        } else if (ts.isConditionalExpression(p)) {
+          if (p.whenTrue === cocuk) {
+            kosullar.push(`${metin(p.condition)} ?`);
+          } else if (p.whenFalse === cocuk) {
+            kosullar.push(`${metin(p.condition)} :`);
+          }
+        } else if (ts.isIfStatement(p)) {
+          kosullar.push(`if (${metin(p.expression)})`);
+        } else if (ts.isFunctionLike(p)) {
+          kosullar.push('=>');
+        } else if (ts.isJsxElement(p)) {
+          if (p.openingElement.tagName.getText(SF) === 'details') {
+            gizli.push('<details>');
+          }
           gizli.push(...gizlilik(p.openingElement.attributes));
         }
       }
@@ -151,7 +176,7 @@ function yerlesim(fnAd, etiket) {
         kosullar: kosullar.reverse(),
         gizli,
         anaDonus: ustIfade === son && ts.isReturnStatement(son),
-        dugum: n,
+        dugum: n
       });
     }
     ts.forEachChild(n, gez);
@@ -164,31 +189,35 @@ test('RTU2 CreateModal: bos satir kolon sabitinden, satirdaki td sayisi = kolon 
   const cm = normalize(govdeHam('CreateModal'));
   assert.ok(
     cm.includes('<TableEmptyRow colSpan={CM_KOLONLAR.length}'),
-    'bos satir colSpan kolon sabitine bagli degil',
+    'bos satir colSpan kolon sabitine bagli degil'
   );
   assert.ok(!/colSpan=\{\d+\}/.test(cm), 'CreateModal sayisal colSpan sabiti tasiyor');
   const kol = ustSabit('CM_KOLONLAR').initializer;
   assert.ok(kol && ts.isArrayLiteralExpression(kol), 'CM_KOLONLAR dizi literali degil');
   // Satir: disc.targets.map((t) => (<tr ...>)) ; dogrudan td cocuklari kolon kadar.
   const tr = yerlesim('CreateModal', 'tr').find(
-    (y) => y.kosullar.join(' / ') === 'disc && / disc.targets.length === 0 : / =>',
+    (y) => y.kosullar.join(' / ') === 'disc && / disc.targets.length === 0 : / =>'
   );
   assert.ok(tr, 'kesif satiri (<tr>) beklenen yerde degil');
   const el = tr.dugum.parent;
   const etiketi = (c) => {
-    if (ts.isJsxElement(c)) return c.openingElement.tagName.getText(SF);
-    if (ts.isJsxSelfClosingElement(c)) return c.tagName.getText(SF);
+    if (ts.isJsxElement(c)) {
+      return c.openingElement.tagName.getText(SF);
+    }
+    if (ts.isJsxSelfClosingElement(c)) {
+      return c.tagName.getText(SF);
+    }
     return null;
   };
   const tdler = el.children.filter((c) => etiketi(c) === 'td');
   assert.equal(
     tdler.length,
     kol.elements.length,
-    `satirda ${tdler.length} td, colgroup'ta ${kol.elements.length} kolon`,
+    `satirda ${tdler.length} td, colgroup'ta ${kol.elements.length} kolon`
   );
   assert.ok(
     cm.includes('<TabloIskelet kolonlar={CM_KOLONLAR}'),
-    'baslik ve colgroup kolon sabitinden gelmiyor',
+    'baslik ve colgroup kolon sabitinden gelmiyor'
   );
 });
 
@@ -197,35 +226,37 @@ test('RTU3 tanimsiz token, sabit hex ve sari/kirmizi METIN rengi yok (Retirement
   // Kapsam gercekten RecordModal'i iceriyor (dosya bolunurse bekci sessizce daralmasin).
   assert.ok(
     govdeHam('RecordModal').length > 10000 && RT_RAW.includes(govdeHam('RecordModal')),
-    'RecordModal kapsamda degil',
+    'RecordModal kapsamda degil'
   );
   const metinRengi = /(^|[\s{,(])color: [^,}\n]*?'var\(--status-(?:warning|danger)\)'/m;
   for (const [ad, kaynak] of kapsam) {
     const kod = kaynak.replace(/^\s*\/\/.*$/gm, '');
     assert.ok(
       !metinRengi.test(kod),
-      `${ad}: metin rengi --status-warning/--status-danger (AA alti; -text tokeni kullanin): ${(kod.match(metinRengi) || [''])[0]}`,
+      `${ad}: metin rengi --status-warning/--status-danger (AA alti; -text tokeni kullanin): ${(kod.match(metinRengi) || [''])[0]}`
     );
     assert.ok(
       !/#15803d|--accent-fg|--status-ok/.test(kod),
-      `${ad}: tanimsiz token ya da sabit yesil`,
+      `${ad}: tanimsiz token ya da sabit yesil`
     );
     assert.ok(
       !/(?:color|background|borderColor)\s*:\s*['"]#[0-9a-fA-F]{3,8}['"]/.test(kod),
-      `${ad}: sabit hex renk`,
+      `${ad}: sabit hex renk`
     );
   }
   // `renk` alani METIN rengi olur: hub yardimcilari (HubHucresi), DEG_RENK (once/sonra satirlari), SIM (akis).
   for (const [ad, kaynak] of [
     ['RetirementTab.tsx', RT_RAW],
-    ['RetirementAkis.tsx', oku('RetirementAkis.tsx')],
-  ])
+    ['RetirementAkis.tsx', oku('RetirementAkis.tsx')]
+  ]) {
     assert.ok(
       !/renk: 'var\(--status-(?:warning|danger)\)'/.test(kaynak.replace(/^\s*\/\/.*$/gm, '')),
-      `${ad}: renk alani metin olarak sari/kirmizi`,
+      `${ad}: renk alani metin olarak sari/kirmizi`
     );
-  for (const ad of ['hubDurumu', 'hubHucresi'])
+  }
+  for (const ad of ['hubDurumu', 'hubHucresi']) {
     assert.ok(govdeHam(ad).includes('renk:'), `${ad}: renk alani bulunamadi (bekci kor)`);
+  }
 });
 
 test('RTU4 smBtn birincil dali --text-on-accent', () => {
@@ -233,12 +264,12 @@ test('RTU4 smBtn birincil dali --text-on-accent', () => {
   assert.match(
     stil,
     esnek(
-      /export const smBtn = \(primary = false\): React\.CSSProperties => \(?primary \? \{ background: 'var\(--accent\)', borderColor: 'var\(--accent\)', color: 'var\(--text-on-accent\)' \}/,
-    ),
+      /export const smBtn = \(primary = false\): React\.CSSProperties => \(?primary \? \{ background: 'var\(--accent\)', borderColor: 'var\(--accent\)', color: 'var\(--text-on-accent\)' \}/
+    )
   );
   assert.ok(
     !/const smBtn|const SM_BTN/.test(RT_RAW),
-    'RetirementTab yerel smBtn / SM_BTN tanimliyor (tek kaynak retirementStil.ts)',
+    'RetirementTab yerel smBtn / SM_BTN tanimliyor (tek kaynak retirementStil.ts)'
   );
 });
 
@@ -250,15 +281,19 @@ test('RTU5 CreateModal ve RecordModal: erken return yok (if icindekiler dahil)',
     assert.ok(son && ts.isReturnStatement(son), `${ad}: son ifade return degil`);
     const erken = [];
     const gez = (n) => {
-      if (n !== fn && ts.isFunctionLike(n)) return; // ic fonksiyonlarin return'u serbest
-      if (ts.isReturnStatement(n) && n !== son) erken.push(n.getText(SF).slice(0, 60));
+      if (n !== fn && ts.isFunctionLike(n)) {
+        return;
+      } // ic fonksiyonlarin return'u serbest
+      if (ts.isReturnStatement(n) && n !== son) {
+        erken.push(n.getText(SF).slice(0, 60));
+      }
       ts.forEachChild(n, gez);
     };
     ts.forEachChild(fn.body, gez);
     assert.deepEqual(
       erken,
       [],
-      `${ad}: erken return (hook sirasi / yerlesim bekcileri bunu gormez)`,
+      `${ad}: erken return (hook sirasi / yerlesim bekcileri bunu gormez)`
     );
   }
 });
@@ -269,14 +304,14 @@ test('IPK1 CreateModal in-place uyarisini secili hedeflerle, gizlemeden basar', 
   assert.deepEqual(
     y[0].kosullar,
     ['disc &&'],
-    `InPlaceUyari beklenmeyen kosul altinda: ${y[0].kosullar.join(' / ')}`,
+    `InPlaceUyari beklenmeyen kosul altinda: ${y[0].kosullar.join(' / ')}`
   );
   assert.deepEqual(y[0].gizli, [], `InPlaceUyari gizli: ${y[0].gizli.join(', ')}`);
   assert.ok(y[0].anaDonus, 'InPlaceUyari ana return disinda');
   assert.equal(y[0].ozellik.hedefler, 'selected', 'uyari SECILI hedeflerle beslenmiyor');
   assert.ok(
     !('baglam' in y[0].ozellik) || y[0].ozellik.baglam === "'kayit'",
-    'yeni kayitta STOP baglami',
+    'yeni kayitta STOP baglami'
   );
 });
 
@@ -287,25 +322,25 @@ test('IPK2 in-place ENGELLEMEZ: create() ve "Kaydı aç" inPlace okumaz; uyari d
   const create = cm.slice(i, cm.indexOf('\n  };', i));
   assert.ok(
     !/inPlace|InPlace/.test(create),
-    'create() in-place hedefte kaydi engelliyor ya da degistiriyor',
+    'create() in-place hedefte kaydi engelliyor ya da degistiriyor'
   );
   const dugme = yerlesim('CreateModal', 'button').find((b) => b.ozellik.onClick === 'create');
   assert.ok(dugme, '"Kaydı aç" dugmesi bulunamadi');
   assert.equal(
     dugme.ozellik.disabled,
     'busy || !disc',
-    `"Kaydı aç" kapisi degismis: ${dugme.ozellik.disabled}`,
+    `"Kaydı aç" kapisi degismis: ${dugme.ozellik.disabled}`
   );
   const ip = oku('RetirementInPlace.tsx').replace(/^\s*\/\/.*$/gm, '');
   assert.ok(
     !/<button|disabled|toast|onChange/.test(ip),
-    'in-place uyarisi bir eylemi kapatiyor ya da soruyor',
+    'in-place uyarisi bir eylemi kapatiyor ya da soruyor'
   );
 });
 
 test("IPK3 hedef hucresinde 'in-place' cipi ipucuyla; CreateModal hucreyi t ile basar", () => {
   const cip = yerlesim('HedefHucresi', 'Cip').filter((c) =>
-    /inPlaceIpucu/.test(String(c.ozellik.title)),
+    /inPlaceIpucu/.test(String(c.ozellik.title))
   );
   assert.equal(cip.length, 1, 'in-place cipi hedef hucresinde yok');
   assert.deepEqual(cip[0].kosullar, ['h.inPlace &&']);
@@ -313,7 +348,7 @@ test("IPK3 hedef hucresinde 'in-place' cipi ipucuyla; CreateModal hucreyi t ile 
   assert.equal(cip[0].ozellik.ton, "'uyari'");
   assert.match(
     normalize(cip[0].dugum.parent.getText(SF)),
-    /^<Cip ton='uyari' title=\{inPlaceIpucu\(h\.digerSurumler\)\}>\s*in-place\s*<\/Cip>$/,
+    /^<Cip ton='uyari' title=\{inPlaceIpucu\(h\.digerSurumler\)\}>\s*in-place\s*<\/Cip>$/
   );
   const h = yerlesim('CreateModal', 'HedefHucresi');
   assert.equal(h.length, 1);
@@ -321,7 +356,7 @@ test("IPK3 hedef hucresinde 'in-place' cipi ipucuyla; CreateModal hucreyi t ile 
   // Cip kirilmaz (whitespace-nowrap) - vitest RUI2 davranisi, burada kaynak.
   assert.match(
     oku('RetirementUi.tsx'),
-    /export function Cip[\s\S]*?className="[^"]*\bwhitespace-nowrap\b[^"]*"/,
+    /export function Cip[\s\S]*?className="[^"]*\bwhitespace-nowrap\b[^"]*"/
   );
 });
 
@@ -334,17 +369,18 @@ function tsModul(dosya, adlar) {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2020,
       jsx: ts.JsxEmit.ReactJSX,
-      esModuleInterop: true,
-    },
+      esModuleInterop: true
+    }
   }).outputText;
   const sahte = new Proxy(function () {}, {
     get: (_t, k) => (k === '__esModule' ? true : sahte),
-    apply: () => sahte,
+    apply: () => sahte
   });
   const m = { exports: {} };
   new Function('module', 'exports', 'require', cikti)(m, m.exports, () => sahte);
-  for (const a of adlar)
+  for (const a of adlar) {
     assert.equal(typeof m.exports[a], 'function', `${dosya}: ${a} disari acilmiyor`);
+  }
   return m.exports;
 }
 
@@ -357,7 +393,7 @@ test('IPK4 SOZLESME: gercek kesif (in-place) ciktisi istemcinin inPlaceOzeti ala
     domain: 'sirket.invalid',
     jboss_version: '7.4.8',
     app_path: '/vhosting/ORPOSWEBAPI.ear',
-    status: 'running',
+    status: 'running'
   };
   const r8 = { ...r7, jboss_version: '8.0.0', app_path: '/vhosting8/ORPOSWEBAPI.ear' };
   const certs = [
@@ -368,8 +404,8 @@ test('IPK4 SOZLESME: gercek kesif (in-place) ciktisi istemcinin inPlaceOzeti ala
       server_name: 'orposwebapi.sirket.invalid',
       conf_file: '/ihs/ORPOSWEBAPI.conf',
       product: 'IHS',
-      env: 'PROD',
-    },
+      env: 'PROD'
+    }
   ];
   const t = buildTargets('ORPOSWEBAPI', [r7, r8], certs, [], [], []).targets;
   const yedi = t.find((x) => x.gen === 7);
@@ -381,7 +417,7 @@ test('IPK4 SOZLESME: gercek kesif (in-place) ciktisi istemcinin inPlaceOzeti ala
   assert.deepEqual(o.digerSecili, []);
   assert.deepEqual(
     inPlaceOzeti(t).map((x) => x.digerSecili),
-    [[8], [7]],
+    [[8], [7]]
   );
   const tek = buildTargets('ORPOSWEBAPI', [r7], certs, [], [], []).targets;
   assert.deepEqual(inPlaceOzeti(tek), [], 'tek kurulumlu hedef in-place uyarisi uretiyor');
@@ -389,16 +425,28 @@ test('IPK4 SOZLESME: gercek kesif (in-place) ciktisi istemcinin inPlaceOzeti ala
 
 // ── KAYIT AYRINTISI (RecordModal) ──────────────────────────────────────────────────────────────
 const etiketi = (c) => {
-  if (ts.isJsxElement(c)) return c.openingElement.tagName.getText(SF);
-  if (ts.isJsxSelfClosingElement(c)) return c.tagName.getText(SF);
+  if (ts.isJsxElement(c)) {
+    return c.openingElement.tagName.getText(SF);
+  }
+  if (ts.isJsxSelfClosingElement(c)) {
+    return c.tagName.getText(SF);
+  }
   return null;
 };
 const enYakinFonksiyon = (n) => {
-  for (let p = n.parent; p; p = p.parent) if (ts.isFunctionLike(p)) return p;
+  for (let p = n.parent; p; p = p.parent) {
+    if (ts.isFunctionLike(p)) {
+      return p;
+    }
+  }
   return null;
 };
 const enYakinJsx = (n) => {
-  for (let p = n.parent; p; p = p.parent) if (ts.isJsxElement(p) || ts.isJsxFragment(p)) return p;
+  for (let p = n.parent; p; p = p.parent) {
+    if (ts.isJsxElement(p) || ts.isJsxFragment(p)) {
+      return p;
+    }
+  }
   return null;
 };
 
@@ -407,7 +455,7 @@ test('RTU1 RecordModal: ayrinti satiri tiklanan satirin altinda (ayni map / Frag
   assert.ok(!/colSpan=\{\d+\}/.test(rm), 'RecordModal sayisal colSpan sabiti tasiyor');
   assert.ok(
     rm.includes('<TableEmptyRow colSpan={kolonlar.length}'),
-    'bos satir colSpan kolon dizisine bagli degil',
+    'bos satir colSpan kolon dizisine bagli degil'
   );
   const trler = yerlesim('RecordModal', 'tr');
   const ana = trler.filter((y) => 'data-tid' in y.ozellik);
@@ -418,57 +466,57 @@ test('RTU1 RecordModal: ayrinti satiri tiklanan satirin altinda (ayni map / Frag
   const fn = enYakinFonksiyon(ana[0].dugum);
   assert.ok(
     fn && fn === enYakinFonksiyon(ayr[0].dugum),
-    'ayrinti satiri ana satirla ayni map geri donusunde degil',
+    'ayrinti satiri ana satirla ayni map geri donusunde degil'
   );
   assert.ok(
     ts.isCallExpression(fn.parent) && /\.map$/.test(fn.parent.expression.getText(SF)),
-    'satirlar map icinde degil',
+    'satirlar map icinde degil'
   );
   const kap = enYakinJsx(ana[0].dugum.parent);
   assert.ok(
     kap && kap === enYakinJsx(ayr[0].dugum.parent),
-    'ayrinti satiri ana satirla ayni Fragment icinde degil',
+    'ayrinti satiri ana satirla ayni Fragment icinde degil'
   );
   assert.ok(
     ts.isJsxElement(kap) && /Fragment$/.test(kap.openingElement.tagName.getText(SF)),
-    'satirlar Fragment icinde degil',
+    'satirlar Fragment icinde degil'
   );
   const sira = kap.children.map((c) => c.getText(SF));
   const anaI = sira.findIndex((x) => x.includes('data-tid'));
   const ayrI = sira.findIndex((x) => x.includes('data-rt-ayrinti'));
   assert.ok(
     anaI >= 0 && ayrI > anaI,
-    'ayrinti satiri ana satirdan once ya da ayni Fragment cocugu degil',
+    'ayrinti satiri ana satirdan once ya da ayni Fragment cocugu degil'
   );
   // Ayrinti hucresi tam genislik: colSpan={kolonlar.length}.
   const td = ayr[0].dugum.parent.children.find((c) => etiketi(c) === 'td');
   assert.ok(
     td && normalize(td.openingElement.getText(SF)).includes('colSpan={kolonlar.length}'),
-    'ayrinti hucresi tam genislikte degil',
+    'ayrinti hucresi tam genislikte degil'
   );
   // Satirdaki td sayisi = rmKolonlar dizisi.
   const kol = ustSabit('rmKolonlar').initializer;
   assert.ok(
     kol && ts.isArrowFunction(kol) && ts.isArrayLiteralExpression(kol.body),
-    'rmKolonlar dizi donduren ok fonksiyonu degil',
+    'rmKolonlar dizi donduren ok fonksiyonu degil'
   );
   const tdler = ana[0].dugum.parent.children.filter((c) => etiketi(c) === 'td');
   assert.equal(
     tdler.length,
     kol.body.elements.length,
-    `satirda ${tdler.length} td, kolonlarda ${kol.body.elements.length}`,
+    `satirda ${tdler.length} td, kolonlarda ${kol.body.elements.length}`
   );
   assert.ok(
     rm.includes('const kolonlar = rmKolonlar(topluVar);') &&
       rm.includes('<TabloIskelet kolonlar={kolonlar} />'),
-    'baslik / colgroup kolon dizisinden gelmiyor',
+    'baslik / colgroup kolon dizisinden gelmiyor'
   );
 });
 
 test('RTU6 GA12 erken uyari: kosuldan "Geri aktif et</button>" sonuna <= 1300 karakter', () => {
   const rt = normalize(RT_RAW);
   const m = rt.match(
-    /\{\(t\.status === 'stopped' \|\| t\.status === 'rollback_failed' \|\| \(t\.status === 'failed' && \(t\.webSonuc \|\| \[\]\)\.some\(\(w\) => w\.status === 'ok'\)\)\)((?:(?!&& \().)*?)&& \(/,
+    /\{\(t\.status === 'stopped' \|\| t\.status === 'rollback_failed' \|\| \(t\.status === 'failed' && \(t\.webSonuc \|\| \[\]\)\.some\(\(w\) => w\.status === 'ok'\)\)\)((?:(?!&& \().)*?)&& \(/
   );
   assert.ok(m, 'geri alma kosulu bulunamadi (GA12 de kirmizi olur)');
   const bas = rt.indexOf(m[0]);
@@ -484,19 +532,19 @@ test('IPK5 kayit satiri in-place bilgisini kayittan, yoksa TEMBEL kesiften alir'
     .replace(/,\s+\)/g, ')');
   assert.ok(
     rm.includes('const ipHarita = ipKesif ?? inPlaceHaritasi(askDisc);'),
-    'harita: once tembel kesif, sonra onay kesfi degil',
+    'harita: once tembel kesif, sonra onay kesfi degil'
   );
   // Ucuncu arguman kaydin hedefleri: diger kurulum da bu kayittaysa metin "hala calisiyor mu" demez (denetim B1).
   assert.ok(
     rm.includes('const ipOf = (t: RtTarget) => inPlaceBilgisi(t, ipHarita, rec?.targets);'),
-    'satir bilgisi inPlaceBilgisi (kayit oncelikli, kayittaki diger kurulum) ile degil',
+    'satir bilgisi inPlaceBilgisi (kayit oncelikli, kayittaki diger kurulum) ile degil'
   );
   const h = yerlesim('RecordModal', 'HedefHucresi');
   assert.equal(h.length, 1);
   assert.equal(
     h[0].ozellik.h,
     '{ ...t, inPlace: ip.inPlace, digerSurumler: ip.digerSurumler }',
-    'hedef hucresi in-place bilgisini ipOf ile almiyor',
+    'hedef hucresi in-place bilgisini ipOf ile almiyor'
   );
   assert.ok(rm.includes('const ip = ipOf(t);'), 'satirda ip = ipOf(t) yok');
   // Tembel kesif: yalniz isaretsiz (null / yok) hedef varken, BIR kez, hata yutulur (ekran calisir).
@@ -505,14 +553,14 @@ test('IPK5 kayit satiri in-place bilgisini kayittan, yoksa TEMBEL kesiften alir'
   assert.ok(i > 0, 'tembel kesif useAsyncEffect ile degil (effect govdesinde setState uyarisi)');
   const blok = rm.slice(i, rm.indexOf('}, [ipGerek, recApp]);', i));
   assert.ok(
-    blok.includes('if (!ipGerek || !recApp || ipIstendi.current) return;') &&
-      blok.includes('ipIstendi.current = true;'),
-    'kesif bir kez ile sinirli degil',
+    iceriyor(blok, 'if (!ipGerek || !recApp || ipIstendi.current) return;') &&
+      iceriyor(blok, 'ipIstendi.current = true;'),
+    'kesif bir kez ile sinirli degil'
   );
   assert.ok(
-    blok.includes('await retirementApi.discover(recApp)') &&
-      blok.includes('if (alive()) setIpKesif(inPlaceHaritasi(d));'),
-    'kesif sonucu haritaya yazilmiyor',
+    iceriyor(blok, 'await retirementApi.discover(recApp)') &&
+      iceriyor(blok, 'if (alive()) setIpKesif(inPlaceHaritasi(d));'),
+    'kesif sonucu haritaya yazilmiyor'
   );
   assert.match(blok, /\} catch \{/, 'kesif hatasi yutulmuyor: ekran duser');
 });
@@ -526,28 +574,28 @@ test("IPK6 STOP onayinda in-place uyarisi ENGELLEMEZ: yalniz `ask &&` altinda, b
   assert.equal(
     y[0].ozellik.hedefler,
     'ask.ts.map((t) => ({ ...t, ...ipOf(t) }))',
-    'uyari onaydaki hedeflerle (in-place bilgisiyle) beslenmiyor',
+    'uyari onaydaki hedeflerle (in-place bilgisiyle) beslenmiyor'
   );
   // Diger kurulum KAYITTA hedefse (onayda olmasa da) "bu kayitta hedef" der, "hala calisiyor mu" demez (denetim B1).
   assert.equal(
     y[0].ozellik.kayittakiler,
     "rec?.targets.filter((x) => x.status !== 'skipped')",
-    'STOP onayi kayittaki diger kurulumu bilmiyor',
+    'STOP onayi kayittaki diger kurulumu bilmiyor'
   );
   const rm = normalize(govdeHam('RecordModal'));
   const oc = rm.indexOf('onClick={() => stopCalistir(ask.ts, true');
   const dugme = rm.slice(rm.lastIndexOf('<button', oc), rm.indexOf('</button>', oc));
   assert.ok(
     oc > 0 && !/inPlace|ipOf|ipHarita|InPlace/.test(dugme),
-    'son onay dugmesi in-place bilgisine bagli',
+    'son onay dugmesi in-place bilgisine bagli'
   );
   const sc = rm.slice(
     rm.indexOf('const stopCalistir = async'),
-    rm.indexOf('const stop = (t: RtTarget'),
+    rm.indexOf('const stop = (t: RtTarget')
   );
   assert.ok(
     sc.length > 100 && !/inPlace|ipOf/.test(sc),
-    'stopCalistir in-place hedefi engelliyor ya da degistiriyor',
+    'stopCalistir in-place hedefi engelliyor ya da degistiriyor'
   );
 });
 
@@ -555,7 +603,7 @@ test('IPK7 is sonrasi kontrol notu yalniz in-place hedefte, gizlenmeden; ayrinti
   const rm = normalize(govdeHam('RecordModal'));
   assert.ok(
     rm.includes('const ipAsama = ip.inPlace ? inPlaceAsamasi(t) : null;'),
-    'asama in-place olmayan hedefte de hesaplaniyor',
+    'asama in-place olmayan hedefte de hesaplaniyor'
   );
   const not = yerlesim('RecordModal', 'div').filter((y) => 'data-rt-inplace-not' in y.ozellik);
   assert.equal(not.length, 1);
@@ -571,17 +619,17 @@ test('ISK1 is ciktisi eski jobStatus ucunu cagirmaz; uc istemciden sunucu / is n
   for (const ad of [
     'RetirementIsCiktisi.tsx',
     'RetirementHedefAyrinti.tsx',
-    'retirementCikti.ts',
+    'retirementCikti.ts'
   ]) {
     const k = oku(ad).replace(/^\s*\/\/.*$/gm, '');
     assert.ok(
       !/jobStatus\(|job-status/.test(k),
-      `${ad} eski (yan etkili) job-status ucunu cagiriyor`,
+      `${ad} eski (yan etkili) job-status ucunu cagiriyor`
     );
   }
   assert.match(
     oku('RetirementIsCiktisi.tsx'),
-    /retirementApi\.isCiktisi\(kayitId, tid, is\.adim, is\.web, ac\.signal\)/,
+    /retirementApi\.isCiktisi\(kayitId, tid, is\.adim, is\.web, ac\.signal\)/
   );
   const api = fs.readFileSync(path.join(ROOT, 'src', 'api', 'retirementApi.ts'), 'utf8');
   const m = api.match(/isCiktisi: \(([^)]*)\)[^\n]*\n\s*fetch\(\s*`([^`]*)`/);
@@ -590,11 +638,11 @@ test('ISK1 is ciktisi eski jobStatus ucunu cagirmaz; uc istemciden sunucu / is n
   const params = m[1].replace(/\s+/g, ' ').replace(/,\s*$/, '').trim();
   assert.equal(
     params,
-    'id: number, tid: number, adim: RtIsAdim, web?: number, signal?: AbortSignal',
+    'id: number, tid: number, adim: RtIsAdim, web?: number, signal?: AbortSignal'
   );
   assert.ok(
     !/jobId|serverId|awxServerId/.test(m[2]),
-    `URL istemciden is / sunucu numarasi tasiyor: ${m[2]}`,
+    `URL istemciden is / sunucu numarasi tasiyor: ${m[2]}`
   );
 });
 
@@ -609,9 +657,9 @@ test('RTU7 WebKaynak / WebAyrinti cipleri metne yapismaz: her cagri yerinin kabi
         oku('RetirementWebSatir.tsx'),
         ts.ScriptTarget.ES2020,
         true,
-        ts.ScriptKind.TSX,
-      ),
-    ],
+        ts.ScriptKind.TSX
+      )
+    ]
   ];
   let sayi = 0;
   for (const [ad, sf] of dosyalar) {
@@ -621,19 +669,23 @@ test('RTU7 WebKaynak / WebAyrinti cipleri metne yapismaz: her cagri yerinin kabi
         ['WebKaynak', 'WebAyrinti'].includes(n.tagName.getText(sf))
       ) {
         let p = n.parent;
-        while (p && !ts.isJsxElement(p)) p = p.parent;
+        while (p && !ts.isJsxElement(p)) {
+          p = p.parent;
+        }
         if (p && p.openingElement === n) {
           p = p.parent;
-          while (p && !ts.isJsxElement(p)) p = p.parent;
+          while (p && !ts.isJsxElement(p)) {
+            p = p.parent;
+          }
         }
         assert.ok(p, `${ad}: <${n.tagName.getText(sf)}> ust ogesi yok`);
         const sinif = p.openingElement.attributes.properties.find(
-          (a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'className',
+          (a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'className'
         );
         const metin = sinif ? sinif.getText(sf) : '';
         assert.ok(
           /\bflex\b/.test(metin) && /\bgap-x-/.test(metin),
-          `${ad}: <${n.tagName.getText(sf)}> kabi gap-x'li flex degil (cip metne yapisir): ${metin || '(sinif yok)'}`,
+          `${ad}: <${n.tagName.getText(sf)}> kabi gap-x'li flex degil (cip metne yapisir): ${metin || '(sinif yok)'}`
         );
         sayi += 1;
       }
@@ -649,13 +701,13 @@ test('RTU8 focus-visible:outline-offset-2 onemli (!): katmansiz :focus-visible k
   assert.match(
     css,
     /:focus-visible\s*\{[^}]*outline-offset:\s*1px/,
-    'index.css kurali degisti: bu bekci yeniden degerlendirilmeli',
+    'index.css kurali degisti: bu bekci yeniden degerlendirilmeli'
   );
   let sayi = 0;
   for (const [ad, kaynak] of [['RetirementTab.tsx', RT_RAW], ...YENI.map((x) => [x, oku(x)])]) {
     assert.ok(
       !/focus-visible:outline-offset-2(?!!)/.test(kaynak),
-      `${ad}: focus-visible:outline-offset-2 onemsiz (index.css 1px ile ezer)`,
+      `${ad}: focus-visible:outline-offset-2 onemsiz (index.css 1px ile ezer)`
     );
     sayi += (kaynak.match(/focus-visible:outline-offset-2!/g) || []).length;
   }
@@ -671,14 +723,14 @@ test('IPK8 CreateModal in-place uyarisi surum kutusundan hemen sonra, trafik / w
   assert.ok(surum > 0 && trafik > 0 && webYok > 0, 'uyari yigini bulunamadi');
   assert.ok(
     ip > surum && ip < trafik && ip < webYok,
-    'in-place uyarisi yigindaki yerinde degil (surum kutusundan hemen sonra)',
+    'in-place uyarisi yigindaki yerinde degil (surum kutusundan hemen sonra)'
   );
   assert.match(
     oku('RetirementInPlace.tsx'),
     esnek(
-      /<UyariKutusu ton="uyari" vurgu baslik=\{<>\s*<Cip ton="uyari" cerceve>\s*IN-PLACE\s*<\/Cip>/,
+      /<UyariKutusu ton="uyari" vurgu baslik=\{<>\s*<Cip ton="uyari" cerceve>\s*IN-PLACE\s*<\/Cip>/
     ),
-    'in-place uyarisi digerlerinden ayrismiyor (vurgu + IN-PLACE cipi)',
+    'in-place uyarisi digerlerinden ayrismiyor (vurgu + IN-PLACE cipi)'
   );
 });
 
@@ -687,38 +739,38 @@ test('RTU9 yerlesim / erisilebilirlik duzeltmeleri (paket sonek, hub 20px, eylem
   assert.match(
     paket,
     /style=\{\{ color: 'var\(--text-primary\)', direction: 'rtl' \}\}[^>]*>\s*<bdi dir="ltr">\{ad\}<\/bdi>/,
-    'paket adi bastan kisaltilmiyor (ayirt edici -Q/-T.ear soneki kesilir)',
+    'paket adi bastan kisaltilmiyor (ayirt edici -Q/-T.ear soneki kesilir)'
   );
   const cm = flatten(govdeHam('CreateModal')).replace(/>\s+</g, '><');
   assert.ok(
     cm.includes(
-      '<div className="flex min-w-0 text-[11px] leading-5 break-words"><HubHucresi hub={t.hub} okunamadi={hubYok} /></div>',
+      '<div className="flex min-w-0 text-[11px] leading-5 break-words"><HubHucresi hub={t.hub} okunamadi={hubYok} /></div>'
     ),
-    'hub hucresi flex kapta degil (inline-flex satiri 23px yapar)',
+    'hub hucresi flex kapta degil (inline-flex satiri 23px yapar)'
   );
   const etiketler = (cm.match(/<label htmlFor="rt-cm-[a-z]+"/g) || []).length;
   const idler = (cm.match(/id="rt-cm-[a-z]+"/g) || []).length;
   assert.ok(
     etiketler === 7 && idler === 7,
-    `form etiketleri input'larla iliskili degil (${etiketler} etiket / ${idler} id)`,
+    `form etiketleri input'larla iliskili degil (${etiketler} etiket / ${idler} id)`
   );
   const rm = flatten(govdeHam('RecordModal'));
   assert.ok(
     rm.includes('<div className="-mt-0.5 flex min-w-0 flex-col items-start gap-1">'),
-    'eylem kolonu ilk satir hizasi (-2px) yok',
+    'eylem kolonu ilk satir hizasi (-2px) yok'
   );
   assert.ok(
     rm.includes('inline-flex min-h-6 items-center text-[11px] leading-4') &&
       rm.includes('flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">') &&
       rm.includes('not-first:pt-0.5'),
-    'eylem kolonunun metin satirlari 24px degil',
+    'eylem kolonunun metin satirlari 24px degil'
   );
   const term = fs.readFileSync(
     path.join(ROOT, 'src', 'components', 'common', 'AnsibleLogTerminal.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     !/text-white\/(?:30|40)\b/.test(term),
-    'terminal basligi AA alti (white/30-40 koyu zeminde 2.6-3.8:1)',
+    'terminal basligi AA alti (white/30-40 koyu zeminde 2.6-3.8:1)'
   );
 });

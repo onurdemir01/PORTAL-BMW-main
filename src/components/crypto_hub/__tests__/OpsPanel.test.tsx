@@ -19,7 +19,7 @@ vi.mock('../ResourcesModal', () => ({
         kaynak kapat
       </button>
     </div>
-  ),
+  )
 }));
 
 import { ComponentOps, OpsConfirm, PodsTab, opsCommand, type OpsRequest } from '../OpsPanel';
@@ -29,7 +29,7 @@ const sonuc = (ek: Record<string, unknown> = {}) => ({
   logs: [],
   results: [],
   errors: [],
-  ...ek,
+  ...ek
 });
 /** Is hemen baslar ve ilk yoklamada sonuc doner. */
 function isDoner(result: Record<string, unknown>) {
@@ -51,43 +51,43 @@ describe('opsCommand', () => {
   it('her islem icin kosacak komut', () => {
     expect(k({ action: 'pods' })).toBe('oc get pods -n kripto');
     expect(k({ action: 'values_files', valuesPaths: ['/a.yaml', '/b.yaml'] })).toBe(
-      'cat /a.yaml\ncat /b.yaml',
+      'cat /a.yaml\ncat /b.yaml'
     );
     expect(k({ action: 'configmaps' })).toBe('oc get configmap -n kripto');
     expect(k({ action: 'configmap_get', cmName: 'cm1' })).toBe(
-      'oc get configmap cm1 -n kripto -o json',
+      'oc get configmap cm1 -n kripto -o json'
     );
     expect(k({ action: 'configmap_put', cmName: 'cm1' })).toContain(
-      'oc patch configmap cm1 -n kripto --type=merge',
+      'oc patch configmap cm1 -n kripto --type=merge'
     );
     expect(k({ action: 'values_backups', valuesPath: '/v.yaml' })).toBe('ls -l /v.yaml.*.bak');
     expect(k({ action: 'values_restore', valuesPath: '/v.yaml', backupPath: '/v.1.bak' })).toBe(
-      'cp -p /v.yaml /v.yaml.<tarih>.bak\ncp -p /v.1.bak /v.yaml',
+      'cp -p /v.yaml /v.yaml.<tarih>.bak\ncp -p /v.1.bak /v.yaml'
     );
     expect(k({ action: 'values_diff', release: 'r1', valuesPath: '/v' })).toContain(
-      'helm get values r1 -n kripto',
+      'helm get values r1 -n kripto'
     );
     expect(k({ action: 'helm_template', release: 'r1', valuesPath: '/v' })).toBe(
-      'helm template r1 <chart> -n kripto -f /v',
+      'helm template r1 <chart> -n kripto -f /v'
     );
     expect(k({ action: 'helm_upgrade', release: 'r1', valuesPath: '/v' })).toContain('--atomic');
     expect(k({ action: 'values_get', release: 'r1' })).toBe('helm get values r1 -n kripto');
     expect(k({ action: 'values_get', release: 'r1', valuesAll: true })).toBe(
-      'helm get values r1 -n kripto --all',
+      'helm get values r1 -n kripto --all'
     );
     expect(k({ action: 'values_put', valuesPath: '/v' })).toContain('cp -p /v /v.<tarih>.bak');
     expect(k({ action: 'logs', targets: ['p1', 'p2'], container: 'c', previous: true })).toBe(
-      'oc logs p1 -n kripto --tail=200 -c c --previous\noc logs p2 -n kripto --tail=200 -c c --previous',
+      'oc logs p1 -n kripto --tail=200 -c c --previous\noc logs p2 -n kripto --tail=200 -c c --previous'
     );
     expect(k({ action: 'logs', targets: ['p1'], tail: 50 })).toBe('oc logs p1 -n kripto --tail=50');
     expect(k({ action: 'pod_delete', targets: ['p1'] })).toBe(
-      'oc delete pod p1 -n kripto --force --grace-period=0 --timeout=60s',
+      'oc delete pod p1 -n kripto --force --grace-period=0 --timeout=60s'
     );
     expect(k({ action: 'rollout', targets: ['deployment/a'] })).toBe(
-      'oc rollout restart deployment/a -n kripto',
+      'oc rollout restart deployment/a -n kripto'
     );
     expect(k({ action: 'scale', targets: ['deployment/a'], replicas: 3 })).toBe(
-      'oc scale deployment/a -n kripto --replicas=3',
+      'oc scale deployment/a -n kripto --replicas=3'
     );
     expect(k({ action: 'resources_get' })).toContain('oc get deploy,sts,limitrange,resourcequota');
     expect(k({ action: 'resources_plan' })).toContain('helm template');
@@ -104,7 +104,7 @@ describe('OpsConfirm', () => {
     ['values_put', 'values.yaml yazma — onay'],
     ['values_restore', 'Eski values sürümüne dönme — onay'],
     ['configmap_put', "Config map değişikliği (pod'lar yeniden başlatılmaz) — onay"],
-    ['scale', 'Replika değişikliği — onay'],
+    ['scale', 'Replika değişikliği — onay']
   ])('%s basligi ve hedefler', (action, baslik) => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
@@ -115,11 +115,13 @@ describe('OpsConfirm', () => {
         tenantLabel="Kiraci"
         onCancel={onCancel}
         onConfirm={onConfirm}
-      />,
+      />
     );
     expect(screen.getByText(baslik)).toBeTruthy();
     expect(screen.getByText('Hedefler (2)')).toBeTruthy();
-    if (action === 'scale') expect(screen.getByText(/bileşenin KAPATILMASI/)).toBeTruthy();
+    if (action === 'scale') {
+      expect(screen.getByText(/bileşenin KAPATILMASI/)).toBeTruthy();
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Onayla ve çalıştır' }));
     fireEvent.click(screen.getByRole('button', { name: 'İptal' }));
     expect(onConfirm).toHaveBeenCalled();
@@ -130,7 +132,7 @@ describe('OpsConfirm', () => {
     const yaz = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('izin'));
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: yaz },
-      configurable: true,
+      configurable: true
     });
     render(
       <OpsConfirm
@@ -139,7 +141,7 @@ describe('OpsConfirm', () => {
         tenantLabel="K"
         onCancel={() => {}}
         onConfirm={() => {}}
-      />,
+      />
     );
     fireEvent.click(screen.getByRole('button', { name: /Kopyala/ }));
     expect(await screen.findByText(/kopyalandı/)).toBeTruthy();
@@ -158,7 +160,7 @@ describe('PodsTab ve useOps', () => {
     containers: 2,
     restarts: 0,
     startedAt: '2026-11-20T10:00:00Z',
-    node: 'node1',
+    node: 'node1'
   };
 
   it('pod listesi, hata satirlari, log penceresi ve yeniden getirme', async () => {
@@ -172,10 +174,10 @@ describe('PodsTab ve useOps', () => {
           ready: false,
           restarts: 3,
           startedAt: null,
-          node: null,
-        },
+          node: null
+        }
       ],
-      errors: [{ stage: 'login', message: 'bir cluster atlandi' }],
+      errors: [{ stage: 'login', message: 'bir cluster atlandi' }]
     });
     render(<PodsTab tenantKey="k1" tenantLabel="Kiraci" namespace="ns" />);
     expect(await screen.findByText('kripto-api-1')).toBeTruthy();
@@ -183,7 +185,7 @@ describe('PodsTab ve useOps', () => {
       tenant: 'k1',
       action: 'pods',
       targets: [],
-      confirmed: undefined,
+      confirmed: undefined
     });
     expect(screen.getByText(/bir cluster atlandi/)).toBeTruthy();
     expect(screen.getByText('hazır değil')).toBeTruthy();
@@ -197,13 +199,13 @@ describe('PodsTab ve useOps', () => {
     fireEvent.change(screen.getByDisplayValue('200'), { target: { value: '500' } });
     fireEvent.click(screen.getByLabelText('önceki koşu (--previous)'));
     fireEvent.change(screen.getByPlaceholderText('kap adı (isteğe bağlı)'), {
-      target: { value: 'app' },
+      target: { value: 'app' }
     });
     isDoner({ logs: [], errors: [] });
     fireEvent.click(screen.getByRole('button', { name: /Yeniden getir/ }));
     expect(await screen.findByText(/Log boş döndü/)).toBeTruthy();
     expect(api.run).toHaveBeenLastCalledWith(
-      expect.objectContaining({ action: 'logs', tail: 500, previous: true, container: 'app' }),
+      expect.objectContaining({ action: 'logs', tail: 500, previous: true, container: 'app' })
     );
     fireEvent.click(screen.getAllByRole('button', { name: 'Kapat' }).at(-1) as HTMLElement);
     expect(screen.queryByText('Pod logu')).toBeNull();
@@ -222,8 +224,8 @@ describe('PodsTab ve useOps', () => {
     isDoner({
       logs: [
         { target: 'kripto-api-1', line: 'a' },
-        { target: 'kripto-api-2', line: 'b' },
-      ],
+        { target: 'kripto-api-2', line: 'b' }
+      ]
     });
     fireEvent.click(screen.getByRole('button', { name: /Log göster \(2\)/ }));
     expect(await screen.findByText(/\[kripto-api-1\] a\s+\[kripto-api-2\] b/)).toBeTruthy();
@@ -235,13 +237,13 @@ describe('PodsTab ve useOps', () => {
     render(<PodsTab tenantKey="k1" tenantLabel="K" namespace="ns" />);
     await screen.findByText('kripto-api-1');
     const kutu = within(screen.getByText('kripto-api-1').closest('tr') as HTMLElement).getByRole(
-      'checkbox',
+      'checkbox'
     );
     fireEvent.click(kutu);
     fireEvent.click(screen.getByRole('button', { name: /Seçilenleri sil \(1\)/ }));
     expect(screen.getByText('Pod silme — onay')).toBeTruthy();
     expect(
-      screen.getByText('oc delete pod kripto-api-1 -n ns --force --grace-period=0 --timeout=60s'),
+      screen.getByText('oc delete pod kripto-api-1 -n ns --force --grace-period=0 --timeout=60s')
     ).toBeTruthy();
     isDoner({ results: [{ target: 'kripto-api-1', ok: true, message: 'silindi' }] });
     fireEvent.click(screen.getByRole('button', { name: 'Onayla ve çalıştır' }));
@@ -250,10 +252,10 @@ describe('PodsTab ve useOps', () => {
       tenant: 'k1',
       action: 'pod_delete',
       targets: ['kripto-api-1'],
-      confirmed: true,
+      confirmed: true
     });
     expect(tost.toast.success).toHaveBeenCalledWith(
-      '1/1 pod silindi. OpenShift yerine yenisini açar.',
+      '1/1 pod silindi. OpenShift yerine yenisini açar.'
     );
     isDoner({ pods: [] });
     await act(async () => {
@@ -279,7 +281,7 @@ describe('PodsTab ve useOps', () => {
       vi.advanceTimersByTime(3100);
     });
     await waitFor(() =>
-      expect(tost.toast.error).toHaveBeenCalledWith('İş failed durumunda bitti (#5).'),
+      expect(tost.toast.error).toHaveBeenCalledWith('İş failed durumunda bitti (#5).')
     );
 
     api.run.mockResolvedValueOnce({ ok: true, jobId: 6, awxServerId: 1 });
@@ -305,8 +307,8 @@ describe('PodsTab ve useOps', () => {
     render(<PodsTab tenantKey="k1" tenantLabel="K" namespace="ns" />);
     await waitFor(() =>
       expect(tost.toast.error).toHaveBeenCalledWith(
-        'İş hâlâ sürüyor (#7); Ansible ekranından izleyebilirsiniz.',
-      ),
+        'İş hâlâ sürüyor (#7); Ansible ekranından izleyebilirsiniz.'
+      )
     );
     vi.mocked(Date.now).mockRestore();
     api.result.mockReset();
@@ -326,7 +328,7 @@ describe('ComponentOps', () => {
         want={2}
         onDone={onDone}
         {...ek}
-      />,
+      />
     );
     return onDone;
   };
@@ -338,14 +340,14 @@ describe('ComponentOps', () => {
     isDoner({ results: [{ target: 'statefulset/vault', ok: true, message: 'ok' }] });
     fireEvent.click(screen.getByRole('button', { name: 'Onayla ve çalıştır' }));
     await waitFor(() =>
-      expect(tost.toast.success).toHaveBeenCalledWith('statefulset/vault: tamam.'),
+      expect(tost.toast.success).toHaveBeenCalledWith('statefulset/vault: tamam.')
     );
     expect(onDone).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: /Rollout/ }));
     isDoner({ results: [{ target: 'statefulset/vault', ok: false, message: 'yetki yok' }] });
     fireEvent.click(screen.getByRole('button', { name: 'Onayla ve çalıştır' }));
     await waitFor(() =>
-      expect(tost.toast.error).toHaveBeenCalledWith('statefulset/vault: yetki yok'),
+      expect(tost.toast.error).toHaveBeenCalledWith('statefulset/vault: yetki yok')
     );
     fireEvent.click(screen.getByRole('button', { name: /Rollout/ }));
     isDoner({ results: [] });
@@ -361,7 +363,7 @@ describe('ComponentOps', () => {
     fireEvent.change(kutu, { target: { value: '7x1' } });
     expect((kutu as HTMLInputElement).value).toBe('71');
     expect((screen.getByRole('button', { name: 'Devam' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     fireEvent.change(kutu, { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Devam' }));

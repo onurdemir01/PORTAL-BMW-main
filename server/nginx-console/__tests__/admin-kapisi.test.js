@@ -44,7 +44,7 @@ const ACIK = [
   '/spa-discovery/envanter/servis',
   '/spa-discovery/envanter/ozet',
   '/spa-discovery/envanter/ozet/uygulama',
-  '/spa-discovery/gecis',
+  '/spa-discovery/gecis'
 ];
 
 function kos(kapi, { rol, method = 'GET', path }) {
@@ -60,7 +60,7 @@ function kos(kapi, { rol, method = 'GET', path }) {
     json(b) {
       govde = b;
       return this;
-    },
+    }
   };
   kapi(req, res, () => {
     gecti = true;
@@ -73,14 +73,17 @@ test('AK1 Admin her uca gecer', () => {
   for (const [method, path] of [
     ['GET', '/hosts'],
     ['POST', '/push'],
-    ['GET', '/file/ORNGXP40'],
-  ])
+    ['GET', '/file/ORNGXP40']
+  ]) {
     assert.equal(kos(k, { rol: 'Admin', method, path }).gecti, true, path);
+  }
 });
 
 test('AK2 Admin olmayan salt okunur uclara gecer', () => {
   const k = _adminKapisi(() => true);
-  for (const path of ACIK) assert.equal(kos(k, { rol: 'User', path }).gecti, true, path);
+  for (const path of ACIK) {
+    assert.equal(kos(k, { rol: 'User', path }).gecti, true, path);
+  }
 });
 
 test('AK3 yazan uclar ve dokum sekmeleri Admin disina kapali (403 JSON)', () => {
@@ -92,7 +95,7 @@ test('AK3 yazan uclar ve dokum sekmeleri Admin disina kapali (403 JSON)', () => 
     ['POST', '/orphans/cleanup'],
     ['GET', '/job-status/1/2'],
     ['GET', '/spa-discovery-x'],
-    ['GET', '/blob'],
+    ['GET', '/blob']
   ]) {
     const r = kos(k, { rol: 'User', method, path });
     assert.equal(r.gecti, false, `${method} ${path}`);
@@ -110,7 +113,7 @@ test('AK4 gorunurluk kapisi yoksa Admin olmayan SPA kesfine de gecemez', () => {
 test('AK5 router kapiyi kullanir; gorunurluk kapisi (sayfa + sekme) ondan SONRA ve hazir isareti en sonda', () => {
   const s = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'index.cjs'),
-    'utf8',
+    'utf8'
   );
   const kapi = s.indexOf('router.use(adminKapisi(() => gorunurlukKapisi));');
   const sayfa = s.indexOf("router.use(requireVisiblePrefix('NginxConsole'));");
@@ -118,16 +121,16 @@ test('AK5 router kapiyi kullanir; gorunurluk kapisi (sayfa + sekme) ondan SONRA 
   const hazir = s.indexOf('gorunurlukKapisi = true;');
   assert.ok(
     kapi > 0 && sayfa > kapi && sekme > sayfa && hazir > sekme,
-    `${kapi} ${sayfa} ${sekme} ${hazir}`,
+    `${kapi} ${sayfa} ${sekme} ${hazir}`
   );
   // "hazir" yalniz kapilar BASARIYLA kurulunca (try icinde, catch'ten once) isaretlenir.
   assert.ok(
     hazir < s.indexOf('} catch {', sekme),
-    'gorunurluk hazir isareti catch icinde/sonrasinda',
+    'gorunurluk hazir isareti catch icinde/sonrasinda'
   );
   assert.ok(
     s.includes("[/^\\/spa-discovery(\\/|$)/, ['spadiscovery', 'spa']]"),
-    'SPA kesfi sekme kapisina bagli degil (spadiscovery ya da eski spa, 2026-12-01)',
+    'SPA kesfi sekme kapisina bagli degil (spadiscovery ya da eski spa, 2026-12-01)'
   );
   // Esleme davranisi: /spa-discovery ve alt yollari (envanter, ozet) IKI anahtarla eslenir.
   for (const p of ['/spa-discovery', '/spa-discovery/envanter/ozet', '/spa-discovery/rp']) {
@@ -139,27 +142,29 @@ test('AK5 router kapiyi kullanir; gorunurluk kapisi (sayfa + sekme) ondan SONRA 
 test('AK6 acilan her uc (/hosts haric) bir sekmeye bagli; /hosts hicbir sekmeye bagli degil', () => {
   for (const path of ACIK) {
     const sekme = _SEKME_YOLLARI.find(([re]) => re.test(path));
-    if (path === '/hosts')
+    if (path === '/hosts') {
       assert.equal(sekme, undefined, '/hosts bir sekmeye baglanmis - diger sekmeler kirilir');
-    else
+    } else {
       assert.ok(
         sekme,
-        `${path} acik ama hicbir sekmeye bagli degil (sayfa erisimi olan herkes okur)`,
+        `${path} acik ama hicbir sekmeye bagli degil (sayfa erisimi olan herkes okur)`
       );
+    }
   }
   // Listedeki her desen en az bir ornekle sinanmis olmali (yeni acilan uc testsiz kalmasin).
-  for (const re of _ADMIN_DISI_OKUMA)
+  for (const re of _ADMIN_DISI_OKUMA) {
     assert.ok(
       ACIK.some((p) => re.test(p)),
-      `ornegi olmayan desen: ${re}`,
+      `ornegi olmayan desen: ${re}`
     );
+  }
 });
 
 test('AK7 CIS: skor ve sunucu ayrintisi okunur; istisna, kabul edilen deger ve yeniden tarama Admin de', () => {
   const k = adminOkumaKapisi({
     okuma: _CIS_ADMIN_DISI_OKUMA,
     mesaj: 'CIS denetimi yalnız Admin.',
-    hazir: () => true,
+    hazir: () => true
   });
   assert.equal(kos(k, { rol: 'User', path: '/overview' }).gecti, true);
   assert.equal(kos(k, { rol: 'User', path: '/host/ORNGXP40' }).gecti, true);
@@ -169,23 +174,24 @@ test('AK7 CIS: skor ve sunucu ayrintisi okunur; istisna, kabul edilen deger ve y
     ['PUT', '/overrides'],
     ['DELETE', '/overrides/5'],
     ['POST', '/rescan'],
-    ['GET', '/job-status/1/2'],
-  ])
+    ['GET', '/job-status/1/2']
+  ]) {
     assert.equal(kos(k, { rol: 'User', method, path }).gecti, false, `${method} ${path}`);
+  }
   const cis = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', '..', 'nginx-cis', 'index.cjs'),
-    'utf8',
+    'utf8'
   );
   const kapi = cis.indexOf('adminOkumaKapisi({');
   assert.ok(
     kapi > 0 && cis.indexOf("requireVisible('tab:nginx:cis')") > kapi,
-    'CIS kapisi sekme kapisindan once degil',
+    'CIS kapisi sekme kapisindan once degil'
   );
   const sekme = cis.indexOf("requireVisible('tab:nginx:cis')");
   const hazir = cis.indexOf('gorunurlukKapisi = true;');
   assert.ok(
     hazir > sekme && hazir < cis.indexOf('} catch', sekme),
-    'CIS hazir isareti try disinda (motor yokken de acik)',
+    'CIS hazir isareti try disinda (motor yokken de acik)'
   );
 });
 
@@ -196,7 +202,7 @@ test('AK8 Nginx filolari (servis) ve ozet uclari spadiscovery sekmesine bagli; e
     '/spa-discovery/envanter/servis',
     '/spa-discovery/envanter/servis/',
     '/spa-discovery/envanter/ozet',
-    '/spa-discovery/envanter/ozet/uygulama/',
+    '/spa-discovery/envanter/ozet/uygulama/'
   ]) {
     const hit = _SEKME_YOLLARI.find(([re]) => re.test(path));
     assert.ok(hit, `${path} hicbir sekmeye bagli degil`);
@@ -210,7 +216,7 @@ test('AK8 Nginx filolari (servis) ve ozet uclari spadiscovery sekmesine bagli; e
     '/spa-discovery/envanter/paket',
     '/spa-discovery/envanter/ozetx',
     '/spa-discovery/envanter/ozet/baska',
-    '/spa-discovery/envanter/uygulama',
+    '/spa-discovery/envanter/uygulama'
   ]) {
     const r = kos(k, { rol: 'User', path });
     assert.equal(r.gecti, false, `${path} hala Admin disina acik`);
@@ -219,15 +225,15 @@ test('AK8 Nginx filolari (servis) ve ozet uclari spadiscovery sekmesine bagli; e
   // Eski rotalar router'da kalmaz (istemci yeni yolu cagirir; iki yol iki yetki demek olurdu).
   const s = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'index.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     !/router\.get\('\/drift\/(paket|servis)'/.test(s),
-    'eski /drift/(paket|servis) rotasi duruyor',
+    'eski /drift/(paket|servis) rotasi duruyor'
   );
   assert.ok(
     !s.includes("router.get('/spa-discovery/envanter/paket'"),
-    'kaldirilan Paketler rotasi geri gelmis',
+    'kaldirilan Paketler rotasi geri gelmis'
   );
   assert.ok(s.includes("router.get('/spa-discovery/envanter/servis'"), 'servis rotasi yok');
 });
@@ -237,7 +243,7 @@ test('AK9 gecis takvimi Admin disina acik; paket kurulumu uclari sekmeye bagli v
   const paket = [
     ['GET', '/spa-discovery/paket/adaylar'],
     ['POST', '/spa-discovery/paket/kur'],
-    ['GET', '/spa-discovery/paket/is/2/501'],
+    ['GET', '/spa-discovery/paket/is/2/501']
   ];
   for (const [, path] of [['GET', '/spa-discovery/gecis'], ...paket]) {
     const hit = _SEKME_YOLLARI.find(([re]) => re.test(path));
@@ -257,7 +263,7 @@ test('AK9 gecis takvimi Admin disina acik; paket kurulumu uclari sekmeye bagli v
   assert.ok(s.includes("router.get('/spa-discovery/gecis'"), 'gecis rotasi yok');
   assert.ok(
     s.includes("require('./spa-paket-kurulum.cjs').mount(router,"),
-    'paket uclari baglanmadi',
+    'paket uclari baglanmadi'
   );
   const p = fs.readFileSync(path.join(__dirname, '..', 'spa-paket-kurulum.cjs'), 'utf8');
   const rotalar = [...p.matchAll(/router\.(get|post)\('([^']+)', ([A-Za-z]+),/g)];
@@ -266,7 +272,7 @@ test('AK9 gecis takvimi Admin disina acik; paket kurulumu uclari sekmeye bagli v
     [
       ['get', '/spa-discovery/paket/adaylar', 'requireAdmin'],
       ['post', '/spa-discovery/paket/kur', 'requireAdmin'],
-      ['get', '/spa-discovery/paket/is/:serverId/:jobId', 'requireAdmin'],
-    ],
+      ['get', '/spa-discovery/paket/is/:serverId/:jobId', 'requireAdmin']
+    ]
   );
 });

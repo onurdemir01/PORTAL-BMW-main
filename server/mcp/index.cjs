@@ -14,21 +14,31 @@ function initMcp(app) {
     res.status(403).json({ ok: false, message: 'Auth modülü yok.' });
   try {
     const auth = require('../auth/index.cjs');
-    if (typeof auth.requireAuth === 'function') requireAuth = auth.requireAuth;
-    if (typeof auth.requireAdmin === 'function') requireAdmin = auth.requireAdmin;
+    if (typeof auth.requireAuth === 'function') {
+      requireAuth = auth.requireAuth;
+    }
+    if (typeof auth.requireAdmin === 'function') {
+      requireAdmin = auth.requireAdmin;
+    }
   } catch {
     /* auth modulu yoksa deny kalir */
   }
 
   function getServerModule(name) {
-    if (name === 'dynatrace') return require('../dynatrace/client.cjs');
-    if (name === 'instana') return require('../instana/client.cjs');
+    if (name === 'dynatrace') {
+      return require('../dynatrace/client.cjs');
+    }
+    if (name === 'instana') {
+      return require('../instana/client.cjs');
+    }
     return null;
   }
 
   app.get('/api/mcp/:server/status', requireAuth, requireAdmin, (req, res) => {
     const mod = getServerModule(req.params.server);
-    if (!mod) return res.status(404).json({ ok: false, message: 'Bilinmeyen MCP sunucusu.' });
+    if (!mod) {
+      return res.status(404).json({ ok: false, message: 'Bilinmeyen MCP sunucusu.' });
+    }
     const env = req.query.env === 'prod' ? 'prod' : 'nonprod';
     const status = req.params.server === 'instana' ? mod.getStatus(env) : mod.getStatus();
     res.json({ ok: true, status });
@@ -36,7 +46,9 @@ function initMcp(app) {
 
   app.get('/api/mcp/:server/tools', requireAuth, requireAdmin, async (req, res) => {
     const mod = getServerModule(req.params.server);
-    if (!mod) return res.status(404).json({ ok: false, message: 'Bilinmeyen MCP sunucusu.' });
+    if (!mod) {
+      return res.status(404).json({ ok: false, message: 'Bilinmeyen MCP sunucusu.' });
+    }
     try {
       const env = req.query.env === 'prod' ? 'prod' : 'nonprod';
       // ?full=1 → inputSchema dahil (AI orkestrasyonu / debug icin)
@@ -51,15 +63,18 @@ function initMcp(app) {
 
   app.post('/api/mcp/:server/call', requireAuth, requireAdmin, async (req, res) => {
     const mod = getServerModule(req.params.server);
-    if (!mod) return res.status(404).json({ ok: false, message: 'Bilinmeyen MCP sunucusu.' });
+    if (!mod) {
+      return res.status(404).json({ ok: false, message: 'Bilinmeyen MCP sunucusu.' });
+    }
     const { tool, args = {}, env } = req.body || {};
     if (!tool || typeof tool !== 'string') {
       return res.status(400).json({ ok: false, message: 'tool alanı gerekli.' });
     }
     try {
       const result = await (async () => {
-        if (req.params.server === 'instana')
+        if (req.params.server === 'instana') {
           return await mod.callTool(tool, args, env === 'prod' ? 'prod' : 'nonprod');
+        }
         return await mod.callTool(tool, args);
       })();
       res.json({ ok: true, result });

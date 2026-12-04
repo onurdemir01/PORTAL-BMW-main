@@ -25,7 +25,7 @@ const HEPSI: RtTargetStatus[] = [
   'active',
   'rollback_failed',
   'failed',
-  'skipped',
+  'skipped'
 ];
 
 describe('retirement satir adimi', () => {
@@ -53,9 +53,10 @@ describe('retirement satir adimi', () => {
       'deleting',
       'deleted',
       'rolling_back',
-      'rollback_failed',
-    ] as RtTargetStatus[])
+      'rollback_failed'
+    ] as RtTargetStatus[]) {
       expect(retirementAdimi(s, false).tur, s).toBe('yok');
+    }
     expect(retirementAdimi('planning', false).tur).toBe('suruyor');
   });
 
@@ -68,6 +69,8 @@ describe('retirement satir adimi', () => {
   });
 
   test('RA6 kapali (iptal/silinmis) kayitta HICBIR durumda eylem yok', () => {
-    for (const s of HEPSI) expect(retirementAdimi(s, true).tur, s).toBe('yok');
+    for (const s of HEPSI) {
+      expect(retirementAdimi(s, true).tur, s).toBe('yok');
+    }
   });
 });

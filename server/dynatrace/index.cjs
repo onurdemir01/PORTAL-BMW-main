@@ -16,7 +16,7 @@ const {
   getStatus,
   checkConnect,
   getEnvironments,
-  getDefaultAlias,
+  getDefaultAlias
 } = require('./client.cjs');
 const cache = require('./cache.cjs');
 
@@ -43,18 +43,26 @@ function parseBlocks(text, startKey) {
   let current = null;
   for (const line of String(text || '').split('\n')) {
     const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_ ]*?):\s*(?!\s)(.*)$/);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const key = m[1].trim();
     const value = m[2].trim();
     if (key === startKey) {
-      if (current) blocks.push(current);
+      if (current) {
+        blocks.push(current);
+      }
       current = { [key]: value };
     } else if (current && line.startsWith('  ')) {
       // ayni anahtar iki kez yazilabiliyor (formatter bug'i: severityLevel) — ilkini koru
-      if (!(key in current)) current[key] = value;
+      if (!(key in current)) {
+        current[key] = value;
+      }
     }
   }
-  if (current) blocks.push(current);
+  if (current) {
+    blocks.push(current);
+  }
   return blocks;
 }
 
@@ -67,7 +75,7 @@ function parseProblems(text) {
     severityLevel: b.severityLevel || '',
     impactLevel: b.impactLevel || '',
     startTime: b.startTime || null,
-    endTime: b.endTime || null,
+    endTime: b.endTime || null
   }));
 }
 
@@ -78,7 +86,7 @@ function parseEvents(text) {
     status: b.status || '',
     title: b.title || '',
     startTime: b.startTime || null,
-    endTime: b.endTime || null,
+    endTime: b.endTime || null
   }));
 }
 
@@ -87,7 +95,7 @@ function parseEntities(text) {
     entityId: b.entityId,
     displayName: b.displayName || b.name || '',
     type: b.type || '',
-    tags: b.tags || '',
+    tags: b.tags || ''
   }));
 }
 
@@ -119,7 +127,9 @@ function initDynatrace(app) {
   let requireAuth = (req, res, next) => next();
   try {
     const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') requireAuth = ra;
+    if (typeof ra === 'function') {
+      requireAuth = ra;
+    }
   } catch {
     /* auth modulu yoksa passthrough */
   }
@@ -129,8 +139,12 @@ function initDynatrace(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/dynatrace', requireVisiblePrefix('Performance', { exempt: ['/health'] }));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    app.use(
+      '/api/dynatrace',
+      require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Performance', e)
+    );
   }
 
   // ── Health ────────────────────────────────────────────────────────────────
@@ -155,8 +169,12 @@ function initDynatrace(app) {
       reachable,
       mcpConnected,
       environment: (() => {
-        if (status.connectedUrl) return 'connected';
-        if (status.configuredUrl) return 'configured';
+        if (status.connectedUrl) {
+          return 'connected';
+        }
+        if (status.configuredUrl) {
+          return 'configured';
+        }
         return null;
       })(),
       defaultAlias,
@@ -164,11 +182,14 @@ function initDynatrace(app) {
         ? { message: 'Dynatrace MCP bağlantısı kurulamadı.', at: status.lastError.at }
         : null,
       message: (() => {
-        if (mcpConnected) return undefined;
-        if (!reachable)
+        if (mcpConnected) {
+          return undefined;
+        }
+        if (!reachable) {
           return 'Dynatrace MCP sunucusuna ulaşılamıyor (ağ/VPN erişimi gerekli olabilir).';
+        }
         return 'Sunucuya TCP erişimi var ama MCP bağlantısı kurulamadı.';
-      })(),
+      })()
     };
     _healthCacheAt = Date.now();
     res.json(_healthCache);
@@ -216,13 +237,14 @@ function initDynatrace(app) {
     const cacheKey = `problems-${envAlias || 'default'}-${req.query.status || 'OPEN'}`;
     if (!refresh) {
       const cached = cache.get(cacheKey, PROBLEMS_TTL);
-      if (cached)
+      if (cached) {
         return res.json({
           ok: true,
           source: 'cache',
           ...cached,
-          problems: filterProblems(cached.problems, req),
+          problems: filterProblems(cached.problems, req)
         });
+      }
     }
     try {
       const result = await callTool(
@@ -231,9 +253,9 @@ function initDynatrace(app) {
           status: req.query.status || 'OPEN',
           from: req.query.from || 'now-24h',
           to: req.query.to || 'now',
-          ...(req.query.limit ? { limit: Number(req.query.limit) } : {}),
+          ...(req.query.limit ? { limit: Number(req.query.limit) } : {})
         },
-        envAlias,
+        envAlias
       );
       const text = asText(result);
       const payload = { problems: parseProblems(text), text };
@@ -242,7 +264,7 @@ function initDynatrace(app) {
         ok: true,
         source: 'mcp',
         ...payload,
-        problems: filterProblems(payload.problems, req),
+        problems: filterProblems(payload.problems, req)
       });
     } catch (err) {
       console.error('[DT-MCP] list_problems hatasi:', err.message);
@@ -256,9 +278,9 @@ function initDynatrace(app) {
       const result = await callTool(
         'dynatrace_managed_get_problem_details',
         {
-          problemId: req.params.id,
+          problemId: req.params.id
         },
-        req.query.env || null,
+        req.query.env || null
       );
       res.json({ ok: true, text: asText(result) });
     } catch (err) {
@@ -285,16 +307,22 @@ function initDynatrace(app) {
     const cacheKey = `events-${envAlias || 'default'}-${req.query.eventType || 'all'}-${req.query.from || 'now-1h'}-${entitySelector || 'none'}`;
     if (req.query.refresh !== '1') {
       const cached = cache.get(cacheKey, EVENTS_TTL);
-      if (cached) return res.json({ ok: true, source: 'cache', ...cached });
+      if (cached) {
+        return res.json({ ok: true, source: 'cache', ...cached });
+      }
     }
     try {
       const args = {
         from: req.query.from || 'now-1h',
         to: req.query.to || 'now',
-        limit: req.query.limit ? Number(req.query.limit) : 50,
+        limit: req.query.limit ? Number(req.query.limit) : 50
       };
-      if (req.query.eventType) args.eventType = req.query.eventType;
-      if (entitySelector) args.entitySelector = entitySelector;
+      if (req.query.eventType) {
+        args.eventType = req.query.eventType;
+      }
+      if (entitySelector) {
+        args.entitySelector = entitySelector;
+      }
       const result = await callTool('dynatrace_managed_list_events', args, envAlias);
       const text = asText(result);
       const payload = { events: parseEvents(text), text };
@@ -318,7 +346,7 @@ function initDynatrace(app) {
     if (!searchName && !selector?.trim()) {
       return res.status(400).json({
         ok: false,
-        message: 'name/host (+ opsiyonel type) veya selector query param zorunlu.',
+        message: 'name/host (+ opsiyonel type) veya selector query param zorunlu.'
       });
     }
     try {
@@ -329,7 +357,7 @@ function initDynatrace(app) {
       const entitySelector = appendSelectorClauses(baseSelector, { tag, managementZone });
       const args = {
         entitySelector,
-        limit: req.query.limit ? Number(req.query.limit) : 25,
+        limit: req.query.limit ? Number(req.query.limit) : 25
       };
       const result = await callTool('dynatrace_managed_discover_entities', args, env || null);
       const text = asText(result);
@@ -339,11 +367,11 @@ function initDynatrace(app) {
       // (bkz. server/inventory/index.cjs getTeamOwnership; ekip_infos semasi yoksa
       // veya DB erisilemezse bos Map doner, istek basarisiz OLMAZ).
       const teamMap = await _getTeamOwnership(entities.map((e) => e.displayName)).catch(
-        () => new Map(),
+        () => new Map()
       );
       const enriched = entities.map((e) => ({
         ...e,
-        owningTeam: teamMap.get(e.displayName.toLowerCase()) || null,
+        owningTeam: teamMap.get(e.displayName.toLowerCase()) || null
       }));
 
       res.json({ ok: true, entitySelector, entities: enriched, text });
@@ -358,9 +386,9 @@ function initDynatrace(app) {
       const result = await callTool(
         'dynatrace_managed_get_entity_details',
         {
-          entityId: req.params.id,
+          entityId: req.params.id
         },
-        req.query.env || null,
+        req.query.env || null
       );
       res.json({ ok: true, text: asText(result) });
     } catch (err) {
@@ -373,12 +401,16 @@ function initDynatrace(app) {
   app.get('/api/dynatrace/metrics', requireAuth, async (req, res) => {
     try {
       const args = { limit: req.query.limit ? Number(req.query.limit) : 30 };
-      if (req.query.search) args.searchText = String(req.query.search);
-      if (req.query.selector) args.entitySelector = String(req.query.selector);
+      if (req.query.search) {
+        args.searchText = String(req.query.search);
+      }
+      if (req.query.selector) {
+        args.entitySelector = String(req.query.selector);
+      }
       const result = await callTool(
         'dynatrace_managed_list_available_metrics',
         args,
-        req.query.env || null,
+        req.query.env || null
       );
       res.json({ ok: true, text: asText(result) });
     } catch (err) {
@@ -389,15 +421,18 @@ function initDynatrace(app) {
 
   app.post('/api/dynatrace/metrics/query', requireAuth, async (req, res) => {
     const { metricSelector, from, to, entitySelector, env } = req.body || {};
-    if (!metricSelector?.trim())
+    if (!metricSelector?.trim()) {
       return res.status(400).json({ ok: false, message: 'metricSelector zorunlu.' });
+    }
     try {
       const args = {
         metricSelector: metricSelector.trim(),
         from: from || 'now-1h',
-        to: to || 'now',
+        to: to || 'now'
       };
-      if (entitySelector?.trim()) args.entitySelector = entitySelector.trim();
+      if (entitySelector?.trim()) {
+        args.entitySelector = entitySelector.trim();
+      }
       const result = await callTool('dynatrace_managed_query_metrics_data', args, env || null);
       res.json({ ok: true, text: asText(result) });
     } catch (err) {
@@ -413,9 +448,11 @@ function initDynatrace(app) {
       const args = {
         from: from || 'now-1h',
         to: to || 'now',
-        limit: limit ? Number(limit) : 50,
+        limit: limit ? Number(limit) : 50
       };
-      if (query?.trim()) args.query = query.trim();
+      if (query?.trim()) {
+        args.query = query.trim();
+      }
       const result = await callTool('dynatrace_managed_query_logs', args, env || null);
       res.json({ ok: true, text: asText(result) });
     } catch (err) {

@@ -31,7 +31,7 @@ const YANIT = [
   '\t',
   '\n',
   '\r\n',
-  'ş',
+  'ş'
 ];
 const YANIT_UC = [
   '```json\n{"a":1}\n```',
@@ -41,7 +41,7 @@ const YANIT_UC = [
   'x {"a":{}} y',
   '{}',
   '{ }',
-  '```json `` ```',
+  '```json `` ```'
 ];
 
 test('LX1 json citi: gruplar ve eslesme ayni, kotu girdide hizli', () => {
@@ -52,7 +52,7 @@ test('LX1 json citi: gruplar ve eslesme ayni, kotu girdide hizli', () => {
     tokenlar: YANIT,
     el: YANIT_UC,
     adet: 6000,
-    enAzEslesen: 1000,
+    enAzEslesen: 1000
   });
   H.hizli(yeni, `\`\`\`json a${' '.repeat(50000)}b`);
   H.hizli(yeni, `\`\`\`json${' \n'.repeat(25000)}`);
@@ -66,7 +66,9 @@ test('LX2 suslu parantez yedegi ve iki desen birlikte: grup 1 ayni, kotu girdide
     (s) => {
       for (const d of desenler) {
         const m = s.match(d);
-        if (m) return m[1];
+        if (m) {
+          return m[1];
+        }
       }
       return null;
     };
@@ -75,7 +77,7 @@ test('LX2 suslu parantez yedegi ve iki desen birlikte: grup 1 ayni, kotu girdide
   H.esdeger({
     ...ortak,
     eski: grup1(/```json\s*([\s\S]+?)\s*```/, /({[\s\S]+})/),
-    yeni: grup1(cit, suslu),
+    yeni: grup1(cit, suslu)
   });
   H.hizli(grup1(suslu), '{'.repeat(50000), { kip: 'fn' });
 });
@@ -87,7 +89,7 @@ test('LX3 ingest taban adresi sondaki egik cizgi kirpma: cikti ayni, kotu girdid
     yeni,
     kip: 'replace',
     tokenlar: ['/', '/', '/', 'http:', 'localhost:5055', 'a', ' ', '\n', 'ş'],
-    enAzEslesen: 500,
+    enAzEslesen: 500
   });
   H.hizli(yeni, `${'/'.repeat(50000)}a`, { kip: 'replace' });
 });

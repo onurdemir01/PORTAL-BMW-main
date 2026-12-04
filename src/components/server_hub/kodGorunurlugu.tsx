@@ -9,7 +9,7 @@ import React, { createContext, useCallback, useContext, useState } from 'react';
 const kimlik = (kod: string) => kod;
 const KodGorunurContext = createContext<{ goster: boolean; ad: (kod: string) => string }>({
   goster: true,
-  ad: kimlik,
+  ad: kimlik
 });
 
 /** Bu bileşenin içinde teknik kodlar gösterilsin mi (sağlayıcı yoksa true). */
@@ -20,7 +20,7 @@ export const useKodAdi = () => useContext(KodGorunurContext).ad;
 export function KodGorunurSaglayici({
   goster,
   ad = kimlik,
-  children,
+  children
 }: {
   goster: boolean;
   ad?: (kod: string) => string;

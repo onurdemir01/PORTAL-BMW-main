@@ -42,9 +42,13 @@ const DEFAULT_KEEP = 5;
 // (Bekci LR8 ile yakalandi.)
 function numEnv(raw, fallback, { min, max }) {
   const text = String(raw ?? '').trim();
-  if (text === '') return fallback;
+  if (text === '') {
+    return fallback;
+  }
   const n = Number(text);
-  if (!Number.isFinite(n)) return fallback;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
   return Math.min(max, Math.max(min, Math.trunc(n)));
 }
 
@@ -58,13 +62,15 @@ let cfg = null;
 let original = null;
 
 function reportOnce(message, err) {
-  if (broken) return;
+  if (broken) {
+    return;
+  }
   broken = true;
   try {
     // Orijinal stderr'e yazilir: sarmalayiciyi kullanmak sonsuz donguye girerdi.
     const rawMsg = err?.message || err;
     process.stderr.write(
-      `[log] dosya loglamasi devre disi: ${message}: ${kimlikMaskele(String(rawMsg))}\n`,
+      `[log] dosya loglamasi devre disi: ${message}: ${kimlikMaskele(String(rawMsg))}\n`
     );
   } catch {
     /* stderr de yoksa yapacak bir sey yok */
@@ -73,7 +79,9 @@ function reportOnce(message, err) {
 }
 
 function closeQuietly() {
-  if (fd == null) return;
+  if (fd == null) {
+    return;
+  }
   try {
     fs.closeSync(fd);
   } catch {
@@ -124,10 +132,14 @@ function stamp(d = new Date()) {
 // digerlerinin tamami kaybolmustu. Ad zaten varsa `-2`, `-3` ... eklenir.
 function rotationTarget() {
   const base = `${cfg.file}.${stamp()}`;
-  if (!fs.existsSync(base)) return base;
+  if (!fs.existsSync(base)) {
+    return base;
+  }
   for (let i = 2; i < 1000; i++) {
     const candidate = `${base}-${i}`;
-    if (!fs.existsSync(candidate)) return candidate;
+    if (!fs.existsSync(candidate)) {
+      return candidate;
+    }
   }
   // 1000 rotasyon/saniye gercekci degil; yine de sessizce EZMEK yerine son adi
   // dondururuz (kayip tek dosyayla sinirli kalir).
@@ -141,19 +153,25 @@ function rotate() {
     fs.renameSync(cfg.file, target);
   } catch (err) {
     // Dosya baskasi tarafindan tasinmis olabilir; yeniden acmayi yine deneriz.
-    if (err && err.code !== 'ENOENT') throw err;
+    if (err && err.code !== 'ENOENT') {
+      throw err;
+    }
   }
   prune();
   openFile();
 }
 
 function writeLine(line) {
-  if (broken || fd == null) return;
+  if (broken || fd == null) {
+    return;
+  }
   try {
     const buf = Buffer.from(line, 'utf8');
     // ONCE ROTASYON, SONRA YAZIM: esik asildiktan sonra yazmak, her rotasyonda
     // dosyanin bir satir kadar esigi asmasina yol acardi (onemsiz ama gereksiz).
-    if (bytes + buf.length > cfg.maxBytes && bytes > 0) rotate();
+    if (bytes + buf.length > cfg.maxBytes && bytes > 0) {
+      rotate();
+    }
     fs.writeSync(fd, buf);
     bytes += buf.length;
   } catch (err) {
@@ -205,14 +223,16 @@ function gizliAlanMaskele(metin) {
 }
 
 function kimlikMaskele(metin) {
-  if (typeof metin !== 'string') return metin;
+  if (typeof metin !== 'string') {
+    return metin;
+  }
   return gizliAlanMaskele(
     metin
       .replace(URL_KIMLIK, '$1$2:***@')
       .replace(COOKIE_HDR_RE, '$1: [MASKED]')
       .replace(SID_KV_RE, '$1=[MASKED]')
       .replace(AUTH_SCHEME, '$1 ***')
-      .replace(JWT_RE, 'eyJ***'),
+      .replace(JWT_RE, 'eyJ***')
   );
 }
 
@@ -223,15 +243,19 @@ function formatArgs(args) {
   return kimlikMaskele(
     args
       .map((a) => {
-        if (typeof a === 'string') return a;
-        if (a instanceof Error) return a.stack || a.message;
+        if (typeof a === 'string') {
+          return a;
+        }
+        if (a instanceof Error) {
+          return a.stack || a.message;
+        }
         try {
           return JSON.stringify(a);
         } catch {
           return String(a);
         }
       })
-      .join(' '),
+      .join(' ')
   );
 }
 
@@ -249,7 +273,9 @@ const LEVELS = ['log', 'warn', 'error', 'info', 'debug'];
  *   - digerleri (gelistirme): ACIK. Gelistirici terminalde log gormeye devam eder.
  */
 function install(opts = {}) {
-  if (installed) return { ok: true, alreadyInstalled: true };
+  if (installed) {
+    return { ok: true, alreadyInstalled: true };
+  }
 
   const root = opts.root || path.join(__dirname, '..');
   const envName = String(opts.envName || process.env.APP_ENV || 'dev').trim() || 'dev';
@@ -260,19 +286,23 @@ function install(opts = {}) {
       String(process.env.LOG_FILE || '').trim() ||
       path.join(
         String(process.env.LOG_DIR || '').trim() || path.join(root, 'logs'),
-        `${envName}.app.log`,
+        `${envName}.app.log`
       ),
     maxBytes: numEnv(process.env.LOG_MAX_BYTES, DEFAULT_MAX_BYTES, {
       min: 64 * 1024,
-      max: 512 * MB,
+      max: 512 * MB
     }),
     keep: numEnv(process.env.LOG_KEEP, DEFAULT_KEEP, { min: 1, max: 50 }),
     toStdout: (() => {
       const rawStdout = String(process.env.LOG_TO_STDOUT || '').trim();
-      if (rawStdout === '1') return true;
-      if (rawStdout === '0') return false;
+      if (rawStdout === '1') {
+        return true;
+      }
+      if (rawStdout === '0') {
+        return false;
+      }
       return !isProd;
-    })(),
+    })()
   };
 
   if (String(process.env.LOG_DISABLED || '').trim() === '1') {
@@ -290,7 +320,9 @@ function install(opts = {}) {
   for (const level of LEVELS) {
     original[level] = console[level].bind(console);
     console[level] = (...args) => {
-      if (cfg.toStdout) original[level](...args.map(kimlikMaskele));
+      if (cfg.toStdout) {
+        original[level](...args.map(kimlikMaskele));
+      }
       writeLine(`${new Date().toISOString()} [${level.toUpperCase()}] ${formatArgs(args)}\n`);
     };
   }
@@ -300,14 +332,18 @@ function install(opts = {}) {
     file: cfg.file,
     maxBytes: cfg.maxBytes,
     keep: cfg.keep,
-    toStdout: cfg.toStdout,
+    toStdout: cfg.toStdout
   };
 }
 
 // Testler icin: sarmalamayi geri al ve dosyayi kapat.
 function uninstall() {
-  if (!installed) return;
-  for (const level of LEVELS) console[level] = original[level];
+  if (!installed) {
+    return;
+  }
+  for (const level of LEVELS) {
+    console[level] = original[level];
+  }
   closeQuietly();
   installed = false;
   broken = false;
@@ -325,5 +361,5 @@ module.exports = {
   gizliAlanMaskele,
   numEnv,
   DEFAULT_MAX_BYTES,
-  DEFAULT_KEEP,
+  DEFAULT_KEEP
 };

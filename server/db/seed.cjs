@@ -24,7 +24,7 @@ const SAMPLE_HOSTS = [
     middleware_version: '7.4',
     port: 1111,
     is_active: true,
-    notes: 'Primary JBoss EAP node',
+    notes: 'Primary JBoss EAP node'
   },
   {
     hostname: 'app-server-02',
@@ -36,7 +36,7 @@ const SAMPLE_HOSTS = [
     middleware_version: '7.4',
     port: 1111,
     is_active: true,
-    notes: 'Secondary JBoss EAP node',
+    notes: 'Secondary JBoss EAP node'
   },
   {
     hostname: 'web-proxy-01',
@@ -48,7 +48,7 @@ const SAMPLE_HOSTS = [
     middleware_version: '9.0',
     port: 1111,
     is_active: true,
-    notes: 'IBM HTTP Server proxy',
+    notes: 'IBM HTTP Server proxy'
   },
   {
     hostname: 'was-node-01',
@@ -60,7 +60,7 @@ const SAMPLE_HOSTS = [
     middleware_version: '9.0',
     port: 1111,
     is_active: true,
-    notes: 'WebSphere Application Server',
+    notes: 'WebSphere Application Server'
   },
   {
     hostname: 'test-server-01',
@@ -72,8 +72,8 @@ const SAMPLE_HOSTS = [
     middleware_version: '8.0',
     port: 1111,
     is_active: true,
-    notes: 'Test environment — JBoss EAP 8',
-  },
+    notes: 'Test environment — JBoss EAP 8'
+  }
 ];
 
 async function run() {
@@ -86,7 +86,7 @@ async function run() {
     // MSSQL'de ON CONFLICT yok — once varlik kontrolu (hostname+ip)
     const { rows } = await db.query(
       `SELECT 1 AS x FROM inventory_hosts WHERE hostname = $1 AND ip = $2`,
-      [h.hostname, h.ip],
+      [h.hostname, h.ip]
     );
     if (rows.length > 0) {
       skipped++;
@@ -107,8 +107,8 @@ async function run() {
         h.middleware_version,
         h.port,
         h.is_active ? 1 : 0,
-        h.notes,
-      ],
+        h.notes
+      ]
     );
     inserted++;
     console.log(`  + ${h.hostname}`);

@@ -31,15 +31,15 @@ import type {
   NcServisSatiri,
   SpaGecisYanit,
   SpaOzetOcpIstek,
-  SpaOzetSatir,
+  SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 
 const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const HOSTLAR = ['ORNGXP50', 'ORNGXP51'];
@@ -50,7 +50,7 @@ const hucre = (o: Partial<NcServisHucre> = {}): NcServisHucre => ({
   paket: 'var',
   version: '2.0.0-1-prod',
   versionZamani: null,
-  ...o,
+  ...o
 });
 const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => {
   const [ns, app] = o.key.split('/');
@@ -73,14 +73,14 @@ const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => 
       eslesme: 'dogrudan',
       namespace: ns,
       bayat: false,
-      okumaZamani: null,
+      okumaZamani: null
     },
     uygunluk: 'uygun',
     uygunlukSebep: null,
     kismi: false,
     cors: { durum: 'yok', olculemeyen: [] },
     noCache: { durum: 'var', dosyalar: ['main'], olculemeyen: [] },
-    ...o,
+    ...o
   };
 };
 
@@ -90,7 +90,7 @@ const sunucu = (host: string, durum = 'olculdu') => ({
   neden: null,
   seenAt: null,
   servisler: [],
-  kirikInclude: [],
+  kirikInclude: []
 });
 const servis = (ad: string, uygulamalar: NcServisSatiri[]) => ({
   servis: ad,
@@ -102,27 +102,27 @@ const servis = (ad: string, uygulamalar: NcServisSatiri[]) => ({
     tanimFarkli: 0,
     surumFarkli: 0,
     ndIhlal: 0,
-    ndBilinmiyor: 0,
+    ndBilinmiyor: 0
   },
-  uygulamalar,
+  uygulamalar
 });
 
 const ROUTE = satir({ key: 'ic-prod/route-app' });
 const IKI_SERVIS_A = satir({ key: 'ic-prod/iki-app' });
 const IKI_SERVIS_B = satir({
   key: 'ic-prod/iki-app',
-  cors: { durum: 'tum', olculemeyen: [] },
+  cors: { durum: 'tum', olculemeyen: [] }
 });
 const DYNA = satir({ key: 'ic-prod/dyna-app' });
 const HIC = satir({
   key: 'ic-prod/hic-app',
   hucreler: {
     ORNGXP50: hucre(),
-    ORNGXP51: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null }),
+    ORNGXP51: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null })
   },
   tanimDurumu: 'olculemedi',
   surumDurumu: 'olculemedi',
-  varyantlar: [{ version: '2.0.0-1-prod', hosts: ['ORNGXP50'] }],
+  varyantlar: [{ version: '2.0.0-1-prod', hosts: ['ORNGXP50'] }]
 });
 const ALT = satir({ key: 'ic-prod/alt-app' });
 const INTERNET_SINIF = satir({ key: 'ic-prod/dis-app' });
@@ -140,7 +140,7 @@ const SERVIS_YANITI = {
       hosts: ['ORNGXP40'],
       sunucular: [sunucu('ORNGXP40')],
       uyarilar: [],
-      servisler: [servis('DISARI', [satir({ key: 'dis-prod/glomo-app' })])],
+      servisler: [servis('DISARI', [satir({ key: 'dis-prod/glomo-app' })])]
     },
     {
       id: 'intranet',
@@ -150,10 +150,10 @@ const SERVIS_YANITI = {
       uyarilar: [],
       servisler: [
         servis('ICERI', [ROUTE, IKI_SERVIS_A, DYNA, HIC, ALT, INTERNET_SINIF, OZETSIZ, BEYANSIZ]),
-        servis('IKINCI', [IKI_SERVIS_B]),
-      ],
-    },
-  ],
+        servis('IKINCI', [IKI_SERVIS_B])
+      ]
+    }
+  ]
 };
 
 const ocpIstek = (o: Partial<SpaOzetOcpIstek>): SpaOzetOcpIstek => ({
@@ -167,13 +167,13 @@ const ocpIstek = (o: Partial<SpaOzetOcpIstek>): SpaOzetOcpIstek => ({
   olculenGun: 7,
   baglanti: 0,
   altSinir: false,
-  ...o,
+  ...o
 });
 const ozetSatiri = (
   app: string,
   trafik: Partial<SpaOzetSatir['trafik']>,
   sinif: 'internet' | 'intranet' | 'olculemedi' = 'intranet',
-  kaynak: 'nd' | 'nd-varsayilan' = 'nd',
+  kaynak: 'nd' | 'nd-varsayilan' = 'nd'
 ) =>
   ({
     anahtar: `ic-prod|${app}`,
@@ -191,7 +191,7 @@ const ozetSatiri = (
       kismi: false,
       bayat: false,
       nginx: [],
-      clusterlar: [],
+      clusterlar: []
     },
     trafik: {
       istek: 'olcum-yok',
@@ -199,8 +199,8 @@ const ozetSatiri = (
       pencereGun: null,
       rpIstek: 'uygulanamaz',
       ocp: null,
-      ...trafik,
-    },
+      ...trafik
+    }
   }) as unknown as SpaOzetSatir;
 
 const OZET_YANITI = {
@@ -215,22 +215,22 @@ const OZET_YANITI = {
         var: 0,
         olculemedi: 1,
         req7: null,
-        sebepler: { 'kume-olculmedi': 1 },
+        sebepler: { 'kume-olculmedi': 1 }
       }),
       istek: 'var',
       reqShown: 777,
-      pencereGun: 7,
+      pencereGun: 7
     }),
     ozetSatiri('hic-app', {
       ocp: ocpIstek({ durum: 'olculemedi', var: 0, olculemedi: 1, req7: null }),
-      istek: 'olculemedi',
+      istek: 'olculemedi'
     }),
     ozetSatiri('alt-app', {
-      ocp: ocpIstek({ route: 2, olculemedi: 1, req7: 5, altSinir: true }),
+      ocp: ocpIstek({ route: 2, olculemedi: 1, req7: 5, altSinir: true })
     }),
     ozetSatiri('dis-app', { ocp: ocpIstek({ req7: 1 }) }, 'internet'),
-    ozetSatiri('beyansiz-app', { ocp: ocpIstek({ req7: 2 }) }, 'internet', 'nd-varsayilan'),
-  ],
+    ozetSatiri('beyansiz-app', { ocp: ocpIstek({ req7: 2 }) }, 'internet', 'nd-varsayilan')
+  ]
 };
 
 // Geçiş takvimi: route-app iki sette (iki DC), dyna-app tek sette; ötekiler takvimde yok.
@@ -244,15 +244,15 @@ const GECIS_YANITI: SpaGecisYanit = {
       uygulama: 'route-app',
       gecisler: [
         { set: 'Set 2', setSira: 2, tarih: '2027-01-12', dc: 'DC-A' },
-        { set: 'Set 7', setSira: 7, tarih: '2027-02-09', dc: 'DC-B' },
-      ],
+        { set: 'Set 7', setSira: 7, tarih: '2027-02-09', dc: 'DC-B' }
+      ]
     },
     {
       namespace: 'IC-PROD',
       uygulama: 'dyna-app',
-      gecisler: [{ set: 'Pilot', setSira: 0, tarih: '2026-12-20', dc: null }],
-    },
-  ],
+      gecisler: [{ set: 'Pilot', setSira: 0, tarih: '2026-12-20', dc: null }]
+    }
+  ]
 };
 
 let ozetHata = false;
@@ -265,20 +265,25 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn((u: string) => {
-      if (String(u).includes('/spa-discovery/gecis'))
+      if (String(u).includes('/spa-discovery/gecis')) {
         return yanit(gecisYaniti.govde, gecisYaniti.status);
-      if (String(u).includes('/spa-discovery/paket/adaylar'))
+      }
+      if (String(u).includes('/spa-discovery/paket/adaylar')) {
         return yanit({
           ok: true,
           kaynakOkunamadi: null,
           ozet: { toplam: 0, kurulabilir: 0 },
-          adaylar: [],
+          adaylar: []
         });
-      if (String(u).includes('/spa-discovery/envanter/servis')) return yanit(servisYaniti);
-      if (String(u).includes('/spa-discovery/envanter/ozet'))
+      }
+      if (String(u).includes('/spa-discovery/envanter/servis')) {
+        return yanit(servisYaniti);
+      }
+      if (String(u).includes('/spa-discovery/envanter/ozet')) {
         return ozetHata ? yanit({ ok: false, message: 'taklit' }, 500) : yanit(OZET_YANITI);
+      }
       return yanit({ ok: true });
-    }),
+    })
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -286,7 +291,7 @@ afterEach(() => vi.unstubAllGlobals());
 const satirlar = () => screen.getAllByTestId('intranet-satir');
 const satirOf = (app: string) =>
   satirlar().find((r) =>
-    within(r).getAllByRole('cell')[0].textContent?.includes(app),
+    within(r).getAllByRole('cell')[0].textContent?.includes(app)
   ) as HTMLElement;
 const hucreOf = (app: string, testId: string) => within(satirOf(app)).getByTestId(testId);
 
@@ -313,13 +318,13 @@ describe('Nginx filoları › Intranet', () => {
     expect(diger.textContent).toContain('1 sınıfı internet (networkDomain beyanı yok)');
     expect(diger.textContent).toContain('1 SPA özetinde yok');
     expect(within(satirOf('dis-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
-      'sınıfı internet',
+      'sınıfı internet'
     );
     expect(within(satirOf('beyansiz-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
-      'sınıfı internet (networkDomain beyanı yok)',
+      'sınıfı internet (networkDomain beyanı yok)'
     );
     expect(within(satirOf('kayip-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
-      'SPA özetinde yok',
+      'SPA özetinde yok'
     );
     expect(within(satirOf('route-app')).queryByTestId('intranet-sinif-disi')).toBeNull();
     fireEvent.click(within(diger).getByRole('button', { name: 'gizle' }));
@@ -336,10 +341,10 @@ describe('Nginx filoları › Intranet', () => {
           ...SERVIS_YANITI.filolar[1],
           sunucular: [
             sunucu('ORNGXP50'),
-            { ...sunucu('ORNGXP51', 'bayat'), neden: 'son ölçüm 11 saat önce (en çok 3 saat)' },
-          ],
-        },
-      ],
+            { ...sunucu('ORNGXP51', 'bayat'), neden: 'son ölçüm 11 saat önce (en çok 3 saat)' }
+          ]
+        }
+      ]
     };
     await hazir();
     const o = screen.getByTestId('intranet-olculemeyen').textContent;
@@ -364,7 +369,7 @@ describe('Nginx filoları › Intranet', () => {
     expect(hucreOf('iki-app', 'istek').textContent).toBe('0OpenShift');
     expect(hucreOf('dyna-app', 'istek').textContent).toBe('777Dynatrace');
     expect(hucreOf('dyna-app', 'istek').getAttribute('title')).toContain(
-      'cluster route trafiği ölçülmedi',
+      'cluster route trafiği ölçülmedi'
     );
     const hic = hucreOf('hic-app', 'istek');
     expect(hic.textContent).toBe('ölçülemedi');
@@ -404,13 +409,13 @@ describe('Nginx filoları › Intranet', () => {
     vi.unstubAllGlobals();
     servisYaniti = {
       ...SERVIS_YANITI,
-      filolar: [{ ...SERVIS_YANITI.filolar[1], hosts: [], sunucular: [], servisler: [] }],
+      filolar: [{ ...SERVIS_YANITI.filolar[1], hosts: [], sunucular: [], servisler: [] }]
     };
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string) =>
-        String(u).includes('/envanter/servis') ? yanit(servisYaniti) : yanit(OZET_YANITI),
-      ),
+        String(u).includes('/envanter/servis') ? yanit(servisYaniti) : yanit(OZET_YANITI)
+      )
     );
     render(<SpaIntranetEnvanter />);
     expect(await screen.findByText('Filo tanımlı değil')).toBeTruthy();
@@ -421,7 +426,7 @@ describe('Nginx filoları › Intranet', () => {
       ({ durum: 'satir', satir: ozetSatiri('x', trafik) }) as const;
     // Kısa pencerede 0: "0" değil kısmi.
     const kisa = T.ocpIstekKarari(
-      bag({ ocp: ocpIstek({ durum: 'yok', var: 0, yok: 1, olculenGun: 2 }) }),
+      bag({ ocp: ocpIstek({ durum: 'yok', var: 0, yok: 1, olculenGun: 2 }) })
     );
     expect([kisa.metin, kisa.kaynak, kisa.olcum]).toEqual(['kısmi', 'OpenShift', true]);
     // Yalnız bağlantı sayacı: sayı bilinmez.
@@ -442,14 +447,14 @@ describe('Nginx filoları › Intranet', () => {
     expect(
       T.servisBirlesimi([
         { servis: 'A', k: k('var') },
-        { servis: 'B', k: k('var') },
-      ]).metin,
+        { servis: 'B', k: k('var') }
+      ]).metin
     ).toBe('var');
     expect(
       T.servisBirlesimi([
         { servis: 'A', k: k('var') },
-        { servis: 'B', k: k('yok') },
-      ]).metin,
+        { servis: 'B', k: k('yok') }
+      ]).metin
     ).toBe('servislerde farklı');
     expect(T.servisBirlesimi([]).metin).toBe('ölçülemedi');
     // esitlikBirlesik: bir servis farklıysa farklı yazılır (en kötüsü).
@@ -464,10 +469,10 @@ describe('Nginx filoları › Intranet', () => {
           r: satir({
             key: 'ic-prod/x',
             hucreler: { ORNGXP50: hucre(), ORNGXP51: hucre({ tanim: 'yok' }) },
-            tanimDurumu: 'eksik',
-          }),
-        },
-      ],
+            tanimDurumu: 'eksik'
+          })
+        }
+      ]
     };
     const e = T.esitlikBirlesik(u, HOSTLAR);
     expect(e.metin).toBe('1 sunucuda farklı');
@@ -490,13 +495,13 @@ describe('Nginx filoları › Intranet', () => {
     expect([uzunYok.metin, uzunYok.ton]).toEqual(['0', null]);
     // 7 gün, cluster'ların yalnız biri ölçüldü: alt sınır, kapsam ipucunda.
     const kismi = T.ocpIstekKarari(
-      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '1/2' }),
+      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '1/2' })
     );
     expect([kismi.metin, kismi.ton]).toEqual(['≥ 1.234', 'uyari']);
     expect(kismi.ipucu).toContain('1/2 cluster ölçüldü');
     // 7 gün, tam kapsam: düz sayı.
     const tam = T.ocpIstekKarari(
-      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '2/2' }),
+      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '2/2' })
     );
     expect([tam.metin, tam.ton]).toEqual(['1.234', null]);
     expect(T.dynatraceKismi('1/2')).toBe(true);
@@ -522,28 +527,29 @@ describe('Nginx filoları › Intranet', () => {
     gecisYaniti = { govde: { ok: false, message: 'Geçiş takvimi okunamadı: db yok' }, status: 424 };
     await hazir();
     await waitFor(() => expect(hucreOf('route-app', 'gecis').textContent).toBe('okunamadı'));
-    for (const r of satirlar())
+    for (const r of satirlar()) {
       expect(within(r).getByTestId('gecis').textContent).toBe('okunamadı');
+    }
     expect(hucreOf('route-app', 'gecis').getAttribute('title')).toContain('db yok');
 
     const g = T.gecisKarari(
       {
         durum: 'hazir',
         harita: T.gecisHaritasi(GECIS_YANITI.uygulamalar || []),
-        planOkunamadi: 'plan yok',
+        planOkunamadi: 'plan yok'
       },
       { key: 'ic-prod/route-app', ns: 'ic-prod', app: 'route-app', servisler: [] },
-      { durum: 'satir-yok' },
+      { durum: 'satir-yok' }
     );
     expect(g.satirlar).toEqual(['Set 2 · 12.01.2027 · DC-A', 'Set 7 · 09.02.2027 · DC-B']);
     const dcsiz = T.gecisKarari(
       {
         durum: 'hazir',
         harita: T.gecisHaritasi(GECIS_YANITI.uygulamalar || []),
-        planOkunamadi: 'plan yok',
+        planOkunamadi: 'plan yok'
       },
       { key: 'ic-prod/dyna-app', ns: 'ic-prod', app: 'dyna-app', servisler: [] },
-      { durum: 'satir-yok' },
+      { durum: 'satir-yok' }
     );
     expect(dcsiz.satirlar).toEqual(['Pilot · 20.12.2026 · DC okunamadı']);
     expect(dcsiz.ipucu).toContain('Set planı okunamadı');
@@ -552,7 +558,7 @@ describe('Nginx filoları › Intranet', () => {
   it('IN10c eşleme: özet satırının OCP namespace i, dizin ns i, ns + -prod', () => {
     const harita = T.gecisHaritasi([
       { namespace: 'kart-prod', uygulama: 'kart-ui', gecisler: [] },
-      { namespace: 'ocp-ns', uygulama: 'x-ui', gecisler: [] },
+      { namespace: 'ocp-ns', uygulama: 'x-ui', gecisler: [] }
     ]);
     const u = (ns: string, app: string) => ({ key: `${ns}/${app}`, ns, app, servisler: [] });
     // Dizin ns'i '-prod' eksiz: ns + '-prod' denenir.
@@ -572,10 +578,10 @@ describe('Nginx filoları › Intranet', () => {
         {
           namespace: 'ocp-ns',
           uygulama: 'x-ui',
-          gecisler: [{ set: 'Set 1', setSira: 1, tarih: '2027-01-05', dc: null }],
-        },
+          gecisler: [{ set: 'Set 1', setSira: 1, tarih: '2027-01-05', dc: null }]
+        }
       ]),
-      planOkunamadi: null,
+      planOkunamadi: null
     };
     const u = { key: 'dizin-ns/x-ui', ns: 'dizin-ns', app: 'x-ui', servisler: [] };
     const hata = T.gecisKarari(g, u, { durum: 'hata', sebep: 'taklit' });
@@ -590,12 +596,12 @@ describe('Nginx filoları › Intranet', () => {
     // OCP adıyla bulunur.
     const ocp = { namespace: 'ocp-ns', uygulama: 'x-ui' } as unknown as SpaOzetSatir;
     expect(T.gecisKarari(g, u, { durum: 'satir', satir: ocp }).satirlar).toEqual([
-      'Set 1 · 05.01.2027',
+      'Set 1 · 05.01.2027'
     ]);
     // Özet okunamasa da dizin anahtarı tutarsa takvim yazılır.
     const dizin = { ...u, key: 'ocp-ns/x-ui', ns: 'ocp-ns' };
     expect(T.gecisKarari(g, dizin, { durum: 'hata', sebep: 'taklit' }).satirlar).toEqual([
-      'Set 1 · 05.01.2027',
+      'Set 1 · 05.01.2027'
     ]);
   });
 
@@ -605,7 +611,7 @@ describe('Nginx filoları › Intranet', () => {
       return render(
         <AuthContext.Provider value={deger}>
           <SpaIntranetEnvanter />
-        </AuthContext.Provider>,
+        </AuthContext.Provider>
       );
     };
     const paketCagrisi = () =>

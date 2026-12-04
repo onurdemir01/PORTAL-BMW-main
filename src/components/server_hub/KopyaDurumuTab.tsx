@@ -17,7 +17,7 @@ import {
   type ShKopyaDurum,
   type ShKopyaDurumuSonuc,
   type ShKopyaGrubu,
-  type ShTopluIs,
+  type ShTopluIs
 } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv } from '@/utils/csv';
@@ -46,7 +46,7 @@ export const KD_DURUM: Record<
     renk: 'var(--status-success)',
     dolu: true,
     kenar: 'solid',
-    sira: 0,
+    sira: 0
   },
   kapali: { etiket: 'kapalı', renk: 'var(--status-danger)', dolu: false, kenar: 'solid', sira: 1 },
   bilinmiyor: {
@@ -54,8 +54,8 @@ export const KD_DURUM: Record<
     renk: 'var(--status-neutral)',
     dolu: false,
     kenar: 'dashed',
-    sira: 2,
-  },
+    sira: 2
+  }
 };
 /** Ortam seçeneklerinin sabit sırası (prod önce); listede olmayan ortam sona, ada göre. */
 const ORTAM_SIRA = ['PROD', 'QA', 'TEST', 'DEV', 'EDU'];
@@ -70,7 +70,7 @@ export const kdOrtamSirala = (o: string[]) =>
 export const kdBulguSuzgeci = (g: Pick<ShKopyaGrubu, 'app' | 'gen' | 'env'>) => ({
   code: 'KOPYA_TUTARSIZ',
   q: `JBoss${g.gen} ${g.app}:`,
-  envGroup: g.env === 'PROD' ? 'Production' : 'Non-Production',
+  envGroup: g.env === 'PROD' ? 'Production' : 'Non-Production'
 });
 
 const ESLESME_VARSAYILAN = {
@@ -85,7 +85,7 @@ const ESLESME_VARSAYILAN = {
   dusen:
     'Son tam taramada hiç görülmeyen (taramadan düşen) sunucudaki kopya toplama girmez; satırda ayrıca “taramadan düştü” diye yazılır (sunucu silinmiş de olabilir).',
   digerSinirlar:
-    'JBoss nesli okunamayıp yalnız envanterden (MWAppsInventory) gelen JVM ayrı grup sayılır; ortamı belirlenemeyen (BİLİNMİYOR) ya da ODM sunucuları hiçbir gruba girmez.',
+    'JBoss nesli okunamayıp yalnız envanterden (MWAppsInventory) gelen JVM ayrı grup sayılır; ortamı belirlenemeyen (BİLİNMİYOR) ya da ODM sunucuları hiçbir gruba girmez.'
 };
 
 export interface KdSuzgec {
@@ -105,7 +105,7 @@ export function kdSuz(gruplar: ShKopyaGrubu[], s: KdSuzgec): ShKopyaGrubu[] {
       (s.gen === 'all' || String(g.gen) === s.gen) &&
       (!n ||
         g.app.toLowerCase().includes(n) ||
-        g.copies.some((k) => k.host.toLowerCase().includes(n))),
+        g.copies.some((k) => k.host.toLowerCase().includes(n)))
   );
 }
 
@@ -118,36 +118,43 @@ export type KdKapatDugmesi =
  */
 export function kapatDugmesi(g: ShKopyaGrubu, aktifIsNo: number | null): KdKapatDugmesi {
   const k = g.kapat;
-  if (!k || k.durum === 'YOK') return { tur: 'yok' };
+  if (!k || k.durum === 'YOK') {
+    return { tur: 'yok' };
+  }
   const durdur = k.durum === 'UYGUN' ? k.ozet.durdur : g.running;
   const metin = durdur === 0 ? 'Auto-start kapat' : 'Durdur + auto-start kapat';
-  if (k.durum !== 'UYGUN') return { tur: 'pasif', metin, neden: k.neden };
-  if (aktifIsNo != null)
+  if (k.durum !== 'UYGUN') {
+    return { tur: 'pasif', metin, neden: k.neden };
+  }
+  if (aktifIsNo != null) {
     return {
       tur: 'pasif',
       metin,
-      neden: `Kopya kapatma işi #${aktifIsNo} sürüyor; bitince yeniden deneyin.`,
+      neden: `Kopya kapatma işi #${aktifIsNo} sürüyor; bitince yeniden deneyin.`
     };
+  }
   return { tur: 'uygun', metin, neden: k.neden };
 }
 
 const KAPAT_DUGME_STILI: React.CSSProperties = {
   background: 'var(--status-danger-bg)',
   borderColor: 'var(--status-danger)',
-  color: 'var(--status-danger-text)',
+  color: 'var(--status-danger-text)'
 };
 
 function KapatHucresi({
   g,
   aktifIsNo,
-  onAc,
+  onAc
 }: {
   g: ShKopyaGrubu;
   aktifIsNo: number | null;
   onAc: (g: ShKopyaGrubu) => void;
 }) {
   const d = kapatDugmesi(g, aktifIsNo);
-  if (d.tur === 'yok') return <span style={MUTED}>—</span>;
+  if (d.tur === 'yok') {
+    return <span style={MUTED}>—</span>;
+  }
   const nedenId = `kk-neden-${g.anahtar}`;
   return (
     <span className="inline-flex flex-col items-start gap-0.5" title={d.neden}>
@@ -192,7 +199,7 @@ export function kdCsv(gruplar: ShKopyaGrubu[]): {
       'Kapalı sunucular',
       'Kopyalar',
       'Retirement',
-      'OpenShift',
+      'OpenShift'
     ],
     satirlar: gruplar.map((g) => [
       g.app,
@@ -208,20 +215,26 @@ export function kdCsv(gruplar: ShKopyaGrubu[]): {
       g.copies
         .map(
           (k) =>
-            `${k.host}:${KD_DURUM[k.durum].etiket}/auto-start ${asMetni(k.autoStart)}${k.fresh ? '' : '/bayat'}`,
+            `${k.host}:${KD_DURUM[k.durum].etiket}/auto-start ${asMetni(k.autoStart)}${k.fresh ? '' : '/bayat'}`
         )
         .join(' '),
       g.retirement.map((r) => `#${r.kayit}`).join(' '),
-      g.ocp.map((o) => `${o.namespace}@${o.cluster}`).join(' '),
-    ]),
+      g.ocp.map((o) => `${o.namespace}@${o.cluster}`).join(' ')
+    ])
   };
 }
 
 function kopyaBasligi(k: ShKopya) {
   const p = [`${k.host}: ${KD_DURUM[k.durum].etiket}`, `auto-start ${asMetni(k.autoStart)}`];
-  if (k.serverState && k.serverState !== 'unknown') p.push(k.serverState);
-  if (!k.fresh) p.push(`bayat tarama${k.scanDate ? ` (${k.scanDate})` : ''}`);
-  if (k.sapma.includes('autostart')) p.push('auto-start öteki kopyalardan farklı');
+  if (k.serverState && k.serverState !== 'unknown') {
+    p.push(k.serverState);
+  }
+  if (!k.fresh) {
+    p.push(`bayat tarama${k.scanDate ? ` (${k.scanDate})` : ''}`);
+  }
+  if (k.sapma.includes('autostart')) {
+    p.push('auto-start öteki kopyalardan farklı');
+  }
   return p.join(' · ');
 }
 
@@ -239,7 +252,7 @@ function Parca({ k, kucuk = false }: { k: ShKopya; kucuk?: boolean }) {
         borderColor: d.renk,
         // auto-start sapan kopya dış çizgiyle işaretlenir
         outline: k.sapma.includes('autostart') ? '1px solid var(--status-warning)' : undefined,
-        outlineOffset: 1,
+        outlineOffset: 1
       }}
     />
   );
@@ -248,7 +261,7 @@ function Parca({ k, kucuk = false }: { k: ShKopya; kucuk?: boolean }) {
 /** Kopya başına bir parça, duruma göre sıralı (çalışan, kapalı, bilinmiyor): oran bir bakışta okunur. */
 export function KopyaCubugu({ g }: { g: ShKopyaGrubu }) {
   const sirali = [...g.copies].sort(
-    (a, b) => KD_DURUM[a.durum].sira - KD_DURUM[b.durum].sira || a.host.localeCompare(b.host),
+    (a, b) => KD_DURUM[a.durum].sira - KD_DURUM[b.durum].sira || a.host.localeCompare(b.host)
   );
   return (
     <span
@@ -271,7 +284,7 @@ function OrtamRozeti({ env }: { env: string }) {
       style={{
         background: prod ? 'var(--status-danger-bg)' : 'var(--bg-elevated)',
         color: prod ? 'var(--status-danger-text)' : 'var(--text-secondary)',
-        borderColor: prod ? 'var(--status-danger)' : 'var(--border-subtle)',
+        borderColor: prod ? 'var(--status-danger)' : 'var(--border-subtle)'
       }}
     >
       {env}
@@ -281,7 +294,7 @@ function OrtamRozeti({ env }: { env: string }) {
 
 export default function KopyaDurumuTab({
   onGoFindings,
-  onRetirement,
+  onRetirement
 }: {
   /** Bulgular sekmesine KOPYA_TUTARSIZ + uygulama adı süzgeciyle geçiş. */
   onGoFindings?: (f: { code: string; q: string; envGroup: string }) => void;
@@ -304,12 +317,15 @@ export default function KopyaDurumuTab({
   const [isListesiOkundu, setIsListesiOkundu] = useState(false);
   const kapatRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (kapatAnahtar || izlenenIs != null)
+    if (kapatAnahtar || izlenenIs != null) {
       kapatRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    }
   }, [kapatAnahtar, izlenenIs]);
   // Panel tablonun altında açılır: görünür alana kaydır (500 satırda tıklama boşa gitmiş gibi durmasın).
   useEffect(() => {
-    if (host) panelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    if (host) {
+      panelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    }
   }, [host]);
   const sunucuAc = (h: string) => setHost((x) => (x === h ? null : h));
   const yukle = useCallback(async (fresh = false) => {
@@ -319,7 +335,9 @@ export default function KopyaDurumuTab({
       if (r.ok) {
         setVeri(r);
         setHata('');
-      } else setHata(r.message || 'Kopya durumu okunamadı.');
+      } else {
+        setHata(r.message || 'Kopya durumu okunamadı.');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -327,10 +345,14 @@ export default function KopyaDurumuTab({
     }
   }, []);
   useAsyncEffect(async () => {
-    if (gorunur && !veri && !hata) await yukle();
+    if (gorunur && !veri && !hata) {
+      await yukle();
+    }
   }, [gorunur, veri, hata, yukle]);
   useAsyncEffect(async () => {
-    if (!gorunur || isListesiOkundu) return;
+    if (!gorunur || isListesiOkundu) {
+      return;
+    }
     setIsListesiOkundu(true);
     try {
       const r = await serverHubApi.kopyaKapatListe();
@@ -340,7 +362,9 @@ export default function KopyaDurumuTab({
       }
       setIsListesiHata('');
       setAktifIs(r.aktif);
-      if (r.aktif) setIzlenenIs(r.aktif.id);
+      if (r.aktif) {
+        setIzlenenIs(r.aktif.id);
+      }
     } catch (e) {
       setIsListesiHata(e instanceof Error ? e.message : String(e));
     }
@@ -366,7 +390,7 @@ export default function KopyaDurumuTab({
     downloadCsv('server-hub_kopya-durumu', c.baslik, c.satirlar);
   };
 
-  if (!veri && hata)
+  if (!veri && hata) {
     return (
       <LoadError
         title="Kopya durumu okunamadı"
@@ -375,12 +399,14 @@ export default function KopyaDurumuTab({
         retrying={yuk}
       />
     );
-  if (!veri)
+  }
+  if (!veri) {
     return (
       <div className="py-10 flex justify-center">
         <LoadingLogo />
       </div>
     );
+  }
   const e = veri.eslesme || ESLESME_VARSAYILAN;
   const oz = veri.ozet;
   return (
@@ -402,7 +428,7 @@ export default function KopyaDurumuTab({
           <p data-testid="kopya-kaynak-notu">
             {[
               veri.capraz.ocp?.okunamadi && 'OpenShift',
-              veri.capraz.retirement?.okunamadi && 'Retirement',
+              veri.capraz.retirement?.okunamadi && 'Retirement'
             ]
               .filter(Boolean)
               .join(' ve ')}{' '}
@@ -417,7 +443,7 @@ export default function KopyaDurumuTab({
           style={{
             borderColor: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            color: 'var(--status-danger-text)',
+            color: 'var(--status-danger-text)'
           }}
         >
           Yenileme başarısız: {hata}. Gösterilen veri {veri.latestScan || 'önceki okuma'}{' '}
@@ -430,7 +456,7 @@ export default function KopyaDurumuTab({
           style={{
             borderColor: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            color: 'var(--status-warning-text)',
+            color: 'var(--status-warning-text)'
           }}
         >
           Tarama verisi bayat: hiçbir sunucu taze değil, bütün kopyalar “bilinmiyor” sayılır.
@@ -447,7 +473,7 @@ export default function KopyaDurumuTab({
               {(
                 [
                   { v: true, etiket: 'Tutarsız', n: oz?.tutarsiz ?? 0 },
-                  { v: false, etiket: 'Hepsi', n: oz?.grup ?? gruplar.length },
+                  { v: false, etiket: 'Hepsi', n: oz?.grup ?? gruplar.length }
                 ] as const
               ).map((b) => (
                 <button
@@ -460,7 +486,7 @@ export default function KopyaDurumuTab({
                     borderColor:
                       s.yalnizTutarsiz === b.v ? 'var(--accent)' : 'var(--border-subtle)',
                     background:
-                      s.yalnizTutarsiz === b.v ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                      s.yalnizTutarsiz === b.v ? 'var(--bg-elevated)' : 'var(--bg-surface)'
                   }}
                 >
                   {b.etiket} <b className="tabular-nums">{fmtNumber(b.n)}</b>
@@ -479,7 +505,7 @@ export default function KopyaDurumuTab({
               </button>
             )}
             <label className="flex items-center gap-1">
-              Ortam
+              <span>Ortam</span>
               <select
                 aria-label="Ortam"
                 value={s.env}
@@ -496,7 +522,7 @@ export default function KopyaDurumuTab({
               </select>
             </label>
             <label className="flex items-center gap-1">
-              JBoss
+              <span>JBoss</span>
               <select
                 aria-label="JBoss nesli"
                 value={s.gen}
@@ -644,7 +670,7 @@ export default function KopyaDurumuTab({
                               style={{
                                 background: 'var(--status-warning-bg)',
                                 color: 'var(--status-warning-text)',
-                                borderColor: 'var(--status-warning)',
+                                borderColor: 'var(--status-warning)'
                               }}
                               title={`auto-start açık ${g.autoStartAcik}, kapalı ${g.autoStartKapali}`}
                             >
@@ -678,7 +704,7 @@ export default function KopyaDurumuTab({
                                 </button>
                               ) : (
                                 <span key={r.kayit}>Retirement #{r.kayit}</span>
-                              ),
+                              )
                             )}
                             {g.ocp.length > 0 && (
                               <span

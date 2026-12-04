@@ -34,8 +34,11 @@ test('runOnce(): LOGX_OCP_SYNC_DISABLED=1 acil kacisi acik yapilandirmayi da dur
       assert.equal(r.reason, 'disabled');
     });
   } finally {
-    if (prev === undefined) delete process.env.LOGX_OCP_SYNC_DISABLED;
-    else process.env.LOGX_OCP_SYNC_DISABLED = prev;
+    if (prev === undefined) {
+      delete process.env.LOGX_OCP_SYNC_DISABLED;
+    } else {
+      process.env.LOGX_OCP_SYNC_DISABLED = prev;
+    }
   }
 });
 
@@ -67,7 +70,7 @@ test("listSyncableClusters(): metadata'si EKSIK cluster'lari sorguya dahil etmez
     assert.match(
       captured,
       /vault_credential_key IS NOT NULL/,
-      'credential anahtari eksikse taranmamali',
+      'credential anahtari eksikse taranmamali'
     );
     assert.match(captured, /last_synced_at ASC/, 'en eski senkronlanan once gelmeli');
   } finally {

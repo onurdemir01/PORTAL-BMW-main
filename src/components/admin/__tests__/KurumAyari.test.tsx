@@ -25,7 +25,7 @@ import KurumAyariTab from '@/components/admin/tabs/KurumAyariTab';
 import {
   hedefOlustur,
   jsonHataMetni,
-  onizlemeOlustur,
+  onizlemeOlustur
 } from '@/components/admin/tabs/kurumayari/duzenleyici';
 
 type Yanit = () => Response;
@@ -37,7 +37,7 @@ const json =
 const ORNEK = {
   surum: 1,
   nginx: { intranetSunuculari: ['ORNGXD50', 'ORNGXT50'], exposeHedefi: 'ORNGXT07' },
-  smart: { domain: 'KURUM' },
+  smart: { domain: 'KURUM' }
 };
 const metin = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 const SHA1 = 'a'.repeat(64);
@@ -61,7 +61,7 @@ function durum(icerik: string, sha = SHA1, ek: Record<string, unknown> = {}) {
     dizinYazilabilir: true,
     bolumler: Object.keys(veri),
     sinirlar: { maksBayt: 1048576, maksYedek: 30 },
-    ...ek,
+    ...ek
   };
 }
 
@@ -84,17 +84,20 @@ beforeEach(() => {
         putlar.push(JSON.parse(String(init?.body)));
         return putYaniti();
       }
-      if (u.endsWith('/yedekler')) return json(200, { ok: true, yedekler: yedekListesi })();
-      if (u.includes('/yedekler/'))
+      if (u.endsWith('/yedekler')) {
+        return json(200, { ok: true, yedekler: yedekListesi })();
+      }
+      if (u.includes('/yedekler/')) {
         return json(200, {
           ok: true,
           ad: '20261126T080000000Z.json',
           zaman: '2026-11-26T08:00:00.000Z',
           icerik: metin({ ...ORNEK, smart: { domain: 'ESKI' } }),
-          sha: SHA2,
+          sha: SHA2
         })();
+      }
       return gecerliDurum();
-    }),
+    })
   );
 });
 afterEach(() => {
@@ -138,7 +141,7 @@ describe('Kurum Ayarı ekranı', () => {
       ok: false,
       code: 'cakisma',
       error: 'Dosya siz düzenlerken değişti (başka bir yönetici ya da sunucuda elle).',
-      sha: SHA2,
+      sha: SHA2
     });
     await ac();
     const yeni = metin({ ...ORNEK, surum: 2 });
@@ -146,7 +149,7 @@ describe('Kurum Ayarı ekranı', () => {
     fireEvent.click(screen.getByRole('button', { name: /Farkı göster/ }));
     fireEvent.click(within(onizleme()).getByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toMatch(/siz düzenlerken değişti/),
+      expect(screen.getByRole('alert').textContent).toMatch(/siz düzenlerken değişti/)
     );
     gecerliDurum = json(200, durum(metin({ ...ORNEK, smart: { domain: 'BASKA' } }), SHA2));
     putYaniti = json(200, { ok: true, sha: SHA1, yedek: 'x.json' });
@@ -157,7 +160,7 @@ describe('Kurum Ayarı ekranı', () => {
     fireEvent.click(screen.getByRole('button', { name: /Farkı göster/ }));
     expect(within(onizleme()).getByText('~ smart.domain')).toBeTruthy();
     expect(within(onizleme()).getByRole('alert').textContent).toMatch(
-      /başkası değiştirdi[\s\S]*• smart\.domain/,
+      /başkası değiştirdi[\s\S]*• smart\.domain/
     );
     fireEvent.click(within(onizleme()).getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(putlar).toHaveLength(2));
@@ -173,7 +176,7 @@ describe('Kurum Ayarı ekranı', () => {
       gecerli: false,
       icerik: null,
       sha: null,
-      hata: 'KURUM_AYAR_DOSYASI tanımlı değil',
+      hata: 'KURUM_AYAR_DOSYASI tanımlı değil'
     });
     render(<KurumAyariTab />);
     const kutu = await screen.findByTestId('salt-okunur');
@@ -188,7 +191,7 @@ describe('Kurum Ayarı ekranı', () => {
     yaz('{ "a": ');
     expect(screen.getByTestId('json-durumu').textContent).toMatch(/Geçersiz JSON/);
     expect(
-      (screen.getByRole('button', { name: /Farkı göster/ }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: /Farkı göster/ }) as HTMLButtonElement).disabled
     ).toBe(true);
     yaz('[1, 2]');
     expect(screen.getByTestId('json-durumu').textContent).toMatch(/JSON nesnesi olmalı/);
@@ -207,7 +210,7 @@ describe('Kurum Ayarı ekranı', () => {
     expect(putlar).toHaveLength(0);
     fireEvent.click(within(onizleme()).getByRole('button', { name: 'Kaydet' }));
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sil ve kaydet' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sil ve kaydet' })
     );
     await waitFor(() => expect(putlar).toHaveLength(1));
     expect(putlar[0].bolumSilmeOnayi).toBe(true);
@@ -219,7 +222,7 @@ describe('Kurum Ayarı ekranı', () => {
     fireEvent.click(screen.getByRole('button', { name: /Farkı göster/ }));
     const p = within(onizleme());
     expect(p.getByRole('alert').textContent).toMatch(
-      /nginx\.exposeHedefi: sunucu adı kuralına uymuyor/,
+      /nginx\.exposeHedefi: sunucu adı kuralına uymuyor/
     );
     expect((p.getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -245,7 +248,7 @@ describe('Kurum Ayarı ekranı', () => {
     const pencere = await screen.findByRole('dialog');
     expect(pencere.textContent).toMatch(/boşaltılan bölüm: nginx/);
     expect(pencere.textContent).toMatch(
-      /sunucu alanı: nginx\.intranetSunuculari, nginx\.exposeHedefi/,
+      /sunucu alanı: nginx\.intranetSunuculari, nginx\.exposeHedefi/
     );
     fireEvent.click(within(pencere).getByRole('button', { name: 'Sil ve kaydet' }));
     await waitFor(() => expect(putlar).toHaveLength(1));
@@ -270,7 +273,7 @@ describe('Kurum Ayarı ekranı', () => {
     yaz(metin({ ...ORNEK, surum: 2 }));
     fireEvent.click(screen.getByRole('button', { name: /Farkı göster/ }));
     expect(
-      (within(onizleme()).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled,
+      (within(onizleme()).getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled
     ).toBe(true);
   });
 
@@ -283,7 +286,7 @@ describe('Kurum Ayarı ekranı', () => {
       message:
         'Kurum ayar dosyasına yazılamadı (EACCES). Dosyaya VE bulunduğu dizine yazma izni olmalı.',
       upstreamStatus: 500,
-      nginxRed: true,
+      nginxRed: true
     });
     await ac();
     yaz(metin({ ...ORNEK, surum: 2 }));
@@ -299,8 +302,8 @@ describe('Kurum Ayarı ekranı', () => {
         ad: '20261126T080000000Z.json',
         zaman: '2026-11-26T08:00:00.000Z',
         boyut: 120,
-        shaKisa: 'abcdef012345',
-      },
+        shaKisa: 'abcdef012345'
+      }
     ];
     await ac();
     const gecmis = within(screen.getByRole('region', { name: 'Yedek geçmişi' }));
@@ -318,7 +321,9 @@ describe('Kurum Ayarı yardımcıları', () => {
   it('KE8 hedefOlustur / onizlemeOlustur', () => {
     const h = hedefOlustur(ORNEK, 'smart', '{"domain":"X"}');
     expect(h.ok).toBe(true);
-    if (!h.ok) return;
+    if (!h.ok) {
+      return;
+    }
     expect(Object.keys(h.veri)).toEqual(['surum', 'nginx', 'smart']);
     expect(h.metin.endsWith('\n')).toBe(true);
     expect(hedefOlustur(null, 'smart', '{}')).toMatchObject({ ok: false });
@@ -331,15 +336,15 @@ describe('Kurum Ayarı yardımcıları', () => {
     expect(onizlemeOlustur('t', ORNEK, '', ORNEK).bos).toBe(true);
     // Bölümü boşaltmak silmekle aynı.
     expect(onizlemeOlustur('t', ORNEK, '', { ...ORNEK, nginx: {} }).silinenBolumler).toEqual([
-      'nginx',
+      'nginx'
     ]);
     // Yalnız biçim: anlamsal fark yok, metin farklı.
     const b = onizlemeOlustur('t', ORNEK, JSON.stringify(ORNEK), ORNEK, {
-      mevcutMetin: metin(ORNEK),
+      mevcutMetin: metin(ORNEK)
     });
     expect(b).toMatchObject({ bos: true, yalnizBicim: true });
     expect(
-      onizlemeOlustur('t', ORNEK, metin(ORNEK), ORNEK, { mevcutMetin: metin(ORNEK) }).yalnizBicim,
+      onizlemeOlustur('t', ORNEK, metin(ORNEK), ORNEK, { mevcutMetin: metin(ORNEK) }).yalnizBicim
     ).toBe(false);
     // Çakışan yol: başkası smart.domain'i değiştirdi, bu kayıt da ona dokunuyor.
     const c = onizlemeOlustur(
@@ -348,32 +353,36 @@ describe('Kurum Ayarı yardımcıları', () => {
       '',
       { ...ORNEK, smart: { domain: 'X' }, surum: 3 },
       {
-        baskasininYollari: ['smart.domain', 'nginx.exposeHedefi'],
-      },
+        baskasininYollari: ['smart.domain', 'nginx.exposeHedefi']
+      }
     );
     expect(c.cakisanYollar).toEqual(['smart.domain']);
     expect(onizlemeOlustur('t', ORNEK, 'çç', ORNEK, { maksBayt: 3 }).boyutAsimi).toBe(true);
     // Nesne öğeli liste alan alan.
     const l = onizlemeOlustur('t', { u: [{ s: 'ORNGXD50', a: 'x'.repeat(200), b: 'eski' }] }, '', {
-      u: [{ s: 'ORNGXD50', a: 'x'.repeat(200), b: 'yeni' }],
+      u: [{ s: 'ORNGXD50', a: 'x'.repeat(200), b: 'yeni' }]
     });
     expect(l.fark.degisen).toEqual([{ yol: 'u[0].b', eski: 'eski', yeni: 'yeni' }]);
     // JSON hatası Türkçe ve konumlu; tarayıcının İngilizce metni yok.
     expect(
-      jsonHataMetni(new Error('Unexpected token } in JSON at position 9'), '{\n  "a": }'),
+      jsonHataMetni(new Error('Unexpected token } in JSON at position 9'), '{\n  "a": }')
     ).toBe('Geçersiz JSON (satır 2, sütun 8)');
     expect(jsonHataMetni(new Error('x (line 3 column 4)'), '')).toBe(
-      'Geçersiz JSON (satır 3, sütun 4)',
+      'Geçersiz JSON (satır 3, sütun 4)'
     );
     expect(jsonHataMetni(new Error('Unexpected end of JSON input'), '{')).toBe('Geçersiz JSON');
     const h2 = hedefOlustur(null, '', '{ "a": ');
     expect(h2).toMatchObject({ ok: false });
-    if (!h2.ok) expect(h2.hata).not.toMatch(/Unexpected|JSON at|position/);
+    if (!h2.ok) {
+      expect(h2.hata).not.toMatch(/Unexpected|JSON at|position/);
+    }
     let derin = '1';
-    for (let i = 0; i < 70; i++) derin = `{"a":${derin}}`;
+    for (let i = 0; i < 70; i++) {
+      derin = `{"a":${derin}}`;
+    }
     expect(hedefOlustur(null, '', derin)).toMatchObject({
       ok: false,
-      hata: expect.stringMatching(/iç içe/),
+      hata: expect.stringMatching(/iç içe/)
     });
   });
 });

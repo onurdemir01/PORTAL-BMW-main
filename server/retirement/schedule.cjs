@@ -51,17 +51,24 @@ function yerel(t) {
  * saymak, hic durdurulmamis bir uygulamayi 45 gun sonra silmeye zamanlamak olurdu.
  */
 function etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays }) {
-  if (plannedDeleteAt) return new Date(plannedDeleteAt).toISOString().slice(0, 10);
-  if (!stopAt) return null;
+  if (plannedDeleteAt) {
+    return new Date(plannedDeleteAt).toISOString().slice(0, 10);
+  }
+  if (!stopAt) {
+    return null;
+  }
   // EKSIK DEGER "HEMEN SIL" DEMEK DEGIL. `Number(null)` ve `Number('')` SIFIR doner; o
   // yolla null bir `delete_after_days` "stop + 0 gun" = BUGUN silme anlamina geliyordu.
   // Sema NOT NULL DEFAULT 45 ama kod buna guvenmez: tek bir bozuk satir, hic beklemeden
   // silme tetiklerdi. Acik bir SAYI (ya da sayisal dizge) sart; 0 mesru bir degerdir
   // (ayni gun), null DEGILDIR. (Testle yakalandi: RZ4.)
-  if (deleteAfterDays === null || deleteAfterDays === undefined || deleteAfterDays === '')
+  if (deleteAfterDays === null || deleteAfterDays === undefined || deleteAfterDays === '') {
     return null;
+  }
   const gun = Number(deleteAfterDays);
-  if (!Number.isFinite(gun) || gun < 0) return null;
+  if (!Number.isFinite(gun) || gun < 0) {
+    return null;
+  }
   // STOP'UN TURKIYE GUNU + gun sayisi (gece 00:30 TR'de yapilan bir stop UTC'de onceki
   // gune dusuyordu ve silme bir gun erkene kayiyordu).
   const g = yerel(stopAt).gun;
@@ -72,13 +79,19 @@ function etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays }) {
  *  `deleteNowAt` (admin "beklemeyi atla") doluysa saat beklenmez. */
 function silmeZamaniGeldi(
   { plannedDeleteAt, stopAt, deleteAfterDays, deleteNowAt },
-  now = new Date(),
+  now = new Date()
 ) {
   const g = etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays });
-  if (!g) return false;
+  if (!g) {
+    return false;
+  }
   const y = yerel(now);
-  if (g > y.gun) return false;
-  if (deleteNowAt) return true;
+  if (g > y.gun) {
+    return false;
+  }
+  if (deleteNowAt) {
+    return true;
+  }
   return y.saat >= silmeSaati();
 }
 
@@ -90,13 +103,19 @@ function silmeZamaniGeldi(
 /** Silme on kontrolunun zamani geldi mi? Gun (TR) <= bugun VE saat >= silme saati - 1 (ya da beklemeyi atla). */
 function silmeOnKontrolZamaniGeldi(
   { plannedDeleteAt, stopAt, deleteAfterDays, deleteNowAt },
-  now = new Date(),
+  now = new Date()
 ) {
   const g = etkinSilmeGunu({ plannedDeleteAt, stopAt, deleteAfterDays });
-  if (!g) return false;
+  if (!g) {
+    return false;
+  }
   const y = yerel(now);
-  if (g > y.gun) return false;
-  if (deleteNowAt) return true;
+  if (g > y.gun) {
+    return false;
+  }
+  if (deleteNowAt) {
+    return true;
+  }
   return y.saat >= Math.max(0, silmeSaati() - 1);
 }
 /** Silme on kontrolunun tazelik suresi (dk). Bozuk deger 180'e duser; 30..1440. */
@@ -106,10 +125,12 @@ const silmePlanTazeDk = () =>
 /** Ekran icin: silme ANI (silme gunu, TR silme saatinde) ISO olarak + metin. null = tarih yok. */
 function silmeAni(bilgi) {
   const g = etkinSilmeGunu(bilgi);
-  if (!g) return null;
+  if (!g) {
+    return null;
+  }
   const s = silmeSaati();
   const iso = new Date(
-    Date.parse(`${g}T00:00:00Z`) + s * 3600000 - trOfset() * 60000,
+    Date.parse(`${g}T00:00:00Z`) + s * 3600000 - trOfset() * 60000
   ).toISOString();
   return { gun: g, saat: `${String(s).padStart(2, '0')}:00`, iso };
 }
@@ -124,19 +145,26 @@ function silmeAni(bilgi) {
  *             kosturmak, onaylanmis olmayan bir saatte uretimi durdurmak olurdu.
  */
 function stopZamani({ scheduledAt, windowEnd }, now = new Date()) {
-  if (!scheduledAt) return { durum: 'wait', sebep: 'zamanlama yok' };
+  if (!scheduledAt) {
+    return { durum: 'wait', sebep: 'zamanlama yok' };
+  }
   const t = new Date(now).getTime();
   const basla = new Date(scheduledAt).getTime();
   const bitis = windowEnd ? new Date(windowEnd).getTime() : null;
-  if (!Number.isFinite(basla)) return { durum: 'wait', sebep: 'zamanlama okunamadi' };
-  if (bitis != null && Number.isFinite(bitis) && t > bitis)
+  if (!Number.isFinite(basla)) {
+    return { durum: 'wait', sebep: 'zamanlama okunamadi' };
+  }
+  if (bitis != null && Number.isFinite(bitis) && t > bitis) {
     return {
       durum: 'expired',
       sebep:
         'OCO kesinti penceresi kapandi; STOP baslatilmadi. Yeni bir OCO kaydiyla tekrar ' +
-        'planlayin.',
+        'planlayin.'
     };
-  if (t < basla) return { durum: 'wait', sebep: 'kesinti penceresi henuz acilmadi' };
+  }
+  if (t < basla) {
+    return { durum: 'wait', sebep: 'kesinti penceresi henuz acilmadi' };
+  }
   return { durum: 'run', sebep: 'kesinti penceresi acik' };
 }
 
@@ -148,5 +176,5 @@ module.exports = {
   silmeAni,
   silmeSaati,
   stopZamani,
-  yerel,
+  yerel
 };

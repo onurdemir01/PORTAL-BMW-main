@@ -26,7 +26,7 @@ export type TabAccessPrincipal = 'user' | 'group' | 'email';
 const PRINCIPAL_LABEL: Record<TabAccessPrincipal, string> = {
   user: 'kullanıcı',
   group: 'AD grubu',
-  email: 'e-posta',
+  email: 'e-posta'
 };
 
 export interface TabAccessApi {
@@ -47,7 +47,7 @@ export function TabAccessPanel({
   emptyText,
   subject,
   principalTypes = ['user', 'group'],
-  tabWord = 'sekme',
+  tabWord = 'sekme'
 }: {
   api: TabAccessApi;
   labels: Record<string, string>;
@@ -89,15 +89,20 @@ export function TabAccessPanel({
   // `react-hooks/set-state-in-effect` uyarısı üretiyordu; ayrıca bileşen sökülünce
   // gelen cevap artık `setState` ÇAĞIRMAZ.
   useAsyncEffect(async (alive) => {
-    if (alive()) await load();
+    if (alive()) {
+      await load();
+    }
   }, []);
 
   const allSelected = tabs.length > 0 && sel.size === tabs.length;
   const toggle = (t: string) =>
     setSel((s) => {
       const n = new Set(s);
-      if (n.has(t)) n.delete(t);
-      else n.add(t);
+      if (n.has(t)) {
+        n.delete(t);
+      } else {
+        n.add(t);
+      }
       return n;
     });
 
@@ -109,7 +114,7 @@ export function TabAccessPanel({
           ? 'Kullanıcı adı girin.'
           : ptype === 'email'
             ? 'E-posta girin ya da listeden seçin.'
-            : 'AD grubu girin (CN adı ya da tam DN).',
+            : 'AD grubu girin (CN adı ya da tam DN).'
       );
       return;
     }
@@ -122,10 +127,10 @@ export function TabAccessPanel({
       await api.set({
         principalType: ptype,
         principalId: id,
-        tabs: allSelected ? 'all' : [...sel],
+        tabs: allSelected ? 'all' : [...sel]
       });
       toast.success(
-        `${id} için ${subject} erişimi kaydedildi (${allSelected ? 'tüm sekmeler' : sel.size + ' sekme'}).`,
+        `${id} için ${subject} erişimi kaydedildi (${allSelected ? 'tüm sekmeler' : sel.size + ' sekme'}).`
       );
       setPid('');
       setSel(new Set());
@@ -143,10 +148,11 @@ export function TabAccessPanel({
         baslik: 'Erişimi kaldır',
         metin: `${g.principalId} (${PRINCIPAL_LABEL[g.principalType] || g.principalType}) için ${subject} erişimi kaldırılsın mı?`,
         onayMetni: 'Kaldır',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     try {
       await api.remove(g.principalType, g.principalId);
       toast.success('Erişim kaldırıldı.');
@@ -168,9 +174,9 @@ export function TabAccessPanel({
       [...grants].sort(
         (a, b) =>
           a.principalType.localeCompare(b.principalType) ||
-          a.principalId.localeCompare(b.principalId),
+          a.principalId.localeCompare(b.principalId)
       ),
-    [grants],
+    [grants]
   );
   const inputCls =
     'px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg bg-[var(--bg-surface)]';
@@ -284,7 +290,7 @@ export function TabAccessPanel({
                 style={{
                   borderColor: sel.has(t) ? 'var(--accent)' : 'var(--border-subtle)',
                   background: sel.has(t) ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 <input type="checkbox" checked={sel.has(t)} onChange={() => toggle(t)} />
@@ -369,7 +375,7 @@ export function TabAccessPanel({
                             className="px-1.5 py-0.5 rounded border text-[10px]"
                             style={{
                               borderColor: 'var(--border-subtle)',
-                              background: 'var(--bg-elevated)',
+                              background: 'var(--bg-elevated)'
                             }}
                           >
                             {labels[t] || t}

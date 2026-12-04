@@ -72,7 +72,7 @@ const PIXELS_MARK: Pixel[] = [
   [15.6, 46.0, 3.4, 0.75],
   [22.0, 40.0, 2.6, 0.65],
   [6.0, 53.4, 3.6, 0.6],
-  [13.4, 53.2, 2.3, 0.5],
+  [13.4, 53.2, 2.3, 0.5]
 ];
 const PIXELS_FULL: Pixel[] = [
   [5.6, 27.0, 6.4, 1],
@@ -80,7 +80,7 @@ const PIXELS_FULL: Pixel[] = [
   [7.2, 35.6, 5.0, 0.85],
   [14.8, 36.8, 3.0, 0.75],
   [20.6, 31.2, 2.3, 0.65],
-  [6.0, 43.4, 3.2, 0.55],
+  [6.0, 43.4, 3.2, 0.55]
 ];
 
 interface Props {
@@ -96,15 +96,19 @@ export function PortalLogo({
   className = 'h-8 w-8',
   withWordmark = false,
   showText = false,
-  textColor = 'text-white',
+  textColor = 'text-white'
 }: Props) {
   const [logoSrc, setLogoSrc] = useState<string | null>(BOOT_KNOWS ? (BOOT_LOGO ?? null) : null);
 
   useEffect(() => {
-    if (BOOT_KNOWS) return; // sunucu zaten soyledi — istek atma
+    if (BOOT_KNOWS) {
+      return;
+    } // sunucu zaten soyledi — istek atma
     let alive = true;
     void hasCustomLogo().then((v) => {
-      if (alive) setLogoSrc(v ? '/api/branding/logo' : null);
+      if (alive) {
+        setLogoSrc(v ? '/api/branding/logo' : null);
+      }
     });
     return () => {
       alive = false;
@@ -115,7 +119,7 @@ export function PortalLogo({
   // Gradyan id'leri BENZERSIZ olmali: ayni sayfada iki logo varsa (masthead + giris
   // gecisi, ya da admin onizlemesi) ayni id iki kez tanimlanir ve tarayici ILKINI
   // kullanir — ikinci logo yanlis renkte cizilirdi.
-  const uid = React.useId().replace(/:/g, '');
+  const uid = React.useId().replaceAll(':', '');
   const pixels = withWordmark ? PIXELS_FULL : PIXELS_MARK;
   // Olculer referansin oranlarindan turetildi. `mark` varyantinda bulut BILEREK daha
   // buyuk: wordmark olmadigi icin kutuda yer var ve 36px'te dolgunluk okunurlugu
@@ -208,7 +212,7 @@ export function PortalLogo({
                 fontFamily: 'var(--font-display)',
                 fontSize: '16.5px',
                 fontWeight: 700,
-                letterSpacing: '-0.6px',
+                letterSpacing: '-0.6px'
               }}
             >
               BMW

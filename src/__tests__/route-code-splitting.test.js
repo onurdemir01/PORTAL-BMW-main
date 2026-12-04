@@ -25,7 +25,7 @@ test('sayfa bilesenleri lazy yuklenir (izin verilenler haric)', () => {
   assert.deepEqual(
     unexpected,
     [],
-    `bu sayfalar eager import — ana bundle sisiyor: ${unexpected.join(', ')}`,
+    `bu sayfalar eager import — ana bundle sisiyor: ${unexpected.join(', ')}`
   );
 });
 
@@ -40,7 +40,7 @@ test('DenetimPage lazy', () => {
   // sayfa ana bundle'a girmesin, lazy yuklensin.
   assert.match(
     SRC.replace(/"/g, "'"),
-    /const DenetimPage = (React\.lazy|lazyWithRetry)\(\(\) => import\('@\/components\/DenetimPage'\)\)/,
+    /const DenetimPage = (React\.lazy|lazyWithRetry)\(\(\) => import\('@\/components\/DenetimPage'\)\)/
   );
 });
 
@@ -48,6 +48,6 @@ test('Suspense sinirini kaldirmadan lazy eklenmemis', () => {
   assert.match(
     SRC,
     /<Suspense fallback=/,
-    'lazy route var ama Suspense yok — sayfa acilirken cokerdi',
+    'lazy route var ama Suspense yok — sayfa acilirken cokerdi'
   );
 });

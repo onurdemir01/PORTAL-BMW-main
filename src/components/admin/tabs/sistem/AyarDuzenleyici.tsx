@@ -53,7 +53,7 @@ const IPUCU = {
   secim:
     '“Boş” Portal veritabanına boş değer yazar: ortam dosyasındaki değer geçersiz kalır, kodun kendi varsayılanı (varsa) kullanılır.',
   sayi: 'Yalnız sayı. Geçerli aralık açıklamada yazar; sunucu kaydetmeden önce denetler.',
-  metin: 'Tek satır. Enter kaydeder, Esc düzenlemeyi kapatır.',
+  metin: 'Tek satır. Enter kaydeder, Esc düzenlemeyi kapatır.'
 } as const;
 
 export default function AyarDuzenleyici({
@@ -69,7 +69,7 @@ export default function AyarDuzenleyici({
   onChange,
   onGonder,
   onIptal,
-  onSil,
+  onSil
 }: Props) {
   const tur = kontrolTuru(meta, cv);
   const ipucuId = `${id}-ipucu`;
@@ -85,7 +85,9 @@ export default function AyarDuzenleyici({
   // sonradan baska secenek isaretlenince odak yeniden tasinmaz.
   const radyoOdakBekliyor = useRef(odakla);
   const radyoOdak = useCallback((el: HTMLInputElement | null) => {
-    if (!el || !el.checked || !radyoOdakBekliyor.current) return;
+    if (!el || !el.checked || !radyoOdakBekliyor.current) {
+      return;
+    }
     radyoOdakBekliyor.current = false;
     acilincaOdakla(el);
   }, []);
@@ -94,11 +96,17 @@ export default function AyarDuzenleyici({
   // bu formdaysa; kullanici bu arada baska yere gectiyse odak calinmaz (SA24: PUT beklerken
   // arama kutusuna gecen odak 400'den sonra orada kalir).
   useEffect(() => {
-    if (!hata || kaydediliyor) return;
+    if (!hata || kaydediliyor) {
+      return;
+    }
     const form = formRef.current;
-    if (!form) return;
+    if (!form) {
+      return;
+    }
     const etkin = document.activeElement;
-    if (etkin && etkin !== document.body && !form.contains(etkin)) return;
+    if (etkin && etkin !== document.body && !form.contains(etkin)) {
+      return;
+    }
     const hedef =
       form.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
       form.querySelector<HTMLInputElement>('input');
@@ -149,10 +157,14 @@ export default function AyarDuzenleyici({
           ? {
               defaultValue: '',
               ref: (el: HTMLInputElement | null) => {
-                if (!el || gizliKuruldu.current) return;
+                if (!el || gizliKuruldu.current) {
+                  return;
+                }
                 gizliKuruldu.current = true;
-                if (deger) el.value = deger;
-              },
+                if (deger) {
+                  el.value = deger;
+                }
+              }
             }
           : { value: deger })}
         // Sunucu satir sonu iceren degeri reddeder ("Deger tek satir olmali"); yapistirilan
@@ -167,91 +179,101 @@ export default function AyarDuzenleyici({
   })();
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      className="mt-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (kirli) onGonder();
-      }}
+    // Esc formdaki alanlardan kabarcikla bu sarmalayicida yakalanir: form etkilesimsiz bir oge, tus
+    // dinleyicisi onda erisilebilirlik ihlaliydi (S6847). Blok sarmalayici yerlesimi degistirmez.
+    <div
+      role="presentation"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
-          if (!kaydediliyor) onIptal();
+          if (!kaydediliyor) {
+            onIptal();
+          }
         }
       }}
     >
-      {bayatDeger !== undefined && (
-        <p className="text-xs text-[var(--status-warning-text)]">
-          Siz düzenlerken sunucudaki değer değişti (şimdi:{' '}
-          <span className="font-mono break-all">{bayatDeger || 'boş'}</span>). Kaydederseniz sizin
-          değeriniz yazılır.
+      <form
+        ref={formRef}
+        noValidate
+        className="mt-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (kirli) {
+            onGonder();
+          }
+        }}
+      >
+        {bayatDeger !== undefined && (
+          <p className="text-xs text-[var(--status-warning-text)]">
+            Siz düzenlerken sunucudaki değer değişti (şimdi:{' '}
+            <span className="font-mono break-all">{bayatDeger || 'boş'}</span>). Kaydederseniz sizin
+            değeriniz yazılır.
+          </p>
+        )}
+        {tur === 'secim' ? (
+          <p className="text-xs font-medium text-[var(--text-primary)]">Yeni değer</p>
+        ) : (
+          <label htmlFor={id} className="block text-xs font-medium text-[var(--text-primary)]">
+            Yeni değer
+          </label>
+        )}
+        {kontrol}
+        <p id={ipucuId} className="text-[11px] leading-snug text-[var(--text-muted)]">
+          {IPUCU[tur]}
         </p>
-      )}
-      {tur === 'secim' ? (
-        <p className="text-xs font-medium text-[var(--text-primary)]">Yeni değer</p>
-      ) : (
-        <label htmlFor={id} className="block text-xs font-medium text-[var(--text-primary)]">
-          Yeni değer
-        </label>
-      )}
-      {kontrol}
-      <p id={ipucuId} className="text-[11px] leading-snug text-[var(--text-muted)]">
-        {IPUCU[tur]}
-      </p>
-      {hata && (
-        <p
-          id={hataId}
-          role="alert"
-          className="text-xs text-[var(--status-danger-text)] break-words"
-        >
-          {hata}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Button
-          type={sabitle ? 'button' : 'submit'}
-          onClick={sabitle ? onGonder : undefined}
-          variant="primary"
-          size="sm"
-          loading={kaydediliyor}
-          disabled={(!kirli && !sabitle) || kaydediliyor}
-          aria-describedby={sabitIpucu ? sabitIpucuId : undefined}
-          className="flex-1 min-h-11 @md/sistem:flex-none @md/sistem:min-h-0"
-        >
-          {sabitle ? "Portal'a sabitle" : 'Kaydet'}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          onClick={onIptal}
-          disabled={kaydediliyor}
-          className="flex-1 min-h-11 @md/sistem:flex-none @md/sistem:min-h-0"
-        >
-          İptal
-        </Button>
-      </div>
-      {sabitIpucu && (
-        <p id={sabitIpucuId} className="text-[11px] leading-snug text-[var(--text-muted)]">
-          {SABITLEME_IPUCU}
-        </p>
-      )}
-      {onSil && tur === 'gizli' && cv.defined && (
-        <div className="pt-2 border-t border-[var(--border-subtle)]">
+        {hata && (
+          <p
+            id={hataId}
+            role="alert"
+            className="text-xs text-[var(--status-danger-text)] break-words"
+          >
+            {hata}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button
+            type={sabitle ? 'button' : 'submit'}
+            onClick={sabitle ? onGonder : undefined}
+            variant="primary"
+            size="sm"
+            loading={kaydediliyor}
+            disabled={(!kirli && !sabitle) || kaydediliyor}
+            aria-describedby={sabitIpucu ? sabitIpucuId : undefined}
+            className="flex-1 min-h-11 @md/sistem:flex-none @md/sistem:min-h-0"
+          >
+            {sabitle ? "Portal'a sabitle" : 'Kaydet'}
+          </Button>
           <Button
             type="button"
-            variant="danger"
             size="sm"
-            icon={<TrashIcon aria-hidden="true" className="w-3.5 h-3.5" />}
-            onClick={onSil}
+            onClick={onIptal}
             disabled={kaydediliyor}
-            className="w-full min-h-11 @md/sistem:w-auto @md/sistem:min-h-0"
+            className="flex-1 min-h-11 @md/sistem:flex-none @md/sistem:min-h-0"
           >
-            Değeri sil…
+            İptal
           </Button>
         </div>
-      )}
-    </form>
+        {sabitIpucu && (
+          <p id={sabitIpucuId} className="text-[11px] leading-snug text-[var(--text-muted)]">
+            {SABITLEME_IPUCU}
+          </p>
+        )}
+        {onSil && tur === 'gizli' && cv.defined && (
+          <div className="pt-2 border-t border-[var(--border-subtle)]">
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              icon={<TrashIcon aria-hidden="true" className="w-3.5 h-3.5" />}
+              onClick={onSil}
+              disabled={kaydediliyor}
+              className="w-full min-h-11 @md/sistem:w-auto @md/sistem:min-h-0"
+            >
+              Değeri sil…
+            </Button>
+          </div>
+        )}
+      </form>
+    </div>
   );
 }

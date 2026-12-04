@@ -78,14 +78,14 @@ export interface CsvOptions {
 
 /** Tek bir hücreyi RFC 4180'e göre kaçırır. `null`/`undefined` boş dizgedir. */
 export function csvCell(value: unknown): string {
-  return `"${String(value ?? '').replace(/"/g, '""')}"`;
+  return `"${String(value ?? '').replaceAll('"', '""')}"`;
 }
 
 /** Satırları CSV metnine çevirir (indirme YOK — test edilebilir saf fonksiyon). */
 export function toCsv(
   header: readonly string[],
   rows: readonly (readonly unknown[])[],
-  { separator }: CsvOptions = {},
+  { separator }: CsvOptions = {}
 ): string {
   const sep = separator ?? csvSeparator();
   return [header, ...rows].map((r) => r.map(csvCell).join(sep)).join('\r\n');
@@ -102,7 +102,7 @@ export function downloadCsv(
   name: string,
   header: readonly string[],
   rows: readonly (readonly unknown[])[],
-  opts: CsvOptions = {},
+  opts: CsvOptions = {}
 ): void {
   const { withDate = true } = opts;
   const body = toCsv(header, rows, opts);

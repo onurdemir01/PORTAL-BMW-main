@@ -18,7 +18,7 @@ const DURUM_RENK: Record<string, string> = {
   iade_edilmez: 'var(--status-warning)',
   olculemedi: 'var(--status-warning)',
   kalacak: 'var(--text-muted)',
-  ozel_ip_yok: 'var(--text-muted)',
+  ozel_ip_yok: 'var(--text-muted)'
 };
 const DURUM_ETIKET: Record<string, string> = {
   silinecek: 'silinecek',
@@ -27,7 +27,7 @@ const DURUM_ETIKET: Record<string, string> = {
   iade: 'iade edilecek',
   iade_edilmez: 'iade EDİLMEZ',
   olculemedi: 'ölçülemedi — elle doğrulayın',
-  ozel_ip_yok: "vhost belirli bir IP'ye bağlı değil — iade yok",
+  ozel_ip_yok: "vhost belirli bir IP'ye bağlı değil — iade yok"
 };
 // Sari / kirmizi METIN -text tokeniyle (beyaz zeminde --status-warning 2.2:1); kenar asil tonda kalir.
 const metinRengi = (r?: string) =>
@@ -55,20 +55,25 @@ export function smartMetni(app: string, d: RtDnsIp): string {
   const sil = d.dns.filter((x) => x.durum === 'silinecek');
   if (sil.length) {
     s.push('', 'Silinecek DNS kayıtları:');
-    for (const x of sil)
+    for (const x of sil) {
       s.push(
-        `  - ${x.ad} (${x.tur || 'tür seçilmedi'}${x.smartAkisi ? `, ${x.smartAkisi}` : ''})${x.vip?.length ? ` -> ${x.vip.join(', ')}` : ''}`,
+        `  - ${x.ad} (${x.tur || 'tür seçilmedi'}${x.smartAkisi ? `, ${x.smartAkisi}` : ''})${x.vip?.length ? ` -> ${x.vip.join(', ')}` : ''}`
       );
+    }
   }
   const vip = d.vip.filter((x) => x.durum === 'iade');
   if (vip.length) {
     s.push('', 'İade edilecek LB VIP IP (364308_Delete_6):');
-    for (const x of vip) s.push(`  - ${x.ip} (${x.dnsler.join(', ')})`);
+    for (const x of vip) {
+      s.push(`  - ${x.ip} (${x.dnsler.join(', ')})`);
+    }
   }
   const vh = d.vhostIp.filter((x) => x.durum === 'iade' && x.ip);
   if (vh.length) {
     s.push('', 'İade edilecek web sunucusu IP:');
-    for (const x of vh) s.push(`  - ${x.ip} @ ${x.host} (${x.vhostlar.join(', ')})`);
+    for (const x of vh) {
+      s.push(`  - ${x.ip} @ ${x.host} (${x.vhostlar.join(', ')})`);
+    }
   }
   return s.join('\n');
 }
@@ -82,8 +87,11 @@ export default function RetirementDnsIp({ id, app }: { id: number; app: string }
     setHata('');
     try {
       const r = await retirementApi.dnsIp(id);
-      if (r.ok) setD(r);
-      else setHata(r.message || 'Hesaplanamadı.');
+      if (r.ok) {
+        setD(r);
+      } else {
+        setHata(r.message || 'Hesaplanamadı.');
+      }
     } catch (e: unknown) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -110,15 +118,17 @@ export default function RetirementDnsIp({ id, app }: { id: number; app: string }
                       ? '2523535_Delete_6'
                       : tur === 'internet'
                         ? '349792_Delete'
-                        : null,
+                        : null
                 }
-              : s,
-          ),
-        },
+              : s
+          )
+        }
     );
   };
   const kopyala = async () => {
-    if (!d) return;
+    if (!d) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(smartMetni(app, d));
       toast.success('Smart için metin panoya kopyalandı.');
@@ -132,7 +142,9 @@ export default function RetirementDnsIp({ id, app }: { id: number; app: string }
       className="rounded-lg border"
       style={{ borderColor: 'var(--border-subtle)' }}
       onToggle={(e) => {
-        if ((e.target as HTMLDetailsElement).open && !d && !yukleniyor) void yukle();
+        if ((e.target as HTMLDetailsElement).open && !d && !yukleniyor) {
+          void yukle();
+        }
       }}
     >
       <summary className="cursor-pointer px-3 py-2 text-[12px] font-semibold">
@@ -174,7 +186,7 @@ export default function RetirementDnsIp({ id, app }: { id: number; app: string }
                 style={{
                   color: 'var(--status-warning-text)',
                   borderColor: 'var(--status-warning)',
-                  background: 'var(--status-warning-bg)',
+                  background: 'var(--status-warning-bg)'
                 }}
               >
                 {d.hubHata
@@ -208,7 +220,7 @@ export default function RetirementDnsIp({ id, app }: { id: number; app: string }
                           'Çözüldüğü IP (LB VIP)',
                           'Kullanan vhost',
                           'Tür (sen seç)',
-                          'Durum',
+                          'Durum'
                         ].map((h) => (
                           <th key={h} className={TH} style={{ color: 'var(--text-muted)' }}>
                             {h}

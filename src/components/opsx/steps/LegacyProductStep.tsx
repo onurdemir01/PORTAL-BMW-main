@@ -12,7 +12,7 @@ export type LegacyProduct = 'jboss' | 'was';
 
 const LegacyProductStep: React.FC<{ onSelect: (p: LegacyProduct) => void; busy?: boolean }> = ({
   onSelect,
-  busy,
+  busy
 }) => (
   <div className="py-6">
     <p className="text-sm text-[var(--text-secondary)] text-center mb-6">

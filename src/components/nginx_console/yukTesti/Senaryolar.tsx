@@ -14,7 +14,7 @@ import {
   PencilSquareIcon,
   PlusIcon,
   TrashIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { nginxLoadtestApi, type NlSenaryo, type NlSenaryoAyrinti } from '@/api/nginxLoadtestApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -28,14 +28,14 @@ import {
   SM_BTN,
   TBL_BTN,
   TH_STIL,
-  smBtn,
+  smBtn
 } from '@/components/server_hub/retirementStil';
 import {
   Cip,
   Sayac,
   TabloIskelet,
   UyariKutusu,
-  type Kolon,
+  type Kolon
 } from '@/components/server_hub/RetirementUi';
 import {
   EN_COK_SATIR,
@@ -46,7 +46,7 @@ import {
   senaryoUret,
   yolListesiSenaryosu,
   type SenaryoSatiri,
-  type SenaryoSonucu,
+  type SenaryoSonucu
 } from './harSenaryo';
 import { hataMetni, ondalik, vhostGecerli } from './yukTestiOrtak';
 import { Alan, Bolum, GIRDI, GIRDI_TABAN, girdiStili } from './YukUi';
@@ -56,21 +56,21 @@ const LISTE_KOLONLARI: Kolon[] = [
   { anahtar: 'ad', baslik: 'Senaryo' },
   { anahtar: 'tur', baslik: 'Tür · yol', genislik: '6.5rem' },
   { anahtar: 'vhost', baslik: 'Vhost', genislik: '30%' },
-  { anahtar: 'eylem', baslik: '', genislik: '11rem' },
+  { anahtar: 'eylem', baslik: '', genislik: '11rem' }
 ];
 const SATIR_KOLONLARI: Kolon[] = [
   { anahtar: 'agirlik', baslik: 'Ağırlık', genislik: '5rem' },
   { anahtar: 'har', baslik: 'HAR', genislik: '3.5rem' },
   { anahtar: 'tur', baslik: 'Tür', genislik: '4.5rem' },
   { anahtar: 'boyut', baslik: 'Boyut', genislik: '4.5rem' },
-  { anahtar: 'yolk', baslik: 'Yol' },
+  { anahtar: 'yolk', baslik: 'Yol' }
 ];
 const ONIZLEME_SATIRI = 100;
 const EN_BUYUK_HAR = 200 * 1024 * 1024;
 
 export default function Senaryolar({
   isAdmin,
-  onDegisti,
+  onDegisti
 }: {
   isAdmin: boolean;
   onDegisti?: () => void;
@@ -99,9 +99,11 @@ export default function Senaryolar({
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
 
   async function onizlemeAc(id: number) {
@@ -111,12 +113,14 @@ export default function Senaryolar({
       setOnizle((o) => (o && o.id === id ? { id, veri: r.senaryo, hata: '' } : o));
     } catch (e) {
       setOnizle((o) =>
-        o && o.id === id ? { id, veri: null, hata: e instanceof Error ? e.message : String(e) } : o,
+        o && o.id === id ? { id, veri: null, hata: e instanceof Error ? e.message : String(e) } : o
       );
     }
   }
   async function sil() {
-    if (!silinecek || busyRef.current) return;
+    if (!silinecek || busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setSiliniyor(true);
     try {
@@ -277,7 +281,7 @@ export default function Senaryolar({
                             style={{
                               ...smBtn(),
                               color: 'var(--status-danger-text)',
-                              borderColor: 'var(--status-danger)',
+                              borderColor: 'var(--status-danger)'
                             }}
                             aria-label={`${s.ad} sil`}
                           >
@@ -346,7 +350,9 @@ export default function Senaryolar({
       <Modal
         open={!!silinecek}
         onClose={() => {
-          if (!siliniyor) setSilinecek(null);
+          if (!siliniyor) {
+            setSilinecek(null);
+          }
         }}
         title="Senaryo silinsin mi?"
         size="sm"
@@ -387,7 +393,7 @@ export default function Senaryolar({
 function SenaryoDuzenle({
   senaryo,
   onKapat,
-  onKaydedildi,
+  onKaydedildi
 }: {
   senaryo: NlSenaryo;
   onKapat: () => void;
@@ -403,14 +409,16 @@ function SenaryoDuzenle({
   const kaydedilir = adTamam && vhostTamam && aciklama.trim().length <= 500 && !mesgul;
   // Ad "kaydet" degil: YTE-6 bekcisi HAR govdesini ilk `async function kaydet()`ten keser, o YeniSenaryo'nun.
   async function bilgiKaydet() {
-    if (!kaydedilir) return;
+    if (!kaydedilir) {
+      return;
+    }
     setMesgul(true);
     setHataMsg('');
     try {
       const r = await nginxLoadtestApi.senaryoGuncelle(senaryo.id, {
         ad: ad.trim(),
         aciklama: aciklama.trim(),
-        vhost,
+        vhost
       });
       if (!r.ok) {
         setHataMsg(hataMetni(r, 'Senaryo güncellenemedi.'));
@@ -428,7 +436,9 @@ function SenaryoDuzenle({
     <Modal
       open
       onClose={() => {
-        if (!mesgul) onKapat();
+        if (!mesgul) {
+          onKapat();
+        }
       }}
       title="Senaryoyu düzenle"
       size="md"
@@ -528,14 +538,14 @@ function tsvSatirlari(tsv: string): SenaryoSatiri[] {
         har: Number(p[1]),
         tur: (p[2] || 'diger') as SenaryoSatiri['tur'],
         boyut: (p[3] || 'kucuk') as SenaryoSatiri['boyut'],
-        yol: p[4] ?? '',
+        yol: p[4] ?? ''
       };
     });
 }
 
 function SatirTablosu({
   satirlar,
-  sinir = ONIZLEME_SATIRI,
+  sinir = ONIZLEME_SATIRI
 }: {
   satirlar: SenaryoSatiri[];
   sinir?: number;
@@ -619,12 +629,12 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
     vhost,
     sorguAt,
     esikSayi,
-    dosyalar.map((d) => [d.ad, d.boyut, d.agirlik]),
+    dosyalar.map((d) => [d.ad, d.boyut, d.agirlik])
   ]);
   const harGuncel = !!harSonuc && harSonuc.imza === harImza;
   const listeSonuc = useMemo(
     () => (listeMetni.trim() ? yolListesiSenaryosu(listeMetni) : null),
-    [listeMetni],
+    [listeMetni]
   );
 
   function ayristir(liste = dosyalar) {
@@ -636,29 +646,33 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
       liste.map((d) => ({
         ad: d.ad,
         metin: d.metin,
-        agirlik: Number(d.agirlik.replace(',', '.')),
+        agirlik: Number(d.agirlik.replace(',', '.'))
       })),
-      { host: vhost, sorguAt, buyukEsik: esikSayi },
+      { host: vhost, sorguAt, buyukEsik: esikSayi }
     );
     setHarSonuc({
       imza: JSON.stringify([
         vhost,
         sorguAt,
         esikSayi,
-        liste.map((d) => [d.ad, d.boyut, d.agirlik]),
+        liste.map((d) => [d.ad, d.boyut, d.agirlik])
       ]),
-      r,
+      r
     });
-    if (r.ok && !r.B.length) setTur('K');
+    if (r.ok && !r.B.length) {
+      setTur('K');
+    }
   }
   async function dosyaSec(files: FileList | null) {
-    if (!files || !files.length) return;
+    if (!files || !files.length) {
+      return;
+    }
     setOkumaHata('');
     const secilen = Array.from(files);
     const buyuk = secilen.find((f) => f.size > EN_BUYUK_HAR);
     if (buyuk) {
       setOkumaHata(
-        `${buyuk.name} ${Math.round(buyuk.size / 1048576)} MB — tarayıcıda en çok ${EN_BUYUK_HAR / 1048576} MB okunur.`,
+        `${buyuk.name} ${Math.round(buyuk.size / 1048576)} MB — tarayıcıda en çok ${EN_BUYUK_HAR / 1048576} MB okunur.`
       );
       return;
     }
@@ -669,17 +683,21 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
           ad: f.name,
           boyut: f.size,
           metin: await f.text(),
-          agirlik: '1',
-        })),
+          agirlik: '1'
+        }))
       );
       const liste = [...dosyalar, ...yeni];
       setDosyalar(liste);
-      if (vhostTamam && Number.isInteger(esikSayi) && esikSayi > 0) ayristir(liste);
+      if (vhostTamam && Number.isInteger(esikSayi) && esikSayi > 0) {
+        ayristir(liste);
+      }
     } catch (e) {
       setOkumaHata(`HAR okunamadı: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setOkunuyor(false);
-      if (dosyaRef.current) dosyaRef.current.value = '';
+      if (dosyaRef.current) {
+        dosyaRef.current.value = '';
+      }
     }
   }
 
@@ -712,7 +730,9 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
     !kaydediliyor;
 
   async function kaydet() {
-    if (!kaydedilir || busyRef.current) return;
+    if (!kaydedilir || busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setKaydediliyor(true);
     setKayitHata('');
@@ -734,16 +754,16 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
           har: s.har,
           tur: s.tur,
           boyut: s.boyut,
-          yol: s.yol,
+          yol: s.yol
         })),
-        ozet,
+        ozet
       });
       if (!r.ok) {
         setKayitHata(hataMetni(r, 'Senaryo kaydedilemedi.'));
         return;
       }
       toast.success(
-        `Senaryo kaydedildi${r.id != null ? ` (#${r.id})` : ''}: ${fmtNumber(satirlar.length)} satır.`,
+        `Senaryo kaydedildi${r.id != null ? ` (#${r.id})` : ''}: ${fmtNumber(satirlar.length)} satır.`
       );
       onKaydedildi();
     } catch (e) {
@@ -781,7 +801,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
         {(
           [
             ['har', 'HAR dosyasından'],
-            ['liste', 'Yol listesinden'],
+            ['liste', 'Yol listesinden']
           ] as const
         ).map(([k, etiket]) => (
           <button
@@ -796,7 +816,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
                 ? {
                     background: 'var(--bg-surface)',
                     color: 'var(--text-primary)',
-                    boxShadow: 'inset 0 0 0 1px var(--border)',
+                    boxShadow: 'inset 0 0 0 1px var(--border)'
                   }
                 : { color: 'var(--text-secondary)' }
             }
@@ -892,7 +912,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
                 checked={sorguAt}
                 onChange={(e) => setSorguAt(e.target.checked)}
               />
-              Sorgulu isteklerin yolunu tut (sorguyu at)
+              <span>Sorgulu isteklerin yolunu tut (sorguyu at)</span>
             </label>
             <div className="w-44">
               <Alan
@@ -946,19 +966,19 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
                     className="flex items-center gap-1.5"
                     style={{ color: 'var(--text-secondary)' }}
                   >
-                    sayfa ağırlığı
+                    <span>sayfa ağırlığı</span>
                     <input
                       value={d.agirlik}
                       onChange={(e) =>
                         setDosyalar((l) =>
-                          l.map((x, j) => (j === i ? { ...x, agirlik: e.target.value } : x)),
+                          l.map((x, j) => (j === i ? { ...x, agirlik: e.target.value } : x))
                         )
                       }
                       inputMode="decimal"
                       className={`${GIRDI_TABAN} h-7 w-16 tabular-nums`}
                       style={girdiStili(
                         Number.isNaN(Number(d.agirlik.replace(',', '.'))) ||
-                          Number(d.agirlik.replace(',', '.')) <= 0,
+                          Number(d.agirlik.replace(',', '.')) <= 0
                       )}
                       aria-label={`HAR ${i + 1} sayfa ağırlığı`}
                     />
@@ -1051,7 +1071,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
                 className="ml-auto flex items-center gap-2"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Senaryo türü
+                <span>Senaryo türü</span>
                 <select
                   value={tur}
                   onChange={(e) => setTur(e.target.value as 'K' | 'B')}
@@ -1118,7 +1138,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
 function HarOzetPaneli({
   r,
   tur,
-  onTur,
+  onTur
 }: {
   r: Extract<SenaryoSonucu, { ok: true }>;
   tur: 'K' | 'B';
@@ -1237,7 +1257,7 @@ function HarOzetPaneli({
                   ? {
                       background: 'var(--bg-surface)',
                       color: 'var(--text-primary)',
-                      boxShadow: 'inset 0 0 0 1px var(--border)',
+                      boxShadow: 'inset 0 0 0 1px var(--border)'
                     }
                   : { color: 'var(--text-secondary)' }
               }
@@ -1266,7 +1286,7 @@ function HarOzetPaneli({
           style={{
             borderColor: 'var(--border-subtle)',
             background: 'var(--bg-elevated)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         >
           {r.ozetMetni.join('\n')}

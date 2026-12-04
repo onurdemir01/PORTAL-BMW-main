@@ -18,15 +18,15 @@ const mockReadiness = vi.hoisted(() => vi.fn());
 vi.mock('@/api/logxV2Api', () => ({
   logxV2Api: {
     inventoryApps: mockInventoryApps,
-    playbookReadiness: mockReadiness,
-  },
+    playbookReadiness: mockReadiness
+  }
 }));
 
 describe('K1 NamespacePickerStep', () => {
   it('gizlenen namespace sayısını söyler', () => {
     render(<NamespacePickerStep namespaces={['a']} hiddenCount={3} onSelect={() => {}} />);
     expect(screen.getByTestId('logx-hidden-namespaces').textContent).toMatch(
-      /3 namespace LogX'te kısıtlı/,
+      /3 namespace LogX'te kısıtlı/
     );
   });
   it('gizlenen yoksa not çıkmaz', () => {
@@ -58,9 +58,9 @@ describe('K2 AppNameStep kısıtlı namespace', () => {
         label: '"kisitli"',
         allowedUsers: [],
         allowedGroups: ['odeme-ekibi'],
-        contact: 'LogX yöneticisi (Admin)',
+        contact: 'LogX yöneticisi (Admin)'
       },
-      message: MESAJ,
+      message: MESAJ
     });
     const onDiscover = vi.fn();
     render(
@@ -72,7 +72,7 @@ describe('K2 AppNameStep kısıtlı namespace', () => {
         onSubmit={() => {}}
         onDiscover={onDiscover}
         autoScanMemo={new Map()}
-      />,
+      />
     );
     await waitFor(() => expect(screen.getByText(MESAJ)).toBeTruthy());
     expect(onDiscover).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('K2 AppNameStep kısıtlı namespace', () => {
       cached: false,
       fetchedAt: null,
       stale: false,
-      source: null,
+      source: null
     });
     const onDiscover = vi.fn();
     render(
@@ -99,7 +99,7 @@ describe('K2 AppNameStep kısıtlı namespace', () => {
         onSubmit={() => {}}
         onDiscover={onDiscover}
         autoScanMemo={new Map()}
-      />,
+      />
     );
     await waitFor(() => expect(onDiscover).toHaveBeenCalledTimes(1));
   });
@@ -115,7 +115,7 @@ describe('K3 ortam kısıtı (L3)', () => {
         hiddenCount={4}
         restrictionMessage={MESAJ}
         onSelect={() => {}}
-      />,
+      />
     );
     expect(screen.getByTestId('logx-hidden-namespaces').textContent).toBe(MESAJ);
   });
@@ -128,14 +128,14 @@ describe('K3 ortam kısıtı (L3)', () => {
             overall_status: 'ok',
             hosts: [{ host: 'h1', status: 'ok', files: [] }],
             hiddenFiles: 3,
-            hiddenEnvs: ['PROD'],
+            hiddenEnvs: ['PROD']
           } as never
         }
         onSubmit={() => {}}
-      />,
+      />
     );
     expect(screen.getByTestId('logx-hidden-files').textContent).toMatch(
-      /3 dosya PROD ortamı LogX'te kısıtlı/,
+      /3 dosya PROD ortamı LogX'te kısıtlı/
     );
   });
 
@@ -144,7 +144,7 @@ describe('K3 ortam kısıtı (L3)', () => {
       <FileSelectionStep
         result={{ overall_status: 'ok', hosts: [{ host: 'h1', status: 'ok', files: [] }] } as never}
         onSubmit={() => {}}
-      />,
+      />
     );
     expect(screen.queryByTestId('logx-hidden-files')).toBeNull();
   });

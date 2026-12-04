@@ -31,43 +31,43 @@ const READ_FIELDS = Object.freeze([
   {
     path: 'GetChangeOrderByWfInstanceIdResult.ResultCode',
     reader: 'client.cjs',
-    why: 'Servis sonuc kodu — kayit bulunamadiginda mesajla birlikte doner.',
+    why: 'Servis sonuc kodu — kayit bulunamadiginda mesajla birlikte doner.'
   },
   {
     path: 'GetChangeOrderByWfInstanceIdResult.Result',
     reader: 'client.cjs',
-    why: 'Bos ise "kayit bulunamadi" sayilir ve is BASLATILMAZ.',
+    why: 'Bos ise "kayit bulunamadi" sayilir ve is BASLATILMAZ.'
   },
   {
     path: 'GetChangeOrderByWfInstanceIdResult.Result.PlannedStartDate',
     reader: 'window.cjs',
-    why: 'Kesinti penceresinin BASLANGICI (birincil kaynak).',
+    why: 'Kesinti penceresinin BASLANGICI (birincil kaynak).'
   },
   {
     path: 'GetChangeOrderByWfInstanceIdResult.Result.PlannedEndDate',
     reader: 'window.cjs',
-    why: 'Kesinti penceresinin BITISI (birincil kaynak).',
+    why: 'Kesinti penceresinin BITISI (birincil kaynak).'
   },
   {
     path: 'GetChangeOrderByWfInstanceIdResult.Result.PlannedInterruption.InterruptionStartDate',
     reader: 'window.cjs',
-    why: 'Planned* yoksa YEDEK baslangic.',
+    why: 'Planned* yoksa YEDEK baslangic.'
   },
   {
     path: 'GetChangeOrderByWfInstanceIdResult.Result.PlannedInterruption.InterruptionEndDate',
     reader: 'window.cjs',
-    why: 'Planned* yoksa YEDEK bitis.',
+    why: 'Planned* yoksa YEDEK bitis.'
   },
   {
     path: 'GetChangeOrderByWfInstanceIdResult.Result.OcoWfIdSubject',
     reader: 'change-gates.cjs',
-    why: 'SMART kaydina ve denetime yazilan baslik (birincil).',
+    why: 'SMART kaydina ve denetime yazilan baslik (birincil).'
   },
   {
     path: 'GetChangeOrderByWfInstanceIdResult.Result.Subject',
     reader: 'change-gates.cjs',
-    why: 'Baslik icin YEDEK alan.',
-  },
+    why: 'Baslik icin YEDEK alan.'
+  }
 ]);
 
 const READ_SET = new Set(READ_FIELDS.map((f) => f.path));
@@ -78,14 +78,20 @@ const MAX_FIELDS = 500;
 const MAX_VALUE_LEN = 300;
 
 function kisalt(v) {
-  if (v === null) return { type: 'null', value: null };
-  if (Array.isArray(v)) return { type: 'array', value: `[${v.length} oge]` };
-  if (typeof v === 'object') return { type: 'object', value: '{…}' };
+  if (v === null) {
+    return { type: 'null', value: null };
+  }
+  if (Array.isArray(v)) {
+    return { type: 'array', value: `[${v.length} oge]` };
+  }
+  if (typeof v === 'object') {
+    return { type: 'object', value: '{…}' };
+  }
   const s = String(v);
   return {
     type: typeof v,
     value: s.length > MAX_VALUE_LEN ? `${s.slice(0, MAX_VALUE_LEN)}…` : s,
-    truncated: s.length > MAX_VALUE_LEN,
+    truncated: s.length > MAX_VALUE_LEN
   };
 }
 
@@ -104,7 +110,9 @@ function walkFields(payload) {
       kirpildi = true;
       return;
     }
-    if (node === null || typeof node !== 'object') return;
+    if (node === null || typeof node !== 'object') {
+      return;
+    }
     for (const [k, v] of Object.entries(node)) {
       if (out.length >= MAX_FIELDS) {
         kirpildi = true;
@@ -115,12 +123,14 @@ function walkFields(payload) {
       out.push({
         path,
         ...bilgi,
-        read: READ_SET.has(path),
+        read: READ_SET.has(path)
         // Dizilerin ICINE girilmez: bir OCO kaydinda dizi alanlari (CI listesi,
         // onay adimlari) onlarca oge tasiyabilir ve ekrani okunmaz hale getirir.
         // Uzunluk gosterilir; icerigi gerekirse ham JSON'dan bakilir.
       });
-      if (v && typeof v === 'object' && !Array.isArray(v)) gez(v, path);
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        gez(v, path);
+      }
     }
   };
   gez(payload, '');
@@ -157,7 +167,7 @@ function diagnose(order, now = new Date()) {
     // Pencere karari.
     plannedSource: planned ? planned.source : null,
     window,
-    resultCode: order?.resultCode ?? null,
+    resultCode: order?.resultCode ?? null
   };
 }
 
@@ -175,13 +185,13 @@ function simulateGate({ diagnosis, ocoApplies }) {
   if (!diagnosis.window) {
     return {
       outcome: 'error',
-      message: 'Kayitta planlanan kesinti tarihi YOK — is BASLATILMAZ.',
+      message: 'Kayitta planlanan kesinti tarihi YOK — is BASLATILMAZ.'
     };
   }
   if (!diagnosis.window.ok) {
     return {
       outcome: 'error',
-      message: `Pencere okunamadi (${diagnosis.window.reason || 'bilinmiyor'}) — is BASLATILMAZ.`,
+      message: `Pencere okunamadi (${diagnosis.window.reason || 'bilinmiyor'}) — is BASLATILMAZ.`
     };
   }
   if (diagnosis.window.phase === 'expired') {
@@ -190,7 +200,7 @@ function simulateGate({ diagnosis, ocoApplies }) {
   if (diagnosis.window.phase === 'before') {
     return {
       outcome: 'deferred',
-      message: `Pencere HENUZ ACILMADI (${diagnosis.window.windowStartText}) — is simdi baslatilmaz.`,
+      message: `Pencere HENUZ ACILMADI (${diagnosis.window.windowStartText}) — is simdi baslatilmaz.`
     };
   }
   return { outcome: 'proceed', message: 'Pencere ACIK — is normal akisina devam eder.' };

@@ -19,7 +19,7 @@ const KUTULAR = Object.freeze([
   'arkIntranetNpr',
   'arkIntranetProd',
   'hostingInternetNprAcik',
-  'hostingInternetProd',
+  'hostingInternetProd'
 ]);
 const LOKASYON = new Set(['Pendik', 'Ankara']);
 const metin = (v, sinir = 200) => (typeof v === 'string' ? v.slice(0, sinir) : '');
@@ -28,9 +28,12 @@ const metin = (v, sinir = 200) => (typeof v === 'string' ? v.slice(0, sinir) : '
 function rvpAyari(env = process.env) {
   const bos = { icAlan: '', sunucular: {}, kutular: {} };
   const { deger, hata } = bolum('nginx.rvp', env);
-  if (hata) return { rvp: bos, hata };
-  if (!deger || typeof deger !== 'object' || Array.isArray(deger))
+  if (hata) {
+    return { rvp: bos, hata };
+  }
+  if (!deger || typeof deger !== 'object' || Array.isArray(deger)) {
     return { rvp: bos, hata: 'kurum ayari nginx.rvp bir nesne degil' };
+  }
   let atilan = 0;
   const sunucular = {};
   for (const [k, v] of Object.entries(deger.sunucular || {})) {
@@ -43,7 +46,7 @@ function rvpAyari(env = process.env) {
       lokasyon: v.lokasyon,
       domain: metin(v.domain, 253),
       surum: metin(v.surum, 80),
-      amac: metin(v.amac),
+      amac: metin(v.amac)
     };
   }
   const kutular = {};
@@ -51,11 +54,13 @@ function rvpAyari(env = process.env) {
     const liste = Array.isArray(deger.kutular?.[ad]) ? deger.kutular[ad] : [];
     const temiz = liste.map((h) => String(h).trim().toUpperCase()).filter((h) => SUNUCU.test(h));
     atilan += liste.length - temiz.length;
-    if (temiz.length) kutular[ad] = temiz;
+    if (temiz.length) {
+      kutular[ad] = temiz;
+    }
   }
   return {
     rvp: { icAlan: metin(deger.icAlan, 253), sunucular, kutular },
-    hata: atilan ? `kurum ayari nginx.rvp: ${atilan} gecersiz girdi atildi` : null,
+    hata: atilan ? `kurum ayari nginx.rvp: ${atilan} gecersiz girdi atildi` : null
   };
 }
 

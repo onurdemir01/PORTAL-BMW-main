@@ -9,7 +9,7 @@ export default function Donut({
   parts,
   size = 112,
   label,
-  sub,
+  sub
 }: {
   parts: { value: number; color: string; title: string }[];
   size?: number;
@@ -20,6 +20,11 @@ export default function Donut({
   const r = 40,
     c = 2 * Math.PI * r;
   const activeParts = parts.filter((p) => p.value > 0);
+  // Erisilebilir ad her zaman dolu: metin etiket varsa o (mevcut adlar korunur), yoksa dilim ozeti.
+  const ad =
+    typeof label === 'string' && label
+      ? label
+      : parts.map((p) => `${p.title}: ${nf(p.value)}`).join(', ') || 'Boş grafik';
   const slices = activeParts.reduce<
     Array<{ part: (typeof parts)[number]; len: number; offset: number }>
   >((list, p) => {
@@ -31,13 +36,7 @@ export default function Donut({
   }, []);
   return (
     <div className="flex items-center gap-3">
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 100 100"
-        role="img"
-        aria-label={typeof label === 'string' ? label : undefined}
-      >
+      <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={ad}>
         <circle cx="50" cy="50" r={r} fill="none" stroke="var(--bg-elevated)" strokeWidth="12" />
         {slices.map((s, i) => (
           <circle

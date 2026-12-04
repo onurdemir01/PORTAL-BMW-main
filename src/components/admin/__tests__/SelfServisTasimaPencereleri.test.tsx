@@ -19,7 +19,7 @@ const tasima = vi.hoisted(() => ({
   deneme: vi.fn(),
   tasi: vi.fn(),
   geriAlOnizleme: vi.fn(),
-  geriAl: vi.fn(),
+  geriAl: vi.fn()
 }));
 vi.mock('@/api/ssTasimaApi', () => ({ ssTasimaApi: tasima }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -29,7 +29,7 @@ import {
   DenemePenceresi,
   GeriAlPenceresi,
   SurveyYazPenceresi,
-  TasiPenceresi,
+  TasiPenceresi
 } from '../tabs/SelfServisTasimaPencereleri';
 
 const satir = (ek: Partial<SsTasimaSatiri> = {}): SsTasimaSatiri =>
@@ -42,11 +42,13 @@ const satir = (ek: Partial<SsTasimaSatiri> = {}): SsTasimaSatiri =>
     planHash: 'h1',
     surveyEylemi: 'yaz',
     deneme: null,
-    ...ek,
+    ...ek
   }) as SsTasimaSatiri;
 
 beforeEach(() => {
-  for (const f of [...Object.values(api), ...Object.values(tasima)]) f.mockReset();
+  for (const f of [...Object.values(api), ...Object.values(tasima)]) {
+    f.mockReset();
+  }
   toast.error.mockReset();
   toast.success.mockReset();
   api.surveySpecAdmin.mockResolvedValue({ ok: false });
@@ -61,9 +63,9 @@ describe('SurveyYazPenceresi', () => {
     surveyOzet: { kaynakSoru: 4, hedefSoru: 2, parolaSoru: 1 },
     surveyFarki: [
       { variable: 'eski_soru', etiket: 'yalniz_hedefte' },
-      { variable: 'ortak', etiket: 'ayni' },
+      { variable: 'ortak', etiket: 'ayni' }
     ],
-    ...ek,
+    ...ek
   });
 
   it('ozet, onay, geri okuma farki ve parola elle listesi', async () => {
@@ -72,7 +74,7 @@ describe('SurveyYazPenceresi', () => {
       .mockResolvedValueOnce({
         ok: false,
         message: 'Geri okuma tutmadi',
-        fark: [{ alan: 'default' }],
+        fark: [{ alan: 'default' }]
       })
       .mockResolvedValueOnce({ ok: true, parolaElle: ['db_parola'] });
     const bitti = vi.fn();
@@ -89,7 +91,7 @@ describe('SurveyYazPenceresi', () => {
     expect(screen.getByText(/"alan": "default"/)).toBeTruthy();
     fireEvent.click(yaz);
     expect(
-      await screen.findByText(/Şu parola sorularının varsayılanı AWX'te elle girilmeli/),
+      await screen.findByText(/Şu parola sorularının varsayılanı AWX'te elle girilmeli/)
     ).toBeTruthy();
     expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('db_parola'));
     expect(bitti).not.toHaveBeenCalled();
@@ -108,13 +110,13 @@ describe('SurveyYazPenceresi', () => {
         to={3}
         onKapat={vi.fn()}
         onBitti={bitti}
-      />,
+      />
     );
     expect(await screen.findByText(/Portal Survey Tasarımcısı kullanıyor/)).toBeTruthy();
     onayla(/üzerine yazılacağını anladım/);
     fireEvent.click(screen.getByTestId('survey-yaz-onay'));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Hedef survey'i okunamadı; raporu yenileyin."),
+      expect(toast.error).toHaveBeenCalledWith("Hedef survey'i okunamadı; raporu yenileyin.")
     );
     expect(tasima.surveyYaz).not.toHaveBeenCalled();
     unmount();
@@ -129,13 +131,13 @@ describe('SurveyYazPenceresi', () => {
         to={3}
         onKapat={vi.fn()}
         onBitti={bitti}
-      />,
+      />
     );
     await screen.findByText(/Portal Survey Tasarımcısı/);
     onayla(/üzerine yazılacağını anladım/);
     fireEvent.click(screen.getByTestId('survey-yaz-onay'));
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Hedef survey kapatıldı ve doğrulandı.'),
+      expect(toast.success).toHaveBeenCalledWith('Hedef survey kapatıldı ve doğrulandı.')
     );
     expect(bitti).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByTestId('survey-yaz-onay'));
@@ -154,14 +156,14 @@ describe('DenemePenceresi', () => {
       ok: true,
       surveyEnabled: true,
       fields: [
-        { name: 'hedef', label: 'Hedef', type: 'text', required: true, defaultValue: 'ORNAPP01' },
-      ],
+        { name: 'hedef', label: 'Hedef', type: 'text', required: true, defaultValue: 'ORNAPP01' }
+      ]
     });
     tasima.deneme
       .mockResolvedValueOnce({
         ok: false,
         onayGerekli: true,
-        degisiklikler: [{ alan: 'smart', once: null, simdi: true }],
+        degisiklikler: [{ alan: 'smart', once: null, simdi: true }]
       })
       .mockResolvedValueOnce({ ok: true, valid: true, resolvedExtraVars: { hedef: 'ORNAPP01' } })
       .mockResolvedValueOnce({ ok: true, jobId: 901 });
@@ -181,7 +183,7 @@ describe('DenemePenceresi', () => {
     expect(await screen.findByText(/Hedefte mevcut ayar var, üzerine yazılacak/)).toBeTruthy();
     expect(screen.getByText('smart').closest('li')?.textContent).toBe('smart: — → true');
     expect(
-      (screen.getByRole('button', { name: 'Hazırla ve doğrula' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: 'Hazırla ve doğrula' }) as HTMLButtonElement).disabled
     ).toBe(true);
     onayla(/Hedefteki ayarın üzerine yazılsın/);
     fireEvent.click(screen.getByRole('button', { name: 'Hazırla ve doğrula' }));
@@ -189,7 +191,7 @@ describe('DenemePenceresi', () => {
     expect(tasima.deneme.mock.calls[1][1]).toMatchObject({
       sadeceDogrula: true,
       hedefAyarUzerineYaz: true,
-      toT: 30,
+      toT: 30
     });
     const kostur = screen.getByTestId('deneme-kostur') as HTMLButtonElement;
     expect(kostur.disabled).toBe(true);
@@ -246,7 +248,7 @@ describe('TasiPenceresi', () => {
         to={3}
         onKapat={vi.fn()}
         onBitti={bitti}
-      />,
+      />
     );
     expect(screen.getByText(/Geçerli deneme koşusu: iş #901 başarılı/)).toBeTruthy();
     const tasi = screen.getByTestId('tasi-onay');
@@ -270,30 +272,25 @@ describe('TasiPenceresi', () => {
         to={3}
         onKapat={vi.fn()}
         onBitti={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText(/Geçerli bir deneme koşusu yok \(eski\)/)).toBeTruthy();
     onayla(/Deneme koşusu olmadan taşı/);
     fireEvent.change(screen.getByLabelText('Denemesiz taşıma gerekçesi'), {
-      target: { value: 'acil degisiklik' },
+      target: { value: 'acil degisiklik' }
     });
     fireEvent.click(screen.getByTestId('tasi-onay'));
     expect(tasima.tasi).toHaveBeenCalledWith(
       'a',
-      expect.objectContaining({ denemesizGerekce: 'acil degisiklik' }),
+      expect.objectContaining({ denemesizGerekce: 'acil degisiklik' })
     );
     unmount();
     render(
-      <TasiPenceresi
-        satir={satir({ durum: 'ENGEL' })}
-        to={3}
-        onKapat={vi.fn()}
-        onBitti={vi.fn()}
-      />,
+      <TasiPenceresi satir={satir({ durum: 'ENGEL' })} to={3} onKapat={vi.fn()} onBitti={vi.fn()} />
     );
     onayla(/Deneme koşusu olmadan taşı/);
     fireEvent.change(screen.getByLabelText('Denemesiz taşıma gerekçesi'), {
-      target: { value: 'acil degisiklik' },
+      target: { value: 'acil degisiklik' }
     });
     expect((screen.getByTestId('tasi-onay') as HTMLButtonElement).disabled).toBe(true);
   });
@@ -311,11 +308,11 @@ describe('GeriAlPenceresi', () => {
       {
         tur: 'ayar',
         baslik: 'Hedef ayari',
-        farklar: [{ alan: 'smart', once: false, simdi: true }],
-      },
+        farklar: [{ alan: 'smart', once: false, simdi: true }]
+      }
     ],
     uyarilar: ['Hedefte 2 is gecmisi kalir'],
-    ...ek,
+    ...ek
   });
 
   it('onay gereken degisikliklerle geri alir; red ve hata', async () => {
@@ -327,7 +324,7 @@ describe('GeriAlPenceresi', () => {
     const bitti = vi.fn();
     render(<GeriAlPenceresi satir={satir()} onKapat={vi.fn()} onBitti={bitti} />);
     expect(
-      await screen.findByText(/Kart #30 bağından kaynağa \(maestro2, template #20\)/),
+      await screen.findByText(/Kart #30 bağından kaynağa \(maestro2, template #20\)/)
     ).toBeTruthy();
     expect(screen.getByText('Taşımadan sonra kartta değişenler (korunur)')).toBeTruthy();
     expect(screen.getByText('Hedefte 2 is gecmisi kalir')).toBeTruthy();
@@ -342,7 +339,7 @@ describe('GeriAlPenceresi', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('ag koptu'));
     fireEvent.click(dugme);
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Servis A kaynağa geri alındı.'),
+      expect(toast.success).toHaveBeenCalledWith('Servis A kaynağa geri alındı.')
     );
     expect(bitti).toHaveBeenCalled();
   });
@@ -355,15 +352,15 @@ describe('GeriAlPenceresi', () => {
         okunamayan: [{ anahtar: 'oco', baslik: 'OCO kayitlari', hata: 'kilitli' }],
         onayGerekenDegisiklikler: [],
         bilgiDegisiklikleri: [],
-        uyarilar: [],
-      }),
+        uyarilar: []
+      })
     );
     const { unmount } = render(
-      <GeriAlPenceresi satir={satir()} onKapat={vi.fn()} onBitti={vi.fn()} />,
+      <GeriAlPenceresi satir={satir()} onKapat={vi.fn()} onBitti={vi.fn()} />
     );
     expect(await screen.findByText(/#2, Portal'da yok/)).toBeTruthy();
     expect(screen.getByText(/Bekleyen Smart talebi/).textContent).toContain(
-      '1 × Bekleyen Smart talebi',
+      '1 × Bekleyen Smart talebi'
     );
     expect(screen.getByText(/Kontrol edilemedi: OCO kayitlari/)).toBeTruthy();
     expect((screen.getByTestId('geri-al-onay') as HTMLButtonElement).disabled).toBe(true);

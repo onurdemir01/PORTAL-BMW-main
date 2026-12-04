@@ -28,14 +28,14 @@ export function useToast() {
       setTimeout(() => dismiss(id), duration);
       return id;
     },
-    [dismiss],
+    [dismiss]
   );
 
   const toast = {
     success: (msg: string, dur?: number) => add('success', msg, dur),
     error: (msg: string, dur?: number) => add('error', msg, dur),
     info: (msg: string, dur?: number) => add('info', msg, dur),
-    warning: (msg: string, dur?: number) => add('warning', msg, dur),
+    warning: (msg: string, dur?: number) => add('warning', msg, dur)
   };
 
   return { toasts, toast, dismiss };
@@ -59,5 +59,5 @@ export const toast: ToastFn = {
   success: (msg, dur) => _globalToast?.success(msg, dur),
   error: (msg, dur) => _globalToast?.error(msg, dur),
   info: (msg, dur) => _globalToast?.info(msg, dur),
-  warning: (msg, dur) => _globalToast?.warning(msg, dur),
+  warning: (msg, dur) => _globalToast?.warning(msg, dur)
 };

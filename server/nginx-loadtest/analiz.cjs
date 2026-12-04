@@ -169,96 +169,96 @@ const NEDENLER = Object.freeze([
   {
     onek: 'k6_rc',
     anlam: 'k6 hata koduyla bitti.',
-    cozum: 'Is ciktisindaki k6 mesajina bakin; kosuyu tekrarlayin.',
+    cozum: 'Is ciktisindaki k6 mesajina bakin; kosuyu tekrarlayin.'
   },
   {
     onek: 'wrk_rc',
     anlam: 'wrk hata koduyla bitti.',
-    cozum: 'Is ciktisindaki wrk mesajina bakin; kosuyu tekrarlayin.',
+    cozum: 'Is ciktisindaki wrk mesajina bakin; kosuyu tekrarlayin.'
   },
   {
     onek: '429',
     anlam: 'Rate limit (limit_req / limit_conn) asildi.',
-    cozum: "Hizlari dusurun; ayni IP'den baska yuk var mi bakin.",
+    cozum: "Hizlari dusurun; ayni IP'den baska yuk var mi bakin."
   },
   {
     onek: '5xx',
     anlam: 'Olcum fazinda sunucu hatasi (5xx).',
-    cozum: "error.log'a bakin; nedeni giderip kosuyu tekrarlayin.",
+    cozum: "error.log'a bakin; nedeni giderip kosuyu tekrarlayin."
   },
   {
     onek: 'http2',
     anlam: 'HTTP/2 ile gidildi.',
-    cozum: 'k6 surumunu ve GODEBUG=http2client=0 ayarini kontrol edin (HTTP/1.1 kosusu).',
+    cozum: 'k6 surumunu ve GODEBUG=http2client=0 ayarini kontrol edin (HTTP/1.1 kosusu).'
   },
   {
     onek: 'h2_disi',
     anlam: 'HTTP/2 kosusunda HTTP/2 disi yanit geldi.',
-    cozum: 'Hedefin bu Host icin h2 sundugunu (on kontrol) dogrulayin; ya da HTTP/1.1 ile kosun.',
+    cozum: 'Hedefin bu Host icin h2 sundugunu (on kontrol) dogrulayin; ya da HTTP/1.1 ile kosun.'
   },
   {
     onek: 'protokol_farkli',
     anlam: 'Yuk araci istenen protokolu kullanmadi.',
-    cozum: 'Ansible deposunu (yuk_k6.js) guncelleyin; kosuyu tekrarlayin.',
+    cozum: 'Ansible deposunu (yuk_k6.js) guncelleyin; kosuyu tekrarlayin.'
   },
   {
     onek: 'hata_',
     anlam: "Istek hatasi %0.1'i asti (404, zaman asimi ...).",
     cozum:
-      'Senaryodaki yollar hala 200 mu (deploy oldu mu)? Gerekirse senaryoyu yenileyin, kosuyu tekrarlayin.',
+      'Senaryodaki yollar hala 200 mu (deploy oldu mu)? Gerekirse senaryoyu yenileyin, kosuyu tekrarlayin.'
   },
   {
     onek: 'log_istemci_farki',
     anlam: "Sunucu logundaki istek sayisi k6'nin saydigindan %2'den fazla farkli.",
-    cozum: 'Dogru sunucu ve IP mi? Isteklerin bir kismi baska sunucuya mi gidiyor?',
+    cozum: 'Dogru sunucu ve IP mi? Isteklerin bir kismi baska sunucuya mi gidiyor?'
   },
   {
     onek: 'kayit:log_dondu',
     anlam: 'Kayit sirasinda log dondu ya da kuculdu (rotate).',
-    cozum: 'Kosuyu tekrarlayin.',
+    cozum: 'Kosuyu tekrarlayin.'
   },
   {
     onek: 'disk_',
     anlam: '/web_log %65 ya da ustu dolu; disk_cleaner loglari sifirlayabilir.',
-    cozum: 'Yer acilmasini bekleyin.',
+    cozum: 'Yer acilmasini bekleyin.'
   },
   {
     onek: 'konf_degisti',
     anlam: 'Kayit sirasinda nginx konfigurasyonu degisti.',
-    cozum: 'Deney suresince o sunucuya konf dagitilmamali.',
+    cozum: 'Deney suresince o sunucuya konf dagitilmamali.'
   },
   {
     onek: 'pencere_kisa',
     anlam: "Kaydedici olcum fazinin 30 sn'den azini gordu (gec basladi / erken durdu).",
-    cozum: 'Kosuyu tekrarlayin; kaydedici erken durduysa is ciktisina bakin.',
+    cozum: 'Kosuyu tekrarlayin; kaydedici erken durduysa is ciktisina bakin.'
   },
   {
     onek: 'reload',
     anlam: 'Olcum penceresinde reload oldu (worker PID kumesi degisti).',
-    cozum: "Eski worker'lar ('shutting down') bitene kadar bekleyip kosuyu tekrarlayin.",
+    cozum: "Eski worker'lar ('shutting down') bitene kadar bekleyip kosuyu tekrarlayin."
   },
   {
     onek: 'hatali_kosu',
     anlam:
       "kos.sh / wrk_kos.sh bu TUR'u durdurdu (429 / 5xx / soket / hata orani / http2 / protokol / hata kodu / olcum yok).",
-    cozum: 'Nedeni giderip yeni kosu baslatin.',
+    cozum: 'Nedeni giderip yeni kosu baslatin.'
   },
   {
     onek: 'tamamlanmadi',
     anlam: 'TUR baslatildi ama istemci sonucu yazilmadi (kosu kesildi ya da durduruldu).',
-    cozum: 'Yeni kosu baslatin.',
+    cozum: 'Yeni kosu baslatin.'
   },
   {
     onek: 'sunucu_ayari_kanitsiz',
     anlam: 'Kosu oncesi sunucu ayari istendi ama hazirlik kaniti yok ya da istenenle uyusmuyor.',
-    cozum: 'Ansible deposunu (hazirlik.sh) guncelleyin; is ciktisina bakip kosuyu tekrarlayin.',
+    cozum: 'Ansible deposunu (hazirlik.sh) guncelleyin; is ciktisina bakip kosuyu tekrarlayin.'
   },
   {
     onek: 'doyma:',
     anlam:
       'Istenen hiz tutturulamadi (dropped > 0), hedefin CPU ortalamasi %90 ustunde ya da yuk makinesi doydu (bosta CPU %20 altinda).',
-    cozum: 'Daha dusuk hizla kosun; kapasite tahmini bu kademede gecerli degil.',
-  },
+    cozum: 'Daha dusuk hizla kosun; kapasite tahmini bu kademede gecerli degil.'
+  }
 ]);
 
 // Analizin urettigi TUM neden / uyari kodlari (sabit liste; arayuz bunlari duz Turkce cumleye esler,
@@ -274,7 +274,7 @@ const NEDEN_KALIPLARI = Object.freeze([
   {
     kod: 'protokol_farkli',
     tur: 'neden',
-    re: /^protokol_farkli\(beklenen=(h1|h2),olculen=(h1|h2|yok)\)$/,
+    re: /^protokol_farkli\(beklenen=(h1|h2),olculen=(h1|h2|yok)\)$/
   },
   { kod: 'hata', tur: 'neden', re: /^hata_%([0-9.]+)\(>%0\.1\)$/ },
   { kod: 'log_istemci_farki', tur: 'neden', re: /^log_istemci_farki_%([0-9.]+)$/ },
@@ -295,7 +295,7 @@ const NEDEN_KALIPLARI = Object.freeze([
   {
     kod: 'yeni_kipinde_yeniden_kullanim',
     tur: 'uyari',
-    re: /^yeni_kipinde_baglanti_yeniden_kullanilmis_%(\d+)$/,
+    re: /^yeni_kipinde_baglanti_yeniden_kullanilmis_%(\d+)$/
   },
   { kod: 'dropped_iterations', tur: 'uyari', re: /^dropped_iterations=(\d+)$/ },
   { kod: 'sunucu_kaydi_yok', tur: 'uyari', re: /^sunucu_kaydi_yok$/ },
@@ -307,17 +307,17 @@ const NEDEN_KALIPLARI = Object.freeze([
   {
     kod: 'tekrar_kosu_ayristirilamadi',
     tur: 'uyari',
-    re: /^tekrar_kosu_ayristirilamadi\(log'da_deneme_kolonu_yok\)$/,
+    re: /^tekrar_kosu_ayristirilamadi\(log'da_deneme_kolonu_yok\)$/
   },
   {
     kod: 'tekrar_kosu_deneme',
     tur: 'uyari',
-    re: /^tekrar_kosu:deneme_(\d+)_kullanildi\((\d+)_eski_satir_atildi\)$/,
+    re: /^tekrar_kosu:deneme_(\d+)_kullanildi\((\d+)_eski_satir_atildi\)$/
   },
   {
     kod: 'cpu_olculemedi',
     tur: 'uyari',
-    re: /^cpu_olculemedi\((reload|sayac_geriledi|net_negatif)\)$/,
+    re: /^cpu_olculemedi\((reload|sayac_geriledi|net_negatif)\)$/
   },
   { kod: 'yuk_cpu_olculemedi', tur: 'uyari', re: /^yuk_cpu_olculemedi$/ },
   // 2026-11-13 nginx'siz hedef: kesit var ama bu TUR'un penceresinde hedef CPU ornegi yok.
@@ -327,10 +327,10 @@ const NEDEN_KALIPLARI = Object.freeze([
   {
     kod: 'nginx_bellek_artisi',
     tur: 'uyari',
-    re: /^nginx_bellek_artisi\(ilk=(\d+)MB,son=(\d+)MB,kosu_sonu=(\d+)MB\)$/,
+    re: /^nginx_bellek_artisi\(ilk=(\d+)MB,son=(\d+)MB,kosu_sonu=(\d+)MB\)$/
   },
   // 2026-11-03 bant genisligi (bilgi): TUR uyarisi.
-  { kod: 'ag_kullanim_yuksek', tur: 'uyari', re: /^ag_kullanim_yuksek\((hedef|yuk),%([0-9.]+)\)$/ },
+  { kod: 'ag_kullanim_yuksek', tur: 'uyari', re: /^ag_kullanim_yuksek\((hedef|yuk),%([0-9.]+)\)$/ }
 ]);
 
 // istemci_<TUR>.csv'den sayi olarak alinan alanlar (karsilastir.py kosu_hesapla ile ayni liste).
@@ -356,7 +356,7 @@ const ISTEMCI_SAYI = Object.freeze([
   'p95_config',
   'p95_buyuk',
   'isinma_sn',
-  'sure_sn',
+  'sure_sn'
 ]);
 const GRUP_ORTALAMA = Object.freeze([
   'rps_gercek',
@@ -371,7 +371,7 @@ const GRUP_ORTALAMA = Object.freeze([
   'govde_bayt_istek',
   'host_cpu_ort',
   'p95_buyuk',
-  'diger_rps',
+  'diger_rps'
 ]);
 const FARK_ALANLARI = Object.freeze([
   'cpu_ms_istek',
@@ -384,7 +384,7 @@ const FARK_ALANLARI = Object.freeze([
   'host_cpu_ort',
   'bayt_istek',
   'govde_bayt_istek',
-  'sunucu_rt_p95',
+  'sunucu_rt_p95'
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -396,29 +396,44 @@ const FARK_ALANLARI = Object.freeze([
  * eder (DB satiri). Soz dizimi sonuc.cjs ile ortak (py-bicim.cjs); esdegerlik testte kilitli (AN9).
  */
 function sayi(x) {
-  if (x === null || x === undefined) return null;
-  if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+  if (x === null || x === undefined) {
+    return null;
+  }
+  if (typeof x === 'number') {
+    return Number.isFinite(x) ? x : null;
+  }
   const s = String(x).trim();
   const k = s.toLowerCase();
-  if (s === '' || k === 'nan' || k === '-' || k === 'none' || k === 'null') return null;
-  if (!pyOndalikBicimi(s)) return null;
+  if (s === '' || k === 'nan' || k === '-' || k === 'none' || k === 'null') {
+    return null;
+  }
+  if (!pyOndalikBicimi(s)) {
+    return null;
+  }
   const v = Number(s.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
 
 /** CPython 3.12 sum() (float listesi): Neumaier telafili toplam. */
 function pyToplam(xs) {
-  if (!xs.length) return 0;
+  if (!xs.length) {
+    return 0;
+  }
   let f = 0 + xs[0];
   let c = 0;
   for (let i = 1; i < xs.length; i++) {
     const x = xs[i];
     const t = f + x;
-    if (Math.abs(f) >= Math.abs(x)) c += f - t + x;
-    else c += x - t + f;
+    if (Math.abs(f) >= Math.abs(x)) {
+      c += f - t + x;
+    } else {
+      c += x - t + f;
+    }
     f = t;
   }
-  if (c !== 0 && Number.isFinite(c)) f += c;
+  if (c !== 0 && Number.isFinite(c)) {
+    f += c;
+  }
   return f;
 }
 
@@ -432,7 +447,9 @@ function esikGecti(deger, esik) {
 }
 
 function yuzdelik(degerler, p) {
-  if (!degerler.length) return null;
+  if (!degerler.length) {
+    return null;
+  }
   const d = Float64Array.from(degerler).sort();
   const k = ((d.length - 1) * p) / 100.0;
   const a = Math.floor(k);
@@ -444,8 +461,12 @@ function yuzdelik(degerler, p) {
 function medyan(xs) {
   const d = Float64Array.from(xs).sort();
   const n = d.length;
-  if (!n) return null;
-  if (n % 2 === 1) return d[(n - 1) / 2];
+  if (!n) {
+    return null;
+  }
+  if (n % 2 === 1) {
+    return d[(n - 1) / 2];
+  }
   return (d[n / 2 - 1] + d[n / 2]) / 2;
 }
 
@@ -456,13 +477,17 @@ function ortalama(xs) {
 
 function gurultu(xs) {
   const v = xs.filter((x) => x !== null && x !== undefined);
-  if (v.length < 2) return null;
+  if (v.length < 2) {
+    return null;
+  }
   const m = pyToplam(v) / v.length;
   return m ? (Math.max(...v) - Math.min(...v)) / m : null;
 }
 
 function oran(a, b) {
-  if (a === null || a === undefined || b === null || b === undefined || b === 0) return null;
+  if (a === null || a === undefined || b === null || b === undefined || b === 0) {
+    return null;
+  }
   return (a - b) / b;
 }
 
@@ -470,8 +495,12 @@ function oran(a, b) {
 function pyYuvarla(x) {
   const f = Math.floor(x);
   const d = x - f;
-  if (d > 0.5) return f + 1;
-  if (d < 0.5) return f;
+  if (d > 0.5) {
+    return f + 1;
+  }
+  if (d < 0.5) {
+    return f;
+  }
   return f % 2 === 0 ? f : f + 1;
 }
 
@@ -480,8 +509,12 @@ function pyYuvarla(x) {
  * (toFixed yukari gider: 0.125 -> '0.13', Python '0.12'). Negatif sifir isaretini korur ('-0.0').
  */
 function fx(x, n) {
-  if (Number.isNaN(x)) return 'nan';
-  if (!Number.isFinite(x)) return x > 0 ? 'inf' : '-inf';
+  if (Number.isNaN(x)) {
+    return 'nan';
+  }
+  if (!Number.isFinite(x)) {
+    return x > 0 ? 'inf' : '-inf';
+  }
   const neg = x < 0 || Object.is(x, -0);
   const a = Math.abs(x);
   let s;
@@ -494,7 +527,9 @@ function fx(x, n) {
     const kalan = tam.slice(nokta + 1 + n);
     if (/^50*$/.test(kalan)) {
       const kesik = n > 0 ? tam.slice(0, nokta + 1 + n) : tam.slice(0, nokta);
-      if (Number(kesik[kesik.length - 1]) % 2 === 0) s = kesik;
+      if (Number(kesik[kesik.length - 1]) % 2 === 0) {
+        s = kesik;
+      }
     }
   }
   return (neg ? '-' : '') + s;
@@ -509,7 +544,9 @@ function fxs(x, n) {
 /** Python '%d' (float -> int: sifira dogru keser). */
 function fd(x) {
   const t = Math.trunc(x);
-  if (Math.abs(t) >= 1e21) return BigInt(t).toString();
+  if (Math.abs(t) >= 1e21) {
+    return BigInt(t).toString();
+  }
   return String(t === 0 ? 0 : t);
 }
 
@@ -522,7 +559,11 @@ function kesitSec(kesitler, w0, w1) {
   let enCok = 0;
   for (const k of kesitler) {
     let c = 0;
-    for (const o of k.ornekler) if (w0 <= o.t && o.t <= w1) c++;
+    for (const o of k.ornekler) {
+      if (w0 <= o.t && o.t <= w1) {
+        c++;
+      }
+    }
     if (c > enCok) {
       enIyi = k;
       enCok = c;
@@ -538,11 +579,15 @@ function clkAl(kesit) {
 
 function pencereCpu(ornekler, w0, w1, clk) {
   const ic = ornekler.filter((o) => w0 <= o.t && o.t <= w1);
-  if (ic.length < 2) return null;
+  if (ic.length < 2) {
+    return null;
+  }
   const a = ic[0];
   const b = ic[ic.length - 1];
   const dt = b.t - a.t;
-  if (dt <= 0) return null;
+  if (dt <= 0) {
+    return null;
+  }
   const reload = new Set(ic.map((o) => o.p)).size > 1 || ic.some((o) => o.k > 0);
   const hostOrt = b.tot > a.tot ? (100.0 * (b.busy - a.busy)) / (b.tot - a.tot) : null;
   let hostMax = null;
@@ -554,7 +599,9 @@ function pencereCpu(ornekler, w0, w1, clk) {
       hostMax = hostMax === null ? v : pyMax(hostMax, v);
     }
   }
-  if (hostMax === null) hostMax = hostOrt;
+  if (hostMax === null) {
+    hostMax = hostOrt;
+  }
   return {
     t0: a.t,
     t1: b.t,
@@ -563,7 +610,7 @@ function pencereCpu(ornekler, w0, w1, clk) {
     user: ((b.u - a.u) * 1000.0) / clk / dt,
     sys: ((b.s - a.s) * 1000.0) / clk / dt,
     host_ort: hostOrt,
-    host_max: hostMax,
+    host_max: hostMax
   };
 }
 
@@ -572,17 +619,27 @@ function pencereCpu(ornekler, w0, w1, clk) {
  * kaydedicisi ayni makinede: saat kaymasi yok). Kesit yoksa, pencere < 10 sn ya da 2'den az ornek: null.
  */
 function yukBostaCpu(yukKesitler, zaman, isinmaSn) {
-  if (!Array.isArray(yukKesitler) || !yukKesitler.length || !zaman) return null;
+  if (!Array.isArray(yukKesitler) || !yukKesitler.length || !zaman) {
+    return null;
+  }
   const w0 = zaman[0] + (isinmaSn || 0) + 3;
   const w1 = zaman[1] - 2;
-  if (!(w1 - w0 >= YUK_PENCERE_MIN_SN)) return null;
+  if (!(w1 - w0 >= YUK_PENCERE_MIN_SN)) {
+    return null;
+  }
   const kesit = kesitSec(yukKesitler, w0, w1);
-  if (kesit === null) return null;
+  if (kesit === null) {
+    return null;
+  }
   const ic = kesit.ornekler.filter((o) => w0 <= o.t && o.t <= w1);
-  if (ic.length < 2) return null;
+  if (ic.length < 2) {
+    return null;
+  }
   const a = ic[0];
   const b = ic[ic.length - 1];
-  if (!(b.tot > a.tot)) return null;
+  if (!(b.tot > a.tot)) {
+    return null;
+  }
   const mesgul = (100.0 * (b.busy - a.busy)) / (b.tot - a.tot);
   return Math.min(100, Math.max(0, 100.0 - mesgul));
 }
@@ -593,17 +650,27 @@ function yukBostaCpu(yukKesitler, zaman, isinmaSn) {
  * orneklik kayan pencereden (pencereCpu ile ayni kural). Pencere < 10 sn, 2'den az ornek ya da sayac ilerlemedi: null.
  */
 function hedefHostCpu(kesitler, zaman, isinmaSn) {
-  if (!Array.isArray(kesitler) || !kesitler.length || !zaman) return null;
+  if (!Array.isArray(kesitler) || !kesitler.length || !zaman) {
+    return null;
+  }
   const w0 = zaman[0] + (isinmaSn || 0) + 3;
   const w1 = zaman[1] - 2;
-  if (!(w1 - w0 >= YUK_PENCERE_MIN_SN)) return null;
+  if (!(w1 - w0 >= YUK_PENCERE_MIN_SN)) {
+    return null;
+  }
   const kesit = kesitSec(kesitler, w0, w1);
-  if (kesit === null) return null;
+  if (kesit === null) {
+    return null;
+  }
   const ic = kesit.ornekler.filter((o) => w0 <= o.t && o.t <= w1);
-  if (ic.length < 2) return null;
+  if (ic.length < 2) {
+    return null;
+  }
   const a = ic[0];
   const b = ic[ic.length - 1];
-  if (!(b.tot > a.tot)) return null;
+  if (!(b.tot > a.tot)) {
+    return null;
+  }
   const yuzde = (x, y) => Math.min(100, Math.max(0, (100.0 * (y.busy - x.busy)) / (y.tot - x.tot)));
   const ort = yuzde(a, b);
   let max = null;
@@ -623,7 +690,7 @@ const enBuyuk = (xs) => (xs.length ? xs.reduce((a, b) => (b > a ? b : a)) : null
 const bosYuzdeleri = (ic) =>
   ic
     .filter(
-      (o) => o.mt !== null && o.mt !== undefined && o.mt > 0 && o.ma !== null && o.ma !== undefined,
+      (o) => o.mt !== null && o.mt !== undefined && o.mt > 0 && o.ma !== null && o.ma !== undefined
     )
     .map((o) => Math.min(100, Math.max(0, (100.0 * o.ma) / o.mt)));
 
@@ -640,7 +707,7 @@ function bellekOlc(ctx, kesitAdi, w0, w1, zaman, isinmaSn, uyari) {
     hedef_bos_min_yuzde: null,
     yuk_bellek_yuzde: null,
     yuk_bos_min_yuzde: null,
-    arac_rss_max_mb: null,
+    arac_rss_max_mb: null
   };
   let olculdu = false;
   let kesit = null;
@@ -680,11 +747,15 @@ function bellekOlc(ctx, kesitAdi, w0, w1, zaman, isinmaSn, uyari) {
       olculdu = true;
     }
   }
-  if (!olculdu) return null;
-  if (o.hedef_bos_min_yuzde !== null && o.hedef_bos_min_yuzde < BELLEK_BOS_ESIK)
+  if (!olculdu) {
+    return null;
+  }
+  if (o.hedef_bos_min_yuzde !== null && o.hedef_bos_min_yuzde < BELLEK_BOS_ESIK) {
     uyari.push(`bellek_bos_az(hedef,%${fx(asagiOndalik(o.hedef_bos_min_yuzde), 1)})`);
-  if (o.yuk_bos_min_yuzde !== null && o.yuk_bos_min_yuzde < BELLEK_BOS_ESIK)
+  }
+  if (o.yuk_bos_min_yuzde !== null && o.yuk_bos_min_yuzde < BELLEK_BOS_ESIK) {
     uyari.push(`bellek_bos_az(yuk,%${fx(asagiOndalik(o.yuk_bos_min_yuzde), 1)})`);
+  }
   return { ...o, _kesit: kesit, _t0: t0 };
 }
 
@@ -700,15 +771,25 @@ function bellekSizintisi(ctx, hesaplar) {
       .filter((b) => b && b._kesit === k.anahtar && b.nginx_rss_ort_mb !== null && b._t0 !== null)
       .sort((a, b) => a._t0 - b._t0)
       .map((b) => b.nginx_rss_ort_mb);
-    if (nokta.length < 2) continue;
-    if (nokta.some((v, i) => i > 0 && v < nokta[i - 1])) continue;
+    if (nokta.length < 2) {
+      continue;
+    }
+    if (nokta.some((v, i) => i > 0 && v < nokta[i - 1])) {
+      continue;
+    }
     const ilk = nokta[0];
     const son = nokta[nokta.length - 1];
-    if (!(ilk > 0) || son - ilk < SIZINTI_MB || son - ilk < SIZINTI_ORAN * ilk) continue;
+    if (!(ilk > 0) || son - ilk < SIZINTI_MB || son - ilk < SIZINTI_ORAN * ilk) {
+      continue;
+    }
     const rss = k.ornekler.map((x) => x.rss).filter((v) => v !== null && v !== undefined);
-    if (!rss.length) continue;
+    if (!rss.length) {
+      continue;
+    }
     const kosuSonu = MB(rss[rss.length - 1]);
-    if (kosuSonu < SIZINTI_GERI_ORAN * son) continue;
+    if (kosuSonu < SIZINTI_GERI_ORAN * son) {
+      continue;
+    }
     return `nginx_bellek_artisi(ilk=${fd(pyYuvarla(ilk))}MB,son=${fd(pyYuvarla(son))}MB,kosu_sonu=${fd(pyYuvarla(kosuSonu))}MB)`;
   }
   return null;
@@ -721,18 +802,26 @@ function bellekSizintisi(ctx, hesaplar) {
  */
 function nicPencere(ornekler, a, b) {
   const ic = ornekler.filter((o) => a <= o.t && o.t <= b);
-  if (ic.length < 2) return null;
+  if (ic.length < 2) {
+    return null;
+  }
   const x = ic[0];
   const y = ic[ic.length - 1];
   const dt = y.t - x.t;
-  if (!(dt > 0)) return null;
+  if (!(dt > 0)) {
+    return null;
+  }
   let rxMax = null;
   let txMax = null;
   let j = 0;
   for (let i = 1; i < ic.length; i++) {
-    while (j + 1 < i && ic[i].t - ic[j + 1].t >= AG_TEPE_SN) j++;
+    while (j + 1 < i && ic[i].t - ic[j + 1].t >= AG_TEPE_SN) {
+      j++;
+    }
     const d = ic[i].t - ic[j].t;
-    if (!(d >= AG_TEPE_SN)) continue;
+    if (!(d >= AG_TEPE_SN)) {
+      continue;
+    }
     const r = ((ic[i].rx - ic[j].rx) * 8) / d;
     const t = ((ic[i].tx - ic[j].tx) * 8) / d;
     rxMax = rxMax === null ? r : Math.max(rxMax, r);
@@ -743,7 +832,7 @@ function nicPencere(ornekler, a, b) {
     tx_ort_bps: ((y.tx - x.tx) * 8) / dt,
     rx_max_bps: rxMax,
     tx_max_bps: txMax,
-    sn: dt,
+    sn: dt
   };
 }
 
@@ -754,7 +843,7 @@ function agKesitBilgisi(k) {
   return {
     arayuz: typeof b.arayuz === 'string' && b.arayuz ? b.arayuz.slice(0, 32) : null,
     secim: typeof b.secim === 'string' && b.secim ? b.secim.slice(0, 80) : null,
-    hiz_mbps: hiz !== null && hiz > 0 ? hiz : null,
+    hiz_mbps: hiz !== null && hiz > 0 ? hiz : null
   };
 }
 
@@ -767,7 +856,9 @@ function kaydediciSayi(k, ad) {
 /** NIC olcumu + arayuz bilgisi + kullanim % (yon basina en yuksek / hiz). */
 function nicOlc(k, a, b) {
   const p = k ? nicPencere(k.ornekler, a, b) : null;
-  if (!p) return null;
+  if (!p) {
+    return null;
+  }
   const bilgi = agKesitBilgisi(k);
   const enCok = Math.max(p.rx_max_bps ?? p.rx_ort_bps, p.tx_max_bps ?? p.tx_ort_bps);
   const kullanim = bilgi.hiz_mbps ? (100.0 * enCok) / (bilgi.hiz_mbps * 1e6) : null;
@@ -782,44 +873,55 @@ function agOlc(ctx, tur, kesitAdi, w0, w1, zaman, isinmaSn, uyari, genelKesit = 
   const o = { test_alinan_bps: null, test_gonderilen_bps: null, hedef: null, yuk: null };
   const ia = ctx.istemciAg.get(tur);
   if (ia && ia.sure !== null && ia.sure > 0) {
-    if (ia.alinan !== null) o.test_alinan_bps = (ia.alinan * 8) / ia.sure;
-    if (ia.gonderilen !== null) o.test_gonderilen_bps = (ia.gonderilen * 8) / ia.sure;
+    if (ia.alinan !== null) {
+      o.test_alinan_bps = (ia.alinan * 8) / ia.sure;
+    }
+    if (ia.gonderilen !== null) {
+      o.test_gonderilen_bps = (ia.gonderilen * 8) / ia.sure;
+    }
   }
   if (kesitAdi && w0 !== null && w1 !== null && w1 > w0) {
     o.hedef = nicOlc(
       ctx.agHedef.find((k) => k.anahtar === kesitAdi),
       w0,
-      w1,
+      w1
     );
   } else if (genelKesit && zaman) {
     // Nginx'siz hedef: genel CPU kesitiyle ayni anahtar ve yuk makinesi penceresi (log saati yok).
     const g0 = zaman[0] + (isinmaSn || 0) + 3;
     const g1 = zaman[1] - 2;
-    if (g1 > g0)
+    if (g1 > g0) {
       o.hedef = nicOlc(
         ctx.agHedef.find((k) => k.anahtar === genelKesit),
         g0,
-        g1,
+        g1
       );
+    }
   }
   if (ctx.agYuk.length && zaman) {
     const y0 = zaman[0] + (isinmaSn || 0) + 3;
     const y1 = zaman[1] - 2;
-    if (y1 > y0) o.yuk = nicOlc(kesitSec(ctx.agYuk, y0, y1), y0, y1);
+    if (y1 > y0) {
+      o.yuk = nicOlc(kesitSec(ctx.agYuk, y0, y1), y0, y1);
+    }
   }
-  if (o.test_alinan_bps === null && o.test_gonderilen_bps === null && !o.hedef && !o.yuk)
+  if (o.test_alinan_bps === null && o.test_gonderilen_bps === null && !o.hedef && !o.yuk) {
     return null;
+  }
   for (const taraf of ['hedef', 'yuk']) {
     const v = o[taraf] ? o[taraf].kullanim_max_yuzde : null;
-    if (v !== null && v > AG_KULLANIM_ESIK)
+    if (v !== null && v > AG_KULLANIM_ESIK) {
       uyari.push(`ag_kullanim_yuksek(${taraf},%${fx(asagiOndalik(v), 1)})`);
+    }
   }
   return o;
 }
 
 /** bdetay ornegi -> nokta (MB; adet). */
 function bdNokta(x) {
-  if (!x) return null;
+  if (!x) {
+    return null;
+  }
   const mb = (v) => (v === null || v === undefined ? null : MB(v));
   return {
     t: x.t,
@@ -827,7 +929,7 @@ function bdNokta(x) {
     shmem_mb: mb(x.sh),
     file_mb: mb(x.fi),
     pss_mb: mb(x.pss),
-    baglanti: x.bg ?? null,
+    baglanti: x.bg ?? null
   };
 }
 const ortVeyaNull = (xs) => (xs.length ? pyToplam(xs) / xs.length : null);
@@ -844,20 +946,30 @@ const dolu = (ic, a) => ic.map((x) => x[a]).filter((v) => v !== null && v !== un
  */
 function isciDegisti(ctx, kesitAdi, a, b) {
   const k = ctx.kesitler.find((x) => x.anahtar === kesitAdi);
-  if (!k) return null;
+  if (!k) {
+    return null;
+  }
   const lo = Math.min(a, b) - 0.5;
   const hi = Math.max(a, b) + 0.5;
   const ic = k.ornekler.filter((o) => lo <= o.t && o.t <= hi);
-  if (!ic.length) return null;
+  if (!ic.length) {
+    return null;
+  }
   return ic.some((o) => o.k > 0 || o.p !== ic[0].p);
 }
 
 function bdetayOlc(ctx, kesitAdi, w0, w1, zaman, ofs) {
-  if (!kesitAdi || w0 === null || w1 === null || !(w1 > w0)) return null;
+  if (!kesitAdi || w0 === null || w1 === null || !(w1 > w0)) {
+    return null;
+  }
   const k = ctx.bdetayKesitler.find((x) => x.anahtar === kesitAdi);
-  if (!k?.ornekler.length) return null;
+  if (!k?.ornekler.length) {
+    return null;
+  }
   const ic = k.ornekler.filter((x) => w0 <= x.t && x.t <= w1);
-  if (!ic.length) return null;
+  if (!ic.length) {
+    return null;
+  }
   const bg = dolu(ic, 'bg');
   const o = {
     t0: ic[0].t,
@@ -872,25 +984,36 @@ function bdetayOlc(ctx, kesitAdi, w0, w1, zaman, ofs) {
     dinlenme: null,
     dinlenme_sn: null,
     taban_isci_degisti: null,
-    dinlenme_isci_degisti: null,
+    dinlenme_isci_degisti: null
   };
   if (zaman && ofs !== null) {
     const bas = zaman[0] + ofs;
     const bit = zaman[1] + ofs;
     let taban = null;
-    for (const x of k.ornekler) if (x.t <= bas) taban = x;
+    for (const x of k.ornekler) {
+      if (x.t <= bas) {
+        taban = x;
+      }
+    }
     o.taban = bdNokta(taban);
     if (taban) {
       const td = isciDegisti(ctx, kesitAdi, taban.t, o.son.t);
       o.taban_isci_degisti = (taban.k ?? 0) > 0 || td === true ? true : td;
     }
     let sonraki = null;
-    for (const z of ctx.zamanTum)
-      if (z[1] > zaman[1] && (sonraki === null || z[1] < sonraki)) sonraki = z[1];
+    for (const z of ctx.zamanTum) {
+      if (z[1] > zaman[1] && (sonraki === null || z[1] < sonraki)) {
+        sonraki = z[1];
+      }
+    }
     let din = null;
     for (const x of k.ornekler) {
-      if (x.t < bit + DINLENME_MIN_SN) continue;
-      if (sonraki !== null && x.t >= sonraki + ofs) break;
+      if (x.t < bit + DINLENME_MIN_SN) {
+        continue;
+      }
+      if (sonraki !== null && x.t >= sonraki + ofs) {
+        break;
+      }
       din = x;
     }
     if (din) {
@@ -909,11 +1032,17 @@ function bdetayOlc(ctx, kesitAdi, w0, w1, zaman, ofs) {
  * hedef tabani verilmez (saat farki bilinmeden pencere ilk adimin yukune tasabilir). Yuk kesiti yuk makinesi saatinde.
  */
 function agBosta(ctx, ilkBas, ofs = null) {
-  if (ilkBas === null) return null;
+  if (ilkBas === null) {
+    return null;
+  }
   const olc = (k, kay) => {
-    if (!k || kay === null) return null;
+    if (!k || kay === null) {
+      return null;
+    }
     const p = nicPencere(k.ornekler, -Infinity, ilkBas + kay - 2);
-    if (!p || p.sn < AG_BOSTA_MIN_SN) return null;
+    if (!p || p.sn < AG_BOSTA_MIN_SN) {
+      return null;
+    }
     return { rx_bps: p.rx_ort_bps, tx_bps: p.tx_ort_bps, sn: p.sn, ...agKesitBilgisi(k) };
   };
   const enUzun = (ks) =>
@@ -933,21 +1062,29 @@ function arkaPlan(ornekler, dislama, clk) {
       cur.push(o);
       continue;
     }
-    if (cur.length >= 2) bloklar.push(cur);
+    if (cur.length >= 2) {
+      bloklar.push(cur);
+    }
     cur = d ? [o] : [];
   }
-  if (cur.length >= 2) bloklar.push(cur);
+  if (cur.length >= 2) {
+    bloklar.push(cur);
+  }
   const us = [];
   const ss = [];
   let sure = 0.0;
   for (const b of bloklar) {
     const dt = b[b.length - 1].t - b[0].t;
-    if (dt < 8) continue;
+    if (dt < 8) {
+      continue;
+    }
     us.push(((b[b.length - 1].u - b[0].u) * 1000.0) / clk / dt);
     ss.push(((b[b.length - 1].s - b[0].s) * 1000.0) / clk / dt);
     sure += dt;
   }
-  if (!us.length) return null;
+  if (!us.length) {
+    return null;
+  }
   return { user: medyan(us), sys: medyan(ss), blok: us.length, sn: sure };
 }
 
@@ -981,8 +1118,12 @@ function reloadOlaylari(ctx, pencereler = new Map()) {
   const yerlestir = (t) => {
     let onceki = null;
     for (const [tur, b, e] of turlar) {
-      if (b <= t && t <= e) return { tur, faz: t < b + isinma(tur) ? 'isinma' : 'olcum_kenari' };
-      if (e < t) onceki = tur;
+      if (b <= t && t <= e) {
+        return { tur, faz: t < b + isinma(tur) ? 'isinma' : 'olcum_kenari' };
+      }
+      if (e < t) {
+        onceki = tur;
+      }
     }
     return onceki ? { tur: onceki, faz: 'bosluk' } : { tur: null, faz: 'kosu_oncesi' };
   };
@@ -992,7 +1133,9 @@ function reloadOlaylari(ctx, pencereler = new Map()) {
     const olaylar = [];
     let cur = null;
     const kapat = () => {
-      if (cur && olaylar.length < MAX_RELOAD_KESIT) olaylar.push(cur);
+      if (cur && olaylar.length < MAX_RELOAD_KESIT) {
+        olaylar.push(cur);
+      }
       cur = null;
     };
     for (let i = 0; i < o.length; i++) {
@@ -1013,15 +1156,21 @@ function reloadOlaylari(ctx, pencereler = new Map()) {
           worker_once: a ? a.n : null,
           worker_sonra: b.n,
           kapanan_en_cok: b.k || 0,
-          _kanit: [],
+          _kanit: []
         };
       } else {
         cur.t_son = b.t;
         cur.worker_sonra = b.n;
-        if (b.k > cur.kapanan_en_cok) cur.kapanan_en_cok = b.k;
+        if (b.k > cur.kapanan_en_cok) {
+          cur.kapanan_en_cok = b.k;
+        }
       }
-      if (pidDegisti) cur._kanit.push({ t0: a.t, t1: b.t });
-      if (b.k > 0) cur._kanit.push({ t0: b.t, t1: b.t });
+      if (pidDegisti) {
+        cur._kanit.push({ t0: a.t, t1: b.t });
+      }
+      if (b.k > 0) {
+        cur._kanit.push({ t0: b.t, t1: b.t });
+      }
     }
     kapat();
     tum.push(...olaylar);
@@ -1034,25 +1183,33 @@ function reloadOlaylari(ctx, pencereler = new Map()) {
       ([ta, a], [tb, b]) =>
         a.w0 - b.w0 ||
         (() => {
-          if (ta < tb) return -1;
-          if (ta > tb) return 1;
+          if (ta < tb) {
+            return -1;
+          }
+          if (ta > tb) {
+            return 1;
+          }
           return 0;
-        })(),
+        })()
     );
   return tum.slice(0, MAX_RELOAD).map((x) => {
     const { _kanit: kanit, ...olay } = x;
     // a. Kanit bir TUR'un CPU penceresinde: pencereCpu o adimi reload'la dusurdu -> 'olcum'.
     const cpu = pencereListesi.find(
-      ([, p]) => p.kesit === x.kesit && kanit.some((k) => p.w0 <= k.t0 && k.t1 <= p.w1),
+      ([, p]) => p.kesit === x.kesit && kanit.some((k) => p.w0 <= k.t0 && k.t1 <= p.w1)
     );
     // b. Olcum fazina degiyor ama CPU penceresinin disinda (ilk / son saniyeler) -> 'olcum_kenari'.
     const kenar = cpu ? null : turlar.find(([tur, b, e]) => b + isinma(tur) <= x.t_son && x.t <= e);
     let y;
-    if (cpu) y = { tur: cpu[0], faz: 'olcum' };
-    else if (kenar) y = { tur: kenar[0], faz: 'olcum_kenari' };
-    else y = yerlestir(x.t);
+    if (cpu) {
+      y = { tur: cpu[0], faz: 'olcum' };
+    } else if (kenar) {
+      y = { tur: kenar[0], faz: 'olcum_kenari' };
+    } else {
+      y = yerlestir(x.t);
+    }
     const etkilenen = [
-      ...new Set(turlar.filter(([, b, e]) => b <= x.t_son && x.t <= e).map(([tur]) => tur)),
+      ...new Set(turlar.filter(([, b, e]) => b <= x.t_son && x.t <= e).map(([tur]) => tur))
     ];
     return { ...olay, tur: y.tur, faz: y.faz, etkilenen_turlar: etkilenen };
   });
@@ -1066,7 +1223,7 @@ function kosuAyir(tur, ist) {
     senaryo: ist.senaryo || (alti ? p[1] : ''),
     kip: ist.kip || (alti ? p[2] : ''),
     ae: ist.ae || (alti ? p[3] : ''),
-    hiz: Math.trunc(sayi(ist.hiz) || (alti ? sayi(p[4]) : 0) || 0),
+    hiz: Math.trunc(sayi(ist.hiz) || (alti ? sayi(p[4]) : 0) || 0)
   };
 }
 
@@ -1079,15 +1236,24 @@ function dislamaListesi(ctx) {
       const anahtar = Number.isNaN(k.d[i]) ? 'yok' : k.d[i];
       const t = k.t[i];
       const x = denemeler.get(anahtar);
-      if (!x) denemeler.set(anahtar, [t, t]);
-      else {
-        if (t < x[0]) x[0] = t;
-        if (t > x[1]) x[1] = t;
+      if (!x) {
+        denemeler.set(anahtar, [t, t]);
+      } else {
+        if (t < x[0]) {
+          x[0] = t;
+        }
+        if (t > x[1]) {
+          x[1] = t;
+        }
       }
     }
-    for (const [a, b] of denemeler.values()) d.push([a - 2, b + 8]);
+    for (const [a, b] of denemeler.values()) {
+      d.push([a - 2, b + 8]);
+    }
   }
-  for (const [, b, e] of ctx.zamanTum) d.push([b - 2, e + 8]);
+  for (const [, b, e] of ctx.zamanTum) {
+    d.push([b - 2, e + 8]);
+  }
   return d;
 }
 
@@ -1099,21 +1265,33 @@ function denemeSec(ctx, tur, ist, uyari) {
   const k = ctx.log.get(tur);
   const n = k ? k.n : 0;
   const kume = new Set();
-  for (let i = 0; i < n; i++) if (!Number.isNaN(k.d[i])) kume.add(k.d[i]);
+  for (let i = 0; i < n; i++) {
+    if (!Number.isNaN(k.d[i])) {
+      kume.add(k.d[i]);
+    }
+  }
   const denemeler = [...kume].sort((a, b) => a - b);
   if (!denemeler.length) {
-    if (n && (ctx.zamanN.get(tur) || 0) > 1)
+    if (n && (ctx.zamanN.get(tur) || 0) > 1) {
       uyari.push("tekrar_kosu_ayristirilamadi(log'da_deneme_kolonu_yok)");
+    }
     const idx = new Array(n);
-    for (let i = 0; i < n; i++) idx[i] = i;
+    for (let i = 0; i < n; i++) {
+      idx[i] = i;
+    }
     return { idx, hedef: null };
   }
   const istD = sayi(ist.deneme);
   const hedef = istD !== null ? Math.trunc(istD) : denemeler[denemeler.length - 1];
   const idx = [];
-  for (let i = 0; i < n; i++) if (k.d[i] === hedef) idx.push(i);
-  if (idx.length < n)
+  for (let i = 0; i < n; i++) {
+    if (k.d[i] === hedef) {
+      idx.push(i);
+    }
+  }
+  if (idx.length < n) {
     uyari.push(`tekrar_kosu:deneme_${fd(hedef)}_kullanildi(${n - idx.length}_eski_satir_atildi)`);
+  }
   return { idx, hedef };
 }
 
@@ -1125,7 +1303,9 @@ function denemeSec(ctx, tur, ist, uyari) {
 function kosuHesapla(ctx, tur, ist, arkaKesit) {
   const r = { tur };
   Object.assign(r, kosuAyir(tur, ist));
-  for (const k of ISTEMCI_SAYI) r[k] = sayi(ist[k]);
+  for (const k of ISTEMCI_SAYI) {
+    r[k] = sayi(ist[k]);
+  }
   r.sikistirma_turu = ist.sikistirma_turu !== undefined ? ist.sikistirma_turu : '';
   const gecersiz = [];
   const uyari = [];
@@ -1135,7 +1315,9 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   const satirlar = sec.idx;
   const olcum = kayit ? satirlar.filter((i) => kayit.faz[i] === ctx.olcumKod) : [];
   const zaman = ctx.zaman.get(tur);
-  if (zaman && zaman[2] !== '' && zaman[2] !== '0') gecersiz.push(`${ctx.rcEtiketi}=${zaman[2]}`);
+  if (zaman && zaman[2] !== '' && zaman[2] !== '0') {
+    gecersiz.push(`${ctx.rcEtiketi}=${zaman[2]}`);
+  }
   let w0 = null;
   let w1 = null;
   let kaynak;
@@ -1146,16 +1328,24 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
     let mx = -Infinity;
     for (const i of olcum) {
       const t = kayit.t[i];
-      if (t < mn) mn = t;
-      if (t > mx) mx = t;
+      if (t < mn) {
+        mn = t;
+      }
+      if (t > mx) {
+        mx = t;
+      }
     }
     w0 = mn + 3;
     w1 = mx - 2;
     kaynak = 'log';
     if (zaman && r.isinma_sn !== null) {
       const fark = mn - (zaman[0] + r.isinma_sn);
-      if (Math.abs(fark - 2) > 10) uyari.push(`saat_farki~${fd(pyYuvarla(fark))}s(sunucu-istemci)`);
-      if (Math.abs(fark - 2) <= SAAT_FARKI_TAVAN) saatFarki = fark - 2;
+      if (Math.abs(fark - 2) > 10) {
+        uyari.push(`saat_farki~${fd(pyYuvarla(fark))}s(sunucu-istemci)`);
+      }
+      if (Math.abs(fark - 2) <= SAAT_FARKI_TAVAN) {
+        saatFarki = fark - 2;
+      }
     }
   } else if (zaman && !ctx.logsuz) {
     const isinma = r.isinma_sn || 30;
@@ -1179,9 +1369,10 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
     'host_cpu_ort',
     'host_cpu_max',
     'pencere_sn',
-    'diger_rps',
-  ])
+    'diger_rps'
+  ]) {
     r[k] = null;
+  }
   r._cpu_yok = null;
   r._cpu_pencere = null;
   const rts = [];
@@ -1189,11 +1380,19 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   const crs = [];
   let s5xx = 0;
   for (const i of olcum) {
-    if (!Number.isNaN(kayit.rt[i])) rts.push(kayit.rt[i] * 1000.0);
-    if (!Number.isNaN(kayit.bl[i])) bls.push(kayit.bl[i]);
-    if (!Number.isNaN(kayit.cr[i])) crs.push(kayit.cr[i]);
+    if (!Number.isNaN(kayit.rt[i])) {
+      rts.push(kayit.rt[i] * 1000.0);
+    }
+    if (!Number.isNaN(kayit.bl[i])) {
+      bls.push(kayit.bl[i]);
+    }
+    if (!Number.isNaN(kayit.cr[i])) {
+      crs.push(kayit.cr[i]);
+    }
     const dr = kayit.durum[i];
-    if (dr >= 500 && dr < 600) s5xx++;
+    if (dr >= 500 && dr < 600) {
+      s5xx++;
+    }
   }
   r.sunucu_rt_p50 = yuzdelik(rts, 50);
   r.sunucu_rt_p95 = yuzdelik(rts, 95);
@@ -1205,13 +1404,19 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
     : null;
   // 429 her fazda sayilir (k6 ilk 429'da kosuyu keser); 5xx yalniz olcum fazinda (istemci sayaci da oyle)
   let s429 = 0;
-  for (const i of satirlar) if (kayit.durum[i] === 429) s429++;
+  for (const i of satirlar) {
+    if (kayit.durum[i] === 429) {
+      s429++;
+    }
+  }
   // Serbest / nginx'siz hedefte sunucu sayilmadi: nedende sunucu sayisi YOK (olculmedi, 0 degil).
   const sunucuda = (n) => (ctx.logsuz ? '' : `,sunucu=${n}`);
-  if ((r.n_429 || 0) > 0 || s429)
+  if ((r.n_429 || 0) > 0 || s429) {
     gecersiz.push(`429(istemci=${fd(r.n_429 || 0)}${sunucuda(s429)})`);
-  if ((r.n_5xx || 0) > 0 || s5xx)
+  }
+  if ((r.n_5xx || 0) > 0 || s5xx) {
     gecersiz.push(`5xx(istemci=${fd(r.n_5xx || 0)}${sunucuda(s5xx)})`);
+  }
   // PORTAL FARKLARI 12: protokol kolonu varsa karar protokol_uyumsuz'dan; yoksa (eski satir) h1'de bugunku kural.
   const hamProt = typeof ist.protokol === 'string' ? ist.protokol.trim() : '';
   const prot = hamProt === 'h1' || hamProt === 'h2' ? hamProt : null;
@@ -1220,28 +1425,38 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   if (prot === null) {
     // Bos istemci satiri (tamamlanmadi: hic sonuc yok) protokol hakkinda bir sey soylemez.
     if (ctx.protokol === 'h2') {
-      if (Object.keys(ist).length) gecersiz.push('protokol_farkli(beklenen=h2,olculen=yok)');
-    } else if ((r.http2 || 0) > 0) gecersiz.push('http2');
+      if (Object.keys(ist).length) {
+        gecersiz.push('protokol_farkli(beklenen=h2,olculen=yok)');
+      }
+    } else if ((r.http2 || 0) > 0) {
+      gecersiz.push('http2');
+    }
   } else if (prot !== ctx.protokol) {
     gecersiz.push(`protokol_farkli(beklenen=${ctx.protokol},olculen=${prot})`);
   } else if (r.protokol_uyumsuz > 0) {
     gecersiz.push(prot === 'h1' ? 'http2' : `h2_disi(${fd(r.protokol_uyumsuz)})`);
   }
-  if ((r.hata_orani || 0) > HATA_ESIK + EPS)
+  if ((r.hata_orani || 0) > HATA_ESIK + EPS) {
     gecersiz.push(`hata_%${fx(100 * r.hata_orani, 2)}(>%${fx(100 * HATA_ESIK, 1)})`);
+  }
   if (r.n_olcum && !ctx.logsuz) {
     const fark = Math.abs(olcum.length - r.n_olcum) / r.n_olcum;
     r['log_istemci_fark_%'] = 100.0 * fark;
-    if (satirlar.length && fark > LOG_ESIK_GECERSIZ)
+    if (satirlar.length && fark > LOG_ESIK_GECERSIZ) {
       gecersiz.push(`log_istemci_farki_%${fx(100 * fark, 1)}`);
-    if (!satirlar.length) uyari.push('sunucu_logunda_bu_tur_yok');
+    }
+    if (!satirlar.length) {
+      uyari.push('sunucu_logunda_bu_tur_yok');
+    }
   } else {
     r['log_istemci_fark_%'] = null;
   }
   if (r.kip === 'yeni' && r['yeniden_baglanti_%'] !== null && r['yeniden_baglanti_%'] > 5) {
     uyari.push(`yeni_kipinde_baglanti_yeniden_kullanilmis_%${fx(r['yeniden_baglanti_%'], 0)}`);
   }
-  if ((r.dropped || 0) > 0) uyari.push(`dropped_iterations=${fd(r.dropped)}`);
+  if ((r.dropped || 0) > 0) {
+    uyari.push(`dropped_iterations=${fd(r.dropped)}`);
+  }
   let doyma = (r.dropped || 0) > 0;
   let kesitAdi = null;
   if (w0 !== null && w1 !== null && w1 > w0) {
@@ -1252,9 +1467,13 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
       kesitAdi = kesit.anahtar;
       const clk = clkAl(kesit);
       const pc = pencereCpu(kesit.ornekler, w0, w1, clk);
-      if (pc !== null) r._cpu_pencere = { w0, w1, kesit: kesit.anahtar };
+      if (pc !== null) {
+        r._cpu_pencere = { w0, w1, kesit: kesit.anahtar };
+      }
       const b = kesit.bilgi || {};
-      for (const g of b.gecersiz || []) gecersiz.push('kayit:' + g);
+      for (const g of b.gecersiz || []) {
+        gecersiz.push('kayit:' + g);
+      }
       for (const nm of ['df_bas', 'df_bit']) {
         const v = sayi(b[nm]);
         if (v !== null && v >= DF_ESIK) {
@@ -1262,17 +1481,24 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
           break;
         }
       }
-      if (b.konf_hash_bas && b.konf_hash_bit && b.konf_hash_bas !== b.konf_hash_bit)
+      if (b.konf_hash_bas && b.konf_hash_bit && b.konf_hash_bas !== b.konf_hash_bit) {
         gecersiz.push('konf_degisti');
+      }
       if (pc === null) {
         uyari.push('pencerede_ornek_yok');
       } else {
         r.pencere_sn = pc.dt;
-        if (pc.dt < 30) gecersiz.push(`pencere_kisa(${fd(pc.dt)}s)`);
-        if (pc.reload) gecersiz.push('reload(worker_pid_degisti)');
+        if (pc.dt < 30) {
+          gecersiz.push(`pencere_kisa(${fd(pc.dt)}s)`);
+        }
+        if (pc.reload) {
+          gecersiz.push('reload(worker_pid_degisti)');
+        }
         r.host_cpu_ort = pc.host_ort;
         r.host_cpu_max = pc.host_max;
-        if (pc.host_ort !== null && pc.host_ort > DOYMA_HOST_CPU) doyma = true;
+        if (pc.host_ort !== null && pc.host_ort > DOYMA_HOST_CPU) {
+          doyma = true;
+        }
         let ap = arkaKesit.get(kesit.anahtar);
         if (ap === null || ap === undefined) {
           uyari.push('arka_plan_yok(0_kabul)');
@@ -1283,8 +1509,12 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
         // PORTAL FARKLARI 10: worker sayaci pencere icinde sifirlandiysa (reload / kapanan worker) ya da
         // geriye gittiyse CPU hesaplanmaz (null + uyari); karsilastir.py negatif deger yazardi.
         let cpuYok = (() => {
-          if (pc.reload) return 'reload';
-          if (pc.user < 0 || pc.sys < 0) return 'sayac_geriledi';
+          if (pc.reload) {
+            return 'reload';
+          }
+          if (pc.user < 0 || pc.sys < 0) {
+            return 'sayac_geriledi';
+          }
           return null;
         })();
         r.cpu_oran_ms_sn = cpuYok ? null : pc.user + pc.sys;
@@ -1296,15 +1526,23 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
           let n = 0;
           for (const i of olcum) {
             const t = kayit.t[i];
-            if (f0 <= t && t < f1) n++;
+            if (f0 <= t && t < f1) {
+              n++;
+            }
           }
           rps = n / (f1 - f0);
           // range(f0, f1) uzerinden toplam; bozuk bir damga dev bir araliga yol acmasin diye kisa yoldan.
           let toplam = 0;
           if (f1 - f0 > ctx.diger.size) {
-            for (const [t, adet] of ctx.diger) if (f0 <= t && t < f1) toplam += adet;
+            for (const [t, adet] of ctx.diger) {
+              if (f0 <= t && t < f1) {
+                toplam += adet;
+              }
+            }
           } else {
-            for (let t = f0; t < f1; t++) toplam += ctx.diger.get(t) || 0;
+            for (let t = f0; t < f1; t++) {
+              toplam += ctx.diger.get(t) || 0;
+            }
           }
           r.diger_rps = toplam / (f1 - f0);
         } else {
@@ -1323,25 +1561,34 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
           }
         }
         r._cpu_yok = cpuYok;
-        if (cpuYok) uyari.push(`cpu_olculemedi(${cpuYok})`);
-        if (r.diger_rps && rps && r.diger_rps > 0.02 * rps)
+        if (cpuYok) {
+          uyari.push(`cpu_olculemedi(${cpuYok})`);
+        }
+        if (r.diger_rps && rps && r.diger_rps > 0.02 * rps) {
           uyari.push(`diger_trafik_%${fx((100 * r.diger_rps) / rps, 0)}`);
+        }
       }
     }
   }
-  if (r.adim.toLowerCase().includes('perf')) uyari.push('perf_ek_yuku(kararda_kullanilmaz)');
+  if (r.adim.toLowerCase().includes('perf')) {
+    uyari.push('perf_ek_yuku(kararda_kullanilmaz)');
+  }
   // Nginx'siz sunucu hedefi: genel CPU (hedefcpu_*). Yalniz host CPU ve DOYMA (> %90); cpu_ms_istek / kapasite null kalir.
   // Kesit penceresi hedef NIC olcumune de gider (agOlc `genelKesit`).
   let genelKesit = null;
   if (ctx.genelCpu && ctx.hedefCpuKesitler.length) {
     const hc = hedefHostCpu(ctx.hedefCpuKesitler, zaman, r.isinma_sn);
     if (hc === null) {
-      if (Object.keys(ist).length) uyari.push('hedef_cpu_olculemedi');
+      if (Object.keys(ist).length) {
+        uyari.push('hedef_cpu_olculemedi');
+      }
     } else {
       r.host_cpu_ort = hc.ort;
       r.host_cpu_max = hc.max;
       genelKesit = hc.kesit;
-      if (hc.ort > DOYMA_HOST_CPU) doyma = true;
+      if (hc.ort > DOYMA_HOST_CPU) {
+        doyma = true;
+      }
     }
   }
   // 2026-11-03 (K3): yuk makinesi CPU'su (serbest hedefte de; yuk makinesi ayni makine). Kayit yoksa null, isaret yok.
@@ -1349,7 +1596,9 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   r.yuk_doydu = r.yuk_cpu_bosta !== null && r.yuk_cpu_bosta < YUK_BOSTA_ESIK;
   // B2: yalniz yuk makinesi doymussa (hedef tarafi doyma yok) hedefin CPU-ms/istek'i gecerli kalir (grupHesapla).
   r.yuk_doyma_yalniz = r.yuk_doydu && !doyma;
-  if (r.yuk_doydu) doyma = true;
+  if (r.yuk_doydu) {
+    doyma = true;
+  }
   // 2026-11-03 (bilgi): bellek (yalniz olcum varsa; uyarisi TUR uyarisi) ve istemci JSON kodlama sayaclari.
   r._bellek = bellekOlc(ctx, kesitAdi, w0, w1, zaman, r.isinma_sn, uyari);
   r._kodlama = ctx.kodlama.get(tur) || null;
@@ -1358,8 +1607,12 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   r._bdetay = bdetayOlc(ctx, kesitAdi, w0, w1, zaman, saatFarki);
   r._saatFarki = saatFarki;
   r.durum = (() => {
-    if (gecersiz.length) return 'GECERSIZ';
-    if (doyma) return 'DOYMA';
+    if (gecersiz.length) {
+      return 'GECERSIZ';
+    }
+    if (doyma) {
+      return 'DOYMA';
+    }
     return 'GECERLI';
   })();
   r.gecersiz_nedeni = gecersiz.join(';');
@@ -1384,7 +1637,7 @@ function grupHesapla(rs) {
   const cpuKume = gecerli.filter(
     (r) =>
       (r.durum === 'GECERLI' || r.yuk_doyma_yalniz === true) &&
-      !String(r.adim).toLowerCase().includes('perf'),
+      !String(r.adim).toLowerCase().includes('perf')
   );
   // 2026-11-03 (K3): yuk makinesi doymus adim (YUK_DOYDU) p95 / gecikme ortalamasina girmez. Isaretsiz kosularda
   // olcumKume === gecerli (cikti BIREBIR eskisi).
@@ -1392,10 +1645,14 @@ function grupHesapla(rs) {
     ? gecerli.filter((r) => !r.yuk_doydu)
     : gecerli;
   const o = { n_kosu: rs.length, n_gecerli: gecerli.length };
-  for (const k of GRUP_ORTALAMA) o[k] = ortalama(olcumKume.map((r) => r[k]));
+  for (const k of GRUP_ORTALAMA) {
+    o[k] = ortalama(olcumKume.map((r) => r[k]));
+  }
   const hm = gecerli.map((r) => r.host_cpu_max).filter((x) => x !== null && x !== undefined);
   o.host_cpu_max = hm.length ? hm.reduce((a, b) => pyMax(a, b)) : null;
-  for (const k of ['cpu_ms_istek', 'user_ms', 'sys_ms']) o[k] = ortalama(cpuKume.map((r) => r[k]));
+  for (const k of ['cpu_ms_istek', 'user_ms', 'sys_ms']) {
+    o[k] = ortalama(cpuKume.map((r) => r[k]));
+  }
   o.gurultu_cpu = gurultu(cpuKume.map((r) => r.cpu_ms_istek));
   o.gurultu_p95 = gurultu(olcumKume.map((r) => r.p95));
   o.n_429 = rs.reduce((t, r) => t + (r.n_429 || 0), 0);
@@ -1403,11 +1660,17 @@ function grupHesapla(rs) {
   o.hata_max = rs.length ? rs.map((r) => r.hata_orani || 0).reduce((a, b) => pyMax(a, b)) : 0;
   o.gecersizler = rs.filter((r) => r.durum === 'GECERSIZ').map((r) => r.gecersiz_nedeni);
   o.doyma = rs.some((r) => r.durum === 'DOYMA');
-  if (olcumKume !== gecerli) o.yuk_doydu = gecerli.length - olcumKume.length;
+  if (olcumKume !== gecerli) {
+    o.yuk_doydu = gecerli.length - olcumKume.length;
+  }
   o.kosular = rs;
-  if (!gecerli.length) o.durum = `GECERSIZ(${rs.length}/${rs.length})`;
-  else if (gecerli.length < rs.length) o.durum = `KISMI(${gecerli.length}/${rs.length} gecerli)`;
-  else o.durum = o.doyma ? 'DOYMA' : 'GECERLI';
+  if (!gecerli.length) {
+    o.durum = `GECERSIZ(${rs.length}/${rs.length})`;
+  } else if (gecerli.length < rs.length) {
+    o.durum = `KISMI(${gecerli.length}/${rs.length} gecerli)`;
+  } else {
+    o.durum = o.doyma ? 'DOYMA' : 'GECERLI';
+  }
   return o;
 }
 
@@ -1416,15 +1679,16 @@ function grupla(kosular) {
   const gruplar = new Map();
   for (const r of kosular) {
     const anahtar = JSON.stringify([r.adim, r.senaryo, r.kip, r.ae, r.hiz]);
-    if (!gruplar.has(anahtar))
+    if (!gruplar.has(anahtar)) {
       gruplar.set(anahtar, {
         adim: r.adim,
         senaryo: r.senaryo,
         kip: r.kip,
         ae: r.ae,
         hiz: r.hiz,
-        rs: [],
+        rs: []
       });
+    }
     gruplar.get(anahtar).rs.push(r);
   }
   return [...gruplar.values()].map((g) => ({
@@ -1433,17 +1697,21 @@ function grupla(kosular) {
     kip: g.kip,
     ae: g.ae,
     hiz: g.hiz,
-    o: grupHesapla(g.rs),
+    o: grupHesapla(g.rs)
   }));
 }
 
 /** Tek kosunun (adimin) bir senaryo/kip/ae birlesimindeki gruplari: hiz -> grup (ilk gorulme sirasi). */
 function hizGruplari(kosular, kombo) {
   const secili = kosular.filter(
-    (r) => r.senaryo === kombo.senaryo && r.kip === kombo.kip && r.ae === kombo.ae,
+    (r) => r.senaryo === kombo.senaryo && r.kip === kombo.kip && r.ae === kombo.ae
   );
   const m = new Map();
-  for (const g of grupla(secili)) if (!m.has(g.hiz)) m.set(g.hiz, g.o);
+  for (const g of grupla(secili)) {
+    if (!m.has(g.hiz)) {
+      m.set(g.hiz, g.o);
+    }
+  }
   return m;
 }
 
@@ -1464,8 +1732,12 @@ function komboSirasi(a, b) {
     const ia = KOMBO_SIRA[k].indexOf(a[k]);
     const ib = KOMBO_SIRA[k].indexOf(b[k]);
     const x = (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    if (x) return x;
-    if (a[k] !== b[k]) return a[k] < b[k] ? -1 : 1;
+    if (x) {
+      return x;
+    }
+    if (a[k] !== b[k]) {
+      return a[k] < b[k] ? -1 : 1;
+    }
   }
   return 0;
 }
@@ -1477,15 +1749,23 @@ function komboSec(ref, ady) {
   const ak = new Map(ady.map((r) => [ad(r), kombo(r)]));
   const varsayilan = { senaryo: 'K', kip: 'yeni', ae: 'br' };
   const v = ad(varsayilan);
-  if (rk.has(v) && ak.has(v)) return varsayilan;
+  if (rk.has(v) && ak.has(v)) {
+    return varsayilan;
+  }
   const ortak = [...rk.keys()].filter((k) => ak.has(k)).map((k) => rk.get(k));
-  if (ortak.length) return ortak.toSorted(komboSirasi)[0];
-  if (rk.has(v) || ak.has(v) || (!rk.size && !ak.size)) return varsayilan;
+  if (ortak.length) {
+    return ortak.toSorted(komboSirasi)[0];
+  }
+  if (rk.has(v) || ak.has(v) || (!rk.size && !ak.size)) {
+    return varsayilan;
+  }
   return [...ak.values(), ...rk.values()].sort(komboSirasi)[0];
 }
 
 function jsonNesne(x) {
-  if (x && typeof x === 'object' && !Array.isArray(x)) return x;
+  if (x && typeof x === 'object' && !Array.isArray(x)) {
+    return x;
+  }
   if (typeof x === 'string' && x.trim()) {
     try {
       const v = JSON.parse(x);
@@ -1498,7 +1778,9 @@ function jsonNesne(x) {
 }
 
 function jsonDizi(x) {
-  if (Array.isArray(x)) return x;
+  if (Array.isArray(x)) {
+    return x;
+  }
   if (typeof x === 'string' && x.trim()) {
     try {
       const v = JSON.parse(x);
@@ -1517,7 +1799,9 @@ function yukDoymaYalniz(nedenler) {
 }
 
 function al(s, k) {
-  if (s[k] !== undefined) return s[k];
+  if (s[k] !== undefined) {
+    return s[k];
+  }
   return s[k.replace(/_([a-z0-9])/g, (_m, c) => c.toUpperCase())];
 }
 
@@ -1527,12 +1811,18 @@ function al(s, k) {
  * (ve bilinmeyen gecerlilik) karara girmez: Python onlari hic gormezdi.
  */
 function kosulariHazirla(satirlar) {
-  if (!Array.isArray(satirlar)) return [];
+  if (!Array.isArray(satirlar)) {
+    return [];
+  }
   const out = [];
   for (const s of satirlar) {
-    if (!s || typeof s !== 'object') continue;
+    if (!s || typeof s !== 'object') {
+      continue;
+    }
     const durum = String(al(s, 'gecerlilik') || '');
-    if (durum !== 'GECERLI' && durum !== 'DOYMA' && durum !== 'GECERSIZ') continue;
+    if (durum !== 'GECERLI' && durum !== 'DOYMA' && durum !== 'GECERSIZ') {
+      continue;
+    }
     const ham = jsonNesne(al(s, 'ham'));
     const nedenler = jsonDizi(al(s, 'nedenler'));
     const tur = String(al(s, 'tur') || '');
@@ -1572,7 +1862,7 @@ function kosulariHazirla(satirlar) {
       yuk_doydu:
         durum === 'DOYMA' &&
         nedenler.some((n) => typeof n === 'string' && n.startsWith(YUK_DOYMA_ONEKI)),
-      yuk_doyma_yalniz: durum === 'DOYMA' && yukDoymaYalniz(nedenler),
+      yuk_doyma_yalniz: durum === 'DOYMA' && yukDoymaYalniz(nedenler)
     });
   }
   return out;
@@ -1580,8 +1870,11 @@ function kosulariHazirla(satirlar) {
 
 function grupOzeti(o) {
   const x = {};
-  for (const [k, v] of Object.entries(o))
-    if (k !== 'kosular') x[k] = Array.isArray(v) ? v.slice() : v;
+  for (const [k, v] of Object.entries(o)) {
+    if (k !== 'kosular') {
+      x[k] = Array.isArray(v) ? v.slice() : v;
+    }
+  }
   x.turlar = o.kosular.map((r) => r.tur);
   return x;
 }
@@ -1612,8 +1905,12 @@ function kademeSec(x, varsayilan) {
 
 /** Metin secenegi (motor / hedef turu): verilmediyse varsayilan; izinli degil ise TypeError (sessiz varsayim yok). */
 function secenekDegeri(x, varsayilan, izinli, ad) {
-  if (x === undefined) return varsayilan;
-  if (izinli.includes(x)) return x;
+  if (x === undefined) {
+    return varsayilan;
+  }
+  if (izinli.includes(x)) {
+    return x;
+  }
   throw new TypeError(`kararVer: ${ad} gecersiz (${izinli.join(' | ')})`);
 }
 
@@ -1622,10 +1919,13 @@ function secenekDegeri(x, varsayilan, izinli, ad) {
  * pozitif tam sayi degilse TypeError.
  */
 function isParcacigiDegeri(x, ad) {
-  if (x === undefined || x === null) return null;
+  if (x === undefined || x === null) {
+    return null;
+  }
   const v = sayi(x);
-  if (v === null || !Number.isInteger(v) || v < 1)
+  if (v === null || !Number.isInteger(v) || v < 1) {
     throw new TypeError(`kararVer: ${ad} gecersiz (pozitif tam sayi ya da null)`);
+  }
   return v;
 }
 
@@ -1650,9 +1950,11 @@ function p95Satiri(sat, zarar, rg, ag, h, esikZarar, yukAtlanan) {
     const kotu = oran(ap, rp);
     const ez = gurultuEsigi(esikZarar, rg.gurultu_p95);
     sat.push(
-      `p95 @${fd(h)}: ref=${fx(rp, 1)} aday=${fx(ap, 1)} degisim=%${fxs(100 * kotu, 1)} (zarar esigi %${fx(100 * ez, 1)})`,
+      `p95 @${fd(h)}: ref=${fx(rp, 1)} aday=${fx(ap, 1)} degisim=%${fxs(100 * kotu, 1)} (zarar esigi %${fx(100 * ez, 1)})`
     );
-    if (kotu > ez + EPS) zarar.push(`p95 @${fd(h)} %${fxs(100 * kotu, 1)}`);
+    if (kotu > ez + EPS) {
+      zarar.push(`p95 @${fd(h)} %${fxs(100 * kotu, 1)}`);
+    }
     return;
   }
   if (
@@ -1660,7 +1962,9 @@ function p95Satiri(sat, zarar, rg, ag, h, esikZarar, yukAtlanan) {
     ((ag.yuk_doydu || 0) > 0 && ag.p95 === null)
   ) {
     sat.push(`p95 @${fd(h)}: yük makinesi doydu, karşılaştırılmadı`);
-    if (yukAtlanan) yukAtlanan.push(h);
+    if (yukAtlanan) {
+      yukAtlanan.push(h);
+    }
   }
 }
 
@@ -1688,9 +1992,11 @@ function baytSatiri(sat, notlar, rKc, aKc, kc, motor) {
   if (rb && ab !== null) {
     const bd = oran(ab, rb);
     sat.push(
-      `bayt/istek @${fd(kc)} [${kaynak}]: ref=${fx(rb, 0)} aday=${fx(ab, 0)} degisim=%${fxs(100 * bd, 1)}`,
+      `bayt/istek @${fd(kc)} [${kaynak}]: ref=${fx(rb, 0)} aday=${fx(ab, 0)} degisim=%${fxs(100 * bd, 1)}`
     );
-    if (bd > 0.12 + EPS) notlar.push(`ag maliyeti: bayt/istek %${fxs(100 * bd, 1)} (> %12)`);
+    if (bd > 0.12 + EPS) {
+      notlar.push(`ag maliyeti: bayt/istek %${fxs(100 * bd, 1)} (> %12)`);
+    }
   }
 }
 
@@ -1702,10 +2008,11 @@ function bTtfbSatirlari(sat, ref, ady) {
   for (const h of [...rB.keys()].filter((x) => aB.has(x)).sort((a, b) => a - b)) {
     const rt = rB.get(h).ttfb_p95;
     const at = aB.get(h).ttfb_p95;
-    if (rt && at !== null)
+    if (rt && at !== null) {
       sat.push(
-        `B (buyuk dosya) TTFB p95 @${fd(h)}: ref=${fx(rt, 1)} aday=${fx(at, 1)} degisim=%${fxs(100 * oran(at, rt), 1)}`,
+        `B (buyuk dosya) TTFB p95 @${fd(h)}: ref=${fx(rt, 1)} aday=${fx(at, 1)} degisim=%${fxs(100 * oran(at, rt), 1)}`
       );
+    }
   }
 }
 
@@ -1716,17 +2023,27 @@ function bTtfbSatirlari(sat, ref, ady) {
  */
 function cpusuzKarar(bitir, b, cpuNotu) {
   const { sat, notlar, ortak, rG, aG, kc, ref, ady, esikZarar, motor, birim } = b;
-  if (!ortak.length) return bitir('VERI_YOK', [...sat, `ortak ${birim} kademesi yok`]);
+  if (!ortak.length) {
+    return bitir('VERI_YOK', [...sat, `ortak ${birim} kademesi yok`]);
+  }
   const zarar = [];
   const yukAtlanan = [];
-  for (const h of ortak) p95Satiri(sat, zarar, rG.get(h), aG.get(h), h, esikZarar, yukAtlanan);
+  for (const h of ortak) {
+    p95Satiri(sat, zarar, rG.get(h), aG.get(h), h, esikZarar, yukAtlanan);
+  }
   const rKc = kc === null ? undefined : rG.get(kc);
   const aKc = kc === null ? undefined : aG.get(kc);
-  if (rKc && aKc) baytSatiri(sat, notlar, rKc, aKc, kc, motor);
+  if (rKc && aKc) {
+    baytSatiri(sat, notlar, rKc, aKc, kc, motor);
+  }
   bTtfbSatirlari(sat, ref, ady);
   const not = notlar.map((n) => 'not: ' + n);
-  if (zarar.length) return bitir('RET', [...sat, 'zarar: ' + zarar.join('; '), ...not]);
-  if (yukAtlanan.length) return bitir('DOYMA', [...sat, YUK_DOYDU_KARARI, ...not]);
+  if (zarar.length) {
+    return bitir('RET', [...sat, 'zarar: ' + zarar.join('; '), ...not]);
+  }
+  if (yukAtlanan.length) {
+    return bitir('DOYMA', [...sat, YUK_DOYDU_KARARI, ...not]);
+  }
   return bitir('NOTR', [...sat, cpuNotu, ...not]);
 }
 
@@ -1759,9 +2076,12 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
   // TEK HEDEF MODELI (2026-11-13): nginx olmayan sunucu hedefinde CPU-ms yok (varsayilan true: cikti BIREBIR eskisi).
   const refNginx = s.refNginx === undefined ? true : s.refNginx;
   const adayNginx = s.adayNginx === undefined ? true : s.adayNginx;
-  if (typeof refNginx !== 'boolean') throw new TypeError('kararVer: refNginx true | false olmali');
-  if (typeof adayNginx !== 'boolean')
+  if (typeof refNginx !== 'boolean') {
+    throw new TypeError('kararVer: refNginx true | false olmali');
+  }
+  if (typeof adayNginx !== 'boolean') {
     throw new TypeError('kararVer: adayNginx true | false olmali');
+  }
   const refProtokol = secenekDegeri(s.refProtokol, 'h1', PROTOKOLLER, 'refProtokol');
   const adayProtokol = secenekDegeri(s.adayProtokol, 'h1', PROTOKOLLER, 'adayProtokol');
   const refIp = isParcacigiDegeri(s.refIsParcacigi, 'refIsParcacigi');
@@ -1784,7 +2104,7 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
     nedenler: satirlar,
     tablo,
     kademe: { cpu: kc, p95: kp },
-    kombinasyon: kombo,
+    kombinasyon: kombo
   });
   // Kademe birimi: k6 acik dongu (istek/sn), wrk kapali dongu (baglanti sayisi). Motorlar asagida esit.
   const birim = refMotor === 'wrk' ? 'baglanti' : 'istek/sn';
@@ -1792,24 +2112,24 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
   const sat = [];
   const adyKosular = [...aG.values()].flatMap((g) => g.kosular);
   sat.push(
-    `referans=${refAd} aday=${adyAd} senaryo=${kombo.senaryo} kip=${kombo.kip} ae=${kombo.ae}`,
+    `referans=${refAd} aday=${adyAd} senaryo=${kombo.senaryo} kip=${kombo.kip} ae=${kombo.ae}`
   );
   if (refMotor !== adayMotor) {
     return bitir('VERI_YOK', [
       ...sat,
-      `farkli yuk araci: referans ${refMotor}, aday ${adayMotor}; k6 (acik dongu, istek/sn) ve wrk (kapali dongu, baglanti) sonuclari karsilastirilmaz`,
+      `farkli yuk araci: referans ${refMotor}, aday ${adayMotor}; k6 (acik dongu, istek/sn) ve wrk (kapali dongu, baglanti) sonuclari karsilastirilmaz`
     ]);
   }
   if (refProtokol !== adayProtokol) {
     return bitir('VERI_YOK', [
       ...sat,
-      `farkli protokol: referans ${PROTOKOL_ADI[refProtokol]}, aday ${PROTOKOL_ADI[adayProtokol]}; ayni protokolle yeniden kosun`,
+      `farkli protokol: referans ${PROTOKOL_ADI[refProtokol]}, aday ${PROTOKOL_ADI[adayProtokol]}; ayni protokolle yeniden kosun`
     ]);
   }
   if (refMotor === 'wrk' && refIp !== null && adayIp !== null && refIp !== adayIp) {
     return bitir('VERI_YOK', [
       ...sat,
-      `farkli is parcacigi sayisi: referans ${fd(refIp)}, aday ${fd(adayIp)}; ayni is parcacigi sayisiyla yeniden kosun`,
+      `farkli is parcacigi sayisi: referans ${fd(refIp)}, aday ${fd(adayIp)}; ayni is parcacigi sayisiyla yeniden kosun`
     ]);
   }
   // Ayni N, farkli tavan: kademe ayni sayida baglanti ama farkli sunulan yuk (dusuk tavanda p95 dusuk
@@ -1817,13 +2137,13 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
   if (refMotor === 'wrk' && refTavan !== null && adayTavan !== null && refTavan !== adayTavan) {
     return bitir('VERI_YOK', [
       ...sat,
-      `farkli hiz tavani: referans ${fd(refTavan)} istek/sn, aday ${fd(adayTavan)} istek/sn; ayni tavanla yeniden kosun`,
+      `farkli hiz tavani: referans ${fd(refTavan)} istek/sn, aday ${fd(adayTavan)} istek/sn; ayni tavanla yeniden kosun`
     ]);
   }
   if (!aG.size || !rG.size) {
     return bitir('VERI_YOK', [
       ...sat,
-      `${kombo.senaryo}/${kombo.kip}/${kombo.ae} kosusu eksik (referans ${rG.size} kademe, aday ${aG.size} kademe)`,
+      `${kombo.senaryo}/${kombo.kip}/${kombo.ae} kosusu eksik (referans ${rG.size} kademe, aday ${aG.size} kademe)`
     ]);
   }
   // Hata referansa gore kiyaslanir: ayni kademedeki referans kosularinin en yuksek hata orani + %0.1.
@@ -1838,8 +2158,9 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
       k.gecersiz_nedeni.includes('429(') ||
       k.gecersiz_nedeni.includes('5xx(') ||
       (k.hata_orani || 0) > refHata + HATA_ESIK + EPS
-    )
+    ) {
       hata.push([k, refHata]);
+    }
   }
   if (hata.length) {
     return bitir('RET', [
@@ -1848,10 +2169,10 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
         hata
           .map(
             ([k, rh]) =>
-              `${k.tur} 429=${fd(k.n_429 || 0)} 5xx=${fd(k.n_5xx || 0)} hata=%${fx(100 * (k.hata_orani || 0), 2)} (referans %${fx(100 * rh, 2)})`,
+              `${k.tur} 429=${fd(k.n_429 || 0)} 5xx=${fd(k.n_5xx || 0)} hata=%${fx(100 * (k.hata_orani || 0), 2)} (referans %${fx(100 * rh, 2)})`
           )
           .join('; '),
-      'not: 429 = rate limit (yuk ayari) olabilir; nedeni giderip adimi tekrar kosun.',
+      'not: 429 = rate limit (yuk ayari) olabilir; nedeni giderip adimi tekrar kosun.'
     ]);
   }
   const ekTekrar = (gruplar, hizlar) =>
@@ -1861,7 +2182,7 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
     return bitir('GECERSIZ', [
       ...sat,
       `referans ${refAd} kullanilamaz: ${eksikR.join(',')} ${birim} kademesinde yeterli gecerli kosu yok (en az 2): ${nedenMetni(eksikR.flatMap((h) => rG.get(h).kosular))}`,
-      `once referansi duzeltin (hata_ ise: yollar hala 200 mu?), sonra referansi tekrar=${ekTekrar(rG, eksikR)} ile yeniden kosun`,
+      `once referansi duzeltin (hata_ ise: yollar hala 200 mu?), sonra referansi tekrar=${ekTekrar(rG, eksikR)} ile yeniden kosun`
     ]);
   }
   const eksikA = [...aG.keys()].sort((a, b) => a - b).filter((h) => !yeterliMi(aG.get(h)));
@@ -1869,41 +2190,51 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
     return bitir('GECERSIZ', [
       ...sat,
       'tekrar kosun: ' + nedenMetni(adyKosular),
-      `${eksikA.join(',')} ${birim} kademesinde yeterli gecerli kosu yok (en az 2). Adayi tekrar=${ekTekrar(aG, eksikA)} ile yeniden kosun (GECERSIZ kosu kararda dislanir)`,
+      `${eksikA.join(',')} ${birim} kademesinde yeterli gecerli kosu yok (en az 2). Adayi tekrar=${ekTekrar(aG, eksikA)} ile yeniden kosun (GECERSIZ kosu kararda dislanir)`
     ]);
   }
   const notlar = [];
   const dislanan = nedenMetni(adyKosular);
-  if (dislanan)
+  if (dislanan) {
     notlar.push(`dislanan GECERSIZ kosu: ${dislanan} (her kademede en az 2 gecerli kosu kaldi)`);
+  }
   const cpusuz = { sat, notlar, ortak, rG, aG, kc, ref, ady, esikZarar, motor: refMotor, birim };
   // Serbest hedefte CPU hic olculmez (kaydedici yok): CPU blogundan ONCE CPU'suz yol.
-  if (refTur === 'serbest' || adayTur === 'serbest')
+  if (refTur === 'serbest' || adayTur === 'serbest') {
     return cpusuzKarar(bitir, cpusuz, CPU_YOK_SERBEST);
-  if (!refNginx || !adayNginx) return cpusuzKarar(bitir, cpusuz, CPU_YOK_NGINXSIZ);
+  }
+  if (!refNginx || !adayNginx) {
+    return cpusuzKarar(bitir, cpusuz, CPU_YOK_NGINXSIZ);
+  }
   const rKc = kc === null ? undefined : rG.get(kc);
   const aKc = kc === null ? undefined : aG.get(kc);
   if (!rKc || !aKc || !rKc.cpu_ms_istek || rKc.cpu_ms_istek <= 0 || aKc.cpu_ms_istek === null) {
     if (rKc && aKc) {
       const doyan = [];
-      if (rKc.doyma && rKc.cpu_ms_istek === null) doyan.push(`referans ${refAd}`);
-      if (aKc.doyma && aKc.cpu_ms_istek === null) doyan.push(`aday ${adyAd}`);
+      if (rKc.doyma && rKc.cpu_ms_istek === null) {
+        doyan.push(`referans ${refAd}`);
+      }
+      if (aKc.doyma && aKc.cpu_ms_istek === null) {
+        doyan.push(`aday ${adyAd}`);
+      }
       // Yalniz yuk makinesi doymus tekrar CPU kumesinde kalir (B2): buraya hedef tarafi doyma ile gelinir.
       if (doyan.length) {
         return bitir('DOYMA', [
           ...sat,
-          `${fd(kc)} ${birim} kademesinde CPU-ms/istek yok: ${doyan.join(' ve ')} doydu (dropped>0 ya da host CPU>%90); daha dusuk bir kademeyle tekrar kosun`,
+          `${fd(kc)} ${birim} kademesinde CPU-ms/istek yok: ${doyan.join(' ve ')} doydu (dropped>0 ya da host CPU>%90); daha dusuk bir kademeyle tekrar kosun`
         ]);
       }
       // wrk + wrk: CPU doyma disi bir nedenle yok (kaydedici eksik) -> CPU'suz yol. k6 + k6 BUGUNKU gibi
       // VERI_YOK (karsilastir.py esdegerligi; sozlesme K25).
-      if (refMotor === 'wrk') return cpusuzKarar(bitir, cpusuz, CPU_YOK_WRK);
+      if (refMotor === 'wrk') {
+        return cpusuzKarar(bitir, cpusuz, CPU_YOK_WRK);
+      }
     }
     return bitir('VERI_YOK', [
       ...sat,
       kc === null
         ? `ortak ${birim} kademesi yok`
-        : `${fd(kc)} ${birim} kademesinde CPU-ms/istek yok (sunucu kaydi?)`,
+        : `${fd(kc)} ${birim} kademesinde CPU-ms/istek yok (sunucu kaydi?)`
     ]);
   }
   let gCpu = rKc.gurultu_cpu;
@@ -1914,7 +2245,7 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
   const esik1 = gurultuEsigi(esikCpu, gCpu);
   const cpuKazanc = -oran(aKc.cpu_ms_istek, rKc.cpu_ms_istek);
   sat.push(
-    `CPU-ms/istek @${fd(kc)}: ref=${fx(rKc.cpu_ms_istek, 3)} aday=${fx(aKc.cpu_ms_istek, 3)} kazanc=%${fx(100 * cpuKazanc, 1)} esik=%${fx(100 * esik1, 1)} (gurultu %${fx(100 * gCpu, 1)})`,
+    `CPU-ms/istek @${fd(kc)}: ref=${fx(rKc.cpu_ms_istek, 3)} aday=${fx(aKc.cpu_ms_istek, 3)} kazanc=%${fx(100 * cpuKazanc, 1)} esik=%${fx(100 * esik1, 1)} (gurultu %${fx(100 * gCpu, 1)})`
   );
   const zarar = [];
   const yukAtlanan = [];
@@ -1929,7 +2260,9 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
     }
   }
   const ezCpu = gurultuEsigi(esikZarar, gCpu);
-  if (-cpuKazanc > ezCpu + EPS) zarar.push(`CPU-ms/istek @${fd(kc)} %${fxs(-100 * cpuKazanc, 1)}`);
+  if (-cpuKazanc > ezCpu + EPS) {
+    zarar.push(`CPU-ms/istek @${fd(kc)} %${fxs(-100 * cpuKazanc, 1)}`);
+  }
   const kosul1 = esikGecti(cpuKazanc, esik1) && !zarar.length;
   let kosul2 = false;
   const rKp = kp === null ? undefined : rG.get(kp);
@@ -1940,8 +2273,9 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
     kosul2 = esikGecti(p95Kazanc, esik2) && (cpuKotuMax === null || cpuKotuMax <= 0.05 + EPS);
     sat.push(`p95 kazanci @${fd(kp)}: %${fx(100 * p95Kazanc, 1)} esik=%${fx(100 * esik2, 1)}`);
   }
-  if (Math.abs(cpuKazanc - esik1) <= 0.03)
+  if (Math.abs(cpuKazanc - esik1) <= 0.03) {
     notlar.push('CPU kazanci esige 3 puandan yakin: 3. tekrar onerilir');
+  }
   baytSatiri(sat, notlar, rKc, aKc, kc, refMotor);
   bTtfbSatirlari(sat, ref, ady);
   let karar;
@@ -1957,7 +2291,7 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
       'kural: ' +
         (kosul1
           ? 'CPU kazanci esigi gecti ve zarar yok'
-          : "p95 kazanci esigi gecti ve CPU %5'ten fazla kotulesmedi"),
+          : "p95 kazanci esigi gecti ve CPU %5'ten fazla kotulesmedi")
     );
   } else {
     karar = 'NOTR';
@@ -2008,36 +2342,51 @@ function farkDurumu(olcu, rg, ag, secenek = {}) {
     yuzde: v === null ? null : 100 * v,
     durum,
     esikYuzde: esik === null ? null : 100 * esik,
-    gurultuBilinmiyor,
+    gurultuBilinmiyor
   });
-  if (!rg || !ag) return sonuc('yok');
+  if (!rg || !ag) {
+    return sonuc('yok');
+  }
   if (olcu === 'cpu_ms_istek') {
-    if (!r || r <= 0 || a === null) return sonuc('yok');
+    if (!r || r <= 0 || a === null) {
+      return sonuc('yok');
+    }
     const g = rg.gurultu_cpu;
     const kazanc = -v;
     const esik = gurultuEsigi(esikCpu, g);
-    if (-kazanc > gurultuEsigi(esikZarar, g) + EPS)
+    if (-kazanc > gurultuEsigi(esikZarar, g) + EPS) {
       return sonuc('kotu', gurultuEsigi(esikZarar, g), g === null || g === undefined);
-    if (esikGecti(kazanc, esik)) return sonuc('iyi', esik, g === null || g === undefined);
+    }
+    if (esikGecti(kazanc, esik)) {
+      return sonuc('iyi', esik, g === null || g === undefined);
+    }
     return sonuc('gurultu_ici', esik, g === null || g === undefined);
   }
   if (olcu === 'p95') {
-    if (!r || a === null) return sonuc('yok');
+    if (!r || a === null) {
+      return sonuc('yok');
+    }
     const g = rg.gurultu_p95;
     const ez = gurultuEsigi(esikZarar, g);
-    if (v > ez + EPS) return sonuc('kotu', ez, g === null || g === undefined);
+    if (v > ez + EPS) {
+      return sonuc('kotu', ez, g === null || g === undefined);
+    }
     const esik = gurultuEsigi(esikP95, g);
-    if (esikGecti(-v, esik)) return sonuc('iyi', esik, g === null || g === undefined);
+    if (esikGecti(-v, esik)) {
+      return sonuc('iyi', esik, g === null || g === undefined);
+    }
     return sonuc('gurultu_ici', esik, g === null || g === undefined);
   }
   if (olcu === 'hata_orani') {
-    if (r === null && a === null) return sonuc('yok');
+    if (r === null && a === null) {
+      return sonuc('yok');
+    }
     // kararVer gibi: sunucu tarafi 429 / 5xx (istemci sayaci 0 olsa da) gecersiz_nedeni'nde gorunur.
     const nedenler = Array.isArray(ag.kosular)
       ? ag.kosular.map((k) => k?.gecersiz_nedeni)
       : ag.gecersizler || [];
     const sunucuHata = nedenler.some(
-      (n) => typeof n === 'string' && (n.includes('429(') || n.includes('5xx(')),
+      (n) => typeof n === 'string' && (n.includes('429(') || n.includes('5xx('))
     );
     const kotu =
       (ag.n_429 || 0) > 0 ||
@@ -2046,7 +2395,9 @@ function farkDurumu(olcu, rg, ag, secenek = {}) {
       (a || 0) > (r || 0) + HATA_ESIK + EPS;
     return sonuc(kotu ? 'kotu' : 'gurultu_ici', HATA_ESIK);
   }
-  if (r === null || a === null) return sonuc('yok');
+  if (r === null || a === null) {
+    return sonuc('yok');
+  }
   return sonuc('renklendirilmez');
 }
 
@@ -2067,7 +2418,9 @@ function ayristirmaGruplardan(y, ka, idn, kademe) {
     .filter((h) => ka.has(h) && idn.has(h))
     .sort((a, b) => a - b)
     .filter((h) => [y, ka, idn].every((g) => g.get(h).cpu_ms_istek !== null));
-  if (!ortak.length) return null;
+  if (!ortak.length) {
+    return null;
+  }
   const h = ortak.includes(kademe) ? kademe : ortak[Math.floor(ortak.length / 2)];
   const top = y.get(h).cpu_ms_istek;
   const tls = top - ka.get(h).cpu_ms_istek;
@@ -2079,7 +2432,7 @@ function ayristirmaGruplardan(y, ka, idn, kademe) {
     sik,
     kalan: top - tls - sik,
     user: y.get(h).user_ms,
-    sys: y.get(h).sys_ms,
+    sys: y.get(h).sys_ms
   };
 }
 
@@ -2096,9 +2449,17 @@ function adimHazirla(veri, { serbest = false, motor = 'k6', genelCpu = false } =
   // Sunucu logu / sunucu_ kesitleri / bellek / bdetay yok sayilir: serbest hedef ve nginx'siz sunucu hedefi.
   const logsuz = serbest || genelCpu;
   const istemci = new Map();
-  for (const x of veri.istemci || []) if (x?.satir?.tur) istemci.set(x.satir.tur, x.satir);
+  for (const x of veri.istemci || []) {
+    if (x?.satir?.tur) {
+      istemci.set(x.satir.tur, x.satir);
+    }
+  }
   const hatali = new Map();
-  for (const x of veri.hataliIstemci || []) if (x?.satir?.tur) hatali.set(x.satir.tur, x.satir);
+  for (const x of veri.hataliIstemci || []) {
+    if (x?.satir?.tur) {
+      hatali.set(x.satir.tur, x.satir);
+    }
+  }
   const zaman = new Map();
   const zamanTum = [];
   const zamanN = new Map();
@@ -2149,7 +2510,7 @@ function adimHazirla(veri, { serbest = false, motor = 'k6', genelCpu = false } =
     serbest,
     logsuz,
     genelCpu,
-    rcEtiketi: motor === 'wrk' ? 'wrk_rc' : 'k6_rc',
+    rcEtiketi: motor === 'wrk' ? 'wrk_rc' : 'k6_rc'
   };
 }
 
@@ -2180,7 +2541,11 @@ function tamVeyaNull(x) {
 /** ham.bellek: ic alanlar (_kesit, _t0) disarida kalir. */
 function bellekHam(b) {
   const o = {};
-  for (const [k, v] of Object.entries(b)) if (!k.startsWith('_')) o[k] = v;
+  for (const [k, v] of Object.entries(b)) {
+    if (!k.startsWith('_')) {
+      o[k] = v;
+    }
+  }
   return o;
 }
 
@@ -2264,8 +2629,8 @@ function adimSatiri(r, gecerlilik, nedenler, nproc, logVar, ist, reloadlar = [])
       cpu_olculemedi: r._cpu_yok,
       reloadlar: reloadlar
         .filter((o) => o.etkilenen_turlar.includes(r.tur))
-        .map((o) => ({ t: o.t, t_once: o.t_once, t_son: o.t_son, tur: o.tur, faz: o.faz })),
-    },
+        .map((o) => ({ t: o.t, t_once: o.t_once, t_son: o.t_son, tur: o.tur, faz: o.faz }))
+    }
   };
 }
 
@@ -2281,17 +2646,30 @@ function adimSatiri(r, gecerlilik, nedenler, nproc, logVar, ist, reloadlar = [])
 function yukOlcumuDenetle(ctx, hesaplar, yukKaydedici) {
   const bekleniyor =
     ctx.yukKesitler.length > 0 || yukKaydedici === 'basladi' || yukKaydedici === 'baslamadi';
-  if (!bekleniyor) return null;
+  if (!bekleniyor) {
+    return null;
+  }
   const olcumYok = (h) => h.r.yuk_cpu_bosta === null || h.r.yuk_cpu_bosta === undefined;
-  for (const h of hesaplar)
-    if (h.gecerlilik !== 'HATALI' && olcumYok(h)) h.r.yuk_cpu_olculemedi = true;
+  for (const h of hesaplar) {
+    if (h.gecerlilik !== 'HATALI' && olcumYok(h)) {
+      h.r.yuk_cpu_olculemedi = true;
+    }
+  }
   const gecerli = hesaplar.filter((h) => h.gecerlilik === 'GECERLI' || h.gecerlilik === 'DOYMA');
-  if (!gecerli.length) return null;
+  if (!gecerli.length) {
+    return null;
+  }
   const olcumsuz = gecerli.filter(olcumYok);
   if (olcumsuz.length === gecerli.length) {
-    if (yukKaydedici === 'baslamadi') return 'kaydedici_baslamadi';
-    if (!ctx.yukKesitler.length) return 'kayit_yok';
-    if (ctx.yukKesitler.every((k) => k.sorun)) return 'kayit_bozuk';
+    if (yukKaydedici === 'baslamadi') {
+      return 'kaydedici_baslamadi';
+    }
+    if (!ctx.yukKesitler.length) {
+      return 'kayit_yok';
+    }
+    if (ctx.yukKesitler.every((k) => k.sorun)) {
+      return 'kayit_bozuk';
+    }
     return 'pencerede_ornek_yok';
   }
   for (const h of olcumsuz) {
@@ -2303,7 +2681,9 @@ function yukOlcumuDenetle(ctx, hesaplar, yukKaydedici) {
 
 /** Kaydedici son satiri: yazdirilabilir ASCII disi '?', en cok 200 karakter, kenar bosluk yok; bos / metin degil: null. */
 function yukSonSatirTemizle(x) {
-  if (typeof x !== 'string') return null;
+  if (typeof x !== 'string') {
+    return null;
+  }
   const t = x
     .replace(/[^ -~]/g, '?')
     .trim()
@@ -2317,11 +2697,16 @@ const asagiOndalik = (x) => Math.floor(x * 10 + 1e-9) / 10;
 /** DOYMA'nin nedeni Python'da nedenlere yazilmaz (yalniz uyari); Portal satirinda acikca gorunsun. */
 function doymaNedenleri(r) {
   const n = [];
-  if ((r.dropped || 0) > 0) n.push(`doyma:dropped=${fd(r.dropped)}`);
-  if (r.host_cpu_ort !== null && r.host_cpu_ort > DOYMA_HOST_CPU)
+  if ((r.dropped || 0) > 0) {
+    n.push(`doyma:dropped=${fd(r.dropped)}`);
+  }
+  if (r.host_cpu_ort !== null && r.host_cpu_ort > DOYMA_HOST_CPU) {
     n.push(`doyma:host_cpu_%${fx(r.host_cpu_ort, 1)}(>%90)`);
+  }
   // B6: tek ondaliga ASAGI yuvarlanir: 19.96 '%20.0(<%20)' yazmasin (metin esikle celismesin; arayuz ayni kural).
-  if (r.yuk_doydu) n.push(`${YUK_DOYMA_ONEKI}%${fx(asagiOndalik(r.yuk_cpu_bosta), 1)}(<%20)`);
+  if (r.yuk_doydu) {
+    n.push(`${YUK_DOYMA_ONEKI}%${fx(asagiOndalik(r.yuk_cpu_bosta), 1)}(<%20)`);
+  }
   return n;
 }
 
@@ -2336,25 +2721,38 @@ function adimUyarilariniKat(uyarilar, adimlar) {
   for (const a of adimlar) {
     for (const u of a?.ham && Array.isArray(a.ham.uyarilar) ? a.ham.uyarilar : []) {
       const s = `${a.tur}: ${u}`;
-      if (gorulen.has(s)) continue;
+      if (gorulen.has(s)) {
+        continue;
+      }
       gorulen.add(s);
       tekil.push(s);
     }
   }
-  for (const s of tekil.slice(0, MAX_ADIM_UYARI)) uyarilar.push(s);
-  if (tekil.length > MAX_ADIM_UYARI)
+  for (const s of tekil.slice(0, MAX_ADIM_UYARI)) {
+    uyarilar.push(s);
+  }
+  if (tekil.length > MAX_ADIM_UYARI) {
     uyarilar.push(`… ve ${tekil.length - MAX_ADIM_UYARI} adım uyarısı daha`);
+  }
   return uyarilar;
 }
 
 /** NaN/Infinity/undefined -> null (JSON ve DB FLOAT icin). */
 function temizle(x) {
-  if (x === undefined) return null;
-  if (typeof x === 'number') return Number.isFinite(x) ? x : null;
-  if (Array.isArray(x)) return x.map(temizle);
+  if (x === undefined) {
+    return null;
+  }
+  if (typeof x === 'number') {
+    return Number.isFinite(x) ? x : null;
+  }
+  if (Array.isArray(x)) {
+    return x.map(temizle);
+  }
   if (x && typeof x === 'object') {
     const o = {};
-    for (const [k, v] of Object.entries(x)) o[k] = temizle(v);
+    for (const [k, v] of Object.entries(x)) {
+      o[k] = temizle(v);
+    }
     return o;
   }
   return x;
@@ -2367,8 +2765,12 @@ const kanitBool = (v) => {
   const m = String(v ?? '')
     .trim()
     .toLowerCase();
-  if (KANIT_ACIK.has(m)) return true;
-  if (KANIT_KAPALI.has(m)) return false;
+  if (KANIT_ACIK.has(m)) {
+    return true;
+  }
+  if (KANIT_KAPALI.has(m)) {
+    return false;
+  }
   return null;
 };
 const kanitTam = (v) => (/^[0-9]{1,9}$/.test(String(v ?? '').trim()) ? Number(v) : null);
@@ -2384,11 +2786,15 @@ const STATIK_VARSAYILAN_SEVIYE = 9;
  * dosya_seviye, disk_kanit, uyarilar, dosya }.
  */
 function sunucuAyarKaniti(veri, { adim, sunucuAyar, protokol, ae }) {
-  if (!sunucuAyar) return null;
+  if (!sunucuAyar) {
+    return null;
+  }
   const k = (Array.isArray(veri.hazirliklar) ? veri.hazirliklar : []).find(
-    (x) => x && String(x.anahtar).startsWith(`${adim}_`),
+    (x) => x && String(x.anahtar).startsWith(`${adim}_`)
   );
-  if (!k?.bilgi) return { durum: 'kanitsiz', sapmalar: ['yok'], uyarilar: [] };
+  if (!k?.bilgi) {
+    return { durum: 'kanitsiz', sapmalar: ['yok'], uyarilar: [] };
+  }
   const b = k.bilgi;
   const seviye = kanitTam(b.seviye);
   const gz = kanitTam(b.gz_uretilen);
@@ -2396,27 +2802,43 @@ function sunucuAyarKaniti(veri, { adim, sunucuAyar, protokol, ae }) {
   const atlanan = kanitTam(b.atlanan);
   const statik = kanitBool(b.static);
   const sapmalar = [];
-  if (kanitBool(b.http2) !== (protokol === 'h2')) sapmalar.push('http2');
-  if (b.ae !== ae) sapmalar.push('ae');
+  if (kanitBool(b.http2) !== (protokol === 'h2')) {
+    sapmalar.push('http2');
+  }
+  if (b.ae !== ae) {
+    sapmalar.push('ae');
+  }
   if (
     sunucuAyar.seviye == null ? String(b.seviye ?? '').trim() !== '' : seviye !== sunucuAyar.seviye
-  )
+  ) {
     sapmalar.push('seviye');
-  if (statik !== sunucuAyar.static) sapmalar.push('static');
-  if (b.dizin !== sunucuAyar.dizin) sapmalar.push('dizin');
+  }
+  if (statik !== sunucuAyar.static) {
+    sapmalar.push('static');
+  }
+  if (b.dizin !== sunucuAyar.dizin) {
+    sapmalar.push('dizin');
+  }
   // Static kosu dosyasiz olmaz (betik 0 dosyada FAIL der); sayilar okunabiliyorsa ayrica denetlenir.
   const dosya = (() => {
-    if ((ae === 'br' ? br : gz) === null || atlanan === null) return null;
+    if ((ae === 'br' ? br : gz) === null || atlanan === null) {
+      return null;
+    }
     return (ae === 'br' ? br : gz) + atlanan;
   })();
-  if (sunucuAyar.static && dosya === 0) sapmalar.push('dosya');
+  if (sunucuAyar.static && dosya === 0) {
+    sapmalar.push('dosya');
+  }
   const dosyaSeviye = kanitTam(b.dosya_seviye);
   const diskKanit = String(b.disk_kanit ?? '')
     .trim()
     .slice(0, 16);
-  if (sunucuAyar.static && diskKanit !== 'ok') sapmalar.push('disk_kanit');
-  if (sunucuAyar.static && dosyaSeviye !== (sunucuAyar.seviye ?? STATIK_VARSAYILAN_SEVIYE))
+  if (sunucuAyar.static && diskKanit !== 'ok') {
+    sapmalar.push('disk_kanit');
+  }
+  if (sunucuAyar.static && dosyaSeviye !== (sunucuAyar.seviye ?? STATIK_VARSAYILAN_SEVIYE)) {
     sapmalar.push('dosya_seviye');
+  }
   return {
     durum: sapmalar.length ? 'kanitsiz' : 'uyumlu',
     sapmalar,
@@ -2433,7 +2855,7 @@ function sunucuAyarKaniti(veri, { adim, sunucuAyar, protokol, ae }) {
     uyarilar: (Array.isArray(b.uyarilar) ? b.uyarilar : [])
       .slice(0, 20)
       .map((u) => String(u).slice(0, 300)),
-    dosya: k.dosya,
+    dosya: k.dosya
   };
 }
 
@@ -2462,21 +2884,31 @@ function kosuAnaliz(
     yukSonSatir = null,
     sunucuAyar = null,
     ae = null,
-    hedefNginx = true,
-  } = {},
+    hedefNginx = true
+  } = {}
 ) {
-  if (!veri || typeof veri !== 'object') throw new TypeError('kosuAnaliz: veri yok');
-  if (typeof adim !== 'string' || !ADIM_RE.test(adim))
+  if (!veri || typeof veri !== 'object') {
+    throw new TypeError('kosuAnaliz: veri yok');
+  }
+  if (typeof adim !== 'string' || !ADIM_RE.test(adim)) {
     throw new TypeError('kosuAnaliz: adim gecersiz');
-  if (!HEDEF_TURLERI.includes(hedefTuru))
+  }
+  if (!HEDEF_TURLERI.includes(hedefTuru)) {
     throw new TypeError('kosuAnaliz: hedefTuru gecersiz (sunucu | serbest)');
-  if (!MOTORLAR.includes(motor)) throw new TypeError('kosuAnaliz: motor gecersiz (k6 | wrk)');
-  if (!PROTOKOLLER.includes(protokol))
+  }
+  if (!MOTORLAR.includes(motor)) {
+    throw new TypeError('kosuAnaliz: motor gecersiz (k6 | wrk)');
+  }
+  if (!PROTOKOLLER.includes(protokol)) {
     throw new TypeError('kosuAnaliz: protokol gecersiz (h1 | h2)');
-  if (motor === 'wrk' && protokol === 'h2') throw new TypeError('kosuAnaliz: wrk yalniz h1');
+  }
+  if (motor === 'wrk' && protokol === 'h2') {
+    throw new TypeError('kosuAnaliz: wrk yalniz h1');
+  }
   const serbest = hedefTuru === 'serbest';
-  if (typeof hedefNginx !== 'boolean')
+  if (typeof hedefNginx !== 'boolean') {
     throw new TypeError('kosuAnaliz: hedefNginx gecersiz (true | false)');
+  }
   // Serbest hedefte anlamsiz (sunucu tarafi zaten yok): yok sayilir.
   const genelCpu = !serbest && hedefNginx === false;
   const ctx = adimHazirla(veri, { serbest, motor, genelCpu });
@@ -2487,9 +2919,15 @@ function kosuAnaliz(
   for (const k of ctx.kesitler) {
     const ap = arkaPlan(k.ornekler || [], dislama, clkAl(k));
     arka.set(k.anahtar, ap);
-    if (ap === null) uyarilar.push(`arka_plan_yok:${k.anahtar}(kosu_disi_bosluk_bulunamadi)`);
-    for (const u of k.bilgi?.uyari || []) uyarilar.push(`kayit:${k.anahtar}:${u}`);
-    if (!k.anahtar.startsWith(adim + '_')) uyarilar.push(`kesit_baska_adimin:${k.anahtar}`);
+    if (ap === null) {
+      uyarilar.push(`arka_plan_yok:${k.anahtar}(kosu_disi_bosluk_bulunamadi)`);
+    }
+    for (const u of k.bilgi?.uyari || []) {
+      uyarilar.push(`kayit:${k.anahtar}:${u}`);
+    }
+    if (!k.anahtar.startsWith(adim + '_')) {
+      uyarilar.push(`kesit_baska_adimin:${k.anahtar}`);
+    }
   }
   let nproc = null;
   // Nginx'siz hedefte sunucu_ kesiti yok: nproc genel CPU kaydinin bilgi dosyasindan (yalniz ozet; kapasite yine null).
@@ -2504,18 +2942,29 @@ function kosuAnaliz(
   if (serbest) {
     // Serbest hedefte kaydedici yok: dizinde yine de sunucu dosyasi varsa (karisiklik) yok sayildigi soylenir.
     const yokSayilan = sunucuDosyaSayisi(veri);
-    if (yokSayilan) uyarilar.push(`serbest_kosuda_sunucu_dosyalari_yok_sayildi(${yokSayilan})`);
+    if (yokSayilan) {
+      uyarilar.push(`serbest_kosuda_sunucu_dosyalari_yok_sayildi(${yokSayilan})`);
+    }
     uyarilar.push(SERBEST_UYARISI);
   } else if (genelCpu) {
     // Nginx'siz hedef: cpu_kaydedici.sh calismadi; dizinde yine de sunucu dosyasi varsa (karisiklik) yok sayilir.
     const yokSayilan = sunucuDosyaSayisi(veri);
-    if (yokSayilan) uyarilar.push(`nginxsiz_kosuda_sunucu_dosyalari_yok_sayildi(${yokSayilan})`);
-    if (!ctx.hedefCpuTum.length) uyarilar.push(HEDEF_CPU_KAYDI_YOK);
-    else if (!ctx.hedefCpuKesitler.length) uyarilar.push(HEDEF_CPU_KAYDI_BOZUK);
+    if (yokSayilan) {
+      uyarilar.push(`nginxsiz_kosuda_sunucu_dosyalari_yok_sayildi(${yokSayilan})`);
+    }
+    if (!ctx.hedefCpuTum.length) {
+      uyarilar.push(HEDEF_CPU_KAYDI_YOK);
+    } else if (!ctx.hedefCpuKesitler.length) {
+      uyarilar.push(HEDEF_CPU_KAYDI_BOZUK);
+    }
     uyarilar.push(NGINX_YOK_UYARISI);
   } else {
-    if (!ctx.kesitler.length) uyarilar.push('sunucu_kaydi_yok(cpu_olculmedi)');
-    if (!logVar) uyarilar.push('sunucu_logu_yok(log_istemci_karsilastirmasi_yapilmadi)');
+    if (!ctx.kesitler.length) {
+      uyarilar.push('sunucu_kaydi_yok(cpu_olculmedi)');
+    }
+    if (!logVar) {
+      uyarilar.push('sunucu_logu_yok(log_istemci_karsilastirmasi_yapilmadi)');
+    }
   }
 
   // Once TUM kosuHesapla (normal + HATALI adaylar, bu sirayla), sonra CPU pencereleriyle reload olaylari,
@@ -2534,13 +2983,15 @@ function kosuAnaliz(
       r,
       ist,
       gecerlilik: r.durum,
-      nedenler: r.durum === 'DOYMA' ? doymaNedenleri(r) : r._gecersiz.slice(),
+      nedenler: r.durum === 'DOYMA' ? doymaNedenleri(r) : r._gecersiz.slice()
     });
   }
   // kos.sh'in DUR dedigi (hatali_) ya da baslayip hic istemci sonucu yazmayan TUR'lar: HATALI.
   const gorulen = new Set(ctx.istemci.keys());
   const hataliEkle = (tur, ist, neden) => {
-    if (gorulen.has(tur)) return;
+    if (gorulen.has(tur)) {
+      return;
+    }
     gorulen.add(tur);
     const r = kosuHesapla(ctx, tur, ist, arka);
     if (r.adim !== adim) {
@@ -2549,32 +3000,50 @@ function kosuAnaliz(
     }
     hesaplar.push({ r, ist, gecerlilik: 'HATALI', nedenler: [neden, ...r._gecersiz] });
   };
-  for (const [tur, ist] of ctx.hatali) hataliEkle(tur, ist, 'hatali_kosu(kos.sh_durdurdu)');
+  for (const [tur, ist] of ctx.hatali) {
+    hataliEkle(tur, ist, 'hatali_kosu(kos.sh_durdurdu)');
+  }
   const baslayanlar = [
     ...(veri.baslatilan || []).map((s) => s.tur),
-    ...ctx.zamanTum.map((z) => z[0]),
+    ...ctx.zamanTum.map((z) => z[0])
   ];
-  for (const tur of baslayanlar)
-    if (tur) hataliEkle(tur, Object.create(null), 'tamamlanmadi(istemci_sonucu_yok)');
+  for (const tur of baslayanlar) {
+    if (tur) {
+      hataliEkle(tur, Object.create(null), 'tamamlanmadi(istemci_sonucu_yok)');
+    }
+  }
   const pencereler = new Map();
-  for (const h of hesaplar) if (h.r._cpu_pencere) pencereler.set(h.r.tur, h.r._cpu_pencere);
+  for (const h of hesaplar) {
+    if (h.r._cpu_pencere) {
+      pencereler.set(h.r.tur, h.r._cpu_pencere);
+    }
+  }
   const reloadlar = reloadOlaylari(ctx, pencereler);
   const yukOlculemedi = yukOlcumuDenetle(ctx, hesaplar, yukKaydedici);
   // B1: kaydedicinin son satiri (ASCII, 200) olculemedi notuna eklenir: '<neden>;son=<satir>'.
   const sonSatir = yukSonSatirTemizle(yukSonSatir);
-  if (yukOlculemedi)
+  if (yukOlculemedi) {
     uyarilar.push(`yuk_cpu_olculemedi(${yukOlculemedi}${sonSatir ? ';son=' + sonSatir : ''})`);
+  }
   // 2026-11-03 (bilgi): olasi nginx bellek sizintisi (yalniz bellek kaydi varsa).
   const sizinti = bellekSizintisi(ctx, hesaplar);
-  if (sizinti) uyarilar.push(sizinti);
+  if (sizinti) {
+    uyarilar.push(sizinti);
+  }
   const adimlar = hesaplar.map((h) =>
-    adimSatiri(h.r, h.gecerlilik, h.nedenler, nproc, logVar, h.ist, reloadlar),
+    adimSatiri(h.r, h.gecerlilik, h.nedenler, nproc, logVar, h.ist, reloadlar)
   );
   // wrk TLS surumunu sabitlemez ve oturumu devam ettirebilir: 'yeni' kipi her istekte tam el sikismasi demek degil.
-  if (motor === 'wrk' && adimlar.some((a) => a.kip === 'yeni')) uyarilar.push(WRK_TLS_UYARISI);
+  if (motor === 'wrk' && adimlar.some((a) => a.kip === 'yeni')) {
+    uyarilar.push(WRK_TLS_UYARISI);
+  }
   // PORTAL FARKLARI 12: HTTP/2 olcum modeli (k6 VU basina tek akis) kosu duzeyinde soylenir.
-  if (protokol === 'h2') uyarilar.push(H2_UYARISI);
-  for (const tur of atlanan) uyarilar.push(`baska_adim_atlandi:${tur}`);
+  if (protokol === 'h2') {
+    uyarilar.push(H2_UYARISI);
+  }
+  for (const tur of atlanan) {
+    uyarilar.push(`baska_adim_atlandi:${tur}`);
+  }
   adimUyarilariniKat(uyarilar, adimlar);
 
   const gruplar = grupla(kosular).map((g) => {
@@ -2592,12 +3061,14 @@ function kosuAnaliz(
       yG,
       hizGruplari(kosular, { senaryo: 'K', kip: 'ka', ae: 'br' }),
       hizGruplari(kosular, { senaryo: 'K', kip: 'yeni', ae: 'identity' }),
-      yHiz.length ? yHiz[Math.floor(yHiz.length / 2)] : null,
+      yHiz.length ? yHiz[Math.floor(yHiz.length / 2)] : null
     );
   }
 
   const sayac = { GECERLI: 0, DOYMA: 0, GECERSIZ: 0, HATALI: 0 };
-  for (const a of adimlar) sayac[a.gecerlilik]++;
+  for (const a of adimlar) {
+    sayac[a.gecerlilik]++;
+  }
   const gecerli = sayac.GECERLI + sayac.DOYMA;
   let gecerlilik;
   const nedenler = [];
@@ -2606,13 +3077,18 @@ function kosuAnaliz(
     nedenler.push('istemci_sonucu_yok');
   } else {
     gecerlilik = (() => {
-      if (gecerli === 0) return 'GECERSIZ';
-      if (gecerli < adimlar.length) return 'KISMI';
+      if (gecerli === 0) {
+        return 'GECERSIZ';
+      }
+      if (gecerli < adimlar.length) {
+        return 'KISMI';
+      }
       return 'GECERLI';
     })();
     for (const a of adimlar) {
-      if (a.gecerlilik === 'GECERSIZ' || a.gecerlilik === 'HATALI')
+      if (a.gecerlilik === 'GECERSIZ' || a.gecerlilik === 'HATALI') {
         nedenler.push(`${a.tur}(${a.nedenler.join(';')})`);
+      }
     }
   }
   const srvKanit = sunucuAyarKaniti(veri, { adim, sunucuAyar, protokol, ae });
@@ -2642,7 +3118,7 @@ function kosuAnaliz(
         bozuk_ua_satiri: sayi(b.bozuk_ua_satiri),
         gecersiz: (b.gecersiz || []).slice(),
         uyari: (b.uyari || []).slice(),
-        arka_plan: ap ? { user: ap.user, sys: ap.sys, blok: ap.blok, sn: ap.sn } : null,
+        arka_plan: ap ? { user: ap.user, sys: ap.sys, blok: ap.blok, sn: ap.sn } : null
       };
     }),
     gruplar,
@@ -2654,20 +3130,26 @@ function kosuAnaliz(
         ? veri.loglar.map((l) => ({ dosya: l.dosya, satir: l.satir, atlanan: l.atlanan }))
         : [],
     sha256: veri.sha256 || null,
-    okunan_bayt: typeof veri.okunanBayt === 'number' ? veri.okunanBayt : null,
+    okunan_bayt: typeof veri.okunanBayt === 'number' ? veri.okunanBayt : null
   };
-  if (yukOlculemedi) ozet.yuk_cpu_olculemedi = yukOlculemedi;
+  if (yukOlculemedi) {
+    ozet.yuk_cpu_olculemedi = yukOlculemedi;
+  }
   // 2026-11-04: yalniz sunucu ayarli kosuda (eski kosunun ozeti BIREBIR eskisi).
-  if (srvKanit) ozet.sunucu_ayar = srvKanit;
+  if (srvKanit) {
+    ozet.sunucu_ayar = srvKanit;
+  }
   // 2026-11-03: hedef bellek kesitleri yalniz varsa (eski kosunun ozeti BIREBIR eskisi).
   if (ctx.bellekKesitler.length) {
     ozet.bellek_kesitler = ctx.bellekKesitler.map((k) => ({
       anahtar: k.anahtar,
       ornek: (k.ornekler || []).length,
-      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {}),
+      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {})
     }));
   }
-  if (sonSatir) ozet.yuk_cpu_son_satir = sonSatir;
+  if (sonSatir) {
+    ozet.yuk_cpu_son_satir = sonSatir;
+  }
   // 2026-11-03 (bilgi): ag ve bellek ayrisimi kesitleri yalniz varsa (eski kosunun ozeti BIREBIR eskisi).
   if (ctx.agKesitler.length) {
     ozet.ag_kesitler = ctx.agKesitler.map((k) => ({
@@ -2680,7 +3162,7 @@ function kosuAnaliz(
       kaydedici_cpu_ms: kaydediciSayi(k, 'kaydedici_cpu_ms'),
       kaydedici_sure_sn: kaydediciSayi(k, 'kaydedici_sure_sn'),
       sifirlama: k.sifirlama || 0,
-      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {}),
+      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {})
     }));
     const baslar = ctx.zamanTum
       .map((z) => z[1])
@@ -2692,15 +3174,17 @@ function kosuAnaliz(
     const bosta = agBosta(
       ctx,
       baslar.length ? enKucuk(baslar) : null,
-      ilkH?.r._saatFarki !== undefined ? ilkH.r._saatFarki : null,
+      ilkH?.r._saatFarki !== undefined ? ilkH.r._saatFarki : null
     );
-    if (bosta) ozet.ag_bosta = bosta;
+    if (bosta) {
+      ozet.ag_bosta = bosta;
+    }
   }
   if (ctx.bdetayKesitler.length) {
     ozet.bdetay_kesitler = ctx.bdetayKesitler.map((k) => ({
       anahtar: k.anahtar,
       ornek: (k.ornekler || []).length,
-      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {}),
+      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {})
     }));
   }
   // 2026-11-03: yuk makinesi CPU kesitleri yalniz varsa (eski kosunun ozeti BIREBIR eskisi).
@@ -2712,7 +3196,7 @@ function kosuAnaliz(
       ornek: (k.ornekler || []).length,
       bilgi_var: k.bilgiVar === true,
       nproc: sayi(k.bilgi ? k.bilgi.nproc : null),
-      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {}),
+      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {})
     }));
   }
   if (ctx.yukKesitler.length) {
@@ -2721,7 +3205,7 @@ function kosuAnaliz(
       ornek: (k.ornekler || []).length,
       bilgi_var: k.bilgiVar === true,
       nproc: sayi(k.bilgi ? k.bilgi.nproc : null),
-      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {}),
+      ...(k.sorun ? { sorun: String(k.sorun).slice(0, 200) } : {})
     }));
   }
   return temizle({ gecerlilik, nedenler, uyarilar, adimlar, ozet });
@@ -2763,7 +3247,7 @@ module.exports = {
     pyYuvarla,
     fx,
     fxs,
-    fd,
+    fd
   },
   _kosulariHazirlaForTest: kosulariHazirla,
   _adimUyarilariniKatForTest: adimUyarilariniKat,
@@ -2776,6 +3260,6 @@ module.exports = {
     bdetayOlc,
     isciDegisti,
     agKesitBilgisi,
-    AG_TEPE_SN,
-  },
+    AG_TEPE_SN
+  }
 };

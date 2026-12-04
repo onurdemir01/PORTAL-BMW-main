@@ -14,19 +14,19 @@ const api = vi.hoisted(() => ({
   overview: vi.fn(),
   rescan: vi.fn(),
   jobStatus: vi.fn(),
-  plan: vi.fn(),
+  plan: vi.fn()
 }));
 vi.mock('@/api/cryptoHubApi', () => ({
   cryptoHubApi: api,
   cryptoOpsApi: { run: vi.fn(), result: vi.fn(), valuesApply: vi.fn() },
-  cryptoNodeApi: {},
+  cryptoNodeApi: {}
 }));
 vi.mock('../NodePanel', () => ({ NodePanel: () => <div>NODE PANELI</div> }));
 vi.mock('../CryptoHubSmartModal', () => ({ default: () => null }));
 const is = vi.hoisted(() => ({ addJob: vi.fn() }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => is }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'ali', role: 'User' } }),
+  useAuth: () => ({ user: { username: 'ali', role: 'User' } })
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
@@ -41,7 +41,7 @@ const ortam = (key: string, ek: Record<string, unknown> = {}) => ({
   production: false,
   open: true,
   ready: true,
-  ...ek,
+  ...ek
 });
 const UYGULAMALAR = [
   {
@@ -51,23 +51,23 @@ const UYGULAMALAR = [
       {
         domain: 'das',
         label: 'DAS',
-        envs: [ortam('das_test'), ortam('das_prod', { production: true })],
+        envs: [ortam('das_test'), ortam('das_prod', { production: true })]
       },
       {
         domain: 'harmonize',
         label: 'Harmonize',
         envs: [
           ortam('har_qa', { ready: false }),
-          ortam('har_prod', { production: true, open: false }),
-        ],
-      },
-    ],
+          ortam('har_prod', { production: true, open: false })
+        ]
+      }
+    ]
   },
   {
     app: 'wyden',
     label: 'Wyden',
-    domains: [{ domain: 'core', label: 'Core', envs: [ortam('wyd_test')] }],
-  },
+    domains: [{ domain: 'core', label: 'Core', envs: [ortam('wyd_test')] }]
+  }
 ];
 
 function Konum() {
@@ -87,7 +87,7 @@ const ciz = (adres = '/crypto-hub') =>
           }
         />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 
 beforeEach(() => {
@@ -100,7 +100,7 @@ beforeEach(() => {
   api.overview.mockResolvedValue({
     ok: true,
     notConfigured: true,
-    message: 'Bu ortamin tarama isi tanimli degil.',
+    message: 'Bu ortamin tarama isi tanimli degil.'
   });
 });
 
@@ -108,33 +108,33 @@ describe('saf yardımcılar', () => {
   it('valuesSecenekleri: koşan sürümün dosyaları önce; karsilastirmaYollari: alt dizindekiler varsa yalnız onlar', () => {
     const arsiv = [
       { version: '1.5.18', dir: '/v/1.5.18', values: [{ file: 'a.yaml' }] },
-      { version: '1.5.19', dir: '/v/1.5.19', values: [{ file: 'b.yaml' }, { file: 'c.yaml' }] },
+      { version: '1.5.19', dir: '/v/1.5.19', values: [{ file: 'b.yaml' }, { file: 'c.yaml' }] }
     ];
     expect(valuesSecenekleri(arsiv, '1.5.19').map((x) => x.label)).toEqual([
       '1.5.19 · b.yaml',
       '1.5.19 · c.yaml',
-      '1.5.18 · a.yaml',
+      '1.5.18 · a.yaml'
     ]);
     expect(valuesSecenekleri(arsiv, '')[0]).toEqual({
       path: '/v/1.5.18/a.yaml',
-      label: '1.5.18 · a.yaml',
+      label: '1.5.18 · a.yaml'
     });
     // Koşan sürüm bilinmiyorsa adı boş arşiv de "koşan" sayılmaz: sıra korunur.
     expect(
       valuesSecenekleri(
         [...arsiv, { version: '', dir: '/v/x', values: [{ file: 'd.yaml' }] }],
-        '',
-      ).at(-1)?.path,
+        ''
+      ).at(-1)?.path
     ).toBe('/v/x/d.yaml');
     expect(
       karsilastirmaYollari({
         dir: '/v/1',
-        values: [{ file: 'kok.yaml' }, { file: 'cl1/x.yaml' }, { file: 'cl2/x.yaml' }],
-      }),
+        values: [{ file: 'kok.yaml' }, { file: 'cl1/x.yaml' }, { file: 'cl2/x.yaml' }]
+      })
     ).toEqual(['/v/1/cl1/x.yaml', '/v/1/cl2/x.yaml']);
     // Alt dizinde tek dosya: karşılaştırma için yetmez, hepsi alınır.
     expect(
-      karsilastirmaYollari({ dir: '/v/1', values: [{ file: 'kok.yaml' }, { file: 'cl1/x.yaml' }] }),
+      karsilastirmaYollari({ dir: '/v/1', values: [{ file: 'kok.yaml' }, { file: 'cl1/x.yaml' }] })
     ).toEqual(['/v/1/kok.yaml', '/v/1/cl1/x.yaml']);
   });
 });
@@ -205,8 +205,8 @@ describe('kapsamlı görünüm', () => {
       scannedAt: '2026-11-25T10:00:00Z',
       notes: [
         { level: 'ERR', stage: 'helm', message: 'release okunamadi' },
-        { level: 'INFO', message: 'eski arsiv' },
-      ],
+        { level: 'INFO', message: 'eski arsiv' }
+      ]
     });
     ciz('/crypto-hub?t=das_prod&s=node');
     expect(await screen.findByText(/crypto_hub_schema\.sql/)).toBeTruthy();
@@ -233,8 +233,8 @@ describe('kapsamlı görünüm', () => {
     fireEvent.click(tazele);
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Tarama başladı (iş #77). Bitince ekran yenilenir.',
-      ),
+        'Tarama başladı (iş #77). Bitince ekran yenilenir.'
+      )
     );
     expect(api.rescan).toHaveBeenCalledWith('das_prod');
     const { title, fetchStatus } = is.addJob.mock.calls[0][0];

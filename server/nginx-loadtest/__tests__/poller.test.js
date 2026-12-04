@@ -40,6 +40,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const STDOUT_PAROLA = sahteSir('gizli');
+const HATA_PAROLA = sahteSir('p4ss');
 
 function sahte(rel, exports) {
   const p = Module._resolveFilename(path.join(__dirname, rel), module);
@@ -71,10 +75,10 @@ function sifirla(ek = {}) {
       playbook: 'nginx_loadtest.yml',
       artifacts: {},
       finished: '2026-10-27T10:30:00Z',
-      eventProcessingFinished: true,
+      eventProcessingFinished: true
     },
     awxHata: null,
-    cikti: 'PLAY [x]\nansible_password=gizli ok\n',
+    cikti: `PLAY [x]\nansible_password=${STDOUT_PAROLA} ok\n`,
     okunanDizin: null,
     okumaSecenek: null,
     okumaHatasi: null,
@@ -83,14 +87,14 @@ function sifirla(ek = {}) {
       nedenler: [],
       uyarilar: ['u1'],
       adimlar: [],
-      ozet: { nproc: 8 },
+      ozet: { nproc: 8 }
     },
     analizCagri: 0,
     analizSecenek: null,
     bekleyenKilit: [],
     aktif: [],
     tekSatir: [],
-    ...ek,
+    ...ek
   });
 }
 sifirla();
@@ -101,10 +105,12 @@ sahte('../../db/index.cjs', {
     D.sorgular.push({ q, params });
     // Sahiplenme CAS'i: sayac SQL metninden (artis yan cumlesi varsa artar, RETURNING varsa doner).
     if (/^UPDATE nginx_loadtest_kosular SET durum = 'FINALIZING'/.test(q)) {
-      if (!/WHERE id = \$1 AND durum IN \('QUEUED', 'RUNNING', 'FINALIZING'\)/.test(q))
+      if (!/WHERE id = \$1 AND durum IN \('QUEUED', 'RUNNING', 'FINALIZING'\)/.test(q)) {
         throw new Error(`sahiplenme kosulu bozuk: ${q}`);
-      if (D.sahiplen && /sonuclandirma_denemesi = sonuclandirma_denemesi \+ 1/.test(q))
+      }
+      if (D.sahiplen && /sonuclandirma_denemesi = sonuclandirma_denemesi \+ 1/.test(q)) {
         D.deneme += 1;
+      }
       const rows =
         D.sahiplen && /RETURNING sonuclandirma_denemesi$/.test(q)
           ? [{ sonuclandirma_denemesi: D.deneme }]
@@ -113,7 +119,7 @@ sahte('../../db/index.cjs', {
     }
     if (
       /^UPDATE nginx_loadtest_kilitleri SET held = 0,.* WHERE awx_server_id = \$1 AND awx_job_id = \$2/.test(
-        q,
+        q
       )
     ) {
       D.kilitBirak.push(params);
@@ -121,17 +127,18 @@ sahte('../../db/index.cjs', {
     }
     if (
       /^UPDATE nginx_loadtest_kilitleri SET awx_server_id = NULL, awx_job_id = NULL, bag_turu = NULL/.test(
-        q,
+        q
       )
     ) {
-      if (!/WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND held = 1$/.test(q))
+      if (!/WHERE awx_server_id = \$1 AND awx_job_id = \$2 AND held = 1$/.test(q)) {
         throw new Error(`cozme kosulu bozuk: ${q}`);
+      }
       D.kilitCoz.push(params);
       return { rows: [], rowCount: 3 };
     }
     if (
       /^UPDATE nginx_loadtest_kilitleri SET awx_server_id = \$2, awx_job_id = \$3, bag_turu = 'durdur'/.test(
-        q,
+        q
       )
     ) {
       D.kilitBagla.push(params);
@@ -139,29 +146,34 @@ sahte('../../db/index.cjs', {
     }
     if (
       /^SELECT TOP 20 id, islem, sonuc, parametreler, hedef_turu, motor, durdur_awx_server_id, durdur_awx_job_id FROM nginx_loadtest_kosular/.test(
-        q,
+        q
       )
     ) {
       if (
         !/durdur_awx_job_id IS NOT NULL AND durum NOT IN/.test(q) ||
         !/parametreler LIKE '%"sunucuAyar":\{%'/.test(q) ||
         !/sonuc NOT LIKE '%"durdur_geri_alma"%'/.test(q)
-      )
+      ) {
         throw new Error(`durdurma sorgusu bozuk: ${q}`);
+      }
       return { rows: D.durdurSatirlari };
     }
     if (
       /^UPDATE nginx_loadtest_kosular SET sonuc = \$2 WHERE id = \$1 AND durdur_awx_job_id = \$3$/.test(
-        q,
+        q
       )
     ) {
       D.durdurYazilan.push(params);
       return { rows: [], rowCount: 1 };
     }
-    if (/^SELECT TOP 50 awx_server_id, awx_job_id, bag_turu FROM nginx_loadtest_kilitleri/.test(q))
+    if (
+      /^SELECT TOP 50 awx_server_id, awx_job_id, bag_turu FROM nginx_loadtest_kilitleri/.test(q)
+    ) {
       return { rows: D.bekleyenKilit };
-    if (/^SELECT 1 AS x FROM ansible_job_output/.test(q))
+    }
+    if (/^SELECT 1 AS x FROM ansible_job_output/.test(q)) {
       return { rows: D.arsivVar ? [{ x: 1 }] : [] };
+    }
     if (/^INSERT INTO ansible_job_output/.test(q)) {
       D.arsiv.push(params);
       return { rows: [], rowCount: 1 };
@@ -184,47 +196,58 @@ sahte('../../db/index.cjs', {
         sonuc: JSON.parse(sonuc || 'null'),
         okOzet: JSON.parse(okOzet || 'null'),
         swDizin,
-        bitis,
+        bitis
       };
       // Tek hedef modeli (2026-11-13): $9 = hedef_nginx (1 | 0 | null = kolon degismez; SQL COALESCE).
       D.sonNginx = hedefNginx;
       D.sonSql = q;
       return { rows: [], rowCount: 1 };
     }
-    if (/^UPDATE nginx_loadtest_kosular SET durum = 'RUNNING'/.test(q))
+    if (/^UPDATE nginx_loadtest_kosular SET durum = 'RUNNING'/.test(q)) {
       return { rows: [], rowCount: 1 };
-    if (/^UPDATE nginx_loadtest_kosular SET durum = 'FAILED', sonuc = \$1/.test(q))
+    }
+    if (/^UPDATE nginx_loadtest_kosular SET durum = 'FAILED', sonuc = \$1/.test(q)) {
       return { rows: [], rowCount: 2 };
-    if (/^SELECT TOP 20 id, islem, durum, /.test(q)) return { rows: D.aktif };
-    if (/^SELECT id, islem, durum, .* FROM nginx_loadtest_kosular WHERE id = \$1$/.test(q))
+    }
+    if (/^SELECT TOP 20 id, islem, durum, /.test(q)) {
+      return { rows: D.aktif };
+    }
+    if (/^SELECT id, islem, durum, .* FROM nginx_loadtest_kosular WHERE id = \$1$/.test(q)) {
       return { rows: D.tekSatir.filter((r) => r.id === params[0]) };
+    }
     throw new Error(`beklenmeyen sorgu: ${q}`);
-  },
+  }
 });
 sahte('../../ansible/runner.cjs', {
   redactSecrets: (s) => s,
   getJobStatusOnServer: async (sid, jid) => {
-    if (D.awxHata) throw D.awxHata;
+    if (D.awxHata) {
+      throw D.awxHata;
+    }
     return { jobId: jid, ...D.awx };
   },
-  getJobOutputOnServer: async () => ({ output: D.cikti }),
+  getJobOutputOnServer: async () => ({ output: D.cikti })
 });
 sahteC('sonuc.cjs', {
   kosuDiziniOku: async (dizin, secenek) => {
     D.okunanDizin = dizin;
     D.okumaSecenek = secenek;
-    if (D.okumaHatasi) throw D.okumaHatasi;
+    if (D.okumaHatasi) {
+      throw D.okumaHatasi;
+    }
     return { dizin, sahte: true };
-  },
+  }
 });
 sahteC('analiz.cjs', {
   kosuAnaliz: (veri, secenek) => {
     D.analizCagri += 1;
     D.analizAdim = secenek && secenek.adim;
     D.analizSecenek = secenek;
-    if (typeof D.analiz === 'function') return D.analiz(veri);
+    if (typeof D.analiz === 'function') {
+      return D.analiz(veri);
+    }
     return D.analiz;
-  },
+  }
 });
 
 const pl = require('../poller.cjs');
@@ -240,7 +263,7 @@ const KOSU = (ek = {}) => ({
   calisma_yas_sn: 600,
   sonuclandirma_denemesi: 0,
   kilit_id: 'kilit-17',
-  ...ek,
+  ...ek
 });
 const STATS = (ek = {}) => ({
   surum: 1,
@@ -251,7 +274,7 @@ const STATS = (ek = {}) => ({
   on_kontrol: null,
   kosu: { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' },
   durdur: null,
-  ...ek,
+  ...ek
 });
 const ADIM = (ek = {}) => ({
   tur: 'R17_K_yeni_br_100_r1',
@@ -285,7 +308,7 @@ const ADIM = (ek = {}) => ({
   srt_p99: 0.01,
   sikistirma_turu: 'dinamik',
   ham: { dosya: 'istemci_x.json' },
-  ...ek,
+  ...ek
 });
 const once = (dk) => new Date(Date.now() - dk * 60000).toISOString();
 
@@ -296,32 +319,35 @@ test('YPL1 on kontrol: DONE, ozet, kilit birakma, maskeli tek arsiv', async () =
     server_name_var: true,
     yollar_toplam: 3,
     yollar_200: 3,
-    hata_notu: 'token=abc123',
+    hata_notu: 'token=abc123'
   };
   D.awx.artifacts = {
     nginx_loadtest_result: JSON.stringify(
-      STATS({ islem: 'on_kontrol', kosu: null, on_kontrol: ok, hata: 'password=p4ss' }),
-    ),
+      STATS({ islem: 'on_kontrol', kosu: null, on_kontrol: ok, hata: `password=${HATA_PAROLA}` })
+    )
   };
   const o = await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol' }));
   assert.deepEqual(o, { terminal: true, durum: 'DONE' });
   assert.equal(D.son.durum, 'DONE');
   assert.equal(D.son.gecerlilik, null);
   assert.equal(D.son.okOzet.yollar_toplam, 3);
-  assert.doesNotMatch(JSON.stringify(D.son), /abc123|p4ss/, 'sonuc maskelenmedi');
+  assert.ok(
+    !/abc123/.test(JSON.stringify(D.son)) && !JSON.stringify(D.son).includes(HATA_PAROLA),
+    'sonuc maskelenmedi'
+  );
   assert.deepEqual(
     D.kilitBirak.map((p) => p.slice(0, 2)),
-    [[3, 900]],
+    [[3, 900]]
   );
   assert.equal(D.kilitBirak[0][2], '2026-10-27T10:30:00.000Z');
   assert.equal(D.arsiv.length, 1);
-  assert.doesNotMatch(D.arsiv[0][2], /gizli/, 'arsivlenen stdout maskelenmedi');
+  assert.ok(!D.arsiv[0][2].includes(STDOUT_PAROLA), 'arsivlenen stdout maskelenmedi');
   assert.equal(D.okunanDizin, null, 'on kontrol /sw okudu');
   assert.ok(D.son.bitis instanceof Date);
   // Arsiv zaten varsa ikinci kez yazilmaz.
   sifirla({ arsivVar: true });
   D.awx.artifacts = {
-    nginx_loadtest_result: STATS({ islem: 'on_kontrol', kosu: null, on_kontrol: ok }),
+    nginx_loadtest_result: STATS({ islem: 'on_kontrol', kosu: null, on_kontrol: ok })
   };
   await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol' }));
   assert.equal(D.arsiv.length, 0);
@@ -338,9 +364,9 @@ test('YPL1 on kontrol: DONE, ozet, kilit birakma, maskeli tek arsiv', async () =
         islem: 'on_kontrol',
         durum: 'FAIL',
         kosu: null,
-        on_kontrol: { ip_yerel: false },
-      }),
-    },
+        on_kontrol: { ip_yerel: false }
+      })
+    }
   };
   assert.equal((await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol' }))).durum, 'FAILED');
 });
@@ -353,7 +379,7 @@ test('YPL2 kosu: dizin sunucuda kurulur, adimlar ve gecerlilik yazilir', async (
     nedenler: [],
     uyarilar: [],
     adimlar: [ADIM(), ADIM({ tur: 'R17_K_yeni_br_250_r1', hiz: 250, n_istek: 3e9 })],
-    ozet: { nproc: 8 },
+    ozet: { nproc: 8 }
   };
   const o = await pl.kosuyuSonuclandir(KOSU());
   assert.equal(o.durum, 'DONE');
@@ -363,7 +389,7 @@ test('YPL2 kosu: dizin sunucuda kurulur, adimlar ve gecerlilik yazilir', async (
   assert.equal(D.analizAdim, 'R17');
   assert.deepEqual(
     [D.son.durum, D.son.gecerlilik, D.son.swDizin],
-    ['DONE', 'GECERLI', '/sw/BMW_PORTAL/nginx_loadtest/17'],
+    ['DONE', 'GECERLI', '/sw/BMW_PORTAL/nginx_loadtest/17']
   );
   assert.deepEqual(D.son.sonuc.portal_analiz.ozet, { nproc: 8 });
   assert.equal(D.adimSil, 1, 'yeniden sonuclandirmada eski adimlar silinmiyor (cift satir)');
@@ -372,7 +398,7 @@ test('YPL2 kosu: dizin sunucuda kurulur, adimlar ve gecerlilik yazilir', async (
   assert.equal(params.length, 2 * 32);
   assert.match(
     q,
-    /^INSERT INTO nginx_loadtest_adimlar \(kosu_id, tur, senaryo, kip, ae, hiz, deneme, gecerlilik, nedenler, p50,/,
+    /^INSERT INTO nginx_loadtest_adimlar \(kosu_id, tur, senaryo, kip, ae, hiz, deneme, gecerlilik, nedenler, p50,/
   );
   assert.deepEqual(params.slice(0, 9), [
     17,
@@ -383,7 +409,7 @@ test('YPL2 kosu: dizin sunucuda kurulur, adimlar ve gecerlilik yazilir', async (
     100,
     1,
     'GECERLI',
-    '[]',
+    '[]'
   ]);
   assert.equal(params[32 + 9 + 9], '3000000000', 'INT tasan deger metin olarak gitmedi');
   assert.equal(params[31], JSON.stringify({ dosya: 'istemci_x.json' }));
@@ -401,15 +427,15 @@ test('YPL2 kosu: dizin sunucuda kurulur, adimlar ve gecerlilik yazilir', async (
   try {
     D.awx.artifacts = {
       nginx_loadtest_result: STATS({
-        kosu: { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL_DEV/nginx_loadtest/17/' },
-      }),
+        kosu: { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL_DEV/nginx_loadtest/17/' }
+      })
     };
     await pl.kosuyuSonuclandir(KOSU());
     assert.equal(D.okunanDizin, '/sw/BMW_PORTAL_DEV/nginx_loadtest/17');
     assert.doesNotMatch(
       D.son.nedenler.join(),
       esnek(/başka bir dizin/),
-      'sondaki / farki dizin farki sayildi',
+      'sondaki / farki dizin farki sayildi'
     );
   } finally {
     delete process.env.NGINX_LOADTEST_DIR;
@@ -419,7 +445,7 @@ test('YPL2 kosu: dizin sunucuda kurulur, adimlar ve gecerlilik yazilir', async (
   D.awx = {
     ...D.awx,
     status: 'failed',
-    artifacts: { nginx_loadtest_result: STATS({ durum: 'DUR', hata: 'kos.sh rc 4: DUR: 429' }) },
+    artifacts: { nginx_loadtest_result: STATS({ durum: 'DUR', hata: 'kos.sh rc 4: DUR: 429' }) }
   };
   D.analiz = { gecerlilik: 'GECERLI', nedenler: [], uyarilar: [], adimlar: [ADIM()], ozet: {} };
   await pl.kosuyuSonuclandir(KOSU());
@@ -432,19 +458,19 @@ test('YPL3 okunamadi asla basari degil; kilit yine birakilir', async () => {
       'dizin yok',
       () => {
         D.okumaHatasi = Object.assign(new Error('dizin yok: /sw/x'), { code: 'OKUNAMADI' });
-      },
+      }
     ],
     [
       'cok buyuk',
       () => {
         D.okumaHatasi = Object.assign(new Error('boyut siniri asildi'), { code: 'OKUNAMADI' });
-      },
+      }
     ],
     [
       'analiz sozlesme disi',
       () => {
         D.analiz = { gecerlilik: 'BELKI', adimlar: [] };
-      },
+      }
     ],
     [
       'analiz patladi',
@@ -452,8 +478,8 @@ test('YPL3 okunamadi asla basari degil; kilit yine birakilir', async () => {
         D.analiz = () => {
           throw new Error('bozuk csv');
         };
-      },
-    ],
+      }
+    ]
   ]) {
     // Ucuncu (son) deneme: kalici karar yazilir.
     sifirla({ deneme: 2 });
@@ -466,7 +492,7 @@ test('YPL3 okunamadi asla basari degil; kilit yine birakilir', async () => {
     assert.equal(D.kilitBirak.length, 1, `${ad}: kilit birakilmadi`);
     assert.ok(
       D.son.nedenler.some((n) => /okunamadı\/çözümlenemedi/.test(n)),
-      ad,
+      ad
     );
   }
 });
@@ -477,7 +503,7 @@ test("YPL4 eksik ya da baska kosunun set_stats'i basari degil", async () => {
     ['bos metin', { nginx_loadtest_result: '  ' }],
     ['bozuk JSON', { nginx_loadtest_result: '{bozuk' }],
     ['baska kosu', { nginx_loadtest_result: STATS({ run_id: '16' }) }],
-    ['baska islem', { nginx_loadtest_result: STATS({ islem: 'on_kontrol' }) }],
+    ['baska islem', { nginx_loadtest_result: STATS({ islem: 'on_kontrol' }) }]
   ]) {
     sifirla();
     D.awx.artifacts = artifacts;
@@ -500,7 +526,7 @@ test('YPL5 AWX okunamazsa satir degismez ve kilit tutulur', async () => {
   assert.equal(D.sorgular.length, 0, 'okunamayan is icin DB yazildi');
   // Sunucu devre disi: durum BILINMEZ, satir degismez (satir cok eski olsa da).
   sifirla({
-    awxHata: Object.assign(new Error('sunucu yok'), { status: 404, code: 'awx_server_missing' }),
+    awxHata: Object.assign(new Error('sunucu yok'), { status: 404, code: 'awx_server_missing' })
   });
   await assert.rejects(pl.kosuyuSonuclandir(KOSU({ calisma_yas_sn: 99999 })));
   assert.equal(D.sorgular.length, 0);
@@ -510,13 +536,13 @@ test('YPL5 AWX okunamazsa satir degismez ve kilit tutulur', async () => {
   assert.equal(t.kapanan, 0);
   assert.ok(
     D.sorgular.some((s) => /^SELECT TOP 20 id, islem, durum/.test(s.q)),
-    'tur aktif kosulari okumadi',
+    'tur aktif kosulari okumadi'
   );
   assert.ok(
     !D.sorgular.some((s) =>
-      /^UPDATE nginx_loadtest_kosular SET durum = ('FINALIZING'|\$2)/.test(s.q),
+      /^UPDATE nginx_loadtest_kosular SET durum = ('FINALIZING'|\$2)/.test(s.q)
     ),
-    'okunamayan kosu yazildi',
+    'okunamayan kosu yazildi'
   );
   assert.equal(D.kilitBirak.length, 0);
   assert.equal(D.kilitCoz.length, 0);
@@ -547,7 +573,7 @@ test("YPL7 iptal, basarisiz ve AWX'te silinmis isler", async () => {
   assert.equal(
     D.kilitBirak.length,
     0,
-    'iptal edilen kosunun kilidi birakildi (uzak k6 / kaydedici surebilir)',
+    'iptal edilen kosunun kilidi birakildi (uzak k6 / kaydedici surebilir)'
   );
   assert.deepEqual(D.kilitCoz, [[3, 900, BUTCE + 180]]);
   assert.equal(D.analizCagri, 0);
@@ -556,7 +582,7 @@ test("YPL7 iptal, basarisiz ve AWX'te silinmis isler", async () => {
   D.awx = {
     ...D.awx,
     status: 'failed',
-    artifacts: { nginx_loadtest_result: STATS({ durum: 'FAIL', hata: '429 alindi' }) },
+    artifacts: { nginx_loadtest_result: STATS({ durum: 'FAIL', hata: '429 alindi' }) }
   };
   D.analiz = { gecerlilik: 'GECERLI', nedenler: [], uyarilar: [], adimlar: [ADIM()], ozet: {} };
   await pl.kosuyuSonuclandir(KOSU());
@@ -578,7 +604,7 @@ test("YPL7 iptal, basarisiz ve AWX'te silinmis isler", async () => {
   assert.deepEqual(
     D.kilitCoz,
     [[3, 900, BUTCE + 180]],
-    'yok sayilan kosu isinin kilidi butce + 180 ile tutulmadi',
+    'yok sayilan kosu isinin kilidi butce + 180 ile tutulmadi'
   );
   assert.equal(D.arsiv.length, 0);
 });
@@ -603,15 +629,15 @@ test('YPL9 kilit supurmesi (bag turu kurali) ve bayat kuyruk', async () => {
   sifirla({
     bekleyenKilit: [
       { awx_server_id: 3, awx_job_id: 900, bag_turu: null },
-      { awx_server_id: 3, awx_job_id: 900, bag_turu: null },
-    ],
+      { awx_server_id: 3, awx_job_id: 900, bag_turu: null }
+    ]
   });
   D.awx.status = 'successful';
   assert.equal(await pl.kilitSupur(), 3);
   assert.deepEqual(
     D.kilitBirak.map((p) => p.slice(0, 2)),
     [[3, 900]],
-    'ayni is iki kez islendi',
+    'ayni is iki kez islendi'
   );
   sifirla({ bekleyenKilit: [{ awx_server_id: 3, awx_job_id: 900, bag_turu: 'kosu' }] });
   D.awx.status = 'running';
@@ -623,15 +649,15 @@ test('YPL9 kilit supurmesi (bag turu kurali) ve bayat kuyruk', async () => {
   sifirla({
     bekleyenKilit: [
       { awx_server_id: 3, awx_job_id: 900, bag_turu: 'kosu' },
-      { awx_server_id: 3, awx_job_id: 901, bag_turu: 'on_kontrol' },
-    ],
+      { awx_server_id: 3, awx_job_id: 901, bag_turu: 'on_kontrol' }
+    ]
   });
   D.awx.status = 'canceled';
   assert.equal(await pl.kilitSupur(), 3);
   assert.deepEqual(D.kilitCoz, [[3, 900]]);
   assert.deepEqual(
     D.kilitBirak.map((p) => p.slice(0, 2)),
-    [[3, 901]],
+    [[3, 901]]
   );
   // Durdur isi: yalniz successful birakir; failed tutar.
   sifirla({ bekleyenKilit: [{ awx_server_id: 3, awx_job_id: 950, bag_turu: 'durdur' }] });
@@ -644,7 +670,7 @@ test('YPL9 kilit supurmesi (bag turu kurali) ve bayat kuyruk', async () => {
   assert.equal(await pl.bayatKuyruk(), 2);
   assert.match(
     D.sorgular[0].q,
-    /WHERE durum = 'QUEUED' AND awx_job_id IS NULL AND created_at < DATEADD\(MINUTE, -15, GETUTCDATE\(\)\)/,
+    /WHERE durum = 'QUEUED' AND awx_job_id IS NULL AND created_at < DATEADD\(MINUTE, -15, GETUTCDATE\(\)\)/
   );
   assert.equal(pl.pollSaniye({}), 30);
   assert.equal(pl.pollSaniye({ NGINX_LOADTEST_POLL_SN: '1' }), 10);
@@ -666,12 +692,12 @@ test('YPL10 analizNormalle: sozlesme disi cikti reddedilir, olculmeyen null kali
         srt_p99: Infinity,
         cpu_ms_istek: null,
         n_429: '0',
-        ham: { x: 'y'.repeat(40000) },
+        ham: { x: 'y'.repeat(40000) }
       }),
       { tur: 'kotu tur;' },
-      ADIM({ tur: 'R17_B_ka_gzip_10_r1', senaryo: 'Z' }),
+      ADIM({ tur: 'R17_B_ka_gzip_10_r1', senaryo: 'Z' })
     ],
-    ozet: { a: 1 },
+    ozet: { a: 1 }
   });
   assert.equal(a.adimlar.length, 2);
   assert.equal(a.adimlar[0].gecerlilik, 'GECERSIZ');
@@ -688,14 +714,14 @@ test('YPL10 analizNormalle: sozlesme disi cikti reddedilir, olculmeyen null kali
   const genel = Array.from({ length: 59 }, (_, i) => `kayit:k${i}:u`);
   const katli = [
     ...Array.from({ length: 40 }, (_, i) => `R17_K_yeni_br_100_r${i}: diger_trafik_%5`),
-    '… ve 3 adım uyarısı daha',
+    '… ve 3 adım uyarısı daha'
   ];
   const t = pl.analizNormalle({
     gecerlilik: 'GECERLI',
     nedenler: [],
     uyarilar: [...genel, ...katli],
     adimlar: [],
-    ozet: {},
+    ozet: {}
   });
   assert.equal(pl.KOSU_UYARI_TAVANI, 100);
   assert.equal(t.uyarilar.length, 100);
@@ -705,7 +731,7 @@ test('YPL10 analizNormalle: sozlesme disi cikti reddedilir, olculmeyen null kali
 test('YPL11 saklama: TOP(@n) partileri, once adimlar, suren kosu silinmez', () => {
   const kod = fs.readFileSync(path.join(__dirname, '..', '..', 'db', 'housekeeping.cjs'), 'utf8');
   const ifadeler = (kod.match(/`\s*(UPDATE|DELETE)[^`]*`/g) || []).filter((s) =>
-    /nginx_loadtest_/.test(s),
+    /nginx_loadtest_/.test(s)
   );
   assert.equal(ifadeler.length, 2, 'yuk testi saklama ifadeleri bulunamadi');
   for (const s of ifadeler) {
@@ -717,12 +743,12 @@ test('YPL11 saklama: TOP(@n) partileri, once adimlar, suren kosu silinmez', () =
   assert.match(
     ifadeler[1],
     /NOT EXISTS \(SELECT 1 FROM nginx_loadtest_adimlar/,
-    'adimi kalan kosu silinebilir',
+    'adimi kalan kosu silinebilir'
   );
   assert.match(kod, /const NGINX_LOADTEST_PARTI = (\d+);/);
   assert.ok(
     Number(kod.match(/const NGINX_LOADTEST_PARTI = (\d+);/)[1]) <= 500,
-    "parti 500'den buyuk",
+    "parti 500'den buyuk"
   );
   assert.equal((kod.match(/Math\.min\(cfg\.batchSize, NGINX_LOADTEST_PARTI\)/g) || []).length, 2);
   const hk = require('../../db/housekeeping.cjs');
@@ -740,10 +766,11 @@ test('YPL12 DUR sozlesmesi: set_stats DUR + AWX failed -> DONE + KISMI', async (
     ['failed', 'FAIL', false],
     ['error', 'DUR', false],
     ['error', 'OK', false],
-    ['canceled', 'DUR', false],
+    ['canceled', 'DUR', false]
   ];
-  for (const [awx, durum, beklenen] of kural)
+  for (const [awx, durum, beklenen] of kural) {
     assert.equal(pl.kosuBasarili(awx, durum), beklenen, `${awx} + ${durum}`);
+  }
   const kos = async (awx, stats) => {
     sifirla();
     D.awx = { ...D.awx, status: awx, artifacts: { nginx_loadtest_result: stats } };
@@ -756,19 +783,19 @@ test('YPL12 DUR sozlesmesi: set_stats DUR + AWX failed -> DONE + KISMI', async (
     STATS({
       durum: 'DUR',
       hata: 'kos.sh rc 4: DUR: 429',
-      kosu: { kos_rc: 4, kaydedici_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' },
-    }),
+      kosu: { kos_rc: 4, kaydedici_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' }
+    })
   );
   assert.deepEqual(
     [s.durum, s.gecerlilik],
     ['DONE', 'KISMI'],
-    'DUR kosusu FAILED yazildi (karsilastirmadan duser)',
+    'DUR kosusu FAILED yazildi (karsilastirmadan duser)'
   );
   assert.ok(s.nedenler.includes('koşu erken durdu (DUR)'));
   assert.ok(s.nedenler.includes('kos.sh rc=4'));
   assert.ok(
     !s.nedenler.some((n) => /AWX işi başarısız/.test(n)),
-    'DUR kosusuna "AWX isi basarisiz" nedeni yazildi',
+    'DUR kosusuna "AWX isi basarisiz" nedeni yazildi'
   );
   assert.equal(D.adimInsert.length, 1);
   // Analiz zaten KISMI / GECERSIZ diyorsa o kalir.
@@ -776,14 +803,14 @@ test('YPL12 DUR sozlesmesi: set_stats DUR + AWX failed -> DONE + KISMI', async (
   D.awx = {
     ...D.awx,
     status: 'failed',
-    artifacts: { nginx_loadtest_result: STATS({ durum: 'DUR' }) },
+    artifacts: { nginx_loadtest_result: STATS({ durum: 'DUR' }) }
   };
   D.analiz = {
     gecerlilik: 'GECERSIZ',
     nedenler: ['pencere_kisa'],
     uyarilar: [],
     adimlar: [ADIM()],
-    ozet: {},
+    ozet: {}
   };
   await pl.kosuyuSonuclandir(KOSU());
   assert.deepEqual([D.son.durum, D.son.gecerlilik], ['DONE', 'GECERSIZ']);
@@ -791,7 +818,7 @@ test('YPL12 DUR sozlesmesi: set_stats DUR + AWX failed -> DONE + KISMI', async (
   for (const [awx, durum] of [
     ['failed', 'FAIL'],
     ['failed', 'OK'],
-    ['error', 'DUR'],
+    ['error', 'DUR']
   ]) {
     s = await kos(awx, STATS({ durum }));
     assert.deepEqual([s.durum, s.gecerlilik], ['FAILED', 'KISMI'], `${awx} + ${durum}`);
@@ -814,18 +841,18 @@ test("YPL13 kilit kurali poller'da: kosu iptali / hatasi kilidi cozer, digerleri
   assert.deepEqual(await kos('on_kontrol', 'error'), { birak: [[3, 900]], coz: [] });
   // Butce okunamazsa en kotu durum: 2700 + 180.
   assert.deepEqual((await kos('kosu', 'canceled', { parametreler: '{bozuk' })).coz, [
-    [3, 900, 2700 + 180],
+    [3, 900, 2700 + 180]
   ]);
   assert.deepEqual((await kos('kosu', 'canceled', { parametreler: null })).coz, [
-    [3, 900, 2700 + 180],
+    [3, 900, 2700 + 180]
   ]);
   assert.deepEqual((await kos('kosu', 'canceled', { parametreler: { butceSn: 900 } })).coz, [
-    [3, 900, 900 + 180],
+    [3, 900, 900 + 180]
   ]);
   assert.equal(
     pl.butceSnOf({ parametreler: JSON.stringify({ butceSn: 99999 }) }),
     2700,
-    'sinir disi butce kabul edildi',
+    'sinir disi butce kabul edildi'
   );
 });
 
@@ -842,9 +869,9 @@ test('YPL14 AWX 404: yalniz satir butce + 600 sn\'den eskiyse "is yok"', async (
       KOSU({
         calisma_yas_sn: null,
         started_at: new Date(Date.now() - 60000),
-        created_at: new Date(Date.now() - 3600 * 1000 * 5),
-      }),
-    ),
+        created_at: new Date(Date.now() - 3600 * 1000 * 5)
+      })
+    )
   );
   assert.equal(D.sorgular.length, 0, 'started_at yerine created_at kullanildi');
   sifirla({ awxHata: yok() });
@@ -852,14 +879,14 @@ test('YPL14 AWX 404: yalniz satir butce + 600 sn\'den eskiyse "is yok"', async (
     KOSU({
       calisma_yas_sn: undefined,
       started_at: null,
-      created_at: new Date(Date.now() - (BUTCE + 700) * 1000),
-    }),
+      created_at: new Date(Date.now() - (BUTCE + 700) * 1000)
+    })
   );
   assert.equal(D.son && D.son.durum, 'OKUNAMADI');
   // Yas hic bilinmiyorsa "yok" SAYILMAZ (fail-closed).
   sifirla({ awxHata: yok() });
   await assert.rejects(
-    pl.kosuyuSonuclandir(KOSU({ calisma_yas_sn: null, started_at: null, created_at: null })),
+    pl.kosuyuSonuclandir(KOSU({ calisma_yas_sn: null, started_at: null, created_at: null }))
   );
   assert.equal(D.sorgular.length, 0);
   // Butce okunamazsa esik en kotu durum (2700 + 600).
@@ -877,7 +904,7 @@ test('YPL15 olay islemesi bitmemis terminal is: 10 dk beklenir, sonra neden ile 
       ...D.awx,
       artifacts: { nginx_loadtest_result: STATS() },
       eventProcessingFinished: false,
-      ...awx,
+      ...awx
     };
     D.analiz = { gecerlilik: 'GECERLI', nedenler: [], uyarilar: [], adimlar: [ADIM()], ozet: {} };
     return pl.kosuyuSonuclandir(KOSU(ek));
@@ -890,7 +917,7 @@ test('YPL15 olay islemesi bitmemis terminal is: 10 dk beklenir, sonra neden ile 
   assert.ok(D.son.nedenler.includes(pl.OLAY_EKSIK_NEDENI), 'eksik olay nedeni yazilmadi');
   assert.equal(
     pl.OLAY_EKSIK_NEDENI,
-    'AWX olay işlemesi tamamlanmadı; arşivlenen çıktı eksik olabilir',
+    'AWX olay işlemesi tamamlanmadı; arşivlenen çıktı eksik olabilir'
   );
   // Olaylar tamamsa neden yok.
   await kos({ finished: once(11), eventProcessingFinished: true });
@@ -908,9 +935,9 @@ test('YPL15 olay islemesi bitmemis terminal is: 10 dk beklenir, sonra neden ile 
       nginx_loadtest_result: STATS({
         islem: 'on_kontrol',
         kosu: null,
-        on_kontrol: { ip_yerel: true },
-      }),
-    },
+        on_kontrol: { ip_yerel: true }
+      })
+    }
   };
   await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol' }));
   assert.deepEqual([D.son.durum, D.son.nedenler], ['DONE', [pl.OLAY_EKSIK_NEDENI]]);
@@ -936,7 +963,7 @@ test("YPL16 deneme sayaci: okuma hatasi 3 denemeye kadar FINALIZING, 3'u gecince
   hazir(2);
   assert.deepEqual(await pl.kosuyuSonuclandir(KOSU({ durum: 'FINALIZING' })), {
     terminal: true,
-    durum: 'OKUNAMADI',
+    durum: 'OKUNAMADI'
   });
   assert.match(D.son.nedenler.join(), /EIO: NFS/);
   // 4. deneme: onceki uc deneme son yazima ulasamadi (surec okuma sirasinda oldu): /sw OKUNMAZ.
@@ -944,17 +971,17 @@ test("YPL16 deneme sayaci: okuma hatasi 3 denemeye kadar FINALIZING, 3'u gecince
   D.okumaHatasi = null;
   assert.deepEqual(await pl.kosuyuSonuclandir(KOSU({ durum: 'FINALIZING' })), {
     terminal: true,
-    durum: 'OKUNAMADI',
+    durum: 'OKUNAMADI'
   });
   assert.equal(D.okunanDizin, null, '3 denemeden sonra /sw yine okundu (cokme dongusu)');
   assert.equal(D.analizCagri, 0);
   assert.deepEqual(
     [D.son.durum, D.son.gecerlilik, D.son.nedenler],
-    ['OKUNAMADI', 'OKUNAMADI', [pl.DENEME_NEDENI]],
+    ['OKUNAMADI', 'OKUNAMADI', [pl.DENEME_NEDENI]]
   );
   assert.equal(
     pl.DENEME_NEDENI,
-    'sonuç 3 denemede okunamadı (Portal süreci okuma sırasında yeniden başlamış olabilir)',
+    'sonuç 3 denemede okunamadı (Portal süreci okuma sırasında yeniden başlamış olabilir)'
   );
   assert.equal(D.son.sonuc.portal_analiz.hata, pl.DENEME_NEDENI);
   // On kontrol de: OKUNAMADI, gecerlilik yok.
@@ -963,8 +990,8 @@ test("YPL16 deneme sayaci: okuma hatasi 3 denemeye kadar FINALIZING, 3'u gecince
     nginx_loadtest_result: STATS({
       islem: 'on_kontrol',
       kosu: null,
-      on_kontrol: { ip_yerel: true },
-    }),
+      on_kontrol: { ip_yerel: true }
+    })
   };
   await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol' }));
   assert.deepEqual([D.son.durum, D.son.gecerlilik], ['OKUNAMADI', null]);
@@ -973,7 +1000,7 @@ test("YPL16 deneme sayaci: okuma hatasi 3 denemeye kadar FINALIZING, 3'u gecince
   D.awx = {
     ...D.awx,
     status: 'failed',
-    artifacts: { nginx_loadtest_result: STATS({ durum: 'FAIL' }) },
+    artifacts: { nginx_loadtest_result: STATS({ durum: 'FAIL' }) }
   };
   assert.equal((await pl.kosuyuSonuclandir(KOSU())).yenidenDenenecek, true);
   // tick yeniden denenecek kosuyu "sonuclanan" saymaz.
@@ -992,29 +1019,29 @@ test('YPL17 sw_dizin bildirilmediyse /sw okunmaz: FAILED + GECERSIZ', async () =
         nginx_loadtest_result: STATS({
           durum: 'FAIL',
           hata: 'kaydedici hazir olmadi',
-          kosu: { kos_rc: null, kaydedici_rc: null, sw_dizin: sw },
-        }),
-      },
+          kosu: { kos_rc: null, kaydedici_rc: null, sw_dizin: sw }
+        })
+      }
     };
     await pl.kosuyuSonuclandir(KOSU());
     assert.equal(D.okunanDizin, null, `sw_dizin ${JSON.stringify(sw)}: /sw okundu`);
     assert.deepEqual([D.son.durum, D.son.gecerlilik], ['FAILED', 'GECERSIZ']);
     assert.deepEqual(D.son.nedenler, [
       'AWX işi başarısız (failed: kaydedici hazir olmadi)',
-      pl.SW_YOK_NEDENI,
+      pl.SW_YOK_NEDENI
     ]);
     assert.equal(D.adimInsert.length, 0);
   }
   assert.equal(
     pl.SW_YOK_NEDENI,
-    "yük başlamadı ya da sonuçlar /sw'ye kopyalanmadı (playbook sw_dizin bildirmedi)",
+    "yük başlamadı ya da sonuçlar /sw'ye kopyalanmadı (playbook sw_dizin bildirmedi)"
   );
   // Kosu bolumu HIC yoksa (girdi kapisi, derleme hatasi) eskisi gibi dizin denenir.
   sifirla({ deneme: 2, okumaHatasi: new Error('ENOENT') });
   D.awx = {
     ...D.awx,
     status: 'failed',
-    artifacts: { nginx_loadtest_result: STATS({ durum: 'FAIL', kosu: null }) },
+    artifacts: { nginx_loadtest_result: STATS({ durum: 'FAIL', kosu: null }) }
   };
   await pl.kosuyuSonuclandir(KOSU());
   assert.equal(D.okunanDizin, '/sw/BMW_PORTAL/nginx_loadtest/17');
@@ -1029,39 +1056,41 @@ test('YPL18 tick ve tetikle sonuclandirmanin istedigi kolonlari okur', async () 
     'sonuclandirma_denemesi',
     'kilit_id',
     'hedef_turu',
-    'motor',
+    'motor'
   ]) {
     assert.match(pl.SONUCLANDIRMA_KOLONLARI, new RegExp(`\\b${k}\\b`), k);
   }
   // Tur 3 kolonlari kilit_id'den sonra, DATEDIFF'ten once.
   assert.match(
     pl.SONUCLANDIRMA_KOLONLARI.replace(/\s+/g, ' '),
-    /kilit_id, hedef_turu, motor, durdur_awx_job_id, hedef_nginx, DATEDIFF\(/,
+    /kilit_id, hedef_turu, motor, durdur_awx_job_id, hedef_nginx, DATEDIFF\(/
   );
   assert.match(
     pl.SONUCLANDIRMA_KOLONLARI.replace(/\s+/g, ' '),
-    /DATEDIFF\(SECOND, COALESCE\(started_at, created_at\), GETUTCDATE\(\)\) AS calisma_yas_sn/,
+    /DATEDIFF\(SECOND, COALESCE\(started_at, created_at\), GETUTCDATE\(\)\) AS calisma_yas_sn/
   );
   // tick satiri oldugu gibi gecirir: eski satirdaki 404 "is yok" olur.
   sifirla({
     awxHata: Object.assign(new Error('not found'), { status: 404 }),
-    aktif: [KOSU({ calisma_yas_sn: 99999 })],
+    aktif: [KOSU({ calisma_yas_sn: 99999 })]
   });
   assert.equal((await pl.tick()).kapanan, 1);
   const secim = D.sorgular.find((s) => /^SELECT TOP 20/.test(s.q));
   assert.ok(
     secim.q.includes(pl.SONUCLANDIRMA_KOLONLARI.replace(/\s+/g, ' ')),
-    'tick kolonlari eksik okuyor',
+    'tick kolonlari eksik okuyor'
   );
   // tetikle ayni kolonlarla tek satiri okur.
   sifirla({ tekSatir: [KOSU()] });
   D.awx.artifacts = { nginx_loadtest_result: STATS() };
   pl.tetikle(17);
-  for (let i = 0; i < 20 && !D.son; i += 1) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 20 && !D.son; i += 1) {
+    await new Promise((r) => setImmediate(r));
+  }
   const tek = D.sorgular.find((s) => /^SELECT id, islem, durum/.test(s.q));
   assert.ok(
     tek && tek.q.includes(pl.SONUCLANDIRMA_KOLONLARI.replace(/\s+/g, ' ')),
-    'tetikle kolonlari eksik okuyor',
+    'tetikle kolonlari eksik okuyor'
   );
   assert.equal(D.son && D.son.durum, 'DONE');
 });
@@ -1074,8 +1103,8 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
       surum: 2,
       hedef_turu: 'serbest',
       motor: 'wrk',
-      kosu: { kos_rc: 0, kaydedici_rc: null, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' },
-    }),
+      kosu: { kos_rc: 0, kaydedici_rc: null, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' }
+    })
   };
   D.analiz = {
     gecerlilik: 'GECERLI',
@@ -1091,10 +1120,10 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
         rps_sunucu: null,
         kapasite_rps: null,
         dropped: null,
-        ttfb_p95: null,
-      }),
+        ttfb_p95: null
+      })
     ],
-    ozet: {},
+    ozet: {}
   };
   let o = await pl.kosuyuSonuclandir(KOSU({ hedef_turu: 'serbest', motor: 'wrk' }));
   assert.deepEqual(o, { terminal: true, durum: 'DONE' });
@@ -1102,16 +1131,16 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
     adim: 'R17',
     hedefTuru: 'serbest',
     motor: 'wrk',
-    protokol: 'h1',
+    protokol: 'h1'
   });
   assert.deepEqual(
     [D.son.durum, D.son.gecerlilik, D.son.swDizin],
-    ['DONE', 'GECERLI', '/sw/BMW_PORTAL/nginx_loadtest/17'],
+    ['DONE', 'GECERLI', '/sw/BMW_PORTAL/nginx_loadtest/17']
   );
   assert.deepEqual(
     [D.adimInsert[0].params[5], D.adimInsert[0].params[9 + 13], D.adimInsert[0].params[9 + 15]],
     [8, null, null],
-    'olculmeyen sunucu metrigi 0 yazildi',
+    'olculmeyen sunucu metrigi 0 yazildi'
   );
   // Eski satir (kolonlar NULL / yok): sunucu / k6.
   sifirla();
@@ -1121,7 +1150,7 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
     adim: 'R17',
     hedefTuru: 'sunucu',
     motor: 'k6',
-    protokol: 'h1',
+    protokol: 'h1'
   });
   // Yanki (K7): yalniz METIN ise satirla karsilastirilir.
   const sn = (ham, kosu) => pl.statsNormalle(ham, kosu);
@@ -1129,22 +1158,22 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
   assert.ok(sn(STATS({ hedef_turu: 'sunucu', motor: 'k6' }), KOSU()).stats);
   assert.deepEqual(sn(STATS({ hedef_turu: 'serbest' }), KOSU()), {
     stats: null,
-    uyusmazlik: 'hedef_turu serbest',
+    uyusmazlik: 'hedef_turu serbest'
   });
   assert.deepEqual(sn(STATS({ motor: 'wrk' }), KOSU({ hedef_turu: 'sunucu', motor: 'k6' })), {
     stats: null,
-    uyusmazlik: 'motor wrk',
+    uyusmazlik: 'motor wrk'
   });
   assert.deepEqual(
     sn(STATS({ hedef_turu: 'sunucu' }), KOSU({ hedef_turu: 'serbest', motor: 'wrk' })),
-    { stats: null, uyusmazlik: 'hedef_turu sunucu' },
+    { stats: null, uyusmazlik: 'hedef_turu sunucu' }
   );
   assert.deepEqual(
     sn(
       STATS({ hedef_turu: 'serbest', motor: 'k6' }),
-      KOSU({ hedef_turu: 'serbest', motor: 'wrk' }),
+      KOSU({ hedef_turu: 'serbest', motor: 'wrk' })
     ),
-    { stats: null, uyusmazlik: 'motor k6' },
+    { stats: null, uyusmazlik: 'motor k6' }
   );
   for (const yanki of [{ hedef_turu: null, motor: null }, {}, { hedef_turu: 5, motor: false }]) {
     const s = sn(STATS(yanki), KOSU({ hedef_turu: 'serbest', motor: 'wrk' }));
@@ -1174,9 +1203,9 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
         hedef_turu: null,
         motor: null,
         kosu: null,
-        on_kontrol: null,
-      }),
-    },
+        on_kontrol: null
+      })
+    }
   };
   await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol', hedef_turu: 'serbest', motor: 'wrk' }));
   assert.deepEqual([D.son.durum, D.son.sonuc.hata], ['FAILED', ret]);
@@ -1190,9 +1219,9 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
         durum: 'DUR',
         hata: 'wrk_kos.sh rc 4: DUR: R17_K_ka_br_8_r1 - 429 alindi (3)',
         motor: 'wrk',
-        kosu: { kos_rc: 4, kaydedici_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' },
-      }),
-    },
+        kosu: { kos_rc: 4, kaydedici_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' }
+      })
+    }
   };
   D.analiz = { gecerlilik: 'GECERLI', nedenler: [], uyarilar: [], adimlar: [ADIM()], ozet: {} };
   await pl.kosuyuSonuclandir(KOSU({ motor: 'wrk' }));
@@ -1206,9 +1235,9 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
     artifacts: {
       nginx_loadtest_result: STATS({
         durum: 'DUR',
-        kosu: { kos_rc: 4, kaydedici_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' },
-      }),
-    },
+        kosu: { kos_rc: 4, kaydedici_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' }
+      })
+    }
   };
   await pl.kosuyuSonuclandir(KOSU({ motor: 'k6' }));
   assert.ok(D.son.nedenler.includes('kos.sh rc=4'));
@@ -1220,13 +1249,13 @@ test('YPL19 tur 3: analiz secenekleri satirdan, yanki karsilastirmasi, wrk_kos.s
       kosu: null,
       on_kontrol: { ip_yuk_makinesinde: false },
       hedef_turu: 'serbest',
-      motor: 'k6',
-    }),
+      motor: 'k6'
+    })
   };
   assert.equal(
     (await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol', hedef_turu: 'serbest', motor: 'wrk' })))
       .durum,
-    'OKUNAMADI',
+    'OKUNAMADI'
   );
   assert.match(D.son.sonuc.hata, /\(motor k6\)/);
 });
@@ -1239,20 +1268,22 @@ test('YPL20 tur 4: tick arac sonuclandirmasini her turda cagirir; arac hatasi ko
   sahteC('araclar.cjs', {
     araclariSonuclandir: async () => {
       cagri += 1;
-      if (hataVer) throw new Error('Invalid object name nginx_loadtest_araclar');
+      if (hataVer) {
+        throw new Error('Invalid object name nginx_loadtest_araclar');
+      }
       return { bayat: 0, kapanan: 2 };
-    },
+    }
   });
   try {
     sifirla({
       awxHata: Object.assign(new Error('not found'), { status: 404 }),
-      aktif: [KOSU({ calisma_yas_sn: 99999 })],
+      aktif: [KOSU({ calisma_yas_sn: 99999 })]
     });
     let t = await pl.tick();
     assert.deepEqual(
       [t.kapanan, t.arac, cagri],
       [1, 0, 1],
-      'arac hatasi kosu sonuclandirmasini durdurdu',
+      'arac hatasi kosu sonuclandirmasini durdurdu'
     );
     assert.equal(D.son && D.son.durum, 'OKUNAMADI');
     hataVer = false;
@@ -1260,8 +1291,11 @@ test('YPL20 tur 4: tick arac sonuclandirmasini her turda cagirir; arac hatasi ko
     t = await pl.tick();
     assert.deepEqual([t.kapanan, t.arac, cagri], [0, 2, 2]);
   } finally {
-    if (onceki) require.cache[yol] = onceki;
-    else delete require.cache[yol];
+    if (onceki) {
+      require.cache[yol] = onceki;
+    } else {
+      delete require.cache[yol];
+    }
   }
 });
 
@@ -1275,18 +1309,18 @@ test("PL-H protokol satirdan kosuAnaliz'e; set_stats protokol yankisi yalniz met
       pl.protokolOf(KOSU({ parametreler: { protokol: 'h2' } })),
       pl.protokolOf(KOSU({ parametreler: '{"protokol":"h3"}' })),
       pl.protokolOf(KOSU({ parametreler: 'bozuk' })),
-      pl.protokolOf(null),
+      pl.protokolOf(null)
     ],
-    ['h1', 'h2', 'h2', 'h1', 'h1', 'h1'],
+    ['h1', 'h2', 'h2', 'h1', 'h1', 'h1']
   );
   // butceSnOf ayni yardimciyi kullanir: davranis degismedi.
   assert.deepEqual(
     [
       pl.butceSnOf(KOSU()),
       pl.butceSnOf(KOSU({ parametreler: 'bozuk' })),
-      pl.butceSnOf(KOSU({ parametreler: '[1]' })),
+      pl.butceSnOf(KOSU({ parametreler: '[1]' }))
     ],
-    [BUTCE, 2700, 2700],
+    [BUTCE, 2700, 2700]
   );
   sifirla();
   D.awx.artifacts = { nginx_loadtest_result: STATS({ surum: 2, protokol: 'h2' }) };
@@ -1295,20 +1329,20 @@ test("PL-H protokol satirdan kosuAnaliz'e; set_stats protokol yankisi yalniz met
     adim: 'R17',
     hedefTuru: 'sunucu',
     motor: 'k6',
-    protokol: 'h2',
+    protokol: 'h2'
   });
   const sn = (ham, kosu) => pl.statsNormalle(ham, kosu);
   assert.deepEqual(sn(STATS({ protokol: 'h1' }), KOSU({ parametreler: H2P })), {
     stats: null,
-    uyusmazlik: 'protokol h1',
+    uyusmazlik: 'protokol h1'
   });
   assert.deepEqual(sn(STATS({ protokol: 'h2' }), KOSU()), {
     stats: null,
-    uyusmazlik: 'protokol h2',
+    uyusmazlik: 'protokol h2'
   });
   assert.deepEqual(
     sn(STATS({ protokol: 'h'.repeat(40) }), KOSU()).uyusmazlik,
-    `protokol ${'h'.repeat(20)}`,
+    `protokol ${'h'.repeat(20)}`
   );
   for (const yanki of [{}, { protokol: null }, { protokol: 2 }]) {
     const s = sn(STATS(yanki), KOSU({ parametreler: H2P }));
@@ -1330,7 +1364,7 @@ test("PL-SA parametreler.sunucuAyar ve ae kosuAnaliz'e gider; ayarsiz satirda se
   sifirla();
   D.awx.artifacts = { nginx_loadtest_result: STATS() };
   await pl.kosuyuSonuclandir(
-    KOSU({ parametreler: JSON.stringify({ hizlar: [100], ae: 'br', sunucuAyar, butceSn: BUTCE }) }),
+    KOSU({ parametreler: JSON.stringify({ hizlar: [100], ae: 'br', sunucuAyar, butceSn: BUTCE }) })
   );
   assert.deepEqual(D.analizSecenek, {
     adim: 'R17',
@@ -1338,20 +1372,20 @@ test("PL-SA parametreler.sunucuAyar ve ae kosuAnaliz'e gider; ayarsiz satirda se
     motor: 'k6',
     protokol: 'h1',
     sunucuAyar,
-    ae: 'br',
+    ae: 'br'
   });
   sifirla();
   D.awx.artifacts = { nginx_loadtest_result: STATS() };
   await pl.kosuyuSonuclandir(
     KOSU({
-      parametreler: JSON.stringify({ hizlar: [100], ae: 'br', sunucuAyar: null, butceSn: BUTCE }),
-    }),
+      parametreler: JSON.stringify({ hizlar: [100], ae: 'br', sunucuAyar: null, butceSn: BUTCE })
+    })
   );
   assert.deepEqual(D.analizSecenek, {
     adim: 'R17',
     hedefTuru: 'sunucu',
     motor: 'k6',
-    protokol: 'h1',
+    protokol: 'h1'
   });
 });
 
@@ -1361,7 +1395,7 @@ test('PL-Y yuk CPU kaydedici durumu set_stats kosu.yukm_cpu_basladi (bool) + yuk
       true,
       '== yuk_cpu_kaydedici ozeti (R17, y): ornek=1',
       'basladi',
-      '== yuk_cpu_kaydedici ozeti (R17, y): ornek=1',
+      '== yuk_cpu_kaydedici ozeti (R17, y): ornek=1'
     ],
     [false, 'HATA: /proc/stat okunamiyor', 'baslamadi', 'HATA: /proc/stat okunamiyor'],
     [true, null, 'basladi', null],
@@ -1370,29 +1404,34 @@ test('PL-Y yuk CPU kaydedici durumu set_stats kosu.yukm_cpu_basladi (bool) + yuk
     [null, 'x', null, null],
     ['basladi', 'x', null, null],
     [1, 'x', null, null],
-    ['true', 'x', null, null],
+    ['true', 'x', null, null]
   ]) {
     sifirla();
     const kosu = { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17' };
-    if (deger !== undefined) kosu.yukm_cpu_basladi = deger;
-    if (son !== undefined) kosu.yukm_cpu_son_satir = son;
+    if (deger !== undefined) {
+      kosu.yukm_cpu_basladi = deger;
+    }
+    if (son !== undefined) {
+      kosu.yukm_cpu_son_satir = son;
+    }
     D.awx.artifacts = { nginx_loadtest_result: STATS({ kosu }) };
     await pl.kosuyuSonuclandir(KOSU());
     const s = D.analizSecenek || {};
     assert.equal(s.yukKaydedici ?? null, bek, String(deger));
     assert.equal(s.yukSonSatir ?? null, bekSon, String(deger));
-    if (bek === null)
+    if (bek === null) {
       assert.ok(
         !('yukKaydedici' in s) && !('yukSonSatir' in s),
-        `${String(deger)}: eski secenek nesnesi birebir olmali`,
+        `${String(deger)}: eski secenek nesnesi birebir olmali`
       );
+    }
   }
 });
 
 const SRV_PARAM = JSON.stringify({
   hizlar: [100],
   butceSn: BUTCE,
-  sunucuAyar: { seviye: 6, static: false, dizin: '/usr/nginx/applications/a' },
+  sunucuAyar: { seviye: 6, static: false, dizin: '/usr/nginx/applications/a' }
 });
 const SRV_KOSU = (ek = {}) => KOSU({ parametreler: SRV_PARAM, kilit_id: 'k-1', ...ek });
 
@@ -1416,7 +1455,7 @@ test('YPL21 geri alma sonucu yok: otomatik durdurma, kilit ona baglanir; baslama
   sifirla();
   D.awx = { ...D.awx, status: 'error', artifacts: {} };
   pl.otoDurdurKur(async () => {
-    throw new Error('AWX 503 password=gizli');
+    throw new Error(`AWX 503 password=${sahteSir()}`);
   });
   const o = await pl.kosuyuSonuclandir(SRV_KOSU());
   assert.equal(o.terminal, true);
@@ -1449,7 +1488,7 @@ test('YPL22 durdurma isi varsa ikinci is yok; ayarsiz is ve sonucu olan is eskis
   assert.deepEqual(
     [D.kilitBirak.length, D.kilitCoz.length, D.kilitBagla.length],
     [0, 0, 0],
-    'kilit durdurma isine bagli kalir',
+    'kilit durdurma isine bagli kalir'
   );
   // Ayarsiz is: eski davranis.
   sifirla();
@@ -1465,9 +1504,9 @@ test('YPL22 durdurma isi varsa ikinci is yok; ayarsiz is ve sonucu olan is eskis
     artifacts: {
       nginx_loadtest_result: STATS({
         durum: 'FAIL',
-        sunucu_ayar: { geri_alma: 'hata', geri_alma_metin: 'x' },
-      }),
-    },
+        sunucu_ayar: { geri_alma: 'hata', geri_alma_metin: 'x' }
+      })
+    }
   };
   await pl.kosuyuSonuclandir(SRV_KOSU());
   assert.equal(n, 0);
@@ -1482,7 +1521,7 @@ test('YPL23 sunucu ayarli on kontrol iptali kilidi birakmaz', async () => {
   assert.equal(
     pl.bagTuruOf({ islem: 'on_kontrol', parametreler: { sunucuAyar: { seviye: 6 } } }),
     'onk_srv',
-    'plan nesnesi de kabul',
+    'plan nesnesi de kabul'
   );
   // Geri alma sonucu olan iptal: kural onk_srv ile 'tut' der (ayarsiz on kontrol 'birak').
   sifirla();
@@ -1493,9 +1532,9 @@ test('YPL23 sunucu ayarli on kontrol iptali kilidi birakmaz', async () => {
       nginx_loadtest_result: STATS({
         islem: 'on_kontrol',
         kosu: null,
-        sunucu_ayar: { geri_alma: 'ok' },
-      }),
-    },
+        sunucu_ayar: { geri_alma: 'ok' }
+      })
+    }
   };
   await pl.kosuyuSonuclandir(SRV_KOSU({ islem: 'on_kontrol' }));
   assert.deepEqual([D.kilitBirak.length, D.kilitCoz.length], [0, 1]);
@@ -1515,7 +1554,7 @@ test('YPL24 durdurma isinin sonucu sonuc.durdur_geri_alma alanina yazilir', asyn
     motor: 'k6',
     durdur_awx_server_id: 3,
     durdur_awx_job_id: 777,
-    ...ek,
+    ...ek
   });
   const DSTATS = (ek = {}) => STATS({ islem: 'durdur', kosu: null, ...ek });
   const kos = async (artifacts, status = 'successful', ek = {}) => {
@@ -1526,8 +1565,8 @@ test('YPL24 durdurma isinin sonucu sonuc.durdur_geri_alma alanina yazilir', asyn
   };
   let y = await kos({
     nginx_loadtest_result: DSTATS({
-      sunucu_ayar: { geri_alma: 'ok', geri_alma_metin: '3 konf geri yuklendi' },
-    }),
+      sunucu_ayar: { geri_alma: 'ok', geri_alma_metin: '3 konf geri yuklendi' }
+    })
   });
   assert.deepEqual(y.slice(0, 1).concat(y.slice(2)), [17, 777]);
   assert.deepEqual(
@@ -1535,17 +1574,17 @@ test('YPL24 durdurma isinin sonucu sonuc.durdur_geri_alma alanina yazilir', asyn
     {
       durum: 'OK',
       x: 1,
-      durdur_geri_alma: { is: 777, durum: 'ok', metin: '3 konf geri yuklendi' },
+      durdur_geri_alma: { is: 777, durum: 'ok', metin: '3 konf geri yuklendi' }
     },
-    'eski sonuc korunur',
+    'eski sonuc korunur'
   );
   y = await kos(
     {
       nginx_loadtest_result: DSTATS({
-        sunucu_ayar: { geri_alma: 'hata', geri_alma_metin: 'nginx -t' },
-      }),
+        sunucu_ayar: { geri_alma: 'hata', geri_alma_metin: 'nginx -t' }
+      })
     },
-    'failed',
+    'failed'
   );
   assert.equal(JSON.parse(y[1]).durdur_geri_alma.durum, 'hata');
   // Yedek yoktu (sunucu_ayar null): temizlenecek bir sey kalmamis.
@@ -1557,7 +1596,7 @@ test('YPL24 durdurma isinin sonucu sonuc.durdur_geri_alma alanina yazilir', asyn
   assert.equal(JSON.parse(y[1]).durdur_geri_alma.durum, 'hata');
   // Baska isin set_stats'i kullanilmaz.
   y = await kos({
-    nginx_loadtest_result: DSTATS({ run_id: '99', sunucu_ayar: { geri_alma: 'ok' } }),
+    nginx_loadtest_result: DSTATS({ run_id: '99', sunucu_ayar: { geri_alma: 'ok' } })
   });
   assert.equal(JSON.parse(y[1]).durdur_geri_alma.durum, 'hata');
   // Suren is, olaylari islenmemis is: yazilmaz.
@@ -1569,13 +1608,13 @@ test('YPL24 durdurma isinin sonucu sonuc.durdur_geri_alma alanina yazilir', asyn
   // AWX okunamadi: satir degismez; is AWX'te yok: 'hata'.
   sifirla({
     durdurSatirlari: [SATIR()],
-    awxHata: Object.assign(new Error('503'), { status: 503 }),
+    awxHata: Object.assign(new Error('503'), { status: 503 })
   });
   await pl.durdurSonuclari();
   assert.equal(D.durdurYazilan.length, 0);
   sifirla({
     durdurSatirlari: [SATIR()],
-    awxHata: Object.assign(new Error('yok'), { status: 404 }),
+    awxHata: Object.assign(new Error('yok'), { status: 404 })
   });
   await pl.durdurSonuclari();
   assert.equal(JSON.parse(D.durdurYazilan[0][1]).durdur_geri_alma.durum, 'hata');
@@ -1584,7 +1623,7 @@ test('YPL24 durdurma isinin sonucu sonuc.durdur_geri_alma alanina yazilir', asyn
   D.awx = {
     ...D.awx,
     status: 'successful',
-    artifacts: { nginx_loadtest_result: DSTATS({ sunucu_ayar: { geri_alma: 'uyari' } }) },
+    artifacts: { nginx_loadtest_result: DSTATS({ sunucu_ayar: { geri_alma: 'uyari' } }) }
   };
   await pl.tick();
   assert.equal(JSON.parse(D.durdurYazilan[0][1]).durdur_geri_alma.durum, 'uyari');
@@ -1605,15 +1644,15 @@ test('PL-NX hedef_nginx: kolona yazilir (on kontrol / kosu), kosuAnaliz hedefNgi
     [false, 'sunucu', 0],
     [null, 'sunucu', null],
     ['false', 'sunucu', null],
-    [false, 'serbest', null],
+    [false, 'serbest', null]
   ]) {
     sifirla();
     D.awx.artifacts = {
       nginx_loadtest_result: STATS({
         islem: 'on_kontrol',
         kosu: null,
-        on_kontrol: { ip_yerel: true, hedef_nginx: v },
-      }),
+        on_kontrol: { ip_yerel: true, hedef_nginx: v }
+      })
     };
     await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol', hedef_turu: tur }));
     assert.equal(D.sonNginx, bek, JSON.stringify([v, tur]));
@@ -1623,7 +1662,7 @@ test('PL-NX hedef_nginx: kolona yazilir (on kontrol / kosu), kosuAnaliz hedefNgi
     [false, false, 0],
     [true, undefined, 1],
     [null, undefined, null],
-    ['0', undefined, null],
+    ['0', undefined, null]
   ]) {
     sifirla();
     D.awx.artifacts = {
@@ -1632,13 +1671,15 @@ test('PL-NX hedef_nginx: kolona yazilir (on kontrol / kosu), kosuAnaliz hedefNgi
           kos_rc: 0,
           sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17',
           hedef_nginx: v,
-          hedef_kaydedici: v === false ? 'genel' : 'nginx',
-        },
-      }),
+          hedef_kaydedici: v === false ? 'genel' : 'nginx'
+        }
+      })
     };
     await pl.kosuyuSonuclandir(KOSU());
     assert.equal(D.analizSecenek.hedefNginx, bekSec, String(v));
-    if (bekSec === undefined) assert.ok(!('hedefNginx' in D.analizSecenek), String(v));
+    if (bekSec === undefined) {
+      assert.ok(!('hedefNginx' in D.analizSecenek), String(v));
+    }
     assert.equal(D.sonNginx, bekKolon, String(v));
   }
   // Serbest kosuda alan yok sayilir.
@@ -1646,8 +1687,8 @@ test('PL-NX hedef_nginx: kolona yazilir (on kontrol / kosu), kosuAnaliz hedefNgi
   D.awx.artifacts = {
     nginx_loadtest_result: STATS({
       hedef_turu: 'serbest',
-      kosu: { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17', hedef_nginx: false },
-    }),
+      kosu: { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17', hedef_nginx: false }
+    })
   };
   await pl.kosuyuSonuclandir(KOSU({ hedef_turu: 'serbest' }));
   assert.ok(!('hedefNginx' in D.analizSecenek));
@@ -1660,17 +1701,17 @@ test('PL-NX hedef_nginx: kolona yazilir (on kontrol / kosu), kosuAnaliz hedefNgi
     [0, false, false],
     [1, true, false],
     [null, false, false],
-    [0, null, false],
+    [0, null, false]
   ]) {
     sifirla();
     D.awx.artifacts = {
       nginx_loadtest_result: STATS({
-        kosu: { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17', hedef_nginx: kosuV },
-      }),
+        kosu: { kos_rc: 0, sw_dizin: '/sw/BMW_PORTAL/nginx_loadtest/17', hedef_nginx: kosuV }
+      })
     };
     await pl.kosuyuSonuclandir(KOSU({ hedef_nginx: satir }));
     const neden = (D.son.nedenler || []).find((n) =>
-      /^hedef nginx durumu ön kontrolden bu yana değişti/.test(n),
+      /^hedef nginx durumu ön kontrolden bu yana değişti/.test(n)
     );
     assert.equal(!!neden, kismi, JSON.stringify([satir, kosuV, D.son.nedenler]));
     if (kismi) {

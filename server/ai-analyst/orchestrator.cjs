@@ -28,7 +28,7 @@ async function buildToolset({
   dynatrace = true,
   instana: useInstana = false,
   instanaEnv = 'nonprod',
-  user = {},
+  user = {}
 } = {}) {
   const tools = [];
 
@@ -51,7 +51,7 @@ async function buildToolset({
         name: t.name,
         description: t.description,
         inputSchema: t.inputSchema,
-        exec: (args) => dt.callTool(t.name, args, args.environment_alias || null),
+        exec: (args) => dt.callTool(t.name, args, args.environment_alias || null)
       });
     }
   }
@@ -68,7 +68,7 @@ async function buildToolset({
         name: INSTANA_PREFIX + t.name,
         description: `[Instana ${instanaEnv}] ${t.description}`,
         inputSchema: t.inputSchema,
-        exec: (args) => instana.callTool(t.name, args, instanaEnv),
+        exec: (args) => instana.callTool(t.name, args, instanaEnv)
       });
     }
   }
@@ -80,7 +80,7 @@ async function buildToolset({
 async function buildSystemPrompt({
   dynatrace = true,
   instana: useInstana = false,
-  user = {},
+  user = {}
 } = {}) {
   let prompt = `Sen kıdemli bir gözlemlenebilirlik (observability) analistisin. GÖREVİN: kullanıcının
 Dynatrace/Instana verileri üzerinden performans, hata ve kök neden analizlerini, sana verilen
@@ -188,21 +188,27 @@ async function runLoop({
   pushToolResults,
   tools,
   emit,
-  deadline,
+  deadline
 }) {
   const toolMap = new Map(tools.map((t) => [t.name, t]));
 
   for (let i = 0; i < MAX_ITERATIONS; i++) {
-    if (Date.now() > deadline) throw new Error('Analiz süre bütçesi aşıldı (90s).');
+    if (Date.now() > deadline) {
+      throw new Error('Analiz süre bütçesi aşıldı (90s).');
+    }
 
     const resp = await callApi();
     const { textParts, toolCalls, isDone } = parseResponse(resp);
 
     for (const text of textParts) {
-      if (text.trim()) emit({ type: 'text', text });
+      if (text.trim()) {
+        emit({ type: 'text', text });
+      }
     }
 
-    if (isDone) return; // final yanit verildi
+    if (isDone) {
+      return;
+    } // final yanit verildi
 
     pushAssistantTurn(resp);
 
@@ -212,10 +218,12 @@ async function runLoop({
       const tool = toolMap.get(tc.name);
       let resultStr;
       try {
-        if (!tool) throw new Error(`Bilinmeyen araç: ${tc.name}`);
+        if (!tool) {
+          throw new Error(`Bilinmeyen araç: ${tc.name}`);
+        }
         const result = await tool.exec(tc.args || {});
         resultStr = truncate(
-          typeof result === 'string' ? result : result.text || JSON.stringify(result),
+          typeof result === 'string' ? result : result.text || JSON.stringify(result)
         );
         emit({ type: 'tool_result', name: tc.name, ok: true, preview: resultStr.slice(0, 500) });
       } catch (err) {
@@ -228,7 +236,7 @@ async function runLoop({
   }
   emit({
     type: 'text',
-    text: '\n(Maksimum araç çağrısı sayısına ulaşıldı — analiz buraya kadar yapılabildi.)',
+    text: '\n(Maksimum araç çağrısı sayısına ulaşıldı — analiz buraya kadar yapılabildi.)'
   });
 }
 
@@ -238,7 +246,7 @@ async function runAnthropic({ system, messages, tools, emit, deadline }) {
   const apiTools = tools.map((t) => ({
     name: t.name,
     description: t.description,
-    input_schema: t.inputSchema,
+    input_schema: t.inputSchema
   }));
   const convo = [...messages];
 
@@ -252,7 +260,7 @@ async function runAnthropic({ system, messages, tools, emit, deadline }) {
         max_tokens: MAX_TOKENS,
         system,
         messages: convo,
-        tools: apiTools,
+        tools: apiTools
       }),
     parseResponse: (resp) => {
       const content = resp.content || [];
@@ -260,7 +268,7 @@ async function runAnthropic({ system, messages, tools, emit, deadline }) {
       return {
         textParts: content.filter((c) => c.type === 'text').map((c) => c.text),
         toolCalls: toolUses.map((tu) => ({ id: tu.id, name: tu.name, args: tu.input })),
-        isDone: resp.stop_reason !== 'tool_use' || toolUses.length === 0,
+        isDone: resp.stop_reason !== 'tool_use' || toolUses.length === 0
       };
     },
     pushAssistantTurn: (resp) => {
@@ -272,10 +280,10 @@ async function runAnthropic({ system, messages, tools, emit, deadline }) {
         content: results.map((r) => ({
           type: 'tool_result',
           tool_use_id: r.id,
-          content: r.content,
-        })),
+          content: r.content
+        }))
       });
-    },
+    }
   });
 }
 
@@ -284,7 +292,7 @@ async function runOpenAI({ system, messages, tools, emit, deadline }) {
   const model = activeModel();
   const apiTools = tools.map((t) => ({
     type: 'function',
-    function: { name: t.name, description: t.description, parameters: t.inputSchema },
+    function: { name: t.name, description: t.description, parameters: t.inputSchema }
   }));
   const convo = [{ role: 'system', content: system }, ...messages];
 
@@ -297,7 +305,7 @@ async function runOpenAI({ system, messages, tools, emit, deadline }) {
         model,
         max_tokens: MAX_TOKENS,
         messages: convo,
-        tools: apiTools,
+        tools: apiTools
       }),
     parseResponse: (resp) => {
       const msg = resp.choices?.[0]?.message || {};
@@ -313,15 +321,17 @@ async function runOpenAI({ system, messages, tools, emit, deadline }) {
           }
           return { id: tc.id, name: tc.function?.name, args };
         }),
-        isDone: toolCalls.length === 0,
+        isDone: toolCalls.length === 0
       };
     },
     pushAssistantTurn: (resp) => {
       convo.push(resp.choices?.[0]?.message || {});
     },
     pushToolResults: (results) => {
-      for (const r of results) convo.push({ role: 'tool', tool_call_id: r.id, content: r.content });
-    },
+      for (const r of results) {
+        convo.push({ role: 'tool', tool_call_id: r.id, content: r.content });
+      }
+    }
   });
 }
 
@@ -331,8 +341,9 @@ async function runOpenAI({ system, messages, tools, emit, deadline }) {
 async function orchestrate({ messages, sources, instanaEnv, emit, user = {} }) {
   const deadline = Date.now() + BUDGET_MS;
   const tools = await buildToolset({ ...sources, instanaEnv, user });
-  if (tools.length === 0)
+  if (tools.length === 0) {
     throw new Error('Kullanılabilir MCP aracı yok (kaynak seçimini/bağlantıları kontrol edin).');
+  }
   emit({ type: 'status', text: `${tools.length} araç yüklendi, analiz başlıyor…` });
 
   const system = await buildSystemPrompt({ ...sources, user });
@@ -346,5 +357,5 @@ module.exports = {
   // _adaptSql deseni. Provider modulu (provider.cjs) mock'lamaya gerek kalmadan runLoop'un
   // deadline/isDone/tool-exec/max-iterasyon davranisi dogrudan test edilebilir.
   _runLoop: runLoop,
-  _truncate: truncate,
+  _truncate: truncate
 };

@@ -35,6 +35,8 @@ const ocp = require('../ocp.cjs');
 const audit = require('../../audit.cjs');
 const restrictions = require('../restrictions.cjs');
 const adminData = require('../admin.cjs');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_OTURUM = sahteSir('oturum-');
 
 const asil = {
   query: db.query,
@@ -55,7 +57,7 @@ const asil = {
   listClusterIndex: adminData.listClusterIndex,
   createClusterIndexRow: adminData.createClusterIndexRow,
   updateClusterIndexRow: adminData.updateClusterIndexRow,
-  deleteClusterIndexRow: adminData.deleteClusterIndexRow,
+  deleteClusterIndexRow: adminData.deleteClusterIndexRow
 };
 
 // ── sahte durum ──────────────────────────────────────────────────────────────
@@ -70,7 +72,7 @@ let denetimHatasi;
 beforeEach(() => {
   isler = {};
   sonraki = {};
-  satir = { request_id: 'r1', username: 'ali', session_token: 'oturum-1', state: 'transferring' };
+  satir = { request_id: 'r1', username: 'ali', session_token: SAHTE_OTURUM, state: 'transferring' };
   cagri = {
     update: [],
     token: [],
@@ -82,7 +84,7 @@ beforeEach(() => {
     output: [],
     kapi: [],
     kesif: [],
-    katalog: [],
+    katalog: []
   };
   tokenli = new Set();
   tokenHatasi = {};
@@ -97,7 +99,7 @@ const is = (o) => ({
   artifacts: null,
   startedAt: null,
   errorMessage: null,
-  ...o,
+  ...o
 });
 
 let server;
@@ -110,7 +112,9 @@ before(async () => {
   jobsMod.pollJob = async (j) => sonraki[String(j.id)] || j;
   jobsMod.getJobOutput = async (j) => {
     cagri.output.push(j.id);
-    if (j.outputHatasi) throw new Error('AWX stdout yok');
+    if (j.outputHatasi) {
+      throw new Error('AWX stdout yok');
+    }
     return 'TASK [x] ok';
   };
   jobsMod.cancelJob = async (j) => {
@@ -122,12 +126,16 @@ before(async () => {
     cagri.update.push([id, alanlar]);
   };
   downloads.listTokenizedPaths = async () => {
-    if (tokenli instanceof Error) throw tokenli;
+    if (tokenli instanceof Error) {
+      throw tokenli;
+    }
     return tokenli;
   };
   downloads.issueDownloadToken = async (a) => {
     cagri.token.push(a);
-    if (tokenHatasi[a.stagedPath]) throw new Error(tokenHatasi[a.stagedPath]);
+    if (tokenHatasi[a.stagedPath]) {
+      throw new Error(tokenHatasi[a.stagedPath]);
+    }
     return { token: `tok${cagri.token.length}`.padEnd(12, 'x') };
   };
   legacy.finalizeDiscovery = async (r, j) => {
@@ -141,12 +149,15 @@ before(async () => {
   };
   audit.log = async (e) => {
     cagri.audit.push(e);
-    if (denetimHatasi) throw new Error('denetim yazilamadi');
+    if (denetimHatasi) {
+      throw new Error('denetim yazilamadi');
+    }
   };
   restrictions.assertAllowed = async (tur, ad, u) => {
     cagri.kapi.push([tur, ad, u.username]);
-    if (ad === 'kisitli-app')
+    if (ad === 'kisitli-app') {
       throw Object.assign(new Error('Bu uygulamaya erişiminiz yok.'), { status: 403 });
+    }
   };
   legacy.discover = async (r, app, hosts, opts) => {
     cagri.kesif.push([r.request_id, app, hosts, opts]);
@@ -154,7 +165,7 @@ before(async () => {
     return {
       job: { id: 55 },
       manualHosts: opts.allowManual ? elle : [],
-      manualApp: app === 'yeni-app',
+      manualApp: app === 'yeni-app'
     };
   };
   adminData.listClusterIndex = async () => [{ id: 1, cluster_name: 'c1' }];
@@ -174,7 +185,9 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    if (oturum) req.session = { user: oturum };
+    if (oturum) {
+      req.session = { user: oturum };
+    }
     next();
   });
   const { initLogXv2 } = require('../index.cjs');
@@ -191,7 +204,7 @@ after(() => {
     getJobById: asil.getJobById,
     pollJob: asil.pollJob,
     getJobOutput: asil.getJobOutput,
-    cancelJob: asil.cancelJob,
+    cancelJob: asil.cancelJob
   });
   requests.getRequestRow = asil.getRequestRow;
   requests.updateRequest = asil.updateRequest;
@@ -207,7 +220,7 @@ after(() => {
     listClusterIndex: asil.listClusterIndex,
     createClusterIndexRow: asil.createClusterIndexRow,
     updateClusterIndexRow: asil.updateClusterIndexRow,
-    deleteClusterIndexRow: asil.deleteClusterIndexRow,
+    deleteClusterIndexRow: asil.deleteClusterIndexRow
   });
   server && server.close();
 });
@@ -231,10 +244,12 @@ function istek(yontem, yol, { kim = ALI, govde = undefined } = {}) {
         let b = '';
         res.on('data', (c) => (b += c));
         res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(b || '{}') }));
-      },
+      }
     );
     r.on('error', reject);
-    if (govde) r.write(JSON.stringify(govde));
+    if (govde) {
+      r.write(JSON.stringify(govde));
+    }
     r.end();
   });
 }
@@ -270,13 +285,13 @@ test('IS3 keşif işleri: Legacy (denetim kaydıyla), OCP namespace ve uygulama'
   sonraki['7'] = is({
     jobType: 'legacy_discovery',
     status: 'successful',
-    artifacts: { overall_status: 'partial' },
+    artifacts: { overall_status: 'partial' }
   });
   await durum();
   assert.deepEqual(cagri.legacy, [['r1', 7]]);
   assert.deepEqual(
     cagri.audit.map((a) => [a.action, a.result, a.detail, a.username]),
-    [['v2_discover', 'partial', 'platform=legacy', 'ali']],
+    [['v2_discover', 'partial', 'platform=legacy', 'ali']]
   );
   // sonuc ozeti yoksa "unknown"
   sonraki['7'] = is({ jobType: 'legacy_discovery', status: 'failed', artifacts: null });
@@ -307,8 +322,8 @@ test('IS4 tekil arşiv: token (varsayılan dosya adı, yedek dizin), istek ready
       staged_path: '/sw/logx/r1.zip',
       size_bytes: 2048,
       is_fallback: 1,
-      overall_status: 'ok',
-    },
+      overall_status: 'ok'
+    }
   });
   const r = await durum();
   assert.equal(r.status, 200);
@@ -316,12 +331,12 @@ test('IS4 tekil arşiv: token (varsayılan dosya adı, yedek dizin), istek ready
     {
       requestId: 'r1',
       username: 'ali',
-      sessionToken: 'oturum-1',
+      sessionToken: SAHTE_OTURUM,
       stagedPath: '/sw/logx/r1.zip',
       filename: 'logs.zip',
       sizeBytes: 2048,
-      isFallback: true,
-    },
+      isFallback: true
+    }
   ]);
   assert.deepEqual(cagri.update, [['r1', { state: 'ready' }]]);
   const d = cagri.audit.at(-1);
@@ -345,9 +360,9 @@ test("IS5 çok arşivli OCP: yolsuz satır atlanır, token'lı arşiv yeniden to
         { filename: 'yolsuz.zip' },
         null,
         { staged_path: '/sw/b.zip', filename: 'c2.zip' },
-        { staged_path: '/sw/c.zip', filename: 'c3.zip' },
-      ],
-    },
+        { staged_path: '/sw/c.zip', filename: 'c3.zip' }
+      ]
+    }
   });
   const r = await durum();
   assert.equal(r.status, 200);
@@ -355,8 +370,8 @@ test("IS5 çok arşivli OCP: yolsuz satır atlanır, token'lı arşiv yeniden to
     cagri.token.map((t) => [t.stagedPath, t.filename, t.isFallback]),
     [
       ['/sw/a.zip', 'c1.zip', false],
-      ['/sw/c.zip', 'c3.zip', false],
-    ],
+      ['/sw/c.zip', 'c3.zip', false]
+    ]
   );
   assert.deepEqual(cagri.update, [['r1', { state: 'ready' }]]);
   const d = cagri.audit.at(-1);
@@ -364,7 +379,7 @@ test("IS5 çok arşivli OCP: yolsuz satır atlanır, token'lı arşiv yeniden to
   assert.equal(d.result, 'unknown');
   assert.equal(
     d.detail,
-    'download_token_issued count=1/3 token_prefixes=tok1xxxx failed=[c3.zip: disk dolu]',
+    'download_token_issued count=1/3 token_prefixes=tok1xxxx failed=[c3.zip: disk dolu]'
   );
   // bos dizi tekil alana duser; dosya adi yoksa yol yazilir
   cagri.token = [];
@@ -374,16 +389,16 @@ test("IS5 çok arşivli OCP: yolsuz satır atlanır, token'lı arşiv yeniden to
   sonraki['7'] = is({
     jobType: 'ocp_discover_fetch',
     status: 'successful',
-    artifacts: { staged_files: [], staged_path: '/sw/tekil.zip' },
+    artifacts: { staged_files: [], staged_path: '/sw/tekil.zip' }
   });
   await durum();
   assert.deepEqual(
     cagri.token.map((t) => t.stagedPath),
-    ['/sw/tekil.zip'],
+    ['/sw/tekil.zip']
   );
   assert.match(
     cagri.audit.at(-1).detail,
-    /count=0\/1 token_prefixes= failed=\[\/sw\/tekil\.zip: izin yok\]$/,
+    /count=0\/1 token_prefixes= failed=\[\/sw\/tekil\.zip: izin yok\]$/
   );
 });
 
@@ -394,7 +409,7 @@ test('IS5b hiçbir arşive bağlantı üretilemezse istek ready değil failed ol
   sonraki['7'] = is({
     jobType: 'ocp_discover_fetch',
     status: 'successful',
-    artifacts: { staged_files: [{ staged_path: '/sw/a.zip' }, { staged_path: '/sw/c.zip' }] },
+    artifacts: { staged_files: [{ staged_path: '/sw/a.zip' }, { staged_path: '/sw/c.zip' }] }
   });
   await durum();
   // eskiden 'ready' yaziliyordu: ekran "arsiv bulunamadi (temizlenmis olabilir)" diyordu, sebep yalniz denetimde
@@ -404,13 +419,13 @@ test('IS5b hiçbir arşive bağlantı üretilemezse istek ready değil failed ol
       {
         state: 'failed',
         errorMessage:
-          'Arşiv hazırlandı ama indirme bağlantısı üretilemedi. Lütfen sistem yöneticinize başvurun.',
-      },
-    ],
+          'Arşiv hazırlandı ama indirme bağlantısı üretilemedi. Lütfen sistem yöneticinize başvurun.'
+      }
+    ]
   ]);
   assert.match(
     cagri.audit.at(-1).detail,
-    /count=0\/2 .*failed=\[\/sw\/a\.zip: disk dolu \| \/sw\/c\.zip: disk dolu\]$/,
+    /count=0\/2 .*failed=\[\/sw\/a\.zip: disk dolu \| \/sw\/c\.zip: disk dolu\]$/
   );
   // biri onceden token'li, digerinin token'i bu turda dusuyor: indirilebilir arsiv var, istek ready
   cagri.update = [];
@@ -431,26 +446,26 @@ test('IS6 arşivsiz transfer isteği failed yapar; token listesi / denetim hatas
   sonraki['7'] = is({ status: 'failed', errorMessage: 'Kaynak sunucuya ulaşılamadı (iş 41).' });
   await durum();
   assert.deepEqual(cagri.update, [
-    ['r1', { state: 'failed', errorMessage: 'Kaynak sunucuya ulaşılamadı (iş 41).' }],
+    ['r1', { state: 'failed', errorMessage: 'Kaynak sunucuya ulaşılamadı (iş 41).' }]
   ]);
   sonraki['7'] = is({ status: 'error', artifacts: { staged_files: [{ filename: 'yolsuz' }] } });
   await durum();
   assert.deepEqual(cagri.update.at(-1), [
     'r1',
-    { state: 'failed', errorMessage: 'Transfer başarısız oldu.' },
+    { state: 'failed', errorMessage: 'Transfer başarısız oldu.' }
   ]);
   // token listesi okunamazsa bos sayilir; denetim yazilamazsa yanit yine 200
   tokenli = new Error('DB yok');
   denetimHatasi = true;
   sonraki['7'] = is({
     status: 'successful',
-    artifacts: { staged_path: '/sw/d.zip', filename: 'd.zip' },
+    artifacts: { staged_path: '/sw/d.zip', filename: 'd.zip' }
   });
   const r = await durum();
   assert.equal(r.status, 200);
   assert.deepEqual(
     cagri.token.map((t) => t.filename),
-    ['d.zip'],
+    ['d.zip']
   );
   assert.deepEqual(cagri.update.at(-1), ['r1', { state: 'ready' }]);
   // kesif denetimi de yanit degistirmez
@@ -465,7 +480,7 @@ test('IS7 yanıt: geçen süre; teknik ayrıntı yalnız Admin', async () => {
   sonraki['7'] = is({
     startedAt: basladi,
     errorMessage: 'sade mesaj',
-    technicalDetail: 'AWX traceback',
+    technicalDetail: 'AWX traceback'
   });
   const r = await durum();
   assert.ok(r.body.elapsedSec >= 89 && r.body.elapsedSec <= 95, String(r.body.elapsedSec));
@@ -486,7 +501,7 @@ test('IS8 çıktı ve iptal uçları', async () => {
   reddedildi(await istek('GET', '/jobs/7/output', { kim: VELI }), 403);
   assert.deepEqual((await istek('GET', '/jobs/7/output')).body, {
     ok: true,
-    output: 'TASK [x] ok',
+    output: 'TASK [x] ok'
   });
   isler['7'] = is({ outputHatasi: true });
   assert.deepEqual((await istek('GET', '/jobs/7/output')).body, { ok: true, output: '' });
@@ -497,11 +512,11 @@ test('IS8 çıktı ve iptal uçları', async () => {
   const r = await istek('POST', '/jobs/7/cancel');
   assert.deepEqual(r.body, { ok: true, status: 'canceled' });
   assert.deepEqual(cagri.update, [
-    ['r1', { state: 'failed', errorMessage: 'İşlem kullanıcı tarafından iptal edildi.' }],
+    ['r1', { state: 'failed', errorMessage: 'İşlem kullanıcı tarafından iptal edildi.' }]
   ]);
   assert.deepEqual(
     cagri.audit.map((a) => [a.action, a.result, a.detail]),
-    [['v2_cancel', 'canceled', 'jobType=legacy_transfer jobId=7']],
+    [['v2_cancel', 'canceled', 'jobType=legacy_transfer jobId=7']]
   );
   denetimHatasi = true;
   assert.equal((await istek('POST', '/jobs/7/cancel')).status, 200);
@@ -522,7 +537,7 @@ test('IS9 geri sarma: geçersiz hedef 400, hedefe göre alanlar temizlenir, sahi
   assert.deepEqual(cagri.update, [
     ['r1', { state: 'draft', discoveryResult: null, selectedFiles: null, errorMessage: null }],
     ['r1', { state: 'draft', input: null, discoveryResult: null, errorMessage: null }],
-    ['r1', { state: 'draft', discoveryResult: null, errorMessage: null }],
+    ['r1', { state: 'draft', discoveryResult: null, errorMessage: null }]
   ]);
 });
 
@@ -543,20 +558,20 @@ test('IS10 Legacy keşif ucu: kısıt kapısı, elle giriş yalnız açık bayra
     ok: true,
     jobId: 55,
     manualHosts: ['ELLE01', 'ELLE02'],
-    manualApp: true,
+    manualApp: true
   });
   assert.deepEqual(
     cagri.audit.map((a) => [a.action, a.result, a.detail, a.username]),
     [
       ['v2_legacy_manual_app', 'accepted', 'app=yeni-app jobId=55', 'ali'],
-      ['v2_legacy_manual_host', 'accepted', 'app=yeni-app hosts=ELLE01,ELLE02 jobId=55', 'ali'],
-    ],
+      ['v2_legacy_manual_host', 'accepted', 'app=yeni-app hosts=ELLE01,ELLE02 jobId=55', 'ali']
+    ]
   );
   // denetim yazilamazsa is yine baslar
   denetimHatasi = true;
   assert.equal(
     (await kesif({ app: 'yeni-app', hosts: ['ELLE01'], allowManual: true })).status,
-    200,
+    200
   );
   // kisitli uygulama elle yazilsa da reddedilir; kesif baslamaz
   const once = cagri.kesif.length;
@@ -574,33 +589,33 @@ test('IS11 cluster kataloğu yönetim uçları: yalnız Admin, kayıt yoksa 404'
   reddedildi(await istek('GET', '/admin/ocp-cluster-index'), 403);
   reddedildi(
     await istek('POST', '/admin/ocp-cluster-index', { govde: { cluster_name: 'x' } }),
-    403,
+    403
   );
   assert.deepEqual(cagri.katalog, []);
   const l = await istek('GET', '/admin/ocp-cluster-index', { kim: ADMIN });
   assert.deepEqual(l.body, { ok: true, rows: [{ id: 1, cluster_name: 'c1' }] });
   const e = await istek('POST', '/admin/ocp-cluster-index', {
     kim: ADMIN,
-    govde: { cluster_name: 'c2' },
+    govde: { cluster_name: 'c2' }
   });
   assert.deepEqual(e.body, { ok: true, row: { id: 2, cluster_name: 'c2' } });
   const g = await istek('PUT', '/admin/ocp-cluster-index/3', {
     kim: ADMIN,
-    govde: { env: 'prod' },
+    govde: { env: 'prod' }
   });
   assert.deepEqual(g.body, { ok: true, row: { id: 3, env: 'prod' } });
   reddedildi(await istek('PUT', '/admin/ocp-cluster-index/404', { kim: ADMIN, govde: {} }), 404);
   assert.deepEqual((await istek('DELETE', '/admin/ocp-cluster-index/3', { kim: ADMIN })).body, {
-    ok: true,
+    ok: true
   });
   assert.deepEqual((await istek('DELETE', '/admin/ocp-cluster-index/404', { kim: ADMIN })).body, {
-    ok: false,
+    ok: false
   });
   assert.deepEqual(cagri.katalog, [
     ['ekle', { cluster_name: 'c2' }],
     ['guncelle', '3', { env: 'prod' }],
     ['guncelle', '404', {}],
     ['sil', '3'],
-    ['sil', '404'],
+    ['sil', '404']
   ]);
 });

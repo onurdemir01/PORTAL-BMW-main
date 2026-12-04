@@ -59,13 +59,24 @@ const tablo = (ad) => (ad === 'server_hub_toplu_isler' ? DB.isler : DB.ogeler);
 function deger(ifade, p) {
   const e = ifade.trim();
   let m;
-  if ((m = /^\$(\d+)$/.exec(e))) return p[Number(m[1]) - 1];
-  if ((m = /^'([^']*)'$/.exec(e))) return m[1];
-  if (e === 'NULL') return null;
-  if (e === 'SYSUTCDATETIME()') return simdi();
-  if ((m = /^DATEADD\(second, (\d+), SYSUTCDATETIME\(\)\)$/.exec(e)))
+  if ((m = /^\$(\d+)$/.exec(e))) {
+    return p[Number(m[1]) - 1];
+  }
+  if ((m = /^'([^']*)'$/.exec(e))) {
+    return m[1];
+  }
+  if (e === 'NULL') {
+    return null;
+  }
+  if (e === 'SYSUTCDATETIME()') {
+    return simdi();
+  }
+  if ((m = /^DATEADD\(second, (\d+), SYSUTCDATETIME\(\)\)$/.exec(e))) {
     return new Date(simdi().getTime() + Number(m[1]) * 1000);
-  if (/^-?\d+$/.test(e)) return Number(e);
+  }
+  if (/^-?\d+$/.test(e)) {
+    return Number(e);
+  }
   throw new Error(`sahte DB: deger yorumlanamadi: ${e}`);
 }
 
@@ -75,9 +86,11 @@ function bol(s, ayirici) {
   let d = 0;
   let bas = 0;
   for (let i = 0; i < s.length; i += 1) {
-    if (s[i] === '(') d += 1;
-    else if (s[i] === ')') d -= 1;
-    else if (d === 0 && s.startsWith(ayirici, i)) {
+    if (s[i] === '(') {
+      d += 1;
+    } else if (s[i] === ')') {
+      d -= 1;
+    } else if (d === 0 && s.startsWith(ayirici, i)) {
       out.push(s.slice(bas, i));
       bas = i + ayirici.length;
       i += ayirici.length - 1;
@@ -99,18 +112,31 @@ function kosul(c, row, p) {
     const var_ = tablo(m[2]).some((r) => kosullar(m[3], r, p));
     return m[1] ? !var_ : var_;
   }
-  if ((m = /^\((.*)\)$/.exec(k)) && / OR /.test(m[1]))
+  if ((m = /^\((.*)\)$/.exec(k)) && / OR /.test(m[1])) {
     return bol(m[1], ' OR ').some((x) => kosul(x, row, p));
+  }
   const t = k.replace(/^(\w+)\.(\w+)/, '$2');
-  if ((m = /^(\w+) IS NULL$/.exec(t))) return row[m[1]] == null;
-  if ((m = /^(\w+) IS NOT NULL$/.exec(t))) return row[m[1]] != null;
-  if ((m = /^(\w+) NOT IN \((.*)\)$/.exec(t)))
+  if ((m = /^(\w+) IS NULL$/.exec(t))) {
+    return row[m[1]] == null;
+  }
+  if ((m = /^(\w+) IS NOT NULL$/.exec(t))) {
+    return row[m[1]] != null;
+  }
+  if ((m = /^(\w+) NOT IN \((.*)\)$/.exec(t))) {
     return !bol(m[2], ',').some((x) => esit(row[m[1]], deger(x, p)));
-  if ((m = /^(\w+) IN \((.*)\)$/.exec(t)))
+  }
+  if ((m = /^(\w+) IN \((.*)\)$/.exec(t))) {
     return bol(m[2], ',').some((x) => esit(row[m[1]], deger(x, p)));
-  if ((m = /^(\w+) < SYSUTCDATETIME\(\)$/.exec(t))) return row[m[1]] != null && row[m[1]] < simdi();
-  if ((m = /^(\w+) <> (.*)$/.exec(t))) return !esit(row[m[1]], deger(m[2], p));
-  if ((m = /^(\w+) = (.*)$/.exec(t))) return esit(row[m[1]], deger(m[2], p));
+  }
+  if ((m = /^(\w+) < SYSUTCDATETIME\(\)$/.exec(t))) {
+    return row[m[1]] != null && row[m[1]] < simdi();
+  }
+  if ((m = /^(\w+) <> (.*)$/.exec(t))) {
+    return !esit(row[m[1]], deger(m[2], p));
+  }
+  if ((m = /^(\w+) = (.*)$/.exec(t))) {
+    return esit(row[m[1]], deger(m[2], p));
+  }
   throw new Error(`sahte DB: kosul yorumlanamadi: ${c}`);
 }
 const kosullar = (w, row, p) => bol(w, ' AND ').every((c) => kosul(c, row, p));
@@ -124,14 +150,16 @@ function sayimlar(id) {
     dusen: n((o) => o.durum === 'DUSTU'),
     ok_sayisi: n((o) => o.durum === 'OK'),
     skip_sayisi: n((o) => o.durum === 'SKIP'),
-    fail_sayisi: n((o) => o.durum === 'FAIL'),
+    fail_sayisi: n((o) => o.durum === 'FAIL')
   };
 }
 
 async function query(sql, p = []) {
   const q = temiz(sql);
   DB.sorgular.push(q);
-  if (DB.dus) throw new Error(DB.dus);
+  if (DB.dus) {
+    throw new Error(DB.dus);
+  }
   let m;
   if (/^SELECT TOP 1 \* FROM server_hub_toplu_isler WHERE tur = \$1 AND durum IN/.test(q)) {
     const w = /WHERE (.*) ORDER BY id DESC$/.exec(q)[1];
@@ -140,28 +168,31 @@ async function query(sql, p = []) {
         .filter((r) => kosullar(w, r, p))
         .sort((a, b) => b.id - a.id)
         .slice(0, 1),
-      rowCount: 0,
+      rowCount: 0
     };
   }
-  if (/^SELECT TOP 10 \* FROM server_hub_toplu_isler/.test(q))
+  if (/^SELECT TOP 10 \* FROM server_hub_toplu_isler/.test(q)) {
     return {
       rows: DB.isler
         .filter((r) => r.tur === p[0])
         .sort((a, b) => b.id - a.id)
-        .slice(0, 10),
+        .slice(0, 10)
     };
-  if (/^SELECT \* FROM server_hub_toplu_isler WHERE id = \$1 AND tur = \$2$/.test(q))
+  }
+  if (/^SELECT \* FROM server_hub_toplu_isler WHERE id = \$1 AND tur = \$2$/.test(q)) {
     return { rows: DB.isler.filter((r) => r.id === p[0] && r.tur === p[1]).map((r) => ({ ...r })) };
-  if (/^SELECT \* FROM server_hub_toplu_ogeler WHERE is_id = \$1 ORDER BY sira$/.test(q))
+  }
+  if (/^SELECT \* FROM server_hub_toplu_ogeler WHERE is_id = \$1 ORDER BY sira$/.test(q)) {
     return {
       rows: DB.ogeler
         .filter((r) => r.is_id === p[0])
         .sort((a, b) => a.sira - b.sira)
-        .map((r) => ({ ...r })),
+        .map((r) => ({ ...r }))
     };
+  }
   if (
     /^SELECT \*, CASE WHEN kira_bitis IS NULL OR kira_bitis < SYSUTCDATETIME\(\) THEN 1 ELSE 0 END AS kira_dustu/.test(
-      q,
+      q
     )
   ) {
     const w = /WHERE (.*) ORDER BY id$/.exec(q)[1];
@@ -169,23 +200,26 @@ async function query(sql, p = []) {
       rows: DB.isler
         .filter((r) => kosullar(w, r, p))
         .sort((a, b) => a.id - b.id)
-        .map((r) => ({ ...r, kira_dustu: r.kira_bitis == null || r.kira_bitis < simdi() ? 1 : 0 })),
+        .map((r) => ({ ...r, kira_dustu: r.kira_bitis == null || r.kira_bitis < simdi() ? 1 : 0 }))
     };
   }
-  if (/^SELECT DISTINCT i\.\* FROM server_hub_toplu_isler i JOIN server_hub_toplu_ogeler o/.test(q))
+  if (
+    /^SELECT DISTINCT i\.\* FROM server_hub_toplu_isler i JOIN server_hub_toplu_ogeler o/.test(q)
+  ) {
     return {
       rows: DB.isler
         .filter(
           (i) =>
             i.tur === p[0] &&
             i.durum === 'YARIM_KALDI' &&
-            DB.ogeler.some((o) => o.is_id === i.id && o.durum === 'CALISIYOR'),
+            DB.ogeler.some((o) => o.is_id === i.id && o.durum === 'CALISIYOR')
         )
-        .map((r) => ({ ...r })),
+        .map((r) => ({ ...r }))
     };
+  }
   if (
     /^SELECT TOP 1 o\.is_id, o\.durum FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i/.test(
-      q,
+      q
     )
   ) {
     const liste = bol(/o\.durum IN \((.*)\) ORDER BY/.exec(q)[1], ',').map((x) => deger(x, p));
@@ -209,7 +243,7 @@ async function query(sql, p = []) {
   if (
     (m =
       /^SELECT o\.id, o\.is_id, o\.host, o\.gen, o\.jvm, o\.awx_server_id, o\.awx_job_id, o\.baslama_at FROM server_hub_toplu_ogeler o JOIN server_hub_toplu_isler i ON i\.id = o\.is_id WHERE i\.tur = \$1 AND o\.durum IN \('YARIM_KALDI', 'FAIL'\) AND o\.neden LIKE \$2 AND o\.bitis_at > DATEADD\(hour, -(\d+), SYSUTCDATETIME\(\)\)$/.exec(
-        q,
+        q
       ))
   ) {
     const iz = String(p[1]).replace(/^%|%$/g, '').toLowerCase();
@@ -237,16 +271,17 @@ async function query(sql, p = []) {
           jvm: o.jvm,
           awx_server_id: o.awx_server_id,
           awx_job_id: o.awx_job_id,
-          baslama_at: o.baslama_at,
-        })),
+          baslama_at: o.baslama_at
+        }))
     };
   }
   if (/^INSERT INTO server_hub_toplu_isler/.test(q)) {
     const aktif = ['PLANLANIYOR', 'PLAN_HAZIR', 'CALISIYOR', 'IPTAL_ISTENDI'];
-    if (!DB.uxYok && DB.isler.some((r) => r.tur === p[0] && aktif.includes(r.durum)))
+    if (!DB.uxYok && DB.isler.some((r) => r.tur === p[0] && aktif.includes(r.durum))) {
       throw new Error(
-        "Cannot insert duplicate key row in object 'dbo.server_hub_toplu_isler' with unique index 'UX_shti_aktif'",
+        "Cannot insert duplicate key row in object 'dbo.server_hub_toplu_isler' with unique index 'UX_shti_aktif'"
       );
+    }
     DB.sira += 1;
     const r = {
       id: DB.sira,
@@ -268,7 +303,7 @@ async function query(sql, p = []) {
       hata: null,
       plan_bitis_at: null,
       onay_at: null,
-      bitis_at: null,
+      bitis_at: null
     };
     DB.isler.push(r);
     return { rows: [{ id: r.id }], rowCount: 1 };
@@ -305,14 +340,16 @@ async function query(sql, p = []) {
         dogrulandi: 0,
         baslama_at: null,
         bitis_at: null,
-        ek: ekVar ? x[11] : null,
+        ek: ekVar ? x[11] : null
       });
     }
     return { rows: [], rowCount: n };
   }
   if (/^UPDATE server_hub_toplu_isler SET aday = \(SELECT COUNT/.test(q)) {
     const r = DB.isler.find((x) => x.id === p[0]);
-    if (r) Object.assign(r, sayimlar(r.id));
+    if (r) {
+      Object.assign(r, sayimlar(r.id));
+    }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if ((m = /^UPDATE (\w+) SET (.*?) WHERE (.*)$/.exec(q))) {
@@ -322,8 +359,12 @@ async function query(sql, p = []) {
     });
     let n = 0;
     for (const r of tablo(m[1])) {
-      if (!kosullar(m[3], r, p)) continue;
-      for (const [k, v] of atamalar) r[k] = deger(v, p);
+      if (!kosullar(m[3], r, p)) {
+        continue;
+      }
+      for (const [k, v] of atamalar) {
+        r[k] = deger(v, p);
+      }
       n += 1;
     }
     return { rows: [], rowCount: n };
@@ -336,10 +377,10 @@ stub('../../db/index.cjs', { query });
 const AWX = new Map();
 stub('../../ansible/runner.cjs', {
   getJobStatusOnServer: async (_s, jobId) =>
-    AWX.get(Number(jobId)) || { status: 'running', artifacts: {} },
+    AWX.get(Number(jobId)) || { status: 'running', artifacts: {} }
 });
 stub('../../opsx/index.cjs', {
-  extractStatsKey: (a, k) => (a && a[k] && typeof a[k] === 'object' ? a[k] : null),
+  extractStatsKey: (a, k) => (a && a[k] && typeof a[k] === 'object' ? a[k] : null)
 });
 
 const T = require('../toplu-autostart.cjs');
@@ -354,23 +395,29 @@ const J = (name, ek) => ({
   autoStart: 'false',
   source: 'xml',
   cfgSrc: 'XML',
-  ...ek,
+  ...ek
 });
 function host(ad, jvms, ek = {}) {
   const findings = [];
   for (const j of jvms) {
-    if (ek.fresh === false || ek.schemaUnknown) continue;
-    if (j.source === 'cli' && j.cfgSrc === 'UNAVAILABLE') continue;
-    if (j.runningKnown !== false && j.running && j.autoStart === 'false')
+    if (ek.fresh === false || ek.schemaUnknown) {
+      continue;
+    }
+    if (j.source === 'cli' && j.cfgSrc === 'UNAVAILABLE') {
+      continue;
+    }
+    if (j.runningKnown !== false && j.running && j.autoStart === 'false') {
       findings.push({
         code: 'REBOOT_RISK',
-        fix: { action: 'jboss_autostart_on', gen: j.gen, jvm: j.name },
+        fix: { action: 'jboss_autostart_on', gen: j.gen, jvm: j.name }
       });
-    if (j.runningKnown !== false && !j.running && j.autoStart === 'true' && !j.bulgusuz)
+    }
+    if (j.runningKnown !== false && !j.running && j.autoStart === 'true' && !j.bulgusuz) {
       findings.push({
         code: 'STOPPED_AUTOSTART_ON',
-        fix: { action: 'jboss_autostart_off', gen: j.gen, jvm: j.name },
+        fix: { action: 'jboss_autostart_off', gen: j.gen, jvm: j.name }
       });
+    }
   }
   return {
     host: ad,
@@ -382,7 +429,7 @@ function host(ad, jvms, ek = {}) {
     loadedAt: 1000,
     jvms,
     findings,
-    ...ek,
+    ...ek
   };
 }
 let A;
@@ -392,7 +439,7 @@ function filo() {
       host('APP01', [
         J('ac1', { running: true }),
         J('kapat1', { autoStart: 'true' }),
-        J('uyumlu', { running: true, autoStart: 'true' }),
+        J('uyumlu', { running: true, autoStart: 'true' })
       ]),
       host('APP02', [J('ac2', { running: true })]),
       host('APP03', [J('kapat3', { autoStart: 'true', gen: 8 })]),
@@ -401,9 +448,9 @@ function filo() {
       host('GIZLI01', [
         J('gizli', { running: false, runningKnown: false, autoStart: 'true' }),
         J('tanimsiz', { running: true, source: 'cli', cfgSrc: 'UNAVAILABLE' }),
-        J('bulgusuz', { autoStart: 'true', bulgusuz: true }),
-      ]),
-    ],
+        J('bulgusuz', { autoStart: 'true', bulgusuz: true })
+      ])
+    ]
   };
 }
 
@@ -419,7 +466,9 @@ const istek = (u = 'ayse') => ({ session: { user: { username: u, role: 'Admin' }
 function kurDepsNesnesi() {
   return {
     launch: async (req, key, ad, ev, detail) => {
-      if (launchHata) throw Object.assign(new Error(launchHata), { status: 500 }, launchEk || {});
+      if (launchHata) {
+        throw Object.assign(new Error(launchHata), { status: 500 }, launchEk || {});
+      }
       const jobId = 500 + launchlar.length;
       launchlar.push({
         user: req.session.user.username,
@@ -427,7 +476,7 @@ function kurDepsNesnesi() {
         ad,
         ev: JSON.parse(JSON.stringify(ev)),
         detail,
-        jobId,
+        jobId
       });
       return { jobId, status: 'pending', awxServerId: 1 };
     },
@@ -439,7 +488,7 @@ function kurDepsNesnesi() {
       const s = katman.surenIs(h, g, j);
       return s ? `is #${s.jobId} suruyor` : null;
     },
-    audit: (req, d) => denetimler.push({ user: req.session.user.username, ...d }),
+    audit: (req, d) => denetimler.push({ user: req.session.user.username, ...d })
   };
 }
 function kurDeps() {
@@ -471,7 +520,7 @@ const tum = () => [
   { host: 'APP01', gen: 7, jvm: 'ac1', eylem: 'ac' },
   { host: 'APP01', gen: 7, jvm: 'kapat1', eylem: 'kapat' },
   { host: 'APP02', gen: 7, jvm: 'ac2', eylem: 'ac' },
-  { host: 'APP03', gen: 8, jvm: 'kapat3', eylem: 'kapat' },
+  { host: 'APP03', gen: 8, jvm: 'kapat3', eylem: 'kapat' }
 ];
 const ogeDurumlari = () =>
   Object.fromEntries(DB.ogeler.map((o) => [`${o.host}/${o.jvm}`, o.durum]));
@@ -483,9 +532,9 @@ const sonuc = (action, items, plan) => ({
       action,
       plan_only: plan,
       line: 'RESULT\tjboss_autostart_items\tOK\tozet',
-      items,
-    },
-  },
+      items
+    }
+  }
 });
 const satir = (action, durum, mesaj = '') => `RESULT\t${action}\t${durum}\t${mesaj}`;
 
@@ -493,18 +542,19 @@ const satir = (action, durum, mesaj = '') => `RESULT\t${action}\t${durum}\t${mes
 async function planla(secim = tum()) {
   const r = await T.olustur(istek(), secim);
   await T.tick();
-  for (const l of launchlar.filter((x) => x.ev.plan_only === true))
+  for (const l of launchlar.filter((x) => x.ev.plan_only === true)) {
     AWX.set(
       l.jobId,
       sonuc(
         l.ev.action,
         l.ev.jvm_items.map((x) => ({
           ...x,
-          line: satir(x.action, 'PLAN', `${x.jvm} auto-start canli -> hedef`),
+          line: satir(x.action, 'PLAN', `${x.jvm} auto-start canli -> hedef`)
         })),
-        true,
-      ),
+        true
+      )
     );
+  }
   await T.tick();
   return r.id;
 }
@@ -516,12 +566,12 @@ test('TA1 adaylar: yalniz taze, sema bilinen, tanimli, olculmus uyumsuz JVM; dig
     gen: 7,
     jvm: 'ac2',
     action: 'jboss_autostart_on',
-    h: A.hosts[1],
+    h: A.hosts[1]
   });
   const { adaylar, dislananlar } = T.adaylariTuret(A, { autoStart: katman });
   assert.deepEqual(
     adaylar.map((x) => `${x.host}/${x.jvm}/${x.eylem}`),
-    ['APP01/ac1/ac', 'APP01/kapat1/kapat', 'APP03/kapat3/kapat'],
+    ['APP01/ac1/ac', 'APP01/kapat1/kapat', 'APP03/kapat3/kapat']
   );
   const neden = Object.fromEntries(dislananlar.map((x) => [x.jvm, x.neden]));
   assert.match(neden.ac2, /iş #77 sürüyor/);
@@ -531,7 +581,7 @@ test('TA1 adaylar: yalniz taze, sema bilinen, tanimli, olculmus uyumsuz JVM; dig
   assert.match(neden.bulgusuz, /Bulgu düzeltme önermiyor/);
   assert.ok(
     !('gizli' in neden) && !adaylar.some((x) => x.jvm === 'gizli'),
-    'olculemeyen JVM aday ya da dislanan olmamali (uyumsuzluk bilinmiyor)',
+    'olculemeyen JVM aday ya da dislanan olmamali (uyumsuzluk bilinmiyor)'
   );
   assert.ok(!adaylar.some((x) => x.jvm === 'uyumlu'));
   // dogrulanmis deger: is #78 APP01/ac1'i acti -> artik aday degil, "dogrulandi" diye dislanir
@@ -540,12 +590,12 @@ test('TA1 adaylar: yalniz taze, sema bilinen, tanimli, olculmus uyumsuz JVM; dig
     gen: 7,
     jvm: 'ac1',
     action: 'jboss_autostart_on',
-    h: A.hosts[0],
+    h: A.hosts[0]
   });
   katman.isBitti(1, 78, 'successful', {
     action: 'jboss_autostart_on',
     plan_only: false,
-    line: satir('jboss_autostart_on', 'OK'),
+    line: satir('jboss_autostart_on', 'OK')
   });
   const t2 = T.adaylariTuret(A, { autoStart: katman });
   assert.ok(!t2.adaylar.some((x) => x.jvm === 'ac1'));
@@ -557,20 +607,20 @@ test('TA2 olustur: limit, aday disi, cift secim, aktif is; kayit ve denetim', as
   await assert.rejects(
     T.olustur(istek(), tum()),
     (e) =>
-      e.status === 400 && /en fazla 3 JVM/.test(e.message) && /Kurallar & Limitler/.test(e.message),
+      e.status === 400 && /en fazla 3 JVM/.test(e.message) && /Kurallar & Limitler/.test(e.message)
   );
   limitDeger = 50;
   await assert.rejects(
     T.olustur(istek(), [tum()[0], tum()[0]]),
-    (e) => e.status === 400 && /iki kez/.test(e.message),
+    (e) => e.status === 400 && /iki kez/.test(e.message)
   );
   await assert.rejects(
     T.olustur(istek(), [{ host: 'APP01,APP02', gen: 7, jvm: 'ac1', eylem: 'ac' }]),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   await assert.rejects(
     T.olustur(istek(), [{ host: 'APP01', gen: 7, jvm: 'ac1', eylem: 'tersine' }]),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   assert.equal(DB.isler.length, 0, 'reddedilen istek kayit acmamali');
   let okuma = 0;
@@ -580,7 +630,7 @@ test('TA2 olustur: limit, aday disi, cift secim, aktif is; kayit ve denetim', as
   const secim = [
     ...tum(),
     { host: 'BAYAT01', gen: 7, jvm: 'ac9', eylem: 'ac' },
-    { host: 'APP02', gen: 7, jvm: 'ac2', eylem: 'kapat' },
+    { host: 'APP02', gen: 7, jvm: 'ac2', eylem: 'kapat' }
   ];
   secim.splice(2, 1);
   const r = await T.olustur(istek(), secim);
@@ -591,7 +641,7 @@ test('TA2 olustur: limit, aday disi, cift secim, aktif is; kayit ve denetim', as
   assert.deepEqual(new Set(DB.ogeler.map((o) => o.durum)), new Set([T.SECIM]));
   assert.deepEqual(
     denetimler.map((d) => d.op),
-    ['toplu_autostart_olustur'],
+    ['toplu_autostart_olustur']
   );
   assert.deepEqual(denetimler[0].hostlar, ['APP01', 'APP03', 'BAYAT01', 'APP02']);
   await assert.rejects(T.olustur(istek('mehmet'), tum().slice(0, 1)), (e) => e.status === 409);
@@ -599,7 +649,7 @@ test('TA2 olustur: limit, aday disi, cift secim, aktif is; kayit ve denetim', as
   DB.uxYok = true;
   await assert.rejects(
     T.olustur(istek('mehmet'), tum().slice(0, 1)),
-    (e) => e.status === 409 && /hâlâ aktif/.test(e.message),
+    (e) => e.status === 409 && /hâlâ aktif/.test(e.message)
   );
   DB.uxYok = false;
   assert.equal(DB.isler.length, 1);
@@ -613,17 +663,17 @@ test('TA2 olustur: limit, aday disi, cift secim, aktif is; kayit ve denetim', as
   assert.match(o('ac2').neden, /artık aday değil \(eylem değişti\)/);
   assert.deepEqual(
     ['ac1', 'kapat1', 'kapat3'].map((j) => o(j).durum),
-    ['PLANLANIYOR', 'PLANLANIYOR', 'PLANLANIYOR'],
+    ['PLANLANIYOR', 'PLANLANIYOR', 'PLANLANIYOR']
   );
   assert.deepEqual(
     [o('ac1').env, o('ac1').tarama_degeri, o('ac1').calisiyor],
     ['Test', 'false', 1],
-    'taze degerler dogrulamada yazilir',
+    'taze degerler dogrulamada yazilir'
   );
   assert.deepEqual(
     launchlar.map((l) => l.ev.target_host).sort(),
     ['APP01', 'APP03'],
-    'dusenlerin sunucusu planlanmaz',
+    'dusenlerin sunucusu planlanmaz'
   );
 });
 
@@ -634,15 +684,18 @@ test('TA2c taze degerlendirme okunamazsa yeniden denenir; 10 dk sonra DUSTU + PL
     ...kurDepsNesnesi(),
     getAssessment: async () => {
       okuma += 1;
-      if (dus === 'BOZUK')
+      if (dus === 'BOZUK') {
         return {
           get hosts() {
             throw new TypeError('bozuk degerlendirme');
-          },
+          }
         };
-      if (dus) throw new Error(dus);
+      }
+      if (dus) {
+        throw new Error(dus);
+      }
       return A;
-    },
+    }
   });
   const uyari = console.warn;
   console.warn = () => {};
@@ -651,7 +704,7 @@ test('TA2c taze degerlendirme okunamazsa yeniden denenir; 10 dk sonra DUSTU + PL
     assert.match(
       await T.topluKilidi('APP01', 7, 'ac1'),
       /\(SECIM\)/,
-      'SECIM ogesi tek satir dugmesini kilitler',
+      'SECIM ogesi tek satir dugmesini kilitler'
     );
     assert.equal(await T.topluKilidi('APP01', 7, 'ac1', { haricIs: r.id }), null);
     await T.tick();
@@ -672,7 +725,7 @@ test('TA2c taze degerlendirme okunamazsa yeniden denenir; 10 dk sonra DUSTU + PL
     DB.isler[0].created_at = new Date(Date.now() - T.SECIM_ZAMAN_ASIMI_MS - 1000);
     await T.tick();
     assert.ok(
-      DB.ogeler.every((o) => o.durum === 'DUSTU' && /^seçim doğrulanamadı: .*MSSQL/.test(o.neden)),
+      DB.ogeler.every((o) => o.durum === 'DUSTU' && /^seçim doğrulanamadı: .*MSSQL/.test(o.neden))
     );
     assert.equal(DB.isler[0].durum, 'PLAN_HATA');
     assert.equal(launchlar.length, 3);
@@ -686,13 +739,13 @@ test('TA2c taze degerlendirme okunamazsa yeniden denenir; 10 dk sonra DUSTU + PL
     assert.equal(DB.isler[0].durum, 'PLANLANIYOR');
     assert.match(
       DB.isler[0].hata,
-      /^Seçim doğrulaması hata verdi \(bozuk degerlendirme\) — yeniden deneniyor/,
+      /^Seçim doğrulaması hata verdi \(bozuk degerlendirme\) — yeniden deneniyor/
     );
     T._secimBeklemeSifirlaForTest();
     DB.isler[0].created_at = new Date(Date.now() - T.SECIM_ZAMAN_ASIMI_MS - 1000);
     await T.tick();
     assert.ok(
-      DB.ogeler.every((o) => o.durum === 'DUSTU' && /Seçim doğrulaması hata verdi/.test(o.neden)),
+      DB.ogeler.every((o) => o.durum === 'DUSTU' && /Seçim doğrulaması hata verdi/.test(o.neden))
     );
     assert.equal(DB.isler[0].durum, 'PLAN_HATA');
     assert.equal(launchlar.length, 3);
@@ -705,24 +758,24 @@ test('TA2b ortak kapilar (/jvm-autostart ile ayni): calisan JVM kapat, zaten hed
   const k = (j, enable) => AS.jvmAutoStartKapisi(j, { host: 'H', jvm: 'x', gen: 7, enable });
   assert.match(
     k(J('x', { running: true, autoStart: 'true' }), false).message,
-    /ÇALIŞIYOR — çalışan JVM'in auto-start'ı kapatılmaz/,
+    /ÇALIŞIYOR — çalışan JVM'in auto-start'ı kapatılmaz/
   );
   assert.equal(
     k(J('x', { running: true, runningKnown: false, autoStart: 'true' }), false),
     null,
-    'olculemeyen JVM kapi degil',
+    'olculemeyen JVM kapi degil'
   );
   assert.match(k(J('x', { autoStart: 'false' }), false).message, /zaten auto-start KAPALI/);
   assert.match(
     k(J('x', { running: true, source: 'cli', cfgSrc: 'UNAVAILABLE' }), true).message,
-    /tanım kaynağında yok/,
+    /tanım kaynağında yok/
   );
   assert.match(k(undefined, true).message, /taramada yok/);
   assert.equal(k(J('x', { running: true }), true), null);
   assert.match(AS.sunucuYazmaKapisi({ schemaUnknown: true }, {}, 'H').message, /şeması/);
   assert.match(
     AS.sunucuYazmaKapisi({}, { fresh: false, scanDate: 'd', loadExcluded: true }, 'H').message,
-    /bayat .*son yükleme dışlandı/,
+    /bayat .*son yükleme dışlandı/
   );
   assert.equal(AS.sunucuYazmaKapisi({}, { fresh: true }, 'H'), null);
 });
@@ -740,7 +793,7 @@ test('TA3 plan: host basina tek salt okunur is; PLAN gecer, SKIP/FAIL/sonucsuz d
   const l1 = launchlar.find((l) => l.ev.target_host === 'APP01');
   assert.deepEqual(l1.ev.jvm_items, [
     { gen: 7, jvm: 'ac1', action: 'jboss_autostart_on' },
-    { gen: 7, jvm: 'kapat1', action: 'jboss_autostart_off' },
+    { gen: 7, jvm: 'kapat1', action: 'jboss_autostart_off' }
   ]);
   // ikinci tick: isler bitmedi -> yeni is yok
   await T.tick();
@@ -755,17 +808,17 @@ test('TA3 plan: host basina tek salt okunur is; PLAN gecer, SKIP/FAIL/sonucsuz d
           gen: 7,
           jvm: 'ac1',
           action: 'jboss_autostart_on',
-          line: satir('jboss_autostart_on', 'PLAN', 'ac1 auto-start false -> true'),
+          line: satir('jboss_autostart_on', 'PLAN', 'ac1 auto-start false -> true')
         },
         {
           gen: 7,
           jvm: 'kapat1',
           action: 'jboss_autostart_off',
-          line: satir('jboss_autostart_off', 'SKIP', 'kapat1 auto-start zaten false'),
-        },
+          line: satir('jboss_autostart_off', 'SKIP', 'kapat1 auto-start zaten false')
+        }
       ],
-      true,
-    ),
+      true
+    )
   );
   AWX.set(id('APP02'), { status: 'failed', artifacts: {} });
   AWX.set(
@@ -777,18 +830,18 @@ test('TA3 plan: host basina tek salt okunur is; PLAN gecer, SKIP/FAIL/sonucsuz d
           gen: 8,
           jvm: 'kapat3',
           action: 'jboss_autostart_off',
-          line: satir('jboss_autostart_off', 'FAIL', 'kapat3 su an CALISIYOR'),
-        },
+          line: satir('jboss_autostart_off', 'FAIL', 'kapat3 su an CALISIYOR')
+        }
       ],
-      true,
-    ),
+      true
+    )
   );
   await T.tick();
   assert.deepEqual(ogeDurumlari(), {
     'APP01/ac1': 'PLAN_GECTI',
     'APP01/kapat1': 'DUSTU',
     'APP02/ac2': 'DUSTU',
-    'APP03/kapat3': 'DUSTU',
+    'APP03/kapat3': 'DUSTU'
   });
   const neden = Object.fromEntries(DB.ogeler.map((o) => [o.jvm, o.neden]));
   assert.match(neden.kapat1, /canlı değer zaten false — tarama eski/);
@@ -807,7 +860,7 @@ test('TA4 onay: 15 dk siniri; onaydan sonra CALISIYOR ve BEKLIYOR', async () => 
   DB.isler[0].plan_bitis_at = new Date(Date.now() - 16 * 60 * 1000);
   await assert.rejects(
     T.onayla(istek('mehmet'), id),
-    (e) => e.status === 409 && e.code === 'plan_eskidi',
+    (e) => e.status === 409 && e.code === 'plan_eskidi'
   );
   assert.equal(DB.isler[0].durum, 'PLAN_ESKIDI');
   assert.ok(DB.ogeler.every((o) => o.durum === 'IPTAL'));
@@ -820,7 +873,7 @@ test('TA4 onay: 15 dk siniri; onaydan sonra CALISIYOR ve BEKLIYOR', async () => 
   assert.ok(DB.ogeler.filter((o) => o.is_id === id2).every((o) => o.durum === 'BEKLIYOR'));
   await assert.rejects(T.onayla(istek(), id2), (e) => e.status === 409, 'ikinci onay');
   assert.ok(
-    denetimler.some((d) => d.op === 'toplu_autostart_onay' && d.id === id2 && d.user === 'mehmet'),
+    denetimler.some((d) => d.op === 'toplu_autostart_onay' && d.id === id2 && d.user === 'mehmet')
   );
 });
 
@@ -845,13 +898,13 @@ test('TA5 uygulama: host basina tek is, SIRAYLA; FAIL durdurmaz; OK dogrulanir; 
   assert.equal(u1.user, 'mehmet', 'AWX isi onaylayan adina');
   assert.deepEqual(
     u1.ev.jvm_items.map((x) => x.jvm),
-    ['ac1', 'kapat1'],
+    ['ac1', 'kapat1']
   );
   // suren host isinin JVM'i tek satir icin kilitli (bellek) - toplu is (DB) de
   assert.equal(katman.surenIs('APP01', 7, 'ac1').toplu, true);
   assert.match(
     await T.topluKilidi('APP02', 7, 'ac2'),
-    /toplu auto-start işi #\d+ içinde \(BEKLIYOR\)/,
+    /toplu auto-start işi #\d+ içinde \(BEKLIYOR\)/
   );
   await T.tick();
   await T.tick();
@@ -866,17 +919,17 @@ test('TA5 uygulama: host basina tek is, SIRAYLA; FAIL durdurmaz; OK dogrulanir; 
           gen: 7,
           jvm: 'ac1',
           action: 'jboss_autostart_on',
-          line: satir('jboss_autostart_on', 'OK', 'ac1 auto-start true (dogrulandi)'),
+          line: satir('jboss_autostart_on', 'OK', 'ac1 auto-start true (dogrulandi)')
         },
         {
           gen: 7,
           jvm: 'kapat1',
           action: 'jboss_autostart_off',
-          line: satir('jboss_autostart_off', 'FAIL', 'yazilamadi'),
-        },
+          line: satir('jboss_autostart_off', 'FAIL', 'yazilamadi')
+        }
       ],
-      false,
-    ),
+      false
+    )
   );
   await T.tick();
   assert.deepEqual([ogeDurumlari()['APP01/ac1'], ogeDurumlari()['APP01/kapat1']], ['OK', 'FAIL']);
@@ -885,12 +938,12 @@ test('TA5 uygulama: host basina tek is, SIRAYLA; FAIL durdurmaz; OK dogrulanir; 
   assert.deepEqual(
     [j.autoStart, j.autoStartTarama, j.autoStartDogrulama.jobId],
     ['true', 'false', u1.jobId],
-    'dogrulama katmani guncellenmedi',
+    'dogrulama katmani guncellenmedi'
   );
   assert.equal(
     katman.uygulaJvm(A.hosts[0], A.hosts[0].jvms[1]).autoStartDogrulama,
     undefined,
-    'FAIL oge dogrulanmamali',
+    'FAIL oge dogrulanmamali'
   );
   assert.equal(uygulama().length, 2, 'FAIL toplu isi durdurmamali: ikinci host basladi');
   const u2 = uygulama()[1];
@@ -904,11 +957,11 @@ test('TA5 uygulama: host basina tek is, SIRAYLA; FAIL durdurmaz; OK dogrulanir; 
           gen: 7,
           jvm: 'ac2',
           action: 'jboss_autostart_on',
-          line: satir('jboss_autostart_on', 'SKIP', 'zaten true'),
-        },
+          line: satir('jboss_autostart_on', 'SKIP', 'zaten true')
+        }
       ],
-      false,
-    ),
+      false
+    )
   );
   await T.tick();
   const u3 = uygulama()[2];
@@ -920,16 +973,16 @@ test('TA5 uygulama: host basina tek is, SIRAYLA; FAIL durdurmaz; OK dogrulanir; 
     'APP01/ac1': 'OK',
     'APP01/kapat1': 'FAIL',
     'APP02/ac2': 'SKIP',
-    'APP03/kapat3': 'FAIL',
+    'APP03/kapat3': 'FAIL'
   });
   assert.match(
     DB.ogeler.find((o) => o.jvm === 'kapat3').neden,
-    /sonuç okunamadı \(iş #\d+ error\)/,
+    /sonuç okunamadı \(iş #\d+ error\)/
   );
   const is = DB.isler[0];
   assert.deepEqual(
     [is.durum, is.ok_sayisi, is.skip_sayisi, is.fail_sayisi],
-    ['BITTI_HATALI', 1, 1, 2],
+    ['BITTI_HATALI', 1, 1, 2]
   );
   assert.equal(is.kira_id, null);
   const b = denetimler.find((d) => d.op === 'toplu_autostart_bitti');
@@ -960,7 +1013,7 @@ test('TA6 iptal: suren is biter, bekleyenler IPTAL, yeni host acilmaz', async ()
   assert.equal(r.durum, 'IPTAL_ISTENDI');
   assert.deepEqual(
     new Set(DB.ogeler.filter((o) => o.host !== 'APP01').map((o) => o.durum)),
-    new Set(['IPTAL']),
+    new Set(['IPTAL'])
   );
   await T.tick();
   assert.equal(DB.isler[0].durum, 'IPTAL_ISTENDI', 'suren is bitmeden kapanmamali');
@@ -969,20 +1022,20 @@ test('TA6 iptal: suren is biter, bekleyenler IPTAL, yeni host acilmaz', async ()
     sonuc(
       'jboss_autostart_items',
       u1.ev.jvm_items.map((x) => ({ ...x, line: satir(x.action, 'OK') })),
-      false,
-    ),
+      false
+    )
   );
   await T.tick();
   assert.equal(DB.isler[0].durum, 'IPTAL');
   assert.deepEqual(
     [ogeDurumlari()['APP01/ac1'], ogeDurumlari()['APP01/kapat1']],
     ['OK', 'OK'],
-    'suren isin sonucu yazilmali',
+    'suren isin sonucu yazilmali'
   );
   assert.equal(
     launchlar.filter((l) => l.ev.plan_only === false).length,
     1,
-    'iptalden sonra yeni host acildi',
+    'iptalden sonra yeni host acildi'
   );
   assert.ok(denetimler.some((d) => d.op === 'toplu_autostart_iptal' && d.user === 'ali'));
 });
@@ -991,15 +1044,16 @@ test('TA6b plan sirasinda iptal: suren plan biter, is IPTAL, uygulama yok', asyn
   const r = await T.olustur(istek(), tum());
   await T.tick();
   await T.iptal(istek(), r.id);
-  for (const l of launchlar)
+  for (const l of launchlar) {
     AWX.set(
       l.jobId,
       sonuc(
         l.ev.action,
         l.ev.jvm_items.map((x) => ({ ...x, line: satir(x.action, 'PLAN') })),
-        true,
-      ),
+        true
+      )
     );
+  }
   await T.tick();
   assert.equal(DB.isler[0].durum, 'IPTAL');
   assert.ok(DB.ogeler.every((o) => o.durum === 'IPTAL'));
@@ -1017,7 +1071,7 @@ test('TA7 yeniden baslatma: kirasi dusen is YARIM_KALDI, launch YOK; calisan hos
   is.kira_bitis = new Date(Date.now() - 1000);
   Object.assign(
     DB.ogeler.find((o) => o.host === 'APP02'),
-    { durum: 'BASLATILIYOR', awx_job_id: null },
+    { durum: 'BASLATILIYOR', awx_job_id: null }
   );
   const once = launchlar.length;
   await T.tick();
@@ -1027,7 +1081,7 @@ test('TA7 yeniden baslatma: kirasi dusen is YARIM_KALDI, launch YOK; calisan hos
   const d = ogeDurumlari();
   assert.deepEqual(
     [d['APP01/ac1'], d['APP02/ac2'], d['APP03/kapat3']],
-    ['CALISIYOR', 'YARIM_KALDI', 'YARIM_KALDI'],
+    ['CALISIYOR', 'YARIM_KALDI', 'YARIM_KALDI']
   );
   assert.match(DB.ogeler.find((o) => o.host === 'APP02').neden, /AWX'e gitmiş olabilir/);
   assert.match(DB.ogeler.find((o) => o.host === 'APP03').neden, /çalıştırılmadı/);
@@ -1038,8 +1092,8 @@ test('TA7 yeniden baslatma: kirasi dusen is YARIM_KALDI, launch YOK; calisan hos
     sonuc(
       'jboss_autostart_items',
       u1.ev.jvm_items.map((x) => ({ ...x, line: satir(x.action, 'OK') })),
-      false,
-    ),
+      false
+    )
   );
   await T.tick();
   assert.deepEqual([ogeDurumlari()['APP01/ac1'], ogeDurumlari()['APP01/kapat1']], ['OK', 'OK']);
@@ -1082,7 +1136,7 @@ test('TA8 kilit: toplu isin ogesi tek satir dugmesini kilitler; is bitince kalka
   assert.equal(
     await T.topluKilidi('APP01', 7, 'ac1'),
     null,
-    'DB okunamazsa tek satir yolu kilitlenmez',
+    'DB okunamazsa tek satir yolu kilitlenmez'
   );
 });
 
@@ -1090,7 +1144,7 @@ test('TA9 ogeSonuclari: liste esleme, plan kipi dogrulamaz, eylem eslesmesi sart
   const items = [
     { gen: 7, jvm: 'a', action: 'jboss_autostart_on' },
     { gen: 7, jvm: 'b', action: 'jboss_autostart_off' },
-    { gen: 8, jvm: 'c', action: 'jboss_autostart_on' },
+    { gen: 8, jvm: 'c', action: 'jboss_autostart_on' }
   ];
   const r = {
     action: 'jboss_autostart_items',
@@ -1100,15 +1154,15 @@ test('TA9 ogeSonuclari: liste esleme, plan kipi dogrulamaz, eylem eslesmesi sart
         gen: '7',
         jvm: 'A',
         action: 'jboss_autostart_on',
-        line: satir('jboss_autostart_on', 'OK', 'a true'),
+        line: satir('jboss_autostart_on', 'OK', 'a true')
       },
       {
         gen: 7,
         jvm: 'b',
         action: 'jboss_autostart_off',
-        line: satir('jboss_autostart_on', 'OK', 'yanlis eylem satiri'),
-      },
-    ],
+        line: satir('jboss_autostart_on', 'OK', 'yanlis eylem satiri')
+      }
+    ]
   };
   const s = AS.ogeSonuclari(items, r);
   assert.deepEqual(
@@ -1116,16 +1170,16 @@ test('TA9 ogeSonuclari: liste esleme, plan kipi dogrulamaz, eylem eslesmesi sart
     [
       ['OK', true],
       [null, false],
-      [null, false],
-    ],
+      [null, false]
+    ]
   );
   assert.ok(
     AS.ogeSonuclari(items, { ...r, plan_only: true }).every((x) => !x.dogrulandi),
-    'plan kipi dogrulamaz',
+    'plan kipi dogrulamaz'
   );
   assert.ok(
     AS.ogeSonuclari(items, { ...r, action: 'jboss_autostart_on' }).every((x) => x.durum === null),
-    'tek JVM sonucu liste sayilmaz',
+    'tek JVM sonucu liste sayilmaz'
   );
   assert.ok(AS.ogeSonuclari(items, null).every((x) => x.durum === null));
   // katman: toplu kayit bir kez islenir, tek-JVM haritasini bozmaz
@@ -1136,7 +1190,7 @@ test('TA9 ogeSonuclari: liste esleme, plan kipi dogrulamaz, eylem eslesmesi sart
   const b = k.isBitti(1, 9, 'failed', r);
   assert.deepEqual(
     [b.kayitli, b.toplu, b.ogeler.filter((x) => x.dogrulandi).length],
-    [true, true, 1],
+    [true, true, 1]
   );
   assert.equal(k.surenIs('H1', 8, 'c'), null);
   assert.deepEqual(k.isBitti(1, 9, 'failed', r), { kayitli: false });
@@ -1157,7 +1211,7 @@ test('TA10 HTTP: uclar router uzerinden (adaylar, olustur 400/409, onay confirme
     getAssessment: async () => A,
     autoStart: () => katman,
     ayarlar: { limit: async () => limitDeger },
-    audit: () => {},
+    audit: () => {}
   });
   console.log = log;
   app.use('/api/server-hub', router);
@@ -1170,7 +1224,7 @@ test('TA10 HTTP: uclar router uzerinden (adaylar, olustur 400/409, onay confirme
       fetch(kok + p, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(b),
+        body: JSON.stringify(b)
       }).then(J);
     const ad = await fetch(`${kok}/toplu-autostart/adaylar?fresh=1`).then(J);
     assert.equal(ad.status, 200);
@@ -1192,16 +1246,16 @@ test('TA10 HTTP: uclar router uzerinden (adaylar, olustur 400/409, onay confirme
     assert.equal(
       (await post(`/toplu-autostart/${c.body.id}/onayla`, {})).status,
       400,
-      'confirmed olmadan onay yok',
+      'confirmed olmadan onay yok'
     );
     assert.equal(
       (await post(`/toplu-autostart/${c.body.id}/onayla`, { confirmed: true })).status,
       409,
-      'plan bitmeden onay yok',
+      'plan bitmeden onay yok'
     );
     assert.equal(
       (await post(`/toplu-autostart/${c.body.id}/iptal`, {})).body.durum,
-      'IPTAL_ISTENDI',
+      'IPTAL_ISTENDI'
     );
     assert.equal((await fetch(`${kok}/toplu-autostart/abc`).then(J)).status, 400);
     // 5xx: POST 424 + upstreamStatus (nginx 500 govdesini yutar), loglanir; GET 5xx eskisi gibi
@@ -1221,9 +1275,9 @@ test('TA10 HTTP: uclar router uzerinden (adaylar, olustur 400/409, onay confirme
     }
     assert.ok(
       hatalar.some((x) =>
-        x.startsWith('[TopluAutoStart] POST /api/server-hub/toplu-autostart 500:'),
+        x.startsWith('[TopluAutoStart] POST /api/server-hub/toplu-autostart 500:')
       ),
-      hatalar.join(' | '),
+      hatalar.join(' | ')
     );
   } finally {
     srv.close();
@@ -1242,20 +1296,20 @@ test('TA11 YARIM_KALDI oge varken is BITTI_HATALI', async () => {
   assert.equal(k3.durum, 'YARIM_KALDI');
   assert.match(
     k3.neden,
-    /^çalıştırılmadı: toplu iş durduruldu — APP02 parçasının iş numarası yazılamadı/,
+    /^çalıştırılmadı: toplu iş durduruldu — APP02 parçasının iş numarası yazılamadı/
   );
   assert.ok(denetimler.some((d) => d.op === 'toplu_autostart_durduruldu'));
   await T.tick();
   assert.equal(
     launchlar.filter((l) => l.ev.plan_only === false).length,
     0,
-    'durdurulan toplu is yeni AWX isi acmamali',
+    'durdurulan toplu is yeni AWX isi acmamali'
   );
   assert.equal(DB.isler[0].fail_sayisi, 0);
   assert.equal(
     DB.isler[0].durum,
     'BITTI_HATALI',
-    'AWX e gitmis olabilecek oge yesil ozetle gizlenmez',
+    'AWX e gitmis olabilecek oge yesil ozetle gizlenmez'
   );
   assert.ok(denetimler.some((d) => d.op === 'toplu_autostart_bitti' && d.durum === 'BITTI_HATALI'));
 });
@@ -1293,8 +1347,8 @@ test('TA14 savunma: ayni sunucuda ayni (gen, JVM) iki kayit ve gen 7/8 disi -> a
     host('CIFT01', [
       J('cift', { running: true, gen: 8 }),
       J('cift', { running: true, gen: 8 }),
-      J('tek', { running: true, gen: 8 }),
-    ]),
+      J('tek', { running: true, gen: 8 })
+    ])
   );
   A.hosts.push(host('GEN01', [J('gensiz', { running: true, gen: 0 })]));
   const { adaylar, dislananlar } = T.adaylariTuret(A, { autoStart: katman });
@@ -1304,7 +1358,7 @@ test('TA14 savunma: ayni sunucuda ayni (gen, JVM) iki kayit ve gen 7/8 disi -> a
   assert.match(cift[0].neden, /iki kez/);
   assert.ok(
     adaylar.some((x) => x.host === 'CIFT01' && x.jvm === 'tek'),
-    'ayni sunucudaki tekil JVM etkilenmemeli',
+    'ayni sunucudaki tekil JVM etkilenmemeli'
   );
   assert.ok(!adaylar.some((x) => x.jvm === 'gensiz'));
   assert.match(dislananlar.find((x) => x.jvm === 'gensiz').neden, /7\/8/);
@@ -1315,32 +1369,34 @@ test('TA14 savunma: ayni sunucuda ayni (gen, JVM) iki kayit ve gen 7/8 disi -> a
 const buyukHost = (ad, n) =>
   host(
     ad,
-    Array.from({ length: n }, (_, i) => J(`j${String(i).padStart(2, '0')}`, { running: true })),
+    Array.from({ length: n }, (_, i) => J(`j${String(i).padStart(2, '0')}`, { running: true }))
   );
 const buyukSecim = (ad, n) =>
   Array.from({ length: n }, (_, i) => ({
     host: ad,
     gen: 7,
     jvm: `j${String(i).padStart(2, '0')}`,
-    eylem: 'ac',
+    eylem: 'ac'
   }));
 const planIsleri = () => launchlar.filter((l) => l.ev.plan_only === true);
 const uygulamaIsleri = () => launchlar.filter((l) => l.ev.plan_only === false);
 /** Sonucu yazilmamis isleri bitirir (plan: PLAN, uygulama: OK). */
 function bitir(liste) {
-  for (const l of liste)
-    if (!AWX.has(l.jobId))
+  for (const l of liste) {
+    if (!AWX.has(l.jobId)) {
       AWX.set(
         l.jobId,
         sonuc(
           'jboss_autostart_items',
           l.ev.jvm_items.map((x) => ({
             ...x,
-            line: satir(x.action, l.ev.plan_only ? 'PLAN' : 'OK', `${x.jvm} tamam`),
+            line: satir(x.action, l.ev.plan_only ? 'PLAN' : 'OK', `${x.jvm} tamam`)
           })),
-          l.ev.plan_only,
-        ),
+          l.ev.plan_only
+        )
       );
+    }
+  }
 }
 async function buyukPlanla(secim) {
   const r = await T.olustur(istek(), secim);
@@ -1356,7 +1412,7 @@ test('TA15 parcalama: 35 JVM tek host + karisik hostlar, N=10 -> 4 plan isi (ayn
     buyukHost('BUYUK01', 35),
     buyukHost('KUCUK01', 2),
     buyukHost('KUCUK02', 2),
-    buyukHost('KUCUK03', 2),
+    buyukHost('KUCUK03', 2)
   );
   const secim = [
     ...buyukSecim('BUYUK01', 35),
@@ -1364,7 +1420,7 @@ test('TA15 parcalama: 35 JVM tek host + karisik hostlar, N=10 -> 4 plan isi (ayn
     { host: 'APP03', gen: 8, jvm: 'kapat3', eylem: 'kapat' },
     ...buyukSecim('KUCUK01', 2),
     ...buyukSecim('KUCUK02', 2),
-    ...buyukSecim('KUCUK03', 2),
+    ...buyukSecim('KUCUK03', 2)
   ];
   const r = await T.olustur(istek(), secim);
   await T.tick();
@@ -1374,7 +1430,7 @@ test('TA15 parcalama: 35 JVM tek host + karisik hostlar, N=10 -> 4 plan isi (ayn
   assert.equal(planIsleri().length, T.PLAN_PARALEL);
   assert.deepEqual(
     planIsleri().map((l) => l.ev.target_host),
-    ['BUYUK01', 'APP02', 'APP03', 'KUCUK01', 'KUCUK02'],
+    ['BUYUK01', 'APP02', 'APP03', 'KUCUK01', 'KUCUK02']
   );
   assert.equal(planIsleri()[0].ev.jvm_items.length, 10);
   assert.match(planIsleri()[0].ad, /plan @ BUYUK01 \(10 JVM\)/);
@@ -1390,19 +1446,19 @@ test('TA15 parcalama: 35 JVM tek host + karisik hostlar, N=10 -> 4 plan isi (ayn
     assert.equal(
       new Set(s.map((l) => l.ev.target_host)).size,
       s.length,
-      'ayni hostta ayni anda iki plan isi',
+      'ayni hostta ayni anda iki plan isi'
     );
   }
   const buyuk = planIsleri().filter((l) => l.ev.target_host === 'BUYUK01');
   assert.deepEqual(
     buyuk.map((l) => l.ev.jvm_items.length),
     [10, 10, 10, 5],
-    'BUYUK01 4 plan isine bolunmeli',
+    'BUYUK01 4 plan isine bolunmeli'
   );
   assert.equal(
     new Set(buyuk.flatMap((l) => l.ev.jvm_items.map((x) => x.jvm))).size,
     35,
-    'her JVM tek parcada',
+    'her JVM tek parcada'
   );
   for (const l of buyuk) {
     const ogeIs = DB.ogeler
@@ -1411,7 +1467,7 @@ test('TA15 parcalama: 35 JVM tek host + karisik hostlar, N=10 -> 4 plan isi (ayn
     assert.deepEqual(
       [...new Set(ogeIs)],
       [l.jobId],
-      'parcanin ogeleri ayni plan is numarasini tasimali',
+      'parcanin ogeleri ayni plan is numarasini tasimali'
     );
   }
   assert.equal(planIsleri().length, 9);
@@ -1430,20 +1486,20 @@ test('TA15 parcalama: 35 JVM tek host + karisik hostlar, N=10 -> 4 plan isi (ayn
       sira.push(`${u.ev.target_host}:${u.ev.jvm_items.length}`);
       // acildigi anda baska hicbir oge BASLATILIYOR / CALISIYOR degil
       const calisanlar = DB.ogeler.filter(
-        (o) => o.durum === 'CALISIYOR' && o.awx_job_id !== u.jobId,
+        (o) => o.durum === 'CALISIYOR' && o.awx_job_id !== u.jobId
       );
       assert.equal(calisanlar.length, 0, 'onceki is terminal olmadan yeni parca acildi');
       assert.equal(
         katman.surenIs(u.ev.target_host, u.ev.jvm_items[0].gen, u.ev.jvm_items[0].jvm).jobId,
         u.jobId,
-        'dogrulama katmanina parca isi kaydedilmedi',
+        'dogrulama katmanina parca isi kaydedilmedi'
       );
       // ikinci tick: is bitmedi -> yeni is yok
       await T.tick();
       assert.equal(
         uygulamaIsleri().length,
         once + 1,
-        'is bitmeden ayni hostun sonraki parcasi acildi',
+        'is bitmeden ayni hostun sonraki parcasi acildi'
       );
       bitir([u]);
     }
@@ -1457,17 +1513,17 @@ test('TA15 parcalama: 35 JVM tek host + karisik hostlar, N=10 -> 4 plan isi (ayn
     'APP03:1',
     'KUCUK01:2',
     'KUCUK02:2',
-    'KUCUK03:2',
+    'KUCUK03:2'
   ]);
   assert.equal(DB.isler[0].durum, 'BITTI');
   assert.equal(DB.isler[0].ok_sayisi, 43);
   assert.ok(
     DB.ogeler.every((o) => o.durum === 'OK' && o.dogrulandi === 1),
-    'her parcanin set_stats sonucu kendi ogelerine yazilmali',
+    'her parcanin set_stats sonucu kendi ogelerine yazilmali'
   );
   assert.equal(
     new Set(DB.ogeler.filter((o) => o.host === 'BUYUK01').map((o) => o.awx_job_id)).size,
-    4,
+    4
   );
 });
 
@@ -1477,7 +1533,7 @@ test('TA16 parca boyutu Admin ayarindan (toplu_is_basina_jvm); gecersizse varsay
   await buyukPlanla(buyukSecim('BUYUK01', 7));
   assert.deepEqual(
     planIsleri().map((l) => l.ev.jvm_items.length),
-    [3, 3, 1],
+    [3, 3, 1]
   );
   DB.isler.length = 0;
   DB.ogeler.length = 0;
@@ -1489,14 +1545,14 @@ test('TA16 parca boyutu Admin ayarindan (toplu_is_basina_jvm); gecersizse varsay
   await buyukPlanla(buyukSecim('BUYUK02', 12));
   assert.deepEqual(
     planIsleri().map((l) => l.ev.jvm_items.length),
-    [T.IS_BASINA_JVM_VARSAYILAN, 2],
+    [T.IS_BASINA_JVM_VARSAYILAN, 2]
   );
   assert.equal(T.IS_BASINA_JVM_VARSAYILAN, 10);
   assert.deepEqual(
     T.parcala([{ host: 'A' }, { host: 'B' }, { host: 'A' }, { host: 'A' }], 2).map(
-      (p) => `${p.host}:${p.liste.length}`,
+      (p) => `${p.host}:${p.liste.length}`
     ),
-    ['A:2', 'A:1', 'B:1'],
+    ['A:2', 'A:1', 'B:1']
   );
   // uygulamada da ayni ayar
   DB.isler.length = 0;
@@ -1510,13 +1566,13 @@ test('TA16 parca boyutu Admin ayarindan (toplu_is_basina_jvm); gecersizse varsay
   await T.tick();
   assert.deepEqual(
     uygulamaIsleri().map((l) => l.ev.jvm_items.length),
-    [4],
+    [4]
   );
   bitir(uygulamaIsleri());
   await T.tick();
   assert.deepEqual(
     uygulamaIsleri().map((l) => l.ev.jvm_items.length),
-    [4, 3],
+    [4, 3]
   );
 });
 
@@ -1557,12 +1613,12 @@ test('TA18 sonucu belirsiz parca toplu isi DURDURUR (launchBelirsiz, 3 saat); ke
   assert.equal(d('j10').durum, 'YARIM_KALDI');
   assert.match(
     d('j10').neden,
-    /belirsiz hatayla döndü \(AWX'e gitmiş olabilir, sonucu belirsiz\): socket hang up/,
+    /belirsiz hatayla döndü \(AWX'e gitmiş olabilir, sonucu belirsiz\): socket hang up/
   );
   assert.equal(d('j20').durum, 'YARIM_KALDI');
   assert.match(
     d('j20').neden,
-    /^çalıştırılmadı: toplu iş durduruldu — BUYUK01 parçasının iş isteği belirsiz/,
+    /^çalıştırılmadı: toplu iş durduruldu — BUYUK01 parçasının iş isteği belirsiz/
   );
   await T.tick();
   assert.equal(DB.isler[0].durum, 'BITTI_HATALI');
@@ -1589,12 +1645,14 @@ test('TA18 sonucu belirsiz parca toplu isi DURDURUR (launchBelirsiz, 3 saat); ke
   assert.deepEqual(
     uygulamaIsleri().map((l) => l.ev.jvm_items[0].jvm),
     ['j10'],
-    'kesin red toplu isi durdurmamali',
+    'kesin red toplu isi durdurmamali'
   );
 
   // 3 saatte bitmeyen parca: FAIL + toplu is durur
   const calisan = DB.ogeler.filter((o) => o.durum === 'CALISIYOR');
-  for (const o of calisan) o.baslama_at = new Date(Date.now() - 3 * 60 * 60 * 1000 - 1000);
+  for (const o of calisan) {
+    o.baslama_at = new Date(Date.now() - 3 * 60 * 60 * 1000 - 1000);
+  }
   await T.tick();
   assert.ok(calisan.every((o) => o.durum === 'FAIL' && /3 saatte bitmedi/.test(o.neden)));
   assert.equal(d('j20').durum, 'YARIM_KALDI');
@@ -1607,21 +1665,24 @@ test('TA18b is numarasi yazilamayan parca (BASLATILIYOR takili) 10 dk sonra YARI
   A.hosts.push(buyukHost('BUYUK01', 15));
   const id = await buyukPlanla(buyukSecim('BUYUK01', 15));
   await T.onayla(istek(), id);
-  for (const o of DB.ogeler.slice(0, 10))
+  for (const o of DB.ogeler.slice(0, 10)) {
     Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 60 * 1000) });
+  }
   await T.tick();
   assert.equal(uygulamaIsleri().length, 0, 'takili parca varken yeni parca acilmaz');
-  for (const o of DB.ogeler.slice(0, 10)) o.baslama_at = new Date(Date.now() - 11 * 60 * 1000);
+  for (const o of DB.ogeler.slice(0, 10)) {
+    o.baslama_at = new Date(Date.now() - 11 * 60 * 1000);
+  }
   await T.tick();
   assert.ok(
     DB.ogeler
       .slice(0, 10)
-      .every((o) => o.durum === 'YARIM_KALDI' && /iş numarası yazılamadı/.test(o.neden)),
+      .every((o) => o.durum === 'YARIM_KALDI' && /iş numarası yazılamadı/.test(o.neden))
   );
   assert.ok(
     DB.ogeler
       .slice(10)
-      .every((o) => o.durum === 'YARIM_KALDI' && /toplu iş durduruldu/.test(o.neden)),
+      .every((o) => o.durum === 'YARIM_KALDI' && /toplu iş durduruldu/.test(o.neden))
   );
   assert.equal(uygulamaIsleri().length, 0);
   await T.tick();
@@ -1642,14 +1703,14 @@ test('TA19 parca ortasinda kira kaybi: is YARIM_KALDI, suren parca yalniz izleni
   const say = (d) => DB.ogeler.filter((o) => o.durum === d).length;
   assert.deepEqual([say('CALISIYOR'), say('YARIM_KALDI')], [10, 15]);
   assert.ok(
-    DB.ogeler.filter((o) => o.durum === 'YARIM_KALDI').every((o) => /çalıştırılmadı/.test(o.neden)),
+    DB.ogeler.filter((o) => o.durum === 'YARIM_KALDI').every((o) => /çalıştırılmadı/.test(o.neden))
   );
   bitir([u1]);
   await T.tick();
   assert.deepEqual(
     [say('OK'), say('YARIM_KALDI')],
     [10, 15],
-    'suren parcanin sonucu izlenip yazilmali',
+    'suren parcanin sonucu izlenip yazilmali'
   );
   await T.tick();
   assert.equal(uygulamaIsleri().length, 1, 'kira kaybindan sonra yeni parca acildi');
@@ -1690,24 +1751,24 @@ test('TA20 sonucu belirsiz oge JVM i kilitler (AWX isi bitene kadar); calistiril
   assert.doesNotMatch(
     d('j20').neden,
     new RegExp(T.BELIRSIZ_IZ),
-    'calistirilmayan oge belirsiz izi tasimamali',
+    'calistirilmayan oge belirsiz izi tasimamali'
   );
   assert.match(
     await T.topluKilidi('BUYUK01', 7, 'j10'),
-    new RegExp(`#${id} öğesinin sonucu bilinmiyor \\(iş numarası yok`),
+    new RegExp(`#${id} öğesinin sonucu bilinmiyor \\(iş numarası yok`)
   );
   assert.match(await T.topluKilidi('buyuk01', 7, 'J19'), /sonucu bilinmiyor/);
   assert.equal(
     await T.topluKilidi('BUYUK01', 7, 'j20'),
     null,
-    'calistirilmadi YARIM_KALDI kilitlemez',
+    'calistirilmadi YARIM_KALDI kilitlemez'
   );
   assert.equal(await T.topluKilidi('BUYUK01', 7, 'j00'), null, 'OK oge kilitlemez');
   // yeni toplu is ayni JVM'leri secerse: belirsiz olan secim dogrulamasinda DUSER, digerleri plana gider
   const once = uygulamaIsleri().length;
   const r2 = await T.olustur(
     istek(),
-    buyukSecim('BUYUK01', 25).filter((x) => ['j10', 'j11', 'j20'].includes(x.jvm)),
+    buyukSecim('BUYUK01', 25).filter((x) => ['j10', 'j11', 'j20'].includes(x.jvm))
   );
   await T.tick();
   const d2 = (j) => DB.ogeler.find((o) => o.jvm === j && o.is_id === r2.id);
@@ -1720,7 +1781,7 @@ test('TA20 sonucu belirsiz oge JVM i kilitler (AWX isi bitene kadar); calistiril
       .at(-1)
       .ev.jvm_items.map((x) => x.jvm),
     ['j20'],
-    'belirsiz JVM plan isine girmemeli',
+    'belirsiz JVM plan isine girmemeli'
   );
   assert.equal(uygulamaIsleri().length, once);
   // is numarasi yok: baslamasindan IS_ZAMAN_ASIMI (3 saat) sonra kilit kalkar
@@ -1732,7 +1793,7 @@ test('TA20 sonucu belirsiz oge JVM i kilitler (AWX isi bitene kadar); calistiril
     durum: 'FAIL',
     awx_server_id: 1,
     awx_job_id: 777,
-    neden: `iş #777 3 saatte bitmedi (${T.BELIRSIZ_IZ}) — x`,
+    neden: `iş #777 3 saatte bitmedi (${T.BELIRSIZ_IZ}) — x`
   });
   assert.match(await T.topluKilidi('BUYUK01', 7, 'j11'), /AWX işi #777 henüz bitmedi/);
   AWX.set(777, { status: 'failed', artifacts: {} });
@@ -1744,7 +1805,7 @@ test('TA20 sonucu belirsiz oge JVM i kilitler (AWX isi bitene kadar); calistiril
   assert.equal(
     await T.topluKilidi('BUYUK01', 7, 'j12'),
     null,
-    'DB okunamazsa tek satir yolu kilitlenmez (eski kural)',
+    'DB okunamazsa tek satir yolu kilitlenmez (eski kural)'
   );
   DB.dus = null;
 });
@@ -1755,11 +1816,13 @@ test('TA20b 3 saatte bitmeyen parca ve kira kaybinda is numarasiz BASLATILIYOR d
   await T.onayla(istek(), id);
   await T.tick();
   const calisan = DB.ogeler.filter((o) => o.durum === 'CALISIYOR');
-  for (const o of calisan) o.baslama_at = new Date(Date.now() - 3 * 60 * 60 * 1000 - 1000);
+  for (const o of calisan) {
+    o.baslama_at = new Date(Date.now() - 3 * 60 * 60 * 1000 - 1000);
+  }
   await T.tick();
   assert.ok(
     calisan.length === 10 &&
-      calisan.every((o) => o.durum === 'FAIL' && o.neden.includes(T.BELIRSIZ_IZ)),
+      calisan.every((o) => o.durum === 'FAIL' && o.neden.includes(T.BELIRSIZ_IZ))
   );
   assert.match(await T.topluKilidi('BUYUK01', 7, 'j00'), /AWX işi #\d+ henüz bitmedi/);
   // takili BASLATILIYOR (is numarasi yazilamadi) -> YARIM_KALDI + iz
@@ -1770,13 +1833,14 @@ test('TA20b 3 saatte bitmeyen parca ve kira kaybinda is numarasiz BASLATILIYOR d
   katman = AS.kur();
   id = await buyukPlanla(buyukSecim('BUYUK01', 15));
   await T.onayla(istek(), id);
-  for (const o of DB.ogeler.slice(0, 10))
+  for (const o of DB.ogeler.slice(0, 10)) {
     Object.assign(o, { durum: 'BASLATILIYOR', baslama_at: new Date(Date.now() - 11 * 60 * 1000) });
+  }
   await T.tick();
   assert.ok(
     DB.ogeler
       .slice(0, 10)
-      .every((o) => o.durum === 'YARIM_KALDI' && o.neden.includes(T.BELIRSIZ_IZ)),
+      .every((o) => o.durum === 'YARIM_KALDI' && o.neden.includes(T.BELIRSIZ_IZ))
   );
   assert.match(await T.topluKilidi('BUYUK01', 7, 'j00'), /sonucu bilinmiyor/);
   assert.equal(await T.topluKilidi('BUYUK01', 7, 'j10'), null);
@@ -1813,7 +1877,7 @@ test('TA21 secim sirasi hostlari karistirsa da uygulama bir hostun tum parcalari
   }
   assert.deepEqual(
     uygulamaIsleri().map((l) => `${l.ev.target_host}:${l.ev.jvm_items[0].jvm}`),
-    ['HA:j00', 'HA:j01', 'HA:j02', 'HB:j00', 'HB:j01', 'HB:j02'],
+    ['HA:j00', 'HA:j01', 'HA:j02', 'HB:j00', 'HB:j01', 'HB:j02']
   );
   assert.equal(DB.isler[0].durum, 'BITTI');
 });
@@ -1839,8 +1903,8 @@ function xmlFilo() {
     host('ORFSTT01', [XJ('s1')], { fresh: false }),
     host('XAC01', [
       XJ('r1', { running: true, autoStart: 'false' }),
-      XJ('t1', { cfgSrc: 'UNAVAILABLE' }),
-    ]),
+      XJ('t1', { cfgSrc: 'UNAVAILABLE' })
+    ])
   );
 }
 const xs = (h, jvms, gen = 7) => jvms.map((jvm) => ({ host: h, gen, jvm, eylem: 'xml_kapat' }));
@@ -1851,7 +1915,7 @@ function xmlSonuc(l, d, genel, genelMesaj = 'ozet') {
     gen: String(l.ev.gen),
     jvm,
     action: XML_E,
-    line: xsatir(durum, mesaj),
+    line: xsatir(durum, mesaj)
   }));
   return {
     status: genel === 'FAIL' ? 'failed' : 'successful',
@@ -1862,15 +1926,17 @@ function xmlSonuc(l, d, genel, genelMesaj = 'ozet') {
         plan_only: l.ev.plan_only,
         line: xsatir(genel, genelMesaj),
         items,
-        xmlplan: [],
-      },
-    },
+        xmlplan: []
+      }
+    }
   };
 }
 /** Sonucu yazilmamis host XML islerini bitirir (plan: PLAN, uygulama: OK). */
 function bitirXml(liste) {
   for (const l of liste) {
-    if (AWX.has(l.jobId)) continue;
+    if (AWX.has(l.jobId)) {
+      continue;
+    }
     const d = Object.fromEntries(
       l.ev.jvms
         .split(' ')
@@ -1878,8 +1944,8 @@ function bitirXml(liste) {
           j,
           l.ev.plan_only
             ? ['PLAN', 'true -> false']
-            : ['OK', 'auto-start=false (host XML host.xml, geri okundu)'],
-        ]),
+            : ['OK', 'auto-start=false (host XML host.xml, geri okundu)']
+        ])
     );
     AWX.set(l.jobId, xmlSonuc(l, d, l.ev.plan_only ? 'PLAN' : 'OK'));
   }
@@ -1899,7 +1965,7 @@ test('TX1 host XML adaylari: domain kapali durmus + auto-start true ayri grup (h
   const { adaylar, dislananlar, xmlAdaylar } = T.adaylariTuret(A, { autoStart: katman });
   assert.ok(
     !adaylar.some((x) => /^X|^ORFSTT/.test(x.host)),
-    'domain kapali JVM CLI adayi olmamali',
+    'domain kapali JVM CLI adayi olmamali'
   );
   assert.deepEqual(
     xmlAdaylar.map((x) => `${x.host}/${x.gen}/${x.jvm}/${x.eylem}/${x.action}/${x.prod}`),
@@ -1911,37 +1977,37 @@ test('TX1 host XML adaylari: domain kapali durmus + auto-start true ayri grup (h
       `XNP01/8/b1/xml_kapat/${XML_E}/false`,
       `XNP01/8/b2/xml_kapat/${XML_E}/false`,
       `XPR01/7/p1/xml_kapat/${XML_E}/true`,
-      `XPR01/7/p2/xml_kapat/${XML_E}/true`,
-    ],
+      `XPR01/7/p2/xml_kapat/${XML_E}/true`
+    ]
   );
   assert.deepEqual(
     T.xmlGrupla(xmlAdaylar).map(
-      (g) => `${g.host}|${g.gen}|${g.env}|${g.prod}|${g.jvms.map((j) => j.jvm).join(',')}`,
+      (g) => `${g.host}|${g.gen}|${g.env}|${g.prod}|${g.jvms.map((j) => j.jvm).join(',')}`
     ),
     [
       'XBL01|7|BILINMIYOR|true|u1',
       'XNP01|7|Test|false|a1,a2,a3',
       'XNP01|8|Test|false|b1,b2',
-      'XPR01|7|PROD|true|p1,p2',
-    ],
+      'XPR01|7|PROD|true|p1,p2'
+    ]
   );
   const neden = Object.fromEntries(dislananlar.map((x) => [x.jvm, x.neden]));
   assert.match(neden.s1, /^ORFSTT01 taraması bayat/);
   assert.doesNotMatch(neden.s1, esnek(/host XML/), 'bayat sunucu nedeni degismemeli');
   assert.match(
     neden.t1,
-    /^Domain kapalı; “Domain kapalı — auto-start host XML üzerinden kapat” bölümüne de alınmadı:.*tanım kaynağında yok/,
+    /^Domain kapalı; “Domain kapalı — auto-start host XML üzerinden kapat” bölümüne de alınmadı:.*tanım kaynağında yok/
   );
   assert.match(
     neden.r1,
-    /domain kapalı .* “Domain kapalı — auto-start host XML üzerinden kapat” bölümü yalnız durmuş JVM’in auto-start’ını kapatır; açma yapmaz\.$/,
+    /domain kapalı .* “Domain kapalı — auto-start host XML üzerinden kapat” bölümü yalnız durmuş JVM’in auto-start’ını kapatır; açma yapmaz\.$/
   );
   // suren is: XML adayi degil, nedeniyle disarida
   const hx = A.hosts.find((h) => h.host === 'XNP01');
   katman.isKaydetToplu(1, 90, {
     host: 'XNP01',
     h: hx,
-    items: [{ gen: 7, jvm: 'a1', action: XML_E }],
+    items: [{ gen: 7, jvm: 'a1', action: XML_E }]
   });
   const t2 = T.adaylariTuret(A, { autoStart: katman });
   assert.ok(!t2.xmlAdaylar.some((x) => x.jvm === 'a1'));
@@ -1951,7 +2017,7 @@ test('TX1 host XML adaylari: domain kapali durmus + auto-start true ayri grup (h
     action: XML_E,
     plan_only: false,
     line: xsatir('OK', 'x'),
-    items: [{ gen: '7', jvm: 'a1', action: XML_E, line: xsatir('OK', 'geri okundu') }],
+    items: [{ gen: '7', jvm: 'a1', action: XML_E, line: xsatir('OK', 'geri okundu') }]
   });
   const t3 = T.adaylariTuret(A, { autoStart: katman });
   assert.ok(!t3.xmlAdaylar.some((x) => x.jvm === 'a1'));
@@ -1962,32 +2028,32 @@ test('TX2 olustur: CLI + host XML karisik 400; prod / bilinmiyor / okunamayan or
   xmlFilo();
   await assert.rejects(
     T.olustur(istek(), [tum()[0], ...xs('XNP01', ['a1'])]),
-    (e) => e.status === 400 && e.code === 'karisik_secim',
+    (e) => e.status === 400 && e.code === 'karisik_secim'
   );
   await assert.rejects(
     T.olustur(istek(), xs('XPR01', ['p1', 'p2'])),
-    (e) => e.status === 400 && e.code === 'prod_onay' && /XPR01/.test(e.message),
+    (e) => e.status === 400 && e.code === 'prod_onay' && /XPR01/.test(e.message)
   );
   await assert.rejects(
     T.olustur(istek(), xs('XBL01', ['u1'])),
     (e) => e.status === 400 && e.code === 'prod_onay',
-    'ortami bilinmeyen prod sayilir',
+    'ortami bilinmeyen prod sayilir'
   );
   await assert.rejects(
     T.olustur(istek(), xs('YOK01', ['z1'])),
     (e) => e.code === 'prod_onay',
-    'degerlendirmede olmayan sunucu prod sayilir',
+    'degerlendirmede olmayan sunucu prod sayilir'
   );
   T.kur({
     ...kurDepsNesnesi(),
     getAssessment: async () => {
       throw new Error('TBMWANS zaman asimi');
-    },
+    }
   });
   await assert.rejects(
     T.olustur(istek(), xs('XNP01', ['a1'])),
     (e) => e.code === 'prod_onay',
-    'ortam okunamazsa prod sayilir',
+    'ortam okunamazsa prod sayilir'
   );
   kurDeps();
   assert.equal(DB.isler.length, 0, 'reddedilen istek kayit acmamali');
@@ -1997,8 +2063,8 @@ test('TX2 olustur: CLI + host XML karisik 400; prod / bilinmiyor / okunamayan or
     DB.ogeler.map((o) => [o.eylem, o.hedef, o.durum, JSON.parse(o.ek).prodOnay]),
     [
       [XML_E, 'false', 'SECIM', false],
-      [XML_E, 'false', 'SECIM', false],
-    ],
+      [XML_E, 'false', 'SECIM', false]
+    ]
   );
   DB.isler.length = 0;
   DB.ogeler.length = 0;
@@ -2027,7 +2093,7 @@ test('TX3 plan: (host, gen) parcasi, extra_vars gen + jvms; PLAN / SKIP / FAIL; 
     plan_only: true,
     reload: false,
     gen: 7,
-    jvms: 'a1 a2',
+    jvms: 'a1 a2'
   });
   assert.match(p1.ad, /plan \(host XML, JBoss 7\) @ XNP01 \(2 JVM\)/);
   // a1 gercek red, a2 "istek durduruldu": a1 duser, a2 yeniden planlanir (a3 ile)
@@ -2037,10 +2103,10 @@ test('TX3 plan: (host, gen) parcasi, extra_vars gen + jvms; PLAN / SKIP / FAIL; 
       p1,
       {
         a1: ['FAIL', 'host.xml icinde 2 kez tanimli (tek olmali)'],
-        a2: ['FAIL', 'istek durduruldu (baska JVM reddedildi)'],
+        a2: ['FAIL', 'istek durduruldu (baska JVM reddedildi)']
       },
-      'FAIL',
-    ),
+      'FAIL'
+    )
   );
   await T.tick();
   assert.equal(og('a1').durum, 'DUSTU');
@@ -2053,8 +2119,8 @@ test('TX3 plan: (host, gen) parcasi, extra_vars gen + jvms; PLAN / SKIP / FAIL; 
     xmlSonuc(
       p2,
       { a2: ['PLAN', 'true -> false'], a3: ['SKIP', 'auto-start zaten false (host.xml)'] },
-      'PLAN',
-    ),
+      'PLAN'
+    )
   );
   await T.tick();
   assert.equal(og('a2').durum, 'PLAN_GECTI');
@@ -2069,8 +2135,8 @@ test('TX3 plan: (host, gen) parcasi, extra_vars gen + jvms; PLAN / SKIP / FAIL; 
       p3,
       {},
       'FAIL',
-      '/opt/jboss8/domain/configuration/host.xml sembolik bag; elle duzenlenmeli - HICBIR SEY DEGISMEDI',
-    ),
+      '/opt/jboss8/domain/configuration/host.xml sembolik bag; elle duzenlenmeli - HICBIR SEY DEGISMEDI'
+    )
   );
   await T.tick();
   for (const j of ['b1', 'b2']) {
@@ -2079,8 +2145,9 @@ test('TX3 plan: (host, gen) parcasi, extra_vars gen + jvms; PLAN / SKIP / FAIL; 
   }
   assert.equal(DB.isler[0].durum, 'PLAN_HAZIR');
   assert.equal(planIsleri().length, 3);
-  for (const l of planIsleri())
+  for (const l of planIsleri()) {
     assert.equal(l.ev.jvm_items, undefined, 'host XML isinde jvm_items olmamali');
+  }
 });
 
 test('TX3b yalniz "istek durduruldu" satirlari (gercek red yok) yeniden planlanmaz, duser (dongu yok)', async () => {
@@ -2094,10 +2161,10 @@ test('TX3b yalniz "istek durduruldu" satirlari (gercek red yok) yeniden planlanm
       p1,
       {
         a1: ['FAIL', 'istek durduruldu (baska JVM reddedildi)'],
-        a2: ['FAIL', 'istek durduruldu (baska JVM reddedildi)'],
+        a2: ['FAIL', 'istek durduruldu (baska JVM reddedildi)']
       },
-      'FAIL',
-    ),
+      'FAIL'
+    )
   );
   await T.tick();
   assert.deepEqual([og('a1').durum, og('a2').durum], ['DUSTU', 'DUSTU']);
@@ -2115,21 +2182,22 @@ test('TX3c genel FAIL "<jvm> su an CALISIYOR (ps)": yalniz o JVM duser, digerler
       p1,
       {},
       'FAIL',
-      "a2 su an CALISIYOR (ps) - calisan JVM'in auto-start'i bu yoldan kapatilmaz - HICBIR SEY DEGISMEDI",
-    ),
+      "a2 su an CALISIYOR (ps) - calisan JVM'in auto-start'i bu yoldan kapatilmaz - HICBIR SEY DEGISMEDI"
+    )
   );
   await T.tick();
   assert.equal(og('a2').durum, 'DUSTU');
   assert.match(og('a2').neden, /^host XML planında: a2 su an CALISIYOR \(ps\)/);
-  for (const j of ['a1', 'a3'])
+  for (const j of ['a1', 'a3']) {
     assert.notEqual(og(j).durum, 'DUSTU', `${j} baska JVM'in nedeniyle dusmemeli`);
+  }
   const p2 = planIsleri()[1];
   assert.ok(p2, 'digerleri yeniden planlanmali');
   assert.equal(p2.ev.jvms, 'a1 a3');
   // JVM parcada degilse (beklenmeyen ad) genel FAIL her ogeye (eski davranis)
   const s = T.parcaSonuclari([{ jvm: 'x1', gen: 7, eylem: XML_E }], {
     action: XML_E,
-    line: xsatir('FAIL', 'zz su an CALISIYOR (ps) - x'),
+    line: xsatir('FAIL', 'zz su an CALISIYOR (ps) - x')
   });
   assert.deepEqual([s[0].durum, s[0].mesaj], ['FAIL', 'zz su an CALISIYOR (ps) - x']);
 });
@@ -2141,34 +2209,34 @@ test('TX4 parcala: CLI ve host XML ayni AWX isine girmez; XML (host, gen) basina
     o(2, 'H', 7, 'x1', XML_E),
     o(3, 'H', 8, 'c2', 'jboss_autostart_off'),
     o(4, 'H', 8, 'x2', XML_E),
-    o(5, 'H', 7, 'x3', XML_E),
+    o(5, 'H', 7, 'x3', XML_E)
   ];
   const p = T.parcala(l, 10);
   assert.deepEqual(
     p.map((x) => `${x.host}|${x.gen ?? '-'}|${x.xml}|${x.liste.map((y) => y.jvm).join(',')}`),
-    ['H|-|false|c1,c2', 'H|7|true|x1,x3', 'H|8|true|x2'],
+    ['H|-|false|c1,c2', 'H|7|true|x1,x3', 'H|8|true|x2']
   );
   assert.deepEqual(
     T.parcala(
       l.filter((x) => x.eylem === XML_E),
-      1,
+      1
     ).map((x) => x.liste.map((y) => y.jvm).join(',')),
-    ['x1', 'x3', 'x2'],
+    ['x1', 'x3', 'x2']
   );
   assert.throws(
     () =>
       T.secimiDuzle(
         [
           { host: 'H', gen: 7, jvm: 'c1', eylem: 'ac' },
-          { host: 'H', gen: 7, jvm: 'x1', eylem: 'xml_kapat' },
+          { host: 'H', gen: 7, jvm: 'x1', eylem: 'xml_kapat' }
         ],
-        50,
+        50
       ),
-    (e) => e.status === 400 && e.code === 'karisik_secim',
+    (e) => e.status === 400 && e.code === 'karisik_secim'
   );
   assert.deepEqual(
     T.secimiDuzle([{ host: 'H', gen: 8, jvm: 'x1', eylem: 'xml_kapat' }], 50).map((x) => x.action),
-    [XML_E],
+    [XML_E]
   );
 });
 
@@ -2176,17 +2244,17 @@ test('TX5 uygulama: onayda prodOnay zorunlu; (host, gen) parcalari SIRAYLA; OK d
   xmlFilo();
   parcaDeger = 2;
   const id = await xmlPlanla([...xs('XPR01', ['p1', 'p2']), ...xs('XNP01', ['a1', 'a2', 'a3'])], {
-    prodOnay: true,
+    prodOnay: true
   });
   assert.equal(DB.isler[0].durum, 'PLAN_HAZIR');
   assert.equal(DB.isler[0].plan_gecti, 5);
   await assert.rejects(
     T.onayla(istek('mehmet'), id),
-    (e) => e.status === 400 && e.code === 'prod_onay' && /XPR01/.test(e.message),
+    (e) => e.status === 400 && e.code === 'prod_onay' && /XPR01/.test(e.message)
   );
   assert.ok(
     DB.ogeler.every((o) => o.durum === 'PLAN_GECTI'),
-    'reddedilen onay ogeye dokunmamali',
+    'reddedilen onay ogeye dokunmamali'
   );
   assert.equal(DB.isler[0].durum, 'PLAN_HAZIR');
   await T.onayla(istek('mehmet'), id, { prodOnay: true });
@@ -2197,18 +2265,20 @@ test('TX5 uygulama: onayda prodOnay zorunlu; (host, gen) parcalari SIRAYLA; OK d
     await T.tick();
     const yeni = uygulamaIsleri().slice(once);
     assert.ok(yeni.length <= 1, 'bir tick en cok bir uygulama isi');
-    if (!yeni.length) continue;
+    if (!yeni.length) {
+      continue;
+    }
     const u = yeni[0];
     sira.push(`${u.ev.target_host}:${u.ev.gen}:${u.ev.jvms}`);
     assert.deepEqual(
       [u.ev.action, u.ev.plan_only, u.ev.reload, u.ev.jvm_items],
-      [XML_E, false, false, undefined],
+      [XML_E, false, false, undefined]
     );
     assert.equal(u.user, 'mehmet');
     assert.equal(
       katman.xmlSurenIs(u.ev.target_host, u.ev.gen).jobId,
       u.jobId,
-      'host XML isi dogrulama katmanina kaydedilmedi',
+      'host XML isi dogrulama katmanina kaydedilmedi'
     );
     await T.tick();
     assert.equal(uygulamaIsleri().length, once + 1, 'is bitmeden sonraki parca acildi');
@@ -2222,7 +2292,7 @@ test('TX5 uygulama: onayda prodOnay zorunlu; (host, gen) parcalari SIRAYLA; OK d
   assert.deepEqual(
     [j.autoStart, j.autoStartTarama, j.autoStartDogrulama.jobId],
     ['false', 'true', og('a1').awx_job_id],
-    'dogrulama katmani guncellenmedi',
+    'dogrulama katmani guncellenmedi'
   );
   assert.equal(katman.xmlSurenIs('XNP01', 7), null, 'biten is XML kilidini birakmali');
   const d = denetimler.find((x) => x.op === 'toplu_autostart_onay');
@@ -2244,8 +2314,8 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   assert.ok(
     ['a2', 'a3'].every(
       (j) =>
-        og(j).durum === 'YARIM_KALDI' && /^çalıştırılmadı: toplu iş durduruldu/.test(og(j).neden),
-    ),
+        og(j).durum === 'YARIM_KALDI' && /^çalıştırılmadı: toplu iş durduruldu/.test(og(j).neden)
+    )
   );
   assert.match(await T.topluKilidi('XNP01', 7, 'a1'), /sonucu bilinmiyor/);
   assert.equal(await T.topluKilidi('XNP01', 7, 'a2'), null, 'calistirilmayan kilitlememeli');
@@ -2268,8 +2338,8 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
       u1,
       {},
       'FAIL',
-      'host controller yazma sirasinda acildi ve GERI ALMA BASARISIZ - /opt/jboss/domain/configuration/host.xml elle /sw/bk/host.xml ile geri yazilmali',
-    ),
+      'host controller yazma sirasinda acildi ve GERI ALMA BASARISIZ - /opt/jboss/domain/configuration/host.xml elle /sw/bk/host.xml ile geri yazilmali'
+    )
   );
   await T.tick();
   assert.equal(og('a1').durum, 'FAIL');
@@ -2278,9 +2348,8 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   assert.ok(
     ['a2', 'a3'].every(
       (j) =>
-        og(j).durum === 'YARIM_KALDI' &&
-        /geri almada başarısız .*elle geri yazın/.test(og(j).neden),
-    ),
+        og(j).durum === 'YARIM_KALDI' && /geri almada başarısız .*elle geri yazın/.test(og(j).neden)
+    )
   );
   await T.tick();
   assert.equal(uygulamaIsleri().length, 1, 'geri alma basarisizligindan sonra yeni is acilmamali');
@@ -2294,14 +2363,14 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   const u2 = uygulamaIsleri()[0];
   AWX.set(
     u2.jobId,
-    xmlSonuc(u2, {}, 'FAIL', "yazildi ama geri okunan a1 '0' (yedek /sw/bk/host.xml)"),
+    xmlSonuc(u2, {}, 'FAIL', "yazildi ama geri okunan a1 '0' (yedek /sw/bk/host.xml)")
   );
   await T.tick();
   assert.equal(og('a1').durum, 'FAIL');
   assert.ok(
     og('a2').durum === 'YARIM_KALDI' &&
       /geri okunan dosya beklenenden farklı .*yedekle karşılaştırın/.test(og('a2').neden),
-    og('a2').neden,
+    og('a2').neden
   );
   await T.tick();
   assert.equal(uygulamaIsleri().length, 1, 'geri okuma farkindan sonra yeni is acilmamali');
@@ -2318,8 +2387,8 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
       u3,
       {},
       'FAIL',
-      'host controller yazma sirasinda acildi - XML degisikligi geri alindi (/opt/jboss/domain/configuration/host.xml yedekten: /sw/bk/host.xml); HC yeni icerigi okumus olabilir - etkin auto-start belirsiz, sonraki taramayi bekleyin',
-    ),
+      'host controller yazma sirasinda acildi - XML degisikligi geri alindi (/opt/jboss/domain/configuration/host.xml yedekten: /sw/bk/host.xml); HC yeni icerigi okumus olabilir - etkin auto-start belirsiz, sonraki taramayi bekleyin'
+    )
   );
   await T.tick();
   assert.equal(og('a1').durum, 'FAIL');
@@ -2332,7 +2401,7 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
     xmlIsKilidi: async (h, g) =>
       h === 'XNP01' && g === 7
         ? 'XNP01 üzerinde JBoss 7 host XML işi #77 hâlâ sürüyor — aynı dosyaya ikinci iş açılmaz.'
-        : null,
+        : null
   });
   id = await xmlPlanla(xs('XNP01', ['a1']));
   await T.onayla(istek(), id);
@@ -2353,7 +2422,7 @@ test('TX7 secim dogrulamasi: taze degerlendirmede prod cikan host XML ogesi prod
   const prodA = JSON.parse(JSON.stringify(A));
   Object.assign(
     prodA.hosts.find((h) => h.host === 'XNP01'),
-    { env: 'PROD', envGroup: 'Production' },
+    { env: 'PROD', envGroup: 'Production' }
   );
   const onbellek = A;
   T.kur({ ...kurDepsNesnesi(), getAssessment: async (fresh) => (fresh ? prodA : onbellek) });
@@ -2362,7 +2431,7 @@ test('TX7 secim dogrulamasi: taze degerlendirmede prod cikan host XML ogesi prod
   assert.equal(og('a1').durum, 'DUSTU');
   assert.match(
     og('a1').neden,
-    /^seçim doğrulamasında düştü: XNP01 Production \/ ortamı bilinmeyen sunucu — prod onayı verilmedi/,
+    /^seçim doğrulamasında düştü: XNP01 Production \/ ortamı bilinmeyen sunucu — prod onayı verilmedi/
   );
   assert.equal(launchlar.length, 0);
 });
@@ -2390,16 +2459,16 @@ test('TX8 HTTP: adaylarXml grubu; olustur / onay uclarinda prodOnay; is.kip ve o
       fetch(kok + p, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(b),
+        body: JSON.stringify(b)
       }).then(Jx);
     const ad = await fetch(`${kok}/toplu-autostart/adaylar`).then(Jx);
     assert.deepEqual(
       ad.body.adaylarXml.map((g) => `${g.host}|${g.gen}|${g.prod}|${g.jvms.length}`),
-      ['XBL01|7|true|1', 'XNP01|7|false|3', 'XNP01|8|false|2', 'XPR01|7|true|2'],
+      ['XBL01|7|true|1', 'XNP01|7|false|3', 'XNP01|8|false|2', 'XPR01|7|true|2']
     );
     assert.ok(
       !ad.body.dislananlar.some((x) => x.host === 'XNP01'),
-      'host XML adayi dislananda olmamali',
+      'host XML adayi dislananda olmamali'
     );
     const red = await post('/toplu-autostart', { secim: xs('XPR01', ['p1', 'p2']) });
     assert.deepEqual([red.status, red.body.code], [400, 'prod_onay']);
@@ -2407,7 +2476,7 @@ test('TX8 HTTP: adaylarXml grubu; olustur / onay uclarinda prodOnay; is.kip ve o
       (await post('/toplu-autostart', { secim: xs('XPR01', ['p1', 'p2']), prodOnay: 'true' }))
         .status,
       400,
-      'prodOnay yalniz true (boolean)',
+      'prodOnay yalniz true (boolean)'
     );
     const c = await post('/toplu-autostart', { secim: xs('XPR01', ['p1', 'p2']), prodOnay: true });
     assert.equal(c.status, 200);
@@ -2422,7 +2491,7 @@ test('TX8 HTTP: adaylarXml grubu; olustur / onay uclarinda prodOnay; is.kip ve o
     assert.deepEqual([o1.status, o1.body.code], [400, 'prod_onay']);
     const o2 = await post(`/toplu-autostart/${c.body.id}/onayla`, {
       confirmed: true,
-      prodOnay: true,
+      prodOnay: true
     });
     assert.equal(o2.status, 200);
     assert.equal(o2.body.adet, 2);

@@ -50,11 +50,11 @@ function buildOcpExtraVars({ env, tenant, clusters, hosts, meta }) {
       // cluster'lar "'username' is undefined" ile dustu: playbook degeri yalnizca
       // AWX'teki openshift_inventory_vars.yaml'dan okuyabiliyordu, o dosya ise yok.
       // Bos ise anahtar KONMAZ → playbook genel `ocp_username` varsayilanina duser.
-      ...(m.ocp_username ? { username: m.ocp_username } : {}),
+      ...(m.ocp_username ? { username: m.ocp_username } : {})
     };
   });
   const terminalHosts = [...new Set(items.map((i) => i.terminal_host))].sort(
-    (a, b) => Number(a > b) - Number(a < b),
+    (a, b) => Number(a > b) - Number(a < b)
   );
   return { terminal_host: terminalHosts[0], terminal_hosts: terminalHosts, ocp_clusters: items };
 }
@@ -75,7 +75,7 @@ function buildOcpRuntimeVars(cfg) {
       : {}),
     ...(c.ocAsyncTimeout ? { oc_async_timeout: c.ocAsyncTimeout } : {}),
     ...(c.ocListTimeout ? { oc_list_timeout: c.ocListTimeout } : {}),
-    ...(c.ocLogTimeout ? { oc_log_timeout: c.ocLogTimeout } : {}),
+    ...(c.ocLogTimeout ? { oc_log_timeout: c.ocLogTimeout } : {})
   };
 }
 
@@ -106,9 +106,13 @@ async function assertVaultKeysKnownOrThrow(meta) {
   const declared = [];
   for (const [clusterName, m] of Object.entries(meta || {})) {
     const key = String(m?.vault_credential_key || '').trim();
-    if (key) declared.push({ clusterName, key });
+    if (key) {
+      declared.push({ clusterName, key });
+    }
   }
-  if (declared.length === 0) return;
+  if (declared.length === 0) {
+    return;
+  }
 
   let known;
   try {
@@ -122,7 +126,9 @@ async function assertVaultKeysKnownOrThrow(meta) {
   }
 
   const unknown = declared.filter((d) => !known.has(d.key));
-  if (unknown.length === 0) return;
+  if (unknown.length === 0) {
+    return;
+  }
 
   const list = unknown.map((u) => `${u.clusterName} → "${u.key}"`).join(', ');
   throw Object.assign(
@@ -130,9 +136,9 @@ async function assertVaultKeysKnownOrThrow(meta) {
       `Vault anahtarı katalogda kayıtlı değil: ${list}. ` +
         `Bu haliyle iş AWX'te "vault parolası çözülemedi" ile düşer. ` +
         `Admin > OCP Yapılandırma > Vault Anahtarları ekranından anahtarı ekleyin ` +
-        `(ve AWX'teki credentials.yaml içinde de tanımlı olduğundan emin olun).`,
+        `(ve AWX'teki credentials.yaml içinde de tanımlı olduğundan emin olun).`
     ),
-    { status: 400, code: 'vault_key_unknown' },
+    { status: 400, code: 'vault_key_unknown' }
   );
 }
 
@@ -151,9 +157,9 @@ async function resolveHostsOrThrow(env, tenant, clusters) {
       new Error(
         `Şu cluster'lar için Jump Server (bastion) tanımlı değil: ${missing.join(', ')} — ` +
           `Admin > OCP Yapılandırma ekranından cluster satırına Jump Server girin ` +
-          `veya "${tenant}/${env}" için yedek eşleme tanımlayın.`,
+          `veya "${tenant}/${env}" için yedek eşleme tanımlayın.`
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
   return hosts;
@@ -168,7 +174,7 @@ async function selectClusters(requestRow, env, tenant, clusters) {
     const exists = await adminData.clusterExists(env, tenant, clusterName);
     if (!exists) {
       throw Object.assign(new Error(`Cluster tanımlı/aktif değil: ${clusterName}`), {
-        status: 400,
+        status: 400
       });
     }
   }
@@ -176,12 +182,12 @@ async function selectClusters(requestRow, env, tenant, clusters) {
   // `terminalHost` (tekil) yalnizca geriye donuk uyum icin saklanir: bu alani okuyan eski
   // istek satirlari ve UI hala calissin diye. Gercek kaynak her launch'ta taze cozulur.
   const terminalHost = [...new Set(Object.values(hosts))].sort(
-    (a, b) => Number(a > b) - Number(a < b),
+    (a, b) => Number(a > b) - Number(a < b)
   )[0];
 
   await requests.updateRequest(requestRow.request_id, {
     state: 'draft',
-    input: { env, tenant, clusters, terminalHost, clusterHosts: hosts },
+    input: { env, tenant, clusters, terminalHost, clusterHosts: hosts }
   });
   return { terminalHost, clusterHosts: hosts };
 }
@@ -195,7 +201,7 @@ async function discoverNamespaces(requestRow) {
   const { hosts, meta } = await resolveClusterContextOrThrow(
     input.env,
     input.tenant,
-    input.clusters,
+    input.clusters
   );
   const runtimeCfg = await require('./ocp-runtime-config.cjs')
     .getConfig()
@@ -206,9 +212,9 @@ async function discoverNamespaces(requestRow) {
       tenant: input.tenant,
       clusters: input.clusters,
       hosts,
-      meta,
+      meta
     }),
-    ...buildOcpRuntimeVars(runtimeCfg),
+    ...buildOcpRuntimeVars(runtimeCfg)
   });
   await requests.updateRequest(requestRow.request_id, { state: 'namespace_discovering' });
   return job;
@@ -223,7 +229,7 @@ async function discoverApps(requestRow, namespaces) {
     throw Object.assign(new Error('Önce cluster seçimi tamamlanmalı.'), { status: 400 });
   }
   const nsList = [
-    ...new Set((namespaces || []).map((n) => String(n || '').trim()).filter(Boolean)),
+    ...new Set((namespaces || []).map((n) => String(n || '').trim()).filter(Boolean))
   ];
   if (!nsList.length) {
     throw Object.assign(new Error('En az bir namespace gerekli.'), { status: 400 });
@@ -232,7 +238,7 @@ async function discoverApps(requestRow, namespaces) {
   const { hosts, meta } = await resolveClusterContextOrThrow(
     input.env,
     input.tenant,
-    input.clusters,
+    input.clusters
   );
   const runtimeCfg = await require('./ocp-runtime-config.cjs')
     .getConfig()
@@ -242,7 +248,7 @@ async function discoverApps(requestRow, namespaces) {
     tenant: input.tenant,
     clusters: input.clusters,
     hosts,
-    meta,
+    meta
   });
   // Her cluster ayni namespace kumesini tarar; playbook cluster-basina `namespaces`
   // alanini okur (yoksa genel `ocp_namespaces` listesine duser).
@@ -250,11 +256,11 @@ async function discoverApps(requestRow, namespaces) {
     ...base,
     ocp_clusters: base.ocp_clusters.map((c) => ({ ...c, namespaces: nsList })),
     ocp_namespaces: nsList,
-    ...buildOcpRuntimeVars(runtimeCfg),
+    ...buildOcpRuntimeVars(runtimeCfg)
   });
   await requests.updateRequest(requestRow.request_id, {
     state: 'app_discovering',
-    input: { ...input, appDiscoveryNamespaces: nsList },
+    input: { ...input, appDiscoveryNamespaces: nsList }
   });
   return job;
 }
@@ -263,7 +269,7 @@ async function finalizeAppDiscovery(requestRow, job) {
   if (!job.artifacts) {
     await requests.updateRequest(requestRow.request_id, {
       state: 'failed',
-      errorMessage: job.errorMessage || 'Uygulama keşfi başarısız oldu.',
+      errorMessage: job.errorMessage || 'Uygulama keşfi başarısız oldu.'
     });
     return;
   }
@@ -289,7 +295,7 @@ async function finalizeAppDiscovery(requestRow, job) {
       env: input.env,
       tenant: input.tenant,
       entries: parsed.entries,
-      source: 'discovery',
+      source: 'discovery'
     });
   } catch (e) {
     console.warn('[LogXv2] uygulama onbellegi yazilamadi:', e.message);
@@ -323,12 +329,14 @@ function cleanNamespaceName(ns) {
 }
 
 function normalizeDiscoveryResult(artifacts) {
-  if (!artifacts || !Array.isArray(artifacts.clusters)) return artifacts;
+  if (!artifacts || !Array.isArray(artifacts.clusters)) {
+    return artifacts;
+  }
   const clusters = artifacts.clusters.map((c) => {
     const cleaned = (c.namespaces || []).map(cleanNamespaceName).filter(Boolean);
     return {
       ...c,
-      namespaces: [...new Set(cleaned)].sort((a, b) => Number(a > b) - Number(a < b)),
+      namespaces: [...new Set(cleaned)].sort((a, b) => Number(a > b) - Number(a < b))
     };
   });
   return { ...artifacts, clusters };
@@ -353,13 +361,15 @@ async function cacheNamespaceDiscovery({ env, tenant, artifacts }) {
     for (const c of normalized.clusters || []) {
       // Yalnizca BASARILI taramalar yazilir; hatali cluster icin "namespace yok" yazmak
       // kullaniciyi yanlis yonlendirirdi.
-      if (c.status !== 'ok') continue;
+      if (c.status !== 'ok') {
+        continue;
+      }
       await cache.putNamespaces({
         env,
         tenant,
         clusterName: c.cluster_name,
         namespaces: c.namespaces,
-        source: 'discovery',
+        source: 'discovery'
       });
     }
   } catch (e) {
@@ -373,7 +383,7 @@ async function finalizeNamespaceDiscovery(requestRow, job) {
   if (!job.artifacts) {
     await requests.updateRequest(requestRow.request_id, {
       state: 'failed',
-      errorMessage: job.errorMessage || 'Namespace keşfi başarısız oldu.',
+      errorMessage: job.errorMessage || 'Namespace keşfi başarısız oldu.'
     });
     return;
   }
@@ -381,12 +391,12 @@ async function finalizeNamespaceDiscovery(requestRow, job) {
   const normalized = await cacheNamespaceDiscovery({
     env: input.env,
     tenant: input.tenant,
-    artifacts: job.artifacts,
+    artifacts: job.artifacts
   });
 
   await requests.updateRequest(requestRow.request_id, {
     state: 'namespaces_discovered',
-    discoveryResult: normalized,
+    discoveryResult: normalized
   });
 }
 
@@ -407,17 +417,21 @@ function normalizeTargets(targets) {
   for (const t of list) {
     const namespace = String(t?.namespace ?? '').trim();
     const appName = String(t?.appName ?? t?.app_name ?? '').trim();
-    if (!namespace || !appName) continue;
+    if (!namespace || !appName) {
+      continue;
+    }
     if (!SAFE_OCP_NAME_RE.test(namespace) || !SAFE_OCP_NAME_RE.test(appName)) {
       throw Object.assign(
         new Error(
-          `Geçersiz ad: "${namespace}/${appName}". Yalnızca harf, rakam, nokta, alt çizgi ve tire kullanılabilir.`,
+          `Geçersiz ad: "${namespace}/${appName}". Yalnızca harf, rakam, nokta, alt çizgi ve tire kullanılabilir.`
         ),
-        { status: 400 },
+        { status: 400 }
       );
     }
     const key = `${namespace}\u0000${appName}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     out.push({ namespace, appName });
   }
@@ -457,15 +471,15 @@ async function discoverFetch(requestRow, targets) {
   const list = normalizeTargets(targets);
   if (!list.length) {
     throw Object.assign(new Error('En az bir (namespace, uygulama) çifti gerekli.'), {
-      status: 400,
+      status: 400
     });
   }
   if (list.length > MAX_TARGETS) {
     throw Object.assign(
       new Error(
-        `Tek çalıştırmada en fazla ${MAX_TARGETS} (namespace, uygulama) çifti seçilebilir.`,
+        `Tek çalıştırmada en fazla ${MAX_TARGETS} (namespace, uygulama) çifti seçilebilir.`
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
   // Bastion'lar client input'undan degil, taze bir DB sorgusuyla yeniden cozulur
@@ -473,7 +487,7 @@ async function discoverFetch(requestRow, targets) {
   const { hosts, meta } = await resolveClusterContextOrThrow(
     input.env,
     input.tenant,
-    input.clusters,
+    input.clusters
   );
 
   // Arsiv ADINI artik playbook kurar (cluster/ns/app bilgisi orada). Portal yalnizca
@@ -494,7 +508,7 @@ async function discoverFetch(requestRow, targets) {
       tenant: input.tenant,
       clusters: input.clusters,
       hosts,
-      meta,
+      meta
     }),
     ...buildOcpRuntimeVars(runtimeCfg),
     // Coklu hedef sozlesmesi.
@@ -508,14 +522,14 @@ async function discoverFetch(requestRow, targets) {
     namespace: first.namespace,
     app_name: first.appName,
     staging_dir: process.env.LOGX_V2_STAGING_OCP_DIR || '/sw/BMW_PORTAL/logs/ocp',
-    fallback_dir: require('./downloads.cjs').uzakFallbackDiziniZorunlu(),
+    fallback_dir: require('./downloads.cjs').uzakFallbackDiziniZorunlu()
   });
 
   await requests.updateRequest(requestRow.request_id, {
     state: 'transferring',
     // `targets` yeni kaynak; `namespace`/`appName` ILK hedeften turetilerek yazilmaya
     // devam eder — bu alanlari okuyan eski istek satirlari ve ekranlar kirilmasin.
-    input: { ...input, targets: list, namespace: first.namespace, appName: first.appName },
+    input: { ...input, targets: list, namespace: first.namespace, appName: first.appName }
   });
   return job;
 }
@@ -534,5 +548,5 @@ module.exports = {
   normalizeTargets,
   slugPart,
   MAX_TARGETS,
-  assertVaultKeysKnownOrThrow,
+  assertVaultKeysKnownOrThrow
 };

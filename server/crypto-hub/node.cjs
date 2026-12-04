@@ -46,7 +46,7 @@ const ONAYSIZ_KOD = 'ONAYSIZ';
 // playbook ch_islemler == betik izin satiri). OPS sozlugune EKLENMEZ: /ops bunlari reddeder.
 const NODE_OPS = Object.freeze({
   node_env_get: Object.freeze({ writes: false }),
-  node_change: Object.freeze({ writes: true }),
+  node_change: Object.freeze({ writes: true })
 });
 
 // Ekran metinleri birebir (sozlesme 7.2). Degistirmek UI sozlesmesini bozar.
@@ -128,7 +128,7 @@ const METIN = Object.freeze({
   awxOturum: "AWX oturumu açılamadı; iş AWX'e gönderilmedi.",
   dogrudanKesildi: 'Smart onayı kapalıydı; iş başlatılmadan açılış yarıda kaldı.',
   dogrudanKapatilmaz:
-    'Bu talep Smart onayı olmadan başlatıldı; iş sonucu okununca ya da süre dolunca kendiliğinden kapanır.',
+    'Bu talep Smart onayı olmadan başlatıldı; iş sonucu okununca ya da süre dolunca kendiliğinden kapanır.'
 });
 
 const kirp = (s, n) => {
@@ -146,14 +146,18 @@ const MASKE_RE = [
   /^[a-z][a-z0-9+.-]*:\/\/([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?(\/\*\*\*\*)?$/,
   /^[A-Za-z0-9.-]+:[0-9]{1,5}$/,
   /^\*\*\*\*$/,
-  /^\(bos\)$/,
+  /^\(bos\)$/
 ];
 
 /** @returns {{deger: string|null, duzeltildi: boolean}} */
 function maskeGuvenli(ham) {
   const s = String(ham == null ? '' : ham).trim();
-  if (s === '' || s === '-') return { deger: null, duzeltildi: false };
-  if (s.length <= 200 && MASKE_RE.some((r) => r.test(s))) return { deger: s, duzeltildi: false };
+  if (s === '' || s === '-') {
+    return { deger: null, duzeltildi: false };
+  }
+  if (s.length <= 200 && MASKE_RE.some((r) => r.test(s))) {
+    return { deger: s, duzeltildi: false };
+  }
   return { deger: '****', duzeltildi: true };
 }
 
@@ -172,7 +176,7 @@ const ALAN = Object.freeze({
   ROLLBACK: 4,
   NODEYEDEK: 3,
   NODESUM: 6,
-  ERR: 4,
+  ERR: 4
 });
 const ARAC_ADI = { python: 'python', oc: 'oc', stdin_env: 'stdinEnv', patch_file: 'patchFile' };
 const SUM_SONUC = ['ok', 'geri_alindi', 'bayat', 'fail'];
@@ -182,7 +186,9 @@ const tamsayi = (x) => {
 };
 
 function parseNodeLines(lines) {
-  if (!Array.isArray(lines)) return null;
+  if (!Array.isArray(lines)) {
+    return null;
+  }
   const out = {
     tenantKey: '',
     araclar: { python: null, oc: null, stdinEnv: 'olculemedi', patchFile: 'olculemedi' },
@@ -199,11 +205,13 @@ function parseNodeLines(lines) {
     supurme: null,
     sum: null,
     hatalar: [],
-    maskeDuzeltildi: 0,
+    maskeDuzeltildi: 0
   };
   const guvenli = (x) => {
     const m = maskeGuvenli(x);
-    if (m.duzeltildi) out.maskeDuzeltildi += 1;
+    if (m.duzeltildi) {
+      out.maskeDuzeltildi += 1;
+    }
     return m.deger;
   };
   for (const raw of lines) {
@@ -211,25 +219,32 @@ function parseNodeLines(lines) {
       .replace(/\r$/, '')
       .split('\t');
     const tur = f[0];
-    if (!Object.hasOwn(ALAN, tur)) continue;
+    if (!Object.hasOwn(ALAN, tur)) {
+      continue;
+    }
     if (f.length < ALAN[tur]) {
       out.hatalar.push({ stage: 'ayristir', message: `${tur} satırı eksik alanlı (${f.length})` });
       continue;
     }
     const t = String(f[1] || '').trim();
-    if (!out.tenantKey) out.tenantKey = t;
-    else if (t !== out.tenantKey) {
+    if (!out.tenantKey) {
+      out.tenantKey = t;
+    } else if (t !== out.tenantKey) {
       out.hatalar.push({ stage: 'ayristir', message: `${tur} satırı başka kiracıya ait` });
       continue;
     }
     switch (tur) {
       case 'NODETOOL': {
         const ad = ARAC_ADI[f[2]];
-        if (!ad) break;
+        if (!ad) {
+          break;
+        }
         const v = String(f[3] || '').trim();
         if (ad === 'stdinEnv' || ad === 'patchFile') {
           out.araclar[ad] = ['var', 'yok', 'olculemedi'].includes(v) ? v : 'olculemedi';
-        } else out.araclar[ad] = kirp(v, 40);
+        } else {
+          out.araclar[ad] = kirp(v, 40);
+        }
         break;
       }
       case 'NODEGRP': {
@@ -252,14 +267,14 @@ function parseNodeLines(lines) {
           gitops: f[8],
           helmRelease: f[9] === '-' ? null : f[9],
           // 11. alan (2026-11-02, bilgi notu): '-' | 'var' | 'olculemedi'. Eski betik basmaz -> null.
-          envFrom: ['var', 'olculemedi'].includes(f[10]) ? f[10] : null,
+          envFrom: ['var', 'olculemedi'].includes(f[10]) ? f[10] : null
         });
         break;
       case 'NODEALLOW':
         if (N.YASAK_ENV_RE.test(f[4])) {
           out.hatalar.push({
             stage: 'ayristir',
-            message: `NODEALLOW yasak değişken içeriyor: ${kirp(f[4], 64)}`,
+            message: `NODEALLOW yasak değişken içeriyor: ${kirp(f[4], 64)}`
           });
           break;
         }
@@ -269,7 +284,7 @@ function parseNodeLines(lines) {
         if (N.YASAK_ENV_RE.test(f[5])) {
           out.hatalar.push({
             stage: 'ayristir',
-            message: `NODEENV yasak değişken içeriyor: ${kirp(f[5], 64)}`,
+            message: `NODEENV yasak değişken içeriyor: ${kirp(f[5], 64)}`
           });
           break;
         }
@@ -282,7 +297,7 @@ function parseNodeLines(lines) {
           kaynak: f[7],
           maskeli: guvenli(f[8]),
           sha: HEX64.test(f[9]) ? f[9] : null,
-          helm: ['evet', 'hayir', 'olculemedi'].includes(f[10]) ? f[10] : 'olculemedi',
+          helm: ['evet', 'hayir', 'olculemedi'].includes(f[10]) ? f[10] : 'olculemedi'
         });
         break;
       case 'NODEEND':
@@ -295,7 +310,7 @@ function parseNodeLines(lines) {
           env: f[4],
           eski: guvenli(f[5]),
           yeni: guvenli(f[6]),
-          durum: f[7],
+          durum: f[7]
         });
         break;
       case 'ROLLOUT':
@@ -308,8 +323,11 @@ function parseNodeLines(lines) {
         out.rollback.push({ deployment: f[2], durum: f[3] });
         break;
       case 'NODEYEDEK':
-        if (f[2] === 'supurme') out.supurme = tamsayi(f[3]);
-        else out.yedek.push(kirp(f[2], 400));
+        if (f[2] === 'supurme') {
+          out.supurme = tamsayi(f[3]);
+        } else {
+          out.yedek.push(kirp(f[2], 400));
+        }
         break;
       case 'NODESUM':
         if (!SUM_SONUC.includes(f[2])) {
@@ -343,14 +361,20 @@ const ayniKume = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
  */
 function grupAnalizi(parsed, grupId) {
   const g = parsed?.gruplar?.get(grupId);
-  if (!g) return null;
+  if (!g) {
+    return null;
+  }
   const deps = parsed.deps.filter((d) => d.grup === grupId);
   const allow = parsed.allow.filter((a) => a.grup === grupId);
   const rolMap = new Map();
   for (const a of allow) {
-    if (!rolMap.has(a.rol)) rolMap.set(a.rol, { rol: a.rol, envler: [], bicim: a.bicim });
+    if (!rolMap.has(a.rol)) {
+      rolMap.set(a.rol, { rol: a.rol, envler: [], bicim: a.bicim });
+    }
     const r = rolMap.get(a.rol);
-    if (!r.envler.includes(a.env)) r.envler.push(a.env);
+    if (!r.envler.includes(a.env)) {
+      r.envler.push(a.env);
+    }
   }
   const roller = [...rolMap.values()].sort((x, y) => x.rol.localeCompare(y.rol));
   const envRol = new Map(allow.map((a) => [a.env, a.rol]));
@@ -364,14 +388,24 @@ function grupAnalizi(parsed, grupId) {
   const degiskenYok = !izinYok && deps.length > 0 && tasiyan.length === 0;
   let olculemedi = deps.length === 0 || (tasiyan.length === 0 && !degiskenYok);
   for (const e of tasiyan) {
-    if (!BILINEN_KAYNAK.includes(e.kaynak) || e.kaynak === 'belirsiz') olculemedi = true;
-    if (e.kaynak === 'literal' && !e.sha) olculemedi = true;
-    if (envRol.get(e.env) !== e.rol) olculemedi = true;
-    if (!deps.some((d) => d.ad === e.deployment)) olculemedi = true;
+    if (!BILINEN_KAYNAK.includes(e.kaynak) || e.kaynak === 'belirsiz') {
+      olculemedi = true;
+    }
+    if (e.kaynak === 'literal' && !e.sha) {
+      olculemedi = true;
+    }
+    if (envRol.get(e.env) !== e.rol) {
+      olculemedi = true;
+    }
+    if (!deps.some((d) => d.ad === e.deployment)) {
+      olculemedi = true;
+    }
   }
   if (!degiskenYok) {
     for (const r of roller) {
-      if (!tasiyan.some((e) => e.rol === r.rol)) olculemedi = true;
+      if (!tasiyan.some((e) => e.rol === r.rol)) {
+        olculemedi = true;
+      }
     }
   }
   const referans = tasiyan.some((e) => REFERANS_KAYNAK.includes(e.kaynak));
@@ -392,11 +426,13 @@ function grupAnalizi(parsed, grupId) {
   // Bilesen (deployment) basina su anki deger: YALNIZ maskeli (rol -> maskeli, cok degerde ' | ').
   const depNodeu = (dAd) => {
     const sat = literal.filter((e) => e.deployment === dAd);
-    if (!sat.length) return null;
+    if (!sat.length) {
+      return null;
+    }
     const maskeli = {};
     for (const rol of new Set(sat.map((e) => e.rol))) {
       maskeli[rol] = [
-        ...new Set(sat.filter((e) => e.rol === rol).map((e) => e.maskeli || '****')),
+        ...new Set(sat.filter((e) => e.rol === rol).map((e) => e.maskeli || '****'))
       ].join(' | ');
     }
     return { maskeli };
@@ -412,7 +448,7 @@ function grupAnalizi(parsed, grupId) {
     kaynak: e.kaynak,
     maskeli: e.maskeli,
     sha: e.sha,
-    helm: e.helm,
+    helm: e.helm
   }));
   return {
     grup: g,
@@ -432,7 +468,7 @@ function grupAnalizi(parsed, grupId) {
     durdurulmus,
     tutarsiz,
     mevcutNode,
-    maskeliOf,
+    maskeliOf
   };
 }
 
@@ -444,8 +480,12 @@ function nodeDep(d, a) {
     ad: d.ad,
     bilesen: d.bilesen,
     durum: (() => {
-      if (istenen === 0) return 'stopped';
-      if (istenen != null && hazir >= istenen) return 'running';
+      if (istenen === 0) {
+        return 'stopped';
+      }
+      if (istenen != null && hazir >= istenen) {
+        return 'running';
+      }
       return 'degraded';
     })(),
     istenen,
@@ -455,7 +495,7 @@ function nodeDep(d, a) {
     // Bilesen secimi (kullanici karari 2026-11-02): yalniz literal node satiri olan secilebilir.
     secilebilir: a.secilebilir.includes(d.ad),
     mevcutNode: mevcut,
-    envFrom: d.envFrom || null,
+    envFrom: d.envFrom || null
   };
 }
 
@@ -474,21 +514,33 @@ function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler } = {}) {
     let bilesenler = null;
     if (g.tur === 'uis') {
       bilesenler = Object.fromEntries(N.UIS_BILESENLER.map((b) => [b, null]));
-      for (const d of deploymentlar)
-        if (d.bilesen && d.bilesen in bilesenler) bilesenler[d.bilesen] = d;
+      for (const d of deploymentlar) {
+        if (d.bilesen && d.bilesen in bilesenler) {
+          bilesenler[d.bilesen] = d;
+        }
+      }
     }
     const bekleyen = bekleyenler?.get(g.kilit) || null;
     let engel = null;
-    if (!nodeAcik) engel = METIN.kapali;
-    else if (!talepYetkisi) engel = METIN.yetkiYok;
-    else if (bekleyen)
+    if (!nodeAcik) {
+      engel = METIN.kapali;
+    } else if (!talepYetkisi) {
+      engel = METIN.yetkiYok;
+    } else if (bekleyen) {
       engel = METIN.bekleyen(N.talepNoMetni(bekleyen.externalTicketId, bekleyen.talepId));
-    else if (a.izinYok) engel = METIN.aileYok;
-    else if (a.degiskenYok) engel = METIN.degiskenYok;
-    else if (a.olculemedi) engel = METIN.olculemedi;
-    else if (a.referans) engel = METIN.referans;
-    else if (a.gitops) engel = METIN.gitops;
-    else if (!aracVar(parsed.araclar)) engel = METIN.aracYok;
+    } else if (a.izinYok) {
+      engel = METIN.aileYok;
+    } else if (a.degiskenYok) {
+      engel = METIN.degiskenYok;
+    } else if (a.olculemedi) {
+      engel = METIN.olculemedi;
+    } else if (a.referans) {
+      engel = METIN.referans;
+    } else if (a.gitops) {
+      engel = METIN.gitops;
+    } else if (!aracVar(parsed.araclar)) {
+      engel = METIN.aracYok;
+    }
     out.push({
       id: g.id,
       tur: g.tur,
@@ -508,12 +560,16 @@ function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler } = {}) {
       bekleyen,
       degistirilebilir: !engel,
       engel,
-      okumaBekleniyor: false,
+      okumaBekleniyor: false
     });
   }
   return out.sort((x, y) => {
-    if (x.tur === y.tur) return x.id.localeCompare(y.id);
-    if (x.tur === 'uis') return -1;
+    if (x.tur === y.tur) {
+      return x.id.localeCompare(y.id);
+    }
+    if (x.tur === 'uis') {
+      return -1;
+    }
     return 1;
   });
 }
@@ -523,12 +579,20 @@ function taramadanGruplar(tenant, components, { nodeAcik, talepYetkisi, bekleyen
   const re = N.uisDeseni(tenant.helmRelease);
   const map = new Map();
   for (const c of components || []) {
-    if (String(c.kind || '').toLowerCase() !== 'deployment') continue;
+    if (String(c.kind || '').toLowerCase() !== 'deployment') {
+      continue;
+    }
     const m = re.exec(String(c.name || ''));
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const id = `uis:${m[2]}`;
-    if (!N.GRUP_RE.test(id)) continue;
-    if (!map.has(id)) map.set(id, { id, zincir: m[2], deps: [] });
+    if (!N.GRUP_RE.test(id)) {
+      continue;
+    }
+    if (!map.has(id)) {
+      map.set(id, { id, zincir: m[2], deps: [] });
+    }
     map.get(id).deps.push({
       ad: c.name,
       bilesen: m[1],
@@ -539,7 +603,7 @@ function taramadanGruplar(tenant, components, { nodeAcik, talepYetkisi, bekleyen
       nodeBagli: false,
       secilebilir: false,
       mevcutNode: null,
-      envFrom: null,
+      envFrom: null
     });
   }
   return [...map.values()]
@@ -547,13 +611,20 @@ function taramadanGruplar(tenant, components, { nodeAcik, talepYetkisi, bekleyen
     .map((g) => {
       const kilit = `uis-${g.zincir}`;
       const bilesenler = Object.fromEntries(N.UIS_BILESENLER.map((b) => [b, null]));
-      for (const d of g.deps) bilesenler[d.bilesen] = d;
+      for (const d of g.deps) {
+        bilesenler[d.bilesen] = d;
+      }
       const bekleyen = bekleyenler?.get(kilit) || null;
       const engel = (() => {
-        if (!nodeAcik) return METIN.kapali;
-        if (!talepYetkisi) return METIN.yetkiYok;
-        if (bekleyen)
+        if (!nodeAcik) {
+          return METIN.kapali;
+        }
+        if (!talepYetkisi) {
+          return METIN.yetkiYok;
+        }
+        if (bekleyen) {
           return METIN.bekleyen(N.talepNoMetni(bekleyen.externalTicketId, bekleyen.talepId));
+        }
         return null;
       })();
       return {
@@ -575,7 +646,7 @@ function taramadanGruplar(tenant, components, { nodeAcik, talepYetkisi, bekleyen
         bekleyen,
         degistirilebilir: !engel,
         engel,
-        okumaBekleniyor: true,
+        okumaBekleniyor: true
       };
     });
 }
@@ -597,24 +668,42 @@ const ONIZLEME_MASKE = '(önizleme)';
 function grupPlaniKur(okuma, grupId, yeni, opts = {}) {
   const parsed = okuma?.parsed;
   const a = parsed ? grupAnalizi(parsed, grupId) : null;
-  if (!a) return hata(400, 'node_girdi', METIN.girdi('grup son okumada yok'));
-  if (a.izinYok) return hata(409, 'node_izin_yok', METIN.aileYok);
-  if (a.degiskenYok) return hata(409, 'node_degisken_yok', METIN.degiskenYok);
-  if (a.olculemedi) return hata(409, 'node_olculemedi', METIN.olculemedi);
-  if (a.referans) return hata(409, 'node_referans', METIN.referans);
-  if (a.gitops) return hata(409, 'node_gitops', METIN.gitops);
-  if (!aracVar(parsed.araclar)) return hata(409, 'node_arac_yok', METIN.aracYok);
+  if (!a) {
+    return hata(400, 'node_girdi', METIN.girdi('grup son okumada yok'));
+  }
+  if (a.izinYok) {
+    return hata(409, 'node_izin_yok', METIN.aileYok);
+  }
+  if (a.degiskenYok) {
+    return hata(409, 'node_degisken_yok', METIN.degiskenYok);
+  }
+  if (a.olculemedi) {
+    return hata(409, 'node_olculemedi', METIN.olculemedi);
+  }
+  if (a.referans) {
+    return hata(409, 'node_referans', METIN.referans);
+  }
+  if (a.gitops) {
+    return hata(409, 'node_gitops', METIN.gitops);
+  }
+  if (!aracVar(parsed.araclar)) {
+    return hata(409, 'node_arac_yok', METIN.aracYok);
+  }
   // Bilesen secimi: bos olamaz, grubun node tasiyan bilesenlerinden olmali, tekrar yok.
   const secim = opts.bilesenler == null ? [...a.secilebilir] : opts.bilesenler;
   if (!Array.isArray(secim) || secim.some((x) => typeof x !== 'string')) {
     return hata(400, 'node_girdi', METIN.girdi('bileşen seçimi'));
   }
-  if (secim.length === 0) return hata(400, 'node_secim', METIN.secimBos);
+  if (secim.length === 0) {
+    return hata(400, 'node_secim', METIN.secimBos);
+  }
   if (new Set(secim).size !== secim.length || secim.length > N.MAX_HEDEF) {
     return hata(400, 'node_girdi', METIN.girdi('bileşen seçimi'));
   }
   const disari = secim.find((x) => !a.secilebilir.includes(x));
-  if (disari) return hata(400, 'node_secim', METIN.secimDisi(kirp(disari, 120)));
+  if (disari) {
+    return hata(400, 'node_secim', METIN.secimDisi(kirp(disari, 120)));
+  }
   const secilenSatir = a.literal.filter((e) => secim.includes(e.deployment));
   const roller = a.roller.map((r) => r.rol);
 
@@ -643,12 +732,14 @@ function grupPlaniKur(okuma, grupId, yeni, opts = {}) {
         return {
           ...hata(400, 'node_deger_bicim', METIN.degerBicim(r.rol, neden)),
           rol: r.rol,
-          neden,
+          neden
         };
       }
     }
     bosRoller = roller.filter((r) => yeni[r] === '');
-    if (bosRoller.length && opts.bosOnay !== true) return hata(400, 'node_bos_onay', METIN.bosOnay);
+    if (bosRoller.length && opts.bosOnay !== true) {
+      return hata(400, 'node_bos_onay', METIN.bosOnay);
+    }
     newSha = Object.fromEntries(roller.map((r) => [r, sha256(yeni[r])]));
     // Ayni deger: SECILEN bilesenlerin her literal satiri zaten girilen degerde.
     if (secilenSatir.every((e) => e.sha === newSha[e.rol])) {
@@ -658,12 +749,12 @@ function grupPlaniKur(okuma, grupId, yeni, opts = {}) {
     // Sozlesme 1.2: anahtarlar a.roller sirasiyla; bos_onay = degeri "" olan rollerin SIRALI listesi.
     yeniB64 = b64({
       degerler: Object.fromEntries(roller.map((r) => [r, yeni[r]])),
-      bos_onay: [...bosRoller].sort((a, b) => Number(a > b) - Number(a < b)),
+      bos_onay: [...bosRoller].sort((a, b) => Number(a > b) - Number(a < b))
     });
   }
   // Tutarsizlik onayi: SECILENLER su an farkli node'lardaysa, hepsi tek degere toplanacak.
   const secimTutarsiz = a.roller.some(
-    (r) => new Set(secilenSatir.filter((e) => e.rol === r.rol).map((e) => e.sha)).size > 1,
+    (r) => new Set(secilenSatir.filter((e) => e.rol === r.rol).map((e) => e.sha)).size > 1
   );
   if (secimTutarsiz && opts.tutarsizlikOnay !== true) {
     return hata(409, 'node_tutarsiz_onay', METIN.tutarsiz);
@@ -681,7 +772,9 @@ function grupPlaniKur(okuma, grupId, yeni, opts = {}) {
   // expect = grubun TUM literal satirlari: secilmeyen bilesen de onay beklerken degisirse is
   // hicbir sey yazmadan durur (betik BAYAT_ESKI_DEGER).
   const expect = {};
-  for (const p of a.literal.map(satirOf).sort(sirala)) expect[`${p.d}/${p.c}/${p.e}`] = p.sha;
+  for (const p of a.literal.map(satirOf).sort(sirala)) {
+    expect[`${p.d}/${p.c}/${p.e}`] = p.sha;
+  }
   const etiket = (ad) => {
     const d = a.deps.find((x) => x.ad === ad);
     return d?.bilesen || ad;
@@ -690,7 +783,7 @@ function grupPlaniKur(okuma, grupId, yeni, opts = {}) {
   const secilmeyenler = a.secilebilir.filter((x) => !hedefler.includes(x)).map(etiket);
   const maskeliSecim = (rol) =>
     [...new Set(secilenSatir.filter((e) => e.rol === rol).map((e) => e.maskeli || '****'))].join(
-      ' | ',
+      ' | '
     );
   const eskiOzet = kirp(a.roller.map((r) => `${r.rol}=${maskeliSecim(r.rol)}`).join('; '), 1000);
   const yeniOzet = kirp(a.roller.map((r) => `${r.rol}=${yeniMaskeli[r.rol]}`).join('; '), 1000);
@@ -709,7 +802,7 @@ function grupPlaniKur(okuma, grupId, yeni, opts = {}) {
     secilmeyenler,
     tutarsizToplama: secimTutarsiz,
     eskiOzet,
-    yeniOzet,
+    yeniOzet
   };
 }
 
@@ -724,14 +817,15 @@ function planKodla(plan, expect, newSha, yeniB64 = '') {
   for (const [ad, v] of [
     ['plan', planB64],
     ['expect', expectB64],
-    ['new_sha', newShaB64],
+    ['new_sha', newShaB64]
   ]) {
-    if (v.length > B64_AZAMI)
+    if (v.length > B64_AZAMI) {
       throw Object.assign(new Error(`${ad} ${B64_AZAMI} sınırını aşıyor`), { status: 400 });
+    }
   }
   if (String(yeniB64 || '').length > N.YENI_B64_AZAMI) {
     throw Object.assign(new Error(`yeni değer ${N.YENI_B64_AZAMI} sınırını aşıyor`), {
-      status: 400,
+      status: 400
     });
   }
   return { planB64, expectB64, newShaB64, planSha: sha256(planB64 + expectB64 + newShaB64) };
@@ -755,7 +849,7 @@ function nodeExtraVars({ tenantKey, grupId, talepId, plan, expect, newSha, hedef
     crypto_hub_node_expect_b64: k.expectB64,
     crypto_hub_node_new_sha_b64: k.newShaB64,
     crypto_hub_node_yeni_b64: '',
-    email: String(email || ''),
+    email: String(email || '')
   };
 }
 
@@ -788,10 +882,11 @@ function ozetKur({ tenant, plani, gerekce, username, esTalep, kaynak = 'opsx', o
   // Bas bosluk tekSatir'in trim'inden ONCE eklenir ("...] -> yeni", "]-> " degil).
   const zorunlu = ` -> ${tekSatir(kirp(plani.yeniOzet, 160) + ' | Bileşenler: ' + secilenler.join(', '))}`;
   let onek = tekSatir(
-    `Crypto Hub Indexer/Node Change — ${tenant.key} (${tenant.appLabel} · ${tenant.envLabel}) — ${lok} — ${g.baslik} [${g.id}]`,
+    `Crypto Hub Indexer/Node Change — ${tenant.key} (${tenant.appLabel} · ${tenant.envLabel}) — ${lok} — ${g.baslik} [${g.id}]`
   );
-  if (onek.length + zorunlu.length > ISLEM_SINIRI)
+  if (onek.length + zorunlu.length > ISLEM_SINIRI) {
     onek = tekSatir(`Crypto Hub Node Change — ${tenant.key} [${g.id}]`);
+  }
   const ESKI_ON = ' | Eski: ';
   const pay = ISLEM_SINIRI - onek.length - zorunlu.length - ESKI_ON.length;
   const islem = onek + zorunlu + (pay >= 12 ? ESKI_ON + kirp(tekSatir(plani.eskiOzet), pay) : '');
@@ -808,28 +903,29 @@ function ozetKur({ tenant, plani, gerekce, username, esTalep, kaynak = 'opsx', o
     `Etkilenen deployment'lar: ${plani.hedefler.join(', ')}`,
     `Mevcut node: ${plani.eskiOzet}`,
     `Yeni node (maskeli): ${plani.yeniOzet}`,
-    `Gerekçe: ${ger}`,
+    `Gerekçe: ${ger}`
   ];
   if (bosRoller.length) {
     satirlar.push(
-      `Uyarı: ${bosRoller.join(', ')} boş değerle yazılacak (talep eden onayladı; uygulama node'suz kalabilir).`,
+      `Uyarı: ${bosRoller.join(', ')} boş değerle yazılacak (talep eden onayladı; uygulama node'suz kalabilir).`
     );
   }
   if (plani.tutarsizToplama) {
     satirlar.push(
-      "Not: seçilen bileşenler şu an farklı node'lara bağlı; talep hepsini tek node'a topluyor (kullanıcı onayladı).",
+      "Not: seçilen bileşenler şu an farklı node'lara bağlı; talep hepsini tek node'a topluyor (kullanıcı onayladı)."
     );
   }
-  if (esTalep)
+  if (esTalep) {
     satirlar.push(`İstanbul talebi: ${N.talepNoMetni(esTalep.externalTicketId, esTalep.id)}`);
+  }
   const ocoPencere = oco ? `${oco.windowStartText} – ${oco.windowEndText}` : '';
   if (oco) {
     satirlar.push(
-      `OCO: ${oco.ocoNumber} (pencere ${ocoPencere}, son başlama ${oco.sonBaslamaText}). Onay pencereden önce gelirse iş pencere açılınca başlar; son başlamaya kadar başlamazsa iş hiç başlamaz.`,
+      `OCO: ${oco.ocoNumber} (pencere ${ocoPencere}, son başlama ${oco.sonBaslamaText}). Onay pencereden önce gelirse iş pencere açılınca başlar; son başlamaya kadar başlamazsa iş hiç başlamaz.`
     );
   }
   satirlar.push(
-    'Onay sonrası Portal otomatik uygular; onay beklerken gruptaki herhangi bir node değeri değişirse iş yazmadan durur.',
+    'Onay sonrası Portal otomatik uygular; onay beklerken gruptaki herhangi bir node değeri değişirse iş yazmadan durur.'
   );
   return {
     islem,
@@ -853,7 +949,7 @@ function ozetKur({ tenant, plani, gerekce, username, esTalep, kaynak = 'opsx', o
     degismeyenler: secilmeyenler.join(', '),
     esTalep: esTalep ? String(esTalep.externalTicketId || '') : '',
     ocoNo: oco ? oco.ocoNumber : '',
-    ocoPencere,
+    ocoPencere
   };
 }
 
@@ -874,7 +970,7 @@ function cryptoNodeMetadata(raw, ctx, ozet, sablonVarsayilan, anahtarlar = {}) {
   if (!SA.sablonDoluMu(raw)) {
     throw Object.assign(new Error(kendi ? METIN.sablonBosCrypto : METIN.sablonBos), {
       status: 400,
-      blocked: 'crypto_node_smart_sablon',
+      blocked: 'crypto_node_smart_sablon'
     });
   }
   const ck = anahtarlar.ocClusterKey || 'oc_cluster';
@@ -888,7 +984,7 @@ function cryptoNodeMetadata(raw, ctx, ozet, sablonVarsayilan, anahtarlar = {}) {
     oc_environment: ozet.ortam,
     [ck]: ozet.cluster,
     [ik]: ozet.hedefler,
-    choise: true,
+    choise: true
   };
   // Bu bir rollout DEGIL: sablon openshift_operations kullaniyorsa render dusmeli (400).
   delete metaGorunum.openshift_operations;
@@ -896,12 +992,12 @@ function cryptoNodeMetadata(raw, ctx, ozet, sablonVarsayilan, anahtarlar = {}) {
     return require('../smart/metadata.cjs').buildSmartMetadata(raw, {
       ...(ctx || {}),
       extraVars: metaGorunum,
-      opsx: ozet,
+      opsx: ozet
     });
   } catch (e) {
     throw Object.assign(new Error(`${e.message}${kendi ? '' : METIN.sablonEk}`), {
       status: 400,
-      blocked: 'crypto_node_smart_sablon',
+      blocked: 'crypto_node_smart_sablon'
     });
   }
 }
@@ -912,11 +1008,13 @@ async function sablonVarsayilanOku(anahtar) {
     const reg = require('../ansible/playbook-registry.cjs');
     const row = await reg.getByKey(anahtar).catch(() => null);
     const tid = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
-    if (!tid) return {};
+    if (!tid) {
+      return {};
+    }
     return (
       (await require('../ansible/runner.cjs').getTemplateVariableDefaultsOnServer(
         Number(row.awxServerId),
-        tid,
+        tid
       )) || {}
     );
   } catch (e) {
@@ -934,7 +1032,7 @@ const ORNEK_PLAN = Object.freeze({
   bosRoller: Object.freeze([]),
   eskiOzet: 'rpc=https://eski-node.invalid/****',
   yeniOzet: 'rpc=https://yeni-node.invalid/****',
-  tutarsizToplama: false,
+  tutarsizToplama: false
 });
 
 /** Kaydedilmemis sablon, gercek talep yoluyla render edilir (Smart'a gitmez). Hata firlatir. */
@@ -947,7 +1045,7 @@ async function taslakOnizle(raw, ben = {}) {
     gerekce: 'Örnek gerekçe (önizleme)',
     username,
     esTalep: null,
-    kaynak: 'crypto',
+    kaynak: 'crypto'
   });
   return cryptoNodeMetadata(
     raw,
@@ -955,11 +1053,11 @@ async function taslakOnizle(raw, ben = {}) {
       username,
       email: ben.mail || '',
       templateName: `Crypto Hub: node_change @ ${tenant.key}`,
-      templateId: 0,
+      templateId: 0
     },
     ozet,
     await sablonVarsayilanOku(OPS_KEY),
-    { kaynak: 'crypto' },
+    { kaynak: 'crypto' }
   );
 }
 
@@ -971,14 +1069,16 @@ let _ocoKolon = { at: 0, ok: false };
 
 function okumaKaydet(tenantKey, parsed, at, meta = {}) {
   const eski = NODE_OKUMA.get(tenantKey);
-  if (eski && eski.at > at) return false;
+  if (eski && eski.at > at) {
+    return false;
+  }
   NODE_OKUMA.set(tenantKey, {
     at,
     jobId: meta.jobId ?? null,
     serverId: meta.serverId ?? null,
     username: meta.username || null,
     parsed,
-    eksik: parsed.end?.durum !== 'ok' || parsed.end.islem !== 'node_env_get',
+    eksik: parsed.end?.durum !== 'ok' || parsed.end.islem !== 'node_env_get'
   });
   return true;
 }
@@ -992,11 +1092,13 @@ function _sifirla() {
 
 /** Tekil indeks kapisi (sozlesme 7.3): yalniz OLUMLU sonuc 10 dk onbelleklenir. */
 async function indeksVarMi(db, simdi = Date.now()) {
-  if (_indeks.ok && simdi - _indeks.at < 10 * 60 * 1000) return true;
+  if (_indeks.ok && simdi - _indeks.at < 10 * 60 * 1000) {
+    return true;
+  }
   let ok = false;
   try {
     const r = await db.query(
-      `SELECT 1 AS v FROM sys.indexes WHERE name = 'UX_chnc_acik' AND is_unique = 1 AND has_filter = 1 AND object_id = OBJECT_ID('crypto_hub_node_changes')`,
+      `SELECT 1 AS v FROM sys.indexes WHERE name = 'UX_chnc_acik' AND is_unique = 1 AND has_filter = 1 AND object_id = OBJECT_ID('crypto_hub_node_changes')`
     );
     ok = !!r?.rows?.length;
   } catch (e) {
@@ -1014,10 +1116,12 @@ async function indeksVarMi(db, simdi = Date.now()) {
  * @returns {Promise<boolean|null>} null = bilinmiyor
  */
 async function ocoKolonOku(db, simdi = Date.now()) {
-  if (_ocoKolon.ok && simdi - _ocoKolon.at < 10 * 60 * 1000) return true;
+  if (_ocoKolon.ok && simdi - _ocoKolon.at < 10 * 60 * 1000) {
+    return true;
+  }
   try {
     const r = await db.query(
-      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA IN ('dbo', SCHEMA_NAME()) AND ((TABLE_NAME = 'crypto_hub_node_changes' AND COLUMN_NAME IN ('oco_no', 'oco_pencere_bas', 'oco_pencere_son')) OR (TABLE_NAME = 'smart_tickets' AND COLUMN_NAME = 'approved_at'))`,
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA IN ('dbo', SCHEMA_NAME()) AND ((TABLE_NAME = 'crypto_hub_node_changes' AND COLUMN_NAME IN ('oco_no', 'oco_pencere_bas', 'oco_pencere_son')) OR (TABLE_NAME = 'smart_tickets' AND COLUMN_NAME = 'approved_at'))`
     );
     const ok = new Set((r?.rows || []).map((x) => x.COLUMN_NAME)).size === 4;
     _ocoKolon = { at: simdi, ok };
@@ -1049,12 +1153,16 @@ const KAPALI_DURUMLAR = [
   'REDDEDILDI',
   'ZAMAN_ASIMI',
   'IPTAL',
-  'HATA',
+  'HATA'
 ];
 
 const tarih = (x) => {
-  if (x == null) return null;
-  if (x instanceof Date) return x.toISOString();
+  if (x == null) {
+    return null;
+  }
+  if (x instanceof Date) {
+    return x.toISOString();
+  }
   return String(x);
 };
 const zamanMs = (x) => (x instanceof Date ? x.getTime() : Date.parse(String(x || '')));
@@ -1093,7 +1201,7 @@ function talepOzeti(r) {
     ocoPencereBas: tarih(r.oco_pencere_bas),
     ocoPencereSon: tarih(r.oco_pencere_son),
     createdAt: tarih(r.created_at),
-    kapandiAt: tarih(r.kapandi_at),
+    kapandiAt: tarih(r.kapandi_at)
   };
 }
 
@@ -1103,16 +1211,17 @@ function talepOzeti(r) {
  * @returns {Promise<boolean>} bu cagri mi kapatti
  */
 async function talepKapat(db, id, sonuc, denetim = null) {
-  if (!KAPALI_DURUMLAR.includes(sonuc.durum))
+  if (!KAPALI_DURUMLAR.includes(sonuc.durum)) {
     throw new Error(`talepKapat: gecersiz durum ${sonuc.durum}`);
+  }
   const r = await db.query(
     `UPDATE crypto_hub_node_changes SET durum = $1, sonuc_kod = $2, sonuc_json = $3, kapandi_at = SYSUTCDATETIME(), updated_at = SYSUTCDATETIME(), yeni_deger_secret = NULL WHERE id = $4 AND kapandi_at IS NULL`,
     [
       sonuc.durum,
       sonuc.kod || null,
       sonuc.json == null ? null : JSON.stringify(sonuc.json),
-      Number(id),
-    ],
+      Number(id)
+    ]
   );
   const kapatti = !!r && r.rowCount === 1;
   if (kapatti && denetim) {
@@ -1131,9 +1240,9 @@ async function talepKapat(db, id, sonuc, denetim = null) {
             kod: sonuc.kod || null,
             awx: denetim.awx || null,
             satirlar: sonuc.json?.ozet ? sonuc.json.ozet : null,
-            yol: denetim.yol || 'tarama',
-          }),
-        },
+            yol: denetim.yol || 'tarama'
+          })
+        }
       );
     } catch {
       /* denetim yazilamadi - satir yine de kapandi */
@@ -1160,9 +1269,9 @@ function sonucOzeti(p, awxDurum) {
           geriAlindi: p.degisiklikler.filter((x) => x.durum === 'geri_alindi').length,
           rollout: p.rollout.map((x) => `${x.deployment}:${x.durum}`),
           verify: p.verify.filter((x) => x.durum !== 'ok').length,
-          hata: p.hatalar.length,
+          hata: p.hatalar.length
         }
-      : null,
+      : null
   };
 }
 
@@ -1175,7 +1284,7 @@ const BILET_DURUM = {
   TIMEOUT: 'ZAMAN_ASIMI',
   CANCELLED: 'IPTAL',
   ERROR: 'HATA',
-  FAILED: 'HATA',
+  FAILED: 'HATA'
 };
 
 /** AWX isinin sonucu -> {durum, kod, json}. NODESUM yoksa OLCULEMEDI (uydurulmaz). */
@@ -1199,7 +1308,9 @@ function isSonucu(row, statusInfo) {
       (s.planSha === String(row.plan_sha || '').trim() || (s.planSha === '-' && olumsuz))) ||
       (s.talepId === '-' && olumsuz));
   const tutarli = kimlik && (!p.tenantKey || p.tenantKey === row.tenant_key);
-  if (!tutarli) return { durum: 'OLCULEMEDI', kod: s ? 'NODESUM_UYUSMUYOR' : 'NODESUM_YOK', json };
+  if (!tutarli) {
+    return { durum: 'OLCULEMEDI', kod: s ? 'NODESUM_UYUSMUYOR' : 'NODESUM_YOK', json };
+  }
   return { durum: SUM_DURUM[s.sonuc], kod: s.kod && s.kod !== '-' ? s.kod : null, json };
 }
 
@@ -1207,7 +1318,7 @@ function isSonucu(row, statusInfo) {
 async function biletiBul(db, talepId) {
   const r = await db.query(
     `SELECT TOP 1 id, external_ticket_id FROM smart_tickets WHERE pending_launch_json LIKE $1 ORDER BY id DESC`,
-    [`%"crypto_hub_node_talep":${Number(talepId)}[,}]%`],
+    [`%"crypto_hub_node_talep":${Number(talepId)}[,}]%`]
   );
   return r?.rows?.[0] ? r.rows[0] : null;
 }
@@ -1221,7 +1332,9 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
   const yasDk = (simdi - zamanMs(row.created_at)) / 60000;
   const denetim = { username: row.username, tenant: row.tenant_key, grup: row.grup, yol };
   if (row.durum === 'ACILIYOR') {
-    if (!(yasDk > ACILIS_DK)) return null;
+    if (!(yasDk > ACILIS_DK)) {
+      return null;
+    }
     const onaysiz = row.sonuc_kod === ONAYSIZ_KOD;
     let b = null;
     try {
@@ -1235,8 +1348,8 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
         [
           Number(b.id),
           b.external_ticket_id == null ? null : String(b.external_ticket_id),
-          Number(row.id),
-        ],
+          Number(row.id)
+        ]
       );
       return 'sahiplenildi';
     }
@@ -1249,10 +1362,10 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
         json: bosSonuc({
           not: onaysiz
             ? METIN.dogrudanKesildi
-            : "Smart'ta kayıt açılmış olabilir; Portal kaydı olmadığı için onaylansa da iş başlamaz.",
-        }),
+            : "Smart'ta kayıt açılmış olabilir; Portal kaydı olmadığı için onaylansa da iş başlamaz."
+        })
       },
-      denetim,
+      denetim
     );
     return 'kapandi';
   }
@@ -1266,9 +1379,9 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
         {
           durum: 'HATA',
           kod: 'YETIM_BILET',
-          json: bosSonuc({ externalTicketId: row.external_ticket_id || null }),
+          json: bosSonuc({ externalTicketId: row.external_ticket_id || null })
         },
-        denetim,
+        denetim
       );
       return 'kapandi';
     }
@@ -1285,7 +1398,7 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
     (N.ocoSonBaslamaMs({
       basMs: zamanMs(row.oco_pencere_bas),
       sonMs: zamanMs(row.oco_pencere_son),
-      talepMs: zamanMs(row.created_at),
+      talepMs: zamanMs(row.created_at)
     }) +
       (N.OCO_SON_PAY_DK + N.OCO_TAKILDI_PAY_DK) * 60000 -
       zamanMs(row.created_at)) /
@@ -1293,8 +1406,12 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
   const sinirAsildi =
     yasDk >
     (() => {
-      if (dogrudan) return DOGRUDAN_TAKILDI_DK;
-      if (Number.isFinite(pencereSinirDk)) return Math.max(N.TAKILDI_DK, pencereSinirDk);
+      if (dogrudan) {
+        return DOGRUDAN_TAKILDI_DK;
+      }
+      if (Number.isFinite(pencereSinirDk)) {
+        return Math.max(N.TAKILDI_DK, pencereSinirDk);
+      }
       return N.TAKILDI_DK;
     })();
   // Kolon bu okumada gelmediyse pencere bilinmiyor: sema okunamamis olabilir. "Kolon yok" kesinlesmeden
@@ -1311,14 +1428,16 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
           row.username,
           true,
           'Crypto Hub node talebi TAKILDI ile kapandi; is baslatilmaz.',
-          'portal-crypto-hub',
+          'portal-crypto-hub'
         ));
       } catch {
         iptal = false;
       }
       // Iptal yarisi kaybedildiyse (poller bileti LAUNCHING'e almis olabilir) satir ve kilit
       // ACIK kalir: is sonradan kosarsa sonucu bu satira yazilir. Sonraki turda yeniden denenir.
-      if (!iptal) return null;
+      if (!iptal) {
+        return null;
+      }
     }
     await talepKapat(
       db,
@@ -1329,16 +1448,18 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
         json: bosSonuc({
           not: METIN.takildi,
           neden,
-          smart: t ? { status: t.status, yerelIptal: iptal } : null,
-        }),
+          smart: t ? { status: t.status, yerelIptal: iptal } : null
+        })
       },
-      denetim,
+      denetim
     );
     return 'kapandi';
   };
   let serverId = row.awx_server_id == null ? null : Number(row.awx_server_id);
   let jobId = row.awx_job_id == null ? null : Number(row.awx_job_id);
-  if (jobId == null && dogrudan) return takildi ? takildiKapat('dogrudan_job_yok', null) : null;
+  if (jobId == null && dogrudan) {
+    return takildi ? takildiKapat('dogrudan_job_yok', null) : null;
+  }
   if (jobId == null) {
     let t = null;
     try {
@@ -1346,7 +1467,9 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
     } catch {
       return takildi ? takildiKapat('smart_kaydi_okunamadi', null) : null;
     }
-    if (!t) return takildi ? takildiKapat('smart_kaydi_yok', null) : null;
+    if (!t) {
+      return takildi ? takildiKapat('smart_kaydi_yok', null) : null;
+    }
     if (BILET_DURUM[t.status]) {
       await talepKapat(
         db,
@@ -1359,11 +1482,11 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
               status: t.status,
               stateName: t.smartStateName || null,
               hata: kirp(t.errorMessage || '', 500) || null,
-              ...(t.approvedAt ? { onayGeldi: true } : {}),
-            },
-          }),
+              ...(t.approvedAt ? { onayGeldi: true } : {})
+            }
+          })
         },
-        denetim,
+        denetim
       );
       return 'kapandi';
     }
@@ -1378,7 +1501,7 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
     jobId = Number(t.awxJobId);
     await db.query(
       `UPDATE crypto_hub_node_changes SET durum = 'CALISIYOR', awx_server_id = $1, awx_job_id = $2, updated_at = SYSUTCDATETIME(), yeni_deger_secret = NULL WHERE id = $3 AND kapandi_at IS NULL`,
-      [serverId, jobId, Number(row.id)],
+      [serverId, jobId, Number(row.id)]
     );
   }
   let st = null;
@@ -1388,7 +1511,9 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
     // AWX kalici hata (is silinmis / sunucu kaldirilmis): sinir asildiysa TAKILDI.
     return takildi ? takildiKapat('awx_okunamadi', null) : 'calisiyor';
   }
-  if (!TERMINAL.includes(st?.status)) return 'calisiyor';
+  if (!TERMINAL.includes(st?.status)) {
+    return 'calisiyor';
+  }
   const s = isSonucu(row, st);
   await talepKapat(db, row.id, s, { ...denetim, awx: st.status });
   return 'kapandi';
@@ -1398,12 +1523,14 @@ async function satiriIlerlet(db, row, yol = 'tarama', simdi = Date.now()) {
 async function nodeSonuclariniTara() {
   const db = require('../db/index.cjs');
   const r = await db.query(
-    `SELECT ${await sutunlar(db)} FROM crypto_hub_node_changes WHERE kapandi_at IS NULL`,
+    `SELECT ${await sutunlar(db)} FROM crypto_hub_node_changes WHERE kapandi_at IS NULL`
   );
   let n = 0;
   for (const row of r?.rows || []) {
     try {
-      if ((await satiriIlerlet(db, row, 'tarama')) === 'kapandi') n += 1;
+      if ((await satiriIlerlet(db, row, 'tarama')) === 'kapandi') {
+        n += 1;
+      }
     } catch (e) {
       console.warn('[CryptoHub] node talebi ilerletilemedi:', row.id, e.message);
     }
@@ -1414,12 +1541,18 @@ async function nodeSonuclariniTara() {
 // ── Yetki ────────────────────────────────────────────────────────────────────────────
 /** Okuma kapisi: app:metaco ya da node yetkisi + kiraci acik. Hata govdesi ya da null. */
 function okumaKarari({ tenant, gorunen, nodeGorunen }) {
-  if (!tenant) return hata(400, 'node_girdi', METIN.girdi('bilinmeyen kiracı'));
-  if (tenant.app !== 'metaco') return hata(400, 'node_girdi', METIN.girdi('kiracı Metaco değil'));
+  if (!tenant) {
+    return hata(400, 'node_girdi', METIN.girdi('bilinmeyen kiracı'));
+  }
+  if (tenant.app !== 'metaco') {
+    return hata(400, 'node_girdi', METIN.girdi('kiracı Metaco değil'));
+  }
   if (!(gorunen?.has('metaco') || nodeGorunen)) {
     return hata(403, 'node_okuma_yetki_yok', METIN.okumaYetkiYok);
   }
-  if (!N.nodeAcikMi(tenant)) return hata(403, 'node_kapali', METIN.kapali);
+  if (!N.nodeAcikMi(tenant)) {
+    return hata(403, 'node_kapali', METIN.kapali);
+  }
   return null;
 }
 
@@ -1463,7 +1596,9 @@ function initCryptoHubNode(router, deps) {
   async function okumaIsiniYokla(tenant, serverId, jobId, username) {
     const st = await require('../ansible/runner.cjs').getJobStatusOnServer(serverId, jobId);
     const bitti = TERMINAL.includes(st.status);
-    if (!bitti) return { status: st.status, bitti };
+    if (!bitti) {
+      return { status: st.status, bitti };
+    }
     const is = OKUMA_ISLERI.get(tenant.key);
     if (Number(is?.jobId) === Number(jobId) && Number(is.serverId) === Number(serverId)) {
       OKUMA_ISLERI.delete(tenant.key);
@@ -1471,7 +1606,9 @@ function initCryptoHubNode(router, deps) {
     const { extractStatsKey } = require('../opsx/index.cjs');
     const stats = extractStatsKey(st.artifacts, 'crypto_hub_ops_result');
     const p = parseNodeLines(stats?.lines);
-    if (!p) return { status: st.status, bitti, okuma: null };
+    if (!p) {
+      return { status: st.status, bitti, okuma: null };
+    }
     if (p.tenantKey && p.tenantKey !== tenant.key) {
       throw Object.assign(new Error('İş çıktısı kayıtlı ortamla uyuşmuyor.'), { status: 403 });
     }
@@ -1486,8 +1623,8 @@ function initCryptoHubNode(router, deps) {
         at: new Date(k.at).toISOString(),
         eksik: k.eksik,
         araclar: { stdinEnv: k.parsed.araclar.stdinEnv, patchFile: k.parsed.araclar.patchFile },
-        hatalar: k.parsed.hatalar.slice(0, 50),
-      },
+        hatalar: k.parsed.hatalar.slice(0, 50)
+      }
     };
   }
 
@@ -1497,25 +1634,27 @@ function initCryptoHubNode(router, deps) {
     const [acik, son] = await Promise.all([
       db.query(
         `SELECT ${sut} FROM crypto_hub_node_changes WHERE tenant_key = $1 AND kapandi_at IS NULL`,
-        [tenantKey],
+        [tenantKey]
       ),
       db.query(
         `SELECT TOP 20 ${sut} FROM crypto_hub_node_changes WHERE tenant_key = $1 ORDER BY created_at DESC, id DESC`,
-        [tenantKey],
-      ),
+        [tenantKey]
+      )
     ]);
     const bekleyenler = new Map();
     const onaylilar = new Set();
     for (const r of acik?.rows || []) {
       const pencereBekliyor = await pencereBekleyenMi(r);
-      if (pencereBekliyor) onaylilar.add(Number(r.id));
+      if (pencereBekliyor) {
+        onaylilar.add(Number(r.id));
+      }
       bekleyenler.set(r.kilit, {
         talepId: Number(r.id),
         externalTicketId: r.external_ticket_id || null,
         username: r.username,
         createdAt: tarih(r.created_at),
         durum: r.durum,
-        pencereBekliyor,
+        pencereBekliyor
       });
     }
     const gecmis = (son?.rows || [])
@@ -1527,14 +1666,19 @@ function initCryptoHubNode(router, deps) {
   router.get('/nodes', async (req, res) => {
     const tenant = tenantOf(req.query.tenant);
     const g = await kapi(req, res, tenant);
-    if (!g) return;
+    if (!g) {
+      return;
+    }
     const ben = kullanici(req);
     const simdi = Date.now();
     // Suren okuma varsa bir kez yoklanir: ekran kapansa da sonuc bellege gecer.
     const is = OKUMA_ISLERI.get(tenant.key);
     if (is) {
-      if (simdi - is.at > OKUMA_IS_MS) OKUMA_ISLERI.delete(tenant.key);
-      else await okumaIsiniYokla(tenant, is.serverId, is.jobId, is.username).catch(() => null);
+      if (simdi - is.at > OKUMA_IS_MS) {
+        OKUMA_ISLERI.delete(tenant.key);
+      } else {
+        await okumaIsiniYokla(tenant, is.serverId, is.jobId, is.username).catch(() => null);
+      }
     }
     let veri = null;
     try {
@@ -1587,50 +1731,66 @@ function initCryptoHubNode(router, deps) {
         namespace: tenant.namespace,
         production: tenant.production,
         nodeAcik,
-        esKiraci: esKey,
+        esKiraci: esKey
       },
       yetki: { okuma: true, talep: talepYetkisi, admin: ben.role === 'Admin' },
       tarama: {
         scanDate,
-        eski: !scanDate || simdi - zamanMs(scanDate) > 24 * 60 * 60 * 1000,
+        eski: !scanDate || simdi - zamanMs(scanDate) > 24 * 60 * 60 * 1000
       },
       okuma: {
         durum: (() => {
-          if (suren) return 'suruyor';
-          if (!okuma) return 'yok';
-          if (simdi - okuma.at <= N.OKUMA_TAZE_MS) return 'taze';
+          if (suren) {
+            return 'suruyor';
+          }
+          if (!okuma) {
+            return 'yok';
+          }
+          if (simdi - okuma.at <= N.OKUMA_TAZE_MS) {
+            return 'taze';
+          }
           return 'bayat';
         })(),
         at: okuma ? new Date(okuma.at).toISOString() : null,
         username: okuma?.username ?? null,
         jobId: (() => {
-          if (suren) return suren.jobId;
-          if (okuma) return okuma.jobId;
+          if (suren) {
+            return suren.jobId;
+          }
+          if (okuma) {
+            return okuma.jobId;
+          }
           return null;
         })(),
         awxServerId: (() => {
-          if (suren) return suren.serverId;
-          if (okuma) return okuma.serverId;
+          if (suren) {
+            return suren.serverId;
+          }
+          if (okuma) {
+            return okuma.serverId;
+          }
           return null;
         })(),
         eksik: okuma ? okuma.eksik : false,
         araclar: okuma
           ? { stdinEnv: okuma.parsed.araclar.stdinEnv, patchFile: okuma.parsed.araclar.patchFile }
-          : null,
+          : null
       },
       gruplar,
       gecmis: gecmis.map((x) => ({
         ...x,
-        grupBaslik: okuma?.parsed?.gruplar?.get(x.grup)?.baslik || null,
+        grupBaslik: okuma?.parsed?.gruplar?.get(x.grup)?.baslik || null
       })),
-      gecmisOkunamadi,
+      gecmisOkunamadi
     });
   });
 
   router.post('/node-read', async (req, res) => {
     const tenant = tenantOf(req.body?.tenant);
     const g = await kapi(req, res, tenant);
-    if (!g) return;
+    if (!g) {
+      return;
+    }
     const ben = kullanici(req);
     const simdi = Date.now();
     const suren = OKUMA_ISLERI.get(tenant.key);
@@ -1639,25 +1799,27 @@ function initCryptoHubNode(router, deps) {
     }
     try {
       const { templateId, serverId } = await registry();
-      if (!templateId) return res.status(501).json({ ok: false, message: METIN.templateYok });
+      if (!templateId) {
+        return res.status(501).json({ ok: false, message: METIN.templateYok });
+      }
       const ev = {
         crypto_hub_tenant: tenant.key,
         crypto_hub_action: 'node_env_get',
         crypto_hub_targets: '',
-        crypto_hub_timeout: 600,
+        crypto_hub_timeout: 600
       };
       await require('../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
         serverId,
         templateId,
         ev,
-        { label: OPS_KEY },
+        { label: OPS_KEY }
       );
       const result = await require('../ansible/runner.cjs').launchJobOnServer(
         serverId,
         templateId,
         ev,
         '',
-        ben,
+        ben
       );
       const jobId = result?.jobId != null ? Number(result.jobId) : null;
       if (jobId != null) {
@@ -1665,12 +1827,12 @@ function initCryptoHubNode(router, deps) {
           serverId,
           jobId,
           at: simdi,
-          username: ben.username || null,
+          username: ben.username || null
         });
         RES.isKaydet(serverId, jobId, {
           username: ben.username || 'unknown',
           tenantKey: tenant.key,
-          action: 'node_env_get',
+          action: 'node_env_get'
         });
       }
       try {
@@ -1683,15 +1845,15 @@ function initCryptoHubNode(router, deps) {
             `Crypto Hub: node_env_get @ ${tenant.key}`,
             jobId,
             result?.status || 'pending',
-            JSON.stringify(await gecmisIcin(serverId, templateId, ev)),
-          ],
+            JSON.stringify(await gecmisIcin(serverId, templateId, ev))
+          ]
         );
       } catch (e) {
         console.warn('[CryptoHub] node okuma gecmisi yazilamadi:', e.message);
       }
       try {
         require('../audit/index.cjs').auditPortal(req, 'crypto_hub_node_env_get', {
-          detail: JSON.stringify({ tenant: tenant.key, jobId }),
+          detail: JSON.stringify({ tenant: tenant.key, jobId })
         });
       } catch {
         /* denetim yazilamadi */
@@ -1730,7 +1892,9 @@ function initCryptoHubNode(router, deps) {
     }
     const tenant = tenantOf(kayit.tenantKey);
     const g = await kapi(req, res, tenant);
-    if (!g) return;
+    if (!g) {
+      return;
+    }
     try {
       const r = await okumaIsiniYokla(tenant, serverId, jobId, kayit.username || null);
       res.json({ ok: true, ...r });
@@ -1746,8 +1910,9 @@ function initCryptoHubNode(router, deps) {
 
   router.get('/node-change/:id', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0)
+    if (!Number.isInteger(id) || id <= 0) {
       return cevap(res, hata(400, 'node_girdi', METIN.girdi('talep no')));
+    }
     const db = require('../db/index.cjs');
     let row;
     const sut = await sutunlar(db);
@@ -1759,17 +1924,23 @@ function initCryptoHubNode(router, deps) {
         .status(503)
         .json({ ok: false, message: 'Talep okunamadı, lütfen tekrar deneyin.' });
     }
-    if (!row) return res.status(404).json({ ok: false, message: 'Talep bulunamadı.' });
+    if (!row) {
+      return res.status(404).json({ ok: false, message: 'Talep bulunamadı.' });
+    }
     const tenant = tenantOf(row.tenant_key);
     const g = await kapi(req, res, tenant);
-    if (!g) return;
+    if (!g) {
+      return;
+    }
     if (!row.kapandi_at) {
       try {
         if (await satiriIlerlet(db, row, 'ekran')) {
           const r2 = await db.query(`SELECT ${sut} FROM crypto_hub_node_changes WHERE id = $1`, [
-            id,
+            id
           ]);
-          if (r2?.rows?.[0]) row = r2.rows[0];
+          if (r2?.rows?.[0]) {
+            row = r2.rows[0];
+          }
         }
       } catch (e) {
         console.warn('[CryptoHub] node talebi ilerletilemedi:', id, e.message);
@@ -1783,7 +1954,7 @@ function initCryptoHubNode(router, deps) {
           // Poller'in TIMEOUT yazacagi an: tek kaynak deadline.cjs.
           const { deadline } = require('../smart/deadline.cjs').talepSonTarihi(
             t,
-            require('../smart/config.cjs').getConfig(),
+            require('../smart/config.cjs').getConfig()
           );
           smart = {
             status: t.status,
@@ -1791,7 +1962,7 @@ function initCryptoHubNode(router, deps) {
             sonTarih: deadline?.toISOString() ?? null,
             hata: t.errorMessage || null,
             approvedAt: tarih(t.approvedAt),
-            pencereBekliyor: onayliBekliyor(t),
+            pencereBekliyor: onayliBekliyor(t)
           };
         }
       } catch {
@@ -1802,7 +1973,7 @@ function initCryptoHubNode(router, deps) {
       ok: true,
       talep: talepOzeti(row),
       smart,
-      esTalepOnerisi: esOnerisi(tenant, row.grup, Number(row.id)),
+      esTalepOnerisi: esOnerisi(tenant, row.grup, Number(row.id))
     });
   });
 
@@ -1824,8 +1995,9 @@ function initCryptoHubNode(router, deps) {
         .json({ ok: false, message: 'Bu işlem için yönetici yetkisi gerekli.' });
     }
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0)
+    if (!Number.isInteger(id) || id <= 0) {
       return cevap(res, hata(400, 'node_girdi', METIN.girdi('talep no')));
+    }
     const gerekce = tekSatir(req.body?.gerekce);
     if (gerekce.length < N.GEREKCE_EN_AZ || gerekce.length > N.GEREKCE_EN_COK) {
       return cevap(res, hata(400, 'node_gerekce', METIN.gerekce));
@@ -1841,18 +2013,23 @@ function initCryptoHubNode(router, deps) {
         .status(503)
         .json({ ok: false, message: 'Talep okunamadı, lütfen tekrar deneyin.' });
     }
-    if (!row) return res.status(404).json({ ok: false, message: 'Talep bulunamadı.' });
+    if (!row) {
+      return res.status(404).json({ ok: false, message: 'Talep bulunamadı.' });
+    }
     const tenant = tenantOf(row.tenant_key);
     const g = await kapi(req, res, tenant);
-    if (!g) return;
-    if (row.kapandi_at)
+    if (!g) {
+      return;
+    }
+    if (row.kapandi_at) {
       return res.status(409).json({ ok: false, message: 'Talep zaten kapanmış.' });
+    }
     // AWX isi baslamis talep kapatilmaz: kilit birakilirsa ikinci bir degisiklik ayni gruba
     // yazabilir. Is sonucu okunamazsa satir TAKILDI suresi dolunca kendiliginden kapanir.
     if (row.awx_job_id != null) {
       return res.status(409).json({
         ok: false,
-        message: `AWX işi #${row.awx_job_id} başlamış; talep iş sonucu okununca ya da süre dolunca kendiliğinden kapanır.`,
+        message: `AWX işi #${row.awx_job_id} başlamış; talep iş sonucu okununca ya da süre dolunca kendiliğinden kapanır.`
       });
     }
     // ACILIYOR satiri ile Smart biletinin DB'ye baglanmasi arasinda kisa bir pencere vardir.
@@ -1863,7 +2040,7 @@ function initCryptoHubNode(router, deps) {
         ok: false,
         message: onaysiz
           ? METIN.dogrudanKapatilmaz
-          : 'Smart kaydı henüz talebe bağlanmadı; talep kapatılmadı.',
+          : 'Smart kaydı henüz talebe bağlanmadı; talep kapatılmadı.'
       });
     }
     let smart = null;
@@ -1873,7 +2050,7 @@ function initCryptoHubNode(router, deps) {
       if (!t) {
         return res.status(503).json({
           ok: false,
-          message: 'Smart kaydı okunamadı; talep kapatılmadı. Lütfen tekrar deneyin.',
+          message: 'Smart kaydı okunamadı; talep kapatılmadı. Lütfen tekrar deneyin.'
         });
       }
       smart = { status: t.status, yerelIptal: false };
@@ -1890,19 +2067,19 @@ function initCryptoHubNode(router, deps) {
         ben.username || '',
         true,
         kirp(`Crypto Hub node talebi yonetici tarafindan kapatildi: ${gerekce}`, 1000),
-        ben.username || 'admin',
+        ben.username || 'admin'
       ));
     } catch (e) {
       return res.status(503).json({
         ok: false,
-        message: 'Smart kaydı okunamadı; talep kapatılmadı. Lütfen tekrar deneyin.',
+        message: 'Smart kaydı okunamadı; talep kapatılmadı. Lütfen tekrar deneyin.'
       });
     }
     // PENDING bilet iptal edilemediyse (poller onayi yakalamis olabilir) kapatma: is kosabilir.
     if (!smart.yerelIptal) {
       return res.status(409).json({
         ok: false,
-        message: 'Smart kaydı iptal edilemedi; talep kapatılmadı. Lütfen tekrar deneyin.',
+        message: 'Smart kaydı iptal edilemedi; talep kapatılmadı. Lütfen tekrar deneyin.'
       });
     }
     const kim = ben.username || 'admin';
@@ -1914,16 +2091,18 @@ function initCryptoHubNode(router, deps) {
         {
           durum: 'IPTAL',
           kod: 'ADMIN_KAPATTI',
-          json: bosSonuc({ not: METIN.adminKapatti(kim), gerekce, smart }),
+          json: bosSonuc({ not: METIN.adminKapatti(kim), gerekce, smart })
         },
-        { username: kim, tenant: row.tenant_key, grup: row.grup, req, yol: 'admin' },
+        { username: kim, tenant: row.tenant_key, grup: row.grup, req, yol: 'admin' }
       );
     } catch (e) {
       return res
         .status(503)
         .json({ ok: false, message: `Talep kapatılamadı: ${kirp(e.message, 200)}` });
     }
-    if (!kapatti) return res.status(409).json({ ok: false, message: 'Talep bu arada kapandı.' });
+    if (!kapatti) {
+      return res.status(409).json({ ok: false, message: 'Talep bu arada kapandı.' });
+    }
     try {
       require('../audit/index.cjs').auditPortal(req, 'crypto_hub_node_change_admin_kapat', {
         detail: JSON.stringify({
@@ -1932,8 +2111,8 @@ function initCryptoHubNode(router, deps) {
           grup: row.grup,
           durumOnce: row.durum,
           gerekce,
-          smart,
-        }),
+          smart
+        })
       });
     } catch {
       /* denetim yazilamadi - satir yine de kapandi (talepKapat denetimi yazdi) */
@@ -1941,7 +2120,9 @@ function initCryptoHubNode(router, deps) {
     let son = row;
     try {
       const r2 = await db.query(`SELECT ${sut} FROM crypto_hub_node_changes WHERE id = $1`, [id]);
-      if (r2?.rows?.[0]) son = r2.rows[0];
+      if (r2?.rows?.[0]) {
+        son = r2.rows[0];
+      }
     } catch {
       /* eski satir doner */
     }
@@ -1954,7 +2135,9 @@ const onayliBekliyor = (t) => !!t && t.status === 'PENDING' && !!t.approvedAt;
 
 /** Liste satiri icin: yalniz OCO'lu acik satirda bilet okunur. Okunamazsa "onay bekliyor" kalir. */
 async function pencereBekleyenMi(r) {
-  if (!r.oco_no || r.smart_ticket_id == null || r.durum !== 'BEKLIYOR') return false;
+  if (!r.oco_no || r.smart_ticket_id == null || r.durum !== 'BEKLIYOR') {
+    return false;
+  }
   try {
     return onayliBekliyor(await require('../smart/store.cjs').getTicket(Number(r.smart_ticket_id)));
   } catch {
@@ -1969,13 +2152,15 @@ async function pencereBekleyenMi(r) {
 function esOnerisi(tenant, grupId, talepId) {
   const esKey = N.esKiraciOf(tenant?.key) ?? null;
   const es = esKey ? tenantOf(esKey) : null;
-  if (!es) return null;
+  if (!es) {
+    return null;
+  }
   return {
     tenant: es.key,
     label: es.envLabel,
     acik: N.nodeAcikMi(es),
     grup: grupId,
-    esTalepId: talepId,
+    esTalepId: talepId
   };
 }
 
@@ -1987,29 +2172,46 @@ function esOnerisi(tenant, grupId, talepId) {
 async function ocoKapisi({ db, ocoNumber, smartMod, simdi = new Date() }) {
   const red = (status, blocked, message, ek) => ({
     ...hata(status, blocked, message),
-    ek: ek === undefined ? { ocoRequired: true } : ek,
+    ek: ek === undefined ? { ocoRequired: true } : ek
   });
-  if (!(await ocoKolonlariVarMi(db))) return red(503, 'node_oco_kolon_yok', METIN.ocoKolonYok, {});
+  if (!(await ocoKolonlariVarMi(db))) {
+    return red(503, 'node_oco_kolon_yok', METIN.ocoKolonYok, {});
+  }
   const numara = String(ocoNumber == null ? '' : ocoNumber).trim();
-  if (!numara) return red(400, 'node_oco_gerekli', METIN.ocoGerekli);
+  if (!numara) {
+    return red(400, 'node_oco_gerekli', METIN.ocoGerekli);
+  }
   const okunan = await require('../oco/pencere-oku.cjs').ocoPenceresiOku(numara, { now: simdi });
-  if (!okunan.ok) return red(okunan.status, 'node_oco_okunamadi', okunan.message);
+  if (!okunan.ok) {
+    return red(okunan.status, 'node_oco_okunamadi', okunan.message);
+  }
   const w = okunan.pencere;
   const { fmt } = require('../oco/window.cjs');
   const { kod, sonBaslamaMs } = N.ocoPencereKarari({
     basMs: w.windowStart.getTime(),
     sonMs: w.windowEnd.getTime(),
     simdiMs: simdi.getTime(),
-    smartKapali: smartMod === 'kapali',
+    smartKapali: smartMod === 'kapali'
   });
   const sonBaslamaText = fmt(new Date(sonBaslamaMs));
-  if (kod === 'gecersiz') return red(400, 'node_oco_gecersiz', METIN.ocoGecersiz);
-  if (kod === 'gecti') return red(400, 'node_oco_gecti', w.message, { ocoExpired: true });
-  if (kod === 'kisa') return red(400, 'node_oco_kisa', METIN.ocoKisa);
-  if (kod === 'son_pay') return red(400, 'node_oco_son_baslama', METIN.ocoSonPay(sonBaslamaText));
-  if (kod === 'ufuk') return red(400, 'node_oco_ufuk', METIN.ocoUfuk(w.windowStartText));
-  if (kod === 'bekle_kapali')
+  if (kod === 'gecersiz') {
+    return red(400, 'node_oco_gecersiz', METIN.ocoGecersiz);
+  }
+  if (kod === 'gecti') {
+    return red(400, 'node_oco_gecti', w.message, { ocoExpired: true });
+  }
+  if (kod === 'kisa') {
+    return red(400, 'node_oco_kisa', METIN.ocoKisa);
+  }
+  if (kod === 'son_pay') {
+    return red(400, 'node_oco_son_baslama', METIN.ocoSonPay(sonBaslamaText));
+  }
+  if (kod === 'ufuk') {
+    return red(400, 'node_oco_ufuk', METIN.ocoUfuk(w.windowStartText));
+  }
+  if (kod === 'bekle_kapali') {
     return red(400, 'node_oco_pencere_bekleniyor', METIN.ocoBekleKapali(w.windowStartText));
+  }
   return {
     ok: true,
     oco: {
@@ -2020,21 +2222,23 @@ async function ocoKapisi({ db, ocoNumber, smartMod, simdi = new Date() }) {
       windowEndText: w.windowEndText,
       sonBaslamaMs,
       sonBaslamaText,
-      bekleyecek: kod === 'bekle',
-    },
+      bekleyecek: kod === 'bekle'
+    }
   };
 }
 
 /** Denetim alanlari; OCO'suz talepte bos (denetim satiri degismez). */
 function ocoDenetim(oco) {
-  if (!oco) return {};
+  if (!oco) {
+    return {};
+  }
   return {
     ocoNo: oco.ocoNumber,
     pencere: {
       bas: oco.windowStart.toISOString(),
       son: oco.windowEnd.toISOString(),
-      sonBaslama: new Date(oco.sonBaslamaMs).toISOString(),
-    },
+      sonBaslama: new Date(oco.sonBaslamaMs).toISOString()
+    }
   };
 }
 
@@ -2054,14 +2258,17 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       blocked: h.blocked,
       message: h.message,
       ...(h.rol ? { rol: h.rol, neden: h.neden } : {}),
-      ...(h.ek || {}),
-    },
+      ...(h.ek || {})
+    }
   });
   // 1
   const tenant = tenantOf(body.tenant);
-  if (!tenant) return red(hata(400, 'node_girdi', METIN.girdi('bilinmeyen kiracı')));
-  if (tenant.app !== 'metaco')
+  if (!tenant) {
+    return red(hata(400, 'node_girdi', METIN.girdi('bilinmeyen kiracı')));
+  }
+  if (tenant.app !== 'metaco') {
     return red(hata(400, 'node_girdi', METIN.girdi('kiracı Metaco değil')));
+  }
   // 2 - YALNIZ node yetkisi (app:metaco tek basina talep actirmaz).
   let yetki = false;
   try {
@@ -2069,11 +2276,17 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
   } catch {
     yetki = false;
   }
-  if (!yetki) return red(hata(403, 'node_yetki_yok', METIN.yetkiYok));
-  if (!N.nodeAcikMi(tenant)) return red(hata(403, 'node_kapali', METIN.kapali));
+  if (!yetki) {
+    return red(hata(403, 'node_yetki_yok', METIN.yetkiYok));
+  }
+  if (!N.nodeAcikMi(tenant)) {
+    return red(hata(403, 'node_kapali', METIN.kapali));
+  }
   // 3
   const grupId = String(body.grup || '').trim();
-  if (!N.GRUP_RE.test(grupId)) return red(hata(400, 'node_girdi', METIN.girdi('grup')));
+  if (!N.GRUP_RE.test(grupId)) {
+    return red(hata(400, 'node_girdi', METIN.girdi('grup')));
+  }
   const gerekce = String(body.gerekce == null ? '' : body.gerekce).trim();
   if (!onizleme && (gerekce.length < N.GEREKCE_EN_AZ || gerekce.length > N.GEREKCE_EN_COK)) {
     return red(hata(400, 'node_gerekce', METIN.gerekce));
@@ -2091,9 +2304,11 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     production: tenant.production,
     bilesenler: body.bilesenler == null ? null : body.bilesenler,
     bosOnay: body.bosOnay === true,
-    onizleme: !!onizleme,
+    onizleme: !!onizleme
   });
-  if (!plani.ok) return red(plani);
+  if (!plani.ok) {
+    return red(plani);
+  }
   let kod = null;
   if (!onizleme) {
     try {
@@ -2111,7 +2326,9 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     console.warn('[CryptoHub] Smart ayari okunamadi:', e.message);
     return red(hata(503, 'crypto_node_smart_okunamadi', METIN.smartOkunamadi));
   }
-  if (karar.yarim) return red(hata(503, 'crypto_node_smart_yarim', METIN.smartYarim));
+  if (karar.yarim) {
+    return red(hata(503, 'crypto_node_smart_yarim', METIN.smartYarim));
+  }
   const { sa, kaynak: smartKaynak, mod: smartMod } = karar;
   // Onizleme kapali modda da Smart yolunda kalir: "acilinca bilet boyle olur" gosterir.
   const dogrudan = smartMod === 'kapali' && !onizleme;
@@ -2120,16 +2337,22 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
   if (!onizleme && (body.onaysizKabul === true) !== dogrudan) {
     return red(hata(409, 'crypto_node_smart_mod_degisti', METIN.smartModDegisti));
   }
-  if (!sa && !dogrudan) return red(hata(503, 'crypto_node_smart_yok', METIN.smartYok));
+  if (!sa && !dogrudan) {
+    return red(hata(503, 'crypto_node_smart_yok', METIN.smartYok));
+  }
   // 7
   const reg = require('../ansible/playbook-registry.cjs');
   const regRow = await reg.getByKey(OPS_KEY).catch(() => null);
   const templateId = regRow && regRow.enabled !== false ? reg.getEffectiveTemplateId(regRow) : null;
   const serverId = regRow?.awxServerId != null ? Number(regRow.awxServerId) : 0;
-  if (!templateId) return { status: 501, body: { ok: false, message: METIN.templateYok } };
+  if (!templateId) {
+    return { status: 501, body: { ok: false, message: METIN.templateYok } };
+  }
   // 8
   const db = require('../db/index.cjs');
-  if (!(await indeksVarMi(db))) return red(hata(503, 'node_kilit_indeksi_yok', METIN.indeksYok));
+  if (!(await indeksVarMi(db))) {
+    return red(hata(503, 'node_kilit_indeksi_yok', METIN.indeksYok));
+  }
 
   const ben = kullanici(req) || {};
   const username = ben.username || 'unknown';
@@ -2145,12 +2368,12 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     let r = null;
     try {
       r = await db.query(`SELECT ${SUTUNLAR_OCOSUZ} FROM crypto_hub_node_changes WHERE id = $1`, [
-        esId,
+        esId
       ]);
     } catch {
       return {
         status: 503,
-        body: { ok: false, message: 'İstanbul talebi okunamadı, lütfen tekrar deneyin.' },
+        body: { ok: false, message: 'İstanbul talebi okunamadı, lütfen tekrar deneyin.' }
       };
     }
     const row = r?.rows?.[0];
@@ -2167,14 +2390,16 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       try {
         const r = await db.query(
           `SELECT TOP 1 id, external_ticket_id FROM crypto_hub_node_changes WHERE tenant_key = $1 AND grup = $2 AND created_at >= DATEADD(day, -${Number(N.ES_TALEP_GUN)}, SYSUTCDATETIME()) AND durum NOT IN ('REDDEDILDI', 'HATA', 'IPTAL') AND id NOT IN (SELECT es_talep_id FROM crypto_hub_node_changes WHERE es_talep_id IS NOT NULL AND tenant_key = $3) ORDER BY created_at DESC, id DESC`,
-          [kaynak, grupId, tenant.key],
+          [kaynak, grupId, tenant.key]
         );
         const x = r?.rows?.[0];
-        if (x) esTalep = { id: Number(x.id), externalTicketId: x.external_ticket_id || null };
+        if (x) {
+          esTalep = { id: Number(x.id), externalTicketId: x.external_ticket_id || null };
+        }
       } catch (e) {
         console.warn(
           '[CryptoHub] Istanbul talebi baglanamadi (Ankara talebi bagsiz acilir):',
-          e.message,
+          e.message
         );
       }
     }
@@ -2208,7 +2433,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       gerekce: gerekce || '(önizleme)',
       username,
       esTalep,
-      kaynak: smartKaynak,
+      kaynak: smartKaynak
     });
     const sablonVarsayilan = await sablonVarsayilaniOku();
     try {
@@ -2218,15 +2443,15 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
           username,
           email: ben.mail || '',
           templateName: `Crypto Hub: node_change @ ${tenant.key}`,
-          templateId,
+          templateId
         },
         ozet,
         sablonVarsayilan,
-        anahtarlar,
+        anahtarlar
       );
       return {
         status: 200,
-        body: { ok: true, flowKey: sa.flowKey, kaynak: smartKaynak, smartMod, metadata },
+        body: { ok: true, flowKey: sa.flowKey, kaynak: smartKaynak, smartMod, metadata }
       };
     } catch (e) {
       return {
@@ -2237,8 +2462,8 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
           kaynak: smartKaynak,
           smartMod,
           metadata: null,
-          hata: e.message,
-        },
+          hata: e.message
+        }
       };
     }
   }
@@ -2247,7 +2472,9 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
   let oco = null;
   if (karar.ocoGerekli) {
     const k = await ocoKapisi({ db, ocoNumber: body.ocoNumber, smartMod });
-    if (!k.ok) return red(k);
+    if (!k.ok) {
+      return red(k);
+    }
     oco = k.oco;
   }
 
@@ -2287,21 +2514,25 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
         esTalep?.id ?? null,
         yeniSifreli,
         dogrudan ? ONAYSIZ_KOD : null,
-        ...(oco ? [oco.ocoNumber, oco.windowStart, oco.windowEnd] : []),
-      ],
+        ...(oco ? [oco.ocoNumber, oco.windowStart, oco.windowEnd] : [])
+      ]
     );
     talepId = Number(r?.rows?.[0]?.id);
-    if (!Number.isInteger(talepId) || talepId <= 0) throw new Error('talep numarası dönmedi');
+    if (!Number.isInteger(talepId) || talepId <= 0) {
+      throw new Error('talep numarası dönmedi');
+    }
   } catch (e) {
     if (/2627|2601|duplicate|UNIQUE/i.test(String(e?.number ?? '') + String(e?.message))) {
       let no = N.talepNoMetni(null, null);
       try {
         const a = await db.query(
           `SELECT TOP 1 id, external_ticket_id FROM crypto_hub_node_changes WHERE tenant_key = $1 AND kilit = $2 AND kapandi_at IS NULL`,
-          [tenant.key, plani.grup.kilit],
+          [tenant.key, plani.grup.kilit]
         );
         const x = a?.rows?.[0];
-        if (x) no = N.talepNoMetni(x.external_ticket_id, Number(x.id));
+        if (x) {
+          no = N.talepNoMetni(x.external_ticket_id, Number(x.id));
+        }
       } catch {
         /* numara okunamadi - mesaj 'Portal #?' ile doner */
       }
@@ -2310,7 +2541,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     console.warn('[CryptoHub] node talebi yazilamadi:', e.message);
     return {
       status: 503,
-      body: { ok: false, message: 'Talep kaydı yazılamadı — talep açılmadı.' },
+      body: { ok: false, message: 'Talep kaydı yazılamadı — talep açılmadı.' }
     };
   }
   const kapat = (durum, k, json) =>
@@ -2318,7 +2549,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       db,
       talepId,
       { durum, kod: k, json },
-      { username, tenant: tenant.key, grup: grupId, req, yol: 'acilis' },
+      { username, tenant: tenant.key, grup: grupId, req, yol: 'acilis' }
     ).catch((e) => console.warn('[CryptoHub] node talebi kapatilamadi:', talepId, e.message));
 
   // 10
@@ -2330,7 +2561,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     expect: plani.expect,
     newSha: plani.newSha,
     hedefler: plani.hedefler,
-    email: ben.mail || '',
+    email: ben.mail || ''
   });
   // 11
   try {
@@ -2338,7 +2569,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       serverId,
       templateId,
       awxExtraVars,
-      { label: OPS_KEY },
+      { label: OPS_KEY }
     );
   } catch (e) {
     await kapat('HATA', 'PREFLIGHT', bosSonuc({ hata: kirp(e.message, 500) }));
@@ -2370,7 +2601,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       templateId,
       tamExtraVars,
       kapat,
-      oco,
+      oco
     });
   }
   // 12
@@ -2407,20 +2638,20 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
               ocoWindowStartIso: oco.windowStart.toISOString(),
               ocoWindowEndIso: oco.windowEnd.toISOString(),
               sonBaslamaIso: new Date(oco.sonBaslamaMs).toISOString(),
-              pencereBekle: true,
+              pencereBekle: true
             }
           : { onayZamanAsimiDk: N.ONAY_DK }),
         yutmaKorumasi: true,
         launchOncesi: 'crypto_hub_node',
-        overrides: {},
-      },
+        overrides: {}
+      }
     });
   } catch (e) {
     if (e?.blocked === 'crypto_node_smart_sablon') {
       await kapat('HATA', 'SMART_SABLON', bosSonuc({ hata: kirp(e.message, 500) }));
       return {
         status: 400,
-        body: { ok: false, blocked: 'crypto_node_smart_sablon', message: e.message },
+        body: { ok: false, blocked: 'crypto_node_smart_sablon', message: e.message }
       };
     }
     if (e?.code === 'smart_ticket_store_failed') {
@@ -2429,7 +2660,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       try {
         await db.query(
           `UPDATE crypto_hub_node_changes SET durum = 'BEKLIYOR', external_ticket_id = $1, updated_at = SYSUTCDATETIME() WHERE id = $2 AND kapandi_at IS NULL`,
-          [String(e.externalTicketId || ''), talepId],
+          [String(e.externalTicketId || ''), talepId]
         );
       } catch (e2) {
         console.warn('[CryptoHub] yetim bilet numarasi yazilamadi:', talepId, e2.message);
@@ -2440,14 +2671,14 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
           ok: false,
           blocked: 'smart_ticket_store_failed',
           externalTicketId: e.externalTicketId,
-          message: METIN.yetimBilet(e.externalTicketId),
-        },
+          message: METIN.yetimBilet(e.externalTicketId)
+        }
       };
     }
     await kapat('HATA', 'SMART_HATA', bosSonuc({ hata: kirp(e?.message, 500) }));
     return {
       status: 502,
-      body: { ok: false, blocked: 'crypto_node_smart_hata', message: METIN.smartHata(e?.message) },
+      body: { ok: false, blocked: 'crypto_node_smart_hata', message: METIN.smartHata(e?.message) }
     };
   }
   // 14
@@ -2455,7 +2686,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
   try {
     const bag = await db.query(
       `UPDATE crypto_hub_node_changes SET durum = 'BEKLIYOR', smart_ticket_id = $1, external_ticket_id = $2, updated_at = SYSUTCDATETIME() WHERE id = $3 AND kapandi_at IS NULL`,
-      [Number(opened.ticketId), String(opened.externalTicketId), talepId],
+      [Number(opened.ticketId), String(opened.externalTicketId), talepId]
     );
     baglandi = !!bag && bag.rowCount === 1;
   } catch (e) {
@@ -2472,7 +2703,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
         username,
         true,
         'Crypto Hub node talebi Portal kaydina baglanamadi; is baslatilmaz.',
-        username,
+        username
       ));
     } catch {
       yerelIptal = false;
@@ -2481,7 +2712,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       await kapat(
         'HATA',
         'SMART_BAGLAMA',
-        bosSonuc({ hata: 'Smart bileti Portal talebine bağlanamadı; bilet iptal edildi.' }),
+        bosSonuc({ hata: 'Smart bileti Portal talebine bağlanamadı; bilet iptal edildi.' })
       );
     }
     // 424: kurumsal nginx 5xx govdesini HTML ile degistirir; kullanici Smart numarasini gormeli.
@@ -2493,8 +2724,8 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
         externalTicketId: opened.externalTicketId,
         message: yerelIptal
           ? 'Smart bileti talebe bağlanamadı ve iptal edildi. Lütfen yeniden deneyin.'
-          : `Smart bileti talebe bağlanamadı. Smart #${opened.externalTicketId} kaydını kontrol edin.`,
-      },
+          : `Smart bileti talebe bağlanamadı. Smart #${opened.externalTicketId} kaydını kontrol edin.`
+      }
     };
   }
   // 15
@@ -2516,8 +2747,8 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
         ticketId: opened.ticketId,
         externalTicketId: opened.externalTicketId,
         esTalepId: esTalep ? esTalep.id : null,
-        ...ocoDenetim(oco),
-      }),
+        ...ocoDenetim(oco)
+      })
     });
   } catch {
     /* denetim yazilamadi - talep yine de acildi */
@@ -2536,14 +2767,16 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
             windowStartIso: oco.windowStart.toISOString(),
             windowEndIso: oco.windowEnd.toISOString(),
             sonBaslamaIso: new Date(oco.sonBaslamaMs).toISOString(),
-            bekleyecek: oco.bekleyecek,
+            bekleyecek: oco.bekleyecek
           },
-          message: METIN.talepAcildiOco(opened.externalTicketId, oco.sonBaslamaText),
+          message: METIN.talepAcildiOco(opened.externalTicketId, oco.sonBaslamaText)
         }
-      : { onayZamanAsimiDk: N.ONAY_DK, message: METIN.talepAcildi(opened.externalTicketId) }),
+      : { onayZamanAsimiDk: N.ONAY_DK, message: METIN.talepAcildi(opened.externalTicketId) })
   };
   const oneri = esOnerisi(tenant, grupId, talepId);
-  if (oneri) out.esTalepOnerisi = oneri;
+  if (oneri) {
+    out.esTalepOnerisi = oneri;
+  }
   return { status: 200, body: out };
 }
 
@@ -2553,7 +2786,7 @@ const BAGLANTI_YOK = new Set([
   'ENOTFOUND',
   'EAI_AGAIN',
   'EHOSTUNREACH',
-  'ENETUNREACH',
+  'ENETUNREACH'
 ]);
 
 /** Is kesin baslamadi mi? Yalniz o zaman kilit birakilir; suphede satir acik kalir. */
@@ -2561,10 +2794,13 @@ function kesinRet(e) {
   if (
     e &&
     (e.code === 'ss_launch_hazir_degil' || e.postOncesi === true || BAGLANTI_YOK.has(e.code))
-  )
+  ) {
     return true;
+  }
   // Yutma korumasi: is acildi; iptal edilemediyse kosuyor olabilir.
-  if (e?.code === 'awx_prompt_on_launch_disabled') return e.iptalEdildi !== false;
+  if (e?.code === 'awx_prompt_on_launch_disabled') {
+    return e.iptalEdildi !== false;
+  }
   // httpStatus: JSON olmayan (vekil HTML) yanit; status tasimaz.
   const st = Number(e && (e.status ?? e.httpStatus));
   return st >= 400 && st < 500 && st !== 408;
@@ -2590,11 +2826,11 @@ async function dogrudanBaslat({
   templateId,
   tamExtraVars,
   kapat,
-  oco = null,
+  oco = null
 }) {
   const ret = (status, blocked, message) => ({
     status,
-    body: { ok: false, blocked, message, talepId },
+    body: { ok: false, blocked, message, talepId }
   });
   // (a) Preflight/prefill suresince ayar degismis olabilir; kiraci yine sabit listeden.
   let blob;
@@ -2622,7 +2858,7 @@ async function dogrudanBaslat({
   try {
     hazir = await launchOncesiDegerEkle(
       { id: null, pendingLaunch: { extraVars: tamExtraVars } },
-      { db },
+      { db }
     );
   } catch (e) {
     const m = kirp(e?.message, 500);
@@ -2634,7 +2870,7 @@ async function dogrudanBaslat({
   try {
     const r = await db.query(
       `UPDATE crypto_hub_node_changes SET durum = 'CALISIYOR', yeni_deger_secret = NULL, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'ACILIYOR' AND kapandi_at IS NULL`,
-      [talepId],
+      [talepId]
     );
     sahiplendi = !!r && r.rowCount === 1;
   } catch (e) {
@@ -2643,11 +2879,12 @@ async function dogrudanBaslat({
     return ret(
       503,
       'crypto_node_dogrudan_sahiplenme',
-      'Talep satırı güncellenemedi — iş başlatılmadı.',
+      'Talep satırı güncellenemedi — iş başlatılmadı.'
     );
   }
-  if (!sahiplendi)
+  if (!sahiplendi) {
     return ret(409, 'crypto_node_dogrudan_sahiplenme', 'Talep bu arada kapandı — iş başlatılmadı.');
+  }
   // (d) Denetim AWX'ten ONCE: is sonrasi cokme onaysiz kosuyu izsiz birakmasin.
   try {
     require('../audit/index.cjs').auditPortal(req, 'crypto_hub_node_onaysiz_calisti', {
@@ -2661,8 +2898,8 @@ async function dogrudanBaslat({
         yeniOzet: plani.yeniOzet,
         yeniSha: plani.newSha,
         gerekce,
-        ...ocoDenetim(oco),
-      }),
+        ...ocoDenetim(oco)
+      })
     });
   } catch {
     /* denetim yazilamadi - auditPortal zaten fire-and-forget */
@@ -2671,7 +2908,7 @@ async function dogrudanBaslat({
     try {
       await db.query(
         `UPDATE crypto_hub_node_changes SET durum = 'CALISIYOR', awx_server_id = $1, awx_job_id = $2, updated_at = SYSUTCDATETIME(), yeni_deger_secret = NULL WHERE id = $3 AND kapandi_at IS NULL`,
-        [serverId, jobId, talepId],
+        [serverId, jobId, talepId]
       );
     } catch (e) {
       // Satir CALISIYOR + job yok kalir: kilit korunur, 90 dk sonra TAKILDI kapanir.
@@ -2680,7 +2917,7 @@ async function dogrudanBaslat({
     require('./resources.cjs').isKaydet(serverId, jobId, {
       username,
       tenantKey: tenant.key,
-      action: 'node_change',
+      action: 'node_change'
     });
   };
   // (e) launchJobOnServer ve gecmisIcin KULLANILMAZ: biri gizliler tasimaz, oteki degeri
@@ -2700,8 +2937,8 @@ async function dogrudanBaslat({
         templateName: `Crypto Hub: node_change @ ${tenant.key}`,
         req,
         yutmaKorumasi: true,
-        gizliler: hazir.gizliler,
-      },
+        gizliler: hazir.gizliler
+      }
     );
   } catch (e) {
     // Token ucu hatasi sunucu yanitindan parca tasir: kullaniciya ve sonuc_json'a sabit metin.
@@ -2723,8 +2960,8 @@ async function dogrudanBaslat({
           message: METIN.dogrudanIptalEdilemedi(kosan, talepId),
           talepId,
           jobId: kosan,
-          awxServerId: serverId,
-        },
+          awxServerId: serverId
+        }
       };
     }
     // Is baslamis olabilir: satir CALISIYOR kalir, kilit korunur; 90 dk sonra TAKILDI kapanir.
@@ -2758,8 +2995,8 @@ async function dogrudanBaslat({
         onaysiz: true,
         awxJobId: jobId,
         esTalepId: esTalep?.id ?? null,
-        ...ocoDenetim(oco),
-      }),
+        ...ocoDenetim(oco)
+      })
     });
   } catch {
     /* denetim yazilamadi - is yine de basladi */
@@ -2772,10 +3009,12 @@ async function dogrudanBaslat({
     talepId,
     jobId,
     awxServerId: serverId,
-    message: METIN.onaysizBasladi(jobId),
+    message: METIN.onaysizBasladi(jobId)
   };
   const oneri = esOnerisi(tenant, grupId, talepId);
-  if (oneri) out.esTalepOnerisi = oneri;
+  if (oneri) {
+    out.esTalepOnerisi = oneri;
+  }
   return { status: 200, body: out };
 }
 
@@ -2799,37 +3038,52 @@ async function launchOncesiDegerEkle(ticket, { db } = {}) {
   const red = (neden) => {
     throw new Error(`Crypto Hub node talebi #${gecerliNo ? talepId : '?'}: ${neden}`);
   };
-  if (!gecerliNo) red('talep no gecersiz');
-  if (ev.crypto_hub_node_yeni_b64 !== '') red('bekleyen pakette deger var (beklenmiyor)');
+  if (!gecerliNo) {
+    red('talep no gecersiz');
+  }
+  if (ev.crypto_hub_node_yeni_b64 !== '') {
+    red('bekleyen pakette deger var (beklenmiyor)');
+  }
   const vt = db || require('../db/index.cjs');
   let row = null;
   try {
     const r = await vt.query(
       `SELECT id, tenant_key, grup, plan_sha, smart_ticket_id, kapandi_at, yeni_deger_secret FROM crypto_hub_node_changes WHERE id = $1`,
-      [talepId],
+      [talepId]
     );
     row = r?.rows?.[0];
   } catch {
     red('kayit okunamadi');
   }
-  if (!row) red('kayit yok');
-  if (row.kapandi_at != null) red('talep kapanmis');
-  if (row.tenant_key !== ev.crypto_hub_tenant || row.grup !== ev.crypto_hub_node_grup)
+  if (!row) {
+    red('kayit yok');
+  }
+  if (row.kapandi_at != null) {
+    red('talep kapanmis');
+  }
+  if (row.tenant_key !== ev.crypto_hub_tenant || row.grup !== ev.crypto_hub_node_grup) {
     red('kayit uyusmuyor');
+  }
   // ACILIYOR'da kalmis satirda (bilete baglanamadi) smart_ticket_id null olabilir: kabul.
-  if (row.smart_ticket_id != null && Number(row.smart_ticket_id) !== Number(ticket.id))
+  if (row.smart_ticket_id != null && Number(row.smart_ticket_id) !== Number(ticket.id)) {
     red('bilet uyusmuyor');
+  }
   const planSha = sha256(
     String(ev.crypto_hub_node_plan_b64 || '') +
       String(ev.crypto_hub_node_expect_b64 || '') +
-      String(ev.crypto_hub_node_new_sha_b64 || ''),
+      String(ev.crypto_hub_node_new_sha_b64 || '')
   );
-  if (planSha !== String(row.plan_sha || '').trim()) red('plan ozeti uyusmuyor');
+  if (planSha !== String(row.plan_sha || '').trim()) {
+    red('plan ozeti uyusmuyor');
+  }
   const sakli = row.yeni_deger_secret;
-  if (sakli == null || sakli === '') red('deger yok (temizlenmis)');
+  if (sakli == null || sakli === '') {
+    red('deger yok (temizlenmis)');
+  }
   const envMod = require('../db/env-overrides.cjs');
-  if (process.env.NODE_ENV === 'production' && !String(sakli).startsWith(envMod.ENC_PREFIX))
+  if (process.env.NODE_ENV === 'production' && !String(sakli).startsWith(envMod.ENC_PREFIX)) {
     red('deger sifresiz');
+  }
   let yeniB64 = '';
   try {
     yeniB64 = envMod.decryptSecretValue(String(sakli));
@@ -2839,10 +3093,12 @@ async function launchOncesiDegerEkle(ticket, { db } = {}) {
   let zarf = null;
   let newSha = null;
   try {
-    if (!B64_RE.test(yeniB64) || yeniB64.length > N.YENI_B64_AZAMI) throw new Error('b64');
+    if (!B64_RE.test(yeniB64) || yeniB64.length > N.YENI_B64_AZAMI) {
+      throw new Error('b64');
+    }
     zarf = JSON.parse(Buffer.from(yeniB64, 'base64').toString('utf8'));
     newSha = JSON.parse(
-      Buffer.from(String(ev.crypto_hub_node_new_sha_b64 || ''), 'base64').toString('utf8'),
+      Buffer.from(String(ev.crypto_hub_node_new_sha_b64 || ''), 'base64').toString('utf8')
     );
   } catch {
     red('deger bicimi gecersiz');
@@ -2852,8 +3108,9 @@ async function launchOncesiDegerEkle(ticket, { db } = {}) {
     red('deger bicimi gecersiz');
   }
   const degerler = zarf.degerler;
-  if (!nesne(degerler) || Object.values(degerler).some((v) => typeof v !== 'string'))
+  if (!nesne(degerler) || Object.values(degerler).some((v) => typeof v !== 'string')) {
     red('deger bicimi gecersiz');
+  }
   const bos = Object.keys(degerler).filter((r) => degerler[r] === '');
   const bosOnay = zarf.bos_onay;
   if (
@@ -2873,7 +3130,7 @@ async function launchOncesiDegerEkle(ticket, { db } = {}) {
   }
   return {
     extraVars: { ...ev, crypto_hub_node_yeni_b64: yeniB64 },
-    gizliler: [yeniB64, ...Object.values(degerler).filter((v) => v !== '')],
+    gizliler: [yeniB64, ...Object.values(degerler).filter((v) => v !== '')]
   };
 }
 
@@ -2886,17 +3143,23 @@ async function launchOncesiDegerEkle(ticket, { db } = {}) {
  */
 function launchPenceresiDenetle(pl, simdi = new Date()) {
   const { ocoWindowStartIso, ocoWindowEndIso, sonBaslamaIso, pencereBekle } = pl || {};
-  if (!ocoWindowStartIso && !ocoWindowEndIso) return;
+  if (!ocoWindowStartIso && !ocoWindowEndIso) {
+    return;
+  }
   if (!ocoWindowStartIso || !ocoWindowEndIso || pencereBekle !== true) {
     throw new Error(METIN.ocoPaketEksik);
   }
   const plan = require('../oco/window.cjs').nextRunAt({
     windowStart: new Date(ocoWindowStartIso),
     windowEnd: new Date(ocoWindowEndIso),
-    now: simdi,
+    now: simdi
   });
-  if (plan.mode === 'none') throw new Error(plan.reason);
-  if (plan.mode !== 'now') throw new Error(METIN.ocoAcilmadi);
+  if (plan.mode === 'none') {
+    throw new Error(plan.reason);
+  }
+  if (plan.mode !== 'now') {
+    throw new Error(METIN.ocoAcilmadi);
+  }
   const son = new Date(sonBaslamaIso).getTime();
   if (!Number.isFinite(son) || simdi.getTime() > son) {
     throw new Error(METIN.ocoSonGecti);
@@ -2907,9 +3170,11 @@ function launchPenceresiDenetle(pl, simdi = new Date()) {
 function gizliTemizle(metin, gizliler) {
   let s = String(metin == null ? '' : metin);
   const liste = [...new Set((gizliler || []).filter((x) => typeof x === 'string' && x))].sort(
-    (a, b) => b.length - a.length,
+    (a, b) => b.length - a.length
   );
-  for (const g of liste) s = s.split(g).join('****');
+  for (const g of liste) {
+    s = s.split(g).join('****');
+  }
   return s.slice(0, 500);
 }
 
@@ -2950,5 +3215,5 @@ module.exports = {
   DOGRUDAN_TAKILDI_DK,
   ONAYSIZ_KOD,
   kesinRet,
-  _sifirla,
+  _sifirla
 };

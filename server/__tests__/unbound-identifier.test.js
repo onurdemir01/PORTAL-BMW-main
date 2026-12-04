@@ -68,7 +68,7 @@ function tscCalistir(config) {
       cwd: ROOT,
       encoding: 'utf8',
       stdio: 'pipe',
-      maxBuffer: 64 * 1024 * 1024,
+      maxBuffer: 64 * 1024 * 1024
     });
     return { cikti: '', calisti: true };
   } catch (e) {
@@ -92,7 +92,7 @@ test('tsconfig.server-check.json repoda var; server/**/*.cjs, Node testleri (*.t
     'shared/**/*.cjs',
     'scripts/**/*.cjs',
     'scripts/**/*.mjs',
-    'scripts/**/*.js',
+    'scripts/**/*.js'
   ]);
 });
 
@@ -104,7 +104,7 @@ test('server/**/*.cjs icinde TANIMSIZ KIMLIK yok (gateVars sinifi)', () => {
   assert.deepEqual(
     unbound,
     [],
-    'bu satirlar CALISTIGINDA ReferenceError verir:\n' + unbound.join('\n'),
+    'bu satirlar CALISTIGINDA ReferenceError verir:\n' + unbound.join('\n')
   );
 });
 
@@ -119,7 +119,7 @@ test('bekcinin kendisi kor DEGIL: sentetik bir ihlali yakalar', () => {
     const probe = path.join(dir, '__unbound_probe__.cjs');
     fs.writeFileSync(
       probe,
-      "'use strict';\nfunction f() { return buSeyTanimliDegil; }\nmodule.exports = { f };\n",
+      "'use strict';\nfunction f() { return buSeyTanimliDegil; }\nmodule.exports = { f };\n"
     );
     // Gercek yapilandirmayi DEVRALIR: olculen derleyici secenekleri gercek olanlar.
     const probeConfig = path.join(dir, 'tsconfig.probe.json');
@@ -133,8 +133,8 @@ test('bekcinin kendisi kor DEGIL: sentetik bir ihlali yakalar', () => {
         // TS2688 ile durur ve sentetik ihlali HIC gormeden bekci "kor" der: dogru
         // sonuc, YANLIS sebep. Sebebin dogru olmasi sonucun dogru olmasi kadar onemli.
         compilerOptions: { typeRoots: [posix(path.join(ROOT, 'node_modules', '@types'))] },
-        include: ['__unbound_probe__.cjs'],
-      }),
+        include: ['__unbound_probe__.cjs']
+      })
     );
 
     const { cikti, calisti } = tscCalistir(probeConfig);
@@ -142,7 +142,7 @@ test('bekcinin kendisi kor DEGIL: sentetik bir ihlali yakalar', () => {
     assert.match(
       cikti,
       /__unbound_probe__\.cjs.*error TS2304/,
-      'tsc sentetik ihlali yakalamadi — bekci kor, yesil olmasi hicbir sey ifade etmez',
+      'tsc sentetik ihlali yakalamadi — bekci kor, yesil olmasi hicbir sey ifade etmez'
     );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

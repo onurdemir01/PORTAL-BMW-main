@@ -50,7 +50,7 @@ function checkScalexPackage() {
     fail(
       'ScaleX surum ucluSU AYRISMIS',
       `VERSION=${version} PACKAGE_VERSION=${runnerVersion} EXPECTED=${expected}`,
-      'Ucunu de ayni sayiya getirin (runner degistiyse hepsi artar).',
+      'Ucunu de ayni sayiya getirin (runner degistiyse hepsi artar).'
     );
   } else {
     ok('ScaleX surum ucluSU tutarli', `surum ${version}`);
@@ -65,7 +65,7 @@ function checkScalexPackage() {
     fail(
       'ScaleX runner ozeti MANIFEST ile uyusmuyor',
       `gercek=${actualSha.slice(0, 16)}… manifest=${String(declaredSha).slice(0, 16)}…`,
-      'Runner degistiyse VERSION artirin ve PACKAGE_MANIFEST ozetini yenileyin.',
+      'Runner degistiyse VERSION artirin ve PACKAGE_MANIFEST ozetini yenileyin.'
     );
   } else {
     ok('ScaleX runner ozeti manifest ile ayni', actualSha.slice(0, 16) + '…');
@@ -84,14 +84,14 @@ function checkManualCopies(scalexVersion) {
     `Portal paket surumu ${scalexVersion} bekliyor.`,
     'AWX projesindeki bmw_portal/scalex/scalex_app/VERSION dosyasi da ' +
       `"${scalexVersion}" olmali. Degilse server/ansible/playbooks/bmw_portal/scalex/scalex_app/ ` +
-      'klasorunu oldugu gibi kopyalayin. (Uyusmazlikta ekran tahmin etmez, soyler.)',
+      'klasorunu oldugu gibi kopyalayin. (Uyusmazlikta ekran tahmin etmez, soyler.)'
   );
   warn(
     'AWX kopyasi ELLE dogrulanmali: ocp_telnet_control.yml',
     'Repo kopyasi REFERANS; portal onu calistirmaz.',
     'server/ansible/playbooks/bmw_portal/telnet_openshift/telnet_openshift.yaml icerigini AWX projesindeki ' +
       'bmw_openshift_jobs/ocp_telnet_control.yml dosyasina kopyalayin. ' +
-      'Kopyalanmazsa "pod hazir degil" durumu yine KAPALI olarak raporlanir.',
+      'Kopyalanmazsa "pod hazir degil" durumu yine KAPALI olarak raporlanir.'
   );
 }
 
@@ -113,7 +113,7 @@ function checkPlaybookRevisions() {
     warn(
       'Playbook surum damgasi DOGRULANAMADI',
       `scripts/playbook-rev.cjs okunamadi: ${e.message}`,
-      '`npm run playbook:rev -- --check` ile elle bakin.',
+      '`npm run playbook:rev -- --check` ile elle bakin.'
     );
     return;
   }
@@ -124,7 +124,7 @@ function checkPlaybookRevisions() {
     fail(
       "Playbook surum damgasi manifest'i YOK",
       'server/ansible/playbook-revisions.json okunamadi.',
-      '`npm run playbook:rev` calistirin.',
+      '`npm run playbook:rev` calistirin.'
     );
     return;
   }
@@ -136,7 +136,7 @@ function checkPlaybookRevisions() {
       'Playbook surum damgasi GUNCEL DEGIL',
       bayat.join(', '),
       '`npm run playbook:rev` calistirip degisikligi commit edin. Damga guncellenmezse ' +
-        'portal AWX kopyasinin bayat oldugunu ANLAYAMAZ.',
+        'portal AWX kopyasinin bayat oldugunu ANLAYAMAZ.'
     );
     return;
   }
@@ -145,14 +145,14 @@ function checkPlaybookRevisions() {
     'Playbook surum damgalari guncel',
     Object.entries(computed)
       .map(([k, v]) => `${k.split('/').pop()}=${v.revision}`)
-      .join(', '),
+      .join(', ')
   );
   warn(
     'AWX kopyasi ELLE dogrulanmali: logx/ocp/',
     'Portal, AWX isinin yayinladigi damgayi yukaridakiyle karsilastirir.',
     'server/ansible/playbooks/bmw_portal/logx/ocp/ klasorunu AWX projesindeki bmw_portal/logx/ocp/ ' +
       'altina kopyalayin. Kopyalanmazsa isler kosar ama portal "AWX\'teki kopya eski" uyarisi ' +
-      'gosterir — ve gosterdiginde HAKLIDIR.',
+      'gosterir — ve gosterdiginde HAKLIDIR.'
   );
 }
 
@@ -166,13 +166,18 @@ function checkEnvExample() {
   const used = new Set();
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '.git') continue;
+      if (e.name === 'node_modules' || e.name === '.git') {
+        continue;
+      }
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (/\.(cjs|mjs)$/.test(e.name)) {
+      if (e.isDirectory()) {
+        walk(p);
+      } else if (/\.(cjs|mjs)$/.test(e.name)) {
         const src = fs.readFileSync(p, 'utf8');
         for (const m of src.matchAll(/process\.env\.([A-Z0-9_]+)/g)) {
-          if (prefixes.some((pre) => m[1].startsWith(pre))) used.add(m[1]);
+          if (prefixes.some((pre) => m[1].startsWith(pre))) {
+            used.add(m[1]);
+          }
         }
       }
     }
@@ -185,7 +190,7 @@ function checkEnvExample() {
     fail(
       '.env.example EKSIK degisken tasiyor',
       missing.join(', '),
-      'Her birini `.env.example` icine bir aciklamayla ekleyin.',
+      'Her birini `.env.example` icine bir aciklamayla ekleyin.'
     );
   } else {
     ok('.env.example butunlugu', `${used.size} degisken belgeli`);
@@ -199,7 +204,7 @@ function checkPlaybookRegistry() {
     'ScaleX/LogX/Telnet AWX sablon kimlikleri DB`de (ansible_playbook_registry) ya da .env`de tutulur.',
     'Admin > Playbook Kayitlari ekraninda su anahtarlarin template ID`si dolu olmali: ' +
       'scalex_run, scalex_discovery, logx_ocp_app_discovery, telnet_openshift_operation. ' +
-      'Bos olan bir anahtar ilgili ozelligi 501 ile kapatir.',
+      'Bos olan bir anahtar ilgili ozelligi 501 ile kapatir.'
   );
 }
 
@@ -216,13 +221,13 @@ function checkEnvSuffixMap() {
     warn(
       'Ortam eki haritasi dogrulanamadi',
       'server/db/mssql-setup.cjs okunamadi.',
-      'QA ortami icin `logx_env_suffix_map` satirini Admin ekranindan elle dogrulayin.',
+      'QA ortami icin `logx_env_suffix_map` satirini Admin ekranindan elle dogrulayin.'
     );
     return;
   }
   const seed = setup.slice(
     setup.indexOf('const ENV_SUFFIX_SEED'),
-    setup.indexOf('async function seedEnvSuffixMap'),
+    setup.indexOf('async function seedEnvSuffixMap')
   );
   const labels = [...seed.matchAll(/env_label:\s*'([^']+)'/g)].map((m) => m[1]);
   if (labels.includes('QA')) {
@@ -239,7 +244,7 @@ function checkEnvSuffixMap() {
     'QA ortamindaki EAR klasorleri ortam etiketi ALMAZ (bos gorunur). Dogru son eki ' +
       'Admin > LogX Yonetimi > Legacy Ortam Son-Eki bolumunden ekleyin. ' +
       "Seed'e yazilmadi cunku ekin harfi dogrulanmadi; yanlis bir deger prod'da " +
-      'yanlis ortam etiketi uretirdi.',
+      'yanlis ortam etiketi uretirdi.'
   );
 }
 
@@ -286,8 +291,12 @@ function checkNodeVersion() {
   const bad = [];
   for (const [key, meta] of Object.entries(lock.packages || {})) {
     const range = meta?.engines?.node;
-    if (!range || !key.startsWith('node_modules/')) continue;
-    if (satisfies(running, range)) continue;
+    if (!range || !key.startsWith('node_modules/')) {
+      continue;
+    }
+    if (satisfies(running, range)) {
+      continue;
+    }
     const name = key.slice('node_modules/'.length);
     // Ic ice kopya: `a/node_modules/b` -> sahibi `a`.
     const nested = name.includes('/node_modules/');
@@ -298,7 +307,7 @@ function checkNodeVersion() {
   if (bad.length === 0) {
     ok(
       'Node surumu',
-      `${running}${simulated ? ' (simule)' : ''} — tum paketlerin engines araligi karsilaniyor`,
+      `${running}${simulated ? ' (simule)' : ''} — tum paketlerin engines araligi karsilaniyor`
     );
     return;
   }
@@ -313,21 +322,21 @@ function checkNodeVersion() {
     lines.push(
       'CALISMA ZAMANI: ' +
         runtimeBad.map((b) => `${b.name} (${b.range})`).join(', ') +
-        ' — bunlar uygulama icinde kosuyor.',
+        ' — bunlar uygulama icinde kosuyor.'
     );
   }
   if (devBad.length) {
     lines.push(
       'Gelistirme: ' +
         devBad.map((b) => b.name).join(', ') +
-        ' — yalnizca gelistirici/CI makinesinde kosar.',
+        ' — yalnizca gelistirici/CI makinesinde kosar.'
     );
   }
   warn(
     `Node ${running}${simulated ? ' (simule)' : ''}: ${bad.length} paket engines araligini karsilamiyor`,
     lines.join(' | '),
     'Node 22`ye gecince bu uyarilar biter. Gecis: docs/DEVREYE-ALMA.md > "Node 22`ye gecis". ' +
-      'package.json `engines` gercek uyumluluk araligi (^22.22.2 || ^24.15.0 || >=26.0.0); guvenlik tabani ayri: acilis uyarisi (server/node-guvenlik.cjs).',
+      'package.json `engines` gercek uyumluluk araligi (^22.22.2 || ^24.15.0 || >=26.0.0); guvenlik tabani ayri: acilis uyarisi (server/node-guvenlik.cjs).'
   );
 }
 
@@ -350,7 +359,7 @@ function checkGates() {
     fail(
       'lint:ascii kapisi ACIK',
       'Ihlal bulundugunda cikis kodu 1 donmuyor.',
-      'scripts/check-ascii.cjs icinde process.exit(1) geri konmali.',
+      'scripts/check-ascii.cjs icinde process.exit(1) geri konmali.'
     );
   } else {
     ok('lint:ascii kapisi kapali', 'ihlalde exit 1');
@@ -364,15 +373,17 @@ function checkGates() {
     ['npm test', /npm test\b/],
     ['npm run test:ui', /npm run test:ui\b/],
     ['npm run lint', /npm run lint\b(?!:)/],
-    ['npm run lint:ascii', /npm run lint:ascii\b/],
+    ['npm run lint:ascii', /npm run lint:ascii\b/]
   ]) {
-    if (re.test(jenkins)) ok(`CI adimi var: ${label}`, '');
-    else
+    if (re.test(jenkins)) {
+      ok(`CI adimi var: ${label}`, '');
+    } else {
       fail(
         `CI adimi EKSIK: ${label}`,
         'Jenkinsfile bu adimi calistirmiyor.',
-        'Jenkinsfile`a ekleyin.',
+        'Jenkinsfile`a ekleyin.'
       );
+    }
   }
 }
 
@@ -382,14 +393,18 @@ function report() {
   console.log('\n=== DEVREYE ALMA ON KONTROLU ===\n');
   for (const r of results) {
     console.log(`[${icon[r.level]}] ${r.title}`);
-    if (r.detail) console.log(`          ${r.detail}`);
-    if (r.fix) console.log(`          → ${r.fix}`);
+    if (r.detail) {
+      console.log(`          ${r.detail}`);
+    }
+    if (r.fix) {
+      console.log(`          → ${r.fix}`);
+    }
   }
   const fails = results.filter((r) => r.level === 'fail').length;
   const warns = results.filter((r) => r.level === 'warn').length;
   console.log('');
   console.log(
-    `Sonuc: ${results.length - fails - warns} tamam · ${warns} elle dogrulanacak · ${fails} eksik`,
+    `Sonuc: ${results.length - fails - warns} tamam · ${warns} elle dogrulanacak · ${fails} eksik`
   );
   if (warns) {
     console.log('');
@@ -401,7 +416,9 @@ function report() {
 }
 
 const v = checkScalexPackage();
-if (v) checkManualCopies(v);
+if (v) {
+  checkManualCopies(v);
+}
 checkPlaybookRevisions();
 checkEnvExample();
 checkPlaybookRegistry();

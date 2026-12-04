@@ -21,7 +21,7 @@ import {
   kesifSorunlari,
   sorunVar,
   eksikOzeti,
-  type LegacySorunlar as Sorunlar,
+  type LegacySorunlar as Sorunlar
 } from '@/components/logx_v2/shared/legacySonuc';
 import { legacySebep } from '@/utils/legacySebep';
 import LegacySorunlar from '@/components/logx_v2/shared/LegacySorunlar';
@@ -33,7 +33,7 @@ const m = vi.hoisted(() => ({
   getRequest: vi.fn(),
   jobOutput: vi.fn(),
   resources: vi.fn(),
-  playbookReadiness: vi.fn(),
+  playbookReadiness: vi.fn()
 }));
 vi.mock('@/api/logxV2Api', () => ({
   logxV2Api: {
@@ -41,20 +41,22 @@ vi.mock('@/api/logxV2Api', () => ({
     jobOutput: m.jobOutput,
     playbookReadiness: m.playbookReadiness,
     downloadUrl: (t: string) => `/indir/${t}`,
-    manage: { resources: m.resources },
-  },
+    manage: { resources: m.resources }
+  }
 }));
 
 type Ornek = { ne: string; is_basarili: boolean; sonuc: Record<string, unknown> };
 const ORNEKLER = JSON.parse(
   readFileSync(
     resolve(process.cwd(), 'src/components/logx_v2/__tests__/fixtures/legacy-sonuc-ornekleri.json'),
-    'utf8',
-  ),
+    'utf8'
+  )
 ) as Record<string, Ornek>;
 const ornek = (ad: string) => {
   const o = ORNEKLER[ad];
-  if (!o) throw new Error(`ornek yok: ${ad}`);
+  if (!o) {
+    throw new Error(`ornek yok: ${ad}`);
+  }
   return o.sonuc;
 };
 
@@ -80,8 +82,8 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
       {
         host: 'localhost',
         path: '/vhosting8/APPX-T.ear/log2/server.log',
-        sebep: 'Dosya okunamiyor',
-      },
+        sebep: 'Dosya okunamiyor'
+      }
     ]);
     expect([s.istenen, s.alinan]).toEqual([3, 1]);
     expect(sorunVar(s)).toBe(true);
@@ -100,7 +102,7 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
   it('LS3 çok sunucu KISMİ: düşen sunucu tek satır, dosyaları ayrıca sayılmaz', () => {
     const s = aktarimSorunlari(ornek('aktarim_cok_kismi'));
     expect(s.sunucular.map((h) => [h.host, h.durum, h.dosyaSayisi])).toEqual([
-      ['SUNUCU-B', 'error', 1],
+      ['SUNUCU-B', 'error', 1]
     ]);
     expect(s.dosyalar).toEqual([]);
     expect([s.istenen, s.alinan]).toEqual([2, 1]);
@@ -121,11 +123,11 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
       host: 'sunucu-a',
       path: '/vhosting8/APPX-T.ear/log2/gitti.log',
       status: 'error',
-      error: 'Dosya bulunamadi',
+      error: 'Dosya bulunamadi'
     });
     const s = aktarimSorunlari(sonuc);
     expect(s.dosyalar).toEqual([
-      { host: 'SUNUCU-A', path: '/vhosting8/APPX-T.ear/log2/gitti.log', sebep: 'Dosya bulunamadi' },
+      { host: 'SUNUCU-A', path: '/vhosting8/APPX-T.ear/log2/gitti.log', sebep: 'Dosya bulunamadi' }
     ]);
     expect([s.istenen, s.alinan]).toEqual([3, 1]);
   });
@@ -136,8 +138,8 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
         host: 'OLMAYAN-SUNUCU',
         durum: 'unreachable',
         sebep: 'sonuc bildirmedi (AWX envanterinde eslesmedi)',
-        dosyaSayisi: 0,
-      },
+        dosyaSayisi: 0
+      }
     ]);
     const s = kesifSorunlari(ornek('kesif_okunamayan'));
     expect(s.sunucular[0]).toMatchObject({ host: 'LOCALHOST', durum: 'error' });
@@ -149,7 +151,7 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
     // olusturulamadi" demişti. Sebep artık yayınlanıyor; ekranın onu GÖSTERDİĞİ ölçülür.
     const yok = aktarimSorunlari(ornek('aktarim_tek_gecici_alan_yok'));
     expect(yok.genel).toBe(
-      'Gecici alan bulunamadi. Adaylar: /dumpdir: dizin degil (dosya) | /olmayan-dizin: yok',
+      'Gecici alan bulunamadi. Adaylar: /dumpdir: dizin degil (dosya) | /olmayan-dizin: yok'
     );
     // Dosyaların kendisinde sorun yok: sebep dosya satırlarına DAĞITILMAZ.
     expect(yok.sunucular).toEqual([]);
@@ -158,7 +160,7 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
 
     const yazilamadi = aktarimSorunlari(ornek('aktarim_tek_ziplenemedi'));
     expect(yazilamadi.genel).toMatch(
-      /ziplenemedi\. 1\. deneme \(\/dump\): .+ \| 2\. deneme \(\/dump2\): /,
+      /ziplenemedi\. 1\. deneme \(\/dump\): .+ \| 2\. deneme \(\/dump2\): /
     );
 
     const cok = aktarimSorunlari(ornek('aktarim_cok_gecici_alan_yok'));
@@ -168,8 +170,8 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
         host: 'SUNUCU-B',
         durum: 'error',
         sebep: 'Gecici alan bulunamadi. Adaylar: /alan-sunucu-b: yok',
-        dosyaSayisi: 1,
-      },
+        dosyaSayisi: 1
+      }
     ]);
     expect([cok.istenen, cok.alinan]).toEqual([2, 1]);
   });
@@ -178,7 +180,7 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
     const tam = {
       overall_status: 'success',
       error: '',
-      per_file_status: [{ host: 'h', path: '/a', status: 'ok', error: '' }],
+      per_file_status: [{ host: 'h', path: '/a', status: 'ok', error: '' }]
     };
     expect(sorunVar(aktarimSorunlari(tam))).toBe(false);
     for (const bozuk of [null, undefined, 'metin', 7, [], { hosts: 'x' }, { hosts: [null, 3] }]) {
@@ -187,7 +189,7 @@ describe('legacySonuc: gerçek playbook çıktılarından özet', () => {
     }
     expect(sorunVar(null)).toBe(false);
     expect(sorunVar(kesifSorunlari({ hosts: [{ host: 'OK1', status: 'ok', files: [] }] }))).toBe(
-      false,
+      false
     );
   });
 });
@@ -198,7 +200,9 @@ describe('legacySebep: gerçek metinler -> bir cümlelik özet', () => {
   it('SB1 örnek dosyasındaki HER sebep bir özete çevrilir (çevrilmeyen kalmaz)', () => {
     const sebepler = new Set<string>();
     for (const [ad, o] of Object.entries(ORNEKLER)) {
-      if (ad.startsWith('_')) continue;
+      if (ad.startsWith('_')) {
+        continue;
+      }
       const s = ad.startsWith('kesif') ? kesifSorunlari(o.sonuc) : aktarimSorunlari(o.sonuc);
       [s.genel, ...s.sunucular.map((h) => h.sebep), ...s.dosyalar.map((f) => f.sebep)]
         .filter(Boolean)
@@ -220,23 +224,23 @@ describe('legacySebep: gerçek metinler -> bir cümlelik özet', () => {
     expect(ozet(SSH_KESIF)).toBe('Sunucuya bağlanılamadı.');
     // "Permission denied" içerse de bu bir DİZİN tarama sorunudur, dosya değil.
     expect(ozet(kesifSorunlari(ornek('kesif_okunamayan')).sunucular[0].sebep)).toMatch(
-      /okunamayan bir dizin/,
+      /okunamayan bir dizin/
     );
     expect(ozet('Dosya bulunamadi')).toMatch(/artık yerinde değil/);
     expect(ozet('Dosya okunamiyor')).toBe('Dosya okunamıyor (yetki).');
     expect(ozet('Path normal dosya degil')).toMatch(/normal bir dosya değil/);
     expect(ozet('Dosya was ile denetlenemedi: Missing sudo password')).toMatch(
-      /kullanıcıya geçilemedi/,
+      /kullanıcıya geçilemedi/
     );
     expect(ozet('dzdo: a password is required')).toMatch(/kullanıcıya geçilemedi/);
     expect(ozet('awxsvc is not in the sudoers file. This incident will be reported.')).toMatch(
-      /kullanıcıya geçilemedi/,
+      /kullanıcıya geçilemedi/
     );
     expect(ozet(aktarimSorunlari(ornek('aktarim_cok_kismi')).sunucular[0].sebep)).toBe(
-      'Bu sunucuda seçilen dosyaların hiçbiri alınamadı.',
+      'Bu sunucuda seçilen dosyaların hiçbiri alınamadı.'
     );
     expect(ozet(aktarimSorunlari(ornek('aktarim_cok_basarisiz')).genel)).toBe(
-      'Hiçbir sunucudan arşivlenecek dosya alınamadı.',
+      'Hiçbir sunucudan arşivlenecek dosya alınamadı.'
     );
   });
 
@@ -245,45 +249,46 @@ describe('legacySebep: gerçek metinler -> bir cümlelik özet', () => {
     const ARSIV = /^Loglar sunucuda arşivlenemedi/;
     expect(ozet(aktarimSorunlari(ornek('aktarim_tek_gecici_alan_yok')).genel)).toMatch(ALAN);
     expect(ozet(aktarimSorunlari(ornek('aktarim_cok_gecici_alan_yok')).sunucular[0].sebep)).toMatch(
-      ALAN,
+      ALAN
     );
     expect(ozet(aktarimSorunlari(ornek('aktarim_tek_ziplenemedi')).genel)).toMatch(ARSIV);
     // "Permission denied" taşısalar da bunlar "Dosya okunamıyor (yetki)" DEĞİLDİR: seçilen
     // dosya okunabiliyor, yazılacak yer yok.
     expect(
       ozet(
-        'Gecici alan bulunamadi. Adaylar: /sw/x: was ile denetlenemedi: Permission denied | /tmp: yok',
-      ),
+        'Gecici alan bulunamadi. Adaylar: /sw/x: was ile denetlenemedi: Permission denied | /tmp: yok'
+      )
     ).toMatch(ALAN);
     expect(
       ozet(
-        "Loglar was kullanicisiyla ziplenemedi. 1. deneme (/tmp): [Errno 13] Permission denied: '/tmp/logx-a-H1'",
-      ),
+        "Loglar was kullanicisiyla ziplenemedi. 1. deneme (/tmp): [Errno 13] Permission denied: '/tmp/logx-a-H1'"
+      )
     ).toMatch(ARSIV);
     // Asıl sorun bağlantıysa o söylenir (sıra: bağlantı her şeyden önce).
     expect(
       ozet(
-        'Gecici alan bulunamadi. Adaylar: /sw/x: was ile denetlenemedi: Failed to connect to the host via ssh: timed out',
-      ),
+        'Gecici alan bulunamadi. Adaylar: /sw/x: was ile denetlenemedi: Failed to connect to the host via ssh: timed out'
+      )
     ).toBe('Sunucuya bağlanılamadı.');
     // Ham metin adayları ve asıl hatayı taşır: özetin altında gösterilir.
-    for (const ad of ['aktarim_tek_gecici_alan_yok', 'aktarim_tek_ziplenemedi'])
+    for (const ad of ['aktarim_tek_gecici_alan_yok', 'aktarim_tek_ziplenemedi']) {
       expect(legacySebep(aktarimSorunlari(ornek(ad)).genel), ad).toMatchObject({
         cevrildi: true,
-        hamEkBilgi: true,
+        hamEkBilgi: true
       });
+    }
   });
 
   it('SB3 tanınmayan metin AYNEN geçer (uydurma özet yok); boş metin söylenir', () => {
     expect(legacySebep('bilinmeyen bir sey oldu')).toMatchObject({
       ozet: 'bilinmeyen bir sey oldu',
       ham: 'bilinmeyen bir sey oldu',
-      cevrildi: false,
+      cevrildi: false
     });
     expect(legacySebep('')).toMatchObject({
       ozet: 'Sebep bildirilmedi.',
       ham: '',
-      cevrildi: false,
+      cevrildi: false
     });
     expect(legacySebep(undefined).ozet).toBe('Sebep bildirilmedi.');
   });
@@ -295,7 +300,7 @@ describe('legacySebep: gerçek metinler -> bir cümlelik özet', () => {
       'Dosya okunamiyor',
       'Path normal dosya degil',
       'sonuc bildirmedi',
-      'sonuc bildirmedi (AWX envanterinde eslesmedi)',
+      'sonuc bildirmedi (AWX envanterinde eslesmedi)'
     ]) {
       expect(legacySebep(sabit), sabit).toMatchObject({ cevrildi: true, hamEkBilgi: false });
     }
@@ -306,7 +311,7 @@ describe('legacySebep: gerçek metinler -> bir cümlelik özet', () => {
       kesifSorunlari(ornek('kesif_okunamayan')).sunucular[0].sebep,
       aktarimSorunlari(ornek('aktarim_tek_basarisiz')).sunucular[0].sebep,
       aktarimSorunlari(ornek('aktarim_cok_kismi')).sunucular[0].sebep,
-      aktarimSorunlari(ornek('aktarim_cok_basarisiz')).genel,
+      aktarimSorunlari(ornek('aktarim_cok_basarisiz')).genel
     ]) {
       expect(legacySebep(bilgili), bilgili).toMatchObject({ cevrildi: true, hamEkBilgi: true });
     }
@@ -323,7 +328,7 @@ describe('LegacySorunlar bileşeni', () => {
         sunucuBasligi="Dosya alınamayan sunucular"
         manualHosts={['sunucu-b']}
         sorunlar={aktarimSorunlari(ornek('aktarim_cok_kismi'))}
-      />,
+      />
     );
     const t = screen.getByTestId('liste').textContent || '';
     expect(t).toMatch(/Dosya alınamayan sunucular:/);
@@ -333,7 +338,7 @@ describe('LegacySorunlar bileşeni', () => {
     expect(t).toMatch(/Bu sunucuda seçilen dosyaların hiçbiri alınamadı\./);
     // Ham sebep kaybolmaz.
     expect(screen.getByTestId('logx-ham-sebep').textContent).toBe(
-      'Bu hostta arsivlenecek okunabilir dosya yok; dosya basina sebep: Dosya bulunamadi',
+      'Bu hostta arsivlenecek okunabilir dosya yok; dosya basina sebep: Dosya bulunamadi'
     );
   });
 
@@ -341,7 +346,7 @@ describe('LegacySorunlar bileşeni', () => {
     const dosyalar = Array.from({ length: 53 }, (_, i) => ({
       host: 'H1',
       path: `/vhosting8/A.ear/log1/f${i}.log`,
-      sebep: 'Dosya bulunamadi',
+      sebep: 'Dosya bulunamadi'
     }));
     render(<LegacySorunlar testId="liste" sunucuBasligi="x" sorunlar={{ ...bos, dosyalar }} />);
     expect(screen.getAllByText(/f\d+\.log/)).toHaveLength(20);
@@ -355,9 +360,9 @@ describe('LegacySorunlar bileşeni', () => {
         sunucuBasligi="x"
         sorunlar={{
           ...bos,
-          sunucular: [{ host: 'H1', durum: 'error', sebep: uzun, dosyaSayisi: 0 }],
+          sunucular: [{ host: 'H1', durum: 'error', sebep: uzun, dosyaSayisi: 0 }]
         }}
-      />,
+      />
     );
     const ham = screen.getByTestId('logx-ham-sebep');
     expect((ham.textContent || '').length).toBe(401);
@@ -370,7 +375,7 @@ describe('FailedStep ve DownloadStep yuvaları', () => {
     const { unmount } = render(
       <FailedStep message="Transfer başarısız oldu." onRestart={() => {}}>
         <span data-testid="sebep">neden</span>
-      </FailedStep>,
+      </FailedStep>
     );
     const sebep = screen.getByTestId('sebep');
     const dugme = screen.getByRole('button', { name: /Yeniden Başla/ });
@@ -384,7 +389,7 @@ describe('FailedStep ve DownloadStep yuvaları', () => {
   it('LC5 DownloadStep: eksik arşiv "hazır" diye SUNULMAZ; uyarı indirme düğmesinden önce', () => {
     const indirme = { token: 't1', filename: 'a.zip', sizeBytes: 10, isFallback: false } as never;
     const { unmount } = render(
-      <DownloadStep download={indirme} onRestart={() => {}} eksik={<span>2 dosya yok</span>} />,
+      <DownloadStep download={indirme} onRestart={() => {}} eksik={<span>2 dosya yok</span>} />
     );
     expect(screen.getByText('Log dosyanız hazır — ama EKSİK')).toBeTruthy();
     const uyari = screen.getByTestId('logx-arsiv-eksik');
@@ -410,7 +415,7 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
     createdAt: '2026-10-07T10:00:00Z',
     updatedAt: '2026-10-07T10:00:00Z',
     expiresAt: '2026-10-08T10:00:00Z',
-    ...ek,
+    ...ek
   });
   const is = (id: number, jobType: string, artifacts: unknown, status = 'failed') => ({
     id,
@@ -420,12 +425,12 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
     artifacts,
     startedAt: null,
     finishedAt: null,
-    errorMessage: null,
+    errorMessage: null
   });
   const SAGLAM_KESIF = {
     overall_status: 'success',
     log_dir_regex: 'logs?[0-9]*',
-    hosts: [{ host: 'H1', status: 'ok', error: '', files: [] }],
+    hosts: [{ host: 'H1', status: 'ok', error: '', files: [] }]
   };
   const indirme = { token: 't1', filename: 'a.zip', sizeBytes: 10, isFallback: false };
 
@@ -441,9 +446,9 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
       request: istek({
         input: { app: 'APPX', hosts: ['OLMAYAN-SUNUCU'], manualHosts: ['OLMAYAN-SUNUCU'] },
         discoveryResult: sonuc,
-        errorMessage: 'Tüm sunucularda keşif başarısız oldu.',
+        errorMessage: 'Tüm sunucularda keşif başarısız oldu.'
       }),
-      jobs: [is(1, 'legacy_discovery', sonuc)],
+      jobs: [is(1, 'legacy_discovery', sonuc)]
     });
     const kutu = await screen.findByTestId('logx-basarisizlik-sebepleri');
     const t = kutu.textContent || '';
@@ -459,8 +464,8 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
       request: istek({ discoveryResult: SAGLAM_KESIF, errorMessage: 'Transfer başarısız oldu.' }),
       jobs: [
         is(1, 'legacy_discovery', SAGLAM_KESIF, 'successful'),
-        is(2, 'legacy_transfer', ornek('aktarim_tek_basarisiz')),
-      ],
+        is(2, 'legacy_transfer', ornek('aktarim_tek_basarisiz'))
+      ]
     });
     const t = (await screen.findByTestId('logx-basarisizlik-sebepleri')).textContent || '';
     expect(t).toMatch(/Dosya alınamayan sunucular:/);
@@ -475,13 +480,13 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
       jobs: [
         is(1, 'legacy_discovery', SAGLAM_KESIF, 'successful'),
         // AWX işi "successful" biter: playbook sonucu yayınlar, başarısızlığı sonuç söyler.
-        is(2, 'legacy_transfer', ornek('aktarim_tek_gecici_alan_yok'), 'successful'),
-      ],
+        is(2, 'legacy_transfer', ornek('aktarim_tek_gecici_alan_yok'), 'successful')
+      ]
     });
     const t = (await screen.findByTestId('logx-basarisizlik-sebepleri')).textContent || '';
     expect(t).toMatch(/geçici alan bulunamadı/);
     expect(screen.getByTestId('logx-ham-sebep').textContent).toBe(
-      'Gecici alan bulunamadi. Adaylar: /dumpdir: dizin degil (dosya) | /olmayan-dizin: yok',
+      'Gecici alan bulunamadi. Adaylar: /dumpdir: dizin degil (dosya) | /olmayan-dizin: yok'
     );
     // Seçilen dosyalar sorunlu DEĞİL: "dosya alınamadı" satırı uydurulmaz.
     expect(t).not.toMatch(/Dosya alınamayan sunucular/);
@@ -493,10 +498,10 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
       request: istek({ state: 'ready', discoveryResult: SAGLAM_KESIF }),
       jobs: [
         is(1, 'legacy_discovery', SAGLAM_KESIF, 'successful'),
-        is(2, 'legacy_transfer', ornek('aktarim_tek_kismi'), 'successful'),
+        is(2, 'legacy_transfer', ornek('aktarim_tek_kismi'), 'successful')
       ],
       download: indirme,
-      downloads: [indirme],
+      downloads: [indirme]
     });
     const t = (await screen.findByTestId('logx-arsiv-eksik')).textContent || '';
     expect(screen.getByText('Log dosyanız hazır — ama EKSİK')).toBeTruthy();
@@ -519,13 +524,13 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
           {
             overall_status: 'success',
             error: '',
-            per_file_status: [{ host: 'h1', path: '/a.log', status: 'ok', error: '' }],
+            per_file_status: [{ host: 'h1', path: '/a.log', status: 'ok', error: '' }]
           },
-          'successful',
-        ),
+          'successful'
+        )
       ],
       download: indirme,
-      downloads: [indirme],
+      downloads: [indirme]
     });
     expect(await screen.findByText('Log dosyanız hazır')).toBeTruthy();
     expect(screen.queryByTestId('logx-arsiv-eksik')).toBeNull();
@@ -535,9 +540,9 @@ describe('Sihirbaz: sebepler doğru ekrana, doğru kaynaktan', () => {
     ac({
       request: istek({
         discoveryResult: ornek('kesif_envanterde_yok'),
-        errorMessage: 'Kullanıcı tarafından iptal edildi.',
+        errorMessage: 'Kullanıcı tarafından iptal edildi.'
       }),
-      jobs: [is(1, 'legacy_discovery', null, 'canceled')],
+      jobs: [is(1, 'legacy_discovery', null, 'canceled')]
     });
     expect(await screen.findByText('Kullanıcı tarafından iptal edildi.')).toBeTruthy();
     await waitFor(() => expect(m.getRequest).toHaveBeenCalled());

@@ -41,12 +41,12 @@ test('UC2: LDAP fonksiyonlari NORMALIZE kullanici adi doner', () => {
   // kisi iki farkli yazimla dolasir.
   assert.ok(
     !/username: String\(user\.sAMAccountName/.test(ldap),
-    'bir LDAP yolu AD yazimini aynen donduruyor - kullanici adi iki bicimde dolasir',
+    'bir LDAP yolu AD yazimini aynen donduruyor - kullanici adi iki bicimde dolasir'
   );
   const sayi = (ldap.match(/username: normalizeUsername\(/g) || []).length;
   assert.ok(
     sayi >= 3,
-    `normalize edilen donus sayisi az: ${sayi} (login + arama + e-posta bekleniyor)`,
+    `normalize edilen donus sayisi az: ${sayi} (login + arama + e-posta bekleniyor)`
   );
 });
 
@@ -54,12 +54,12 @@ test('UC3: getUserIdentity verilen yazimi degil, normalize adi doner', () => {
   const users = duz(oku('users.cjs'));
   assert.ok(
     users.includes('const uname = normalizeUsername(username);'),
-    'getUserIdentity gelen yazimi aynen kullaniyor - AWX is atfina karisik yazim gider',
+    'getUserIdentity gelen yazimi aynen kullaniyor - AWX is atfina karisik yazim gider'
   );
   // Donen nesne de ayni degeri tasimali.
   assert.ok(
     users.includes('return { username: uname, displayName, mail };'),
-    'donen kullanici adi normalize edilmis degerden gelmiyor',
+    'donen kullanici adi normalize edilmis degerden gelmiyor'
   );
 });
 
@@ -69,18 +69,18 @@ test('UC4: yetki kurallari harf duyarsiz - yazarken ve okurken', () => {
   // YAZARKEN: user/group/email kucuk harf (role haric - rol adlari sabit yazimli).
   assert.ok(
     elements.includes("pt === 'role' ? pid : pid.toLowerCase()"),
-    'kural yazilirken kullanici/grup adi kucuk harfe cevrilmiyor',
+    'kural yazilirken kullanici/grup adi kucuk harfe cevrilmiyor'
   );
   // OKURKEN: kural indeksi ve kullanicinin adi ayni bicime getiriliyor.
   assert.ok(
     visibility.includes('String(r.principal_id).trim().toLowerCase()'),
-    'kural indeksi harf duyarsiz degil',
+    'kural indeksi harf duyarsiz degil'
   );
   assert.ok(
     visibility.includes("const usernameLower = ((user && user.username) || '').toLowerCase();") ||
       visibility.includes("const usernameLower = ((user?.username) || '').toLowerCase();") ||
       visibility.includes("const usernameLower = (user?.username || '').toLowerCase();"),
-    'kullanici adi karsilastirma icin kucultulmuyor',
+    'kullanici adi karsilastirma icin kucultulmuyor'
   );
 });
 
@@ -91,11 +91,11 @@ test('UC5: LDAP arama ucu - admin, en az 3 karakter, tavanli, hatayi YUTMAZ', ()
   assert.match(
     rotalar,
     /router\.get\(['"]\/ldap-users['"], requireAdmin/,
-    'LDAP arama ucu yok ya da admin kapisi yok',
+    'LDAP arama ucu yok ya da admin kapisi yok'
   );
   assert.ok(
     rotalar.includes('q.length < 3'),
-    'en az 3 karakter kurali yok - tum dizin taranabilir',
+    'en az 3 karakter kurali yok - tum dizin taranabilir'
   );
   // ARAMA DUSERSE BOS LISTE DONMEZ: ekran "boyle kullanici yok" derse, kullanici olmayan
   // bir sorunu arar.
@@ -105,8 +105,8 @@ test('UC5: LDAP arama ucu - admin, en az 3 karakter, tavanli, hatayi YUTMAZ', ()
   assert.ok(ldap.includes('async function searchLdapUsers('), 'searchLdapUsers yok');
   assert.ok(ldap.includes('sizeLimit: tavan'), 'arama sonucu tavanlanmiyor');
   assert.ok(
-    ldap.includes('if (q.length < 3 || !isConfigured()) return [];'),
-    'kisa sorgu / LDAP kapali durumu erken donmuyor',
+    iceriyor(ldap, 'if (q.length < 3 || !isConfigured()) return [];'),
+    'kisa sorgu / LDAP kapali durumu erken donmuyor'
   );
   // KACIS SADECE "bir yerde cagrilmis" olmamali: HAM SORGU hicbir filtrede gecmemeli.
   // Ilk halinde bekci `const e = escapeFilter(q)` satirini gorup yesil kaliyor, filtre ham
@@ -124,12 +124,12 @@ test('UC6: ekran elle yazimi da kucuk harfe cevirir (secim yapilmadiginda)', () 
   const secici = duz(fs.readFileSync(path.join(kok, 'LdapUserPicker.tsx'), 'utf8'));
   assert.ok(
     secici.includes('onChange(v.trim().toLowerCase());'),
-    'elle yazilan kullanici adi kucuk harfe cevrilmiyor',
+    'elle yazilan kullanici adi kucuk harfe cevrilmiyor'
   );
   // ELLE YAZIM KAPATILMADI: LDAP kapaliysa yetki verilemez hale gelmemeli.
   assert.ok(
     secici.includes('Elle yazmaya devam edebilirsiniz'),
-    'arama duserse elle yazim yolu kullaniciya soylenmiyor',
+    'arama duserse elle yazim yolu kullaniciya soylenmiyor'
   );
 
   const sayfa = duz(fs.readFileSync(path.join(kok, 'tabs', 'PageVisibilityTab.tsx'), 'utf8'));
@@ -140,10 +140,10 @@ test('UC6: ekran elle yazimi da kucuk harfe cevirir (secim yapilmadiginda)', () 
   assert.equal(
     kucuk,
     2,
-    `kisi kurali kaydi her iki yolda da kucuk harfe cevrilmeli (bulunan: ${kucuk})`,
+    `kisi kurali kaydi her iki yolda da kucuk harfe cevrilmeli (bulunan: ${kucuk})`
   );
   assert.ok(
     !/principalId: username\.trim\(\),/.test(sayfa),
-    'bir kayit yolu kullanici adini oldugu gibi yaziyor',
+    'bir kayit yolu kullanici adini oldugu gibi yaziyor'
   );
 });

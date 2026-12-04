@@ -18,7 +18,7 @@ const T = (set_adi, set_sira, gecis_tarihi, namespace, uygulama) => ({
   set_sira,
   gecis_tarihi,
   namespace,
-  uygulama,
+  uygulama
 });
 
 const TAKVIM = [
@@ -29,12 +29,12 @@ const TAKVIM = [
   T('set 2', 2, '2027-01-12', 'kart-prod', 'kart-ui'),
   T('Set 2', 2, '2027-01-12', 'hesap-prod', 'hesap-ui'),
   // Eksik anahtar alanli satir atlanir.
-  T('Set 3', 3, '2027-01-19', '', 'bos-ui'),
+  T('Set 3', 3, '2027-01-19', '', 'bos-ui')
 ];
 const PLAN = [
   { set_adi: 'Pilot', dc: '' },
   { set_adi: 'Set 2', dc: 'DC-A' },
-  { set_adi: 'Set 7', dc: 'DC-B' },
+  { set_adi: 'Set 7', dc: 'DC-B' }
 ];
 
 function sahteDb({ takvimHata = null, planHata = null } = {}) {
@@ -44,15 +44,19 @@ function sahteDb({ takvimHata = null, planHata = null } = {}) {
     query: async (sql) => {
       sorgular.push(String(sql));
       if (sql === G.TAKVIM_SQL) {
-        if (takvimHata) throw new Error(takvimHata);
+        if (takvimHata) {
+          throw new Error(takvimHata);
+        }
         return { rows: TAKVIM };
       }
       if (sql === G.PLAN_SQL) {
-        if (planHata) throw new Error(planHata);
+        if (planHata) {
+          throw new Error(planHata);
+        }
         return { rows: PLAN };
       }
       throw new Error(`beklenmeyen sorgu: ${sql}`);
-    },
+    }
   };
 }
 
@@ -67,7 +71,7 @@ function cagir(db) {
       json(b) {
         resolve({ status: this.statusCode, body: b });
         return this;
-      },
+      }
     };
     const hata = console.error;
     console.error = () => {};
@@ -86,7 +90,7 @@ test('GT1 uygulama basina tum gecisler, tarih sirasi, tekil set, harf duyarsiz, 
     {
       namespace: 'hesap-prod',
       uygulama: 'hesap-ui',
-      gecisler: [{ set: 'Set 2', setSira: 2, tarih: '2027-01-12', dc: 'DC-A' }],
+      gecisler: [{ set: 'Set 2', setSira: 2, tarih: '2027-01-12', dc: 'DC-A' }]
     },
     {
       namespace: 'kart-prod',
@@ -94,9 +98,9 @@ test('GT1 uygulama basina tum gecisler, tarih sirasi, tekil set, harf duyarsiz, 
       gecisler: [
         { set: 'Pilot', setSira: 0, tarih: '2026-12-20', dc: null },
         { set: 'Set 2', setSira: 2, tarih: '2027-01-12', dc: 'DC-A' },
-        { set: 'Set 7', setSira: 7, tarih: '2027-02-09', dc: 'DC-B' },
-      ],
-    },
+        { set: 'Set 7', setSira: 7, tarih: '2027-02-09', dc: 'DC-B' }
+      ]
+    }
   ]);
 });
 
@@ -110,8 +114,8 @@ test('GT2 set plani okunamazsa DC null ve planOkunamadi dolu; takvim yine doner'
     [
       ['Pilot', null],
       ['Set 2', null],
-      ['Set 7', null],
-    ],
+      ['Set 7', null]
+    ]
   );
 });
 

@@ -88,7 +88,7 @@ test('OG3 kapali kapi DENETIME yaziliyor (sessiz kapanma yok) — yalniz prod`da
   assert.equal(
     sim.denetimde('scalex_oco_gate_disabled').length,
     1,
-    'kapali kapidan gecen prod isi iz birakmadi',
+    'kapali kapidan gecen prod isi iz birakmadi'
   );
   // Prod disi: kapinin istenmemesi normal, iz gurultu olurdu.
   sim.sifirla();
@@ -102,7 +102,7 @@ test('OG3 kapali kapi DENETIME yaziliyor (sessiz kapanma yok) — yalniz prod`da
   assert.equal(
     sim.denetimde('scalex_oco_gate_disabled').length,
     0,
-    'acik kapi "kapali" diye izlendi',
+    'acik kapi "kapali" diye izlendi'
   );
 });
 
@@ -121,7 +121,7 @@ test('OG5 admin kapatirsa prod`da da sorulmaz AMA `ocoGateDisabled` ile GORUNUR'
     action: 'stop',
     executionMode: 'apply',
     environment: 'prod',
-    ocoConfig: { enabled: false },
+    ocoConfig: { enabled: false }
   });
   assert.equal(p.oco, 'skip', 'admin kapattigi halde hala isteniyor');
   assert.equal(p.ocoGateDisabled, true, 'kapali kapi GORUNMUYOR — sessiz kapanma');
@@ -133,16 +133,16 @@ test('OG6 ortam listesi verilirse O liste gecerli (prod disi ortamda da istenebi
   const cfg = { enabled: true, environments: ['prod', 'test'] };
   assert.equal(
     g({ action: 'stop', executionMode: 'apply', environment: 'test', ocoConfig: cfg }).oco,
-    'require',
+    'require'
   );
   assert.equal(
     g({ action: 'stop', executionMode: 'apply', environment: 'dev', ocoConfig: cfg }).oco,
-    'skip',
+    'skip'
   );
   // Harf duyarsiz: katalogdaki etiket 'PROD' olabilir.
   assert.equal(
     g({ action: 'stop', executionMode: 'apply', environment: 'PROD', ocoConfig: cfg }).oco,
-    'require',
+    'require'
   );
 });
 
@@ -151,14 +151,14 @@ test('OG7 BOS liste "hicbir ortam" demektir, liste YOKLUGUNDAN farklidir', () =>
   assert.equal(
     g({ action: 'stop', executionMode: 'apply', environment: 'prod', ocoConfig: { enabled: true } })
       .oco,
-    'require',
+    'require'
   );
   // Bos liste -> hicbir yerde istenmez
   const bos = g({
     action: 'stop',
     executionMode: 'apply',
     environment: 'prod',
-    ocoConfig: { enabled: true, environments: [] },
+    ocoConfig: { enabled: true, environments: [] }
   });
   assert.equal(bos.oco, 'skip', 'bos liste "her prod" gibi ele alinmis');
 });
@@ -172,21 +172,21 @@ test('OG8 ortak kapi (`change-gates`) ayni listeyi TANIYOR — ekran/sunucu ayri
   assert.equal(
     cg.isOcoGateApplicable({ ocoCheck: { enabled: true, environments: ['test'] } }, {}, gateVars),
     true,
-    'ortak kapi ortam listesini TANIMIYOR — /preview ister, /run reddeder',
+    'ortak kapi ortam listesini TANIMIYOR — /preview ister, /run reddeder'
   );
   // Bos liste -> hicbir ortam
   assert.equal(
     cg.isOcoGateApplicable({ ocoCheck: { enabled: true, environments: [] } }, {}, { env: 'prod' }),
-    false,
+    false
   );
   // enabled=false her seyi kapatir
   assert.equal(
     cg.isOcoGateApplicable(
       { ocoCheck: { enabled: false, environments: ['prod'] } },
       {},
-      { env: 'prod' },
+      { env: 'prod' }
     ),
-    false,
+    false
   );
 });
 
@@ -200,7 +200,7 @@ test('OG9 kapi politikasi TEK yerde cozuluyor; ekran ve sunucu ayni ayari goruyo
   assert.equal(
     (await sim.calistir({ env: 'test' })).json.ocoRequired,
     true,
-    'onizleme ister, calistirma sormaz',
+    'onizleme ister, calistirma sormaz'
   );
   // ...ve prod listede YOK -> ikisi de istemez (SMART ayri kapi; yalniz OCO olculuyor).
   sim.smartKipi('oco_only');
@@ -216,16 +216,16 @@ test('OG9 kapi politikasi TEK yerde cozuluyor; ekran ve sunucu ayni ayari goruyo
   assert.equal(
     (kod.match(/gatePolicyFor\(/g) || []).length,
     1,
-    '`gatePolicyFor` birden fazla yerden cagriliyor',
+    '`gatePolicyFor` birden fazla yerden cagriliyor'
   );
   const cozucu = kod.slice(
     kod.indexOf('async function resolveGatePolicy'),
-    kod.indexOf('function istemciyeUlasan'),
+    kod.indexOf('function istemciyeUlasan')
   );
   assert.match(cozucu, /gatePolicyFor\(/, 'tek cagri ortak cozucude degil');
   assert.ok(
     (kod.match(/await resolveGatePolicy\(req, \{/g) || []).length >= 4,
-    'uclar ortak cozucuyu kullanmiyor',
+    'uclar ortak cozucuyu kullanmiyor'
   );
 });
 
@@ -240,7 +240,7 @@ test('OG10 ayar okunamazsa kapi ACIK kalir (fail-safe yonu dogru)', async (t) =>
   assert.equal(p.smart, 'require');
   assert.equal(
     g({ action: 'stop', executionMode: 'apply', environment: 'prod', ocoConfig: {} }).oco,
-    'require',
+    'require'
   );
   const r = await sim.calistir({ ocoNumber: '1234567' });
   assert.equal(sim.baslatmalar().length, 0, 'ayar yokken prod isi BASLADI');

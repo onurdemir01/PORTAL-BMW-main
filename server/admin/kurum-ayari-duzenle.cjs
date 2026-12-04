@@ -37,7 +37,7 @@ const {
   farkHesapla,
   farkYollari,
   onayliSilmeler,
-  yeniSunucuIhlalleri,
+  yeniSunucuIhlalleri
 } = require('../../shared/kurumAyari.cjs');
 
 const ENV_ADI = 'KURUM_AYAR_DOSYASI';
@@ -87,7 +87,9 @@ function gercekYol(yol) {
 
 /** Dosya bir git calisma agacinin (bu repo) icinde mi: oradaki dosya Portal'dan yazilmaz. */
 function repoIciMi(gercek, kok = REPO_KOKU) {
-  if (!fs.existsSync(path.join(kok, '.git'))) return false;
+  if (!fs.existsSync(path.join(kok, '.git'))) {
+    return false;
+  }
   const rel = path.relative(gercekYol(kok), gercek);
   return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
 }
@@ -97,7 +99,9 @@ const yedekDizini = (gercek) => path.join(path.dirname(gercek), `${path.basename
 /** JSON.parse hatasindan yalniz konum (mesaj icerikten parca alintilayabilir). */
 function jsonHataKonumu(e, metin) {
   const m = /position (\d+)/.exec(String(e?.message || ''));
-  if (!m) return 'geçerli bir JSON değil';
+  if (!m) {
+    return 'geçerli bir JSON değil';
+  }
   const once = metin.slice(0, Number(m[1])).split('\n');
   return `geçerli bir JSON değil (satır ${once.length}, sütun ${once.at(-1).length + 1})`;
 }
@@ -107,7 +111,7 @@ const OKUMA_HATASI = {
   EACCES: 'okuma izni yok',
   EPERM: 'okuma izni yok',
   EISDIR: 'yol bir dosya değil, dizin',
-  ENOTDIR: 'yoldaki bir parça dizin değil',
+  ENOTDIR: 'yoldaki bir parça dizin değil'
 };
 const okumaHatasi = (e) => `${OKUMA_HATASI[e?.code] || 'okunamadı'} (${e?.code || 'hata'})`;
 
@@ -135,10 +139,12 @@ function durumOku() {
     envAdi: ENV_ADI,
     envTanimli: !!yol,
     dosyaAdi: yol ? path.basename(yol) : null,
-    sinirlar: { maksBayt: MAKS_BAYT, maksYedek: MAKS_YEDEK, maksDerinlik: MAKS_DERINLIK },
+    sinirlar: { maksBayt: MAKS_BAYT, maksYedek: MAKS_YEDEK, maksDerinlik: MAKS_DERINLIK }
   };
   const bos = { okunabilir: false, gecerli: false, icerik: null, sha: null, bolumler: [] };
-  if (!yol) return { ...temel, ...bos, hata: `${ENV_ADI} tanımlı değil` };
+  if (!yol) {
+    return { ...temel, ...bos, hata: `${ENV_ADI} tanımlı değil` };
+  }
   let st;
   let buf;
   try {
@@ -152,8 +158,11 @@ function durumOku() {
   let hata = null;
   try {
     const n = JSON.parse(icerik);
-    if (nesneMi(n)) veri = n;
-    else hata = 'bir JSON nesnesi değil';
+    if (nesneMi(n)) {
+      veri = n;
+    } else {
+      hata = 'bir JSON nesnesi değil';
+    }
   } catch (e) {
     hata = jsonHataKonumu(e, icerik);
   }
@@ -170,7 +179,7 @@ function durumOku() {
     dosyaYazilabilir: erisebilir(gercek, fs.constants.W_OK),
     dizinYazilabilir: erisebilir(path.dirname(gercek), fs.constants.W_OK),
     repoIci: repoIciMi(gercek),
-    bolumler: veri ? Object.keys(veri) : [],
+    bolumler: veri ? Object.keys(veri) : []
   };
 }
 
@@ -178,16 +187,19 @@ function yedekDiziniHatasi(dizin, neden) {
   return new AyarHatasi(
     500,
     'yedek-dizini',
-    `${path.basename(dizin)} ${neden}; yedek alınmadı, dosya değişmedi. Sunucuda düzeltin.`,
+    `${path.basename(dizin)} ${neden}; yedek alınmadı, dosya değişmedi. Sunucuda düzeltin.`
   );
 }
 
 /** Var olan yedek dizininin bilgisi; gercek dizin olmali (sembolik bag / dosya degil). Yoksa null. */
 function yedekDiziniVar(dizin) {
   const st = fs.lstatSync(dizin, { throwIfNoEntry: false });
-  if (!st) return null;
-  if (st.isSymbolicLink() || !st.isDirectory())
+  if (!st) {
+    return null;
+  }
+  if (st.isSymbolicLink() || !st.isDirectory()) {
     throw yedekDiziniHatasi(dizin, 'bir dizin değil (sembolik bağ ya da dosya)');
+  }
   return st;
 }
 
@@ -205,7 +217,7 @@ function yedekDiziniHazirla(gercek) {
     } catch {
       throw yedekDiziniHatasi(
         dizin,
-        `izinleri gevşek (${(st.mode & 0o777).toString(8)}) ve 0700 yapılamadı`,
+        `izinleri gevşek (${(st.mode & 0o777).toString(8)}) ve 0700 yapılamadı`
       );
     }
   }
@@ -216,13 +228,17 @@ function yedekDiziniHazirla(gercek) {
 function yedekKarsilastir(a, b) {
   const ma = YEDEK_AD.exec(a);
   const mb = YEDEK_AD.exec(b);
-  if (ma[1] !== mb[1]) return ma[1] < mb[1] ? 1 : -1;
+  if (ma[1] !== mb[1]) {
+    return ma[1] < mb[1] ? 1 : -1;
+  }
   return Number(mb[2] || 0) - Number(ma[2] || 0);
 }
 
 function yedekAdlari(gercek) {
   const dizin = yedekDizini(gercek);
-  if (!yedekDiziniVar(dizin)) return [];
+  if (!yedekDiziniVar(dizin)) {
+    return [];
+  }
   return fs
     .readdirSync(dizin)
     .filter((a) => YEDEK_AD.test(a))
@@ -237,7 +253,9 @@ function yedekZamani(ad) {
 
 function yedekleriListele() {
   const yol = dosyaYolu();
-  if (!yol) return [];
+  if (!yol) {
+    return [];
+  }
   const gercek = gercekYol(yol);
   const dizin = yedekDizini(gercek);
   return yedekAdlari(gercek).map((ad) => {
@@ -250,20 +268,28 @@ const adGecerli = (ad) => typeof ad === 'string' && YEDEK_AD.test(ad) && path.ba
 
 /** Yol gecisi yok: ad siki kaliba uymali ve yalin dosya adi olmali. */
 function yedekBaytlari(gercek, ad) {
-  if (!adGecerli(ad)) throw new AyarHatasi(400, 'yedek-adi', 'Geçersiz yedek adı.');
+  if (!adGecerli(ad)) {
+    throw new AyarHatasi(400, 'yedek-adi', 'Geçersiz yedek adı.');
+  }
   const dizin = yedekDizini(gercek);
-  if (!yedekDiziniVar(dizin)) throw new AyarHatasi(404, 'yedek-yok', 'Yedek bulunamadı.');
+  if (!yedekDiziniVar(dizin)) {
+    throw new AyarHatasi(404, 'yedek-yok', 'Yedek bulunamadı.');
+  }
   try {
     return fs.readFileSync(path.join(dizin, ad));
   } catch (e) {
-    if (e.code === 'ENOENT') throw new AyarHatasi(404, 'yedek-yok', 'Yedek bulunamadı.');
+    if (e.code === 'ENOENT') {
+      throw new AyarHatasi(404, 'yedek-yok', 'Yedek bulunamadı.');
+    }
     throw e;
   }
 }
 
 function yedekOku(ad) {
   const yol = dosyaYolu();
-  if (!yol) throw new AyarHatasi(503, 'env-yok', `${ENV_ADI} tanımlı değil.`);
+  if (!yol) {
+    throw new AyarHatasi(503, 'env-yok', `${ENV_ADI} tanımlı değil.`);
+  }
   const buf = yedekBaytlari(gercekYol(yol), ad);
   return { ad, zaman: yedekZamani(ad), icerik: buf.toString('utf8'), sha: sha256(buf) };
 }
@@ -272,7 +298,9 @@ function yedekAdiUret(dizin, simdi) {
   const kok = simdi.toISOString().replaceAll(/[-:.]/g, '');
   for (let i = 0; i < 100; i++) {
     const ad = i ? `${kok}-${i}.json` : `${kok}.json`;
-    if (!fs.existsSync(path.join(dizin, ad))) return ad;
+    if (!fs.existsSync(path.join(dizin, ad))) {
+      return ad;
+    }
   }
   throw new AyarHatasi(500, 'yedek-adi', 'Yedek adı üretilemedi.');
 }
@@ -301,7 +329,9 @@ function yedekAl(gercek, buf, simdi) {
 function yedekleriBuda(gercek, koru) {
   const digerleri = yedekAdlari(gercek).filter((a) => a !== koru);
   const fazla = digerleri.slice(MAKS_YEDEK - 1);
-  for (const ad of fazla) fs.unlinkSync(path.join(yedekDizini(gercek), ad));
+  for (const ad of fazla) {
+    fs.unlinkSync(path.join(yedekDizini(gercek), ad));
+  }
   return fazla.length;
 }
 
@@ -324,7 +354,7 @@ function atomikYaz(gercek, buf, mod) {
   const dizin = path.dirname(gercek);
   const gecici = path.join(
     dizin,
-    `.${path.basename(gercek)}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`,
+    `.${path.basename(gercek)}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
   );
   let fd = null;
   try {
@@ -336,7 +366,9 @@ function atomikYaz(gercek, buf, mod) {
     fs.chmodSync(gecici, mod);
     fs.renameSync(gecici, gercek);
   } catch (e) {
-    if (fd !== null) fs.closeSync(fd);
+    if (fd !== null) {
+      fs.closeSync(fd);
+    }
     fs.rmSync(gecici, { force: true });
     throw e;
   }
@@ -344,23 +376,31 @@ function atomikYaz(gercek, buf, mod) {
 }
 
 function govdeDogrula(b) {
-  if (typeof b.icerik !== 'string') throw new AyarHatasi(400, 'icerik', 'icerik bir metin olmalı.');
-  if (typeof b.oncekiSha !== 'string' || !SHA.test(b.oncekiSha))
+  if (typeof b.icerik !== 'string') {
+    throw new AyarHatasi(400, 'icerik', 'icerik bir metin olmalı.');
+  }
+  if (typeof b.oncekiSha !== 'string' || !SHA.test(b.oncekiSha)) {
     throw new AyarHatasi(400, 'onceki-sha', 'oncekiSha (64 karakter sha256) gerekli.');
-  if (b.geriYuklenenYedek !== undefined && !adGecerli(b.geriYuklenenYedek))
+  }
+  if (b.geriYuklenenYedek !== undefined && !adGecerli(b.geriYuklenenYedek)) {
     throw new AyarHatasi(400, 'yedek-adi', 'Geçersiz yedek adı.');
+  }
   const buf = Buffer.from(b.icerik, 'utf8');
-  if (buf.length > MAKS_BAYT)
+  if (buf.length > MAKS_BAYT) {
     throw new AyarHatasi(413, 'boyut', `İçerik en çok ${MAKS_BAYT} bayt olabilir (${buf.length}).`);
+  }
   let veri;
   try {
     veri = JSON.parse(b.icerik);
   } catch (e) {
     throw new AyarHatasi(400, 'json', `İçerik ${jsonHataKonumu(e, b.icerik)}.`);
   }
-  if (!nesneMi(veri)) throw new AyarHatasi(400, 'json', 'İçerik bir JSON nesnesi olmalı.');
-  if (derinlikAsildi(veri))
+  if (!nesneMi(veri)) {
+    throw new AyarHatasi(400, 'json', 'İçerik bir JSON nesnesi olmalı.');
+  }
+  if (derinlikAsildi(veri)) {
     throw new AyarHatasi(400, 'derinlik', `İçerik en çok ${MAKS_DERINLIK} düzey iç içe olabilir.`);
+  }
   return { buf, veri };
 }
 
@@ -368,12 +408,13 @@ function mevcutOku(yol) {
   try {
     return { st: fs.statSync(yol), buf: fs.readFileSync(yol) };
   } catch (e) {
-    if (e.code === 'ENOENT')
+    if (e.code === 'ENOENT') {
       throw new AyarHatasi(
         503,
         'dosya-yok',
-        `${path.basename(yol)} bulunamadı. Portal dosya oluşturmaz: dosyayı sunucuda oluşturun.`,
+        `${path.basename(yol)} bulunamadı. Portal dosya oluşturmaz: dosyayı sunucuda oluşturun.`
       );
+    }
     if (IZIN_KODLARI.has(e.code)) {
       const h = new AyarHatasi(500, 'okuma-izni', izinMetni(e));
       h.denetle = true;
@@ -396,51 +437,60 @@ function onKosullar(b, yeniSha, yeni, eski, gercek) {
   if (
     b.geriYuklenenYedek !== undefined &&
     sha256(yedekBaytlari(gercek, b.geriYuklenenYedek)) !== yeniSha
-  )
+  ) {
     throw new AyarHatasi(
       400,
       'yedek-uyusmuyor',
-      'Geri yüklenen içerik bu yedeğin içeriği değil. Yedeği yeniden seçip olduğu gibi geri yükleyin.',
+      'Geri yüklenen içerik bu yedeğin içeriği değil. Yedeği yeniden seçip olduğu gibi geri yükleyin.'
     );
+  }
   const { bolumler, sunucuAlanlari } = onayliSilmeler(eski || {}, yeni);
   if ((bolumler.length || sunucuAlanlari.length) && b.bolumSilmeOnayi !== true) {
     const parca = [];
-    if (bolumler.length) parca.push(`silinen ya da boşaltılan bölüm: ${bolumler.join(', ')}`);
-    if (sunucuAlanlari.length) parca.push(`silinen sunucu alanı: ${sunucuAlanlari.join(', ')}`);
+    if (bolumler.length) {
+      parca.push(`silinen ya da boşaltılan bölüm: ${bolumler.join(', ')}`);
+    }
+    if (sunucuAlanlari.length) {
+      parca.push(`silinen sunucu alanı: ${sunucuAlanlari.join(', ')}`);
+    }
     throw new AyarHatasi(
       428,
       'bolum-silme-onayi',
       `${parca.join('; ')}. Kaydetmek için ayrıca onaylayın.`,
-      { silinenBolumler: bolumler, silinenSunucuAlanlari: sunucuAlanlari },
+      { silinenBolumler: bolumler, silinenSunucuAlanlari: sunucuAlanlari }
     );
   }
   const ihlaller = yeniSunucuIhlalleri(eski || {}, yeni).map(({ yol, neden }) => ({ yol, neden }));
-  if (ihlaller.length)
+  if (ihlaller.length) {
     throw new AyarHatasi(
       400,
       'sunucu-adi',
       `Sunucu adı kuralına uymayan ${ihlaller.length} girdi var (harfle başlar; harf, rakam, tire).`,
-      { ihlaller: ihlaller.slice(0, 50) },
+      { ihlaller: ihlaller.slice(0, 50) }
     );
+  }
 }
 
 /** Yazma asamasindaki her hata: adlandirilir, denetime fail olarak yazilir (yollarla). */
 function yazmaHatasi(e, yollar) {
   let h;
-  if (e instanceof AyarHatasi) h = e;
-  else if (IZIN_KODLARI.has(e?.code)) h = new AyarHatasi(500, 'yazma-izni', izinMetni(e));
-  else if (DISK_KODLARI.has(e?.code))
+  if (e instanceof AyarHatasi) {
+    h = e;
+  } else if (IZIN_KODLARI.has(e?.code)) {
+    h = new AyarHatasi(500, 'yazma-izni', izinMetni(e));
+  } else if (DISK_KODLARI.has(e?.code)) {
     h = new AyarHatasi(
       500,
       'disk-dolu',
-      `Kurum ayar dosyasının diskinde yer yok (${e.code}); dosya değişmedi. Sunucuda yer açın.`,
+      `Kurum ayar dosyasının diskinde yer yok (${e.code}); dosya değişmedi. Sunucuda yer açın.`
     );
-  else
+  } else {
     h = new AyarHatasi(
       500,
       'yazma-hatasi',
-      `Kurum ayarı yazılırken beklenmeyen hata (${e?.code || e?.name || 'hata'}). Dosyanın son halini görmek için ekranı yenileyin.`,
+      `Kurum ayarı yazılırken beklenmeyen hata (${e?.code || e?.name || 'hata'}). Dosyanın son halini görmek için ekranı yenileyin.`
     );
+  }
   h.denetle = true;
   h.yollar = yollar;
   return h;
@@ -454,39 +504,45 @@ function yazmaHatasi(e, yollar) {
  */
 function kaydet(b, simdi = new Date()) {
   const yol = dosyaYolu();
-  if (!yol)
+  if (!yol) {
     throw new AyarHatasi(
       503,
       'env-yok',
-      `${ENV_ADI} tanımlı değil: Portal'ın düzenleyeceği bir kurum ayar dosyası yok.`,
+      `${ENV_ADI} tanımlı değil: Portal'ın düzenleyeceği bir kurum ayar dosyası yok.`
     );
+  }
   const { buf, veri } = govdeDogrula(b);
   const mevcut = mevcutOku(yol);
   const gercek = gercekYol(yol);
-  if (repoIciMi(gercek))
+  if (repoIciMi(gercek)) {
     throw new AyarHatasi(
       409,
       'repo-ici',
-      `${path.basename(yol)} repo çalışma ağacının içinde (izlenen dosya); Portal'dan yazılmaz. Denemek için dosyayı repo dışına kopyalayıp ${ENV_ADI} ile gösterin.`,
+      `${path.basename(yol)} repo çalışma ağacının içinde (izlenen dosya); Portal'dan yazılmaz. Denemek için dosyayı repo dışına kopyalayıp ${ENV_ADI} ile gösterin.`
     );
+  }
   const oncekiSha = sha256(mevcut.buf);
-  if (oncekiSha !== b.oncekiSha)
+  if (oncekiSha !== b.oncekiSha) {
     throw new AyarHatasi(
       409,
       'cakisma',
       'Dosya siz düzenlerken değişti (başka bir yönetici ya da sunucuda elle). Yeniden yükleyip değişikliği tekrar uygulayın.',
-      { sha: oncekiSha },
+      { sha: oncekiSha }
     );
+  }
   const yeniSha = sha256(buf);
-  if (yeniSha === oncekiSha) return { degisiklikYok: true, sha: oncekiSha };
+  if (yeniSha === oncekiSha) {
+    return { degisiklikYok: true, sha: oncekiSha };
+  }
   const eski = eskiVeri(mevcut.buf);
   onKosullar(b, yeniSha, veri, eski, gercek);
   // Denetime gidecek yollar YAZMADAN once: hesap duserse dosyaya dokunulmaz.
   const yollar = farkYollari(farkHesapla(eski || {}, veri));
   let yedek;
   try {
-    if (!erisebilir(gercek, fs.constants.W_OK))
+    if (!erisebilir(gercek, fs.constants.W_OK)) {
       throw Object.assign(new Error('dosya salt okunur'), { code: 'EACCES' });
+    }
     yedek = yedekAl(gercek, mevcut.buf, simdi);
     try {
       atomikYaz(gercek, buf, mevcut.st.mode & 0o777);
@@ -508,12 +564,13 @@ function kaydet(b, simdi = new Date()) {
       okunan.hata ||
       (sha256(fs.readFileSync(yol)) !== yeniSha && 'içerik farklı') ||
       (JSON.stringify(okunan.veri) !== JSON.stringify(veri) && 'okuyucu eski veriyi görüyor');
-    if (sorun)
+    if (sorun) {
       throw new AyarHatasi(
         500,
         'dogrulama',
-        `Yazıldı ama yeniden okunamadı (${sorun}). Yedek: ${yedek}.`,
+        `Yazıldı ama yeniden okunamadı (${sorun}). Yedek: ${yedek}.`
       );
+    }
     return { sha: yeniSha, yedek, budanan, yollar };
   } catch (e) {
     throw yazmaHatasi(e, yollar);
@@ -523,7 +580,9 @@ function kaydet(b, simdi = new Date()) {
 /** Denetim ayrintisi: yalniz anahtar yollari; kirpilan kategori (+N) ile, metin sinira sigar. */
 function denetimMetni(b, { sha, yedek, yollar, code }) {
   const liste = (ad, l) => {
-    if (!l?.length) return '';
+    if (!l?.length) {
+      return '';
+    }
     const fazla = l.length - DENETIM_YOL_SINIRI;
     const ek = fazla > 0 ? ` (+${fazla})` : '';
     return ` ${ad}=${l.slice(0, DENETIM_YOL_SINIRI).join(',')}${ek}`;
@@ -536,7 +595,9 @@ function denetimMetni(b, { sha, yedek, yollar, code }) {
     liste('eklenen', yollar?.eklenen) +
     liste('silinen', yollar?.silinen) +
     liste('degisen', yollar?.degisen);
-  if (metin.length <= DENETIM_METIN_SINIRI) return metin;
+  if (metin.length <= DENETIM_METIN_SINIRI) {
+    return metin;
+  }
   return `${metin.slice(0, DENETIM_METIN_SINIRI - 12)} (kirpildi)`;
 }
 
@@ -557,10 +618,11 @@ function yazmaSiniri(req, res, next) {
   const k = kullaniciAdi(req) || req.ip || '-';
   const simdi = Date.now();
   const l = (yazmalar.get(k) || []).filter((t) => simdi - t < YAZMA_PENCERESI_MS);
-  if (l.length >= YAZMA_SINIRI)
+  if (l.length >= YAZMA_SINIRI) {
     return res
       .status(429)
       .json({ ok: false, error: 'Çok sık kayıt. Bir dakika sonra tekrar deneyin.' });
+  }
   l.push(simdi);
   yazmalar.set(k, l);
   next();
@@ -577,10 +639,11 @@ function hataYaniti(req, res, e, etiket) {
   } else {
     console.error(`[KurumAyari] ${etiket} hatasi: ${e?.code || e?.name}`);
   }
-  if (status >= 500 && eylem)
+  if (status >= 500 && eylem) {
     return res
       .status(424)
       .json({ ...govde, message: govde.error, upstreamStatus: status, nginxRed: true });
+  }
   return res.status(status).json(govde);
 }
 
@@ -615,18 +678,21 @@ function kurumAyariRouter() {
     const action = b.geriYuklenenYedek ? 'kurum_ayari_restore' : 'kurum_ayari_update';
     try {
       const sonuc = kaydet(b);
-      if (sonuc.degisiklikYok) return res.json({ ok: true, degisiklikYok: true, sha: sonuc.sha });
+      if (sonuc.degisiklikYok) {
+        return res.json({ ok: true, degisiklikYok: true, sha: sonuc.sha });
+      }
       denetle(req, action, { detail: denetimMetni(b, sonuc) });
       console.log(
-        `[KurumAyari] ${kullaniciAdi(req) || '-'} kurum ayarini guncelledi (yedek ${sonuc.yedek}).`,
+        `[KurumAyari] ${kullaniciAdi(req) || '-'} kurum ayarini guncelledi (yedek ${sonuc.yedek}).`
       );
       res.json({ ok: true, ...sonuc });
     } catch (e) {
-      if (e instanceof AyarHatasi && e.denetle)
+      if (e instanceof AyarHatasi && e.denetle) {
         denetle(req, action, {
           result: 'fail',
-          detail: denetimMetni(b, { code: e.code, yollar: e.yollar }),
+          detail: denetimMetni(b, { code: e.code, yollar: e.yollar })
         });
+      }
       hataYaniti(req, res, e, 'kayit');
     }
   });
@@ -644,5 +710,5 @@ module.exports = {
   repoIciMi,
   MAKS_BAYT,
   MAKS_YEDEK,
-  _yazmaSiniriSifirla: () => yazmalar.clear(),
+  _yazmaSiniriSifirla: () => yazmalar.clear()
 };

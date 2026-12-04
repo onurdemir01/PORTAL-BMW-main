@@ -20,7 +20,7 @@ import DynamicChoiceSelect from '../DynamicChoiceSelect';
 const KAYNAK = {
   source: 'ocp-spa-applications',
   params: { env: 'env', namespace: 'namespace' },
-  options: { tenant: 'ark' },
+  options: { tenant: 'ark' }
 };
 const ALANLAR = { env: 'Ortam', new_namespace: 'Yeni namespace', new_application: 'Yeni uygulama' };
 
@@ -29,7 +29,7 @@ describe('DynamicChoiceSelect bağlama teşhisi', () => {
     secenek.mockReset();
     secenek.mockResolvedValue({
       ok: true,
-      choices: [{ value: 'iban-app-v2', label: 'iban-app-v2' }],
+      choices: [{ value: 'iban-app-v2', label: 'iban-app-v2' }]
     });
   });
 
@@ -42,7 +42,7 @@ describe('DynamicChoiceSelect bağlama teşhisi', () => {
         value=""
         onChange={vi.fn()}
         alanlar={ALANLAR}
-      />,
+      />
     );
     const uyari = screen.getByTestId('secim-baglama-hatasi');
     expect(uyari).toHaveAttribute('role', 'alert');
@@ -50,7 +50,7 @@ describe('DynamicChoiceSelect bağlama teşhisi', () => {
     expect(uyari.textContent).toContain('Alan Ayarları');
     expect(screen.getByRole('textbox')).toHaveAttribute(
       'placeholder',
-      'Liste yapılandırması hatalı — yöneticiye bildirin',
+      'Liste yapılandırması hatalı — yöneticiye bildirin'
     );
     expect(secenek).not.toHaveBeenCalled();
   });
@@ -65,12 +65,12 @@ describe('DynamicChoiceSelect bağlama teşhisi', () => {
         value=""
         onChange={vi.fn()}
         alanlar={ALANLAR}
-      />,
+      />
     );
     expect(screen.queryByTestId('secim-baglama-hatasi')).toBeNull();
     expect(screen.getByRole('textbox')).toHaveAttribute(
       'placeholder',
-      'Önce “Yeni namespace” seçin…',
+      'Önce “Yeni namespace” seçin…'
     );
   });
 
@@ -84,25 +84,25 @@ describe('DynamicChoiceSelect bağlama teşhisi', () => {
         value=""
         onChange={vi.fn()}
         alanlar={ALANLAR}
-      />,
+      />
     );
     await waitFor(() =>
       expect(secenek).toHaveBeenCalledWith('ocp-spa-applications', {
         env: 'test',
         namespace: 'ns-a',
-        tenant: 'ark',
-      }),
+        tenant: 'ark'
+      })
     );
     expect(screen.queryByTestId('secim-baglama-hatasi')).toBeNull();
     await waitFor(() =>
-      expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Ara ve seç… (1 kayıt)'),
+      expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Ara ve seç… (1 kayıt)')
     );
   });
 
   it('SB4 sihirbaz görünen alanları (ad -> etiket) bileşene veriyor', () => {
     const s = readFileSync(join(__dirname, '..', '..', 'SelfServicePage.tsx'), 'utf8');
     expect(s).toMatch(
-      /<DynamicChoiceSelect[\s\S]{0,400}alanlar=\{Object\.fromEntries\(\s*visibleFields\.map\(\(v\) => \[v\.name, v\.label \|\| v\.name\]\),?\s*\)\}/,
+      /<DynamicChoiceSelect[\s\S]{0,400}alanlar=\{Object\.fromEntries\(\s*visibleFields\.map\(\(v\) => \[v\.name, v\.label \|\| v\.name\]\),?\s*\)\}/
     );
   });
 });

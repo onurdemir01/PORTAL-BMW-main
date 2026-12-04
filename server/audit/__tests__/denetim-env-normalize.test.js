@@ -27,7 +27,7 @@ test('B5: denetim kaynak dosyalarinda HAM NUL bayti yok', () => {
     assert.equal(
       buf.includes(0),
       false,
-      `${path.basename(f)} ham NUL iceriyor — git dosyayi binary sayar, diff/blame calismaz`,
+      `${path.basename(f)} ham NUL iceriyor — git dosyayi binary sayar, diff/blame calismaz`
     );
   }
 });
@@ -40,6 +40,6 @@ test('B5: ayirici hala U+0000 (davranis degismedi, yalnizca yazimi degisti)', ()
   assert.equal(
     new Function(`return '${m[1]}';`)(),
     String.fromCharCode(0),
-    'kacis dizisi gercekten NUL uretmeli — ayirici davranisi degismemeli',
+    'kacis dizisi gercekten NUL uretmeli — ayirici davranisi degismemeli'
   );
 });

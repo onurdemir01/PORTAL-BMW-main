@@ -21,7 +21,7 @@ const STATUS_DOT: Record<string, string> = {
   canceled: 'var(--term-warning)',
   running: 'var(--term-info)',
   pending: 'var(--term-muted)',
-  waiting: 'var(--term-muted)',
+  waiting: 'var(--term-muted)'
 };
 
 // Ekran okuyucuya okunacak metin. Renkli bir nokta gormeyene durum ADIYLA soylenir.
@@ -32,7 +32,7 @@ const STATUS_LABEL: Record<string, string> = {
   canceled: 'iptal edildi',
   running: 'çalışıyor',
   pending: 'kuyrukta',
-  waiting: 'kuyrukta',
+  waiting: 'kuyrukta'
 };
 
 const DEFAULT_SIZE = { w: 760, h: 560 };
@@ -58,10 +58,14 @@ export default function JobTrackerBar() {
   const announcedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     const justDone = jobs.filter((j) => j.done && !announcedRef.current.has(j.id));
-    if (justDone.length === 0) return;
-    for (const j of justDone) announcedRef.current.add(j.id);
+    if (justDone.length === 0) {
+      return;
+    }
+    for (const j of justDone) {
+      announcedRef.current.add(j.id);
+    }
     setAnnouncement(
-      justDone.map((j) => `${j.title}: ${STATUS_LABEL[j.status] || j.status}`).join('. '),
+      justDone.map((j) => `${j.title}: ${STATUS_LABEL[j.status] || j.status}`).join('. ')
     );
   }, [jobs]);
 
@@ -70,7 +74,9 @@ export default function JobTrackerBar() {
   // sürüklendiği yeni job'ı etkilemesin.
   useEffect(() => {
     const id = expanded?.id ?? null;
-    if (id && id !== prevExpandedIdRef.current) recenter();
+    if (id && id !== prevExpandedIdRef.current) {
+      recenter();
+    }
     prevExpandedIdRef.current = id;
   }, [expanded?.id, recenter]);
 
@@ -84,7 +90,9 @@ export default function JobTrackerBar() {
     </div>
   );
 
-  if (jobs.length === 0) return liveRegion;
+  if (jobs.length === 0) {
+    return liveRegion;
+  }
 
   const minimized = jobs.filter((j) => j.minimized);
   const filter = expanded
@@ -94,7 +102,7 @@ export default function JobTrackerBar() {
   function setFilter(id: string, patch: Partial<{ enabled: boolean; prefix: string }>) {
     setFilters((prev) => ({
       ...prev,
-      [id]: { ...(prev[id] || { enabled: false, prefix: '' }), ...patch },
+      [id]: { ...(prev[id] || { enabled: false, prefix: '' }), ...patch }
     }));
   }
 
@@ -124,7 +132,7 @@ export default function JobTrackerBar() {
                   onChange={(e) => setFilter(expanded.id, { enabled: e.target.checked })}
                   className="rounded"
                 />
-                Sadece şu karakterle başlayan satırları göster:
+                <span>Sadece şu karakterle başlayan satırları göster:</span>
               </label>
               <input
                 value={filter.prefix}

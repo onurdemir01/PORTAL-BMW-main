@@ -43,9 +43,13 @@ async function sablonBul() {
   const row = await reg
     .getByKey(require('./ear-envanter-poller.cjs').REGISTRY_KEY)
     .catch(() => null);
-  if (!row || row.enabled === false) return null;
+  if (!row || row.enabled === false) {
+    return null;
+  }
   const templateId = Number(reg.getEffectiveTemplateId(row)) || 0;
-  if (!templateId) return null;
+  if (!templateId) {
+    return null;
+  }
   return { templateId, serverId: row.awxServerId != null ? Number(row.awxServerId) : 0 };
 }
 
@@ -55,7 +59,9 @@ async function sablonBul() {
  */
 async function limitDenetimi() {
   const s = await sablonBul().catch(() => null);
-  if (!s) return;
+  if (!s) {
+    return;
+  }
   let ham;
   try {
     ham = await runner().getTemplateDefaultLimitOnServer(s.serverId, s.templateId);
@@ -63,14 +69,15 @@ async function limitDenetimi() {
     return;
   }
   const limit = typeof ham === 'string' ? ham.trim() : '';
-  if (limit)
+  if (limit) {
     throw hata(
       409,
       `AWX şablonunun (Template ID ${s.templateId}) Limit alanı dolu ("${M(limit, 80)}"). Limit doluyken playbook ` +
         `hiçbir sunucuyu taramadan biter; Portal taraması için Limit alanını boşaltın. Elle taramada Limit'i ` +
         `Launch ekranında yazın (Limit › Prompt on launch açık).`,
-      'sablon_limit_dolu',
+      'sablon_limit_dolu'
     );
+  }
 }
 
 /** set_stats hostlari -> [{host, ortam}]: BUYUK harf, gecerli ad, tekil, sirali. */
@@ -81,13 +88,19 @@ function hostlarOf(stats, ortamlar) {
     const ad = String(h?.host || '')
       .trim()
       .toUpperCase();
-    if (!alim.HOST_RE.test(ad) || gorulen.has(ad)) continue;
+    if (!alim.HOST_RE.test(ad) || gorulen.has(ad)) {
+      continue;
+    }
     gorulen.add(ad);
     out.push({ host: ad, ortam: M(ortamlar.get(ad) || '', 128) });
   }
   return out.sort((a, b) => {
-    if (a.host < b.host) return -1;
-    if (a.host > b.host) return 1;
+    if (a.host < b.host) {
+      return -1;
+    }
+    if (a.host > b.host) {
+      return 1;
+    }
     return 0;
   });
 }
@@ -127,7 +140,7 @@ async function isiAl(s, jobId, ortamlar) {
   const anahtar = `${s.serverId}:${jobId}`;
   const bilinen = await db().query(
     `SELECT TOP 1 kosu_id FROM ear_envanter_partileri WHERE awx_server_id = $1 AND awx_job_id = $2`,
-    [s.serverId, jobId],
+    [s.serverId, jobId]
   );
   if (bilinen.rows?.length) {
     _bakildi.add(anahtar);
@@ -159,7 +172,7 @@ async function isiAl(s, jobId, ortamlar) {
     dizin: alim.earDizin(),
     awx_job_id: Number(jobId),
     limit: M(stats.limit, 300),
-    awx_baslatan: baslatan,
+    awx_baslatan: baslatan
   };
   const r = await db().query(
     AWX_KOSU_SQL,
@@ -171,38 +184,50 @@ async function isiAl(s, jobId, ortamlar) {
       s.serverId,
       Number(jobId),
       JSON.stringify(hostlar),
-      M(st.status, 16) || 'unknown',
+      M(st.status, 16) || 'unknown'
     ],
-    { tekrar: false },
+    { tekrar: false }
   );
   _bakildi.add(anahtar);
   const id = r.rows?.[0] ? r.rows[0].id : null;
-  if (id == null) return { atlandi: 'zaten_alindi' };
+  if (id == null) {
+    return { atlandi: 'zaten_alindi' };
+  }
   console.log(
-    `[EarEnvanter] AWX isi ${jobId} kosu ${id} olarak alindi (${hostlar.length} sunucu, ${kip})`,
+    `[EarEnvanter] AWX isi ${jobId} kosu ${id} olarak alindi (${hostlar.length} sunucu, ${kip})`
   );
   return { alindi: Number(id) };
 }
 
 /** Poller turundan: en cok 2 dk'da bir, sablonun son 7 gunde biten isleri. */
 async function awxIsleriniAl({ simdi = Date.now(), zorla = false } = {}) {
-  if (!zorla && simdi - _sonTarama < ARALIK_MS) return null;
+  if (!zorla && simdi - _sonTarama < ARALIK_MS) {
+    return null;
+  }
   _sonTarama = simdi;
   const s = await sablonBul();
-  if (!s) return { atlandi: 'template_yok' };
+  if (!s) {
+    return { atlandi: 'template_yok' };
+  }
   const isler = await runner().listTemplateJobsOnServer(s.serverId, s.templateId, {
     finishedAfter: new Date(simdi - GERI_GUN * 86400000).toISOString(),
-    pageSize: SAYFA,
+    pageSize: SAYFA
   });
   const yeni = isler.filter((j) => !_bakildi.has(`${s.serverId}:${j.id}`));
-  if (!yeni.length) return { alinan: [] };
-  if (_bakildi.size > BAKILDI_SINIR) _bakildi.clear();
+  if (!yeni.length) {
+    return { alinan: [] };
+  }
+  if (_bakildi.size > BAKILDI_SINIR) {
+    _bakildi.clear();
+  }
   const ortamlar = await ortamHaritasi();
   const alinan = [];
   for (const j of yeni) {
     try {
       const r = await isiAl(s, j.id, ortamlar);
-      if (r.alindi) alinan.push(r.alindi);
+      if (r.alindi) {
+        alinan.push(r.alindi);
+      }
     } catch (e) {
       console.warn(`[EarEnvanter] AWX isi ${j.id} alinamadi:`, maskele(e?.message));
     }
@@ -222,5 +247,5 @@ module.exports = {
   _sifirlaForTest: () => {
     _sonTarama = 0;
     _bakildi.clear();
-  },
+  }
 };

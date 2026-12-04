@@ -13,11 +13,11 @@ import { EkipListesi, kaynakEtiketi } from '@/components/nginx_console/EkipKayna
 describe('Ekip kaynağı', () => {
   it('EK4 EkipListesi: karışık kaynak, boş metin, bilinmeyen kod', () => {
     const { container, unmount } = render(
-      <EkipListesi groups={['A', 'B', 'C']} kaynaklar={['ARK997_YAZILIM', 'NAMESPACE', '']} />,
+      <EkipListesi groups={['A', 'B', 'C']} kaynaklar={['ARK997_YAZILIM', 'NAMESPACE', '']} />
     );
     expect(container.textContent).toBe('A, B (namespace sahibi), C');
     expect(screen.getByText('A').getAttribute('title')).toBe(
-      'A\nCMDB ARK Application kaydı — Yazılım Geliştirme Sorumlusu',
+      'A\nCMDB ARK Application kaydı — Yazılım Geliştirme Sorumlusu'
     );
     expect(screen.getByText('C').getAttribute('title')).toBe('C');
     unmount();
@@ -32,7 +32,7 @@ describe('Ekip kaynağı', () => {
     expect(screen.getByText('okunamadı').getAttribute('title')).toContain('okunamadı');
     r1.unmount();
     const r2 = render(
-      <EkipListesi groups={[]} okunamadi okunamadiIpucu="Sahiplik okunamadı: db" />,
+      <EkipListesi groups={[]} okunamadi okunamadiIpucu="Sahiplik okunamadı: db" />
     );
     expect(screen.getByText('okunamadı').getAttribute('title')).toBe('Sahiplik okunamadı: db');
     r2.unmount();

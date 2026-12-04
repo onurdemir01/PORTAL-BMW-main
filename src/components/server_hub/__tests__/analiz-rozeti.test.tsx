@@ -20,18 +20,18 @@ const m = vi.hoisted(() => ({
   iliskiVarlik: vi.fn(),
   notEkle: vi.fn(),
   notGuncelle: vi.fn(),
-  notArsivle: vi.fn(),
+  notArsivle: vi.fn()
 }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import AnalizRozeti, {
   AnalizAcContext,
   sunucuAnahtari,
-  uygulamaAnahtari,
+  uygulamaAnahtari
 } from '@/components/server_hub/AnalizRozeti';
 import RetirementAnaliziTab from '@/components/server_hub/RetirementAnaliziTab';
 import { DURUM_TON } from '@/components/server_hub/DurumRozeti';
@@ -52,7 +52,7 @@ const not = (id: number, ek: Partial<ShNot> = {}): ShNot => ({
   guncelleyen: null,
   guncellendi: null,
   dogrudan: true,
-  ...ek,
+  ...ek
 });
 const kopya = (ad: string, karar: ShKopyaKarar['karar']): ShKopyaKarar => ({
   anahtar: `jvm:APPSRV01|8|${ad}`,
@@ -65,7 +65,7 @@ const kopya = (ad: string, karar: ShKopyaKarar['karar']): ShKopyaKarar => ({
   kararMetni: karar,
   maddeler: [],
   eksikler: [],
-  celiskiler: [],
+  celiskiler: []
 });
 const uygulamaYaniti = (): ShKararAyrinti => ({
   ok: true,
@@ -82,16 +82,18 @@ const uygulamaYaniti = (): ShKararAyrinti => ({
     kopyalar: [],
     yapilabilecekler: [],
     notlar: [not(1, { veriDegisti: true }), not(2)],
-    bilinen: { id: 2, sinif: 'BILINEN', metin: 'planlı', konu: 'app:APP1', dogrudan: true },
+    bilinen: { id: 2, sinif: 'BILINEN', metin: 'planlı', konu: 'app:APP1', dogrudan: true }
   },
-  kopyalar: [],
+  kopyalar: []
 });
 const hata = (status: number, mesaj: string) => Object.assign(new Error(mesaj), { status });
 const rozet = () => screen.findByTestId('analiz-rozeti');
 const tonu = (el: HTMLElement) => el.style.color;
 
 beforeEach(() => {
-  for (const f of Object.values(m)) f.mockReset();
+  for (const f of Object.values(m)) {
+    f.mockReset();
+  }
 });
 
 describe('Retirement Analizi rozeti', () => {
@@ -101,7 +103,7 @@ describe('Retirement Analizi rozeti', () => {
     render(
       <AnalizAcContext.Provider value={ac}>
         <AnalizRozeti anahtar="app:APP1" />
-      </AnalizAcContext.Provider>,
+      </AnalizAcContext.Provider>
     );
     const r = await rozet();
     // Tek rozet: karar cümlesi kararın tonunda; kısa ad ayrıca tekrar edilmez.
@@ -132,14 +134,14 @@ describe('Retirement Analizi rozeti', () => {
       notOkunamadi: false,
       sunucu: { anahtar: 'sunucu:APPSRV01', ad: 'APPSRV01', veri: {} },
       kopyalar: [kopya('A', 'KULLANIMDA'), kopya('B', 'RETIRE_ADAYI'), kopya('C', 'KULLANIMDA')],
-      notlar: [not(3, { konu: 'sunucu:APPSRV01' })],
+      notlar: [not(3, { konu: 'sunucu:APPSRV01' })]
     });
     const { unmount } = render(<AnalizRozeti anahtar="sunucu:APPSRV01" />);
     const r = await rozet();
     await within(r).findByText('1 kopya retire adayı');
     const metinler = [...r.querySelectorAll('span')].map((s) => s.textContent);
     expect(metinler.indexOf('1 kopya retire adayı')).toBeLessThan(
-      metinler.indexOf('2 kopya kullanımda'),
+      metinler.indexOf('2 kopya kullanımda')
     );
     expect(within(r).getByText('1 not')).toBeInTheDocument();
     unmount();
@@ -149,11 +151,11 @@ describe('Retirement Analizi rozeti', () => {
       siniflar: [],
       notOkunamadi: false,
       kopyalar: [],
-      notlar: [],
+      notlar: []
     });
     render(<AnalizRozeti anahtar="sunucu:WEBSRV01" />);
     expect(
-      await screen.findByText('Bu sunucuda karar verilecek uygulama kopyası yok.'),
+      await screen.findByText('Bu sunucuda karar verilecek uygulama kopyası yok.')
     ).toBeInTheDocument();
   });
 
@@ -163,7 +165,7 @@ describe('Retirement Analizi rozeti', () => {
     const { unmount } = render(
       <AnalizAcContext.Provider value={ac}>
         <AnalizRozeti anahtar="sunucu:ESKI" />
-      </AnalizAcContext.Provider>,
+      </AnalizAcContext.Provider>
     );
     let r = await rozet();
     await within(r).findByText('Sunucu artık grafikte yok.');
@@ -172,12 +174,15 @@ describe('Retirement Analizi rozeti', () => {
     unmount();
     for (const sebep of [hata(424, 'tablolar okunamadı'), null]) {
       cleanup();
-      if (sebep) m.iliskiKarar.mockRejectedValue(sebep);
-      else m.iliskiKarar.mockResolvedValue(null); // JSON olmayan 200
+      if (sebep) {
+        m.iliskiKarar.mockRejectedValue(sebep);
+      } else {
+        m.iliskiKarar.mockResolvedValue(null);
+      } // JSON olmayan 200
       render(
         <AnalizAcContext.Provider value={ac}>
           <AnalizRozeti anahtar="app:APP1" />
-        </AnalizAcContext.Provider>,
+        </AnalizAcContext.Provider>
       );
       r = await rozet();
       const ok = await within(r).findByText('okunamadı');
@@ -190,9 +195,12 @@ describe('Retirement Analizi rozeti', () => {
   it('AR5 anahtar kuralı sunucunun grafik anahtarıyla birebir', () => {
     const req = createRequire(import.meta.url);
     const { A } = req('../../../../server/server-hub/iliski-grafigi.cjs');
-    for (const h of ['appsrv01.ornek.local', 'AppSrv01', ' appsrv01 ', '10.1.1.5', ' 10.1.1.6 '])
+    for (const h of ['appsrv01.ornek.local', 'AppSrv01', ' appsrv01 ', '10.1.1.5', ' 10.1.1.6 ']) {
       expect(sunucuAnahtari(h)).toBe(A.sunucu(h));
-    for (const a of ['pay', ' Pay ', 'PAY']) expect(uygulamaAnahtari(a)).toBe(A.app(a));
+    }
+    for (const a of ['pay', ' Pay ', 'PAY']) {
+      expect(uygulamaAnahtari(a)).toBe(A.app(a));
+    }
   });
 
   it('AR6 analiz sekmesi: her yeni istek kaydı seçer; aynı istek kapatılan kartı geri açmaz', async () => {
@@ -203,7 +211,7 @@ describe('Retirement Analizi rozeti', () => {
       yetimNotSayisi: 0,
       notOkunamadi: false,
       siniflar: [],
-      uygulamalar: [],
+      uygulamalar: []
     });
     m.iliskiKarar.mockResolvedValue(uygulamaYaniti());
     const b1 = { anahtar: 'app:APP1', no: 1 };
@@ -223,12 +231,12 @@ describe('Retirement Analizi rozeti', () => {
       fs.readFileSync(path.join(process.cwd(), 'src/components/server_hub', p), 'utf8');
     expect(oku('SunucuPaneli.tsx')).toMatch(/<AnalizRozeti anahtar=\{sunucuAnahtari\(host\)\} \/>/);
     expect(oku('Uygulama360Tab.tsx')).toMatch(
-      /data-testid="uygulama-360-ayrinti">\s*<AnalizRozeti anahtar=\{uygulamaAnahtari\(anahtar\)\} \/>/,
+      /data-testid="uygulama-360-ayrinti">\s*<AnalizRozeti anahtar=\{uygulamaAnahtari\(anahtar\)\} \/>/
     );
     const sayfa = oku('ServerHubPage.tsx');
     // Sağlayıcı bütün sekme gövdelerini sarar (Sunucular / Bulgular / Uygulama 360 panelleri içinde).
     expect(sayfa).toMatch(
-      /<AnalizAcContext\.Provider value=\{analizAc\}>\s*\{acilan\.has\('hosts'\)[\s\S]*<KurallarTab \/>[\s\S]*?<\/AnalizAcContext\.Provider>/,
+      /<AnalizAcContext\.Provider value=\{analizAc\}>\s*\{acilan\.has\('hosts'\)[\s\S]*<KurallarTab \/>[\s\S]*?<\/AnalizAcContext\.Provider>/
     );
     expect(sayfa).toMatch(/setTab\('analiz'\)/);
   });

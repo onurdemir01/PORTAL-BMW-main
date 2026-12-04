@@ -14,38 +14,64 @@ const SIR_RE =
 /** "Aynı parametre" anahtarı: -Dad, -Xmx, -XX:Bayrak (+/- aynı), -XX:Ad= */
 export function parametreAnahtari(opt: string): string {
   const s = String(opt || '');
-  if (s.startsWith('-D')) return s.includes('=') ? s.slice(0, s.indexOf('=')) : s;
-  if (/^-X(ms|mx|ss)/.test(s)) return s.slice(0, 4);
-  if (/^-XX:[+-]/.test(s)) return `-XX:${s.slice(5)}`;
-  if (s.startsWith('-XX:') && s.includes('=')) return `${s.slice(0, s.indexOf('='))}=`;
+  if (s.startsWith('-D')) {
+    return s.includes('=') ? s.slice(0, s.indexOf('=')) : s;
+  }
+  if (/^-X(ms|mx|ss)/.test(s)) {
+    return s.slice(0, 4);
+  }
+  if (/^-XX:[+-]/.test(s)) {
+    return `-XX:${s.slice(5)}`;
+  }
+  if (s.startsWith('-XX:') && s.includes('=')) {
+    return `${s.slice(0, s.indexOf('='))}=`;
+  }
   return s;
 }
 
 /** Ekranda yazılabilir hata metni; geçerliyse null. */
 export function parametreHatasi(opt: string): string | null {
   const s = String(opt || '').trim();
-  if (!s) return 'Parametre girin.';
-  if (s.includes('***'))
+  if (!s) {
+    return 'Parametre girin.';
+  }
+  if (s.includes('***')) {
     return 'Maskeli değer (***) yazılamaz; gizlenen değeri yeniden girmeniz gerekir.';
-  if (/\s/.test(s)) return 'Tek parametre girin (boşluk olamaz).';
-  if (!JVMOPT_RE.test(s))
+  }
+  if (/\s/.test(s)) {
+    return 'Tek parametre girin (boşluk olamaz).';
+  }
+  if (!JVMOPT_RE.test(s)) {
     return 'Biçim desteklenmiyor. Örnekler: -Dozellik=deger, -Xmx2g, -XX:+UseG1GC, -XX:MaxMetaspaceSize=512m (tırnak, virgül, $ ; ( ) kullanılamaz).';
-  if (JVMOPT_YASAK_RE.test(s))
+  }
+  if (JVMOPT_YASAK_RE.test(s)) {
     return `${parametreAnahtari(s)} Portal'dan değiştirilemez (komut çalıştırır ya da güvenliği kapatır).`;
-  if (s.startsWith('-D') && SIR_RE.test(parametreAnahtari(s).slice(2)))
+  }
+  if (s.startsWith('-D') && SIR_RE.test(parametreAnahtari(s).slice(2))) {
     return 'Parola / anahtar içeren parametreler Portal’dan yazılmaz (değer iş kaydında açık görünürdü).';
+  }
   return null;
 }
 
 /** Mevcut listede aynı anahtarlı belirteçler (maskeli olabilir). */
 export function eslesenler(mevcut: string[], opt: string): string[] {
   const k = parametreAnahtari(opt);
-  if (!k) return [];
+  if (!k) {
+    return [];
+  }
   return mevcut.filter((t) => {
-    if (k.startsWith('-D')) return t === k || t.startsWith(`${k}=`);
-    if (/^-X(ms|mx|ss)$/.test(k)) return t.startsWith(k);
-    if (k.endsWith('=')) return t.startsWith(k);
-    if (k.startsWith('-XX:')) return t === `-XX:+${k.slice(4)}` || t === `-XX:-${k.slice(4)}`;
+    if (k.startsWith('-D')) {
+      return t === k || t.startsWith(`${k}=`);
+    }
+    if (/^-X(ms|mx|ss)$/.test(k)) {
+      return t.startsWith(k);
+    }
+    if (k.endsWith('=')) {
+      return t.startsWith(k);
+    }
+    if (k.startsWith('-XX:')) {
+      return t === `-XX:+${k.slice(4)}` || t === `-XX:-${k.slice(4)}`;
+    }
     return false;
   });
 }

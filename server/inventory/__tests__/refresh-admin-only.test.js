@@ -20,12 +20,12 @@ test('POST /api/inventory/refresh/run admin disinda 403', () => {
   const body = src.slice(i, i + 600);
   assert.ok(
     esnek(/if \(!isAdmin\(req\)\) return res\.status\(403\)/).test(body),
-    'admin kapisi ucun ILK satirinda olmali',
+    'admin kapisi ucun ILK satirinda olmali'
   );
   // kapi, govde ayristirmadan (choices) ONCE gelmeli
   assert.ok(
     body.indexOf('!isAdmin(req)') < body.indexOf('const { choices }'),
-    'kapi govdeden once',
+    'kapi govdeden once'
   );
 });
 
@@ -33,7 +33,7 @@ test('"Envanteri Yenile" dugmesi yalniz isAdmin ile render edilir', () => {
   const src = read('src/components/EnvanterPage.tsx');
   assert.ok(
     src.includes("{activeTable === 'Inventory' && isAdmin && ("),
-    'dugme isAdmin kosulu tasimali',
+    'dugme isAdmin kosulu tasimali'
   );
   assert.ok(src.includes("const isAdmin = user?.role === 'Admin';"), 'isAdmin oturumdaki rolden');
 });

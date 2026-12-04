@@ -32,7 +32,7 @@ async function alreadyRanToday(now = new Date()) {
   const { rows } = await db.query(
     `SELECT TOP 1 1 AS ok FROM inventory_history_runs
      WHERE started_at >= $1 AND status IN ('ok', 'skipped')`,
-    [todayUtcStart(now)],
+    [todayUtcStart(now)]
   );
   return rows.length > 0;
 }
@@ -50,7 +50,9 @@ async function tick({ force = false, now = new Date() } = {}) {
   try {
     if (!force) {
       try {
-        if (await alreadyRanToday(now)) return null;
+        if (await alreadyRanToday(now)) {
+          return null;
+        }
       } catch (e) {
         // Denetim sorgusu patlarsa (tablo henuz yok, DB kesintisi) anlik goruntu
         // ALINMAZ. Denetimi atlayip devam etmek, her turda tekrar tekrar calistirma
@@ -74,7 +76,9 @@ async function tick({ force = false, now = new Date() } = {}) {
 }
 
 function start() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   if (String(process.env.INVENTORY_HISTORY_ENABLED || 'true').toLowerCase() === 'false') {
     console.log('[EnvanterGecmis] INVENTORY_HISTORY_ENABLED=false — zamanlayici kapali.');
     return;
@@ -87,7 +91,7 @@ function start() {
   }, CHECK_MS);
   _timer.unref?.();
   console.log(
-    '[EnvanterGecmis] zamanlayici basladi (yarim saatte bir "bugun calisti mi" denetimi).',
+    '[EnvanterGecmis] zamanlayici basladi (yarim saatte bir "bugun calisti mi" denetimi).'
   );
 }
 
@@ -103,5 +107,5 @@ module.exports = {
   stop,
   tick,
   _alreadyRanToday: alreadyRanToday,
-  _todayUtcStart: todayUtcStart,
+  _todayUtcStart: todayUtcStart
 };

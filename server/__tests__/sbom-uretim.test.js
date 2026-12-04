@@ -9,7 +9,7 @@ const {
   isLicenseAllowed,
   normalizeLicenseText,
   buildCycloneDxSbom,
-  auditAndWriteSbom,
+  auditAndWriteSbom
 } = require('../../scripts/sbom-uretim.cjs');
 
 test('sbom generator validates SPDX license policy and produces CycloneDX 1.5', (t) => {
@@ -34,14 +34,14 @@ test('sbom generator validates SPDX license policy and produces CycloneDX 1.5', 
       'node_modules/express': {
         version: '5.2.1',
         license: 'MIT',
-        integrity: 'sha512-YWJj',
+        integrity: 'sha512-YWJj'
       },
       'node_modules/bad-copyleft': {
         version: '1.0.0',
         license: 'GPL-3.0',
-        dev: false,
-      },
-    },
+        dev: false
+      }
+    }
   };
 
   const built = buildCycloneDxSbom(syntheticLock);

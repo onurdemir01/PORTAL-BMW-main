@@ -14,7 +14,7 @@ const target = {
   host: 'ORJBOP01',
   appName: 'CRM',
   gen: 7,
-  appPath: '/app',
+  appPath: '/app'
 };
 const record = { smartNo: 'SM-42' };
 const history = {
@@ -29,20 +29,20 @@ const history = {
     jboss_gen: '7',
     app_path: '/app',
     smart_no: 'SM-42',
-    plan_only: false,
-  }),
+    plan_only: false
+  })
 };
 const job = {
   jobId: 900,
   templateId: 55,
   playbook: 'bmw_automation_folder/app_retirement/app_retirement_stop.yml',
-  created: '2026-10-16T18:00:00Z',
+  created: '2026-10-16T18:00:00Z'
 };
 const claimEvents = [
   {
     at: '2026-10-16T18:00:45Z',
-    text: 'CRM @ ORJBOP01: STOP isi #900 basladi ancak Portal kaydi tamamlanamadi — DB',
-  },
+    text: 'CRM @ ORJBOP01: STOP isi #900 basladi ancak Portal kaydi tamamlanamadi — DB'
+  }
 ];
 const base = {
   kind: 'stop',
@@ -53,7 +53,7 @@ const base = {
   expectedServerId: 2,
   expectedTemplateId: 55,
   expectedPlaybook: 'app_retirement_stop.yml',
-  claimEvents,
+  claimEvents
 };
 
 test('OR1 tam server/template/hedef/eylem/zaman kaniti orphan STOP job ID baglar', () => {
@@ -61,7 +61,7 @@ test('OR1 tam server/template/hedef/eylem/zaman kaniti orphan STOP job ID baglar
     ok: true,
     field: 'last_job_id',
     status: 'stopping',
-    jobId: 900,
+    jobId: 900
   });
 });
 
@@ -71,11 +71,11 @@ test('OR2 toplu STOP kismi persistence ayni kayitta ortak job ile uzlastirilir',
     params: JSON.stringify({
       rt_hedefler: [
         { host: 'ORJBOP01', application: 'CRM', jboss_gen: '7', app_path: '/app' },
-        { host: 'ORJBOP02', application: 'CRM', jboss_gen: '7', app_path: '/app' },
+        { host: 'ORJBOP02', application: 'CRM', jboss_gen: '7', app_path: '/app' }
       ],
       smart_no: 'SM-42',
-      plan_only: false,
-    }),
+      plan_only: false
+    })
   };
   const result = validateRecovery({
     ...base,
@@ -87,9 +87,9 @@ test('OR2 toplu STOP kismi persistence ayni kayitta ortak job ile uzlastirilir',
         host: 'ORJBOP02',
         app_name: 'CRM',
         jboss_gen: 7,
-        app_path: '/app',
-      },
-    ],
+        app_path: '/app'
+      }
+    ]
   });
   assert.equal(result.ok, true);
 });
@@ -106,9 +106,11 @@ test('OR3 yanlis server/template/hedef/eylem/zaman ve plan fail-closed reddedili
     { claimEvents: [] },
     { claimEvents: [{ ...claimEvents[0], text: claimEvents[0].text.replace('#900', '#901') }] },
     { claimEvents: [{ ...claimEvents[0], at: '2026-10-16T19:00:00Z' }] },
-    { history: { ...history, params: history.params.replace('false', 'true') } },
+    { history: { ...history, params: history.params.replace('false', 'true') } }
   ];
-  for (const change of cases) assert.equal(validateRecovery({ ...base, ...change }).ok, false);
+  for (const change of cases) {
+    assert.equal(validateRecovery({ ...base, ...change }).ok, false);
+  }
 });
 
 test('OR4 DELETE yalniz tek hedefi ve baska kayitta kullanilmamis job IDyi kabul eder', () => {
@@ -125,9 +127,9 @@ test('OR4 DELETE yalniz tek hedefi ve baska kayitta kullanilmamis job IDyi kabul
     claimEvents: [
       {
         at: '2026-10-16T18:00:45Z',
-        text: 'CRM @ ORJBOP01: DELETE isi #900 basladi ancak Portal kaydi tamamlanamadi — DB',
-      },
-    ],
+        text: 'CRM @ ORJBOP01: DELETE isi #900 basladi ancak Portal kaydi tamamlanamadi — DB'
+      }
+    ]
   });
   assert.equal(ok.ok, true);
   assert.equal(
@@ -141,12 +143,12 @@ test('OR4 DELETE yalniz tek hedefi ve baska kayitta kullanilmamis job IDyi kabul
       claimEvents: [
         {
           at: '2026-10-16T18:00:45Z',
-          text: 'CRM @ ORJBOP01: DELETE isi #900 basladi ancak Portal kaydi tamamlanamadi — DB',
-        },
+          text: 'CRM @ ORJBOP01: DELETE isi #900 basladi ancak Portal kaydi tamamlanamadi — DB'
+        }
       ],
-      existingBindings: [{ id: 8, record_id: 3 }],
+      existingBindings: [{ id: 8, record_id: 3 }]
     }).ok,
-    false,
+    false
   );
 });
 
@@ -157,7 +159,7 @@ test('OR4b ayni kayittaki baska hedef ancak toplu STOP kanitinda varsa ortak job
     host: 'ORJBOP02',
     app_name: 'CRM',
     jboss_gen: 7,
-    app_path: '/app',
+    app_path: '/app'
   };
   assert.equal(validateRecovery({ ...base, existingBindings: [sibling] }).ok, false);
 });
@@ -176,6 +178,6 @@ test('OR5 route yalniz ID baglar; yeni AWX launch veya claim reset cagirmaz', ()
   assert.match(route, /\$5 = 'delete' OR record_id <> \$3/);
   assert.doesNotMatch(
     route,
-    esnek(/launchJob|\blaunch\(|status = 'stop_scheduled'|status = 'stopped'/),
+    esnek(/launchJob|\blaunch\(|status = 'stop_scheduled'|status = 'stopped'/)
   );
 });

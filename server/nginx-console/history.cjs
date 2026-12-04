@@ -36,9 +36,13 @@ function blobPath(sha) {
   return path.join(objectsDir(), sha.slice(0, 2), sha);
 }
 function putBlob(sha, content) {
-  if (!/^[0-9a-f]{64}$/.test(sha)) return false;
+  if (!/^[0-9a-f]{64}$/.test(sha)) {
+    return false;
+  }
   const p = blobPath(sha);
-  if (fs.existsSync(p)) return false;
+  if (fs.existsSync(p)) {
+    return false;
+  }
   fs.mkdirSync(path.dirname(p), { recursive: true });
   const tmp = p + '.tmp' + process.pid;
   fs.writeFileSync(tmp, content, 'utf8');
@@ -46,7 +50,9 @@ function putBlob(sha, content) {
   return true;
 }
 function getBlob(sha) {
-  if (!/^[0-9a-f]{64}$/.test(sha)) return null;
+  if (!/^[0-9a-f]{64}$/.test(sha)) {
+    return null;
+  }
   try {
     return fs.readFileSync(blobPath(sha), 'utf8');
   } catch {
@@ -70,11 +76,17 @@ function diffState(prevState, tree) {
   for (const f of tree) {
     seen.add(f.path);
     const prev = prevState.get(f.path);
-    if (!prev) added.push(f);
-    else if (prev.sha256 !== f.sha256) changed.push({ ...f, oldSha: prev.sha256 });
+    if (!prev) {
+      added.push(f);
+    } else if (prev.sha256 !== f.sha256) {
+      changed.push({ ...f, oldSha: prev.sha256 });
+    }
   }
-  for (const [p, prev] of prevState)
-    if (!seen.has(p)) deleted.push({ path: p, oldSha: prev.sha256 });
+  for (const [p, prev] of prevState) {
+    if (!seen.has(p)) {
+      deleted.push({ path: p, oldSha: prev.sha256 });
+    }
+  }
   return { added, changed, deleted };
 }
 
@@ -84,50 +96,60 @@ const _inflight = new Set();
 
 async function ingestDump(parsed) {
   const host = String(parsed.host || '').toUpperCase();
-  if (!host || !parsed.dumpedAt) return null;
-  if (_ingested.get(host) === parsed.dumpedAt || _inflight.has(host)) return null;
+  if (!host || !parsed.dumpedAt) {
+    return null;
+  }
+  if (_ingested.get(host) === parsed.dumpedAt || _inflight.has(host)) {
+    return null;
+  }
   _inflight.add(host);
   try {
     const db = require('../db/index.cjs');
     // 1) blob'lar (yalniz icerigi dokumde olanlar; 512 KB ustu icerik yok -> yalniz sha izlenir)
     let newBlobs = 0;
     for (const f of parsed.files.values()) {
-      if (f.sha256 && putBlob(f.sha256, f.content)) newBlobs++;
+      if (f.sha256 && putBlob(f.sha256, f.content)) {
+        newBlobs++;
+      }
     }
     // 2) onceki durum
     const st = await db.query(
       `SELECT path, sha256, size, mtime FROM nginx_hub_file_state WHERE host = $1`,
-      [host],
+      [host]
     );
     const prev = new Map(
-      st.rows.map((r) => [r.path, { sha256: r.sha256, size: r.size, mtime: r.mtime }]),
+      st.rows.map((r) => [r.path, { sha256: r.sha256, size: r.size, mtime: r.mtime }])
     );
     const firstTime = prev.size === 0;
     const { added, changed, deleted } = diffState(prev, parsed.tree);
     // 3) beklemedeki publish'ler (bu host, son 7 gun) — kaynak eslestirme
     const pend = await db.query(
       `SELECT id, path, new_sha256 FROM nginx_hub_file_history WHERE host = $1 AND pending = 1 AND seen_at > DATEADD(day, -7, GETUTCDATE())`,
-      [host],
+      [host]
     );
     const pendingByKey = new Map(pend.rows.map((r) => [`${r.path}|${r.new_sha256}`, r.id]));
     const dumpTime = parsed.time ? new Date(parsed.time) : new Date(parsed.dumpedAt);
     const events = [];
-    for (const f of added)
+    for (const f of added) {
       events.push({ kind: firstTime ? 'first-seen' : 'server', f, oldSha: null });
-    for (const f of changed) events.push({ kind: 'server', f, oldSha: f.oldSha });
-    for (const d of deleted)
+    }
+    for (const f of changed) {
+      events.push({ kind: 'server', f, oldSha: f.oldSha });
+    }
+    for (const d of deleted) {
       events.push({
         kind: 'deleted',
         f: { path: d.path, sha256: null, size: null, mtime: null, owner: null },
-        oldSha: d.oldSha,
+        oldSha: d.oldSha
       });
+    }
     for (const e of events) {
       const key = `${e.f.path}|${e.f.sha256}`;
       const pendingId = e.f.sha256 ? pendingByKey.get(key) : null;
       if (pendingId) {
         await db.query(
           `UPDATE nginx_hub_file_history SET pending = 0, old_sha256 = COALESCE(old_sha256, $2), size = $3, file_mtime = $4, file_owner = $5, dump_time = $6 WHERE id = $1`,
-          [pendingId, e.oldSha, e.f.size, e.f.mtime, e.f.owner || null, dumpTime],
+          [pendingId, e.oldSha, e.f.size, e.f.mtime, e.f.owner || null, dumpTime]
         );
         pendingByKey.delete(key);
       } else {
@@ -143,8 +165,8 @@ async function ingestDump(parsed) {
             e.f.mtime,
             e.f.owner || null,
             e.kind,
-            dumpTime,
-          ],
+            dumpTime
+          ]
         );
       }
     }
@@ -154,21 +176,23 @@ async function ingestDump(parsed) {
         await db
           .query(
             `UPDATE nginx_hub_file_state SET sha256 = $3, size = $4, mtime = $5, last_seen = GETUTCDATE() WHERE host = $1 AND path = $2`,
-            [host, f.path, f.sha256, f.size, f.mtime],
+            [host, f.path, f.sha256, f.size, f.mtime]
           )
           .then(async (r) => {
-            if (!r.rowCount)
+            if (!r.rowCount) {
               await db.query(
                 `INSERT INTO nginx_hub_file_state (host, path, sha256, size, mtime, last_seen) VALUES ($1, $2, $3, $4, $5, GETUTCDATE())`,
-                [host, f.path, f.sha256, f.size, f.mtime],
+                [host, f.path, f.sha256, f.size, f.mtime]
               );
+            }
           });
       }
-      for (const d of deleted)
+      for (const d of deleted) {
         await db.query(`DELETE FROM nginx_hub_file_state WHERE host = $1 AND path = $2`, [
           host,
-          d.path,
+          d.path
         ]);
+      }
     }
     _ingested.set(host, parsed.dumpedAt);
     const summary = {
@@ -177,10 +201,11 @@ async function ingestDump(parsed) {
       added: added.length,
       changed: changed.length,
       deleted: deleted.length,
-      firstTime,
+      firstTime
     };
-    if (added.length || changed.length || deleted.length)
+    if (added.length || changed.length || deleted.length) {
       console.log(`[NginxHub] gecmis: ${JSON.stringify(summary)}`);
+    }
     return summary;
   } catch (e) {
     console.warn('[NginxHub] gecmis islenemedi:', host, e.message);
@@ -198,7 +223,7 @@ async function recordPublishIntent({ hosts, filePath, newSha, expected, requeste
       await db.query(
         `INSERT INTO nginx_hub_file_history (host, path, old_sha256, new_sha256, size, file_mtime, file_owner, source, requester, job_id, seen_at, dump_time, pending)
          VALUES ($1, $2, $3, $4, NULL, NULL, NULL, 'portal-publish', $5, $6, GETUTCDATE(), NULL, 1)`,
-        [h, filePath, expected?.[h] || null, newSha, requester || null, jobId || null],
+        [h, filePath, expected?.[h] || null, newSha, requester || null, jobId || null]
       );
     }
   } catch (e) {
@@ -212,7 +237,7 @@ async function fileHistory(host, filePath) {
   const { rows } = await db.query(
     `SELECT TOP 200 id, old_sha256, new_sha256, size, file_mtime, file_owner, source, requester, job_id, seen_at, dump_time, pending
        FROM nginx_hub_file_history WHERE host = $1 AND path = $2 ORDER BY seen_at DESC, id DESC`,
-    [host, filePath],
+    [host, filePath]
   );
   return rows.map(rowOut);
 }
@@ -245,7 +270,7 @@ async function changes({ limit = 200, host, pathLike, source, since, hosts } = {
   const { rows } = await db.query(
     `SELECT TOP ${top} id, host, path, old_sha256, new_sha256, size, file_mtime, file_owner, source, requester, job_id, seen_at, dump_time
        FROM nginx_hub_file_history WHERE ${where.join(' AND ')} ORDER BY seen_at DESC, id DESC`,
-    params,
+    params
   );
   return rows.map(rowOut);
 }
@@ -267,7 +292,7 @@ function rowOut(r) {
     dumpTime: r.dump_time ? new Date(r.dump_time).toISOString() : null,
     pending: !!r.pending,
     hasOld: !!(r.old_sha256 && hasBlob(r.old_sha256)),
-    hasNew: !!(r.new_sha256 && hasBlob(r.new_sha256)),
+    hasNew: !!(r.new_sha256 && hasBlob(r.new_sha256))
   };
 }
 
@@ -277,7 +302,9 @@ async function sweep() {
   try {
     // Host basina SIRAYLA ve tam ayristirma yalniz ingest edilmemis dokumda (bellek: OOM 2026-09-20).
     for (const d of _deps.listDumpedHosts()) {
-      if (_ingested.get(d.host) === d.dumpedAt) continue;
+      if (_ingested.get(d.host) === d.dumpedAt) {
+        continue;
+      }
       _deps.ensureIngested(d.host);
       await new Promise((r) => setTimeout(r, 50));
     }
@@ -286,7 +313,9 @@ async function sweep() {
   }
 }
 function startWatcher(minutes = 5) {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   _timer = setInterval(() => sweep().catch(() => {}), minutes * 60 * 1000);
   _timer.unref?.();
   setTimeout(() => sweep().catch(() => {}), 30_000).unref?.();
@@ -312,5 +341,5 @@ module.exports = {
   startWatcher,
   sweep,
   unut,
-  _objectsDir: objectsDir,
+  _objectsDir: objectsDir
 };

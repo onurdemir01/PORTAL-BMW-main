@@ -30,9 +30,13 @@ const BLOB_NAME = 'db_full_backup:last_run';
 // orada bir bekci (LR8) tarafindan yakalandi; bu ikiz de ayni sekilde duzeltildi.
 function numEnv(raw, fallback, { min, max }) {
   const text = String(raw ?? '').trim();
-  if (text === '') return fallback;
+  if (text === '') {
+    return fallback;
+  }
   const n = Number(text);
-  if (!Number.isFinite(n)) return fallback;
+  if (!Number.isFinite(n)) {
+    return fallback;
+  }
   return Math.min(max, Math.max(min, Math.trunc(n)));
 }
 
@@ -50,8 +54,8 @@ function getConfig() {
     // Ust sinir 60: tick saatlik pencereyi HER ZAMAN yakalayabilmeli.
     checkIntervalMinutes: numEnv(process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES, 15, {
       min: 1,
-      max: 60,
-    }),
+      max: 60
+    })
   };
 }
 
@@ -66,14 +70,16 @@ const state = {
   failedTables: [],
   totalRows: 0,
   removedFiles: 0,
-  lastError: null,
+  lastError: null
 };
 
 let _timer = null;
 let _lastRunDateStr = null; // 'YYYY-MM-DD' — ayni gun icinde ikinci kez tetiklenmesin
 
 function csvEscape(v) {
-  if (v === null || v === undefined) return '';
+  if (v === null || v === undefined) {
+    return '';
+  }
   const s = v instanceof Date ? v.toISOString() : String(v);
   if (s.includes('~') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
     return `"${s.replaceAll('"', '""')}"`;
@@ -112,7 +118,9 @@ function backupTable(pool, schema, table, dir, tsStr) {
     let maskedCols = new Set();
 
     const fail = (err) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       ws.end();
       reject(err);
@@ -131,7 +139,7 @@ function backupTable(pool, schema, table, dir, tsStr) {
       maskedCols = new Set(names.filter((n) => SECRET_COLUMN_RE.test(n)));
       if (maskedCols.size > 0) {
         console.log(
-          `[DBFullBackup] ${table}: maskelenen kolon(lar) — ${[...maskedCols].join(', ')}`,
+          `[DBFullBackup] ${table}: maskelenen kolon(lar) — ${[...maskedCols].join(', ')}`
         );
       }
       ws.write(names.map(csvEscape).join('~') + '\n');
@@ -139,14 +147,16 @@ function backupTable(pool, schema, table, dir, tsStr) {
     request.on('row', (row) => {
       const cells = Object.entries(row).map(([k, v]) =>
         // NULL maskelenmez: "deger yok" bilgisi sir degil ve yedegin butunlugu icin anlamli.
-        maskedCols.has(k) && v !== null && v !== undefined ? MASK : csvEscape(v),
+        maskedCols.has(k) && v !== null && v !== undefined ? MASK : csvEscape(v)
       );
       ws.write(cells.join('~') + '\n');
       rowCount++;
     });
     request.on('error', fail);
     request.on('done', () => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       ws.end(() => resolve(rowCount));
     });
@@ -184,12 +194,12 @@ async function persistLastRun() {
     const payload = JSON.stringify(state);
     const upd = await db.query(
       `UPDATE portal_config_blobs SET data = $1, updated_at = GETUTCDATE() WHERE name = $2`,
-      [payload, BLOB_NAME],
+      [payload, BLOB_NAME]
     );
     if (!upd.rowCount) {
       await db.query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
         BLOB_NAME,
-        payload,
+        payload
       ]);
     }
   } catch (e) {
@@ -201,16 +211,20 @@ async function loadPersistedState() {
   try {
     const db = require('./index.cjs');
     const { rows } = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      BLOB_NAME,
+      BLOB_NAME
     ]);
-    if (rows.length) Object.assign(state, JSON.parse(rows[0].data));
+    if (rows.length) {
+      Object.assign(state, JSON.parse(rows[0].data));
+    }
   } catch {
     /* ilk calisma / DB henuz hazir degil — varsayilan idle state kalir */
   }
 }
 
 async function runBackup() {
-  if (state.status === 'running') return state;
+  if (state.status === 'running') {
+    return state;
+  }
   // AYNI ANDA IKINCI CALISMA (2026-11-27): durum havuz BEKLENMEDEN once 'running' olur. Eskiden
   // `await getPool()` bitene kadar eski durumda kaliyordu; arada gelen ikinci cagri (cift tik, ya
   // da elle calistirma ile zamanlayici) korumayi gecip ikinci yedegi baslatiyor, ayni saniyede
@@ -246,7 +260,7 @@ async function runBackup() {
     const result = await pool
       .request()
       .query(
-        `SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA IN ('dbo', SCHEMA_NAME()) ORDER BY TABLE_SCHEMA, TABLE_NAME`,
+        `SELECT TABLE_SCHEMA, TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA IN ('dbo', SCHEMA_NAME()) ORDER BY TABLE_SCHEMA, TABLE_NAME`
       );
     const tables = result.recordset || [];
     state.tableCount = tables.length;
@@ -264,7 +278,7 @@ async function runBackup() {
 
     state.removedFiles = await cleanupOldFiles(
       cfg.dir,
-      Date.now() - cfg.retentionDays * 86_400_000,
+      Date.now() - cfg.retentionDays * 86_400_000
     );
 
     state.status = state.failedTables.length > 0 ? 'error' : 'done';
@@ -272,7 +286,7 @@ async function runBackup() {
       state.lastError = `${state.failedTables.length} tablo yedeklenemedi: ${state.failedTables.join(', ')}`;
     }
     console.log(
-      `[DBFullBackup] tamamlandi — ${state.tableCount} tablo, ${state.totalRows} satir, ${state.failedTables.length} basarisiz.`,
+      `[DBFullBackup] tamamlandi — ${state.tableCount} tablo, ${state.totalRows} satir, ${state.failedTables.length} basarisiz.`
     );
   } catch (e) {
     state.status = 'error';
@@ -291,17 +305,27 @@ function scheduleTick() {
   const cfg = getConfig();
   const now = new Date();
   const todayStr = now.toISOString().slice(0, 10);
-  if (now.getHours() !== cfg.hour) return;
-  if (_lastRunDateStr === todayStr) return; // bugun zaten calisti
-  if (state.status === 'running') return;
+  if (now.getHours() !== cfg.hour) {
+    return;
+  }
+  if (_lastRunDateStr === todayStr) {
+    return;
+  } // bugun zaten calisti
+  if (state.status === 'running') {
+    return;
+  }
   runBackup().catch((e) => console.error('[DBFullBackup] zamanlanmis calisma hatasi:', e.message));
 }
 
 function startScheduler() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   // Onceki calismalarin tarihini bilelim ki restart sonrasi ayni gun icinde IKINCI
   // kez tetiklenmesin (finishedAt'ten gunu cikar).
-  if (state.finishedAt) _lastRunDateStr = state.finishedAt.slice(0, 10);
+  if (state.finishedAt) {
+    _lastRunDateStr = state.finishedAt.slice(0, 10);
+  }
   const cfg = getConfig();
   _timer = setInterval(scheduleTick, cfg.checkIntervalMinutes * 60 * 1000);
   _timer.unref?.();
@@ -311,12 +335,16 @@ function initDbFullBackup(app) {
   void loadPersistedState().finally(startScheduler);
 
   app.get('/api/admin/db-full-backup/status', (req, res) => {
-    if (req.session?.user?.role !== 'Admin') return res.status(403).json({ ok: false });
+    if (req.session?.user?.role !== 'Admin') {
+      return res.status(403).json({ ok: false });
+    }
     res.json({ ok: true, config: getConfig(), state });
   });
 
   app.post('/api/admin/db-full-backup/run', (req, res) => {
-    if (req.session?.user?.role !== 'Admin') return res.status(403).json({ ok: false });
+    if (req.session?.user?.role !== 'Admin') {
+      return res.status(403).json({ ok: false });
+    }
     if (state.status === 'running') {
       return res.status(409).json({ ok: false, message: 'Zaten çalışıyor.' });
     }

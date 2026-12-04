@@ -46,23 +46,31 @@ const STEP_TR: Record<string, string> = {
   RUNNER: 'Çalıştırıcı',
   DRY_RUN: 'Ön kontrol modu',
   BLOCKED: 'Engellendi',
-  WORKLOAD: 'Uygulama',
+  WORKLOAD: 'Uygulama'
 };
 
 function pairs(detail: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const part of String(detail || '').split(' ')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i)] = part.slice(i + 1);
+    if (i > 0) {
+      out[part.slice(0, i)] = part.slice(i + 1);
+    }
   }
   return out;
 }
 
 function toneOf(status: string): ScaleXLogEntry['tone'] {
   const s = String(status || '').toUpperCase();
-  if (s === 'OK') return 'ok';
-  if (s === 'WARN') return 'warn';
-  if (s === 'FAIL') return 'fail';
+  if (s === 'OK') {
+    return 'ok';
+  }
+  if (s === 'WARN') {
+    return 'warn';
+  }
+  if (s === 'FAIL') {
+    return 'fail';
+  }
   return 'info';
 }
 
@@ -98,8 +106,12 @@ function sentence(step: string, status: string, detail: string): string {
     case 'GERI_AL':
     case 'SCALE': {
       const verb = step === 'KAPAT' ? 'Durdurma' : step === 'GERI_AL' ? 'Geri alma' : 'Ölçekleme';
-      if (st === 'OK') return `${verb} uygulandı.`;
-      if (st === 'FAIL') return `${verb} uygulanamadı.`;
+      if (st === 'OK') {
+        return `${verb} uygulandı.`;
+      }
+      if (st === 'FAIL') {
+        return `${verb} uygulanamadı.`;
+      }
       return `${verb} hazırlanıyor.`;
     }
     case 'VERIFY':
@@ -143,10 +155,14 @@ export function humanizeRunLog(rows: string[] | null | undefined): ScaleXLogEntr
 
   for (const line of rows || []) {
     const p = String(line || '').split(';');
-    if (p.length < 7) continue;
+    if (p.length < 7) {
+      continue;
+    }
     const [cluster, , app, , step, status] = p;
     const detail = p.slice(6).join(';');
-    if (HIDDEN.has(step)) continue;
+    if (HIDDEN.has(step)) {
+      continue;
+    }
 
     const text = sentence(step, status, detail);
     out.push({
@@ -158,7 +174,7 @@ export function humanizeRunLog(rows: string[] | null | undefined): ScaleXLogEntr
       // gonderirdi.
       text: text || detail,
       raw: detail,
-      tone: toneOf(status),
+      tone: toneOf(status)
     });
   }
   return out;

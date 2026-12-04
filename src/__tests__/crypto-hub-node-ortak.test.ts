@@ -25,14 +25,14 @@ import {
   sonucMetni,
   sonucSatirlari,
   yeniGecerli,
-  yeniMaskeli,
+  yeniMaskeli
 } from '@/components/crypto_hub/nodeOrtak';
 import * as NS from '../../shared/cryptoHubNodes.cjs';
 import type { NodeGrup, NodeRol, NodeSonuc } from '@/api/cryptoHubApi';
 
 const ROLLER: NodeRol[] = [
   { rol: 'rpc', envler: ['SOLRPC'], bicim: 'url' },
-  { rol: 'ws', envler: ['SOLWSRPC'], bicim: 'url' },
+  { rol: 'ws', envler: ['SOLWSRPC'], bicim: 'url' }
 ];
 const grup = (ek: Partial<NodeGrup> = {}): NodeGrup => ({
   id: 'eski:solana-mainnet',
@@ -53,7 +53,7 @@ const grup = (ek: Partial<NodeGrup> = {}): NodeGrup => ({
   degistirilebilir: true,
   engel: null,
   okumaBekleniyor: false,
-  ...ek,
+  ...ek
 });
 
 describe('O1 sekmeler', () => {
@@ -73,7 +73,7 @@ describe('O1 sekmeler', () => {
       'durum',
       'podlar',
       'surumler',
-      'configmap',
+      'configmap'
     ]);
     expect(navSekmeleri(sekmeListesi('metaco', true))).toEqual([]);
     expect(navSekmeleri(sekmeListesi('wyden', false))).toEqual(sekmeListesi('wyden', false));
@@ -106,7 +106,7 @@ describe('O2 gerekçe ve onay metni', () => {
 describe('O3 yeni değer doğrulama ve maskeleme (sunucuyla aynı modül)', () => {
   it('METIN.degerHata anahtarları sunucu neden kodlarıyla BİREBİR; her neden bir cümleye çevrilir', () => {
     expect(Object.keys(METIN.degerHata).sort()).toEqual(
-      ['bicim', 'hostport', 'karakter', 'sir', 'tip', 'url', 'uzun', 'yasak'].sort(),
+      ['bicim', 'hostport', 'karakter', 'sir', 'tip', 'url', 'uzun', 'yasak'].sort()
     );
     const ornek: [string, string, string][] = [
       ['x', 'baska', 'bicim'],
@@ -115,7 +115,7 @@ describe('O3 yeni değer doğrulama ve maskeleme (sunucuyla aynı modül)', () =
       ['https://a.invalid/;x', 'url', 'yasak'],
       ['https://a.invalid/a b', 'url', 'url'],
       ['a.invalid:0', 'hostport', 'hostport'],
-      [' abc', 'sir', 'sir'],
+      [' abc', 'sir', 'sir']
     ];
     for (const [d, b, kod] of ornek) {
       expect(NS.degerDogrula(d, b), `${d} / ${b}`).toBe(kod);
@@ -154,19 +154,19 @@ describe('O4 sonuç metinleri (9.2)', () => {
     [
       'BAYAT',
       'BAYAT_ESKI_DEGER',
-      'Durdu, hiçbir şey yazılmadı — onay beklerken mevcut node değişmiş. Yeniden okuyup yeni talep açın.',
+      'Durdu, hiçbir şey yazılmadı — onay beklerken mevcut node değişmiş. Yeniden okuyup yeni talep açın.'
     ],
     [
       'BAYAT',
       'BAYAT_KAPSAM',
-      'Durdu, hiçbir şey yazılmadı — gruba bileşen eklenmiş/silinmiş. Yeniden okuyup yeni talep açın.',
+      'Durdu, hiçbir şey yazılmadı — gruba bileşen eklenmiş/silinmiş. Yeniden okuyup yeni talep açın.'
     ],
     ['BASARISIZ', 'GITOPS', 'Başarısız — GITOPS.'],
     ['OLCULEMEDI', '', "Durum bilinmiyor — sonuç satırı gelmedi. Mevcut node'ları okuyun."],
     ['REDDEDILDI', '', "Smart'ta reddedildi."],
     ['ZAMAN_ASIMI', '', 'Onay 24 saat içinde gelmedi; talep kapandı.'],
     ['IPTAL', '', 'İptal edildi.'],
-    ['HATA', 'YETIM_BILET', 'Talep hatayla kapandı: YETIM_BILET.'],
+    ['HATA', 'YETIM_BILET', 'Talep hatayla kapandı: YETIM_BILET.']
   ];
   it.each(tablo)('%s / %s', (d, k, beklenen) => {
     expect(sonucMetni(d, k, null)).toBe(beklenen);
@@ -179,10 +179,10 @@ describe('O4 sonuç metinleri (9.2)', () => {
       verify: [],
       rollback: [],
       yedek: ['/vhosting/crypto-hub/node-backup/x/ilk'],
-      hatalar: [{ stage: 'geri_alma', message: '/vhosting/crypto-hub/node-backup/x/20261102-t42' }],
+      hatalar: [{ stage: 'geri_alma', message: '/vhosting/crypto-hub/node-backup/x/20261102-t42' }]
     };
     expect(sonucMetni('BASARISIZ', 'GERI_ALMA', s)).toBe(
-      'Geri alma da başarısız oldu; yedek: /vhosting/crypto-hub/node-backup/x/20261102-t42. Middleware ekibine haber verin.',
+      'Geri alma da başarısız oldu; yedek: /vhosting/crypto-hub/node-backup/x/20261102-t42. Middleware ekibine haber verin.'
     );
   });
   it('GERI_ALMA: hedef başına neden satırları yol sanılmaz (betik yolu en sonda basar)', () => {
@@ -196,25 +196,25 @@ describe('O4 sonuç metinleri (9.2)', () => {
       hatalar: [
         {
           stage: 'geri_alma',
-          message: 'hmz-harmonize-uis-adapter-evm-ethereum-mainnet: oc set env rc=1',
+          message: 'hmz-harmonize-uis-adapter-evm-ethereum-mainnet: oc set env rc=1'
         },
-        { stage: 'geri_alma', message: '/vhosting/crypto-hub/node-backup/x/20261102-t42' },
-      ],
+        { stage: 'geri_alma', message: '/vhosting/crypto-hub/node-backup/x/20261102-t42' }
+      ]
     };
     expect(sonucMetni('BASARISIZ', 'GERI_ALMA', s)).toBe(
-      'Geri alma da başarısız oldu; yedek: /vhosting/crypto-hub/node-backup/x/20261102-t42. Middleware ekibine haber verin.',
+      'Geri alma da başarısız oldu; yedek: /vhosting/crypto-hub/node-backup/x/20261102-t42. Middleware ekibine haber verin.'
     );
     const yalnizNeden: NodeSonuc = {
       ...s,
       hatalar: [
         {
           stage: 'geri_alma',
-          message: 'hmz-harmonize-uis-adapter-evm-ethereum-mainnet: oc set env rc=1',
-        },
-      ],
+          message: 'hmz-harmonize-uis-adapter-evm-ethereum-mainnet: oc set env rc=1'
+        }
+      ]
     };
     expect(sonucMetni('BASARISIZ', 'GERI_ALMA', yalnizNeden)).toContain(
-      'yedek: /vhosting/crypto-hub/node-backup/x/20261102-t42.',
+      'yedek: /vhosting/crypto-hub/node-backup/x/20261102-t42.'
     );
   });
   it('açık durumlarda sonuç cümlesi yok (uydurulmaz)', () => {
@@ -248,7 +248,7 @@ describe('O6 Değiştir düğmesi', () => {
   it('yetki yok / ortam kapalı / bekleyen talep: kapalı', () => {
     expect(degistirDurumu(grup(), { ...ac, talep: false })).toEqual({
       acik: false,
-      neden: METIN.yetkiYok,
+      neden: METIN.yetkiYok
     });
     expect(degistirDurumu(grup(), { ...ac, nodeAcik: false }).acik).toBe(false);
     const b = grup({
@@ -257,8 +257,8 @@ describe('O6 Değiştir düğmesi', () => {
         externalTicketId: 'SR-1',
         username: 'ali',
         createdAt: '2026-11-02T10:00:00Z',
-        durum: 'BEKLIYOR',
-      },
+        durum: 'BEKLIYOR'
+      }
     });
     const d = degistirDurumu(b, { ...ac, okumaTaze: false });
     expect(d.acik).toBe(false);
@@ -283,9 +283,9 @@ describe('O7 rozetler ve sonuç tablosu', () => {
           kaynak: 'literal',
           maskeli: 'https://a/****',
           sha: 'a'.repeat(64),
-          helm: 'evet',
-        },
-      ],
+          helm: 'evet'
+        }
+      ]
     });
     expect(grupRozetleri(g).map((r) => r.metin)).toEqual([
       "Tutarsız: bileşenler farklı node'a bağlı",
@@ -293,7 +293,7 @@ describe('O7 rozetler ve sonuç tablosu', () => {
       'Secret/ConfigMap referansı — Portal bu sürümde değiştirmez',
       'GitOps sahipli — Portal değiştirmez',
       'Durdurulmuş (replika 0)',
-      "Helm values'ta da var",
+      "Helm values'ta da var"
     ]);
   });
   it('NODECHG + ROLLOUT + VERIFY + ROLLBACK birleşir', () => {
@@ -306,28 +306,28 @@ describe('O7 rozetler ve sonuç tablosu', () => {
           env: 'SOLRPC',
           eski: 'e',
           yeni: 'y',
-          durum: 'geri_alindi',
+          durum: 'geri_alindi'
         },
-        { deployment: 'd2', container: 'app', env: 'SOLRPC', eski: 'e', yeni: 'y', durum: 'BAYAT' },
+        { deployment: 'd2', container: 'app', env: 'SOLRPC', eski: 'e', yeni: 'y', durum: 'BAYAT' }
       ],
       rollout: [{ deployment: 'd1', durum: 'timeout', sureSn: 600 }],
       verify: [{ deployment: 'd1', container: 'app', env: 'SOLRPC', durum: 'uyusmuyor' }],
       rollback: [{ deployment: 'd1', durum: 'ok' }],
       yedek: [],
-      hatalar: [],
+      hatalar: []
     };
     const [a, b] = sonucSatirlari(s);
     expect(a).toMatchObject({
       yazildi: 'evet',
       rollout: 'timeout (600 sn)',
       geriOkuma: 'uyusmuyor',
-      durum: 'geri alma: ok',
+      durum: 'geri alma: ok'
     });
     expect(b).toMatchObject({
       yazildi: 'hayır',
       rollout: '—',
       geriOkuma: '—',
-      durum: 'bayat — yazılmadı',
+      durum: 'bayat — yazılmadı'
     });
     expect(sonucSatirlari(null)).toEqual([]);
   });
@@ -337,10 +337,10 @@ describe('O8 kalan süre', () => {
   it('sunucu saati + yerel geçen süre', () => {
     const alindi = 1_000_000;
     expect(
-      kalanSure('2026-11-02T12:00:00Z', '2026-11-02T10:30:00Z', alindi, alindi + 10 * 60000),
+      kalanSure('2026-11-02T12:00:00Z', '2026-11-02T10:30:00Z', alindi, alindi + 10 * 60000)
     ).toBe('1 sa 20 dk');
     expect(kalanSure('2026-11-02T12:00:00Z', '2026-11-02T12:00:00Z', alindi, alindi)).toBe(
-      'süresi doldu',
+      'süresi doldu'
     );
     expect(kalanSure(null, null, null, 0)).toBeNull();
   });
@@ -360,7 +360,7 @@ describe('O9 PS7 talep numarası sunucuyla aynı biçimde', () => {
       externalTicketId: null,
       username: 'ali',
       createdAt: '2026-11-02T08:00:00Z',
-      durum: 'ACILIYOR',
+      durum: 'ACILIYOR'
     });
     expect(b).toMatch(/^Onay bekleyen değişiklik: Portal #12 — ali, /);
     expect(b).not.toMatch(/Smart #Portal/);
@@ -370,10 +370,10 @@ describe('O9 PS7 talep numarası sunucuyla aynı biçimde', () => {
     const { bekleyenMetni, METIN } = await import('@/components/crypto_hub/nodeOrtak');
     const t = { talepId: 12, username: 'ali', createdAt: '2026-11-02T08:00:00Z' };
     expect(bekleyenMetni({ ...t, externalTicketId: null, durum: 'CALISIYOR' })).toMatch(
-      /^Uygulanan değişiklik: Portal #12 — ali, /,
+      /^Uygulanan değişiklik: Portal #12 — ali, /
     );
     expect(bekleyenMetni({ ...t, externalTicketId: 'SM-1', durum: 'CALISIYOR' })).toMatch(
-      /^Onay bekleyen değişiklik: Smart #SM-1/,
+      /^Onay bekleyen değişiklik: Smart #SM-1/
     );
     expect(METIN.islemKart.ipucu).not.toMatch(/Smart onayıyla değiştirir/);
     expect(METIN.islemKart.ipucu).toMatch(/production'da Smart onayı zorunludur/);
@@ -392,24 +392,24 @@ describe('O9 PS7 talep numarası sunucuyla aynı biçimde', () => {
       },
       json(x: unknown) {
         govde = x;
-      },
+      }
     };
     nginxRedCevirici({ onek: 'portal', eylem5xx: true })(
       { method: 'POST', path: '/crypto-hub/node-change' },
       res,
-      () => {},
+      () => {}
     );
     res.json({ ok: false, blocked: 'crypto_node_smart_yarim', message: 'Ayar eksik.' });
     expect(kod).toBe(424);
     const yanit = new Response(JSON.stringify(govde), {
       status: kod,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' }
     });
     await expect(safeJson(yanit)).rejects.toMatchObject({
       message: 'Ayar eksik.',
       status: 503,
       nginxRed: true,
-      blocked: 'crypto_node_smart_yarim',
+      blocked: 'crypto_node_smart_yarim'
     });
   });
 });
@@ -437,7 +437,7 @@ describe('O11 bileşen seçimi yardımcıları', () => {
       kaynak: 'literal',
       maskeli: 'x',
       sha: sha(deger),
-      helm: 'hayir' as const,
+      helm: 'hayir' as const
     });
     const d = (ad: string, bilesen: 'adapter' | 'api' | 'indexer' | 'processor', ek = {}) => ({
       ad,
@@ -448,7 +448,7 @@ describe('O11 bileşen seçimi yardımcıları', () => {
       gitops: 'hayir' as const,
       nodeBagli: true,
       secilebilir: true,
-      ...ek,
+      ...ek
     });
     const g = grup({
       roller: [{ rol: 'rpc', envler: ['NODE_ADDR'], bicim: 'url' }],
@@ -456,9 +456,9 @@ describe('O11 bileşen seçimi yardımcıları', () => {
         d('a', 'adapter'),
         d('b', 'api'),
         d('c', 'indexer'),
-        d('p', 'processor', { nodeBagli: false, secilebilir: false }),
+        d('p', 'processor', { nodeBagli: false, secilebilir: false })
       ],
-      envler: [e('a', V1), e('b', V2), e('c', V2)],
+      envler: [e('a', V1), e('b', V2), e('c', V2)]
     });
     expect(o.secilebilirler(g).map((x) => x.ad)).toEqual(['a', 'b', 'c']);
     expect(o.secimGoster(g)).toBe(true);
@@ -492,19 +492,24 @@ const ENV1 = {
   kaynak: 'literal' as const,
   maskeli: 'x',
   sha: 'a'.repeat(64),
-  helm: 'hayir' as const,
+  helm: 'hayir' as const
 };
 
 describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız maskeli', () => {
   /** METIN'i dolaşır: dizgi, dizi ve fonksiyon (örnek argümanla çağrılır) değerleri toplar. */
   function metinler(x: unknown, yol: string, out: [string, string][]) {
-    if (typeof x === 'string') out.push([yol, x]);
-    else if (typeof x === 'function') {
+    if (typeof x === 'string') {
+      out.push([yol, x]);
+    } else if (typeof x === 'function') {
       const f = x as (...a: unknown[]) => unknown;
       out.push([yol + '()', String(f('ornek_a', 'ornek_b', 'ornek_c'))]);
-    } else if (Array.isArray(x)) x.forEach((v, i) => metinler(v, `${yol}[${i}]`, out));
-    else if (x && typeof x === 'object')
-      for (const [k, v] of Object.entries(x)) metinler(v, `${yol}.${k}`, out);
+    } else if (Array.isArray(x)) {
+      x.forEach((v, i) => metinler(v, `${yol}[${i}]`, out));
+    } else if (x && typeof x === 'object') {
+      for (const [k, v] of Object.entries(x)) {
+        metinler(v, `${yol}.${k}`, out);
+      }
+    }
   }
 
   it('METIN, DURUM_ETIKETI ve sonuç cümlelerinde "katalog" kelimesi yok', async () => {
@@ -518,11 +523,13 @@ describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız m
       BAYAT: ['BAYAT_ESKI_DEGER', 'BAYAT_KAPSAM'],
       BASARISIZ: ['GERI_ALMA'],
       OLCULEMEDI: ['TAKILDI'],
-      IPTAL: ['ADMIN_KAPATTI'],
+      IPTAL: ['ADMIN_KAPATTI']
     };
-    for (const d of Object.keys(o.DURUM_ETIKETI) as (keyof typeof o.DURUM_ETIKETI)[])
-      for (const k of ['', ...(KODLAR[d] || [])])
+    for (const d of Object.keys(o.DURUM_ETIKETI) as (keyof typeof o.DURUM_ETIKETI)[]) {
+      for (const k of ['', ...(KODLAR[d] || [])]) {
         out.push([`sonucMetni(${d},${k})`, String(o.sonucMetni(d, k))]);
+      }
+    }
     expect(out.length, 'bekçi boş koşuyor').toBeGreaterThan(80);
     // Sunucu METIN'i de kullanıcıya gider (ret mesajları).
     const sunucu = await import('../../server/crypto-hub/node.cjs');
@@ -530,7 +537,7 @@ describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız m
       (sunucu as unknown as { METIN: unknown }).METIN ??
         (sunucu as unknown as { default: { METIN: unknown } }).default.METIN,
       'SUNUCU',
-      out,
+      out
     );
     expect(out.some(([y]) => y.startsWith('SUNUCU.sifrelemeYok'))).toBe(true);
     const kotu = out.filter(([, v]) => /katalog/i.test(v));
@@ -549,13 +556,13 @@ describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız m
       istenen: 1,
       hazir: 1,
       gitops: 'hayir' as const,
-      nodeBagli: true,
+      nodeBagli: true
     };
     expect(o.mevcutNodeMetni({ ...dep, mevcutNode: mn }, ROLLER)).toBe(
-      'rpc: https://a/****; ws: wss://a/****',
+      'rpc: https://a/****; ws: wss://a/****'
     );
     expect(o.uisOzetMetni(grup({ mevcutNode: mn, envler: [ENV1] }))).toBe(
-      "Tüm bileşenler aynı node'a bağlı: rpc: https://a/****; ws: wss://a/****",
+      "Tüm bileşenler aynı node'a bağlı: rpc: https://a/****; ws: wss://a/****"
     );
     expect(o.mevcutNodeMetni({ ...dep, mevcutNode: null }, ROLLER)).toBe('—');
     expect(o.uisOzetMetni(grup({ mevcutNode: mn, envler: [ENV1], tutarsiz: true }))).toBeNull();
@@ -564,13 +571,13 @@ describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız m
     // değeri yok, node'a bağlı bir bileşenin literal değeri yok, ölçülemedi.
     expect(
       o.uisOzetMetni(
-        grup({ mevcutNode: { maskeli: { rpc: '', ws: '' } }, envler: [ENV1], referans: true }),
-      ),
+        grup({ mevcutNode: { maskeli: { rpc: '', ws: '' } }, envler: [ENV1], referans: true })
+      )
     ).toBeNull();
     expect(
       o.uisOzetMetni(
-        grup({ mevcutNode: { maskeli: { rpc: 'https://a/****', ws: '' } }, envler: [ENV1] }),
-      ),
+        grup({ mevcutNode: { maskeli: { rpc: 'https://a/****', ws: '' } }, envler: [ENV1] })
+      )
     ).toBeNull();
     expect(o.uisOzetMetni(grup({ mevcutNode: mn, envler: [ENV1], referans: true }))).toBeNull();
     expect(o.uisOzetMetni(grup({ mevcutNode: mn, envler: [ENV1], olculemedi: true }))).toBeNull();
@@ -578,12 +585,12 @@ describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız m
     const refDep = { ...dep, ad: 'indexer', mevcutNode: null };
     const isleyici = { ...dep, ad: 'processor', nodeBagli: false, mevcutNode: null };
     expect(
-      o.uisOzetMetni(grup({ mevcutNode: mn, envler: [ENV1], deploymentlar: [literalDep, refDep] })),
+      o.uisOzetMetni(grup({ mevcutNode: mn, envler: [ENV1], deploymentlar: [literalDep, refDep] }))
     ).toBeNull();
     expect(
       o.uisOzetMetni(
-        grup({ mevcutNode: mn, envler: [ENV1], deploymentlar: [literalDep, isleyici] }),
-      ),
+        grup({ mevcutNode: mn, envler: [ENV1], deploymentlar: [literalDep, isleyici] })
+      )
     ).toBe("Tüm bileşenler aynı node'a bağlı: rpc: https://a/****; ws: wss://a/****");
     const ad = o as unknown as Record<string, unknown>;
     for (const k of [
@@ -594,9 +601,10 @@ describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız m
       'maskeliOzet',
       'secimAdaydaMi',
       'adaySizNotu',
-      'adayYokMetni',
-    ])
+      'adayYokMetni'
+    ]) {
       expect(ad[k], k).toBeUndefined();
+    }
     const m = o.METIN as unknown as Record<string, unknown>;
     for (const k of [
       'katalogda',
@@ -610,29 +618,30 @@ describe('O12 kullanıcıya görünen metinlerde "katalog" yok; değer yalnız m
       'adayYokListeBos',
       'adayYokGrup',
       'kartListeBos',
-      'kartGrupBos',
-    ])
+      'kartGrupBos'
+    ]) {
       expect(m[k], k).toBeUndefined();
+    }
     expect(o.METIN.mevcutBasliklar).toEqual([
       'Bileşen',
       'Kap',
       'Env değişkeni',
-      'Şu anki değer (maskeli)',
+      'Şu anki değer (maskeli)'
     ]);
     expect(o.METIN.uisBasliklar).toEqual([
       'Bileşen',
       'Deployment',
       'Durum',
       'Node değişkeni',
-      'Şu anki değer',
+      'Şu anki değer'
     ]);
     expect(o.METIN.gecmisBasliklar[2]).toBe('Yeni değer (maskeli)');
     expect(o.METIN.yeniNodeEtiket).toBe('Yeni değer (maskeli)');
     expect(o.METIN.smartGorunum('https://a.invalid/****')).toBe(
-      "Smart'ta böyle görünecek: https://a.invalid/****",
+      "Smart'ta böyle görünecek: https://a.invalid/****"
     );
     expect(o.METIN.bosUyari('p2p')).toBe(
-      "p2p boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir.",
+      "p2p boş bırakıldı: env değişkeni BOŞ değere yazılır, uygulama node'suz kalabilir."
     );
   });
 });

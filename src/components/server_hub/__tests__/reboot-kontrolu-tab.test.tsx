@@ -10,7 +10,7 @@ const sonraMock = vi.fn(async () => ({
   jobId: 9,
   awxServerId: 1,
   hedef: ['ORJBOP18'],
-  disarida: [],
+  disarida: []
 }));
 const O18 = ['BOOT|b1||', 'URUN|JBOSS8||', 'URUN|RHA||', 'JVM|JBOSS8|appA|x'];
 const O19 = ['BOOT|c1||', 'URUN|JBOSS8||', 'JVM|JBOSS8|appB|x'];
@@ -29,9 +29,9 @@ const KAYIT = {
       faz: 'once',
       sunucular: {
         ORJBOP18: { goruntu_ok: true, goruntu: O18 },
-        ORJBOAP18: { goruntu_ok: true, goruntu: O19 },
-      },
-    },
+        ORJBOAP18: { goruntu_ok: true, goruntu: O19 }
+      }
+    }
   },
   sonra: {
     jobId: 2,
@@ -47,8 +47,8 @@ const KAYIT = {
           goruntu: ['BOOT|b2||', 'URUN|JBOSS8||', 'URUN|RHA||'],
           son_goruntu: ['BOOT|b2||', 'URUN|JBOSS8||', 'URUN|RHA||', 'JVM|JBOSS8|appA|x'],
           islemler: [
-            'SONUC|baslat|JBOSS8|appA|OK|/host=primary/server-config=appA:start -> STARTED',
-          ],
+            'SONUC|baslat|JBOSS8|appA|OK|/host=primary/server-config=appA:start -> STARTED'
+          ]
         },
         ORJBOAP18: {
           once_var: true,
@@ -56,10 +56,10 @@ const KAYIT = {
           son_fark: ['FARK|DOWN|JVM|JBOSS8|appB|x'],
           goruntu: ['BOOT|c1||', 'URUN|JBOSS8||'],
           son_goruntu: ['BOOT|c1||', 'URUN|JBOSS8||'],
-          islemler: ['SONUC|baslat|JBOSS8|appB|FAIL|start sonrasi durum=FAILED'],
-        },
-      },
-    },
+          islemler: ['SONUC|baslat|JBOSS8|appB|FAIL|start sonrasi durum=FAILED']
+        }
+      }
+    }
   },
   ozet: {
     once: { alinan: 2, toplam: 2, job: 'successful' },
@@ -69,10 +69,10 @@ const KAYIT = {
       job: 'successful',
       sunucu: {
         ORJBOP18: { durum: 'sorunsuz', kalan: 0, islem: 1, hatali: 0 },
-        ORJBOAP18: { durum: 'sorunlu', kalan: 1, islem: 1, hatali: 1 },
-      },
-    },
-  },
+        ORJBOAP18: { durum: 'sorunlu', kalan: 1, islem: 1, hatali: 1 }
+      }
+    }
+  }
 };
 
 // 2026-11-14: önce görüntüsü boş sunucu + "kontrol gerekli" sonucu
@@ -89,9 +89,9 @@ const BOS_KAYIT = {
       faz: 'once',
       sunucular: {
         ORBOS01: { goruntu_ok: true, goruntu: ['BOOT|z1||'] },
-        ORJBOP18: { goruntu_ok: true, goruntu: O18 },
-      },
-    },
+        ORJBOP18: { goruntu_ok: true, goruntu: O18 }
+      }
+    }
   },
   sonra: {
     jobId: 2,
@@ -109,13 +109,13 @@ const BOS_KAYIT = {
           plan: [
             'BILGI|BOS|||bos',
             'BILGI|NEW|JBOSS8||reboot oncesi calismiyordu, simdi calisiyor - dokunulmadi',
-            'BILGI|NEW|JBOSS8|appX|reboot oncesi JBOSS8 hic calismiyordu - JVMlerine dokunulmadi',
+            'BILGI|NEW|JBOSS8|appX|reboot oncesi JBOSS8 hic calismiyordu - JVMlerine dokunulmadi'
           ],
-          islemler: [],
+          islemler: []
         },
-        ORJBOP18: KAYIT.sonra.sonuc.sunucular.ORJBOP18,
-      },
-    },
+        ORJBOP18: KAYIT.sonra.sonuc.sunucular.ORJBOP18
+      }
+    }
   },
   ozet: {
     once: { alinan: 2, toplam: 2, job: 'successful', once_bos: ['ORBOS01'] },
@@ -131,7 +131,7 @@ const BOS_KAYIT = {
           islem: 0,
           hatali: 0,
           neden: [
-            'Reboot öncesi görüntüde izlenen ürün/JVM yoktu; reboot sonrası çalışan her ürün (Nginx/Apache/IHS/CTG/JBoss/WAS) reboot öncesi haline (kapalı) döndürülür ve kontrol edilecek (uygulamalar zaten kapalıyken mi alındı?).',
+            'Reboot öncesi görüntüde izlenen ürün/JVM yoktu; reboot sonrası çalışan her ürün (Nginx/Apache/IHS/CTG/JBoss/WAS) reboot öncesi haline (kapalı) döndürülür ve kontrol edilecek (uygulamalar zaten kapalıyken mi alındı?).'
           ],
           sebep: 'x',
           otomasyon: {
@@ -142,10 +142,10 @@ const BOS_KAYIT = {
                 ad: 'JBoss 8',
                 calistirildi: false,
                 ozet: "AWX'teki betik eski — işlem yapılmadı",
-                sonuc: 'yok',
-              },
-            ],
-          },
+                sonuc: 'yok'
+              }
+            ]
+          }
         },
         ORJBOP18: {
           durum: 'sorunsuz',
@@ -160,21 +160,21 @@ const BOS_KAYIT = {
                 ad: 'Apache HTTP Server',
                 calistirildi: false,
                 ozet: 'değişiklik yok',
-                sonuc: 'yok',
+                sonuc: 'yok'
               },
               {
                 urun: 'JBOSS8',
                 ad: 'JBoss 8',
                 calistirildi: true,
                 ozet: '1 JVM açıldı ✓',
-                sonuc: 'ok',
-              },
-            ],
-          },
-        },
-      },
-    },
-  },
+                sonuc: 'ok'
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 };
 // v3 (2026-11-15 akşam): otomasyon sınıfı + teknoloji listesi sunucudan; AWX betik sürümü.
 const OTO_KAYIT = {
@@ -191,9 +191,9 @@ const OTO_KAYIT = {
       sunucular: {
         ORA01: { goruntu_ok: true, goruntu: ['BOOT|a1||', 'SURUM|2||', 'URUN|RHA||'] },
         ORB02: { goruntu_ok: true, goruntu: ['BOOT|b1||', 'SURUM|2||', 'URUN|JBOSS8||'] },
-        ORC03: { goruntu_ok: true, goruntu: ['BOOT|c1||', 'SURUM|2||', 'URUN|IHS||'] },
-      },
-    },
+        ORC03: { goruntu_ok: true, goruntu: ['BOOT|c1||', 'SURUM|2||', 'URUN|IHS||'] }
+      }
+    }
   },
   sonra: {
     jobId: 2,
@@ -209,7 +209,7 @@ const OTO_KAYIT = {
           betik_surum: 4,
           goruntu: ['BOOT|a2||', 'URUN|RHA||', 'URUN|NGINX||'],
           son_goruntu: ['BOOT|a2||', 'URUN|RHA||'],
-          islemler: ['SONUC|durdur|NGINX||OK|x'],
+          islemler: ['SONUC|durdur|NGINX||OK|x']
         },
         ORB02: {
           once_var: true,
@@ -218,7 +218,7 @@ const OTO_KAYIT = {
           betik_surum: 4,
           goruntu: ['BOOT|b2||', 'URUN|JBOSS8||'],
           son_goruntu: ['BOOT|b2||', 'URUN|JBOSS8||', 'URUN|CTG||'],
-          islemler: [],
+          islemler: []
         },
         ORC03: {
           once_var: true,
@@ -227,10 +227,10 @@ const OTO_KAYIT = {
           betik_surum: 2,
           goruntu: ['BOOT|c2||', 'URUN|IHS||'],
           son_goruntu: ['BOOT|c2||', 'URUN|IHS||'],
-          islemler: [],
-        },
-      },
-    },
+          islemler: []
+        }
+      }
+    }
   },
   ozet: {
     once: { alinan: 3, toplam: 3, job: 'successful' },
@@ -246,7 +246,7 @@ const OTO_KAYIT = {
           islem: 1,
           hatali: 0,
           neden: [
-            'Nginx reboot öncesi çalışmıyordu, reboot sonrası çalışıyordu — otomasyon KAPATTI; beklenen durum mu kontrol edin.',
+            'Nginx reboot öncesi çalışmıyordu, reboot sonrası çalışıyordu — otomasyon KAPATTI; beklenen durum mu kontrol edin.'
           ],
           sebep: 'x',
           otomasyon: {
@@ -258,10 +258,10 @@ const OTO_KAYIT = {
                 ad: 'Apache HTTP Server',
                 calistirildi: false,
                 ozet: 'değişiklik yok',
-                sonuc: 'yok',
-              },
-            ],
-          },
+                sonuc: 'yok'
+              }
+            ]
+          }
         },
         ORB02: {
           durum: 'sorunlu',
@@ -276,10 +276,10 @@ const OTO_KAYIT = {
                 ad: 'JBoss 8',
                 calistirildi: true,
                 ozet: '3 JVM açıldı ✓, 1 JVM açılamadı ✗',
-                sonuc: 'hata',
-              },
-            ],
-          },
+                sonuc: 'hata'
+              }
+            ]
+          }
         },
         ORC03: {
           durum: 'sorunsuz',
@@ -294,14 +294,14 @@ const OTO_KAYIT = {
                 ad: 'IBM HTTP Server (IHS)',
                 calistirildi: false,
                 ozet: 'değişiklik yok',
-                sonuc: 'yok',
-              },
-            ],
-          },
-        },
-      },
-    },
-  },
+                sonuc: 'yok'
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 };
 // v4 (2026-11-16): önce görüntüsü boş, başka nedeni olmayan sunucu "Karşılaştırma dışı" (nötr) + yönetici özeti + komut köprüsü.
 const KD_BILGI =
@@ -319,9 +319,9 @@ const KD_KAYIT = {
       faz: 'once',
       sunucular: {
         ORBOS02: { goruntu_ok: true, goruntu: ['BOOT|k1||'] },
-        ORJBOP18: { goruntu_ok: true, goruntu: O18 },
-      },
-    },
+        ORJBOP18: { goruntu_ok: true, goruntu: O18 }
+      }
+    }
   },
   sonra: {
     jobId: 2,
@@ -338,11 +338,11 @@ const KD_KAYIT = {
           goruntu: ['BOOT|k2||'],
           son_goruntu: ['BOOT|k2||'],
           plan: ['BILGI|BOS|||bos'],
-          islemler: [],
+          islemler: []
         },
-        ORJBOP18: { ...KAYIT.sonra.sonuc.sunucular.ORJBOP18, betik_surum: 4 },
-      },
-    },
+        ORJBOP18: { ...KAYIT.sonra.sonuc.sunucular.ORJBOP18, betik_surum: 4 }
+      }
+    }
   },
   ozet: {
     once: { alinan: 2, toplam: 2, job: 'successful', once_bos: ['ORBOS02'] },
@@ -361,7 +361,7 @@ const KD_KAYIT = {
           bilgi: [KD_BILGI],
           sebep:
             'Reboot öncesi bu sunucuda izlenen uygulama (Nginx/Apache/IHS/CTG/JBoss/WAS) çalışmıyordu; karşılaştırılacak bir şey yoktu.',
-          otomasyon: { sinif: 'dokunmadi', teknoloji: [] },
+          otomasyon: { sinif: 'dokunmadi', teknoloji: [] }
         },
         ORJBOP18: {
           durum: 'sorunsuz',
@@ -376,11 +376,11 @@ const KD_KAYIT = {
                 ad: 'JBoss 8',
                 calistirildi: true,
                 ozet: '1 JVM açıldı ✓',
-                sonuc: 'ok',
-              },
-            ],
-          },
-        },
+                sonuc: 'ok'
+              }
+            ]
+          }
+        }
       },
       yonetici: {
         sunucu: {
@@ -395,7 +395,7 @@ const KD_KAYIT = {
           sorunlu: 0,
           birakilan: 1,
           birakilanKontrolNotlu: 0,
-          kontrolBekleyen: 0,
+          kontrolBekleyen: 0
         },
         oge: {
           once: 4,
@@ -406,7 +406,7 @@ const KD_KAYIT = {
           ilkNew: 0,
           otomatik: 1,
           kendiliginden: 0,
-          halaSapan: 0,
+          halaSapan: 0
         },
         komut: { ok: 1, fail: 0, skip: 2, okHedefteDegil: 0, sunucu: 1, komut: 3, basarili: 1 },
         oran: {
@@ -414,18 +414,18 @@ const KD_KAYIT = {
           donus: { pay: 4, payda: 4, metin: '%100' },
           otomasyon: { pay: 1, payda: 1, metin: '%100' },
           komut: { pay: 1, payda: 1, metin: '%100' },
-          kapanan: { pay: 0, payda: 0, metin: '—' },
+          kapanan: { pay: 0, payda: 0, metin: '—' }
         },
-        metin: 'Kayıttaki 2 sunucunun 2 tanesinde reboot sonrası son durum ölçüldü.',
-      },
-    },
-  },
+        metin: 'Kayıttaki 2 sunucunun 2 tanesinde reboot sonrası son durum ölçüldü.'
+      }
+    }
+  }
 };
 let AKTIF: typeof KAYIT | typeof BOS_KAYIT | typeof OTO_KAYIT | typeof KD_KAYIT = KAYIT;
 
 const alimMock = vi.fn(async (_tara?: boolean): Promise<{ ok: boolean; durum?: unknown }> => ({
   ok: true,
-  durum: ALIM,
+  durum: ALIM
 }));
 let getBekle: Promise<void> | null = null;
 // AWX alimi (2026-11-21): son tarama ozeti; varsayilan "alinan + Portal'dan baslatilmis" iki is.
@@ -439,20 +439,22 @@ let ALIM: unknown = {
   bulunan: 2,
   isler: [
     { jobId: 502, sonuc: 'atlandi', neden: 'portal_gecmisi', zaman: '2026-11-21T09:00:00Z' },
-    { jobId: 501, sonuc: 'alindi', kayitId: 3, faz: 'once', zaman: '2026-11-21T09:00:00Z' },
-  ],
+    { jobId: 501, sonuc: 'alindi', kayitId: 3, faz: 'once', zaman: '2026-11-21T09:00:00Z' }
+  ]
 };
 vi.mock('@/api/rebootCheckApi', () => ({
   rebootCheckApi: {
     awxAlim: (t?: boolean) => alimMock(t),
     list: vi.fn(async () => ({ ok: true, kayitlar: [AKTIF] })),
     get: vi.fn(async () => {
-      if (getBekle) await getBekle;
+      if (getBekle) {
+        await getBekle;
+      }
       return { ok: true, kayit: AKTIF };
     }),
     once: vi.fn(),
-    sonra: (...a: unknown[]) => sonraMock(...(a as [])),
-  },
+    sonra: (...a: unknown[]) => sonraMock(...(a as []))
+  }
 }));
 vi.mock('@/api/serverHubApi', () => ({
   // Sekme yalniz sunucu adlarini ister (2026-11-05 hiz): tum filo degerlendirmesini (/overview) indirmez.
@@ -461,8 +463,8 @@ vi.mock('@/api/serverHubApi', () => ({
     overview: vi.fn(async () => {
       throw new Error('Reboot Kontrolu /overview istememeli');
     }),
-    jobStatus: vi.fn(),
-  },
+    jobStatus: vi.fn()
+  }
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
 
@@ -482,7 +484,7 @@ describe('Reboot Kontrolü sekmesi', () => {
     const b18 = screen.getByRole('button', { name: /^ORJBOP18/ });
     expect(within(b18).getByText('Sorunsuz')).toBeTruthy();
     expect(
-      within(screen.getByRole('button', { name: /^ORJBOAP18/ })).getByText('1 fark kaldı'),
+      within(screen.getByRole('button', { name: /^ORJBOAP18/ })).getByText('1 fark kaldı')
     ).toBeTruthy();
     // otomasyon alanı olmayan eski API cevabı: istemci hesaplamaz, "—" gösterir; eski "N işlem" metni yok
     expect(within(b18).getByText('—')).toBeTruthy();
@@ -493,7 +495,7 @@ describe('Reboot Kontrolü sekmesi', () => {
       .filter((x) => /reboot_check betiği eski/.test(x.textContent || ''));
     expect(bant).toHaveLength(1);
     expect(bant[0].textContent).toMatch(
-      /\(sürüm yok, gerekli 4\): bu koşuda ürün kapatma ve yeniden deneme YOKTU.*\(2 sunucuda etkili\)/,
+      /\(sürüm yok, gerekli 4\): bu koşuda ürün kapatma ve yeniden deneme YOKTU.*\(2 sunucuda etkili\)/
     );
     expect(screen.getByText('1 / 2 sunucu sorunsuz')).toBeTruthy();
     expect(screen.getByText('reboot olmamış görünüyor')).toBeTruthy();
@@ -507,7 +509,7 @@ describe('Reboot Kontrolü sekmesi', () => {
       kaynak: 'AWX',
       awxWorkflowId: 7000,
       olusturan: 'awx:unix-ekip',
-      not: 'AWX’ten alındı: iş #501, workflow #7000',
+      not: 'AWX’ten alındı: iş #501, workflow #7000'
     } as unknown as typeof AKTIF;
     const { unmount } = render(<RebootKontroluTab />);
     fireEvent.click(await screen.findByText('#3'));
@@ -530,7 +532,7 @@ describe('Reboot Kontrolü sekmesi', () => {
         duzeltildi: ['ORJBOP18'],
         kontrol: [],
         yapilamadi: [],
-        hatali: ['ORJBOAP18'],
+        hatali: ['ORJBOAP18']
       },
       basari: { pay: 1, payda: 2, metin: '%50' },
       islemYapilan: 2,
@@ -541,23 +543,21 @@ describe('Reboot Kontrolü sekmesi', () => {
           kova: 'duzeltildi',
           etiket: [],
           neden: [],
-          komutlar: [{ islem: 'baslat', urun: 'JBOSS8', ad: 'appA', sonuc: 'OK', hedefte: true }],
+          komutlar: [{ islem: 'baslat', urun: 'JBOSS8', ad: 'appA', sonuc: 'OK', hedefte: true }]
         },
         ORJBOAP18: {
           kova: 'hatali',
           etiket: [],
           neden: ['1 öğe reboot öncesinden farklı kaldı', '1 komut hata döndü'],
-          komutlar: [
-            { islem: 'baslat', urun: 'JBOSS8', ad: 'appB', sonuc: 'FAIL', hedefte: false },
-          ],
-        },
+          komutlar: [{ islem: 'baslat', urun: 'JBOSS8', ad: 'appB', sonuc: 'FAIL', hedefte: false }]
+        }
       },
       etiketSay: { izlenenYok: 0 },
-      yapilamadiNeden: { ulasilamadi: 0, once_yok: 0, olculemedi: 0, komutsuz: 0 },
+      yapilamadiNeden: { ulasilamadi: 0, once_yok: 0, olculemedi: 0, komutsuz: 0 }
     };
     AKTIF = {
       ...KAYIT,
-      ozet: { ...KAYIT.ozet, sonra: { ...KAYIT.ozet.sonra, seviye } },
+      ozet: { ...KAYIT.ozet, sonra: { ...KAYIT.ozet.sonra, seviye } }
     } as unknown as typeof AKTIF;
     render(<RebootKontroluTab />);
     fireEvent.click(await screen.findByText('#3'));
@@ -569,10 +569,10 @@ describe('Reboot Kontrolü sekmesi', () => {
     // v2: ayni dalin iki sonucu ayni kartta (Otomasyon devreye girdi -> getirildi / getirilemedi); kontrol yoksa serit yok
     const oto = within(y).getByText('Otomasyon devreye girdi').parentElement as HTMLElement;
     expect(within(oto).getByTestId('seviye-duzeltildi').textContent).toBe(
-      '1✓ Eski haline getirildi',
+      '1✓ Eski haline getirildi'
     );
     expect(within(oto).getByTestId('seviye-hatali').textContent).toBe(
-      '1✗ Eski haline getirilemedi',
+      '1✗ Eski haline getirilemedi'
     );
     expect(within(y).queryByTestId('seviye-kontrol')).toBeNull();
     expect(within(y).queryByTestId('seviye-ayrinti')).toBeNull();
@@ -595,7 +595,7 @@ describe('Reboot Kontrolü sekmesi', () => {
     render(<RebootKontroluTab />);
     fireEvent.click(await screen.findByText('#3'));
     fireEvent.click(
-      await screen.findByRole('button', { name: /Reboot sonrası kontrol et ve düzelt/ }),
+      await screen.findByRole('button', { name: /Reboot sonrası kontrol et ve düzelt/ })
     );
     expect(sonraMock).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole('button', { name: 'Onayla ve başlat' }));
@@ -615,11 +615,11 @@ describe('Reboot Kontrolü sekmesi — boş önce görüntüsü (2026-11-14)', (
     expect(within(grup).getByText('ORBOS01')).toBeTruthy();
     expect(
       within(grup).getByText(/Reboot öncesi çalışan izlenen ürünü olmayan sunucular/).parentElement
-        ?.textContent,
+        ?.textContent
     ).toMatch(/1$/);
     // reboot sonrası kontrol koştu: geçmiş zaman, "yeniden alın" denmez
     expect(
-      within(grup).getByText(/çalışır bulduğu her ürünü \(prod dahil\) kapattı; sonuç aşağıda/),
+      within(grup).getByText(/çalışır bulduğu her ürünü \(prod dahil\) kapattı; sonuç aşağıda/)
     ).toBeTruthy();
     expect(within(grup).queryByText(/yeniden alın|bu tek başına bir hata değil/)).toBeNull();
     expect(within(grup).queryByText(/zaten kapalıyken mi alındı/)).toBeNull();
@@ -647,14 +647,14 @@ describe('Reboot Kontrolü sekmesi — boş önce görüntüsü (2026-11-14)', (
     expect(screen.queryByRole('button', { name: /^ORJBOP18/ })).toBeNull();
     // v4: boş önce JBoss'u korumaz; sunucu "dokunulmadı" demez (bu eski kayıtta betik eski olduğu için işlem yoktu)
     expect(
-      screen.getByText("JBoss 8 (AWX'teki betik eski — işlem yapılmadı)", { exact: false }),
+      screen.getByText("JBoss 8 (AWX'teki betik eski — işlem yapılmadı)", { exact: false })
     ).toBeTruthy();
     expect(screen.queryByText(/önce görüntüsü boş — dokunulmadı/)).toBeNull();
     expect(screen.getByText('1 sunucuda kontrol gerekli')).toBeTruthy();
     expect(
       screen.getByText(
-        /reboot sonrası çalışan her ürün \(Nginx\/Apache\/IHS\/CTG\/JBoss\/WAS\) reboot öncesi haline \(kapalı\) döndürülür ve kontrol edilecek \(uygulamalar/,
-      ),
+        /reboot sonrası çalışan her ürün \(Nginx\/Apache\/IHS\/CTG\/JBoss\/WAS\) reboot öncesi haline \(kapalı\) döndürülür ve kontrol edilecek \(uygulamalar/
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/yalnız web ürünleri/)).toBeNull();
     expect(screen.queryByText(/hiçbir şey açılıp kapatılmadı/)).toBeNull();
@@ -662,30 +662,30 @@ describe('Reboot Kontrolü sekmesi — boş önce görüntüsü (2026-11-14)', (
     // inceleme B6: bos-once nedeni uyari satirinda yaziliyken plan notlarinda TEKRAR edilmez
     expect(
       screen.queryByText(
-        'Reboot öncesi görüntüde izlenen ürün/JVM yoktu — reboot sonrası çalışan her ürün (Nginx/Apache/IHS/CTG/JBoss/WAS) reboot öncesi haline (kapalı) döndürülür ve kontrol edilecek.',
-      ),
+        'Reboot öncesi görüntüde izlenen ürün/JVM yoktu — reboot sonrası çalışan her ürün (Nginx/Apache/IHS/CTG/JBoss/WAS) reboot öncesi haline (kapalı) döndürülür ve kontrol edilecek.'
+      )
     ).toBeNull();
     // inceleme B6: sorunsuz + kontrol = toplam -> kirmizi degil uyari rengi
     expect((screen.getByText('1 / 2 sunucu sorunsuz') as HTMLElement).style.color).toBe(
-      'var(--status-warning)',
+      'var(--status-warning)'
     );
     expect(screen.getByText(/^JBoss 8 \/ appX: ürün reboot öncesi görüntüde yoktu/)).toBeTruthy();
     // v4 ("Her yerde kapat"): boş önce kapatma kapısı DEĞİL — hâlâ çalışan ürün ve JVM'i kapatılması gerekirdi (sorun);
     // "kapatma kapısı gereği dokunulmadı" denmez. Bu kayıtta betik sürümü yok -> neden kesin: AWX'teki betik eski.
     expect(
       screen.getByText(
-        'şimdi çalışıyor — ürün reboot öncesi çalışmıyordu, ürünle birlikte kapanması gerekiyordu',
-      ),
+        'şimdi çalışıyor — ürün reboot öncesi çalışmıyordu, ürünle birlikte kapanması gerekiyordu'
+      )
     ).toBeTruthy();
     expect(
       screen.getByText(
-        /^reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — .*AWX'teki betik eski \(sürüm yok\)/,
-      ),
+        /^reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — .*AWX'teki betik eski \(sürüm yok\)/
+      )
     ).toBeTruthy();
     expect(
       screen.queryByText(
-        /kapatma kapısı gereği dokunulmadı|önce görüntüsü boş \/ eski sürüm, kapatılmadı/,
-      ),
+        /kapatma kapısı gereği dokunulmadı|önce görüntüsü boş \/ eski sürüm, kapatılmadı/
+      )
     ).toBeNull();
   });
 
@@ -695,7 +695,7 @@ describe('Reboot Kontrolü sekmesi — boş önce görüntüsü (2026-11-14)', (
     render(<RebootKontroluTab />);
     fireEvent.click(await screen.findByText('#4'));
     const dugme = await screen.findByRole('button', {
-      name: /Reboot sonrası kontrol et ve düzelt/,
+      name: /Reboot sonrası kontrol et ve düzelt/
     });
     expect((dugme as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(dugme);
@@ -703,38 +703,38 @@ describe('Reboot Kontrolü sekmesi — boş önce görüntüsü (2026-11-14)', (
     expect(screen.getByText('ORBOS01', { selector: 'div.font-mono' })).toBeTruthy();
     // inceleme B8: JVM kurali yalniz urunu reboot oncesi calisanlar icin; durulma beklemesi soylenir
     expect(
-      screen.getByText(/Ürünü reboot öncesi çalışmayanın JVM'leri ürünle birlikte kapanır/),
+      screen.getByText(/Ürünü reboot öncesi çalışmayanın JVM'leri ürünle birlikte kapanır/)
     ).toBeTruthy();
     // 2026-11-15 "nasil bulduysan oyle birak": once calismayan urun KAPATILIR - kalin uyari, domain/WAS/CTG her seyi kapatir
     expect(
       screen.getByText(
-        /önce çalışmayan ürün çalışıyorsa kapatılır|çalışmayan ürün şimdi çalışıyorsa/,
-      ),
+        /önce çalışmayan ürün çalışıyorsa kapatılır|çalışmayan ürün şimdi çalışıyorsa/
+      )
     ).toBeTruthy();
     const uyari = screen.getByText('Dikkat: reboot öncesi çalışmayan ürün KAPATILIR.');
     expect(uyari.tagName).toBe('B');
     expect(uyari.parentElement?.textContent).toMatch(
-      /JBoss domain'i .*WAS .*CTG kapatılınca üzerindeki her şey kapanır/,
+      /JBoss domain'i .*WAS .*CTG kapatılınca üzerindeki her şey kapanır/
     );
     expect(screen.getByText(/süreç listesinin durulması beklenir/)).toBeTruthy();
     // v4: boş önce görüntüsünde çalışan her ürün (prod dahil) kapatılır; kapatılan ürün "kontrol edilecek"
     expect(uyari.parentElement?.textContent).toMatch(
-      /Önce görüntüsü boş olan sunucularda çalışan her ürün \(Nginx\/Apache\/IHS\/CTG\/JBoss\/WAS, prod dahil\) kapatılır;/,
+      /Önce görüntüsü boş olan sunucularda çalışan her ürün \(Nginx\/Apache\/IHS\/CTG\/JBoss\/WAS, prod dahil\) kapatılır;/
     );
     expect(uyari.parentElement?.textContent).not.toMatch(/yalnız web|CTG\/JBoss\/WAS kapatılmaz/);
     expect(uyari.parentElement?.textContent).toMatch(
-      /Otomasyonun kapattığı her ürün sonuçta kontrol edilecek/,
+      /Otomasyonun kapattığı her ürün sonuçta kontrol edilecek/
     );
     // 2026-11-22: tam uyarı yalnız onay penceresinde (önce bölümünde gri grup notu)
     expect(
       screen.getAllByText(
-        /çalışan her ürünü \(Nginx\/Apache\/IHS\/CTG\/JBoss\/WAS, prod dahil\) kapatır; kapatılan her ürün kontrol edilecek/,
-      ),
+        /çalışan her ürünü \(Nginx\/Apache\/IHS\/CTG\/JBoss\/WAS, prod dahil\) kapatır; kapatılan her ürün kontrol edilecek/
+      )
     ).toHaveLength(1);
     expect(
       screen.getByText(
-        /Önce görüntüsünde izlenen ürün yok — uygulamalar zaten kapalıyken mi alındı\?/,
-      ),
+        /Önce görüntüsünde izlenen ürün yok — uygulamalar zaten kapalıyken mi alındı\?/
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/CTG, JBoss ve WAS'a dokunmaz/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Onayla ve başlat' }));
@@ -748,17 +748,17 @@ describe('Reboot Kontrolü sekmesi — boş önce görüntüsü (2026-11-14)', (
       id: 5,
       sonra: {
         ...KAYIT.sonra,
-        sonuc: { faz: 'sonra', sunucular: { ...KAYIT.sonra.sonuc.sunucular, ORJBOP18: s18 } },
-      },
+        sonuc: { faz: 'sonra', sunucular: { ...KAYIT.sonra.sonuc.sunucular, ORJBOP18: s18 } }
+      }
     } as typeof KAYIT;
     render(<RebootKontroluTab />);
     fireEvent.click(await screen.findByText('#5'));
     fireEvent.click(await screen.findByRole('button', { name: /^ORJBOP18/ }));
     expect(
-      await screen.findByText(/JVM planı çalışmadı — JVM'ler açılıp kapatılmadı/),
+      await screen.findByText(/JVM planı çalışmadı — JVM'ler açılıp kapatılmadı/)
     ).toBeTruthy();
     expect((screen.getByText('1 / 2 sunucu sorunsuz') as HTMLElement).style.color).toBe(
-      'var(--status-danger)',
+      'var(--status-danger)'
     );
   });
 });
@@ -774,30 +774,29 @@ describe('Reboot Kontrolü sekmesi — v3 otomasyon filtresi, teknoloji çipleri
     expect([
       kutu('Otomasyon başarılı'),
       kutu('Otomasyon başarısız'),
-      kutu('Otomasyon dokunmadı'),
+      kutu('Otomasyon dokunmadı')
     ]).toEqual(['1', '1', '1']);
     expect([
       kutu('Sorunsuz'),
       kutu('Kontrol gerekli'),
       kutu('Sorun kaldı'),
-      kutu('Karşılaştırma dışı'),
+      kutu('Karşılaştırma dışı')
     ]).toEqual(['1', '1', '1', '0']);
     // teknoloji çipleri: çalıştırılan (yeşil ✓ / kırmızı ✗) ve çalıştırılmayan (neden)
     const a = screen.getByRole('button', { name: /^ORA01/ });
     expect(within(a).getByText('Otomasyon başarılı')).toBeTruthy();
     expect((within(a).getByText('Nginx: kapatıldı ✓') as HTMLElement).style.color).toBe(
-      'var(--status-success)',
+      'var(--status-success)'
     );
     expect(within(a).getByText('çalıştırılmadı: Red Hat Apache (değişiklik yok)')).toBeTruthy();
     const b = screen.getByRole('button', { name: /^ORB02/ });
     expect(
-      (within(b).getByText('JBoss 8: 3 JVM açıldı ✓, 1 JVM açılamadı ✗') as HTMLElement).style
-        .color,
+      (within(b).getByText('JBoss 8: 3 JVM açıldı ✓, 1 JVM açılamadı ✗') as HTMLElement).style.color
     ).toBe('var(--status-danger)');
     expect(
       within(screen.getByRole('button', { name: /^ORC03/ })).getByText(
-        'çalıştırılmadı: IBM Apache (IHS) (değişiklik yok)',
-      ),
+        'çalıştırılmadı: IBM Apache (IHS) (değişiklik yok)'
+      )
     ).toBeTruthy();
     // sürüm bandı: yalnız betik_surum < 4 olan sunucu sayılır, tek bant
     const bant = screen
@@ -808,8 +807,8 @@ describe('Reboot Kontrolü sekmesi — v3 otomasyon filtresi, teknoloji çipleri
     // ürün tablosu sunucu sürümünü kullanır: betik_surum 4 iken "eski betik olabilir" DENMEZ, kesin konuşulur
     expect(
       screen.getByText(
-        'reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatma komutu çalıştırmadı (plandan sonra kalkmış olabilir; yeniden çalıştırın)',
-      ),
+        'reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatma komutu çalıştırmadı (plandan sonra kalkmış olabilir; yeniden çalıştırın)'
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/eski betik sürümü olabilir/)).toBeNull();
     // filtre: otomasyon Başarısız -> yalnız ORB02; son durum sayıları AND ile daralır
@@ -818,18 +817,18 @@ describe('Reboot Kontrolü sekmesi — v3 otomasyon filtresi, teknoloji çipleri
     expect(
       within(oto)
         .getAllByRole('button')
-        .map((x) => x.textContent),
+        .map((x) => x.textContent)
     ).toEqual(['Tümü (3)', 'Başarılı (1)', 'Başarısız (1)', 'Dokunmadı (1)']);
     expect(
       within(son)
         .getAllByRole('button')
-        .map((x) => x.textContent),
+        .map((x) => x.textContent)
     ).toEqual([
       'Tümü (3)',
       'Sorunsuz (1)',
       'Kontrol gerekli (1)',
       'Sorun kaldı (1)',
-      'Karşılaştırma dışı (0)',
+      'Karşılaştırma dışı (0)'
     ]);
     fireEvent.click(within(oto).getByRole('button', { name: /^Başarısız/ }));
     expect(screen.getByRole('button', { name: /^ORB02/ })).toBeTruthy();
@@ -838,13 +837,13 @@ describe('Reboot Kontrolü sekmesi — v3 otomasyon filtresi, teknoloji çipleri
     expect(
       within(son)
         .getAllByRole('button')
-        .map((x) => x.textContent),
+        .map((x) => x.textContent)
     ).toEqual([
       'Tümü (1)',
       'Sorunsuz (0)',
       'Kontrol gerekli (0)',
       'Sorun kaldı (1)',
-      'Karşılaştırma dışı (0)',
+      'Karşılaştırma dışı (0)'
     ]);
     fireEvent.click(within(son).getByRole('button', { name: /^Sorun kaldı/ }));
     expect(screen.getByRole('button', { name: /^ORB02/ })).toBeTruthy();
@@ -852,7 +851,7 @@ describe('Reboot Kontrolü sekmesi — v3 otomasyon filtresi, teknoloji çipleri
     expect(screen.getByText('Bu filtrede sunucu yok.')).toBeTruthy();
     // eski filtreler kalktı
     expect(
-      screen.queryByRole('button', { name: /Otomasyon işlem yaptı|Komutu başarısız/ }),
+      screen.queryByRole('button', { name: /Otomasyon işlem yaptı|Komutu başarısız/ })
     ).toBeNull();
   });
 
@@ -864,7 +863,7 @@ describe('Reboot Kontrolü sekmesi — v3 otomasyon filtresi, teknoloji çipleri
       kalan: 0,
       islem: 0,
       hatali: 0,
-      otomasyon: { sinif: 'basarisiz', teknoloji: [], not },
+      otomasyon: { sinif: 'basarisiz', teknoloji: [], not }
     } as typeof k.ozet.sonra.sunucu.ORC03;
     AKTIF = k;
     render(<RebootKontroluTab />);
@@ -888,7 +887,7 @@ describe('Reboot Kontrolü sekmesi — v4 karşılaştırma dışı, yönetici �
     expect(within(b).getByText(/karşılaştırılacak bir şey yoktu/)).toBeTruthy();
     // üst özet: karşılaştırma dışı paydadan çıkar, ayrıca yazılır; yeşil
     expect((screen.getByText('1 / 1 sunucu sorunsuz') as HTMLElement).style.color).toBe(
-      'var(--status-success)',
+      'var(--status-success)'
     );
     expect(screen.getByText('1 sunucu karşılaştırma dışı')).toBeTruthy();
     const kutu = (etiket: string) =>
@@ -896,7 +895,7 @@ describe('Reboot Kontrolü sekmesi — v4 karşılaştırma dışı, yönetici �
     expect([kutu('Sorunsuz'), kutu('Kontrol gerekli'), kutu('Karşılaştırma dışı')]).toEqual([
       '1',
       '0',
-      '1',
+      '1'
     ]);
     const son = screen.getByRole('group', { name: 'Son durum filtresi' });
     fireEvent.click(within(son).getByRole('button', { name: /^Karşılaştırma dışı \(1\)/ }));
@@ -917,18 +916,18 @@ describe('Reboot Kontrolü sekmesi — v4 karşılaştırma dışı, yönetici �
     const kart = (etiket: string) => within(y).getByText(etiket).parentElement?.textContent;
     // inceleme Y7: ana metriğin altında kontrol notlu / kontrol bekleyen / sorun kalan (Durum Raporu ile aynı)
     expect(kart('Bulunduğu gibi bırakıldı')).toBe(
-      '%1001 / 1 sunucuBulunduğu gibi bırakıldıkontrol notlu 0 · kontrol bekleyen 0 · sorun kalan 0',
+      '%1001 / 1 sunucuBulunduğu gibi bırakıldıkontrol notlu 0 · kontrol bekleyen 0 · sorun kalan 0'
     );
     expect(kart('İlk sapmalardan kapatılan')).toBe('—0 / 0 öğeİlk sapmalardan kapatılan');
     // inceleme Y10: otomasyon oranının birimi komut
     expect(kart('Otomasyon başarı oranı')).toBe('%1001 / 1 komutOtomasyon başarı oranı');
     // 2026-11-17: yönetici paragrafı gösterilmez; köprü yalnız sayılar
     expect(
-      within(y).queryByText('Kayıttaki 2 sunucunun 2 tanesinde reboot sonrası son durum ölçüldü.'),
+      within(y).queryByText('Kayıttaki 2 sunucunun 2 tanesinde reboot sonrası son durum ölçüldü.')
     ).toBeNull();
     const kopru = screen.getByText(/^Komut bazında:/);
     expect(kopru.textContent).toBe(
-      'Komut bazında: 1 başarılı · 0 başarısız · 2 gerek kalmadı · 0 başarılı ama hedefte değil (1 sunucuda 3 komut)',
+      'Komut bazında: 1 başarılı · 0 başarısız · 2 gerek kalmadı · 0 başarılı ama hedefte değil (1 sunucuda 3 komut)'
     );
   });
 
@@ -946,7 +945,7 @@ describe('Reboot Kontrolü sekmesi — v4 karşılaştırma dışı, yönetici �
     expect(screen.queryByRole('group', { name: 'Yönetici özeti' })).toBeNull();
     expect(screen.queryByText(/^Komut bazında:/)).toBeNull();
     expect((screen.getByText('0 / 0 sunucu sorunsuz') as HTMLElement).style.color).toBe(
-      'var(--text-muted)',
+      'var(--text-muted)'
     );
   });
 
@@ -970,7 +969,7 @@ describe('Reboot Kontrolü sekmesi — v4 karşılaştırma dışı, yönetici �
       sorunlu: 1,
       birakilan: 2,
       birakilanKontrolNotlu: 1,
-      kontrolBekleyen: 0,
+      kontrolBekleyen: 0
     });
     yon.oran.birakildi = { pay: 2, payda: 3, metin: '%66,7' };
     yon.metin =
@@ -981,7 +980,7 @@ describe('Reboot Kontrolü sekmesi — v4 karşılaştırma dışı, yönetici �
     const y = await screen.findByRole('group', { name: 'Yönetici özeti' });
     const kart = (etiket: string) => within(y).getByText(etiket).parentElement?.textContent;
     expect(kart('Bulunduğu gibi bırakıldı')).toBe(
-      '%66,72 / 3 sunucuBulunduğu gibi bırakıldıkontrol notlu 1 · kontrol bekleyen 0 · sorun kalan 1',
+      '%66,72 / 3 sunucuBulunduğu gibi bırakıldıkontrol notlu 1 · kontrol bekleyen 0 · sorun kalan 1'
     );
     expect(within(y).queryByText(yon.metin)).toBeNull();
     unmount();
@@ -996,7 +995,7 @@ describe('Reboot Kontrolü sekmesi — v4 karşılaştırma dışı, yönetici �
     fireEvent.click(await screen.findByText('#8'));
     const y2 = await screen.findByRole('group', { name: 'Yönetici özeti' });
     expect(within(y2).getByText('Bulunduğu gibi bırakıldı').parentElement?.textContent).toBe(
-      '%1001 / 1 sunucuBulunduğu gibi bırakıldı',
+      '%1001 / 1 sunucuBulunduğu gibi bırakıldı'
     );
     expect(within(y2).queryByText(/kontrol notlu/)).toBeNull();
   });
@@ -1019,9 +1018,9 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
           sunucular: {
             ORD01: { goruntu_ok: true, goruntu: ['BOOT|d1||', 'SURUM|2||', 'URUN|RHA||'] },
             ORW02: { goruntu_ok: true, goruntu: ['BOOT|w1||'] },
-            ORJ03: { goruntu_ok: true, goruntu: ['BOOT|j1||'] },
-          },
-        },
+            ORJ03: { goruntu_ok: true, goruntu: ['BOOT|j1||'] }
+          }
+        }
       },
       sonra: {
         jobId: 2,
@@ -1038,7 +1037,7 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
               betik_surum: 3,
               goruntu: [...v, 'URUN|RHA||', 'URUN|IHS||'],
               son_goruntu: [...v, 'URUN|RHA||', 'URUN|IHS||'],
-              islemler: [],
+              islemler: []
             },
             ORW02: {
               once_var: true,
@@ -1047,7 +1046,7 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
               betik_surum: 3,
               goruntu: [...v, 'URUN|NGINX||'],
               son_goruntu: v,
-              islemler: ['SONUC|durdur|NGINX||OK|x'],
+              islemler: ['SONUC|durdur|NGINX||OK|x']
             },
             ORJ03: {
               once_var: true,
@@ -1056,10 +1055,10 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
               betik_surum: 3,
               goruntu: [...v, 'URUN|JBOSS8||'],
               son_goruntu: [...v, 'URUN|JBOSS8||'],
-              islemler: [],
-            },
-          },
-        },
+              islemler: []
+            }
+          }
+        }
       },
       ozet: {
         once: { alinan: 3, toplam: 3, job: 'successful' },
@@ -1071,10 +1070,10 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
           sunucu: {
             ORD01: { durum: 'sorunlu', kalan: 1, islem: 0, hatali: 0 },
             ORW02: { durum: 'kontrol', kalan: 0, islem: 1, hatali: 0 },
-            ORJ03: { durum: 'sorunlu', kalan: 1, islem: 0, hatali: 0 },
-          },
-        },
-      },
+            ORJ03: { durum: 'sorunlu', kalan: 1, islem: 0, hatali: 0 }
+          }
+        }
+      }
     };
     AKTIF = k as unknown as typeof KAYIT;
     render(<RebootKontroluTab />);
@@ -1085,18 +1084,18 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
       .filter((x) => /reboot_check betiği eski/.test(x.textContent || ''));
     expect(bant).toHaveLength(1);
     expect(bant[0].textContent).toMatch(
-      /\(sürüm 3, gerekli 4\): bu koşudaki betik \(sürüm 3\).*\(1 sunucuda etkili\)$/,
+      /\(sürüm 3, gerekli 4\): bu koşudaki betik \(sürüm 3\).*\(1 sunucuda etkili\)$/
     );
     // ürün tablosu ürün bazında: JBoss 8 (boş önce, sürüm 3 kapatmaz) "betik eski"; IHS (dolu önce) güncel dil
     expect(
       screen.getByText(
-        "reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatmadı — AWX'teki betik eski (sürüm 3); güncel betikle yeniden çalıştırın",
-      ),
+        "reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatmadı — AWX'teki betik eski (sürüm 3); güncel betikle yeniden çalıştırın"
+      )
     ).toBeTruthy();
     expect(
       screen.getByText(
-        'reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatma komutu çalıştırmadı (plandan sonra kalkmış olabilir; yeniden çalıştırın)',
-      ),
+        'reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatma komutu çalıştırmadı (plandan sonra kalkmış olabilir; yeniden çalıştırın)'
+      )
     ).toBeTruthy();
   });
   it('RT14 inceleme B1/B2: önce görüntüsü alınamamış (goruntu_ok=false) ve yalnız ilk görüntüde çalışan sunucu bantta sayılmaz', async () => {
@@ -1115,9 +1114,9 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
           sunucular: {
             ORX01: { goruntu_ok: false, goruntu: ['BOOT|x1||'] },
             ORY02: { goruntu_ok: true, goruntu: ['BOOT|y1||'] },
-            ORJ03: { goruntu_ok: true, goruntu: ['BOOT|j1||'] },
-          },
-        },
+            ORJ03: { goruntu_ok: true, goruntu: ['BOOT|j1||'] }
+          }
+        }
       },
       sonra: {
         jobId: 2,
@@ -1134,7 +1133,7 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
               goruntu: [...v, 'URUN|CTG||'],
               son_goruntu: [...v, 'URUN|CTG||'],
               islemler: [],
-              plan: ['BILGI|HATA|||once yok'],
+              plan: ['BILGI|HATA|||once yok']
             },
             ORY02: {
               once_var: true,
@@ -1143,7 +1142,7 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
               betik_surum: 3,
               goruntu: [...v, 'URUN|WAS||'],
               son_goruntu: v,
-              islemler: [],
+              islemler: []
             },
             ORJ03: {
               once_var: true,
@@ -1152,10 +1151,10 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
               betik_surum: 3,
               goruntu: [...v, 'URUN|JBOSS8||'],
               son_goruntu: [...v, 'URUN|JBOSS8||'],
-              islemler: [],
-            },
-          },
-        },
+              islemler: []
+            }
+          }
+        }
       },
       ozet: {
         once: { alinan: 2, toplam: 3, job: 'successful' },
@@ -1167,10 +1166,10 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
           sunucu: {
             ORX01: { durum: 'kontrol', kalan: 0, islem: 0, hatali: 0 },
             ORY02: { durum: 'kontrol', kalan: 0, islem: 0, hatali: 0 },
-            ORJ03: { durum: 'sorunlu', kalan: 1, islem: 0, hatali: 0 },
-          },
-        },
-      },
+            ORJ03: { durum: 'sorunlu', kalan: 1, islem: 0, hatali: 0 }
+          }
+        }
+      }
     };
     AKTIF = k as unknown as typeof KAYIT;
     render(<RebootKontroluTab />);
@@ -1181,18 +1180,18 @@ describe('Reboot Kontrolü sekmesi — betik eski etkiye göre (2026-11-16)', ()
       .filter((x) => /reboot_check betiği eski/.test(x.textContent || ''));
     expect(bant).toHaveLength(1);
     expect(bant[0].textContent).toMatch(
-      /\(sürüm 3, gerekli 4\): bu koşudaki betik \(sürüm 3\).*\(1 sunucuda etkili\)$/,
+      /\(sürüm 3, gerekli 4\): bu koşudaki betik \(sürüm 3\).*\(1 sunucuda etkili\)$/
     );
     // ürün tablosu da aynı önce kaynağından: ORX01'in CTG satırı "betik eski" demez, yalnız ORJ03'ün JBoss 8 satırı der
     expect(
       screen.getAllByText(
-        "reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatmadı — AWX'teki betik eski (sürüm 3); güncel betikle yeniden çalıştırın",
-      ),
+        "reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatmadı — AWX'teki betik eski (sürüm 3); güncel betikle yeniden çalıştırın"
+      )
     ).toHaveLength(1);
     expect(
       screen.getByText(
-        'reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatma komutu çalıştırmadı (plandan sonra kalkmış olabilir; yeniden çalıştırın)',
-      ),
+        'reboot öncesi çalışmıyordu, hâlâ ÇALIŞIYOR — otomasyon kapatma komutu çalıştırmadı (plandan sonra kalkmış olabilir; yeniden çalıştırın)'
+      )
     ).toBeTruthy();
   });
 });
@@ -1217,11 +1216,11 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
       neden: 'template_yok',
       hata: null,
       bulunan: null,
-      isler: [],
+      isler: []
     };
     render(<RebootKontroluTab />);
     expect((await screen.findByTestId('rc-awx-alim')).textContent).toMatch(
-      /reboot_check şablonu tanımlı değil/,
+      /reboot_check şablonu tanımlı değil/
     );
     ALIM = eski;
   });
@@ -1240,24 +1239,24 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
         ok: true,
         durum: {
           ...(ALIM as object),
-          isler: [{ jobId: 600, sonuc: 'atlandi', neden: 'set_stats_yok', zaman: 'x' }],
-        },
+          isler: [{ jobId: 600, sonuc: 'atlandi', neden: 'set_stats_yok', zaman: 'x' }]
+        }
       };
     });
     const dugme = screen.getByRole('button', { name: /Yenile/ });
     fireEvent.click(dugme);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Yenileniyor/ })).toHaveProperty('disabled', true),
+      expect(screen.getByRole('button', { name: /Yenileniyor/ })).toHaveProperty('disabled', true)
     );
     expect(alimMock).toHaveBeenLastCalledWith(true);
     birak();
     await waitFor(() =>
       expect(screen.getByTestId('rc-awx-alim').textContent).toMatch(
-        /iş #600: alınmadı — İşte reboot_check_result yok/,
-      ),
+        /iş #600: alınmadı — İşte reboot_check_result yok/
+      )
     );
     await waitFor(() =>
-      expect(vi.mocked(rebootCheckApi.list).mock.calls.length).toBeGreaterThan(listeOnce),
+      expect(vi.mocked(rebootCheckApi.list).mock.calls.length).toBeGreaterThan(listeOnce)
     );
     expect(screen.getByRole('button', { name: /^.*Yenile$/ })).toHaveProperty('disabled', false);
   });
@@ -1271,7 +1270,7 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
     render(<RebootKontroluTab />);
     fireEvent.click(await screen.findByText('#3'));
     expect((await screen.findByTestId('rc-kayit-yukleniyor')).textContent).toMatch(
-      /Kayıt #3 yükleniyor/,
+      /Kayıt #3 yükleniyor/
     );
     expect(screen.getByText('#3').closest('button')?.getAttribute('aria-busy')).toBe('true');
     birak();
@@ -1285,7 +1284,7 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
     alimMock.mockClear();
     alimMock.mockImplementationOnce(async () => ({
       ok: true,
-      durum: { ...(ALIM as object), tariyor: true },
+      durum: { ...(ALIM as object), tariyor: true }
     }));
     render(<RebootKontroluTab />);
     expect((await screen.findByTestId('rc-awx-alim')).textContent).toMatch(/taranıyor/);
@@ -1295,10 +1294,10 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
     });
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     await waitFor(() =>
-      expect(vi.mocked(rebootCheckApi.list).mock.calls.length).toBeGreaterThan(listeOnce),
+      expect(vi.mocked(rebootCheckApi.list).mock.calls.length).toBeGreaterThan(listeOnce)
     );
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Yenile/ })).toHaveProperty('disabled', false),
+      expect(screen.getByRole('button', { name: /Yenile/ })).toHaveProperty('disabled', false)
     );
   });
 
@@ -1306,14 +1305,15 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
     const KOSAN = { ...KAYIT, id: 11, durum: 'sonra_kosuyor' };
     const DIGER = { ...KAYIT, id: 12, durum: 'tamam', not: 'diger kayit' };
     vi.mocked(rebootCheckApi.list).mockImplementation(
-      async () => ({ ok: true, kayitlar: [KOSAN, DIGER] }) as never,
+      async () => ({ ok: true, kayitlar: [KOSAN, DIGER] }) as never
     );
     let digerBirak: () => void = () => {};
     vi.mocked(rebootCheckApi.get).mockImplementation(async (id: number) => {
-      if (id === 12)
+      if (id === 12) {
         await new Promise<void>((r) => {
           digerBirak = r;
         });
+      }
       return { ok: true, kayit: id === 11 ? KOSAN : DIGER } as never;
     });
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -1329,21 +1329,23 @@ describe('Reboot Kontrolü sekmesi — AWX alımı, Yenile, yükleniyor (2026-11
         vi
           .mocked(rebootCheckApi.get)
           .mock.calls.slice(getOnce)
-          .some((c) => c[0] === 11),
+          .some((c) => c[0] === 11)
       ).toBe(false);
       digerBirak();
       await waitFor(() =>
-        expect(screen.getByText('#12').closest('button')?.getAttribute('aria-busy')).toBe('false'),
+        expect(screen.getByText('#12').closest('button')?.getAttribute('aria-busy')).toBe('false')
       );
       await waitFor(() => expect(screen.queryByTestId('rc-kayit-yukleniyor')).toBeNull());
       expect(screen.getAllByText(/diger kayit/).length).toBeGreaterThan(0);
     } finally {
       vi.useRealTimers();
       vi.mocked(rebootCheckApi.list).mockImplementation(
-        async () => ({ ok: true, kayitlar: [AKTIF] }) as never,
+        async () => ({ ok: true, kayitlar: [AKTIF] }) as never
       );
       vi.mocked(rebootCheckApi.get).mockImplementation(async () => {
-        if (getBekle) await getBekle;
+        if (getBekle) {
+          await getBekle;
+        }
         return { ok: true, kayit: AKTIF } as never;
       });
     }
@@ -1360,24 +1362,24 @@ describe('Reboot Kontrolü sekmesi — boş önce grubu (2026-11-22)', () => {
         hosts: Object.keys(sunucular),
         once: { ...BOS_KAYIT.once, sonuc: { faz: 'once', sunucular } },
         sonra: { jobId: null, serverId: null, at: null, sonuc: null },
-        ozet: null,
+        ozet: null
       }) as never;
     const BOS = { goruntu_ok: true, goruntu: ['BOOT|z1||'] };
     // A) karışık kayıt (2 boş + 1 dolu), reboot sonrası kontrol henüz koşmadı: kapalı, gri, gelecek zaman + yeniden al
     AKTIF = kayit(20, 'once_hazir', {
       ORBOS01: BOS,
       ORBOS03: BOS,
-      ORJBOP18: { goruntu_ok: true, goruntu: O18 },
+      ORJBOP18: { goruntu_ok: true, goruntu: O18 }
     });
     let r = render(<RebootKontroluTab />);
     fireEvent.click(await screen.findByText('#20'));
     let grup = await screen.findByTestId('rc-once-bos-grup');
     expect((grup as HTMLDetailsElement).open).toBe(false);
     expect(
-      within(grup).getByText(/kapatıp reboot öncesi haline döndürür ve "Kontrol gerekli" diye/),
+      within(grup).getByText(/kapatıp reboot öncesi haline döndürür ve "Kontrol gerekli" diye/)
     ).toBeTruthy();
     expect(
-      within(grup).getByText(/reboot sonrası kontrolden önce görüntüyü yeniden alın/),
+      within(grup).getByText(/reboot sonrası kontrolden önce görüntüyü yeniden alın/)
     ).toBeTruthy();
     expect(within(grup).queryByText(/"kontrol edilecek"/)).toBeNull();
     r.unmount();
@@ -1390,8 +1392,8 @@ describe('Reboot Kontrolü sekmesi — boş önce grubu (2026-11-22)', () => {
     expect(grup.style.borderColor).toBe('var(--status-warning)');
     expect(
       within(grup).getByText(
-        /Kayıttaki sunucuların hiçbirinde izlenen ürün çalışmıyordu\. Önce görüntüsünde izlenen ürün yok — uygulamalar zaten kapalıyken mi alındı\?/,
-      ),
+        /Kayıttaki sunucuların hiçbirinde izlenen ürün çalışmıyordu\. Önce görüntüsünde izlenen ürün yok — uygulamalar zaten kapalıyken mi alındı\?/
+      )
     ).toBeTruthy();
     expect(within(grup).getByText('ORBOS01')).toBeTruthy();
     expect(within(grup).getByText('ORBOS03')).toBeTruthy();

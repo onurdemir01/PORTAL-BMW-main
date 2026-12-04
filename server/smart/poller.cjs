@@ -42,7 +42,9 @@ let _ticking = false;
 // edildigini gorur. Dongusel require yok — oco/store yalnizca db'ye bagli.
 async function syncOcoRecord(ticket, outcome) {
   const ocoId = ticket?.pendingLaunch?.ocoRecordId;
-  if (!ocoId) return;
+  if (!ocoId) {
+    return;
+  }
   try {
     const ocoStore = require('../oco/store.cjs');
     if (outcome.launched) {
@@ -50,7 +52,7 @@ async function syncOcoRecord(ticket, outcome) {
     } else {
       await ocoStore.markApprovalResolved(ocoId, {
         status: outcome.status,
-        message: outcome.message,
+        message: outcome.message
       });
     }
   } catch (e) {
@@ -58,7 +60,7 @@ async function syncOcoRecord(ticket, outcome) {
     // bilete bagli. Burasi yalnizca gorunurluk; sessizce yutmak yerine uyar.
     console.warn(
       `[Smart] ticket #${ticket.id} sonucu OCO #${ocoId} kaydina yazilamadi:`,
-      e.message,
+      e.message
     );
   }
 }
@@ -73,7 +75,9 @@ function sonBaslamaTimeoutMetni(ticket, deadline) {
 }
 
 async function tick() {
-  if (!isConfigured()) return;
+  if (!isConfigured()) {
+    return;
+  }
   if (_ticking) {
     console.warn('[Smart] onceki tick hala calisiyor — bu tur atlandi.');
     return;
@@ -132,24 +136,26 @@ async function _tickBody() {
           errorMessage:
             sonBaslamaMesaji ||
             (() => {
-              if (pencereKapandi)
+              if (pencereKapandi) {
                 return `Kesinti penceresi (${new Date(winEndIso).toISOString()}) kapandi, Smart onayi gelmedi - is tetiklenmedi.`;
-              if (islemKurali)
+              }
+              if (islemKurali) {
                 return `Production islemleri icin onay suresi ${Math.round(timeoutMinutes)} dakikadir; bu surede Smart onayi gelmedi - is tetiklenmedi. Smart'taki kayit acik kalabilir, sonradan onaylansa da is BASLAMAZ; islemi yeniden baslatip yeni talep acin.`;
+              }
               return `${Math.round(timeoutMinutes)} dakika icinde Smart onayi alinmadi - talep iptal edildi, otomasyon tetiklenmedi.`;
             })(),
           resolved: true,
-          expected: 'PENDING', // arada iptal edildiyse CANCELLED korunur
+          expected: 'PENDING' // arada iptal edildiyse CANCELLED korunur
         })
         .catch((e) => console.warn('[Smart] TIMEOUT yazilamadi:', e.message));
       await syncOcoRecord(ticket, {
         status: 'FAILED',
         message: pencereKapandi
           ? 'Kesinti penceresi kapandi, Smart onayi gelmedi — is tetiklenmedi.'
-          : `Smart onayi ${Math.round(timeoutMinutes)} dakikada gelmedi — is tetiklenmedi.`,
+          : `Smart onayi ${Math.round(timeoutMinutes)} dakikada gelmedi — is tetiklenmedi.`
       });
       console.log(
-        `[Smart] ticket #${ticket.id} ZAMAN ASIMI (${Math.round(timeoutMinutes)} dk) - otomasyon tetiklenmedi.`,
+        `[Smart] ticket #${ticket.id} ZAMAN ASIMI (${Math.round(timeoutMinutes)} dk) - otomasyon tetiklenmedi.`
       );
       continue;
     }
@@ -170,12 +176,12 @@ async function _tickBody() {
           status: 'REJECTED',
           smartStateName: status.stateName,
           resolved: true,
-          expected: 'PENDING',
+          expected: 'PENDING'
         })
         .catch((e) => console.warn('[Smart] REJECTED yazilamadi:', e.message));
       await syncOcoRecord(ticket, {
         status: 'FAILED',
-        message: 'Smart onayi REDDEDILDI — is tetiklenmedi.',
+        message: 'Smart onayi REDDEDILDI — is tetiklenmedi.'
       });
       continue;
     }
@@ -190,7 +196,7 @@ async function _tickBody() {
           await store
             .markApproved(ticket.id, status.stateName)
             .catch((e) =>
-              console.warn(`[Smart] ticket #${ticket.id} onay ani yazilamadi:`, e.message),
+              console.warn(`[Smart] ticket #${ticket.id} onay ani yazilamadi:`, e.message)
             );
         }
         continue;
@@ -204,10 +210,10 @@ async function _tickBody() {
       if (!claimed) {
         await syncOcoRecord(ticket, {
           status: 'CANCELLED',
-          message: 'Onay geldi ama talep bu arada iptal edilmisti — is tetiklenmedi.',
+          message: 'Onay geldi ama talep bu arada iptal edilmisti — is tetiklenmedi.'
         });
         console.log(
-          `[Smart] ticket #${ticket.id} onaylandi ama artik PENDING degil (iptal edilmis olabilir) — TETIKLENMEDI.`,
+          `[Smart] ticket #${ticket.id} onaylandi ama artik PENDING degil (iptal edilmis olabilir) — TETIKLENMEDI.`
         );
         continue;
       }
@@ -224,10 +230,10 @@ async function _tickBody() {
             smartStateName: status.stateName,
             errorMessage: `Onay alındı; iş ${outcome.runAtText || 'kesinti penceresine'} zamanlandı.`,
             resolved: true,
-            expected: 'LAUNCHING',
+            expected: 'LAUNCHING'
           });
           console.log(
-            `[Smart] ticket #${ticket.id} onaylandi -> is ${outcome.runAtText || ''} zamanlandi (AWX schedule ${outcome.awxScheduleId || '?'}).`,
+            `[Smart] ticket #${ticket.id} onaylandi -> is ${outcome.runAtText || ''} zamanlandi (AWX schedule ${outcome.awxScheduleId || '?'}).`
           );
           continue;
         }
@@ -236,7 +242,7 @@ async function _tickBody() {
           smartStateName: status.stateName,
           awxJobId: jobId,
           resolved: true,
-          expected: 'LAUNCHING',
+          expected: 'LAUNCHING'
         });
         await syncOcoRecord(ticket, { launched: true, jobId });
         console.log(`[Smart] ticket #${ticket.id} onaylandi -> AWX job #${jobId} tetiklendi.`);
@@ -247,12 +253,12 @@ async function _tickBody() {
             smartStateName: status.stateName,
             errorMessage: e.message,
             resolved: true,
-            expected: 'LAUNCHING',
+            expected: 'LAUNCHING'
           })
           .catch(() => {});
         await syncOcoRecord(ticket, {
           status: 'FAILED',
-          message: `Onay alindi ama AWX tetiklenemedi: ${e.message}`,
+          message: `Onay alindi ama AWX tetiklenemedi: ${e.message}`
         });
         console.warn(`[Smart] ticket #${ticket.id} onaylandi ama launch basarisiz:`, e.message);
       }
@@ -265,7 +271,7 @@ async function _tickBody() {
         .markState(ticket.id, {
           status: 'PENDING',
           smartStateName: status.stateName,
-          expected: 'PENDING',
+          expected: 'PENDING'
         })
         .catch(() => {});
     }
@@ -276,7 +282,9 @@ async function _tickBody() {
 // dongusel require'dan kacinmak icin runner.cjs disaridan enjekte eder.
 function startPoller(onApproved) {
   _onApproved = onApproved;
-  if (_timer) return; // zaten calisiyor (or. hot-reload/test ortami) — ikinci kez baslatma
+  if (_timer) {
+    return;
+  } // zaten calisiyor (or. hot-reload/test ortami) — ikinci kez baslatma
   const cfg = getConfig();
   _timer = setInterval(() => {
     tick().catch((e) => console.warn('[Smart] poller tick hatasi:', e.message));

@@ -51,7 +51,7 @@ const ENVANTER_ORTAM = {
   TEST: 'TEST',
   ALPHA: 'ALPHA',
   ODM: 'ODM',
-  DEV: 'DEV',
+  DEV: 'DEV'
 };
 // discover.cjs'in urettigi ortam kumesi (hedefOrtami): bunlarin disindaki etiket 'taninmadi' sayilir.
 const ORTAMLAR = ['PROD', 'QA', 'TEST', 'DEV', 'ALPHA', 'ODM'];
@@ -59,9 +59,13 @@ const ORTAMLAR = ['PROD', 'QA', 'TEST', 'DEV', 'ALPHA', 'ODM'];
 /** Ortam etiketini tek bicime getirir ('Production' -> 'PROD'); bossa ad kuralina (-D/-T/-Q) bakar; taninmazsa BILINMIYOR. */
 function ortamNorm(ortam, uygulamaAdi) {
   const o = U(ortam);
-  if (o) return ENVANTER_ORTAM[o] || 'BILINMIYOR';
+  if (o) {
+    return ENVANTER_ORTAM[o] || 'BILINMIYOR';
+  }
   const m = /-([DTQ])$/i.exec(String(uygulamaAdi || '').trim());
-  if (m) return { D: 'DEV', T: 'TEST', Q: 'QA' }[m[1].toUpperCase()];
+  if (m) {
+    return { D: 'DEV', T: 'TEST', Q: 'QA' }[m[1].toUpperCase()];
+  }
   return 'BILINMIYOR';
 }
 
@@ -72,7 +76,7 @@ const SUNUCUYA_OZGU_ANAHTARLAR = new Set([
   '-Djboss.host.name',
   '-Djboss.qualified.host.name',
   '-Djboss.server.name',
-  '-Djboss.tx.node.id',
+  '-Djboss.tx.node.id'
 ]);
 // Port ofseti ayni sunucudaki JVM'leri ayirir; sunucular arasinda (ayni JVM dizilimi) esit olmali.
 const PORT_OFSET = '-Djboss.socket.binding.port-offset';
@@ -97,12 +101,13 @@ function normallestir(deger, uye) {
   const parcalar = [
     { s: uye.host, yer: '<HOST>', bayrak: 'gi', sol: '(?<![A-Za-z0-9])', sag: '(?![A-Za-z0-9])' },
     { s: uye.ip, yer: '<IP>', bayrak: 'g', sol: '(?<![0-9.])', sag: '(?![0-9])' },
-    { s: uye.jvm, yer: '<JVM>', bayrak: 'g', sol: '(?<![A-Za-z0-9])', sag: '(?![A-Za-z0-9])' },
+    { s: uye.jvm, yer: '<JVM>', bayrak: 'g', sol: '(?<![A-Za-z0-9])', sag: '(?![A-Za-z0-9])' }
   ]
     .filter((p) => p.s && String(p.s).length >= 3)
     .sort((a, b) => String(b.s).length - String(a.s).length);
-  for (const p of parcalar)
+  for (const p of parcalar) {
     v = v.replace(new RegExp(p.sol + kacis(String(p.s)) + p.sag, p.bayrak), p.yer);
+  }
   return v;
 }
 
@@ -113,7 +118,9 @@ function grupla(olan, degerFn) {
   const g = new Map();
   for (const x of olan) {
     const d = degerFn(x);
-    if (!g.has(d)) g.set(d, []);
+    if (!g.has(d)) {
+      g.set(d, []);
+    }
     g.get(d).push(x);
   }
   return [...g.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
@@ -126,7 +133,9 @@ function ofsetSunucuIcinde(olan) {
   const bySunucu = new Map();
   for (const x of olan) {
     const k = U(x.u.host);
-    if (!bySunucu.has(k)) bySunucu.set(k, []);
+    if (!bySunucu.has(k)) {
+      bySunucu.set(k, []);
+    }
     bySunucu.get(k).push(String(x.h.get(PORT_OFSET)));
   }
   return new Set([...bySunucu.values()].map((v) => v.sort(varsayilanSira).join(','))).size === 1;
@@ -139,7 +148,7 @@ function ofsetSunucuIcinde(olan) {
 function grupKarsilastir(uyeler) {
   const ayrik = uyeler.map((u) => ({
     u,
-    oz: u.args && String(u.args).trim() ? argOzu(u.args) : null,
+    oz: u.args && String(u.args).trim() ? argOzu(u.args) : null
   }));
   const haritalar = ayrik
     .filter((x) => x.oz?.h.size)
@@ -148,31 +157,35 @@ function grupKarsilastir(uyeler) {
   const olculemeyen = ayrik.filter((x) => !x.oz?.h.size).map((x) => x.u);
   const uyarilar = [];
   const bayat = uyeler.filter((u) => u.taze === false);
-  if (olculemeyen.length)
+  if (olculemeyen.length) {
     uyarilar.push(
-      `${olculemeyen.length} JVM'in argümanı okunamadı (${olculemeyen.map((u) => u.etiket).join(', ')}); karşılaştırmaya girmedi.`,
+      `${olculemeyen.length} JVM'in argümanı okunamadı (${olculemeyen.map((u) => u.etiket).join(', ')}); karşılaştırmaya girmedi.`
     );
-  if (bayat.length)
+  }
+  if (bayat.length) {
     uyarilar.push(
-      `${bayat.length} JVM'in Server Hub taraması bayat; argümanlar güncel olmayabilir.`,
+      `${bayat.length} JVM'in Server Hub taraması bayat; argümanlar güncel olmayabilir.`
     );
+  }
   const kaynaklar = new Set(olculen.map((u) => u.kaynak));
-  if (kaynaklar.size > 1)
+  if (kaynaklar.size > 1) {
     uyarilar.push(
-      "Bazı JVM'ler çalışan süreçten, bazıları yapılandırmadan okundu; fark kaynak farkından olabilir.",
+      "Bazı JVM'ler çalışan süreçten, bazıları yapılandırmadan okundu; fark kaynak farkından olabilir."
     );
+  }
   const kesikler = haritalar.filter((x) => x.kesik != null);
   if (kesikler.length) {
     const kesikListesi = kesikler.map((x) => `${x.u.etiket}: +${x.kesik}`).join(', ');
     uyarilar.push(
-      `${kesikler.length} JVM'in argüman metni taramada kesilmiş (${kesikListesi}); kesilen kısımdaki argümanlar karşılaştırılamadı.`,
+      `${kesikler.length} JVM'in argüman metni taramada kesilmiş (${kesikListesi}); kesilen kısımdaki argümanlar karşılaştırılamadı.`
     );
   }
   for (const x of haritalar) {
-    if (x.tekrarlar.length)
+    if (x.tekrarlar.length) {
       uyarilar.push(
-        `${x.u.etiket}: ${x.tekrarlar.join(', ')} birden çok kez veriliyor; son yazılan değer etkin sayıldı.`,
+        `${x.u.etiket}: ${x.tekrarlar.join(', ')} birden çok kez veriliyor; son yazılan değer etkin sayıldı.`
       );
+    }
   }
 
   const bos = {
@@ -182,7 +195,7 @@ function grupKarsilastir(uyeler) {
     sunucuyaOzgu: [],
     maskeli: [],
     esitSayisi: 0,
-    farkSayisi: 0,
+    farkSayisi: 0
   };
   const sonuc = (durum, neden, ek = {}) => ({
     durum,
@@ -191,20 +204,27 @@ function grupKarsilastir(uyeler) {
     jvmSayisi: uyeler.length,
     olculenJvm: olculen.length,
     ...bos,
-    ...ek,
+    ...ek
   });
 
-  if (!uyeler.length) return sonuc('BULUNAMADI', 'Seçilen ortamda JVM yok.');
-  if (!olculen.length)
+  if (!uyeler.length) {
+    return sonuc('BULUNAMADI', 'Seçilen ortamda JVM yok.');
+  }
+  if (!olculen.length) {
     return sonuc(
       'OLCULEMEDI',
-      "Hiçbir JVM'in argümanı okunamadı (tarama yok, argüman toplanmadı ya da okuma hatası).",
+      "Hiçbir JVM'in argümanı okunamadı (tarama yok, argüman toplanmadı ya da okuma hatası)."
     );
-  if (bayat.length === uyeler.length)
+  }
+  if (bayat.length === uyeler.length) {
     return sonuc('OLCULEMEDI', 'Tüm JVM taramaları bayat; güncel argüman yok.');
-  if (uyeler.length === 1) return sonuc('TEK_SUNUCU', 'Karşılaştırılacak ikinci JVM yok.');
-  if (olculen.length < 2)
+  }
+  if (uyeler.length === 1) {
+    return sonuc('TEK_SUNUCU', 'Karşılaştırılacak ikinci JVM yok.');
+  }
+  if (olculen.length < 2) {
     return sonuc('OLCULEMEDI', 'Argümanı okunabilen tek JVM var; diğerleri ölçülemedi.');
+  }
 
   const anahtarlar = [...new Set(haritalar.flatMap((x) => [...x.h.keys()]))].sort(varsayilanSira);
   const degerFarklari = [];
@@ -219,7 +239,9 @@ function grupKarsilastir(uyeler) {
     // Kesik JVM'de bulunmayan anahtar kesilen kisimda olabilir: eksik sayilmaz.
     const olmayan = haritalar.filter((x) => !x.h.has(k) && x.kesik == null);
     const olmayanKesik = haritalar.filter((x) => !x.h.has(k) && x.kesik != null);
-    if (olan.some((x) => maskeli(x.h.get(k)))) maskeliListe.push(k);
+    if (olan.some((x) => maskeli(x.h.get(k)))) {
+      maskeliListe.push(k);
+    }
     if (olmayan.length) {
       eksikFazla.push({
         anahtar: k,
@@ -227,16 +249,21 @@ function grupKarsilastir(uyeler) {
         olmayan: olmayan.map((x) => x.u.etiket),
         kesikte: olmayanKesik.map((x) => x.u.etiket),
         degerler: olan.map((x) => ({ uye: x.u.etiket, deger: x.h.get(k) })),
-        cogunlukta: olan.length > olmayan.length,
+        cogunlukta: olan.length > olmayan.length
       });
       continue;
     }
-    if (olmayanKesik.length)
+    if (olmayanKesik.length) {
       karsilastirilamadi.push({ anahtar: k, kesik: olmayanKesik.map((x) => x.u.etiket) });
-    if (olan.length < 2) continue;
+    }
+    if (olan.length < 2) {
+      continue;
+    }
     const ham = grupla(olan, (x) => x.h.get(k));
     if (ham.length === 1) {
-      if (!olmayanKesik.length) esitSayisi++;
+      if (!olmayanKesik.length) {
+        esitSayisi++;
+      }
       continue;
     }
     const sirali = grupla(olan, (x) => normallestir(x.h.get(k), x.u));
@@ -245,7 +272,7 @@ function grupKarsilastir(uyeler) {
       sunucuyaOzgu.push({
         anahtar: k,
         degerler: ornek,
-        normal: sirali.length === 1 ? sirali[0][0] : null,
+        normal: sirali.length === 1 ? sirali[0][0] : null
       });
       continue;
     }
@@ -263,16 +290,18 @@ function grupKarsilastir(uyeler) {
         .join(',');
     const belirsiz =
       cogunlukVar && cogunlukVarMi(ham) && etiketler(ham[0][1]) !== etiketler(sirali[0][1]);
-    if (belirsiz) cogunlukVar = false;
+    if (belirsiz) {
+      cogunlukVar = false;
+    }
     degerFarklari.push({
       anahtar: k,
       cogunluk: cogunlukVar ? sirali[0][0] : null,
       cogunlukUyeler: cogunlukVar ? sirali[0][1].map((x) => x.u.etiket) : [],
       degerler: sirali.map(([deger, xs]) => ({ deger, uyeler: xs.map((x) => x.u.etiket) })),
       sapanlar: (cogunlukVar ? sirali.slice(1) : sirali).flatMap(([deger, xs]) =>
-        xs.map((x) => ({ uye: x.u.etiket, deger: x.h.get(k), normal: deger })),
+        xs.map((x) => ({ uye: x.u.etiket, deger: x.h.get(k), normal: deger }))
       ),
-      belirsiz,
+      belirsiz
     });
   }
   const farkSayisi = degerFarklari.length + eksikFazla.length;
@@ -288,7 +317,7 @@ function grupKarsilastir(uyeler) {
     sunucuyaOzgu,
     maskeli: maskeliListe,
     esitSayisi,
-    farkSayisi,
+    farkSayisi
   };
 }
 
@@ -299,9 +328,15 @@ function argSec(j, tercih) {
     j.yapilandirilanJvmArgs && String(j.yapilandirilanJvmArgs).trim()
       ? j.yapilandirilanJvmArgs
       : null;
-  if (tercih === 'YAPILANDIRILAN' && yapi) return { args: yapi, kaynak: 'YAPILANDIRILAN' };
-  if (calisan) return { args: calisan, kaynak: 'CALISAN' };
-  if (yapi) return { args: yapi, kaynak: 'YAPILANDIRILAN' };
+  if (tercih === 'YAPILANDIRILAN' && yapi) {
+    return { args: yapi, kaynak: 'YAPILANDIRILAN' };
+  }
+  if (calisan) {
+    return { args: calisan, kaynak: 'CALISAN' };
+  }
+  if (yapi) {
+    return { args: yapi, kaynak: 'YAPILANDIRILAN' };
+  }
   return { args: null, kaynak: null };
 }
 
@@ -323,17 +358,20 @@ function uygulamaKarsilastir(istenen, detay, secim) {
       sunucuSayisi: 0,
       jvmSayisi: 0,
       gruplar: [],
-      uyarilar: [],
+      uyarilar: []
     };
   }
   const uyarilar = [];
   const kaynaklar = detay.kaynaklar || {};
   const shHata = kaynaklar.serverHub?.hata;
-  if (kaynaklar.envanter?.hata) uyarilar.push(`Envanter okunamadı: ${kaynaklar.envanter.hata}`);
-  if (kaynaklar.kesif?.hata)
+  if (kaynaklar.envanter?.hata) {
+    uyarilar.push(`Envanter okunamadı: ${kaynaklar.envanter.hata}`);
+  }
+  if (kaynaklar.kesif?.hata) {
     uyarilar.push(
-      `Keşif okunamadı (${kaynaklar.kesif.hata}); ortam yalnız envanter kaydından okundu.`,
+      `Keşif okunamadı (${kaynaklar.kesif.hata}); ortam yalnız envanter kaydından okundu.`
     );
+  }
   // App Hub hizi icin Server Hub degerlendirmesi bayat kullanildiysa (2026-12-02) karsilastirma da
   // bunu soyler; tek uygulama ekranindaki not buraya tasinmiyordu.
   const shDeg = kaynaklar.serverHub?.degerlendirme;
@@ -342,7 +380,7 @@ function uygulamaKarsilastir(istenen, detay, secim) {
     uyarilar.push(
       `JVM durumu ve argümanları ${yas} Server Hub değerlendirmesinden${
         shDeg.tazelemeHatasi ? `; son tazeleme düştü (${shDeg.tazelemeHatasi})` : ''
-      }.`,
+      }.`
     );
   }
 
@@ -351,14 +389,21 @@ function uygulamaKarsilastir(istenen, detay, secim) {
   const hostlar = new Set();
   for (const s of detay.sunucular || []) {
     const ortam = ortamNorm(s.ortam, s.uygulama);
-    if (ortam === 'BILINMIYOR')
+    if (ortam === 'BILINMIYOR') {
       bilinmeyen.push(s.ortam == null || s.ortam === '' ? '(boş)' : String(s.ortam));
-    if (ortamSec !== 'TUMU' && ortam !== ortamSec) continue;
+    }
+    if (ortamSec !== 'TUMU' && ortam !== ortamSec) {
+      continue;
+    }
     for (const j of s.jvmler || []) {
       const nesil = Number(j.nesil) || Number(s.nesil) || null;
-      if (nesilSec !== 'hepsi' && nesil !== Number(nesilSec)) continue;
+      if (nesilSec !== 'hepsi' && nesil !== Number(nesilSec)) {
+        continue;
+      }
       const gAnahtar = ortamSec === 'TUMU' ? `${ortam}|${nesil}` : `${nesil}`;
-      if (!gruplar.has(gAnahtar)) gruplar.set(gAnahtar, { ortam, nesil, jvmler: [] });
+      if (!gruplar.has(gAnahtar)) {
+        gruplar.set(gAnahtar, { ortam, nesil, jvmler: [] });
+      }
       gruplar.get(gAnahtar).jvmler.push({ s, j });
       hostlar.add(U(s.host));
     }
@@ -368,20 +413,20 @@ function uygulamaKarsilastir(istenen, detay, secim) {
     uyarilar.push(
       ortamSec === 'TUMU'
         ? `${bilinmeyen.length} sunucunun ortamı bilinmiyor ya da tanınmadı (${degerler}); ayrı grupta karşılaştırıldı.`
-        : `${bilinmeyen.length} sunucunun ortamı bilinmiyor ya da tanınmadı (${degerler}); ${ortamSec} süzgecine alınmadı.`,
+        : `${bilinmeyen.length} sunucunun ortamı bilinmiyor ya da tanınmadı (${degerler}); ${ortamSec} süzgecine alınmadı.`
     );
   }
 
   const grupSonuclari = [...gruplar.values()]
     .sort(
-      (a, b) => String(a.ortam).localeCompare(String(b.ortam)) || (a.nesil || 0) - (b.nesil || 0),
+      (a, b) => String(a.ortam).localeCompare(String(b.ortam)) || (a.nesil || 0) - (b.nesil || 0)
     )
     .map((g) => {
       // Grubun tum JVM'lerinde calisan surec argumani yoksa ama hepsinde yapilandirilan varsa, hepsi
       // yapilandirilandan okunur: calisan + yapilandirilan karisimi (JBoss baslaticinin ekledigi -D'ler) sahte fark uretir.
       const hepsiCalisan = g.jvmler.every(({ j }) => j.jvmArgs && String(j.jvmArgs).trim());
       const hepsiYapi = g.jvmler.every(
-        ({ j }) => j.yapilandirilanJvmArgs && String(j.yapilandirilanJvmArgs).trim(),
+        ({ j }) => j.yapilandirilanJvmArgs && String(j.yapilandirilanJvmArgs).trim()
       );
       const tercih = !hepsiCalisan && hepsiYapi ? 'YAPILANDIRILAN' : 'CALISAN';
       const uyeler = g.jvmler.map(({ s, j }) => {
@@ -395,13 +440,14 @@ function uygulamaKarsilastir(istenen, detay, secim) {
           kaynak: a.kaynak,
           calisiyor: j.calisiyor == null ? null : j.calisiyor,
           taze: j.taze !== false,
-          taramaTarihi: j.taramaTarihi || null,
+          taramaTarihi: j.taramaTarihi || null
         };
       });
       const k = grupKarsilastir(uyeler);
       // Server Hub hatasi argumansizligin nedeni olabilir: 'tarama yok' yerine hatayi yaz.
-      if (shHata && k.durum === 'OLCULEMEDI' && !k.olculenJvm)
+      if (shHata && k.durum === 'OLCULEMEDI' && !k.olculenJvm) {
         k.neden = `Server Hub okunamadı: ${shHata}`;
+      }
       return {
         ortam: g.ortam,
         nesil: g.nesil,
@@ -409,9 +455,9 @@ function uygulamaKarsilastir(istenen, detay, secim) {
         jvmler: uyeler.map(({ args, ip, ...u }) => ({
           ...u,
           olculdu: !!args,
-          kesik: args ? argOzu(args).kesik != null : false,
+          kesik: args ? argOzu(args).kesik != null : false
         })),
-        ...k,
+        ...k
       };
     });
 
@@ -431,7 +477,9 @@ function uygulamaKarsilastir(istenen, detay, secim) {
     }
   } else {
     durum = DURUM_ONCELIK.find((d) => grupSonuclari.some((g) => g.durum === d)) || 'OLCULEMEDI';
-    if (shHata) uyarilar.push(`Server Hub okunamadı: ${shHata}`);
+    if (shHata) {
+      uyarilar.push(`Server Hub okunamadı: ${shHata}`);
+    }
   }
   return {
     ad: istenen,
@@ -442,7 +490,7 @@ function uygulamaKarsilastir(istenen, detay, secim) {
     jvmSayisi: grupSonuclari.reduce((a, g) => a + g.jvmSayisi, 0),
     farkSayisi: grupSonuclari.reduce((a, g) => a + g.farkSayisi, 0),
     gruplar: grupSonuclari,
-    uyarilar,
+    uyarilar
   };
 }
 
@@ -453,9 +501,11 @@ function ozetle(sonuclar) {
     FARKLI: 0,
     TEK_SUNUCU: 0,
     OLCULEMEDI: 0,
-    BULUNAMADI: 0,
+    BULUNAMADI: 0
   };
-  for (const s of sonuclar) oz[s.durum] = (oz[s.durum] || 0) + 1;
+  for (const s of sonuclar) {
+    oz[s.durum] = (oz[s.durum] || 0) + 1;
+  }
   return oz;
 }
 
@@ -466,38 +516,52 @@ function ozetle(sonuclar) {
  */
 function girdiDogrula(b, AD_RE, tabanAdi = (x) => x) {
   const g = b && typeof b === 'object' ? b : {};
-  if (!Array.isArray(g.uygulamalar)) return { ok: false, error: 'uygulamalar bir liste olmalı.' };
+  if (!Array.isArray(g.uygulamalar)) {
+    return { ok: false, error: 'uygulamalar bir liste olmalı.' };
+  }
   const gorulen = new Set();
   const liste = [];
   const tabanlar = [];
   for (const x of g.uygulamalar) {
     const ad = String(x == null ? '' : x).trim();
-    if (!ad) continue;
-    if (!AD_RE.test(ad)) return { ok: false, error: `Geçersiz uygulama adı: ${ad.slice(0, 64)}` };
+    if (!ad) {
+      continue;
+    }
+    if (!AD_RE.test(ad)) {
+      return { ok: false, error: `Geçersiz uygulama adı: ${ad.slice(0, 64)}` };
+    }
     const taban = String(tabanAdi(ad) || ad);
-    if (gorulen.has(taban.toUpperCase())) continue;
+    if (gorulen.has(taban.toUpperCase())) {
+      continue;
+    }
     gorulen.add(taban.toUpperCase());
     liste.push(ad);
     tabanlar.push(taban);
   }
-  if (!liste.length) return { ok: false, error: 'En az bir uygulama adı girin.' };
-  if (liste.length > UYGULAMA_TAVAN)
+  if (!liste.length) {
+    return { ok: false, error: 'En az bir uygulama adı girin.' };
+  }
+  if (liste.length > UYGULAMA_TAVAN) {
     return {
       ok: false,
-      error: `En çok ${UYGULAMA_TAVAN} uygulama karşılaştırılabilir (${liste.length} verildi).`,
+      error: `En çok ${UYGULAMA_TAVAN} uygulama karşılaştırılabilir (${liste.length} verildi).`
     };
+  }
   const ortamHam = g.ortam == null || g.ortam === '' ? 'PROD' : U(g.ortam);
   const ortam = ortamHam === 'TUMU' ? 'TUMU' : ENVANTER_ORTAM[ortamHam];
-  if (!ortam) return { ok: false, error: `Ortam TUMU ya da ${ORTAMLAR.join(', ')} olmalı.` };
+  if (!ortam) {
+    return { ok: false, error: `Ortam TUMU ya da ${ORTAMLAR.join(', ')} olmalı.` };
+  }
   const nesilHam = g.nesil == null || g.nesil === '' ? 'hepsi' : String(g.nesil).toLowerCase();
-  if (!['7', '8', 'hepsi'].includes(nesilHam))
+  if (!['7', '8', 'hepsi'].includes(nesilHam)) {
     return { ok: false, error: "Nesil 7, 8 ya da 'hepsi' olmalı." };
+  }
   return {
     ok: true,
     uygulamalar: liste,
     tabanlar,
     ortam,
-    nesil: nesilHam === 'hepsi' ? 'hepsi' : Number(nesilHam),
+    nesil: nesilHam === 'hepsi' ? 'hepsi' : Number(nesilHam)
   };
 }
 
@@ -508,7 +572,9 @@ function girdiDogrula(b, AD_RE, tabanAdi = (x) => x) {
 function mount(router, { detayOku, sinirliParalel, AD_RE, tabanAdi }) {
   router.post('/jvm-karsilastir', async (req, res) => {
     const g = girdiDogrula(req.body, AD_RE, tabanAdi);
-    if (!g.ok) return res.status(400).json({ ok: false, error: g.error });
+    if (!g.ok) {
+      return res.status(400).json({ ok: false, error: g.error });
+    }
     const fresh = !!(req.body?.fresh === true);
     const secim = { ortam: g.ortam, nesil: g.nesil };
     const basla = Date.now();
@@ -528,18 +594,19 @@ function mount(router, { detayOku, sinirliParalel, AD_RE, tabanAdi }) {
             jvmSayisi: 0,
             farkSayisi: 0,
             gruplar: [],
-            uyarilar: [],
+            uyarilar: []
           };
         }
-        if (U(taban) !== U(ad))
+        if (U(taban) !== U(ad)) {
           r.uyarilar.unshift(
-            `${ad} taban adla (${taban}) okundu; ortam seçimi (${g.ortam}) geçerli.`,
+            `${ad} taban adla (${taban}) okundu; ortam seçimi (${g.ortam}) geçerli.`
           );
+        }
         return r;
       });
       const u = req.session?.user?.username || '?';
       console.log(
-        `[AppHub] ${u} -> jvm-karsilastir uygulama=${sonuclar.length} ortam=${g.ortam} nesil=${g.nesil} sure=${Date.now() - basla}ms`,
+        `[AppHub] ${u} -> jvm-karsilastir uygulama=${sonuclar.length} ortam=${g.ortam} nesil=${g.nesil} sure=${Date.now() - basla}ms`
       );
       res.json({
         ok: true,
@@ -547,7 +614,7 @@ function mount(router, { detayOku, sinirliParalel, AD_RE, tabanAdi }) {
         nesil: g.nesil,
         ozet: ozetle(sonuclar),
         uygulamalar: sonuclar,
-        okundu: new Date().toISOString(),
+        okundu: new Date().toISOString()
       });
     } catch (e) {
       res.status(500).json({ ok: false, error: `Karşılaştırma yapılamadı: ${e?.message || e}` });
@@ -570,6 +637,6 @@ module.exports = {
     ortamNorm,
     argSec,
     SUNUCUYA_OZGU_ANAHTARLAR,
-    ESZAMAN,
-  },
+    ESZAMAN
+  }
 };

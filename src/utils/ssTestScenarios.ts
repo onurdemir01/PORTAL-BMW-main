@@ -12,13 +12,19 @@ export interface SsTestScenario {
 }
 
 function fieldDefault(f: SurveyField): string {
-  if (f.defaultValue) return f.defaultValue;
-  if (f.choices && f.choices.length > 0) return f.choices[0];
+  if (f.defaultValue) {
+    return f.defaultValue;
+  }
+  if (f.choices && f.choices.length > 0) {
+    return f.choices[0];
+  }
   return '';
 }
 
 function fieldAlt(f: SurveyField): string {
-  if (f.choices && f.choices.length > 1) return f.choices[1];
+  if (f.choices && f.choices.length > 1) {
+    return f.choices[1];
+  }
   return fieldDefault(f);
 }
 
@@ -32,8 +38,8 @@ export function generateScenarios(fields: SurveyField[], surveyEnabled: boolean)
       {
         name: 'Statik (Survey Yok)',
         note: "Template'in kendi statik extra_vars'ıyla çalışır, ek parametre gönderilmez.",
-        extraVars: {},
-      },
+        extraVars: {}
+      }
     ];
   }
 
@@ -42,44 +48,50 @@ export function generateScenarios(fields: SurveyField[], surveyEnabled: boolean)
       {
         name: 'Parametresiz',
         note: 'Bu otomasyonun kullanıcıdan istediği bir alan yok.',
-        extraVars: {},
-      },
+        extraVars: {}
+      }
     ];
   }
 
   const scenarios: SsTestScenario[] = [];
 
   const defaults: Record<string, string> = {};
-  for (const f of visible) defaults[f.name] = fieldDefault(f);
+  for (const f of visible) {
+    defaults[f.name] = fieldDefault(f);
+  }
   scenarios.push({
     name: 'Varsayılan Değerler',
     note: 'Her alan kendi varsayılanıyla (yoksa ilk seçenekle) doldurulur.',
-    extraVars: defaults,
+    extraVars: defaults
   });
 
   const alt: Record<string, string> = {};
   let altDiffers = false;
   for (const f of visible) {
     alt[f.name] = fieldAlt(f);
-    if (alt[f.name] !== defaults[f.name]) altDiffers = true;
+    if (alt[f.name] !== defaults[f.name]) {
+      altDiffers = true;
+    }
   }
   if (altDiffers) {
     scenarios.push({
       name: 'Alternatif Seçenekler',
       note: 'Seçim (choice) alanları için ikinci seçenek denenir.',
-      extraVars: alt,
+      extraVars: alt
     });
   }
 
   const requiredOnly: Record<string, string> = {};
   for (const f of visible) {
-    if (f.required) requiredOnly[f.name] = fieldDefault(f);
+    if (f.required) {
+      requiredOnly[f.name] = fieldDefault(f);
+    }
   }
   if (Object.keys(requiredOnly).length > 0 && Object.keys(requiredOnly).length < visible.length) {
     scenarios.push({
       name: 'Sadece Zorunlu Alanlar',
       note: "Opsiyonel alanlar boş bırakılır, AWX'in kendi survey varsayılanına bırakılır.",
-      extraVars: requiredOnly,
+      extraVars: requiredOnly
     });
   }
 
@@ -89,7 +101,7 @@ export function generateScenarios(fields: SurveyField[], surveyEnabled: boolean)
     scenarios.push({
       name: `Zorunlu Alan Boş: "${firstRequired.label}"`,
       note: 'Doğrulamanın zorunlu-alan hatasını doğru yakalayıp yakalamadığını test eder — normalde geçersiz çıkması beklenir.',
-      extraVars: emptied,
+      extraVars: emptied
     });
   }
 

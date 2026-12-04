@@ -20,7 +20,7 @@ sahte('db/index.cjs', { query: async () => ({ rows: [], rowCount: 0 }) });
 const denetim = [];
 sahte('audit/index.cjs', {
   auditPortal: (req, olay, ek) =>
-    denetim.push({ olay, detay: ek?.detail ? JSON.parse(ek.detail) : null }),
+    denetim.push({ olay, detay: ek?.detail ? JSON.parse(ek.detail) : null })
 });
 sahte('auth/index.cjs', { requireAuth: (req, res, next) => next() });
 sahte('auth/visibility.cjs', { requireVisiblePrefix: () => (req, res, next) => next() });
@@ -28,7 +28,7 @@ sahte('scalex/reconciler.cjs', { startReconciler() {} });
 sahte('ansible/runner.cjs', {
   getJobStatusOnServer: async () => ({ status: 'running' }),
   getServers: () => [],
-  getServerById: () => null,
+  getServerById: () => null
 });
 
 const ocoConfig = require('../../oco/config.cjs');
@@ -89,11 +89,11 @@ test('YU2 oco-diagnose: okunamayan kayit ve kapi simulasyonu', async (t) => {
   assert.equal(r.status, 200);
   assert.deepEqual(
     [r.body.ok, r.body.lookupFailed, r.body.status, r.body.message],
-    [false, true, 404, 'Kayit bulunamadi'],
+    [false, true, 404, 'Kayit bulunamadi']
   );
   assert.ok(
     Array.isArray(r.body.readFields) && r.body.readFields.length > 0,
-    'okunan alan listesi yok',
+    'okunan alan listesi yok'
   );
   assert.deepEqual(denetim.at(-1), { olay: 'scalex_oco_diagnose', detay: { oco: '22500001' } });
 
@@ -104,11 +104,11 @@ test('YU2 oco-diagnose: okunamayan kayit ve kapi simulasyonu', async (t) => {
         Result: {
           PlannedStartDate: tarih(bas),
           PlannedEndDate: tarih(bas + 4 * 3600e3),
-          Subject: 'Kesinti',
-        },
-      },
+          Subject: 'Kesinti'
+        }
+      }
     },
-    result: { Subject: 'Kesinti' },
+    result: { Subject: 'Kesinti' }
   }));
   r = await al('/admin/oco-diagnose?number=22500001&env=prod&action=stop');
   assert.equal(r.status, 200, JSON.stringify(r.body));

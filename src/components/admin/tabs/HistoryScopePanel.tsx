@@ -84,10 +84,14 @@ export default function HistoryScopePanel() {
     setNewTable(t);
     setNewKey([]);
     setNewCols([]);
-    if (!t) return;
+    if (!t) {
+      return;
+    }
     try {
       const r = await inventoryApi.historyColumns(t);
-      if (r.ok) setNewCols(r.columns || []);
+      if (r.ok) {
+        setNewCols(r.columns || []);
+      }
     } catch {
       /* kolonlar alinamazsa kullanici elle secemez; sessiz gecilir */
     }
@@ -100,8 +104,10 @@ export default function HistoryScopePanel() {
         <div>
           <h3 className="text-sm font-semibold text-gray-700">Geçmiş Kapsamı</h3>
           <p className="text-[11px] text-gray-500 mt-0.5 max-w-3xl">
-            Açtığınız tablo için Portal her gün bir anlık görüntü alır; tablo Envanter'de "Geçmiş"
-            düğmesi kazanır ve Denetim &gt; Envanter Değişim'de listelenir.
+            <span>
+              Açtığınız tablo için Portal her gün bir anlık görüntü alır; tablo Envanter'de "Geçmiş"
+              düğmesi kazanır ve Denetim &gt; Envanter Değişim'de listelenir.
+            </span>
             <strong> Geçmiş açıldığı andan itibaren birikir</strong> — geriye dönük veri üretilemez,
             çünkü envanter tabloları her yenilemede sıfırdan yazılıyor.
           </p>
@@ -150,7 +156,7 @@ export default function HistoryScopePanel() {
                           label: r.label || r.table,
                           mode: r.mode,
                           key: r.key,
-                          enabled: !r.enabled,
+                          enabled: !r.enabled
                         })
                       }
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold disabled:opacity-50 ${
@@ -213,7 +219,7 @@ export default function HistoryScopePanel() {
                 label: newTable,
                 mode: 'snapshot',
                 key: newKey,
-                enabled: true,
+                enabled: true
               });
               setNewTable('');
               setNewCols([]);
@@ -229,8 +235,11 @@ export default function HistoryScopePanel() {
           <div>
             <p className="text-[11px] text-gray-500 mb-1">
               <strong>Anahtar kolonları seçin</strong> — birlikte bir satırı tekil olarak tanımlayan
-              kolonlar (ör. <code>host</code> + <code>app</code>). Otomatik seçilmiyor: tabloların
-              birincil anahtarı her yenilemede baştan üretilen bir
+              kolonlar (ör. <code>host</code> + <code>app</code>
+              <span>
+                ). Otomatik seçilmiyor: tabloların birincil anahtarı her yenilemede baştan üretilen
+                bir
+              </span>
               <code> id</code> olduğu için satır kimliği olarak kullanılamaz.
             </p>
             <div className="flex flex-wrap gap-1.5">

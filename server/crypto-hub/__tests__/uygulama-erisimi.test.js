@@ -12,26 +12,27 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const ROUTES = fs.readFileSync(
   path.join(__dirname, '..', '..', 'auth', 'visibility-routes.cjs'),
-  'utf8',
+  'utf8'
 );
 const SEED = fs.readFileSync(path.join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'), 'utf8');
 const ADMIN = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'admin', 'AdminPage.tsx'),
-  'utf8',
+  'utf8'
 );
 const CFG = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'config', 'elements.ts'),
-  'utf8',
+  'utf8'
 );
 
 test('UE1 TENANT ALAN HER UC uygulama kapisindan geciyor', () => {
   // Kapisiz kalan bir uc, Metaco'ya yetkili birinin Wyden verisini cekmesine izin verir.
   const uclar = [
-    ...SRC.matchAll(/const tenant = tenantOf\((?:req\.query\.tenant|req\.body\?\.tenant)\);/g),
+    ...SRC.matchAll(/const tenant = tenantOf\((?:req\.query\.tenant|req\.body\?\.tenant)\);/g)
   ];
   assert.ok(uclar.length >= 5, `tenant'li uc sayisi beklenenden az: ${uclar.length}`);
   const kapi = (SRC.match(/if \(tenant && !\(await uygulamaKapisi/g) || []).length;
@@ -42,8 +43,8 @@ test('UE1 TENANT ALAN HER UC uygulama kapisindan geciyor', () => {
     const sonrasi = SRC.slice(m.index, m.index + 260);
     assert.match(
       sonrasi,
-      /if \(tenant && !\(await uygulamaKapisi\(req, res, tenant\)\)\) return;/,
-      `tenant'li bir uc uygulama kapisindan GECMIYOR (konum ${m.index})`,
+      esnek(/if \(tenant && !\(await uygulamaKapisi\(req, res, tenant\)\)\) return;/),
+      `tenant'li bir uc uygulama kapisindan GECMIYOR (konum ${m.index})`
     );
   }
 });
@@ -74,7 +75,7 @@ test('UE4 uygulama ogeleri varsayilan KAPALI; SIKI DEGIL (admin muaf kalsin)', (
     assert.match(blok, /default_visible: 0/, `${app}: varsayilan ACIK - ayrimin anlami kalmaz`);
     assert.ok(
       !/metadata: \{ strict: true \}/.test(blok),
-      `${app}: SIKI yapilmis - yoneticiler uygulamalari goremez`,
+      `${app}: SIKI yapilmis - yoneticiler uygulamalari goremez`
     );
   }
 });
@@ -83,7 +84,7 @@ test('UE5 /crypto-access uclari var ve E-POSTA kabul ediyor', () => {
   for (const m of [
     "router.get('/crypto-access'",
     "router.put('/crypto-access'",
-    "router.delete('/crypto-access'",
+    "router.delete('/crypto-access'"
   ]) {
     assert.ok(ROUTES.includes(m), `uc yok: ${m}`);
   }
@@ -92,7 +93,7 @@ test('UE5 /crypto-access uclari var ve E-POSTA kabul ediyor', () => {
   assert.match(
     blok,
     /\['user', 'group', 'email'\]\.includes/,
-    "e-posta principal'i kabul edilmiyor - uretimdeki kurallar e-postayla giriliyor",
+    "e-posta principal'i kabul edilmiyor - uretimdeki kurallar e-postayla giriliyor"
   );
   assert.match(blok, /CRYPTO_APP_KEYS/, 'izinli uygulama listesi yok');
 });
@@ -103,7 +104,7 @@ test('UE6 SECILMEYEN uygulamaya kural YAZILMAZ', () => {
   assert.match(
     blok,
     /key === 'CryptoHub' \|\| allow\s*\?\s*\[\{ principalType: pt, principalId: pid, allow: true \}\]\s*:\s*\[\]/,
-    'secilmeyen uygulamaya da kural yaziliyor olabilir',
+    'secilmeyen uygulamaya da kural yaziliyor olabilir'
   );
 });
 
@@ -112,12 +113,12 @@ test('UE7 Admin ekrani sekmeyi tanitiyor (gorunurluk motorundan yonetilebilsin)'
   assert.match(
     ADMIN,
     /activeTab === 'cryptoaccess' && <CryptoAccessTab \/>/,
-    'sekme render edilmiyor',
+    'sekme render edilmiyor'
   );
   assert.match(
     CFG,
     /admintab:cryptoaccess/,
-    'elements.ts kaydi yok - sekme Sayfa Erisimi’nden yonetilemez',
+    'elements.ts kaydi yok - sekme Sayfa Erisimi’nden yonetilemez'
   );
   assert.match(SEED, /element_key: 'admintab:cryptoaccess'/, 'seed kaydi yok');
 });
@@ -129,7 +130,7 @@ test('UE8 Indexer / Node yetkisi AYRI oge, fail-closed; panelde node sekmesi (20
   assert.match(
     blok,
     /canSee\(getRequestUser\(req\) \|\| \{\}, 'cryptohub:node:degistir'\)\) === true/,
-    'yetki ayri ogeye sorulmuyor',
+    'yetki ayri ogeye sorulmuyor'
   );
   assert.match(blok, /catch \{\s*return false;/, 'motor hatasinda yetki VERILIYOR olabilir');
   assert.match(ROUTES, /const CRYPTO_APP_KEYS = \['metaco', 'wyden', 'node'\];/);
@@ -140,6 +141,6 @@ test('UE8 Indexer / Node yetkisi AYRI oge, fail-closed; panelde node sekmesi (20
   assert.match(NODE_SRC, /yetki = \(await nodeYetkisi\(req\)\) === true;/);
   assert.ok(
     !/gorunenUygulamalar/.test(NODE_SRC.slice(NODE_SRC.indexOf('async function talepAc'))),
-    'talep ucu uygulama yetkisine bakiyor',
+    'talep ucu uygulama yetkisine bakiyor'
   );
 });

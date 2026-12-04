@@ -26,13 +26,19 @@ function pyTamsayiBicimi(s) {
 function pyOndalikBicimi(s) {
   const govde = isaretsiz(s);
   const e = govde.search(/[eE]/);
-  if (e >= 0 && !rakamGrubu(isaretsiz(govde.slice(e + 1)))) return false;
+  if (e >= 0 && !rakamGrubu(isaretsiz(govde.slice(e + 1)))) {
+    return false;
+  }
   const mantis = e >= 0 ? govde.slice(0, e) : govde;
   const nokta = mantis.indexOf('.');
-  if (nokta < 0) return rakamGrubu(mantis);
+  if (nokta < 0) {
+    return rakamGrubu(mantis);
+  }
   const tam = mantis.slice(0, nokta);
   const kesir = mantis.slice(nokta + 1);
-  if (tam === '') return rakamGrubu(kesir);
+  if (tam === '') {
+    return rakamGrubu(kesir);
+  }
   return rakamGrubu(tam) && (kesir === '' || rakamGrubu(kesir));
 }
 

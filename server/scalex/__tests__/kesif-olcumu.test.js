@@ -48,10 +48,10 @@ test('T3 `-` olcumu NULL olur, SIFIR olmaz', () => {
           status: 'INFO',
           detail:
             'phase=discover mode=workloads namespace=ns1 kinds=6 cached=no ' +
-            'setup_ms=- discover_ms=1200 elapsed_ms=1500',
-        },
-      ],
-    },
+            'setup_ms=- discover_ms=1200 elapsed_ms=1500'
+        }
+      ]
+    }
   });
   assert.equal(r.timing.length, 1);
   assert.equal(r.timing[0].setupMs, null, "'-' sifira cevrilmis");
@@ -69,8 +69,8 @@ test('T3b `cached` UC durumlu (yes/no/olculmedi)', () => {
     RESULT.extractDiscoveryResult({
       scalex_discovery_result: {
         mode: 'state',
-        items: [{ cluster: 'c1', step: 'TIMING', status: 'INFO', detail: d }],
-      },
+        items: [{ cluster: 'c1', step: 'TIMING', status: 'INFO', detail: d }]
+      }
     }).timing[0];
   assert.equal(uret('cached=yes elapsed_ms=1').cached, true);
   assert.equal(uret('cached=no elapsed_ms=1').cached, false);
@@ -83,10 +83,8 @@ test('T3c TIMING satiri yoksa dizi BOS (uydurulmus satir yok)', () => {
   const r = RESULT.extractDiscoveryResult({
     scalex_discovery_result: {
       mode: 'workloads',
-      items: [
-        { cluster: 'c1', step: 'WORKLOAD_KIND', status: 'OK', detail: 'kind=deploy found=1' },
-      ],
-    },
+      items: [{ cluster: 'c1', step: 'WORKLOAD_KIND', status: 'OK', detail: 'kind=deploy found=1' }]
+    }
   });
   assert.deepEqual(r.timing, []);
 });
@@ -107,12 +105,12 @@ test('T4 kesif durum ucu AWX stdout`unu HIC indirmiyor (sonuc artifact`tan)', ()
   const api = oku('src/api/scalexApi.ts');
   const tip = api.slice(
     api.indexOf('async discoverStatus('),
-    api.indexOf('async discoverStatus(') + 600,
+    api.indexOf('async discoverStatus(') + 600
   );
   assert.doesNotMatch(
     tip.slice(0, tip.indexOf('}>;')),
     /\boutput:/,
-    'discoverStatus tipi `output` tasiyor',
+    'discoverStatus tipi `output` tasiyor'
   );
 });
 
@@ -133,23 +131,23 @@ test('T5 islem yoklamasi ARTIMLI ceker; TAM cekim yalniz ?cikti=tam ile', () => 
   assert.match(
     g,
     /const tamCikti = String\(req\.query\?\.cikti \|\| ''\) === 'tam'/,
-    'tam cekim istegi okunmuyor',
+    'tam cekim istegi okunmuyor'
   );
   assert.match(
     g,
     /tamCikti\s*\?\s*null\s*:\s*runner\.getJobOutputOnServer\([\s\S]{0,80}artimli:\s*true/,
-    'islem yoklamasi hala her turda TAM stdout indiriyor',
+    'islem yoklamasi hala her turda TAM stdout indiriyor'
   );
   assert.match(
     g,
     /tamCikti\s*\?\s*await runner\.getJobOutputOnServer\(serverId, jobId\)/,
-    '`?cikti=tam` artimli cekiyor — son metin artimlardan turer',
+    '`?cikti=tam` artimli cekiyor — son metin artimlardan turer'
   );
   // Terminal bos kalmamali: cikti isin durumuna gore KOSULLU cekilmez (yalnizca BICIMI
   // degisir). `status.finished ?` deseni buraya sizarsa canli log olurdu.
   assert.ok(
     !/status\.finished\s*\?[\s\S]{0,200}getJobOutputOnServer/.test(g),
-    'islem yolunda cikti kosullu cekiliyor — canli terminal bosalir',
+    'islem yolunda cikti kosullu cekiliyor — canli terminal bosalir'
   );
   assert.match(g, /outputFinal: tamCikti/, 'ekran metnin son hal olup olmadigini bilemiyor');
   // Ekran is bitince tam metni BIR KEZ ister.
@@ -157,7 +155,7 @@ test('T5 islem yoklamasi ARTIMLI ceker; TAM cekim yalniz ?cikti=tam ile', () => 
   assert.match(
     sayfa,
     /runStatus\([^)]*\{\s*tamCikti:\s*true\s*\}/,
-    'ekran bitmis isin tam metnini istemiyor',
+    'ekran bitmis isin tam metnini istemiyor'
   );
 });
 
@@ -172,7 +170,7 @@ test('T6 kesif suresi HER modda kaydediliyor', () => {
   assert.match(onceki, /status\.finished/, 'olcum bitmemis isten de yaziliyor');
   assert.ok(
     !/parsed\.mode === '/.test(onceki),
-    'olcum tek bir modla sinirlandirilmis — AWX/login sabit maliyeti gorunmez olur',
+    'olcum tek bir modla sinirlandirilmis — AWX/login sabit maliyeti gorunmez olur'
   );
 });
 
@@ -191,8 +189,8 @@ function sahteDb(kayit) {
       async query(sql, params) {
         kayit.push({ sql, params });
         return { rows: [], rowCount: 1 };
-      },
-    },
+      }
+    }
   };
   const timingYol = require.resolve('../discovery-timing.cjs');
   delete require.cache[timingYol];
@@ -200,10 +198,13 @@ function sahteDb(kayit) {
   return {
     mod,
     geriAl() {
-      if (onceki) require.cache[yol] = onceki;
-      else delete require.cache[yol];
+      if (onceki) {
+        require.cache[yol] = onceki;
+      } else {
+        delete require.cache[yol];
+      }
       delete require.cache[timingYol];
-    },
+    }
   };
 }
 
@@ -225,9 +226,9 @@ test('T7 olculemeyen alan NULL yazilir, SIFIR yazilmaz', async () => {
           cached: true,
           setupMs: null,
           discoverMs: 900,
-          elapsedMs: 1100,
-        },
-      ],
+          elapsedMs: 1100
+        }
+      ]
     });
   } finally {
     geriAl();
@@ -253,8 +254,8 @@ test('T7b `cached` UC durumu DB`ye de UC durum olarak gider', async () => {
       tenant: 'gar',
       timing: [
         { cluster: 'c1', mode: 'capabilities', cached: null, elapsedMs: 10 },
-        { cluster: 'c2', mode: 'workloads', cached: false, elapsedMs: 10 },
-      ],
+        { cluster: 'c2', mode: 'workloads', cached: false, elapsedMs: 10 }
+      ]
     });
   } finally {
     geriAl();
@@ -273,7 +274,7 @@ test('T7c yazimdan SONRA eski olcumler budaniyor', async () => {
     await mod.record({
       env: 'lab',
       tenant: 'gar',
-      timing: [{ cluster: 'c1', mode: 'workloads', elapsedMs: 10 }],
+      timing: [{ cluster: 'c1', mode: 'workloads', elapsedMs: 10 }]
     });
   } finally {
     geriAl();
@@ -304,20 +305,20 @@ test('T8 olcum tablosu CREATE + INDEX ile tanimli', () => {
   assert.match(
     setup,
     /table: 'scalex_discovery_timing'/,
-    'index yok — "son N kesif" sorgusu tablo taramasi olur',
+    'index yok — "son N kesif" sorgusu tablo taramasi olur'
   );
   // NULL KABUL EDEN sutunlar: "olculmedi" ile 0 ayri kalmali.
   const t = setup.slice(
     setup.indexOf('CREATE TABLE scalex_discovery_timing ('),
     setup.indexOf(
       'created_at     DATETIME2',
-      setup.indexOf('CREATE TABLE scalex_discovery_timing ('),
-    ),
+      setup.indexOf('CREATE TABLE scalex_discovery_timing (')
+    )
   );
   for (const sutun of ['kinds', 'cached', 'setup_ms', 'discover_ms', 'elapsed_ms']) {
     assert.ok(
       new RegExp(`${sutun}\\s+[A-Z0-9()]+\\s+NULL`).test(t),
-      `${sutun} NOT NULL — "olculmedi" hali kaybolur`,
+      `${sutun} NOT NULL — "olculmedi" hali kaybolur`
     );
   }
 });
@@ -327,12 +328,12 @@ test('T8b olcum ucu YALNIZCA Admin`e acik', () => {
   assert.match(
     g,
     /currentUser\(req\)\.role !== 'Admin'[\s\S]{0,200}?res\.status\(403\)/,
-    'yetki kapisi yok — cluster adlari ve is numaralari herkese acilir',
+    'yetki kapisi yok — cluster adlari ve is numaralari herkese acilir'
   );
   // Kapi LISTEDEN ONCE olmali; sonra olsaydi hic ates almazdi.
   assert.ok(
     g.indexOf("!== 'Admin'") < g.indexOf('discoveryTiming.list'),
-    'yetki kontrolu listeden SONRA — kapi hic ates almaz',
+    'yetki kontrolu listeden SONRA — kapi hic ates almaz'
   );
 });
 
@@ -348,9 +349,9 @@ test('T9a jobBreakdown: kuyruk/acilis/toplam AWX zamanlarindan, paylar playbook`
     {
       created: '2026-10-01T10:00:00.000Z',
       started: '2026-10-01T10:00:05.000Z',
-      finished: '2026-10-01T10:00:25.500Z',
+      finished: '2026-10-01T10:00:25.500Z'
     },
-    { startEpochMs: started + 9000, prepMs: 2500, transportMs: 4000, publishMs: 800 },
+    { startEpochMs: started + 9000, prepMs: 2500, transportMs: 4000, publishMs: 800 }
   );
   assert.deepStrictEqual(k, {
     queueMs: 5000,
@@ -358,7 +359,7 @@ test('T9a jobBreakdown: kuyruk/acilis/toplam AWX zamanlarindan, paylar playbook`
     prepMs: 2500,
     transportMs: 4000,
     publishMs: 800,
-    jobMs: 20500,
+    jobMs: 20500
   });
 });
 
@@ -366,7 +367,7 @@ test('T9b jobBreakdown: eksik damga ve saat kaymasi NULL, sifir DEGIL', () => {
   const { jobBreakdown } = require('../discovery-timing.cjs');
   const k = jobBreakdown(
     { created: null, started: '2026-10-01T10:00:05Z', finished: null },
-    { startEpochMs: Date.parse('2026-10-01T10:00:04Z'), prepMs: null, transportMs: -1 },
+    { startEpochMs: Date.parse('2026-10-01T10:00:04Z'), prepMs: null, transportMs: -1 }
   );
   assert.equal(k.queueMs, null, 'created yokken kuyruk uydurulmus');
   assert.equal(k.bootMs, null, 'negatif acilis (saat kaymasi) yazilmis');
@@ -378,7 +379,7 @@ test('T9b jobBreakdown: eksik damga ve saat kaymasi NULL, sifir DEGIL', () => {
     prepMs: null,
     transportMs: null,
     publishMs: null,
-    jobMs: null,
+    jobMs: null
   });
 });
 
@@ -393,18 +394,18 @@ test('T9c record kirilimi HER cluster satirina yazar (sutun sirasi sabit)', asyn
       job: {
         created: '2026-10-01T10:00:00Z',
         started: '2026-10-01T10:00:02Z',
-        finished: '2026-10-01T10:00:12Z',
+        finished: '2026-10-01T10:00:12Z'
       },
       playbookTiming: {
         startEpochMs: Date.parse('2026-10-01T10:00:05Z'),
         prepMs: 1000,
         transportMs: 3000,
-        publishMs: 500,
+        publishMs: 500
       },
       timing: [
         { cluster: 'c1', mode: 'workloads', elapsedMs: 10 },
-        { cluster: 'c2', mode: 'workloads', elapsedMs: 20 },
-      ],
+        { cluster: 'c2', mode: 'workloads', elapsedMs: 20 }
+      ]
     });
   } finally {
     geriAl();
@@ -412,8 +413,9 @@ test('T9c record kirilimi HER cluster satirina yazar (sutun sirasi sabit)', asyn
   const ins = kayit.filter((k) => /INSERT INTO scalex_discovery_timing/.test(k.sql));
   assert.equal(ins.length, 2);
   assert.match(ins[0].sql, /queue_ms, boot_ms, prep_ms, transport_ms, publish_ms, job_ms\)/);
-  for (const i of ins)
+  for (const i of ins) {
     assert.deepStrictEqual(i.params.slice(11), [2000, 3000, 1000, 3000, 500, 10000]);
+  }
 });
 
 test('T9d sonuc ayristirma: playbook_timing -1 -> NULL, alan yoksa null', () => {
@@ -425,18 +427,18 @@ test('T9d sonuc ayristirma: playbook_timing -1 -> NULL, alan yoksa null', () => 
         start_epoch_ms: '1790000000000',
         prep_ms: -1,
         transport_ms: '1500',
-        publish_ms: 40,
-      },
-    },
+        publish_ms: 40
+      }
+    }
   });
   assert.deepStrictEqual(r.playbookTiming, {
     startEpochMs: 1790000000000,
     prepMs: null,
     transportMs: 1500,
-    publishMs: 40,
+    publishMs: 40
   });
   const eski = RESULT.extractDiscoveryResult({
-    scalex_discovery_result: { mode: 'workloads', items: [] },
+    scalex_discovery_result: { mode: 'workloads', items: [] }
   });
   assert.equal(eski.playbookTiming, null);
 });
@@ -462,7 +464,7 @@ test('T9f kirilim sutunlari CREATE + ALTER ile tanimli ve NULL', () => {
     assert.match(t, new RegExp(`${c}\\s+INT NULL`), `${c} CREATE'te yok/NOT NULL`);
     assert.ok(
       setup.includes(`ALTER TABLE scalex_discovery_timing ADD ${c} INT NULL`),
-      `${c} mevcut kurulumlara ALTER ile eklenmiyor`,
+      `${c} mevcut kurulumlara ALTER ile eklenmiyor`
     );
   }
 });

@@ -26,7 +26,9 @@ const LoginPage: React.FC = () => {
   const sifreRef = useRef<HTMLInputElement>(null);
   const [hataOdagi, setHataOdagi] = useState(0);
   useEffect(() => {
-    if (!hataOdagi) return;
+    if (!hataOdagi) {
+      return;
+    }
     sifreRef.current?.focus();
     sifreRef.current?.select();
   }, [hataOdagi]);
@@ -36,11 +38,15 @@ const LoginPage: React.FC = () => {
   const [capsLock, setCapsLock] = useState(false);
 
   useEffect(() => {
-    if (!bekleBitis) return;
+    if (!bekleBitis) {
+      return;
+    }
     const tik = () => {
       const kalan = Math.max(0, Math.ceil((bekleBitis - Date.now()) / 1000));
       setBekleSn(kalan);
-      if (kalan === 0) setBekleBitis(0);
+      if (kalan === 0) {
+        setBekleBitis(0);
+      }
     };
     tik();
     const id = window.setInterval(tik, 1000);
@@ -48,7 +54,9 @@ const LoginPage: React.FC = () => {
   }, [bekleBitis]);
 
   const capsKontrol = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (typeof e.getModifierState === 'function') setCapsLock(e.getModifierState('CapsLock'));
+    if (typeof e.getModifierState === 'function') {
+      setCapsLock(e.getModifierState('CapsLock'));
+    }
   };
 
   useEffect(() => {
@@ -56,7 +64,9 @@ const LoginPage: React.FC = () => {
     fetch('/api/auth/session-policy')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!iptal && d?.ok) setHatirlaGun(d.rememberEnabled ? Number(d.rememberDays) || 0 : 0);
+        if (!iptal && d?.ok) {
+          setHatirlaGun(d.rememberEnabled ? Number(d.rememberDays) || 0 : 0);
+        }
       })
       .catch(() => {});
     return () => {
@@ -85,13 +95,17 @@ const LoginPage: React.FC = () => {
   //   * girisli kullanici adresi elle /login yazdi ya da yer imiyle acti.
   // Hedef, atildigi sayfadir (yoksa pano).
   useEffect(() => {
-    if (isAuthenticated) void navigate(from, { replace: true });
+    if (isAuthenticated) {
+      void navigate(from, { replace: true });
+    }
   }, [isAuthenticated, from, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Cift gonderim (Enter + tik) iki giris istegi = iki oturum + bosa harcanan deneme.
-    if (gonderiliyor.current || bekleSn > 0) return;
+    if (gonderiliyor.current || bekleSn > 0) {
+      return;
+    }
     setError('');
 
     if (!username.trim() || !password) {
@@ -106,7 +120,9 @@ const LoginPage: React.FC = () => {
       void navigate(from, { replace: true });
     } catch (err: any) {
       setError(err?.message || 'Giriş başarısız. Lütfen tekrar deneyin.');
-      if (err?.retryAfter > 0) setBekleBitis(Date.now() + err.retryAfter * 1000);
+      if (err?.retryAfter > 0) {
+        setBekleBitis(Date.now() + err.retryAfter * 1000);
+      }
       setHataOdagi((n) => n + 1);
     } finally {
       gonderiliyor.current = false;
@@ -149,7 +165,7 @@ const LoginPage: React.FC = () => {
             style={{
               background: '#ffffff',
               borderRadius: 'var(--radius-md)',
-              boxShadow: 'var(--shadow-lg)',
+              boxShadow: 'var(--shadow-lg)'
             }}
           >
             <h1
@@ -157,7 +173,7 @@ const LoginPage: React.FC = () => {
                 fontFamily: 'var(--font-display)',
                 fontSize: '1.5rem',
                 fontWeight: 500,
-                color: '#151515',
+                color: '#151515'
               }}
             >
               Hesabınızla oturum açın
@@ -267,7 +283,7 @@ const LoginPage: React.FC = () => {
                 {isLoading ? (
                   <span className="flex items-center justify-center gap-2">
                     <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                    Oturum açılıyor
+                    <span>Oturum açılıyor</span>
                   </span>
                 ) : bekleSn > 0 ? (
                   `Tekrar denemek için ${bekleSn} sn`

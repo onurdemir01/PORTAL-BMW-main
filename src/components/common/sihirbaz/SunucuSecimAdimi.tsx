@@ -36,14 +36,20 @@ const SunucuSecimAdimi: React.FC<{
       setError(null);
       try {
         const r = await sunuculariGetir(app);
-        if (alive()) setHosts(r.hosts ?? []);
+        if (alive()) {
+          setHosts(r.hosts ?? []);
+        }
       } catch (err) {
-        if (alive()) setError(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [app],
+    [app]
   );
 
   // Onceki adimda secilen MAJÖR surumlere gore suzulur (tam surum degil; bkz. JbossSurumAdimi).
@@ -64,8 +70,11 @@ const SunucuSecimAdimi: React.FC<{
   function toggle(key: string) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
       return next;
     });
   }
@@ -73,7 +82,7 @@ const SunucuSecimAdimi: React.FC<{
   // Sunucuya BENZERSIZ host adlari gider (bkz. dosya basi): ayni host'un iki kurulumu da isaretliyse tek ad.
   const selectedHostNames = useMemo(
     () => [...new Set([...selected].map((k) => parseHostKey(k).host))],
-    [selected],
+    [selected]
   );
 
   function toggleAllIn(envKey: string) {
@@ -82,25 +91,30 @@ const SunucuSecimAdimi: React.FC<{
     setSelected((prev) => {
       const next = new Set(prev);
       for (const k of keys) {
-        if (allSelected) next.delete(k);
-        else next.add(k);
+        if (allSelected) {
+          next.delete(k);
+        } else {
+          next.add(k);
+        }
       }
       return next;
     });
   }
 
-  if (loading)
+  if (loading) {
     return (
       <div className="py-8 text-center text-sm text-[var(--text-muted)]">
         Sunucular yükleniyor...
       </div>
     );
-  if (error)
+  }
+  if (error) {
     return (
       <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
         {error}
       </div>
     );
+  }
 
   if (filteredHosts.length === 0) {
     return (

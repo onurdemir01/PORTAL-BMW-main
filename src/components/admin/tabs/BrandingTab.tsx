@@ -41,7 +41,7 @@ function ImageAssetEditor({
   asset,
   limits,
   previewBox,
-  onChanged,
+  onChanged
 }: {
   slot: 'favicon' | 'logo';
   title: string;
@@ -64,7 +64,7 @@ function ImageAssetEditor({
 
     if (limits && file.size > limits.maxBytes) {
       setError(
-        `Dosya çok büyük (${Math.round(file.size / 1024)} KB). Üst sınır ${limits.maxBytes / 1024} KB.`,
+        `Dosya çok büyük (${Math.round(file.size / 1024)} KB). Üst sınır ${limits.maxBytes / 1024} KB.`
       );
       return;
     }
@@ -79,24 +79,30 @@ function ImageAssetEditor({
       return null;
     });
 
-    if (!dataUrl) return;
+    if (!dataUrl) {
+      return;
+    }
 
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/branding/${slot}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dataUrl }),
+        body: JSON.stringify({ dataUrl })
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Yükleme başarısız.');
+      if (!data.ok) {
+        throw new Error(data.error || 'Yükleme başarısız.');
+      }
       setOkMsg('Görsel güncellendi.');
       await onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Bilinmeyen hata.');
     } finally {
       setBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
+      if (fileRef.current) {
+        fileRef.current.value = '';
+      }
     }
   };
 
@@ -106,17 +112,20 @@ function ImageAssetEditor({
         baslik: 'Görseli sıfırla',
         metin: 'Görsel silinip varsayılana dönülecek. Devam edilsin mi?',
         onayMetni: 'Varsayılana dön',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     setBusy(true);
     setError(null);
     setOkMsg(null);
     try {
       const res = await fetch(`/api/admin/branding/${slot}`, { method: 'DELETE' });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Silinemedi.');
+      if (!data.ok) {
+        throw new Error(data.error || 'Silinemedi.');
+      }
       setOkMsg('Varsayılana dönüldü.');
       await onChanged();
     } catch (e) {
@@ -154,7 +163,7 @@ function ImageAssetEditor({
             width: 96,
             height: 96,
             background: 'var(--bg-elevated)',
-            border: '1px solid var(--border)',
+            border: '1px solid var(--border)'
           }}
         >
           {asset ? (
@@ -202,7 +211,9 @@ function ImageAssetEditor({
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void onPick(f);
+            if (f) {
+              void onPick(f);
+            }
           }}
         />
         <button
@@ -283,12 +294,16 @@ const BrandingTab: React.FC = () => {
   // cekmesini tetikler — aksi halde kullanici sayfayi yenileyene kadar eskisini gorur.
   const refreshAssets = async () => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (link) link.href = `/api/branding/favicon?v=${Date.now()}`;
+    if (link) {
+      link.href = `/api/branding/favicon?v=${Date.now()}`;
+    }
     await load();
   };
 
-  if (loading) return <LoadingLogo compact />;
-  if (yuklemeHatasi)
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (yuklemeHatasi) {
     return (
       <LoadError
         title="Logo ayarları okunamadı"
@@ -297,6 +312,7 @@ const BrandingTab: React.FC = () => {
         testId="logo-yukleme-hatasi"
       />
     );
+  }
 
   return (
     <div className="space-y-8">

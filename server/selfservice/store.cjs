@@ -12,7 +12,7 @@ let _groups = null;
 
 async function reloadGroupsCache() {
   const { rows } = await db.query(
-    `SELECT * FROM selfservice_groups WHERE group_key = 'ansible' ORDER BY sort_order, id`,
+    `SELECT * FROM selfservice_groups WHERE group_key = 'ansible' ORDER BY sort_order, id`
   );
   _groups = rows.map((r) => ({
     id: r.id,
@@ -20,7 +20,7 @@ async function reloadGroupsCache() {
     label: r.label,
     icon: r.icon || '',
     sortOrder: r.sort_order ?? 0,
-    isActive: r.is_active === true || r.is_active === 1,
+    isActive: r.is_active === true || r.is_active === 1
   }));
 }
 
@@ -34,14 +34,16 @@ function readGroups() {
           label: 'Ansible',
           icon: 'CommandLineIcon',
           sortOrder: 1,
-          isActive: true,
-        },
+          isActive: true
+        }
       ];
 }
 
 async function updateGroup(id, fields) {
   const existing = readGroups().find((g) => g.id === id);
-  if (!existing) return null;
+  if (!existing) {
+    return null;
+  }
   const label =
     fields.label !== undefined ? normalizeStr(fields.label) || existing.label : existing.label;
   const icon = fields.icon !== undefined ? normalizeStr(fields.icon) : existing.icon;
@@ -50,7 +52,7 @@ async function updateGroup(id, fields) {
   const isActive = fields.isActive !== undefined ? !!fields.isActive : existing.isActive;
   await db.query(
     `UPDATE selfservice_groups SET label = $1, icon = $2, sort_order = $3, is_active = $4, updated_at = GETUTCDATE() WHERE id = $5`,
-    [label, icon, sortOrder, isActive, id],
+    [label, icon, sortOrder, isActive, id]
   );
   await reloadGroupsCache();
   return readGroups().find((g) => g.id === id);
@@ -67,5 +69,5 @@ async function loadSelfServiceStore() {
 module.exports = {
   loadSelfServiceStore,
   readGroups,
-  updateGroup,
+  updateGroup
 };

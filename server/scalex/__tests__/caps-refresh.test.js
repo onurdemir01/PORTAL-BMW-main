@@ -31,7 +31,9 @@ function sahteDeps({ kayitlar = [], statusler = null, launchHata = null } = {}) 
     list: async () => kayitlar,
     launch: async (clusters) => {
       kayit.launch.push(clusters);
-      if (launchHata) throw new Error(launchHata);
+      if (launchHata) {
+        throw new Error(launchHata);
+      }
       return { serverId: 1, jobId: 100 + kayit.launch.length };
     },
     getStatus: async (_s, _j) => {
@@ -42,7 +44,7 @@ function sahteDeps({ kayitlar = [], statusler = null, launchHata = null } = {}) 
     parse: (a) => a,
     save: async (rec) => {
       kayit.save.push(rec);
-    },
+    }
   };
   return { deps, kayit };
 }
@@ -56,8 +58,8 @@ test('CR1 eksik ve bayat cluster tazelenir, taze olan TAZELENMEZ', () => {
     { clusterName: 'TAZE', fetchedAt: new Date(SIMDI - 1 * GUN).toISOString() },
     {
       clusterName: 'bayat',
-      fetchedAt: new Date(SIMDI - (cr.TAZELEME_GUN + 1) * GUN).toISOString(),
-    },
+      fetchedAt: new Date(SIMDI - (cr.TAZELEME_GUN + 1) * GUN).toISOString()
+    }
   ];
   const sonuc = cr.tazelenecekler(kayitlar, ['taze', 'bayat', 'yok'], SIMDI);
   assert.deepEqual(sonuc.sort(), ['bayat', 'yok']);
@@ -73,7 +75,7 @@ test('CR2 yalnizca eksik cluster icin BIR is; soguma icinde ikinci kesif is ACMA
   assert.deepEqual(
     kayit.launch,
     [['c2']],
-    'taze cluster da taranmaya gonderilmis ya da eksik olan gonderilmemis',
+    'taze cluster da taranmaya gonderilmis ya da eksik olan gonderilmemis'
   );
 
   // Is bitti ama sonuc c2'yi YAZMADI (ornegin okunamadi). Kayit hala eksik —
@@ -86,11 +88,11 @@ test('CR2 yalnizca eksik cluster icin BIR is; soguma icinde ikinci kesif is ACMA
 test('CR2b ayni anda gelen iki kesif AYNI cluster icin iki is ACMAZ', async () => {
   cr._sifirla();
   const { deps, kayit } = sahteDeps({
-    statusler: [{ finished: false }, { finished: true, artifacts: {} }],
+    statusler: [{ finished: false }, { finished: true, artifacts: {} }]
   });
   await Promise.all([
     cr.arkaPlandaTazele({ env: 'qa', tenant: 'ark', clusters: ['c9'], deps }),
-    cr.arkaPlandaTazele({ env: 'qa', tenant: 'ark', clusters: ['c9'], deps }),
+    cr.arkaPlandaTazele({ env: 'qa', tenant: 'ark', clusters: ['c9'], deps })
   ]);
   assert.equal(kayit.launch.length, 1, 'es zamanli kesifler ayni cluster icin iki is acti');
 });
@@ -134,11 +136,11 @@ test('CR3 izleyici is bitene kadar sorar ve YALNIZCA ozeti gelen cluster`i yazar
       { cluster: 'c1', scanned: true, kinds: ['kafkas.kafka.strimzi.io'], resourcesReadable: true },
       // OZET SATIRI YOK: tarama yarim kaldi. Bos listeyi "CRD yok" diye yazmak
       // gercek tipleri silerdi.
-      { cluster: 'c2', scanned: false, kinds: [], resourcesReadable: true },
-    ],
+      { cluster: 'c2', scanned: false, kinds: [], resourcesReadable: true }
+    ]
   };
   const { deps, kayit } = sahteDeps({
-    statusler: [{ finished: false }, { finished: false }, { finished: true, artifacts: parsed }],
+    statusler: [{ finished: false }, { finished: false }, { finished: true, artifacts: parsed }]
   });
   const r = await cr.izleVeKaydet({ serverId: 1, jobId: 7, scannedBy: 'u', deps });
   assert.equal(r.finished, true);
@@ -146,7 +148,7 @@ test('CR3 izleyici is bitene kadar sorar ve YALNIZCA ozeti gelen cluster`i yazar
   assert.deepEqual(
     kayit.save.map((s) => s.clusterName),
     ['c1'],
-    'ozeti gelmeyen cluster yazildi (bos liste gercek tipleri siler) ya da tamamlanan yazilmadi',
+    'ozeti gelmeyen cluster yazildi (bos liste gercek tipleri siler) ya da tamamlanan yazilmadi'
   );
   assert.equal(kayit.save[0].awxJobId, 7);
   assert.equal(kayit.save[0].env, 'qa');
@@ -160,7 +162,7 @@ test('CR3b bitmeyen is AZAMI sure sonunda birakilir (sonsuz dongu yok)', async (
   // Sure YOKLAMA_MS adimlariyla ilerliyor: sorulan sayi tavani asmamali.
   assert.ok(
     kayit.getStatus <= cr.AZAMI_IZLEME_MS / cr.YOKLAMA_MS + 1,
-    `izleyici ${kayit.getStatus} kez sordu`,
+    `izleyici ${kayit.getStatus} kez sordu`
   );
 });
 
@@ -188,16 +190,16 @@ test('CR5 `/discover` arka plan tazelemeyi kullanici isinden SONRA ve BEKLEMEDEN
   const iTaze = govde.indexOf('.arkaPlandaTazele(');
   assert.ok(
     iIs > 0 && iTaze > iIs,
-    'arka plan taramasi kullanicinin isinden ONCE ya da hic baslatilmiyor',
+    'arka plan taramasi kullanicinin isinden ONCE ya da hic baslatilmiyor'
   );
   assert.doesNotMatch(
     govde.slice(iTaze - 40, iTaze),
     /await\s+capsRefresh\s*$/,
-    'arka plan taramasi BEKLENIYOR — kesif onun suresi kadar gecikir',
+    'arka plan taramasi BEKLENIYOR — kesif onun suresi kadar gecikir'
   );
   assert.match(
     govde,
     /mode === 'capabilities'[\s\S]{0,80}\.izleVeKaydet\(/,
-    'Admin > Tara sonucu sunucuda izlenmiyor',
+    'Admin > Tara sonucu sunucuda izlenmiyor'
   );
 });

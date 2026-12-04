@@ -32,7 +32,7 @@ import {
   haftaSonuMu,
   tarihAnahtari,
   tasmaBol,
-  type TakvimOgesi,
+  type TakvimOgesi
 } from '@/components/oco/takvimIzgara';
 
 type Kip = 'ay' | 'hafta';
@@ -52,7 +52,9 @@ function useDarEkran(): boolean {
     }
   });
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
     let mq: MediaQueryList;
     try {
       mq = window.matchMedia(sorgu);
@@ -76,22 +78,32 @@ function uzunGun(gun: string): string {
  *  '→ 00:00' o günün BAŞINDA bitmiş gibi okunurdu. Sınırda kırpılan son parça 'sürer'. */
 export function saatEtiketi(o: Oge): string {
   const { row, devam, surer, sinirda } = o;
-  if (sinirda) return 'tüm gün (sürüyor, bitiş takvim sınırının ötesinde)';
+  if (sinirda) {
+    return 'tüm gün (sürüyor, bitiş takvim sınırının ötesinde)';
+  }
   if (!devam && !surer) {
     const ertesiGeceYarisi =
       geceYarisiMi(row.plannedEnd) && gunAnahtari(row.plannedEnd) > gunAnahtari(row.plannedStart);
     return `${saat(row.plannedStart)}–${ertesiGeceYarisi ? '24:00' : saat(row.plannedEnd)}`;
   }
-  if (!devam && surer) return `${saat(row.plannedStart)} →`;
-  if (devam && surer) return 'tüm gün (devam)';
+  if (!devam && surer) {
+    return `${saat(row.plannedStart)} →`;
+  }
+  if (devam && surer) {
+    return 'tüm gün (devam)';
+  }
   return geceYarisiMi(row.plannedEnd) ? '→ 24:00' : `→ ${saat(row.plannedEnd)}`;
 }
 
 /** Hücre/ızgara ögesinin tonu: listedeki DURUM_TON; penceresi kapanmış bugünkü OCO tehlike tonu. */
 function ogeTonu(r: OcoRow, kapandi: boolean): string {
-  if (kapandi) return 'var(--status-danger)';
+  if (kapandi) {
+    return 'var(--status-danger)';
+  }
   // Elle olay servis durumundan renk almaz: "manuel" rozetiyle ayni ton, servis OCO'sundan ayirt edilsin.
-  if (r.manuel) return 'var(--status-info)';
+  if (r.manuel) {
+    return 'var(--status-info)';
+  }
   return DURUM_TON[r.statusText] || 'var(--border-strong)';
 }
 
@@ -126,8 +138,9 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
   const sec = (s: Exclude<Secim, null>) => {
     const aktif =
       typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
-    if (aktif && aktif !== document.body && !panelRef.current?.contains(aktif))
+    if (aktif && aktif !== document.body && !panelRef.current?.contains(aktif)) {
       tetikleyici.current = aktif;
+    }
     setSecimHam(s);
   };
   /** Paneli kullanıcı kapattı (Kapat / Escape): odak tetikleyiciye döner. */
@@ -146,12 +159,17 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
       panelBaslik.current?.focus();
       return;
     }
-    if (!odakGeriVer.current) return;
+    if (!odakGeriVer.current) {
+      return;
+    }
     odakGeriVer.current = false;
     const t = tetikleyici.current;
     tetikleyici.current = null;
-    if (t && t.isConnected) t.focus();
-    else takvimBaslik.current?.focus();
+    if (t && t.isConnected) {
+      t.focus();
+    } else {
+      takvimBaslik.current?.focus();
+    }
   }, [secim]);
 
   const ay = useMemo(() => ayIzgarasi(odak.getFullYear(), odak.getMonth()), [odak]);
@@ -171,7 +189,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
   const git = (yon: -1 | 1) => {
     paneliBirak();
     setOdak((d) =>
-      kip === 'ay' ? new Date(d.getFullYear(), d.getMonth() + yon, 1) : gunEkle(d, 7 * yon),
+      kip === 'ay' ? new Date(d.getFullYear(), d.getMonth() + yon, 1) : gunEkle(d, 7 * yon)
     );
   };
 
@@ -180,7 +198,9 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
     let m = '';
     for (const r of tumRows) {
       const k = gunAnahtari(r.plannedStart);
-      if (k && (!m || k < m)) m = k;
+      if (k && (!m || k < m)) {
+        m = k;
+      }
     }
     return m;
   }, [tumRows]);
@@ -192,7 +212,11 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
       : hafta[6].gun;
   const servisOncesi = !!enEski && donemBasi < enEski;
   const donemdeOgeVar = useMemo(() => {
-    for (const k of gunler.keys()) if (k >= donemBasi && k <= donemSonu) return true;
+    for (const k of gunler.keys()) {
+      if (k >= donemBasi && k <= donemSonu) {
+        return true;
+      }
+    }
     return false;
   }, [gunler, donemBasi, donemSonu]);
 
@@ -227,7 +251,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
           color: 'var(--text-primary)',
           textDecoration: kapandi ? 'line-through' : undefined,
           fontStyle: o.devam ? 'italic' : undefined,
-          boxShadow: secili ? 'inset 0 0 0 2px var(--accent)' : undefined,
+          boxShadow: secili ? 'inset 0 0 0 2px var(--accent)' : undefined
         }}
       >
         <span className="tabular-nums shrink-0" style={{ color: 'var(--text-muted)' }}>
@@ -265,7 +289,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
     metin: React.ReactNode,
     className: string,
     style?: React.CSSProperties,
-    etiket?: string,
+    etiket?: string
   ) => (
     <button
       type="button"
@@ -304,7 +328,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
               ? 'var(--bg-elevated)'
               : 'var(--bg-surface)',
           opacity: h.ayIci ? 1 : 0.5,
-          boxShadow: bugunMu ? 'inset 0 0 0 2px var(--accent)' : undefined,
+          boxShadow: bugunMu ? 'inset 0 0 0 2px var(--accent)' : undefined
         }}
       >
         <div className="flex items-center justify-between">
@@ -315,7 +339,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
             'text-[11px] tabular-nums rounded-full w-6 h-6 inline-flex items-center justify-center',
             bugunMu
               ? { background: 'var(--accent)', color: 'var(--text-on-accent)', fontWeight: 600 }
-              : { color: h.ayIci ? 'var(--text-secondary)' : 'var(--text-muted)' },
+              : { color: h.ayIci ? 'var(--text-secondary)' : 'var(--text-muted)' }
           )}
           {bugunMu && (
             <span className="text-[9px] font-semibold uppercase" style={{ color: 'var(--accent)' }}>
@@ -331,7 +355,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
             `+${fazla} daha`,
             'text-[11px] text-left px-1 underline rounded',
             { color: 'var(--text-muted)' },
-            `${uzunGun(h.gun)}: ${fazla} OCO daha gizli, günün tüm ${liste.length} OCO'sunu aç`,
+            `${uzunGun(h.gun)}: ${fazla} OCO daha gizli, günün tüm ${liste.length} OCO'sunu aç`
           )}
       </div>
     );
@@ -342,10 +366,17 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
   const ajandaBosMetni = () => {
     // Sira onemli: servisOncesi ayin YALNIZ basi en eski kayittan onceyse de dogru olur; suzulmemis
     // listede bu ayda oge varsa bos olmanin nedeni suzgectir. Yoksa servisOncesi tum ayi kapsar.
-    for (const k of tumGunler.keys())
-      if (k >= donemBasi && k <= donemSonu) return 'Bu ayda süzgece uyan OCO yok.';
-    if (servisOncesi) return 'Bu ay için servis veri döndürmedi.';
-    if (eksik) return 'Bu ayda görünen OCO yok (liste eksik olabilir).';
+    for (const k of tumGunler.keys()) {
+      if (k >= donemBasi && k <= donemSonu) {
+        return 'Bu ayda süzgece uyan OCO yok.';
+      }
+    }
+    if (servisOncesi) {
+      return 'Bu ay için servis veri döndürmedi.';
+    }
+    if (eksik) {
+      return 'Bu ayda görünen OCO yok (liste eksik olabilir).';
+    }
     return 'Bu ayda OCO yok.';
   };
 
@@ -404,7 +435,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
         className="rounded-lg border min-w-0 flex flex-col"
         style={{
           borderColor: bugunMu ? 'var(--accent)' : 'var(--border-subtle)',
-          background: haftaSonuMu(tarih) ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+          background: haftaSonuMu(tarih) ? 'var(--bg-elevated)' : 'var(--bg-surface)'
         }}
       >
         <div
@@ -414,7 +445,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
             background: bugunMu
               ? 'color-mix(in srgb, var(--accent) 12%, var(--bg-elevated))'
               : 'var(--bg-elevated)',
-            fontWeight: bugunMu ? 600 : undefined,
+            fontWeight: bugunMu ? 600 : undefined
           }}
         >
           <span>
@@ -447,7 +478,9 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
   const secilenGunListe = secim ? gunler.get(secim.gun) || [] : [];
 
   const panel = () => {
-    if (!secim) return null;
+    if (!secim) {
+      return null;
+    }
     const kapat = (
       <button
         type="button"
@@ -456,94 +489,99 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
         style={{
           borderColor: 'var(--border)',
           background: 'var(--bg-surface)',
-          color: 'var(--text-primary)',
+          color: 'var(--text-primary)'
         }}
       >
         <XMarkIcon className="h-3.5 w-3.5" /> Kapat
       </button>
     );
     return (
-      <section
-        ref={panelRef}
-        aria-label="Seçilen OCO ayrıntısı"
-        data-testid="oco-takvim-panel"
+      // Esc paneldeki odaktan kabarcikla bu sarmalayicida yakalanir (bolge etkilesimsiz; S6847).
+      <div
+        role="presentation"
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.stopPropagation();
             kapatVeDon();
           }
         }}
-        className="rounded-xl border p-3 space-y-2"
-        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
       >
-        {secim.tur === 'gun' ? (
-          <>
-            <div className="flex items-center gap-2">
-              <h2
-                ref={panelBaslik}
-                tabIndex={-1}
-                className="text-sm font-semibold focus:outline-none"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {uzunGun(secim.gun)} · {secilenGunListe.length} OCO
-              </h2>
-              {kapat}
-            </div>
-            <div className="flex flex-col gap-1">
-              {secilenGunListe.map((o) => ogeDugmesi(o, secim.gun, true))}
-            </div>
-          </>
-        ) : secilenOco ? (
-          <>
-            <div className="flex items-start gap-2">
-              <h2
-                ref={panelBaslik}
-                tabIndex={-1}
-                className="text-sm font-semibold min-w-0 break-words focus:outline-none"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {secilenOco.subject || '(başlıksız)'}
-              </h2>
-              {gunler.get(secim.gun) && gunler.get(secim.gun)!.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => sec({ tur: 'gun', gun: secim.gun })}
-                  className="text-xs underline whitespace-nowrap rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  style={{ color: 'var(--text-muted)' }}
+        <section
+          ref={panelRef}
+          aria-label="Seçilen OCO ayrıntısı"
+          data-testid="oco-takvim-panel"
+          className="rounded-xl border p-3 space-y-2"
+          style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
+        >
+          {secim.tur === 'gun' ? (
+            <>
+              <div className="flex items-center gap-2">
+                <h2
+                  ref={panelBaslik}
+                  tabIndex={-1}
+                  className="text-sm font-semibold focus:outline-none"
+                  style={{ color: 'var(--text-primary)' }}
                 >
-                  Günün listesi
-                </button>
-              )}
+                  {uzunGun(secim.gun)} · {secilenGunListe.length} OCO
+                </h2>
+                {kapat}
+              </div>
+              <div className="flex flex-col gap-1">
+                {secilenGunListe.map((o) => ogeDugmesi(o, secim.gun, true))}
+              </div>
+            </>
+          ) : secilenOco ? (
+            <>
+              <div className="flex items-start gap-2">
+                <h2
+                  ref={panelBaslik}
+                  tabIndex={-1}
+                  className="text-sm font-semibold min-w-0 break-words focus:outline-none"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {secilenOco.subject || '(başlıksız)'}
+                </h2>
+                {gunler.get(secim.gun) && gunler.get(secim.gun)!.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => sec({ tur: 'gun', gun: secim.gun })}
+                    className="text-xs underline whitespace-nowrap rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    Günün listesi
+                  </button>
+                )}
+                {kapat}
+              </div>
+              <span className="flex flex-wrap items-center gap-1.5">
+                {ocoKopya(secilenOco) && (
+                  <CodeChip
+                    value={ocoKopya(secilenOco)!}
+                    label={ocoEtiket(secilenOco)}
+                    copyable
+                    tone="muted"
+                  />
+                )}
+                <OcoRozetleri
+                  r={secilenOco}
+                  kapandi={secim.gun === bugun && pencereKapandi(secilenOco.plannedEnd) === true}
+                />
+              </span>
+              <OcoDetay r={secilenOco} className="space-y-2" />
+            </>
+          ) : (
+            <div
+              className="flex items-center gap-2 text-[12px]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <h2 ref={panelBaslik} tabIndex={-1} className="focus:outline-none">
+                Bu OCO süzgeçlerle gizlendi.
+              </h2>
               {kapat}
             </div>
-            <span className="flex flex-wrap items-center gap-1.5">
-              {ocoKopya(secilenOco) && (
-                <CodeChip
-                  value={ocoKopya(secilenOco)!}
-                  label={ocoEtiket(secilenOco)}
-                  copyable
-                  tone="muted"
-                />
-              )}
-              <OcoRozetleri
-                r={secilenOco}
-                kapandi={secim.gun === bugun && pencereKapandi(secilenOco.plannedEnd) === true}
-              />
-            </span>
-            <OcoDetay r={secilenOco} className="space-y-2" />
-          </>
-        ) : (
-          <div
-            className="flex items-center gap-2 text-[12px]"
-            style={{ color: 'var(--text-muted)' }}
-          >
-            <h2 ref={panelBaslik} tabIndex={-1} className="focus:outline-none">
-              Bu OCO süzgeçlerle gizlendi.
-            </h2>
-            {kapat}
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
     );
   };
 
@@ -552,7 +590,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
   const navStil = {
     borderColor: 'var(--border)',
     background: 'var(--bg-surface)',
-    color: 'var(--text-primary)',
+    color: 'var(--text-primary)'
   };
   const birim = kip === 'ay' ? 'ay' : 'hafta';
 
@@ -609,7 +647,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
           {(
             [
               { id: 'ay', label: 'Ay' },
-              { id: 'hafta', label: 'Hafta' },
+              { id: 'hafta', label: 'Hafta' }
             ] as const
           ).map((s) => (
             <button
@@ -624,7 +662,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
               className={`px-2.5 py-1 text-xs font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${kip === s.id ? 'shadow-sm' : ''}`}
               style={{
                 background: kip === s.id ? 'var(--bg-surface)' : 'transparent',
-                color: kip === s.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: kip === s.id ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
             >
               {s.label}
@@ -639,7 +677,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
           style={{
             color: 'var(--status-warning-text)',
             background: 'var(--status-warning-bg)',
-            borderColor: 'var(--status-warning)',
+            borderColor: 'var(--status-warning)'
           }}
           data-testid="oco-takvim-gecmis-notu"
         >
@@ -678,7 +716,7 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
                 style={{
                   borderLeft: `3px solid ${ogeTonu(r, false)}`,
                   background: 'var(--bg-elevated)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 <span className="font-medium">{ocoEtiket(r)}</span> {r.subject || '(başlıksız)'}

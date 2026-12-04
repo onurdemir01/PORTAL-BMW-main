@@ -14,14 +14,17 @@ function setMockModule(relPath, exportsValue, backups) {
     id: resolved,
     filename: resolved,
     loaded: true,
-    exports: exportsValue,
+    exports: exportsValue
   };
 }
 
 function restoreModules(backups, selfPaths) {
   for (const [resolved, orig] of backups.entries()) {
-    if (orig) require.cache[resolved] = orig;
-    else delete require.cache[resolved];
+    if (orig) {
+      require.cache[resolved] = orig;
+    } else {
+      delete require.cache[resolved];
+    }
   }
   for (const sp of selfPaths) {
     try {
@@ -54,9 +57,9 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
         sonra_server_id: 0,
         sonra_at: null,
         sonra_json: null,
-        ozet_json: null,
-      },
-    ],
+        ozet_json: null
+      }
+    ]
   ]);
   let rcSeq = 2;
 
@@ -70,8 +73,8 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
               { name: 'host' },
               { name: 'env' },
               { name: 'jboss_version' },
-              { name: 'rha_version' },
-            ],
+              { name: 'rha_version' }
+            ]
           };
         }
         if (sqlText.includes('sys.columns')) {
@@ -109,12 +112,14 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
               { tbl: 'Server_Hub_Vhosts', name: 'proxy_targets' },
               { tbl: 'Server_Hub_Vhosts', name: 'conf_file' },
               { tbl: 'Server_Hub_Vhosts', name: 'req_24h' },
-              { tbl: 'Server_Hub_Vhosts', name: 'req_7d' },
-            ],
+              { tbl: 'Server_Hub_Vhosts', name: 'req_7d' }
+            ]
           };
         }
         if (sqlText.includes('OBJECT_ID')) {
-          if (sqlText.includes('Server_Hub_Hosts')) return { recordset: [{ oid: 101 }] };
+          if (sqlText.includes('Server_Hub_Hosts')) {
+            return { recordset: [{ oid: 101 }] };
+          }
           return { recordset: [{ oid: 102 }] };
         }
         if (sqlText.includes('FROM dbo.Server_Hub_Jvms')) {
@@ -132,7 +137,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 ports: '8080',
                 running_src: 'ps',
                 cfg_src: 'host.xml',
-                jvm_arg_fark: 0,
+                jvm_arg_fark: 0
               },
               {
                 host: 'APP01',
@@ -146,9 +151,9 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 ports: '8180',
                 running_src: 'ps',
                 cfg_src: 'host.xml',
-                jvm_arg_fark: 0,
-              },
-            ],
+                jvm_arg_fark: 0
+              }
+            ]
           };
         }
         if (sqlText.includes('FROM dbo.Server_Hub_Web')) {
@@ -163,9 +168,9 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 detail: 'Syntax OK',
                 check_class: 'syntax_ok',
                 vhost_trust: 'trusted',
-                running_src: 'ps',
-              },
-            ],
+                running_src: 'ps'
+              }
+            ]
           };
         }
         if (sqlText.includes('FROM dbo.Server_Hub_Vhosts')) {
@@ -185,12 +190,12 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 hc_24h: 10,
                 shared: 0,
                 sampled: 0,
-                conf_file: '/etc/httpd/conf.d/orders.conf',
-              },
-            ],
+                conf_file: '/etc/httpd/conf.d/orders.conf'
+              }
+            ]
           };
         }
-        if (sqlText.includes('FROM dbo.Server_Hub_Init'))
+        if (sqlText.includes('FROM dbo.Server_Hub_Init')) {
           return {
             recordset: [
               {
@@ -199,11 +204,12 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 root: '/etc/init.d',
                 file: 'jboss',
                 status: 'ok',
-                sha512: 'abc',
-              },
-            ],
+                sha512: 'abc'
+              }
+            ]
           };
-        if (sqlText.includes('FROM dbo.Server_Hub_Jboss'))
+        }
+        if (sqlText.includes('FROM dbo.Server_Hub_Jboss')) {
           return {
             recordset: [
               {
@@ -213,11 +219,12 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 host_name: 'APP01',
                 host_state: 'running',
                 cli: 'ok',
-                note: '',
-              },
-            ],
+                note: ''
+              }
+            ]
           };
-        if (sqlText.includes('FROM dbo.Server_Hub_Ips'))
+        }
+        if (sqlText.includes('FROM dbo.Server_Hub_Ips')) {
           return {
             recordset: [
               {
@@ -226,11 +233,12 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 ip: '198.51.100.10',
                 iface: 'eth0',
                 used_by: 'httpd',
-                is_primary: 1,
-              },
-            ],
+                is_primary: 1
+              }
+            ]
           };
-        if (sqlText.includes('FROM dbo.Server_Hub_Sshd'))
+        }
+        if (sqlText.includes('FROM dbo.Server_Hub_Sshd')) {
           return {
             recordset: [
               {
@@ -238,10 +246,11 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 scan_date: today,
                 max_sessions: 50,
                 max_startups: '10:30:100',
-                active_sessions: 2,
-              },
-            ],
+                active_sessions: 2
+              }
+            ]
           };
+        }
         if (sqlText.includes('FROM dbo.Server_Hub_Hosts')) {
           return {
             recordset: [
@@ -253,26 +262,28 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 cpu_s: 1,
                 note: '',
                 scan_ver: '3',
-                loaded_at: new Date().toISOString(),
-              },
-            ],
+                loaded_at: new Date().toISOString()
+              }
+            ]
           };
         }
-        if (sqlText.includes('MWAppsInventory'))
+        if (sqlText.includes('MWAppsInventory')) {
           return {
             recordset: [
-              { Host: 'APP01', ApplicationName: 'orders-srv', Env: 'PROD', jboss_version: '7' },
-            ],
+              { Host: 'APP01', ApplicationName: 'orders-srv', Env: 'PROD', jboss_version: '7' }
+            ]
           };
-        if (sqlText.includes('dbo.Inventory'))
+        }
+        if (sqlText.includes('dbo.Inventory')) {
           return {
-            recordset: [{ host: 'APP01', env: 'PROD', site: 'Pendik', owner_team: 'Core' }],
+            recordset: [{ host: 'APP01', env: 'PROD', site: 'Pendik', owner_team: 'Core' }]
           };
+        }
         return { recordset: [] };
       },
-      sql: { NVarChar: () => 'nvarchar', Int: 'int' },
+      sql: { NVarChar: () => 'nvarchar', Int: 'int' }
     },
-    backups,
+    backups
   );
 
   setMockModule(
@@ -296,7 +307,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
             created_by: params[2],
             created_at: new Date().toISOString(),
             once_job_id: params[3],
-            once_server_id: params[4],
+            once_server_id: params[4]
           });
           return { rows: [{ id }] };
         }
@@ -331,9 +342,9 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
           return { rows: [], rowCount: 1 };
         }
         return { rows: [], rowCount: 1 };
-      },
+      }
     },
-    backups,
+    backups
   );
 
   setMockModule(
@@ -343,28 +354,28 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
         req.session = {
           user: {
             username: req.headers['x-user'] || 'alice',
-            role: req.headers['x-role'] || 'Admin',
-          },
+            role: req.headers['x-role'] || 'Admin'
+          }
         };
         next();
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
       requireVisiblePrefix: () => (_req, _res, next) => next(),
-      canSee: () => true,
+      canSee: () => true
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/ek-sayfa-kapisi.cjs',
     {
-      ekSayfaKapisi: () => (_req, _res, next) => next(),
+      ekSayfaKapisi: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule('../audit/index.cjs', { auditPortal: () => {} }, backups);
   setMockModule(
@@ -374,12 +385,12 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
         seviyeler: {},
         kokYoksay: [],
         limitler: { tara: 20, reboot: 20, hazirlik: 20 },
-        okunamadi: false,
+        okunamadi: false
       }),
       limit: async () => 20,
-      mount: () => {},
+      mount: () => {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../server-hub/ear-hub-verisi.cjs',
@@ -388,10 +399,10 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
         okunamadi: false,
         hostlar: [],
         hosts: new Map(),
-        retireAdaylari: new Map(),
-      }),
+        retireAdaylari: new Map()
+      })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../server-hub/capraz-veri.cjs',
@@ -400,19 +411,19 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
         okunamadi: false,
         ocpApps: new Set(),
         dtUsage: new Map(),
-        retireMap: new Map(),
+        retireMap: new Map()
       }),
-      caprazDurumu: () => ({ okunamadi: false, kaynaklar: {} }),
+      caprazDurumu: () => ({ okunamadi: false, kaynaklar: {} })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/playbook-registry.cjs',
     {
       getByKey: async (k) => ({ key: k, enabled: true, awxServerId: 0 }),
-      getEffectiveTemplateId: () => 401,
+      getEffectiveTemplateId: () => 401
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/template-preflight.cjs',
@@ -422,11 +433,11 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
       sablonOku: async (_sid, id) => ({
         id: id || 401,
         name: 'mock.yml',
-        ask_variables_on_launch: true,
+        ask_variables_on_launch: true
       }),
-      sablonKontrol: () => {},
+      sablonKontrol: () => {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/runner.cjs',
@@ -441,7 +452,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                 Number(jid) === 9901
                   ? {
                       goruntu_ok: true,
-                      goruntu: ['SURUM|1', 'BOOT|b1', 'URUN|JBOSS7', 'JVM|JBOSS7|orders-srv'],
+                      goruntu: ['SURUM|1', 'BOOT|b1', 'URUN|JBOSS7', 'JVM|JBOSS7|orders-srv']
                     }
                   : {
                       once_var: true,
@@ -451,16 +462,16 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
                       goruntu: ['SURUM|1', 'BOOT|b2', 'URUN|JBOSS7', 'JVM|JBOSS7|orders-srv'],
                       son_goruntu: ['SURUM|1', 'BOOT|b2', 'URUN|JBOSS7', 'JVM|JBOSS7|orders-srv'],
                       islemler: [],
-                      son_fark: [],
-                    },
-            },
+                      son_fark: []
+                    }
+            }
           },
-          server_hub_fix_result: { ok: true, changed: true },
-        },
+          server_hub_fix_result: { ok: true, changed: true }
+        }
       }),
-      getJobOutputOnServer: async () => ({ output: 'TASK [ok]' }),
+      getJobOutputOnServer: async () => ({ output: 'TASK [ok]' })
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../server-hub/reboot-check.cjs')];
@@ -468,7 +479,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
   const {
     initServerHub,
     rebootKontroluUcu,
-    retirementAnalizi,
+    retirementAnalizi
   } = require('../server-hub/index.cjs');
 
   const app = express();
@@ -485,7 +496,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
   // Auth gate + exported helper
   assert.equal(
     (await fetch(`${base}/api/server-hub/overview`, { headers: { 'x-role': 'User' } })).status,
-    403,
+    403
   );
   assert.equal(rebootKontroluUcu({ path: '/reboot-check/1', method: 'GET' }), true);
   assert.equal(rebootKontroluUcu({ path: '/fix', method: 'POST' }), false);
@@ -496,7 +507,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
   assert.equal(ov.hosts.length, 1);
   assert.equal(
     (await (await fetch(`${base}/api/server-hub/host-adlari`)).json()).hosts[0],
-    'APP01',
+    'APP01'
   );
   const fnd = await (await fetch(`${base}/api/server-hub/findings`)).json();
   assert.equal(fnd.ok, true);
@@ -509,20 +520,20 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
       await fetch(`${base}/api/server-hub/scan`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hosts: [] }),
+        body: JSON.stringify({ hosts: [] })
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
       await fetch(`${base}/api/server-hub/scan`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hosts: ['APP01'] }),
+        body: JSON.stringify({ hosts: ['APP01'] })
       })
     ).status,
-    200,
+    200
   );
   const fixable = fnd.findings.find((f) => f.fix);
   if (fixable) {
@@ -533,8 +544,8 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
         host: 'APP01',
         code: fixable.code,
         fixKey: JSON.stringify(fixable.fix),
-        confirmed: false,
-      }),
+        confirmed: false
+      })
     });
     assert.equal(fx.status, 200);
   }
@@ -543,10 +554,10 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
       await fetch(`${base}/api/server-hub/jvm-autostart`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ host: 'APP01', gen: 8, jvm: 'billing-srv', enable: true }),
+        body: JSON.stringify({ host: 'APP01', gen: 8, jvm: 'billing-srv', enable: true })
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
@@ -558,11 +569,11 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
           host: 'APP01',
           gen: 8,
           jvm: 'billing-srv',
-          enable: true,
-        }),
+          enable: true
+        })
       })
     ).status,
-    400,
+    400
   );
   const asRes = await fetch(`${base}/api/server-hub/jvm-autostart`, {
     method: 'POST',
@@ -572,14 +583,14 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
       host: 'APP01',
       gen: 7,
       jvm: 'orders-srv',
-      enable: true,
-    }),
+      enable: true
+    })
   });
   assert.equal(asRes.status, 200, await asRes.text());
   assert.equal((await fetch(`${base}/api/server-hub/iliski/karsilastirma`)).status, 200);
   assert.equal(
     (await (await fetch(`${base}/api/server-hub/job-status/0/9901`)).json()).result.changed,
-    true,
+    true
   );
 
   const anal = await retirementAnalizi([{ host: 'APP01', appName: 'orders-srv', gen: 7 }]);
@@ -592,10 +603,10 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
       await fetch(`${base}/api/server-hub/reboot-check`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hosts: ['APP01'], not: 'test' }),
+        body: JSON.stringify({ hosts: ['APP01'], not: 'test' })
       })
     ).status,
-    200,
+    200
   );
   const onceProg = await (await fetch(`${base}/api/server-hub/reboot-check/1`)).json();
   assert.equal(onceProg.ok, true);
@@ -604,16 +615,16 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
       await fetch(`${base}/api/server-hub/reboot-check/1/sonra`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ onay: false }),
+        body: JSON.stringify({ onay: false })
       })
     ).status,
-    400,
+    400
   );
   // Note: launchJobOnServer returns jobId 9901 unless incremented; bump sonra_job_id so second poll hits the 'sonra' artifact branch
   const sonraPost = await fetch(`${base}/api/server-hub/reboot-check/1/sonra`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ onay: true }),
+    body: JSON.stringify({ onay: true })
   });
   assert.equal(sonraPost.status, 200, await sonraPost.clone().text());
   rcRows.get(1).sonra_job_id = 9902;
@@ -623,7 +634,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
   const yon = sonraProg.kayit.ozet.sonra.yonetici;
   assert.deepEqual(
     [yon.oran.birakildi.metin, yon.oran.birakildi.pay, yon.oran.birakildi.payda],
-    ['%100', 1, 1],
+    ['%100', 1, 1]
   );
   assert.equal(sonraProg.kayit.ozet.sonra.kapsamDisi, 0);
   const repRes = await fetch(`${base}/api/server-hub/reboot-check/1/rapor`);
@@ -635,7 +646,7 @@ test('server/server-hub/index + reboot-check: overview, findings, host, scan, fi
   const sev = sonraProg.kayit.ozet.sonra.seviye;
   assert.ok(
     repHtml.includes(`<span class='hero-oran'>${sev.basari.metin}</span>`),
-    'rapor basari orani API seviye ozetiyle ayni degil',
+    'rapor basari orani API seviye ozetiyle ayni degil'
   );
   assert.ok(!repHtml.includes(yon.metin), 'uzun yonetici paragrafi raporda kalmis');
   // e-posta gorunumu: ayni uc, tum paneller acik
@@ -653,13 +664,13 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
     durum: 'ok',
     jobId: 7101,
     at: new Date().toISOString(),
-    izinler: ['onay:orders-api|JBoss7|ctrl', 'stop:orders-api'],
+    izinler: ['onay:orders-api|JBoss7|ctrl', 'stop:orders-api']
   });
   const rollbackIzin = JSON.stringify({
     durum: 'ok',
     jobId: 7201,
     at: new Date().toISOString(),
-    izinler: ['onay:geri-al:orders-api-t|JBoss8|ctrl', 'restore:orders-api-t'],
+    izinler: ['onay:geri-al:orders-api-t|JBoss8|ctrl', 'restore:orders-api-t']
   });
 
   const recordRow = {
@@ -678,7 +689,7 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
     stop_at: null,
     scc_notified_at: null,
     created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
   };
   const targetsList = [
     {
@@ -702,8 +713,8 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
           host: 'WEB01',
           product: 'APACHE',
           serverName: 'orders.example.internal',
-          confFile: '/etc/httpd/conf.d/orders.conf',
-        },
+          confFile: '/etc/httpd/conf.d/orders.conf'
+        }
       ]),
       web_result_json: JSON.stringify([
         {
@@ -711,12 +722,12 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
           product: 'APACHE',
           serverName: 'orders.example.internal',
           confFile: '/etc/httpd/conf.d/orders.conf',
-          status: 'ok',
-        },
+          status: 'ok'
+        }
       ]),
       rollback_onkontrol_json: rollbackIzin,
       delete_onkontrol_json: null,
-      diger_surumler: null,
+      diger_surumler: null
     },
     {
       id: 102,
@@ -738,44 +749,56 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       web_result_json: JSON.stringify([]),
       rollback_onkontrol_json: rollbackIzin,
       delete_onkontrol_json: null,
-      diger_surumler: null,
-    },
+      diger_surumler: null
+    }
   ];
 
   setMockModule(
     '../db/index.cjs',
     {
       query: async (sqlText, params = []) => {
-        if (sqlText.includes('FROM retirement_records ORDER BY'))
+        if (sqlText.includes('FROM retirement_records ORDER BY')) {
           return { rows: [{ ...recordRow, n_targets: 2, n_stopped: 1 }] };
-        if (sqlText.includes('SELECT record_id, env, app_name')) return { rows: targetsList };
-        if (sqlText.includes('FROM retirement_records WHERE id'))
-          return { rows: Number(params[0]) === 10 ? [recordRow] : [] };
-        if (sqlText.includes('FROM retirement_targets WHERE record_id'))
+        }
+        if (sqlText.includes('SELECT record_id, env, app_name')) {
           return { rows: targetsList };
-        if (sqlText.includes('SELECT dns_turleri_json FROM retirement_records'))
+        }
+        if (sqlText.includes('FROM retirement_records WHERE id')) {
+          return { rows: Number(params[0]) === 10 ? [recordRow] : [] };
+        }
+        if (sqlText.includes('FROM retirement_targets WHERE record_id')) {
+          return { rows: targetsList };
+        }
+        if (sqlText.includes('SELECT dns_turleri_json FROM retirement_records')) {
           return { rows: [{ dns_turleri_json: recordRow.dns_turleri_json }] };
+        }
         if (sqlText.includes('UPDATE retirement_records SET dns_turleri_json')) {
           recordRow.dns_turleri_json = params[0];
           return { rows: [], rowCount: 1 };
         }
-        if (sqlText.includes('INSERT INTO retirement_records')) return { rows: [{ id: 10 }] };
-        if (sqlText.includes('SELECT host, delete_onkontrol_json'))
+        if (sqlText.includes('INSERT INTO retirement_records')) {
+          return { rows: [{ id: 10 }] };
+        }
+        if (sqlText.includes('SELECT host, delete_onkontrol_json')) {
           return {
             rows: [
-              { host: 'APP01', delete_onkontrol_json: null, rollback_onkontrol_json: rollbackIzin },
-            ],
+              { host: 'APP01', delete_onkontrol_json: null, rollback_onkontrol_json: rollbackIzin }
+            ]
           };
-        if (sqlText.includes('SELECT rollback_onkontrol_json FROM retirement_targets'))
+        }
+        if (sqlText.includes('SELECT rollback_onkontrol_json FROM retirement_targets')) {
           return { rows: [{ rollback_onkontrol_json: rollbackIzin }] };
-        if (sqlText.includes('SELECT status, last_job_id FROM retirement_targets'))
+        }
+        if (sqlText.includes('SELECT status, last_job_id FROM retirement_targets')) {
           return { rows: [{ status: 'planning', last_job_id: 7101 }] };
-        if (sqlText.includes('SELECT COUNT(*) AS n FROM retirement_targets'))
+        }
+        if (sqlText.includes('SELECT COUNT(*) AS n FROM retirement_targets')) {
           return { rows: [{ n: 1 }] };
+        }
         return { rows: [], rowCount: 1 };
-      },
+      }
     },
-    backups,
+    backups
   );
 
   setMockModule(
@@ -785,28 +808,28 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
         req.session = {
           user: {
             username: req.headers['x-user'] || 'alice',
-            role: req.headers['x-role'] || 'Admin',
-          },
+            role: req.headers['x-role'] || 'Admin'
+          }
         };
         next();
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
       requireVisiblePrefix: () => (_req, _res, next) => next(),
-      canSee: () => true,
+      canSee: () => true
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/ek-sayfa-kapisi.cjs',
     {
-      ekSayfaKapisi: () => (_req, _res, next) => next(),
+      ekSayfaKapisi: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule('../audit/index.cjs', { auditPortal: () => {} }, backups);
   setMockModule(
@@ -814,10 +837,10 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
     {
       retirementAnalizi: async (t) => ({
         okunamadi: false,
-        hedefler: (t || []).map((x) => ({ ...x, karar: 'SILINEBILIR', maddeler: [] })),
-      }),
+        hedefler: (t || []).map((x) => ({ ...x, karar: 'SILINEBILIR', maddeler: [] }))
+      })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../retirement/discover.cjs',
@@ -839,15 +862,15 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
                 host: 'WEB01',
                 product: 'APACHE',
                 serverName: 'orders.example.internal',
-                confFile: '/etc/httpd/conf.d/orders.conf',
-              },
-            ],
-          },
+                confFile: '/etc/httpd/conf.d/orders.conf'
+              }
+            ]
+          }
         ],
-        summary: { bySite: { Pendik: 1, Ankara: 0 } },
-      }),
+        summary: { bySite: { Pendik: 1, Ankara: 0 } }
+      })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../retirement/ayar.cjs',
@@ -858,7 +881,7 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
         kaynak: 'db',
         guncelleyen: 'alice',
         guncellendi: null,
-        dbHatasi: null,
+        dbHatasi: null
       }),
       sccKaydet: async () => ({
         ok: true,
@@ -867,11 +890,11 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
           cc: '',
           kaynak: 'db',
           guncelleyen: 'alice',
-          guncellendi: new Date().toISOString(),
-        },
-      }),
+          guncellendi: new Date().toISOString()
+        }
+      })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../retirement/is-ciktisi.cjs',
@@ -880,19 +903,19 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       hedefIsleri: () => [],
       isGecmisiOku: async () => [],
       maskele: (x) => x,
-      maskeleDerin: (x) => x,
+      maskeleDerin: (x) => x
     },
-    backups,
+    backups
   );
   setMockModule(
     '../retirement/dns-ip.cjs',
     {
       dnsIpHesapla: async () => ({
         ipIade: [],
-        dnsSil: [{ ad: 'orders.example.internal', tur: 'intranet' }],
-      }),
+        dnsSil: [{ ad: 'orders.example.internal', tur: 'intranet' }]
+      })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../retirement/poller.cjs',
@@ -905,9 +928,9 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       kayitCanli: async () => ({ kosan: 0 }),
       zamanlayici: () => ({ calisiyor: false }),
       awxDurumu: () => ({ status: 'running' }),
-      webSimdi: async () => ({ kosan: 1, kilitli: false }),
+      webSimdi: async () => ({ kosan: 1, kilitli: false })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../oco/client.cjs',
@@ -915,43 +938,43 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       getChangeOrder: async () => ({
         payload: {
           PlannedStartDate: '2099-01-01T22:00:00Z',
-          PlannedEndDate: '2099-01-02T04:00:00Z',
-        },
+          PlannedEndDate: '2099-01-02T04:00:00Z'
+        }
       }),
-      httpStatus: () => 502,
+      httpStatus: () => 502
     },
-    backups,
+    backups
   );
   setMockModule(
     '../oco/window.cjs',
     {
       extractPlannedInterruption: () => ({
         startDate: '2099-01-01T22:00:00Z',
-        endDate: '2099-01-02T04:00:00Z',
+        endDate: '2099-01-02T04:00:00Z'
       }),
       evaluateWindow: () => ({
         ok: true,
         windowStart: new Date('2099-01-01T22:00:00Z'),
         windowEnd: new Date('2099-01-02T04:00:00Z'),
         windowStartText: '22:00',
-        windowEndText: '04:00',
+        windowEndText: '04:00'
       }),
       nextRunAt: () => ({
         mode: 'schedule',
         runAt: new Date('2099-01-01T22:00:00Z'),
         text: '2099-01-01 22:00',
-        reason: 'OCO window future',
-      }),
+        reason: 'OCO window future'
+      })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/playbook-registry.cjs',
     {
       getByKey: async (k) => ({ key: k, enabled: true, awxServerId: 0 }),
-      getEffectiveTemplateId: () => 701,
+      getEffectiveTemplateId: () => 701
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/template-preflight.cjs',
@@ -960,10 +983,10 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       assertTemplateAcceptsExtraVars: async () => {},
       BEKLENEN_PLAYBOOK: {
         app_retirement_stop: 'app_retirement_stop.yml',
-        app_retirement_delete: 'app_retirement_delete.yml',
-      },
+        app_retirement_delete: 'app_retirement_delete.yml'
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/runner.cjs',
@@ -975,23 +998,23 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
           app_retirement_stop_result: {
             line: 'APP01\torders-api\tPLAN\tready',
             plan_only: true,
-            steps: [],
+            steps: []
           },
           app_retirement_delete_result: { line: 'APP01\torders-api\tOK\tdeleted' },
           app_retirement_rollback_result: { line: 'APP01\torders-api\tOK\trestored' },
-          server_hub_fix_result: { line: 'WEB01\thttpd\tOK\tretired' },
-        },
+          server_hub_fix_result: { line: 'WEB01\thttpd\tOK\tretired' }
+        }
       }),
-      getJobOutputOnServer: async () => ({ output: 'OK' }),
+      getJobOutputOnServer: async () => ({ output: 'OK' })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../opsx/index.cjs',
     {
-      extractStatsKey: (art, key) => art?.[key] || null,
+      extractStatsKey: (art, key) => art?.[key] || null
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../retirement/index.cjs')];
@@ -1010,7 +1033,7 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
 
   assert.equal(
     (await fetch(`${base}/api/retirement/config`, { headers: { 'x-role': 'User' } })).status,
-    403,
+    403
   );
   assert.equal((await fetch(`${base}/api/retirement/config`)).status, 200);
   assert.equal(
@@ -1018,10 +1041,10 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       await fetch(`${base}/api/retirement/config/scc`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ to: 'scc@example.internal' }),
+        body: JSON.stringify({ to: 'scc@example.internal' })
       })
     ).status,
-    200,
+    200
   );
   assert.equal((await fetch(`${base}/api/retirement/apps?q=orders`)).status, 200);
   assert.equal((await fetch(`${base}/api/retirement/discover?app=orders-api`)).status, 200);
@@ -1034,11 +1057,11 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
           app: 'orders-api',
           smartNo: 'CHG100',
           ocoNo: 'OCO100',
-          targets: [{ host: 'APP01', appName: 'orders-api', gen: 7 }],
-        }),
+          targets: [{ host: 'APP01', appName: 'orders-api', gen: 7 }]
+        })
       })
     ).status,
-    200,
+    200
   );
   assert.equal((await fetch(`${base}/api/retirement`)).status, 200);
   assert.equal((await fetch(`${base}/api/retirement/10`)).status, 200);
@@ -1049,17 +1072,17 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       await fetch(`${base}/api/retirement/10/dns-tur`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ad: 'orders.example.internal', tur: 'intranet' }),
+        body: JSON.stringify({ ad: 'orders.example.internal', tur: 'intranet' })
       })
     ).status,
-    200,
+    200
   );
 
   // Scheduled PROD stop + immediate test plan + cikar + delete-now
   const schedStop = await fetch(`${base}/api/retirement/10/stop-toplu`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ tids: [101], confirmed: true }),
+    body: JSON.stringify({ tids: [101], confirmed: true })
   });
   assert.equal(schedStop.status, 200);
   assert.equal((await schedStop.json()).scheduled, true);
@@ -1069,10 +1092,10 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       await fetch(`${base}/api/retirement/10/stop-toplu`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ tids: [101], confirmed: false }),
+        body: JSON.stringify({ tids: [101], confirmed: false })
       })
     ).status,
-    200,
+    200
   );
   targetsList[0].status = 'pending';
   assert.equal(
@@ -1080,30 +1103,30 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       await fetch(`${base}/api/retirement/10/targets/101/cikar`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ neden: 'kapsam disi' }),
+        body: JSON.stringify({ neden: 'kapsam disi' })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/retirement/10/delete-now`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ confirmApp: 'orders-api' }),
+        body: JSON.stringify({ confirmApp: 'orders-api' })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/retirement/10/targets/102/delete-now`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ confirmApp: 'orders-api-t' }),
+        body: JSON.stringify({ confirmApp: 'orders-api-t' })
       })
     ).status,
-    200,
+    200
   );
 
   // Rollback (both plan & confirmed) + job-status + cancel
@@ -1112,34 +1135,34 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
       await fetch(`${base}/api/retirement/10/targets/102/rollback`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ confirmed: false }),
+        body: JSON.stringify({ confirmed: false })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/retirement/10/targets/102/rollback`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ confirmed: true, onKontrolJobId: 7201 }),
+        body: JSON.stringify({ confirmed: true, onKontrolJobId: 7201 })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (await fetch(`${base}/api/retirement/10/targets/101/job-status/0/7101`)).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/retirement/10/cancel`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ reason: 'test' }),
+        body: JSON.stringify({ reason: 'test' })
       })
     ).status,
-    200,
+    200
   );
 
   // Invoke poller launcher, checker, webLauncher & _webGeriAl directly
@@ -1151,7 +1174,7 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
     application: 'orders-api',
     gen: 7,
     smartNo: 'CHG100',
-    izinler: [],
+    izinler: []
   });
   await capturedPoller('delete', {
     recordId: 10,
@@ -1161,7 +1184,7 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
     gen: 8,
     smartNo: 'CHG100',
     planOnly: false,
-    izinler: [{ tip: 'rm' }],
+    izinler: [{ tip: 'rm' }]
   });
   const chk = await capturedChecker('delete', { host: 'APP01', job_id: 7101 });
   assert.equal(chk.terminal, true);
@@ -1170,7 +1193,7 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
     webHost: 'WEB01',
     product: 'APACHE',
     confFile: '/etc/httpd/conf.d/orders.conf',
-    serverName: 'orders.example.internal',
+    serverName: 'orders.example.internal'
   });
   await _webGeriAl(10, 101, 'alice');
 });

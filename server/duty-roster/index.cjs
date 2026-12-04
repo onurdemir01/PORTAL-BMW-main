@@ -20,18 +20,30 @@ function normalizeItem(x) {
     firstName: String(x.firstName || '').trim(),
     lastName: String(x.lastName || '').trim(),
     phone: String(x.phone || '').trim(),
-    email: String(x.email || '').trim(),
+    email: String(x.email || '').trim()
   };
 }
 
 function validateItem(x) {
   const e = [];
-  if (!x.date || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) e.push('date invalid');
-  if (!x.firstName) e.push('firstName required');
-  if (!x.lastName) e.push('lastName required');
-  if (!x.phone) e.push('phone required');
-  if (!x.email) e.push('email required');
-  if (x.email && !/^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/.test(x.email)) e.push('email invalid');
+  if (!x.date || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) {
+    e.push('date invalid');
+  }
+  if (!x.firstName) {
+    e.push('firstName required');
+  }
+  if (!x.lastName) {
+    e.push('lastName required');
+  }
+  if (!x.phone) {
+    e.push('phone required');
+  }
+  if (!x.email) {
+    e.push('email required');
+  }
+  if (x.email && !/^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/.test(x.email)) {
+    e.push('email invalid');
+  }
   return e;
 }
 
@@ -52,7 +64,7 @@ function rowToItem(r) {
     team: r.team || null,
     service: r.service || null,
     isActive: r.is_active !== false && r.is_active !== 0,
-    dataSource: r.data_source || 'manual',
+    dataSource: r.data_source || 'manual'
   };
 }
 
@@ -63,7 +75,9 @@ function readFallback() {
   try {
     if (fs.existsSync(LEGACY_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(LEGACY_FILE, 'utf-8'));
-      if (Array.isArray(parsed)) return parsed.map(normalizeItem);
+      if (Array.isArray(parsed)) {
+        return parsed.map(normalizeItem);
+      }
     }
   } catch {
     /* dosya bozuksa bos liste */
@@ -92,13 +106,13 @@ async function upsertItem(item) {
   const upd = await db.query(
     `UPDATE duty_roster SET first_name = $1, last_name = $2, phone = $3, updated_at = GETUTCDATE()
      WHERE duty_date = $4 AND LOWER(email) = LOWER($5)`,
-    [item.firstName, item.lastName, item.phone, item.date, item.email],
+    [item.firstName, item.lastName, item.phone, item.date, item.email]
   );
   if (!upd.rowCount) {
     await db.query(
       `INSERT INTO duty_roster (id, duty_date, first_name, last_name, phone, email)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [item.id, item.date, item.firstName, item.lastName, item.phone, item.email],
+      [item.id, item.date, item.firstName, item.lastName, item.phone, item.email]
     );
   }
 }
@@ -106,13 +120,17 @@ async function upsertItem(item) {
 // Tek seferlik goc: tablo bossa eski JSON dosyasi > 'duty-roster' blob'u sirasiyla.
 async function importLegacyIfEmpty() {
   const { rows } = await db.query(`SELECT COUNT(*) AS n FROM duty_roster`);
-  if (Number(rows[0]?.n || 0) > 0) return;
+  if (Number(rows[0]?.n || 0) > 0) {
+    return;
+  }
 
   let source = null;
   try {
     if (fs.existsSync(LEGACY_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(LEGACY_FILE, 'utf-8'));
-      if (Array.isArray(parsed) && parsed.length) source = parsed;
+      if (Array.isArray(parsed) && parsed.length) {
+        source = parsed;
+      }
     }
   } catch {
     /* dosya bozuk → blob dene */
@@ -120,22 +138,28 @@ async function importLegacyIfEmpty() {
   if (!source) {
     try {
       const blob = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-        'duty-roster',
+        'duty-roster'
       ]);
       if (blob.rows.length) {
         const parsed = JSON.parse(blob.rows[0].data);
-        if (Array.isArray(parsed) && parsed.length) source = parsed;
+        if (Array.isArray(parsed) && parsed.length) {
+          source = parsed;
+        }
       }
     } catch {
       /* blob yok */
     }
   }
-  if (!source) return;
+  if (!source) {
+    return;
+  }
 
   let count = 0;
   for (const raw of source) {
     const item = normalizeItem(raw);
-    if (validateItem(item).length) continue;
+    if (validateItem(item).length) {
+      continue;
+    }
     try {
       await upsertItem(item);
       count++;
@@ -165,8 +189,9 @@ function initDutyRoster(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/duty-roster', requireVisiblePrefix('Nöbet'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    app.use('/api/duty-roster', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Nöbet', e));
   }
   // Tum mutasyonlar portal_audit_logs'a yazilir.
   try {
@@ -180,7 +205,9 @@ function initDutyRoster(app) {
   app.post('/api/duty-roster/upsert', express.json(), async (req, res) => {
     const item = normalizeItem(req.body || {});
     const errors = validateItem(item);
-    if (errors.length) return res.status(400).json({ ok: false, error: errors.join(', ') });
+    if (errors.length) {
+      return res.status(400).json({ ok: false, error: errors.join(', ') });
+    }
     try {
       await upsertItem(item);
       await reloadCache();
@@ -193,9 +220,13 @@ function initDutyRoster(app) {
   app.post('/api/duty-roster/import', express.json({ limit: '2mb' }), async (req, res) => {
     const incoming = (Array.isArray(req.body?.items) ? req.body.items : []).map(normalizeItem);
     const valid = incoming.filter((it) => validateItem(it).length === 0);
-    if (!valid.length) return res.status(400).json({ ok: false, error: 'No valid rows' });
+    if (!valid.length) {
+      return res.status(400).json({ ok: false, error: 'No valid rows' });
+    }
     try {
-      for (const item of valid) await upsertItem(item);
+      for (const item of valid) {
+        await upsertItem(item);
+      }
       await reloadCache();
     } catch (e) {
       return res.status(500).json({ ok: false, error: `Import kaydedilemedi: ${e.message}` });
@@ -219,5 +250,5 @@ module.exports = {
   readDutyRoster,
   // test-only: gercek upsert SQL desenini dogrulamak icin acildi (bkz. db/index.cjs
   // _adaptSql deseni) — DB gerektirmez, db.query mock'lanir.
-  _upsertItem: upsertItem,
+  _upsertItem: upsertItem
 };

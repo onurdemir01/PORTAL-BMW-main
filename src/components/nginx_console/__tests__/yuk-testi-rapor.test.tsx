@@ -25,18 +25,18 @@ import {
   nedenCumleleri,
   raporHizlari,
   urlDurumuOku,
-  urlDurumuYaz,
+  urlDurumuYaz
 } from '../yukTesti/topluRaporOrtak';
 
 const api = vi.hoisted(() => ({
   rapor: vi.fn(),
   kosular: vi.fn(),
   kuyruklar: vi.fn(),
-  kuyruk: vi.fn(),
+  kuyruk: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 
 import { YukTestiTab } from '../YukTestiTab';
@@ -98,7 +98,7 @@ function satir(o: Partial<NlRaporSatir> = {}): NlRaporSatir {
     gzUretilen: 0,
     brUretilen: 0,
     diskKanit: null,
-    ...o,
+    ...o
   };
 }
 const eski = (o: Partial<NlRaporSatir> = {}) =>
@@ -119,16 +119,18 @@ const eski = (o: Partial<NlRaporSatir> = {}) =>
     gzUretilen: null,
     brUretilen: null,
     kipDogrulama: 'olculmedi',
-    ...o,
+    ...o
   });
 const yanit = (satirlar: NlRaporSatir[], atlananlar: NlRapor['atlananlar'] = []): NlRapor => ({
   ok: true,
   satirlar,
-  atlananlar,
+  atlananlar
 });
 const kolon = (id: string) => {
   const k = RAPOR_KOLONLARI.find((x) => x.id === id);
-  if (!k) throw new Error(id);
+  if (!k) {
+    throw new Error(id);
+  }
   return k;
 };
 const satirlariBol = (csv: string) =>
@@ -171,7 +173,7 @@ describe('Toplu rapor saf', () => {
       'p95',
       'p99',
       'CPU %',
-      'Bant',
+      'Bant'
     ]);
     expect(TEMEL_KOLONLAR).toEqual(RAPOR_KOLONLARI.slice(0, 18).map((k) => k.id));
     expect(RAPOR_KOLONLARI.map((k) => k.id).slice(18)).toEqual([
@@ -205,7 +207,7 @@ describe('Toplu rapor saf', () => {
       'yukDoydu',
       'gzUretilen',
       'brUretilen',
-      'diskKanit',
+      'diskKanit'
     ]);
     expect(new Set(RAPOR_KOLONLARI.map((k) => k.id)).size).toBe(RAPOR_KOLONLARI.length);
   });
@@ -213,7 +215,7 @@ describe('Toplu rapor saf', () => {
   it('TR2 CSV: BOM, ayirici, virgul, Mbps, bos, tire, formul', () => {
     const csv = csvMetni([
       satir({ etiket: '=HYPERLINK("x")', diskKanit: '@cmd', nedenler: ['-bilinmeyen;neden'] }),
-      eski({ kosuNo: 3, etiket: null, kipDogrulama: 'olculmedi' }),
+      eski({ kosuNo: 3, etiket: null, kipDogrulama: 'olculmedi' })
     ]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     const b = csv.slice(1).split('\r\n')[0].split(';');
@@ -247,7 +249,7 @@ describe('Toplu rapor saf', () => {
     const az = satirlariBol(csvMetni([satir()], [kolon('hiz'), kolon('p95')]));
     expect(az).toEqual([
       ['Hız', 'p95 (ms)'],
-      ['100', '20,5'],
+      ['100', '20,5']
     ]);
   });
 
@@ -265,10 +267,10 @@ describe('Toplu rapor saf', () => {
     expect(gecerlilikEtiketi('KISMI')).toBe('kısmen geçerli');
     expect(gecerlilikEtiketi(null)).toBe('—');
     expect(nedenCumleleri({ nedenler: ['x_y'], uyarilar: ['x_y'], kosuNedenleri: [] })).toEqual([
-      'x_y',
+      'x_y'
     ]);
     expect(bellekNedenCumleleri({ bellekNedenleri: ['artis_yok'], bellekSizinti: null })).toEqual([
-      'Belirgin artış yok.',
+      'Belirgin artış yok.'
     ]);
     expect(raporHizlari([{ hiz: 400 }, { hiz: 100 }, { hiz: 400 }])).toEqual([100, 400]);
   });
@@ -297,14 +299,14 @@ describe('Toplu rapor saf', () => {
     expect(urlDurumuOku(sp('kuyruk=7&kosular=1,2'))).toEqual({ kuyruk: 7, kosular: [] });
     expect(urlDurumuOku(sp('kosular=3,3,x,0,5'))).toEqual({ kuyruk: null, kosular: [3, 5] });
     expect(
-      urlDurumuOku(sp(`kosular=${Array.from({ length: 120 }, (_, i) => i + 1).join(',')}`)).kosular,
+      urlDurumuOku(sp(`kosular=${Array.from({ length: 120 }, (_, i) => i + 1).join(',')}`)).kosular
     ).toHaveLength(100);
     expect(urlDurumuOku(sp('kuyruk=2147483648')).kuyruk).toBeNull();
     expect(urlDurumuYaz(sp('tab=x&kosular=9'), { kuyruk: 4, kosular: [] }).toString()).toBe(
-      'tab=yuktesti&yt=rapor&kuyruk=4',
+      'tab=yuktesti&yt=rapor&kuyruk=4'
     );
     expect(
-      urlDurumuYaz(sp('kuyruk=9&olcu=p95'), { kuyruk: null, kosular: [1, 2] }).toString(),
+      urlDurumuYaz(sp('kuyruk=9&olcu=p95'), { kuyruk: null, kosular: [1, 2] }).toString()
     ).toBe('olcu=p95&tab=yuktesti&yt=rapor&kosular=1%2C2');
   });
 });
@@ -317,13 +319,13 @@ describe('Toplu rapor ekran', () => {
           satir(),
           satir({ hiz: 250 }),
           satir({ kosuNo: 13, hiz: 100 }),
-          eski({ kosuNo: 14, hiz: 400 }),
+          eski({ kosuNo: 14, hiz: 400 })
         ],
         [
           { kosuId: 15, etiket: 'A5', neden: 'bitmemis', durum: 'RUNNING' },
-          { kosuId: null, etiket: 'A6', neden: 'kosu_baslamadi', durum: 'ATLANDI' },
-        ],
-      ),
+          { kosuId: null, etiket: 'A6', neden: 'kosu_baslamadi', durum: 'ATLANDI' }
+        ]
+      )
     );
     render(<TopluRapor />, { initialEntries: ['/?tab=yuktesti&yt=rapor&kuyruk=3'] });
     const tablo = await screen.findByRole('table', { name: 'Toplu rapor' });
@@ -333,7 +335,7 @@ describe('Toplu rapor ekran', () => {
     expect(
       within(suzgec)
         .getAllByRole('option')
-        .map((o) => o.textContent),
+        .map((o) => o.textContent)
     ).toEqual(['Tüm hızlar', '100', '250', '400']);
     fireEvent.change(suzgec, { target: { value: '100' } });
     expect(within(tablo).getAllByRole('row')).toHaveLength(3);
@@ -344,7 +346,7 @@ describe('Toplu rapor ekran', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Temel' }));
     expect(within(tablo).getAllByRole('columnheader')).toHaveLength(18);
     expect((screen.getByRole('checkbox', { name: 'Koşu no' }) as HTMLInputElement).disabled).toBe(
-      true,
+      true
     );
     expect(screen.getByText('#15 A5: henüz bitmedi')).toBeTruthy();
     expect(screen.getByText('Kuyruk öğesi A6: koşu başlamadı')).toBeTruthy();
@@ -379,7 +381,7 @@ describe('Toplu rapor ekran', () => {
       dinlenmeKosuId: null,
       dinlenmeBitis: null,
       ogeSayisi: 1,
-      sayac: {},
+      sayac: {}
     } as unknown as NlKuyruk;
     const oge = {
       id: 1,
@@ -394,7 +396,7 @@ describe('Toplu rapor ekran', () => {
       uyariTurleri: [],
       baslamaAt: null,
       bitisAt: null,
-      ayar: { senaryoId: 1, hedefIp: '1.1.1.1' },
+      ayar: { senaryoId: 1, hedefIp: '1.1.1.1' }
     } as unknown as NlKuyrukOge;
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [kuyruk] });
     api.kuyruk.mockResolvedValue({ ok: true, kuyruk, ogeler: [oge] });
@@ -409,7 +411,7 @@ describe('Toplu rapor ekran', () => {
           hedefIp: '1.1.1.1',
           vhost: 'v',
           createdAt: '2026-11-03T20:00:00Z',
-          createdBy: 'onur',
+          createdBy: 'onur'
         } as unknown as NlKosu,
         {
           id: 9,
@@ -420,16 +422,16 @@ describe('Toplu rapor ekran', () => {
           hedefIp: '1.1.1.1',
           vhost: 'v',
           createdAt: '2026-11-03T19:00:00Z',
-          createdBy: 'onur',
-        } as unknown as NlKosu,
+          createdBy: 'onur'
+        } as unknown as NlKosu
       ],
-      dahaVar: false,
+      dahaVar: false
     });
     render(
       <>
         <YukTestiTab isAdmin />
         <Konum />
-      </>,
+      </>
     );
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Kayıt 12 seç' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Kayıt 9 seç' }));

@@ -24,7 +24,7 @@ const KAYNAK_AD: Record<string, string> = {
   envanter: 'OpenShift envanteri (Openshift_Inventory)',
   clusterKatalogu: 'Portal cluster kataloğu',
   route: 'Route envanteri',
-  kullanim: 'Dynatrace kullanım verisi',
+  kullanim: 'Dynatrace kullanım verisi'
 };
 
 const kaynakAdi = (o: OcpCanliOkuma) => (o.kaynak === 'saatlik' ? 'saatlik tarama' : 'canlı okuma');
@@ -36,7 +36,7 @@ export function okumaBirlestir(eski: OcpCanliOkuma[], yeni: OcpCanliOkuma[]): Oc
     a.ok !== b.ok ? a.ok : (a.alinma || '') > (b.alinma || '');
   for (const o of [
     ...eski,
-    ...yeni.map((x) => ({ ...x, kaynak: x.kaynak || ('canli' as const) })),
+    ...yeni.map((x) => ({ ...x, kaynak: x.kaynak || ('canli' as const) }))
   ]) {
     const k = anahtar(o.cluster, o.namespace);
     const v = ix.get(k);
@@ -65,7 +65,9 @@ export function clusterPodlari(okumalar: OcpCanliOkuma[]) {
     if (p) {
       g.hazir += p.hazir;
       g.toplam += p.toplam;
-    } else g.olculemeyen++;
+    } else {
+      g.olculemeyen++;
+    }
     m.set(k, g);
   }
   return [...m.values()].sort((a, b) => a.cluster.localeCompare(b.cluster));
@@ -194,7 +196,7 @@ function CanliKart({ o, ortam }: { o: OcpCanliOkuma; ortam: string | null }) {
                     </p>
                   ) : (
                     <JvmArglari key={e.ad} baslik={e.ad} args={e.deger} bosMetin={`${e.ad} boş.`} />
-                  ),
+                  )
                 )
               ) : (
                 <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
@@ -284,7 +286,7 @@ export default function OcpGorunum({ d, onYenile }: { d: OcpDetay; onYenile: () 
     () => () => {
       yasiyor.current = false;
     },
-    [],
+    []
   );
   const canliHata = !Array.isArray(d.canli) ? d.canli.hata : null;
   const ortamIx = new Map(d.yerler.map((y) => [anahtar(y.cluster, y.namespace), y.ortam]));
@@ -297,16 +299,20 @@ export default function OcpGorunum({ d, onYenile }: { d: OcpDetay; onYenile: () 
     (a, b) =>
       sira(ortamOf(a)) - sira(ortamOf(b)) ||
       a.cluster.localeCompare(b.cluster) ||
-      a.namespace.localeCompare(b.namespace),
+      a.namespace.localeCompare(b.namespace)
   );
 
   const izle = async (serverId: number, jobId: number) => {
     for (let i = 0; i < 120 && yasiyor.current; i++) {
       await new Promise((r) => setTimeout(r, i < 5 ? 3000 : 5000));
-      if (!yasiyor.current) return;
+      if (!yasiyor.current) {
+        return;
+      }
       try {
         const r = await appHubApi.ocpCanliDurum(serverId, jobId, d.ad);
-        if (!yasiyor.current) return;
+        if (!yasiyor.current) {
+          return;
+        }
         if (!r.finished) {
           setIs({ serverId, jobId, durum: r.status });
           continue;
@@ -316,16 +322,21 @@ export default function OcpGorunum({ d, onYenile }: { d: OcpDetay; onYenile: () 
           const yeni = r.okumalar;
           setOkumalar((eski) => okumaBirlestir(eski, yeni));
         }
-        if (r.error) toast.error(r.error, 8000);
-        else if (r.genel === 'ok') toast.success('Canlı okuma tamamlandı.');
-        else
+        if (r.error) {
+          toast.error(r.error, 8000);
+        } else if (r.genel === 'ok') {
+          toast.success('Canlı okuma tamamlandı.');
+        } else {
           toast.warning(
             'Canlı okuma kısmen tamamlandı; okunamayan hedefler kartlarda yazıyor.',
-            8000,
+            8000
           );
+        }
         return;
       } catch (e) {
-        if (!yasiyor.current) return;
+        if (!yasiyor.current) {
+          return;
+        }
         setIs(null);
         toast.error((e as Error).message, 8000);
         return;
@@ -338,13 +349,15 @@ export default function OcpGorunum({ d, onYenile }: { d: OcpDetay; onYenile: () 
   };
 
   const baslat = async () => {
-    if (is) return;
+    if (is) {
+      return;
+    }
     try {
       const r = await appHubApi.ocpCanliBaslat(d.ad);
       setIs({ serverId: r.serverId, jobId: r.jobId, durum: 'pending' });
       toast.info(
         `Canlı okuma başladı (AWX #${r.jobId}, ${r.hedefler.length} hedef)${r.atlanan.length ? `; bastion'ı tanımsız: ${r.atlanan.join(', ')}` : ''}.`,
-        6000,
+        6000
       );
       void izle(r.serverId, r.jobId);
     } catch (e) {
@@ -354,16 +367,16 @@ export default function OcpGorunum({ d, onYenile }: { d: OcpDetay; onYenile: () 
 
   const sonOkuma = okumalar.reduce<string | null>(
     (a, o) => (!a || (o.alinma && o.alinma > a) ? o.alinma : a),
-    null,
+    null
   );
   const dagilim = clusterPodlari(okumalar);
   const podToplam = dagilim.reduce(
     (a, g) => ({
       hazir: a.hazir + g.hazir,
       toplam: a.toplam + g.toplam,
-      olculemeyen: a.olculemeyen + g.olculemeyen,
+      olculemeyen: a.olculemeyen + g.olculemeyen
     }),
-    { hazir: 0, toplam: 0, olculemeyen: 0 },
+    { hazir: 0, toplam: 0, olculemeyen: 0 }
   );
   const sk = d.filo?.sonKosu || null;
   const filoSorunlu =

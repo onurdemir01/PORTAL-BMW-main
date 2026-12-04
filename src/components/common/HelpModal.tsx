@@ -34,7 +34,7 @@ export default function HelpModal({
   title,
   sections,
   steps,
-  adminSteps,
+  adminSteps
 }: HelpModalProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Admin';
@@ -42,15 +42,21 @@ export default function HelpModal({
   const backdrop = useBackdropDismiss(onClose);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   const visibleSections = sections.filter((s) => !s.adminOnly || isAdmin);
   const visibleAdminSteps = isAdmin ? (adminSteps ?? []) : [];
@@ -129,7 +135,7 @@ export default function HelpModal({
                 className="rounded-xl p-4 text-sm space-y-1"
                 style={{
                   background: 'rgb(var(--accent-rgb) / 0.08)',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--text-secondary)'
                 }}
               >
                 <p
@@ -162,6 +168,6 @@ export default function HelpModal({
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }

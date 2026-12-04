@@ -54,13 +54,13 @@ import {
   ChevronDownIcon,
   TagIcon,
   PencilSquareIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import {
   denetimApi,
   type NginxInventoryResult,
   type NginxInvDist,
-  type NginxInvHost,
+  type NginxInvHost
 } from '@/api/denetimApi';
 import { Note } from './ui';
 import { downloadCsv as csvDownload } from '@/utils/csv';
@@ -75,7 +75,7 @@ import {
   kategoriyeGrupla,
   ortamAdi,
   ortamKategorisi,
-  ortamRengi,
+  ortamRengi
 } from './NginxOrtamRozeti';
 
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
@@ -90,7 +90,9 @@ const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 // sıralama ve CSV kategoriOf ile yapılır.
 export function ortamOf(h: NginxInvHost): string {
   const e = (h.envByName || '').toUpperCase();
-  if (e && e !== 'BILINMIYOR') return e;
+  if (e && e !== 'BILINMIYOR') {
+    return e;
+  }
   return h.env === 'production' ? 'PROD' : 'BILINMIYOR';
 }
 export const kategoriOf = (h: NginxInvHost): string => ortamKategorisi(ortamOf(h));
@@ -104,9 +106,13 @@ const altDokum = (alt: Map<string, number>) =>
 /** "16G" / "512M" -> GiB (sunucu özetindeki toGiB ile aynı kural); çözülemezse null. */
 function gib(v: string | null): number | null {
   const m = /^([\d.]+)\s*([KMGT])i?B?$/i.exec(String(v || '').trim());
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const n = Number.parseFloat(m[1]);
-  if (!Number.isFinite(n)) return null;
+  if (!Number.isFinite(n)) {
+    return null;
+  }
   return (
     n *
     ({ k: 1 / 1048576, m: 1 / 1024, g: 1, t: 1024 } as Record<string, number>)[m[2].toLowerCase()]
@@ -142,9 +148,13 @@ export type SurumParca = {
 };
 export function surumAyristir(v: string | null | undefined): SurumParca {
   const ham = String(v ?? '').trim();
-  if (BILINMEYEN_SURUM.test(ham)) return { ham, aile: '', yama: '', ek: '', bilinmiyor: true };
+  if (BILINMEYEN_SURUM.test(ham)) {
+    return { ham, aile: '', yama: '', ek: '', bilinmiyor: true };
+  }
   const m = /^(?:nginx(?:-plus)?\/)?(\d+\.\d+)(?!\d)((?:\.\d+(?!\d))*)(?!\.\d)(.*)$/i.exec(ham);
-  if (!m) return { ham, aile: ham, yama: '', ek: '', bilinmiyor: false };
+  if (!m) {
+    return { ham, aile: ham, yama: '', ek: '', bilinmiyor: false };
+  }
   return { ham, aile: m[1], yama: m[2], ek: m[3].trim(), bilinmiyor: false };
 }
 /**
@@ -155,12 +165,16 @@ export function surumKarsilastir(a: string, b: string): number {
   const pa = surumCoz(a);
   const pb = surumCoz(b);
   const sinif = (c: SurumCozum) => (c.bilinmiyor ? 3 : c.sayi ? 0 : c.plus ? 1 : 2);
-  if (sinif(pa) !== sinif(pb)) return sinif(pa) - sinif(pb);
+  if (sinif(pa) !== sinif(pb)) {
+    return sinif(pa) - sinif(pb);
+  }
   const na = pa.sayi.split('.').map((x) => Number.parseInt(x, 10));
   const nb = pb.sayi.split('.').map((x) => Number.parseInt(x, 10));
   for (let i = 0; i < Math.max(na.length, nb.length); i++) {
     const d = (Number.isFinite(nb[i]) ? nb[i] : -1) - (Number.isFinite(na[i]) ? na[i] : -1);
-    if (d) return d;
+    if (d) {
+      return d;
+    }
   }
   const plusSira = (c: SurumCozum) => (c.plus ? c.plus.r * 1000 + (c.plus.p ?? 0) : -1);
   return plusSira(pb) - plusSira(pa) || a.localeCompare(b);
@@ -184,8 +198,9 @@ export type SurumCozum = {
 };
 export function surumCoz(v: string | null | undefined): SurumCozum {
   const p = surumAyristir(v);
-  if (p.bilinmiyor || /^bilinmiyor$/i.test(p.ham))
+  if (p.bilinmiyor || /^bilinmiyor$/i.test(p.ham)) {
     return { ham: p.ham, sayi: '', plus: null, diger: '', bilinmiyor: true };
+  }
   const sayisal = !!p.yama || /^\d+\.\d+$/.test(p.aile);
   const kalan = sayisal ? p.ek : p.ham;
   const m = PLUS_SURUM.exec(kalan);
@@ -204,7 +219,9 @@ export const plusEtiketi = (plus: { r: number; p: number | null }) =>
 /** Tam sürüm metni: "1.25.3 Plus R31 p1", "Plus R36 p4", "1.24.0", "bilinmiyor". */
 export function surumEtiketi(v: string | null | undefined): string {
   const c = surumCoz(v);
-  if (c.bilinmiyor) return 'bilinmiyor';
+  if (c.bilinmiyor) {
+    return 'bilinmiyor';
+  }
   return [c.sayi, c.plus ? plusEtiketi(c.plus) : '', c.diger].filter(Boolean).join(' ') || c.ham;
 }
 /**
@@ -222,7 +239,7 @@ function PlusRozeti({ plus }: { plus: { r: number; p: number | null } }) {
       style={{
         fontFamily: 'var(--font-sans)',
         borderColor: 'var(--border-strong)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       }}
       data-testid="plus-etiketi"
     >
@@ -234,7 +251,7 @@ function PlusRozeti({ plus }: { plus: { r: number; p: number | null } }) {
 /** Tam sürüm: numara + (varsa) görünür Plus etiketi + tanınmayan ek olduğu gibi. */
 function SurumMetni({ v, sarilir }: { v: string; sarilir?: boolean }) {
   const c = surumCoz(v);
-  if (c.bilinmiyor)
+  if (c.bilinmiyor) {
     return (
       <span
         className="italic"
@@ -243,6 +260,7 @@ function SurumMetni({ v, sarilir }: { v: string; sarilir?: boolean }) {
         bilinmiyor
       </span>
     );
+  }
   return (
     <span
       className={`inline-flex items-center gap-1 ${sarilir ? 'flex-wrap' : ''}`}
@@ -275,7 +293,7 @@ function SurumRozeti({
   sayi,
   onClick,
   title,
-  aktif,
+  aktif
 }: {
   v: string;
   sayi?: number;
@@ -297,7 +315,7 @@ function SurumRozeti({
             borderColor: 'var(--border-subtle)',
             color: 'var(--text-secondary)',
             fontFamily: 'var(--font-sans)',
-            fontVariantNumeric: 'tabular-nums',
+            fontVariantNumeric: 'tabular-nums'
           }}
         >
           <span className="sr-only">, </span>
@@ -312,7 +330,7 @@ function SurumRozeti({
   const stil: React.CSSProperties = {
     fontFamily: 'var(--font-mono)',
     borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
-    background: aktif ? 'var(--accent-bg)' : 'var(--bg-elevated)',
+    background: aktif ? 'var(--accent-bg)' : 'var(--bg-elevated)'
   };
   return onClick ? (
     <button
@@ -339,7 +357,7 @@ function SurumListesi({
   sinir = 4,
   onSec,
   baslik,
-  aktifSurum,
+  aktifSurum
 }: {
   items: [string, number][];
   sinir?: number;
@@ -350,7 +368,9 @@ function SurumListesi({
 }) {
   const [hepsi, setHepsi] = useState(false);
   const sirali = [...items].sort((a, b) => surumKarsilastir(a[0], b[0]));
-  if (!sirali.length) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!sirali.length) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   const gorunen = hepsi ? sirali : sirali.slice(0, sinir);
   return (
     <span className="flex flex-wrap items-center gap-1">
@@ -410,7 +430,7 @@ function DagilimSatirlari({
   onSec,
   aktif,
   sinir = 6,
-  girinti,
+  girinti
 }: {
   satirlar: DagilimSatir[];
   max: number;
@@ -448,7 +468,7 @@ function DagilimSatirlari({
                 style={{
                   width: `${Math.max(2, (s.sayi / Math.max(1, max)) * 100)}%`,
                   background: renk,
-                  opacity: 0.75,
+                  opacity: 0.75
                 }}
               />
             </span>
@@ -524,8 +544,12 @@ const sayiSonraSurum = (a: [string, number], b: [string, number]) =>
 /** Aile anahtarı: numaralı = major.minor; numarasız Plus = 'Plus'; tanınmayan = 'diğer'; bilinmeyen = ''. */
 function surumAilesi(v: string): string {
   const c = surumCoz(v);
-  if (c.bilinmiyor) return '';
-  if (c.sayi) return c.sayi.split('.').slice(0, 2).join('.');
+  if (c.bilinmiyor) {
+    return '';
+  }
+  if (c.sayi) {
+    return c.sayi.split('.').slice(0, 2).join('.');
+  }
   return c.plus ? 'Plus' : 'diğer';
 }
 const AILE_SIRA = (a: string) => (/^\d/.test(a) ? 0 : a === 'Plus' ? 1 : a === 'diğer' ? 2 : 3);
@@ -539,7 +563,7 @@ function SurumAileKarti({
   items,
   total,
   onSec,
-  aktifSurum,
+  aktifSurum
 }: {
   items: NginxInvDist[];
   total: number;
@@ -550,7 +574,9 @@ function SurumAileKarti({
   const birlesik = new Map<string, { sayi: number; hamlar: Set<string> }>();
   for (const i of items) {
     const k = surumAnahtari(i.value);
-    if (!birlesik.has(k)) birlesik.set(k, { sayi: 0, hamlar: new Set() });
+    if (!birlesik.has(k)) {
+      birlesik.set(k, { sayi: 0, hamlar: new Set() });
+    }
     const g = birlesik.get(k)!;
     g.sayi += i.count;
     g.hamlar.add(String(i.value ?? '').trim());
@@ -558,7 +584,9 @@ function SurumAileKarti({
   const aileler = new Map<string, { aile: string; sayi: number; surumler: [string, number][] }>();
   for (const [v, g] of birlesik) {
     const a = surumAilesi(v);
-    if (!aileler.has(a)) aileler.set(a, { aile: a, sayi: 0, surumler: [] });
+    if (!aileler.has(a)) {
+      aileler.set(a, { aile: a, sayi: 0, surumler: [] });
+    }
     const x = aileler.get(a)!;
     x.sayi += g.sayi;
     x.surumler.push([v, g.sayi]);
@@ -567,7 +595,7 @@ function SurumAileKarti({
     (x, y) =>
       AILE_SIRA(x.aile) - AILE_SIRA(y.aile) ||
       surumKarsilastir(`${x.aile}.0`, `${y.aile}.0`) ||
-      x.aile.localeCompare(y.aile),
+      x.aile.localeCompare(y.aile)
   );
   const max = Math.max(1, ...[...birlesik.values()].map((g) => g.sayi));
   const yuzde = (c: number) => (total ? Math.round((c / total) * 100) : 0);
@@ -607,7 +635,7 @@ function SurumAileKarti({
                     className="text-[12.5px] font-semibold"
                     style={{
                       color: 'var(--text-primary)',
-                      fontFamily: /^\d/.test(a.aile) ? 'var(--font-mono)' : 'var(--font-sans)',
+                      fontFamily: /^\d/.test(a.aile) ? 'var(--font-mono)' : 'var(--font-sans)'
                     }}
                   >
                     {a.aile === 'Plus' ? 'NGINX Plus' : a.aile}
@@ -646,7 +674,7 @@ function SurumAileKarti({
                     anahtar: v,
                     sayi: c,
                     etiket: <SurumMetni v={v} sarilir />,
-                    ipucu: surumIpucu(v, c, birlesik.get(v)?.hamlar),
+                    ipucu: surumIpucu(v, c, birlesik.get(v)?.hamlar)
                   }))}
                 max={max}
                 renk="var(--nh-hub)"
@@ -667,10 +695,12 @@ function SurumAileKarti({
 // ── Disk ───────────────────────────────────────────────────────────────────────
 /** GiB -> "512 MiB" / "50 GiB" / "7,5 GiB" / "1,5 TiB" (1 GiB altı MiB, "0 GiB" görünmesin). */
 function boyutYaz(g: number): string {
-  if (g > 0 && g < 1)
+  if (g > 0 && g < 1) {
     return `${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(g * 1024)} MiB`;
-  if (g >= 1024)
+  }
+  if (g >= 1024) {
     return `${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(g / 1024)} TiB`;
+  }
   return `${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: g < 10 ? 1 : 0 }).format(g)} GiB`;
 }
 
@@ -678,7 +708,7 @@ function boyutYaz(g: number): string {
 function DiskHucresi({
   v,
   yol,
-  tur = 'disk boyutu',
+  tur = 'disk boyutu'
 }: {
   v: string | null;
   yol: string;
@@ -706,7 +736,9 @@ function ServisCipleri({ h, sinir = 4 }: { h: NginxInvHost; sinir?: number }) {
   const [hepsi, setHepsi] = useState(false);
   const liste = servisler(h);
   const elle = elleAdlar(h);
-  if (!liste.length) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!liste.length) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   const gorunen = hepsi ? liste : liste.slice(0, sinir);
   return (
     <span className="flex flex-wrap items-center gap-1">
@@ -728,7 +760,7 @@ function ServisCipleri({ h, sinir = 4 }: { h: NginxInvHost; sinir?: number }) {
               fontFamily: 'var(--font-mono)',
               borderColor: elle.has(s) ? 'var(--accent-light)' : 'var(--border-subtle)',
               background: elle.has(s) ? 'var(--accent-bg)' : 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
             title={elle.has(s) ? 'Elle etiket' : 'conf.d dosya adından'}
           >
@@ -737,7 +769,7 @@ function ServisCipleri({ h, sinir = 4 }: { h: NginxInvHost; sinir?: number }) {
             )}
             {s}
           </span>
-        ),
+        )
       )}
       {liste.length > sinir && (
         <button
@@ -762,7 +794,7 @@ function DagilimKarti({
   items,
   total,
   onSec,
-  satirli,
+  satirli
 }: {
   title: string;
   items: NginxInvDist[];
@@ -805,7 +837,7 @@ function DagilimKarti({
                   {i.value}
                 </span>
               ),
-              ipucu: `${i.value}: ${nf(i.count)} sunucu${onSec ? ' — listele' : ''}`,
+              ipucu: `${i.value}: ${nf(i.count)} sunucu${onSec ? ' — listele' : ''}`
             }))}
             max={max}
             renk="var(--nh-hub)"
@@ -849,7 +881,7 @@ function DagilimKarti({
                     style={{
                       width: `${Math.max(2, (i.count / max) * 100)}%`,
                       background: 'var(--nh-hub)',
-                      opacity: n === 0 ? 0.9 : 0.5,
+                      opacity: n === 0 ? 0.9 : 0.5
                     }}
                   />
                 </span>
@@ -895,7 +927,7 @@ function DagilimKarti({
 function ServiceSunuculari({
   service,
   hosts,
-  unlisted,
+  unlisted
 }: {
   service: string;
   hosts: NginxInvHost[];
@@ -1002,7 +1034,7 @@ function AgHucresi({ v, mono = false }: { v: string | null | undefined; mono?: b
     <span
       style={{
         color: 'var(--text-secondary)',
-        fontFamily: mono ? 'var(--font-mono)' : undefined,
+        fontFamily: mono ? 'var(--font-mono)' : undefined
       }}
     >
       {t}
@@ -1032,7 +1064,7 @@ function SiraTh({
   onSirala,
   children,
   sag,
-  title,
+  title
 }: {
   k: SiraAnahtar;
   sira: { k: SiraAnahtar; yon: 1 | -1 };
@@ -1087,8 +1119,11 @@ export function NginxEnvanteri() {
   const serviceAc = (s: string) =>
     setAcikService((m) => {
       const y = new Set(m);
-      if (y.has(s)) y.delete(s);
-      else y.add(s);
+      if (y.has(s)) {
+        y.delete(s);
+      } else {
+        y.add(s);
+      }
       return y;
     });
 
@@ -1099,7 +1134,9 @@ export function NginxEnvanteri() {
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1125,15 +1162,23 @@ export function NginxEnvanteri() {
     void (async () => {
       try {
         const r = await denetimApi.nginxInventory();
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setData(r);
           setErr('');
-        } else setErr(r.message || 'Veri alınamadı.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive) setErr(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -1143,7 +1188,7 @@ export function NginxEnvanteri() {
 
   const hostByName = useMemo(
     () => new Map((data?.hosts ?? []).map((h) => [h.hostname, h])),
-    [data],
+    [data]
   );
 
   const ortamlar = useMemo(() => {
@@ -1164,7 +1209,7 @@ export function NginxEnvanteri() {
     >();
     for (const h of data?.hosts ?? []) {
       const o = kategoriOf(h);
-      if (!m.has(o))
+      if (!m.has(o)) {
         m.set(o, {
           ortam: o,
           alt: new Map(),
@@ -1175,8 +1220,9 @@ export function NginxEnvanteri() {
           os: new Map(),
           cpu: 0,
           bellek: 0,
-          etiketli: 0,
+          etiketli: 0
         });
+      }
       const g = m.get(o)!;
       g.hosts.push(h);
       const ham = ortamOf(h);
@@ -1185,13 +1231,17 @@ export function NginxEnvanteri() {
       g.lok.set(lok, (g.lok.get(lok) || 0) + 1);
       const v = surumAnahtari(h.nginx_version);
       g.surum.set(v, (g.surum.get(v) || 0) + 1);
-      if (!g.surumHam.has(v)) g.surumHam.set(v, new Set());
+      if (!g.surumHam.has(v)) {
+        g.surumHam.set(v, new Set());
+      }
       g.surumHam.get(v)!.add(String(h.nginx_version ?? '').trim());
       const os = h.os || '(bilinmiyor)';
       g.os.set(os, (g.os.get(os) || 0) + 1);
       g.cpu += Number.parseInt(String(h.cpu ?? ''), 10) || 0;
       g.bellek += gib(h.memory) || 0;
-      if (h.etiket) g.etiketli += 1;
+      if (h.etiket) {
+        g.etiketli += 1;
+      }
     }
     return [...m.values()].sort((a, b) => kategoriSirala(a.ortam, b.ortam));
   }, [data]);
@@ -1199,19 +1249,28 @@ export function NginxEnvanteri() {
   const etiketliSayi = useMemo(() => (data?.hosts ?? []).filter((h) => h.etiket).length, [data]);
 
   const hostRows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     const rows = data.hosts.filter((h) => {
-      if (ortamSuz && kategoriOf(h) !== ortamSuz) return false;
+      if (ortamSuz && kategoriOf(h) !== ortamSuz) {
+        return false;
+      }
       if (
         surumSuz &&
         (surumTuru === 'os'
           ? (h.os || '(bilinmiyor)') !== surumSuz
           : surumAnahtari(h.nginx_version) !== surumSuz)
-      )
+      ) {
         return false;
-      if (etiketliSuz && !h.etiket) return false;
-      if (!needle) return true;
+      }
+      if (etiketliSuz && !h.etiket) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
       return `${h.hostname} ${h.fqdn || ''} ${ortamAdi(ortamOf(h))} ${ortamOf(h)} ${h.location || ''} ${h.services || ''} ${h.ip || ''} ${h.domain || ''} ${h.subnet || ''} ${h.nginx_version || ''} ${surumEtiketi(h.nginx_version)} ${h.os || ''}`
         .toLowerCase()
         .includes(needle);
@@ -1250,8 +1309,9 @@ export function NginxEnvanteri() {
       const x = deger(a);
       const y = deger(b);
       // Değeri olmayan (disk "—") her iki yönde de en altta kalır.
-      if (x == null || y == null)
+      if (x == null || y == null) {
         return x == null && y == null ? a.hostname.localeCompare(b.hostname) : x == null ? 1 : -1;
+      }
       const c =
         sira.k === 'nginx'
           ? -surumKarsilastir(String(x), String(y))
@@ -1263,7 +1323,9 @@ export function NginxEnvanteri() {
   }, [data, q, ortamSuz, surumSuz, surumTuru, etiketliSuz, sira]);
 
   const serviceRows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = sq.trim().toLowerCase();
     return data.byService
       .filter((s) => !needle || s.service.toLowerCase().includes(needle))
@@ -1280,14 +1342,19 @@ export function NginxEnvanteri() {
       });
   }, [data, sq, hostByName]);
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <Note tone="danger" title="Envanter okunamadı">
         {err}
       </Note>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
 
   if (data.totals.hosts === 0) {
     return (
@@ -1301,7 +1368,7 @@ export function NginxEnvanteri() {
   const t = data.totals;
   const n = t.hosts;
   const lokasyonSayi = new Set(
-    data.hosts.map((h) => h.location).filter((l) => l && l !== '(bilinmiyor)'),
+    data.hosts.map((h) => h.location).filter((l) => l && l !== '(bilinmiyor)')
   ).size;
 
   const sunuculariAc = (o: { ortam?: string; surum?: string; os?: string }) => {
@@ -1322,7 +1389,7 @@ export function NginxEnvanteri() {
     { id: 'service', label: "Service'ler", sayi: t.services },
     { id: 'kaynak', label: 'Kaynaklar' },
     { id: 'sunucular', label: 'Sunucular', sayi: n },
-    { id: 'upstream', label: 'Upstream Envanteri' },
+    { id: 'upstream', label: 'Upstream Envanteri' }
   ];
 
   const kpi = (etiket: string, deger: React.ReactNode, ipucu?: string, uyari?: boolean) => (
@@ -1334,7 +1401,7 @@ export function NginxEnvanteri() {
         className="mt-1 text-xl font-semibold tabular-nums leading-none"
         style={{
           color: uyari ? 'var(--status-warning-text)' : 'var(--text-primary)',
-          fontFamily: 'var(--font-display)',
+          fontFamily: 'var(--font-display)'
         }}
       >
         {deger}
@@ -1355,7 +1422,7 @@ export function NginxEnvanteri() {
         style={{
           borderColor: 'var(--border-subtle)',
           background: 'var(--bg-surface)',
-          boxShadow: 'var(--shadow-xs)',
+          boxShadow: 'var(--shadow-xs)'
         }}
         data-testid="filo-ozeti"
       >
@@ -1396,7 +1463,7 @@ export function NginxEnvanteri() {
                   key={o.ortam}
                   style={{
                     width: `${(o.hosts.length / n) * 100}%`,
-                    background: ortamRengi(o.ortam),
+                    background: ortamRengi(o.ortam)
                   }}
                   title={`${ortamAdi(o.ortam)}: ${o.hosts.length} sunucu (${altDokum(o.alt)})`}
                 />
@@ -1445,16 +1512,16 @@ export function NginxEnvanteri() {
               t.memory.unparsed
                 ? `${t.memory.unparsed} sunucunun bellek değeri çözümlenemedi, toplama dahil değil`
                 : undefined,
-              !!t.memory.unparsed,
+              !!t.memory.unparsed
             )}
             {kpi(
               'nginx sürümü',
               nf(
                 data.hosts.length
                   ? new Set(data.hosts.map((h) => surumAnahtari(h.nginx_version))).size
-                  : t.nginxVersions,
+                  : t.nginxVersions
               ),
-              'farklı sürüm sayısı (unknown/boş tek "bilinmiyor" sayılır)',
+              'farklı sürüm sayısı (unknown/boş tek "bilinmiyor" sayılır)'
             )}
             {kpi(
               '/usr/nginx',
@@ -1468,7 +1535,7 @@ export function NginxEnvanteri() {
                 </span>
               </>,
               t.diskNginx.unparsed ? `${t.diskNginx.unparsed} sunucu çözümlenemedi` : undefined,
-              !!t.diskNginx.unparsed,
+              !!t.diskNginx.unparsed
             )}
             {kpi(
               '/web_log',
@@ -1482,7 +1549,7 @@ export function NginxEnvanteri() {
                 </span>
               </>,
               t.diskWebLog.unparsed ? `${t.diskWebLog.unparsed} sunucu çözümlenemedi` : undefined,
-              !!t.diskWebLog.unparsed,
+              !!t.diskWebLog.unparsed
             )}
             {kpi('işletim sistemi', nf(t.osVersions), 'farklı OS sürümü')}
           </dl>
@@ -1523,7 +1590,7 @@ export function NginxEnvanteri() {
                     className="px-1.5 rounded-full text-[10.5px] tabular-nums"
                     style={{
                       background: aktif ? 'var(--bg-elevated)' : 'transparent',
-                      color: 'var(--text-muted)',
+                      color: 'var(--text-muted)'
                     }}
                   >
                     {nf(v.sayi)}
@@ -1557,7 +1624,7 @@ export function NginxEnvanteri() {
             {ortamlar.map((o) => {
               const lokMax = Math.max(1, ...o.lok.values());
               const osler = [...o.os.entries()].sort(
-                (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+                (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
               );
               const surumMax = Math.max(1, ...o.surum.values());
               const osMax = Math.max(1, ...o.os.values());
@@ -1580,7 +1647,7 @@ export function NginxEnvanteri() {
                           className="text-[15px] font-semibold"
                           style={{
                             color: 'var(--text-primary)',
-                            fontFamily: 'var(--font-display)',
+                            fontFamily: 'var(--font-display)'
                           }}
                           title={`${ortamAdi(o.ortam)}: ${altDokum(o.alt)}`}
                           data-testid="ortam-alt-dokum"
@@ -1620,7 +1687,7 @@ export function NginxEnvanteri() {
                                 {l}
                               </span>
                             ),
-                            ipucu: `${l}: ${nf(c)} sunucu`,
+                            ipucu: `${l}: ${nf(c)} sunucu`
                           }))}
                         max={lokMax}
                         renk={ortamRengi(o.ortam)}
@@ -1638,7 +1705,7 @@ export function NginxEnvanteri() {
                           anahtar: v,
                           sayi: c,
                           etiket: <SurumMetni v={v} sarilir />,
-                          ipucu: surumIpucu(v, c, o.surumHam.get(v), `${ortamAdi(o.ortam)} · `),
+                          ipucu: surumIpucu(v, c, o.surumHam.get(v), `${ortamAdi(o.ortam)} · `)
                         }))}
                         max={surumMax}
                         renk={ortamRengi(o.ortam)}
@@ -1660,7 +1727,7 @@ export function NginxEnvanteri() {
                               {v}
                             </span>
                           ),
-                          ipucu: `${ortamAdi(o.ortam)} · ${v}: ${nf(c)} sunucu — listele`,
+                          ipucu: `${ortamAdi(o.ortam)} · ${v}: ${nf(c)} sunucu — listele`
                         }))}
                         max={osMax}
                         renk={ortamRengi(o.ortam)}
@@ -1766,7 +1833,7 @@ export function NginxEnvanteri() {
                     'ortamlar',
                     'ortam_ayrinti',
                     'sunucular',
-                    'nginx_surumleri',
+                    'nginx_surumleri'
                   ],
                   serviceRows.map((s) => [
                     s.service,
@@ -1776,8 +1843,8 @@ export function NginxEnvanteri() {
                     (s.hostnames ?? []).join(' '),
                     [...new Set(s.hs.map((h) => surumAnahtari(h.nginx_version)))]
                       .sort(surumKarsilastir)
-                      .join('; '),
-                  ]),
+                      .join('; ')
+                  ])
                 )
               }
               className={btnIkincil}
@@ -1812,7 +1879,7 @@ export function NginxEnvanteri() {
                         className="cursor-pointer hover:bg-[var(--bg-elevated)]"
                         style={{
                           borderTop: '1px solid var(--border-subtle)',
-                          background: acik ? 'var(--bg-elevated)' : undefined,
+                          background: acik ? 'var(--bg-elevated)' : undefined
                         }}
                       >
                         <td className="px-4 py-2">
@@ -1974,7 +2041,7 @@ export function NginxEnvanteri() {
                         'services_otomatik',
                         'etiket_kipi',
                         'disk_usr_nginx',
-                        'disk_web_log',
+                        'disk_web_log'
                       ],
                       hostRows.map((h) => [
                         h.hostname,
@@ -1997,8 +2064,8 @@ export function NginxEnvanteri() {
                         h.etiket ? h.etiket.oto.join(',') : h.services || '',
                         h.etiket ? h.etiket.mod : '',
                         h.disk_usr_nginx || '',
-                        h.disk_web_log || '',
-                      ]),
+                        h.disk_web_log || ''
+                      ])
                     )
                   }
                   className={btnIkincil}
@@ -2018,8 +2085,8 @@ export function NginxEnvanteri() {
                 ...ortamlar.map((o) => ({
                   ortam: o.ortam,
                   ad: ortamAdi(o.ortam),
-                  sayi: o.hosts.length,
-                })),
+                  sayi: o.hosts.length
+                }))
               ].map((o) => {
                 const aktif = ortamSuz === o.ortam;
                 return (
@@ -2032,7 +2099,7 @@ export function NginxEnvanteri() {
                     style={{
                       borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
                       background: aktif ? 'var(--accent-bg)' : 'var(--bg-surface)',
-                      color: aktif ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      color: aktif ? 'var(--text-primary)' : 'var(--text-secondary)'
                     }}
                   >
                     {o.ortam && (
@@ -2058,7 +2125,7 @@ export function NginxEnvanteri() {
                   style={{
                     borderColor: etiketliSuz ? 'var(--accent)' : 'var(--border-subtle)',
                     background: etiketliSuz ? 'var(--accent-bg)' : 'var(--bg-surface)',
-                    color: 'var(--text-secondary)',
+                    color: 'var(--text-secondary)'
                   }}
                 >
                   <TagIcon className="w-3.5 h-3.5" aria-hidden="true" /> Elle etiketli
@@ -2073,7 +2140,7 @@ export function NginxEnvanteri() {
                   style={{
                     borderColor: 'var(--accent)',
                     background: 'var(--accent-bg)',
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
                   }}
                   data-testid="surum-suzgeci"
                 >

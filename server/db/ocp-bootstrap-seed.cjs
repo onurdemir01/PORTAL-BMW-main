@@ -25,7 +25,9 @@ const VAULT_SEED_FLAG = 'ocp_vault_key_seed_v1';
 function parseInventoryKey(key) {
   const k = String(key || '').trim();
   const i = k.lastIndexOf('_');
-  if (i <= 0 || i === k.length - 1) return { tenant: k, env: k };
+  if (i <= 0 || i === k.length - 1) {
+    return { tenant: k, env: k };
+  }
   return { tenant: k.slice(0, i), env: k.slice(i + 1) };
 }
 
@@ -33,7 +35,7 @@ function parseInventoryKey(key) {
 function buildSeedRows(
   inventory = ocpTohumu().INVENTORY,
   jumpHosts = ocpTohumu().CLUSTER_JUMP_HOSTS,
-  varsayilanKullanici = ocpTohumu().DEFAULT_OCP_USERNAME,
+  varsayilanKullanici = ocpTohumu().DEFAULT_OCP_USERNAME
 ) {
   const rows = [];
   for (const [key, group] of Object.entries(inventory)) {
@@ -50,7 +52,7 @@ function buildSeedRows(
         ocp_username: group.username || varsayilanKullanici || null,
         // Cluster'a ozel jump server yoksa NULL birakilir; calisma aninda
         // ocp_terminal_host_map(tenant, env) yedegi devreye girer.
-        terminal_host: jumpHosts[clusterName] || null,
+        terminal_host: jumpHosts[clusterName] || null
       });
     }
   }
@@ -65,7 +67,7 @@ async function seedClusters(rows) {
     try {
       const { rows: existing } = await db.query(
         `SELECT TOP 1 id FROM ocp_cluster_index WHERE env=$1 AND tenant=$2 AND cluster_name=$3`,
-        [r.env, r.tenant, r.cluster_name],
+        [r.env, r.tenant, r.cluster_name]
       );
       // VAR OLAN SATIRA DOKUNULMAZ: admin'in yaptigi duzenlemeler (aktiflik, jump server,
       // gorunen ad) korunur — seed yalnizca EKSIK olani tamamlar.
@@ -86,8 +88,8 @@ async function seedClusters(rows) {
           r.api_url,
           r.vault_credential_key,
           r.ocp_username,
-          r.terminal_host,
-        ],
+          r.terminal_host
+        ]
       );
       inserted++;
     } catch (e) {
@@ -106,7 +108,7 @@ async function seedTerminalHostMap(map = ocpTohumu().TERMINAL_HOST_MAP) {
     try {
       const { rows } = await db.query(
         `SELECT TOP 1 id FROM ocp_terminal_host_map WHERE tenant=$1 AND env=$2`,
-        [tenant, env],
+        [tenant, env]
       );
       if (rows.length) {
         skipped++;
@@ -114,7 +116,7 @@ async function seedTerminalHostMap(map = ocpTohumu().TERMINAL_HOST_MAP) {
       }
       await db.query(
         `INSERT INTO ocp_terminal_host_map (tenant, env, terminal_host, is_active) VALUES ($1,$2,$3,1)`,
-        [tenant, env, host],
+        [tenant, env, host]
       );
       inserted++;
     } catch (e) {
@@ -134,7 +136,7 @@ async function seedVaultKeys(keys = ocpTohumu().VAULT_KEYS) {
     try {
       const { rows } = await db.query(
         `SELECT TOP 1 id FROM ocp_vault_key_catalog WHERE key_name = $1`,
-        [k.key_name],
+        [k.key_name]
       );
       if (rows.length) {
         skipped++;
@@ -143,7 +145,7 @@ async function seedVaultKeys(keys = ocpTohumu().VAULT_KEYS) {
       await db.query(
         `INSERT INTO ocp_vault_key_catalog (key_name, default_username, description, is_active)
          VALUES ($1,$2,$3,1)`,
-        [k.key_name, k.default_username || null, k.description || null],
+        [k.key_name, k.default_username || null, k.description || null]
       );
       inserted++;
     } catch (e) {
@@ -165,14 +167,16 @@ async function seedVaultKeysOnce({ force = false } = {}) {
       console.warn('[OcpSeed] vault isareti okunamadi, seed atlandi:', e.message);
       return { skipped: true, reason: 'flag_read_failed' };
     }
-    if (flag) return { skipped: true, reason: 'already_seeded' };
+    if (flag) {
+      return { skipped: true, reason: 'already_seeded' };
+    }
   }
 
   // Kurum ayarinda tohum yoksa isaret KONMAZ: ayar sonradan verilince ilk kurulum yine calissin.
   const tohum = ocpTohumu();
   if (!tohum.VAULT_KEYS.length) {
     console.warn(
-      `[OcpSeed] vault tohumu yok (${tohum.hata || 'ocp.tohum.vaultAnahtarlari bos'}), atlandi.`,
+      `[OcpSeed] vault tohumu yok (${tohum.hata || 'ocp.tohum.vaultAnahtarlari bos'}), atlandi.`
     );
     return { skipped: true, reason: 'tohum_yok' };
   }
@@ -181,7 +185,7 @@ async function seedVaultKeysOnce({ force = false } = {}) {
   // atilmaz ki bir sonraki acilista tekrar denensin.
   if (result.inserted === 0 && result.skipped === 0 && result.failed > 0) {
     console.warn(
-      `[OcpSeed] hicbir vault anahtari yazilamadi (${result.failed} hata) — isaret ATILMADI.`,
+      `[OcpSeed] hicbir vault anahtari yazilamadi (${result.failed} hata) — isaret ATILMADI.`
     );
     return { skipped: false, incomplete: true, vaultKeys: result };
   }
@@ -189,11 +193,11 @@ async function seedVaultKeysOnce({ force = false } = {}) {
     VAULT_SEED_FLAG,
     JSON.stringify({ at: new Date().toISOString(), ...result }),
     {
-      description: 'OCP vault anahtar katalogu ilk kurulumu (bir kerelik).',
-    },
+      description: 'OCP vault anahtar katalogu ilk kurulumu (bir kerelik).'
+    }
   );
   console.log(
-    `[OcpSeed] vault anahtari: ${result.inserted} eklendi / ${result.skipped} zaten vardi.`,
+    `[OcpSeed] vault anahtari: ${result.inserted} eklendi / ${result.skipped} zaten vardi.`
   );
   return { skipped: false, vaultKeys: result };
 }
@@ -217,7 +221,9 @@ async function seedOcpBootstrapOnce({ force = false } = {}) {
       console.warn('[OcpSeed] isaret okunamadi, seed atlandi:', e.message);
       return { skipped: true, reason: 'flag_read_failed' };
     }
-    if (flag) return { skipped: true, reason: 'already_seeded', vault };
+    if (flag) {
+      return { skipped: true, reason: 'already_seeded', vault };
+    }
   }
 
   const tohum = ocpTohumu();
@@ -225,7 +231,7 @@ async function seedOcpBootstrapOnce({ force = false } = {}) {
   // Kurum ayarinda tohum yoksa isaret KONMAZ (ayar sonradan verilince ilk kurulum yine calissin).
   if (!rows.length) {
     console.warn(
-      `[OcpSeed] cluster tohumu yok (${tohum.hata || 'ocp.tohum.envanter bos'}), atlandi.`,
+      `[OcpSeed] cluster tohumu yok (${tohum.hata || 'ocp.tohum.envanter bos'}), atlandi.`
     );
     return { skipped: true, reason: 'tohum_yok', vault };
   }
@@ -237,7 +243,7 @@ async function seedOcpBootstrapOnce({ force = false } = {}) {
     clusters,
     terminalHostMap: hostMap,
     vault,
-    totalCandidates: rows.length,
+    totalCandidates: rows.length
   };
 
   // ISARET, SEED GERCEKTEN CALISTIYSA yazilir. Hicbir satir eklenemediyse VE hicbiri zaten
@@ -247,19 +253,19 @@ async function seedOcpBootstrapOnce({ force = false } = {}) {
   if (nothingWorked) {
     console.warn(
       `[OcpSeed] hicbir cluster yazilamadi (${clusters.failed} hata) — isaret ATILMADI, ` +
-        `bir sonraki acilista tekrar denenecek.`,
+        `bir sonraki acilista tekrar denenecek.`
     );
     return { skipped: false, incomplete: true, ...summary };
   }
 
   await settings.setSetting(SEED_FLAG, JSON.stringify(summary), {
     description:
-      'OCP katalog ilk kurulumu (bir kerelik). Silinirse bir sonraki boot yeniden calisir.',
+      'OCP katalog ilk kurulumu (bir kerelik). Silinirse bir sonraki boot yeniden calisir.'
   });
 
   console.log(
     `[OcpSeed] cluster: ${clusters.inserted} eklendi (pasif) / ${clusters.skipped} zaten vardi; ` +
-      `yedek esleme: ${hostMap.inserted} eklendi / ${hostMap.skipped} zaten vardi.`,
+      `yedek esleme: ${hostMap.inserted} eklendi / ${hostMap.skipped} zaten vardi.`
   );
   return { skipped: false, ...summary };
 }
@@ -271,5 +277,5 @@ module.exports = {
   VAULT_SEED_FLAG,
   // saf yardimcilar — birim testleri icin
   parseInventoryKey,
-  buildSeedRows,
+  buildSeedRows
 };

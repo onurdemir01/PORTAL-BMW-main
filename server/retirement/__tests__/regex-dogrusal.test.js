@@ -32,11 +32,11 @@ test('RT1 ADRES_RE: test() sonucu ayni, kotu girdide hizli', () => {
       'ali.veli@sirket.invalid',
       'a@b.c,d@e.f',
       'a <a@b.c>',
-      '"a"@b.c',
+      '"a"@b.c'
     ],
     onek: ['ali@', 'a.b@', 'x_1@', 'ş@'],
     maks: 6,
-    enAzEslesen: 150,
+    enAzEslesen: 150
   });
   H.hizli(yeni, `a@${'.a'.repeat(25000)} `, { kip: 'test' });
   H.hizli(yeni, `a@a${'.'.repeat(50000)}`, { kip: 'test' });
@@ -49,7 +49,7 @@ test('RT2 awxIsAdresi sondaki egik cizgi kirpma: cikti ayni, kotu girdide hizli'
     yeni,
     kip: 'replace',
     tokenlar: ['/', '/', '/', 'https:', 'awx.local', ':8043', 'a', ' ', '\n', 'ş'],
-    enAzEslesen: 500,
+    enAzEslesen: 500
   });
   H.hizli(yeni, `${'/'.repeat(50000)}a`, { kip: 'replace' });
 });

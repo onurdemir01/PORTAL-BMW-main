@@ -24,9 +24,13 @@ function commentLinesWithOddQuotes(text) {
   const bad = [];
   text.split('\n').forEach((line, i) => {
     const trimmed = line.trim();
-    if (!trimmed.startsWith('#')) return;
+    if (!trimmed.startsWith('#')) {
+      return;
+    }
     const singles = (trimmed.match(/'/g) || []).length;
-    if (singles % 2 === 1) bad.push(`${i + 1}: ${trimmed}`);
+    if (singles % 2 === 1) {
+      bad.push(`${i + 1}: ${trimmed}`);
+    }
   });
   return bad;
 }
@@ -39,12 +43,16 @@ function extractShellBlocks(text) {
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^(\s*)(ansible\.builtin\.)?(shell|command):\s*\|/);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const baseIndent = m[1].length;
     const body = [];
     for (let j = i + 1; j < lines.length; j++) {
       const line = lines[j];
-      if (line.trim() && line.length - line.trimStart().length <= baseIndent) break;
+      if (line.trim() && line.length - line.trimStart().length <= baseIndent) {
+        break;
+      }
       body.push(line);
     }
     blocks.push({ startLine: i + 1, body: body.join('\n') });
@@ -56,7 +64,7 @@ test('playbook shell bloklarindaki yorumlarda dengesiz tek tirnak YOK', () => {
   const files = allPlaybookFiles();
   assert.ok(
     files.length >= MIN_PLAYBOOK_COUNT,
-    `yalnizca ${files.length} playbook bulundu — toplayici yanlis dizine bakiyor olabilir`,
+    `yalnizca ${files.length} playbook bulundu — toplayici yanlis dizine bakiyor olabilir`
   );
   assert.ok(files.length > 0, 'playbook dizini bos olmamali');
 
@@ -78,7 +86,7 @@ test('tespit mantigi gercekten calisiyor (yanlis-negatif korumasi)', () => {
     '        ansible.builtin.shell: |',
     "          # DeploymentConfig API'si kapaliysa",
     "          oc get pods -o jsonpath='{.items[*].metadata.name}'",
-    '        args:',
+    '        args:'
   ].join('\n');
 
   const blocks = extractShellBlocks(sample);

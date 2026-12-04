@@ -15,8 +15,8 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { username: 'admin', role: 'Admin' },
     canViewPage: () => true,
-    canSee: () => true,
-  }),
+    canSee: () => true
+  })
 }));
 
 vi.mock('@/contexts/JobTrackerContext', () => ({
@@ -29,16 +29,16 @@ vi.mock('@/contexts/JobTrackerContext', () => ({
         status: 'running',
         output: 'PLAY [all] ***\n',
         minimized: false,
-        done: false,
-      },
-    ],
-  }),
+        done: false
+      }
+    ]
+  })
 }));
 
 vi.mock('@/api/selfServiceApi', () => ({
   selfServiceApi: {
-    get: vi.fn(),
-  },
+    get: vi.fn()
+  }
 }));
 
 vi.mock('@/api/ansibleApi', async () => {
@@ -55,8 +55,8 @@ vi.mock('@/api/ansibleApi', async () => {
       ocoValidate: vi.fn(),
       saveSsItem: vi.fn(),
       deleteSsItem: vi.fn(),
-      ssHistory: vi.fn(),
-    },
+      ssHistory: vi.fn()
+    }
   };
 });
 
@@ -73,8 +73,8 @@ vi.mock('@/api/dynatraceApi', async () => {
       events: vi.fn(),
       entities: vi.fn(),
       metrics: vi.fn(),
-      queryMetrics: vi.fn(),
-    },
+      queryMetrics: vi.fn()
+    }
   };
 });
 
@@ -87,8 +87,8 @@ vi.mock('@/api/instanaApi', async () => {
       health: vi.fn(),
       events: vi.fn(),
       applications: vi.fn(),
-      services: vi.fn(),
-    },
+      services: vi.fn()
+    }
   };
 });
 
@@ -99,8 +99,8 @@ vi.mock('@/api/splunkApi', async () => {
     splunkApi: {
       ...actual.splunkApi,
       health: vi.fn(),
-      search: vi.fn(),
-    },
+      search: vi.fn()
+    }
   };
 });
 
@@ -116,9 +116,9 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           label: 'Ansible',
           icon: 'cmd',
           sortOrder: 1,
-          isActive: true,
-        },
-      ],
+          isActive: true
+        }
+      ]
     });
     vi.mocked(ansibleApi.ssItems).mockResolvedValue({
       ok: true,
@@ -130,7 +130,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           awxServerId: 1,
           awxTemplateId: 42,
           enabled: true,
-          order: 1,
+          order: 1
         },
         {
           id: 'item-2',
@@ -139,9 +139,9 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           awxServerId: 1,
           awxTemplateId: 43,
           enabled: false,
-          order: 2,
-        },
-      ],
+          order: 2
+        }
+      ]
     });
     vi.mocked(ansibleApi.surveySpec).mockResolvedValue({
       ok: true,
@@ -154,7 +154,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
         jobTags: { enabled: false, current: '' },
         skipTags: { enabled: false, current: '' },
         verbosity: { enabled: true, current: 0 },
-        jobType: { enabled: true, current: 'run' },
+        jobType: { enabled: true, current: 'run' }
       },
       fields: [
         {
@@ -165,7 +165,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           hidden: false,
           defaultValue: 'prod',
           choices: ['prod', 'test'],
-          description: 'Target environment',
+          description: 'Target environment'
         },
         {
           name: 'port',
@@ -175,7 +175,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           hidden: false,
           defaultValue: '8080',
           choices: [],
-          description: 'Listen port',
+          description: 'Listen port'
         },
         {
           name: 'tags',
@@ -185,7 +185,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           hidden: false,
           defaultValue: '',
           choices: ['web', 'api'],
-          description: 'Tags',
+          description: 'Tags'
         },
         {
           name: 'notes',
@@ -195,9 +195,9 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           hidden: false,
           defaultValue: '',
           choices: [],
-          description: 'Extra notes',
-        },
-      ],
+          description: 'Extra notes'
+        }
+      ]
     });
   });
 
@@ -211,12 +211,12 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
       .mockResolvedValueOnce({
         ok: true,
         ocoRequired: true,
-        message: 'Production ortaminda OCO gerekli.',
+        message: 'Production ortaminda OCO gerekli.'
       } as never)
       .mockResolvedValueOnce({
         ok: true,
         jobId: 777,
-        status: 'running',
+        status: 'running'
       } as never);
     vi.mocked(ansibleApi.ocoValidate).mockResolvedValue({
       ok: true,
@@ -228,8 +228,8 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
         windowEndText: '14:00',
         equal: false,
         phase: 'inside',
-        canRunNow: true,
-      },
+        canRunNow: true
+      }
     });
 
     render(
@@ -237,7 +237,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
         <Routes>
           <Route path="/self-service/:slug?" element={<SelfServicePage />} />
         </Routes>
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
     await waitFor(() => expect(screen.getAllByText('Başlat').length).toBeGreaterThan(0));
@@ -265,7 +265,7 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
 
     // Enter OCO number and lookup
     fireEvent.change(screen.getByPlaceholderText('ör. 22502813'), {
-      target: { value: '22502813' },
+      target: { value: '22502813' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Sorgula' }));
 
@@ -277,12 +277,12 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
       ok: true,
       configured: true,
       mcpConnected: true,
-      environment: 'prod',
+      environment: 'prod'
     });
     vi.mocked(dynatraceApi.environments).mockResolvedValue({
       ok: true,
       aliases: ['prod', 'test'],
-      defaultAlias: 'prod',
+      defaultAlias: 'prod'
     });
     vi.mocked(dynatraceApi.problems).mockResolvedValue({
       ok: true,
@@ -294,13 +294,13 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           status: 'OPEN',
           severityLevel: 'PERFORMANCE',
           impactLevel: 'INFRASTRUCTURE',
-          startTime: new Date().toISOString(),
-        },
-      ],
+          startTime: new Date().toISOString()
+        }
+      ]
     });
     vi.mocked(dynatraceApi.problemDetails).mockResolvedValue({
       ok: true,
-      text: 'Details in json:\n{"displayId":"P-101","title":"High CPU","status":"OPEN","severityLevel":"PERFORMANCE","impactLevel":"INFRASTRUCTURE","startTime":1700000000000,"endTime":-1,"affectedEntities":[{"name":"host1"}],"evidenceDetails":{"details":[{"evidenceType":"METRIC","displayName":"CPU usage","valueBeforeChangePoint":12.5,"valueAfterChangePoint":95.2,"unit":"Percent"}]}}\nhttps://dt.example.test/#problemdetails;pid=<problemId>',
+      text: 'Details in json:\n{"displayId":"P-101","title":"High CPU","status":"OPEN","severityLevel":"PERFORMANCE","impactLevel":"INFRASTRUCTURE","startTime":1700000000000,"endTime":-1,"affectedEntities":[{"name":"host1"}],"evidenceDetails":{"details":[{"evidenceType":"METRIC","displayName":"CPU usage","valueBeforeChangePoint":12.5,"valueAfterChangePoint":95.2,"unit":"Percent"}]}}\nhttps://dt.example.test/#problemdetails;pid=<problemId>'
     });
     vi.mocked(dynatraceApi.events).mockResolvedValue({
       ok: true,
@@ -310,9 +310,9 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           eventType: 'CUSTOM_INFO',
           status: 'OPEN',
           title: 'Deployment event',
-          startTime: new Date().toISOString(),
-        },
-      ],
+          startTime: new Date().toISOString()
+        }
+      ]
     });
     vi.mocked(dynatraceApi.entities).mockResolvedValue({
       ok: true,
@@ -321,27 +321,27 @@ describe('SelfServicePage and DynatracePage Coverage', () => {
           entityId: 'HOST-1',
           displayName: 'srv01.corp',
           type: 'HOST',
-          tags: 'env:prod',
-        },
-      ],
+          tags: 'env:prod'
+        }
+      ]
     });
     vi.mocked(instanaApi.health).mockResolvedValue({
       ok: true,
       configured: true,
       env: 'prod',
-      mcpUrl: 'https://instana-mcp.example',
+      mcpUrl: 'https://instana-mcp.example'
     });
     vi.mocked(splunkApi.health).mockResolvedValue({
       ok: true,
       configured: false,
       reachable: false,
-      message: 'Splunk not configured',
+      message: 'Splunk not configured'
     });
 
     render(
       <MemoryRouter>
         <DynatracePage />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
     await waitFor(() => expect(screen.getByText('High CPU on host1')).toBeTruthy());

@@ -168,17 +168,17 @@ export const cryptoHubApi = {
 
   overview: (tenant: string, fresh = false): Promise<CryptoOverview> =>
     fetch(`${BASE}/overview?tenant=${encodeURIComponent(tenant)}${fresh ? '&fresh=1' : ''}`).then(
-      safeJson,
+      safeJson
     ),
 
   /** Taramayı şimdi koştur (salt okunur iş; yalnız seçili kiracı). */
   rescan: (
-    tenant: string,
+    tenant: string
   ): Promise<{ ok: boolean; jobId?: number | null; awxServerId?: number; message?: string }> =>
     fetch(`${BASE}/rescan`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant }),
+      body: JSON.stringify({ tenant })
     }).then(safeJson),
 
   actions: (): Promise<{ ok: boolean; actions: CryptoActionDef[]; message?: string }> =>
@@ -188,18 +188,18 @@ export const cryptoHubApi = {
   plan: (
     tenant: string,
     action: string,
-    version = '',
+    version = ''
   ): Promise<{ ok: boolean; plan?: CryptoPlan; message?: string }> =>
     fetch(
       `${BASE}/plan?tenant=${encodeURIComponent(tenant)}&action=${encodeURIComponent(action)}` +
-        (version ? `&version=${encodeURIComponent(version)}` : ''),
+        (version ? `&version=${encodeURIComponent(version)}` : '')
     ).then(safeJson),
 
   jobStatus: (
     awxServerId: number,
-    jobId: number,
+    jobId: number
   ): Promise<{ ok: boolean; status: string; output?: string; message?: string }> =>
-    fetch(`${BASE}/job-status/${awxServerId}/${jobId}`).then(safeJson),
+    fetch(`${BASE}/job-status/${awxServerId}/${jobId}`).then(safeJson)
 };
 
 // ── İşlemler (log / pod silme / rollout / replika), 2026-09-26 ────────────────────────
@@ -478,14 +478,14 @@ export const cryptoOpsApi = {
     fetch(`${BASE}/ops`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   /** reveal=true: values satırları MASKESİZ döner ve bu istek denetim kaydına yazılır. */
   result: (
     awxServerId: number,
     jobId: number,
-    reveal = false,
+    reveal = false
   ): Promise<{ ok: boolean; status: string; result: CryptoOpsResult | null; message?: string }> =>
     fetch(`${BASE}/ops-result/${awxServerId}/${jobId}${reveal ? '?reveal=1' : ''}`).then(safeJson),
 
@@ -507,8 +507,8 @@ export const cryptoOpsApi = {
     fetch(`${BASE}/values-apply`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }).then(safeJson),
+      body: JSON.stringify(body)
+    }).then(safeJson)
 };
 
 // ── Indexer / Node değişikliği (2026-11-02) ──────────────────────────────────────────
@@ -872,7 +872,7 @@ const postJson = (url: string, body: unknown) =>
   fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   }).then(safeJson);
 
 export const cryptoNodeApi = {
@@ -910,10 +910,10 @@ export const cryptoNodeApi = {
     fetch(`${BASE}/smart-config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ smart }),
+      body: JSON.stringify({ smart })
     }).then(safeJson),
 
   /** Yalnız Admin: kaydedilmemiş şablon, gerçek talep yoluyla render edilir. Smart'a GİTMEZ. */
   smartAyarOnizle: (metadataFields: string): Promise<NodeSmartOnizleme> =>
-    postJson(`${BASE}/smart-config/onizle`, { metadataFields }),
+    postJson(`${BASE}/smart-config/onizle`, { metadataFields })
 };

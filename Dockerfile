@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22.23.4-alpine AS builder
+FROM node:22.23.5-alpine AS builder
 WORKDIR /build
 # Paketlerin kurulum betikleri hicbir npm komutunda calismaz (tedarik zinciri; Sonar docker:S6505).
 ENV npm_config_ignore_scripts=true
@@ -26,7 +26,7 @@ COPY docs/ ./docs/
 RUN npm run build \
   && npm run paket -- --cikti /out/app --derleme-yok
 
-FROM node:22.23.4-alpine AS runtime
+FROM node:22.23.5-alpine AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production \

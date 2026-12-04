@@ -46,7 +46,9 @@ export function paramsFor(source: ChoicesSource, values: Record<string, string>)
     out[param] = String(values[fieldName] ?? '').trim();
   }
   for (const [k, v] of Object.entries(source.options || {})) {
-    if (String(v ?? '').trim()) out[k] = String(v).trim();
+    if (String(v ?? '').trim()) {
+      out[k] = String(v).trim();
+    }
   }
   return out;
 }
@@ -60,14 +62,14 @@ export default function DynamicChoiceSelect({
   onBlur,
   error,
   multiple = false,
-  alanlar,
+  alanlar
 }: Props) {
   const params = paramsFor(source, values);
   const paramsKey = JSON.stringify(params);
   const optional = new Set(source.optional || []);
   const bound = new Set(Object.keys(source.params || {}));
   const missingParam = Object.entries(params).some(
-    ([k, v]) => bound.has(k) && !v && !optional.has(k),
+    ([k, v]) => bound.has(k) && !v && !optional.has(k)
   );
   const [choices, setChoices] = useState<DynamicChoice[]>([]);
   const [loading, setLoading] = useState(false);
@@ -79,7 +81,7 @@ export default function DynamicChoiceSelect({
   // `useAsyncEffect`: govdedeki setState'ler artik effect flush'inda SENKRON
   // calismiyor (mikro-goreve ertelenir). Iptal bayragi hook'tan gelir.
   useAsyncEffect(
-    async (alive) => {
+    (alive) => {
       if (missingParam) {
         setChoices([]);
         return;
@@ -89,7 +91,9 @@ export default function DynamicChoiceSelect({
       ansibleApi
         .choices(source.source, params)
         .then((r) => {
-          if (!alive()) return;
+          if (!alive()) {
+            return;
+          }
           if (!r.ok) {
             setErr(r.message || 'Seçenekler yüklenemedi.');
             setChoices([]);
@@ -99,19 +103,25 @@ export default function DynamicChoiceSelect({
           // Bağımlı alan değişti ve eski seçim yeni listede yok -> temizle (çokluda: yalnız listede olmayanlar düşer).
           if (multiple) {
             const keep = splitMulti(value).filter((v) =>
-              (r.choices || []).some((c) => c.value === v),
+              (r.choices || []).some((c) => c.value === v)
             );
-            if (keep.length !== splitMulti(value).length) onChange(keep.join(MULTI_SEP));
-          } else if (value && !(r.choices || []).some((c) => c.value === value)) onChange('');
+            if (keep.length !== splitMulti(value).length) {
+              onChange(keep.join(MULTI_SEP));
+            }
+          } else if (value && !(r.choices || []).some((c) => c.value === value)) {
+            onChange('');
+          }
         })
         .catch((e: unknown) => {
-          if (!alive()) return;
+          if (!alive()) {
+            return;
+          }
           setErr(e instanceof Error ? e.message : String(e));
           setChoices([]);
         })
         .finally(() => alive() && setLoading(false));
     },
-    [source.source, paramsKey, missingParam],
+    [source.source, paramsKey, missingParam]
   );
 
   const groups = useMemo(() => {
@@ -121,13 +131,15 @@ export default function DynamicChoiceSelect({
           (c) =>
             c.label.toLowerCase().includes(f) ||
             c.value.toLowerCase().includes(f) ||
-            (c.alt || '').toLowerCase().includes(f),
+            (c.alt || '').toLowerCase().includes(f)
         )
       : choices;
     const m = new Map<string, DynamicChoice[]>();
     for (const c of list) {
       const g = c.group || '';
-      if (!m.has(g)) m.set(g, []);
+      if (!m.has(g)) {
+        m.set(g, []);
+      }
       m.get(g)!.push(c);
     }
     return [...m.entries()];
@@ -156,13 +168,16 @@ export default function DynamicChoiceSelect({
     const picked = new Set(splitMulti(value));
     const toggle = (v: string) => {
       const next = new Set(picked);
-      if (next.has(v)) next.delete(v);
-      else next.add(v);
+      if (next.has(v)) {
+        next.delete(v);
+      } else {
+        next.add(v);
+      }
       onChange(
         choices
           .filter((c) => next.has(c.value))
           .map((c) => c.value)
-          .join(MULTI_SEP),
+          .join(MULTI_SEP)
       );
     };
     const visible = groups.flatMap(([, cs]) => cs);
@@ -399,7 +414,9 @@ export default function DynamicChoiceSelect({
   );
   // AYRINTI (kaynak `details` sunuyorsa; 2026-10-22): seçim yapılınca sağda — dar ekranda / dar
   // pencerede altta — seçimin ayrıntısı. flex-wrap: modal ve sayfa genişliğinden bağımsız sarar.
-  if (!source.details) return secim;
+  if (!source.details) {
+    return secim;
+  }
   return (
     <div className="flex flex-wrap items-start gap-3">
       <div className="flex-[3_1_26rem] min-w-0">{secim}</div>

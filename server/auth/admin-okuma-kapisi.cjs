@@ -19,8 +19,12 @@ const isAdmin = (req) => req.session?.user?.role === 'Admin';
  */
 function adminOkumaKapisi({ okuma, mesaj, hazir }) {
   return (req, res, next) => {
-    if (isAdmin(req)) return next();
-    if (hazir() && req.method === 'GET' && okuma.some((re) => re.test(req.path))) return next();
+    if (isAdmin(req)) {
+      return next();
+    }
+    if (hazir() && req.method === 'GET' && okuma.some((re) => re.test(req.path))) {
+      return next();
+    }
     return res.status(403).json({ ok: false, message: mesaj });
   };
 }

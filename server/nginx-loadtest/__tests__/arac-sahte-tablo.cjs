@@ -34,7 +34,7 @@ function aracSatiri(ek = {}) {
     wrk_glibc_gerekli: '2.17',
     hata: null,
     sonuc: JSON.stringify({
-      araclar: { wrk_openssl: 'OpenSSL 1.1.1i  8 Dec 2020', wrk_luajit: 'LuaJIT 2.1.0-beta3' },
+      araclar: { wrk_openssl: 'OpenSSL 1.1.1i  8 Dec 2020', wrk_luajit: 'LuaJIT 2.1.0-beta3' }
     }),
     awx_server_id: 3,
     awx_job_id: 700 + id,
@@ -48,7 +48,7 @@ function aracSatiri(ek = {}) {
     calisma_yas_sn: 600,
     geri_ceken: null,
     geri_cekme_at: null,
-    ...ek,
+    ...ek
   };
 }
 
@@ -56,10 +56,13 @@ function aracSatiri(ek = {}) {
 function ozetEnvKur({ k6 = SHA_K6_ARSIV, wrk = SHA_WRK_KAYNAK } = {}) {
   for (const [ad, v] of [
     ['NGINX_LOADTEST_K6_ARSIV_SHA256', k6],
-    ['NGINX_LOADTEST_WRK_KAYNAK_SHA256', wrk],
+    ['NGINX_LOADTEST_WRK_KAYNAK_SHA256', wrk]
   ]) {
-    if (v == null) delete process.env[ad];
-    else process.env[ad] = v;
+    if (v == null) {
+      delete process.env[ad];
+    } else {
+      process.env[ad] = v;
+    }
   }
 }
 
@@ -71,23 +74,36 @@ function kosulSuz(kosullar, params) {
   return (r) =>
     kosullar.every((c) => {
       let m = /^(\w+) = '([A-Z]+)'$/.exec(c);
-      if (m) return r[m[1]] === m[2];
+      if (m) {
+        return r[m[1]] === m[2];
+      }
       m = /^(\w+) = (\d+)$/.exec(c);
-      if (m) return Number(r[m[1]]) === Number(m[2]);
+      if (m) {
+        return Number(r[m[1]]) === Number(m[2]);
+      }
       m = /^(\w+) = \$(\d+)$/.exec(c);
-      if (m) return r[m[1]] === params[Number(m[2]) - 1];
+      if (m) {
+        return r[m[1]] === params[Number(m[2]) - 1];
+      }
       m = /^(\w+) IS NOT NULL$/.exec(c);
-      if (m) return r[m[1]] != null;
+      if (m) {
+        return r[m[1]] != null;
+      }
       m = /^(\w+) IS NULL$/.exec(c);
-      if (m) return r[m[1]] == null;
+      if (m) {
+        return r[m[1]] == null;
+      }
       m = /^(\w+) IN \(([^)]*)\)$/.exec(c);
-      if (m)
+      if (m) {
         return m[2]
           .split(',')
           .map((x) => x.trim().replace(/^'|'$/g, ''))
           .includes(r[m[1]]);
+      }
       m = /^created_at < DATEADD\(MINUTE, -(\d+), GETUTCDATE\(\)\)$/.exec(c);
-      if (m) return r.created_at < new Date(Date.now() - Number(m[1]) * 60000);
+      if (m) {
+        return r.created_at < new Date(Date.now() - Number(m[1]) * 60000);
+      }
       throw new Error(`taninmayan arac kosulu: ${c}`);
     });
 }
@@ -99,19 +115,29 @@ function kosulSuz(kosullar, params) {
 function aracSorgusu(D, q, params) {
   // Yuk makinesi listesi (2026-11-13): bos tablo = ortam listesi (eski davranis). D.yukHostlari / D.yukHostHata.
   if (/FROM nginx_loadtest_yuk_hostlari/.test(q)) {
-    if (D.yukHostHata) throw D.yukHostHata;
+    if (D.yukHostHata) {
+      throw D.yukHostHata;
+    }
     return { rows: D.yukHostlari || [] };
   }
-  if (!/nginx_loadtest_araclar/.test(q)) return null;
-  if (!D.aracSorgular) D.aracSorgular = [];
+  if (!/nginx_loadtest_araclar/.test(q)) {
+    return null;
+  }
+  if (!D.aracSorgular) {
+    D.aracSorgular = [];
+  }
   D.aracSorgular.push({ q, params });
-  if (D.aracDbHata) throw D.aracDbHata;
+  if (D.aracDbHata) {
+    throw D.aracDbHata;
+  }
   const T = D.araclar;
   let m = YAS_SIRASI.exec(q);
   if (m) {
     const esik = Number(m[2]);
     const ic = /^SELECT TOP (\d+) (.+?) FROM nginx_loadtest_araclar WHERE (.+)$/.exec(m[1]);
-    if (!ic) throw new Error(`beklenmeyen arac sorgusu: ${q}`);
+    if (!ic) {
+      throw new Error(`beklenmeyen arac sorgusu: ${q}`);
+    }
     const eski = (r) => Number(r.calisma_yas_sn) > esik;
     const r = T.filter(kosulSuz(ic[3].split(' AND '), params))
       .sort((a, b) => eski(a) - eski(b) || (eski(a) ? a.id - b.id : b.id - a.id))
@@ -120,21 +146,25 @@ function aracSorgusu(D, q, params) {
   }
   m =
     /^SELECT (TOP (\d+) )?(.+?) FROM nginx_loadtest_araclar(?: WHERE (.+?))?(?: ORDER BY id( DESC)?)?$/.exec(
-      q,
+      q
     );
   if (m) {
     const kosullar = m[4] ? m[4].split(' AND ') : [];
     let r = T.filter(kosulSuz(kosullar, params));
     r = r.slice().sort((a, b) => (m[5] ? b.id - a.id : a.id - b.id));
-    if (m[2]) r = r.slice(0, Number(m[2]));
+    if (m[2]) {
+      r = r.slice(0, Number(m[2]));
+    }
     return { rows: r.map((x) => ({ ...x })), rowCount: r.length };
   }
   if (
     /^INSERT INTO nginx_loadtest_araclar \(durum, derleme_host, k6_surum, wrk_surum, istenen_k6_arsiv_sha256, istenen_wrk_kaynak_sha256, kilit_id, created_by\) VALUES \('QUEUED', \$1, \$2, \$3, \$4, \$5, \$6, \$7\) RETURNING id$/.test(
-      q,
+      q
     )
   ) {
-    if (D.aracInsertHata) throw D.aracInsertHata;
+    if (D.aracInsertHata) {
+      throw D.aracInsertHata;
+    }
     const id = T.reduce((a, r) => Math.max(a, r.id), 0) + 1;
     const [
       derleme_host,
@@ -143,7 +173,7 @@ function aracSorgusu(D, q, params) {
       istenen_k6_arsiv_sha256,
       istenen_wrk_kaynak_sha256,
       kilit_id,
-      created_by,
+      created_by
     ] = params;
     T.push({
       id,
@@ -176,86 +206,96 @@ function aracSorgusu(D, q, params) {
       finished_at: null,
       finalized_at: null,
       geri_ceken: null,
-      geri_cekme_at: null,
+      geri_cekme_at: null
     });
     return { rows: [{ id }], rowCount: 1 };
   }
   const bul = (fn) => T.find(fn);
   if ((m = /^UPDATE nginx_loadtest_araclar SET sw_dizin = \$2 WHERE id = \$1$/.exec(q))) {
     const r = bul((x) => x.id === params[0]);
-    if (r) r.sw_dizin = params[1];
+    if (r) {
+      r.sw_dizin = params[1];
+    }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if (
     /^UPDATE nginx_loadtest_araclar SET durum = 'FAILED', hata = \$2, awx_server_id = \$3, awx_job_id = \$4, finished_at = GETUTCDATE\(\), finalized_at = GETUTCDATE\(\) WHERE id = \$1 AND durum = 'QUEUED'$/.test(
-      q,
+      q
     )
   ) {
     const r = bul((x) => x.id === params[0] && x.durum === 'QUEUED');
-    if (r)
+    if (r) {
       Object.assign(r, {
         durum: 'FAILED',
         hata: params[1],
         awx_server_id: params[2],
-        awx_job_id: params[3],
+        awx_job_id: params[3]
       });
+    }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if (
     /^UPDATE nginx_loadtest_araclar SET awx_server_id = \$2, awx_job_id = \$3, started_at = GETUTCDATE\(\), durum = CASE WHEN durum = 'QUEUED' THEN 'RUNNING' ELSE durum END WHERE id = \$1 AND awx_job_id IS NULL$/.test(
-      q,
+      q
     )
   ) {
     const r = bul((x) => x.id === params[0] && x.awx_job_id == null);
-    if (r)
+    if (r) {
       Object.assign(r, {
         awx_server_id: params[1],
         awx_job_id: params[2],
         started_at: new Date(),
-        durum: r.durum === 'QUEUED' ? 'RUNNING' : r.durum,
+        durum: r.durum === 'QUEUED' ? 'RUNNING' : r.durum
       });
+    }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if (
     /^UPDATE nginx_loadtest_araclar SET geri_ceken = \$2, geri_cekme_at = GETUTCDATE\(\) WHERE id = \$1 AND durum = 'DONE' AND geri_cekme_at IS NULL$/.test(
-      q,
+      q
     )
   ) {
     const r = bul(
       (x) =>
-        x.id === params[0] && x.durum === 'DONE' && x.geri_cekme_at == null && !D.aracGeriCekYarisi,
+        x.id === params[0] && x.durum === 'DONE' && x.geri_cekme_at == null && !D.aracGeriCekYarisi
     );
-    if (r) Object.assign(r, { geri_ceken: params[1], geri_cekme_at: new Date() });
+    if (r) {
+      Object.assign(r, { geri_ceken: params[1], geri_cekme_at: new Date() });
+    }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if (
     /^UPDATE nginx_loadtest_araclar SET durum = 'RUNNING', started_at = COALESCE\(started_at, GETUTCDATE\(\)\) WHERE id = \$1 AND durum = 'QUEUED'$/.test(
-      q,
+      q
     )
   ) {
     const r = bul((x) => x.id === params[0] && x.durum === 'QUEUED');
-    if (r) r.durum = 'RUNNING';
+    if (r) {
+      r.durum = 'RUNNING';
+    }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if (
     /^UPDATE nginx_loadtest_araclar SET durum = 'FINALIZING', sonuclandirma_denemesi = sonuclandirma_denemesi \+ 1 WHERE id = \$1 AND durum IN \('QUEUED', 'RUNNING', 'FINALIZING'\) RETURNING sonuclandirma_denemesi$/.test(
-      q,
+      q
     )
   ) {
     const r = bul(
       (x) =>
         x.id === params[0] &&
         ['QUEUED', 'RUNNING', 'FINALIZING'].includes(x.durum) &&
-        !D.aracSahiplenmez,
+        !D.aracSahiplenmez
     );
-    if (!r) return { rows: [], rowCount: 0 };
+    if (!r) {
+      return { rows: [], rowCount: 0 };
+    }
     r.durum = 'FINALIZING';
     r.sonuclandirma_denemesi = (r.sonuclandirma_denemesi || 0) + 1;
     return { rows: [{ sonuclandirma_denemesi: r.sonuclandirma_denemesi }], rowCount: 1 };
   }
   if (
     /^UPDATE nginx_loadtest_araclar SET durum = 'DONE', k6_sha256 = \$2, wrk_sha256 = \$3, k6_arsiv_sha256 = \$4, wrk_kaynak_sha256 = \$5, derleme_rhel = \$6, derleme_glibc = \$7, wrk_glibc_gerekli = \$8, sonuc = \$9, hata = NULL, finished_at = COALESCE\(\$10, finished_at, GETUTCDATE\(\)\), finalized_at = GETUTCDATE\(\) WHERE id = \$1 AND durum = 'FINALIZING'$/.test(
-      q,
+      q
     )
   ) {
     const r = bul((x) => x.id === params[0] && x.durum === 'FINALIZING');
@@ -271,30 +311,31 @@ function aracSorgusu(D, q, params) {
         wrk_glibc_gerekli: params[7],
         sonuc: params[8],
         hata: null,
-        finished_at: params[9] || new Date(),
+        finished_at: params[9] || new Date()
       });
     }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if (
     /^UPDATE nginx_loadtest_araclar SET durum = \$2, hata = \$3, sonuc = \$4, finished_at = COALESCE\(\$5, finished_at, GETUTCDATE\(\)\), finalized_at = GETUTCDATE\(\) WHERE id = \$1 AND durum = 'FINALIZING'$/.test(
-      q,
+      q
     )
   ) {
     const r = bul((x) => x.id === params[0] && x.durum === 'FINALIZING');
-    if (r)
+    if (r) {
       Object.assign(r, {
         durum: params[1],
         hata: params[2],
         sonuc: params[3],
-        finished_at: params[4] || new Date(),
+        finished_at: params[4] || new Date()
       });
+    }
     return { rows: [], rowCount: r ? 1 : 0 };
   }
   if (
     (m =
       /^UPDATE nginx_loadtest_araclar SET durum = 'FAILED', hata = \$1, finalized_at = GETUTCDATE\(\), finished_at = COALESCE\(finished_at, GETUTCDATE\(\)\) WHERE (.+)$/.exec(
-        q,
+        q
       ))
   ) {
     const suz = kosulSuz(m[1].split(' AND '), params);
@@ -317,5 +358,5 @@ module.exports = {
   SHA_WRK_KAYNAK,
   aracSatiri,
   aracSorgusu,
-  ozetEnvKur,
+  ozetEnvKur
 };

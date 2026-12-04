@@ -5,10 +5,13 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
 const express = require('express');
+const { sahteSir } = require('./fixtures/sahte-sir.cjs');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
-  if (!backups.has(abs)) backups.set(abs, require.cache[abs] || null);
+  if (!backups.has(abs)) {
+    backups.set(abs, require.cache[abs] || null);
+  }
   require.cache[abs] = { id: abs, filename: abs, loaded: true, exports: exportsObj };
   return abs;
 }
@@ -22,8 +25,11 @@ function restoreModules(backups, targetRels = []) {
     }
   }
   for (const [abs, prev] of backups.entries()) {
-    if (prev) require.cache[abs] = prev;
-    else delete require.cache[abs];
+    if (prev) {
+      require.cache[abs] = prev;
+    } else {
+      delete require.cache[abs];
+    }
   }
 }
 
@@ -37,6 +43,11 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
   const backups = new Map();
   const origEnv = { ...process.env };
   const origFetch = globalThis.fetch;
+  // Splunk istemcisi undici 8 dispatcher'i tasidigi icin npm undici fetch'ini kullanir (undici-h1.fetch);
+  // taklit oraya da baglanir.
+  const h1 = require('../util/undici-h1.cjs');
+  const origH1Fetch = h1.fetch;
+  h1.fetch = (input, init) => globalThis.fetch(input, init);
   const tcpSrv = await startTcpEcho();
   const port = tcpSrv.address().port;
 
@@ -46,14 +57,16 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
     if (!urlStr.includes('/services/search/jobs/export')) {
       return origFetch(input, init);
     }
-    if (fetchMode === 'network_err') throw new Error('connect ECONNREFUSED');
+    if (fetchMode === 'network_err') {
+      throw new Error('connect ECONNREFUSED');
+    }
     if (fetchMode === 'http_500') {
       return new Response('internal err', { status: 500 });
     }
     const payload = [
       JSON.stringify({ preview: true }),
       'not-json-line',
-      JSON.stringify({ result: { _raw: 'GET /ok 200', host: 'web-01' } }),
+      JSON.stringify({ result: { _raw: 'GET /ok 200', host: 'web-01' } })
     ].join('\n');
     return new Response(payload, { status: 200 });
   };
@@ -64,23 +77,23 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
       requireAuth: (req, res, next) => {
         req.session = { user: { username: 'tester', role: req.headers['x-test-role'] || 'User' } };
         next();
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
-      requireVisiblePrefix: () => (_req, _res, next) => next(),
+      requireVisiblePrefix: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../mcp/client.cjs',
     {
-      buildDispatcher: () => undefined,
+      buildDispatcher: () => undefined
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../kibana/client.cjs')];
@@ -104,12 +117,13 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
     httpSrv.close();
     tcpSrv.close();
     globalThis.fetch = origFetch;
+    h1.fetch = origH1Fetch;
     process.env = origEnv;
     restoreModules(backups, [
       '../kibana/client.cjs',
       '../kibana/index.cjs',
       '../splunk/client.cjs',
-      '../splunk/index.cjs',
+      '../splunk/index.cjs'
     ]);
   });
 
@@ -140,7 +154,7 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
   await assert.rejects(() => splunkClient.search({ product: 'nginx' }), /SPLUNK_BASE_URL/);
 
   process.env.SPLUNK_BASE_URL = `http://127.0.0.1:${port}`;
-  process.env.SPLUNK_TOKEN = 'test-token-value';
+  process.env.SPLUNK_TOKEN = sahteSir('splunk');
   r = await fetch(`${base}/api/splunk/health`);
   assert.equal((await r.json()).reachable, true);
 
@@ -183,48 +197,57 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
       requireAuth: (req, _res, next) => {
         req.session = { user: { username: 'opsuser', role: 'User' } };
         next();
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
-      requireVisiblePrefix: () => (_req, _res, next) => next(),
+      requireVisiblePrefix: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../inventory/index.cjs',
     {
       getTeamOwnership: async (names) =>
-        new Map(names.map((n) => [String(n).toLowerCase(), { ekibi: 'Platform' }])),
+        new Map(names.map((n) => [String(n).toLowerCase(), { ekibi: 'Platform' }]))
     },
-    backups,
+    backups
   );
   setMockModule(
     '../instana/client.cjs',
     {
       isConfigured: () => instanaConfigured,
       listTools: async () => {
-        if (instanaFail) throw new Error('instana tools err');
+        if (instanaFail) {
+          throw new Error('instana tools err');
+        }
         return [{ name: 'get_open_issues' }];
       },
       callTool: async (tool) => {
-        if (instanaFail) throw new Error('instana err');
-        if (tool === 'get_open_issues')
+        if (instanaFail) {
+          throw new Error('instana err');
+        }
+        if (tool === 'get_open_issues') {
           return {
             issues: [
               { host: 'web-a', title: 'High CPU' },
-              { host: 'db-a', title: 'Disk' },
-            ],
+              { host: 'db-a', title: 'Disk' }
+            ]
           };
-        if (tool === 'get_events') return { events: [{ entityName: 'web-a', summary: 'Restart' }] };
-        if (tool === 'get_services') return { services: [{ serviceName: 'pay-api' }] };
+        }
+        if (tool === 'get_events') {
+          return { events: [{ entityName: 'web-a', summary: 'Restart' }] };
+        }
+        if (tool === 'get_services') {
+          return { services: [{ serviceName: 'pay-api' }] };
+        }
         return {};
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../dynatrace/client.cjs',
@@ -235,22 +258,28 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
       getStatus: () => ({
         connectedUrl: dtFail ? null : 'https://dt.example.internal',
         configuredUrl: 'https://dt.example.internal',
-        lastError: dtFail ? { at: '2026-11-14T00:00:00Z' } : null,
+        lastError: dtFail ? { at: '2026-11-14T00:00:00Z' } : null
       }),
       getDefaultAlias: async () => 'prod',
       getEnvironments: async () => {
-        if (dtFail) throw new Error('dt env error');
+        if (dtFail) {
+          throw new Error('dt env error');
+        }
         return { aliases: ['prod', 'nonprod'], raw: 'prod,nonprod' };
       },
       listTools: async () => {
-        if (dtFail) throw new Error('dt tools error');
+        if (dtFail) {
+          throw new Error('dt tools error');
+        }
         return [{ name: 'dynatrace_managed_list_problems' }];
       },
       callTool: async (tool) => {
-        if (dtFail) throw new Error('dt mcp error');
+        if (dtFail) {
+          throw new Error('dt mcp error');
+        }
         if (tool === 'dynatrace_managed_list_problems') {
           return {
-            text: 'problemId: P-1\n  displayId: P-100\n  title: web-a memory leak\n  status: OPEN',
+            text: 'problemId: P-1\n  displayId: P-100\n  title: web-a memory leak\n  status: OPEN'
           };
         }
         if (tool === 'dynatrace_managed_list_events') {
@@ -260,9 +289,9 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
           return { text: 'entityId: HOST-1\n  displayName: web-a\n  type: HOST' };
         }
         return { text: `ok:${tool}` };
-      },
+      }
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../instana/index.cjs')];
@@ -282,12 +311,15 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   t.after(() => {
     srv.closeAllConnections?.();
     srv.close();
-    if (origInstanaUrl === undefined) delete process.env.INSTANA_MCP_URL;
-    else process.env.INSTANA_MCP_URL = origInstanaUrl;
+    if (origInstanaUrl === undefined) {
+      delete process.env.INSTANA_MCP_URL;
+    } else {
+      process.env.INSTANA_MCP_URL = origInstanaUrl;
+    }
     restoreModules(backups, [
       '../instana/index.cjs',
       '../dynatrace/index.cjs',
-      '../dynatrace/cache.cjs',
+      '../dynatrace/cache.cjs'
     ]);
   });
 
@@ -331,7 +363,7 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
 
   assert.equal(
     (await (await fetch(`${base}/api/dynatrace/environments`)).json()).defaultAlias,
-    'prod',
+    'prod'
   );
   assert.equal((await (await fetch(`${base}/api/dynatrace/tools`)).json()).tools.length, 1);
 
@@ -340,7 +372,7 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
   assert.equal(body.problems.length, 1);
   assert.equal(
     (await (await fetch(`${base}/api/dynatrace/problems?host=web-a`)).json()).source,
-    'cache',
+    'cache'
   );
 
   assert.equal((await (await fetch(`${base}/api/dynatrace/problems/P-1`)).json()).ok, true);
@@ -350,7 +382,7 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
         await fetch(`${base}/api/dynatrace/events?host=web-a&tag=env:prod&managementZone=Core`)
       ).json()
     ).events.length,
-    1,
+    1
   );
   assert.equal(
     (
@@ -358,7 +390,7 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
         await fetch(`${base}/api/dynatrace/events?host=web-a&tag=env:prod&managementZone=Core`)
       ).json()
     ).source,
-    'cache',
+    'cache'
   );
 
   assert.equal((await fetch(`${base}/api/dynatrace/entities`)).status, 400);
@@ -373,30 +405,30 @@ test('server/instana & server/dynatrace routes: health, problems, events, entiti
       await fetch(`${base}/api/dynatrace/metrics/query`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: '{}',
+        body: '{}'
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
       await fetch(`${base}/api/dynatrace/metrics/query`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ metricSelector: 'builtin:host.cpu.usage' }),
+        body: JSON.stringify({ metricSelector: 'builtin:host.cpu.usage' })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/dynatrace/logs`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ query: 'ERROR' }),
+        body: JSON.stringify({ query: 'ERROR' })
       })
     ).status,
-    200,
+    200
   );
   assert.equal((await fetch(`${base}/api/dynatrace/cache`, { method: 'DELETE' })).status, 200);
 
@@ -418,16 +450,16 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       requireAuth: (req, _res, next) => {
         req.session = { user: { username: 'ali', role: req.headers['x-role'] || 'User' } };
         next();
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
-      requireVisiblePrefix: () => (_req, _res, next) => next(),
+      requireVisiblePrefix: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ai/provider.cjs',
@@ -436,19 +468,21 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       getProvider: () => 'openai',
       activeModel: () => 'gpt-4o',
       checkRateLimit: () => rateLimited,
-      getFeatureLimits: () => ({ chatPerHour: 20 }),
+      getFeatureLimits: () => ({ chatPerHour: 20 })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/ai-analyzer.cjs',
     {
       analyze: async (lines) => {
-        if (analyzeErr) throw analyzeErr;
+        if (analyzeErr) {
+          throw analyzeErr;
+        }
         return { summary: `analyzed ${lines.length}` };
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ai-analyst/orchestrator.cjs',
@@ -459,9 +493,9 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
         if (orchestrateMode === 'quota') {
           throw new Error('AI API 429 rate_limit_exceeded');
         }
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ai-analyst/history.cjs',
@@ -472,17 +506,17 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       listConversations: async () => [{ id: 11, title: 'Chat' }],
       getConversation: async (_u, id) => (id === '11' ? { id: 11, messages: [] } : null),
       deleteConversation: async (_u, id) => id === '11',
-      usageSummary: async () => [{ day: '2026-11-14', count: 3 }],
+      usageSummary: async () => [{ day: '2026-11-14', count: 3 }]
     },
-    backups,
+    backups
   );
 
   setMockModule(
     '../db/index.cjs',
     {
-      isAvailable: async () => true,
+      isAvailable: async () => true
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/inventory.cjs',
@@ -491,17 +525,17 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       getAllHosts: async () => [{ id: 1, hostname: 'app-1' }],
       createHost: async (d) => ({ id: 2, ...d }),
       updateHost: async (id, d) => (id === 2 ? { id, ...d } : null),
-      deleteHost: async (id) => id === 2,
+      deleteHost: async (id) => id === 2
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/audit.cjs',
     {
       getLogs: async () => [{ id: 1, action: 'view' }],
-      verifyChain: async () => ({ valid: true, checked: 1 }),
+      verifyChain: async () => ({ valid: true, checked: 1 })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/playbook-registry.cjs',
@@ -510,17 +544,17 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
         key === 'missing'
           ? null
           : { key, enabled: true, handler: 'host_target', displayName: 'Heap' },
-      getEffectiveTemplateId: (row) => (row.key === 'no_tpl' ? null : 55),
+      getEffectiveTemplateId: (row) => (row.key === 'no_tpl' ? null : 55)
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/runner.cjs',
     {
       initAnsibleRunner: () => {},
-      isConfigured: () => false,
+      isConfigured: () => false
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../ai-analyst/index.cjs')];
@@ -545,7 +579,7 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
     restoreModules(backups, [
       '../ai-analyst/index.cjs',
       '../logx/index.cjs',
-      '../ansible/index.cjs',
+      '../ansible/index.cjs'
     ]);
   });
 
@@ -558,15 +592,15 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       await fetch(`${base}/api/ai-analyst/analyze-logs`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: '{}',
+        body: '{}'
       })
     ).status,
-    400,
+    400
   );
   let r = await fetch(`${base}/api/ai-analyst/analyze-logs`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ lines: ['err 1'] }),
+    body: JSON.stringify({ lines: ['err 1'] })
   });
   assert.equal((await r.json()).summary, 'analyzed 1');
 
@@ -576,10 +610,10 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       await fetch(`${base}/api/ai-analyst/analyze-logs`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ lines: ['e'] }),
+        body: JSON.stringify({ lines: ['e'] })
       })
     ).status,
-    429,
+    429
   );
   analyzeErr = null;
 
@@ -589,15 +623,15 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       await fetch(`${base}/api/ai-analyst/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: '{}',
+        body: '{}'
       })
     ).status,
-    400,
+    400
   );
   r = await fetch(`${base}/api/ai-analyst/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ messages: [{ role: 'user', content: 'check prod' }] }),
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'check prod' }] })
   });
   const sseText = await r.text();
   assert.match(sseText, /"type":"done"/);
@@ -606,7 +640,7 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
   r = await fetch(`${base}/api/ai-analyst/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ messages: [{ role: 'user', content: 'again' }], conversationId: 11 }),
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'again' }], conversationId: 11 })
   });
   assert.match(await r.text(), /kotası doldu/);
 
@@ -616,10 +650,10 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       await fetch(`${base}/api/ai-analyst/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ messages: [{ role: 'user', content: 'x' }] }),
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'x' }] })
       })
     ).status,
-    429,
+    429
   );
   rateLimited = false;
 
@@ -629,30 +663,30 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
       await fetch(`${base}/api/ai-analyst/analyze-logs`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ lines: ['x'] }),
+        body: JSON.stringify({ lines: ['x'] })
       })
     ).status,
-    503,
+    503
   );
 
   assert.equal(
     (await (await fetch(`${base}/api/ai-analyst/conversations`)).json()).conversations.length,
-    1,
+    1
   );
   assert.equal((await fetch(`${base}/api/ai-analyst/conversations/11`)).status, 200);
   assert.equal((await fetch(`${base}/api/ai-analyst/conversations/999`)).status, 404);
   assert.equal(
     (await fetch(`${base}/api/ai-analyst/conversations/11`, { method: 'DELETE' })).status,
-    200,
+    200
   );
   assert.equal(
     (await fetch(`${base}/api/ai-analyst/conversations/999`, { method: 'DELETE' })).status,
-    404,
+    404
   );
   assert.equal((await fetch(`${base}/api/ai-analyst/usage`)).status, 403);
   assert.equal(
     (await fetch(`${base}/api/ai-analyst/usage`, { headers: { 'x-role': 'Admin' } })).status,
-    200,
+    200
   );
 
   // LogX + Ansible
@@ -661,74 +695,74 @@ test('server/ai-analyst, server/logx, and server/ansible routers', async (t) => 
   assert.equal((await fetch(`${base}/api/logx/admin/inventory`)).status, 403);
   assert.equal(
     (await fetch(`${base}/api/logx/admin/inventory`, { headers: { 'x-role': 'Admin' } })).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/logx/admin/inventory`, {
         method: 'POST',
         headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' }),
+        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' })
       })
     ).status,
-    201,
+    201
   );
   assert.equal(
     (
       await fetch(`${base}/api/logx/admin/inventory/2`, {
         method: 'PUT',
         headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' }),
+        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/logx/admin/inventory/99`, {
         method: 'PUT',
         headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' }),
+        body: JSON.stringify({ hostname: 'h2', ip: '198.51.100.2' })
       })
     ).status,
-    404,
+    404
   );
   assert.equal(
     (
       await fetch(`${base}/api/logx/admin/inventory/2`, {
         method: 'DELETE',
-        headers: { 'x-role': 'Admin' },
+        headers: { 'x-role': 'Admin' }
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (await fetch(`${base}/api/logx/admin/audit`, { headers: { 'x-role': 'Admin' } })).status,
-    200,
+    200
   );
   assert.equal(
     (await fetch(`${base}/api/logx/admin/audit/verify`, { headers: { 'x-role': 'Admin' } })).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/logx/playbook-run`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: '{}',
+        body: '{}'
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
       await fetch(`${base}/api/logx/playbook-run`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ key: 'heap', hostname: 'h1' }),
+        body: JSON.stringify({ key: 'heap', hostname: 'h1' })
       })
     ).status,
-    503,
+    503
   );
 
   assert.equal((await (await fetch(`${base}/api/ansible/health`)).json()).awxConfigured, false);

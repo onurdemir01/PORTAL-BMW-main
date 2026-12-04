@@ -27,7 +27,7 @@ import {
   retirementApi,
   type RtHedefIs,
   type RtIsCiktisi,
-  type RtTarget,
+  type RtTarget
 } from '@/api/retirementApi';
 import { IsGoruntuleyici, type CiktiOnbellegi } from '@/components/server_hub/RetirementIsCiktisi';
 import {
@@ -39,7 +39,7 @@ import {
   kaliciMesaj,
   sureMetni,
   varsayilanIs,
-  yoklamaGecikmesi,
+  yoklamaGecikmesi
 } from '@/components/server_hub/retirementCikti';
 import RetirementIsCiktisi from '@/components/server_hub/RetirementIsCiktisi';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
@@ -70,7 +70,7 @@ const hedef = (o: Partial<RtTarget> = {}): RtTarget => ({
   windowEnd: null,
   webSonuc: null,
   detail: null,
-  ...o,
+  ...o
 });
 const is = (o: Partial<RtHedefIs> = {}): RtHedefIs => ({
   adim: 'stop',
@@ -78,7 +78,7 @@ const is = (o: Partial<RtHedefIs> = {}): RtHedefIs => ({
   durum: 'suruyor',
   basladi: '2026-10-26T10:00:00Z',
   bitti: null,
-  ...o,
+  ...o
 });
 const veri = (o: Partial<RtIsCiktisi> = {}): RtIsCiktisi => ({
   ok: true,
@@ -95,7 +95,7 @@ const veri = (o: Partial<RtIsCiktisi> = {}): RtIsCiktisi => ({
   finished: null,
   elapsed: 3,
   awxUrl: 'https://awx1.test/#/jobs/playbook/500/output',
-  ...o,
+  ...o
 });
 const isle = async (ms: number) => {
   await act(async () => {
@@ -103,7 +103,7 @@ const isle = async (ms: number) => {
   });
 };
 const goster = (
-  o: { t?: RtTarget; i?: RtHedefIs; onbellek?: CiktiOnbellegi; onIsBitti?: () => void } = {},
+  o: { t?: RtTarget; i?: RtHedefIs; onbellek?: CiktiOnbellegi; onIsBitti?: () => void } = {}
 ) =>
   render(
     <IsGoruntuleyici
@@ -112,7 +112,7 @@ const goster = (
       is={o.i ?? is()}
       onbellek={o.onbellek ?? new Map()}
       onIsBitti={o.onIsBitti ?? (() => {})}
-    />,
+    />
   );
 
 describe('Retirement is ciktisi — saf yardimcilar', () => {
@@ -121,8 +121,8 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
       async () =>
         new Response(JSON.stringify({ ok: true }), {
           status: 200,
-          headers: { 'content-type': 'application/json' },
-        }),
+          headers: { 'content-type': 'application/json' }
+        })
     );
     vi.stubGlobal('fetch', f);
     try {
@@ -131,10 +131,11 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
       const urls = f.mock.calls.map((c) => String((c as unknown[])[0]));
       expect(urls).toEqual([
         '/api/retirement/5/targets/9/is-ciktisi?adim=stop',
-        '/api/retirement/5/targets/9/is-ciktisi?adim=web&web=2',
+        '/api/retirement/5/targets/9/is-ciktisi?adim=web&web=2'
       ]);
-      for (const u of urls)
+      for (const u of urls) {
         expect(u).not.toMatch(/jobId|serverId|job-status|\/\d+\/\d+\/is-ciktisi/);
+      }
     } finally {
       vi.unstubAllGlobals();
     }
@@ -143,7 +144,9 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
   it('IC2 yoklama araligi', () => {
     expect(yoklamaGecikmesi(true, 'running')).toBe(1500);
     expect(yoklamaGecikmesi(false, 'running')).toBe(3000);
-    for (const s of ['new', 'pending', 'waiting']) expect(yoklamaGecikmesi(true, s), s).toBe(3000);
+    for (const s of ['new', 'pending', 'waiting']) {
+      expect(yoklamaGecikmesi(true, s), s).toBe(3000);
+    }
     expect([1, 2, 3, 4, 5, 6].map(geriCekilme)).toEqual([3000, 6000, 12000, 24000, 30000, 30000]);
     expect([0, 59, 60, 61, 3599, 3600, 3725].map(sureMetni)).toEqual([
       '0 sn',
@@ -152,17 +155,17 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
       '1 dk 01 sn',
       '59 dk 59 sn',
       '1 sa 00 dk',
-      '1 sa 02 dk',
+      '1 sa 02 dk'
     ]);
   });
 
   it('IC10 ciktiSonucu siniflamasi', () => {
     expect(ciktiSonucu(veri())).toBe('veri');
     expect(
-      ciktiSonucu({ ok: false, code: 'is_yok', kalici: true, message: '', _httpStatus: 409 }),
+      ciktiSonucu({ ok: false, code: 'is_yok', kalici: true, message: '', _httpStatus: 409 })
     ).toBe('kalici');
     expect(
-      ciktiSonucu({ ok: false, code: 'olculemedi', kalici: false, message: '', _httpStatus: 424 }),
+      ciktiSonucu({ ok: false, code: 'olculemedi', kalici: false, message: '', _httpStatus: 424 })
     ).toBe('gecici');
     // Bayraksiz red (kapi / eski sunucu): HTTP kodu.
     expect(ciktiSonucu({ ok: false, _httpStatus: 403 })).toBe('kalici');
@@ -171,18 +174,18 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
     expect(ciktiSonucu(Object.assign(new Error('oturum'), { status: 401 }))).toBe('kalici');
     expect(ciktiSonucu(Object.assign(new Error('yok'), { status: 404 }))).toBe('kalici');
     expect(
-      ciktiSonucu(Object.assign(new Error('gecit'), { status: 503, gatewayUnavailable: true })),
+      ciktiSonucu(Object.assign(new Error('gecit'), { status: 503, gatewayUnavailable: true }))
     ).toBe('gecici');
     expect(ciktiSonucu(Object.assign(new Error('5xx'), { status: 500 }))).toBe('gecici');
     expect(ciktiSonucu(new TypeError('Failed to fetch'))).toBe('gecici');
     expect(ciktiSonucu(Object.assign(new Error('iptal'), { name: 'AbortError' }))).toBe('iptal');
     expect(kaliciMesaj('template_uyusmuyor', '', { jobId: 77 })).toBe(
-      'AWX’teki #77 bu adımın playbook’u değil; çıktı gösterilmedi.',
+      'AWX’teki #77 bu adımın playbook’u değil; çıktı gösterilmedi.'
     );
     expect(
-      kaliciMesaj('awx_server_missing', 'AWX sunucusu #1 (maestro) devre dışı bırakıldı.'),
+      kaliciMesaj('awx_server_missing', 'AWX sunucusu #1 (maestro) devre dışı bırakıldı.')
     ).toBe(
-      'AWX sunucusu #1 (maestro) devre dışı bırakıldı. Bu işin çıktısı Portal arşivinde de yok.',
+      'AWX sunucusu #1 (maestro) devre dışı bırakıldı. Bu işin çıktısı Portal arşivinde de yok.'
     );
     expect(kaliciMesaj('is_yok', '', { gecis: true })).toMatch(/‘Durumu tazele’/);
     expect(kaliciMesaj('http_403')).toMatch(/yalnız Admin/);
@@ -200,7 +203,7 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
       'ORJBOP03 : ok=1 changed=0 unreachable=2 failed=0 skipped=0',
       'ORJBOP04 : ok=1 changed=0 unreachable=0 failed=10 skipped=0',
       'ORJBOP05 : ok=1 changed=0 unreachable=0 failed=3 skipped=0',
-      'ORJBOP06 : ok=1 changed=0 unreachable=0 failed=4 skipped=0',
+      'ORJBOP06 : ok=1 changed=0 unreachable=0 failed=4 skipped=0'
     ].join('\n');
     const o = hataOzeti(cikti);
     expect(o.map((x) => x.satir)).toEqual([3, 4, 5, 7, 8, 9]);
@@ -214,7 +217,7 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
       is({ adim: 'onkontrol', jobId: 1, durum: 'basarili' }),
       is({ adim: 'stop', jobId: 2, durum: 'basarisiz' }),
       is({ adim: 'web', web: 0, jobId: 3, durum: 'suruyor' }),
-      is({ adim: 'web', web: 1, jobId: 4, durum: 'basarili' }),
+      is({ adim: 'web', web: 1, jobId: 4, durum: 'basarili' })
     ];
     expect(varsayilanIs(l, { adim: 'web', web: 1 })?.jobId).toBe(4);
     expect(varsayilanIs(l, { adim: 'delete' })?.jobId).toBe(3);
@@ -224,8 +227,8 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
     expect(
       varsayilanIs([
         is({ adim: 'onkontrol', jobId: 1, durum: 'basarili' }),
-        is({ adim: 'stop', jobId: 2, durum: 'basarili' }),
-      ])?.jobId,
+        is({ adim: 'stop', jobId: 2, durum: 'basarili' })
+      ])?.jobId
     ).toBe(2);
     expect(varsayilanIs([])).toBeNull();
     const ws = [
@@ -236,7 +239,7 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
         confFile: 'x',
         status: 'restoring',
         jobId: 9,
-        message: null,
+        message: null
       },
       {
         host: 'GBW',
@@ -245,12 +248,12 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
         confFile: 'x',
         status: 'restore_failed',
         jobId: 8,
-        message: null,
-      },
+        message: null
+      }
     ];
     expect(isEtiketi({ adim: 'web', web: 0 }, ws)).toEqual({
       etiket: 'Web geri açma: a.bmw.de',
-      ipucu: 'GBW',
+      ipucu: 'GBW'
     });
     expect(isEtiketi({ adim: 'web', web: 1 }, ws).etiket).toBe('Web: b.bmw.de');
     expect(isEtiketi({ adim: 'delete_onkontrol' }).etiket).toBe('Silme ön kontrolü');
@@ -277,8 +280,8 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
           output: 'abc',
           bitti: true,
           status: 'successful',
-          finished: '2026-10-26T10:05:00Z',
-        }),
+          finished: '2026-10-26T10:05:00Z'
+        })
       );
     const onIsBitti = vi.fn();
     const onbellek: CiktiOnbellegi = new Map();
@@ -291,7 +294,7 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
     expect(takip).not.toHaveAttribute('aria-pressed');
     fireEvent.click(takip);
     expect(screen.getByRole('button', { name: 'Sona git · takip et' })).not.toHaveAttribute(
-      'aria-pressed',
+      'aria-pressed'
     );
     fireEvent.click(screen.getByRole('button', { name: 'Sona git · takip et' }));
     await isle(1499);
@@ -304,7 +307,7 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
     expect(spy).toHaveBeenCalledTimes(3);
     expect(onIsBitti).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByText(/CRM işi #500 bitti: başarılı|JBoss STOP işi #500 bitti: başarılı/),
+      screen.getByText(/CRM işi #500 bitti: başarılı|JBoss STOP işi #500 bitti: başarılı/)
     ).toBeTruthy();
     unmount();
     // Bitmis is onbellekte: yeniden acilinca istek yok, onBitti yok (canli gorulmedi).
@@ -322,8 +325,8 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
         bitti: true,
         status: 'failed',
         output: 'fatal: [h]: FAILED! => x',
-        jobExplanation: 'Job failed',
-      }),
+        jobExplanation: 'Job failed'
+      })
     );
     const onIsBitti = vi.fn();
     goster({ onIsBitti });
@@ -342,7 +345,7 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
       code: 'sunucu_belirsiz',
       kalici: true,
       message: 'x',
-      _httpStatus: 409,
+      _httpStatus: 409
     });
     goster({ t: hedef({ resultText: 'FAIL — STOP dustu' }) });
     await isle(0);
@@ -395,7 +398,9 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
       expect(screen.queryByText('sekme gizli — duraklatıldı')).toBeNull();
     } finally {
       delete (document as unknown as Record<string, unknown>).hidden;
-      if (eski) Object.defineProperty(Document.prototype, 'hidden', eski);
+      if (eski) {
+        Object.defineProperty(Document.prototype, 'hidden', eski);
+      }
     }
   });
 
@@ -408,16 +413,16 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
         sunucuAdi: null,
         awxUrl: null,
         arsivTarihi: '2026-10-22T08:00:00.000Z',
-        uyari: 'AWX sunucusu #1 (maestro) devre dışı bırakıldı. Portal arşivi gösteriliyor.',
-      }),
+        uyari: 'AWX sunucusu #1 (maestro) devre dışı bırakıldı. Portal arşivi gösteriliyor.'
+      })
     );
     goster();
     await isle(0);
     expect(screen.getByText('arşivden')).toBeTruthy();
     expect(
       screen.getByText(
-        /AWX sunucusu #1 \(maestro\) devre dışı bırakıldı\. Portal arşivi gösteriliyor\./,
-      ),
+        /AWX sunucusu #1 \(maestro\) devre dışı bırakıldı\. Portal arşivi gösteriliyor\./
+      )
     ).toBeTruthy();
     expect(screen.getByText('arşiv · durum bilinmiyor')).toBeTruthy();
     expect(screen.queryByText('AWX’te aç ↗')).toBeNull();
@@ -453,7 +458,7 @@ describe('Retirement is ciktisi — goruntuleyici ve yoklama', () => {
           onbellek={new Map()}
           onIsBitti={() => {}}
         />
-      </Modal>,
+      </Modal>
     );
     await isle(0);
     fireEvent.click(screen.getByRole('button', { name: /Büyüt/ }));
@@ -496,13 +501,13 @@ describe('Retirement is ciktisi — Buyut, takip, liste (denetim tur 2)', () => 
           onIsBitti={() => {}}
         />
         <button type="button">Sondaki düğme</button>
-      </Modal>,
+      </Modal>
     );
     await isle(0);
     fireEvent.click(screen.getByRole('button', { name: /Büyüt/ }));
     const katman = screen.getByRole('dialog', { name: /İş çıktısı — JBoss STOP/ });
     const odaklanabilir = [
-      ...katman.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'),
+      ...katman.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
     ];
     expect(odaklanabilir.length).toBeGreaterThan(1);
     const ilk = odaklanabilir[0];
@@ -521,7 +526,7 @@ describe('Retirement is ciktisi — Buyut, takip, liste (denetim tur 2)', () => 
 
   it('IC17 Buyut acikken Hata ozeti TEK kez (role=alert iki kez duyurulmaz)', async () => {
     spy.mockResolvedValue(
-      veri({ bitti: true, status: 'failed', output: 'fatal: [h]: FAILED! => x' }),
+      veri({ bitti: true, status: 'failed', output: 'fatal: [h]: FAILED! => x' })
     );
     goster();
     await isle(0);
@@ -530,7 +535,7 @@ describe('Retirement is ciktisi — Buyut, takip, liste (denetim tur 2)', () => 
     expect(screen.getAllByText('Hata özeti')).toHaveLength(1);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getByRole('dialog', { name: /İş çıktısı/ })).toContainElement(
-      screen.getByText('Hata özeti'),
+      screen.getByText('Hata özeti')
     );
   });
 
@@ -550,7 +555,7 @@ describe('Retirement is ciktisi — Buyut, takip, liste (denetim tur 2)', () => 
       get: () => ust,
       set: (v: number) => {
         ust = v;
-      },
+      }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Takibi durdur' }));
     await isle(1500);
@@ -563,10 +568,10 @@ describe('Retirement is ciktisi — Buyut, takip, liste (denetim tur 2)', () => 
   it('IC19 listede AWX kapali isareti; IC20 istenen is listede yoksa bant', async () => {
     spy.mockResolvedValue(veri({ bitti: true, status: 'successful' }));
     const t = hedef({
-      awxIsleri: [is({ adim: 'onkontrol', jobId: 400, durum: 'basarili', sunucuKapali: true })],
+      awxIsleri: [is({ adim: 'onkontrol', jobId: 400, durum: 'basarili', sunucuKapali: true })]
     });
     const { rerender } = render(
-      <RetirementIsCiktisi kayitId={5} t={t} ipucu={{ adim: 'stop' }} onIsBitti={() => {}} />,
+      <RetirementIsCiktisi kayitId={5} t={t} ipucu={{ adim: 'stop' }} onIsBitti={() => {}} />
     );
     await isle(0);
     const nav = screen.getByRole('navigation', { name: 'Bu hedefin AWX işleri' });
@@ -574,7 +579,7 @@ describe('Retirement is ciktisi — Buyut, takip, liste (denetim tur 2)', () => 
     expect(nav).toHaveTextContent('· AWX kapalı');
     expect(screen.getByText(/İstenen iş bu hedefin iş listesinde yok/)).toBeTruthy();
     rerender(
-      <RetirementIsCiktisi kayitId={5} t={t} ipucu={{ adim: 'onkontrol' }} onIsBitti={() => {}} />,
+      <RetirementIsCiktisi kayitId={5} t={t} ipucu={{ adim: 'onkontrol' }} onIsBitti={() => {}} />
     );
     expect(screen.queryByText(/İstenen iş bu hedefin iş listesinde yok/)).toBeNull();
     rerender(<RetirementIsCiktisi kayitId={5} t={t} ipucu={{ jobId: 999 }} onIsBitti={() => {}} />);
@@ -586,7 +591,7 @@ describe('Retirement is ciktisi — Buyut, takip, liste (denetim tur 2)', () => 
       ipucuEslesir(l, { adim: 'web', web: 2 }),
       ipucuEslesir(l, { adim: 'web', web: 0 }),
       ipucuEslesir(l, { jobId: 3 }),
-      ipucuEslesir(l, { adim: 'stop' }),
+      ipucuEslesir(l, { adim: 'stop' })
     ]).toEqual([true, true, true, false, true, false]);
   });
 
@@ -614,7 +619,7 @@ describe('RetirementCanli cikti baglantisi', () => {
       awxIsleri: [
         is(),
         is({ adim: 'web', web: 0, jobId: 91 }),
-        is({ adim: 'web', web: 2, jobId: 92 }),
+        is({ adim: 'web', web: 2, jobId: 92 })
       ],
       webSonuc: [
         {
@@ -624,7 +629,7 @@ describe('RetirementCanli cikti baglantisi', () => {
           confFile: 'x',
           status: 'running',
           jobId: 91,
-          message: null,
+          message: null
         },
         {
           host: 'GBW',
@@ -633,7 +638,7 @@ describe('RetirementCanli cikti baglantisi', () => {
           confFile: 'y',
           status: 'pending',
           jobId: null,
-          message: null,
+          message: null
         },
         {
           host: 'GBW',
@@ -642,9 +647,9 @@ describe('RetirementCanli cikti baglantisi', () => {
           confFile: 'z',
           status: 'running',
           jobId: 92,
-          message: null,
-        },
-      ],
+          message: null
+        }
+      ]
     });
     const { rerender, container } = render(<RetirementCanli targets={[t]} onCikti={onCikti} />);
     // Canli bolge YALNIZ baslik (denetim B16): saniyede bir ilerleyen sure canli bolgede olsa ekran okuyucu her saniye konusurdu.
@@ -665,8 +670,8 @@ describe('RetirementCanli cikti baglantisi', () => {
         (_, el) =>
           el?.tagName === 'SPAN' &&
           /JBoss STOP.*iş #77.*AWX durumu okunuyor/.test(el.textContent || '') &&
-          !/çıktıyı izle/.test(el.textContent || ''),
-      ),
+          !/çıktıyı izle/.test(el.textContent || '')
+      )
     ).toBeTruthy();
     rerender(<RetirementCanli targets={[{ ...t, awxIsleri: undefined }]} onCikti={onCikti} />);
     expect(screen.queryByRole('button', { name: 'çıktıyı izle' })).toBeNull();
@@ -678,12 +683,12 @@ describe('RetirementCanli cikti baglantisi', () => {
             ...t,
             awxIsleri: [
               is({ adim: 'onkontrol', jobId: 76, durum: 'basarili' }),
-              is({ adim: 'web', web: 0, jobId: 91 }),
-            ],
-          },
+              is({ adim: 'web', web: 0, jobId: 91 })
+            ]
+          }
         ]}
         onCikti={onCikti}
-      />,
+      />
     );
     const kalan = screen.getAllByRole('button', { name: 'çıktıyı izle' });
     expect(kalan).toHaveLength(1);
@@ -705,7 +710,7 @@ describe('AnsibleLogTerminal autoScroll', () => {
       get: () => ust,
       set: (v: number) => {
         ust = v;
-      },
+      }
     });
     rerender(<AnsibleLogTerminal output="ab" status="running" />);
     expect(ust).toBe(500);
@@ -715,7 +720,7 @@ describe('AnsibleLogTerminal autoScroll', () => {
     rerender(<AnsibleLogTerminal output="abc" status="running" autoScroll />);
     expect(ust).toBe(500);
     rerender(
-      <AnsibleLogTerminal output="abc" status="arsiv" statusLabel="arşiv · durum bilinmiyor" />,
+      <AnsibleLogTerminal output="abc" status="arsiv" statusLabel="arşiv · durum bilinmiyor" />
     );
     expect(screen.getByText('arşiv · durum bilinmiyor')).toBeTruthy();
   });

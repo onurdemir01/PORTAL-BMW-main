@@ -49,7 +49,7 @@ test('N6 /node-change kapilari (yetki, prod, bayat, Smart yok, indeks yok, gerek
       undefined,
       {},
       { rpc: 'https://a.invalid', ws: 'wss://a.invalid' },
-      { rpc: 7 },
+      { rpc: 7 }
     ]) {
       r = await post(K.nodecu, GOVDE({ yeni }));
       assert.equal(r.status, 400, JSON.stringify(yeni));
@@ -92,7 +92,9 @@ test('N6 /node-change kapilari (yetki, prod, bayat, Smart yok, indeks yok, gerek
     const envOnce = process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT;
     delete process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT;
     r = await post(K.nodecu, GOVDE());
-    if (envOnce !== undefined) process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT = envOnce;
+    if (envOnce !== undefined) {
+      process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT = envOnce;
+    }
     assert.equal(r.status, 503);
     assert.equal(r.body.blocked, 'crypto_node_smart_yok');
     assert.equal(h.d.launches.length, 0, 'Smart yokken is baslatildi');
@@ -130,7 +132,7 @@ test('N6b prod kiracida ad yazdirma (prod acik benzetimi)', () =>
       assert.equal(r.body.esTalepOnerisi.esTalepId, r.body.talepId);
       assert.ok(
         !('nodeId' in r.body.esTalepOnerisi),
-        'Ankara onerisi deger/node tasiyor (kullanici yeniden yazar)',
+        'Ankara onerisi deger/node tasiyor (kullanici yeniden yazar)'
       );
       const ist = r.body;
       const meta = h.d.smartCreated[0].metadata;
@@ -142,7 +144,7 @@ test('N6b prod kiracida ad yazdirma (prod acik benzetimi)', () =>
         ...g,
         tenant: 'metaco_das_prod_ank',
         onayMetni: G_EVM,
-        esTalepId: ist.talepId,
+        esTalepId: ist.talepId
       });
       assert.equal(r.status, 200, JSON.stringify(r.body));
       assert.notEqual(r.body.externalTicketId, ist.externalTicketId);
@@ -151,7 +153,7 @@ test('N6b prod kiracida ad yazdirma (prod acik benzetimi)', () =>
       assert.equal(ank.lokasyon, 'Ankara');
       assert.match(
         h.d.smartCreated[1].metadata.ACIKLAMA,
-        new RegExp(`İstanbul talebi: Smart #${ist.externalTicketId}`),
+        new RegExp(`İstanbul talebi: Smart #${ist.externalTicketId}`)
       );
       assert.equal(r.body.esTalepOnerisi, undefined, 'Ankara talebinde yeniden oneri');
       // Yanlis es talep
@@ -161,7 +163,7 @@ test('N6b prod kiracida ad yazdirma (prod acik benzetimi)', () =>
         yeni: { ...H.YENI_GOVDE[G_BTC] },
         tenant: 'metaco_das_prod_ank',
         onayMetni: G_BTC,
-        esTalepId: ist.talepId,
+        esTalepId: ist.talepId
       });
       assert.equal(r.status, 400);
     } finally {
@@ -184,8 +186,11 @@ test('N6d production + sifreleme anahtari yok -> 503 node_sifreleme_yok; satir v
       assert.equal(on.status, 200, JSON.stringify(on.body));
     } finally {
       process.env.ENV_OVERRIDES_ENCRYPTION_KEY = anahtar;
-      if (nodeEnv === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = nodeEnv;
+      if (nodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = nodeEnv;
+      }
     }
     assert.equal(r.status, 503, JSON.stringify(r.body));
     assert.equal(r.body.blocked, 'node_sifreleme_yok');
@@ -208,7 +213,7 @@ test('N7 tek acik talep: esszamanli iki istek -> biri 409; BTC/LTC ortak kilit',
     h.okumaVer();
     const [a, b] = await Promise.all([
       h.istek('POST', '/node-change', K.nodecu, GOVDE()),
-      h.istek('POST', '/node-change', K.nodecu, GOVDE()),
+      h.istek('POST', '/node-change', K.nodecu, GOVDE())
     ]);
     const kodlar = [a.status, b.status].sort();
     assert.deepEqual(kodlar, [200, 409], JSON.stringify([a.body, b.body]));
@@ -274,19 +279,19 @@ test('N8 openSmartTicket argumanlari birebir; preflight + prefill bilet ONCESI',
       onayZamanAsimiDk: 1440,
       yutmaKorumasi: true,
       launchOncesi: 'crypto_hub_node',
-      overrides: {},
+      overrides: {}
     });
     assert.equal(a.extraVars.crypto_hub_node_yeni_b64, '', 'bekleyen pakette deger var');
     assert.ok(!('crypto_hub_node_id' in a.extraVars));
     assert.ok(
       'crypto_hub_node_yeni_b64' in h.d.preflight[0].ev,
-      'preflight yeni_b64 anahtarini gormedi',
+      'preflight yeni_b64 anahtarini gormedi'
     );
     assert.equal(a.auditAction, 'crypto_hub_node_change_ticket_open');
     assert.equal(
       a.overrides.smartApproval.flowKey,
       'FLOW_OPENSHIFT',
-      'OpsX OpenShift flow key kullanilmadi',
+      'OpsX OpenShift flow key kullanilmadi'
     );
     assert.equal(a.extraVars.zorunlu_alan, 'varsayilan', 'prefill sonucu bilete gitmedi');
     assert.equal(a.extraVars.crypto_hub_node_talep, r.body.talepId);
@@ -295,7 +300,7 @@ test('N8 openSmartTicket argumanlari birebir; preflight + prefill bilet ONCESI',
     assert.ok(i('prefill') < i('openSmartTicket'));
     assert.ok(
       i('sablon:55') >= 0 && i('sablon:55') < i('openSmartTicket'),
-      'OpsX OpenShift template degiskenleri okunmadi',
+      'OpsX OpenShift template degiskenleri okunmadi'
     );
     assert.equal(h.d.smartCreated[0].flowKey, 'FLOW_OPENSHIFT');
     assert.equal(h.d.smartCreated[0].integrationKey, 'RFF');
@@ -359,7 +364,7 @@ const BASKA_SHA = 'f'.repeat(64);
 function isBitir(h, jobId, lines, status = 'successful') {
   h.d.jobs.set(jobId, {
     status,
-    artifacts: { crypto_hub_ops_result: { tenant: T, action: 'node_change', lines } },
+    artifacts: { crypto_hub_ops_result: { tenant: T, action: 'node_change', lines } }
   });
 }
 
@@ -377,7 +382,7 @@ test('N9 tarama: Smart durumlari ve AWX sonucu; NODESUM yok -> OLCULEMEDI; tek d
       ['REJECTED', 'REDDEDILDI'],
       ['TIMEOUT', 'ZAMAN_ASIMI'],
       ['CANCELLED', 'IPTAL'],
-      ['ERROR', 'HATA'],
+      ['ERROR', 'HATA']
     ]) {
       const row = await kapanis(GOVDE(), (b) => {
         h.d.smartTickets.find((x) => x.id === b.ticketId).status = st;
@@ -389,7 +394,7 @@ test('N9 tarama: Smart durumlari ve AWX sonucu; NODESUM yok -> OLCULEMEDI; tek d
       ['ok', '-', 'BASARILI'],
       ['geri_alindi', 'ROLLOUT', 'GERI_ALINDI'],
       ['bayat', 'BAYAT_ESKI_DEGER', 'BAYAT'],
-      ['fail', 'GERI_ALMA', 'BASARISIZ'],
+      ['fail', 'GERI_ALMA', 'BASARISIZ']
     ];
     for (const [sonuc, kod, beklenen] of sonuclar) {
       let jobId;
@@ -398,7 +403,7 @@ test('N9 tarama: Smart durumlari ve AWX sonucu; NODESUM yok -> OLCULEMEDI; tek d
         onayla(h, b.ticketId, jobId);
         isBitir(h, jobId, [
           `NODECHG\t${T}\t${H.D.idx}\tapp\tETH_INDEXER_NODE_URI\t${H.URL_A}\t${H.URL_B}\tyazildi`,
-          `NODESUM\t${T}\t${sonuc}\t${ps(h, b.talepId)}\t${b.talepId}\t${kod}`,
+          `NODESUM\t${T}\t${sonuc}\t${ps(h, b.talepId)}\t${b.talepId}\t${kod}`
         ]);
       });
       assert.equal(row.durum, beklenen, sonuc);
@@ -437,7 +442,7 @@ test('N9 tarama: Smart durumlari ve AWX sonucu; NODESUM yok -> OLCULEMEDI; tek d
         h,
         8800 + b.talepId,
         [`NODESUM\t${T}\tfail\t${BASKA_SHA}\t${b.talepId}\tYAZMA`],
-        'failed',
+        'failed'
       );
     });
     assert.equal(baskaFail.durum, 'OLCULEMEDI');
@@ -445,7 +450,7 @@ test('N9 tarama: Smart durumlari ve AWX sonucu; NODESUM yok -> OLCULEMEDI; tek d
     for (const satir of [
       [],
       (b) => [`NODESUM\t${T}\tok\t${ps(h, b.talepId)}\t99999\t-`],
-      [`NODESUM\t${T}\tok\t-\t-\t-`],
+      [`NODESUM\t${T}\tok\t-\t-\t-`]
     ]) {
       const row = await kapanis(GOVDE(), (b) => {
         onayla(h, b.ticketId, 8000 + b.talepId);
@@ -471,7 +476,7 @@ test('N9 tarama: Smart durumlari ve AWX sonucu; NODESUM yok -> OLCULEMEDI; tek d
     assert.equal(
       sonra[sonra.length - 1].opts.username,
       'nodecu',
-      'denetim talep sahibi adina degil',
+      'denetim talep sahibi adina degil'
     );
   }));
 
@@ -492,7 +497,7 @@ test('N9b ACILIYOR > 10 dk kapanir (bilet varsa sahiplenilir); yetim > 1440 dk k
         kapandi_at: null,
         username: 'u',
         created_at: eski(1),
-        ...o,
+        ...o
       };
       h.d.rows.push(r);
       return r;
@@ -505,7 +510,7 @@ test('N9b ACILIYOR > 10 dk kapanir (bilet varsa sahiplenilir); yetim > 1440 dk k
       external_ticket_id: 'SM-444',
       status: 'PENDING',
       pending_launch_json: JSON.stringify({ extraVars: { crypto_hub_node_talep: c.id, x: 1 } }),
-      created_at: new Date(),
+      created_at: new Date()
     });
     const d = yeni({ durum: 'BEKLIYOR', external_ticket_id: 'SM-1', created_at: eski(1000) });
     const e = yeni({ durum: 'BEKLIYOR', external_ticket_id: 'SM-2', created_at: eski(1441) });
@@ -528,7 +533,7 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
     assert.deepEqual(
       r.body.apps.map((a) => a.app),
       ['metaco'],
-      'node-only kullaniciya Wyden dali dondu',
+      'node-only kullaniciya Wyden dali dondu'
     );
     const envs = r.body.apps[0].domains.flatMap((d) => d.envs);
     assert.ok(envs.every((e) => e.nodeOnly === true));
@@ -541,14 +546,14 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
     r = await h.istek('GET', '/tenants', K.wydenci);
     assert.deepEqual(
       r.body.apps.map((a) => a.app),
-      ['wyden'],
+      ['wyden']
     );
 
     r = await h.istek('POST', '/ops', K.nodecu, {
       tenant: T,
       action: 'rollout',
       targets: ['deployment/x'],
-      confirmed: true,
+      confirmed: true
     });
     assert.equal(r.status, 403, 'node-only kullanici /ops rollout calistirdi');
     r = await h.istek('GET', `/overview?tenant=${T}`, K.nodecu);
@@ -559,7 +564,7 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
         tenant: T,
         action,
         targets: ['deployment/x'],
-        confirmed: true,
+        confirmed: true
       });
       assert.equal(r.status, 400, `/ops ${action} kabul etti`);
     }
@@ -592,7 +597,7 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
         isOpen,
         nodeGorunen: true,
         nodeAcik: N.nodeAcikMi,
-        ...o,
+        ...o
       }).izin;
     assert.equal(karar('node_change'), true);
     assert.equal(karar('node_env_get'), true);
@@ -602,7 +607,7 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
     assert.equal(
       karar('node_change', { user: { username: 'baska', role: 'User' } }),
       false,
-      'sahiplik aranmadi',
+      'sahiplik aranmadi'
     );
   }));
 
@@ -616,7 +621,7 @@ test('N10b okuma uclari: launch, ayni okuma tekrar, sonuc bellege; is gecmisi ad
       crypto_hub_tenant: T,
       crypto_hub_action: 'node_env_get',
       crypto_hub_targets: '',
-      crypto_hub_timeout: 600,
+      crypto_hub_timeout: 600
     });
     assert.equal(h.d.history[0].template_name, `Crypto Hub: node_env_get @ ${T}`);
     r = await h.istek('POST', '/node-read', K.metacocu, { tenant: T });
@@ -667,7 +672,7 @@ test('N10b okuma uclari: launch, ayni okuma tekrar, sonuc bellege; is gecmisi ad
     assert.match(r.body.metadata.ACIKLAMA, /nbxplorer-mainnet \(BTC\)/);
     assert.match(
       r.body.metadata.ACIKLAMA,
-      /Yeni node \(maskeli\): p2p=\(önizleme\); rpc=\(önizleme\)/,
+      /Yeni node \(maskeli\): p2p=\(önizleme\); rpc=\(önizleme\)/
     );
     assert.equal(h.d.smartCreated.length, once, 'onizleme Smart bileti acti');
     assert.equal(h.d.rows.length, 1, 'onizleme satir yazdi');
@@ -682,7 +687,7 @@ test('N11 deger DB/pending/denetim/Smart/log/gecmise duz gitmez; yalniz sifreli 
     const govde = GOVDE({ grup: H.G_DOT });
     const yeniB64 = Buffer.from(
       JSON.stringify({ degerler: { auth: govde.yeni.auth, url: govde.yeni.url }, bos_onay: [] }),
-      'utf8',
+      'utf8'
     ).toString('base64');
     const b = await talepAc(h, govde);
     const row = h.d.rows.find((x) => x.id === b.talepId);
@@ -693,12 +698,12 @@ test('N11 deger DB/pending/denetim/Smart/log/gecmise duz gitmez; yalniz sifreli 
     const tumParam = JSON.stringify(h.d.dbParams);
     assert.ok(
       !tumParam.includes(SIR) && !tumParam.includes(yeniB64),
-      'DB parametrelerinde duz deger',
+      'DB parametrelerinde duz deger'
     );
     const t = h.d.smartTickets.find((x) => x.id === b.ticketId);
     assert.ok(
       t.pending_launch_json.includes('"crypto_hub_node_yeni_b64":""'),
-      'pending yer tutucusu yok',
+      'pending yer tutucusu yok'
     );
     // Onay sonrasi kanca: gercek launchOncesiDegerEkle sifreli kolondan degeri koyar.
     const k = await h.kanca(b.ticketId);
@@ -706,33 +711,33 @@ test('N11 deger DB/pending/denetim/Smart/log/gecmise duz gitmez; yalniz sifreli 
     assert.equal(
       JSON.parse(t.pending_launch_json).extraVars.crypto_hub_node_yeni_b64,
       '',
-      'kanca bekleyen paketi degistirdi',
+      'kanca bekleyen paketi degistirdi'
     );
     // performSsLaunch is gecmisine / denetime redactExtraVarsForHistory(specFields) yazar: ***gizli***.
     const pl = JSON.parse(t.pending_launch_json);
     const gecmis = require('../../ansible/runner.cjs').redactExtraVarsForHistory(
       k.extraVars,
       pl.specFields,
-      pl.overrides,
+      pl.overrides
     );
     assert.equal(gecmis.crypto_hub_node_yeni_b64, '***gizli***');
     assert.ok(!JSON.stringify(gecmis).includes(yeniB64));
     onayla(h, b.ticketId, 6001);
     isBitir(h, 6001, [
       `NODECHG\t${T}\t${H.D.dot}\tsidecar\tSIDECAR_AUTH_VALUE\t${SIR}\t${SIR}\tyazildi`,
-      `NODESUM\t${T}\tok\t${row.plan_sha}\t${b.talepId}\t-`,
+      `NODESUM\t${T}\tok\t${row.plan_sha}\t${b.talepId}\t-`
     ]);
     await h.NODE.nodeSonuclariniTara();
     assert.equal(row.yeni_deger_secret, null, 'is AWX e verildikten sonra sifreli deger silinmedi');
     r = await h.istek('GET', `/node-change/${b.talepId}`, K.nodecu);
     const denetim = h.d.audits.map((a) => a.opts);
     const talepDenetimi = JSON.parse(
-      h.d.audits.find((a) => a.action === 'crypto_hub_node_change_talep').opts.detail,
+      h.d.audits.find((a) => a.action === 'crypto_hub_node_change_talep').opts.detail
     );
     assert.equal(talepDenetimi.yeniOzet, 'auth=****; url=https://dot-c.node.invalid/****');
     assert.deepEqual(talepDenetimi.yeniSha, {
       auth: H.hex(govde.yeni.auth),
-      url: H.hex(govde.yeni.url),
+      url: H.hex(govde.yeni.url)
     });
     assert.deepEqual(talepDenetimi.bosRoller, []);
     assert.ok(!('yeniNodeId' in talepDenetimi));
@@ -744,21 +749,21 @@ test('N11 deger DB/pending/denetim/Smart/log/gecmise duz gitmez; yalniz sifreli 
       rows: JSON.stringify(h.d.rows),
       dbParams: JSON.stringify(h.d.dbParams),
       logs: h.d.logs.join('\n'),
-      cevap: JSON.stringify(r.body),
+      cevap: JSON.stringify(r.body)
     };
     for (const [ad, metin] of Object.entries(yerler)) {
       assert.ok(!metin.includes(SIR), `${ad} sahte sir dizesini iceriyor`);
       assert.ok(!metin.includes(yeniB64), `${ad} yeni_b64 metnini iceriyor`);
       assert.ok(
         !metin.includes(govde.yeni.url) && !metin.includes(govde.yeni.auth),
-        `${ad} ham degeri iceriyor`,
+        `${ad} ham degeri iceriyor`
       );
     }
     assert.equal(h.d.rows[0].durum, 'BASARILI');
     // Istek govdesi denetime dusmez: crypto-hub router'inda auditMutations YOK.
     const idx = require('node:fs').readFileSync(
       require('node:path').join(__dirname, '..', 'index.cjs'),
-      'utf8',
+      'utf8'
     );
     assert.ok(!/auditMutations/.test(idx), 'crypto-hub router istek govdesini denetime yaziyor');
   }));
@@ -768,7 +773,7 @@ test('N19 sifreli degerin omru: kapanista ve CALISIYOR da NULL; genel SUTUNLAR s
     h.okumaVer();
     const src = require('node:fs').readFileSync(
       require('node:path').join(__dirname, '..', 'node.cjs'),
-      'utf8',
+      'utf8'
     );
     const sut = /const SUTUNLAR =\s*'([^']+)'/.exec(src);
     assert.ok(sut, 'SUTUNLAR bulunamadi (bekci kor)');
@@ -786,17 +791,17 @@ test('N19 sifreli degerin omru: kapanista ve CALISIYOR da NULL; genel SUTUNLAR s
     assert.ok(
       h.d.logs.some((l) =>
         /^UPDATE crypto_hub_node_changes SET durum = \$1, sonuc_kod = \$2, sonuc_json = \$3, kapandi_at = SYSUTCDATETIME\(\).*yeni_deger_secret = NULL/.test(
-          l,
-        ),
+          l
+        )
       ),
-      'talepKapat SQL i yeni_deger_secret = NULL icermiyor',
+      'talepKapat SQL i yeni_deger_secret = NULL icermiyor'
     );
     await assert.rejects(() => h.kanca(a.ticketId), /talep kapanmis$/);
     // Admin kapatmasi da (talepKapat yolu) siler.
     const c = await talepAc(h);
     const rc = h.d.rows.find((x) => x.id === c.talepId);
     const k = await h.istek('POST', `/node-change/${c.talepId}/kapat`, K.admin, {
-      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor',
+      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor'
     });
     assert.equal(k.status, 200, JSON.stringify(k.body));
     assert.equal(rc.yeni_deger_secret, null, 'admin kapatmasinda sifreli deger kaldi');
@@ -828,7 +833,7 @@ test('N12 bilesen secimi uctan: secilenler plana/hedefe, bilet metni bilesenleri
     const plan = JSON.parse(Buffer.from(ev.crypto_hub_node_plan_b64, 'base64').toString('utf8'));
     assert.deepEqual(plan.map((p) => p.d).sort(), [H.D.adp, H.D.api].sort());
     const expect = JSON.parse(
-      Buffer.from(ev.crypto_hub_node_expect_b64, 'base64').toString('utf8'),
+      Buffer.from(ev.crypto_hub_node_expect_b64, 'base64').toString('utf8')
     );
     assert.equal(Object.keys(expect).length, 3, 'expect grubun tamamini tasimali');
     const m = h.d.smartCreated[0].metadata;
@@ -855,19 +860,19 @@ test('N7d PS7 409 node_bekleyen_talep ve ACILIYOR engeli birebir metin', () =>
     assert.equal(r.status, 409);
     assert.equal(
       r.body.message,
-      `Bu grup için açık bir talep var (Smart #${b.externalTicketId}). Sonuçlanmadan yeni talep açılamaz.`,
+      `Bu grup için açık bir talep var (Smart #${b.externalTicketId}). Sonuçlanmadan yeni talep açılamaz.`
     );
     const row = h.d.rows.find((x) => x.id === b.talepId);
     Object.assign(row, { external_ticket_id: null, durum: 'ACILIYOR' });
     r = await h.istek('POST', '/node-change', K.nodecu, GOVDE());
     assert.equal(
       r.body.message,
-      `Bu grup için açık bir talep var (Portal #${b.talepId}). Sonuçlanmadan yeni talep açılamaz.`,
+      `Bu grup için açık bir talep var (Portal #${b.talepId}). Sonuçlanmadan yeni talep açılamaz.`
     );
     r = await h.istek('GET', `/nodes?tenant=${T}`, K.nodecu);
     assert.equal(
       r.body.gruplar.find((g) => g.id === G_EVM).engel,
-      `Bu grup için açık bir talep var (Portal #${b.talepId}). Sonuçlanmadan yeni talep açılamaz.`,
+      `Bu grup için açık bir talep var (Portal #${b.talepId}). Sonuçlanmadan yeni talep açılamaz.`
     );
   }));
 
@@ -880,9 +885,9 @@ test('N13 PS8 baska kiracinin NODESUM satiri talebi kapatamaz; gecmis okunamazsa
       status: 'successful',
       artifacts: {
         crypto_hub_ops_result: {
-          lines: [`NODESUM\tmetaco_gar_test\tok\t${ps(h, b.talepId)}\t${b.talepId}\t-`],
-        },
-      },
+          lines: [`NODESUM\tmetaco_gar_test\tok\t${ps(h, b.talepId)}\t${b.talepId}\t-`]
+        }
+      }
     };
     const s = h.NODE.isSonucu(row, st);
     assert.equal(s.durum, 'OLCULEMEDI', 'baska kiracinin basari satiri kabul edildi');
@@ -892,11 +897,11 @@ test('N13 PS8 baska kiracinin NODESUM satiri talebi kapatamaz; gecmis okunamazsa
         ...st,
         artifacts: {
           crypto_hub_ops_result: {
-            lines: [`NODESUM\t${T}\tok\t${ps(h, b.talepId)}\t${b.talepId}\t-`],
-          },
-        },
+            lines: [`NODESUM\t${T}\tok\t${ps(h, b.talepId)}\t${b.talepId}\t-`]
+          }
+        }
       }).durum,
-      'BASARILI',
+      'BASARILI'
     );
     // Gecmis (acik talepler) okunamazsa: fail-closed, Degistir hicbir grupta acik degil.
     h.d.dbBozuk = true;
@@ -907,7 +912,7 @@ test('N13 PS8 baska kiracinin NODESUM satiri talebi kapatamaz; gecmis okunamazsa
     assert.ok(r.body.gruplar.length > 0);
     assert.ok(
       r.body.gruplar.every((g) => g.degistirilebilir === false),
-      'gecmis okunamazken grup degistirilebilir',
+      'gecmis okunamazken grup degistirilebilir'
     );
   }));
 
@@ -923,7 +928,7 @@ test('N14 PS2 bilete bagli takili satir yas sinirinda TAKILDI kapanir; PENDING b
         status: 'PENDING',
         pending_launch_json: '{}',
         created_at: new Date(),
-        ...bilet,
+        ...bilet
       };
       h.d.smartTickets.push(t);
       const r = {
@@ -939,7 +944,7 @@ test('N14 PS2 bilete bagli takili satir yas sinirinda TAKILDI kapanir; PENDING b
         kapandi_at: null,
         username: 'u',
         created_at: once(N.TAKILDI_DK + 5),
-        ...o,
+        ...o
       };
       h.d.rows.push(r);
       return { r, t };
@@ -950,12 +955,12 @@ test('N14 PS2 bilete bagli takili satir yas sinirinda TAKILDI kapanir; PENDING b
     const pending = satir({ status: 'PENDING' });
     const awx = satir(
       { status: 'LAUNCHED', awx_job_id: 4242, awx_server_id: 1 },
-      { durum: 'CALISIYOR', awx_server_id: 1, awx_job_id: 4242 },
+      { durum: 'CALISIYOR', awx_server_id: 1, awx_job_id: 4242 }
     );
     const taze = satir({ status: 'LAUNCHING' }, { created_at: once(N.TAKILDI_DK - 30) });
     const tazeAwx = satir(
       { status: 'LAUNCHED', awx_job_id: 4343, awx_server_id: 1 },
-      { durum: 'CALISIYOR', awx_server_id: 1, awx_job_id: 4343, created_at: once(30) },
+      { durum: 'CALISIYOR', awx_server_id: 1, awx_job_id: 4343, created_at: once(30) }
     );
     h.d.awxBozuk = true;
     await h.NODE.nodeSonuclariniTara();
@@ -969,7 +974,7 @@ test('N14 PS2 bilete bagli takili satir yas sinirinda TAKILDI kapanir; PENDING b
     assert.equal(
       pending.t.status,
       'CANCELLED',
-      'PENDING bilet yerelde iptal edilmedi (onay gelirse is baslardi)',
+      'PENDING bilet yerelde iptal edilmedi (onay gelirse is baslardi)'
     );
     assert.equal(launching.t.status, 'LAUNCHING', 'PENDING olmayan bilete dokunuldu');
     assert.equal(taze.r.kapandi_at, null, 'sinir icindeki satir kapandi');
@@ -988,7 +993,7 @@ test('N15 PS2 Admin gerekceyle takili talebi kapatir (denetim + PENDING bilet ip
     assert.equal(r.status, 400);
     assert.equal(r.body.blocked, 'node_gerekce');
     r = await h.istek('POST', yol, K.admin, {
-      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor',
+      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor'
     });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.talep.durum, 'IPTAL');
@@ -999,7 +1004,7 @@ test('N15 PS2 Admin gerekceyle takili talebi kapatir (denetim + PENDING bilet ip
     const sonuc = h.d.audits.filter((x) => x.action === 'crypto_hub_node_change_result');
     assert.equal(JSON.parse(sonuc[sonuc.length - 1].opts.detail).yol, 'admin');
     r = await h.istek('POST', yol, K.admin, {
-      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor',
+      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor'
     });
     assert.equal(r.status, 409, 'kapali talep yeniden kapatildi');
     // Kilit acildi: ayni grup icin yeni talep acilabilir.
@@ -1016,7 +1021,7 @@ test('N16 iptal yarisi: PENDING bilet iptal edilemezse satir ve kilit acik kalir
       external_ticket_id: 'SM-990',
       status: 'PENDING',
       pending_launch_json: '{}',
-      created_at: new Date(),
+      created_at: new Date()
     };
     h.d.smartTickets.push(t);
     const r = {
@@ -1031,7 +1036,7 @@ test('N16 iptal yarisi: PENDING bilet iptal edilemezse satir ve kilit acik kalir
       awx_job_id: null,
       kapandi_at: null,
       username: 'u',
-      created_at: once(N.TAKILDI_DK + 5),
+      created_at: once(N.TAKILDI_DK + 5)
     };
     h.d.rows.push(r);
     h.d.iptalYarisi = true;
@@ -1039,10 +1044,10 @@ test('N16 iptal yarisi: PENDING bilet iptal edilemezse satir ve kilit acik kalir
     assert.equal(
       r.kapandi_at,
       null,
-      'iptal edilemeyen PENDING biletli satir TAKILDI ile kapandi (is sonradan kosabilir)',
+      'iptal edilemeyen PENDING biletli satir TAKILDI ile kapandi (is sonradan kosabilir)'
     );
     let res = await h.istek('POST', `/node-change/${r.id}/kapat`, K.admin, {
-      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor',
+      gerekce: 'Bilet Smart tarafinda takildi, kilit aciliyor'
     });
     assert.equal(res.status, 409, JSON.stringify(res.body));
     assert.equal(r.kapandi_at, null, 'Admin iptal edilemeyen bileti kapatti');
@@ -1054,7 +1059,7 @@ test('N16 iptal yarisi: PENDING bilet iptal edilemezse satir ve kilit acik kalir
       external_ticket_id: 'SM-991',
       status: 'LAUNCHED',
       pending_launch_json: '{}',
-      created_at: new Date(),
+      created_at: new Date()
     };
     h.d.smartTickets.push(t2);
     const r2 = {
@@ -1068,11 +1073,11 @@ test('N16 iptal yarisi: PENDING bilet iptal edilemezse satir ve kilit acik kalir
       awx_job_id: 5151,
       kapandi_at: null,
       sonuc_kod: null,
-      created_at: once(30),
+      created_at: once(30)
     };
     h.d.rows.push(r2);
     res = await h.istek('POST', `/node-change/${r2.id}/kapat`, K.admin, {
-      gerekce: 'Is uzun surdu, kilit aciliyor lutfen',
+      gerekce: 'Is uzun surdu, kilit aciliyor lutfen'
     });
     assert.equal(res.status, 409, JSON.stringify(res.body));
     assert.match(res.body.message, /AWX işi #5151/);
@@ -1094,18 +1099,18 @@ test('N16b onaylanmis veya okunamayan Smart biletinde Admin kilidi acamaz', () =
       durum: 'ACILIYOR',
       smart_ticket_id: null,
       external_ticket_id: null,
-      kapandi_at: null,
+      kapandi_at: null
     };
     h.d.rows.push(aciliyor);
     let res = await h.istek('POST', `/node-change/${aciliyor.id}/kapat`, K.admin, {
-      gerekce: 'Smart bileti henuz baglanmadi, kilit acilamaz',
+      gerekce: 'Smart bileti henuz baglanmadi, kilit acilamaz'
     });
     assert.equal(res.status, 409, JSON.stringify(res.body));
     assert.equal(aciliyor.kapandi_at, null, 'ACILIYOR ticketsiz satir kapatildi');
 
     ticket.status = 'APPROVED';
     res = await h.istek('POST', yol, K.admin, {
-      gerekce: 'Smart onaylandi, kilit guvenle acilamaz',
+      gerekce: 'Smart onaylandi, kilit guvenle acilamaz'
     });
     assert.equal(res.status, 409, JSON.stringify(res.body));
     assert.equal(row.kapandi_at, null, 'onaylanmis fakat AWX numarasi yazilmamis talep kapatildi');
@@ -1113,7 +1118,7 @@ test('N16b onaylanmis veya okunamayan Smart biletinde Admin kilidi acamaz', () =
     ticket.status = 'PENDING';
     h.d.storeOkunamaz = true;
     res = await h.istek('POST', yol, K.admin, {
-      gerekce: 'Smart okunamiyor, kilit guvenle acilamaz',
+      gerekce: 'Smart okunamiyor, kilit guvenle acilamaz'
     });
     assert.equal(res.status, 503, JSON.stringify(res.body));
     assert.equal(row.kapandi_at, null, 'Smart sahipligi okunamayan talep kapatildi');
@@ -1134,21 +1139,21 @@ test('N6c PS6 Ankara talebi Istanbul bagini SUNUCUDA kurar (istemci esTalepId go
       // Sihirbaz kapanip elle yeniden acildi: govdede esTalepId YOK.
       const r = await h.istek('POST', '/node-change', K.nodecu, {
         ...g,
-        tenant: 'metaco_das_prod_ank',
+        tenant: 'metaco_das_prod_ank'
       });
       assert.equal(r.status, 200, JSON.stringify(r.body));
       const ank = h.d.rows.find((x) => x.id === r.body.talepId);
       assert.equal(ank.es_talep_id, ist.talepId, 'Ankara talebi Istanbul talebine baglanmadi');
       assert.match(
         h.d.smartCreated[1].metadata.ACIKLAMA,
-        new RegExp(`İstanbul talebi: Smart #${ist.externalTicketId}`),
+        new RegExp(`İstanbul talebi: Smart #${ist.externalTicketId}`)
       );
       // Istanbul kiracisinda ve baska grupta bag kurulmaz.
       const b2 = await h.istek(
         'POST',
         '/node-change',
         K.nodecu,
-        GOVDE({ tenant: 'metaco_das_prod', grup: G_BTC, onayMetni: G_BTC, ocoNumber: '22502813' }),
+        GOVDE({ tenant: 'metaco_das_prod', grup: G_BTC, onayMetni: G_BTC, ocoNumber: '22502813' })
       );
       assert.equal(h.d.rows.find((x) => x.id === b2.body.talepId).es_talep_id, null);
     } finally {

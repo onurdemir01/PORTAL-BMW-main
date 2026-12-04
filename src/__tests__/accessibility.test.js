@@ -32,7 +32,7 @@ test('D2: Toast kabi mesaj OLMADAN da DOM’da (canli bolge onceden var)', () =>
   const src = read('components/common/Toast.tsx');
   assert.ok(
     !/if \(toasts\.length === 0\) return null;/.test(src),
-    'kap bos iken null donuyor — bolge mesajla AYNI ANDA olusur ve duyurulmaz',
+    'kap bos iken null donuyor — bolge mesajla AYNI ANDA olusur ve duyurulmaz'
   );
   assert.match(src, /aria-live="polite"/);
   assert.match(src, /aria-atomic="false"/, 'bildirimler tek tek okunmali, kap topluca degil');
@@ -59,12 +59,12 @@ test('D2: is SONUCU duyuruluyor, her yoklama degil', () => {
   assert.match(
     src,
     /const announcedRef = useRef<Set<string>>\(new Set\(\)\)/,
-    'ayni is birden fazla kez okunmamali',
+    'ayni is birden fazla kez okunmamali'
   );
   assert.match(
     src,
     /jobs\.filter\(\(j\) => j\.done && !announcedRef\.current\.has\(j\.id\)\)/,
-    'yalnizca SONUCLANAN isler duyurulmali — her yoklamada "calisiyor" demek gurultu',
+    'yalnizca SONUCLANAN isler duyurulmali — her yoklamada "calisiyor" demek gurultu'
   );
   assert.match(src, /STATUS_LABEL/, 'durum renkli nokta yerine ADIYLA soylenmeli');
 });
@@ -73,7 +73,7 @@ test('D2: canli bolge erken donusten ETKILENMIYOR', () => {
   // `jobs.length === 0` iken de bolge render edilmeli; aksi halde ILK isin sonucu
   // hic duyurulmaz (bolge o anda olusur).
   const src = read('components/common/JobTrackerBar.tsx');
-  assert.match(src, /if \(jobs\.length === 0\) return liveRegion;/);
+  assert.match(src, esnek(/if \(jobs\.length === 0\) return liveRegion;/));
 });
 
 // ── D6: icerige atla ────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ test('D6: skip-link masthead’den ONCE geliyor', () => {
   const src = read('layouts/AppLayout.tsx');
   assert.ok(
     src.indexOf('href="#main-content"') < src.indexOf('<Masthead'),
-    'skip-link masthead’den sonra ise ilk Tab onu bulmaz — amaci kalmaz',
+    'skip-link masthead’den sonra ise ilk Tab onu bulmaz — amaci kalmaz'
   );
 });
 
@@ -104,8 +104,11 @@ test('D7: tek-ifadeli truncate ogelerinde title var', () => {
   function walk(dir, out = []) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p, out);
-      else if (/\.tsx$/.test(e.name)) out.push(p);
+      if (e.isDirectory()) {
+        walk(p, out);
+      } else if (/\.tsx$/.test(e.name)) {
+        out.push(p);
+      }
     }
     return out;
   }
@@ -115,17 +118,21 @@ test('D7: tek-ifadeli truncate ogelerinde title var', () => {
   for (const f of walk(ROOT)) {
     const src = fs.readFileSync(f, 'utf8');
     for (const m of src.matchAll(pat)) {
-      if (m[0].includes('title=')) continue;
+      if (m[0].includes('title=')) {
+        continue;
+      }
       const expr = m[4].trim();
       // JSX iceren ifadeler BILEREK haric: `title` METIN bekler, JSX verilirse
       // tarayici "[object Object]" gosterir — ipucu olmaktan cikar.
-      if (expr.includes('<') || expr.includes('>')) continue;
+      if (expr.includes('<') || expr.includes('>')) {
+        continue;
+      }
       offenders.push(`${path.relative(ROOT, f)}: ${expr.slice(0, 40)}`);
     }
   }
   assert.deepEqual(
     offenders,
     [],
-    `kesilen deger okunamiyor/kopyalanamiyor:\n${offenders.join('\n')}`,
+    `kesilen deger okunamiyor/kopyalanamiyor:\n${offenders.join('\n')}`
   );
 });

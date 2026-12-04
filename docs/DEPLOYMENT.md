@@ -77,7 +77,7 @@ baglandigini dogrular. Teshis: `./deploy/run.sh prod status`, `tail -n 60 logs/p
 ```bash
 # root ile (bir kez):
 sudo bash deploy/setup-rhel.sh          # dizinler + firewalld + SELinux
-sudo dnf module reset -y nodejs && sudo dnf module enable -y nodejs:22 && sudo dnf install -y nodejs   # en az 22.23.4 (20.x EOL)
+sudo dnf module reset -y nodejs && sudo dnf module enable -y nodejs:22 && sudo dnf install -y nodejs   # en az 22.23.5 (20.x EOL)
 
 # was kullanicisiyla:
 dzdo su - was
@@ -104,10 +104,10 @@ Portal'a ozel kurulur:
 ```bash
 # was kullanicisiyla. Sunucu internete cikamiyorsa iki dosyayi baska makinede indirip kopyalayin.
 mkdir -p /vhosting8/bmw_portal/runtime/indirilen && cd /vhosting8/bmw_portal/runtime/indirilen
-curl -fLO https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.xz
-curl -fLO https://nodejs.org/dist/v22.23.4/SHASUMS256.txt
-bash /vhosting8/bmw_portal/app/PORTAL-BMW-main/deploy/install-node.sh node-v22.23.4-linux-x64.tar.xz
-/vhosting8/bmw_portal/app/PORTAL-BMW-main/deploy/run.sh prod restart   # acilista "node: .../runtime/node/bin/node v22.23.4" yazar
+curl -fLO https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz
+curl -fLO https://nodejs.org/dist/v22.23.5/SHASUMS256.txt
+bash /vhosting8/bmw_portal/app/PORTAL-BMW-main/deploy/install-node.sh node-v22.23.5-linux-x64.tar.xz
+/vhosting8/bmw_portal/app/PORTAL-BMW-main/deploy/run.sh prod restart   # acilista "node: .../runtime/node/bin/node v22.23.5" yazar
 ```
 
 - Checksum tutmazsa betik **kurmaz**. Ikili bu sunucuda calismazsa (glibc/mimari) symlink'e baglanmaz.

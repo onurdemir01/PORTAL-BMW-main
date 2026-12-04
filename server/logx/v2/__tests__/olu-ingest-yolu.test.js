@@ -30,14 +30,18 @@ test('OI1 HICBIR kod yolu artik `ingest_url` URETMIYOR', () => {
   for (const f of fs
     .readdirSync(path.join(ROOT, 'server/logx/v2'))
     .filter((x) => x.endsWith('.cjs'))) {
-    if (f === 'ingest.cjs') continue; // modulun kendisi tanimi tasiyabilir
+    if (f === 'ingest.cjs') {
+      continue;
+    } // modulun kendisi tanimi tasiyabilir
     const kod = kodOnly(oku(path.join('server/logx/v2', f)));
-    if (/ingest_url\s*:/.test(kod) || /issueIngestToken\s*\(/.test(kod)) uretenler.push(f);
+    if (/ingest_url\s*:/.test(kod) || /issueIngestToken\s*\(/.test(kod)) {
+      uretenler.push(f);
+    }
   }
   assert.deepEqual(
     uretenler,
     [],
-    `hala token/URL ureten dosya(lar): ${uretenler.join(', ')} — her transfer'de bosuna DB satiri`,
+    `hala token/URL ureten dosya(lar): ${uretenler.join(', ')} — her transfer'de bosuna DB satiri`
   );
 });
 
@@ -50,7 +54,7 @@ test('OI2 auth`suz yukleme ucu VARSAYILAN OLARAK kapali', () => {
   assert.match(
     once,
     /if\s*\(\s*process\.env\.LOGX_V2_INGEST_ENABLED\s*===\s*'1'\s*\)/,
-    'uc kosulsuz mount ediliyor — kimlik dogrulamasiz yazma yolu acik',
+    'uc kosulsuz mount ediliyor — kimlik dogrulamasiz yazma yolu acik'
   );
   assert.doesNotMatch(once, esnek(/if\s*\(\s*(true|1)\s*\)/), 'kosul sabit dogru');
 });

@@ -10,7 +10,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   ClipboardDocumentCheckIcon,
-  Squares2X2Icon,
+  Squares2X2Icon
 } from '@heroicons/react/24/outline';
 // Hub girisleri kendi markalariyla ayrisir (kullanici, 2026-09-26): Nginx, Tux, Bitcoin.
 import { NginxIcon, TuxIcon, BitcoinIcon } from '@/components/common/BrandIcons';
@@ -25,7 +25,7 @@ function toDisplayGroups(dbGroups: NavGroup[]): { id: string; label: string; ite
   return dbGroups.map((g) => ({
     id: g.key.replace(/^navgroup:/, ''),
     label: g.label,
-    itemIds: g.pageKeys,
+    itemIds: g.pageKeys
   }));
 }
 
@@ -64,8 +64,11 @@ export default function PageNav({ onNavigate }: Props) {
 
   function bolumuDegistir(id: string, acikMi: boolean, aktifMi: boolean) {
     const next = { ...collapsed };
-    if (acikMi) next[id] = true;
-    else delete next[id];
+    if (acikMi) {
+      next[id] = true;
+    } else {
+      delete next[id];
+    }
     setCollapsed(next);
     setAktifteKapatilan(acikMi && aktifMi ? `${id}|${location.pathname}` : null);
     try {
@@ -79,7 +82,9 @@ export default function PageNav({ onNavigate }: Props) {
     visibilityApi
       .getNavGroups()
       .then((groups) => {
-        if (groups.length) setDbNavGroups(toDisplayGroups(groups));
+        if (groups.length) {
+          setDbNavGroups(toDisplayGroups(groups));
+        }
       })
       .catch(() => {
         /* NAV_GROUPS fallback */
@@ -95,11 +100,16 @@ export default function PageNav({ onNavigate }: Props) {
   useEffect(() => {
     const nav = navRef.current;
     const el = nav?.querySelector<HTMLElement>('.pf-nav-link.is-current');
-    if (!nav || !el) return;
+    if (!nav || !el) {
+      return;
+    }
     const n = nav.getBoundingClientRect();
     const e = el.getBoundingClientRect();
-    if (e.top < n.top) nav.scrollTop += e.top - n.top - 8;
-    else if (e.bottom > n.bottom) nav.scrollTop += e.bottom - n.bottom + 8;
+    if (e.top < n.top) {
+      nav.scrollTop += e.top - n.top - 8;
+    } else if (e.bottom > n.bottom) {
+      nav.scrollTop += e.bottom - n.bottom + 8;
+    }
   }, [location.pathname, pageVisibilityLoaded, dbNavGroups]);
 
   const visible = ALL_NAV_ITEMS.filter((item) => canViewPage(item.id));
@@ -109,7 +119,7 @@ export default function PageNav({ onNavigate }: Props) {
   const visibleGroups = activeNavGroups
     .map((g) => ({
       ...g,
-      items: g.itemIds.filter((id) => visibleIds.has(id)).map((id) => itemById.get(id)!),
+      items: g.itemIds.filter((id) => visibleIds.has(id)).map((id) => itemById.get(id)!)
     }))
     .filter((g) => g.items.length > 0);
 
@@ -226,7 +236,7 @@ export default function PageNav({ onNavigate }: Props) {
                     <span
                       style={{
                         fontWeight: groupActive ? 700 : 400,
-                        color: groupActive ? 'var(--nav-text)' : undefined,
+                        color: groupActive ? 'var(--nav-text)' : undefined
                       }}
                     >
                       {group.label}

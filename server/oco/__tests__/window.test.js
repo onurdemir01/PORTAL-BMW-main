@@ -36,7 +36,7 @@ test('esit tarihler: pencere 2 SAAT olur', () => {
   const w = evaluateWindow({
     startDate: '25.08.2026 22:00:00',
     endDate: '25.08.2026 22:00:00',
-    now: at('25.08.2026 21:00:00'),
+    now: at('25.08.2026 21:00:00')
   });
   assert.strictEqual(w.ok, true);
   assert.strictEqual(w.equal, true);
@@ -51,7 +51,7 @@ test('esit tarihler: 2 saatin ICINDE hemen calistirilabilir', () => {
     const w = evaluateWindow({
       startDate: '25.08.2026 22:00:00',
       endDate: '25.08.2026 22:00:00',
-      now: at(nowStr),
+      now: at(nowStr)
     });
     assert.strictEqual(w.phase, 'inside', nowStr);
     assert.strictEqual(w.canRunNow, true, nowStr);
@@ -62,7 +62,7 @@ test('esit tarihler: 2 saati ASARSA kacirilmis sayilir', () => {
   const w = evaluateWindow({
     startDate: '25.08.2026 22:00:00',
     endDate: '25.08.2026 22:00:00',
-    now: at('26.08.2026 00:00:01'),
+    now: at('26.08.2026 00:00:01')
   });
   assert.strictEqual(w.phase, 'expired');
   assert.strictEqual(w.canRunNow, false);
@@ -85,7 +85,7 @@ test('bitis okunamazsa baslangica ESIT sayilir (sinirsiz izin YOK)', () => {
   const w = evaluateWindow({
     startDate: '25.08.2026 22:00:00',
     endDate: null,
-    now: at('26.08.2026 00:00:01'),
+    now: at('26.08.2026 00:00:01')
   });
   assert.strictEqual(w.equal, true);
   assert.strictEqual(w.phase, 'expired');
@@ -95,7 +95,7 @@ test('bozuk aralik (bitis < baslangic) reddedilir', () => {
   const w = evaluateWindow({
     startDate: '25.08.2026 22:00:00',
     endDate: '25.08.2026 20:00:00',
-    now: at('25.08.2026 21:00:00'),
+    now: at('25.08.2026 21:00:00')
   });
   assert.strictEqual(w.ok, false);
   assert.strictEqual(w.reason, 'INVALID_RANGE');
@@ -114,11 +114,11 @@ test('extractPlannedInterruption: gercek OCO cevabindan alanlari cikarir', () =>
         OcoWfInstanceId: 22502813,
         PlannedInterruption: {
           InterruptionEndDate: '25.08.2026 22:00:00',
-          InterruptionStartDate: '25.08.2026 22:00:00',
-        },
+          InterruptionStartDate: '25.08.2026 22:00:00'
+        }
       },
-      ResultCode: 1000,
-    },
+      ResultCode: 1000
+    }
   };
   const pi = extractPlannedInterruption(payload);
   assert.strictEqual(pi.startDate, '25.08.2026 22:00:00');
@@ -128,7 +128,7 @@ test('extractPlannedInterruption: gercek OCO cevabindan alanlari cikarir', () =>
 test('extractPlannedInterruption: Result yoksa null', () => {
   assert.strictEqual(
     extractPlannedInterruption({ GetChangeOrderByWfInstanceIdResult: { Result: null } }),
-    null,
+    null
   );
   assert.strictEqual(extractPlannedInterruption({}), null);
 });
@@ -141,7 +141,7 @@ test('production tespiti: env/ortam x prod/production, harf duyarsiz', () => {
     { ortam: 'production' },
     { ENV: 'PROD' },
     { Ortam: 'Production' },
-    { env: '  prod  ' },
+    { env: '  prod  ' }
   ]) {
     assert.strictEqual(isProductionRequest(ev), true, JSON.stringify(ev));
   }
@@ -155,7 +155,7 @@ test('production tespiti: baska deger/alan PRODUCTION SAYILMAZ', () => {
     { environment: 'prod' },
     { ortamx: 'prod' },
     {},
-    null,
+    null
   ]) {
     assert.strictEqual(isProductionRequest(ev), false, JSON.stringify(ev));
   }
@@ -172,7 +172,7 @@ test('parseOcoDate: WCF "/Date(ms+0300)/" bicimi epoch milisaniyeden okunur', ()
   assert.equal(
     parseOcoDate('/Date(1789605000000)/').getTime(),
     1789605000000,
-    'dilimsiz bicim de okunur',
+    'dilimsiz bicim de okunur'
   );
   assert.equal(parseOcoDate('/Date(abc)/'), null);
   // dilim eki hesaba KATILMAZ: +0300 ile -0500 ayni ani verir
@@ -188,10 +188,10 @@ test('extractPlannedInterruption: PlannedStartDate/PlannedEndDate ONCELIKLI, Pla
         // ikisi birden varsa Planned* kazanir
         PlannedInterruption: {
           InterruptionStartDate: '01.01.2020 00:00:00',
-          InterruptionEndDate: '01.01.2020 00:00:00',
-        },
-      },
-    },
+          InterruptionEndDate: '01.01.2020 00:00:00'
+        }
+      }
+    }
   };
   const a = extractPlannedInterruption(planned);
   assert.equal(a.source, 'planned');
@@ -199,14 +199,14 @@ test('extractPlannedInterruption: PlannedStartDate/PlannedEndDate ONCELIKLI, Pla
   const w = evaluateWindow({
     startDate: a.startDate,
     endDate: a.endDate,
-    now: new Date(1789605000000 + 60000),
+    now: new Date(1789605000000 + 60000)
   });
   assert.equal(w.ok, true);
   assert.equal(w.phase, 'inside');
   assert.equal(
     w.equal,
     false,
-    'baslangic != bitis: verilen aralik (2.5 saat), 2 saat kurali uygulanmaz',
+    'baslangic != bitis: verilen aralik (2.5 saat), 2 saat kurali uygulanmaz'
   );
   assert.equal(w.windowEnd.getTime(), 1789614000000);
 
@@ -215,10 +215,10 @@ test('extractPlannedInterruption: PlannedStartDate/PlannedEndDate ONCELIKLI, Pla
       Result: {
         PlannedInterruption: {
           InterruptionStartDate: '25.08.2026 22:00:00',
-          InterruptionEndDate: '25.08.2026 22:00:00',
-        },
-      },
-    },
+          InterruptionEndDate: '25.08.2026 22:00:00'
+        }
+      }
+    }
   };
   const b = extractPlannedInterruption(legacy);
   assert.equal(b.source, 'interruption');
@@ -229,15 +229,15 @@ test('extractPlannedInterruption: PlannedStartDate/PlannedEndDate ONCELIKLI, Pla
     GetChangeOrderByWfInstanceIdResult: {
       Result: {
         PlannedStartDate: '',
-        PlannedInterruption: { InterruptionStartDate: '25.08.2026 22:00:00' },
-      },
-    },
+        PlannedInterruption: { InterruptionStartDate: '25.08.2026 22:00:00' }
+      }
+    }
   };
   assert.equal(extractPlannedInterruption(empty).source, 'interruption');
   assert.equal(
     extractPlannedInterruption({
-      GetChangeOrderByWfInstanceIdResult: { Result: { Subject: 'x' } },
+      GetChangeOrderByWfInstanceIdResult: { Result: { Subject: 'x' } }
     }),
-    null,
+    null
   );
 });

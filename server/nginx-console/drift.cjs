@@ -24,7 +24,9 @@ const norm = (s) =>
 /** Sunucuya ozel oldugu bilinen dosya: yolunda kendi host adi geciyor ya da yedek kalibi. */
 function expectedLocal(path, host) {
   const p = String(path || '');
-  if (BACKUP_RE.test(p)) return true;
+  if (BACKUP_RE.test(p)) {
+    return true;
+  }
   const h = norm(host);
   return !!h && p.toUpperCase().includes(h);
 }
@@ -42,7 +44,7 @@ function computeDrift(hosts, dumps, opts = {}) {
     const env = String(h.env || '—').toLowerCase();
     for (const s of svcs.length ? svcs : ['—']) {
       const key = `${s}|${env}`;
-      if (!byGroup.has(key))
+      if (!byGroup.has(key)) {
         byGroup.set(key, {
           key,
           service: s,
@@ -51,17 +53,22 @@ function computeDrift(hosts, dumps, opts = {}) {
           dumped: [],
           dumpMissing: [],
           files: [],
-          counts: { same: 0, differ: 0, missing: 0, local: 0 },
+          counts: { same: 0, differ: 0, missing: 0, local: 0 }
         });
+      }
       const g = byGroup.get(key);
       const H = norm(h.host);
-      if (!g.hosts.includes(H)) g.hosts.push(H);
+      if (!g.hosts.includes(H)) {
+        g.hosts.push(H);
+      }
     }
   }
   const groups = [];
   for (const g of byGroup.values()) {
     g.hosts.sort();
-    for (const H of g.hosts) (dumps.get(H) ? g.dumped : g.dumpMissing).push(H);
+    for (const H of g.hosts) {
+      (dumps.get(H) ? g.dumped : g.dumpMissing).push(H);
+    }
     if (g.dumped.length < minHosts) {
       groups.push(g);
       continue;
@@ -71,8 +78,12 @@ function computeDrift(hosts, dumps, opts = {}) {
     for (const H of g.dumped) {
       for (const f of dumps.get(H).tree || []) {
         // YALNIZ *.conf (kullanici, 2026-09-22): yedekler (<conf>_<job>, .bak, .old) ciktiyi sisirir.
-        if (!/\.conf$/i.test(String(f.path || ''))) continue;
-        if (!byPath.has(f.path)) byPath.set(f.path, new Map());
+        if (!/\.conf$/i.test(String(f.path || ''))) {
+          continue;
+        }
+        if (!byPath.has(f.path)) {
+          byPath.set(f.path, new Map());
+        }
         byPath.get(f.path).set(H, { sha: f.sha256 || '', size: f.size, mtime: f.mtime });
       }
     }
@@ -95,7 +106,7 @@ function computeDrift(hosts, dumps, opts = {}) {
             hs
               .map((x) => m.get(x).mtime)
               .sort()
-              .pop() || null,
+              .pop() || null
         }))
         .sort((a, b) => b.hosts.length - a.hosts.length || a.sha.localeCompare(b.sha));
       const local =
@@ -104,23 +115,28 @@ function computeDrift(hosts, dumps, opts = {}) {
       let status;
       if (local) {
         status = 'local';
-      } else if (vlist.length > 1) status = 'differ';
-      else if (missing.length > 0) status = 'missing';
-      else status = 'same';
+      } else if (vlist.length > 1) {
+        status = 'differ';
+      } else if (missing.length > 0) {
+        status = 'missing';
+      } else {
+        status = 'same';
+      }
       g.counts[status] += 1;
-      if (status !== 'same')
+      if (status !== 'same') {
         g.files.push({
           path,
           status,
           variants: vlist,
           missing,
-          majority: vlist[0] ? vlist[0].sha : null,
+          majority: vlist[0] ? vlist[0].sha : null
         });
+      }
     }
     g.files.sort(
       (a, b) =>
         ({ differ: 0, missing: 1, local: 2 })[a.status] -
-          { differ: 0, missing: 1, local: 2 }[b.status] || a.path.localeCompare(b.path),
+          { differ: 0, missing: 1, local: 2 }[b.status] || a.path.localeCompare(b.path)
     );
     groups.push(g);
   }
@@ -128,7 +144,7 @@ function computeDrift(hosts, dumps, opts = {}) {
     (a, b) =>
       b.counts.differ + b.counts.missing - (a.counts.differ + a.counts.missing) ||
       a.service.localeCompare(b.service) ||
-      a.env.localeCompare(b.env),
+      a.env.localeCompare(b.env)
   );
   return { groups };
 }

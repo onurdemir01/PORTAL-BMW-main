@@ -24,8 +24,12 @@ const _store = new Map(); // key → { data, ts, bytes }
 
 function get(key, ttlMs) {
   const e = _store.get(key);
-  if (!e) return null;
-  if (Date.now() - e.ts < ttlMs) return e.data;
+  if (!e) {
+    return null;
+  }
+  if (Date.now() - e.ts < ttlMs) {
+    return e.data;
+  }
   // SURESI DOLAN GIRIS SILINIR. Eski hali yalnizca `null` donuyordu ve giris
   // sonsuza dek heap'te kaliyordu: "TTL" bellegi degil, yalnizca tazeligi
   // koruyordu.
@@ -46,13 +50,17 @@ function set(key, data) {
     // Dairesel/serilestirilemez veri: olcemedigimiz seyi saklamayiz.
     return;
   }
-  if (bytes > MAX_ENTRY_BYTES) return;
+  if (bytes > MAX_ENTRY_BYTES) {
+    return;
+  }
 
   // Ayni anahtar yeniden yazilirken once silinir ki FIFO sirasi TAZELENSIN;
   // `Map.set` mevcut anahtarin sirasini degistirmez ve sicak bir giris
   // haksiz yere en eski sayilirdi.
   _store.delete(key);
-  while (_store.size >= MAX_ENTRIES) _store.delete(_store.keys().next().value);
+  while (_store.size >= MAX_ENTRIES) {
+    _store.delete(_store.keys().next().value);
+  }
   _store.set(key, { data, ts: Date.now(), bytes });
 }
 
@@ -67,7 +75,9 @@ function clear() {
 /** Gorunurluk/test icin: giris sayisi ve toplam bayt. */
 function stats() {
   let bytes = 0;
-  for (const e of _store.values()) bytes += e.bytes || 0;
+  for (const e of _store.values()) {
+    bytes += e.bytes || 0;
+  }
   return { entries: _store.size, bytes };
 }
 

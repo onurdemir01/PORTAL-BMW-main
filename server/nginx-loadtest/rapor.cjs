@@ -49,9 +49,15 @@ const zamanMs = (s) => {
 
 /** Hazirlik kaniti disk_kanit: metin aynen, nesne `durum`u ya da JSON'u, mantiksal 'evet' / 'hayir'; yoksa null. */
 function diskKanitMetni(v) {
-  if (v === null || v === undefined || v === '') return null;
-  if (typeof v === 'boolean') return v ? 'evet' : 'hayir';
-  if (typeof v === 'object') return String(v.durum ?? JSON.stringify(v)).slice(0, 300);
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  if (typeof v === 'boolean') {
+    return v ? 'evet' : 'hayir';
+  }
+  if (typeof v === 'object') {
+    return String(v.durum ?? JSON.stringify(v)).slice(0, 300);
+  }
   return String(v).slice(0, 300);
 }
 
@@ -72,7 +78,7 @@ function sunucuAlanlari(parametreler, analizOzeti) {
       brotliStatik: YOK,
       gzUretilen: null,
       brUretilen: null,
-      diskKanit: null,
+      diskKanit: null
     };
   }
   const k = nesne(nesne(analizOzeti) && analizOzeti.sunucu_ayar);
@@ -91,25 +97,31 @@ function sunucuAlanlari(parametreler, analizOzeti) {
     brotliStatik: brStatik,
     gzUretilen: sonlu(k?.gz_uretilen),
     brUretilen: sonlu(k?.br_uretilen),
-    diskKanit: diskKanitMetni(k?.disk_kanit),
+    diskKanit: diskKanitMetni(k?.disk_kanit)
   };
 }
 
 /** TUR'suz kosu nedenleri (kosu geneli). "<TUR>(...)" bicimi adimin nedenidir; adim satirinda zaten var. */
 const kosuGeneliNedenler = (liste) =>
   (Array.isArray(liste) ? liste : []).filter(
-    (s) => typeof s === 'string' && !/^R\d+_[A-Za-z0-9_-]+\(/.test(s),
+    (s) => typeof s === 'string' && !/^R\d+_[A-Za-z0-9_-]+\(/.test(s)
   );
 
 function kipOzeti(satir) {
   const d = satir.map((a) => a.kipDogrulama?.durum || 'olculmedi');
-  if (d.includes('uyari')) return 'uyari';
-  if (d.includes('tamam')) return 'tamam';
+  if (d.includes('uyari')) {
+    return 'uyari';
+  }
+  if (d.includes('tamam')) {
+    return 'tamam';
+  }
   return 'olculmedi';
 }
 
 function bellekArtisi(d) {
-  if (!d || d.tabanIsciDegisti === true || !d.taban || !d.son) return null;
+  if (!d || d.tabanIsciDegisti === true || !d.taban || !d.son) {
+    return null;
+  }
   const son = sonlu(d.son.anonMb);
   const taban = sonlu(d.taban.anonMb);
   return son === null || taban === null ? null : son - taban;
@@ -120,8 +132,12 @@ function raporSatiri(k, kombo, hiz, g, satir, ortak) {
   const gecerli = satir.filter((a) => GECERLI.has(a.gecerlilik));
   const doymamis = gecerli.filter((a) => !a.yukDoydu);
   const kume = (() => {
-    if (doymamis.length) return doymamis;
-    if (gecerli.length) return gecerli;
+    if (doymamis.length) {
+      return doymamis;
+    }
+    if (gecerli.length) {
+      return gecerli;
+    }
     return satir;
   })();
   const al = (f, xs = kume) => xs.map(f);
@@ -154,8 +170,12 @@ function raporSatiri(k, kombo, hiz, g, satir, ortak) {
     sureSn: ortak.sureSn,
     durum: m.durum,
     gecerlilik: (() => {
-      if (ortak.kosuNedenleri.length && m.gecerlilik === 'GECERSIZ') return 'GECERSIZ';
-      if (durumKodu) return durumKodu[0];
+      if (ortak.kosuNedenleri.length && m.gecerlilik === 'GECERSIZ') {
+        return 'GECERSIZ';
+      }
+      if (durumKodu) {
+        return durumKodu[0];
+      }
       return null;
     })(),
     tekrar: g.n_kosu,
@@ -165,10 +185,8 @@ function raporSatiri(k, kombo, hiz, g, satir, ortak) {
     uyarilar: tekil(
       satir.flatMap((a) => [
         ...(a.ham && Array.isArray(a.ham.uyarilar) ? a.ham.uyarilar : []),
-        ...(a.kipDogrulama && Array.isArray(a.kipDogrulama.uyarilar)
-          ? a.kipDogrulama.uyarilar
-          : []),
-      ]),
+        ...(a.kipDogrulama && Array.isArray(a.kipDogrulama.uyarilar) ? a.kipDogrulama.uyarilar : [])
+      ])
     ),
     kosuNedenleri: ortak.kosuNedenleri,
     kipDogrulama: kipOzeti(satir),
@@ -182,25 +200,31 @@ function raporSatiri(k, kombo, hiz, g, satir, ortak) {
     atilan: toplam(al((a) => a.dropped, satir)),
     cpuMsIstek: (() => {
       if (cpuVar) {
-        if (sonlu(g.cpu_ms_istek) > 0) return g.cpu_ms_istek;
+        if (sonlu(g.cpu_ms_istek) > 0) {
+          return g.cpu_ms_istek;
+        }
         return null;
       }
       return ortalama(al((a) => a.cpuMsIstek, satir));
     })(),
     kapasite: ortalama(
-      al((a) => a.kapasiteRps, cpuVar ? satir.filter((a) => a.gecerlilik === 'GECERLI') : satir),
+      al((a) => a.kapasiteRps, cpuVar ? satir.filter((a) => a.gecerlilik === 'GECERLI') : satir)
     ),
     bellekMb: pss !== null ? pss : rss,
     bellekKaynak: (() => {
-      if (pss !== null) return 'pss';
-      if (rss !== null) return 'rss';
+      if (pss !== null) {
+        return 'pss';
+      }
+      if (rss !== null) {
+        return 'rss';
+      }
       return null;
     })(),
     bellekArtisiMb: ortalama(al((a) => bellekArtisi(a.bellekDetay))),
     bellekNedenleri: tekil(
       satir.flatMap((a) =>
-        a.bellekDetay && Array.isArray(a.bellekDetay.nedenler) ? a.bellekDetay.nedenler : [],
-      ),
+        a.bellekDetay && Array.isArray(a.bellekDetay.nedenler) ? a.bellekDetay.nedenler : []
+      )
     ),
     bellekSizinti: ortak.bellekSizinti,
     testGonderilenBps: ortalama(al((a) => a.ag?.testGonderilenBps)),
@@ -212,14 +236,16 @@ function raporSatiri(k, kombo, hiz, g, satir, ortak) {
     yukDoydu: satir.some((a) => a.yukDoydu === true),
     gzUretilen: ortak.sunucu.gzUretilen,
     brUretilen: ortak.sunucu.brUretilen,
-    diskKanit: ortak.sunucu.diskKanit,
+    diskKanit: ortak.sunucu.diskKanit
   };
 }
 
 /** Tek kosunun satirlari (hiz artan); olcum yoksa bos dizi. */
 function kosuSatirlari(k, { analiz, gorunum }) {
   const hazir = k.gorunumAdimlari.filter((a) => OLCUM_DURUMLARI.has(a.gecerlilik));
-  if (!hazir.length) return [];
+  if (!hazir.length) {
+    return [];
+  }
   const { kombo, gruplar } = analiz.hizOzeti(k.analizAdimlari);
   const bas = zamanMs(k.startedAt);
   const son = zamanMs(k.finishedAt);
@@ -227,7 +253,7 @@ function kosuSatirlari(k, { analiz, gorunum }) {
     sunucu: sunucuAlanlari(k.parametreler, k.analizOzeti),
     sureSn: bas !== null && son !== null && son >= bas ? Math.round((son - bas) / 1000) : null,
     kosuNedenleri: tekil(kosuGeneliNedenler(k.gecersizNedenleri)),
-    bellekSizinti: gorunum.bellekSizinti(k.gorunumAdimlari, k.kosuUyarilari),
+    bellekSizinti: gorunum.bellekSizinti(k.gorunumAdimlari, k.kosuUyarilari)
   };
   return [...gruplar.keys()]
     .sort((a, b) => a - b)
@@ -242,10 +268,10 @@ function kosuSatirlari(k, { analiz, gorunum }) {
             a.senaryo === kombo.senaryo &&
             a.kip === kombo.kip &&
             a.ae === kombo.ae &&
-            Math.trunc(Number(a.hiz)) === hiz,
+            Math.trunc(Number(a.hiz)) === hiz
         ),
-        ortak,
-      ),
+        ortak
+      )
     );
 }
 
@@ -266,18 +292,20 @@ function raporKur({ kosular, analiz, gorunum }) {
         kosuId: k.meta.id,
         etiket: k.meta.etiket,
         neden: 'hesaplanamadi',
-        durum: k.meta.durum,
+        durum: k.meta.durum
       });
       continue;
     }
-    if (s.length) satirlar.push(...s);
-    else
+    if (s.length) {
+      satirlar.push(...s);
+    } else {
       atlananlar.push({
         kosuId: k.meta.id,
         etiket: k.meta.etiket,
         neden: 'olcum_yok',
-        durum: k.meta.durum,
+        durum: k.meta.durum
       });
+    }
   }
   return { satirlar, atlananlar };
 }
@@ -288,5 +316,5 @@ module.exports = {
   diskKanitMetni,
   MAX_KOSU,
   STATIK_VARSAYILAN_SEVIYE,
-  YOK,
+  YOK
 };

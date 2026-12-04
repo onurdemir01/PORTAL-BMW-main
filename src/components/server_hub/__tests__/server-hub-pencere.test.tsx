@@ -23,7 +23,7 @@ const m = vi.hoisted(() => ({
   retireEtiketleri: vi.fn(),
   gorunumler: vi.fn(),
   gorunumKaydet: vi.fn(),
-  gorunumSil: vi.fn(),
+  gorunumSil: vi.fn()
 }));
 const izle = vi.hoisted(() => ({ addJob: vi.fn() }));
 const toastM = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
@@ -31,10 +31,10 @@ vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => izle }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/components/server_hub/SunucuPaneli', () => ({
-  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>,
+  default: ({ host }: { host: string }) => <div data-testid="panel-taklit">panel {host}</div>
 }));
 
 import ServerHubPage from '@/components/server_hub/ServerHubPage';
@@ -55,7 +55,7 @@ const SATIR = {
   topFinding: 'reboot riski',
   scanDate: '2026-11-26',
   cpuS: 2.34,
-  fresh: true,
+  fresh: true
 };
 const VH = (o: Record<string, unknown>) => ({
   host: 'ORCWAP01',
@@ -65,7 +65,7 @@ const VH = (o: Record<string, unknown>) => ({
   req7d: 100,
   hc24h: 3,
   sampled: false,
-  ...o,
+  ...o
 });
 const J = (o: Record<string, unknown>) => ({
   gen: 7,
@@ -79,7 +79,7 @@ const J = (o: Record<string, unknown>) => ({
   req7d: null,
   matchKind: null,
   vhosts: [],
-  ...o,
+  ...o
 });
 const BULGU_DUZELT = {
   severity: 'danger',
@@ -99,7 +99,7 @@ const BULGU_DUZELT = {
       req24h: 1,
       sampled: true,
       shared: true,
-      read: true,
+      read: true
     },
     {
       host: 'ORCWAP02',
@@ -110,8 +110,8 @@ const BULGU_DUZELT = {
       req24h: null,
       sampled: false,
       shared: false,
-      read: false,
-    },
+      read: false
+    }
   ],
   unattributed: [
     { host: 'ORCWAP01', serverName: 'pos.ornek.invalid', port: 8443, kind: 'PORT', req7d: 5 },
@@ -122,12 +122,12 @@ const BULGU_DUZELT = {
       target: 'lb.ornek.invalid',
       kind: 'HEDEF',
       reason: 'DINAMIK',
-      trafficState: 'istek var',
+      trafficState: 'istek var'
     },
     { target: 'vip.ornek.invalid:443', port: 443, kind: 'HEDEF', reason: 'YENI' },
     { host: 'ORCWAP03', serverName: 'k', kind: 'EKSIK', req7d: 0 },
-    { kind: '', target: null },
-  ],
+    { kind: '', target: null }
+  ]
 };
 const DETAY = {
   ...SATIR,
@@ -136,14 +136,14 @@ const DETAY = {
   note: 'kosan: was (was); faz=www; faz=was',
   findings: [
     BULGU_DUZELT,
-    { severity: 'info', area: 'yeni-alan', code: 'YENI_KOD', text: 'bilgi bulgusu', fix: null },
+    { severity: 'info', area: 'yeni-alan', code: 'YENI_KOD', text: 'bilgi bulgusu', fix: null }
   ],
   init: [
     { root: '/vhosting', file: 'start.sh', status: 'OK' },
     { root: '/vhosting', file: 'stop.sh', status: 'DIFF' },
     { root: '/vhosting8', file: 'start.sh', status: 'MISSING' },
     { root: '/vhosting8', file: 'stop.sh', status: 'UNREADABLE' },
-    { root: '/vhosting8', file: 'env.sh', status: '' },
+    { root: '/vhosting8', file: 'env.sh', status: '' }
   ],
   jboss: [{ gen: 7, hostName: 'master', hostState: 'running', cli: 'OK', note: '' }],
   jvms: [
@@ -157,13 +157,13 @@ const DETAY = {
       req24h: 10,
       req7d: 100,
       matchKind: 'proxy',
-      vhosts: [VH({})],
+      vhosts: [VH({})]
     }),
     J({
       name: 'rapor',
       group: '',
       serverState: 'restart-required',
-      vhosts: [VH({ serverName: 'rapor.ornek.invalid', req24h: null, req7d: null })],
+      vhosts: [VH({ serverName: 'rapor.ornek.invalid', req24h: null, req7d: null })]
     }),
     J({ name: 'gizli', runningKnown: false, autoStart: 'unknown', req7d: 0, ports: [9090] }),
     J({
@@ -171,7 +171,7 @@ const DETAY = {
       name: 'envanterde',
       yalnizEnvanter: true,
       source: 'envanter',
-      autoStart: 'unknown',
+      autoStart: 'unknown'
     }),
     J({ gen: 8, name: 'domainsiz', domainKapali: true, autoStart: 'true' }),
     J({ name: 'tanimsiz', source: 'cli', cfgSrc: 'UNAVAILABLE', running: true }),
@@ -179,13 +179,13 @@ const DETAY = {
       name: 'dogrulandi',
       autoStart: 'true',
       autoStartDogrulama: { jobId: 55, at: '2026-11-26T10:00:00Z' },
-      autoStartTarama: 'false',
-    }),
+      autoStartTarama: 'false'
+    })
   ],
   web: [
     { product: 'IHS', running: true, runningSrc: 'PS', syntax: 'OK', detail: 'httpd -t OK' },
     { product: 'NGINX', running: false, syntax: 'FAIL', detail: 'nginx -t: hata' },
-    { product: 'RHA', running: false, runningSrc: 'UNMEASURED', syntax: 'UNKNOWN', detail: '' },
+    { product: 'RHA', running: false, runningSrc: 'UNMEASURED', syntax: 'UNKNOWN', detail: '' }
   ],
   vhosts: [
     {
@@ -204,7 +204,7 @@ const DETAY = {
       jvm: 'odeme',
       trafficState: 'ACTIVE',
       trafficReason: 'WINDOW_NOT_COVERED',
-      targetsTruncated: true,
+      targetsTruncated: true
     },
     {
       product: 'NGINX',
@@ -222,7 +222,7 @@ const DETAY = {
       jvm: null,
       trafficState: 'NO_RECENT_TRAFFIC',
       trafficReason: 'OK',
-      targetsDynamic: true,
+      targetsDynamic: true
     },
     {
       product: 'NGINX',
@@ -239,17 +239,17 @@ const DETAY = {
       confFile: 'kayip.conf',
       jvm: null,
       trafficState: 'YENI_DURUM',
-      trafficReason: 'YENI_SEBEP',
-    },
+      trafficReason: 'YENI_SEBEP'
+    }
   ],
   ips: [
     { ip: '192.0.2.10', iface: 'eth0', usedBy: 'ihs', primary: true },
     { ip: '192.0.2.11', iface: 'eth0:1', usedBy: 'none', primary: false },
     { ip: '192.0.2.12', iface: 'eth0:2', usedBy: 'unverified', primary: false },
     { ip: '192.0.2.13', iface: 'eth0:3', usedBy: 'wildcard', primary: false },
-    { ip: '192.0.2.14', iface: 'eth0:4', usedBy: 'other', primary: false },
+    { ip: '192.0.2.14', iface: 'eth0:4', usedBy: 'other', primary: false }
   ],
-  sshd: { maxSessions: 10, maxStartups: '', activeSessions: null },
+  sshd: { maxSessions: 10, maxStartups: '', activeSessions: null }
 };
 
 beforeEach(() => {
@@ -263,7 +263,7 @@ beforeEach(() => {
     tableMissing: false,
     latestScan: '2026-11-26',
     summary: null,
-    hosts: [SATIR],
+    hosts: [SATIR]
   });
   m.limitler.mockResolvedValue({ ok: true, limitler: [] });
   m.findings.mockResolvedValue({ ok: true, findings: [] });
@@ -285,7 +285,7 @@ const sekmeAc = (p: HTMLElement, ad: RegExp) =>
   fireEvent.click(within(p).getByRole('button', { name: ad }));
 const satirHucreleri = (tablo: HTMLElement, ilk: string) =>
   [...(within(tablo).getByText(ilk).closest('tr') as HTMLElement).querySelectorAll('td')].map(
-    (td) => metin(td),
+    (td) => metin(td)
   );
 
 describe('Sunucu ayrıntı penceresi', () => {
@@ -293,7 +293,7 @@ describe('Sunucu ayrıntı penceresi', () => {
     const p = await pencere();
     expect(m.host).toHaveBeenCalledWith('ORCJAP01');
     expect(metin(p)).toContain(
-      'JBOSS7 · IHS · son tarama 26.11.2026 · tarama 2.3 sn CPU · tarayıcı v3.4 · koşan: was (was) · geçiş: www+was',
+      'JBOSS7 · IHS · son tarama 26.11.2026 · tarama 2.3 sn CPU · tarayıcı v3.4 · koşan: was (was) · geçiş: www+was'
     );
     // Sekme etiketleri ayrintidaki sayilarla.
     // JVM sekmesi yalniz envanterdeki uygulamayi ayri sayar.
@@ -302,38 +302,39 @@ describe('Sunucu ayrıntı penceresi', () => {
       /^JVM · 6 \+ 1 /,
       /^Web \/ vhost · 3$/,
       /^Init · 5$/,
-      /^IP · 5$/,
-    ])
+      /^IP · 5$/
+    ]) {
       expect(within(p).getByRole('button', { name: ad })).toBeTruthy();
+    }
     sekmeAc(p, /^Bulgular/);
     const liste = within(p).getAllByRole('listitem');
     const ilk = liste.find((li) =>
-      li.textContent?.includes('pos vhost kapatılmalı'),
+      li.textContent?.includes('pos vhost kapatılmalı')
     ) as HTMLElement;
     expect(metin(ilk)).toContain(
-      'Web sunucu · REBOOT_RISK — JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz',
+      'Web sunucu · REBOOT_RISK — JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz'
     );
     // Log kaniti: okunan / okunamayan ayri; alt sinir ve paylasimli log.
     const log = within(ilk).getByText(/^Okunan log: 1/);
     expect(log).toHaveTextContent('Okunan log: 1 · okunamayan: 1 · tarama 2026-11-26');
     fireEvent.click(log);
     expect(metin(ilk)).toContain(
-      '/logs/pos.log — ORCWAP01/pos.ornek.invalid · 7g 5 (alt sınır: kuyruk 7 günü kapsamadı ya da trafiğin bir kısmı bu logda yok) · paylaşımlı log',
+      '/logs/pos.log — ORCWAP01/pos.ornek.invalid · 7g 5 (alt sınır: kuyruk 7 günü kapsamadı ya da trafiğin bir kısmı bu logda yok) · paylaşımlı log'
     );
     expect(metin(ilk)).toContain(
-      '(access_log tanımsız) — ORCWAP02/? · OKUNAMADI — bu dosya kanıt sayılmaz',
+      '(access_log tanımsız) — ORCWAP02/? · OKUNAMADI — bu dosya kanıt sayılmaz'
     );
     // Atfedilemeyen proxy: tur, neden, hedef ve trafik bicimleri.
     fireEvent.click(within(ilk).getByText('Atfedilemeyen proxy: 5'));
     const atf = [...ilk.querySelectorAll('details')[1].querySelectorAll('li')].map((li) =>
-      metin(li),
+      metin(li)
     );
     expect(atf).toEqual([
       "ORCWAP01/pos.ornek.invalid → :8443 · port hiçbir JVM'e ait değil · 7g 5",
       'ORCWAP02/lb → lb.ornek.invalid (:443) · hedefi bilinmeyen proxy (dinamik proxy — hedef kaydı yok) · istek var',
       '?/? → vip.ornek.invalid:443 · hedefi bilinmeyen proxy (neden: YENI) · trafik ölçülemedi',
       'ORCWAP03/k → ~ (kesilen kısım bilinmiyor) · hedef listesi kesik · trafik ölçülemedi',
-      '?/? → ? · tür: — · trafik ölçülemedi',
+      '?/? → ? · tür: — · trafik ölçülemedi'
     ]);
     // Bilinmeyen alan ve kod ham adiyla; duzeltmesiz bulguda dugme yok.
     const ikinci = liste.find((li) => li.textContent?.includes('bilgi bulgusu')) as HTMLElement;
@@ -371,15 +372,15 @@ describe('Sunucu ayrıntı penceresi', () => {
     fireEvent.click(within(k).getByRole('button', { name: 'Planı göster' }));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'Plan işi başladı (#900). Sonuç bu pencerede görünecek.',
-      ),
+        'Plan işi başladı (#900). Sonuç bu pencerede görünecek.'
+      )
     );
     expect(m.fix).toHaveBeenLastCalledWith({
       host: 'ORCJAP01',
       code: 'REBOOT_RISK',
       fix: BULGU_DUZELT.fix,
       confirmed: false,
-      reload: false,
+      reload: false
     });
     expect(metin(k)).toContain('Plan koşuyor…');
     // Plan surerken iptal kapali, reload kutusu kilitli.
@@ -392,7 +393,7 @@ describe('Sunucu ayrıntı penceresi', () => {
       ok: true,
       status: 'successful',
       output: '',
-      result: { line: 'RESULT\tpos.conf\tPLAN\t2 satır yorumlanacak' },
+      result: { line: 'RESULT\tpos.conf\tPLAN\t2 satır yorumlanacak' }
     });
     await act(async () => {
       await is().fetchStatus();
@@ -406,11 +407,11 @@ describe('Sunucu ayrıntı penceresi', () => {
     fireEvent.click(within(k).getByRole('button', { name: 'Onayla ve uygula' }));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'Düzeltme işi başladı (#901). Sonuç bu pencerede görünecek.',
-      ),
+        'Düzeltme işi başladı (#901). Sonuç bu pencerede görünecek.'
+      )
     );
     expect(m.fix).toHaveBeenLastCalledWith(
-      expect.objectContaining({ confirmed: true, reload: true }),
+      expect.objectContaining({ confirmed: true, reload: true })
     );
     expect(metin(k)).toContain('Uygulanıyor…');
     expect(is().title).toBe('Server Hub: düzelt apache_comment_vhost @ ORCJAP01');
@@ -418,7 +419,7 @@ describe('Sunucu ayrıntı penceresi', () => {
       ok: true,
       status: 'failed',
       output: '',
-      result: { line: 'RESULT\tpos.conf\tFAIL\tsözdizimi hatası' },
+      result: { line: 'RESULT\tpos.conf\tFAIL\tsözdizimi hatası' }
     });
     await act(async () => {
       await is().fetchStatus();
@@ -446,7 +447,7 @@ describe('Sunucu ayrıntı penceresi', () => {
       ok: true,
       status: 'successful',
       output: '',
-      result: { line: 'RESULT\tpos.conf\tOK\tuygulandı' },
+      result: { line: 'RESULT\tpos.conf\tOK\tuygulandı' }
     });
     await act(async () => {
       await is().fetchStatus();
@@ -471,7 +472,7 @@ describe('Sunucu ayrıntı penceresi', () => {
       '8080, 8443',
       'pos.ornek.invalid @ORCWAP01',
       '10',
-      '100',
+      '100'
     ]);
     const durum = within(tablo).getByText('odeme').closest('tr')!.querySelectorAll('td')[3];
     expect(durum.querySelector('span')).toHaveAttribute('title', 'kaynak: PS');
@@ -485,26 +486,26 @@ describe('Sunucu ayrıntı penceresi', () => {
       '—',
       'rapor.ornek.invalid @ORCWAP01',
       '?',
-      '?',
+      '?'
     ]);
     const raporSatir = within(tablo).getByText('rapor').closest('tr')!;
     expect(raporSatir.querySelectorAll('td')[8]).toHaveAttribute(
       'title',
-      'trafik doğrulanamadı (log okunamadı ya da web katmanı ölçülemedi)',
+      'trafik doğrulanamadı (log okunamadı ya da web katmanı ölçülemedi)'
     );
     expect(within(raporSatir).getByRole('button', { name: 'Aç' })).toHaveAttribute(
       'title',
-      "rapor için auto-start'ı AÇ (yalnız bu JVM)",
+      "rapor için auto-start'ı AÇ (yalnız bu JVM)"
     );
     // Calisma durumu olculemedi: "kapali" denmez; auto-start "?"; dugme acar ve uyarir; 7 gun 0 vurgulu.
     const gizli = within(tablo).getByText('gizli').closest('tr')!;
     expect(metin(gizli.querySelectorAll('td')[3])).toBe('bilinmiyor (süreç görünmüyor)');
     expect(gizli.querySelectorAll('td')[3].querySelector('span')!.getAttribute('title')).toMatch(
-      /^Çalışma durumu ölçülemedi: sunucuda süreç listesi kısıtlı \(hidepid\)/,
+      /^Çalışma durumu ölçülemedi: sunucuda süreç listesi kısıtlı \(hidepid\)/
     );
     expect(within(gizli).getByRole('button', { name: 'Aç' })).toHaveAttribute(
       'title',
-      "gizli için auto-start ölçülemedi — AÇ'a basarsanız açıkça açılır · çalışma durumu ölçülemedi",
+      "gizli için auto-start ölçülemedi — AÇ'a basarsanız açıkça açılır · çalışma durumu ölçülemedi"
     );
     expect(metin(gizli.querySelectorAll('td')[4])).toContain('?');
     expect(metin(gizli.querySelectorAll('td')[9])).toBe('0');
@@ -514,29 +515,29 @@ describe('Sunucu ayrıntı penceresi', () => {
     const envanter = within(tablo).getByText('envanterde').closest('tr')!;
     expect(within(envanter).getByText('değiştirilemez')).toHaveAttribute(
       'title',
-      "yalnız envanterde — taramada JVM'i yok, auto-start değiştirilemez",
+      "yalnız envanterde — taramada JVM'i yok, auto-start değiştirilemez"
     );
     const tanimsiz = within(tablo).getByText('tanimsiz').closest('tr')!;
     expect(within(tanimsiz).getByText('değiştirilemez')).toHaveAttribute(
       'title',
-      "tanım kaynağında yok (ps'te tanımsız süreç) — auto-start değiştirilemez",
+      "tanım kaynağında yok (ps'te tanımsız süreç) — auto-start değiştirilemez"
     );
     // Domain kapali: host XML ile kapatma.
     const domainsiz = within(tablo).getByText('domainsiz').closest('tr')!;
     expect(
-      within(domainsiz).getByRole('button', { name: "Auto-start'ı kapat (host XML)" }),
+      within(domainsiz).getByRole('button', { name: "Auto-start'ı kapat (host XML)" })
     ).toHaveAttribute(
       'title',
-      "domainsiz: JBoss 8 domain kapalı — auto-start host XML'de false yapılır (önce plan, sonra onay)",
+      "domainsiz: JBoss 8 domain kapalı — auto-start host XML'de false yapılır (önce plan, sonra onay)"
     );
     // CLI'dan dogrulanmis auto-start: tarama bekleniyor.
     const dogru = within(tablo).getByText('dogrulandi').closest('tr')!;
     expect(within(dogru).getByTestId('autostart-dogrulandi')).toHaveTextContent(
-      '✓ iş #55 · tarama bekleniyor',
+      '✓ iş #55 · tarama bekleniyor'
     );
     expect(within(dogru).getByText('açık')).toHaveAttribute(
       'title',
-      "İş #55 ile CLI'dan doğrulandı (26.11.2026); son tarama kapalı gösteriyor — bir sonraki taramada güncellenir.",
+      "İş #55 ile CLI'dan doğrulandı (26.11.2026); son tarama kapalı gösteriyor — bir sonraki taramada güncellenir."
     );
     expect(metin(p)).toContain('JBoss 7 host controller "master": running · CLI OK');
   });
@@ -546,7 +547,7 @@ describe('Sunucu ayrıntı penceresi', () => {
     sekmeAc(p, /^Web \/ vhost/);
     const urun = (ad: string) =>
       [...within(p).getByText(ad, { selector: 'b' }).parentElement!.querySelectorAll('span')].map(
-        (x) => metin(x),
+        (x) => metin(x)
       );
     expect(urun('IHS')).toEqual(['çalışıyor', 'syntax OK', 'httpd -t OK']);
     expect(urun('NGINX')).toEqual(['çalışmıyor', 'syntax FAIL', 'nginx -t: hata']);
@@ -562,14 +563,14 @@ describe('Sunucu ayrıntı penceresi', () => {
       '10',
       '100~',
       '3',
-      '/logs/pos.log (paylaşımlı)',
+      '/logs/pos.log (paylaşımlı)'
     ]);
     const pos = within(tablo).getByText('pos.ornek.invalid').closest('tr')!;
     expect(pos.querySelectorAll('td')[6]).toHaveAttribute(
       'title',
       expect.stringMatching(
-        /^istek var · sebep: log okundu ama 7 günü kapsamıyor · sayı alt sınır: log kuyruğu/,
-      ),
+        /^istek var · sebep: log okundu ama 7 günü kapsamıyor · sayı alt sınır: log kuyruğu/
+      )
     );
     expect(satirHucreleri(tablo, 'eski.ornek.invalid')).toEqual([
       'NGINX',
@@ -580,42 +581,42 @@ describe('Sunucu ayrıntı penceresi', () => {
       '?',
       '0',
       '?',
-      '—',
+      '—'
     ]);
     const eski = within(tablo).getByText('eski.ornek.invalid').closest('tr')!;
     expect(eski.querySelectorAll('td')[6]).toHaveAttribute(
       'title',
-      '7 gündür istek yok (log okundu)',
+      '7 gündür istek yok (log okundu)'
     );
     const kayip = within(tablo).getByText('kayip.ornek.invalid').closest('tr')!;
     expect(kayip.querySelectorAll('td')[6]).toHaveAttribute(
       'title',
-      'YENI_DURUM · sebep: YENI_SEBEP',
+      'YENI_DURUM · sebep: YENI_SEBEP'
     );
     expect(metin(kayip.querySelectorAll('td')[6])).toBe('?');
 
     sekmeAc(p, /^Init/);
     const init = [...within(p).getByRole('table').querySelectorAll('tbody tr')].map((tr) =>
-      metin(tr.querySelectorAll('td')[2]),
+      metin(tr.querySelectorAll('td')[2])
     );
     expect(init).toEqual([
       'referansla aynı',
       'FARKLI',
       'yok',
       'okunamadı (ölçülemedi)',
-      'bilinmiyor (—)',
+      'bilinmiyor (—)'
     ]);
 
     sekmeAc(p, /^IP/);
     const ipler = [...within(p).getByRole('table').querySelectorAll('tbody tr')].map((tr) =>
-      [...tr.querySelectorAll('td')].map((td) => metin(td)),
+      [...tr.querySelectorAll('td')].map((td) => metin(td))
     );
     expect(ipler).toEqual([
       ['192.0.2.10', 'eth0', 'IHS', 'birincil'],
       ['192.0.2.11', 'eth0:1', 'BOŞTA', ''],
       ['192.0.2.12', 'eth0:2', 'DOĞRULANAMADI', ''],
       ['192.0.2.13', 'eth0:3', 'joker dinleyici (*)', ''],
-      ['192.0.2.14', 'eth0:4', 'web dışı soket', ''],
+      ['192.0.2.14', 'eth0:4', 'web dışı soket', '']
     ]);
     expect(metin(p)).toContain('sshd: MaxSessions 10 · MaxStartups ? · açık ssh oturumu ?');
   });
@@ -637,8 +638,8 @@ describe('Sunucu ayrıntı penceresi', () => {
         vhosts: [],
         init: [],
         ips: [],
-        sshd: null,
-      },
+        sshd: null
+      }
     });
     let p = await pencere();
     expect(metin(p)).toContain('ürün yok · son tarama —');

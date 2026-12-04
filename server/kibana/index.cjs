@@ -7,7 +7,9 @@ function initKibana(app) {
   let requireAuth = (req, res, next) => next();
   try {
     const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') requireAuth = ra;
+    if (typeof ra === 'function') {
+      requireAuth = ra;
+    }
   } catch {
     /* auth modulu yoksa passthrough */
   }
@@ -21,11 +23,13 @@ function initKibana(app) {
       reachable,
       message: (() => {
         if (configured) {
-          if (reachable) return undefined;
+          if (reachable) {
+            return undefined;
+          }
           return 'Kibana sunucusuna ulaşılamıyor (ağ/VPN erişimi gerekli olabilir).';
         }
         return 'KIBANA_BASE_URL tanımlı değil — Kibana entegrasyonu devre dışı.';
-      })(),
+      })()
     });
   });
 }

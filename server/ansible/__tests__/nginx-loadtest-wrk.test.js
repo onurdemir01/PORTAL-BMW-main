@@ -52,7 +52,9 @@ const oku = (rel) => fs.readFileSync(path.join(DIR, ...rel.split('/')), 'utf8');
 function luaGovde(lua, ad) {
   const s = lua.split('\n');
   const bas = s.findIndex((x) => x.startsWith(`function ${ad}(`));
-  if (bas < 0) return '';
+  if (bas < 0) {
+    return '';
+  }
   const son = s.findIndex((x, i) => i > bas && x === 'end');
   return s.slice(bas, son < 0 ? s.length : son + 1).join('\n');
 }
@@ -61,7 +63,9 @@ function luaGovde(lua, ad) {
 function kabukGovde(sh, ad) {
   const s = sh.split('\n');
   const bas = s.findIndex((x) => x.startsWith(`${ad}() {`));
-  if (bas < 0) return '';
+  if (bas < 0) {
+    return '';
+  }
   const son = s.findIndex((x, i) => i > bas && x === '}');
   return s.slice(bas, son < 0 ? s.length : son + 1).join('\n');
 }
@@ -80,24 +84,24 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
       s !== '' &&
       !/^\s/.test(s) &&
       !/^(--|local |function )/.test(s) &&
-      !['end', 'do', '}'].includes(s),
+      !['end', 'do', '}'].includes(s)
   );
   assert.deepEqual(
     kotu,
     [],
-    'yuk_wrk.lua ust duzeyinde yalniz tanim olmali (calisan ust duzey kod yukleme hatasinda sessizce atlanir)',
+    'yuk_wrk.lua ust duzeyinde yalniz tanim olmali (calisan ust duzey kod yukleme hatasinda sessizce atlanir)'
   );
   const dolar = satirlar.map((s, i) => (s === 'do' ? i : -1)).filter((i) => i >= 0);
   assert.equal(dolar.length, 1, 'tek do ... end yukleme isareti blogu');
   assert.deepEqual(
     satirlar.slice(dolar[0] + 1).filter((s) => s !== '' && !/^\s/.test(s)),
     ['end'],
-    'do blogu dosyanin SON blogu olmali (isaret ancak betik sonuna kadar yuklendiyse yazilir)',
+    'do blogu dosyanin SON blogu olmali (isaret ancak betik sonuna kadar yuklendiyse yazilir)'
   );
   assert.match(
     satirlar.slice(dolar[0]).join('\n'),
     /os\.getenv\('LUA_YUKLEME_ISARETI'\)/,
-    'son blok yukleme isaretini yazar',
+    'son blok yukleme isaretini yazar'
   );
   for (const f of ['setup', 'init', 'delay', 'request', 'response', 'done']) {
     assert.match(lua, new RegExp(`^function ${f}\\(`, 'm'), `function ${f}( tanimli olmali`);
@@ -105,14 +109,14 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
 
   // (b)
   const luaOzet = tirnakliListe(
-    (lua.match(/^local OZET_ANAHTARLARI = \{([^}]*)\}$/m) || [])[1] || '',
+    (lua.match(/^local OZET_ANAHTARLARI = \{([^}]*)\}$/m) || [])[1] || ''
   );
   const shOzet = ((wk.match(/^OZET_ANAHTARLARI="([^"]*)"$/m) || [])[1] || '').split(' ');
   assert.equal(shOzet.length, 21, 'wrk_kos.sh OZET_ANAHTARLARI 21 anahtar');
   assert.deepEqual(
     luaOzet,
     shOzet,
-    'Lua OZET_ANAHTARLARI = wrk_kos.sh OZET_ANAHTARLARI (ozet dosyasi satir sirasi)',
+    'Lua OZET_ANAHTARLARI = wrk_kos.sh OZET_ANAHTARLARI (ozet dosyasi satir sirasi)'
   );
 
   // (c)
@@ -121,7 +125,7 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
   assert.equal(
     k6Kolon.length,
     32,
-    'yuk_k6.js KOLONLAR okunamadi (30 + h2: protokol, protokol_uyumsuz)',
+    'yuk_k6.js KOLONLAR okunamadi (30 + h2: protokol, protokol_uyumsuz)'
   );
   assert.deepEqual(shKolon, k6Kolon, 'wrk_kos.sh KOLONLAR = yuk_k6.js KOLONLAR');
 
@@ -129,14 +133,14 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
   const aeLua = Object.fromEntries(
     [
       ...((lua.match(/^local AE_DEGER = \{([^}]*)\}$/m) || [])[1] || '').matchAll(
-        /(\w+) = '([^']*)'/g,
-      ),
-    ].map((m) => [m[1], m[2]]),
+        /(\w+) = '([^']*)'/g
+      )
+    ].map((m) => [m[1], m[2]])
   );
   const aeK6 = Object.fromEntries(
     [
-      ...((k6.match(/const AE_DEGER = \{([^}]*)\}/) || [])[1] || '').matchAll(/(\w+): '([^']*)'/g),
-    ].map((m) => [m[1], m[2]]),
+      ...((k6.match(/const AE_DEGER = \{([^}]*)\}/) || [])[1] || '').matchAll(/(\w+): '([^']*)'/g)
+    ].map((m) => [m[1], m[2]])
   );
   assert.equal(Object.keys(aeK6).length, 3, 'yuk_k6.js AE_DEGER okunamadi');
   assert.deepEqual(aeLua, aeK6, 'Lua AE_DEGER = yuk_k6.js AE_DEGER');
@@ -144,64 +148,65 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
   // (e)
   assert.ok(
     lua.includes("UA_ONEK .. '/' .. TUR .. '/' .. FAZ .. '/' .. DENEME"),
-    'User-Agent <UA_ONEK>/<TUR>/<FAZ>/<DENEME>',
+    'User-Agent <UA_ONEK>/<TUR>/<FAZ>/<DENEME>'
   );
   const close = satirlar.filter((s) => s.includes("'close'"));
   assert.ok(close.length >= 1, "Connection 'close' (yeni kip) yok");
   assert.deepEqual(
     close.filter((s) => !/\bif KIP == 'yeni' then\b/.test(s)),
     [],
-    "'close' yalniz KIP == 'yeni' kosulunda (ka kipinde baglanti yeniden kullanilir)",
+    "'close' yalniz KIP == 'yeni' kosulunda (ka kipinde baglanti yeniden kullanilir)"
   );
   const response = luaGovde(lua, 'response');
   assert.match(
     response,
     /wrk\.thread:stop\(\)/,
-    "response() 429 / 5xx'te is parcacigini durdurmali",
+    "response() 429 / 5xx'te is parcacigini durdurmali"
   );
   const durma = response.split('\n').filter((s) => /^\s*if .*\bDURDU\b/.test(s));
   assert.equal(durma.length, 1, 'tek durma kosulu');
   assert.ok(
     /status == 429/.test(durma[0]) && /status >= 500/.test(durma[0]),
-    `durma kosulunda hem 429 hem >= 500 olmali: ${durma[0]}`,
+    `durma kosulunda hem 429 hem >= 500 olmali: ${durma[0]}`
   );
   const done = luaGovde(lua, 'done');
-  for (const p of [50, 95, 99])
+  for (const p of [50, 95, 99]) {
     assert.ok(done.includes(`latency:percentile(${p})`), `done() p${p}: latency:percentile`);
+  }
   const yaz = kabukGovde(wk, 'yaz_istemci');
   for (const p of ['p50', 'p95', 'p99']) {
     assert.ok(
       yaz.includes(`NUM["${p}"] = ov["${p}_us"] / 1000`),
-      `wrk_kos.sh awk'i ${p}_us -> ms (/ 1000)`,
+      `wrk_kos.sh awk'i ${p}_us -> ms (/ 1000)`
     );
   }
 
   // (h)
   assert.ok(
     !/\bdurum = \{/.test(lua),
-    "sayaclar tablo degil ayri global sayilar ('durum = {' YOK)",
+    "sayaclar tablo degil ayri global sayilar ('durum = {' YOK)"
   );
   assert.deepEqual(
     tirnakliListe((lua.match(/^local SAYACLAR = \{([^}]*)\}$/m) || [])[1] || ''),
     ['s1xx', 's2xx', 's3xx', 's429', 's4xx', 's5xx', 'sdiger'],
-    'SAYACLAR 7 ad',
+    'SAYACLAR 7 ad'
   );
   assert.match(
     luaGovde(lua, 'init'),
     /^\s+s1xx, s2xx, s3xx, s429, s4xx, s5xx, sdiger = 0, 0, 0, 0, 0, 0, 0$/m,
-    'sayaclar init()te global 0',
+    'sayaclar init()te global 0'
   );
   const getler = [...lua.matchAll(/:get\(([^)]*)\)/g)];
   assert.ok(getler.length >= 1, 'done() thread:get ile okumali');
   assert.deepEqual(
     getler.filter((m) => !done.includes(m[0]) || m[1] !== 'ad'),
     [],
-    "':get(' yalniz done() icinde ve sayac adi dongu degiskeniyle (ad)",
+    "':get(' yalniz done() icinde ve sayac adi dongu degiskeniyle (ad)"
   );
   assert.match(
     done,
     /for _, ad in ipairs\(SAYACLAR\) do\n\s+local v = t:get\(ad\)/,
-    'her is parcacigi ve her SAYACLAR adi icin t:get(ad)',
+    'her is parcacigi ve her SAYACLAR adi icin t:get(ad)'
   );
 
   // (i)
@@ -210,7 +215,7 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
   assert.deepEqual(
     [...delayGovde.matchAll(/^\s*return\b(.*)$/gm)].map((m) => m[1].trim()).sort(),
     ['GECIKME_MS', JITTER],
-    'delay() her donusu GECIKME_MS ya da GECIKME_MS + math.random(0, GECIKME_MS - 1) (her bekleme >= D: ortalama tavan kaniti)',
+    'delay() her donusu GECIKME_MS ya da GECIKME_MS + math.random(0, GECIKME_MS - 1) (her bekleme >= D: ortalama tavan kaniti)'
   );
   assert.deepEqual(
     delayGovde
@@ -224,54 +229,56 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
       `return ${JITTER}`,
       'end',
       'return GECIKME_MS',
-      'end',
+      'end'
     ],
-    'delay(): jitter yalniz is parcacigi sayaciyla (ilk BAGLANTI / IS_PARCACIGI cagri), sonra tam GECIKME_MS',
+    'delay(): jitter yalniz is parcacigi sayaciyla (ilk BAGLANTI / IS_PARCACIGI cagri), sonra tam GECIKME_MS'
   );
   const init = luaGovde(lua, 'init');
   assert.match(
     init,
     /GECIKME_MS = math\.ceil\(BAGLANTI \* 1000 \/ TAVAN\)/,
-    'bekleme ceil(BAGLANTI * 1000 / TAVAN)',
+    'bekleme ceil(BAGLANTI * 1000 / TAVAN)'
   );
   // K1 (e): TAVAN 1..5000 ve BAGLANTI 1..199 iken bekleme hep >= 1 ms (ceil(N * 1000 / T) >= ceil(0,2)).
-  for (let n = 1; n <= 199; n++)
-    for (const t of [1, 450, 4999, 5000])
+  for (let n = 1; n <= 199; n++) {
+    for (const t of [1, 450, 4999, 5000]) {
       assert.ok(Math.ceil((n * 1000) / t) >= 1, `D(${n}, ${t})`);
+    }
+  }
   assert.match(
     init,
     /if TAVAN > 5000 then error\('yuk_wrk\.lua: TAVAN_RPS 1\.\.5000 olmali'\) end/,
-    'TAVAN_RPS ust siniri 5000 (K1)',
+    'TAVAN_RPS ust siniri 5000 (K1)'
   );
   assert.match(init, /if BAGLANTI > 199 then error/, 'BAGLANTI ust siniri 199 kalir (K1)');
   assert.deepEqual(
     [...lua.matchAll(/^\s*GECIKME_MS\s*=(?!=)\s*(.*)$/gm)].map((m) => m[1]),
     ['math.ceil(BAGLANTI * 1000 / TAVAN)'],
-    'GECIKME_MS yalniz init()te atanir (delay() onu kucultemez)',
+    'GECIKME_MS yalniz init()te atanir (delay() onu kucultemez)'
   );
   const sira = [
     "  BAGLANTI = tonumber(ortam('BAGLANTI', '^[1-9][0-9]*$'))",
     "  IS_PARCACIGI = tonumber(ortam('IS_PARCACIGI', '^[1-9][0-9]*$'))",
     "  if IS_PARCACIGI > 16 or BAGLANTI % IS_PARCACIGI ~= 0 then error('yuk_wrk.lua: ",
-    '  ILK_KALAN = BAGLANTI / IS_PARCACIGI',
+    '  ILK_KALAN = BAGLANTI / IS_PARCACIGI'
   ].map((s) => init.indexOf(s));
   assert.ok(
     sira.every((i) => i >= 0) && sira.every((i, k) => k === 0 || i > sira[k - 1]),
-    `init(): IS_PARCACIGI ortamdan, 1..16 ve BAGLANTI'yi tam bolen deger olarak dogrulanir; sayac ILK_KALAN = BAGLANTI / IS_PARCACIGI ondan SONRA: ${sira}`,
+    `init(): IS_PARCACIGI ortamdan, 1..16 ve BAGLANTI'yi tam bolen deger olarak dogrulanir; sayac ILK_KALAN = BAGLANTI / IS_PARCACIGI ondan SONRA: ${sira}`
   );
   const TOHUM = '  math.randomseed(os.time() + (tonumber(id) or 0) * 7919)';
   assert.ok(
     init.split('\n').includes(TOHUM),
-    `init() is parcacigina ozgu tohumu birebir tasimali (${TOHUM.trim()}): tohum id terimini kaybederse is parcaciklari ayni jitter dizisini uretir`,
+    `init() is parcacigina ozgu tohumu birebir tasimali (${TOHUM.trim()}): tohum id terimini kaybederse is parcaciklari ayni jitter dizisini uretir`
   );
   assert.equal(
     (lua.match(/randomseed/g) || []).length,
     1,
-    'dosyada tek randomseed (ikinci tohum is parcacigi terimini ezer)',
+    'dosyada tek randomseed (ikinci tohum is parcacigi terimini ezer)'
   );
   assert.ok(
     luaGovde(lua, 'setup').split('\n').includes("  thread:set('id', #threads)"),
-    "setup() her is parcacigina thread:set('id', #threads) vermeli (tohumun id terimi; yoksa id nil, tohum herkes icin os.time())",
+    "setup() her is parcacigina thread:set('id', #threads) vermeli (tohumun id terimi; yoksa id nil, tohum herkes icin os.time())"
   );
   const wc = kabukGovde(wk, 'wrk_cagir');
   const wrkOrtami = wc.slice(wc.indexOf('env -u LUA_YUKLEME_ISARETI'), wc.indexOf('"$WRK" -t'));
@@ -279,17 +286,17 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
   assert.match(
     wrkOrtami,
     /(^|\s)IS_PARCACIGI="\$IS_PARCACIGI"(\s|$)/,
-    'wrk_cagir wrk ortamina IS_PARCACIGI vermeli (Lua init dogrular; jitter sayaci N / T)',
+    'wrk_cagir wrk ortamina IS_PARCACIGI vermeli (Lua init dogrular; jitter sayaci N / T)'
   );
   assert.match(
     wc,
     /"\$WRK" -t "\$IS_PARCACIGI" -c "\$N"/,
-    'wrk -t IS_PARCACIGI (ortamdaki deger ile ayni)',
+    'wrk -t IS_PARCACIGI (ortamdaki deger ile ayni)'
   );
   assert.match(
     wc,
     /-s "\$BETIK_M" "\$HEDEF\/"/,
-    'wrk argv sirasi: -s <kosu_dizini>/yuk_wrk.lua "$HEDEF/" (durdur.sh deseni)',
+    'wrk argv sirasi: -s <kosu_dizini>/yuk_wrk.lua "$HEDEF/" (durdur.sh deseni)'
   );
 });
 
@@ -297,13 +304,13 @@ test('NA6 (f) durdur.sh wrk adayi ve wrk_kos.sh', () => {
   const dur = oku('files/durdur.sh');
   assert.ok(
     dur.includes(
-      'if ($2 ~ /(^|\\/)[w]rk[^\\/]*$/ && index($0, " -s " ENVIRON["D"] "yuk_wrk.lua") > 0) { print p "\\twrk"; next }',
+      'if ($2 ~ /(^|\\/)[w]rk[^\\/]*$/ && index($0, " -s " ENVIRON["D"] "yuk_wrk.lua") > 0) { print p "\\twrk"; next }'
     ),
-    'durdur.sh: [w]rk deseni ve -s <kosu_dizini>/yuk_wrk.lua',
+    'durdur.sh: [w]rk deseni ve -s <kosu_dizini>/yuk_wrk.lua'
   );
   assert.ok(
     dur.includes('$3 == ENVIRON["D"] "wrk_kos.sh"'),
-    'durdur.sh bash betik listesinde wrk_kos.sh',
+    'durdur.sh bash betik listesinde wrk_kos.sh'
   );
   // Tur 4: kosu dizinindeki arac kopyasindan calisan her surec (k6 version, wrk yukleme sinamasi, takilmis -v) 'arac'
   // adiyla durur; kural wrk kuralindan HEMEN sonra (k6 run / wrk yuku once kendi adlariyla eslesir).
@@ -312,7 +319,7 @@ test('NA6 (f) durdur.sh wrk adayi ve wrk_kos.sh', () => {
   assert.ok(
     w > 0 &&
       s[w + 1] === '    if (index($2, ENVIRON["D"] "arac/") == 1) { print p "\\tarac"; next }',
-    `durdur.sh: arac/ kurali wrk kuralindan hemen sonra: ${s[w + 1]}`,
+    `durdur.sh: arac/ kurali wrk kuralindan hemen sonra: ${s[w + 1]}`
   );
 });
 
@@ -329,8 +336,9 @@ function kosulMetinleri(yml) {
           let j = i + 1;
           j < s.length && (s[j].trim() === '' || s[j].search(/\S/) > m[1].length);
           j++
-        )
+        ) {
           parca.push(s[j].trim());
+        }
         out.push({ anahtar: m[2], metin: parca.join(' ') });
       } else if (!/^(true|false)$/.test(m[3])) {
         out.push({ anahtar: m[2], metin: m[3] });
@@ -359,7 +367,9 @@ function sifirDerinlik(metin) {
   for (const c of metin) {
     if (q) {
       out += 'x';
-      if (c === q) q = null;
+      if (c === q) {
+        q = null;
+      }
     } else if (c === "'" || c === '"') {
       q = c;
       out += 'x';
@@ -369,7 +379,9 @@ function sifirDerinlik(metin) {
     } else if (')]}'.includes(c)) {
       d--;
       out += 'x';
-    } else out += d === 0 ? c : 'x';
+    } else {
+      out += d === 0 ? c : 'x';
+    }
   }
   return out;
 }
@@ -379,32 +391,32 @@ test('NA6 (g) playbook: hedef add_host sunucu kosullu, wrk sni 0, groups[yuk_hed
   assert.match(
     yml,
     /ansible\.builtin\.add_host:\n\s+name: "\{\{ yuk_hedef_host \}\}"\n\s+groups: yuk_hedef\n\s+changed_when: false\n\s+when: \(\(yuk_hedef_turu \| default\('sunucu'\) \| string\) == 'sunucu'\) and \(\(yuk_islem \| default\(''\) \| string\) != 'araclar'\)\n/,
-    'hedef add_host yalniz sunucu hedefte ve araclar disinda (serbestte hedef host yok, Play 2 / 4 atlanir)',
+    'hedef add_host yalniz sunucu hedefte ve araclar disinda (serbestte hedef host yok, Play 2 / 4 atlanir)'
   );
   assert.ok(
     yml.includes(
-      "- (((yuk_sni | string) == '0') if ((yuk_motor | default('') | string) == 'wrk') else true)\n",
+      "- (((yuk_sni | string) == '0') if ((yuk_motor | default('') | string) == 'wrk') else true)\n"
     ),
-    "wrk -> yuk_sni '0' maddesi",
+    "wrk -> yuk_sni '0' maddesi"
   );
   assert.ok(
     !yml.includes("groups['yuk_hedef']"),
-    "groups['yuk_hedef'] serbestte StrictUndefined ile patlar (Play 5 rescue)",
+    "groups['yuk_hedef'] serbestte StrictUndefined ile patlar (Play 5 rescue)"
   );
   const kosullar = kosulMetinleri(yml);
   assert.ok(
     kosullar.filter((k) => k.anahtar === 'that').length >= 60,
-    'assert maddeleri okunamadi (test yanlis yere bakiyor)',
+    'assert maddeleri okunamadi (test yanlis yere bakiyor)'
   );
   assert.ok(
     kosullar.some((k) => k.anahtar === 'when' && k.metin.includes('yt_ip_sayi')),
-    ">- blogu when'leri okunamadi",
+    ">- blogu when'leri okunamadi"
   );
   const tuzak = kosullar.filter((k) => /(?:^|\s)if\s/.test(sifirDerinlik(k.metin)));
   assert.deepEqual(
     tuzak.map((k) => `${k.anahtar}: ${k.metin.slice(0, 120)}`),
     [],
-    "parantez derinligi 0'da ' if ' (eski Ansible kosul yolunda TemplateSyntaxError; ((x) if (y) else (z)) yazin)",
+    "parantez derinligi 0'da ' if ' (eski Ansible kosul yolunda TemplateSyntaxError; ((x) if (y) else (z)) yazin)"
   );
 });
 
@@ -419,13 +431,13 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
     [...yml.matchAll(/ansible\.builtin\.stat:\n\s+path: \/etc\/portal_yuktesti\/serbest_aglar\n/g)]
       .length,
     1,
-    'izin dosyasi TAM bir stat gorevinde literal yol',
+    'izin dosyasi TAM bir stat gorevinde literal yol'
   );
   assert.equal(
     [...yml.matchAll(/ansible\.builtin\.slurp:\n\s+src: \/etc\/portal_yuktesti\/serbest_aglar\n/g)]
       .length,
     1,
-    'izin dosyasi TAM bir slurp gorevinde literal yol',
+    'izin dosyasi TAM bir slurp gorevinde literal yol'
   );
   const yolSatirlari = yml
     .split('\n')
@@ -433,7 +445,7 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
   assert.deepEqual(
     yolSatirlari.filter((s) => s.includes('{{')),
     [],
-    `${IZIN} yol degerlerinde {{ }} yok (extra_vars ile yonlendirilemesin)`,
+    `${IZIN} yol degerlerinde {{ }} yok (extra_vars ile yonlendirilemesin)`
   );
   const p3 = playlar[2];
   const izin = p3.indexOf('- name: --- [Task] Serbest hedef izin listesi');
@@ -441,7 +453,7 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
   const kosu = p3.indexOf('- name: --- [Task] Yuk kosusu');
   assert.ok(
     izin > 0 && onk > izin && kosu > izin,
-    'izin blogu Play 3te on kontrol ve yuk kosusu bloklarindan ONCE',
+    'izin blogu Play 3te on kontrol ve yuk kosusu bloklarindan ONCE'
   );
 
   // (k)
@@ -450,67 +462,67 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
   const kapi = p2.indexOf('Kosu kapisi: hedef IP hedefte hala yerel mi', blok);
   const hedefKomutu = p2.indexOf(
     '- "{{ yt_dizin }}/on_kontrol.sh"\n                  - hedef\n',
-    kapi,
+    kapi
   );
   const fail = p2.indexOf('msg: "kosu kapisi: hedef IP', kapi);
   const shell = p2.indexOf('ansible.builtin.shell:');
   assert.equal(
     p2.split('ansible.builtin.shell:').length - 1,
     2,
-    'Play 2de IKI shell (nginx ve genel kaydedici baslatma)',
+    'Play 2de IKI shell (nginx ve genel kaydedici baslatma)'
   );
   assert.ok(
     blok > 0 && kapi > blok && hedefKomutu > kapi && fail > hedefKomutu && shell > fail,
-    'Play 2 kosu blogunda on_kontrol.sh hedef komutu ve kosu kapisi fail i IKI shell den de ONCE (ilk shell kapidan sonra)',
+    'Play 2 kosu blogunda on_kontrol.sh hedef komutu ve kosu kapisi fail i IKI shell den de ONCE (ilk shell kapidan sonra)'
   );
   assert.match(
     p2.slice(fail - 300, fail + 300),
     /when: yt_kosu_ip_yerel != '1'/,
-    "kosu kapisi ip_yerel '1' degilse duser",
+    "kosu kapisi ip_yerel '1' degilse duser"
   );
 
   // (l)
   const gecerlilik = yml.slice(
     yml.indexOf('Is gecerlilik suresi'),
-    yml.indexOf('fail_msg', yml.indexOf('Is gecerlilik suresi')),
+    yml.indexOf('fail_msg', yml.indexOf('Is gecerlilik suresi'))
   );
   assert.ok(
     gecerlilik.includes("- (yuk_son_epoch | default('') | string) is match(yt_re_epoch)") &&
       gecerlilik.includes('- (yuk_son_epoch | int) >= (now().timestamp() | int)') &&
       gecerlilik.includes('- (yuk_son_epoch | int) <= ((now().timestamp() | int) + 1800)'),
-    '3. assert: yuk_son_epoch ve now().timestamp() (Relaunch 15 dk sonra reddedilir)',
+    '3. assert: yuk_son_epoch ve now().timestamp() (Relaunch 15 dk sonra reddedilir)'
   );
   assert.match(
     playlar[2],
     /- "TAVAN_RPS=\{\{ yuk_tavan_rps \}\}"\n/,
-    'playbook async argv sinde "TAVAN_RPS={{ yuk_tavan_rps }}"',
+    'playbook async argv sinde "TAVAN_RPS={{ yuk_tavan_rps }}"'
   );
 
   // (m)
   const neden = p3.slice(
     p3.indexOf('yt_ag_neden: >-'),
-    p3.indexOf('- name: --- [Task] Serbest izin sonucu'),
+    p3.indexOf('- name: --- [Task] Serbest izin sonucu')
   );
   assert.ok(
     neden.includes(
-      "('gecersiz girdi: ' ~ (yt_ag_gecersiz | first | regex_replace('[^ -~]', '?') | truncate(40, true, '...', 0)))",
+      "('gecersiz girdi: ' ~ (yt_ag_gecersiz | first | regex_replace('[^ -~]', '?') | truncate(40, true, '...', 0)))"
     ),
     "ret nedeni 'gecersiz girdi: <girdi>' yalniz yazdirilabilir ASCII (regex_replace('[^ -~]', '?') truncate'ten ONCE) ve girdi en cok 40 " +
-      "karakter (truncate(40, true, '...', 0): Jinja varsayilani 45'e kadar kesmez, daha uzunu kelime sinirinda keser)",
+      "karakter (truncate(40, true, '...', 0): Jinja varsayilani 45'e kadar kesmez, daha uzunu kelime sinirinda keser)"
   );
   assert.ok(
     p3.includes(
-      "yt_ag_metin: \"{{ (yt_ag_raw.content | b64decode | regex_replace(yt_re_yazdirilamaz, '?')) if (yt_ag_raw.content is defined) else '' }}\"",
+      "yt_ag_metin: \"{{ (yt_ag_raw.content | b64decode | regex_replace(yt_re_yazdirilamaz, '?')) if (yt_ag_raw.content is defined) else '' }}\""
     ) && /^ {4}yt_re_yazdirilamaz: '\[\^\\s!-~\]'$/m.test(p3),
     "izin dosyasi metni b64decode'dan hemen sonra temizlenir (regex_replace(yt_re_yazdirilamaz, '?'), yt_re_yazdirilamaz '[^\\s!-~]'): " +
-      'AWX is olayinda (set_fact sonucu) tek vekil kalmaz, trim in sildigi bosluklar kalir (davranis ayni)',
+      'AWX is olayinda (set_fact sonucu) tek vekil kalmaz, trim in sildigi bosluklar kalir (davranis ayni)'
   );
   assert.ok(
     neden.includes(
-      "if not (((yt_y_id.stdout | default('-') | trim) is match(yt_re_uid)) and (yt_ag_dstat.stat.isdir | default(false))",
+      "if not (((yt_y_id.stdout | default('-') | trim) is match(yt_re_uid)) and (yt_ag_dstat.stat.isdir | default(false))"
     ) &&
       !neden.includes("yt_y_id.stdout | default('')") &&
       /^ {4}yt_re_uid: '\^\[0-9\]\+\\Z'$/m.test(p3),
-    "izin blogu www uid'i olculmemisse (bos / tanimsiz / sayi degil) RED: is match(yt_re_uid), default('-')",
+    "izin blogu www uid'i olculmemisse (bos / tanimsiz / sayi degil) RED: is match(yt_re_uid), default('-')"
   );
 });

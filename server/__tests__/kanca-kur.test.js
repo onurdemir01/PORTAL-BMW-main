@@ -22,7 +22,7 @@ function kos(t, { env = {}, kanca = false } = {}) {
   const r = spawnSync(process.execPath, argv, {
     cwd: dizin,
     encoding: 'utf8',
-    env: { ...process.env, ...env },
+    env: { ...process.env, ...env }
   });
   return { kod: r.status, out: r.stdout, err: r.stderr };
 }

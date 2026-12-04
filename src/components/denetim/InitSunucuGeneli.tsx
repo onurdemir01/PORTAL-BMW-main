@@ -13,7 +13,7 @@ import type {
   InitSunucuGeneliBlock,
   InitSunucuGeneliDurum,
   InitSunucuGeneliFile,
-  InitSunucuGeneliRow,
+  InitSunucuGeneliRow
 } from '@/api/denetimApi';
 import CodeChip from '@/components/common/CodeChip';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -24,33 +24,35 @@ const DURUM: Record<InitSunucuGeneliDurum, { label: string; cls: string; title: 
   ayni: {
     label: 'aynı',
     cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    title: 'Referansla aynı içerik',
+    title: 'Referansla aynı içerik'
   },
   bicim: {
     label: 'yalnız biçim farkı',
     cls: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border)]',
-    title: 'İçerik referansla aynı; yalnız satır sonu / boşluk farkı. Sapma sayılmaz.',
+    title: 'İçerik referansla aynı; yalnız satır sonu / boşluk farkı. Sapma sayılmaz.'
   },
   farkli: {
     label: 'farklı',
     cls: 'bg-amber-50 text-amber-700 border-amber-200',
-    title: 'İçerik referanstan farklı',
+    title: 'İçerik referanstan farklı'
   },
   yok: {
     label: 'yok',
     cls: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border)]',
-    title: 'Dosya bulunamadı',
+    title: 'Dosya bulunamadı'
   },
   okunamadi: {
     label: 'okunamadı',
     cls: 'bg-amber-50 text-amber-700 border-amber-200',
-    title: 'Dosya var ama tarama kullanıcısı okuyamıyor (ya da hash alınamadı)',
-  },
+    title: 'Dosya var ama tarama kullanıcısı okuyamıyor (ya da hash alınamadı)'
+  }
 };
 const SIRA: InitSunucuGeneliDurum[] = ['farkli', 'okunamadi', 'yok', 'bicim', 'ayni'];
 
 function kokFarkiNotu(r: InitSunucuGeneliRow): string {
-  if (!r.kokFarki || !r.digerKaynak) return '';
+  if (!r.kokFarki || !r.digerKaynak) {
+    return '';
+  }
   const tur =
     r.kokFarki === 'bicim'
       ? 'yalnız biçim farkı'
@@ -91,12 +93,16 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
     const needle = q.trim().toLowerCase();
     return blok.rows
       .filter((r) => {
-        if (onlyDiff && r.durum === 'ayni' && !r.kokFarki) return false;
-        if (needle && !r.host.toLowerCase().includes(needle)) return false;
+        if (onlyDiff && r.durum === 'ayni' && !r.kokFarki) {
+          return false;
+        }
+        if (needle && !r.host.toLowerCase().includes(needle)) {
+          return false;
+        }
         return true;
       })
       .sort(
-        (a, b) => SIRA.indexOf(a.durum) - SIRA.indexOf(b.durum) || a.host.localeCompare(b.host),
+        (a, b) => SIRA.indexOf(a.durum) - SIRA.indexOf(b.durum) || a.host.localeCompare(b.host)
       );
   }, [blok, q, onlyDiff]);
 
@@ -139,7 +145,7 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
             {(
               [
                 { id: 'genel', label: 'Genel envanter', n: f.sayilar.hosts },
-                { id: 'ozel', label: '…EVM / …PRV', n: f.special.sayilar.hosts },
+                { id: 'ozel', label: '…EVM / …PRV', n: f.special.sayilar.hosts }
               ] as const
             ).map((c) => (
               <button
@@ -195,7 +201,7 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
                 checked={onlyDiff}
                 onChange={(e) => setOnlyDiff(e.target.checked)}
               />
-              Sadece farkı olanlar
+              <span>Sadece farkı olanlar</span>
             </label>
             <span className="text-xs text-[var(--text-muted)] tabular-nums">
               {rows.length} sunucu
@@ -213,7 +219,7 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
                     'kokler',
                     'kok_farki',
                     'diger_hash',
-                    'tarih',
+                    'tarih'
                   ],
                   rows.map((r) => [
                     r.host,
@@ -223,8 +229,8 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
                     r.kokler.join(' '),
                     r.kokFarki || '',
                     r.digerHash || '',
-                    r.tarih || '',
-                  ]),
+                    r.tarih || ''
+                  ])
                 )
               }
               className="ml-auto flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"

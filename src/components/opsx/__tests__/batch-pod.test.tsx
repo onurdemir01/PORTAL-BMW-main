@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
   getOcpApps: vi.fn(),
   getOcpOperations: vi.fn(),
   discoverOcpPods: vi.fn(),
-  ocpPodsStatus: vi.fn(),
+  ocpPodsStatus: vi.fn()
 }));
 vi.mock('@/api/opsxApi', async (orijinal) => ({ ...((await orijinal()) as object), opsxApi: api }));
 
@@ -31,17 +31,19 @@ const POD = (name: string, status = 'Running') => ({
   restarts: '0',
   age: '1h',
   cluster: 'orocpprod1',
-  namespace: 'kart-prod',
+  namespace: 'kart-prod'
 });
 const PODLAR = [
   POD('kart-ui-7d8f9c5b4-x2k9p'),
   POD('rapor-uret-28394829-ab12c', 'Completed'),
   POD('gece-temizlik-28394830-zz9yy', 'Running'),
-  POD('tek-sefer-job-q8w7e', 'Error'),
+  POD('tek-sefer-job-q8w7e', 'Error')
 ];
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
   api.getClusters.mockResolvedValue({ tree: { PROD: { ark: ['orocpprod1'] } } });
   api.getOcpNamespaces.mockResolvedValue({ namespaces: ['kart-batch-prod'] });
   api.getOcpApps.mockResolvedValue({ apps: [] });
@@ -49,8 +51,8 @@ beforeEach(() => {
     operations: [
       { key: 'restart', label: 'Restart', enabled: true },
       { key: 'poddelete', label: 'Pod sil', enabled: true },
-      { key: 'threaddump', label: 'Thread dump', enabled: true },
-    ],
+      { key: 'threaddump', label: 'Thread dump', enabled: true }
+    ]
   });
   api.discoverOcpPods.mockResolvedValue({ jobId: 1, awxServerId: 1 });
   api.ocpPodsStatus.mockResolvedValue({ status: 'successful', pods: PODLAR });
@@ -64,7 +66,7 @@ describe("Batch / job pod'lari", () => {
         onSubmit={(v) => {
           gonderilen = v;
         }}
-      />,
+      />
     );
     fireEvent.click(await screen.findByText('PROD'));
     fireEvent.click(await screen.findByText('ark'));
@@ -72,13 +74,13 @@ describe("Batch / job pod'lari", () => {
     expect(await screen.findByText(/yalnız batch \/ job çalışıyor olabilir/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /tüm pod'ları/ }));
     expect(
-      await screen.findByText("kart-batch-prod / tüm pod'lar (batch / job dahil)"),
+      await screen.findByText("kart-batch-prod / tüm pod'lar (batch / job dahil)")
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Devam Et' }));
     expect(gonderilen).toEqual({
       env: 'PROD',
       tenant: 'ark',
-      pairs: [{ namespace: 'kart-batch-prod', application: '*' }],
+      pairs: [{ namespace: 'kart-batch-prod', application: '*' }]
     });
   });
 
@@ -89,15 +91,15 @@ describe("Batch / job pod'lari", () => {
         tenant="ark"
         pairs={[{ namespace: 'kart-batch-prod', application: '*' }]}
         onSelect={() => {}}
-      />,
+      />
     );
     const restart = (await screen.findByText('Restart')).closest('button') as HTMLButtonElement;
     expect(restart.disabled).toBe(true);
     expect((screen.getByText('Pod sil').closest('button') as HTMLButtonElement).disabled).toBe(
-      false,
+      false
     );
     expect((screen.getByText('Thread dump').closest('button') as HTMLButtonElement).disabled).toBe(
-      false,
+      false
     );
     expect(screen.getByText(/kart-batch-prod \/ tüm pod'lar/)).toBeTruthy();
   });
@@ -111,7 +113,7 @@ describe("Batch / job pod'lari", () => {
         dumpType="threaddump"
         mode="poddelete"
         onSubmit={() => {}}
-      />,
+      />
     );
     expect(await screen.findByText('kart-ui-7d8f9c5b4-x2k9p')).toBeTruthy();
     expect((screen.getByLabelText('Pod adında ara') as HTMLInputElement).value).toBe('');
@@ -133,7 +135,7 @@ describe("Batch / job pod'lari", () => {
         dumpType="threaddump"
         mode="poddelete"
         onSubmit={() => {}}
-      />,
+      />
     );
     expect(await screen.findByText('kart-ui-7d8f9c5b4-x2k9p')).toBeTruthy();
     expect(screen.queryByText('rapor-uret-28394829-ab12c')).toBeNull();

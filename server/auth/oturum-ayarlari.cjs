@@ -23,7 +23,7 @@ const KURALLAR = [
   {
     anahtar: 'PORTAL_ALLOWED_ORIGINS',
     tur: 'liste',
-    desen: /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/,
+    desen: /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/
   },
   { anahtar: 'CSRF_ORIGIN_CHECK', tur: 'secim', secenekler: ['enforce', 'log', 'off'] },
   // Okuyan taraf (guvenlik-basliklari.cjs) bozuk degerde 'self'e duser; burada reddedilir.
@@ -37,9 +37,9 @@ const KURALLAR = [
       return kotu.length
         ? `PORTAL_FRAME_ANCESTORS geçersiz öğe: ${kotu.join(', ')} ('self', 'none', * ya da https://alan)`
         : null;
-    },
+    }
   },
-  SAYI('PORTAL_HSTS_MAX_AGE', 0, 63072000),
+  SAYI('PORTAL_HSTS_MAX_AGE', 0, 63072000)
 ];
 
 const OTURUM_AYAR_ANAHTARLARI = KURALLAR.map((k) => k.anahtar);
@@ -47,16 +47,26 @@ const OTURUM_AYAR_ANAHTARLARI = KURALLAR.map((k) => k.anahtar);
 /** Bos deger her zaman gecerli (= varsayilan). Hata varsa mesaj, yoksa null. */
 function oturumAyariHatasi(anahtar, deger) {
   const k = KURALLAR.find((x) => x.anahtar === anahtar);
-  if (!k) return null;
-  const v = String(deger ?? '').trim();
-  if (!v) return null;
-  if (k.tur === 'sayi') {
-    if (!/^\d+$/.test(v)) return `${anahtar} tam sayı olmalı (${k.min}-${k.max}).`;
-    const n = Number(v);
-    if (n < k.min || n > k.max) return `${anahtar} ${k.min} ile ${k.max} arasında olmalı.`;
+  if (!k) {
     return null;
   }
-  if (k.tur === 'ozel') return k.kontrol(v);
+  const v = String(deger ?? '').trim();
+  if (!v) {
+    return null;
+  }
+  if (k.tur === 'sayi') {
+    if (!/^\d+$/.test(v)) {
+      return `${anahtar} tam sayı olmalı (${k.min}-${k.max}).`;
+    }
+    const n = Number(v);
+    if (n < k.min || n > k.max) {
+      return `${anahtar} ${k.min} ile ${k.max} arasında olmalı.`;
+    }
+    return null;
+  }
+  if (k.tur === 'ozel') {
+    return k.kontrol(v);
+  }
   if (k.tur === 'secim') {
     return k.secenekler.includes(v.toLowerCase())
       ? null

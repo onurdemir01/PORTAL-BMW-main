@@ -33,7 +33,7 @@ test('NV1 `engines` gercek uyumluluk araligi; guvenlik tabani ayri', () => {
   const range = pkg.engines && pkg.engines.node;
   assert.ok(range, 'engines.node yok');
   const tabanlar = new semver.Range(range).set.map(
-    (cs) => semver.minVersion(new semver.Range(cs.map((c) => c.value).join(' '))).version,
+    (cs) => semver.minVersion(new semver.Range(cs.map((c) => c.value).join(' '))).version
   );
   // (1) TAAHHUT DURUST: her hattin en eski surumu kilitteki HER paketin engines'ini karsilar.
   // TAM kilit (gelistirme/): derleme ve test araclari da bu Node surumlerinde calismak zorunda.
@@ -41,14 +41,19 @@ test('NV1 `engines` gercek uyumluluk araligi; guvenlik tabani ayri', () => {
   const karsilamayan = [];
   for (const [yol, bilgi] of Object.entries(kilit)) {
     const e = yol && bilgi.engines && bilgi.engines.node;
-    if (!e) continue;
-    for (const t of tabanlar)
-      if (!semver.satisfies(t, e)) karsilamayan.push(`${t} < ${yol} (${e})`);
+    if (!e) {
+      continue;
+    }
+    for (const t of tabanlar) {
+      if (!semver.satisfies(t, e)) {
+        karsilamayan.push(`${t} < ${yol} (${e})`);
+      }
+    }
   }
   assert.deepEqual(
     karsilamayan,
     [],
-    `engines desteklenmeyen surumu vaat ediyor:\n${karsilamayan.join('\n')}`,
+    `engines desteklenmeyen surumu vaat ediyor:\n${karsilamayan.join('\n')}`
   );
   // (2) Portalin calistigi makine (22.22.2) kapsaniyor.
   assert.ok(semver.satisfies('22.22.2', range), `engines (${range}) 22.22.2'yi kapsamiyor`);
@@ -56,11 +61,12 @@ test('NV1 `engines` gercek uyumluluk araligi; guvenlik tabani ayri', () => {
   const { YAMALI } = require('../node-guvenlik.cjs');
   for (const t of tabanlar) {
     const ana = semver.major(t);
-    if (YAMALI[ana])
+    if (YAMALI[ana]) {
       assert.ok(
         semver.gte(YAMALI[ana].join('.'), t),
-        `${ana} hattinda guvenlik tabani ${YAMALI[ana].join('.')} < uyumluluk tabani ${t}`,
+        `${ana} hattinda guvenlik tabani ${YAMALI[ana].join('.')} < uyumluluk tabani ${t}`
       );
+    }
   }
 });
 
@@ -99,7 +105,7 @@ test('NV5 simulasyon prod surumunde tedious`u CALISMA ZAMANI olarak raporluyor',
   const out = execFileSync(process.execPath, ['scripts/preflight.cjs'], {
     cwd: ROOT,
     encoding: 'utf8',
-    env: { ...process.env, PREFLIGHT_NODE_VERSION: '20.20.2' },
+    env: { ...process.env, PREFLIGHT_NODE_VERSION: '20.20.2' }
   });
   const line = out.split('\n').find((l) => /CALISMA ZAMANI/.test(l)) || '';
   assert.match(line, /tedious/, `tedious calisma zamani kumesinde degil:\n${out.slice(0, 600)}`);
@@ -107,7 +113,7 @@ test('NV5 simulasyon prod surumunde tedious`u CALISMA ZAMANI olarak raporluyor',
   assert.doesNotMatch(
     line.split('|')[0],
     /vitest|jsdom|lint-staged/,
-    'gelistirme paketleri calisma zamani kumesine karismis — gercek risk gurultuye gomulur',
+    'gelistirme paketleri calisma zamani kumesine karismis — gercek risk gurultuye gomulur'
   );
 });
 

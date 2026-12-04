@@ -20,25 +20,36 @@ interface ThemeCtx {
 const RENK_KEY = 'bmw-renk';
 
 function currentDomRenk(): boolean {
-  if (typeof document === 'undefined') return false;
+  if (typeof document === 'undefined') {
+    return false;
+  }
   return document.documentElement.getAttribute('data-renk') === 'cvd';
 }
 
 function applyRenk(acik: boolean) {
-  if (typeof document === 'undefined') return;
-  if (acik) document.documentElement.setAttribute('data-renk', 'cvd');
-  else document.documentElement.removeAttribute('data-renk');
+  if (typeof document === 'undefined') {
+    return;
+  }
+  if (acik) {
+    document.documentElement.setAttribute('data-renk', 'cvd');
+  } else {
+    document.documentElement.removeAttribute('data-renk');
+  }
 }
 
 const ThemeContext = createContext<ThemeCtx | undefined>(undefined);
 
 function currentDomTheme(): Theme {
-  if (typeof document === 'undefined') return 'light';
+  if (typeof document === 'undefined') {
+    return 'light';
+  }
   return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 }
 
 function applyTheme(t: Theme) {
-  if (typeof document !== 'undefined') document.documentElement.setAttribute('data-theme', t);
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-theme', t);
+  }
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -95,7 +106,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           }
         }
         const server = prefs[STORAGE_KEY];
-        if (cancelled || (server !== 'light' && server !== 'dark')) return;
+        if (cancelled || (server !== 'light' && server !== 'dark')) {
+          return;
+        }
         if (server !== currentDomTheme()) {
           setThemeState(server);
           applyTheme(server);
@@ -120,7 +133,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Kullanıcı AÇIK seçim yapmadıysa (localStorage boş) OS tercih değişimini izle.
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
+    if (typeof window === 'undefined' || !window.matchMedia) {
+      return;
+    }
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = (e: MediaQueryListEvent) => {
       let stored: string | null = null;
@@ -148,6 +163,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 export function useTheme(): ThemeCtx {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error('useTheme, <ThemeProvider> içinde kullanılmalı.');
+  if (!ctx) {
+    throw new Error('useTheme, <ThemeProvider> içinde kullanılmalı.');
+  }
   return ctx;
 }

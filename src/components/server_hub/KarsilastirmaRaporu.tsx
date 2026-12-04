@@ -15,34 +15,34 @@ const SINIF: Record<ShKarsilastirmaSinif, { ad: string; aciklama: string; ton: D
   KRITIK_A_KESIN_B_KULLANIMDA: {
     ad: 'Kritik ayrışma',
     aciklama: 'Etiket “kesin retire” diyor, Analiz kullanım görüyor.',
-    ton: 'kotu',
+    ton: 'kotu'
   },
   A_KESIN_B_KARARSIZ: {
     ad: 'Etiket kesin, Analiz emin değil',
     aciklama: 'Analiz şüpheli / karar verilemez / sorun yok diyor.',
-    ton: 'uyari',
+    ton: 'uyari'
   },
   B_ADAY_A_ENGEL: {
     ad: 'Analiz aday, etiket engelli',
     aciklama: 'Etiket zincir nedeniyle şüpheliye inmiş.',
-    ton: 'uyari',
+    ton: 'uyari'
   },
   B_ADAY_A_YOK: {
     ad: 'Yalnız Analiz aday',
     aciklama: 'Etiket kuralı bu grubu işaretlemiyor; elle inceleyin.',
-    ton: 'uyari',
+    ton: 'uyari'
   },
   ANAHTAR_ESLENEMEDI: {
     ad: 'Eşlenemedi',
     aciklama: 'Etiketin Analiz grubu bulunamadı (ad / ortam / nesil).',
-    ton: 'notr',
+    ton: 'notr'
   },
   A_ONLY_EAR_GIRDI: {
     ad: 'Disk temizliği',
     aciklama: 'EAR / kök girdi etiketi; Analiz’de karşılığı yok, Retirement kaydı açmaz.',
-    ton: 'notr',
+    ton: 'notr'
   },
-  UYUM: { ad: 'Uyumlu', aciklama: 'İki taraf aynı yönde.', ton: 'iyi' },
+  UYUM: { ad: 'Uyumlu', aciklama: 'İki taraf aynı yönde.', ton: 'iyi' }
 };
 const SIRA = Object.keys(SINIF) as ShKarsilastirmaSinif[];
 const MUTED: React.CSSProperties = { color: 'var(--text-muted)' };
@@ -66,7 +66,7 @@ export default function KarsilastirmaRaporu() {
   useAsyncEffect(async () => {
     await yukle(false);
   }, [yukle]);
-  if (hata && !veri)
+  if (hata && !veri) {
     return (
       <LoadError
         title="Karşılaştırma yapılamadı"
@@ -75,7 +75,10 @@ export default function KarsilastirmaRaporu() {
         retrying={yukleniyor}
       />
     );
-  if (!veri) return <LoadingLogo />;
+  }
+  if (!veri) {
+    return <LoadingLogo />;
+  }
   const satirlar = veri.satirlar.filter((x) => (secili ? x.sinif === secili : x.sinif !== 'UYUM'));
   return (
     <div className="space-y-3" data-testid="karsilastirma">
@@ -105,7 +108,7 @@ export default function KarsilastirmaRaporu() {
             className="rounded-lg border px-3 py-2 text-left"
             style={{
               borderColor: secili === s ? 'var(--accent)' : 'var(--border-subtle)',
-              background: 'var(--bg-surface)',
+              background: 'var(--bg-surface)'
             }}
             title={SINIF[s].aciklama}
           >
@@ -118,7 +121,7 @@ export default function KarsilastirmaRaporu() {
                 color:
                   veri.sayilar[s] && SINIF[s].ton === 'kotu'
                     ? 'var(--status-danger)'
-                    : 'var(--text-primary)',
+                    : 'var(--text-primary)'
               }}
             >
               {fmtNumber(veri.sayilar[s] || 0)}

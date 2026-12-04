@@ -36,7 +36,9 @@ function parseSkipRules(raw) {
   const invalid = [];
   for (const line of String(raw || '').split(/\r?\n/)) {
     const s = line.trim();
-    if (!s || s.startsWith('#')) continue;
+    if (!s || s.startsWith('#')) {
+      continue;
+    }
     const i = s.indexOf(':');
     if (i <= 0) {
       invalid.push(s);
@@ -59,9 +61,13 @@ function parseSkipRules(raw) {
 
 // extraVars'ta alani HARF DUYARSIZ arar (AWX survey adlari tutarsiz olabiliyor).
 function lookupField(extraVars, field) {
-  if (!extraVars || typeof extraVars !== 'object') return undefined;
+  if (!extraVars || typeof extraVars !== 'object') {
+    return undefined;
+  }
   for (const [k, v] of Object.entries(extraVars)) {
-    if (String(k).trim().toLowerCase() === field) return v;
+    if (String(k).trim().toLowerCase() === field) {
+      return v;
+    }
   }
   return undefined;
 }
@@ -71,15 +77,21 @@ function matchSkip(smartApproval, extraVars) {
   const { rules } = parseSkipRules(smartApproval?.skipWhen);
   for (const r of rules) {
     const actual = lookupField(extraVars, r.field);
-    if (actual === undefined || actual === null) continue;
+    if (actual === undefined || actual === null) {
+      continue;
+    }
     const a = String(actual).trim().toLowerCase();
-    if (a && r.values.includes(a)) return { skip: true, field: r.field, value: a };
+    if (a && r.values.includes(a)) {
+      return { skip: true, field: r.field, value: a };
+    }
   }
   return { skip: false };
 }
 
 function isSmartRequired(smartApproval, extraVars) {
-  if (!smartApproval?.enabled) return false;
+  if (!smartApproval?.enabled) {
+    return false;
+  }
   return !matchSkip(smartApproval, extraVars).skip;
 }
 

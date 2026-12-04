@@ -39,26 +39,31 @@ function onbellekKaydi(anahtar, fresh, uret) {
   const simdi = Date.now();
   const v = _onbellek.get(anahtar);
   if (!fresh && v) {
-    if (v.ucus) return v.ucus.then((k) => ({ ...k, kaynak: 'ortak' }));
-    if (simdi - v.at < ONBELLEK_MS)
+    if (v.ucus) {
+      return v.ucus.then((k) => ({ ...k, kaynak: 'ortak' }));
+    }
+    if (simdi - v.at < ONBELLEK_MS) {
       return Promise.resolve({
         deger: v.deger,
         sureler: v.sureler || null,
         at: v.at,
-        kaynak: 'onbellek',
+        kaynak: 'onbellek'
       });
+    }
   }
   const ucus = uret().then(
     ({ deger, sureler }) => {
       const at = Date.now();
       _onbellek.set(anahtar, { at, deger, sureler: sureler || null });
-      if (_onbellek.size > 200) _onbellek.delete(_onbellek.keys().next().value);
+      if (_onbellek.size > 200) {
+        _onbellek.delete(_onbellek.keys().next().value);
+      }
       return { deger, sureler: sureler || null, at, kaynak: 'taze' };
     },
     (e) => {
       _onbellek.delete(anahtar);
       throw e;
-    },
+    }
   );
   _onbellek.set(anahtar, { at: simdi, ucus });
   return ucus;
@@ -67,13 +72,17 @@ function onbellekKaydi(anahtar, fresh, uret) {
 /** Yalniz deger isteyenler (jvm-karsilastir): ayni onbellek, ayni tek ucus. */
 function onbellekli(anahtar, fresh, uret) {
   return onbellekKaydi(anahtar, fresh, () =>
-    uret().then((deger) => ({ deger, sureler: null })),
+    uret().then((deger) => ({ deger, sureler: null }))
   ).then((k) => k.deger);
 }
 
 async function detayOku(tip, ad, zaman) {
-  if (tip === 'jboss') return V.jbossDetay(ad, zaman);
-  if (tip === 'was') return V.wasDetay(ad, zaman);
+  if (tip === 'jboss') {
+    return V.jbossDetay(ad, zaman);
+  }
+  if (tip === 'was') {
+    return V.wasDetay(ad, zaman);
+  }
   // OCP: canli okuma / saatlik filo / son kosu ocpDetay'a bagli degil; AYNI ANDA baslar (2026-12-02).
   // ocpDetay null donerse (envanterde yok) sonuclari atilir. sonKosuDurumu bir kez okunur.
   const F = require('./filo.cjs');
@@ -90,15 +99,18 @@ async function detayOku(tip, ad, zaman) {
       Promise.resolve()
         .then(() => F.filoOkumalari(ad, sonKosuP))
         .catch(() => []),
-      sonKosuP,
-    ]),
+      sonKosuP
+    ])
   );
   const d = await V.ocpDetay(ad, zaman);
   const [canli, saatlik, sonKosu] = await ekP;
   if (d) {
     // Saatlik filo taramasi (filo.cjs) + elle canli okuma: (cluster, namespace) basina DAHA YENI olan gosterilir.
-    if (Array.isArray(canli)) d.canli = F.birlestir(canli, saatlik);
-    else d.canli = saatlik.length ? saatlik : canli;
+    if (Array.isArray(canli)) {
+      d.canli = F.birlestir(canli, saatlik);
+    } else {
+      d.canli = saatlik.length ? saatlik : canli;
+    }
     d.filo = { sonKosu, aralikDk: require('./filo-poller.cjs').ayar().aralikDk };
   }
   return d;
@@ -110,21 +122,35 @@ async function detayOku(tip, ad, zaman) {
  */
 function icParcalari(a) {
   const p = [];
-  if (a.ic && typeof a.ic === 'object')
-    for (const [k, v] of Object.entries(a.ic))
-      if (typeof v === 'number') p.push(`${k.replace(/Ms$/, '')}=${v}`);
-  if (typeof a.filo?.okumaMs === 'number') p.push(`filoOkuma=${a.filo.okumaMs}`);
+  if (a.ic && typeof a.ic === 'object') {
+    for (const [k, v] of Object.entries(a.ic)) {
+      if (typeof v === 'number') {
+        p.push(`${k.replace(/Ms$/, '')}=${v}`);
+      }
+    }
+  }
+  if (typeof a.filo?.okumaMs === 'number') {
+    p.push(`filoOkuma=${a.filo.okumaMs}`);
+  }
   return p;
 }
 
 /** Server-Timing parcasi: ASCII belirtec + sure + (varsa) kaynak/yas/ic kirilim aciklamasi. */
 function sureParcasi(a) {
   const desc = [];
-  if (a.kaynak) desc.push(a.kaynak);
-  if (typeof a.yasMs === 'number' && a.yasMs > 0) desc.push(`${Math.round(a.yasMs / 1000)}s`);
-  if (a.filo?.kaynak) desc.push(`filo ${a.filo.kaynak}`);
+  if (a.kaynak) {
+    desc.push(a.kaynak);
+  }
+  if (typeof a.yasMs === 'number' && a.yasMs > 0) {
+    desc.push(`${Math.round(a.yasMs / 1000)}s`);
+  }
+  if (a.filo?.kaynak) {
+    desc.push(`filo ${a.filo.kaynak}`);
+  }
   desc.push(...icParcalari(a));
-  if (a.hata) desc.push('hata');
+  if (a.hata) {
+    desc.push('hata');
+  }
   const ad = String(a.ad).replace(/[^A-Za-z0-9_-]/g, '');
   const aciklama = desc.length ? ';desc="' + desc.join(' ') + '"' : '';
   return `${ad};dur=${Number(a.ms) || 0}${aciklama}`;
@@ -141,19 +167,27 @@ function sureBilgisi(kayit, yanitMs) {
     yanitMs,
     okumaMs: s ? s.toplamMs : null,
     yasMs: Math.max(0, Date.now() - kayit.at),
-    adimlar: s ? s.adimlar : [],
+    adimlar: s ? s.adimlar : []
   };
 }
 
 function sureBasligi(res, b) {
   const parca = [`apphub;dur=${b.yanitMs};desc="${b.kaynak}"`];
-  if (b.kaynak !== 'taze' && b.okumaMs != null) parca.push(`okuma;dur=${b.okumaMs}`);
-  for (const a of b.adimlar) if (a.ms != null) parca.push(sureParcasi(a));
+  if (b.kaynak !== 'taze' && b.okumaMs != null) {
+    parca.push(`okuma;dur=${b.okumaMs}`);
+  }
+  for (const a of b.adimlar) {
+    if (a.ms != null) {
+      parca.push(sureParcasi(a));
+    }
+  }
   res.set('Server-Timing', parca.join(', '));
 }
 
 function yavasLog(tip, ad, b) {
-  if (b.kaynak === 'onbellek' || b.yanitMs <= YAVAS_MS) return;
+  if (b.kaynak === 'onbellek' || b.yanitMs <= YAVAS_MS) {
+    return;
+  }
   const adimlar = b.adimlar
     .map((a) => {
       const ek = [a.kaynak, icParcalari(a).join(',')].filter(Boolean).join(';');
@@ -162,18 +196,24 @@ function yavasLog(tip, ad, b) {
     })
     .join(',');
   console.warn(
-    `[AppHub] yavas detay tip=${tip} ad=${ad} toplam_ms=${b.yanitMs} kaynak=${b.kaynak} adimlar=${adimlar || '-'}`,
+    `[AppHub] yavas detay tip=${tip} ad=${ad} toplam_ms=${b.yanitMs} kaynak=${b.kaynak} adimlar=${adimlar || '-'}`
   );
 }
 
 async function resolveByKey(keyName) {
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey(keyName).catch(() => null);
-  if (!row || row.enabled === false) return { templateId: null, serverId: null, keyName };
+  if (!row || row.enabled === false) {
+    return { templateId: null, serverId: null, keyName };
+  }
   const envServer = Number(String(process.env.OPSX_AWX_SERVER_ID || '').trim());
   const serverId = (() => {
-    if (row.awxServerId != null) return Number(row.awxServerId);
-    if (Number.isInteger(envServer) && envServer >= 0) return envServer;
+    if (row.awxServerId != null) {
+      return Number(row.awxServerId);
+    }
+    if (Number.isInteger(envServer) && envServer >= 0) {
+      return envServer;
+    }
     return 0;
   })();
   return { templateId: reg.getEffectiveTemplateId(row) || null, serverId, keyName };
@@ -184,7 +224,7 @@ function createRouter() {
   router.use(express.json({ limit: '32kb' }));
   try {
     router.use(
-      require('../util/nginx-red.cjs').nginxRedCevirici({ onek: 'apphub', eylem5xx: true }),
+      require('../util/nginx-red.cjs').nginxRedCevirici({ onek: 'apphub', eylem5xx: true })
     );
   } catch {
     /* yoksay */
@@ -193,13 +233,14 @@ function createRouter() {
   router.use(requireAdmin);
   try {
     router.use(require('../auth/visibility.cjs').requireVisiblePrefix('AppHub'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Application Hub', e));
   }
   try {
     // JVM parametresi ucu KENDI denetimini MASKELI yazar (jvm-param.cjs): genel katman govdeyi acik yazardi.
     router.use(
-      require('../audit/index.cjs').auditMutations('app_hub', { exclude: ['/jboss/jvm-param'] }),
+      require('../audit/index.cjs').auditMutations('app_hub', { exclude: ['/jboss/jvm-param'] })
     );
   } catch {
     /* yoksay */
@@ -212,7 +253,7 @@ function createRouter() {
         ok: true,
         sonuclar: [],
         okunamayan: [],
-        mesaj: 'En az 2 karakter yazın (harf, rakam, nokta, alt çizgi, tire).',
+        mesaj: 'En az 2 karakter yazın (harf, rakam, nokta, alt çizgi, tire).'
       });
     }
     try {
@@ -225,12 +266,14 @@ function createRouter() {
   router.get('/uygulama/:tip/:ad', async (req, res) => {
     const tip = String(req.params.tip || '');
     const ad = String(req.params.ad || '');
-    if (!TIPLER.has(tip))
+    if (!TIPLER.has(tip)) {
       return res
         .status(400)
         .json({ ok: false, error: 'Uygulama tipi jboss, was ya da ocp olmalı.' });
-    if (!V.AD_RE.test(ad))
+    }
+    if (!V.AD_RE.test(ad)) {
       return res.status(400).json({ ok: false, error: 'Geçersiz uygulama adı.' });
+    }
     const t0 = Date.now();
     try {
       const kayit = await onbellekKaydi(
@@ -240,18 +283,19 @@ function createRouter() {
           const z = V.zamanlayici();
           const deger = await detayOku(tip, ad, z);
           return { deger, sureler: z.ozet() };
-        },
+        }
       );
       const sureler = sureBilgisi(kayit, Date.now() - t0);
       sureBasligi(res, sureler);
       yavasLog(tip, ad, sureler);
       const d = kayit.deger;
-      if (!d)
+      if (!d) {
         return res.status(404).json({
           ok: false,
           code: 'apphub_yok',
-          error: `${ad} envanterde ${tip.toUpperCase()} uygulaması olarak bulunamadı.`,
+          error: `${ad} envanterde ${tip.toUpperCase()} uygulaması olarak bulunamadı.`
         });
+      }
       res.json({ ok: true, uygulama: d, okundu: new Date(kayit.at).toISOString(), sureler });
     } catch (e) {
       console.warn(`[AppHub] ${tip}/${ad} okunamadi: ${e?.message}`);
@@ -261,20 +305,22 @@ function createRouter() {
 
   router.post('/ocp/:ad/canli', async (req, res) => {
     const ad = String(req.params.ad || '');
-    if (!V.AD_RE.test(ad))
+    if (!V.AD_RE.test(ad)) {
       return res.status(400).json({ ok: false, error: 'Geçersiz uygulama adı.' });
+    }
     const { templateId, serverId, keyName } = await resolveByKey(C.REGISTRY_KEY);
     if (!templateId) {
       return res.status(501).json({
         ok: false,
-        error: `OpenShift canlı okuma için AWX job template'i tanımlı değil. Admin > Playbook Kayıtları ekranında "${keyName}" satırının Template ID alanı doldurulmalı.`,
+        error: `OpenShift canlı okuma için AWX job template'i tanımlı değil. Admin > Playbook Kayıtları ekranında "${keyName}" satırının Template ID alanı doldurulmalı.`
       });
     }
     let kur;
     try {
       const d = await V.ocpDetay(ad);
-      if (!d)
+      if (!d) {
         return res.status(404).json({ ok: false, error: `${ad} OpenShift envanterinde yok.` });
+      }
       kur = await C.hedefleriKur(ad, d.yerler, req.body?.hedefler);
     } catch (e) {
       return res.status(e.status || 500).json({ ok: false, error: e.message });
@@ -285,7 +331,7 @@ function createRouter() {
         serverId,
         templateId,
         kur.extraVars,
-        { label: keyName },
+        { label: keyName }
       );
       const runner = require('../ansible/runner.cjs');
       const job = await runner.launchJobOnServer(serverId, templateId, kur.extraVars, '', u);
@@ -302,22 +348,22 @@ function createRouter() {
             JSON.stringify({
               platform: 'app-hub-ocp',
               app_hub_app: ad,
-              app_hub_targets: kur.extraVars.app_hub_targets,
-            }),
-          ],
+              app_hub_targets: kur.extraVars.app_hub_targets
+            })
+          ]
         );
       } catch (e) {
         console.warn('[AppHub] is gecmisi yazilamadi:', e.message);
       }
       console.log(
-        `[AppHub] ${u.username} -> ocp canli app=${ad} hedef=${kur.extraVars.app_hub_targets.length} template=${templateId} server=${serverId} job=${job?.jobId || '?'}`,
+        `[AppHub] ${u.username} -> ocp canli app=${ad} hedef=${kur.extraVars.app_hub_targets.length} template=${templateId} server=${serverId} job=${job?.jobId || '?'}`
       );
       res.json({
         ok: true,
         serverId,
         jobId: job?.jobId || null,
         hedefler: kur.extraVars.app_hub_targets,
-        atlanan: kur.atlanan,
+        atlanan: kur.atlanan
       });
     } catch (e) {
       res.status(e.status || 502).json({ ok: false, error: e.message });
@@ -346,11 +392,13 @@ function createRouter() {
       if (!Number.isInteger(st.templateId) || st.templateId !== sahiplik.templateId) {
         return res.status(409).json({
           ok: false,
-          error: 'AWX iş template kimliği Application Hub geçmişiyle eşleşmiyor.',
+          error: 'AWX iş template kimliği Application Hub geçmişiyle eşleşmiyor.'
         });
       }
       const BITTI = new Set(['successful', 'failed', 'error', 'canceled']);
-      if (!BITTI.has(st.status)) return res.json({ ok: true, status: st.status, finished: false });
+      if (!BITTI.has(st.status)) {
+        return res.json({ ok: true, status: st.status, finished: false });
+      }
       const raw = C.statsOku(st.artifacts);
       if (!raw) {
         return res.json({
@@ -360,7 +408,7 @@ function createRouter() {
           error:
             st.status === 'successful'
               ? "İş bitti ama sonuç yayınlanmadı (playbook'un set_stats adımı)."
-              : 'İş başarısız oldu ve sonuç yayınlanmadı; AWX iş çıktısına bakın.',
+              : 'İş başarısız oldu ve sonuç yayınlanmadı; AWX iş çıktısına bakın.'
         });
       }
       if (!C.canliArtifactDogrula(raw, sahiplik, ad)) {
@@ -374,7 +422,7 @@ function createRouter() {
         serverId,
         jobId,
         kullanici: String(u.username || '').toLowerCase() || 'bilinmiyor',
-        adSoyad: u.displayName || u.username || null,
+        adSoyad: u.displayName || u.username || null
       });
       _onbellek.delete(`ocp|${ad.toUpperCase()}`);
       res.json({
@@ -382,7 +430,7 @@ function createRouter() {
         status: st.status,
         finished: true,
         genel: cozum.genel,
-        okumalar: await C.sonOkumalar(ad).catch(() => []),
+        okumalar: await C.sonOkumalar(ad).catch(() => [])
       });
     } catch (e) {
       res.status(502).json({ ok: false, error: `İş durumu okunamadı: ${e?.message || e}` });
@@ -399,14 +447,14 @@ function createRouter() {
     sinirliParalel: V._ic.sinirliParalel,
     AD_RE: V.AD_RE,
     // jbossDetay tabanla okur (MUSTERI-T -> MUSTERI): ayni tabana inen adlar tek okuma, tek onbellek girdisi.
-    tabanAdi: (ad) => require('../retirement/discover.cjs').parseAppName(ad).base,
+    tabanAdi: (ad) => require('../retirement/discover.cjs').parseAppName(ad).base
   });
 
   // SPA networkDomain (2026-11-28, SALT OKUNUR): saatlik filo tablosundan; ek oc / AWX cagrisi yok.
   require('./network-domain.cjs').mount(router, {
     AD_RE: V.AD_RE,
     clusterIndeksi: V.clusterIndeksi,
-    aralikDk: () => require('./filo-poller.cjs').ayar().aralikDk,
+    aralikDk: () => require('./filo-poller.cjs').ayar().aralikDk
   });
 
   return router;
@@ -421,5 +469,5 @@ module.exports = {
   initAppHub,
   createRouter,
   resolveByKey,
-  _ic: { onbellekli, onbellekKaydi, detayOku, _onbellek, sureBilgisi, YAVAS_MS },
+  _ic: { onbellekli, onbellekKaydi, detayOku, _onbellek, sureBilgisi, YAVAS_MS }
 };

@@ -8,7 +8,7 @@ export function useCrudSection<T extends { id: number }>(
   list: () => Promise<{ ok: boolean; rows: T[] }>,
   create: (data: Partial<T>) => Promise<{ ok: boolean; row: T }>,
   update: (id: number, data: Partial<T>) => Promise<{ ok: boolean; row: T }>,
-  remove: (id: number) => Promise<{ ok: boolean }>,
+  remove: (id: number) => Promise<{ ok: boolean }>
 ) {
   const [rows, setRows] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,6 +47,6 @@ export function useCrudSection<T extends { id: number }>(
     onDelete: async (id: number) => {
       await remove(id);
       setRows((prev) => prev.filter((x) => x.id !== id));
-    },
+    }
   };
 }

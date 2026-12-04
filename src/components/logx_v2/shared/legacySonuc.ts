@@ -60,7 +60,7 @@ export function kesifSorunlari(sonuc: unknown): LegacySorunlar {
       host: metin(h.host) || '(adsız sunucu)',
       durum: durumu(h),
       sebep: metin(h.error),
-      dosyaSayisi: 0,
+      dosyaSayisi: 0
     }));
   return { genel: '', sunucular, dosyalar: [], istenen: null, alinan: null };
 }
@@ -78,8 +78,11 @@ export function aktarimSorunlari(sonuc: unknown): LegacySorunlar {
   for (const f of nesneler(s.per_file_status)) {
     dokumVar = true;
     istenen += 1;
-    if (metin(f.status) === 'ok') alinan += 1;
-    else dosyalar.push({ host: metin(f.host), path: metin(f.path), sebep: metin(f.error) });
+    if (metin(f.status) === 'ok') {
+      alinan += 1;
+    } else {
+      dosyalar.push({ host: metin(f.host), path: metin(f.path), sebep: metin(f.error) });
+    }
   }
 
   for (const h of nesneler(s.hosts)) {
@@ -92,15 +95,20 @@ export function aktarimSorunlari(sonuc: unknown): LegacySorunlar {
         host,
         durum: durumu(h),
         sebep: metin(h.error),
-        dosyaSayisi: dokum.length,
+        dosyaSayisi: dokum.length
       });
     }
     for (const f of dokum) {
       dokumVar = true;
       istenen += 1;
-      if (!tamam) continue;
-      if (metin(f.status) === 'ok') alinan += 1;
-      else dosyalar.push({ host, path: metin(f.path), sebep: metin(f.error) });
+      if (!tamam) {
+        continue;
+      }
+      if (metin(f.status) === 'ok') {
+        alinan += 1;
+      } else {
+        dosyalar.push({ host, path: metin(f.path), sebep: metin(f.error) });
+      }
     }
   }
 
@@ -109,7 +117,7 @@ export function aktarimSorunlari(sonuc: unknown): LegacySorunlar {
     sunucular,
     dosyalar,
     istenen: dokumVar ? istenen : null,
-    alinan: dokumVar ? alinan : null,
+    alinan: dokumVar ? alinan : null
   };
 }
 

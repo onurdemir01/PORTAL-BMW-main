@@ -10,7 +10,7 @@ import OnKontrolListesi, {
   onKontrolAyristir,
   onKontrolHazir,
   OnKontrolGorunumu,
-  onKontrolSuruyor,
+  onKontrolSuruyor
 } from '../RetirementOnKontrol';
 
 const SATIRLAR = [
@@ -25,7 +25,7 @@ const SATIRLAR = [
   'ONKONTROL\tdokunulmaz\t/vhosting8\tJBoss 8 dizini - aranmaz, hicbir dosyasina dokunulmaz',
   'ONKONTROL\tdokunulmaz\t/hysdeploy\t/hysdeploy taranmaz: JBoss 8 dizininde /vhosting8/ORPOSWEBAPI.ear',
   'ONKONTROL\tozet\t3 degistiren islem, 1 dosya\tOnaydan sonra YALNIZ bu listedeki islemler yapilir',
-  'STEP\tdurum\tOK\tgurultu - ON KONTROL satiri degil',
+  'STEP\tdurum\tOK\tgurultu - ON KONTROL satiri degil'
 ];
 
 const hedef = (o: Partial<RtTarget> = {}): RtTarget => ({
@@ -55,9 +55,9 @@ const hedef = (o: Partial<RtTarget> = {}): RtTarget => ({
   stopIzin: {
     jobId: 10,
     at: null,
-    izinler: ['onay:ORPOSWEBAPI|JBoss7|ORJEXP05', 'mv:/vhosting/ORPOSWEBAPI.ear'],
+    izinler: ['onay:ORPOSWEBAPI|JBoss7|ORJEXP05', 'mv:/vhosting/ORPOSWEBAPI.ear']
   },
-  ...o,
+  ...o
 });
 
 describe('Retirement ön kontrol listesi', () => {
@@ -66,13 +66,13 @@ describe('Retirement ön kontrol listesi', () => {
     expect(g.uygulama).toHaveLength(1);
     expect(g.konfig.map((x) => x.ne)).toEqual([
       '/host=master/server-config=ORPOSWEBAPI',
-      '/server-group=ORPOSWEBAPI_Group',
+      '/server-group=ORPOSWEBAPI_Group'
     ]);
     expect(g.komut).toHaveLength(4);
     expect(g.dosya[0]).toEqual({
       tur: 'dosya',
       ne: '/vhosting/ORPOSWEBAPI.ear',
-      ayrinti: '/vhosting/ORPOSWEBAPI.ear.23523236.old',
+      ayrinti: '/vhosting/ORPOSWEBAPI.ear.23523236.old'
     });
     expect(g.dokunulmaz.map((x) => x.ne)).toEqual(['/vhosting8', '/hysdeploy']);
   });
@@ -82,7 +82,7 @@ describe('Retirement ön kontrol listesi', () => {
     expect(screen.getByText('Uygulama')).toBeInTheDocument();
     expect(screen.getByText('Değişecek konfigürasyon')).toBeInTheDocument();
     expect(
-      screen.getByText(/Çalışacak komutlar \(3 değiştiren, 1 salt okunur\)/),
+      screen.getByText(/Çalışacak komutlar \(3 değiştiren, 1 salt okunur\)/)
     ).toBeInTheDocument();
     expect(screen.getByText('/server-group=ORPOSWEBAPI_Group:stop-servers')).toBeInTheDocument();
     expect(screen.getByText(/Etkilenecek dosyalar/)).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('Retirement ön kontrol listesi', () => {
     render(
       <OnKontrolListesi
         t={hedef({ detail: { steps: ['STEP\tplan\tPLAN\tx'], renamed: [] }, stopIzin: null })}
-      />,
+      />
     );
     expect(screen.getByRole('alert')).toHaveTextContent(/Ön kontrol listesi gelmedi.*onay açılmaz/);
   });
@@ -105,7 +105,7 @@ describe('Retirement ön kontrol listesi', () => {
     expect(onKontrolHazir(hedef())).toBe(true);
     expect(onKontrolHazir(hedef({ stopIzin: null }))).toBe(false);
     expect(onKontrolHazir(hedef({ stopIzin: { jobId: 10, at: null, izinler: ['mv:/x'] } }))).toBe(
-      false,
+      false
     );
   });
 });
@@ -117,7 +117,7 @@ const SILME = [
   'ONKONTROL\tkomut\trm -rf -- /vhosting/ORPOSWEBAPI.ear.23523236.old\tDEGISTIRIR - dosya sistemi, KALICI SILME (geri alinamaz)',
   'ONKONTROL\tkomut\tls deployment\tsalt okunur - icerik havuzu',
   'ONKONTROL\tdosya\t/vhosting/ORPOSWEBAPI.ear.23523236.old\tSILINECEK',
-  'ONKONTROL\tdokunulmaz\t/vhosting8/ORPOSWEBAPI.ear.23523236.old\tJBoss 8 paketi olabilir - silinmez',
+  'ONKONTROL\tdokunulmaz\t/vhosting8/ORPOSWEBAPI.ear.23523236.old\tJBoss 8 paketi olabilir - silinmez'
 ];
 const kayit = (o: Partial<RtOnKontrolKaydi> = {}): RtOnKontrolKaydi => ({
   jobId: 20,
@@ -131,7 +131,7 @@ const kayit = (o: Partial<RtOnKontrolKaydi> = {}): RtOnKontrolKaydi => ({
   kullanildi: false,
   hazir: true,
   izinler: ['onay:geri-al:ORPOSWEBAPI|JBoss7|ORJEXP05'],
-  ...o,
+  ...o
 });
 
 describe('Retirement silme / geri alma ön kontrolü', () => {
@@ -141,7 +141,7 @@ describe('Retirement silme / geri alma ön kontrolü', () => {
     expect(screen.getByText('Silinecek dosyalar (KALICI)')).toBeInTheDocument();
     expect(screen.getByText(/SİLİNECEK/)).toBeInTheDocument();
     expect(
-      screen.getByText('rm -rf -- /vhosting/ORPOSWEBAPI.ear.23523236.old'),
+      screen.getByText('rm -rf -- /vhosting/ORPOSWEBAPI.ear.23523236.old')
     ).toBeInTheDocument();
     expect(screen.getByText('/vhosting8/ORPOSWEBAPI.ear.23523236.old')).toBeInTheDocument();
     expect(screen.getByText(/HİÇBİR ŞEY SİLMEDEN/)).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe('Retirement silme / geri alma ön kontrolü', () => {
         satirlar={['ONKONTROL\tdosya\t/vhosting/A.ear.1.old\t/vhosting/A.ear']}
         hazir={false}
         kip="geri-al"
-      />,
+      />
     );
     expect(screen.getByText(/Geri adlandırılacak dosyalar/)).toBeInTheDocument();
     expect(screen.getByText(/onay açılmaz/)).toBeInTheDocument();
@@ -163,12 +163,12 @@ describe('Retirement silme / geri alma ön kontrolü', () => {
     expect(geriAlHazir({ geriAlOnKontrol: kayit() })).toBe(true);
     expect(geriAlHazir({ geriAlOnKontrol: kayit({ hazir: false }) })).toBe(false);
     expect(
-      geriAlHazir({ geriAlOnKontrol: kayit({ izinler: ['onay:ORPOSWEBAPI|JBoss7|ORJEXP05'] }) }),
+      geriAlHazir({ geriAlOnKontrol: kayit({ izinler: ['onay:ORPOSWEBAPI|JBoss7|ORJEXP05'] }) })
     ).toBe(false);
     expect(
       geriAlHazir({
-        geriAlOnKontrol: kayit({ izinler: ['onay:sil:ORPOSWEBAPI|JBoss7|ORJEXP05'] }),
-      }),
+        geriAlOnKontrol: kayit({ izinler: ['onay:sil:ORPOSWEBAPI|JBoss7|ORJEXP05'] })
+      })
     ).toBe(false);
     expect(geriAlHazir({ geriAlOnKontrol: null })).toBe(false);
   });
@@ -180,18 +180,18 @@ describe('Retirement silme / geri alma ön kontrolü', () => {
     expect(onKontrolSuruyor(kayit(), simdi)).toBe(false);
     expect(onKontrolSuruyor(null, simdi)).toBe(false);
     expect(onKontrolSuruyor(kayit({ durum: 'running' }), Date.parse('2026-10-22T19:41:00Z'))).toBe(
-      false,
+      false
     );
   });
 
   test('OKU9 geri alınabilir durum sunucunun kapısıyla aynı (silinen / silinmekte olan hedefte onay yok)', () => {
     expect(geriAlinabilir({ status: 'stopped', deletedAt: null, webSonuc: null })).toBe(true);
     expect(geriAlinabilir({ status: 'rollback_failed', deletedAt: null, webSonuc: null })).toBe(
-      true,
+      true
     );
     expect(geriAlinabilir({ status: 'deleting', deletedAt: null, webSonuc: null })).toBe(false);
     expect(
-      geriAlinabilir({ status: 'stopped', deletedAt: '2026-10-22T20:00:00Z', webSonuc: null }),
+      geriAlinabilir({ status: 'stopped', deletedAt: '2026-10-22T20:00:00Z', webSonuc: null })
     ).toBe(false);
     expect(
       geriAlinabilir({
@@ -205,10 +205,10 @@ describe('Retirement silme / geri alma ön kontrolü', () => {
             confFile: '/c',
             status: 'ok',
             jobId: 1,
-            message: null,
-          },
-        ],
-      }),
+            message: null
+          }
+        ]
+      })
     ).toBe(true);
     expect(geriAlinabilir({ status: 'failed', deletedAt: null, webSonuc: [] })).toBe(false);
   });

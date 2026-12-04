@@ -18,6 +18,7 @@ const path = require('node:path');
 const Module = require('node:module');
 
 const { talepSonTarihi, talepSonTarihiAlanlari } = require('../deadline.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const DK = 60000;
 const T0 = Date.parse('2026-10-15T08:00:00.000Z');
@@ -46,7 +47,7 @@ test('DL2 yalniz genel sinir: createdAt + N dk, kaynak genel', () => {
 test('DL3 yalniz OCO: son tarih pencere SONU, kaynak oco', () => {
   const W = T0 + 3 * 60 * DK;
   const r = talepSonTarihi(talep({ pendingLaunch: { ocoWindowEndIso: iso(W) } }), {
-    ticketTimeoutMinutes: null,
+    ticketTimeoutMinutes: null
   });
   assert.equal(r.deadlineKaynak, 'oco');
   assert.equal(r.deadline.toISOString(), iso(W));
@@ -56,7 +57,7 @@ test('DL3 yalniz OCO: son tarih pencere SONU, kaynak oco', () => {
 test('DL4 ikisi birden: gecerli pencere varsa son tarih HER ZAMAN pencere sonu (oco)', () => {
   // pencere (180 dk) > genel (60 dk) -> oco: kisa genel sinir pencereyi KISALTMAZ
   let r = talepSonTarihi(talep({ pendingLaunch: { ocoWindowEndIso: iso(T0 + 180 * DK) } }), {
-    ticketTimeoutMinutes: 60,
+    ticketTimeoutMinutes: 60
   });
   assert.equal(r.deadlineKaynak, 'oco');
   assert.equal(r.deadline.toISOString(), iso(T0 + 180 * DK));
@@ -66,7 +67,7 @@ test('DL4 ikisi birden: gecerli pencere varsa son tarih HER ZAMAN pencere sonu (
   // sonra gelen onay isi zaten calistirmaz (runner nextRunAt 'none' -> ERROR). Eski kural
   // (BUYUGU) talebi 600 dk acik tutuyor, ekran olu bir talep icin "kalan sure" gosteriyordu.
   r = talepSonTarihi(talep({ pendingLaunch: { ocoWindowEndIso: iso(T0 + 30 * DK) } }), {
-    ticketTimeoutMinutes: 600,
+    ticketTimeoutMinutes: 600
   });
   assert.equal(r.deadlineKaynak, 'oco');
   assert.equal(r.deadline.toISOString(), iso(T0 + 30 * DK));
@@ -74,7 +75,7 @@ test('DL4 ikisi birden: gecerli pencere varsa son tarih HER ZAMAN pencere sonu (
 
   // esit -> oco
   r = talepSonTarihi(talep({ pendingLaunch: { ocoWindowEndIso: iso(T0 + 90 * DK) } }), {
-    ticketTimeoutMinutes: 90,
+    ticketTimeoutMinutes: 90
   });
   assert.equal(r.deadlineKaynak, 'oco');
   assert.equal(r.deadline.toISOString(), iso(T0 + 90 * DK));
@@ -91,7 +92,7 @@ test('DL4b gosterilen son tarih onayin ISE YARAYACAGI son ani asmaz (genel > pen
     [60, 120],
     [600, 30],
     [240, 60],
-    [90, 90],
+    [90, 90]
   ]) {
     const son = T0 + pencereDk * DK;
     const t = talep({ pendingLaunch: { ocoWindowStartIso: iso(bas), ocoWindowEndIso: iso(son) } });
@@ -102,12 +103,12 @@ test('DL4b gosterilen son tarih onayin ISE YARAYACAGI son ani asmaz (genel > pen
       const plan = nextRunAt({
         windowStart: new Date(bas),
         windowEnd: new Date(son),
-        now: new Date(an),
+        now: new Date(an)
       });
       assert.notEqual(
         plan.mode,
         'none',
-        `${etiket}: sayac sure gosterirken onay isi calistiramiyor`,
+        `${etiket}: sayac sure gosterirken onay isi calistiramiyor`
       );
     }
   }
@@ -119,29 +120,29 @@ test('DL4b gosterilen son tarih onayin ISE YARAYACAGI son ani asmaz (genel > pen
 test('DL5 gecersiz pencere tarihi YOK SAYILIR (genel ya da sinirsiz kalir)', () => {
   for (const bozuk of ['abc', 'not-a-date', '2026-13-45T99:99']) {
     const g = talepSonTarihi(talep({ pendingLaunch: { ocoWindowEndIso: bozuk } }), {
-      ticketTimeoutMinutes: 20,
+      ticketTimeoutMinutes: 20
     });
     assert.equal(g.deadlineKaynak, 'genel', `"${bozuk}" genel siniri bozdu`);
     assert.equal(g.deadline.toISOString(), iso(T0 + 20 * DK));
     const s = talepSonTarihi(talep({ pendingLaunch: { ocoWindowEndIso: bozuk } }), {
-      ticketTimeoutMinutes: null,
+      ticketTimeoutMinutes: null
     });
     assert.deepEqual(
       s,
       { deadline: null, deadlineKaynak: null, timeoutMinutes: null },
-      `"${bozuk}" sinir uydurdu`,
+      `"${bozuk}" sinir uydurdu`
     );
   }
   // null / bos dizgi de "pencere yok"
   assert.equal(
     talepSonTarihi(talep({ pendingLaunch: { ocoWindowEndIso: null } }), {
-      ticketTimeoutMinutes: null,
+      ticketTimeoutMinutes: null
     }).deadline,
-    null,
+    null
   );
   assert.equal(
     talepSonTarihi(talep({ pendingLaunch: null }), { ticketTimeoutMinutes: null }).deadline,
-    null,
+    null
   );
 });
 
@@ -163,9 +164,9 @@ test('DL8 yanit alanlari: yalniz PENDING/LAUNCHING te hesaplanir, ISO dizgi done
       talepSonTarihiAlanlari(talep({ status: st }), cfg),
       {
         deadline: iso(T0 + 15 * DK),
-        deadlineKaynak: 'genel',
+        deadlineKaynak: 'genel'
       },
-      st,
+      st
     );
   }
   for (const st of [
@@ -175,12 +176,12 @@ test('DL8 yanit alanlari: yalniz PENDING/LAUNCHING te hesaplanir, ISO dizgi done
     'TIMEOUT',
     'CANCELLED',
     'ERROR',
-    undefined,
+    undefined
   ]) {
     assert.deepEqual(
       talepSonTarihiAlanlari(talep({ status: st }), cfg),
       { deadline: null, deadlineKaynak: null },
-      String(st),
+      String(st)
     );
   }
   assert.deepEqual(talepSonTarihiAlanlari(null, cfg), { deadline: null, deadlineKaynak: null });
@@ -191,22 +192,30 @@ test('DL8 yanit alanlari: yalniz PENDING/LAUNCHING te hesaplanir, ISO dizgi done
 const SMART_ENV = {
   SMART_API_URL: 'https://smart.example',
   SMART_API_USERNAME: 'u',
-  SMART_API_PASSWORD: 'p',
+  SMART_API_PASSWORD: sahteSir()
 };
 
 async function withEnv(vars, fn) {
   const saved = {};
-  for (const k of Object.keys(vars)) saved[k] = process.env[k];
+  for (const k of Object.keys(vars)) {
+    saved[k] = process.env[k];
+  }
   for (const [k, v] of Object.entries(vars)) {
-    if (v === undefined) delete process.env[k];
-    else process.env[k] = v;
+    if (v === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = v;
+    }
   }
   try {
     return await fn();
   } finally {
     for (const k of Object.keys(vars)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
+      if (saved[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = saved[k];
+      }
     }
   }
 }
@@ -225,7 +234,7 @@ async function pollerYazimlari(tickets) {
   const saved = {
     s: require.cache[storePath],
     c: require.cache[clientPath],
-    p: require.cache[pollerPath],
+    p: require.cache[pollerPath]
   };
   const marks = [];
   const sahte = (p, exports) => {
@@ -240,15 +249,15 @@ async function pollerYazimlari(tickets) {
     markState: async (id, patch) => {
       marks.push({ id, ...patch });
       return true;
-    },
+    }
   });
   // Smart hep "Onay Bekliyor" der: TIMEOUT disinda hicbir yazim olmamali.
   sahte(clientPath, {
     checkTicketStatus: async () => ({
       completed: false,
       rejected: false,
-      stateName: 'Onay Bekliyor',
-    }),
+      stateName: 'Onay Bekliyor'
+    })
   });
   delete require.cache[pollerPath];
   delete require.cache[configPath];
@@ -261,10 +270,13 @@ async function pollerYazimlari(tickets) {
     for (const [p, k] of [
       [storePath, 's'],
       [clientPath, 'c'],
-      [pollerPath, 'p'],
+      [pollerPath, 'p']
     ]) {
-      if (saved[k]) require.cache[p] = saved[k];
-      else delete require.cache[p];
+      if (saved[k]) {
+        require.cache[p] = saved[k];
+      } else {
+        delete require.cache[p];
+      }
     }
     delete require.cache[configPath];
   }
@@ -280,7 +292,7 @@ test('DL9 TEK KAYNAK: son tarihi GECMIS talep TIMEOUT olur, GECMEMIS olmaz (her 
     { ad: 'oco', env: undefined, pencereDk: 120, beklenenKaynak: 'oco' },
     { ad: 'ikisi-oco-buyuk', env: '30', pencereDk: 120, beklenenKaynak: 'oco' },
     // 2026-10-15: genel sinir pencereden uzun olsa da gecerli pencere varsa kaynak 'oco'.
-    { ad: 'ikisi-genel-buyuk', env: '300', pencereDk: 60, beklenenKaynak: 'oco' },
+    { ad: 'ikisi-genel-buyuk', env: '300', pencereDk: 60, beklenenKaynak: 'oco' }
   ];
   for (const s of senaryolar) {
     await withEnv({ ...SMART_ENV, SMART_TICKET_TIMEOUT_MINUTES: s.env }, async () => {
@@ -293,8 +305,9 @@ test('DL9 TEK KAYNAK: son tarihi GECMIS talep TIMEOUT olur, GECMEMIS olmaz (her 
         const sonTarih = simdi + kaymaMs;
         const createdMs = sonTarih - sureDk * DK;
         const t = talep({ id, createdAt: iso(createdMs), externalTicketId: String(id) });
-        if (s.pencereDk != null)
+        if (s.pencereDk != null) {
           t.pendingLaunch = { ocoWindowEndIso: iso(createdMs + s.pencereDk * DK) };
+        }
         return t;
       };
       const gecmis = kur(1, -20000);
@@ -309,11 +322,11 @@ test('DL9 TEK KAYNAK: son tarihi GECMIS talep TIMEOUT olur, GECMEMIS olmaz (her 
       const timeout = await pollerKararlari([gecmis, gelecek]);
       assert.ok(
         timeout.has(1),
-        `${s.ad}: son tarihi gecmis talep TIMEOUT yazilmadi - ekran "bitti" derken talep acik kaliyor`,
+        `${s.ad}: son tarihi gecmis talep TIMEOUT yazilmadi - ekran "bitti" derken talep acik kaliyor`
       );
       assert.ok(
         !timeout.has(2),
-        `${s.ad}: son tarihi GELMEMIS talep TIMEOUT oldu - ekran "kaldi" derken talep iptal ediliyor`,
+        `${s.ad}: son tarihi GELMEMIS talep TIMEOUT oldu - ekran "kaldi" derken talep iptal ediliyor`
       );
     });
   }
@@ -332,7 +345,7 @@ test('DL9c TIMEOUT mesaji son tarihin KAYNAGINI soyler; okunamayan pencere tick 
       id: 1,
       createdAt: eski,
       externalTicketId: '1',
-      pendingLaunch: { ocoWindowEndIso: 'bozuk' },
+      pendingLaunch: { ocoWindowEndIso: 'bozuk' }
     });
     const genelSinir = talep({ id: 2, createdAt: eski, externalTicketId: '2' });
     const pencereSonu = iso(Date.now() - DK);
@@ -340,7 +353,7 @@ test('DL9c TIMEOUT mesaji son tarihin KAYNAGINI soyler; okunamayan pencere tick 
       id: 3,
       createdAt: eski,
       externalTicketId: '3',
-      pendingLaunch: { ocoWindowEndIso: pencereSonu },
+      pendingLaunch: { ocoWindowEndIso: pencereSonu }
     });
     const marks = await pollerYazimlari([bozukPencere, genelSinir, ocoSinir]);
     const mesaj = (id) =>
@@ -348,12 +361,12 @@ test('DL9c TIMEOUT mesaji son tarihin KAYNAGINI soyler; okunamayan pencere tick 
     assert.match(
       String(mesaj(1)),
       /30 dakika icinde Smart onayi alinmadi/,
-      'bozuk pencereli talep TIMEOUT olmadi / tick koptu',
+      'bozuk pencereli talep TIMEOUT olmadi / tick koptu'
     );
     assert.match(
       String(mesaj(2)),
       /30 dakika icinde Smart onayi alinmadi/,
-      'bozuk pencereden SONRAKI talep islenmedi',
+      'bozuk pencereden SONRAKI talep islenmedi'
     );
     assert.match(String(mesaj(3)), /Kesinti penceresi/);
     assert.ok(String(mesaj(3)).includes(pencereSonu), 'mesaj pencere sonunu soylemiyor');
@@ -366,7 +379,7 @@ test('DL13 ISLEM KURALI (OpsX production 15 dk): genel sinirin yerine gecer; OCO
   for (const cfg of [
     { ticketTimeoutMinutes: null },
     { ticketTimeoutMinutes: 240 },
-    { ticketTimeoutMinutes: 5 },
+    { ticketTimeoutMinutes: 5 }
   ]) {
     const r = islem({ onayZamanAsimiDk: 15 }, cfg);
     assert.equal(r.deadlineKaynak, 'islem', `genel=${cfg.ticketTimeoutMinutes}`);
@@ -385,7 +398,7 @@ test('DL13 ISLEM KURALI (OpsX production 15 dk): genel sinirin yerine gecer; OCO
     assert.equal(
       islem({ onayZamanAsimiDk: v }, { ticketTimeoutMinutes: 30 }).deadlineKaynak,
       'genel',
-      `deger=${String(v)}`,
+      `deger=${String(v)}`
     );
     assert.equal(islem({ onayZamanAsimiDk: v }, {}).deadline, null, `deger=${String(v)}`);
   }
@@ -393,12 +406,12 @@ test('DL13 ISLEM KURALI (OpsX production 15 dk): genel sinirin yerine gecer; OCO
   assert.equal(
     talepSonTarihi(talep({ createdAt: 'bozuk', pendingLaunch: { onayZamanAsimiDk: 15 } }), {})
       .deadline,
-    null,
+    null
   );
   // Yanit alanlari ayni kaynagi soyler.
   assert.deepEqual(talepSonTarihiAlanlari(talep({ pendingLaunch: { onayZamanAsimiDk: 15 } }), {}), {
     deadline: iso(T0 + 15 * DK),
-    deadlineKaynak: 'islem',
+    deadlineKaynak: 'islem'
   });
 });
 
@@ -412,20 +425,20 @@ test('DL14 ISLEM KURALI poller da: 15 dk dolan talep TIMEOUT (yeni talep acin me
       id: 1,
       createdAt: iso(simdi - 15 * DK - 20000),
       externalTicketId: '1',
-      pendingLaunch: pl,
+      pendingLaunch: pl
     });
     const dolmamis = talep({
       id: 2,
       createdAt: iso(simdi - 15 * DK + 20000),
       externalTicketId: '2',
-      pendingLaunch: pl,
+      pendingLaunch: pl
     });
     const marks = await pollerYazimlari([dolmus, dolmamis]);
     const zaman = marks.filter((m) => m.status === 'TIMEOUT');
     assert.deepEqual(
       zaman.map((m) => m.id),
       [1],
-      '15 dk kurali poller da uygulanmiyor',
+      '15 dk kurali poller da uygulanmiyor'
     );
     const mesaj = String(zaman[0].errorMessage);
     assert.match(mesaj, /onay suresi 15 dakikadir/);
@@ -445,7 +458,7 @@ test('DL9b poller kurali KENDISI hesaplamaz, deadline.cjs i cagirir (ikinci kopy
   assert.doesNotMatch(
     kod,
     esnek(/Math\.max\(/),
-    'poller kuralin bir KOPYASINI tasiyor - iki hesap ayrisabilir',
+    'poller kuralin bir KOPYASINI tasiyor - iki hesap ayrisabilir'
   );
 });
 
@@ -453,7 +466,7 @@ test('DL9b poller kurali KENDISI hesaplamaz, deadline.cjs i cagirir (ikinci kopy
 
 const RUNNER_SRC = fs.readFileSync(
   path.join(__dirname, '..', '..', 'ansible', 'runner.cjs'),
-  'utf8',
+  'utf8'
 );
 
 /**
@@ -471,12 +484,18 @@ function gercekUc(yol, { store, cfg }) {
   const app = {
     get: (p, ...h) => {
       kayit[p] = h;
-    },
+    }
   };
   const sahteRequire = (m) => {
-    if (m === '../smart/store.cjs') return store;
-    if (m === '../smart/config.cjs') return { getConfig: () => cfg };
-    if (m === '../smart/deadline.cjs') return require('../deadline.cjs');
+    if (m === '../smart/store.cjs') {
+      return store;
+    }
+    if (m === '../smart/config.cjs') {
+      return { getConfig: () => cfg };
+    }
+    if (m === '../smart/deadline.cjs') {
+      return require('../deadline.cjs');
+    }
     throw new Error(`beklenmeyen require: ${m}`);
   };
   new Function(
@@ -486,14 +505,14 @@ function gercekUc(yol, { store, cfg }) {
     'require',
     'redactExtraVarsForHistory',
     'resolveModuleTagger',
-    kod,
+    kod
   )(
     app,
     (_q, _s, n) => n(),
     (_q, _s, n) => n(),
     sahteRequire,
     (ev) => ev,
-    async () => () => 'Self Service',
+    async () => () => 'Self Service'
   );
   assert.ok(kayit[yol], `uc kaydedilmedi: ${yol}`);
   const isleyici = kayit[yol][kayit[yol].length - 1];
@@ -507,7 +526,7 @@ function gercekUc(yol, { store, cfg }) {
       json(g) {
         out.govde = JSON.parse(JSON.stringify(g));
         return this;
-      },
+      }
     };
     await isleyici(req, res);
     return out;
@@ -520,7 +539,7 @@ function serverNowTaze(g) {
   assert.match(String(g.serverNow), ISO_RE, 'serverNow ISO degil');
   assert.ok(
     Math.abs(Date.parse(g.serverNow) - Date.now()) < 5000,
-    'serverNow yanit anini gostermiyor',
+    'serverNow yanit anini gostermiyor'
   );
 }
 
@@ -534,17 +553,17 @@ test('DL10 status ucu: createdAt + deadline + deadlineKaynak + serverNow; mevcut
     errorMessage: null,
     externalTicketId: 'X-7',
     createdAt: new Date(T0), // mssql Date dondurur
-    pendingLaunch: { ocoWindowEndIso: iso(T0 + 120 * DK) },
+    pendingLaunch: { ocoWindowEndIso: iso(T0 + 120 * DK) }
   });
   const kapali = { ...bekleyen, id: 8, status: 'LAUNCHED', awxJobId: 99 };
   const store = { getTicket: async (id) => ({ 7: bekleyen, 8: kapali })[id] || null };
   const uc = gercekUc('/api/ansible/ss/smart-ticket/:id/status', {
     store,
-    cfg: { ticketTimeoutMinutes: 30 },
+    cfg: { ticketTimeoutMinutes: 30 }
   });
   const req = (id, user = { username: 'ali', role: 'User' }) => ({
     params: { id: String(id) },
-    session: { user },
+    session: { user }
   });
 
   let r = await uc(req(7));
@@ -562,8 +581,8 @@ test('DL10 status ucu: createdAt + deadline + deadlineKaynak + serverNow; mevcut
       createdAt: iso(T0),
       deadline: iso(T0 + 120 * DK),
       deadlineKaynak: 'oco',
-      serverNow: undefined,
-    },
+      serverNow: undefined
+    }
   );
   serverNowTaze(r.govde);
 
@@ -589,19 +608,19 @@ test('DL11 mine ucu: her talepte deadline/deadlineKaynak, yanit kokunde serverNo
       id: 3,
       status: 'LAUNCHING',
       createdAt: iso(T0),
-      pendingLaunch: { ocoWindowEndIso: iso(T0 + 600 * DK) },
-    }),
+      pendingLaunch: { ocoWindowEndIso: iso(T0 + 600 * DK) }
+    })
   ];
   let sorulan = null;
   const store = {
     listByUsername: async (u) => {
       sorulan = u;
       return liste;
-    },
+    }
   };
   const uc = gercekUc('/api/ansible/ss/smart-tickets/mine', {
     store,
-    cfg: { ticketTimeoutMinutes: 15 },
+    cfg: { ticketTimeoutMinutes: 15 }
   });
   const r = await uc({ session: { user: { username: 'ali' } } });
   assert.equal(r.kod, 200);
@@ -618,15 +637,15 @@ test('DL11 mine ucu: her talepte deadline/deadlineKaynak, yanit kokunde serverNo
 test('DL12 all (admin) ucu: her talepte deadline/deadlineKaynak, kokte serverNow; sayfalama alanlari korunur', async () => {
   const liste = [
     talep({ id: 5, status: 'PENDING', username: 'x', createdAt: iso(T0) }),
-    talep({ id: 6, status: 'CANCELLED', username: 'y', createdAt: iso(T0) }),
+    talep({ id: 6, status: 'CANCELLED', username: 'y', createdAt: iso(T0) })
   ];
   const store = {
     listAll: async () => ({ total: 2, tickets: liste }),
-    statusSummary: async () => ({ PENDING: 1, CANCELLED: 1 }),
+    statusSummary: async () => ({ PENDING: 1, CANCELLED: 1 })
   };
   const uc = gercekUc('/api/ansible/ss/smart-tickets/all', {
     store,
-    cfg: { ticketTimeoutMinutes: null },
+    cfg: { ticketTimeoutMinutes: null }
   });
   const r = await uc({ query: {}, session: { user: { username: 'adm', role: 'Admin' } } });
   assert.equal(r.kod, 200);
@@ -641,16 +660,16 @@ test('DL12 all (admin) ucu: her talepte deadline/deadlineKaynak, kokte serverNow
   // Genel sinir verilince ayni uc son tarihi doldurur.
   const uc2 = gercekUc('/api/ansible/ss/smart-tickets/all', {
     store,
-    cfg: { ticketTimeoutMinutes: 60 },
+    cfg: { ticketTimeoutMinutes: 60 }
   });
   const r2 = await uc2({ query: {}, session: { user: { username: 'adm', role: 'Admin' } } });
   assert.deepEqual(
     [r2.govde.tickets[0].deadline, r2.govde.tickets[0].deadlineKaynak],
-    [iso(T0 + 60 * DK), 'genel'],
+    [iso(T0 + 60 * DK), 'genel']
   );
   assert.deepEqual(
     [r2.govde.tickets[1].deadline, r2.govde.tickets[1].deadlineKaynak],
-    [null, null],
+    [null, null]
   );
 });
 
@@ -673,10 +692,10 @@ test('D8 sonBaslamaIso oco sinirinin yerine gecer; okunamazsa pencere sonuna dus
   assert.equal(
     pencereBekliyorMu({ pendingLaunch: { ocoWindowStartIso: bas } }, 0),
     false,
-    'bayraksiz bilet bekletildi',
+    'bayraksiz bilet bekletildi'
   );
   assert.equal(
     pencereBekliyorMu({ pendingLaunch: { pencereBekle: true, ocoWindowStartIso: 'x' } }, 0),
-    false,
+    false
   );
 });

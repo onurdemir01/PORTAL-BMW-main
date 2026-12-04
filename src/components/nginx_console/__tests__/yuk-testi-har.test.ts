@@ -27,8 +27,9 @@ import {
   yolParametresiniAt,
   yolSorunu,
   type HarGirdisi,
-  type SenaryoSatiri,
+  type SenaryoSatiri
 } from '../yukTesti/harSenaryo';
+import { rastgele } from '@/test/sahteSir';
 
 const HOST = 'glomo-test.fw.ornekbanka.invalid';
 const H = `https://${HOST}`;
@@ -41,7 +42,7 @@ const SIRLAR = [
   'GIZLIYORUM',
   '12345678901',
   'tckn',
-  'ali.veli',
+  'ali.veli'
 ];
 
 // ── test_har_senaryo.py ureteclerinin portu ──────────────────────────────────────────
@@ -55,14 +56,14 @@ function girdi(
     mime?: unknown;
     onbellek?: unknown;
     zaman?: string;
-  } = {},
+  } = {}
 ): G {
   const {
     yontem = 'GET',
     durum = 200,
     boyut = 1000,
     mime = 'application/javascript',
-    zaman = '2026-10-26T10:00:00.000Z',
+    zaman = '2026-10-26T10:00:00.000Z'
   } = o;
   const g: G = {
     startedDateTime: zaman,
@@ -71,20 +72,24 @@ function girdi(
       url,
       headers: [
         { name: 'Cookie', value: 'SESSION=GIZLICEREZ' },
-        { name: 'Authorization', value: 'Bearer GIZLITOKEN' },
+        { name: 'Authorization', value: 'Bearer GIZLITOKEN' }
       ],
       cookies: [{ name: 'SESSION', value: 'GIZLICEREZ' }],
-      queryString: [{ name: 'token', value: 'GIZLITOKEN' }],
+      queryString: [{ name: 'token', value: 'GIZLITOKEN' }]
     },
     response: {
       status: durum,
       headers: [{ name: 'Set-Cookie', value: 'a=GIZLISET' }],
       cookies: [{ name: 'a', value: 'GIZLISET' }],
-      content: { size: boyut, mimeType: mime, text: 'GIZLIGOVDE' },
-    },
+      content: { size: boyut, mimeType: mime, text: 'GIZLIGOVDE' }
+    }
   };
-  if (yontem === 'POST') (g.request as G).postData = { text: 'GIZLIPOST' };
-  if ('onbellek' in o) g._fromCache = o.onbellek;
+  if (yontem === 'POST') {
+    (g.request as G).postData = { text: 'GIZLIPOST' };
+  }
+  if ('onbellek' in o) {
+    g._fromCache = o.onbellek;
+  }
   return g;
 }
 function sentetik(ek: unknown[] = []) {
@@ -96,7 +101,7 @@ function sentetik(ek: unknown[] = []) {
         girdi(`${H}/app-v1/`, {
           mime: 'text/html',
           boyut: 3000,
-          zaman: '2026-10-26T10:00:00.500Z',
+          zaman: '2026-10-26T10:00:00.500Z'
         }),
         girdi(`${H}/app-v1/assets/a.js`, { boyut: 600000, zaman: '2026-10-26T10:00:02.000Z' }),
         girdi(`${H}/app-v1/assets/s.css`, { boyut: 60000, mime: 'text/css' }),
@@ -117,9 +122,9 @@ function sentetik(ek: unknown[] = []) {
         girdi(`${H}/app-v1/assets/q.js?tckn=12345678901&token=GIZLITOKEN`),
         girdi(`${H}/app-v1/u/ali.veli@ornek.com/x`),
         girdi(`${H}/musteri/123456789/profil`),
-        ...ek,
-      ],
-    },
+        ...ek
+      ]
+    }
   };
 }
 // Fark vakalarinin kenar HAR'i (scratchpad har_fark_uret.py `kenar()` ile ayni sira ve deger).
@@ -206,13 +211,13 @@ function kenar() {
         { request: { method: 'GET', url: `${H}/k/icerik-yok.js` }, response: { status: 200 } },
         {
           request: { method: 'GET', url: `${H}/k/mime-sayi.js` },
-          response: { status: 200, content: { size: 5, mimeType: null } },
+          response: { status: 200, content: { size: 5, mimeType: null } }
         },
         { request: { url: `${H}/k/yontem-yok.js` }, response: { status: 200 } },
         k('/k/kosullu.js', { durum: 304, boyut: 0 }),
-        k('/k/kosullu.js', { durum: 200, boyut: 900000 }),
-      ],
-    },
+        k('/k/kosullu.js', { durum: 200, boyut: 900000 })
+      ]
+    }
   };
 }
 function ikinci() {
@@ -223,9 +228,9 @@ function ikinci() {
         girdi(`${H}/app-v1/assets/b.js`, { boyut: 10, zaman: '2026-10-26T10:59:00Z' }),
         girdi(`${H}/app-v1/assets/b.js`, { boyut: 10, zaman: '2026-10-26T10:59:00Z' }),
         girdi(`${H}/app-v1/assets/b.js`, { boyut: 10, zaman: '2026-10-26T10:59:00Z' }),
-        girdi(`${H}/app-v1/assets/c.css`, { boyut: 800000, mime: 'text/css', durum: 304 }),
-      ],
-    },
+        girdi(`${H}/app-v1/assets/c.css`, { boyut: 800000, mime: 'text/css', durum: 304 })
+      ]
+    }
   };
 }
 const ihlalli = () =>
@@ -237,12 +242,12 @@ const URETEC: Record<string, () => string> = {
   ihlalli: () => JSON.stringify(ihlalli()),
   bos: () => JSON.stringify({ log: { entries: [] } }),
   bicim: () => JSON.stringify({ log: { entries: 'x' } }),
-  bozuk: () => '{bozuk json',
+  bozuk: () => '{bozuk json'
 };
 const har = (veri: unknown, ad = 's.har.json', agirlik?: number): HarGirdisi => ({
   ad,
   metin: JSON.stringify(veri),
-  agirlik,
+  agirlik
 });
 const tsv = (l: SenaryoSatiri[]) => l.map(satirMetni).join('\n') + (l.length ? '\n' : '');
 const ozet = (r: ReturnType<typeof senaryoUret>) => (r.ok ? r.ozetMetni.join('\n') : '');
@@ -251,18 +256,23 @@ const ozet = (r: ReturnType<typeof senaryoUret>) => (r.ok ? r.ozetMetni.join('\n
  *  OZET'in kendi neden etiketi `get_degil_?` tasir (Python da boyle yazar): orada '?' yalniz SATIRLARDA aranir. */
 function sirYok(r: ReturnType<typeof senaryoUret>, ozetteSoruOlabilir = false) {
   const tum = JSON.stringify(r) + (r.ok ? r.ozetMetni.join('\n') : '');
-  for (const s of SIRLAR) expect(tum.includes(s), `ciktida '${s}' var`).toBe(false);
+  for (const s of SIRLAR) {
+    expect(tum.includes(s), `ciktida '${s}' var`).toBe(false);
+  }
   const soruAlani = ozetteSoruOlabilir && r.ok ? tsv(r.K) + tsv(r.B) : tum;
   expect(soruAlani.includes('?'), "ciktida '?' var").toBe(false);
-  for (const s of ['cookie', 'authorization', 'bearer', 'set-cookie', 'token', 'jsessionid'])
+  for (const s of ['cookie', 'authorization', 'bearer', 'set-cookie', 'token', 'jsessionid']) {
     expect(tum.toLowerCase().includes(s), `ciktida '${s}' geciyor`).toBe(false);
+  }
 }
 
 describe('harSenaryo — test_har_senaryo.py portu', () => {
   it('HS1 (A) eleme nedenleri, agirlik, tur/boyut, B.tsv, 304 sayimi ve sir sizmamasi', () => {
     const r = senaryoUret([har(sentetik())], { host: HOST });
     expect(r.ok).toBe(true);
-    if (!r.ok) return;
+    if (!r.ok) {
+      return;
+    }
     const o = ozet(r);
     for (const parca of [
       'kalan=6 ',
@@ -286,7 +296,7 @@ describe('harSenaryo — test_har_senaryo.py portu', () => {
       'B_satir=1 ',
       'kosullu_304=1',
       'K_304_agirlik=1',
-      "NOT: K agirliginin %16.7'i tarayicida 304",
+      "NOT: K agirliginin %16.7'i tarayicida 304"
     ]) {
       expect(o.includes(parca), `OZET'te '${parca}' yok`).toBe(true);
     }
@@ -312,7 +322,9 @@ describe('harSenaryo — test_har_senaryo.py portu', () => {
   it('HS2 (B) --sorgu-at ve sayfa agirligi 2: q.js yolu tutulur, toplam 14', () => {
     const r = senaryoUret([har(sentetik(), 's.har.json', 2)], { host: HOST, sorguAt: true });
     expect(r.ok).toBe(true);
-    if (!r.ok) return;
+    if (!r.ok) {
+      return;
+    }
     const o = ozet(r);
     expect(o.includes('sorgusu_atilan=1') && o.includes('kalan=7 ')).toBe(true);
     expect(o.includes('K_toplam_agirlik=14 ')).toBe(true);
@@ -323,7 +335,9 @@ describe('harSenaryo — test_har_senaryo.py portu', () => {
   it('HS3 (C) beyaz liste disi yol: kod 3, HICBIR satir donmez, mesaj yolu basmaz (yalniz iskelet)', () => {
     const r = senaryoUret([har(ihlalli(), 'c.har.json')], { host: HOST });
     expect(r.ok).toBe(false);
-    if (r.ok) return;
+    if (r.ok) {
+      return;
+    }
     expect(r.kod).toBe(KOD_GUVENLIK);
     expect(r).not.toHaveProperty('K');
     expect(r.mesaj.includes('a<b>')).toBe(false);
@@ -342,14 +356,15 @@ describe('harSenaryo — test_har_senaryo.py portu', () => {
 
   it('HS5 durustluk: kaynak kendi hakkinda abartili iddiada bulunmaz (denetim M9)', () => {
     const kaynak = readFileSync(join(__dirname, '..', 'yukTesti', 'harSenaryo.ts'), 'utf8');
-    for (const ifade of ['bellekte bile', 'OKUNMAZ'])
+    for (const ifade of ['bellekte bile', 'OKUNMAZ']) {
       expect(kaynak.includes(ifade), `abartili ifade: ${ifade}`).toBe(false);
+    }
   });
 });
 
 describe('harSenaryo — Python ile FARK testi', () => {
   const fark = JSON.parse(
-    readFileSync(join(__dirname, '..', 'yukTesti', 'harSenaryo.python.json'), 'utf8'),
+    readFileSync(join(__dirname, '..', 'yukTesti', 'harSenaryo.python.json'), 'utf8')
   ) as {
     vakalar: {
       ad: string;
@@ -370,16 +385,18 @@ describe('harSenaryo — Python ile FARK testi', () => {
         v.harlar.map((h) => ({
           ad: h.ad,
           metin: URETEC[h.uretec](),
-          agirlik: h.agirlik ?? undefined,
+          agirlik: h.agirlik ?? undefined
         })),
-        { host: v.host, sorguAt: v.sorguAt, buyukEsik: v.buyukEsik ?? undefined },
+        { host: v.host, sorguAt: v.sorguAt, buyukEsik: v.buyukEsik ?? undefined }
       );
       if (v.beklenen.rc !== 0) {
         expect(r.ok ? 0 : r.kod).toBe(v.beklenen.rc);
         return;
       }
       expect(r.ok).toBe(true);
-      if (!r.ok) return;
+      if (!r.ok) {
+        return;
+      }
       expect(tsv(r.K)).toBe(v.beklenen.K);
       expect(tsv(r.B)).toBe(v.beklenen.B);
       expect(`${r.ozetMetni.join('\n')}\n`).toBe(v.beklenen.OZET);
@@ -396,7 +413,7 @@ describe('harSenaryo — Portal kapilari', () => {
       bicim(0.1 * 3),
       bicim(1234567.5),
       bicim(7407405),
-      bicim(0.0000123456789),
+      bicim(0.0000123456789)
     ]).toEqual(['2', '0.5', '0.3', '1.23457e+06', '7407405', '1.23457e-05']);
   });
 
@@ -406,15 +423,15 @@ describe('harSenaryo — Portal kapilari', () => {
       har: 1,
       tur: 'js',
       boyut: 'kucuk',
-      yol,
+      yol
     });
     expect(gonderimKapisi([satir('/a.js')])).toEqual([]);
     expect(gonderimKapisi([satir('//k/cift.js')]).join(' ')).toContain('// ile başlıyor');
     expect(gonderimKapisi([satir('/k/../ust.js')]).join(' ')).toContain('“..” segmenti var');
     expect(
       gonderimKapisi(Array.from({ length: EN_COK_SATIR + 1 }, (_, i) => satir(`/a${i}.js`))).join(
-        ' ',
-      ),
+        ' '
+      )
     ).toContain(`en çok ${EN_COK_SATIR} satır`);
     expect(gonderimKapisi([])).not.toEqual([]);
     // Kenar HAR'i Python'dan gecen iki "kotu" yolu tasir: Portal onlari GONDERMEZ.
@@ -429,41 +446,50 @@ describe('harSenaryo — Portal kapilari', () => {
       expect(iyi.K.map((s) => [s.agirlik, s.tur, s.yol])).toEqual([
         [2, 'js', '/app/a.js'],
         [1, 'css', '/app/s.css'],
-        [1, 'html', '/app/'],
+        [1, 'html', '/app/']
       ]);
       expect(iyi.tekrar).toBe(1);
     }
     const kotu = yolListesiSenaryosu(
-      '/a.js\n/b.js?x=1\nhttps://h/x\n/c d.js\n/musteri/1234567/x\n//e\n/f/../g',
+      '/a.js\n/b.js?x=1\nhttps://h/x\n/c d.js\n/musteri/1234567/x\n//e\n/f/../g'
     );
     expect(kotu.ok).toBe(false);
-    if (!kotu.ok) expect(kotu.sorunlar.map((s) => s.satir)).toEqual([2, 3, 4, 5, 6, 7]);
+    if (!kotu.ok) {
+      expect(kotu.sorunlar.map((s) => s.satir)).toEqual([2, 3, 4, 5, 6, 7]);
+    }
     expect(yolListesiSenaryosu('  \n').ok).toBe(false);
   });
 
   it('HS11 ayristirma (object_hook=_kirp karsiligi): baslik / cerez / govde / sorgu alanlari kurulurken duser', () => {
     const r = harOku('s.har.json', `${String.fromCharCode(0xfeff)}${JSON.stringify(sentetik())}`);
     expect(r.ok).toBe(true);
-    if (!r.ok) return;
+    if (!r.ok) {
+      return;
+    }
     const metin = JSON.stringify(r.girdiler);
     // request.url kalir (Python'da da): sorgusu ele() ile elenir / atilir, disariya yalniz yol cikar (HS1-HS2).
-    for (const s of ['GIZLICEREZ', 'GIZLISET', 'GIZLIGOVDE', 'GIZLIPOST'])
+    for (const s of ['GIZLICEREZ', 'GIZLISET', 'GIZLIGOVDE', 'GIZLIPOST']) {
       expect(metin.includes(s), `ayristirilan girdide '${s}' kaldi`).toBe(false);
-    for (const k of ['"headers"', '"cookies"', '"queryString"', '"postData"', '"text"'])
+    }
+    for (const k of ['"headers"', '"cookies"', '"queryString"', '"postData"', '"text"']) {
       expect(metin.includes(k), `${k} silinmedi`).toBe(false);
+    }
     expect(metin).toContain('"mimeType"');
   });
 
   it('HS10 sunucuya giden OZET HAR dosya adini tasimaz', () => {
     const r = senaryoUret([har(sentetik(), 'musteri-ali.har')], { host: HOST });
     expect(r.ok).toBe(true);
-    if (r.ok) expect(JSON.stringify(gonderilecekOzet(r.ozet))).not.toContain('musteri-ali');
+    if (r.ok) {
+      expect(JSON.stringify(gonderilecekOzet(r.ozet))).not.toContain('musteri-ali');
+    }
   });
 
   it('HS12 yoldaki ";" parametresi (;jsessionid) tekillestirmeden once atilir, ayri sayilir, hicbir ciktiya girmez', () => {
     expect(yolParametresiniAt('/a;jsessionid=X/b.js')).toEqual({ yol: '/a/b.js', atildi: true });
     expect(yolParametresiniAt('/a/b.js')).toEqual({ yol: '/a/b.js', atildi: false });
-    const TOKEN = '8F3A2B9C0D1E2F3A4B5C6D7E8F9A0B1C';
+    // Oturum kimligi her kosuda uretilir (repoda sabit belirtec yok).
+    const TOKEN = rastgele(32, '0123456789ABCDEF');
     const r = senaryoUret(
       [
         har({
@@ -473,19 +499,21 @@ describe('harSenaryo — Portal kapilari', () => {
               girdi(`${H}/glomo/a/b.js`),
               girdi(`${H}/glomo/login.jsf;jsessionid=${TOKEN}`, { mime: 'text/html' }),
               girdi(`${H}/glomo/x.css;JSESSIONID=${TOKEN};foo=bar`, { mime: 'text/css' }),
-              girdi(`${H}/glomo/yok.js;jsessionid=${TOKEN}`, { durum: 404 }),
-            ],
-          },
-        }),
+              girdi(`${H}/glomo/yok.js;jsessionid=${TOKEN}`, { durum: 404 })
+            ]
+          }
+        })
       ],
-      { host: HOST },
+      { host: HOST }
     );
     expect(r.ok).toBe(true);
-    if (!r.ok) return;
+    if (!r.ok) {
+      return;
+    }
     expect(r.K.map((s) => [s.agirlik, s.tur, s.yol])).toEqual([
       [2, 'js', '/glomo/a/b.js'],
       [1, 'html', '/glomo/login.jsf'],
-      [1, 'css', '/glomo/x.css'],
+      [1, 'css', '/glomo/x.css']
     ]);
     // Tutulan istekler sayilir (404 elenen sayilmaz); OZET.txt el kitiyle ayni bicimde kalir (sayac yalniz sayisal ozette).
     expect(r.ozet.harlar[0].parametresiAtilan).toBe(3);
@@ -503,21 +531,22 @@ describe('harSenaryo — Portal kapilari', () => {
 
   it('HS13 yapistirilan listede ";" iceren yol sunucu metniyle reddedilir; gonderim kapisi da reddeder', () => {
     expect(YOL_PARAMETRESI_METNI).toBe(
-      'yolda ";" parametresi var (ör. ;jsessionid) — oturum bilgisi senaryoya giremez',
+      'yolda ";" parametresi var (ör. ;jsessionid) — oturum bilgisi senaryoya giremez'
     );
     expect(yolSorunu('/app/login.jsp;jsessionid=8F3A')).toBe(YOL_PARAMETRESI_METNI);
     expect(yolSorunu('/app/a;b/c.js')).toBe(YOL_PARAMETRESI_METNI);
     expect(yolSorunu('/app/a/c.js')).toBeNull();
     const l = yolListesiSenaryosu('/app/a.js\n/app/login.jsp;jsessionid=8F3A\n/app/b.js');
     expect(l.ok).toBe(false);
-    if (!l.ok)
+    if (!l.ok) {
       expect(l.sorunlar).toEqual([
-        { satir: 2, neden: YOL_PARAMETRESI_METNI, iskelet: '/xxx/xxxxx.xxx;xxxxxxxxxx=xxxx' },
+        { satir: 2, neden: YOL_PARAMETRESI_METNI, iskelet: '/xxx/xxxxx.xxx;xxxxxxxxxx=xxxx' }
       ]);
+    }
     expect(
       gonderimKapisi([{ agirlik: 1, har: 1, tur: 'js', boyut: 'kucuk', yol: '/a;x=1/b.js' }]).join(
-        ' ',
-      ),
+        ' '
+      )
     ).toContain('";" parametresi');
   });
 });
@@ -546,18 +575,23 @@ const ESKI_STATIK = [
   '.html',
   '.htm',
   '.txt',
-  '.wasm',
+  '.wasm'
 ];
 function eskiKisiselVeriSuphesi(yol: string): boolean {
   for (const seg of yol.split('/')) {
-    if (!seg) continue;
-    if (/^\p{Nd}{6,}$/u.test(seg)) return true;
+    if (!seg) {
+      continue;
+    }
+    if (/^\p{Nd}{6,}$/u.test(seg)) {
+      return true;
+    }
     if (
       seg.includes('@') &&
       !ESKI_STATIK.some((u) => seg.toLowerCase().endsWith(u)) &&
       ESKI_EPOSTA.test(seg)
-    )
+    ) {
       return true;
+    }
   }
   return /(?<!\p{Nd})\p{Nd}{11}(?!\p{Nd})/u.test(yol);
 }
@@ -622,7 +656,7 @@ describe('harSenaryo — e-posta şüphesi doğrusal (2026-10-27)', () => {
       ['a@b.c1', false],
       ['a@-.cc', false],
       ['a_@b.cc', true],
-      ['a@b_c.cc', false],
+      ['a@b_c.cc', false]
     ] as const) {
       expect([s, epostaMi(s)]).toEqual([s, beklenen]);
       expect([s, ESKI_EPOSTA.test(s)]).toEqual([s, beklenen]);

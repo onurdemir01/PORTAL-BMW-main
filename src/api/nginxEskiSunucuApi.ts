@@ -54,16 +54,18 @@ export function eskiGizliKaydet<T>(kaynak: EskiKaynak) {
 /** Birden çok kaynağın birleşimi (aynı sunucu iki kez sayılmaz). Kayıt yoksa null. */
 export function eskiGizliBirlesik(kaynaklar: readonly EskiKaynak[]): EskiGizli | null {
   const var_ = kaynaklar.map((k) => durum.get(k)).filter(Boolean) as EskiGizli[];
-  if (!var_.length) return null;
+  if (!var_.length) {
+    return null;
+  }
   const hostlar = [...new Set(var_.flatMap((e) => e.hostlar || []))].sort((a, b) =>
-    a.localeCompare(b),
+    a.localeCompare(b)
   );
   return {
     sayi: Math.max(hostlar.length, ...var_.map((e) => e.sayi || 0)),
     hostlar,
     gun: var_[0].gun,
     gosteriliyor: var_.some((e) => e.gosteriliyor),
-    olculemedi: var_.some((e) => e.olculemedi),
+    olculemedi: var_.some((e) => e.olculemedi)
   };
 }
 
@@ -73,7 +75,7 @@ export function useEskiGizli(kaynaklar: readonly EskiKaynak[]): EskiGizli | null
       dinleyiciler.add(f);
       return () => dinleyiciler.delete(f);
     },
-    () => surum,
+    () => surum
   );
   return eskiGizliBirlesik(kaynaklar);
 }
@@ -137,6 +139,6 @@ export const nginxEskiSunucuApi = {
     fetch(`${BASE}/eski-sunucular/temizle`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hosts, onay }),
-    }).then(safeJson),
+      body: JSON.stringify({ hosts, onay })
+    }).then(safeJson)
 };

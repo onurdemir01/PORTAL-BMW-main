@@ -39,7 +39,7 @@ test('PV1 damga ICERIKLE tutuyor (playbook damga guncellenmeden degistirilmemis)
     'Playbook degisti ama damga guncellenmedi:\n' +
       bayat.map((b) => `  - ${b}`).join('\n') +
       '\n`npm run playbook:rev` calistirip degisikligi commit edin.\n' +
-      'Damga guncellenmezse portal AWX kopyasinin bayat oldugunu ANLAYAMAZ.',
+      'Damga guncellenmezse portal AWX kopyasinin bayat oldugunu ANLAYAMAZ.'
   );
 });
 
@@ -72,14 +72,14 @@ test('PV3 damga ARIZA ANINDA DA okunabilsin diye EN BASTA yayinlaniyor', () => {
     assert.ok(statCalls.length >= 2, `${rel}: beklenen iki set_stats (damga + sonuc) yok`);
     assert.ok(
       stampTask < statCalls[1],
-      `${rel}: damga ILK set_stats degil — is erken duserse okunamaz`,
+      `${rel}: damga ILK set_stats degil — is erken duserse okunamaz`
     );
 
     // Ve play 1'de olmali: orada hicbir sey patlayamaz (bastion'a hic gidilmez).
     const play2 = src.indexOf('hosts: logx_terminal');
     assert.ok(
       stampTask < play2,
-      `${rel}: damga bastion play'inde yayinlaniyor — bastion'a ulasilamazsa damga da gelmez`,
+      `${rel}: damga bastion play'inde yayinlaniyor — bastion'a ulasilamazsa damga da gelmez`
     );
   }
 });
@@ -94,30 +94,30 @@ test('PV4 portal hem UYUSMAZLIGI hem DAMGANIN YOKLUGUNU ele aliyor', () => {
   assert.equal(
     jobs.buildPlaybookStalenessWarning({
       playbook: P,
-      artifacts: { logx_playbook_revision: guncel },
+      artifacts: { logx_playbook_revision: guncel }
     }),
-    null,
+    null
   );
   // AWX surumleri stats'i farkli sarar; ucu de okunmali.
   assert.equal(
     jobs.buildPlaybookStalenessWarning({
       playbook: P,
-      artifacts: { data: { logx_playbook_revision: guncel } },
+      artifacts: { data: { logx_playbook_revision: guncel } }
     }),
-    null,
+    null
   );
   assert.equal(
     jobs.buildPlaybookStalenessWarning({
       playbook: P,
-      artifacts: { ansible_stats: { data: { logx_playbook_revision: guncel } } },
+      artifacts: { ansible_stats: { data: { logx_playbook_revision: guncel } } }
     }),
-    null,
+    null
   );
 
   // 2) Damga FARKLI: soyler.
   const farkli = jobs.buildPlaybookStalenessWarning({
     playbook: P,
-    artifacts: { logx_playbook_revision: 'deadbeef00' },
+    artifacts: { logx_playbook_revision: 'deadbeef00' }
   });
   assert.match(farkli, /deadbeef00/);
   assert.match(farkli, new RegExp(guncel));
@@ -137,14 +137,14 @@ test('PV4 portal hem UYUSMAZLIGI hem DAMGANIN YOKLUGUNU ele aliyor', () => {
   assert.doesNotMatch(
     yok,
     /\bnull\b|\bundefined\b/,
-    'damga yokken uydurma bir deger basiliyor:\n' + yok,
+    'damga yokken uydurma bir deger basiliyor:\n' + yok
   );
 
   // BOS damga da YOKLUK demektir; iki girdi AYNI mesaji uretmeli.
   assert.equal(
     jobs.buildPlaybookStalenessWarning({ playbook: P, artifacts: { logx_playbook_revision: '' } }),
     yok,
-    'bos damga ile damgasizlik farkli ele aliniyor — ikisi de "kopya eski" demektir',
+    'bos damga ile damgasizlik farkli ele aliniyor — ikisi de "kopya eski" demektir'
   );
 
   // Ve uyusmazlik mesajindan AYRI olmali: ayni sablona dusuyorsa dal yok demektir.
@@ -154,9 +154,9 @@ test('PV4 portal hem UYUSMAZLIGI hem DAMGANIN YOKLUGUNU ele aliyor', () => {
   assert.equal(
     jobs.buildPlaybookStalenessWarning({
       playbook: 'bmw_portal/telnet_openshift/telnet_openshift.yaml',
-      artifacts: {},
+      artifacts: {}
     }),
-    null,
+    null
   );
 });
 
@@ -166,13 +166,13 @@ test('PV5 uyari kullaniciya GOSTERILEN metnin ONUNE geciyor', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'logx/v2/jobs.cjs'), 'utf8');
   const fn = src.slice(
     src.indexOf('async function pollJob('),
-    src.indexOf('async function cancelJob('),
+    src.indexOf('async function cancelJob(')
   );
   assert.match(fn, /buildPlaybookStalenessWarning\(/, 'pollJob uyariyi hic hesaplamiyor');
   assert.match(
     fn.replace(/\s+/g, ' '),
     /errorMessage\s*=\s*baseError && staleWarning \? `\$\{staleWarning\} \$\{baseError\}`/,
-    'uyari kullanici mesajinin ONUNE eklenmiyor — sonuna eklenirse okunmaz',
+    'uyari kullanici mesajinin ONUNE eklenmiyor — sonuna eklenirse okunmaz'
   );
 });
 
@@ -192,7 +192,7 @@ test('PV6 `--check` TEMIZ AGACTA 0 doner (betigin kendisi de olculur)', () => {
     assert.fail(
       '`playbook-rev.cjs --check` temiz agacta DUSUYOR:\n' +
         String(e.stdout || '') +
-        String(e.stderr || ''),
+        String(e.stderr || '')
     );
   }
 });
@@ -208,7 +208,7 @@ test('PV7 `--check` damga bayatladiginda GERCEKTEN 1 doner', () => {
       'scripts/playbook-rev.cjs',
       'server/ansible/paths.cjs',
       'server/ansible/playbook-revisions.json',
-      ...Object.keys(MANIFEST).map((k) => `server/ansible/playbooks/bmw_portal/${k}`),
+      ...Object.keys(MANIFEST).map((k) => `server/ansible/playbooks/bmw_portal/${k}`)
     ]) {
       const dst = path.join(tmp, rel);
       fs.mkdirSync(path.dirname(dst), { recursive: true });
@@ -221,7 +221,7 @@ test('PV7 `--check` damga bayatladiginda GERCEKTEN 1 doner', () => {
     let code = 0;
     try {
       execFileSync('node', [path.join(tmp, 'scripts/playbook-rev.cjs'), '--check'], {
-        encoding: 'utf8',
+        encoding: 'utf8'
       });
     } catch (e) {
       code = e.status ?? 1;

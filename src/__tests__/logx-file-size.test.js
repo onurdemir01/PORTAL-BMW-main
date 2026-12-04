@@ -21,12 +21,15 @@ function loadFns() {
   const src = fs.readFileSync(SRC, 'utf-8');
   const grab = (name) => {
     const start = src.indexOf(`export function ${name}(`);
-    if (start < 0) throw new Error(`${name} bulunamadi (tasinmis olabilir - testi guncelleyin)`);
+    if (start < 0) {
+      throw new Error(`${name} bulunamadi (tasinmis olabilir - testi guncelleyin)`);
+    }
     let depth = 0,
       end = -1;
     for (let k = src.indexOf('{', start); k < src.length; k++) {
-      if (src[k] === '{') depth++;
-      else if (src[k] === '}') {
+      if (src[k] === '{') {
+        depth++;
+      } else if (src[k] === '}') {
         depth--;
         if (depth === 0) {
           end = k + 1;

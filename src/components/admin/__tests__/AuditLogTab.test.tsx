@@ -14,10 +14,10 @@ vi.mock('@tanstack/react-virtual', () => ({
       Array.from({ length: o.count }, (_, i) => ({
         index: i,
         key: i,
-        start: i * o.estimateSize(),
+        start: i * o.estimateSize()
       })),
-    getTotalSize: () => o.count * o.estimateSize(),
-  }),
+    getTotalSize: () => o.count * o.estimateSize()
+  })
 }));
 const audit = vi.hoisted(() => ({ list: vi.fn() }));
 vi.mock('@/api/adminApi', () => ({ auditApi: audit }));
@@ -36,24 +36,27 @@ const kayit = (id: number, ek: Record<string, unknown> = {}) => ({
   target_host: 'ORNAPP01',
   client_ip: '10.0.0.1',
   detail: `ayrinti ${id}`,
-  ...ek,
+  ...ek
 });
 type Yanit = { ok?: boolean; status?: number; body: unknown };
 let yanitlar: Yanit[] = [];
 const istekler: string[] = [];
 const sahteFetch = vi.fn(async (url: string) => {
   // Diger bilesenlerin istekleri (marka bilgisi vb.) denetim yanit kuyrugunu tuketmez.
-  if (!/^\/api\/(portal-audit|logx)/.test(url))
+  if (!/^\/api\/(portal-audit|logx)/.test(url)) {
     return { ok: true, status: 200, json: async () => ({}) } as Response;
+  }
   istekler.push(url);
   const y = yanitlar.length > 1 ? yanitlar.shift()! : yanitlar[0];
   return {
     ok: y.ok !== false,
     status: y.status ?? 200,
     json: async () => {
-      if (y.body instanceof Error) throw y.body;
+      if (y.body instanceof Error) {
+        throw y.body;
+      }
       return y.body;
-    },
+    }
   } as Response;
 });
 
@@ -66,10 +69,10 @@ beforeEach(() => {
           kayit(1),
           kayit(2, { result: 'db_error', target_host: '' }),
           kayit(3, { result: 'denied', detail: '' }),
-          kayit(4, { result: '' }),
-        ],
-      },
-    },
+          kayit(4, { result: '' })
+        ]
+      }
+    }
   ];
   istekler.length = 0;
   vi.stubGlobal('fetch', sahteFetch);
@@ -111,7 +114,7 @@ describe('AuditLogTab', () => {
       dateFrom: '2026-11-01',
       dateTo: '2026-11-25T23:59:59.999',
       limit: '51',
-      offset: '0',
+      offset: '0'
     });
 
     fireEvent.click(dugme('CSV indir'));
@@ -126,14 +129,14 @@ describe('AuditLogTab', () => {
       { body: { ok: true, logs: Array.from({ length: 51 }, (_, i) => kayit(i + 1)) } },
       // Tam sayfa (50) gelirse sonraki sayfa YOK: fazladan kayit gelmedi.
       { body: { ok: true, logs: Array.from({ length: 50 }, (_, i) => kayit(i + 60)) } },
-      { body: { ok: true, logs: [kayit(1)] } },
+      { body: { ok: true, logs: [kayit(1)] } }
     ];
     // Yukleme sirasinda tablo yeniden kurulur: dugmeler her adimda yeniden bulunur.
     const dugmeler = (n: number) =>
       Array.from(
         (
           screen.getByText(`Sayfa ${n}`, { selector: 'span' }).parentElement as HTMLElement
-        ).querySelectorAll('button'),
+        ).querySelectorAll('button')
       );
     render(<AuditLogTab />);
     expect(await screen.findByText('50 kayıt (Sayfa 1)')).toBeTruthy();
@@ -152,7 +155,7 @@ describe('AuditLogTab', () => {
       { ok: false, status: 503, body: { ok: false } },
       { body: { ok: false, error: 'Denetim tablosu yok' } },
       { body: new Error('json degil') },
-      { body: { ok: true, logs: [] } },
+      { body: { ok: true, logs: [] } }
     ];
     render(<AuditLogTab />);
     expect(await screen.findByText(/Sunucu hatası \(HTTP 503\)\./)).toBeTruthy();
@@ -175,7 +178,7 @@ describe('AuditLogTab', () => {
       targetHost: undefined,
       action: undefined,
       limit: 51,
-      offset: 0,
+      offset: 0
     });
     fireEvent.click(dugme(/Filtrele/));
     expect(screen.queryByLabelText('Modül')).toBeNull();
@@ -188,7 +191,7 @@ describe('AuditLogTab', () => {
     render(<AuditLogTab />);
     await screen.findByText('kullanici1');
     yanitlar = [
-      { body: { ok: true, verified: 120, broken: 0, firstBrokenId: null, legacyCount: 3 } },
+      { body: { ok: true, verified: 120, broken: 0, firstBrokenId: null, legacyCount: 3 } }
     ];
     fireEvent.click(dugme(/Zincir Doğrula/));
     expect(await screen.findByText('Zincir bütünlüğü doğrulandı.')).toBeTruthy();

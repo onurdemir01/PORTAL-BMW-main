@@ -24,7 +24,7 @@ import {
   tehlikeliDeger,
   type ConfigValue,
   type Gerekce,
-  type TehlikeliDeger,
+  type TehlikeliDeger
 } from './ayarKurallari';
 
 export interface OnayIstegi {
@@ -43,15 +43,19 @@ const TEHLIKE_METNI: Record<TehlikeliDeger, string> = {
   csrfLog: 'Kaynak denetimi yalnız kayıt tutar, isteği engellemez.',
   frameYildiz: 'Portal her sitede çerçeve içinde açılabilir (tıklama korsanlığı riski).',
   frameSonek:
-    'Joker alan adı bir kamu sonekini kapsıyor (ör. *.com.tr): Portal o uzantıdaki her sitede çerçeve içinde açılabilir (tıklama korsanlığı riski).',
+    'Joker alan adı bir kamu sonekini kapsıyor (ör. *.com.tr): Portal o uzantıdaki her sitede çerçeve içinde açılabilir (tıklama korsanlığı riski).'
 };
 
 function gosterim(cv: ConfigValue, deger: string, yeniMi: boolean): React.ReactNode {
   if (cv.masked) {
-    if (!yeniMi) return cv.defined ? 'Tanımlı (gizli)' : 'Tanımsız';
+    if (!yeniMi) {
+      return cv.defined ? 'Tanımlı (gizli)' : 'Tanımsız';
+    }
     return deger === '' ? 'Silinecek' : 'Yeni gizli değer';
   }
-  if (deger.trim() === '') return <span className="italic text-[var(--text-muted)]">boş</span>;
+  if (deger.trim() === '') {
+    return <span className="italic text-[var(--text-muted)]">boş</span>;
+  }
   return <span className="font-mono break-all">{deger}</span>;
 }
 
@@ -59,7 +63,7 @@ export default function KritikDegisiklikOnayi({
   istek,
   kaydediliyor,
   onIptal,
-  onOnayla,
+  onOnayla
 }: {
   istek: OnayIstegi | null;
   kaydediliyor: boolean;
@@ -74,8 +78,11 @@ export default function KritikDegisiklikOnayi({
   const [kapatmaDenenen, setKapatmaDenenen] = useState<OnayIstegi | null>(null);
   const kapatmaDenendi = kaydediliyor && !!istek && kapatmaDenenen === istek;
   const kapat = () => {
-    if (kaydediliyor) setKapatmaDenenen(istek);
-    else onIptal();
+    if (kaydediliyor) {
+      setKapatmaDenenen(istek);
+    } else {
+      onIptal();
+    }
   };
   return (
     <Modal

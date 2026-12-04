@@ -18,6 +18,19 @@
       { "metrik": "software_quality_blocker_issues", "op": "GT", "esik": "0" },
       { "metrik": "software_quality_high_issues", "op": "GT", "esik": "0" }
     ],
+    "tumKurallar": {
+      "kapiAdi": "Portal Tum Kurallar",
+      "olcum": "2026-12-02 ilk olcum: 59470 koku, 15 bug, guvenilirlik D. 2026-12-04 CI (#389, R1/R2 + toplu bicim): 46541 koku, 0 bug, 0 zafiyet, 0 hotspot; guvenilirlik B (tek kalan S7731 duzeltildi -> A), guvenlik A, bakim A (borc %3,0). Butun puanlar A'da kilitli; koku tavani yalniz duser.",
+      "kosullar": [
+        { "metrik": "bugs", "op": "GT", "esik": "0" },
+        { "metrik": "vulnerabilities", "op": "GT", "esik": "0" },
+        { "metrik": "code_smells", "op": "GT", "esik": "46541" },
+        { "metrik": "software_quality_reliability_rating", "op": "GT", "esik": "1" },
+        { "metrik": "software_quality_security_rating", "op": "GT", "esik": "1" },
+        { "metrik": "sqale_rating", "op": "GT", "esik": "1" },
+        { "metrik": "security_hotspots_reviewed", "op": "LT", "esik": "100" }
+      ]
+    },
     "cpdHaric": {
       "server/db/mssql-setup.cjs": "Bildirimsel sema listesi: TABLES / *_SEED / MIGRATIONS dizileri {name, sql} ve {table, col, sql} girdileri. CPD dizgi degismezlerini ayni belirtec sayar, her girdi oncekinin kopyasi gorunur; tekrar eden mantik yok.",
       "src/components/admin/tabs/sistem/ortamDegiskenleri.ts": "Ortam degiskeni katalogu: tek ENV_VARS dizisi, islev yok. Girdilerin bicimi ayni oldugu icin CPD her girdiyi kopya sayar.",
@@ -30,6 +43,11 @@
     "ts-ignore": 0,
     "ts-expect-error": 0,
     "eslint-disable": 2,
-    "test-only-skip": 0
+    "test-only-skip": 0,
+    "shellcheck-disable": 3
+  },
+  "kabuk": {
+    "uyariTavani": 2,
+    "not": "K20 (2026-12-02): shellcheck -S warning, git izli butun .sh. Ilk tarama 20 uyari; 18'i duzeltildi. Kalan 2: scalex_runner.sh kullanilmayan iki yerel degisken (SC2034). Runner degisikligi paket surumunu (VERSION / manifest, S9) artirir ve AWX'te surum uyusmazligi uyarisi uretir; runner'in bir sonraki gercek degisikliginde temizlenir, tavan 0'a iner."
   }
 }

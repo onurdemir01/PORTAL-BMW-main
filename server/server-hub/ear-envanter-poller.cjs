@@ -90,11 +90,11 @@ function sozdeIstek(kosu) {
       user: {
         username: ad,
         displayName: zamanlayici ? 'Uygulama Envanteri zamanlayıcısı' : ad,
-        role: zamanlayici ? 'system' : 'Admin',
-      },
+        role: zamanlayici ? 'system' : 'Admin'
+      }
     },
     sessionID: null,
-    ip: null,
+    ip: null
   };
 }
 
@@ -109,7 +109,7 @@ async function filoHedefleri() {
   const { getAppsTable } = require('../config/apps-table.cjs');
   const tablo = getAppsTable();
   const r = await query(
-    `SELECT host, env FROM ${tablo.includes('.') ? tablo : 'dbo.' + tablo} WHERE host IS NOT NULL AND LTRIM(RTRIM(host)) <> '' GROUP BY host, env`,
+    `SELECT host, env FROM ${tablo.includes('.') ? tablo : 'dbo.' + tablo} WHERE host IS NOT NULL AND LTRIM(RTRIM(host)) <> '' GROUP BY host, env`
   );
   return hedefleriDuzle((r.recordset || []).map((x) => ({ host: x.host, ortam: x.env })));
 }
@@ -126,13 +126,13 @@ async function webHedefleri() {
     r = await query(
       `SELECT h.host, h.products FROM dbo.Server_Hub_Hosts h
          JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m
-           ON m.host = h.host AND m.d = h.scan_date`,
+           ON m.host = h.host AND m.d = h.scan_date`
     );
   } catch (e) {
     throw hata(
       424,
       `Server Hub sunucu listesi okunamadı: ${M(maskele(e?.message), 200)}`,
-      'web_listesi_okunamadi',
+      'web_listesi_okunamadi'
     );
   }
   return hedefleriDuzle(
@@ -140,9 +140,9 @@ async function webHedefleri() {
       .filter((x) =>
         String(x.products || '')
           .split(/[\s,]+/)
-          .some((u) => /^(IHS|RHA)/i.test(u)),
+          .some((u) => /^(IHS|RHA)/i.test(u))
       )
-      .map((x) => ({ host: String(x.host || '').split('.')[0], ortam: '' })),
+      .map((x) => ({ host: String(x.host || '').split('.')[0], ortam: '' }))
   );
 }
 
@@ -154,43 +154,49 @@ async function webHedefleri() {
 const SORUN_DEGIL = Object.freeze(['TAM', 'KOK_YOK']);
 
 async function kapsamHedefleri(kapsam, hostlar) {
-  if (kapsam === 'SECILI') return hedefleriDuzle(hostlar);
-  if (kapsam === 'WEB') return webHedefleri();
+  if (kapsam === 'SECILI') {
+    return hedefleriDuzle(hostlar);
+  }
+  if (kapsam === 'WEB') {
+    return webHedefleri();
+  }
   if (kapsam === 'FILO_WEB') {
     const [f, w] = await Promise.all([filoHedefleri(), webHedefleri()]);
     const birlesik = hedefleriDuzle([...f.hedefler, ...w.hedefler]);
     return { hedefler: birlesik.hedefler, gecersiz: f.gecersiz + w.gecersiz };
   }
   const filo = await filoHedefleri();
-  if (kapsam === 'FILO') return filo;
+  if (kapsam === 'FILO') {
+    return filo;
+  }
   if (String(kapsam).startsWith('ORTAM:')) {
     const istenen = new Set(String(kapsam).slice(6).split(','));
     return {
       hedefler: filo.hedefler.filter((h) =>
         String(h.ortam || '')
           .split(',')
-          .some((o) => istenen.has(o.trim().toUpperCase())),
+          .some((o) => istenen.has(o.trim().toUpperCase()))
       ),
-      gecersiz: filo.gecersiz,
+      gecersiz: filo.gecersiz
     };
   }
   if (kapsam === 'SORUNLU') {
     const { rows } = await db().query(
       `WITH son AS (SELECT host, MAX(kosu_id) AS kosu_id FROM ear_envanter_hostlari GROUP BY host)
-       SELECT h.host, h.durum FROM ear_envanter_hostlari h JOIN son ON son.host = h.host AND son.kosu_id = h.kosu_id`,
+       SELECT h.host, h.durum FROM ear_envanter_hostlari h JOIN son ON son.host = h.host AND son.kosu_id = h.kosu_id`
     );
     // KOK_YOK bir cevaptir (o sunucuda uygulama yok): sorun sayilmaz.
     const iyi = new Set(
       (rows || [])
         .filter((r) => SORUN_DEGIL.includes(String(r.durum)))
-        .map((r) => String(r.host).toUpperCase()),
+        .map((r) => String(r.host).toUpperCase())
     );
     return { hedefler: filo.hedefler.filter((h) => !iyi.has(h.host)), gecersiz: filo.gecersiz };
   }
   throw hata(
     400,
     'Kapsam FILO, SORUNLU, ORTAM, WEB, FILO_WEB ya da SECILI olmalı.',
-    'gecersiz_kapsam',
+    'gecersiz_kapsam'
   );
 }
 
@@ -198,14 +204,16 @@ async function kapsamHedefleri(kapsam, hostlar) {
 async function ortamlar() {
   const { hedefler } = await filoHedefleri();
   const sayi = new Map();
-  for (const h of hedefler)
+  for (const h of hedefler) {
     for (const o of new Set(
       String(h.ortam || '')
         .split(',')
         .map((x) => x.trim().toUpperCase())
-        .filter(Boolean),
-    ))
+        .filter(Boolean)
+    )) {
       sayi.set(o, (sayi.get(o) || 0) + 1);
+    }
+  }
   return [...sayi.entries()]
     .map(([ortam, sunucu]) => ({ ortam, sunucu }))
     .sort((a, b) => b.sunucu - a.sunucu || (a.ortam < b.ortam ? -1 : 1));
@@ -219,7 +227,7 @@ async function kapsamOnizleme(kapsam, kip) {
   return {
     sunucu: hedefler.length,
     parti: Math.ceil(hedefler.length / n),
-    ornek: hedefler.slice(0, 10).map((h) => h.host),
+    ornek: hedefler.slice(0, 10).map((h) => h.host)
   };
 }
 
@@ -232,12 +240,18 @@ function hedefleriDuzle(liste) {
       .trim()
       .toUpperCase();
     if (!alim.HOST_RE.test(h)) {
-      if (h) gecersiz += 1;
+      if (h) {
+        gecersiz += 1;
+      }
       continue;
     }
-    if (!harita.has(h)) harita.set(h, new Set());
+    if (!harita.has(h)) {
+      harita.set(h, new Set());
+    }
     const o = String(x?.ortam || '').trim();
-    if (o) harita.get(h).add(o);
+    if (o) {
+      harita.get(h).add(o);
+    }
   }
   const hedefler = [...harita.keys()]
     .sort(varsayilanSira)
@@ -248,12 +262,13 @@ function hedefleriDuzle(liste) {
 function partilereBol(hedefler, boyut) {
   const n = Math.max(1, Math.min(100, Number(boyut) || 50));
   const out = [];
-  for (let i = 0; i < hedefler.length; i += n)
+  for (let i = 0; i < hedefler.length; i += n) {
     out.push({
       parti_no: out.length + 1,
       hostlar: hedefler.slice(i, i + n),
-      host_sayisi: Math.min(n, hedefler.length - i),
+      host_sayisi: Math.min(n, hedefler.length - i)
     });
+  }
   return out;
 }
 
@@ -290,31 +305,41 @@ async function kosuOlustur({
   baslatan,
   zamanlayiciAnahtari = null,
   esAnahtarlar = [],
-  req = null,
+  req = null
 }) {
-  if (!['OZET', 'TAM'].includes(kip)) throw hata(400, 'Kip OZET ya da TAM olmalı.', 'gecersiz_kip');
+  if (!['OZET', 'TAM'].includes(kip)) {
+    throw hata(400, 'Kip OZET ya da TAM olmalı.', 'gecersiz_kip');
+  }
   const a = (await ayar.oku()).deger;
   // Liste verildiyse SECILI; yoksa kapsam (verilmezse FILO: eski cagri).
   const k = hedefler != null ? 'SECILI' : ayar.kapsamDogrula(kapsam || 'FILO');
-  if (!k) throw hata(400, 'Kapsam geçersiz.', 'gecersiz_kapsam');
+  if (!k) {
+    throw hata(400, 'Kapsam geçersiz.', 'gecersiz_kapsam');
+  }
   const cozulen = await kapsamHedefleri(k, hedefler);
   const liste = cozulen.hedefler;
   const gecersiz = cozulen.gecersiz || 0;
-  if (k === 'SECILI' && gecersiz)
+  if (k === 'SECILI' && gecersiz) {
     throw hata(400, `${gecersiz} geçersiz sunucu adı.`, 'gecersiz_host');
-  if (liste.length > FILO_SINIRI)
+  }
+  if (liste.length > FILO_SINIRI) {
     throw hata(422, `Kapsam ${liste.length} sunucu; sınır ${FILO_SINIRI}.`, 'filo_siniri');
-  if (!liste.length)
+  }
+  if (!liste.length) {
     throw hata(
       422,
       (() => {
-        if (k === 'SORUNLU')
+        if (k === 'SORUNLU') {
           return 'Sorunlu sunucu yok: hepsinin son taraması tam (ya da kök yok).';
-        if (k.startsWith('ORTAM:')) return `Seçilen ortamlarda sunucu yok (${k.slice(6)}).`;
+        }
+        if (k.startsWith('ORTAM:')) {
+          return `Seçilen ortamlarda sunucu yok (${k.slice(6)}).`;
+        }
         return 'Taranacak sunucu yok (envanter boş ya da liste boş).';
       })(),
-      'hedef_yok',
+      'hedef_yok'
     );
+  }
   const partiler = partilereBol(liste, kip === 'TAM' ? a.parti_tam : a.parti_ozet);
   const p = {
     kokler: a.kokler,
@@ -332,7 +357,7 @@ async function kosuOlustur({
     dizin: alim.earDizin(),
     parti_boyutu: partiler[0].host_sayisi,
     gecersiz_host: gecersiz,
-    ...(k.startsWith('ORTAM:') ? { ortamlar: k.slice(6).split(',') } : {}),
+    ...(k.startsWith('ORTAM:') ? { ortamlar: k.slice(6).split(',') } : {})
   };
   const r = await db().query(
     KOSU_OLUSTUR_SQL,
@@ -349,20 +374,22 @@ async function kosuOlustur({
         partiler.map((x) => ({
           parti_no: x.parti_no,
           hostlar: x.hostlar,
-          host_sayisi: x.host_sayisi,
-        })),
+          host_sayisi: x.host_sayisi
+        }))
       ),
-      esAnahtarlar?.length ? JSON.stringify(esAnahtarlar) : null,
+      esAnahtarlar?.length ? JSON.stringify(esAnahtarlar) : null
     ],
-    { tekrar: false },
+    { tekrar: false }
   );
   const id = r.rows?.[0] ? r.rows[0].id : null;
   if (id == null) {
-    if (zamanlayiciAnahtari) return null;
+    if (zamanlayiciAnahtari) {
+      return null;
+    }
     throw hata(
       409,
       'Çalışan bir Uygulama Envanteri taraması var; bitmesini bekleyin ya da iptal edin.',
-      'kosu_calisiyor',
+      'kosu_calisiyor'
     );
   }
   const kosuId = Number(id);
@@ -376,7 +403,7 @@ async function kosuOlustur({
 
 async function kosuOku(id) {
   const { rows } = await db().query(`SELECT * FROM ear_envanter_kosulari WHERE id = $1`, [
-    Number(id),
+    Number(id)
   ]);
   return rows?.[0] ? rows[0] : null;
 }
@@ -399,17 +426,16 @@ function extraVarsOf(kosu, parti) {
     ...(p.was_kokler ? { ear_was_kokler: p.was_kokler } : {}),
     // Faz W yalniz aciksa (kapaliyken extra_vars eskisiyle birebir).
     ...(() => {
-      if (p.web_kontrolu === 'ACIK')
+      if (p.web_kontrolu === 'ACIK') {
         return {
           ear_web_kontrol: true,
           ...(p.web_hc ? { ear_web_hc: p.web_hc } : {}),
           ...(p.web_kokler ? { ear_web_kokler: p.web_kokler } : {}),
-          ...(p.web_okuma_kullanicisi
-            ? { ear_web_okuma_kullanicisi: p.web_okuma_kullanicisi }
-            : {}),
+          ...(p.web_okuma_kullanicisi ? { ear_web_okuma_kullanicisi: p.web_okuma_kullanicisi } : {})
         };
+      }
       return {};
-    })(),
+    })()
   };
 }
 
@@ -420,11 +446,15 @@ function extraVarsOf(kosu, parti) {
 async function siradakiPartiyiBaslat(kosu, req = null) {
   const { rows } = await db().query(
     `SELECT TOP 1 * FROM ear_envanter_partileri WHERE kosu_id = $1 AND durum = 'BEKLIYOR' ORDER BY parti_no`,
-    [kosu.id],
+    [kosu.id]
   );
   const parti = rows?.[0];
-  if (!parti) return null;
-  if (!_launch) return { bekliyor: true, neden: 'AWX başlatıcı hazır değil' };
+  if (!parti) {
+    return null;
+  }
+  if (!_launch) {
+    return { bekliyor: true, neden: 'AWX başlatıcı hazır değil' };
+  }
   const al = await db().query(
     `UPDATE ear_envanter_partileri
         SET durum = 'CALISIYOR', baslatma_denemesi = baslatma_denemesi + 1, started_at = SYSUTCDATETIME(), hata = NULL
@@ -432,9 +462,11 @@ async function siradakiPartiyiBaslat(kosu, req = null) {
         AND NOT EXISTS (SELECT 1 FROM ear_envanter_partileri x WITH (UPDLOCK, HOLDLOCK)
                          WHERE x.kosu_id = $2 AND x.durum IN ('CALISIYOR', 'ALINIYOR'))`,
     [parti.id, kosu.id],
-    { tekrar: false },
+    { tekrar: false }
   );
-  if (al.rowCount !== 1) return { bekliyor: true };
+  if (al.rowCount !== 1) {
+    return { bekliyor: true };
+  }
   const deneme = Number(parti.baslatma_denemesi || 0) + 1;
   let sonuc;
   try {
@@ -450,8 +482,8 @@ async function siradakiPartiyiBaslat(kosu, req = null) {
         kosu: kosu.id,
         parti: parti.parti_no,
         kip: kosu.kip,
-        hostSayisi: parti.host_sayisi,
-      },
+        hostSayisi: parti.host_sayisi
+      }
     );
   } catch (e) {
     const mesaj = M(maskele(e?.message), 1000) || 'AWX işi başlatılamadı';
@@ -459,19 +491,23 @@ async function siradakiPartiyiBaslat(kosu, req = null) {
     if (yapilandirma) {
       await db().query(
         `UPDATE ear_envanter_partileri SET durum = 'BEKLIYOR', hata = $2 WHERE id = $1 AND durum = 'CALISIYOR'`,
-        [parti.id, mesaj],
+        [parti.id, mesaj]
       );
       await kosuBitir(kosu.id, { durum: 'BASARISIZ', hata: mesaj });
-      if (req) throw e;
+      if (req) {
+        throw e;
+      }
       return { hata: mesaj };
     }
     const son = deneme >= BASLATMA_DENEME;
     await db().query(
       `UPDATE ear_envanter_partileri SET durum = $2, hata = $3, finished_at = CASE WHEN $2 = 'HATA' THEN SYSUTCDATETIME() ELSE NULL END
         WHERE id = $1 AND durum = 'CALISIYOR'`,
-      [parti.id, son ? 'HATA' : 'BEKLIYOR', `${mesaj} (deneme ${deneme}/${BASLATMA_DENEME})`],
+      [parti.id, son ? 'HATA' : 'BEKLIYOR', `${mesaj} (deneme ${deneme}/${BASLATMA_DENEME})`]
     );
-    if (son) await sonucsuzHostlariYaz(kosu, parti, 'SONUC_YOK', `AWX işi başlatılamadı: ${mesaj}`);
+    if (son) {
+      await sonucsuzHostlariYaz(kosu, parti, 'SONUC_YOK', `AWX işi başlatılamadı: ${mesaj}`);
+    }
     // Gecici hata: kosu acik kalir, poller yeniden dener; istek sahibine bu SOYLENIR (firlatilmaz).
     return { hata: mesaj, yenidenDenenecek: !son };
   }
@@ -498,9 +534,11 @@ async function launchSonucunuBagla(kosu, parti, sonuc) {
           AND EXISTS (SELECT 1 FROM ear_envanter_kosulari k
                        WHERE k.id = $5 AND k.durum = 'CALISIYOR')`,
       [parti.id, awxServerId, jobId, awxDurum, kosu.id],
-      { tekrar: false },
+      { tekrar: false }
     );
-    if (r.rowCount === 1) return {};
+    if (r.rowCount === 1) {
+      return {};
+    }
   } catch (e) {
     yazimHatasi = e;
   }
@@ -519,8 +557,12 @@ async function launchSonucunuBagla(kosu, parti, sonuc) {
     ? `AWX işi başladı; job kimliği normal yoldan yazılamadı: ${M(maskele(yazimHatasi.message), 500)}`
     : 'AWX işi başladıktan sonra koşu/parti sahipliği kaybedildi';
   let uzlasma = (() => {
-    if (jobId == null) return `${neden}; AWX job kimliği yok, iptal doğrulanamadı`;
-    if (iptalEdildi) return `${neden}; AWX iptali istendi`;
+    if (jobId == null) {
+      return `${neden}; AWX job kimliği yok, iptal doğrulanamadı`;
+    }
+    if (iptalEdildi) {
+      return `${neden}; AWX iptali istendi`;
+    }
     return `${neden}; AWX iptali başarısız: ${M(maskele(iptalHatasi?.message), 300) || 'bilinmeyen hata'}`;
   })();
   let uzlasmaKaydi = false;
@@ -531,7 +573,7 @@ async function launchSonucunuBagla(kosu, parti, sonuc) {
         WHERE id = $1
           AND (awx_job_id IS NULL OR (COALESCE(awx_server_id, 0) = $2 AND awx_job_id = $3))`,
       [parti.id, awxServerId, jobId, awxDurum, M(uzlasma, 1000)],
-      { tekrar: false },
+      { tekrar: false }
     );
     uzlasmaKaydi = kurtarma.rowCount === 1;
     if (!uzlasmaKaydi) {
@@ -539,7 +581,7 @@ async function launchSonucunuBagla(kosu, parti, sonuc) {
       const cakisma = await db().query(
         `UPDATE ear_envanter_partileri SET hata = $2 WHERE id = $1`,
         [parti.id, M(uzlasma, 1000)],
-        { tekrar: false },
+        { tekrar: false }
       );
       uzlasmaKaydi = cakisma.rowCount === 1;
     }
@@ -548,13 +590,13 @@ async function launchSonucunuBagla(kosu, parti, sonuc) {
   }
   console.error(
     `[EarEnvanter] kosu ${kosu.id} parti ${parti.parti_no} launch uzlasmasi${uzlasmaKaydi ? '' : ' KAYDEDILEMEDI'}:`,
-    uzlasma,
+    uzlasma
   );
   return {
     sahiplikKaybi: true,
     awxIptal: iptalEdildi,
     uzlasmaKaydi,
-    hata: M(uzlasma, 1000),
+    hata: M(uzlasma, 1000)
   };
 }
 
@@ -563,24 +605,30 @@ async function launchSonucunuBagla(kosu, parti, sonuc) {
 /** set_stats -> host basina playbook siniflamasi. Baska kosuya / partiye / AWX isine aitse kullanilmaz. */
 function statsHaritasi(stats, kosu, parti) {
   const harita = new Map();
-  if (!stats || typeof stats !== 'object') return { harita, uyusmazlik: null };
+  if (!stats || typeof stats !== 'object') {
+    return { harita, uyusmazlik: null };
+  }
   if (kosu.kaynak === 'AWX') {
-    if (String(stats.kaynak) !== 'AWX' || Number(stats.awx_job_id) !== Number(parti.awx_job_id))
+    if (String(stats.kaynak) !== 'AWX' || Number(stats.awx_job_id) !== Number(parti.awx_job_id)) {
       return {
         harita,
-        uyusmazlik: `set_stats başka bir AWX işine ait (${M(stats.awx_job_id, 12)})`,
+        uyusmazlik: `set_stats başka bir AWX işine ait (${M(stats.awx_job_id, 12)})`
       };
+    }
   } else if (
     Number(stats.kosu_no) !== Number(kosu.id) ||
     Number(stats.parti_no) !== Number(parti.parti_no)
-  )
+  ) {
     return {
       harita,
-      uyusmazlik: `set_stats başka bir koşuya ait (${M(stats.kosu_no, 12)}/${M(stats.parti_no, 8)})`,
+      uyusmazlik: `set_stats başka bir koşuya ait (${M(stats.kosu_no, 12)}/${M(stats.parti_no, 8)})`
     };
+  }
   for (const h of Array.isArray(stats.hostlar) ? stats.hostlar : []) {
     const ad = String(h?.host || '').toUpperCase();
-    if (alim.HOST_RE.test(ad)) harita.set(ad, h);
+    if (alim.HOST_RE.test(ad)) {
+      harita.set(ad, h);
+    }
   }
   return { harita, uyusmazlik: null };
 }
@@ -592,25 +640,34 @@ async function hostuAl(kosu, parti, hedef, statsHost, dizin, isNotu) {
   try {
     buf = await alim.hamOku(alim.hamDosyaYolu(dizin, alim.kosuAltDizini(kosu), hedef.host));
   } catch (e) {
-    if (e.kod !== 'DOSYA_YOK')
+    if (e.kod !== 'DOSYA_YOK') {
       return alim.bosHostKaydi({
         partiNo: parti.parti_no,
         ortam: hedef.ortam,
         durum: 'OKUNAMADI',
         playbookDurum,
-        hata: e.message,
+        hata: e.message
       });
+    }
     const paketVardi =
       statsHost &&
       (statsHost.paket === true || statsHost.paket === 'True' || statsHost.paket === 'true');
     const durum = (() => {
-      if (paketVardi) return 'OKUNAMADI';
-      if (playbookDurum && playbookDurum !== 'SONUC') return playbookDurum;
+      if (paketVardi) {
+        return 'OKUNAMADI';
+      }
+      if (playbookDurum && playbookDurum !== 'SONUC') {
+        return playbookDurum;
+      }
       return 'SONUC_YOK';
     })();
     const neden = (() => {
-      if (paketVardi) return "playbook paketi yazdığını bildirdi ama dosya /sw'de yok";
-      if (statsHost) return M(maskele(statsHost.hata), 600) || null;
+      if (paketVardi) {
+        return "playbook paketi yazdığını bildirdi ama dosya /sw'de yok";
+      }
+      if (statsHost) {
+        return M(maskele(statsHost.hata), 600) || null;
+      }
       return isNotu || 'bu host için sonuç gelmedi';
     })();
     return alim.bosHostKaydi({
@@ -618,7 +675,7 @@ async function hostuAl(kosu, parti, hedef, statsHost, dizin, isNotu) {
       ortam: hedef.ortam,
       durum,
       playbookDurum,
-      hata: neden,
+      hata: neden
     });
   }
   try {
@@ -631,7 +688,7 @@ async function hostuAl(kosu, parti, hedef, statsHost, dizin, isNotu) {
       playbookDurum,
       hamBayt: buf.length,
       deployment: alim.deploymentCoz(buf),
-      web: alim.webCoz(buf),
+      web: alim.webCoz(buf)
     });
   } catch (e) {
     return alim.bosHostKaydi({
@@ -640,7 +697,7 @@ async function hostuAl(kosu, parti, hedef, statsHost, dizin, isNotu) {
       durum: 'OKUNAMADI',
       playbookDurum,
       hata: e.message,
-      hamBayt: buf.length,
+      hamBayt: buf.length
     });
   }
 }
@@ -652,8 +709,9 @@ async function partiyiAl(kosu, parti, st) {
   const { harita, uyusmazlik } = statsHaritasi(stats, kosu, parti);
   const dizin = parametreler(kosu).dizin || alim.earDizin();
   const isNotu = (() => {
-    if (st?.status && st.status !== 'successful')
+    if (st?.status && st.status !== 'successful') {
       return `AWX işi ${st.status}${st.jobExplanation ? ': ' + M(maskele(st.jobExplanation), 300) : ''}`;
+    }
     return null;
   })();
   let veri = 0;
@@ -661,11 +719,15 @@ async function partiyiAl(kosu, parti, st) {
     const kayit = await hostuAl(kosu, parti, hedef, harita.get(hedef.host) || null, dizin, isNotu);
     try {
       await alim.hostuYaz(db(), kosu.id, hedef.host, kayit);
-      if (kayit.host.veri_var) veri += 1;
+      if (kayit.host.veri_var) {
+        veri += 1;
+      }
     } catch (e) {
       // Verisi yazilamayan host partinin geri kalanini KILITLEMEZ: OKUNAMADI olarak yazilir. Bos
       // satir da yazilamazsa (DB yok) hata yukari gider; parti ALINIYOR kalir, sonra yeniden alinir.
-      if (!kayit.host.veri_var) throw e;
+      if (!kayit.host.veri_var) {
+        throw e;
+      }
       await alim.hostuYaz(
         db(),
         kosu.id,
@@ -676,20 +738,20 @@ async function partiyiAl(kosu, parti, st) {
           durum: 'OKUNAMADI',
           playbookDurum: kayit.host.playbook_durum,
           hata: `DB'ye yazılamadı: ${M(maskele(e?.message), 300)}`,
-          hamBayt: kayit.host.ham_bayt,
-        }),
+          hamBayt: kayit.host.ham_bayt
+        })
       );
     }
   }
   const notlar = [
     isNotu,
     uyusmazlik,
-    !stats && st?.status === 'successful' ? 'set_stats (ear_envanter_result) yok' : null,
+    !stats && st?.status === 'successful' ? 'set_stats (ear_envanter_result) yok' : null
   ].filter(Boolean);
   await db().query(
     `UPDATE ear_envanter_partileri SET durum = 'BITTI', finished_at = SYSUTCDATETIME(), awx_durum = $2, hata = $3
       WHERE id = $1 AND durum = 'ALINIYOR'`,
-    [parti.id, M(st?.status, 16) || null, M(notlar.join(' · '), 1000) || null],
+    [parti.id, M(st?.status, 16) || null, M(notlar.join(' · '), 1000) || null]
   );
   return { veri, toplam: hostlarOf(parti).length };
 }
@@ -697,16 +759,18 @@ async function partiyiAl(kosu, parti, st) {
 /** Partinin hostlarini veri olmadan yazar (baslatilamadi / iptal). Zaten yazilmis host ezilmez. */
 async function sonucsuzHostlariYaz(kosu, parti, durum, neden) {
   const { rows } = await db().query(`SELECT host FROM ear_envanter_hostlari WHERE kosu_id = $1`, [
-    kosu.id,
+    kosu.id
   ]);
   const yazilmis = new Set((rows || []).map((r) => String(r.host).toUpperCase()));
   for (const h of hostlarOf(parti)) {
-    if (yazilmis.has(h.host)) continue;
+    if (yazilmis.has(h.host)) {
+      continue;
+    }
     await alim.hostuYaz(
       db(),
       kosu.id,
       h.host,
-      alim.bosHostKaydi({ partiNo: parti.parti_no, ortam: h.ortam, durum, hata: neden }),
+      alim.bosHostKaydi({ partiNo: parti.parti_no, ortam: h.ortam, durum, hata: neden })
     );
   }
 }
@@ -716,37 +780,41 @@ async function partiyiKontrolEt(kosu, parti) {
   if (parti.awx_job_id == null) {
     // Is baslatildi ama numarasi yazilamadi (surec dustu): dosyalar yine de alinir.
     const yas = await yasDk(parti.started_at);
-    if (yas == null || yas < KAYIP_IS_DK) return { bekliyor: true };
+    if (yas == null || yas < KAYIP_IS_DK) {
+      return { bekliyor: true };
+    }
     return alimaAl(kosu, parti, {
       status: 'unknown',
       artifacts: {},
-      jobExplanation: 'AWX iş numarası kaydedilemedi',
+      jobExplanation: 'AWX iş numarası kaydedilemedi'
     });
   }
   let st;
   try {
     st = await runner().getJobStatusOnServer(
       Number(parti.awx_server_id) || 0,
-      Number(parti.awx_job_id),
+      Number(parti.awx_job_id)
     );
   } catch (e) {
     const yas = await yasDk(parti.started_at);
-    if (Number(e?.status) === 404 && yas != null && yas >= KAYIP_IS_DK)
+    if (Number(e?.status) === 404 && yas != null && yas >= KAYIP_IS_DK) {
       return alimaAl(kosu, parti, {
         status: 'unknown',
         artifacts: {},
-        jobExplanation: 'AWX işi bulunamadı (404)',
+        jobExplanation: 'AWX işi bulunamadı (404)'
       });
+    }
     return { bekliyor: true, okunamadi: M(maskele(e?.message), 200) };
   }
   if (!TERMINAL.has(st.status)) {
-    if (st.status && st.status !== parti.awx_durum)
+    if (st.status && st.status !== parti.awx_durum) {
       await db()
         .query(`UPDATE ear_envanter_partileri SET awx_durum = $2 WHERE id = $1`, [
           parti.id,
-          M(st.status, 16),
+          M(st.status, 16)
         ])
         .catch(() => {});
+    }
     return { bekliyor: true, status: st.status };
   }
   return alimaAl(kosu, parti, st);
@@ -757,26 +825,30 @@ async function alimaAl(kosu, parti, st) {
     `UPDATE ear_envanter_partileri SET durum = 'ALINIYOR', alim_denemesi = alim_denemesi + 1, alim_at = SYSUTCDATETIME(), awx_durum = $2
       WHERE id = $1 AND durum = 'CALISIYOR'`,
     [parti.id, M(st.status, 16)],
-    { tekrar: false },
+    { tekrar: false }
   );
-  if (r.rowCount !== 1) return { atlandi: true };
+  if (r.rowCount !== 1) {
+    return { atlandi: true };
+  }
   return partiyiAl(kosu, { ...parti, durum: 'ALINIYOR' }, st);
 }
 
 /** Yarida kalmis alim (surec yeniden basladi): 10 dk sonra yeniden; 3 denemeden sonra HATA. */
 async function yarimAlim(kosu, parti) {
   const yas = await yasDk(parti.alim_at);
-  if (yas == null || yas < ALIM_BAYAT_DK) return { bekliyor: true };
+  if (yas == null || yas < ALIM_BAYAT_DK) {
+    return { bekliyor: true };
+  }
   if (Number(parti.alim_denemesi || 0) >= ALIM_DENEME) {
     await db().query(
       `UPDATE ear_envanter_partileri SET durum = 'HATA', finished_at = SYSUTCDATETIME(), hata = $2 WHERE id = $1 AND durum = 'ALINIYOR'`,
-      [parti.id, `sonuçlar ${ALIM_DENEME} denemede alınamadı`],
+      [parti.id, `sonuçlar ${ALIM_DENEME} denemede alınamadı`]
     );
     await sonucsuzHostlariYaz(
       kosu,
       parti,
       'OKUNAMADI',
-      `sonuçlar ${ALIM_DENEME} denemede alınamadı`,
+      `sonuçlar ${ALIM_DENEME} denemede alınamadı`
     );
     return { hata: true };
   }
@@ -784,9 +856,11 @@ async function yarimAlim(kosu, parti) {
     `UPDATE ear_envanter_partileri SET alim_denemesi = alim_denemesi + 1, alim_at = SYSUTCDATETIME()
       WHERE id = $1 AND durum = 'ALINIYOR' AND alim_denemesi = $2`,
     [parti.id, Number(parti.alim_denemesi || 0)],
-    { tekrar: false },
+    { tekrar: false }
   );
-  if (r.rowCount !== 1) return { atlandi: true };
+  if (r.rowCount !== 1) {
+    return { atlandi: true };
+  }
   let st = { status: parti.awx_durum || 'unknown', artifacts: {} };
   if (parti.awx_job_id != null) {
     st = await runner()
@@ -798,7 +872,9 @@ async function yarimAlim(kosu, parti) {
 
 /** DB saatine gore yas (dk); okunamazsa yerel saat. */
 async function yasDk(t) {
-  if (!t) return null;
+  if (!t) {
+    return null;
+  }
   const d = t instanceof Date ? t : new Date(t);
   return Number.isFinite(d.getTime()) ? (Date.now() - d.getTime()) / 60000 : null;
 }
@@ -818,7 +894,7 @@ async function sayim(kosuId) {
             COUNT(h.id) AS alinan
        FROM ear_envanter_kosulari k LEFT JOIN ear_envanter_hostlari h ON h.kosu_id = k.id
       WHERE k.id = $1 GROUP BY k.beklenen`,
-    [kosuId],
+    [kosuId]
   );
   const r = rows?.[0] || {};
   const beklenen = Number(r.beklenen || 0);
@@ -831,13 +907,17 @@ async function sayim(kosuId) {
     kokYok,
     kismi,
     basarisiz: Math.max(0, beklenen - tam - kokYok - kismi),
-    alinan: Number(r.alinan || 0),
+    alinan: Number(r.alinan || 0)
   };
 }
 
 function kosuSonucu(s) {
-  if (s.tam + s.kokYok + s.kismi === 0) return 'BASARISIZ';
-  if (s.kismi === 0 && s.basarisiz === 0) return 'TAMAMLANDI';
+  if (s.tam + s.kokYok + s.kismi === 0) {
+    return 'BASARISIZ';
+  }
+  if (s.kismi === 0 && s.basarisiz === 0) {
+    return 'TAMAMLANDI';
+  }
   return 'KISMI';
 }
 
@@ -845,18 +925,19 @@ function kosuSonucu(s) {
 async function kosuBitir(kosuId, { durum = null, hata: neden = null } = {}) {
   const s = await sayim(kosuId);
   const son = durum || kosuSonucu(s);
-  if (son === 'BASARISIZ' || son === 'IPTAL')
+  if (son === 'BASARISIZ' || son === 'IPTAL') {
     await db().query(
       `UPDATE ear_envanter_partileri SET durum = 'IPTAL', finished_at = SYSUTCDATETIME() WHERE kosu_id = $1 AND durum = 'BEKLIYOR'`,
-      [kosuId],
+      [kosuId]
     );
+  }
   const r = await db().query(
     `UPDATE ear_envanter_kosulari
         SET durum = $2, tam = $3, kismi = $4, kok_yok = $5, basarisiz = $6, finished_at = SYSUTCDATETIME(),
             hata = COALESCE($7, hata)
       WHERE id = $1 AND durum = 'CALISIYOR'`,
     [kosuId, son, s.tam, s.kismi, s.kokYok, s.basarisiz, neden ? M(neden, 1000) : null],
-    { tekrar: false },
+    { tekrar: false }
   );
   return { durum: son, sayim: s, kapandi: r.rowCount === 1 };
 }
@@ -866,22 +947,26 @@ async function sayimTazele(kosuId) {
   const s = await sayim(kosuId);
   await db().query(
     `UPDATE ear_envanter_kosulari SET tam = $2, kismi = $3, kok_yok = $4, basarisiz = $5 WHERE id = $1`,
-    [kosuId, s.tam, s.kismi, s.kokYok, s.basarisiz],
+    [kosuId, s.tam, s.kismi, s.kokYok, s.basarisiz]
   );
 }
 
 /** Admin iptali: bekleyen partiler IPTAL, calisan AWX isi iptal istenir; gelen sonuclar yine alinir. */
 async function kosuIptal(kosuId, kim) {
   const kosu = await kosuOku(kosuId);
-  if (!kosu) throw hata(409, 'Koşu bulunamadı.', 'kosu_yok');
-  if (kosu.durum !== 'CALISIYOR') throw hata(409, `Koşu zaten ${kosu.durum}.`, 'kosu_bitmis');
+  if (!kosu) {
+    throw hata(409, 'Koşu bulunamadı.', 'kosu_yok');
+  }
+  if (kosu.durum !== 'CALISIYOR') {
+    throw hata(409, `Koşu zaten ${kosu.durum}.`, 'kosu_bitmis');
+  }
   const b = await kosuBitir(kosu.id, {
     durum: 'IPTAL',
-    hata: `iptal: ${M(kim, 100) || 'unknown'}`,
+    hata: `iptal: ${M(kim, 100) || 'unknown'}`
   });
   const { rows } = await db().query(
     `SELECT awx_server_id, awx_job_id FROM ear_envanter_partileri WHERE kosu_id = $1 AND durum = 'CALISIYOR' AND awx_job_id IS NOT NULL`,
-    [kosu.id],
+    [kosu.id]
   );
   const iptalEdilen = [];
   for (const p of rows || []) {
@@ -901,28 +986,36 @@ async function kosuIptal(kosuId, kim) {
 async function kosuyuIlerlet(kosu) {
   const { rows } = await db().query(
     `SELECT * FROM ear_envanter_partileri WHERE kosu_id = $1 AND durum IN ('CALISIYOR', 'ALINIYOR') ORDER BY parti_no`,
-    [kosu.id],
+    [kosu.id]
   );
   for (const p of rows || []) {
-    if (p.durum === 'CALISIYOR') await partiyiKontrolEt(kosu, p);
-    else await yarimAlim(kosu, p);
+    if (p.durum === 'CALISIYOR') {
+      await partiyiKontrolEt(kosu, p);
+    } else {
+      await yarimAlim(kosu, p);
+    }
   }
   if (kosu.durum !== 'CALISIYOR') {
-    if ((rows || []).length) await sayimTazele(kosu.id);
+    if ((rows || []).length) {
+      await sayimTazele(kosu.id);
+    }
     return;
   }
   const b = await siradakiPartiyiBaslat(kosu);
-  if (b !== null) return;
+  if (b !== null) {
+    return;
+  }
   const acik = await db().query(
     `SELECT COUNT(*) AS n FROM ear_envanter_partileri WHERE kosu_id = $1 AND durum IN ('BEKLIYOR', 'CALISIYOR', 'ALINIYOR')`,
-    [kosu.id],
+    [kosu.id]
   );
   if (Number(acik.rows?.[0]?.n) === 0) {
     const s = await kosuBitir(kosu.id);
-    if (s.kapandi)
+    if (s.kapandi) {
       console.log(
-        `[EarEnvanter] kosu ${kosu.id} ${s.durum}: tam=${s.sayim.tam} kismi=${s.sayim.kismi} basarisiz=${s.sayim.basarisiz}`,
+        `[EarEnvanter] kosu ${kosu.id} ${s.durum}: tam=${s.sayim.tam} kismi=${s.sayim.kismi} basarisiz=${s.sayim.basarisiz}`
       );
+    }
   }
 }
 
@@ -931,8 +1024,12 @@ const _bildirilen = new Set();
 const _bekle = new Map();
 const BEKLEME_MS = 10 * 60 * 1000;
 function birKez(anahtar, metin) {
-  if (_bildirilen.has(anahtar)) return;
-  if (_bildirilen.size > 500) _bildirilen.clear();
+  if (_bildirilen.has(anahtar)) {
+    return;
+  }
+  if (_bildirilen.size > 500) {
+    _bildirilen.clear();
+  }
   _bildirilen.add(anahtar);
   console.log(metin);
 }
@@ -944,25 +1041,32 @@ function birKez(anahtar, metin) {
  */
 async function zamanlayiciyiKontrolEt(simdi = new Date()) {
   const a = await ayar.oku();
-  if (a.okunamadi) return null;
+  if (a.okunamadi) {
+    return null;
+  }
   const adaylar = ayar.bekleyenZamanlama(a.deger, simdi);
-  if (!adaylar.length) return null;
+  if (!adaylar.length) {
+    return null;
+  }
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey(REGISTRY_KEY).catch(() => null);
-  if (!row || row.enabled === false || !reg.getEffectiveTemplateId(row))
+  if (!row || row.enabled === false || !reg.getEffectiveTemplateId(row)) {
     return { atlandi: 'template_yok' };
+  }
   let son = null;
   for (const z of adaylar) {
     if (z.birlesti) {
       birKez(
         z.anahtar,
-        `[EarEnvanter] ${z.anahtar} OZET ornegi ${z.birlesti} TAM taramasiyla birlesti`,
+        `[EarEnvanter] ${z.anahtar} OZET ornegi ${z.birlesti} TAM taramasiyla birlesti`
       );
       son = son || { atlandi: 'tam_ile_birlesti', anahtar: z.anahtar };
       continue;
     }
     const bekle = _bekle.get(z.anahtar);
-    if (bekle && simdi.getTime() < bekle) continue;
+    if (bekle && simdi.getTime() < bekle) {
+      continue;
+    }
     try {
       const k = await kosuOlustur({
         kip: z.plan.kip,
@@ -970,11 +1074,11 @@ async function zamanlayiciyiKontrolEt(simdi = new Date()) {
         kaynak: 'ZAMANLAYICI',
         baslatan: 'ear-envanter-zamanlayici',
         zamanlayiciAnahtari: z.anahtar,
-        esAnahtarlar: z.esAnahtarlar,
+        esAnahtarlar: z.esAnahtarlar
       });
       if (k) {
         console.log(
-          `[EarEnvanter] plan kosusu ${k.id} acildi (${z.anahtar}, ${k.beklenen} sunucu)`,
+          `[EarEnvanter] plan kosusu ${k.id} acildi (${z.anahtar}, ${k.beklenen} sunucu)`
         );
         return k;
       }
@@ -989,7 +1093,7 @@ async function zamanlayiciyiKontrolEt(simdi = new Date()) {
 
 async function tick(simdi = new Date()) {
   await zamanlayiciyiKontrolEt(simdi).catch((e) =>
-    console.warn('[EarEnvanter] zamanlayici:', maskele(e?.message)),
+    console.warn('[EarEnvanter] zamanlayici:', maskele(e?.message))
   );
   // AWX'ten elle baslatilan bitmis isler kosu olarak acilir; asagidaki tur ayni anda alir.
   await require('./ear-envanter-awx.cjs')
@@ -999,7 +1103,7 @@ async function tick(simdi = new Date()) {
     `SELECT TOP 5 * FROM ear_envanter_kosulari k
       WHERE k.durum = 'CALISIYOR'
          OR EXISTS (SELECT 1 FROM ear_envanter_partileri p WHERE p.kosu_id = k.id AND p.durum IN ('CALISIYOR', 'ALINIYOR'))
-      ORDER BY k.id`,
+      ORDER BY k.id`
   );
   for (const k of rows || []) {
     try {
@@ -1017,9 +1121,13 @@ async function tick(simdi = new Date()) {
 }
 
 function startPoller() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   _timer = setInterval(() => {
-    if (_ticking) return;
+    if (_ticking) {
+      return;
+    }
     _ticking = true;
     tick()
       .catch((e) => console.warn('[EarEnvanter] tick hatasi:', maskele(e?.message)))
@@ -1027,7 +1135,9 @@ function startPoller() {
         _ticking = false;
       });
   }, POLL_SN * 1000);
-  if (_timer.unref) _timer.unref();
+  if (_timer.unref) {
+    _timer.unref();
+  }
   console.log(`[EarEnvanter] poller basladi (${POLL_SN} sn)`);
 }
 
@@ -1064,12 +1174,14 @@ module.exports = {
   tick,
   startPoller,
   _durdurForTest: () => {
-    if (_timer) clearInterval(_timer);
+    if (_timer) {
+      clearInterval(_timer);
+    }
     _timer = null;
     _ticking = false;
     _launch = null;
     _sonSaklama = 0;
     _bildirilen.clear();
     _bekle.clear();
-  },
+  }
 };

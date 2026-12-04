@@ -14,7 +14,7 @@ import {
   CheckIcon,
   ClockIcon,
   ExclamationTriangleIcon,
-  StopCircleIcon,
+  StopCircleIcon
 } from '@heroicons/react/24/outline';
 import {
   scalexApi,
@@ -22,7 +22,7 @@ import {
   type ScaleXMode,
   type ScaleXRunResult,
   type ScaleXWorkload,
-  type ScaleXStoppedItem,
+  type ScaleXStoppedItem
 } from '@/api/scalexApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { humanizeHealth } from '@/utils/scalexHealth';
@@ -51,7 +51,7 @@ const STEP_TITLES: Record<Step, string> = {
   namespace: 'Namespace',
   workloads: 'Uygulamalar',
   operation: 'İşlem ve onay',
-  done: 'Sonuç',
+  done: 'Sonuç'
 };
 const STEP_ORDER: Step[] = ['scope', 'namespace', 'workloads', 'operation', 'done'];
 
@@ -73,7 +73,7 @@ function backTargetFor(s: Step): Step | null {
 const KAPI_RET_KODLARI = new Set([
   'smart_not_configured',
   'scalex_not_configured',
-  'gate_inconsistent',
+  'gate_inconsistent'
 ]);
 
 function fmtElapsed(ms: number): string {
@@ -217,9 +217,13 @@ const ScaleXPage: React.FC = () => {
     runResult ??
     (finished ? ((trackedJob?.result as ScaleXRunResult | null | undefined) ?? null) : null);
   useEffect(() => {
-    if (!startedAt) return;
+    if (!startedAt) {
+      return;
+    }
     const initId = window.setTimeout(() => setElapsed(Date.now() - startedAt), 0);
-    if (finished) return () => window.clearTimeout(initId);
+    if (finished) {
+      return () => window.clearTimeout(initId);
+    }
     const t = setInterval(() => setElapsed(Date.now() - startedAt), 1000);
     return () => {
       window.clearTimeout(initId);
@@ -230,34 +234,52 @@ const ScaleXPage: React.FC = () => {
   // Sağlık kontrolü: iş bitince, yalnızca gerçek bir değişiklik yapıldıysa ve
   // uygulama ayağa kalkması bekleniyorsa.
   useEffect(() => {
-    if (!finished || !sonuc || healthStartedRef.current) return;
-    if (sonuc.mode !== 'apply' || sonuc.action === 'stop') return;
-    if (sonuc.overallStatus === 'FAIL') return; // zaten başarısız, sağlık sormanın anlamı yok
+    if (!finished || !sonuc || healthStartedRef.current) {
+      return;
+    }
+    if (sonuc.mode !== 'apply' || sonuc.action === 'stop') {
+      return;
+    }
+    if (sonuc.overallStatus === 'FAIL') {
+      return;
+    } // zaten başarısız, sağlık sormanın anlamı yok
     healthStartedRef.current = true;
     let alive = true;
     void (async () => {
       try {
         const launched = await scalexApi.discover(
           { env, tenant, namespace, clusters, apps },
-          'health',
+          'health'
         );
-        if (!launched.ok) return;
+        if (!launched.ok) {
+          return;
+        }
         // RITIM ORTAK (utils/scalexYoklama): ilk 12 sn saniyede bir, sonra 3 sn'de bir.
         // Toplam butce ayni (60 sn); biten kontrolun sonucu 3 sn'ye kadar gec gelmez.
         const basladi = Date.now();
         for (let i = 0; i < yoklamaSayisi(60_000); i++) {
           await yoklamaBekle(basladi);
-          if (!alive) return;
+          if (!alive) {
+            return;
+          }
           const st = await scalexApi.discoverStatus(launched.serverId, launched.jobId);
           const httpStatus = (st as any)?._httpStatus;
-          if (httpStatus === 401 || httpStatus === 403) return;
-          if (!st.finished) continue;
-          if (alive) setHealth(st.result?.health || []);
+          if (httpStatus === 401 || httpStatus === 403) {
+            return;
+          }
+          if (!st.finished) {
+            continue;
+          }
+          if (alive) {
+            setHealth(st.result?.health || []);
+          }
           return;
         }
       } catch (e) {
         const httpStatus = (e as Error & { status?: number }).status;
-        if (httpStatus === 401 || httpStatus === 403) return;
+        if (httpStatus === 401 || httpStatus === 403) {
+          return;
+        }
         /* sağlık kontrolü BEST-EFFORT: başarısız olması asıl sonucu gizlemez */
       }
     })();
@@ -272,7 +294,9 @@ const ScaleXPage: React.FC = () => {
   // diye yanlis bir kesinlik verirdi.
   const pollFailed = !!trackedJob?.pollErr;
   useEffect(() => {
-    if (!finished || pollFailed) return;
+    if (!finished || pollFailed) {
+      return;
+    }
     const t = window.setTimeout(() => setStoppedReloadKey((k) => k + 1), 0);
     return () => window.clearTimeout(t);
   }, [finished, pollFailed]);
@@ -281,15 +305,23 @@ const ScaleXPage: React.FC = () => {
   // izleyiciden okunuyor); bu istek son metni, katalog uyarısını getirir ve izleyicinin
   // yoklaması düşmüşse sonucu da tamamlar.
   useEffect(() => {
-    if (!job || !finished) return;
+    if (!job || !finished) {
+      return;
+    }
     let alive = true;
     scalexApi
       .runStatus(job.serverId, job.jobId, { tamCikti: true })
       .then((s) => {
-        if (!alive) return;
-        if (s.result) setRunResult(s.result);
+        if (!alive) {
+          return;
+        }
+        if (s.result) {
+          setRunResult(s.result);
+        }
         setCatalogWarning(s.catalogWarning);
-        if (s.output) setSonCikti(s.output);
+        if (s.output) {
+          setSonCikti(s.output);
+        }
       })
       .catch(() => {
         /* izleyicideki metin ve sonuç yine görünür */
@@ -349,7 +381,9 @@ const ScaleXPage: React.FC = () => {
   }
 
   async function guarded(fn: () => Promise<void>) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -385,7 +419,7 @@ const ScaleXPage: React.FC = () => {
       /** 'schedule' = pencere acilinca otomatik baslat. */
       ocoAction?: 'schedule' | 'later';
     },
-    secim?: ScaleXIslemSecimi,
+    secim?: ScaleXIslemSecimi
   ) {
     const s: ScaleXIslemSecimi = secim ?? {
       action,
@@ -394,7 +428,7 @@ const ScaleXPage: React.FC = () => {
       verificationTimeout,
       allowPartial,
       mailCc,
-      hpaPin,
+      hpaPin
     };
     return guarded(async () => {
       const r = await scalexApi.run({
@@ -419,7 +453,7 @@ const ScaleXPage: React.FC = () => {
           ? {
               restoreTargets: workloads
                 .filter((w) => apps.includes(w.name))
-                .map((w) => w.previousReplicas),
+                .map((w) => w.previousReplicas)
             }
           : {}),
         // TIP HARITASI — YALNIZCA KESIFTEN gelen satirlar. Aynadan turetilen
@@ -433,7 +467,7 @@ const ScaleXPage: React.FC = () => {
         // Kullanicinin ISARETLI biraktigi hedefler. Sunucu bunu yetki suzgecine
         // karsi yeniden dogrular; liste kapsami GENISLETEMEZ, yalnizca daraltir.
         targets: selectedTargets,
-        ...extra,
+        ...extra
       });
       if (!r.ok) {
         // KAPI YANITLARI HATA DEGIL, bir EL SIKISMA adimidir. Yalnizca `setError`
@@ -456,7 +490,7 @@ const ScaleXPage: React.FC = () => {
           setError(
             r.ocoExpired
               ? `${r.message || 'OCO penceresi kapandı.'} Yeni bir OCO kaydı girin ya da pencere açıldığında tekrar deneyin.`
-              : r.message || 'İşlem için ek bilgi gerekiyor — aşağıdaki alanı doldurun.',
+              : r.message || 'İşlem için ek bilgi gerekiyor — aşağıdaki alanı doldurun.'
           );
           return;
         }
@@ -475,7 +509,7 @@ const ScaleXPage: React.FC = () => {
           windowStartText: r.oco?.windowStartText || null,
           ocoNumber: r.oco?.ocoNumber || null,
           extra,
-          schedulable: r.schedulable === true,
+          schedulable: r.schedulable === true
         });
         setStep('done');
         return;
@@ -485,7 +519,7 @@ const ScaleXPage: React.FC = () => {
         setPendingSchedule(null);
         setNotice(
           `İşlem zamanlandı — OCO penceresi açıldığında otomatik başlayacak. ` +
-            `Kaydı aşağıdaki "Zamanlanmış işlemler" listesinden her an iptal edebilir ya da güncelleyebilirsiniz.`,
+            `Kaydı aşağıdaki "Zamanlanmış işlemler" listesinden her an iptal edebilir ya da güncelleyebilirsiniz.`
         );
         setScheduleReload((n) => n + 1);
         // Yeni kayit gorunsun: panel kapaliysa acilir (tercih olarak SAKLANMAZ).
@@ -499,7 +533,7 @@ const ScaleXPage: React.FC = () => {
       // baslatilmadi — tekrar deneyin" yaziyor, kullanici ikinci bir kayit aciyordu.
       if (r.pendingApproval) {
         setNotice(
-          `SMART kaydı açıldı (${r.externalTicketId}). Talep “Kapama Onayı” adımına düştüğünde Smart’ta TAMAMLA’ya basın — basılmadan iş başlamaz. Bu ekranda beklemeniz gerekmez.`,
+          `SMART kaydı açıldı (${r.externalTicketId}). Talep “Kapama Onayı” adımına düştüğünde Smart’ta TAMAMLA’ya basın — basılmadan iş başlamaz. Bu ekranda beklemeniz gerekmez.`
         );
         window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
         setStep('done');
@@ -509,7 +543,7 @@ const ScaleXPage: React.FC = () => {
       // gosterirdi — sessiz bir kilitlenme yerine net bir mesaj.
       if (r.jobId == null || r.serverId == null) {
         setNotice(
-          r.message || 'İşlem başlatılmadı — AWX iş numarası dönmedi. Lütfen tekrar deneyin.',
+          r.message || 'İşlem başlatılmadı — AWX iş numarası dönmedi. Lütfen tekrar deneyin.'
         );
         setStep('done');
         return;
@@ -520,7 +554,7 @@ const ScaleXPage: React.FC = () => {
         fetchStatus: async () => {
           const st = await scalexApi.runStatus(r.serverId, r.jobId);
           return { status: st.status, output: st.output, result: st.result };
-        },
+        }
       });
       setTrackedJobId(id);
       setStep('done');
@@ -528,7 +562,9 @@ const ScaleXPage: React.FC = () => {
   }
 
   function cancel() {
-    if (!job) return;
+    if (!job) {
+      return;
+    }
     return guarded(async () => {
       setCancelling(true);
       try {
@@ -578,8 +614,8 @@ const ScaleXPage: React.FC = () => {
         // "Şu an durdurulmuş" listesinde GitOps bilgisi yok (o keşif `state` modundan
         // geliyor, `workloads`tan değil). `null` = bilinmiyor; önizleme bu yüzden
         // GitOps uyarısı göstermez — yanlış bir "temiz" iddiası yerine sessizlik.
-        gitops: null,
-      },
+        gitops: null
+      }
     ]);
     setAction('restore');
     setExecutionMode('apply');
@@ -599,7 +635,9 @@ const ScaleXPage: React.FC = () => {
   // zaten oyle gosteriyor. Ayni sebeple HPA sabitleme de KAPALI kalir — hedef
   // bilinmiyorken sabitleme sunulamaz (bkz. launch.isHpaPinAllowed).
   function restoreFromResult(targets: { cluster: string; app: string; kind: string }[]) {
-    if (!targets.length) return;
+    if (!targets.length) {
+      return;
+    }
     resetRunState();
     setClusters([...new Set(targets.map((t) => t.cluster))]);
     setApps([...new Set(targets.map((t) => t.app))]);
@@ -618,8 +656,8 @@ const ScaleXPage: React.FC = () => {
         previousReplicas: null,
         restorable: true,
         gitops: null,
-        source: 'mirror',
-      })),
+        source: 'mirror'
+      }))
     );
     setWorkloadsFetchedAt(null);
     setAction('restore');
@@ -714,9 +752,9 @@ const ScaleXPage: React.FC = () => {
                     ? `${clusters.length} cluster`
                     : clusters.join(', ')
                   : '',
-                title: clusters.join(', '),
+                title: clusters.join(', ')
               },
-              { label: 'Namespace', value: namespace },
+              { label: 'Namespace', value: namespace }
             ]}
           />
         </div>
@@ -834,7 +872,7 @@ const ScaleXPage: React.FC = () => {
                     verificationTimeout,
                     allowPartial,
                     mailCc,
-                    hpaPin,
+                    hpaPin
                   }
                 : undefined
             }
@@ -881,7 +919,7 @@ const ScaleXPage: React.FC = () => {
                         onClick={() => {
                           setPendingSchedule(null);
                           setNotice(
-                            'İşlem zamanlanmadı. Pencere açıldığında tekrar deneyebilirsiniz.',
+                            'İşlem zamanlanmadı. Pencere açıldığında tekrar deneyebilirsiniz.'
                           );
                         }}
                       >

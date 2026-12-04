@@ -30,7 +30,7 @@ const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"');
 // (index.cjs'i require etmek express/DB yuklerdi).
 function loadTemplateNamer() {
   const m = SRC.match(
-    /const TEMPLATE_NAME_MAX = \d+;[\s\S]*?\nfunction telnetTemplateName\(namespaces\) \{[\s\S]*?\n\}/,
+    /const TEMPLATE_NAME_MAX = \d+;[\s\S]*?\nfunction telnetTemplateName\(namespaces\) \{[\s\S]*?\n\}/
   );
   assert.ok(m, 'telnetTemplateName bulunamadi — kirpma yok, tasma geri gelmis olabilir');
 
@@ -60,18 +60,18 @@ test('B3: IDOR kontrolu FAIL-CLOSED (kayit yoksa gecirmez)', () => {
   // Hatayi yutup devam eden bos catch: DB tokezlerse koruma tamamen devre disi kalirdi.
   assert.ok(
     !/\} catch \{ \/\* DB hiccup -> fail-open \*\/ \}/.test(SRC),
-    'hatayi yutup geciren bos catch duruyor',
+    'hatayi yutup geciren bos catch duruyor'
   );
   // Sahip DOGRULANAMADIYSA reddedilmeli; "rows.length && ..." kalibi kayit yoksa
   // hicbir sey yapmadan gecirir.
   assert.ok(
     !/if \(rows\.length && rows\[0\]\.username &&/.test(SRC),
-    'kayit yoksa gecirenen eski kalip duruyor',
+    'kayit yoksa gecirenen eski kalip duruyor'
   );
   assert.match(
     SRC,
     /if \(!owner \|\| owner !== me\)/,
-    'sahiplik kanitlanmadikca reddeden kontrol yok',
+    'sahiplik kanitlanmadikca reddeden kontrol yok'
   );
 });
 
@@ -83,7 +83,7 @@ test('B3: DB hatasi da REDDE dusurur (503), sessizce gecirmez', () => {
 test('B3: sahiplik launch aninda bellege de yazilir (fail-closed isin sahibini kilitlemesin)', () => {
   const hits =
     norm(SRC).match(
-      /rememberJobOwner\( ?serverId, ?result\?\.jobId, ?req\.session\?\.user\?\.username,? ?\)/g,
+      /rememberJobOwner\( ?serverId, ?result\?\.jobId, ?req\.session\?\.user\?\.username,? ?\)/g
     ) || [];
   assert.equal(hits.length, 2, 'her iki dalda (openshift + legacy) sahiplik kaydedilmeli');
   assert.match(SRC, /JOB_OWNER_CACHE_MAX/, 'onbellek sinirsiz buyuyemez');
@@ -92,7 +92,7 @@ test('B3: sahiplik launch aninda bellege de yazilir (fail-closed isin sahibini k
 test('B3: gecmis yazilamazsa artik sessiz uyari degil, HATA loglanir', () => {
   assert.ok(
     !/console\.warn\( ?"\[Telnet\] Gecmis kaydedilemedi/.test(norm(SRC)),
-    'sessiz warn duruyor',
+    'sessiz warn duruyor'
   );
   assert.match(norm(SRC), /console\.error\( ?"\[Telnet\] Gecmis YAZILAMADI/);
 });

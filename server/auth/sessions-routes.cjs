@@ -29,20 +29,24 @@ function oturumlariOku(store, username) {
   return new Promise((resolve, reject) => {
     if (typeof store?.listByUser === 'function') {
       return store.listByUser(u, (err, list) => {
-        if (err) return reject(err instanceof Error ? err : new Error(String(err)));
+        if (err) {
+          return reject(err instanceof Error ? err : new Error(String(err)));
+        }
         return resolve(list || []);
       });
     }
     if (typeof store?.all === 'function') {
       return store.all((err, all) => {
-        if (err) return reject(err instanceof Error ? err : new Error(String(err)));
+        if (err) {
+          return reject(err instanceof Error ? err : new Error(String(err)));
+        }
         const girdiler = Array.isArray(all)
           ? all.map((sess) => [sess?.id, sess])
           : Object.entries(all || {});
         resolve(
           girdiler
             .filter(([, sess]) => String(sess.user?.username || '').toLowerCase() === u)
-            .map(([sid, sess]) => ({ sid, sess })),
+            .map(([sid, sess]) => ({ sid, sess }))
         );
       });
     }
@@ -53,9 +57,11 @@ function oturumlariOku(store, username) {
 function sil(store, sid) {
   return new Promise((resolve, reject) =>
     store.destroy(sid, (err) => {
-      if (err) return reject(err instanceof Error ? err : new Error(String(err)));
+      if (err) {
+        return reject(err instanceof Error ? err : new Error(String(err)));
+      }
       return resolve();
-    }),
+    })
   );
 }
 
@@ -63,20 +69,42 @@ function sil(store, sid) {
 function cihazOzeti(ua) {
   const s = String(ua || '');
   const tarayici = (() => {
-    if (/Edg\//.test(s)) return 'Edge';
-    if (/OPR\//.test(s)) return 'Opera';
-    if (/Firefox\//.test(s)) return 'Firefox';
-    if (/Chrome\//.test(s)) return 'Chrome';
-    if (/Safari\//.test(s)) return 'Safari';
-    if (s) return 'Taray\u0131c\u0131';
+    if (/Edg\//.test(s)) {
+      return 'Edge';
+    }
+    if (/OPR\//.test(s)) {
+      return 'Opera';
+    }
+    if (/Firefox\//.test(s)) {
+      return 'Firefox';
+    }
+    if (/Chrome\//.test(s)) {
+      return 'Chrome';
+    }
+    if (/Safari\//.test(s)) {
+      return 'Safari';
+    }
+    if (s) {
+      return 'Taray\u0131c\u0131';
+    }
     return 'Bilinmiyor';
   })();
   const isletim = (() => {
-    if (/Windows/.test(s)) return 'Windows';
-    if (/Android/.test(s)) return 'Android';
-    if (/iPhone|iPad|iOS/.test(s)) return 'iOS';
-    if (/Mac OS X|Macintosh/.test(s)) return 'macOS';
-    if (/Linux/.test(s)) return 'Linux';
+    if (/Windows/.test(s)) {
+      return 'Windows';
+    }
+    if (/Android/.test(s)) {
+      return 'Android';
+    }
+    if (/iPhone|iPad|iOS/.test(s)) {
+      return 'iOS';
+    }
+    if (/Mac OS X|Macintosh/.test(s)) {
+      return 'macOS';
+    }
+    if (/Linux/.test(s)) {
+      return 'Linux';
+    }
     return '';
   })();
   return isletim ? `${tarayici} · ${isletim}` : tarayici;
@@ -98,7 +126,7 @@ function satir(sid, sess, mevcutSid, p) {
     remember: !!(m.remember && p.rememberEnabled),
     ip: m.ip || '',
     ua: m.ua || '',
-    device: cihazOzeti(m.ua),
+    device: cihazOzeti(m.ua)
   };
 }
 
@@ -122,18 +150,24 @@ async function liste(req, username) {
 async function esanliSiniriUygula(req, username) {
   const n = Number(process.env.SESSION_MAX_CONCURRENT);
   const max = Number.isInteger(n) && n > 0 && n <= 100 ? n : 0;
-  if (!max) return 0;
+  if (!max) {
+    return 0;
+  }
   const hepsi = await liste(req, username).catch(() => []);
   const digerleri = hepsi.filter((x) => !x.r.current);
   const fazla = digerleri.length - (max - 1);
-  if (fazla <= 0) return 0;
+  if (fazla <= 0) {
+    return 0;
+  }
   const kapanacak = digerleri
     .sort((a, b) => (a.r.lastSeenAt || 0) - (b.r.lastSeenAt || 0))
     .slice(0, fazla);
-  for (const x of kapanacak) await sil(req.sessionStore, x.sid);
+  for (const x of kapanacak) {
+    await sil(req.sessionStore, x.sid);
+  }
   denetim(req, 'session_revoked', {
     username,
-    detail: `by=concurrency max=${max} count=${kapanacak.length}`,
+    detail: `by=concurrency max=${max} count=${kapanacak.length}`
   });
   return kapanacak.length;
 }
@@ -168,7 +202,9 @@ function initSessionsRoutes(router, { requireAdmin }) {
     try {
       const l = await liste(req, req.session.user.username);
       const hedef = l.filter((x) => !x.r.current);
-      for (const x of hedef) await sil(req.sessionStore, x.sid);
+      for (const x of hedef) {
+        await sil(req.sessionStore, x.sid);
+      }
       denetim(req, 'session_revoked', { detail: `by=self scope=others count=${hedef.length}` });
       res.json({ ok: true, revoked: hedef.length });
     } catch (e) {
@@ -181,8 +217,9 @@ function initSessionsRoutes(router, { requireAdmin }) {
     try {
       const l = await liste(req, req.session.user.username);
       const x = l.find((y) => y.r.id && y.r.id === req.params.id);
-      if (!x)
+      if (!x) {
         return res.status(404).json({ ok: false, error: 'Oturum bulunamadı (kapanmış olabilir).' });
+      }
       if (x.r.current) {
         return res
           .status(400)
@@ -203,7 +240,7 @@ function initSessionsRoutes(router, { requireAdmin }) {
       res.json({
         ok: true,
         username: req.params.username.toLowerCase(),
-        sessions: l.map((x) => x.r),
+        sessions: l.map((x) => x.r)
       });
     } catch (e) {
       res.status(503).json({ ok: false, error: `Oturumlar okunamadı: ${e.message}` });
@@ -216,11 +253,14 @@ function initSessionsRoutes(router, { requireAdmin }) {
       const l = await liste(req, hedefKullanici);
       const id = req.query.id ? String(req.query.id) : null;
       const hedef = id ? l.filter((x) => x.r.id === id) : l.filter((x) => !x.r.current);
-      if (id && !hedef.length)
+      if (id && !hedef.length) {
         return res.status(404).json({ ok: false, error: 'Oturum bulunamadı (kapanmış olabilir).' });
-      for (const x of hedef) await sil(req.sessionStore, x.sid);
+      }
+      for (const x of hedef) {
+        await sil(req.sessionStore, x.sid);
+      }
       denetim(req, 'session_revoked', {
-        detail: `by=admin target=${hedefKullanici} ${id ? 'id=' + id : 'scope=all'} count=${hedef.length}`,
+        detail: `by=admin target=${hedefKullanici} ${id ? 'id=' + id : 'scope=all'} count=${hedef.length}`
       });
       res.json({ ok: true, revoked: hedef.length });
     } catch (e) {

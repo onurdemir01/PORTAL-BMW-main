@@ -20,7 +20,7 @@ type Gorunum = 'analiz' | 'etiketler' | 'karsilastirma';
 
 export default function RetirementAnaliziSekmesi({
   onRetirementAc,
-  baslangic,
+  baslangic
 }: {
   onRetirementAc?: (uygulama: string, not: string) => void;
   baslangic?: { anahtar: string; no: number } | null;
@@ -39,8 +39,11 @@ export default function RetirementAnaliziSekmesi({
     setRetireYuk(true);
     try {
       const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) setRetire(r);
-      else toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      if (r.ok) {
+        setRetire(r);
+      } else {
+        toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -49,7 +52,9 @@ export default function RetirementAnaliziSekmesi({
   }, []);
   // Etiket verisi yalnız etiket görünümü açılınca (ve sekme görünürken) indirilir.
   useAsyncEffect(async () => {
-    if (gorunur && gorunum === 'etiketler' && !retire) await retireYukle();
+    if (gorunur && gorunum === 'etiketler' && !retire) {
+      await retireYukle();
+    }
   }, [gorunur, gorunum, retire, retireYukle]);
 
   return (
@@ -60,9 +65,9 @@ export default function RetirementAnaliziSekmesi({
             ['analiz', 'Karar analizi'],
             [
               'etiketler',
-              `Retirement etiketleri${retire ? ` (${fmtNumber(retire.ozet.toplam)})` : ''}`,
+              `Retirement etiketleri${retire ? ` (${fmtNumber(retire.ozet.toplam)})` : ''}`
             ],
-            ['karsilastirma', 'Karşılaştırma'],
+            ['karsilastirma', 'Karşılaştırma']
           ] as const
         ).map(([id, ad]) => (
           <button
@@ -75,7 +80,7 @@ export default function RetirementAnaliziSekmesi({
             style={{
               borderColor: gorunum === id ? 'var(--accent)' : 'var(--border-subtle)',
               background: gorunum === id ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-              color: gorunum === id ? 'var(--text-primary)' : 'var(--text-secondary)',
+              color: gorunum === id ? 'var(--text-primary)' : 'var(--text-secondary)'
             }}
           >
             {ad}

@@ -36,24 +36,24 @@ const ws = require('./was-state.cjs');
 
 const WAS_KEYS = Object.freeze({
   discover: 'opsx_was_discover',
-  operation: 'opsx_was_operation',
+  operation: 'opsx_was_operation'
 });
 
 // AWX template'inin playbook DOSYA ADI bununla eslesmeli (registry playbook_path ile ayni).
 const EXPECTED_PLAYBOOK = Object.freeze({
   discover: 'opsx_was_discover.yml',
-  operation: 'opsx_was_operation.yml',
+  operation: 'opsx_was_operation.yml'
 });
 
 // ansible_job_history.params.platform - durum uclari BASKA bir isi okuyamasin diye.
 const PLATFORM = Object.freeze({
   discover: 'was-discover',
-  operation: 'was-operation',
+  operation: 'was-operation'
 });
 
 const STATS_KEYS = Object.freeze({
   discover: 'opsx_was_discover_result',
-  operation: 'opsx_was_op_result',
+  operation: 'opsx_was_op_result'
 });
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
@@ -73,18 +73,32 @@ function sameUser(a, b) {
 
 function sendError(res, err) {
   const body = { ok: false, message: err.message };
-  if (err.restriction) body.restriction = err.restriction;
-  if (err.warnings) body.warnings = err.warnings;
-  if (err.lock) body.lock = err.lock;
-  if (err.code) body.code = err.code;
+  if (err.restriction) {
+    body.restriction = err.restriction;
+  }
+  if (err.warnings) {
+    body.warnings = err.warnings;
+  }
+  if (err.lock) {
+    body.lock = err.lock;
+  }
+  if (err.code) {
+    body.code = err.code;
+  }
   res.status(err.status || 500).json(body);
 }
 
 function cleanApp(raw) {
   const app = typeof raw === 'string' ? raw.trim() : '';
-  if (!app) throw httpError(400, 'Uygulama adı gerekli.');
-  if (ws.isNoApp(app)) throw httpError(400, 'NOAPP bir uygulama değil (envanter yer tutucusu).');
-  if (!ws.isValidName(app)) throw httpError(400, 'Uygulama adı beklenmeyen karakter içeriyor.');
+  if (!app) {
+    throw httpError(400, 'Uygulama adı gerekli.');
+  }
+  if (ws.isNoApp(app)) {
+    throw httpError(400, 'NOAPP bir uygulama değil (envanter yer tutucusu).');
+  }
+  if (!ws.isValidName(app)) {
+    throw httpError(400, 'Uygulama adı beklenmeyen karakter içeriyor.');
+  }
   return app;
 }
 
@@ -94,18 +108,22 @@ async function assertAppAllowed(app, user) {
   try {
     await restrictions.assertAllowed('legacy_app', app, user);
   } catch (err) {
-    if (err?.status === 403) throw err;
+    if (err?.status === 403) {
+      throw err;
+    }
     console.warn('[OpsX WAS] erisim kisiti dogrulanamadi - istek reddedildi:', err?.message);
     throw httpError(
       503,
-      'Erişim kısıtlaması doğrulanamadı — işlem reddedildi, lütfen tekrar deneyin.',
+      'Erişim kısıtlaması doğrulanamadı — işlem reddedildi, lütfen tekrar deneyin.'
     );
   }
 }
 
 async function inventoryPool() {
   const pool = await inventoryDb.getPool();
-  if (!pool) throw httpError(503, 'Envanter veritabanına erişilemiyor.');
+  if (!pool) {
+    throw httpError(503, 'Envanter veritabanına erişilemiyor.');
+  }
   return pool;
 }
 
@@ -114,7 +132,7 @@ async function inventoryHostsForApp(app) {
   const r = pool.request();
   r.input('app', app);
   const result = await r.query(
-    `SELECT host, env, os, was_version, status FROM ${getWasAppsTable()} WHERE app = @app`,
+    `SELECT host, env, os, was_version, status FROM ${getWasAppsTable()} WHERE app = @app`
   );
   return ws.shapeInventoryHosts(result.recordset || []);
 }
@@ -136,15 +154,19 @@ async function resolveTemplate(kind) {
   const templateId = playbookRegistry.getEffectiveTemplateId(row);
   const envServer = Number(String(process.env.OPSX_AWX_SERVER_ID || '').trim());
   const serverId = (() => {
-    if (row.awxServerId != null) return Number(row.awxServerId);
-    if (Number.isInteger(envServer) && envServer >= 0) return envServer;
+    if (row.awxServerId != null) {
+      return Number(row.awxServerId);
+    }
+    if (Number.isInteger(envServer) && envServer >= 0) {
+      return envServer;
+    }
     return 0;
   })();
   return {
     templateId: templateId || null,
     serverId,
     keyName,
-    playbookPath: row.playbookPath || '',
+    playbookPath: row.playbookPath || ''
   };
 }
 
@@ -153,7 +175,7 @@ function notConfigured(kind, keyName) {
   return httpError(
     501,
     `OpsX ${label} için AWX job template'i henüz tanımlanmadı. Yönetici, Admin > Playbook ` +
-      `Kayıtları ekranında "${keyName}" satırının Template ID alanını doldurmalı.`,
+      `Kayıtları ekranında "${keyName}" satırının Template ID alanını doldurmalı.`
   );
 }
 
@@ -171,20 +193,26 @@ async function assertTemplatePlaybook(kind, tpl) {
   const expected = basenameOf(tpl.playbookPath) || EXPECTED_PLAYBOOK[kind];
   const { findTemplate } = require('../ansible/template-preflight.cjs');
   const meta = await findTemplate(tpl.serverId, tpl.templateId);
-  if (!meta?.playbook) return;
+  if (!meta?.playbook) {
+    return;
+  }
   const actual = basenameOf(meta.playbook);
   if (actual !== expected) {
     throw httpError(
       409,
       `Playbook Registry eşleşme hatası: "${tpl.keyName}" template ${tpl.templateId} playbook='${actual}', ` +
-        `beklenen='${expected}'. Admin > Playbook Kayıtları'nda Template ID'yi kontrol edin.`,
+        `beklenen='${expected}'. Admin > Playbook Kayıtları'nda Template ID'yi kontrol edin.`
     );
   }
 }
 
 function parseParams(raw) {
-  if (!raw) return {};
-  if (typeof raw === 'object') return raw;
+  if (!raw) {
+    return {};
+  }
+  if (typeof raw === 'object') {
+    return raw;
+  }
   try {
     const p = JSON.parse(String(raw));
     return p && typeof p === 'object' ? p : {};
@@ -209,7 +237,7 @@ async function loadJob(serverId, jobId, { opsFallback = false } = {}) {
   try {
     const own = await db.query(
       `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-      [jobId, serverId],
+      [jobId, serverId]
     );
     if (!own.rows.length) {
       const op = opsFallback ? await ws.loadOpRecord(db, serverId, jobId) : null;
@@ -218,27 +246,27 @@ async function loadJob(serverId, jobId, { opsFallback = false } = {}) {
           ok: true,
           found: true,
           owner: String(op.username || ''),
-          params: parseParams(op.params),
+          params: parseParams(op.params)
         };
       }
       return { ok: true, found: false, owner: null, params: {} };
     }
     const meta = await db.query(
       `SELECT TOP 1 params FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-      [jobId, serverId],
+      [jobId, serverId]
     );
     return {
       ok: true,
       found: true,
       owner: String(own.rows[0].username || ''),
-      params: parseParams(meta.rows[0]?.params),
+      params: parseParams(meta.rows[0]?.params)
     };
   } catch (e) {
     console.warn('[OpsX WAS] is kaydi okunamadi - erisim reddedildi:', e.message);
     return {
       ok: false,
       status: 503,
-      message: 'İş sahipliği doğrulanamadı, lütfen tekrar deneyin.',
+      message: 'İş sahipliği doğrulanamadı, lütfen tekrar deneyin.'
     };
   }
 }
@@ -249,7 +277,9 @@ async function loadJob(serverId, jobId, { opsFallback = false } = {}) {
 async function authorizeJob(req, serverId, jobId, platform) {
   const user = currentUser(req);
   const rec = await loadJob(serverId, jobId, { opsFallback: platform === PLATFORM.operation });
-  if (!rec.ok) return rec;
+  if (!rec.ok) {
+    return rec;
+  }
   const isAdmin = user.role === 'Admin';
   if (!rec.found) {
     return isAdmin
@@ -263,7 +293,7 @@ async function authorizeJob(req, serverId, jobId, platform) {
     try {
       require('../audit/index.cjs').auditPortal(req, 'opsx_was_access_denied', {
         result: 'fail',
-        detail: JSON.stringify({ serverId, jobId, owner: rec.owner || null, platform }),
+        detail: JSON.stringify({ serverId, jobId, owner: rec.owner || null, platform })
       });
     } catch {
       /* denetim best-effort; karar zaten RET */
@@ -303,8 +333,8 @@ async function insertHistory(req, { serverId, templateId, templateName, jobId, s
       templateName,
       jobId,
       status || 'pending',
-      JSON.stringify(params),
-    ],
+      JSON.stringify(params)
+    ]
   );
 }
 
@@ -340,8 +370,12 @@ async function birKezTekrarla(ad, fn) {
 // `started` (AWX) bayat-kesif kuralinda kullanilir (bkz. ws.staleDiscovery).
 async function verifyDiscovery(user, { serverId, jobId, app, host }) {
   const rec = await loadJob(serverId, jobId);
-  if (!rec.ok) throw httpError(rec.status, rec.message);
-  if (!rec.found) throw httpError(403, 'Keşif kaydı bulunamadı — keşfi yeniden çalıştırın.');
+  if (!rec.ok) {
+    throw httpError(rec.status, rec.message);
+  }
+  if (!rec.found) {
+    throw httpError(403, 'Keşif kaydı bulunamadı — keşfi yeniden çalıştırın.');
+  }
   if (rec.params.platform !== PLATFORM.discover) {
     throw httpError(400, 'Gönderilen iş bir WAS keşfi değil.');
   }
@@ -357,18 +391,22 @@ async function verifyDiscovery(user, { serverId, jobId, app, host }) {
   }
   const runner = require('../ansible/runner.cjs');
   const st = await runner.getJobStatusOnServer(serverId, jobId);
-  if (!TERMINAL.has(st.status)) throw httpError(409, 'Keşif henüz bitmedi.');
+  if (!TERMINAL.has(st.status)) {
+    throw httpError(409, 'Keşif henüz bitmedi.');
+  }
   if (st.playbook && basenameOf(st.playbook) !== EXPECTED_PLAYBOOK.discover) {
     throw httpError(409, "Gönderilen iş WAS keşif playbook'u ile çalışmamış.");
   }
   const age = ws.discoveryAge(st.finished);
   if (!age.ok) {
     throw httpError(409, `Keşif sonucu geçersiz (${age.reason}) — keşfi yenileyin.`, {
-      code: 'kesif_eski',
+      code: 'kesif_eski'
     });
   }
   const raw = statsOf(st.artifacts, STATS_KEYS.discover);
-  if (!raw) throw httpError(409, 'Keşif sonucu okunamadı — keşfi yenileyin.');
+  if (!raw) {
+    throw httpError(409, 'Keşif sonucu okunamadı — keşfi yenileyin.');
+  }
   return { discovery: ws.parseDiscoverResult(raw, requested), started: st.started || null };
 }
 
@@ -397,7 +435,7 @@ async function finalizeOpJob({ serverId, jobId, st, owner, params, req, observer
     after: '',
     result: 'OLCULEMEDI',
     steps: [],
-    line: '',
+    line: ''
   };
   if (!parsed && !message) {
     message =
@@ -423,7 +461,7 @@ async function finalizeOpJob({ serverId, jobId, st, owner, params, req, observer
     await db.query(
       `UPDATE ansible_job_history SET status = $3, finished_at = COALESCE(finished_at, GETUTCDATE())
         WHERE job_id = $1 AND awx_server_id = $2 AND (finished_at IS NULL OR status <> $3)`,
-      [jobId, serverId, st.status],
+      [jobId, serverId, st.status]
     );
   } catch (e) {
     console.warn('[OpsX WAS] gecmis durumu guncellenemedi:', e.message);
@@ -441,7 +479,7 @@ async function finalizeOpJob({ serverId, jobId, st, owner, params, req, observer
       finished: st.finished,
       requestId: p.request_id || null,
       username: owner || null,
-      params: p,
+      params: p
     });
   } catch (e) {
     console.warn('[OpsX WAS] sonuc isareti yazilamadi (uzlastirici yeniden dener):', e.message);
@@ -465,8 +503,8 @@ async function finalizeOpJob({ serverId, jobId, st, owner, params, req, observer
         jobId,
         request_id: p.request_id || null,
         ...(fark ? { mismatch: fark } : {}),
-        observedBy: observer || null,
-      }),
+        observedBy: observer || null
+      })
     });
   }
   return { result, message };
@@ -488,7 +526,9 @@ async function reconcileTick({ limit = 20 } = {}) {
       console.warn(`[OpsX WAS] uzlastirici: AWX #${jobId} okunamadi:`, e.message);
       continue;
     }
-    if (!TERMINAL.has(st.status)) continue;
+    if (!TERMINAL.has(st.status)) {
+      continue;
+    }
     const rec = await loadJob(serverId, jobId, { opsFallback: true });
     if (rec.ok && rec.found && rec.params.platform === PLATFORM.operation) {
       await finalizeOpJob({
@@ -498,7 +538,7 @@ async function reconcileTick({ limit = 20 } = {}) {
         owner: rec.owner,
         params: rec.params,
         req: null,
-        observer: 'system:opsx-was-uzlastirici',
+        observer: 'system:opsx-was-uzlastirici'
       });
     } else {
       try {
@@ -514,7 +554,9 @@ async function reconcileTick({ limit = 20 } = {}) {
 
 let reconcileTimer = null;
 function startWasReconciler() {
-  if (reconcileTimer) return;
+  if (reconcileTimer) {
+    return;
+  }
   const sn = Math.max(Number(process.env.OPSX_WAS_RECONCILE_INTERVAL_SECONDS) || 120, 30);
   const run = () =>
     reconcileTick().catch((e) => console.warn('[OpsX WAS] uzlastirici tick hatasi:', e.message));
@@ -528,7 +570,9 @@ function lockBusyError(lock) {
   const row = lock.busy || {};
   const which = String(lock.busyKey || '').startsWith('A|') ? 'Bu uygulamada' : 'Bu JVM üzerinde';
   const who = (() => {
-    if (row.holder) return ` (${row.holder}` + (row.awx_job_id ? `, AWX #${row.awx_job_id})` : ')');
+    if (row.holder) {
+      return ` (${row.holder}` + (row.awx_job_id ? `, AWX #${row.awx_job_id})` : ')');
+    }
     return '';
   })();
   return httpError(
@@ -541,9 +585,9 @@ function lockBusyError(lock) {
         scope: String(lock.busyKey || '').startsWith('A|') ? 'app' : 'target',
         holder: row.holder || null,
         target: row.target_desc || null,
-        jobId: row.awx_job_id ?? null,
-      },
-    },
+        jobId: row.awx_job_id ?? null
+      }
+    }
   );
 }
 
@@ -554,7 +598,9 @@ function initOpsXWas(app, deps = {}) {
     requireAuth = (req, res) => res.status(401).json({ ok: false, message: 'Auth modülü yok.' });
     try {
       const authMod = require('../auth/index.cjs');
-      if (typeof authMod.requireAuth === 'function') requireAuth = authMod.requireAuth;
+      if (typeof authMod.requireAuth === 'function') {
+        requireAuth = authMod.requireAuth;
+      }
     } catch {
       /* auth modulu yoksa deny kalir */
     }
@@ -573,7 +619,7 @@ function initOpsXWas(app, deps = {}) {
       r.input('q', `%${term}%`);
       const result = await r.query(
         `SELECT DISTINCT TOP (${APP_LIST_MAX + 1}) app FROM ${getWasAppsTable()} ` +
-          `WHERE app LIKE @q AND UPPER(LTRIM(RTRIM(app))) <> 'NOAPP' ORDER BY app`,
+          `WHERE app LIKE @q AND UPPER(LTRIM(RTRIM(app))) <> 'NOAPP' ORDER BY app`
       );
       const hepsi = (result.recordset || [])
         .map((x) => String(x.app || '').trim())
@@ -587,7 +633,7 @@ function initOpsXWas(app, deps = {}) {
       } catch (e) {
         console.warn(
           '[OpsX WAS] uygulama listesi kisit filtresi basarisiz - liste verilmedi:',
-          e.message,
+          e.message
         );
         throw httpError(503, 'Erişim kısıtlamaları okunamadı — liste gösterilemiyor.');
       }
@@ -622,15 +668,23 @@ function initOpsXWas(app, deps = {}) {
         const appName = cleanApp(req.body?.app);
         await assertAppAllowed(appName, user);
         const inv = await inventoryHostsForApp(appName);
-        if (!inv.length) throw httpError(404, `${appName} WAS envanterinde bulunamadı.`);
+        if (!inv.length) {
+          throw httpError(404, `${appName} WAS envanterinde bulunamadı.`);
+        }
         let hosts;
         if (req.body?.hosts !== undefined) {
-          if (!Array.isArray(req.body.hosts)) throw httpError(400, 'hosts bir liste olmalı.');
+          if (!Array.isArray(req.body.hosts)) {
+            throw httpError(400, 'hosts bir liste olmalı.');
+          }
           hosts = [...new Set(req.body.hosts.map((h) => ws.normalizeHost(h)).filter(Boolean))];
           for (const h of hosts) {
             const row = inv.find((x) => x.host === h);
-            if (!row) throw httpError(400, `${h} bu uygulamanın envanterinde yok.`);
-            if (!row.selectable) throw httpError(400, `${h}: ${row.reason}`);
+            if (!row) {
+              throw httpError(400, `${h} bu uygulamanın envanterinde yok.`);
+            }
+            if (!row.selectable) {
+              throw httpError(400, `${h}: ${row.reason}`);
+            }
           }
         } else {
           hosts = inv.filter((h) => h.selectable).map((h) => h.host);
@@ -638,19 +692,21 @@ function initOpsXWas(app, deps = {}) {
         if (!hosts.length) {
           throw httpError(
             400,
-            'Keşfedilecek Linux sunucusu yok (AIX ve diğerleri bu sürümde desteklenmiyor).',
+            'Keşfedilecek Linux sunucusu yok (AIX ve diğerleri bu sürümde desteklenmiyor).'
           );
         }
         if (hosts.length > ws.MAX_DISCOVER_HOSTS) {
           throw httpError(
             400,
             `Tek keşifte en çok ${ws.MAX_DISCOVER_HOSTS} sunucu taranır (${hosts.length} seçildi) — sunucu seçin.`,
-            { code: 'cok_sunucu' },
+            { code: 'cok_sunucu' }
           );
         }
 
         const tpl = await resolveTemplate('discover');
-        if (!tpl.templateId) throw notConfigured('discover', tpl.keyName);
+        if (!tpl.templateId) {
+          throw notConfigured('discover', tpl.keyName);
+        }
         await assertTemplatePlaybook('discover', tpl);
         // was_server_filter = uygulama (JVM) adi: betik yalniz o JVM'i ve ayni kumedeki
         // kardeslerini olcer. Cok JVM'li hostta hedef JVM kesif butcesi (300 sn) dolmadan
@@ -660,7 +716,7 @@ function initOpsXWas(app, deps = {}) {
           tpl.serverId,
           tpl.templateId,
           extraVars,
-          { label: tpl.keyName },
+          { label: tpl.keyName }
         );
         const runner = require('../ansible/runner.cjs');
         // limit BILEREK '' - AWX'e limit GONDERILMEZ (dosya basi).
@@ -669,7 +725,7 @@ function initOpsXWas(app, deps = {}) {
           tpl.templateId,
           extraVars,
           '',
-          user,
+          user
         );
         try {
           await insertHistory(req, {
@@ -678,44 +734,50 @@ function initOpsXWas(app, deps = {}) {
             templateName: 'OpsX: WAS keşfi',
             jobId: result?.jobId,
             status: result?.status,
-            params: { platform: PLATFORM.discover, app: appName, target_hosts: hosts.join(',') },
+            params: { platform: PLATFORM.discover, app: appName, target_hosts: hosts.join(',') }
           });
         } catch (e) {
           console.warn('[OpsX WAS] kesif gecmisi yazilamadi:', e.message);
           throw httpError(
             503,
-            'Keşif başlatıldı ama kaydı yazılamadı; sonucu size gösterilemez. Lütfen tekrar deneyin.',
+            'Keşif başlatıldı ama kaydı yazılamadı; sonucu size gösterilemez. Lütfen tekrar deneyin.'
           );
         }
         audit(req, 'opsx_was_discover', {
-          detail: JSON.stringify({ app: appName, hosts, jobId: result?.jobId ?? null }),
+          detail: JSON.stringify({ app: appName, hosts, jobId: result?.jobId ?? null })
         });
         console.log(
-          `[OpsX WAS] ${user.username} -> kesif app=${appName} hosts=${hosts.join(',')} template=${tpl.templateId} server=${tpl.serverId} job=${result?.jobId ?? '?'}`,
+          `[OpsX WAS] ${user.username} -> kesif app=${appName} hosts=${hosts.join(',')} template=${tpl.templateId} server=${tpl.serverId} job=${result?.jobId ?? '?'}`
         );
         res.json({
           ok: true,
           jobId: result?.jobId ?? null,
           status: result?.status ?? null,
           awxServerId: tpl.serverId,
-          hosts,
+          hosts
         });
       } catch (err) {
         sendError(res, err);
       }
-    },
+    }
   );
 
   // GET /api/opsx/was/discover/:serverId/:jobId/status
   app.get('/api/opsx/was/discover/:serverId/:jobId/status', requireAuth, async (req, res) => {
     const ids = parseIds(req);
-    if (!ids) return res.status(400).json({ ok: false, message: 'Geçersiz sunucu/iş numarası.' });
+    if (!ids) {
+      return res.status(400).json({ ok: false, message: 'Geçersiz sunucu/iş numarası.' });
+    }
     try {
       const auth = await authorizeJob(req, ids.serverId, ids.jobId, PLATFORM.discover);
-      if (!auth.ok) return res.status(auth.status).json({ ok: false, message: auth.message });
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, message: auth.message });
+      }
       const runner = require('../ansible/runner.cjs');
       const st = await runner.getJobStatusOnServer(ids.serverId, ids.jobId);
-      if (!TERMINAL.has(st.status)) return res.json({ ok: true, status: st.status });
+      if (!TERMINAL.has(st.status)) {
+        return res.json({ ok: true, status: st.status });
+      }
       // BASARISIZ ISTE DE ARTIFACT OKUNUR (bkz. index.cjs, 2026-09-30 notu).
       const raw = statsOf(st.artifacts, STATS_KEYS.discover);
       if (!raw) {
@@ -725,7 +787,7 @@ function initOpsXWas(app, deps = {}) {
           message:
             st.status === 'successful'
               ? "İş tamamlandı ancak keşif sonucu alınamadı — playbook'un set_stats adımını kontrol edin."
-              : 'Keşif sonucu alınamadı (iş başarısız oldu).',
+              : 'Keşif sonucu alınamadı (iş başarısız oldu).'
         });
       }
       const appName = String(auth.params.app || '');
@@ -739,7 +801,7 @@ function initOpsXWas(app, deps = {}) {
           appLock = {
             holder: row.holder || null,
             target: row.target_desc || null,
-            jobId: row.awx_job_id ?? null,
+            jobId: row.awx_job_id ?? null
           };
         }
       } catch {
@@ -753,14 +815,14 @@ function initOpsXWas(app, deps = {}) {
           host: h.host,
           overall: h.overall,
           reason: h.reason,
-          hasApp: targets.some((t) => t.host === h.host),
+          hasApp: targets.some((t) => t.host === h.host)
         })),
         targets,
         finishedAt: st.finished || null,
         validUntil: Number.isFinite(finishedMs)
           ? new Date(finishedMs + ws.DISCOVERY_MAX_AGE_MS).toISOString()
           : null,
-        appLock,
+        appLock
       });
     } catch (err) {
       sendError(res, err);
@@ -783,16 +845,22 @@ function initOpsXWas(app, deps = {}) {
       }
       const appName = cleanApp(b.app);
       const host = ws.normalizeHost(b.host);
-      if (!ws.isValidName(host)) throw httpError(400, 'Geçersiz sunucu adı.');
+      if (!ws.isValidName(host)) {
+        throw httpError(400, 'Geçersiz sunucu adı.');
+      }
       const profile = b.profile.trim();
       const cell = b.cell.trim();
       const node = b.node.trim();
       const server = b.server.trim();
       const operation = b.operation;
-      if (!ws.OPERATIONS.includes(operation)) throw httpError(400, 'Geçersiz işlem.');
+      if (!ws.OPERATIONS.includes(operation)) {
+        throw httpError(400, 'Geçersiz işlem.');
+      }
 
       // 2) ACIK ONAY: kutu + JVM adinin elle yazilmasi.
-      if (b.confirmed !== true) throw httpError(400, 'Bu işlem açık onay ister (confirmed).');
+      if (b.confirmed !== true) {
+        throw httpError(400, 'Bu işlem açık onay ister (confirmed).');
+      }
       if (typeof b.confirmText !== 'string' || b.confirmText.trim() !== server) {
         throw httpError(400, 'Onay metni JVM adıyla birebir aynı olmalı.');
       }
@@ -808,8 +876,12 @@ function initOpsXWas(app, deps = {}) {
       // 5) Host bu uygulamanin envanterinde ve Linux.
       const inv = await inventoryHostsForApp(appName);
       const invHost = inv.find((h) => h.host === host);
-      if (!invHost) throw httpError(400, `${host} bu uygulamanın envanterinde yok.`);
-      if (!invHost.selectable) throw httpError(400, `${host}: ${invHost.reason}`);
+      if (!invHost) {
+        throw httpError(400, `${host} bu uygulamanın envanterinde yok.`);
+      }
+      if (!invHost.selectable) {
+        throw httpError(400, `${host}: ${invHost.reason}`);
+      }
 
       // 6) Kesif: ayni kullanici, <= 15 dk, hedef olculmus.
       const discoverJobId = Number(b.discoverJobId);
@@ -826,22 +898,26 @@ function initOpsXWas(app, deps = {}) {
         serverId: discoverServerId,
         jobId: discoverJobId,
         app: appName,
-        host,
+        host
       });
       const target = ws.findTarget(discovery, { host, profile, cell, node, server });
       const gate = ws.gateOperation(target, operation);
-      if (!gate.ok) throw httpError(gate.status, gate.message, { code: 'durum_kapisi' });
+      if (!gate.ok) {
+        throw httpError(gate.status, gate.message, { code: 'durum_kapisi' });
+      }
       const warnings = ws.computeWarnings(discovery, target, operation);
       if (warnings.length && b.ackWarnings !== true) {
         throw httpError(409, 'Bu işlem için uyarıları okuyup onaylamanız gerekiyor.', {
           code: 'uyari_onayi',
-          warnings,
+          warnings
         });
       }
 
       // 7) Template.
       const tpl = await resolveTemplate('operation');
-      if (!tpl.templateId) throw notConfigured('operation', tpl.keyName);
+      if (!tpl.templateId) {
+        throw notConfigured('operation', tpl.keyName);
+      }
       await assertTemplatePlaybook('operation', tpl);
       const requestId = crypto.randomUUID();
       const extraVars = {
@@ -853,13 +929,13 @@ function initOpsXWas(app, deps = {}) {
         operation,
         consent: true,
         confirm_text: server,
-        opsx_request_id: requestId,
+        opsx_request_id: requestId
       };
       await require('../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
         tpl.serverId,
         tpl.templateId,
         extraVars,
-        { label: tpl.keyName },
+        { label: tpl.keyName }
       );
 
       // 8) Kilit (uygulama + hedef). DB hatasi = RET.
@@ -876,13 +952,15 @@ function initOpsXWas(app, deps = {}) {
           isJobTerminal: async (sid, jid) => {
             const s = await runner.getJobStatusOnServer(sid, jid);
             return { terminal: TERMINAL.has(s.status), finished: s.finished || null };
-          },
+          }
         });
       } catch (e) {
         console.warn('[OpsX WAS] kilit alinamadi (DB) - islem reddedildi:', e.message);
         throw httpError(503, 'İşlem kilidi alınamadı — işlem başlatılmadı, lütfen tekrar deneyin.');
       }
-      if (!lock.ok) throw lockBusyError(lock);
+      if (!lock.ok) {
+        throw lockBusyError(lock);
+      }
 
       // 8b) BAYAT KESIF (LB cifti): kesif bu uygulamadaki SON islem bitmeden baslamissa
       // kardeslerin durumu (SON_CALISAN) o islemden onceki olcumdur - RED. Kilit ALINDIKTAN
@@ -896,7 +974,7 @@ function initOpsXWas(app, deps = {}) {
         console.warn('[OpsX WAS] son islem zamani okunamadi - islem reddedildi:', e.message);
         throw httpError(
           503,
-          'Uygulamanın son işlem zamanı okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.',
+          'Uygulamanın son işlem zamanı okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.'
         );
       }
       if (bayat) {
@@ -905,7 +983,7 @@ function initOpsXWas(app, deps = {}) {
           409,
           `Keşif sonucu bu uygulamadaki son WAS işlemine göre bayat (${bayat}). Diğer sunuculardaki ` +
             'durum değişmiş olabilir — keşfi yenileyin.',
-          { code: 'kesif_eski' },
+          { code: 'kesif_eski' }
         );
       }
 
@@ -913,7 +991,9 @@ function initOpsXWas(app, deps = {}) {
       let result;
       try {
         result = await runner.launchJobOnServer(tpl.serverId, tpl.templateId, extraVars, '', user);
-        if (result?.jobId == null) throw httpError(502, 'AWX iş numarası döndürmedi.');
+        if (result?.jobId == null) {
+          throw httpError(502, 'AWX iş numarası döndürmedi.');
+        }
       } catch (e) {
         try {
           await ws.releaseLocks(db, keys, requestId);
@@ -925,7 +1005,7 @@ function initOpsXWas(app, deps = {}) {
       try {
         await ws.bindLocks(db, keys, requestId, {
           awxServerId: tpl.serverId,
-          awxJobId: result.jobId,
+          awxJobId: result.jobId
         });
       } catch (e) {
         // Kilit tam TTL ile alindi; baglanamamasi yalniz erken birakmayi geciktirir.
@@ -944,7 +1024,7 @@ function initOpsXWas(app, deps = {}) {
         operation,
         env: invHost.env,
         discover_job_id: discoverJobId,
-        request_id: requestId,
+        request_id: requestId
       };
       // Is ZATEN baslatildi: kayit hatasi istegi geri cevirmez ama SESSIZCE YUTULMAZ. Iki
       // bagimsiz kayit (genel gecmis + WAS islem kaydi), her biri bir kez yeniden denenir;
@@ -956,8 +1036,8 @@ function initOpsXWas(app, deps = {}) {
           templateName: 'OpsX: WAS işlem',
           jobId: result.jobId,
           status: result.status,
-          params,
-        }),
+          params
+        })
       );
       const opsOk = await birKezTekrarla('islem kaydi', () =>
         ws.insertOpRecord(db, {
@@ -965,8 +1045,8 @@ function initOpsXWas(app, deps = {}) {
           jobId: result.jobId,
           requestId,
           username: user.username || 'unknown',
-          params,
-        }),
+          params
+        })
       );
       const kayitVar = historyOk || opsOk;
       audit(req, 'opsx_was_operation', {
@@ -977,11 +1057,11 @@ function initOpsXWas(app, deps = {}) {
           jobId: result.jobId,
           warnings: warnings.map((w) => w.code),
           ...(historyOk ? {} : { historyMissing: true }),
-          ...(opsOk ? {} : { opsRecordMissing: true }),
-        }),
+          ...(opsOk ? {} : { opsRecordMissing: true })
+        })
       });
       console.log(
-        `[OpsX WAS] ${user.username} -> ${operation} app=${appName} host=${host} cell=${cell} node=${node} server=${server} template=${tpl.templateId} server=${tpl.serverId} job=${result.jobId}`,
+        `[OpsX WAS] ${user.username} -> ${operation} app=${appName} host=${host} cell=${cell} node=${node} server=${server} template=${tpl.templateId} server=${tpl.serverId} job=${result.jobId}`
       );
       res.json({
         ok: true,
@@ -996,9 +1076,9 @@ function initOpsXWas(app, deps = {}) {
           : {
               warning:
                 `İşlem başlatıldı (AWX #${result.jobId}) ancak kaydı Portal veritabanına yazılamadı: sonucu bu ` +
-                `ekrandan izlenemeyebilir. Durumu AWX'te #${result.jobId} numaralı işten kontrol edin.`,
+                `ekrandan izlenemeyebilir. Durumu AWX'te #${result.jobId} numaralı işten kontrol edin.`
             }),
-        sentBody: { extra_vars: extraVars },
+        sentBody: { extra_vars: extraVars }
       });
     } catch (err) {
       sendError(res, err);
@@ -1008,21 +1088,27 @@ function initOpsXWas(app, deps = {}) {
   // GET /api/opsx/was/run/:serverId/:jobId/status - canli cikti + terminalde sonuc.
   app.get('/api/opsx/was/run/:serverId/:jobId/status', requireAuth, async (req, res) => {
     const ids = parseIds(req);
-    if (!ids) return res.status(400).json({ ok: false, message: 'Geçersiz sunucu/iş numarası.' });
+    if (!ids) {
+      return res.status(400).json({ ok: false, message: 'Geçersiz sunucu/iş numarası.' });
+    }
     try {
       const auth = await authorizeJob(req, ids.serverId, ids.jobId, PLATFORM.operation);
-      if (!auth.ok) return res.status(auth.status).json({ ok: false, message: auth.message });
+      if (!auth.ok) {
+        return res.status(auth.status).json({ ok: false, message: auth.message });
+      }
       const runner = require('../ansible/runner.cjs');
       const st = await runner.getJobStatusOnServer(ids.serverId, ids.jobId);
       let output = '';
       try {
         output = ws.maskSecrets(
-          (await runner.getJobOutputOnServer(ids.serverId, ids.jobId))?.output || '',
+          (await runner.getJobOutputOnServer(ids.serverId, ids.jobId))?.output || ''
         );
       } catch {
         /* cikti ikincil; durum yine doner */
       }
-      if (!TERMINAL.has(st.status)) return res.json({ ok: true, status: st.status, output });
+      if (!TERMINAL.has(st.status)) {
+        return res.json({ ok: true, status: st.status, output });
+      }
 
       const { result, message } = await finalizeOpJob({
         serverId: ids.serverId,
@@ -1031,7 +1117,7 @@ function initOpsXWas(app, deps = {}) {
         owner: auth.owner,
         params: auth.params,
         req,
-        observer: currentUser(req).username || null,
+        observer: currentUser(req).username || null
       });
       res.json({
         ok: true,
@@ -1039,7 +1125,7 @@ function initOpsXWas(app, deps = {}) {
         output,
         result,
         severity: ws.resultSeverity(result.result),
-        ...(message ? { message } : {}),
+        ...(message ? { message } : {})
       });
     } catch (err) {
       sendError(res, err);
@@ -1047,7 +1133,9 @@ function initOpsXWas(app, deps = {}) {
   });
 
   // Uzlastirici: testler `reconcile: false` verir ve reconcileTick'i dogrudan cagirir.
-  if (deps.reconcile !== false && process.env.OPSX_WAS_RECONCILE !== '0') startWasReconciler();
+  if (deps.reconcile !== false && process.env.OPSX_WAS_RECONCILE !== '0') {
+    startWasReconciler();
+  }
 
   console.log('[OpsX] WAS endpoints mounted at /api/opsx/was');
 }
@@ -1071,5 +1159,5 @@ module.exports = {
   WAS_KEYS,
   EXPECTED_PLAYBOOK,
   PLATFORM,
-  STATS_KEYS,
+  STATS_KEYS
 };

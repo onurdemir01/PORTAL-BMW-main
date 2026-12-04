@@ -12,7 +12,7 @@ import {
   ArrowPathIcon,
   ArrowDownTrayIcon,
   MagnifyingGlassIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { denetimApi, type AppEnvsResult } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
@@ -38,7 +38,9 @@ export default function AppEnvs() {
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -60,15 +62,23 @@ export default function AppEnvs() {
     void (async () => {
       try {
         const r = await denetimApi.appEnvs(source);
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setData(r);
           setErr('');
-        } else setErr(r.message || 'Veri alınamadı.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive) setErr(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -77,11 +87,17 @@ export default function AppEnvs() {
   }, [source]);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     return data.rows.filter((r) => {
-      if (onlyMissing && r.missingCount === 0) return false;
-      if (needle && !r.base.toLowerCase().includes(needle)) return false;
+      if (onlyMissing && r.missingCount === 0) {
+        return false;
+      }
+      if (needle && !r.base.toLowerCase().includes(needle)) {
+        return false;
+      }
       return true;
     });
   }, [data, q, onlyMissing]);
@@ -91,10 +107,12 @@ export default function AppEnvs() {
     return needle ? list.filter((x) => x.app.toLowerCase().includes(needle)) : list;
   };
 
-  if (loading && !data) return <LoadingLogo />;
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
   // Hata ekranin YERINE cizilir; bu yuzden yeniden deneme yolu burada olmali (eskiden yalniz metin
   // vardi: Yenile basarisiz olunca dugme de kayboluyor, sayfayi yenilemek gerekiyordu).
-  if (err)
+  if (err) {
     return (
       <LoadError
         title="Uygulama ortamları okunamadı"
@@ -103,7 +121,10 @@ export default function AppEnvs() {
         retrying={loading}
       />
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
 
   const envs = data.envs;
   const sapma = filtered(data.nonStandard);
@@ -132,7 +153,7 @@ export default function AppEnvs() {
             [
               { id: 'matris', label: `Matris (${nf(data.totalApps)})` },
               { id: 'sapma', label: `Ad kuralı dışı (${nf(data.nonStandard.length)})` },
-              { id: 'celiski', label: `Çelişki (${nf(data.conflicts.length)})` },
+              { id: 'celiski', label: `Çelişki (${nf(data.conflicts.length)})` }
             ] as const
           ).map((v) => (
             <button
@@ -165,7 +186,7 @@ export default function AppEnvs() {
               checked={onlyMissing}
               onChange={(e) => setOnlyMissing(e.target.checked)}
             />
-            Sadece eksiği olanlar
+            <span>Sadece eksiği olanlar</span>
           </label>
         )}
 
@@ -179,19 +200,19 @@ export default function AppEnvs() {
                     rows.map((r) => [
                       r.base,
                       ...envs.map((e) => (r.envs[e] ? 'VAR' : 'YOK')),
-                      r.missing.join(' '),
-                    ]),
+                      r.missing.join(' ')
+                    ])
                   )
                 : view === 'sapma'
                   ? csvDownload(
                       'ad_kurali_disi_' + source,
                       ['uygulama', 'sebep', 'env_sutunu', 'sunucular'],
-                      sapma.map((n) => [n.app, n.reason, n.envColumn.join(' '), n.hosts.join(' ')]),
+                      sapma.map((n) => [n.app, n.reason, n.envColumn.join(' '), n.hosts.join(' ')])
                     )
                   : csvDownload(
                       'ortam_celiskisi_' + source,
                       ['uygulama', 'ad_ortami', 'env_sutunu', 'sunucular'],
-                      celiski.map((c) => [c.app, c.nameEnv, c.envColumn, c.hosts.join(' ')]),
+                      celiski.map((c) => [c.app, c.nameEnv, c.envColumn, c.hosts.join(' ')])
                     )
             }
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -374,11 +395,14 @@ export default function AppEnvs() {
             <span>
               Uygulama adının söylediği ortam ile envanterdeki{' '}
               <code className="px-1 rounded bg-white/70 border border-amber-200">env</code> sütunu
-              uyuşmuyor. env sütunu <b>sunucu adından</b> türetilir, yani bu uygulamalar adlarının
-              işaret ettiğinden başka bir ortamın sunucusunda çalışıyor olabilir. Not: sunucu adı
-              geliştirme ile testi ayırt edemediği için (ikisi de “Test” yazar)
+              uyuşmuyor. env sütunu <b>sunucu adından</b>{' '}
+              <span>
+                türetilir, yani bu uygulamalar adlarının işaret ettiğinden başka bir ortamın
+                sunucusunda çalışıyor olabilir. Not: sunucu adı geliştirme ile testi ayırt edemediği
+                için (ikisi de “Test” yazar)
+              </span>
               <code className="px-1 rounded bg-white/70 border border-amber-200 mx-1">-D</code>
-              uygulamaları bu listeye <b>girmez</b> — sahte uyarı üretmemek için.
+              <span>uygulamaları bu listeye</span> <b>girmez</b> — sahte uyarı üretmemek için.
             </span>
           </p>
           <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">

@@ -14,7 +14,7 @@ const {
   envFromInventory,
   siteOfHost,
   tierOfHost,
-  UNKNOWN_ENV,
+  UNKNOWN_ENV
 } = require('./nginx-hosts.cjs');
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -28,10 +28,12 @@ function isMissingTableError(err) {
 async function readLatestAuditDate(query) {
   try {
     return await query(
-      `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Audit_Hosts`,
+      `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Audit_Hosts`
     );
   } catch (err) {
-    if (isMissingTableError(err)) return { recordset: [], _missing: true };
+    if (isMissingTableError(err)) {
+      return { recordset: [], _missing: true };
+    }
     throw err;
   }
 }
@@ -71,7 +73,7 @@ function summarizeAudit({
   files,
   inventory,
   exceptions,
-  allowed,
+  allowed
 }) {
   // KABUL EDILEN DEGERLER (2026-09-22): directive -> Set(value). Referansla eslesmeyen ama listede
   // olan global deger bulgu sayilmaz (accepted); host'un settingsMismatch sayaci ona gore duser.
@@ -80,15 +82,19 @@ function summarizeAudit({
     const d = String(a.directive || '')
       .trim()
       .toLowerCase();
-    if (!d) continue;
-    if (!allowedMap.has(d)) allowedMap.set(d, new Set());
+    if (!d) {
+      continue;
+    }
+    if (!allowedMap.has(d)) {
+      allowedMap.set(d, new Set());
+    }
     allowedMap.get(d).add(normVal(a.value));
   }
   const isAllowed = (directive, value) => {
     const s = allowedMap.get(
       String(directive || '')
         .trim()
-        .toLowerCase(),
+        .toLowerCase()
     );
     return !!s && s.has(normVal(value));
   };
@@ -103,19 +109,27 @@ function summarizeAudit({
   const invEnv = new Map();
   for (const r of inventory || []) {
     const h = H(r.host);
-    if (h) invEnv.set(h, envFromInventory(r.env));
+    if (h) {
+      invEnv.set(h, envFromInventory(r.env));
+    }
   }
   const envOf = (host) => {
     const byName = envOfHost(host);
-    if (byName !== UNKNOWN_ENV) return { env: byName, envSource: 'name' };
+    if (byName !== UNKNOWN_ENV) {
+      return { env: byName, envSource: 'name' };
+    }
     const byInv = invEnv.get(host);
-    if (byInv && byInv !== UNKNOWN_ENV) return { env: byInv, envSource: 'inventory' };
+    if (byInv && byInv !== UNKNOWN_ENV) {
+      return { env: byInv, envSource: 'inventory' };
+    }
     return { env: UNKNOWN_ENV, envSource: invEnv.has(host) ? 'inventory-unknown' : 'none' };
   };
 
   for (const r of hosts || []) {
     const host = H(r.host);
-    if (!host) continue;
+    if (!host) {
+      continue;
+    }
     byHost.set(host, {
       host,
       ...envOf(host),
@@ -147,13 +161,15 @@ function summarizeAudit({
       // Kurulum dosyasi uyumu (nginx_installation/operations/files, licences haric)
       refFiles: [],
       refFilesDiff: 0,
-      refFilesMissing: 0,
+      refFilesMissing: 0
     });
   }
 
   for (const r of servers || []) {
     const h = byHost.get(H(r.host));
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     h.servers.push({
       file: baseName(r.conf_file),
       filePath: String(r.conf_file || ''),
@@ -163,7 +179,7 @@ function summarizeAudit({
       ssl: bit(r.ssl),
       cert: baseName(r.cert_file),
       certPath: String(r.cert_file || ''),
-      locations: num(r.locations),
+      locations: num(r.locations)
     });
   }
 
@@ -172,7 +188,9 @@ function summarizeAudit({
   for (const r of locations || []) {
     const host = H(r.host);
     const h = byHost.get(host);
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     const k = host + '|' + String(r.conf_file || '');
     if (!locAgg.has(k)) {
       locAgg.set(k, {
@@ -186,24 +204,28 @@ function summarizeAudit({
         other: 0,
         // Bulgu olan location'lar ADIYLA listelenir; "3 tane var" demek yetmez.
         fqdnList: [],
-        undefinedList: [],
+        undefinedList: []
       });
     }
     const a = locAgg.get(k);
     a.total += 1;
     const beh = String(r.behaviour || '');
     const kind = String(r.target_kind || 'none');
-    if (beh === 'proxy') a.proxy += 1;
-    else a.other += 1;
-    if (kind === 'upstream') a.toUpstream += 1;
-    else if (kind === 'fqdn') {
+    if (beh === 'proxy') {
+      a.proxy += 1;
+    } else {
+      a.other += 1;
+    }
+    if (kind === 'upstream') {
+      a.toUpstream += 1;
+    } else if (kind === 'fqdn') {
       a.toFqdn += 1;
       a.fqdnList.push({ location: String(r.location || ''), target: String(r.proxy_target || '') });
     } else if (kind === 'undefined') {
       a.undefined += 1;
       a.undefinedList.push({
         location: String(r.location || ''),
-        target: String(r.proxy_target || ''),
+        target: String(r.proxy_target || '')
       });
     }
   }
@@ -213,7 +235,9 @@ function summarizeAudit({
 
   for (const r of upstreams || []) {
     const h = byHost.get(H(r.host));
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     h.upstreamList.push({
       file: baseName(r.conf_file),
       name: String(r.name || ''),
@@ -221,7 +245,7 @@ function summarizeAudit({
       resolve: bit(r.resolve),
       keepalive: bit(r.keepalive),
       zone: bit(r.zone),
-      used: bit(r.used),
+      used: bit(r.used)
     });
   }
 
@@ -234,7 +258,9 @@ function summarizeAudit({
   for (const r of settings || []) {
     const host = H(r.host);
     const h = byHost.get(host);
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     const ctx = String(r.context || '');
     const directive = String(r.directive || '');
     const value = String(r.value || '');
@@ -245,7 +271,9 @@ function summarizeAudit({
     const accepted = matches === false && String(r.conf_file || '') && isAllowed(directive, value);
     if (accepted) {
       matches = true;
-      if (isGlobal) h.settingsAccepted += 1;
+      if (isGlobal) {
+        h.settingsAccepted += 1;
+      }
     }
     if (isGlobal) {
       if (ref !== null) {
@@ -256,7 +284,7 @@ function summarizeAudit({
           reference: ref,
           matches: matches === true,
           accepted: !!accepted,
-          file: baseName(r.conf_file),
+          file: baseName(r.conf_file)
         });
         // Referans listesi (tum sunucular icin ayni kurulum dosyalarindan gelir): ilk gorulen
         // deger. Farkli bir referans degeri gorulurse (kurulum dosyasi degisti ve eski tarama
@@ -273,27 +301,32 @@ function summarizeAudit({
           value,
           reference: ref,
           file: baseName(r.conf_file),
-          missing: !String(r.conf_file || ''),
+          missing: !String(r.conf_file || '')
         });
       }
     } else if (matches === false) {
       const k = [host, ctx, directive, value].join('|');
-      if (!overAgg.has(k))
+      if (!overAgg.has(k)) {
         overAgg.set(k, { context: ctx, directive, value, reference: ref, count: 0 });
+      }
       overAgg.get(k).count += 1;
     }
   }
   for (const [k, o] of overAgg) {
     byHost.get(k.split('|')[0]).settingsOverrides.push(o);
   }
-  for (const h of byHost.values())
-    if (h.settingsAccepted > 0)
+  for (const h of byHost.values()) {
+    if (h.settingsAccepted > 0) {
       h.settingsMismatch = Math.max(0, h.settingsMismatch - h.settingsAccepted);
+    }
+  }
 
   // Kurulum dosyalari: identical NULL = referans yok, hukum yok (ne bulgu ne temiz).
   for (const r of files || []) {
     const h = byHost.get(H(r.host));
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     let details = [];
     try {
       const d = JSON.parse(String(r.details || '[]'));
@@ -315,11 +348,15 @@ function summarizeAudit({
         kind: String(d.kind || ''),
         key: String(d.key || ''),
         ref: d.ref == null ? null : String(d.ref),
-        server: d.server == null ? null : String(d.server),
-      })),
+        server: d.server == null ? null : String(d.server)
+      }))
     });
-    if (!exists) h.refFilesMissing += 1;
-    if (identical === false) h.refFilesDiff += 1;
+    if (!exists) {
+      h.refFilesMissing += 1;
+    }
+    if (identical === false) {
+      h.refFilesDiff += 1;
+    }
   }
 
   // ISTISNALAR (2026-09-15, ikinci tur): kayit varsa host.exception dolar. Istisna YALNIZ
@@ -330,16 +367,21 @@ function summarizeAudit({
   const excMap = new Map();
   for (const e of exceptions || []) {
     const h = H(e.host);
-    if (h)
+    if (h) {
       excMap.set(h, {
         note: String(e.note || ''),
         by: e.updated_by || e.created_by || null,
         at: (() => {
-          if (e.updated_at) return new Date(e.updated_at).toISOString();
-          if (e.created_at) return new Date(e.created_at).toISOString();
+          if (e.updated_at) {
+            return new Date(e.updated_at).toISOString();
+          }
+          if (e.created_at) {
+            return new Date(e.created_at).toISOString();
+          }
           return null;
-        })(),
+        })()
       });
+    }
   }
 
   const list = [...byHost.values()];
@@ -380,33 +422,40 @@ function summarizeAudit({
       parts.push(['upstream zone', h.upstreams - h.upsNoZone, h.upstreams]);
       parts.push(['upstream kullanımı', h.upstreams - h.unusedUpstreams, h.upstreams]);
     }
-    if (h.locationsProxy > 0)
+    if (h.locationsProxy > 0) {
       parts.push([
         'proxy hedefi',
         h.locationsProxy - h.proxyUndefined - h.proxyFqdn,
-        h.locationsProxy,
+        h.locationsProxy
       ]);
+    }
     const refTotal = h.settingsAll.length;
-    if (refTotal > 0)
+    if (refTotal > 0) {
       parts.push(['global ayarlar', h.settingsAll.filter((s) => s.matches).length, refTotal]);
-    if (h.refFiles.length > 0)
+    }
+    if (h.refFiles.length > 0) {
       parts.push([
         'kurulum dosyaları',
         h.refFiles.filter((f) => f.identical === true).length,
-        h.refFiles.length,
+        h.refFiles.length
       ]);
+    }
     const passed = parts.reduce((a, x) => a + Math.max(0, x[1]), 0);
     const total = parts.reduce((a, x) => a + x[2], 0);
     h.complianceParts = parts.map(([label, ok, tot]) => ({
       label,
       ok: Math.max(0, ok),
       total: tot,
-      pct: tot > 0 ? Math.round((Math.max(0, ok) / tot) * 100) : null,
+      pct: tot > 0 ? Math.round((Math.max(0, ok) / tot) * 100) : null
     }));
     h.complianceChecks = total;
     h.compliance = (() => {
-      if (h.status === 'fail') return 0;
-      if (total > 0) return Math.round((passed / total) * 100);
+      if (h.status === 'fail') {
+        return 0;
+      }
+      if (total > 0) {
+        return Math.round((passed / total) * 100);
+      }
       return null;
     })();
   }
@@ -438,11 +487,11 @@ function summarizeAudit({
     refFilesDiff: sum((h) => h.refFilesDiff),
     refFilesMissing: sum((h) => h.refFilesMissing),
     hostsWithFileDiff: list.filter((h) => h.refFilesDiff > 0 || h.refFilesMissing > 0).length,
-    hostsEnvUnknown: list.filter((h) => h.env === UNKNOWN_ENV).length,
+    hostsEnvUnknown: list.filter((h) => h.env === UNKNOWN_ENV).length
   };
 
   reference.sort(
-    (a, b) => a.directive.localeCompare(b.directive) || a.value.localeCompare(b.value),
+    (a, b) => a.directive.localeCompare(b.directive) || a.value.localeCompare(b.value)
   );
   return { hosts: list, totals, reference };
 }
@@ -451,5 +500,5 @@ module.exports = {
   summarizeAudit,
   readLatestAuditDate,
   _isMissingTableError: isMissingTableError,
-  _baseName: baseName,
+  _baseName: baseName
 };

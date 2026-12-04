@@ -82,7 +82,7 @@ const TARANACAK = [
   `${EAR}/logs1/c.log`,
   `${EAR}/logs2/d.log`,
   `${EAR}/logs10/e.log`,
-  'vhosting/APPX-P.ear/logs3/p.log',
+  'vhosting/APPX-P.ear/logs3/p.log'
 ];
 const TUZAK = [
   `${EAR}/log4j/log4j.xml`,
@@ -93,7 +93,7 @@ const TUZAK = [
   `${EAR}/config/APPX.properties`,
   `${EAR}/mylogs/m.log`,
   `${EAR}/alt/logs2/derin.log`,
-  'vhosting8/BASKA.ear/logs1/o.log',
+  'vhosting8/BASKA.ear/logs1/o.log'
 ];
 const icerik = (f) => `icerik ${f}\n`;
 
@@ -117,7 +117,7 @@ function kostur(
   vars,
   tmp,
   envanter = 'localhost,',
-  { sonucsuz = false, ayrintili = false, uretimProbe = false } = {},
+  { sonucsuz = false, ayrintili = false, uretimProbe = false } = {}
 ) {
   // Bu suite transferin dosya/arsiv/artifact davranisini yerel macOS dosya sistemiyle olcer.
   // Uretim interpreter kapisi yalniz root kontrollu /usr/bin yollarini kabul eder; gelistirici
@@ -136,8 +136,8 @@ function kostur(
         '        ansible_python_interpreter: "{{ ansible_playbook_python }}"',
         '        logx_python_ortak_adaylar: ["yerel-test"]',
         '      changed_when: false',
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     );
     assert.notEqual(uyarlanmis, kaynak, 'transfer pre_tasks yerel fixture icin uyarlanamadi');
     fs.writeFileSync(yerel, uyarlanmis);
@@ -163,13 +163,15 @@ function kostur(
         ANSIBLE_FORCE_COLOR: '0',
         ANSIBLE_LOCALHOST_WARNING: '0',
         ANSIBLE_INVENTORY_UNPARSED_WARNING: '0',
-        ANSIBLE_DEPRECATION_WARNINGS: '0',
-      },
-    },
+        ANSIBLE_DEPRECATION_WARNINGS: '0'
+      }
+    }
   );
   const cikti = `${r.stdout || ''}\n${r.stderr || ''}`;
   const satir = (r.stdout || '').split('\n').find((l) => l.includes('RUN: {'));
-  if (sonucsuz && !satir) return { rc: r.status, sonuc: null, cikti };
+  if (sonucsuz && !satir) {
+    return { rc: r.status, sonuc: null, cikti };
+  }
   assert.ok(satir, `logx_result yayinlanmadi (rc=${r.status}):\n${cikti.slice(-3000)}`);
   const stats = JSON.parse(satir.slice(satir.indexOf('RUN: ') + 5));
   return { rc: r.status, sonuc: stats.logx_result, cikti };
@@ -189,11 +191,11 @@ function zipOku(zip) {
         '        v = z.read(n)',
         '        c[n] = oku(zipfile.ZipFile(io.BytesIO(v))) if n.endswith(".zip") else v.decode("utf-8", "replace")',
         '    return c',
-        'print(json.dumps(oku(zipfile.ZipFile(sys.argv[1]))))',
+        'print(json.dumps(oku(zipfile.ZipFile(sys.argv[1]))))'
       ].join('\n'),
-      zip,
+      zip
     ],
-    { encoding: 'utf8' },
+    { encoding: 'utf8' }
   );
   assert.equal(py.status, 0, py.stderr);
   return JSON.parse(py.stdout);
@@ -213,9 +215,9 @@ test(
         {
           app_name: 'APPX',
           target_hosts: 'localhost',
-          legacy_log_roots: [path.join(kok, 'vhosting'), path.join(kok, 'vhosting8')],
+          legacy_log_roots: [path.join(kok, 'vhosting'), path.join(kok, 'vhosting8')]
         },
-        kok,
+        kok
       );
       assert.equal(rc, 0, cikti.slice(-2000));
       assert.equal(sonuc.overall_status, 'success', JSON.stringify(sonuc).slice(0, 800));
@@ -225,7 +227,7 @@ test(
       assert.deepEqual(
         h.files.map((f) => goreli(kok, f.path)).sort(),
         [...TARANACAK].sort(),
-        'bulunan dosyalar beklenenden farkli',
+        'bulunan dosyalar beklenenden farkli'
       );
       // Portal eski AWX kopyasini bu alanin yoklugundan anlar.
       assert.equal(sonuc.log_dir_regex, 'logs?[0-9]*');
@@ -233,12 +235,12 @@ test(
       // Dosya kayitlari portalin kullandigi alanlari tasir.
       assert.ok(
         h.files.every((f) => Number(f.size) > 0 && Number(f.mtime) > 0),
-        'size/mtime eksik',
+        'size/mtime eksik'
       );
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -255,9 +257,9 @@ test(
         {
           app_name: 'HICYOK',
           target_hosts: 'localhost',
-          legacy_log_roots: [path.join(kok, 'vhosting8'), path.join(kok, 'olmayan-kok')],
+          legacy_log_roots: [path.join(kok, 'vhosting8'), path.join(kok, 'olmayan-kok')]
         },
-        kok,
+        kok
       );
       assert.equal(rc, 0, cikti.slice(-2000));
       assert.equal(sonuc.hosts[0].status, 'ok', sonuc.hosts[0].error);
@@ -268,7 +270,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -284,9 +286,9 @@ test(
         {
           app_name: 'APPX',
           target_hosts: 'localhost',
-          legacy_log_roots: [path.join(kok, 'vhosting8')],
+          legacy_log_roots: [path.join(kok, 'vhosting8')]
         },
-        kok,
+        kok
       );
       const h = sonuc.hosts[0];
       assert.equal(h.status, 'error', JSON.stringify(h).slice(0, 600));
@@ -301,7 +303,7 @@ test(
       fs.chmodSync(kilitli, 0o700);
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -315,9 +317,9 @@ test(
         {
           app_name: 'APPX',
           target_hosts: 'localhost',
-          legacy_log_roots: [path.join(kok, 'vhosting8')],
+          legacy_log_roots: [path.join(kok, 'vhosting8')]
         },
-        kok,
+        kok
       ).sonuc;
       // Kullanicinin sececegi: YALNIZCA numarali dizinlerdeki dosyalar (eski playbook bunlari
       // hic listelemezdi).
@@ -339,9 +341,9 @@ test(
           staging_dir: staging,
           fallback_dir: path.join(kok, 'fallback'),
           archive_name: 'lg2-numarali.zip',
-          logx_legacy_tmp_bases: [{ dir: dump }],
+          logx_legacy_tmp_bases: [{ dir: dump }]
         },
-        kok,
+        kok
       );
       assert.equal(rc, 0, cikti.slice(-2500));
       assert.equal(sonuc.overall_status, 'success', JSON.stringify(sonuc).slice(0, 800));
@@ -367,7 +369,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -385,32 +387,33 @@ test(
           selected_files: [
             { host: 'sunucu-a', path: tam(`${EAR}/log1/server.log`) },
             { host: 'sunucu-a', path: tam(`${EAR}/logs10/e.log`) },
-            { host: 'sunucu-b', path: tam(`${EAR}/log2/server.log`) },
+            { host: 'sunucu-b', path: tam(`${EAR}/log2/server.log`) }
           ],
           staging_dir: staging,
           fallback_dir: path.join(kok, 'fallback'),
           archive_name: 'lg4-iki-host.zip',
           // Iki "host" da bu makine ve AYNI adayi kullaniyor: teslim dizini uretimde boyle
           // paylasimlidir.
-          logx_legacy_tmp_bases: [{ dir: staging, tur: 'teslim' }],
+          logx_legacy_tmp_bases: [{ dir: staging, tur: 'teslim' }]
         },
         kok,
         'sunucu-a,sunucu-b,',
-        { ayrintili: true },
+        { ayrintili: true }
       );
       assert.equal(rc, 0, cikti.slice(-2500));
       // Her sunucu KENDI dizinini acar (modulun dondurdugu yoldan okunur). Ayni dizini
       // paylassalardi ilk biten sunucunun temizligi otekinin ZIP'ini silebilirdi; bu bir
       // YARISTIR ve her kosuda tetiklenmez - sonuca bakarak degil, yola bakarak olculur.
-      for (const h of ['sunucu-a', 'sunucu-b'])
+      for (const h of ['sunucu-a', 'sunucu-b']) {
         assert.ok(
           cikti.includes(`"path": "${path.join(staging, 'logx-lg4-iki-host-' + h)}"`),
-          `${h}: ise ozel dizin sunucu adini tasimiyor`,
+          `${h}: ise ozel dizin sunucu adini tasimiyor`
         );
+      }
       assert.equal(sonuc.overall_status, 'success', JSON.stringify(sonuc).slice(0, 800));
       assert.deepEqual(sonuc.hosts.map((h) => `${h.host}:${h.status}`).sort(), [
         'SUNUCU-A:ok',
-        'SUNUCU-B:ok',
+        'SUNUCU-B:ok'
       ]);
       const zip = path.join(staging, 'lg4-iki-host.zip');
       assert.equal(sonuc.staged_path, zip);
@@ -425,11 +428,13 @@ test(
       // Parca dizini ve iki sunucunun ise ozel gecici dizinleri geride kalmaz: paylasimli
       // teslim dizininde YALNIZ nihai arsiv durur.
       assert.deepEqual(fs.readdirSync(staging), ['lg4-iki-host.zip']);
-      for (const h of sonuc.hosts) assert.equal(h.tmp_dir, staging, h.host);
+      for (const h of sonuc.hosts) {
+        assert.equal(h.tmp_dir, staging, h.host);
+      }
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 // ── LG6-LG11: GECICI ALAN GERCEK DOSYA SISTEMINDE ─────────────────────────────────────────
@@ -439,8 +444,8 @@ const adayTablosu = (kok, sonuc) =>
   Object.fromEntries(
     sonuc.tmp_adaylar.map((a) => [
       goreli(kok, a.dir),
-      a.uygun ? `uygun/${a.olusturan}` : a.sebep.split(kok).join(''),
-    ]),
+      a.uygun ? `uygun/${a.olusturan}` : a.sebep.split(kok).join('')
+    ])
   );
 const kip = (p) => (fs.statSync(p).mode & 0o777).toString(8);
 
@@ -454,14 +459,14 @@ function alanKostur(kok, adaylar, arsiv) {
       staging_dir: path.join(kok, 'staging'),
       fallback_dir: path.join(kok, 'fallback'),
       archive_name: `${arsiv}.zip`,
-      logx_legacy_tmp_bases: adaylar,
+      logx_legacy_tmp_bases: adaylar
     },
-    kok,
+    kok
   );
 }
 const arsivTamam = (kok, arsiv) =>
   assert.deepEqual(Object.values(zipOku(path.join(kok, 'staging', `${arsiv}.zip`))), [
-    icerik(`${EAR}/log1/server.log`),
+    icerik(`${EAR}/log1/server.log`)
   ]);
 
 test(
@@ -479,7 +484,7 @@ test(
       const { rc, sonuc, cikti } = alanKostur(
         kok,
         [{ dir: bozuk }, { dir: path.join(kok, 'hic-yok') }, { dir: path.join(kok, 'yedek') }],
-        'lg6',
+        'lg6'
       );
       assert.equal(rc, 0, cikti.slice(-2500));
       assert.equal(sonuc.overall_status, 'success', JSON.stringify(sonuc).slice(0, 800));
@@ -487,7 +492,7 @@ test(
       assert.deepEqual(adayTablosu(kok, sonuc), {
         dumpdir: 'dizin degil (dosya)',
         'hic-yok': 'yok',
-        yedek: 'uygun/was',
+        yedek: 'uygun/was'
       });
       assert.equal(sonuc.tmp_dir, path.join(kok, 'yedek'));
       arsivTamam(kok, 'lg6');
@@ -499,7 +504,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -514,7 +519,7 @@ test(
       const { rc, sonuc, cikti } = alanKostur(
         kok,
         [{ dir: staging, tur: 'teslim' }, { dir: yedek }],
-        'lg7',
+        'lg7'
       );
       assert.equal(rc, 0, cikti.slice(-2500));
       assert.equal(sonuc.overall_status, 'success');
@@ -526,7 +531,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -535,21 +540,23 @@ test(
   () => {
     const kok = agacKur();
     try {
-      for (const d of ['dar', 'genis']) fs.mkdirSync(path.join(kok, d));
+      for (const d of ['dar', 'genis']) {
+        fs.mkdirSync(path.join(kok, d));
+      }
       const { rc, sonuc, cikti } = alanKostur(
         kok,
         [
           { dir: path.join(kok, 'dar'), yuzde: 0 },
-          { dir: path.join(kok, 'genis'), yuzde: 100 },
+          { dir: path.join(kok, 'genis'), yuzde: 100 }
         ],
-        'lg8',
+        'lg8'
       );
       assert.equal(rc, 0, cikti.slice(-2500));
       const t = adayTablosu(kok, sonuc);
       // %0: izinli alan sifir -> her is butceyi asar (kuralin kendisi, diskin doluluguna bagli degil).
       assert.match(
         t.dar,
-        /^yer yetersiz: gerekli [\d.]+ MB, izinli 0\.0 MB \(bos alan [\d.]+ MB, sinir %0\)$/,
+        /^yer yetersiz: gerekli [\d.]+ MB, izinli 0\.0 MB \(bos alan [\d.]+ MB, sinir %0\)$/
       );
       // %100: ayni dizinde df ciktisi OKUNABILDI ve birkac baytlik is sigdi. Cikti bu isletim
       // sisteminde ayristirilamasaydi sebep "bos alan olculemedi" olurdu.
@@ -560,7 +567,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -575,14 +582,14 @@ test(
         { dir: path.join(kok, 'dumpdir-yok') },
         // Ust dizini de olmayan aday ACILMAZ: playbook dizin agaci uydurmaz.
         { dir: path.join(kok, 'yok', 'logx-tmp'), olustur: true },
-        { dir: path.join(vh, 'logx-tmp'), olustur: true },
+        { dir: path.join(vh, 'logx-tmp'), olustur: true }
       ];
       const ilk = alanKostur(kok, adaylar, 'lg9a');
       assert.equal(ilk.rc, 0, ilk.cikti.slice(-2500));
       assert.deepEqual(adayTablosu(kok, ilk.sonuc), {
         'dumpdir-yok': 'yok',
         'yok/logx-tmp': 'yok; ust dizin de yok',
-        'vh/logx-tmp': 'uygun/was',
+        'vh/logx-tmp': 'uygun/was'
       });
       assert.equal(ilk.sonuc.overall_status, 'success');
       arsivTamam(kok, 'lg9a');
@@ -601,7 +608,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -614,13 +621,13 @@ test(
       const { sonuc } = alanKostur(
         kok,
         [{ dir: path.join(kok, 'dumpdir') }, { dir: path.join(kok, 'hic-yok') }],
-        'lg10',
+        'lg10'
       );
       assert.equal(sonuc.overall_status, 'failed');
       assert.equal(
         sonuc.error,
         `Gecici alan bulunamadi. Adaylar: ${path.join(kok, 'dumpdir')}: dizin degil (dosya) | ` +
-          `${path.join(kok, 'hic-yok')}: yok`,
+          `${path.join(kok, 'hic-yok')}: yok`
       );
       assert.ok(!/ZIP arsivi olusturulamadi/.test(sonuc.error));
       assert.equal(sonuc.staged_path, '');
@@ -628,14 +635,14 @@ test(
       // Dosyanin kendisinde sorun yok; sebep sunucu duzeyinde.
       assert.deepEqual(
         sonuc.per_file_status.map((f) => f.status),
-        ['ok'],
+        ['ok']
       );
       assert.deepEqual(fs.readdirSync(path.join(kok, 'staging')), []);
       assert.ok(!fs.existsSync(path.join(kok, 'fallback')), 'arsiv yokken yedek dizin acildi');
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -648,7 +655,9 @@ test(
       fs.writeFileSync(path.join(kok, aday, `logx-${arsiv}-localhost`), 'engel\n');
     const kok = agacKur();
     try {
-      for (const d of ['a', 'b', 'c']) fs.mkdirSync(path.join(kok, d));
+      for (const d of ['a', 'b', 'c']) {
+        fs.mkdirSync(path.join(kok, d));
+      }
       const adaylar = ['a', 'b', 'c'].map((d) => ({ dir: path.join(kok, d) }));
 
       engelle(kok, 'a', 'lg11a');
@@ -658,8 +667,9 @@ test(
       assert.equal(bir.sonuc.tmp_dir, path.join(kok, 'b'), 'ikinci deneme siradaki adayda degil');
       assert.equal(bir.sonuc.error, '');
       arsivTamam(kok, 'lg11a');
-      for (const d of ['a', 'b', 'c'])
+      for (const d of ['a', 'b', 'c']) {
         assert.deepEqual(fs.readdirSync(path.join(kok, d)), [], `${d}: iz kaldi`);
+      }
 
       engelle(kok, 'a', 'lg11b');
       engelle(kok, 'b', 'lg11b');
@@ -667,7 +677,7 @@ test(
       assert.equal(iki.sonuc.overall_status, 'failed');
       assert.match(
         iki.sonuc.error,
-        /^Loglar was kullanicisiyla ziplenemedi\. 1\. deneme \(\S+\/a\): \S.* \| 2\. deneme \(\S+\/b\): \S/,
+        /^Loglar was kullanicisiyla ziplenemedi\. 1\. deneme \(\S+\/a\): \S.* \| 2\. deneme \(\S+\/b\): \S/
       );
       assert.ok(!/ZIP arsivi olusturulamadi/.test(iki.sonuc.error));
       // Karar "bir kez": ucuncu uygun aday vardi ama denenmedi.
@@ -677,7 +687,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -695,16 +705,16 @@ test(
           AKTARIM,
           {
             selected_files: [
-              { host: 'localhost', path: path.join(kok, EAR, 'log1', 'server.log') },
+              { host: 'localhost', path: path.join(kok, EAR, 'log1', 'server.log') }
             ],
             staging_dir: path.join(kok, 'staging'),
             fallback_dir: path.join(kok, 'fallback'),
             archive_name: 'lg12.zip',
-            logx_legacy_tmp_bases: [{ dir: path.join(kok, 'staging') }, kotu],
+            logx_legacy_tmp_bases: [{ dir: path.join(kok, 'staging') }, kotu]
           },
           kok,
           'localhost,',
-          { sonucsuz: true },
+          { sonucsuz: true }
         );
         const ad = JSON.stringify(kotu);
         assert.notEqual(rc, 0, `${ad}: gecersiz aday kabul edildi`);
@@ -713,13 +723,13 @@ test(
         assert.deepEqual(
           fs.readdirSync(path.join(kok, 'staging')),
           [],
-          `${ad}: dosya sistemine dokunuldu`,
+          `${ad}: dosya sistemine dokunuldu`
         );
       }
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -735,11 +745,11 @@ test(
           selected_files: [{ host: 'localhost', path: path.join(kok, TARANACAK[0]) }],
           staging_dir: path.join(kok, 'staging'),
           fallback_dir: path.join(kok, 'fallback'),
-          archive_name: 'lg13.zip',
+          archive_name: 'lg13.zip'
         },
         kok,
         'localhost,',
-        { uretimProbe: true },
+        { uretimProbe: true }
       );
       assert.equal(rc, 0, cikti.slice(-2500));
       assert.equal(sonuc.overall_status, 'failed');
@@ -749,7 +759,7 @@ test(
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 test(
@@ -764,32 +774,32 @@ test(
           ansible_become_exe: '/kesinlikle/yok/dzdo',
           selected_files: [
             { host: 'sunucu-a', path: path.join(kok, TARANACAK[0]) },
-            { host: 'sunucu-b', path: path.join(kok, TARANACAK[1]) },
+            { host: 'sunucu-b', path: path.join(kok, TARANACAK[1]) }
           ],
           staging_dir: path.join(kok, 'staging'),
           fallback_dir: path.join(kok, 'fallback'),
-          archive_name: 'lg14.zip',
+          archive_name: 'lg14.zip'
         },
         kok,
         'sunucu-a,sunucu-b,',
-        { uretimProbe: true },
+        { uretimProbe: true }
       );
       assert.notEqual(rc, 0, 'cok-host toplayici yokken is yesil kaldi');
       assert.equal(sonuc.overall_status, 'failed');
       assert.equal(sonuc.staged_path, '');
       assert.deepEqual(sonuc.hosts.map((h) => [h.host, h.status]).sort(), [
         ['SUNUCU-A', 'error'],
-        ['SUNUCU-B', 'error'],
+        ['SUNUCU-B', 'error']
       ]);
       assert.ok(sonuc.hosts.every((h) => /^modern_python_bulunamadi:/.test(h.error)));
       assert.ok(
         !/TASK \[Mevcut per-host parca ZIP'lerini bul/.test(cikti),
-        'Python isteyen birlestirme gorevi calisti',
+        'Python isteyen birlestirme gorevi calisti'
       );
     } finally {
       temizle(kok);
     }
-  },
+  }
 );
 
 // ── LG5: PORTAL EKRANININ OKUDUGU BICIMLER ────────────────────────────────────────────────
@@ -810,7 +820,7 @@ const ORNEK_DOSYASI = path.join(
   'logx_v2',
   '__tests__',
   'fixtures',
-  'legacy-sonuc-ornekleri.json',
+  'legacy-sonuc-ornekleri.json'
 );
 const ORNEK_YAZ = process.env.LOGX_ORNEK_YAZ === '1';
 const ornekleriOku = () =>
@@ -824,13 +834,16 @@ const ornekleriOku = () =>
 function ornekle(kok, sonuc) {
   const o = JSON.parse(JSON.stringify(sonuc).split(kok).join(''), (k, v) => {
     if (k === 'size_bytes') {
-      if (Number(v) > 0) return 1;
+      if (Number(v) > 0) {
+        return 1;
+      }
       return 0;
     }
     return v;
   });
-  if (Array.isArray(o.hosts))
+  if (Array.isArray(o.hosts)) {
     o.hosts.sort((a, b) => String(a.host).localeCompare(String(b.host), 'en'));
+  }
   return o;
 }
 
@@ -839,7 +852,7 @@ const aktarimVars = (kok, secili) => ({
   staging_dir: path.join(kok, 'staging'),
   fallback_dir: path.join(kok, 'fallback'),
   archive_name: 'ornek.zip',
-  logx_legacy_tmp_bases: [{ dir: path.join(kok, 'dump') }],
+  logx_legacy_tmp_bases: [{ dir: path.join(kok, 'dump') }]
 });
 const IKI_HOST = 'sunucu-a,sunucu-b,';
 const YOK = `${EAR}/log9/yok.log`;
@@ -856,16 +869,16 @@ const ORNEKLER = [
       return aktarimVars(kok, [
         ['localhost', `${EAR}/log1/server.log`],
         ['localhost', YOK],
-        ['localhost', `${EAR}/log2/server.log`],
+        ['localhost', `${EAR}/log2/server.log`]
       ]);
-    },
+    }
   },
   {
     ad: 'aktarim_tek_basarisiz',
     ne: 'tek host: secilen dosyalarin hicbiri yerinde degil',
     skip: ARSIV_YOK,
     playbook: AKTARIM,
-    kur: (kok) => aktarimVars(kok, [['localhost', YOK]]),
+    kur: (kok) => aktarimVars(kok, [['localhost', YOK]])
   },
   {
     ad: 'aktarim_cok_kismi',
@@ -876,8 +889,8 @@ const ORNEKLER = [
     kur: (kok) =>
       aktarimVars(kok, [
         ['sunucu-a', `${EAR}/log1/server.log`],
-        ['sunucu-b', YOK],
-      ]),
+        ['sunucu-b', YOK]
+      ])
   },
   {
     ad: 'aktarim_cok_basarisiz',
@@ -888,8 +901,8 @@ const ORNEKLER = [
     kur: (kok) =>
       aktarimVars(kok, [
         ['sunucu-a', YOK],
-        ['sunucu-b', `${EAR}/log8/yok.log`],
-      ]),
+        ['sunucu-b', `${EAR}/log8/yok.log`]
+      ])
   },
   {
     ad: 'aktarim_tek_gecici_alan_yok',
@@ -902,10 +915,10 @@ const ORNEKLER = [
         ...aktarimVars(kok, [['localhost', `${EAR}/log1/server.log`]]),
         logx_legacy_tmp_bases: [
           { dir: path.join(kok, 'dumpdir') },
-          { dir: path.join(kok, 'olmayan-dizin') },
-        ],
+          { dir: path.join(kok, 'olmayan-dizin') }
+        ]
       };
-    },
+    }
   },
   {
     ad: 'aktarim_tek_ziplenemedi',
@@ -921,9 +934,9 @@ const ORNEKLER = [
       }
       return {
         ...aktarimVars(kok, [['localhost', `${EAR}/log1/server.log`]]),
-        logx_legacy_tmp_bases: [{ dir: path.join(kok, 'dump') }, { dir: path.join(kok, 'dump2') }],
+        logx_legacy_tmp_bases: [{ dir: path.join(kok, 'dump') }, { dir: path.join(kok, 'dump2') }]
       };
-    },
+    }
   },
   {
     ad: 'aktarim_cok_gecici_alan_yok',
@@ -937,11 +950,11 @@ const ORNEKLER = [
       return {
         ...aktarimVars(kok, [
           ['sunucu-a', `${EAR}/log1/server.log`],
-          ['sunucu-b', `${EAR}/log2/server.log`],
+          ['sunucu-b', `${EAR}/log2/server.log`]
         ]),
-        logx_legacy_tmp_bases: [{ dir: path.join(kok, 'alan-{{ inventory_hostname }}') }],
+        logx_legacy_tmp_bases: [{ dir: path.join(kok, 'alan-{{ inventory_hostname }}') }]
       };
-    },
+    }
   },
   {
     ad: 'kesif_envanterde_yok',
@@ -951,8 +964,8 @@ const ORNEKLER = [
     kur: (kok) => ({
       app_name: 'APPX',
       target_hosts: 'OLMAYAN-SUNUCU',
-      legacy_log_roots: [path.join(kok, 'vhosting8')],
-    }),
+      legacy_log_roots: [path.join(kok, 'vhosting8')]
+    })
   },
   {
     ad: 'kesif_okunamayan',
@@ -964,10 +977,10 @@ const ORNEKLER = [
       return {
         app_name: 'APPX',
         target_hosts: 'localhost',
-        legacy_log_roots: [path.join(kok, 'vhosting8')],
+        legacy_log_roots: [path.join(kok, 'vhosting8')]
       };
-    },
-  },
+    }
+  }
 ];
 
 for (const o of ORNEKLER) {
@@ -996,13 +1009,13 @@ for (const o of ORNEKLER) {
           gercek,
           { is_basarili: ornek.is_basarili, sonuc: ornek.sonuc },
           `${o.ad}: playbook ciktisi ornekten FARKLI. Bicim bilerek degistiyse ornegi yeniden uretin ` +
-            '(LOGX_ORNEK_YAZ=1) ve ekranin yeni bicimi okudugunu dogrulayin.',
+            '(LOGX_ORNEK_YAZ=1) ve ekranin yeni bicimi okudugunu dogrulayin.'
         );
       } finally {
         spawnSync('chmod', ['-R', 'u+rwx', kok]);
         temizle(kok);
       }
-    },
+    }
   );
 }
 

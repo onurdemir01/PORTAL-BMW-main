@@ -60,16 +60,16 @@ interface Props {
 const ACTION_INFO: Record<ScaleXAction, { label: string; text: string }> = {
   stop: {
     label: 'Durdur',
-    text: "Replica sayısını 0 yapar. Önceki değer cluster'da saklanır, istediğinde geri alabilirsin. HPA'ya dokunulmaz.",
+    text: "Replica sayısını 0 yapar. Önceki değer cluster'da saklanır, istediğinde geri alabilirsin. HPA'ya dokunulmaz."
   },
   restore: {
     label: 'Geri Al',
-    text: 'Daha önce durdurulan uygulamayı saklanan replica sayısına döndürür. Yalnızca kayıtlı durumu olan uygulamalar için seçilebilir.',
+    text: 'Daha önce durdurulan uygulamayı saklanan replica sayısına döndürür. Yalnızca kayıtlı durumu olan uygulamalar için seçilebilir.'
   },
   scale: {
     label: 'Ölçekle',
-    text: "Replica sayısını verdiğin değere çeker. Artırma da azaltma da olabilir. HPA'ya dokunulmaz.",
-  },
+    text: "Replica sayısını verdiğin değere çeker. Artırma da azaltma da olabilir. HPA'ya dokunulmaz."
+  }
 };
 
 // SONUC KONTROL BUTCESI — SANIYE.
@@ -95,10 +95,14 @@ export const TIMEOUT_MAX = 3600;
 /** "300" -> "5 dk", "90" -> "1 dk 30 sn" — kullanici saniyeyi zihninde cevirmesin. */
 export function humanSeconds(raw: string): string {
   const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return '';
+  if (!Number.isFinite(n) || n <= 0) {
+    return '';
+  }
   const m = Math.floor(n / 60);
   const s = n % 60;
-  if (!m) return `${s} sn`;
+  if (!m) {
+    return `${s} sn`;
+  }
   return s ? `${m} dk ${s} sn` : `${m} dk`;
 }
 
@@ -112,7 +116,9 @@ export function kapatmaMetni(timeout: string, limits?: ScaleXLimits): string {
   if (!limits || limits.stale) {
     return 'uyarı yazılır ama 0 olana kadar beklenir; başarısız sayılma süresi yönetici ayarından gelir (şu an okunamadı).';
   }
-  if (limits.failMultiplier <= 1) return 'bu süre içinde 0 olmazsa başarısız sayılır.';
+  if (limits.failMultiplier <= 1) {
+    return 'bu süre içinde 0 olmazsa başarısız sayılır.';
+  }
   const sure = humanSeconds(String(Number(timeout) * limits.failMultiplier));
   return `uyarı yazılır ama 0 olana kadar beklenir; ${sure} geçilirse başarısız sayılır.`;
 }
@@ -125,7 +131,7 @@ const OperationStep: React.FC<Props> = ({
   onSubmit,
   onChange,
   previous,
-  limits,
+  limits
 }) => {
   const gomulu = !!onChange;
   // SINIRLAR SUNUCUDAN; gelmediyse fabrika degerleri (eski davranis).
@@ -146,7 +152,7 @@ const OperationStep: React.FC<Props> = ({
   // is admin'in varsayilaniyla degil o degerle calisirdi. Kullanici alana yazana kadar
   // deger HER render'da guncel varsayilandan turetilir; yazdigi an onun degeri kalir.
   const [timeoutGirilen, setTimeoutValue] = useState<string | null>(
-    previous?.verificationTimeout ?? null,
+    previous?.verificationTimeout ?? null
   );
   const timeout = timeoutGirilen ?? tDefault;
   const [allowPartial, setAllowPartial] = useState(previous?.allowPartial ?? true);
@@ -174,7 +180,7 @@ const OperationStep: React.FC<Props> = ({
   // listesinde mavi "geri alınabilir" rozeti gorunurken burada "geri alınamaz" yazmasi
   // kullaniciyi iki ekran arasinda birakiyordu; hangi cluster oldugunu SOYLUYORUZ.
   const partiallyRestorable = notRestorable.filter((n) =>
-    picked.some((w) => w.name === n && w.restorable),
+    picked.some((w) => w.name === n && w.restorable)
   );
   const blockingClusters = [...new Set(picked.filter((w) => !w.restorable).map((w) => w.cluster))];
   const alreadyStopped = uniq(picked.filter((w) => w.specReplicas === 0));
@@ -213,7 +219,7 @@ const OperationStep: React.FC<Props> = ({
         verificationTimeout: timeout,
         allowPartial,
         mailCc: mailCc.trim(),
-        hpaPin: pinOffered && hpaPin,
+        hpaPin: pinOffered && hpaPin
       }
     : null;
   // GÖMÜLÜ KİPTE seçim üst bileşene bildirilir. Bağımlılık nesnenin KENDİSİ değil düz
@@ -235,7 +241,7 @@ const OperationStep: React.FC<Props> = ({
   const gelismisOzeti = [
     timeout !== tDefault ? `bekleme ${humanSeconds(timeout) || timeout}` : '',
     mailCc.trim() ? 'rapor CC' : '',
-    clusterCount > 1 && !allowPartial ? 'hepsi ya da hiçbiri' : '',
+    clusterCount > 1 && !allowPartial ? 'hepsi ya da hiçbiri' : ''
   ]
     .filter(Boolean)
     .join(' · ');
@@ -551,7 +557,7 @@ const OperationStep: React.FC<Props> = ({
                 />
                 {/* Baslik etiketin ikinci duzeyinde (Sonar S6853: ic ice uc duzeyde ad okunmuyor). */}
                 <span className="text-[var(--text-primary)]">
-                  Bir hedef başarısız olursa diğerlerine devam et
+                  <span>Bir hedef başarısız olursa diğerlerine devam et</span>
                   <span className="block text-xs text-[var(--text-muted)] mt-0.5">
                     Kapatırsan “hepsi ya da hiçbiri” çalışır: tek bir ön kontrol hatası tüm işlemi
                     iptal eder ve cluster'da hiçbir değişiklik olmaz.

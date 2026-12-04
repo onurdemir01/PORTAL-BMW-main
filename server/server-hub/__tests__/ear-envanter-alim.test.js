@@ -32,6 +32,9 @@ const { spawnSync } = require('node:child_process');
 
 const alim = require('../ear-envanter-alim.cjs');
 const F = require('./fixtures/ear-envanter.cjs');
+const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi deger her kosuda uretilir (repoda sabit parola yok).
+const SIZMA = `SIZMA_${rastgele(8)}`;
 
 const TARAYICI = path.join(
   __dirname,
@@ -42,12 +45,12 @@ const TARAYICI = path.join(
   'bmw_portal',
   'ear_envanter',
   'files',
-  'ear_tara.py',
+  'ear_tara.py'
 );
 const PY = ['python3', '/usr/libexec/platform-python'].find(
   (p) =>
     spawnSync(p, ['-c', 'import sys; sys.exit(0 if sys.version_info >= (3, 6) else 1)']).status ===
-    0,
+    0
 );
 
 function dosya(p, boyut = 16) {
@@ -76,11 +79,11 @@ test(
     fs.writeFileSync(
       path.join(yap, 'domain.xml'),
       `<domain xmlns="urn:jboss:domain:20.0"><deployments><deployment name="ORNEKPANEL.ear" runtime-name="ORNEKPANEL.ear"><fs-exploded path="${kok}/vhosting8/ORNEKPANEL.ear"/></deployment></deployments>` +
-        '<server-groups><server-group name="g1" profile="full"><deployments><deployment name="ORNEKPANEL.ear" runtime-name="ORNEKPANEL.ear"/></deployments></server-group></server-groups></domain>',
+        '<server-groups><server-group name="g1" profile="full"><deployments><deployment name="ORNEKPANEL.ear" runtime-name="ORNEKPANEL.ear"/></deployments></server-group></server-groups></domain>'
     );
     fs.writeFileSync(
       path.join(yap, 'host.xml'),
-      '<host name="primary" xmlns="urn:jboss:domain:20.0"><servers><server name="ORNEKPANEL_JVM" group="g1" auto-start="false"/></servers></host>',
+      '<host name="primary" xmlns="urn:jboss:domain:20.0"><servers><server name="ORNEKPANEL_JVM" group="g1" auto-start="false"/></servers></host>'
     );
     const r = spawnSync(PY, ['-B', '-'], {
       input: fs.readFileSync(TARAYICI),
@@ -90,9 +93,9 @@ test(
         PYTHONIOENCODING: 'utf-8:surrogateescape',
         EAR_KIP: 'TAM',
         EAR_KOKLER: `${kok}/vhosting:${kok}/vhosting8`,
-        EAR_JBOSS: `${kok}/usr/jboss/AppServer:${kok}/usr/jboss8/AppServer`,
+        EAR_JBOSS: `${kok}/usr/jboss/AppServer:${kok}/usr/jboss8/AppServer`
       },
-      maxBuffer: 16 * 1024 * 1024,
+      maxBuffer: 16 * 1024 * 1024
     });
     assert.equal(r.status, 0, String(r.stderr));
     const yuk = alim.paketCoz(r.stdout);
@@ -102,7 +105,7 @@ test(
       partiNo: 1,
       ortam: 'PROD',
       playbookDurum: 'SONUC',
-      hamBayt: r.stdout.length,
+      hamBayt: r.stdout.length
     });
     assert.equal(k.host.veri_var, 1);
     assert.equal(k.host.durum, 'TAM');
@@ -128,13 +131,13 @@ test(
     assert.equal(x.durum, 'VAR');
     assert.deepEqual(
       x.jvmler.map((j) => [j.ad, j.grup, j.auto_start]),
-      [['ORNEKPANEL_JVM', 'g1', false]],
+      [['ORNEKPANEL_JVM', 'g1', false]]
     );
     assert.equal(x.deploymentlar[0].yontem, 'YOL');
     const kg = JSON.parse(k.host.kok_girdileri);
     assert.deepEqual(
       kg.girdiler.map((g) => [g.ad, g.tip, g.boyut]),
-      [['ORNEKPANEL.ear.old', 'F', 77]],
+      [['ORNEKPANEL.ear.old', 'F', 77]]
     );
     assert.equal(kg.kesilen, 0);
     const xo = JSON.parse(k.host.xml_ozeti);
@@ -142,26 +145,26 @@ test(
       xo.map((z) => [z.nesil, z.domain, z.host]),
       [
         ['7', 'YOK', 'YOK'],
-        ['8', 'OKUNDU', 'OKUNDU'],
-      ],
+        ['8', 'OKUNDU', 'OKUNDU']
+      ]
     );
     assert.equal(xo[1].sunucular[0].ad, 'ORNEKPANEL_JVM');
     assert.equal(xo[1].host_adi, 'primary');
-  },
+  }
 );
 
 test('EA2 paketCoz hata siniflari', () => {
   assert.throws(
     () => alim.paketCoz(Buffer.from('hicbir sey yok')),
-    (e) => e.kod === 'PAKET_YOK',
+    (e) => e.kod === 'PAKET_YOK'
   );
   assert.throws(
     () => alim.paketCoz(F.paketYap(F.ornekYuk(), { bozukBase64: true })),
-    (e) => e.kod === 'BOZUK',
+    (e) => e.kod === 'BOZUK'
   );
   assert.throws(
     () => alim.paketCoz(F.paketYap({ sema: 2, uygulamalar: [] })),
-    (e) => e.kod === 'SEMA',
+    (e) => e.kod === 'SEMA'
   );
   assert.equal(alim.paketCoz(F.paketYap(F.ornekYuk())).host, 'appsrv01.ornek.local');
   // 70 MB'lik metin sikistirilinca kucuk; acilinca 64 MB sinirini asar -> bellege alinmaz.
@@ -169,7 +172,7 @@ test('EA2 paketCoz hata siniflari', () => {
   const dev = zlib.deflateSync(Buffer.alloc(70 * 1024 * 1024, 0x20)).toString('base64');
   assert.throws(
     () => alim.paketCoz(Buffer.from(`@@EAR_ENVANTER_BASLA@@\n${dev}\n@@EAR_ENVANTER_BITTI@@\n`)),
-    (e) => e.kod === 'COK_BUYUK',
+    (e) => e.kod === 'COK_BUYUK'
   );
 });
 
@@ -181,32 +184,32 @@ test('EA3 teknoloji kolonlari', () => {
   assert.equal(
     t([
       ['javax.servlet-api', '4.0.1', 1],
-      ['spring-core', '6.1.0', 1],
+      ['spring-core', '6.1.0', 1]
     ]).servlet,
     'javax',
-    'jar adi cikarimdan once gelir',
+    'jar adi cikarimdan once gelir'
   );
   assert.equal(
     t([
       ['javax.servlet-api', '4.0.1', 1],
-      ['jakarta.annotation-api', '2.1.1', 1],
+      ['jakarta.annotation-api', '2.1.1', 1]
     ]).servlet,
-    'karisik',
+    'karisik'
   );
   assert.equal(t([]).servlet, null);
   assert.equal(
     t([
       ['spring-core', '5.3.39', 1],
-      ['spring-core', '5.3.20', 1],
+      ['spring-core', '5.3.20', 1]
     ]).spring_framework,
-    '5.3.20, 5.3.39',
+    '5.3.20, 5.3.39'
   );
   assert.equal(
     t([
       ['log4j', '1.2.17', 1],
-      ['log4j-core', '2.17.1', 1],
+      ['log4j-core', '2.17.1', 1]
     ]).log4j,
-    '1.2.17, 2.17.1',
+    '1.2.17, 2.17.1'
   );
   assert.equal(t([['logback-classic', '1.5.18', 1]]).logback, '1.5.18');
   assert.equal(t([['struts2-core', '2.5.33', 1]]).struts, '2.5.33');
@@ -215,27 +218,27 @@ test('EA3 teknoloji kolonlari', () => {
 test('EA4 kutuphane seti izi', () => {
   const a = alim.kutuphaneSeti([
     ['b', '1', 10],
-    ['a', '2', 20],
+    ['a', '2', 20]
   ]);
   const b = alim.kutuphaneSeti([
     ['a', '2', 20],
-    ['b', '1', 10],
+    ['b', '1', 10]
   ]);
   assert.equal(a.iz, b.iz, 'sira izi degistirmemeli');
   assert.equal(a.iz.length, 32);
   assert.notEqual(
     alim.kutuphaneSeti([
       ['a', '3', 20],
-      ['b', '1', 10],
+      ['b', '1', 10]
     ]).iz,
-    a.iz,
+    a.iz
   );
   assert.notEqual(
     alim.kutuphaneSeti([
       ['a', '2', 21],
-      ['b', '1', 10],
+      ['b', '1', 10]
     ]).iz,
-    a.iz,
+    a.iz
   );
   assert.equal(alim.kutuphaneSeti([]), null);
   assert.deepEqual(a.satirlar[0], ['a', '2', 20]);
@@ -248,7 +251,7 @@ test('EA5 hostKaydi duzleme kurallari', () => {
     partiNo: 2,
     ortam: 'PROD',
     playbookDurum: 'SONUC',
-    hamBayt: 99,
+    hamBayt: 99
   });
   assert.equal(k.host.taranma_utc, '2026-11-04T10:00:00');
   assert.equal(k.host.parti_no, 2);
@@ -260,15 +263,15 @@ test('EA5 hostKaydi duzleme kurallari', () => {
   const kokYok = alim.hostKaydi(F.ornekYuk({ durum: 'KOK_YOK', uygulamalar: [] }), {
     host: 'H',
     kip: 'OZET',
-    partiNo: 1,
+    partiNo: 1
   });
   assert.equal(kokYok.host.veri_var, 1, 'KOK_YOK bir cevaptir');
   assert.equal(kokYok.host.durum, 'KOK_YOK');
 
   const cok = F.ornekYuk({
     uygulamalar: Array.from({ length: 2001 }, (_, i) =>
-      F.ornekUygulama({ ad: `A${i}.ear`, warlar: [] }),
-    ),
+      F.ornekUygulama({ ad: `A${i}.ear`, warlar: [] })
+    )
   });
   const kc = alim.hostKaydi(cok, { host: 'H', kip: 'OZET', partiNo: 1 });
   assert.equal(kc.uygulamalar.length, 2000);
@@ -277,7 +280,7 @@ test('EA5 hostKaydi duzleme kurallari', () => {
 
   const uzun = alim.hostKaydi(
     F.ornekYuk({ uygulamalar: [F.ornekUygulama({ ad: 'x'.repeat(1000) })] }),
-    { host: 'H', kip: 'TAM', partiNo: 1 },
+    { host: 'H', kip: 'TAM', partiNo: 1 }
   );
   assert.equal(uzun.uygulamalar[0].ad.length, 256);
   assert.equal(alim.jbossOf('/vhosting'), '7');
@@ -290,16 +293,16 @@ test('EA6 hostuYaz: yalniz eksik setlerin satirlari, tek transaction', async () 
     F.ornekYuk({
       uygulamalar: [
         F.ornekUygulama({
-          warlar: [F.ornekWar(), F.ornekWar({ ad: 'B.war', kutuphaneler: [['x', '1', 1]] })],
-        }),
-      ],
+          warlar: [F.ornekWar(), F.ornekWar({ ad: 'B.war', kutuphaneler: [['x', '1', 1]] })]
+        })
+      ]
     }),
-    { host: 'APPSRV01', kip: 'TAM', partiNo: 1 },
+    { host: 'APPSRV01', kip: 'TAM', partiNo: 1 }
   );
   const izler = [...k.setler.keys()];
   assert.equal(izler.length, 2);
   const db = F.sahteDb([
-    [/FROM ear_envanter_kutuphane_setleri WHERE iz IN/, () => ({ rows: [{ iz: `${izler[0]}` }] })],
+    [/FROM ear_envanter_kutuphane_setleri WHERE iz IN/, () => ({ rows: [{ iz: `${izler[0]}` }] })]
   ]);
   const r = await alim.hostuYaz(db.mod, 7, 'APPSRV01', k);
   assert.equal(r.yeniSet, 1);
@@ -308,7 +311,7 @@ test('EA6 hostuYaz: yalniz eksik setlerin satirlari, tek transaction', async () 
   const setSatirlari = JSON.parse(yaz.params[6]);
   assert.ok(
     setSatirlari.every((s) => s.iz === izler[1]),
-    "DB'de olan set yeniden yazildi",
+    "DB'de olan set yeniden yazildi"
   );
   assert.equal(JSON.parse(yaz.params[5]).length, 1);
   assert.match(alim.HOST_YAZ_SQL, /SET XACT_ABORT ON;\s*BEGIN TRAN;/);
@@ -317,19 +320,20 @@ test('EA6 hostuYaz: yalniz eksik setlerin satirlari, tek transaction', async () 
   assert.match(alim.HOST_YAZ_SQL, /JOIN @yeni y ON y\.iz = k\.iz/);
   assert.match(
     alim.HOST_YAZ_SQL,
-    /DELETE FROM ear_envanter_warlari WHERE kosu_id = \$1 AND host = \$2;/,
+    /DELETE FROM ear_envanter_warlari WHERE kosu_id = \$1 AND host = \$2;/
   );
 });
 
 test('EA7 earDizin silme koku olamaz', () => {
   const v = alim.VARSAYILAN_DIZIN;
   assert.equal(alim.earDizin({}), v);
-  for (const kotu of ['/', '/sw', 'sw/x', '/sw/../etc', '/sw/x y', '/ sw/x'])
+  for (const kotu of ['/', '/sw', 'sw/x', '/sw/../etc', '/sw/x y', '/ sw/x']) {
     assert.equal(alim.earDizin({ EAR_ENVANTER_DIR: kotu }), v, kotu);
+  }
   assert.equal(alim.earDizin({ EAR_ENVANTER_DIR: '/sw/ORNEK/ear/' }), '/sw/ORNEK/ear');
   assert.throws(
     () => alim.hamDosyaYolu(v, 1, '../x'),
-    (e) => e.kod === 'GECERSIZ',
+    (e) => e.kod === 'GECERSIZ'
   );
   assert.equal(alim.hamDosyaYolu('/sw/a/b', 12, 'appsrv01'), '/sw/a/b/kosu-12/raw/APPSRV01.out');
 });
@@ -341,20 +345,22 @@ test('EA10 AWX kosusunun alt dizini awx-<is>; yol disari cikamaz', () => {
   assert.equal(alim.kosuAltDizini(awx), 'awx-777');
   assert.equal(
     alim.hamDosyaYolu('/sw/a/b', alim.kosuAltDizini(awx), 'appsrv01'),
-    '/sw/a/b/awx-777/raw/APPSRV01.out',
+    '/sw/a/b/awx-777/raw/APPSRV01.out'
   );
-  for (const p of ['{}', '{"awx_job_id":"1/../x"}', 'bozuk', '{"awx_job_id":0}'])
+  for (const p of ['{}', '{"awx_job_id":"1/../x"}', 'bozuk', '{"awx_job_id":0}']) {
     assert.throws(
       () => alim.kosuAltDizini({ id: 12, kaynak: 'AWX', parametreler: p }),
       (e) => e.kod === 'GECERSIZ',
-      p,
+      p
     );
-  for (const kotu of ['awx-', 'awx-1/../x', '../kosu-1', 'kosu-1x', 'baska-1'])
+  }
+  for (const kotu of ['awx-', 'awx-1/../x', '../kosu-1', 'kosu-1x', 'baska-1']) {
     assert.throws(
       () => alim.hamDosyaYolu('/sw/a/b', kotu, 'APPSRV01'),
       (e) => e.kod === 'GECERSIZ',
-      kotu,
+      kotu
     );
+  }
 });
 
 test('EA8 hamOku boyut kapisi', async () => {
@@ -379,7 +385,7 @@ test('EA9 SEMA SOZLESMESI: OPENJSON WITH kolonlari DDL ile ayni', () => {
         .split('\n')
         .map((s) => s.trim().replace(/,$/, ''))
         .filter((s) => /^[a-z_][a-z0-9_]*\s+[A-Z]/.test(s))
-        .map((s) => [s.split(/\s+/)[0], s.split(/\s+/)[1]]),
+        .map((s) => [s.split(/\s+/)[0], s.split(/\s+/)[1]])
     );
   };
   const insertKolonlari = (tablo) => {
@@ -392,7 +398,7 @@ test('EA9 SEMA SOZLESMESI: OPENJSON WITH kolonlari DDL ile ayni', () => {
     ear_envanter_uygulamalari: 'ear_envanter_uygulamalari',
     ear_envanter_warlari: 'ear_envanter_warlari',
     ear_envanter_kutuphane_setleri: 'ear_envanter_kutuphane_setleri',
-    ear_envanter_set_kutuphaneleri: 'ear_envanter_set_kutuphaneleri',
+    ear_envanter_set_kutuphaneleri: 'ear_envanter_set_kutuphaneleri'
   };
   let toplam = 0;
   for (const t of Object.values(kontrol)) {
@@ -406,8 +412,8 @@ test('EA9 SEMA SOZLESMESI: OPENJSON WITH kolonlari DDL ile ayni', () => {
   // WITH tipleri DDL tipleriyle ayni (NVARCHAR(24) -> NVARCHAR(24)): sessiz kirpma olmasin.
   const withler = [
     ...alim.HOST_YAZ_SQL.matchAll(
-      /INSERT INTO (\w+) \(([^)]*)\)\s*SELECT \$1, \$2, j\.\* FROM OPENJSON\(\$\d\) WITH \(([^;]*)\) j;/g,
-    ),
+      /INSERT INTO (\w+) \(([^)]*)\)\s*SELECT \$1, \$2, j\.\* FROM OPENJSON\(\$\d\) WITH \(([^;]*)\) j;/g
+    )
   ];
   assert.equal(withler.length, 3);
   for (const [, t, , w] of withler) {
@@ -421,12 +427,12 @@ test('EA9 SEMA SOZLESMESI: OPENJSON WITH kolonlari DDL ile ayni', () => {
 
 test('EA11 kesilme isaretlenir; surum izi yazilir', async () => {
   const cok = Array.from({ length: alim.SINIR_WAR + 1 }, (_, i) =>
-    F.ornekWar({ yol: `W${i}.war`, ad: `W${i}.war` }),
+    F.ornekWar({ yol: `W${i}.war`, ad: `W${i}.war` })
   );
   const k = alim.hostKaydi(F.ornekYuk({ uygulamalar: [F.ornekUygulama({ warlar: cok })] }), {
     host: 'APPSRV01',
     kip: 'TAM',
-    partiNo: 1,
+    partiNo: 1
   });
   const u = k.uygulamalar[0];
   assert.equal(u.durum, 'KISMI_SINIR');
@@ -438,9 +444,9 @@ test('EA11 kesilme isaretlenir; surum izi yazilir', async () => {
   const libler = Array.from({ length: alim.SINIR_KUTUPHANE + 1 }, (_, i) => [`lib${i}`, '1.0', 10]);
   const k2 = alim.hostKaydi(
     F.ornekYuk({
-      uygulamalar: [F.ornekUygulama({ warlar: [F.ornekWar({ kutuphaneler: libler })] })],
+      uygulamalar: [F.ornekUygulama({ warlar: [F.ornekWar({ kutuphaneler: libler })] })]
     }),
-    { host: 'APPSRV01', kip: 'TAM', partiNo: 1 },
+    { host: 'APPSRV01', kip: 'TAM', partiNo: 1 }
   );
   assert.equal(k2.warlar[0].durum, 'KISMI_SINIR');
   assert.equal(k2.warlar[0].kutuphane_sayisi, alim.SINIR_KUTUPHANE + 1, 'gercek kutuphane sayisi');
@@ -451,11 +457,11 @@ test('EA11 kesilme isaretlenir; surum izi yazilir', async () => {
 
   const a = alim.kutuphaneSeti([
     ['x', '1', 5],
-    ['y', '2', 7],
+    ['y', '2', 7]
   ]);
   const b = alim.kutuphaneSeti([
     ['y', '2', 8],
-    ['x', '1', 5],
+    ['x', '1', 5]
   ]);
   assert.notEqual(a.iz, b.iz, 'boyut izi degistirir');
   assert.equal(a.surumIzi, b.surumIzi, 'surum izi boyuttan bagimsiz');
@@ -463,8 +469,8 @@ test('EA11 kesilme isaretlenir; surum izi yazilir', async () => {
     a.surumIzi,
     alim.kutuphaneSeti([
       ['x', '1', 5],
-      ['y', '3', 7],
-    ]).surumIzi,
+      ['y', '3', 7]
+    ]).surumIzi
   );
   const db = F.sahteDb([]);
   await alim.hostuYaz(db.mod, 7, 'APPSRV01', tamK);
@@ -473,7 +479,7 @@ test('EA11 kesilme isaretlenir; surum izi yazilir', async () => {
   assert.ok(setler.length && setler.every((x) => /^[0-9a-f]{32}$/.test(x.surum_izi)));
   assert.match(
     alim.HOST_YAZ_SQL,
-    /INSERT INTO ear_envanter_kutuphane_setleri \(iz, sayi, surum_izi\)/,
+    /INSERT INTO ear_envanter_kutuphane_setleri \(iz, sayi, surum_izi\)/
   );
 });
 
@@ -485,8 +491,8 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
         ...p,
         ...ek,
         uygulamalar: [
-          { kok: '/vhosting', ad: 'A.ear', bicim: 'ACIK', durum: 'TAM', warlar: [], ...uygEk },
-        ],
+          { kok: '/vhosting', ad: 'A.ear', bicim: 'ACIK', durum: 'TAM', warlar: [], ...uygEk }
+        ]
       },
       {
         host: 'APPSRV01',
@@ -494,8 +500,8 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
         partiNo: 1,
         ortam: 'PROD',
         playbookDurum: 'SONUC',
-        hamBayt: 10,
-      },
+        hamBayt: 10
+      }
     );
 
   // Eski tarayici: alanlar yok -> NULL (olculmedi), bos liste DEGIL.
@@ -521,9 +527,9 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
           boyut: 12,
           mtime: 1700000000,
           hedef: '',
-          fazla: 'SIZMA',
+          fazla: SIZMA
         },
-        { kok: '/vhosting', ad: 'Y', tip: 'Q', boyut: 'abc', mtime: -5 },
+        { kok: '/vhosting', ad: 'Y', tip: 'Q', boyut: 'abc', mtime: -5 }
       ],
       kok_girdisi_kesilen: 3,
       yapilandirma: [
@@ -533,14 +539,14 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
           domain: 'OKUNDU',
           host: 'TUHAF',
           sunucular: [
-            { ad: 'J1', grup: 'g', auto_start: false, parola: 'SIZMA' },
-            { ad: 'J2', grup: 'g' },
+            { ad: 'J1', grup: 'g', auto_start: false, parola: SIZMA },
+            { ad: 'J2', grup: 'g' }
           ],
           gruplar: [{ ad: 'g', deploymentlar: [{ ad: 'A.ear', acik: false }] }],
-          deploymentlar: [{ ad: 'A.ear', tur: 'ACIK', yol: '/vhosting/A.ear', sha1: 'SIZMA' }],
-          ozellikler: { sifre: 'SIZMA' },
-        },
-      ],
+          deploymentlar: [{ ad: 'A.ear', tur: 'ACIK', yol: '/vhosting/A.ear', sha1: SIZMA }],
+          ozellikler: { sifre: SIZMA }
+        }
+      ]
     },
     {
       xml_eslesme: {
@@ -552,8 +558,8 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
             tur: 'ACIK',
             yol: '/vhosting/A.ear',
             yontem: 'YOL',
-            gruplar: [{ ad: 'g', acik: false }],
-          },
+            gruplar: [{ ad: 'g', acik: false }]
+          }
         ],
         jvmler: [
           {
@@ -562,14 +568,15 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
             auto_start: false,
             deployment_acik: false,
             kurulum: '/usr/jboss/AppServer',
-            gizli: 'SIZMA',
-          },
-        ],
-      },
-    },
+            gizli: SIZMA
+          }
+        ]
+      }
+    }
   );
-  for (const v of [k.host.kok_girdileri, k.host.xml_ozeti, k.uygulamalar[0].xml_eslesme])
-    assert.ok(!v.includes('SIZMA'), `bilinmeyen alan DB'ye gitti: ${v.slice(0, 200)}`);
+  for (const v of [k.host.kok_girdileri, k.host.xml_ozeti, k.uygulamalar[0].xml_eslesme]) {
+    assert.ok(!v.includes(SIZMA), `bilinmeyen alan DB'ye gitti: ${v.slice(0, 200)}`);
+  }
   const kg = JSON.parse(k.host.kok_girdileri);
   assert.deepEqual(kg.girdiler[1], {
     kok: '/vhosting',
@@ -577,7 +584,7 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
     tip: '?',
     boyut: null,
     mtime: 0,
-    hedef: null,
+    hedef: null
   });
   assert.equal(kg.kesilen, 3);
   const xo = JSON.parse(k.host.xml_ozeti)[0];
@@ -585,7 +592,7 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
   assert.deepEqual(
     xo.sunucular.map((x) => x.auto_start),
     [false, true],
-    'auto_start yalniz false ise kapali',
+    'auto_start yalniz false ise kapali'
   );
   assert.equal(xo.gruplar[0].deploymentlar[0].acik, false);
   const x = JSON.parse(k.uygulamalar[0].xml_eslesme);
@@ -600,10 +607,10 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
           xml_eslesme: {
             durum: 'VAR',
             deploymentlar: [{ ad: 'DA-X-prd.war', yol: '/vhosting8/X.ear/X.war', yontem }],
-            jvmler: [{ ad: 'J' }],
-          },
-        },
-      ).uygulamalar[0].xml_eslesme,
+            jvmler: [{ ad: 'J' }]
+          }
+        }
+      ).uygulamalar[0].xml_eslesme
     ).deploymentlar[0].yontem;
   assert.equal(altYol('ALT_YOL'), 'ALT_YOL');
   assert.equal(altYol('UYDURMA'), 'AD');
@@ -612,7 +619,7 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
   assert.equal(
     JSON.parse(tuhaf.uygulamalar[0].xml_eslesme).durum,
     'OLCULEMEDI',
-    'bilinmeyen eslesme durumu VAR sayilmaz',
+    'bilinmeyen eslesme durumu VAR sayilmaz'
   );
 
   // Sinirlar: 600 kok girdisi -> 500 alinir, kesilen = tarayicinin + fazlasi.
@@ -620,9 +627,9 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
     kok_girdileri: Array.from({ length: 600 }, (_, i) => ({
       kok: '/vhosting',
       ad: `d${i}`,
-      tip: 'F',
+      tip: 'F'
     })),
-    kok_girdisi_kesilen: 7,
+    kok_girdisi_kesilen: 7
   });
   const c = JSON.parse(cok.host.kok_girdileri);
   assert.equal(c.girdiler.length, alim.SINIR_KOK_GIRDI);
@@ -634,9 +641,9 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
         nesil: '8',
         domain: 'OKUNDU',
         host: 'OKUNDU',
-        sunucular: Array.from({ length: 301 }, (_, i) => ({ ad: `J${i}`, grup: 'g' })),
-      },
-    ],
+        sunucular: Array.from({ length: 301 }, (_, i) => ({ ad: `J${i}`, grup: 'g' }))
+      }
+    ]
   });
   const xc = JSON.parse(xcok.host.xml_ozeti)[0];
   assert.equal(xc.sunucular.length, 300);
@@ -646,7 +653,7 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
   // sessizce atar) ve WITH'teki her alan kayitta (yoksa NULL yazilir).
   const withAdlari = (tablo) => {
     const m = new RegExp(`INSERT INTO ${tablo} \\(kosu_id, host, ([^)]*)\\)`).exec(
-      alim.HOST_YAZ_SQL,
+      alim.HOST_YAZ_SQL
     );
     assert.ok(m, `${tablo} INSERT yok`);
     return m[1]
@@ -658,25 +665,26 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
   assert.deepEqual(Object.keys(k.uygulamalar[0]).sort(), withAdlari('ear_envanter_uygulamalari'));
   assert.deepEqual(
     Object.keys(alim.bosHostKaydi({ partiNo: 1, durum: 'HATA' }).host).sort(),
-    withAdlari('ear_envanter_hostlari'),
+    withAdlari('ear_envanter_hostlari')
   );
 
   // KURULU ORTAM: yeni kolonlarin ALTER adimi var (CREATE TABLE yalniz yeni kurulumda calisir).
   const kurulum = fs.readFileSync(
     path.join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'),
-    'utf8',
+    'utf8'
   );
   for (const [t, c] of [
     ['ear_envanter_hostlari', 'kok_girdileri'],
     ['ear_envanter_hostlari', 'xml_ozeti'],
     ['ear_envanter_uygulamalari', 'xml_eslesme'],
-    ['ear_envanter_hostlari', 'deployment_ozeti'],
-  ])
+    ['ear_envanter_hostlari', 'deployment_ozeti']
+  ]) {
     assert.ok(
       kurulum.includes(`ALTER TABLE ${t} ADD ${c} NVARCHAR(MAX) NULL`) &&
         new RegExp(`table: '${t}',\\s*col: '${c}'`).test(kurulum),
-      `${t}.${c} icin ALTER adimi yok: kurulu ortamda alim INSERT'i duser`,
+      `${t}.${c} icin ALTER adimi yok: kurulu ortamda alim INSERT'i duser`
     );
+  }
 });
 
 test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir, kirpma, tutarlilik', () => {
@@ -696,9 +704,9 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
               durum: 'TAM',
               warlar: [],
               xml_eslesme: { durum: 'JVM_YOK', neden: 'TANIM_YOK', deploymentlar: [], jvmler: [] },
-              ...(kullanim === undefined ? {} : { kullanim }),
-            },
-          ],
+              ...(kullanim === undefined ? {} : { kullanim })
+            }
+          ]
         },
         {
           host: 'APPSRV01',
@@ -706,9 +714,9 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
           partiNo: 1,
           ortam: 'PROD',
           playbookDurum: 'SONUC',
-          hamBayt: 10,
-        },
-      ).uygulamalar[0].xml_eslesme,
+          hamBayt: 10
+        }
+      ).uygulamalar[0].xml_eslesme
     );
   // Eski tarayici: alan yok -> null (olculmedi; "kullanilmiyor" degil).
   assert.equal(kayit(undefined).kullanim, null);
@@ -720,20 +728,20 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
         comm: 'node' + 'x'.repeat(100),
         kullanici: 'was' + 'y'.repeat(100),
         nasil: 'cwd',
-        cmdline: 'node server.js --password=SIZMA',
-        args: ['SIZMA'],
+        cmdline: `node server.js --password=${SIZMA}`,
+        args: [SIZMA]
       },
       { pid: 'abc', comm: 'kotu', nasil: 'cwd' },
-      { pid: 12, comm: 'java', kullanici: '0', nasil: 'UYDURMA' },
+      { pid: 12, comm: 'java', kullanici: '0', nasil: 'UYDURMA' }
     ],
     son_yazma: 1795384380,
     not: 'n',
-    cmdline: 'SIZMA',
-    ortam: { PAROLA: 'SIZMA' },
+    cmdline: SIZMA,
+    ortam: { PAROLA: SIZMA }
   });
   assert.ok(
-    !JSON.stringify(ham).includes('SIZMA'),
-    `cmdline / bilinmeyen alan DB'ye gitti: ${JSON.stringify(ham)}`,
+    !JSON.stringify(ham).includes(SIZMA),
+    `cmdline / bilinmeyen alan DB'ye gitti: ${JSON.stringify(ham)}`
   );
   assert.deepEqual(Object.keys(ham.kullanim).sort(), [
     'durum',
@@ -742,7 +750,7 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
     'okunamayan',
     'okunamayan_diger',
     'son_yazma',
-    'surecler',
+    'surecler'
   ]);
   // Eski tarayici okunamayanlarin sahibini ayirmaz: null (0 DEGIL; 0 "hepsi root" demektir).
   assert.equal(ham.kullanim.okunamayan_diger, null);
@@ -757,23 +765,23 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
     ham.kullanim.surecler.map((p) => Object.keys(p).sort()),
     [
       ['comm', 'kullanici', 'nasil', 'pid'],
-      ['comm', 'kullanici', 'nasil', 'pid'],
+      ['comm', 'kullanici', 'nasil', 'pid']
     ],
-    'gecersiz pid atilir, yalniz bilinen alanlar',
+    'gecersiz pid atilir, yalniz bilinen alanlar'
   );
   assert.deepEqual(
     ham.kullanim.surecler.map((p) => [p.pid, p.comm.length, p.kullanici.length, p.nasil]),
     [
       [76867, 32, 32, 'cwd'],
-      [12, 4, 1, '?'],
+      [12, 4, 1, '?']
     ],
-    "bilinmeyen 'nasil' uydurulmaz ('fd' degil '?')",
+    "bilinmeyen 'nasil' uydurulmaz ('fd' degil '?')"
   );
   assert.equal(ham.kullanim.son_yazma, 1795384380);
   // 10'dan cok surec kirpilir; surecsiz VAR tutarsiz -> OLCULEMEDI; surec varken YOK -> VAR; bilinmeyen durum.
   const cok = kayit({
     durum: 'VAR',
-    surecler: Array.from({ length: 15 }, (_, i) => ({ pid: i + 1, nasil: 'fd' })),
+    surecler: Array.from({ length: 15 }, (_, i) => ({ pid: i + 1, nasil: 'fd' }))
   });
   assert.equal(cok.kullanim.surecler.length, 10);
   assert.equal(kayit({ durum: 'VAR', surecler: [] }).kullanim.durum, 'OLCULEMEDI');
@@ -786,14 +794,14 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
     okunamayan: 0,
     okunamayan_diger: null,
     hidepid: null,
-    not: null,
+    not: null
   });
   // Inceleme B3 / B8: okunamayan / hidepid yapisal tasinir (kirpilir); maps gecerli 'nasil'.
   const kor = kayit({
     durum: 'YOK',
     surecler: [{ pid: 9, nasil: 'maps' }],
     okunamayan: 7.9,
-    hidepid: '2' + 'z'.repeat(40),
+    hidepid: '2' + 'z'.repeat(40)
   }).kullanim;
   assert.deepEqual([kor.surecler[0].nasil, kor.okunamayan, kor.hidepid.length], ['maps', 7, 16]);
   assert.equal(kayit({ durum: 'YOK', okunamayan: -3, hidepid: '' }).kullanim.okunamayan, 0);
@@ -807,7 +815,7 @@ test('EA13 Faz 2 deployment blogu: DMR, olculemeyen durumlar, kesik blok, hostKa
   assert.equal(
     alim.deploymentCoz(Buffer.from('@@EAR_ENVANTER_BITTI@@\n')),
     null,
-    'blok yok = olculmedi',
+    'blok yok = olculmedi'
   );
   const ok = alim.deploymentCoz(
     D(`@@JVM@@ 7 A OK 0
@@ -834,11 +842,11 @@ bu DMR degil
 @@JVM@@ 8 D TUHAF_DURUM
 @@JVM@@ - - BASH_YOK
 @@EAR_DEPLOYMENT_BITTI@@
-`),
+`)
   );
   const j = Object.fromEntries(ok.jvmler.map((x) => [x.ad, x]));
   assert.deepEqual(j.A.deploymentlar, [
-    { ad: 'X.ear', calisma_adi: 'X-rt.ear', etkin: false, durum: 'FAILED' },
+    { ad: 'X.ear', calisma_adi: 'X-rt.ear', etkin: false, durum: 'FAILED' }
   ]);
   assert.deepEqual([j.B.durum, j.B.deploymentlar], ['HATA', null]);
   assert.match(j.B.hata, /WFLYCTL0216/);
@@ -851,15 +859,15 @@ bu DMR degil
   // DMR: tirnak icinde kacis, L sayi, undefined, bytes.
   assert.deepEqual(
     alim.dmrAyristir(
-      '{"a" => "x\\"y", "n" => 12L, "u" => undefined, "b" => bytes { 0x01 }, "t" => true}',
+      '{"a" => "x\\"y", "n" => 12L, "u" => undefined, "b" => bytes { 0x01 }, "t" => true}'
     ),
     {
       a: 'x"y',
       n: 12,
       u: null,
       b: null,
-      t: true,
-    },
+      t: true
+    }
   );
   assert.throws(() => alim.dmrAyristir('{"a" => '), /DMR/);
   assert.throws(() => alim.dmrAyristir('{'.repeat(80) + '}'.repeat(80)), /derin/);
@@ -871,11 +879,11 @@ bu DMR degil
     partiNo: 1,
     ortam: 'PROD',
     playbookDurum: 'SONUC',
-    hamBayt: 1,
+    hamBayt: 1
   };
   assert.equal(alim.hostKaydi(p, o).host.deployment_ozeti, null);
   assert.deepEqual(
     JSON.parse(alim.hostKaydi(p, { ...o, deployment: ok }).host.deployment_ozeti).jvmler.length,
-    5,
+    5
   );
 });

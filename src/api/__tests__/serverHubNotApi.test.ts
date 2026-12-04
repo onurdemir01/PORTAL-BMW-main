@@ -22,7 +22,7 @@ describe('Server Hub not / sınıf API', () => {
     const f = yakala();
     await serverHubApi.notKaliciSil(7);
     expect(f).toHaveBeenLastCalledWith('/api/server-hub/notlar/7?kalici=1&onay=1', {
-      method: 'DELETE',
+      method: 'DELETE'
     });
     await serverHubApi.notArsivle(7);
     expect(f.mock.calls[1][0]).toBe('/api/server-hub/notlar/7');
@@ -45,7 +45,7 @@ describe('Server Hub not / sınıf API', () => {
       renk: 'basari' as const,
       etki: 'BILINEN' as const,
       aciklama: '',
-      sira: 100,
+      sira: 100
     };
     await serverHubApi.sinifKaydet(s);
     const [url, init] = f.mock.calls[0];
@@ -60,7 +60,7 @@ describe('Server Hub not / sınıf API', () => {
     yakala({ ok: false, message: 'Varsayılan sınıf silinemez.' }, 409);
     await expect(serverHubApi.sinifSil('BILINEN')).rejects.toMatchObject({
       message: 'Varsayılan sınıf silinemez.',
-      status: 409,
+      status: 409
     });
   });
 });

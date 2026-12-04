@@ -39,7 +39,7 @@ interface Props {
 const TONE: Record<NonNullable<Props['tone']>, string> = {
   default: 'bg-[var(--bg-inset)] text-[var(--text-secondary)]',
   accent: 'bg-[var(--accent-bg)] text-[var(--accent)]',
-  muted: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]',
+  muted: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
 };
 
 export function CodeChip({
@@ -48,7 +48,7 @@ export function CodeChip({
   wrap = 'break',
   copyable = false,
   tone = 'default',
-  className = '',
+  className = ''
 }: Props) {
   const [copied, setCopied] = useState(false);
   const text = label ?? value;
@@ -78,7 +78,7 @@ export function CodeChip({
           },
           () => {
             /* pano izni yoksa sessizce gec — deger `title`da zaten var */
-          },
+          }
         );
       }}
       className={`${base} hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer`}

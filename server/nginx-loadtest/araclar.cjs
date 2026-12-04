@@ -65,7 +65,7 @@ const OZET_FARKLI_NOTU =
   ' (arşiv sabitlenen özetle uyuşmuyor, hiçbir şey derlenmedi: arşivi kurum vekili dışında yeniden doğrulayın; gerçekten değiştiyse NGINX_LOADTEST_K6_ARSIV_SHA256 / NGINX_LOADTEST_WRK_KAYNAK_SHA256’yı güncelleyin)';
 const OZET_ENVLERI = Object.freeze({
   k6Arsiv: 'NGINX_LOADTEST_K6_ARSIV_SHA256',
-  wrkKaynak: 'NGINX_LOADTEST_WRK_KAYNAK_SHA256',
+  wrkKaynak: 'NGINX_LOADTEST_WRK_KAYNAK_SHA256'
 });
 const BELGE_BOLUMU = 'docs/NGINX-YUK-TESTI.md › “Arşiv özetlerini sabitleme”';
 
@@ -80,7 +80,7 @@ const ARAC_EKSTRA_ANAHTARLAR = Object.freeze([
   'yuk_wrk_kaynak_sha256',
   'yuk_proxy',
   'yuk_cikti_kok',
-  'yuk_son_epoch',
+  'yuk_son_epoch'
 ]);
 
 const MESAJ = Object.freeze({
@@ -95,7 +95,7 @@ const MESAJ = Object.freeze({
   onKontrolEski:
     'Etkin yük aracı seti ön kontrolden bu yana değişti (yeniden hazırlandı ya da geri çekildi); ön kontrolü yeniden çalıştırın.',
   onKontrolAracsiz:
-    'Bu ön kontrol araç setleri gelmeden (eski sürümle) yapıldı; ön kontrolü yeniden çalıştırın.',
+    'Bu ön kontrol araç setleri gelmeden (eski sürümle) yapıldı; ön kontrolü yeniden çalıştırın.'
 });
 
 /** Eksik / gecersiz sabit ozet listesi -> kapi metni (on kontrol / kosu / ekran). */
@@ -110,7 +110,7 @@ const NEDEN = Object.freeze({
   dizin: '/sw dizini beklenenden farklı',
   sabitYok: 'iş sabit arşiv özetleri olmadan başlatılmış',
   wrkKaynak: 'wrk kaynak özeti sabit değerden farklı',
-  k6Arsiv: 'k6 arşiv özeti sabit değerden farklı',
+  k6Arsiv: 'k6 arşiv özeti sabit değerden farklı'
 });
 
 const db = () => require('../db/index.cjs');
@@ -123,14 +123,20 @@ function hata(status, code, message, ek) {
 
 const sha = (v) => (v == null ? null : String(v).trim().toLowerCase() || null);
 const iso = (v) => {
-  if (v == null || v === '') return null;
-  if (v instanceof Date) return v.toISOString();
+  if (v == null || v === '') {
+    return null;
+  }
+  if (v instanceof Date) {
+    return v.toISOString();
+  }
   return String(v);
 };
 const sayiYaDaNull = (v) =>
   v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
 function jsonOku(s) {
-  if (s == null || s === '') return null;
+  if (s == null || s === '') {
+    return null;
+  }
   try {
     return typeof s === 'string' ? JSON.parse(s) : s;
   } catch {
@@ -148,7 +154,9 @@ function jsonOku(s) {
 function derlemeHostlari(env = process.env) {
   const ham = String(env.NGINX_LOADTEST_DERLEME_HOSTLARI ?? '').trim();
   const varsayilan = kurumDerlemeSunucusu();
-  if (!ham) return varsayilan ? [varsayilan] : [];
+  if (!ham) {
+    return varsayilan ? [varsayilan] : [];
+  }
   const { envOfHost } = require('../audit/nginx-hosts.cjs');
   const out = [];
   for (const girdi of ham.split(/[\s,;]+/).filter(Boolean)) {
@@ -158,11 +166,13 @@ function derlemeHostlari(env = process.env) {
       dg.birKezUyar(
         'NGINX_LOADTEST_DERLEME_HOSTLARI',
         girdi,
-        'derleme sunucusu ya da DEV/TEST/QA nginx adi degil',
+        'derleme sunucusu ya da DEV/TEST/QA nginx adi degil'
       );
       continue;
     }
-    if (!out.includes(h)) out.push(h);
+    if (!out.includes(h)) {
+      out.push(h);
+    }
   }
   return out.length || !varsayilan ? out : [varsayilan];
 }
@@ -174,22 +184,32 @@ function varsayilanDerlemeHost(env = process.env) {
 /** Indirme vekili: { proxy, hata }. Bos -> hata (tanimsiz); 'yok' -> '' (vekilsiz); gecersiz -> hata. */
 function aracProxy(env = process.env) {
   const ham = String(env.NGINX_LOADTEST_ARAC_PROXY ?? '').trim();
-  if (!ham) return { proxy: null, hata: PROXY_TANIMSIZ };
+  if (!ham) {
+    return { proxy: null, hata: PROXY_TANIMSIZ };
+  }
   const v = ham.toLowerCase();
-  if (v === 'yok') return { proxy: '', hata: null };
-  if (PROXY_RE.test(v)) return { proxy: v, hata: null };
+  if (v === 'yok') {
+    return { proxy: '', hata: null };
+  }
+  if (PROXY_RE.test(v)) {
+    return { proxy: v, hata: null };
+  }
   return { proxy: null, hata: PROXY_HATASI };
 }
 
 function k6Surum(env = process.env) {
   const ham = String(env.NGINX_LOADTEST_K6_SURUM ?? '').trim();
-  if (!ham) return VARSAYILAN_K6_SURUM;
-  if (K6_SURUM_RE.test(ham)) return ham;
+  if (!ham) {
+    return VARSAYILAN_K6_SURUM;
+  }
+  if (K6_SURUM_RE.test(ham)) {
+    return ham;
+  }
   dg.birKezUyar(
     'NGINX_LOADTEST_K6_SURUM',
     ham,
     'izinli v0.45.0..v0.59.x',
-    'kullanilmadi, varsayilan v0.49.0',
+    'kullanilmadi, varsayilan v0.49.0'
   );
   return VARSAYILAN_K6_SURUM;
 }
@@ -200,9 +220,13 @@ function k6Surum(env = process.env) {
  */
 function sabitOzetDurumu(env, ad) {
   const ham = String(env[ad] ?? '').trim();
-  if (!ham) return { deger: null, neden: 'tanımlı değil' };
+  if (!ham) {
+    return { deger: null, neden: 'tanımlı değil' };
+  }
   const v = ham.toLowerCase();
-  if (dg.SHA256_RE.test(v)) return { deger: v, neden: null };
+  if (dg.SHA256_RE.test(v)) {
+    return { deger: v, neden: null };
+  }
   dg.birKezUyar(ad, ham, '64 hex degil');
   return { deger: null, neden: '64 hex değil' };
 }
@@ -221,8 +245,12 @@ function sabitOzetler(env = process.env) {
   const k6 = sabitOzetDurumu(env, OZET_ENVLERI.k6Arsiv);
   const wrk = sabitOzetDurumu(env, OZET_ENVLERI.wrkKaynak);
   const eksikler = [];
-  if (!k6.deger) eksikler.push(`${OZET_ENVLERI.k6Arsiv} ${k6.neden}`);
-  if (!wrk.deger) eksikler.push(`${OZET_ENVLERI.wrkKaynak} ${wrk.neden}`);
+  if (!k6.deger) {
+    eksikler.push(`${OZET_ENVLERI.k6Arsiv} ${k6.neden}`);
+  }
+  if (!wrk.deger) {
+    eksikler.push(`${OZET_ENVLERI.wrkKaynak} ${wrk.neden}`);
+  }
   return { k6Arsiv: k6.deger || '', wrkKaynak: wrk.deger || '', eksikler };
 }
 
@@ -238,7 +266,7 @@ function aracEkstraDegiskenler({
   wrkKaynakSha256 = '',
   proxy = '',
   kok,
-  simdiSn = Math.floor(Date.now() / 1000),
+  simdiSn = Math.floor(Date.now() / 1000)
 }) {
   return {
     yuk_islem: 'araclar',
@@ -250,7 +278,7 @@ function aracEkstraDegiskenler({
     yuk_wrk_kaynak_sha256: String(wrkKaynakSha256 ?? ''),
     yuk_proxy: String(proxy ?? ''),
     yuk_cikti_kok: String(kok ?? ''),
-    yuk_son_epoch: String(Math.floor(simdiSn) + dg.SINIRLAR.isGecerlilikSn),
+    yuk_son_epoch: String(Math.floor(simdiSn) + dg.SINIRLAR.isGecerlilikSn)
   };
 }
 
@@ -264,28 +292,53 @@ function aracEkstraDegiskenleriDenetle(ev, { simdiSn = Math.floor(Date.now() / 1
   const metin = (k) => typeof o[k] === 'string';
   const shaZorunlu = (k) => metin(k) && dg.SHA256_RE.test(o[k]);
   const { envOfHost } = require('../audit/nginx-hosts.cjs');
-  if (o.yuk_islem !== 'araclar') ihlal.push('yuk_islem');
-  if (!metin('yuk_run_id') || !dg.RUN_ID_RE.test(o.yuk_run_id)) ihlal.push('yuk_run_id');
+  if (o.yuk_islem !== 'araclar') {
+    ihlal.push('yuk_islem');
+  }
+  if (!metin('yuk_run_id') || !dg.RUN_ID_RE.test(o.yuk_run_id)) {
+    ihlal.push('yuk_run_id');
+  }
   const h = o.yuk_derleme_host;
   if (
     !metin('yuk_derleme_host') ||
     !dg.HOST_RE.test(h) ||
     !(h === kurumDerlemeSunucusu() || dg.IZINLI_ORTAM.has(envOfHost(h)))
-  )
+  ) {
     ihlal.push('yuk_derleme_host');
-  if (!metin('yuk_k6_surum') || !K6_SURUM_RE.test(o.yuk_k6_surum)) ihlal.push('yuk_k6_surum');
-  if (o.yuk_wrk_surum !== WRK_SURUM) ihlal.push('yuk_wrk_surum');
-  if (!shaZorunlu('yuk_k6_arsiv_sha256')) ihlal.push('yuk_k6_arsiv_sha256');
-  if (!shaZorunlu('yuk_wrk_kaynak_sha256')) ihlal.push('yuk_wrk_kaynak_sha256');
-  if (!metin('yuk_proxy') || !(o.yuk_proxy === '' || PROXY_RE.test(o.yuk_proxy)))
+  }
+  if (!metin('yuk_k6_surum') || !K6_SURUM_RE.test(o.yuk_k6_surum)) {
+    ihlal.push('yuk_k6_surum');
+  }
+  if (o.yuk_wrk_surum !== WRK_SURUM) {
+    ihlal.push('yuk_wrk_surum');
+  }
+  if (!shaZorunlu('yuk_k6_arsiv_sha256')) {
+    ihlal.push('yuk_k6_arsiv_sha256');
+  }
+  if (!shaZorunlu('yuk_wrk_kaynak_sha256')) {
+    ihlal.push('yuk_wrk_kaynak_sha256');
+  }
+  if (!metin('yuk_proxy') || !(o.yuk_proxy === '' || PROXY_RE.test(o.yuk_proxy))) {
     ihlal.push('yuk_proxy');
-  if (!dg.yolGuvenli(o.yuk_cikti_kok, CIKTI_KOK_PB_RE)) ihlal.push('yuk_cikti_kok');
+  }
+  if (!dg.yolGuvenli(o.yuk_cikti_kok, CIKTI_KOK_PB_RE)) {
+    ihlal.push('yuk_cikti_kok');
+  }
   const epoch =
     metin('yuk_son_epoch') && dg.EPOCH_RE.test(o.yuk_son_epoch) ? Number(o.yuk_son_epoch) : null;
-  if (epoch === null || epoch < simdiSn || epoch > simdiSn + dg.SON_EPOCH_UST_PAY_SN)
+  if (epoch === null || epoch < simdiSn || epoch > simdiSn + dg.SON_EPOCH_UST_PAY_SN) {
     ihlal.push('yuk_son_epoch');
-  for (const k of Object.keys(o)) if (!ARAC_EKSTRA_ANAHTARLAR.includes(k)) ihlal.push(k);
-  for (const k of ARAC_EKSTRA_ANAHTARLAR) if (!(k in o) && !ihlal.includes(k)) ihlal.push(k);
+  }
+  for (const k of Object.keys(o)) {
+    if (!ARAC_EKSTRA_ANAHTARLAR.includes(k)) {
+      ihlal.push(k);
+    }
+  }
+  for (const k of ARAC_EKSTRA_ANAHTARLAR) {
+    if (!(k in o) && !ihlal.includes(k)) {
+      ihlal.push(k);
+    }
+  }
   return ihlal;
 }
 
@@ -298,13 +351,15 @@ const ARAC_KOLONLARI = `id, durum, derleme_host, k6_surum, wrk_surum, istenen_k6
   DATEDIFF(SECOND, COALESCE(started_at, created_at), GETUTCDATE()) AS calisma_yas_sn`;
 
 function awxUrlOf(sid, jid) {
-  if (sid == null || !(Number(jid) > 0)) return null;
+  if (sid == null || !(Number(jid) > 0)) {
+    return null;
+  }
   try {
     const runner = require('../ansible/runner.cjs');
     return (
       require('../retirement/is-ciktisi.cjs')._awxIsAdresi(
         runner.getServerById(Number(sid)),
-        Number(jid),
+        Number(jid)
       ) || null
     );
   } catch {
@@ -314,7 +369,9 @@ function awxUrlOf(sid, jid) {
 
 /** Satirin istenen ozetleri su anki sabit ozetlerle ayni mi (sabit eksikse false). */
 function ozetlerGuncelMi(r, sabit) {
-  if (!r || !sabit || sabit.eksikler.length) return false;
+  if (!r || !sabit || sabit.eksikler.length) {
+    return false;
+  }
   return (
     sha(r.istenen_k6_arsiv_sha256) === sabit.k6Arsiv &&
     sha(r.istenen_wrk_kaynak_sha256) === sabit.wrkKaynak
@@ -356,7 +413,7 @@ function aracApi(r, sabit = sabitOzetler()) {
     createdBy: r.created_by ?? null,
     createdAt: iso(r.created_at),
     startedAt: iso(r.started_at),
-    finishedAt: iso(r.finished_at),
+    finishedAt: iso(r.finished_at)
   };
 }
 
@@ -367,13 +424,15 @@ function aracApi(r, sabit = sabitOzetler()) {
  * ozetleri su anki sabitlerle ayni. Sabit ozet eksikse DB okunmaz, null.
  */
 async function etkinAracSeti(d = db(), sabit = sabitOzetler()) {
-  if (sabit.eksikler.length) return null;
+  if (sabit.eksikler.length) {
+    return null;
+  }
   const { rows } = await d.query(
     `SELECT TOP 1 ${ARAC_KOLONLARI} FROM nginx_loadtest_araclar
       WHERE durum = 'DONE' AND geri_cekme_at IS NULL AND k6_sha256 IS NOT NULL AND wrk_sha256 IS NOT NULL AND sw_dizin IS NOT NULL
         AND istenen_k6_arsiv_sha256 = $1 AND istenen_wrk_kaynak_sha256 = $2 AND k6_arsiv_sha256 = $1 AND wrk_kaynak_sha256 = $2
       ORDER BY id DESC`,
-    [sabit.k6Arsiv, sabit.wrkKaynak],
+    [sabit.k6Arsiv, sabit.wrkKaynak]
   );
   return rows?.[0] || null;
 }
@@ -390,12 +449,13 @@ async function aracDurumu(d = db(), sabit = sabitOzetler()) {
     k6Surum: null,
     wrkSurum: null,
     kod,
-    mesaj,
+    mesaj
   });
-  if (sabit.eksikler.length)
+  if (sabit.eksikler.length) {
     return yok('araclar_ozet_sabit_yok', ozetSabitYokMesaji(sabit.eksikler));
+  }
   const etkin = await etkinAracSeti(d, sabit);
-  if (etkin)
+  if (etkin) {
     return {
       hazir: true,
       etkin,
@@ -403,24 +463,26 @@ async function aracDurumu(d = db(), sabit = sabitOzetler()) {
       k6Surum: etkin.k6_surum,
       wrkSurum: etkin.wrk_surum,
       kod: null,
-      mesaj: null,
+      mesaj: null
     };
+  }
   // Neden: bu ozetlerle DONE set var mi (varsa en yenisi geri cekilmis mi), yoksa hic DONE var mi.
   const es = (
     await d.query(
       `SELECT TOP 1 id, geri_cekme_at FROM nginx_loadtest_araclar
       WHERE durum = 'DONE' AND istenen_k6_arsiv_sha256 = $1 AND istenen_wrk_kaynak_sha256 = $2 ORDER BY id DESC`,
-      [sabit.k6Arsiv, sabit.wrkKaynak],
+      [sabit.k6Arsiv, sabit.wrkKaynak]
     )
   ).rows;
   const eslesen = es?.[0] || null;
-  if (eslesen)
+  if (eslesen) {
     return eslesen.geri_cekme_at != null
       ? yok('araclar_geri_cekildi', MESAJ.geriCekildi)
       : yok('araclar_hazir_degil', MESAJ.hazirDegil);
+  }
   const so = (
     await d.query(
-      `SELECT TOP 1 id FROM nginx_loadtest_araclar WHERE durum = 'DONE' ORDER BY id DESC`,
+      `SELECT TOP 1 id FROM nginx_loadtest_araclar WHERE durum = 'DONE' ORDER BY id DESC`
     )
   ).rows;
   return so?.[0]
@@ -441,7 +503,7 @@ async function aracDurumuEkran(d) {
       k6Surum: null,
       wrkSurum: null,
       kod: 'db_okunamadi',
-      mesaj: MESAJ.okunamadiEkran,
+      mesaj: MESAJ.okunamadiEkran
     };
   }
 }
@@ -454,13 +516,17 @@ async function aracKapisi(d) {
   } catch (e) {
     throw hata(424, 'db_okunamadi', MESAJ.okunamadi);
   }
-  if (!r.hazir) throw hata(409, r.kod, r.mesaj);
+  if (!r.hazir) {
+    throw hata(409, r.kod, r.mesaj);
+  }
   return r.etkin;
 }
 
 /** Kosu satirindaki motorun beklenen sha256'si (etkin setten). */
 function motorSha(set, motor) {
-  if (!set) return null;
+  if (!set) {
+    return null;
+  }
   return sha(motor === 'wrk' ? set.wrk_sha256 : set.k6_sha256);
 }
 
@@ -469,14 +535,14 @@ function aracDegiskeni(set) {
   return {
     dizin: String(set.sw_dizin || ''),
     k6Sha256: sha(set.k6_sha256) || '',
-    wrkSha256: sha(set.wrk_sha256) || '',
+    wrkSha256: sha(set.wrk_sha256) || ''
   };
 }
 
 async function aracSetiOku(d, id) {
   const { rows } = await d.query(
     `SELECT ${ARAC_KOLONLARI} FROM nginx_loadtest_araclar WHERE id = $1`,
-    [id],
+    [id]
   );
   return rows?.[0] || null;
 }
@@ -487,7 +553,9 @@ const HEX64 = /^[0-9a-f]{64}$/;
 
 /** set_stats araclar bolumu bu satira ait ve gecerli mi (sozlesme 2.7). Donus: { ok, neden }. */
 function aracGecerli(a, s) {
-  if (!a || typeof a !== 'object' || !s) return { ok: false, neden: NEDEN.eksik };
+  if (!a || typeof a !== 'object' || !s) {
+    return { ok: false, neden: NEDEN.eksik };
+  }
   if (
     Number(a.arac_id) !== Number(s.id) ||
     a.derleme_host !== s.derleme_host ||
@@ -497,7 +565,9 @@ function aracGecerli(a, s) {
     return { ok: false, neden: NEDEN.eksik };
   }
   for (const k of ['k6_sha256', 'wrk_sha256', 'k6_arsiv_sha256', 'wrk_kaynak_sha256']) {
-    if (typeof a[k] !== 'string' || !HEX64.test(a[k])) return { ok: false, neden: NEDEN.sha };
+    if (typeof a[k] !== 'string' || !HEX64.test(a[k])) {
+      return { ok: false, neden: NEDEN.sha };
+    }
   }
   const k6Satir = typeof a.k6_surum_satiri === 'string' ? a.k6_surum_satiri : '';
   const wrkSatir = typeof a.wrk_surum_satiri === 'string' ? a.wrk_surum_satiri : '';
@@ -505,33 +575,46 @@ function aracGecerli(a, s) {
   if (!(
     k6Satir.startsWith(k6Bas) &&
     (k6Satir.length === k6Bas.length || k6Satir[k6Bas.length] === ' ')
-  ))
+  )) {
     return { ok: false, neden: NEDEN.surum };
-  if (!wrkSatir.startsWith(`wrk ${s.wrk_surum} `)) return { ok: false, neden: NEDEN.surum };
-  if (typeof a.sw_dizin !== 'string' || a.sw_dizin !== s.sw_dizin)
+  }
+  if (!wrkSatir.startsWith(`wrk ${s.wrk_surum} `)) {
+    return { ok: false, neden: NEDEN.surum };
+  }
+  if (typeof a.sw_dizin !== 'string' || a.sw_dizin !== s.sw_dizin) {
     return { ok: false, neden: NEDEN.dizin };
+  }
   // D1: is sabit ozetlerle baslatilmis olmali (bos istenen = eski ilk-kullanimda-guven isi; DONE olmaz).
   const istenenK6 = sha(s.istenen_k6_arsiv_sha256);
   const istenenWrk = sha(s.istenen_wrk_kaynak_sha256);
-  if (!istenenK6 || !istenenWrk) return { ok: false, neden: NEDEN.sabitYok };
-  if (a.k6_arsiv_sha256 !== istenenK6) return { ok: false, neden: NEDEN.k6Arsiv };
-  if (a.wrk_kaynak_sha256 !== istenenWrk) return { ok: false, neden: NEDEN.wrkKaynak };
+  if (!istenenK6 || !istenenWrk) {
+    return { ok: false, neden: NEDEN.sabitYok };
+  }
+  if (a.k6_arsiv_sha256 !== istenenK6) {
+    return { ok: false, neden: NEDEN.k6Arsiv };
+  }
+  if (a.wrk_kaynak_sha256 !== istenenWrk) {
+    return { ok: false, neden: NEDEN.wrkKaynak };
+  }
   return { ok: true, neden: null };
 }
 
 /** set_stats -> { stats, uyusmazlik }; baska isin sonucu (run_id / islem) kullanilmaz. */
 function aracStatsNormalle(ham, satir) {
-  if (!ham || typeof ham !== 'object' || Array.isArray(ham))
+  if (!ham || typeof ham !== 'object' || Array.isArray(ham)) {
     return { stats: null, uyusmazlik: null };
-  if (String(ham.run_id ?? '') !== String(satir.id))
+  }
+  if (String(ham.run_id ?? '') !== String(satir.id)) {
     return { stats: null, uyusmazlik: `run_id ${String(ham.run_id ?? '?').slice(0, 20)}` };
-  if (String(ham.islem ?? '') !== 'araclar')
+  }
+  if (String(ham.islem ?? '') !== 'araclar') {
     return { stats: null, uyusmazlik: `islem ${String(ham.islem ?? '?').slice(0, 20)}` };
+  }
   let s = maskeleDerin(ham);
   s.durum = String(s.durum ?? '')
     .trim()
     .toUpperCase();
-  if (JSON.stringify(s).length > SONUC_MAX_BAYT)
+  if (JSON.stringify(s).length > SONUC_MAX_BAYT) {
     s = {
       surum: s.surum,
       run_id: s.run_id,
@@ -539,10 +622,12 @@ function aracStatsNormalle(ham, satir) {
       durum: s.durum,
       hata: s.hata,
       araclar: s.araclar,
-      kirpildi: true,
+      kirpildi: true
     };
-  if (JSON.stringify(s).length > SONUC_MAX_BAYT)
+  }
+  if (JSON.stringify(s).length > SONUC_MAX_BAYT) {
     s = { surum: s.surum, run_id: s.run_id, islem: s.islem, durum: s.durum, kirpildi: true };
+  }
   return { stats: s, uyusmazlik: null };
 }
 
@@ -555,27 +640,32 @@ function hataMetni(v) {
 }
 
 const kisaAscii = (v, n, re) => {
-  if (typeof v !== 'string') return null;
+  if (typeof v !== 'string') {
+    return null;
+  }
   const t = v.trim();
   return t && t.length <= n && re.test(t) ? t : null;
 };
 
 /** Terminal is -> karar (saf). Donus: { durum, hata, sonuc, a? }. */
 function aracKarari(st, stats, uyusmazlik, satir, deneme) {
-  if (st.missing)
+  if (st.missing) {
     return {
       durum: 'OKUNAMADI',
       hata: hataMetni(st.jobExplanation),
-      sonuc: { hata: st.jobExplanation },
+      sonuc: { hata: st.jobExplanation }
     };
-  if (deneme > OKUMA_DENEME_SINIRI)
+  }
+  if (deneme > OKUMA_DENEME_SINIRI) {
     return { durum: 'OKUNAMADI', hata: 'sonuç 3 denemede okunamadı', sonuc: stats };
-  if (st.status === 'canceled')
+  }
+  if (st.status === 'canceled') {
     return {
       durum: 'CANCELED',
       hata: hataMetni(stats?.hata || st.jobExplanation || 'iş iptal edildi'),
-      sonuc: stats,
+      sonuc: stats
     };
+  }
   if (!stats) {
     const neden = uyusmazlik
       ? `yayınlanan sonuç bu işe ait değil (${uyusmazlik})`
@@ -585,17 +675,20 @@ function aracKarari(st, stats, uyusmazlik, satir, deneme) {
       : { durum: 'FAILED', hata: hataMetni(st.jobExplanation || neden), sonuc: { hata: neden } };
   }
   const g = aracGecerli(stats.araclar, satir);
-  if (st.status === 'successful' && stats.durum === 'OK' && g.ok)
+  if (st.status === 'successful' && stats.durum === 'OK' && g.ok) {
     return { durum: 'DONE', hata: null, sonuc: stats, a: stats.araclar };
+  }
   return {
     durum: 'FAILED',
     hata: hataMetni(stats.hata || g.neden || `AWX işi ${st.status}`),
-    sonuc: stats,
+    sonuc: stats
   };
 }
 
 function bitisZamani(v) {
-  if (v == null || v === '') return null;
+  if (v == null || v === '') {
+    return null;
+  }
   const t = new Date(String(v));
   return Number.isFinite(t.getTime()) ? t : null;
 }
@@ -627,8 +720,8 @@ async function aracSonYaz(satir, st, k) {
         kisaAscii(a.derleme_glibc, 16, /^[0-9]+\.[0-9]+(\.[0-9]+)?$/),
         kisaAscii(a.wrk_glibc_gerekli, 16, /^[0-9]+\.[0-9]+(\.[0-9]+)?$/),
         sonucJson,
-        bitis,
-      ],
+        bitis
+      ]
     );
     return;
   }
@@ -641,8 +734,8 @@ async function aracSonYaz(satir, st, k) {
       k.durum,
       k.hata == null ? null : String(k.hata).slice(0, 1000),
       sonucJson,
-      bitis,
-    ],
+      bitis
+    ]
   );
 }
 
@@ -651,7 +744,7 @@ async function aracBayatKuyruk() {
     `UPDATE nginx_loadtest_araclar
         SET durum = 'FAILED', hata = $1, finalized_at = GETUTCDATE(), finished_at = COALESCE(finished_at, GETUTCDATE())
       WHERE durum = 'QUEUED' AND awx_job_id IS NULL AND created_at < DATEADD(MINUTE, -${BAYAT_KUYRUK_DK}, GETUTCDATE())`,
-    ['Başlatma tamamlanmadı (AWX iş numarası kaydedilemedi).'],
+    ['Başlatma tamamlanmadı (AWX iş numarası kaydedilemedi).']
   );
   return r.rowCount || 0;
 }
@@ -665,8 +758,9 @@ async function araciSonuclandir(satir) {
   const id = Number(satir.id);
   const sid = Number(satir.awx_server_id);
   const jid = Number(satir.awx_job_id);
-  if (!Number.isInteger(sid) || sid < 0 || !Number.isInteger(jid) || jid <= 0)
+  if (!Number.isInteger(sid) || sid < 0 || !Number.isInteger(jid) || jid <= 0) {
     return { terminal: false, isYok: true };
+  }
   const yas = sayiYaDaNull(satir.calisma_yas_sn);
   let st;
   try {
@@ -684,21 +778,21 @@ async function araciSonuclandir(satir) {
         missing: true,
         artifacts: {},
         jobExplanation: `AWX iş #${jid} artık yok`,
-        finished: null,
+        finished: null
       };
     } else if (yas !== null && yas > OKUNAMAZ_SURE_SN) {
       // PU2: AWX (sunucu yapilandirmadan kalkti, kalici 403 / 5xx) butce + pay + 12 sa'tir okunamiyor:
       // satir OKUNAMADI olur ("Araclari hazirla" acilir); kilit 12 saatlik devralma kuraliyla zaten duser.
       const neden = maskele(String((e && (e.code || e.message)) || 'bilinmeyen hata')).slice(
         0,
-        160,
+        160
       );
       st = {
         status: 'error',
         missing: true,
         artifacts: {},
         jobExplanation: `AWX iş #${jid} durumu 12 saatten uzun süredir okunamıyor (${neden})`,
-        finished: null,
+        finished: null
       };
     } else {
       throw e;
@@ -718,7 +812,7 @@ async function araciSonuclandir(satir) {
     if (satir.durum === 'QUEUED') {
       await db().query(
         `UPDATE nginx_loadtest_araclar SET durum = 'RUNNING', started_at = COALESCE(started_at, GETUTCDATE()) WHERE id = $1 AND durum = 'QUEUED'`,
-        [id],
+        [id]
       );
     }
     return { terminal: false, awxStatus: st.status };
@@ -726,19 +820,23 @@ async function araciSonuclandir(satir) {
   const al = await db().query(
     `UPDATE nginx_loadtest_araclar SET durum = 'FINALIZING', sonuclandirma_denemesi = sonuclandirma_denemesi + 1
       WHERE id = $1 AND durum IN ('QUEUED', 'RUNNING', 'FINALIZING') RETURNING sonuclandirma_denemesi`,
-    [id],
+    [id]
   );
-  if (!al.rowCount) return { terminal: true, atlandi: true };
+  if (!al.rowCount) {
+    return { terminal: true, atlandi: true };
+  }
   const d0 = Number(al.rows?.[0]?.sonuclandirma_denemesi);
   const deneme = Number.isInteger(d0) ? d0 : OKUMA_DENEME_SINIRI;
   try {
-    if (kilit.bagliIsKarari('araclar', st.status) === 'birak')
+    if (kilit.bagliIsKarari('araclar', st.status) === 'birak') {
       await kilit.releaseLocksForJob(db(), sid, jid, st.finished || null);
-    else await kilit.isinKilitleriniCoz(db(), sid, jid);
+    } else {
+      await kilit.isinKilitleriniCoz(db(), sid, jid);
+    }
   } catch (e) {
     console.warn(
       `[NginxYukTesti araclar] arac ${id} kilidi birakilamadi/cozulemedi (supurme/TTL halleder):`,
-      maskele(e?.message),
+      maskele(e?.message)
     );
   }
   const ham = require('../scalex/result.cjs').extractStatsKey(st.artifacts, ARAC_STATS_ANAHTARI);
@@ -749,7 +847,7 @@ async function araciSonuclandir(satir) {
     } catch (e) {
       console.warn(
         `[NginxYukTesti araclar] is #${jid} ciktisi arsivlenemedi:`,
-        maskele(e?.message),
+        maskele(e?.message)
       );
     }
   }
@@ -775,12 +873,14 @@ async function araclariSonuclandir() {
   const { rows } = await db().query(
     `SELECT TOP 5 ${ARAC_KOLONLARI} FROM nginx_loadtest_araclar
       WHERE durum IN ('QUEUED', 'RUNNING', 'FINALIZING') AND awx_job_id IS NOT NULL
-      ORDER BY CASE WHEN ${yasIfadesi} > ${esik} THEN 1 ELSE 0 END, CASE WHEN ${yasIfadesi} > ${esik} THEN id ELSE -id END`,
+      ORDER BY CASE WHEN ${yasIfadesi} > ${esik} THEN 1 ELSE 0 END, CASE WHEN ${yasIfadesi} > ${esik} THEN id ELSE -id END`
   );
   for (const r of rows || []) {
     try {
       const o = await araciSonuclandir(r);
-      if (o.terminal && !o.atlandi) kapanan += 1;
+      if (o.terminal && !o.atlandi) {
+        kapanan += 1;
+      }
     } catch (e) {
       console.warn(`[NginxYukTesti araclar] arac ${r.id} durumu okunamadi:`, maskele(e?.message));
     }
@@ -808,8 +908,8 @@ function kilitleriBirak(anahtarlar, lockId) {
     .catch((e) =>
       console.warn(
         '[NginxYukTesti araclar] kilit birakilamadi (TTL ile dusecek):',
-        maskele(e?.message),
-      ),
+        maskele(e?.message)
+      )
     );
 }
 
@@ -819,7 +919,7 @@ async function aracBasarisiz(aracId, metin, jobId = null, awxServerId = null) {
       `UPDATE nginx_loadtest_araclar
           SET durum = 'FAILED', hata = $2, awx_server_id = $3, awx_job_id = $4, finished_at = GETUTCDATE(), finalized_at = GETUTCDATE()
         WHERE id = $1 AND durum = 'QUEUED'`,
-      [aracId, String(metin).slice(0, 1000), awxServerId, jobId],
+      [aracId, String(metin).slice(0, 1000), awxServerId, jobId]
     );
   } catch (e) {
     console.warn(`[NginxYukTesti araclar] arac ${aracId} FAILED yazilamadi:`, maskele(e?.message));
@@ -836,7 +936,7 @@ async function araclarYaniti(req, { isAdmin }) {
     const du = await aracDurumu(d, sabit);
     const c = (
       await d.query(
-        `SELECT TOP 1 ${ARAC_KOLONLARI} FROM nginx_loadtest_araclar WHERE durum IN ('QUEUED', 'RUNNING', 'FINALIZING') ORDER BY id DESC`,
+        `SELECT TOP 1 ${ARAC_KOLONLARI} FROM nginx_loadtest_araclar WHERE durum IN ('QUEUED', 'RUNNING', 'FINALIZING') ORDER BY id DESC`
       )
     ).rows;
     const g = (
@@ -863,9 +963,9 @@ async function araclarYaniti(req, { isAdmin }) {
       k6ArsivSha256: sabit.k6Arsiv || null,
       wrkKaynakSha256: sabit.wrkKaynak || null,
       ozetEksikleri: [...sabit.eksikler],
-      isSuresiSn: ARAC_IS_SURESI_SN + YOK_PAYI_SN,
+      isSuresiSn: ARAC_IS_SURESI_SN + YOK_PAYI_SN
     },
-    kapi: { kod: durum.kod, mesaj: durum.mesaj },
+    kapi: { kod: durum.kod, mesaj: durum.mesaj }
   };
 }
 
@@ -881,34 +981,38 @@ async function araclariHazirla(req, govde) {
   let host = varsayilanDerlemeHost();
   if (g.derlemeHost !== undefined && g.derlemeHost !== null && g.derlemeHost !== '') {
     host = dg.hostNormalle(g.derlemeHost);
-    if (!host) throw hata(400, 'gecersiz_istek', 'Geçersiz derleme makinesi adı.');
+    if (!host) {
+      throw hata(400, 'gecersiz_istek', 'Geçersiz derleme makinesi adı.');
+    }
   }
   if (!derlemeHostlari().includes(host)) {
     throw hata(
       409,
       'derleme_host_izinsiz',
-      `${host} derleme makinesi izin listesinde değil (NGINX_LOADTEST_DERLEME_HOSTLARI).`,
+      `${host} derleme makinesi izin listesinde değil (NGINX_LOADTEST_DERLEME_HOSTLARI).`
     );
   }
   const px = aracProxy();
-  if (px.hata === PROXY_TANIMSIZ)
+  if (px.hata === PROXY_TANIMSIZ) {
     throw hata(
       409,
       'arac_proxy_tanimsiz',
-      'NGINX_LOADTEST_ARAC_PROXY tanımlı değil (kurum vekil adresi ya da "yok"); araçlar hazırlanamaz.',
+      'NGINX_LOADTEST_ARAC_PROXY tanımlı değil (kurum vekil adresi ya da "yok"); araçlar hazırlanamaz.'
     );
-  if (px.hata)
+  }
+  if (px.hata) {
     throw hata(
       409,
       'arac_proxy_gecersiz',
-      'NGINX_LOADTEST_ARAC_PROXY geçersiz (yalnız http://<ad>:<port>, kimlik bilgisi yok); araçlar hazırlanamaz.',
+      'NGINX_LOADTEST_ARAC_PROXY geçersiz (yalnız http://<ad>:<port>, kimlik bilgisi yok); araçlar hazırlanamaz.'
     );
+  }
   const sabit = sabitOzetler();
   if (sabit.eksikler.length) {
     throw hata(
       409,
       'arac_ozet_sabit_yok',
-      `Araçlar hazırlanamaz: ${ozetSabitYokMesaji(sabit.eksikler)}`,
+      `Araçlar hazırlanamaz: ${ozetSabitYokMesaji(sabit.eksikler)}`
     );
   }
   const sablon = await baslat.sablonuCoz();
@@ -927,20 +1031,21 @@ async function araclariHazirla(req, govde) {
       isJobTerminal: async (sid, jid) => {
         const s = await runner.getJobStatusOnServer(sid, jid);
         return { terminal: TERMINAL.has(s.status), finished: s.finished || null, status: s.status };
-      },
+      }
     });
   } catch (e) {
     console.warn(
       '[NginxYukTesti araclar] kilit alinamadi (DB) - is baslatilmadi:',
-      maskele(e?.message),
+      maskele(e?.message)
     );
     await kilitleriBirak(anahtarlar, lockId);
     throw hata(424, 'db_okunamadi', 'İş kilidi alınamadı; iş başlatılmadı, lütfen tekrar deneyin.');
   }
-  if (!alinan.ok)
+  if (!alinan.ok) {
     throw hata(409, 'kilit_dolu', kilit.doluKilitMesaji(alinan.busyKey, alinan.busy), {
-      kilit: alinan.busyKey,
+      kilit: alinan.busyKey
     });
+  }
 
   const kok = dg.ciktiKok();
   let aracId;
@@ -949,22 +1054,26 @@ async function araclariHazirla(req, govde) {
     const ins = await db().query(
       `INSERT INTO nginx_loadtest_araclar (durum, derleme_host, k6_surum, wrk_surum, istenen_k6_arsiv_sha256, istenen_wrk_kaynak_sha256, kilit_id, created_by)
        VALUES ('QUEUED', $1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [host, k6v, WRK_SURUM, sabit.k6Arsiv, sabit.wrkKaynak, lockId, kim],
+      [host, k6v, WRK_SURUM, sabit.k6Arsiv, sabit.wrkKaynak, lockId, kim]
     );
     aracId = Number(ins.rows?.[0]?.id);
-    if (!(aracId > 0)) throw new Error('araç seti numarası dönmedi');
+    if (!(aracId > 0)) {
+      throw new Error('araç seti numarası dönmedi');
+    }
     swDizin = `${kok}/araclar/${aracId}`;
     await db().query(`UPDATE nginx_loadtest_araclar SET sw_dizin = $2 WHERE id = $1`, [
       aracId,
-      swDizin,
+      swDizin
     ]);
   } catch (e) {
     await kilitleriBirak(anahtarlar, lockId);
-    if (aracId > 0) await aracBasarisiz(aracId, `kayıt tamamlanamadı: ${maskele(e?.message)}`);
+    if (aracId > 0) {
+      await aracBasarisiz(aracId, `kayıt tamamlanamadı: ${maskele(e?.message)}`);
+    }
     throw hata(
       424,
       'db_okunamadi',
-      `Araç kaydı yazılamadı; iş başlatılmadı: ${maskele(e?.message)}`,
+      `Araç kaydı yazılamadı; iş başlatılmadı: ${maskele(e?.message)}`
     );
   }
   const simdiSn = Math.floor(Date.now() / 1000);
@@ -977,7 +1086,7 @@ async function araclariHazirla(req, govde) {
     wrkKaynakSha256: sabit.wrkKaynak,
     proxy: px.proxy,
     kok,
-    simdiSn,
+    simdiSn
   });
   const ihlal = aracEkstraDegiskenleriDenetle(ev, { simdiSn });
   if (ihlal.length) {
@@ -987,7 +1096,7 @@ async function araclariHazirla(req, govde) {
       409,
       'sinir_asildi',
       `Gönderilecek değişkenler son denetimi geçemedi: ${ihlal.join(', ')}.`,
-      { aracId },
+      { aracId }
     );
   }
   let is;
@@ -1007,9 +1116,9 @@ async function araclariHazirla(req, govde) {
           k6Surum: k6v,
           wrkSurum: WRK_SURUM,
           k6ArsivSha256: sabit.k6Arsiv,
-          wrkKaynakSha256: sabit.wrkKaynak,
-        },
-      },
+          wrkKaynakSha256: sabit.wrkKaynak
+        }
+      }
     });
   } catch (e) {
     if (e?.jobId != null) {
@@ -1017,7 +1126,7 @@ async function araclariHazirla(req, govde) {
         .bindLocks(db(), anahtarlar, lockId, {
           awxServerId: e.awxServerId,
           awxJobId: e.jobId,
-          bagTuru: 'araclar',
+          bagTuru: 'araclar'
         })
         .catch(() => {});
     } else if (!e?.belirsiz) {
@@ -1027,7 +1136,7 @@ async function araclariHazirla(req, govde) {
       aracId,
       maskele(e?.message),
       e?.jobId != null ? e.jobId : null,
-      e?.jobId != null ? e.awxServerId : null,
+      e?.jobId != null ? e.awxServerId : null
     );
     throw Object.assign(e, { aracId });
   }
@@ -1035,12 +1144,12 @@ async function araclariHazirla(req, govde) {
     await kilit.bindLocks(db(), anahtarlar, lockId, {
       awxServerId: is.awxServerId,
       awxJobId: is.jobId,
-      bagTuru: 'araclar',
+      bagTuru: 'araclar'
     });
   } catch (e) {
     console.warn(
       '[NginxYukTesti araclar] kilit isle baglanamadi (TTL ile dusecek):',
-      maskele(e?.message),
+      maskele(e?.message)
     );
   }
   const yaz = async () =>
@@ -1048,7 +1157,7 @@ async function araclariHazirla(req, govde) {
       `UPDATE nginx_loadtest_araclar
         SET awx_server_id = $2, awx_job_id = $3, started_at = GETUTCDATE(), durum = CASE WHEN durum = 'QUEUED' THEN 'RUNNING' ELSE durum END
       WHERE id = $1 AND awx_job_id IS NULL`,
-      [aracId, is.awxServerId, is.jobId],
+      [aracId, is.awxServerId, is.jobId]
     );
   try {
     await yaz();
@@ -1059,7 +1168,7 @@ async function araclariHazirla(req, govde) {
     } catch (e2) {
       console.warn(
         '[NginxYukTesti araclar] arac satiri yazilamadi (2 deneme):',
-        maskele(e2?.message || e1?.message),
+        maskele(e2?.message || e1?.message)
       );
     }
   }
@@ -1075,15 +1184,19 @@ async function araclariHazirla(req, govde) {
  */
 async function aracGeriCek(req, id) {
   const r = await dbOku((d) => aracSetiOku(d, id));
-  if (!r) throw hata(409, 'arac_yok', 'Araç seti bulunamadı.');
-  if (r.durum !== 'DONE')
+  if (!r) {
+    throw hata(409, 'arac_yok', 'Araç seti bulunamadı.');
+  }
+  if (r.durum !== 'DONE') {
     throw hata(
       409,
       'arac_geri_cekilemez',
-      'Yalnız başarıyla hazırlanmış (DONE) bir araç seti geri çekilebilir.',
+      'Yalnız başarıyla hazırlanmış (DONE) bir araç seti geri çekilebilir.'
     );
-  if (r.geri_cekme_at != null)
+  }
+  if (r.geri_cekme_at != null) {
     throw hata(409, 'zaten_geri_cekildi', 'Bu araç seti zaten geri çekildi.');
+  }
   const sabit = sabitOzetler();
   const onceki = await dbOku((d) => etkinAracSeti(d, sabit));
   const kim = kullaniciAdi(req);
@@ -1091,10 +1204,12 @@ async function aracGeriCek(req, id) {
     d.query(
       `UPDATE nginx_loadtest_araclar SET geri_ceken = $2, geri_cekme_at = GETUTCDATE()
       WHERE id = $1 AND durum = 'DONE' AND geri_cekme_at IS NULL`,
-      [id, kim],
-    ),
+      [id, kim]
+    )
   );
-  if (!u.rowCount) throw hata(409, 'zaten_geri_cekildi', 'Bu araç seti zaten geri çekildi.');
+  if (!u.rowCount) {
+    throw hata(409, 'zaten_geri_cekildi', 'Bu araç seti zaten geri çekildi.');
+  }
   let kapi;
   try {
     const du = await aracDurumu(db(), sabit);
@@ -1111,8 +1226,8 @@ async function aracGeriCek(req, id) {
         yeniEtkinAracId: kapi.aracId,
         kapiKodu: kapi.kod,
         k6Sha256: sha(r.k6_sha256),
-        wrkSha256: sha(r.wrk_sha256),
-      }),
+        wrkSha256: sha(r.wrk_sha256)
+      })
     });
   } catch {
     /* best-effort */
@@ -1120,7 +1235,7 @@ async function aracGeriCek(req, id) {
   const guncel = await dbOku((d) => aracSetiOku(d, id));
   return {
     arac: aracApi(guncel || { ...r, geri_ceken: kim, geri_cekme_at: new Date() }, sabit),
-    kapi,
+    kapi
   };
 }
 
@@ -1167,5 +1282,5 @@ module.exports = {
   araclariSonuclandir,
   araclarYaniti,
   araclariHazirla,
-  aracGeriCek,
+  aracGeriCek
 };

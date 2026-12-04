@@ -15,12 +15,12 @@ function getEnvConfig(env) {
   if (env === 'prod') {
     return {
       token: process.env.INSTANA_API_TOKEN_PROD || '',
-      baseUrl: process.env.INSTANA_BASE_URL_PROD || '',
+      baseUrl: process.env.INSTANA_BASE_URL_PROD || ''
     };
   }
   return {
     token: process.env.INSTANA_API_TOKEN_NONPROD || '',
-    baseUrl: process.env.INSTANA_BASE_URL_NONPROD || '',
+    baseUrl: process.env.INSTANA_BASE_URL_NONPROD || ''
   };
 }
 
@@ -42,8 +42,8 @@ function getInstance(env = 'nonprod') {
       url: INSTANA_MCP_URL,
       headers: {
         'instana-api-token': token,
-        'instana-base-url': baseUrl,
-      },
+        'instana-base-url': baseUrl
+      }
     });
   }
   return _instances[key];
@@ -80,5 +80,5 @@ module.exports = {
   listToolsFull,
   getServerInstructions,
   getStatus,
-  checkConnect,
+  checkConnect
 };

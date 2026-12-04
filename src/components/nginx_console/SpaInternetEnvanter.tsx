@@ -22,7 +22,7 @@ import {
   SOLUK,
   SurumHucre,
   useEnvanterVerisi,
-  type OzetDurumu,
+  type OzetDurumu
 } from './SpaEnvanterOrtak';
 
 export default function SpaInternetEnvanter() {
@@ -37,7 +37,7 @@ export default function SpaInternetEnvanter() {
   }, [filolar, filo]);
   const sayfa = sayfalar.find((s) => s.id === secili) || sayfalar[0] || null;
 
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         compact
@@ -48,7 +48,10 @@ export default function SpaInternetEnvanter() {
         testId="internet-hata"
       />
     );
-  if (!data) return <LoadingLogo compact />;
+  }
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
   const aktifFilo = filolar.find((x) => x.id === filo) || null;
 
   return (
@@ -94,7 +97,7 @@ export default function SpaInternetEnvanter() {
               className={`px-3 py-1 text-xs font-medium rounded-md ${etkin ? 'shadow-sm' : ''}`}
               style={{
                 background: etkin ? 'var(--bg-surface)' : 'transparent',
-                color: etkin ? 'var(--text-primary)' : 'var(--text-secondary)',
+                color: etkin ? 'var(--text-primary)' : 'var(--text-secondary)'
               }}
             >
               {f?.label || (id === 'glomo' ? 'Glomo' : 'Non-Glomo')}
@@ -129,7 +132,7 @@ export default function SpaInternetEnvanter() {
                   style={{
                     borderColor: etkin ? 'var(--accent)' : 'var(--border-subtle)',
                     background: etkin ? 'var(--accent-bg)' : 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
                   }}
                 >
                   {s.ad}{' '}
@@ -149,8 +152,12 @@ export default function SpaInternetEnvanter() {
 
 function ServisSayfasi({ sayfa, ozet }: { sayfa: I.Sayfa; ozet: OzetDurumu }) {
   const bagOf = (r: I.Satir['r']): I.OzetBagi => {
-    if (ozet.durum === 'yukleniyor') return { durum: 'yukleniyor' };
-    if (ozet.durum === 'hata') return { durum: 'hata', sebep: ozet.sebep };
+    if (ozet.durum === 'yukleniyor') {
+      return { durum: 'yukleniyor' };
+    }
+    if (ozet.durum === 'hata') {
+      return { durum: 'hata', sebep: ozet.sebep };
+    }
     const s = I.ozetSatiriBul(r, ozet.harita);
     return s ? { durum: 'satir', satir: s } : { durum: 'satir-yok' };
   };

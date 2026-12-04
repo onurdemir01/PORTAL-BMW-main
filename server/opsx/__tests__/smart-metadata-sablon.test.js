@@ -19,8 +19,11 @@ function sahte(yol, exports) {
   m.loaded = true;
   require.cache[p] = m;
   return () => {
-    if (eski) require.cache[p] = eski;
-    else delete require.cache[p];
+    if (eski) {
+      require.cache[p] = eski;
+    } else {
+      delete require.cache[p];
+    }
   };
 }
 
@@ -29,19 +32,19 @@ async function kapiyiKos(metadataFields) {
   const geri = [
     sahte('../config.cjs', {
       getConfig: async () => ({
-        smart: { legacy: { enabled: true, flowKey: 'FLOW-JBOSS', metadataFields } },
-      }),
+        smart: { legacy: { enabled: true, flowKey: 'FLOW-JBOSS', metadataFields } }
+      })
     }),
     sahte('../../ansible/runner.cjs', {
       getTemplateLaunchSettingsOnServer: async () => ({ askLimitOnLaunch: true }),
-      prefillSurveyDefaultsOnServer: async (_s, _t, ev) => ev,
+      prefillSurveyDefaultsOnServer: async (_s, _t, ev) => ev
     }),
     sahte('../../ansible/change-gates.cjs', {
       openSmartTicket: async (args) => {
         yakalanan = args;
         return { ticketId: 'T-1', smartTicketId: 1 };
-      },
-    }),
+      }
+    })
   ];
   const gaYol = require.resolve('../prod-approval.cjs');
   delete require.cache[gaYol];
@@ -55,16 +58,16 @@ async function kapiyiKos(metadataFields) {
         extraVars: {
           application: 'ORCCSECURETRACKER',
           operation: 'restart',
-          jboss_version: 'jboss8',
+          jboss_version: 'jboss8'
         },
         limitValue: 'ORJBOP18',
         etiketler: [
           { alan: 'ortam', deger: ['Production'] },
-          { alan: 'sunucu', deger: ['ORJBOP18'] },
+          { alan: 'sunucu', deger: ['ORJBOP18'] }
         ],
         req: { session: { user: { username: 'onur', mail: 'o@x' } } },
         islemAdi: 'Legacy restart',
-        ozet: { uygulama: 'ORCCSECURETRACKER', sunucular: 'ORJBOP18', islem: 'restart' },
+        ozet: { uygulama: 'ORCCSECURETRACKER', sunucular: 'ORJBOP18', islem: 'restart' }
       })
       .catch(() => {});
   } finally {
@@ -80,7 +83,7 @@ const CTX = {
   email: 'o@x',
   templateName: 'OpsX: Legacy restart',
   templateId: 9,
-  extraVars: { application: 'ORCCSECURETRACKER', operation: 'restart', jboss_version: 'jboss8' },
+  extraVars: { application: 'ORCCSECURETRACKER', operation: 'restart', jboss_version: 'jboss8' }
 };
 
 test('SM1 sablon VARSA kullanilir: Smart alan adlari + {{extraVars.*}} + {{opsx.*}}', async () => {
@@ -94,9 +97,9 @@ test('SM1 sablon VARSA kullanilir: Smart alan adlari + {{extraVars.*}} + {{opsx.
     {
       ShortDefinition: 'OpsX JBoss restart - ORCCSECURETRACKER',
       JRDESTAPPLICATION_1: 'ORCCSECURETRACKER',
-      SERVERSET_TechValue: 'ORJBOP18',
+      SERVERSET_TechValue: 'ORJBOP18'
     },
-    'OpsX sablonu yok sayip sabit nesne gonderiyor',
+    'OpsX sablonu yok sayip sabit nesne gonderiyor'
   );
 });
 
@@ -114,6 +117,6 @@ test('SM3 sablonda tanimsiz degisken talebi NET hatayla durdurur (yanlis bilet a
   const a = await kapiyiKos('X: {{opsx.olmayan_alan}}');
   assert.throws(
     () => a.buildSmartMetadata(a.overrides.smartApproval.metadataFields, CTX),
-    /Smart metadata alanı "X" oluşturulamadı/,
+    /Smart metadata alanı "X" oluşturulamadı/
   );
 });

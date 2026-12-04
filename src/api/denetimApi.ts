@@ -1118,7 +1118,7 @@ export const denetimApi = {
 
   nginxProxy: (scanDate?: string): Promise<NginxProxyResult> =>
     fetch(`${BASE}/nginx-proxy${scanDate ? `?scanDate=${encodeURIComponent(scanDate)}` : ''}`).then(
-      safeJson,
+      safeJson
     ),
 
   nginxInventory: (): Promise<NginxInventoryResult> =>
@@ -1130,7 +1130,7 @@ export const denetimApi = {
 
   nginxUpstreamSunucu: (host: string, fresh = false): Promise<NginxUpsDetayResult> =>
     fetch(
-      `${BASE}/nginx-upstreams?host=${encodeURIComponent(host)}${fresh ? '&fresh=1' : ''}`,
+      `${BASE}/nginx-upstreams?host=${encodeURIComponent(host)}${fresh ? '&fresh=1' : ''}`
     ).then(safeJson),
 
   /** Dışa aktarım: sunucu / server_name / upstream / arka uç satırları (tüm filo). */
@@ -1140,12 +1140,12 @@ export const denetimApi = {
   /** Ters arama: arka uç adresi ya da upstream adı (en az 2 karakter). */
   nginxUpstreamAra: (q: string, fresh = false): Promise<NginxUpsAramaResult> =>
     fetch(`${BASE}/nginx-upstreams?ara=${encodeURIComponent(q)}${fresh ? '&fresh=1' : ''}`).then(
-      safeJson,
+      safeJson
     ),
 
   nginxApiLocations: (scanDate?: string): Promise<NginxApiLocationsResult> =>
     fetch(
-      `${BASE}/nginx-api-locations${scanDate ? `?scanDate=${encodeURIComponent(scanDate)}` : ''}`,
+      `${BASE}/nginx-api-locations${scanDate ? `?scanDate=${encodeURIComponent(scanDate)}` : ''}`
     )
       .then(safeJson)
       .then(eskiGizliKaydet('apiLocations')),
@@ -1163,32 +1163,32 @@ export const denetimApi = {
 
   nginxAuditExceptionSet: (
     host: string,
-    note: string,
+    note: string
   ): Promise<{ ok: boolean; message?: string; by?: string | null }> =>
     fetch(`${BASE}/nginx-audit/exceptions/${encodeURIComponent(host)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ note }),
+      body: JSON.stringify({ note })
     }).then(safeJson),
 
   nginxInventoryLabelSet: (
     host: string,
-    body: { mod: 'degistir' | 'ekle'; etiketler: string[]; not?: string },
+    body: { mod: 'degistir' | 'ekle'; etiketler: string[]; not?: string }
   ): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/nginx-inventory/labels/${encodeURIComponent(host)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   nginxInventoryLabelClear: (host: string): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/nginx-inventory/labels/${encodeURIComponent(host)}`, { method: 'DELETE' }).then(
-      safeJson,
+      safeJson
     ),
 
   nginxAuditExceptionClear: (host: string): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/nginx-audit/exceptions/${encodeURIComponent(host)}`, { method: 'DELETE' }).then(
-      safeJson,
+      safeJson
     ),
 
   // Kabul edilen degerler (2026-09-22): referans disinda da gecerli sayilan direktif degerleri
@@ -1200,12 +1200,12 @@ export const denetimApi = {
   nginxAuditAllowedAdd: (
     directive: string,
     value: string,
-    note: string,
+    note: string
   ): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/nginx-audit/allowed`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ directive, value, note }),
+      body: JSON.stringify({ directive, value, note })
     }).then(safeJson),
   nginxAuditAllowedRemove: (id: number): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/nginx-audit/allowed/${id}`, { method: 'DELETE' }).then(safeJson),
@@ -1232,10 +1232,18 @@ export const denetimApi = {
     q?: string;
   }): Promise<NginxLocationsResult> => {
     const qs = new URLSearchParams();
-    if (p.service) qs.set('service', p.service);
-    if (p.env) qs.set('env', p.env);
-    if (p.status) qs.set('status', p.status);
-    if (p.q) qs.set('q', p.q);
+    if (p.service) {
+      qs.set('service', p.service);
+    }
+    if (p.env) {
+      qs.set('env', p.env);
+    }
+    if (p.status) {
+      qs.set('status', p.status);
+    }
+    if (p.q) {
+      qs.set('q', p.q);
+    }
     return fetch(`${BASE}/nginx-locations?${qs.toString()}`).then(safeJson);
   },
 
@@ -1248,21 +1256,21 @@ export const denetimApi = {
     source: string,
     q?: string,
     onlyUnmatched?: boolean,
-    opts?: { fresh?: boolean; signal?: AbortSignal },
+    opts?: { fresh?: boolean; signal?: AbortSignal }
   ): Promise<WebAppResult> =>
     fetch(
       `${BASE}/web-app?source=${encodeURIComponent(source)}` +
         (q ? `&q=${encodeURIComponent(q)}` : '') +
         (onlyUnmatched ? '&onlyUnmatched=1' : '') +
         (opts?.fresh ? '&fresh=1' : ''),
-      opts?.signal ? { signal: opts.signal } : undefined,
+      opts?.signal ? { signal: opts.signal } : undefined
     ).then(safeJson),
 
   webAppDns: (istekler: { ad: string; bolge: string | null }[]): Promise<WebAppDnsResult> =>
     fetch(`${BASE}/web-app/dns`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ istekler }),
+      body: JSON.stringify({ istekler })
     }).then(safeJson),
 
   appEnvs: (source: string): Promise<AppEnvsResult> =>
@@ -1281,6 +1289,6 @@ export const denetimApi = {
     fetch(
       `${BASE}/envanter/pivot?source=${encodeURIComponent(p.source)}` +
         `&x=${encodeURIComponent(p.x)}&y=${encodeURIComponent(p.y)}` +
-        `&metric=${encodeURIComponent(p.metric)}&hideEmpty=${p.hideEmpty ? '1' : '0'}`,
-    ).then(safeJson),
+        `&metric=${encodeURIComponent(p.metric)}&hideEmpty=${p.hideEmpty ? '1' : '0'}`
+    ).then(safeJson)
 };

@@ -34,7 +34,7 @@ const { PLAYBOOKS, abs } = require('../paths.cjs');
 const FILES = {
   namespace_discovery: PLAYBOOKS.logxOcpNamespaceDiscovery,
   app_discovery: PLAYBOOKS.logxOcpAppDiscovery,
-  discover_fetch: PLAYBOOKS.logxOcpDiscoverFetch,
+  discover_fetch: PLAYBOOKS.logxOcpDiscoverFetch
 };
 
 // Yalnizca CALISAN metin olculur. Bu bekcinin kendi aciklamalari playbook
@@ -58,7 +58,9 @@ const isBlank = (l) => l.trim() === '';
 function itemBody(lines, start) {
   const ind = indentOf(lines[start]);
   let end = start + 1;
-  while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) > ind)) end++;
+  while (end < lines.length && (isBlank(lines[end]) || indentOf(lines[end]) > ind)) {
+    end++;
+  }
   return { lines: lines.slice(start, end), end };
 }
 
@@ -110,7 +112,7 @@ function allTasks(lines) {
       const it = itemBody(lines, i);
       out.push({
         name: (lines[i].match(/- name:\s*"?(.*?)"?\s*$/) || [])[1] || '?',
-        lines: it.lines,
+        lines: it.lines
       });
     }
   }
@@ -133,15 +135,23 @@ function isBlockOwner(taskLines) {
 function varsKeysOf(taskLines) {
   const ind = indentOf(taskLines[0]) + 2;
   const v = taskLines.findIndex((l) => l === ' '.repeat(ind) + 'vars:');
-  if (v < 0) return [];
+  if (v < 0) {
+    return [];
+  }
   const keys = [];
   for (let i = v + 1; i < taskLines.length; i++) {
     const l = taskLines[i];
-    if (isBlank(l)) continue;
-    if (indentOf(l) <= ind) break;
+    if (isBlank(l)) {
+      continue;
+    }
+    if (indentOf(l) <= ind) {
+      break;
+    }
     if (indentOf(l) === ind + 2) {
       const m = l.trim().match(/^([a-z_][a-z0-9_]*):/);
-      if (m) keys.push(m[1]);
+      if (m) {
+        keys.push(m[1]);
+      }
     }
   }
   return keys;
@@ -157,7 +167,7 @@ test("FI1 bastion play'inde KORUMASIZ gorev yok (hepsi block altinda)", () => {
     // Toplayici bozulup hicbir oge gormezse bekci SESSIZCE yesil kalmasin.
     assert.ok(
       items.length >= 2,
-      `${mod}: bastion play'inde yalnizca ${items.length} ust duzey oge goruldu`,
+      `${mod}: bastion play'inde yalnizca ${items.length} ust duzey oge goruldu`
     );
 
     for (const it of items) {
@@ -168,7 +178,7 @@ test("FI1 bastion play'inde KORUMASIZ gorev yok (hepsi block altinda)", () => {
         `${mod}: "${name}" gorevi block DISINDA duruyor.\n` +
           'Burada dusen bir gorev host\'u FAIL yapar; Ansible "NO MORE HOSTS LEFT" ile\n' +
           "toplayici play'i ATLAR, set_stats yayinlanmaz ve portal hicbir sey soyleyemez\n" +
-          '(uretim: AWX #3297277).',
+          '(uretim: AWX #3297277).'
       );
     }
   }
@@ -178,7 +188,7 @@ test('FI2 her rescue HATA SEBEBINI sonuca yaziyor (yalnizca anmiyor)', () => {
   const RESULT_FACT = {
     namespace_discovery: 'cluster_ns_results',
     app_discovery: 'cluster_app_results',
-    discover_fetch: 'cluster_fetch_results',
+    discover_fetch: 'cluster_fetch_results'
   };
   for (const [mod, rel] of Object.entries(FILES)) {
     const lines = codeOnly(fs.readFileSync(abs(rel), 'utf8')).split('\n');
@@ -203,13 +213,13 @@ test('FI2 her rescue HATA SEBEBINI sonuca yaziyor (yalnizca anmiyor)', () => {
       // tasimali.
       const rescueBody = it.slice(r + 1);
       const writers = topLevelItems(rescueBody).filter((t) =>
-        t.some((l) => new RegExp(`^\\s*${RESULT_FACT[mod]}:`).test(l)),
+        t.some((l) => new RegExp(`^\\s*${RESULT_FACT[mod]}:`).test(l))
       );
       assert.ok(
         writers.some((t) => /\b(prepare_error|bastion_error)\b/.test(t.join('\n'))),
         `${mod}: "${name}" rescue'sunda hata sebebini ${RESULT_FACT[mod]}'a TASIYAN gorev yok.\n` +
           `(fact'e yazan gorev sayisi: ${writers.length}) — hata yutulur ve toplayici\n` +
-          '"sebep bos" bir sonuc yayinlar; kullanici yine hicbir sey ogrenemez.',
+          '"sebep bos" bir sonuc yayinlar; kullanici yine hicbir sey ogrenemez.'
       );
     }
     assert.ok(rescues >= 2, `${mod}: yalnizca ${rescues} rescue bulundu (>=2 bekleniyor)`);
@@ -226,15 +236,19 @@ test('FI3 tanilama gorevi GORUNUR ve parolayi DEGER olarak basmiyor', () => {
     assert.ok(diag, `${mod}: sizdirmayan tanilama gorevi yok — sebep "censored" olarak kalir`);
     assert.ok(
       !diag.lines.some((l) => /^\s*no_log:\s*true\s*$/.test(l)),
-      `${mod}: tanilama gorevine no_log eklenmis — gizlenen sebebi acmak icin var, kendisi gizlenemez`,
+      `${mod}: tanilama gorevine no_log eklenmis — gizlenen sebebi acmak icin var, kendisi gizlenemez`
     );
 
     // (b) Parola hicbir GORUNUR gorevde DEGER olarak gecmiyor. Yalnizca bir
     //     YUKLEM icinde (…| length) gecebilir; boolean sizinti degildir.
     for (const t of tasks) {
-      if (isBlockOwner(t.lines)) continue;
+      if (isBlockOwner(t.lines)) {
+        continue;
+      }
       const hasNoLog = t.lines.some((l) => /^\s*no_log:\s*true\s*$/.test(l));
-      if (hasNoLog) continue;
+      if (hasNoLog) {
+        continue;
+      }
       // Ifade satir sarabilir; once bosluklari tekille, sonra `}}`e kadar oku.
       // `[^\n]*` ile okumak `| length` yuklemini SONRAKI satirda birakip bekciyi
       // sahte kirmiziya dusuruyordu.
@@ -243,12 +257,12 @@ test('FI3 tanilama gorevi GORUNUR ve parolayi DEGER olarak basmiyor', () => {
         assert.match(
           m[0],
           /length/,
-          `${mod}: "${t.name}" gorevi (no_log YOK) kimlik degerini yuklemsiz kullaniyor:\n${m[0]}`,
+          `${mod}: "${t.name}" gorevi (no_log YOK) kimlik degerini yuklemsiz kullaniyor:\n${m[0]}`
         );
       }
       assert.ok(
         !/\{\{\s*resolved_password\s*\}\}/.test(body.replace(/\s+/g, ' ')),
-        `${mod}: "${t.name}" gorevi parolayi DEGER olarak basiyor`,
+        `${mod}: "${t.name}" gorevi parolayi DEGER olarak basiyor`
       );
     }
   }
@@ -263,16 +277,20 @@ test('FI4 gorevlerde kullanilan her YEREL degisken AYNI gorevde tanimli (#329727
     // Dosyadaki TUM gorev-yerel degisken adlari. Bunlar `vars:` ile tanimlanir ve
     // BIR SONRAKI GOREVE TASINMAZ — uretimdeki hata tam olarak buydu.
     const localNames = new Set();
-    for (const t of tasks) for (const k of varsKeysOf(t.lines)) localNames.add(k);
+    for (const t of tasks) {
+      for (const k of varsKeysOf(t.lines)) {
+        localNames.add(k);
+      }
+    }
 
     // Toplayici bozulursa bekci bos kumeyle sessizce yesil kalmasin.
     assert.ok(
       localNames.size >= 5,
-      `${mod}: yalnizca ${localNames.size} yerel degisken adi toplandi`,
+      `${mod}: yalnizca ${localNames.size} yerel degisken adi toplandi`
     );
     assert.ok(
       localNames.has('resolved_password'),
-      `${mod}: resolved_password toplanamadi — toplayici bozuk`,
+      `${mod}: resolved_password toplanamadi — toplayici bozuk`
     );
 
     // Play duzeyindeki `vars:` her goreve gorunur.
@@ -285,23 +303,29 @@ test('FI4 gorevlerde kullanilan her YEREL degisken AYNI gorevde tanimli (#329727
           j++
         ) {
           const m = indentOf(lines[j]) === 4 ? lines[j].trim().match(/^([a-z_][a-z0-9_]*):/) : null;
-          if (m) playVars.add(m[1]);
+          if (m) {
+            playVars.add(m[1]);
+          }
         }
       }
     }
 
     for (const t of tasks) {
-      if (isBlockOwner(t.lines)) continue;
+      if (isBlockOwner(t.lines)) {
+        continue;
+      }
       const own = new Set(varsKeysOf(t.lines));
       const body = t.lines.join('\n');
       for (const name of localNames) {
-        if (own.has(name) || playVars.has(name)) continue;
+        if (own.has(name) || playVars.has(name)) {
+          continue;
+        }
         assert.ok(
           !new RegExp(`\\b${name}\\b`).test(body),
           `${mod}: "${t.name}" gorevi \`${name}\` degiskenini kullaniyor ama onu KENDI \`vars:\`\n` +
             "blogunda TANIMLAMIYOR. Ansible'da gorev-yerel `vars:` bir sonraki goreve TASINMAZ;\n" +
             'bu gorev `no_log` tasiyorsa sebep "censored" olarak gizlenir ve teshis edilemez\n' +
-            '(uretim: AWX #3297277 — bastion komple dustu, portal hicbir sey soyleyemedi).',
+            '(uretim: AWX #3297277 — bastion komple dustu, portal hicbir sey soyleyemedi).'
         );
       }
     }

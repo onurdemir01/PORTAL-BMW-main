@@ -12,13 +12,13 @@ const EXAMPLES = [
   { label: 'WHERE filtresi', sql: "SELECT * FROM Inventory WHERE env = 'Production'" },
   {
     label: 'JOIN',
-    sql: 'SELECT i.*, a.env FROM Inventory i JOIN MWAppsInventory a ON a.hostId = i.id',
+    sql: 'SELECT i.*, a.env FROM Inventory i JOIN MWAppsInventory a ON a.hostId = i.id'
   },
-  { label: 'Sayım (GROUP BY)', sql: 'SELECT env, COUNT(*) AS adet FROM Inventory GROUP BY env' },
+  { label: 'Sayım (GROUP BY)', sql: 'SELECT env, COUNT(*) AS adet FROM Inventory GROUP BY env' }
 ];
 
 export default function QueryHelpPanel({
-  onInsertExample,
+  onInsertExample
 }: {
   onInsertExample: (sql: string) => void;
 }) {

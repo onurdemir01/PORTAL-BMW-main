@@ -25,20 +25,20 @@ vi.mock('@/api/denetimApi', async (orig) => {
     denetimApi: {
       ...(gercek.denetimApi as object),
       initScripts: api.init,
-      deployScripts: api.deploy,
-    },
+      deployScripts: api.deploy
+    }
   };
 });
 vi.mock('@/utils/csv', async (orig) => ({
   ...((await orig()) as object),
-  downloadCsv: api.csv,
+  downloadCsv: api.csv
 }));
 
 const H = (c: string) => c.repeat(128);
 const sunucular = (onek: string, n: number) =>
   Array.from({ length: n }, (_, i) => `${onek}${String(i + 1).padStart(2, '0')}`);
 const betik = (
-  o: Partial<InitScriptStat> & Pick<InitScriptStat, 'key' | 'label'>,
+  o: Partial<InitScriptStat> & Pick<InitScriptStat, 'key' | 'label'>
 ): InitScriptStat => ({
   perServer: false,
   present: 10,
@@ -49,7 +49,7 @@ const betik = (
   majorityCount: 10,
   deviatingCount: 0,
   variants: [{ hash: H('a'), count: 10, hosts: sunucular('ORWASP', 10) }],
-  ...o,
+  ...o
 });
 const satir = (host: string, o: Partial<InitScriptHostRow> = {}): InitScriptHostRow => ({
   host,
@@ -59,7 +59,7 @@ const satir = (host: string, o: Partial<InitScriptHostRow> = {}): InitScriptHost
   missingCount: 0,
   hasCustom: false,
   customHash: null,
-  ...o,
+  ...o
 });
 
 const BETIKLER: InitScriptStat[] = [
@@ -87,8 +87,8 @@ const BETIKLER: InitScriptStat[] = [
         isReference: true,
         rawVariants: [
           { hash: H('1'), count: 39, hosts: sunucular('ORWASP', 13) },
-          { hash: H('2'), count: 2, hosts: ['ORWASP40', 'ORWASP41'] },
-        ],
+          { hash: H('2'), count: 2, hosts: ['ORWASP40', 'ORWASP41'] }
+        ]
       },
       {
         hash: H('f'),
@@ -97,10 +97,10 @@ const BETIKLER: InitScriptStat[] = [
         isReference: false,
         rawVariants: [
           { hash: H('3'), count: 2, hosts: ['ORWASP42', 'ORWASP43'] },
-          { hash: H('4'), count: 1, hosts: ['ORWASP44'] },
-        ],
-      },
-    ],
+          { hash: H('4'), count: 1, hosts: ['ORWASP44'] }
+        ]
+      }
+    ]
   }),
   // tek surum ama referans degil: tum filo sapiyor
   betik({ key: 'stop_sh', label: 'stop.sh', referenceSource: 'cogunluk', deviatingCount: 10 }),
@@ -114,8 +114,8 @@ const BETIKLER: InitScriptStat[] = [
     deviatingCount: 4,
     variants: [
       { hash: H('a'), count: 6, hosts: ['ORWASP01'] },
-      { hash: H('b'), count: 4, hosts: ['ORWASP02'] },
-    ],
+      { hash: H('b'), count: 4, hosts: ['ORWASP02'] }
+    ]
   }),
   // sunucuya ozel
   betik({
@@ -134,11 +134,11 @@ const BETIKLER: InitScriptStat[] = [
         hosts: ['ORWASP01'],
         rawVariants: [
           { hash: H('5'), count: 1, hosts: ['ORWASP01'] },
-          { hash: H('6'), count: 1, hosts: ['ORWASP03'] },
-        ],
+          { hash: H('6'), count: 1, hosts: ['ORWASP03'] }
+        ]
       },
-      { hash: H('d'), count: 1, hosts: ['ORWASP02'] },
-    ],
+      { hash: H('d'), count: 1, hosts: ['ORWASP02'] }
+    ]
   }),
   // tek surumlu sunucuya ozel ve yalniz CRLF'li betik: "sadece farki olanlar"da GORUNUR
   betik({ key: 'ozel_tek', label: 'ozel_tek.sh', perServer: true }),
@@ -153,8 +153,8 @@ const BETIKLER: InitScriptStat[] = [
     present: 0,
     missing: 2,
     missingHosts: ['ORWASP01', 'ORWASP02'],
-    variants: [],
-  }),
+    variants: []
+  })
 ];
 const SATIRLAR: InitScriptHostRow[] = [
   satir('ORWASP03', { hasCustom: true, customHash: H('c') }),
@@ -164,7 +164,7 @@ const SATIRLAR: InitScriptHostRow[] = [
     crlf: ['start.sh'],
     crlfCount: 1,
     hasCustom: true,
-    customHash: H('d'),
+    customHash: H('d')
   }),
   satir('ORWASP01', {
     deviations: ['jvm.sh'],
@@ -174,10 +174,10 @@ const SATIRLAR: InitScriptHostRow[] = [
     unreadable: ['env.sh'],
     unreadableCount: 1,
     formatOnly: ['stop.sh'],
-    formatOnlyCount: 1,
+    formatOnlyCount: 1
   }),
   satir('ORWASP00', { deviations: ['stop.sh'], deviationCount: 1 }),
-  satir('ORWASP05', { crlf: ['start.sh'], crlfCount: 1 }),
+  satir('ORWASP05', { crlf: ['start.sh'], crlfCount: 1 })
 ];
 const yanit = (o: Partial<InitScriptsResult> = {}): InitScriptsResult => ({
   ok: true,
@@ -197,7 +197,7 @@ const yanit = (o: Partial<InitScriptsResult> = {}): InitScriptsResult => ({
   ageMinutes: 30,
   ageDays: 0,
   ageSource: 'load_date',
-  ...o,
+  ...o
 });
 
 const satirlar = () => screen.getAllByRole('row').slice(1) as HTMLTableRowElement[];
@@ -222,7 +222,7 @@ describe('Denetim › script sapması', () => {
     await ac();
     expect(api.init).toHaveBeenCalledWith('vhosting');
     expect(
-      screen.getByText(/İnit script'leri \(\/vhosting\[8\]\/scripts\/initialize\)/),
+      screen.getByText(/İnit script'leri \(\/vhosting\[8\]\/scripts\/initialize\)/)
     ).toBeTruthy();
     expect(screen.getByText('check_initialize', { selector: 'code' })).toBeTruthy();
     // ozet kutulari (karma referans)
@@ -236,7 +236,7 @@ describe('Denetim › script sapması', () => {
     const start = betikSatiri('start.sh');
     expect(within(start).getByText('ekip sürümü (depo)')).toBeTruthy();
     expect(within(start).getByText('eeeeeeeeee…').closest('[title]')!.getAttribute('title')).toBe(
-      `${H('e')}\n(kopyalamak için tıklayın)`,
+      `${H('e')}\n(kopyalamak için tıklayın)`
     );
     expect(within(start).getByText('· 41')).toBeTruthy();
     expect(within(start).getByText('2 sürüm')).toBeTruthy();
@@ -275,7 +275,7 @@ describe('Denetim › script sapması', () => {
     expect(within(ayrinti).getByText(/ORWASP40 … \(\+1\)$/)).toBeTruthy(); // ilk 40 sunucu
     expect(within(ayrinti).getByText(/— referansla aynı içerik, sapma sayılmaz:/)).toBeTruthy();
     expect(
-      within(ayrinti).getByText(/— içerik referanstan farklı, bu sunucular sapan sayılır:/),
+      within(ayrinti).getByText(/— içerik referanstan farklı, bu sunucular sapan sayılır:/)
     ).toBeTruthy();
     expect(within(ayrinti).getByText(/ORWASP12 … \(\+1\)$/)).toBeTruthy(); // bayt bicimi: ilk 12
     expect(within(ayrinti).getByText('39 sunucu')).toBeTruthy();
@@ -330,14 +330,14 @@ describe('Denetim › script sapması', () => {
       'ORWASP00',
       'ORWASP01',
       'ORWASP03',
-      'ORWASP05',
+      'ORWASP05'
     ]);
     const [p02, , p01, p03, p05] = satirlar();
     expect(within(p02).getByText('start.sh · CRLF')).toBeTruthy();
     expect(
       within(p02)
         .getByText(`${'d'.repeat(10)}…`)
-        .getAttribute('title'),
+        .getAttribute('title')
     ).toBe(H('d'));
     expect(within(p02).queryByText('aynı')).toBeNull();
     expect(within(p01).getByText('stop.sh · biçim')).toBeTruthy();
@@ -366,11 +366,11 @@ describe('Denetim › script sapması', () => {
             sunucular('ORWASS', 99),
             sunucular('ORWAST', 99),
             sunucular('ORWASU', 99),
-            sunucular('ORWASV', 9),
+            sunucular('ORWASV', 9)
           )
           .map((h) => satir(h)),
-        referenceSource: 'cogunluk',
-      }),
+        referenceSource: 'cogunluk'
+      })
     );
     await ac();
     fireEvent.click(screen.getByRole('button', { name: 'Sunucu bazlı' }));
@@ -400,7 +400,7 @@ describe('Denetim › script sapması', () => {
       'referans_hash',
       'bicim_farki_adet',
       'crlf_adet',
-      'okunamayan_adet',
+      'okunamayan_adet'
     ]);
     expect(satirlar_[0]).toEqual([
       'start.sh',
@@ -414,7 +414,7 @@ describe('Denetim › script sapması', () => {
       'e'.repeat(16),
       2,
       1,
-      1,
+      1
     ]);
     expect(satirlar_[4]).toEqual([
       'startCustom.sh',
@@ -428,7 +428,7 @@ describe('Denetim › script sapması', () => {
       '9'.repeat(16),
       5,
       0,
-      0,
+      0
     ]);
     fireEvent.click(screen.getByRole('button', { name: 'Sunucu bazlı' }));
     fireEvent.click(screen.getByRole('button', { name: /CSV/ }));
@@ -443,7 +443,7 @@ describe('Denetim › script sapması', () => {
       'startCustom_var',
       'bicim_farki',
       'crlf',
-      'okunamayan',
+      'okunamayan'
     ]);
     expect(s2[0]).toEqual(['ORWASP02', 2, 'start.sh jvm.sh', 0, '', 'EVET', '', 'start.sh', '']);
     expect(s2[2]).toEqual([
@@ -455,7 +455,7 @@ describe('Denetim › script sapması', () => {
       'HAYIR',
       'stop.sh',
       '',
-      'env.sh',
+      'env.sh'
     ]);
   });
 
@@ -475,9 +475,9 @@ describe('Denetim › script sapması', () => {
           crlfHosts: 0,
           scripts: [betik({ key: 'o', label: 'ozel.sh' })],
           hostRows: [satir('OREVMP01')],
-          referenceSource: 'ekip',
-        },
-      }),
+          referenceSource: 'ekip'
+        }
+      })
     );
     await ac();
     expect(screen.getByText('1.234 sunucuda yalnız biçim farkı (sapma sayılmaz)')).toBeTruthy();
@@ -507,8 +507,8 @@ describe('Denetim › script sapması', () => {
         scripts: [],
         hostRows: [],
         message: 'Tablo boş: job henüz çalışmadı.',
-        referenceSource: 'cogunluk',
-      }),
+        referenceSource: 'cogunluk'
+      })
     );
     await ac();
     expect(screen.getByText('Tablo boş: job henüz çalışmadı.')).toBeTruthy();
@@ -523,9 +523,9 @@ describe('Denetim › script sapması', () => {
           files: [],
           detailAvailable: false,
           teamReferenceAvailable: false,
-          error: 'geniş tablo yok',
-        },
-      }),
+          error: 'geniş tablo yok'
+        }
+      })
     );
     await ac();
     expect(screen.getByText(/Sunucu geneli bölüm okunamadı \(geniş tablo yok\)/)).toBeTruthy();
@@ -542,7 +542,7 @@ describe('Denetim › script sapması', () => {
     api.init.mockRejectedValueOnce(new Error('hala okunamadı'));
     fireEvent.click(within(hata).getByRole('button', { name: 'Tekrar dene' }));
     await waitFor(() =>
-      expect(screen.getByTestId('script-sapma-hata').textContent).toContain('hala okunamadı'),
+      expect(screen.getByTestId('script-sapma-hata').textContent).toContain('hala okunamadı')
     );
     expect(api.init).toHaveBeenLastCalledWith('vhosting8');
     fireEvent.change(kok(), { target: { value: 'vhosting' } });
@@ -575,7 +575,7 @@ describe('Denetim › script sapması', () => {
     [
       { ageDays: 3, ageMinutes: 4400 },
       /Veri 3 gün önce yüklendi — check_initialize işi çalışmıyor olabilir\./,
-      true,
+      true
     ],
     [{ ageDays: 3, ageMinutes: null }, /Veri 3 gün önce yüklendi — /, true],
     // gun 2 ama dakika esigi asildi (48 saatten eski): eski
@@ -586,8 +586,8 @@ describe('Denetim › script sapması', () => {
     [
       { loadedAt: null, ageDays: null, ageMinutes: null, ageSource: null },
       /Verinin yaşı bilinmiyor/,
-      true,
-    ],
+      true
+    ]
   ])('DS6 verinin yaşı %o', async (ek, metin, eski) => {
     api.init.mockResolvedValue(yanit(ek as Partial<InitScriptsResult>));
     await ac();
@@ -602,8 +602,8 @@ describe('Denetim › script sapması', () => {
       yanit({
         referenceSource: 'ekip',
         detailAvailable: false,
-        extrasError: 'InitScriptsDetail yok',
-      }),
+        extrasError: 'InitScriptsDetail yok'
+      })
     );
     const { unmount } = render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
     expect(await screen.findByText(/Referans: ekip sürümü \(depo\)\./)).toBeTruthy();
@@ -615,17 +615,17 @@ describe('Denetim › script sapması', () => {
     const r2 = render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
     expect(
       await screen.findByText(
-        /Referans: ekip sürümü \(depoda olan dosyalar\), diğerlerinde çoğunluk\./,
-      ),
+        /Referans: ekip sürümü \(depoda olan dosyalar\), diğerlerinde çoğunluk\./
+      )
     ).toBeTruthy();
     expect(
-      screen.getByText(/Yalnız boşluk\/satır sonu farkı olan kopyalar sapma sayılmaz\./),
+      screen.getByText(/Yalnız boşluk\/satır sonu farkı olan kopyalar sapma sayılmaz\./)
     ).toBeTruthy();
     r2.unmount();
     api.init.mockResolvedValueOnce(yanit({ referenceSource: 'cogunluk' }));
     const r3 = render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
     expect(
-      await screen.findByText(/Referans: çoğunluk \(ekip sürümü henüz yüklenmedi\)\./),
+      await screen.findByText(/Referans: çoğunluk \(ekip sürümü henüz yüklenmedi\)\./)
     ).toBeTruthy();
     r3.unmount();
     const eski = yanit({ referenceSource: undefined });
@@ -642,7 +642,7 @@ describe('Denetim › script sapması', () => {
       scanDate: '2026-11-26',
       referenceSource: undefined,
       scripts: [betik({ key: 'w', label: 'was_startstop.sh', variantCount: 2, deviatingCount: 1 })],
-      hostRows: [satir('ORWASP01', { deviations: ['was_startstop.sh'], deviationCount: 1 })],
+      hostRows: [satir('ORWASP01', { deviations: ['was_startstop.sh'], deviationCount: 1 })]
     });
     delete d.ageSource;
     api.deploy.mockResolvedValue(d);
@@ -666,7 +666,7 @@ describe('Denetim › script sapması', () => {
       'sapan_scriptler',
       'eksik_adedi',
       'eksik_scriptler',
-      'startCustom_var',
+      'startCustom_var'
     ]);
   });
 });

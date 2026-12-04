@@ -35,7 +35,7 @@ import {
   BookOpenIcon,
   DocumentMagnifyingGlassIcon,
   ArrowsRightLeftIcon,
-  DocumentTextIcon,
+  DocumentTextIcon
 } from '@heroicons/react/24/outline';
 import AuditLogTab from './tabs/AuditLogTab';
 import AnsibleConfigTab from './tabs/AnsibleConfigTab';
@@ -66,105 +66,105 @@ const DEFAULT_TABS = [
     id: 'logxv2',
     label: 'OCP Yapılandırma',
     icon: ServerStackIcon,
-    hint: 'OpenShift cluster, vault anahtarı ve bastion tanımları — LogX, OpsX, Telnet ve ScaleX ortak kullanır.',
+    hint: 'OpenShift cluster, vault anahtarı ve bastion tanımları — LogX, OpsX, Telnet ve ScaleX ortak kullanır.'
   },
   {
     id: 'logx',
     label: 'LogX Yönetimi',
     icon: DocumentMagnifyingGlassIcon,
-    hint: 'LogX erişimi ve kaynak sahipleri, AWX hazırlığı, istekler, maskeleme, Legacy ortam son-eki, envanter boşlukları.',
+    hint: 'LogX erişimi ve kaynak sahipleri, AWX hazırlığı, istekler, maskeleme, Legacy ortam son-eki, envanter boşlukları.'
   },
   {
     id: 'scalex',
     label: 'ScaleX Yönetimi',
     icon: ArrowsPointingOutIcon,
-    hint: 'Replica durdurma/ölçekleme kuralları ve RBAC bulguları.',
+    hint: 'Replica durdurma/ölçekleme kuralları ve RBAC bulguları.'
   },
   {
     id: 'audit',
     label: 'Denetim Kaydı',
     icon: ClipboardDocumentListIcon,
-    hint: 'Kim, ne zaman, ne yaptı — hash zincirli, değiştirilemez kayıt.',
+    hint: 'Kim, ne zaman, ne yaptı — hash zincirli, değiştirilemez kayıt.'
   },
   {
     id: 'smarttickets',
     label: 'Smart Talepleri',
     icon: TicketIcon,
-    hint: 'Smart üzerinden açılan taleplerin durumu ve eşleşen işler.',
+    hint: 'Smart üzerinden açılan taleplerin durumu ve eşleşen işler.'
   },
   {
     id: 'dbbackup',
     label: 'DB Yedekleme',
     icon: CircleStackIcon,
-    hint: 'Günlük tam yedek, veritabanı doluluğu ve gece temizliği.',
+    hint: 'Günlük tam yedek, veritabanı doluluğu ve gece temizliği.'
   },
   {
     id: 'ansible',
     label: 'Ansible Info',
     icon: CommandLineIcon,
-    hint: 'AWX sunucuları ve bağlantı bilgileri.',
+    hint: 'AWX sunucuları ve bağlantı bilgileri.'
   },
   {
     id: 'playbooks',
     label: 'Playbook Kayıtları',
     icon: BookOpenIcon,
-    hint: 'Portal işlerinin hangi AWX job template ile koştuğu.',
+    hint: 'Portal işlerinin hangi AWX job template ile koştuğu.'
   },
   {
     id: 'sstasima',
     label: 'Self Servis Taşıma',
     icon: ArrowsRightLeftIcon,
-    hint: 'Self Servis servislerini bir AWX sunucusundan diğerine taşır.',
+    hint: 'Self Servis servislerini bir AWX sunucusundan diğerine taşır.'
   },
   {
     id: 'system',
     label: 'Sistem',
     icon: CogIcon,
-    hint: 'Ortam değişkenleri ve çalışma zamanı ayarları.',
+    hint: 'Ortam değişkenleri ve çalışma zamanı ayarları.'
   },
   {
     id: 'users',
     label: 'Kullanıcılar',
     icon: UsersIcon,
-    hint: 'Yerel kullanıcılar, roller ve LDAP eşleşmeleri.',
+    hint: 'Yerel kullanıcılar, roller ve LDAP eşleşmeleri.'
   },
   {
     id: 'visibility',
     label: 'Sayfa Erişimi',
     icon: EyeIcon,
-    hint: 'Hangi sayfa/sekme kime görünür — rol, kullanıcı ve grup kuralları.',
+    hint: 'Hangi sayfa/sekme kime görünür — rol, kullanıcı ve grup kuralları.'
   },
   {
     id: 'denetimaccess',
     label: 'Denetim Erişimi',
     icon: ShieldCheckIcon,
-    hint: 'Denetim sekmelerini kişi ya da LDAP grubu bazında açma.',
+    hint: 'Denetim sekmelerini kişi ya da LDAP grubu bazında açma.'
   },
   {
     id: 'nginxaccess',
     label: 'Nginx Hub Erişimi',
     icon: ShieldCheckIcon,
-    hint: 'Nginx Hub sekmelerini kişi ya da LDAP grubu bazında sınırlama (varsayılan: hepsi açık).',
+    hint: 'Nginx Hub sekmelerini kişi ya da LDAP grubu bazında sınırlama (varsayılan: hepsi açık).'
   },
   {
     id: 'cryptoaccess',
     label: 'Crypto Hub Erişimi',
     icon: ShieldCheckIcon,
-    hint: 'Crypto Hub uygulamalarını (Metaco / Wyden) kişi, e-posta ya da LDAP grubu bazında açma (varsayılan: hepsi kapalı).',
+    hint: 'Crypto Hub uygulamalarını (Metaco / Wyden) kişi, e-posta ya da LDAP grubu bazında açma (varsayılan: hepsi kapalı).'
   },
   {
     id: 'inventoryvis',
     label: 'Envanter Görünürlüğü',
     icon: TableCellsIcon,
-    hint: 'Envanter tablolarının ve sütunlarının kimlere açık olduğu.',
+    hint: 'Envanter tablolarının ve sütunlarının kimlere açık olduğu.'
   },
   {
     id: 'kurumayari',
     label: 'Kurum Ayarı',
     icon: DocumentTextIcon,
-    hint: 'Kurum altyapı envanteri dosyası (KURUM_AYAR_DOSYASI): fark ön izlemeli düzenleme, yedek ve geri dönüş.',
+    hint: 'Kurum altyapı envanteri dosyası (KURUM_AYAR_DOSYASI): fark ön izlemeli düzenleme, yedek ve geri dönüş.'
   },
-  { id: 'branding', label: 'Logo', icon: PhotoIcon, hint: 'Portal logosu ve sekme simgesi.' },
+  { id: 'branding', label: 'Logo', icon: PhotoIcon, hint: 'Portal logosu ve sekme simgesi.' }
 ] as const;
 
 type TabId = (typeof DEFAULT_TABS)[number]['id'];
@@ -177,15 +177,15 @@ const SECTIONS: { title: string; icon: React.ElementType; ids: TabId[] }[] = [
   {
     title: 'Erişim',
     icon: KeyIcon,
-    ids: ['users', 'visibility', 'denetimaccess', 'nginxaccess', 'cryptoaccess', 'inventoryvis'],
+    ids: ['users', 'visibility', 'denetimaccess', 'nginxaccess', 'cryptoaccess', 'inventoryvis']
   },
   {
     title: 'Otomasyon',
     icon: CommandLineIcon,
-    ids: ['playbooks', 'sstasima', 'ansible', 'logxv2', 'logx', 'scalex'],
+    ids: ['playbooks', 'sstasima', 'ansible', 'logxv2', 'logx', 'scalex']
   },
   { title: 'Kayıtlar', icon: ArchiveBoxIcon, ids: ['audit', 'smarttickets', 'dbbackup'] },
-  { title: 'Sistem', icon: CogIcon, ids: ['system', 'kurumayari', 'branding'] },
+  { title: 'Sistem', icon: CogIcon, ids: ['system', 'kurumayari', 'branding'] }
 ];
 
 const ADMIN_TAB_PREF = 'admin_active_tab';
@@ -213,7 +213,9 @@ const AdminPage: React.FC = () => {
       .getAll()
       .then((prefs) => {
         const saved = prefs[ADMIN_TAB_PREF];
-        if (saved && DEFAULT_TAB_IDS.includes(saved as TabId)) setTercihSekmesi(saved as TabId);
+        if (saved && DEFAULT_TAB_IDS.includes(saved as TabId)) {
+          setTercihSekmesi(saved as TabId);
+        }
       })
       .catch(() => {});
   }, []);
@@ -227,7 +229,7 @@ const AdminPage: React.FC = () => {
         n.set('tab', id);
         return n;
       },
-      { replace: true },
+      { replace: true }
     );
     prefsApi.set({ [ADMIN_TAB_PREF]: id }).catch(() => {
       /* aktif sekme tercihi - sessiz hata kabul edilebilir */
@@ -238,11 +240,11 @@ const AdminPage: React.FC = () => {
   // KACIS KAPISI: "Sayfa Erisimi" ASLA gizlenmez — kurallar oradan yonetilir; o da
   // gizlenebilseydi geri almanin UI yolu kalmazdi.
   const visibleIds = new Set(
-    DEFAULT_TAB_IDS.filter((id) => id === 'visibility' || canSee(`admintab:${id}`)),
+    DEFAULT_TAB_IDS.filter((id) => id === 'visibility' || canSee(`admintab:${id}`))
   );
   const sections = SECTIONS.map((s) => ({
     ...s,
-    tabs: s.ids.filter((id) => visibleIds.has(id)).map((id) => TAB_BY_ID.get(id)!),
+    tabs: s.ids.filter((id) => visibleIds.has(id)).map((id) => TAB_BY_ID.get(id)!)
   })).filter((s) => s.tabs.length > 0);
   const orderedTabs = sections.flatMap((s) => s.tabs);
 
@@ -294,7 +296,7 @@ const AdminPage: React.FC = () => {
                             background: active ? 'var(--bg-elevated)' : 'transparent',
                             color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
                             fontWeight: active ? 600 : 500,
-                            boxShadow: active ? 'inset 3px 0 0 var(--accent)' : 'none',
+                            boxShadow: active ? 'inset 3px 0 0 var(--accent)' : 'none'
                           }}
                         >
                           <Icon
@@ -327,7 +329,7 @@ const AdminPage: React.FC = () => {
                   style={{
                     background: 'var(--bg-surface)',
                     color: 'var(--accent)',
-                    boxShadow: 'var(--shadow-sm)',
+                    boxShadow: 'var(--shadow-sm)'
                   }}
                 >
                   <CurrentIcon className="w-5 h-5" />

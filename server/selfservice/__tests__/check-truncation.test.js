@@ -21,7 +21,7 @@ const path = require('node:path');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const API = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'api', 'selfServiceApi.ts'),
-  'utf8',
+  'utf8'
 );
 
 test('sinir tek yerde tanimli (iki ucta ayrisamaz)', () => {
@@ -33,7 +33,7 @@ test('kesilen girdi sayisi YANITTA doner — her iki ucta da', () => {
   assert.match(SRC, /truncated: ipsTruncated,/);
   assert.match(SRC, /truncated: itemsTruncated,/);
   assert.match(SRC, /truncated: serversTruncated,/);
-  const maxItems = (SRC.match(/maxItems: MAX_CHECK_ITEMS,/g) || []).length;
+  const maxItems = (SRC.match(/maxItems: MAX_CHECK_ITEMS\b/g) || []).length;
   assert.equal(maxItems, 3, 'her uc sinirin ne oldugunu soylemeli');
 });
 
@@ -53,7 +53,7 @@ test('arayuz kesmeyi GORUNUR kiliyor', () => {
   for (const f of ['IpCheckSection.tsx', 'OpenshiftCheckSection.tsx']) {
     const ui = fs.readFileSync(
       path.join(__dirname, '..', '..', '..', 'src', 'components', 'self_service', f),
-      'utf8',
+      'utf8'
     );
     assert.match(ui, /summary\.truncated \?/, `${f}: kesme kullaniciya gosterilmiyor`);
     assert.match(ui, /DEĞERLENDİRİLMEDİ/, `${f}: uyari metni yok`);
@@ -64,13 +64,13 @@ test('mutasyonlar admin kapisindan geciyor, salt-okunur sorgular MUAF', () => {
   // /ip-check ve /openshift-check POST ama gercek bir MUTASYON DEGIL — muafiyet
   // BILINCLI. Muafiyetin yanlislikla baska uclara genislemesine karsi bekci.
   const m = SRC.match(
-    /if \(\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["']\s*\)\s*return next\(\);/,
+    /if \(\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["']\s*\)\s*\{?\s*return next\(\);/
   );
   assert.ok(m, 'admin-gate muafiyeti bulunamadi');
   assert.deepEqual([m[1], m[2], m[3]].sort(), [
     '/ip-check',
     '/openshift-check',
-    '/server-ip-check',
+    '/server-ip-check'
   ]);
   assert.match(SRC, /return requireAdmin\(req, res, next\);/);
 });

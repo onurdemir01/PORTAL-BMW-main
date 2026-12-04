@@ -23,29 +23,34 @@ function sahte(yol, exp) {
 const durum = {
   kolonlar: ['host', 'jboss_version', 'jboss7_version', 'jboss8_version'],
   kolonHata: false,
-  sorgular: [],
+  sorgular: []
 };
 sahte(require.resolve('../../inventory/mssql.cjs'), {
   sql: { NVarChar: () => 'nv' },
   query: async (text) => {
     durum.sorgular.push(text);
     if (/sys\.columns/.test(text)) {
-      if (durum.kolonHata) throw new Error('izin yok');
+      if (durum.kolonHata) {
+        throw new Error('izin yok');
+      }
       return { recordset: durum.kolonlar.map((name) => ({ name })) };
     }
     if (/UNION ALL/.test(text) || /SELECT '/.test(text)) {
       const rs = [];
-      if (text.includes("'jboss7_version'"))
+      if (text.includes("'jboss7_version'")) {
         rs.push({ dim: 'jboss7_version', val: '7.3.5', n: 1, hosts: 1 });
-      if (text.includes("'jboss8_version'"))
+      }
+      if (text.includes("'jboss8_version'")) {
         rs.push({ dim: 'jboss8_version', val: '8.1.6.1', n: 1, hosts: 1 });
+      }
       rs.push({ dim: 'jboss_version', val: '7.3.5 8.1.6.1', n: 1, hosts: 1 });
       return { recordset: rs };
     }
-    if (/COUNT\(\*\) AS rows_total/.test(text))
+    if (/COUNT\(\*\) AS rows_total/.test(text)) {
       return { recordset: [{ rows_total: 1, host_total: 1 }] };
+    }
     return { recordset: [] };
-  },
+  }
 });
 
 const em = require('../envanter-metrics.cjs');
@@ -77,8 +82,9 @@ test('EJ1 kolonlar varsa JBoss 7 / 8 kirilimi ve urun kartlari; eski JBoss kiril
   const b = await getir('/envanter/summary?source=hosts');
   assert.equal(b.ok, true);
   const anahtarlar = b.dims.map((d) => d.key);
-  for (const k of ['jboss_version', 'jboss7_version', 'jboss8_version'])
+  for (const k of ['jboss_version', 'jboss7_version', 'jboss8_version']) {
     assert.ok(anahtarlar.includes(k), k);
+  }
   const urun = Object.fromEntries(b.products.map((p) => [p.label, p.installed]));
   assert.equal(urun['JBoss 7'], 1);
   assert.equal(urun['JBoss 8'], 1);
@@ -92,7 +98,7 @@ test('EJ2 kolonlar YOKSA sorgu bozulmaz; yeni kirilimlar SQL e girmez, eksik ola
   assert.equal(b.ok, true);
   assert.ok(
     !durum.sorgular.some((s) => /jboss7_version|jboss8_version/.test(s) && !/sys\.columns/.test(s)),
-    'olmayan kolon SQL e girdi',
+    'olmayan kolon SQL e girdi'
   );
   assert.deepEqual(b.eksikBoyutlar, ['JBoss 7 sürümü', 'JBoss 8 sürümü']);
   assert.ok(b.dims.some((d) => d.key === 'jboss_version'));

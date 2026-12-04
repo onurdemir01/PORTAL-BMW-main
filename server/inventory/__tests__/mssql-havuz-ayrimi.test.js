@@ -21,6 +21,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const oku = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -86,7 +87,7 @@ test('MV2 HICBIR sunucu modulu global havuzu (`sql.connect`) kurmaz', () => {
   assert.deepEqual(
     bulunan,
     [],
-    `global havuz kuran dosya(lar): ${bulunan.join(', ')} — config'leri SESSIZCE yok sayilir`,
+    `global havuz kuran dosya(lar): ${bulunan.join(', ')} — config'leri SESSIZCE yok sayilir`
   );
 });
 
@@ -112,13 +113,14 @@ test('MV3 iki envanter havuzu AYRI nesne ve KENDI kimligiyle kurulur', async () 
     MSSQL_SERVER: 'sunucu',
     MSSQL_DATABASE: 'db',
     MSSQL_USER: 'YAZMA',
-    MSSQL_PASSWORD: 'p',
+    MSSQL_PASSWORD: sahteSir(),
     MSSQL_RO_USER: 'SALT_OKUNUR',
-    MSSQL_RO_PASSWORD: 'p',
+    MSSQL_RO_PASSWORD: sahteSir()
   });
   // Modulleri TAZE yukle — onceki testlerden kalan `_pool` olmasin.
-  for (const m of ['../mssql.cjs', '../mssql-readonly.cjs'])
+  for (const m of ['../mssql.cjs', '../mssql-readonly.cjs']) {
     delete require.cache[require.resolve(m)];
+  }
   try {
     // YAZMA havuzu ONCE kurulur — uretimdeki gercek sira bu (envanter ekranlari
     // yonetici Custom SQL ekranindan cok once acilir). Hata tam burada oluyordu.
@@ -136,8 +138,9 @@ test('MV3 iki envanter havuzu AYRI nesne ve KENDI kimligiyle kurulur', async () 
   } finally {
     sql.ConnectionPool = orijinal;
     process.env = eskiEnv;
-    for (const m of ['../mssql.cjs', '../mssql-readonly.cjs'])
+    for (const m of ['../mssql.cjs', '../mssql-readonly.cjs']) {
       delete require.cache[require.resolve(m)];
+    }
   }
 });
 
@@ -164,12 +167,12 @@ test('MV4 Custom SQL ucu salt-okunur havuzu TERCIH eder, paylasilana yalniz DUSE
   assert.match(
     dusus.split('\n')[1] || '',
     /^\s*if\s*\(\s*!pool\s*\)\s*\{/,
-    'paylasilan havuza dusus `!pool` ile korunmuyor — salt-okunur kapi olur',
+    'paylasilan havuza dusus `!pool` ile korunmuyor — salt-okunur kapi olur'
   );
   assert.doesNotMatch(
     dusus,
     esnek(/if\s*\(\s*(true|1|false|0|null|undefined)\s*\)/),
-    'sabit kosullu dal',
+    'sabit kosullu dal'
   );
 });
 
@@ -178,7 +181,7 @@ test('MV5 salt-okunur modul yazma kimligini HIC okumaz', () => {
   assert.doesNotMatch(
     kod,
     /MSSQL_USER|MSSQL_PASSWORD(?!\s*\})/,
-    'salt-okunur modul yazma kimligine basvuruyor',
+    'salt-okunur modul yazma kimligine basvuruyor'
   );
   assert.match(kod, /MSSQL_RO_USER/, 'salt-okunur kullanici okunmuyor');
 });

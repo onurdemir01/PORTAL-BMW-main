@@ -23,7 +23,7 @@ const m = vi.hoisted(() => ({
   getClusterTree: vi.fn(),
   jobStatus: vi.fn(),
   cancelJob: vi.fn(),
-  jobOutput: vi.fn(),
+  jobOutput: vi.fn()
 }));
 vi.mock('@/api/logxV2Api', () => ({ logxV2Api: m }));
 
@@ -50,7 +50,7 @@ describe('HostSelectStep: elle giriş ilerliyor', () => {
     expect(taraDugmesi().textContent).toMatch(/\(2\)/);
     fireEvent.click(taraDugmesi());
     expect(onSubmit).toHaveBeenCalledWith(['ORCJAP07', 'ORCJAP08'], {
-      manual: ['ORCJAP07', 'ORCJAP08'],
+      manual: ['ORCJAP07', 'ORCJAP08']
     });
   });
 
@@ -71,7 +71,7 @@ describe('HostSelectStep: elle giriş ilerliyor', () => {
     render(<HostSelectStep app="APP" onSubmit={onSubmit} />);
     await screen.findByText(/Sunucu listesi okunamadı/);
     fireEvent.change(screen.getByLabelText('Sunucu adını elle girin'), {
-      target: { value: 'H1' },
+      target: { value: 'H1' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Ekle' }));
     fireEvent.click(taraDugmesi());
@@ -122,14 +122,14 @@ describe('FileSelectionStep', () => {
             overall_status: 'partial',
             hosts: [
               { host: 'OK1', status: 'ok', files: [] },
-              { host: 'YANLIS1', status: 'failed', error: 'UNREACHABLE: ssh', files: [] },
-            ],
+              { host: 'YANLIS1', status: 'failed', error: 'UNREACHABLE: ssh', files: [] }
+            ]
           } as never
         }
         manualHosts={['YANLIS1']}
         onBackToHosts={geri}
         onSubmit={() => {}}
-      />,
+      />
     );
     const t = screen.getByTestId('logx-taranamayan').textContent || '';
     expect(t).toMatch(/YANLIS1/);
@@ -149,7 +149,7 @@ describe('FileSelectionStep', () => {
           { overall_status: 'success', hosts: [{ host: 'OK1', status: 'ok', files: [] }] } as never
         }
         onSubmit={() => {}}
-      />,
+      />
     );
     const t = screen.getByTestId('logx-eski-kesif').textContent || '';
     expect(t).toMatch(/eski keşif playbook/);
@@ -166,16 +166,16 @@ describe('FileSelectionStep', () => {
           {
             overall_status: 'success',
             log_dir_regex: 'logs?[0-9]*',
-            hosts: [{ host: 'OK1', status: 'ok', files: [] }],
+            hosts: [{ host: 'OK1', status: 'ok', files: [] }]
           } as never
         }
         onSubmit={() => {}}
-      />,
+      />
     );
     expect(screen.queryByTestId('logx-eski-kesif')).not.toBeInTheDocument();
     expect(screen.getByText('Taranan sunucularda dosya bulunamadı.')).toBeInTheDocument();
     expect(screen.getByTestId('logx-tarama-kapsami').textContent).toMatch(
-      /log, logs ve numaralı \(log1, logs2…\) dizinlere bakıldı/,
+      /log, logs ve numaralı \(log1, logs2…\) dizinlere bakıldı/
     );
   });
 });
@@ -188,7 +188,7 @@ describe('AppNameStep: elle uygulama adı görünür ve kaldırılabilir', () =>
       cached: true,
       fetchedAt: null,
       stale: false,
-      source: 'x',
+      source: 'x'
     });
     render(
       <AppNameStep
@@ -198,7 +198,7 @@ describe('AppNameStep: elle uygulama adı görünür ve kaldırılabilir', () =>
         namespace="ns"
         onSubmit={() => {}}
         autoScanMemo={new Map()}
-      />,
+      />
     );
     await screen.findByText('listede-app');
     const kutu = screen.getByPlaceholderText(/listede olmayan/);
@@ -232,7 +232,7 @@ describe('JobProgress', () => {
     render(<JobProgress jobId={1} onDone={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: /İşlemi İptal Et/ }));
     await waitFor(() =>
-      expect(screen.getByTestId('logx-iptal-hata').textContent).toMatch(/AWX 500/),
+      expect(screen.getByTestId('logx-iptal-hata').textContent).toMatch(/AWX 500/)
     );
   });
 });

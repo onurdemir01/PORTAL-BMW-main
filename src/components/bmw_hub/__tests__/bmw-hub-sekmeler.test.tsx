@@ -18,13 +18,13 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const oneriler: unknown[] = [];
 vi.mock('@/components/server_hub/RebootKontroluTab', () => ({
-  default: () => <div>REBOOT_GOVDE</div>,
+  default: () => <div>REBOOT_GOVDE</div>
 }));
 vi.mock('@/components/server_hub/RetirementTab', () => ({
   default: ({ oneri }: { oneri: { uygulama: string; not: string; no: number } | null }) => {
     oneriler.push(oneri);
     return <div>RETIREMENT_GOVDE {oneri ? `${oneri.uygulama}#${oneri.no}` : 'yok'}</div>;
-  },
+  }
 }));
 vi.mock('@/api/bmwHubApi', () => ({
   bmwHubApi: {
@@ -32,19 +32,19 @@ vi.mock('@/api/bmwHubApi', () => ({
       isler: [],
       ozet: { acik: 0, gecikmis: 0, buHafta: 0, sahipsiz: 0, tamamlanan30: 0 },
       bugun: '2026-11-11',
-      tavan: null,
-    })),
-  },
+      tavan: null
+    }))
+  }
 }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'admin', displayName: 'Admin' } }),
+  useAuth: () => ({ user: { username: 'admin', displayName: 'Admin' } })
 }));
 vi.mock('@/hooks/useToast', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() }
 }));
 vi.mock('@/components/self_service/IpCheckSection', () => ({ default: () => <div>IP_GOVDE</div> }));
 vi.mock('@/components/self_service/OpenshiftCheckSection', () => ({
-  default: () => <div>OCP_GOVDE</div>,
+  default: () => <div>OCP_GOVDE</div>
 }));
 
 import BmwHubPage from '@/components/bmw_hub/BmwHubPage';
@@ -73,7 +73,7 @@ const YENI_YOLLAR: Record<string, string> = {
   ip: '/ip-sorgu',
   ocp: '/ocp-sorgu',
   reboot: '/reboot-kontrolu',
-  retirement: '/retirement',
+  retirement: '/retirement'
 };
 
 function kur(giris: string | { pathname: string; search?: string; state?: unknown }) {
@@ -128,7 +128,7 @@ function kur(giris: string | { pathname: string; search?: string; state?: unknow
           }
         />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 
@@ -162,7 +162,7 @@ describe('BMW Hub sayfaları', () => {
     for (const [eski, govde, konum] of [
       ['/bmw-hub?sekme=reboot', 'REBOOT_GOVDE', '/reboot-kontrolu|bos'],
       ['/bmw-hub?sekme=retirement&kayit=7', 'RETIREMENT_GOVDE yok', '/retirement?kayit=7|bos'],
-      ['/bmw-hub?gorunum=pano', 'Yeni iş', '/bmw-hub?gorunum=pano|bos'],
+      ['/bmw-hub?gorunum=pano', 'Yeni iş', '/bmw-hub?gorunum=pano|bos']
     ] as const) {
       const r = kur(eski);
       expect(await r.findByText(govde)).toBeTruthy();
@@ -184,7 +184,7 @@ describe('BMW Hub sayfaları', () => {
     kur({
       pathname: '/bmw-hub',
       search: '?sekme=retirement',
-      state: { retireOneri: { uygulama: 'APP2', not: '' } },
+      state: { retireOneri: { uygulama: 'APP2', not: '' } }
     });
     expect(await screen.findByText('RETIREMENT_GOVDE APP2#1')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('konum').textContent).toBe('/retirement|bos'));
@@ -200,19 +200,19 @@ describe('BS4 Server Hub / App Hub kaynak kapıları', () => {
   });
   it("retirementAc ve App Hub doğrudan /retirement'a gider; eski sekme adresine kimse gitmez", () => {
     expect(sh).toMatch(
-      /navigate\('\/retirement', \{ state: \{ retireOneri: \{ uygulama, not \} \} \}\)/,
+      /navigate\('\/retirement', \{ state: \{ retireOneri: \{ uygulama, not \} \} \}\)/
     );
     expect(oku('src/components/app_hub/AppHubPage.tsx')).toMatch(/navigate\('\/retirement'\)/);
     for (const rel of [
       'src/components/server_hub/ServerHubPage.tsx',
-      'src/components/app_hub/AppHubPage.tsx',
+      'src/components/app_hub/AppHubPage.tsx'
     ]) {
       expect(oku(rel)).not.toMatch(/sekme=(reboot|retirement)/);
     }
   });
   it('BmwHubPage artık Reboot / Retirement gövdesi ya da sekme şeridi kurmaz', () => {
     expect(oku('src/components/bmw_hub/BmwHubPage.tsx')).not.toMatch(
-      /RebootKontroluTab|RetirementTab|BMW Hub sekmeleri|SekmeKabi/,
+      /RebootKontroluTab|RetirementTab|BMW Hub sekmeleri|SekmeKabi/
     );
   });
 });
@@ -227,7 +227,7 @@ describe('BMW Hub — menüdeki sorgu ve yük testi sayfaları', () => {
     r0.unmount();
     for (const [eski, govde, konum] of [
       ['/bmw-hub?sekme=ip&x=1', 'IP_GOVDE', '/ip-sorgu?x=1|bos'],
-      ['/bmw-hub?sekme=ocp', 'OCP_GOVDE', '/ocp-sorgu|bos'],
+      ['/bmw-hub?sekme=ocp', 'OCP_GOVDE', '/ocp-sorgu|bos']
     ] as const) {
       const r = kur(eski);
       expect(await r.findByText(govde)).toBeTruthy();
@@ -240,8 +240,8 @@ describe('BMW Hub — menüdeki sorgu ve yük testi sayfaları', () => {
     // Reboot Kontrolu ve Retirement Acik Isler'in hemen altinda (kullanici, 2026-11-13).
     expect(oku('src/config/elements.ts')).toMatch(
       esnek(
-        /itemIds: \['BmwHub', 'RebootKontrolu', 'Retirement', 'Envanter', 'Denetim', 'Nöbet', 'OcoTakvimi', 'IpSorgu', 'OcpSorgu', 'YukTesti'\]/,
-      ),
+        /itemIds: \['BmwHub', 'RebootKontrolu', 'Retirement', 'Envanter', 'Denetim', 'Nöbet', 'OcoTakvimi', 'IpSorgu', 'OcpSorgu', 'YukTesti'\]/
+      )
     );
     const app = oku('src/App.tsx');
     const setup = oku('server/db/mssql-setup.cjs');
@@ -250,43 +250,43 @@ describe('BMW Hub — menüdeki sorgu ve yük testi sayfaları', () => {
       ['OcpSorgu', '/ocp-sorgu'],
       ['YukTesti', '/yuk-testi'],
       ['RebootKontrolu', '/reboot-kontrolu'],
-      ['Retirement', '/retirement'],
+      ['Retirement', '/retirement']
     ]) {
       expect(app).toContain(`<PageVisibilityRoute pageId="${id}" />`);
       expect(app).toContain(`path="${yol}"`);
       expect(setup).toMatch(
         new RegExp(
-          String.raw`element_key: '${id}',\s*element_type: 'page',\s*parent_key: 'navgroup:bmwhub'`,
-        ),
+          String.raw`element_key: '${id}',\s*element_type: 'page',\s*parent_key: 'navgroup:bmwhub'`
+        )
       );
     }
     expect(app).toMatch(
       esnek(
-        /<TasinanSekme param="tab" deger="yuktesti" hedef="\/yuk-testi"><NginxConsolePage \/><\/TasinanSekme>/,
-      ),
+        /<TasinanSekme param="tab" deger="yuktesti" hedef="\/yuk-testi"><NginxConsolePage \/><\/TasinanSekme>/
+      )
     );
     // /bmw-hub yonlendirmesi bu testteki ESKI_SEKMELER / YENI_YOLLAR ile birebir.
     expect(
       iceriyor(
         app,
-        `<TasinanSekme param="sekme" deger={['ip', 'ocp', 'reboot', 'retirement']} hedef={{ ip: '/ip-sorgu', ocp: '/ocp-sorgu', reboot: '/reboot-kontrolu', retirement: '/retirement' }}><BmwHubPage /></TasinanSekme>`,
-      ),
+        `<TasinanSekme param="sekme" deger={['ip', 'ocp', 'reboot', 'retirement']} hedef={{ ip: '/ip-sorgu', ocp: '/ocp-sorgu', reboot: '/reboot-kontrolu', retirement: '/retirement' }}><BmwHubPage /></TasinanSekme>`
+      )
     ).toBe(true);
     expect(ESKI_SEKMELER).toEqual(Object.keys(YENI_YOLLAR));
     // Yeni sayfalarin kitlesi BmwHub ile ayni (yalniz Admin); sira tasimasi acilista BMW Hub grubundan sonra calisir.
     for (const [id, etiket, yol] of [
       ['RebootKontrolu', 'Reboot Kontrolü', '/reboot-kontrolu'],
-      ['Retirement', 'Retirement', '/retirement'],
+      ['Retirement', 'Retirement', '/retirement']
     ]) {
       expect(setup).toMatch(
         new RegExp(
-          String.raw`element_key: '${id}',\s*element_type: 'page',\s*parent_key: 'navgroup:bmwhub',\s*label: '${etiket}',\s*route: '${yol}',\s*sort_order: \d+,\s*roles: \['Admin'\],\s*\}`,
-        ),
+          String.raw`element_key: '${id}',\s*element_type: 'page',\s*parent_key: 'navgroup:bmwhub',\s*label: '${etiket}',\s*route: '${yol}',\s*sort_order: \d+,\s*roles: \['Admin'\],?\s*\}`
+        )
       );
     }
     expect(setup).toMatch(esnek(/element_key: 'BmwHub',[\s\S]{0,200}roles: \['Admin'\],/));
     expect(setup).toMatch(
-      esnek(/await moveToBmwHub\(pool\);\s*await placeBmwHubFlowPages\(pool\);/),
+      esnek(/await moveToBmwHub\(pool\);\s*await placeBmwHubFlowPages\(pool\);/)
     );
     const ss = oku('src/components/SelfServicePage.tsx');
     expect(ss).not.toMatch(esnek(/<IpCheckSection|<OpenshiftCheckSection/));
@@ -294,25 +294,25 @@ describe('BMW Hub — menüdeki sorgu ve yük testi sayfaları', () => {
     expect(ss).toMatch(esnek(/'openshift-sorgu': '\/ocp-sorgu'/));
     // Sunucu: sorgu uclari yeni sayfa izniyle, yuk testi uclari YukTesti ya da eski sekme izniyle acilir.
     expect(oku('server/selfservice/index.cjs')).toMatch(
-      esnek(/\["IpSorgu", "OcpSorgu", "BmwHub", "Self Service"\]/),
+      esnek(/\["IpSorgu", "OcpSorgu", "BmwHub", "Self Service"\]/)
     );
     const yt = oku('server/nginx-loadtest/index.cjs');
     expect(yt).toMatch(esnek(/if \(await canSee\(user, 'YukTesti'\)\) return next\(\);/));
     expect(yt).toMatch(
       esnek(
-        /\(await canSee\(user, 'NginxConsole'\)\) && \(await canSee\(user, 'tab:nginx:yuktesti'\)\)/,
-      ),
+        /\(await canSee\(user, 'NginxConsole'\)\) && \(await canSee\(user, 'tab:nginx:yuktesti'\)\)/
+      )
     );
     // Reboot Kontrolu / Retirement uclari: eski ServerHub kapisi + yeni sayfa anahtari (davranis: ek-sayfa-kapisi.test.js).
     expect(oku('server/retirement/index.cjs')).toMatch(
       esnek(
-        /const ana = gor\.requireVisiblePrefix\('ServerHub'\);\s*router\.use\(require\('\.\.\/auth\/ek-sayfa-kapisi\.cjs'\)\.ekSayfaKapisi\(\{ anahtar: 'Retirement', ana, canSee: gor\.canSee \}\)\);/,
-      ),
+        /const ana = gor\.requireVisiblePrefix\('ServerHub'\);\s*router\.use\(require\('\.\.\/auth\/ek-sayfa-kapisi\.cjs'\)\.ekSayfaKapisi\(\{ anahtar: 'Retirement', ana, canSee: gor\.canSee \}\)\);/
+      )
     );
     expect(oku('server/server-hub/index.cjs')).toMatch(
       esnek(
-        /const ana = gor\.requireVisiblePrefix\('ServerHub'\);\s*router\.use\(\s*require\('\.\.\/auth\/ek-sayfa-kapisi\.cjs'\)\.ekSayfaKapisi\(\{\s*anahtar: 'RebootKontrolu',\s*ana,\s*canSee: gor\.canSee,\s*eslesir: rebootKontroluUcu,/,
-      ),
+        /const ana = gor\.requireVisiblePrefix\('ServerHub'\);\s*router\.use\(\s*require\('\.\.\/auth\/ek-sayfa-kapisi\.cjs'\)\.ekSayfaKapisi\(\{\s*anahtar: 'RebootKontrolu',\s*ana,\s*canSee: gor\.canSee,\s*eslesir: rebootKontroluUcu,/
+      )
     );
   });
 });

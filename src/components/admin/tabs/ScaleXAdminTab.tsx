@@ -17,7 +17,7 @@ import {
   ShieldCheckIcon,
   ExclamationTriangleIcon,
   ArrowPathIcon,
-  InformationCircleIcon,
+  InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import { playbookRegistryApi, type PlaybookRegistryEntry } from '@/api/playbookRegistryApi';
 import {
@@ -25,7 +25,7 @@ import {
   type ScaleXRbacFinding,
   type ScaleXClusterTree,
   type ScaleXHistoryRow,
-  type ScaleXDiscoveryTiming,
+  type ScaleXDiscoveryTiming
 } from '@/api/scalexApi';
 import { downloadCsv } from '@/utils/csv';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -62,8 +62,11 @@ const RbacFindings: React.FC = () => {
     setErr(null);
     try {
       const r = await scalexApi.rbacFindings();
-      if (!r.ok) setErr(r.message || 'Bulgular okunamadi.');
-      else setRows(r.findings || []);
+      if (!r.ok) {
+        setErr(r.message || 'Bulgular okunamadi.');
+      } else {
+        setRows(r.findings || []);
+      }
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -78,7 +81,9 @@ const RbacFindings: React.FC = () => {
   // calisabilir. Hook'un garantisi "sokulmus bilesende istek BASLATMA"dir,
   // "cevabi yut" degil. React 19 bu durumda uyari uretmiyor.
   useAsyncEffect(async (alive) => {
-    if (alive()) await load();
+    if (alive()) {
+      await load();
+    }
   }, []);
 
   const askable = useMemo(() => rows.filter((r) => r.reason === 'no_permission'), [rows]);
@@ -88,20 +93,25 @@ const RbacFindings: React.FC = () => {
   // beklemek, yanlis kaynak adiyla acilan ve asla cozulmeyen talepler uretiyordu.
   // TAM KAYNAK ADI sart: `sts` degil `statefulsets.apps`.
   const requestText = useMemo(() => {
-    if (askable.length === 0) return '';
+    if (askable.length === 0) {
+      return '';
+    }
     const byNs = new Map<string, ScaleXRbacFinding[]>();
     for (const r of askable) {
       const key = `${r.cluster} / ${r.namespace}`;
       const arr = byNs.get(key);
-      if (arr) arr.push(r);
-      else byNs.set(key, [r]);
+      if (arr) {
+        arr.push(r);
+      } else {
+        byNs.set(key, [r]);
+      }
     }
     const lines = [
       'OpenShift yetki talebi — BMW Portal (ScaleX) servis kullanicisi',
       '',
       "Asagidaki namespace'lerde portalin OCP kullanicisi bu kaynaklari LISTELEYEMIYOR.",
       'Genellikle namespace basina bir `view` ClusterRole binding yeterlidir.',
-      '',
+      ''
     ];
     for (const [key, items] of byNs) {
       lines.push(`- ${key}`);
@@ -238,7 +248,9 @@ const TIMING_LIMIT = 50;
 // OLCULMEDI ile 0 AYRI GOSTERILIR. `null`u "0 ms" diye yazmak, bir adimi
 // bedava gostermek ve yanlis kaldiraca yatirim yaptirmak olurdu.
 function sureMetni(v: number | null): string {
-  if (v === null || v === undefined) return '—';
+  if (v === null || v === undefined) {
+    return '—';
+  }
   return v >= 1000 ? `${(v / 1000).toFixed(1)} sn` : `${v} ms`;
 }
 
@@ -252,8 +264,11 @@ const DiscoveryTiming: React.FC = () => {
     setErr(null);
     try {
       const r = await scalexApi.discoveryTiming(TIMING_LIMIT);
-      if (!r.ok) setErr(r.message || 'Ölçümler okunamadı.');
-      else setRows(r.timings || []);
+      if (!r.ok) {
+        setErr(r.message || 'Ölçümler okunamadı.');
+      } else {
+        setRows(r.timings || []);
+      }
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -264,9 +279,11 @@ const DiscoveryTiming: React.FC = () => {
   // `useAsyncEffect` gerekcesi icin bkz. RbacFindings icindeki not.
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await load();
+      if (alive()) {
+        await load();
+      }
     },
-    [load],
+    [load]
   );
 
   // SICAK ve SOGUK AYRI ORTALANIR. Ikisini tek ortalamada eritmek, onbellek
@@ -280,7 +297,7 @@ const DiscoveryTiming: React.FC = () => {
       toplam: gecerli.length,
       sicak: ortala(gecerli.filter((r) => r.cached === true).map((r) => r.elapsedMs as number)),
       soguk: ortala(gecerli.filter((r) => r.cached === false).map((r) => r.elapsedMs as number)),
-      setup: ortala(rows.filter((r) => r.setupMs !== null).map((r) => r.setupMs as number)),
+      setup: ortala(rows.filter((r) => r.setupMs !== null).map((r) => r.setupMs as number))
     };
   }, [rows]);
 
@@ -456,7 +473,7 @@ const ScaleXAdminTab: React.FC = () => {
         return;
       }
       setRows(
-        (r.playbooks || []).filter((p) => p.keyName === RUN_KEY || p.keyName === DISCOVERY_KEY),
+        (r.playbooks || []).filter((p) => p.keyName === RUN_KEY || p.keyName === DISCOVERY_KEY)
       );
     } catch (e) {
       setError((e as Error).message);
@@ -471,7 +488,9 @@ const ScaleXAdminTab: React.FC = () => {
   // calisabilir. Hook'un garantisi "sokulmus bilesende istek BASLATMA"dir,
   // "cevabi yut" degil. React 19 bu durumda uyari uretmiyor.
   useAsyncEffect(async (alive) => {
-    if (alive()) await load();
+    if (alive()) {
+      await load();
+    }
   }, []);
 
   const run = useMemo(() => rows.find((r) => r.keyName === RUN_KEY) || null, [rows]);
@@ -492,7 +511,9 @@ const ScaleXAdminTab: React.FC = () => {
         <div>
           <p className="text-sm font-semibold text-[var(--text-primary)]">ScaleX yönetimi</p>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            Onay kapıları ve AWX bağlantısı. Cluster / vault anahtarı / jump server bilgisi
+            <span>
+              Onay kapıları ve AWX bağlantısı. Cluster / vault anahtarı / jump server bilgisi
+            </span>
             <strong> burada değil</strong>: onlar OCP Yapılandırma sekmesinde, tek yerde tutulur ve
             LogX, OpsX, Telnet ile <strong>paylaşılır</strong>.
           </p>
@@ -525,7 +546,7 @@ const ScaleXAdminTab: React.FC = () => {
             <div className="space-y-2">
               {[
                 { e: run, label: 'Replica işlemi', key: RUN_KEY },
-                { e: discovery, label: 'Keşif (salt okunur)', key: DISCOVERY_KEY },
+                { e: discovery, label: 'Keşif (salt okunur)', key: DISCOVERY_KEY }
               ].map(({ e, label, key }) => (
                 <div key={key} className="flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0">
@@ -555,8 +576,11 @@ const ScaleXAdminTab: React.FC = () => {
                 aria-hidden="true"
                 className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
               />
-              Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong> sekmesinden girilir;
-              burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı çalışmaz (
+              Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong>{' '}
+              <span>
+                sekmesinden girilir; burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı
+                çalışmaz (
+              </span>
               <span className="font-mono">501</span>).
             </p>
           </section>
@@ -603,7 +627,7 @@ const ScaleXAdminTab: React.FC = () => {
           item={{
             awxServerId: runServerId,
             awxTemplateId: runTemplateId,
-            title: 'ScaleX — Replica İşlemi',
+            title: 'ScaleX — Replica İşlemi'
           }}
           smartBaglami={
             Object.keys(smartOrnegi).length ? { ad: 'scalex', degerler: smartOrnegi } : undefined
@@ -641,14 +665,18 @@ function OcoDiagnosePanel() {
   const [hepsi, setHepsi] = useState(false);
 
   async function sorgula() {
-    if (!num.trim() || busy) return;
+    if (!num.trim() || busy) {
+      return;
+    }
     setBusy(true);
     setErr(null);
     setRes(null);
     try {
       const r = await scalexApi.ocoDiagnose({ number: num.trim(), env });
       setRes(r);
-      if (!r.ok && !r.lookupFailed && !r.notConfigured) setErr(r.message || 'Sorgu başarısız.');
+      if (!r.ok && !r.lookupFailed && !r.notConfigured) {
+        setErr(r.message || 'Sorgu başarısız.');
+      }
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -785,7 +813,7 @@ function OcoDiagnosePanel() {
             </p>
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] cursor-pointer">
               <input type="checkbox" checked={hepsi} onChange={(e) => setHepsi(e.target.checked)} />
-              iç nesneleri de göster
+              <span>iç nesneleri de göster</span>
             </label>
           </div>
 
@@ -845,11 +873,13 @@ const DURUM_TONU: Record<string, string> = {
   failed: 'bg-red-100 text-red-800',
   error: 'bg-red-100 text-red-800',
   canceled: 'bg-[var(--bg-inset)] text-[var(--text-muted)]',
-  UNKNOWN: 'bg-amber-100 text-amber-900',
+  UNKNOWN: 'bg-amber-100 text-amber-900'
 };
 
 function uygulamalariCoz(json: string | null): string[] {
-  if (!json) return [];
+  if (!json) {
+    return [];
+  }
   try {
     const v = JSON.parse(json);
     return Array.isArray(v) ? v.map((x) => String(x)) : [];
@@ -889,7 +919,9 @@ export function IsGecmisiPanel() {
         setRows(r.items || []);
         setUnknownSaat(typeof r.unknownAfterHours === 'number' ? r.unknownAfterHours : null);
         setErr(null);
-      } else setErr(r.message || 'İş geçmişi okunamadı.');
+      } else {
+        setErr(r.message || 'İş geçmişi okunamadı.');
+      }
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -898,24 +930,32 @@ export function IsGecmisiPanel() {
   }, []);
 
   useAsyncEffect(async (alive) => {
-    if (alive()) await load();
+    if (alive()) {
+      await load();
+    }
   }, []);
 
   const durumlar = useMemo(
     () => [...new Set(rows.map((r) => r.status).filter(Boolean))] as string[],
-    [rows],
+    [rows]
   );
   const islemler = useMemo(
     () => [...new Set(rows.map((r) => r.action).filter(Boolean))] as string[],
-    [rows],
+    [rows]
   );
 
   const suzulmus = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((r) => {
-      if (durum && r.status !== durum) return false;
-      if (islem && r.action !== islem) return false;
-      if (!needle) return true;
+      if (durum && r.status !== durum) {
+        return false;
+      }
+      if (islem && r.action !== islem) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
       const alan = [
         r.username,
         r.env,
@@ -925,7 +965,7 @@ export function IsGecmisiPanel() {
         r.oco_number,
         r.smart_ticket_id,
         r.awx_job_id,
-        r.app_names_json,
+        r.app_names_json
       ]
         .map((x) => String(x ?? '').toLowerCase())
         .join(' ');
@@ -953,7 +993,7 @@ export function IsGecmisiPanel() {
         'OCO',
         'Onay',
         'Onaylayan',
-        'Gerekçe',
+        'Gerekçe'
       ],
       // SUZULMUS satirlar disa aktarilir — ekranda gordugunu indirir.
       suzulmus.map((r) => [
@@ -973,8 +1013,8 @@ export function IsGecmisiPanel() {
         r.oco_number,
         r.approval_state,
         r.approved_by,
-        r.reason,
-      ]),
+        r.reason
+      ])
     );
 
   return (
@@ -1207,13 +1247,15 @@ function ClusterCapsPanel() {
     setLoading(true);
     try {
       const r = await scalexApi.clusterCaps(
-        kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {},
+        kapsam?.env && kapsam?.tenant ? { env: kapsam.env, tenant: kapsam.tenant } : {}
       );
       if (r.ok) {
         setRows(r.items || []);
         setTtl(r.ttlDays ?? null);
         setErr(null);
-      } else setErr(r.message || 'Yetenek envanteri okunamadı.');
+      } else {
+        setErr(r.message || 'Yetenek envanteri okunamadı.');
+      }
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -1222,11 +1264,15 @@ function ClusterCapsPanel() {
   }, []);
 
   useAsyncEffect(async (alive) => {
-    if (!alive()) return;
+    if (!alive()) {
+      return;
+    }
     await load();
     try {
       const t = await scalexApi.clusters();
-      if (alive() && t.ok) setTree(t.tree || {});
+      if (alive() && t.ok) {
+        setTree(t.tree || {});
+      }
     } catch {
       /* kapsam süzgeci olmadan da panel çalışır */
     }
@@ -1239,13 +1285,13 @@ function ClusterCapsPanel() {
         .map((r) => r.fetchedAt)
         .sort((a, b) => a.localeCompare(b))
         .slice(-1)[0] || '',
-    [rows],
+    [rows]
   );
 
   const tenantlar = useMemo(() => Object.keys(tree[env] || {}), [tree, env]);
   const clusterlar = useMemo(
     () => (env && tenant ? tree[env]?.[tenant] || [] : []),
-    [tree, env, tenant],
+    [tree, env, tenant]
   );
 
   /**
@@ -1259,19 +1305,21 @@ function ClusterCapsPanel() {
    * yazılır ve "bitince Yenile" denir; sahte bir ilerleme çubuğu gösterilmez.
    */
   const tara = useCallback(async () => {
-    if (!env || !tenant || !clusterlar.length) return;
+    if (!env || !tenant || !clusterlar.length) {
+      return;
+    }
     setTarayan(true);
     setTaramaNotu(null);
     setErr(null);
     try {
       const r = await scalexApi.discover(
         { env, tenant, namespace: '', clusters: clusterlar, apps: [] },
-        'capabilities',
+        'capabilities'
       );
       if (r.ok) {
         setTaramaNotu(
           `Tarama başlatıldı — AWX işi #${r.jobId} (${clusterlar.length} cluster). ` +
-            'İş bitince "Yenile" ile listeyi tazeleyin.',
+            'İş bitince "Yenile" ile listeyi tazeleyin.'
         );
       } else {
         setErr(r.message || 'Tarama başlatılamadı.');
@@ -1307,7 +1355,7 @@ function ClusterCapsPanel() {
       {/* KAPSAM + TARAMA. Taramayı başlatan tek yer burası. */}
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-[var(--text-muted)]">
-          Ortam
+          <span>Ortam</span>
           <select
             value={env}
             onChange={(e) => {
@@ -1326,7 +1374,7 @@ function ClusterCapsPanel() {
           </select>
         </label>
         <label className="text-xs text-[var(--text-muted)]">
-          Tenant
+          <span>Tenant</span>
           <select
             value={tenant}
             onChange={(e) => {

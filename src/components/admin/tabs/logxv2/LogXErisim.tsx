@@ -14,7 +14,7 @@ import {
   logxV2Api,
   type DenialRow,
   type ExplainResult,
-  type ManagedResource,
+  type ManagedResource
 } from '@/api/logxV2Api';
 import { useToast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -26,7 +26,7 @@ const TIP_ETIKET: Record<string, string> = {
   legacy_app: 'Legacy',
   ocp_namespace: 'OCP',
   ocp_app: 'OCP uygulama',
-  env: 'Ortam',
+  env: 'Ortam'
 };
 
 const kisaGrup = (dn: string) => (/^\s*cn=([^,]+)/i.exec(dn)?.[1] || dn).trim();
@@ -91,7 +91,7 @@ const KaynakKarti: React.FC<{
               onClick={() =>
                 yap(
                   () => logxV2Api.manage.unrestrict(k.id),
-                  'Kısıtlama kaldırıldı — kaynak herkese açık.',
+                  'Kısıtlama kaldırıldı — kaynak herkese açık.'
                 )
               }
             >
@@ -106,9 +106,9 @@ const KaynakKarti: React.FC<{
                   () =>
                     logxV2Api.manage.restrict({
                       resourceType: r.resourceType,
-                      resourceKey: r.resourceKey,
+                      resourceKey: r.resourceKey
                     }),
-                  'Kaynak kısıtlandı — şimdi izinli kişi/grup ekleyin.',
+                  'Kaynak kısıtlandı — şimdi izinli kişi/grup ekleyin.'
                 )
               }
             >
@@ -255,7 +255,7 @@ const KaynakKarti: React.FC<{
                   await logxV2Api.manage.addOwner({
                     resourceType: r.resourceType,
                     resourceKey: r.resourceKey,
-                    ...(/^cn=/i.test(v) ? { groupDn: v } : { username: v }),
+                    ...(/^cn=/i.test(v) ? { groupDn: v } : { username: v })
                   });
                   setSahip('');
                 }, 'Sahip atandı.')
@@ -297,7 +297,9 @@ const YeniKaynak: React.FC<{ yenile: () => Promise<void> }> = ({ yenile }) => {
 
   // Legacy: uygulama adı arama (envanterden), elle giriş de serbest.
   useEffect(() => {
-    if (tip !== 'legacy_app' || anahtar.trim().length < 2) return;
+    if (tip !== 'legacy_app' || anahtar.trim().length < 2) {
+      return;
+    }
     let iptal = false;
     const t = setTimeout(() => {
       logxV2Api
@@ -314,13 +316,17 @@ const YeniKaynak: React.FC<{ yenile: () => Promise<void> }> = ({ yenile }) => {
   // OCP: namespace önerileri seçilen cluster'ın envanterinden.
   useAsyncEffect(
     async (alive) => {
-      if (tip !== 'ocp_namespace' || !ocp.env || !ocp.tenant || !ocp.cluster) return;
+      if (tip !== 'ocp_namespace' || !ocp.env || !ocp.tenant || !ocp.cluster) {
+        return;
+      }
       const r = await logxV2Api
         .inventoryNamespaces(ocp.env, ocp.tenant, [ocp.cluster])
         .catch(() => null);
-      if (alive()) setNsOneri(r?.items || []);
+      if (alive()) {
+        setNsOneri(r?.items || []);
+      }
     },
-    [tip, ocp.env, ocp.tenant, ocp.cluster],
+    [tip, ocp.env, ocp.tenant, ocp.cluster]
   );
 
   const sonAnahtar =
@@ -579,7 +585,9 @@ const RedGunlugu: React.FC = () => {
   }, [kullanici]);
   // Yalnızca ilk açılışta; süzgeç "Yenile" ile uygulanır.
   useAsyncEffect(async (alive) => {
-    if (alive()) await yukle();
+    if (alive()) {
+      await yukle();
+    }
   }, []);
   return (
     <div className="border border-[var(--border)] rounded-xl p-4 space-y-2">
@@ -699,9 +707,11 @@ const LogXErisim: React.FC = () => {
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yenile();
+      if (alive()) {
+        await yenile();
+      }
     },
-    [yenile],
+    [yenile]
   );
 
   const gorunen = useMemo(() => {
@@ -709,7 +719,9 @@ const LogXErisim: React.FC = () => {
     return s ? kaynaklar.filter((k) => k.resourceKey.toLowerCase().includes(s)) : kaynaklar;
   }, [kaynaklar, suzgec]);
 
-  if (yukleniyor) return <LoadingLogo compact />;
+  if (yukleniyor) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-4">

@@ -57,7 +57,7 @@ const DB = {
   earH: [],
   earU: [],
   earDus: false,
-  kontrolDus: false,
+  kontrolDus: false
 };
 const N = (s) => String(s).replace(/\s+/g, ' ').trim();
 stub('../../db/index.cjs', {
@@ -65,21 +65,28 @@ stub('../../db/index.cjs', {
     const s = N(sql);
     if (
       s.startsWith(
-        'SELECT anahtar, deger, aciklama, updated_by, updated_at FROM server_hub_ayarlar',
-      )
-    )
-      return { rows: [...DB.ayar.values()] };
-    if (s.includes('FROM ear_envanter_hostlari h JOIN son')) {
-      if (DB.earDus) throw new Error("Invalid column name 'kok_girdileri'.");
-      return { rows: DB.earH };
-    }
-    if (s.includes('FROM ear_envanter_uygulamalari u JOIN son')) return { rows: DB.earU };
-    if (
-      s.startsWith(
-        'SELECT anahtar, sonuc, aciklama, imza, seviye, isaretleyen, isaretlendi FROM server_hub_retire_kontrol',
+        'SELECT anahtar, deger, aciklama, updated_by, updated_at FROM server_hub_ayarlar'
       )
     ) {
-      if (DB.kontrolDus) throw new Error('baglanti yok');
+      return { rows: [...DB.ayar.values()] };
+    }
+    if (s.includes('FROM ear_envanter_hostlari h JOIN son')) {
+      if (DB.earDus) {
+        throw new Error("Invalid column name 'kok_girdileri'.");
+      }
+      return { rows: DB.earH };
+    }
+    if (s.includes('FROM ear_envanter_uygulamalari u JOIN son')) {
+      return { rows: DB.earU };
+    }
+    if (
+      s.startsWith(
+        'SELECT anahtar, sonuc, aciklama, imza, seviye, isaretleyen, isaretlendi FROM server_hub_retire_kontrol'
+      )
+    ) {
+      if (DB.kontrolDus) {
+        throw new Error('baglanti yok');
+      }
       return { rows: [...DB.kontrol.values()] };
     }
     if (
@@ -87,9 +94,9 @@ stub('../../db/index.cjs', {
       s.includes('INSERT INTO server_hub_retire_kontrol_gecmisi')
     ) {
       const [anahtar, sonuc, aciklama, imza, seviye, kim] = p;
-      if (s.includes('DELETE FROM server_hub_retire_kontrol WHERE anahtar = $1'))
+      if (s.includes('DELETE FROM server_hub_retire_kontrol WHERE anahtar = $1')) {
         DB.kontrol.delete(anahtar);
-      else
+      } else {
         DB.kontrol.set(anahtar, {
           anahtar,
           sonuc,
@@ -97,8 +104,9 @@ stub('../../db/index.cjs', {
           imza,
           seviye,
           isaretleyen: kim,
-          isaretlendi: new Date(),
+          isaretlendi: new Date()
         });
+      }
       DB.kgecmis.push({
         id: DB.kgecmis.length + 1,
         anahtar,
@@ -106,34 +114,41 @@ stub('../../db/index.cjs', {
         aciklama,
         seviye,
         isaretleyen: kim,
-        zaman: new Date(),
+        zaman: new Date()
       });
       return { rows: [] };
     }
     if (
       /^SELECT TOP \d+ anahtar, sonuc, aciklama, seviye, isaretleyen, zaman FROM server_hub_retire_kontrol_gecmisi/.test(
-        s,
+        s
       )
-    )
+    ) {
       return { rows: [...DB.kgecmis].reverse().filter((r) => !p[0] || r.anahtar === p[0]) };
+    }
     if (s.startsWith('SET XACT_ABORT ON;') && s.includes('server_hub_ayarlar')) {
       const [anahtar, yeni, aciklama, kim, varsayilan] = p;
       const eski = DB.ayar.get(anahtar)?.deger || varsayilan;
-      if (yeni === eski) return { rows: [{ eski, yeni, degisti: 0 }] };
-      if (s.includes('DELETE FROM server_hub_ayarlar')) DB.ayar.delete(anahtar);
-      else
+      if (yeni === eski) {
+        return { rows: [{ eski, yeni, degisti: 0 }] };
+      }
+      if (s.includes('DELETE FROM server_hub_ayarlar')) {
+        DB.ayar.delete(anahtar);
+      } else {
         DB.ayar.set(anahtar, {
           anahtar,
           deger: yeni,
           aciklama,
           updated_by: kim,
-          updated_at: new Date(),
+          updated_at: new Date()
         });
+      }
       return { rows: [{ eski, yeni, degisti: 1 }] };
     }
-    if (/server_hub_ayar_gecmisi/.test(s)) return { rows: [] };
+    if (/server_hub_ayar_gecmisi/.test(s)) {
+      return { rows: [] };
+    }
     throw new Error(`sahte DB bilinmeyen SQL: ${s.slice(0, 120)}`);
-  },
+  }
 });
 const sifirla = () => {
   DB.ayar.clear();
@@ -171,7 +186,7 @@ const H3 = (host, ek = {}) => ({
   proc_visibility: 'FULL',
   sock_visibility: 'PID',
   loaded_at: `${ek.scan_date || BUGUN}T06:00:00Z`,
-  ...ek,
+  ...ek
 });
 const W3 = (host) => ({
   host,
@@ -184,7 +199,7 @@ const W3 = (host) => ({
   run_as: 'www',
   check_rc: 0,
   vhost_trust: 'FULL',
-  running_src: 'PS',
+  running_src: 'PS'
 });
 const V3 = (host, server_name, ek = {}) => ({
   host,
@@ -206,7 +221,7 @@ const V3 = (host, server_name, ek = {}) => ({
   last_req_epoch: null,
   last_line_epoch: null,
   log_read_as: 'www',
-  ...ek,
+  ...ek
 });
 const J3 = (host, jvm, ek = {}) => ({
   host,
@@ -219,7 +234,7 @@ const J3 = (host, jvm, ek = {}) => ({
   ports: '',
   running_src: 'PS_ABSENT',
   cfg_src: 'CLI_WILDCARD',
-  ...ek,
+  ...ek
 });
 const CALISAN = { running: 1, running_src: 'PS', server_state: 'running', auto_start: 'true' };
 /** Durmus + auto-start acik oldapp, web katmaninda NRT/OK vhost (tam v2 kaniti). */
@@ -231,7 +246,7 @@ const r1Veri = () => ({
   web: [W3(WEB)],
   vhosts: [V3(WEB, 'oldapp.bmw.local')],
   ips: [],
-  sshd: [],
+  sshd: []
 });
 const A = (d, opts = {}) => assess(d, { now: NOW, ...opts });
 const sunucu = (r, h) => r.hosts.find((x) => x.host === h);
@@ -245,7 +260,7 @@ const earHost = (host, uygulamalar, kokGirdileri = null, gunOnce = 0) => ({
   taranma: taranma(gunOnce),
   durum: 'TAM',
   kokGirdileri,
-  uygulamalar,
+  uygulamalar
 });
 const U7 = (ad, ek = {}) => ({
   kok: '/vhosting',
@@ -254,7 +269,7 @@ const U7 = (ad, ek = {}) => ({
   durum: 'TAM',
   warSayisi: 1,
   xml: { durum: 'VAR', jvmler: [{ ad: 'oldapp', auto_start: true }] },
-  ...ek,
+  ...ek
 });
 
 test('RE1 STOPPED_AUTOSTART_ON kritik; JVM_PARAM_FARKI yalniz calisan JVM + fark=1', () => {
@@ -279,7 +294,7 @@ test('RE1 STOPPED_AUTOSTART_ON kritik; JVM_PARAM_FARKI yalniz calisan JVM + fark
   assert.equal(
     v({ jvm_arg_fark: 1, running: 0, running_src: 'PS_ABSENT' }).length,
     0,
-    'kapali JVM parametre farki',
+    'kapali JVM parametre farki'
   );
   assert.equal(v({ jvm_arg_fark: 1, running_src: 'UNMEASURED' }).length, 0, 'olculemeyen JVM');
   // SUREC BASLANGICI (2026-11-14, Toplu Restart kaniti): process_start_epoch JVM'e sayi olarak tasinir; bos / sayi
@@ -297,7 +312,7 @@ test('RE1 STOPPED_AUTOSTART_ON kritik; JVM_PARAM_FARKI yalniz calisan JVM + fark
   const { ARG_FARK_IFADE } = require('../index.cjs');
   assert.match(
     ARG_FARK_IFADE,
-    /LIKE 'reason=%' OR t\.\[jvm_arg_diff\] LIKE 'partial; reason=%' THEN 2/,
+    /LIKE 'reason=%' OR t\.\[jvm_arg_diff\] LIKE 'partial; reason=%' THEN 2/
   );
   assert.match(ARG_FARK_IFADE, /IS NULL OR LTRIM\(RTRIM\(t\.\[jvm_arg_diff\]\)\) = '' THEN 0/);
   assert.match(ARG_FARK_IFADE, /ELSE 1 END AS \[jvm_arg_fark\]$/);
@@ -306,7 +321,7 @@ test('RE1 STOPPED_AUTOSTART_ON kritik; JVM_PARAM_FARKI yalniz calisan JVM + fark
   d.jvms = [J3(APP, 'calisan', { ...CALISAN, jvm_arg_fark: 1 })];
   assert.equal(
     bul(A(d, { seviyeler: { JVM_PARAM_FARKI: 'warning' } }), APP, 'JVM_PARAM_FARKI')[0].severity,
-    'warning',
+    'warning'
   );
 });
 
@@ -322,27 +337,27 @@ test('RE2 EAR bulgulari: WAR yok, JVM yok (3 neden), XML okunamadi, kok girdiler
           U7('BOS.ear', { warSayisi: 0 }),
           U7('KISMI.ear', { durum: 'KISMI_SINIR', warSayisi: 0 }),
           U7('TANIMSIZ.ear', {
-            xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', deploymentlar: [], jvmler: [] },
+            xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', deploymentlar: [], jvmler: [] }
           }),
           U7('GRUPSUZ.ear', {
             xml: {
               durum: 'JVM_YOK',
               neden: 'GRUPTA_YOK',
               deploymentlar: [{ ad: 'grupsuz-dep', gruplar: [] }],
-              jvmler: [],
-            },
+              jvmler: []
+            }
           }),
           U7('SUNUCUSUZ.ear', {
             xml: {
               durum: 'JVM_YOK',
               neden: 'SUNUCU_YOK',
               deploymentlar: [{ ad: 'S.ear', gruplar: [{ ad: 's-grp' }] }],
-              jvmler: [],
-            },
+              jvmler: []
+            }
           }),
           U7('O1.ear', { xml: { durum: 'OLCULEMEDI', neden: OK } }),
           U7('O2.ear', { xml: { durum: 'OLCULEMEDI', neden: OK } }),
-          U7('ESKITARAYICI.ear', { xml: null }),
+          U7('ESKITARAYICI.ear', { xml: null })
         ],
         {
           girdiler: [
@@ -350,19 +365,19 @@ test('RE2 EAR bulgulari: WAR yok, JVM yok (3 neden), XML okunamadi, kok girdiler
             { kok: '/vhosting', ad: 'onceki', tip: 'L', hedef: 'ODEME.ear' },
             { kok: '/vhosting', ad: 'scripts', tip: 'D' },
             { kok: '/vhosting', ad: 'Logs', tip: 'D' },
-            { kok: '/vhosting8', ad: 'ESKI.war', tip: 'F' },
+            { kok: '/vhosting8', ad: 'ESKI.war', tip: 'F' }
           ],
-          kesilen: 2,
-        },
-      ),
-    ],
+          kesilen: 2
+        }
+      )
+    ]
   };
   const r = A(d);
   const w = bul(r, APP, 'EAR_WAR_YOK');
   assert.deepEqual(
     w.map((f) => f.ear.ad),
     ['BOS.ear'],
-    'WAR yok yalniz TAM taramada',
+    'WAR yok yalniz TAM taramada'
   );
   assert.equal(w[0].severity, 'warning');
   assert.equal(w[0].area, 'ear');
@@ -375,23 +390,23 @@ test('RE2 EAR bulgulari: WAR yok, JVM yok (3 neden), XML okunamadi, kok girdiler
   assert.equal(o.length, 1, 'ayni nedenle okunamayanlar tek bulgu');
   assert.match(
     o[0].text,
-    /2 EAR'ın JVM eşlemesi yapılamadı \("JVM yok" sayılmaz\): O1\.ear, O2\.ear/,
+    /2 EAR'ın JVM eşlemesi yapılamadı \("JVM yok" sayılmaz\): O1\.ear, O2\.ear/
   );
   assert.ok(
     !bul(r, APP, 'EAR_JVM_YOK').some((f) => /ESKITARAYICI|O1/.test(f.text)),
-    'olculmeyen eslesme JVM yok sayildi',
+    'olculmeyen eslesme JVM yok sayildi'
   );
   const k = bul(r, APP, 'KOK_EAR_DISI');
   assert.deepEqual(
     k.map((f) => f.ear.kok).sort(),
     ['/vhosting', '/vhosting8'],
-    'kok basina tek bulgu',
+    'kok basina tek bulgu'
   );
   const k7 = k.find((f) => f.ear.kok === '/vhosting');
   assert.deepEqual(
     k7.ear.girdiler.map((g) => g.ad),
     ['ODEME.ear.bak', 'onceki'],
-    'scripts ve Logs (buyuk harf) yok sayilmali',
+    'scripts ve Logs (buyuk harf) yok sayilmali'
   );
   assert.match(k7.text, /onceki \(bağ → ODEME\.ear\)/);
   assert.match(k7.text, /liste kesik: 2 girdi daha/);
@@ -401,7 +416,7 @@ test('RE2 EAR bulgulari: WAR yok, JVM yok (3 neden), XML okunamadi, kok girdiler
     bul(r2, APP, 'KOK_EAR_DISI')
       .find((f) => f.ear.kok === '/vhosting')
       .ear.girdiler.map((g) => g.ad),
-    ['ODEME.ear.bak', 'scripts', 'Logs'],
+    ['ODEME.ear.bak', 'scripts', 'Logs']
   );
 });
 
@@ -412,7 +427,7 @@ test('RE2b EAR kullanim kaniti: surec / 7 gun yazma -> JBoss disi kullanim, R5 y
   const TY = (ad, kullanim) =>
     U7(ad, {
       xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', deploymentlar: [], jvmler: [], kullanim },
-      kullanim,
+      kullanim
     });
   const d = r1Veri();
   const TAR = Date.parse(taranma(0));
@@ -426,55 +441,55 @@ test('RE2b EAR kullanim kaniti: surec / 7 gun yazma -> JBoss disi kullanim, R5 y
           durum: 'VAR',
           surecler: [{ pid: 76867, comm: 'node', kullanici: 'was', nasil: 'cwd' }],
           son_yazma: sn(yazma),
-          not: '',
+          not: ''
         }),
         // 7 gun esigi TARAMA anina gore (taranma(0) = bugun 06:00Z; NOW 10:00Z)
         TY('YAZILAN.ear', {
           durum: 'YOK',
           surecler: [],
           son_yazma: sn(TAR - 7 * 86400000 + 60000),
-          not: '',
+          not: ''
         }),
         TY('ESKIYAZMA.ear', {
           durum: 'YOK',
           surecler: [],
           son_yazma: sn(TAR - 7 * 86400000 - 60000),
-          not: '',
+          not: ''
         }),
         TY('KISMI.ear', {
           durum: 'KISMI',
           surecler: [],
           son_yazma: null,
-          not: 'surec taramasi kesildi',
+          not: 'surec taramasi kesildi'
         }),
         TY('OLCMEYEN.ear', {
           durum: 'OLCULEMEDI',
           surecler: [],
           son_yazma: null,
-          not: 'surec listesi okunamadi',
+          not: 'surec listesi okunamadi'
         }),
-        TY('ESKITARAYICI.ear', undefined),
-      ]),
-    ],
+        TY('ESKITARAYICI.ear', undefined)
+      ])
+    ]
   };
   const r = A(d);
   const k = Object.fromEntries(bul(r, APP, 'EAR_JBOSS_DISI_KULLANIM').map((f) => [f.ear.ad, f]));
   assert.deepEqual(Object.keys(k).sort(), ['NODE.ear', 'YAZILAN.ear']);
   assert.equal(
     k['NODE.ear'].text,
-    "/vhosting/NODE.ear: JBoss'a bağlı değil ama dizin kullanımda (süreç: node pid 76867 [cwd], son yazma: 06.11.2026 00:53)",
+    "/vhosting/NODE.ear: JBoss'a bağlı değil ama dizin kullanımda (süreç: node pid 76867 [cwd], son yazma: 06.11.2026 00:53)"
   );
   assert.equal(k['NODE.ear'].severity, 'info');
   assert.match(
     k['YAZILAN.ear'].text,
-    /dizin kullanımda \(son yazma: \d\d\.\d\d\.2026 \d\d:\d\d\)$/,
+    /dizin kullanımda \(son yazma: \d\d\.\d\d\.2026 \d\d:\d\d\)$/
   );
   const j = Object.fromEntries(bul(r, APP, 'EAR_JVM_YOK').map((f) => [f.ear.ad, f.text]));
   assert.deepEqual(Object.keys(j).sort(), [
     'ESKITARAYICI.ear',
     'ESKIYAZMA.ear',
     'KISMI.ear',
-    'OLCMEYEN.ear',
+    'OLCMEYEN.ear'
   ]);
   assert.ok(!/ölçülemedi/.test(j['ESKIYAZMA.ear']), 'olculmus ve kullanilmayan EAR icin ek yok');
   assert.match(j['ESKIYAZMA.ear'], /deployment tanımı yok — diskte duruyor/);
@@ -482,7 +497,7 @@ test('RE2b EAR kullanim kaniti: surec / 7 gun yazma -> JBoss disi kullanim, R5 y
   assert.match(j['OLCMEYEN.ear'], /— dizin kullanımı ölçülemedi \(surec listesi okunamadi\)$/);
   assert.match(
     j['ESKITARAYICI.ear'],
-    /— dizin kullanımı ölçülemedi \(tarama kullanım ölçmeyen eski tarayıcıyla yapıldı\)$/,
+    /— dizin kullanımı ölçülemedi \(tarama kullanım ölçmeyen eski tarayıcıyla yapıldı\)$/
   );
   const r5 = sunucu(r, APP)
     .retireAdaylari.filter((a) => a.kural === 'R5')
@@ -491,12 +506,12 @@ test('RE2b EAR kullanim kaniti: surec / 7 gun yazma -> JBoss disi kullanim, R5 y
   assert.deepEqual(
     r5,
     ['ESKITARAYICI.ear', 'ESKIYAZMA.ear', 'KISMI.ear', 'OLCMEYEN.ear'],
-    'kullanimdaki EAR R5 adayi olmamali',
+    'kullanimdaki EAR R5 adayi olmamali'
   );
   // h.ear kullanimi ekrana tasir
   assert.equal(
     sunucu(r, APP).ear.uygulamalar.find((u) => u.ad === 'NODE.ear').kullanim.surecler[0].pid,
-    76867,
+    76867
   );
 });
 
@@ -509,7 +524,7 @@ test('RE2c kullanim kaniti: tarama referansi, ileri tarih, WAR yok + kullanim, h
     U7(ad, {
       xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', deploymentlar: [], jvmler: [], kullanim },
       kullanim,
-      ...ek,
+      ...ek
     });
   const GUN = 86400000;
   const TAR10 = Date.parse(taranma(10));
@@ -517,7 +532,7 @@ test('RE2c kullanim kaniti: tarama referansi, ileri tarih, WAR yok + kullanim, h
   const SUREC = {
     durum: 'VAR',
     surecler: [{ pid: 4242, comm: 'node', kullanici: 'was', nasil: 'cwd' }],
-    son_yazma: null,
+    son_yazma: null
   };
   const d = r1Veri();
   d.ear = {
@@ -534,27 +549,27 @@ test('RE2c kullanim kaniti: tarama referansi, ileri tarih, WAR yok + kullanim, h
           TY('GIZLI.ear', yok({ son_yazma: sn(TAR10 - 30 * GUN), hidepid: '2' })),
           TY(
             'KOR.ear',
-            yok({ son_yazma: sn(TAR10 - 30 * GUN), okunamayan: 112, okunamayan_diger: 0 }),
+            yok({ son_yazma: sn(TAR10 - 30 * GUN), okunamayan: 112, okunamayan_diger: 0 })
           ),
           // 2026-11-23 (kullanici karari): root disi okunamayan surec ve sahibi ayrilmamis okunamayan (eski
           // tarayici) "kullanilmiyor" DEMEZ: olculemedi.
           TY(
             'KORDIGER.ear',
-            yok({ son_yazma: sn(TAR10 - 30 * GUN), okunamayan: 112, okunamayan_diger: 3 }),
+            yok({ son_yazma: sn(TAR10 - 30 * GUN), okunamayan: 112, okunamayan_diger: 3 })
           ),
-          TY('KORESKI.ear', yok({ son_yazma: sn(TAR10 - 30 * GUN), okunamayan: 112 })),
+          TY('KORESKI.ear', yok({ son_yazma: sn(TAR10 - 30 * GUN), okunamayan: 112 }))
         ],
         null,
-        10,
-      ),
-    ],
+        10
+      )
+    ]
   };
   const r = A(d);
   const k = Object.fromEntries(bul(r, APP, 'EAR_JBOSS_DISI_KULLANIM').map((f) => [f.ear.ad, f]));
   assert.deepEqual(
     Object.keys(k).sort(),
     ['ESKITARAMA.ear', 'KAYMA.ear', 'WARSIZ.ear'],
-    'B1: 10 gunluk taramada taramadan 1 saat once yazma kanittir',
+    'B1: 10 gunluk taramada taramadan 1 saat once yazma kanittir'
   );
   const j = Object.fromEntries(bul(r, APP, 'EAR_JVM_YOK').map((f) => [f.ear.ad, f.text]));
   assert.deepEqual(Object.keys(j).sort(), [
@@ -563,43 +578,43 @@ test('RE2c kullanim kaniti: tarama referansi, ileri tarih, WAR yok + kullanim, h
     'KOR.ear',
     'KORDIGER.ear',
     'KORESKI.ear',
-    'WARSIZBOS.ear',
+    'WARSIZBOS.ear'
   ]);
   assert.match(
     j['ILERI.ear'],
     /— dizin kullanımı ölçülemedi \(son yazma tarama anından ileri tarihli/,
-    'B5',
+    'B5'
   );
   assert.match(
     j['GIZLI.ear'],
     /— dizin kullanımı ölçülemedi \(hidepid=2: diğer kullanıcıların süreçleri görünmüyor\)$/,
-    'B3 hidepid',
+    'B3 hidepid'
   );
   assert.match(
     j['KOR.ear'],
     /— dizin kullanımı görülmedi ama 112 root \/ sistem hesabı süreci izin yüzünden yalnız komut satırından denetlendi$/,
-    'B3 okunamayan (hepsi root / sistem hesabi)',
+    'B3 okunamayan (hepsi root / sistem hesabi)'
   );
   assert.match(
     j['KORDIGER.ear'],
     /— dizin kullanımı ölçülemedi \(uygulama hesabına ait 3 süreç izin yüzünden okunamadı; dizini kullanıyor olabilir\)$/,
-    'root disi okunamayan',
+    'root disi okunamayan'
   );
   assert.match(
     j['KORESKI.ear'],
     /— dizin kullanımı ölçülemedi \(112 süreç okunamadı ve sahipleri bu tarayıcı sürümünde ayrılmadı\)$/,
-    'eski tarayici: sahip ayrilmadi',
+    'eski tarayici: sahip ayrilmadi'
   );
   assert.ok(
     !/ölçülemedi|görülmedi/.test(j['WARSIZBOS.ear']),
-    'tam olculmus kullanilmayan EAR icin ek yok',
+    'tam olculmus kullanilmayan EAR icin ek yok'
   );
   const w = Object.fromEntries(bul(r, APP, 'EAR_WAR_YOK').map((f) => [f.ear.ad, f]));
   assert.deepEqual(Object.keys(w).sort(), ['WARSIZ.ear', 'WARSIZBOS.ear']);
   assert.equal(
     w['WARSIZ.ear'].text,
     '/vhosting/WARSIZ.ear: EAR içinde WAR yok ama dizin kullanımda (süreç: node pid 4242 [cwd]) — silinmemeli',
-    'B2',
+    'B2'
   );
   assert.equal(w['WARSIZ.ear'].severity, 'warning');
   assert.equal(w['WARSIZ.ear'].ear.kullanim.surecler[0].pid, 4242);
@@ -616,44 +631,44 @@ test('RE2c kullanim kaniti: tarama referansi, ileri tarih, WAR yok + kullanim, h
     'KOR.ear',
     'KORDIGER.ear',
     'KORESKI.ear',
-    'WARSIZBOS.ear',
+    'WARSIZBOS.ear'
   ]);
 });
 
 test('RE3 EAR verisi eski / okunamadi / yok: bulgu ve aday yok, nedeni h.ear tasir', () => {
   const ear = (gunOnce) => ({
     okunamadi: false,
-    hostlar: [earHost(APP, [U7('BOS.ear', { warSayisi: 0 })], null, gunOnce)],
+    hostlar: [earHost(APP, [U7('BOS.ear', { warSayisi: 0 })], null, gunOnce)]
   });
   const durum = (d) => {
     const h = sunucu(A(d), APP);
     return {
       ear: h.ear.durum,
       bulgu: h.findings.filter((f) => f.area === 'ear').length,
-      aday: h.retireAdaylari.filter((a) => a.tur === 'EAR').length,
+      aday: h.retireAdaylari.filter((a) => a.tur === 'EAR').length
     };
   };
   assert.deepEqual(
     durum({ ...r1Veri(), ear: ear(35) }),
     { ear: 'VAR', bulgu: 1, aday: 1 },
-    'kontrol: 35 gun gecerli',
+    'kontrol: 35 gun gecerli'
   );
   assert.deepEqual(durum({ ...r1Veri(), ear: ear(36) }), { ear: 'ESKI', bulgu: 0, aday: 0 });
   assert.equal(sunucu(A({ ...r1Veri(), ear: ear(36) }), APP).ear.yasGun, 36);
   assert.deepEqual(durum({ ...r1Veri(), ear: { okunamadi: true, hostlar: [] } }), {
     ear: 'OKUNAMADI',
     bulgu: 0,
-    aday: 0,
+    aday: 0
   });
   assert.deepEqual(
     durum(r1Veri()),
     { ear: 'OKUNAMADI', bulgu: 0, aday: 0 },
-    'veri hic verilmediyse olculmedi',
+    'veri hic verilmediyse olculmedi'
   );
   assert.deepEqual(durum({ ...r1Veri(), ear: { okunamadi: false, hostlar: [] } }), {
     ear: 'YOK',
     bulgu: 0,
-    aday: 0,
+    aday: 0
   });
 });
 
@@ -662,24 +677,24 @@ test('RE4 adaylar bulgudan ayri: R1 / R2; calisan JVM aday degil; engelli R1 yin
   // Kapali + auto-start acik JVM R8 adayidir da (2026-11-06); R1 onun trafiksiz, guclu hali.
   assert.deepEqual(
     sunucu(r, APP).retireAdaylari.filter((a) => a.kural === 'R1'),
-    [{ kural: 'R1', tur: 'JVM', ad: 'oldapp', host: APP, gen: 7, engel: null }],
+    [{ kural: 'R1', tur: 'JVM', ad: 'oldapp', host: APP, gen: 7, engel: null }]
   );
   assert.deepEqual(
     sunucu(r, APP)
       .retireAdaylari.map((a) => a.kural)
       .sort(),
-    ['R1', 'R8'],
+    ['R1', 'R8']
   );
   assert.ok(
     !sunucu(r, APP).findings.some((f) => /^R\d+$/.test(f.code)),
-    'etiket bulgu listesine girdi',
+    'etiket bulgu listesine girdi'
   );
   const r2v = r1Veri();
   r2v.jvms = [J3(APP, 'oldapp', { auto_start: 'false' })];
   r2v.vhosts = [V3(WEB, 'oldapp.bmw.local', { req_7d: 40, req_24h: 3, traffic_state: 'ACTIVE' })];
   assert.deepEqual(
     sunucu(A(r2v), APP).retireAdaylari.map((a) => a.kural),
-    ['R2'],
+    ['R2']
   );
   const cal = r1Veri();
   cal.jvms = [J3(APP, 'oldapp', CALISAN)];
@@ -697,7 +712,7 @@ test('RE5 etiket motoru: KESIN, eslenik kopya / trafik / engel / bayat -> SUPHEL
   const e = tek.etiketler[0];
   assert.deepEqual(
     [e.anahtar, e.seviye, e.kurallar, e.nedenler],
-    [`JVM|OLDAPP|PROD|7`, 'KESIN', ['R1', 'R8'], []],
+    [`JVM|OLDAPP|PROD|7`, 'KESIN', ['R1', 'R8'], []]
   );
   assert.equal(e.kopyalar[0].web[0].host, WEB, 'zincir: JVM -> web sunucusu');
   assert.equal(e.kopyalar[0].web[0].trafik, 'NO_RECENT_TRAFFIC');
@@ -727,14 +742,14 @@ test('RE5 etiket motoru: KESIN, eslenik kopya / trafik / engel / bayat -> SUPHEL
       ...W3(WEB),
       vhost_trust: 'NONE',
       syntax_verification: 'NOT_VERIFIED',
-      check_class: 'ACCESS_DENIED',
-    },
+      check_class: 'ACCESS_DENIED'
+    }
   ];
   const ev = etiketle({ hosts: A(ver).hosts }).etiketler;
   // Trafik dogrulanamadiysa R1 kosulu (NO_RECENT_TRAFFIC) hic kurulmaz ya da kurulup dusurulur; asla KESIN degil.
   assert.ok(
     ev.every((x) => x.seviye !== 'KESIN'),
-    'dogrulanamayan trafik KESIN',
+    'dogrulanamayan trafik KESIN'
   );
 
   const al = r1Veri();
@@ -743,21 +758,21 @@ test('RE5 etiket motoru: KESIN, eslenik kopya / trafik / engel / bayat -> SUPHEL
   assert.equal(ea.seviye, 'SUPHELI');
   assert.ok(
     ea.nedenler.some((n) => /retire kanıtı eksik — eşleme türü ALIAS/.test(n)),
-    ea.nedenler.join(' | '),
+    ea.nedenler.join(' | ')
   );
 
   const bayat = r1Veri();
   bayat.hosts = bayat.hosts.map((h) => ({
     ...h,
     scan_date: '2026-11-01',
-    loaded_at: '2026-11-01T06:00:00Z',
+    loaded_at: '2026-11-01T06:00:00Z'
   }));
   bayat.vhosts = bayat.vhosts.map((v) => ({ ...v }));
   const eb = etiketle({ hosts: A(bayat).hosts }).etiketler[0];
   assert.equal(eb.seviye, 'SUPHELI');
   assert.ok(
     eb.nedenler.some((n) => /tarama bayat/.test(n)),
-    eb.nedenler.join(' | '),
+    eb.nedenler.join(' | ')
   );
 
   const r2v = r1Veri();
@@ -773,24 +788,24 @@ test('RE5 etiket motoru: KESIN, eslenik kopya / trafik / engel / bayat -> SUPHEL
     okunamadi: false,
     hostlar: [
       earHost(APP, [U7('BOS.ear', { warSayisi: 0 })]),
-      earHost(APP2, [U7('BOS.ear', { warSayisi: 2 })]),
-    ],
+      earHost(APP2, [U7('BOS.ear', { warSayisi: 2 })])
+    ]
   };
   const et = etiketle({ hosts: A(ev2).hosts, kurallar: { R3: 'KESIN' } }).etiketler.find(
-    (x) => x.tur === 'EAR',
+    (x) => x.tur === 'EAR'
   );
   assert.deepEqual(
     [et.anahtar, et.hamSeviye, et.seviye],
-    ['EAR|BOS.EAR|PROD|7', 'KESIN', 'SUPHELI'],
+    ['EAR|BOS.EAR|PROD|7', 'KESIN', 'SUPHELI']
   );
   assert.ok(et.nedenler.includes(`${APP2}: bu kopyada 2 WAR var`), et.nedenler.join(' | '));
   assert.deepEqual(
     et.kopyalar.map((k) => [k.host, k.warSayisi]),
     [
       [APP, 0],
-      [APP2, 2],
+      [APP2, 2]
     ],
-    'aday olmayan kopya da zincirde',
+    'aday olmayan kopya da zincirde'
   );
 });
 
@@ -803,34 +818,34 @@ test('RE5b zincir nedenleri: her dal ayri (calisma olculemedi, trafik, esleme, e
     trafik: 'NO_RECENT_TRAFFIC',
     esleme: 'WEB_APP',
     engel: null,
-    ...ek,
+    ...ek
   });
   const J = { tur: 'JVM' };
   assert.deepEqual(zincirNedenleri(J, [k()], ['R1']), [], 'kontrol: tam kanit');
   assert.deepEqual(zincirNedenleri(J, [k({ calisiyor: null })], ['R1']), [
-    'H1: çalışma durumu ölçülemedi',
+    'H1: çalışma durumu ölçülemedi'
   ]);
   assert.deepEqual(zincirNedenleri(J, [k({ calisiyor: true })], ['R1']), [
-    'H1: eşlenik kopya çalışıyor',
+    'H1: eşlenik kopya çalışıyor'
   ]);
   assert.deepEqual(zincirNedenleri(J, [k({ taze: false, taramaTarihi: '2026-11-01' })], ['R1']), [
-    'H1: tarama bayat (2026-11-01)',
+    'H1: tarama bayat (2026-11-01)'
   ]);
   assert.deepEqual(zincirNedenleri(J, [k({ trafik: 'ACTIVE' })], ['R1']), [
-    'H1: web katmanında trafik var',
+    'H1: web katmanında trafik var'
   ]);
   assert.deepEqual(zincirNedenleri(J, [k({ trafik: 'UNREADABLE' })], ['R1']), [
-    'H1: trafik ölçülemedi',
+    'H1: trafik ölçülemedi'
   ]);
   assert.deepEqual(zincirNedenleri(J, [k({ trafik: 'UNVERIFIED' })], ['R1']), [
-    'H1: trafik ölçülemedi',
+    'H1: trafik ölçülemedi'
   ]);
   assert.deepEqual(
     zincirNedenleri(J, [k({ trafik: 'NOT_MAPPED', esleme: 'NOT_MAPPED' })], ['R1']),
-    ['H1: web katmanı eşlenemedi (NOT_MAPPED)'],
+    ['H1: web katmanı eşlenemedi (NOT_MAPPED)']
   );
   assert.deepEqual(zincirNedenleri(J, [k({ engel: 'bayat kanıt' })], ['R1']), [
-    'H1: retire kanıtı eksik — bayat kanıt',
+    'H1: retire kanıtı eksik — bayat kanıt'
   ]);
   // R2 (trafik var) icin trafik kontrolu uygulanmaz: ACTIVE R2'nin kosuludur.
   assert.deepEqual(zincirNedenleri(J, [k({ trafik: 'ACTIVE' })], ['R2']), []);
@@ -844,17 +859,17 @@ test('RE5b zincir nedenleri: her dal ayri (calisma olculemedi, trafik, esleme, e
         e({
           jvmler: [
             { ad: 'J1', calisiyor: true },
-            { ad: 'J2', calisiyor: null },
-          ],
-        }),
+            { ad: 'J2', calisiyor: null }
+          ]
+        })
       ],
-      ['R3'],
+      ['R3']
     ),
-    ["H1: çalışan JVM'e bağlı (J1)"],
+    ["H1: çalışan JVM'e bağlı (J1)"]
   );
   assert.deepEqual(zincirNedenleri(E, [e({ xml: 'VAR' })], ['R5']), ["H1: bu kopya JVM'e bağlı"]);
   assert.deepEqual(zincirNedenleri(E, [e({ xml: 'OLCULEMEDI' })], ['R3']), [
-    'H1: JBoss yapılandırması okunamadı',
+    'H1: JBoss yapılandırması okunamadı'
   ]);
 });
 
@@ -867,20 +882,20 @@ test('RE5c EAR kopyasi: bagli JVM calisiyorsa (Admin KESIN yapsa da) SUPHELI ve 
       earHost(APP, [
         U7('BOS.ear', {
           warSayisi: 0,
-          xml: { durum: 'VAR', jvmler: [{ ad: 'calisan' }, { ad: 'yok_jvm' }] },
-        }),
-      ]),
-    ],
+          xml: { durum: 'VAR', jvmler: [{ ad: 'calisan' }, { ad: 'yok_jvm' }] }
+        })
+      ])
+    ]
   };
   const e = etiketle({ hosts: A(d).hosts, kurallar: { R3: 'KESIN' } }).etiketler.find(
-    (x) => x.tur === 'EAR',
+    (x) => x.tur === 'EAR'
   );
   assert.deepEqual(
     e.kopyalar[0].jvmler.map((j) => [j.ad, j.calisiyor]),
     [
       ['calisan', true],
-      ['yok_jvm', null],
-    ],
+      ['yok_jvm', null]
+    ]
   );
   assert.equal(e.seviye, 'SUPHELI');
   assert.ok(e.nedenler.includes(`${APP}: çalışan JVM'e bağlı (calisan)`), e.nedenler.join(' | '));
@@ -892,7 +907,7 @@ test('RE6 Admin kural seviyesi: KAPALI etiket uretmez, SUPHELI -> KESIN; gecersi
   const yalnizR1 = etiketle({ hosts, kurallar: { R1: 'KAPALI' } }).etiketler;
   assert.deepEqual(
     yalnizR1.map((e) => [e.kurallar, e.seviye]),
-    [[['R8'], 'SUPHELI']],
+    [[['R8'], 'SUPHELI']]
   );
   assert.equal(etiketle({ hosts, kurallar: { R1: 'KAPALI', R8: 'KAPALI' } }).etiketler.length, 0);
   const d = r1Veri();
@@ -902,13 +917,13 @@ test('RE6 Admin kural seviyesi: KAPALI etiket uretmez, SUPHELI -> KESIN; gecersi
   assert.equal(
     etiketle({ hosts: h2, kurallar: { R3: 'KESIN' } }).etiketler.find((x) => x.tur === 'EAR')
       .seviye,
-    'KESIN',
+    'KESIN'
   );
   const a = ayarlar.satirlardan([
     { anahtar: 'etiket:R2', deger: 'KESIN' },
     { anahtar: 'etiket:R1', deger: 'BELKI' },
     { anahtar: 'etiket:R99', deger: 'KESIN' },
-    { anahtar: 'liste:kok_yoksay', deger: 'b,a,a' },
+    { anahtar: 'liste:kok_yoksay', deger: 'b,a,a' }
   ]);
   assert.deepEqual(a.etiketler, {
     R1: 'KESIN',
@@ -923,18 +938,18 @@ test('RE6 Admin kural seviyesi: KAPALI etiket uretmez, SUPHELI -> KESIN; gecersi
     R10: 'SUPHELI',
     R11: 'SUPHELI',
     R12: 'SUPHELI',
-    R13: 'SUPHELI',
+    R13: 'SUPHELI'
   });
   assert.deepEqual(a.kokYoksay, ['a', 'b']);
   assert.deepEqual(
     ayarlar.satirlardan([{ anahtar: 'liste:kok_yoksay', deger: 'iyi,../kotu' }]).kokYoksay,
     ['log', 'logs', 'lost+found', 'scripts', 'temp', 'tmp'],
-    'gecersiz liste varsayilani bozmaz',
+    'gecersiz liste varsayilani bozmaz'
   );
   assert.equal(
     ayarlar.satirlardan([{ anahtar: 'liste:kok_yoksay', deger: 'a,..' }]).kokYoksay.includes('..'),
     false,
-    "'..' yok sayma adi olamaz",
+    "'..' yok sayma adi olamaz"
   );
   assert.equal(ayarlar.yoksayNormal(['.']), null);
 });
@@ -948,7 +963,7 @@ test('RE7 manuel kontrol: imza baglantisi, VERI_DEGISTI, yalniz KESIN + DOGRULAN
   assert.deepEqual([d.durum, d.retirementHazir], ['DOGRULANDI', true]);
   assert.equal(
     etiketle({ hosts, kontroller: kayit('YANLIS_ALARM') }).etiketler[0].durum,
-    'YANLIS_ALARM',
+    'YANLIS_ALARM'
   );
   const v = etiketle({ hosts, kontroller: kayit('DOGRULANDI', 'f'.repeat(32)) }).etiketler[0];
   assert.deepEqual([v.durum, v.retirementHazir], ['VERI_DEGISTI', false]);
@@ -964,7 +979,7 @@ test('RE7 manuel kontrol: imza baglantisi, VERI_DEGISTI, yalniz KESIN + DOGRULAN
     .etiketler[0];
   assert.deepEqual(
     [eskiSuphe.seviye, eskiSuphe.durum, eskiSuphe.retirementHazir],
-    ['KESIN', 'DOGRULANDI', false],
+    ['KESIN', 'DOGRULANDI', false]
   );
   const seviyesiz = etiketle({ hosts, kontroller: kayit('DOGRULANDI', e.imza, null) }).etiketler[0];
   assert.equal(seviyesiz.retirementHazir, false, 'seviyesi bilinmeyen onay kapiyi acti');
@@ -977,7 +992,7 @@ test('RE7 manuel kontrol: imza baglantisi, VERI_DEGISTI, yalniz KESIN + DOGRULAN
   dun.hosts = dun.hosts.map((h) => ({
     ...h,
     scan_date: '2026-11-05',
-    loaded_at: '2026-11-05T06:00:00Z',
+    loaded_at: '2026-11-05T06:00:00Z'
   }));
   const ed = etiketle({ hosts: A(dun).hosts }).etiketler[0];
   assert.deepEqual([ed.seviye, ed.imza], ['KESIN', e.imza], 'dunku tarama imzayi degistirdi');
@@ -987,7 +1002,7 @@ test('RE7 manuel kontrol: imza baglantisi, VERI_DEGISTI, yalniz KESIN + DOGRULAN
   assert.notEqual(
     etiketle({ hosts: A(yeni).hosts }).etiketler[0].imza,
     e.imza,
-    'yeni kopya imzayi degistirmedi',
+    'yeni kopya imzayi degistirmedi'
   );
   assert.equal(etiketle({ hosts }).ozet.kesin, 1);
 });
@@ -996,7 +1011,7 @@ const KULLANIM_RE8 = {
   durum: 'VAR',
   surecler: [{ pid: 76867, comm: 'node', kullanici: 'was', nasil: 'cwd' }],
   son_yazma: 1795384380,
-  not: null,
+  not: null
 };
 test('RE8 ear-hub-verisi: son kosu, JSON, bozuk JSON null, DB hatasi okunamadi', async () => {
   sifirla();
@@ -1009,21 +1024,21 @@ test('RE8 ear-hub-verisi: son kosu, JSON, bozuk JSON null, DB hatasi okunamadi',
       durum: 'TAM',
       kok_girdileri: JSON.stringify({
         girdiler: [{ kok: '/vhosting', ad: 'X.bak', tip: 'F' }],
-        kesilen: 1,
+        kesilen: 1
       }),
       deployment_ozeti: JSON.stringify({
         surum: 1,
         kesik: false,
-        jvmler: [{ nesil: '7', ad: 'J', durum: 'OK', deploymentlar: [] }],
-      }),
+        jvmler: [{ nesil: '7', ad: 'J', durum: 'OK', deploymentlar: [] }]
+      })
     },
     {
       host: 'ORCJAP02',
       kosu_id: 8,
       taranma_utc: '2026-11-04 01:00:00',
       durum: 'KISMI',
-      kok_girdileri: '{bozuk',
-    },
+      kok_girdileri: '{bozuk'
+    }
   ];
   DB.earU = [
     {
@@ -1033,7 +1048,7 @@ test('RE8 ear-hub-verisi: son kosu, JSON, bozuk JSON null, DB hatasi okunamadi',
       ad: 'A.ear',
       durum: 'TAM',
       war_sayisi: 0,
-      xml_eslesme: JSON.stringify({ durum: 'JVM_YOK', neden: 'TANIM_YOK', kullanim: KULLANIM_RE8 }),
+      xml_eslesme: JSON.stringify({ durum: 'JVM_YOK', neden: 'TANIM_YOK', kullanim: KULLANIM_RE8 })
     },
     {
       host: 'ORCJAP02',
@@ -1042,7 +1057,7 @@ test('RE8 ear-hub-verisi: son kosu, JSON, bozuk JSON null, DB hatasi okunamadi',
       ad: 'B.ear',
       durum: 'TAM',
       war_sayisi: null,
-      xml_eslesme: null,
+      xml_eslesme: null
     },
     {
       host: 'BILINMEYEN',
@@ -1051,8 +1066,8 @@ test('RE8 ear-hub-verisi: son kosu, JSON, bozuk JSON null, DB hatasi okunamadi',
       ad: 'C.ear',
       durum: 'TAM',
       war_sayisi: 1,
-      xml_eslesme: null,
-    },
+      xml_eslesme: null
+    }
   ];
   const v = await earSonDurum();
   assert.equal(v.okunamadi, false);
@@ -1060,24 +1075,24 @@ test('RE8 ear-hub-verisi: son kosu, JSON, bozuk JSON null, DB hatasi okunamadi',
   assert.deepEqual([a.host, a.kosuId, a.taranma], ['ORCJAP01', 7, '2026-11-05T02:00:00.000Z']);
   assert.deepEqual(a.kokGirdileri, {
     girdiler: [{ kok: '/vhosting', ad: 'X.bak', tip: 'F' }],
-    kesilen: 1,
+    kesilen: 1
   });
   assert.deepEqual(a.uygulamalar[0].xml, {
     durum: 'JVM_YOK',
     neden: 'TANIM_YOK',
-    kullanim: KULLANIM_RE8,
+    kullanim: KULLANIM_RE8
   });
   assert.deepEqual(
     a.uygulamalar[0].kullanim,
     KULLANIM_RE8,
-    'tarayici surum 4 kullanim kaniti tasinmali',
+    'tarayici surum 4 kullanim kaniti tasinmali'
   );
   assert.equal(b.uygulamalar[0].kullanim, null, 'xml yok -> kullanim olculmedi (null)');
   assert.equal(b.taranma, '2026-11-04T01:00:00.000Z', 'DATETIME2 metni UTC okunmali');
   assert.equal(b.kokGirdileri, null, 'bozuk JSON olculmedi sayilmali');
   assert.deepEqual(a.deployment, {
     kesik: false,
-    jvmler: [{ nesil: '7', ad: 'J', durum: 'OK', deploymentlar: [] }],
+    jvmler: [{ nesil: '7', ad: 'J', durum: 'OK', deploymentlar: [] }]
   });
   assert.equal(b.deployment, null, 'deployment_ozeti yoksa olculmedi');
   assert.equal(b.uygulamalar[0].warSayisi, null);
@@ -1092,11 +1107,15 @@ test('RE9 katalog: her etiket kurali ve retire ile ilgili kod uc parcali dogrula
   const tam = (x, ad) => {
     assert.ok(
       x && x.neden && x.eksik && Array.isArray(x.kontrol) && x.kontrol.length > 0,
-      `${ad}: dogrulama eksik`,
+      `${ad}: dogrulama eksik`
     );
-    for (const k of x.kontrol) assert.equal(typeof k, 'string');
+    for (const k of x.kontrol) {
+      assert.equal(typeof k, 'string');
+    }
   };
-  for (const k of ETIKET_KURALLARI) tam(k.dogrulama, k.kural);
+  for (const k of ETIKET_KURALLARI) {
+    tam(k.dogrulama, k.kural);
+  }
   for (const kod of [
     'STOPPED_AUTOSTART_ON',
     'JVM_PARAM_FARKI',
@@ -1106,11 +1125,16 @@ test('RE9 katalog: her etiket kurali ve retire ile ilgili kod uc parcali dogrula
     'EAR_WAR_YOK',
     'KOK_EAR_DISI',
     'EAR_JVM_YOK',
-    'EAR_XML_OLCULEMEDI',
-  ])
+    'EAR_XML_OLCULEMEDI'
+  ]) {
     tam(KODLAR.get(kod).dogrulama, kod);
+  }
   // EAR alanindaki her kod dogrulama tasir (yeni kod eklenirse unutulmasin).
-  for (const [kod, k] of KODLAR) if (k.alan === 'ear') tam(k.dogrulama, kod);
+  for (const [kod, k] of KODLAR) {
+    if (k.alan === 'ear') {
+      tam(k.dogrulama, kod);
+    }
+  }
   assert.deepEqual(
     ETIKET_KURALLARI.map((k) => [k.kural, k.varsayilan]),
     [
@@ -1126,19 +1150,19 @@ test('RE9 katalog: her etiket kurali ve retire ile ilgili kod uc parcali dogrula
       ['R10', 'SUPHELI'],
       ['R11', 'SUPHELI'],
       ['R12', 'SUPHELI'],
-      ['R13', 'SUPHELI'],
-    ],
+      ['R13', 'SUPHELI']
+    ]
   );
   // Faz 2'nin deployment komutu elle kontrol olarak simdiden verilir (JBoss 7 ve 8).
   assert.ok(
     KODLAR.get('NO_LOAD').dogrulama.kontrol.some((k) =>
-      k.includes('/host=master/server=<JVM>:read-children-resources(child-type=deployment'),
-    ),
+      k.includes('/host=master/server=<JVM>:read-children-resources(child-type=deployment')
+    )
   );
   assert.ok(
     KODLAR.get('NO_LOAD').dogrulama.kontrol.some(
-      (k) => k.includes('--controller=$HOSTNAME:9998') && k.includes('/host=primary/'),
-    ),
+      (k) => k.includes('--controller=$HOSTNAME:9998') && k.includes('/host=primary/')
+    )
   );
 });
 
@@ -1147,29 +1171,32 @@ let tarama = null;
 stub('../../inventory/mssql.cjs', {
   query: async (q) => {
     const s = String(q);
-    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s))
+    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) {
       return { recordset: [{ oid: tarama ? 1 : null }] };
+    }
     if (/FROM sys\.columns c WHERE c\.object_id IN/.test(s)) {
       const { SH_KOLONLAR } = require('../index.cjs');
       return {
         recordset: Object.entries(SH_KOLONLAR).flatMap(([t, cs]) =>
-          cs.map((name) => ({ tbl: t.replace('dbo.', ''), name })),
-        ),
+          cs.map((name) => ({ tbl: t.replace('dbo.', ''), name }))
+        )
       };
     }
     const m = /FROM dbo\.Server_Hub_(\w+) t\b/.exec(s);
-    if (m && tarama) return { recordset: tarama[m[1]] || [] };
+    if (m && tarama) {
+      return { recordset: tarama[m[1]] || [] };
+    }
     return { recordset: [] };
   },
-  sql: { NVarChar: () => 'nvarchar', Int: 'int' },
+  sql: { NVarChar: () => 'nvarchar', Int: 'int' }
 });
 stub('../../ansible/playbook-registry.cjs', {
   getByKey: async () => null,
-  getEffectiveTemplateId: () => null,
+  getEffectiveTemplateId: () => null
 });
 const denetim = [];
 stub('../../audit/index.cjs', {
-  auditPortal: (_req, kat, d) => denetim.push([kat, JSON.parse(d.detail)]),
+  auditPortal: (_req, kat, d) => denetim.push([kat, JSON.parse(d.detail)])
 });
 
 async function httpIle(fn) {
@@ -1196,7 +1223,9 @@ async function httpIle(fn) {
   try {
     return await fn(`http://127.0.0.1:${srv.address().port}/api/server-hub`);
   } finally {
-    if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+    if (typeof srv.closeAllConnections === 'function') {
+      srv.closeAllConnections();
+    }
     srv.close();
   }
 }
@@ -1205,7 +1234,7 @@ const put = (url, body) =>
   fetch(url, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   }).then(J);
 
 test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural seviyesi, yok sayma listesi', async () => {
@@ -1217,7 +1246,7 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     Hosts: v.hosts.map((h) => ({ ...h, scan_date: bugun, loaded_at: `${bugun}T06:00:00Z` })),
     Jvms: v.jvms.map((j) => ({ ...j, scan_date: bugun })),
     Web: v.web.map((w) => ({ ...w, scan_date: bugun })),
-    Vhosts: v.vhosts.map((x) => ({ ...x, scan_date: bugun })),
+    Vhosts: v.vhosts.map((x) => ({ ...x, scan_date: bugun }))
   };
   DB.earH = [
     {
@@ -1227,21 +1256,22 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
       durum: 'TAM',
       kok_girdileri: JSON.stringify({
         girdiler: [{ kok: '/vhosting', ad: 'ESKI.war', tip: 'F' }],
-        kesilen: 0,
-      }),
-    },
+        kesilen: 0
+      })
+    }
   ];
   DB.earU = [];
   await httpIle(async (kok) => {
     const yasak = await fetch(`${kok}/retire-etiketleri`, { headers: { 'x-rol': 'Operator' } });
     assert.equal(yasak.status, 403, 'Admin olmayan etiketleri gordu');
     // Uygulama 360 (2026-11-07) ayni kapinin arkasinda; etiket ve kopya ayni degerlendirmeden.
-    for (const p of ['/uygulamalar-360', '/uygulama-360/oldapp'])
+    for (const p of ['/uygulamalar-360', '/uygulama-360/oldapp']) {
       assert.equal(
         (await fetch(`${kok}${p}`, { headers: { 'x-rol': 'Operator' } })).status,
         403,
-        p,
+        p
       );
+    }
     const u360 = await fetch(`${kok}/uygulamalar-360?fresh=1`).then(J);
     assert.equal(u360.status, 200, JSON.stringify(u360.body));
     const old = u360.body.uygulamalar.find((u) => u.anahtar === 'OLDAPP');
@@ -1249,19 +1279,20 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     const u360a = await fetch(`${kok}/uygulama-360/oldapp`).then(J);
     assert.deepEqual([u360a.status, u360a.body.uygulama.kopyalar.length], [200, 1]);
     // Iliski grafigi (2026-11-07) ayni kapinin arkasinda; Uygulama Envanteri okunamasa da grafik kurulur.
-    for (const p of ['/iliski/durum', '/iliski/ara?q=old', '/iliski/varlik?anahtar=app:OLDAPP'])
+    for (const p of ['/iliski/durum', '/iliski/ara?q=old', '/iliski/varlik?anahtar=app:OLDAPP']) {
       assert.equal(
         (await fetch(`${kok}${p}`, { headers: { 'x-rol': 'Operator' } })).status,
         403,
-        p,
+        p
       );
+    }
     const il = await fetch(`${kok}/iliski/durum?fresh=1`).then(J);
     assert.equal(il.status, 200, JSON.stringify(il.body));
     assert.ok(il.body.dugum > 0);
     const ia = await fetch(`${kok}/iliski/ara?q=oldapp`).then(J);
     assert.equal(ia.body.sonuclar[0].anahtar, 'app:OLDAPP');
     const iv = await fetch(`${kok}/iliski/varlik?anahtar=${encodeURIComponent('app:OLDAPP')}`).then(
-      J,
+      J
     );
     assert.equal(iv.status, 200, JSON.stringify(iv.body));
     assert.ok(iv.body.kenarlar.some((e) => e.tur === 'kopya'));
@@ -1271,13 +1302,14 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     for (const [p, m] of [
       ['/notlar', 'GET'],
       ['/siniflar', 'GET'],
-      ['/notlar', 'POST'],
-    ])
+      ['/notlar', 'POST']
+    ]) {
       assert.equal(
         (await fetch(`${kok}${p}`, { method: m, headers: { 'x-rol': 'Operator' } })).status,
         403,
-        `${m} ${p}`,
+        `${m} ${p}`
       );
+    }
     const nl = await fetch(`${kok}/notlar`).then(J);
     assert.equal(nl.status, 200, JSON.stringify(nl.body));
     assert.equal(nl.body.siniflar.length >= 5, true);
@@ -1287,10 +1319,10 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     assert.equal(
       (
         await fetch(`${kok}/gorunumler?ekran=server-hub-bulgular`, {
-          headers: { 'x-rol': 'Operator' },
+          headers: { 'x-rol': 'Operator' }
         })
       ).status,
-      403,
+      403
     );
     const gor = await fetch(`${kok}/gorunumler?ekran=server-hub-bulgular`).then(J);
     assert.deepEqual([gor.status, gor.body.okunamadi, gor.body.gorunumler], [200, true, []]);
@@ -1303,9 +1335,9 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
       [
         r.body.capraz.ocp.okunamadi,
         r.body.capraz.kullanim.okunamadi,
-        r.body.capraz.retirement.okunamadi,
+        r.body.capraz.retirement.okunamadi
       ],
-      [false, false, true],
+      [false, false, true]
     );
     assert.deepEqual(
       r.body.kurallar.map((k) => [k.kural, k.gecerli]),
@@ -1322,8 +1354,8 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
         ['R10', 'SUPHELI'],
         ['R11', 'SUPHELI'],
         ['R12', 'SUPHELI'],
-        ['R13', 'SUPHELI'],
-      ],
+        ['R13', 'SUPHELI']
+      ]
     );
     const jvm = r.body.etiketler.find((e) => e.tur === 'JVM');
     const girdi = r.body.etiketler.find((e) => e.tur === 'GIRDI');
@@ -1333,14 +1365,14 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     assert.equal(jvm.kopyalar, undefined, 'liste kopyalari tasidi (buyuk filoda MB)');
     assert.equal(jvm.kopyaSayisi, 1);
     const ay = await fetch(
-      `${kok}/retire-etiketleri/ayrinti?anahtar=${encodeURIComponent(jvm.anahtar)}`,
+      `${kok}/retire-etiketleri/ayrinti?anahtar=${encodeURIComponent(jvm.anahtar)}`
     ).then(J);
     assert.equal(ay.status, 200);
     assert.equal(ay.body.etiket.kopyalar.length, jvm.kopyaSayisi);
     assert.equal(ay.body.etiket.kopyalar[0].web[0].host, WEB, 'ayrinti zinciri tasimali');
     assert.equal(ay.body.etiket.imza, jvm.imza);
     const ag = await fetch(
-      `${kok}/retire-etiketleri/ayrinti?anahtar=${encodeURIComponent(girdi.anahtar)}`,
+      `${kok}/retire-etiketleri/ayrinti?anahtar=${encodeURIComponent(girdi.anahtar)}`
     ).then(J);
     assert.ok(ag.body.etiket.kopyalar[0].taranma, 'kok girdisi kopyasi tarama tarihini tasimali');
     const yok = await fetch(`${kok}/retire-etiketleri/ayrinti?anahtar=YOK`).then(J);
@@ -1351,28 +1383,28 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
       anahtar: jvm.anahtar,
       sonuc: 'DOGRULANDI',
       aciklama: 'ok',
-      imza: jvm.imza,
+      imza: jvm.imza
     });
     assert.equal(p.status, 400, 'kisa not kabul edildi');
     p = await put(`${kok}/retire-kontrol`, {
       anahtar: jvm.anahtar,
       sonuc: 'SIL',
       aciklama: 'CMDB kapali',
-      imza: jvm.imza,
+      imza: jvm.imza
     });
     assert.equal(p.status, 400);
     p = await put(`${kok}/retire-kontrol`, {
       anahtar: 'JVM|YOK|PROD|7',
       sonuc: 'DOGRULANDI',
       aciklama: 'CMDB kapali',
-      imza: jvm.imza,
+      imza: jvm.imza
     });
     assert.equal(p.status, 409);
     p = await put(`${kok}/retire-kontrol`, {
       anahtar: jvm.anahtar,
       sonuc: 'DOGRULANDI',
       aciklama: 'CMDB kapali',
-      imza: '0'.repeat(32),
+      imza: '0'.repeat(32)
     });
     assert.equal(p.status, 409);
     assert.equal(p.body.imza, jvm.imza, '409 guncel imzayi tasimali');
@@ -1381,7 +1413,7 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
       anahtar: jvm.anahtar,
       sonuc: 'DOGRULANDI',
       aciklama: 'CMDB kapali',
-      imza: jvm.imza,
+      imza: jvm.imza
     });
     assert.equal(p.status, 424, 'kayitlar okunamazken yazildi');
     r = await fetch(`${kok}/retire-etiketleri`).then(J);
@@ -1394,29 +1426,29 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
       anahtar: jvm.anahtar,
       sonuc: 'DOGRULANDI',
       aciklama: 'CMDB kapali, sahip onayladi',
-      imza: jvm.imza,
+      imza: jvm.imza
     });
     assert.equal(p.status, 200, JSON.stringify(p.body));
     assert.deepEqual([p.body.etiket.durum, p.body.etiket.retirementHazir], ['DOGRULANDI', true]);
     assert.equal(DB.kontrol.get(jvm.anahtar).seviye, 'KESIN');
     assert.deepEqual(denetim.at(-1), [
       'server_hub',
-      { op: 'retire_kontrol', anahtar: jvm.anahtar, sonuc: 'DOGRULANDI', seviye: 'KESIN' },
+      { op: 'retire_kontrol', anahtar: jvm.anahtar, sonuc: 'DOGRULANDI', seviye: 'KESIN' }
     ]);
     p = await put(`${kok}/retire-kontrol`, {
       anahtar: jvm.anahtar,
       sonuc: 'GERI_AL',
       aciklama: '',
-      imza: jvm.imza,
+      imza: jvm.imza
     });
     assert.equal(p.status, 200);
     assert.equal(p.body.etiket.durum, 'BEKLIYOR');
     const g = await fetch(
-      `${kok}/retire-kontrol/gecmis?anahtar=${encodeURIComponent(jvm.anahtar)}`,
+      `${kok}/retire-kontrol/gecmis?anahtar=${encodeURIComponent(jvm.anahtar)}`
     ).then(J);
     assert.deepEqual(
       g.body.gecmis.map((x) => x.sonuc),
-      ['GERI_ALINDI', 'DOGRULANDI'],
+      ['GERI_ALINDI', 'DOGRULANDI']
     );
 
     // Kural seviyesi: gerekce zorunlu; R4 KAPALI -> girdi etiketi kalkar (bulgu kalir).
@@ -1426,7 +1458,7 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     assert.equal(p.status, 400);
     p = await put(`${kok}/kurallar/etiket/R4`, {
       seviye: 'KAPALI',
-      aciklama: 'kokler elle temizleniyor',
+      aciklama: 'kokler elle temizleniyor'
     });
     assert.equal(p.status, 200, JSON.stringify(p.body));
     r = await fetch(`${kok}/retire-etiketleri`).then(J);
@@ -1436,14 +1468,14 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     assert.equal(k.body.etiketKurallari.find((x) => x.kural === 'R4').degistiren, 'ayse');
     assert.ok(
       k.body.maddeler.flatMap((m) => m.ciktilar).find((c) => c.kod === 'EAR_WAR_YOK').dogrulama
-        .kontrol.length > 0,
+        .kontrol.length > 0
     );
 
     // Yok sayma listesi: gecersiz ad / uzunluk 400; gecerli liste bulguyu kaldirir (onbellek silinir).
     let h = await fetch(`${kok}/host/${APP}`).then(J);
     assert.ok(
       h.body.host.findings.some((f) => f.code === 'KOK_EAR_DISI'),
-      'kontrol: bulgu var',
+      'kontrol: bulgu var'
     );
     assert.equal(h.body.host.ear.durum, 'VAR');
     // Sunucu paneli dogrulama metnini ayrintidan okur (katalogdan; tek kaynak).
@@ -1454,20 +1486,20 @@ test('RE10 uclar: etiket listesi, manuel kontrol (400 / 409 / 424 / 200), kural 
     assert.equal(p.status, 400);
     p = await put(`${kok}/kurallar/kok-yoksay`, {
       liste: Array.from({ length: 30 }, (_, i) => `uzun-dizin-adi-${i}`),
-      aciklama: 'deneme',
+      aciklama: 'deneme'
     });
     assert.equal(p.status, 400, '256 karakter siniri');
     p = await put(`${kok}/kurallar/kok-yoksay`, { liste: ['scripts', 'ESKI.war'], aciklama: '' });
     assert.equal(p.status, 400, 'gerekcesiz liste');
     p = await put(`${kok}/kurallar/kok-yoksay`, {
       liste: ['scripts', 'ESKI.war'],
-      aciklama: 'yedek klasoru',
+      aciklama: 'yedek klasoru'
     });
     assert.equal(p.status, 200, JSON.stringify(p.body));
     h = await fetch(`${kok}/host/${APP}`).then(J);
     assert.ok(
       !h.body.host.findings.some((f) => f.code === 'KOK_EAR_DISI'),
-      'yok sayilan girdi bulgu uretti (onbellek silinmedi?)',
+      'yok sayilan girdi bulgu uretti (onbellek silinmedi?)'
     );
     k = await fetch(`${kok}/kurallar`).then(J);
     assert.deepEqual(k.body.kokYoksay.gecerli, ['ESKI.war', 'scripts']);
@@ -1492,9 +1524,9 @@ test('RE11 hiz: buyuk filo bir kez indekslenir; ozet kopya tasimaz, sayisi tam',
         {
           host: 'W',
           v: { serverName: 's', trafficState: 'NO_RECENT_TRAFFIC', req7d: 0 },
-          kind: 'WEB_APP',
-        },
-      ],
+          kind: 'WEB_APP'
+        }
+      ]
     }));
     const uyg = Array.from({ length: 20 }, (_, k) => ({
       kok: '/vhosting',
@@ -1502,20 +1534,25 @@ test('RE11 hiz: buyuk filo bir kez indekslenir; ozet kopya tasimaz, sayisi tam',
       jboss: '7',
       durum: 'TAM',
       warSayisi: k % 9 ? 1 : 0,
-      xml: { durum: k % 11 ? 'VAR' : 'JVM_YOK', neden: 'TANIM_YOK', jvmler: [{ ad: `app${k}` }] },
+      xml: { durum: k % 11 ? 'VAR' : 'JVM_YOK', neden: 'TANIM_YOK', jvmler: [{ ad: `app${k}` }] }
     }));
     const ad = [];
     jvms.forEach((j, k) => {
-      if (!j.running && (i + k) % 20 === 0)
+      if (!j.running && (i + k) % 20 === 0) {
         ad.push({ kural: 'R1', tur: 'JVM', ad: j.name, host, gen: 7, engel: null });
+      }
     });
     uyg.forEach((u) => {
-      if (u.warSayisi === 0) ad.push({ kural: 'R3', tur: 'EAR', ad: u.ad, host, kok: u.kok });
-      if (u.xml.durum === 'JVM_YOK')
+      if (u.warSayisi === 0) {
+        ad.push({ kural: 'R3', tur: 'EAR', ad: u.ad, host, kok: u.kok });
+      }
+      if (u.xml.durum === 'JVM_YOK') {
         ad.push({ kural: 'R5', tur: 'EAR', ad: u.ad, host, kok: u.kok });
+      }
     });
-    for (let g = 0; g < 3; g++)
+    for (let g = 0; g < 3; g++) {
       ad.push({ kural: 'R4', tur: 'GIRDI', ad: `yedek${g}`, host, kok: '/vhosting', tip: 'D' });
+    }
     hosts.push({
       host,
       env,
@@ -1523,7 +1560,7 @@ test('RE11 hiz: buyuk filo bir kez indekslenir; ozet kopya tasimaz, sayisi tam',
       scanDate: '2026-11-06',
       jvms,
       retireAdaylari: ad,
-      ear: { durum: 'VAR', taranma: '2026-11-06T00:00:00Z', uygulamalar: uyg },
+      ear: { durum: 'VAR', taranma: '2026-11-06T00:00:00Z', uygulamalar: uyg }
     });
   }
   const t0 = Date.now();
@@ -1536,7 +1573,7 @@ test('RE11 hiz: buyuk filo bir kez indekslenir; ozet kopya tasimaz, sayisi tam',
   const oz = ozetle(yedek);
   assert.deepEqual(
     [oz.kopyalar, oz.kopyaSayisi, oz.hostlar.length, oz.imza],
-    [undefined, 500, 500, yedek.imza],
+    [undefined, 500, 500, yedek.imza]
   );
 });
 
@@ -1547,25 +1584,25 @@ test('RE12 Faz 2: deployment bulgulari ve R6; kontrol kapaliyken hicbiri', () =>
     durum,
     rc: 0,
     hata: null,
-    deploymentlar,
+    deploymentlar
   });
   const d = r1Veri();
   d.jvms.push(J3(APP, 'calisan', CALISAN), J3(APP, 'bos', CALISAN));
   const ear = (deployment) => ({
     okunamadi: false,
-    hostlar: [{ ...earHost(APP, [U7('ODEME.ear')]), deployment }],
+    hostlar: [{ ...earHost(APP, [U7('ODEME.ear')]), deployment }]
   });
   d.ear = ear({
     kesik: false,
     jvmler: [
       dj('calisan', 'OK', [
         { ad: 'ODEME.ear', calisma_adi: 'ODEME.ear', etkin: true, durum: 'OK' },
-        { ad: 'ESKI.ear', calisma_adi: 'ESKI.ear', etkin: false, durum: 'FAILED' },
+        { ad: 'ESKI.ear', calisma_adi: 'ESKI.ear', etkin: false, durum: 'FAILED' }
       ]),
       dj('bos', 'OK', []),
       dj('kayip', 'CLI_YOK'),
-      dj('yavas', 'ZAMAN_ASIMI'),
-    ],
+      dj('yavas', 'ZAMAN_ASIMI')
+    ]
   });
   const r = A(d);
   const kod = (c) => bul(r, APP, c);
@@ -1581,11 +1618,11 @@ test('RE12 Faz 2: deployment bulgulari ve R6; kontrol kapaliyken hicbiri', () =>
   assert.deepEqual(
     r6.map((a) => [a.ad, a.deployment]),
     [['calisan', ['ESKI.ear']]],
-    'diskte olan ODEME.ear R6 degil',
+    'diskte olan ODEME.ear R6 degil'
   );
   // R6 calisan JVM hakkindadir: Admin KESIN yapsa da "calisiyor" diye dusmez.
   const e6 = etiketle({ hosts: r.hosts, kurallar: { R6: 'KESIN' } }).etiketler.find((e) =>
-    e.kurallar.includes('R6'),
+    e.kurallar.includes('R6')
   );
   assert.deepEqual([e6.anahtar, e6.seviye, e6.nedenler], ['JVM|CALISAN|PROD|7', 'KESIN', []]);
   // Kontrol kapali (null): deployment bulgusu ve R6 yok.
@@ -1606,15 +1643,15 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
     sirala(
       sunucu(r, h)
         .retireAdaylari.filter((a) => a.ad === ad)
-        .map((a) => a.kural),
+        .map((a) => a.kural)
     );
   const capraz = () => ({
     ocp: {
       okunamadi: false,
       indeks: ocpIndeksi([
         { cluster: 'orocpprod1', namespace: 'pay-prod', application: 'pay' },
-        { cluster: 'orocpprod1', namespace: 'batch-prod', application: 'batch' },
-      ]),
+        { cluster: 'orocpprod1', namespace: 'batch-prod', application: 'batch' }
+      ])
     },
     kullanim: {
       okunamadi: false,
@@ -1627,7 +1664,7 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
           window_days: 7,
           req_total: 50,
           services_total: 1,
-          measured: 1,
+          measured: 1
         },
         {
           cluster: 'orocpprod1',
@@ -1637,9 +1674,9 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
           window_days: 7,
           req_total: 0,
           services_total: 1,
-          measured: 1,
-        },
-      ]),
+          measured: 1
+        }
+      ])
     },
     retirement: {
       okunamadi: false,
@@ -1654,16 +1691,16 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
           durum: 'stopped',
           kayitDurum: 'stopped',
           durduruldu: '2026-10-20',
-          durdurulduMs: Date.parse('2026-10-20T08:00:00Z'),
-        },
-      ],
-    },
+          durdurulduMs: Date.parse('2026-10-20T08:00:00Z')
+        }
+      ]
+    }
   });
   const veri = () => ({
     hosts: [
       H3(APP, { products: 'JBOSS7' }),
       H3(APP2, { products: 'JBOSS7' }),
-      H3(TEST_APP, { products: 'JBOSS7' }),
+      H3(TEST_APP, { products: 'JBOSS7' })
     ],
     init: [],
     jboss: [],
@@ -1671,13 +1708,13 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
       J3(APP, 'pay', CALISAN),
       J3(APP, 'batch', { ...CALISAN, auto_start: 'false' }),
       J3(APP2, 'pay', { auto_start: 'true' }),
-      J3(TEST_APP, 'legacy-T', CALISAN),
+      J3(TEST_APP, 'legacy-T', CALISAN)
     ],
     web: [],
     vhosts: [],
     ips: [],
     sshd: [],
-    capraz: capraz(),
+    capraz: capraz()
   });
   const r = A(veri());
   // Auto-start uyumsuzlugu: bulgu ayni, ustune etiket adayi.
@@ -1688,7 +1725,7 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
     bul(r, APP, 'OCP_KOPYASI')
       .map((f) => f.text)
       .join(' | '),
-    /JBoss7 batch: OpenShift'te de var: batch-prod/,
+    /JBoss7 batch: OpenShift'te de var: batch-prod/
   );
   assert.deepEqual(kur(r, APP2, 'pay'), ['R8', 'R9', 'R11', 'R12']);
   assert.deepEqual(kur(r, APP, 'pay'), ['R11'], 'canli kopya: OpenShift istek aliyor');
@@ -1698,26 +1735,26 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
   assert.deepEqual([kopya.length, kopya[0].severity, kopya[0].area], [1, 'warning', 'capraz']);
   assert.match(
     kopya[0].text,
-    new RegExp(`öteki kopyalar: ${APP} \\(çalışıyor, auto-start açık\\)`),
+    new RegExp(`öteki kopyalar: ${APP} \\(çalışıyor, auto-start açık\\)`)
   );
   assert.equal(kopya[0].capraz.tur, 'kopya');
   const cel = bul(r, APP2, 'RETIRE_KAYDI_CELISKI');
   assert.deepEqual([cel.length, cel[0].severity], [1, 'danger']);
   assert.match(
     cel[0].text,
-    /JBoss7 pay: Retirement #4 hedefi STOP edildi \(2026-10-20\) ama auto-start AÇIK/,
+    /JBoss7 pay: Retirement #4 hedefi STOP edildi \(2026-10-20\) ama auto-start AÇIK/
   );
   const ocp = bul(r, APP2, 'OCP_KOPYASI');
   assert.deepEqual([ocp.length, ocp[0].severity], [1, 'info']);
   assert.match(
     ocp[0].text,
-    /pay-prod @ orocpprod1 — Dynatrace 7 gün: 50 istek — JBoss kopyası boşta/,
+    /pay-prod @ orocpprod1 — Dynatrace 7 gün: 50 istek — JBoss kopyası boşta/
   );
   const kal = bul(r, TEST_APP, 'ORTAM_KALINTISI');
   assert.equal(kal.length, 1);
   assert.match(
     kal[0].text,
-    /^JBoss7 legacy-T \(TEST\) çalışıyor ama legacy prod'da çalışmıyor — prod'da kopyası yok/,
+    /^JBoss7 legacy-T \(TEST\) çalışıyor ama legacy prod'da çalışmıyor — prod'da kopyası yok/
   );
   assert.equal(bul(r, APP, 'KOPYA_TUTARSIZ').length, 0, 'calisan kopya sapan degil');
   // Uygulama 360 capraz sonucu JVM'den okur (j.capraz); sonucu olmayan JVM'de alan yok.
@@ -1726,9 +1763,9 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
     [
       !!jv(APP2, 'pay').capraz.kopya,
       jv(APP2, 'pay').capraz.celiski.length,
-      !!jv(APP2, 'pay').capraz.ocp,
+      !!jv(APP2, 'pay').capraz.ocp
     ],
-    [true, 1, true],
+    [true, 1, true]
   );
   assert.equal(jv(TEST_APP, 'legacy-T').capraz.kalinti.neden, 'PROD_YOK');
   assert.equal(jv(APP, 'batch').capraz.ocp.aday, false);
@@ -1737,7 +1774,7 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
   const pay = et.etiketler.find((e) => e.anahtar === 'JVM|PAY|PROD|7');
   assert.deepEqual(
     [pay.kurallar, pay.seviye, pay.hostlar],
-    [['R8', 'R9', 'R11', 'R12'], 'SUPHELI', [APP, APP2]],
+    [['R8', 'R9', 'R11', 'R12'], 'SUPHELI', [APP, APP2]]
   );
   assert.deepEqual(pay.retirement, [{ kayit: 4, hedef: 9, durum: 'stopped', host: APP2 }]);
   assert.deepEqual(ozetle(pay).retirement, pay.retirement);
@@ -1752,14 +1789,16 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
   // Okunamayan kaynak (ya da hic gelmeyen): OpenShift ve Retirement bulgusu YOK; ic kontroller kalir.
   for (const c of [
     { ocp: { okunamadi: true }, kullanim: { okunamadi: true }, retirement: { okunamadi: true } },
-    undefined,
+    undefined
   ]) {
     const d = veri();
     d.capraz = c;
     const ro = A(d);
-    for (const h of [APP, APP2])
-      for (const kod of ['OCP_KOPYASI', 'RETIRE_KAYDI_CELISKI'])
+    for (const h of [APP, APP2]) {
+      for (const kod of ['OCP_KOPYASI', 'RETIRE_KAYDI_CELISKI']) {
         assert.equal(bul(ro, h, kod).length, 0, `${h} ${kod}`);
+      }
+    }
     assert.equal(bul(ro, APP2, 'KOPYA_TUTARSIZ').length, 1);
     assert.equal(bul(ro, TEST_APP, 'ORTAM_KALINTISI').length, 1);
     assert.equal(sunucu(ro, APP2).jvms.find((j) => j.name === 'pay').retirement, undefined);
@@ -1769,8 +1808,9 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
   b.hosts[1] = H3(APP2, { products: 'JBOSS7', scan_date: '2026-11-01' });
   b.jvms[2] = { ...b.jvms[2], scan_date: '2026-11-01' };
   const rb = A(b);
-  for (const kod of ['KOPYA_TUTARSIZ', 'OCP_KOPYASI', 'RETIRE_KAYDI_CELISKI'])
+  for (const kod of ['KOPYA_TUTARSIZ', 'OCP_KOPYASI', 'RETIRE_KAYDI_CELISKI']) {
     assert.equal(bul(rb, APP2, kod).length, 0, kod);
+  }
 
   // JVM taramada yok, paket ozgun adiyla diskte (taze Uygulama Envanteri): sunucu duzeyi + EAR adayi.
   const e = veri();
@@ -1785,27 +1825,27 @@ test('RE13 capraz: R7 / R8 adaylari; kopya, ortam kalintisi, OpenShift, Retireme
       durum: 'deleted',
       kayitDurum: 'deleted',
       durduruldu: null,
-      silindiMs: Date.parse('2026-11-01T08:00:00Z'),
-    },
+      silindiMs: Date.parse('2026-11-01T08:00:00Z')
+    }
   ];
   e.ear = {
     okunamadi: false,
     hostlar: [
       earHost(APP, [
-        U7('old.ear', { xml: { durum: 'VAR', jvmler: [{ ad: 'pay', auto_start: true }] } }),
-      ]),
-    ],
+        U7('old.ear', { xml: { durum: 'VAR', jvmler: [{ ad: 'pay', auto_start: true }] } })
+      ])
+    ]
   };
   const re = A(e);
   const ec = bul(re, APP, 'RETIRE_KAYDI_CELISKI');
   assert.equal(ec.length, 1);
   assert.equal(
     ec[0].text,
-    '/vhosting/old.ear: Retirement #2 hedefi silindi ama paket özgün adıyla diskte (old.ear)',
+    '/vhosting/old.ear: Retirement #2 hedefi silindi ama paket özgün adıyla diskte (old.ear)'
   );
   assert.deepEqual(
     sunucu(re, APP).retireAdaylari.filter((a) => a.kural === 'R12'),
-    [{ kural: 'R12', tur: 'EAR', ad: 'old.ear', host: APP, kok: '/vhosting' }],
+    [{ kural: 'R12', tur: 'EAR', ad: 'old.ear', host: APP, kok: '/vhosting' }]
   );
   // Eski Uygulama Envanteri (35 gun ustu) paket iddiasi kurmaz.
   e.ear = { okunamadi: false, hostlar: [earHost(APP, [U7('old.ear')], null, 40)] };
@@ -1823,8 +1863,8 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
         req_7d: 2016,
         repeat_7d: 2016,
         repeat_uris: 'GET /oldapp/status 1008 2ip | HEAD /oldapp/status 1008 1ip',
-        ...vek,
-      }),
+        ...vek
+      })
     ];
     return A(d);
   };
@@ -1833,7 +1873,7 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
   assert.equal(f.length, 1);
   assert.match(
     f[0].text,
-    /kapalı; web katmanına 7 gündür yalnız tekrar eden istek geliyor \(olası health check: GET \/oldapp\/status, HEAD \/oldapp\/status\) — retire adayı olabilir/,
+    /kapalı; web katmanına 7 gündür yalnız tekrar eden istek geliyor \(olası health check: GET \/oldapp\/status, HEAD \/oldapp\/status\) — retire adayı olabilir/
   );
   assert.equal(f[0].action || null, null, 'tekrar eden istekle jboss_retire onerilmez');
   assert.equal(bul(r, APP, 'RETIRE_CANDIDATE').length, 0);
@@ -1843,7 +1883,7 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
   assert.equal(j.trafficState, 'ACTIVE', 'sayim degismez');
   assert.deepEqual(
     j.yalnizTekrar.uriler.map((u) => `${u.metot} ${u.yol}`),
-    ['GET /oldapp/status', 'HEAD /oldapp/status'],
+    ['GET /oldapp/status', 'HEAD /oldapp/status']
   );
   sifirla();
   const e = etiketle({ hosts: r.hosts }).etiketler.find((x) => x.kurallar.includes('R13'));
@@ -1858,7 +1898,7 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
   assert.equal(bul(veri({ repeat_7d: -1, repeat_uris: '' }), APP, 'ONLY_REPEAT_TRAFFIC').length, 0);
   assert.equal(
     bul(veri({ repeat_7d: undefined, repeat_uris: undefined }), APP, 'ONLY_REPEAT_TRAFFIC').length,
-    0,
+    0
   );
   // Calisan JVM: bilgi metni, retire adayi yok
   const cal = veri({}, CALISAN);
@@ -1866,7 +1906,7 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
   assert.equal(fc.length, 1);
   assert.match(
     fc[0].text,
-    /çalışıyor ama web katmanına 7 gündür yalnız tekrar eden istek geliyor .* gerçek kullanıcı yok/,
+    /çalışıyor ama web katmanına 7 gündür yalnız tekrar eden istek geliyor .* gerçek kullanıcı yok/
   );
   assert.ok(!sunucu(cal, APP).retireAdaylari.some((a) => a.kural === 'R13'));
   // Admin R13'u KESIN yapar: kopya yalniz tekrar aliyorsa zincir nedeni yok -> KESIN
@@ -1881,7 +1921,7 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
       req_24h: 288,
       req_7d: 2016,
       repeat_7d: 2016,
-      repeat_uris: 'GET /oldapp/status 1008 2ip',
+      repeat_uris: 'GET /oldapp/status 1008 2ip'
     }),
     V3(WEB, 'oldapp.bmw.local', {
       listen: '10.0.0.1:8443',
@@ -1890,26 +1930,26 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
       traffic_reason: 'PERM_DENIED',
       req_24h: -1,
       req_7d: -1,
-      hc_24h: -1,
-    }),
+      hc_24h: -1
+    })
   ];
   const ri = A(iki);
   assert.equal(
     sunucu(ri, APP).jvms.find((x) => x.name === 'oldapp').vhosts.length,
     2,
-    'iki vhost esli',
+    'iki vhost esli'
   );
   assert.equal(
     bul(ri, APP, 'ONLY_REPEAT_TRAFFIC').length,
     0,
-    'olculemeyen vhost varken yalniz tekrar',
+    'olculemeyen vhost varken yalniz tekrar'
   );
   assert.ok(!sunucu(ri, APP).retireAdaylari.some((a) => a.kural === 'R13'));
   // R13 retire kanitini okur: bayat web sunucusu -> engel, etiket SUPHELI ve neden yazilir.
   const bay = r1Veri();
   bay.hosts = [
     H3(APP, { products: 'JBOSS7' }),
-    H3(WEB, { products: 'IHS', scan_date: '2026-10-01' }),
+    H3(WEB, { products: 'IHS', scan_date: '2026-10-01' })
   ];
   bay.jvms = [J3(APP, 'oldapp', { auto_start: 'false' })];
   bay.vhosts = [
@@ -1918,8 +1958,8 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
       traffic_state: 'ACTIVE',
       req_7d: 2016,
       repeat_7d: 2016,
-      repeat_uris: 'GET /oldapp/status 1008 2ip',
-    }),
+      repeat_uris: 'GET /oldapp/status 1008 2ip'
+    })
   ];
   const rb = A(bay);
   const r13 = sunucu(rb, APP).retireAdaylari.find((a) => a.kural === 'R13');
@@ -1937,14 +1977,14 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
       traffic_state: 'ACTIVE',
       req_7d: 2016,
       repeat_7d: 2016,
-      repeat_uris: 'GET /oldapp/status 1008 2ip',
-    }),
+      repeat_uris: 'GET /oldapp/status 1008 2ip'
+    })
   ];
   sifirla();
   const ee = etiketle({ hosts: A(esl).hosts }).etiketler.find((x) => x.kurallar.includes('R13'));
   assert.ok(ee, 'R13 etiketi');
   assert.ok(
     ee.nedenler.some((n) => n.includes('eşlenik kopya çalışıyor')),
-    `calisan eslenik kopya nedeni yok: ${ee.nedenler.join(' | ')}`,
+    `calisan eslenik kopya nedeni yok: ${ee.nedenler.join(' | ')}`
   );
 });

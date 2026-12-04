@@ -28,7 +28,7 @@ test('createVaultKey(): Ansible degisken adi olmayan girdi 400 ile reddedilir', 
     'svcac gar', // bosluk
     'svcac-gar', // tire Ansible degisken adinda gecersiz
     '', // bos
-    'a'.repeat(129), // cok uzun
+    'a'.repeat(129) // cok uzun
   ];
   for (const value of bad) {
     await withQuery(
@@ -39,9 +39,9 @@ test('createVaultKey(): Ansible degisken adi olmayan girdi 400 ile reddedilir', 
         await assert.rejects(
           () => adminData.createVaultKey({ key_name: value }),
           (err) => err.status === 400,
-          `reddedilmeliydi: ${JSON.stringify(value)}`,
+          `reddedilmeliydi: ${JSON.stringify(value)}`
         );
-      },
+      }
     );
   }
 });
@@ -58,20 +58,20 @@ test('createVaultKey(): gecerli anahtarlar kabul edilir ve PAROLA kolonu yoktur'
             key_name: params[0],
             default_username: params[1],
             description: params[2],
-            is_active: 1,
-          },
-        ],
+            is_active: 1
+          }
+        ]
       };
     },
     async () => {
       const row = await adminData.createVaultKey({
         key_name: 'svcac_gohas',
         default_username: 'svcac',
-        description: 'Gohas',
+        description: 'Gohas'
       });
       assert.equal(row.key_name, 'svcac_gohas');
       assert.equal(row.is_active, true, "BIT degeri boolean'a cevrilmeli");
-    },
+    }
   );
   const insert = seen.find((c) => /INSERT INTO ocp_vault_key_catalog/i.test(c.sql));
   assert.ok(insert, 'INSERT calismali');
@@ -82,15 +82,15 @@ test('createVaultKey(): gecerli anahtarlar kabul edilir ve PAROLA kolonu yoktur'
 test('createVaultKey(): kullanici adi kabuk metakarakteri iceremez', async () => {
   await withQuery(
     async (sql, params) => ({
-      rows: [{ id: 1, key_name: params[0], default_username: params[1] }],
+      rows: [{ id: 1, key_name: params[0], default_username: params[1] }]
     }),
     async () => {
       const row = await adminData.createVaultKey({
         key_name: 'svcac_gar',
-        default_username: '; rm -rf /',
+        default_username: '; rm -rf /'
       });
       assert.equal(row.default_username, null, "gecersiz kullanici adi NULL'lanmali");
-    },
+    }
   );
 });
 
@@ -99,8 +99,9 @@ test('createVaultKey(): kullanici adi kabuk metakarakteri iceremez', async () =>
 test('deleteVaultKey(): anahtar KULLANIMDA ise 409 ile reddedilir', async () => {
   await withQuery(
     async (sql) => {
-      if (/FROM ocp_vault_key_catalog WHERE id/i.test(sql))
+      if (/FROM ocp_vault_key_catalog WHERE id/i.test(sql)) {
         return { rows: [{ key_name: 'svcac_gar' }] };
+      }
       if (/FROM ocp_cluster_index WHERE vault_credential_key/i.test(sql)) {
         return { rows: [{ env: 'prod', tenant: 'ark', cluster_name: 'orocpprod2' }] };
       }
@@ -110,9 +111,9 @@ test('deleteVaultKey(): anahtar KULLANIMDA ise 409 ile reddedilir', async () => 
       await assert.rejects(
         () => adminData.deleteVaultKey(1),
         (err) => err.status === 409 && /orocpprod2/.test(err.message),
-        "hangi cluster'in engellediği mesajda YAZMALI",
+        "hangi cluster'in engellediği mesajda YAZMALI"
       );
-    },
+    }
   );
 });
 
@@ -126,15 +127,18 @@ test('deleteVaultKey(): kullanimda DEGILSE silinir', async () => {
         deleted = true;
         return { rowCount: 1 };
       }
-      if (/FROM ocp_vault_key_catalog WHERE id/i.test(sql))
+      if (/FROM ocp_vault_key_catalog WHERE id/i.test(sql)) {
         return { rows: [{ key_name: 'svcac_eski' }] };
-      if (/FROM ocp_cluster_index WHERE vault_credential_key/i.test(sql)) return { rows: [] };
+      }
+      if (/FROM ocp_cluster_index WHERE vault_credential_key/i.test(sql)) {
+        return { rows: [] };
+      }
       throw new Error(`beklenmeyen sorgu: ${sql}`);
     },
     async () => {
       assert.equal(await adminData.deleteVaultKey(9), true);
       assert.ok(deleted);
-    },
+    }
   );
 });
 
@@ -143,7 +147,7 @@ test('deleteVaultKey(): olmayan id icin false — 500 atmaz', async () => {
     async () => ({ rows: [] }),
     async () => {
       assert.equal(await adminData.deleteVaultKey(404), false);
-    },
+    }
   );
 });
 
@@ -161,7 +165,7 @@ test('normalizeOcpUsername(): kabuk metakarakteri ELENIR, mesru adlar gecer', ()
     '',
     null,
     undefined,
-    'a'.repeat(129),
+    'a'.repeat(129)
   ]) {
     assert.equal(n(bad), null, `reddedilmeliydi: ${JSON.stringify(bad)}`);
   }
@@ -193,7 +197,7 @@ test('on kontrol: katalogda olmayan anahtar 400 doner, mesaj cluster + anahtar a
     await assert.rejects(
       () =>
         ocp.assertVaultKeysKnownOrThrow({
-          orocpcicd2: { vault_credential_key: 'svcac_gar', api_url: 'https://a' },
+          orocpcicd2: { vault_credential_key: 'svcac_gar', api_url: 'https://a' }
         }),
       (err) => {
         assert.equal(err.status, 400, 'HTTP 400 olmali');
@@ -203,7 +207,7 @@ test('on kontrol: katalogda olmayan anahtar 400 doner, mesaj cluster + anahtar a
         assert.match(err.message, /svcac_gar/, 'anahtar adi mesajda yok');
         assert.match(err.message, /Vault Anahtarları/, 'duzeltme yeri mesajda yok');
         return true;
-      },
+      }
     );
   });
 });
@@ -213,8 +217,8 @@ test('on kontrol: katalogdaki anahtar gecer', async () => {
     await assert.doesNotReject(
       ocp.assertVaultKeysKnownOrThrow({
         orocpcicd2: { vault_credential_key: 'svcac_gar' },
-        orocpcicd3: { vault_credential_key: 'svcac_gar' },
-      }),
+        orocpcicd3: { vault_credential_key: 'svcac_gar' }
+      })
     );
   });
 });
@@ -228,8 +232,8 @@ test('on kontrol: BOS anahtar hata DEGILDIR (asamali gecis yolu korunur)', async
       ocp.assertVaultKeysKnownOrThrow({
         eski_cluster: { vault_credential_key: '', api_url: '' },
         bos_cluster: {},
-        null_cluster: { vault_credential_key: null },
-      }),
+        null_cluster: { vault_credential_key: null }
+      })
     );
   });
 });
@@ -241,7 +245,7 @@ test('on kontrol: katalog OKUNAMAZSA is engellenmez (kolaylik kontrolu, guvenlik
   };
   try {
     await assert.doesNotReject(
-      ocp.assertVaultKeysKnownOrThrow({ c1: { vault_credential_key: 'her_neyse' } }),
+      ocp.assertVaultKeysKnownOrThrow({ c1: { vault_credential_key: 'her_neyse' } })
     );
   } finally {
     adminData.listActiveVaultKeyNames = orig;
@@ -256,14 +260,14 @@ test('on kontrol: birden fazla bilinmeyen anahtarin HEPSI raporlanir', async () 
         ocp.assertVaultKeysKnownOrThrow({
           c1: { vault_credential_key: 'kotu_bir' },
           c2: { vault_credential_key: 'iyi_anahtar' },
-          c3: { vault_credential_key: 'kotu_iki' },
+          c3: { vault_credential_key: 'kotu_iki' }
         }),
       (err) => {
         assert.match(err.message, /kotu_bir/);
         assert.match(err.message, /kotu_iki/);
         assert.doesNotMatch(err.message, /iyi_anahtar/, 'gecerli anahtar hataya karismamali');
         return true;
-      },
+      }
     );
   });
 });

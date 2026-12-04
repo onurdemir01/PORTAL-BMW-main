@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   jobStatus: vi.fn(),
   dumpStatus: vi.fn(),
   podDeleteStatus: vi.fn(),
-  dumpDownloadUrl: (t: string) => `/indir/${t}`,
+  dumpDownloadUrl: (t: string) => `/indir/${t}`
 }));
 const wasApi = vi.hoisted(() => ({ run: vi.fn(), runStatus: vi.fn() }));
 vi.mock('@/api/opsxApi', () => ({ opsxApi: api, opsxWasApi: wasApi }));
@@ -31,38 +31,38 @@ type Is = {
 const takip = vi.hoisted(() => ({ jobs: [] as Is[], addJob: vi.fn() }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => takip }));
 const kim = vi.hoisted(() => ({
-  user: { username: 'ornekkisi', role: 'User' } as { username: string; role: string },
+  user: { username: 'ornekkisi', role: 'User' } as { username: string; role: string }
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => kim }));
 const onay = vi.hoisted(() => ({
   talepSonu: null as null | { status: string; errorMessage?: string },
   cb: null as null | ((v: { jobId: number; awxServerId: number }) => void),
-  sifirla: vi.fn(),
+  sifirla: vi.fn()
 }));
 vi.mock('../useOnaySonrasiTakip', () => ({
   useOnaySonrasiTakip: (
     _id: number | null,
-    cb: (v: { jobId: number; awxServerId: number }) => void,
+    cb: (v: { jobId: number; awxServerId: number }) => void
   ) => {
     onay.cb = cb;
     return {
       talepSonu: onay.talepSonu,
       sifirla: onay.sifirla,
       sonDurum: null,
-      sonDurumAlindiMs: null,
+      sonDurumAlindiMs: null
     };
-  },
+  }
 }));
 vi.mock('@/components/common/SmartTalepSayaci', () => ({ default: () => <div>talep sayaci</div> }));
 vi.mock('@/components/self_service/KapamaOnayiUyarisi', () => ({
-  default: () => <div>kapama uyarisi</div>,
+  default: () => <div>kapama uyarisi</div>
 }));
 vi.mock('@/components/common/AnsibleLogTerminal', () => ({
   default: (p: { output: string; status: string }) => (
     <div>
       terminal {p.status}: {p.output}
     </div>
-  ),
+  )
 }));
 vi.mock('../OpsXSmartConfigModal', () => ({
   default: (p: { open: boolean; onClose: () => void }) =>
@@ -70,7 +70,7 @@ vi.mock('../OpsXSmartConfigModal', () => ({
       <button type="button" onClick={p.onClose}>
         smart ayari kapat
       </button>
-    ) : null,
+    ) : null
 }));
 const dugme = (etiket: string, fn: () => void) => (
   <button type="button" onClick={fn}>
@@ -83,7 +83,7 @@ vi.mock('../steps/PlatformStep', () => ({
       {dugme('legacy sec', () => p.onSelect('legacy'))}
       {dugme('ocp sec', () => p.onSelect('openshift'))}
     </div>
-  ),
+  )
 }));
 vi.mock('../steps/LegacyProductStep', () => ({
   default: (p: { onSelect: (x: string) => void }) => (
@@ -91,19 +91,19 @@ vi.mock('../steps/LegacyProductStep', () => ({
       {dugme('jboss sec', () => p.onSelect('jboss'))}
       {dugme('was sec', () => p.onSelect('was'))}
     </div>
-  ),
+  )
 }));
 vi.mock('../steps/AppSearchStep', () => ({
   default: (p: { onSelect: (x: string) => void }) =>
-    dugme('uygulama sec', () => p.onSelect('pay-api')),
+    dugme('uygulama sec', () => p.onSelect('pay-api'))
 }));
 vi.mock('../steps/JbossVersionStep', () => ({
   default: (p: { onSubmit: (v: string[]) => void }) =>
-    dugme('surum sec', () => p.onSubmit(['7', ''])),
+    dugme('surum sec', () => p.onSubmit(['7', '']))
 }));
 vi.mock('../steps/HostSelectStep', () => ({
   default: (p: { onSubmit: (v: { hosts: string[]; hostMajors: string[] }) => void }) =>
-    dugme('sunucu sec', () => p.onSubmit({ hosts: ['APP01', 'APP02'], hostMajors: ['7', '7'] })),
+    dugme('sunucu sec', () => p.onSubmit({ hosts: ['APP01', 'APP02'], hostMajors: ['7', '7'] }))
 }));
 vi.mock('../steps/OperationStep', () => ({
   default: (p: { onSelect: (x: string) => void; summary: React.ReactNode }) => (
@@ -112,17 +112,17 @@ vi.mock('../steps/OperationStep', () => ({
       {dugme('restart sec', () => p.onSelect('restart'))}
       {dugme('threaddump sec', () => p.onSelect('threaddump'))}
     </div>
-  ),
+  )
 }));
 vi.mock('../steps/ServerConfigSelectStep', () => ({
   default: (p: { onSubmit: (v: { serverConfigMap: Record<string, unknown[]> }) => void }) =>
     dugme('serverconfig onayla', () =>
-      p.onSubmit({ serverConfigMap: { APP01: [{ name: 'sc1' }] } }),
-    ),
+      p.onSubmit({ serverConfigMap: { APP01: [{ name: 'sc1' }] } })
+    )
 }));
 vi.mock('../steps/LegacyJvmSelectStep', () => ({
   default: (p: { onSubmit: (v: { pidMap: Record<string, unknown[]> }) => void }) =>
-    dugme('jvm onayla', () => p.onSubmit({ pidMap: { APP01: [{ pid: 4242 }] } })),
+    dugme('jvm onayla', () => p.onSubmit({ pidMap: { APP01: [{ pid: 4242 }] } }))
 }));
 vi.mock('../steps/OcpTargetStep', () => ({
   default: (p: { onSubmit: (v: unknown) => void }) =>
@@ -130,9 +130,9 @@ vi.mock('../steps/OcpTargetStep', () => ({
       p.onSubmit({
         env: 'prod',
         tenant: 'kart',
-        pairs: [{ namespace: 'kart-prod', application: 'pay' }],
-      }),
-    ),
+        pairs: [{ namespace: 'kart-prod', application: 'pay' }]
+      })
+    )
 }));
 vi.mock('../steps/OcpOperationStep', () => ({
   default: (p: { onSelect: (x: string) => void }) => (
@@ -141,11 +141,10 @@ vi.mock('../steps/OcpOperationStep', () => ({
       {dugme('ocp heapdump', () => p.onSelect('heapdump'))}
       {dugme('ocp poddelete', () => p.onSelect('poddelete'))}
     </div>
-  ),
+  )
 }));
 vi.mock('../steps/OcpClusterPickStep', () => ({
-  default: (p: { onSubmit: (c: string) => void }) =>
-    dugme('cluster sec', () => p.onSubmit('ocp-a')),
+  default: (p: { onSubmit: (c: string) => void }) => dugme('cluster sec', () => p.onSubmit('ocp-a'))
 }));
 vi.mock('../steps/OcpPodSelectStep', () => ({
   default: (p: { mode: string; onSubmit: (v: unknown) => void }) =>
@@ -154,15 +153,15 @@ vi.mock('../steps/OcpPodSelectStep', () => ({
         pods: [{ cluster: 'ocp-a', namespace: 'kart-prod', pod: 'pay-1' }],
         consent: true,
         threadDumpCount: 3,
-        threadDumpInterval: 5,
-      }),
-    ),
+        threadDumpInterval: 5
+      })
+    )
 }));
 vi.mock('../steps/WasAppSearchStep', () => ({
   default: (p: { onSubmit: (v: unknown) => void }) =>
     dugme('was uygulama', () =>
-      p.onSubmit({ app: 'odeme', hosts: ['WAS01'], hostInfo: [{ host: 'WAS01', env: 'PROD' }] }),
-    ),
+      p.onSubmit({ app: 'odeme', hosts: ['WAS01'], hostInfo: [{ host: 'WAS01', env: 'PROD' }] })
+    )
 }));
 vi.mock('../steps/WasJvmSelectStep', () => ({
   default: (p: { onSubmit: (v: unknown) => void }) =>
@@ -170,15 +169,15 @@ vi.mock('../steps/WasJvmSelectStep', () => ({
       p.onSubmit({
         target: { host: 'WAS01', profile: 'AppSrv01', cell: 'c1', node: 'n1', server: 'srv1' },
         operation: 'restart',
-        discovery: { jobId: 300, awxServerId: 2 },
-      }),
-    ),
+        discovery: { jobId: 300, awxServerId: 2 }
+      })
+    )
 }));
 vi.mock('../steps/WasConfirmStep', () => ({
   default: (p: { env: string; onConfirm: (v: unknown) => void }) =>
     dugme(`was onayla ${p.env}`, () =>
-      p.onConfirm({ confirmed: true, confirmText: 'srv1', ackWarnings: true }),
-    ),
+      p.onConfirm({ confirmed: true, confirmText: 'srv1', ackWarnings: true })
+    )
 }));
 vi.mock('../steps/WasResultPanel', () => ({
   default: (p: { jobId: number; awxStatus: string; launchWarning?: string; onNew: () => void }) => (
@@ -186,7 +185,7 @@ vi.mock('../steps/WasResultPanel', () => ({
       was sonucu #{p.jobId} {p.awxStatus} {p.launchWarning || ''}
       {dugme('was yeni', p.onNew)}
     </div>
-  ),
+  )
 }));
 
 import OpsXWizardPage from '../OpsXWizardPage';
@@ -203,9 +202,10 @@ beforeEach(() => {
     api.dumpStatus,
     api.podDeleteStatus,
     wasApi.run,
-    wasApi.runStatus,
-  ])
+    wasApi.runStatus
+  ]) {
     f.mockReset();
+  }
   takip.jobs = [];
   takip.addJob.mockReset();
   takip.addJob.mockReturnValue('is-1');
@@ -222,7 +222,7 @@ describe('OpsXWizardPage akislar', () => {
       jobId: 501,
       awxServerId: 1,
       status: 'pending',
-      sentBody: { operation: 'restart' },
+      sentBody: { operation: 'restart' }
     });
     render(<OpsXWizardPage />);
     expect(screen.queryByRole('button', { name: /Geri/ })).toBeNull();
@@ -249,8 +249,8 @@ describe('OpsXWizardPage akislar', () => {
         title: 'OpsX #501',
         output: 'TASK [restart]',
         status: 'running',
-        pollErr: 'yoklama gecikti',
-      },
+        pollErr: 'yoklama gecikti'
+      }
     ];
     tikla('serverconfig onayla');
     expect(await screen.findByText('İşlem başlatıldı.')).toBeTruthy();
@@ -260,7 +260,7 @@ describe('OpsXWizardPage akislar', () => {
       operation: 'restart',
       hosts: ['APP01', 'APP02'],
       hostMajors: ['7', '7'],
-      serverConfigMap: { APP01: [{ name: 'sc1' }] },
+      serverConfigMap: { APP01: [{ name: 'sc1' }] }
     });
     expect(takip.addJob).toHaveBeenCalledWith(expect.objectContaining({ title: 'OpsX #501' }));
     expect(screen.getByText('terminal running: TASK [restart]')).toBeTruthy();
@@ -277,7 +277,7 @@ describe('OpsXWizardPage akislar', () => {
       jobId: 600,
       awxServerId: 1,
       status: 'pending',
-      sentBody: { operation: 'threaddump' },
+      sentBody: { operation: 'threaddump' }
     });
     api.dumpStatus
       .mockResolvedValueOnce({ ok: true, status: 'running', results: [] })
@@ -286,8 +286,8 @@ describe('OpsXWizardPage akislar', () => {
         status: 'successful',
         results: [
           { ok: true, host: 'APP01', pid: 4242, downloadToken: 'tok1' },
-          { ok: false, host: 'APP02', error: 'jstack yok' },
-        ],
+          { ok: false, host: 'APP02', error: 'jstack yok' }
+        ]
       });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<OpsXWizardPage />);
@@ -305,8 +305,8 @@ describe('OpsXWizardPage akislar', () => {
         ['APP01', 'APP02'],
         'threaddump',
         { APP01: [{ pid: 4242 }] },
-        ['7', '7'],
-      ),
+        ['7', '7']
+      )
     );
     expect(await screen.findByText('Dump alınıyor, lütfen bekleyin…')).toBeTruthy();
     await act(async () => {
@@ -325,7 +325,7 @@ describe('OpsXWizardPage akislar', () => {
       jobId: 701,
       awxServerId: 2,
       status: 'pending',
-      sentBody: {},
+      sentBody: {}
     });
     render(<OpsXWizardPage />);
     tikla('ocp sec');
@@ -343,8 +343,8 @@ describe('OpsXWizardPage akislar', () => {
         tenant: 'kart',
         pairs: [{ namespace: 'kart-prod', application: 'pay' }],
         ocOperation: 'restart',
-        cluster: 'ocp-a',
-      }),
+        cluster: 'ocp-a'
+      })
     );
     expect(await screen.findByText('İşlem başlatıldı.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Yeni İşlem/ }));
@@ -362,7 +362,7 @@ describe('OpsXWizardPage akislar', () => {
       [{ cluster: 'ocp-a', namespace: 'kart-prod', pod: 'pay-1' }],
       'heapdump',
       undefined,
-      undefined,
+      undefined
     );
     // Geri: pod secimi -> islem secimi -> hedef -> platform
     fireEvent.click(screen.getByRole('button', { name: /Geri/ }));
@@ -377,7 +377,7 @@ describe('OpsXWizardPage akislar', () => {
       jobId: 801,
       awxServerId: 2,
       status: 'pending',
-      sentBody: {},
+      sentBody: {}
     });
     api.podDeleteStatus.mockResolvedValueOnce({
       ok: true,
@@ -391,9 +391,9 @@ describe('OpsXWizardPage akislar', () => {
           namespace: 'kart-prod',
           cluster: 'ocp-a',
           existence: 'Not Exist',
-          error: 'yok',
-        },
-      ],
+          error: 'yok'
+        }
+      ]
     });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<OpsXWizardPage />);
@@ -407,8 +407,8 @@ describe('OpsXWizardPage akislar', () => {
         'kart',
         [{ namespace: 'kart-prod', application: 'pay' }],
         [{ cluster: 'ocp-a', namespace: 'kart-prod', pod: 'pay-1' }],
-        true,
-      ),
+        true
+      )
     );
     expect(await screen.findByText(/Pod'lar siliniyor/)).toBeTruthy();
     await act(async () => {
@@ -426,7 +426,7 @@ describe('OpsXWizardPage akislar', () => {
       awxServerId: 2,
       status: 'pending',
       historyWritten: false,
-      warning: 'gecmis yazilamadi',
+      warning: 'gecmis yazilamadi'
     });
     render(<OpsXWizardPage />);
     tikla('legacy sec');
@@ -446,8 +446,8 @@ describe('OpsXWizardPage akislar', () => {
         confirmed: true,
         discoverJobId: 300,
         discoverServerId: 2,
-        ackWarnings: true,
-      }),
+        ackWarnings: true
+      })
     );
     const isTanimi = takip.addJob.mock.calls.at(-1)![0];
     expect(isTanimi.title).toBe('OpsX WAS restart srv1@WAS01 #900');
@@ -457,7 +457,7 @@ describe('OpsXWizardPage akislar', () => {
       ok: true,
       status: 'successful',
       output: 'tamam',
-      result: { durum: 'OK' },
+      result: { durum: 'OK' }
     });
     expect(await isTanimi.fetchStatus()).toMatchObject({ status: 'successful', output: 'tamam' });
     tikla('was yeni');
@@ -476,7 +476,7 @@ describe('OpsXWizardPage akislar', () => {
       staleWarning: 'katalog eski',
       awxServerId: 2,
       jobId: null,
-      sentBody: {},
+      sentBody: {}
     });
     const { rerender } = render(<OpsXWizardPage />);
     tikla('Smart Onayı');
@@ -517,13 +517,13 @@ describe('OpsXWizardPage akislar', () => {
       ticketId: 88,
       awxServerId: 2,
       jobId: null,
-      sentBody: {},
+      sentBody: {}
     });
     api.podDeleteStatus.mockResolvedValue({
       ok: true,
       status: 'successful',
       overallStatus: 'ok',
-      results: [],
+      results: []
     });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<OpsXWizardPage />);
@@ -548,7 +548,7 @@ describe('OpsXWizardPage akislar', () => {
       jobId: null,
       awxServerId: 2,
       status: 'pending',
-      sentBody: {},
+      sentBody: {}
     });
     render(<OpsXWizardPage />);
     tikla('ocp sec');

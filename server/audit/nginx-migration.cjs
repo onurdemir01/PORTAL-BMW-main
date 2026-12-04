@@ -45,7 +45,7 @@ const { SPA_RE } = require('./spa-pattern.cjs');
 // Her cagrida ayardan okunur: ayar dosyasi degisince yeniden baslatma gerekmez. Ayar yoksa listeler bos.
 const GOC_GRUP_TANIMLARI = Object.freeze([
   Object.freeze({ id: 'glomo', label: 'Glomo' }),
-  Object.freeze({ id: 'other', label: 'Openbanking / Saklama / Webforms vb.' }),
+  Object.freeze({ id: 'other', label: 'Openbanking / Saklama / Webforms vb.' })
 ]);
 
 /** @returns {{ id: string, label: string, oldHosts: string[], newHosts: string[] }[]} */
@@ -55,7 +55,7 @@ function migrationGroups() {
     id: t.id,
     label: t.label,
     oldHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.eski`).liste,
-    newHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.yeni`).liste,
+    newHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.yeni`).liste
   }));
 }
 
@@ -81,14 +81,18 @@ const PROD_SUFFIX = '-prod';
 
 function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map()) {
   const h = L(host);
-  if (!h) return { namespace: null, application: null, how: 'unresolved', suffixAdded: false };
+  if (!h) {
+    return { namespace: null, application: null, how: 'unresolved', suffixAdded: false };
+  }
   const dot = h.indexOf('.');
   const label0 = dot >= 0 ? h.slice(0, dot) : h;
   const rest = dot >= 0 ? h.slice(dot) : '';
 
   // Once oldugu gibi, sonra "-prod" eklenmis hali (eski yazimda ek yok).
   const tries = [{ label: label0, suffixAdded: false }];
-  if (!label0.endsWith(PROD_SUFFIX)) tries.push({ label: label0 + PROD_SUFFIX, suffixAdded: true });
+  if (!label0.endsWith(PROD_SUFFIX)) {
+    tries.push({ label: label0 + PROD_SUFFIX, suffixAdded: true });
+  }
 
   let ambiguous = null;
   for (const { label, suffixAdded } of tries) {
@@ -101,7 +105,7 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
           namespace: ns,
           application: label.slice(0, -suf.length),
           how: 'route',
-          suffixAdded,
+          suffixAdded
         };
       }
     }
@@ -111,7 +115,7 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
         namespace: cands[0].namespace,
         application: cands[0].application,
         how: 'inventory',
-        suffixAdded,
+        suffixAdded
       };
     }
     if (cands.length > 1 && !ambiguous) {
@@ -120,7 +124,7 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
         application: null,
         how: 'ambiguous',
         suffixAdded,
-        candidates: cands.map((c) => c.namespace + '/' + c.application),
+        candidates: cands.map((c) => c.namespace + '/' + c.application)
       };
     }
   }
@@ -136,22 +140,33 @@ function buildResolverMaps(routeRows, ocpRows) {
   for (const r of routeRows || []) {
     const a = hostOf(r.route_address);
     const ns = L(r.namespace_name);
-    if (!a || !ns) continue;
-    if (!routeByAddress.has(a)) routeByAddress.set(a, ns);
+    if (!a || !ns) {
+      continue;
+    }
+    if (!routeByAddress.has(a)) {
+      routeByAddress.set(a, ns);
+    }
     const lbl = a.split('.')[0];
-    if (lbl && !routeByLabel.has(lbl)) routeByLabel.set(lbl, ns);
+    if (lbl && !routeByLabel.has(lbl)) {
+      routeByLabel.set(lbl, ns);
+    }
   }
   // "<app>-<ns>" etiketi -> [(ns, app)] (yedek cozum)
   const ocpByLabel = new Map();
   for (const r of ocpRows || []) {
     const ns = L(r.namespace);
     const app = L(r.application);
-    if (!ns || !app) continue;
+    if (!ns || !app) {
+      continue;
+    }
     const label = app + '-' + ns;
-    if (!ocpByLabel.has(label)) ocpByLabel.set(label, []);
+    if (!ocpByLabel.has(label)) {
+      ocpByLabel.set(label, []);
+    }
     const arr = ocpByLabel.get(label);
-    if (!arr.some((c) => c.namespace === ns && c.application === app))
+    if (!arr.some((c) => c.namespace === ns && c.application === app)) {
       arr.push({ namespace: ns, application: app });
+    }
   }
   return { routeByAddress, routeByLabel, ocpByLabel };
 }
@@ -173,8 +188,9 @@ function servisAnahtari(ad) {
   let s = String(ad == null ? '' : ad)
     .trim()
     .toUpperCase();
-  for (let m = SERVIS_EK_RE.exec(s); m && m.index > 0; m = SERVIS_EK_RE.exec(s))
+  for (let m = SERVIS_EK_RE.exec(s); m && m.index > 0; m = SERVIS_EK_RE.exec(s)) {
     s = s.slice(0, m.index);
+  }
   return s;
 }
 
@@ -192,5 +208,5 @@ module.exports = {
   servisAnahtari,
   sahteServisMi,
   SPA_RE,
-  _hostOf: hostOf,
+  _hostOf: hostOf
 };

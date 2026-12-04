@@ -30,7 +30,7 @@ function computeEntryHash(prevHash, username, action, detail) {
 async function getLastHash() {
   try {
     const { rows } = await db.query(
-      `SELECT TOP 1 entry_hash FROM logx_audit_logs ORDER BY id DESC`,
+      `SELECT TOP 1 entry_hash FROM logx_audit_logs ORDER BY id DESC`
     );
     return rows[0]?.entry_hash || '';
   } catch {
@@ -62,7 +62,7 @@ async function writeEntry({
   action,
   result,
   detail,
-  clientIp,
+  clientIp
 }) {
   try {
     const prevHash = await getLastHash();
@@ -87,8 +87,8 @@ async function writeEntry({
         storedDetail,
         clientIp || null,
         prevHash,
-        entryHash,
-      ],
+        entryHash
+      ]
     );
   } catch (err) {
     console.error('[audit] write failed:', err.message);
@@ -119,7 +119,7 @@ async function getLogs({ limit = 200, offset = 0, username, targetHost, action }
     `SELECT * FROM logx_audit_logs ${where}
      ORDER BY created_at DESC
      OFFSET $${params.length - 1} ROWS FETCH NEXT $${params.length} ROWS ONLY`,
-    params,
+    params
   );
   return rows;
 }
@@ -151,21 +151,27 @@ async function verifyChain() {
        WHERE entry_hash LIKE 'v3:%'
        ORDER BY id ASC
        OFFSET $1 ROWS FETCH NEXT $2 ROWS ONLY`,
-      [offset, VERIFY_PAGE],
+      [offset, VERIFY_PAGE]
     );
-    if (!rows.length) break;
+    if (!rows.length) {
+      break;
+    }
     for (const row of rows) {
       const prevMismatch = runningPrev !== null && row.prev_hash !== runningPrev;
       const expected = computeEntryHash(row.prev_hash, row.username, row.action, row.detail);
       const hashMismatch = expected !== row.entry_hash;
       if (prevMismatch || hashMismatch) {
         brokenIds.add(row.id);
-        if (!firstBrokenId) firstBrokenId = row.id;
+        if (!firstBrokenId) {
+          firstBrokenId = row.id;
+        }
       }
       runningPrev = row.entry_hash;
     }
     verified += rows.length;
-    if (rows.length < VERIFY_PAGE) break;
+    if (rows.length < VERIFY_PAGE) {
+      break;
+    }
     offset += VERIFY_PAGE;
   }
 

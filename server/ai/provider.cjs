@@ -17,19 +17,25 @@ const AI_RESPONSE_MAX_BYTES = 8 * 1024 * 1024;
 
 function getProvider() {
   const p = (process.env.AI_PROVIDER || '').toLowerCase().trim();
-  if (p === 'openai') return 'openai';
+  if (p === 'openai') {
+    return 'openai';
+  }
   return 'anthropic'; // default
 }
 
 function isConfigured() {
   const p = getProvider();
-  if (p === 'openai') return !!process.env.OPENAI_API_KEY;
+  if (p === 'openai') {
+    return !!process.env.OPENAI_API_KEY;
+  }
   return !!process.env.ANTHROPIC_API_KEY;
 }
 
 function activeModel() {
   const p = getProvider();
-  if (p === 'openai') return process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  if (p === 'openai') {
+    return process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  }
   return process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
 }
 
@@ -62,7 +68,7 @@ function buildHttpsAgent() {
     publicRoots: rootCount,
     corporatePemBlocks: corporateFileCount,
     addedCorporateCertificates: corporateCount,
-    rejectUnauthorized: true,
+    rejectUnauthorized: true
   });
 
   return new https.Agent({
@@ -70,7 +76,7 @@ function buildHttpsAgent() {
     rejectUnauthorized: true,
     keepAlive: true,
     maxSockets: 20,
-    timeout: 30_000,
+    timeout: 30_000
   });
 }
 const _tlsAgent = buildHttpsAgent();
@@ -90,10 +96,10 @@ function httpsPost(hostname, path, headers, body) {
         headers: {
           'content-type': 'application/json',
           'content-length': Buffer.byteLength(raw),
-          ...headers,
+          ...headers
         },
         timeout: 30_000,
-        agent: _tlsAgent,
+        agent: _tlsAgent
       },
       (res) => {
         // SINIRLI OKUMA. `MAX_TOKENS` ciktiyi normalde kucuk tutar ama o KARSI
@@ -102,7 +108,7 @@ function httpsPost(hostname, path, headers, body) {
         readResponseLimited(res, {
           maxBytes: AI_RESPONSE_MAX_BYTES,
           label: 'AI API',
-          onAbort: () => req.destroy(),
+          onAbort: () => req.destroy()
         })
           .then((data) => {
             try {
@@ -111,8 +117,8 @@ function httpsPost(hostname, path, headers, body) {
                 const msg = parsed.error?.message || parsed.error?.code || data.slice(0, 200);
                 reject(
                   Object.assign(new Error(`AI API ${res.statusCode}: ${msg}`), {
-                    status: res.statusCode,
-                  }),
+                    status: res.statusCode
+                  })
                 );
               } else {
                 resolve(parsed);
@@ -122,7 +128,7 @@ function httpsPost(hostname, path, headers, body) {
             }
           })
           .catch(reject);
-      },
+      }
     );
     // Teshis: TLS/ag hatalarinda gercek sebep (code + cause zinciri) gorunur olsun —
     // "unable to get local issuer certificate" gibi hatalar hedef host ile loglanir
@@ -132,7 +138,7 @@ function httpsPost(hostname, path, headers, body) {
         path,
         message: error.message,
         code: error.code || null,
-        cause: error.cause?.message || null,
+        cause: error.cause?.message || null
       });
       reject(error);
     });
@@ -149,7 +155,7 @@ function httpsPost(hostname, path, headers, body) {
 
 const FEATURE_LIMITS = {
   logs: { max: 10, windowMs: 60 * 60_000 }, // LogX log analizi
-  chat: { max: 20, windowMs: 60 * 60_000 }, // AI Analist MCP sohbeti
+  chat: { max: 20, windowMs: 60 * 60_000 } // AI Analist MCP sohbeti
 };
 
 const _rateMap = new Map();
@@ -160,7 +166,9 @@ function checkRateLimit(username, feature) {
   const key = `${feature}:${username}`;
   const now = Date.now();
   const prev = (_rateMap.get(key) || []).filter((t) => now - t < cfg.windowMs);
-  if (prev.length >= cfg.max) return true;
+  if (prev.length >= cfg.max) {
+    return true;
+  }
   _rateMap.set(key, [...prev, now]);
   return false;
 }
@@ -177,7 +185,9 @@ const MAX_WINDOW_MS = Math.max(...Object.values(FEATURE_LIMITS).map((c) => c.win
 function sweepRateMap() {
   const now = Date.now();
   for (const [key, timestamps] of _rateMap) {
-    if (!timestamps.some((t) => now - t < MAX_WINDOW_MS)) _rateMap.delete(key);
+    if (!timestamps.some((t) => now - t < MAX_WINDOW_MS)) {
+      _rateMap.delete(key);
+    }
   }
 }
 
@@ -185,7 +195,7 @@ setInterval(sweepRateMap, RATE_SWEEP_INTERVAL_MS).unref();
 
 function getFeatureLimits() {
   return Object.fromEntries(
-    Object.entries(FEATURE_LIMITS).map(([k, v]) => [k, { maxPerHour: v.max }]),
+    Object.entries(FEATURE_LIMITS).map(([k, v]) => [k, { maxPerHour: v.max }])
   );
 }
 
@@ -200,5 +210,5 @@ module.exports = {
   getFeatureLimits,
   // test-only: gercek 60s'i beklemeden supurmeyi tetikler + Map'e dogrudan erisim
   _sweepRateMap: sweepRateMap,
-  _rateMap,
+  _rateMap
 };

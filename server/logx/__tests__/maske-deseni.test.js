@@ -39,7 +39,7 @@ const YAPISAL_KOTU = [
   '(?<ad>\\w+)+!',
   '((a)+b?)*c',
   // ic grup sinirsiz ama kendisi nicelenmemis; dis grup nicelenmis
-  '((a+)b)*c',
+  '((a+)b)*c'
 ];
 const DAVRANIS_KOTU = ['(a|a)*b', '^(a|aa)+$', '(x|x)*y', '(k|kk)+$'];
 const SAGLAM = [
@@ -55,7 +55,7 @@ const SAGLAM = [
   'a{2,5}(b{1,3})+',
   // sinif icindeki + / * / ) niceleyici ya da grup degildir
   '([+*]a)+',
-  '(a[)+]b)+',
+  '(a[)+]b)+'
 ];
 
 test('MD1: bayrak normallestirme - g her zaman, y atilir, sira ve tekrar duzelir', () => {
@@ -105,8 +105,8 @@ test('MD5: masker - g eksik kural tum eslesmeleri maskeler; guvensiz kural uygul
       { name: 'FOO', pattern: 'foo\\d+', flags: 'i', replacement: '[FOO]', sort_order: 1 },
       { name: 'IC_ICE', pattern: '(a+)+$', flags: 'g', replacement: '[X]', sort_order: 2 },
       { name: 'ORTUSEN', pattern: '(x|x)*y', flags: 'g', replacement: '[Y]', sort_order: 3 },
-      { name: 'YAPISKAN', pattern: 'bar', flags: 'y', replacement: '[BAR]', sort_order: 4 },
-    ],
+      { name: 'YAPISKAN', pattern: 'bar', flags: 'y', replacement: '[BAR]', sort_order: 4 }
+    ]
   }));
   const masker = require('../masker.cjs');
   const n = await masker.reloadMaskRules();
@@ -124,7 +124,7 @@ test('MD5: masker - g eksik kural tum eslesmeleri maskeler; guvensiz kural uygul
 
 test('MD6: masker - butun DB kurallari reddedilirse sabit set devrede kalir', async (t) => {
   t.mock.method(db, 'query', async () => ({
-    rows: [{ name: 'IC_ICE', pattern: '(a+)+$', flags: 'g', replacement: '[X]', sort_order: 1 }],
+    rows: [{ name: 'IC_ICE', pattern: '(a+)+$', flags: 'g', replacement: '[X]', sort_order: 1 }]
   }));
   const masker = require('../masker.cjs');
   assert.equal(await masker.reloadMaskRules(), 0);
@@ -142,12 +142,12 @@ test('MD7: admin kaydi guvensiz deseni DB ye yazmadan 400 ile reddeder; bayrak n
   for (const pattern of ['(\\w+\\s?)+$', '(a|a)*b']) {
     await assert.rejects(
       admin.createMaskRule({ name: 'K', pattern, flags: 'g', replacement: '[K]' }),
-      (e) => e.status === 400 && /pattern reddedildi/.test(e.message),
+      (e) => e.status === 400 && /pattern reddedildi/.test(e.message)
     );
   }
   await assert.rejects(
     admin.updateMaskRule(1, { name: 'K', pattern: '(a+)+', flags: 'g', replacement: '[K]' }),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   assert.equal(sorgular.length, 0, 'guvensiz desen DB ye ulasti');
   await admin.createMaskRule({ name: 'K', pattern: 'kimlik\\d+', flags: 'yi', replacement: '[K]' });
@@ -160,7 +160,7 @@ test('MD8: liste ucu reddedilenleri dondurur ve ekran gosterir', () => {
   assert.match(
     idx,
     /reddedilen: masker\.reddedilenKurallar\(\)/,
-    'liste ucu reddedilenleri donmuyor',
+    'liste ucu reddedilenleri donmuyor'
   );
   const ui = oku('src/components/admin/tabs/logxv2/LogXBolumleri.tsx');
   assert.match(ui, /setReddedilen\(Array\.isArray\(r\.reddedilen\) \? r\.reddedilen : \[\]\)/);
@@ -173,7 +173,7 @@ test('MD9: seed sabit kurallarla birebir; AUTH_HDR DB kaydi yalniz eski desenle 
   const { _SABIT_KURALLAR } = require('../masker.cjs');
   assert.deepEqual(
     _SABIT_KURALLAR.map((k) => [k.name, k.re.source, k.re.flags, k.tag]),
-    MASK_RULES_SEED.map((k) => [k.name, k.pattern, k.flags, k.replacement]),
+    MASK_RULES_SEED.map((k) => [k.name, k.pattern, k.flags, k.replacement])
   );
   const sorgular = [];
   const pool = {
@@ -187,10 +187,10 @@ test('MD9: seed sabit kurallarla birebir; AUTH_HDR DB kaydi yalniz eski desenle 
         async query(sql) {
           sorgular.push({ sql, p: { ...p } });
           return /^\s*SELECT/.test(sql) ? { recordset: [{ x: 1 }] } : { rowsAffected: [1] };
-        },
+        }
       };
       return istek;
-    },
+    }
   };
   await seedMaskRules(pool);
   const g = sorgular.filter((q) => /UPDATE logx_mask_rules/.test(q.sql));

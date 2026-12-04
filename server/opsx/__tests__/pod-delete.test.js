@@ -22,7 +22,7 @@ test('OCP_OPERATIONS: poddelete acik ve etiketi kullanicinin istedigi metin', ()
 test('playbook bmw_portal/opsx_openshift_pod_delete altinda ve PLAYBOOKS ile kayitli', () => {
   assert.equal(
     PLAYBOOKS.opsxOpenshiftPodDelete,
-    'opsx_openshift_pod_delete/opsx_openshift_pod_delete.yaml',
+    'opsx_openshift_pod_delete/opsx_openshift_pod_delete.yaml'
   );
   const abs = path.join(
     __dirname,
@@ -31,7 +31,7 @@ test('playbook bmw_portal/opsx_openshift_pod_delete altinda ve PLAYBOOKS ile kay
     'ansible',
     'playbooks',
     'bmw_portal',
-    PLAYBOOKS.opsxOpenshiftPodDelete,
+    PLAYBOOKS.opsxOpenshiftPodDelete
   );
   assert.ok(fs.existsSync(abs), `playbook dosyasi yok: ${abs}`);
   const text = fs.readFileSync(abs, 'utf8');
@@ -60,18 +60,18 @@ test('extractOpsxPodDeleteResult: top-level / data / ansible_stats.data sekiller
         pod: 'app-2',
         existence: 'Not Exist',
         ok: false,
-        error: 'bulunamadi',
-      },
-    ],
+        error: 'bulunamadi'
+      }
+    ]
   };
   assert.deepEqual(extractOpsxPodDeleteResult({ opsx_pod_delete_result: SAMPLE }), SAMPLE);
   assert.deepEqual(
     extractOpsxPodDeleteResult({ data: { opsx_pod_delete_result: SAMPLE } }),
-    SAMPLE,
+    SAMPLE
   );
   assert.deepEqual(
     extractOpsxPodDeleteResult({ ansible_stats: { data: { opsx_pod_delete_result: SAMPLE } } }),
-    SAMPLE,
+    SAMPLE
   );
   assert.equal(extractOpsxPodDeleteResult({}), null);
   assert.equal(extractOpsxPodDeleteResult({ opsx_dump_result: SAMPLE }), null);

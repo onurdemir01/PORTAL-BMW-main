@@ -21,12 +21,16 @@ const WINDOWS = process.platform === 'win32';
 /** `#!` satirindan yorumlayici yolu. `#!/usr/bin/env python3` -> `python3`. Yoksa null. */
 function shebangYorumlayici(ilkSatir) {
   const s = String(ilkSatir || '');
-  if (!s.startsWith('#!')) return null;
+  if (!s.startsWith('#!')) {
+    return null;
+  }
   const p = s.slice(2).trim().split(/\s+/).filter(Boolean);
   if (p.length && /(^|\/)env$/.test(p[0])) {
     p.shift();
     // `env -S python3 -u` gibi bayraklar: ilk bayrak olmayan oge yorumlayicidir.
-    while (p.length && p[0].startsWith('-')) p.shift();
+    while (p.length && p[0].startsWith('-')) {
+      p.shift();
+    }
   }
   return p[0] || null;
 }
@@ -47,7 +51,9 @@ function betikYorumlayici(bas) {
   const y = shebangYorumlayici(satirlar[0]);
   if (y && /(^|\/)(ba|da|z)?sh$/.test(y)) {
     const m = /^'''exec' '([^']+)' "\$0" "\$@"\s*$/.exec(satirlar[1] || '');
-    if (m) return m[1];
+    if (m) {
+      return m[1];
+    }
   }
   return y;
 }
@@ -55,10 +61,14 @@ function betikYorumlayici(bas) {
 /** PATH'te calistirilabilir dosya (which). */
 function pathteBul(ad, PATH = process.env.PATH) {
   for (const d of String(PATH || '').split(path.delimiter)) {
-    if (!d) continue;
+    if (!d) {
+      continue;
+    }
     const p = path.join(d, ad);
     try {
-      if (fs.statSync(p).isFile()) return p;
+      if (fs.statSync(p).isFile()) {
+        return p;
+      }
     } catch {
       /* bu dizinde yok */
     }
@@ -70,14 +80,18 @@ function pathteBul(ad, PATH = process.env.PATH) {
 function ansiblePythonu(PATH = process.env.PATH) {
   for (const ad of ['ansible-playbook', 'ansible']) {
     const p = pathteBul(ad, PATH);
-    if (!p) continue;
+    if (!p) {
+      continue;
+    }
     try {
       const fd = fs.openSync(p, 'r');
       try {
         const buf = Buffer.alloc(1024);
         const n = fs.readSync(fd, buf, 0, 1024, 0);
         const y = betikYorumlayici(buf.toString('utf8', 0, n));
-        if (y) return y;
+        if (y) {
+          return y;
+        }
       } finally {
         fs.closeSync(fd);
       }
@@ -91,11 +105,17 @@ function ansiblePythonu(PATH = process.env.PATH) {
 /** Denenecek adaylar, oncelik sirasiyla: [komut, on-argumanlar]. */
 function adaylar(env = process.env) {
   const liste = [];
-  if (env.PORTAL_TEST_PYTHON) liste.push([env.PORTAL_TEST_PYTHON, []]);
+  if (env.PORTAL_TEST_PYTHON) {
+    liste.push([env.PORTAL_TEST_PYTHON, []]);
+  }
   liste.push(['python3', []], ['python', []]);
   const a = ansiblePythonu(env.PATH);
-  if (a && !liste.some(([k]) => k === a)) liste.push([a, []]);
-  if (WINDOWS) liste.push(['py', ['-3']]);
+  if (a && !liste.some(([k]) => k === a)) {
+    liste.push([a, []]);
+  }
+  if (WINDOWS) {
+    liste.push(['py', ['-3']]);
+  }
   return liste;
 }
 
@@ -104,9 +124,11 @@ function pythonBul(env = process.env) {
   for (const [komut, on] of adaylar(env)) {
     const r = spawnSync(komut, [...on, '-c', 'import jinja2, yaml'], {
       stdio: 'ignore',
-      env: { ...env, PYTHONDONTWRITEBYTECODE: '1' },
+      env: { ...env, PYTHONDONTWRITEBYTECODE: '1' }
     });
-    if (r.status === 0) return { komut, on };
+    if (r.status === 0) {
+      return { komut, on };
+    }
   }
   return null;
 }
@@ -117,5 +139,5 @@ module.exports = {
   ansiblePythonu,
   pathteBul,
   shebangYorumlayici,
-  betikYorumlayici,
+  betikYorumlayici
 };

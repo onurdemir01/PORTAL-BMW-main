@@ -29,7 +29,7 @@ import {
   jbossLabel,
   majorOfHost,
   normalizeJbossVersion,
-  parseHostKey,
+  parseHostKey
 } from '@/utils/jboss';
 import JbossTag from '@/components/common/JbossTag';
 import { acilincaOdakla } from '@/components/common/pencereKlavye';
@@ -53,7 +53,7 @@ const SAFE_MANUAL_HOST_RE = /^[A-Za-z0-9._-]{1,64}$/;
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
   running: { label: 'ÇALIŞIYOR', className: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
-  stopped: { label: 'DURMUŞ', className: 'bg-red-50 text-red-700 border-red-100' },
+  stopped: { label: 'DURMUŞ', className: 'bg-red-50 text-red-700 border-red-100' }
 };
 
 const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = [] }) => {
@@ -80,9 +80,9 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
   const envs = useMemo(
     () =>
       [...new Set((hosts || []).map((h) => h.env).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b),
+        a.localeCompare(b)
       ),
-    [hosts],
+    [hosts]
   );
   // ÇİPLER MAJÖR BAZINDA. Eskiden ham sürüm string'leri çip oluyordu ("7.3.10",
   // "8.0.7", "8.1.2", "NF" ayrı ayrı) — bir uygulamanın sunucuları birkaç yamaya
@@ -92,8 +92,12 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
     const found = new Set((hosts || []).map(majorOfHost));
     return [...found]
       .sort((a, b) => {
-        if (!a) return 1;
-        if (!b) return -1;
+        if (!a) {
+          return 1;
+        }
+        if (!b) {
+          return -1;
+        }
         return a.localeCompare(b, undefined, { numeric: true });
       })
       .map((m) => ({ key: `major:${m}`, label: jbossLabel(m) }));
@@ -104,10 +108,16 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
     return (hosts || []).filter((h) => {
       if (facet) {
         if (facet.startsWith('major:')) {
-          if (majorOfHost(h) !== facet.slice(6)) return false;
-        } else if (h.env !== facet) return false;
+          if (majorOfHost(h) !== facet.slice(6)) {
+            return false;
+          }
+        } else if (h.env !== facet) {
+          return false;
+        }
       }
-      if (!q) return true;
+      if (!q) {
+        return true;
+      }
       return `${h.host} ${h.env} ${h.jbossVersion} ${jbossLabel(majorOfHost(h))}`
         .toLowerCase()
         .includes(q);
@@ -117,8 +127,11 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
   function toggle(key: string) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
       return next;
     });
   }
@@ -131,8 +144,11 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
     setSelected((prev) => {
       const next = new Set(prev);
       for (const k of keys) {
-        if (allVisibleSelected) next.delete(k);
-        else next.add(k);
+        if (allVisibleSelected) {
+          next.delete(k);
+        } else {
+          next.add(k);
+        }
       }
       return next;
     });
@@ -142,7 +158,7 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
   // kurulumu da işaretlenmişse tek bir ad gönderilir, playbook ikisini de tarar.
   const selectedHostNames = useMemo(
     () => [...new Set([...selected].map((k) => parseHostKey(k).host))],
-    [selected],
+    [selected]
   );
 
   // ELLE GIRIS — turetilmis durum. Hepsi RENDER sirasinda hesaplanir ki geri
@@ -161,12 +177,14 @@ const HostSelectStep: React.FC<Props> = ({ app, busy, onSubmit, initialManual = 
   const manualInInventory = manualTokens.filter((t) => inventoryNames.has(t));
   const manualAlreadyAdded = manualTokens.filter((t) => manual.includes(t));
   const manualNew = manualTokens.filter(
-    (t) => !manualBad.includes(t) && !inventoryNames.has(t) && !manual.includes(t),
+    (t) => !manualBad.includes(t) && !inventoryNames.has(t) && !manual.includes(t)
   );
   const manualCanAdd = manualNew.length > 0 && !manualFormatBad;
 
   function addManual() {
-    if (!manualCanAdd) return;
+    if (!manualCanAdd) {
+      return;
+    }
     setManual((prev) => [...prev, ...manualNew]);
     setManualInput('');
     manualInputRef.current?.focus();

@@ -23,8 +23,9 @@ const F = require('./fixtures/ear-envanter.cjs');
 const PY = spawnSync('python3', ['-c', 'pass']).status === 0 ? 'python3' : null;
 
 test('ER1 CSV hucresi formul enjeksiyonuna kapali', () => {
-  for (const kotu of ['=HYPERLINK("x")', '+1', '-2+3', '@SUM(A1)', '\tx', '\rx'])
+  for (const kotu of ['=HYPERLINK("x")', '+1', '-2+3', '@SUM(A1)', '\tx', '\rx']) {
     assert.ok(rapor.csvHucre(kotu).replace(/^"/, '').startsWith("'"), JSON.stringify(kotu));
+  }
   assert.equal(rapor.csvHucre('a;b'), '"a;b"');
   assert.equal(rapor.csvHucre('a"b'), '"a""b"');
   assert.equal(rapor.csvHucre('a\nb'), '"a\nb"');
@@ -38,17 +39,19 @@ test('ER2 CSV bicimi', () => {
   const c = rapor.csv(
     [
       ['ad', (r) => r.ad],
-      ['sayi', (r) => r.n],
+      ['sayi', (r) => r.n]
     ],
     [
       { ad: 'ÖDEME.ear', n: 3 },
-      { ad: '=x', n: null },
-    ],
+      { ad: '=x', n: null }
+    ]
   );
   assert.ok(c.startsWith('\uFEFFad;sayi\r\n'));
   assert.ok(c.includes('ÖDEME.ear;3\r\n'));
   assert.ok(c.includes("'=x;\r\n"));
-  for (const [g, kolonlar] of Object.entries(rapor.KOLONLAR)) assert.ok(kolonlar.length >= 5, g);
+  for (const [g, kolonlar] of Object.entries(rapor.KOLONLAR)) {
+    assert.ok(kolonlar.length >= 5, g);
+  }
 });
 
 test('ER3 tree.txt', () => {
@@ -58,14 +61,14 @@ test('ER3 tree.txt', () => {
       ['A.war/WEB-INF/lib/b.jar', 'F', '-rw-r--r--', 1, 1, 10, 1761000200, 22, ''],
       ['A.war/WEB-INF/lib/a.jar', 'F', '-rw-r--r--', 1, 1, 10, 1761000100, 21, ''],
       ['A.war/current', 'L', 'lrwxrwxrwx', 1, 1, 3, 1761000000, 23, 'v12'],
-      ['P.war!/WEB-INF/web.xml', 'Z', '', '', '', 77, 1761000000, '', ''],
-    ],
+      ['P.war!/WEB-INF/web.xml', 'Z', '', '', '', 77, 1761000000, '', '']
+    ]
   });
   const t = rapor.agacMetni({
     host: 'APPSRV01',
     kosu: 5,
     uygulama: u,
-    taranmaUtc: '2026-11-04T10:00:00Z',
+    taranmaUtc: '2026-11-04T10:00:00Z'
   });
   const satirlar = t.split('\n');
   assert.ok(satirlar[0].includes('APPSRV01 /vhosting8/ORNEKPANEL.ear'));
@@ -73,7 +76,7 @@ test('ER3 tree.txt', () => {
   assert.ok(libBas > 0);
   assert.ok(
     satirlar[libBas + 1].endsWith(' a.jar') && satirlar[libBas + 2].endsWith(' b.jar'),
-    'mtime artan degil',
+    'mtime artan degil'
   );
   assert.ok(t.includes(' current -> v12'));
   assert.ok(t.includes('P.war!/WEB-INF:'), 'arsiv girisi');
@@ -94,12 +97,12 @@ test('ER4 arsiv adi parcasi', () => {
       uygulamalar: [
         F.ornekUygulama({ ad: 'ÖDEME.ear' }),
         F.ornekUygulama({ ad: 'ÜDEME.ear' }),
-        F.ornekUygulama({ ad: '..' }),
-      ],
+        F.ornekUygulama({ ad: '..' })
+      ]
     }),
     uygulamaSatirlari: [],
     warSatirlari: [],
-    sunucuSatiri: null,
+    sunucuSatiri: null
   });
   const adlar = g.map((x) => x.ad);
   assert.equal(new Set(adlar).size, adlar.length, 'ayni ad iki kez');
@@ -125,10 +128,10 @@ test('ER5 ZIP gercek araclarla acilir', { skip: PY ? false : 'python3 yok' }, ()
           host_sayisi: 2,
           hostlar: ['H1', 'H2'],
           gruplar: [],
-          eksik: [],
-        },
-      ],
-    }),
+          eksik: []
+        }
+      ]
+    })
   );
   const host = zipOlustur(
     rapor.hostZipGirisleri({
@@ -138,23 +141,23 @@ test('ER5 ZIP gercek araclarla acilir', { skip: PY ? false : 'python3 yok' }, ()
       yuk: F.ornekYuk(),
       uygulamaSatirlari: [],
       warSatirlari: [],
-      sunucuSatiri: { host: 'APPSRV01' },
-    }),
+      sunucuSatiri: { host: 'APPSRV01' }
+    })
   );
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ear-zip-'));
   for (const [ad, b] of [
     ['filo.zip', filo],
-    ['host.zip', host],
+    ['host.zip', host]
   ]) {
     fs.writeFileSync(path.join(d, ad), b);
     const r = spawnSync(PY, [
       '-c',
       'import sys, zipfile, json\nz = zipfile.ZipFile(sys.argv[1])\nassert z.testzip() is None\nprint(json.dumps({n: len(z.read(n)) for n in z.namelist()}))',
-      path.join(d, ad),
+      path.join(d, ad)
     ]);
     assert.equal(r.status, 0, String(r.stderr));
     const icerik = JSON.parse(String(r.stdout));
-    if (ad === 'filo.zip')
+    if (ad === 'filo.zip') {
       assert.deepEqual(Object.keys(icerik).sort(), [
         'BENIOKU.txt',
         'eslenikler.csv',
@@ -164,15 +167,15 @@ test('ER5 ZIP gercek araclarla acilir', { skip: PY ? false : 'python3 yok' }, ()
         'kutuphaneler.csv',
         'sunucular.csv',
         'uygulamalar.csv',
-        'warlar.csv',
+        'warlar.csv'
       ]);
-    else {
+    } else {
       assert.ok(icerik['uygulamalar/vhosting8/ORNEKPANEL.ear/tree.txt'] > 0);
       assert.ok(icerik['uygulamalar/vhosting8/ORNEKPANEL.ear/inventory.json'] > 0);
     }
   }
   const inv = JSON.parse(
-    rapor.inventoryJson({ host: 'APPSRV01', kosu: 5, uygulama: F.ornekUygulama() }),
+    rapor.inventoryJson({ host: 'APPSRV01', kosu: 5, uygulama: F.ornekUygulama() })
   );
   assert.equal(inv.agac_satiri, 2);
   assert.ok(!('satirlar' in inv.uygulama), 'inventory.json agaci tasimaz (tree.txt tasir)');

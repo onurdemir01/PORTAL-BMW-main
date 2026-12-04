@@ -70,9 +70,12 @@ const DEFTER_YAPILDI = new Set();
 const DEFTER_MAX = 2000;
 function defterBirKez(serverId, jobId) {
   const k = `${serverId}:${jobId}`;
-  if (DEFTER_YAPILDI.has(k)) return false;
-  if (DEFTER_YAPILDI.size >= DEFTER_MAX)
+  if (DEFTER_YAPILDI.has(k)) {
+    return false;
+  }
+  if (DEFTER_YAPILDI.size >= DEFTER_MAX) {
     DEFTER_YAPILDI.delete(DEFTER_YAPILDI.values().next().value);
+  }
   DEFTER_YAPILDI.add(k);
   return true;
 }
@@ -81,14 +84,16 @@ function defterBirKez(serverId, jobId) {
 // DB kesintisi tum islerin herkese acilmasi demek olurdu.
 async function denyIfNotOwner(req, serverId, jobId) {
   const reqUser = req.session?.user || {};
-  if (reqUser.role === 'Admin') return null;
+  if (reqUser.role === 'Admin') {
+    return null;
+  }
   const me = String(reqUser.username || '').toLowerCase();
   let owner = JOB_OWNER_CACHE.get(`${serverId}:${jobId}`) || null;
   if (!owner) {
     try {
       const { rows } = await db.query(
         `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-        [jobId, serverId],
+        [jobId, serverId]
       );
       owner = rows.length && rows[0].username ? String(rows[0].username).toLowerCase() : null;
     } catch (e) {
@@ -102,7 +107,7 @@ async function denyIfNotOwner(req, serverId, jobId) {
     // calismasi, denetim kaydinda gorunmesi gereken tam olarak bu tur bir olay.
     auditPortal(req, 'scalex_access_denied', {
       result: 'fail',
-      detail: JSON.stringify({ serverId, jobId, owner: owner || null }),
+      detail: JSON.stringify({ serverId, jobId, owner: owner || null })
     });
     return { status: 403, message: 'Bu iş size ait değil.' };
   }
@@ -121,16 +126,16 @@ async function resolveByKey(keyName) {
   if (!row || row.enabled === false) {
     throw Object.assign(
       new Error(
-        `"${keyName}" playbook kaydı tanımlı/etkin değil — Admin > Playbook Kayıtları ekranından tanımlayın.`,
+        `"${keyName}" playbook kaydı tanımlı/etkin değil — Admin > Playbook Kayıtları ekranından tanımlayın.`
       ),
-      { status: 501 },
+      { status: 501 }
     );
   }
   const templateId = playbookRegistry.getEffectiveTemplateId(row);
   if (!templateId) {
     throw Object.assign(
       new Error(`"${keyName}" için AWX Template ID girilmemiş — Admin > Playbook Kayıtları.`),
-      { status: 501 },
+      { status: 501 }
     );
   }
   const serverId = Number(row.awxServerId || process.env.SCALEX_AWX_SERVER_ID || 1);
@@ -170,7 +175,7 @@ async function insertOperationRows({
   status,
   ocoNumber,
   reason,
-  smartTicketId = null,
+  smartTicketId = null
 }) {
   for (const cluster of clusters) {
     await db.query(
@@ -200,8 +205,8 @@ async function insertOperationRows({
         // Bos dizi ile `null` AYRI SEYLER: `null` = grup bilgisi HIC yazilmadi
         // (eski kayit), `[]` = kullanicinin grubu yok. Ikisini birlestirmek,
         // eski kayitlari "grupsuz" sayip gorunurlugu yanlis hesaplardi.
-        Array.isArray(usernameGroups) ? JSON.stringify(usernameGroups.slice(0, 200)) : null,
-      ],
+        Array.isArray(usernameGroups) ? JSON.stringify(usernameGroups.slice(0, 200)) : null
+      ]
     );
   }
 }
@@ -225,7 +230,9 @@ async function insertOperationRows({
 // ICINDE olmak zorunda. Aksi halde kullanici govdeye bir satir ekleyerek
 // goremedigi bir cluster'a dokunabilirdi.
 function normalizeTargets(raw, { clusters, apps }) {
-  if (!Array.isArray(raw) || !raw.length) return null;
+  if (!Array.isArray(raw) || !raw.length) {
+    return null;
+  }
   const clusterSet = new Set(clusters);
   const appSet = new Set(apps);
   const gorulen = new Set();
@@ -233,9 +240,13 @@ function normalizeTargets(raw, { clusters, apps }) {
   for (const t of raw) {
     const cluster = String(t?.cluster || '').trim();
     const name = String(t?.name || '').trim();
-    if (!clusterSet.has(cluster) || !appSet.has(name)) continue;
+    if (!clusterSet.has(cluster) || !appSet.has(name)) {
+      continue;
+    }
     const k = `${cluster}\u0000${name}`;
-    if (gorulen.has(k)) continue;
+    if (gorulen.has(k)) {
+      continue;
+    }
     gorulen.add(k);
     out.push({ cluster, name });
   }
@@ -260,7 +271,7 @@ async function readGateConfig() {
   } catch (e) {
     console.warn(
       '[ScaleX] kapi ayari okunamadi, varsayilan (prod: OCO acik, SMART gerekli) kullaniliyor:',
-      e.message,
+      e.message
     );
     return { serverId: null, templateId: null, svcConfig: {}, hata: e };
   }
@@ -284,8 +295,8 @@ async function resolveGatePolicy(
     tenant = '',
     clusters = [],
     namespace = '',
-    herkesIcin = false,
-  },
+    herkesIcin = false
+  }
 ) {
   const gateCfg = await readGateConfig();
   let smartClientReady = false;
@@ -316,17 +327,19 @@ async function resolveGatePolicy(
         action,
         executionMode,
         clusters,
-        namespace,
-      }),
+        namespace
+      })
     );
-    if (es.skip) skipRule = { field: es.field, value: es.value };
+    if (es.skip) {
+      skipRule = { field: es.field, value: es.value };
+    }
   }
   const policy = launch.gatePolicyFor({
     action,
     executionMode,
     environment,
     ocoConfig: gateCfg.svcConfig.ocoCheck || {},
-    smart: { mode, configured: missing.length === 0, missing, adminSkip, skipRule },
+    smart: { mode, configured: missing.length === 0, missing, adminSkip, skipRule }
   });
   return { policy, gateCfg };
 }
@@ -350,28 +363,28 @@ async function kapiKurallari(req) {
       ...ortak,
       action: 'stop',
       executionMode: 'apply',
-      environment: ORNEK_PROD_DISI_ORTAM,
+      environment: ORNEK_PROD_DISI_ORTAM
     }),
     resolveGatePolicy(req, { ...ortak, action: 'stop', executionMode: 'apply', environment: '' }),
     resolveGatePolicy(req, {
       ...ortak,
       action: 'stop',
       executionMode: 'dry_run',
-      environment: 'prod',
+      environment: 'prod'
     }),
     resolveGatePolicy(req, {
       ...ortak,
       action: 'restore',
       executionMode: 'apply',
-      environment: 'prod',
-    }),
+      environment: 'prod'
+    })
   ]);
   const ozet = (p) => ({ oco: p.oco, smart: p.smart, smartStatus: p.smartStatus });
   return {
     prodDisi: { ortam: ORNEK_PROD_DISI_ORTAM, ...ozet(prodDisi.policy) },
     bilinmeyenOrtam: { prodSayilir: launch.prodSayilirMi(''), ...ozet(bilinmeyen.policy) },
     dryRun: ozet(dryRun.policy),
-    geriAl: { ...ozet(geriAl.policy), gerekceZorunlu: geriAlmaGerekceZorunlu(geriAl.policy) },
+    geriAl: { ...ozet(geriAl.policy), gerekceZorunlu: geriAlmaGerekceZorunlu(geriAl.policy) }
   };
 }
 
@@ -382,7 +395,9 @@ async function kapiKurallari(req) {
 // kez). Bilincli bir RET 4xx'tir; asil kod govdede `upstreamStatus` olarak durur.
 function istemciyeUlasan(status, body) {
   const n = Number(status) || 500;
-  if (n < 500) return { status: n, body };
+  if (n < 500) {
+    return { status: n, body };
+  }
   return { status: 409, body: { ...(body || {}), upstreamStatus: n } };
 }
 
@@ -405,15 +420,17 @@ function istemciyeUlasan(status, body) {
 // AYAR OKUNAMADIYSA asil sebep odur ("Template ID girilmemis" gibi); "SMART hazir degil"
 // demek kullaniciyi yanlis ekrana gonderirdi. Hata oldugu gibi yukari cikar.
 function engelKarari(req, policy, gateCfg, iz) {
-  if (gateCfg?.hata) throw gateCfg.hata;
+  if (gateCfg?.hata) {
+    throw gateCfg.hata;
+  }
   auditPortal(req, 'scalex_gate_decision', {
     result: 'fail',
     detail: JSON.stringify({
       ...iz,
       outcome: 'blocked',
       code: policy.blocked.code,
-      missing: policy.smartMissing || [],
-    }),
+      missing: policy.smartMissing || []
+    })
   });
   return {
     outcome: 'error',
@@ -423,8 +440,8 @@ function engelKarari(req, policy, gateCfg, iz) {
       code: policy.blocked.code,
       gates: { oco: 'not_checked', smart: 'not_configured' },
       missing: policy.smartMissing || [],
-      message: policy.blocked.message,
-    },
+      message: policy.blocked.message
+    }
   };
 }
 
@@ -444,7 +461,7 @@ async function runScaleXGates({
   extraVars,
   reason,
   ocoNumber,
-  ocoAction,
+  ocoAction
 }) {
   const izDetayi = () =>
     JSON.stringify({ env, tenant, clusters, namespace, apps, action, executionMode });
@@ -463,7 +480,7 @@ async function runScaleXGates({
         tenant,
         clusters,
         namespace,
-        action,
+        action
       });
     } else if (policy.smartStatus === 'skipped_by_rule') {
       auditPortal(req, 'scalex_smart_skipped_by_rule', {
@@ -476,8 +493,8 @@ async function runScaleXGates({
           apps,
           action,
           executionMode,
-          rule: policy.smartSkipRule || null,
-        }),
+          rule: policy.smartSkipRule || null
+        })
       });
     }
   };
@@ -510,7 +527,7 @@ async function runScaleXGates({
       namespace,
       apps,
       action,
-      executionMode,
+      executionMode
     });
   }
 
@@ -521,7 +538,7 @@ async function runScaleXGates({
       gateCfg?.hata ||
       Object.assign(new Error('ScaleX kapı ayarı okunamadı; iş güvenlik gereği başlatılmadı.'), {
         status: 409,
-        code: 'scalex_not_configured',
+        code: 'scalex_not_configured'
       })
     );
   }
@@ -535,7 +552,7 @@ async function runScaleXGates({
     action,
     executionMode,
     clusters,
-    namespace,
+    namespace
   });
 
   // ── OCO KAPISI AYARI ────────────────────────────────────────────────────────
@@ -552,13 +569,13 @@ async function runScaleXGates({
       enabled: ocoAdminEnabled && policy.oco === 'require',
       // Liste verilmisse ortak kapi ONU kullanir; verilmemisse bugunku prod
       // kurali gecerli kalir (bkz. change-gates.isOcoGateApplicable).
-      ...(ocoEnvironments ? { environments: ocoEnvironments } : {}),
+      ...(ocoEnvironments ? { environments: ocoEnvironments } : {})
     },
     // SMART AYARI YALNIZCA SMART DEVREDEYKEN ortak kapiya gider. Kip `oco_only` ya da
     // admin'in kisisel tercihi varken dolu bir ayar gecmek, ortak kapinin bilet acmasi
     // demek olurdu; ayrica bu nesne ZAMANLANAN plana da yazilir ve pencere saatinde
     // onay kapisini ORADAN okurlar.
-    smartApproval: policy.smart === 'require' ? svcConfig.smartApproval || {} : {},
+    smartApproval: policy.smart === 'require' ? svcConfig.smartApproval || {} : {}
   };
 
   const radius = launch.computeBlastRadius({
@@ -566,7 +583,7 @@ async function runScaleXGates({
     apps,
     environment: env,
     action,
-    executionMode,
+    executionMode
   });
   // ── IS ERTELENECEKSE "PROMPT ON LAUNCH" SIMDI DENETLENIR (2026-10-14) ───────
   // Pencere saatinde isi ScaleX DEGIL ortak OCO zamanlayicisi baslatir
@@ -581,7 +598,7 @@ async function runScaleXGates({
   const zamanlanacak = policy.schedulable === true && ocoAction === 'schedule';
   if (zamanlanacak || policy.smart === 'require') {
     await assertSablonDegiskenKabulEdiyor(runServerId, runTemplateId, extraVars, {
-      label: `ScaleX ${action} (${executionMode}) - ${namespace} @ ${clusters.join(',')}`,
+      label: `ScaleX ${action} (${executionMode}) - ${namespace} @ ${clusters.join(',')}`
     });
   }
 
@@ -596,7 +613,7 @@ async function runScaleXGates({
     targetReplicas,
     radius,
     reason,
-    ocoNumber,
+    ocoNumber
   });
   const decision = await launch.gates.runChangeGates({
     // GERCEK sunucu/template kimligi — 0 DEGIL. SMART onayi geldiginde bilet
@@ -634,7 +651,7 @@ async function runScaleXGates({
       // portal tarafindan iptal edilememesi demek olurdu.
       throw Object.assign(
         new Error('ScaleX zamanlamasi portal tarafinda tutulur — AWX schedule kullanilmaz.'),
-        { status: 500 },
+        { status: 500 }
       );
     },
     friendlyAwxError: (e) => ({ status: e.status || 502, message: e.message }),
@@ -642,7 +659,7 @@ async function runScaleXGates({
     // SAYIP sabit bir DIZI donduruyordu; Smart istemcisi nesne bekledigi icin anahtarlar
     // "0, 1, 2..." oluyordu ve bilet hic acilamazdi.
     buildSmartMetadata: (metadataFieldsRaw, ctx) =>
-      buildScaleXSmartMetadata(metadataFieldsRaw, ctx, scalexOzet),
+      buildScaleXSmartMetadata(metadataFieldsRaw, ctx, scalexOzet)
   });
 
   // IZ: kapinin her karari — is baslamamis olsa bile — denetime yazilir.
@@ -663,8 +680,8 @@ async function runScaleXGates({
         ocoExpired: decision?.body?.ocoExpired ?? false,
         ocoScheduled: decision?.body?.ocoScheduled ?? false,
         pendingApproval: decision?.body?.pendingApproval ?? false,
-        ticketId: decision?.body?.ticketId ?? null,
-      }),
+        ticketId: decision?.body?.ticketId ?? null
+      })
     });
   }
 
@@ -692,13 +709,13 @@ async function runScaleXGates({
         jobId: null,
         ocoNumber,
         reason,
-        ...ek,
+        ...ek
       });
     if (body.pendingApproval && body.ticketId) {
       await bekleyenKayit({
         requestKey: `smart:${body.ticketId}`,
         status: 'PENDING_APPROVAL',
-        smartTicketId: Number(body.ticketId),
+        smartTicketId: Number(body.ticketId)
       });
       ocoKapaliIz();
     } else if (body.ocoScheduled && body.scheduleId != null) {
@@ -712,7 +729,7 @@ async function runScaleXGates({
     // Ekran "zamanlayayim mi" diye YALNIZCA zamanlanabilir bir istekte sorar.
     return {
       outcome: 'respond',
-      body: body.ocoDeferred ? { ...body, schedulable: policy.schedulable === true } : body,
+      body: body.ocoDeferred ? { ...body, schedulable: policy.schedulable === true } : body
     };
   }
   if (decision?.outcome !== 'proceed') {
@@ -724,8 +741,8 @@ async function runScaleXGates({
         ok: false,
         upstreamStatus: 500,
         message:
-          'Değişiklik kapısı beklenmeyen bir sonuç döndürdü; iş güvenlik gereği başlatılmadı.',
-      },
+          'Değişiklik kapısı beklenmeyen bir sonuç döndürdü; iş güvenlik gereği başlatılmadı.'
+      }
     };
   }
 
@@ -735,7 +752,7 @@ async function runScaleXGates({
   // onaysiz birakmasin diye is burada durur.
   if (policy.smart === 'require') {
     console.error(
-      '[ScaleX] SMART gerekli dendi ama ortak kapi bilet acmadan gecti — is BASLATILMADI',
+      '[ScaleX] SMART gerekli dendi ama ortak kapi bilet acmadan gecti — is BASLATILMADI'
     );
     auditPortal(req, 'scalex_gate_decision', {
       result: 'fail',
@@ -747,8 +764,8 @@ async function runScaleXGates({
         apps,
         action,
         executionMode,
-        outcome: 'inconsistent',
-      }),
+        outcome: 'inconsistent'
+      })
     });
     return {
       outcome: 'error',
@@ -757,8 +774,8 @@ async function runScaleXGates({
         ok: false,
         code: 'gate_inconsistent',
         message:
-          'SMART onayı gerekiyor ancak onay kaydı açılmadı; iş güvenlik gereği başlatılmadı. Yöneticinize bildirin.',
-      },
+          'SMART onayı gerekiyor ancak onay kaydı açılmadı; iş güvenlik gereği başlatılmadı. Yöneticinize bildirin.'
+      }
     };
   }
 
@@ -784,8 +801,11 @@ async function acquireRestoreLocks({ env, tenant, clusters, namespace, apps }) {
     for (const app of apps) {
       const target = { env, tenant, clusterName: cluster, namespace, appName: app };
       const outcome = await state.tryLockRestore(target);
-      if (outcome === 'locked') acquired.push(target);
-      else if (outcome === 'busy') busy.push({ cluster, app });
+      if (outcome === 'locked') {
+        acquired.push(target);
+      } else if (outcome === 'busy') {
+        busy.push({ cluster, app });
+      }
     }
   }
   if (busy.length) {
@@ -813,7 +833,7 @@ function restoreConflictBody(busy) {
     busy,
     message:
       `Bu uygulamalar için zaten bir geri alma işlemi sürüyor: ${list}. ` +
-      'İş bitince “Şu an durdurulmuş” listesi kendiliğinden güncellenir.',
+      'İş bitince “Şu an durdurulmuş” listesi kendiliğinden güncellenir.'
   };
 }
 
@@ -835,7 +855,9 @@ function asyncRoute(fn) {
   return (req, res) =>
     fn(req, res).catch((err) => {
       const status = err.status || 500;
-      if (status >= 500) console.error('[ScaleX]', err);
+      if (status >= 500) {
+        console.error('[ScaleX]', err);
+      }
       const safeMsg =
         status === 500 && !err.code ? 'Beklenmeyen bir sunucu hatası oluştu.' : err.message;
       res.status(status).json({ ok: false, message: safeMsg, code: err.code });
@@ -863,11 +885,17 @@ function eylemRoute(fn) {
     fn(req, res).catch((err) => {
       const asil = err.status || 500;
       const status = (() => {
-        if (asil === 501) return 409;
-        if ([502, 503, 504].includes(asil)) return 424;
+        if (asil === 501) {
+          return 409;
+        }
+        if ([502, 503, 504].includes(asil)) {
+          return 424;
+        }
         return asil;
       })();
-      if (asil >= 500) console.error('[ScaleX]', err);
+      if (asil >= 500) {
+        console.error('[ScaleX]', err);
+      }
       const safeMsg =
         asil === 500 && !err.code ? 'Beklenmeyen bir sunucu hatası oluştu.' : err.message;
       res.status(status).json({
@@ -876,11 +904,15 @@ function eylemRoute(fn) {
         code:
           err.code ||
           (() => {
-            if (asil === 501) return 'scalex_not_configured';
-            if (status === 424) return 'awx_unreachable';
+            if (asil === 501) {
+              return 'scalex_not_configured';
+            }
+            if (status === 424) {
+              return 'awx_unreachable';
+            }
             return undefined;
           })(),
-        ...(status !== asil ? { upstreamStatus: asil } : {}),
+        ...(status !== asil ? { upstreamStatus: asil } : {})
       });
     });
 }
@@ -895,11 +927,11 @@ async function resolveScope(req, { requireApps = true } = {}) {
   const namespace = String(b.namespace || '').trim();
   const clusters = [
     ...new Set(
-      (Array.isArray(b.clusters) ? b.clusters : []).map((c) => String(c).trim()).filter(Boolean),
-    ),
+      (Array.isArray(b.clusters) ? b.clusters : []).map((c) => String(c).trim()).filter(Boolean)
+    )
   ];
   const apps = [
-    ...new Set((Array.isArray(b.apps) ? b.apps : []).map((a) => String(a).trim()).filter(Boolean)),
+    ...new Set((Array.isArray(b.apps) ? b.apps : []).map((a) => String(a).trim()).filter(Boolean))
   ];
   // ── EK NAMESPACE'LER (TEK ISTE COK NAMESPACE) ──────────────────────────────
   //
@@ -914,8 +946,8 @@ async function resolveScope(req, { requireApps = true } = {}) {
     ...new Set(
       [namespace, ...(Array.isArray(b.namespaces) ? b.namespaces : [])]
         .map((n) => String(n).trim())
-        .filter(Boolean),
-    ),
+        .filter(Boolean)
+    )
   ];
 
   // ── GIRDI SINIRLARI, DB'YE VE AWX'E GITMEDEN (2026-10-14) ───────────────────
@@ -931,27 +963,33 @@ async function resolveScope(req, { requireApps = true } = {}) {
     throw Object.assign(
       new Error(
         `Tek keşifte en fazla ${nsTavani} namespace taranabilir (yönetici ayarı); ` +
-          `${namespaces.length} gönderildi. Kapsamı daraltın.`,
+          `${namespaces.length} gönderildi. Kapsamı daraltın.`
       ),
-      { status: 400, code: 'scalex_too_many_namespaces' },
+      { status: 400, code: 'scalex_too_many_namespaces' }
     );
   }
-  for (const ns of namespaces) launch.assertValidDiscoveryTargets({ namespace: ns });
+  for (const ns of namespaces) {
+    launch.assertValidDiscoveryTargets({ namespace: ns });
+  }
   const uygulamaSiniri = config.TUNABLES.SCALEX_MAX_TARGETS.hardMax;
   if (apps.length > uygulamaSiniri) {
     throw Object.assign(
       new Error(
-        `Tek istekte en fazla ${uygulamaSiniri} uygulama gönderilebilir; ${apps.length} gönderildi.`,
+        `Tek istekte en fazla ${uygulamaSiniri} uygulama gönderilebilir; ${apps.length} gönderildi.`
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
 
-  if (!env || !tenant) throw Object.assign(new Error('env ve tenant zorunlu.'), { status: 400 });
-  if (!clusters.length)
+  if (!env || !tenant) {
+    throw Object.assign(new Error('env ve tenant zorunlu.'), { status: 400 });
+  }
+  if (!clusters.length) {
     throw Object.assign(new Error('En az bir cluster seçilmeli.'), { status: 400 });
-  if (requireApps && !apps.length)
+  }
+  if (requireApps && !apps.length) {
     throw Object.assign(new Error('En az bir uygulama seçilmeli.'), { status: 400 });
+  }
 
   await catalog.assertClustersExist({ env, tenant, clusters });
   // HER namespace icin AYRI yetki kontrolu. `namespaces` bos degilse `namespace`
@@ -959,8 +997,9 @@ async function resolveScope(req, { requireApps = true } = {}) {
   for (const ns of namespaces.length ? namespaces : [namespace]) {
     await catalog.assertNamespaceAllowed({ env, tenant, clusters, namespace: ns, user });
   }
-  if (apps.length)
+  if (apps.length) {
     await catalog.assertAppsAllowed({ env, tenant, clusters, namespace, apps, user });
+  }
 
   return { user, env, tenant, namespace, namespaces, clusters, apps };
 }
@@ -984,9 +1023,13 @@ const ONKONTROL_BELLEK = new Map();
 const onkontrolAnahtari = (serverId, templateId) => `${Number(serverId)}:${Number(templateId)}`;
 
 async function assertSablonDegiskenKabulEdiyor(serverId, templateId, extraVars, { label }) {
-  if (!extraVars || typeof extraVars !== 'object' || Object.keys(extraVars).length === 0) return;
+  if (!extraVars || typeof extraVars !== 'object' || Object.keys(extraVars).length === 0) {
+    return;
+  }
   const k = onkontrolAnahtari(serverId, templateId);
-  if ((ONKONTROL_BELLEK.get(k) || 0) > Date.now()) return;
+  if ((ONKONTROL_BELLEK.get(k) || 0) > Date.now()) {
+    return;
+  }
   let ayar;
   try {
     ayar = await runner.getTemplateLaunchSettingsOnServer(serverId, templateId);
@@ -998,10 +1041,12 @@ async function assertSablonDegiskenKabulEdiyor(serverId, templateId, extraVars, 
       templateId,
       templateName: ayar.name,
       label,
-      degiskenSayisi: Object.keys(extraVars).length,
+      degiskenSayisi: Object.keys(extraVars).length
     });
   }
-  if (ayar.askVariablesOnLaunch === true) ONKONTROL_BELLEK.set(k, Date.now() + ONKONTROL_TTL_MS);
+  if (ayar.askVariablesOnLaunch === true) {
+    ONKONTROL_BELLEK.set(k, Date.now() + ONKONTROL_TTL_MS);
+  }
 }
 
 async function launchOnAwx({ keyName, extraVars, req, label }) {
@@ -1017,7 +1062,7 @@ async function launchOnAwx({ keyName, extraVars, req, label }) {
     '',
     req.session?.user,
     // Anket tanimi kisa sure hatirlansin (her baslatmada bir AWX cagrisi daha).
-    { anketBellegi: true },
+    { anketBellegi: true }
   );
   // EMNIYET AGI: AWX degiskenleri YOK SAYDIYSA is yanlis girdiyle kosuyor demektir.
   const yutulan = (job.ignoredFields || []).filter((ad) => String(ad).startsWith('extra_vars'));
@@ -1026,13 +1071,13 @@ async function launchOnAwx({ keyName, extraVars, req, label }) {
     await runner
       .cancelJobOnServer(serverId, job.jobId)
       .catch((e) =>
-        console.warn(`[ScaleX] yutulan degiskenli is #${job.jobId} iptal edilemedi:`, e.message),
+        console.warn(`[ScaleX] yutulan degiskenli is #${job.jobId} iptal edilemedi:`, e.message)
       );
     throw templatePreflight.promptKapaliHatasi({
       templateId,
       templateName: '',
       label,
-      degiskenSayisi: yutulan.length,
+      degiskenSayisi: yutulan.length
     });
   }
   rememberJobOwner(serverId, job.jobId, currentUser(req).username);
@@ -1047,8 +1092,8 @@ async function launchOnAwx({ keyName, extraVars, req, label }) {
         label.slice(0, 500),
         job.jobId,
         job.status,
-        JSON.stringify({ label }),
-      ],
+        JSON.stringify({ label })
+      ]
     );
   } catch (e) {
     // Gecmis kaydi yazilamadi — is ZATEN BASLADI, geri alinamaz. Sessizce yutmak yerine
@@ -1069,13 +1114,13 @@ async function capabilitiesExtraVars({ env, tenant, clusters }) {
       tenant,
       clusters,
       hosts: (await admin.resolveTerminalHosts(env, tenant, clusters)).hosts,
-      meta: await admin.resolveClusterMeta(env, tenant, clusters),
+      meta: await admin.resolveClusterMeta(env, tenant, clusters)
     }),
     target_platform: tenant,
     target_environment: env,
     target_namespace: '',
     scalex_target_clusters: clusters,
-    discovery_mode: 'capabilities',
+    discovery_mode: 'capabilities'
   };
 }
 
@@ -1085,7 +1130,7 @@ function capsDeps() {
     list: (q) => clusterCaps.list(q),
     getStatus: (serverId, jobId) => runner.getJobStatusOnServer(serverId, jobId),
     parse: (artifacts) => result.extractDiscoveryResult(artifacts),
-    save: (rec) => clusterCaps.save(rec),
+    save: (rec) => clusterCaps.save(rec)
   };
 }
 
@@ -1096,7 +1141,9 @@ function initScaleX(app) {
   let requireAuth = (req, res) => res.status(401).json({ ok: false, message: 'Auth modülü yok.' });
   try {
     const authMod = require('../auth/index.cjs');
-    if (typeof authMod.requireAuth === 'function') requireAuth = authMod.requireAuth;
+    if (typeof authMod.requireAuth === 'function') {
+      requireAuth = authMod.requireAuth;
+    }
   } catch {
     /* auth yoksa deny kalir */
   }
@@ -1107,8 +1154,9 @@ function initScaleX(app) {
   router.use(requireAuth);
   try {
     router.use(require('../auth/visibility.cjs').requireVisiblePrefix('ScaleX'));
-  } catch {
-    /* gorunurluk motoru yoksa auth tek basina korur */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('ScaleX', e));
   }
 
   // ── Ayarlar — EKRANIN SINIRLARI SUNUCUDAN OGRENMESI ──────────────────────
@@ -1124,7 +1172,7 @@ function initScaleX(app) {
     '/config',
     asyncRoute(async (_req, res) => {
       res.json({ ok: true, ...require('./config.cjs').publicConfig() });
-    }),
+    })
   );
 
   // ── KAPI OZETI: SECIM SURERKEN EKRANIN SOYLEDIGI KURAL (2026-10-14) ───────
@@ -1146,7 +1194,9 @@ function initScaleX(app) {
       const env = String(req.query.env || '')
         .trim()
         .slice(0, 64);
-      if (!env) return res.status(400).json({ ok: false, message: 'env zorunlu.' });
+      if (!env) {
+        return res.status(400).json({ ok: false, message: 'env zorunlu.' });
+      }
       const tenant = String(req.query.tenant || '')
         .trim()
         .slice(0, 128);
@@ -1162,7 +1212,7 @@ function initScaleX(app) {
           environment: env,
           tenant,
           clusters,
-          namespace: '',
+          namespace: ''
         }),
         resolveGatePolicy(req, {
           action: 'restore',
@@ -1170,8 +1220,8 @@ function initScaleX(app) {
           environment: env,
           tenant,
           clusters,
-          namespace: '',
-        }),
+          namespace: ''
+        })
       ]);
       const sa = degisiklik.gateCfg.svcConfig.smartApproval || {};
       res.json({
@@ -1186,11 +1236,11 @@ function initScaleX(app) {
           launch.gates
             .parseSmartSkipRules(sa.skipWhen)
             .rules.some((r) =>
-              ['namespace', 'action'].includes(String(r.field || '').toLowerCase()),
+              ['namespace', 'action'].includes(String(r.field || '').toLowerCase())
             ),
-        configError: degisiklik.gateCfg.hata ? degisiklik.gateCfg.hata.message : null,
+        configError: degisiklik.gateCfg.hata ? degisiklik.gateCfg.hata.message : null
       });
-    }),
+    })
   );
 
   // ── Katalog ───────────────────────────────────────────────────────────────
@@ -1198,7 +1248,7 @@ function initScaleX(app) {
     '/clusters',
     asyncRoute(async (req, res) => {
       res.json({ ok: true, tree: await catalog.getClusterTree() });
-    }),
+    })
   );
 
   router.get(
@@ -1219,10 +1269,10 @@ function initScaleX(app) {
           env,
           tenant,
           clusterNames: clusters,
-          user: currentUser(req),
-        })),
+          user: currentUser(req)
+        }))
       });
-    }),
+    })
   );
 
   // UYGULAMA LISTESI — ANINDA, AWX'e HIC DOKUNMADAN.
@@ -1243,7 +1293,7 @@ function initScaleX(app) {
         .filter(Boolean);
       if (!env || !tenant || !namespace || !clusters.length) {
         throw Object.assign(new Error('env, tenant, namespace ve clusters zorunlu.'), {
-          status: 400,
+          status: 400
         });
       }
       // Namespace adi `oc` komut satirina GITMIYOR ama katalog sorgusuna giriyor;
@@ -1256,9 +1306,9 @@ function initScaleX(app) {
       await catalog.assertNamespaceAllowed({ env, tenant, clusters, namespace, user });
       res.json({
         ok: true,
-        ...(await catalog.listApps({ env, tenant, clusterNames: clusters, namespace, user })),
+        ...(await catalog.listApps({ env, tenant, clusterNames: clusters, namespace, user }))
       });
-    }),
+    })
   );
 
   // ── Kesif (salt okunur) ───────────────────────────────────────────────────
@@ -1269,7 +1319,7 @@ function initScaleX(app) {
         ? req.body.mode
         : 'workloads';
       const { env, tenant, namespace, namespaces, clusters, apps } = await resolveScope(req, {
-        requireApps: mode === 'health',
+        requireApps: mode === 'health'
       });
       // ── COK NAMESPACE YALNIZCA `workloads` ve `state`TE ──────────────────────
       //
@@ -1284,9 +1334,9 @@ function initScaleX(app) {
       if (ekNamespaceVar && mode !== 'workloads' && mode !== 'state') {
         throw Object.assign(
           new Error(
-            `Çoklu namespace yalnızca 'workloads' ve 'state' keşfinde desteklenir (mode=${mode}).`,
+            `Çoklu namespace yalnızca 'workloads' ve 'state' keşfinde desteklenir (mode=${mode}).`
           ),
-          { status: 400 },
+          { status: 400 }
         );
       }
       // Kesif de bu degerleri playbook'a, oradan `oc` komut satirina tasiyor — `/preview`
@@ -1347,15 +1397,15 @@ function initScaleX(app) {
                 ...new Set(
                   rows
                     .filter((r) => clusters.includes(r.clusterName) && r.namespace === namespace)
-                    .map((r) => r.appName),
-                ),
+                    .map((r) => r.appName)
+                )
               ])
               .catch((e) => {
                 // BEST-EFFORT: uretilemezse kesif YINE KOSAR, yalnizca "ayakta mi"
                 // sorusu cevapsiz kalir.
                 console.warn('[ScaleX] canli yoklama listesi uretilemedi:', e.message);
                 return [];
-              }),
+              })
       ]);
       // IKI BICIM BIRDEN GONDERILIR:
       //   `scalex_cluster_kinds` -> CLUSTER BASINA sozluk (yeni, asil yol)
@@ -1370,7 +1420,7 @@ function initScaleX(app) {
           tenant,
           clusters,
           hosts: terminal.hosts,
-          meta,
+          meta
         }),
         target_platform: tenant,
         target_environment: env,
@@ -1387,17 +1437,17 @@ function initScaleX(app) {
         ...(Object.keys(clusterKinds).length
           ? {
               scalex_cluster_kinds: Object.fromEntries(
-                Object.entries(clusterKinds).map(([c, k]) => [c, k.join(',')]),
-              ),
+                Object.entries(clusterKinds).map(([c, k]) => [c, k.join(',')])
+              )
             }
           : {}),
-        ...(liveProbe.length ? { scalex_live_probe_apps: liveProbe.join(',') } : {}),
+        ...(liveProbe.length ? { scalex_live_probe_apps: liveProbe.join(',') } : {})
       };
       const job = await launchOnAwx({
         keyName: DISCOVERY_KEY,
         extraVars,
         req,
-        label: `ScaleX keşif (${mode}) — ${namespace}`,
+        label: `ScaleX keşif (${mode}) — ${namespace}`
       });
 
       // ── YETENEK ONBELLEGI: ARKA PLANDA, KULLANICI BEKLEMEZ ─────────────────
@@ -1422,9 +1472,9 @@ function initScaleX(app) {
                   keyName: DISCOVERY_KEY,
                   extraVars: await capabilitiesExtraVars({ env, tenant, clusters: hedefler }),
                   req,
-                  label: 'ScaleX yetenek taraması (arka plan)',
-                }),
-            },
+                  label: 'ScaleX yetenek taraması (arka plan)'
+                })
+            }
           })
           .catch(() => {});
       }
@@ -1437,7 +1487,7 @@ function initScaleX(app) {
             serverId: job.serverId,
             jobId: job.jobId,
             scannedBy,
-            deps: capsDeps(),
+            deps: capsDeps()
           })
           .catch((e) => console.warn('[ScaleX] yetenek taramasi izlenemedi:', e.message));
       }
@@ -1452,17 +1502,17 @@ function initScaleX(app) {
         namespaces,
         clusters,
         mode,
-        full: apps.length === 0,
+        full: apps.length === 0
       });
 
       // IZ: kesif salt-okunur ama YINE DE kullanici girdisini (`namespace`,
       // `target_app_names`) AWX uzerinden `oc` komut satirina tasiyor. Denetim kaydi
       // olmadan "bu namespace'i kim taratti" sorusu yanitlanamiyordu.
       auditPortal(req, 'scalex_discovery', {
-        detail: JSON.stringify({ env, tenant, clusters, namespace, apps, mode, jobId: job.jobId }),
+        detail: JSON.stringify({ env, tenant, clusters, namespace, apps, mode, jobId: job.jobId })
       });
       res.json({ ok: true, mode, ...job });
-    }),
+    })
   );
 
   // ── NAMESPACE TARAMASI (canli) ─────────────────────────────────────────────
@@ -1486,15 +1536,15 @@ function initScaleX(app) {
       const tenant = String(b.tenant || '').trim();
       const clusters = [
         ...new Set(
-          (Array.isArray(b.clusters) ? b.clusters : [])
-            .map((c) => String(c).trim())
-            .filter(Boolean),
-        ),
+          (Array.isArray(b.clusters) ? b.clusters : []).map((c) => String(c).trim()).filter(Boolean)
+        )
       ];
-      if (!env || !tenant)
+      if (!env || !tenant) {
         throw Object.assign(new Error('env ve tenant zorunlu.'), { status: 400 });
-      if (!clusters.length)
+      }
+      if (!clusters.length) {
         throw Object.assign(new Error('En az bir cluster seçilmeli.'), { status: 400 });
+      }
       // Namespace HENUZ YOK — taranacak olan o. Bu yuzden `assertNamespaceAllowed`
       // cagrilamaz; kapi cluster duzeyinde kurulur. Namespace bazli yetki, listeyi
       // OKURKEN uygulanmaya devam ediyor (catalog.getNamespaces → restrictions),
@@ -1509,26 +1559,26 @@ function initScaleX(app) {
           tenant,
           clusters,
           hosts: (await admin.resolveTerminalHosts(env, tenant, clusters)).hosts,
-          meta: await admin.resolveClusterMeta(env, tenant, clusters),
+          meta: await admin.resolveClusterMeta(env, tenant, clusters)
         }),
         ...ocp.buildOcpRuntimeVars(
           await require('../logx/v2/ocp-runtime-config.cjs')
             .getConfig()
-            .catch(() => ({})),
-        ),
+            .catch(() => ({}))
+        )
       };
 
       const job = await launchOnAwx({
         keyName: 'logx_ocp_namespace_discovery',
         extraVars,
         req,
-        label: `ScaleX namespace taraması — ${tenant}/${env}`,
+        label: `ScaleX namespace taraması — ${tenant}/${env}`
       });
       auditPortal(req, 'scalex_namespace_discovery', {
-        detail: JSON.stringify({ env, tenant, clusters, jobId: job.jobId }),
+        detail: JSON.stringify({ env, tenant, clusters, jobId: job.jobId })
       });
       res.json({ ok: true, ...job });
-    }),
+    })
   );
 
   router.get(
@@ -1537,7 +1587,9 @@ function initScaleX(app) {
       const serverId = Number(req.params.serverId);
       const jobId = Number(req.params.jobId);
       const denied = await denyIfNotOwner(req, serverId, jobId);
-      if (denied) return res.status(denied.status).json({ ok: false, message: denied.message });
+      if (denied) {
+        return res.status(denied.status).json({ ok: false, message: denied.message });
+      }
       const env = String(req.query.env || '').trim();
       const tenant = String(req.query.tenant || '').trim();
 
@@ -1553,7 +1605,7 @@ function initScaleX(app) {
           const normalized = await require('../logx/v2/ocp.cjs').cacheNamespaceDiscovery({
             env,
             tenant,
-            artifacts: status.artifacts,
+            artifacts: status.artifacts
           });
           clusters = normalized.clusters || [];
           auditPortal(req, 'scalex_namespace_discovery_result', {
@@ -1564,9 +1616,9 @@ function initScaleX(app) {
               clusters: clusters.map((c) => ({
                 cluster: c.cluster_name,
                 status: c.status,
-                count: (c.namespaces || []).length,
-              })),
-            }),
+                count: (c.namespaces || []).length
+              }))
+            })
           });
         } catch (e) {
           // Onbellek yazimi BEST-EFFORT; tarama sonucu bu yuzden gizlenmez.
@@ -1585,11 +1637,11 @@ function initScaleX(app) {
           cluster: c.cluster_name,
           status: c.status,
           count: (c.namespaces || []).length,
-          error: c.error || '',
+          error: c.error || ''
         })),
-        message: status.errorMessage || undefined,
+        message: status.errorMessage || undefined
       });
-    }),
+    })
   );
 
   router.get(
@@ -1598,7 +1650,9 @@ function initScaleX(app) {
       const serverId = Number(req.params.serverId);
       const jobId = Number(req.params.jobId);
       const denied = await denyIfNotOwner(req, serverId, jobId);
-      if (denied) return res.status(denied.status).json({ ok: false, message: denied.message });
+      if (denied) {
+        return res.status(denied.status).json({ ok: false, message: denied.message });
+      }
       // IS BITMEDEN STDOUT INDIRILMEZ.
       //
       // Bu uc her 3 saniyede bir yoklaniyor ve her yoklamada isin stdout'unun
@@ -1658,7 +1712,7 @@ function initScaleX(app) {
               phase: st.phase,
               stoppedBy: st.createdBy,
               workloadKind: st.kind,
-              legacy: st.legacy,
+              legacy: st.legacy
             })),
             // CANLI REPLICA: "ConfigMap yok" ile "uygulama kapali" ayri sorular.
             liveStates: (parsed.live || []).map((lv) => ({
@@ -1668,8 +1722,8 @@ function initScaleX(app) {
               namespace: lv.namespace || parsed.namespace,
               appName: lv.appName,
               readyReplicas: lv.readyReplicas,
-              workloadAbsent: lv.workloadAbsent,
-            })),
+              workloadAbsent: lv.workloadAbsent
+            }))
           });
         } catch (e) {
           // Sapma tazelenemedi — kesif sonucunu GIZLEME. Kullanici listeyi yine gorur,
@@ -1699,8 +1753,8 @@ function initScaleX(app) {
               failedClusters: parsed ? parsed.failedClusters : [],
               counts: parsed ? parsed.counts : null,
               workloads: parsed?.workloads ? parsed.workloads.length : undefined,
-              states: parsed?.states ? parsed.states.length : undefined,
-            }),
+              states: parsed?.states ? parsed.states.length : undefined
+            })
           });
         }
 
@@ -1720,8 +1774,8 @@ function initScaleX(app) {
               namespace: parsed.namespace,
               kindReports: (parsed.kindReports || []).map((k) => ({
                 ...k,
-                namespace: k.namespace || parsed.namespace,
-              })),
+                namespace: k.namespace || parsed.namespace
+              }))
             });
           } catch (e) {
             // Birikim BEST-EFFORT: yazilamadiysa kesif sonucu GIZLENMEZ. Bu bir denetim
@@ -1747,7 +1801,7 @@ function initScaleX(app) {
               awxJobId: jobId,
               // Is duzeyi kirilim: AWX zamanlari + playbook paylari.
               job: { created: status.created, started: status.started, finished: status.finished },
-              playbookTiming: parsed.playbookTiming,
+              playbookTiming: parsed.playbookTiming
             });
           } catch (e) {
             // BEST-EFFORT: olcum yazilamadiysa kesif sonucu GIZLENMEZ.
@@ -1771,7 +1825,7 @@ function initScaleX(app) {
             await capsRefresh.kaydetYetenekler(parsed, {
               save: (rec) => clusterCaps.save(rec),
               scannedBy: currentUser(req).username,
-              awxJobId: jobId,
+              awxJobId: jobId
             });
           } catch (e) {
             // BEST-EFFORT: yazilamadiysa tarama sonucu GIZLENMEZ; yalnizca bir
@@ -1807,17 +1861,23 @@ function initScaleX(app) {
             const perScope = new Map();
             const anahtar = (c, ns) => `${c}\u0000${ns}`;
             for (const c of parsed.clusters || []) {
-              if (basarisiz.has(c)) continue;
+              if (basarisiz.has(c)) {
+                continue;
+              }
               // TARANMIS her namespace icin bir girdi — is yuku BULUNMASA DA.
               // Bos birakmak, "tarandi ve hicbir sey yok" halini yazamamak olurdu
               // ve o namespace'in bayat katalogu sonsuza dek kalirdi.
-              for (const ns of taranan) perScope.set(anahtar(c, ns), []);
+              for (const ns of taranan) {
+                perScope.set(anahtar(c, ns), []);
+              }
             }
             for (const w of parsed.workloads || []) {
               const arr = perScope.get(anahtar(w.cluster, w.namespace || parsed.namespace));
               // Taranamayan bir cluster'in ya da taranmamis bir namespace'in satiri
               // olmamali; olduysa da yazmayiz.
-              if (arr) arr.push({ name: w.name, kind: w.kind, replicas: null, image: null });
+              if (arr) {
+                arr.push({ name: w.name, kind: w.kind, replicas: null, image: null });
+              }
             }
             const entries = [...perScope.entries()].map(([k, objects]) => {
               const [clusterName, namespace] = k.split('\u0000');
@@ -1828,7 +1888,7 @@ function initScaleX(app) {
                 env: parsed.environment,
                 tenant: parsed.platform,
                 entries,
-                source: 'discovery',
+                source: 'discovery'
               });
             }
           } catch (e) {
@@ -1844,14 +1904,14 @@ function initScaleX(app) {
         status: status.status,
         finished: !!status.finished,
         failed: !!status.failed,
-        result: parsed,
+        result: parsed
       });
       if (status.finished && defterBirKez(serverId, jobId)) {
         defterIsleri().catch((e) =>
-          console.warn('[ScaleX] kesif defter isleri tamamlanamadi:', e.message),
+          console.warn('[ScaleX] kesif defter isleri tamamlanamadi:', e.message)
         );
       }
-    }),
+    })
   );
 
   // ── Onizleme — HICBIR SEY TETIKLEMEZ, HICBIR SEY KAYDETMEZ ────────────────
@@ -1877,7 +1937,7 @@ function initScaleX(app) {
         // icin merge temiz gecti — hicbiri tek basina bozuk degildi, BIRLESIMI
         // bozuktu. `String(undefined)` -> "undefined" -> 400. Ustelik bekcinin
         // kendisi bu OLU ADI kilitliyordu (bkz. scalex-verify-timing VT1).
-        verificationTimeout: req.body?.verificationTimeout ?? String(launch.verifyTimeoutDefault()),
+        verificationTimeout: req.body?.verificationTimeout ?? String(launch.verifyTimeoutDefault())
       });
       const selectedTargets = normalizeTargets(req.body?.targets, { clusters, apps });
       const radius = launch.computeBlastRadius({
@@ -1886,7 +1946,7 @@ function initScaleX(app) {
         environment: env,
         action,
         executionMode,
-        selectedTargets,
+        selectedTargets
       });
       const { policy, gateCfg } = await resolveGatePolicy(req, {
         action,
@@ -1894,13 +1954,13 @@ function initScaleX(app) {
         environment: env,
         tenant,
         clusters,
-        namespace,
+        namespace
       });
       // SONUC KONTROLU ESIKLERI `/run`in AWX'e gonderdigi `verify_*` degerleriyle AYNI
       // hesaptan. Fail esigi yalniz hedef 0 iken (kapatma) uygulanir; ekran bunu soyler.
       const verification = launch.verifyThresholds(
         launch.normalizeVerificationTimeout(req.body?.verificationTimeout) ??
-          launch.verifyTimeoutDefault(),
+          launch.verifyTimeoutDefault()
       );
       res.json({
         ok: true,
@@ -1910,21 +1970,22 @@ function initScaleX(app) {
         // ScaleX sablonu cozulemediyse HICBIR is baslayamaz (on kontrol dahil). Ekran bunu
         // "Calistir"dan once soyler; `/run` ayni metinle reddeder.
         configError: (() => {
-          if (gateCfg.hata)
+          if (gateCfg.hata) {
             return {
               code: gateCfg.hata.status === 501 ? 'scalex_not_configured' : 'config_unreadable',
-              message: gateCfg.hata.message,
+              message: gateCfg.hata.message
             };
+          }
           return null;
         })(),
         hpaPinAllowed: launch.isHpaPinAllowed({
           action,
           targetReplicas,
-          restoreTargets: req.body?.restoreTargets,
+          restoreTargets: req.body?.restoreTargets
         }),
-        targets: { env, tenant, namespace, clusters, apps },
+        targets: { env, tenant, namespace, clusters, apps }
       });
-    }),
+    })
   );
 
   // ── Calistirma ────────────────────────────────────────────────────────────
@@ -1952,7 +2013,7 @@ function initScaleX(app) {
         launch.isHpaPinAllowed({
           action,
           targetReplicas,
-          restoreTargets: req.body?.restoreTargets,
+          restoreTargets: req.body?.restoreTargets
         });
 
       launch.assertValidTargets({
@@ -1961,7 +2022,7 @@ function initScaleX(app) {
         action,
         targetReplicas,
         executionMode,
-        verificationTimeout,
+        verificationTimeout
       });
 
       // `Olcekle` ile 0 SESSIZ BIR TUZAKTI: playbook yalnizca `stop` dalinda geri alma
@@ -1975,9 +2036,9 @@ function initScaleX(app) {
       if (action === 'scale' && Number(targetReplicas) === 0) {
         throw Object.assign(
           new Error(
-            'Replica sayısını 0 yapmak için "Durdur" işlemini kullanın — önceki değer saklanır ve geri alabilirsiniz. "Ölçekle" ile 0 verildiğinde geri alınacak bir kayıt oluşmaz.',
+            'Replica sayısını 0 yapmak için "Durdur" işlemini kullanın — önceki değer saklanır ve geri alabilirsiniz. "Ölçekle" ile 0 verildiğinde geri alınacak bir kayıt oluşmaz.'
           ),
-          { status: 400, code: 'use_stop_for_zero' },
+          { status: 400, code: 'use_stop_for_zero' }
         );
       }
 
@@ -1988,14 +2049,14 @@ function initScaleX(app) {
         environment: env,
         action,
         executionMode,
-        selectedTargets,
+        selectedTargets
       });
       if (radius.exceedsMaxTargets) {
         throw Object.assign(
           new Error(
-            `Tek işlemde en fazla ${launch.maxTargets()} hedef: ${radius.targets} seçildi (${radius.clusterCount} cluster × ${radius.appCount} uygulama).`,
+            `Tek işlemde en fazla ${launch.maxTargets()} hedef: ${radius.targets} seçildi (${radius.clusterCount} cluster × ${radius.appCount} uygulama).`
           ),
-          { status: 400 },
+          { status: 400 }
         );
       }
       // YAZILI ONAY: kullanici namespace adini ELLE yazar. Client'in `writtenConfirm`
@@ -2008,7 +2069,7 @@ function initScaleX(app) {
           ok: false,
           writtenConfirmRequired: true,
           blastRadius: radius,
-          message: `Bu işlem ${radius.targets} hedefi etkiliyor ve ortam prod. Onaylamak için namespace adını yazın: ${namespace}`,
+          message: `Bu işlem ${radius.targets} hedefi etkiliyor ve ortam prod. Onaylamak için namespace adını yazın: ${namespace}`
         });
       }
 
@@ -2018,7 +2079,7 @@ function initScaleX(app) {
         environment: env,
         tenant,
         clusters,
-        namespace,
+        namespace
       });
       // SMART GEREKLI AMA HAZIR DEGIL: geri alma kilidi ve AWX sozlugu kurulmadan ONCE
       // don — engelli bir istek kilit alip birakmasin, AWX/DB'ye gitmesin.
@@ -2030,7 +2091,7 @@ function initScaleX(app) {
           namespace,
           apps,
           action,
-          executionMode,
+          executionMode
         });
         return res.status(ret.status).json(ret.body);
       }
@@ -2040,7 +2101,7 @@ function initScaleX(app) {
         return res.status(400).json({
           ok: false,
           reasonRequired: true,
-          message: 'Geri alma işlemi için gerekçe zorunlu (örn. olay/kayıt numarası).',
+          message: 'Geri alma işlemi için gerekçe zorunlu (örn. olay/kayıt numarası).'
         });
       }
 
@@ -2049,7 +2110,7 @@ function initScaleX(app) {
       if (!mailTo) {
         throw Object.assign(
           new Error('Oturumunuzda e-posta adresi yok; rapor gönderilemez. Yöneticinize başvurun.'),
-          { status: 400 },
+          { status: 400 }
         );
       }
 
@@ -2078,7 +2139,7 @@ function initScaleX(app) {
         // HEDEF BAZLI SECIM: kullanici bir cluster'da bir uygulamayi haric
         // tuttuysa o hedef `extra_vars`a GIRMEZ. Liste normalize edilmis
         // (yetki suzgecinden gecmis) haliyle gonderilir.
-        targets: selectedTargets,
+        targets: selectedTargets
       });
 
       // ── GERI ALMA KILIDI ────────────────────────────────────────────────────
@@ -2089,7 +2150,9 @@ function initScaleX(app) {
         action === 'restore' && executionMode === 'apply'
           ? await acquireRestoreLocks({ env, tenant, clusters, namespace, apps })
           : { ok: true, acquired: [] };
-      if (!locking.ok) return res.status(409).json(restoreConflictBody(locking.busy));
+      if (!locking.ok) {
+        return res.status(409).json(restoreConflictBody(locking.busy));
+      }
 
       // ── KAPILAR ─────────────────────────────────────────────────────────────
       // Govde ORTAK: `/run` ve `/restore-all` AYNI kapidan gecer. Iki kopya tutmak,
@@ -2115,7 +2178,7 @@ function initScaleX(app) {
           reason,
           ocoNumber: req.body?.ocoNumber,
           // Kullanicinin "pencere acilinca otomatik baslat" secimi.
-          ocoAction: req.body?.ocoAction,
+          ocoAction: req.body?.ocoAction
         });
       } catch (e) {
         await releaseRestoreLocks(locking.acquired);
@@ -2129,7 +2192,9 @@ function initScaleX(app) {
         // `pendingApproval` DISINDA is hic baslamayacak (or. `ocoDeferred`) — kilit
         // birakilmali. Onay bekleyen yolda kilit TUTULUR; bilet cozuldugunde
         // uzlastirici ya isi baslatir ya kilidi birakir.
-        if (!gate.body?.pendingApproval) await releaseRestoreLocks(locking.acquired);
+        if (!gate.body?.pendingApproval) {
+          await releaseRestoreLocks(locking.acquired);
+        }
         return res.json(gate.body);
       }
 
@@ -2141,7 +2206,7 @@ function initScaleX(app) {
           keyName: RUN_KEY,
           extraVars,
           req,
-          label: `ScaleX ${action} (${executionMode}) — ${namespace} @ ${clusters.join(',')}`,
+          label: `ScaleX ${action} (${executionMode}) — ${namespace} @ ${clusters.join(',')}`
         });
       } catch (e) {
         await releaseRestoreLocks(locking.acquired);
@@ -2164,7 +2229,7 @@ function initScaleX(app) {
         jobId: job.jobId,
         status: 'RUNNING',
         ocoNumber: req.body?.ocoNumber,
-        reason,
+        reason
       });
 
       auditPortal(req, 'scalex_operation', {
@@ -2179,11 +2244,11 @@ function initScaleX(app) {
           executionMode,
           targets: radius.targets,
           jobId: job.jobId,
-          hpaPin,
-        }),
+          hpaPin
+        })
       });
       res.json({ ok: true, ...job, blastRadius: radius });
-    }),
+    })
   );
 
   router.get(
@@ -2192,7 +2257,9 @@ function initScaleX(app) {
       const serverId = Number(req.params.serverId);
       const jobId = Number(req.params.jobId);
       const denied = await denyIfNotOwner(req, serverId, jobId);
-      if (denied) return res.status(denied.status).json({ ok: false, message: denied.message });
+      if (denied) {
+        return res.status(denied.status).json({ ok: false, message: denied.message });
+      }
       // CIKTI CANLI GOSTERILIYOR (`AnsibleLogTerminal`), bu yuzden kesif yolundaki
       // "hic indirme" cozumu burada UYGULANAMAZ — terminal bos kalirdi.
       //
@@ -2215,13 +2282,15 @@ function initScaleX(app) {
         runner.getJobStatusOnServer(serverId, jobId),
         tamCikti
           ? null
-          : runner.getJobOutputOnServer(serverId, jobId, { artimli: true }).catch(bosCikti),
+          : runner.getJobOutputOnServer(serverId, jobId, { artimli: true }).catch(bosCikti)
       ]);
       const output = tamCikti
         ? await runner.getJobOutputOnServer(serverId, jobId).catch(bosCikti)
         : artimli;
       const parsed = result.extractScaleXResult(status.artifacts);
-      if (status.finished) await finalizeOperation({ serverId, jobId, status, parsed });
+      if (status.finished) {
+        await finalizeOperation({ serverId, jobId, status, parsed });
+      }
       res.json({
         ok: true,
         status: status.status,
@@ -2236,9 +2305,9 @@ function initScaleX(app) {
         catalogWarning:
           parsed?.catalogSource === 'file'
             ? 'Playbook cluster kataloğunu portaldan DEĞİL kendi dosyasından okudu — AWX template ayarını kontrol edin (Prompt on launch > Variables).'
-            : null,
+            : null
       });
-    }),
+    })
   );
 
   router.post(
@@ -2247,7 +2316,9 @@ function initScaleX(app) {
       const serverId = Number(req.params.serverId);
       const jobId = Number(req.params.jobId);
       const denied = await denyIfNotOwner(req, serverId, jobId);
-      if (denied) return res.status(denied.status).json({ ok: false, message: denied.message });
+      if (denied) {
+        return res.status(denied.status).json({ ok: false, message: denied.message });
+      }
       // KAPSAM: sahiplik kontrolu `ansible_job_history` uzerinden yapiliyor ve MODUL
       // AYRIMI YOK — bu uc, kullanicinin LogX/OpsX/Telnet uzerinden baslattigi kendi
       // islerini de iptal edebilirdi. Yetki yukselmesi degil (is zaten onun), ama ScaleX
@@ -2255,7 +2326,7 @@ function initScaleX(app) {
       // durumda kosuyordu. Isin gercekten bir ScaleX islemi oldugunu dogruluyoruz.
       const { rows: own } = await db.query(
         `SELECT TOP 1 id FROM scalex_operations WHERE awx_server_id = $1 AND awx_job_id = $2`,
-        [serverId, jobId],
+        [serverId, jobId]
       );
       if (!own.length) {
         return res.status(404).json({ ok: false, message: 'Bu iş bir ScaleX işlemi değil.' });
@@ -2264,11 +2335,11 @@ function initScaleX(app) {
       await db.query(
         `UPDATE scalex_operations SET status = 'CANCELLED', updated_at = GETUTCDATE()
         WHERE awx_server_id = $1 AND awx_job_id = $2 AND status = 'RUNNING'`,
-        [serverId, jobId],
+        [serverId, jobId]
       );
       auditPortal(req, 'scalex_cancel', { detail: JSON.stringify({ serverId, jobId }) });
       res.json({ ok: true, ...out });
-    }),
+    })
   );
 
   // ── "Su an durdurulmus" + sapma ───────────────────────────────────────────
@@ -2291,7 +2362,7 @@ function initScaleX(app) {
         : await state.listMirrorAll();
       if (!scoped) {
         auditPortal(req, 'scalex_stopped_global', {
-          detail: JSON.stringify({ rows: all.length, truncated: all.truncated === true }),
+          detail: JSON.stringify({ rows: all.length, truncated: all.truncated === true })
         });
       }
       // Bu uc `resolveScope`tan GECMEZ (namespace almiyor), bu yuzden yetki suzgeci
@@ -2300,7 +2371,7 @@ function initScaleX(app) {
       const allowed = await catalog.filterStoppedForUser(all, {
         env,
         tenant,
-        user: currentUser(req),
+        user: currentUser(req)
       });
       // SAHIPLIK SUZGECI AYRI VE SONRA. Yetki kapisi "bu namespace'i gorebilir
       // misin", bu ise "bu KAYIT senin (ya da ekibinin) mi" sorusunu yanitlar.
@@ -2318,9 +2389,9 @@ function initScaleX(app) {
         hiddenCount: all.length - rows.length,
         hiddenByOwnership: allowed.length - rows.length,
         truncated: all.truncated === true,
-        limit: state.MIRROR_LIMIT,
+        limit: state.MIRROR_LIMIT
       });
-    }),
+    })
   );
 
   router.post(
@@ -2329,9 +2400,12 @@ function initScaleX(app) {
       const user = currentUser(req);
       const { env, tenant, namespace, clusters } = await resolveScope(req, { requireApps: false });
       const appName = String(req.body?.appName || '').trim();
-      if (!appName) throw Object.assign(new Error('appName zorunlu.'), { status: 400 });
-      if (clusters.length !== 1)
+      if (!appName) {
+        throw Object.assign(new Error('appName zorunlu.'), { status: 400 });
+      }
+      if (clusters.length !== 1) {
         throw Object.assign(new Error('Portala alma tek cluster için yapılır.'), { status: 400 });
+      }
       // `appName` `apps` dizisine GIRMEDIGI icin `resolveScope` icindeki uygulama bazli
       // yetki kontrolunden gecmiyordu ve formati hic dogrulanmiyordu. Ikisi de burada.
       launch.assertValidDiscoveryTargets({ namespace, apps: [appName] });
@@ -2344,7 +2418,7 @@ function initScaleX(app) {
       const prev = Number(prevRaw);
       if (!Number.isInteger(prev) || prev < 0 || prev > 1000) {
         throw Object.assign(new Error('previousReplicas 0-1000 arası tam sayı olmalı.'), {
-          status: 400,
+          status: 400
         });
       }
       const row = await state.adopt({
@@ -2359,13 +2433,13 @@ function initScaleX(app) {
         // denetim izine BASKASININ adini yazdirmak demekti — panel bu alani "durduran
         // kisi" olarak gosteriyor.
         stoppedBy: user.username,
-        adoptedBy: user.username,
+        adoptedBy: user.username
       });
       auditPortal(req, 'scalex_adopt', {
-        detail: JSON.stringify({ env, tenant, cluster: clusters[0], namespace, appName }),
+        detail: JSON.stringify({ env, tenant, cluster: clusters[0], namespace, appName })
       });
       res.json({ ok: true, item: row });
-    }),
+    })
   );
 
   // TOPLU GERI ALMA. Bir olay sirasinda 6 uygulamayi tek tek geri almak 6 ayri
@@ -2380,13 +2454,14 @@ function initScaleX(app) {
       const env = String(req.body?.env || '').trim();
       const tenant = String(req.body?.tenant || '').trim();
       const reason = String(req.body?.reason || '').trim();
-      if (!env || !tenant)
+      if (!env || !tenant) {
         throw Object.assign(new Error('env ve tenant zorunlu.'), { status: 400 });
+      }
       if (!reason) {
         return res.status(400).json({
           ok: false,
           reasonRequired: true,
-          message: 'Toplu geri alma için gerekçe zorunlu (örn. olay/kayıt numarası).',
+          message: 'Toplu geri alma için gerekçe zorunlu (örn. olay/kayıt numarası).'
         });
       }
 
@@ -2406,8 +2481,9 @@ function initScaleX(app) {
       const groups = new Map();
       for (const r of targets) {
         const k = `${r.clusterName}|${r.namespace}`;
-        if (!groups.has(k))
+        if (!groups.has(k)) {
           groups.set(k, { cluster: r.clusterName, namespace: r.namespace, apps: [] });
+        }
         groups.get(k).apps.push(r.appName);
       }
 
@@ -2429,7 +2505,7 @@ function initScaleX(app) {
           environment: env,
           tenant,
           clusters: [g.cluster],
-          namespace: g.namespace,
+          namespace: g.namespace
         });
         // TOPLU GERI ALMA: HPA pin UYGULANMAZ (her uygulama icin ayri pin ayari
         // tekil geri almada mumkun ama toplu islemde guvenli degil — HPA minReplicas
@@ -2438,7 +2514,7 @@ function initScaleX(app) {
         // (state.cjs:79); grup bazinda harita uretilir ve playbook "ayni ad iki
         // tipte var" belirsizligini otomatik cozer.
         const groupTargets = targets.filter(
-          (r) => r.clusterName === g.cluster && r.namespace === g.namespace,
+          (r) => r.clusterName === g.cluster && r.namespace === g.namespace
         );
         const extraVars = await launch.buildRunExtraVars({
           env,
@@ -2457,7 +2533,7 @@ function initScaleX(app) {
           mailTo: String(user.mail || '').trim(),
           mailCc: '',
           hpaPin: false,
-          workloadKinds: groupTargets.map((r) => ({ name: r.appName, kind: r.workloadKind })),
+          workloadKinds: groupTargets.map((r) => ({ name: r.appName, kind: r.workloadKind }))
         });
 
         // KILIT: grup basina. Mesgul bir grup TUM istegi dusurmez — `blocked`a duser
@@ -2468,13 +2544,13 @@ function initScaleX(app) {
           tenant,
           clusters: [g.cluster],
           namespace: g.namespace,
-          apps: g.apps,
+          apps: g.apps
         });
         if (!groupLock.ok) {
           blocked.push({
             cluster: g.cluster,
             namespace: g.namespace,
-            message: restoreConflictBody(groupLock.busy).message,
+            message: restoreConflictBody(groupLock.busy).message
           });
           continue;
         }
@@ -2494,7 +2570,7 @@ function initScaleX(app) {
           targetReplicas: undefined,
           extraVars,
           reason,
-          ocoNumber: undefined,
+          ocoNumber: undefined
         }).catch(async (e) => {
           await releaseRestoreLocks(groupLock.acquired);
           throw e;
@@ -2504,31 +2580,34 @@ function initScaleX(app) {
           // HICBIR grup henuz baslamadiysa hata YAPILANDIRMA duzeyindedir (or.
           // `smart_not_configured`) ve her grup icin ayni sekilde duserdi — kullaniciyi
           // N kez ayni mesajla ugrastirmak yerine dogrudan don.
-          if (!launched.length && !pendingApproval.length)
+          if (!launched.length && !pendingApproval.length) {
             return res.status(gate.status).json(gate.body);
+          }
           blocked.push({
             cluster: g.cluster,
             namespace: g.namespace,
-            message: gate.body?.message || 'Kapı reddetti.',
+            message: gate.body?.message || 'Kapı reddetti.'
           });
           continue;
         }
         if (gate.outcome === 'respond') {
           // Onay bekleyen grubun kilidi TUTULUR; diger her yolda birakilir.
-          if (!gate.body?.pendingApproval) await releaseRestoreLocks(groupLock.acquired);
+          if (!gate.body?.pendingApproval) {
+            await releaseRestoreLocks(groupLock.acquired);
+          }
           if (gate.body?.pendingApproval) {
             pendingApproval.push({
               cluster: g.cluster,
               namespace: g.namespace,
               apps: g.apps,
               ticketId: gate.body.ticketId,
-              externalTicketId: gate.body.externalTicketId,
+              externalTicketId: gate.body.externalTicketId
             });
           } else {
             blocked.push({
               cluster: g.cluster,
               namespace: g.namespace,
-              message: gate.body?.message || 'İş başlatılmadı.',
+              message: gate.body?.message || 'İş başlatılmadı.'
             });
           }
           continue;
@@ -2540,7 +2619,7 @@ function initScaleX(app) {
             keyName: RUN_KEY,
             extraVars,
             req,
-            label: `ScaleX toplu geri alma — ${g.namespace} @ ${g.cluster}`,
+            label: `ScaleX toplu geri alma — ${g.namespace} @ ${g.cluster}`
           });
         } catch (e) {
           await releaseRestoreLocks(groupLock.acquired);
@@ -2562,7 +2641,7 @@ function initScaleX(app) {
           jobId: job.jobId,
           status: 'RUNNING',
           ocoNumber: null,
-          reason,
+          reason
         });
         launched.push({ ...job, cluster: g.cluster, namespace: g.namespace, apps: g.apps });
       }
@@ -2576,11 +2655,11 @@ function initScaleX(app) {
           reason,
           launched: launched.length,
           pendingApproval: pendingApproval.length,
-          blocked: blocked.length,
-        }),
+          blocked: blocked.length
+        })
       });
       res.json({ ok: true, launched, pendingApproval, blocked });
-    }),
+    })
   );
 
   // ── ZAMANLANMIS OCO TETIKLEMELERI — KULLANICI UCLARI ────────────────────
@@ -2630,8 +2709,8 @@ function initScaleX(app) {
         apps: listeyeCevir(ev.target_app_names),
         action: ev.operation_action || null,
         executionMode: ev.execution_mode || null,
-        targetReplicas: ev.target_replicas ?? null,
-      },
+        targetReplicas: ev.target_replicas ?? null
+      }
     };
   };
   // Baska modulun kaydi bu uclardan YOK sayilir (403 degil 404: varligini da soylemez).
@@ -2660,7 +2739,7 @@ function initScaleX(app) {
         ({ items: gorunur, truncated } = await ocoStore.listForUser({
           username: u.username,
           groups: u.groups,
-          limit: PENCERE,
+          limit: PENCERE
         }));
       }
       const scalex = gorunur.filter(scalexKaydiMi);
@@ -2668,9 +2747,9 @@ function initScaleX(app) {
         ok: true,
         items: scalex.slice(0, tavan).map(zamanlamaGorunumu),
         truncated: truncated === true || scalex.length > tavan,
-        scope: u.role === 'Admin' ? 'all' : 'mine+groups',
+        scope: u.role === 'Admin' ? 'all' : 'mine+groups'
       });
-    }),
+    })
   );
 
   // IPTAL — "her noktada iptal edilsin" (kullanicinin istegi).
@@ -2681,15 +2760,19 @@ function initScaleX(app) {
       const u = currentUser(req);
       const ocoStore = require('../oco/store.cjs');
       const rec = await ocoStore.get(Number(req.params.id));
-      if (!rec) return res.status(404).json({ ok: false, message: 'Kayit bulunamadi.' });
-      if (!scalexKaydiMi(rec)) return scalexDisi(res);
+      if (!rec) {
+        return res.status(404).json({ ok: false, message: 'Kayit bulunamadi.' });
+      }
+      if (!scalexKaydiMi(rec)) {
+        return scalexDisi(res);
+      }
       if (!ocoStore.canManage(rec, u)) {
         // BASKASININ KAYDINA ERISIM DENEMESI DENETIME — `denyIfNotOwner`
         // ile ayni gerekce: 403 donup iz birakmamak, bir kesinti aracinda
         // kabul edilemez.
         auditPortal(req, 'scalex_oco_schedule_forbidden', {
           result: 'fail',
-          detail: JSON.stringify({ id: rec.id, owner: rec.username }),
+          detail: JSON.stringify({ id: rec.id, owner: rec.username })
         });
         return res
           .status(403)
@@ -2713,19 +2796,19 @@ function initScaleX(app) {
           message:
             `Bu kayıt "${rec.status}" durumunda: iş AWX zamanlayıcısında ya da SMART onayında ` +
             'bekliyor ve buradan iptal edilirse yine çalışabilir. Bir yöneticiden ' +
-            'Admin > Zamanlanmış İşler ekranından iptal etmesini isteyin.',
+            'Admin > Zamanlanmış İşler ekranından iptal etmesini isteyin.'
         });
       }
       const iptal = await ocoStore.cancelBy(rec.id, {
         cancelledBy: u.username,
-        note: String(req.body?.note || '').slice(0, 1000),
+        note: String(req.body?.note || '').slice(0, 1000)
       });
       if (!iptal) {
         // Kosullu UPDATE 0 satir etkiledi: kayit bu arada tetiklendi ya da
         // zaten kapandi. SESSIZCE "iptal edildi" DEMEYIZ.
         return res.status(409).json({
           ok: false,
-          message: `Kayit iptal edilemedi — durumu "${rec.status}". Tetiklenmis ya da zaten kapanmis olabilir.`,
+          message: `Kayit iptal edilemedi — durumu "${rec.status}". Tetiklenmis ya da zaten kapanmis olabilir.`
         });
       }
       // ISLEM SATIRLARI DA KAPANIR: zamanlama aninda `oco:<kayit>` anahtariyla yazilmisti.
@@ -2736,16 +2819,16 @@ function initScaleX(app) {
           `UPDATE scalex_operations
               SET status = 'CANCELLED', error_message = $2, updated_at = GETUTCDATE()
             WHERE request_key = $1 AND status = 'SCHEDULED'`,
-          [`oco:${rec.id}`, `Zamanlama iptal edildi (${u.username}).`],
+          [`oco:${rec.id}`, `Zamanlama iptal edildi (${u.username}).`]
         )
         .catch((e) =>
-          console.warn('[ScaleX] iptal edilen zamanlamanin islem satiri kapatilamadi:', e.message),
+          console.warn('[ScaleX] iptal edilen zamanlamanin islem satiri kapatilamadi:', e.message)
         );
       auditPortal(req, 'scalex_oco_schedule_cancelled', {
-        detail: JSON.stringify({ id: rec.id, owner: rec.username, oco: rec.ocoNumber }),
+        detail: JSON.stringify({ id: rec.id, owner: rec.username, oco: rec.ocoNumber })
       });
       res.json({ ok: true, record: zamanlamaGorunumu(iptal) });
-    }),
+    })
   );
 
   // GUNCELLEME — "guncellemek isterse guncellesin her noktada".
@@ -2757,12 +2840,16 @@ function initScaleX(app) {
       const u = currentUser(req);
       const ocoStore = require('../oco/store.cjs');
       const rec = await ocoStore.get(Number(req.params.id));
-      if (!rec) return res.status(404).json({ ok: false, message: 'Kayit bulunamadi.' });
-      if (!scalexKaydiMi(rec)) return scalexDisi(res);
+      if (!rec) {
+        return res.status(404).json({ ok: false, message: 'Kayit bulunamadi.' });
+      }
+      if (!scalexKaydiMi(rec)) {
+        return scalexDisi(res);
+      }
       if (!ocoStore.canManage(rec, u)) {
         auditPortal(req, 'scalex_oco_schedule_forbidden', {
           result: 'fail',
-          detail: JSON.stringify({ id: rec.id, owner: rec.username }),
+          detail: JSON.stringify({ id: rec.id, owner: rec.username })
         });
         return res
           .status(403)
@@ -2786,14 +2873,16 @@ function initScaleX(app) {
         if (!planned) {
           return res.status(400).json({
             ok: false,
-            message: `OCO ${yeniNumara} kaydinda planlanan kesinti tarihi yok.`,
+            message: `OCO ${yeniNumara} kaydinda planlanan kesinti tarihi yok.`
           });
         }
         const w = ocoWindow.evaluateWindow({
           startDate: planned.startDate,
-          endDate: planned.endDate,
+          endDate: planned.endDate
         });
-        if (!w.ok) return res.status(400).json({ ok: false, message: w.message });
+        if (!w.ok) {
+          return res.status(400).json({ ok: false, message: w.message });
+        }
         if (w.phase === 'expired') {
           return res.status(400).json({ ok: false, ocoExpired: true, message: w.message });
         }
@@ -2801,7 +2890,7 @@ function initScaleX(app) {
           ocoNumber: yeniNumara,
           ocoSubject: order.result?.OcoWfIdSubject || order.result?.Subject || null,
           runAt: w.windowStart,
-          windowEnd: w.windowEnd,
+          windowEnd: w.windowEnd
         };
       }
 
@@ -2809,14 +2898,14 @@ function initScaleX(app) {
       if (!guncel) {
         return res.status(409).json({
           ok: false,
-          message: `Kayit guncellenemedi — durumu "${rec.status}". Yalnizca beklemedeki kayitlar guncellenebilir.`,
+          message: `Kayit guncellenemedi — durumu "${rec.status}". Yalnizca beklemedeki kayitlar guncellenebilir.`
         });
       }
       auditPortal(req, 'scalex_oco_schedule_updated', {
-        detail: JSON.stringify({ id: rec.id, oncekiOco: rec.ocoNumber, yeniOco: guncel.ocoNumber }),
+        detail: JSON.stringify({ id: rec.id, oncekiOco: rec.ocoNumber, yeniOco: guncel.ocoNumber })
       });
       res.json({ ok: true, record: zamanlamaGorunumu(guncel) });
-    }),
+    })
   );
 
   // ── ADMIN: ONAY KAPILARININ DURUMU (2026-10-13) ───────────────────────────
@@ -2839,7 +2928,7 @@ function initScaleX(app) {
         action: 'stop',
         executionMode: 'apply',
         environment: 'prod',
-        herkesIcin: true,
+        herkesIcin: true
       });
       const smartApproval = gateCfg.svcConfig.smartApproval || {};
       // Admin'in KENDI tetiklemelerinde SMART atlaniyor mu (kisisel tercih) — kartta ayri
@@ -2856,7 +2945,7 @@ function initScaleX(app) {
         action: 'stop',
         radius: { targets: 4 },
         reason: 'ornek gerekce',
-        ocoNumber: '1234567',
+        ocoNumber: '1234567'
       });
       let onizleme = null;
       let onizlemeHatasi = null;
@@ -2869,9 +2958,9 @@ function initScaleX(app) {
               email: currentUser(req).mail || '',
               templateName: 'ScaleX',
               templateId: gateCfg.templateId,
-              extraVars: {},
+              extraVars: {}
             },
-            ornek,
+            ornek
           );
         } catch (e) {
           onizlemeHatasi = e.message;
@@ -2898,14 +2987,14 @@ function initScaleX(app) {
               } catch {
                 return false;
               }
-            })(),
+            })()
           }),
           onizleme,
           onizlemeHatasi,
           // "Su durumda onay isteme" satirlari: ScaleX'te de gecerli, ekranda gorunur.
           // Eslesen alanlar: env, ortam, tenant, action, execution_mode, cluster_count, namespace.
           skipRules: istisna.rules,
-          skipRulesInvalid: istisna.invalid,
+          skipRulesInvalid: istisna.invalid
         },
         adminSkipSelf: kendiAtlamasi === true,
         // OCO KAPSAMI GERCEK AYARDAN (2026-10-14). Kural kutusu "prod disi OCO istemez"
@@ -2917,15 +3006,15 @@ function initScaleX(app) {
             enabled: oc.enabled !== false,
             environments: Array.isArray(oc.environments)
               ? oc.environments.map((e) => String(e || '').trim()).filter(Boolean)
-              : null,
+              : null
           };
         })(),
         // Kural kutusu: her cumle gercek cozucunun ornek durumlardaki kararindan.
         kurallar: await kapiKurallari(req),
         // Sablonda kullanilabilecek degiskenler ve ornek degerleri (ekran yardim metni).
-        ornekBaglam: ornek,
+        ornekBaglam: ornek
       });
-    }),
+    })
   );
 
   // ── SMART KURALI ANAHTARI (yalniz Admin) ─────────────────────────────────
@@ -2953,22 +3042,22 @@ function initScaleX(app) {
       if (!config.SMART_MODES.includes(mode)) {
         return res.status(400).json({
           ok: false,
-          message: `SMART kuralı yalnızca "required" ya da "oco_only" olabilir.`,
+          message: `SMART kuralı yalnızca "required" ya da "oco_only" olabilir.`
         });
       }
       const onceki = config.smartMode().value;
       await require('../db/env-overrides.cjs').setEnvOverride(
         config.SMART_MODE_KEY,
         mode,
-        u.username,
+        u.username
       );
       auditPortal(req, 'scalex_smart_mode_changed', {
         // Kapatmak bir guvenlik karari: denetim listesinde uyari olarak gorunur.
         result: mode === 'oco_only' ? 'warn' : 'ok',
-        detail: JSON.stringify({ onceki, yeni: mode }),
+        detail: JSON.stringify({ onceki, yeni: mode })
       });
       res.json({ ok: true, smartMode: config.smartMode().value, onceki });
-    }),
+    })
   );
 
   // ── CLUSTER YETENEK ENVANTERI — "Denetim gibi ekran" ────────────────────
@@ -2987,7 +3076,7 @@ function initScaleX(app) {
       const tenant = String(req.query?.tenant || '').trim();
       const items = await clusterCaps.list({ env: env || undefined, tenant: tenant || undefined });
       res.json({ ok: true, items, ttlDays: clusterCaps.CAPS_TTL_DAYS });
-    }),
+    })
   );
 
   router.get(
@@ -3019,7 +3108,7 @@ function initScaleX(app) {
         return res.status(503).json({
           ok: false,
           notConfigured: true,
-          message: 'OCO servisi yapilandirilmamis (Admin > Sistem > OCO_API_URL).',
+          message: 'OCO servisi yapilandirilmamis (Admin > Sistem > OCO_API_URL).'
         });
       }
 
@@ -3040,7 +3129,7 @@ function initScaleX(app) {
           lookupFailed: true,
           status: ocoClient.httpStatus(e),
           message: e.message,
-          readFields: diagnoseMod.READ_FIELDS,
+          readFields: diagnoseMod.READ_FIELDS
         });
       }
 
@@ -3051,11 +3140,11 @@ function initScaleX(app) {
       const { policy } = await resolveGatePolicy(req, {
         action,
         executionMode: 'apply',
-        environment: env,
+        environment: env
       });
       const simulation = diagnoseMod.simulateGate({
         diagnosis,
-        ocoApplies: policy.oco === 'require',
+        ocoApplies: policy.oco === 'require'
       });
 
       res.json({
@@ -3064,9 +3153,9 @@ function initScaleX(app) {
         ...diagnosis,
         scope: { env, action, executionMode: 'apply' },
         gatePolicy: policy,
-        simulation,
+        simulation
       });
-    }),
+    })
   );
 
   // ── ADMIN: OKUNAMAYAN TIPLER (RBAC BULGULARI) ─────────────────────────────
@@ -3082,7 +3171,7 @@ function initScaleX(app) {
       }
       const findings = await rbacFindings.list({ reason: req.query?.reason });
       res.json({ ok: true, findings, limit: rbacFindings.LIST_LIMIT });
-    }),
+    })
   );
 
   // ── ADMIN: KESIF SURE OLCUMU ──────────────────────────────────────────────
@@ -3103,9 +3192,9 @@ function initScaleX(app) {
         ok: true,
         timings: rows,
         limit: discoveryTiming.LIST_LIMIT,
-        retentionDays: discoveryTiming.RETENTION_DAYS,
+        retentionDays: discoveryTiming.RETENTION_DAYS
       });
-    }),
+    })
   );
 
   // Cozulen bir eksigi listeden dusurmek icin. SILME BILEREK VAR: platform ekibi
@@ -3120,7 +3209,7 @@ function initScaleX(app) {
       await rbacFindings.remove(req.params.id);
       auditPortal(req, 'scalex_rbac_finding_cleared', { detail: String(req.params.id) });
       res.json({ ok: true });
-    }),
+    })
   );
 
   router.get(
@@ -3149,7 +3238,7 @@ function initScaleX(app) {
                   smart_ticket_id, oco_number, approval_state, approved_by, approved_at,
                   reason, created_at, updated_at
              FROM scalex_operations WHERE username = $1 ORDER BY created_at DESC`,
-        isAdmin ? [] : [user.username],
+        isAdmin ? [] : [user.username]
       );
       // UNKNOWN ESIGI AYARDAN (2026-10-14): ekran "24 saat" diye SABIT yaziyordu; uzlastirici
       // `SCALEX_RECONCILE_STALE_HOURS`i okuyor. Ekran sayiyi buradan alir.
@@ -3157,9 +3246,9 @@ function initScaleX(app) {
       res.json({
         ok: true,
         items: rows,
-        unknownAfterHours: Number.isFinite(staleHours) ? staleHours : null,
+        unknownAfterHours: Number.isFinite(staleHours) ? staleHours : null
       });
-    }),
+    })
   );
 
   app.use('/api/scalex', router);
@@ -3203,7 +3292,7 @@ function scalexSmartBaglami({
   targetReplicas,
   radius,
   reason,
-  ocoNumber,
+  ocoNumber
 }) {
   const islem = ISLEM_ADI[action] || String(action || '');
   const clusterlar = (clusters || []).join(', ');
@@ -3220,15 +3309,17 @@ function scalexSmartBaglami({
     hedefReplica: action === 'scale' ? String(targetReplicas ?? '') : '',
     gerekce: reason || '-',
     oco: String(ocoNumber || '-'),
-    ozet: `ScaleX ${islem}: ${namespace} (${env} / ${tenant}) — ${uygulamalar} @ ${clusterlar}`,
+    ozet: `ScaleX ${islem}: ${namespace} (${env} / ${tenant}) — ${uygulamalar} @ ${clusterlar}`
   };
 }
 
 function buildScaleXSmartMetadata(metadataFieldsRaw, ctx, scalex) {
-  if (!String(metadataFieldsRaw || '').trim()) return { ...scalex };
+  if (!String(metadataFieldsRaw || '').trim()) {
+    return { ...scalex };
+  }
   return require('../smart/metadata.cjs').buildSmartMetadata(metadataFieldsRaw, {
     ...(ctx || {}),
-    scalex,
+    scalex
   });
 }
 
@@ -3249,18 +3340,26 @@ function buildScaleXSmartMetadata(metadataFieldsRaw, ctx, scalex) {
 const RESULT_JSON_MAX = 1000000;
 
 function storableResult(parsed) {
-  if (!parsed) return null;
+  if (!parsed) {
+    return null;
+  }
   let out = parsed;
   let json = JSON.stringify(out);
-  if (json.length <= RESULT_JSON_MAX) return json;
+  if (json.length <= RESULT_JSON_MAX) {
+    return json;
+  }
 
   out = { ...out, rows: [], rowsDroppedForStorage: true };
   json = JSON.stringify(out);
-  if (json.length <= RESULT_JSON_MAX) return json;
+  if (json.length <= RESULT_JSON_MAX) {
+    return json;
+  }
 
   out = { ...out, targets: [], targetsDroppedForStorage: true };
   json = JSON.stringify(out);
-  if (json.length <= RESULT_JSON_MAX) return json;
+  if (json.length <= RESULT_JSON_MAX) {
+    return json;
+  }
 
   // Buraya dusmek icin ozet alanlarin TEK BASINA 1 MB'i asmasi gerekir — pratikte
   // imkansiz. Yine de sessiz bozuk JSON birakmaktansa ACIK bir isaret birakilir.
@@ -3271,7 +3370,7 @@ function storableResult(parsed) {
     action: out.action,
     namespace: out.namespace,
     jobId: out.jobId,
-    storageError: 'sonuc kaydi 1 MB sinirini asti; ayrintilar AWX job logunda',
+    storageError: 'sonuc kaydi 1 MB sinirini asti; ayrintilar AWX job logunda'
   });
 }
 
@@ -3279,9 +3378,11 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
   try {
     const { rows } = await db.query(
       `SELECT * FROM scalex_operations WHERE awx_server_id = $1 AND awx_job_id = $2`,
-      [serverId, jobId],
+      [serverId, jobId]
     );
-    if (!rows.length || rows.every((r) => r.status !== 'RUNNING')) return;
+    if (!rows.length || rows.every((r) => r.status !== 'RUNNING')) {
+      return;
+    }
 
     await db.query(
       `UPDATE scalex_operations
@@ -3291,8 +3392,8 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
         serverId,
         jobId,
         parsed ? parsed.overallStatus : String(status.status || '').toUpperCase(),
-        storableResult(parsed),
-      ],
+        storableResult(parsed)
+      ]
     );
 
     // Ortak alanlar (env/tenant/namespace/username) TUM satirlarda ayni — ayni
@@ -3323,11 +3424,13 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
         action: parsed ? parsed.action : op.action,
         mode: parsed ? parsed.mode : op.execution_mode,
         overallStatus: parsed ? parsed.overallStatus : null,
-        counts: parsed ? parsed.counts : null,
-      }),
+        counts: parsed ? parsed.counts : null
+      })
     });
 
-    if (parsed?.mode !== 'apply') return;
+    if (parsed?.mode !== 'apply') {
+      return;
+    }
     const idByCluster = new Map(rows.map((r) => [r.cluster_name, r.id]));
     // Aynaya NE YAZILDIGI da ayri bir iz — asagida bkz. `scalex_mirror_update`.
     const mirror = { stopped: [], restored: [], unlocked: [] };
@@ -3369,7 +3472,7 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
               clusterName: t.cluster,
               namespace: op.namespace,
               appName: t.app,
-              error: t.detail || `Hedef ${t.status} dondu.`,
+              error: t.detail || `Hedef ${t.status} dondu.`
             })
             .then(() => {
               mirror.unlocked.push(`${t.cluster}/${t.app}`);
@@ -3402,7 +3505,7 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
               return null;
             }
           })(),
-          operationId: idByCluster.get(t.cluster) ?? op.id,
+          operationId: idByCluster.get(t.cluster) ?? op.id
         });
         mirror.stopped.push(`${t.cluster}/${t.app}`);
       } else if (parsed.action === 'restore') {
@@ -3411,13 +3514,13 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
           tenant: op.tenant,
           clusterName: t.cluster,
           namespace: op.namespace,
-          appName: t.app,
+          appName: t.app
         });
         // IZDE AYRIMI KORU: "OK" ile "uygulandi ama pod hazir olmayi surduruyor"
         // ayni sey degil. Ayna ikisinde de temizlenir (kayit anlamsizlastigi icin)
         // ama denetim kaydi hangisinin yasandigini SOYLEMELI.
         mirror.restored.push(
-          t.status === 'OK' ? `${t.cluster}/${t.app}` : `${t.cluster}/${t.app} (uyarili)`,
+          t.status === 'OK' ? `${t.cluster}/${t.app}` : `${t.cluster}/${t.app} (uyarili)`
         );
       }
     }
@@ -3435,8 +3538,8 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
           namespace: op.namespace,
           stopped: mirror.stopped,
           restored: mirror.restored,
-          unlocked: mirror.unlocked,
-        }),
+          unlocked: mirror.unlocked
+        })
       });
     }
   } catch (e) {
@@ -3456,5 +3559,5 @@ module.exports = {
   scalexSmartBaglami,
   resolveGatePolicy,
   runScaleXGates,
-  finalizeOperation,
+  finalizeOperation
 };
