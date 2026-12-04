@@ -46,6 +46,7 @@ import WebApp from '@/components/denetim/WebApp';
 import VeriKatalogu from '@/components/denetim/VeriKatalogu';
 import OcpRouteProd from '@/components/denetim/OcpRouteProd';
 import InitSunucuGeneli from '@/components/denetim/InitSunucuGeneli';
+import InitSurumKartlari from '@/components/denetim/InitSurumKartlari';
 import { toast } from '@/hooks/useToast';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import CodeChip from '@/components/common/CodeChip';
@@ -1406,138 +1407,13 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
                       {open === sc.key && (
                         <tr className="bg-[var(--bg-elevated)]/60">
                           <td colSpan={5} className="px-3 py-3">
-                            <div className="space-y-2">
-                              {sc.variants.map((v, i) => {
-                                // isReference yoksa (eski yanit / Deployment) ilk surum cogunluktur.
-                                const isRef = v.isReference ?? i === 0;
-                                const refIdx = sc.variants.filter(
-                                  (x, j) => x.isReference ?? j === 0
-                                ).length;
-                                return (
-                                  <div
-                                    key={v.hash}
-                                    className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2"
-                                  >
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span
-                                        className={`text-[10px] px-1.5 py-0.5 rounded border ${
-                                          sc.perServer
-                                            ? 'bg-violet-50 text-violet-700 border-violet-200'
-                                            : isRef
-                                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                                        }`}
-                                      >
-                                        {sc.perServer
-                                          ? `sürüm ${i + 1}`
-                                          : isRef
-                                            ? sc.referenceSource === 'ekip'
-                                              ? 'ekip sürümü'
-                                              : 'çoğunluk'
-                                            : `farklı sürüm ${i + 1 - refIdx}`}
-                                      </span>
-                                      <span className="font-mono text-[11px] text-[var(--text-muted)] break-all">
-                                        {v.hash.slice(0, 32)}…
-                                      </span>
-                                      <span className="text-xs text-[var(--text-muted)] tabular-nums ml-auto">
-                                        {v.count} sunucu
-                                      </span>
-                                    </div>
-                                    <div className="mt-1.5 text-[11px] text-[var(--text-secondary)] font-mono break-words">
-                                      {v.hosts.slice(0, 40).join(', ')}
-                                      {v.hosts.length > 40 && ` … (+${v.hosts.length - 40})`}
-                                    </div>
-                                    {(v.rawVariants || []).length > 1 && (
-                                      <div className="mt-2 space-y-1 border-t border-[var(--border-subtle)] pt-1.5">
-                                        <div className="text-[10px] text-[var(--text-muted)]">
-                                          Aynı içerik, {v.rawVariants!.length} farklı bayt biçimi
-                                          (satır sonu / boşluk)
-                                          {!sc.perServer && isRef
-                                            ? ' — referansla aynı içerik, sapma sayılmaz:'
-                                            : sc.perServer
-                                              ? ':'
-                                              : ' — içerik referanstan farklı, bu sunucular sapan sayılır:'}
-                                        </div>
-                                        {v.rawVariants!.map((rv) => (
-                                          <div
-                                            key={rv.hash}
-                                            className="flex items-start gap-2 text-[11px]"
-                                          >
-                                            <span className="font-mono text-[var(--text-muted)] flex-shrink-0">
-                                              {rv.hash.slice(0, 16)}…
-                                            </span>
-                                            <span className="tabular-nums text-[var(--text-muted)] flex-shrink-0">
-                                              {rv.count} sunucu
-                                            </span>
-                                            <span className="font-mono text-[var(--text-secondary)] break-words">
-                                              {rv.hosts.slice(0, 12).join(', ')}
-                                              {rv.hosts.length > 12 &&
-                                                ` … (+${rv.hosts.length - 12})`}
-                                            </span>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                              {(sc.crlfHosts || []).length > 0 && (
-                                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-                                  <b>CRLF:</b> {sc.crlfHosts!.slice(0, 40).join(', ')}
-                                  {sc.crlfHosts!.length > 40 &&
-                                    ` … (+${sc.crlfHosts!.length - 40})`}
-                                  <span className="ml-1">
-                                    — betikte Windows satır sonu var, #!/bin/bash\r ile
-                                    çalışmayabilir.
-                                  </span>
-                                </div>
-                              )}
-                              {(sc.unreadableHosts || []).length > 0 && (
-                                <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-[11px]">
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 mr-2">
-                                    okunamıyor
-                                  </span>
-                                  <span className="font-mono text-[var(--text-secondary)] break-words">
-                                    {sc.unreadableHosts!.slice(0, 40).join(', ')}
-                                    {sc.unreadableHosts!.length > 40 &&
-                                      ` … (+${sc.unreadableHosts!.length - 40})`}
-                                  </span>
-                                </div>
-                              )}
-                              {sc.missing > 0 && (
-                                <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-[10px] px-1.5 py-0.5 rounded border bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border)]">
-                                      dosya yok
-                                    </span>
-                                    <span className="text-xs text-[var(--text-muted)] tabular-nums ml-auto">
-                                      {sc.missing} sunucu
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        // Bu blok ACILMIS satirin ICINDE; tiklama yukari
-                                        // yayilirsa ust satir kapanir ve liste hic gorunmez.
-                                        e.stopPropagation();
-                                        setOpenMissing(openMissing === sc.key ? null : sc.key);
-                                      }}
-                                      className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
-                                    >
-                                      {openMissing === sc.key
-                                        ? 'sunucuları gizle'
-                                        : 'sunucuları göster'}
-                                    </button>
-                                  </div>
-                                  {openMissing === sc.key && (
-                                    <div className="mt-1.5 text-[11px] text-[var(--text-secondary)] font-mono break-words">
-                                      {sc.missingHosts.slice(0, 40).join(', ')}
-                                      {sc.missingHosts.length > 40 &&
-                                        ` … (+${sc.missingHosts.length - 40})`}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
+                            <InitSurumKartlari
+                              stat={sc}
+                              missingOpen={openMissing === sc.key}
+                              onToggleMissing={() =>
+                                setOpenMissing(openMissing === sc.key ? null : sc.key)
+                              }
+                            />
                           </td>
                         </tr>
                       )}

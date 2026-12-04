@@ -7,7 +7,11 @@
 // basina TEK satir ve TEK referansla `sunucuGeneli` doner; bu bolum kok seciminden BAGIMSIZDIR
 // (kok degisince icerik ayni kalir, arama/suzgec durumu korunur).
 import React, { useMemo, useState } from 'react';
-import { ArrowDownTrayIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import {
+  ArrowDownTrayIcon,
+  ChevronRightIcon,
+  MagnifyingGlassIcon
+} from '@heroicons/react/24/outline';
 import type {
   InitSunucuGeneli as InitSunucuGeneliData,
   InitSunucuGeneliBlock,
@@ -16,6 +20,7 @@ import type {
   InitSunucuGeneliRow
 } from '@/api/denetimApi';
 import CodeChip from '@/components/common/CodeChip';
+import InitSurumKartlari from '@/components/denetim/InitSurumKartlari';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv as csvDownload } from '@/utils/csv';
@@ -79,12 +84,43 @@ function Sayi({ n, l, tone }: { n: number; l: string; tone?: 'ok' | 'warn' }) {
   );
 }
 
+/**
+ * Surum listesi bos geldiginde nedenini dogru soyleyen not; liste doluysa null.
+ * Dosyasi okunan sunucu varken liste bossa sunucu listeyi gondermemistir (eski yanit);
+ * hic okunan yoksa surum cikmaz (sunucular dosya yok / okunamiyor kartlarinda).
+ */
+function surumBosNotu(surumSayisi: number, present: number): string | null {
+  if (surumSayisi > 0) {
+    return null;
+  }
+  if (present > 0) {
+    return 'Sürüm kırılımı yok (sunucu bu bölüm için sürüm listesi göndermedi).';
+  }
+  return 'Sürüm kırılımı yok: bu bölümde dosyası okunan sunucu yok.';
+}
+
 function Dosya({ f }: { f: InitSunucuGeneliFile }) {
   const [cls, setCls] = useState<'genel' | 'ozel'>('genel');
   const [q, setQ] = useState('');
   const [onlyDiff, setOnlyDiff] = useState(false);
   const [acik, setAcik] = useState(false);
+  // Kullanici bunu gormek istiyor (2026-12-04): surum kirilimi varsayilan ACIK.
+  const [surumAcik, setSurumAcik] = useState(true);
   const blok: InitSunucuGeneliBlock = cls === 'ozel' && f.special ? f.special : f;
+  const surumSayisi = (blok.variants || []).length;
+  // Surum listesi bos olsa da "dosya yok" / "okunamiyor" / CRLF kartlari cizilir (kok tablosu
+  // gibi); eski yanitta eksik diziler bos sayilir, bilesen hata vermez.
+  const kartStat: InitSunucuGeneliBlock = {
+    ...blok,
+    variants: blok.variants || [],
+    missingHosts: blok.missingHosts || []
+  };
+  const kartVar =
+    surumSayisi > 0 ||
+    blok.missing > 0 ||
+    (blok.unreadableHosts || []).length > 0 ||
+    (blok.crlfHosts || []).length > 0;
+  const bosNot = surumBosNotu(surumSayisi, blok.present);
   const s = blok.sayilar;
   const refHash = blok.referenceHash || blok.referenceNorm || blok.majorityHash || '';
   const ekip = blok.referenceSource === 'ekip';
@@ -172,6 +208,27 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
         <Sayi n={s.farkli} l="farklı" tone={s.farkli ? 'warn' : undefined} />
         <Sayi n={s.yok + s.okunamadi} l="yok / okunamadı" />
         <Sayi n={s.kokFarki} l="iki kök farklı (bilgi)" />
+      </div>
+
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => setSurumAcik(!surumAcik)}
+          aria-expanded={surumAcik}
+          className="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+        >
+          <ChevronRightIcon
+            className={`inline w-3.5 h-3.5 mr-1 align-[-2px] transition-transform ${surumAcik ? 'rotate-90' : ''}`}
+          />
+          Sürümler (parmak izi)
+          {surumSayisi > 0 ? ` · ${fmtNumber(surumSayisi)}` : ''}
+        </button>
+        {surumAcik && bosNot && <p className="text-xs text-[var(--text-muted)]">{bosNot}</p>}
+        {surumAcik && kartVar && (
+          <section aria-label={`Sürümler (parmak izi): ${f.label}`}>
+            <InitSurumKartlari key={cls} stat={kartStat} />
+          </section>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

@@ -238,6 +238,121 @@ describe('Denetim > Init Scripts — sunucu geneli bölüm', () => {
     expect(bolum()).toBeInTheDocument();
   });
 
+  it('sürümler (parmak izi): varsayılan açık; hash, sunucu sayısı, sunucular; …EVM/…PRV geçişi', async () => {
+    // Kullanici (2026-12-04): "appdomain.service gozukmuyor sadece ayni/farkli/yok-okunamadi
+    // olarak gozukuyor" — kok tablosundaki gibi hangi sunucuda hangi surum gorunmeli.
+    const ana = SG.files[0];
+    mockInit.mockImplementation((root: string) =>
+      Promise.resolve({
+        ...kok(root, 'start.sh'),
+        sunucuGeneli: {
+          ...SG,
+          files: [
+            {
+              ...ana,
+              variants: [
+                { hash: H('a'), count: 2, hosts: ['ORAPP01', 'ORAPP02'], isReference: true },
+                { hash: H('b'), count: 1, hosts: ['ORAPP03'], isReference: false }
+              ],
+              special: {
+                ...ana.special!,
+                variants: [{ hash: H('c'), count: 1, hosts: ['OREVM01'], isReference: false }]
+              }
+            }
+          ]
+        }
+      })
+    );
+    render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
+    await screen.findByText('start.sh');
+    const b = bolum();
+    const dugme = within(b).getByRole('button', { name: /Sürümler \(parmak izi\) · 2/ });
+    expect(dugme.getAttribute('aria-expanded')).toBe('true');
+    const surumler = () =>
+      within(b).getByRole('region', { name: 'Sürümler (parmak izi): appdomain.service' });
+    expect(within(surumler()).getByText('ekip sürümü').className).toContain('emerald');
+    expect(within(surumler()).getByText('farklı sürüm 1').className).toContain('amber');
+    expect(within(surumler()).getByText(`${H('a').slice(0, 32)}…`)).toBeInTheDocument();
+    expect(within(surumler()).getByText(`${H('b').slice(0, 32)}…`)).toBeInTheDocument();
+    expect(within(surumler()).getByText('2 sunucu')).toBeInTheDocument();
+    expect(within(surumler()).getByText('ORAPP01, ORAPP02')).toBeInTheDocument();
+    expect(within(surumler()).getByText('ORAPP03')).toBeInTheDocument();
+    // Dosyasi olmayan sunucu ayni kartlarda, istenince listelenir.
+    expect(within(surumler()).getByText('dosya yok')).toBeInTheDocument();
+    fireEvent.click(within(surumler()).getByRole('button', { name: 'sunucuları göster' }));
+    expect(within(surumler()).getByText('ORAPP04')).toBeInTheDocument();
+
+    fireEvent.click(within(b).getByRole('button', { name: '…EVM / …PRV · 1' }));
+    expect(within(surumler()).getByText('OREVM01')).toBeInTheDocument();
+    expect(within(surumler()).getByText(`${H('c').slice(0, 32)}…`)).toBeInTheDocument();
+    expect(within(surumler()).queryByText('ORAPP03')).toBeNull();
+
+    fireEvent.click(within(b).getByRole('button', { name: /Sürümler \(parmak izi\) · 1/ }));
+    expect(within(b).queryByRole('region', { name: /Sürümler \(parmak izi\)/ })).toBeNull();
+  });
+
+  it('sürüm listesi gelmeyen (eski) yanıt: hata yok, boş durum metni; dosya yok kartı kalır', async () => {
+    render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
+    await screen.findByText('start.sh');
+    const b = bolum();
+    expect(
+      within(b).getByText('Sürüm kırılımı yok (sunucu bu bölüm için sürüm listesi göndermedi).')
+    ).toBeInTheDocument();
+    const surumler = within(b).getByRole('region', {
+      name: 'Sürümler (parmak izi): appdomain.service'
+    });
+    expect(within(surumler).getByText('1 sunucu')).toBeInTheDocument();
+    expect(within(surumler).getByText('dosya yok')).toBeInTheDocument();
+    expect(within(surumler).queryByText(/sürüm/)).toBeNull();
+  });
+
+  it('hiç dosyası okunmayan blok: doğru neden, dosya yok ve okunamıyor sunucuları görünür', async () => {
+    const ana = SG.files[0];
+    const hepsiYok = blok([satir('OREVM01', 'yok'), satir('ORPRV01', 'okunamadi', { hash: null })]);
+    mockInit.mockImplementation((root: string) =>
+      Promise.resolve({
+        ...kok(root, 'start.sh'),
+        sunucuGeneli: {
+          ...SG,
+          files: [{ ...ana, special: { ...hepsiYok, present: 0, unreadableHosts: ['ORPRV01'] } }]
+        }
+      })
+    );
+    render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
+    await screen.findByText('start.sh');
+    const b = bolum();
+    fireEvent.click(within(b).getByRole('button', { name: '…EVM / …PRV · 2' }));
+    expect(
+      within(b).getByText('Sürüm kırılımı yok: bu bölümde dosyası okunan sunucu yok.')
+    ).toBeInTheDocument();
+    expect(within(b).queryByText(/sürüm listesi göndermedi/)).toBeNull();
+    const surumler = within(b).getByRole('region', {
+      name: 'Sürümler (parmak izi): appdomain.service'
+    });
+    expect(within(surumler).getByText('okunamıyor')).toBeInTheDocument();
+    expect(within(surumler).getByText('ORPRV01')).toBeInTheDocument();
+    fireEvent.click(within(surumler).getByRole('button', { name: 'sunucuları göster' }));
+    expect(within(surumler).getByText('OREVM01')).toBeInTheDocument();
+  });
+
+  it('ne sürüm ne dosya yok / okunamıyor bilgisi: kart bölümü çizilmez, yalnız not', async () => {
+    const ana = SG.files[0];
+    mockInit.mockImplementation((root: string) =>
+      Promise.resolve({
+        ...kok(root, 'start.sh'),
+        sunucuGeneli: {
+          ...SG,
+          files: [{ ...ana, missing: 0, missingHosts: undefined as unknown as string[] }]
+        }
+      })
+    );
+    render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
+    await screen.findByText('start.sh');
+    const b = bolum();
+    expect(within(b).getByText(/sürüm listesi göndermedi/)).toBeInTheDocument();
+    expect(within(b).queryByRole('region', { name: /Sürümler \(parmak izi\)/ })).toBeNull();
+  });
+
   it('eski sunucu (sunucuGeneli alanı yok): bölüm çizilmez', async () => {
     mockInit.mockImplementation((root: string) => {
       const r = kok(root, 'start.sh');

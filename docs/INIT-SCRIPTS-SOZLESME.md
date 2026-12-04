@@ -271,6 +271,11 @@ sekmede "uyumlu", ötekinde "farklı" görünüyordu.
 - Ekran: Init Scripts sayfasında kök seçiminin **üstünde** "Sunucu geneli: appdomain.service"
   bölümü (sayılar, referans, açılır sunucu tablosu, arama, "Sadece farkı olanlar", CSV,
   OREVM/ORPRV seçimi). Kök değişince içerik aynı kalır.
+  Sayıların altında "Sürümler (parmak izi)" (varsayılan açık; 2026-12-04): kök tablosundaki satır
+  açılımıyla aynı ortak bileşen (`InitSurumKartlari`) seçili bloğun sürümlerini (`variants`,
+  `crlfHosts`, `unreadableHosts`, `missingHosts`) hash, sunucu sayısı ve sunucu adlarıyla gösterir;
+  `variants` boş ya da yoksa nedeni söyleyen not (eski yanıt ya da dosyası okunan sunucu yok);
+  "dosya yok" / "okunamıyor" / CRLF kartları yine çizilir.
 
 ## 8. Yokluk ve hata davranışı
 

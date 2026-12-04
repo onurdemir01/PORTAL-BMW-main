@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Denetim › Init Scripts: appdomain.service sürümleri görünür, 2026-12-04)
+
+- Kullanıcı: "appdomain.service gözükmüyor, sadece aynı/farklı/yok-okunamadı olarak gözüküyor". Sunucu geneli bölüm yalnız sayıları ve sunucu tablosunu çiziyordu; sunucunun zaten gönderdiği sürüm kırılımı (`variants`) ekrana çıkmıyordu. Kök tablosundaki sürüm kartları ortak bileşene (`src/components/denetim/InitSurumKartlari.tsx`) alındı; bölümde sayıların altında "Sürümler (parmak izi)" varsayılan açık (referans / farklı sürüm, hash, sunucu sayısı, sunucular; …EVM / …PRV seçimiyle değişir). Sürüm listesi boşsa nedeni doğru söylenir (eski yanıt: "göndermedi"; dosyası okunan sunucu yoksa öyle) ve "dosya yok" / "okunamıyor" kartları yine çizilir. Test: `InitSunucuGeneli.test.tsx` (dört yeni), yeni `InitSurumKartlari.test.tsx`.
+
 ### Added (Nginx Hub › SPA Uygulamaları › Özet: oranlar, tıklanır liste, barlar, cluster route kartları, ortam matrisi, 2026-12-04)
 
 - **Ortam tablosu (P2, I12, I20):** "Internet Nginx'te" / "Intranet Nginx'te" hücresinde oran ve renk (ölçülen SPA üzerinden: Nginx'te / (Nginx'te + Nginx'te değil); ≥ %90 yeşil, ≥ %60 sarı, altı kırmızı; ölçülen yoksa taralı gri, "%0" yazmaz). Ortam adının altında SPA payı (SPA / SPA keşfinin o ortamda gördüğü uygulama). "N Nginx'te değil", "N ölçülemedi", "N kapsam dışı" tıklanınca o ortam + sınıfın uygulamaları ayrı ayrı listelenir (non-PROD dahil; `SpaUygulamaListesi.tsx`): uygulama, namespace, ekip (`EkipKaynak`, namespace sahibi işaretli, okunamadı ≠ bilinmiyor), durum; arama, ekip kısayolları, CSV, "Ekipleri kopyala" (e-posta yanıtta yok; grup adları kopyalanır). Liste satırları özet yanıtının kendi satırlarından, sayımla aynı kural.
