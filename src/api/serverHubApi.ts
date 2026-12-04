@@ -1742,6 +1742,20 @@ export const serverHubApi = {
     ).then(safeJson),
   earTemizlikIptal: (id: number): Promise<EtKayitYanit> =>
     fetch(`${BASE}/ear-temizlik/${id}/iptal`, json({})).then(safeJson),
+  /** Sonucu belirsiz kaydı uzlaştırır (onayMetni EAR adıyla birebir; silme işi AWX'te bitmiş olmalı). */
+  earTemizlikUzlastir: (
+    id: number,
+    p: { sonuc: 'SILINDI' | 'SILINMEDI'; onayMetni: string; not?: string }
+  ): Promise<EtKayitYanit> =>
+    fetch(
+      `${BASE}/ear-temizlik/${id}/uzlastir`,
+      json({
+        confirmed: true,
+        sonuc: p.sonuc,
+        onayMetni: p.onayMetni,
+        ...(p.not ? { not: p.not } : {})
+      })
+    ).then(safeJson),
   // TOPLU (2026-11-16): secili adaylara ayri ayri on kontrol (kismi basari); teyit edilen planlar tek
   // onayla kuyruga (onayMetni tam "<n> EAR SIL"; sunucu hepsi-ya-hic dogrular); siradakileri iptal.
   earTemizlikTopluOnKontrol: (

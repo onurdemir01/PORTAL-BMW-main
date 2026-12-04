@@ -39,6 +39,7 @@ import {
   TOPLU_UST_SINIR,
   TopluIptalPenceresi,
   TopluTeyitPenceresi,
+  UzlastirPenceresi,
   type TopluOge
 } from './EarTemizlikToplu';
 
@@ -58,6 +59,8 @@ export const TEK_TEK_YOKLAMA_SINIRI = 8;
 const SUREN = new Set(['PLANLANIYOR', 'SILINIYOR']);
 const AKTIF = new Set(['PLANLANIYOR', 'PLAN_HAZIR', 'SILINIYOR']);
 const HATALI = new Set(['PLAN_HATA', 'HATA', 'BELIRSIZ']);
+/** EAR'ı rezerve tutan kayıt (sunucudaki filtreli tekil indeksle aynı küme): süren kayıtlar ve BELIRSIZ. */
+const rezervMi = (k: EtKayit) => AKTIF.has(k.durum) || k.durum === 'BELIRSIZ';
 /** Kaydı bu durumdaysa aday toplu seçime alınamaz (secilemezNedeni ile aynı küme). */
 const SECIM_DISI = new Set([...AKTIF, 'SILINDI', 'BELIRSIZ']);
 
@@ -70,7 +73,7 @@ export const DURUM_ETIKET: Record<string, string> = {
   SILINIYOR: 'Yedekleniyor ve siliniyor',
   SILINDI: 'Silindi (yedekli)',
   HATA: 'Silme başarısız',
-  BELIRSIZ: 'Sonucu belirsiz — sunucuda elle kontrol edin'
+  BELIRSIZ: 'Sonucu belirsiz — sunucuda kontrol edip uzlaştırın'
 };
 
 export const durumRengi = (d: string) =>
@@ -105,6 +108,9 @@ export function onKontrolEngeli(a: EtAday, k: EtKayit | undefined): string | nul
   if (a.engel) {
     return a.engel;
   }
+  if (k?.durum === 'BELIRSIZ') {
+    return 'Önceki silmenin sonucu belirsiz; yeniden ön kontrol için önce “Uzlaştır” ile sonucu kaydedin';
+  }
   if (k && AKTIF.has(k.durum)) {
     return 'Bu EAR için süren bir kayıt var';
   }
@@ -114,21 +120,7 @@ export function onKontrolEngeli(a: EtAday, k: EtKayit | undefined): string | nul
   return null;
 }
 
-/**
- * Aday toplu seçime alınamıyorsa nedeni (null = seçilebilir). Tekli engellere ek olarak BELIRSIZ: AWX silme işi
- * gerçekte sürüyor olabilir (betik EAR kökünde kilit tutar); toplu işe karıştırılmaz, elle kontrolden sonra tekli
- * ön kontrol kullanılır.
- */
-export function secilemezNedeni(a: EtAday, k: EtKayit | undefined): string | null {
-  const engel = onKontrolEngeli(a, k);
-  if (engel) {
-    return engel;
-  }
-  if (k && k.durum === 'BELIRSIZ') {
-    return 'Önceki silmenin sonucu belirsiz; sunucuda elle kontrol edip tekli ön kontrol kullanın';
-  }
-  return null;
-}
+export const secilemezNedeni = onKontrolEngeli;
 
 /** Sunucu, yol ya da EAR adı süzgeci (büyük/küçük harf duyarsız). */
 export function adaySuz(adaylar: EtAday[], suzgec: string): EtAday[] {
@@ -559,6 +551,7 @@ export default function EarTemizlikTab() {
   const [topluTeyitIdler, setTopluTeyitIdler] = useState<number[] | null>(null);
   const [topluIptal, setTopluIptal] = useState<{ topluId: string; sirada: number } | null>(null);
   const [siradanCikarId, setSiradanCikarId] = useState<number | null>(null);
+  const [uzlastirId, setUzlastirId] = useState<number | null>(null);
 
   // Seçilemez hale gelen satır (kaydı süren/silinmiş/belirsiz ya da taze taramada engelli) seçimden o anda düşer:
   // sonradan yeniden seçilebilir olunca sessizce "seçili" geri gelmez.
@@ -637,7 +630,11 @@ export default function EarTemizlikTab() {
     for (const iz of izler.values()) {
       const a = adayAnahtari(iz.k);
       const o = m.get(a);
-      if (!o || o.k.id < iz.k.id) {
+      // Rezervasyonu tutan kayıt (süren ya da sonucu belirsiz) öne geçer: eskiden kalma bir BELIRSIZ, ondan sonra
+      // açılmış bitmiş bir kaydın arkasında kalırsa ekran ön kontrolü açık gösterir, sunucu 409 verirdi.
+      const yeniRezerv = rezervMi(iz.k);
+      const eskiRezerv = !!o && rezervMi(o.k);
+      if (!o || (yeniRezerv && !eskiRezerv) || (yeniRezerv === eskiRezerv && o.k.id < iz.k.id)) {
         m.set(a, iz);
       }
     }
@@ -903,6 +900,7 @@ export default function EarTemizlikTab() {
   );
   const teyitIzi = teyitId != null ? izler.get(teyitId) : undefined;
   const siradanCikarIzi = siradanCikarId != null ? izler.get(siradanCikarId) : undefined;
+  const uzlastirIzi = uzlastirId != null ? izler.get(uzlastirId) : undefined;
   const teyitEngeli = teyitIzi ? engelOf(teyitIzi.k) : null;
 
   // Toplu teyit adayları: sırada olmayan, teyit bekleyen her plan (eskiden yeniye).
@@ -1004,6 +1002,23 @@ export default function EarTemizlikTab() {
         </div>
       );
     }
+    if (k && k.durum === 'BELIRSIZ') {
+      return (
+        <div className="flex flex-col gap-1 items-start">
+          <span className="text-[11px]" style={{ color: 'var(--status-danger)' }}>
+            Sonucu belirsiz
+          </span>
+          <button
+            type="button"
+            className="btn-secondary text-[11px] px-2 py-0.5"
+            onClick={() => setUzlastirId(k.id)}
+            aria-label={`Uzlaştır ${a.host} ${ad}`}
+          >
+            Uzlaştır
+          </button>
+        </div>
+      );
+    }
     const neden = onKontrolEngeli(a, k) || undefined;
     const pasif = !!neden || mesgul === adayAnahtari(a) || topluMesgul;
     const etiket =
@@ -1055,6 +1070,17 @@ export default function EarTemizlikTab() {
           onOnay={() => {
             setSiradanCikarId(null);
             void planIptal(siradanCikarIzi.k);
+          }}
+        />
+      )}
+      {uzlastirIzi && (
+        <UzlastirPenceresi
+          key={uzlastirIzi.k.id}
+          k={uzlastirIzi.k}
+          onKapat={() => setUzlastirId(null)}
+          onUzlasti={(k) => {
+            kayitlariYaz([k], false);
+            setUzlastirId(null);
           }}
         />
       )}
