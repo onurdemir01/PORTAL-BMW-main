@@ -60,7 +60,7 @@ interface Props {
   onOpen: (host: string) => void;
 }
 
-export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
+export default function NginxSpaBirlesik({ gorunur, onOpen }: Readonly<Props>) {
   const [searchParams, setSearchParams] = useSearchParams();
   const etkin: Bolum = spaBolumCoz(searchParams);
   const setBolum = (id: Bolum) =>

@@ -52,11 +52,11 @@ function AyarDegeri({
   meta,
   cv,
   durum
-}: {
+}: Readonly<{
   meta: EnvVarMeta;
   cv?: ConfigValue;
   durum: YuklemeDurumu;
-}) {
+}>) {
   const soluk = 'text-xs text-[var(--text-muted)]';
   if (meta.saltOkunur === 'ortam') {
     return <span className={soluk}>Bu ekranda gösterilmez</span>;
@@ -91,12 +91,12 @@ function Ayrintilar({
   grup,
   cv,
   durum
-}: {
+}: Readonly<{
   meta: EnvVarMeta;
   grup: Grup;
   cv?: ConfigValue;
   durum: YuklemeDurumu;
-}) {
+}>) {
   const [acik, setAcik] = useState(false);
   const panelId = useId();
   const u = uygulanma(cv);
@@ -206,7 +206,7 @@ export default function AyarSatiri({
   onIptal,
   onGonder,
   onSil
-}: Props) {
+}: Readonly<Props>) {
   const duzenleyiciId = useId();
   const duzenleniyor = taslak !== undefined && !!cv;
   const serit = hata ? 'var(--status-danger)' : kirli ? 'var(--accent)' : null;

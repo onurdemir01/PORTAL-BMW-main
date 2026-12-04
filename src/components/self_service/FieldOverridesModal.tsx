@@ -94,13 +94,13 @@ function ChoicesSourceEditor({
   fieldNames,
   selfName,
   onChange
-}: {
+}: Readonly<{
   value?: ChoicesSource;
   sources: ChoiceSourceInfo[];
   fieldNames: string[];
   selfName: string;
   onChange: (v: ChoicesSource | undefined) => void;
-}) {
+}>) {
   const info = sources.find((x) => x.name === value?.source);
   const others = fieldNames.filter((n) => n && n !== selfName);
   const kaynakId = useId();
@@ -365,7 +365,7 @@ export default function FieldOverridesModal({
   ocoAyarYoksaAcik = false,
   ssErisimItem,
   onErisimKaydedildi
-}: {
+}: Readonly<{
   item: FieldOverridesModalItem;
   onClose: () => void;
   /**
@@ -391,7 +391,7 @@ export default function FieldOverridesModal({
    * (runner `!!ocoCheck?.enabled`): orada verilmez.
    */
   ocoAyarYoksaAcik?: boolean;
-}) {
+}>) {
   const { onayla, onayPenceresi } = useOnay();
   const [fields, setFields] = useState<LocalFieldState[]>([]);
   const [choiceSources, setChoiceSources] = useState<ChoiceSourceInfo[]>([]);

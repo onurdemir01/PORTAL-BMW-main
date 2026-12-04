@@ -29,7 +29,7 @@ import {
 const onayGecerli = (m: string): boolean => ['SIL', 'SİL'].includes(m.trim());
 
 /** Gizlenen sunucu varsa kısa not; yoksa hiçbir şey. */
-export function EskiSunucuNotu({ kaynaklar }: { kaynaklar: readonly EskiKaynak[] }) {
+export function EskiSunucuNotu({ kaynaklar }: Readonly<{ kaynaklar: readonly EskiKaynak[] }>) {
   const e = useEskiGizli(kaynaklar);
   if (!kaynaklar.length || !e || !e.sayi) {
     return null;
@@ -61,7 +61,7 @@ const satirToplami = (o: Record<string, number>) =>
   Object.values(o || {}).reduce((a, n) => a + (n || 0), 0);
 const tabloAdi = (t: string) => t.replace(/^dbo\./, '');
 
-function KaynakDokumu({ a }: { a: EskiAday }) {
+function KaynakDokumu({ a }: Readonly<{ a: EskiAday }>) {
   const satirlar = [
     ...Object.entries(a.portal || {}).map(([t, n]) => ({ kaynak: 'Portal DB', t, n })),
     ...Object.entries(a.tbmwans || {}).map(([t, n]) => ({ kaynak: 'TBMWANS', t, n }))

@@ -16,7 +16,7 @@
 'use strict';
 
 const express = require('express');
-const { randomUUID } = require('crypto');
+const { randomUUID } = require('node:crypto');
 const db = require('../db/index.cjs');
 const { requireAdmin, getRequestUser } = require('../auth/index.cjs');
 const K = require('../../shared/bmwHub.cjs');

@@ -25,7 +25,7 @@ const OP_LABELS: Record<FilterOp, string> = {
 
 const NO_VALUE_OPS: FilterOp[] = ['isNull', 'isNotNull'];
 
-export function FilterBar({ filterGroup, onChange, columns }: Props) {
+export function FilterBar({ filterGroup, onChange, columns }: Readonly<Props>) {
   function setMode(mode: 'AND' | 'OR') {
     onChange({ ...filterGroup, mode });
   }

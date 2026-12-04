@@ -97,7 +97,7 @@ export function PortalLogo({
   withWordmark = false,
   showText = false,
   textColor = 'text-white'
-}: Props) {
+}: Readonly<Props>) {
   const [logoSrc, setLogoSrc] = useState<string | null>(BOOT_KNOWS ? (BOOT_LOGO ?? null) : null);
 
   useEffect(() => {

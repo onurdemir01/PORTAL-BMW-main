@@ -28,10 +28,10 @@
 // ajanin soketleri kapatilir.
 'use strict';
 
-const fs = require('fs');
-const https = require('https');
-const net = require('net');
-const tls = require('tls');
+const fs = require('node:fs');
+const https = require('node:https');
+const net = require('node:net');
+const tls = require('node:tls');
 const { resolveCaPath, parsePemCertificates } = require('../ai/ca.cjs');
 
 const ENTEGRASYONLAR = Object.freeze({

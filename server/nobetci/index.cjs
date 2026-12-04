@@ -14,8 +14,8 @@
 // Admin cache-temizleme uclari (Finding 15) requireAdmin ile korunur.
 'use strict';
 
-const https = require('https');
-const http = require('http');
+const https = require('node:https');
+const http = require('node:http');
 
 const { readDutyRoster } = require('../duty-roster/index.cjs');
 const { clearTokenCache } = require('../ansible/runner.cjs');

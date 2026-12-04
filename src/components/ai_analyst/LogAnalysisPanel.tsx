@@ -39,7 +39,7 @@ export default function LogAnalysisPanel({
   disabled,
   hostHint,
   onDeepDive
-}: LogAnalysisPanelProps) {
+}: Readonly<LogAnalysisPanelProps>) {
   const [text, setText] = useState(initialText ?? '');
   const [context, setContext] = useState('');
   const [loading, setLoading] = useState(false);

@@ -48,7 +48,7 @@ export function LdapUserPicker({
   className,
   search = ldapUserSearch,
   field = 'username'
-}: {
+}: Readonly<{
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -66,7 +66,7 @@ export function LdapUserPicker({
    * kayıt), dolayısıyla panel e-posta kipindeyken picker da e-posta yazmalı.
    */
   field?: 'username' | 'mail';
-}) {
+}>) {
   const [sonuc, setSonuc] = useState<LdapUser[]>([]);
   const [acik, setAcik] = useState(false);
   const [hata, setHata] = useState('');

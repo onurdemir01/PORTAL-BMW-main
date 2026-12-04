@@ -10,7 +10,7 @@ export function renderWithRouter(
   ui: ReactElement,
   { initialEntries = ['/'], ...renderOptions }: WrapperOptions & RenderOptions = {}
 ) {
-  function Wrapper({ children }: { children: React.ReactNode }) {
+  function Wrapper({ children }: Readonly<{ children: React.ReactNode }>) {
     return <MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>;
   }
   return render(ui, { wrapper: Wrapper, ...renderOptions });

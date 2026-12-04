@@ -247,7 +247,7 @@ export function useOps(tenantKey: string) {
   return { run, busy };
 }
 
-function CopyBtn({ text }: { text: string }) {
+function CopyBtn({ text }: Readonly<{ text: string }>) {
   const [ok, setOk] = useState(false);
   return (
     <button
@@ -281,13 +281,13 @@ export function OpsConfirm({
   tenantLabel,
   onCancel,
   onConfirm
-}: {
+}: Readonly<{
   req: OpsRequest;
   namespace: string;
   tenantLabel: string;
   onCancel: () => void;
   onConfirm: () => void;
-}) {
+}>) {
   const baslik =
     req.action === 'pod_delete'
       ? 'Pod silme'
@@ -408,12 +408,12 @@ export function LogModal({
   tenantLabel,
   targets,
   onClose
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   targets: string[];
   onClose: () => void;
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [tail, setTail] = useState(200);
   const [previous, setPrevious] = useState(false);
@@ -569,11 +569,11 @@ export function PodsTab({
   tenantKey,
   tenantLabel,
   namespace
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   namespace: string;
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [pods, setPods] = useState<CryptoPod[] | null>(null);
   const [errors, setErrors] = useState<CryptoOpsResult['errors']>([]);
@@ -829,7 +829,7 @@ export function ComponentOps({
   want,
   onDone,
   tenant
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   namespace: string;
@@ -839,7 +839,7 @@ export function ComponentOps({
   onDone: () => void;
   /** CPU/bellek penceresi icin katalog kaydi (yoksa "Kaynak" dugmesi gosterilmez) */
   tenant?: CryptoTenant;
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [onay, setOnay] = useState<OpsRequest | null>(null);
   const [replika, setReplika] = useState(false);

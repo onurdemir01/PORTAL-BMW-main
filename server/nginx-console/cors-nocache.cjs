@@ -58,7 +58,7 @@ function bloklar(ifadeListesi) {
 
 /** Regex anahtarindaki ~*^https?:\/\/(LISTE)$ grubundan origin'ler. */
 function regexOriginleri(anahtar) {
-  const bas = anahtar.indexOf('\\/\\/(');
+  const bas = anahtar.indexOf(String.raw`\/\/(`);
   const son = anahtar.lastIndexOf(')$');
   if (bas < 0 || son <= bas) {
     return null;
@@ -124,7 +124,7 @@ function noCacheDosyalari(desen) {
   if (!/\)\\\.js\$$/.test(d)) {
     return null;
   }
-  const son = d.length - '\\.js$'.length - 1;
+  const son = d.length - String.raw`\.js$`.length - 1;
   let derinlik = 0;
   for (let i = son; i >= 0; i--) {
     if (d[i] === ')') {

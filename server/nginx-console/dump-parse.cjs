@@ -398,7 +398,7 @@ function aggregateCerts(dumps, now = Date.now()) {
 }
 
 /** Yedek/eski kopya kalibi: deployment yedegi <conf>_<job_no>, .bak/.old/.orig/~, .console_backup/ */
-const BACKUP_EXT_PARCA = '\\.(bak|old|orig|save|backup|disabled|off)(\\.[0-9]+)?$';
+const BACKUP_EXT_PARCA = String.raw`\.(bak|old|orig|save|backup|disabled|off)(\.[0-9]+)?$`;
 const BACKUP_RE = new RegExp(
   `(\\/\\.console_backup\\/|_[0-9]{2,}$|${BACKUP_EXT_PARCA}|~$|\\.rpm(new|save)$)`,
   'i'

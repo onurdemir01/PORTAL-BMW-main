@@ -49,7 +49,7 @@ export function CodeChip({
   copyable = false,
   tone = 'default',
   className = ''
-}: Props) {
+}: Readonly<Props>) {
   const [copied, setCopied] = useState(false);
   const text = label ?? value;
 

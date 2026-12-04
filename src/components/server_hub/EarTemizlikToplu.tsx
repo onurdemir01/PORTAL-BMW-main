@@ -121,13 +121,13 @@ function TopluOgeSatiri({
   acik,
   onDahil,
   onAc
-}: {
+}: Readonly<{
   o: TopluOge;
   dahil: boolean;
   acik: boolean;
   onDahil: (v: boolean) => void;
   onAc: (v: boolean) => void;
-}) {
+}>) {
   const k = o.k;
   const neden = haricNedeni(o);
   const ls = k.plan?.ls || [];
@@ -224,11 +224,11 @@ export function TopluTeyitPenceresi({
   ogeler,
   onKapat,
   onGonderildi
-}: {
+}: Readonly<{
   ogeler: TopluOge[];
   onKapat: () => void;
   onGonderildi: (ids: number[], y: EtTopluSilYanit) => void;
-}) {
+}>) {
   const [haric, setHaric] = useState<Set<number>>(() => new Set());
   const [acik, setAcik] = useState<Set<number>>(() => new Set());
   const [yazilan, setYazilan] = useState('');
@@ -422,11 +422,11 @@ export function SiradanCikarPenceresi({
   k,
   onKapat,
   onOnay
-}: {
+}: Readonly<{
   k: EtKayit;
   onKapat: () => void;
   onOnay: () => void;
-}) {
+}>) {
   return (
     <Modal
       open
@@ -457,12 +457,12 @@ export function TopluIptalPenceresi({
   sirada,
   onKapat,
   onBitti
-}: {
+}: Readonly<{
   topluId: string;
   sirada: number;
   onKapat: () => void;
   onBitti: (iptal: number, suren: number) => void;
-}) {
+}>) {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const iptalEt = async () => {

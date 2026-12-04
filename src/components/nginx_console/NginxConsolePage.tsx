@@ -565,10 +565,10 @@ export default function NginxConsolePage() {
 function ConfigTab({
   isAdmin,
   initialHost = null
-}: {
+}: Readonly<{
   isAdmin: boolean;
   initialHost?: string | null;
-}) {
+}>) {
   const { addJob } = useJobTracker();
   const [hosts, setHosts] = useState<NcHost[]>([]);
   const [hostsErr, setHostsErr] = useState('');
@@ -1531,13 +1531,13 @@ function TreeNode({
   onOpen,
   current,
   defaultOpen = false
-}: {
+}: Readonly<{
   node: NcTreeDir;
   depth: number;
   onOpen: (p: string) => void;
   current: string | null;
   defaultOpen?: boolean;
-}) {
+}>) {
   const [open, setOpen] = useState(defaultOpen || depth < 2);
   return (
     <div>
@@ -1594,14 +1594,14 @@ function NewFileModal({
   prefix,
   hosts,
   onCreate
-}: {
+}: Readonly<{
   open: boolean;
   onClose: () => void;
   host: string | null;
   prefix: string;
   hosts: NcHost[];
   onCreate: (path: string, content: string) => void;
-}) {
+}>) {
   if (!open) {
     return null;
   }
@@ -1622,13 +1622,13 @@ function NewFileModalBody({
   prefix,
   hosts,
   onCreate
-}: {
+}: Readonly<{
   onClose: () => void;
   host: string | null;
   prefix: string;
   hosts: NcHost[];
   onCreate: (path: string, content: string) => void;
-}) {
+}>) {
   const [p, setP] = useState(`${prefix}/conf.d/application-confs/`);
   const [srcHost, setSrcHost] = useState('');
   const [srcTree, setSrcTree] = useState<NcTree | null>(null);
@@ -1771,11 +1771,11 @@ function DiffView({
   oldSha,
   newSha,
   labels
-}: {
+}: Readonly<{
   oldSha: string | null;
   newSha: string | null;
   labels?: [string, string];
-}) {
+}>) {
   const [state, setState] = useState<{ a: string; b: string } | null>(null);
   const [err, setErr] = useState('');
   useAsyncEffect(async () => {
@@ -1853,13 +1853,13 @@ function FileHistory({
   currentSha,
   isAdmin,
   onRestore
-}: {
+}: Readonly<{
   host: string;
   path: string;
   currentSha: string;
   isAdmin: boolean;
   onRestore: (content: string) => void;
-}) {
+}>) {
   const [versions, setVersions] = useState<NcChange[] | null>(null);
   const [sel, setSel] = useState<{
     a: string | null;
@@ -2515,12 +2515,12 @@ function Tile({
   l,
   tone,
   onClick
-}: {
+}: Readonly<{
   n: number;
   l: string;
   tone?: 'danger' | 'warning';
   onClick?: () => void;
-}) {
+}>) {
   return (
     <button
       onClick={onClick}
@@ -2547,7 +2547,7 @@ function Tile({
   );
 }
 
-function CertModal({ cert, onClose }: { cert: NcAggCert | null; onClose: () => void }) {
+function CertModal({ cert, onClose }: Readonly<{ cert: NcAggCert | null; onClose: () => void }>) {
   return (
     <Modal
       open={!!cert}
@@ -2638,12 +2638,12 @@ function Row({
   v,
   mono,
   extra
-}: {
+}: Readonly<{
   k: string;
   v: string | null | undefined;
   mono?: boolean;
   extra?: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="flex gap-2">
       <span className="w-36 shrink-0" style={{ color: 'var(--text-muted)' }}>

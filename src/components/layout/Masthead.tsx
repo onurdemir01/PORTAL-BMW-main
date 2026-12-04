@@ -35,7 +35,7 @@ interface Props {
   onToggleNav: () => void;
 }
 
-export default function Masthead({ onToggleNav }: Props) {
+export default function Masthead({ onToggleNav }: Readonly<Props>) {
   const { user, logout } = useContext(AuthContext);
   const { theme, toggleTheme, renkKoru, setRenkKoru } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);

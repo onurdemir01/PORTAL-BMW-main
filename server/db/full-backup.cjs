@@ -11,8 +11,8 @@
 // kullanilir (satir satir diske yazilir, TUM recordset bellekte tutulmaz).
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const { getPool, sql } = require('./portal-mssql.cjs');
 
 const BLOB_NAME = 'db_full_backup:last_run';

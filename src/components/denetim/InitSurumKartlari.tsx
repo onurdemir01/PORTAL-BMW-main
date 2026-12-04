@@ -23,7 +23,11 @@ interface Props {
 }
 
 /** Bir Init Scripts dosyasinin surum kartlari (variants + CRLF + okunamiyor + dosya yok). */
-export default function InitSurumKartlari({ stat: sc, missingOpen, onToggleMissing }: Props) {
+export default function InitSurumKartlari({
+  stat: sc,
+  missingOpen,
+  onToggleMissing
+}: Readonly<Props>) {
   const [yerelAcik, setYerelAcik] = useState(false);
   const yokAcik = missingOpen ?? yerelAcik;
   const yokDegistir = onToggleMissing ?? (() => setYerelAcik(!yerelAcik));

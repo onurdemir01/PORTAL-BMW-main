@@ -23,7 +23,14 @@ interface Props {
   testId?: string;
 }
 
-export default function LoadError({ title, message, onRetry, retrying, compact, testId }: Props) {
+export default function LoadError({
+  title,
+  message,
+  onRetry,
+  retrying,
+  compact,
+  testId
+}: Readonly<Props>) {
   return (
     <div
       role="alert"

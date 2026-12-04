@@ -1631,7 +1631,7 @@ up_download() {
 # Yedekler (application.json, iki conf) ve yeni application.json (/config icerigi birebir, atomik).
 up_write() {
   local c target="${HYS_DIR}/application.json" tmp="${HYS_DIR}/.application.json.spi-new"
-  STEP=write
+  STEP='write'
   APPJSON_BAK="${HYS_DIR}/.application.json.bak-${JOB}"
   if [[ -f "$target" ]]; then
     cp -p -- "$target" "$APPJSON_BAK" 2>/dev/null && cmp -s -- "$target" "$APPJSON_BAK" \

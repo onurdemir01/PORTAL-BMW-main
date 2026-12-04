@@ -47,7 +47,7 @@ interface Props {
   extra?: React.ReactNode;
 }
 
-export function SourceNote({ source, scanDate, extra }: Props) {
+export function SourceNote({ source, scanDate, extra }: Readonly<Props>) {
   return (
     <div
       className="flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px]"

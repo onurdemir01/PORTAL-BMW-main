@@ -67,7 +67,7 @@ export function sunucuAdlari(metin: string): string[] {
 export const limitAsildi = (l: SunucuLimiti, sayi: number) => l.enCok != null && sayi > l.enCok;
 
 /** "12 / 50 sunucu · tek seferde en fazla 50" göstergesi; sınır aşılınca kırmızı ve neden yazar. */
-export function LimitNotu({ limit, sayi }: { limit: SunucuLimiti; sayi: number }) {
+export function LimitNotu({ limit, sayi }: Readonly<{ limit: SunucuLimiti; sayi: number }>) {
   if (limit.enCok == null) {
     return null;
   }

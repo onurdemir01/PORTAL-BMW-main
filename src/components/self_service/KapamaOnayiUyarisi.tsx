@@ -22,10 +22,10 @@ const ADIMLAR = [
 export default function KapamaOnayiUyarisi({
   smartNo,
   kompakt = false
-}: {
+}: Readonly<{
   smartNo?: string | null;
   kompakt?: boolean;
-}) {
+}>) {
   if (kompakt) {
     return (
       <div

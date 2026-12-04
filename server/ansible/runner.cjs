@@ -1,11 +1,11 @@
 // server/ansible/runner.cjs
 'use strict';
 
-const https = require('https');
-const http = require('http');
+const https = require('node:https');
+const http = require('node:http');
 const { tlsSecenekleri, tlsHatasiAcikla } = require('../util/tls-guven.cjs');
-const path = require('path');
-const fs = require('fs');
+const path = require('node:path');
+const fs = require('node:fs');
 const { readResponseLimited } = require('../util/bounded-read.cjs');
 // Survey "kosullu goster" mantigi: istemci ile PAYLASILAN tek dogruluk kaynagi.
 // Kopyalanmaz - istemci de (SelfServicePage) AYNI fonksiyonu cagirir.
@@ -699,7 +699,7 @@ function awxRequestToServerTek(server, token, method, pathname, body = null, opt
   // satirina, hata metnine ve `e.body`'ye dusmesin. JSON'da '/' ayrica '\/' olarak kacabilir.
   const gizliler = (opts && Array.isArray(opts.gizliler) ? opts.gizliler : [])
     .filter((g) => typeof g === 'string' && g.length >= 4)
-    .flatMap((g) => [g, g.replaceAll('/', '\\/')])
+    .flatMap((g) => [g, g.replaceAll('/', String.raw`\/`)])
     .sort((x, y) => y.length - x.length);
   const gizliSil = (m) =>
     gizliler.reduce((acc, g) => acc.split(g).join('****'), String(m == null ? '' : m));

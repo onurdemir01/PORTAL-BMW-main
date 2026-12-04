@@ -131,7 +131,7 @@ function icIceSinirsizNiceleyici(desen) {
 // karakterlerinin uzun tekrarlari ve ikilileri; her birinin sonunda eslesmeyi bozan bir
 // karakter (geri izlemeyi tetikleyen durum). Desen karakterleri sart: `(x|x)*y` yalniz `x`
 // tekrarinda patlar, sabit kumede `x` yoksa hic tetiklenmez.
-const REGEX_OZEL = new Set('\\^$.|?*+()[]{}'.split(''));
+const REGEX_OZEL = new Set(String.raw`\^$.|?*+()[]{}`.split(''));
 function desenKarakterleri(desen) {
   const s = String(desen || '');
   const out = new Set();

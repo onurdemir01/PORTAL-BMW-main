@@ -82,10 +82,10 @@ const GORUNUMLER: {
 export function YukTestiTab({
   isAdmin,
   kullaniciAdi = null
-}: {
+}: Readonly<{
   isAdmin: boolean;
   kullaniciAdi?: string | null;
-}) {
+}>) {
   const [sp, setSp] = useSearchParams();
   // Paylasilan / yenilenen coklu karsilastirma baglantisi dogrudan o gorunumde acilir.
   const [gorunum, setGorunumDurum] = useState<Gorunum>(() =>

@@ -20,7 +20,7 @@ interface Props {
   pasif: boolean;
 }
 
-export default function YedekGecmisi({ surum, maksYedek, onSec, pasif }: Props) {
+export default function YedekGecmisi({ surum, maksYedek, onSec, pasif }: Readonly<Props>) {
   const [yedekler, setYedekler] = useState<KurumAyariYedegi[] | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [aciliyor, setAciliyor] = useState<string | null>(null);

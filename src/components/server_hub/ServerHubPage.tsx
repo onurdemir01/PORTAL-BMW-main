@@ -933,7 +933,7 @@ function bayatFiloMetni(sf: ShStaleFleet | undefined): string | null {
  * taramada gorulmeyen sunucular kartlara, listeye ve bulgulara girmez; burada son gorulme
  * tarihleriyle ayri listelenir - sessizce kaybolmazlar.
  */
-function TaramadanDusenBandi({ td }: { td: TaramadanDusen | null | undefined }) {
+function TaramadanDusenBandi({ td }: Readonly<{ td: TaramadanDusen | null | undefined }>) {
   const [acik, setAcik] = useState(false);
   if (!td || !td.sayi) {
     return null;
@@ -981,9 +981,9 @@ function TaramadanDusenBandi({ td }: { td: TaramadanDusen | null | undefined }) 
 /** Cift satir (2026-11-14): DB'de ayni tarama satiri iki kez vardi; ekran tek satir gosterir ama bunu SOYLER. */
 function CiftSatirBandi({
   c
-}: {
+}: Readonly<{
   c: { toplam: number; tablolar: Record<string, number> } | null | undefined;
-}) {
+}>) {
   const ciftVar = c != null && c.toplam > 0;
   if (!ciftVar) {
     return null;
@@ -1009,7 +1009,7 @@ function CiftSatirBandi({
   );
 }
 
-function BayatFiloBandi({ sf }: { sf: ShStaleFleet | undefined }) {
+function BayatFiloBandi({ sf }: Readonly<{ sf: ShStaleFleet | undefined }>) {
   const metin = bayatFiloMetni(sf);
   if (!metin) {
     return null;
@@ -1061,7 +1061,7 @@ const SEMA_ACIKLAMA =
 function semaBilinmiyorMetni(su: boolean | null | undefined): string | null {
   return su === true ? 'Tarayıcı şema sürümü bilinmiyor; eylemler kapalı' : null;
 }
-function SemaBandi({ su }: { su: boolean | null | undefined }) {
+function SemaBandi({ su }: Readonly<{ su: boolean | null | undefined }>) {
   const metin = semaBilinmiyorMetni(su);
   if (!metin) {
     return null;
@@ -1099,7 +1099,7 @@ function hedefKesikRozeti(
       "Proxy hedef listesi yükleyicide kesildi (~): kesilen kısımda hangi sunucu:port olduğu bilinmiyor. Kesilen kısımdaki hedef bilinmediği için katmandaki durmuş JVM'lere (port bilgisinden bağımsız) retire önerilmez."
   };
 }
-function HedefKesikRozeti({ kesik }: { kesik: boolean | null | undefined }) {
+function HedefKesikRozeti({ kesik }: Readonly<{ kesik: boolean | null | undefined }>) {
   const r = hedefKesikRozeti(kesik);
   if (!r) {
     return null;
@@ -1132,7 +1132,7 @@ function dinamikProxyRozeti(
       "Bu vhost'un trafiği conf'ta hedef kaydı bırakmayan bir mekanizmayla (RewriteRule [P], JkMount, Include, mod_proxy_cluster, fastcgi/uwsgi/grpc_pass) taşınıyor ya da vhost conf'u okunamadığı / bloğu bulunamadığı için hedefleri görülmedi (~DYNAMIC). Hedef bilinmediği için trafiği varsa ya da ölçülemediyse katmandaki durmuş JVM'lere (port bilgisinden bağımsız) retire önerilmez."
   };
 }
-function DinamikProxyRozeti({ dinamik }: { dinamik: boolean | null | undefined }) {
+function DinamikProxyRozeti({ dinamik }: Readonly<{ dinamik: boolean | null | undefined }>) {
   const r = dinamikProxyRozeti(dinamik);
   if (!r) {
     return null;
@@ -1184,7 +1184,7 @@ function atfedilemeyenSatiri(x: ShUnattributed): string {
   return `${x.host || '?'}/${x.serverName || '?'} → ${hedef} · ${tur} · ${trafik}`;
 }
 /** Bulgunun ayrinti paneli: atfedilemeyen proxy kayitlari (kind + target). */
-function AtfedilemeyenTrafik({ f }: { f: ShFinding }) {
+function AtfedilemeyenTrafik({ f }: Readonly<{ f: ShFinding }>) {
   const liste = Array.isArray(f.unattributed) ? f.unattributed : [];
   if (!liste.length) {
     return null;
@@ -1213,7 +1213,7 @@ function AtfedilemeyenTrafik({ f }: { f: ShFinding }) {
 }
 
 /** SUNUCU_RETIRE_ADAYI (2026-11-28): sunucu panelinde ölçülmüş kanıt ve elle doğrulanacak kontroller. */
-export function SunucuRetireKanit({ f }: { f: ShFinding }) {
+export function SunucuRetireKanit({ f }: Readonly<{ f: ShFinding }>) {
   const k = f.sunucuRetire;
   if (!k) {
     return null;
@@ -1245,7 +1245,7 @@ export function SunucuRetireKanit({ f }: { f: ShFinding }) {
   );
 }
 
-function GeriAlmaBandi({ rb }: { rb: ShRollback | null | undefined }) {
+function GeriAlmaBandi({ rb }: Readonly<{ rb: ShRollback | null | undefined }>) {
   const metin = geriAlmaMetni(rb);
   if (!metin) {
     return null;
@@ -1276,13 +1276,13 @@ function Bar({
   color = 'var(--accent)',
   restColor,
   title
-}: {
+}: Readonly<{
   value: number;
   total: number;
   color?: string;
   restColor?: string;
   title?: string;
-}) {
+}>) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
   return (
     <div
@@ -1306,12 +1306,12 @@ function Kpi({
   children,
   tone,
   onClick
-}: {
+}: Readonly<{
   title: string;
   children: React.ReactNode;
   tone?: ShSeverity;
   onClick?: () => void;
-}) {
+}>) {
   return (
     <section
       className={`rounded-xl border p-4 ${onClick ? 'cursor-pointer hover:shadow-sm' : ''}`}
@@ -1356,7 +1356,7 @@ function KapsamaSatiri({
   eksikHosts,
   birim = 'sunucu',
   envBilinmiyor = false
-}: {
+}: Readonly<{
   ad: string;
   env: number;
   tar: number;
@@ -1364,7 +1364,7 @@ function KapsamaSatiri({
   birim?: string;
   /** Envanterde bu ürünün sütunu YOK — sayı 0 değil, BİLİNMİYOR. */
   envBilinmiyor?: boolean;
-}) {
+}>) {
   // "SUTUN YOK" ILE "ENVANTERDE YOK" AYRI: ikisini 0 diye gostermek, envanterde hic
   // kayit olmadigi izlenimi verir ve kapsama yuzdesi uydurma olur.
   if (envBilinmiyor) {
@@ -1437,7 +1437,7 @@ function KapsamaSatiri({
  * `dbo.MWAppsInventory` (JVM sayisi); tarama ise `Server_Hub_*` tablolari. Biri otekini
  * DUZELTMEZ - aradaki fark bilgidir ve gosterilmesi gereken sey tam olarak odur.
  */
-function KapsamaPaneli({ c }: { c: NonNullable<ShOverview['summary']>['scanCoverage'] }) {
+function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['scanCoverage'] }>) {
   if (!c) {
     return null;
   }
@@ -1747,9 +1747,9 @@ function ReadinessTab() {
 /** Admin'in degistirdigi seviye sayisi / ayarlar okunamadi (Kurallar & Limitler). */
 function SeviyeAyarBandi({
   ayar
-}: {
+}: Readonly<{
   ayar?: { okunamadi: boolean; seviyeDegisen: number } | null;
-}) {
+}>) {
   if (!ayar || (!ayar.okunamadi && !ayar.seviyeDegisen)) {
     return null;
   }
@@ -1773,11 +1773,11 @@ function SeviyeDegistiIsareti({
   d,
   ortam,
   prod
-}: {
+}: Readonly<{
   d?: ShSeverity;
   ortam?: boolean;
   prod?: ShSeverity;
-}) {
+}>) {
   if (!d) {
     return null;
   }
@@ -1806,7 +1806,7 @@ function SeviyeDegistiIsareti({
   );
 }
 
-function SevPill({ s, n }: { s: ShSeverity; n?: number }) {
+function SevPill({ s, n }: Readonly<{ s: ShSeverity; n?: number }>) {
   const t = SEV[s];
   const I = t.icon;
   return (
@@ -2281,9 +2281,9 @@ const SUNUCU_GORUNUMLERI: EarGorunum[] = [
 
 function HostsTab({
   onGoFindings
-}: {
+}: Readonly<{
   onGoFindings: (f: { area?: string; code?: string; product?: string; envGroup?: string }) => void;
-}) {
+}>) {
   const { addJob } = useJobTracker();
   // Tek seferde taranabilecek sunucu (2026-10-20): Admin Kurallar & Limitler'den degistirir.
   const taraLimiti = useSunucuLimiti('tara');
@@ -3222,7 +3222,7 @@ function HostModal({
   onScan,
   trackJob,
   reload
-}: {
+}: Readonly<{
   host: string;
   onClose: () => void;
   onScan: () => void;
@@ -3232,7 +3232,7 @@ function HostModal({
     onDone?: (status: string, result: unknown) => void
   ) => void;
   reload: () => void;
-}) {
+}>) {
   const { onayla, onayPenceresi } = useOnay();
   // v3 alanlari (runningKnown, runningSrc) yerel tipte ve istege bagli; API tipi aynen atanir.
   // HIZ (2026-11-14, B3): ayni sunucu penceresi yeniden acilinca son ayrinti HEMEN gorunur (modul duzeyi
@@ -4324,7 +4324,7 @@ function HostModal({
  * OKUNAN ile OKUNAMAYAN AYRI GÖSTERİLİR: okunamayan bir log "0 istek" değildir, ölçüm
  * yokluğudur — "7 gündür istek yok" iddiasının dayanağı sayılamaz.
  */
-function LogKanit({ f }: { f: ShFinding }) {
+function LogKanit({ f }: Readonly<{ f: ShFinding }>) {
   if (!f.logs || !f.logs.length) {
     return null;
   }
@@ -4606,7 +4606,10 @@ function gorunumKodAdiyla(g: EarGorunum): EarGorunum {
 }
 const BULGU_GORUNUMLERI_ADLI = BULGU_GORUNUMLERI.map(gorunumKodAdiyla);
 /** Açılan satırın içeriği ilk kez çizilince haber verir (etiket verisi o zaman iner). */
-function PanelAcildi({ onAcildi, children }: { onAcildi: () => void; children: React.ReactNode }) {
+function PanelAcildi({
+  onAcildi,
+  children
+}: Readonly<{ onAcildi: () => void; children: React.ReactNode }>) {
   useAsyncEffect(() => {
     onAcildi();
   }, []);
@@ -4616,7 +4619,7 @@ function PanelAcildi({ onAcildi, children }: { onAcildi: () => void; children: R
 export function FindingsTab({
   initial,
   onRetirementAc
-}: {
+}: Readonly<{
   initial?: {
     area?: string;
     code?: string;
@@ -4626,7 +4629,7 @@ export function FindingsTab({
   } | null;
   /** KESIN + DOGRULANDI retirement etiketinden Retirement sayfasinda (/retirement) kayit acar (2026-11-06). */
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const { onayla, onayPenceresi } = useOnay();
   const gorunur = useSekmeGorunur();
   // Admin'in kaydettigi ortak gorunumler (Gorunumler menusu).
@@ -5038,7 +5041,7 @@ export function FindingsTab({
 }
 
 /** Bulgu tablosundaki kod hucresi: kodlar kapaliyken yalniz okunur ad (2026-11-11). */
-function KodHucresi({ kod, soluk }: { kod: string; soluk: React.CSSProperties }) {
+function KodHucresi({ kod, soluk }: Readonly<{ kod: string; soluk: React.CSSProperties }>) {
   const goster = useKodGorunur();
   if (!goster) {
     return (

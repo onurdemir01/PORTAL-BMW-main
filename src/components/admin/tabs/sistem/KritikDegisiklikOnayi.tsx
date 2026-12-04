@@ -64,12 +64,12 @@ export default function KritikDegisiklikOnayi({
   kaydediliyor,
   onIptal,
   onOnayla
-}: {
+}: Readonly<{
   istek: OnayIstegi | null;
   kaydediliyor: boolean;
   onIptal: () => void;
   onOnayla: () => void;
-}) {
+}>) {
   const g = istek?.gerekceler ?? [];
   const tehlike = istek ? tehlikeliDeger(istek.meta.key, istek.yeni) : null;
   const canli = istek?.cv.hotReloadable === true;

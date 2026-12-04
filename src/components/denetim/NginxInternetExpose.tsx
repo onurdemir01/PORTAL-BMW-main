@@ -31,10 +31,10 @@ const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 function ExposeConfigPanel({
   config,
   onSaved
-}: {
+}: Readonly<{
   config: { awxServerId: number; templateId: number; targetHost: string };
   onSaved: () => void;
-}) {
+}>) {
   const [servers, setServers] = useState<AwxServer[]>([]);
   const [awxServerId, setAwxServerId] = useState(config.awxServerId || 0);
   const [templateId, setTemplateId] = useState(String(config.templateId || ''));

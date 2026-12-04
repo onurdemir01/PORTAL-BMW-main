@@ -11,11 +11,11 @@ export function GuncellemeRozeti({
   etiket = 'son güncelleme',
   tarih,
   title
-}: {
+}: Readonly<{
   etiket?: string;
   tarih: React.ReactNode;
   title?: string;
-}) {
+}>) {
   return (
     <span
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] whitespace-nowrap align-middle"

@@ -25,7 +25,7 @@ export function ColumnFilterDropdown({
   anchorEl,
   onApply,
   onClose
-}: Props) {
+}: Readonly<Props>) {
   const [search, setSearch] = useState('');
   const [values, setValues] = useState<{ value: string; count: number }[]>([]);
   const [loading, setLoading] = useState(true);

@@ -209,7 +209,7 @@ export default function YeniKosu({
   duzenlenen = null,
   onTaslakGuncelle,
   onDuzenlemeBitti
-}: {
+}: Readonly<{
   onBasladi: (kosuId: number) => void;
   onSenaryolar: () => void;
   onAraclar?: () => void;
@@ -226,7 +226,7 @@ export default function YeniKosu({
   ) => void;
   /** Kaydetme ya da iptal sonrasi donus. */
   onDuzenlemeBitti?: () => void;
-}) {
+}>) {
   const [kuyrukEtiket, setKuyrukEtiket] = useState(duzenlenen?.etiket ?? '');
   const [veri, setVeri] = useState<NlHedefler | null>(null);
   const [senaryolar, setSenaryolar] = useState<NlSenaryo[] | null>(null);
@@ -2040,13 +2040,13 @@ function SinifKutusu({
   sonuc,
   onYenidenDene,
   nginxYok = false
-}: {
+}: Readonly<{
   anahtar: string;
   suruyor: boolean;
   sonuc: SinifSonucu | null;
   onYenidenDene: () => void;
   nginxYok?: boolean;
-}) {
+}>) {
   if (!anahtar) {
     return null;
   }
@@ -2140,7 +2140,7 @@ function sunucuOlcumMetni(
 }
 
 type BasamakDurumu = 'bekliyor' | 'suruyor' | 'tamam' | 'hata' | 'hazir' | 'eski';
-function Basamak({ no, ad, durum }: { no: number; ad: string; durum: BasamakDurumu }) {
+function Basamak({ no, ad, durum }: Readonly<{ no: number; ad: string; durum: BasamakDurumu }>) {
   const ton =
     durum === 'tamam'
       ? TON.basari

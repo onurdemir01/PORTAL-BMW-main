@@ -31,11 +31,11 @@ export default function EtiketDuzenle({
   kosuId,
   etiket,
   onKaydedildi
-}: {
+}: Readonly<{
   kosuId: number;
   etiket: string | null;
   onKaydedildi: (etiket: string | null) => void;
-}) {
+}>) {
   const [acik, setAcik] = useState(false);
   const [deger, setDeger] = useState(etiket ?? '');
   const [hata, setHata] = useState('');

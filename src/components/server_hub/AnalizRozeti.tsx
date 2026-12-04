@@ -32,7 +32,7 @@ type Durum =
 
 const MUTED: React.CSSProperties = { color: 'var(--text-muted)' };
 
-function NotOzeti({ notlar }: { notlar: ShNot[] }) {
+function NotOzeti({ notlar }: Readonly<{ notlar: ShNot[] }>) {
   if (!notlar.length) {
     return null;
   }
@@ -44,7 +44,7 @@ function NotOzeti({ notlar }: { notlar: ShNot[] }) {
   );
 }
 
-function Govde({ veri }: { veri: ShKararAyrinti }) {
+function Govde({ veri }: Readonly<{ veri: ShKararAyrinti }>) {
   if (veri.tur === 'app' && veri.uygulama) {
     const u = veri.uygulama;
     return (
@@ -90,7 +90,7 @@ function Govde({ veri }: { veri: ShKararAyrinti }) {
   return <span style={MUTED}>Karar yok.</span>;
 }
 
-export default function AnalizRozeti({ anahtar }: { anahtar: string }) {
+export default function AnalizRozeti({ anahtar }: Readonly<{ anahtar: string }>) {
   const analizAc = useContext(AnalizAcContext);
   const [durum, setDurum] = useState<Durum>({ tur: 'yukleniyor' });
   useAsyncEffect(

@@ -901,7 +901,7 @@ const SCRIPTS_AUDIT_META = {
       "Deployment script'leri (/vhosting[8]/HYSUXSCRIPTS/*.sh: was_startstop.sh, was_fulldeploy_*.sh …) — sha512 çoğunluktan sapanlar."
   }
 } as const;
-function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
+function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META }>) {
   const meta = SCRIPTS_AUDIT_META[kind];
   const [root, setRoot] = useState('vhosting');
   const [data, setData] = useState<InitScriptsResult | null>(null);
@@ -1552,7 +1552,7 @@ function refHashOf(sc: InitScriptStat): string {
 // yenilenmedi ve ekran eski hash'leri guncel gibi gosterdi ("ayni surum ama farkli gorunuyor").
 // Yas her zaman gorunur; 2 gunden (48 saat) eski ya da bilinmiyorsa uyari tonunda.
 const INIT_STALE_DAYS = 2;
-function InitDataAge({ data, job }: { data: InitScriptsResult; job: string }) {
+function InitDataAge({ data, job }: Readonly<{ data: InitScriptsResult; job: string }>) {
   const days = data.ageDays;
   const minutes = data.ageMinutes;
   const known = !!data.loadedAt && days !== null && days !== undefined;
@@ -1620,7 +1620,7 @@ function InitDataAge({ data, job }: { data: InitScriptsResult; job: string }) {
   );
 }
 
-function VariantBadge({ sc }: { sc: InitScriptStat }) {
+function VariantBadge({ sc }: Readonly<{ sc: InitScriptStat }>) {
   const n = sc.variantCount;
   // Tek surum ama referans (ekip surumu) o degil: tum filo sapiyor - yesil gosterilmez.
   const tumuSapiyor = !sc.perServer && n <= 1 && sc.deviatingCount > 0;
@@ -1644,7 +1644,12 @@ function VariantBadge({ sc }: { sc: InitScriptStat }) {
 // `hint`: sayinin NE OLDUGUNU tek cumlede soyler. Etiketler kisa olmak zorunda
 // (kutuya sigmali) ama kisa etiket cogu zaman belirsiz kaliyordu - "Toplam" neyin
 // toplami? Aciklama etiketin ALTINDA duruyor, fare ipucunda gizli degil.
-function Stat({ n, l, tone, hint }: { n: number; l: string; tone?: 'ok' | 'warn'; hint?: string }) {
+function Stat({
+  n,
+  l,
+  tone,
+  hint
+}: Readonly<{ n: number; l: string; tone?: 'ok' | 'warn'; hint?: string }>) {
   const color =
     tone === 'ok'
       ? 'text-emerald-600'

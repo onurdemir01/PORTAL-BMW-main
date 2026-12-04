@@ -135,7 +135,7 @@ interface SurveyModalProps {
   inline?: boolean;
 }
 
-function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
+function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProps>) {
   const backdrop = useBackdropDismiss(onClose, false);
   const ocoAlanId = useId();
   const [fields, setFields] = useState<SurveyField[]>([]);
@@ -1445,7 +1445,7 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
 // item verilirse yalniz o servisin (AWX sunucu + template) gecmisi (2026-09-21).
 // Admin'e servisin kime acik oldugunu hatirlatan rozet. "Herkes"te rozet yok (varsayilan
 // gorunum); kapali ve ekip kisitli servis ilk bakista ayirt edilsin.
-function ErisimRozeti({ item }: { item: AnsibleSsItem }) {
+function ErisimRozeti({ item }: Readonly<{ item: AnsibleSsItem }>) {
   const mod = ssErisimModu(item);
   if (mod === 'kapali') {
     return (
@@ -1690,12 +1690,12 @@ function AnsibleSection({
   selected = null,
   onItems,
   onSelect
-}: {
+}: Readonly<{
   isAdmin: boolean;
   selected?: string | null;
   onItems?: (items: AnsibleSsItem[]) => void;
   onSelect?: (id: string | null) => void;
-}) {
+}>) {
   const { onayla, onayPenceresi } = useOnay();
   const formId = useId();
   const [items, setItems] = useState<AnsibleSsItem[]>([]);

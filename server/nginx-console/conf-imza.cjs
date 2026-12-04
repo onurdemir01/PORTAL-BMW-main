@@ -42,7 +42,7 @@ const MAX_DERINLIK = 6;
 
 const L = (s) => String(s == null ? '' : s).toLowerCase();
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
-const regexKacis = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const regexKacis = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 const dizinOf = (yol) => String(yol).split('/').slice(0, -1).join('/');
 const dosyaAdi = (yol) => String(yol).split('/').pop();
 const tirnaksiz = (s) => String(s).replace(/^["']|["']$/g, '');

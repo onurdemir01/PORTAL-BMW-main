@@ -85,7 +85,7 @@ const btnStil = (birincil = false): React.CSSProperties =>
       };
 const say = (n: number | null | undefined) => (n == null ? '—' : fmtNumber(n));
 
-export function SeviyeRozeti({ s, kucuk = false }: { s: ShSeverity; kucuk?: boolean }) {
+export function SeviyeRozeti({ s, kucuk = false }: Readonly<{ s: ShSeverity; kucuk?: boolean }>) {
   const v = SEVIYE[s];
   return (
     <span
@@ -386,11 +386,11 @@ function MaddeKarti({
   m,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   m: ShKuralMadde;
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   return (
     <article
       className="rounded-lg border"
@@ -444,11 +444,11 @@ function CiktiSatiri({
   c,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   c: ShKuralCikti;
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   const [bekleyen, setBekleyen] = useState<ShSeverity | null>(null);
   const [not, setNot] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -660,11 +660,11 @@ function LimitlerBolumu({
   limitler,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   limitler: ShLimit[];
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   return (
     <section
       className="rounded-xl border overflow-hidden"
@@ -707,11 +707,11 @@ function LimitSatiri({
   l,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   l: ShLimit;
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   const [deger, setDeger] = useState(String(l.gecerli));
   const [not, setNot] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -839,11 +839,11 @@ function EtiketKurallariBolumu({
   kurallar,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   kurallar: ShEtiketKurali[];
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   return (
     <section
       className="rounded-xl border overflow-hidden"
@@ -891,11 +891,11 @@ function EtiketKuraliSatiri({
   k,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   k: ShEtiketKurali;
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   const [secim, setSecim] = useState<ShEtiketSeviye>(k.gecerli);
   const [not, setNot] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -1012,11 +1012,11 @@ function KokYoksayBolumu({
   y,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   y: NonNullable<ShKurallar['kokYoksay']>;
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   const [metin, setMetin] = useState(y.gecerli.join(', '));
   const [not, setNot] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -1127,10 +1127,10 @@ function KokYoksayBolumu({
 function GecmisBolumu({
   gecmis,
   limitler
-}: {
+}: Readonly<{
   gecmis: ShAyarGecmis[] | null;
   limitler: ShLimit[];
-}) {
+}>) {
   const [acik, setAcik] = useState(false);
   return (
     <section

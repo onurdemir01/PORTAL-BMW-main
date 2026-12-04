@@ -6,7 +6,7 @@
 // (buildDispatcher) yeniden kullanilir — yeni bir TLS yaklasimi icat edilmiyor.
 'use strict';
 
-const net = require('net');
+const net = require('node:net');
 const { buildDispatcher } = require('../mcp/client.cjs');
 const { readBodyLimited } = require('../util/bounded-read.cjs');
 

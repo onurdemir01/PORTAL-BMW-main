@@ -74,7 +74,7 @@ function adimSatiri(a: AppSureAdimi): string {
 }
 
 /** Detay başlığındaki "okuma N,N sn" bilgisi; ipucunda adım dökümü. */
-export function OkumaSuresi({ s }: { s: AppSureler | null | undefined }) {
+export function OkumaSuresi({ s }: Readonly<{ s: AppSureler | null | undefined }>) {
   if (!s) {
     return null;
   }
@@ -103,7 +103,7 @@ export function OkumaSuresi({ s }: { s: AppSureler | null | undefined }) {
 }
 
 /** Server Hub değerlendirmesi bayat kullanıldıysa (App Hub hızı için) bunu açıkça söyler. */
-export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
+export function HubBayatNotu({ k }: Readonly<{ k: KaynakDurumu | undefined }>) {
   const d = (k?.degerlendirme ?? null) as HubDegerlendirme | null;
   if (!d || k?.hata || d.kaynak !== 'bayat') {
     return null;
@@ -155,7 +155,7 @@ export const TIP_AD: Record<string, string> = {
   ocp: 'OpenShift'
 };
 
-export function TipHap({ tip }: { tip: string }) {
+export function TipHap({ tip }: Readonly<{ tip: string }>) {
   const renk =
     tip === 'ocp' ? 'var(--status-danger)' : tip === 'was' ? 'var(--status-info)' : 'var(--ah-hue)';
   return (
@@ -172,11 +172,11 @@ export function Hap({
   ton,
   children,
   title
-}: {
+}: Readonly<{
   ton: 'iyi' | 'uyari' | 'kritik' | 'notr' | 'bilgi';
   children: React.ReactNode;
   title?: string;
-}) {
+}>) {
   const t = {
     iyi: { fg: 'var(--status-success)', bg: 'var(--status-success-bg)' },
     uyari: { fg: 'var(--status-warning-text)', bg: 'var(--status-warning-bg)' },
@@ -247,12 +247,12 @@ export function CalismaHap({
   calisiyor,
   retirement,
   retirementOkunamadi
-}: {
+}: Readonly<{
   calisiyor: boolean | null | undefined;
   retirement?: JbossRetirement | null;
   /** Retirement kayıtları okunamadı: kapalı JVM retire edilmiş olabilir (bilinmiyor). */
   retirementOkunamadi?: boolean;
-}) {
+}>) {
   const rd = retireDurumu({ calisiyor, retirement });
   if (retirement && rd === 'retire') {
     return (
@@ -320,12 +320,12 @@ export function Bolum({
   aciklama,
   sag,
   children
-}: {
+}: Readonly<{
   baslik: string;
   aciklama?: React.ReactNode;
   sag?: React.ReactNode;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <section className="card p-0 overflow-hidden">
       <header
@@ -356,10 +356,10 @@ export function Bolum({
 export function KaynakUyarisi({
   kaynaklar,
   adlar
-}: {
+}: Readonly<{
   kaynaklar: Record<string, KaynakDurumu>;
   adlar: Record<string, string>;
-}) {
+}>) {
   const hatali = Object.entries(kaynaklar || {}).filter(([, v]) => v && v.hata);
   if (!hatali.length) {
     return null;
@@ -387,7 +387,7 @@ export function KaynakUyarisi({
   );
 }
 
-export function KapasiteHucresi({ k }: { k: Kapasite | null }) {
+export function KapasiteHucresi({ k }: Readonly<{ k: Kapasite | null }>) {
   if (!k) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
@@ -415,7 +415,7 @@ export function argBol(s: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-function Kopyala({ metin }: { metin: string }) {
+function Kopyala({ metin }: Readonly<{ metin: string }>) {
   const [tamam, setTamam] = useState(false);
   return (
     <button
@@ -451,12 +451,12 @@ export function JvmArglari({
   bosMetin,
   baslik,
   aciklama
-}: {
+}: Readonly<{
   args: string | null | undefined;
   bosMetin: React.ReactNode;
   baslik?: string;
   aciklama?: string;
-}) {
+}>) {
   const tok = argBol(args);
   if (!tok.length) {
     return (
@@ -505,7 +505,7 @@ export function JvmArglari({
   );
 }
 
-export function Sayi({ v, birim }: { v: number | null | undefined; birim?: string }) {
+export function Sayi({ v, birim }: Readonly<{ v: number | null | undefined; birim?: string }>) {
   if (v == null) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
@@ -521,11 +521,11 @@ export function OzetKutusu({
   etiket,
   deger,
   alt
-}: {
+}: Readonly<{
   etiket: string;
   deger: React.ReactNode;
   alt?: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="card px-4 py-3 min-w-0">
       <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>

@@ -23,7 +23,7 @@ import {
 } from './yukTestiOrtak';
 
 /** Sunucu ayarinin gorunur uyarilari: geri alma uyari / hata ve hazirlik betiginin uyarilari (ok ise hic bir sey cizilmez). */
-export function SunucuAyarUyarilari({ ayar }: { ayar: NlSunucuAyari }) {
+export function SunucuAyarUyarilari({ ayar }: Readonly<{ ayar: NlSunucuAyari }>) {
   const ga = ayar.geriAlma;
   const betik = ayar.uyarilar ?? ayar.kanit?.uyarilar ?? [];
   if ((!ga || ga.durum === 'ok') && !betik.length) {
@@ -75,12 +75,12 @@ export function UyariTuruOnayi({
   turler,
   onayli,
   onDegisti
-}: {
+}: Readonly<{
   baslik: string;
   turler: NlUyariTuru[];
   onayli: Set<string>;
   onDegisti: (s: Set<string>) => void;
-}) {
+}>) {
   return (
     <fieldset
       className="space-y-1.5 rounded-lg px-3 py-2.5"
@@ -144,14 +144,14 @@ export function Bolum({
   children,
   className = '',
   govdeSinifi = 'p-4'
-}: {
+}: Readonly<{
   baslik?: React.ReactNode;
   aciklama?: React.ReactNode;
   eylem?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   govdeSinifi?: string;
-}) {
+}>) {
   return (
     <section
       className={`min-w-0 rounded-xl border ${className}`}
@@ -201,7 +201,7 @@ export function Alan({
   hata,
   children,
   className = ''
-}: {
+}: Readonly<{
   id: string;
   etiket: React.ReactNode;
   yardim?: React.ReactNode;
@@ -209,7 +209,7 @@ export function Alan({
   hata?: string | null;
   children: React.ReactNode;
   className?: string;
-}) {
+}>) {
   const aciklamaId = hata ? `${id}-hata` : not ? `${id}-not` : yardim ? `${id}-yardim` : undefined;
   return (
     <div className={`min-w-0 ${className}`}>
@@ -264,12 +264,12 @@ export function TurMotorCipleri({
   motor,
   protokol,
   nginxsiz = false
-}: {
+}: Readonly<{
   hedefTuru?: NlHedefTuru | null;
   motor?: NlMotor | null;
   protokol?: NlProtokol | null;
   nginxsiz?: boolean;
-}) {
+}>) {
   const h2 = protokol === 'h2' && motor !== 'wrk';
   const ngYok = nginxsiz && hedefTuru !== 'serbest';
   if (hedefTuru !== 'serbest' && motor !== 'wrk' && !h2 && !ngYok) {
@@ -306,11 +306,11 @@ export function Tanim({
   etiket,
   children,
   title
-}: {
+}: Readonly<{
   etiket: string;
   children: React.ReactNode;
   title?: string;
-}) {
+}>) {
   return (
     <div className="min-w-0">
       <dt className="text-[11px] leading-4" style={{ color: 'var(--text-secondary)' }}>
@@ -327,7 +327,7 @@ export function Tanim({
   );
 }
 
-export function KosuDurumHapi({ durum }: { durum: string }) {
+export function KosuDurumHapi({ durum }: Readonly<{ durum: string }>) {
   const d = kosuDurumu(durum);
   return <Hap label={d.etiket} ton={d.ton} nabiz={!!d.canli} />;
 }

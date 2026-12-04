@@ -18,7 +18,7 @@ import { ansibleApi, type AwxSunucuKaydi, type AwxBagimlilikOzeti } from '@/api/
 import { toast } from '@/hooks/useToast';
 import { useOnay } from '@/components/common/OnayPenceresi';
 
-export default function AwxSunucuYonetimi({ onDegisti }: { onDegisti?: () => void }) {
+export default function AwxSunucuYonetimi({ onDegisti }: Readonly<{ onDegisti?: () => void }>) {
   const { onayla, onayPenceresi } = useOnay();
   const [sunucular, setSunucular] = useState<AwxSunucuKaydi[] | null>(null);
   const [hata, setHata] = useState('');
@@ -225,13 +225,13 @@ function BagimlilikPaneli({
   onKapat,
   onIptal,
   ad
-}: {
+}: Readonly<{
   ozet: AwxBagimlilikOzeti;
   mesgul: boolean;
   onKapat: () => void;
   onIptal: () => void;
   ad: string;
-}) {
+}>) {
   const temiz = !ozet.engeller.length && !ozet.uyarilar.length && !ozet.okunamayan.length;
   return (
     <>

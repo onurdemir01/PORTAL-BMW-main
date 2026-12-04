@@ -98,7 +98,7 @@ export default function SpaVeriTazeligi() {
 }
 
 /** İşin zamanı: taze ise hafif vurgulu rozet; bayat / okunamadı sarı. */
-function Zaman({ ad, z, testId }: { ad: string; z: T.IsZamani; testId: string }) {
+function Zaman({ ad, z, testId }: Readonly<{ ad: string; z: T.IsZamani; testId: string }>) {
   if (!z.bayat) {
     return (
       <span data-testid={testId} data-bayat="0">
@@ -131,13 +131,13 @@ function Uyari({
   soluk = false,
   title,
   testId
-}: {
+}: Readonly<{
   children: React.ReactNode;
   tehlike?: boolean;
   soluk?: boolean;
   title?: string;
   testId?: string;
-}) {
+}>) {
   let renk = 'var(--status-warning-text)';
   if (tehlike) {
     renk = 'var(--status-danger-text)';
@@ -156,7 +156,7 @@ function Uyari({
   );
 }
 
-function Uyarilar({ d }: { d: SpaTazelikYanit }) {
+function Uyarilar({ d }: Readonly<{ d: SpaTazelikYanit }>) {
   const vs = d.veriSagligi;
   const kaynaklar = T.tazeOlmayanKaynaklar(vs);
   // Keşif taze değilse sayıların neden eski / eksik olabileceği (eski Özet notu); bayatsa kapsam satırı ayrıca hangi
@@ -192,7 +192,7 @@ const DURUM_ETIKETI: Record<string, string> = {
 };
 
 /** Keşif taramasının notları: kapsam, eşleşme kanıtı, kapsam dışı, reverse proxy kaynakları. */
-function KesifNotlari({ n }: { n: SpaKesifNotlari }) {
+function KesifNotlari({ n }: Readonly<{ n: SpaKesifNotlari }>) {
   // ── ESLESME KANITI ORANI (kullanici bulgusu 2026-10-08) ─────────────────────────────
   // `selector` = servis selector'u okundu, route'un arkasindaki is yuku KESIN.
   // `ad`       = servis OKUNAMADI, servisle ayni adi tasiyan is yukune dusuldu - ZAYIF.
@@ -270,7 +270,7 @@ function KesifNotlari({ n }: { n: SpaKesifNotlari }) {
  * CLUSTER KAPSAMI (2026-10-01, ilk üretim koşusu): 43 cluster'ın 27'si hiç veri üretmedi ama ekran yalnız "0 SPA"
  * diyordu. "Taranamadı" ile "SPA'sı yok" AYRILIR; yalnız sorunlu cluster varsa tek satır, ayrıntısı ipucunda.
  */
-function Kapsam({ k, eksikTarama }: { k: NgSpaCoverage; eksikTarama: string }) {
+function Kapsam({ k, eksikTarama }: Readonly<{ k: NgSpaCoverage; eksikTarama: string }>) {
   if (k.error) {
     return (
       <Uyari testId="tazelik-kapsam">
@@ -336,7 +336,7 @@ const kovaToplam = (k?: NgSpaRpHost['kova']) => (k ? k.eslesmeyen + k.ip + k.ala
  * REVERSE PROXY KAYNAKLARI: "ölçülemedi"nin NEREDEN geldiği. Bir ortamın "tanımsız" sayısı yalnız o ortamın tüm RP
  * sunucuları taranmışsa anlamlıdır; yalnız sorun varsa satır.
  */
-function RpKaynaklari({ k }: { k: NgSpaRpKapsam }) {
+function RpKaynaklari({ k }: Readonly<{ k: NgSpaRpKapsam }>) {
   const t = k.tablolar || ({} as NgSpaRpKapsam['tablolar']);
   const hostlar = k.hostlar || [];
   const eksikler = Object.entries(k.taranmayan || {});
@@ -416,7 +416,7 @@ function RpKaynaklari({ k }: { k: NgSpaRpKapsam }) {
  * okunamadıysa, aynı sunucu iki filodaysa, filo boşsa ya da sunucu sayısı beklenenden farklıysa. Filo dışında kalan
  * sunucular sorun değil (bilgi): satır çizmez, Nginx Hub dökümü ipucundadır (dokumOzeti).
  */
-function FiloUyarilari({ filo }: { filo: SpaTazelikYanit['filo'] }) {
+function FiloUyarilari({ filo }: Readonly<{ filo: SpaTazelikYanit['filo'] }>) {
   if (!filo) {
     return null;
   }

@@ -130,7 +130,7 @@ export function XmlAutoStartKapatPenceresi({
   trackJob,
   onClose,
   onBitti
-}: {
+}: Readonly<{
   host: string;
   gen: number;
   jvms: string[];
@@ -142,7 +142,7 @@ export function XmlAutoStartKapatPenceresi({
   ) => void;
   onClose: () => void;
   onBitti: () => void;
-}) {
+}>) {
   const [asama, setAsama] = useState<Asama>('ask');
   const [sonuc, setSonuc] = useState<XmlKapatAyrisik | null>(null);
   const [isNo, setIsNo] = useState<number | null>(null);

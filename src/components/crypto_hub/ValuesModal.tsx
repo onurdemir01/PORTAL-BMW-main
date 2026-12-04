@@ -16,7 +16,7 @@ export function ValuesModal({
   release,
   files = [],
   onClose
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   /** onay penceresindeki komutlar icin */
@@ -24,7 +24,7 @@ export function ValuesModal({
   release: string;
   files?: ValuesFileOption[];
   onClose: () => void;
-}) {
+}>) {
   // GECMIS BURADA DA DURUYOR: kullanici eski surumu, values'i DUZENLEDIGI yerde arar.
   // Yalnizca rollout akisinda olsaydi, "dun ne yazmistim" sorusu icin baska bir ekrana
   // gitmek gerekirdi.

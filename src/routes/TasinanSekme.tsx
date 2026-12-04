@@ -13,12 +13,12 @@ export default function TasinanSekme({
   deger,
   hedef,
   children
-}: {
+}: Readonly<{
   param: string;
   deger: string | string[];
   hedef: string | Record<string, string>;
   children: React.ReactElement;
-}) {
+}>) {
   const [sp] = useSearchParams();
   const location = useLocation();
   const v = sp.get(param);

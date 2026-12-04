@@ -104,7 +104,12 @@ export const MaskRulesSection: React.FC = () => {
 
   const columns: ColumnDef<MaskRuleRow>[] = [
     { key: 'name', label: 'Ad', placeholder: 'tc_kimlik' },
-    { key: 'pattern', label: 'Desen (RegExp)', placeholder: '\\b\\d{11}\\b', truncate: true },
+    {
+      key: 'pattern',
+      label: 'Desen (RegExp)',
+      placeholder: String.raw`\b\d{11}\b`,
+      truncate: true
+    },
     { key: 'flags', label: 'Bayrak', placeholder: 'g' },
     { key: 'replacement', label: 'Yerine', placeholder: '[TCKN]' },
     { key: 'sort_order', label: 'Sıra', type: 'number' },

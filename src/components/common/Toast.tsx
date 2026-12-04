@@ -31,7 +31,10 @@ const ICON_COLOR = {
   warning: 'var(--status-warning)'
 };
 
-function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: string) => void }) {
+function ToastCard({
+  item,
+  onDismiss
+}: Readonly<{ item: ToastItem; onDismiss: (id: string) => void }>) {
   const Icon = ICONS[item.type];
   return (
     <div

@@ -118,7 +118,12 @@ export interface OcoTakvimYapragiProps {
   bugun: string;
 }
 
-export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTakvimYapragiProps) {
+export default function OcoTakvimYapragi({
+  rows,
+  tumRows,
+  eksik,
+  bugun
+}: Readonly<OcoTakvimYapragiProps>) {
   const [kip, setKip] = useState<Kip>('ay');
   const [odak, setOdak] = useState<Date>(() => anahtardanTarih(bugun));
   const [secim, setSecimHam] = useState<Secim>(null);

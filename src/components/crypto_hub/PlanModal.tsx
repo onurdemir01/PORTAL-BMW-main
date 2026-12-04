@@ -69,7 +69,7 @@ const KIND: Record<
 
 const VER_RE = /^[0-9][0-9A-Za-z._-]{0,63}$/;
 
-function CopyButton({ text, label = 'Kopyala' }: { text: string; label?: string }) {
+function CopyButton({ text, label = 'Kopyala' }: Readonly<{ text: string; label?: string }>) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -100,7 +100,7 @@ function CopyButton({ text, label = 'Kopyala' }: { text: string; label?: string 
   );
 }
 
-function Step({ s }: { s: CryptoPlanStep }) {
+function Step({ s }: Readonly<{ s: CryptoPlanStep }>) {
   const k = KIND[s.kind];
   return (
     <li
@@ -178,13 +178,13 @@ function VersionStep({
   value,
   onChange,
   onNext
-}: {
+}: Readonly<{
   running: string;
   known: KnownVersion[];
   value: string;
   onChange: (v: string) => void;
   onNext: () => void;
-}) {
+}>) {
   const [manual, setManual] = useState(false);
   const liste = useMemo(() => {
     const m = new Map<string, Set<KnownVersion['source']>>();
@@ -408,14 +408,14 @@ function ValuesStep({
   files,
   onBack,
   onNext
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   release: string;
   files: ValuesFileOption[];
   onBack: () => void;
   onNext: () => void;
-}) {
+}>) {
   const [okundu, setOkundu] = useState(false);
 
   return (
@@ -496,7 +496,7 @@ export function PlanModal({
   valuesFiles = [],
   listing = true,
   onClose
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   /** onay penceresinde gosterilecek komutlar icin namespace */
@@ -511,7 +511,7 @@ export function PlanModal({
   /** false = bu uygulamada sürüm listesi hiç sorgulanmaz (Metaco); boş liste ARIZA DEĞİL */
   listing?: boolean;
   onClose: () => void;
-}) {
+}>) {
   const needsVersion = action.params.some((p) => p.key === 'version');
   const [version, setVersion] = useState('');
   // Surum isteyen islemlerde once SURUM adimi; digerlerinde dogrudan plan.

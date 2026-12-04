@@ -29,11 +29,11 @@ function GrupSatiri({
   g,
   onDegisti,
   onRetirementAc
-}: {
+}: Readonly<{
   g: ShGrupKarar;
   onDegisti: (g: ShGrupKarar) => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const [form, setForm] = useState<null | 'DOGRULANDI' | 'YANLIS_ALARM'>(null);
   const [not, setNot] = useState('');
   const [mesgul, setMesgul] = useState(false);
@@ -189,11 +189,11 @@ export default function GrupKontrolu({
   gruplar,
   okunamadi,
   onRetirementAc
-}: {
+}: Readonly<{
   gruplar: ShGrupKarar[];
   okunamadi?: boolean;
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const [liste, setListe] = useState(gruplar);
   if (!liste.length) {
     return null;

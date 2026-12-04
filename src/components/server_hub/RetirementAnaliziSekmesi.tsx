@@ -21,10 +21,10 @@ type Gorunum = 'analiz' | 'etiketler' | 'karsilastirma';
 export default function RetirementAnaliziSekmesi({
   onRetirementAc,
   baslangic
-}: {
+}: Readonly<{
   onRetirementAc?: (uygulama: string, not: string) => void;
   baslangic?: { anahtar: string; no: number } | null;
-}) {
+}>) {
   const gorunur = useSekmeGorunur();
   const [gorunum, setGorunum] = useState<Gorunum>('analiz');
   // "Analizde aç" geldiğinde karar görünümüne dön (render sırasında, effect yok).

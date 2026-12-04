@@ -99,7 +99,7 @@ export function onayMetni(ogeler: ShRestartOge[]): string {
   );
 }
 
-function Rozet({ durum }: { durum: string }) {
+function Rozet({ durum }: Readonly<{ durum: string }>) {
   const renk = kirmiziMi(durum)
     ? 'var(--status-danger)'
     : durum === 'BITTI'
@@ -117,7 +117,7 @@ function Rozet({ durum }: { durum: string }) {
   );
 }
 
-function Fark({ metin }: { metin: string | null | undefined }) {
+function Fark({ metin }: Readonly<{ metin: string | null | undefined }>) {
   if (!metin) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
@@ -135,12 +135,12 @@ function AdayTablosu({
   secili,
   setSecili,
   kilitli
-}: {
+}: Readonly<{
   satirlar: ShRestartAday[];
   secili: Set<string>;
   setSecili: (f: (s: Set<string>) => Set<string>) => void;
   kilitli: boolean;
-}) {
+}>) {
   return (
     <TopluAdayTablosu
       satirlar={satirlar}
@@ -181,7 +181,7 @@ function AdayTablosu({
   );
 }
 
-function OgeTablosu({ ogeler }: { ogeler: ShRestartOge[] }) {
+function OgeTablosu({ ogeler }: Readonly<{ ogeler: ShRestartOge[] }>) {
   return (
     <div
       className="overflow-x-auto rounded-lg border"

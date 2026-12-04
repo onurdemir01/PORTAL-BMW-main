@@ -70,7 +70,7 @@ const GECMIS_KOLONLARI: Kolon[] = [
 ];
 
 /** sha256 hucresi: ilk 16 hane + "…", tamami title'da (mono). */
-function Sha({ sha }: { sha: string | null }) {
+function Sha({ sha }: Readonly<{ sha: string | null }>) {
   return (
     <span className="font-mono" title={sha || undefined}>
       {shaKisa(sha)}
@@ -81,7 +81,7 @@ function Sha({ sha }: { sha: string | null }) {
 /** Geri cekilebilir set: DONE ve henuz geri cekilmemis. */
 const geriCekilebilir = (s: NlAracSeti) => s.durum === 'DONE' && !s.geriCekildi;
 
-export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
+export default function Araclar({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const [veri, setVeri] = useState<NlAraclar | null>(null);
   const [hata, setHata] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -579,7 +579,7 @@ export default function Araclar({ isAdmin }: { isAdmin: boolean }) {
 }
 
 /** Etkin set karti: surumler, sha256'lar (kesik + title), derleme makinesi, is, /sw dizini ve arsiv ozetleri. */
-function EtkinSet({ s, eylem }: { s: NlAracSeti; eylem: React.ReactNode }) {
+function EtkinSet({ s, eylem }: Readonly<{ s: NlAracSeti; eylem: React.ReactNode }>) {
   return (
     <section
       className="rounded-lg border"

@@ -101,14 +101,14 @@ interface Takip {
   items: PaketKalem[];
 }
 
-function Zaman({ v }: { v: string | null | undefined }) {
+function Zaman({ v }: Readonly<{ v: string | null | undefined }>) {
   if (!v) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
   return <span title={fmtDateTime(v)}>{fmtRelative(v)}</span>;
 }
 
-function UyariHaplari({ uyarilar }: { uyarilar: PaketUyari[] }) {
+function UyariHaplari({ uyarilar }: Readonly<{ uyarilar: PaketUyari[] }>) {
   if (uyarilar.length === 0) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
@@ -123,7 +123,7 @@ function UyariHaplari({ uyarilar }: { uyarilar: PaketUyari[] }) {
   );
 }
 
-function SonDenemeHucre({ d }: { d: PaketSonDeneme | null }) {
+function SonDenemeHucre({ d }: Readonly<{ d: PaketSonDeneme | null }>) {
   if (!d) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
@@ -147,7 +147,7 @@ function SonDenemeHucre({ d }: { d: PaketSonDeneme | null }) {
   );
 }
 
-function HedefHucre({ a }: { a: PaketAday }) {
+function HedefHucre({ a }: Readonly<{ a: PaketAday }>) {
   return (
     <div>
       <div>{a.hedefler.length > 0 ? a.hedefler.join(', ') : '—'}</div>
@@ -223,12 +223,12 @@ function AdayTablosu({
   secim,
   kilitli,
   degistir
-}: {
+}: Readonly<{
   adaylar: PaketAday[];
   secim: Secim;
   kilitli: boolean;
   degistir: (a: PaketAday) => void;
-}) {
+}>) {
   const dolu = secim.size >= PAKET_EN_COK;
   return (
     <div className="overflow-x-auto">
@@ -276,13 +276,13 @@ function FiloKutusu({
   secili,
   kilitli,
   filoDegistir
-}: {
+}: Readonly<{
   a: PaketAday;
   f: PaketFilo;
   secili: boolean;
   kilitli: boolean;
   filoDegistir: (a: PaketAday, id: PaketFiloId) => void;
-}) {
+}>) {
   const hedef = new Set(f.hedefler);
   return (
     <div className="space-y-0.5" data-testid={`esitle-filo-${f.id}`}>
@@ -316,7 +316,7 @@ function FiloKutusu({
   );
 }
 
-function HedefSayisi({ sayi }: { sayi: number }) {
+function HedefSayisi({ sayi }: Readonly<{ sayi: number }>) {
   const fazla = sayi > HOST_EN_COK;
   return (
     <div
@@ -406,13 +406,13 @@ function EsitleTablosu({
   kilitli,
   degistir,
   filoDegistir
-}: {
+}: Readonly<{
   adaylar: PaketAday[];
   secim: Secim;
   kilitli: boolean;
   degistir: (a: PaketAday) => void;
   filoDegistir: (a: PaketAday, id: PaketFiloId) => void;
-}) {
+}>) {
   const dolu = secim.size >= PAKET_EN_COK;
   return (
     <div className="overflow-x-auto">
@@ -452,7 +452,7 @@ function EsitleTablosu({
 
 // ── Sonuç ve onay ──────────────────────────────────────────────────────────────
 
-function SonucKalemi({ k }: { k: PaketSonucKalem }) {
+function SonucKalemi({ k }: Readonly<{ k: PaketSonucKalem }>) {
   return (
     <>
       <tr className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -478,7 +478,7 @@ function SonucKalemi({ k }: { k: PaketSonucKalem }) {
   );
 }
 
-function SonucTablosu({ sonuc }: { sonuc: PaketSonuc }) {
+function SonucTablosu({ sonuc }: Readonly<{ sonuc: PaketSonuc }>) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[11px]" aria-label="Kurulum sonucu">
@@ -521,13 +521,13 @@ function OnayPenceresi({
   plan,
   kapat,
   onayla
-}: {
+}: Readonly<{
   acik: boolean;
   kalemler: PaketKalem[];
   plan: PaketSonuc | undefined;
   kapat: () => void;
   onayla: () => void;
-}) {
+}>) {
   // Pencere her acilista yeniden kurulur (cagiran yalniz acikken cizer): metin bos baslar.
   const [metin, setMetin] = useState('');
   const gecerli = metin === PAKET_ONAY_METNI;
@@ -632,7 +632,7 @@ function useIsTakibi(takip: Takip | null, bitince: (r: PaketIsYanit, t: Takip) =
   return kayit && kayit.takip === takip ? kayit.r : null;
 }
 
-function IsDurumu({ takip, durum }: { takip: Takip; durum: PaketIsYanit | null }) {
+function IsDurumu({ takip, durum }: Readonly<{ takip: Takip; durum: PaketIsYanit | null }>) {
   const bitti = !!durum?.finished;
   let metin = 'durum soruluyor…';
   if (durum?.ok) {
@@ -667,11 +667,11 @@ function UstBilgi({
   data,
   yukleniyor,
   yenile
-}: {
+}: Readonly<{
   data: PaketAdaylarYanit | null;
   yukleniyor: boolean;
   yenile: () => void;
-}) {
+}>) {
   return (
     <div className="flex items-start gap-2 flex-wrap">
       <div className="min-w-0 flex-1">
@@ -718,10 +718,10 @@ const OLCULEMEYEN_SEBEP: Record<PaketOlculemeyen['sebep'], string> = {
 function OlcumNotu({
   liste,
   ndOkunamadi
-}: {
+}: Readonly<{
   liste: PaketOlculemeyen[];
   ndOkunamadi: string | null | undefined;
-}) {
+}>) {
   if (!liste.length && !ndOkunamadi) {
     return null;
   }
@@ -774,7 +774,7 @@ const olcumYeri = (x: PaketOlculemeyen) =>
  * Ölçülemedi ≠ eşit: eşitleme gerekip gerekmediği bilinmeyen PROD SPA'lar (Nginx ya da OpenShift sürümü yok); Nginx
  * sürümü okunamayan filo, uygulamanın başka filosu ölçülmüş olsa da ayrı satırdır.
  */
-function EsitleOlcumNotu({ liste }: { liste: PaketOlculemeyen[] }) {
+function EsitleOlcumNotu({ liste }: Readonly<{ liste: PaketOlculemeyen[] }>) {
   if (!liste.length) {
     return null;
   }
@@ -948,7 +948,7 @@ function useIs(yukle: (fresh: boolean) => Promise<void>) {
   return { takip, durum, hata, gonderiliyor, kuruldu, sifirla, planla, uygula };
 }
 
-function PaketKurulumIcerik({ hedefler }: { hedefler?: EsitleHedefi[] }) {
+function PaketKurulumIcerik({ hedefler }: Readonly<{ hedefler?: EsitleHedefi[] }>) {
   const [data, setData] = useState<PaketAdaylarYanit | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const { secim, setSecim, degistir, filoDegistir } = useSecim();
@@ -1113,13 +1113,13 @@ function KurBolumu({
   secim,
   kilitli,
   degistir
-}: {
+}: Readonly<{
   data: PaketAdaylarYanit;
   adaylar: PaketAday[];
   secim: Secim;
   kilitli: boolean;
   degistir: (a: PaketAday) => void;
-}) {
+}>) {
   return (
     <div className="space-y-1" data-testid="paket-kur-bolumu">
       <h3 className="text-[12px] font-semibold">Kur · Nginx’e hiç gelmeyenler</h3>
@@ -1150,14 +1150,14 @@ function EsitleBolumu({
   kilitli,
   degistir,
   filoDegistir
-}: {
+}: Readonly<{
   data: PaketAdaylarYanit;
   adaylar: PaketAday[];
   secim: Secim;
   kilitli: boolean;
   degistir: (a: PaketAday) => void;
   filoDegistir: (a: PaketAday, id: PaketFiloId) => void;
-}) {
+}>) {
   const t = data.turOzeti?.esitle;
   return (
     <div className="space-y-1" data-testid="paket-esitle-bolumu">
@@ -1214,10 +1214,10 @@ export default function SpaPaketKurulum() {
 export function EsitleDugmesi({
   satir,
   kapsam
-}: {
+}: Readonly<{
   satir: SpaOzetSatir | null | undefined;
   kapsam?: readonly PaketFiloId[];
-}) {
+}>) {
   const yonetici = useYonetici();
   const [acik, setAcik] = useState(false);
   const kapsamAnahtari = (kapsam ?? []).join(',');

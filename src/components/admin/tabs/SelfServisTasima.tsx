@@ -213,7 +213,7 @@ export async function topluCalistir(
   return sonuclar;
 }
 
-function Cip({ c }: { c: SsTasimaDurumu }) {
+function Cip({ c }: Readonly<{ c: SsTasimaDurumu }>) {
   return (
     <span className={`px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${CIP_RENK[c]}`}>
       {c}
@@ -225,11 +225,11 @@ function HedefSecici({
   satir,
   secenekler,
   onSec
-}: {
+}: Readonly<{
   satir: SsTasimaSatiri;
   secenekler: { id: number; name: string }[];
   onSec: (toT: number) => void;
-}) {
+}>) {
   const [ara, setAra] = useState('');
   const liste = useMemo(() => {
     const q = ara.trim().toLowerCase();

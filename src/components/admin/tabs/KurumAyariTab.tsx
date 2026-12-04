@@ -39,7 +39,7 @@ const TON: Record<Mesaj['tur'], React.CSSProperties> = {
   bilgi: { background: 'var(--status-info-bg)', color: 'var(--status-info)' }
 };
 
-function MesajKutusu({ mesaj }: { mesaj: Mesaj }) {
+function MesajKutusu({ mesaj }: Readonly<{ mesaj: Mesaj }>) {
   return (
     <div
       role={mesaj.tur === 'hata' ? 'alert' : 'status'}
@@ -51,7 +51,7 @@ function MesajKutusu({ mesaj }: { mesaj: Mesaj }) {
   );
 }
 
-function SaltOkunur({ durum }: { durum: KurumAyariDurumu }) {
+function SaltOkunur({ durum }: Readonly<{ durum: KurumAyariDurumu }>) {
   return (
     <div className="space-y-2 text-sm" data-testid="salt-okunur">
       <MesajKutusu
@@ -79,7 +79,7 @@ function SaltOkunur({ durum }: { durum: KurumAyariDurumu }) {
   );
 }
 
-function DosyaOzeti({ durum }: { durum: KurumAyariDurumu }) {
+function DosyaOzeti({ durum }: Readonly<{ durum: KurumAyariDurumu }>) {
   const yazilamaz = durum.dosyaYazilabilir === false || durum.dizinYazilabilir === false;
   return (
     <div className="space-y-2">

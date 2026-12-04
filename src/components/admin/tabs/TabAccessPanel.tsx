@@ -48,7 +48,7 @@ export function TabAccessPanel({
   subject,
   principalTypes = ['user', 'group'],
   tabWord = 'sekme'
-}: {
+}: Readonly<{
   api: TabAccessApi;
   labels: Record<string, string>;
   title: string;
@@ -60,7 +60,7 @@ export function TabAccessPanel({
   principalTypes?: TabAccessPrincipal[];
   /** "sekme" yerine başka bir kelime (Crypto Hub'da "uygulama"). */
   tabWord?: string;
-}) {
+}>) {
   const { onayla, onayPenceresi } = useOnay();
   const [tabs, setTabs] = useState<string[]>([]);
   const [grants, setGrants] = useState<TabAccessGrant[]>([]);

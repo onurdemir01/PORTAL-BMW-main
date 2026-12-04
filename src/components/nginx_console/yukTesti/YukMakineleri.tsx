@@ -24,7 +24,7 @@ export const ORTAM_KAYNAGI_METNI =
 
 const DEV_TEST_QA = new Set(['DEV', 'TEST', 'QA']);
 
-export default function YukMakineleri({ isAdmin }: { isAdmin: boolean }) {
+export default function YukMakineleri({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
   const [veri, setVeri] = useState<NlHedefler | null>(null);
   const [hata, setHata] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);

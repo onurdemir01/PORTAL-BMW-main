@@ -29,12 +29,12 @@ export default function KayitliTest({
   govde,
   kapaliNedeni = null,
   onYukle
-}: {
+}: Readonly<{
   /** Formun etiketsiz gecerli govdesi; form eksikse ya da hedef turu bilinmiyorsa null (kaydetme kapali). */
   govde: NlKuyrukGovde | null;
   kapaliNedeni?: string | null;
   onYukle: (g: NlKuyrukGovde) => void;
-}) {
+}>) {
   const [liste, setListe] = useState<NlSablon[] | null>(null);
   const [okumaHata, setOkumaHata] = useState('');
   const [seciliId, setSeciliId] = useState('');

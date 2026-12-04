@@ -437,13 +437,13 @@ function Rozet({
   testId,
   ipucu,
   children
-}: {
+}: Readonly<{
   ton: Ton;
   olcum?: boolean;
   testId?: string;
   ipucu?: string;
   children: ReactNode;
-}) {
+}>) {
   return (
     <span
       className={`pf-label ${TON_SINIFI[ton]}${olcum ? ' ng-olcum' : ''}`}
@@ -473,12 +473,12 @@ function Hucre({
   rozetler,
   kisa,
   children
-}: {
+}: Readonly<{
   ipucu?: string;
   rozetler?: ReactNode[];
   kisa?: string;
   children: ReactNode;
-}) {
+}>) {
   const dolu = (rozetler || []).filter((r) => r != null && r !== false && r !== '');
   return (
     <span className="block" title={ipucu || undefined}>
@@ -513,7 +513,7 @@ function Hucre({
  * Olağan durum (SPA) rozetsiz; yalnız SPA OLMAYAN ("SPA değil") ve ÖLÇÜLEMEYEN ("SPA
  * ölçülemedi", kesik çerçeve — "değil" DEĞİL) satır işaretlenir; zayıf kanıtlı SPA da.
  */
-function SpaDurumRozeti({ a }: { a: NgSpaApp }) {
+function SpaDurumRozeti({ a }: Readonly<{ a: NgSpaApp }>) {
   // ZAYIF KANIT SATIRDA YOK (kullanici, 2026-11-12: "zayif kanit ibaresini kaldiralim ya da baska yerde
   // gosterelim"): satira tiklayinca acilan ayrinti panelinde 'SPA kaniti' satirinda yazar; toplam oran sayfa
   // ustundeki veri tazeligi uyarilarinda (SpaVeriTazeligi, ad benzerligi varsa). SPA OLMAYAN satir 2026-12-02'den
@@ -538,7 +538,7 @@ function SpaDurumRozeti({ a }: { a: NgSpaApp }) {
  * servisi yok ≠ ölçülemedi ≠ ölçüm yok. Statik SPA'nın pod'una istek gitmeyebilir: "istek yok"
  * ile "RP isteği var" birlikte tutarlıdır.
  */
-function IstekHucre({ a }: { a: NgSpaApp }) {
+function IstekHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   if (a.istek === 'olcum-yok') {
     return (
       <Hucre ipucu="Bu uygulama için Dynatrace ölçümü bulunamadı — “istek almıyor” DEMEK DEĞİL.">
@@ -593,7 +593,7 @@ function IstekHucre({ a }: { a: NgSpaApp }) {
  * Ağ kolonu (2026-12-02): Özet ile AYNI sınıf (agSinifi; networkDomain kazanır). Route TLS tipi (`ag`), route
  * sayıları ve envanter çapraz kontrolü ipucunda; çelişki ve envanter farkı 2. satırda rozet, değeri EZMEZ.
  */
-function AgHucre({ a }: { a: NgSpaApp }) {
+function AgHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   const s = agSinifOf(a);
   const e = AG_ETIKET[a.ag] || AG_ETIKET.bilinmiyor;
   const celisik = a.agEnvanter === 'celisik';
@@ -659,7 +659,7 @@ function AgHucre({ a }: { a: NgSpaApp }) {
  * rozet; ölçülemedi kesik çerçeve; kapsam dışı soluk metin (ölçülemedi ile karışmaz). `testId` kararın kodunu
  * (`data-durum`) değil metnini taşır.
  */
-function KararMetni({ k, testId }: { k: Karar; testId?: string }) {
+function KararMetni({ k, testId }: Readonly<{ k: Karar; testId?: string }>) {
   if (k.ton) {
     return (
       <Rozet ton={k.ton} olcum={k.olcum} testId={testId} ipucu={k.ipucu || undefined}>
@@ -706,7 +706,7 @@ const ESLES_KISA: Record<string, string> = {
 };
 
 /** Reverse proxy › Tanım kolonu: tanımlı / tanımsız / ölçülemedi / kapsam dışı / —. */
-function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
+function RpHucre({ a, k }: Readonly<{ a: NgSpaApp; k?: NgSpaRpKapsam | null }>) {
   const e = RP_ETIKET[a.rp] || RP_ETIKET.olculemedi;
   if (a.rp === 'uygulanamaz') {
     return (
@@ -836,7 +836,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
  * genel bir metin DEĞİL, sunucunun yazdığı nedenlerdir (rpIstekNeden) — "pencere kısa" demek,
  * asıl neden "Ankara taranmadı" iken ipucunu kendisiyle çelişkiye düşürürdü (doğrulama bulgusu).
  */
-function RpIstekHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
+function RpIstekHucre({ a, k }: Readonly<{ a: NgSpaApp; k?: NgSpaRpKapsam | null }>) {
   const e = RPI_ETIKET[a.rpIstek] || RPI_ETIKET.olculemedi;
   // K3 (2026-10-02): karar ve sayı YALNIZ kendi ortamının RP tanımlarından. Başka ortamın RP
   // tanımında görülen istek (rpReq7Disi) yalnız BİLGİ: sayıya eklenmez, kararı değiştirmez;
@@ -911,7 +911,10 @@ function RpIstekHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
 }
 
 /** Tanım başına trafik metni (ayrıntı paneli). */
-function TrafikHucre({ t, yol }: { t: NgSpaRpTanim['trafik']; yol?: NgSpaRpTanim['yol'] }) {
+function TrafikHucre({
+  t,
+  yol
+}: Readonly<{ t: NgSpaRpTanim['trafik']; yol?: NgSpaRpTanim['yol'] }>) {
   if (!t) {
     return (
       <span
@@ -970,7 +973,7 @@ function RpAyrinti({
   tabloHesap,
   onYenile,
   onOpen
-}: {
+}: Readonly<{
   a: NgSpaApp;
   k?: NgSpaRpKapsam | null;
   surum: number;
@@ -978,7 +981,7 @@ function RpAyrinti({
   onYenile: () => void;
   /** Sunucu adı: Konfigürasyon sekmesinde o sunucuyu açar (sayfa verdiyse). */
   onOpen?: (host: string) => void;
-}) {
+}>) {
   // Yanit HANGI tablo surumu icin cekildi: eski surumun yaniti yenisi gelene kadar GOSTERILMEZ
   // ("Yükleniyor…"), yoksa Yenile sonrasi bir an eski tanimlar yeni satirin altinda kalirdi.
   const [yanit, setYanit] = useState<{ r: NgSpaRpDetay; surum: number } | null>(null);
@@ -1263,7 +1266,7 @@ function RpAyrinti({
 }
 
 /** Route envanteri kolonu: uygulamanın route'u Openshift route envanterinde kayıtlı mı. */
-function EnvanterHucre({ a }: { a: NgSpaApp }) {
+function EnvanterHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   const title =
     "Bu uygulamanın route'u Openshift route envanterinde (dbo.BMW_Openshift_Route_Inventory) kayıtlı mı";
   if (a.inventory === 'olculemedi') {
@@ -1322,7 +1325,7 @@ function adParcala(ad: string): [string, string] {
  * onClick'ine kabarır; düğmenin kendi işleyicisi YOK, çift tetiklenmez). SPA olup olmadığı ölçülemeyen satırda kesik
  * "SPA ölçülemedi" rozeti.
  */
-function UygulamaHucre({ a, acik }: { a: NgSpaApp; acik: boolean }) {
+function UygulamaHucre({ a, acik }: Readonly<{ a: NgSpaApp; acik: boolean }>) {
   const [bas, son] = adParcala(a.application);
   return (
     <span className="flex items-start gap-1">
@@ -1356,7 +1359,7 @@ function UygulamaHucre({ a, acik }: { a: NgSpaApp; acik: boolean }) {
 }
 
 /** Namespace hücresi (yapışkan ilk kolon). ANLAM taşır: SOLUK (--text-secondary), MUTED değil (kontrast). */
-function NamespaceHucre({ a }: { a: NgSpaApp }) {
+function NamespaceHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   return (
     <span className="block max-w-[12rem] truncate" title={a.namespace} style={{ color: SOLUK }}>
       {a.namespace}
@@ -1370,7 +1373,7 @@ function NamespaceHucre({ a }: { a: NgSpaApp }) {
  * eksiklik raporu olurdu), ayrıca yazılır. Eski veri sunucudan: son koşusu başarısız cluster'ın satırı önceki bir
  * koşudan (staleClusters). Cluster listesinin tamamı ipucunda ve satır açılımında.
  */
-function RouteHucre({ a }: { a: NgSpaApp }) {
+function RouteHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   const eski = a.clusters.filter((c) => a.staleClusters.includes(c)).length;
   const k = routeKapsami(a);
   const ipucu = [
@@ -1411,7 +1414,7 @@ function RouteHucre({ a }: { a: NgSpaApp }) {
 }
 
 /** Açılımda adreslerin (yoksa route adlarının) ve cluster'ların TAMAMI, SPA kanıtı ve keşif notları. */
-function UygulamaAyrinti({ a }: { a: NgSpaApp }) {
+function UygulamaAyrinti({ a }: Readonly<{ a: NgSpaApp }>) {
   const liste = a.hosts.length ? a.hosts : a.routes;
   return (
     <div
@@ -1476,14 +1479,14 @@ function OzetAyrinti({
   servis,
   npIndeks,
   baglar
-}: {
+}: Readonly<{
   a: NgSpaApp;
   oz: OzetBagi;
   k?: NgSpaRpKapsam | null;
   servis: ServisDurumu;
   npIndeks: ReadonlyMap<string, readonly NgSpaApp[]>;
   baglar: ReadonlyMap<string, OzetBagi>;
-}) {
+}>) {
   const np = npKarsiliklari(a, npIndeks);
   return (
     <div
@@ -1559,7 +1562,7 @@ function OzetAyrinti({
  * Eşitleme (Q1 / I58, 2026-12-04): sürümü filoda ya da OpenShift'ten farklı PROD uygulamanın açılımında; düğme yalnız
  * Admin'e çizilir (EsitleDugmesi kendisi denetler), diğerine satır da çizilmez.
  */
-function EsitleSatiri({ satir }: { satir: SpaOzetSatir }) {
+function EsitleSatiri({ satir }: Readonly<{ satir: SpaOzetSatir }>) {
   if (!useYonetici()) {
     return null;
   }
@@ -1574,7 +1577,7 @@ function EsitleSatiri({ satir }: { satir: SpaOzetSatir }) {
 }
 
 /** İstek (7g): OpenShift route trafiği, karar veremezse Dynatrace; kaynak hücrede (spaIntranetEnvanterSaf). */
-function IstekYediHucre({ k }: { k: IstekKarari }) {
+function IstekYediHucre({ k }: Readonly<{ k: IstekKarari }>) {
   return (
     <Hucre ipucu={k.ipucu}>
       <span className="tabular-nums" data-testid="istek-7g">
@@ -1590,7 +1593,7 @@ function IstekYediHucre({ k }: { k: IstekKarari }) {
 }
 
 /** Nginx hücresi (P4b): servis başına satır, her biri kendi eşitliğiyle; tek karar (non-PROD / yok / ölçülemedi). */
-function NginxHucre({ n }: { n: NginxKarari }) {
+function NginxHucre({ n }: Readonly<{ n: NginxKarari }>) {
   if (n.tek) {
     return (
       <Hucre ipucu={n.tek.ipucu}>
@@ -1618,7 +1621,7 @@ function NginxHucre({ n }: { n: NginxKarari }) {
  * Sürüm hücresi (P4a): Nginx sürümü / OpenShift sürümü yan yana ve açık hüküm rozeti (aynı / farklı /
  * karşılaştırılamadı); iki taraf aynı karar ise (kapsam dışı, ölçülemedi) bir kez yazılır.
  */
-function SurumHucre({ s }: { s: SurumKarsilastirma }) {
+function SurumHucre({ s }: Readonly<{ s: SurumKarsilastirma }>) {
   return (
     <span
       className="flex flex-wrap items-center gap-1 whitespace-nowrap tabular-nums"
@@ -1645,7 +1648,7 @@ function SurumHucre({ s }: { s: SurumKarsilastirma }) {
 }
 
 /** Ekip (Q4): grup adları kaynağıyla, "namespace sahibi" işaretli; okunamadı ile bilinmiyor ayrı. */
-function EkipHucre({ oz }: { oz: OzetBagi }) {
+function EkipHucre({ oz }: Readonly<{ oz: OzetBagi }>) {
   if (oz.durum === 'yukleniyor') {
     return <span style={{ color: SOLUK }}>…</span>;
   }
@@ -1678,7 +1681,7 @@ function EkipHucre({ oz }: { oz: OzetBagi }) {
 }
 
 /** Sorun (I53): satırın sorunları çip; özet satırı yoksa ölçülemedi ("sorunsuz" denmez). */
-function SorunHucre({ oz }: { oz: OzetBagi }) {
+function SorunHucre({ oz }: Readonly<{ oz: OzetBagi }>) {
   if (oz.durum === 'yukleniyor') {
     return <span style={{ color: SOLUK }}>…</span>;
   }
@@ -2059,7 +2062,7 @@ const SpaSatir = memo(function SpaSatir({
 });
 
 /** Tek satırlı başlık: her kolon kendi başlığı (gruplu üst başlık 2026-12-04'te reverse proxy ile kalktı). */
-function TabloBasligi({ gorunur }: { gorunur: readonly KolonId[] }) {
+function TabloBasligi({ gorunur }: Readonly<{ gorunur: readonly KolonId[] }>) {
   return (
     <thead>
       <tr>
@@ -2084,7 +2087,10 @@ function TabloBasligi({ gorunur }: { gorunur: readonly KolonId[] }) {
 }
 
 /** Satır yoğunluğu: Sıkı (varsayılan) / Rahat. */
-function YogunlukSecimi({ deger, onDegis }: { deger: Yogunluk; onDegis: (y: Yogunluk) => void }) {
+function YogunlukSecimi({
+  deger,
+  onDegis
+}: Readonly<{ deger: Yogunluk; onDegis: (y: Yogunluk) => void }>) {
   return (
     <div
       role="group"
@@ -2120,10 +2126,10 @@ function YogunlukSecimi({ deger, onDegis }: { deger: Yogunluk; onDegis: (y: Yogu
 function KolonMenusu({
   gizli,
   onDegis
-}: {
+}: Readonly<{
   gizli: readonly KolonId[];
   onDegis: (gizli: KolonId[]) => void;
-}) {
+}>) {
   const [acik, setAcik] = useState(false);
   const kapRef = useRef<HTMLDivElement>(null);
   const dugmeRef = useRef<HTMLButtonElement>(null);

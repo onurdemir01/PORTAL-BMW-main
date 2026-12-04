@@ -675,7 +675,7 @@ export default function WebApp() {
   );
 }
 
-function Stat({ n, l, tone }: { n: number; l: string; tone?: 'ok' | 'warn' }) {
+function Stat({ n, l, tone }: Readonly<{ n: number; l: string; tone?: 'ok' | 'warn' }>) {
   const color =
     tone === 'ok'
       ? 'text-emerald-600'

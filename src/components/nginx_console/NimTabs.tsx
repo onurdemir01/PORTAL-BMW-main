@@ -87,7 +87,11 @@ const SITE_COLOR: Record<string, string> = {
   Ankara: 'var(--accent)',
   Bilinmiyor: 'var(--status-warning)'
 };
-function MiniBar({ value, total, color }: { value: number; total: number; color: string }) {
+function MiniBar({
+  value,
+  total,
+  color
+}: Readonly<{ value: number; total: number; color: string }>) {
   return (
     <div className="h-1.5 rounded-full" style={{ background: 'var(--bg-elevated)' }}>
       <div
@@ -105,13 +109,13 @@ function Card({
   action,
   children,
   className = ''
-}: {
+}: Readonly<{
   title: string;
   info?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <section
       className={`rounded-lg border flex flex-col ${className}`}
@@ -137,7 +141,7 @@ function Card({
     </section>
   );
 }
-function SeeAll({ label, onClick }: { label: string; onClick: () => void }) {
+function SeeAll({ label, onClick }: Readonly<{ label: string; onClick: () => void }>) {
   return (
     <div
       className="border-t px-5 py-2.5 text-right"
@@ -154,7 +158,7 @@ function SeeAll({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 /** NIM sertifika karti: sol renkli dikey cubuk + buyuk sayi + etiket */
-function BigStat({ n, label, color }: { n: number; label: string; color: string }) {
+function BigStat({ n, label, color }: Readonly<{ n: number; label: string; color: string }>) {
   return (
     <div className="flex items-stretch gap-3">
       <div className="w-1 rounded-sm" style={{ background: color }} />
@@ -172,7 +176,7 @@ function BigStat({ n, label, color }: { n: number; label: string; color: string 
     </div>
   );
 }
-function Th({ children, right }: { children: React.ReactNode; right?: boolean }) {
+function Th({ children, right }: Readonly<{ children: React.ReactNode; right?: boolean }>) {
   return (
     <th
       className={`px-3 py-2 text-[12px] font-semibold ${right ? 'text-right' : 'text-left'}`}
@@ -197,10 +201,10 @@ const StatusCell = ({ online }: { online: boolean }) => (
 export function DashboardTab({
   hosts,
   onGo
-}: {
+}: Readonly<{
   hosts: NcHost[];
   onGo: (tab: 'instances' | 'certs' | 'changes' | 'config', host?: string) => void;
-}) {
+}>) {
   const [certs, setCerts] = useState<NcCertsResult | null>(null);
   const [changes, setChanges] = useState<NcChange[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -769,13 +773,13 @@ export function InstancesTab({
   onRefreshHosts,
   onOpen,
   onReload
-}: {
+}: Readonly<{
   hosts: NcHost[];
   loading: boolean;
   onRefreshHosts?: (hosts: string[]) => void;
   onOpen: (host: string) => void;
   onReload: () => void;
-}) {
+}>) {
   const [q, setQ] = useState('');
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);

@@ -75,7 +75,10 @@ const DURUM_IPUCU: Record<NlFark['durum'], string> = {
 };
 
 /** Fark hucresi: yalniz gurultu disi fark renkli. */
-export function FarkMetni({ f, ipucu }: { f: NlFark | null | undefined; ipucu?: string }) {
+export function FarkMetni({
+  f,
+  ipucu
+}: Readonly<{ f: NlFark | null | undefined; ipucu?: string }>) {
   const ton = hucreTonu(f);
   const metin = f ? farkYuzdeMetni(f.yuzde) : '—';
   const esik = f && f.esikYuzde != null ? ` · eşik %${Math.round(f.esikYuzde * 10) / 10}` : '';
@@ -812,9 +815,9 @@ export default function CokluKarsilastir({
 /** Kosu hucresi; nginx olmayan hedefte (meta nginx false, 2026-11-13) "nginx yok" cipi: o satirin karari CPU'suz. */
 function KosuHucre({
   k
-}: {
+}: Readonly<{
   k: { id: number; etiket: string | null; createdAt: string | null; nginx?: false };
-}) {
+}>) {
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1.5">
@@ -836,7 +839,7 @@ function KosuHucre({
 }
 
 /** "Fark" metni: HTTP/2 · keepalive · brotli 6 · static; referanstan farkli parca vurgulu. */
-function KosuFarki({ k, referans }: { k: FarkKosu; referans: FarkKosu }) {
+function KosuFarki({ k, referans }: Readonly<{ k: FarkKosu; referans: FarkKosu }>) {
   return (
     <span className="text-[11px]" data-kosu-farki style={{ color: 'var(--text-secondary)' }}>
       {farkParcalari(k, referans).map((p, i) => (
@@ -858,11 +861,11 @@ function OzetSatiri({
   a,
   birim,
   referans
-}: {
+}: Readonly<{
   a: NlCokluAday;
   birim: AdimBirimi;
   referans: FarkKosu;
-}) {
+}>) {
   const kb = kararBilgisi(a.karar);
   const kf = a.kademeFarki;
   const hucre = (x: typeof kf.cpu, o: NlCokluOlcu) => {
@@ -917,7 +920,7 @@ function MatrisSatiri({
   olcu,
   fark,
   referans = false
-}: {
+}: Readonly<{
   ad: string;
   id: number;
   hizlar: number[];
@@ -925,7 +928,7 @@ function MatrisSatiri({
   olcu: NlCokluOlcu;
   fark: React.ReactNode;
   referans?: boolean;
-}) {
+}>) {
   const t = OLCU_TANIM[olcu];
   return (
     <tr

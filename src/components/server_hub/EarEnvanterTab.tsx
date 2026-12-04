@@ -52,12 +52,12 @@ export function TaraPenceresi({
   onClose,
   onBasladi,
   baslangicListesi
-}: {
+}: Readonly<{
   onClose: () => void;
   onBasladi: () => void;
   /** Satır seçiminden gelen sunucular: pencere seçili listeyle açılır. */
   baslangicListesi?: string[];
-}) {
+}>) {
   const [kip, setKip] = useState<EarKip>('TAM');
   const [kapsam, setKapsam] = useState<EarKapsam>('SECILI');
   const seciliId = useId();
@@ -281,7 +281,7 @@ function AyarSatiri({
   kayit,
   kilitli,
   onKaydedildi
-}: {
+}: Readonly<{
   anahtar: string;
   ad: string;
   deger: string;
@@ -289,7 +289,7 @@ function AyarSatiri({
   kayit?: { updatedBy: string | null; updatedAt: string | null };
   kilitli: boolean;
   onKaydedildi: () => void;
-}) {
+}>) {
   const [taslak, setTaslak] = useState(deger);
   const [mesgul, setMesgul] = useState(false);
   const kaydet = async () => {
@@ -338,7 +338,10 @@ function AyarSatiri({
   );
 }
 
-function AyarlarGorunum({ ozet, onKaydedildi }: { ozet: EarOzet; onKaydedildi: () => void }) {
+function AyarlarGorunum({
+  ozet,
+  onKaydedildi
+}: Readonly<{ ozet: EarOzet; onKaydedildi: () => void }>) {
   const a = ozet.ayarlar;
   return (
     <div className="space-y-2">

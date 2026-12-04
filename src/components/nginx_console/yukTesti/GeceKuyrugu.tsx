@@ -90,7 +90,7 @@ export default function GeceKuyrugu({
   onTopluRapor,
   onDuzenle,
   baslangicKuyruk = null
-}: GeceKuyruguProps) {
+}: Readonly<GeceKuyruguProps>) {
   const [liste, setListe] = useState<NlKuyruk[] | null>(null);
   const [hata, setHata] = useState('');
   const [secili, setSecili] = useState<number | null>(baslangicKuyruk);
@@ -211,7 +211,7 @@ export default function GeceKuyrugu({
   );
 }
 
-function DurumHap({ durum, oge = false }: { durum: string; oge?: boolean }) {
+function DurumHap({ durum, oge = false }: Readonly<{ durum: string; oge?: boolean }>) {
   const d = (oge ? OGE_DURUMU : KUYRUK_DURUMU)[
     durum as keyof typeof OGE_DURUMU & keyof typeof KUYRUK_DURUMU
   ] || { etiket: durum, ton: 'notr' as const };
@@ -225,13 +225,13 @@ function YeniKuyruk({
   onYeniKosu,
   onDuzenle,
   onOlustu
-}: {
+}: Readonly<{
   taslak: TaslakOge[];
   setTaslak: (t: TaslakOge[]) => void;
   onYeniKosu?: () => void;
   onDuzenle?: (d: DuzenlenenOge) => void;
   onOlustu: (id: number) => void;
-}) {
+}>) {
   const [bekleme, setBekleme] = useState(String(BEKLEME_VARSAYILAN_DK));
   const [hemen, setHemen] = useState(true);
   const [basSaat, setBasSaat] = useState('00:00');
@@ -597,7 +597,7 @@ function KuyrukAyrinti({
   onTopluRapor,
   onDuzenle,
   onGeri
-}: {
+}: Readonly<{
   id: number;
   isAdmin: boolean;
   onKosuAc: (kosuId: number) => void;
@@ -605,7 +605,7 @@ function KuyrukAyrinti({
   onTopluRapor?: (kuyrukId: number) => void;
   onDuzenle?: (d: DuzenlenenOge) => void;
   onGeri: () => void;
-}) {
+}>) {
   const [veri, setVeri] = useState<{
     kuyruk: NlKuyruk;
     ogeler: NlKuyrukOge[];

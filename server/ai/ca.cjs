@@ -1,10 +1,10 @@
 // server/ai/ca.cjs
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const tls = require('tls');
-const crypto = require('crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const tls = require('node:tls');
+const crypto = require('node:crypto');
 
 const PEM_PATTERN = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g;
 

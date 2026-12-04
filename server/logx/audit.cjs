@@ -1,7 +1,7 @@
 // server/logx/audit.cjs
 'use strict';
 
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 const db = require('../db/index.cjs');
 
 // Hash sema gecmisi:

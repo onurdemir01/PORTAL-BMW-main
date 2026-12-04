@@ -10,7 +10,7 @@ import React from 'react';
 import type { RtVhostTrafik, RtWeb } from '@/api/retirementApi';
 
 /** Port(lar) · conf dosya adi · urun; tam conf yolu ipucunda. `portlar` verilmezse w.port. */
-export function WebAyrinti({ w, portlar }: { w: RtWeb; portlar?: string[] }) {
+export function WebAyrinti({ w, portlar }: Readonly<{ w: RtWeb; portlar?: string[] }>) {
   const conf = String(w.confFile || '');
   const p = (portlar && portlar.length ? portlar : [w.port])
     .filter(Boolean)
@@ -39,7 +39,7 @@ export const webKey = (w: RtWeb, i: number) =>
 
 const CIP = 'px-1 rounded border text-[11px] font-semibold leading-4 whitespace-nowrap';
 /** Vhost'un nasil bulundugu (2026-10-12): AJP/proxy hedefiyle bulunanlar etiketlenir. */
-export function WebKaynak({ w }: { w: RtWeb }) {
+export function WebKaynak({ w }: Readonly<{ w: RtWeb }>) {
   const k = String(w.kaynak || '');
   const ajp = k.includes('ajp');
   const mc = k.includes('mc');
@@ -209,11 +209,11 @@ export function WebVhostListesi({
   web,
   sag,
   ipucu
-}: {
+}: Readonly<{
   web: RtWeb[];
   sag?: (s: WebSatiri) => React.ReactNode;
   ipucu?: string;
-}) {
+}>) {
   return (
     <div className="grid grid-cols-[4.75rem_minmax(0,1fr)_auto] gap-x-2 text-[11px]" title={ipucu}>
       {webGrupla(web).map((g, gi) =>

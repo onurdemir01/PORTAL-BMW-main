@@ -20,7 +20,7 @@
 'use strict';
 
 const express = require('express');
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 
 // SVG BILEREK DISARIDA: SVG calistirilabilir <script> icerebilir ve bu dosya
 // portal ile AYNI ORIGIN'den sunulur — kullanici dogrudan gorsel adresine giderse

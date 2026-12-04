@@ -43,7 +43,7 @@ const STARTER_PROMPTS = [
   'Açık güvenlik bulgularını (security problems) önceliklendir'
 ];
 
-function StepBubble({ item }: { item: Extract<ChatItem, { kind: 'step' }> }) {
+function StepBubble({ item }: Readonly<{ item: Extract<ChatItem, { kind: 'step' }> }>) {
   const [open, setOpen] = useState(false);
   const pending = item.result === undefined;
   return (

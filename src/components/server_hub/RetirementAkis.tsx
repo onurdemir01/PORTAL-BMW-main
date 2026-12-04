@@ -247,7 +247,7 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
   return liste;
 }
 
-export default function RetirementAkis({ rec, t }: { rec: RtRecord; t: RtTarget }) {
+export default function RetirementAkis({ rec, t }: Readonly<{ rec: RtRecord; t: RtTarget }>) {
   const liste = asamalar(rec, t);
   return (
     <div className="space-y-1.5">

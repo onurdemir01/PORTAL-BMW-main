@@ -145,7 +145,7 @@ const BASLIK: Record<
   }
 };
 
-function Baslik({ children }: { children: React.ReactNode }) {
+function Baslik({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div
       className="text-[11px] font-semibold uppercase tracking-wide"
@@ -162,12 +162,12 @@ export function OnKontrolGorunumu({
   hazir,
   kip,
   kisaltildi
-}: {
+}: Readonly<{
   satirlar: string[] | undefined | null;
   hazir: boolean;
   kip: OnKontrolKip;
   kisaltildi?: boolean;
-}) {
+}>) {
   const g = onKontrolAyristir(satirlar);
   const b = BASLIK[kip];
   const bos = TURLER.every((x) => g[x].length === 0);
@@ -292,7 +292,7 @@ export function OnKontrolGorunumu({
 }
 
 /** STOP onay penceresindeki liste (hedefin son STOP ön kontrolü). */
-export default function OnKontrolListesi({ t }: { t: RtTarget }) {
+export default function OnKontrolListesi({ t }: Readonly<{ t: RtTarget }>) {
   return (
     <OnKontrolGorunumu
       satirlar={t.detail?.onkontrol}

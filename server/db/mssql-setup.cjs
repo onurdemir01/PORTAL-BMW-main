@@ -4482,24 +4482,30 @@ const SPA_PACKAGE_INSTALL_ESKI_ACIKLAMALAR = Object.freeze([
 // Regex kaynaklari string olarak saklanir; masker bunlari new RegExp(pattern, flags) ile
 // derler. sort_order regex calisma sirasidir (PHONE_GEN en sonda kalmali).
 const MASK_RULES_SEED = [
-  { name: 'TCKN', pattern: '\\b[1-9]\\d{10}\\b', flags: 'g', replacement: '[TCKN]', sort_order: 1 },
+  {
+    name: 'TCKN',
+    pattern: String.raw`\b[1-9]\d{10}\b`,
+    flags: 'g',
+    replacement: '[TCKN]',
+    sort_order: 1
+  },
   {
     name: 'IBAN',
-    pattern: '\\bTR\\d{2}(?:[ -]?\\d{4}){5}[ -]?\\d{2}\\b',
+    pattern: String.raw`\bTR\d{2}(?:[ -]?\d{4}){5}[ -]?\d{2}\b`,
     flags: 'gi',
     replacement: '[IBAN]',
     sort_order: 2
   },
   {
     name: 'IBAN_INTL',
-    pattern: '\\b[A-Z]{2}\\d{2}[0-9A-Z]{11,30}\\b',
+    pattern: String.raw`\b[A-Z]{2}\d{2}[0-9A-Z]{11,30}\b`,
     flags: 'g',
     replacement: '[IBAN]',
     sort_order: 3
   },
   {
     name: 'CARD',
-    pattern: '\\b(?:\\d[ -]?){13,16}\\b',
+    pattern: String.raw`\b(?:\d[ -]?){13,16}\b`,
     flags: 'g',
     replacement: '[CARD]',
     sort_order: 4
@@ -4507,56 +4513,56 @@ const MASK_RULES_SEED = [
   {
     name: 'BEARER',
     // Yeni kurulumda sabit kuralla birebir ('gi': [a-z] buyuk harfi de kapsar; eski kayitla ayni davranis).
-    pattern: 'Bearer\\s+[a-z0-9._~+/-]+=*',
+    pattern: String.raw`Bearer\s+[a-z0-9._~+/-]+=*`,
     flags: 'gi',
     replacement: 'Bearer [TOKEN]',
     sort_order: 5
   },
   {
     name: 'JWT',
-    pattern: 'eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*',
+    pattern: String.raw`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`,
     flags: 'g',
     replacement: '[JWT]',
     sort_order: 6
   },
   {
     name: 'AUTH_HDR',
-    pattern: 'Authorization:[ \\t]*(?:[a-z]+[ \\t]+)?[^\\s,;]+',
+    pattern: String.raw`Authorization:[ \t]*(?:[a-z]+[ \t]+)?[^\s,;]+`,
     flags: 'gi',
     replacement: 'Authorization: [REDACTED]',
     sort_order: 7
   },
   {
     name: 'PASSWORD',
-    pattern: '("password"\\s*:\\s*)"[^"]*"',
+    pattern: String.raw`("password"\s*:\s*)"[^"]*"`,
     flags: 'gi',
     replacement: '$1"[REDACTED]"',
     sort_order: 8
   },
   {
     name: 'PASSWORD2',
-    pattern: '(password=)[^&\\s]+',
+    pattern: String.raw`(password=)[^&\s]+`,
     flags: 'gi',
     replacement: '$1[REDACTED]',
     sort_order: 9
   },
   {
     name: 'EMAIL',
-    pattern: '\\b[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}\\b',
+    pattern: String.raw`\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b`,
     flags: 'g',
     replacement: '[EMAIL]',
     sort_order: 10
   },
   {
     name: 'PHONE_TR',
-    pattern: '(\\+90|0)[\\s-]?(5\\d{2})[\\s\\-]?(\\d{3})[\\s\\-]?(\\d{2})[\\s\\-]?(\\d{2})\\b',
+    pattern: String.raw`(\+90|0)[\s-]?(5\d{2})[\s\-]?(\d{3})[\s\-]?(\d{2})[\s\-]?(\d{2})\b`,
     flags: 'g',
     replacement: '[PHONE]',
     sort_order: 11
   },
   {
     name: 'PHONE_GEN',
-    pattern: '(?<!\\d)\\d{10,12}(?!\\d)',
+    pattern: String.raw`(?<!\d)\d{10,12}(?!\d)`,
     flags: 'g',
     replacement: '[PHONE]',
     sort_order: 12
@@ -4565,7 +4571,7 @@ const MASK_RULES_SEED = [
 
 // AUTH_HDR'in ilk seed deseni: yalniz semayi siliyordu (Basic degeri acik kaliyordu). Yalniz BIREBIR
 // bu desenle kalan (admin'in degistirmedigi) kayit guncellenir; admin'in duzenledigi desene dokunulmaz.
-const AUTH_HDR_ESKI_DESEN = 'Authorization:\\s*\\S+';
+const AUTH_HDR_ESKI_DESEN = String.raw`Authorization:\s*\S+`;
 
 async function seedMaskRules(pool) {
   const authHdr = MASK_RULES_SEED.find((r) => r.name === 'AUTH_HDR');

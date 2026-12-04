@@ -373,7 +373,7 @@ export function SmartBeklemeSayaci({
   alindiMs,
   kompakt = false,
   className
-}: SmartBeklemeSayaciProps) {
+}: Readonly<SmartBeklemeSayaciProps>) {
   // Ilk render: kayma (serverNow - yanitin alindigi an) ve "simdi" ayni anda olculur.
   const [ilk] = useState(() => {
     const yerel = Date.now();

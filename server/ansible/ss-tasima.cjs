@@ -15,7 +15,7 @@
 //   - Bilinmeyen sayi sifir sayilmaz: okunamayan engel sorgusu "kontrol_edilemedi" ENGEL'idir.
 'use strict';
 
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 
 // Durum oncelik sirasi (ilk cip birincil durumdur).
 const CIP_ONCELIK = ['ESLESME_YOK', 'ENGEL', 'SURVEY_BOS', 'SURVEY_FARKLI', 'OZELLESTIRME_UYUMSUZ'];

@@ -27,14 +27,14 @@ export function OranCubugu({
   testId,
   genis = false,
   metinsiz = false
-}: {
+}: Readonly<{
   p: number | null;
   title?: string;
   testId?: string;
   genis?: boolean;
   /** Ölçülemediyse "ölçülemedi" yazısı çizilmez (yanında zaten yazıyorsa); taralı çubuk kalır. */
   metinsiz?: boolean;
-}) {
+}>) {
   const ton = G.oranTonu(p);
   return (
     <span
@@ -81,13 +81,13 @@ export function SayiDugmesi({
   onClick,
   ton = 'soluk',
   testId
-}: {
+}: Readonly<{
   n: number;
   etiket: string;
   onClick: () => void;
   ton?: 'uyari' | 'soluk';
   testId?: string;
-}) {
+}>) {
   if (!n) {
     return null;
   }
@@ -119,7 +119,7 @@ const SERVIS_RENKLERI = [
 export function servisRengi(ad: string): string {
   let h = 0;
   for (const ch of ad) {
-    h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
   }
   return SERVIS_RENKLERI[h % SERVIS_RENKLERI.length];
 }
@@ -129,12 +129,12 @@ function ServisCubugu({
   servisler,
   toplam,
   onListe
-}: {
+}: Readonly<{
   ortam: SpaOzetDagilimOrtam['ortam'];
   servisler: Record<string, number>;
   toplam: number;
   onListe: (s: G.ListeSecimi) => void;
-}) {
+}>) {
   const liste = Object.entries(servisler).sort((a, b) => b[1] - a[1]);
   if (!liste.length) {
     return null;
@@ -182,10 +182,10 @@ function ServisCubugu({
 function OpenShiftHucresi({
   o,
   onListe
-}: {
+}: Readonly<{
   o: SpaOzetDagilimOrtam;
   onListe: (s: G.ListeSecimi) => void;
-}) {
+}>) {
   const p = G.spaPayi(o);
   return (
     <div className="space-y-0.5">
@@ -227,10 +227,10 @@ function OpenShiftHucresi({
 function InternetHucresi({
   o,
   onListe
-}: {
+}: Readonly<{
   o: SpaOzetDagilimOrtam;
   onListe: (s: G.ListeSecimi) => void;
-}) {
+}>) {
   const c = o.internet as SpaOzetDagilimSayac;
   if (!c.toplam) {
     return <span style={soluk}>internet SPA yok</span>;
@@ -304,10 +304,10 @@ function InternetHucresi({
 function IntranetHucresi({
   o,
   onListe
-}: {
+}: Readonly<{
   o: SpaOzetDagilimOrtam;
   onListe: (s: G.ListeSecimi) => void;
-}) {
+}>) {
   const c = o.intranet as SpaOzetDagilimSayac;
   if (!c.toplam) {
     return <span style={soluk}>intranet SPA yok</span>;
@@ -360,11 +360,11 @@ function RouteHucresi({
   o,
   kartlar,
   okunamadi
-}: {
+}: Readonly<{
   o: SpaOzetDagilimOrtam;
   kartlar: SpaRouteKart[] | null;
   okunamadi: string | null;
-}) {
+}>) {
   if (okunamadi || !kartlar) {
     return (
       <span className="text-[11px]" style={soluk} title={okunamadi || undefined}>
@@ -411,12 +411,12 @@ export default function SpaOzetBarlar({
   routeKartlari,
   routeOkunamadi,
   onListe
-}: {
+}: Readonly<{
   ortamlar: SpaOzetDagilimOrtam[];
   routeKartlari: SpaRouteKart[] | null;
   routeOkunamadi: string | null;
   onListe: (s: G.ListeSecimi) => void;
-}) {
+}>) {
   return (
     <section className="space-y-1" data-testid="genel-barlar">
       <TableShell maxHeight="none">

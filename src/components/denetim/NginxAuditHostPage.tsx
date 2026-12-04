@@ -22,7 +22,7 @@ const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 // Nginx Audit sekmesi 2026-09-22'de Nginx Hub'a tasindi; geri donus oraya.
 const BACK = '/nginx-console?tab=audit';
 
-function YesNo({ v, bad }: { v: boolean; bad?: boolean }) {
+function YesNo({ v, bad }: Readonly<{ v: boolean; bad?: boolean }>) {
   if (v) {
     return <span className="text-emerald-600 font-semibold">✓</span>;
   }
@@ -581,7 +581,7 @@ const KIND_LABEL: Record<string, { label: string; cls: string }> = {
   extra: { label: 'fazla', cls: 'text-[var(--text-secondary)]' }
 };
 
-function RefFileRow({ f }: { f: NginxAuditRefFile }) {
+function RefFileRow({ f }: Readonly<{ f: NginxAuditRefFile }>) {
   const status = !f.exists ? (
     <Pill tone="danger">sunucuda YOK</Pill>
   ) : f.identical === null ? (

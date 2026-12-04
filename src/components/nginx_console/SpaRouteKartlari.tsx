@@ -23,7 +23,7 @@ import * as G from './spaOzetGenelSaf';
 
 const soluk = { color: 'var(--text-muted)' } as const;
 
-function RouteListesi({ kart, onClose }: { kart: SpaRouteKart; onClose: () => void }) {
+function RouteListesi({ kart, onClose }: Readonly<{ kart: SpaRouteKart; onClose: () => void }>) {
   const [d, setD] = useState<SpaRouteListesiYanit | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -176,7 +176,7 @@ function RouteListesi({ kart, onClose }: { kart: SpaRouteKart; onClose: () => vo
   );
 }
 
-function Kart({ k, onAc }: { k: SpaRouteKart; onAc: () => void }) {
+function Kart({ k, onAc }: Readonly<{ k: SpaRouteKart; onAc: () => void }>) {
   const p = k.taranan ? G.oran(k.spa, (k.spa ?? 0) + (k.spaDegil ?? 0)) : null;
   return (
     <button
@@ -225,11 +225,11 @@ export default function SpaRouteKartlari({
   kartlar,
   okunamadi,
   kesildi
-}: {
+}: Readonly<{
   kartlar: SpaRouteKart[] | null;
   okunamadi: string | null;
   kesildi: boolean;
-}) {
+}>) {
   const [acik, setAcik] = useState<SpaRouteKart | null>(null);
   return (
     <section className="space-y-1.5" data-testid="route-kartlari">

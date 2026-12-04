@@ -23,7 +23,7 @@ export function TopluAdayTablosu<T extends { host: string; jvm: string }>({
   kolonlar,
   hucreler,
   satirSinifi = 'border-t'
-}: {
+}: Readonly<{
   satirlar: T[];
   anahtar: (x: T) => string;
   secili: Set<string>;
@@ -36,7 +36,7 @@ export function TopluAdayTablosu<T extends { host: string; jvm: string }>({
   /** Secim hucresinden sonraki hucreler (kolonlar ile ayni sayida <td>). */
   hucreler: (x: T) => React.ReactNode;
   satirSinifi?: string;
-}) {
+}>) {
   if (!satirlar.length) {
     return null;
   }
@@ -131,7 +131,7 @@ export function AdayBolumuUstu({
   veriVar,
   hata,
   onYenile
-}: {
+}: Readonly<{
   baslik: string;
   aciklama: React.ReactNode;
   latestScan?: string | null;
@@ -139,7 +139,7 @@ export function AdayBolumuUstu({
   veriVar: boolean;
   hata: string | null;
   onYenile: () => void;
-}) {
+}>) {
   return (
     <>
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -180,11 +180,11 @@ export function AdayNotlari({
   schemaUnknown,
   bos,
   bosMetni
-}: {
+}: Readonly<{
   schemaUnknown?: boolean;
   bos: boolean;
   bosMetni: string;
-}) {
+}>) {
   return (
     <>
       {schemaUnknown && (
@@ -206,11 +206,11 @@ export function DislananlarListesi<T extends { host: string; jvm: string; neden?
   liste,
   anahtar,
   ozet
-}: {
+}: Readonly<{
   liste: T[];
   anahtar: (x: T) => string;
   ozet: string;
-}) {
+}>) {
   if (!liste.length) {
     return null;
   }
@@ -253,7 +253,7 @@ export function TopluIsBasligi({
   planDoldu,
   onOnay,
   onIptal
-}: {
+}: Readonly<{
   is: TopluIsOzeti;
   baslik: string;
   rozet: React.ReactNode;
@@ -263,7 +263,7 @@ export function TopluIsBasligi({
   planDoldu: boolean;
   onOnay: () => void;
   onIptal: () => void;
-}) {
+}>) {
   return (
     <div className="flex items-center justify-between gap-3 flex-wrap">
       <div className="flex items-center gap-2 flex-wrap">

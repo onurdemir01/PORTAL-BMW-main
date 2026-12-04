@@ -20,11 +20,11 @@
     ],
     "tumKurallar": {
       "kapiAdi": "Portal Tum Kurallar",
-      "olcum": "2026-12-02 ilk olcum: 59470 koku, 15 bug, guvenilirlik D. 2026-12-04 CI (#389, R1/R2 + toplu bicim): 46541 koku, 0 bug, 0 zafiyet, 0 hotspot; guvenilirlik B (tek kalan S7731 duzeltildi -> A), guvenlik A, bakim A (borc %3,0). Butun puanlar A'da kilitli; koku tavani yalniz duser.",
+      "olcum": "2026-12-02 ilk olcum: 59470 koku, 15 bug, guvenilirlik D. 2026-12-04 CI (#389, R1/R2 + toplu bicim): 46541 koku, 0 bug, 0 zafiyet, 0 hotspot; guvenilirlik B (tek kalan S7731 duzeltildi -> A), guvenlik A, bakim A (borc %3,0). Butun puanlar A'da kilitli; koku tavani yalniz duser. 2026-12-04 aksam (bugunku dogrudan commit'lerden sonra): 46024 koku, butun puanlar A (props Readonly, node: oneki, String.raw).",
       "kosullar": [
         { "metrik": "bugs", "op": "GT", "esik": "0" },
         { "metrik": "vulnerabilities", "op": "GT", "esik": "0" },
-        { "metrik": "code_smells", "op": "GT", "esik": "46541" },
+        { "metrik": "code_smells", "op": "GT", "esik": "46024" },
         { "metrik": "software_quality_reliability_rating", "op": "GT", "esik": "1" },
         { "metrik": "software_quality_security_rating", "op": "GT", "esik": "1" },
         { "metrik": "sqale_rating", "op": "GT", "esik": "1" },

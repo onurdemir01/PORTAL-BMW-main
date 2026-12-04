@@ -85,7 +85,7 @@ const ONCELIK_TON: Record<string, string> = {
   dusuk: 'var(--status-neutral)'
 };
 
-function DurumHap({ durum }: { durum: string }) {
+function DurumHap({ durum }: Readonly<{ durum: string }>) {
   const t = DURUM_TON[durum] || DURUM_TON.acik;
   return (
     <span
@@ -97,7 +97,7 @@ function DurumHap({ durum }: { durum: string }) {
   );
 }
 
-function OncelikIsaret({ oncelik }: { oncelik: string }) {
+function OncelikIsaret({ oncelik }: Readonly<{ oncelik: string }>) {
   return (
     <span
       className="inline-flex items-center gap-1.5 text-[12px] whitespace-nowrap"
@@ -138,7 +138,7 @@ function trGun(sonTarih: string): string {
   return `${g}.${a}.${y}`;
 }
 
-function SonTarih({ is, bugun }: { is: BmwIs; bugun: string }) {
+function SonTarih({ is, bugun }: Readonly<{ is: BmwIs; bugun: string }>) {
   if (!is.sonTarih) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
@@ -173,13 +173,13 @@ function OzetKutu({
   aktif,
   ton,
   onClick
-}: {
+}: Readonly<{
   label: string;
   value: number;
   aktif: boolean;
   ton?: string;
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -222,12 +222,12 @@ function IsFormu({
   setDeger,
   kisiler,
   benimAdim
-}: {
+}: Readonly<{
   deger: BmwIsGirdi;
   setDeger: (f: (d: BmwIsGirdi) => BmwIsGirdi) => void;
   kisiler: string[];
   benimAdim: string;
-}) {
+}>) {
   const alan =
     (k: keyof BmwIsGirdi) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -358,13 +358,13 @@ function YeniIsModal({
   onKaydedildi,
   kisiler,
   benimAdim
-}: {
+}: Readonly<{
   open: boolean;
   onClose: () => void;
   onKaydedildi: () => void;
   kisiler: string[];
   benimAdim: string;
-}) {
+}>) {
   const [deger, setDeger] = useState<BmwIsGirdi>(BOS_GIRDI);
   const [kaydediyor, setKaydediyor] = useState(false);
   const kaydet = async () => {
@@ -423,11 +423,11 @@ function TopluModal({
   open,
   onClose,
   onKaydedildi
-}: {
+}: Readonly<{
   open: boolean;
   onClose: () => void;
   onKaydedildi: () => void;
-}) {
+}>) {
   const [metin, setMetin] = useState('');
   const [kaydediyor, setKaydediyor] = useState(false);
   const sonuc = useMemo(
@@ -582,14 +582,14 @@ function IsDetayModal({
   kisiler,
   benimAdim,
   bugun
-}: {
+}: Readonly<{
   isId: string | null;
   onClose: () => void;
   onDegisti: () => void;
   kisiler: string[];
   benimAdim: string;
   bugun: string;
-}) {
+}>) {
   const [is, setIs] = useState<BmwIs | null>(null);
   const [notlar, setNotlar] = useState<BmwNot[]>([]);
   const [deger, setDeger] = useState<BmwIsGirdi>(BOS_GIRDI);
@@ -843,7 +843,7 @@ function IsDetayModal({
 const yeniBitti = (i: BmwIs) =>
   i.durum === 'tamam' && !!i.kapanis && Date.now() - Date.parse(i.kapanis) < 14 * 86400000;
 
-function PanoKart({ is, bugun, onAc }: { is: BmwIs; bugun: string; onAc: () => void }) {
+function PanoKart({ is, bugun, onAc }: Readonly<{ is: BmwIs; bugun: string; onAc: () => void }>) {
   const gec = gecikmisMi(is, bugun);
   return (
     <button

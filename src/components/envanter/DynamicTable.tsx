@@ -110,7 +110,7 @@ const DynamicTable: React.FC<Props> = ({
         return localSortDir === 'asc' ? av.localeCompare(bv, 'tr') : bv.localeCompare(av, 'tr');
       });
 
-  function SortIcon({ col }: { col: string }) {
+  function SortIcon({ col }: Readonly<{ col: string }>) {
     if (serverMode) {
       if (serverSortBy !== col) {
         return <ChevronUpDownIcon className="w-3 h-3 opacity-40" />;

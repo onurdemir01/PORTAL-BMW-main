@@ -36,7 +36,7 @@ const metinRengi = (r?: string) =>
     : r === 'var(--status-warning)'
       ? 'var(--status-warning-text)'
       : r;
-function Durum({ d }: { d: string }) {
+function Durum({ d }: Readonly<{ d: string }>) {
   return (
     <span
       className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap"
@@ -78,7 +78,7 @@ export function smartMetni(app: string, d: RtDnsIp): string {
   return s.join('\n');
 }
 
-export default function RetirementDnsIp({ id, app }: { id: number; app: string }) {
+export default function RetirementDnsIp({ id, app }: Readonly<{ id: number; app: string }>) {
   const [d, setD] = useState<RtDnsIp | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hata, setHata] = useState('');

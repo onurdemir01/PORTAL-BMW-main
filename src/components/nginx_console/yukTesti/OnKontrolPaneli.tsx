@@ -243,7 +243,7 @@ export type OnKontrolBaglami = 'sihirbaz' | 'kayit';
 export default function OnKontrolPaneli({
   kosu,
   baglam = 'sihirbaz'
-}: {
+}: Readonly<{
   kosu: Pick<NlKosuAyrinti, 'durum' | 'onKontrol'> &
     Partial<
       Pick<
@@ -259,7 +259,7 @@ export default function OnKontrolPaneli({
       >
     >;
   baglam?: OnKontrolBaglami;
-}) {
+}>) {
   const o = kosu.onKontrol;
   const d = onKontrolDegerlendir(kosu);
   const kayit = baglam === 'kayit';

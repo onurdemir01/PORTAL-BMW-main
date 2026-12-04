@@ -258,13 +258,13 @@ export function IsGoruntuleyici({
   is,
   onbellek,
   onIsBitti
-}: {
+}: Readonly<{
   kayitId: number;
   t: RtTarget;
   is: RtHedefIs;
   onbellek: CiktiOnbellegi;
   onIsBitti: () => void;
-}) {
+}>) {
   const { etiket, ipucu } = isEtiketi(is, t.webSonuc);
   const c = useIsCiktisi(kayitId, t.id, is, { onbellek, onBitti: onIsBitti, etiket });
   const v = c.veri;
@@ -436,13 +436,13 @@ export default function RetirementIsCiktisi({
   ipucu,
   onIsBitti,
   onbellek
-}: {
+}: Readonly<{
   kayitId: number;
   t: RtTarget;
   ipucu?: IsIpucu;
   onIsBitti: () => void;
   onbellek?: CiktiOnbellegi;
-}) {
+}>) {
   const isler = t.awxIsleri || [];
   const [yerel] = useState<CiktiOnbellegi>(() => new Map());
   const [secili, setSecili] = useState<string | null>(() => {

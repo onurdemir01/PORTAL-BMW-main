@@ -37,9 +37,9 @@
 // hicbir okuma yolunun dosyayi bellege almamasi (akis tabanli `depth`/`drain`).
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+const fs = require('node:fs');
+const path = require('node:path');
+const readline = require('node:readline');
 
 /** Tek bir spool satirinin tavani. Asan girdinin `detail`i kirpilir, girdi ATILMAZ. */
 const SPOOL_MAX_LINE_BYTES = 16 * 1024;

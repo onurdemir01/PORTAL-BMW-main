@@ -65,7 +65,7 @@ export default function BaslatOnayi({
   hata,
   onOnay,
   onKapat
-}: {
+}: Readonly<{
   onKontrol: NlKosuAyrinti;
   senaryo: NlSenaryo | null;
   uyarilar: string[];
@@ -74,7 +74,7 @@ export default function BaslatOnayi({
   hata: string | null;
   onOnay: (v: BaslatOnayiDegeri) => void;
   onKapat: () => void;
-}) {
+}>) {
   const [typed, setTyped] = useState('');
   const [ack, setAck] = useState(false);
   // Serbest hedefte hedef sunucu yok: onay metni hedef IP (sunucu da confirmText === hedef_ip ister).

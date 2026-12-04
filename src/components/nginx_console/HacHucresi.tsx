@@ -38,11 +38,11 @@ export function HacKutusu({
   s,
   prod = false,
   testId
-}: {
+}: Readonly<{
   s: Pick<SpaMatrisSunucu, 'h' | 'a' | 'c'>;
   prod?: boolean;
   testId?: string;
-}) {
+}>) {
   const ton = G.kutuTonu(s, prod);
   const harfler = [
     G.harfGorunumu('H', s.h, prod),

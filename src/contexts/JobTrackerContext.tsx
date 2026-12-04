@@ -62,7 +62,7 @@ const MAX_ERRORS = 12; // geçici hataya tolerans (backoff ile ~50sn) — OpsX/T
 // `Date.now()` tek yerde: test/zaman donduran ortamlarda degistirilebilir olsun.
 const nowMs = () => Date.now();
 
-export function JobTrackerProvider({ children }: { children: React.ReactNode }) {
+export function JobTrackerProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const [jobs, setJobs] = useState<TrackedJob[]>([]);
   // Kaldırılan/tamamlanan islerin zamanlayicilarini durdurmak icin — component unmount
   // OLMADIGI (Provider hep yasadigi) icin normal useEffect-cleanup deseni islemez,

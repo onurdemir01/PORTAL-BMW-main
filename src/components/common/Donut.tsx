@@ -10,12 +10,12 @@ export default function Donut({
   size = 112,
   label,
   sub
-}: {
+}: Readonly<{
   parts: { value: number; color: string; title: string }[];
   size?: number;
   label: React.ReactNode;
   sub?: string;
-}) {
+}>) {
   const total = parts.reduce((a, p) => a + p.value, 0) || 1;
   const r = 40,
     c = 2 * Math.PI * r;

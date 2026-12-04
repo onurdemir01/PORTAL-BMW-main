@@ -15,7 +15,9 @@ export function tekrarDurumu(v: Pick<ShVhost, 'req7d' | 'repeat7d' | 'repeatUris
   return r === v.req7d ? 'YALNIZ' : 'KISMEN';
 }
 
-export function TekrarRozeti({ v }: { v: Pick<ShVhost, 'req7d' | 'repeat7d' | 'repeatUris'> }) {
+export function TekrarRozeti({
+  v
+}: Readonly<{ v: Pick<ShVhost, 'req7d' | 'repeat7d' | 'repeatUris'> }>) {
   const d = tekrarDurumu(v);
   if (!d) {
     return null;

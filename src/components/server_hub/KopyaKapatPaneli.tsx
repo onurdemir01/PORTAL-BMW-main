@@ -139,7 +139,7 @@ export const kopyaProdRedMi = (x: unknown) => {
 };
 
 /** Yalnız durdurulacak kopyada çizilir: ölçüm yoksa (null) "ölçülemedi" (trafikOzeti ile aynı; tire "yok" okunur). */
-function TrafikHucresi({ t }: { t: ShKopyaTrafik | null | undefined }) {
+function TrafikHucresi({ t }: Readonly<{ t: ShKopyaTrafik | null | undefined }>) {
   const metin = t ? trafikMetni(t) : 'ölçülemedi';
   if (t?.durum === 'VAR') {
     return (
@@ -159,7 +159,7 @@ function TrafikHucresi({ t }: { t: ShKopyaTrafik | null | undefined }) {
   );
 }
 
-function TrafikUyarisi({ ogeler }: { ogeler: TrafikOgesi[] }) {
+function TrafikUyarisi({ ogeler }: Readonly<{ ogeler: TrafikOgesi[] }>) {
   const t = trafikOzeti(ogeler);
   return (
     <>
@@ -192,7 +192,7 @@ function TrafikUyarisi({ ogeler }: { ogeler: TrafikOgesi[] }) {
   );
 }
 
-function Uyarilar({ durdur, aktifPasif }: { durdur: number; aktifPasif: string }) {
+function Uyarilar({ durdur, aktifPasif }: Readonly<{ durdur: number; aktifPasif: string }>) {
   return (
     <ul className="text-xs list-disc pl-5 space-y-0.5" style={{ color: 'var(--text-secondary)' }}>
       {durdur > 0 && (
@@ -232,7 +232,7 @@ const TH = 'px-2 py-1 font-medium text-left';
 const TD = 'px-2 py-1 align-top';
 
 /** Oluşturma öncesi önizleme: satırdaki karardan (sunucu kapatKarari) plan tablosu. */
-function Onizleme({ g }: { g: ShKopyaGrubu }) {
+function Onizleme({ g }: Readonly<{ g: ShKopyaGrubu }>) {
   const k = g.kapat;
   if (!k) {
     return null;
@@ -294,7 +294,10 @@ function Onizleme({ g }: { g: ShKopyaGrubu }) {
 const isNo = (n: number | null) => (n == null ? '—' : `#${n}`);
 
 /** İş görünümü: öğe öğe durum (AWX iş numaraları), dokunulmazlar, sonuç özeti. */
-function IsOgeleri({ ogeler, grup }: { ogeler: ShKopyaKapatOge[]; grup: ShKopyaKapatGrup | null }) {
+function IsOgeleri({
+  ogeler,
+  grup
+}: Readonly<{ ogeler: ShKopyaKapatOge[]; grup: ShKopyaKapatGrup | null }>) {
   return (
     <div className="space-y-2">
       <div
@@ -404,7 +407,7 @@ export default function KopyaKapatPaneli({
   onIsDurumu,
   onBitti,
   onKapat
-}: {
+}: Readonly<{
   /** Önizleme için seçilen satır (isId yokken). */
   grup: ShKopyaGrubu | null;
   /** İzlenen iş (oluşturulmuş ya da sunucunun aktif işi). */
@@ -415,7 +418,7 @@ export default function KopyaKapatPaneli({
   /** İş bitti (terminal): Kopya Durumu tazelenir. */
   onBitti: () => void;
   onKapat: () => void;
-}) {
+}>) {
   const gorunur = useSekmeGorunur();
   const { onayla, onayPenceresi } = useOnay();
   const [is, setIs] = useState<ShTopluIs | null>(null);

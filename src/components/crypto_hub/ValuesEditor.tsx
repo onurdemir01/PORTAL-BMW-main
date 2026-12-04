@@ -95,7 +95,7 @@ export function ValuesEditor({
   files = [],
   compact = false,
   onSaved
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   release: string;
@@ -103,7 +103,7 @@ export function ValuesEditor({
   files?: ValuesFileOption[];
   compact?: boolean;
   onSaved?: () => void;
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [metin, setMetin] = useState<string | null>(null);
   const [maskeli, setMaskeli] = useState(true);

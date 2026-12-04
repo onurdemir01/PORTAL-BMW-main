@@ -27,13 +27,13 @@ export default function CokluGrafik({
   xBirimi,
   vurgu,
   setVurgu
-}: {
+}: Readonly<{
   seriler: CokluSeri[];
   olcu: NlCokluOlcu;
   xBirimi: string;
   vurgu: number | null;
   setVurgu: (id: number | null) => void;
-}) {
+}>) {
   const t = OLCU_TANIM[olcu];
   const [ref, genislik] = useGenislik(640);
   const [gecici, setGecici] = useState<number | null>(null);

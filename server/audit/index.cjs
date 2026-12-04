@@ -7,7 +7,7 @@
 // yazar — cagiran handler DB hatasindan bloklanmaz.
 'use strict';
 
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 const db = require('../db/index.cjs');
 const spool = require('./spool.cjs');
 

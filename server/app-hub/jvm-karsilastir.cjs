@@ -90,7 +90,7 @@ function argHaritasi(metin) {
   return argOzu(metin).h;
 }
 
-const kacis = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const kacis = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
  * Degerdeki sunucuya ozgu parcalari yer tutucuyla degistirir; yalniz BELIRTEC SINIRINDA (harf/rakam

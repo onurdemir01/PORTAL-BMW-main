@@ -179,14 +179,14 @@ export default function KosuAyrinti({
   onGeri,
   kullaniciAdi = null,
   onSilindi
-}: {
+}: Readonly<{
   kosuId: number;
   isAdmin: boolean;
   onGeri: () => void;
   kullaniciAdi?: string | null;
   /** Kayit silindi: cagiran listeye doner (liste yeniden okunur). */
   onSilindi?: (silinen: NlSilinen[]) => void;
-}) {
+}>) {
   const [veri, setVeri] = useState<{ kosu: NlKosuAyrinti; adimlar: NlAdim[] } | null>(null);
   const [hata, setHata] = useState('');
   const [bulunamadi, setBulunamadi] = useState(false);
@@ -857,13 +857,13 @@ function Sonuclar({
   aktif,
   birim,
   protokol
-}: {
+}: Readonly<{
   kosu: NlKosuAyrinti;
   adimlar: NlAdim[];
   aktif: boolean;
   birim: AdimBirimi;
   protokol: NlProtokol;
-}) {
+}>) {
   const serbest = kosu.hedefTuru === 'serbest';
   // Nginx'siz hedef: istek basina CPU ve kapasite yok (genel host CPU var).
   const nginxsiz = hedefNginxsiz(kosu);
@@ -1232,7 +1232,10 @@ function Sonuclar({
 }
 
 /** Analiz uyarisi: duz cumle, altinda ham kod (destek icin). Katlanmis adim uyarisinda adim etiketi basta. */
-function UyariSatiri({ metin, etiket }: { metin: string; etiket?: (tur: string) => string }) {
+function UyariSatiri({
+  metin,
+  etiket
+}: Readonly<{ metin: string; etiket?: (tur: string) => string }>) {
   const u = uyariAcikla(metin);
   return (
     <li className="min-w-0">
@@ -1410,14 +1413,14 @@ function AdimTablosu({
   serbest,
   nginxsiz = false,
   nproc = null
-}: {
+}: Readonly<{
   adimlar: NlAdim[];
   aktif: boolean;
   birim: AdimBirimi;
   serbest: boolean;
   nginxsiz?: boolean;
   nproc?: number | null;
-}) {
+}>) {
   const [acik, setAcik] = useState<Set<string>>(new Set());
   const sirali = adimSirala(adimlar);
   const cokSeri = new Set(adimlar.map(seriAdi)).size > 1;
@@ -1876,7 +1879,7 @@ function nicMetni(
   };
 }
 /** Adim ayrintisi: test trafigi + iki makinenin NIC'i (gelen / giden; ort. ve en yuksek). */
-function AgAyrintisi({ ag, tur }: { ag: NlAg; tur: string }) {
+function AgAyrintisi({ ag, tur }: Readonly<{ ag: NlAg; tur: string }>) {
   const satirlar: [string, NlNic | null][] = [
     ['Hedef', ag.hedef],
     ['Yük makinesi', ag.yuk]
@@ -1926,7 +1929,7 @@ const noktaHucre = (
   return v == null ? '—' : mb ? mbMetni(v) : fmtNumber(Math.round(v));
 };
 /** Adim ayrintisi: Anon / Shmem / File / PSS / baglanti (taban -> son -> dinlenme) + kurala dayali olasi neden. */
-function BellekAyrisimi({ d, tur }: { d: NlBellekDetay; tur: string }) {
+function BellekAyrisimi({ d, tur }: Readonly<{ d: NlBellekDetay; tur: string }>) {
   const satirlar: [string, string, (n: NlBellekNoktasi) => number | null, boolean][] = [
     ['PSS (ana ölçü)', BELLEK_PSS_IPUCU, (n) => n.pssMb, true],
     [
@@ -2024,7 +2027,7 @@ const KIP_DURUM_TONU: Record<NlKipDurumu, 'basari' | 'uyari' | 'notr'> = {
 const KODLAMA_ADI: Record<string, string> = { br: 'br', gzip: 'gzip', yok: 'sıkıştırmasız' };
 const AE_KODLAMA_UI: Record<string, string> = { br: 'br', gzip: 'gzip', identity: 'yok' };
 /** Tablo cipi: uyari varsa "kip uyarısı", hepsi tamamsa "kip ✔", tamam / olculmedi karisimiysa "kip ✔ (kısmi)" (or. eski koşu, sıkıştırma ölçülmedi); hicbiri olculmediyse cip yok. */
-function KipCipi({ kip }: { kip: NlKipDogrulama | null }) {
+function KipCipi({ kip }: Readonly<{ kip: NlKipDogrulama | null }>) {
   if (!kip || kip.durum === 'olculmedi') {
     return null;
   }
@@ -2070,12 +2073,12 @@ function KipSatiri({
   istenen,
   gerceklesen,
   durum
-}: {
+}: Readonly<{
   ad: string;
   istenen: string;
   gerceklesen: string;
   durum: NlKipDurumu;
-}) {
+}>) {
   return (
     <tr className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
       <th scope="row" className="px-2 py-1 text-left font-semibold">
@@ -2090,7 +2093,7 @@ function KipSatiri({
   );
 }
 /** Adim ayrintisi: istenen / gerceklesen (protokol, baglanti, sikistirma) + sapma uyarilari (bilgi; gecerlilik degismez). */
-function KipDogrulamasi({ kip, tur }: { kip: NlKipDogrulama; tur: string }) {
+function KipDogrulamasi({ kip, tur }: Readonly<{ kip: NlKipDogrulama; tur: string }>) {
   const p = kip.protokol;
   const b = kip.baglanti;
   const k = kip.sikistirma;

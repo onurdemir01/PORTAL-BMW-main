@@ -114,7 +114,7 @@ export function kategoriAyrintisi(envs: readonly string[]) {
 }
 
 /** Rozet kategori adını gösterir; ham ortam kategori anahtarından farklıysa ipucunda kalır. */
-export function OrtamRozeti({ ortam, title }: { ortam: string; title?: string }) {
+export function OrtamRozeti({ ortam, title }: Readonly<{ ortam: string; title?: string }>) {
   const kat = ortamKategorisi(ortam);
   const ham = String(ortam ?? '').trim();
   const hamBuyuk = ham.toUpperCase();

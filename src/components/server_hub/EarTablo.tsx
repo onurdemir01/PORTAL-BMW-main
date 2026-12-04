@@ -536,7 +536,7 @@ export function EarTablo<T>({
   satirEtiketi,
   onSuzuldu,
   ortak
-}: {
+}: Readonly<{
   kimlik: string;
   kolonlar: EarKolon<T>[];
   getir?: (p: GetirParam) => Promise<Sayfa<T>>;
@@ -566,7 +566,7 @@ export function EarTablo<T>({
   onSuzuldu?: (l: T[]) => void;
   /** Ortak (Admin) görünümler; verilirse menüde "Ortak" bölümü ve "Ortak kaydet" çıkar. */
   ortak?: EarOrtakGorunumler;
-}) {
+}>) {
   const [kalici] = useState(() => kaliciOku(kimlik));
   const varsayilanGorunur = kolonlar.filter((k) => k.varsayilan !== false).map((k) => k.anahtar);
   const [gorunur, setGorunur] = useState<string[]>(() =>

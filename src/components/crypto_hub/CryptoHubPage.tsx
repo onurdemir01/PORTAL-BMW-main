@@ -89,11 +89,11 @@ function Pill({
   tone,
   children,
   title
-}: {
+}: Readonly<{
   tone: 'ok' | 'warn' | 'danger' | 'muted' | 'accent';
   children: React.ReactNode;
   title?: string;
-}) {
+}>) {
   const map = {
     ok: ['var(--status-success)', 'var(--status-success-bg)'],
     warn: ['var(--status-warning)', 'var(--status-warning-bg)'],
@@ -118,12 +118,12 @@ function PickerAdim({
   label,
   aktif,
   tamam
-}: {
+}: Readonly<{
   n: number;
   label: string;
   aktif: boolean;
   tamam: boolean;
-}) {
+}>) {
   return (
     <li className="flex items-center gap-2">
       <span
@@ -154,12 +154,12 @@ function Picker({
   apps,
   onPick,
   sagUst
-}: {
+}: Readonly<{
   apps: CryptoApp[];
   onPick: (env: CryptoEnvOption) => void;
   /** Başlığın sağ üstü (yönetici düğmesi) */
   sagUst?: React.ReactNode;
-}) {
+}>) {
   const [app, setApp] = useState<CryptoApp | null>(apps.length === 1 ? apps[0] : null);
   const [domain, setDomain] = useState<string | null>(null);
   const dom =
@@ -386,13 +386,13 @@ function DurumTab({
   tenantLabel,
   namespace,
   onDone
-}: {
+}: Readonly<{
   data: CryptoOverview;
   tenantKey: string;
   tenantLabel: string;
   namespace: string;
   onDone: () => void;
-}) {
+}>) {
   const comps = data.components || [];
   const s = data.summary;
   return (
@@ -525,12 +525,12 @@ function SurumTab({
   tenantKey,
   tenantLabel,
   namespace
-}: {
+}: Readonly<{
   data: CryptoOverview;
   tenantKey: string;
   tenantLabel: string;
   namespace: string;
-}) {
+}>) {
   const [valuesFor, setValuesFor] = useState<string | null>(null);
   const [kiyas, setKiyas] = useState<{ version: string; paths: string[] } | null>(null);
   const v = data.versions;
@@ -910,7 +910,7 @@ function IslemKarti({
   writes,
   aktif,
   onClick
-}: {
+}: Readonly<{
   Icon: React.ComponentType<{ className?: string }>;
   tone: string;
   label: string;
@@ -918,7 +918,7 @@ function IslemKarti({
   writes?: boolean;
   aktif?: boolean;
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"

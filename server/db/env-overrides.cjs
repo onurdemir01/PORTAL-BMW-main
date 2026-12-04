@@ -8,7 +8,7 @@
 // yazilmis olursa olsun beyaz liste disindaki anahtarlar process.env'e GECMEZ.
 'use strict';
 
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 const db = require('./index.cjs');
 const { SECRET_PATTERN } = require('../config/secret-pattern.cjs');
 

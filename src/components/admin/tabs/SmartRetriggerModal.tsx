@@ -27,7 +27,7 @@ interface Props {
   onDone: () => void;
 }
 
-export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) {
+export default function SmartRetriggerModal({ ticket, onClose, onDone }: Readonly<Props>) {
   const [check, setCheck] = useState<SmartRetriggerCheck | null>(null);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState<'oco' | 'pencereDisi'>('oco');

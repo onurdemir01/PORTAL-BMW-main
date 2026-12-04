@@ -25,7 +25,14 @@ interface Props {
   onSec: (kod: string) => void;
 }
 
-export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSec }: Props) {
+export default function KodRehberi({
+  acik,
+  onKapat,
+  ad,
+  listede,
+  seciliKod,
+  onSec
+}: Readonly<Props>) {
   const [veri, setVeri] = useState<ShKurallar | null>(null);
   const [hata, setHata] = useState('');
   const [ara, setAra] = useState('');

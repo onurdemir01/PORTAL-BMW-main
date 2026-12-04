@@ -215,7 +215,7 @@ const normCfg = (c: Partial<Cfg> | null | undefined): Cfg => ({
   }))
 });
 
-function TokenOwnerChip({ perm }: { perm: Perm }) {
+function TokenOwnerChip({ perm }: Readonly<{ perm: Perm }>) {
   if (perm.via !== 'cancel_token') {
     return null;
   }
@@ -229,7 +229,7 @@ function TokenOwnerChip({ perm }: { perm: Perm }) {
   );
 }
 
-function PermBadge({ perm }: { perm: Perm | undefined }) {
+function PermBadge({ perm }: Readonly<{ perm: Perm | undefined }>) {
   if (!perm) {
     return <span className="ml-1 text-[10px] text-gray-400">yetki kontrol ediliyor…</span>;
   }
@@ -289,7 +289,7 @@ function KindBadge({ kind }: { kind: Kind }) {
   ) : null;
 }
 
-function TickView({ title, tick }: { title: string; tick: TickSummary }) {
+function TickView({ title, tick }: Readonly<{ title: string; tick: TickSummary }>) {
   const [showAll, setShowAll] = useState(false);
   const rows = showAll ? tick.jobs : tick.jobs.filter((j) => !QUIET.has(j.decision));
   const hidden = tick.jobs.length - rows.length;
@@ -405,7 +405,7 @@ function TickView({ title, tick }: { title: string; tick: TickSummary }) {
   );
 }
 
-function AttemptsView({ attempts }: { attempts: Attempt[] }) {
+function AttemptsView({ attempts }: Readonly<{ attempts: Attempt[] }>) {
   if (!attempts.length) {
     return (
       <div className="text-[11px] text-gray-500">Bu Portal örneğinde henüz iptal denemesi yok.</div>
@@ -457,7 +457,7 @@ function AttemptsView({ attempts }: { attempts: Attempt[] }) {
   );
 }
 
-export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
+export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summary }>) {
   const [cfg, setCfg] = useState<Cfg>(EMPTY);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);

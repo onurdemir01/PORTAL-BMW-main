@@ -506,7 +506,7 @@ export default function PageVisibilityTab() {
 // actions.md #16 — YENİ yardım/dokümantasyon özelliği. İçerik tamamen statik (bu, DB'de
 // tutulması gereken "iş verisi" değil, salt-okunur dokümantasyondur) — 3 örnek dummy tablo +
 // düzyazı açıklama.
-function VisibilityHelpModal({ onClose }: { onClose: () => void }) {
+function VisibilityHelpModal({ onClose }: Readonly<{ onClose: () => void }>) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 py-8 px-4">
       <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 space-y-6">
@@ -678,10 +678,10 @@ function VisibilityHelpModal({ onClose }: { onClose: () => void }) {
 function OverrideEditor({
   overrides,
   onChange
-}: {
+}: Readonly<{
   overrides: { kind: 'user' | 'email'; principalId: string; allow: boolean }[];
   onChange: (o: { kind: 'user' | 'email'; principalId: string; allow: boolean }[]) => void;
-}) {
+}>) {
   const [username, setUsername] = useState('');
   const [kind, setKind] = useState<'user' | 'email'>('user');
   const gecerli =

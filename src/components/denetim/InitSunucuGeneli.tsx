@@ -69,7 +69,7 @@ function kokFarkiNotu(r: InitSunucuGeneliRow): string {
   return `iki kök farklı (${tur}) — /${r.kaynak} kaydı kullanıldı`;
 }
 
-function Sayi({ n, l, tone }: { n: number; l: string; tone?: 'ok' | 'warn' }) {
+function Sayi({ n, l, tone }: Readonly<{ n: number; l: string; tone?: 'ok' | 'warn' }>) {
   const color =
     tone === 'ok'
       ? 'text-emerald-600'
@@ -99,7 +99,7 @@ function surumBosNotu(surumSayisi: number, present: number): string | null {
   return 'Sürüm kırılımı yok: bu bölümde dosyası okunan sunucu yok.';
 }
 
-function Dosya({ f }: { f: InitSunucuGeneliFile }) {
+function Dosya({ f }: Readonly<{ f: InitSunucuGeneliFile }>) {
   const [cls, setCls] = useState<'genel' | 'ozel'>('genel');
   const [q, setQ] = useState('');
   const [onlyDiff, setOnlyDiff] = useState(false);
@@ -371,7 +371,7 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
 }
 
 /** Init Scripts sayfasinin ust bolumu: kokten bagimsiz sunucu geneli dosyalar. */
-export default function InitSunucuGeneli({ data }: { data: InitSunucuGeneliData }) {
+export default function InitSunucuGeneli({ data }: Readonly<{ data: InitSunucuGeneliData }>) {
   // files bos + error: genis tablolar okunamadi, hicbir sey hesaplanmadi (inceleme B3).
   const hicOkunamadi = !!data.error && data.files.length === 0;
   const eksik = data.missingColumns || [];

@@ -29,11 +29,11 @@ export function NginxEtiketPenceresi({
   host,
   onClose,
   onKaydedildi
-}: {
+}: Readonly<{
   host: NginxInvHost;
   onClose: () => void;
   onKaydedildi: () => void;
-}) {
+}>) {
   const e = host.etiket || null;
   const oto = e ? e.oto : (host.services || '').split(/[\s,;]+/).filter(Boolean);
   const [mod, setMod] = useState<'degistir' | 'ekle'>(e?.mod || 'degistir');

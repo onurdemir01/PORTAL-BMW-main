@@ -64,13 +64,13 @@ export function EkipListesi({
   bos = 'bilinmiyor',
   okunamadi = false,
   okunamadiIpucu
-}: {
+}: Readonly<{
   groups: string[];
   kaynaklar?: string[];
   bos?: React.ReactNode;
   okunamadi?: boolean;
   okunamadiIpucu?: string;
-}) {
+}>) {
   if (!groups.length && okunamadi) {
     return (
       <span

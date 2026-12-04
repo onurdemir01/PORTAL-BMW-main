@@ -32,8 +32,8 @@
 // dbo.nginx_inventory ve dbo.Inventory'ye DOKUNULMAZ (baska islerin sahipligi).
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
 const HOST_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,62}$/;

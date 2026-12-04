@@ -20,11 +20,11 @@ export default function DurumRozeti({
   metin,
   ton,
   title
-}: {
+}: Readonly<{
   metin: string;
   ton: DurumTon;
   title?: string;
-}) {
+}>) {
   return (
     <span
       title={title}

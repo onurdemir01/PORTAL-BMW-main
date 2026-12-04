@@ -44,11 +44,11 @@ export function NodeRozet({
   ton,
   children,
   title
-}: {
+}: Readonly<{
   ton: Ton;
   children: React.ReactNode;
   title?: string;
-}) {
+}>) {
   const [color, bg] = TON_RENK[ton];
   return (
     <span
@@ -78,7 +78,7 @@ export function NodeTakip({
   onDegisti,
   aralikMs = 5000,
   admin = false
-}: {
+}: Readonly<{
   tenantKey: string;
   talepId: number;
   /** talep bu oturumda açıldıysa POST /node-change yanıtı */
@@ -90,7 +90,7 @@ export function NodeTakip({
   aralikMs?: number;
   /** Admin: takılı açık talebi gerekçeyle kapatabilir (PS2) */
   admin?: boolean;
-}) {
+}>) {
   const [detay, setDetay] = useState<NodeChangeDetail | null>(null);
   const [kapatAcik, setKapatAcik] = useState(false);
   const [kapatGerekce, setKapatGerekce] = useState('');

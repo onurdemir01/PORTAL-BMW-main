@@ -154,7 +154,7 @@ export default function EnvanterMetrics() {
 }
 
 // ── Ozet sayaclar ─────────────────────────────────────────────────────────────────────
-function Totals({ sum }: { sum: EnvanterSummary }) {
+function Totals({ sum }: Readonly<{ sum: EnvanterSummary }>) {
   const cards: { n: number; l: string }[] = [];
   if (sum.source === 'hosts') {
     cards.push({ n: sum.totals.rows, l: 'sunucu' });
@@ -197,7 +197,7 @@ function Totals({ sum }: { sum: EnvanterSummary }) {
 // ── Urun kapsami (yalniz Sunucular) ───────────────────────────────────────────────────
 // Bir urunun "kurulu oldugu sunucu sayisi" = surum alani DOLU olan satirlar. Surumler
 // acilir liste halinde altta; en yaygin surum ustte.
-function ProductCoverage({ sum }: { sum: EnvanterSummary }) {
+function ProductCoverage({ sum }: Readonly<{ sum: EnvanterSummary }>) {
   const [open, setOpen] = useState<string | null>(null);
   const max = Math.max(1, ...sum.products.map((p) => p.installed));
 
@@ -260,7 +260,7 @@ function ProductCoverage({ sum }: { sum: EnvanterSummary }) {
 }
 
 // ── Boyut dagilimlari ─────────────────────────────────────────────────────────────────
-function Distributions({ sum }: { sum: EnvanterSummary }) {
+function Distributions({ sum }: Readonly<{ sum: EnvanterSummary }>) {
   const [dimRaw, setDim] = useState(sum.dims[0]?.key || 'env');
   const [q, setQ] = useState('');
 
@@ -350,12 +350,12 @@ function BarList({
   unit,
   limit = 30,
   showHosts = false
-}: {
+}: Readonly<{
   rows: { value: string; count: number; hosts?: number }[];
   unit: string;
   limit?: number;
   showHosts?: boolean;
-}) {
+}>) {
   const [all, setAll] = useState(false);
   const max = Math.max(1, ...rows.map((r) => r.count));
   const total = rows.reduce((a, r) => a + r.count, 0) || 1;
@@ -413,7 +413,7 @@ function BarList({
 // ── Capraz tablo ──────────────────────────────────────────────────────────────────────
 // Kullanicinin asil sordugu sey: "bu urunlerin surumlerinin domain'lerdeki/subnet'lerdeki
 // dagilimi". X = kirilim (domain/subnet/ortam), Y = olculen sey (surum/JRE/durum).
-function Pivot({ source, sum }: { source: string; sum: EnvanterSummary }) {
+function Pivot({ source, sum }: Readonly<{ source: string; sum: EnvanterSummary }>) {
   // Varsayilan satir boyutu: once GERCEK bir urun surumu (Sunucular kaynaginda
   // products dolu gelir), yoksa adi _version ile biten ilk boyut. Yalnizca son eke
   // bakmak "os_version"i secip urun kirilimini kaciriyordu - tarayicida goruldu.
@@ -664,12 +664,12 @@ function Section({
   note,
   right,
   children
-}: {
+}: Readonly<{
   title: string;
   note?: string;
   right?: React.ReactNode;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5">
       <div className="flex items-start justify-between gap-3 mb-3">
@@ -684,7 +684,7 @@ function Section({
   );
 }
 
-function ExportBtn({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+function ExportBtn({ onClick, disabled }: Readonly<{ onClick: () => void; disabled?: boolean }>) {
   return (
     <button
       onClick={onClick}

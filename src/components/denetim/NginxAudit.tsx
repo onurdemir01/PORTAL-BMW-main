@@ -922,12 +922,12 @@ function HostRow({
   filesReady,
   canEdit,
   onEditException
-}: {
+}: Readonly<{
   h: NginxAuditHost;
   filesReady: boolean;
   canEdit: boolean;
   onEditException: () => void;
-}) {
+}>) {
   const navigate = useNavigate();
   const dash = <span className="text-[var(--text-muted)]">—</span>;
   // Istisnali sunucuda YALNIZ atlayan/tanimsiz hucreleri gri (upstream katmani bilerek yok);

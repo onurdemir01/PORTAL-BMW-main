@@ -14,7 +14,14 @@ const TREND_ICON = { up: ArrowUpIcon, down: ArrowDownIcon, flat: MinusIcon };
 
 // OpenShift Console "Status/Utilization" karti: ustte kucuk gri etiket,
 // altinda 28px Red Hat Display sayi, en altta trend satiri.
-export default function StatTile({ label, value, unit, trend, icon, loading }: StatTileProps) {
+export default function StatTile({
+  label,
+  value,
+  unit,
+  trend,
+  icon,
+  loading
+}: Readonly<StatTileProps>) {
   if (loading) {
     return <div className="h-20 card skeleton" />;
   }

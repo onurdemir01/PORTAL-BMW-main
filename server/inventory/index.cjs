@@ -1,7 +1,7 @@
 // server/inventory/index.cjs
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const { getPool, isAvailable, query, sql, poolStats } = require('./mssql.cjs');
 const { getRequestUser, getRequestRole } = require('../auth/index.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
@@ -737,7 +737,7 @@ function isSelectOnly(sqlText) {
     return false;
   }
   const banned = new RegExp(
-    '\\b(' +
+    String.raw`\b(` +
       [
         'INSERT',
         'UPDATE',
@@ -762,7 +762,7 @@ function isSelectOnly(sqlText) {
         'RESTORE',
         'KILL'
       ].join('|') +
-      ')\\b'
+      String.raw`)\b`
   );
   if (banned.test(cleaned)) {
     return false;

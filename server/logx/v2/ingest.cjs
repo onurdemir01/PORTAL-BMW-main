@@ -13,9 +13,9 @@
 //      token'i tuketilmis isaretler. Indirme resolver fallback dizininden okur.
 'use strict';
 
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const db = require('../../db/index.cjs');
 const { isUnderStagingRoot } = require('./downloads.cjs');
 

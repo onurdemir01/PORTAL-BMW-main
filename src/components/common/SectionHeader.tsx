@@ -8,7 +8,7 @@ interface SectionHeaderProps {
 
 // PatternFly PageSection basligi: 24px Red Hat Display baslik + gri aciklama satiri,
 // sagda birincil aksiyonlar. PF'de baslik altinda ince ayirici yoktur — bosluk yeterlidir.
-export default function SectionHeader({ title, subtitle, actions }: SectionHeaderProps) {
+export default function SectionHeader({ title, subtitle, actions }: Readonly<SectionHeaderProps>) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
       <div>

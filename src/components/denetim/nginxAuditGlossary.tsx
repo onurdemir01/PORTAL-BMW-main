@@ -154,7 +154,7 @@ export function termHint(term: string): string {
 }
 
 /** Açılır sözlük; varsayılan kapalı — ekranı ilk bakışta doldurmasın. */
-export function AuditGlossary({ defaultOpen = false }: { defaultOpen?: boolean }) {
+export function AuditGlossary({ defaultOpen = false }: Readonly<{ defaultOpen?: boolean }>) {
   return (
     <details
       className="rounded-xl border px-4 py-3"
@@ -205,10 +205,10 @@ export function AuditGlossary({ defaultOpen = false }: { defaultOpen?: boolean }
 export function ReferenceValuesPanel({
   items,
   defaultOpen = false
-}: {
+}: Readonly<{
   items: { directive: string; context: string; value: string }[];
   defaultOpen?: boolean;
-}) {
+}>) {
   if (!items || items.length === 0) {
     return null;
   }

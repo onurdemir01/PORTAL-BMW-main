@@ -12,12 +12,12 @@ export function LoadingLogo({
   hint,
   hintAfterSec = 20,
   compact = false
-}: {
+}: Readonly<{
   label?: string;
   hint?: string;
   hintAfterSec?: number;
   compact?: boolean;
-}) {
+}>) {
   const [sec, setSec] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setSec((s) => s + 1), 1000);

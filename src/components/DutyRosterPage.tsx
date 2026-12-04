@@ -43,11 +43,11 @@ function PersonButton({
   person,
   onClick,
   muted = false
-}: {
+}: Readonly<{
   person: NobetPerson | null | undefined;
   onClick: (p: NobetPerson) => void;
   muted?: boolean;
-}) {
+}>) {
   const name = person?.name?.trim();
   if (!person || !name) {
     return <span style={{ color: 'var(--text-muted)' }}>-</span>;
@@ -134,11 +134,11 @@ function Avatar({
   name,
   avatarUrl,
   size = 'md'
-}: {
+}: Readonly<{
   name?: string | null;
   avatarUrl?: string | null;
   size?: 'sm' | 'md' | 'lg';
-}) {
+}>) {
   const cls =
     size === 'lg' ? 'h-16 w-16 text-xl' : size === 'md' ? 'h-12 w-12 text-lg' : 'h-8 w-8 text-sm';
   if (avatarUrl) {
@@ -167,11 +167,11 @@ function PersonDutiesModal({
   person,
   list,
   onClose
-}: {
+}: Readonly<{
   person: NobetPerson | null;
   list: NobetRecord[];
   onClose: () => void;
-}) {
+}>) {
   const key = personKey(person);
   const todayIso = todayLocalIso();
   const duties = key ? dutiesOfPerson(list, key) : [];

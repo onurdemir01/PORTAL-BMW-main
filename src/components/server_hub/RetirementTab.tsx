@@ -189,7 +189,7 @@ const planSatirGorunumu = (no: number, metin: string, renk?: string, zemin?: str
 );
 
 /** mod_jk satirlari ONCE / SONRA (onayda vhost ile AYNI koşuda uygulanir). */
-function JkOnceSonra({ deg }: { deg?: JkDeg[] }) {
+function JkOnceSonra({ deg }: Readonly<{ deg?: JkDeg[] }>) {
   if (!deg || !deg.length) {
     return null;
   }
@@ -255,7 +255,7 @@ function JkOnceSonra({ deg }: { deg?: JkDeg[] }) {
   );
 }
 
-function JkBaglantilari({ jk }: { jk?: JkSatiri[] }) {
+function JkBaglantilari({ jk }: Readonly<{ jk?: JkSatiri[] }>) {
   if (!jk || !jk.length) {
     return (
       <div style={{ color: 'var(--text-muted)' }}>
@@ -313,7 +313,7 @@ function JkBaglantilari({ jk }: { jk?: JkSatiri[] }) {
   );
 }
 
-function OnceSonra({ v }: { v: VhostPlanDurumu }) {
+function OnceSonra({ v }: Readonly<{ v: VhostPlanDurumu }>) {
   const satirlar = v.satirlar || [];
   const { kip, hedef } = v.kip || { kip: 'bilinmiyor' as Kip };
   if (!satirlar.length) {
@@ -421,7 +421,7 @@ function OnceSonra({ v }: { v: VhostPlanDurumu }) {
 
 // ELLE AYRI BASLIKTA (2026-10-27, kullanici: "Jboss7 sectim gidip Redhat Apache'yi de bulup islem yapmaya
 // calisiyor gibi"): 'elle' girdiler web adiminda KAPATILMAZ ama "Kapatilacak" basligi altinda gorunuyordu.
-function VhostBloklar({ liste }: { liste?: VhostPlanDurumu[] }) {
+function VhostBloklar({ liste }: Readonly<{ liste?: VhostPlanDurumu[] }>) {
   if (!liste || !liste.length) {
     return null;
   }
@@ -540,7 +540,7 @@ const TR_OLCULEMEDI: React.CSSProperties = {
   background: 'var(--status-warning-bg)',
   border: '1px dashed var(--status-warning)'
 };
-function TrafikHucresi({ tr }: { tr?: import('@/api/retirementApi').RtVhostTrafik }) {
+function TrafikHucresi({ tr }: Readonly<{ tr?: import('@/api/retirementApi').RtVhostTrafik }>) {
   if (!tr) {
     return (
       <span
@@ -641,7 +641,7 @@ function hubHucresi(
   const d = hubDurumu(hub);
   return { metin: `${d.metin} · auto-start ${hub.autoStart}`, renk: d.renk, aciklama: d.aciklama };
 }
-function HubHucresi({ hub, okunamadi }: { hub: HubV3 | null; okunamadi: boolean }) {
+function HubHucresi({ hub, okunamadi }: Readonly<{ hub: HubV3 | null; okunamadi: boolean }>) {
   const hc = hubHucresi(hub, okunamadi);
   // Renkler yalniz dosya ici literal (ui-v2 bekcisi ust duzeyi sahte require ile calistirir).
   return (
@@ -690,7 +690,7 @@ function StopTrafik({
   setOnay,
   bekleme,
   setBekleme
-}: {
+}: Readonly<{
   t: RtTarget;
   disc: RtDiscovery | null;
   is?: { durum: TrafikIsDurumu; jobId?: number | null; mesaj?: string; bitti?: string };
@@ -698,7 +698,7 @@ function StopTrafik({
   setOnay: (v: boolean) => void;
   bekleme: boolean;
   setBekleme: (v: boolean) => void;
-}) {
+}>) {
   const o = stopTrafikOzeti(t, disc);
   if (!o.satirlar.length) {
     return null;
@@ -763,7 +763,7 @@ function StopTrafik({
 
 /** STOP onay penceresindeki uyari kutusu (ayri bilesen: ekrana cikip cikmadigi bekcide CAGRILARAK
  *  sinanir). Okunamadiysa role=alert; okunduysa hicbir sey basilmaz. Gizlenmez (hidden yok). */
-function StopHubUyari({ durum }: { durum: StopHubDurumu }) {
+function StopHubUyari({ durum }: Readonly<{ durum: StopHubDurumu }>) {
   const metin = stopHubUyarisi(durum);
   if (!metin) {
     return null;
@@ -810,7 +810,7 @@ type HedefOzet = {
 };
 // Ust satir: sunucu · ortam · JB · site · in-place cipi (sabit kolonlar, 18rem'de sigar); alt satir uygulama
 // adi TAM genislikte - cip ayni satirdayken adi kesiyordu ("GBCORPORATEBANKINGSERVI…", ana ajan olcumu V1).
-function HedefHucresi({ h }: { h: HedefOzet }) {
+function HedefHucresi({ h }: Readonly<{ h: HedefOzet }>) {
   const prod = h.env === 'PROD';
   return (
     <div className="min-w-0">
@@ -878,7 +878,7 @@ function HedefHucresi({ h }: { h: HedefOzet }) {
 }
 /** Paket: once dosya adi (asil ayirt edici), altinda dizin; tam yol ipucunda. Dosya adi sigmazsa BASTAN
  *  kisaltilir (rtl kap + ltr izole metin): ayirt edici sonek ("-Q.ear" / "-T.ear") her genislikte gorunur. */
-function PaketHucresi({ yol }: { yol: string | null }) {
+function PaketHucresi({ yol }: Readonly<{ yol: string | null }>) {
   if (!yol) {
     return (
       <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
@@ -924,7 +924,10 @@ const rmKolonlar = (toplu: boolean): Kolon[] => [
 ];
 /** Vhost satirinin web adimi: en kotu girdi (WEB_DURUM.oncelik); birden cok conf ' ×n'. STOP'tan once bos (gurultu yok).
  *  Isi varsa ve `onAc` verildiyse dugme: o girdinin is ciktisini acar (`i` webSonuc'taki OZGUN sira). */
-function WebSonucCip({ l, onAc }: { l: { w: RtWeb2; i: number }[]; onAc?: (i: number) => void }) {
+function WebSonucCip({
+  l,
+  onAc
+}: Readonly<{ l: { w: RtWeb2; i: number }[]; onAc?: (i: number) => void }>) {
   if (!l.length) {
     return null;
   }
@@ -973,7 +976,7 @@ function WebSonucCip({ l, onAc }: { l: { w: RtWeb2; i: number }[]; onAc?: (i: nu
   );
 }
 /** Durdurulmus hedefin silme durumu (Durum kolonu): bekleme atlandi mi + silme on kontrolu; liste penceresini acar. */
-function SilmeDurumu({ t, onListe }: { t: RtTarget; onListe: () => void }) {
+function SilmeDurumu({ t, onListe }: Readonly<{ t: RtTarget; onListe: () => void }>) {
   const k = t.silmeOnKontrol;
   const dosya = k
     ? k.onkontrol.filter(
@@ -1536,12 +1539,12 @@ export function CreateModal({
   baslangic = null,
   onClose,
   onCreated
-}: {
+}: Readonly<{
   defaultDays: number;
   baslangic?: { uygulama: string; not: string } | null;
   onClose: () => void;
   onCreated: (id: number) => void;
-}) {
+}>) {
   const [q, setQ] = useState('');
   const [apps, setApps] = useState<string[]>([]);
   const [app, setApp] = useState('');
@@ -2186,7 +2189,7 @@ export function CreateModal({
 }
 
 // ── Kayit ayrintisi: hedefler + STOP (plan -> onay) + olaylar ─────────────────────
-function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
+function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void }>) {
   const { addJob } = useJobTracker();
   const [rec, setRec] = useState<RtRecord | null>(null);
   const [err, setErr] = useState('');

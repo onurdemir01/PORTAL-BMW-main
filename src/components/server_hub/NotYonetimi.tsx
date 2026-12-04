@@ -64,7 +64,7 @@ const YAYILIM_ADI: Record<ShNot['yayilim'], string> = {
 const KARTLI = /^(app|sunucu|jvm|was):/;
 
 /** Admin sınıfının rozeti: başlık + renk; açıklama ipucu. Bilinmeyen sınıf adıyla, nötr. */
-export function SinifRozeti({ ad, siniflar }: { ad: string; siniflar: ShSinif[] }) {
+export function SinifRozeti({ ad, siniflar }: Readonly<{ ad: string; siniflar: ShSinif[] }>) {
   const s = siniflar.find((x) => x.ad === ad);
   const t = TON[s ? s.renk : 'notr'];
   return (
@@ -85,13 +85,13 @@ function OnayliDugme({
   onEvet,
   disabled,
   title
-}: {
+}: Readonly<{
   etiket: string;
   soru: string;
   onEvet: () => void;
   disabled?: boolean;
   title?: string;
-}) {
+}>) {
   const [soruyor, setSoruyor] = useState(false);
   if (!soruyor) {
     return (
@@ -141,7 +141,7 @@ const SUZGEC: { id: NotSuzgeci; ad: string; f: (n: ListeNotu) => boolean }[] = [
 ];
 const EN_COK = 200;
 
-function Gecmis({ id }: { id: number }) {
+function Gecmis({ id }: Readonly<{ id: number }>) {
   const [g, setG] = useState<ShNotGecmis[] | null>(null);
   const [hata, setHata] = useState('');
   useAsyncEffect(
@@ -200,13 +200,13 @@ function NotSatiri({
   mesgul,
   onIslem,
   onAc
-}: {
+}: Readonly<{
   n: ListeNotu;
   siniflar: ShSinif[];
   mesgul: boolean;
   onIslem: (ne: 'ARSIV' | 'GERI_AL' | 'SIL', id: number) => void;
   onAc?: (anahtar: string) => void;
-}) {
+}>) {
   const [gecmis, setGecmis] = useState(false);
   return (
     <li
@@ -301,13 +301,13 @@ function NotlarBolumu({
   mesgul,
   onIslem,
   onAc
-}: {
+}: Readonly<{
   veri: ShNotlarSonuc;
   baslangic: NotSuzgeci;
   mesgul: boolean;
   onIslem: (ne: 'ARSIV' | 'GERI_AL' | 'SIL', id: number) => void;
   onAc?: (anahtar: string) => void;
-}) {
+}>) {
   const [suzgec, setSuzgec] = useState<NotSuzgeci>(baslangic);
   const [q, setQ] = useState('');
   const [sinif, setSinif] = useState('');
@@ -422,13 +422,13 @@ function SinifFormu({
   mesgul,
   onKaydet,
   onIptal
-}: {
+}: Readonly<{
   ilk: ShSinifGovde;
   yeni: boolean;
   mesgul: boolean;
   onKaydet: (s: ShSinifGovde) => void;
   onIptal: () => void;
-}) {
+}>) {
   const [s, setS] = useState<ShSinifGovde>(ilk);
   const alan = <K extends keyof ShSinifGovde>(k: K, v: ShSinifGovde[K]) =>
     setS((o) => ({ ...o, [k]: v }));
@@ -561,7 +561,7 @@ function SiniflarBolumu({
   mesgul,
   onKaydet,
   onSil
-}: {
+}: Readonly<{
   siniflar: ShSinif[];
   notlar: ListeNotu[];
   /** Not tablosu okunamadı: "0 aktif not" denmez, sayı bilinmiyor. */
@@ -569,7 +569,7 @@ function SiniflarBolumu({
   mesgul: boolean;
   onKaydet: (s: ShSinifGovde) => Promise<boolean>;
   onSil: (ad: string) => void;
-}) {
+}>) {
   const [form, setForm] = useState<{ ilk: ShSinifGovde; yeni: boolean } | null>(null);
   const aktif = useMemo(() => {
     const m = new Map<string, number>();
@@ -663,12 +663,12 @@ export default function NotYonetimi({
   baslangic = 'AKTIF',
   onKapat,
   onAc
-}: {
+}: Readonly<{
   baslangic?: NotSuzgeci | 'SINIFLAR';
   /** `degisti`: pencerede bir şey yazıldıysa çağıran kararları tazeler. */
   onKapat: (degisti: boolean) => void;
   onAc?: (anahtar: string) => void;
-}) {
+}>) {
   const [bolum, setBolum] = useState<'notlar' | 'siniflar'>(
     baslangic === 'SINIFLAR' ? 'siniflar' : 'notlar'
   );

@@ -12,7 +12,7 @@ import React, { useContext } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthContext } from '@/contexts/AuthContext';
 
-export default function PageVisibilityRoute({ pageId }: { pageId: string }) {
+export default function PageVisibilityRoute({ pageId }: Readonly<{ pageId: string }>) {
   const { isAuthenticated, visibilityReady, visibilityFailed, canViewPage } =
     useContext(AuthContext);
   const location = useLocation();

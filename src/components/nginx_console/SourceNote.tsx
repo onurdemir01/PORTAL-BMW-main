@@ -68,11 +68,11 @@ export function SourceNote({
   source,
   scanDate,
   extra
-}: {
+}: Readonly<{
   source: SourceKey;
   scanDate?: string | null;
   extra?: React.ReactNode;
-}) {
+}>) {
   const s = SOURCES[source];
   return (
     <div

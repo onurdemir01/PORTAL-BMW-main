@@ -7,7 +7,7 @@
 // onceki ters bagimlilik (ai-analyst → logx) boylece giderildi.
 'use strict';
 
-const https = require('https');
+const https = require('node:https');
 const { readResponseLimited } = require('../util/bounded-read.cjs');
 
 /** AI yanit tavani. `MAX_TOKENS` ile sinirli bir cevap birkac yuz KB`dir. */

@@ -27,7 +27,7 @@ export default function Card({
   onClick,
   style,
   children
-}: CardProps) {
+}: Readonly<CardProps>) {
   const base =
     padding === 'md'
       ? `card ${hoverable ? 'card-hover' : ''} p-6`

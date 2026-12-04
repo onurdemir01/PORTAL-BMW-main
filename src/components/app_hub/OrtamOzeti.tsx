@@ -132,7 +132,7 @@ export function OrtamOzeti({
   jvmGoster = true,
   seciliSurum = '',
   onSurumSec
-}: {
+}: Readonly<{
   satirlar: OrtamSatiri[];
   surumBasligi: string;
   secili: string;
@@ -144,7 +144,7 @@ export function OrtamOzeti({
   altBilgi?: React.ReactNode;
   /** WAS'ta çalışma durumu ölçülmüyor: JVM kolonu gösterilmez ("yok" sanılmasın). */
   jvmGoster?: boolean;
-}) {
+}>) {
   const gruplar = ortamGruplari(satirlar);
   if (!gruplar.length) {
     return null;

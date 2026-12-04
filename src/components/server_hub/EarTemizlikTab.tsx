@@ -246,7 +246,7 @@ export function yoklamaHatalariniIsle(
   return m;
 }
 
-function YoklamaUyarisi({ h }: { h: YoklamaHatasi | undefined }) {
+function YoklamaUyarisi({ h }: Readonly<{ h: YoklamaHatasi | undefined }>) {
   if (!h || (!h.kalici && h.sayi < YOKLAMA_HATA_ESIGI)) {
     return null;
   }
@@ -275,7 +275,7 @@ function kayitAl(r: EtKayitYanit, varsayilan: string): EtKayit {
   return r.kayit;
 }
 
-function KayitSonucu({ k }: { k: EtKayit }) {
+function KayitSonucu({ k }: Readonly<{ k: EtKayit }>) {
   if (k.durum === 'SILINDI') {
     if (!k.yedek) {
       return null;
@@ -313,14 +313,14 @@ function TeyitPenceresi({
   engel,
   onKapat,
   onSilindi
-}: {
+}: Readonly<{
   iz: KayitIzi;
   simdi: number;
   /** Taze taramada aday engelliyse (or. domain.xml'de deployment tanımlı) silme açılmaz. */
   engel: string | null;
   onKapat: () => void;
   onSilindi: (k: EtKayit) => void;
-}) {
+}>) {
   const k = iz.k;
   const [inceledim, setInceledim] = useState(false);
   const [yazilan, setYazilan] = useState('');
