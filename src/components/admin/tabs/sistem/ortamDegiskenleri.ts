@@ -882,10 +882,9 @@ export const ENV_VARS: EnvVarMeta[] = [
   },
   {
     key: 'AUTH_ALLOWED_DOMAINS',
-    label: 'İzinli Alan Adları (KURUM\\ad)',
+    label: String.raw`İzinli Alan Adları (KURUM\ad)`,
     group: 'Oturum ve Giriş',
-    description:
-      'Virgüllü NetBIOS alan adı listesi. Doluysa "BASKA\\kullanici" reddedilir. Boş = her önek kabul edilir (önek atılır).',
+    description: String.raw`Virgüllü NetBIOS alan adı listesi. Doluysa "BASKA\kullanici" reddedilir. Boş = her önek kabul edilir (önek atılır).`,
     required: false,
     example: 'KURUM',
     usedIn: 'server/auth/login-input.cjs',

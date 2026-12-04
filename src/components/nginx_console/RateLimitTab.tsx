@@ -707,11 +707,11 @@ function Kpi({
   title,
   value,
   tone
-}: {
+}: Readonly<{
   title: string;
   value: number;
   tone?: 'ok' | 'danger' | 'warn' | 'info';
-}) {
+}>) {
   const color =
     tone === 'danger'
       ? 'var(--status-danger)'

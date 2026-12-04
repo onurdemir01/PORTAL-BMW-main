@@ -35,7 +35,7 @@ export default function ManuelOlayFormu({
   servisOcolari,
   onClose,
   onKaydedildi
-}: ManuelOlayFormuProps) {
+}: Readonly<ManuelOlayFormuProps>) {
   // Pencere yalniz acikken bagli (sayfa kosullu cizer, key ile): durum ilk degerle kurulur,
   // her acilista sifirdan baslar; efektle doldurmaya gerek yok.
   const [baslik, setBaslik] = useState(olay?.baslik || '');

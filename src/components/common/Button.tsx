@@ -26,7 +26,7 @@ export default function Button({
   className = '',
   children,
   ...rest
-}: ButtonProps) {
+}: Readonly<ButtonProps>) {
   if (variant === 'ghost') {
     return (
       <button

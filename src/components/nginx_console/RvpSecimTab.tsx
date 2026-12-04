@@ -99,7 +99,7 @@ const ORTAM_BASLIK: Record<'nonProd' | 'prod', string> = {
 // Alt aglar kurum ic agidir, repoda degil Portal ayarinda (NGINX_RVP_ALT_AGLARI); sekme bir kez okur.
 const AltAglar = createContext<Record<string, string>>({});
 
-function SunucuSatiri({ s }: { s: RvpSunucu }) {
+function SunucuSatiri({ s }: Readonly<{ s: RvpSunucu }>) {
   const altAg = useContext(AltAglar)[s.host];
   return (
     <tr className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -127,7 +127,7 @@ function SunucuSatiri({ s }: { s: RvpSunucu }) {
 }
 
 /** Ortam blogu. `tanimsiz` BOS TABLO olarak basilmaz: sebebi yazili ayri bir kutu olur. */
-function OrtamBlogu({ tur, blok }: { tur: 'nonProd' | 'prod'; blok: RvpBlok }) {
+function OrtamBlogu({ tur, blok }: Readonly<{ tur: 'nonProd' | 'prod'; blok: RvpBlok }>) {
   const kopyala = async () => {
     try {
       await navigator.clipboard.writeText(blok.sunucular.map((s) => s.host).join('\n'));

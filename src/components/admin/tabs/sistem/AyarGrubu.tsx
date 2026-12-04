@@ -40,7 +40,7 @@ export default function AyarGrubu({
   uygulanma,
   baslikRef,
   children
-}: Props) {
+}: Readonly<Props>) {
   const Ikon = grup.ikon;
   const icerikId = `sistem-grup-${grup.id}`;
   return (

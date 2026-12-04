@@ -59,8 +59,8 @@ const DURUM_KONTROL = [
 ];
 const TRAFIK_KONTROL = [
   'ls -lrt <ACCESS_LOG>*   # rotasyonla kac gunluk log var',
-  "zgrep -h -v -E 'hc\\.(jsp|html)' <ACCESS_LOG>* | tail -5   # hc disi son istekler",
-  "zgrep -h -v -E 'hc\\.(jsp|html)' <ACCESS_LOG>* | awk '{ print $1, $6, $7 }' | sed 's/?.*//' | sort | uniq -c | sort -rn | head   # en cok tekrar eden istekler (istemci, metot, yol)"
+  String.raw`zgrep -h -v -E 'hc\.(jsp|html)' <ACCESS_LOG>* | tail -5   # hc disi son istekler`,
+  String.raw`zgrep -h -v -E 'hc\.(jsp|html)' <ACCESS_LOG>* | awk '{ print $1, $6, $7 }' | sed 's/?.*//' | sort | uniq -c | sort -rn | head   # en cok tekrar eden istekler (istemci, metot, yol)`
 ];
 const TRAFIK_EKSIK =
   'Ayda / ceyrekte bir calisan is (batch, rapor); web katmani disindan dogrudan JVM portuna gelen istek; MQ, zamanlayici ya da EJB ile tetiklenen uygulama; 7 gunden eski log rotasyonu; DR / yedek sitedeki kopya.';
@@ -295,7 +295,7 @@ const MADDELER = [
             'JVM bilerek kapatılmış ve yeniden açılmaması gerekiyor olabilir (retire bekleyen uygulama); ya da tarama anında yeniden başlatılıyordu.',
           kontrol: [
             ...DURUM_KONTROL,
-            'ps -ef | grep -- "-D\\[Server:<JVM>\\]"   # süreç gerçekten yok mu'
+            String.raw`ps -ef | grep -- "-D\[Server:<JVM>\]"   # süreç gerçekten yok mu`
           ]
         }
       },
@@ -373,7 +373,7 @@ const MADDELER = [
           kontrol: [
             CLI7(':read-attribute(name=local-host-name)') + '   # host controller adi (<HC>)',
             CLI7('/host=<HC>/server-config=<JVM>/jvm=<JVM>:read-resource'),
-            'ps -ef | grep -- "-D\\[Server:<JVM>\\]" | tr " " "\\n" | grep -- "^-"   # çalışan parametreler',
+            String.raw`ps -ef | grep -- "-D\[Server:<JVM>\]" | tr " " "\n" | grep -- "^-"   # çalışan parametreler`,
             'Server Hub > sunucu > JVM satırı > parametre farkı (maskeli ayrıntı)'
           ]
         }
@@ -520,7 +520,7 @@ const MADDELER = [
             ...DURUM_KONTROL,
             ...TRAFIK_KONTROL,
             'ps -eo user,comm --no-headers | sort | uniq -c | sort -rn   # JBoss / IHS dışı süreç',
-            'grep -n "^[^#]*\\(CustomLog\\|Listen\\|JkMount\\|ProxyPass\\)" <IHS>/conf/httpd.conf   # ana sunucu (VirtualHost dışı) logu ve yönlendirmesi; ana access_log’un son 7 günü',
+            String.raw`grep -n "^[^#]*\(CustomLog\|Listen\|JkMount\|ProxyPass\)" <IHS>/conf/httpd.conf   # ana sunucu (VirtualHost dışı) logu ve yönlendirmesi; ana access_log’un son 7 günü`,
             'crontab -l -u was; crontab -l -u www   # zamanlanmış iş',
             'ss -tnp state established   # açık bağlantı (ölçülmeyen istemci)',
             'Üst katman RP / LB yapılandırmasında bu sunucunun adı ve IP’si geçiyor mu',
@@ -591,7 +591,7 @@ const MADDELER = [
           kontrol: [
             'ls -la /vhosting/<EAR> /vhosting8/<EAR>',
             'cat /vhosting/<EAR>/META-INF/application.xml   # <module> listesi (web / ejb / java)',
-            "unzip -l /vhosting/<EAR> | grep -i -E '\\.(war|jar)$'   # .ear arşiviyse"
+            String.raw`unzip -l /vhosting/<EAR> | grep -i -E '\.(war|jar)$'   # .ear arşiviyse`
           ]
         }
       },

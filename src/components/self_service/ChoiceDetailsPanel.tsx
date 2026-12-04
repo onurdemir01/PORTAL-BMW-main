@@ -29,7 +29,12 @@ function limitMetni(u: ChoiceDetailUc) {
     .join(' · ');
 }
 
-export default function ChoiceDetailsPanel({ source, params, value, className = '' }: Props) {
+export default function ChoiceDetailsPanel({
+  source,
+  params,
+  value,
+  className = ''
+}: Readonly<Props>) {
   const paramsKey = JSON.stringify(params);
   const [detay, setDetay] = useState<ChoiceDetails | null>(null);
   const [err, setErr] = useState('');

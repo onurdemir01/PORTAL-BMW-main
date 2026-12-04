@@ -71,7 +71,7 @@ function Yukleniyor() {
 }
 
 /** Görünümün tek satırlık "ne nedir" açıklaması. */
-function NeNedir({ children }: { children: React.ReactNode }) {
+function NeNedir({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
       {children}
@@ -142,7 +142,7 @@ export function DurumSozlugu() {
   );
 }
 
-function SeciliTara({ hostlar, onTara }: { hostlar: string[]; onTara?: TaraAc }) {
+function SeciliTara({ hostlar, onTara }: Readonly<{ hostlar: string[]; onTara?: TaraAc }>) {
   if (!onTara) {
     return null;
   }
@@ -495,7 +495,7 @@ const csvBagi =
   (g: 'uygulamalar' | 'warlar' | 'kutuphaneler') => (p: { f: Suzgec[]; s: string; q: string }) =>
     earIndir.csv(g, { f: json(p.f), s: p.s || undefined, q: p.q || undefined });
 
-export function UygulamalarGorunum({ onAc, onTara }: { onAc: DetayAc; onTara?: TaraAc }) {
+export function UygulamalarGorunum({ onAc, onTara }: Readonly<{ onAc: DetayAc; onTara?: TaraAc }>) {
   return (
     <div className="space-y-2">
       <NeNedir>
@@ -785,7 +785,7 @@ const WAR_KOLONLARI: EarKolon<EarWarSatiri>[] = [
   }
 ];
 
-export function WarlarGorunum({ onAc, onTara }: { onAc: DetayAc; onTara?: TaraAc }) {
+export function WarlarGorunum({ onAc, onTara }: Readonly<{ onAc: DetayAc; onTara?: TaraAc }>) {
   return (
     <div className="space-y-2">
       <NeNedir>
@@ -834,7 +834,7 @@ function surumMetni(
 }
 
 /** İki TAM kopyanın dosya farkı (ham ağaçtan). */
-function YapiFarki({ kopyalar }: { kopyalar: EarEslenikFarki['kopyalar'] }) {
+function YapiFarki({ kopyalar }: Readonly<{ kopyalar: EarEslenikFarki['kopyalar'] }>) {
   const tamlar = kopyalar.filter((k) => k.kip === 'TAM' && k.durum === 'TAM');
   const anah = (k: (typeof kopyalar)[number]) => `${k.kosu_id}:${k.host}:${k.uyg_no}`;
   const [a, setA] = useState(tamlar[0] ? anah(tamlar[0]) : '');
@@ -948,14 +948,14 @@ function EslenikDetay({
   jboss,
   host,
   kutuphane
-}: {
+}: Readonly<{
   tur: EarEslenikTuru;
   ad: string;
   ortam: string;
   jboss: string;
   host?: string;
   kutuphane?: string | null;
-}) {
+}>) {
   const [sayfalar, setSayfalar] = useState<EarEslenikFarki[]>([]);
   const [hata, setHata] = useState('');
   const [offset, setOffset] = useState(0);
@@ -1477,7 +1477,7 @@ const KULLANAN_KOLONLARI: EarKolon<EarKullanan>[] = [
   }
 ];
 
-function Kullananlar({ ad, surum, onAc }: { ad: string; surum: string; onAc: DetayAc }) {
+function Kullananlar({ ad, surum, onAc }: Readonly<{ ad: string; surum: string; onAc: DetayAc }>) {
   return (
     <div className="py-2">
       <EarTablo<EarKullanan>
@@ -1543,7 +1543,7 @@ const KUTUPHANE_KOLONLARI: EarKolon<EarKutuphaneSatiri>[] = [
   }
 ];
 
-export function KutuphanelerGorunum({ onAc }: { onAc: DetayAc }) {
+export function KutuphanelerGorunum({ onAc }: Readonly<{ onAc: DetayAc }>) {
   return (
     <div className="space-y-2">
       <NeNedir>
@@ -1719,10 +1719,10 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
 export function SunucularGorunum({
   hostlar: verilen,
   onTara
-}: {
+}: Readonly<{
   hostlar?: EarHost[];
   onTara?: TaraAc;
-}) {
+}>) {
   const [l, setL] = useState<EarHost[] | null>(verilen || null);
   const [hata, setHata] = useState('');
   const [tazele, setTazele] = useState(0);
@@ -1785,7 +1785,7 @@ export function SunucularGorunum({
 }
 
 // ── KOSULAR ─────────────────────────────────────────────────────────────────────────────────────
-function KosuAyrinti({ id, onTara }: { id: number; onTara?: TaraAc }) {
+function KosuAyrinti({ id, onTara }: Readonly<{ id: number; onTara?: TaraAc }>) {
   const [d, setD] = useState<{ partiler: EarParti[]; hostlar: EarHost[] } | null>(null);
   const [hata, setHata] = useState('');
   useAsyncEffect(
@@ -1971,7 +1971,10 @@ const KOSU_KOLONLARI: EarKolon<EarKosu>[] = [
   }
 ];
 
-export function KosularGorunum({ tazeleme, onTara }: { tazeleme: number; onTara?: TaraAc }) {
+export function KosularGorunum({
+  tazeleme,
+  onTara
+}: Readonly<{ tazeleme: number; onTara?: TaraAc }>) {
   const [l, setL] = useState<EarKosu[] | null>(null);
   const [hata, setHata] = useState('');
   const [tazele, setTazele] = useState(0);

@@ -13,8 +13,8 @@
 'use strict';
 
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 
 // STATIK VARLIKLAR OTURUMDAN ONCE (2026-11-12). express.static'i saran kapi: oturum
 // katmanindan (initAuth) ONCE kayitli oldugu icin YALNIZ duz dosya varliklarini
@@ -243,7 +243,7 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
     // sebebi gizler. Duz 404 doner; istemci bunu surum atlamasi sayip sayfayi yeniler.
     app.get(
       new RegExp(
-        '^/(?:assets/|.*\\.(?:' +
+        String.raw`^/(?:assets/|.*\.(?:` +
           [
             'js',
             'mjs',

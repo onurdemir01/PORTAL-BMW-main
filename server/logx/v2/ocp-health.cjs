@@ -9,8 +9,8 @@
 // Tek katalog: ocp_cluster_index. Aksiyonlar da onunla birlikte buraya tasindi.
 'use strict';
 
-const http = require('http');
-const https = require('https');
+const http = require('node:http');
+const https = require('node:https');
 
 const db = require('../../db/index.cjs');
 const { tlsSecenekleri, tlsHatasiAcikla } = require('../../util/tls-guven.cjs');

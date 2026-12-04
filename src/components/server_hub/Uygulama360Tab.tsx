@@ -311,7 +311,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
   ];
 }
 
-function Kutu({ baslik, children }: { baslik: string; children: React.ReactNode }) {
+function Kutu({ baslik, children }: Readonly<{ baslik: string; children: React.ReactNode }>) {
   return (
     <section
       className="rounded-lg border px-3 py-2 text-xs"
@@ -329,12 +329,12 @@ function UygulamaAyrinti({
   ocpOkunamadi,
   onListeYenile,
   onRetirementAc
-}: {
+}: Readonly<{
   anahtar: string;
   ocpOkunamadi: boolean;
   onListeYenile: () => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const [d, setD] = useState<Sh360Ayrinti | null>(null);
   const [hata, setHata] = useState('');
   const [tazele, setTazele] = useState(0);
@@ -560,9 +560,9 @@ function UygulamaAyrinti({
 
 export default function Uygulama360Tab({
   onRetirementAc
-}: {
+}: Readonly<{
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const gorunur = useSekmeGorunur();
   const ortak = useOrtakGorunumler('uygulama-360', gorunur);
   const [veri, setVeri] = useState<Sh360Sonuc | null>(null);

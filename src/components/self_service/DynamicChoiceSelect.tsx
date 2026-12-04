@@ -63,7 +63,7 @@ export default function DynamicChoiceSelect({
   error,
   multiple = false,
   alanlar
-}: Props) {
+}: Readonly<Props>) {
   const params = paramsFor(source, values);
   const paramsKey = JSON.stringify(params);
   const optional = new Set(source.optional || []);

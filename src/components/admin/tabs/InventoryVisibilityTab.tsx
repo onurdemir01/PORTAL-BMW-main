@@ -428,11 +428,11 @@ function TableDetailPanel({
   tableVisibilityId,
   tab,
   setTab
-}: {
+}: Readonly<{
   tableVisibilityId: number;
   tab: 'overrides' | 'columns';
   setTab: (t: 'overrides' | 'columns') => void;
-}) {
+}>) {
   return (
     <div className="space-y-3">
       <div className="flex gap-1 rounded-lg p-1 bg-white border border-gray-100 w-fit">
@@ -458,7 +458,7 @@ function TableDetailPanel({
   );
 }
 
-function UserOverridesSection({ tableVisibilityId }: { tableVisibilityId: number }) {
+function UserOverridesSection({ tableVisibilityId }: Readonly<{ tableVisibilityId: number }>) {
   const [overrides, setOverrides] = useState<TableUserOverride[]>([]);
   const [loading, setLoading] = useState(true);
   const [username, setUsername] = useState('');
@@ -563,7 +563,7 @@ function UserOverridesSection({ tableVisibilityId }: { tableVisibilityId: number
   );
 }
 
-function ColumnVisibilitySection({ tableVisibilityId }: { tableVisibilityId: number }) {
+function ColumnVisibilitySection({ tableVisibilityId }: Readonly<{ tableVisibilityId: number }>) {
   const [columns, setColumns] = useState<{ name: string; isVisible: boolean }[]>([]);
   const [loading, setLoading] = useState(true);
 

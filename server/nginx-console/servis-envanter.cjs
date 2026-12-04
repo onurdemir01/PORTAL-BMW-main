@@ -101,7 +101,7 @@ function ifadeler(metin) {
   return out;
 }
 
-const regexKacis = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const regexKacis = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 const globRe = (desen) =>
   new RegExp(
     '^' +

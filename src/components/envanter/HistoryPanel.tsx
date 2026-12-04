@@ -44,12 +44,12 @@ function SectionHead({
   title,
   count,
   tone
-}: {
+}: Readonly<{
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   count: number;
   tone: 'add' | 'remove' | 'change';
-}) {
+}>) {
   const tones = {
     add: 'text-emerald-700 bg-emerald-50 border-emerald-200',
     remove: 'text-red-700 bg-red-50 border-red-200',
@@ -71,12 +71,12 @@ export default function HistoryPanel({
   onClose,
   table,
   label
-}: {
+}: Readonly<{
   open: boolean;
   onClose: () => void;
   table: string;
   label?: string;
-}) {
+}>) {
   const [mode, setMode] = useState<Mode>('at');
   const [atDate, setAtDate] = useState(today());
   const [fromDate, setFromDate] = useState(daysAgo(7));

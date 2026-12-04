@@ -170,12 +170,12 @@ export function KosuOzetSatiri({
   adimlar,
   birim,
   protokol = 'h1'
-}: {
+}: Readonly<{
   ozet: NlSonucOzeti;
   adimlar: NlAdim[];
   birim: AdimBirimi;
   protokol?: NlProtokol;
-}) {
+}>) {
   const etiket = (tur: string) => turEtiketi(tur, adimlar, birim);
   const hatalar: string[] = [];
   if ((ozet.toplam429 ?? 0) > 0) {
@@ -253,11 +253,11 @@ function OzetKutu({
   etiket,
   alt,
   children
-}: {
+}: Readonly<{
   etiket: string;
   alt: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="min-w-0 px-4 py-3" style={{ background: 'var(--bg-surface)' }}>
       <dt className="text-[11px] font-medium leading-4" style={{ color: 'var(--text-secondary)' }}>
@@ -359,11 +359,11 @@ export function NedenListesi({
   gruplar,
   adimlar,
   birim
-}: {
+}: Readonly<{
   gruplar: NedenGrubu[];
   adimlar: NlAdim[];
   birim: AdimBirimi;
-}) {
+}>) {
   if (!gruplar.length) {
     return null;
   }
@@ -456,13 +456,13 @@ export function OzetTablosu({
   serbest,
   aktif,
   nproc = null
-}: {
+}: Readonly<{
   adimlar: NlAdim[];
   birim: AdimBirimi;
   serbest: boolean;
   aktif: boolean;
   nproc?: number | null;
-}) {
+}>) {
   const [aciklamaAcik, setAciklamaAcik] = useState(false);
   const yukCpu = yukCpuKolonuVar(adimlar);
   const kolonlar = ozetKolonlari(birim, serbest, yukCpu, nproc);

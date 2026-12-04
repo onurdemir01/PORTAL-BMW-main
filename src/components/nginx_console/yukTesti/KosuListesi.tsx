@@ -51,13 +51,13 @@ export default function KosuListesi({
   isAdmin = false,
   kullaniciAdi = null,
   onTopluRapor
-}: {
+}: Readonly<{
   onAc: (id: number) => void;
   yenileAnahtari?: number;
   isAdmin?: boolean;
   kullaniciAdi?: string | null;
   onTopluRapor?: (kosular: number[]) => void;
-}) {
+}>) {
   const [kosular, setKosular] = useState<NlKosu[] | null>(null);
   const [hata, setHata] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);

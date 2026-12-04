@@ -113,7 +113,7 @@ const STATUS_LABEL: Record<string, string> = {
   pending: 'Kuyrukta'
 };
 
-function StatusIcon({ status }: { status: string }) {
+function StatusIcon({ status }: Readonly<{ status: string }>) {
   if (status === 'successful') {
     return <CheckCircleIcon className="w-5 h-5" style={{ color: STATUS_COLOR[status] }} />;
   }
@@ -506,7 +506,7 @@ interface TemplateInfoModalProps {
   onClose: () => void;
 }
 
-function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
+function InfoRow({ label, value }: Readonly<{ label: string; value: React.ReactNode }>) {
   if (value === '' || value === null || value === undefined) {
     return null;
   }
@@ -525,7 +525,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function TemplateInfoModal({ serverId, template, onClose }: TemplateInfoModalProps) {
+function TemplateInfoModal({ serverId, template, onClose }: Readonly<TemplateInfoModalProps>) {
   const backdrop = useBackdropDismiss(onClose);
   const ssFormId = useId();
   const [detail, setDetail] = useState<AwxTemplateDetail | null>(null);
@@ -962,7 +962,7 @@ interface TemplateCardProps {
   onInfo: (t: AwxTemplate) => void;
 }
 
-function TemplateCard({ t, onLaunch, onInfo }: TemplateCardProps) {
+function TemplateCard({ t, onLaunch, onInfo }: Readonly<TemplateCardProps>) {
   return (
     // `h-full` + `flex-col`: karti izgara hucresinin TAMAMINA yay. Onceden kartlar
     // icerige gore buyuyordu ve ayni satirdaki kartlarin footer'lari FARKLI
@@ -1064,7 +1064,7 @@ interface ServerPanelProps {
 
 const PAGE_SIZE = 24;
 
-function ServerPanel({ server, onLaunch, onInfo }: ServerPanelProps) {
+function ServerPanel({ server, onLaunch, onInfo }: Readonly<ServerPanelProps>) {
   const [templates, setTemplates] = useState<AwxTemplate[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

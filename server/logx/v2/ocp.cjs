@@ -492,7 +492,7 @@ async function discoverFetch(requestRow, targets) {
 
   // Arsiv ADINI artik playbook kurar (cluster/ns/app bilgisi orada). Portal yalnizca
   // calistirmayi benzersizlestiren kisa bir kimlik uretir.
-  const archiveId = require('crypto').randomBytes(4).toString('hex');
+  const archiveId = require('node:crypto').randomBytes(4).toString('hex');
   const first = list[0];
   // INGEST (fetch-back) BILEREK KULLANILMIYOR: hicbir playbook `ingest_url`'i cagirmiyor
   // (legacy de dahil — `grep ingest_url` playbook'larda 0 sonuc). Her calistirmada bosuna

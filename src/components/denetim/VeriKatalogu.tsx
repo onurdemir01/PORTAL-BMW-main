@@ -716,7 +716,7 @@ export default function VeriKatalogu() {
   );
 }
 
-function Baslik({ children }: { children: React.ReactNode }) {
+function Baslik({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <h4
       className="text-[11px] font-semibold uppercase tracking-wide mb-1"
@@ -728,7 +728,7 @@ function Baslik({ children }: { children: React.ReactNode }) {
 }
 
 /** Dosya tabloyu kendisi sorgulamıyorsa tabloya giden yardımcı modül. */
-function Uzerinden({ yol }: { yol?: string }) {
+function Uzerinden({ yol }: Readonly<{ yol?: string }>) {
   if (!yol) {
     return null;
   }
@@ -743,7 +743,7 @@ function Uzerinden({ yol }: { yol?: string }) {
   );
 }
 
-function Ayrinti({ t }: { t: KatalogTablo }) {
+function Ayrinti({ t }: Readonly<{ t: KatalogTablo }>) {
   return (
     <div
       className="grid lg:grid-cols-2 gap-3 rounded-lg border p-3"

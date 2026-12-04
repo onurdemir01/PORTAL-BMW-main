@@ -21,8 +21,8 @@
 // tarayicisi (ekran acik olmasa da gecmis islenir).
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 
 let _deps = null; // { consoleDir(), ensureIngested(host), listDumpedHosts() } — index.cjs verir (dongusel require yok)
 function init(deps) {

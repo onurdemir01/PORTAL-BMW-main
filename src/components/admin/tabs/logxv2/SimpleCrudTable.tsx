@@ -67,7 +67,7 @@ export default function SimpleCrudTable<T extends { id: number }>({
   onDelete,
   rowActions,
   searchable = true
-}: Props<T>) {
+}: Readonly<Props<T>>) {
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);

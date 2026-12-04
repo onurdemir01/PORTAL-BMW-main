@@ -93,7 +93,7 @@ export function anaSupheOf(maddeler: ShMadde[]): ShMadde | null {
 }
 
 // ── Arama ─────────────────────────────────────────────────────────────────────────────────────
-function Arama({ onSec }: { onSec: (anahtar: string) => void }) {
+function Arama({ onSec }: Readonly<{ onSec: (anahtar: string) => void }>) {
   const [q, setQ] = useState('');
   const [sonuc, setSonuc] = useState<ShAraSonuc[] | null>(null);
   const [hata, setHata] = useState('');
@@ -191,14 +191,14 @@ function NotFormu({
   duzenlenen,
   onBitti,
   onVazgec
-}: {
+}: Readonly<{
   konu: string;
   kodlar: { kod: string; baslik: string }[];
   siniflar: ShSinif[];
   duzenlenen: ShNot | null;
   onBitti: () => void;
   onVazgec: () => void;
-}) {
+}>) {
   const [sinif, setSinif] = useState(
     duzenlenen ? duzenlenen.sinif : siniflar[0] ? siniflar[0].ad : 'BILINEN'
   );
@@ -347,13 +347,13 @@ function NotPaneli({
   maddeler,
   siniflar,
   onDegisti
-}: {
+}: Readonly<{
   konu: string;
   notlar: ShNot[];
   maddeler: ShMadde[];
   siniflar: ShSinif[];
   onDegisti: () => void;
-}) {
+}>) {
   const [form, setForm] = useState<ShNot | 'yeni' | null>(null);
   const kodlar = useMemo(
     () => [...new Map(maddeler.map((m) => [m.kod, { kod: m.kod, baslik: m.baslik }])).values()],
@@ -458,11 +458,11 @@ function Bolum({
   baslik,
   acik = false,
   children
-}: {
+}: Readonly<{
   baslik: string;
   acik?: boolean;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <details
       open={acik}
@@ -477,7 +477,7 @@ function Bolum({
   );
 }
 
-function MaddeListesi({ maddeler }: { maddeler: ShMadde[] }) {
+function MaddeListesi({ maddeler }: Readonly<{ maddeler: ShMadde[] }>) {
   const acik = maddeler.filter((m) => !m.bilinen);
   const bilinen = maddeler.filter((m) => m.bilinen);
   return (
@@ -524,7 +524,7 @@ function MaddeListesi({ maddeler }: { maddeler: ShMadde[] }) {
   );
 }
 
-function Zincir({ kopya }: { kopya: ShKopyaKarar }) {
+function Zincir({ kopya }: Readonly<{ kopya: ShKopyaKarar }>) {
   const [v, setV] = useState<ShVarlik | null>(null);
   const [hata, setHata] = useState('');
   useAsyncEffect(
@@ -600,11 +600,11 @@ function AyrintiModal({
   veri,
   onKapat,
   onDegisti
-}: {
+}: Readonly<{
   veri: ShKararAyrinti;
   onKapat: () => void;
   onDegisti: () => void;
-}) {
+}>) {
   const kopyalar = veri.kopyalar || (veri.kopya ? [veri.kopya] : []);
   const tumMaddeler = kopyalar.flatMap((k) => k.maddeler);
   const baslik = veri.uygulama
@@ -720,13 +720,13 @@ function KararKarti({
   onKapat,
   onRetirementAc,
   onListeDegisti
-}: {
+}: Readonly<{
   anahtar: string;
   onSec: (a: string) => void;
   onKapat: () => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
   onListeDegisti: () => void;
-}) {
+}>) {
   const [veri, setVeri] = useState<ShKararAyrinti | null>(null);
   const [hata, setHata] = useState('');
   const [modal, setModal] = useState(false);
@@ -1044,11 +1044,11 @@ function kolonlar(siniflar: ShSinif[]): EarKolon<ShKararOzet>[] {
 export default function RetirementAnaliziTab({
   onRetirementAc,
   baslangic
-}: {
+}: Readonly<{
   onRetirementAc?: (uygulama: string, not: string) => void;
   /** Başka sekmeden "Analizde aç": her yeni `no` o kaydı seçer (sekme gizli kalsa da). */
   baslangic?: { anahtar: string; no: number } | null;
-}) {
+}>) {
   const [liste, setListe] = useState<ShKararlarSonuc | null>(null);
   const [hata, setHata] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);

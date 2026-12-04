@@ -47,11 +47,11 @@ export function Chip({
   children,
   tone,
   title
-}: {
+}: Readonly<{
   children: React.ReactNode;
   tone?: string;
   title?: string;
-}) {
+}>) {
   return (
     <span
       className="text-[10px] px-1.5 py-0.5 rounded-full border whitespace-nowrap"
@@ -76,7 +76,7 @@ export function saat(iso: string | null): string {
 }
 
 /** OCO numarası DIŞINDAKİ rozetler (numara, kopyalama davranışıyla birlikte çağıran yerde). */
-export function OcoRozetleri({ r, kapandi }: { r: OcoRow; kapandi: boolean }) {
+export function OcoRozetleri({ r, kapandi }: Readonly<{ r: OcoRow; kapandi: boolean }>) {
   return (
     <>
       {r.manuel && (
@@ -111,7 +111,7 @@ export function OcoRozetleri({ r, kapandi }: { r: OcoRow; kapandi: boolean }) {
 }
 
 /** Satır açıldığında görünen ayrıntı (planlanan pencere, açılış, gerçekleşen, açıklama). */
-export function OcoDetay({ r, className }: { r: OcoRow; className: string }) {
+export function OcoDetay({ r, className }: Readonly<{ r: OcoRow; className: string }>) {
   const eylem = useContext(ManuelEylemBaglami);
   const m = r.manuel;
   return (

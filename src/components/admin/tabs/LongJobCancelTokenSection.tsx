@@ -81,7 +81,7 @@ function invalidLabel(row: CancelTokenRow): string {
   return "İPTAL TOKEN'I GEÇERSİZ";
 }
 
-function VerifyLine({ v }: { v: TokenVerify | null }) {
+function VerifyLine({ v }: Readonly<{ v: TokenVerify | null }>) {
   if (!v) {
     return <span className="text-gray-400">son doğrulama yok</span>;
   }
@@ -95,7 +95,9 @@ function VerifyLine({ v }: { v: TokenVerify | null }) {
   );
 }
 
-export default function LongJobCancelTokenSection({ onChanged }: { onChanged?: () => void }) {
+export default function LongJobCancelTokenSection({
+  onChanged
+}: Readonly<{ onChanged?: () => void }>) {
   const { onayla, onayPenceresi } = useOnay();
   const [data, setData] = useState<TokensResp | null>(null);
   const [err, setErr] = useState<string | null>(null);

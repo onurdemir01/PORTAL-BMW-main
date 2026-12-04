@@ -92,7 +92,7 @@ const TON: Record<string, { renk: string; zemin: string }> = {
 const BTN =
   'inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border whitespace-nowrap disabled:opacity-40';
 
-function Rozet({ ton, children }: { ton: string; children: React.ReactNode }) {
+function Rozet({ ton, children }: Readonly<{ ton: string; children: React.ReactNode }>) {
   const t = TON[ton] || TON.muted;
   return (
     <span
@@ -107,7 +107,7 @@ function Rozet({ ton, children }: { ton: string; children: React.ReactNode }) {
 // CANLI GOSTERGE (2026-10-09, kullanici: "is calisiyorsa ekranda donen bir simge istiyorum; 'Suruyor'
 // kelimesi isin gercekten calisip calismadigini anlamaya yetmiyor"). Donen simge + AWX'in ANLIK durumu
 // (kuyrukta / calisiyor / okunamadi) + is numarasi + saniye saniye gecen sure.
-function Doner({ renk = 'var(--status-info)' }: { renk?: string }) {
+function Doner({ renk = 'var(--status-info)' }: Readonly<{ renk?: string }>) {
   return (
     <span
       aria-hidden
@@ -130,7 +130,7 @@ function gecen(bas: string | null | undefined, simdi: number): string {
   const s = Math.max(0, Math.floor((simdi - new Date(bas).getTime()) / 1000));
   return s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${String(s % 60).padStart(2, '0')} sn`;
 }
-function IsCanli({ k }: { k: RcKayit }) {
+function IsCanli({ k }: Readonly<{ k: RcKayit }>) {
   const [simdi, setSimdi] = useState(() => Date.now());
   useEffect(() => {
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
@@ -170,7 +170,7 @@ function IsCanli({ k }: { k: RcKayit }) {
 }
 
 /** Kayit durumu; kosan fazda donen simgeyle (liste ve ayrinti basligi). */
-function DurumRozeti({ durum }: { durum: string }) {
+function DurumRozeti({ durum }: Readonly<{ durum: string }>) {
   const d = DURUM[durum];
   return (
     <Rozet ton={d?.ton || 'muted'}>
@@ -183,7 +183,7 @@ function DurumRozeti({ durum }: { durum: string }) {
 }
 
 /** AWX'te (workflow ya da elle) kosan isten alinan kayit (2026-11-17); Portal kaydinda hicbir sey cizilmez. */
-function KaynakRozeti({ k }: { k: Pick<RcKayit, 'kaynak' | 'awxWorkflowId'> }) {
+function KaynakRozeti({ k }: Readonly<{ k: Pick<RcKayit, 'kaynak' | 'awxWorkflowId'> }>) {
   if (k.kaynak !== 'AWX') {
     return null;
   }
@@ -227,7 +227,7 @@ const DURUM_RENK: Record<Durum, string> = {
 };
 const DURUM_ISARET: Record<Durum, string> = { ok: '✓', sorun: '✗', bilgi: 'i' };
 
-function IslemNotu({ x }: { x?: IslemSatiri }) {
+function IslemNotu({ x }: Readonly<{ x?: IslemSatiri }>) {
   if (!x) {
     return null;
   }
@@ -260,13 +260,13 @@ function SunucuSonra({
   etkiOnce,
   r,
   d
-}: {
+}: Readonly<{
   host: string;
   once: string[] | undefined;
   etkiOnce: string[] | undefined;
   r: RcSunucuSonuc | undefined;
   d: RcDegerlendirme | undefined;
-}) {
+}>) {
   const [acik, setAcik] = useState(d?.durum !== 'sorunsuz' && d?.durum !== 'kapsam_disi');
   // Eski sürüm önce görüntüsünün JBoss satırları yeni nesil kuralına çevrilir (2026-11-15; sunucu ve betikle aynı).
   const karsi = r?.son_olculdu ? r?.son_goruntu : r?.goruntu;
@@ -486,7 +486,7 @@ function sonDurum(d: RcDegerlendirme | undefined): Exclude<SFiltre, 'tum'> {
 }
 
 /** Sunucu başlığındaki teknoloji çipleri: çalıştırılanlar (✓/✗ özetiyle) ve "çalıştırılmadı: … (neden)". */
-function TeknolojiCipleri({ o }: { o?: RcOtomasyon }) {
+function TeknolojiCipleri({ o }: Readonly<{ o?: RcOtomasyon }>) {
   if (!o) {
     return (
       <span
@@ -532,13 +532,13 @@ function FiltreGrubu<F extends string>({
   secili,
   sec,
   say
-}: {
+}: Readonly<{
   etiket: string;
   adlar: Record<F, string>;
   secili: F;
   sec: (f: F) => void;
   say: (f: F) => number;
-}) {
+}>) {
   return (
     <div
       role="group"
@@ -574,7 +574,7 @@ function FiltreGrubu<F extends string>({
 
 // YÖNETİCİ ÖZETİ (v4, kullanıcı: "%'sel olarak işin öncesi/sonrası ne kadar karşılandı … executive summary gibi"). Sayılar
 // sunucudan (reboot-check.cjs yoneticiOzeti; Durum Raporu aynı kaynağı kullanır) — istemci yeniden hesaplamaz.
-function YoneticiOzeti({ y }: { y: RcYonetici }) {
+function YoneticiOzeti({ y }: Readonly<{ y: RcYonetici }>) {
   // İnceleme Y7: ana metrik (bırakılan) kontrol notlu sunucuyu da sayar; altında kontrol notlu / gerçekten kontrol bekleyen /
   // sorun kalan yazılır (Durum Raporu anaEk ile aynı). Alan yoksa (eski kayıt) satır yazılmaz.
   const sn = y.sunucu;
@@ -677,7 +677,7 @@ const URUN_KISA: Record<string, string> = {
   JBOSS8: 'JBoss 8',
   WAS: 'WebSphere'
 };
-function SeviyeOzeti({ s }: { s: RcSeviye }) {
+function SeviyeOzeti({ s }: Readonly<{ s: RcSeviye }>) {
   const [acik, setAcik] = useState<RcKova | null>(null);
   const basarili = s.sayi.mudahalesiz + s.sayi.duzeltildi;
   return (
@@ -872,7 +872,7 @@ function SeviyeOzeti({ s }: { s: RcSeviye }) {
   );
 }
 
-function Kutu({ sayi, etiket, renk }: { sayi: number; etiket: string; renk: string }) {
+function Kutu({ sayi, etiket, renk }: Readonly<{ sayi: number; etiket: string; renk: string }>) {
   return (
     <div className="rounded-lg border px-3 py-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
       <div className="text-lg font-semibold tabular-nums" style={{ color: renk }}>
@@ -884,7 +884,7 @@ function Kutu({ sayi, etiket, renk }: { sayi: number; etiket: string; renk: stri
 }
 
 /** "x / y sunucu sorunsuz": karşılaştırma dışı sunucular paydadan çıkarılır (v4). */
-function SorunsuzOzeti({ s }: { s: NonNullable<NonNullable<RcKayit['ozet']>['sonra']> }) {
+function SorunsuzOzeti({ s }: Readonly<{ s: NonNullable<NonNullable<RcKayit['ozet']>['sonra']> }>) {
   const payda = s.toplam - (s.kapsamDisi || 0);
   let renk = 'var(--status-danger)';
   if (payda === 0) {
@@ -902,7 +902,7 @@ function SorunsuzOzeti({ s }: { s: NonNullable<NonNullable<RcKayit['ozet']>['son
 }
 
 /** Sunucu sayan kutular ile komut sayan Otomatik Düzeltme arasındaki köprü (v4; sayılar sunucu komutSayaci'ndan). */
-function KomutKoprusu({ c }: { c: RcYonetici['komut'] }) {
+function KomutKoprusu({ c }: Readonly<{ c: RcYonetici['komut'] }>) {
   return (
     <span className="block mt-0.5 tabular-nums">
       {/* 2026-11-17 ("uzun paragraflari kaldir"): yalniz sayilar. */}
@@ -941,7 +941,7 @@ function alimSatiri(x: RcAlimIs): string {
   const neden = ALIM_NEDENI[x.neden || ''] || x.neden || 'bilinmeyen neden';
   return `iş #${x.jobId}: alınmadı — ${neden}${x.mesaj ? `: ${x.mesaj}` : ''}`;
 }
-function AlimNotu({ a }: { a: RcAlimDurumu | null }) {
+function AlimNotu({ a }: Readonly<{ a: RcAlimDurumu | null }>) {
   if (!a) {
     return null;
   }
@@ -996,7 +996,11 @@ function AlimNotu({ a }: { a: RcAlimDurumu | null }) {
   );
 }
 
-function Ayrinti({ k, onSonra, busy }: { k: RcKayit; onSonra: () => void; busy: boolean }) {
+function Ayrinti({
+  k,
+  onSonra,
+  busy
+}: Readonly<{ k: RcKayit; onSonra: () => void; busy: boolean }>) {
   const onceS = k.once.sonuc?.sunucular || {};
   const sonraS = k.sonra.sonuc?.sunucular || {};
   const deg = k.ozet?.sonra?.sunucu || {};

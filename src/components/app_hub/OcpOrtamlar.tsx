@@ -26,7 +26,7 @@ const ALAN_AD: Record<FarkAlani, string> = {
 const FARK_HUCRE = { background: 'var(--status-warning-bg)' };
 const MONO = { fontFamily: 'var(--font-mono)' };
 
-function FarkNotu({ farklar }: { farklar: Fark[] }) {
+function FarkNotu({ farklar }: Readonly<{ farklar: Fark[] }>) {
   if (!farklar.length) {
     return null;
   }
@@ -39,7 +39,7 @@ function FarkNotu({ farklar }: { farklar: Fark[] }) {
   );
 }
 
-function DurumHap({ g }: { g: OrtamGrubu }) {
+function DurumHap({ g }: Readonly<{ g: OrtamGrubu }>) {
   if (g.katalogDisi) {
     return (
       <Hap ton="notr" title="Cluster Portal kataloğunda yok: ortamı bilinmiyor, canlı okunamaz">
@@ -73,12 +73,12 @@ function JvmHucresi({
   karsilastirildi,
   acik,
   ac
-}: {
+}: Readonly<{
   u: UyeSatiri;
   karsilastirildi: boolean;
   acik: boolean;
   ac: () => void;
-}) {
+}>) {
   if (!u.olculdu) {
     return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   }
@@ -125,7 +125,7 @@ function JvmHucresi({
   );
 }
 
-function UyeSatir({ u, g }: { u: UyeSatiri; g: OrtamGrubu }) {
+function UyeSatir({ u, g }: Readonly<{ u: UyeSatiri; g: OrtamGrubu }>) {
   const [acik, setAcik] = useState(false);
   const fark = (a: FarkAlani) => u.farklar.filter((f) => f.alan === a);
   const hucre = (a: FarkAlani) => (fark(a).length ? FARK_HUCRE : undefined);
@@ -274,7 +274,7 @@ function UyeSatir({ u, g }: { u: UyeSatiri; g: OrtamGrubu }) {
   );
 }
 
-function OrtamKarti({ g }: { g: OrtamGrubu }) {
+function OrtamKarti({ g }: Readonly<{ g: OrtamGrubu }>) {
   const farkOzeti = (Object.entries(g.farkSayilari) as [FarkAlani, number][])
     .map(([a, n]) => `${ALAN_AD[a]} ${n}`)
     .join(' · ');
@@ -353,10 +353,10 @@ function OrtamKarti({ g }: { g: OrtamGrubu }) {
 export default function OcpOrtamlar({
   yerler,
   okumalar
-}: {
+}: Readonly<{
   yerler: OcpYer[];
   okumalar: OcpCanliOkuma[];
-}) {
+}>) {
   const gruplar = useMemo(() => ortamGruplari(yerler, okumalar), [yerler, okumalar]);
   if (!yerler.length) {
     return (

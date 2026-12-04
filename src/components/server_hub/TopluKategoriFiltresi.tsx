@@ -14,12 +14,12 @@ export function TopluKategoriFiltresi({
   basarisiz,
   secili,
   onSec
-}: {
+}: Readonly<{
   ogeler: Oge[];
   basarisiz: Set<string>;
   secili: TopluKategori | null;
   onSec: (k: TopluKategori | null) => void;
-}) {
+}>) {
   const sayim = kategoriSayimi(ogeler, basarisiz);
   if (!sayim.length) {
     return null;
@@ -73,7 +73,10 @@ export function TopluKategoriFiltresi({
 }
 
 /** Başarısız öğe satırındaki küçük kategori etiketi; başarılı / süren öğede yok. */
-export function KategoriEtiketi({ oge, basarisiz }: { oge: Oge; basarisiz: Set<string> }) {
+export function KategoriEtiketi({
+  oge,
+  basarisiz
+}: Readonly<{ oge: Oge; basarisiz: Set<string> }>) {
   if (!basarisiz.has(oge.durum)) {
     return null;
   }

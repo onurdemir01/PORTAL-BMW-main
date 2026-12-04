@@ -162,12 +162,12 @@ function Kart({
   deger,
   alt,
   testId
-}: {
+}: Readonly<{
   etiket: string;
   deger: number;
   alt?: React.ReactNode;
   testId: string;
-}) {
+}>) {
   return (
     <div
       className="rounded-xl border px-4 py-3 min-w-0"
@@ -193,7 +193,7 @@ function Kart({
   );
 }
 
-function UstKartlar({ d }: { d: SpaOzetDagilim }) {
+function UstKartlar({ d }: Readonly<{ d: SpaOzetDagilim }>) {
   const u = d.ust;
   return (
     <div className="space-y-1">
@@ -243,11 +243,11 @@ function SayiHucresi({
   c,
   sinif,
   testId
-}: {
+}: Readonly<{
   c: SpaOzetDagilimSayac;
   sinif: Sinif;
   testId: string;
-}) {
+}>) {
   return (
     <Td align="right" className="tabular-nums">
       <span data-testid={testId} style={SINIF_RENGI[sinif]}>
@@ -262,12 +262,12 @@ function NginxHucresi({
   sinif,
   testId,
   onListe
-}: {
+}: Readonly<{
   c: SpaOzetDagilimSayac;
   sinif: Sinif;
   testId: string;
   onListe: (tur: G.HucreNotu['tur']) => void;
-}) {
+}>) {
   const h = G.nginxHucresi(c);
   const p = G.nginxOrani(c);
   // Ana metin sayı değilse (hepsi ölçülemedi / kapsam dışı) o da listeyi açar.
@@ -327,7 +327,7 @@ function NginxHucresi({
   );
 }
 
-function OrtamSatiri({ o, onListe }: { o: SpaOzetDagilimOrtam; onListe: ListeAc }) {
+function OrtamSatiri({ o, onListe }: Readonly<{ o: SpaOzetDagilimOrtam; onListe: ListeAc }>) {
   const dr = G.satirDurumu(o);
   const ad = G.GENEL_ORTAM_ADI[o.ortam];
   const tid = `genel-${o.ortam}`;
@@ -391,7 +391,7 @@ function OrtamSatiri({ o, onListe }: { o: SpaOzetDagilimOrtam; onListe: ListeAc 
   );
 }
 
-function OrtamTablosu({ d, onListe }: { d: SpaOzetDagilim; onListe: ListeAc }) {
+function OrtamTablosu({ d, onListe }: Readonly<{ d: SpaOzetDagilim; onListe: ListeAc }>) {
   return (
     <section className="space-y-1" data-testid="genel-tablo">
       <TableShell maxHeight="none">

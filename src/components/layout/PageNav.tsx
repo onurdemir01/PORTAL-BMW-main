@@ -49,7 +49,7 @@ interface Props {
   onNavigate?: () => void;
 }
 
-export default function PageNav({ onNavigate }: Props) {
+export default function PageNav({ onNavigate }: Readonly<Props>) {
   const { canViewPage, pageVisibilityLoaded, user } = useContext(AuthContext);
   const location = useLocation();
   const [dbNavGroups, setDbNavGroups] = useState<

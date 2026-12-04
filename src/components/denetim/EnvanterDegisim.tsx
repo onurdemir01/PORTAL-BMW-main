@@ -64,13 +64,13 @@ function Stat({
   value,
   tone = 'neutral',
   hint
-}: {
+}: Readonly<{
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: React.ReactNode;
   tone?: 'neutral' | 'add' | 'remove' | 'change' | 'warn';
   hint?: string;
-}) {
+}>) {
   const tones = {
     neutral: 'text-[var(--text-primary)] border-[var(--border)]',
     add: 'text-emerald-700 border-emerald-200 bg-emerald-50/60',

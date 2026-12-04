@@ -25,7 +25,7 @@ export const girdiStil: React.CSSProperties = {
 };
 
 /** Durum rozeti: renk + metin + açıklama (title). Renk tek başına anlam taşımaz. */
-export function Rozet({ d, kucuk = false }: { d: DurumBilgisi; kucuk?: boolean }) {
+export function Rozet({ d, kucuk = false }: Readonly<{ d: DurumBilgisi; kucuk?: boolean }>) {
   const t = TON[d.ton];
   return (
     <span
@@ -45,11 +45,11 @@ export function Kirp({
   v,
   en = 'max-w-[16rem]',
   mono = false
-}: {
+}: Readonly<{
   v: string | null | undefined;
   en?: string;
   mono?: boolean;
-}) {
+}>) {
   const s = v == null || v === '' ? '—' : String(v);
   return (
     <span className={`block truncate ${en} ${mono ? 'font-mono' : ''}`} title={s}>
@@ -62,11 +62,11 @@ export function IndirBag({
   href,
   children,
   title
-}: {
+}: Readonly<{
   href: string;
   children: React.ReactNode;
   title?: string;
-}) {
+}>) {
   return (
     <a href={href} download className={BTN} style={btnStil()} title={title}>
       <ArrowDownTrayIcon className="w-3.5 h-3.5" aria-hidden />
@@ -80,12 +80,12 @@ export function Kart({
   deger,
   alt,
   ton
-}: {
+}: Readonly<{
   baslik: string;
   deger: React.ReactNode;
   alt?: React.ReactNode;
   ton?: keyof typeof TON;
-}) {
+}>) {
   return (
     <div
       className="rounded-lg border px-3 py-2 min-w-[9rem]"

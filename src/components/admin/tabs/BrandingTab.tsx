@@ -42,7 +42,7 @@ function ImageAssetEditor({
   limits,
   previewBox,
   onChanged
-}: {
+}: Readonly<{
   slot: 'favicon' | 'logo';
   title: string;
   description: string;
@@ -51,7 +51,7 @@ function ImageAssetEditor({
   limits: Limits | null;
   previewBox: number;
   onChanged: () => Promise<void>;
-}) {
+}>) {
   const { onayla, onayPenceresi } = useOnay();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

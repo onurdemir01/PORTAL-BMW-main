@@ -40,11 +40,11 @@ const STATUS: Record<
  * 2026-11-30'da SPA Uygulamalari > Envanter'e tasindi (kullanici; bkz. SpaEnvanter.tsx); ic secici
  * tek gorunum kalinca kaldirildi.
  */
-export function DriftTab({ onOpen }: { onOpen: (host: string) => void }) {
+export function DriftTab({ onOpen }: Readonly<{ onOpen: (host: string) => void }>) {
   return <KonfigTutarlilik onOpen={onOpen} />;
 }
 
-function KonfigTutarlilik({ onOpen }: { onOpen: (host: string) => void }) {
+function KonfigTutarlilik({ onOpen }: Readonly<{ onOpen: (host: string) => void }>) {
   const [data, setData] = useState<NcDriftResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [service, setService] = useState<string>('');

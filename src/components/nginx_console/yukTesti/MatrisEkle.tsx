@@ -34,7 +34,7 @@ export default function MatrisEkle({
   taslakSayisi,
   onKontrolKosuId,
   onEkle
-}: {
+}: Readonly<{
   /** Formun etiketsiz govdesi; form kuyruga eklenemez durumdaysa null. */
   govde: NlKuyrukGovde | null;
   motor: NlMotor;
@@ -45,7 +45,7 @@ export default function MatrisEkle({
   /** Bu form ayarlariyla bitmis on kontrol (yoksa null). */
   onKontrolKosuId: number | null;
   onEkle: (ogeler: TaslakOge[]) => void;
-}) {
+}>) {
   const [s, setS] = useState<MatrisSecimi>(MATRIS_VARSAYILAN);
   const { ogeler, hatalar } = matrisUret(govde, s);
   const taslakOgeleri = ogeler.map((o) => ({ ...o, ...ogeOzeti(o.govde.parametreler) }));

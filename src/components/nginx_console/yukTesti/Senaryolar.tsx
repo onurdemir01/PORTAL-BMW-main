@@ -71,10 +71,10 @@ const EN_BUYUK_HAR = 200 * 1024 * 1024;
 export default function Senaryolar({
   isAdmin,
   onDegisti
-}: {
+}: Readonly<{
   isAdmin: boolean;
   onDegisti?: () => void;
-}) {
+}>) {
   const [liste, setListe] = useState<NlSenaryo[] | null>(null);
   const [hata, setHata] = useState('');
   const [yeniAcik, setYeniAcik] = useState(false);
@@ -394,11 +394,11 @@ function SenaryoDuzenle({
   senaryo,
   onKapat,
   onKaydedildi
-}: {
+}: Readonly<{
   senaryo: NlSenaryo;
   onKapat: () => void;
   onKaydedildi: () => void;
-}) {
+}>) {
   const [ad, setAd] = useState(senaryo.ad);
   const [aciklama, setAciklama] = useState(senaryo.aciklama ?? '');
   const [vhost, setVhost] = useState(senaryo.vhost ?? '');
@@ -546,10 +546,10 @@ function tsvSatirlari(tsv: string): SenaryoSatiri[] {
 function SatirTablosu({
   satirlar,
   sinir = ONIZLEME_SATIRI
-}: {
+}: Readonly<{
   satirlar: SenaryoSatiri[];
   sinir?: number;
-}) {
+}>) {
   const gorunen = satirlar.slice(0, sinir);
   return (
     <div className="space-y-1">
@@ -605,7 +605,10 @@ interface Dosya {
 }
 type Kaynak = 'har' | 'liste';
 
-function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedildi: () => void }) {
+function YeniSenaryo({
+  onKapat,
+  onKaydedildi
+}: Readonly<{ onKapat: () => void; onKaydedildi: () => void }>) {
   const [kaynak, setKaynak] = useState<Kaynak>('har');
   const [ad, setAd] = useState('');
   const [aciklama, setAciklama] = useState('');
@@ -1139,11 +1142,11 @@ function HarOzetPaneli({
   r,
   tur,
   onTur
-}: {
+}: Readonly<{
   r: Extract<SenaryoSonucu, { ok: true }>;
   tur: 'K' | 'B';
   onTur: (t: 'K' | 'B') => void;
-}) {
+}>) {
   const t = r.ozet.toplam;
   const cipler = (c: Record<string, number>) =>
     Object.keys(c)

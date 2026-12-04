@@ -5,9 +5,9 @@
 // ocp-clusters.json dosyasi ve 'ocp-clusters' blob'u yalnizca tek seferlik goc kaynagidir.
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const { randomUUID } = require('crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
 const db = require('../db/index.cjs');
 
 const LEGACY_OCP_FILE = path.join(__dirname, 'ocp-clusters.json');

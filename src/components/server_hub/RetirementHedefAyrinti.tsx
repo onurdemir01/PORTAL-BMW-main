@@ -25,7 +25,7 @@ export default function RetirementHedefAyrinti({
   onIsBitti,
   onbellek,
   inPlace
-}: {
+}: Readonly<{
   rec: RtRecord;
   t: RtTarget;
   sekme: AyrintiSekme;
@@ -35,7 +35,7 @@ export default function RetirementHedefAyrinti({
   onIsBitti: () => void;
   onbellek?: CiktiOnbellegi;
   inPlace?: InPlaceBilgi;
-}) {
+}>) {
   // Alan yoksa (eski sunucu) "İş çıktısı" sekmesi gosterilmez; bos liste ise sekme kendi bos metnini soyler.
   const ciktiVar = t.awxIsleri !== undefined;
   const sekmeler: { k: AyrintiSekme; ad: string }[] = ciktiVar

@@ -60,7 +60,7 @@ export const prodRozetEtiketi = (g: { env: string | null; envGroup: string | nul
 export const prodOnayRedMi = (x: unknown) =>
   !!x && typeof x === 'object' && (x as { code?: unknown }).code === 'prod_onay';
 
-function ProdRozeti({ env, envGroup }: { env: string | null; envGroup: string | null }) {
+function ProdRozeti({ env, envGroup }: Readonly<{ env: string | null; envGroup: string | null }>) {
   return (
     <span
       className="text-[10px] font-semibold px-1.5 py-0.5 rounded border"
@@ -81,7 +81,7 @@ export function TopluXmlKapatBolumu({
   gonderiliyor,
   limit,
   onPlanla
-}: {
+}: Readonly<{
   gruplar: ShTopluXmlGrup[];
   secili: Set<string>;
   setSecili: (f: (s: Set<string>) => Set<string>) => void;
@@ -89,7 +89,7 @@ export function TopluXmlKapatBolumu({
   gonderiliyor: boolean;
   limit: number | null;
   onPlanla: () => void;
-}) {
+}>) {
   const secim = useMemo(() => xmlSecimi(gruplar, secili), [gruplar, secili]);
   const domainSayisi = gruplar.filter((g) => secili.has(domainAnahtari(g))).length;
   const prodSecili = gruplar.some((g) => g.prod && secili.has(domainAnahtari(g)));
@@ -260,7 +260,7 @@ export function XmlOnayPenceresi({
   uyari,
   onIptal,
   onOnayla
-}: {
+}: Readonly<{
   acik: boolean;
   baslik: string;
   aciklama: string;
@@ -270,7 +270,7 @@ export function XmlOnayPenceresi({
   onayMetni: string;
   onIptal: () => void;
   onOnayla: (prodOnay: boolean) => void;
-}) {
+}>) {
   const prodVar = kapsam.some((g) => g.prod);
   const jvmSayisi = kapsam.reduce((n, g) => n + g.jvms.length, 0);
   const hostSayisi = new Set(kapsam.map((g) => g.host)).size;

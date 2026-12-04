@@ -72,7 +72,7 @@ const SUBNET_DISI =
 const LISTEN_YOK = 'listen değerleri okunamadı (nginx denetim tablosu); listen IP kolonu boş.';
 const ipSirala = (xs: string[]) => xs.join(' ');
 
-function ListenIpleri({ ipler, disi }: { ipler: string[] | null; disi: string[] }) {
+function ListenIpleri({ ipler, disi }: Readonly<{ ipler: string[] | null; disi: string[] }>) {
   if (ipler == null) {
     return (
       <span style={{ color: 'var(--text-muted)' }} title={LISTEN_YOK}>
@@ -133,11 +133,11 @@ function Rozet({
   children,
   ton = 'notr',
   title
-}: {
+}: Readonly<{
   children: React.ReactNode;
   ton?: 'iyi' | 'uyari' | 'notr';
   title?: string;
-}) {
+}>) {
   const stil =
     ton === 'iyi'
       ? { background: 'var(--status-success-bg)', color: 'var(--status-success)' }
@@ -155,7 +155,7 @@ function Rozet({
   );
 }
 
-function Kullananlar({ xs }: { xs: NginxUpsKullanan[] }) {
+function Kullananlar({ xs }: Readonly<{ xs: NginxUpsKullanan[] }>) {
   const [hepsi, setHepsi] = useState(false);
   const SINIR = 4;
   const gor = hepsi ? xs : xs.slice(0, SINIR);
@@ -197,7 +197,7 @@ function Kullananlar({ xs }: { xs: NginxUpsKullanan[] }) {
   );
 }
 
-function SunucuUpstreamleri({ host, yenile }: { host: string; yenile: number }) {
+function SunucuUpstreamleri({ host, yenile }: Readonly<{ host: string; yenile: number }>) {
   const [veri, setVeri] = useState<NginxUpsDetayResult | null>(null);
   const [hata, setHata] = useState('');
   useEffect(() => {
@@ -386,7 +386,7 @@ function SunucuUpstreamleri({ host, yenile }: { host: string; yenile: number }) 
   );
 }
 
-function TersArama({ yenile }: { yenile: number }) {
+function TersArama({ yenile }: Readonly<{ yenile: number }>) {
   const [q, setQ] = useState('');
   const [sonuc, setSonuc] = useState<NginxUpsAramaResult | null>(null);
   const [bekle, setBekle] = useState(false);

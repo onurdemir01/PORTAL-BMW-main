@@ -35,11 +35,11 @@ const SM =
 export function ValuesCompare({
   tenantKey,
   paths
-}: {
+}: Readonly<{
   tenantKey: string;
   /** karşılaştırılacak dosyaların TAM yolları (/vhosting altı), cluster başına bir tane */
   paths: string[];
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [sonuc, setSonuc] = useState<CryptoOpsResult | null>(null);
   const [hata, setHata] = useState('');
@@ -281,7 +281,7 @@ export function CompareTable({
   sagEtiket,
   secili = [],
   onSec
-}: {
+}: Readonly<{
   compare: NonNullable<CryptoOpsResult['compare']>;
   masked: boolean;
   /** sutun basliklari icin istege bagli takma adlar (diff'te "canlı" / "uygulanacak") */
@@ -290,7 +290,7 @@ export function CompareTable({
   /** esitleme icin secili anahtarlar; `onSec` verilmezse secim sutunu HIC cizilmez */
   secili?: string[];
   onSec?: (anahtar: string) => void;
-}) {
+}>) {
   const bas = 'text-left font-medium px-2 py-1 whitespace-nowrap';
   const baslik = (i: number, cluster: string) => {
     if (i === 0 && solEtiket) {

@@ -23,7 +23,11 @@ const RIPPLE_BLUE = '#0085C0';
 const WYDEN_INK = '#101C3D';
 
 /** Bitcoin — ₿ işareti (turuncu daire içinde). */
-export function BitcoinIcon({ className = 'h-4 w-4', style, title = 'Crypto' }: IconProps) {
+export function BitcoinIcon({
+  className = 'h-4 w-4',
+  style,
+  title = 'Crypto'
+}: Readonly<IconProps>) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
       <title>{title}</title>
@@ -37,7 +41,7 @@ export function BitcoinIcon({ className = 'h-4 w-4', style, title = 'Crypto' }: 
 }
 
 /** Nginx — yeşil "N" işareti (altıgen gövde). */
-export function NginxIcon({ className = 'h-4 w-4', style, title = 'Nginx' }: IconProps) {
+export function NginxIcon({ className = 'h-4 w-4', style, title = 'Nginx' }: Readonly<IconProps>) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
       <title>{title}</title>
@@ -48,7 +52,7 @@ export function NginxIcon({ className = 'h-4 w-4', style, title = 'Nginx' }: Ico
 }
 
 /** Tux — sade penguen silüeti (Linux). */
-export function TuxIcon({ className = 'h-4 w-4', style, title = 'Linux' }: IconProps) {
+export function TuxIcon({ className = 'h-4 w-4', style, title = 'Linux' }: Readonly<IconProps>) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
       <title>{title}</title>
@@ -79,7 +83,11 @@ export function TuxIcon({ className = 'h-4 w-4', style, title = 'Linux' }: IconP
  * Ripple (Metaco'nun sahibi) — dalga halkaları işareti.
  * Resmî marka dosyası DEĞİL; sade bir temsil.
  */
-export function RippleIcon({ className = 'h-4 w-4', style, title = 'Ripple (Metaco)' }: IconProps) {
+export function RippleIcon({
+  className = 'h-4 w-4',
+  style,
+  title = 'Ripple (Metaco)'
+}: Readonly<IconProps>) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
       <title>{title}</title>
@@ -97,7 +105,7 @@ export function RippleIcon({ className = 'h-4 w-4', style, title = 'Ripple (Meta
  * Wyden — monogram "W".
  * Şirketin resmî logosu elimde YOK; bu bir YER TUTUCU. Resmî SVG gelince burası değişir.
  */
-export function WydenIcon({ className = 'h-4 w-4', style, title = 'Wyden' }: IconProps) {
+export function WydenIcon({ className = 'h-4 w-4', style, title = 'Wyden' }: Readonly<IconProps>) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
       <title>{title}</title>
@@ -121,7 +129,7 @@ export function DasIcon({
   className = 'h-4 w-4',
   style,
   title = 'DAS — Dijital Varlık'
-}: IconProps) {
+}: Readonly<IconProps>) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
       <title>{title}</title>
@@ -153,7 +161,11 @@ export function DasIcon({
  * GAR — Banka tarafı. Sütunlu banka binası: bankacılık için genel bir işaret.
  * Kurumun resmî logosu DEĞİL; marka dosyası kullanılmıyor.
  */
-export function GarIcon({ className = 'h-4 w-4', style, title = 'GAR — Banka' }: IconProps) {
+export function GarIcon({
+  className = 'h-4 w-4',
+  style,
+  title = 'GAR — Banka'
+}: Readonly<IconProps>) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} role="img" aria-label={title}>
       <title>{title}</title>
@@ -176,12 +188,12 @@ export function DomainIcon({
   app,
   className,
   style
-}: {
+}: Readonly<{
   domain: string;
   app?: string;
   className?: string;
   style?: React.CSSProperties;
-}) {
+}>) {
   if (domain === 'das') {
     return <DasIcon className={className} style={style} />;
   }
@@ -196,11 +208,11 @@ export function AppIcon({
   app,
   className,
   style
-}: {
+}: Readonly<{
   app: string;
   className?: string;
   style?: React.CSSProperties;
-}) {
+}>) {
   if (app === 'metaco') {
     return <RippleIcon className={className} style={style} />;
   }

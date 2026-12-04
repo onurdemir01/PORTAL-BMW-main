@@ -48,18 +48,18 @@ const JVMOPT_YASAK_XX = [
   'CompilerDirectivesFile'
 ];
 const JVMOPT_YASAK_D = [
-  'java\\.security\\.',
-  'java\\.ext\\.dirs',
-  'java\\.endorsed\\.dirs',
-  'java\\.class\\.path',
-  'java\\.library\\.path',
-  'java\\.system\\.class\\.loader',
-  'sun\\.boot\\.',
-  'com\\.sun\\.management\\.',
-  'jdk\\.attach\\.',
-  'java\\.rmi\\.server\\.',
-  'jboss\\.modules\\.system\\.pkgs',
-  'javax\\.net\\.ssl\\.'
+  String.raw`java\.security\.`,
+  String.raw`java\.ext\.dirs`,
+  String.raw`java\.endorsed\.dirs`,
+  String.raw`java\.class\.path`,
+  String.raw`java\.library\.path`,
+  String.raw`java\.system\.class\.loader`,
+  String.raw`sun\.boot\.`,
+  String.raw`com\.sun\.management\.`,
+  String.raw`jdk\.attach\.`,
+  String.raw`java\.rmi\.server\.`,
+  String.raw`jboss\.modules\.system\.pkgs`,
+  String.raw`javax\.net\.ssl\.`
 ];
 const JVMOPT_YASAK_RE = new RegExp(
   `^-XX:[+-]?(${JVMOPT_YASAK_XX.join('|')})|^-D(${JVMOPT_YASAK_D.join('|')})`

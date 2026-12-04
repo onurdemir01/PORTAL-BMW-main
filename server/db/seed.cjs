@@ -8,7 +8,7 @@
 // (bkz. server/db/portal-mssql.cjs + server/db/index.cjs adapter'i).
 'use strict';
 
-require('dotenv').config({ path: require('path').join(__dirname, '../../.env.local') });
+require('dotenv').config({ path: require('node:path').join(__dirname, '../../.env.local') });
 
 const { setupTables } = require('./mssql-setup.cjs');
 const db = require('./index.cjs');

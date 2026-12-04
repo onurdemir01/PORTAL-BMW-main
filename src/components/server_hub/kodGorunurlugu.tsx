@@ -21,11 +21,11 @@ export function KodGorunurSaglayici({
   goster,
   ad = kimlik,
   children
-}: {
+}: Readonly<{
   goster: boolean;
   ad?: (kod: string) => string;
   children: React.ReactNode;
-}) {
+}>) {
   const deger = React.useMemo(() => ({ goster, ad }), [goster, ad]);
   return <KodGorunurContext.Provider value={deger}>{children}</KodGorunurContext.Provider>;
 }

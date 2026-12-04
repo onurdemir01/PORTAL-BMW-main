@@ -15,7 +15,7 @@
 const UIS_BILESENLER = Object.freeze(['adapter', 'api', 'indexer', 'processor']);
 
 /** Regex icin kacis (release adi tenants.yml'den gelir ama yine de duz metin sayilir). */
-const kacis = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const kacis = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
  * Yeni tip deployment deseni: <release>-harmonize-uis-<bilesen>-<zincirAg>.

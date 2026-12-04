@@ -104,10 +104,10 @@ const HELP_SECTIONS: HelpSection[] = [
 function SpinningHourglassIcon({
   className = '',
   style = {}
-}: {
+}: Readonly<{
   className?: string;
   style?: React.CSSProperties;
-}) {
+}>) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -132,11 +132,11 @@ function CardShell({
   title,
   action,
   children
-}: {
+}: Readonly<{
   title: string;
   action?: React.ReactNode;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="card flex flex-col">
       <div className="flex items-center justify-between gap-2 px-6 pt-5 pb-3">
@@ -165,12 +165,12 @@ function StatusRow({
   label,
   detail,
   onClick
-}: {
+}: Readonly<{
   state: 'ok' | 'warn' | 'error' | 'unknown';
   label: string;
   detail?: string;
   onClick?: () => void;
-}) {
+}>) {
   const MAP = {
     ok: { Icon: CheckCircleIcon, color: 'var(--status-success)' },
     warn: { Icon: ExclamationTriangleIcon, color: 'var(--status-warning)' },

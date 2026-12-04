@@ -5,7 +5,7 @@ import { anahtarli, kisaDeger, type Fark } from './duzenleyici';
 
 const yolStili: React.CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: '0.8rem' };
 
-function Deger({ v }: { v: unknown }) {
+function Deger({ v }: Readonly<{ v: unknown }>) {
   const tam = JSON.stringify(v, null, 2) ?? String(v);
   return (
     <code className="truncate inline-block max-w-full align-bottom" title={tam} style={yolStili}>
@@ -14,7 +14,7 @@ function Deger({ v }: { v: unknown }) {
   );
 }
 
-function Cip({ v, ton }: { v: unknown; ton: 'ekle' | 'cikar' }) {
+function Cip({ v, ton }: Readonly<{ v: unknown; ton: 'ekle' | 'cikar' }>) {
   const ekle = ton === 'ekle';
   return (
     <span
@@ -35,11 +35,11 @@ function Grup({
   baslik,
   adet,
   children
-}: {
+}: Readonly<{
   baslik: string;
   adet: number;
   children: React.ReactNode;
-}) {
+}>) {
   if (!adet) {
     return null;
   }
@@ -58,7 +58,7 @@ function Grup({
 
 const yolGoster = (yol: string) => yol || '(kök)';
 
-export default function FarkOnizleme({ fark }: { fark: Fark }) {
+export default function FarkOnizleme({ fark }: Readonly<{ fark: Fark }>) {
   return (
     <div className="space-y-3" data-testid="fark-onizleme">
       <Grup baslik="Eklenen" adet={fark.eklenen.length}>

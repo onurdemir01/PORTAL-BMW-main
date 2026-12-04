@@ -111,7 +111,9 @@ function geriSayim(z: RtZamanlayici | undefined, simdi: number): { metin: string
 
 // SILME ADIMLARI: Sırada -> AWX'e gönderildi -> Çalışıyor -> Silindi. Her adim tamam/su an/bekliyor.
 type AdimDurum = 'tamam' | 'simdi' | 'bekliyor';
-function Adimlar({ adimlar }: { adimlar: { ad: string; durum: AdimDurum; alt?: string }[] }) {
+function Adimlar({
+  adimlar
+}: Readonly<{ adimlar: { ad: string; durum: AdimDurum; alt?: string }[] }>) {
   return (
     <ol
       className="flex flex-wrap items-start gap-x-1 gap-y-1 text-[11px]"
@@ -214,7 +216,11 @@ function Doner() {
   );
 }
 
-function WebCip({ w, simdi, onCikti }: { w: RtWeb2; simdi: number; onCikti?: () => void }) {
+function WebCip({
+  w,
+  simdi,
+  onCikti
+}: Readonly<{ w: RtWeb2; simdi: number; onCikti?: () => void }>) {
   const d = WEB_DURUM[w.status] || { etiket: w.status, ton: 'notr' as const };
   return (
     <div
@@ -258,13 +264,13 @@ export default function RetirementCanli({
   zamanlayici,
   isler,
   onCikti
-}: {
+}: Readonly<{
   targets: RtTarget[];
   kayitAtladi?: string | null;
   zamanlayici?: RtZamanlayici;
   isler?: RtIsler;
   onCikti?: (tid: number, ipucu: IsIpucu) => void;
-}) {
+}>) {
   const izlenen = targets.filter(
     (t) =>
       hedefAktif(t, kayitAtladi) ||

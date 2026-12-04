@@ -105,7 +105,7 @@ function nesilOku(v: string | null): NesilSecimi {
   return 'hepsi';
 }
 
-export function DurumRozeti({ durum }: { durum: KarsilastirmaDurumu }) {
+export function DurumRozeti({ durum }: Readonly<{ durum: KarsilastirmaDurumu }>) {
   const d = DURUM[durum] || DURUM.OLCULEMEDI;
   return (
     <Hap ton={d.ton} title={d.aciklama}>
@@ -128,7 +128,7 @@ const kod = (s: string) => (
   </code>
 );
 
-function GrupAyrintisi({ g }: { g: KarsilastirmaGrubu }) {
+function GrupAyrintisi({ g }: Readonly<{ g: KarsilastirmaGrubu }>) {
   return (
     <div
       className="space-y-3 px-4 py-3"
@@ -345,7 +345,7 @@ function satirlar(liste: UygulamaKarsilastirmasi[]): Satir[] {
   return out;
 }
 
-function Sonuclar({ y, tumOrtam }: { y: JvmKarsilastirmaYaniti; tumOrtam: boolean }) {
+function Sonuclar({ y, tumOrtam }: Readonly<{ y: JvmKarsilastirmaYaniti; tumOrtam: boolean }>) {
   const [acik, setAcik] = useState<Set<string>>(() => new Set());
   const degistir = (k: string) =>
     setAcik((s) => {

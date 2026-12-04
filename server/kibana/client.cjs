@@ -4,7 +4,7 @@
 // arama/dashboard entegrasyonu ertelendi (yalnizca canli erisim teyit edilirse yapilacak).
 'use strict';
 
-const net = require('net');
+const net = require('node:net');
 
 function isConfigured() {
   return !!(process.env.KIBANA_BASE_URL || '').trim();

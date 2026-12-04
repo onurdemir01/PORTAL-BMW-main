@@ -24,7 +24,14 @@ interface Props {
 type Asama = 'giris' | 'plan' | 'planHazir' | 'uygulaniyor' | 'bitti';
 const BEKLE_MS = 3000;
 
-export default function JvmParamDuzenle({ host, gen, jvm, uygulama, mevcut, onDegisti }: Props) {
+export default function JvmParamDuzenle({
+  host,
+  gen,
+  jvm,
+  uygulama,
+  mevcut,
+  onDegisti
+}: Readonly<Props>) {
   const [acik, setAcik] = useState(false);
   return (
     <>

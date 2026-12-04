@@ -69,7 +69,10 @@ const GIRDI_STIL: React.CSSProperties = {
   color: 'var(--text-primary)'
 };
 
-function Bilgi({ ton, children }: { ton: 'info' | 'warn' | 'danger'; children: React.ReactNode }) {
+function Bilgi({
+  ton,
+  children
+}: Readonly<{ ton: 'info' | 'warn' | 'danger'; children: React.ReactNode }>) {
   const renk =
     ton === 'danger'
       ? ['var(--status-danger)', 'var(--status-danger-bg)']
@@ -100,7 +103,7 @@ export function NodeDegisiklikModal({
   smartMod = 'onay',
   ocoGerekli = false,
   onSmartDegisti
-}: {
+}: Readonly<{
   tenant: Kiraci;
   grupId: string;
   /** null = grup henüz okunmadı (okuma sürüyor) */
@@ -118,7 +121,7 @@ export function NodeDegisiklikModal({
   ocoGerekli?: boolean;
   /** sunucu "Smart ayarı değişti" dediyse üst bileşen smartMod'u yeniden okur */
   onSmartDegisti?: () => void;
-}) {
+}>) {
   const [adim, setAdim] = useState(0);
   // rol -> yazılan değer. Yalnız burada; kırpılmaz (sır sessizce değişmesin).
   const [yeni, setYeni] = useState<Record<string, string>>({});

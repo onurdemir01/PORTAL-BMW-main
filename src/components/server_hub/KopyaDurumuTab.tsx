@@ -146,11 +146,11 @@ function KapatHucresi({
   g,
   aktifIsNo,
   onAc
-}: {
+}: Readonly<{
   g: ShKopyaGrubu;
   aktifIsNo: number | null;
   onAc: (g: ShKopyaGrubu) => void;
-}) {
+}>) {
   const d = kapatDugmesi(g, aktifIsNo);
   if (d.tur === 'yok') {
     return <span style={MUTED}>—</span>;
@@ -238,7 +238,7 @@ function kopyaBasligi(k: ShKopya) {
   return p.join(' · ');
 }
 
-function Parca({ k, kucuk = false }: { k: ShKopya; kucuk?: boolean }) {
+function Parca({ k, kucuk = false }: Readonly<{ k: ShKopya; kucuk?: boolean }>) {
   const d = KD_DURUM[k.durum];
   return (
     <span
@@ -259,7 +259,7 @@ function Parca({ k, kucuk = false }: { k: ShKopya; kucuk?: boolean }) {
 }
 
 /** Kopya başına bir parça, duruma göre sıralı (çalışan, kapalı, bilinmiyor): oran bir bakışta okunur. */
-export function KopyaCubugu({ g }: { g: ShKopyaGrubu }) {
+export function KopyaCubugu({ g }: Readonly<{ g: ShKopyaGrubu }>) {
   const sirali = [...g.copies].sort(
     (a, b) => KD_DURUM[a.durum].sira - KD_DURUM[b.durum].sira || a.host.localeCompare(b.host)
   );
@@ -276,7 +276,7 @@ export function KopyaCubugu({ g }: { g: ShKopyaGrubu }) {
   );
 }
 
-function OrtamRozeti({ env }: { env: string }) {
+function OrtamRozeti({ env }: Readonly<{ env: string }>) {
   const prod = env === 'PROD';
   return (
     <span
@@ -295,12 +295,12 @@ function OrtamRozeti({ env }: { env: string }) {
 export default function KopyaDurumuTab({
   onGoFindings,
   onRetirement
-}: {
+}: Readonly<{
   /** Bulgular sekmesine KOPYA_TUTARSIZ + uygulama adı süzgeciyle geçiş. */
   onGoFindings?: (f: { code: string; q: string; envGroup: string }) => void;
   /** BMW Hub › Retirement sayfası (liste; belirli kaydı açan derin bağlantı yok). */
   onRetirement?: () => void;
-}) {
+}>) {
   const gorunur = useSekmeGorunur();
   const [veri, setVeri] = useState<ShKopyaDurumuSonuc | null>(null);
   const [hata, setHata] = useState('');

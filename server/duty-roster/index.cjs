@@ -3,8 +3,8 @@
 // + 'duty-roster' config blob'u); artik duty_roster tablosunda tutulur. Merge anahtari
 // (duty_date, lower(email)) — eski stableKey `date::lower(email)` semantigiyle birebir ayni.
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const db = require('../db/index.cjs');
 
 const LEGACY_FILE = path.join(__dirname, '..', 'data', 'duty-roster.json');

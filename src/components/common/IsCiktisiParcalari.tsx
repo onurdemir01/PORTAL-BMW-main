@@ -34,12 +34,12 @@ export function CanliGosterge({
   suruyor,
   sonOkuma,
   gizli
-}: {
+}: Readonly<{
   g: CiktiGorunumu;
   suruyor: boolean;
   sonOkuma: number | null;
   gizli: boolean;
-}) {
+}>) {
   return (
     <>
       {suruyor && sonOkuma != null && (
@@ -61,14 +61,14 @@ export function CiktiDugmeleri({
   yenileIpucu,
   katmanda,
   ek
-}: {
+}: Readonly<{
   g: CiktiGorunumu;
   suruyor: boolean;
   yenile: () => void;
   yenileIpucu: string;
   katmanda: boolean;
   ek?: React.ReactNode;
-}) {
+}>) {
   // Buyut: katmandaki serit acilinca odak Kapat'a; katman kapaninca satir icindeki Buyut'a doner.
   const buyutRef = useRef<HTMLButtonElement>(null);
   const kapatRef = useRef<HTMLButtonElement>(null);
@@ -145,11 +145,11 @@ export function OkumaHatasiBandi({
   hata,
   durdu,
   yenile
-}: {
+}: Readonly<{
   hata: { deneme: number; sonraSn: number | null; mesaj: string } | null;
   durdu: boolean;
   yenile: () => void;
-}) {
+}>) {
   if (!hata) {
     return null;
   }
@@ -183,11 +183,11 @@ export function HataOzeti({
   ozet,
   aciklama,
   traceback
-}: {
+}: Readonly<{
   ozet: ReturnType<typeof hataOzeti>;
   aciklama?: string | null;
   traceback?: string | null;
-}) {
+}>) {
   return (
     <div
       role="alert"
@@ -238,12 +238,12 @@ export function CiktiAlani({
   yukseklik,
   enAz,
   govde
-}: {
+}: Readonly<{
   g: CiktiGorunumu;
   yukseklik: string;
   enAz: string;
   govde: React.ReactNode;
-}) {
+}>) {
   return (
     <div style={{ height: yukseklik, minHeight: enAz }}>
       {g.buyuk ? (
@@ -272,7 +272,7 @@ export function BuyukKatman({
   bantlar,
   govde,
   isaret
-}: {
+}: Readonly<{
   g: CiktiGorunumu;
   etiket: string;
   serit: React.ReactNode;
@@ -280,7 +280,7 @@ export function BuyukKatman({
   govde: React.ReactNode;
   /** Testlerin katmani bulmasi icin data-* nitelikleri. */
   isaret?: Record<string, string>;
-}) {
+}>) {
   const katmanRef = useRef<HTMLDivElement>(null);
   if (!g.buyuk) {
     return null;

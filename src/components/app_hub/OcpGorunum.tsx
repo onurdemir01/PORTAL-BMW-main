@@ -73,7 +73,7 @@ export function clusterPodlari(okumalar: OcpCanliOkuma[]) {
   return [...m.values()].sort((a, b) => a.cluster.localeCompare(b.cluster));
 }
 
-function CanliKart({ o, ortam }: { o: OcpCanliOkuma; ortam: string | null }) {
+function CanliKart({ o, ortam }: Readonly<{ o: OcpCanliOkuma; ortam: string | null }>) {
   const pod = podSayisi(o);
   const kisaltildi =
     !!o.podOzet && o.podOzet.toplam != null && o.podOzet.listelenen < o.podOzet.toplam;
@@ -277,7 +277,10 @@ function CanliKart({ o, ortam }: { o: OcpCanliOkuma; ortam: string | null }) {
   );
 }
 
-export default function OcpGorunum({ d, onYenile }: { d: OcpDetay; onYenile: () => void }) {
+export default function OcpGorunum({
+  d,
+  onYenile
+}: Readonly<{ d: OcpDetay; onYenile: () => void }>) {
   const ilk = Array.isArray(d.canli) ? d.canli : [];
   const [okumalar, setOkumalar] = useState<OcpCanliOkuma[]>(ilk);
   const [is, setIs] = useState<{ serverId: number; jobId: number; durum: string } | null>(null);

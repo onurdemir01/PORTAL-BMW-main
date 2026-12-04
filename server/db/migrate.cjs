@@ -13,7 +13,7 @@
 // calisirken "npm run migrate" BASKA bir veritabanina baglanabiliyor, sema/temizlik
 // islemleri calisan portalin gordugu DB'ye HIC ISLEMIYORDU. Sessiz ve tesbiti zor bir
 // tuzak: komut "tamamlandi" diyor ama portal degismiyor.
-const path0 = require('path');
+const path0 = require('node:path');
 const APP_ENV = String(process.env.APP_ENV || process.argv[2] || '')
   .trim()
   .toLowerCase();

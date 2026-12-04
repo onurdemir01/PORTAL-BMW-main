@@ -13,7 +13,7 @@ const KAYNAK_AD: Record<string, string> = {
   web: 'Web eşlemesi (sertifika envanteri)'
 };
 
-export default function WasGorunum({ d }: { d: WasDetay }) {
+export default function WasGorunum({ d }: Readonly<{ d: WasDetay }>) {
   // Ortam ozeti satirina tiklamak sunucu tablosunu o ortama suzer (JBoss gorunumuyle ayni).
   const [ortam, setOrtamHam] = useState('');
   // SURUM SUZGECI (2026-11-16, JBoss gorunumuyle ayni): surume tiklamak tabloyu o ortam + o surume suzer.

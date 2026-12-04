@@ -73,7 +73,7 @@ const EMPTY_FORM: FormState = {
 
 // Bir kaydın template ID'sinin nereden geldiğini gösterir — admin'in "neden bu araç
 // sohbette görünmüyor" sorusuna anında yanıt vermesi için (bkz. getEffectiveTemplateId).
-function SourceBadge({ row }: { row: PlaybookRegistryEntry }) {
+function SourceBadge({ row }: Readonly<{ row: PlaybookRegistryEntry }>) {
   if (row.awxTemplateId) {
     return <Badge className="bg-emerald-50 text-emerald-700">DB: #{row.awxTemplateId}</Badge>;
   }

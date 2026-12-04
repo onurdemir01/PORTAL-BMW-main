@@ -397,7 +397,7 @@ function erisimNedeni(ham) {
 // Bir uygulamaya BIREBIR ad ile eslenen JVM baska bir uygulamaya verilmez. 2-4'te ayni JVM'i iki
 // uygulama istiyorsa daha uzun (daha ozgul) uygulama adi alir. Eslesmeyen uygulama envanterde kalir
 // ama TARAMA JVM'I DEGILDIR (source 'envanter', yalnizEnvanter): eylem / kopya / sayac uretmez.
-const regexKacis = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const regexKacis = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 /**
  * @param {Array<{ app: string, domain?: string }>} apps  sunucunun envanter uygulamalari
  * @param {Array<{ name: string, group?: string, source?: string }>} jvms  sunucunun TARAMA JVM'leri

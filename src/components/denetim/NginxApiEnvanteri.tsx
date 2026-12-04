@@ -627,12 +627,12 @@ function ConfigRow({
   gruplar,
   open,
   onToggle
-}: {
+}: Readonly<{
   row: NginxApiConfigRow;
   gruplar: KatGrup[];
   open: boolean;
   onToggle: () => void;
-}) {
+}>) {
   return (
     <>
       <tr className="cursor-pointer hover:bg-[var(--bg-elevated)]/60" onClick={onToggle}>

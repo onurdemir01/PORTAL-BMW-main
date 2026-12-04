@@ -19,13 +19,13 @@ export function Hap({
   nabiz = false,
   ikon: Ikon,
   title
-}: {
+}: Readonly<{
   label: string;
   ton: Ton;
   nabiz?: boolean;
   ikon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   title?: string;
-}) {
+}>) {
   const v = TON[ton];
   return (
     <span
@@ -54,12 +54,12 @@ export function Cip({
   cerceve = false,
   title,
   children
-}: {
+}: Readonly<{
   ton?: Ton;
   cerceve?: boolean;
   title?: string;
   children: React.ReactNode;
-}) {
+}>) {
   const v = TON[ton];
   return (
     <span
@@ -84,14 +84,14 @@ export function UyariKutusu({
   eylem,
   vurgu = false,
   children
-}: {
+}: Readonly<{
   ton: 'hata' | 'uyari' | 'bilgi';
   baslik: React.ReactNode;
   rol?: 'alert' | 'status';
   eylem?: React.ReactNode;
   vurgu?: boolean;
   children?: React.ReactNode;
-}) {
+}>) {
   // bilgi = aksan (mavi): PF6'da --status-info MOR.
   const v = TON[ton === 'bilgi' ? 'aksan' : ton];
   const Ikon =
@@ -127,7 +127,11 @@ export function UyariKutusu({
   );
 }
 
-export function Sayac({ etiket, n, ton }: { etiket: string; n: number; ton?: 'uyari' | 'hata' }) {
+export function Sayac({
+  etiket,
+  n,
+  ton
+}: Readonly<{ etiket: string; n: number; ton?: 'uyari' | 'hata' }>) {
   const s = ton
     ? {
         background: TON[ton].zemin,
@@ -150,12 +154,12 @@ export function OzetHucre({
   alt,
   eylem,
   children
-}: {
+}: Readonly<{
   etiket: string;
   alt?: React.ReactNode;
   eylem?: React.ReactNode;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="min-w-0 px-4 py-3" style={{ background: 'var(--bg-surface)' }}>
       <dt className="text-[11px] font-medium leading-4" style={{ color: 'var(--text-secondary)' }}>
@@ -189,10 +193,10 @@ export type Kolon = {
 export function TabloIskelet({
   kolonlar,
   secimBasligi
-}: {
+}: Readonly<{
   kolonlar: Kolon[];
   secimBasligi?: React.ReactNode;
-}) {
+}>) {
   return (
     <>
       <colgroup>
@@ -236,11 +240,11 @@ export function SonucMetni({
   metin,
   hata,
   onCikti
-}: {
+}: Readonly<{
   metin: string;
   hata: boolean;
   onCikti?: () => void;
-}) {
+}>) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [acik, setAcik] = useState(false);
   const [tasiyor, setTasiyor] = useState(false);

@@ -19,14 +19,14 @@ export function Panel({
   children,
   className = '',
   dense = false
-}: {
+}: Readonly<{
   title?: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   dense?: boolean;
-}) {
+}>) {
   return (
     <section
       className={`rounded-xl border overflow-hidden ${className}`}
@@ -67,13 +67,13 @@ export function StatTile({
   value,
   tone = 'neutral',
   hint
-}: {
+}: Readonly<{
   icon?: React.ComponentType<{ className?: string }>;
   label: string;
   value: React.ReactNode;
   tone?: Tone;
   hint?: string;
-}) {
+}>) {
   const t = TONES[tone];
   return (
     <div
@@ -129,12 +129,12 @@ export function Pill({
   icon: Icon,
   children,
   title
-}: {
+}: Readonly<{
   tone?: Tone;
   icon?: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
   title?: string;
-}) {
+}>) {
   const t = TONES[tone];
   return (
     <span
@@ -155,10 +155,10 @@ export function Pill({
 export function TableShell({
   children,
   maxHeight = '28rem'
-}: {
+}: Readonly<{
   children: React.ReactNode;
   maxHeight?: string;
-}) {
+}>) {
   return (
     <div
       className="overflow-auto rounded-lg border"
@@ -178,11 +178,11 @@ export function Th({
   children,
   align = 'left',
   className = ''
-}: {
+}: Readonly<{
   children?: React.ReactNode;
   align?: 'left' | 'right' | 'center';
   className?: string;
-}) {
+}>) {
   return (
     <th
       className={`sticky top-0 z-10 px-3 py-2 font-semibold ${ALIGN[align]} whitespace-nowrap ${className}`}
@@ -198,12 +198,12 @@ export function Td({
   align = 'left',
   className = '',
   title
-}: {
+}: Readonly<{
   children?: React.ReactNode;
   align?: 'left' | 'right' | 'center';
   className?: string;
   title?: string;
-}) {
+}>) {
   return (
     <td
       className={`px-3 py-1.5 ${ALIGN[align]} ${className}`}
@@ -216,7 +216,7 @@ export function Td({
 }
 
 /** Satır içi kod parçası — sayfada onlarca yerde elle kuruluyordu. */
-export function Code({ children }: { children: React.ReactNode }) {
+export function Code({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <code
       className="px-1 py-0.5 rounded text-[0.9em] font-mono"
@@ -232,11 +232,11 @@ export function Note({
   tone = 'info',
   title,
   children
-}: {
+}: Readonly<{
   tone?: Tone;
   title?: React.ReactNode;
   children: React.ReactNode;
-}) {
+}>) {
   const t = TONES[tone];
   return (
     <div

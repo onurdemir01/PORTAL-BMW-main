@@ -232,7 +232,7 @@ const surumAnahtari = (v: string | null | undefined) =>
   surumCoz(v).bilinmiyor ? '(bilinmiyor)' : surumEtiketi(v);
 
 /** NGINX Plus sürümü: görünür, nötr (iyi/kötü rengi yok) küçük etiket. */
-function PlusRozeti({ plus }: { plus: { r: number; p: number | null } }) {
+function PlusRozeti({ plus }: Readonly<{ plus: { r: number; p: number | null } }>) {
   return (
     <span
       className="inline-flex items-center px-1 rounded-[4px] border text-[10.5px] font-semibold leading-[1.05rem] whitespace-nowrap"
@@ -249,7 +249,7 @@ function PlusRozeti({ plus }: { plus: { r: number; p: number | null } }) {
 }
 
 /** Tam sürüm: numara + (varsa) görünür Plus etiketi + tanınmayan ek olduğu gibi. */
-function SurumMetni({ v, sarilir }: { v: string; sarilir?: boolean }) {
+function SurumMetni({ v, sarilir }: Readonly<{ v: string; sarilir?: boolean }>) {
   const c = surumCoz(v);
   if (c.bilinmiyor) {
     return (
@@ -358,14 +358,14 @@ function SurumListesi({
   onSec,
   baslik,
   aktifSurum
-}: {
+}: Readonly<{
   items: [string, number][];
   sinir?: number;
   onSec?: (v: string) => void;
   baslik?: (v: string, c: number) => string;
   /** Sunucular'daki etkin sürüm süzgeci (surumAnahtari biçiminde); eşleşen rozet vurgulanır. */
   aktifSurum?: string;
-}) {
+}>) {
   const [hepsi, setHepsi] = useState(false);
   const sirali = [...items].sort((a, b) => surumKarsilastir(a[0], b[0]));
   if (!sirali.length) {
@@ -431,7 +431,7 @@ function DagilimSatirlari({
   aktif,
   sinir = 6,
   girinti
-}: {
+}: Readonly<{
   satirlar: DagilimSatir[];
   max: number;
   renk: string;
@@ -441,7 +441,7 @@ function DagilimSatirlari({
   aktif?: string;
   sinir?: number;
   girinti?: boolean;
-}) {
+}>) {
   const [hepsi, setHepsi] = useState(false);
   const gorunen = hepsi ? satirlar : satirlar.slice(0, sinir);
   const satirCls =
@@ -564,12 +564,12 @@ function SurumAileKarti({
   total,
   onSec,
   aktifSurum
-}: {
+}: Readonly<{
   items: NginxInvDist[];
   total: number;
   onSec: (v: string) => void;
   aktifSurum?: string;
-}) {
+}>) {
   // "unknown" / NULL / "(bilinmiyor)" ve "nginx/1.26.3" ile "1.26.3" aynı satırda toplanır.
   const birlesik = new Map<string, { sayi: number; hamlar: Set<string> }>();
   for (const i of items) {
@@ -709,11 +709,11 @@ function DiskHucresi({
   v,
   yol,
   tur = 'disk boyutu'
-}: {
+}: Readonly<{
   v: string | null;
   yol: string;
   tur?: string;
-}) {
+}>) {
   const g = gib(v);
   if (g == null) {
     const ham = String(v ?? '').trim();
@@ -732,7 +732,7 @@ function DiskHucresi({
   );
 }
 
-function ServisCipleri({ h, sinir = 4 }: { h: NginxInvHost; sinir?: number }) {
+function ServisCipleri({ h, sinir = 4 }: Readonly<{ h: NginxInvHost; sinir?: number }>) {
   const [hepsi, setHepsi] = useState(false);
   const liste = servisler(h);
   const elle = elleAdlar(h);
@@ -795,14 +795,14 @@ function DagilimKarti({
   total,
   onSec,
   satirli
-}: {
+}: Readonly<{
   title: string;
   items: NginxInvDist[];
   total: number;
   onSec?: (v: string) => void;
   /** Satır düzeni (Sürümler'deki nginx kartıyla aynı: etiket | çubuk | sayı | %). */
   satirli?: boolean;
-}) {
+}>) {
   const [hepsi, setHepsi] = useState(false);
   const max = Math.max(1, ...items.map((i) => i.count));
   const gorunen = hepsi ? items : items.slice(0, 6);
@@ -928,11 +928,11 @@ function ServiceSunuculari({
   service,
   hosts,
   unlisted
-}: {
+}: Readonly<{
   service: string;
   hosts: NginxInvHost[];
   unlisted: string[];
-}) {
+}>) {
   const surumler = sayac(hosts.map((h) => h.nginx_version));
   const digerUnlisted = service === 'too_many' ? [] : unlisted;
   return (
@@ -1018,7 +1018,10 @@ export function agDegeri(v: string | null | undefined): string | null {
   return t && t.toLowerCase() !== 'unknown' ? t : null;
 }
 // Sıralama ortak karşılaştırıcıda `numeric: true` ile yapılır: subnet 10.2.x, 10.10.x'ten önce gelir.
-function AgHucresi({ v, mono = false }: { v: string | null | undefined; mono?: boolean }) {
+function AgHucresi({
+  v,
+  mono = false
+}: Readonly<{ v: string | null | undefined; mono?: boolean }>) {
   const t = agDegeri(v);
   if (!t) {
     return (
@@ -1065,14 +1068,14 @@ function SiraTh({
   children,
   sag,
   title
-}: {
+}: Readonly<{
   k: SiraAnahtar;
   sira: { k: SiraAnahtar; yon: 1 | -1 };
   onSirala: (k: SiraAnahtar) => void;
   children: React.ReactNode;
   sag?: boolean;
   title?: string;
-}) {
+}>) {
   const aktif = sira.k === k;
   const Ok = aktif && sira.yon === -1 ? ChevronDownIcon : ChevronUpIcon;
   return (

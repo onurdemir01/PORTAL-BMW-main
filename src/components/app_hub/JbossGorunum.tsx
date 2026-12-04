@@ -50,7 +50,7 @@ const KAYNAK_METNI: Record<string, string> = {
  * anlayacagim"): durumun NEREDEN geldigi, ne zaman olculdugu, envanterle celisip celismedigi ve
  * elle dogrulama komutu.
  */
-function DurumKaniti({ j }: { j: JbossSunucu['jvmler'][number] }) {
+function DurumKaniti({ j }: Readonly<{ j: JbossSunucu['jvmler'][number] }>) {
   const kaynak = j.durumKaynagi || null;
   const celiski = (j.uyumsuzluk || []).filter((x) => x.startsWith('durum:'));
   return (
@@ -97,14 +97,14 @@ function SunucuSatiri({
   uygulama,
   onYenile,
   retirementOkunamadi
-}: {
+}: Readonly<{
   s: JbossSunucu;
   acik: boolean;
   onToggle: () => void;
   uygulama: string;
   onYenile?: () => void;
   retirementOkunamadi?: boolean;
-}) {
+}>) {
   const calisan = s.jvmler.filter((j) => j.calisiyor === true).length;
   const olculemeyen = s.jvmler.filter((j) => j.calisiyor == null).length;
   // RETIREMENT (2026-11-16): JVM hapiyla AYNI kural (retireDurumu). Retirement ile STOP edilmis / silinmis
@@ -463,7 +463,10 @@ function SunucuSatiri({
   );
 }
 
-export default function JbossGorunum({ d, onYenile }: { d: JbossDetay; onYenile?: () => void }) {
+export default function JbossGorunum({
+  d,
+  onYenile
+}: Readonly<{ d: JbossDetay; onYenile?: () => void }>) {
   const tumAnahtarlar = useMemo(
     () => satirAnahtarlari(d.sunucular.map((s) => `${s.host}|${s.uygulama}`)),
     [d.sunucular]

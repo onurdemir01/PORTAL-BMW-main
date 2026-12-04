@@ -45,7 +45,7 @@ export function RolloutApply({
   running,
   files,
   onApplied
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   namespace: string;
@@ -54,7 +54,7 @@ export function RolloutApply({
   running: string;
   files: ValuesFileOption[];
   onApplied?: () => void;
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [hedef, setHedef] = useState(files[0]?.path || '');
   const [fark, setFark] = useState<CryptoOpsResult | null>(null);

@@ -184,7 +184,7 @@ function FiloGovdesi({
   gosterilen,
   ozet,
   gecis
-}: {
+}: Readonly<{
   filo: NcServisFilo | null;
   /** Filodaki tüm uygulamalar (I58 filo eşitliği gizlenenleri de sayar). */
   uygulamalar: T.Uygulama[];
@@ -199,7 +199,7 @@ function FiloGovdesi({
   gosterilen: { u: T.Uygulama; d: T.SinifDurumu | null }[];
   ozet: OzetDurumu;
   gecis: T.GecisDurumu;
-}) {
+}>) {
   if (!filo?.hosts.length) {
     return (
       <Note tone="warning" title="Filo tanımlı değil">
@@ -275,12 +275,12 @@ function UygulamaTablosu({
   hostlar,
   ozet,
   gecis
-}: {
+}: Readonly<{
   satirlar: { u: T.Uygulama; d: T.SinifDurumu | null }[];
   hostlar: string[];
   ozet: OzetDurumu;
   gecis: T.GecisDurumu;
-}) {
+}>) {
   const bagOf = (u: T.Uygulama): OzetBagi => {
     if (ozet.durum === 'yukleniyor') {
       return { durum: 'yukleniyor' };
@@ -363,7 +363,7 @@ function UygulamaTablosu({
 }
 
 /** Geçiş hücresi: geçiş başına bir satır (set · tarih · DC); takvimde yoksa soluk, okunamadıysa uyarı rozeti. */
-function GecisHucre({ k }: { k: T.GecisKarari }) {
+function GecisHucre({ k }: Readonly<{ k: T.GecisKarari }>) {
   if (k.ton) {
     return (
       <span title={k.ipucu} data-testid="gecis" className="whitespace-nowrap">

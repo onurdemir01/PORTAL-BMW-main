@@ -55,7 +55,10 @@ const DEP_DURUM: Record<string, { metin: string; renk: string }> = {
   stopped: { metin: 'kapalı', renk: 'var(--text-muted)' }
 };
 
-function Bant({ ton, children }: { ton: 'info' | 'warn' | 'danger'; children: React.ReactNode }) {
+function Bant({
+  ton,
+  children
+}: Readonly<{ ton: 'info' | 'warn' | 'danger'; children: React.ReactNode }>) {
   const renk =
     ton === 'danger'
       ? ['var(--status-danger)', 'var(--status-danger-bg)']
@@ -74,7 +77,7 @@ function Bant({ ton, children }: { ton: 'info' | 'warn' | 'danger'; children: Re
   );
 }
 
-function Etiket({ ad, children }: { ad: string; children: React.ReactNode }) {
+function Etiket({ ad, children }: Readonly<{ ad: string; children: React.ReactNode }>) {
   return (
     <div className="min-w-0">
       <div className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
@@ -95,14 +98,14 @@ function GrupKarti({
   onBekleyen,
   admin,
   onOnizle
-}: {
+}: Readonly<{
   g: NodeGrup;
   degistir: { acik: boolean; neden: string | null };
   onDegistir: () => void;
   onBekleyen: (talepId: number) => void;
   admin: boolean;
   onOnizle: () => void;
-}) {
+}>) {
   const rozetler = grupRozetleri(g);
   const okundu = g.envler.length > 0;
   // Yeni tip tablo: okuma yapildiysa (okumaBekleniyor false) env'i olmayan grup da "okundu"dur;
@@ -334,13 +337,13 @@ function SmartOnizlemeModal({
   g,
   kaynak,
   onKapat
-}: {
+}: Readonly<{
   tenantKey: string;
   g: NodeGrup;
   /** /nodes yanıtından; önizleme yanıtı gelince o geçerli olur */
   kaynak?: 'crypto' | 'opsx' | null;
   onKapat: () => void;
-}) {
+}>) {
   const [sonuc, setSonuc] = useState<NodeSmartOnizleme | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const onizle = async () => {
@@ -442,7 +445,7 @@ export function NodePanel({
   okumaAralikMs = 4000,
   takipAralikMs,
   smartSurum = 0
-}: {
+}: Readonly<{
   tenantKey: string;
   /** /tenants `nodeOpen`: false ise istek atılmaz (sunucu da 403 döner) */
   nodeAcik?: boolean;
@@ -454,7 +457,7 @@ export function NodePanel({
   onAnkara?: (o: NodeEsTalepOnerisi) => void;
   okumaAralikMs?: number;
   takipAralikMs?: number;
-}) {
+}>) {
   const [data, setData] = useState<CryptoNodesResponse | null>(null);
   const [hata, setHata] = useState('');
   const [uyari, setUyari] = useState('');

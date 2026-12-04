@@ -36,14 +36,14 @@ export default function KosuSilOnayi({
   onKapat,
   onSilindi,
   onSecimdenCikar
-}: {
+}: Readonly<{
   kosular: SilinecekKosu[];
   toplu: boolean;
   onKapat: () => void;
   onSilindi: (silinen: NlSilinen[]) => void;
   /** Yalniz toplu: sunucunun silinemez dedigi kayitlari secimden cikarir. */
   onSecimdenCikar?: (idler: number[]) => void;
-}) {
+}>) {
   const [yazilan, setYazilan] = useState('');
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);

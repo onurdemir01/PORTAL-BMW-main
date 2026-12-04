@@ -53,10 +53,10 @@ const SIRA: Record<ShSeverity, number> = { danger: 3, warning: 2, info: 1, ok: 0
 export function BagsizKullanim({
   k,
   taramaMs
-}: {
+}: Readonly<{
   k: EarKullanim | null | undefined;
   taramaMs: number | null;
-}) {
+}>) {
   const [acilis] = useState(() => Date.now());
   const d = kullanimDurumu(k, taramaMs ?? acilis);
   if (!k || !d) {
@@ -90,14 +90,14 @@ function Bolum({
   domId,
   children,
   testId
-}: {
+}: Readonly<{
   baslik: React.ReactNode;
   acik: boolean;
   onAcik: (acik: boolean) => void;
   domId: string;
   children: React.ReactNode;
   testId?: string;
-}) {
+}>) {
   return (
     <details
       id={domId}
@@ -131,12 +131,12 @@ function AcilirEtiket({
   kurallar,
   onDegisti,
   onRetirementAc
-}: {
+}: Readonly<{
   e: ShRetireEtiketHer;
   kurallar: ShEtiketKurali[];
   onDegisti: () => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const [acik, setAcik] = useState(false);
   const kodGoster = useKodGorunur();
   return (
@@ -176,7 +176,7 @@ export default function SunucuPaneli({
   asBusy,
   detay,
   onTara
-}: {
+}: Readonly<{
   host: string;
   retire: ShRetireSonuc | null;
   onEtiketDegisti: () => void;
@@ -188,7 +188,7 @@ export default function SunucuPaneli({
   detay?: ShHostDetail | null;
   /** "Yeniden tara" düğmesi (verilmezse düğme yok). */
   onTara?: (host: string) => void;
-}) {
+}>) {
   const kodGoster = useKodGorunur();
   const kodAdi = useKodAdi();
   // Dogrulama adimi basligi: bulgu kodu ya da "R1 · ad"; kodlar kapaliyken okunur ad.

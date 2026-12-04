@@ -4,9 +4,9 @@
 // yolunu ASLA gormez — yalnizca opak token'i.
 'use strict';
 
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const db = require('../../db/index.cjs');
 const audit = require('../audit.cjs');
 const { chunk } = require('../../util/sql-chunk.cjs');

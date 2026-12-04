@@ -4,7 +4,7 @@
 // okunur (bkz. plan dosyasi B-new-2).
 'use strict';
 
-const path = require('path');
+const path = require('node:path');
 const db = require('../../db/index.cjs');
 const playbookRegistry = require('../../ansible/playbook-registry.cjs');
 const runner = require('../../ansible/runner.cjs');

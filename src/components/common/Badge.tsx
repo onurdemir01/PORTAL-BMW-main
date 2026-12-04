@@ -36,7 +36,7 @@ export default function Badge({
   weight = 'normal',
   className = '',
   children
-}: BadgeProps) {
+}: Readonly<BadgeProps>) {
   let colorClasses = '';
   if (level !== undefined) {
     const resolved: StatusLevel = KNOWN_LEVELS.has(level)

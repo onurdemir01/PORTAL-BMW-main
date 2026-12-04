@@ -10,10 +10,10 @@ import { QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 export default function YardimDugmesi({
   onClick,
   etiket = 'Nasıl kullanılır?'
-}: {
+}: Readonly<{
   onClick: () => void;
   etiket?: string;
-}) {
+}>) {
   return (
     <button
       type="button"

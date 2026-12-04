@@ -95,7 +95,7 @@ export function SsErisimBolumu({
   onChange,
   bozuk = false,
   search = ldapGroupSearch
-}: {
+}: Readonly<{
   mode: SsErisimModu;
   groups: string[];
   onChange: (next: { mode: SsErisimModu; groups: string[] }) => void;
@@ -103,7 +103,7 @@ export function SsErisimBolumu({
   bozuk?: boolean;
   /** test için enjekte edilebilir */
   search?: (q: string) => Promise<{ groups: LdapGroup[]; error?: string }>;
-}) {
+}>) {
   const secenekId = useId();
   const [q, setQ] = useState('');
   const [sonuc, setSonuc] = useState<LdapGroup[]>([]);

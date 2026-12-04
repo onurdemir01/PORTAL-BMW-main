@@ -19,7 +19,12 @@ interface EmptyStateProps {
 }
 
 // PatternFly EmptyState: ortalanmis gri ikon, 16px baslik, aciklama, birincil aksiyon.
-export default function EmptyState({ icon, title, description, action }: EmptyStateProps) {
+export default function EmptyState({
+  icon,
+  title,
+  description,
+  action
+}: Readonly<EmptyStateProps>) {
   return (
     <div className="flex flex-col items-center text-center py-12 px-6">
       {icon && (
@@ -56,11 +61,11 @@ export function TableEmptyRow({
   colSpan,
   title = 'Kayıt bulunamadı.',
   description
-}: {
+}: Readonly<{
   colSpan: number;
   title?: string;
   description?: string;
-}) {
+}>) {
   return (
     <tr>
       <td colSpan={colSpan} className="px-3 py-10 text-center">

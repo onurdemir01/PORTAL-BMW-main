@@ -9,11 +9,11 @@ export default function AramaKutusu({
   ilk,
   onSec,
   buyuk
-}: {
+}: Readonly<{
   ilk: string;
   onSec: (s: AppAramaSonucu) => void;
   buyuk: boolean;
-}) {
+}>) {
   const [q, setQ] = useState(ilk);
   const [sonuclar, setSonuclar] = useState<AppAramaSonucu[]>([]);
   const [okunamayan, setOkunamayan] = useState<{ tip: AppTip; hata: string }[]>([]);

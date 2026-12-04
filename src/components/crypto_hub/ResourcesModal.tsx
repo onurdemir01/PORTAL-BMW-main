@@ -195,7 +195,7 @@ function dosyaHucreleri(
   return out;
 }
 
-function KaynakEtiketi({ k }: { k: DosyaHucre['kaynak'] | 'canli' }) {
+function KaynakEtiketi({ k }: Readonly<{ k: DosyaHucre['kaynak'] | 'canli' }>) {
   const m = {
     dosya: { t: 'info' as const, m: 'dosya' },
     chart: { t: 'muted' as const, m: 'chart varsayılanı' },
@@ -210,7 +210,7 @@ function KaynakEtiketi({ k }: { k: DosyaHucre['kaynak'] | 'canli' }) {
   );
 }
 
-function Durum({ d }: { d: string }) {
+function Durum({ d }: Readonly<{ d: string }>) {
   const t = DURUM_TON[d] || 'muted';
   const Icon =
     t === 'ok'
@@ -230,7 +230,7 @@ function Durum({ d }: { d: string }) {
   );
 }
 
-function Baslik({ children }: { children: React.ReactNode }) {
+function Baslik({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div
       className="text-[11px] uppercase tracking-wide mb-1"
@@ -284,13 +284,13 @@ export function ResourcesModal({
   kind,
   name,
   onClose
-}: {
+}: Readonly<{
   tenant: CryptoTenant;
   tenantLabel: string;
   kind: string;
   name: string;
   onClose: () => void;
-}) {
+}>) {
   const { user } = useAuth();
   const admin = user?.role === 'Admin';
   const iptal = useRef(false);
@@ -1173,7 +1173,10 @@ export function ResourcesModal({
   );
 }
 
-function Liste({ baslik, satirlar }: { baslik: string; satirlar: { d: string; m: string }[] }) {
+function Liste({
+  baslik,
+  satirlar
+}: Readonly<{ baslik: string; satirlar: { d: string; m: string }[] }>) {
   if (!satirlar.length) {
     return null;
   }
@@ -1192,7 +1195,7 @@ function Liste({ baslik, satirlar }: { baslik: string; satirlar: { d: string; m:
 }
 
 /** Önizleme sonucu: kontroller, değişecek iş yükleri ve strateji, bekleyen farklar, eş dosyalar. */
-function PlanGorunumu({ p }: { p: CryptoResources }) {
+function PlanGorunumu({ p }: Readonly<{ p: CryptoResources }>) {
   const ok = p.plan?.durum === 'ok';
   return (
     <div className="space-y-2" data-testid="plan-sonuc">

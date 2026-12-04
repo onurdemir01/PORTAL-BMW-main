@@ -55,12 +55,12 @@ export function ValuesHistory({
   tenantLabel,
   namespace,
   files
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   namespace: string;
   files: ValuesFileOption[];
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [hedef, setHedef] = useState(files[0]?.path || '');
   const [liste, setListe] = useState<CryptoOpsResult | null>(null);

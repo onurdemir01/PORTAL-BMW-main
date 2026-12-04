@@ -57,7 +57,7 @@ const PERFORMANCE_HELP_SECTIONS: HelpSection[] = [
 
 // ── Ortak küçük bileşenler ────────────────────────────────────────────────────
 
-function SeverityBadge({ level }: { level: string }) {
+function SeverityBadge({ level }: Readonly<{ level: string }>) {
   const colors: Record<string, string> = {
     AVAILABILITY: 'bg-red-100 text-red-700',
     ERROR: 'bg-red-50 text-red-600',
@@ -76,7 +76,7 @@ function SeverityBadge({ level }: { level: string }) {
 }
 
 // Ham MCP metni — LLM'e yönelik formatlı çıktı; kullanıcıya katlanabilir gösterilir
-function RawText({ text }: { text?: string }) {
+function RawText({ text }: Readonly<{ text?: string }>) {
   const [open, setOpen] = useState(false);
   if (!text) {
     return null;
@@ -207,7 +207,10 @@ function entityNames(list: unknown): string[] {
   return (list as Record<string, unknown>[]).map((e) => String(e.name || '')).filter(Boolean);
 }
 
-function ProblemDetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+function ProblemDetailRow({
+  label,
+  children
+}: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div className="flex gap-2 text-sm">
       <span className="text-slate-400 w-28 flex-shrink-0">{label}</span>
@@ -217,7 +220,7 @@ function ProblemDetailRow({ label, children }: { label: string; children: React.
 }
 
 // Problem detayını okunur bir panel + ham metin fallback olarak gösterir.
-function ProblemDetailBody({ text }: { text: string }) {
+function ProblemDetailBody({ text }: Readonly<{ text: string }>) {
   const json = extractEmbeddedJson(text);
   if (!json) {
     // JSON ayıklanamadıysa (ör. hata mesajı) ham metni göster.
@@ -318,11 +321,11 @@ function ProblemDetailBody({ text }: { text: string }) {
   );
 }
 
-function ErrorBox({ msg }: { msg: string }) {
+function ErrorBox({ msg }: Readonly<{ msg: string }>) {
   return <div className="text-sm text-red-500 bg-red-50 rounded-xl px-4 py-3">{msg}</div>;
 }
 
-function Skeletons({ n = 3 }: { n?: number }) {
+function Skeletons({ n = 3 }: Readonly<{ n?: number }>) {
   return (
     <div className="space-y-2">
       {Array.from({ length: n }, (_, i) => (
@@ -333,7 +336,7 @@ function Skeletons({ n = 3 }: { n?: number }) {
 }
 
 // Bağlantı yok banner'ı — gerçek hata detayıyla
-function NotConfigured({ detail }: { detail?: string | null }) {
+function NotConfigured({ detail }: Readonly<{ detail?: string | null }>) {
   return (
     <div className="rounded-2xl border border-amber-100 bg-amber-50 px-5 py-6 text-sm text-amber-800 flex flex-col gap-2">
       <div className="font-semibold text-amber-900">Dynatrace MCP sunucusuna ulaşılamıyor</div>
@@ -354,7 +357,7 @@ function NotConfigured({ detail }: { detail?: string | null }) {
 
 // ── Tab 1: Problemler ─────────────────────────────────────────────────────────
 
-function ProblemsTab({ env }: { env: string }) {
+function ProblemsTab({ env }: Readonly<{ env: string }>) {
   const navigate = useNavigate();
   const [problems, setProblems] = useState<DtProblem[] | null>(null);
   const [rawText, setRawText] = useState<string>('');
@@ -585,7 +588,7 @@ const TIME_RANGES = [
   { label: 'Son 3 gün', value: 'now-3d' }
 ];
 
-function EventsTab({ env }: { env: string }) {
+function EventsTab({ env }: Readonly<{ env: string }>) {
   const [events, setEvents] = useState<DtEvent[] | null>(null);
   const [rawText, setRawText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -757,7 +760,7 @@ const ENTITY_TYPES = [
   'KUBERNETES_CLUSTER'
 ];
 
-function EntitiesTab({ env }: { env: string }) {
+function EntitiesTab({ env }: Readonly<{ env: string }>) {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [type, setType] = useState('SERVICE');
@@ -925,7 +928,7 @@ function EntitiesTab({ env }: { env: string }) {
 
 // ── Tab 4: Metrikler ──────────────────────────────────────────────────────────
 
-function MetricsTab({ env }: { env: string }) {
+function MetricsTab({ env }: Readonly<{ env: string }>) {
   const [search, setSearch] = useState('cpu.usage');
   const [listResult, setListResult] = useState('');
   const [selector, setSelector] = useState('');
@@ -1065,10 +1068,10 @@ function pickField(item: Record<string, unknown>, keys: string[]): string | null
 function InstanaItemCard({
   item,
   onAskAi
-}: {
+}: Readonly<{
   item: InstanaItem;
   onAskAi: (title: string) => void;
-}) {
+}>) {
   const [open, setOpen] = useState(false);
   const title = pickField(item, TITLE_KEY_CANDIDATES) || '(başlıksız kayıt)';
   const status = pickField(item, STATUS_KEY_CANDIDATES);

@@ -4,8 +4,8 @@
 // bu portalin kendi tablosu DEGIL, salt-okunur sorgulanir.
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const inventoryDb = require('../../inventory/mssql.cjs');
 const jobs = require('./jobs.cjs');
 const requests = require('./requests.cjs');
@@ -476,7 +476,7 @@ async function transfer(requestRow, selected) {
 }
 
 function cryptoRandomId() {
-  return require('crypto').randomBytes(16).toString('hex');
+  return require('node:crypto').randomBytes(16).toString('hex');
 }
 
 module.exports = {

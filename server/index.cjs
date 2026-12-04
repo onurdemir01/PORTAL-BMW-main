@@ -10,7 +10,7 @@
 //   3) .env            → ortak/varsayilan fallback
 // APP_ENV `APP_ENV` env'inden veya ilk CLI argumanindan gelir (or. `node server/index.cjs prod`).
 // APP_ENV bossa davranis eskisiyle BIREBIR aynidir (geriye donuk uyum).
-const path0 = require('path');
+const path0 = require('node:path');
 const APP_ENV = String(process.env.APP_ENV || process.argv[2] || '')
   .trim()
   .toLowerCase();
@@ -60,7 +60,7 @@ require('./log.cjs').install({ root: path0.resolve(__dirname, '..'), envName: AP
 const { nodeGuvenlikDurumu, telafiKorumalariniKur } = require('./node-guvenlik.cjs');
 const TELAFI = telafiKorumalariniKur();
 
-const path = require('path');
+const path = require('node:path');
 const { resolveTrustProxy, globalErrorMiddleware } = require('./util/guvenlik-yardimci.cjs');
 
 // A0: yakalanmamis promise reddi / istisna GUARD'i — Express'in kendi hata-yakalama

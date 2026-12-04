@@ -22,7 +22,7 @@ const FILO: Record<string, { etiket: string; renk: string; zemin: string }> = {
   bilinmiyor: { etiket: 'filo bilinmiyor', renk: 'var(--text-muted)', zemin: 'var(--bg-elevated)' }
 };
 
-function Uygulama({ c }: { c: NginxTanimCevap }) {
+function Uygulama({ c }: Readonly<{ c: NginxTanimCevap }>) {
   if (!c.application) {
     return (
       <span
@@ -53,12 +53,12 @@ export default function NginxTanimOkuma({
   service,
   namespace,
   application
-}: {
+}: Readonly<{
   env: string;
   service: string;
   namespace?: string;
   application?: string;
-}) {
+}>) {
   const [veri, setVeri] = useState<NginxTanimlar | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [q, setQ] = useState('');

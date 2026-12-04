@@ -74,7 +74,7 @@ export function buildMetadataTemplate(fields: SmartField[]): string {
 
 /** Smart alan kaydinin bilinen dort alan disindaki her seyi: secenek listeleri (dizi) satir satir,
  *  digerleri "ad: deger". Secenek nesnelerinde ad/deger/TechValue benzeri alanlar one cikarilir. */
-export function SmartFieldExtra({ f }: { f: SmartField }) {
+export function SmartFieldExtra({ f }: Readonly<{ f: SmartField }>) {
   const KNOWN = new Set([
     'ElementName',
     'elementName',
@@ -134,7 +134,7 @@ export function SmartFieldExtra({ f }: { f: SmartField }) {
 }
 
 /** "Alanlari Getir" sonucunun tablosu. Ilk sutun GONDERILECEK ANAHTARdir (ElementName). */
-export function SmartFieldsTable({ fields }: { fields: SmartField[] }) {
+export function SmartFieldsTable({ fields }: Readonly<{ fields: SmartField[] }>) {
   if (fields.length === 0) {
     return (
       <p className="text-[11px] text-[var(--text-muted)] p-2">

@@ -3,9 +3,9 @@
 // Eski server/data/important-links.json dosyasi ve 'links' config blob'u yalnizca
 // tek seferlik ilk goc (import) kaynagi olarak okunur — artik yazilmaz.
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
-const { randomUUID } = require('crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
 const db = require('../db/index.cjs');
 
 const LEGACY_LINKS_FILE = path.join(__dirname, '../data/important-links.json');

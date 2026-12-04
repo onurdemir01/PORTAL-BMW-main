@@ -70,7 +70,7 @@ export default function AyarDuzenleyici({
   onGonder,
   onIptal,
   onSil
-}: Props) {
+}: Readonly<Props>) {
   const tur = kontrolTuru(meta, cv);
   const ipucuId = `${id}-ipucu`;
   const hataId = `${id}-hata`;

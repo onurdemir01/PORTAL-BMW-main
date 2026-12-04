@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Kalite kapıları: 2026-12-04 doğrudan commit'leri, K20 ve K19 yeniden yeşil)
+
+- **K20:** bugünkü PR'sız commit'ler `main` CI'ını shellcheck'te kırmızı bıraktı (SC2209, `spa_package_host.sh` `STEP=write` komut adı); testler ve Sonar hiç koşmadı. `STEP='write'` (davranış aynı). Yeni betik bekçileri SPI81-SPI89 Linux'ta (bash 5 + Jinja2) yeşil (78 test, 77 geçti, 1 gerekçeli atlama).
+- **K19 güvenilirlik A'ya döndü:** bugünkü iki bulgu: `SpaOrtamMatrisi.tsx` onay kutusu etiketinde belirsiz JSX boşluğu (S6772, metin `<span>` içinde), `SpaOzetBarlar.tsx` servis rengi karması `codePointAt` (S7758).
+- **K19 koku tavanı 46541 → 46024:** bugünkü kod tavanı aşıyordu (46747). Davranışsız mekanik düzeltmeler: React bileşen props'u `Readonly<…>` (S6759, 635), yerleşik modüllerde `node:` öneki (S7772, 73), yalnız `\\` kaçışlı dizgiler `String.raw` (S7780; kaynak metni bekçisi olan üç yer eski hâliyle).
+
 ### Added (Nginx Hub › SPA Uygulamaları: Eşitle düğmesi, OpenShift sürümüne eşitleme, 2026-12-04)
 
 - **Kullanıcı kararı Q1 (I29, I58):** OpenShift'teki doğru sürümü filonun bütün sunucularına kuran / eşitleyen düğme. Paket kurulumu akışı (plan → "PROD" yazarak onay → uygula, 2 saatlik plan bağı, eşzamanlı iş ve 24 saatlik yakın kurulum kapıları, yalnız Admin) ikinci aday türüyle genişledi.

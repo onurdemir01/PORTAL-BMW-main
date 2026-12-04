@@ -19,9 +19,9 @@ const EXAMPLES = [
 
 export default function QueryHelpPanel({
   onInsertExample
-}: {
+}: Readonly<{
   onInsertExample: (sql: string) => void;
-}) {
+}>) {
   const [tables, setTables] = useState<string[]>([]);
   const [aliases, setAliases] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState<string | null>(null);

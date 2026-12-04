@@ -74,7 +74,7 @@ function normalizeLoginInput(ham, { searchAttr = 'sAMAccountName' } = {}) {
   if (ters.length > 2) {
     return hata(
       'gecersiz',
-      'Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\\kullanici'
+      String.raw`Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\kullanici`
     );
   }
   if (ters.length === 2) {
@@ -82,7 +82,7 @@ function normalizeLoginInput(ham, { searchAttr = 'sAMAccountName' } = {}) {
     if (!NETBIOS.test(d) || !u) {
       return hata(
         'gecersiz',
-        'Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\\kullanici'
+        String.raw`Kullanıcı adı biçimi tanınmadı. Örnek: kullanici veya KURUM\kullanici`
       );
     }
     const izinli = liste('AUTH_ALLOWED_DOMAINS');
@@ -102,7 +102,7 @@ function normalizeLoginInput(ham, { searchAttr = 'sAMAccountName' } = {}) {
     if (domain) {
       return hata(
         'gecersiz',
-        'Alan adını iki kez yazmayın: "KURUM\\kullanici" ya da "kullanici@kurum".'
+        String.raw`Alan adını iki kez yazmayın: "KURUM\kullanici" ya da "kullanici@kurum".`
       );
     }
     const yerel = s.slice(0, at);

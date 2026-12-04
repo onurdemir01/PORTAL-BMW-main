@@ -34,7 +34,7 @@ function deger(v: unknown): string {
   }
 }
 
-export function AlanFarkListesi({ farklar }: { farklar: AlanFarki[] }) {
+export function AlanFarkListesi({ farklar }: Readonly<{ farklar: AlanFarki[] }>) {
   if (!farklar.length) {
     return <p className="text-gray-400">Alan farkı yok.</p>;
   }
@@ -56,14 +56,14 @@ function Dugmeler({
   pasif,
   tehlikeli,
   testId
-}: {
+}: Readonly<{
   onIptal: () => void;
   onTamam: () => void;
   tamamMetni: string;
   pasif: boolean;
   tehlikeli?: boolean;
   testId?: string;
-}) {
+}>) {
   return (
     <div className="flex items-center justify-end gap-2 w-full">
       <button
@@ -97,12 +97,12 @@ export function SurveyYazPenceresi({
   to,
   onKapat,
   onBitti
-}: {
+}: Readonly<{
   satir: SsTasimaSatiri;
   to: number;
   onKapat: () => void;
   onBitti: () => void;
-}) {
+}>) {
   const [detay, setDetay] = useState<SsTasimaDetay | null>(null);
   const [hata, setHata] = useState('');
   const [onay, setOnay] = useState(false);
@@ -252,12 +252,12 @@ export function DenemePenceresi({
   to,
   onKapat,
   onBitti
-}: {
+}: Readonly<{
   satir: SsTasimaSatiri;
   to: number;
   onKapat: () => void;
   onBitti: () => void;
-}) {
+}>) {
   const toT = satir.hedefTemplate?.id ?? 0;
   const [metin, setMetin] = useState('{}');
   const [dogrulama, setDogrulama] = useState<{
@@ -519,12 +519,12 @@ export function TasiPenceresi({
   to,
   onKapat,
   onBitti
-}: {
+}: Readonly<{
   satir: SsTasimaSatiri;
   to: number;
   onKapat: () => void;
   onBitti: () => void;
-}) {
+}>) {
   const denemeVar = !!satir.deneme?.gecerli;
   const [denemesiz, setDenemesiz] = useState(false);
   const [gerekce, setGerekce] = useState('');
@@ -630,11 +630,11 @@ export function GeriAlPenceresi({
   satir,
   onKapat,
   onBitti
-}: {
+}: Readonly<{
   satir: SsTasimaSatiri;
   onKapat: () => void;
   onBitti: () => void;
-}) {
+}>) {
   const [o, setO] = useState<GeriAlOnizleme | null>(null);
   const [hata, setHata] = useState('');
   const [onay, setOnay] = useState(false);

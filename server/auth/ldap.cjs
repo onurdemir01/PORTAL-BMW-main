@@ -1,7 +1,7 @@
 // server/auth/ldap.cjs — ldapts tabanli LDAP/LDAPS kimlik dogrulama
 'use strict';
 
-const fs = require('fs');
+const fs = require('node:fs');
 const { Client } = require('ldapts');
 const { normalizeUsername } = require('./utils.cjs');
 
@@ -12,11 +12,11 @@ function isConfigured() {
 // RFC 4515 filtre kacis
 function escapeFilter(str) {
   return String(str)
-    .replaceAll('\\', '\\5c')
-    .replaceAll('*', '\\2a')
-    .replaceAll('(', '\\28')
-    .replaceAll(')', '\\29')
-    .replaceAll('\0', '\\00');
+    .replaceAll('\\', String.raw`\5c`)
+    .replaceAll('*', String.raw`\2a`)
+    .replaceAll('(', String.raw`\28`)
+    .replaceAll(')', String.raw`\29`)
+    .replaceAll('\0', String.raw`\00`);
 }
 
 // Guvenli varsayilan: sertifika dogrulamasi ACIK. Sadece bilincli bir opt-out

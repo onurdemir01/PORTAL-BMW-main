@@ -87,11 +87,11 @@ export function InPlaceUyari({
   hedefler,
   baglam = 'kayit',
   kayittakiler
-}: {
+}: Readonly<{
   hedefler: InPlaceHedef[];
   baglam?: 'kayit' | 'stop';
   kayittakiler?: InPlaceHedef[];
-}) {
+}>) {
   const l = inPlaceOzeti(hedefler, kayittakiler);
   if (!l.length) {
     return null;
@@ -355,12 +355,12 @@ export function InPlaceKontrol({
   diger,
   kayitta = [],
   kaynak
-}: {
+}: Readonly<{
   asama: InPlaceAsama;
   diger?: number[] | null;
   kayitta?: number[];
   kaynak?: 'kayit' | 'kesif' | null;
-}) {
+}>) {
   const baslik = ayir(diger, kayitta).birlikte
     ? 'In-place: diğer kurulum da bu kayıtta hedef'
     : asama === 'suruyor'

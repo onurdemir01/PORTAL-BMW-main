@@ -30,13 +30,13 @@ function Tile({
   tone,
   active,
   onClick
-}: {
+}: Readonly<{
   n: number;
   l: string;
   tone?: 'danger' | 'warning';
   active?: boolean;
   onClick?: () => void;
-}) {
+}>) {
   return (
     <button
       onClick={onClick}
@@ -95,10 +95,10 @@ function countOf(h: NcOrphanHost, kind: Kind): number {
 export function OrphansTab({
   onOpen,
   isAdmin
-}: {
+}: Readonly<{
   onOpen: (host: string) => void;
   isAdmin?: boolean;
-}) {
+}>) {
   // SECIM SUNUCU BAZINDA (2026-09-26, kullanici istegi): temizlik isi tek sunucuda
   // kosar, cunku karantina ve nginx -t o sunucunun kendi gercegidir. Filoyu tek
   // dugmeyle temizlemek, bir sunucudaki yanlisi on sunucuya birden yayardi.
@@ -655,11 +655,11 @@ function Section({
   title,
   empty,
   children
-}: {
+}: Readonly<{
   title: string;
   empty: string;
   children: React.ReactNode[];
-}) {
+}>) {
   return (
     <div
       className="rounded-lg border p-3"
@@ -685,14 +685,14 @@ function FileRow({
   owner,
   tag,
   pick
-}: {
+}: Readonly<{
   path: string;
   size: number;
   mtime: string | null;
   owner?: string | null;
   tag?: string;
   pick?: { on: boolean; toggle: () => void };
-}) {
+}>) {
   return (
     <div
       className="flex items-center gap-2 py-1 border-t font-mono text-[11px]"

@@ -226,14 +226,14 @@ export default function KosuCiktisi({
   basladi,
   onBitti,
   yukseklik = 'min(28rem, calc(100dvh - 22rem))'
-}: {
+}: Readonly<{
   kosuId: number;
   etiket: string;
   awxJobId?: number | null;
   basladi?: string | null;
   onBitti?: () => void;
   yukseklik?: string;
-}) {
+}>) {
   const c = useKosuCiktisi(kosuId, { onBitti, etiket });
   const suruyor = !!c.sonOkuma && !c.bitti;
   const g = useCiktiGorunumu({ suruyor, gizli: c.gizli });

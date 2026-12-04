@@ -44,7 +44,7 @@ export function ProdOnayPenceresi({
   children,
   onIptal,
   onOnayla
-}: {
+}: Readonly<{
   acik: boolean;
   baslik: string;
   onayMetni: string;
@@ -62,7 +62,7 @@ export function ProdOnayPenceresi({
   onIptal: () => void;
   /** prodOnay yalnız prod kapsamda true; onayAdi prod + adGerekli'de yazılan ad, aksi halde ''. */
   onOnayla: (prodOnay: boolean, onayAdi: string) => void;
-}) {
+}>) {
   const [prodIsaret, setProdIsaret] = useState(false);
   const [yazilanAd, setYazilanAd] = useState('');
   const adId = useId();

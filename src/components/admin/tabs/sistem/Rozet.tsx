@@ -22,11 +22,11 @@ export default function Rozet({
   ton,
   ikon,
   children
-}: {
+}: Readonly<{
   ton: RozetTonu;
   ikon?: React.ReactNode;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <span
       className={`pf-label pf-label--${ton}`}

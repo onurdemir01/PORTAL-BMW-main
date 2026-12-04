@@ -165,7 +165,7 @@ export function onayMetni(ogeler: ShTopluOge[], isBasina: number | null = null):
   );
 }
 
-function Rozet({ durum }: { durum: string }) {
+function Rozet({ durum }: Readonly<{ durum: string }>) {
   const renk = kirmiziMi(durum)
     ? 'var(--status-danger)'
     : durum === 'BITTI'
@@ -189,13 +189,13 @@ function AdayTablosu({
   secili,
   setSecili,
   kilitli
-}: {
+}: Readonly<{
   baslik: string;
   satirlar: ShTopluAday[];
   secili: Set<string>;
   setSecili: (f: (s: Set<string>) => Set<string>) => void;
   kilitli: boolean;
-}) {
+}>) {
   return (
     <TopluAdayTablosu
       satirlar={satirlar}
@@ -226,7 +226,7 @@ function AdayTablosu({
   );
 }
 
-function OgeTablosu({ ogeler }: { ogeler: ShTopluOge[] }) {
+function OgeTablosu({ ogeler }: Readonly<{ ogeler: ShTopluOge[] }>) {
   return (
     <div
       className="overflow-x-auto rounded-lg border"

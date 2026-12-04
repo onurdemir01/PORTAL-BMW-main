@@ -68,7 +68,7 @@ export function KapsamSecici({
   disabled = false,
   secimYok = false,
   radioAdi
-}: {
+}: Readonly<{
   ad: string;
   deger: KapsamDegeri;
   onChange: (k: KapsamDegeri) => void;
@@ -77,7 +77,7 @@ export function KapsamSecici({
   secimYok?: boolean;
   /** Dışarıdaki radyolarla aynı grup (klavye ile gezinme). */
   radioAdi?: string;
-}) {
+}>) {
   const [liste, setListe] = useState<EarOrtamSayisi[] | null>(null);
   const turId = useId();
   const [hata, setHata] = useState('');
@@ -200,11 +200,11 @@ function Alan({
   baslik,
   aciklama,
   children
-}: {
+}: Readonly<{
   baslik: string;
   aciklama: string;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="grid grid-cols-[8rem_1fr] gap-2 items-start py-1">
       <div className="text-xs font-medium pt-1">{baslik}</div>
@@ -223,11 +223,11 @@ export function PlanKarti({
   plan,
   ozet,
   onKaydedildi
-}: {
+}: Readonly<{
   plan: 'p1' | 'p2';
   ozet: EarOzet;
   onKaydedildi: () => void;
-}) {
+}>) {
   const a = ozet.ayarlar;
   const varsayilan = (k: EarPlanAlani) =>
     a.tanimlar.find((t) => t.anahtar === `${plan}_${k}`)?.varsayilan ?? '';
@@ -454,10 +454,10 @@ export function PlanKarti({
 export function PlanlarGorunum({
   ozet,
   onKaydedildi
-}: {
+}: Readonly<{
   ozet: EarOzet;
   onKaydedildi: () => void;
-}) {
+}>) {
   const d = ozet.ayarlar.deger;
   // Kaydedilen değer değişince kart yeniden kurulur (taslak sıfırlanır; effect'te setState yok).
   const anahtar = (p: string) =>

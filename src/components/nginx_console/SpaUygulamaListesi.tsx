@@ -24,7 +24,7 @@ export default function SpaUygulamaListesi({
   satirlar,
   ekipOkunamadi,
   onClose
-}: {
+}: Readonly<{
   baslik: string;
   /** Listenin türü: "Durum" sütunu buna göre (RP listesinde RP kararı). */
   tur: G.ListeTuru;
@@ -32,7 +32,7 @@ export default function SpaUygulamaListesi({
   /** Sahiplik tabloları okunamadı (Özet yanıtı okunamadi.ekip): "bilinmiyor" değil, okunamadı. */
   ekipOkunamadi: string | null;
   onClose: () => void;
-}) {
+}>) {
   const [q, setQ] = useState('');
   const liste = useMemo(() => {
     const n = q.trim().toLocaleLowerCase('tr');

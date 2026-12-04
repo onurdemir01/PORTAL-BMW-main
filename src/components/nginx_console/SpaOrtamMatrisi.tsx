@@ -52,7 +52,10 @@ const SINIF_SECENEK: { id: Sinif; ad: string }[] = [
   { id: 'olculemedi', ad: 'sınıfı ölçülemedi' }
 ];
 
-function Hucre({ h, onAc }: { h: SpaMatrisHucre | undefined; onAc: (h: SpaMatrisHucre) => void }) {
+function Hucre({
+  h,
+  onAc
+}: Readonly<{ h: SpaMatrisHucre | undefined; onAc: (h: SpaMatrisHucre) => void }>) {
   if (!h) {
     return (
       <Td>
@@ -103,7 +106,7 @@ function Hucre({ h, onAc }: { h: SpaMatrisHucre | undefined; onAc: (h: SpaMatris
   );
 }
 
-function AyrintiPenceresi({ h, onClose }: { h: SpaMatrisHucre; onClose: () => void }) {
+function AyrintiPenceresi({ h, onClose }: Readonly<{ h: SpaMatrisHucre; onClose: () => void }>) {
   const [d, setD] = useState<SpaOzetAyrinti | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const app = h.anahtar.split('|')[1] || '';
@@ -213,11 +216,11 @@ function Sayfalama({
   sayfa,
   toplam,
   onSayfa
-}: {
+}: Readonly<{
   sayfa: number;
   toplam: number;
   onSayfa: (n: number) => void;
-}) {
+}>) {
   if (toplam <= BOYUT) {
     return null;
   }
@@ -254,11 +257,11 @@ function ServisSekmeleri({
   data,
   servis,
   onServis
-}: {
+}: Readonly<{
   data: SpaMatrisYanit;
   servis: string;
   onServis: (s: string) => void;
-}) {
+}>) {
   const sec = data.servisler.find((x) => x.servis === servis);
   return (
     <div className="space-y-1">
@@ -493,7 +496,7 @@ export default function SpaOrtamMatrisi() {
           style={{ color: 'var(--text-secondary)' }}
         >
           <input type="checkbox" checked={sorunlu} onChange={(e) => setSorunlu(e.target.checked)} />
-          Yalnız sorunlu
+          <span>Yalnız sorunlu</span>
         </label>
         <span className="text-xs tabular-nums" style={soluk} data-testid="matris-sayi">
           {data?.toplam == null ? '' : `${fmtNumber(data.toplam)} uygulama`}

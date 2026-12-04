@@ -130,7 +130,7 @@ export default function SpaInternetEnvanter() {
   );
 }
 
-function ServisSayfasi({ sayfa, ozet }: { sayfa: I.Sayfa; ozet: OzetDurumu }) {
+function ServisSayfasi({ sayfa, ozet }: Readonly<{ sayfa: I.Sayfa; ozet: OzetDurumu }>) {
   const bagOf = (r: I.Satir['r']): I.OzetBagi => {
     if (ozet.durum === 'yukleniyor') {
       return { durum: 'yukleniyor' };
@@ -317,7 +317,7 @@ const yerMetni = (y: readonly string[]) =>
   y.map((x) => (x === '@host' ? "kendi vhost'unda" : `${I.servisAdi(x)} servisinde`)).join(', ');
 
 /** I38: eski filoda olup yeni sunucularda eksik location'lar (SPA kuralına bakılmadan). */
-function EksikLocationlar({ e }: { e: I.EksikListesi }) {
+function EksikLocationlar({ e }: Readonly<{ e: I.EksikListesi }>) {
   if (e.durum === 'uygulanamaz') {
     return null;
   }

@@ -74,11 +74,11 @@ export function Rozet({
   ton,
   olcum,
   children
-}: {
+}: Readonly<{
   ton: PaketTon;
   olcum?: boolean;
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <span
       className={`pf-label ${TON_SINIFI[ton]}`}
@@ -95,12 +95,12 @@ export function KararHucre({
   testId,
   sayi,
   kaynak
-}: {
+}: Readonly<{
   k: Karar;
   testId: string;
   sayi?: boolean;
   kaynak?: string | null;
-}) {
+}>) {
   return (
     <span title={k.ipucu} data-testid={testId} className="whitespace-nowrap">
       {k.ton ? (
@@ -128,7 +128,7 @@ export function KararHucre({
   );
 }
 
-export function OcpHucre({ k }: { k: PaketKarar }) {
+export function OcpHucre({ k }: Readonly<{ k: PaketKarar }>) {
   return (
     <span title={k.ipucu} data-testid="ocp" className="whitespace-nowrap">
       {k.ton ? (
@@ -151,7 +151,7 @@ export function OcpHucre({ k }: { k: PaketKarar }) {
   );
 }
 
-export function SurumHucre({ k }: { k: SurumKarari }) {
+export function SurumHucre({ k }: Readonly<{ k: SurumKarari }>) {
   if (k.tek) {
     return (
       <span
@@ -179,7 +179,7 @@ export function SurumHucre({ k }: { k: SurumKarari }) {
   );
 }
 
-function SurumMetni({ x }: { x: SurumKarari['liste'][number] }) {
+function SurumMetni({ x }: Readonly<{ x: SurumKarari['liste'][number] }>) {
   if (x.farkli) {
     return <Rozet ton="kotu">{x.metin}</Rozet>;
   }

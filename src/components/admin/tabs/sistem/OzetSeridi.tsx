@@ -20,12 +20,12 @@ export default function OzetSeridi({
   ozet,
   aktif,
   onSec
-}: {
+}: Readonly<{
   durum: YuklemeDurumu;
   ozet: Ozet;
   aktif: Suzgec;
   onSec: (s: Suzgec) => void;
-}) {
+}>) {
   const hazir = durum === 'tamam';
   const kutular: Kutu[] = [
     {

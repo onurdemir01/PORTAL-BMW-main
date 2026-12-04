@@ -15,7 +15,7 @@
 // bozulmaz.
 'use strict';
 
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 const {
   getEffectiveTable,
   effectiveSnapshotTables,

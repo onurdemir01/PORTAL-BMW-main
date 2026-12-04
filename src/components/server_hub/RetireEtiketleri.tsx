@@ -87,7 +87,7 @@ const girdiStil: React.CSSProperties = {
   color: 'var(--text-primary)'
 };
 
-export function EtiketRozeti({ b, kucuk = false }: { b: EtiketBilgi; kucuk?: boolean }) {
+export function EtiketRozeti({ b, kucuk = false }: Readonly<{ b: EtiketBilgi; kucuk?: boolean }>) {
   const t = TON[b.ton];
   return (
     <span
@@ -103,7 +103,7 @@ export function EtiketRozeti({ b, kucuk = false }: { b: EtiketBilgi; kucuk?: boo
 }
 
 /** Kopyalanabilir komut satırı. */
-export function KomutSatiri({ komut }: { komut: string }) {
+export function KomutSatiri({ komut }: Readonly<{ komut: string }>) {
   return (
     <div className="flex items-start gap-1.5">
       <code
@@ -135,7 +135,10 @@ export function KomutSatiri({ komut }: { komut: string }) {
  * Manuel kontrol: doğrulandı / yanlış alarm + not (zorunlu). Kanıt değiştiyse (409) çağırana haber
  * verir; ekran listeyi yenileyip kullanıcıya yeniden sorar.
  */
-export function KontrolFormu({ e, onDegisti }: { e: ShRetireEtiketHer; onDegisti: () => void }) {
+export function KontrolFormu({
+  e,
+  onDegisti
+}: Readonly<{ e: ShRetireEtiketHer; onDegisti: () => void }>) {
   const [sonuc, setSonuc] = useState<'DOGRULANDI' | 'YANLIS_ALARM'>('DOGRULANDI');
   const [not, setNot] = useState('');
   const [mesgul, setMesgul] = useState(false);
@@ -233,7 +236,7 @@ export function KontrolFormu({ e, onDegisti }: { e: ShRetireEtiketHer; onDegisti
 }
 
 /** Kopyalar = zincir: sunucu → JVM durumu → web sunucusu / vhost → trafik (ya da EAR / girdi). */
-function KopyaTablosu({ e, kAd }: { e: ShRetireEtiket; kAd: Map<string, string> }) {
+function KopyaTablosu({ e, kAd }: Readonly<{ e: ShRetireEtiket; kAd: Map<string, string> }>) {
   const kodGoster = useKodGorunur();
   const th = 'px-2 py-1 text-left font-medium whitespace-nowrap';
   const td = 'px-2 py-1 align-top';
@@ -390,12 +393,12 @@ export function EtiketAyrinti({
   kurallar,
   onDegisti,
   onRetirementAc
-}: {
+}: Readonly<{
   e: ShRetireEtiketHer;
   kurallar: ShEtiketKurali[];
   onDegisti: () => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const kodGoster = useKodGorunur();
   // Liste ozet tasir (kopyalar yok): zincir acilinca ayrinti ucundan EKSIKSIZ gelir. Kanit (imza)
   // degisince yeniden istenir; etiket artik yoksa (409) liste yenilenir.
@@ -543,7 +546,7 @@ export function EtiketAyrinti({
 
 /** Bulgular sekmesindeki ikinci görünüm: etiket listesi (süzgeçli, satır açılır). */
 /** Kurallar (R1, R2 …) ne demek: kural kodu, okunur adı, koşulu ve şu anki seviyesi (Admin değiştirir). */
-export function KuralSozlugu({ kurallar }: { kurallar: ShEtiketKurali[] }) {
+export function KuralSozlugu({ kurallar }: Readonly<{ kurallar: ShEtiketKurali[] }>) {
   return (
     <details
       className="rounded-lg border px-3 py-2 text-xs"
@@ -819,12 +822,12 @@ export default function RetireEtiketleriGorunum({
   yukleniyor,
   onYenile,
   onRetirementAc
-}: {
+}: Readonly<{
   veri: ShRetireSonuc | null;
   yukleniyor: boolean;
   onYenile: (fresh?: boolean) => void;
   onRetirementAc?: (uygulama: string, not: string) => void;
-}) {
+}>) {
   const [hizli, setHizli] = useState<HizliSuzgec>('acik');
   const ortak = useOrtakGorunumler('retirement-etiketleri');
   const etiketler = useMemo(() => veri?.etiketler || [], [veri]);

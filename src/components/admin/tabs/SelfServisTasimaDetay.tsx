@@ -51,7 +51,7 @@ function alanHucre(a: SurveyFarkSatiri['kaynak'], alan: string): string {
   return String((a as unknown as Record<string, unknown>)[alan] ?? '—');
 }
 
-export function KayitListesi({ kayitlar }: { kayitlar: SsTasimaKaydi[] }) {
+export function KayitListesi({ kayitlar }: Readonly<{ kayitlar: SsTasimaKaydi[] }>) {
   if (!kayitlar.length) {
     return <p className="text-gray-400">Kayıt yok.</p>;
   }

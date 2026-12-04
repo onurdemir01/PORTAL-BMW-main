@@ -27,7 +27,7 @@ export default function SmartTalepSayaci({
   alindiMs,
   kompakt,
   className
-}: SmartTalepSayaciProps) {
+}: Readonly<SmartTalepSayaciProps>) {
   if (talep?.status !== 'PENDING') {
     return null;
   }

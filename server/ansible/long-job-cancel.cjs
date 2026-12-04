@@ -65,7 +65,7 @@
 //   - Sirlar (token/sifre) durum/denetim/Teams metinlerine GIRMEZ (redaksiyon).
 'use strict';
 
-const os = require('os');
+const os = require('node:os');
 const tokenStore = require('./long-job-cancel-token.cjs');
 
 const CONFIG_NAME = 'longjob-cancel';

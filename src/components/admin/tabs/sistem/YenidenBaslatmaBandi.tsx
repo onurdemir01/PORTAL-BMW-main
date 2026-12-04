@@ -17,11 +17,11 @@ export default function YenidenBaslatmaBandi({
   liste,
   onAyaraGit,
   onTemizle
-}: {
+}: Readonly<{
   liste: ReadonlyMap<string, string>;
   onAyaraGit: (key: string) => void;
   onTemizle: () => void;
-}) {
+}>) {
   return (
     <div role="status" data-bolge="restart-bandi">
       {liste.size > 0 && (

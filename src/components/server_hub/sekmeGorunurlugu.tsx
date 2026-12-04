@@ -16,11 +16,11 @@ export function SekmeKabi({
   id,
   etkin,
   children
-}: {
+}: Readonly<{
   id: string;
   etkin: string;
   children: React.ReactNode;
-}) {
+}>) {
   const gorunur = id === etkin;
   return (
     <div hidden={!gorunur} data-sekme={id}>

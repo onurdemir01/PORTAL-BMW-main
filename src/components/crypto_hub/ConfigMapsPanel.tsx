@@ -50,11 +50,11 @@ export function ConfigMapsPanel({
   tenantKey,
   tenantLabel,
   namespace
-}: {
+}: Readonly<{
   tenantKey: string;
   tenantLabel: string;
   namespace: string;
-}) {
+}>) {
   const { run, busy } = useOps(tenantKey);
   const [liste, setListe] = useState<CryptoOpsResult | null>(null);
   const [secili, setSecili] = useState<string>('');

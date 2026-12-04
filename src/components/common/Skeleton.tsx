@@ -12,13 +12,16 @@
 import React from 'react';
 
 /** Tek bir gri cubuk. `.skeleton` sinifi index.css'te tanimli (shimmer animasyonu). */
-export function SkeletonBar({ className = 'h-4 w-full' }: { className?: string }) {
+export function SkeletonBar({ className = 'h-4 w-full' }: Readonly<{ className?: string }>) {
   return <div className={`skeleton rounded ${className}`} aria-hidden="true" />;
 }
 
 /** Liste/tablo yerini tutan iskelet. `rows` gercek icerige yakin secilmeli:
  *  cok az satir ekrani bos gosterir, cok fazlasi icerik gelince sicratir. */
-export function SkeletonList({ rows = 5, className = '' }: { rows?: number; className?: string }) {
+export function SkeletonList({
+  rows = 5,
+  className = ''
+}: Readonly<{ rows?: number; className?: string }>) {
   return (
     <div
       className={`space-y-2 ${className}`}

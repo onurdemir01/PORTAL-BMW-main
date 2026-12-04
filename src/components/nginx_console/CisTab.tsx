@@ -77,10 +77,10 @@ const scoreColor = (s: number | null) =>
 export function CisTab({
   isAdmin,
   onOpenHost
-}: {
+}: Readonly<{
   isAdmin: boolean;
   onOpenHost: (host: string) => void;
-}) {
+}>) {
   const [data, setData] = useState<NcCisOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'hosts' | 'items'>('hosts');
@@ -1406,7 +1406,7 @@ export function CisTab({
   );
 }
 
-function Box({ label, children }: { label: string; children: React.ReactNode }) {
+function Box({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div
       className="rounded-lg border p-2"
@@ -1423,7 +1423,7 @@ function Box({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function Tile({ n, l, color }: { n: string; l: string; color?: string }) {
+function Tile({ n, l, color }: Readonly<{ n: string; l: string; color?: string }>) {
   return (
     <div
       className="rounded-xl border p-3"
@@ -1446,14 +1446,14 @@ function RuleList({
   isAdmin,
   busy,
   onDrop
-}: {
+}: Readonly<{
   title: string;
   desc: string;
   rows: { id: number; a: string; b: string; note: string | null; by?: string | null }[];
   isAdmin: boolean;
   busy: boolean;
   onDrop: (id: number) => void;
-}) {
+}>) {
   return (
     <div
       className="rounded-xl border p-3"

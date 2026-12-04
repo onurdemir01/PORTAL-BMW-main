@@ -42,7 +42,7 @@ export default function AyarAracCubugu({
   tumuAcik,
   onTumunuAcKapat,
   kokRef
-}: Props) {
+}: Readonly<Props>) {
   return (
     <div
       ref={kokRef}

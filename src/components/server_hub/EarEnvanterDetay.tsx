@@ -66,10 +66,10 @@ export function pencereAraligi(ust: number, adet: number): [number, number] {
 export function DizinKullanimi({
   k,
   taramaMs
-}: {
+}: Readonly<{
   k: EarKullanim | null | undefined;
   taramaMs: number;
-}) {
+}>) {
   const d = kullanimDurumu(k, taramaMs);
   if (!k || !d) {
     return (
@@ -117,11 +117,11 @@ export function DizinKullanimi({
 export function JbossEslesmesi({
   ham,
   taranma
-}: {
+}: Readonly<{
   ham: string | null | undefined;
   /** Uygulama Envanteri tarama anı (UTC): 7 gün eşiğinin referansı (duvar saati değil). */
   taranma?: string | number | null;
-}) {
+}>) {
   const x = xmlEslesmeOku(ham);
   const [acilis] = useState(() => Date.now());
   const tarama = utcMs(taranma) ?? acilis;
@@ -175,7 +175,7 @@ export function JbossEslesmesi({
   );
 }
 
-function KutuphaneListesi({ l }: { l: EarKutuphane[] }) {
+function KutuphaneListesi({ l }: Readonly<{ l: EarKutuphane[] }>) {
   if (!l.length) {
     return (
       <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -217,7 +217,7 @@ function KutuphaneListesi({ l }: { l: EarKutuphane[] }) {
   );
 }
 
-function WarKarti({ w }: { w: EarWar }) {
+function WarKarti({ w }: Readonly<{ w: EarWar }>) {
   const [acik, setAcik] = useState(false);
   const teknoloji: [string, string | null][] = [
     ['Spring Boot', w.spring_boot],
@@ -277,7 +277,7 @@ function WarKarti({ w }: { w: EarWar }) {
 }
 
 /** ls -lrtiR benzeri sanal liste: inode mod uid gid boyut mtime yol. */
-export function AgacGoruntuleyici({ agac }: { agac: EarAgac }) {
+export function AgacGoruntuleyici({ agac }: Readonly<{ agac: EarAgac }>) {
   const [q, setQ] = useState('');
   const satirlar = useMemo(() => agacSuz(agac.satirlar, q), [agac.satirlar, q]);
   const kap = useRef<HTMLDivElement>(null);
@@ -344,10 +344,10 @@ export function AgacGoruntuleyici({ agac }: { agac: EarAgac }) {
 export default function EarEnvanterDetay({
   hedef,
   onClose
-}: {
+}: Readonly<{
   hedef: { kosu: number; host: string; uyg: number };
   onClose: () => void;
-}) {
+}>) {
   const [d, setD] = useState<EarUygulamaDetay | null>(null);
   const [hata, setHata] = useState('');
   const [agac, setAgac] = useState<EarAgac | null>(null);

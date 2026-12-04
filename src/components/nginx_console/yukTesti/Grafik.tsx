@@ -58,7 +58,7 @@ export function useGenislik(varsayilan = 420) {
   return [ref, w] as const;
 }
 
-function Isaret({ durum, x, y }: { durum: string | null; x: number; y: number }) {
+function Isaret({ durum, x, y }: Readonly<{ durum: string | null; x: number; y: number }>) {
   const halka = { stroke: 'var(--bg-surface)', strokeWidth: 2 };
   if (durum === 'GECERSIZ' || durum === 'HATALI') {
     return (
@@ -93,7 +93,7 @@ export default function HizGrafigi({
   bos = 'Ölçülmüş değer yok.',
   xBirimi = 'istek/sn',
   bicim
-}: {
+}: Readonly<{
   baslik: string;
   birim: string;
   noktalar: GrafikNoktasi[];
@@ -103,7 +103,7 @@ export default function HizGrafigi({
   xBirimi?: AdimBirimi;
   /** Ipucu / ozet deger metni (birim dahil; 2026-11-03 CPU-ms "3,92 ms"); yoksa ondalik(y, basamak) + birim. */
   bicim?: (y: number) => string;
-}) {
+}>) {
   const degerMetni = (y: number) => (bicim ? bicim(y) : `${ondalik(y, basamak)} ${birim}`);
   const [ref, genislik] = useGenislik();
   const [uzerinde, setUzerinde] = useState<number | null>(null);

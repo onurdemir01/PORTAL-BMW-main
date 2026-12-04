@@ -277,9 +277,9 @@ export function useFloatingWindow(
 // hem SurveyModal aynı görseli kullanır.
 export function ResizeHandle({
   onPointerDown
-}: {
+}: Readonly<{
   onPointerDown: (e: React.PointerEvent) => void;
-}) {
+}>) {
   return (
     <div
       onPointerDown={onPointerDown}

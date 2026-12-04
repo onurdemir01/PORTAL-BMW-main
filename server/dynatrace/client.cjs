@@ -9,7 +9,7 @@
 // Referans: https://github.com/dynatrace-oss/dynatrace-managed-mcp
 'use strict';
 
-const net = require('net');
+const net = require('node:net');
 const { createMcpClient } = require('../mcp/client.cjs');
 
 // Dogrulanmis calisan adres (curl initialize testi, 2026-07-10): https + /mcp path.
