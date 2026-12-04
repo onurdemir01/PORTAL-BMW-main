@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Security (cross-spawn 7.1.0 → 7.1.1, GHSA-w3gc-668g-rf8f, 2026-12-05)
+
+- **Bulgu:** cross-spawn 7.0.0–7.1.0, Windows'ta komut adı düz program adı / yolu değilse komut enjeksiyonu (yüksek). Çalışma zamanında `@modelcontextprotocol/sdk` altından geliyor; tavsiye 12-04 akşamı yayımlandı, `main`'in kapsam raporu işi K6'da kırmızı kaldı.
+- **Güncelleme (7 gün istisnası, `docs/GUVENLIK-0-ZAFIYET.md`):** bulguyu kapatan en düşük sürüm 7.1.1 (`--before=2026-11-28T23:10Z`, yayım 11-28 23:09 UTC; 7 gün 12-05 23:09'da dolar). Yayımcı 7.1.0 ile aynı; tarball farkı okundu: yalnız Windows komut kaçışı sertleşmesi (komut tırnaklanır, `"` atılır, sondaki boşluk karakterleri, alt sürecin `PATHEXT`'i), yeni ağ / süreç / ortam erişimi ve yeni alt paket yok; eklenen `prepare: husky` kayıt defterinden kurulumda çalışmaz (kurulum `--ignore-scripts`). `gelistirme/package-lock.json` + türetilen kök kilit; `npm run guvenlik` çalışma zamanında 0, OSV 7.1.1 temiz.
+
 ### Fixed (Onur'un 11-28 sonrası commit'leri incelemesi: okunamadı ≠ yok, 2026-12-04)
 
 - **Denetim › Web-App ve Retirement keşfi (`server/retirement/discover.cjs`):** Server Hub IP tablosu okunamazsa IP sahipleri sessizce boş kalıyordu; IP ile yazılmış AJP / proxy hedefleri sunucuya bağlanamaz, web adımı eksik görünürdü. Artık vhost / JVM gibi hata listesine yazılır (`hubHata`: `ip: …`).
