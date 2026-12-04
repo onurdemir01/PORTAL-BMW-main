@@ -2329,12 +2329,17 @@ test('SR23 ekran: uc yeni kolon ve suzgec, ayrinti paneli, Yenile onbellegi atla
     '/spa-discovery/rp?ns=${encodeURIComponent(ns)}&app=${encodeURIComponent(app)}',
     'ayrinti ucu cagrisi yok'
   );
-  // 2026-10-03: basliklar KOLONLAR tablosundan (kolon basina ipucu); "Uygulama istegi"
-  // kolonunun IPUCU Dynatrace oldugunu soyler (alt satirdaki 'Dynatrace' yetmez, ipucu sart).
+  // 2026-10-03: basliklar KOLONLAR tablosundan (kolon basina ipucu); istek kolonunun IPUCU kaynagi soyler (alt
+  // satirdaki 'Dynatrace' yetmez, ipucu sart). 2026-12-04 (I24): kolon "Istek (7g)": once OpenShift route trafigi,
+  // karar veremezse Dynatrace; Dynatrace'in kendi hucresi satir acilimindadir ("Uygulama istegi (Dynatrace)").
   assert.match(
     ui,
-    /baslik: 'Uygulama isteği',[^}]*ipucu: '[^']*Dynatrace/,
-    '"Uygulama istegi" basliginin ipucu Dynatrace oldugunu soylemiyor'
+    /baslik: 'İstek \(7g\)',[^}]*ipucu:\s*'[^']*OpenShift[^']*Dynatrace/,
+    '"Istek (7g)" basliginin ipucu OpenShift ve Dynatrace kaynagini soylemiyor'
+  );
+  assert.ok(
+    ui.includes('<b>Uygulama isteği (Dynatrace)</b>'),
+    'Dynatrace istegi satir acilimida yazmiyor'
   );
   // OLCULEMEDI ile YOK/TANIMSIZ ayri etiketlenir - her etiket KENDI haritasinda aranir
   // (DURUM_ETIKETI'nde de "kismi" var; tum dosyada aramak bekciyi kor yapardi).
@@ -2477,14 +2482,15 @@ test('SR35 kod sozlugu: uretilen her kod listede, listedeki her kod uretiliyor v
   for (const k of KODLAR.trafikNeden) {
     assert.ok(anahtarVar(trfNeden, k), `TRAFIK_NEDEN: '${k}' metni yok (ham kod gorunur)`);
   }
-  // RP ve RP istegi suzgeclerinde her kod bir secenek.
-  const rpSec = blok("title='Reverse proxy'de tanımlı mı'", '</select>');
-  for (const k of KODLAR.rp) {
-    assert.ok(rpSec.includes(`<option value='${k}'>`), `RP suzgeci: '${k}' secenegi yok`);
+  // RP ve RP istegi suzgecleri 2026-12-04'te kalkti (kullanici karari P4 / I33: suzgecler arama, ortam, ag, servis,
+  // sorun, atil); kodlar satir acilimindaki hucrelerde etiketli (yukaridaki sozlukler) ve CSV'de HAM kodla yazilir
+  // (elektronik tabloda suzulebilir): her ikisi de kodu kaybetmez.
+  const csvSatir = blok('function csvSatiri(', 'interface Props');
+  for (const alan of ['a.rp,', 'a.rpIstek,', 'a.rpNeden', "(a.rpIstekNeden || []).join(' ')"]) {
+    assert.ok(csvSatir.includes(alan), `CSV ham kodu yazmiyor: ${alan}`);
   }
-  const rpiSec = blok("title='RP isteği (access log)'", '</select>');
-  for (const k of KODLAR.rpIstek) {
-    assert.ok(rpiSec.includes(`<option value='${k}'>`), `RP istegi suzgeci: '${k}' secenegi yok`);
+  for (const eski of ["title='Reverse proxy'de tanımlı mı'", "title='RP isteği (access log)'"]) {
+    assert.ok(!ui.includes(eski), `kaldirilan RP suzgeci geri geldi: ${eski}`);
   }
   // TS tipleri de ayni kodlari tasir (tsc ekranin yeni kodu yanlis karsilastirmasini yakalar).
   const api = normalize(read('src/api/nginxConsoleApi.ts'));

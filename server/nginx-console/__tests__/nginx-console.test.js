@@ -716,9 +716,11 @@ test('GS17 ekran: API hatasi "satir yok" gibi gorunmez; eksik taramada "kacirila
   var_('SPA keşfi okunamadı: {hata}', 'hata ekranda gosterilmiyor');
   // 2026-12-02: ozet matrisi kalkti (sayilar Ozet bolumunde); networkDomain ve paket kaynagi okunamazsa bant
   // yazar (sinif / paket "yok" gibi gorunmez). 2026-12-04 (P1): eksik tarama ve kapsam satiri sayfa ustundeki
-  // veri tazeligi uyarilarinda.
+  // veri tazeligi uyarilarinda. 2026-12-04 (P4): SPA ozeti (Istek, Nginx, Surum, Ekip, Sorun) ve Nginx servis
+  // envanteri (servis basina esitlik) okunamazsa da bant yazar.
   var_("data-testid='ag-sinifi-okunamadi'", 'networkDomain okunamadi bandi yok');
-  var_("data-testid='paket-okunamadi'", 'paket / OpenShift okunamadi bandi yok');
+  var_("data-testid='ozet-okunamadi'", 'SPA ozeti okunamadi bandi yok');
+  var_("data-testid='servis-okunamadi'", 'Nginx servis envanteri okunamadi bandi yok');
   const tazelik = gsNorm(read('src/components/nginx_console/SpaVeriTazeligi.tsx'));
   const tz = (parca, mesaj) => assert.ok(tazelik.includes(parca), mesaj + ' :: ' + parca);
   tz("{eksikTarama ? ` · eksik: ${eksikTarama}` : ''}", 'eksik tarama veri tazeliginde yazmiyor');
@@ -949,6 +951,9 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // dynatrace kismini kapatilabilir bir kolon olarak secebileyim"): SPA kolonu kalkti (SPA
   // olmayan satir Uygulama hucresinde rozetle; suzgecler ve CSV yerinde), Uygulama istegi
   // gizlenebilir. Bilerek degisen duzen.
+  // 2026-12-04 (kullanici karari P4 / I34): Namespace | Uygulama | Ortam | Ag | Istek (7g) | Route | Nginx | Surum |
+  // Ekip | Sorun. Reverse proxy grubu, Paket / OpenShift, Route envanteri, Adresler ve Cluster'lar satir acilimina
+  // tasindi; Istek (7g), Route ve Ekip gizlenebilir. Bilerek degisen duzen.
   const bas = ui.indexOf('const KOLONLAR: readonly KolonTanim[] = [');
   const son = ui.indexOf('];', bas);
   assert.ok(bas >= 0 && son > bas, 'KOLONLAR tablosu yok');
@@ -967,20 +972,21 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   assert.deepEqual(
     kolonlar,
     [
+      ['namespace', 'Namespace', '', false],
       ['uygulama', 'Uygulama', '', false],
+      ['ortam', 'Ortam', '', false],
       ['ag', 'Ağ', '', false],
-      ['paket', 'Paket', '', false],
-      ['ocp', 'OpenShift', '', false],
-      ['istek', 'Uygulama isteği', '', true],
-      ['rp', 'Tanım', 'rp', false],
-      ['rpIstek', 'İstek', 'rp', false],
-      ['envanter', 'Route envanteri', '', true],
-      ['adresler', 'Adresler', '', true],
-      ['clusterlar', "Cluster'lar", '', true]
+      ['istek', 'İstek (7g)', '', true],
+      ['route', 'Route', '', true],
+      ['nginx', 'Nginx', '', false],
+      ['surum', 'Sürüm', '', false],
+      ['ekip', 'Ekip', '', true],
+      ['sorun', 'Sorun', '', false]
     ],
     'kolon duzeni beklenen sade duzende degil'
   );
-  var_("const RP_GRUP_BASLIGI = 'Reverse proxy';", 'Reverse proxy ust basligi yok');
+  // Reverse proxy ust basligi (iki satirli thead) RP kolonlariyla birlikte satir acilimina tasindi.
+  assert.ok(!ui.includes('RP_GRUP_BASLIGI'), 'kaldirilan Reverse proxy ust basligi geri geldi');
   // Baslik ve satir AYNI gorunur listeden; ayrinti ve bos sonuc satiri colSpan'i da oradan.
   // Sabit kolon sayisi geri gelirse gizli kolonda colSpan kayar.
   var_('<TabloBasligi gorunur={gorunur} />', 'baslik gorunur kolon listesinden cizilmiyor');
@@ -998,39 +1004,40 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // HER SUZGEC: kutusu degiskene BAGLI (value + onChange) VE suzme mantiginda UYGULANIYOR.
   // Yalniz `setX(` aramak kordu: "suzgecleri temizle" de ayni setter'i cagiriyor, kutu
   // silinse bile test yesil kaliyordu (mutasyon T7).
+  // 2026-12-04 (I53, I24, I57): sorun (alti soru, adreste), atil (route istegi 0 / olculemedi) ve servis (Nginx
+  // servis tanimlari + RP servisleri) suzgecleri; namespace, ad kalibi, Dynatrace, RP, RP istegi ve cluster kalkti.
   for (const [deg, set, kosul, ad] of [
-    ['ns', 'setNs', "if (ns !== 'tumu' && a.namespace !== ns) return false;", 'namespace'],
-    [
-      'kalip',
-      'setKalip',
-      "if (kalip !== 'tumu' && a.pattern !== kalip) return false;",
-      'ad kalibi'
-    ],
-    ['istek', 'setIstek', "if (istek !== 'tumu' && a.istek !== istek) return false;", 'istek'],
     // 2026-12-02: ag suzgeci Ozet ile ayni sinifi (agSinifi) okur, route TLS'i (a.ag) DEGIL.
     ['ag', 'setAg', "if (ag !== 'tumu' && agSinifOf(a) !== ag) return false;", 'ag'],
-    ['rp', 'setRp', "if (rp !== 'tumu' && a.rp !== rp) return false;", 'reverse proxy'],
     [
-      'rpIstek',
-      'setRpIstek',
-      "if (rpIstek !== 'tumu' && a.rpIstek !== rpIstek) return false;",
-      'RP istegi'
+      'servis',
+      'setServis',
+      "servis !== 'tumu' && !servisleriOf(a).includes(servis) ) return false;",
+      'servis'
     ],
     [
-      'cluster',
-      'setCluster',
-      "if (cluster !== 'tumu' && !a.clusters.includes(cluster)) return false;",
-      'cluster'
+      'sorun',
+      'setSorun',
+      "if (sorun !== 'tumu' && !sorunaUyar(bagOf(a), sorun)) return false;",
+      'sorun'
+    ],
+    [
+      'atil',
+      'setAtil',
+      "if (atil !== 'tumu' && atilDurumu(istekOf(a)) !== atil) return false;",
+      'atil'
     ]
   ]) {
     var_(`value={${deg}} onChange={(e) => ${set}(`, `${ad} suzgec kutusu yok/bagli degil`);
     var_(kosul, `${ad} suzgeci satirlara uygulanmiyor`);
   }
-  // ADRESLER VE CLUSTER'LAR AYNI SATIRDA (2026-10-03): ilk oge + '+N', tamami ipucunda ve
-  // ayrinti panelinde (davranis: vitest '+N' testi).
-  var_('const liste = a.hosts.length ? a.hosts : a.routes;', 'adresler (yoksa route) satirda yok');
-  var_('<CokluDeger liste={liste}', 'adresler ayni satirda gosterilmiyor');
-  var_('<CokluDeger liste={a.clusters}', 'cluster lar ayni satirda gosterilmiyor');
+  for (const eski of ['setNs(', 'setKalip(', 'setIstek(', 'setRp(', 'setRpIstek(', 'setCluster(']) {
+    assert.ok(!ui.includes(eski), `kaldirilan suzgec geri geldi: ${eski}`);
+  }
+  // ADRESLER VE CLUSTER'LAR satir acilimida TAMAMIYLA (2026-12-04; eskiden ilk oge + '+N' satirdaydi).
+  var_('const liste = a.hosts.length ? a.hosts : a.routes;', 'adresler (yoksa route) acilimda yok');
+  var_('<UygulamaAyrinti a={a} />', 'adres / cluster ayrintisi acilimda cizilmiyor');
+  assert.ok(!ui.includes('function CokluDeger('), 'kaldirilan ilk oge + "+N" hucresi geri geldi');
   // 2026-11-12: SPA kolonu kalkti; olculemeyen SPA Uygulama hucresinde "SPA olculemedi"
   // (kesik cerceve), "SPA degil" ile karismaz.
   var_('SPA ölçülemedi', 'olculemeyen SPA "olculemedi" diye gosterilmiyor');
@@ -1061,7 +1068,7 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
 //     (WCAG 2.4.11; baslik Siki 48 px / Rahat 52 px olculdu);
 //   - ikinci satir 11rem'de "..." ile kesilince ardindaki rozet HIC cizilmiyordu: satir
 //     artik SARAR, yalniz .ng-kisa duz metni kisalir;
-//   - adresin alan adi soneki kisalmaz (once uygulama-namespace oneki kisalir);
+//   - adres kolonu (alan adi soneki kisalmaz) 2026-12-04 satir acilimina tasindi: tabloda .ng-adres* kalmaz;
 //   - ikincil metin --text-muted iken koyu temada 4.33 / zebra 3.92 / secili 3.11 idi.
 test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, ikinci satir kirpmaz, ikincil metin kontrasti', () => {
   const css = read('src/index.css')
@@ -1133,14 +1140,8 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
   assert.equal(oz(kisa, 'text-overflow'), 'ellipsis', 'duz metin kisalmiyor');
   assert.equal(oz(kisa, 'overflow'), 'hidden', 'duz metin kisalmiyor');
 
-  // ADRES: alan adi soneki kisalmaz; esneyen kolonun icerigi tabloyu genisletmez
-  const son = kural('.ng-spa-tablo .ng-adres-son');
-  assert.match(oz(son, 'flex') || '', /^0 0 /, 'alan adi soneki kisaliyor (flex-shrink 0 degil)');
-  assert.equal(
-    oz(kural('.ng-spa-tablo .ng-adresler'), 'contain'),
-    'inline-size',
-    'adres kolonu tabloyu genisletir'
-  );
+  // ADRES kolonu 2026-12-04'te satir acilimina tasindi (P4/I34): .ng-adres* kurallari tabloda yok, kural da yok.
+  assert.ok(!/\.ng-adres/.test(css), 'yetim .ng-adres* kurali kaldi (Adresler kolonu tabloda yok)');
 
   // KONTRAST: ikincil metin her satir zemininde (iki tema) >= 4.5
   const tokenlar = (sec) => {

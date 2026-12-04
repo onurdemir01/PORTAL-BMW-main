@@ -96,6 +96,10 @@
 //   SO48 ocpIstegi (Nginx filolari > Intranet, 2026-12-02): TUM uzun route'lar (ilgili ayrimi yok, kisa DNS yok); uzun
 //        route yoksa null; 1 yok + 1 olculemedi -> olculemedi ('yok' DEGIL); req7 yalniz olculenden (yoksa null);
 //        olculemeyen route / yalniz baglanti / kisa pencere -> altSinir
+//   SO50 S9 (2026-12-04, I53): Nginx'te kurulu (tam / kismi) ama OpenShift route'undan hala istek alan PROD SPA:
+//        route duzeyi 'var' ya da S8 istegi 'var'; kurulmamis / olculemeyen deploy, route 'yok' / olculemedi, PROD
+//        disi ve SPA olmayan satir girmez; puanli en alt katman (S1'in altinda, dogrulanmalinin ustunde), zayif
+//        kanitta dogrulanmali; ozetle karti = suzgec, kaynak kirilimi
 'use strict';
 
 const { test } = require('node:test');
@@ -2969,4 +2973,45 @@ test('SO48 ocpIstegi: tum uzun route lar, olculemedi yok DEGIL, toplam yalniz ol
     )
   );
   assert.deepEqual([g.durum, g.olculenGun, g.altSinir], ['var', 2, true]);
+});
+
+test('SO50 S9: Nginx te kurulu ama route tan hala istek; kart = suzgec; en alt puanli katman', () => {
+  const routeVar = { route: { durum: 'var' } };
+  const s9 = (o) => O.SORU_SUZGECI.s9(satir(o));
+  // Route duzeyi 'var' ya da S8'in kullandigi istek 'var' (route olculemediyse Dynatrace).
+  assert.equal(s9({ trafik: routeVar }), true, 'route istegi var, tam kurulu');
+  assert.equal(s9({ s8: { ...satir().s8, istek: 'var', istekKaynak: 'dynatrace' } }), true);
+  assert.equal(s9({ deploy: { durum: 'kismi', seviye: 'ihlal' }, trafik: routeVar }), true);
+  // Kurulmamis / olculemeyen deploy, istek yok / olculemedi, PROD disi, SPA degil: girmez.
+  for (const d of ['yok', 'kismi-kurulum', 'yanlis-internet-filosu', 'olculemedi', 'duz-paket']) {
+    assert.equal(s9({ deploy: { durum: d, seviye: 'uyari' }, trafik: routeVar }), false, d);
+  }
+  assert.equal(s9({ trafik: { route: { durum: 'yok' } } }), false, 'route istek yok');
+  assert.equal(s9({ trafik: { route: { durum: 'olculemedi' } } }), false, 'route olculemedi');
+  assert.equal(s9({ s8: { ...satir().s8, istek: 'olculemedi' } }), false);
+  assert.equal(s9({ ortam: 'test', trafik: routeVar }), false, 'PROD disi');
+  assert.equal(s9({ nginxKaniti: 'yok', trafik: routeVar }), false, 'SPA degil');
+  // Puan: sorun sayilir, S1'in altinda; dogrulanmali ve olculemedinin ustunde; zayif kanitta dogrulanmali.
+  const p = (o) => O.onemPuani(satir(o));
+  const s9p = p({ trafik: routeVar });
+  assert.deepEqual(s9p.sorunlar, ['s9']);
+  const s1p = p({ sinif: { sinif: 'uyumsuz', isSinifi: 'internet', uyumsuzluk: {} } });
+  const zay = p({ deploy: { durum: 'kismi', seviye: 'dogrulanmali' } });
+  const olc = p({ deploy: { durum: 'olculemedi', seviye: 'olculemedi' } });
+  assert.ok(s1p.puan > s9p.puan && s9p.puan > zay.puan && zay.puan > olc.puan, 'S9 katman sirasi');
+  assert.equal(p({ nginxKaniti: 'zayif', trafik: routeVar }).puan, zay.puan, 'zayif kanit kirmizi');
+  // Yalniz Dynatrace kanitli S9 (route karar veremedi): sorun sayilir ama dogrulanmali (Dynatrace route olcmez).
+  const dyn = p({ s8: { ...satir().s8, istek: 'var', istekKaynak: 'dynatrace' } });
+  assert.deepEqual(dyn.sorunlar, ['s9']);
+  assert.equal(dyn.puan, zay.puan, 'Dynatrace kaynakli S9 uyari puani aliyor');
+  // ozetle: kart sayisi = suzgec; kaynak kirilimi route / dynatrace.
+  const liste = [
+    satir({ trafik: routeVar }),
+    satir({ s8: { ...satir().s8, istek: 'var' } }),
+    satir(),
+    satir({ ortam: 'test', trafik: routeVar })
+  ];
+  const k = O.ozetle(liste).kartlar.s9;
+  assert.equal(k.sayi, liste.filter(O.SORU_SUZGECI.s9).length);
+  assert.deepEqual([k.sayi, k.kirilim], [2, { route: 1, dynatrace: 1 }]);
 });

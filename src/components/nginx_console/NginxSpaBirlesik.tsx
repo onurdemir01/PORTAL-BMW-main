@@ -8,7 +8,7 @@
 // Production Taşımaları katmanı 2026-11-30 kaldırıldı (kullanıcı kararı).
 // "Ortamlar" bölümü (eski NginxSpaAudit: Dev/Test/QA/Prod kapsam barları, route istatistikleri,
 // PROD taşıma özeti) 2026-12-01 kaldırıldı: SPA'yı AD kalıbıyla (-app-) sınıflıyordu, internet
-// hücresi de ad kalıbından geliyordu; yerini "Özet" (SpaEnvanterOzet) aldı.
+// hücresi de ad kalıbından geliyordu; yerini "Özet" aldı (sınıflama ekranı sonra Bulgular oldu, 2026-12-04 kalktı).
 //
 // Bu kabuk yalnızca ALT SEKME tutar; bölümlerin her biri kendi bileşenidir.
 //
@@ -25,16 +25,17 @@
 // Tutarlılık'taki Servisler / Paketler 2026-11-30'da "Envanter" alt sekmesi olarak buraya taşındı; 2026-12-04'te
 // ikisi kalktı, bölümün adı "Nginx filoları" oldu: yalnız Internet ve Intranet görünümleri (SpaEnvanter).
 //
-// ── ÖZET ve BULGULAR (2026-12-02) ────────────────────────────────────────────────────
+// ── ÖZET (2026-12-02); BULGULAR KALKTI (2026-12-04, kullanıcı kararı P3 / P7 / I53) ─────────────────
 // "Özet" (SpaOzetGenel) ilk ve VARSAYILAN bölümdür: SPA / internet / intranet / ad kalıbı kartları ve ortam ×
-// internet / intranet tablosu (kaçı Nginx'te). Eski Özet (SpaEnvanterOzet: sınıflama matrisi, S1-S8 kartları,
-// satır tablosu) davranışı değişmeden dördüncü bölüm "Bulgular"a taşındı (Uygulamalar'a sorun süzgeci gelince
-// kalkacak). Uçları /spa-discovery/envanter/ozet.
-// BÖLÜM ADRESTE: `?tab=spadiscovery&bolum=ozet|kesif|filo|bulgular` okunur (spaBolumCoz); bölüm değişince
-// yazılır (`replace`: geri tuşu bölüm geçmişiyle dolmaz). Eski `bolum=envanter` yer imi Nginx filoları'na düşer;
-// geçersiz bölüm (eski `bolum=kapsam` dahil) varsayılana; `bolum=ozet` ya da bölümsüz eski derin link Bulgular
-// süzgeç parametresi (OZET_PARAMLARI: soru, sorun, ac ...) taşıyorsa Bulgular açılır. Bulgular'dan çıkınca bu
-// parametreler silinir.
+// internet / intranet tablosu (kaçı Nginx'te). Bulgular bölümü (eski Özet: sınıflama matrisi, S1-S8 kartları, satır
+// tablosu) 2026-12-04'te kalktı: satırın sorunları Uygulamalar'ın "Sorun" sütununda ve süzgecinde (altı soru +
+// sayı), hükümlerin nedenleri satır açılımında.
+// BÖLÜM ADRESTE: `?tab=spadiscovery&bolum=ozet|kesif|filo` okunur (spaBolumCoz); bölüm değişince yazılır
+// (`replace`: geri tuşu bölüm geçmişiyle dolmaz). Eski `bolum=envanter` yer imi Nginx filoları'na düşer; eski
+// `bolum=bulgular` ve sorun parametresi (`?soru=` / `?sorun=`, SORUN_PARAMLARI) taşıyan `bolum=ozet` / bölümsüz
+// derin link Uygulamalar'ı açar ve sorun Uygulamalar'ın Sorun süzgecine düşer; geçersiz bölüm (eski `bolum=kapsam`
+// dahil) varsayılana. Uygulamalar'dan çıkınca sorun parametreleri, bölüm değişince Bulgular'ın öteki (artık okunmayan)
+// parametreleri (ESKI_BULGULAR_PARAMLARI) silinir.
 //
 // ── VERİ TAZELİĞİ (kullanıcı kararı P1, 2026-12-04) ─────────────────────────────────────
 // Bölüm seçicinin üstünde, her bölümde görünen tek satır (SpaVeriTazeligi): sayfayı besleyen üç AWX işi ve Nginx Hub
@@ -43,15 +44,19 @@ import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import NginxSpaDiscovery from './NginxSpaDiscovery';
 import SpaEnvanter from './SpaEnvanter';
-import SpaEnvanterOzet from './SpaEnvanterOzet';
 import SpaOzetGenel from './SpaOzetGenel';
 import SpaVeriTazeligi from './SpaVeriTazeligi';
-import { OZET_PARAMLARI, spaBolumCoz, type SpaBolum as Bolum } from './spaEnvanterOzetSaf';
+import {
+  ESKI_BULGULAR_PARAMLARI,
+  SORUN_PARAMLARI,
+  spaBolumCoz,
+  type SpaBolum as Bolum
+} from './spaEnvanterOzetSaf';
 
 interface Props {
   /** `tab:nginx:spadiscovery` VEYA eski `tab:nginx:spa` yetkisi — tüm bölümleri açar. */
   gorunur: boolean;
-  /** Bulgular satırındaki sunucu bağlantısı: Konfigürasyon sekmesinde o sunucuyu açar. */
+  /** Uygulamalar açılımındaki reverse proxy sunucu adı: Konfigürasyon sekmesinde o sunucuyu açar. */
   onOpen: (host: string) => void;
 }
 
@@ -62,10 +67,13 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
     setSearchParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (id !== 'bulgular') {
-          for (const k of OZET_PARAMLARI) {
+        if (id !== 'kesif') {
+          for (const k of SORUN_PARAMLARI) {
             n.delete(k);
           }
+        }
+        for (const k of ESKI_BULGULAR_PARAMLARI) {
+          n.delete(k);
         }
         n.set('tab', 'spadiscovery');
         n.set('bolum', id);
@@ -84,19 +92,13 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
       id: 'kesif',
       label: 'Uygulamalar',
       aciklama:
-        'OpenShift’teki SPA uygulamalarının tek listesi: istek alıyor mu, Nginx’te sürümü, reverse proxy durumu'
+        'OpenShift’teki SPA uygulamalarının tek listesi: istek, route kapsamı, Nginx servisleri ve eşitliği, Nginx / OpenShift sürümü, ekip ve sorunlar'
     },
     {
       id: 'filo',
       label: 'Nginx filoları',
       aciklama:
         'Yeni PROD Nginx sunucuları — Internet: servis başına location, sürüm, eşitlik, OpenShift, istek, CORS ve NO_CACHE; Intranet: uygulama başına aynı bilgiler ve geçiş takvimi'
-    },
-    {
-      id: 'bulgular',
-      label: 'Bulgular',
-      aciklama:
-        'PROD’da kurulmamış, sürümü farklı, konfigürasyonu sorunlu, yanlış filodaki ve 404 riski taşıyan uygulamalar'
     }
   ];
 
@@ -134,9 +136,8 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
         ))}
       </div>
       {etkin === 'ozet' && <SpaOzetGenel />}
-      {etkin === 'kesif' && <NginxSpaDiscovery />}
+      {etkin === 'kesif' && <NginxSpaDiscovery onOpen={onOpen} />}
       {etkin === 'filo' && <SpaEnvanter />}
-      {etkin === 'bulgular' && <SpaEnvanterOzet onOpen={onOpen} />}
     </div>
   );
 }

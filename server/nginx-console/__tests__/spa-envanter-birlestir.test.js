@@ -394,10 +394,13 @@ test('EB1 ozetKur: sinif, PROD hukumleri, kartlar = satir suzgeci, matris = SPA'
     'SPA olmayan / olculemeyen satir listede'
   );
   const kart = satirOf(y, 'kart-prod');
+  // S9 (2026-12-04): tam kurulu ve istek (Dynatrace) goruyor -> "Nginx'te kurulu ama route'tan hala istek".
   assert.deepEqual(
-    [kart.sinif.sinif, kart.deploy.durum, kart.onem.sorunlar],
-    ['intranet', 'tam', []]
+    [kart.sinif.sinif, kart.deploy.durum, kart.onem.sorunlar, kart.s8?.istek],
+    ['intranet', 'tam', ['s9'], 'var']
   );
+  // Nginx'te mi (Uygulamalar Nginx hucresi): Ozet dagilimiyla ayni hukum, satirda.
+  assert.deepEqual(kart.nginxKurulum, { durum: 'var', duzPaket: false });
   assert.deepEqual(kart.deploy.filolar.intranet.servisEdilebilir, 2);
   assert.equal(
     kart.deploy.filolar.intranet.sunucular,
@@ -2536,6 +2539,8 @@ test('EB31 N4 non-PROD S4 / S5: hukum, kartlar = suzgec, npKurulum ND den bagims
     rpTanim: false
   });
   assert.equal(satirOf(y, 'kart-prod').npKurulum, null, 'PROD satira npKurulum yazildi');
+  // Satirin Nginx hukmu (Uygulamalar Nginx hucresi, 2026-12-04): non-PROD npKurulum'dan, Ozet dagilimiyla ayni.
+  assert.deepEqual(panel.nginxKurulum, { durum: 'var', duzPaket: false, sebep: null });
   // Veri sagligi: EDU intranet sunucusu satirsiz ve config taramasinda yok -> taranmadi -> kismi.
   const vs = y.veriSagligi.npDizin;
   assert.equal(vs.durum, 'kismi');
@@ -2593,6 +2598,12 @@ test('EB32 N4 olculemedi != yok: dizin okunamadi, kesildi, tablo yok, bayat, RP 
   }
   assert.equal(satirOf(ok.yanit, 'panel-test').npKurulum.kapsam, 'olculemedi');
   assert.equal(satirOf(ok.yanit, 'panel-test').npKurulum.sebep, 'dizin-okunamadi');
+  // Satirin Nginx hukmu da olculemedi ('yok' DEGIL).
+  assert.deepEqual(satirOf(ok.yanit, 'panel-test').nginxKurulum, {
+    durum: 'olculemedi',
+    duzPaket: false,
+    sebep: 'tarama-eksik'
+  });
   // Kesilen okuma: bulunan ihlal kalir, kanitlanmayan yokluk olculemedi; veri sagligi kismi.
   const ks = B.ozetKur(
     npGirdi({ satirlar: [npDz('ORNGXT33', 'panel-test', 'panel-ui')], dizin: { kesildi: true } })
