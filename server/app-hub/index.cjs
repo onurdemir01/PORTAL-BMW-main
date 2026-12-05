@@ -218,7 +218,7 @@ function yavasLog(tip, ad, b) {
 
 async function resolveByKey(keyName) {
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg.getByKey(keyName).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(keyName);
   if (!row || row.enabled === false) {
     return { templateId: null, serverId: null, keyName };
   }

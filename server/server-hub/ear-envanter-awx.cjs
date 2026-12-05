@@ -40,9 +40,9 @@ function hata(status, message, code) {
 /** Playbook Kayitlari satiri -> { templateId, serverId } ya da null (tanimsiz / kapali). */
 async function sablonBul() {
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg
-    .getByKey(require('./ear-envanter-poller.cjs').REGISTRY_KEY)
-    .catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(
+    require('./ear-envanter-poller.cjs').REGISTRY_KEY
+  );
   if (!row || row.enabled === false) {
     return null;
   }

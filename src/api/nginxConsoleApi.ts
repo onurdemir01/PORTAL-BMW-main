@@ -1772,7 +1772,8 @@ export const PAKET_UYARI_KODLARI = [
   'nginx-surumu-olculemedi',
   'yarim-kurulum',
   'servis-vhostu',
-  'internet-ilk-kurulum'
+  'internet-ilk-kurulum',
+  'okuma-okunamadi'
 ] as const;
 export type PaketUyariKod = (typeof PAKET_UYARI_KODLARI)[number];
 

@@ -1,4 +1,4 @@
-// server/retirement/__tests__/is-ciktisi-kapi.test.js - RC8, RC11 (2026-10-26).
+// server/retirement/__tests__/is-ciktisi-kapi.test.js - RC8, RC11 (2026-10-26), RC12 (2026-12-05).
 //
 // RC8  is ciktisi ucu Retirement router'inin KIMLIK + ADMIN + ServerHub gorunurluk kapilarinin ARKASINDA.
 //      Uc ayri modulde (mount); `app.get('/api/retirement/...')` ya da kapidan once baglanirsa kapilar
@@ -6,6 +6,10 @@
 // RC11 vhost GERI ACMA isi (webGeriAl) is gecmisine yazilmiyor; sunucusu web_result_json'a isle BIRLIKTE
 //      yazilmali. Yazilmazsa girdide eski KALDIRMA isinin sunucusu kalir ve cikti ucu baska sunucudaki
 //      ayni numarali isi okur.
+// RC12 Playbook Kayitlari satiri OKUNAMAZSA (2026-12-05): sonuc poller'inin sonlandiricisi FIRLATIR (poller
+//      "okunamadi" sayar, hedef yerinde kalir); eskiden sunucu numarasini 0 sanip ayni numarali isi BASKA AWX'ten
+//      okuyabiliyordu. Geri almanin vhost adimi (webGeriAl) firlatmaz: girdi restore_manual + "okunamadi" sebebi
+//      ("tanimsiz" DEGIL); web kaldirma baslaticisi 424 kayit_okunamadi.
 // index.cjs gercek; db / kimlik / gorunurluk / poller / AWX sahte (require.cache).
 'use strict';
 
@@ -52,7 +56,8 @@ sahte('../../auth/visibility.cjs', {
   canSee: async (_user, anahtar) => !durum.gizliAnahtarlar.has(anahtar)
 });
 sahte('../poller.cjs', {
-  startPoller(_launch, _finalize, web) {
+  startPoller(_launch, finalize, web) {
+    durum.sonlandirici = finalize;
     durum.webBaslatici = web;
   },
   kayitCanli: async () => ({}),
@@ -278,4 +283,63 @@ test("RC11 vhost geri acma isi sunucusunu ve baslama anini web_result_json'a ISL
     [900, 4],
     'web adimi baslaticisi sunucuyu dondurmuyor'
   );
+});
+
+test('RC12 kayit okunamazsa: sonlandirici firlatir (yanlis AWX okunmaz), webGeriAl okunamadi yazar', async () => {
+  const reg = require('../../ansible/playbook-registry.cjs');
+  const asil = reg.getByKey;
+  const sorulan = [];
+  const runner = require('../../ansible/runner.cjs');
+  const asilDurum = runner.getJobStatusOnServer;
+  runner.getJobStatusOnServer = async (s, j) => {
+    sorulan.push([s, j]);
+    return { status: 'successful', artifacts: {} };
+  };
+  reg.getByKey = async () => {
+    throw new Error('Failed to connect to VERITABANI-SUNUCUSU:1433');
+  };
+  try {
+    await assert.rejects(
+      durum.sonlandirici('delete', { job_id: 77, host: 'H1' }),
+      (e) => e.status === 424 && e.code === 'kayit_okunamadi'
+    );
+    assert.deepEqual(sorulan, [], 'kayit okunamadan AWX isi (sunucu 0) okundu');
+
+    durum.webJson = JSON.stringify([
+      {
+        host: 'W1',
+        serverName: 'a.x.com',
+        product: 'IHS',
+        confFile: 'a.conf',
+        status: 'ok',
+        jobId: 510,
+        awxServerId: 1
+      }
+    ]);
+    durum.sorgular = [];
+    durum.launch = [];
+    const ozet = await _webGeriAl(5, 9, 'onur');
+    assert.equal(ozet.hata, 1);
+    assert.equal(durum.launch.length, 0);
+    const y = JSON.parse(
+      durum.sorgular.find((x) => /^UPDATE retirement_targets SET web_result_json/.test(x.sql))
+        .params[0]
+    );
+    assert.equal(y[0].status, 'restore_manual');
+    assert.match(y[0].message, /playbook kaydı okunamadı/);
+    assert.doesNotMatch(y[0].message, /Template ID tanımsız|VERITABANI-SUNUCUSU/);
+
+    await assert.rejects(
+      durum.webBaslatici({
+        webHost: 'W1',
+        product: 'IHS',
+        confFile: 'a.conf',
+        serverName: 'a.x.com'
+      }),
+      (e) => e.status === 424 && /okunamadı/.test(e.message)
+    );
+  } finally {
+    reg.getByKey = asil;
+    runner.getJobStatusOnServer = asilDurum;
+  }
 });

@@ -5,6 +5,8 @@
 //   EK2 /ear/kapsam-onizleme kosu ACMAZ; SECILI icin 400
 //   EK3 PUT /ear/plan/:plan tek transaction; gecersiz alan 400 ve yazma yok; yanit planlarin yeni metnini tasir
 //   EK4 /ear/ozet: iki plan, sonraki calismalar; eski zamanlayici alani planlardan turetilir
+//   EK5 /ear/ozet: Playbook Kayitlari satiri OKUNAMAZSA ozet dusmez; template.okunamadi dolu, tanimli false
+//       ("tanimsiz" denmez; 2026-12-05); kayit yoksa okunamadi YOK
 'use strict';
 
 const { test, afterEach } = require('node:test');
@@ -161,5 +163,29 @@ test('EK4 ozet planlari', async () => {
     assert.equal(r.zamanlayici.acik, true);
     assert.equal(r.zamanlayici.sonraki, r.planlar[1].sonraki[0]);
     assert.match(r.zamanlayici.metin, /^P2: Her 2 ayda bir · ayın ilk Pazarı 03:00/);
+  });
+});
+
+test('EK5 ozet: kayit okunamazsa template.okunamadi (tanimsiz denmez), ozet dusmez', async () => {
+  F.dbKur(
+    F.sahteDb([
+      [/SELECT anahtar, deger/, () => ({ rows: [] })],
+      [/FROM ear_envanter_kosulari k ORDER BY id DESC/, () => ({ rows: [] })]
+    ])
+  );
+  const reg = { getByKey: async () => null, getEffectiveTemplateId: () => null };
+  require.cache[REG_YOLU] = { id: REG_YOLU, filename: REG_YOLU, loaded: true, exports: reg };
+  await sunucu(async (kok) => {
+    const yok = await (await fetch(`${kok}/ear/ozet`)).json();
+    assert.equal(yok.ok, true);
+    assert.deepEqual([yok.template.tanimli, yok.template.okunamadi], [false, undefined]);
+    reg.getByKey = async () => {
+      throw new Error('Failed to connect to VERITABANI-SUNUCUSU:1433');
+    };
+    const r = await (await fetch(`${kok}/ear/ozet`)).json();
+    assert.equal(r.ok, true, 'kayit okunamadi diye ozet dustu');
+    assert.equal(r.template.tanimli, false);
+    assert.match(r.template.okunamadi, /playbook kaydı okunamadı/);
+    assert.doesNotMatch(r.template.okunamadi, /VERITABANI-SUNUCUSU/);
   });
 });

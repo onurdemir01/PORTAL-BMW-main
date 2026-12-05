@@ -300,7 +300,15 @@ async function webGeriAl(id, tid, username) {
   }
 
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg.getByKey('server_hub_fix').catch(() => null);
+  // Geri alma isi bu noktada BASLAMISTIR: kayit okunamazsa firlatilmaz (yanit geri almanin basarisini tasir); her
+  // girdi restore_manual + "okunamadi" sebebiyle yazilir ("tanimsiz" DEGIL).
+  let row = null;
+  let kayitHatasi = null;
+  try {
+    row = await require('../ansible/kayit-kesin.cjs').kayitKesin('server_hub_fix');
+  } catch (e) {
+    kayitHatasi = e.message;
+  }
   const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
   const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
 
@@ -321,7 +329,9 @@ async function webGeriAl(id, tid, username) {
       // SESSIZ GECMEZ: template tanimsizsa vhost GERI ACILMADI ve bu girdide yazili
       // kalir. Uygulama ayaga kalkar ama onune trafik gelmez; bunu bilmek sart.
       w.status = 'restore_manual';
-      w.message = 'server_hub_fix Template ID tanımsız — vhost ELLE geri açılmalı.';
+      w.message = kayitHatasi
+        ? `${kayitHatasi} vhost geri açılmadı — ELLE geri açılmalı.`
+        : 'server_hub_fix Template ID tanımsız — vhost ELLE geri açılmalı.';
       ozet.hata += 1;
       continue;
     }
@@ -383,7 +393,7 @@ async function webGeriAl(id, tid, username) {
 // AWX (Server Hub ile ayni desen)
 async function launch(req, templateName, extraVars, detail, key = REGISTRY_KEY) {
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg.getByKey(key).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(key);
   const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
   const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
   // UC AYRI SEBEP, UC AYRI METIN (2026-10-08 kullanici bulgusu: "template id kayitli olmasina
@@ -2127,7 +2137,7 @@ function initRetirement(app) {
 
       const reg = require('../ansible/playbook-registry.cjs');
       const key = kind === 'stop' ? REGISTRY_KEY : DELETE_REGISTRY_KEY;
-      const registry = await reg.getByKey(key).catch(() => null);
+      const registry = await require('../ansible/kayit-kesin.cjs').kayitKesin(key);
       const templateId =
         registry && registry.enabled !== false ? reg.getEffectiveTemplateId(registry) : null;
       const serverId = registry?.awxServerId == null ? 0 : Number(registry.awxServerId);
@@ -2254,8 +2264,8 @@ function initRetirement(app) {
         });
       }
 
-      const reg = require('../ansible/playbook-registry.cjs');
-      const pr = await reg.getByKey(TAZELE_KEY[adim.kind]).catch(() => null);
+      // Kayit okunamazsa FIRLATIR (424): sunucu numarasi 0 sanilip is yanlis AWX'ten okunmaz.
+      const pr = await require('../ansible/kayit-kesin.cjs').kayitKesin(TAZELE_KEY[adim.kind]);
       const serverId = pr?.awxServerId == null ? 0 : Number(pr.awxServerId);
       const runner = require('../ansible/runner.cjs');
       let info;
@@ -2799,7 +2809,8 @@ function initRetirement(app) {
       // 'deleting'de KALIR; bir sonraki tick tekrar bakar. 'failed' yazmak, aslinda
       // basarili olmus bir silmeyi basarisiz gostermek olurdu.
       async (kind, t) => {
-        const reg = require('../ansible/playbook-registry.cjs');
+        // Kayit okunamazsa FIRLATIR: cagiran (poller) "okunamadi" sayar, hedef yerinde kalir; sunucu numarasi 0
+        // sanilip is yanlis AWX'ten okunmaz (orada ayni numarali BASKA bir is olabilir).
         // 'web': vhost kaldirma isi (server_hub_fix / apache_retire_vhost) - poller.webSonucTick.
         const KEYS = {
           stop: REGISTRY_KEY,
@@ -2807,7 +2818,9 @@ function initRetirement(app) {
           rollback: ROLLBACK_REGISTRY_KEY,
           web: 'server_hub_fix'
         };
-        const row = await reg.getByKey(KEYS[kind] || DELETE_REGISTRY_KEY).catch(() => null);
+        const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(
+          KEYS[kind] || DELETE_REGISTRY_KEY
+        );
         const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
         const runner = require('../ansible/runner.cjs');
         // IS NUMARASI ADIMIN KENDI ALANINDAN gelir: poller `job_id` olarak secip veriyor.
@@ -2854,7 +2867,7 @@ function initRetirement(app) {
       // gecmezse GERI ALIR, gecerse reload eder (server_hub/files/server_hub_fix.sh).
       async (w) => {
         const reg = require('../ansible/playbook-registry.cjs');
-        const row = await reg.getByKey('server_hub_fix').catch(() => null);
+        const row = await require('../ansible/kayit-kesin.cjs').kayitKesin('server_hub_fix');
         const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
         if (!templateId) {
           throw Object.assign(

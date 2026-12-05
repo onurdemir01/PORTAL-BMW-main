@@ -1049,7 +1049,7 @@ async function zamanlayiciyiKontrolEt(simdi = new Date()) {
     return null;
   }
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg.getByKey(REGISTRY_KEY).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(REGISTRY_KEY);
   if (!row || row.enabled === false || !reg.getEffectiveTemplateId(row)) {
     return { atlandi: 'template_yok' };
   }

@@ -246,13 +246,21 @@ function indir(res, ad, tur, govde) {
 
 const damga = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
+/**
+ * Ozet ekraninin template satiri. Kayit OKUNAMAZSA ozetin geri kalani dusmez: tanimli false + okunamadi metni
+ * (ekran "tanimli degil, Template ID girin" DEMEZ; okunamadi != yok).
+ */
 async function templateDurumu() {
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg.getByKey(poller.REGISTRY_KEY).catch(() => null);
-  return {
-    anahtar: poller.REGISTRY_KEY,
-    tanimli: !!(row && row.enabled !== false && reg.getEffectiveTemplateId(row))
-  };
+  try {
+    const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(poller.REGISTRY_KEY);
+    return {
+      anahtar: poller.REGISTRY_KEY,
+      tanimli: !!(row && row.enabled !== false && reg.getEffectiveTemplateId(row))
+    };
+  } catch (e) {
+    return { anahtar: poller.REGISTRY_KEY, tanimli: false, okunamadi: e.message };
+  }
 }
 
 function mount(router, { launch, audit } = {}) {

@@ -1343,7 +1343,7 @@ function initCryptoHub(app) {
     let kilit = null;
     try {
       const reg = require('../ansible/playbook-registry.cjs');
-      const row = await reg.getByKey(OPS_KEY).catch(() => null);
+      const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(OPS_KEY);
       const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
       const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
       if (!templateId) {
@@ -1912,7 +1912,7 @@ function initCryptoHub(app) {
     }
     try {
       const reg = require('../ansible/playbook-registry.cjs');
-      const row = await reg.getByKey(REGISTRY_KEY).catch(() => null);
+      const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(REGISTRY_KEY);
       const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
       const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
       if (!templateId) {

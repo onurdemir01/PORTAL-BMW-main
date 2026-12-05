@@ -32,12 +32,20 @@ const LOGX_KEYS = [
 //
 // "Bulunamadi" (foundOnAwx: false) yalniz AWX 404 dediginde; baska bir okuma hatasi
 // (yetki, ag) "bilinmiyor"dur (null) — eski liste yolu ikisini ayirt edemiyordu.
+// KAYIT OKUNAMADI (2026-12-05): Playbook Kayitlari satiri veritabanindan okunamazsa satir "devre disi / template
+// tanimsiz" DEGIL, kayitOkunamadi: true (bilinmiyor; sihirbazda fail-open HAZIR, admin ekraninda ayri metin).
 async function getRows(keys = LOGX_KEYS) {
   const playbookRegistry = require('../../ansible/playbook-registry.cjs');
   const runner = require('../../ansible/runner.cjs');
   return Promise.all(
     keys.map(async (keyName) => {
-      const row = await playbookRegistry.getByKey(keyName).catch(() => null);
+      let row = null;
+      let kayitOkunamadi = false;
+      try {
+        row = await require('../../ansible/kayit-kesin.cjs').kayitKesin(keyName);
+      } catch {
+        kayitOkunamadi = true;
+      }
       const templateId = row ? playbookRegistry.getEffectiveTemplateId(row) : null;
       const serverId = row?.awxServerId || Number(process.env.AWX_LOGX_SERVER_ID) || 1;
       let tpl = null;
@@ -54,6 +62,7 @@ async function getRows(keys = LOGX_KEYS) {
         keyName,
         displayName: row?.displayName || keyName,
         enabled: row ? row.enabled !== false : false,
+        kayitOkunamadi,
         templateId: templateId || null,
         awxServerId: serverId,
         foundOnAwx,
@@ -71,6 +80,9 @@ async function getRows(keys = LOGX_KEYS) {
 // eksikligi yuzunden durdurmak, cozdugu problemden buyuk olurdu (fail-open).
 function toPublic(rows) {
   return rows.map((r) => {
+    if (r.kayitOkunamadi) {
+      return { keyName: r.keyName, ready: true, reason: null };
+    }
     if (r.enabled === false) {
       return { keyName: r.keyName, ready: false, reason: 'disabled' };
     }

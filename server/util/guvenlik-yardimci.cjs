@@ -72,6 +72,11 @@ function formatGlobalError(err, opts = {}) {
     error: 'Sunucu hatas\u0131',
     correlationId
   };
+  // expose (http-errors gelenegi): metni bilincli olarak kullaniciya yazilmis 4xx (or. ansible/kayit-kesin.cjs
+  // "kayit okunamadi" 424) uretimde de gosterilir; diger hatalarin metni gizli kalir.
+  if (err?.expose === true && status >= 400 && status < 500 && err?.message) {
+    body.error = String(err.message);
+  }
   if (!isProd && err?.message) {
     body.detail = String(err.message);
   }
