@@ -47,6 +47,10 @@
 //   PK24 esitle internet filosu: uygulamasi olmayan internet sunucusu ve servis vhost'undan sunulan (kendi conf'u
 //        olmayan) sunucu hedef DEGIL, bilgi uyarisi; intranette 'yok' hedef; okumasi olmayan PROD cluster kurda
 //        bilgi, esitlemede ENGEL
+//   PK25 OpenShift okuma kaynaklarindan biri (canli / saatlik) okunamazsa 'okuma-okunamadi' ENGEL: surum eksik veriyle
+//        secilmez (eskiden kaynak bos sayilir, daha yeni okuma gorulmeden eski surum kurulabilirdi); POST 400, AWX yok
+//   PK26 Playbook Kayitlari satiri OKUNAMAZSA POST 424 "kayit okunamadi" (eskiden 409 "playbook tanimli degil,
+//        Template ID girilmeli"); veritabani ayrintisi yanita girmez, AWX cagrilmaz
 'use strict';
 
 const { test } = require('node:test');
@@ -1618,4 +1622,74 @@ test('PK24 esitle internet filosu: yok ve servis-vhostu hedef degil; okunmayan P
   assert.deepEqual([kodlar(es), es.kurulabilir], [['surum-yok:E'], false]);
   assert.match(es.uyarilar[0].metin, /arkprod2.*eşitleme yapılmaz/);
   assert.deepEqual(es.filolar[0].hedefler, []);
+});
+
+test('PK25 okuma kaynagi okunamazsa okuma-okunamadi ENGEL (eksik veriyle surum secilmez), POST 400', async () => {
+  const canli = require('../../app-hub/canli.cjs');
+  const filo = require('../../app-hub/filo.cjs');
+  const asilCanli = canli.sonOkumalar;
+  const asilFilo = filo.filoOkumalari;
+  const aUi = async () => {
+    P.onbellekSil();
+    const r = await istek('GET', '/spa-discovery/paket/adaylar?fresh=1');
+    assert.equal(r.status, 200);
+    return r.body.adaylar.find((x) => x.application === 'a-ui' && x.tur === 'kur');
+  };
+  try {
+    sifirla();
+    assert.equal((await aUi()).kurulabilir, true, 'on kosul: a-ui kurulabilir');
+    canli.sonOkumalar = async () => {
+      throw new Error('canli tablo okunamadi');
+    };
+    let a = await aUi();
+    assert.deepEqual([a.kurulabilir, kodlar(a).includes('okuma-okunamadi:E')], [false, true]);
+    assert.match(
+      a.uyarilar.find((u) => u.kod === 'okuma-okunamadi').metin,
+      /canlı okuma: canli tablo okunamadi/
+    );
+    const r = await istek('POST', '/spa-discovery/paket/kur', {
+      secim: [{ namespace: 'kart-prod', application: 'a-ui' }]
+    });
+    assert.equal(r.status, 400);
+    assert.match(r.body.error, /Kurulabilir değil: kart-prod\/a-ui/);
+    assert.equal(kayit.launch.length, 0);
+    canli.sonOkumalar = asilCanli;
+    filo.filoOkumalari = async () => {
+      throw new Error('filo tablo okunamadi');
+    };
+    a = await aUi();
+    assert.deepEqual([a.kurulabilir, kodlar(a).includes('okuma-okunamadi:E')], [false, true]);
+    assert.match(
+      a.uyarilar.find((u) => u.kod === 'okuma-okunamadi').metin,
+      /saatlik tarama: filo tablo okunamadi/
+    );
+  } finally {
+    canli.sonOkumalar = asilCanli;
+    filo.filoOkumalari = asilFilo;
+    P.onbellekSil();
+  }
+  assert.equal((await aUi()).kurulabilir, true, 'kaynaklar donunce engel kalkar');
+});
+
+test('PK26 kayit okunamazsa POST 424 kayit okunamadi (tanimli degil DENMEZ), AWX yok', async () => {
+  const reg = require('../../ansible/playbook-registry.cjs');
+  const asil = reg.getByKey;
+  const asilHata = console.error;
+  reg.getByKey = async () => {
+    throw new Error('Failed to connect to VERITABANI-SUNUCUSU:1433');
+  };
+  console.error = () => {};
+  try {
+    sifirla();
+    const r = await istek('POST', '/spa-discovery/paket/kur', {
+      secim: [{ namespace: 'kart-prod', application: 'a-ui' }]
+    });
+    assert.equal(r.status, 424);
+    assert.match(r.body.error, /playbook kaydı okunamadı/);
+    assert.doesNotMatch(r.body.error, /tanımlı değil|VERITABANI-SUNUCUSU/);
+    assert.equal(kayit.launch.length, 0);
+  } finally {
+    reg.getByKey = asil;
+    console.error = asilHata;
+  }
 });

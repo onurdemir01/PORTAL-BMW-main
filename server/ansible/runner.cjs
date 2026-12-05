@@ -6553,7 +6553,7 @@ function initAnsibleRunner(app) {
         }
 
         // 2) OCO: yeni numara verildiyse pencere AYNI kurallarla (change-gates) degerlendirilir.
-        let extraVars = { ...(pl.extraVars || {}) };
+        let extraVars = { ...pl.extraVars };
         let pencere = null;
         let order = null;
         if (istek.mod === 'oco') {

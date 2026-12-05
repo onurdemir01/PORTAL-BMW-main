@@ -20,7 +20,7 @@ const REGISTRY_KEY = 'filex_list_files';
 
 async function resolveTarget() {
   const playbookRegistry = require('../ansible/playbook-registry.cjs');
-  const row = await playbookRegistry.getByKey(REGISTRY_KEY).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(REGISTRY_KEY);
   if (!row || row.enabled === false) {
     return { templateId: null, serverId: null };
   }

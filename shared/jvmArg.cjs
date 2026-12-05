@@ -94,7 +94,7 @@ function argOzu(metin) {
     .map((x) => x.trim())
     .filter(Boolean);
   let kesik = null;
-  const km = tok.length ? KESIK_RE.exec(tok[tok.length - 1]) : null;
+  const km = tok.length ? KESIK_RE.exec(tok.at(-1)) : null;
   if (km) {
     kesik = Number(km[1]);
     tok.pop();

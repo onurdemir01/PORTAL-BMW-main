@@ -71,7 +71,7 @@ function icIceSinirsizNiceleyici(desen) {
       return j;
     }
     if (q.sinirsiz) {
-      yigin[yigin.length - 1].sinirsizIcerir = true;
+      yigin.at(-1).sinirsizIcerir = true;
     }
     return s[q.son] === '?' || s[q.son] === '+' ? q.son + 1 : q.son;
   };
@@ -113,7 +113,7 @@ function icIceSinirsizNiceleyici(desen) {
       if (q?.sinirsiz && grup.sinirsizIcerir) {
         return `iç içe sınırsız niceleyici (konum ${i}): sınırsız tekrar içeren bir grup yeniden sınırsız tekrarlanıyor`;
       }
-      const ust = yigin[yigin.length - 1];
+      const ust = yigin.at(-1);
       ust.sinirsizIcerir = ust.sinirsizIcerir || grup.sinirsizIcerir || Boolean(q?.sinirsiz);
       if (q) {
         i = s[q.son] === '?' || s[q.son] === '+' ? q.son + 1 : q.son;

@@ -1569,7 +1569,7 @@ async function kuyrukOkuApi(id) {
     },
     ogeler: ogeler.map((o) => ({
       ...kuyruk.ogeApi(o),
-      ...(z.ogeler.get(Number(o.id)) || {}),
+      ...z.ogeler.get(Number(o.id)),
       // Kosu silme (2026-11-04): bitmis ogenin numarasi kalir; satiri silinmisse ekran "silindi" gosterir. Okunamazsa alan yok.
       ...(mevcut
         ? {

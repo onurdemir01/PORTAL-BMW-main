@@ -38,7 +38,7 @@ function parseSimpleYaml(src) {
         block.push(lines[li + 1]);
         li++;
       }
-      while (block.length && block[block.length - 1].trim() === '') {
+      while (block.length && block.at(-1).trim() === '') {
         block.pop();
       }
       const indents = block.filter((b) => b.trim()).map((b) => b.match(/^[ \t]*/)[0].length);

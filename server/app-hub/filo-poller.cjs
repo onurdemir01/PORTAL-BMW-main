@@ -66,7 +66,7 @@ function dilimAnahtari(simdiMs, aralikDk) {
 
 async function sablonBul() {
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg.getByKey(REGISTRY_KEY).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(REGISTRY_KEY);
   if (!row || row.enabled === false) {
     return null;
   }

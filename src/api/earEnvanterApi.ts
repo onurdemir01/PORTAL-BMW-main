@@ -80,7 +80,8 @@ export interface EarOzet {
   };
   zamanlayici: { acik: boolean; metin: string; sonraki: string | null };
   planlar: EarPlan[];
-  template: { anahtar: string; tanimli: boolean };
+  /** okunamadi doluysa kayit veritabanindan okunamadi: tanimli false "tanimsiz" DEGIL, bilinmiyor. */
+  template: { anahtar: string; tanimli: boolean; okunamadi?: string };
   dizin: string;
   aktif: (EarKosu & { partiler: EarParti[] }) | null;
   son: EarKosu | null;

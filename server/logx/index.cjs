@@ -188,7 +188,7 @@ function initLogX(app) {
         .json({ ok: false, error: 'AWX yapılandırılmamış. NEEDS.md dosyasına bakın.' });
     }
 
-    const row = await playbookRegistry.getByKey(key).catch(() => null);
+    const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(key);
     if (!row?.enabled || row.handler !== 'host_target') {
       return res.status(404).json({ ok: false, error: 'Playbook bulunamadı veya kullanılamıyor.' });
     }

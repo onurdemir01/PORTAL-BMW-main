@@ -990,7 +990,7 @@ function cryptoNodeMetadata(raw, ctx, ozet, sablonVarsayilan, anahtarlar = {}) {
   delete metaGorunum.openshift_operations;
   try {
     return require('../smart/metadata.cjs').buildSmartMetadata(raw, {
-      ...(ctx || {}),
+      ...ctx,
       extraVars: metaGorunum,
       opsx: ozet
     });
@@ -1006,7 +1006,7 @@ function cryptoNodeMetadata(raw, ctx, ozet, sablonVarsayilan, anahtarlar = {}) {
 async function sablonVarsayilanOku(anahtar) {
   try {
     const reg = require('../ansible/playbook-registry.cjs');
-    const row = await reg.getByKey(anahtar).catch(() => null);
+    const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(anahtar);
     const tid = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
     if (!tid) {
       return {};
@@ -1586,7 +1586,7 @@ function initCryptoHubNode(router, deps) {
 
   async function registry() {
     const reg = require('../ansible/playbook-registry.cjs');
-    const row = await reg.getByKey(OPS_KEY).catch(() => null);
+    const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(OPS_KEY);
     const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
     const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
     return { templateId, serverId };
@@ -2258,7 +2258,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       blocked: h.blocked,
       message: h.message,
       ...(h.rol ? { rol: h.rol, neden: h.neden } : {}),
-      ...(h.ek || {})
+      ...h.ek
     }
   });
   // 1
@@ -2342,7 +2342,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
   }
   // 7
   const reg = require('../ansible/playbook-registry.cjs');
-  const regRow = await reg.getByKey(OPS_KEY).catch(() => null);
+  const regRow = await require('../ansible/kayit-kesin.cjs').kayitKesin(OPS_KEY);
   const templateId = regRow && regRow.enabled !== false ? reg.getEffectiveTemplateId(regRow) : null;
   const serverId = regRow?.awxServerId == null ? 0 : Number(regRow.awxServerId);
   if (!templateId) {
@@ -2415,7 +2415,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     try {
       const cfgMod = require('../opsx/config.cjs');
       const cfg = await cfgMod.getConfig();
-      anahtarlar = { ...anahtarlar, ...(cfg?.openshift || {}) };
+      anahtarlar = { ...anahtarlar, ...cfg?.openshift };
       // OpsX ile ayni sabit ek degiskenler (opsx/index.cjs parseExtraVarLines(cfg.extraVars)).
       anahtarlar.staticVars =
         typeof cfgMod.parseExtraVarLines === 'function'

@@ -561,6 +561,8 @@ export interface PlaybookReadinessRow {
   enabled: boolean;
   templateId: number | null;
   awxServerId: number;
+  /** Playbook Kayıtları satırı veritabanından okunamadı: enabled / templateId BİLİNMİYOR ("tanımsız" değil). */
+  kayitOkunamadi?: boolean;
   /** null = AWX'e sorulamadı (ağ/yetki) — "kapalı" ile karıştırılmamalı. */
   foundOnAwx: boolean | null;
   templateName: string | null;

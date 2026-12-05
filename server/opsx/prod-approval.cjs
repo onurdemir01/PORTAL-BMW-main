@@ -388,7 +388,7 @@ async function opsxProductionKapisi({
         }
         return require('../smart/metadata.cjs').buildSmartMetadata(metadataFieldsRaw, {
           ...ctx,
-          extraVars: { ...sablonVarsayilan, ...(ctx?.extraVars || {}) },
+          extraVars: { ...sablonVarsayilan, ...ctx?.extraVars },
           opsx: opsxOzet
         });
       },

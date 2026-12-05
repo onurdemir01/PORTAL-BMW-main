@@ -814,7 +814,7 @@ function hostDetail(h, agir) {
 // ── AWX ─────────────────────────────────────────────────────────────────────────
 async function resolveByKey(keyName) {
   const reg = require('../ansible/playbook-registry.cjs');
-  const row = await reg.getByKey(keyName).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(keyName);
   if (!row || row.enabled === false) {
     return { templateId: null, serverId: null };
   }
@@ -827,8 +827,9 @@ async function resolveByKey(keyName) {
 /**
  * Launch hazirligi (2026-11-14, A4): kayit + AWX sablon metadata'si TEK okumayla. Yazma uclari bunu
  * degerlendirme okumasiyla AYNI ANDA baslatir (AWX gecikmesi DB okumasinin arkasina saklanir);
- * kapilardan biri reddederse sonuc kullanilmaz. Hata FIRLATMAZ (templateId null / tpl null doner);
- * sablon yoksa 501 yine launch() icinde, kapilardan SONRA atilir.
+ * kapilardan biri reddederse sonuc kullanilmaz. Hata FIRLATMAZ (templateId null / tpl null doner; okuma hatasi
+ * `hata` alaninda); sablon yoksa 501, kayit okunamadiysa o hata (424 kayit_okunamadi; "tanimsiz" DEGIL) yine
+ * launch() icinde, kapilardan SONRA atilir.
  */
 function launchHazirla(keyName) {
   return (async () => {
@@ -838,11 +839,14 @@ function launchHazirla(keyName) {
     }
     const tpl = await require('../ansible/template-preflight.cjs').sablonOku(serverId, templateId);
     return { templateId, serverId, tpl };
-  })().catch(() => ({ templateId: null, serverId: null, tpl: null }));
+  })().catch((error) => ({ templateId: null, serverId: null, tpl: null, hata: error }));
 }
 
 async function launch(req, keyName, templateName, extraVars, detail, hazir) {
-  const { templateId, serverId, tpl } = await (hazir || launchHazirla(keyName));
+  const { templateId, serverId, tpl, hata } = await (hazir || launchHazirla(keyName));
+  if (hata) {
+    throw hata;
+  }
   if (!templateId) {
     throw Object.assign(
       new Error(

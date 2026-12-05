@@ -184,7 +184,7 @@ function istekDogrula(body, ticket) {
 /** extraVars kopyasina yeni OCO alanlarini yazar (kaynak nesneye dokunmaz). */
 function yeniOcoDegiskenleri(extraVars, ocoNumber, w) {
   return {
-    ...(extraVars || {}),
+    ...extraVars,
     oco_number: ocoNumber,
     oco_window_start: w?.windowStartText || '',
     oco_window_end: w?.windowEndText || ''

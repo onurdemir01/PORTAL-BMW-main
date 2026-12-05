@@ -405,8 +405,14 @@ export const PlaybookReadinessPanel: React.FC = () => {
     await load();
   }, []);
 
-  const problems = (rows || []).filter(
-    (r) => !r.templateId || r.foundOnAwx === false || r.promptOnLaunch === false || !r.enabled
+  const problems = (rows || []).filter((r) =>
+    [
+      r.kayitOkunamadi,
+      !r.templateId,
+      r.foundOnAwx === false,
+      r.promptOnLaunch === false,
+      !r.enabled
+    ].some(Boolean)
   );
 
   return (
@@ -436,8 +442,12 @@ export const PlaybookReadinessPanel: React.FC = () => {
             >
               <span className="font-mono font-medium">{r.keyName}</span>
               {' — '}
-              {!r.enabled && 'kayıt devre dışı. '}
-              {!r.templateId && 'AWX template ID tanımlı değil (Admin > Playbook Kayıtları). '}
+              {r.kayitOkunamadi &&
+                'Playbook Kayıtları satırı veritabanından okunamadı — "tanımsız" ya da "devre dışı" anlamına gelmez; Yenile ile tekrar deneyin. '}
+              {!r.kayitOkunamadi && !r.enabled && 'kayıt devre dışı. '}
+              {!r.kayitOkunamadi &&
+                !r.templateId &&
+                'AWX template ID tanımlı değil (Admin > Playbook Kayıtları). '}
               {r.foundOnAwx === false &&
                 `Template ${r.templateId}, AWX ${r.awxServerId} üzerinde bulunamadı. `}
               {r.promptOnLaunch === false && (

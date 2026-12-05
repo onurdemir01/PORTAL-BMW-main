@@ -15,6 +15,8 @@
 //       kontrol icerigi degisince kosar
 //   AS7 /iliski/karar (bayatOlur): var olan grafik hemen doner, arkada TEK tazeleme; bayatOlur yoksa bekler
 //   AS8 /host ayrintisi: sys.columns 60 sn onbellekten (iki acilis, tek sema okumasi); okunamadi onbellege alinmaz
+//   AS14 Playbook Kayitlari satiri OKUNAMAZSA (veritabani) launch 424 "kayit okunamadi" (eskiden 501 "Template ID
+//        girilmeli"); is acilmaz, veritabani ayrintisi yanita girmez (launchHazirla hatayi tasir)
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -771,4 +773,25 @@ test('AS13 iliski bayat grafik yalniz ayni tarama verisinden', async () => {
   assert.equal(yeni.bayat, undefined, 'yeni taramadan sonra bayat grafik dondu');
   assert.equal(yeni.a, a);
   assert.notEqual(yeni.grafik, ilk.grafik);
+});
+
+test('AS14 kayit okunamazsa 424 kayit okunamadi (tanimsiz DEGIL), is acilmaz', async () => {
+  const reg = require('../../ansible/playbook-registry.cjs');
+  const asil = reg.getByKey;
+  reg.getByKey = async () => {
+    throw new Error('Failed to connect to VERITABANI-SUNUCUSU:1433');
+  };
+  try {
+    await httpIle(async (kok) => {
+      const r = await post(kok, { jvm: 'durmus', enable: true });
+      assert.equal(r.status, 424);
+      const b = await r.json();
+      assert.match(b.message, /playbook kaydı okunamadı/);
+      assert.doesNotMatch(b.message, /tanımlı değil|Template ID girilmeli/);
+      assert.doesNotMatch(b.message, /VERITABANI-SUNUCUSU/);
+      assert.equal(awx.launch.length, 0);
+    });
+  } finally {
+    reg.getByKey = asil;
+  }
 });

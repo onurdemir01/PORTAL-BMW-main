@@ -1,6 +1,7 @@
 // src/components/server_hub/__tests__/ear-envanter-tab.test.tsx — Server Hub › Uygulama Envanteri ekranı.
 //
 //   EU1 template tanımlı değilse uyarı bandı ve "Şimdi tara" kapalı; haftalık tarama kapalı yazar
+//   EU1b kayıt okunamadıysa (template.okunamadi) bant "okunamadı" der, "Template ID girilmeli" DEMEZ; tara kapalı
 //   EU2 özet okunamazsa "okunamadı" (boş durum DEĞİL) ve tekrar dene
 //   EU3 çalışan koşu: ilerleme, partiler, AWX iş no; İptal onaydan sonra API'ye gider
 //   EU4 Şimdi tara: geçersiz ad varken Başlat kapalı; seçili liste API'ye kapsam SECILI ile gider;
@@ -131,6 +132,24 @@ describe('Uygulama Envanteri sekmesi', () => {
     expect(await screen.findByText(/AWX template'i tanımlı değil/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Şimdi tara/ })).toBeDisabled();
     expect(screen.getByText('kapalı')).toBeInTheDocument();
+  });
+
+  it('EU1b kayıt okunamadıysa okunamadı bandı (tanımlı değil DENMEZ)', async () => {
+    m.ozet.mockResolvedValue(
+      ozet({
+        template: {
+          anahtar: 'server_hub_ear_envanter',
+          tanimli: false,
+          okunamadi: '"server_hub_ear_envanter" playbook kaydı okunamadı'
+        }
+      })
+    );
+    render(<EarEnvanterTab />);
+    expect(await screen.findByText(/Playbook kaydı okunamadı \(/)).toBeInTheDocument();
+    expect(screen.queryByText(/AWX template'i tanımlı değil/)).toBeNull();
+    const tara = screen.getByRole('button', { name: /Şimdi tara/ });
+    expect(tara).toBeDisabled();
+    expect(tara).toHaveAttribute('title', 'Playbook kaydı okunamadı');
   });
 
   it('EU2 özet okunamazsa okunamadı', async () => {

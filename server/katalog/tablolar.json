@@ -161,14 +161,15 @@
       {
         "tur": "portal",
         "ad": "Retirement",
-        "dosya": "server/retirement/index.cjs:446",
+        "dosya": "server/retirement/index.cjs:436",
         "nasil": "per-run INSERT",
-        "ne_zaman": "Retirement adımı"
+        "ne_zaman": "Retirement adımı",
+        "uzerinden": "server/ansible/is-kaydi.cjs"
       },
       {
         "tur": "portal",
         "ad": "Server Hub Düzelt",
-        "dosya": "server/server-hub/index.cjs:848",
+        "dosya": "server/server-hub/index.cjs:881",
         "nasil": "per-run INSERT",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -550,7 +551,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/spa_package_install/spa_package_install.yml set_stats sonucu, Portal yazar",
-        "dosya": "server/nginx-console/spa-paket-kurulum.cjs:789",
+        "dosya": "server/nginx-console/spa-paket-kurulum.cjs:1044",
         "nasil": "iş bitince (server_id, job_id) başına bir kez INSERT (UPDLOCK ile tekrar yazılmaz)",
         "ne_zaman": "Paket kurulumu işi bitip ekran yokladığında ya da eşzamanlı iş denetimi bitmiş işi gördüğünde"
       }
@@ -558,7 +559,7 @@
     "okuyanlar": [
       {
         "ad": "SPA Uygulamaları > Nginx filoları > Intranet > paket kurulumu: son deneme, plan bağlılığı, 24 saat yakın kurulum kapısı",
-        "dosya": "server/nginx-console/spa-paket-kurulum.cjs:509"
+        "dosya": "server/nginx-console/spa-paket-kurulum.cjs:708"
       }
     ],
     "saklama": "Silinmez; satır sayısı küçük (yalnız elle başlatılan kurulum işleri, iş başına en çok 50 kalem x 8 sunucu).",
@@ -2793,7 +2794,7 @@
       {
         "tur": "portal",
         "ad": "Retirement ekrani: kayit ac/iptal/simdi sil",
-        "dosya": "server/retirement/index.cjs:963",
+        "dosya": "server/retirement/index.cjs:948",
         "nasil": "kayit basina INSERT, durum UPDATE",
         "ne_zaman": "Kullanici eylemi"
       },
@@ -2808,7 +2809,7 @@
     "okuyanlar": [
       {
         "ad": "Retirement listesi/detay",
-        "dosya": "server/retirement/index.cjs:639"
+        "dosya": "server/retirement/index.cjs:633"
       },
       {
         "ad": "Server Hub capraz veri",
@@ -2829,7 +2830,7 @@
       {
         "tur": "portal",
         "ad": "Retirement ekrani: kesif, planlama, stop/sil",
-        "dosya": "server/retirement/index.cjs:983",
+        "dosya": "server/retirement/index.cjs:968",
         "nasil": "hedef basina INSERT, cok sayida durum UPDATE",
         "ne_zaman": "Kullanici eylemi"
       },
@@ -4494,7 +4495,8 @@
       },
       {
         "ad": "Retirement (hedef kesfi)",
-        "dosya": "server/retirement/index.cjs:944"
+        "dosya": "server/retirement/index.cjs:896",
+        "uzerinden": "server/retirement/discover.cjs"
       },
       {
         "ad": "Server Hub",

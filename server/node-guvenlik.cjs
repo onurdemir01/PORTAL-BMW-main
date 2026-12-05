@@ -115,7 +115,7 @@ function brotliRedliFetch(asil, HeadersSinifi) {
     if (!basliklar.has('accept-encoding')) {
       basliklar.set('accept-encoding', 'gzip, deflate');
     }
-    const yanit = await asil(input, { ...(init || {}), headers: basliklar });
+    const yanit = await asil(input, { ...init, headers: basliklar });
     if (brotliKodlu(yanit.headers.get('content-encoding'))) {
       try {
         await yanit.body?.cancel();
@@ -171,7 +171,7 @@ function dnsNulKorumasi(dns) {
     }
     const s = function (host, ...rest) {
       if (typeof host === 'string' && host.includes(NUL)) {
-        const cb = rest[rest.length - 1];
+        const cb = rest.at(-1);
         if (typeof cb === 'function') {
           process.nextTick(cb, nulHatasi(host));
           return undefined;

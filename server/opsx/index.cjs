@@ -86,7 +86,7 @@ const REGISTRY_KEYS = Object.freeze({
 // (bkz. server/ansible/playbook-registry.cjs) — LogX'in kullandigi ayni mekanizma.
 async function resolveByKey(keyName) {
   const playbookRegistry = require('../ansible/playbook-registry.cjs');
-  const row = await playbookRegistry.getByKey(keyName).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(keyName);
   if (!row || row.enabled === false) {
     return { templateId: null, serverId: null, keyName };
   }

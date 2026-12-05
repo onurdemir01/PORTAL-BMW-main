@@ -809,7 +809,7 @@ function stateCheckBatch(keys) {
     { length: count },
     (_, index) => ordered[(start + index) % ordered.length]
   );
-  _stateCheckCursor = selected[selected.length - 1];
+  _stateCheckCursor = selected.at(-1);
   return selected;
 }
 

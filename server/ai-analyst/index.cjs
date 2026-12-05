@@ -141,7 +141,7 @@ function initAiAnalyst(app) {
       )
       .slice(-20)
       .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) }));
-    if (cleanMessages.length === 0 || cleanMessages[cleanMessages.length - 1].role !== 'user') {
+    if (cleanMessages.length === 0 || cleanMessages.at(-1).role !== 'user') {
       return res.status(400).json({ ok: false, message: 'Son mesaj kullanıcıya ait olmalı.' });
     }
 
@@ -149,7 +149,7 @@ function initAiAnalyst(app) {
     // sohbet acilir (baslik = ilk kullanici mesaji). DB yoksa sohbet yine akar
     // (best-effort) — yalnizca gecmis saklanmaz.
     let conversationId = Number(req.body?.conversationId) || null;
-    const lastUserMsg = cleanMessages[cleanMessages.length - 1].content;
+    const lastUserMsg = cleanMessages.at(-1).content;
     if (!conversationId) {
       conversationId = await history
         .createConversation(username, lastUserMsg.slice(0, 80))

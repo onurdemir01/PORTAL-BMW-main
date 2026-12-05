@@ -288,7 +288,7 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
       targetHost: d.targetHost || null,
       targetIp: d.targetIp || null,
       detail: denetimAyrintisi({
-        ...(d.ayrinti || {}),
+        ...d.ayrinti,
         jobId: result.jobId,
         awxServerId: serverId,
         templateId

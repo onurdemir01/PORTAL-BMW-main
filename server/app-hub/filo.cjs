@@ -711,7 +711,7 @@ async function filoOkumalari(ad, durumSozu) {
       isNo: null,
       alanAd: null,
       sonTaramaHatasi: cHata || null,
-      ...(govde || {})
+      ...govde
     };
   });
 }

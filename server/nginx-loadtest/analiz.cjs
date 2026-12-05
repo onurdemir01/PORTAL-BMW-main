@@ -527,7 +527,7 @@ function fx(x, n) {
     const kalan = tam.slice(nokta + 1 + n);
     if (/^50*$/.test(kalan)) {
       const kesik = n > 0 ? tam.slice(0, nokta + 1 + n) : tam.slice(0, nokta);
-      if (Number(kesik[kesik.length - 1]) % 2 === 0) {
+      if (Number(kesik.at(-1)) % 2 === 0) {
         s = kesik;
       }
     }
@@ -1058,7 +1058,7 @@ function arkaPlan(ornekler, dislama, clk) {
   let cur = [];
   for (const o of ornekler) {
     const d = disarida(o);
-    if (d && (!cur.length || cur[cur.length - 1].p === o.p)) {
+    if (d && (!cur.length || cur.at(-1).p === o.p)) {
       cur.push(o);
       continue;
     }
@@ -1074,12 +1074,12 @@ function arkaPlan(ornekler, dislama, clk) {
   const ss = [];
   let sure = 0.0;
   for (const b of bloklar) {
-    const dt = b[b.length - 1].t - b[0].t;
+    const dt = b.at(-1).t - b[0].t;
     if (dt < 8) {
       continue;
     }
-    us.push(((b[b.length - 1].u - b[0].u) * 1000.0) / clk / dt);
-    ss.push(((b[b.length - 1].s - b[0].s) * 1000.0) / clk / dt);
+    us.push(((b.at(-1).u - b[0].u) * 1000.0) / clk / dt);
+    ss.push(((b.at(-1).s - b[0].s) * 1000.0) / clk / dt);
     sure += dt;
   }
   if (!us.length) {
@@ -1282,7 +1282,7 @@ function denemeSec(ctx, tur, ist, uyari) {
     return { idx, hedef: null };
   }
   const istD = sayi(ist.deneme);
-  const hedef = istD === null ? denemeler[denemeler.length - 1] : Math.trunc(istD);
+  const hedef = istD === null ? denemeler.at(-1) : Math.trunc(istD);
   const idx = [];
   for (let i = 0; i < n; i++) {
     if (k.d[i] === hedef) {
@@ -2097,7 +2097,7 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
   const aG = hizGruplari(ady, kombo);
   const ortak = [...rG.keys()].filter((h) => aG.has(h)).sort((a, b) => a - b);
   const kc = kademeSec(s.kademeCpu, ortak.length ? ortak[Math.floor(ortak.length / 2)] : null);
-  const kp = kademeSec(s.kademeP95, ortak.length ? ortak[ortak.length - 1] : null);
+  const kp = kademeSec(s.kademeP95, ortak.length ? ortak.at(-1) : null);
   const tablo = tabloYap(rG, aG);
   const bitir = (karar, satirlar) => ({
     karar,

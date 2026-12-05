@@ -385,6 +385,20 @@ function AyarlarGorunum({
 }
 
 // ── SEKME ───────────────────────────────────────────────────────────────────────────────────────
+/** "Şimdi tara" düğmesinin ipucu: kayıt okunamadı ≠ template tanımsız. */
+function taraIpucu(aktif: boolean, t: Readonly<{ tanimli: boolean; okunamadi?: string }>) {
+  if (aktif) {
+    return 'Çalışan bir tarama var';
+  }
+  if (t.tanimli) {
+    return 'Salt okunur tarama başlat';
+  }
+  if (t.okunamadi) {
+    return 'Playbook kaydı okunamadı';
+  }
+  return 'AWX template tanımlı değil';
+}
+
 export default function EarEnvanterTab() {
   const [ozet, setOzet] = useState<EarOzet | null>(null);
   const [hata, setHata] = useState('');
@@ -430,6 +444,9 @@ export default function EarEnvanterTab() {
     }
     if (ozet.aktif) {
       return void toast.error('Çalışan bir tarama var; bitmesini bekleyin ya da iptal edin.');
+    }
+    if (ozet.template.okunamadi) {
+      return void toast.error('Playbook kaydı okunamadı; tarama başlatılamaz.');
     }
     if (!ozet.template.tanimli) {
       return void toast.error("AWX template'i tanımlı değil; tarama başlatılamaz.");
@@ -477,10 +494,20 @@ export default function EarEnvanterTab() {
             color: 'var(--text-primary)'
           }}
         >
-          AWX template'i tanımlı değil: Admin › Playbook Kayıtları ›{' '}
-          <span className="font-mono">{template.anahtar}</span> satırına Template ID girilmeden
-          tarama başlamaz (otomatik planlar da çalışmaz). Template'te Variables için prompt on
-          launch açık, Forks 50 olmalı.
+          {!!template.okunamadi && (
+            <>
+              Playbook kaydı okunamadı ({template.okunamadi}): template'in tanımlı olup olmadığı
+              bilinmiyor; tarama şu an başlatılamaz. Sayfayı yenileyin.
+            </>
+          )}
+          {!template.okunamadi && (
+            <>
+              AWX template'i tanımlı değil: Admin › Playbook Kayıtları ›{' '}
+              <span className="font-mono">{template.anahtar}</span> satırına Template ID girilmeden
+              tarama başlamaz (otomatik planlar da çalışmaz). Template'te Variables için prompt on
+              launch açık, Forks 50 olmalı.
+            </>
+          )}
         </div>
       )}
       {hata && (
@@ -534,13 +561,7 @@ export default function EarEnvanterTab() {
             className={BTN}
             style={btnStil(true)}
             disabled={!!aktif || !template.tanimli}
-            title={
-              aktif
-                ? 'Çalışan bir tarama var'
-                : template.tanimli
-                  ? 'Salt okunur tarama başlat'
-                  : 'AWX template tanımlı değil'
-            }
+            title={taraIpucu(!!aktif, template)}
             onClick={() => setTaraAcik(true)}
           >
             <PlayIcon className="w-3.5 h-3.5" aria-hidden /> Şimdi tara

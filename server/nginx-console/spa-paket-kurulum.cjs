@@ -84,6 +84,7 @@ const ONBELLEK_MS = 60 * 1000;
 const PARALEL = 6;
 const CONFIG_ADRES_TAVAN = 3;
 const MESAJ_TAVAN = 1000;
+const SEBEP_TAVAN = 150;
 
 /** Sunucunun urettigi tum uyari kodlari (ekran: src/api/nginxConsoleApi.ts PAKET_UYARI_KODLARI ile birebir). */
 const UYARI_KODLARI = Object.freeze([
@@ -103,7 +104,8 @@ const UYARI_KODLARI = Object.freeze([
   'nginx-surumu-olculemedi',
   'yarim-kurulum',
   'servis-vhostu',
-  'internet-ilk-kurulum'
+  'internet-ilk-kurulum',
+  'okuma-okunamadi'
 ]);
 const UYARI_KUMESI = new Set(UYARI_KODLARI);
 /** Esitleme filolari (filolar.cjs FILO_TANIMLARI kimlikleri). */
@@ -493,6 +495,17 @@ function ortakHesap(row, ctx) {
   }
   const s = surumHesapla(ctx.okumalar, prod, ns, app, ctx.simdi);
   uyarilar.push(...s.uyarilar);
+  // Okuma kaynaklarindan biri okunamadiysa surum EKSIK veriyle hesaplanmis olabilir (daha yeni okuma gorulmeden
+  // eski surum secilirdi): ENGEL. okunamadi != yok (2026-12-05 inceleme).
+  if (ctx.okumaHatasi) {
+    uyarilar.push(
+      uyari(
+        'okuma-okunamadi',
+        `OpenShift okuma kayıtları okunamadı (${ctx.okumaHatasi}); sürüm eksik veriyle seçilmez.`,
+        true
+      )
+    );
+  }
   const { urls: configUrls, elenen } = configAdresleri(row.routeDetay, prodAdlari);
   if (!configUrls.length) {
     uyarilar.push(
@@ -657,14 +670,26 @@ function adayEsitleKur(row, ctx) {
   };
 }
 
+/**
+ * Uygulamanin OpenShift okumalari (canli + saatlik) ve okunamayan kaynak. Eskiden kaynak okunamayinca bos sayiliyordu:
+ * surum kalan kaynaktan hesaplanir, daha yeni okuma gorulmeden ESKI surum kurulabilirdi. Donus: { okumalar, hata }.
+ */
 async function okumalariOku(app) {
   const C = require('../app-hub/canli.cjs');
   const F = require('../app-hub/filo.cjs');
-  const [canli, saatlik] = await Promise.all([
-    C.sonOkumalar(app).catch(() => []),
-    F.filoOkumalari(app).catch(() => [])
-  ]);
-  return F.birlestir(canli, saatlik);
+  const [canli, saatlik] = await Promise.allSettled([C.sonOkumalar(app), F.filoOkumalari(app)]);
+  const sebep = (r) => String(r.reason?.message || r.reason).slice(0, SEBEP_TAVAN);
+  const hatalar = [];
+  if (canli.status === 'rejected') {
+    hatalar.push(`canlı okuma: ${sebep(canli)}`);
+  }
+  if (saatlik.status === 'rejected') {
+    hatalar.push(`saatlik tarama: ${sebep(saatlik)}`);
+  }
+  return {
+    okumalar: F.birlestir(canli.value || [], saatlik.value || []),
+    hata: hatalar.join('; ') || null
+  };
 }
 
 async function katalogOku() {
@@ -752,12 +777,18 @@ async function hesapla(deps, fresh) {
   const { sinirliParalel } = require('../app-hub/veri.cjs')._ic;
   // Uygulama adi basina bir okuma (ayni uygulama iki turde de aday olabilir).
   const adlar = [...new Set([...rows, ...esitle].map((r) => T(r.application)))];
-  const okunan = await sinirliParalel(adlar, PARALEL, (ad) => okumalariOku(ad).catch(() => []));
+  const okunan = await sinirliParalel(adlar, PARALEL, (ad) =>
+    okumalariOku(ad).catch((e) => ({
+      okumalar: [],
+      hata: String(e?.message || e).slice(0, SEBEP_TAVAN)
+    }))
+  );
   const okumaIx = new Map(adlar.map((ad, i) => [ad, okunan[i]]));
   const ctxOf = (r) => ({
     katalog,
     katalogHata,
-    okumalar: okumaIx.get(T(r.application)) || [],
+    okumalar: okumaIx.get(T(r.application))?.okumalar || [],
+    okumaHatasi: okumaIx.get(T(r.application))?.hata || null,
     simdi,
     yakin,
     sonDeneme: sonDenemeler.get(anahtar(r.namespace, r.application))
@@ -1282,8 +1313,14 @@ async function kurUcu(req, res, deps) {
       .status(400)
       .json({ ok: false, error: 'Uygulama bir plana bağlı olmalı: plan {serverId, jobId}.' });
   }
-  const { templateId, serverId, keyName } =
-    await require('../app-hub/index.cjs').resolveByKey(REGISTRY_KEY);
+  let kayit;
+  try {
+    kayit = await require('../app-hub/index.cjs').resolveByKey(REGISTRY_KEY);
+  } catch (e) {
+    // Kayit okunamadi (424 kayit_okunamadi): "playbook tanimli degil" DENMEZ.
+    return hataYaniti(res, e);
+  }
+  const { templateId, serverId, keyName } = kayit;
   if (!templateId) {
     return res.status(409).json({
       ok: false,

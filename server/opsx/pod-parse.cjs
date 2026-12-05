@@ -39,7 +39,7 @@ function parsePodLine(line) {
     ready: parts[1],
     status: parts[2],
     restarts: parts.slice(3, -1).join(' '),
-    age: parts[parts.length - 1]
+    age: parts.at(-1)
   };
 }
 

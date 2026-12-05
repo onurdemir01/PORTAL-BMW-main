@@ -121,7 +121,7 @@ async function getNamespaces({ env, tenant, clusterNames }) {
   // Namespace basina uygulama SAYISI: envanterden gelir (tek GROUP BY). Onbellekten gelen
   // namespace'ler icin sayi bilinmez — `undefined` kalir ve onyuz "bilinmiyor" gosterir;
   // 0 ile karistirilmamalidir ("uygulama yok" ile "sayilmadi" ayri seylerdir).
-  const counts = { ...(inv.counts || {}) };
+  const counts = { ...inv.counts };
 
   const anyCache = cachedPerCluster.find((c) => c.cached) || EMPTY;
   const freshness = mergeFreshness(inv, anyCache);

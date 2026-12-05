@@ -1268,7 +1268,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
         .filter(Boolean)
         .sort(varsayilanSira);
       if (son.length) {
-        a.rpSon = son[son.length - 1];
+        a.rpSon = son.at(-1);
       }
       const pen = olculen.map((d) => d.trafik.pencereSa).filter((x) => x != null);
       // EN KISA pencere: kapsam, en kotu olculen tanimin kapsamidir.

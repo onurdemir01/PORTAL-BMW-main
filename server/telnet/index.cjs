@@ -32,7 +32,7 @@ const REGISTRY_KEYS = Object.freeze({
 async function resolveTarget(platform) {
   const playbookRegistry = require('../ansible/playbook-registry.cjs');
   const keyName = REGISTRY_KEYS[platform];
-  const row = await playbookRegistry.getByKey(keyName).catch(() => null);
+  const row = await require('../ansible/kayit-kesin.cjs').kayitKesin(keyName);
   if (!row || row.enabled === false) {
     return { templateId: null, serverId: null, keyName };
   }

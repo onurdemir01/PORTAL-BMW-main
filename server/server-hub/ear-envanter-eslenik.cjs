@@ -441,8 +441,8 @@ function ucucu(rel) {
   const p = String(rel).toLowerCase().split('/');
   return (
     p.slice(0, -1).some((x) => UCUCU_SEGMENT.has(x)) ||
-    UCUCU_SEGMENT.has(p[p.length - 1]) ||
-    UCUCU_AD.test(p[p.length - 1])
+    UCUCU_SEGMENT.has(p.at(-1)) ||
+    UCUCU_AD.test(p.at(-1))
   );
 }
 function yapiIzi(agacSatirlari) {
