@@ -329,9 +329,10 @@ async function webGeriAl(id, tid, username) {
       // SESSIZ GECMEZ: template tanimsizsa vhost GERI ACILMADI ve bu girdide yazili
       // kalir. Uygulama ayaga kalkar ama onune trafik gelmez; bunu bilmek sart.
       w.status = 'restore_manual';
-      w.message = kayitHatasi
-        ? `${kayitHatasi} vhost geri açılmadı — ELLE geri açılmalı.`
-        : 'server_hub_fix Template ID tanımsız — vhost ELLE geri açılmalı.';
+      w.message = 'server_hub_fix Template ID tanımsız — vhost ELLE geri açılmalı.';
+      if (kayitHatasi) {
+        w.message = `${kayitHatasi} vhost geri açılmadı — ELLE geri açılmalı.`;
+      }
       ozet.hata += 1;
       continue;
     }
@@ -771,7 +772,7 @@ function initRetirement(app) {
         return null;
       })();
       if (jobId) {
-        isler[t.id] = { jobId, ...(p.awxDurumu(jobId) || {}) };
+        isler[t.id] = { jobId, ...p.awxDurumu(jobId) };
       }
     }
     return { zamanlayici: p.zamanlayici(), isler };

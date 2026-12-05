@@ -530,7 +530,7 @@ function npKurulumOf(a, ctx, ortam, ns, app) {
  * @param {string} kip  kurum ayari kural kipi
  */
 function siniflama(a, ndCtx, kip) {
-  const route = { sinif: a.ag || 'yok', sayac: { ...ROUTE_SAYAC_BOS, ...(a.agSay || {}) } };
+  const route = { sinif: a.ag || 'yok', sayac: { ...ROUTE_SAYAC_BOS, ...a.agSay } };
   const nd = OZ.ndEtkin(ndCtx.harita.get(anahtarOf(a.namespace, a.application)) || null, {
     okunamadi: !!ndCtx.okunamadi,
     olcumYok: ndCtx.olcumYok,

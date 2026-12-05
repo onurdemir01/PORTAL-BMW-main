@@ -402,7 +402,7 @@ async function sonOkumalar(ad) {
       alanAd: r.alan_ad || null,
       alinma: r.alinma ? new Date(r.alinma).toISOString() : null,
       isNo: r.awx_job_id,
-      ...(sonuc || {})
+      ...sonuc
     });
   }
   return out;

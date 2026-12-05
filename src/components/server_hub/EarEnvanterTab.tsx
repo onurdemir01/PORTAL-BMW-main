@@ -393,7 +393,10 @@ function taraIpucu(aktif: boolean, t: Readonly<{ tanimli: boolean; okunamadi?: s
   if (t.tanimli) {
     return 'Salt okunur tarama başlat';
   }
-  return t.okunamadi ? 'Playbook kaydı okunamadı' : 'AWX template tanımlı değil';
+  if (t.okunamadi) {
+    return 'Playbook kaydı okunamadı';
+  }
+  return 'AWX template tanımlı değil';
 }
 
 export default function EarEnvanterTab() {
@@ -442,12 +445,11 @@ export default function EarEnvanterTab() {
     if (ozet.aktif) {
       return void toast.error('Çalışan bir tarama var; bitmesini bekleyin ya da iptal edin.');
     }
+    if (ozet.template.okunamadi) {
+      return void toast.error('Playbook kaydı okunamadı; tarama başlatılamaz.');
+    }
     if (!ozet.template.tanimli) {
-      return void toast.error(
-        ozet.template.okunamadi
-          ? 'Playbook kaydı okunamadı; tarama başlatılamaz.'
-          : "AWX template'i tanımlı değil; tarama başlatılamaz."
-      );
+      return void toast.error("AWX template'i tanımlı değil; tarama başlatılamaz.");
     }
     setTaraAcik(hostlar);
   };
@@ -492,12 +494,13 @@ export default function EarEnvanterTab() {
             color: 'var(--text-primary)'
           }}
         >
-          {template.okunamadi ? (
+          {!!template.okunamadi && (
             <>
               Playbook kaydı okunamadı ({template.okunamadi}): template'in tanımlı olup olmadığı
               bilinmiyor; tarama şu an başlatılamaz. Sayfayı yenileyin.
             </>
-          ) : (
+          )}
+          {!template.okunamadi && (
             <>
               AWX template'i tanımlı değil: Admin › Playbook Kayıtları ›{' '}
               <span className="font-mono">{template.anahtar}</span> satırına Template ID girilmeden

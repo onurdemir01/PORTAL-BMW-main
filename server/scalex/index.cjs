@@ -398,7 +398,7 @@ function istemciyeUlasan(status, body) {
   if (n < 500) {
     return { status: n, body };
   }
-  return { status: 409, body: { ...(body || {}), upstreamStatus: n } };
+  return { status: 409, body: { ...body, upstreamStatus: n } };
 }
 
 // ── SMART GEREKLI AMA HAZIR DEGIL: RET + IZ, TEK GOVDE ──────────────────────
@@ -3318,7 +3318,7 @@ function buildScaleXSmartMetadata(metadataFieldsRaw, ctx, scalex) {
     return { ...scalex };
   }
   return require('../smart/metadata.cjs').buildSmartMetadata(metadataFieldsRaw, {
-    ...(ctx || {}),
+    ...ctx,
     scalex
   });
 }

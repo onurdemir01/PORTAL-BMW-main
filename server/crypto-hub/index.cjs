@@ -791,7 +791,7 @@ async function loadTenant(tenant) {
       listing: tenant.chartListing !== false,
       available: tagList,
       newer,
-      latest: tagList.length ? tagList[tagList.length - 1] : ''
+      latest: tagList.length ? tagList.at(-1) : ''
     },
     summary: {
       total: components.length,

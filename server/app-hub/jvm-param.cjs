@@ -283,7 +283,7 @@ function mount(router, { resolveByKey }) {
             sonuc: kapi.body?.pendingApproval ? 'smart_talebi' : 'reddedildi'
           });
           return res.status(kapi.status || 200).json({
-            ...(kapi.body || {}),
+            ...kapi.body,
             error: kapi.body && !kapi.body.ok ? kapi.body.message : undefined
           });
         }

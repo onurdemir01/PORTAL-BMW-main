@@ -40,7 +40,7 @@ function anahtarla(lines) {
     const girinti = m[1].length;
     const ad = m[3];
     const deger = String(m[4] == null ? '' : m[4]).trim();
-    while (yol.length && yol[yol.length - 1].girinti >= girinti) {
+    while (yol.length && yol.at(-1).girinti >= girinti) {
       yol.pop();
     }
     const tam = [...yol.map((x) => x.ad), ad].join('.');
@@ -59,7 +59,7 @@ function clusterAdi(p) {
   const par = String(p || '')
     .split('/')
     .filter(Boolean);
-  return par.length >= 2 ? par[par.length - 2] : par[par.length - 1] || String(p || '');
+  return par.length >= 2 ? par.at(-2) : par.at(-1) || String(p || '');
 }
 
 /**
@@ -168,7 +168,7 @@ function uygula(lines, secimler) {
         continue;
       }
       const gir = m[1].length;
-      while (yol.length && yol[yol.length - 1].girinti >= gir) {
+      while (yol.length && yol.at(-1).girinti >= gir) {
         yol.pop();
       }
       const tam = [...yol.map((x) => x.ad), m[3]].join('.');

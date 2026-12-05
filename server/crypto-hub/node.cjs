@@ -990,7 +990,7 @@ function cryptoNodeMetadata(raw, ctx, ozet, sablonVarsayilan, anahtarlar = {}) {
   delete metaGorunum.openshift_operations;
   try {
     return require('../smart/metadata.cjs').buildSmartMetadata(raw, {
-      ...(ctx || {}),
+      ...ctx,
       extraVars: metaGorunum,
       opsx: ozet
     });
@@ -2258,7 +2258,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
       blocked: h.blocked,
       message: h.message,
       ...(h.rol ? { rol: h.rol, neden: h.neden } : {}),
-      ...(h.ek || {})
+      ...h.ek
     }
   });
   // 1
@@ -2415,7 +2415,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     try {
       const cfgMod = require('../opsx/config.cjs');
       const cfg = await cfgMod.getConfig();
-      anahtarlar = { ...anahtarlar, ...(cfg?.openshift || {}) };
+      anahtarlar = { ...anahtarlar, ...cfg?.openshift };
       // OpsX ile ayni sabit ek degiskenler (opsx/index.cjs parseExtraVarLines(cfg.extraVars)).
       anahtarlar.staticVars =
         typeof cfgMod.parseExtraVarLines === 'function'

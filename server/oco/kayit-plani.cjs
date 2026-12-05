@@ -25,7 +25,7 @@ function isoYap(d) {
  * @returns {object} oynatilacak paket (rec.pendingLaunch DEGISTIRILMEZ)
  */
 function ocoKaydiPlani(rec) {
-  const plan = { ...(rec?.pendingLaunch || {}) };
+  const plan = { ...rec?.pendingLaunch };
   const bas = isoYap(rec?.runAt);
   const son = isoYap(rec?.windowEnd);
   if (bas && son) {

@@ -839,7 +839,7 @@ function launchHazirla(keyName) {
     }
     const tpl = await require('../ansible/template-preflight.cjs').sablonOku(serverId, templateId);
     return { templateId, serverId, tpl };
-  })().catch((hata) => ({ templateId: null, serverId: null, tpl: null, hata }));
+  })().catch((error) => ({ templateId: null, serverId: null, tpl: null, hata: error }));
 }
 
 async function launch(req, keyName, templateName, extraVars, detail, hazir) {

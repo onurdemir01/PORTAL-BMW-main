@@ -78,12 +78,8 @@ function yamldanAyikla(metin) {
     const m = UST_ANAHTAR.exec(s);
     if (m) {
       bloklar.push({ anahtar: m[2], satirlar: [s] });
-    } else if (
-      bloklar.length &&
-      bloklar[bloklar.length - 1].anahtar &&
-      (/^[ \t]/.test(s) || !s.trim())
-    ) {
-      bloklar[bloklar.length - 1].satirlar.push(s);
+    } else if (bloklar.length && bloklar.at(-1).anahtar && (/^[ \t]/.test(s) || !s.trim())) {
+      bloklar.at(-1).satirlar.push(s);
     } // girintili devam / bos satir
     else {
       bloklar.push({ anahtar: null, satirlar: [s] });

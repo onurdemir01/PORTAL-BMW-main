@@ -2127,7 +2127,7 @@ function assess(data, opts = {}) {
         code,
         text,
         fix: fix || null,
-        ...(ek || {})
+        ...ek
       });
     };
     // ── yukleme ve tarama kapsami (v3) ──

@@ -84,6 +84,7 @@ const ONBELLEK_MS = 60 * 1000;
 const PARALEL = 6;
 const CONFIG_ADRES_TAVAN = 3;
 const MESAJ_TAVAN = 1000;
+const SEBEP_TAVAN = 150;
 
 /** Sunucunun urettigi tum uyari kodlari (ekran: src/api/nginxConsoleApi.ts PAKET_UYARI_KODLARI ile birebir). */
 const UYARI_KODLARI = Object.freeze([
@@ -677,7 +678,7 @@ async function okumalariOku(app) {
   const C = require('../app-hub/canli.cjs');
   const F = require('../app-hub/filo.cjs');
   const [canli, saatlik] = await Promise.allSettled([C.sonOkumalar(app), F.filoOkumalari(app)]);
-  const sebep = (r) => String(r.reason?.message || r.reason).slice(0, 150);
+  const sebep = (r) => String(r.reason?.message || r.reason).slice(0, SEBEP_TAVAN);
   const hatalar = [];
   if (canli.status === 'rejected') {
     hatalar.push(`canlı okuma: ${sebep(canli)}`);
@@ -687,7 +688,7 @@ async function okumalariOku(app) {
   }
   return {
     okumalar: F.birlestir(canli.value || [], saatlik.value || []),
-    hata: hatalar.length ? hatalar.join('; ') : null
+    hata: hatalar.join('; ') || null
   };
 }
 
@@ -777,7 +778,10 @@ async function hesapla(deps, fresh) {
   // Uygulama adi basina bir okuma (ayni uygulama iki turde de aday olabilir).
   const adlar = [...new Set([...rows, ...esitle].map((r) => T(r.application)))];
   const okunan = await sinirliParalel(adlar, PARALEL, (ad) =>
-    okumalariOku(ad).catch((e) => ({ okumalar: [], hata: String(e?.message || e).slice(0, 150) }))
+    okumalariOku(ad).catch((e) => ({
+      okumalar: [],
+      hata: String(e?.message || e).slice(0, SEBEP_TAVAN)
+    }))
   );
   const okumaIx = new Map(adlar.map((ad, i) => [ad, okunan[i]]));
   const ctxOf = (r) => ({

@@ -1390,7 +1390,7 @@ function sonraOzeti(r, sonuc, job) {
   // Inceleme Y4: yonetici ozeti kaydin TUM sunuculariyla (rapor da hosts ile cagirir); once goruntusu alinamayan 'onceYok'.
   const yonetici = yoneticiOzeti(sonuc?.sunucular || {}, hedefler, onceSat, deg);
   const ozet = {
-    ...(jsonOku(r.ozet_json) || {}),
+    ...jsonOku(r.ozet_json),
     // seviye (2026-11-17): yonetici raporunun sunucu seviyesi ozeti (sunucuSeviyesi); ekran ve rapor ayni kaynaktan.
     sonra: {
       sorunsuz,

@@ -57,7 +57,7 @@ function serverListesi(servers) {
     .map((s) => s.trim())
     .filter(Boolean);
   let kesik = 0;
-  const son = parca[parca.length - 1];
+  const son = parca.at(-1);
   if (son && /^\+\d+$/.test(son)) {
     kesik = Number(son.slice(1));
     parca.pop();

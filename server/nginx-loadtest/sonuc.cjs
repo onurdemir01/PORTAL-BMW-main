@@ -803,7 +803,7 @@ function agOkuyucu(ad, maxSatir = Infinity, maxOrnek = Infinity) {
       if (t === null || !AG_ARAYUZ_RE.test(ar) || yr === null || yt === null || yr < 0 || yt < 0) {
         return;
       }
-      const sonOrnek = ornekler.length ? ornekler[ornekler.length - 1] : null;
+      const sonOrnek = ornekler.length ? ornekler.at(-1) : null;
       if (sonOrnek && t < sonOrnek.t) {
         return;
       }

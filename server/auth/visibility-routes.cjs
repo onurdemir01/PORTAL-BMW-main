@@ -164,7 +164,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
 
   router.put('/elements/:key', requireAdmin, async (req, res) => {
     try {
-      await elementsStore.upsertElement({ ...(req.body || {}), key: req.params.key });
+      await elementsStore.upsertElement({ ...req.body, key: req.params.key });
       visibilityEngine.bumpVersion();
       res.json({ ok: true });
     } catch (err) {

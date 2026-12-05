@@ -405,13 +405,14 @@ export const PlaybookReadinessPanel: React.FC = () => {
     await load();
   }, []);
 
-  const problems = (rows || []).filter(
-    (r) =>
-      r.kayitOkunamadi ||
-      !r.templateId ||
-      r.foundOnAwx === false ||
-      r.promptOnLaunch === false ||
+  const problems = (rows || []).filter((r) =>
+    [
+      r.kayitOkunamadi,
+      !r.templateId,
+      r.foundOnAwx === false,
+      r.promptOnLaunch === false,
       !r.enabled
+    ].some(Boolean)
   );
 
   return (

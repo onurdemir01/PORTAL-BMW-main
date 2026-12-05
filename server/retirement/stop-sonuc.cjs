@@ -190,7 +190,7 @@ function onKontrolSonucu(kind, jobStatus, result, jobId, onceki = null) {
       'Ön kontrolün izin listesi gelmedi — AWX’teki retirement betikleri güncel değil (ön kontrol listesini üretmiyor). Betikler yüklenmeden bu işlem yapılmaz.';
   }
   const o = {
-    ...(onceki || {}),
+    ...onceki,
     jobId: Number(jobId),
     at: new Date().toISOString(),
     durum: ok ? 'ok' : 'failed',

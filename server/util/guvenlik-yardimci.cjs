@@ -62,6 +62,9 @@ function resolveTrustProxy(raw, opts = {}) {
  * In production mode (`isProd === true`), omits `detail` so internal `err.message`
  * or DB/host paths are never disclosed to the client; returns a `correlationId` instead.
  */
+const HTTP_ISTEMCI_ALT = 400;
+const HTTP_SUNUCU_ALT = 500;
+
 function formatGlobalError(err, opts = {}) {
   const isProd =
     typeof opts.isProd === 'boolean' ? opts.isProd : process.env.NODE_ENV === 'production';
@@ -74,7 +77,12 @@ function formatGlobalError(err, opts = {}) {
   };
   // expose (http-errors gelenegi): metni bilincli olarak kullaniciya yazilmis 4xx (or. ansible/kayit-kesin.cjs
   // "kayit okunamadi" 424) uretimde de gosterilir; diger hatalarin metni gizli kalir.
-  if (err?.expose === true && status >= 400 && status < 500 && err?.message) {
+  if (
+    err?.expose === true &&
+    status >= HTTP_ISTEMCI_ALT &&
+    status < HTTP_SUNUCU_ALT &&
+    err?.message
+  ) {
     body.error = String(err.message);
   }
   if (!isProd && err?.message) {
