@@ -901,6 +901,12 @@ const SCRIPTS_AUDIT_META = {
       "Deployment script'leri (/vhosting[8]/HYSUXSCRIPTS/*.sh: was_startstop.sh, was_fulldeploy_*.sh …) — sha512 çoğunluktan sapanlar."
   }
 } as const;
+/** Arama kutusunun yer tutucusu ve erisilebilir adi, gorunume gore. */
+const ARAMA_METNI = {
+  script: { yerTutucu: 'script ara', ad: 'Script ara' },
+  host: { yerTutucu: 'sunucu ara', ad: 'Sunucu ara' }
+} as const;
+
 function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META }>) {
   const meta = SCRIPTS_AUDIT_META[kind];
   const [root, setRoot] = useState('vhosting');
@@ -1030,7 +1036,12 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
     <div className="space-y-3">
       {sunucuGeneli && <InitSunucuGeneli data={sunucuGeneli} />}
       <div className="flex flex-wrap items-center gap-2">
-        <Select sizeVariant="sm" value={root} onChange={(e) => setRoot(e.target.value)}>
+        <Select
+          sizeVariant="sm"
+          aria-label="Kök dizin"
+          value={root}
+          onChange={(e) => setRoot(e.target.value)}
+        >
           {(data?.roots || ['vhosting']).map((r) => (
             <option key={r} value={r}>
               /{r}
@@ -1092,7 +1103,8 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={view === 'script' ? 'script ara' : 'sunucu ara'}
+            placeholder={ARAMA_METNI[view].yerTutucu}
+            aria-label={ARAMA_METNI[view].ad}
             className="pl-8 pr-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg w-56"
           />
         </div>
