@@ -9,6 +9,7 @@
 //   DS5 okunamadi: kok degisince veri gelmezse kok secimi ve Yenile ekranda kalir, geri donulur
 //   DS6 verinin yasi: taze, saatler, eski, bilinmiyor; referans kaynagi ve ayrinti tablosu
 //   DS7 deployment: tarama gunu, kaynak job, startCustom sutunu yok, "Cogunluk" basligi
+// Kok secimi ve arama kutusu ERISILEBILIR ADLA bulunur (2026-12-05 ui:tarama: ikisi etiketsizdi).
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -203,8 +204,8 @@ const yanit = (o: Partial<InitScriptsResult> = {}): InitScriptsResult => ({
 const satirlar = () => screen.getAllByRole('row').slice(1) as HTMLTableRowElement[];
 const betikSatiri = (ad: string) =>
   screen.getByText(ad, { selector: 'span.font-mono' }).closest('tr')!;
-const ara = () => screen.getByPlaceholderText(/script ara|sunucu ara/);
-const kok = () => screen.getAllByRole('combobox')[0] as HTMLSelectElement;
+const ara = () => screen.getByRole('textbox', { name: /^(Script|Sunucu) ara$/ });
+const kok = () => screen.getByRole('combobox', { name: 'Kök dizin' }) as HTMLSelectElement;
 
 async function ac(sekme = 'init') {
   render(<DenetimPage />, { initialEntries: [`/denetim?tab=${sekme}`] });

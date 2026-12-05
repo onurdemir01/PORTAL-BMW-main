@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Denetim › Init Script / Deployment Scripts: etiketsiz kök seçimi ve arama kutusu, 2026-12-05)
+
+- `npm run ui:tarama` (gerçek tarayıcı, 158 ölçüm): uygulama genelinde çökme, konsol hatası, ham JSON, taşma ve kontrast bulgusu yok; tek bulgu Denetim › Init Script ve Deployment Scripts sekmelerinde kök dizin seçimi ile "script ara / sunucu ara" kutusunun erişilebilir adı yoktu (ekran okuyucu adsız okur). `aria-label` eklendi ("Kök dizin", "Script ara" / "Sunucu ara"); yeniden tarama 0 bulgu.
+- Test: `script-sapmasi.test.tsx` yardımcıları iki kontrolü artık erişilebilir adla bulur (etiket kaldırılırsa DS testleri düşer; iki mutant öldü).
+
 ### Security (minimatch 11.0.9 → 11.0.10, GHSA-3924-r96c-gp9w, 2026-12-05)
 
 - **Bulgu:** minimatch 11.0.6–11.0.9, paylaşılan eşleştirici önbelleğinde `__proto__` anahtarı önbellek ağırlığını atlatıyor (düşük). Yalnız geliştirmede (eslint, typescript-eslint, eslint-plugin-sonarjs altından); çalışma zamanı paketine girmez, ama K6 0 zafiyet kapısı düşüyordu (`main`'in bir sonraki koşusu da düşerdi).
