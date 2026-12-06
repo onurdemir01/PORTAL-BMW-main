@@ -370,10 +370,11 @@ const HAS_ANSIBLE = _spawn('ansible-playbook', ['--version'], { stdio: 'ignore' 
 //
 // Gelistirici makinesinde ansible yoksa atlamak makul (herkes ansible kurmak
 // zorunda degil); CI'da atlamak DEGIL. `CI=true` iken eksiklik HATA olur.
-test('VT0 CI`da ansible KURULU (VT8 ailesi sessizce atlanmasin)', () => {
+test('VT0 CI`da ansible KURULU (VT8 ailesi sessizce atlanmasin)', (t) => {
   if (process.env.CI !== 'true') {
+    t.skip("yerelde bilgi amacli: CI=true degil (kapi CI'da)");
     return;
-  } // yerelde bilgi amacli, kapi degil
+  }
   assert.ok(
     HAS_ANSIBLE,
     'CI=true ama `ansible-playbook` yok — VT8/VT8b/VT8c atlanir ve uretim ' +

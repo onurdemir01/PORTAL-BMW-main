@@ -296,10 +296,12 @@ test('N8 openSmartTicket argumanlari birebir; preflight + prefill bilet ONCESI',
     assert.equal(a.extraVars.zorunlu_alan, 'varsayilan', 'prefill sonucu bilete gitmedi');
     assert.equal(a.extraVars.crypto_hub_node_talep, r.body.talepId);
     const i = (x) => h.d.sira.indexOf(x);
-    assert.ok(i('preflight') >= 0 && i('preflight') < i('prefill'), h.d.sira.join(','));
+    assert.ok(i('preflight') >= 0, h.d.sira.join(','));
+    assert.ok(i('preflight') < i('prefill'), h.d.sira.join(','));
     assert.ok(i('prefill') < i('openSmartTicket'));
+    assert.ok(i('sablon:55') >= 0, 'OpsX OpenShift template degiskenleri okunmadi');
     assert.ok(
-      i('sablon:55') >= 0 && i('sablon:55') < i('openSmartTicket'),
+      i('sablon:55') < i('openSmartTicket'),
       'OpsX OpenShift template degiskenleri okunmadi'
     );
     assert.equal(h.d.smartCreated[0].flowKey, 'FLOW_OPENSHIFT');
@@ -642,7 +644,8 @@ test('N10b okuma uclari: launch, ayni okuma tekrar, sonuc bellege; is gecmisi ad
     const evm = r.body.gruplar.find((g) => g.id === G_EVM);
     assert.equal(evm.degistirilebilir, true);
     assert.deepEqual(evm.mevcutNode, { maskeli: { rpc: H.URL_A } });
-    assert.ok(!('adaylar' in evm) && !('katalog' in r.body), '/nodes liste alanlari tasiyor');
+    assert.ok(!('adaylar' in evm), '/nodes liste alanlari tasiyor');
+    assert.ok(!('katalog' in r.body), '/nodes liste alanlari tasiyor');
     assert.ok(!JSON.stringify(r.body).includes(SIR), '/nodes cevabinda ham sir');
     // Wyden kullanicisi bu isin sonucunu okuyamaz; baska tur is node okumasi sayilmaz.
     r = await h.istek('GET', `/node-read/1/${jobId}`, K.wydenci);
@@ -696,10 +699,8 @@ test('N11 deger DB/pending/denetim/Smart/log/gecmise duz gitmez; yalniz sifreli 
     const insert = h.d.logs.findIndex((l) => /^INSERT INTO crypto_hub_node_changes/.test(l));
     assert.ok(insert >= 0);
     const tumParam = JSON.stringify(h.d.dbParams);
-    assert.ok(
-      !tumParam.includes(SIR) && !tumParam.includes(yeniB64),
-      'DB parametrelerinde duz deger'
-    );
+    assert.ok(!tumParam.includes(SIR), 'DB parametrelerinde duz deger');
+    assert.ok(!tumParam.includes(yeniB64), 'DB parametrelerinde duz deger');
     const t = h.d.smartTickets.find((x) => x.id === b.ticketId);
     assert.ok(
       t.pending_launch_json.includes('"crypto_hub_node_yeni_b64":""'),
@@ -754,10 +755,8 @@ test('N11 deger DB/pending/denetim/Smart/log/gecmise duz gitmez; yalniz sifreli 
     for (const [ad, metin] of Object.entries(yerler)) {
       assert.ok(!metin.includes(SIR), `${ad} sahte sir dizesini iceriyor`);
       assert.ok(!metin.includes(yeniB64), `${ad} yeni_b64 metnini iceriyor`);
-      assert.ok(
-        !metin.includes(govde.yeni.url) && !metin.includes(govde.yeni.auth),
-        `${ad} ham degeri iceriyor`
-      );
+      assert.ok(!metin.includes(govde.yeni.url), `${ad} ham degeri iceriyor`);
+      assert.ok(!metin.includes(govde.yeni.auth), `${ad} ham degeri iceriyor`);
     }
     assert.equal(h.d.rows[0].durum, 'BASARILI');
     // Istek govdesi denetime dusmez: crypto-hub router'inda auditMutations YOK.

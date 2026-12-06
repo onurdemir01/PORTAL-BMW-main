@@ -95,7 +95,8 @@ test('PK2 gercek kilit calisma zamanina budanir', () => {
       continue;
     }
     assert.equal(v.version, KILIT.packages[k].version, `${k} surumu degisti`);
-    assert.ok(!v.dev && !v.devOptional, `${k} dev bayragi tasiyor`);
+    assert.ok(!v.dev, `${k} dev bayragi tasiyor`);
+    assert.ok(!v.devOptional, `${k} dev bayragi tasiyor`);
   }
   assert.equal(b[''].devDependencies, undefined);
   // Kilitte dev olmayan HER girdi pakette olmali (budama calisma zamanindan bir sey dusurmesin).
@@ -196,9 +197,9 @@ test('PK5 haric listesi', () => {
   ]) {
     assert.equal(P.haricMi(g), false, g);
   }
-  assert.ok(
-    P.DAHIL.includes('server') && !P.DAHIL.includes('sunum') && !P.DAHIL.includes('Jenkinsfile')
-  );
+  assert.ok(P.DAHIL.includes('server'));
+  assert.ok(!P.DAHIL.includes('sunum'));
+  assert.ok(!P.DAHIL.includes('Jenkinsfile'));
 });
 
 test('PK6 dist manifesti ve dogrulayici', () => {

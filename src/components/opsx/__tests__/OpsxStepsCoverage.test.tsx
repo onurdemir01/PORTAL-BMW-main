@@ -222,7 +222,7 @@ describe('OpsX Steps Coverage', () => {
         />
       );
 
-      await waitFor(() => expect(screen.getAllByText('ÇALIŞIYOR').length).toBe(2));
+      await waitFor(() => expect(screen.getAllByText('ÇALIŞIYOR')).toHaveLength(2));
 
       fireEvent.click(screen.getByText('Restart'));
       expect(onSelect).toHaveBeenCalledWith('restart');

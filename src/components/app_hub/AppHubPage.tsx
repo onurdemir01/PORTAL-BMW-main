@@ -56,7 +56,7 @@ function derinLinkler(d: AppDetay, ocpHedef: number) {
   if (d.tip === 'was') {
     return { opsx: `/opsx?${q({ platform: 'was', app: d.ad })}`, logx: null };
   }
-  const y = (d as OcpDetay).yerler.filter((x) => x.katalogda)[ocpHedef];
+  const y = d.yerler.filter((x) => x.katalogda)[ocpHedef];
   if (!y) {
     return { opsx: null, logx: null };
   }
@@ -281,7 +281,7 @@ export default function AppHubPage() {
             <Button
               variant="primary"
               icon={<WrenchScrewdriverIcon className="w-4 h-4" />}
-              onClick={() => navigate(linkler.opsx!)}
+              onClick={() => navigate(linkler.opsx)}
             >
               OpsX'te işlem yap
             </Button>
@@ -290,7 +290,7 @@ export default function AppHubPage() {
             <Button
               variant="secondary"
               icon={<DocumentTextIcon className="w-4 h-4" />}
-              onClick={() => navigate(linkler.logx!)}
+              onClick={() => navigate(linkler.logx)}
             >
               LogX'te log al
             </Button>

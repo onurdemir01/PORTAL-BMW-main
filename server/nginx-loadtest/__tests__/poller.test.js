@@ -331,10 +331,8 @@ test('YPL1 on kontrol: DONE, ozet, kilit birakma, maskeli tek arsiv', async () =
   assert.equal(D.son.durum, 'DONE');
   assert.equal(D.son.gecerlilik, null);
   assert.equal(D.son.okOzet.yollar_toplam, 3);
-  assert.ok(
-    !/abc123/.test(JSON.stringify(D.son)) && !JSON.stringify(D.son).includes(HATA_PAROLA),
-    'sonuc maskelenmedi'
-  );
+  assert.ok(!/abc123/.test(JSON.stringify(D.son)), 'sonuc maskelenmedi');
+  assert.ok(!JSON.stringify(D.son).includes(HATA_PAROLA), 'sonuc maskelenmedi');
   assert.deepEqual(
     D.kilitBirak.map((p) => p.slice(0, 2)),
     [[3, 900]]
@@ -1420,10 +1418,8 @@ test('PL-Y yuk CPU kaydedici durumu set_stats kosu.yukm_cpu_basladi (bool) + yuk
     assert.equal(s.yukKaydedici ?? null, bek, String(deger));
     assert.equal(s.yukSonSatir ?? null, bekSon, String(deger));
     if (bek === null) {
-      assert.ok(
-        !('yukKaydedici' in s) && !('yukSonSatir' in s),
-        `${String(deger)}: eski secenek nesnesi birebir olmali`
-      );
+      assert.ok(!('yukKaydedici' in s), `${String(deger)}: eski secenek nesnesi birebir olmali`);
+      assert.ok(!('yukSonSatir' in s), `${String(deger)}: eski secenek nesnesi birebir olmali`);
     }
   }
 });

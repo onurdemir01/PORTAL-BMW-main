@@ -50,7 +50,8 @@ test('O1 ocoGerekliMi: production ocoTest:false iken de true; test kiracida yaln
   ile(async (h) => {
     const prodlar = CRYPTO_TENANTS.filter((t) => t.production !== false);
     const testler = CRYPTO_TENANTS.filter((t) => t.production === false);
-    assert.ok(prodlar.length > 0 && testler.length > 0, 'kiraci listesi bos (bekci kor)');
+    assert.ok(prodlar.length > 0, 'kiraci listesi bos (bekci kor)');
+    assert.ok(testler.length > 0, 'kiraci listesi bos (bekci kor)');
     for (const t of prodlar) {
       for (const blob of [null, {}, { ocoTest: false }, { ocoTest: 'true' }]) {
         assert.equal(h.SA.ocoGerekliMi(t, blob), true, `${t.key} OCO'suz kaldi`);
@@ -421,11 +422,13 @@ test('O19 runner: crypto bileti createOcoAwxSchedule a ulasamaz', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'ansible', 'runner.cjs'), 'utf8');
   const bas = src.indexOf("require('../smart/poller.cjs').startPoller(async (ticket) =>");
   const son = src.indexOf("console.warn('[Smart] poller baslatilamadi:'", bas);
-  assert.ok(bas > 0 && son > bas, 'poller geri cagrisi bulunamadi (bekci kor)');
+  assert.ok(bas > 0, 'poller geri cagrisi bulunamadi (bekci kor)');
+  assert.ok(son > bas, 'poller geri cagrisi bulunamadi (bekci kor)');
   const dilim = src.slice(bas, son);
   const dal = dilim.indexOf('if (!cryptoBilet && ocoWindowStartIso && ocoWindowEndIso) {');
   const sched = dilim.indexOf('createOcoAwxSchedule(');
-  assert.ok(dal > 0 && sched > dal, 'schedule cagrisi cryptoBilet kosulunun disinda');
+  assert.ok(dal > 0, 'schedule cagrisi cryptoBilet kosulunun disinda');
+  assert.ok(sched > dal, 'schedule cagrisi cryptoBilet kosulunun disinda');
   assert.equal(dilim.split('createOcoAwxSchedule(').length, 2, 'ikinci schedule cagrisi eklendi');
   assert.match(
     dilim.slice(sched, sched + 200),

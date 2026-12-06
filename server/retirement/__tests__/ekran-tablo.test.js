@@ -224,10 +224,8 @@ test('RTU2 CreateModal: bos satir kolon sabitinden, satirdaki td sayisi = kolon 
 test('RTU3 tanimsiz token, sabit hex ve sari/kirmizi METIN rengi yok (RetirementTab tamami + yeni / dokunulan dosyalar)', () => {
   const kapsam = [['RetirementTab.tsx', RT_RAW], ...YENI.map((ad) => [ad, oku(ad)])];
   // Kapsam gercekten RecordModal'i iceriyor (dosya bolunurse bekci sessizce daralmasin).
-  assert.ok(
-    govdeHam('RecordModal').length > 10000 && RT_RAW.includes(govdeHam('RecordModal')),
-    'RecordModal kapsamda degil'
-  );
+  assert.ok(govdeHam('RecordModal').length > 10000, 'RecordModal kapsamda degil');
+  assert.ok(RT_RAW.includes(govdeHam('RecordModal')), 'RecordModal kapsamda degil');
   const metinRengi = /(^|[\s{,(])color: [^,}\n]*?'var\(--status-(?:warning|danger)\)'/m;
   for (const [ad, kaynak] of kapsam) {
     const kod = kaynak.replace(/^\s*\/\/.*$/gm, '');
@@ -468,26 +466,23 @@ test('RTU1 RecordModal: ayrinti satiri tiklanan satirin altinda (ayni map / Frag
     fn && fn === enYakinFonksiyon(ayr[0].dugum),
     'ayrinti satiri ana satirla ayni map geri donusunde degil'
   );
-  assert.ok(
-    ts.isCallExpression(fn.parent) && /\.map$/.test(fn.parent.expression.getText(SF)),
-    'satirlar map icinde degil'
-  );
+  assert.ok(ts.isCallExpression(fn.parent), 'satirlar map icinde degil');
+  assert.ok(/\.map$/.test(fn.parent.expression.getText(SF)), 'satirlar map icinde degil');
   const kap = enYakinJsx(ana[0].dugum.parent);
   assert.ok(
     kap && kap === enYakinJsx(ayr[0].dugum.parent),
     'ayrinti satiri ana satirla ayni Fragment icinde degil'
   );
+  assert.ok(ts.isJsxElement(kap), 'satirlar Fragment icinde degil');
   assert.ok(
-    ts.isJsxElement(kap) && /Fragment$/.test(kap.openingElement.tagName.getText(SF)),
+    /Fragment$/.test(kap.openingElement.tagName.getText(SF)),
     'satirlar Fragment icinde degil'
   );
   const sira = kap.children.map((c) => c.getText(SF));
   const anaI = sira.findIndex((x) => x.includes('data-tid'));
   const ayrI = sira.findIndex((x) => x.includes('data-rt-ayrinti'));
-  assert.ok(
-    anaI >= 0 && ayrI > anaI,
-    'ayrinti satiri ana satirdan once ya da ayni Fragment cocugu degil'
-  );
+  assert.ok(anaI >= 0, 'ayrinti satiri ana satirdan once ya da ayni Fragment cocugu degil');
+  assert.ok(ayrI > anaI, 'ayrinti satiri ana satirdan once ya da ayni Fragment cocugu degil');
   // Ayrinti hucresi tam genislik: colSpan={kolonlar.length}.
   const td = ayr[0].dugum.parent.children.find((c) => etiketi(c) === 'td');
   assert.ok(
@@ -507,8 +502,11 @@ test('RTU1 RecordModal: ayrinti satiri tiklanan satirin altinda (ayni map / Frag
     `satirda ${tdler.length} td, kolonlarda ${kol.body.elements.length}`
   );
   assert.ok(
-    rm.includes('const kolonlar = rmKolonlar(topluVar);') &&
-      rm.includes('<TabloIskelet kolonlar={kolonlar} />'),
+    rm.includes('const kolonlar = rmKolonlar(topluVar);'),
+    'baslik / colgroup kolon dizisinden gelmiyor'
+  );
+  assert.ok(
+    rm.includes('<TabloIskelet kolonlar={kolonlar} />'),
     'baslik / colgroup kolon dizisinden gelmiyor'
   );
 });
@@ -553,13 +551,16 @@ test('IPK5 kayit satiri in-place bilgisini kayittan, yoksa TEMBEL kesiften alir'
   assert.ok(i > 0, 'tembel kesif useAsyncEffect ile degil (effect govdesinde setState uyarisi)');
   const blok = rm.slice(i, rm.indexOf('}, [ipGerek, recApp]);', i));
   assert.ok(
-    iceriyor(blok, 'if (!ipGerek || !recApp || ipIstendi.current) return;') &&
-      iceriyor(blok, 'ipIstendi.current = true;'),
+    iceriyor(blok, 'if (!ipGerek || !recApp || ipIstendi.current) return;'),
     'kesif bir kez ile sinirli degil'
   );
+  assert.ok(iceriyor(blok, 'ipIstendi.current = true;'), 'kesif bir kez ile sinirli degil');
   assert.ok(
-    iceriyor(blok, 'await retirementApi.discover(recApp)') &&
-      iceriyor(blok, 'if (alive()) setIpKesif(inPlaceHaritasi(d));'),
+    iceriyor(blok, 'await retirementApi.discover(recApp)'),
+    'kesif sonucu haritaya yazilmiyor'
+  );
+  assert.ok(
+    iceriyor(blok, 'if (alive()) setIpKesif(inPlaceHaritasi(d));'),
     'kesif sonucu haritaya yazilmiyor'
   );
   assert.match(blok, /\} catch \{/, 'kesif hatasi yutulmuyor: ekran duser');
@@ -585,18 +586,17 @@ test("IPK6 STOP onayinda in-place uyarisi ENGELLEMEZ: yalniz `ask &&` altinda, b
   const rm = normalize(govdeHam('RecordModal'));
   const oc = rm.indexOf('onClick={() => stopCalistir(ask.ts, true');
   const dugme = rm.slice(rm.lastIndexOf('<button', oc), rm.indexOf('</button>', oc));
+  assert.ok(oc > 0, 'son onay dugmesi in-place bilgisine bagli');
   assert.ok(
-    oc > 0 && !/inPlace|ipOf|ipHarita|InPlace/.test(dugme),
+    !/inPlace|ipOf|ipHarita|InPlace/.test(dugme),
     'son onay dugmesi in-place bilgisine bagli'
   );
   const sc = rm.slice(
     rm.indexOf('const stopCalistir = async'),
     rm.indexOf('const stop = (t: RtTarget')
   );
-  assert.ok(
-    sc.length > 100 && !/inPlace|ipOf/.test(sc),
-    'stopCalistir in-place hedefi engelliyor ya da degistiriyor'
-  );
+  assert.ok(sc.length > 100, 'stopCalistir in-place hedefi engelliyor ya da degistiriyor');
+  assert.ok(!/inPlace|ipOf/.test(sc), 'stopCalistir in-place hedefi engelliyor ya da degistiriyor');
 });
 
 test('IPK7 is sonrasi kontrol notu yalniz in-place hedefte, gizlenmeden; ayrinti satirina in-place bilgisi gider', () => {
@@ -683,10 +683,9 @@ test('RTU7 WebKaynak / WebAyrinti cipleri metne yapismaz: her cagri yerinin kabi
           (a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'className'
         );
         const metin = sinif ? sinif.getText(sf) : '';
-        assert.ok(
-          /\bflex\b/.test(metin) && /\bgap-x-/.test(metin),
-          `${ad}: <${n.tagName.getText(sf)}> kabi gap-x'li flex degil (cip metne yapisir): ${metin || '(sinif yok)'}`
-        );
+        const neden = `${ad}: <${n.tagName.getText(sf)}> kabi gap-x'li flex degil (cip metne yapisir): ${metin || '(sinif yok)'}`;
+        assert.ok(/\bflex\b/.test(metin), neden);
+        assert.ok(/\bgap-x-/.test(metin), neden);
         sayi += 1;
       }
       ts.forEachChild(n, gez);
@@ -720,11 +719,12 @@ test('IPK8 CreateModal in-place uyarisi surum kutusundan hemen sonra, trafik / w
   const surum = cm.indexOf('Seçimde birden fazla sürüm var');
   const trafik = cm.indexOf('{trafikli.length > 0 && (');
   const webYok = cm.indexOf('{webYokHedefler.length > 0 && (');
-  assert.ok(surum > 0 && trafik > 0 && webYok > 0, 'uyari yigini bulunamadi');
-  assert.ok(
-    ip > surum && ip < trafik && ip < webYok,
-    'in-place uyarisi yigindaki yerinde degil (surum kutusundan hemen sonra)'
-  );
+  assert.ok(surum > 0, 'uyari yigini bulunamadi');
+  assert.ok(trafik > 0, 'uyari yigini bulunamadi');
+  assert.ok(webYok > 0, 'uyari yigini bulunamadi');
+  assert.ok(ip > surum, 'in-place uyarisi yigindaki yerinde degil (surum kutusundan hemen sonra)');
+  assert.ok(ip < trafik, 'in-place uyarisi yigindaki yerinde degil (surum kutusundan hemen sonra)');
+  assert.ok(ip < webYok, 'in-place uyarisi yigindaki yerinde degil (surum kutusundan hemen sonra)');
   assert.match(
     oku('RetirementInPlace.tsx'),
     esnek(
@@ -751,7 +751,11 @@ test('RTU9 yerlesim / erisilebilirlik duzeltmeleri (paket sonek, hub 20px, eylem
   const etiketler = (cm.match(/<label htmlFor="rt-cm-[a-z]+"/g) || []).length;
   const idler = (cm.match(/id="rt-cm-[a-z]+"/g) || []).length;
   assert.ok(
-    etiketler === 7 && idler === 7,
+    etiketler === 7,
+    `form etiketleri input'larla iliskili degil (${etiketler} etiket / ${idler} id)`
+  );
+  assert.ok(
+    idler === 7,
     `form etiketleri input'larla iliskili degil (${etiketler} etiket / ${idler} id)`
   );
   const rm = flatten(govdeHam('RecordModal'));
@@ -760,11 +764,14 @@ test('RTU9 yerlesim / erisilebilirlik duzeltmeleri (paket sonek, hub 20px, eylem
     'eylem kolonu ilk satir hizasi (-2px) yok'
   );
   assert.ok(
-    rm.includes('inline-flex min-h-6 items-center text-[11px] leading-4') &&
-      rm.includes('flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">') &&
-      rm.includes('not-first:pt-0.5'),
+    rm.includes('inline-flex min-h-6 items-center text-[11px] leading-4'),
     'eylem kolonunun metin satirlari 24px degil'
   );
+  assert.ok(
+    rm.includes('flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">'),
+    'eylem kolonunun metin satirlari 24px degil'
+  );
+  assert.ok(rm.includes('not-first:pt-0.5'), 'eylem kolonunun metin satirlari 24px degil');
   const term = fs.readFileSync(
     path.join(ROOT, 'src', 'components', 'common', 'AnsibleLogTerminal.tsx'),
     'utf8'

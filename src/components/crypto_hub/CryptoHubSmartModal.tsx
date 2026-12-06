@@ -120,7 +120,7 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
       if (!r.ok) {
         throw new Error(r.message || M.alanHata);
       }
-      setAlanlar((r.fields || []) as SmartField[]);
+      setAlanlar(r.fields || []);
     } catch (e) {
       setAlanHata(e instanceof Error ? e.message : String(e));
     } finally {

@@ -35,8 +35,9 @@ const DISC = path.join(APP, 'tasks', 'discovery');
 const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignore' }).status === 0;
 
 // CI'DA ATLAMA SESSIZ OLMASIN (VT0/CK0 ile ayni gerekce).
-test('PF0 CI`da ansible KURULU (PF ailesi sessizce atlanmasin)', () => {
+test('PF0 CI`da ansible KURULU (PF ailesi sessizce atlanmasin)', (t) => {
   if (process.env.CI !== 'true') {
+    t.skip("yerelde bilgi amacli: CI=true degil (kapi CI'da)");
     return;
   }
   assert.ok(HAS_ANSIBLE, 'CI=true ama `ansible-playbook` yok — PF ailesi kosmuyor.');

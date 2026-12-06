@@ -923,7 +923,7 @@ export function EarTablo<T>({
           style={{ borderColor: 'var(--accent)', background: 'var(--bg-elevated)' }}
         >
           <b>{fmtNumber(secili.size)} satır seçili</b>
-          {secimEylemleri!([...secili.values()], () => setSecili(new Map()))}
+          {secimEylemleri([...secili.values()], () => setSecili(new Map()))}
           <button type="button" className={BTN} style={btnStil()} onClick={seciliCsv}>
             Seçilenleri CSV
           </button>

@@ -8,8 +8,7 @@
 // taraması açar (hâlâ çalışıyor + fark hâlâ var mı); sonra onay; JVM'ler TEK TEK restart edilir (bir sonraki ancak
 // önceki STARTED olup sunucu yeniden tarandıktan sonra), her restart'tan sonra fark kapandı mı yazılır. Prod ve ortamı
 // bilinmeyen sunucular listeye alınmaz ("OpsX'ten tek tek"). Yürütme sunucu tarafında; gizli sekme yoklama yapmaz.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowPathIcon } from '@heroicons/react/24/outline';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   serverHubApi,
   type ShRestartAday,
@@ -21,7 +20,6 @@ import {
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
 import { fmtNumber, fmtDateTime } from '@/utils/datetime';
-import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 import {

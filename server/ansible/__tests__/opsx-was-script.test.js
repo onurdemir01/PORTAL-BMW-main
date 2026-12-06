@@ -430,7 +430,8 @@ function sonuc(r) {
   const rc = { OK: 0, SKIP: 0, FAIL: 1, OLCULEMEDI: 3 }[s.status];
   assert.equal(s.rc, rc, `rc ${s.rc} RESULT ${s.status} ile tutarsiz`);
   for (const g of [SOAP_GIZLI, SOAP_KULLANICI, WSADMIN_PAROLA]) {
-    assert.ok(!out.includes(g) && !s.err.includes(g), `ciktida gizli deger: ${g}`);
+    assert.ok(!out.includes(g), `ciktida gizli deger: ${g}`);
+    assert.ok(!s.err.includes(g), `ciktida gizli deger: ${g}`);
   }
   // STEP durumu = adimin HEDEFINE ulasip ulasmadigi: OK dogrulama adimi hedef durumu bildirir.
   for (const [ad, hedef] of [

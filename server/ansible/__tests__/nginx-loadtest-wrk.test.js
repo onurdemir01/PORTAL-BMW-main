@@ -166,7 +166,11 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
   const durma = response.split('\n').filter((s) => /^\s*if .*\bDURDU\b/.test(s));
   assert.equal(durma.length, 1, 'tek durma kosulu');
   assert.ok(
-    /status == 429/.test(durma[0]) && /status >= 500/.test(durma[0]),
+    /status == 429/.test(durma[0]),
+    `durma kosulunda hem 429 hem >= 500 olmali: ${durma[0]}`
+  );
+  assert.ok(
+    /status >= 500/.test(durma[0]),
     `durma kosulunda hem 429 hem >= 500 olmali: ${durma[0]}`
   );
   const done = luaGovde(lua, 'done');
@@ -263,7 +267,11 @@ test('NA6 (a)-(e), (h), (i) yuk_wrk.lua ust duzeyi, sabitler, basliklar, durma, 
     '  ILK_KALAN = BAGLANTI / IS_PARCACIGI'
   ].map((s) => init.indexOf(s));
   assert.ok(
-    sira.every((i) => i >= 0) && sira.every((i, k) => k === 0 || i > sira[k - 1]),
+    sira.every((i) => i >= 0),
+    `init(): IS_PARCACIGI ortamdan, 1..16 ve BAGLANTI'yi tam bolen deger olarak dogrulanir; sayac ILK_KALAN = BAGLANTI / IS_PARCACIGI ondan SONRA: ${sira}`
+  );
+  assert.ok(
+    sira.every((i, k) => k === 0 || i > sira[k - 1]),
     `init(): IS_PARCACIGI ortamdan, 1..16 ve BAGLANTI'yi tam bolen deger olarak dogrulanir; sayac ILK_KALAN = BAGLANTI / IS_PARCACIGI ondan SONRA: ${sira}`
   );
   const TOHUM = '  math.randomseed(os.time() + (tonumber(id) or 0) * 7919)';
@@ -316,10 +324,11 @@ test('NA6 (f) durdur.sh wrk adayi ve wrk_kos.sh', () => {
   // adiyla durur; kural wrk kuralindan HEMEN sonra (k6 run / wrk yuku once kendi adlariyla eslesir).
   const s = dur.split('\n');
   const w = s.findIndex((x) => x.includes('"yuk_wrk.lua") > 0) { print p "\\twrk"; next }'));
+  const sonraki = s[w + 1];
+  assert.ok(w > 0, `durdur.sh: arac/ kurali wrk kuralindan hemen sonra: ${sonraki}`);
   assert.ok(
-    w > 0 &&
-      s[w + 1] === '    if (index($2, ENVIRON["D"] "arac/") == 1) { print p "\\tarac"; next }',
-    `durdur.sh: arac/ kurali wrk kuralindan hemen sonra: ${s[w + 1]}`
+    sonraki === '    if (index($2, ENVIRON["D"] "arac/") == 1) { print p "\\tarac"; next }',
+    `durdur.sh: arac/ kurali wrk kuralindan hemen sonra: ${sonraki}`
   );
 });
 
@@ -451,10 +460,9 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
   const izin = p3.indexOf('- name: --- [Task] Serbest hedef izin listesi');
   const onk = p3.indexOf('- name: --- [Task] On kontrol (yuk makinesi) ---');
   const kosu = p3.indexOf('- name: --- [Task] Yuk kosusu');
-  assert.ok(
-    izin > 0 && onk > izin && kosu > izin,
-    'izin blogu Play 3te on kontrol ve yuk kosusu bloklarindan ONCE'
-  );
+  assert.ok(izin > 0, 'izin blogu Play 3te on kontrol ve yuk kosusu bloklarindan ONCE');
+  assert.ok(onk > izin, 'izin blogu Play 3te on kontrol ve yuk kosusu bloklarindan ONCE');
+  assert.ok(kosu > izin, 'izin blogu Play 3te on kontrol ve yuk kosusu bloklarindan ONCE');
 
   // (k)
   const p2 = playlar[1];
@@ -472,7 +480,23 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
     'Play 2de IKI shell (nginx ve genel kaydedici baslatma)'
   );
   assert.ok(
-    blok > 0 && kapi > blok && hedefKomutu > kapi && fail > hedefKomutu && shell > fail,
+    blok > 0,
+    'Play 2 kosu blogunda on_kontrol.sh hedef komutu ve kosu kapisi fail i IKI shell den de ONCE (ilk shell kapidan sonra)'
+  );
+  assert.ok(
+    kapi > blok,
+    'Play 2 kosu blogunda on_kontrol.sh hedef komutu ve kosu kapisi fail i IKI shell den de ONCE (ilk shell kapidan sonra)'
+  );
+  assert.ok(
+    hedefKomutu > kapi,
+    'Play 2 kosu blogunda on_kontrol.sh hedef komutu ve kosu kapisi fail i IKI shell den de ONCE (ilk shell kapidan sonra)'
+  );
+  assert.ok(
+    fail > hedefKomutu,
+    'Play 2 kosu blogunda on_kontrol.sh hedef komutu ve kosu kapisi fail i IKI shell den de ONCE (ilk shell kapidan sonra)'
+  );
+  assert.ok(
+    shell > fail,
     'Play 2 kosu blogunda on_kontrol.sh hedef komutu ve kosu kapisi fail i IKI shell den de ONCE (ilk shell kapidan sonra)'
   );
   assert.match(
@@ -487,9 +511,15 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
     yml.indexOf('fail_msg', yml.indexOf('Is gecerlilik suresi'))
   );
   assert.ok(
-    gecerlilik.includes("- (yuk_son_epoch | default('') | string) is match(yt_re_epoch)") &&
-      gecerlilik.includes('- (yuk_son_epoch | int) >= (now().timestamp() | int)') &&
-      gecerlilik.includes('- (yuk_son_epoch | int) <= ((now().timestamp() | int) + 1800)'),
+    gecerlilik.includes("- (yuk_son_epoch | default('') | string) is match(yt_re_epoch)"),
+    '3. assert: yuk_son_epoch ve now().timestamp() (Relaunch 15 dk sonra reddedilir)'
+  );
+  assert.ok(
+    gecerlilik.includes('- (yuk_son_epoch | int) >= (now().timestamp() | int)'),
+    '3. assert: yuk_son_epoch ve now().timestamp() (Relaunch 15 dk sonra reddedilir)'
+  );
+  assert.ok(
+    gecerlilik.includes('- (yuk_son_epoch | int) <= ((now().timestamp() | int) + 1800)'),
     '3. assert: yuk_son_epoch ve now().timestamp() (Relaunch 15 dk sonra reddedilir)'
   );
   assert.match(
@@ -513,16 +543,27 @@ test('NA6 (j)-(m) izin dosyasi literal ve sirasi, Play 2 kosu kapisi, is gecerli
   assert.ok(
     p3.includes(
       "yt_ag_metin: \"{{ (yt_ag_raw.content | b64decode | regex_replace(yt_re_yazdirilamaz, '?')) if (yt_ag_raw.content is defined) else '' }}\""
-    ) && /^ {4}yt_re_yazdirilamaz: '\[\^\\s!-~\]'$/m.test(p3),
+    ),
+    "izin dosyasi metni b64decode'dan hemen sonra temizlenir (regex_replace(yt_re_yazdirilamaz, '?'), yt_re_yazdirilamaz '[^\\s!-~]'): " +
+      'AWX is olayinda (set_fact sonucu) tek vekil kalmaz, trim in sildigi bosluklar kalir (davranis ayni)'
+  );
+  assert.ok(
+    /^ {4}yt_re_yazdirilamaz: '\[\^\\s!-~\]'$/m.test(p3),
     "izin dosyasi metni b64decode'dan hemen sonra temizlenir (regex_replace(yt_re_yazdirilamaz, '?'), yt_re_yazdirilamaz '[^\\s!-~]'): " +
       'AWX is olayinda (set_fact sonucu) tek vekil kalmaz, trim in sildigi bosluklar kalir (davranis ayni)'
   );
   assert.ok(
     neden.includes(
       "if not (((yt_y_id.stdout | default('-') | trim) is match(yt_re_uid)) and (yt_ag_dstat.stat.isdir | default(false))"
-    ) &&
-      !neden.includes("yt_y_id.stdout | default('')") &&
-      /^ {4}yt_re_uid: '\^\[0-9\]\+\\Z'$/m.test(p3),
+    ),
+    "izin blogu www uid'i olculmemisse (bos / tanimsiz / sayi degil) RED: is match(yt_re_uid), default('-')"
+  );
+  assert.ok(
+    !neden.includes("yt_y_id.stdout | default('')"),
+    "izin blogu www uid'i olculmemisse (bos / tanimsiz / sayi degil) RED: is match(yt_re_uid), default('-')"
+  );
+  assert.ok(
+    /^ {4}yt_re_uid: '\^\[0-9\]\+\\Z'$/m.test(p3),
     "izin blogu www uid'i olculmemisse (bos / tanimsiz / sayi degil) RED: is match(yt_re_uid), default('-')"
   );
 });

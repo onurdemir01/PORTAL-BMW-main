@@ -386,8 +386,8 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
         .getAllByTestId('surum-ailesi')
         .find((a) => a.textContent!.startsWith(ad))!;
     const tekli = aile('1.22');
-    expect((tekli.textContent!.match(/%/g) ?? []).length).toBe(1);
+    expect(tekli.textContent!.match(/%/g) ?? []).toHaveLength(1);
     const coklu = aile('1.25');
-    expect((coklu.textContent!.match(/%/g) ?? []).length).toBe(3);
+    expect(coklu.textContent!.match(/%/g) ?? []).toHaveLength(3);
   });
 });

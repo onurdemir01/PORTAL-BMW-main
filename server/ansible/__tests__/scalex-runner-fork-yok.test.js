@@ -46,7 +46,8 @@ test('N1a disc_emit_kind satir dongusunde alt kabuk/boru yok', () => {
   const g = govde('disc_emit_kind');
   const bas = g.indexOf("while IFS='|' read -r");
   const son = g.indexOf('done < "$j"');
-  assert.ok(bas > 0 && son > bas, 'satir dongusu bulunamadi');
+  assert.ok(bas > 0, 'satir dongusu bulunamadi');
+  assert.ok(son > bas, 'satir dongusu bulunamadi');
   const dongu = g
     .slice(bas, son)
     .split('\n')

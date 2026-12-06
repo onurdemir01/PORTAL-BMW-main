@@ -367,7 +367,8 @@ test('Nginx Audit yukleyicisi genis catch yerine siniflandirici helper kullanir'
   const end = src.indexOf("router.get('/nginx-audit'", start);
   const loader = src.slice(start, end);
 
-  assert.ok(start >= 0 && end > start, 'Nginx Audit yukleyici siniri bulunamadi');
+  assert.ok(start >= 0, 'Nginx Audit yukleyici siniri bulunamadi');
+  assert.ok(end > start, 'Nginx Audit yukleyici siniri bulunamadi');
   assert.match(
     loader,
     /readLatestAuditDate\(query\)/,
@@ -386,7 +387,8 @@ test('Nginx Audit butun tarihli tablolari ayni parameterized snapshot ile okur',
   const end = src.indexOf("router.get('/nginx-audit'", start);
   const loader = src.slice(start, end);
 
-  assert.ok(start >= 0 && end > start, 'Nginx Audit yukleyici siniri bulunamadi');
+  assert.ok(start >= 0, 'Nginx Audit yukleyici siniri bulunamadi');
+  assert.ok(end > start, 'Nginx Audit yukleyici siniri bulunamadi');
   assert.match(
     loader,
     /name:\s*'scanDate',\s*type:\s*sql\.Date,\s*value:\s*scanDate/,

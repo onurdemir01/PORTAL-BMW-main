@@ -46,7 +46,8 @@ test('HS2 olculemeyen durum bir BULGU degildir', () => {
   // Her durumun kullaniciya SEBEBI soyleyen bir metni olmali.
   for (const d of ['kurulumyok', 'calismiyor', 'configbozuk', 'olculdu', 'bilinmiyor']) {
     const x = hs.describe(d);
-    assert.ok(x.label && x.hint, `${d} icin aciklama yok`);
+    assert.ok(x.label, `${d} icin aciklama yok`);
+    assert.ok(x.hint, `${d} icin aciklama yok`);
   }
   assert.match(hs.describe('kurulumyok').label, /kurulu değil/);
 });

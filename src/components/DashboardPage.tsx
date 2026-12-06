@@ -590,7 +590,7 @@ const DashboardPage: React.FC = () => {
                     alt=""
                     className="h-6 w-6 rounded-full object-cover"
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = 'none';
+                      e.currentTarget.style.display = 'none';
                     }}
                   />
                 ) : (

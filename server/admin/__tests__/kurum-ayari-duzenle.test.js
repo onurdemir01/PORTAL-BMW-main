@@ -224,7 +224,8 @@ test('KA4 oncekiSha uyusmazsa 409; dosya ve yedek dizini dokunulmaz', async () =
 
 test('KA5 ust duzey bolum silmek 428 ister; onayla gecer', async () => {
   const { ocp, smart, ...kalan } = ORNEK;
-  assert.ok(ocp && smart);
+  assert.ok(ocp);
+  assert.ok(smart);
   const r = await kaydet(metin(kalan));
   assert.equal(r.status, 428);
   assert.equal(r.body.code, 'bolum-silme-onayi');
@@ -668,8 +669,9 @@ test('KA25 bolum bosaltma / null / sunucu alani silme 428; onay yalniz true', as
   assert.equal(fs.readFileSync(dosya, 'utf8'), metin(alan));
 });
 
-test('KA26 POSIX: 0666 dosyada umask a ragmen mod korunur', async () => {
+test('KA26 POSIX: 0666 dosyada umask a ragmen mod korunur', async (t) => {
   if (process.platform === 'win32') {
+    t.skip('Windows: POSIX dosya modu yok');
     return;
   }
   fs.chmodSync(dosya, 0o666);

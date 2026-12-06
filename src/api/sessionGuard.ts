@@ -199,11 +199,7 @@ function apiMi(url: string): boolean {
  */
 function yolCikar(input: RequestInfo | URL): string {
   const ham =
-    typeof input === 'string'
-      ? input
-      : input instanceof URL
-        ? input.href
-        : (input as Request).url || '';
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url || '';
   if (ham.startsWith('/')) {
     return ham;
   }

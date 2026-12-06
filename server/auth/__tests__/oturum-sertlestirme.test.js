@@ -392,9 +392,9 @@ test('OS5 oturum ayarlari dogrulanir; beyaz listede, sicak ve ekranda', () => {
   }
   const sc = fs.readFileSync(path.join(ROOT, 'server/admin/system-config.cjs'), 'utf8');
   const put = sc.slice(konum(sc, 'app.put("/api/admin/system-config"'));
+  assert.ok(konum(put, 'oturumAyariHatasi(key, strValue)') >= 0, 'dogrulama kayittan once degil');
   assert.ok(
-    konum(put, 'oturumAyariHatasi(key, strValue)') >= 0 &&
-      konum(put, 'oturumAyariHatasi(key, strValue)') < konum(put, 'await setEnvOverride('),
+    konum(put, 'oturumAyariHatasi(key, strValue)') < konum(put, 'await setEnvOverride('),
     'dogrulama kayittan once degil'
   );
 });
@@ -413,7 +413,8 @@ test('OS7 production`da silme cerezi Secure tasir; iki ad da silinir', async () 
     const c = r.headers.getSetCookie();
     const yeni = c.find((x) => x.startsWith('__Host-portal.sid=;'));
     const eski = c.find((x) => x.startsWith('connect.sid=;'));
-    assert.ok(yeni && eski, `iki ad da silinmeli: ${c.join(' | ')}`);
+    assert.ok(yeni, `iki ad da silinmeli: ${c.join(' | ')}`);
+    assert.ok(eski, `iki ad da silinmeli: ${c.join(' | ')}`);
     for (const x of [yeni, eski]) {
       assert.match(x, /; Secure/, `Secure yok: ${x}`);
       assert.match(x, /Path=\//);

@@ -98,20 +98,18 @@ test('NA10 (b) Play 2: nginx tespiti kopya kapisindan sonra, sunucu ayarindan on
     '- name: --- [Task] Sunucu ayari (on kontrol ve kosu oncesi; kaydedici baslamadan ONCE) ---'
   );
   const kaydedici = p2.indexOf('- name: --- [Task] CPU kaydedici (hedef) ---');
-  assert.ok(
-    kopya > 0 && tespit > kopya && ayar > tespit && kaydedici > ayar,
-    'sira: kopya kapisi -> nginx tespiti -> sunucu ayari -> kaydedici'
-  );
+  assert.ok(kopya > 0, 'sira: kopya kapisi -> nginx tespiti -> sunucu ayari -> kaydedici');
+  assert.ok(tespit > kopya, 'sira: kopya kapisi -> nginx tespiti -> sunucu ayari -> kaydedici');
+  assert.ok(ayar > tespit, 'sira: kopya kapisi -> nginx tespiti -> sunucu ayari -> kaydedici');
+  assert.ok(kaydedici > ayar, 'sira: kopya kapisi -> nginx tespiti -> sunucu ayari -> kaydedici');
   const g = gorevler(p2);
   const t = g.find((x) => x.includes('Detect nginx on the target'));
   assert.ok(
     t.includes('- "{{ yt_dizin }}/on_kontrol.sh"\n                  - nginx\n'),
     'on_kontrol.sh nginx kipi'
   );
-  assert.ok(
-    t.includes('register: yt_ng_run') && t.includes('failed_when: false'),
-    'kayit ve failed_when false'
-  );
+  assert.ok(t.includes('register: yt_ng_run'), 'kayit ve failed_when false');
+  assert.ok(t.includes('failed_when: false'), 'kayit ve failed_when false');
   const sonuc = g.find((x) => x.includes('Nginx detection result'));
   assert.ok(
     sonuc.includes(
@@ -131,27 +129,27 @@ test('NA10 (b) Play 2: nginx tespiti kopya kapisindan sonra, sunucu ayarindan on
     'sunucu ayari yalniz nginx tespit edilen hedefte'
   );
   const gerek = g.find((x) => x.includes('Server settings need nginx'));
+  assert.ok(gerek.includes("'SONUC', 'FAIL'"), 'on kontrolde ayar + nginx yok -> yt_hz_sonuc FAIL');
   assert.ok(
-    gerek.includes("'SONUC', 'FAIL'") &&
-      gerek.includes(
-        "when: ((yuk_srv_ayar | default('0') | string) == '1') and (yt_hedef_nginx != '1')"
-      ),
+    gerek.includes(
+      "when: ((yuk_srv_ayar | default('0') | string) == '1') and (yt_hedef_nginx != '1')"
+    ),
     'on kontrolde ayar + nginx yok -> yt_hz_sonuc FAIL'
   );
   const belirsiz = g.find((x) => x.includes('Stop: nginx state unclear (kosu)'));
+  assert.ok(belirsiz.includes('ansible.builtin.fail:'), 'kosuda belirsiz -> fail');
   assert.ok(
-    belirsiz.includes('ansible.builtin.fail:') &&
-      belirsiz.includes("when: (yuk_islem == 'kosu') and (yt_hedef_nginx not in ['0', '1'])"),
+    belirsiz.includes("when: (yuk_islem == 'kosu') and (yt_hedef_nginx not in ['0', '1'])"),
     'kosuda belirsiz -> fail'
   );
   const srvYok = g.find((x) =>
     x.includes('Stop: server settings requested but nginx not detected (kosu)')
   );
+  assert.ok(srvYok.includes('ansible.builtin.fail:'), 'kosuda ayar istendi ama nginx yok -> fail');
   assert.ok(
-    srvYok.includes('ansible.builtin.fail:') &&
-      srvYok.includes(
-        "when: (yuk_islem == 'kosu') and ((yuk_srv_ayar | default('0') | string) == '1') and (yt_hedef_nginx != '1')"
-      ),
+    srvYok.includes(
+      "when: (yuk_islem == 'kosu') and ((yuk_srv_ayar | default('0') | string) == '1') and (yt_hedef_nginx != '1')"
+    ),
     'kosuda ayar istendi ama nginx yok -> fail'
   );
 });
@@ -170,25 +168,20 @@ test('NA10 (c) Play 2 kosu: ip_yerel kapisi iki kaydedicinin de ONCESINDE; genel
     x.includes('Kaydedici ayrik baslatilir (setsid nohup timeout; pid dosyasi)')
   );
   const genelK = g.find((x) => x.includes('Generic host CPU recorder started detached'));
-  assert.ok(nginxK && genelK, 'iki kaydedici baslatmasi');
+  assert.ok(nginxK, 'iki kaydedici baslatmasi');
+  assert.ok(genelK, 'iki kaydedici baslatmasi');
+  assert.ok(kapi > 0, 'ip_yerel kapisi ve belirsiz fail iki baslatmadan da ONCE');
+  assert.ok(belirsiz > 0, 'ip_yerel kapisi ve belirsiz fail iki baslatmadan da ONCE');
+  assert.ok(p2.indexOf(nginxK) > kapi, 'ip_yerel kapisi ve belirsiz fail iki baslatmadan da ONCE');
+  assert.ok(p2.indexOf(genelK) > kapi, 'ip_yerel kapisi ve belirsiz fail iki baslatmadan da ONCE');
   assert.ok(
-    kapi > 0 &&
-      belirsiz > 0 &&
-      p2.indexOf(nginxK) > kapi &&
-      p2.indexOf(genelK) > kapi &&
-      p2.indexOf(nginxK) > belirsiz,
+    p2.indexOf(nginxK) > belirsiz,
     'ip_yerel kapisi ve belirsiz fail iki baslatmadan da ONCE'
   );
-  assert.ok(
-    nginxK.includes("/cpu_kaydedici.sh') | quote }}") &&
-      nginxK.includes("when: yt_hedef_nginx == '1'"),
-    'nginx kaydedicisi yalniz 1'
-  );
-  assert.ok(
-    genelK.includes("/yuk_cpu_kaydedici.sh') | quote }}") &&
-      genelK.includes("when: yt_hedef_nginx == '0'"),
-    'genel kaydedici yalniz 0'
-  );
+  assert.ok(nginxK.includes("/cpu_kaydedici.sh') | quote }}"), 'nginx kaydedicisi yalniz 1');
+  assert.ok(nginxK.includes("when: yt_hedef_nginx == '1'"), 'nginx kaydedicisi yalniz 1');
+  assert.ok(genelK.includes("/yuk_cpu_kaydedici.sh') | quote }}"), 'genel kaydedici yalniz 0');
+  assert.ok(genelK.includes("when: yt_hedef_nginx == '0'"), 'genel kaydedici yalniz 0');
   for (const parca of [
     'env ROL=hedef ',
     'SONUC={{ yt_dizin | quote }}',
@@ -236,10 +229,8 @@ test('NA10 (e) Play 10: hedef_nginx alanlari, log engeli yalniz nginx true, beli
   const eng = gorevler(son).find((x) => x.includes('- name: --- [Task] On kontrol engelleri'));
   const esle =
     "'hedef_nginx': ((({'1': true, '0': false})[hostvars[yuk_hedef_host].yt_hedef_nginx | default('-')] | default(none)) if (yt8_tur == 'sunucu') else none),";
-  assert.ok(
-    onk.includes(esle) && onk.includes("'hedef_nproc': "),
-    'on_kontrol.hedef_nginx / hedef_nproc'
-  );
+  assert.ok(onk.includes(esle), 'on_kontrol.hedef_nginx / hedef_nproc');
+  assert.ok(onk.includes("'hedef_nproc': "), 'on_kontrol.hedef_nginx / hedef_nproc');
   // 2026-11-17 Apache bilgisi: yalniz on_kontrol bolumunde; kosu bolumunde YOK (karara girmez).
   assert.ok(
     onk.includes(
@@ -262,10 +253,13 @@ test('NA10 (e) Play 10: hedef_nginx alanlari, log engeli yalniz nginx true, beli
     '/web_log engeli yalniz nginx hedefte'
   );
   assert.ok(
-    eng.includes("'hedef: nginx durumu belirlenemedi (nginx_T '") &&
-      eng.includes(
-        '(yt_s_onk.hedef_nginx is none) and (hostvars[yuk_hedef_host].yt_hedef_nginx is defined)'
-      ),
+    eng.includes("'hedef: nginx durumu belirlenemedi (nginx_T '"),
+    'belirsiz engel (tespit kostuysa)'
+  );
+  assert.ok(
+    eng.includes(
+      '(yt_s_onk.hedef_nginx is none) and (hostvars[yuk_hedef_host].yt_hedef_nginx is defined)'
+    ),
     'belirsiz engel (tespit kostuysa)'
   );
 });

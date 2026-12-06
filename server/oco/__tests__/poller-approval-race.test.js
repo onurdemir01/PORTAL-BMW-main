@@ -150,10 +150,9 @@ test('B2: tetiklemeden ONCE claim edilir', async () => {
     const claimIdx = calls.findIndex((c) => c[0] === 'claim');
     assert.ok(claimIdx >= 0, 'claim hic cagrilmadi — iptal ezilebilir, cift tetikleme mumkun');
     assert.equal(order[0], 'launch');
-    assert.ok(
-      calls[claimIdx] && calls[claimIdx][0] === 'claim' && claimIdx === 0,
-      'claim ILK islem olmali'
-    );
+    assert.ok(calls[claimIdx], 'claim ILK islem olmali');
+    assert.ok(calls[claimIdx][0] === 'claim', 'claim ILK islem olmali');
+    assert.ok(claimIdx === 0, 'claim ILK islem olmali');
   } finally {
     restore();
   }

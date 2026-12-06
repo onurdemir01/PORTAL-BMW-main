@@ -24,8 +24,9 @@ const APP = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'scalex', 'sca
 const TASKS = path.join(APP, 'tasks');
 const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignore' }).status === 0;
 
-test('L0 CI`da ansible KURULU (L ailesi sessizce atlanmasin)', () => {
+test('L0 CI`da ansible KURULU (L ailesi sessizce atlanmasin)', (t) => {
   if (process.env.CI !== 'true') {
+    t.skip("yerelde bilgi amacli: CI=true degil (kapi CI'da)");
     return;
   }
   assert.ok(HAS_ANSIBLE, 'CI=true ama `ansible-playbook` yok — L ailesi kosmuyor.');
@@ -200,10 +201,9 @@ test('L1 cluster`lar AYNI ANDA kosuyor (ic ice gecme)', { skip: !HAS_ANSIBLE }, 
   assert.ok(!r.playFailed, r.out.slice(-1500));
   const basla = r.iz.map((x) => x.startsWith('BASLA')).lastIndexOf(true);
   const bitti = r.iz.findIndex((x) => x.startsWith('BITTI'));
-  assert.ok(
-    basla >= 0 && bitti >= 0 && basla < bitti,
-    `cluster'lar SERI kostu: ${JSON.stringify(r.iz)}`
-  );
+  assert.ok(basla >= 0, `cluster'lar SERI kostu: ${JSON.stringify(r.iz)}`);
+  assert.ok(bitti >= 0, `cluster'lar SERI kostu: ${JSON.stringify(r.iz)}`);
+  assert.ok(basla < bitti, `cluster'lar SERI kostu: ${JSON.stringify(r.iz)}`);
   assert.equal(r.exe.length, 2, `satirlar toplanmadi: ${JSON.stringify(r.exe)}`);
 });
 
@@ -512,7 +512,9 @@ test('P1 [cok jump] cluster`lar AYNI ANDA, satirlar toplaniyor', { skip: !HAS_AN
   assert.ok(!r.playFailed, r.out.slice(-1500));
   const basla = r.iz.map((x) => x.startsWith('BASLA')).lastIndexOf(true);
   const bitti = r.iz.findIndex((x) => x.startsWith('BITTI'));
-  assert.ok(basla >= 0 && bitti >= 0 && basla < bitti, `SERI kostu: ${JSON.stringify(r.iz)}`);
+  assert.ok(basla >= 0, `SERI kostu: ${JSON.stringify(r.iz)}`);
+  assert.ok(bitti >= 0, `SERI kostu: ${JSON.stringify(r.iz)}`);
+  assert.ok(basla < bitti, `SERI kostu: ${JSON.stringify(r.iz)}`);
   assert.equal(r.exe.length, 2, JSON.stringify(r.exe));
 });
 

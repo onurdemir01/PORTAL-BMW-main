@@ -154,11 +154,9 @@ test('OR4 aggregateCerts loadedUseCount: yalniz yuklu conf kullanimi; loaded bil
     1,
     'loaded bilinmiyorsa kullanim yuklu sayilir'
   );
-  assert.ok(
-    BACKUP_RE.test('/usr/nginx/conf.d/X.conf_945') &&
-      BACKUP_RE.test('/x/y.conf.bak') &&
-      !BACKUP_RE.test('/usr/nginx/conf.d/A-TEST.conf')
-  );
+  assert.ok(BACKUP_RE.test('/usr/nginx/conf.d/X.conf_945'));
+  assert.ok(BACKUP_RE.test('/x/y.conf.bak'));
+  assert.ok(!BACKUP_RE.test('/usr/nginx/conf.d/A-TEST.conf'));
 });
 
 test('OR5 dump betigi (sahte nginx + dzdo): @@NGINX_T ok, @@LOADED nginx -T listesinden, @@SSLDIR, ssl/ sertifikasi @@CERT ile', () => {
@@ -301,10 +299,8 @@ test('OR7 dump betigi `\\s` GNU eklentisine dayanmiyor (POSIX [[:space:]])', () 
 
 test('OR6 UI/uc sozlesmesi: /orphans ucu, Kullanilmayan sekmesi, Sertifikalar "kullanilmayan" filtresi', () => {
   const idx = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
-  assert.ok(
-    idx.includes("router.get('/orphans'") && idx.includes('orphansOf(sm, now)'),
-    '/orphans ucu'
-  );
+  assert.ok(idx.includes("router.get('/orphans'"), '/orphans ucu');
+  assert.ok(idx.includes('orphansOf(sm, now)'), '/orphans ucu');
   assert.ok(
     /unused: certs\.filter\(\(c\) => c\.loadedUseCount === 0\)/.test(idx),
     '/certs summary.unused'
@@ -323,19 +319,15 @@ test('OR6 UI/uc sozlesmesi: /orphans ucu, Kullanilmayan sekmesi, Sertifikalar "k
     'utf8'
   );
   // Kapi (canSee) arada olabilir; onemli olan sekmenin OrphansTab'i acmasi.
-  assert.ok(
-    /\{tab === 'orphans'[\s\S]{0,80}<OrphansTab/.test(page) &&
-      page.includes("label: 'Kullanılmayan'"),
-    'Kullanilmayan sekmesi'
-  );
-  assert.ok(
-    page.includes("['unused', 'Kullanılmayan']") && /only === 'unused'/.test(page),
-    'Sertifikalar kullanilmayan filtresi'
-  );
+  assert.ok(/\{tab === 'orphans'[\s\S]{0,80}<OrphansTab/.test(page), 'Kullanilmayan sekmesi');
+  assert.ok(page.includes("label: 'Kullanılmayan'"), 'Kullanilmayan sekmesi');
+  assert.ok(page.includes("['unused', 'Kullanılmayan']"), 'Sertifikalar kullanilmayan filtresi');
+  assert.ok(/only === 'unused'/.test(page), 'Sertifikalar kullanilmayan filtresi');
   const tab = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', 'OrphansTab.tsx'),
     'utf8'
   );
   assert.ok(!/confirm\(|alert\(/.test(tab), 'tarayici popup yok');
-  assert.ok(/title=\{path\}/.test(tab) && /title=\{c\.path\}/.test(tab), 'kirpilan yollarda title');
+  assert.ok(/title=\{path\}/.test(tab), 'kirpilan yollarda title');
+  assert.ok(/title=\{c\.path\}/.test(tab), 'kirpilan yollarda title');
 });

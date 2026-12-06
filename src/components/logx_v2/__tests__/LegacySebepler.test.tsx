@@ -365,7 +365,7 @@ describe('LegacySorunlar bileşeni', () => {
       />
     );
     const ham = screen.getByTestId('logx-ham-sebep');
-    expect((ham.textContent || '').length).toBe(401);
+    expect(ham.textContent || '').toHaveLength(401);
     expect(ham.getAttribute('title')).toBe(uzun);
   });
 });

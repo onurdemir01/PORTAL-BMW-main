@@ -117,19 +117,19 @@ const EPS = 1e-9;
 const LOG_ESIK_GECERSIZ = 0.02;
 const HATA_ESIK = 0.001;
 const DF_ESIK = 65;
-const DOYMA_HOST_CPU = 90.0;
+const DOYMA_HOST_CPU = 90;
 // 2026-11-03 (K3): yuk makinesi olcum penceresi bosta CPU ortalamasi bunun altindaysa adim DOYMA (YUK_DOYDU):
 // sonuc hedefin degil yuk makinesinin sinirini gosterebilir. Pencere 10 sn'den kisa ya da 2'den az ornek: olculmedi.
-const YUK_BOSTA_ESIK = 20.0;
+const YUK_BOSTA_ESIK = 20;
 const YUK_PENCERE_MIN_SN = 10;
 const YUK_DOYMA_ONEKI = 'doyma:yuk_cpu_bosta_';
 // 2026-11-03 (bellek, bilgi): bos bellek esigi (%), olasi sizinti esikleri (ilk-son farki orani ve MB), kosu sonu orani.
-const BELLEK_BOS_ESIK = 10.0;
+const BELLEK_BOS_ESIK = 10;
 const SIZINTI_ORAN = 0.2;
 const SIZINTI_MB = 50;
 const SIZINTI_GERI_ORAN = 0.9;
 // 2026-11-03 (bant genisligi, bilgi): arayuz kullanim uyari esigi (%) ve bosta taban icin en kisa sure (sn).
-const AG_KULLANIM_ESIK = 70.0;
+const AG_KULLANIM_ESIK = 70;
 const AG_BOSTA_MIN_SN = 5;
 // 2026-11-03 (bellek ayrisimi, bilgi): dinlenme noktasi icin en kisa bosluk (sn) ve saat farki tavani (sn).
 const DINLENME_MIN_SN = 3;
@@ -451,7 +451,7 @@ function yuzdelik(degerler, p) {
     return null;
   }
   const d = Float64Array.from(degerler).sort();
-  const k = ((d.length - 1) * p) / 100.0;
+  const k = ((d.length - 1) * p) / 100;
   const a = Math.floor(k);
   const b = Math.ceil(k);
   return d[a] + (d[b] - d[a]) * (k - a);
@@ -574,7 +574,7 @@ function kesitSec(kesitler, w0, w1) {
 
 function clkAl(kesit) {
   const v = sayi(kesit.bilgi ? kesit.bilgi.clk_tck : null);
-  return v && v > 0 ? v : 100.0;
+  return v && v > 0 ? v : 100;
 }
 
 function pencereCpu(ornekler, w0, w1, clk) {
@@ -589,13 +589,13 @@ function pencereCpu(ornekler, w0, w1, clk) {
     return null;
   }
   const reload = new Set(ic.map((o) => o.p)).size > 1 || ic.some((o) => o.k > 0);
-  const hostOrt = b.tot > a.tot ? (100.0 * (b.busy - a.busy)) / (b.tot - a.tot) : null;
+  const hostOrt = b.tot > a.tot ? (100 * (b.busy - a.busy)) / (b.tot - a.tot) : null;
   let hostMax = null;
   for (let i = 0; i < ic.length - 5; i++) {
     const x = ic[i];
     const y = ic[i + 5];
     if (y.tot > x.tot) {
-      const v = (100.0 * (y.busy - x.busy)) / (y.tot - x.tot);
+      const v = (100 * (y.busy - x.busy)) / (y.tot - x.tot);
       hostMax = hostMax === null ? v : pyMax(hostMax, v);
     }
   }
@@ -607,8 +607,8 @@ function pencereCpu(ornekler, w0, w1, clk) {
     t1: b.t,
     dt,
     reload,
-    user: ((b.u - a.u) * 1000.0) / clk / dt,
-    sys: ((b.s - a.s) * 1000.0) / clk / dt,
+    user: ((b.u - a.u) * 1000) / clk / dt,
+    sys: ((b.s - a.s) * 1000) / clk / dt,
     host_ort: hostOrt,
     host_max: hostMax
   };
@@ -640,8 +640,8 @@ function yukBostaCpu(yukKesitler, zaman, isinmaSn) {
   if (!(b.tot > a.tot)) {
     return null;
   }
-  const mesgul = (100.0 * (b.busy - a.busy)) / (b.tot - a.tot);
-  return Math.min(100, Math.max(0, 100.0 - mesgul));
+  const mesgul = (100 * (b.busy - a.busy)) / (b.tot - a.tot);
+  return Math.min(100, Math.max(0, 100 - mesgul));
 }
 
 /**
@@ -671,7 +671,7 @@ function hedefHostCpu(kesitler, zaman, isinmaSn) {
   if (!(b.tot > a.tot)) {
     return null;
   }
-  const yuzde = (x, y) => Math.min(100, Math.max(0, (100.0 * (y.busy - x.busy)) / (y.tot - x.tot)));
+  const yuzde = (x, y) => Math.min(100, Math.max(0, (100 * (y.busy - x.busy)) / (y.tot - x.tot)));
   const ort = yuzde(a, b);
   let max = null;
   for (let i = 0; i < ic.length - 5; i++) {
@@ -692,7 +692,7 @@ const bosYuzdeleri = (ic) =>
     .filter(
       (o) => o.mt !== null && o.mt !== undefined && o.mt > 0 && o.ma !== null && o.ma !== undefined
     )
-    .map((o) => Math.min(100, Math.max(0, (100.0 * o.ma) / o.mt)));
+    .map((o) => Math.min(100, Math.max(0, (100 * o.ma) / o.mt)));
 
 /**
  * 2026-11-03 (bellek, YALNIZ BILGI). Hedef: `kesitAdi`'nin bellek kesiti, CPU penceresi [w0, w1] (log saati). Yuk
@@ -861,7 +861,7 @@ function nicOlc(k, a, b) {
   }
   const bilgi = agKesitBilgisi(k);
   const enCok = Math.max(p.rx_max_bps ?? p.rx_ort_bps, p.tx_max_bps ?? p.tx_ort_bps);
-  const kullanim = bilgi.hiz_mbps ? (100.0 * enCok) / (bilgi.hiz_mbps * 1e6) : null;
+  const kullanim = bilgi.hiz_mbps ? (100 * enCok) / (bilgi.hiz_mbps * 1e6) : null;
   return { ...p, ...bilgi, kullanim_max_yuzde: kullanim };
 }
 
@@ -1072,14 +1072,14 @@ function arkaPlan(ornekler, dislama, clk) {
   }
   const us = [];
   const ss = [];
-  let sure = 0.0;
+  let sure = 0;
   for (const b of bloklar) {
     const dt = b.at(-1).t - b[0].t;
     if (dt < 8) {
       continue;
     }
-    us.push(((b.at(-1).u - b[0].u) * 1000.0) / clk / dt);
-    ss.push(((b.at(-1).s - b[0].s) * 1000.0) / clk / dt);
+    us.push(((b.at(-1).u - b[0].u) * 1000) / clk / dt);
+    ss.push(((b.at(-1).s - b[0].s) * 1000) / clk / dt);
     sure += dt;
   }
   if (!us.length) {
@@ -1381,7 +1381,7 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   let s5xx = 0;
   for (const i of olcum) {
     if (!Number.isNaN(kayit.rt[i])) {
-      rts.push(kayit.rt[i] * 1000.0);
+      rts.push(kayit.rt[i] * 1000);
     }
     if (!Number.isNaN(kayit.bl[i])) {
       bls.push(kayit.bl[i]);
@@ -1400,7 +1400,7 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   r.n_log_olcum = ctx.logsuz ? null : olcum.length;
   r.govde_bayt_istek = bls.length ? pyToplam(bls) / bls.length : null;
   r['yeniden_baglanti_%'] = crs.length
-    ? (100.0 * crs.filter((c) => c > 1).length) / crs.length
+    ? (100 * crs.filter((c) => c > 1).length) / crs.length
     : null;
   // 429 her fazda sayilir (k6 ilk 429'da kosuyu keser); 5xx yalniz olcum fazinda (istemci sayaci da oyle)
   let s429 = 0;
@@ -1441,7 +1441,7 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   }
   if (r.n_olcum && !ctx.logsuz) {
     const fark = Math.abs(olcum.length - r.n_olcum) / r.n_olcum;
-    r['log_istemci_fark_%'] = 100.0 * fark;
+    r['log_istemci_fark_%'] = 100 * fark;
     if (satirlar.length && fark > LOG_ESIK_GECERSIZ) {
       gecersiz.push(`log_istemci_farki_%${fx(100 * fark, 1)}`);
     }
@@ -1502,7 +1502,7 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
         let ap = arkaKesit.get(kesit.anahtar);
         if (ap === null || ap === undefined) {
           uyari.push('arka_plan_yok(0_kabul)');
-          ap = { user: 0.0, sys: 0.0, sn: 0 };
+          ap = { user: 0, sys: 0, sn: 0 };
         } else if (ap.sn < 30) {
           uyari.push(`arka_plan_az(${fd(ap.sn)}s)`);
         }
@@ -1934,7 +1934,7 @@ function isParcacigiDegeri(x, ad) {
  * 3 x referans gurultusu); gurultu bilinmiyorsa (tek tekrar) 0 kabul edilir. Python: max(esik / 100.0, 3 * g).
  */
 function gurultuEsigi(esikYuzde, gurultuRef) {
-  return pyMax(esikYuzde / 100.0, 3 * (gurultuRef || 0));
+  return pyMax(esikYuzde / 100, 3 * (gurultuRef || 0));
 }
 
 /**
@@ -2240,7 +2240,7 @@ function kararVer(refAdimlar, adayAdimlar, secenek = {}) {
   let gCpu = rKc.gurultu_cpu;
   if (gCpu === null) {
     notlar.push('referansta tek tekrar: gurultu bilinmiyor (0 kabul)');
-    gCpu = 0.0;
+    gCpu = 0;
   }
   const esik1 = gurultuEsigi(esikCpu, gCpu);
   const cpuKazanc = -oran(aKc.cpu_ms_istek, rKc.cpu_ms_istek);

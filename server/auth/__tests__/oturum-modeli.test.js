@@ -99,10 +99,8 @@ test('OM0 sahte saat GERCEK saatin gerisinde baslamaz (sabit tarih = saat bombas
   // Taban gecmiste sabit bir tarih olursa testler o tarihten "en uzun cerez omru" kadar sonra
   // kendi kendine kizarir (2026-10-09'da OM5'te oldu). Bu test o gunu beklemeden soyler.
   const geride = Date.now() - TABAN;
-  assert.ok(
-    geride >= 0 && geride < 5 * DK,
-    `sahte saatin tabani gercek saatten ${geride} ms uzakta`
-  );
+  assert.ok(geride >= 0, `sahte saatin tabani gercek saatten ${geride} ms uzakta`);
+  assert.ok(geride < 5 * DK, `sahte saatin tabani gercek saatten ${geride} ms uzakta`);
   assert.equal(TABAN % 1000, 0, 'taban tam saniye degil - Expires karsilastirmalari kayar');
 });
 
@@ -313,7 +311,8 @@ test('OM9 kunyesiz (eski) oturum ATILMAZ, kunye tamamlanir', () => {
     'bosta kalma simdiden baslamali — eski oturum hemen atilir'
   );
   const { idleExpiresAt, absoluteExpiresAt } = policy.bitisler(sess.meta, policy.policy());
-  assert.ok(idleExpiresAt > now && absoluteExpiresAt > now);
+  assert.ok(idleExpiresAt > now);
+  assert.ok(absoluteExpiresAt > now);
   // Gelecekteki / bozuk loginAt guvenle "simdi"ye duser.
   const s2 = { user: { username: 'u', loginAt: 'bozuk' } };
   policy.eksikMetaTamamla(s2, now);

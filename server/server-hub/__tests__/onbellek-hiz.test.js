@@ -139,7 +139,9 @@ test('HZ2 bayat deger hemen doner, arkada tek tazeleme', async () => {
     SH.getAssessment(false)
   ]);
   assert.equal(o.kaynak, 'bayat');
-  assert.ok(x === ilk && y === ilk && z === ilk, 'bayat deger hemen dondu (okuma beklenmedi)');
+  assert.ok(x === ilk, 'bayat deger hemen dondu (okuma beklenmedi)');
+  assert.ok(y === ilk, 'bayat deger hemen dondu (okuma beklenmedi)');
+  assert.ok(z === ilk, 'bayat deger hemen dondu (okuma beklenmedi)');
   assert.equal(okuma, 2, 'uc bayat istek tek arka plan okumasi baslatir');
   coz();
   kapi = null;
@@ -180,7 +182,8 @@ test('HZ10 bayatSinirsiz: 15 dk dan eski dolu onbellek hemen doner, yasi tasinir
     SH.getAssessment(false, o, { bayatSinirsiz: true }),
     SH.getAssessment(false, undefined, { bayatSinirsiz: true })
   ]);
-  assert.ok(x === ilk && y === ilk, 'bayat deger beklenmeden donmedi');
+  assert.ok(x === ilk, 'bayat deger beklenmeden donmedi');
+  assert.ok(y === ilk, 'bayat deger beklenmeden donmedi');
   assert.equal(o.kaynak, 'bayat');
   assert.equal(o.yasMs, 40 * 60 * 1000);
   assert.equal(o.hesaplandi, new Date(saat - 40 * 60 * 1000).toISOString());
@@ -288,7 +291,8 @@ test('HZ4 tek ucus', async () => {
   coz();
   const [a, b, c] = await p;
   assert.equal(okuma, 1);
-  assert.ok(a === b && b === c);
+  assert.ok(a === b);
+  assert.ok(b === c);
 });
 
 test('HZ5 nesil: silmeden once baslamis okuma yazilmaz', async () => {

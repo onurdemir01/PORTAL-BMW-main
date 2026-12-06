@@ -58,7 +58,8 @@ function parcala(v) {
 function buyukEsit(a, b) {
   const x = parcala(a);
   const y = parcala(b);
-  assert.ok(x && y, `surum okunamadi: ${a} / ${b}`);
+  assert.ok(x, `surum okunamadi: ${a} / ${b}`);
+  assert.ok(y, `surum okunamadi: ${a} / ${b}`);
   for (let i = 0; i < 3; i++) {
     if (x.n[i] !== y.n[i]) {
       return x.n[i] > y.n[i];

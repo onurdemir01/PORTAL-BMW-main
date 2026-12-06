@@ -144,7 +144,7 @@ describe('Self Servis Taşıma', () => {
     expect((screen.getByTestId('tasi-a') as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByTestId('tasi-b') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Template izin listesi tanımlı/)).toBeTruthy();
-    expect(screen.getAllByText("Survey'i hedefe yaz").length).toBe(1);
+    expect(screen.getAllByText("Survey'i hedefe yaz")).toHaveLength(1);
   });
 
   it('UI1c toplu işlemde bir servisin hatası diğerini durdurmaz', async () => {
@@ -259,7 +259,7 @@ describe('Self Servis Taşıma', () => {
     });
     render(<SelfServisTasima />);
     await screen.findByText('Bagli servis');
-    expect(screen.getAllByText("Survey'i hedefe yaz").length).toBe(1);
+    expect(screen.getAllByText("Survey'i hedefe yaz")).toHaveLength(1);
     expect(topluUygunluk('survey', bagli, '')).toMatch(/hedef bağlı/);
     expect(
       topluUygunluk('survey', satir({ surveyEylemi: 'yaz', hedefSurveyHash: null }), '')

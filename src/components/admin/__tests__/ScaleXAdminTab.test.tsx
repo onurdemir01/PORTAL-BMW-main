@@ -107,7 +107,7 @@ describe('ScaleXAdminTab', () => {
   it('template tanimsizsa duzenleme yerine yonlendirme; okuma hatasi gosterilir ve yenilenir', async () => {
     pr.list.mockResolvedValueOnce({ ok: true, playbooks: [] });
     render(<ScaleXAdminTab />);
-    expect((await screen.findAllByText('Tanımsız')).length).toBe(2);
+    expect(await screen.findAllByText('Tanımsız')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'SMART / OCO ayarlarını düzenle' })).toBeNull();
     expect(screen.getByText(/satırına AWX Template ID girin/)).toBeTruthy();
     pr.list.mockResolvedValueOnce({ ok: false, message: 'Kayitlar okunamadi' });

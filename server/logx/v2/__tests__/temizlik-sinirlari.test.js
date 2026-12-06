@@ -118,7 +118,8 @@ test('TS7 BASARILI cekim sayaci SIFIRLAR (gecici kesinti kalici olmasin)', () =>
   const d = kodOnly(oku('src/components/logx_v2/shared/JobProgress.tsx'));
   const then = d.indexOf('.then(', d.indexOf('jobOutput(jobId)'));
   const katch = d.indexOf('.catch(', then);
-  assert.ok(then > 0 && katch > then, 'basari/hata dallari bulunamadi');
+  assert.ok(then > 0, 'basari/hata dallari bulunamadi');
+  assert.ok(katch > then, 'basari/hata dallari bulunamadi');
 
   // SADECE BASARI DALINA BAK. Ilk yazimda `indexOf('ardArdaHata = 0')` tum dosyada
   // araniyordu ve `let ardArdaHata = 0;` TANIMINI buluyordu — yani bekci sifirlamayi

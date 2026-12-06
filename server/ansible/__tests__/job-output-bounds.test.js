@@ -74,7 +74,10 @@ function gercekFetch() {
   const i = RUNNER_SRC.indexOf('function fetchAwxPlainText');
   const j = RUNNER_SRC.indexOf('function isAwxStdoutTooLarge');
   const k = RUNNER_SRC.indexOf('const JOB_OUTPUT_MAX_BYTES');
-  assert.ok(i > 0 && j > i && k > 0 && k < i, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(i > 0, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(j > i, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(k > 0, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(k < i, 'kaynak cikarimi bozuldu — desen degismis');
   // TLS secenekleri de GERCEK yardimcidan (server/util/tls-guven.cjs); http: hedefte bos doner.
   const { tlsSecenekleri, tlsHatasiAcikla } = require('../../util/tls-guven.cjs');
   return new Function(
@@ -205,7 +208,8 @@ function gercekJsonIstek(fnAdi, ekStok = {}) {
   // Ortak bayt kapisi (sinirliGovde, 2026-11-24) GERCEK kaynagindan: istek govdeleri onu cagirir.
   const y = RUNNER_SRC.indexOf('function sinirliGovde(');
   const ySon = RUNNER_SRC.indexOf('async function listTemplatesForServer');
-  assert.ok(y > 0 && ySon > y, 'sinirliGovde cikarimi bozuldu');
+  assert.ok(y > 0, 'sinirliGovde cikarimi bozuldu');
+  assert.ok(ySon > y, 'sinirliGovde cikarimi bozuldu');
   const kaynak = `${RUNNER_SRC.slice(y, ySon)}\n${RUNNER_SRC.slice(k, sabitSon)}\n${RUNNER_SRC.slice(i, son)}`;
 
   // Cikarilan govde birkac yardimciya bagli; testin konusu OLMAYAN bu yardimcilar
@@ -332,7 +336,8 @@ test('JO7 `tooLarge` reddi YASI BEKLEMEDEN "bilinmiyor" isaretleniyor', () => {
 function gercekFiltre() {
   const i = RUNNER_SRC.indexOf('function applyOutputFilter');
   const j = RUNNER_SRC.indexOf('async function getJobOutput');
-  assert.ok(i > 0 && j > i, 'applyOutputFilter bulunamadi');
+  assert.ok(i > 0, 'applyOutputFilter bulunamadi');
+  assert.ok(j > i, 'applyOutputFilter bulunamadi');
   return new Function(
     'AWX_TRUNCATION_NOTICE',
     'FILTERED_OUTPUT_MAX_BYTES',

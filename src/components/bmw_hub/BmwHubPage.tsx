@@ -633,7 +633,7 @@ function IsDetayModal({
 
   const degisenler = useMemo(() => {
     if (!is) {
-      return {} as BmwIsGirdi;
+      return {};
     }
     const d: BmwIsGirdi = {};
     (Object.keys(deger) as (keyof BmwIsGirdi)[]).forEach((k) => {
@@ -891,9 +891,8 @@ function AcikIsler() {
   const { user } = useAuth();
   const benimAdim = (user?.displayName || user?.username || '').trim();
   const [params, setParams] = useSearchParams();
-  const gorunum = (GORUNUMLER.find((g) => g.key === params.get('gorunum'))?.key ||
-    'acik') as Gorunum;
-  const duzen = (params.get('duzen') === 'pano' ? 'pano' : 'liste') as Duzen;
+  const gorunum = GORUNUMLER.find((g) => g.key === params.get('gorunum'))?.key || 'acik';
+  const duzen = params.get('duzen') === 'pano' ? 'pano' : 'liste';
   const seciliId = params.get('is');
 
   const [isler, setIsler] = useState<BmwIs[]>([]);
@@ -1346,7 +1345,7 @@ function AcikIsler() {
                         </select>
                       </td>
                       <td className="px-3 py-2.5">
-                        <OncelikIsaret oncelik={i.oncelik as BmwOncelik} />
+                        <OncelikIsaret oncelik={i.oncelik} />
                       </td>
                       <td
                         className="px-3 py-2.5 whitespace-nowrap"

@@ -732,10 +732,8 @@ test('SO14 yerlesim: S4 / S5, olculemeyen yanlis filo uygun DENMEZ, RP yayini, z
     ['duz-paket', 'bilgi', ['duz-paket'], ['intranet']]
   );
   const duzSatir = { ortam: 'prod', nginxKaniti: 'guclu', yerlesim: duz };
-  assert.ok(
-    !O.SORU_SUZGECI.s45(duzSatir) && !O.SORU_SUZGECI.s5(duzSatir),
-    'duz paket S4/S5 sayimina girdi'
-  );
+  assert.ok(!O.SORU_SUZGECI.s45(duzSatir), 'duz paket S4/S5 sayimina girdi');
+  assert.ok(!O.SORU_SUZGECI.s5(duzSatir), 'duz paket S4/S5 sayimina girdi');
   assert.ok(!O.DEPLOY_SORUNLU.has('duz-paket'), 'duz paket S2 sayimina girdi');
   // Eski RP olculemedi: intranet uygulamasina 'uygun' DENMEZ; internet uygulamasini etkilemez.
   assert.equal(y('intranet', {}, { rpOlculemedi: true }).durum, 'olculemedi');
@@ -1038,7 +1036,8 @@ test('SO18 onemPuani: risk sirasi; zayif kanit ve olculemedi en altta', () => {
     esleniklik: { durum: 'farkli', filolar: {}, nd: null }
   });
   assert.ok(dep.puan > surEs.puan, 'surum + eslenik deploy a esit / buyuk');
-  assert.ok(sur.puan > es.puan && es.puan > uyu.puan, 'surum > eslenik > uyumsuz degil');
+  assert.ok(sur.puan > es.puan, 'surum > eslenik > uyumsuz degil');
+  assert.ok(es.puan > uyu.puan, 'surum > eslenik > uyumsuz degil');
   // Zayif kanit: S3 / S6 / S7 / S1 sorunu kirmizi agirlik almaz, dogrulanmali katmaninda.
   const zayifSorunlu = p({
     nginxKaniti: 'zayif',
@@ -1584,14 +1583,17 @@ test('SO26 kart sozlesmesi: KATMAN / BILGI_KARTLARI / alt kirilim ayrik ve SORU_
     Object.keys(O.SORU_SUZGECI).sort(),
     'SORU_SUZGECI ile kart gruplari tutmuyor'
   );
-  assert.ok(Object.isFrozen(O.BILGI_KARTLARI) && Object.isFrozen(O.KATMAN));
+  assert.ok(Object.isFrozen(O.BILGI_KARTLARI));
+  assert.ok(Object.isFrozen(O.KATMAN));
   // Ayni agirlik YALNIZ acikca ayrik ilan edilen ciftte (s45 PROD / np45 PROD disi): bir satir ikisine birden
   // giremez. Cift tek katman sayilir; geri kalan agirliklar tekil.
   const ayrikIkinci = new Set(O.AYRIK_KATMANLAR.map(([, b]) => b));
   for (const [a, b] of O.AYRIK_KATMANLAR) {
     const ka = O.KATMAN.find(([k]) => k === a);
     const kb = O.KATMAN.find(([k]) => k === b);
-    assert.ok(ka && kb && ka[1] === kb[1], `${a}/${b} ayni agirlikta degil`);
+    assert.ok(ka, `${a}/${b} ayni agirlikta degil`);
+    assert.ok(kb, `${a}/${b} ayni agirlikta degil`);
+    assert.ok(ka[1] === kb[1], `${a}/${b} ayni agirlikta degil`);
     for (const ortam of ['prod', 'test', 'dev', 'qa', 'edu', 'ortam-yok']) {
       for (const yon of ['S4', 'S5']) {
         const r = satir({
@@ -1623,12 +1625,14 @@ test('SO26 kart sozlesmesi: KATMAN / BILGI_KARTLARI / alt kirilim ayrik ve SORU_
   // s4 / s5 eslesen her satir s45'te de, np4 / np5 eslesen np45'te de (alt kirilim).
   for (const yon of ['S4', 'S5']) {
     const r = satir({ yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon, kodlar: ['x'] } });
-    assert.ok(O.SORU_SUZGECI[yon.toLowerCase()](r) && O.SORU_SUZGECI.s45(r));
+    assert.ok(O.SORU_SUZGECI[yon.toLowerCase()](r));
+    assert.ok(O.SORU_SUZGECI.s45(r));
     const n = satir({
       ortam: 'test',
       yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon, kodlar: ['x'] }
     });
-    assert.ok(O.SORU_SUZGECI[`np${yon[1]}`](n) && O.SORU_SUZGECI.np45(n));
+    assert.ok(O.SORU_SUZGECI[`np${yon[1]}`](n));
+    assert.ok(O.SORU_SUZGECI.np45(n));
   }
   // Bilgi karti puan getirmez ve sorunlar'a girmez: sorunlu satirda bile bilgiler yalniz BILGI_KARTLARI.
   const r = O.onemPuani(
@@ -2416,8 +2420,10 @@ test('SO39 npHostTaramasi: taze / bayat / tarandi-bos / taranmadi; satirsiz sunu
   // Satiri eski, config taramasi bugun gordu: bugun tarandi, artik bir sey yok.
   const eski = npT({ hostTarih: new Map([['ORNGXT34', '2026-12-01']]) });
   assert.equal(O.npHostTaramasi('ORNGXT34', eski), 'tarandi-bos');
-  assert.ok(O.NP_OLCULDU.has('taze') && O.NP_OLCULDU.has('tarandi-bos'));
-  assert.ok(!O.NP_OLCULDU.has('taranmadi') && !O.NP_OLCULDU.has('bayat'));
+  assert.ok(O.NP_OLCULDU.has('taze'));
+  assert.ok(O.NP_OLCULDU.has('tarandi-bos'));
+  assert.ok(!O.NP_OLCULDU.has('taranmadi'));
+  assert.ok(!O.NP_OLCULDU.has('bayat'));
 });
 
 const npSunucular = (o = {}) => ({
@@ -2998,7 +3004,9 @@ test('SO50 S9: Nginx te kurulu ama route tan hala istek; kart = suzgec; en alt p
   const s1p = p({ sinif: { sinif: 'uyumsuz', isSinifi: 'internet', uyumsuzluk: {} } });
   const zay = p({ deploy: { durum: 'kismi', seviye: 'dogrulanmali' } });
   const olc = p({ deploy: { durum: 'olculemedi', seviye: 'olculemedi' } });
-  assert.ok(s1p.puan > s9p.puan && s9p.puan > zay.puan && zay.puan > olc.puan, 'S9 katman sirasi');
+  assert.ok(s1p.puan > s9p.puan, 'S9 katman sirasi');
+  assert.ok(s9p.puan > zay.puan, 'S9 katman sirasi');
+  assert.ok(zay.puan > olc.puan, 'S9 katman sirasi');
   assert.equal(p({ nginxKaniti: 'zayif', trafik: routeVar }).puan, zay.puan, 'zayif kanit kirmizi');
   // Yalniz Dynatrace kanitli S9 (route karar veremedi): sorun sayilir ama dogrulanmali (Dynatrace route olcmez).
   const dyn = p({ s8: { ...satir().s8, istek: 'var', istekKaynak: 'dynatrace' } });

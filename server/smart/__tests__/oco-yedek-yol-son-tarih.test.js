@@ -154,7 +154,8 @@ test('OY1 yedek yolla acilan bilet: son tarih pencere SONU, onay kapisi pencered
 
     // Onay anindaki ikinci kapi (runner.cjs smart poller geri cagrisi) yalniz iki alan da
     // doluysa calisir. Pencere kapandiktan bir gun sonra gelen onay: is CALISMAMALI.
-    assert.ok(pl.ocoWindowStartIso && pl.ocoWindowEndIso, 'onay anindaki nextRunAt kapisi atlanir');
+    assert.ok(pl.ocoWindowStartIso, 'onay anindaki nextRunAt kapisi atlanir');
+    assert.ok(pl.ocoWindowEndIso, 'onay anindaki nextRunAt kapisi atlanir');
     const gec = nextRunAt({
       windowStart: new Date(pl.ocoWindowStartIso),
       windowEnd: new Date(pl.ocoWindowEndIso),

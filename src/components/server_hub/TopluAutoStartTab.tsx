@@ -12,8 +12,7 @@
 // 2026-11-15 ("olur ekle lütfen"): domain'i kapalı (taramada host controller çalışmayan) JVM'ler artık "listeye alınmayan"
 // değil, ayrı bölüm: "Domain kapalı — auto-start host XML üzerinden kapat" (TopluXmlKapat.tsx). Aynı motor, ayrı toplu iş
 // (CLI öğeleriyle karışmaz); iş tablosunda bu öğeler "host XML" etiketi taşır; prod sunucu onayda ayrıca işaret ister.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowPathIcon } from '@heroicons/react/24/outline';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   serverHubApi,
   type ShTopluAday,
@@ -26,7 +25,6 @@ import {
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
 import { fmtNumber, fmtDateTime } from '@/utils/datetime';
-import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useOnay } from '@/components/common/OnayPenceresi';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 import {

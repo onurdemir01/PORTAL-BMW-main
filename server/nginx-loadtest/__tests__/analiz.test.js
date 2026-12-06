@@ -232,8 +232,9 @@ test('AN2 TUR satirlari: her sayi, durum, neden ve uyari karsilastir.py ile ayni
       );
       const gecersiz = r.gecersiz_nedeni ? r.gecersiz_nedeni.split(';') : [];
       if (r.durum === 'DOYMA') {
+        assert.ok(n.nedenler.length > 0, `${yer}: DOYMA nedeni acik yazilmali: ${n.nedenler}`);
         assert.ok(
-          n.nedenler.length > 0 && n.nedenler.every((x) => x.startsWith('doyma:')),
+          n.nedenler.every((x) => x.startsWith('doyma:')),
           `${yer}: DOYMA nedeni acik yazilmali: ${n.nedenler}`
         );
       } else {
@@ -554,9 +555,9 @@ test('AN7 HATALI satirlari, kosu gecerliligi, adim suzgeci ve JSON guvenligi', a
   const h = r55.adimlar.find((x) => x.tur === 'R55_K_yeni_br_250_r1');
   assert.equal(h.gecerlilik, 'HATALI');
   assert.equal(h.nedenler[0], 'hatali_kosu(kos.sh_durdurdu)');
+  assert.ok(h.nedenler.includes('k6_rc=99'), h.nedenler.join(' | '));
   assert.ok(
-    h.nedenler.includes('k6_rc=99') &&
-      h.nedenler.some((x) => x.startsWith('429(istemci=3,sunucu=3)')),
+    h.nedenler.some((x) => x.startsWith('429(istemci=3,sunucu=3)')),
     h.nedenler.join(' | ')
   );
   assert.equal(r55.gecerlilik, 'KISMI');
@@ -1505,10 +1506,8 @@ test('AN18 wrk metin birimleri ("baglanti kademesinde") ve istemci bayt etiketi 
     'bayt/istek @4 [istemci data_received: TLS + baslik dahil, fark kucuk gorunur]: ref=10000 aday=10000 degisim=%+0.0';
   const w = kararVer(lr, la, WRK);
   const k6 = kararVer(lr, la);
-  assert.ok(
-    w.nedenler.includes(ETIKET_WRK) && !w.nedenler.includes(ETIKET_K6),
-    w.nedenler.join('\n')
-  );
+  assert.ok(w.nedenler.includes(ETIKET_WRK), w.nedenler.join('\n'));
+  assert.ok(!w.nedenler.includes(ETIKET_K6), w.nedenler.join('\n'));
   assert.ok(k6.nedenler.includes(ETIKET_K6));
   assert.deepEqual(
     w.nedenler.map((x) => (x === ETIKET_WRK ? ETIKET_K6 : x)),
@@ -1647,7 +1646,8 @@ test('AN20 wrk: ayristirma ve cpu_tlsli_pay HER ZAMAN null; yeni kipinde wrk_tls
   const ka = (
     await t3Analiz(kaK, { donustur: (d) => wrkDosyalari(kaK, d), secenek: { motor: 'wrk' } })
   ).analiz;
-  assert.ok(ka.adimlar.length === 6 && ka.adimlar.every((x) => x.kip === 'ka'));
+  assert.ok(ka.adimlar.length === 6);
+  assert.ok(ka.adimlar.every((x) => x.kip === 'ka'));
   assert.ok(!ka.uyarilar.includes(WRK_TLS));
   const kh = wrkKurgu('R92');
   wrkKosu(kh, { hiz: 16, r: 1, hatali: true });
@@ -1748,10 +1748,11 @@ test('AN21 CPU-ms/istek ve kapasite asla negatif; sayac sifirlanmasi / gerilemes
   // (c) Arka plan (40+10 tik/sn) kosudan (22+6) buyuk: net negatif -> null; ham oran olculur, kalir.
   const kC = standart('R95', { ru: 22, kurgu: { bg: [40, 10] } });
   const c = (await t3Analiz(kC)).analiz;
+  const olculemedi = c.adimlar.map((x) => x.ham.cpu_olculemedi).join(',');
+  assert.ok(c.adimlar.length === 6, olculemedi);
   assert.ok(
-    c.adimlar.length === 6 &&
-      c.adimlar.every((x) => x.ham.cpu_olculemedi === 'net_negatif' && x.cpu_ms_istek === null),
-    c.adimlar.map((x) => x.ham.cpu_olculemedi).join(',')
+    c.adimlar.every((x) => x.ham.cpu_olculemedi === 'net_negatif' && x.cpu_ms_istek === null),
+    olculemedi
   );
   assert.ok(c.adimlar.every((x) => x.ham.cpu_oran_ms_sn > 0 && x.gecerlilik === 'GECERLI'));
   negatifYok(c, 'R95');
@@ -2220,9 +2221,8 @@ test('AN-H5 kosuAnaliz protokol secenegi: h2 kosu uyarisi; wrk + h2 / gecersiz T
     JSON.stringify(h1.adimlar)
   );
   assert.equal(require('../analiz.cjs').H2_UYARISI, H2_KOSU);
-  assert.ok(
-    NEDENLER.some((d) => d.onek === 'h2_disi') && NEDENLER.some((d) => d.onek === 'protokol_farkli')
-  );
+  assert.ok(NEDENLER.some((d) => d.onek === 'h2_disi'));
+  assert.ok(NEDENLER.some((d) => d.onek === 'protokol_farkli'));
 });
 
 /** Reload faz / neden degismezi (h2_sozlesme 6.5): reload nedeni <=> o TUR'a yazilmis 'olcum' olayi. */
@@ -2243,10 +2243,8 @@ function reloadDegismezi(an, yer) {
     assert.ok(!('_kanit' in o), `${yer}: ic alan cikti`);
   }
   for (const a of an.adimlar) {
-    assert.ok(
-      !('_cpu_pencere' in a) && !('_cpu_pencere' in a.ham),
-      `${yer}/${a.tur}: ic alan cikti`
-    );
+    assert.ok(!('_cpu_pencere' in a), `${yer}/${a.tur}: ic alan cikti`);
+    assert.ok(!('_cpu_pencere' in a.ham), `${yer}/${a.tur}: ic alan cikti`);
   }
 }
 
@@ -2993,7 +2991,8 @@ test('AN-B1 bellek: ham.bellek hedef (CPU penceresi) + yuk makinesi (yuk pencere
       secenek: { hedefTuru: 'serbest' }
     })
   ).analiz;
-  assert.ok(sr.adimlar.every((x) => !('bellek' in x.ham)) && !('bellek_kesitler' in sr.ozet));
+  assert.ok(sr.adimlar.every((x) => !('bellek' in x.ham)));
+  assert.ok(!('bellek_kesitler' in sr.ozet));
 });
 
 test('AN-B2 bos bellek %10 altinda TUR uyarisi (hedef / yuk), %10 esitlik uyari degil; gecerlilik degismez', async () => {
@@ -3092,9 +3091,9 @@ test('AN-K1 istemci JSON kodlama -> ham.kodlama; bozuk / kodlamasiz JSON: anahta
   const k = standart('R124');
   const kd = { br: 900, gzip: 0, deflate: 0, zstd: 0, yok: 100, diger: 0, yok_1kb_alti: 80 };
   const a = (await t3Analiz(k, { donustur: (d) => kodlamaEkle(d, () => kd) })).analiz;
+  assert.ok(a.adimlar.length > 0, JSON.stringify(a.adimlar[0].ham));
   assert.ok(
-    a.adimlar.length > 0 &&
-      a.adimlar.every((s) => JSON.stringify(s.ham.kodlama) === JSON.stringify(kd)),
+    a.adimlar.every((s) => JSON.stringify(s.ham.kodlama) === JSON.stringify(kd)),
     JSON.stringify(a.adimlar[0].ham)
   );
   const eski = (await t3Analiz(k)).analiz;

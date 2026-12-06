@@ -47,7 +47,8 @@ test('kaynak: express.static yalniz statikOnceKatman icinde; statik katman initA
   const statikFn = konum(/function statikVarliklariKur\(/, 'statikVarliklariKur', SPA);
   const spaFn = konum(/function spaSunumunuKur\(/, 'spaSunumunuKur', SPA);
   for (const i of statikler) {
-    assert.ok(i > statikFn && i < spaFn, 'express.static statikVarliklariKur disinda');
+    assert.ok(i > statikFn, 'express.static statikVarliklariKur disinda');
+    assert.ok(i < spaFn, 'express.static statikVarliklariKur disinda');
     const once = SPA.slice(Math.max(0, i - 40), i);
     assert.match(once, /statikOnceKatman\( ?$/, 'express.static statikOnceKatman ile sarilmamis');
   }

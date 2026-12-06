@@ -7,7 +7,7 @@
 // Bes bolum: server bloklari, location'lar (dosya basina), upstream'ler, ayarlar
 // (kurulum referansi), kurulum dosyasi uyumu (direktif bazinda fark). Veri tek uctan:
 // GET /api/denetim/nginx-audit/host/:host (SQL'de suzulur, tum filo cekilmez).
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 // Ham tarih bicimlendirme YOK: bicim tek yerden gelir (bekci G19).

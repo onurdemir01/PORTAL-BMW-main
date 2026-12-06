@@ -559,10 +559,8 @@ test('HJ10 ORJIST02 + prod kopyasi: -T1/-T2 kalinti / R10 olmaz, 360 tek uygulam
   for (const j of t.jvms) {
     const c = cx.jvm('ORJIST02', j);
     assert.ok(c && c.retirement.length === 1, `${j.name}: Retirement bilgisi baglanmadi`);
-    assert.ok(
-      c.celiski.length === 1 && c.celiski[0].nedenler.includes('calisiyor'),
-      `${j.name}: celiski kurulmadi`
-    );
+    assert.ok(c.celiski.length === 1, `${j.name}: celiski kurulmadi`);
+    assert.ok(c.celiski[0].nedenler.includes('calisiyor'), `${j.name}: celiski kurulmadi`);
   }
 });
 

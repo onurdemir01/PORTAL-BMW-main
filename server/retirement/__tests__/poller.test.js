@@ -804,7 +804,8 @@ test('RQ1 zamanlayici: kapaliyken calisiyor=false ve sonraki tur YOK; acikken so
   poller.stopPoller();
   assert.equal(z.calisiyor, true);
   const fark = new Date(z.sonrakiTurAt).getTime() - once;
-  assert.ok(fark >= z.aralikSn * 1000 - 50 && fark <= z.aralikSn * 1000 + 2000, `fark=${fark}`);
+  assert.ok(fark >= z.aralikSn * 1000 - 50, `fark=${fark}`);
+  assert.ok(fark <= z.aralikSn * 1000 + 2000, `fark=${fark}`);
 });
 
 test('RQ2 suren isin AWX durumu saklanir (yalniz o kayit), is bitince silinir', async () => {

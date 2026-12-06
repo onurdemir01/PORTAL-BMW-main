@@ -14,8 +14,7 @@ import {
   type WebAppDnsCevap
 } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
-import { fmtTime } from '@/utils/datetime';
-import { fmtNumber } from '@/utils/datetime';
+import { fmtTime, fmtNumber } from '@/utils/datetime';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { downloadCsv as csvDownload } from '@/utils/csv';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';

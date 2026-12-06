@@ -961,7 +961,7 @@ export const scalexApi = {
   async stopped(env?: string, tenant?: string, cluster?: string) {
     const scoped = !!(env && tenant);
     const q = new URLSearchParams({
-      ...(scoped ? { env: env as string, tenant: tenant as string } : {}),
+      ...(scoped ? { env, tenant } : {}),
       ...(scoped && cluster ? { cluster } : {})
     });
     return safeJson(await fetch(`${BASE}/stopped?${q}`)) as Promise<{

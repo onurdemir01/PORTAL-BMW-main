@@ -22,7 +22,8 @@ function seedKurallari() {
   const src = oku('server/db/mssql-setup.cjs');
   const bas = src.indexOf('const MASK_RULES_SEED = [');
   const son = src.indexOf('\n];', bas);
-  assert.ok(bas > 0 && son > bas, 'MASK_RULES_SEED bulunamadi');
+  assert.ok(bas > 0, 'MASK_RULES_SEED bulunamadi');
+  assert.ok(son > bas, 'MASK_RULES_SEED bulunamadi');
   return vm.runInNewContext(src.slice(bas + 'const MASK_RULES_SEED = '.length, son + 2));
 }
 

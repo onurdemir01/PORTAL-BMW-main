@@ -542,7 +542,7 @@ describe('EU8 ağaç penceresi', () => {
       screen.getByText(/20\.001 \/ 20\.001 giriş|20,001 \/ 20,001 giriş|20001 \/ 20001 giriş/)
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Ağaçta ara'), { target: { value: 'ozel' } });
-    expect(kutu.querySelectorAll('[title]').length).toBe(1);
+    expect(kutu.querySelectorAll('[title]')).toHaveLength(1);
     expect(pencereAraligi(0, 20001)).toEqual([0, 35]);
     expect(pencereAraligi(22 * 1000, 20001)).toEqual([980, 1035]);
     expect(pencereAraligi(22 * 20000, 10)).toEqual([0, 10]);

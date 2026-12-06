@@ -185,7 +185,8 @@ test('SE8 runner: sunucu tarafi kontrol ve atomik yazim', () => {
   const survey = blok("app.get('/api/ansible/survey/:serverId/:templateId'", 1500);
   const kontrol = survey.indexOf('ssErisim.ssErisimVar(');
   const token = survey.indexOf('getTokenForServer(');
-  assert.ok(kontrol > 0 && kontrol < token, 'survey AWX e gitmeden once erisimi kontrol etmiyor');
+  assert.ok(kontrol > 0, 'survey AWX e gitmeden once erisimi kontrol etmiyor');
+  assert.ok(kontrol < token, 'survey AWX e gitmeden once erisimi kontrol etmiyor');
   assert.match(
     survey.slice(0, kontrol),
     /role !== 'Admin'/,

@@ -491,12 +491,9 @@ test('RL10: bilerek KAPALI (include yorumlu) eksik DEGILDIR, ayri durumdur', () 
   );
   const satir = ui.split(String.fromCharCode(10)).find((l) => l.trim().startsWith('kapali: {'));
   assert.ok(satir, 'DURUM.kapali yok');
-  assert.ok(
-    satir.includes("'Kapalı (bilerek)'") &&
-      satir.includes('--status-info') &&
-      !satir.includes('--status-danger'),
-    'kapali etiketi/rengi yanlis: ' + satir
-  );
+  assert.ok(satir.includes("'Kapalı (bilerek)'"), 'kapali etiketi/rengi yanlis: ' + satir);
+  assert.ok(satir.includes('--status-info'), 'kapali etiketi/rengi yanlis: ' + satir);
+  assert.ok(!satir.includes('--status-danger'), 'kapali etiketi/rengi yanlis: ' + satir);
   assert.ok(ui.includes('title="Kapalı (bilerek)" value={s.kapali}'), 'kapali KPI yok');
   assert.ok(
     ui.includes("h.durum !== 'kapali' && ("),

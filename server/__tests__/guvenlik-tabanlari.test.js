@@ -194,7 +194,8 @@ test('GT6 kok manifestler tam manifestten turetilenle esit; turetme surum degist
   const kilit = manifest.kokKilitTuret(manifest.tamKilit(), KOK_PKG);
   assert.equal(kilit.name, KOK_PKG.name);
   assert.equal(kilit.packages[''].name, KOK_PKG.name);
-  assert.ok(!kilit.packages['node_modules/vite'] && kilit.packages['node_modules/express']);
+  assert.ok(!kilit.packages['node_modules/vite']);
+  assert.ok(kilit.packages['node_modules/express']);
   assert.ok(Object.keys(kilit.packages).length < Object.keys(KILIT).length / 2);
 });
 

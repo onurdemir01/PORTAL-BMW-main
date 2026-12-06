@@ -216,8 +216,9 @@ test('IN6 elle isaretli vhost web adiminda manual donar, on kontrol plani baslat
   );
   const vp = dilim('async function vhostPlanBaslat(', '\n}\n');
   const i = vp.indexOf('if (w.elle)');
+  assert.ok(i > 0, 'elle vhost icin on kontrolde kapatma plani isi baslatiliyor');
   assert.ok(
-    i > 0 && i < vp.indexOf('await launch('),
+    i < vp.indexOf('await launch('),
     'elle vhost icin on kontrolde kapatma plani isi baslatiliyor'
   );
 });
@@ -307,10 +308,10 @@ test('IN9 diger kurulumun kesin (ajp/mc) vhost u bu hedefin listesinden cikar; s
   const a7 = { ...t7, web: [{ ...rha, kaynak: 'ad' }] };
   const a8 = { ...t8, web: [{ ...rha, kaynak: 'ad' }] };
   inPlaceIsaretle([a7, a8]);
-  assert.ok(
-    a7.web.length === 1 && a7.web[0].elle && a8.web.length === 1 && a8.web[0].elle,
-    'sahipsiz vhost dusuruldu'
-  );
+  assert.ok(a7.web.length === 1, 'sahipsiz vhost dusuruldu');
+  assert.ok(a7.web[0].elle, 'sahipsiz vhost dusuruldu');
+  assert.ok(a8.web.length === 1, 'sahipsiz vhost dusuruldu');
+  assert.ok(a8.web[0].elle, 'sahipsiz vhost dusuruldu');
 });
 
 // IN10 (2026-10-27, kullanici: "Jboss7'ler icin web process'imiz kesin olarak sadece IBM Apache, Jboss8'ler icin

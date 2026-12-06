@@ -141,7 +141,7 @@ describe('EnvanterDegisim', () => {
     );
     const n = api.historyRuns.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
-    await waitFor(() => expect(api.historyRuns.mock.calls.length).toBe(n + 1));
+    await waitFor(() => expect(api.historyRuns.mock.calls).toHaveLength(n + 1));
   });
 
   it('gecmis birikmedi: bos seri ve kosu yok; basarisiz yanitlar bos sayilir', async () => {

@@ -164,7 +164,8 @@ test(
     const jo = env.find((l) => l.split('\t')[4] === 'JAVA_OPTS');
     assert.ok(jo, 'JAVA_OPTS yok');
     const deger = jo.split('\t').slice(6).join('\t');
-    assert.ok(deger.includes('-Xmx1g') && deger.includes('-XX:+UseG1GC'), deger);
+    assert.ok(deger.includes('-Xmx1g'), deger);
+    assert.ok(deger.includes('-XX:+UseG1GC'), deger);
     assert.ok(deger.includes('-Dspring.profiles.active=prod'), 'beyaz listedeki deger kapandi');
     assert.ok(deger.includes('-Duser.timezone=Europe/Istanbul'), deger);
     assert.ok(deger.includes('-Ddb.password=***'), 'parola maskelenmedi');
@@ -200,7 +201,8 @@ test(
       ['get', 'login'],
       `salt okunur degil: ${[...altKomutlar]}`
     );
-    assert.ok(!/OCP_PASS/.test(r.stdout) && !r.stdout.includes(SS.ocp));
+    assert.ok(!/OCP_PASS/.test(r.stdout));
+    assert.ok(!r.stdout.includes(SS.ocp));
   }
 );
 
@@ -281,7 +283,8 @@ test('AH5 playbook: # yorum yok, kimlik gorevleri no_log, set_stats fail oncesi,
   }
   const iStats = s.indexOf('ansible.builtin.set_stats');
   const iFail = s.indexOf('ansible.builtin.fail');
-  assert.ok(iStats > 0 && iFail > iStats, 'set_stats fail oncesinde degil');
+  assert.ok(iStats > 0, 'set_stats fail oncesinde degil');
+  assert.ok(iFail > iStats, 'set_stats fail oncesinde degil');
   assert.match(s, /app_hub_targets \| length <= 20/);
   assert.match(s, /checksum/);
 });

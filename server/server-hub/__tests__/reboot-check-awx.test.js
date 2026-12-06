@@ -511,7 +511,8 @@ test("RA4 eslesmeyen sonra: rc_once varsa once ondan, yoksa once'siz kayit", asy
   await awx.awxIsleriniAl({ zorla: true });
   const c = db.satirlar.find((r) => r.sonra_job_id === 801);
   const d = db.satirlar.find((r) => r.sonra_job_id === 802);
-  assert.ok(c && d);
+  assert.ok(c);
+  assert.ok(d);
   assert.deepEqual(rc.onceGirdisi(JSON.parse(c.once_json).sunucular), { C: BOOT('C') });
   assert.equal(c.status, 'tamam');
   assert.doesNotMatch(c.notes, /bulunamadı/);
@@ -730,7 +731,8 @@ test('RA12 alim durumu: neden, hata, tek tarama, uc', async () => {
   assert.match(by[14].mesaj, /AWX zaman asimi/);
   assert.equal(by[15].sonuc, 'alindi');
   assert.equal(by[15].faz, 'once');
-  assert.ok(Number.isInteger(by[15].kayitId) && by[15].kayitId > 0);
+  assert.ok(Number.isInteger(by[15].kayitId));
+  assert.ok(by[15].kayitId > 0);
 
   // AWX listesi okunamazsa hata durumda gorunur, eski is sonuclari korunur.
   sahteModul(RUNNER_YOLU, {

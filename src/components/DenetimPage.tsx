@@ -8,7 +8,7 @@
 //   Jboss/WAS Applications Audit-> ad kuralindan ortam matrisi + sapmalar
 //   Web-App Relations           -> uygulamayi servis eden web sunucusu/vhost
 //   Veri Katalogu               -> Portal DB + TBMWANS tablolari: amac, yazan, okuyan, canli boyut
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -47,7 +47,6 @@ import VeriKatalogu from '@/components/denetim/VeriKatalogu';
 import OcpRouteProd from '@/components/denetim/OcpRouteProd';
 import InitSunucuGeneli from '@/components/denetim/InitSunucuGeneli';
 import InitSurumKartlari from '@/components/denetim/InitSurumKartlari';
-import { toast } from '@/hooks/useToast';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import CodeChip from '@/components/common/CodeChip';
 import LoadError from '@/components/common/LoadError';
@@ -952,8 +951,7 @@ function ScriptsAudit({ kind }: Readonly<{ kind: keyof typeof SCRIPTS_AUDIT_META
   // gorunmez ve ekran eskisi gibi calisir.
   const [cls, setCls] = useState<'genel' | 'ozel'>('genel');
   const shown = useMemo(
-    () =>
-      cls === 'ozel' && data?.special ? ({ ...data, ...data.special } as InitScriptsResult) : data,
+    () => (cls === 'ozel' && data?.special ? { ...data, ...data.special } : data),
     [data, cls]
   );
 
@@ -1568,10 +1566,10 @@ function InitDataAge({ data, job }: Readonly<{ data: InitScriptsResult; job: str
   const days = data.ageDays;
   const minutes = data.ageMinutes;
   const known = !!data.loadedAt && days !== null && days !== undefined;
-  const old = known && (minutes ?? (days as number) * 1440) > INIT_STALE_DAYS * 1440;
+  const old = known && (minutes ?? days * 1440) > INIT_STALE_DAYS * 1440;
   const stale = !known || old;
   const ne = known
-    ? (days as number) >= 1
+    ? days >= 1
       ? `${days} gün önce`
       : minutes !== null && minutes !== undefined && minutes >= 60
         ? `${Math.floor(minutes / 60)} saat önce`

@@ -864,10 +864,8 @@ test('RR18 v4 sayi koprusu: Otomatik Duzeltme "N komut · M sunucu" + OK-ama-hed
     /<p class='sayilar'>Komut: başarılı <b>2<\/b> · başarısız <b>0<\/b> · gerek kalmadı <b>1<\/b> · başarılı ama son kontrolde hedefte değil <b>1<\/b> · başarılı ama doğrulanamadı <b>0<\/b><\/p>/
   );
   // kopru Otomasyon Ozeti'nin altinda, Otomatik Duzeltme'den once
-  assert.ok(
-    h.indexOf('Komut: başarılı') > h.indexOf('<h2>Otomasyon Özeti') &&
-      h.indexOf('Komut: başarılı') < h.indexOf('<h2>Otomatik Düzeltme')
-  );
+  assert.ok(h.indexOf('Komut: başarılı') > h.indexOf('<h2>Otomasyon Özeti'));
+  assert.ok(h.indexOf('Komut: başarılı') < h.indexOf('<h2>Otomatik Düzeltme'));
   assert.ok(
     !/Yukarıdaki Otomasyon Özeti|<b>Önemli:<\/b>|<b>Komut bazında<\/b>/.test(h),
     'uzun aciklama paragrafi kaldi'
@@ -926,13 +924,10 @@ test('RR19 yonetici ozeti EN USTTE ve YALNIZ sunucu seviyesi; sayilar sunucuSevi
   // Ozet en ustte; eski ayrinti bolumleri Teknik ayrintilar panelinin ICINDE (ozetten sonra).
   const ozet = h.indexOf("<section id='ozet' class='ozet' aria-label='Yönetici Özeti'>");
   const tum = h.indexOf("<section id='d-tum' class='detay'");
-  assert.ok(
-    ozet > 0 &&
-      ozet < tum &&
-      tum < h.indexOf('<h2>Otomasyon Özeti') &&
-      tum < h.indexOf('<h2>Bulgular'),
-    'ozet en ustte / eski bolumler panelde degil'
-  );
+  assert.ok(ozet > 0, 'ozet en ustte / eski bolumler panelde degil');
+  assert.ok(ozet < tum, 'ozet en ustte / eski bolumler panelde degil');
+  assert.ok(tum < h.indexOf('<h2>Otomasyon Özeti'), 'ozet en ustte / eski bolumler panelde degil');
+  assert.ok(tum < h.indexOf('<h2>Bulgular'), 'ozet en ustte / eski bolumler panelde degil');
   assert.match(h, /<span class='hero-oran'>%75<\/span>/);
   assert.match(
     h,
@@ -1028,10 +1023,8 @@ test('RR19 yonetici ozeti EN USTTE ve YALNIZ sunucu seviyesi; sayilar sunucuSevi
   );
   // Kacis: sunucu adi / not HTML'e ham girmez (ozet ve paneller)
   const kotu = raporHtml(kayitYap({ '<b>X</b>': onceR }, { '<b>X</b>': { sonuc_yok: true } }));
-  assert.ok(
-    !kotu.includes('<b>X</b>') && kotu.includes('&lt;b&gt;X&lt;/b&gt;'),
-    'sunucu adi kacislanmadi'
-  );
+  assert.ok(!kotu.includes('<b>X</b>'), 'sunucu adi kacislanmadi');
+  assert.ok(kotu.includes('&lt;b&gt;X&lt;/b&gt;'), 'sunucu adi kacislanmadi');
 });
 
 test('RR20 v4 inceleme Y2/Y5/Y6/Y11: urunle kalkan JVM otomatik; karsilastirma disi kutusu tek kaynak; sorun kaldi / olculemedi ayri; once-bos etiketi', () => {

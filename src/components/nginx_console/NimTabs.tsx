@@ -1107,9 +1107,9 @@ export function InstancesTab({
                     <td
                       className="px-3 py-2.5"
                       style={{ color: 'var(--text-secondary)' }}
-                      title={lastSeen(h) ? fmtDateTime(lastSeen(h) as string) : ''}
+                      title={lastSeen(h) ? fmtDateTime(lastSeen(h)) : ''}
                     >
-                      {lastSeen(h) ? fmtRelative(lastSeen(h) as string) : 'hiç görülmedi'}
+                      {lastSeen(h) ? fmtRelative(lastSeen(h)) : 'hiç görülmedi'}
                     </td>
                     <td
                       className="px-3 py-2.5"

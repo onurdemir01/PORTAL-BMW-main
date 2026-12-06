@@ -78,8 +78,10 @@ test('DG3 cikti maske tasimaz ve sir degerinin hicbir parcasi kalmaz', () => {
   const ham = `a: 1\ndb_conn: "Server=x;PWD=${PAROLA}"\nawx_token: ${BELIRTEC}\nb: 2`;
   const { metin } = awxDegiskenleriniAyikla(ham);
   assert.doesNotMatch(metin, esnek(/\*{2,}|•/));
-  assert.ok(!metin.includes(PAROLA) && !metin.includes(BELIRTEC));
-  assert.ok(!metin.includes('db_conn') && !metin.includes('awx_token'));
+  assert.ok(!metin.includes(PAROLA));
+  assert.ok(!metin.includes(BELIRTEC));
+  assert.ok(!metin.includes('db_conn'));
+  assert.ok(!metin.includes('awx_token'));
   assert.equal(metin, 'a: 1\nb: 2');
 });
 
@@ -206,7 +208,8 @@ test('DG7 runner sablon listesi arindirilmis degisken dondurur', async () => {
     assert.ok(sunucu, 'AWX_9 sunucusu okunamadi');
     const liste = await runner.listTemplatesForServer(sunucu);
     const govde = JSON.stringify(liste);
-    assert.ok(!govde.includes(PAROLA) && !govde.includes(BELIRTEC), 'sir sablon listesinde');
+    assert.ok(!govde.includes(PAROLA), 'sir sablon listesinde');
+    assert.ok(!govde.includes(BELIRTEC), 'sir sablon listesinde');
     const sirli = liste.find((t) => t.id === 11);
     assert.equal(sirli.variables, 'ortam: qa');
     assert.deepEqual(sirli.hiddenVariables, ['db_conn', 'ops_token']);

@@ -496,9 +496,8 @@ test('ES9 parcali silme ve istek basina 20000 satir siniri: kalan rapor edilir, 
   assert.equal(b.silinenSatir['dbo.Nginx_Audit_Settings'], 20000 - 12001 - 1);
   assert.deepEqual(b.dosyalar, [], 'yarim kalan sunucunun dokumu silinmez (aday listesinde kalir)');
   assert.equal(c.islenmedi, true);
-  assert.ok(
-    fs.existsSync(path.join(raw, 'ORBBB001.txt')) && fs.existsSync(path.join(raw, 'ORCCC001.txt'))
-  );
+  assert.ok(fs.existsSync(path.join(raw, 'ORBBB001.txt')));
+  assert.ok(fs.existsSync(path.join(raw, 'ORCCC001.txt')));
   assert.ok(!fs.existsSync(path.join(raw, 'ORAAA001.txt')));
   // Parcalar: 12000 -> 5000, 5000, 2000; hicbir parca 5000'i asmaz, butce asilmaz.
   const aParca = tb.deletes
@@ -545,10 +544,8 @@ test('ES11 yol icerme: dizin ve sembolik bag silinmez; yalniz HOST.(txt|summary.
   const f = es._test.hostDosyalariniSil('OROLU002');
   assert.deepEqual(f.silinen, ['OROLU002.summary.json']);
   assert.deepEqual(f.atlanan, ['OROLU002.txt']);
-  assert.ok(
-    fs.existsSync(path.join(raw, 'OROLU002.txt.bak')) &&
-      fs.existsSync(path.join(raw, 'OROLU002.summary.json.tmpX'))
-  );
+  assert.ok(fs.existsSync(path.join(raw, 'OROLU002.txt.bak')));
+  assert.ok(fs.existsSync(path.join(raw, 'OROLU002.summary.json.tmpX')));
   if (bag) {
     const g = es._test.hostDosyalariniSil('OROLU003');
     assert.deepEqual(g.silinen, []);
@@ -714,9 +711,9 @@ test('ES15 uclar: listeleme uclari eskiGizli yazar ve suzgec ozetten once uygula
     assert.ok(typeof s === 'string' ? iceriyor(src, s) : s.test(src), String(s));
   }
   const cis = fs.readFileSync(path.join(__dirname, '..', '..', 'nginx-cis', 'index.cjs'), 'utf8');
+  assert.ok(cis.indexOf('results: es.ayir(ham.results)') > 0);
   assert.ok(
-    cis.indexOf('results: es.ayir(ham.results)') > 0 &&
-      cis.indexOf('results: es.ayir(ham.results)') < cis.indexOf('scoreAll({ ...raw, ...rules })')
+    cis.indexOf('results: es.ayir(ham.results)') < cis.indexOf('scoreAll({ ...raw, ...rules })')
   );
   const den = fs.readFileSync(path.join(__dirname, '..', '..', 'audit', 'denetim.cjs'), 'utf8');
   for (const s of [

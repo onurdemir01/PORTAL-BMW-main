@@ -109,7 +109,7 @@ describe('Admin > Smart Talepleri zaman asimi sayaci', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Smart Talepleri' }));
     await screen.findByText('JBoss restart');
     // Liste yeniden cekilmedi: satirlar ve serverNow 5 dk once alinan yanittan.
-    expect(api.smartTicketsAll.mock.calls.length).toBe(cagri);
+    expect(api.smartTicketsAll.mock.calls).toHaveLength(cagri);
     expect(metin()).toBe('Kalan 04:41');
   });
 });

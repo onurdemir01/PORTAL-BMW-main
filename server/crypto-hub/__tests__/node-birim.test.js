@@ -823,7 +823,8 @@ function opsxAnahtarlari() {
       son = s2;
     }
   }
-  assert.ok(bas > 0 && son > bas, 'OpsX OpenShift extraVars blogu bulunamadi (bekci kor)');
+  assert.ok(bas > 0, 'OpsX OpenShift extraVars blogu bulunamadi (bekci kor)');
+  assert.ok(son > bas, 'OpsX OpenShift extraVars blogu bulunamadi (bekci kor)');
   const blok = src
     .slice(bas, son)
     .split('\n')
@@ -1312,10 +1313,8 @@ test('N18 launchOncesiDegerEkle: mutlu yol, her ret ayri, hata metninde deger yo
       (e) => {
         assert.match(e.message, /^Crypto Hub node talebi #(42|\?): /);
         assert.ok(e.message.endsWith(neden), `${neden} beklendi: ${e.message}`);
-        assert.ok(
-          !e.message.includes(H.SIR) && !e.message.includes(k.p.yeniB64),
-          'hata metninde deger'
-        );
+        assert.ok(!e.message.includes(H.SIR), 'hata metninde deger');
+        assert.ok(!e.message.includes(k.p.yeniB64), 'hata metninde deger');
         return true;
       },
       neden
@@ -1351,7 +1350,8 @@ test('N18b gizliTemizle: uzun gizli once, butun gecisler, 500 karakter', () => {
   const b64 = Buffer.from(`{"degerler":{"rpc":"${H.YENI.evm}"}}`).toString('base64');
   const m = `AWX 400: {"extra_vars":{"crypto_hub_node_yeni_b64":"${b64}","x":"${H.YENI.evm}"}} ${H.YENI.evm}`;
   const t = NODE.gizliTemizle(m, [H.YENI.evm, b64, '', null]);
-  assert.ok(!t.includes(H.SIR) && !t.includes(b64), t);
+  assert.ok(!t.includes(H.SIR), t);
+  assert.ok(!t.includes(b64), t);
   assert.equal(t.split('****').length - 1, 3);
   assert.equal(NODE.gizliTemizle('x'.repeat(900), []).length, 500);
   // Kisa gizli uzunun parcasiysa uzun once degisir (parca kalmaz).

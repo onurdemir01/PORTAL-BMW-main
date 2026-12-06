@@ -1624,10 +1624,8 @@ test(
       [424, 'db_okunamadi', 'İş kilidi alınamadı; iş başlatılmadı, lütfen tekrar deneyin.']
     );
     assert.equal(D.kilitHata, null, 'fikstur: hata atilmadi');
-    assert.ok(
-      D.kilitler.get('G|global') && D.kilitler.get('G|global').lock_id,
-      'fikstur: G alinmadan hata (YKP4 durumu)'
-    );
+    assert.ok(D.kilitler.get('G|global'), 'fikstur: G alinmadan hata (YKP4 durumu)');
+    assert.ok(D.kilitler.get('G|global').lock_id, 'fikstur: G alinmadan hata (YKP4 durumu)');
     assert.deepEqual(
       [D.launch.length, D.kosular.length, dolu()],
       [0, 0, []],
@@ -2446,7 +2444,8 @@ test(
     D.iptalHata = new Error('AWX 403');
     r = await istek('POST', `/kosular/${k2.kosuId}/durdur`);
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));
-    assert.ok(r.body.durdurIsi && /AWX 403/.test(r.body.iptalHatasi));
+    assert.ok(r.body.durdurIsi);
+    assert.ok(/AWX 403/.test(r.body.iptalHatasi));
     for (const [kk, v] of D.kilitler) {
       assert.deepEqual(
         [v.awx_job_id, v.bag_turu],
@@ -3267,8 +3266,9 @@ test(
     );
     const kod = fs.readFileSync(IDX_YOL, 'utf8');
     const uc = kod.indexOf("router.get('/ip-sinifi'");
+    assert.ok(uc > 0, '/ip-sinifi isleyicide Admin denetlemiyor');
     assert.ok(
-      uc > 0 && /adminSart\(req\)/.test(kod.slice(uc, uc + 200)),
+      /adminSart\(req\)/.test(kod.slice(uc, uc + 200)),
       '/ip-sinifi isleyicide Admin denetlemiyor'
     );
     // Sunucu: /hedefler satiriyla ayni alanlar + kaynaklar.
@@ -4147,10 +4147,10 @@ test(
     const detR = JSON.parse(sakli(dr.detail));
     assert.equal(detR.code, 'envanter_okunamadi');
     assert.ok(
-      detR.message.startsWith('dbo.nginx_inventory okunamadı: TBMWANS x') &&
-        detR.message.endsWith('…'),
+      detR.message.startsWith('dbo.nginx_inventory okunamadı: TBMWANS x'),
       detR.message.slice(0, 80)
     );
+    assert.ok(detR.message.endsWith('…'), detR.message.slice(0, 80));
 
     // Saf yardimci: sigan nesne JSON.stringify ile BIREBIR; sigmayan her durumda gecerli JSON <= sinir, anahtarlar kalir.
     const kucuk = {
@@ -6603,7 +6603,8 @@ test(
     const { kid } = await kuyrukYurut('on_kontrol');
     let a = await istek('GET', `/kuyruklar/${kid}`);
     assert.equal(a.body.kuyruk.duraklatAt, null);
-    assert.ok(a.body.ogeler[1].tahminiBaslangic && a.body.kuyruk.tahminiBitis);
+    assert.ok(a.body.ogeler[1].tahminiBaslangic);
+    assert.ok(a.body.kuyruk.tahminiBitis);
     assert.equal(a.body.ogeler[0].ayar.sni, false);
     await istek('POST', `/kuyruklar/${kid}/duraklat`, { body: {} });
     a = await istek('GET', `/kuyruklar/${kid}`, { session: KULLANICI });
@@ -7051,7 +7052,8 @@ test(
     r = await istek('POST', `/kosular/${kosuId}/durdur`, { body: {} });
     D.launchHata = null;
     assert.deepEqual([r.statusCode, r.body.code], [424, 'durdur_baslatilamadi']);
-    assert.ok(r.body.durdurHatasi && r.body.iptal, 'hata govdesi alanlari kayboldu');
+    assert.ok(r.body.durdurHatasi, 'hata govdesi alanlari kayboldu');
+    assert.ok(r.body.iptal, 'hata govdesi alanlari kayboldu');
     assert.ok(!yt._durdurSurenForTest.has(kosuId), 'hatali durdurmada durdurSuren temizlenmedi');
     r = await istek('POST', `/kosular/${kosuId}/durdur`, { body: {} });
     assert.equal(r.statusCode, 200, JSON.stringify(r.body));

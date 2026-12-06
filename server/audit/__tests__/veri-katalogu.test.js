@@ -221,7 +221,8 @@ test('VK5 onbellek: tekrar DB yok, fresh atlar, tek ucus, hatali sonuc kisa TTL'
   });
   const [a, b, c] = await Promise.all([k.sonuc(), k.sonuc(), k.sonuc(true)]);
   assert.equal(p.calls.length, 1, 'eszamanli cagrilar tek ucus olmali');
-  assert.ok(a === b && b === c);
+  assert.ok(a === b);
+  assert.ok(b === c);
   saat += 300_000;
   await k.sonuc();
   assert.equal(p.calls.length, 1, "10 dk dolmadan DB'ye gidildi");

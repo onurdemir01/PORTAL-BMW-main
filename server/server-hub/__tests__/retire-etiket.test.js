@@ -1878,7 +1878,8 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
   assert.equal(f[0].action || null, null, 'tekrar eden istekle jboss_retire onerilmez');
   assert.equal(bul(r, APP, 'RETIRE_CANDIDATE').length, 0);
   const kurallar = sunucu(r, APP).retireAdaylari.map((a) => a.kural);
-  assert.ok(kurallar.includes('R13') && !kurallar.includes('R2'), kurallar.join(','));
+  assert.ok(kurallar.includes('R13'), kurallar.join(','));
+  assert.ok(!kurallar.includes('R2'), kurallar.join(','));
   const j = sunucu(r, APP).jvms.find((x) => x.name === 'oldapp');
   assert.equal(j.trafficState, 'ACTIVE', 'sayim degismez');
   assert.deepEqual(
@@ -1893,7 +1894,8 @@ test('RE14 tekrar eden istek: R13 SUPHELI, ONLY_REPEAT_TRAFFIC eylemsiz, gercek 
   const karisik = veri({ repeat_7d: 2000 });
   assert.equal(bul(karisik, APP, 'ONLY_REPEAT_TRAFFIC').length, 0);
   const kk = sunucu(karisik, APP).retireAdaylari.map((a) => a.kural);
-  assert.ok(kk.includes('R2') && !kk.includes('R13'), kk.join(','));
+  assert.ok(kk.includes('R2'), kk.join(','));
+  assert.ok(!kk.includes('R13'), kk.join(','));
   // Olculemedi (-1) ve eski satir (kolon yok) -> eskisi gibi ACTIVE, bulgu yok
   assert.equal(bul(veri({ repeat_7d: -1, repeat_uris: '' }), APP, 'ONLY_REPEAT_TRAFFIC').length, 0);
   assert.equal(

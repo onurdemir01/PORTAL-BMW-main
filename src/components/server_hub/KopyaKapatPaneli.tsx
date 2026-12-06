@@ -320,7 +320,7 @@ function IsOgeleri({
           </thead>
           <tbody>
             {ogeler.map((o) => {
-              const d = OGE_DURUMU[o.durum] || { etiket: o.durum, ton: 'notr' as Ton };
+              const d = OGE_DURUMU[o.durum] || { etiket: o.durum, ton: 'notr' };
               return (
                 <tr
                   key={o.id}

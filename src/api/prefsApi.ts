@@ -117,7 +117,7 @@ export const prefsApi = {
       } finally {
         _inflight = null;
       }
-      return _cache!;
+      return _cache;
     })();
     return _inflight;
   },

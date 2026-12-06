@@ -102,7 +102,7 @@ describe('Reboot Kontrolü satırları', () => {
     expect(t.filter((u) => u.durum === 'ok')).toEqual([]);
     expect(rebootOldu(goruntuAyristir(ONCE), goruntuAyristir(ILK))).toBe(true);
     expect(rebootOldu(goruntuAyristir(ONCE), goruntuAyristir(ONCE))).toBe(false);
-    expect(rebootOldu(goruntuAyristir(['BOOT|bilinmiyor||']), goruntuAyristir(ILK))).toBe(null);
+    expect(rebootOldu(goruntuAyristir(['BOOT|bilinmiyor||']), goruntuAyristir(ILK))).toBeNull();
   });
 
   test('RK4 işlem/bilgi ayrışır; bilinmeyen sonuç "?"; sunucu listesi', () => {

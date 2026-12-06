@@ -360,7 +360,7 @@ describe('istemci oturum (Faz B)', () => {
     await act(async () => {
       await window.fetch('/api/test/herhangi');
     });
-    expect(cagrilar.length).toBe(once + 1);
+    expect(cagrilar).toHaveLength(once + 1);
   });
 
   it('AO6 gorunurluk yoklamasinin imzasiz 401i kullaniciyi dusurmez', async () => {
@@ -379,7 +379,7 @@ describe('istemci oturum (Faz B)', () => {
     await ileri(62 * DK);
     const yoklamalar = cagrilar.filter((c) => c.url === yoklamaYolu);
     expect(yoklamalar.length).toBeGreaterThan(50);
-    expect(yoklamalar.filter((c) => c.isaret === 'background').length).toBe(yoklamalar.length);
+    expect(yoklamalar.filter((c) => c.isaret === 'background')).toHaveLength(yoklamalar.length);
     expect(screen.getByTestId('relogin-overlay')).toBeInTheDocument();
     expect(screen.getByText(/işlem yapılmadığı için/)).toBeInTheDocument();
     expect(sayi('/api/auth/logout')).toBe(0);

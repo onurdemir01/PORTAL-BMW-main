@@ -415,7 +415,8 @@ test('TK10 kapsam icinde kullanilan her CSS token`i tanimli (yedekli yazim dahil
   }
   // Bos taramada (desen bayatlarsa) "ihlal yok" yesil gorunmesin.
   assert.ok(sayi > 1000, `kapsam icinde yalniz ${sayi} var(--...) kullanimi bulundu`);
-  assert.ok(TANIMLI.has('--text-on-accent') && TANIMLI.has('--sbs-renk'));
+  assert.ok(TANIMLI.has('--text-on-accent'));
+  assert.ok(TANIMLI.has('--sbs-renk'));
   assert.deepEqual(ihlal, []);
 });
 

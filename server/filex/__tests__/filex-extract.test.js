@@ -15,7 +15,8 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 function loadExtractor() {
   const a = SRC.indexOf('function extractFilexResult(');
   const b = SRC.indexOf('function initFileX(');
-  assert.ok(a > 0 && b > a, 'extractFilexResult bulunamadi');
+  assert.ok(a > 0, 'extractFilexResult bulunamadi');
+  assert.ok(b > a, 'extractFilexResult bulunamadi');
   const { parseFilexResult } = require('../filex-parse.cjs');
   // require('./filex-parse.cjs') cagrisini onceden yuklenen modulle degistir.
   let body = SRC.slice(a, b);

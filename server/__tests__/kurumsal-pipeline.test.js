@@ -136,15 +136,12 @@ test('KJ1 kurumsal is tanimlari repo ve SI kaydi ile uyumlu (Node/ajan, komutlar
 
 test('KJ4 TST ve PRD derlemesi DVL ile birebir ayni (yalniz deploy farkli)', () => {
   const dvl = derlemeBolumu(oku(GROOVY));
-  assert.ok(
-    dvl.includes('commands:') && dvl.includes('artifactsToCopy'),
-    'DVL derleme bolumu okunamadi'
-  );
+  assert.ok(dvl.includes('commands:'), 'DVL derleme bolumu okunamadi');
+  assert.ok(dvl.includes('artifactsToCopy'), 'DVL derleme bolumu okunamadi');
   assert.ok(dvl.startsWith('    checkout: ['), 'DVL derleme bolumu checkout ile baslamiyor');
-  assert.ok(
-    dvl.includes(`"${BEKLENEN_KOMUTLAR[1]}"`) && dvl.includes('compress:') && dvl.endsWith(']'),
-    'DVL derleme bolumu eksik okundu'
-  );
+  assert.ok(dvl.includes(`"${BEKLENEN_KOMUTLAR[1]}"`), 'DVL derleme bolumu eksik okundu');
+  assert.ok(dvl.includes('compress:'), 'DVL derleme bolumu eksik okundu');
+  assert.ok(dvl.endsWith(']'), 'DVL derleme bolumu eksik okundu');
   // Bekci kor degil: KJ1'in gormedigi bir ayrisma (TST'ye dal eklemek) de farkli bolum uretir.
   const tst = oku(ORTAMLAR.TST.dosya);
   const ayrik = tst.replace(

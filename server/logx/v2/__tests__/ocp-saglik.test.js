@@ -119,7 +119,8 @@ test('OH1b yanit vermeyen sunucu 5 sn sonra zaman asimi', async (t) => {
     message: 'Bağlantı zaman aşımına uğradı.'
   });
   const gecen = Date.now() - bas;
-  assert.ok(gecen >= 4900 && gecen < 8000, `zaman asimi 5 sn degil (${gecen} ms)`);
+  assert.ok(gecen >= 4900, `zaman asimi 5 sn degil (${gecen} ms)`);
+  assert.ok(gecen < 8000, `zaman asimi 5 sn degil (${gecen} ms)`);
 });
 
 /** Cluster satiri ve durum yazimi; yazilan durumlar kaydedilir. */

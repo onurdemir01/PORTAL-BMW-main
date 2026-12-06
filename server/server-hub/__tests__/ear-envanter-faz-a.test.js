@@ -148,12 +148,11 @@ test('FA1 xml_ozeti: Faz A alanlari; eski pakette alan yok', () => {
   delete eski.profiller;
   delete eski.soket_gruplari;
   const e = JSON.parse(alim.xmlOzeti({ yapilandirma: [eski] }))[0];
-  assert.ok(
-    !('port_ofseti' in e.sunucular[0]) &&
-      !('profil' in e.gruplar[0]) &&
-      !('yol_durumu' in e.deploymentlar[0])
-  );
-  assert.ok(!('profiller' in e) && !('soket_gruplari' in e));
+  assert.ok(!('port_ofseti' in e.sunucular[0]));
+  assert.ok(!('profil' in e.gruplar[0]));
+  assert.ok(!('yol_durumu' in e.deploymentlar[0]));
+  assert.ok(!('profiller' in e));
+  assert.ok(!('soket_gruplari' in e));
   // bilinmeyen yol durumu olculemedi
   const b = JSON.parse(
     alim.xmlOzeti({

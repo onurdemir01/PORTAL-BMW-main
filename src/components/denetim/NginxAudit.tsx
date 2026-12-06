@@ -14,10 +14,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
-import { fmtDateTime } from '@/utils/datetime';
+import { fmtDateTime, fmtDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 // Ham tarih bicimlendirme YOK: bicim tek yerden gelir (bekci G19).
-import { fmtDate } from '@/utils/datetime';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDownTrayIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import {

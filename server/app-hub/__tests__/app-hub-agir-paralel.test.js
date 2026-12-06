@@ -148,10 +148,8 @@ test('AP2b ikinci cagri birincisi bitmeden baslar', async () => {
   }
   const ilkBitis = zaman.findIndex((z) => z.olay === 'bitir' && z.host === HOSTLAR[0]);
   const ikinciBaslama = zaman.findIndex((z) => z.olay === 'basla' && z.host === HOSTLAR[1]);
-  assert.ok(
-    ikinciBaslama >= 0 && ikinciBaslama < ilkBitis,
-    'ikinci cagri birincinin bitmesini bekledi'
-  );
+  assert.ok(ikinciBaslama >= 0, 'ikinci cagri birincinin bitmesini bekledi');
+  assert.ok(ikinciBaslama < ilkBitis, 'ikinci cagri birincinin bitmesini bekledi');
 });
 
 test('AP3 tek sunucu duserse yalniz onun agir alani bos', async () => {
@@ -170,9 +168,8 @@ test('AP4 semaOku yoksa loadJvmAgir tek argumanla cagrilir', async () => {
   delete loadJvmAgir.semaOku;
   try {
     const d = await V.jbossDetay('MUSTERI');
-    assert.ok(
-      izler.argSayilari.length === HOSTLAR.length && izler.argSayilari.every((n) => n === 1)
-    );
+    assert.ok(izler.argSayilari.length === HOSTLAR.length);
+    assert.ok(izler.argSayilari.every((n) => n === 1));
     assert.equal(izler.sema, 0);
     assert.equal(d.ozet.jvmSayisi, HOSTLAR.length);
   } finally {

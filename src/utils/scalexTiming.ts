@@ -54,9 +54,7 @@ export function jobBreakdowns(rows: ScaleXDiscoveryTiming[]): ScaleXJobBreakdown
       .filter((v): v is number => v !== null && v !== undefined);
     const paylar = [ilk.bootMs, ilk.prepMs, ilk.transportMs, ilk.publishMs];
     const tam = ilk.jobMs != null && paylar.every((v) => v != null);
-    const rest = tam
-      ? (ilk.jobMs as number) - paylar.reduce<number>((a, b) => a + (b as number), 0)
-      : null;
+    const rest = tam ? (ilk.jobMs as number) - paylar.reduce<number>((a, b) => a + b, 0) : null;
     out.push({
       awxJobId,
       createdAt: ilk.createdAt,

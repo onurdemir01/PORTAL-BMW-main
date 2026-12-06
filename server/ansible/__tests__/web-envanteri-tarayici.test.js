@@ -116,7 +116,8 @@ function kos(kok, env = {}) {
   const out = String(r.stdout);
   const a = out.indexOf('@@EAR_WEB_BASLA@@');
   const b = out.indexOf('@@EAR_WEB_BITTI@@');
-  assert.ok(a >= 0 && b > a, `paket yok: ${out.slice(0, 300)}`);
+  assert.ok(a >= 0, `paket yok: ${out.slice(0, 300)}`);
+  assert.ok(b > a, `paket yok: ${out.slice(0, 300)}`);
   const ham = zlib.inflateSync(Buffer.from(out.slice(a + 17, b), 'base64'));
   return JSON.parse(ham.toString('utf8'));
 }
@@ -671,10 +672,8 @@ test(
     assert.ok(!JSON.stringify(o).includes('t='), 'sorgu dizesi pakete girmez');
     const m = v['miras1.ornek.local'].loglar[0];
     assert.equal(m.durum, 'OLCULDU', m.neden);
-    assert.ok(
-      m.tekrar_7g > 0 && m.tekrar_7g < m.gercek_7g,
-      `karisik: ${m.tekrar_7g} / ${m.gercek_7g}`
-    );
+    assert.ok(m.tekrar_7g > 0, `karisik: ${m.tekrar_7g} / ${m.gercek_7g}`);
+    assert.ok(m.tekrar_7g < m.gercek_7g, `karisik: ${m.tekrar_7g} / ${m.gercek_7g}`);
     assert.deepEqual(
       m.tekrar_uriler.map((u) => u.yol),
       ['GET /app/status']
@@ -794,7 +793,8 @@ test(
       .join('\n');
     assert.ok(!/\{\{|\{%|\{#/.test(KAYNAK), 'Jinja isareti: Ansible raw icinde sablonlanir');
     assert.ok(!KAYNAK.includes('EAR_WEB_SON'), 'heredoc sonu isareti betikte gecemez');
-    assert.ok(!kod.includes('`') && !kod.includes('$('), 'kodda kabuk ikamesi yok');
+    assert.ok(!kod.includes('`'), 'kodda kabuk ikamesi yok');
+    assert.ok(!kod.includes('$('), 'kodda kabuk ikamesi yok');
     // f-string, walrus, := ve 3.6'da olmayan sozdizimi: feature_version=(3, 6) ile ayristir
     const r = spawnSync(
       PY.komut,

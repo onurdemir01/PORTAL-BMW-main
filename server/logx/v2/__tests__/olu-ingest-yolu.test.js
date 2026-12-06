@@ -65,7 +65,8 @@ test('OI3 uc `requireAuth`tan ONCE kaldigi icin KOSULU da ondan once olmali', ()
   const kod = kodOnly(oku('server/logx/v2/index.cjs'));
   const bayrak = kod.indexOf('LOGX_V2_INGEST_ENABLED');
   const auth = kod.indexOf('router.use(requireAuth)');
-  assert.ok(bayrak > 0 && auth > 0, 'isaretler bulunamadi');
+  assert.ok(bayrak > 0, 'isaretler bulunamadi');
+  assert.ok(auth > 0, 'isaretler bulunamadi');
   assert.ok(bayrak < auth, 'ingest kosulu requireAuth SONRASINA kaymis');
 });
 

@@ -335,7 +335,8 @@ test('BN8 durum degisimi gecmise yazilir, kapanis tamamlaninca dolar, yeniden ac
   assert.ok(t.body.is.kapanis, 'tamamlanan isin kapanisi yok');
   assert.equal(t.body.is.guncelleyenAd, 'Mehmet K');
   const turler = DB.notlar.map((x) => x.tur);
-  assert.ok(turler.includes('durum') && turler.includes('sahip'), `gecmis eksik: ${turler}`);
+  assert.ok(turler.includes('durum'), `gecmis eksik: ${turler}`);
+  assert.ok(turler.includes('sahip'), `gecmis eksik: ${turler}`);
   const d = DB.notlar.find((x) => x.tur === 'durum');
   assert.match(d.metin, /Açık → Tamamlandı/);
   assert.equal(d.yazan_ad, 'Mehmet K');

@@ -154,10 +154,9 @@ test('NT6 acilista korumalar diger modullerden ONCE kurulur ve loga yazilir', ()
   const log = kaynak.indexOf("require('./log.cjs').install(");
   const kur = kaynak.indexOf('telafiKorumalariniKur()');
   const servis = kaynak.indexOf("require('./service.cjs')");
-  assert.ok(
-    log > 0 && kur > log && servis > kur,
-    'telafi korumalari log kurulumundan sonra, service.cjs den once olmali'
-  );
+  assert.ok(log > 0, 'telafi korumalari log kurulumundan sonra, service.cjs den once olmali');
+  assert.ok(kur > log, 'telafi korumalari log kurulumundan sonra, service.cjs den once olmali');
+  assert.ok(servis > kur, 'telafi korumalari log kurulumundan sonra, service.cjs den once olmali');
   const dinle = kaynak.slice(kaynak.indexOf('app.listen(PORT'));
   assert.match(
     dinle.slice(0, 1500),

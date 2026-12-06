@@ -265,9 +265,8 @@ test('O5 ortam kapaliyken namespace listesi TAMAMEN gizli: sayi + sebep, ad yok'
   assert.deepEqual(r.body.items, []);
   assert.equal(r.body.hiddenCount, 2);
   assert.equal(r.body.restriction.resourceType, 'env');
-  assert.ok(
-    !JSON.stringify(r.body).includes('kisitli') && !JSON.stringify(r.body).includes('"acik"')
-  );
+  assert.ok(!JSON.stringify(r.body).includes('kisitli'));
+  assert.ok(!JSON.stringify(r.body).includes('"acik"'));
   const t = await istek(
     'GET',
     '/ocp/inventory/namespaces?env=test&tenant=ark&clusters=c1',
@@ -444,7 +443,8 @@ test('O11 cevirici LogX yonlendiricisinin ILK katmani ve eylem 5xx cevrimi acik'
   );
   const bas = kaynak.indexOf('function initLogXv2(app)');
   const ilk = kaynak.indexOf('router.use(', bas);
-  assert.ok(bas > 0 && ilk > bas);
+  assert.ok(bas > 0);
+  assert.ok(ilk > bas);
   assert.match(
     kaynak.slice(ilk, ilk + 140),
     esnek(

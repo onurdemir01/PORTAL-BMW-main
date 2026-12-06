@@ -80,7 +80,7 @@ const LoginPage: React.FC = () => {
 
   // Donus adresi YOL + SORGU + HASH: eskiden yalnizca yol korunuyordu; filtreli bir
   // listeden (`?q=...`) atilan kullanici filtresiz sayfaya donuyordu.
-  const kaynak = (location.state as any)?.from;
+  const kaynak = location.state?.from;
   const from =
     kaynak &&
     typeof kaynak.pathname === 'string' &&

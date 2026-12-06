@@ -85,7 +85,8 @@ test('SL1 SQL bicimi, engel kodlari, onay metni', () => {
   assert.equal(e[0].bagliKosuId, 6);
   assert.deepEqual(sil.engeller([9], rows), []);
   // Onay
-  assert.ok(sil.onayDogru('12', 12) && sil.onayDogru(' #12 ', 12));
+  assert.ok(sil.onayDogru('12', 12));
+  assert.ok(sil.onayDogru(' #12 ', 12));
   for (const x of ['13', '', null, 12, '012', '# 12']) {
     assert.equal(sil.onayDogru(x, 12), false, JSON.stringify(x));
   }

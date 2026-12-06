@@ -188,7 +188,8 @@ test('YT5 rota sirasi ve yetki (statik)', () => {
   const claim = i('claimTimeoutForRetrigger(');
   const zamanla = i('createOcoAwxSchedule(');
   const launch = i('performSsLaunch(');
-  assert.ok(engel < claim && gecmis < claim, 'Smart engeli ve gecmis pencere sahiplenmeden ONCE');
+  assert.ok(engel < claim, 'Smart engeli ve gecmis pencere sahiplenmeden ONCE');
+  assert.ok(gecmis < claim, 'Smart engeli ve gecmis pencere sahiplenmeden ONCE');
   assert.ok(i('retriggerScalexBagliMi(') < claim, 'ScaleX bileti sahiplenmeden ONCE reddedilir');
   assert.ok(
     i("sonuc: 'LAUNCHED'") < i("status: 'LAUNCHED', smartStateName"),
@@ -204,7 +205,8 @@ test('YT5 rota sirasi ve yetki (statik)', () => {
     'OCO kaydi iki dalda da (zamanla + hemen) guncellenir'
   );
   assert.match(govde, /createAwxScheduled\(/);
-  assert.ok(claim < zamanla && claim < launch, 'sahiplenme AWX cagrisindan ONCE');
+  assert.ok(claim < zamanla, 'sahiplenme AWX cagrisindan ONCE');
+  assert.ok(claim < launch, 'sahiplenme AWX cagrisindan ONCE');
   assert.ok(govde.indexOf('basladi = true', launch) > launch, 'launch sonrasi basladi bayragi');
   assert.ok(
     govde.indexOf('basladi = true', zamanla) > zamanla,

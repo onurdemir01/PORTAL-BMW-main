@@ -126,7 +126,8 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
     assert.ok(k in uyg, `uygulama ${k} gondermiyor`);
   }
   assert.ok(!('crypto_hub_res_plan_sha' in plan), 'plan, uygulama alanlarini gondermemeli');
-  assert.ok(uyg.crypto_hub_timeout >= 2400 && plan.crypto_hub_timeout >= 900);
+  assert.ok(uyg.crypto_hub_timeout >= 2400);
+  assert.ok(plan.crypto_hub_timeout >= 900);
   assert.throws(() => kaynakExtraVars('resources_get', tam), /beklenmeyen/);
 
   // Indexer / Node (2026-11-02): node_change extra_vars'i da sozlesmeye girer; NODE_* ortam

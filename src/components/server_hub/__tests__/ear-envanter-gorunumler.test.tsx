@@ -161,7 +161,7 @@ describe('EG2-EG4 Eşlenikler', () => {
       expect.objectContaining({ tur: 'ORTAM_ICI', limit: 100, offset: 0 })
     );
     const tablo = screen.getByRole('table');
-    expect(within(tablo).getAllByText('aynı sürüm, farklı dosya').length).toBe(2);
+    expect(within(tablo).getAllByText('aynı sürüm, farklı dosya')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Sonuç süz' }));
     fireEvent.click(await screen.findByLabelText('Sonuç: kütüphane farklı'));
     fireEvent.click(screen.getByLabelText('Sonuç: aynı'));

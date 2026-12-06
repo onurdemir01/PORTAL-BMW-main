@@ -385,7 +385,7 @@ describe('Yük Testi — saf yardımcılar', () => {
     const temel = { durum: 'DONE', onKontrol: o } as Pick<NlKosuAyrinti, 'durum' | 'onKontrol'>;
     const istemci = onKontrolDegerlendir(temel);
     expect(istemci.engeller).toEqual([]);
-    expect(istemci.uyarilar.length).toBe(4);
+    expect(istemci.uyarilar).toHaveLength(4);
     const sunucu = onKontrolDegerlendir({
       ...temel,
       sunucuDegerlendirmesi: { engeller: [], uyarilar: ['1/10 yol 200 dönmedi'] }
@@ -399,7 +399,7 @@ describe('Yük Testi — saf yardımcılar', () => {
     expect(
       onKontrolDegerlendir({ ...temel, isDurumu: 'FAIL', isHatasi: 'assert' }).engeller[0]
     ).toMatch(/FAIL: assert/);
-    expect(onKontrolDegerlendir({ durum: 'FAILED', onKontrol: null }).engeller.length).toBe(1);
+    expect(onKontrolDegerlendir({ durum: 'FAILED', onKontrol: null }).engeller).toHaveLength(1);
     expect(onKontrolDegerlendir({ durum: 'RUNNING', onKontrol: null }).engeller).toEqual([]);
     // Olculmus master != 1 ENGEL (cpu_kaydedici.sh baslamaz); olculemeyen master sessiz.
     const m2 = onKontrolDegerlendir({

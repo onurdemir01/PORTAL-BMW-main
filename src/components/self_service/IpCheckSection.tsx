@@ -16,7 +16,7 @@ import {
   ExclamationTriangleIcon,
   ClipboardDocumentIcon
 } from '@heroicons/react/24/outline';
-import { fmtNumber, fmtDateTime } from '@/utils/datetime';
+import { fmtDateTime } from '@/utils/datetime';
 
 function parseGirdi(raw: string): { ips: string[]; servers: string[] } {
   const parcalar = raw.split(/[\s,;]+/).filter(Boolean);

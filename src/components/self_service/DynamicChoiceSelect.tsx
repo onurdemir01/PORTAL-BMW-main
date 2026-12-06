@@ -6,7 +6,7 @@
 // gelir, serbest metin GİRİLEMEZ. Bağımlı alan (ör. env) değişince liste yeniden
 // çekilir; eski değer yeni listede yoksa temizlenir ki geçersiz bir değer sessizce
 // gönderilmesin (sunucu zaten reddeder, ama kullanıcı bunu formda görmeli).
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { ansibleApi, type ChoicesSource, type DynamicChoice } from '@/api/ansibleApi';
 import { TextInput } from '@/components/ui/Form';

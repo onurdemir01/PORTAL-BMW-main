@@ -135,7 +135,7 @@ const FileXWizardPage: React.FC = () => {
         return;
       }
       setStep('running');
-      setJobInfo({ serverId: r.awxServerId, jobId: r.jobId as number });
+      setJobInfo({ serverId: r.awxServerId, jobId: r.jobId });
       setAwxStatus(r.status || 'pending');
       setStartedAt(Date.now());
       setElapsedSec(0);

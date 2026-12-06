@@ -180,7 +180,7 @@ describe('OrphansTab', () => {
     expect(screen.getByText('DOSYA YOK')).toBeTruthy();
     expect(screen.getByText('eski.crt')).toBeTruthy();
     expect(screen.getByText(/yalnız yüklenmeyen dosyada:/).textContent).toContain('eski.conf');
-    expect(screen.getAllByText('hiçbir conf referans vermiyor').length).toBe(2);
+    expect(screen.getAllByText('hiçbir conf referans vermiyor')).toHaveLength(2);
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.queryByText('Önce planla')).toBeNull();
     fireEvent.click(satir('ORNGXP01'));

@@ -222,7 +222,7 @@ describe('Toplu rapor saf', () => {
     expect(b.slice(0, 3)).toEqual(['Koşu no', 'Etiket', 'Hız']);
     expect(b).toContain('Bant (Mbps)');
     expect(b).toContain('p95 (ms)');
-    expect(b.length).toBe(RAPOR_KOLONLARI.length);
+    expect(b).toHaveLength(RAPOR_KOLONLARI.length);
     const sutun = (ad: string) => b.indexOf(ad);
     const ilk = csv.split('\r\n')[1];
     expect(ilk).toContain(`"'=HYPERLINK(""x"")"`);

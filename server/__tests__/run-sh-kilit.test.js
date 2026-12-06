@@ -33,7 +33,8 @@ test('RK1 node u baslatan komut kilit fd sini kapatir (devralip kilidi tutmaz)',
 test('RK2 kapatilan fd, run_locked in kilit icin actigi fd ile ayni', () => {
   const ac = /exec (\d+)>"\$LOCK_FILE"/.exec(kod);
   const fl = /flock -n (\d+);/.exec(kod);
-  assert.ok(ac && fl, 'run_locked kilidi bulunamadi');
+  assert.ok(ac, 'run_locked kilidi bulunamadi');
+  assert.ok(fl, 'run_locked kilidi bulunamadi');
   assert.equal(ac[1], fl[1]);
   assert.ok(kod.includes(` ${ac[1]}>&- &`), `node baslatilirken ${ac[1]} numarali fd kapatilmiyor`);
 });

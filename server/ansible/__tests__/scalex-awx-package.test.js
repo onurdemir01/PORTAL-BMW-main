@@ -1936,7 +1936,8 @@ test('B4 bir tipte RBAC reddi DIGER tiplerin sonucunu OLDURMUYOR', () => {
   assert.match(rollout.detail, /reason=no_permission/);
   // ...ve ayni cagridaki digerleri YINE geldi.
   const adlar = new Set(items.filter((i) => i.step === 'WORKLOAD').map((i) => i.app));
-  assert.ok(adlar.has('odeme-api') && adlar.has('kafka'), 'reddedilen tip digerlerini de dusurmus');
+  assert.ok(adlar.has('odeme-api'), 'reddedilen tip digerlerini de dusurmus');
+  assert.ok(adlar.has('kafka'), 'reddedilen tip digerlerini de dusurmus');
 });
 
 // ── B5: ATIF KENDINI DOGRULUYOR ─────────────────────────────────────────────
@@ -2277,7 +2278,9 @@ test('H4 hpa/pdb/cm okumalari ve birlesik tarama CAKISTIRILIYOR', () => {
   const bas = iz.indexOf('HPA_START');
   const son = iz.indexOf('HPA_END');
   const wl = iz.indexOf('WL');
-  assert.ok(bas >= 0 && son > bas && wl >= 0, `iz eksik: ${JSON.stringify(iz)}`);
+  assert.ok(bas >= 0, `iz eksik: ${JSON.stringify(iz)}`);
+  assert.ok(son > bas, `iz eksik: ${JSON.stringify(iz)}`);
+  assert.ok(wl >= 0, `iz eksik: ${JSON.stringify(iz)}`);
   assert.ok(
     wl < son,
     `birlesik tarama HPA okumasi bittikten SONRA kosmus (seri): ${JSON.stringify(iz)}`

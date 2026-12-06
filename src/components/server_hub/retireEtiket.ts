@@ -309,7 +309,7 @@ export function zincirKartlari(h: ShHostDetail): {
         ? 'ayni-sunucu'
         : 'ayri-web'
       : 'eslenemedi';
-    return { jvm: j as JvmV, earlar, katman };
+    return { jvm: j, earlar, katman };
   });
   return { kartlar, bagsizEarlar: uyg.filter((u) => !kullanilan.has(`${u.kok}/${u.ad}`)) };
 }

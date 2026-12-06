@@ -188,10 +188,8 @@ test('CR5 `/discover` arka plan tazelemeyi kullanici isinden SONRA ve BEKLEMEDEN
   const govde = ix.slice(bas, ix.indexOf('\n  );\n', bas));
   const iIs = govde.indexOf('const job = await launchOnAwx(');
   const iTaze = govde.indexOf('.arkaPlandaTazele(');
-  assert.ok(
-    iIs > 0 && iTaze > iIs,
-    'arka plan taramasi kullanicinin isinden ONCE ya da hic baslatilmiyor'
-  );
+  assert.ok(iIs > 0, 'arka plan taramasi kullanicinin isinden ONCE ya da hic baslatilmiyor');
+  assert.ok(iTaze > iIs, 'arka plan taramasi kullanicinin isinden ONCE ya da hic baslatilmiyor');
   assert.doesNotMatch(
     govde.slice(iTaze - 40, iTaze),
     /await\s+capsRefresh\s*$/,

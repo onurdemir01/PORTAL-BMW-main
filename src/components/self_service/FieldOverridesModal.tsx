@@ -38,11 +38,12 @@ import {
   type SurveyFieldConditionGroup,
   type ChoicesSource,
   type ChoiceSourceInfo,
-  type CustomizationHistoryItem
+  type CustomizationHistoryItem,
+  type AnsibleSsItem,
+  type SsErisimModu
 } from '@/api/ansibleApi';
 
 import { fmtDateTime } from '@/utils/datetime';
-import type { AnsibleSsItem, SsErisimModu } from '@/api/ansibleApi';
 import { SsErisimBolumu, ssErisimModu } from './SsErisimBolumu';
 
 const fmtWhen = (iso: string) => fmtDateTime(iso);
@@ -605,7 +606,7 @@ export default function FieldOverridesModal({
           });
           setDismissed(
             Array.isArray(customRes.customization?.dismissedSuggestions)
-              ? (customRes.customization.dismissedSuggestions as string[])
+              ? customRes.customization.dismissedSuggestions
               : []
           );
           const smartOv = customRes.customization?.smartApproval;
@@ -1157,7 +1158,7 @@ export default function FieldOverridesModal({
           <details
             open={historyOpen}
             onToggle={(e) => {
-              const o = (e.currentTarget as HTMLDetailsElement).open;
+              const o = e.currentTarget.open;
               setHistoryOpen(o);
               if (o && history === null) {
                 void loadHistory();

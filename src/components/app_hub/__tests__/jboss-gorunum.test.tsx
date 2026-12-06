@@ -120,7 +120,7 @@ describe('Application Hub — JBoss görünümü', () => {
     fireEvent.click(ortamlar[1]);
     expect(satirlar().map((r) => r.textContent)).toEqual([expect.stringContaining('T1')]);
     fireEvent.click(screen.getAllByTestId('ortam-satiri')[1]);
-    expect(satirlar().length).toBe(3);
+    expect(satirlar()).toHaveLength(3);
   });
 
   it('JG2b sürüme tıklamak tabloyu o ortam + o sürüme süzer; yeniden tıklamak / ortam değişimi sürüm süzgecini kaldırır', () => {

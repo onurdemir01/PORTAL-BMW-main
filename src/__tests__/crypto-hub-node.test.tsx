@@ -1184,7 +1184,7 @@ describe('U5 bileşen seçimi', () => {
       expect(kutu(b).checked).toBe(true);
     }
     // Kullanıcı kararı 2026-11-03: yalnız maskeli değer.
-    expect(screen.getAllByText('— şu an: rpc: https://eth-a.example.net/****').length).toBe(3);
+    expect(screen.getAllByText('— şu an: rpc: https://eth-a.example.net/****')).toHaveLength(3);
     for (const b of ['adapter', 'api', 'indexer']) {
       fireEvent.click(kutu(b));
     }
@@ -1423,7 +1423,7 @@ describe('U6 görünüm', () => {
     render(<NodePanel tenantKey="metaco_das_test" />);
     await screen.findByText('Indexer / Node bağlantıları');
     const t = kart(UIS).querySelector('[data-uis-tablo]') as HTMLElement;
-    expect(within(t).getAllByText('Henüz okunmadı').length).toBe(3);
+    expect(within(t).getAllByText('Henüz okunmadı')).toHaveLength(3);
     expect(kart('uis:b').textContent).not.toContain("Tüm bileşenler aynı node'a bağlı");
   });
 

@@ -80,7 +80,8 @@ test('OCP connection route auth ve admin sirasi ile davranis helperini kullanir'
   const end = src.indexOf("'/api/ansible/clusters/:id/pod-status'", start);
   const route = src.slice(start, end);
 
-  assert.ok(start >= 0 && end > start, 'connection route siniri bulunamadi');
+  assert.ok(start >= 0, 'connection route siniri bulunamadi');
+  assert.ok(end > start, 'connection route siniri bulunamadi');
   assert.match(route, /test-connection',\s*requireAuth,\s*requireAdmin,\s*async/s);
   assert.match(route, /await probeClusterApiVersion\(cluster\)/);
 });

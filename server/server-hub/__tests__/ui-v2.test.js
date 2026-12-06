@@ -876,10 +876,8 @@ test('D1 RetirementTab STOP onayi: Server Hub okunamadiysa uyari EKRANA cikar; d
   // KAPATMAZ. Kontrol dugmenin `disabled` ifadesine bakar: yalniz stopOnayAcikMi, hub YOK.
   const oc = rm.indexOf('onClick={() => stopCalistir(ask.ts, true');
   const dugme = rm.slice(rm.lastIndexOf('<button', oc), rm.indexOf('</button>', oc));
-  assert.ok(
-    oc > 0 && dugme.includes('onClick={() => stopCalistir(ask.ts, true'),
-    'onay dugmesi bulunamadi'
-  );
+  assert.ok(oc > 0, 'onay dugmesi bulunamadi');
+  assert.ok(dugme.includes('onClick={() => stopCalistir(ask.ts, true'), 'onay dugmesi bulunamadi');
   const dis = (dugme.match(/disabled=\{([^}]*\([^)]*\)[^}]*)\}/) || [])[1] || '';
   const disNorm = dis
     .replace(/\(\s+/g, '(')
@@ -967,10 +965,8 @@ test("D1-U06 JVM tablosu: runningKnown=false satirinda 'kapali' YOK, 'bilinmiyor
   // T2-D2 (C3): sema okunamadiysa sebep hidepid DEGIL sema
   const s = jd({ running: false, runningKnown: false, runningSrc: null }, true);
   assert.equal(s.metin, 'bilinmiyor (şema okunamadı)');
-  assert.ok(
-    !/süreç görünmüyor/.test(s.metin) && !/hidepid/.test(s.aciklama),
-    'sema bilinmiyorken hidepid sebebi gosterildi'
-  );
+  assert.ok(!/süreç görünmüyor/.test(s.metin), 'sema bilinmiyorken hidepid sebebi gosterildi');
+  assert.ok(!/hidepid/.test(s.aciklama), 'sema bilinmiyorken hidepid sebebi gosterildi');
   assert.match(s.aciklama, /sys\.columns/);
   assert.equal(
     jd({ running: false, runningKnown: true, runningSrc: 'PS_ABSENT' }, true).metin,
@@ -2039,7 +2035,8 @@ test("T2-D2 vhosts[].targetsTruncated: 'hedef listesi kesik' rozeti (sunucu yani
   const vh = h[WEB].vhosts;
   const api = vh.find((x) => x.serverName === 'api.bmw.de');
   const crm = vh.find((x) => x.serverName === 'crm.bmw.de');
-  assert.ok(api && crm, 'duzenek: vhost satirlari yok');
+  assert.ok(api, 'duzenek: vhost satirlari yok');
+  assert.ok(crm, 'duzenek: vhost satirlari yok');
   assert.ok(
     HR({ kesik: api[m[1]] }),
     `sunucu kesik listeyi '${m[1]}' alaninda tasimiyor - rozet cikmiyor`
@@ -2069,12 +2066,9 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
     req7d: 5000,
     trafficState: 'ACTIVE'
   });
-  assert.ok(
-    hedefS.includes('crm-vip.bmw.local:8180') &&
-      hedefS.includes(TUR.HEDEF) &&
-      hedefS.includes('ORCJWP01/api.bmw.de'),
-    hedefS
-  );
+  assert.ok(hedefS.includes('crm-vip.bmw.local:8180'), hedefS);
+  assert.ok(hedefS.includes(TUR.HEDEF), hedefS);
+  assert.ok(hedefS.includes('ORCJWP01/api.bmw.de'), hedefS);
   assert.ok(!hedefS.includes(':8180 (:8180)'), 'port iki kez');
   const portS = as({
     host: 'ORCJWP01',
@@ -2085,7 +2079,9 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
     req7d: -1,
     trafficState: null
   });
-  assert.ok(portS.includes(':8443') && portS.includes(TUR.PORT) && /ölçülemedi/.test(portS), portS);
+  assert.ok(portS.includes(':8443'), portS);
+  assert.ok(portS.includes(TUR.PORT), portS);
+  assert.ok(/ölçülemedi/.test(portS), portS);
   const eksikS = as({
     host: 'W',
     serverName: 'c',
@@ -2095,7 +2091,8 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
     req7d: 0,
     trafficState: 'NO_RECENT_TRAFFIC'
   });
-  assert.ok(eksikS.includes(TUR.EKSIK) && eksikS.includes('~'), eksikS);
+  assert.ok(eksikS.includes(TUR.EKSIK), eksikS);
+  assert.ok(eksikS.includes('~'), eksikS);
   assert.ok(as({ kind: 'YENI', target: 'x:1' }).includes('YENI'), 'bilinmeyen tur dusuruldu');
 
   const AT = fonksiyon(P, 'AtfedilemeyenTrafik');
@@ -2226,7 +2223,11 @@ test("T2-D2 UNAVAILABLE/tanimsiz-surec: uretilen her kod ve auto-start sebebi et
   const YASAK_UNAVAILABLE = ['okunamad', 'cevap vermedi', 'listede olmayabilir', 'olculemedi'];
   const yasakli = (s) => YASAK_UNAVAILABLE.filter((y) => katla(s).includes(y));
   assert.ok(
-    ku.has('JVM_UNDEFINED_PROCESS') && !kp.has('JVM_UNDEFINED_PROCESS'),
+    ku.has('JVM_UNDEFINED_PROCESS'),
+    `UNAVAILABLE JVM_UNDEFINED_PROCESS uretmiyor (EK-6.7): ${[...ku].join(',')}`
+  );
+  assert.ok(
+    !kp.has('JVM_UNDEFINED_PROCESS'),
     `UNAVAILABLE JVM_UNDEFINED_PROCESS uretmiyor (EK-6.7): ${[...ku].join(',')}`
   );
   for (const k of new Set([...ozel, 'JVM_UNDEFINED_PROCESS'])) {
@@ -2266,8 +2267,9 @@ test("T2-D2 UNAVAILABLE/tanimsiz-surec: uretilen her kod ve auto-start sebebi et
   assert.equal(kir(null), '');
   // BAGLANTI (AST): ozet karti dilim basligi kirilimi yardimcidan alir
   const c = cagrilar(PAGE_RAW, PAGE_PATH, 'HostsTab', 'autoBilinmiyorKirilimi');
+  assert.ok(c.length >= 1, `kirilim cagrisi: ${JSON.stringify(c)}`);
   assert.ok(
-    c.length >= 1 && c.every((a) => a[0] === 's.jvm.autoUnknownBy'),
+    c.every((a) => a[0] === 's.jvm.autoUnknownBy'),
     `kirilim cagrisi: ${JSON.stringify(c)}`
   );
   assert.ok(
@@ -2647,9 +2649,10 @@ test("T4-D1 unattributed[].reason ekranda: HEDEF genel etiket + nedenin etiketi;
   }
   for (const n of nedenler) {
     assert.ok(
-      typeof NEDEN[n] === 'string' && NEDEN[n].length > 4,
+      typeof NEDEN[n] === 'string',
       `assess '${n}' nedenini uretiyor ama ekranda etiketi yok`
     );
+    assert.ok(NEDEN[n].length > 4, `assess '${n}' nedenini uretiyor ama ekranda etiketi yok`);
   }
   // her neden KENDI kok nedenini soyler; COZULEMEDI disindakiler "cozulemedi" demez
   const satir = (reason) =>
@@ -2670,7 +2673,8 @@ test("T4-D1 unattributed[].reason ekranda: HEDEF genel etiket + nedenin etiketi;
     ['CONF_OKUNAMADI', 'conf']
   ]) {
     const s = satir(n);
-    assert.ok(s.includes(NEDEN[n]) && katla(s).includes(kok), `${n}: ${s}`);
+    assert.ok(s.includes(NEDEN[n]), `${n}: ${s}`);
+    assert.ok(katla(s).includes(kok), `${n}: ${s}`);
     assert.ok(
       !katla(s).includes('cozulemedi'),
       `${n} panelde 'cozulemedi' diye anlatildi (yanlis kok neden): ${s}`
@@ -2689,7 +2693,8 @@ test("T4-D1 unattributed[].reason ekranda: HEDEF genel etiket + nedenin etiketi;
     req7d: 5000,
     trafficState: 'ACTIVE'
   });
-  assert.ok(eskiS.includes(TUR.HEDEF) && !katla(eskiS).includes('cozulemedi'), eskiS);
+  assert.ok(eskiS.includes(TUR.HEDEF), eskiS);
+  assert.ok(!katla(eskiS).includes('cozulemedi'), eskiS);
   // PORT/EKSIK'te reason null: neden eklenmez
   assert.ok(
     !as({ kind: 'PORT', port: 8443, reason: null }).includes('('),
@@ -2744,8 +2749,9 @@ test("T4-D2 vhosts[].targetsDynamic: 'dinamik proxy' rozeti (sunucu yanitindan, 
     ac.includes('port bilgisinden bagimsiz'),
     `rozet 'port bilgisinden bagimsiz' demiyor: ${rz.aciklama}`
   );
+  assert.ok(ac.includes('onerilmez'), `rozet retire engelini/kapsamini soylemiyor: ${rz.aciklama}`);
   assert.ok(
-    ac.includes('onerilmez') && /katmandaki durmus jvm/.test(ac),
+    /katmandaki durmus jvm/.test(ac),
     `rozet retire engelini/kapsamini soylemiyor: ${rz.aciklama}`
   );
   assert.ok(
@@ -2778,7 +2784,8 @@ test("T4-D2 vhosts[].targetsDynamic: 'dinamik proxy' rozeti (sunucu yanitindan, 
   const vh = h[WEB].vhosts;
   const api = vh.find((x) => x.serverName === 'api.bmw.de');
   const crm = vh.find((x) => x.serverName === 'crm.bmw.de');
-  assert.ok(api && crm, 'duzenek: vhost satirlari yok');
+  assert.ok(api, 'duzenek: vhost satirlari yok');
+  assert.ok(crm, 'duzenek: vhost satirlari yok');
   assert.ok(
     DR({ dinamik: api[m[1]] }),
     `sunucu dinamik proxy'yi '${m[1]}' alaninda tasimiyor - rozet cikmiyor`
@@ -2800,10 +2807,8 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
     `alt sinirin 'trafigin bir kismi logda yok' sebebi yok: ${s}`
   );
   assert.ok(!katla(s).includes('log kuyrugu okundu'), `eski tek sebepli metin: ${s}`);
-  assert.ok(
-    katla(P.ALT_SINIR_ACIKLAMA).includes('7 gunu kapsamadi') &&
-      katla(P.ALT_SINIR_ACIKLAMA).includes('trafigin bir kismi')
-  );
+  assert.ok(katla(P.ALT_SINIR_ACIKLAMA).includes('7 gunu kapsamadi'));
+  assert.ok(katla(P.ALT_SINIR_ACIKLAMA).includes('trafigin bir kismi'));
   // LEJANT: '~' iki sebep; '?' "log okunamadi" diye DARALTILMAZ
   const sayfa = katla(PAGE_RAW);
   assert.ok(!sayfa.includes('kapsamadi (orneklem)'), "eski '~' lejanti (tek sebep) geri gelmis");
@@ -2837,7 +2842,8 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
     'DEADLINE'
   ];
   for (const rs of [...UNVERIFIED, ...UNREADABLE]) {
-    assert.ok(typeof ET[rs] === 'string' && ET[rs].length > 4, `${rs} sebebi ekranda etiketsiz`);
+    assert.ok(typeof ET[rs] === 'string', `${rs} sebebi ekranda etiketsiz`);
+    assert.ok(ET[rs].length > 4, `${rs} sebebi ekranda etiketsiz`);
   }
   // log OKUNDU ama sayi kanit degil: "okunamadi" denmez
   for (const rs of [
@@ -2882,15 +2888,12 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
   const { h } = await sunucuYanitlari('dinamik');
   const kv = h[WEB].vhosts.find((x) => x.serverName === 'kosul.bmw.de');
   const t = va(kv);
-  assert.ok(
-    katla(t).includes('kosullu') && !/okunamad/.test(katla(t)),
-    `CONDITIONAL_LOG satiri: '${t}'`
-  );
+  assert.ok(katla(t).includes('kosullu'), `CONDITIONAL_LOG satiri: '${t}'`);
+  assert.ok(!/okunamad/.test(katla(t)), `CONDITIONAL_LOG satiri: '${t}'`);
   const cv = h[WEB].vhosts.find((x) => x.serverName === 'conf.bmw.de');
-  assert.ok(
-    /conf/.test(katla(va(cv))) && /okunamad/.test(katla(va(cv))),
-    `CONF_UNREADABLE satiri: '${va(cv)}'`
-  );
+  const ct = va(cv);
+  assert.ok(/conf/.test(katla(ct)), `CONF_UNREADABLE satiri: '${ct}'`);
+  assert.ok(/okunamad/.test(katla(ct)), `CONF_UNREADABLE satiri: '${ct}'`);
 });
 
 test("T4-D4 auto-start satir dugmesi: UNAVAILABLE / sema okunamadi / bayat sunucuda YOK (sebep yazilir); calismasi olculemeyen JVM'de VAR (kural 7)", () => {

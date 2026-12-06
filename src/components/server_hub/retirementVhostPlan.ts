@@ -56,7 +56,7 @@ export function jkAyristir(jk: unknown): JkSatiri[] {
   return jk.map((x) => {
     const p = String(x ?? '').split('\t');
     if (p[0] !== 'JK' || !JK_TUR.has(p[1])) {
-      return { tur: 'BILINMIYOR' as JkTur, dosya: '', no: 0, metin: String(x ?? '') };
+      return { tur: 'BILINMIYOR', dosya: '', no: 0, metin: String(x ?? '') };
     }
     return {
       tur: p[1] as JkTur,

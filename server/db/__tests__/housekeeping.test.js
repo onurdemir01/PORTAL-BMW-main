@@ -130,9 +130,8 @@ test('HK9 configForClient: webhook adresi gitmez, yalniz tanimli mi', () => {
     const c = hk.configForClient();
     assert.equal(c.webhookConfigured, true);
     assert.ok(!('webhookUrl' in c));
-    assert.ok(
-      !JSON.stringify(c).includes('ORNEKIMZA') && !JSON.stringify(c).includes('akis.example')
-    );
+    assert.ok(!JSON.stringify(c).includes('ORNEKIMZA'));
+    assert.ok(!JSON.stringify(c).includes('akis.example'));
     // Diger alanlar aynen (ekran bunlari gosteriyor).
     const { webhookUrl: _w, ...beklenen } = hk.getConfig();
     assert.deepEqual(

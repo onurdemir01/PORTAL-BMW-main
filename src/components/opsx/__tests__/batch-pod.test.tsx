@@ -117,7 +117,7 @@ describe("Batch / job pod'lari", () => {
     );
     expect(await screen.findByText('kart-ui-7d8f9c5b4-x2k9p')).toBeTruthy();
     expect((screen.getByLabelText('Pod adında ara') as HTMLInputElement).value).toBe('');
-    expect(screen.getAllByText('batch').length).toBe(3);
+    expect(screen.getAllByText('batch')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Batch / job (3)' }));
     expect(screen.queryByText('kart-ui-7d8f9c5b4-x2k9p')).toBeNull();
     expect(screen.getByText('tek-sefer-job-q8w7e')).toBeTruthy();

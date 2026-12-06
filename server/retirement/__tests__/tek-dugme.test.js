@@ -88,7 +88,8 @@ test('TD4 /delete-now onaysiz ve hazir hedefsiz CALISMAZ; onceki tarih olaya yaz
   const yazim = ep.indexOf('UPDATE retirement_records');
   assert.ok(ad > 0, 'uygulama adi onayi yok - yanlis kayitta tek tikla silme tetiklenir');
   assert.ok(hazir > 0, 'durdurulmus hedef kontrolu yok');
-  assert.ok(ad < yazim && hazir < yazim, 'kontroller yazimdan SONRA');
+  assert.ok(ad < yazim, 'kontroller yazimdan SONRA');
+  assert.ok(hazir < yazim, 'kontroller yazimdan SONRA');
   assert.match(
     ep,
     /silme tarihi \$\{onceki \|\| 'belirsiz'\} -> bugun/,
@@ -119,7 +120,11 @@ test('TD9 ADMIN icin OCO SAAT kisiti yok; OCO numarasi ve kaydin gecerliligi YIN
     'admin saat kisitini ACIK secim olmadan asiyor (varsayilan zamanlama olmali)'
   );
   assert.ok(
-    gecersiz > 0 && admin > gecersiz,
+    gecersiz > 0,
+    'bozuk OCO kaydi admin icin de reddedilmeli (gecerlilik kontrolu admin dalindan ONCE)'
+  );
+  assert.ok(
+    admin > gecersiz,
     'bozuk OCO kaydi admin icin de reddedilmeli (gecerlilik kontrolu admin dalindan ONCE)'
   );
   // Saat kurallari yalniz Admin DISI icin
@@ -416,10 +421,10 @@ test('TD15 HEDEF BASINA /delete-now: DELETE baslatmaz, yalniz o hedefi isaretler
   );
   const ad = ep.indexOf("String(req.body?.confirmApp ?? '').trim() !== t.appName");
   const hazir = ep.indexOf("t.status !== 'stopped' || t.deletedAt");
-  assert.ok(
-    ad > 0 && hazir > 0 && ad < yazim && hazir < yazim,
-    'onay/durum kontrolu yazimdan sonra ya da yok'
-  );
+  assert.ok(ad > 0, 'onay/durum kontrolu yazimdan sonra ya da yok');
+  assert.ok(hazir > 0, 'onay/durum kontrolu yazimdan sonra ya da yok');
+  assert.ok(ad < yazim, 'onay/durum kontrolu yazimdan sonra ya da yok');
+  assert.ok(hazir < yazim, 'onay/durum kontrolu yazimdan sonra ya da yok');
   assert.match(
     ep,
     /WHERE id = \$1 AND record_id = \$2 AND status = 'stopped' AND deleted_at IS NULL/

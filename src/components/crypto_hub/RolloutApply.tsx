@@ -106,7 +106,7 @@ export function RolloutApply({
   const olculdu =
     !!sonuc?.routes && (sonuc.routes.once.length > 0 || sonuc.routes.sonra.length > 0);
   const kaybolan = olculdu
-    ? sonuc!.routes!.once.filter((r) => !sonuc!.routes!.sonra.includes(r))
+    ? sonuc.routes!.once.filter((r) => !sonuc.routes!.sonra.includes(r))
     : [];
 
   if (files.length === 0) {

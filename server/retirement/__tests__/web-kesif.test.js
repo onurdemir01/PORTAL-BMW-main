@@ -129,7 +129,11 @@ test('WK4 durdurulmus hedefte yeni vhost KENDILIGINDEN kapanmaz (skip; kapatma o
   );
   assert.match(dur, /status: 'skip'/, "durdurulmus hedefe 'skip' disinda durum yaziliyor");
   assert.ok(
-    !/status: 'pending'/.test(dur) && !dur.includes('webDondur('),
+    !/status: 'pending'/.test(dur),
+    "durdurulmus hedefe 'pending' yazilirsa zamanlayici vhost'u ONAYSIZ kapatir"
+  );
+  assert.ok(
+    !dur.includes('webDondur('),
     "durdurulmus hedefe 'pending' yazilirsa zamanlayici vhost'u ONAYSIZ kapatir"
   );
   assert.match(dur, /AND status = 'stopped'/, 'yazim durum kosulsuz');

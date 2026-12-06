@@ -111,7 +111,7 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
       ocoNumber: '23800001'
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(api.smartTicketsAll.mock.calls.length).toBe(onceki + 1);
+    expect(api.smartTicketsAll.mock.calls).toHaveLength(onceki + 1);
   });
 
   it('YT3 pencere dışı onay kutusu ister', async () => {

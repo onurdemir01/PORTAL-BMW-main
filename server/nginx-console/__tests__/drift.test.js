@@ -116,19 +116,15 @@ test('DR3 hepsi ayni -> same sayilir, listelenmez; expectedLocal', () => {
   );
   assert.deepEqual(r.groups[0].counts, { same: 1, differ: 0, missing: 0, local: 0 });
   assert.equal(r.groups[0].files.length, 0);
-  assert.ok(
-    expectedLocal('/usr/nginx/conf.d/x.conf.bak', 'H1') &&
-      expectedLocal('/etc/h1.conf', 'H1') &&
-      !expectedLocal('/etc/app.conf', 'H1')
-  );
+  assert.ok(expectedLocal('/usr/nginx/conf.d/x.conf.bak', 'H1'));
+  assert.ok(expectedLocal('/etc/h1.conf', 'H1'));
+  assert.ok(!expectedLocal('/etc/app.conf', 'H1'));
 });
 
 test('DR4 UI/uc sozlesmesi: /drift ucu, Tutarlilik sekmesi, Instances durum suzgeci, Audit hizli suzgec + kabul edilen degerler', () => {
   const idx = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
-  assert.ok(
-    idx.includes("router.get('/drift'") && idx.includes('computeDrift(hosts, dumps)'),
-    '/drift ucu'
-  );
+  assert.ok(idx.includes("router.get('/drift'"), '/drift ucu');
+  assert.ok(idx.includes('computeDrift(hosts, dumps)'), '/drift ucu');
   const page = fs.readFileSync(
     path.join(
       __dirname,
@@ -143,10 +139,8 @@ test('DR4 UI/uc sozlesmesi: /drift ucu, Tutarlilik sekmesi, Instances durum suzg
     'utf8'
   );
   // Kapi (canSee) arada olabilir; onemli olan sekmenin DriftTab'i acmasi.
-  assert.ok(
-    /\{tab === 'drift'[\s\S]{0,80}<DriftTab/.test(page) && page.includes("label: 'Tutarlılık'"),
-    'Tutarlilik sekmesi'
-  );
+  assert.ok(/\{tab === 'drift'[\s\S]{0,80}<DriftTab/.test(page), 'Tutarlilik sekmesi');
+  assert.ok(page.includes("label: 'Tutarlılık'"), 'Tutarlilik sekmesi');
   const nim = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', 'NimTabs.tsx'),
     'utf8'
@@ -159,29 +153,23 @@ test('DR4 UI/uc sozlesmesi: /drift ucu, Tutarlilik sekmesi, Instances durum suzg
     'utf8'
   );
   assert.ok(
-    audit.includes("'upsNoKeepalive', 'keepalive yok'") &&
-      audit.includes('title="Kabul edilen değerler"'),
+    audit.includes("'upsNoKeepalive', 'keepalive yok'"),
     'Audit hizli suzgec + kabul paneli'
   );
+  assert.ok(audit.includes('title="Kabul edilen değerler"'), 'Audit hizli suzgec + kabul paneli');
   const den = fs.readFileSync(path.join(__dirname, '..', '..', 'audit', 'denetim.cjs'), 'utf8');
-  assert.ok(
-    iceriyor(den, "router.put('/nginx-audit/allowed'") &&
-      iceriyor(den, "router.delete('/nginx-audit/allowed/:id'") &&
-      iceriyor(den, 'allowedQ,'),
-    'allowed uclari + yukleme'
-  );
+  assert.ok(iceriyor(den, "router.put('/nginx-audit/allowed'"), 'allowed uclari + yukleme');
+  assert.ok(iceriyor(den, "router.delete('/nginx-audit/allowed/:id'"), 'allowed uclari + yukleme');
+  assert.ok(iceriyor(den, 'allowedQ,'), 'allowed uclari + yukleme');
   const setup = fs.readFileSync(path.join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'), 'utf8');
   assert.ok(setup.includes("name: 'nginx_audit_allowed_values'"), 'seed tablosu');
   const drift = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', 'DriftTab.tsx'),
     'utf8'
   );
-  assert.ok(
-    /title=\{f\.path\}/.test(drift) &&
-      /title=\{g\.hosts\.join/.test(drift) &&
-      !/confirm\(|alert\(/.test(drift),
-    'kirpilan alanlarda title, popup yok'
-  );
+  assert.ok(/title=\{f\.path\}/.test(drift), 'kirpilan alanlarda title, popup yok');
+  assert.ok(/title=\{g\.hosts\.join/.test(drift), 'kirpilan alanlarda title, popup yok');
+  assert.ok(!/confirm\(|alert\(/.test(drift), 'kirpilan alanlarda title, popup yok');
 });
 
 test('DR5 her sekmede KAYNAK satiri: hangi AWX isi besliyor, veri ne zamanki, nasil tazelenir', () => {
@@ -212,8 +200,11 @@ test('DR5 her sekmede KAYNAK satiri: hangi AWX isi besliyor, veri ne zamanki, na
     'utf8'
   );
   assert.ok(
-    esnek(/const sekmeKaynagi = SOURCE_OF\[tab\];/).test(page) &&
-      esnek(/<SourceNote source=\{sekmeKaynagi\}/).test(page),
+    esnek(/const sekmeKaynagi = SOURCE_OF\[tab\];/).test(page),
+    'kaynak satiri her sekmede cizilmeli'
+  );
+  assert.ok(
+    esnek(/<SourceNote source=\{sekmeKaynagi\}/).test(page),
     'kaynak satiri her sekmede cizilmeli'
   );
   // 'spa' sekmesi 2026-10-08'de 'spadiscovery' ile BIRLESTI (NginxSpaBirlesik). 2026-12-04 (P1): SPA
@@ -237,8 +228,9 @@ test('DR5 her sekmede KAYNAK satiri: hangi AWX isi besliyor, veri ne zamanki, na
       `${tab} sekmesi ${src} kaynagina baglanmali`
     );
   }
+  assert.ok(/lastDump/.test(page), 'dokum tabanli sekmelerde son tarama = en yeni dokum/gorulme');
   assert.ok(
-    /lastDump/.test(page) && /seenAt \|\| h\.dumpedAt/.test(page),
+    /seenAt \|\| h\.dumpedAt/.test(page),
     'dokum tabanli sekmelerde son tarama = en yeni dokum/gorulme'
   );
 });

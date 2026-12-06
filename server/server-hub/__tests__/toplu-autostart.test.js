@@ -580,7 +580,11 @@ test('TA1 adaylar: yalniz taze, sema bilinen, tanimli, olculmus uyumsuz JVM; dig
   assert.match(neden.tanimsiz, /tanım kaynağında yok/);
   assert.match(neden.bulgusuz, /Bulgu düzeltme önermiyor/);
   assert.ok(
-    !('gizli' in neden) && !adaylar.some((x) => x.jvm === 'gizli'),
+    !('gizli' in neden),
+    'olculemeyen JVM aday ya da dislanan olmamali (uyumsuzluk bilinmiyor)'
+  );
+  assert.ok(
+    !adaylar.some((x) => x.jvm === 'gizli'),
     'olculemeyen JVM aday ya da dislanan olmamali (uyumsuzluk bilinmiyor)'
   );
   assert.ok(!adaylar.some((x) => x.jvm === 'uyumlu'));
@@ -1820,10 +1824,8 @@ test('TA20b 3 saatte bitmeyen parca ve kira kaybinda is numarasiz BASLATILIYOR d
     o.baslama_at = new Date(Date.now() - 3 * 60 * 60 * 1000 - 1000);
   }
   await T.tick();
-  assert.ok(
-    calisan.length === 10 &&
-      calisan.every((o) => o.durum === 'FAIL' && o.neden.includes(T.BELIRSIZ_IZ))
-  );
+  assert.ok(calisan.length === 10);
+  assert.ok(calisan.every((o) => o.durum === 'FAIL' && o.neden.includes(T.BELIRSIZ_IZ)));
   assert.match(await T.topluKilidi('BUYUK01', 7, 'j00'), /AWX işi #\d+ henüz bitmedi/);
   // takili BASLATILIYOR (is numarasi yazilamadi) -> YARIM_KALDI + iz
   DB.isler.length = 0;
@@ -2367,10 +2369,11 @@ test('TX6 host XML: belirsiz launch durdurur + kilitler; GERI ALMA BASARISIZ dur
   );
   await T.tick();
   assert.equal(og('a1').durum, 'FAIL');
+  const a2 = og('a2');
+  assert.ok(a2.durum === 'YARIM_KALDI', a2.neden);
   assert.ok(
-    og('a2').durum === 'YARIM_KALDI' &&
-      /geri okunan dosya beklenenden farklı .*yedekle karşılaştırın/.test(og('a2').neden),
-    og('a2').neden
+    /geri okunan dosya beklenenden farklı .*yedekle karşılaştırın/.test(a2.neden),
+    a2.neden
   );
   await T.tick();
   assert.equal(uygulamaIsleri().length, 1, 'geri okuma farkindan sonra yeni is acilmamali');

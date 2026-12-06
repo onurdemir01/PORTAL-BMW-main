@@ -39,8 +39,11 @@ test('EU1 kapidan sonra baglanir; yurutucu ayri baslar', () => {
     "res.status(403).json({ ok: false, message: 'Server Hub yalnız Admin.' })"
   );
   const bag = kaynak.indexOf("require('./ear-envanter.cjs').mount(router");
-  assert.ok(kapi > 0 && admin > 0 && bag > 0, 'isaretler bulunamadi (kor)');
-  assert.ok(bag > kapi && bag > admin, 'Uygulama Envanteri uclari kapidan once baglanmis');
+  assert.ok(kapi > 0, 'isaretler bulunamadi (kor)');
+  assert.ok(admin > 0, 'isaretler bulunamadi (kor)');
+  assert.ok(bag > 0, 'isaretler bulunamadi (kor)');
+  assert.ok(bag > kapi, 'Uygulama Envanteri uclari kapidan once baglanmis');
+  assert.ok(bag > admin, 'Uygulama Envanteri uclari kapidan once baglanmis');
   assert.ok(!/startPoller/.test(kaynak), 'Server Hub router kurulumu zamanlayici baslatmamali');
   const giris = fs.readFileSync(path.join(__dirname, '..', '..', 'index.cjs'), 'utf8');
   assert.match(
@@ -314,7 +317,8 @@ test('EU9 CSV akisi eksiksiz, suzgec gider, degisirse kesilir', async () => {
     const satirlar = metin.trim().split('\r\n');
     assert.equal(satirlar.length, 12001, 'baslik + 12000 satir');
     assert.ok(metin.startsWith('sunucu;'));
-    assert.ok(satirlar[1].startsWith('H0;') && satirlar.at(-1).startsWith('H11999;'));
+    assert.ok(satirlar[1].startsWith('H0;'));
+    assert.ok(satirlar.at(-1).startsWith('H11999;'));
     assert.equal(new Set(satirlar.slice(1).map((x) => x.split(';')[0])).size, 12000, 'tekrar yok');
     const sorgular = db.cagrilar.filter((c) =>
       /OVER\(\) AS toplam\s+FROM ear_envanter_uygulamalari/.test(c.sql)

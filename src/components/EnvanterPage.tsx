@@ -17,12 +17,7 @@ import {
   ShieldCheckIcon,
   ClockIcon
 } from '@heroicons/react/24/outline';
-import {
-  inventoryApi,
-  type SavedQuery,
-  type QueryResult,
-  type FilterGroup
-} from '@/api/inventoryApi';
+import { inventoryApi, type SavedQuery, type FilterGroup } from '@/api/inventoryApi';
 import { prefsApi } from '../api/prefsApi';
 import { toast } from '@/hooks/useToast';
 import { AuthContext } from '@/contexts/AuthContext';

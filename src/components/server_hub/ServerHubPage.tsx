@@ -4,15 +4,7 @@
 // Nginx Hub gibi ama RAPOR gibi gozuksun: once genel durum bar ve yuvarlak grafiklerle".
 // Veri: gunluk server_hub_scan (dbo.Server_Hub_*), degerlendirme sunucuda (server/server-hub/assess.cjs).
 // Sunucu satiri -> "Simdi tara" (reboot oncesi tek sunucu) ve "Duzelt" (once PLAN, sonra onay).
-import React, {
-  memo,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   ServerStackIcon,
   ArrowPathIcon,
@@ -24,7 +16,6 @@ import {
   InformationCircleIcon,
   CheckCircleIcon,
   ShieldExclamationIcon,
-  ArrowDownTrayIcon,
   BookOpenIcon
 } from '@heroicons/react/24/outline';
 import {
@@ -2146,7 +2137,7 @@ function sunucuKolonlari(
       'olculemeyen',
       'Ölçülemeyen JVM',
       'Çalışma durumu ölçülemeyen JVM (hidepid / ps körlüğü).',
-      (h) => (sayiMi(h.jvmsUnmeasured) ? (h.jvmsUnmeasured as number) : null)
+      (h) => (sayiMi(h.jvmsUnmeasured) ? h.jvmsUnmeasured : null)
     ),
     sayi('vhost', 'vhost', 'Web sunucusu vhost sayısı.', (h) => h.vhosts, true),
     sayi('bostaIp', 'Boşta IP', 'Hiçbir şeyin dinlemediği ikincil IP.', (h) => h.unusedIps, true),
@@ -2337,7 +2328,7 @@ function HostsTab({
     try {
       const r = await serverHubApi.overview(fresh);
       if (r.ok) {
-        setData(r as ShOverviewV3);
+        setData(r);
         shOnbellek.yaz('overview', r);
         setErr('');
       } else {
@@ -3550,7 +3541,7 @@ function HostModal({
           {tab === 'ozet' && (
             <SunucuPaneli
               host={host}
-              detay={d as unknown as ShHostDetail}
+              detay={d}
               retire={retire}
               onEtiketDegisti={() => void retireYukle(true)}
               onTara={() => onScan()}

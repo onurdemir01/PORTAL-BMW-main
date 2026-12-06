@@ -66,21 +66,21 @@ const CLOUD_D =
  *  buluta akiyor gorunsun. */
 type Pixel = [number, number, number, number];
 const PIXELS_MARK: Pixel[] = [
-  [5.5, 35.0, 7.2, 1],
+  [5.5, 35, 7.2, 1],
   [14.8, 36.6, 4.7, 0.92],
   [7.4, 44.8, 5.8, 0.85],
-  [15.6, 46.0, 3.4, 0.75],
-  [22.0, 40.0, 2.6, 0.65],
-  [6.0, 53.4, 3.6, 0.6],
+  [15.6, 46, 3.4, 0.75],
+  [22, 40, 2.6, 0.65],
+  [6, 53.4, 3.6, 0.6],
   [13.4, 53.2, 2.3, 0.5]
 ];
 const PIXELS_FULL: Pixel[] = [
-  [5.6, 27.0, 6.4, 1],
-  [14.0, 28.4, 4.2, 0.92],
-  [7.2, 35.6, 5.0, 0.85],
-  [14.8, 36.8, 3.0, 0.75],
+  [5.6, 27, 6.4, 1],
+  [14, 28.4, 4.2, 0.92],
+  [7.2, 35.6, 5, 0.85],
+  [14.8, 36.8, 3, 0.75],
   [20.6, 31.2, 2.3, 0.65],
-  [6.0, 43.4, 3.2, 0.55]
+  [6, 43.4, 3.2, 0.55]
 ];
 
 interface Props {
@@ -139,7 +139,7 @@ export function PortalLogo({
           style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <img
-            src={logoSrc!}
+            src={logoSrc}
             alt="Portal Logo"
             className="absolute inset-0 w-full h-full object-contain p-px"
             onError={() => setLogoSrc(null)}

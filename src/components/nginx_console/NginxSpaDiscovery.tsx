@@ -118,7 +118,6 @@ import {
   surumKarsilastirmasi,
   ESKI_SORUN_ADI,
   SORUN_SECENEKLERI,
-  type AtilDurumu,
   type NginxKarari,
   type ServisDurumu,
   type SorunSecim,

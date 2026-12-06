@@ -116,10 +116,8 @@ test('IA4 CLI --mesaj: ihlalde 1, temizde 0; deger ciktiya yazilmaz', () => {
   const cikti = k.stdout + k.stderr;
   assert.match(cikti, /commit mesaji:1 {2}kurum sunucu adi/);
   assert.match(cikti, /commit mesaji:3 {2}kurum alan adi/);
-  assert.ok(
-    !cikti.includes(ornek.buyuk) && !cikti.includes(ornek.alan),
-    'bulunan deger yazdirildi'
-  );
+  assert.ok(!cikti.includes(ornek.buyuk), 'bulunan deger yazdirildi');
+  assert.ok(!cikti.includes(ornek.alan), 'bulunan deger yazdirildi');
   const t = spawnSync(process.execPath, [BETIK, '--mesaj', temiz], { encoding: 'utf8' });
   assert.equal(t.status, 0, t.stdout + t.stderr);
 });

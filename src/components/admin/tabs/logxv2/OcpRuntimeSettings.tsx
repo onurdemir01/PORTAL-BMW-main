@@ -257,9 +257,7 @@ export default function OcpRuntimeSettings() {
               min={10}
               max={3600}
               value={cfg[key] as number}
-              onChange={(e) =>
-                patch({ [key]: Number(e.target.value) } as Partial<OcpRuntimeConfig>)
-              }
+              onChange={(e) => patch({ [key]: Number(e.target.value) })}
               className="w-full px-2.5 py-1.5 text-sm border border-[var(--border)] rounded-lg outline-none focus:border-[var(--accent)]"
             />
             <p className="mt-1 text-[11px] text-[var(--text-muted)]">{help}</p>

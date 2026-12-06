@@ -151,7 +151,6 @@ import {
   TEST_TRAFIGI_IPUCU,
   agKolonuVar,
   bantMetni,
-  bellekDetayVar,
   bellekSizintiMetni,
   enYuksekTestTrafigi,
   nicSecimMetni,

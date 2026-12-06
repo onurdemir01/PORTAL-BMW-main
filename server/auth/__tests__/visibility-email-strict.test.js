@@ -18,7 +18,9 @@ test('VE1: e-posta kurali kullanici kuralindan SONRA, grup kuralindan ONCE', () 
   const iUser = SRC.indexOf('|user|${usernameLower}');
   const iMail = SRC.indexOf('|email|${mailLower}');
   const iGroup = SRC.indexOf('|group|${g}');
-  assert.ok(iUser > 0 && iMail > 0 && iGroup > 0, 'uc principal tipi de olmali');
+  assert.ok(iUser > 0, 'uc principal tipi de olmali');
+  assert.ok(iMail > 0, 'uc principal tipi de olmali');
+  assert.ok(iGroup > 0, 'uc principal tipi de olmali');
   assert.ok(iUser < iMail, 'kullanici adi kurali e-postadan once degerlendirilmeli');
   assert.ok(iMail < iGroup, 'e-posta kurali grup kuralindan once degerlendirilmeli');
   // Eslestirme kucuk harf uzerinden yapilmali; aksi halde "Ad.Soyad@..." eslesmez.
@@ -53,7 +55,8 @@ test('VE2: SIKI oge NON-ADMIN icin kapali; ADMIN MUAF (2026-10-01 karari)', () =
   // Kill-switch hala once gelir: strict, kapali bir ogeyi acmamali.
   const iEnabled = SRC.indexOf('!truthy(el.enabled)');
   const iStrict = SRC.indexOf('let strict = false;');
-  assert.ok(iEnabled > 0 && iEnabled < iStrict, "enabled kontrolu strict'ten once olmali");
+  assert.ok(iEnabled > 0, "enabled kontrolu strict'ten once olmali");
+  assert.ok(iEnabled < iStrict, "enabled kontrolu strict'ten once olmali");
 });
 
 test('VE3: Crypto Hub SIKI DEGIL ama normal kullaniciya KAPALI', () => {

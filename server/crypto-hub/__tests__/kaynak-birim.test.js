@@ -308,7 +308,10 @@ test('KR7 yol KAYDI: yalniz kayitli yaziya acik; olu / tahmin / kapsam disi YAZI
   const yollar = KR.YOL_KAYDI.map((k) => `${k.app}:${k.yol}`);
   assert.equal(new Set(yollar).size, yollar.length);
   for (const k of KR.YOL_KAYDI.filter((x) => x.durum === 'kayitli')) {
-    assert.ok(k.kap && k.kanit && KR.BILESEN_RE.test(k.yol) && KR.KAP_RE.test(k.kap), k.yol);
+    assert.ok(k.kap, k.yol);
+    assert.ok(k.kanit, k.yol);
+    assert.ok(KR.BILESEN_RE.test(k.yol), k.yol);
+    assert.ok(KR.KAP_RE.test(k.kap), k.yol);
   }
   // Is yuku -> kayit: ad <release>-<is>, tur da eslesmeli.
   const ar = KR.isYukuKayitlari(

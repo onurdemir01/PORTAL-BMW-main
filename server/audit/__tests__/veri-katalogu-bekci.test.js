@@ -82,10 +82,8 @@ function portalCreateTablolari() {
 test('VB1 Portal kodundaki her CREATE TABLE katalogda (db=Portal)', () => {
   const bulunan = portalCreateTablolari();
   assert.ok(bulunan.size >= 100, `toplayici bozuk: yalniz ${bulunan.size} CREATE TABLE okundu`);
-  assert.ok(
-    bulunan.has('portal_users') && bulunan.has('ai_conversations'),
-    'bilinen tablolar okunamadi'
-  );
+  assert.ok(bulunan.has('portal_users'), 'bilinen tablolar okunamadi');
+  assert.ok(bulunan.has('ai_conversations'), 'bilinen tablolar okunamadi');
   const portal = katalogAdlari('Portal');
   const eksik = [...bulunan.entries()].filter(([k]) => !portal.has(k)).map(([, v]) => v);
   assert.deepEqual(
@@ -316,10 +314,8 @@ test('VB5 Portal kodunun dbo.X ile okudugu her tablo katalogda', () => {
     bulunan.size >= 30,
     `toplayici bozuk: Portal kodunda yalniz ${bulunan.size} dbo.X okundu`
   );
-  assert.ok(
-    bulunan.has('ekip_infos') && bulunan.has('inventory'),
-    'bilinen TBMWANS okumalari gorulmedi'
-  );
+  assert.ok(bulunan.has('ekip_infos'), 'bilinen TBMWANS okumalari gorulmedi');
+  assert.ok(bulunan.has('inventory'), 'bilinen TBMWANS okumalari gorulmedi');
   const hepsi = katalogAdlari();
   const eksik = [...bulunan.entries()].filter(([k]) => !hepsi.has(k)).map(([, v]) => v);
   assert.deepEqual(

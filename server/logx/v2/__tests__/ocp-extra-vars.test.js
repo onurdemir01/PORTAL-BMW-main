@@ -325,7 +325,9 @@ test('slugPart(): dosya adina guvenli, kirpilmis parca uretir', () => {
 test('MAX_TARGETS: sunucu tarafinda ust sinir TANIMLI', () => {
   const { MAX_TARGETS } = require('../ocp.cjs');
   // Sinirsiz olsaydi tek POST ile yuzlerce `oc login` + pod taramasi tetiklenebilirdi.
-  assert.ok(Number.isInteger(MAX_TARGETS) && MAX_TARGETS > 0 && MAX_TARGETS <= 100);
+  assert.ok(Number.isInteger(MAX_TARGETS));
+  assert.ok(MAX_TARGETS > 0);
+  assert.ok(MAX_TARGETS <= 100);
 });
 
 // BICIM KAPISI (2026-10-02): istemci AppNameStep yazarken uyariyor ama ekran bir

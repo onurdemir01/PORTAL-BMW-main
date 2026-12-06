@@ -349,7 +349,8 @@ test('PA11 UCLAR KAPIYA BAGLI: run (Legacy+Openshift) ve poddelete; dump KAPSAM 
   // dump ucu KAPSAM DISI olmali (salt tani)
   const dBas = IDX.indexOf("'/api/opsx/dump/openshift'");
   const dSon = IDX.indexOf("'/api/opsx/poddelete/openshift'");
-  assert.ok(dBas > 0 && dSon > dBas, 'uc siralamasi beklenenden farkli');
+  assert.ok(dBas > 0, 'uc siralamasi beklenenden farkli');
+  assert.ok(dSon > dBas, 'uc siralamasi beklenenden farkli');
   assert.ok(
     !IDX.slice(dBas, dSon).includes('opsxProductionKapisi('),
     'dump ucu da onaya sokulmus - kullanici restart dedi, tani akisi beklememeli'
@@ -429,7 +430,11 @@ test('PA13 BILET LIMIT TASIR: detail.ask_limit_on_launch + resolvedLaunchOptions
 test('PA12 KAPI COZUMDEN SONRA cagrilir ve KATALOGDAN COZULMUS degerleri olcer', () => {
   // Istemcinin gonderdigi env/tenant DEGIL: resolveOpenshiftTargets'in dogruladigi.
   assert.ok(
-    /ocEnvForGate = envKey;/.test(IDX) && /ocTenantForGate = tenantKey;/.test(IDX),
+    /ocEnvForGate = envKey;/.test(IDX),
+    'OpenShift dali kapiya katalogdan cozulmus env/tenant tasimiyor'
+  );
+  assert.ok(
+    /ocTenantForGate = tenantKey;/.test(IDX),
     'OpenShift dali kapiya katalogdan cozulmus env/tenant tasimiyor'
   );
   // "Tum cluster'lar" secildiginde grubun TAMAMI olcume girmeli

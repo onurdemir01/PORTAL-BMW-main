@@ -318,13 +318,13 @@ const OpsXWizardPage: React.FC = () => {
   } = useOnaySonrasiTakip(bekleyenTalep, ({ jobId, awxServerId }) => {
     setResult((onceki) =>
       onceki
-        ? ({
+        ? {
             ...onceki,
             pendingApproval: false,
             jobId,
             awxServerId,
             status: 'pending'
-          } as typeof onceki)
+          }
         : onceki
     );
     if (podDeleteMode) {

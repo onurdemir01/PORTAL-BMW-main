@@ -264,10 +264,8 @@ test('KM1 karar matrisi: her hucrede alti degismez', async (t) => {
 
     // (3) her ret 4xx + mesaj
     if (['engel', 'oco_iste', 'oco_ret', 'oco_gecti'].includes(b.sonuc)) {
-      assert.ok(
-        r.status >= 400 && r.status < 500,
-        `${ad}: ret ${r.status} — 5xx govdesi kullaniciya ULASMAZ`
-      );
+      assert.ok(r.status >= 400, `${ad}: ret ${r.status} — 5xx govdesi kullaniciya ULASMAZ`);
+      assert.ok(r.status < 500, `${ad}: ret ${r.status} — 5xx govdesi kullaniciya ULASMAZ`);
       assert.ok(typeof j.message === 'string' && j.message.length > 20, `${ad}: ret mesajsiz`);
       assert.equal(j.ok, false, ad);
     } else {
@@ -546,7 +544,8 @@ test('KM5 SMART bileti acilamazsa: 4xx + asil kod govdede, is BASLAMAZ, satir YA
     smartApproval: { ...sim.SMART_HAZIR, metadataFields: 'Baslik: {{ scalex.olmayanAlan }}' }
   };
   const r2 = await sim.calistir({ ocoNumber: OCO_NO });
-  assert.ok(r2.status >= 400 && r2.status < 500, `${r2.status} ${r2.metin}`);
+  assert.ok(r2.status >= 400, `${r2.status} ${r2.metin}`);
+  assert.ok(r2.status < 500, `${r2.status} ${r2.metin}`);
   assert.match(r2.json.message, /olmayanAlan/, 'hangi degiskenin eksik oldugu soylenmiyor');
   assert.equal(sim.kayit.smartTalepleri.length, 0, 'bozuk sablonla bilet ACILDI');
   assert.equal(sim.baslatmalar().length, 0);

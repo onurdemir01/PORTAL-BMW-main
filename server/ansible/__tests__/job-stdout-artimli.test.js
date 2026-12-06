@@ -61,7 +61,11 @@ function gercekGetJobOutput(port) {
     '\n}',
     RUNNER_SRC.indexOf('return { output, artimliKullanildi: false };', g)
   );
-  assert.ok(k > 0 && i > k && j > i && g > j && gs > g, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(k > 0, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(i > k, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(j > i, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(g > j, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(gs > g, 'kaynak cikarimi bozuldu — desen degismis');
 
   const govde =
     `${RUNNER_SRC.slice(k, i)}\n` +
@@ -248,7 +252,8 @@ test('JS11 arsivlenen metin ARTIMLARDAN turemez — arsiv terminal cekimden geli
   const i = kod.indexOf("app.get('/api/ansible/ss/job-status/");
   const arsiv = kod.indexOf('INSERT INTO ansible_job_output', i);
   const cekim = kod.indexOf('getJobOutputOnServer', i);
-  assert.ok(cekim > 0 && arsiv > cekim, 'arsiv yazimi cekimden once — siralama bozuldu');
+  assert.ok(cekim > 0, 'arsiv yazimi cekimden once — siralama bozuldu');
+  assert.ok(arsiv > cekim, 'arsiv yazimi cekimden once — siralama bozuldu');
   // Cekim `bittiMi` HESAPLANDIKTAN sonra olmali, yoksa terminal ayrimi yapilamaz.
   assert.ok(kod.indexOf('const bittiMi', i) < cekim, 'bittiMi cekimden SONRA hesaplaniyor');
 });

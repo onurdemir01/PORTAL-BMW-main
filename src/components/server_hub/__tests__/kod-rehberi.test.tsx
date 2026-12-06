@@ -133,7 +133,7 @@ describe('Bulgular kodları', () => {
     const cipler = screen
       .getAllByRole('button', { pressed: false })
       .filter((b) => /\d$/.test(b.textContent || ''));
-    expect(cipler.length).toBe(2);
+    expect(cipler).toHaveLength(2);
     expect(cipler.every((b) => !/[A-Z]{3,}_[A-Z]/.test(b.textContent || ''))).toBe(true);
     fireEvent.click(cipler.find((b) => b.getAttribute('title') === 'REBOOT_RISK')!);
     await waitFor(() => expect(screen.queryByText('app2 kapalı')).toBeNull());

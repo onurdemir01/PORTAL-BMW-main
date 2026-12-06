@@ -576,10 +576,8 @@ test('SE11 uctan uca: dokumler + sahte ND / SPA -> Servisler ucu yaniti', async 
   assert.equal(wf.uygulamalar.find((x) => x.key === 'ns-prod/wf-b').uygunluk, 'ihlal');
   const govde = JSON.stringify(r);
   assert.ok(!/\b\d{1,3}(\.\d{1,3}){3}\b/.test(govde), 'IP sizmamali');
-  assert.ok(
-    !govde.includes('f1f1f1f1f1f1') && !govde.includes('e'.repeat(64)),
-    'ham sha sizmamali'
-  );
+  assert.ok(!govde.includes('f1f1f1f1f1f1'), 'ham sha sizmamali');
+  assert.ok(!govde.includes('e'.repeat(64)), 'ham sha sizmamali');
 
   // ND okunamadi: yanit yine doner, uygunluk bilinmiyor
   const r2 = await idx._servisEnvanterForTest({
@@ -768,7 +766,8 @@ test('SE17 Admin olmayan da networkDomain alir (yanit rolden bagimsiz)', async (
   };
   const kullanici = await cagir('User');
   assert.equal(kullanici.ok, true);
-  assert.ok(Array.isArray(kullanici.filolar) && kullanici.nd, 'Admin olmayana yanit eksik gitti');
+  assert.ok(Array.isArray(kullanici.filolar), 'Admin olmayana yanit eksik gitti');
+  assert.ok(kullanici.nd, 'Admin olmayana yanit eksik gitti');
   assert.equal(kullanici.nd.yetkiYok, undefined);
   const admin = await cagir('Admin');
   const sabit = (y) => JSON.stringify({ ...y, generatedAt: null });

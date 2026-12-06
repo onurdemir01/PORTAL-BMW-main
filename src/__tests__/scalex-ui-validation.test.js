@@ -246,7 +246,11 @@ test('U12 playbook degisken adlari ekranda GORUNMUYOR', () => {
       'verification_timeout'
     ]) {
       assert.ok(
-        !visible.includes(`>${v}`) && !new RegExp(`"[^"]*${v}[^"]*"\\s*[},]`).test(visible),
+        !visible.includes(`>${v}`),
+        `${NAMES[i]}: playbook degiskeni "${v}" kullaniciya gosteriliyor`
+      );
+      assert.ok(
+        !new RegExp(`"[^"]*${v}[^"]*"\\s*[},]`).test(visible),
         `${NAMES[i]}: playbook degiskeni "${v}" kullaniciya gosteriliyor`
       );
     }
@@ -456,10 +460,8 @@ test('U26 sayfa uc yerde de AYNI anahtarla kayitli', () => {
   assert.match(app, /path='\/scalex'/);
   assert.match(elements, /id: 'ScaleX'/);
   assert.match(elements, /route: '\/scalex'/);
-  assert.ok(
-    elements.includes("'ScaleX'") && /itemIds:.*ScaleX/.test(elements),
-    'nav grubuna eklenmemis'
-  );
+  assert.ok(elements.includes("'ScaleX'"), 'nav grubuna eklenmemis');
+  assert.ok(/itemIds:.*ScaleX/.test(elements), 'nav grubuna eklenmemis');
 });
 
 test('U27 sayfa route bazli code-splitting ile yukleniyor', () => {

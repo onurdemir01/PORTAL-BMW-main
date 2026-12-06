@@ -4,6 +4,16 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (K19: test dosyalarındaki bütün bulgular, tip düzeyi temizlik, 2026-12-06)
+
+- **Test kapsamlı kurallar (test dosyalarında kalan tek bulgular, 624 → 0):**
+  - S9073 bileşik assert (433): `assert.ok(A && B, mesaj)` → `assert.ok(A, mesaj); assert.ok(B, mesaj);` (AST aracı, 428 yer; 5 yer elle: yan etkili olabilecek mesaj bir kez hesaplanıp değişkene alındı). Eşdeğer: A yanlışsa ilk assert fırlatır, B eskisi gibi hiç değerlendirilmez. Kırmızı olduğunda artık hangi koşulun düştüğü görünür.
+  - S5906 en belirgin eşleştirici (185): `expect(x.length).toBe(n)` → `expect(x).toHaveLength(n)`, `toBe(null)` → `toBeNull()`.
+  - S8968 (5): yerelde (CI dışı / Windows) erken dönen beş test artık `t.skip(gerekçe)` ile atlandığını söylüyor; eskiden sessizce "geçti" görünüyordu. CI'da (`CI=true`) aynı kapı olarak koşarlar.
+  - S5914 (1): her zaman geçen `expect(true).toBe(true)` kurulum testi, jsdom ve jest-dom eşleştiricilerinin gerçekten yüklendiğini sınıyor.
+- **Tip düzeyi (çalışma zamanı aynı; derlemede silinir):** S4325 gereksiz `as` / `!` (85; `typescript-eslint` `no-unnecessary-type-assertion` düzeltmesi, iki yerde dönüşüm yerine tip yüklemi; kuralın yanlışlıkla gereksiz saydığı, tip denetiminin istediği üç dönüşüm yerinde bırakıldı). S1128 kullanılmayan import (27): `KosuAyrinti` hiç çağırmadığı `bellekDetayVar`'ı içe alıyordu; fonksiyon eklendiği 11-04'ten beri hiçbir yerde kullanılmamış, silindi. S3863 aynı modülden iki import birleşti (7 dosya).
+- **S7748** sıfır kesirli sayı (35): `100.0` → `100` (aynı sayı).
+
 ### Fixed (Denetim › Init Script / Deployment Scripts: etiketsiz kök seçimi ve arama kutusu, 2026-12-05)
 
 - `npm run ui:tarama` (gerçek tarayıcı, 158 ölçüm): uygulama genelinde çökme, konsol hatası, ham JSON, taşma ve kontrast bulgusu yok; tek bulgu Denetim › Init Script ve Deployment Scripts sekmelerinde kök dizin seçimi ile "script ara / sunucu ara" kutusunun erişilebilir adı yoktu (ekran okuyucu adsız okur). `aria-label` eklendi ("Kök dizin", "Script ara" / "Sunucu ara"); yeniden tarama 0 bulgu.

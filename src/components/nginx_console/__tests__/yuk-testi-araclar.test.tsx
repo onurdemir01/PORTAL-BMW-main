@@ -268,7 +268,7 @@ describe('Yük Testi — Araçlar görünümü', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30000);
     });
-    expect(api.araclar.mock.calls.length).toBe(sonra);
+    expect(api.araclar.mock.calls).toHaveLength(sonra);
     vi.useRealTimers();
     api.araclar.mockResolvedValue(
       araclarNormalle(

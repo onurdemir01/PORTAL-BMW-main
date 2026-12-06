@@ -212,14 +212,10 @@ test('NT4 okuyucu: olculemedi / yok / var, kolon yedegi, dogrulama', async () =>
   );
   assert.deepEqual([r.durum, r.taramaTarihi, r.satirlar.length], ['yok', '2026-10-19', 0]);
   const q = s.sorgular.find((x) => x.q.includes('location_path'));
-  assert.ok(
-    q.params.some((p) => p.name === 'e' && p.value === 'TEST') &&
-      q.params.some((p) => p.name === 's' && p.value === 'WEBFORMS')
-  );
-  assert.ok(
-    !q.q.includes('WEBFORMS') && !q.q.includes("'TEST'"),
-    'ortam / servis sorguya metin olarak gomuldu'
-  );
+  assert.ok(q.params.some((p) => p.name === 'e' && p.value === 'TEST'));
+  assert.ok(q.params.some((p) => p.name === 's' && p.value === 'WEBFORMS'));
+  assert.ok(!q.q.includes('WEBFORMS'), 'ortam / servis sorguya metin olarak gomuldu');
+  assert.ok(!q.q.includes("'TEST'"), 'ortam / servis sorguya metin olarak gomuldu');
   // Eski semada opsiyonel kolon yok: yalniz SQL Server 207 ile kolonsuz sorguya duser.
   s = sahteSql((q2) => {
     if (q2.includes('MAX(scan_date)')) {
@@ -379,7 +375,8 @@ test('NT6 runner: survey yerelOkuma tasir; launch-ss read i kapilardan once redd
   const s0 = src.indexOf("app.get('/api/ansible/survey/:serverId/:templateId'");
   const s1 = src.indexOf('app.', s0 + 10);
   const survey = src.slice(s0, src.indexOf('\n  });', s0));
-  assert.ok(s0 > 0 && s1 > s0);
+  assert.ok(s0 > 0);
+  assert.ok(s1 > s0);
   assert.match(
     survey,
     /const yerelOkuma = require\('\.\.\/selfservice\/nginx-tanim-okuma\.cjs'\)\.yerelOkumaOf\(detail\);/
@@ -394,7 +391,8 @@ test('NT6 runner: survey yerelOkuma tasir; launch-ss read i kapilardan once redd
   );
   const gates = src.indexOf("require('./change-gates.cjs').runChangeGates(");
   const plan = src.indexOf('await resolveSsLaunchPlan(server, templateId, {');
-  assert.ok(kapi > plan && kapi < gates, 'read kapisi change-gates (OCO / Smart) oncesinde degil');
+  assert.ok(kapi > plan, 'read kapisi change-gates (OCO / Smart) oncesinde degil');
+  assert.ok(kapi < gates, 'read kapisi change-gates (OCO / Smart) oncesinde degil');
   const blok = src.slice(kapi - 40, kapi + 600);
   // kosul kendisi (yanina "false &&" gibi bir sey eklenmemis) ve dogrudan 400 doner
   assert.match(

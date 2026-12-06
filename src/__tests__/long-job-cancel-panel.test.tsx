@@ -281,7 +281,7 @@ describe('LongJobCancelPanel', () => {
     render(<LongJobCancelPanel summary={[]} />);
     const son = await screen.findByTestId('ljc-tick');
     const kirmizi = son.querySelectorAll('tr[data-problem="1"]');
-    expect(kirmizi.length).toBe(2);
+    expect(kirmizi).toHaveLength(2);
     for (const tr of Array.from(kirmizi)) {
       expect(tr.className).toMatch(/bg-red-50/);
     }

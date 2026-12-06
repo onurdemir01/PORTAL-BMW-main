@@ -263,10 +263,8 @@ test('RG1 gercek R2 sayilari: ozet tablo kolonlari is ciktisiyla ayni; reload ad
     }
   }
   // Dropped (4 / 63): GECERSIZ adimda doyma nedeni yazilmaz, adim uyarisi olarak kalir.
-  assert.ok(
-    adimlar[1].ham.uyarilar.includes('dropped_iterations=4') &&
-      adimlar[3].ham.uyarilar.includes('dropped_iterations=63')
-  );
+  assert.ok(adimlar[1].ham.uyarilar.includes('dropped_iterations=4'));
+  assert.ok(adimlar[3].ham.uyarilar.includes('dropped_iterations=63'));
   assert.ok(
     adimlar.every((a) => a.hostCpuOrt === 4),
     'sentetik host CPU %4 (32 / 800 tik)'
