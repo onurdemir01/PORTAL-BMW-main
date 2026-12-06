@@ -286,6 +286,5 @@ Limitler kullanıcı başına: log analizi 10/saat, AI Analist sohbeti 20/saat.
 npx tsc --noEmit
 
 # Yerel giriş (LDAP kapalıyken)
-# Kullanıcı: admin  Şifre: admin
 ```
 
