@@ -11,8 +11,9 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
   - S5906 en belirgin eşleştirici (185): `expect(x.length).toBe(n)` → `expect(x).toHaveLength(n)`, `toBe(null)` → `toBeNull()`.
   - S8968 (5): yerelde (CI dışı / Windows) erken dönen beş test artık `t.skip(gerekçe)` ile atlandığını söylüyor; eskiden sessizce "geçti" görünüyordu. CI'da (`CI=true`) aynı kapı olarak koşarlar.
   - S5914 (1): her zaman geçen `expect(true).toBe(true)` kurulum testi, jsdom ve jest-dom eşleştiricilerinin gerçekten yüklendiğini sınıyor.
-- **Tip düzeyi (çalışma zamanı aynı; derlemede silinir):** S4325 gereksiz `as` / `!` (85; `typescript-eslint` `no-unnecessary-type-assertion` düzeltmesi, iki yerde dönüşüm yerine tip yüklemi; kuralın yanlışlıkla gereksiz saydığı, tip denetiminin istediği üç dönüşüm yerinde bırakıldı). S1128 kullanılmayan import (27): `KosuAyrinti` hiç çağırmadığı `bellekDetayVar`'ı içe alıyordu; fonksiyon eklendiği 11-04'ten beri hiçbir yerde kullanılmamış, silindi. S3863 aynı modülden iki import birleşti (7 dosya).
+- **Tip düzeyi (çalışma zamanı aynı; derlemede silinir):** S4325 gereksiz `as` / `!` (85; `typescript-eslint` `no-unnecessary-type-assertion` düzeltmesi, iki yerde dönüşüm yerine tip yüklemi; kuralın yanlışlıkla gereksiz saydığı, tip denetiminin istediği üç dönüşüm yerinde bırakıldı). S1128 kullanılmayan import (29): `KosuAyrinti` hiç çağırmadığı `bellekDetayVar`'ı içe alıyordu; fonksiyon eklendiği 11-04'ten beri hiçbir yerde kullanılmamış, silindi. S3863 aynı modülden iki import birleşti (7 dosya).
 - **S7748** sıfır kesirli sayı (35): `100.0` → `100` (aynı sayı).
+- **K19:** ölçüm 45638 → **44834** (−804), tavan oraya indi; bütün puanlar A, 0 bug, 0 zafiyet, borç oranı %3,0 → %2,9. Test dosyalarında açık bulgu kalmadı. Kaynak metnine bakan iki bekçi (IR9, IS3) aynı koşulun `as`'sız yazımını bekleyecek biçimde güncellendi.
 
 ### Fixed (README: yerel giriş notu, 2026-12-06)
 

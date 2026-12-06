@@ -22,8 +22,7 @@ import {
   type AppAramaSonucu,
   type AppDetay,
   type AppSureler,
-  type AppTip,
-  type OcpDetay
+  type AppTip
 } from '@/api/appHubApi';
 import LoadError from '@/components/common/LoadError';
 import Button from '@/components/common/Button';

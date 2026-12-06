@@ -27,8 +27,7 @@ import {
   type BmwIsGirdi,
   type BmwNot,
   type BmwOzet,
-  type BmwDurum,
-  type BmwOncelik
+  type BmwDurum
 } from '@/api/bmwHubApi';
 import {
   DURUMLAR,
