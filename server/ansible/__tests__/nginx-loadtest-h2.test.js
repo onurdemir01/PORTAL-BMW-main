@@ -205,7 +205,8 @@ test('NA9 (e) on_kontrol.sh: h2 --http2, curl h2siz red YOK (yollar h1, ALPN ope
   assert.ok(o.includes('[ -n "$HTTP_SURUM" ] && a+=("$HTTP_SURUM")'));
   const h2 = o.indexOf('if [ "$PROTOKOL" = h2 ]; then\n    printf \'curl_h2\\t%d\\n\' "$ch2"');
   const xargs = o.indexOf('| xargs -0 -n 1 -P "$PARALEL" bash "$0" _tek');
-  assert.ok(h2 > 0 && xargs > h2, 'curl_h2 satiri isteklerden (xargs) ONCE');
+  assert.ok(h2 > 0, 'curl_h2 satiri isteklerden (xargs) ONCE');
+  assert.ok(xargs > h2, 'curl_h2 satiri isteklerden (xargs) ONCE');
   assert.ok(!o.includes('red "curl HTTP/2 desteklemiyor'), 'curl h2siz artik red DEGIL');
   assert.ok(
     o.includes(
@@ -221,10 +222,9 @@ test('NA9 (e) on_kontrol.sh: h2 --http2, curl h2siz red YOK (yollar h1, ALPN ope
   const ozet = o.indexOf('END { printf "OZET\\t');
   const curlYol = o.indexOf('if [ "$PROTOKOL" = h2 ] && [ "$ch2" = 1 ]; then', ozet);
   const osslYol = o.indexOf('elif [ "$PROTOKOL" = h2 ]; then', curlYol);
-  assert.ok(
-    ozet > 0 && curlYol > ozet && osslYol > curlYol,
-    'alpn satirlari OZET sonrasi: curl yolu, sonra openssl yolu'
-  );
+  assert.ok(ozet > 0, 'alpn satirlari OZET sonrasi: curl yolu, sonra openssl yolu');
+  assert.ok(curlYol > ozet, 'alpn satirlari OZET sonrasi: curl yolu, sonra openssl yolu');
+  assert.ok(osslYol > curlYol, 'alpn satirlari OZET sonrasi: curl yolu, sonra openssl yolu');
   assert.equal(
     o.indexOf("printf 'alpn_kaynak\\tcurl\\n'", curlYol) > curlYol &&
       o.indexOf("printf 'alpn_kaynak\\tcurl\\n'", curlYol) < osslYol,
@@ -264,7 +264,8 @@ test('NA9 (f) wrk_kos.sh: yalniz h1, istemci dosyasinda protokol h1 / protokol_u
   const hata = w.indexOf(
     '[ "$PROTOKOL" = h1 ] || hata "wrk yalniz HTTP/1.1 konusur (PROTOKOL=$PROTOKOL)"'
   );
-  assert.ok(hata > 0 && hata < w.indexOf('"$WRK" -v'), 'PROTOKOL denetimi wrk cagrisindan ONCE');
+  assert.ok(hata > 0, 'PROTOKOL denetimi wrk cagrisindan ONCE');
+  assert.ok(hata < w.indexOf('"$WRK" -v'), 'PROTOKOL denetimi wrk cagrisindan ONCE');
   assert.ok(w.includes('NUM["http2"] = 0; STR["protokol"] = "h1"; NUM["protokol_uyumsuz"] = 0'));
   assert.match(w, /^KOLONLAR="[^"]*,deneme,protokol,protokol_uyumsuz"$/m);
   assert.match(

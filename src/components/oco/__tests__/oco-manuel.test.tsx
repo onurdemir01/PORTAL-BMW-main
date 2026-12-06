@@ -157,7 +157,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi'] });
     expect(await screen.findByText('elle 1')).toBeTruthy();
     expect(screen.getByText('servis 101')).toBeTruthy();
-    expect(screen.getAllByText('manuel').length).toBe(2);
+    expect(screen.getAllByText('manuel')).toHaveLength(2);
     // OCO no'lu olay kopyalanabilir #777; OCO'suzda numara yok, iç kimlik (#-1) hiç görünmez.
     expect(screen.getByText('#777')).toBeTruthy();
     expect(screen.queryByText('#-1')).toBeNull();
@@ -220,9 +220,9 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
       bitis: ''
     });
     await waitFor(() =>
-      expect(cagrilar.filter((c) => c.url === '/api/oco/manuel' && c.method === 'GET').length).toBe(
-        okumaOnce + 1
-      )
+      expect(
+        cagrilar.filter((c) => c.url === '/api/oco/manuel' && c.method === 'GET')
+      ).toHaveLength(okumaOnce + 1)
     );
     expect(await screen.findByText('Gece bakımı')).toBeTruthy();
   });
@@ -380,7 +380,7 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     expect((await within(pencere).findByRole('alert')).textContent).toBe(red);
     expect(screen.getByTestId('oco-manuel-sil')).toBeTruthy();
     // Satir listede kalir (bir kez listede, bir kez onay metninde).
-    expect(screen.getAllByText('elle 1').length).toBe(2);
+    expect(screen.getAllByText('elle 1')).toHaveLength(2);
   });
 
   it('OM-U9 kayıt sürerken ikinci gönderim yeni POST açmaz', async () => {
@@ -400,10 +400,10 @@ describe('OCO Takvimi — elle eklenen olaylar', () => {
     fireEvent.submit(form);
     fireEvent.submit(form);
     fireEvent.submit(form);
-    await waitFor(() => expect(cagrilar.filter((c) => c.method === 'POST').length).toBe(1));
+    await waitFor(() => expect(cagrilar.filter((c) => c.method === 'POST')).toHaveLength(1));
     birak();
     await waitFor(() => expect(screen.queryByTestId('oco-manuel-form')).toBeNull());
-    expect(cagrilar.filter((c) => c.method === 'POST').length).toBe(1);
+    expect(cagrilar.filter((c) => c.method === 'POST')).toHaveLength(1);
   });
 
   it('OM-U10 Manuel süzgecinde son olay silinince Tümü geçerli olur, OCO listesi görünür', async () => {

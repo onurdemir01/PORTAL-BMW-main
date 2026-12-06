@@ -207,7 +207,7 @@ export interface IsZamani {
  */
 export function isZamani(is: VeriIsi, vs: SpaOzetVeriSagligi | null | undefined): IsZamani {
   const kaynak = `${is.ad} (${is.playbook}): ${is.ne}`;
-  const k = vs?.[is.id] as (SpaOzetKaynak & Record<string, unknown>) | undefined;
+  const k = vs?.[is.id];
   if (!k) {
     return { metin: 'okunamadı', bayat: true, ipucu: `${kaynak}\nVeri sağlığı okunamadı.` };
   }
@@ -255,7 +255,7 @@ export function dokumOzeti(
   vs: SpaOzetVeriSagligi | null | undefined,
   haric?: NcFiloBilgisi['haric'] | null
 ): DokumOzeti {
-  const d = vs?.dokum as (SpaOzetKaynak & Record<string, unknown>) | undefined;
+  const d = vs?.dokum;
   const kaynak = [
     'Nginx Hub dökümü (nginx_console_fetch): SPA filolarının sunucu dökümü',
     haric?.length ? `Filo dışında kalan sunucular: ${haric.map(haricMetni).join(', ')}` : ''
@@ -271,7 +271,7 @@ export function dokumOzeti(
     .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
   const n = Number(d.n);
   const bayat = d.durum !== 'taze';
-  const ipucu = [kaynak, `durum: ${kaynakDurumMetni(d.durum)}`, kaynakIpucu('dokum', vs!)]
+  const ipucu = [kaynak, `durum: ${kaynakDurumMetni(d.durum)}`, kaynakIpucu('dokum', vs)]
     .filter(Boolean)
     .join('\n');
   if (!enEski || !Number.isFinite(n) || n <= 0) {

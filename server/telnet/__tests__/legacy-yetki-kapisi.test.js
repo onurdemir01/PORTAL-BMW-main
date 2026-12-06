@@ -43,7 +43,8 @@ test('TY1 `/hosts` kisitli uygulamanin SUNUCU LISTESINI vermez', () => {
   // Kapi `hostsForApp`tan ONCE gelmeli; sonra gelirse liste zaten okunmus olur.
   const kapi = d.indexOf('assertAllowed');
   const okuma = d.indexOf('hostsForApp(');
-  assert.ok(kapi >= 0 && okuma > kapi, 'kapi listeyi OKUDUKTAN sonra calisiyor');
+  assert.ok(kapi >= 0, 'kapi listeyi OKUDUKTAN sonra calisiyor');
+  assert.ok(okuma > kapi, 'kapi listeyi OKUDUKTAN sonra calisiyor');
   assert.doesNotMatch(
     d,
     esnek(/if\s*\(\s*(true|false|0|null|undefined)\s*\)/),
@@ -61,7 +62,8 @@ test('TY2 legacy `run` ISLEMIN KENDISINI de kapidan gecirir', () => {
   assert.match(d, /assertAllowed\(\s*\n?\s*'legacy_app'/, 'legacy run kisitlamasiz calisiyor');
   const kapi = d.indexOf('assertAllowed');
   const calistirma = d.indexOf('limitHosts');
-  assert.ok(kapi >= 0 && (calistirma < 0 || calistirma > kapi), 'kapi calistirmadan SONRA');
+  assert.ok(kapi >= 0, 'kapi calistirmadan SONRA');
+  assert.ok(calistirma < 0 || calistirma > kapi, 'kapi calistirmadan SONRA');
 });
 
 test('TY3 HER kapi PAYLASILAN modulu kullanir (yerel taklit kabul edilmez)', () => {

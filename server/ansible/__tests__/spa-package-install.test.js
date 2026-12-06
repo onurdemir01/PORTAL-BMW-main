@@ -120,7 +120,8 @@ test('SPI2 playbook: play ve gorev adlari Ingilizce ASCII', () => {
 test('SPI3 playbook: set_stats son fail gorevinden ONCE ve kosulsuz', () => {
   const iStats = PB.indexOf('ansible.builtin.set_stats');
   const iFail = PB.lastIndexOf('ansible.builtin.fail');
-  assert.ok(iStats > 0 && iFail > iStats, 'set_stats son fail oncesinde degil');
+  assert.ok(iStats > 0, 'set_stats son fail oncesinde degil');
+  assert.ok(iFail > iStats, 'set_stats son fail oncesinde degil');
   assert.match(PB, /spa_package_install_result:/);
   const stats = gorev('spa_package_install_result is published');
   assert.ok(!/\n\s+when:/.test(stats), 'set_stats kosullu');
@@ -1244,7 +1245,8 @@ test(
         // 64 KB parcalar: 1 MB'a 16 parca; boru tamponu birkac parca daha alir. Sinirsiz indirme
         // 1000 parcanin (64 MB) hepsini yazar.
         const yazilan = Number(fs.readFileSync(`${d.calls}.stream`, 'utf8').trim());
-        assert.ok(yazilan >= 16 && yazilan < 100, `akan govde kesilmedi: ${yazilan} parca`);
+        assert.ok(yazilan >= 16, `akan govde kesilmedi: ${yazilan} parca`);
+        assert.ok(yazilan < 100, `akan govde kesilmedi: ${yazilan} parca`);
         assert.equal(fs.existsSync(hysDir(d)), false);
       });
     }
@@ -2334,7 +2336,8 @@ test(
       assert.ok(okunur(sconf).includes(sunucuConfSatiri(ORIGIN)), okunur(sconf));
       const dog = dogrulamaCagrisi(s.calls);
       assert.equal(dog.length, 2, dog.join('\n'));
-      assert.ok(dog[0].includes(' -w ') && dog[0].endsWith(`${APP}-${NS}.apps.invalid/`));
+      assert.ok(dog[0].includes(' -w '));
+      assert.ok(dog[0].endsWith(`${APP}-${NS}.apps.invalid/`));
       assert.ok(dog[1].includes(` -H Origin: ${SOMUT} `), dog[1]);
       assert.ok(dog[1].includes(`--resolve ${APP}-${NS}.apps.invalid:443:192.0.2.10`));
       assert.ok(

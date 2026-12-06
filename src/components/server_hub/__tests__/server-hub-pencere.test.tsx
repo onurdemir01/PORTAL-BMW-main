@@ -454,7 +454,7 @@ describe('Sunucu ayrıntı penceresi', () => {
     });
     expect(toastM.success).toHaveBeenCalledWith('Uygulandı: OK — uygulandı');
     expect(screen.queryByRole('dialog', { name: 'Düzelt — apache_comment_vhost' })).toBeNull();
-    await waitFor(() => expect(m.overview.mock.calls.length).toBe(listeOnce + 1));
+    await waitFor(() => expect(m.overview.mock.calls).toHaveLength(listeOnce + 1));
     expect(m.host).toHaveBeenLastCalledWith('ORCJAP01', true);
   });
 

@@ -201,10 +201,8 @@ test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulan
       data: { 'app.properties': `db.password=${CM_PAROLA}` }
     });
     const g2 = h.durum.history.at(-1).params;
-    assert.ok(
-      !g2.includes(CM_PAROLA) &&
-        !g2.includes(Buffer.from(CM_PAROLA).toString('base64').slice(0, 12))
-    );
+    assert.ok(!g2.includes(CM_PAROLA));
+    assert.ok(!g2.includes(Buffer.from(CM_PAROLA).toString('base64').slice(0, 12)));
     assert.match(g2, /sha256/);
     // ESKI satirlar (/api/ansible/history cevabi): icerik ozetlenir.
     const eski = {

@@ -184,7 +184,8 @@ test('RB8 admin uclari yalnizca YONETICIYE acik', () => {
   // araliginda olculmeli.
   const listAt = idx.indexOf('"/admin/rbac-findings"');
   const delAt = idx.indexOf('"/admin/rbac-findings/:id"');
-  assert.ok(listAt > 0 && delAt > listAt, 'admin uclari bulunamadi — sinirlar kaymis');
+  assert.ok(listAt > 0, 'admin uclari bulunamadi — sinirlar kaymis');
+  assert.ok(delAt > listAt, 'admin uclari bulunamadi — sinirlar kaymis');
 
   const listRoute = idx.slice(listAt, delAt);
   assert.match(

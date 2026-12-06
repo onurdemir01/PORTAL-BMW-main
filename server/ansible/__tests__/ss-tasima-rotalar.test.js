@@ -442,9 +442,9 @@ test('ST7 tasi: tek transaction, yalniz baglanti kolonlari, onbellek yazilir', a
     assert.doesNotMatch(sorgu.sql, esnek(/DELETE FROM ansible_ss_items/));
   }
   const sira = o.cagrilar.map((c) => c[0]);
-  assert.ok(
-    sira.includes('setCustomCache') && sira.includes('invalidate') && sira.includes('reloadItems')
-  );
+  assert.ok(sira.includes('setCustomCache'));
+  assert.ok(sira.includes('invalidate'));
+  assert.ok(sira.includes('reloadItems'));
   assert.ok(sira.indexOf('setCustomCache') < sira.indexOf('reloadItems'));
   assert.deepEqual(
     o.deps.readCustom(3, 30),

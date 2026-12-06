@@ -7,8 +7,7 @@ import {
   type QuickLink
 } from '@/api/nobetciApi';
 import { Modal } from '@/components/common/Modal';
-import { UserCircleIcon } from '@heroicons/react/24/outline';
-import { PhoneIcon, CalendarIcon, LinkIcon } from '@heroicons/react/24/outline';
+import { UserCircleIcon, PhoneIcon, CalendarIcon, LinkIcon } from '@heroicons/react/24/outline';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import { fmtDate as formatDate } from '@/utils/datetime';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
@@ -502,12 +501,12 @@ export default function DutyRosterPage() {
               className="rounded-xl border px-3 py-1.5 text-sm outline-none bg-white transition-all"
               style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}
               onFocus={(e) => {
-                (e.target as HTMLInputElement).style.borderColor = 'var(--accent)';
-                (e.target as HTMLInputElement).style.boxShadow = '0 0 0 3px var(--accent-glow)';
+                e.target.style.borderColor = 'var(--accent)';
+                e.target.style.boxShadow = '0 0 0 3px var(--accent-glow)';
               }}
               onBlur={(e) => {
-                (e.target as HTMLInputElement).style.borderColor = 'var(--border)';
-                (e.target as HTMLInputElement).style.boxShadow = '';
+                e.target.style.borderColor = 'var(--border)';
+                e.target.style.boxShadow = '';
               }}
             />
             {filterMonth && (

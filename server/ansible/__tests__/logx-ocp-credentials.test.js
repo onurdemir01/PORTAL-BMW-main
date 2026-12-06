@@ -175,8 +175,9 @@ test('C2 kimlik dosyasi bulunamazsa is ACIK BIR MESAJLA DURUR', () => {
     const tasksAt = code.indexOf('  tasks:');
     const gateAt = code.indexOf('Kimlik dosyasi bulundu mu');
     const otherTask = code.indexOf('- name:', tasksAt);
+    assert.ok(gateAt > 0, `${f}: kimlik kapisi ilk gorev degil`);
     assert.ok(
-      gateAt > 0 && gateAt < code.indexOf('- name:', otherTask + 10),
+      gateAt < code.indexOf('- name:', otherTask + 10),
       `${f}: kimlik kapisi ilk gorev degil`
     );
 

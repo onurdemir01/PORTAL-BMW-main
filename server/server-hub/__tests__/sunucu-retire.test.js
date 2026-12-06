@@ -101,7 +101,8 @@ test('SR1 yalniz JBoss 7 (hepsi kapali) ve yalniz IHS (hepsi bos) aday; eylem yo
   assert.match(k.dogrulama.eksik, /JBoss \/ IHS dışı süreçler/);
   assert.ok(k.dogrulama.kontrol.some((x) => /^ps -eo user,comm/.test(x)));
   assert.ok(k.dogrulama.kontrol.some((x) => /CustomLog/.test(x)));
-  assert.ok(k.dogrulama.neden && k.dogrulama.kontrol.length >= 4);
+  assert.ok(k.dogrulama.neden);
+  assert.ok(k.dogrulama.kontrol.length >= 4);
 });
 
 test('SR2 IHS + JBoss 7 ayni makinede: ikisi birden aday', () => {

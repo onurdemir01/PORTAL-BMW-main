@@ -50,10 +50,10 @@ describe('OpsX sunucu secimi: ayni sunucuda iki JBoss 8 kurulumu', () => {
     );
     await screen.findByText('/usr/jboss8');
     const kutular = screen.getAllByRole('checkbox') as HTMLInputElement[];
-    expect(kutular.length).toBe(2);
+    expect(kutular).toHaveLength(2);
     const satir8 = screen.getByText('/usr/jboss8').closest('label') as HTMLElement;
     fireEvent.click(satir8.querySelector('input') as HTMLInputElement);
-    expect(kutular.filter((k) => k.checked).length).toBe(1);
+    expect(kutular.filter((k) => k.checked)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Devam/ }));
     expect(gonderilen).toEqual({ hosts: ['ORJBOP18'], hostMajors: ['8'] });
   });

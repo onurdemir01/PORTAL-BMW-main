@@ -40,7 +40,9 @@ test('OP2: OCO on uyarisi form alanlarindan ONCE, yalniz form asamasinda', () =>
   const src = read('src/components/SelfServicePage.tsx');
   const banner = src.indexOf('data-testid="oco-prewarn"');
   const fields = src.indexOf('{visibleFields.map((f) => {');
-  assert.ok(banner > 0 && fields > 0 && banner < fields, 'serit alanlardan once gelmeli');
+  assert.ok(banner > 0, 'serit alanlardan once gelmeli');
+  assert.ok(fields > 0, 'serit alanlardan once gelmeli');
+  assert.ok(banner < fields, 'serit alanlardan once gelmeli');
   const guard = src.slice(src.lastIndexOf('{!loading', banner), banner);
   assert.match(
     guard,

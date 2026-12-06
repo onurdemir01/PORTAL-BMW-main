@@ -591,7 +591,7 @@ export default function LongJobCancelPanel({ summary }: Readonly<{ summary: Summ
         serverName: s.serverName,
         ok: s.ok,
         error: s.error,
-        templates: s.templates.map((t) => ({ id: t.id, name: t.name, kind: 'job' as Kind }))
+        templates: s.templates.map((t) => ({ id: t.id, name: t.name, kind: 'job' }))
       })),
     [tplServers, summary]
   );

@@ -83,10 +83,8 @@ test('OS7 akis sozlesmesi: bilet TALEP ANINDA acilir, onay sonrasi AWX schedule 
     /if \(smartAlsoRequired\) \{[\s\S]{0,400}openSmartTicket\(/.test(gates),
     'OCO before + Smart -> bilet hemen acilmali'
   );
-  assert.ok(
-    /ocoWindowStartIso/.test(gates) && /ocoWindowEndIso/.test(gates),
-    'pencere bilete gomulmeli'
-  );
+  assert.ok(/ocoWindowStartIso/.test(gates), 'pencere bilete gomulmeli');
+  assert.ok(/ocoWindowEndIso/.test(gates), 'pencere bilete gomulmeli');
   assert.ok(/smartFirst: true/.test(gates), 'istemciye smartFirst bildirilmeli');
   // 2026-10-08 URETIM OLAYI: bu satir eskiden `markPendingApproval(rec.id` metnini ARIYORDU -
   // yani HATALI cagriyi kilitliyordu. O fonksiyon yalniz 'LAUNCHING' kaydi gunceller; yeni kayit
@@ -112,16 +110,12 @@ test('OS7 akis sozlesmesi: bilet TALEP ANINDA acilir, onay sonrasi AWX schedule 
     /markAwxScheduledAfterApproval\(/.test(cb),
     'OCO kaydi zamanlandi olarak guncellenmeli'
   );
-  assert.ok(
-    /plan\.mode === 'none'/.test(cb) && /throw new Error\(plan\.reason\)/.test(cb),
-    'pencere gectiyse is TETIKLENMEMELI'
-  );
+  assert.ok(/plan\.mode === 'none'/.test(cb), 'pencere gectiyse is TETIKLENMEMELI');
+  assert.ok(/throw new Error\(plan\.reason\)/.test(cb), 'pencere gectiyse is TETIKLENMEMELI');
 
   const poller = fs.readFileSync(path.join(__dirname, '..', '..', 'smart', 'poller.cjs'), 'utf8');
-  assert.ok(
-    /outcome\.scheduled/.test(poller) && /status: 'SCHEDULED'/.test(poller),
-    'zamanlanan is LAUNCHED sayilmamali'
-  );
+  assert.ok(/outcome\.scheduled/.test(poller), 'zamanlanan is LAUNCHED sayilmamali');
+  assert.ok(/status: 'SCHEDULED'/.test(poller), 'zamanlanan is LAUNCHED sayilmamali');
   assert.ok(
     /ocoWindowEndIso/.test(poller),
     'OCO biletinde sure siniri pencere sonuna kadar uzamali'
@@ -131,10 +125,8 @@ test('OS7 akis sozlesmesi: bilet TALEP ANINDA acilir, onay sonrasi AWX schedule 
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'SelfServicePage.tsx'),
     'utf8'
   );
-  assert.ok(
-    /r\.smartFirst/.test(page) && /kesinti saatini beklemenize gerek yok/.test(page),
-    'kullaniciya akis anlatilmali'
-  );
+  assert.ok(/r\.smartFirst/.test(page), 'kullaniciya akis anlatilmali');
+  assert.ok(/kesinti saatini beklemenize gerek yok/.test(page), 'kullaniciya akis anlatilmali');
 });
 
 // Kullanici (2026-09-22, ekran goruntusu ile): "Smart kaydi tetiklendi ama ekrana hangi
@@ -163,10 +155,8 @@ test('OS8 OCO sonuc paneli: mesaj TEKRARLANMAZ, Smart kayit no gorunur, bos kutu
 
   // 2) Acilan Smart kaydinin numarasi EKRANDA.
   assert.ok(/data-testid="oco-smart-no"/.test(page), 'Smart kayit no alani olmali');
-  assert.ok(
-    /Smart Kayıt No/.test(doneCard) && /externalTicketId/.test(doneCard),
-    'kayit no sonuc kartinda gosterilmeli'
-  );
+  assert.ok(/Smart Kayıt No/.test(doneCard), 'kayit no sonuc kartinda gosterilmeli');
+  assert.ok(/externalTicketId/.test(doneCard), 'kayit no sonuc kartinda gosterilmeli');
   assert.ok(
     /title=\{ocoState\.done\.externalTicketId\}/.test(doneCard),
     'kisalan numara title ile tam gorunmeli'
@@ -189,10 +179,8 @@ test('OS8 OCO sonuc paneli: mesaj TEKRARLANMAZ, Smart kayit no gorunur, bos kutu
   );
 
   // 5) Inline formda "Iptal" yerine ne yaptigini soyleyen dugme.
-  assert.ok(
-    /Formu Temizle/.test(page) && /Yeni Talep/.test(page),
-    'inline dugme yaptigi isi soylemeli'
-  );
+  assert.ok(/Formu Temizle/.test(page), 'inline dugme yaptigi isi soylemeli');
+  assert.ok(/Yeni Talep/.test(page), 'inline dugme yaptigi isi soylemeli');
   assert.ok(
     /disabled=\{jobStreaming \|\| \(!resultView && !formDirty\)\}/.test(page),
     'bos formda ve is akarken pasif olmali'
@@ -203,8 +191,6 @@ test('OS8 OCO sonuc paneli: mesaj TEKRARLANMAZ, Smart kayit no gorunur, bos kutu
   );
 
   // 6) Ansible ciktisi ayni ekranda akarken form sifirlanamaz.
-  assert.ok(
-    /const JOB_FINISHED = /.test(page) && /jobStreaming/.test(page),
-    'canli cikti korunmali'
-  );
+  assert.ok(/const JOB_FINISHED = /.test(page), 'canli cikti korunmali');
+  assert.ok(/jobStreaming/.test(page), 'canli cikti korunmali');
 });

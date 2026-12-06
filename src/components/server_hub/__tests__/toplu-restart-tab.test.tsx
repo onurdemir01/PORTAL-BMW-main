@@ -126,8 +126,8 @@ describe('Toplu Restart sekmesi', () => {
     m.topluRestartDurum.mockResolvedValue({ ok: true, is: isSatiri('PLANLANIYOR'), ogeler: [] });
     render(<TopluRestartTab />);
     const dugme = await screen.findByRole('button', { name: 'Önizle ve restart et (3 JVM)' });
-    expect(screen.getAllByText('-Xmx running=2g configured=4g').length).toBe(3);
-    expect(screen.getAllByText(/-Ddb\.password running=\*\*\* configured=\*\*\*/).length).toBe(3);
+    expect(screen.getAllByText('-Xmx running=2g configured=4g')).toHaveLength(3);
+    expect(screen.getAllByText(/-Ddb\.password running=\*\*\* configured=\*\*\*/)).toHaveLength(3);
     expect(
       screen.getByText(/1 JVM prod \/ ortamı bilinmeyen ya da standalone sunucuda/)
     ).toBeTruthy();
@@ -510,14 +510,14 @@ describe('Toplu Restart sekmesi', () => {
     const iptal = screen.getByRole('button', { name: 'İptal / durduruldu / yarım kaldı 1' });
     fireEvent.click(iptal);
     const satirlar = screen.getByLabelText('Toplu restart #9').querySelectorAll('tbody tr');
-    expect(satirlar.length).toBe(1);
+    expect(satirlar).toHaveLength(1);
     expect(satirlar[0].textContent).toMatch(/APP03/);
     expect(screen.getByTestId('kategori-ne-yapilir').textContent).toMatch(
       /Ne yapılır: İş iptal edildi/
     );
     // ayni cipe ikinci tik secimi kaldirir
     fireEvent.click(iptal);
-    expect(screen.getByLabelText('Toplu restart #9').querySelectorAll('tbody tr').length).toBe(5);
+    expect(screen.getByLabelText('Toplu restart #9').querySelectorAll('tbody tr')).toHaveLength(5);
   });
 
   it('TRT11 kategori seçimi işe bağlı: Listeyi yenile başka işi getirince seçim düşer', async () => {
@@ -539,7 +539,7 @@ describe('Toplu Restart sekmesi', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'İptal / durduruldu / yarım kaldı 1' })
     );
-    expect(screen.getByLabelText('Toplu restart #9').querySelectorAll('tbody tr').length).toBe(1);
+    expect(screen.getByLabelText('Toplu restart #9').querySelectorAll('tbody tr')).toHaveLength(1);
     m.topluRestartListe.mockResolvedValue({
       ok: true,
       aktif: null,
@@ -547,7 +547,9 @@ describe('Toplu Restart sekmesi', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Listeyi yenile' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Toplu restart #10').querySelectorAll('tbody tr').length).toBe(2)
+      expect(screen.getByLabelText('Toplu restart #10').querySelectorAll('tbody tr')).toHaveLength(
+        2
+      )
     );
     expect(screen.getByRole('button', { name: 'Tümü' }).getAttribute('aria-pressed')).toBe('true');
   });

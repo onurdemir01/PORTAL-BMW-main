@@ -275,7 +275,11 @@ test('GA8 SILINMIS hedef geri ALINAMAZ, silme SURERKEN de baslatilamaz', () => {
   const i = ep.indexOf("status = 'rolling_back'");
   const j = ep.indexOf('webGeriAl(');
   assert.ok(
-    i > 0 && j > i,
+    i > 0,
+    'durum degisikligi web geri almadan SONRA yapiliyor - arada silme tetiklenebilir'
+  );
+  assert.ok(
+    j > i,
     'durum degisikligi web geri almadan SONRA yapiliyor - arada silme tetiklenebilir'
   );
 });

@@ -163,10 +163,8 @@ test('AC4 ekran sözleşmesi: satırda küme özeti, detayda var/yok dökümü, 
   );
   // Renkler token'dan: koyu temada okunabilirlik (bkz. src/__tests__/inline-color-leaks).
   assert.ok(!/#[0-9a-fA-F]{6}/.test(UI), 'ekranda sabit hex renk var');
-  assert.ok(
-    /var\(--status-success\)/.test(UI) && /var\(--status-danger\)/.test(UI),
-    'durum renkleri token değil'
-  );
+  assert.ok(/var\(--status-success\)/.test(UI), 'durum renkleri token değil');
+  assert.ok(/var\(--status-danger\)/.test(UI), 'durum renkleri token değil');
 });
 
 // AC5 (2026-09-24, kullanici: "bazi API'lar sunucularda olmasina ragmen sunucuda yok diye

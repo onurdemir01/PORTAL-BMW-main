@@ -131,7 +131,8 @@ test('OW-ISTEMCI stoppedByGroups tarayiciya gitmez; suzgec onu kullanmaya devam 
   const rota = fs.readFileSync(path.join(ROOT, 'server', 'scalex', 'index.cjs'), 'utf8');
   const i = rota.indexOf("'/stopped',");
   const govde = rota.slice(i, rota.indexOf("router.post(\n    '/adopt'", i));
-  assert.ok(i > 0 && govde.length > 500, '/stopped rotasi bulunamadi');
+  assert.ok(i > 0, '/stopped rotasi bulunamadi');
+  assert.ok(govde.length > 500, '/stopped rotasi bulunamadi');
   assert.match(govde, /items: rows\.map\(state\.istemciSatiri\),/);
   assert.doesNotMatch(govde, esnek(/items: rows,/));
   assert.ok(

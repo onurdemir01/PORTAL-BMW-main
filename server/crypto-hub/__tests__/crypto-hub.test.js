@@ -36,7 +36,9 @@ test('CH1: katalog kendi icinde tutarli', () => {
       t.apiUrl.includes(t.cluster),
       `${t.key}: api_url cluster adini icermiyor (yanlis cluster'a baglanma riski)`
     );
-    assert.ok(t.bastion && t.appLabel && t.envLabel, `${t.key}: zorunlu alan bos`);
+    assert.ok(t.bastion, `${t.key}: zorunlu alan bos`);
+    assert.ok(t.appLabel, `${t.key}: zorunlu alan bos`);
+    assert.ok(t.envLabel, `${t.key}: zorunlu alan bos`);
     // SURUM KAYNAGI ZINCIRI (2026-09-26): klasik helm deposu (chartName) birincil, OCI
     // (chartRef) yedektir; Metaco'da yalniz OCI var ve onun da iki yolu var (helm-next /
     // helm-flat). Kural: yapilandirilmis her kiracinin EN AZ BIR kaynagi olmali ve yedek
@@ -226,7 +228,8 @@ test('CH7: production kapaliyken prod kiracilari SECILEMEZ ve API reddeder', () 
 
   const prod = CRYPTO_TENANTS.filter((t) => t.production);
   const nonProd = CRYPTO_TENANTS.filter((t) => !t.production);
-  assert.ok(prod.length > 0 && nonProd.length > 0);
+  assert.ok(prod.length > 0);
+  assert.ok(nonProd.length > 0);
   for (const t of prod) {
     assert.equal(isOpen(t), false, `${t.key}: production kapali olmali`);
   }
@@ -360,10 +363,9 @@ test('CH11: onay kapali, yazan adimlar isaretli, Portal disi adimlar planda duru
   const idxKapat = w.steps.findIndex((s) => (s.title || '').startsWith('Kapat:'));
   const idxHelm = w.steps.findIndex((s) => (s.command || '').includes('helm upgrade'));
   const idxAc = w.steps.findIndex((s) => (s.title || '').startsWith('Aç:'));
-  assert.ok(
-    idxKapat > -1 && idxHelm > idxKapat && idxAc > idxHelm,
-    'Wyden upgrade sirasi: kapat -> upgrade -> ac'
-  );
+  assert.ok(idxKapat > -1, 'Wyden upgrade sirasi: kapat -> upgrade -> ac');
+  assert.ok(idxHelm > idxKapat, 'Wyden upgrade sirasi: kapat -> upgrade -> ac');
+  assert.ok(idxAc > idxHelm, 'Wyden upgrade sirasi: kapat -> upgrade -> ac');
   assert.match(w.steps[idxHelm].command, /wyden\/wyden --version 1\.14\.0/);
 });
 
@@ -485,7 +487,8 @@ test('CH15: is ciktisi ayristirma - bos sonuc "sorun yok" DEMEK DEGIL', () => {
   assert.equal(p.results[0].ok, false);
   assert.equal(p.errors[0].stage, 'get-pods');
   // Hata satiri OLAN ama sonucu bos bir kosu, "basarili" gibi gosterilmemeli.
-  assert.ok(p.errors.length > 0 && p.results.filter((r) => r.ok).length === 0);
+  assert.ok(p.errors.length > 0);
+  assert.ok(p.results.filter((r) => r.ok).length === 0);
   assert.equal(parseOpsLines(null), null, 'satir gelmediyse null - bos dizi ile karistirilmaz');
 });
 

@@ -1125,7 +1125,7 @@ describe('Yük Testi sade — koşu ayrıntısı (SD9, SD10)', () => {
     expect(teknik).toBeVisible();
     expect(teknik.textContent).not.toMatch(/[-−]\s?\d/);
     expect(document.body.textContent).not.toMatch(/-1[.,]372|-0[.,]873|-4[.,]?665|-7[.,]?328/);
-    expect(within(teknik).getAllByTitle(CPU_OLCULEMEDI.reload).length).toBe(4);
+    expect(within(teknik).getAllByTitle(CPU_OLCULEMEDI.reload)).toHaveLength(4);
   });
 
   it('SD10 eski koşu (p50 / p99 / istek yok, sunucu özeti yok): tablo "—" ile, özet adımlardan', async () => {
@@ -1417,7 +1417,7 @@ describe('Yük Testi sade — sunucuyla çapraz kontrol (SD11, SD12)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Ayrıntı/ }));
     const teknik = screen.getByRole('table', { name: 'Adım sonuçları' });
     expect(teknik.textContent).not.toMatch(/[-−]\s?\d/);
-    expect(within(teknik).getAllByTitle(CPU_OLCULEMEDI.reload).length).toBe(4);
+    expect(within(teknik).getAllByTitle(CPU_OLCULEMEDI.reload)).toHaveLength(4);
   });
 
   it('SD16 gorunum.cjs KIP_KALIPLARI’ndaki her kip doğrulaması kodu düz cümle (bilinmeyen değil); bellek uyarıları bilgi tonunda', () => {

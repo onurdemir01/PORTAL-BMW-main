@@ -472,7 +472,7 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
             {alanHata[aktif] && <p className="text-[11px] text-red-500">{alanHata[aktif]}</p>}
             {alanlar[aktif] && (
               <div className="border border-[var(--border)] rounded-lg overflow-x-auto">
-                <SmartFieldsTable fields={alanlar[aktif] as SmartField[]} />
+                <SmartFieldsTable fields={alanlar[aktif]} />
               </div>
             )}
 
@@ -487,7 +487,7 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
                 </label>
                 <button
                   type="button"
-                  disabled={!alanlar[aktif] || (alanlar[aktif] as SmartField[]).length === 0}
+                  disabled={!alanlar[aktif] || alanlar[aktif].length === 0}
                   onClick={otomatikDoldur}
                   className="text-[11px] px-2 py-1 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"
                   title="Yukarıdaki alan listesinden taslak oluştur (Smart-tanımlı seçenek gerektiren alanlar yorum satırı bırakılır)"

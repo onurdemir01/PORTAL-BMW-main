@@ -218,7 +218,7 @@ describe('NginxInternetExpose', () => {
     expose.saveConfig.mockResolvedValueOnce({ ok: true });
     kaydet();
     expect(await screen.findByText('Kaydedildi. Buton artık çalışır.')).toBeTruthy();
-    await waitFor(() => expect(expose.apis.mock.calls.length).toBe(n + 1));
+    await waitFor(() => expect(expose.apis.mock.calls).toHaveLength(n + 1));
   });
 
   it('yonetici: AWX sunucu listesi alinamadi', async () => {

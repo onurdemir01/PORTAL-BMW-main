@@ -339,8 +339,10 @@ test('CHN11 kaynak sozlugu + yasak adlar betik ile Portal arasinda birebir (PS-3
   const NODE_SRC = oku(KOK, 'server', 'crypto-hub', 'node.cjs');
   assert.match(NODE_SRC, /const BILINEN_KAYNAK = N\.NODE_KAYNAKLARI;/);
   assert.match(NODE_SRC, /const REFERANS_KAYNAK = N\.REFERANS_KAYNAKLARI;/);
-  assert.ok(N.NODE_KAYNAKLARI.includes('envFrom') && N.REFERANS_KAYNAKLARI.includes('envFrom'));
-  assert.ok(N.NODE_KAYNAKLARI.includes('belirsiz') && !N.REFERANS_KAYNAKLARI.includes('belirsiz'));
+  assert.ok(N.NODE_KAYNAKLARI.includes('envFrom'));
+  assert.ok(N.REFERANS_KAYNAKLARI.includes('envFrom'));
+  assert.ok(N.NODE_KAYNAKLARI.includes('belirsiz'));
+  assert.ok(!N.REFERANS_KAYNAKLARI.includes('belirsiz'));
   const py = path.join(CH, 'files', 'crypto_hub_node.py');
   if (!fs.existsSync(py)) {
     return t.skip('Ansible deposu bu makinede yok');
@@ -541,7 +543,8 @@ test('N15 DB: tablo, filtreli tekil indeks ayri blokta, genel indeksler, yetki o
   );
   // AYRI try blogu: genel dongu yalniz CREATE INDEX uretir.
   const dongu = SEED.indexOf('for (const { name, table, cols } of indexes)');
-  assert.ok(dongu > 0 && ux > dongu, 'tekil indeks genel dongunun disinda/sonrasinda olmali');
+  assert.ok(dongu > 0, 'tekil indeks genel dongunun disinda/sonrasinda olmali');
+  assert.ok(ux > dongu, 'tekil indeks genel dongunun disinda/sonrasinda olmali');
   const blok = SEED.slice(SEED.lastIndexOf('try {', ux), ux);
   assert.match(
     blok,
@@ -708,7 +711,8 @@ test('N20 dogrudan yol sozlesmesi: yalniz kopru, gecmisIcin yok; smart-config uc
   const src = oku(KOK, 'server', 'crypto-hub', 'node.cjs');
   const bas = src.indexOf('async function dogrudanBaslat(');
   const son = src.indexOf('// ── Launch oncesi kanca');
-  assert.ok(bas > 0 && son > bas, 'dogrudanBaslat bulunamadi');
+  assert.ok(bas > 0, 'dogrudanBaslat bulunamadi');
+  assert.ok(son > bas, 'dogrudanBaslat bulunamadi');
   const govde = src.slice(bas, son);
   assert.match(govde, /performSsLaunchOnServer\(/);
   assert.doesNotMatch(
@@ -721,7 +725,9 @@ test('N20 dogrudan yol sozlesmesi: yalniz kopru, gecmisIcin yok; smart-config uc
   const auth = index.indexOf('router.use(requireAuth)');
   const gor = index.indexOf("requireVisible('CryptoHub')");
   const ayar = index.indexOf('initCryptoHubSmartAyar(router');
-  assert.ok(auth > 0 && gor > auth && ayar > gor, 'smart-config uclari kapilardan once baglaniyor');
+  assert.ok(auth > 0, 'smart-config uclari kapilardan once baglaniyor');
+  assert.ok(gor > auth, 'smart-config uclari kapilardan once baglaniyor');
+  assert.ok(ayar > gor, 'smart-config uclari kapilardan once baglaniyor');
   // Fallback requireAuth'a baglanmamali: her oturumlu kullanici ayari degistirirdi.
   assert.match(index, /typeof authMod\.requireAdmin === 'function'[\s\S]{0,120}res\.status\(403\)/);
 });

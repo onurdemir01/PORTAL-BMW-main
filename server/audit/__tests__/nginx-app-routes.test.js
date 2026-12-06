@@ -145,7 +145,11 @@ test('NR8 ILERI YONLE AYNI KURAL: appFromAddress paylasilir', () => {
   // Portal bir URL verir, playbook onu BASKA namespace'e cozer ve tanim yanlis yere gider.
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'nginx-app-routes.cjs'), 'utf8');
   assert.ok(
-    /require\('\.\/route-stats\.cjs'\)/.test(SRC) && /appFromAddress/.test(SRC),
+    /require\('\.\/route-stats\.cjs'\)/.test(SRC),
+    'ters cozucu kendi eslesme kuralini yazmis - ileri yonle kayar'
+  );
+  assert.ok(
+    /appFromAddress/.test(SRC),
     'ters cozucu kendi eslesme kuralini yazmis - ileri yonle kayar'
   );
   assert.ok(

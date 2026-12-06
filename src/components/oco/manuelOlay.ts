@@ -143,7 +143,7 @@ export async function manuelListele(): Promise<ManuelYanit> {
   if (b.ok && !Array.isArray((b as ManuelYanit).olaylar)) {
     return { ok: false, message: 'Elle eklenen olaylar okunamadı (beklenmeyen yanıt).' };
   }
-  return b as ManuelYanit;
+  return b;
 }
 
 export async function manuelKaydet(
@@ -155,7 +155,7 @@ export async function manuelKaydet(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(govde)
   });
-  return jsonOku(r) as Promise<{ ok: boolean; message?: string; olay?: ManuelOlay }>;
+  return jsonOku(r);
 }
 
 export async function manuelSil(id: number): Promise<{ ok: boolean; message?: string }> {

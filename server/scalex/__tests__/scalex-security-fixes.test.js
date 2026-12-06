@@ -137,10 +137,8 @@ test('S2a: SMART "gerekli" iken ayar YOKSA is baslatilmaz (fail-closed)', () => 
     INDEX.indexOf('async function acquireRestoreLocks')
   );
   const engel = govde.indexOf('if (policy.blocked)');
-  assert.ok(
-    engel > 0 && engel < govde.indexOf('runChangeGates('),
-    'engel ortak kapidan SONRA tuketiliyor'
-  );
+  assert.ok(engel > 0, 'engel ortak kapidan SONRA tuketiliyor');
+  assert.ok(engel < govde.indexOf('runChangeGates('), 'engel ortak kapidan SONRA tuketiliyor');
 });
 
 test("S2a: bos ayarin smart-gate'te GERCEKTEN onay gerektirmedigi (fail-closed sartinin sebebi)", () => {

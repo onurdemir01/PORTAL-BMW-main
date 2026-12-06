@@ -200,10 +200,8 @@ test('NT2 yayilim, yetim, arsiv', () => {
   assert.ok(!asagi.has('sunucu:APPSRV01'), 'ASAGI yukari (sunucu) cikmaz');
   assert.ok(!asagi.has('app:BASKA'));
   const zincir = N.yayilimKumesi(g, 'app:APP1', 'ZINCIR');
-  assert.ok(
-    zincir.has('sunucu:APPSRV01') && zincir.has('app:BASKA'),
-    'ZINCIR bagli bileseni kapsar'
-  );
+  assert.ok(zincir.has('sunucu:APPSRV01'), 'ZINCIR bagli bileseni kapsar');
+  assert.ok(zincir.has('app:BASKA'), 'ZINCIR bagli bileseni kapsar');
   const { varlikNotlari, yetimler } = N.notlariIndeksle(
     [
       not({ id: 1, yayilim: 'ASAGI' }),

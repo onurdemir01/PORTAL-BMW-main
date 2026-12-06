@@ -905,9 +905,7 @@ const LogXWizardPage: React.FC = () => {
           <FileSelectionStep
             busy={busy}
             result={request.discoveryResult as LegacyDiscoveryResult}
-            manualHosts={
-              ((request.input as { manualHosts?: string[] } | null)?.manualHosts as string[]) || []
-            }
+            manualHosts={(request.input as { manualHosts?: string[] } | null)?.manualHosts || []}
             onBackToHosts={() => void backToHosts()}
             onSubmit={(selected) =>
               guarded(async () => {

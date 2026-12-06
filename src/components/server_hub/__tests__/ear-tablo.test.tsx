@@ -317,7 +317,7 @@ describe('EarTablo', () => {
     expect(yerelUyar(l, { k: 'x', op: 'dolu' })).toBe(true);
     expect(yerelUyar([], { k: 'x', op: 'dolu' })).toBe(false);
     expect(duzDeger(l)).toBe('R1 · a + R8 · b');
-    expect(duzDeger([])).toBe(null);
+    expect(duzDeger([])).toBeNull();
     expect(duzDeger('tek')).toBe('tek');
   });
 

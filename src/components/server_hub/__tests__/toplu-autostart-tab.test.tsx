@@ -505,8 +505,8 @@ describe('Toplu Auto-Start sekmesi', () => {
     const satirSay = () => screen.getByLabelText('Toplu iş #7').querySelectorAll('tbody tr').length;
     expect(satirSay()).toBe(4);
     // satir etiketi yalniz basarisiz ogede
-    expect(document.querySelectorAll('[data-kategori="hc_kapali"]').length).toBe(2);
-    expect(document.querySelectorAll('[data-kategori]').length).toBe(3);
+    expect(document.querySelectorAll('[data-kategori="hc_kapali"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-kategori]')).toHaveLength(3);
     expect(screen.queryByTestId('kategori-ne-yapilir')).toBeNull();
     fireEvent.click(hc);
     expect(satirSay()).toBe(2);
@@ -538,7 +538,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     }));
     render(<TopluAutoStartTab />);
     fireEvent.click(await screen.findByRole('button', { name: 'JBoss domain kapalı 1' }));
-    expect(screen.getByLabelText('Toplu iş #7').querySelectorAll('tbody tr').length).toBe(1);
+    expect(screen.getByLabelText('Toplu iş #7').querySelectorAll('tbody tr')).toHaveLength(1);
     // listeyi yenile: en son is artik #8 (ayni kume var) -> secim dusmeli, tum satirlar
     m.topluAutoStartListe.mockResolvedValue({
       ok: true,
@@ -547,7 +547,7 @@ describe('Toplu Auto-Start sekmesi', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Listeyi yenile' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Toplu iş #8').querySelectorAll('tbody tr').length).toBe(2)
+      expect(screen.getByLabelText('Toplu iş #8').querySelectorAll('tbody tr')).toHaveLength(2)
     );
     expect(screen.getByRole('button', { name: 'Tümü' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByTestId('kategori-ne-yapilir')).toBeNull();

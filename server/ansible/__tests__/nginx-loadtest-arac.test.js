@@ -121,12 +121,9 @@ test('NA8 (c) Play 3 arac kopyasi: remote_src, Portal sha256, 0700; eski yol deg
   const st = p3.filter(
     (g) => modulu(g) === 'stat' && g.includes('path: "{{ yt_dizin }}/arac/{{ yuk_motor }}"')
   );
-  assert.ok(
-    st.length === 1 &&
-      /^\s+checksum_algorithm: sha256$/m.test(st[0]) &&
-      /^\s+get_checksum: true$/m.test(st[0]),
-    'arac kopyasinin stat i sha256'
-  );
+  assert.ok(st.length === 1, 'arac kopyasinin stat i sha256');
+  assert.ok(/^\s+checksum_algorithm: sha256$/m.test(st[0]), 'arac kopyasinin stat i sha256');
+  assert.ok(/^\s+get_checksum: true$/m.test(st[0]), 'arac kopyasinin stat i sha256');
   assert.ok(
     p[2].includes(
       'yt_arac_beklenen: "{{ yuk_k6_sha256 if (yuk_motor == \'k6\') else yuk_wrk_sha256 }}"'
@@ -165,8 +162,9 @@ test('NA8 (d) Play 3 ve Play 8de /tmp ile baslayan deger yok; get_url tmp_dest v
     assert.deepEqual(kotu, [], `play#${i + 1}: /tmp (noexec) ile baslayan deger`);
   }
   const gu = gorevler(p[7]).filter((g) => modulu(g) === 'get_url');
+  assert.ok(gu.length === 3, 'get_url tmp_dest derleme dizini');
   assert.ok(
-    gu.length === 3 && gu.every((g) => /^\s+tmp_dest: "\{\{ yt_a_dizin \}\}\/indir"$/m.test(g)),
+    gu.every((g) => /^\s+tmp_dest: "\{\{ yt_a_dizin \}\}\/indir"$/m.test(g)),
     'get_url tmp_dest derleme dizini'
   );
 });
@@ -177,11 +175,23 @@ test('NA8 (e) Play 7 always: arac kopyasi her yolda silinir', () => {
   assert.ok(p7.includes('\n      always:\n'), 'Play 7 always bolumu');
   const g = gorevler(always).filter((x) => x.includes('path: "{{ yt_dizin }}/arac"'));
   assert.ok(
-    g.length === 1 &&
-      /^\s+state: absent$/m.test(g[0]) &&
-      /^\s+ignore_errors: true$/m.test(g[0]) &&
-      !/failed_when/.test(g[0]) &&
-      !/yt_dizin_sil/.test(g[0]),
+    g.length === 1,
+    "always'te '{{ yt_dizin }}/arac' state absent, ignore_errors (failed_when degil), yt_dizin_sil kosulu YOK"
+  );
+  assert.ok(
+    /^\s+state: absent$/m.test(g[0]),
+    "always'te '{{ yt_dizin }}/arac' state absent, ignore_errors (failed_when degil), yt_dizin_sil kosulu YOK"
+  );
+  assert.ok(
+    /^\s+ignore_errors: true$/m.test(g[0]),
+    "always'te '{{ yt_dizin }}/arac' state absent, ignore_errors (failed_when degil), yt_dizin_sil kosulu YOK"
+  );
+  assert.ok(
+    !/failed_when/.test(g[0]),
+    "always'te '{{ yt_dizin }}/arac' state absent, ignore_errors (failed_when degil), yt_dizin_sil kosulu YOK"
+  );
+  assert.ok(
+    !/yt_dizin_sil/.test(g[0]),
     "always'te '{{ yt_dizin }}/arac' state absent, ignore_errors (failed_when degil), yt_dizin_sil kosulu YOK"
   );
 });
@@ -197,10 +207,10 @@ test('NA8 (f) Play 9: mv -T --, ikililer 0644, SHA256SUMS ve manifest.json', () 
   const ikili = g.filter(
     (x) => modulu(x) === 'copy' && x.includes('src: "{{ yt_actl_dizin }}/{{ item }}"')
   );
+  assert.ok(ikili.length === 1, "ikili copy'leri yarim dizine mode '0644'");
+  assert.ok(/^\s+mode: '0644'$/m.test(ikili[0]), "ikili copy'leri yarim dizine mode '0644'");
   assert.ok(
-    ikili.length === 1 &&
-      /^\s+mode: '0644'$/m.test(ikili[0]) &&
-      /dest: "\{\{ yt_arac_yarim \}\}\/\{\{ item \}\}"/.test(ikili[0]),
+    /dest: "\{\{ yt_arac_yarim \}\}\/\{\{ item \}\}"/.test(ikili[0]),
     "ikili copy'leri yarim dizine mode '0644'"
   );
   assert.ok(
@@ -307,7 +317,11 @@ test('NA8 (i) arsiv ozetleri sabit: Play 1 bos ozeti reddeder, Play 8 checksum s
   );
   const derleme = p8.findIndex((g) => modulu(g) === 'command' && g.includes('arac_hazirla.sh"\n'));
   assert.ok(
-    denetim > 0 && derleme > denetim,
+    denetim > 0,
+    `diskteki arsiv ozeti denetimi derlemeden ONCE (denetim ${denetim}, derleme ${derleme})`
+  );
+  assert.ok(
+    derleme > denetim,
     `diskteki arsiv ozeti denetimi derlemeden ONCE (denetim ${denetim}, derleme ${derleme})`
   );
 });
@@ -318,8 +332,11 @@ test('NA8 (j) eski arac kopyalari suprumesi yalniz <id>/arac ve arac_<id>; bu ko
   const sil3 = p3.filter((g) => modulu(g) === 'file' && g.includes('yt_y_eski_arac.files'));
   assert.equal(sil3.length, 1, 'Play 3 suprume silmesi');
   assert.ok(
-    sil3[0].includes("select('match', '^' ~ (yt_ust | regex_escape) ~ yt_re_eski_arac)") &&
-      sil3[0].includes("reject('equalto', yt_dizin ~ '/arac')"),
+    sil3[0].includes("select('match', '^' ~ (yt_ust | regex_escape) ~ yt_re_eski_arac)"),
+    'Play 3: yalniz <yt_ust>/<rakam>/arac, bu kosunun arac/i haric'
+  );
+  assert.ok(
+    sil3[0].includes("reject('equalto', yt_dizin ~ '/arac')"),
     'Play 3: yalniz <yt_ust>/<rakam>/arac, bu kosunun arac/i haric'
   );
   assert.match(
@@ -328,14 +345,14 @@ test('NA8 (j) eski arac kopyalari suprumesi yalniz <id>/arac ve arac_<id>; bu ko
     'yt_re_eski_arac yalniz <rakam>/arac'
   );
   const bul3 = p3.filter((g) => modulu(g) === 'find' && g.includes('yt_re_arac_adi'));
-  assert.ok(
-    bul3.length === 1 && /^\s+age: 1d$/m.test(bul3[0]) && /^\s+depth: 2$/m.test(bul3[0]),
-    'Play 3 find: 1 gunden eski, derinlik 2'
-  );
+  assert.ok(bul3.length === 1, 'Play 3 find: 1 gunden eski, derinlik 2');
+  assert.ok(/^\s+age: 1d$/m.test(bul3[0]), 'Play 3 find: 1 gunden eski, derinlik 2');
+  assert.ok(/^\s+depth: 2$/m.test(bul3[0]), 'Play 3 find: 1 gunden eski, derinlik 2');
   const p8 = gorevler(p[7]);
   const sil8 = p8.filter((g) => modulu(g) === 'file' && g.includes('yt_a_eski.files'));
+  assert.ok(sil8.length === 1, 'Play 8: bu isin derleme dizini haric');
   assert.ok(
-    sil8.length === 1 && sil8[0].includes("reject('equalto', yt_a_dizin)"),
+    sil8[0].includes("reject('equalto', yt_a_dizin)"),
     'Play 8: bu isin derleme dizini haric'
   );
 });
@@ -345,10 +362,10 @@ test('NA8 (k) Play 9 araclar dizini yalniz yoksa 0755; Play 10 temizlik erisilem
   const kok = gorevler(p[8]).filter(
     (g) => modulu(g) === 'file' && g.includes('path: "{{ yuk_cikti_kok }}/araclar"')
   );
+  assert.ok(kok.length === 1, "araclar dizini: mode '0755' ve YALNIZ yoksa");
+  assert.ok(/^\s+mode: '0755'$/m.test(kok[0]), "araclar dizini: mode '0755' ve YALNIZ yoksa");
   assert.ok(
-    kok.length === 1 &&
-      /^\s+mode: '0755'$/m.test(kok[0]) &&
-      /when: not \(yt_a_sw_r_kstat\.stat\.exists/.test(kok[0]),
+    /when: not \(yt_a_sw_r_kstat\.stat\.exists/.test(kok[0]),
     "araclar dizini: mode '0755' ve YALNIZ yoksa"
   );
   const p10 = p[9];

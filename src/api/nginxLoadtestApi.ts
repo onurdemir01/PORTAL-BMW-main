@@ -1352,7 +1352,7 @@ function kosuAracSetiNormalle(x: unknown): NlKosuAracSeti | null {
 }
 const hedefTuruVeya = (x: unknown): NlHedefTuru => (x === 'serbest' ? 'serbest' : 'sunucu');
 const motorVeya = (...xs: unknown[]): NlMotor =>
-  (xs.find((x) => x === 'k6' || x === 'wrk') as NlMotor | undefined) ?? 'k6';
+  xs.find((x): x is NlMotor => x === 'k6' || x === 'wrk') ?? 'k6';
 /** 'h1' | 'h2' ya da null (bilinmeyen deger protokol SAYILMAZ). */
 const protokolDegeri = (x: unknown): NlProtokol | null => (x === 'h1' || x === 'h2' ? x : null);
 /** Ilk gecerli protokol; hicbiri yoksa h1 (eski kayit). */
@@ -1528,7 +1528,7 @@ function karsilastirmaNormalle(x: NlKarsilastirma & { tablo?: unknown[] }): NlKa
     Object.fromEntries(Object.entries(nesne(o)).map(([k, v]) => [k, sayiVeya(v)]));
   // Taraf protokolu yalniz 'h1' / 'h2' ise tasinir (eski sunucu vermez: ekran kosu satirindan okur).
   const tarafNormalle = (t: NlKarsilastirmaTarafi): NlKarsilastirmaTarafi => {
-    const o = { ...nesne(t) } as Ham;
+    const o = { ...nesne(t) };
     const pr = protokolDegeri(o.protokol);
     delete o.protokol;
     return (pr ? { ...o, protokol: pr } : o) as unknown as NlKarsilastirmaTarafi;

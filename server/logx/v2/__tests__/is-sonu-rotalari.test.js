@@ -483,7 +483,8 @@ test('IS7 yanıt: geçen süre; teknik ayrıntı yalnız Admin', async () => {
     technicalDetail: 'AWX traceback'
   });
   const r = await durum();
-  assert.ok(r.body.elapsedSec >= 89 && r.body.elapsedSec <= 95, String(r.body.elapsedSec));
+  assert.ok(r.body.elapsedSec >= 89, String(r.body.elapsedSec));
+  assert.ok(r.body.elapsedSec <= 95, String(r.body.elapsedSec));
   assert.equal(r.body.errorMessage, 'sade mesaj');
   assert.equal(r.body.jobType, 'legacy_transfer');
   assert.equal('technicalDetail' in r.body, false);

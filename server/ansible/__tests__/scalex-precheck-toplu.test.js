@@ -112,8 +112,9 @@ test('J4 hpa, durum kaydi ve is yuku dizini AYNI ANDA okunuyor (kaynak sirasi)',
     assert.ok(j > 0, `${okuma} toplu okumada yok`);
     const satirSonu = govde.indexOf(') &', j);
     const sonrakiOkuma = govde.indexOf('oc ', j + okuma.length);
+    assert.ok(satirSonu > 0, `${okuma} arka planda baslatilmiyor (seri)`);
     assert.ok(
-      satirSonu > 0 && (sonrakiOkuma < 0 || satirSonu < sonrakiOkuma),
+      sonrakiOkuma < 0 || satirSonu < sonrakiOkuma,
       `${okuma} arka planda baslatilmiyor (seri)`
     );
   }

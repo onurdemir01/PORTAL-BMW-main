@@ -194,7 +194,8 @@ test('CA5 onbellek anahtari DOSYAYI kapsiyor (yalniz yol DEGIL)', () => {
     .join('\n');
   const i = kod.indexOf('function cacheKey');
   const j = kod.indexOf('function buildCombinedCa');
-  assert.ok(i >= 0 && j > i, 'anahtar uretici bulunamadi');
+  assert.ok(i >= 0, 'anahtar uretici bulunamadi');
+  assert.ok(j > i, 'anahtar uretici bulunamadi');
   const govde = kod.slice(i, j);
   assert.match(govde, /statSync/, 'anahtar dosyanin durumuna BAKMIYOR');
   assert.match(govde, /mtimeMs/, 'anahtar mtime icermiyor — donusum kacirilir');

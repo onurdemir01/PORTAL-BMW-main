@@ -8,8 +8,8 @@
 // 2026-11-23: düz "Çalıştığı yerler" tablosu ve "Cluster başına pod" çipleri yerine ortam başına küme, cluster'lar
 // alt alta (OcpOrtamlar.tsx): aynı ortamda çoğunluktan sapan sürüm / JVM / kaynak / replika sarı görünür.
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowPathIcon, ArrowTopRightOnSquareIcon, BoltIcon } from '@heroicons/react/24/outline';
-import { appHubApi, type OcpCanliOkuma, type OcpDetay, type OcpYer } from '@/api/appHubApi';
+import { ArrowPathIcon, BoltIcon } from '@heroicons/react/24/outline';
+import { appHubApi, type OcpCanliOkuma, type OcpDetay } from '@/api/appHubApi';
 import Button from '@/components/common/Button';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { toast } from '@/hooks/useToast';

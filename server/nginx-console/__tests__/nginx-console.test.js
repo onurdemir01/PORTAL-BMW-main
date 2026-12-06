@@ -132,7 +132,9 @@ test('NH5 yol beyaz listesi ve sunucu adi', () => {
   assert.ok(!ALLOWED_PATH_RE.test('/usr/nginx/nginx.conf'));
   assert.ok(!ALLOWED_PATH_RE.test('/etc/passwd'));
   assert.ok(!ALLOWED_PATH_RE.test('/usr/nginx/conf.dx/a.conf'));
-  assert.ok(HOST_RE.test('ORNGXP40') && !HOST_RE.test('a b') && !HOST_RE.test('../x'));
+  assert.ok(HOST_RE.test('ORNGXP40'));
+  assert.ok(!HOST_RE.test('a b'));
+  assert.ok(!HOST_RE.test('../x'));
 });
 
 test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route, modul init', () => {
@@ -956,7 +958,8 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // tasindi; Istek (7g), Route ve Ekip gizlenebilir. Bilerek degisen duzen.
   const bas = ui.indexOf('const KOLONLAR: readonly KolonTanim[] = [');
   const son = ui.indexOf('];', bas);
-  assert.ok(bas >= 0 && son > bas, 'KOLONLAR tablosu yok');
+  assert.ok(bas >= 0, 'KOLONLAR tablosu yok');
+  assert.ok(son > bas, 'KOLONLAR tablosu yok');
   // Her kolon nesnesi: id, baslik, grup, gizlenebilir. Deger tirnak icinde kesme isareti
   // tasiyabilir ("Cluster'lar" normalize sonrasi 'Cluster'lar'): tembel eslesme + virgul/son.
   const alan = (s, ad) => {

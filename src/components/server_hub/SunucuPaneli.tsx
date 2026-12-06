@@ -102,7 +102,7 @@ function Bolum({
     <details
       id={domId}
       open={acik}
-      onToggle={(e) => onAcik((e.currentTarget as HTMLDetailsElement).open)}
+      onToggle={(e) => onAcik(e.currentTarget.open)}
       className="rounded-lg border scroll-mt-4"
       style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
       data-testid={testId}
@@ -143,7 +143,7 @@ function AcilirEtiket({
     <details
       className="rounded border px-2 py-1"
       style={{ borderColor: 'var(--border-subtle)' }}
-      onToggle={(x) => setAcik((x.currentTarget as HTMLDetailsElement).open)}
+      onToggle={(x) => setAcik(x.currentTarget.open)}
     >
       <summary className="cursor-pointer flex flex-wrap items-center gap-2">
         <EtiketRozeti b={ETIKET_SEVIYE[e.seviye]} kucuk />

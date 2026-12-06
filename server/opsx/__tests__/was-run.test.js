@@ -1521,7 +1521,8 @@ test('W29 gecmis yazimi basarisiz: sahip islem kaydindan bulunur; ikisi de yazil
   assert.equal(run2.body.historyWritten, false);
   assert.match(run2.body.warning, new RegExp(`#${run2.body.jobId}`));
   const d = JSON.parse(S.audits.find((x) => x.action === 'opsx_was_operation').detail);
-  assert.ok(d.historyMissing && d.opsRecordMissing, 'denetimde kayit eksigi yazmiyor');
+  assert.ok(d.historyMissing, 'denetimde kayit eksigi yazmiyor');
+  assert.ok(d.opsRecordMissing, 'denetimde kayit eksigi yazmiyor');
 });
 
 test('W30 yayinlanan sonuc baska istege aitse OLCULEMEDI (basarili sayilmaz)', async () => {

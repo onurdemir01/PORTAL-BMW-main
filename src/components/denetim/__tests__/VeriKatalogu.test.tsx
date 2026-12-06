@@ -232,7 +232,7 @@ describe('VeriKatalogu', () => {
     const satir = screen
       .getAllByTestId('katalog-satir')
       .find((r) => r.textContent?.includes('portal_users'))!;
-    expect(within(satir).getAllByText('?').length).toBe(2);
+    expect(within(satir).getAllByText('?')).toHaveLength(2);
   });
 
   it('aynı fiziksel veritabanı: iki kutucuk ortak olduğunu söyler (boyut iki kez toplanmasın)', async () => {

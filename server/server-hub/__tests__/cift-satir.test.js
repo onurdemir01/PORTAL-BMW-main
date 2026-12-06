@@ -328,7 +328,8 @@ test('CS5 getAssessment: summary.ciftSatir; ayni sayi ikinci kez loglanmaz', asy
   const ilk = uyarilar.filter((u) => /cift satir ayiklandi/.test(u)).length;
   await SH.getAssessment(true);
   const ikinci = uyarilar.filter((u) => /cift satir ayiklandi/.test(u)).length;
-  assert.ok(ilk === 1 && ikinci === 1, `log tekrarlandi: ${ilk} -> ${ikinci}`);
+  assert.ok(ilk === 1, `log tekrarlandi: ${ilk} -> ${ikinci}`);
+  assert.ok(ikinci === 1, `log tekrarlandi: ${ilk} -> ${ikinci}`);
 });
 
 test('CS8 sayi 0a inince bir kez "0a indi" loglanir (temizlik etkisi gorunur)', async () => {

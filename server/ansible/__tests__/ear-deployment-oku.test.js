@@ -185,10 +185,9 @@ test(
     assert.equal(j['8|SEKIZ'].durum, 'CLI_YOK');
     assert.equal(j['7|-'].durum, 'GECERSIZ_AD');
     const kayit = fs.readFileSync(o.kayit, 'utf8');
-    assert.ok(
-      !kayit.includes('kotu') && !kayit.includes('$(id)') && !kayit.includes('uid='),
-      'gecersiz ad CLIya verildi'
-    );
+    assert.ok(!kayit.includes('kotu'), 'gecersiz ad CLIya verildi');
+    assert.ok(!kayit.includes('$(id)'), 'gecersiz ad CLIya verildi');
+    assert.ok(!kayit.includes('uid='), 'gecersiz ad CLIya verildi');
     // Butce: 0 sn -> hicbir CLI cagrilmaz.
     const b = ortam({ psSatirlari: [ps7('APPJVM'), ps8('APP8')], sure: 0 });
     const jb = jvmler(kos(b));

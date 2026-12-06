@@ -43,9 +43,9 @@ describe('TY1 ay ızgarası', () => {
   it('her zaman 6x7, Pazartesi başlar', () => {
     for (let ay = 0; ay < 12; ay++) {
       const g = ayIzgarasi(2026, ay);
-      expect(g.length).toBe(42);
+      expect(g).toHaveLength(42);
       expect(g[0].tarih.getDay()).toBe(1); // Pazartesi
-      expect(g.filter((h) => h.ayIci).length).toBe(new Date(2026, ay + 1, 0).getDate());
+      expect(g.filter((h) => h.ayIci)).toHaveLength(new Date(2026, ay + 1, 0).getDate());
     }
   });
   it('Pazartesi ile başlayan ay: ilk hücre ayın 1i', () => {
@@ -108,7 +108,7 @@ describe('TY2 çok günlü OCO', () => {
     expect(ocoGunleri(null, yerel(2026, 11, 12, 10))).toEqual([]);
   });
   it('yayılım üst sınırı', () => {
-    expect(ocoGunleri(yerel(2026, 1, 1, 10), yerel(2030, 1, 1, 10)).length).toBe(YAYILIM_SINIRI);
+    expect(ocoGunleri(yerel(2026, 1, 1, 10), yerel(2030, 1, 1, 10))).toHaveLength(YAYILIM_SINIRI);
   });
   it('sınırda kırpılan yayılım: kirpildi bildirilir, son parça SÜRER ve sınırda işaretli', () => {
     expect(ocoYayilimi(yerel(2026, 11, 1, 10), yerel(2027, 6, 1, 10)).kirpildi).toBe(true);
@@ -119,10 +119,10 @@ describe('TY2 çok günlü OCO', () => {
     const r = { oco: 9, plannedStart: yerel(2026, 11, 1, 10), plannedEnd: yerel(2027, 6, 1, 10) };
     const { gunler } = gunlereYay([r]);
     const parcalar = [...gunler.values()].flat();
-    expect(parcalar.length).toBe(YAYILIM_SINIRI);
+    expect(parcalar).toHaveLength(YAYILIM_SINIRI);
     const son = parcalar[parcalar.length - 1];
     expect([son.devam, son.surer, son.sinirda]).toEqual([true, true, true]);
-    expect(parcalar.filter((o) => o.sinirda).length).toBe(1);
+    expect(parcalar.filter((o) => o.sinirda)).toHaveLength(1);
     expect(saatEtiketi(son as never)).toMatch(/sınırının ötesinde/);
   });
   it('gece yarısı biten çok günlü OCO: son gün etiketi "→ 24:00" (00:00 değil)', () => {
@@ -290,10 +290,10 @@ describe('TY4/TY7 takvim yaprağı', () => {
     await screen.findAllByTestId('oco-takvim-oge');
     const h = hucre(bugunKey());
     expect(h.getAttribute('data-bugun')).toBe('1');
-    expect(within(h).getAllByTestId('oco-takvim-oge').length).toBe(3);
+    expect(within(h).getAllByTestId('oco-takvim-oge')).toHaveLength(3);
     fireEvent.click(within(h).getByText('+2 daha'));
     const panel = screen.getByTestId('oco-takvim-panel');
-    expect(within(panel).getAllByTestId('oco-takvim-oge').length).toBe(5);
+    expect(within(panel).getAllByTestId('oco-takvim-oge')).toHaveLength(5);
     fireEvent.click(within(panel).getByRole('button', { name: /OCO 1,/ }));
     const ayrinti = screen.getByTestId('oco-takvim-panel');
     expect(within(ayrinti).getByText('ayrıntı metni 1')).toBeTruthy();
@@ -318,8 +318,8 @@ describe('TY4/TY7 takvim yaprağı', () => {
     await screen.findByTestId('oco-takvim');
     fireEvent.click(screen.getByRole('radio', { name: 'Hafta' }));
     const ogeler = screen.getAllByRole('button', { name: /^OCO 7,/ });
-    expect(ogeler.length).toBe(3);
-    expect(ogeler.filter((o) => o.getAttribute('data-devam') === '1').length).toBe(2);
+    expect(ogeler).toHaveLength(3);
+    expect(ogeler.filter((o) => o.getAttribute('data-devam') === '1')).toHaveLength(2);
     expect(ogeler[0].textContent).toMatch(/22:00 →/);
     expect(ogeler[2].textContent).toMatch(/→ 04:00/);
     const tarihsiz = screen.getByTestId('oco-takvim-tarihsiz');
@@ -331,7 +331,7 @@ describe('TY4/TY7 takvim yaprağı', () => {
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
     await screen.findByTestId('oco-takvim');
     fireEvent.click(screen.getByRole('radio', { name: 'Hafta' }));
-    expect(screen.getAllByTestId('oco-takvim-gun').length).toBe(7);
+    expect(screen.getAllByTestId('oco-takvim-gun')).toHaveLength(7);
     expect(screen.getByRole('button', { name: /^OCO 1,/ }).textContent).toMatch(/10:00–12:30/);
   });
 });
@@ -461,15 +461,15 @@ describe('TY6 süzgeçler takvime de uygulanır', () => {
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
     await screen.findByTestId('oco-takvim');
     await screen.findAllByTestId('oco-takvim-oge');
-    expect(screen.getAllByTestId('oco-takvim-oge').length).toBe(2);
+    expect(screen.getAllByTestId('oco-takvim-oge')).toHaveLength(2);
     fireEvent.change(screen.getByLabelText('OCO takviminde ara'), { target: { value: 'nginx' } });
-    expect(screen.getAllByTestId('oco-takvim-oge').length).toBe(1);
+    expect(screen.getAllByTestId('oco-takvim-oge')).toHaveLength(1);
     expect(screen.getByRole('button', { name: /^OCO 1,/ })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('OCO takviminde ara'), { target: { value: '' } });
     fireEvent.click(
       within(screen.getByTestId('oco-iliski')).getByRole('radio', { name: /Bize açılan/ })
     );
-    expect(screen.getAllByTestId('oco-takvim-oge').length).toBe(1);
+    expect(screen.getAllByTestId('oco-takvim-oge')).toHaveLength(1);
     expect(screen.getByRole('button', { name: /^OCO 2,/ })).toBeTruthy();
   });
 });

@@ -45,7 +45,8 @@ const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"');
 function loadExplainer() {
   const a = SRC.indexOf('const RC_HINTS');
   const b = SRC.indexOf('\n// Sahiplik kapisi');
-  assert.ok(a > 0 && b > a, 'explainTelnetRow siniri bulunamadi');
+  assert.ok(a > 0, 'explainTelnetRow siniri bulunamadi');
+  assert.ok(b > a, 'explainTelnetRow siniri bulunamadi');
 
   return new Function(`${SRC.slice(a, b)}; return explainTelnetRow;`)();
 }

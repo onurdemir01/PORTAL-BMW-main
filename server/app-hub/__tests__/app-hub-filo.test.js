@@ -288,7 +288,8 @@ test(
     assert.match(jo, /-Xmx1g -Ddb\.password=\*\*\* -Djavahost=\*\*\* -Duser\.timezone=UTC$/);
     assert.equal(env.find((l) => l.split('\t')[5] === 'JAVA_TOOL_OPTIONS').split('\t')[6], 'ref');
     for (const sir of [SS.g1, SS.g2, SS.cok, SS.parola]) {
-      assert.ok(!r.stdout.includes(sir) && !r.kayit.includes(sir), `sir sizdi: ${sir}`);
+      assert.ok(!r.stdout.includes(sir), `sir sizdi: ${sir}`);
+      assert.ok(!r.kayit.includes(sir), `sir sizdi: ${sir}`);
     }
     assert.match(
       r.kayit,
@@ -404,7 +405,8 @@ test('AF5 playbook: yorum yok, no_log, set_stats fail oncesi, always temizligi, 
   );
   const iStats = s.indexOf('ansible.builtin.set_stats');
   const iFail = s.lastIndexOf('ansible.builtin.fail:');
-  assert.ok(iStats > 0 && iFail > iStats, 'set_stats fail oncesinde degil');
+  assert.ok(iStats > 0, 'set_stats fail oncesinde degil');
+  assert.ok(iFail > iStats, 'set_stats fail oncesinde degil');
   const tarama = s
     .split('- name: "Scan"')[1]
     .split('- name: "Application Hub fleet - collect and publish"')[0];
@@ -1507,10 +1509,8 @@ test(
       ['CMND', 'musteri', 'gecersiz', 'application.json', 'gecersiz', '-', 'ic_ice'].join(T)
     ]);
     for (const sir of [SS.CM, SS.Duz, SS.Yok, SS.Sys, 'dbPassword', 'CMRAW']) {
-      assert.ok(
-        !r.stdout.includes(sir) && !r.kayit.includes(sir),
-        `ConfigMap icerigi sizdi: ${sir}`
-      );
+      assert.ok(!r.stdout.includes(sir), `ConfigMap icerigi sizdi: ${sir}`);
+      assert.ok(!r.kayit.includes(sir), `ConfigMap icerigi sizdi: ${sir}`);
     }
     assert.ok(!/\tsys\t/.test(r.kayit), 'sistem namespace ConfigMap kaydi gecti');
     assert.match(r.kayit, /^VOL\tmusteri\tDeployment\tapi\tapi-config$/m);
@@ -1537,7 +1537,8 @@ test(
     assert.ok(!/configmap -n openshift-monitoring/.test(y.calls), 'sistem namespace okundu');
     assert.equal(cmndSatirlari(y.kayit).length, 8);
     for (const sir of [SS.CM, SS.Duz, 'CMRAW']) {
-      assert.ok(!y.stdout.includes(sir) && !y.kayit.includes(sir), `geri donuste sizdi: ${sir}`);
+      assert.ok(!y.stdout.includes(sir), `geri donuste sizdi: ${sir}`);
+      assert.ok(!y.kayit.includes(sir), `geri donuste sizdi: ${sir}`);
     }
   }
 );

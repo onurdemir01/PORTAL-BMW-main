@@ -19,7 +19,8 @@ function loadDecide() {
   const src = read('server/auth/visibility.cjs');
   const a = src.indexOf('function truthy(');
   const b = src.indexOf('// Parent → child kaskadi');
-  assert.ok(a > 0 && b > a, 'decide/groupKeysOf bulunamadi');
+  assert.ok(a > 0, 'decide/groupKeysOf bulunamadi');
+  assert.ok(b > a, 'decide/groupKeysOf bulunamadi');
   return new Function(`${src.slice(a, b)}; return { decide, groupKeysOf, buildRuleIndex };`)();
 }
 
@@ -32,10 +33,8 @@ test('grup kurali: DN ya da CN ile eslesir; user kurali gruptan, grup rolden ust
     groups: ['CN=GT-Middleware,OU=Groups,DC=ornek,DC=invalid', 'CN=Herkes,OU=Groups,DC=x']
   };
   const gk = groupKeysOf(user);
-  assert.ok(
-    gk.has('gt-middleware') && gk.has('cn=gt-middleware,ou=groups,dc=ornek,dc=invalid'),
-    'CN ve tam DN anahtarlari'
-  );
+  assert.ok(gk.has('gt-middleware'), 'CN ve tam DN anahtarlari');
+  assert.ok(gk.has('cn=gt-middleware,ou=groups,dc=ornek,dc=invalid'), 'CN ve tam DN anahtarlari');
   const idx = (rules) => buildRuleIndex(rules);
   // varsayilan kapali, kural yok -> gizli
   assert.equal(decide(el, idx([]), 'User', 'ademir', gk), false);
@@ -171,16 +170,14 @@ test('seed: Denetim yalniz Admin; sekme elementleri varsayilan kapali; tek sefer
     const j = src.indexOf(`element_key: 'tab:denetim:${t}',`);
     assert.ok(j > 0, `tab:denetim:${t} seed yok`);
     const blk = src.slice(j, j + 300);
-    assert.ok(
-      blk.includes("parent_key: 'Denetim'") && blk.includes('default_visible: 0'),
-      `tab:denetim:${t} parent/default yanlis`
-    );
+    assert.ok(blk.includes("parent_key: 'Denetim'"), `tab:denetim:${t} parent/default yanlis`);
+    assert.ok(blk.includes('default_visible: 0'), `tab:denetim:${t} parent/default yanlis`);
   }
+  assert.ok(src.includes('migration:denetim-admin-only-2026-09-17'), 'kapatma migration yok');
   assert.ok(
-    src.includes('migration:denetim-admin-only-2026-09-17') &&
-      src.includes(
-        "DELETE FROM portal_element_visibility WHERE element_key = 'Denetim' AND principal_type = 'role' AND principal_id = 'User'"
-      ),
+    src.includes(
+      "DELETE FROM portal_element_visibility WHERE element_key = 'Denetim' AND principal_type = 'role' AND principal_id = 'User'"
+    ),
     'kapatma migration yok'
   );
   assert.ok(src.includes("element_key: 'admintab:denetimaccess'"), 'admin sekmesi seed yok');
@@ -203,7 +200,8 @@ function loadSetElementRules() {
   const src = read('server/auth/elements.cjs');
   const a = src.indexOf('async function setElementRules(');
   const b = src.indexOf('async function setElementEnabled(');
-  assert.ok(a > 0 && b > a, 'setElementRules kaynakta bulunamadi');
+  assert.ok(a > 0, 'setElementRules kaynakta bulunamadi');
+  assert.ok(b > a, 'setElementRules kaynakta bulunamadi');
   const yazilan = [];
   const db = {
     query: async (_sql, params) => {
@@ -258,7 +256,11 @@ test('sunucu: /api/denetim yol -> sekme kapisi; panel uclari', () => {
   // nginx denetim uclari Nginx Hub SAYFA kapisindan gecer (2026-09-22) ve 2026-09-23'ten beri
   // ayrica O SEKMENIN kapisindan: "istedigim kullanicilar yalniz istedigim sekmeleri gorsun".
   assert.ok(
-    /NGINX_PATH\.test\(req\.path\)/.test(den) && /requireVisible\('NginxConsole'\)/.test(den),
+    /NGINX_PATH\.test\(req\.path\)/.test(den),
+    'nginx yollari NginxConsole kapisiyla korunmali'
+  );
+  assert.ok(
+    /requireVisible\('NginxConsole'\)/.test(den),
     'nginx yollari NginxConsole kapisiyla korunmali'
   );
   assert.ok(
@@ -308,20 +310,19 @@ test('istemci: DenetimPage sekmeleri canSee ile suzer, hic yoksa mesaj; Admin se
   );
   const admin = read('src/components/admin/AdminPage.tsx');
   assert.ok(
-    iceriyor(admin, "{ id: 'denetimaccess', label: 'Denetim Erişimi'") &&
-      iceriyor(admin, "{activeTab === 'denetimaccess' && <DenetimAccessTab />}"),
+    iceriyor(admin, "{ id: 'denetimaccess', label: 'Denetim Erişimi'"),
+    'admin sekmesi bagli degil'
+  );
+  assert.ok(
+    iceriyor(admin, "{activeTab === 'denetimaccess' && <DenetimAccessTab />}"),
     'admin sekmesi bagli degil'
   );
   // Panel 2026-09-23'te ortaklastirildi (TabAccessPanel): Nginx Hub Erisimi ayni bileseni
   // kullaniyor. Sekme dosyasi API'yi baglar, davranis panelde.
   const tab = read('src/components/admin/tabs/DenetimAccessTab.tsx');
-  assert.ok(
-    tab.includes('denetimAccessApi') && tab.includes('TabAccessPanel'),
-    "Denetim sekmesi ortak paneli/API'yi baglamiyor"
-  );
+  assert.ok(tab.includes('denetimAccessApi'), "Denetim sekmesi ortak paneli/API'yi baglamiyor");
+  assert.ok(tab.includes('TabAccessPanel'), "Denetim sekmesi ortak paneli/API'yi baglamiyor");
   const panel = read('src/components/admin/tabs/TabAccessPanel.tsx');
-  assert.ok(
-    panel.includes('api.set(') && panel.includes('<option value="group">'),
-    'panelde grup secenegi / kayit yok'
-  );
+  assert.ok(panel.includes('api.set('), 'panelde grup secenegi / kayit yok');
+  assert.ok(panel.includes('<option value="group">'), 'panelde grup secenegi / kayit yok');
 });

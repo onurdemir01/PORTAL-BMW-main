@@ -253,7 +253,8 @@ test("OB6 kaynak bekcisi: route ayni fonksiyonlar; prod kapisi route'ta launch't
   assert.match(route, /await legacyIstegiHazirla\(/);
   const kapi = route.indexOf('opsxProductionKapisi(');
   const bas = route.indexOf('await opsxIsiBaslat(');
-  assert.ok(kapi > 0 && bas > kapi, "route: prod kapisi launch'tan once olmali");
+  assert.ok(kapi > 0, "route: prod kapisi launch'tan once olmali");
+  assert.ok(bas > kapi, "route: prod kapisi launch'tan once olmali");
   const fn = src.slice(
     src.indexOf('async function topluRestartBaslat('),
     src.indexOf('function initOpsX(')
@@ -262,7 +263,10 @@ test("OB6 kaynak bekcisi: route ayni fonksiyonlar; prod kapisi route'ta launch't
   const u = fn.indexOf('uretimIstegi(');
   const l = fn.indexOf('opsxIsiBaslat(');
   const lk = fn.indexOf('legacyLimitKontrol()');
-  assert.ok(u > 0 && l > u && lk > 0 && l > lk, "uretim ve limit kontrolu launch'tan once");
+  assert.ok(u > 0, "uretim ve limit kontrolu launch'tan once");
+  assert.ok(l > u, "uretim ve limit kontrolu launch'tan once");
+  assert.ok(lk > 0, "uretim ve limit kontrolu launch'tan once");
+  assert.ok(l > lk, "uretim ve limit kontrolu launch'tan once");
   assert.ok(!/launchJobOnServer/.test(fn), "toplu yol launch'i yalniz opsxIsiBaslat ile yapar");
 });
 

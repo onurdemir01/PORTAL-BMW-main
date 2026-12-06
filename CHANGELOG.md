@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (K19: test dosyalarındaki bütün bulgular, tip düzeyi temizlik, 2026-12-06)
+
+- **Test kapsamlı kurallar (test dosyalarında kalan tek bulgular, 624 → 0):**
+  - S9073 bileşik assert (433): `assert.ok(A && B, mesaj)` → `assert.ok(A, mesaj); assert.ok(B, mesaj);` (AST aracı, 428 yer; 5 yer elle: yan etkili olabilecek mesaj bir kez hesaplanıp değişkene alındı). Eşdeğer: A yanlışsa ilk assert fırlatır, B eskisi gibi hiç değerlendirilmez. Kırmızı olduğunda artık hangi koşulun düştüğü görünür.
+  - S5906 en belirgin eşleştirici (185): `expect(x.length).toBe(n)` → `expect(x).toHaveLength(n)`, `toBe(null)` → `toBeNull()`.
+  - S8968 (5): yerelde (CI dışı / Windows) erken dönen beş test artık `t.skip(gerekçe)` ile atlandığını söylüyor; eskiden sessizce "geçti" görünüyordu. CI'da (`CI=true`) aynı kapı olarak koşarlar.
+  - S5914 (1): her zaman geçen `expect(true).toBe(true)` kurulum testi, jsdom ve jest-dom eşleştiricilerinin gerçekten yüklendiğini sınıyor.
+- **Tip düzeyi (çalışma zamanı aynı; derlemede silinir):** S4325 gereksiz `as` / `!` (85; `typescript-eslint` `no-unnecessary-type-assertion` düzeltmesi, iki yerde dönüşüm yerine tip yüklemi; kuralın yanlışlıkla gereksiz saydığı, tip denetiminin istediği üç dönüşüm yerinde bırakıldı). S1128 kullanılmayan import (29): `KosuAyrinti` hiç çağırmadığı `bellekDetayVar`'ı içe alıyordu; fonksiyon eklendiği 11-04'ten beri hiçbir yerde kullanılmamış, silindi. S3863 aynı modülden iki import birleşti (7 dosya).
+- **S7748** sıfır kesirli sayı (35): `100.0` → `100` (aynı sayı).
+- **K19:** ölçüm 45638 → **44834** (−804), tavan oraya indi; bütün puanlar A, 0 bug, 0 zafiyet, borç oranı %3,0 → %2,9. Test dosyalarında açık bulgu kalmadı. Kaynak metnine bakan iki bekçi (IR9, IS3) aynı koşulun `as`'sız yazımını bekleyecek biçimde güncellendi.
+
 ### Fixed (README: yerel giriş notu, 2026-12-06)
 
 - 36048d73 README'den eski yerel giriş satırını kaldırmıştı (o desen zaten sunucuda reddediliyor), başlık boş kaldı. Not tamamlandı: `.env.local`'de `LOCAL_ADMIN_USER` / `LOCAL_ADMIN_PASS`; parola boşsa ya da kullanıcı adıyla aynıysa giriş reddedilir (`docs/SETUP-SIMPLE.md`). Belgede örnek parola yok; depoda başka belge de yerel giriş bilgisi taşımıyor.

@@ -407,10 +407,8 @@ for (const hosts of [1, 2]) {
       for (const exitKodu of [0, 3]) {
         const yeni = ansibleKostur({ hosts, exitKodu });
         const eski = ansibleKostur({ hosts, exitKodu, gorev: '10_discover_parallel.yml' });
-        assert.ok(
-          !yeni.playFailed && !eski.playFailed,
-          `${yeni.out.slice(-1500)}\n${eski.out.slice(-1500)}`
-        );
+        assert.ok(!yeni.playFailed, `${yeni.out.slice(-1500)}\n${eski.out.slice(-1500)}`);
+        assert.ok(!eski.playFailed, `${yeni.out.slice(-1500)}\n${eski.out.slice(-1500)}`);
         assert.deepEqual(sirali(yeni.rows), sirali(eski.rows), `exit=${exitKodu}`);
         assert.deepEqual(sirali(yeni.failed), sirali(eski.failed), `exit=${exitKodu}`);
       }

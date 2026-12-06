@@ -33,7 +33,8 @@ const NORM_PLAYBOOK = PLAYBOOK.replace(/\s+/g, ' ').replace(/'/g, '"');
 function loadExtractor() {
   const a = SRC.indexOf('function extractTelnetResult(');
   const b = SRC.indexOf('// Sahiplik kapisi');
-  assert.ok(a > 0 && b > a, 'extractTelnetResult bulunamadi');
+  assert.ok(a > 0, 'extractTelnetResult bulunamadi');
+  assert.ok(b > a, 'extractTelnetResult bulunamadi');
   const body = SRC.slice(a, b);
   return new Function(`${body}; return extractTelnetResult;`)();
 }

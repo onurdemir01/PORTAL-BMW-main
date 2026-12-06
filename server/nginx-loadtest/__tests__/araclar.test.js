@@ -1087,7 +1087,8 @@ test(
         }
       }
     ));
-    assert.ok(s.hata.endsWith(ar.OZET_FARKLI_NOTU) && s.hata.length <= 1000, String(s.hata.length));
+    assert.ok(s.hata.endsWith(ar.OZET_FARKLI_NOTU), String(s.hata.length));
+    assert.ok(s.hata.length <= 1000, String(s.hata.length));
     // Uyusmazlik: baska isin sonucu -> kullanilmaz (successful ise OKUNAMADI).
     ({ s } = await sonuc({}, { artifacts: { nginx_loadtest_result: aracStats({ run_id: '8' }) } }));
     assert.deepEqual(

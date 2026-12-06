@@ -335,7 +335,7 @@ export const logxV2Api = {
     explain: (q: { username: string; resourceType?: string; resourceKey?: string; env?: string }) =>
       fetch(
         `${BASE}/manage/explain?${new URLSearchParams(
-          Object.entries(q).filter(([, v]) => v) as [string, string][]
+          Object.entries(q).filter((e): e is [string, string] => Boolean(e[1]))
         ).toString()}`
       ).then((r) => json<ExplainResult>(r)),
     denials: (username?: string) =>
@@ -520,7 +520,7 @@ export const logxV2Api = {
     deleteMaskRule: (id: number) => del<{ ok: boolean }>(`/admin/mask-rules/${id}`),
 
     listRequests: (params: { state?: string; platform?: string } = {}) => {
-      const qs = new URLSearchParams(params as Record<string, string>).toString();
+      const qs = new URLSearchParams(params).toString();
       return fetch(`${BASE}/admin/requests${qs ? `?${qs}` : ''}`).then((r) =>
         json<{ ok: boolean; requests: LogXv2Request[] }>(r)
       );

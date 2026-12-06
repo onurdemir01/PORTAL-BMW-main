@@ -1299,8 +1299,11 @@ test('X09b adaylar: acik secim once; PATH python`lari; sonra Ansible`in yorumlay
     const a = adaylar({ PATH: tmp, PORTAL_TEST_PYTHON: '/secilen/python' }).map(([k]) => k);
     assert.equal(a[0], '/secilen/python', 'acik secim ilk sirada degil');
     assert.ok(
-      a.indexOf('python3') > 0 &&
-        a.indexOf('python3') < a.indexOf('/ozel/ansible/libexec/bin/python'),
+      a.indexOf('python3') > 0,
+      `PATH python3, Ansible yorumlayicisindan once denenmeli: ${a}`
+    );
+    assert.ok(
+      a.indexOf('python3') < a.indexOf('/ozel/ansible/libexec/bin/python'),
       `PATH python3, Ansible yorumlayicisindan once denenmeli: ${a}`
     );
     assert.ok(

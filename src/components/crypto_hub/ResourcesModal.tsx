@@ -569,7 +569,7 @@ export function ResourcesModal({
     const notlar: string[] = [];
     for (const e of birincil) {
       const a = e.alan as CryptoResAlan;
-      if (!(ALANLAR as string[]).includes(a)) {
+      if (!ALANLAR.includes(a)) {
         continue;
       }
       if (e.eski && e.eski !== 'YOK') {

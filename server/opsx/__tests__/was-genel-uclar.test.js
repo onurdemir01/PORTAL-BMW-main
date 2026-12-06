@@ -31,7 +31,8 @@ function handlerKaynagi(src, rota) {
   const i = src.indexOf(`app.get('${rota}'`);
   assert.ok(i > 0, `rota bulunamadi: ${rota}`);
   const bas = src.indexOf('async (req, res) => {', i);
-  assert.ok(bas > i && bas - i < 200, `handler baslangici bulunamadi: ${rota}`);
+  assert.ok(bas > i, `handler baslangici bulunamadi: ${rota}`);
+  assert.ok(bas - i < 200, `handler baslangici bulunamadi: ${rota}`);
   let derinlik = 0;
   for (let k = src.indexOf('{', bas); k < src.length; k++) {
     if (src[k] === '{') {

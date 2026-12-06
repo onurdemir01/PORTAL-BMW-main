@@ -130,10 +130,8 @@ test('MB5 geri cekilme TAVANI var (duzeltme sonsuza dek gorunmez kalmasin)', () 
   const m = /const BACKOFF_MAX_MS = [^;]*?:\s*([0-9_ *]+);/.exec(kod);
   assert.ok(m, 'tavan varsayilani tanimli degil');
   const tavan = Function(`return (${m[1].replace(/_/g, '')})`)();
-  assert.ok(
-    tavan > 0 && tavan <= 10 * 60_000,
-    `tavan cok buyuk (${tavan} ms) — duzeltme gec fark edilir`
-  );
+  assert.ok(tavan > 0, `tavan cok buyuk (${tavan} ms) — duzeltme gec fark edilir`);
+  assert.ok(tavan <= 10 * 60_000, `tavan cok buyuk (${tavan} ms) — duzeltme gec fark edilir`);
   assert.match(
     kod,
     /Math\.min\(BACKOFF_BASE_MS \* 2 \*\* \(_ardArda - 1\), BACKOFF_MAX_MS\)/,

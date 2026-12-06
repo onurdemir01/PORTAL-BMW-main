@@ -1259,8 +1259,10 @@ test('I2 route / element / registry / tablo adlari DORT yerde de tutarli', () =>
   );
   const app = fs.readFileSync(path.join(SRC_DIR, '..', '..', 'src', 'App.tsx'), 'utf8');
   assert.ok(setup.includes("element_key: 'ScaleX'"));
-  assert.ok(q(elements).includes("id: 'ScaleX'") && q(elements).includes("route: '/scalex'"));
-  assert.ok(q(app).includes("pageId='ScaleX'") && q(app).includes("path='/scalex'"));
+  assert.ok(q(elements).includes("id: 'ScaleX'"));
+  assert.ok(q(elements).includes("route: '/scalex'"));
+  assert.ok(q(app).includes("pageId='ScaleX'"));
+  assert.ok(q(app).includes("path='/scalex'"));
   assert.ok(INDEX.includes("requireVisiblePrefix('ScaleX')"));
   assert.ok(INDEX.includes("'/api/scalex'"));
   for (const t of ['scalex_operations', 'scalex_state_mirror']) {

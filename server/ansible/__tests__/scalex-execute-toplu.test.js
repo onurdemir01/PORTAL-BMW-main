@@ -86,8 +86,9 @@ test('K1 dogrulama okumasi uygulama sayisindan BAGIMSIZ, hepsi son patch`ten SON
   // hala birer birer bekleniyor demektir.
   const sonPatch = buyuk.cagrilar.map((c) => /^patch deploy /.test(c)).lastIndexOf(true);
   const ilkOkuma = buyuk.cagrilar.findIndex(dogrulamaOkumasi);
+  assert.ok(sonPatch >= 0, `dogrulama (${ilkOkuma}) son patch'ten (${sonPatch}) once basliyor`);
   assert.ok(
-    sonPatch >= 0 && ilkOkuma > sonPatch,
+    ilkOkuma > sonPatch,
     `dogrulama (${ilkOkuma}) son patch'ten (${sonPatch}) once basliyor`
   );
   // Ve seri yol GERCEKTEN uygulama basina okuyordu — bekci neyi olctugunu
@@ -127,8 +128,9 @@ test('K4 takili uygulama listenin basinda olsa bile digerinin patch`i beklemez',
   const r = executeKostur({ ...s, env: { ...s.env, APP_RAW: 'kafka,odeme-api' } });
   const ilkOkuma = r.cagrilar.findIndex(dogrulamaOkumasi);
   const odemePatch = r.cagrilar.findIndex((c) => /^patch deploy odeme-api /.test(c));
+  assert.ok(odemePatch >= 0, 'ikinci uygulamanin patch`i takili uygulamanin dogrulamasini bekledi');
   assert.ok(
-    odemePatch >= 0 && odemePatch < ilkOkuma,
+    odemePatch < ilkOkuma,
     'ikinci uygulamanin patch`i takili uygulamanin dogrulamasini bekledi'
   );
   assert.ok(r.satirlar.some((l) => /;odeme-api;Deployment;VERIFY;OK;/.test(l)));

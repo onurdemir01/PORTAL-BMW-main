@@ -227,8 +227,11 @@ test(
     // Aday kok listesi ('/etc/httpd' gibi yollar) disinda komut metninde web ikilisi / istek araci yok.
     const komut = web['ansible.builtin.raw'].replace(/EAR_WEB_KOKLER=\{\{[^}]*\}\}/, '');
     assert.ok(
-      /EAR_WEB_KOKLER=/.test(web['ansible.builtin.raw']) &&
-        !/httpd|apachectl|curl|wget/.test(komut),
+      /EAR_WEB_KOKLER=/.test(web['ansible.builtin.raw']),
+      'Faz W web sunucusu ikilisi / istek calistirmaz'
+    );
+    assert.ok(
+      !/httpd|apachectl|curl|wget/.test(komut),
       'Faz W web sunucusu ikilisi / istek calistirmaz'
     );
     assert.equal(
@@ -312,7 +315,8 @@ test('EP4 raw komutu kabukta: python yoksa PYTHON_YOK; varsa paket (heredoc sagl
   const kok = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ear-ep4-')));
   fs.mkdirSync(path.join(kok, 'vhosting', 'A.ear', 'A.war', 'WEB-INF'), { recursive: true });
   const komut = kabukKomutu(path.join(kok, 'vhosting'));
-  assert.ok(!komut.includes('{{') && !komut.includes('{%'), 'cevrilmemis Jinja kaldi');
+  assert.ok(!komut.includes('{{'), 'cevrilmemis Jinja kaldi');
+  assert.ok(!komut.includes('{%'), 'cevrilmemis Jinja kaldi');
   const var_ = spawnSync('/bin/sh', ['-c', komut], {
     encoding: 'utf8',
     env: { PATH: process.env.PATH }
@@ -593,7 +597,8 @@ test(
     const buf = fs.readFileSync(path.join(cikti, 'kosu-9', 'raw', 'HOSTA.out'));
     const p = buf.indexOf('@@EAR_ENVANTER_BITTI@@');
     const d = buf.indexOf('@@EAR_DEPLOYMENT_BASLA@@');
-    assert.ok(p > 0 && d > p, 'deployment blogu tarama paketinden SONRA olmali');
+    assert.ok(p > 0, 'deployment blogu tarama paketinden SONRA olmali');
+    assert.ok(d > p, 'deployment blogu tarama paketinden SONRA olmali');
     assert.deepEqual(
       alim.paketCoz(buf).uygulamalar.map((u) => u.ad),
       ['APP.ear'],
@@ -639,10 +644,9 @@ test(
     const p = buf.indexOf('@@EAR_ENVANTER_BITTI@@');
     const d = buf.indexOf('@@EAR_DEPLOYMENT_BITTI@@');
     const w = buf.indexOf('@@EAR_WEB_BASLA@@');
-    assert.ok(
-      p > 0 && d > p && w > d,
-      'web blogu tarama paketi ve deployment blogundan SONRA olmali'
-    );
+    assert.ok(p > 0, 'web blogu tarama paketi ve deployment blogundan SONRA olmali');
+    assert.ok(d > p, 'web blogu tarama paketi ve deployment blogundan SONRA olmali');
+    assert.ok(w > d, 'web blogu tarama paketi ve deployment blogundan SONRA olmali');
     assert.deepEqual(
       alim.paketCoz(buf).uygulamalar.map((u) => u.ad),
       ['APP.ear'],

@@ -115,7 +115,8 @@ test('NR3 ara katman ScaleX yonlendiricisinin ILK katmani', () => {
   const kaynak = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   const bas = kaynak.indexOf('function initScaleX(app)');
   const ilk = kaynak.indexOf('router.use(', bas);
-  assert.ok(bas > 0 && ilk > bas);
+  assert.ok(bas > 0);
+  assert.ok(ilk > bas);
   assert.equal(
     kaynak.slice(ilk, ilk + 'router.use(nginxRedCevirici)'.length),
     'router.use(nginxRedCevirici)',

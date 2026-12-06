@@ -199,7 +199,8 @@ function runnerFonksiyonlari() {
   const kes = (bas, son) => {
     const i = SRC.indexOf(bas);
     const j = SRC.indexOf(son, i);
-    assert.ok(i >= 0 && j > i, `runner.cjs'te ${bas} bulunamadi`);
+    assert.ok(i >= 0, `runner.cjs'te ${bas} bulunamadi`);
+    assert.ok(j > i, `runner.cjs'te ${bas} bulunamadi`);
     return SRC.slice(i, j);
   };
   const govde =
@@ -336,14 +337,10 @@ test('AG8 kaynak: job sunuculari, izinli onekli konfigurasyon adlari, etiket ve 
   const prod = apiGeneratorHosts('prod');
   assert.equal(prod.length, 54);
   assert.deepEqual(apiGeneratorHosts('Production', 'Hepsi'), prod);
-  assert.ok(
-    apiGeneratorHosts('prod', 'pendik').every((h) => /^[A-Z]{2}NGWP/.test(h)) &&
-      apiGeneratorHosts('prod', 'pendik').length === 32
-  );
-  assert.ok(
-    apiGeneratorHosts('prod', 'ankara').every((h) => /^[A-Z]{2}NGWAP/.test(h)) &&
-      apiGeneratorHosts('prod', 'ankara').length === 16
-  );
+  assert.ok(apiGeneratorHosts('prod', 'pendik').every((h) => /^[A-Z]{2}NGWP/.test(h)));
+  assert.ok(apiGeneratorHosts('prod', 'pendik').length === 32);
+  assert.ok(apiGeneratorHosts('prod', 'ankara').every((h) => /^[A-Z]{2}NGWAP/.test(h)));
+  assert.ok(apiGeneratorHosts('prod', 'ankara').length === 16);
   assert.deepEqual(apiGeneratorHosts('prod', 'izmir'), []);
   assert.deepEqual(apiGeneratorHosts('uat'), []);
   const customers = apiGeneratorHosts('prod', '', 'Customers');
@@ -445,7 +442,8 @@ test('AG8 kaynak: job sunuculari, izinli onekli konfigurasyon adlari, etiket ve 
     [satir('ORNGWD01', 'GAR.Y.conf', '@x', '', '')],
     hosts
   )[0];
-  assert.ok(yolsuz.label === 'GAR.Y' && !('alt' in yolsuz), 'yol yoksa yalniz ad');
+  assert.ok(yolsuz.label === 'GAR.Y', 'yol yoksa yalniz ad');
+  assert.ok(!('alt' in yolsuz), 'yol yoksa yalniz ad');
   // '.conf' soneki NOKTALI atilir: "GAR.Xconf" adinin sonu kirpilmamali (2026-10-22 regresyonu: /.conf$/i).
   assert.equal(
     cs.apiGatewayConfChoices([satir('ORNGWD01', 'GAR.Xconf', '/x/v0', '', '')], hosts)[0].value,
@@ -525,7 +523,8 @@ test('AG10 Survey Tasarimcisi: chosen_api alani da kodla bagli; gercek resolveCu
 
   const i = SRC.indexOf('function resolveCustomSurveyExtraVars(');
   const j = SRC.indexOf('\n    return extraVars;\n  }\n', i);
-  assert.ok(i >= 0 && j > i);
+  assert.ok(i >= 0);
+  assert.ok(j > i);
   const splitMulti = SRC.slice(
     SRC.indexOf('function splitMulti('),
     SRC.indexOf('// SECENEK KAYNAGI DOGRULAMASI')

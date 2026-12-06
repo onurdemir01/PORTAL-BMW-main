@@ -161,8 +161,10 @@ test('KR1 katalog assess.cjs ile ayni: kod, varsayilan seviye, alan; olu kod yok
     const ok = m.ciktilar.filter((c) => !c.kod);
     assert.equal(ok.length, 1, `${m.id}: tek "sorun yok" ciktisi olmali`);
     assert.equal(ok[0].seviye, 'ok');
+    assert.ok(m.ad, `${m.id}: ad / ne taranir / kosul bos`);
+    assert.ok(m.neTaranir, `${m.id}: ad / ne taranir / kosul bos`);
     assert.ok(
-      m.ad && m.neTaranir && m.ciktilar.every((c) => c.kosul),
+      m.ciktilar.every((c) => c.kosul),
       `${m.id}: ad / ne taranir / kosul bos`
     );
   }

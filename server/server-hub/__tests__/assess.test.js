@@ -665,16 +665,11 @@ test('SH12: ortam kirilimi (Production / Non-Production) ve kart -> bulgu gecisi
   );
   // Urun kartlari (2026-10-06) gecisi kosullu ifadeyle yapiyor; sozlesme FILTRE
   // PARCASIDIR, cagrinin tam metni degil (yoksa bekci bicimlendirmeye takilir).
-  assert.ok(
-    page.includes("area: 'init'") &&
-      page.includes("area: 'web', product: p") &&
-      page.includes("area: 'jboss'"),
-    'kartlar bulgu detayina gitmeli'
-  );
-  assert.ok(
-    /Ortam kırılımı/.test(page) && /onGoFindings\(\{ envGroup: g \}\)/.test(page),
-    'ortam kirilimi paneli'
-  );
+  assert.ok(page.includes("area: 'init'"), 'kartlar bulgu detayina gitmeli');
+  assert.ok(page.includes("area: 'web', product: p"), 'kartlar bulgu detayina gitmeli');
+  assert.ok(page.includes("area: 'jboss'"), 'kartlar bulgu detayina gitmeli');
+  assert.ok(/Ortam kırılımı/.test(page), 'ortam kirilimi paneli');
+  assert.ok(/onGoFindings\(\{ envGroup: g \}\)/.test(page), 'ortam kirilimi paneli');
   // BICIMLENDIRICIDEN BAGIMSIZ: prettier imzayi cok satira bolunce bu iddia, kod
   // degismedigi halde kirmiziya donuyordu (bkz. server/util/guard-text.cjs).
   assert.ok(

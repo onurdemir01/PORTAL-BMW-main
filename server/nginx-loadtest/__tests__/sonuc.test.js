@@ -366,7 +366,8 @@ test('SN10 log_*.tsv: baslik taninmazsa OKUNAMADI; sutunlu tipli depo; eksik deg
       `${k} sutunu Float64Array (bellek: nesne dizisi DEGIL)`
     );
   }
-  assert.ok(t.faz instanceof Uint8Array && t.durum instanceof Int32Array);
+  assert.ok(t.faz instanceof Uint8Array);
+  assert.ok(t.durum instanceof Int32Array);
   assert.equal(t.n, 2);
   assert.deepEqual(
     [...t.t],
@@ -482,7 +483,8 @@ test('SN14 gzip saydam: ayni fikstur .gz ile ve .gz olmadan okununca log deposu 
     a.loglar.map((l) => l.satir),
     b.loglar.map((l) => l.satir)
   );
-  assert.ok(a.loglar[0].dosya.endsWith('.tsv.gz') && b.loglar[0].dosya.endsWith('.tsv'));
+  assert.ok(a.loglar[0].dosya.endsWith('.tsv.gz'));
+  assert.ok(b.loglar[0].dosya.endsWith('.tsv'));
   assert.equal(a.hataliIstemci.length, 1);
   assert.equal(a.log.turlar.size, 3);
 });

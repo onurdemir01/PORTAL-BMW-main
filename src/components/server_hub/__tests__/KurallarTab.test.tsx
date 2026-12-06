@@ -319,17 +319,15 @@ describe('KT7 girdi ekranlarında tek seferde sunucu sayısı', () => {
       /Server Hub ayarları okunamadı: bu raporda varsayılan seviyeler uygulandı\./
     );
     expect(
-      (
-        sh.match(
-          new RegExp(
-            esnek(
-              /<SeviyeDegistiIsareti d=\{f\.defaultSeverity\} ortam=\{f\.ortamTavani\} prod=\{f\.prodSeverity\} \/>/
-            ).source,
-            'g'
-          )
-        ) || []
-      ).length
-    ).toBe(2);
+      sh.match(
+        new RegExp(
+          esnek(
+            /<SeviyeDegistiIsareti d=\{f\.defaultSeverity\} ortam=\{f\.ortamTavani\} prod=\{f\.prodSeverity\} \/>/
+          ).source,
+          'g'
+        )
+      ) || []
+    ).toHaveLength(2);
     expect(sh).toMatch(/<option value="ok">sorun yok \(seviyesi değiştirilen\)<\/option>/);
   });
 });

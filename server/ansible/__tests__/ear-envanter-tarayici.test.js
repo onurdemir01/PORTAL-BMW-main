@@ -175,7 +175,8 @@ function tara(kokler, ortam = {}) {
   }
   const a = s.indexOf('@@EAR_ENVANTER_BASLA@@');
   const b = s.indexOf('@@EAR_ENVANTER_BITTI@@');
-  assert.ok(a >= 0 && b > a, `paket isaretleri yok: ${s.slice(0, 200)}`);
+  assert.ok(a >= 0, `paket isaretleri yok: ${s.slice(0, 200)}`);
+  assert.ok(b > a, `paket isaretleri yok: ${s.slice(0, 200)}`);
   const kod = s.slice(a + '@@EAR_ENVANTER_BASLA@@'.length, b).replace(/\s+/g, '');
   return JSON.parse(zlib.inflateSync(Buffer.from(kod, 'base64')).toString('utf8'));
 }
@@ -858,8 +859,9 @@ test(
     }
     assert.ok(!/(^|[^\w.])open\(/m.test(kod), 'salt okunur betikte builtin open var');
     const yazanlar = kod.split('\n').filter((s) => s.includes('.write('));
+    assert.ok(yazanlar.length > 0, `stdout disinda yazma: ${yazanlar.join(' | ')}`);
     assert.ok(
-      yazanlar.length > 0 && yazanlar.every((s) => /sys\.stdout\.(buffer\.)?write\(/.test(s)),
+      yazanlar.every((s) => /sys\.stdout\.(buffer\.)?write\(/.test(s)),
       `stdout disinda yazma: ${yazanlar.join(' | ')}`
     );
     // Tirnaksiz heredoc'a donulse bile hedef kabukta komut calismasin (mutasyonda ters tirnakli
@@ -985,7 +987,8 @@ test(
     assert.equal(s[1], 'F');
     assert.match(s[2], /^-[rwx-]{9}$/);
     assert.equal(s[5], 1772);
-    assert.ok(Number.isInteger(s[7]) && s[7] > 0, 'inode sayisal');
+    assert.ok(Number.isInteger(s[7]), 'inode sayisal');
+    assert.ok(s[7] > 0, 'inode sayisal');
     dosya(path.join(wA, 'WEB-INF', 'logs', 'yeni.log'), 10);
     const a2 = uyg(tara([path.join(kokA, 'vhosting8')], { EAR_KIP: 'OZET' }), 'ORNEKPANEL.ear');
     assert.equal(a2.yapi_izi, a1.yapi_izi, 'WEB-INF/logs altindaki degisim yapi izini bozmamali');
@@ -1854,10 +1857,8 @@ test(
           [[surecler[3].c.pid, 'cmdline']]
         );
         const metin = JSON.stringify(yuk);
-        assert.ok(
-          !metin.includes(SIR) && !metin.includes('db-password'),
-          'cmdline metni pakete girdi'
-        );
+        assert.ok(!metin.includes(SIR), 'cmdline metni pakete girdi');
+        assert.ok(!metin.includes('db-password'), 'cmdline metni pakete girdi');
         const y = k(yuk, 'YOKAPP.ear');
         assert.deepEqual([y.durum, y.surecler, y.son_yazma], ['YOK', [], saniye(enYeni)]);
         assert.equal(uyg(yuk, 'BAGLI.ear').kullanim, undefined, 'JVM_YOK olmayan EAR olculmez');

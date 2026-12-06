@@ -119,7 +119,8 @@ test('O2a yayin: damgalar varsa paylar SAYI ve tutarli', { skip: !HAS_ANSIBLE },
   assert.equal(Number(pt.prep_ms), 3000);
   assert.equal(Number(pt.transport_ms), 5000);
   // Yayin payi "simdi - tasima sonu": en az 2 sn, makul ust sinir.
-  assert.ok(Number(pt.publish_ms) >= 2000 && Number(pt.publish_ms) < 60000, String(pt.publish_ms));
+  assert.ok(Number(pt.publish_ms) >= 2000, String(pt.publish_ms));
+  assert.ok(Number(pt.publish_ms) < 60000, String(pt.publish_ms));
 });
 
 test('O2b yayin: damga yoksa -1 (portal NULL yapar), gorev DUSMEZ', { skip: !HAS_ANSIBLE }, () => {

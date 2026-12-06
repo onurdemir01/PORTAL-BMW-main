@@ -299,7 +299,15 @@ test('SD8 grup basliginda ok dugmenin son ogesi; dugmeden sonra rozet/baglanti y
   const baslikSonu = g.indexOf('</h4>');
   const icerik = g.indexOf('<Collapse');
   assert.ok(
-    dugmeSonu > 0 && dugmeSonu < baslikSonu && baslikSonu < icerik,
+    dugmeSonu > 0,
+    'baslik yapisi bulunamadi (</button> -> </h4> -> <Collapse sirasi bekleniyor)'
+  );
+  assert.ok(
+    dugmeSonu < baslikSonu,
+    'baslik yapisi bulunamadi (</button> -> </h4> -> <Collapse sirasi bekleniyor)'
+  );
+  assert.ok(
+    baslikSonu < icerik,
     'baslik yapisi bulunamadi (</button> -> </h4> -> <Collapse sirasi bekleniyor)'
   );
   const dugme = g.slice(g.indexOf('<button'), dugmeSonu);

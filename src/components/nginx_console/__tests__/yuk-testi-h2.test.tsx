@@ -1004,7 +1004,7 @@ describe('Yük Testi HTTP/2 — normalleştirme ve saf kurallar (H2-C11)', () =>
       { ...p, kip: 'yeni' as const },
       { ...p, protokol: 'h3' as never }
     ]) {
-      expect(Object.keys(parametreHatalari(kotu, dg.SINIRLAR)).length).toBe(1);
+      expect(Object.keys(parametreHatalari(kotu, dg.SINIRLAR))).toHaveLength(1);
       expect(dg.parametreler(kotu, { sni: false, hedefTuru: 'sunucu' }).ok).not.toBe(true);
     }
   });

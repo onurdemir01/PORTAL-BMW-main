@@ -27,7 +27,8 @@ function loadServerGate() {
   const src = fs.readFileSync(path.join(ROOT, 'server/links/index.cjs'), 'utf8');
   const from = src.indexOf('const ALLOWED_URL_SCHEMES');
   const to = src.indexOf('function validate(body)');
-  assert.ok(from >= 0 && to > from, 'sunucu URL kapisi bulunamadi');
+  assert.ok(from >= 0, 'sunucu URL kapisi bulunamadi');
+  assert.ok(to > from, 'sunucu URL kapisi bulunamadi');
   const mod = { exports: {} };
   new Function('module', 'exports', `${src.slice(from, to)}\nmodule.exports = { urlError };`)(
     mod,

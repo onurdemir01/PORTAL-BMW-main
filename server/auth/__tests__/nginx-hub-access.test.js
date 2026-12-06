@@ -230,7 +230,11 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
   assert.ok(
     page.includes(
       "const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');"
-    ) && /HUB_AUDIT_TABS\.filter\(\(x\) =>[\s\S]{0,120}spaGorunur/.test(page),
+    ),
+    'birleşik sekme iki görünürlük anahtarından birini okumuyor'
+  );
+  assert.ok(
+    /HUB_AUDIT_TABS\.filter\(\(x\) =>[\s\S]{0,120}spaGorunur/.test(page),
     'birleşik sekme iki görünürlük anahtarından birini okumuyor'
   );
   // Icerik de kapali olmali: gorunmeyen sekmenin bileseni render EDILMEMELI.
@@ -268,15 +272,16 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
 
   const admin = read('src/components/admin/AdminPage.tsx');
   assert.ok(
-    iceriyor(admin, "{ id: 'nginxaccess', label: 'Nginx Hub Erişimi'") &&
-      iceriyor(admin, "{activeTab === 'nginxaccess' && <NginxAccessTab />}"),
+    iceriyor(admin, "{ id: 'nginxaccess', label: 'Nginx Hub Erişimi'"),
+    'admin sekmesi bağlı değil'
+  );
+  assert.ok(
+    iceriyor(admin, "{activeTab === 'nginxaccess' && <NginxAccessTab />}"),
     'admin sekmesi bağlı değil'
   );
   const tab = read('src/components/admin/tabs/NginxAccessTab.tsx');
-  assert.ok(
-    tab.includes('nginxAccessApi') && tab.includes('TabAccessPanel'),
-    'panel/API bağlı değil'
-  );
+  assert.ok(tab.includes('nginxAccessApi'), 'panel/API bağlı değil');
+  assert.ok(tab.includes('TabAccessPanel'), 'panel/API bağlı değil');
   // Kullanicinin saydigi sekmeler etiketli olmali (ekranda anlasilir adlar).
   for (const s of ['CIS', 'SPA', 'API Envanteri', 'Envanter', 'Audit']) {
     assert.ok(tab.includes(s), `etiket eksik: ${s}`);

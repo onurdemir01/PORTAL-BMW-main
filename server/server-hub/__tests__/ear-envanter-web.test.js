@@ -273,7 +273,8 @@ test('EW3 DB siniri: vhostlar kirpilir, kesildi + KISMI', () => {
   assert.equal(w.kesildi, true);
   assert.equal(w.durum, 'KISMI');
   assert.ok(JSON.stringify(w).length <= alim.WEB_OZET_SINIR);
-  assert.ok(w.kurulumlar[0].vhostlar.length > 0 && w.kurulumlar[0].vhostlar.length < 2000);
+  assert.ok(w.kurulumlar[0].vhostlar.length > 0);
+  assert.ok(w.kurulumlar[0].vhostlar.length < 2000);
 });
 
 test('EW4 hostKaydi web_ozeti; bosHostKaydi null; kolon tanimlari', () => {

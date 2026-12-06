@@ -89,12 +89,11 @@ test('BT1 cerez rastgele belirtec; sunucudaki kimlik ozet ve cerezde yok', async
   // bir parcasi degil).
   const bagimsiz = `~${require('node:crypto').createHash('sha256').update(belirtec).digest('base64url').slice(0, 31)}`;
   assert.equal(sid, bagimsiz, 'kimlik belirtecin SHA-256 ozeti degil');
-  assert.ok(
-    !belirtec.includes(sid.slice(1, 12)) && !sid.includes(belirtec.slice(0, 12)),
-    'kimlik belirtecten kopyalanmis'
-  );
+  assert.ok(!belirtec.includes(sid.slice(1, 12)), 'kimlik belirtecten kopyalanmis');
+  assert.ok(!sid.includes(belirtec.slice(0, 12)), 'kimlik belirtecten kopyalanmis');
   assert.ok(!c.includes(sid.slice(1)), 'sunucudaki kimlik cereze sizmis');
-  assert.ok(!c.includes('s%3A') && !c.includes('s:'), 'cerez hala imzali express bicimde');
+  assert.ok(!c.includes('s%3A'), 'cerez hala imzali express bicimde');
+  assert.ok(!c.includes('s:'), 'cerez hala imzali express bicimde');
   // Her giris ayri belirtec.
   const g2 = await fetch(`${url}/giris`, { method: 'POST' });
   assert.notEqual(cerezDegeri(g2), c);
@@ -277,10 +276,8 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
     assert.equal(sid, bel.kimlik(belirtec), 'req.sessionID belirtecin ozeti degil');
     const liste = await (await fetch(`${url}/api/auth/sessions`, { headers: h })).text();
     assert.equal(JSON.parse(liste).sessions.filter((s) => s.current).length, 1);
-    assert.ok(
-      !liste.includes(belirtec) && !liste.includes(sid),
-      'belirtec ya da kimlik oturum listesine sizdi'
-    );
+    assert.ok(!liste.includes(belirtec), 'belirtec ya da kimlik oturum listesine sizdi');
+    assert.ok(!liste.includes(sid), 'belirtec ya da kimlik oturum listesine sizdi');
     // Sonraki yanitlarda cerez AYNI belirtecle yenilenir.
     const r2 = await fetch(`${url}/api/auth/session`, { headers: h });
     assert.equal(cerezDegeri(r2), c);

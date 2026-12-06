@@ -282,7 +282,8 @@ test('T7c yazimdan SONRA eski olcumler budaniyor', async () => {
   const sil = kayit.findIndex((k) => /DELETE FROM scalex_discovery_timing/.test(k.sql));
   const ins = kayit.findIndex((k) => /INSERT INTO scalex_discovery_timing/.test(k.sql));
   assert.ok(sil >= 0, 'budama hic yapilmiyor — tablo sinirsiz buyur');
-  assert.ok(ins >= 0 && sil > ins, 'budama yazimdan ONCE — yeni satir da silinebilirdi');
+  assert.ok(ins >= 0, 'budama yazimdan ONCE — yeni satir da silinebilirdi');
+  assert.ok(sil > ins, 'budama yazimdan ONCE — yeni satir da silinebilirdi');
 });
 
 // Yazacak bir sey yoksa DB'ye HIC gidilmemeli: her yoklamada bos bir DELETE

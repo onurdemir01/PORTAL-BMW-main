@@ -38,7 +38,7 @@ function GrupSatiri({
   const [not, setNot] = useState('');
   const [mesgul, setMesgul] = useState(false);
   const k = KONTROL[g.durum];
-  const kr = KARAR[g.karar] || { metin: g.kararMetni, ton: 'notr' as DurumTon };
+  const kr = KARAR[g.karar] || { metin: g.kararMetni, ton: 'notr' };
   async function yaz(sonuc: 'DOGRULANDI' | 'YANLIS_ALARM' | 'GERI_AL') {
     setMesgul(true);
     try {

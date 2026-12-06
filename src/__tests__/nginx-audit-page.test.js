@@ -146,10 +146,8 @@ test('Nginx SPA: Production Tasimalari (2026-11-30) ve Ortamlar (2026-12-01) kal
   }
   // in_use beyani (SPA Raporu) ayni tabloda: tablo kalir.
   const schema = read('../server/db/mssql-setup.cjs');
-  assert.ok(
-    schema.includes('CREATE TABLE nginx_migration_tracking') &&
-      schema.includes('UNIQUE(group_id, namespace, application)')
-  );
+  assert.ok(schema.includes('CREATE TABLE nginx_migration_tracking'));
+  assert.ok(schema.includes('UNIQUE(group_id, namespace, application)'));
 });
 
 test("OpenShift ortamlari EDU'yu tasir ('-edu' namespace eki ortam sayilir)", () => {
@@ -164,8 +162,9 @@ test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya far
   const list = read('components/denetim/NginxAudit.tsx');
   // Ikinci tur (2026-09-15): istisna yalniz proxy hucrelerini griler; ayar sapmasi ve dosya farki
   // normal hucre. Kaydettikten sonra tam yeniden yukleme ("Yukleniyor...") YOK, satir aninda guncellenir.
+  assert.ok(list.includes('proxyCell(h.proxyFqdn)'), 'atlayan/tanimsiz istisnada gri olmali');
   assert.ok(
-    list.includes('proxyCell(h.proxyFqdn)') && list.includes('proxyCell(h.proxyUndefined, true)'),
+    list.includes('proxyCell(h.proxyUndefined, true)'),
     'atlayan/tanimsiz istisnada gri olmali'
   );
   assert.ok(
@@ -177,7 +176,11 @@ test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya far
     'dosya farki istisnada gizlenmemeli'
   );
   assert.ok(
-    list.includes('applyExceptionLocally(excEdit.host') && list.includes('void refreshQuietly()'),
+    list.includes('applyExceptionLocally(excEdit.host'),
+    'kaydettikten sonra iyimser guncelleme + sessiz tazeleme olmali'
+  );
+  assert.ok(
+    list.includes('void refreshQuietly()'),
     'kaydettikten sonra iyimser guncelleme + sessiz tazeleme olmali'
   );
   assert.ok(
@@ -187,8 +190,11 @@ test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya far
   // Ayni sebeple bosluk-toleransli (prettier <Th> ve <span>'i ayri satirlara alir).
   assert.match(list.replace(/\s+/g, ' '), /<Th> ?<span title="İstisna:/, 'Istisna sutunu yok');
   assert.ok(
-    list.includes('denetimApi.nginxAuditExceptionSet(') &&
-      list.includes('denetimApi.nginxAuditExceptionClear('),
+    list.includes('denetimApi.nginxAuditExceptionSet('),
+    'kaydet/kaldir uclari cagrilmiyor'
+  );
+  assert.ok(
+    list.includes('denetimApi.nginxAuditExceptionClear('),
     'kaydet/kaldir uclari cagrilmiyor'
   );
   assert.ok(list.includes('disabled={excBusy || !excEdit?.note.trim()}'), 'not zorunlu olmali');
@@ -196,10 +202,8 @@ test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya far
   const page = read('components/denetim/NginxAuditHostPage.tsx');
   assert.ok(page.includes('Bu sunucu denetim istisnası'), 'sunucu sayfasinda bant yok');
   const srv = read('../server/audit/denetim.cjs');
-  assert.ok(
-    srv.includes("router.put('/nginx-audit/exceptions/:host', requireAdmin") &&
-      srv.includes("router.delete('/nginx-audit/exceptions/:host', requireAdmin")
-  );
+  assert.ok(srv.includes("router.put('/nginx-audit/exceptions/:host', requireAdmin"));
+  assert.ok(srv.includes("router.delete('/nginx-audit/exceptions/:host', requireAdmin"));
   assert.ok(
     srv.includes('responseCache.clear();'),
     'istisna yazilinca yanit onbellegi temizlenmeli'
@@ -219,13 +223,13 @@ test('Nginx Audit standart degerler: liste sekmesinde referans paneli, sunucu sa
     page.includes('(data.settingsAll || []).map('),
     'sunucu sayfasi yalniz sapmalari degil TUM direktifleri listelemeli'
   );
-  assert.ok(
-    page.includes('Standart (referans)') && page.includes('✓ uyumlu') && page.includes('✗ eksik'),
-    'durum sutunu yok'
-  );
+  assert.ok(page.includes('Standart (referans)'), 'durum sutunu yok');
+  assert.ok(page.includes('✓ uyumlu'), 'durum sutunu yok');
+  assert.ok(page.includes('✗ eksik'), 'durum sutunu yok');
   const srv = read('../server/audit/nginx-audit.cjs');
+  assert.ok(srv.includes('settingsAll'), 'sunucu settingsAll/reference uretmiyor');
   assert.ok(
-    srv.includes('settingsAll') && srv.includes('return { hosts: list, totals, reference }'),
+    srv.includes('return { hosts: list, totals, reference }'),
     'sunucu settingsAll/reference uretmiyor'
   );
 });

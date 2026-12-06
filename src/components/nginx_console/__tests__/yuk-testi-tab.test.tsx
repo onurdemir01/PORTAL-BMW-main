@@ -1392,7 +1392,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(okDugmesi()).toBeEnabled();
     const once = api.ipSinifi.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: /Yeniden dene/ }));
-    await waitFor(() => expect(api.ipSinifi.mock.calls.length).toBe(once + 1), SINIF_BEKLE);
+    await waitFor(() => expect(api.ipSinifi.mock.calls).toHaveLength(once + 1), SINIF_BEKLE);
   }, 15000);
 
   it('YT22 wrk: SNI kapalı ve false, alanlar değişir, tavan satırı; gövdede motor wrk + bağlantılar (hizlar yok); onayda wrk yük satırı ve süre', async () => {
@@ -2988,7 +2988,7 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
     fireEvent.click(within(tablo).getByRole('button', { name: 'R17_K_ka_br_180_r1 ayrıntısı' }));
     const blok2 = screen.getByRole('group', { name: 'R17_K_ka_br_180_r1 kip doğrulaması' });
     expect(within(blok2).getAllByText('ölçülmedi')).toHaveLength(2);
-    expect(within(blok2).getAllByText('uyarı').length).toBe(1);
+    expect(within(blok2).getAllByText('uyarı')).toHaveLength(1);
     expect(
       within(blok2).getByRole('list', { name: 'R17_K_ka_br_180_r1 kip uyarıları' }).textContent
     ).toContain('(kip_ka_yeni_baglanti_%35)');

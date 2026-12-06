@@ -356,10 +356,8 @@ test('S18b webhook PUT: DB`ye sifreli, denetim kaydinda deger yok; GET maskeler'
     assert.equal(v.masked, true, 'webhook maskeli bildirilmiyor');
     assert.equal(v.defined, true);
     assert.equal(v.source, 'db');
-    assert.ok(
-      !v.value.includes('GIZLI-IMZA') && !v.value.includes('logic.azure'),
-      `GET duz deger dondu: ${v.value}`
-    );
+    assert.ok(!v.value.includes('GIZLI-IMZA'), `GET duz deger dondu: ${v.value}`);
+    assert.ok(!v.value.includes('logic.azure'), `GET duz deger dondu: ${v.value}`);
     assert.equal(v.value, '•••'); // 2026-11-14: uc karakterler de gitmez (SC-MASKE)
   } finally {
     db.query = asilSorgu;

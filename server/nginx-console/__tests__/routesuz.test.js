@@ -111,7 +111,8 @@ test('RZ2 SQL siniri: TOP tavan + 1, son basarili kosu capasi, cluster parametre
   await RZ.oku({ clusters: [' ark-prod-a ', 'ark-prod-b', 'ark-prod-a'], query: t.query, sql });
   const kume = t.cagrilar.find((c) => !c.metin.includes('NoRoute') && c.metin.includes('_Run'));
   const satir = t.cagrilar.find((c) => c.metin.includes('JOIN dbo.BMW_Spa_Discovery_NoRoute'));
-  assert.ok(kume && satir, 'capa ya da satir sorgusu kosmadi');
+  assert.ok(kume, 'capa ya da satir sorgusu kosmadi');
+  assert.ok(satir, 'capa ya da satir sorgusu kosmadi');
   assert.match(kume.metin, new RegExp(`TOP \\(${RZ.KUME_TAVANI + 1}\\)`));
   assert.match(satir.metin, new RegExp(`TOP \\(${RZ.ROUTESUZ_OKUMA_TAVAN + 1}\\)`));
   for (const c of [kume, satir]) {

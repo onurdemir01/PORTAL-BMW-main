@@ -130,7 +130,8 @@ test('C3: gomulu zemin degerleri --bg-base token’lariyla AYNI', () => {
   const light = INDEX_CSS.match(/--bg-base:\s*(#[0-9a-fA-F]{6});/);
   const darkBlock = INDEX_CSS.slice(INDEX_CSS.indexOf(':root[data-theme="dark"]'));
   const dark = darkBlock.match(/--bg-base:\s*(#[0-9a-fA-F]{6});/);
-  assert.ok(light && dark, '--bg-base token’lari okunamadi');
+  assert.ok(light, '--bg-base token’lari okunamadi');
+  assert.ok(dark, '--bg-base token’lari okunamadi');
   assert.ok(INDEX_HTML.includes(light[1]), `acik tema zemini HTML ile uyusmuyor (${light[1]})`);
   assert.ok(INDEX_HTML.includes(dark[1]), `koyu tema zemini HTML ile uyusmuyor (${dark[1]})`);
 });
@@ -150,7 +151,8 @@ test('C5: tema tercihi ilk boyamadan ONCE uygulanir ve sunucu tercihi ONCELIKLI'
   const script = INDEX_HTML.slice(INDEX_HTML.indexOf('var boot = window.__BMW_BOOT__'));
   const bootIdx = script.indexOf('boot.theme === "light"');
   const storedIdx = script.indexOf('stored === "light"');
-  assert.ok(bootIdx >= 0 && storedIdx >= 0, 'oncelik zinciri bulunamadi');
+  assert.ok(bootIdx >= 0, 'oncelik zinciri bulunamadi');
+  assert.ok(storedIdx >= 0, 'oncelik zinciri bulunamadi');
   assert.ok(bootIdx < storedIdx, 'sunucu tercihi localStorage’dan SONRA degerlendiriliyor');
   assert.match(
     SERVER,

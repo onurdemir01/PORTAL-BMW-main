@@ -203,9 +203,7 @@ export function TaraPenceresi({
           <KapsamSecici
             ad="Şimdi tara"
             deger={
-              kapsam === 'SECILI'
-                ? { tur: 'FILO', ortamlar }
-                : (kapsamAyristirTur(kapsam, ortamlar) as KapsamDegeri)
+              kapsam === 'SECILI' ? { tur: 'FILO', ortamlar } : kapsamAyristirTur(kapsam, ortamlar)
             }
             onChange={(k) => {
               setKapsam(k.tur);

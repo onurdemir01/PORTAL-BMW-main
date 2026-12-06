@@ -341,7 +341,7 @@ describe('AI5 iş çubuğundan kaldırılan iş', () => {
       );
       const n = m.jobStatus.mock.calls.length;
       await vi.advanceTimersByTimeAsync(60_000);
-      expect(m.jobStatus.mock.calls.length).toBe(n);
+      expect(m.jobStatus.mock.calls).toHaveLength(n);
     } finally {
       vi.useRealTimers();
     }
@@ -402,7 +402,7 @@ describe('AI6 pencere kapanıp açılınca sonuç yeni pencereye', () => {
     });
     expect(await within(tr2).findByText('açık')).toBeInTheDocument();
     expect(within(tr2).getByTestId('autostart-dogrulandi')).toHaveTextContent('iş #904');
-    await waitFor(() => expect(m.host.mock.calls.length).toBe(hostOnce + 1));
+    await waitFor(() => expect(m.host.mock.calls).toHaveLength(hostOnce + 1));
   });
 });
 

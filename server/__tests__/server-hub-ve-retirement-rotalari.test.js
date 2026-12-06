@@ -1166,7 +1166,9 @@ test('server/retirement/index: config, create, discover, dns-ip, stop-toplu, del
   );
 
   // Invoke poller launcher, checker, webLauncher & _webGeriAl directly
-  assert.ok(capturedPoller && capturedChecker && capturedWeb);
+  assert.ok(capturedPoller);
+  assert.ok(capturedChecker);
+  assert.ok(capturedWeb);
   await capturedPoller('stop', {
     recordId: 10,
     targetId: 101,

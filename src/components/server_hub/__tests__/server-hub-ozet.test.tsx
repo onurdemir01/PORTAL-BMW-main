@@ -508,7 +508,7 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(toastM.warning).toHaveBeenCalledWith(
       expect.stringMatching(/^Tarama #77 \(2 sunucu\): 1\/9 sunucu yazıldı · 7 sunucu yazılamadı/)
     );
-    await waitFor(() => expect(m.overview.mock.calls.length).toBe(yuklemeOnce + 1));
+    await waitFor(() => expect(m.overview.mock.calls).toHaveLength(yuklemeOnce + 1));
     // Ayni is ikinci kez terminal donerse sonuc yeniden islenmez.
     m.jobStatus.mockResolvedValueOnce({ ok: true, status: 'successful', output: '', result: null });
     await act(async () => {

@@ -285,7 +285,8 @@ test('WT9 islem sonucu: tanimsiz sonuc OLCULEMEDI, sirlar maskelenir', () => {
   assert.equal(r.result, 'OLCULEMEDI');
   assert.equal(r.before, 'RUNNING');
   assert.equal(r.after, 'OLCULEMEDI');
-  assert.ok(!JSON.stringify(r).includes(p1) && !JSON.stringify(r).includes(p2));
+  assert.ok(!JSON.stringify(r).includes(p1));
+  assert.ok(!JSON.stringify(r).includes(p2));
   // Playbook'un geri donus yolu (girdi kapisi / erisilemeyen host) once/sonra icin '-'
   // yazar: olcum yapilmadi -> bos; asla STOPPED ya da RUNNING degil.
   const fb = ws.parseOpResult({ result: 'FAIL', before: '-', after: ' - ', steps: [] });

@@ -531,7 +531,8 @@ test('ET6 plan PLAN -> PLAN_HAZIR, fp + ls + info ekranda', async () => {
   assert.equal(t.plan.fp, FP);
   assert.deepEqual(t.plan.ls, PLAN_EAR.ls);
   assert.deepEqual(t.plan.info[0], { anahtar: 'bicim', deger: 'ACIK' });
-  assert.ok(t.kalanSn > 1700 && t.kalanSn <= 1800, String(t.kalanSn));
+  assert.ok(t.kalanSn > 1700, String(t.kalanSn));
+  assert.ok(t.kalanSn <= 1800, String(t.kalanSn));
   assert.ok(t.planBitisAt);
   assert.ok(
     S.denetim.some((d) => d.op === 'ear_temizlik_sonuc' && d.faz === 'plan' && d.sonuc === 'PLAN')
@@ -2490,7 +2491,8 @@ test('ETT20 yurutucu turu kuyrugu sekmeden bagimsiz ilerletir; server/index.cjs 
   ET.kur(null);
   assert.equal(await ET.yurutucuTuru(), false, 'mount olmadan tur yok');
   ET.kur(asil);
-  assert.ok(ET.YURUTUCU_SN > 0 && ET.YURUTUCU_SN <= 60);
+  assert.ok(ET.YURUTUCU_SN > 0);
+  assert.ok(ET.YURUTUCU_SN <= 60);
   const fs = require('node:fs');
   const path = require('node:path');
   const idx = fs.readFileSync(path.join(__dirname, '..', '..', 'index.cjs'), 'utf8');

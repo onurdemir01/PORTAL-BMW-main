@@ -10,8 +10,6 @@ import {
   ArrowPathIcon,
   ArrowDownTrayIcon,
   BoltIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
   MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -20,9 +18,8 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 import { Pill } from '@/components/denetim/ui';
 import { Modal } from '@/components/common/Modal';
-import { fmtDateTime } from '@/utils/datetime';
+import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
-import { fmtNumber } from '@/utils/datetime';
 import {
   nginxCisApi,
   CIS_HOST_ALL,

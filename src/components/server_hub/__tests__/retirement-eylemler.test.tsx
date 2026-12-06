@@ -285,7 +285,7 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
     await bitir('Retirement: trafik ölçümü', { status: 'failed' });
     expect(pencere).toHaveTextContent('TAZELENEMEDİ, son tarama verisi');
     expect(pencere).toHaveTextContent('Server Hub taraması failed');
-    await waitFor(() => expect(api.discover.mock.calls.length).toBe(kesifOnce + 1));
+    await waitFor(() => expect(api.discover.mock.calls).toHaveLength(kesifOnce + 1));
     expect(onay).toBeEnabled();
 
     api.stop.mockResolvedValueOnce({
@@ -453,7 +453,7 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     expect(screen.queryByRole('dialog', { name: 'Geri aktif et' })).toBeNull();
     const getOnce = api.get.mock.calls.length;
     await bitir('Retirement: GERİ AL');
-    expect(api.get.mock.calls.length).toBe(getOnce + 1);
+    expect(api.get.mock.calls).toHaveLength(getOnce + 1);
   });
 
   it('RE5 geri alma ön kontrolü başarısız, hedef artık geri alınamaz, red; vhost geri açılamadı', async () => {
@@ -513,7 +513,7 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     api.rollback.mockRejectedValueOnce(new Error('ağ yok'));
     fireEvent.click(dugme(satir(tablo, 1), /Geri aktif et/));
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('ağ yok'));
-    expect(izle.addJob.mock.calls.length).toBe(isSayisi);
+    expect(izle.addJob.mock.calls).toHaveLength(isSayisi);
 
     // 3: hazir on kontrolun penceresi elle acilir; vhost'lar geri acilamazsa soylenir.
     fireEvent.click(dugme(satir(tablo, 3), 'onay penceresini aç'));
@@ -727,11 +727,11 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       const once = api.get.mock.calls.length;
       await bitir('Retirement: web adımı');
       expect(api.jobStatus).toHaveBeenLastCalledWith(37, 1, 3, 1300);
-      expect(api.get.mock.calls.length).toBe(once);
+      expect(api.get.mock.calls).toHaveLength(once);
       await act(async () => {
         vi.advanceTimersByTime(1500);
       });
-      expect(api.get.mock.calls.length).toBe(once + 1);
+      expect(api.get.mock.calls).toHaveLength(once + 1);
     } finally {
       vi.useRealTimers();
     }
@@ -860,7 +860,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith('ORPOSWEBAPI @ ORJEXP01: stopping → stopped')
     );
-    await waitFor(() => expect(api.get.mock.calls.length).toBe(once + 1));
+    await waitFor(() => expect(api.get.mock.calls).toHaveLength(once + 1));
     await waitFor(() =>
       expect(within(satir(tablo, 1)).queryByRole('button', { name: /Durumu tazele/ })).toBeNull()
     );

@@ -46,7 +46,7 @@ describe('OCO takvimi vurgu kurali', () => {
   test('OV4 gunSinifi SAAT ALMAZ (gece yarisini asan pencere kaymaz)', () => {
     // 23:00-02:00 bir OCO baslangic gunune gore gruplaniyor; vurgu ayni birimde
     // calismak zorunda, yoksa blok ile satir ayrisir.
-    expect(gunSinifi.length).toBe(2);
+    expect(gunSinifi).toHaveLength(2);
   });
 
   test('OV5 pencere kapanisi: bitis YOKSA/BOZUKSA iddia uretilmez', () => {

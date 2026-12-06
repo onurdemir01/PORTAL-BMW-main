@@ -145,11 +145,14 @@ function gercekTokenFn() {
   // kullanmak `async ` onekini dilimin ICINDE birakir ve cikarilan kod
   // "ReferenceError: async is not defined" ile duserdi — bu tuzaga bir kez dusuldu.
   const j = RUNNER_SRC.indexOf('\nasync function fetchTokenOAuth2(');
-  assert.ok(c > 0 && i > c && j > i, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(c > 0, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(i > c, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(j > i, 'kaynak cikarimi bozuldu — desen degismis');
   // Ortak bayt kapisi (sinirliGovde, 2026-11-24) GERCEK kaynagindan: token govdesi onu cagirir.
   const y = RUNNER_SRC.indexOf('function sinirliGovde(');
   const ySon = RUNNER_SRC.indexOf('async function listTemplatesForServer');
-  assert.ok(y > 0 && ySon > y, 'sinirliGovde cikarimi bozuldu');
+  assert.ok(y > 0, 'sinirliGovde cikarimi bozuldu');
+  assert.ok(ySon > y, 'sinirliGovde cikarimi bozuldu');
   const { tlsSecenekleri, tlsHatasiAcikla } = require('../tls-guven.cjs');
   return new Function(
     'http',

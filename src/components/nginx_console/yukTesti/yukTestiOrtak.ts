@@ -54,7 +54,7 @@ export const KOSU_DURUM: Record<NlDurum, { etiket: string; ton: Ton; canli?: boo
   OKUNAMADI: { etiket: 'sonuç okunamadı', ton: 'uyari' }
 };
 export const kosuDurumu = (d: string | null | undefined) =>
-  KOSU_DURUM[d as NlDurum] ?? { etiket: d || 'bilinmiyor', ton: 'notr' as Ton };
+  KOSU_DURUM[d as NlDurum] ?? { etiket: d || 'bilinmiyor', ton: 'notr' };
 export const AKTIF_DURUMLAR = new Set<string>(['QUEUED', 'RUNNING', 'FINALIZING']);
 
 /** Sonucu okunamayan kosu: poller en cok 3 kez dener, sonra durur (otomatik yeniden okuma YOK; Admin dugmesi var). */
@@ -103,7 +103,7 @@ export function durdurBaslatilamadiMetni(
   return `AWX işi ${iptalOldu ? 'iptal edildi' : 'iptal edilemedi'}, ancak durdurma işi başlatılamadı: ${r.durdurHatasi || 'sunucu durdurma işini bildirmedi'}. Uzaktaki ${suren} sürüyor olabilir; Durdur'u yeniden deneyin. Kilitler koşunun süre sınırına kadar tutulur.`;
 }
 export const gecerlilikBilgisi = (g: string | null | undefined) =>
-  g ? (GECERLILIK[g as NlGecerlilik] ?? { etiket: g, ton: 'notr' as Ton, aciklama: '' }) : null;
+  g ? (GECERLILIK[g as NlGecerlilik] ?? { etiket: g, ton: 'notr', aciklama: '' }) : null;
 
 export const ADIM_GECERLILIK: Record<NlAdimGecerlilik, { etiket: string; ton: Ton }> = {
   GECERLI: { etiket: 'geçerli', ton: 'basari' },
@@ -112,7 +112,7 @@ export const ADIM_GECERLILIK: Record<NlAdimGecerlilik, { etiket: string; ton: To
   HATALI: { etiket: 'hatalı', ton: 'hata' }
 };
 export const adimGecerliligi = (g: string | null | undefined) =>
-  ADIM_GECERLILIK[g as NlAdimGecerlilik] ?? { etiket: g || '—', ton: 'notr' as Ton };
+  ADIM_GECERLILIK[g as NlAdimGecerlilik] ?? { etiket: g || '—', ton: 'notr' };
 
 export const KARAR: Record<NlKarar, { etiket: string; ton: Ton; aciklama: string }> = {
   KALICI: {
@@ -150,7 +150,7 @@ export const KARAR: Record<NlKarar, { etiket: string; ton: Ton; aciklama: string
   }
 };
 export const kararBilgisi = (k: string | null | undefined) =>
-  KARAR[k as NlKarar] ?? { etiket: k || '—', ton: 'notr' as Ton, aciklama: '' };
+  KARAR[k as NlKarar] ?? { etiket: k || '—', ton: 'notr', aciklama: '' };
 
 export const ISLEM_ETIKETI: Record<string, string> = { on_kontrol: 'Ön kontrol', kosu: 'Koşu' };
 export const KIP_ETIKETI: Record<string, string> = { yeni: 'yeni bağlantı', ka: 'keep-alive' };
@@ -1298,8 +1298,6 @@ export function bantMetni(bps: number | null | undefined): string {
 }
 /** Bant genisligi kolonu / kutusu yalniz olculmus adim varsa (eski kosu: kolon gizli, tablo BIREBIR eskisi). */
 export const agKolonuVar = (adimlar: NlAdim[]) => adimlar.some((a) => a.ag != null);
-/** Bellek ayrisimi blogu yalniz olculmus adim varsa. */
-export const bellekDetayVar = (adimlar: NlAdim[]) => adimlar.some((a) => a.bellekDetay != null);
 /** Arayuz kullanim uyari esigi (analiz.cjs AG_KULLANIM_ESIK ile ayni). */
 export const AG_KULLANIM_ESIK = 70;
 /** Test trafigi ipucu (tablo / grafik). */

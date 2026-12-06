@@ -146,7 +146,8 @@ test('SU2 temiz kosu: gorunum CPU degerine dokunmaz, reload yok', async () => {
     assert.deepEqual(a.reloadlar, []);
     assert.equal(a.cpuMsIstek, n.adimlar[i].cpu_ms_istek);
     assert.equal(a.kapasiteRps, n.adimlar[i].kapasite_rps);
-    assert.ok(a.cpuMsIstek > 0 && a.kapasiteRps > 0);
+    assert.ok(a.cpuMsIstek > 0);
+    assert.ok(a.kapasiteRps > 0);
   });
   assert.deepEqual(
     [

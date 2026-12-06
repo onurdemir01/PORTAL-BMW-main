@@ -1019,7 +1019,11 @@ test('YD11 e-posta suphesi dogrusal: eski ifadeyle birebir ayni karar, 2 KB yol 
   );
   assert.ok(toplam >= 40000);
   assert.ok(
-    pozitif >= 1000 && toplam - pozitif >= 1000,
+    pozitif >= 1000,
+    `ornekte yeterli pozitif/negatif yok (${pozitif}/${toplam}) - karsilastirma iki sonucu da sinamali`
+  );
+  assert.ok(
+    toplam - pozitif >= 1000,
     `ornekte yeterli pozitif/negatif yok (${pozitif}/${toplam}) - karsilastirma iki sonucu da sinamali`
   );
   // Alan kismi 253 karakterden uzunsa e-posta sayilmaz (DNS tavani; ifade asla bu kadar gitmez).
@@ -1102,10 +1106,8 @@ test('YD13 boyut ve satir sayisi siniri satir denetiminden ONCE', () => {
   const sinirda = Array.from({ length: 400 }, (_, i) => SATIR(yol(i)));
   const k = dg.senaryoSatirlari(sinirda);
   assert.equal(k.ok, true, JSON.stringify(k).slice(0, 200));
-  assert.ok(
-    Buffer.byteLength(k.tsv) <= dg.SINIRLAR.maxTsvBayt &&
-      Buffer.byteLength(k.tsv) > dg.SINIRLAR.maxTsvBayt - 4096
-  );
+  assert.ok(Buffer.byteLength(k.tsv) <= dg.SINIRLAR.maxTsvBayt);
+  assert.ok(Buffer.byteLength(k.tsv) > dg.SINIRLAR.maxTsvBayt - 4096);
   // Son kapi: cozulmus hali 200 KB'yi asan b64 reddedilir.
   assert.ok(
     dg
@@ -2051,7 +2053,8 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
     ],
     ['k6', [2, 4, 8], 2, { hizlar: [50, 100, 200], maxvu: 50 }]
   );
-  assert.ok(Object.isFrozen(dg.VARSAYILAN.serbest) && Object.isFrozen(dg.VARSAYILAN.baglantilar));
+  assert.ok(Object.isFrozen(dg.VARSAYILAN.serbest));
+  assert.ok(Object.isFrozen(dg.VARSAYILAN.baglantilar));
   assert.deepEqual(
     [
       [...dg.MOTORLAR],

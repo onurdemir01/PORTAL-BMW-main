@@ -28,8 +28,9 @@ const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignor
 
 // CI'DA ATLAMA SESSIZ OLMASIN (VT0 ile ayni gerekce): `Jenkinsfile` ansible
 // kurmuyorsa bu ailenin tamami sessizce atlanir ve suit yine yesil doner.
-test('CK0 CI`da ansible KURULU (CK ailesi sessizce atlanmasin)', () => {
+test('CK0 CI`da ansible KURULU (CK ailesi sessizce atlanmasin)', (t) => {
   if (process.env.CI !== 'true') {
+    t.skip("yerelde bilgi amacli: CI=true degil (kapi CI'da)");
     return;
   }
   assert.ok(HAS_ANSIBLE, 'CI=true ama `ansible-playbook` yok — CK ailesi kosmuyor.');

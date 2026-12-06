@@ -271,7 +271,7 @@ describe('Retirement Analizi', () => {
     fireEvent.click(within(kart).getByRole('button', { name: 'Ayrıntı' }));
     const modal = await screen.findByTestId('ayrinti-modal');
     const bolumler = modal.querySelectorAll(':scope > details');
-    expect(bolumler.length).toBe(5);
+    expect(bolumler).toHaveLength(5);
     expect([...bolumler].map((d) => (d as HTMLDetailsElement).open)).toEqual([
       true,
       false,

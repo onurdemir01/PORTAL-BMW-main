@@ -329,14 +329,14 @@ describe('Nginx Hub › Konfigürasyon', () => {
       output: 'TASK',
       result: undefined
     });
-    expect(api.hosts.mock.calls.length).toBe(listeOnce);
+    expect(api.hosts.mock.calls).toHaveLength(listeOnce);
     await act(async () => {
       await sonIs().fetchStatus();
       await sonIs().fetchStatus();
     });
     expect(api.jobStatus).toHaveBeenCalledWith(3, 41);
-    await waitFor(() => expect(api.hosts.mock.calls.length).toBe(listeOnce + 1));
-    expect(api.tree.mock.calls.length).toBe(agacOnce + 1);
+    await waitFor(() => expect(api.hosts.mock.calls).toHaveLength(listeOnce + 1));
+    expect(api.tree.mock.calls).toHaveLength(agacOnce + 1);
     api.jobStatus.mockResolvedValueOnce({ ok: false, message: 'AWX yanıt vermedi' });
     await expect(sonIs().fetchStatus()).rejects.toThrow('AWX yanıt vermedi');
     api.jobStatus.mockResolvedValueOnce({ ok: false });
@@ -358,7 +358,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await act(async () => {
       await sonIs().fetchStatus();
     });
-    await waitFor(() => expect(api.tree.mock.calls.length).toBe(agacTum + 1));
+    await waitFor(() => expect(api.tree.mock.calls).toHaveLength(agacTum + 1));
 
     // 20 ustu secim onay ister
     fireEvent.click(screen.getAllByRole('checkbox', { name: 'servisin tüm sunucularını seç' })[2]);
@@ -379,7 +379,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await act(async () => {
       await sonIs().fetchStatus();
     });
-    expect(api.tree.mock.calls.length).toBe(agac23);
+    expect(api.tree.mock.calls).toHaveLength(agac23);
 
     // tek sunucu Yenile (agac paneli); baslatilamadi / ag hatasi / is numarasiz
     api.refresh.mockResolvedValueOnce({ ok: false, message: 'AWX şablonu yok' });
@@ -398,7 +398,7 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await waitFor(() =>
       expect(api.toast.success).toHaveBeenLastCalledWith(expect.stringMatching(/job null/))
     );
-    expect(api.addJob.mock.calls.length).toBe(isSayisi);
+    expect(api.addJob.mock.calls).toHaveLength(isSayisi);
   });
 
   it('NK3 ağaç: döküm bilgisi, klasör aç / kapa, dökümsüz sunucu; okunamayan ağaç önceki sunucunun ağacını göstermez', async () => {
@@ -552,9 +552,9 @@ describe('Nginx Hub › Konfigürasyon', () => {
     await act(async () => {
       await sonIs().fetchStatus();
     });
-    await waitFor(() => expect(api.hosts.mock.calls.length).toBe(liste0 + 1));
-    expect(api.tree.mock.calls.length).toBe(agac0 + 1);
-    expect(api.file.mock.calls.length).toBe(dosya0 + 1);
+    await waitFor(() => expect(api.hosts.mock.calls).toHaveLength(liste0 + 1));
+    expect(api.tree.mock.calls).toHaveLength(agac0 + 1);
+    expect(api.file.mock.calls).toHaveLength(dosya0 + 1);
     await waitFor(() => expect(screen.getByText('sha eeeeeeeeee')).toBeTruthy());
     expect(screen.queryByText("değişti — push'lanmadı")).toBeNull();
   });

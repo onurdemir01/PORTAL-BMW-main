@@ -39,7 +39,7 @@ describe('useOnaySonrasiTakip', () => {
     await waitFor(() => expect(basladi).toHaveBeenCalledWith({ jobId: 3410554, awxServerId: 2 }));
     const cagri = durum.mock.calls.length;
     await new Promise((r) => setTimeout(r, 40));
-    expect(durum.mock.calls.length).toBe(cagri);
+    expect(durum.mock.calls).toHaveLength(cagri);
     expect(result.current.talepSonu).toBeNull();
     expect(durum).toHaveBeenCalledWith(77);
   });

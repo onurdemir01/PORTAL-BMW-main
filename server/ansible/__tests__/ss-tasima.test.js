@@ -114,7 +114,8 @@ test('ST2 surveyFarki: secenek bicimi esit, kritik/bilgi ayrimi, parola varsayil
   const f2 = T.surveyFarki(k, h2);
   assert.equal(f2.kritikVar, true);
   const e2 = f2.satirlar.find((s) => s.variable === 'env');
-  assert.ok(e2.farklar.includes('choices') && e2.farklar.includes('default'));
+  assert.ok(e2.farklar.includes('choices'));
+  assert.ok(e2.farklar.includes('default'));
   assert.equal(f2.satirlar.find((s) => s.variable === 'app').etiket, 'yalniz_kaynakta');
   assert.equal(f2.satirlar.find((s) => s.variable === 'yeni').etiket, 'yalniz_hedefte');
   // required false -> true ve varsayilan yok: kritik

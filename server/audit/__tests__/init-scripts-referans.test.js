@@ -1032,7 +1032,7 @@ test('IR9 istemci: veri yasi seridi, yas bilinmiyorsa uyari, bicim/CRLF/okunamaz
   assert.match(page, /const INIT_STALE_DAYS = 2;/);
   assert.match(
     page,
-    /const old = known && \(minutes \?\? \(days as number\) \* 1440\) > INIT_STALE_DAYS \* 1440;/
+    /const old = known && \(minutes \?\? days \* 1440\) > INIT_STALE_DAYS \* 1440;/
   );
   assert.match(page, /const stale = !known \|\| old;/);
   assert.match(

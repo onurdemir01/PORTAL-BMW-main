@@ -361,7 +361,9 @@ test('AD7 uclar', () => {
   const sonEtkin = b.indexOf('Son etkin AWX sunucusu');
   const ozet = b.indexOf('ozet.kapatilabilir');
   const guncelle = b.indexOf('UPDATE ansible_awx_servers SET enabled');
-  assert.ok(sonEtkin > 0 && ozet > sonEtkin && guncelle > ozet, 'kontroller UPDATE ten once degil');
+  assert.ok(sonEtkin > 0, 'kontroller UPDATE ten once degil');
+  assert.ok(ozet > sonEtkin, 'kontroller UPDATE ten once degil');
+  assert.ok(guncelle > ozet, 'kontroller UPDATE ten once degil');
   assert.match(
     b,
     /if \(!etkin\.some\(\(r\) => Number\(r\.server_no\) !== no\)\) \{\s*return res\.status\(409\)/,

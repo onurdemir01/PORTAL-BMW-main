@@ -13,7 +13,7 @@
 //  2) "OLCULEMEDI" != "YENI SURUM YOK". Registry kimligi verilmediyse surum listesi BOS gelir;
 //     ekran bunu acikca "olculemedi" yazar. Bos listeyi "guncelsiniz" diye gostermek,
 //     kullaniciya yanlis guven verirdi.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -38,7 +38,8 @@ import {
   type CryptoEnvOption,
   type CryptoOverview,
   type CryptoComponent,
-  type CryptoActionDef
+  type CryptoActionDef,
+  type NodeEsTalepOnerisi
 } from '@/api/cryptoHubApi';
 import { PlanModal } from './PlanModal';
 import { BitcoinIcon, AppIcon, DomainIcon } from '@/components/common/BrandIcons';
@@ -49,7 +50,6 @@ import { ConfigMapsPanel } from './ConfigMapsPanel';
 import { NodePanel, type NodeBaslangic } from './NodePanel';
 import CryptoHubSmartModal from './CryptoHubSmartModal';
 import { baslangicSekmesi, METIN, navSekmeleri, sekmeListesi, type CryptoSekme } from './nodeOrtak';
-import type { NodeEsTalepOnerisi } from '@/api/cryptoHubApi';
 import { Modal } from '@/components/common/Modal';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { useAuth } from '@/contexts/AuthContext';

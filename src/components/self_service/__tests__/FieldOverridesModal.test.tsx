@@ -760,7 +760,7 @@ describe('FieldOverridesModal: yukleme ve gecmis', () => {
     const n = api.surveySpecAdmin.mock.calls.length;
     api.restoreCustomization.mockResolvedValueOnce({ ok: true });
     fireEvent.click(geriYukle());
-    await waitFor(() => expect(api.surveySpecAdmin.mock.calls.length).toBe(n + 1));
+    await waitFor(() => expect(api.surveySpecAdmin.mock.calls).toHaveLength(n + 1));
     // Yeniden yuklemeden sonra gecmis kapali; yeniden acinca tekrar istenir (bu kez hata -> bos).
     api.customizationHistory.mockRejectedValueOnce(new Error('x'));
     fireEvent.click(

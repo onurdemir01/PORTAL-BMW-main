@@ -168,10 +168,8 @@ test('CIS6 uc/sekme/is sozlesmesi: rescan job, istisna/override uclari, sekme, p
   );
   // 2026-09-23'ten beri sekme icerigi GORUNURLUK KAPISIYLA birlikte ciziliyor:
   // `{tab === 'cis' && canSee('tab:nginx:cis') && <CisTab ...`
-  assert.ok(
-    /tab === 'cis' &&[^}]*<CisTab/.test(page) && page.includes("label: 'CIS'"),
-    'CIS sekmesi'
-  );
+  assert.ok(/tab === 'cis' &&[^}]*<CisTab/.test(page), 'CIS sekmesi');
+  assert.ok(page.includes("label: 'CIS'"), 'CIS sekmesi');
   assert.ok(
     /tab === 'cis' && canSee\('tab:nginx:cis'\)/.test(page),
     'CIS sekmesi gorunurluk kapisina bagli degil'
@@ -250,10 +248,9 @@ test('CIS7 siralama ve madde detayi: maddeler DOGAL numara sirasinda, her madded
     'utf8'
   );
   assert.ok(/aria-label="sıralama"/.test(tab), 'siralama secici');
-  assert.ok(
-    /setItemOpen\(i\)/.test(tab) && /Nasıl düzeltilir\?/.test(tab) && /Neden önemli\?/.test(tab),
-    'madde detay penceresi'
-  );
+  assert.ok(/setItemOpen\(i\)/.test(tab), 'madde detay penceresi');
+  assert.ok(/Nasıl düzeltilir\?/.test(tab), 'madde detay penceresi');
+  assert.ok(/Neden önemli\?/.test(tab), 'madde detay penceresi');
   assert.ok(
     esnek(/\[\.\.\.detail\.items\]\.sort\(\(a, b\) => cmpItemId/).test(tab),
     'sunucu detayinda maddeler dogal sirali'
@@ -289,10 +286,8 @@ test('CIS8 coklu kurum referansi: olculen deger kabul edilen degerlerden HERHANG
     /WHERE item_id = \$1 AND expected = \$2/.test(idx),
     'ayni deger iki kez eklenmemeli, farkli deger EKLENMELI'
   );
-  assert.ok(
-    /async function rulesStamp\(\)/.test(idx) && /_cache\.stamp === stamp/.test(idx),
-    'kural degisince onbellek damgasi duser'
-  );
+  assert.ok(/async function rulesStamp\(\)/.test(idx), 'kural degisince onbellek damgasi duser');
+  assert.ok(/_cache\.stamp === stamp/.test(idx), 'kural degisince onbellek damgasi duser');
   const tab = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', 'CisTab.tsx'),
     'utf8'

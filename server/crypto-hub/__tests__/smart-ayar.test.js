@@ -300,7 +300,8 @@ test('SA8 production kiracida enabled:false Smart yolunda kalir (resolver birimi
       }
       sayac[k.mod] += 1;
     }
-    assert.ok(sayac.onay > 0 && sayac.kapali > 0);
+    assert.ok(sayac.onay > 0);
+    assert.ok(sayac.kapali > 0);
     // Saf karar: savunma kademeleri.
     const K0 = h.SA.smartKapaliMi;
     const kapali = { enabled: false };
@@ -406,10 +407,8 @@ test('SA10 kendi blok: token Crypto nun, yoksa sistem token i (OpsX in degil); b
     assert.equal(s.metadata.CL, 'metaco_das', 'kendi blokta OpsX anahtar adi kullanildi');
     assert.doesNotMatch(s.metadata.ACIKLAMA, esnek(/OpsX OpenShift onay akışı/));
     assert.match(s.metadata.ACIKLAMA, /NODE DEĞİŞİKLİĞİ \(rollout\/restart değil\)/);
-    assert.ok(
-      h.d.sira.includes('sablon:77') && !h.d.sira.includes('sablon:55'),
-      'kendi blokta OpsX template i okundu'
-    );
+    assert.ok(h.d.sira.includes('sablon:77'), 'kendi blokta OpsX template i okundu');
+    assert.ok(!h.d.sira.includes('sablon:55'), 'kendi blokta OpsX template i okundu');
     // Kendi token: bilete cozulmus gider.
     await put(h, { integrationKey: TOKEN });
     r = await h.istek('POST', '/node-change', K.nodecu, GOVDE({ grup: G_BTC }));
@@ -595,7 +594,8 @@ test('DY1 Smart kapali test kiracisi: is baslar, bilet yok, deger korunur, kilit
     assert.equal(b.pendingApproval, false);
     assert.equal(b.onaysiz, true);
     assert.equal(b.awxServerId, 1);
-    assert.ok(b.jobId > 0 && b.talepId > 0);
+    assert.ok(b.jobId > 0);
+    assert.ok(b.talepId > 0);
     assert.equal(b.ticketId, undefined);
     assert.equal(h.d.smartCreated.length, 0, 'Smart yoluna gidildi');
     assert.equal(h.d.smartTickets.length, 0);

@@ -63,7 +63,8 @@ function dilim(src, bas, son) {
 function gercekSonTarihli(sayac = null) {
   const i = RUNNER_SRC.indexOf('function sonTarihli(');
   const j = RUNNER_SRC.indexOf('\nfunction getServers()');
-  assert.ok(i > 0 && j > i, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(i > 0, 'kaynak cikarimi bozuldu — desen degismis');
+  assert.ok(j > i, 'kaynak cikarimi bozuldu — desen degismis');
   const st = sayac
     ? (fn, ms) => {
         sayac.kurulan++;

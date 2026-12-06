@@ -318,8 +318,8 @@ describe('sessionGuard', () => {
     oturumDurumunuBildir(false); // kullanici katmandan "Cikis yap" dedi
     const once = ag.mock.calls.length;
     await window.fetch('/api/auth/session-policy');
-    expect(ag.mock.calls.length).toBe(once + 1);
+    expect(ag.mock.calls).toHaveLength(once + 1);
     await window.fetch('/api/baska');
-    expect(ag.mock.calls.length).toBe(once + 1);
+    expect(ag.mock.calls).toHaveLength(once + 1);
   });
 });

@@ -76,14 +76,16 @@ test("TS4 toplu uc: kapilar HER hedefte ve HEPSI launch'tan ONCE; tek launch, tu
   assert.match(IDX, /router\.post\('\/:id\/stop-toplu'/);
   const dongu = uc.indexOf('for (const t of hedefler) {');
   const launch = konum(uc, 'await launch(req, `Retirement: ${confirmed');
-  assert.ok(dongu > 0 && launch > dongu, 'kapi dongusu yok ya da launch dongunun icinde/oncesinde');
+  assert.ok(dongu > 0, 'kapi dongusu yok ya da launch dongunun icinde/oncesinde');
+  assert.ok(launch > dongu, 'kapi dongusu yok ya da launch dongunun icinde/oncesinde');
   for (const k of [
     "if (confirmed && t.status !== 'planned')",
     "if (!confirmed && t.status === 'stop_scheduled')",
     "['planning', 'stopping', 'deleting', 'rolling_back'].includes(t.status)"
   ]) {
     const i = uc.indexOf(k);
-    assert.ok(i > dongu && i < launch, `kapi hedef dongusunde degil: ${k}`);
+    assert.ok(i > dongu, `kapi hedef dongusunde degil: ${k}`);
+    assert.ok(i < launch, `kapi hedef dongusunde degil: ${k}`);
   }
   assert.equal(
     [

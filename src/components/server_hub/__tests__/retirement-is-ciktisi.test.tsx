@@ -209,7 +209,7 @@ describe('Retirement is ciktisi — saf yardimcilar', () => {
     expect(o.map((x) => x.satir)).toEqual([3, 4, 5, 7, 8, 9]);
     expect(o[0].metin).toMatch(/^fatal: /);
     expect(hataOzeti('x : ok=1 failed=0 unreachable=0')).toEqual([]);
-    expect(hataOzeti(`fatal: ${'a'.repeat(400)}`)[0].metin.length).toBe(301);
+    expect(hataOzeti(`fatal: ${'a'.repeat(400)}`)[0].metin).toHaveLength(301);
   });
 
   it('IC12 varsayilan secim ve etiket', () => {

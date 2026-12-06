@@ -109,7 +109,7 @@ describe('JVM nesil etiketi', () => {
       kaynaklar: {}
     } as JbossDetay;
     render(<JbossGorunum d={d} />);
-    expect(screen.getAllByText('yalnız envanterde').length).toBe(1);
+    expect(screen.getAllByText('yalnız envanterde')).toHaveLength(1);
     expect(screen.queryByText(/JBoss 0\b/)).toBeNull();
     expect(screen.getAllByText('JBoss 7').length).toBeGreaterThan(0);
     expect(screen.getByText('envanter: ORFACELIFTSUBE-T')).toBeTruthy();

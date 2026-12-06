@@ -194,8 +194,9 @@ test('RV6 yeni dal karar zincirinde DOGRU YERDE', () => {
   const iApplied = src.indexOf('verify_applied.items | length > 0 -%}');
   const iWarn = src.lastIndexOf('exe_warn | length > 0 or pre_warn | length > 0');
   assert.ok(iApplied > 0, '`verify_applied` dali yok');
+  assert.ok(iFail > 0, 'FAIL dali `verify_applied`ten SONRA — gercek hata uygulanmis sayilir');
   assert.ok(
-    iFail > 0 && iFail < iApplied,
+    iFail < iApplied,
     'FAIL dali `verify_applied`ten SONRA — gercek hata uygulanmis sayilir'
   );
   assert.ok(iApplied < iWarn, '`verify_applied` dali `exe_warn`dan SONRA — hic ateslenmez');

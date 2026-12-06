@@ -123,10 +123,10 @@ test('AK5 router kapiyi kullanir; gorunurluk kapisi (sayfa + sekme) ondan SONRA 
   const sayfa = s.indexOf("router.use(requireVisiblePrefix('NginxConsole'));");
   const sekme = s.indexOf("requireVisible(sekmeler.map((t) => 'tab:nginx:' + t))");
   const hazir = s.indexOf('gorunurlukKapisi = true;');
-  assert.ok(
-    kapi > 0 && sayfa > kapi && sekme > sayfa && hazir > sekme,
-    `${kapi} ${sayfa} ${sekme} ${hazir}`
-  );
+  assert.ok(kapi > 0, `${kapi} ${sayfa} ${sekme} ${hazir}`);
+  assert.ok(sayfa > kapi, `${kapi} ${sayfa} ${sekme} ${hazir}`);
+  assert.ok(sekme > sayfa, `${kapi} ${sayfa} ${sekme} ${hazir}`);
+  assert.ok(hazir > sekme, `${kapi} ${sayfa} ${sekme} ${hazir}`);
   // "hazir" yalniz kapilar BASARIYLA kurulunca (try icinde, catch'ten once) isaretlenir.
   assert.ok(
     hazir < s.indexOf('} catch {', sekme),
@@ -187,14 +187,16 @@ test('AK7 CIS: skor ve sunucu ayrintisi okunur; istisna, kabul edilen deger ve y
     'utf8'
   );
   const kapi = cis.indexOf('adminOkumaKapisi({');
+  assert.ok(kapi > 0, 'CIS kapisi sekme kapisindan once degil');
   assert.ok(
-    kapi > 0 && cis.indexOf("requireVisible('tab:nginx:cis')") > kapi,
+    cis.indexOf("requireVisible('tab:nginx:cis')") > kapi,
     'CIS kapisi sekme kapisindan once degil'
   );
   const sekme = cis.indexOf("requireVisible('tab:nginx:cis')");
   const hazir = cis.indexOf('gorunurlukKapisi = true;');
+  assert.ok(hazir > sekme, 'CIS hazir isareti try disinda (motor yokken de acik)');
   assert.ok(
-    hazir > sekme && hazir < cis.indexOf('} catch', sekme),
+    hazir < cis.indexOf('} catch', sekme),
     'CIS hazir isareti try disinda (motor yokken de acik)'
   );
 });

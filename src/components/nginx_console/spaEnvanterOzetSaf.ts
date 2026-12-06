@@ -330,8 +330,7 @@ export function sorunCipleri(s: SpaOzetSatir): Cip[] {
     const alan = Object.entries(s.esleniklik.filolar)
       .filter(([, f]) => f?.durum === 'farkli')
       .map(
-        ([id, f]) =>
-          `${FILO_ADI[id as SpaOzetFilo] || id}: ${f!.alanlar.map(eslenikAlan).join('/')}`
+        ([id, f]) => `${FILO_ADI[id as SpaOzetFilo] || id}: ${f.alanlar.map(eslenikAlan).join('/')}`
       );
     if (s.esleniklik.nd === 'farkli') {
       alan.push('networkDomain cluster’lar arasında farklı');
@@ -572,7 +571,7 @@ function surumCumlesi(s: SpaOzetSatir): string {
   const filo = Object.entries(v.filolar)
     .map(
       ([id, f]) =>
-        `${FILO_ADI[id as SpaOzetFilo] || id} ${f!.olculen}/${f!.toplam} ölçüldü, çoğunluk ${f!.cogunluk ?? '—'}`
+        `${FILO_ADI[id as SpaOzetFilo] || id} ${f.olculen}/${f.toplam} ölçüldü, çoğunluk ${f.cogunluk ?? '—'}`
     )
     .join('; ');
   if (v.durum === 'olculemedi') {
@@ -621,7 +620,7 @@ function esCumlesi(s: SpaOzetSatir): string {
   const f = Object.entries(e.filolar)
     .map(
       ([id, x]) =>
-        `${FILO_ADI[id as SpaOzetFilo] || id}: ${x!.durum}${x!.alanlar.length ? ` (${x!.alanlar.map(eslenikAlan).join(', ')})` : ''}`
+        `${FILO_ADI[id as SpaOzetFilo] || id}: ${x.durum}${x.alanlar.length ? ` (${x.alanlar.map(eslenikAlan).join(', ')})` : ''}`
     )
     .join('; ');
   let nd = '';

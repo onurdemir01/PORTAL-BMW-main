@@ -213,8 +213,8 @@ const OperationStep: React.FC<Props> = ({
 
   const secim: ScaleXIslemSecimi | null = canSubmit
     ? {
-        action: action!,
-        executionMode: mode!,
+        action: action,
+        executionMode: mode,
         ...(action === 'scale' ? { targetReplicas: replicas } : {}),
         verificationTimeout: timeout,
         allowPartial,

@@ -50,8 +50,8 @@ describe('OCO Takvimi — açtığımız + bize açılan', () => {
     expect(await screen.findByText('konu 1')).toBeTruthy();
     const dugmeler = [...document.querySelectorAll('[data-testid="oco-iliski"] button')];
     expect(dugmeler.map((b) => b.textContent)).toEqual(['Tümü3', 'Açtığımız2', 'Bize açılan2']);
-    expect(screen.getAllByText('açtığımız').length).toBe(2);
-    expect(screen.getAllByText('bize açılan').length).toBe(2);
+    expect(screen.getAllByText('açtığımız')).toHaveLength(2);
+    expect(screen.getAllByText('bize açılan')).toHaveLength(2);
     fireEvent.click(dugmeler[2]);
     expect(screen.queryByText('konu 1')).toBeNull();
     expect(screen.getByText('konu 2')).toBeTruthy();

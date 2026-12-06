@@ -1352,7 +1352,7 @@ describe('EarTemizlikTab toplu yoklama', () => {
     for (let i = 0; i < YOKLAMA_HATA_ESIGI; i++) {
       await ilerlet(YOKLAMA_MS);
     }
-    await waitFor(() => expect(screen.getAllByTestId('et-yoklama-hata').length).toBe(n));
+    await waitFor(() => expect(screen.getAllByTestId('et-yoklama-hata')).toHaveLength(n));
     expect(screen.getAllByTestId('et-yoklama-hata')[0]).toHaveTextContent('Sunucu meşgul');
     expect(getSayisi(/\/ear-temizlik\/\d+$/)).toBe(0);
   });

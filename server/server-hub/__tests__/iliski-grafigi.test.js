@@ -736,10 +736,9 @@ test('IG12 iliski verisi: kucuk projeksiyon; NULL kolon olculmedi; IP envanteri 
     assert.equal(h.jboss, null, 'xml_ozeti NULL: olculmedi');
     assert.deepEqual(h.web.ipler, ['10.0.0.5']);
     const vv = h.web.kurulumlar[0].vhostlar[0];
-    assert.ok(
-      !('buyuk' in vv) && !('dosya' in vv.hedefler[0]) && !('ilk_yollar' in vv.log),
-      'projeksiyon yalniz gerekenleri tasir'
-    );
+    assert.ok(!('buyuk' in vv), 'projeksiyon yalniz gerekenleri tasir');
+    assert.ok(!('dosya' in vv.hedefler[0]), 'projeksiyon yalniz gerekenleri tasir');
+    assert.ok(!('ilk_yollar' in vv.log), 'projeksiyon yalniz gerekenleri tasir');
     assert.equal(h.web.kurulumlar[0].hata_sayisi, 1);
     assert.equal(v.ipEnvanteri.okunamadi, true);
     assert.ok(grafikKur({ hosts: [], veri: v }).dugumler.has(A.vhost('SRV1', 'IHS', 'a', 80)));

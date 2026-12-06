@@ -273,7 +273,8 @@ test('AO14 yorum silici: yorumdaki cagri sayilmaz, koddaki kalir', () => {
   const t = yorumsuz(ornek);
   assert.ok(!t.includes('r.application'), 'satir sonu yorumu silinmedi');
   assert.ok(!t.includes('ownersFor(x)'), 'blok yorum silinmedi');
-  assert.ok(t.includes('nss[0]') && t.includes("'http://x'"), 'kod / URL silindi: ' + t);
+  assert.ok(t.includes('nss[0]'), 'kod / URL silindi: ' + t);
+  assert.ok(t.includes("'http://x'"), 'kod / URL silindi: ' + t);
 });
 
 test('AO14 bekci: cagiranlar ownersForApp kullanir ve uygulama adini verir', () => {

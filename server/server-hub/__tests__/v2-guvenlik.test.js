@@ -433,7 +433,8 @@ test('D1-C08 INIT UNREADABLE: INIT_UNREADABLE (DIFF/MISSING degil), cogunluga gi
   }
   for (const h of hs.slice(2)) {
     assert.equal(bul(r, h, 'INIT_UNREADABLE').length, h === hs[4] ? 2 : 1);
-    assert.ok(!bul(r, h, 'INIT_DIFF').length && !bul(r, h, 'INIT_MISSING').length);
+    assert.ok(!bul(r, h, 'INIT_DIFF').length);
+    assert.ok(!bul(r, h, 'INIT_MISSING').length);
   }
   assert.equal(r.summary.init.compliant, 2, 'okunamayan sunucu uyumlu sayildi');
   assert.equal(r.summary.init.diffFiles, 0);
@@ -665,7 +666,8 @@ test('D1-C18 LOAD_EXCLUDED ve 3 gun once taranmis sunucu: VHOST_IDLE/REBOOT_RISK
   // kontrol: taze sunucuda uc eylem de VAR
   const t = A(kur(BUGUN, []));
   for (const k of kodlar) {
-    assert.ok(bul(t, S, k)[0] && bul(t, S, k)[0].fix, `kontrol: ${k} eylemsiz`);
+    assert.ok(bul(t, S, k)[0], `kontrol: ${k} eylemsiz`);
+    assert.ok(bul(t, S, k)[0].fix, `kontrol: ${k} eylemsiz`);
   }
   const vakalar = [
     [
@@ -820,7 +822,8 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
   assert.deepEqual(t[0].undefinedJvms, ['hayalet']);
   const tm = normalize(t[0].text);
   assert.ok(tm.includes('hayalet'), `JVM adi yok: ${tm}`);
-  assert.ok(tm.includes('tanım kaynağı okundu') && tm.includes('tanımsız süreç'), tm);
+  assert.ok(tm.includes('tanım kaynağı okundu'), tm);
+  assert.ok(tm.includes('tanımsız süreç'), tm);
   assert.ok(tm.includes('(CLI)'), `okunan kaynak soylenmedi: ${tm}`);
   assert.equal(
     bul(u, APP, 'JVM_INVENTORY_UNMEASURED').length,
@@ -848,10 +851,8 @@ test("T2-C2 UNAVAILABLE + cli=OK: metin 'okunamadi/cevap vermedi' demez, JVM adi
   for (const x of hu.reasons) {
     const m = normalize(`${x.aciklama} ${x.text}`);
     assert.ok(!m.includes('listede olmayabilir'), `hazirlikta 'listede olmayabilir': ${m}`);
-    assert.ok(
-      !m.includes('okunamad') && !m.includes('cevap vermedi'),
-      `hazirlikta yanlis kok neden: ${m}`
-    );
+    assert.ok(!m.includes('okunamad'), `hazirlikta yanlis kok neden: ${m}`);
+    assert.ok(!m.includes('cevap vermedi'), `hazirlikta yanlis kok neden: ${m}`);
   }
   // envanterde auto-start alani BOS: 'envanterde-yok' ('CLI okunamadi, ...') tanimsiz sureci ortmez
   const ue = kos('UNAVAILABLE', 'OK', {
@@ -2420,7 +2421,8 @@ test('D1-C11 + P9: v3 semada kolonlar acik listede; yildizli SELECT yok; filo Jv
   for (const c of JVM_AGIR_KOLONLAR) {
     assert.ok(!isaretsiz.includes(`[${c}]`), `filo sorgusunda agir kolon: ${c}`);
   }
-  assert.ok(jvmSql.includes('[running_src]') && jvmSql.includes('[cfg_src]'));
+  assert.ok(jvmSql.includes('[running_src]'));
+  assert.ok(jvmSql.includes('[cfg_src]'));
   assert.ok(
     veri.find((s) => /Server_Hub_Init t\b/.test(s)).includes('t.[file]'),
     "'file' koseli yazilmali"
@@ -2808,7 +2810,11 @@ test('C3 discover: Server_Hub_Jvms kolon sorgusu duserse hubUnavailable=true ve 
     'kolon sorgusu hatasi Server Hub okunamadi sayilmadi'
   );
   assert.ok(
-    r.targets.length === 1 && r.targets[0].hub === null,
+    r.targets.length === 1,
+    'kolonlari bilinmeyen Jvms satiri hedefe baglandi ("kapali" okunur)'
+  );
+  assert.ok(
+    r.targets[0].hub === null,
     'kolonlari bilinmeyen Jvms satiri hedefe baglandi ("kapali" okunur)'
   );
 });

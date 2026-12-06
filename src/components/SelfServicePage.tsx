@@ -4,15 +4,17 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { selfServiceApi, type SelfServiceGroup } from '@/api/selfServiceApi';
-import { ansibleApi, type OcoWindowInfo, type SmartTicketStatusYaniti } from '@/api/ansibleApi';
-import { nobetciApi, type NobetciResult } from '@/api/nobetciApi';
-import type {
-  AnsibleSsItem,
-  SurveyField,
-  JobHistoryRecord,
-  LaunchOptions,
-  SurveyGates
+import {
+  ansibleApi,
+  type OcoWindowInfo,
+  type SmartTicketStatusYaniti,
+  type AnsibleSsItem,
+  type SurveyField,
+  type JobHistoryRecord,
+  type LaunchOptions,
+  type SurveyGates
 } from '@/api/ansibleApi';
+import { nobetciApi, type NobetciResult } from '@/api/nobetciApi';
 import FieldOverridesModal from '@/components/self_service/FieldOverridesModal';
 import { ssErisimModu, grupEtiketi } from '@/components/self_service/SsErisimBolumu';
 import DynamicChoiceSelect, {
@@ -41,8 +43,6 @@ import {
 } from '@heroicons/react/24/outline';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import { useBackdropDismiss } from '@/components/common/backdropDismiss';
-import IpCheckSection from '@/components/self_service/IpCheckSection';
-import OpenshiftCheckSection from '@/components/self_service/OpenshiftCheckSection';
 import { SkeletonList } from '@/components/common/Skeleton';
 import LoadError from '@/components/common/LoadError';
 import KapamaOnayiUyarisi from '@/components/self_service/KapamaOnayiUyarisi';

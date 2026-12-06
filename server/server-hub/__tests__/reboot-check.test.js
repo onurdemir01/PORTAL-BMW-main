@@ -2372,10 +2372,8 @@ test('RC-SV1 2026-11-17 sunucuSeviyesi: her sunucu TEK kovada; kontrol / komutsu
     { islem: 'baslat', urun: 'RHA', ad: '', sonuc: 'OK', hedefte: false }
   ]);
   assert.match(s.sunucu.KOMUTSUZ.neden.join(' '), /öğe reboot öncesinden farklı kaldı/);
-  assert.ok(
-    s.sunucu.ESKIBETIK.neden.length > 0 && /betiği eski/.test(s.sunucu.ESKIBETIK.neden.join(' ')),
-    'kontrol nedeni tasinmali'
-  );
+  assert.ok(s.sunucu.ESKIBETIK.neden.length > 0, 'kontrol nedeni tasinmali');
+  assert.ok(/betiği eski/.test(s.sunucu.ESKIBETIK.neden.join(' ')), 'kontrol nedeni tasinmali');
   // islemler: SKIP sayilmaz; OK ama olculemeyen hedefte degil
   assert.deepEqual(
     s.islemler.map((x) => [x.anahtar, x.komut, x.ok, x.fail, x.hedefte, x.sunucular]),

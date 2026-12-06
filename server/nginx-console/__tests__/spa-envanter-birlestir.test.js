@@ -427,7 +427,8 @@ test('EB1 ozetKur: sinif, PROD hukumleri, kartlar = satir suzgeci, matris = SPA'
   assert.equal(odeme.s8.hukum, '404-riski');
   assert.equal(odeme.s8.uzunPassthrough, 2, 'kisa DNS route S8 sayisina girdi');
   assert.deepEqual([odeme.route.uzun, odeme.route.kisaDns, odeme.route.ozel], [2, 1, 1]);
-  assert.ok(odeme.onem.sorunlar.includes('s8') && odeme.onem.sorunlar.includes('s2'));
+  assert.ok(odeme.onem.sorunlar.includes('s8'));
+  assert.ok(odeme.onem.sorunlar.includes('s2'));
 
   const hesap = satirOf(y, 'hesap-prod');
   assert.deepEqual([hesap.yerlesim.yon, hesap.yerlesim.durum], ['S4', 'ihlal']);
@@ -506,11 +507,15 @@ test('EB2 yetki yok: tek yanit; ND, sinif, ag sinifi, sinifa bagli kartlar ve V 
   const y = h.yanit;
   assert.ok(!('yetki' in y), 'yanit hala yetki alani tasiyor');
   const govde = JSON.stringify(y);
-  assert.ok(!govde.includes('yetkiYok') && !govde.includes('yetki-yok'), 'yetki isareti kaldi');
+  assert.ok(!govde.includes('yetkiYok'), 'yetki isareti kaldi');
+  assert.ok(!govde.includes('yetki-yok'), 'yetki isareti kaldi');
   for (const s of y.satirlar) {
-    assert.ok(s.nd && s.sinif && s.agSinifi, s.anahtar);
+    assert.ok(s.nd, s.anahtar);
+    assert.ok(s.sinif, s.anahtar);
+    assert.ok(s.agSinifi, s.anahtar);
     if (s.deploy) {
-      assert.ok(s.deploy.durum && 'nd' in s.esleniklik, s.anahtar);
+      assert.ok(s.deploy.durum, s.anahtar);
+      assert.ok('nd' in s.esleniklik, s.anahtar);
     }
   }
   for (const k of ['s1', 's2', 's4', 's5', 's45', 'np4', 'np5', 'np45', 's8', 'ocp']) {
@@ -832,7 +837,8 @@ test('EB8 uclar: rolden bagimsiz yanit, onbellek, tek hesap, fresh, fail-loud, 4
       .flatMap((o) => [...o.internet, ...o.intranet])
       .sort()
   );
-  assert.ok(sayac.npHostlar.length > 0 && sayac.npHostlar.includes('ORNGXT33'));
+  assert.ok(sayac.npHostlar.length > 0);
+  assert.ok(sayac.npHostlar.includes('ORNGXT33'));
   assert.ok(!sayac.npHostlar.some((h) => /^ORNGXA?P/.test(h)), 'PROD sunucusu non-PROD listesinde');
   assert.equal(a.govde.veriSagligi.npDizin.durum, 'olculmedi');
   assert.equal(a.govde.veriSagligi.npDizin.tablo, 'yok');
@@ -987,10 +993,8 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
   const kk = satirOf(B.ozetKur(girdi({ veriler: k })).yanit, 'kart-prod');
   assert.equal(kk.deploy.durum, 'olculemedi', 'kirik include varken conf yok dendi');
   assert.deepEqual(kk.config.kodlar, ['KIRIK_INCLUDE']);
-  assert.ok(
-    !kk.onem.sorunlar.includes('s2') && !kk.onem.sorunlar.includes('s8'),
-    kk.onem.sorunlar.join()
-  );
+  assert.ok(!kk.onem.sorunlar.includes('s2'), kk.onem.sorunlar.join());
+  assert.ok(!kk.onem.sorunlar.includes('s8'), kk.onem.sorunlar.join());
 
   // (d) Hic dokum yok: S6 / S7 'uygulanamaz' DENMEZ (her iki yetki); veri sagligi 'bayat' DEGIL.
   const bos = B.ozetKur(girdi({ veriler: new Map() }));
@@ -998,7 +1002,8 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
     const r = satirOf(y, 'odeme-prod');
     assert.equal(r.config.durum, 'olculemedi', 'dokum yokken S6 uygulanamaz');
     assert.equal(r.esleniklik.durum, 'olculemedi', 'dokum yokken S7 uygulanamaz');
-    assert.ok(y.kartlar.s6.olculemedi > 0 && y.kartlar.s7.olculemedi > 0);
+    assert.ok(y.kartlar.s6.olculemedi > 0);
+    assert.ok(y.kartlar.s7.olculemedi > 0);
   }
   assert.equal(bos.yanit.veriSagligi.dokum.durum, 'olculmedi', 'hic olcum yokken bayat dendi');
 
@@ -1393,7 +1398,8 @@ test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris co
     assert.equal(r.config.durum, 'sorunlu');
     assert.ok(r.esleniklik.filolar.intranet.alanlar.includes('conf'));
     assert.equal(r.esleniklik.durum, 'farkli');
-    assert.ok(r.onem.sorunlar.includes('s6') && r.onem.sorunlar.includes('s7'));
+    assert.ok(r.onem.sorunlar.includes('s6'));
+    assert.ok(r.onem.sorunlar.includes('s7'));
   }
   // 1-1 beraberlik (2 sunuculu intranet filosu): cogunluk yok, iki sunucu da sorunlu (sha sirasi suclamaz).
   assert.equal(satirOf(h.yanit, 'kart-prod').config.sorunluSunucu, 2);
@@ -2305,9 +2311,12 @@ test('EB29 route suz satir: sinif yalniz ND; rs karti ve routesuz ozeti herkese;
   const y = h.yanit;
   const bos = satirOf(y, 'bos-prod');
   assert.equal(bos.routeDurumu, 'yok');
-  assert.ok(bos.nd && bos.sinif && bos.agSinifi);
+  assert.ok(bos.nd);
+  assert.ok(bos.sinif);
+  assert.ok(bos.agSinifi);
   assert.equal(y.kartlar.rs.sayi, 3);
-  assert.ok(y.routesuz && y.veriSagligi.routesuz);
+  assert.ok(y.routesuz);
+  assert.ok(y.veriSagligi.routesuz);
   const ters = ndListe().map((u) => ({
     ...u,
     networkDomain: u.networkDomain === 'intranet' ? 'internet' : 'intranet',
@@ -3574,7 +3583,8 @@ test('EB48 ortam matrisi: satir birlesimi, H / A / C, olculemedi != yok, sorunlu
   const dp = M.matrisYaniti(dz, M.suzgecOku({ ortam: 'prod' })).satirlar.flatMap(
     (r) => r.hucreler.prod?.sunucular || []
   );
-  assert.ok(dp.length && dp.every((x) => x.a === null && x.c === null));
+  assert.ok(dp.length);
+  assert.ok(dp.every((x) => x.a === null && x.c === null));
 
   // Suzgecler: ortam secili -> yalniz o ortamda hucresi olan; sinif; arama; servis; sorunlu.
   const bul = (q) =>

@@ -27,7 +27,6 @@ import {
   type RtTarget,
   type RtTargetStatus,
   type RtLaunch,
-  type RtWeb,
   type RtWeb2,
   type RtZamanlayici,
   type RtIsler
@@ -931,8 +930,7 @@ function WebSonucCip({
   if (!l.length) {
     return null;
   }
-  const d = (w: RtWeb2) =>
-    WEB_DURUM[w.status] || { etiket: w.status, ton: 'notr' as Ton, oncelik: 3 };
+  const d = (w: RtWeb2) => WEB_DURUM[w.status] || { etiket: w.status, ton: 'notr', oncelik: 3 };
   const enKotu = l.reduce((a, b) => (d(b.w).oncelik > d(a.w).oncelik ? b : a), l[0]);
   const v = d(enKotu.w);
   const ipucu = l
@@ -1469,7 +1467,7 @@ export default function RetirementTab({
                   <td className="px-3 py-1.5 font-mono text-[11px]">{r.smartNo}</td>
                   <td className="px-3 py-1.5 font-mono text-[11px]">{r.ocoNo || '—'}</td>
                   <td className="px-3 py-1.5">
-                    <Hap {...(RSTATUS[r.status] || { label: r.status, ton: 'notr' as Ton })} />
+                    <Hap {...(RSTATUS[r.status] || { label: r.status, ton: 'notr' })} />
                   </td>
                   <td className="px-3 py-1.5 tabular-nums">{r.targets}</td>
                   <td className="px-3 py-1.5 tabular-nums">
@@ -2573,9 +2571,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       if (tt && tt.ok && tt.jobId) {
         setTrafikIs((m) => ({
           ...m,
-          ...Object.fromEntries(
-            ts.map((x) => [x.id, { durum: 'suruyor' as TrafikIsDurumu, jobId: tt.jobId }])
-          )
+          ...Object.fromEntries(ts.map((x) => [x.id, { durum: 'suruyor', jobId: tt.jobId }]))
         }));
         let bitti2 = false;
         addJob({
@@ -2613,9 +2609,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       } else if (tt && !tt.ok) {
         setTrafikIs((m) => ({
           ...m,
-          ...Object.fromEntries(
-            ts.map((x) => [x.id, { durum: 'hata' as TrafikIsDurumu, mesaj: tt.message }])
-          )
+          ...Object.fromEntries(ts.map((x) => [x.id, { durum: 'hata', mesaj: tt.message }]))
         }));
       }
       // KAPATILACAK VHOST BLOKLARI: vhost basina plan isi izlenir, bitince blok okunur.
@@ -3190,7 +3184,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
               alt={`${rec.targets.length} hedef · ${durdurulan} durduruldu${silinen ? ` · ${silinen} silindi` : ''}`}
             >
               <Hap
-                {...(RSTATUS[rec.status] ?? { label: rec.status, ton: 'notr' as Ton })}
+                {...(RSTATUS[rec.status] ?? { label: rec.status, ton: 'notr' })}
                 nabiz={rec.status === 'stopping'}
               />
             </OzetHucre>
@@ -3339,7 +3333,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
               </span>
             </h3>
             {durumSayilari.map(([s, n]) => {
-              const d = TSTATUS[s as RtTargetStatus] || { label: s, ton: 'notr' as Ton };
+              const d = TSTATUS[s as RtTargetStatus] || { label: s, ton: 'notr' };
               return <Hap key={s} label={`${d.label} ${n}`} ton={d.ton} />;
             })}
             {rec.status !== 'cancelled' && webYok > 0 && (
@@ -3473,7 +3467,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                   />
                 ) : (
                   rec.targets.map((t) => {
-                    const st = TSTATUS[t.status] || { label: t.status, ton: 'notr' as Ton };
+                    const st = TSTATUS[t.status] || { label: t.status, ton: 'notr' };
                     const adim = retirementAdimi(t.status, kayitKapali);
                     const isId =
                       t.status === 'deleting'

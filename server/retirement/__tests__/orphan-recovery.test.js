@@ -168,7 +168,8 @@ test('OR5 route yalniz ID baglar; yeni AWX launch veya claim reset cagirmaz', ()
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   const start = src.indexOf("router.post('/:id/targets/:tid/reconcile-job'");
   const end = src.indexOf("router.post('/:id/targets/:tid/refresh-status'", start);
-  assert.ok(start > 0 && end > start, 'reconcile-job route yok');
+  assert.ok(start > 0, 'reconcile-job route yok');
+  assert.ok(end > start, 'reconcile-job route yok');
   const route = src.slice(start, end);
   assert.match(route, /validateRecovery/);
   assert.match(route, /FROM retirement_events/);

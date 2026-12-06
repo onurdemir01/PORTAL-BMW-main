@@ -657,12 +657,14 @@ test('TR1 adaylar: yalniz taze + calisan + fark + envanterde + prod degil; diger
   assert.match(n.sema, /şeması/);
   assert.match(n.tanimsiz, /tanım kaynağında yok/);
   for (const j of ['esit', 'olcme', 'durmus', 'olcul']) {
-    assert.ok(!(j in n) && !adaylar.some((x) => x.jvm === j), `${j} aday/dislanan olmamali`);
+    assert.ok(!(j in n), `${j} aday/dislanan olmamali`);
+    assert.ok(!adaylar.some((x) => x.jvm === j), `${j} aday/dislanan olmamali`);
   }
   const c = adaylar[0];
   assert.equal(c.grp, 'crm_Group');
   assert.deepEqual(c.anahtarlar, ['-Xmx', '-Ddb.password']);
-  assert.ok(!/running=a /.test(c.fark) && /\*\*\*/.test(c.fark), `sir maskelenmedi: ${c.fark}`);
+  assert.ok(!/running=a /.test(c.fark), `sir maskelenmedi: ${c.fark}`);
+  assert.ok(/\*\*\*/.test(c.fark), `sir maskelenmedi: ${c.fark}`);
   // suren auto-start isi olan JVM dislanir
   katman.isKaydet(1, 77, {
     host: 'APP02',
@@ -1254,7 +1256,8 @@ test('TR11 kilit ve yardimcilar: topluKilidi, farkOzeti, yuklemeKaniti, siraKari
     'partial; -Xmx running=1g configured=2g; -Dapp.secret running=x configured=y ...+3'
   );
   assert.deepEqual(f.anahtarlar, ['-Xmx', '-Dapp.secret']);
-  assert.ok(/^partial; /.test(f.metin) && !/running=x/.test(f.metin));
+  assert.ok(/^partial; /.test(f.metin));
+  assert.ok(!/running=x/.test(f.metin));
   assert.deepEqual(T.farkOzeti('reason=CLI_FAIL').anahtarlar, []);
   assert.equal(T.farkOzeti(null).metin, '');
   const h = { host: 'APP01', loadedAt: 20, loadExcluded: false };
@@ -1419,7 +1422,8 @@ test('TR14 belirsiz launch: YARIM_KALDI, dokunulmadi denmez, toplu is durur, JVM
   await T.tick();
   const o1 = oge('APP01', 'crm');
   assert.equal(o1.durum, 'YARIM_KALDI');
-  assert.ok(o1.neden.includes(T.BELIRSIZ_IZ) && !/dokunulmadı/.test(o1.neden), o1.neden);
+  assert.ok(o1.neden.includes(T.BELIRSIZ_IZ), o1.neden);
+  assert.ok(!/dokunulmadı/.test(o1.neden), o1.neden);
   assert.deepEqual([oge('APP02', 'crm').durum, oge('APP02', 'pay').durum], ['ATLANDI', 'ATLANDI']);
   assert.match(oge('APP02', 'crm').neden, /toplu iş durduruldu/);
   await T.tick();

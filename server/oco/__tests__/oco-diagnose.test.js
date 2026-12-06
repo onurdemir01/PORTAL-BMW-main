@@ -143,7 +143,8 @@ test('OD8 kapi simulasyonu gercek karar agaciyla AYNI SIRADA', () => {
   // hep -1 doner; sira kontrolu "gecerse" de hicbir sey kanitlamazdi.
   const bas = GATES.indexOf('async function evaluateOcoGate');
   const son = GATES.indexOf('async function runChangeGates');
-  assert.ok(bas > 0 && son > bas, 'karar agaci dilimi bulunamadi');
+  assert.ok(bas > 0, 'karar agaci dilimi bulunamadi');
+  assert.ok(son > bas, 'karar agaci dilimi bulunamadi');
   const s = GATES.slice(bas, son);
   const sira = ['ocoRequired', 'ocoExpired', 'ocoDecisionRequired'];
   let onceki = -1;

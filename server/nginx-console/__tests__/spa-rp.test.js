@@ -2249,7 +2249,8 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
   const src = normalize(read('server/nginx-console/index.cjs'));
   const bas = src.indexOf('async function spaKesfiHesapla()');
   const son = src.indexOf('function spaMemoYaz(');
-  assert.ok(bas > 0 && son > bas, 'spaKesfiHesapla bulunamadi');
+  assert.ok(bas > 0, 'spaKesfiHesapla bulunamadi');
+  assert.ok(son > bas, 'spaKesfiHesapla bulunamadi');
   const govde = src.slice(bas, son);
   assert.ok(
     !govde.includes('.catch(() => [])'),
@@ -2346,7 +2347,8 @@ test('SR23 ekran: uc yeni kolon ve suzgec, ayrinti paneli, Yenile onbellegi atla
   const blok = (bas, son) => {
     const basIdx = ui.indexOf(bas);
     const sonIdx = ui.indexOf(son, basIdx + 1);
-    assert.ok(basIdx >= 0 && sonIdx > basIdx, `blok bulunamadi: ${bas}`);
+    assert.ok(basIdx >= 0, `blok bulunamadi: ${bas}`);
+    assert.ok(sonIdx > basIdx, `blok bulunamadi: ${bas}`);
     return ui.slice(basIdx, sonIdx);
   };
   const rpE = blok('const RP_ETIKET', 'const RPI_ETIKET');
@@ -2442,7 +2444,8 @@ test('SR35 kod sozlugu: uretilen her kod listede, listedeki her kod uretiliyor v
   const blok = (bas, son) => {
     const basIdx = ui.indexOf(bas);
     const sonIdx = ui.indexOf(son, basIdx + bas.length);
-    assert.ok(basIdx >= 0 && sonIdx > basIdx, `blok bulunamadi: ${bas}`);
+    assert.ok(basIdx >= 0, `blok bulunamadi: ${bas}`);
+    assert.ok(sonIdx > basIdx, `blok bulunamadi: ${bas}`);
     return ui.slice(basIdx, sonIdx);
   };
   const kac = (s) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');

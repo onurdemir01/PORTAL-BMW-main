@@ -30,7 +30,6 @@ import {
   ScaleIcon,
   FunnelIcon,
   QuestionMarkCircleIcon,
-  BeakerIcon,
   TableCellsIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -409,7 +408,7 @@ export default function NginxConsolePage() {
       return null;
     }
     times.sort((a, b) => a.localeCompare(b));
-    return fmtDateTime(times.pop() as string);
+    return fmtDateTime(times.pop());
   }, [hosts]);
 
   return (

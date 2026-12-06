@@ -72,10 +72,8 @@ test('DB2 SURESI DOLAN giris SILINIYOR (TTL bellegi de koruyor)', () => {
   // Silme, "taze mi" kontrolunden SONRA olmali; once olsaydi taze giris de silinirdi.
   const tazeIdx = govde.indexOf('< CACHE_TTL_MS');
   const silIdx = govde.indexOf('cache.delete(key)');
-  assert.ok(
-    tazeIdx > 0 && silIdx > tazeIdx,
-    'silme tazelik kontrolunden ONCE — taze giris de silinir'
-  );
+  assert.ok(tazeIdx > 0, 'silme tazelik kontrolunden ONCE — taze giris de silinir');
+  assert.ok(silIdx > tazeIdx, 'silme tazelik kontrolunden ONCE — taze giris de silinir');
   // OLU DAL YASAK. Mutasyon turunda silmenin onune `if (false)` koymak hicbir
   // seyi ates almadi: kod metinde duruyordu ama HIC KOSMUYORDU. Bu depoda
   // tekrar eden kor bekci bicimi #4 — "varligi arar, ULASILABILIRLIGI degil".
@@ -92,7 +90,8 @@ test('DB3 yeniden yazimda FIFO sirasi TAZELENIYOR', () => {
   const govde = CS.slice(i, i + 500);
   const silIdx = govde.indexOf('cache.delete(key)');
   const setIdx = govde.indexOf('cache.set(key,');
-  assert.ok(silIdx > 0 && silIdx < setIdx, 'yazimdan once silinmiyor — FIFO sirasi bozulur');
+  assert.ok(silIdx > 0, 'yazimdan once silinmiyor — FIFO sirasi bozulur');
+  assert.ok(silIdx < setIdx, 'yazimdan once silinmiyor — FIFO sirasi bozulur');
 });
 
 // ── DB1b-DB3b: secimin AYRINTI onbellegi (2026-10-22; anahtar parametre + secilen deger) ──
@@ -116,15 +115,14 @@ test('DB1b ayrinti onbellegi GIRIS SAYISINI sinirliyor, suresi dolan siliniyor, 
   );
   const tazeIdx = oku2.indexOf('< DETAIL_TTL_MS');
   const silIdx = oku2.indexOf('detailCache.delete(key)');
-  assert.ok(
-    tazeIdx > 0 && silIdx > tazeIdx,
-    'suresi dolan giris silinmiyor (ya da taze giris de siliniyor)'
-  );
+  assert.ok(tazeIdx > 0, 'suresi dolan giris silinmiyor (ya da taze giris de siliniyor)');
+  assert.ok(silIdx > tazeIdx, 'suresi dolan giris silinmiyor (ya da taze giris de siliniyor)');
   assert.ok(!/if \((?:false|0|null|undefined)\)/.test(govde), 'silme OLU DALA alinmis');
   const yaz = govde.slice(govde.indexOf('const detay = await src.details(p, secilen);'));
   const s = yaz.indexOf('detailCache.delete(key)');
   const w = yaz.indexOf('detailCache.set(key,');
-  assert.ok(s > 0 && s < w, 'yazimdan once silinmiyor — FIFO sirasi bozulur');
+  assert.ok(s > 0, 'yazimdan once silinmiyor — FIFO sirasi bozulur');
+  assert.ok(s < w, 'yazimdan once silinmiyor — FIFO sirasi bozulur');
 });
 
 // ── DB4-DB6: legacy yedek dosyasi ──────────────────────────────────────────

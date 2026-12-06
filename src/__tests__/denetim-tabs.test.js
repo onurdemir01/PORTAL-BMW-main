@@ -48,7 +48,8 @@ function tabIds() {
 test('sekme listesi okunabiliyor (regex bozulmadi)', () => {
   const ids = tabIds();
   assert.ok(ids.length >= 6, `sekme bulunamadi (${ids.length})`);
-  assert.ok(ids.includes('ocp') && ids.includes('degisim'), ids.join(','));
+  assert.ok(ids.includes('ocp'), ids.join(','));
+  assert.ok(ids.includes('degisim'), ids.join(','));
 });
 
 // Bir sekmenin RENDER SATIRI. Kosul degiskeninin ADI serbest (`tab`, `activeTab`,
@@ -108,7 +109,8 @@ test('sekme tipi (union) cubuktaki TUM id-leri iceriyor', () => {
   // Windows checkout'ta (autocrlf) satir sonu \r\n olabilir; kural bicime bagli degil.
   const t = SRC.match(/type DenetimTab =\r?\n([\s\S]*?);\r?\n/);
   const l = SRC.match(/const DENETIM_TABS: DenetimTab\[\] = \[([\s\S]*?)\];/);
-  assert.ok(t && l, 'DenetimTab tipi / DENETIM_TABS listesi bulunamadi');
+  assert.ok(t, 'DenetimTab tipi / DENETIM_TABS listesi bulunamadi');
+  assert.ok(l, 'DenetimTab tipi / DENETIM_TABS listesi bulunamadi');
   for (const id of tabIds()) {
     assert.ok(new RegExp(`["']${id}["']`).test(t[1]), `sekme tipinde eksik: ${id}`);
     assert.ok(new RegExp(`["']${id}["']`).test(l[1]), `DENETIM_TABS listesinde eksik: ${id}`);

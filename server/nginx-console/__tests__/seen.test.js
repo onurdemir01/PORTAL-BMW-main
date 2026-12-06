@@ -116,13 +116,12 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     'utf8'
   );
   assert.ok(
-    /export function lastSeen\(h: NcHost\)/.test(nim) && /const s = lastSeen\(h\);/.test(nim),
+    /export function lastSeen\(h: NcHost\)/.test(nim),
     'isOnline lastSeen uzerinden olmali'
   );
-  assert.ok(
-    nim.includes('Production: Pendik / Ankara') && nim.includes('title="Kaynaklar"'),
-    'Dashboard kaynak + lokasyon kartlari'
-  );
+  assert.ok(/const s = lastSeen\(h\);/.test(nim), 'isOnline lastSeen uzerinden olmali');
+  assert.ok(nim.includes('Production: Pendik / Ankara'), 'Dashboard kaynak + lokasyon kartlari');
+  assert.ok(nim.includes('title="Kaynaklar"'), 'Dashboard kaynak + lokasyon kartlari');
   assert.ok(
     /<Th>Son görülme<\/Th>\s*<Th>Son dokum<\/Th>/.test(nim),
     'Instances: son gorulme ve son dokum ayri sutun'
@@ -165,14 +164,15 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     'utf8'
   );
   assert.ok(
-    /etkin === 'ozet' && <SpaOzetGenel \/>/.test(bir) &&
-      /etkin === 'kesif' && <NginxSpaDiscovery onOpen=\{onOpen\} \/>/.test(bir),
+    /etkin === 'ozet' && <SpaOzetGenel \/>/.test(bir),
     'birlesik sayfa Ozet ve Uygulamalar bolumlerini acmali'
   );
   assert.ok(
-    !/SpaEnvanterOzet\b/.test(bir) && !/'bulgular'/.test(bir),
-    'kaldirilan Bulgular bolumu geri gelmis'
+    /etkin === 'kesif' && <NginxSpaDiscovery onOpen=\{onOpen\} \/>/.test(bir),
+    'birlesik sayfa Ozet ve Uygulamalar bolumlerini acmali'
   );
+  assert.ok(!/SpaEnvanterOzet\b/.test(bir), 'kaldirilan Bulgular bolumu geri gelmis');
+  assert.ok(!/'bulgular'/.test(bir), 'kaldirilan Bulgular bolumu geri gelmis');
   assert.ok(
     !fs.existsSync(
       path.join(
@@ -188,8 +188,9 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     ),
     'kaldirilan Bulgular dosyasi (SpaEnvanterOzet.tsx) geri gelmis'
   );
+  assert.ok(!/<NginxSpaAudit\b/.test(bir), 'kaldirilan Ortamlar bolumu geri gelmis');
   assert.ok(
-    !/<NginxSpaAudit\b/.test(bir) && !/from '@\/components\/DenetimPage'/.test(bir),
+    !/from '@\/components\/DenetimPage'/.test(bir),
     'kaldirilan Ortamlar bolumu geri gelmis'
   );
   // Nginx filolari (2026-11-30 Tutarlilik'tan "Envanter" olarak tasindi; 2026-12-04 adi degisti) de acilmali;
@@ -201,14 +202,23 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
   );
   const tazelik = bir.indexOf('<SpaVeriTazeligi />');
   assert.ok(
-    tazelik > 0 &&
-      tazelik < bir.indexOf("etkin === 'ozet' &&") &&
-      tazelik > bir.indexOf('if (!gorunur) {'),
+    tazelik > 0,
     'veri tazeligi satiri gorunurluk kapisindan sonra, bolumlerden once (her bolumde) cizilmeli'
   );
   assert.ok(
-    /export default function NginxSpaBirlesik\(\{ gorunur, onOpen \}/.test(bir) &&
-      /if \(!gorunur\) \{/.test(bir),
+    tazelik < bir.indexOf("etkin === 'ozet' &&"),
+    'veri tazeligi satiri gorunurluk kapisindan sonra, bolumlerden once (her bolumde) cizilmeli'
+  );
+  assert.ok(
+    tazelik > bir.indexOf('if (!gorunur) {'),
+    'veri tazeligi satiri gorunurluk kapisindan sonra, bolumlerden once (her bolumde) cizilmeli'
+  );
+  assert.ok(
+    /export default function NginxSpaBirlesik\(\{ gorunur, onOpen \}/.test(bir),
+    'SPA Uygulamalari bolumleri gorunurluk kapisina bagli degil'
+  );
+  assert.ok(
+    /if \(!gorunur\) \{/.test(bir),
     'SPA Uygulamalari bolumleri gorunurluk kapisina bagli degil'
   );
   const den = fs.readFileSync(

@@ -402,7 +402,7 @@ export function EtiketAyrinti({
   const kodGoster = useKodGorunur();
   // Liste ozet tasir (kopyalar yok): zincir acilinca ayrinti ucundan EKSIKSIZ gelir. Kanit (imza)
   // degisince yeniden istenir; etiket artik yoksa (409) liste yenilenir.
-  const [tam, setTam] = useState<ShRetireEtiket | null>(e.kopyalar ? (e as ShRetireEtiket) : null);
+  const [tam, setTam] = useState<ShRetireEtiket | null>(e.kopyalar ? e : null);
   const [ayrintiHata, setAyrintiHata] = useState('');
   const [tazele, setTazele] = useState(0);
   useAsyncEffect(
@@ -481,8 +481,7 @@ export function EtiketAyrinti({
         />
       ) : (
         <div style={{ color: 'var(--text-muted)' }}>
-          {fmtNumber(e.kopyalar ? e.kopyalar.length : (e as ShRetireEtiketOzet).kopyaSayisi)}{' '}
-          eşlenik kopya yükleniyor…
+          {fmtNumber(e.kopyalar ? e.kopyalar.length : e.kopyaSayisi)} eşlenik kopya yükleniyor…
         </div>
       )}
       {e.kurallar.map((r) => {

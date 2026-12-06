@@ -337,11 +337,9 @@ const yakin = (a, b, msg) =>
 test('AB3 ham.ag: test trafigi, hedef NIC (32 bit sarma), yuk NIC, kullanim %, uyari; ozet; serbest; gecerlilik ayni', async () => {
   const k = standart('R130');
   const eski = (await analizEt(k)).analiz;
-  assert.ok(
-    eski.adimlar.every((s) => !('ag' in s.ham) && !('bellek_detay' in s.ham)) &&
-      !('ag_kesitler' in eski.ozet) &&
-      !('ag_bosta' in eski.ozet)
-  );
+  assert.ok(eski.adimlar.every((s) => !('ag' in s.ham) && !('bellek_detay' in s.ham)));
+  assert.ok(!('ag_kesitler' in eski.ozet));
+  assert.ok(!('ag_bosta' in eski.ozet));
   const { analiz: a } = await analizEt(k, (d) => agEkle(k, d));
   for (const s of a.adimlar) {
     const g = s.ham.ag;
@@ -373,7 +371,8 @@ test('AB3 ham.ag: test trafigi, hedef NIC (32 bit sarma), yuk NIC, kullanim %, u
   );
   yakin(a.ozet.ag_bosta.hedef.rx_bps, 1e6, 'bosta hedef rx (125000 B/sn)');
   yakin(a.ozet.ag_bosta.hedef.tx_bps, 2e6, 'bosta hedef tx');
-  assert.ok(a.ozet.ag_bosta.hedef.sn >= 50 && a.ozet.ag_bosta.hedef.secim === 'hedef_ip');
+  assert.ok(a.ozet.ag_bosta.hedef.sn >= 50);
+  assert.ok(a.ozet.ag_bosta.hedef.secim === 'hedef_ip');
   yakin(a.ozet.ag_bosta.yuk.rx_bps, 0, 'bosta yuk (kayit adimdan 30 sn once baslar)');
   // Bilgi alanlari disinda analiz AYNI (gecerlilik, nedenler, CPU, karar).
   assert.deepEqual(yeniAlanlarsiz(a), yeniAlanlarsiz(eski));
@@ -456,7 +455,11 @@ test('AB4 ham.bellek_detay: taban / son / dinlenme, pencere ortalamalari; ozet b
     if (i < satirlar.length - 1) {
       const sonraki = z.get(satirlar[i + 1].tur)[1];
       assert.ok(
-        b.dinlenme.t < sonraki - 1 && b.dinlenme.t >= bit - 1 + 3,
+        b.dinlenme.t < sonraki - 1,
+        `${s.tur} dinlenme ${b.dinlenme.t} (bit ${bit}, sonraki ${sonraki})`
+      );
+      assert.ok(
+        b.dinlenme.t >= bit - 1 + 3,
         `${s.tur} dinlenme ${b.dinlenme.t} (bit ${bit}, sonraki ${sonraki})`
       );
       assert.equal(b.dinlenme_sn, b.dinlenme.t - (bit - 1));
@@ -469,7 +472,8 @@ test('AB4 ham.bellek_detay: taban / son / dinlenme, pencere ortalamalari; ozet b
   // Serbest: hedef bdetay yok sayilir.
   const k3 = standart('R133');
   const sr = (await analizEt(k3, (d) => bdetayEkle(k3, d), { hedefTuru: 'serbest' })).analiz;
-  assert.ok(sr.adimlar.every((s) => !('bellek_detay' in s.ham)) && !('bdetay_kesitler' in sr.ozet));
+  assert.ok(sr.adimlar.every((s) => !('bellek_detay' in s.ham)));
+  assert.ok(!('bdetay_kesitler' in sr.ozet));
 });
 
 test('AB5 karisik surum: eski Portal (125f5ea) yeni dosyalari atlar; yeni Portal eski dizinde eskiyle bayt bayt ayni', async (t) => {
@@ -955,10 +959,8 @@ test('AB9 analiz NIC: kayan pencere tepesi (B3), esik %70, hiz 0, kesit secimi, 
   const u = [];
   const o = AB.agOlc(agCtx({ agHedef: [k] }), 'T', 'H', 1000, 1110, null, 0, u);
   assert.deepEqual(u, [], `sahte uyari: ${u}`);
-  assert.ok(
-    o.hedef.kullanim_max_yuzde > 50 && o.hedef.kullanim_max_yuzde < 70,
-    `kullanim ${o.hedef.kullanim_max_yuzde}`
-  );
+  assert.ok(o.hedef.kullanim_max_yuzde > 50, `kullanim ${o.hedef.kullanim_max_yuzde}`);
+  assert.ok(o.hedef.kullanim_max_yuzde < 70, `kullanim ${o.hedef.kullanim_max_yuzde}`);
   // Ani yukselme: 10 sn 60 Mbps (taban 10 Mbps), 100 Mbps arayuz -> kullanim tepeden (%60), ortalamadan degil
   const ts = Array.from({ length: 101 }, (_, i) => 2000 + i + 0.5);
   const s = AB.nicOlc(
@@ -1213,8 +1215,9 @@ test('AB10 analiz bosta taban (B6) ve bdetay (dinlenme, isci_degisti); uctan saa
   );
   const a2 = kosuAnaliz(await kosuDiziniOku(dz, { adim: 'R137' }), { adim: 'R137' });
   const bds = a2.adimlar.map((s) => s.ham.bellek_detay).filter(Boolean);
+  assert.ok(bds.length > 0, 'log yok: istemci saati, noktalar dolu');
   assert.ok(
-    bds.length > 0 && bds.every((x) => x.taban !== null && x.dinlenme !== null),
+    bds.every((x) => x.taban !== null && x.dinlenme !== null),
     'log yok: istemci saati, noktalar dolu'
   );
 });

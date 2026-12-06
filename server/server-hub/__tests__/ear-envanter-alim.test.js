@@ -476,7 +476,8 @@ test('EA11 kesilme isaretlenir; surum izi yazilir', async () => {
   await alim.hostuYaz(db.mod, 7, 'APPSRV01', tamK);
   const yaz = db.cagrilar.find((c) => c.sql === alim.HOST_YAZ_SQL);
   const setler = JSON.parse(yaz.params[5]);
-  assert.ok(setler.length && setler.every((x) => /^[0-9a-f]{32}$/.test(x.surum_izi)));
+  assert.ok(setler.length);
+  assert.ok(setler.every((x) => /^[0-9a-f]{32}$/.test(x.surum_izi)));
   assert.match(
     alim.HOST_YAZ_SQL,
     /INSERT INTO ear_envanter_kutuphane_setleri \(iz, sayi, surum_izi\)/
@@ -680,8 +681,11 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
     ['ear_envanter_hostlari', 'deployment_ozeti']
   ]) {
     assert.ok(
-      kurulum.includes(`ALTER TABLE ${t} ADD ${c} NVARCHAR(MAX) NULL`) &&
-        new RegExp(`table: '${t}',\\s*col: '${c}'`).test(kurulum),
+      kurulum.includes(`ALTER TABLE ${t} ADD ${c} NVARCHAR(MAX) NULL`),
+      `${t}.${c} icin ALTER adimi yok: kurulu ortamda alim INSERT'i duser`
+    );
+    assert.ok(
+      new RegExp(`table: '${t}',\\s*col: '${c}'`).test(kurulum),
       `${t}.${c} icin ALTER adimi yok: kurulu ortamda alim INSERT'i duser`
     );
   }

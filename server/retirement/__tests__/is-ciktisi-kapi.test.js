@@ -188,7 +188,8 @@ test("RC8b mount satiri uc kapidan SONRA ve router uygulamaya baglanmadan ONCE; 
     "requireVisiblePrefix('ServerHub')"
   ]) {
     const i = kod.indexOf(kapi);
-    assert.ok(i > 0 && i < mount, `mount kapidan once: ${kapi}`);
+    assert.ok(i > 0, `mount kapidan once: ${kapi}`);
+    assert.ok(i < mount, `mount kapidan once: ${kapi}`);
   }
   assert.ok(mount < kod.indexOf("app.use('/api/retirement', router)"));
   const mod = fs.readFileSync(path.join(__dirname, '..', 'is-ciktisi.cjs'), 'utf8');

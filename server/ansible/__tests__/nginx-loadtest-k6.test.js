@@ -126,9 +126,8 @@ test('K1 secenekler: hiz, sure, TLS 1.2, 429/http2 kesme esikleri, govde atilir,
     undefined,
     'http2_kullanildi esigi YOK (h2 kosusunda her yanitta dolu)'
   );
-  assert.ok(
-    o.thresholds['dropped_iterations{scenario:olcum}'] && o.thresholds['durum_5xx{scenario:olcum}']
-  );
+  assert.ok(o.thresholds['dropped_iterations{scenario:olcum}']);
+  assert.ok(o.thresholds['durum_5xx{scenario:olcum}']);
   assert.equal(o.hosts, undefined, 'SNI yokken hosts eslemesi yok');
   assert.equal(o.discardResponseBodies, true);
   assert.equal(o.maxRedirects, 0);
@@ -182,10 +181,8 @@ test('K3 Portal: UA_ONEK ortamdan, HOST_BASLIGI zorunlu, GLOMO varsayilanlari yo
   await hataVerir(hostsuz, /HOST_BASLIGI/);
   await hataVerir({ ...temel(), UA_ONEK: 'Kotu Onek' }, /UA_ONEK/);
   await hataVerir({ ...temel(), UA_ONEK: 'a.b' }, /UA_ONEK/);
-  assert.ok(
-    !KAYNAK.includes('glomo-yuktesti') && !KAYNAK.includes('ornekbanka'),
-    'GLOMO UA/host varsayilani kalmamali'
-  );
+  assert.ok(!KAYNAK.includes('glomo-yuktesti'), 'GLOMO UA/host varsayilani kalmamali');
+  assert.ok(!KAYNAK.includes('ornekbanka'), 'GLOMO UA/host varsayilani kalmamali');
 });
 
 test('K4 setup: sikistirma turu ve senaryodaki HER tekil yolun 200 on kontrolu', async () => {

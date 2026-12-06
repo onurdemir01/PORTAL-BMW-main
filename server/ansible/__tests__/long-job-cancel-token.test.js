@@ -607,8 +607,9 @@ test('TK4 otomatik iptal token la gider (tarama + durum okuma servis kullanicisi
   );
   assert.equal(awx.jobs.get(700).status, 'canceled');
   const listeler = awx.istekler.filter((x) => x.method === 'GET' && x.path === '/api/v2/jobs/');
+  assert.ok(listeler.length > 0, 'tarama servis kullanicisiyla yapilmadi');
   assert.ok(
-    listeler.length > 0 && listeler.every((x) => x.user === 'portal_svc'),
+    listeler.every((x) => x.user === 'portal_svc'),
     'tarama servis kullanicisiyla yapilmadi'
   );
   const row = s.jobs.find((j) => j.jobId === 700);
@@ -769,8 +770,9 @@ test('TK8 403 (token la): kalici red; mesaj "token sahibi onurdemir3 bu template
     ['onurdemir3']
   );
   const detay = awx.istekler.filter((x) => x.method === 'GET' && x.path === '/api/v2/jobs/1100/');
+  assert.ok(detay.length, 'is durumu servis kullanicisiyla okunmadi');
   assert.ok(
-    detay.length && detay.every((x) => x.user === 'portal_svc'),
+    detay.every((x) => x.user === 'portal_svc'),
     'is durumu servis kullanicisiyla okunmadi'
   );
   const row = s.jobs.find((j) => j.jobId === 1100);

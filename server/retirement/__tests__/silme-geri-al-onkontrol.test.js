@@ -232,8 +232,9 @@ test('SG5 on kontrol penceresinde listesi olmayan hedefe ON KONTROL baslar (plan
     (w) =>
       /SET delete_onkontrol_json = \$1/.test(w.sql) && /delete_onkontrol_json IS NULL/.test(w.sql)
   );
+  assert.ok(claim >= 0, 'on kontrol claim launch sonrasina kalmis - cift is riski');
   assert.ok(
-    claim >= 0 && claim < cagri[0].yazilanSayisi,
+    claim < cagri[0].yazilanSayisi,
     'on kontrol claim launch sonrasina kalmis - cift is riski'
   );
   const son = yazilan.filter((w) => /SET delete_onkontrol_json/.test(w.sql)).pop();
@@ -295,10 +296,8 @@ test('SG7 bayat / kullanilmis on kontrol ile SILINMEZ, yeni on kontrol baslar; t
       `hedef silmeye alindi: ${JSON.stringify(o)}`
     );
     if (beklenen === 'plan') {
-      assert.ok(
-        cagri.length === 1 && cagri[0].t.planOnly === true,
-        `yeni on kontrol baslamadi: ${JSON.stringify(o)}`
-      );
+      assert.ok(cagri.length === 1, `yeni on kontrol baslamadi: ${JSON.stringify(o)}`);
+      assert.ok(cagri[0].t.planOnly === true, `yeni on kontrol baslamadi: ${JSON.stringify(o)}`);
     } else {
       assert.equal(cagri.length, 0, `ayni gece gereksiz is baslatildi: ${JSON.stringify(o)}`);
     }
@@ -398,9 +397,9 @@ test('SG10 on kontrol sonucu (zamanlayici): biten is listeyi ve izinleri yazar; 
     tick.indexOf('async function tick('),
     tick.indexOf('function startPoller(')
   );
+  assert.ok(tk.indexOf('onKontrolTick()') > 0, 'on kontrol sonucu silme turundan ONCE okunmuyor');
   assert.ok(
-    tk.indexOf('onKontrolTick()') > 0 &&
-      tk.indexOf('onKontrolTick()') < tk.indexOf('deleteTick(now)'),
+    tk.indexOf('onKontrolTick()') < tk.indexOf('deleteTick(now)'),
     'on kontrol sonucu silme turundan ONCE okunmuyor'
   );
 });
@@ -414,7 +413,11 @@ test('SG11 GERI AL: onay yalniz hazir on kontrolle; izin listesi CLAIM ile tuket
   const ln = ep.indexOf('r = await launch(');
   assert.ok(kapi > 0, 'onay kapisi yok');
   assert.ok(
-    claim > kapi && claim < ln,
+    claim > kapi,
+    'liste ve hedef durumu launch ONCESI tek kosullu yazimla claim edilmiyor (cift onay / silme ile yaris)'
+  );
+  assert.ok(
+    claim < ln,
     'liste ve hedef durumu launch ONCESI tek kosullu yazimla claim edilmiyor (cift onay / silme ile yaris)'
   );
   assert.match(

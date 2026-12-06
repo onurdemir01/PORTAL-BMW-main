@@ -130,7 +130,8 @@ test('CD9 `putAppScan` ayri bir try icinde — `putApps` patlasa da calisir', ()
   const body = src.slice(i, src.indexOf('\n}', i));
   const putAppsAt = body.indexOf('cache.putApps(');
   const putScanAt = body.indexOf('cache.putAppScan(');
-  assert.ok(putAppsAt > 0 && putScanAt > 0, 'iki yazim da bulunamadi');
+  assert.ok(putAppsAt > 0, 'iki yazim da bulunamadi');
+  assert.ok(putScanAt > 0, 'iki yazim da bulunamadi');
   // Aralarinda bir `catch` OLMALI: ayni try'da olsalardi arada catch bulunmazdi.
   const between = body.slice(putAppsAt, putScanAt);
   assert.match(

@@ -127,14 +127,16 @@ test('MV3 iki envanter havuzu AYRI nesne ve KENDI kimligiyle kurulur', async () 
     const yazma = await require('../mssql.cjs').getPool();
     const salt = await require('../mssql-readonly.cjs').getReadOnlyPool();
 
-    assert.ok(yazma && salt, 'havuzlar kurulamadi');
+    assert.ok(yazma, 'havuzlar kurulamadi');
+    assert.ok(salt, 'havuzlar kurulamadi');
     assert.notEqual(yazma, salt, 'AYNI havuz nesnesi — ayrim yok, salt-okunur kapi olu');
     assert.equal(yazma.config.user, 'YAZMA');
     assert.equal(salt.config.user, 'SALT_OKUNUR', 'salt-okunur havuz yazma kimligiyle kurulmus');
     assert.deepEqual(kurulan, ['YAZMA', 'SALT_OKUNUR'], 'her modul kendi havuzunu kurmadi');
     // Her havuz KENDI hata dinleyicisini tasimali: ortak nesnede her modul
     // yalniz kendi `_pool`unu null'lar ve ikisi durum konusunda anlasmazliga duser.
-    assert.ok(yazma._dinleyici > 0 && salt._dinleyici > 0, 'hata dinleyicisi takilmamis');
+    assert.ok(yazma._dinleyici > 0, 'hata dinleyicisi takilmamis');
+    assert.ok(salt._dinleyici > 0, 'hata dinleyicisi takilmamis');
   } finally {
     sql.ConnectionPool = orijinal;
     process.env = eskiEnv;
@@ -162,7 +164,8 @@ test('MV4 Custom SQL ucu salt-okunur havuzu TERCIH eder, paylasilana yalniz DUSE
   // Artik TAM dusus blogu dilimlenip basi sinaniyor.
   const bas = d.indexOf("let usedPool = 'readonly';");
   const son = d.indexOf("usedPool = 'shared';");
-  assert.ok(bas >= 0 && son > bas, 'dusus blogu bulunamadi — desen degismis');
+  assert.ok(bas >= 0, 'dusus blogu bulunamadi — desen degismis');
+  assert.ok(son > bas, 'dusus blogu bulunamadi — desen degismis');
   const dusus = d.slice(bas, son);
   assert.match(
     dusus.split('\n')[1] || '',

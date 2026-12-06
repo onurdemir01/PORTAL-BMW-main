@@ -74,10 +74,8 @@ test('ER3 tree.txt', () => {
   assert.ok(satirlar[0].includes('APPSRV01 /vhosting8/ORNEKPANEL.ear'));
   const libBas = satirlar.indexOf('A.war/WEB-INF/lib:');
   assert.ok(libBas > 0);
-  assert.ok(
-    satirlar[libBas + 1].endsWith(' a.jar') && satirlar[libBas + 2].endsWith(' b.jar'),
-    'mtime artan degil'
-  );
+  assert.ok(satirlar[libBas + 1].endsWith(' a.jar'), 'mtime artan degil');
+  assert.ok(satirlar[libBas + 2].endsWith(' b.jar'), 'mtime artan degil');
   assert.ok(t.includes(' current -> v12'));
   assert.ok(t.includes('P.war!/WEB-INF:'), 'arsiv girisi');
   assert.ok(satirlar.indexOf('A.war:') < libBas, 'dizinler sirali');

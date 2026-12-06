@@ -179,9 +179,9 @@ test('KK3 bicim kapisi: her JS/TS dosyasi bicimli, istisna yok (is #52)', () => 
     /^[0-9a-f]{40}$/m,
     'toplu bicim commit i kayitli degil'
   );
-  assert.ok(
-    bicim.KOD.test('src/a.tsx') && bicim.KOD.test('server/a.cjs') && !bicim.KOD.test('docs/a.md')
-  );
+  assert.ok(bicim.KOD.test('src/a.tsx'));
+  assert.ok(bicim.KOD.test('server/a.cjs'));
+  assert.ok(!bicim.KOD.test('docs/a.md'));
 });
 
 test('KK3b bicim kapisi gercek depoda: bicimsiz eski dosya da, yeni dosya da, yeniden adlandirma da KIRMIZI', () => {
@@ -306,7 +306,8 @@ test('KK12 kurumsal Sonar taklidi (K15): kurumun siniflandirmasi birebir, kod di
   assert.equal(k.sources, '.');
   assert.equal(k.tests, '.');
   assert.deepEqual(k.testInclusions, ['**/*.test.js', '**/*.test.tsx']);
-  assert.ok(k.kaynak.includes('#49') && k.aciklama.length > 100, 'kaynak / gerekce yok');
+  assert.ok(k.kaynak.includes('#49'), 'kaynak / gerekce yok');
+  assert.ok(k.aciklama.length > 100, 'kaynak / gerekce yok');
   // Taklit kurumdan GEVSEK olamaz: bizim dizinlerimize, testlerimize ya da tek dosyalarimiza ozel desen yok.
   for (const d of [...k.exclusions, ...k.coverageExclusions]) {
     assert.ok(
@@ -314,7 +315,8 @@ test('KK12 kurumsal Sonar taklidi (K15): kurumun siniflandirmasi birebir, kod di
       `taklitte bize ozel desen: ${d}`
     );
   }
-  assert.ok(k.exclusions.includes('**/node_modules/**') && k.exclusions.includes('**/*.test.js'));
+  assert.ok(k.exclusions.includes('**/node_modules/**'));
+  assert.ok(k.exclusions.includes('**/*.test.js'));
   const a = sonar.kurumsalArgumanlar(k);
   assert.deepEqual(a.slice(0, 3), [
     '-Dsonar.sources=.',
@@ -473,10 +475,8 @@ test('KK6 Sonar yapilandirmasi: kapsam / sorun dislamasi yok, CPD dislamasi yaln
   );
   for (const [dosya, gerekce] of Object.entries(ESIK.sonar.cpdHaric)) {
     assert.ok(gerekce.length >= 40, `${dosya}: gerekce yok`);
-    assert.ok(
-      !/[*?]/.test(dosya) && fs.existsSync(path.join(KOK, dosya)),
-      `${dosya}: joker ya da olmayan dosya`
-    );
+    assert.ok(!/[*?]/.test(dosya), `${dosya}: joker ya da olmayan dosya`);
+    assert.ok(fs.existsSync(path.join(KOK, dosya)), `${dosya}: joker ya da olmayan dosya`);
   }
 });
 
@@ -762,10 +762,10 @@ test('KK15 Dockerfile: her npm kurulumu betiksiz, baglamin tamami kopyalanmaz', 
 
 // K19 (2026-12-02): her dilin butun kurallari. Tavan yalniz duser; puan hedefi A (1).
 const TABAN_K19 = {
-  // 2026-12-04 CI olcumu (#389): bug 0, koku 46541; tek guvenilirlik bulgusu duzeltildi -> butun puanlar A. Aksam: 46024; #393: 45675; 12-05: 45638.
+  // 2026-12-04 CI olcumu (#389): bug 0, koku 46541; tek guvenilirlik bulgusu duzeltildi -> butun puanlar A. Aksam: 46024; #393: 45675; 12-05: 45638; 12-06: 44834.
   bugs: ['GT', 0],
   vulnerabilities: ['GT', 0],
-  code_smells: ['GT', 45638],
+  code_smells: ['GT', 44834],
   software_quality_reliability_rating: ['GT', 1],
   software_quality_security_rating: ['GT', 1],
   // Bakim notu: sqale_rating. MQR esdegeri (software_quality_maintainability_rating) ayni kapida
@@ -877,7 +877,8 @@ test('KK16 K19 tum kurallar: tavan yalniz duser, ayarlar gerekceli, profil butun
 
 test('KK17 K20 kabuk betikleri: uyari tavani yalniz duser, duzey warning, CI ve kapi kosturur', () => {
   const t = ESIK.kabuk && ESIK.kabuk.uyariTavani;
-  assert.ok(Number.isInteger(t) && t >= 0, 'kabuk.uyariTavani gecerli tam sayi degil');
+  assert.ok(Number.isInteger(t), 'kabuk.uyariTavani gecerli tam sayi degil');
+  assert.ok(t >= 0, 'kabuk.uyariTavani gecerli tam sayi degil');
   assert.ok(t <= TABAN_K20_TAVAN, `kabuk uyari tavani yukseltildi: ${t} > ${TABAN_K20_TAVAN}`);
   const betik = oku('scripts/kabuk-denetim.cjs');
   assert.match(betik, /'-S', 'warning'/, 'shellcheck duzeyi gevsetildi (warning olmali)');

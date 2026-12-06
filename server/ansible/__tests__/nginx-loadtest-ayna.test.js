@@ -186,11 +186,10 @@ test('NA4 metin kurallari: LF, yorum/script/strategy/poll 0 yok, betikler var, s
     'ansible.builtin.script yasak (kopya kapisi)'
   );
   assert.ok(!/^\s*strategy:/m.test(yml), 'strategy yok (linear)');
-  assert.ok(
-    !/^\s*poll:\s*0\s*$/m.test(yml) && !/async_status/.test(yml),
-    'poll: 0 / async_status yok'
-  );
-  assert.ok(!/^\s*limit:/m.test(yml) && !/LIMIT_MUAF=/.test(yml), 'limit / LIMIT_MUAF degeri yok');
+  assert.ok(!/^\s*poll:\s*0\s*$/m.test(yml), 'poll: 0 / async_status yok');
+  assert.ok(!/async_status/.test(yml), 'poll: 0 / async_status yok');
+  assert.ok(!/^\s*limit:/m.test(yml), 'limit / LIMIT_MUAF degeri yok');
+  assert.ok(!/LIMIT_MUAF=/.test(yml), 'limit / LIMIT_MUAF degeri yok');
   assert.ok(!yml.includes('\\"'), '\\" yok (Ansible {{ }} icinde patlar)');
   const anilan = new Set([...yml.matchAll(/files\/([A-Za-z0-9_.]+)/g)].map((m) => m[1]));
   for (const ad of [
@@ -211,7 +210,8 @@ test('NA4 metin kurallari: LF, yorum/script/strategy/poll 0 yok, betikler var, s
   const sonPlay = yml.slice(yml.lastIndexOf('\n- name:'));
   const ss = sonPlay.indexOf('ansible.builtin.set_stats:');
   const fail = sonPlay.lastIndexOf('ansible.builtin.fail:');
-  assert.ok(ss > 0 && fail > ss, "son play'de set_stats, fail'den ONCE olmali");
+  assert.ok(ss > 0, "son play'de set_stats, fail'den ONCE olmali");
+  assert.ok(fail > ss, "son play'de set_stats, fail'den ONCE olmali");
   assert.equal(
     (yml.match(/ansible\.builtin\.set_stats:/g) || []).length,
     1,
@@ -301,13 +301,21 @@ test('NA5 S8: delegate/unreachable, korumali yuk_islem, kaydedici KILL/bekleme, 
       const sonraki = satirlar.slice(e, sonrakiGorev(satirlar, e + 1, girinti)).join('\n');
       const kosul = (sonraki.match(/^\s+when: (.+)$/m) || [])[1] || '';
       assert.ok(
-        /ansible\.builtin\.fail:/.test(sonraki) && kosul.includes(`${kayit} is unreachable`),
+        /ansible\.builtin\.fail:/.test(sonraki),
+        `delegate gorevinden (${kayit}) HEMEN sonra 'when: ${kayit} is unreachable' fail'i gelmeli: ${kosul}`
+      );
+      assert.ok(
+        kosul.includes(`${kayit} is unreachable`),
         `delegate gorevinden (${kayit}) HEMEN sonra 'when: ${kayit} is unreachable' fail'i gelmeli: ${kosul}`
       );
       // Ansible dongu sonucuna ust duzey 'unreachable' yazmaz (yalniz ogelere): ogeler de denetlenmeli.
       if (/^\s+loop: /m.test(gorev)) {
         assert.ok(
-          kosul.includes(`${kayit}.results`) && kosul.includes("selectattr('unreachable')"),
+          kosul.includes(`${kayit}.results`),
+          `donguluyse ogeler de denetlenmeli: ${kosul}`
+        );
+        assert.ok(
+          kosul.includes("selectattr('unreachable')"),
           `donguluyse ogeler de denetlenmeli: ${kosul}`
         );
       }
@@ -339,7 +347,11 @@ test('NA5 S8: delegate/unreachable, korumali yuk_islem, kaydedici KILL/bekleme, 
     ) || [])[1]
   );
   assert.ok(
-    w >= 290 && k > w,
+    w >= 290,
+    `kaydedici: Play 4 bekleme ${w} sn (>= 290) ve Play 2 'timeout -k ${k}' (> bekleme) olmali`
+  );
+  assert.ok(
+    k > w,
     `kaydedici: Play 4 bekleme ${w} sn (>= 290) ve Play 2 'timeout -k ${k}' (> bekleme) olmali`
   );
 
@@ -381,8 +393,11 @@ test('NA5 S8: delegate/unreachable, korumali yuk_islem, kaydedici KILL/bekleme, 
   const kayd = oku('files/cpu_kaydedici.sh');
   assert.match(kayd, /\| awk [^\n]*-v ADIM="\$ADIM" '/, "log_cikar awk'ina -v ADIM verilmeli");
   assert.ok(
-    kayd.includes('index($0, " user-agent=" UA "/" ADIM "_")') &&
-      kayd.includes('index($0, "\\"" UA "/" ADIM "_")'),
+    kayd.includes('index($0, " user-agent=" UA "/" ADIM "_")'),
+    'iki test satiri esiginde de <UA_ONEK>/<ADIM>_ aranmali'
+  );
+  assert.ok(
+    kayd.includes('index($0, "\\"" UA "/" ADIM "_")'),
     'iki test satiri esiginde de <UA_ONEK>/<ADIM>_ aranmali'
   );
 

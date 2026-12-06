@@ -46,14 +46,12 @@ export default function AnsibleConfigTab() {
     try {
       const [h, t] = await Promise.allSettled([ansibleApi.health(), ansibleApi.awxTemplatesAll()]);
       if (h.status === 'fulfilled') {
-        setHealth(h.value as HealthStatus);
+        setHealth(h.value);
       } else {
         setHealth({ ok: false, message: 'Bağlanamadı' });
       }
       if (t.status === 'fulfilled') {
-        const r = t.value as ReturnType<typeof ansibleApi.awxTemplatesAll> extends Promise<infer U>
-          ? U
-          : never;
+        const r = t.value;
         setSummary(r.summary || []);
         setTotal(r.total || 0);
       }

@@ -179,10 +179,10 @@ export function KosuOzetSatiri({
   const etiket = (tur: string) => turEtiketi(tur, adimlar, birim);
   const hatalar: string[] = [];
   if ((ozet.toplam429 ?? 0) > 0) {
-    hatalar.push(`${fmtNumber(ozet.toplam429 as number)} istek 429 (hız sınırı)`);
+    hatalar.push(`${fmtNumber(ozet.toplam429)} istek 429 (hız sınırı)`);
   }
   if ((ozet.toplam5xx ?? 0) > 0) {
-    hatalar.push(`${fmtNumber(ozet.toplam5xx as number)} istek 5xx (sunucu hatası)`);
+    hatalar.push(`${fmtNumber(ozet.toplam5xx)} istek 5xx (sunucu hatası)`);
   }
   if (!hatalar.length && (ozet.enYuksekHataOrani ?? 0) > 0) {
     hatalar.push(`en yüksek hata oranı ${yuzde(ozet.enYuksekHataOrani)}`);
