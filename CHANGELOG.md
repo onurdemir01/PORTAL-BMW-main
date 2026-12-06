@@ -14,6 +14,16 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Tip düzeyi (çalışma zamanı aynı; derlemede silinir):** S4325 gereksiz `as` / `!` (85; `typescript-eslint` `no-unnecessary-type-assertion` düzeltmesi, iki yerde dönüşüm yerine tip yüklemi; kuralın yanlışlıkla gereksiz saydığı, tip denetiminin istediği üç dönüşüm yerinde bırakıldı). S1128 kullanılmayan import (27): `KosuAyrinti` hiç çağırmadığı `bellekDetayVar`'ı içe alıyordu; fonksiyon eklendiği 11-04'ten beri hiçbir yerde kullanılmamış, silindi. S3863 aynı modülden iki import birleşti (7 dosya).
 - **S7748** sıfır kesirli sayı (35): `100.0` → `100` (aynı sayı).
 
+### Fixed (README: yerel giriş notu, 2026-12-06)
+
+- 36048d73 README'den eski yerel giriş satırını kaldırmıştı (o desen zaten sunucuda reddediliyor), başlık boş kaldı. Not tamamlandı: `.env.local`'de `LOCAL_ADMIN_USER` / `LOCAL_ADMIN_PASS`; parola boşsa ya da kullanıcı adıyla aynıysa giriş reddedilir (`docs/SETUP-SIMPLE.md`). Belgede örnek parola yok; depoda başka belge de yerel giriş bilgisi taşımıyor.
+
+### Changed (bağımlılıklar: 7 günü dolmuş güncellemeler, 2026-12-06)
+
+- `npm update --before=2026-11-29` (`gelistirme/`, `--ignore-scripts`), ardından `npm run manifest`: `mssql` 12.8.3, `undici` 8.14.0, `eslint` 10.16.0, `eslint-config-prettier` 10.1.9, `lint-staged` 17.6.3, `postcss` 8.5.34 ve 19 alt paket (`@babel/*` 7.29.16, `tldts` 7.6.3, `hono` 4.13.23 …). Paket aralıkları kurulu sürümlere çekildi. Hepsi `registry.npmjs.org`'dan, yeni kurulum betiği yok; `npm audit` 0.
+- `--before` geçmişe dönük çözümleme yaptığı için güvenlik istisnasıyla alınmış `minimatch` 11.0.10'u 11.0.9'a geri düşürüyordu (GHSA-3924-r96c-gp9w geri gelirdi). Yeniden 11.0.10'a alındı (`--before=<11.0.10 yayım anı>`).
+- Bekleyenler: `mssql` 12.8.4, `undici` 8.14.1, `vite` 8.4.1, `prettier` 3.10.2, `@vitejs/plugin-react` 6.3.1, `concurrently` 10.1.0, `globals` 17.15.0, `@tanstack/react-virtual` 3.14.32 7 günü doldurunca. TypeScript 7 hâlâ bekliyor: `typescript-eslint` 8.74 `typescript <6.1.0` istiyor.
+
 ### Fixed (Denetim › Init Script / Deployment Scripts: etiketsiz kök seçimi ve arama kutusu, 2026-12-05)
 
 - `npm run ui:tarama` (gerçek tarayıcı, 158 ölçüm): uygulama genelinde çökme, konsol hatası, ham JSON, taşma ve kontrast bulgusu yok; tek bulgu Denetim › Init Script ve Deployment Scripts sekmelerinde kök dizin seçimi ile "script ara / sunucu ara" kutusunun erişilebilir adı yoktu (ekran okuyucu adsız okur). `aria-label` eklendi ("Kök dizin", "Script ara" / "Sunucu ara"); yeniden tarama 0 bulgu.
