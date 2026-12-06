@@ -285,6 +285,7 @@ Limitler kullanıcı başına: log analizi 10/saat, AI Analist sohbeti 20/saat.
 # TypeScript kontrol
 npx tsc --noEmit
 
-# Yerel giriş (LDAP kapalıyken)
+# Yerel giriş (LDAP kapalıyken): .env.local'de LOCAL_ADMIN_USER ve LOCAL_ADMIN_PASS.
+# Parola boşsa ya da kullanıcı adıyla aynıysa giriş reddedilir (docs/SETUP-SIMPLE.md).
 ```
 
