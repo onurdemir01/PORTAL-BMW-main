@@ -415,10 +415,9 @@ const SQL = Object.freeze({
   kuyrukEkle: `INSERT /*KQ:kuyrukEkle*/ INTO nginx_loadtest_kuyruk (ad, durum, bekleme_dk, baslangic_at, en_gec_bitis, onay_hedefi, hedef_turu, onaylanan_turler, created_by, hazir)
      VALUES ($1, 'BEKLIYOR', $2, $3, $4, $5, $6, $7, $8, 0) RETURNING id`,
   // Ayni hedefe ikinci aktif kuyruk yok (dinlenme kuyruk basina sayilir; iki kuyruk dinlenmesiz ard arda basardi).
-  ayniHedefAktif: `SELECT /*KQ:ayniHedefAktif*/ TOP 1 id FROM nginx_loadtest_kuyruk
-     WHERE onay_hedefi = $1 AND hazir = 1 AND durum IN ('BEKLIYOR', 'CALISIYOR', 'DINLENME') ORDER BY id ASC`,
+  ayniHedefAktif: `SELECT /*KQ:ayniHedefAktif*/ TOP 1 id FROM nginx_loadtest_kuyruk WITH (UPDLOCK, HOLDLOCK)
+     WHERE onay_hedefi = $1 AND durum IN ('BEKLIYOR', 'CALISIYOR', 'DINLENME') ORDER BY id ASC`,
   kuyrukHazir: `UPDATE /*KQ:kuyrukHazir*/ nginx_loadtest_kuyruk SET hazir = 1, baslangic_at = COALESCE(baslangic_at, GETUTCDATE()) WHERE id = $1 AND hazir = 0`,
-  kuyrukYarim: `UPDATE /*KQ:kuyrukYarim*/ nginx_loadtest_kuyruk SET durum = 'HATALI', son_hata = $2, bitis_at = GETUTCDATE() WHERE id = $1 AND hazir = 0`,
   ogeEkle: `INSERT /*KQ:ogeEkle*/ INTO nginx_loadtest_kuyruk_ogeler (kuyruk_id, sira, etiket, govde, butce_sn, uyari_turleri, durum, deneme)
      VALUES ($1, $2, $3, $4, $5, $6, 'BEKLIYOR', 0)`,
   kuyrukListe: `SELECT /*KQ:kuyrukListe*/ TOP 50 ${KUYRUK_KOLONLARI},

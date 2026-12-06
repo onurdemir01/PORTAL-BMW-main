@@ -3403,73 +3403,65 @@ function kuyrukUclari(router) {
             : `Onay için hedef sunucu adını (${onayHedefi}) birebir yazın.`
         );
       }
-      // Ayni hedefe ikinci aktif kuyruk: dinlenme kuyruk basina sayildigindan iki kuyruk dinlenmesiz ard arda basardi.
-      const ayni = (await dbOku((d) => d.query(kuyruk.SQL.ayniHedefAktif, [onayHedefi]))).rows[0];
-      if (ayni) {
-        throw hata(
-          409,
-          'kuyruk_var',
-          `${onayHedefi} için kuyruk #${ayni.id} zaten aktif; bitmesini bekleyin ya da o kuyruğu İptal edin.`,
-          { kuyrukId: Number(ayni.id) }
-        );
-      }
       const turler = [...turHaritasi.values()];
-      if (turler.some((t) => !g.onaylananTurler.includes(t.kod))) {
-        throw hata(
-          409,
-          'uyari_onayi',
-          'Kuyruğun uyarı türlerini okuyup tek tek onaylayın: gece yalnız bu türler kabul edilir, yeni bir tür çıkan öğe atlanır.',
-          { uyariTurleri: turler }
-        );
-      }
       const onayli = turler.map(({ kod, ornek }) => ({ kod, ornek }));
       let id;
       try {
-        const ins = await db().query(kuyruk.SQL.kuyrukEkle, [
-          g.ad,
-          g.beklemeDk,
-          g.baslangic,
-          g.enGecBitis,
-          onayHedefi,
-          hedefTuru,
-          JSON.stringify(onayli),
-          kullaniciAdi
-        ]);
-        id = Number(ins.rows?.[0]?.id);
-        if (!(id > 0)) {
-          throw new Error('kuyruk numarası dönmedi');
-        }
-      } catch (e) {
-        throw hata(424, 'db_okunamadi', `Kuyruk yazılamadı: ${maskele(e?.message)}`);
-      }
-      try {
-        for (const [i, o] of ogeler.entries()) {
-          await db().query(kuyruk.SQL.ogeEkle, [
-            id,
-            i + 1,
-            o.etiket,
-            JSON.stringify(o.govde),
-            o.butceSn,
-            JSON.stringify(o.turler)
+        id = await db().transaction(async (tx) => {
+          // Hedef araligi hazir isaretlenene kadar kilitli; hata olursa kuyruk ve ogeler geri alinir.
+          const { rows } = await tx.query(kuyruk.SQL.ayniHedefAktif, [onayHedefi]);
+          const ayni = rows[0];
+          if (ayni) {
+            throw hata(
+              409,
+              'kuyruk_var',
+              `${onayHedefi} için kuyruk #${ayni.id} zaten aktif; bitmesini bekleyin ya da o kuyruğu İptal edin.`,
+              { kuyrukId: Number(ayni.id) }
+            );
+          }
+          if (turler.some((t) => !g.onaylananTurler.includes(t.kod))) {
+            throw hata(
+              409,
+              'uyari_onayi',
+              'Kuyruğun uyarı türlerini okuyup tek tek onaylayın: gece yalnız bu türler kabul edilir, yeni bir tür çıkan öğe atlanır.',
+              { uyariTurleri: turler }
+            );
+          }
+          const ins = await tx.query(kuyruk.SQL.kuyrukEkle, [
+            g.ad,
+            g.beklemeDk,
+            g.baslangic,
+            g.enGecBitis,
+            onayHedefi,
+            hedefTuru,
+            JSON.stringify(onayli),
+            kullaniciAdi
           ]);
-        }
-        const h = await db().query(kuyruk.SQL.kuyrukHazir, [id]);
-        if (!h.rowCount) {
-          throw new Error('kuyruk hazır işaretlenemedi');
-        }
+          const kuyrukId = Number(ins.rows?.[0]?.id);
+          if (!(kuyrukId > 0)) {
+            throw new Error('kuyruk numarası dönmedi');
+          }
+          for (const [i, o] of ogeler.entries()) {
+            await tx.query(kuyruk.SQL.ogeEkle, [
+              kuyrukId,
+              i + 1,
+              o.etiket,
+              JSON.stringify(o.govde),
+              o.butceSn,
+              JSON.stringify(o.turler)
+            ]);
+          }
+          const h = await tx.query(kuyruk.SQL.kuyrukHazir, [kuyrukId]);
+          if (!h.rowCount) {
+            throw new Error('kuyruk hazır işaretlenemedi');
+          }
+          return kuyrukId;
+        });
       } catch (e) {
-        // Yarim kuyruk (hazir = 0) yurutucuye HIC gorunmez; HATALI olarak kapatilir.
-        await db()
-          .query(kuyruk.SQL.kuyrukYarim, [
-            id,
-            `oluşturma yarım kaldı: ${maskele(e?.message).slice(0, 400)}`
-          ])
-          .catch(() => {});
-        throw hata(
-          424,
-          'db_okunamadi',
-          `Kuyruk öğeleri yazılamadı; kuyruk başlatılmadı: ${maskele(e?.message)}`
-        );
+        if (e?.status === 409) {
+          throw e;
+        }
+        throw hata(424, 'db_okunamadi', `Kuyruk yazılamadı: ${maskele(e?.message)}`);
       }
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_kuyruk_olustur', {

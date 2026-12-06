@@ -726,14 +726,6 @@ function kuyrukSorgusu(D, sql, params = []) {
       }
       return bir(ok);
     }
-    case 'kuyrukYarim': {
-      const r = K(params[0]);
-      const ok = r?.hazir === 0;
-      if (ok) {
-        Object.assign(r, { durum: 'HATALI', son_hata: params[1] });
-      }
-      return bir(ok);
-    }
     case 'ogeEkle': {
       const [kuyruk_id, sira, etiket, govde, butce_sn, uyari_turleri] = params;
       const id = D.ogeler.length + 1;
