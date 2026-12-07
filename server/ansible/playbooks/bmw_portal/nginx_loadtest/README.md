@@ -310,7 +310,8 @@ static kapalı koşuları da durdurur, unutulmuş bir dinleyici `default.conf`'t
 alıp `<ad>.br.hazirlik_tmp`'ye yazar; bağlanamazsa, yanıt 200 değilse, `Content-Encoding: br` yoksa ya da gövde boşsa FAIL;
 `touch -r` ile kaynağın mtime'ı verilip `.br` adına atomik taşınır. Boş kaynak dosya (nginx'te gövde yok, sıkıştırılamaz)
 atlanır. Yedekte port yoksa ya da blok seviyesi istenen seviye değilse FAIL; bu denetim silmeden önce koşar, `.gz` / `.br`'ye
-dokunulmaz (silinen dosya `geri_al` ile geri gelmez).
+dokunulmaz. Hazırlık mevcut yan dosyaları özel bir dizinde yedekler. `geri_al` bu dosyaları içerik ve izinleriyle
+geri yükler, koşunun ürettiği yenilerini siler. Geri yükleme başarısız olursa yedek korunur.
 
 Sıkıştırma çalışan worker'da yapılır: iki yan etki "Tuzaklar"da (**`.br` üretimi canlı worker'da**, **brotli static koşuda taban Anon**).
 

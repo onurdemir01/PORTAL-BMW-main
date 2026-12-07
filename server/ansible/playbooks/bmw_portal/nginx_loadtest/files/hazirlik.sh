@@ -5,12 +5,12 @@
 #             0700) yazar, dosyalari duzenler, nginx -t, nginx -T ile dogrular, reload, eski worker'lari bekler. Beklenen
 #             satir ya da yazma izni yoksa HICBIR sey degismeden FAIL; nginx -t duserse dosyalar geri, FAIL.
 #   dosyalar: (yalniz kosu) DIZIN altinda istenmeyen .gz / .br silinir, istenen tur HER SEFERINDE secilen seviyeyle yeniden
-#             uretilir (baska seviyeden kalan dosya olcumu bozar). Yeni olusturulanlar manifest'e yazilir; eski .gz / .br yeniden
-#             uretilse de manifest'e girmez. Kanit sonuc dizinine yazilir.
+#             uretilir (baska seviyeden kalan dosya olcumu bozar). Mevcut yan dosyalar once yedeklenir, yeni yollar manifest'e
+#             yazilir. Kanit sonuc dizinine yazilir.
 #   kanit   : (yalniz kosu; dosyalar sonrasi, kaydedici oncesi) static kosuda senaryodaki yollardan en buyuk 3 ornek gercek nginx'ten
 #             istenir: 200 + istenen Content-Encoding + Content-Length = diskteki .br / .gz boyutu degilse FAIL. brotli on acik
 #             kaldigi icin .br bulunamazsa nginx sessizce anlik sikistirmaya duserdi. Static kapaliysa disk_kanit yok, OK.
-#   geri_al : manifest'teki dosyalari siler; konf dosyasi hala bizim yazdigimizsa (ya da yazimimiz yarim kaldiysa: yaz<i> isareti)
+#   geri_al : yeni dosyalari siler, mevcut yan dosyalari geri yukler; konf dosyasi hala bizim yazdigimizsa (ya da yazimimiz yarim kaldiysa: yaz<i> isareti)
 #             yedegi yazar, degilse DOKUNMAZ, ozgun kopyayi <UST>/hazirlik_dokunulmadi_<kosu>/ altina alir ve UYARI basar; nginx -t,
 #             reload, yedek silinir. Yedek yoksa no-op OK. -t / reload duserse yedek KORUNUR (yeniden denenir).
 #             Yedek BU kosunun degilse (meta kosu != KOSU_ID) ve DEVRAL=1 degilse HIC dokunmaz (geri_al_durum baska): eski bir
@@ -150,10 +150,48 @@ ozgun_sakla() {
   KORUNAN="$d"
 }
 
+# Yan dosya yollarinda degistirilmis dizin ve sembolik bag izlenmez.
+yan_yol_guvenli() {
+  local p="$1" dizin="$2" gercek="$3" ebeveyn
+  case "$p" in "$dizin"/*.gz | "$dizin"/*.br) ;; *) return 1 ;; esac
+  ebeveyn="${p%/*}"
+  [ "$(readlink -f "$ebeveyn")" = "$gercek${ebeveyn#"$dizin"}" ] &&
+    [ ! -L "$p" ] && { [ ! -e "$p" ] || [ -f "$p" ]; }
+}
+
+yan_dosyalar_geri_al() {
+  local dizin="$1" gercek p k yedek="$YEDEK/yan_dosyalar"
+  if [ ! -f "$YEDEK/manifest" ] && [ ! -d "$yedek" ]; then return 0; fi
+  [ -d "$dizin" ] && [ ! -L "$dizin" ] || return 1
+  gercek="$(readlink -f "$dizin")" || return 1
+  if [ -d "$yedek" ]; then
+    [ "$(cat "$YEDEK/yan_dizin")" = "$gercek" ] || return 1
+  fi
+  if [ -f "$YEDEK/manifest" ]; then
+    while IFS= read -r -d '' p; do
+      yan_yol_guvenli "$p" "$dizin" "$gercek" || return 1
+      if [ -f "$p" ]; then
+        rm -f -- "$p" || return 1
+        YAN_SILINEN=$((YAN_SILINEN + 1))
+      fi
+    done < "$YEDEK/manifest"
+  fi
+  if [ ! -d "$yedek" ]; then return 0; fi
+  find "$yedek" -type f -print0 > "$YEDEK/yan_geri" || return 1
+  while IFS= read -r -d '' k; do
+    p="$dizin/${k#"$yedek"/}"
+    yan_yol_guvenli "$p" "$dizin" "$gercek" || return 1
+    ISLENEN="$(mktemp "${p%/*}/.portal_hazirlik.XXXXXX")" || return 1
+    cp -p -- "$k" "$ISLENEN" && cmp -s -- "$k" "$ISLENEN" &&
+      mv -fT -- "$ISLENEN" "$p" || return 1
+    ISLENEN=""
+  done < "$YEDEK/yan_geri"
+}
+
 # geri_al_is: GERI_DURUM yok|baska|ok|uyari|hata, GERI_METIN. SONUC satiri basmaz (uygula da cagirir, DEVRAL_IS=1 ile).
 geri_al_is() {
-  local i k cur oz uy dizin yeniden=0 yuklenen=0 dokunulmayan=0 silinen=0 p o sahip
-  GERI_DURUM=ok; GERI_METIN=""
+  local i k cur oz uy dizin yeniden=0 yuklenen=0 dokunulmayan=0 o sahip
+  GERI_DURUM=ok; GERI_METIN=""; YAN_SILINEN=0
   if [ ! -d "$YEDEK" ]; then
     GERI_DURUM=yok; GERI_METIN="yedek yok"
     return 0
@@ -164,14 +202,8 @@ geri_al_is() {
     return 0
   fi
   dizin="$(meta dizin)"
-  if [ -f "$YEDEK/manifest" ] && [ -n "$dizin" ]; then
-    while IFS= read -r -d '' p; do
-      case "$p" in "$dizin"/*.gz | "$dizin"/*.br) ;; *) continue ;; esac
-      case "$p" in *"/../"*) continue ;; esac
-      if [ -f "$p" ] && [ ! -L "$p" ]; then
-        rm -f -- "$p" && silinen=$((silinen + 1))
-      fi
-    done < "$YEDEK/manifest"
+  if ! yan_dosyalar_geri_al "$dizin"; then
+    GERI_DURUM=hata; GERI_METIN="yan dosyalar geri alinamadi, yedek korundu: $dizin"
   fi
   [ -n "$dizin" ] && [ -d "$dizin" ] && find "$dizin" -type f -name '*.hazirlik_tmp' -delete 2>/dev/null
   [ -f "$YEDEK/reload_gerek" ] && yeniden=1
@@ -201,7 +233,7 @@ geri_al_is() {
       GERI_DURUM=hata; GERI_METIN="$k baskasi tarafindan degistirilmis ve ozgun kopya saklanamadi, yedek korundu"
     fi
   done
-  printf 'silinen\t%d\ngeri_yuklenen\t%d\ndokunulmayan\t%d\n' "$silinen" "$yuklenen" "$dokunulmayan"
+  printf 'silinen\t%d\ngeri_yuklenen\t%d\ndokunulmayan\t%d\n' "$YAN_SILINEN" "$yuklenen" "$dokunulmayan"
   [ "$GERI_DURUM" = hata ] && return 1
   if [ "$yeniden" = 1 ]; then
     o="$YEDEK/nginx.out"
@@ -222,7 +254,7 @@ geri_al_is() {
   if [ "$UYARI_N" -gt 0 ] || [ "$dokunulmayan" -gt 0 ]; then
     GERI_DURUM=uyari
   fi
-  GERI_METIN="$yuklenen konf geri yuklendi, $silinen dosya silindi, $dokunulmayan konf dokunulmadi"
+  GERI_METIN="$yuklenen konf geri yuklendi, yan dosyalar geri alindi, $dokunulmayan konf dokunulmadi"
   return 0
 }
 
@@ -569,6 +601,25 @@ kanit_yolu() {
   printf '%s/R%s/hazirlik_R%s_%s.txt' "$SONUC_KOK" "$KOSU_ID" "$KOSU_ID" "$hostk"
 }
 
+yan_dosyalari_yedekle() {
+  local liste="$1" src e p k
+  [ ! -e "$YEDEK/yan_dosyalar" ] && [ ! -e "$YEDEK/manifest" ] ||
+    kir "dosya hazirligi daha once basladi; once geri_al calismali"
+  GECICI="$(mktemp -d "$YEDEK/.yan_yeni.XXXXXX")" || kir "yan dosya yedegi olusturulamadi"
+  readlink -f "$DIZIN" > "$YEDEK/yan_dizin" || kir "yan dosya dizini kaydedilemedi"
+  while IFS= read -r -d '' src; do
+    for e in gz br; do
+      p="$src.$e"
+      if [ ! -f "$p" ] || [ -L "$p" ]; then continue; fi
+      k="$GECICI/${p#"$DIZIN"/}"
+      mkdir -p -- "${k%/*}" && cp -p -- "$p" "$k" && cmp -s -- "$p" "$k" ||
+        kir "yan dosya yedegi alinamadi: $p"
+    done
+  done < "$liste"
+  mv -T -- "$GECICI" "$YEDEK/yan_dosyalar" || kir "yan dosya yedegi kaydedilemedi"
+  GECICI=""
+}
+
 dosyalar() {
   local src e hedef="" out liste gz_u=0 br_u=0 gz_s=0 br_s=0 atlanan=0 n=0 ozel=0 kanit dosya_seviye=""
   girdi
@@ -578,7 +629,7 @@ dosyalar() {
   [ "$(meta dizin)" = "$DIZIN" ] || kir "yedekteki dizin farkli: $(meta dizin)"
   dizin_denetle
   if [ "$STATIK" = 1 ]; then
-    # Port / seviye denetimi silmeden ONCE: uyusmazlikta FAIL dizine dokunmamis olsun (silinen .gz geri_al ile geri gelmez).
+    # Port / seviye denetimi silmeden ONCE: uyusmazlikta FAIL dizine dokunmamis olsun.
     if [ "$AE" = br ]; then hedef=br; br_port_oku; else hedef=gz; fi
     dosya_seviye="${SEVIYE:-9}"   # identity + gzip_static: seviye secilmez, en kucuk dosya
   fi
@@ -586,8 +637,10 @@ dosyalar() {
   liste="$YEDEK/kaynaklar"
   find "$DIZIN" -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.txt' \) -print0 > "$liste" || kir "dizin taranamadi: $DIZIN"
 
+  yan_dosyalari_yedekle "$liste"
+
   # Kullanici kurali: .gz yalniz gzip static, .br yalniz brotli static kosusunda durur. Yalniz kaynagi yaninda duran dosya;
-  # symlink silinmez, izlenmez. geri_al bunlari GERI GETIRMEZ (turetilmis dosya).
+  # symlink silinmez, izlenmez. Mevcut duzenli dosyalar geri_al ile yedekten doner.
   while IFS= read -r -d '' src; do
     n=$((n + 1))
     for e in gz br; do
