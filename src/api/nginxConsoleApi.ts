@@ -667,7 +667,13 @@ export interface SpaOzetOcpSurum {
   /** Bir PROD cluster'ı ya da Nginx sunucusu ölçülemedi; fark yine de kanıtlı sunucuda geçerli. */
   kismi: boolean;
   bayat: boolean;
-  nginx: { version: string; sayi: number; karsilastirma: SpaOzetOcpKarsilastirma }[];
+  /** karsilastirma null: OCP tarafı okunmadı / bayat (hüküm ölçülemedi), sürüm yalnız gösterim için. */
+  nginx: { version: string; sayi: number; karsilastirma: SpaOzetOcpKarsilastirma | null }[];
+  /**
+   * Nginx sürümü yalnız bayat dökümden (TAZE_SAAT'ten eski) okundu: son bilinen değer, hükme girmez (2026-12-08).
+   * Eski sunucu yanıtında alan yok (false sayılır).
+   */
+  nginxBayat?: boolean;
   clusterlar: SpaOzetOcpCluster[];
 }
 /**
@@ -1411,6 +1417,13 @@ export interface NgSpaApp {
   rpServis?: string[];
   /** I57: kendi ortamındaki tanımlardan servis adı çözülemeyenlerin sayısı (yoksa alan yok). */
   rpServisAdsiz?: number;
+  /**
+   * Servis başına RP isteği (2026-12-08; rpServis ile aynı sıra, aynı kurallar: ölçülemedi "yok" değil). req7 yalnız
+   * ölçülen tanımlardan. Eski sunucu yanıtında yok.
+   */
+  rpServisIstek?: { servis: string; durum: NgSpaRpIstek; req7?: number }[];
+  /** Intranet uygulamanın (agCelisme) tanımlı olduğu internet RP servisleri; rpServis'e girmez. */
+  rpCelismeServis?: string[];
   /** Eşlenik (2026-11-12): tanım, AYNI servisi aynı kurulumda taşıyan taranmış RP sunucularının hepsinde
    *  var mı ('tam') yoksa bazısında yok mu ('eksik'). Yalnız rp = tanımlı. */
   rpEslenik?: 'tam' | 'eksik';

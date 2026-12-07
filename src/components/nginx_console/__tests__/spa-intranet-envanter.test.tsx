@@ -13,7 +13,7 @@
 //   IN5 özet okunamazsa: tüm uygulamalar listelenir (sınıf bilinmiyor notu), OpenShift sütunları ölçülemedi;
 //       başlık sayısı "intranet SPA" demez (sınıf ölçülemedi)
 //   IN6 kapsam notu (non-PROD sayı yazılmaz); sunucusu olmayan filo "tanımlı değil"
-//   IN7 saf: ocpIstekKarari kısa pencere / bağlantı / Dynatrace servis-yok; servisBirlesimi; esitlikBirlesik
+//   IN7 saf: ocpIstekKarari kısa pencere / bağlantı / Dynatrace servis-yok / yalnizOpenShift (Dynatrace'e düşmez); servisBirlesimi; esitlikBirlesik
 //   IN8 saf: Dynatrace 7 günden uzun pencere (35 gün) sayıyı 7 günlük diye yazmaz; kısmi cluster kapsamı alt sınır
 //   IN14 saf (2026-12-07): yalnız bağlantı sayan route'larda saatlik desen işareti ("var · kullanım deseni" /
 //        "var · yoklama deseni?" / "var · desen belirsiz"), ipucunda sayılar; ölçülemedi / eski sunucu "var" kalır;
@@ -451,6 +451,22 @@ describe('Nginx filoları › Intranet', () => {
     const dy = T.ocpIstekKarari(bag({ ocp: null, istek: 'yok', reqShown: 0, pencereGun: 7 }));
     expect([dy.metin, dy.kaynak]).toEqual(['0', 'Dynatrace']);
     expect(T.ocpIstekKarari({ durum: 'satir-yok' }).metin).toBe('ölçülemedi');
+    // yalnizOpenShift (SPA Uygulamaları İstek (7g), 2026-12-08): route metriği yoksa Dynatrace'e DÜŞÜLMEZ; route 0 ise
+    // Dynatrace çelişki notu yazılmaz. Route kararları aynı kalır.
+    const Y = { yalnizOpenShift: true };
+    for (const t of [
+      { ocp: null, istek: 'yok' as const, reqShown: 0, pencereGun: 7 },
+      { ocp: null, istek: 'var' as const, reqShown: 40, pencereGun: 7 }
+    ]) {
+      const r = T.ocpIstekKarari(bag(t), Y);
+      expect([r.metin, r.kaynak, r.olcum], t.istek).toEqual(['ölçülemedi', null, true]);
+      expect(r.ipucu, t.istek).not.toContain('Dynatrace');
+    }
+    const sifir = bag({ ocp: ocpIstek({ durum: 'yok', var: 0, yok: 1, req7: 0 }), istek: 'var' });
+    expect(T.ocpIstekKarari(sifir).ipucu).toContain('Dynatrace istek görüyor');
+    expect(T.ocpIstekKarari(sifir, Y).ipucu).not.toContain('Dynatrace');
+    expect(T.ocpIstekKarari(sifir, Y).metin).toBe('0');
+    expect(T.ocpIstekKarari(bag({ ocp: ocpIstek({ req7: 9 }) }), Y).metin).toBe('9');
     // servisBirlesimi: aynıysa tek karar, farklıysa servislerde farklı; boşsa ölçülemedi.
     const k = (metin: string) => ({ metin, ton: null, olcum: false, soluk: false, ipucu: '' });
     expect(

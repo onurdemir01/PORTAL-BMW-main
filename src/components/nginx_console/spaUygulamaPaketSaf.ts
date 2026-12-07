@@ -17,6 +17,7 @@
 //   ölçülemedi   ölçülmeliydi, ölçülemedi (filoda bayat / okunamayan sunucu, özet okunamadı, satır yok)
 //   kapsam dışı  tasarım gereği ölçülmüyor (non-PROD: paket sürümü ve OCP sürüm okuması yalnız PROD'da)
 import type {
+  PaketFiloId,
   NcServisEnvanter,
   NcServisFilo,
   NcServisSatiri,
@@ -39,6 +40,7 @@ import {
   type OzetBagi
 } from './spaInternetEnvanterSaf';
 import type { IstekKarari } from './spaIntranetEnvanterSaf';
+import { esitleFilolari } from './spaPaketKurulumSaf';
 
 /** Özet satırının OpenShift sürümü hücresinin okuduğu kısmı. */
 export type OzetSatirPaket = Pick<SpaOzetSatir, 'ortam' | 'surum' | 'ocpSurum'>;
@@ -551,10 +553,17 @@ export function surumKarsilastirmasi(b: OzetBagi, ortam: string | null): SurumKa
   }
   const ipucu = ocpIpucu(o);
   let nginx: Karar;
+  // Bayat dökümden okunan sürüm (son bilinen): soluk ve "(bayat)" ekli; hüküm verilmez.
+  const bayatEki = o.nginxBayat ? ' (bayat)' : '';
   if (o.nginx.length === 1) {
-    nginx = kKarar({ metin: o.nginx[0].version, ipucu });
+    nginx = kKarar({ metin: `${o.nginx[0].version}${bayatEki}`, soluk: !!o.nginxBayat, ipucu });
   } else if (o.nginx.length > 1) {
-    nginx = kKarar({ metin: `${fmtNumber(o.nginx.length)} sürüm`, ton: 'uyari', ipucu });
+    nginx = kKarar({
+      metin: `${fmtNumber(o.nginx.length)} sürüm${bayatEki}`,
+      ton: o.nginxBayat ? null : 'uyari',
+      soluk: !!o.nginxBayat,
+      ipucu
+    });
   } else if (o.durum === 'uygulanamaz') {
     nginx = kKarar({
       metin: 'paket yok',
@@ -606,11 +615,188 @@ export function surumKarsilastirmasi(b: OzetBagi, ortam: string | null): SurumKa
     ocp,
     hukum,
     csv: [
-      o.nginx.map((v) => v.version).join(' ') || nginx.metin,
+      o.nginx.length ? `${o.nginx.map((v) => v.version).join(' ')}${bayatEki}` : nginx.metin,
       etiket || o.ocpEtiketleri.join(' / ') || 'ölçülemedi',
       clusterFarkli && o.durum !== 'uygulanamaz' ? 'olculemedi' : kod[o.durum]
     ]
   };
+}
+
+// ── RVP Durumu (2026-12-08) ───────────────────────────────────────────────────────────────────
+
+/**
+ * Reverse proxy servis anahtarının okunur adı: "GLOMO-OPENBANKING" -> "Glomo Openbanking". Anahtar conf.d adından
+ * (<SERVİS>-<ORTAM>.conf, ortam eki sunucuda atılır); ayraç (- _) boşluk olur, her sözcük büyük harfle başlar. Büyük /
+ * küçük harf dönüşümü dil bağımsızdır ("I" -> "i"; Türkçe kuralı "ı" yapardı).
+ */
+export function rvpServisAdi(anahtar: string): string {
+  return anahtar
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((x) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase())
+    .join(' ');
+}
+
+/** RVP hücresinde tek servis satırı: okunur ad + o servisteki RP tanımlarının isteği. */
+export interface RvpServis {
+  /** Sunucudaki servis anahtarı (GLOMO, GLOMO-OPENBANKING ...). */
+  anahtar: string;
+  ad: string;
+  istek: Karar;
+}
+export interface RvpDurumu {
+  /** tanimli: servis listesi; diğerleri tek karar (tanımlı değil / ölçülemedi / kapsam dışı / —). */
+  servisler: RvpServis[];
+  /** Servis adı çözülemeyen tanım sayısı (servis satırı yerine ayrıca yazılır). */
+  adsiz: number;
+  tek: Karar | null;
+  /** Intranet uygulama internet RP'de tanımlı (kural ile tanım çelişiyor). */
+  celisme: boolean;
+  csv: string;
+}
+
+const RVP_ISTEK_IPUCU =
+  'RP access log, son 7 gün, yalnız uygulamanın kendi ortamındaki RP tanımları (hc.jsp / hc.html hariç).';
+
+/** Servis (ya da uygulama) düzeyi RP istek kodu -> hücre kararı. Ölçülemeyen hiçbir durum "istek yok" yazmaz. */
+export function rvpIstekKarari(durum: string | null | undefined, req7?: number | null): Karar {
+  switch (durum) {
+    case 'var':
+      return kKarar({
+        metin: req7 != null ? `istek var · ${fmtNumber(req7)}` : 'istek var',
+        ton: 'iyi',
+        ipucu: RVP_ISTEK_IPUCU
+      });
+    case 'yok':
+      return kKarar({
+        metin: 'istek yok',
+        ton: 'uyari',
+        ipucu: `${RVP_ISTEK_IPUCU}\nTüm tanımlar ölçüldü, pencere ≥ 7 gün ve toplam 0.`
+      });
+    case 'kismi':
+      return kKarar({
+        metin: 'istek görülmedi (kısmi)',
+        ton: 'uyari',
+        olcum: true,
+        ipucu: `${RVP_ISTEK_IPUCU}\n0 bir alt sınır (kısa pencere, örnekleme, taranmayan sunucu ya da ayrılamayan tanım): "istek yok" denmez.`
+      });
+    case 'ayrilamaz':
+      return kKarar({
+        metin: 'istek ayrılamaz',
+        soluk: true,
+        ipucu:
+          'Tanım bu uygulamaya ayrılamıyor (adres başka route’larla paylaşılıyor ya da ad birden çok uygulamaya çözülüyor).'
+      });
+    case 'kaynak-yok':
+      return kOlculemedi(
+        'Yeni PROD dizin tanımı için access log sayımı yok (host kipi satırı üretilmedi).'
+      );
+    default:
+      return kOlculemedi('RP isteği ölçülemedi (log okunamadı, satır yok ya da location tipi).');
+  }
+}
+
+/**
+ * RVP Durumu (kullanıcı, 2026-12-08): "tanımlıysa hangi reverse proxy servisinde/servislerinde tanımlı olduğu
+ * yazılsın ve istek alıyor mu belli olsun". Servis başına istek sunucudan (`rpServisIstek`); eski sunucu yanıtında
+ * alan yoksa tek servisli uygulamada uygulama düzeyi istek, çok servisliyse ölçülemedi (servise bölünemez).
+ * RP yalnız internet SPA'lar için hesaplanır; intranet / SPA olmayan "—" (uygulanamaz), ölçülemedi "tanımlı değil"
+ * DEMEZ.
+ * @param nedenMetni rp = olculemedi iken okunur neden (ekran bileşeni kapsamdan kurar)
+ */
+export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
+  const bos = { servisler: [], adsiz: 0, celisme: false };
+  if (a.rp === 'tanimli') {
+    const adlar = a.rpServis || [];
+    const servisIstek = new Map((a.rpServisIstek || []).map((x) => [x.servis, x]));
+    const servisler = adlar.map((anahtar) => {
+      const x = servisIstek.get(anahtar);
+      let istek: Karar;
+      if (x) {
+        istek = rvpIstekKarari(x.durum, x.req7);
+      } else if (adlar.length === 1 && !a.rpServisAdsiz) {
+        istek = rvpIstekKarari(a.rpIstek, a.rpReq7);
+      } else {
+        istek = kOlculemedi(
+          'Sunucu yanıtında servis başına istek yok (eski yanıt): servise bölünemedi.'
+        );
+      }
+      return { anahtar, ad: rvpServisAdi(anahtar), istek };
+    });
+    const adsiz = a.rpServisAdsiz || 0;
+    const tek = servisler.length
+      ? null
+      : kKarar({
+          metin: `tanımlı · ${rvpIstekKarari(a.rpIstek, a.rpReq7).metin}`,
+          ipucu: 'RP’de tanımlı ama servis adı çözülemedi.'
+        });
+    const csv = [
+      ...servisler.map((x) => `${x.ad}: ${x.istek.metin}`),
+      adsiz ? `${adsiz} adsız tanım` : '',
+      tek ? tek.metin : ''
+    ]
+      .filter(Boolean)
+      .join('; ');
+    return { servisler, adsiz, tek, celisme: false, csv };
+  }
+  if (a.rp === 'tanimsiz') {
+    const k = kKarar({
+      metin: 'tanımlı değil',
+      ton: 'kotu',
+      ipucu:
+        'Uygulamanın kendi ortamındaki internet reverse proxy sunucularının hepsi tarandı; tanım yok.'
+    });
+    return { ...bos, tek: k, csv: k.metin };
+  }
+  if (a.rp === 'olculemedi') {
+    const k = kOlculemedi(
+      nedenMetni || 'Reverse proxy tanımı ölçülemedi ("tanımlı değil" denmez).'
+    );
+    return { ...bos, tek: k, csv: k.metin };
+  }
+  if (a.rp === 'kapsam-disi') {
+    const k = kKarar({
+      metin: 'kapsam dışı',
+      soluk: true,
+      ipucu: nedenMetni || 'Bu ortam için internet reverse proxy sunucu listesi yok.'
+    });
+    return { ...bos, tek: k, csv: k.metin };
+  }
+  // uygulanamaz: RP yalnız internet SPA için hesaplanır. Intranet uygulama yine de internet RP'de tanımlıysa
+  // (çelişki) tanımın servisleri gösterilir.
+  if (a.agCelisme) {
+    const servisler = (a.rpCelismeServis || []).map((anahtar) => ({
+      anahtar,
+      ad: rvpServisAdi(anahtar),
+      istek: kKarar({
+        metin: 'çelişki',
+        ton: 'kotu',
+        ipucu:
+          'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor. İstek sayılmadı.'
+      })
+    }));
+    const tek = servisler.length
+      ? null
+      : kKarar({
+          metin: 'internet RP’de tanımlı (çelişki)',
+          ton: 'kotu',
+          ipucu: 'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor.'
+        });
+    return {
+      servisler,
+      adsiz: 0,
+      tek,
+      celisme: true,
+      csv: tek ? tek.metin : servisler.map((x) => `${x.ad}: çelişki`).join('; ')
+    };
+  }
+  const k = kKarar({
+    metin: '—',
+    soluk: true,
+    ipucu:
+      'Reverse proxy yalnız internet SPA uygulamaları için okunur (route TLS passthrough); bu uygulama kapsam dışında.'
+  });
+  return { ...bos, tek: k, csv: '' };
 }
 
 // ── Route kapsamı, atıl, ekip, non-PROD karşılığı ─────────────────────────────────────────────
@@ -785,4 +971,57 @@ export function ocpKarari(b: OzetBag, ortam: string | null): PaketKarar {
     });
   }
   return karar({ metin: etiket || '—', ipucu, csv: etiket || '' });
+}
+
+// ── Eşitle sütunu (2026-12-08) ───────────────────────────────────────────────────────────────
+/**
+ * Eşitle sütununun kararı; hücre ve CSV aynı kararı okur. Fark (esitleFilolari: filoda birden çok sürüm, eksik sunucu ya
+ * da OpenShift farkı) yalnız taze Nginx ölçümüyle; özet okunamadıysa, PROD uygulaması özette yoksa ya da Nginx dökümü
+ * bayatsa (deploy ölçülemedi) "ölçülemedi": fark yok DENMEZ. PROD dışı kapsam dışı.
+ */
+export type EsitleDurumu =
+  | { tur: 'yukleniyor' }
+  | { tur: 'olculemedi'; ipucu: string }
+  | { tur: 'kapsam-disi' }
+  | { tur: 'gerekmiyor' }
+  | { tur: 'fark'; filolar: PaketFiloId[] };
+
+export function esitleDurumu(b: OzetBagi, ortam: string | null | undefined): EsitleDurumu {
+  if (b.durum === 'yukleniyor') {
+    return { tur: 'yukleniyor' };
+  }
+  if (b.durum === 'hata') {
+    return { tur: 'olculemedi', ipucu: `SPA özeti okunamadı: ${b.sebep}` };
+  }
+  if (b.durum === 'satir-yok') {
+    return prodMu(ortam)
+      ? { tur: 'olculemedi', ipucu: 'Uygulama SPA özetinde yok; eşitleme gereği okunamadı.' }
+      : { tur: 'kapsam-disi' };
+  }
+  if (b.satir.ortam !== 'prod') {
+    return { tur: 'kapsam-disi' };
+  }
+  if (!b.satir.deploy || b.satir.deploy.durum === 'olculemedi') {
+    return {
+      tur: 'olculemedi',
+      ipucu:
+        'Nginx kurulumu ölçülemedi (döküm bayat ya da okunamadı): eşitleme gereği bilinmiyor. Nginx dökümü tazelenince (Yenile) düğme görünür.'
+    };
+  }
+  const filolar = esitleFilolari(b.satir);
+  return filolar.length ? { tur: 'fark', filolar } : { tur: 'gerekmiyor' };
+}
+
+/** CSV `esitleme` kolonu: ölçülemeyen boş değil kod; fark yoksa boş. */
+export function esitleCsv(d: EsitleDurumu): string {
+  switch (d.tur) {
+    case 'fark':
+      return `fark var (${d.filolar.join(', ')})`;
+    case 'olculemedi':
+      return 'olculemedi';
+    case 'kapsam-disi':
+      return 'kapsam-disi';
+    default:
+      return '';
+  }
 }

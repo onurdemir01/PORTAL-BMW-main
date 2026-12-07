@@ -55,6 +55,8 @@
 //   EB21 V olculemedi != esit: bayat okuma (etiket korunur, hucre olculemedi), kesilen okuma (sebep kesildi,
 //        kaynak kismi), ikinci PROD cluster'i okunmadi (esit DENMEZ), okuyucu hatasi (her PROD satiri
 //        sebepli olculemedi, kart olculemedi sayisi); index.cjs okuyucu haritasi ocp hatasini sebebiyle tasir
+//   EB21b (2026-12-08) V Nginx surumu her donuste: OCP okunamadi iken taze surum listede (karsilastirma null); tum
+//        sunucular bayatken son bilinen surum nginxBayat ile, sebep nginx-bayat, hukum olculemedi; paketsizde uydurulmaz
 //   EB22 N2 route duzeyi istek (OCP router): route 'yok' + Dynatrace 'var' -> istek-yok ve celiski; baglanti alan
 //        passthrough -> 404-riski route kaynakli; FARKLI networkDomain ile trafik.route ayni; PROD disi route null
 //   EB23 route trafigi okunamadi: ilgili route'lar sebepli olculemedi, toplam null, S8 Dynatrace'e duser, veri
@@ -1702,6 +1704,33 @@ test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; herkese', () => {
   // Yetki yok (2026-12-02): V herkese; sunucu satirlari (CSV) da OCP hucresini tasir.
   assert.ok(B.sunucuSatirlari(h).every((s) => 'ocpKarsilastirma' in s));
   assert.equal(y.kartlar.ocp.yetkiYok, undefined);
+});
+
+test('EB21b V Nginx surumu her donuste: OCP okunamasa da taze surum; dokum bayatsa son bilinen surum nginxBayat', () => {
+  // 2026-12-08 (kullanici: "Nginx surumu tum satirlarda olculemedi"): OCP okunamadi erken donusu Nginx listesini
+  // dusuruyordu. Liste kalir, karsilastirma null (OCP tarafi bilinmiyor), hukum yine olculemedi.
+  const ok = satirOf(
+    B.ozetKur(ocpGirdisi(ocpTaze({ okunamadi: 'ocp db yok' }))).yanit,
+    'kart-prod'
+  ).ocpSurum;
+  assert.deepEqual(
+    [ok.durum, ok.nginxBayat, ok.nginx],
+    ['olculemedi', false, [{ version: '1.0.0-1-prod', sayi: 2, karsilastirma: null }]]
+  );
+  // Tum Nginx sunuculari bayat: taze olcum yok, son bilinen surum gosterim icin gelir (nginxBayat), hukme girmez.
+  const v = veriler();
+  for (const [host, x] of v) {
+    v.set(host, { ...x, seenAt: ESKI });
+  }
+  const hb = B.ozetKur({ ...ocpGirdisi(ocpTaze()), veriler: v });
+  const kb = satirOf(hb.yanit, 'kart-prod').ocpSurum;
+  assert.deepEqual(
+    [kb.durum, kb.sebep, kb.nginxBayat, kb.ocpEtiket],
+    ['olculemedi', 'nginx-bayat', true, '1.0.0-1-prod']
+  );
+  assert.deepEqual(kb.nginx, [{ version: '1.0.0-1-prod', sayi: 2, karsilastirma: null }]);
+  // Paket hic yok (odeme): bayat dokumde de surum uydurulmaz.
+  assert.deepEqual(satirOf(hb.yanit, 'odeme-prod').ocpSurum.nginx, []);
 });
 
 test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hatasi', async () => {

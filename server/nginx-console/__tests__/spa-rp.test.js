@@ -7,6 +7,9 @@
 // KESIN KURAL bu bekcilerin konusu: "olculemedi" ile "yok/tanimsiz" ASLA karismaz.
 // Testler DAVRANIS uzerinden: buildSpaDiscovery'ye ham tablo satirlari verilir, uygulama
 // satirindaki kodlara bakilir. DB gerektirmez; platformdan bagimsiz.
+//
+// SR-RS6 (2026-12-08, RVP Durumu sutunu): servis basina RP istegi (rpServisIstek) her servisin kendi tanimlarindan,
+// uygulama duzeyiyle ayni kural (kismi / olculemedi "yok" DEGIL); intranet celiskisinin servisleri rpCelismeServis.
 'use strict';
 
 const { test } = require('node:test');
@@ -2333,10 +2336,22 @@ test('SR23 ekran: uc yeni kolon ve suzgec, ayrinti paneli, Yenile onbellegi atla
   // 2026-10-03: basliklar KOLONLAR tablosundan (kolon basina ipucu); istek kolonunun IPUCU kaynagi soyler (alt
   // satirdaki 'Dynatrace' yetmez, ipucu sart). 2026-12-04 (I24): kolon "Istek (7g)": once OpenShift route trafigi,
   // karar veremezse Dynatrace; Dynatrace'in kendi hucresi satir acilimindadir ("Uygulama istegi (Dynatrace)").
+  // 2026-12-08 (kullanici: "Istek kolonu mutlaka OpenShift route metriginden gelsin"): Dynatrace yedegi YOK; ipucu
+  // yalniz OpenShift route metrigini soyler ve Dynatrace'i ANMAZ, hucre yalnizOpenShift kipini kullanir.
   assert.match(
     ui,
-    /baslik: 'İstek \(7g\)',[^}]*ipucu:\s*'[^']*OpenShift[^']*Dynatrace/,
-    '"Istek (7g)" basliginin ipucu OpenShift ve Dynatrace kaynagini soylemiyor'
+    /baslik: 'İstek \(7g\)',[^}]*ipucu:\s*'[^']*OpenShift router route metriği/,
+    '"Istek (7g)" basliginin ipucu OpenShift route metrigini soylemiyor'
+  );
+  assert.doesNotMatch(
+    ui,
+    /baslik: 'İstek \(7g\)',[^}]*ipucu:\s*'[^']*Dynatrace/,
+    '"Istek (7g)" ipucu hala Dynatrace yedegini aniyor'
+  );
+  assert.ok(
+    ui.includes('const YALNIZ_OPENSHIFT = { yalnizOpenShift: true } as const;') &&
+      ui.split('ocpIstekKarari(bagOf(a), YALNIZ_OPENSHIFT)').length - 1 === 2,
+    'Istek (7g) Dynatrace yedekli karari kullaniyor'
   );
   assert.ok(
     ui.includes('<b>Uygulama isteği (Dynatrace)</b>'),
@@ -2829,4 +2844,57 @@ test('SR-ES eslenik servis bazli: baska servisin sunucusu eksik sayilmaz; ayni s
   assert.equal(b['pos-ui'].rpHost, '1/2', 'bilgi alani (ortamin tum RP leri) ayni kaldi');
   assert.equal(b['tek-ui'].rpEslenik, 'eksik');
   assert.deepEqual(b['tek-ui'].rpEslenikEksik, ['ORNGXT34']);
+});
+
+test('SR-RS6 servis basina RP istegi (2026-12-08, RVP Durumu): her servis kendi tanimlarindan; olculemedi yok DEGIL; celiski servisleri', () => {
+  // Ayni uygulama iki serviste: KART (T33) istek aliyor, OPENBANKING (T34) tam pencerede 0.
+  const cfg = [
+    LOC('ORNGXT33', 'kart-test', 'kart-ui'),
+    LOC('ORNGXT34', 'kart-test', 'kart-ui', { vhost: 'OB-TEST', service: 'OPENBANKING' })
+  ];
+  const trf = (o34) => [
+    TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { req_7d: 5, req_24h: 1, first_seen: ESKI }),
+    TRF('ORNGXT34', 'OB-TEST', '/kart-ui/', { first_seen: ESKI, ...o34 })
+  ];
+  const a = istekOf(trf({}), cfg);
+  assert.deepEqual(a.rpServis, ['KART', 'OPENBANKING']);
+  assert.deepEqual(a.rpServisIstek, [
+    { servis: 'KART', durum: 'var', req7: 5 },
+    { servis: 'OPENBANKING', durum: 'yok', req7: 0 }
+  ]);
+  // Uygulama duzeyi karar ayni kural (iki servisin toplami).
+  assert.deepEqual([a.rpIstek, a.rpReq7], ['var', 5]);
+  // OPENBANKING ornekli: kismi ("yok" DENMEZ); KART'in karari bundan etkilenmez.
+  const k = istekOf(trf({ sampled: 1 }), cfg);
+  assert.deepEqual(
+    k.rpServisIstek.map((x) => [x.servis, x.durum]),
+    [
+      ['KART', 'var'],
+      ['OPENBANKING', 'kismi']
+    ]
+  );
+  // OPENBANKING logu okunamadi: olculemedi, sayi yazilmaz.
+  const o = istekOf(
+    [trf({})[0], LOADERR('ORNGXT34', 'OB-TEST', 'log dosyasi yok: /web_log/ob.log')],
+    cfg
+  );
+  const ob = o.rpServisIstek.find((x) => x.servis === 'OPENBANKING');
+  assert.equal(ob.durum, 'olculemedi');
+  assert.equal('req7' in ob, false, 'olculemeyen servise sayi yazildi');
+  // Tanimsiz uygulamada servis istegi yazilmaz.
+  assert.equal(by(run(T_DISC, K({ cfg: T_TANIM })))['bos-ui'].rpServisIstek, undefined);
+  // Intranet uygulama internet RP'de tanimli (celiski): tanimin servisleri rpCelismeServis'te (rpServis'e girmez).
+  const disc = [A('intra-ui', 'kart-test', { termination: 'reencrypt' })];
+  const cel = by(
+    run(
+      disc,
+      K({
+        cfg: cfg.map((x) => ({ ...x, application: 'intra-ui', location_path: '/intra-ui/' }))
+      })
+    )
+  )['intra-ui'];
+  assert.deepEqual(
+    [cel.agCelisme, cel.rp, cel.rpServis, cel.rpCelismeServis],
+    [true, 'uygulanamaz', undefined, ['KART', 'OPENBANKING']]
+  );
 });

@@ -125,6 +125,8 @@ const OCP_SEBEP: Record<string, string> = {
   'ocp-cluster-farkli': 'PROD cluster’ları farklı etiketle koşuyor',
   'nginx-kismi': 'bir Nginx sunucusu ölçülemedi; “aynı” denemez',
   'nginx-olculemedi': 'Nginx sürümü okunmadı',
+  'nginx-bayat':
+    'Nginx dökümü bayat (3 saatten eski): sürüm son bilinen değer, hüküm verilmedi. Nginx Hub › Yenile ya da AWX nginx_console_fetch zamanlaması',
   'prod-cluster-yok': 'SPA keşfinde uygulamanın kurum ayarındaki PROD cluster’ı yok'
 };
 /** V sebep kodu -> düz metin ('ocp-okunamadi: <mesaj>' ve 'ocp: <cluster kodları>' önekli). */

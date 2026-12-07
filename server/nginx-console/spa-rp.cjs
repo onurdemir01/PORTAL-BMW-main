@@ -582,6 +582,90 @@ function dizinTrafigi(host, adaylar, trfTablo, idx) {
 const OLCULDU = new Set(['var', 'sifir', 'sifir-kismi']);
 
 /**
+ * RP istegi karari (yalniz kendi ortaminin tanimlari; K3). Uygulama geneli ve servis basina (rpServisIstek) ayni
+ * kural: paylasimli / belirsiz tanimin trafigi "var" demeye, 0'i "yok" demeye yetmez; olculemedi ile yok karismaz.
+ * @param {object[]} kendi uygulamanin kendi ortamindaki RP tanimlari
+ * @param {string[]} eksikHost ortamin o gun taranmayan RP hostlari
+ * @returns {{rpIstek: string, rpIstekNeden?: string[], rpOlcum?: string, rpReq7?: number, rpReq24?: number,
+ *            rpSon?: string, rpPencereSa?: number}}
+ */
+function rpIstekOzeti(kendi, eksikHost) {
+  const o = {};
+  const ayrilir = kendi.filter((d) => !AYRILAMAZ.has(d.esles));
+  const ayrilamaz = kendi.length - ayrilir.length;
+  const olculebilir = ayrilir.filter((d) => d.trafik);
+  const kaynakYok = ayrilir.length - olculebilir.length;
+  if (!olculebilir.length) {
+    return { rpIstek: ayrilamaz ? 'ayrilamaz' : 'kaynak-yok' };
+  }
+  const olculen = olculebilir.filter((d) => OLCULDU.has(d.trafik.durum));
+  // 0 ISTEK BIR ALT SINIRDIR (KESIN KURAL: olculemedi ile yok karismaz), eger:
+  //   pencere     en az bir tanimin penceresi < 7 gun / sampled / first_seen yok
+  //   eslesmeyen-host  bir dizin taniminin sunucusunda hicbir uygulamaya yazilamayan istek
+  //               var (kova: eslesmeyen Host / IP / alansiz) - varsayilan sunucuya duser
+  //   kaynak-yok  olcum kaynagi olmayan tanim da var (host kipi hic uretilmemis dizin)
+  //   ayrilamaz   uygulamaya ayrilamayan tanim da var (trafigi bu uygulamanin olabilir)
+  //   host-taranmadi  ortamin bir RP host'u o gun taranmadi: orada gorulmeyen bir tanim
+  //               trafik aliyor olabilir (or. Ankara ulasilamadi, trafik Ankara'da)
+  // KAPSAM ORTAMIN TAMAMI (dogrulama bulgusu P6b, 2026-10-01): eskiden yalniz tanimin
+  // BULUNDUGU tasima grubunun hostlarina bakiliyordu; tanim 'other' grubunda (ORRVPP01) 0
+  // istekle bulunup Glomo Ankara taranmadiginda 'yok' yaziliyordu - oysa uygulama Ankara'da da
+  // proxy ediliyor olabilir. 'tanimsiz' karari da ortamin TUM hostlarina bakar (tanimYokKarari);
+  // "istek yok" ondan gevsek olamaz. rpHost paydasi (bilgi) tasima grubuyla kalir.
+  const altSinir = [];
+  const kismiNeden = new Set(olculen.flatMap((d) => d.trafik.kismi || []));
+  for (const n of ['pencere', 'eslesmeyen-host']) {
+    if (kismiNeden.has(n)) {
+      altSinir.push(n);
+    }
+  }
+  if (kaynakYok > 0) {
+    altSinir.push('kaynak-yok');
+  }
+  if (ayrilamaz > 0) {
+    altSinir.push('ayrilamaz');
+  }
+  if (eksikHost.length) {
+    altSinir.push('host-taranmadi');
+  }
+  if (olculen.some((d) => d.trafik.durum === 'var')) {
+    o.rpIstek = 'var';
+    // Sayi da bir ALT SINIR olabilir (ayni nedenler): Nginx filolari > Internet '>= N' yazar (dogrulama bulgusu
+    // 2026-12-02). Uygulamalar listesi nedeni yalniz 'kismi'de gosterir; ek alan onu degistirmez.
+    if (altSinir.length) {
+      o.rpIstekNeden = altSinir;
+    }
+  } else if (olculen.length < olculebilir.length) {
+    o.rpIstek = 'olculemedi';
+  } else if (altSinir.length) {
+    o.rpIstek = 'kismi';
+    o.rpIstekNeden = altSinir;
+  } else {
+    o.rpIstek = 'yok';
+  }
+  o.rpOlcum = `${olculen.length}/${olculebilir.length}`;
+  if (olculen.length) {
+    // OLCULEMEYEN HUCREYE 0 YAZILMAZ: sayilar yalniz olculen tanimlarin toplamidir.
+    // Yalniz kendi ortaminin olculen tanimlari (K3); baska ortaminki rpReq7Disi (bilgi).
+    o.rpReq7 = olculen.reduce((t, d) => t + d.trafik.req7, 0);
+    o.rpReq24 = olculen.reduce((t, d) => t + d.trafik.req24, 0);
+    const son = olculen
+      .map((d) => d.trafik.son)
+      .filter(Boolean)
+      .sort(varsayilanSira);
+    if (son.length) {
+      o.rpSon = son.at(-1);
+    }
+    const pen = olculen.map((d) => d.trafik.pencereSa).filter((x) => x != null);
+    // EN KISA pencere: kapsam, en kotu olculen tanimin kapsamidir.
+    if (pen.length) {
+      o.rpPencereSa = Math.min(...pen);
+    }
+  }
+  return o;
+}
+
+/**
  * Uygulama satirlarini RP kolonlariyla YERINDE zenginlestirir.
  *
  * @param {object}   p
@@ -1106,6 +1190,14 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       // internet RP'de tanimi ayni celiskidir.
       if (a.spa === 'evet' && (a.ag === 'intranet' || a.ag === 'yok') && defs.length) {
         a.agCelisme = true;
+        // Celiskili tanimin servisleri (2026-12-08, Uygulamalar > RVP Durumu): rpServis'e YAZILMAZ (RP suzgecleri ve
+        // ozet sayaclari internet kapsamini sayar); yalniz bu tanimin nerede oldugunu gostermek icin.
+        const celismeServis = [...new Set(defs.map((d) => d.servis).filter(Boolean))].sort(
+          varsayilanSira
+        );
+        if (celismeServis.length) {
+          a.rpCelismeServis = celismeServis;
+        }
       }
       continue;
     }
@@ -1219,78 +1311,20 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     // ya da belirsiz tanimin trafigi "istek var" demeye yetmez, 0'i da "yok" demeye.
     // YALNIZ KENDI ORTAMININ TANIMLARI (K3): baska ortamin istegi kararin hicbir dalina
     // (var / yok / kismi / olculemedi / kaynak-yok / ayrilamaz) ve sayilara girmez.
-    const ayrilir = kendi.filter((d) => !AYRILAMAZ.has(d.esles));
-    const ayrilamaz = kendi.length - ayrilir.length;
-    const olculebilir = ayrilir.filter((d) => d.trafik);
-    const kaynakYok = ayrilir.length - olculebilir.length;
-    if (!olculebilir.length) {
-      a.rpIstek = ayrilamaz ? 'ayrilamaz' : 'kaynak-yok';
-      continue;
-    }
-    const olculen = olculebilir.filter((d) => OLCULDU.has(d.trafik.durum));
-    // 0 ISTEK BIR ALT SINIRDIR (KESIN KURAL: olculemedi ile yok karismaz), eger:
-    //   pencere     en az bir tanimin penceresi < 7 gun / sampled / first_seen yok
-    //   eslesmeyen-host  bir dizin taniminin sunucusunda hicbir uygulamaya yazilamayan istek
-    //               var (kova: eslesmeyen Host / IP / alansiz) - varsayilan sunucuya duser
-    //   kaynak-yok  olcum kaynagi olmayan tanim da var (host kipi hic uretilmemis dizin)
-    //   ayrilamaz   uygulamaya ayrilamayan tanim da var (trafigi bu uygulamanin olabilir)
-    //   host-taranmadi  ortamin bir RP host'u o gun taranmadi: orada gorulmeyen bir tanim
-    //               trafik aliyor olabilir (or. Ankara ulasilamadi, trafik Ankara'da)
-    // KAPSAM ORTAMIN TAMAMI (dogrulama bulgusu P6b, 2026-10-01): eskiden yalniz tanimin
-    // BULUNDUGU tasima grubunun hostlarina bakiliyordu; tanim 'other' grubunda (ORRVPP01) 0
-    // istekle bulunup Glomo Ankara taranmadiginda 'yok' yaziliyordu - oysa uygulama Ankara'da da
-    // proxy ediliyor olabilir. 'tanimsiz' karari da ortamin TUM hostlarina bakar (tanimYokKarari);
-    // "istek yok" ondan gevsek olamaz. rpHost paydasi (bilgi) tasima grubuyla kalir.
-    const eksikHost = taranmayan[ENV] || [];
-    const altSinir = [];
-    const kismiNeden = new Set(olculen.flatMap((d) => d.trafik.kismi || []));
-    for (const n of ['pencere', 'eslesmeyen-host']) {
-      if (kismiNeden.has(n)) {
-        altSinir.push(n);
-      }
-    }
-    if (kaynakYok > 0) {
-      altSinir.push('kaynak-yok');
-    }
-    if (ayrilamaz > 0) {
-      altSinir.push('ayrilamaz');
-    }
-    if (eksikHost.length) {
-      altSinir.push('host-taranmadi');
-    }
-    if (olculen.some((d) => d.trafik.durum === 'var')) {
-      a.rpIstek = 'var';
-      // Sayi da bir ALT SINIR olabilir (ayni nedenler): Nginx filolari > Internet '>= N' yazar (dogrulama bulgusu
-      // 2026-12-02). Uygulamalar listesi nedeni yalniz 'kismi'de gosterir; ek alan onu degistirmez.
-      if (altSinir.length) {
-        a.rpIstekNeden = altSinir;
-      }
-    } else if (olculen.length < olculebilir.length) {
-      a.rpIstek = 'olculemedi';
-    } else if (altSinir.length) {
-      a.rpIstek = 'kismi';
-      a.rpIstekNeden = altSinir;
-    } else {
-      a.rpIstek = 'yok';
-    }
-    a.rpOlcum = `${olculen.length}/${olculebilir.length}`;
-    if (olculen.length) {
-      // OLCULEMEYEN HUCREYE 0 YAZILMAZ: sayilar yalniz olculen tanimlarin toplamidir.
-      // Yalniz kendi ortaminin olculen tanimlari (K3); baska ortaminki rpReq7Disi (bilgi).
-      a.rpReq7 = olculen.reduce((t, d) => t + d.trafik.req7, 0);
-      a.rpReq24 = olculen.reduce((t, d) => t + d.trafik.req24, 0);
-      const son = olculen
-        .map((d) => d.trafik.son)
-        .filter(Boolean)
-        .sort(varsayilanSira);
-      if (son.length) {
-        a.rpSon = son.at(-1);
-      }
-      const pen = olculen.map((d) => d.trafik.pencereSa).filter((x) => x != null);
-      // EN KISA pencere: kapsam, en kotu olculen tanimin kapsamidir.
-      if (pen.length) {
-        a.rpPencereSa = Math.min(...pen);
-      }
+    Object.assign(a, rpIstekOzeti(kendi, taranmayan[ENV] || []));
+    // SERVIS BASINA ISTEK (2026-12-08, Uygulamalar > RVP Durumu: "hangi reverse proxy servisinde tanimli ve istek
+    // aliyor mu"): ayni kurallar (olculemedi / yok karismaz, alt sinir) servisin kendi tanimlarina uygulanir.
+    // Servis adi cozulemeyen tanim hicbir servise yazilmaz (rpServisAdsiz ayrica sayilir).
+    if (servisler.length) {
+      a.rpServisIstek = servisler.map((servis) => {
+        const o = rpIstekOzeti(
+          kendi.filter((d) => d.servis === servis),
+          taranmayan[ENV] || []
+        );
+        return o.rpReq7 == null
+          ? { servis, durum: o.rpIstek }
+          : { servis, durum: o.rpIstek, req7: o.rpReq7 };
+      });
     }
   }
 

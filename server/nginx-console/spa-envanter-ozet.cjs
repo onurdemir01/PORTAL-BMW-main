@@ -1043,6 +1043,22 @@ function nginxSurumleri(surum) {
 }
 
 /**
+ * Bayat (TAZE_SAAT'ten eski) dokumlerde okunan surumler: [{version, sayi}] -> [[surum, sunucu sayisi]] (bos surum
+ * atlanir, ayni surum toplanir). Yalniz gosterim icindir; hukum ve esit kurali taze olcumle verilir.
+ */
+function bayatNginxSurumleri(liste) {
+  const m = new Map();
+  for (const v of liste || []) {
+    if (bosSurum(v?.version)) {
+      continue;
+    }
+    const k = String(v.version).trim();
+    m.set(k, (m.get(k) || 0) + (v.sayi ?? 1));
+  }
+  return [...m.entries()].sort((a, b) => varsayilanSira(a[0], b[0]));
+}
+
+/**
  * V hukmu (uygulama satiri; yalniz PROD). Olculemedi != esit: OCP okunamadi, beklenen
  * PROD cluster'inin okumasi yok / gecersiz, okuma bayat ya da Nginx surumu okunmadiysa hukum verilmez
  * (bayatta etiketler yine gosterilir). Eksik veriyle 'esit' DENMEZ; farkli / geride / ileride kanitlandigi
@@ -1053,12 +1069,27 @@ function nginxSurumleri(surum) {
  *          beklenenCluster: string[], surum: {durum: string, filolar?: Record<string, object>}|null}} g
  */
 function ocpSurumHukmu(g) {
+  // NGINX SURUMU HER DONUSTE (2026-12-08, kullanici: "Nginx surumu tum satirlarda olculemedi"): eskiden Nginx
+  // listesi yalniz OCP denetimleri gectikten sonra kuruluyordu; OCP okunamadi / bayat / cluster yok iken
+  // okunmus Nginx surumu yanittan DUSUYORDU. Simdi her erken donus listeyi tasir (karsilastirma null: OCP
+  // tarafi bilinmiyor, hukum yine olculemedi). Taze olcum yoksa son bilinen BAYAT dokumun surumu
+  // (g.bayatNginx) gosterim icin gelir; nginxBayat isaretlidir ve hukme / esit kuralina (TAZE_SAAT) GIRMEZ.
+  // Taze olcum "Nginx'te yok" (uygulanamaz) diyorsa bayat dokumun eski paketi gosterilmez.
+  const nginxteYok = g?.surum?.durum === 'uygulanamaz';
+  const tazeSurumler = nginxteYok ? [] : nginxSurumleri(g?.surum);
+  const bayatSurumler = nginxteYok || tazeSurumler.length ? [] : bayatNginxSurumleri(g?.bayatNginx);
+  const nginxBayat = !tazeSurumler.length && bayatSurumler.length > 0;
   const bos = {
     ocpEtiket: null,
     ocpEtiketleri: [],
     clusterlar: [],
     eksikCluster: 0,
-    nginx: [],
+    nginx: (tazeSurumler.length ? tazeSurumler : bayatSurumler).map(([version, sayi]) => ({
+      version,
+      sayi,
+      karsilastirma: null
+    })),
+    nginxBayat,
     kismi: false,
     bayat: false
   };
@@ -1110,9 +1141,13 @@ function ocpSurumHukmu(g) {
   if (g.surum?.durum === 'uygulanamaz') {
     return { ...temel, durum: 'uygulanamaz', sebep: null };
   }
-  const surumler = nginxSurumleri(g.surum);
+  const surumler = tazeSurumler;
   if (!surumler.length) {
-    return { ...temel, durum: 'olculemedi', sebep: 'nginx-olculemedi' };
+    return {
+      ...temel,
+      durum: 'olculemedi',
+      sebep: nginxBayat ? 'nginx-bayat' : 'nginx-olculemedi'
+    };
   }
   const nginx = surumler.map(([version, sayi]) => ({
     version,

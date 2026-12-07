@@ -292,8 +292,13 @@ export function desenNotu(d: SpaOzetBaglantiDeseni | null | undefined): {
 /**
  * OpenShift'te istek (7 gün): önce route trafiği (tüm uzun route'lar, trafik.ocp); route düzeyi karar veremezse
  * (uzun route yok ya da ölçülemedi) Dynatrace; ikisi de yoksa ölçülemedi. Ölçülmeyen hiçbir zaman "0" değil.
+ * `yalnizOpenShift` (SPA Uygulamaları tablosu, 2026-12-08, kullanıcı: "mutlaka OpenShift route metriğinden gelsin"):
+ * Dynatrace yedeği ve Dynatrace çelişki notu yok; route düzeyi karar veremezse ölçülemedi.
  */
-export function ocpIstekKarari(b: OzetBagi): IstekKarari {
+export function ocpIstekKarari(
+  b: OzetBagi,
+  secenek: { yalnizOpenShift?: boolean } = {}
+): IstekKarari {
   if (b.durum === 'yukleniyor') {
     return { ...karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }), kaynak: null };
   }
@@ -353,13 +358,16 @@ export function ocpIstekKarari(b: OzetBagi): IstekKarari {
       };
     }
     const celiski =
-      t.istek === 'var'
+      !secenek.yalnizOpenShift && t.istek === 'var'
         ? '\nDynatrace istek görüyor (kısa DNS ya da küme içi çağrı olabilir).'
         : '';
     return {
       ...karar({ metin: '0', ipucu: `Ölçüldü: route'lar istek almadı.${celiski}\n${routeNot}.` }),
       kaynak: 'OpenShift'
     };
+  }
+  if (secenek.yalnizOpenShift) {
+    return { ...olculemedi(routeNedeni(o)), kaynak: null };
   }
   return dynatraceKarari(t, routeNedeni(o));
 }
