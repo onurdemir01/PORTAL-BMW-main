@@ -112,13 +112,18 @@ export type OpsxDumpType = 'threaddump' | 'heapdump';
 // opsx_get_dump.yaml (ikisi de `oc rsync`/`cp` ile paylaşılan staging dizinine yazar).
 export interface OpsxDumpResultItem {
   host?: string;
-  pid?: string; // Legacy: dump'ın alındığı JVM (bkz. LegacyJvmSelectStep)
+  // Legacy: dump'ın alındığı JVM (bkz. LegacyJvmSelectStep)
+  pid?: string;
   namespace?: string;
   application?: string;
-  cluster?: string; // Openshift: kaydın ait olduğu gerçek cluster (birden fazlaysa "," ile)
-  namespaces?: string[]; // Openshift: arşiv kaydının kapsadığı namespace'ler
-  pod?: string; // Openshift: BAŞARISIZ tek pod kaydı
-  pods?: string[]; // Openshift: arşiv kaydının kapsadığı pod'lar
+  // Openshift: kaydın ait olduğu gerçek cluster (birden fazlaysa "," ile)
+  cluster?: string;
+  // Openshift: arşiv kaydının kapsadığı namespace'ler
+  namespaces?: string[];
+  // Openshift: BAŞARISIZ tek pod kaydı
+  pod?: string;
+  // Openshift: arşiv kaydının kapsadığı pod'lar
+  pods?: string[];
   ok: boolean;
   staged_path?: string;
   filename?: string;
@@ -169,11 +174,14 @@ export interface OpsxDumpStatus {
 // HANGİ cluster'dan VE HANGİ namespace'ten geldiğini taşır.
 export interface OpsxPod {
   name: string;
-  cluster: string; // gerçek cluster adı (ocp_cluster_index.cluster_name)
+  // gerçek cluster adı (ocp_cluster_index.cluster_name)
+  cluster: string;
   namespace: string;
   ready: string; // "1/1"
-  status: string; // "Running" | "Pending" | ...
-  restarts: string; // "0" veya "2 (3d ago)"
+  // "Running" | "Pending" | ...
+  status: string;
+  // "0" veya "2 (3d ago)"
+  restarts: string;
   age: string; // "5d"
 }
 
@@ -202,7 +210,8 @@ export interface OpsxPodDiscoveryStatus {
 export interface OpsxJvm {
   host: string;
   pid: string;
-  cmd: string; // kısaltılmış komut satırı — aynı host'taki birden fazla JVM'i ayırt etmek için
+  // kısaltılmış komut satırı — aynı host'taki birden fazla JVM'i ayırt etmek için
+  cmd: string;
   // "7" | "8" — backend'in komut satırındaki SABİT kurulum yoluna (/usr/jboss/ | /usr/jboss8/)
   // bakarak belirlediği majör; dump playbook'u JDK yolunu (jmap/jstack) buna göre seçer.
   jbossMajor: string;
@@ -239,8 +248,10 @@ export interface OpsxPidSelection {
 export interface OpsxServerConfig {
   host: string;
   serverConfig: string;
-  status: string; // "running" | "stopped"
-  jbossMajor: string; // "7" | "8"
+  // "running" | "stopped"
+  status: string;
+  // "7" | "8"
+  jbossMajor: string;
 }
 
 export interface OpsxServerConfigDiscoveryLaunch {
@@ -274,17 +285,22 @@ export type WasOpResultCode = 'OK' | 'SKIP' | 'FAIL' | 'OLCULEMEDI';
 
 export interface WasHost {
   host: string;
-  env: string; // normalize edilmiş: PROD → Production
-  envRaw: string; // envanterdeki ham değer
+  // normalize edilmiş: PROD → Production
+  env: string;
+  // envanterdeki ham değer
+  envRaw: string;
   os: string;
   wasVersion: string;
-  status: string; // envanterdeki (gece taraması) durum — canlı DEĞİL
-  selectable: boolean; // yalnız Linux
+  // envanterdeki (gece taraması) durum — canlı DEĞİL
+  status: string;
+  // yalnız Linux
+  selectable: boolean;
   reason: string;
 }
 
 export interface WasWarning {
-  code: string; // "ASKIDA" | "SON_CALISAN"
+  // "ASKIDA" | "SON_CALISAN"
+  code: string;
   message: string;
 }
 
@@ -339,14 +355,16 @@ export interface WasDiscoverStatus {
 
 export interface WasRunBody {
   app: string;
-  host: string; // TEK sunucu — dizi gönderilirse sunucu 400 döner
+  // TEK sunucu — dizi gönderilirse sunucu 400 döner
+  host: string;
   profile: string;
   cell: string;
   node: string;
   server: string;
   operation: WasOperation;
   confirmed: boolean;
-  confirmText: string; // JVM adı, elle yazılır
+  // JVM adı, elle yazılır
+  confirmText: string;
   discoverJobId: number;
   discoverServerId: number;
   ackWarnings?: boolean;

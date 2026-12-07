@@ -184,14 +184,15 @@ function summarizeAudit({
   }
 
   // "Hangi dosyada kac location" + her location'in hedef turu; dosya bazinda toplanir.
-  const locAgg = new Map(); // host|file -> agg
+  // host|file -> agg
+  const locAgg = new Map();
   for (const r of locations || []) {
     const host = H(r.host);
     const h = byHost.get(host);
     if (!h) {
       continue;
     }
-    const k = host + '|' + String(r.conf_file || '');
+    const k = `${host}|${String(r.conf_file || '')}`;
     if (!locAgg.has(k)) {
       locAgg.set(k, {
         file: baseName(r.conf_file),
@@ -252,7 +253,8 @@ function summarizeAudit({
   // Ayarlar: global uyumsuzluk (bulgu) ile yerel override (bilgi) AYRI listelenir.
   // Override'lar direktif+deger bazinda SAYILIR: 241 location ayni 60s'i tekrar
   // ediyorsa 241 satir degil "proxy_read_timeout 60s x241" gorunmeli.
-  const overAgg = new Map(); // host|ctx|directive|value -> count
+  // host|ctx|directive|value -> count
+  const overAgg = new Map();
   const reference = [];
   const refSeen = new Set();
   for (const r of settings || []) {
@@ -289,7 +291,7 @@ function summarizeAudit({
         // Referans listesi (tum sunucular icin ayni kurulum dosyalarindan gelir): ilk gorulen
         // deger. Farkli bir referans degeri gorulurse (kurulum dosyasi degisti ve eski tarama
         // karisti) ikisi de listelenir.
-        const rk = directive + '|' + ref;
+        const rk = `${directive}|${ref}`;
         if (!refSeen.has(rk)) {
           refSeen.add(rk);
           reference.push({ directive, context: ctx, value: ref });

@@ -31,12 +31,12 @@ function kararliJson(v) {
     return JSON.stringify(v);
   }
   if (Array.isArray(v)) {
-    return '[' + v.map(kararliJson).join(',') + ']';
+    return `[${v.map(kararliJson).join(',')}]`;
   }
   const anahtarlar = Object.keys(v)
     .filter((k) => v[k] !== undefined)
     .sort((a, b) => Number(a > b) - Number(a < b));
-  return '{' + anahtarlar.map((k) => JSON.stringify(k) + ':' + kararliJson(v[k])).join(',') + '}';
+  return `{${anahtarlar.map((k) => JSON.stringify(k) + ':' + kararliJson(v[k])).join(',')}}`;
 }
 
 function sha(v) {
@@ -985,7 +985,7 @@ END CATCH`;
 
 /** Transaction hatasi -> { status, message } ya da null (beklenmeyen hata). */
 function tasimaHatasi(err) {
-  const m = String((err?.number ?? '') || '') + ' ' + String(err?.message || '');
+  const m = `${String((err?.number ?? '') || '')} ${String(err?.message || '')}`;
   if (/ss_tasima_cas|ss_geri_al_cas/.test(m)) {
     return { status: 409, message: 'Kart siz bakarken değişti; raporu yenileyin.' };
   }

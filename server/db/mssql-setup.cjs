@@ -3823,10 +3823,12 @@ async function seedPortalElements(pool) {
     for (const el of ELEMENT_SEED) {
       if (!Array.isArray(el.roles)) {
         continue;
-      } // yalnizca kisitli elementler rol kurali alir
+        // yalnizca kisitli elementler rol kurali alir
+      }
       if (hasRules.has(el.element_key)) {
         continue;
-      } // admin duzenlemesi olabilir — DOKUNMA
+        // admin duzenlemesi olabilir — DOKUNMA
+      }
       const roles = pvMap[el.element_key] || el.roles;
       for (const role of roles) {
         await pool

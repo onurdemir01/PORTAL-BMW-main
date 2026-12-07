@@ -75,9 +75,9 @@ const KEY_KATLI = katla(KEY_ERE);
  *      (maskJvmArgs; bu dosyada zaten boyleydi, vakalar ortak listeye eklendi).
  * 'yerine' bir islev olabilir (String.prototype.replace ile ayni imza).
  */
-const R2_ONEK = '(' + KEY_KATLI + '[A-Za-z0-9_' + ASCII_DISI + ']*[ ]*[=:][ ]*)';
+const R2_ONEK = `(${KEY_KATLI}[A-Za-z0-9_${ASCII_DISI}]*[ ]*[=:][ ]*)`;
 const DESENLER = Object.freeze([
-  { ad: 'R1', desen: '(-D[^= ]*' + KEY_KATLI + '[^= ]*=)[^ ]+', yerine: '$1***' },
+  { ad: 'R1', desen: `(-D[^= ]*${KEY_KATLI}[^= ]*=)[^ ]+`, yerine: '$1***' },
   {
     ad: 'R2',
     desen: R2_ONEK + '("[^"]*"|[^ ,;&"]+)',
@@ -87,15 +87,15 @@ const DESENLER = Object.freeze([
   { ad: 'R3', desen: '(://[^/:@ ]+:)[^@/ ]+@', yerine: '$1***@' },
   {
     ad: 'R4',
-    desen: '(-{1,2}(' + katla('password|pwd|pass') + ')[ =]+)[^ -][^ ]*',
+    desen: `(-{1,2}(${katla('password|pwd|pass')})[ =]+)[^ -][^ ]*`,
     yerine: '$1***'
   },
-  { ad: 'R5', desen: '([A-Za-z0-9_$#.' + ASCII_DISI + '-]+/)[^@/ "]+@', yerine: '$1***@' },
-  { ad: 'R6', desen: '("[^"]*' + KEY_KATLI + '[^"]*" *=> *")[^"]*"', yerine: '$1***"' },
-  { ad: 'R8a', desen: '(<(' + katla('secret|password') + ')[^>]*value=")[^"]*"', yerine: '$1***"' },
+  { ad: 'R5', desen: `([A-Za-z0-9_$#.${ASCII_DISI}-]+/)[^@/ "]+@`, yerine: '$1***@' },
+  { ad: 'R6', desen: `("[^"]*${KEY_KATLI}[^"]*" *=> *")[^"]*"`, yerine: '$1***"' },
+  { ad: 'R8a', desen: `(<(${katla('secret|password')})[^>]*value=")[^"]*"`, yerine: '$1***"' },
   {
     ad: 'R8b',
-    desen: '(<' + katla('password') + '>)[^<]*(</' + katla('password') + '>)',
+    desen: `(<${katla('password')}>)[^<]*(</${katla('password')}>)`,
     yerine: '$1***$2'
   }
 ]);

@@ -90,9 +90,12 @@ function registerAppEnvs(router) {
       );
       const raw = rs.recordset || [];
 
-      const apps = new Map(); // base -> { base, envs: {ENV: {hosts:Set, rows}} }
-      const nonStandard = new Map(); // app -> { app, reason, hosts:Set, envColumn:Set }
-      const conflicts = new Map(); // app -> { app, base, nameEnv, envColumn, hosts:Set }
+      // base -> { base, envs: {ENV: {hosts:Set, rows}} }
+      const apps = new Map();
+      // app -> { app, reason, hosts:Set, envColumn:Set }
+      const nonStandard = new Map();
+      // app -> { app, base, nameEnv, envColumn, hosts:Set }
+      const conflicts = new Map();
       // env sutunu ad kuralinda karsiligi OLMAYAN degerler (Alpha, ODM ve hic gorulmemis
       // degerler). Bunlar celiski SAYILMAZ ama gorunmez de kalmamali: adinda son ek
       // olmadigi icin bu uygulamalar matriste PROD kutusuna duser, oysa Alpha/ODM

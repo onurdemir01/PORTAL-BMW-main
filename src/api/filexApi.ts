@@ -17,7 +17,8 @@ export interface FilexHost {
 export interface FilexFileEntry {
   path: string;
   size: number;
-  mtime: number; // UNIX epoch saniye (ansible.builtin.stat çıktısı, ISO değil)
+  // UNIX epoch saniye (ansible.builtin.stat çıktısı, ISO değil)
+  mtime: number;
   mode: string;
   owner: string;
   group: string;

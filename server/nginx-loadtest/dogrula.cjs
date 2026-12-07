@@ -41,7 +41,8 @@ const crypto = require('node:crypto');
 const SINIRLAR = Object.freeze({
   // 2026-11-03 (K1/K2): sunucu hedefinde k6 hiz <= 5000, VU <= 1000, wrk tavani <= 5000. Hedefin olculmus
   // limit_req / limit_conn'u artik DARALTMAZ; asilirsa plan UYARISI (limitUyarilari, onay ister).
-  maxHiz: 5000, // playbook + yuk_k6.js IP_SINIRI ile ayni
+  // playbook + yuk_k6.js IP_SINIRI ile ayni
+  maxHiz: 5000,
   hizMin: 1,
   maxHizSayisi: 5,
   maxTekrar: 3,
@@ -56,8 +57,10 @@ const SINIRLAR = Object.freeze({
   bostaMin: 30,
   bostaMax: 120,
   maxVuMin: 10,
-  maxVu: 1000, // playbook + yuk_k6.js MAXVU ust siniri ile ayni
-  maxButceSn: 2700, // toplam is suresi en cok 45 dk
+  // playbook + yuk_k6.js MAXVU ust siniri ile ayni
+  maxVu: 1000,
+  // toplam is suresi en cok 45 dk
+  maxButceSn: 2700,
   // Sunucu ayarli kosu: uygula (300) + dosyalar (600) yuk async'ine (butce + 300) eklenir; 2700'de toplam AWX 3600 sn sinirini
   // asar, is kesilirse Play 7 (geri alma) kosmaz. Playbook girdi kapisinda ayni tavan.
   maxButceSnSunucuAyar: 1800,
@@ -66,8 +69,10 @@ const SINIRLAR = Object.freeze({
   maxYolUzunlugu: 2048,
   // wrk (kapali dongu): adim = baglanti sayisi; is parcacigi her baglanti sayisini tam bolmeli.
   baglantiMin: 1,
-  maxBaglanti: 199, // wrk baglanti siniri DEGISMEZ (K1)
-  maxTavanRps: 5000, // wrk toplam hiz tavani (sunucu hedefi; yuk_tavan_rps)
+  // wrk baglanti siniri DEGISMEZ (K1)
+  maxBaglanti: 199,
+  // wrk toplam hiz tavani (sunucu hedefi; yuk_tavan_rps)
+  maxTavanRps: 5000,
   maxBaglantiSayisi: 5,
   isParcacigiMin: 1,
   maxIsParcacigi: 16,

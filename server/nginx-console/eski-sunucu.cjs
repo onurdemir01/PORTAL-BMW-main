@@ -130,7 +130,8 @@ async function envanterOku(query) {
       continue;
     }
     set.add(h);
-    set.add(h.split('.')[0]); // FQDN yazilmissa kisa ad da envanterde sayilir (guvenli yon)
+    // FQDN yazilmissa kisa ad da envanterde sayilir (guvenli yon)
+    set.add(h.split('.')[0]);
   }
   if (!set.size) {
     throw new Error('dbo.Inventory nginx sunucusu dondurmedi');

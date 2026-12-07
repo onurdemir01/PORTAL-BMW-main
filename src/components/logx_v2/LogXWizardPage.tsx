@@ -106,7 +106,8 @@ async function loadNamespaceCache(input: OcpInput | undefined): Promise<Namespac
   try {
     out = await logxV2Api.inventoryNamespaces(env, tenant, clusters);
   } catch {
-    return null; // envanter okunamadi -> canlı keşif fallback'ine düş
+    // envanter okunamadi -> canlı keşif fallback'ine düş
+    return null;
   }
   if (!out.cached) {
     return null;
@@ -534,9 +535,11 @@ const LogXWizardPage: React.FC = () => {
       case 'ocp_cluster_select':
         return 'restart';
       case 'legacy_hosts':
-        return 'client'; // uygulama seçimine dön (keşif henüz başlamadı)
+        // uygulama seçimine dön (keşif henüz başlamadı)
+        return 'client';
       case 'ocp_app_name':
-        return 'client'; // namespace seçimine dön; sepet KORUNUR
+        // namespace seçimine dön; sepet KORUNUR
+        return 'client';
       case 'legacy_file_select':
         return 'legacy_app';
       case 'ocp_namespace_resolving':
@@ -544,7 +547,8 @@ const LogXWizardPage: React.FC = () => {
       case 'ocp_namespace_picker':
         return 'ocp_cluster_select';
       case 'ocp_app_discovering':
-        return null; // job çalışırken geri yok (iptal ayrı bir aksiyon)
+        // job çalışırken geri yok (iptal ayrı bir aksiyon)
+        return null;
       default:
         return null;
     }
@@ -1119,7 +1123,8 @@ const LogXWizardPage: React.FC = () => {
                 jobId={job.id}
                 discoveringLabel="Namespace içindeki uygulamalar taranıyor…"
                 onDone={(r) => {
-                  setAppCacheToken((t) => t + 1); // AppNameStep önbelleği yeniden okusun
+                  // AppNameStep önbelleği yeniden okusun
+                  setAppCacheToken((t) => t + 1);
                   jobBitti(r);
                 }}
               />

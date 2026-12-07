@@ -168,7 +168,7 @@ function sureParcasi(a) {
     desc.push('hata');
   }
   const ad = String(a.ad).replace(/[^A-Za-z0-9_-]/g, '');
-  const aciklama = desc.length ? ';desc="' + desc.join(' ') + '"' : '';
+  const aciklama = desc.length ? `;desc="${desc.join(' ')}"` : '';
   return `${ad};dur=${Number(a.ms) || 0}${aciklama}`;
 }
 
@@ -207,7 +207,7 @@ function yavasLog(tip, ad, b) {
   const adimlar = b.adimlar
     .map((a) => {
       const ek = [a.kaynak, icParcalari(a).join(',')].filter(Boolean).join(';');
-      const kaynak = ek ? '(' + ek + ')' : '';
+      const kaynak = ek ? `(${ek})` : '';
       return `${a.ad}:${a.ms == null ? '?' : a.ms}${kaynak}`;
     })
     .join(',');

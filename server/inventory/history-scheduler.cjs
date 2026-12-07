@@ -10,8 +10,10 @@
 // HICBIR SEY yazilmaz (bkz. history.cjs). Yine de gunde bir kez calismasi yeterlidir.
 'use strict';
 
-const CHECK_MS = 30 * 60 * 1000; // yarim saat
-const FIRST_RUN_DELAY_MS = 2 * 60 * 1000; // acilistan 2 dk sonra — boot yukunu bindirme
+// yarim saat
+const CHECK_MS = 30 * 60 * 1000;
+// acilistan 2 dk sonra — boot yukunu bindirme
+const FIRST_RUN_DELAY_MS = 2 * 60 * 1000;
 
 let _timer = null;
 

@@ -301,7 +301,7 @@ function GrupKarti({
             ) : (
               g.envler.map((e) => (
                 <div
-                  key={e.deployment + '/' + e.container + '/' + e.env}
+                  key={`${e.deployment}/${e.container}/${e.env}`}
                   className="text-[12px] break-all"
                   style={{ color: 'var(--text-primary)' }}
                 >

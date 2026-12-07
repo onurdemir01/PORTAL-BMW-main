@@ -38,7 +38,8 @@ function parseMtimeValue(mtime: unknown): number | null {
     if (/^-?\d+(\.\d+)?$/.test(t)) {
       return epochToMs(Number(t));
     }
-    const parsed = Date.parse(t); // ISO 8601 ve benzerleri
+    // ISO 8601 ve benzerleri
+    const parsed = Date.parse(t);
     if (Number.isFinite(parsed)) {
       return parsed;
     }

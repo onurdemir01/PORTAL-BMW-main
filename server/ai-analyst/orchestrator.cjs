@@ -12,15 +12,19 @@ const { getProvider, activeModel, getApiHeaders, httpsPost } = require('../ai/pr
 const dt = require('../dynatrace/client.cjs');
 const instana = require('../instana/client.cjs');
 const { getPortalTools } = require('./portal-tools.cjs');
-const toolCache = require('../dynatrace/cache.cjs'); // genel amacli TTL cache, yalniz dynatrace'e ozel degil
+// genel amacli TTL cache, yalniz dynatrace'e ozel degil
+const toolCache = require('../dynatrace/cache.cjs');
 
 const MAX_ITERATIONS = 15;
 const BUDGET_MS = 90_000;
-const TOOL_RESULT_MAX = 8_000; // LLM'e verilmeden once tool sonucu kirpma siniri
+// LLM'e verilmeden once tool sonucu kirpma siniri
+const TOOL_RESULT_MAX = 8_000;
 const MAX_TOKENS = 2048;
-const TOOLS_CACHE_TTL_MS = 2 * 60_000; // arac listesi gunde birkac kez degisir, 2dk yeterli
+// arac listesi gunde birkac kez degisir, 2dk yeterli
+const TOOLS_CACHE_TTL_MS = 2 * 60_000;
 
-const INSTANA_PREFIX = 'instana__'; // ad cakismasini onlemek icin
+// ad cakismasini onlemek icin
+const INSTANA_PREFIX = 'instana__';
 
 // ── Tool seti kurulumu ────────────────────────────────────────────────────────
 // { name, description, inputSchema, exec(args) } listesi doner.
@@ -208,7 +212,8 @@ async function runLoop({
 
     if (isDone) {
       return;
-    } // final yanit verildi
+      // final yanit verildi
+    }
 
     pushAssistantTurn(resp);
 

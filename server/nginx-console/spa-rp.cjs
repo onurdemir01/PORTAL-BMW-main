@@ -358,12 +358,18 @@ function tabloDurumu(kaynak, ad) {
  * olcum kaynagi yok ('kaynak-yok'; eski davranisla ayni).
  */
 function trafikIndeksi(rows) {
-  const satir = new Map(); // location kipi: HOST|VHOST|location -> satir
-  const hata = new Map(); // location kipi: HOST|VHOST ya da HOST|* -> mesaj
-  const hSatir = new Map(); // host kipi: HOST|VHOST -> satir
-  const hHata = new Map(); // host kipi: HOST|VHOST -> { hata, vhost, ad }
-  const kova = new Map(); // HOST -> { eslesmeyen, ip, alansiz } (7 gun istek)
-  const host = new Map(); // HOST -> { satir, hata, hk (host kipi satir sayisi) }
+  // location kipi: HOST|VHOST|location -> satir
+  const satir = new Map();
+  // location kipi: HOST|VHOST ya da HOST|* -> mesaj
+  const hata = new Map();
+  // host kipi: HOST|VHOST -> satir
+  const hSatir = new Map();
+  // host kipi: HOST|VHOST -> { hata, vhost, ad }
+  const hHata = new Map();
+  // HOST -> { eslesmeyen, ip, alansiz } (7 gun istek)
+  const kova = new Map();
+  // HOST -> { satir, hata, hk (host kipi satir sayisi) }
+  const host = new Map();
   let hostKipi = 0;
   let tarih = '';
   for (const r of rows || []) {
@@ -600,13 +606,20 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   const prxKolon = k.prxKolon == null ? null : Number(k.prxKolon);
 
   // ── KESIF INDEKSLERI: platform haric TUM route satirlarindan ─────────────────────────
-  const hostIdx = new Map(); // fqdn -> Set(appKey)
-  const hostRoute = new Map(); // fqdn -> Set('ns|route')  (paylasilan host tespiti)
-  const labelIdx = new Map(); // ilk DNS etiketi ('-<ns>' ile biten) -> Set(appKey)
-  const adIdx = new Map(); // '<app>-<ns>' -> Set(appKey)   (conf adi / proxy etiketi kalibi)
-  const nsAppIdx = new Map(); // 'ns|app' -> Set(appKey)
-  const nsAdresIdx = new Map(); // 'ns|<adresten cikan app>' -> Set(appKey)
-  const appEnvIdx = new Map(); // 'app|env' -> Set(appKey)    (zayif eslesme)
+  // fqdn -> Set(appKey)
+  const hostIdx = new Map();
+  // fqdn -> Set('ns|route')  (paylasilan host tespiti)
+  const hostRoute = new Map();
+  // ilk DNS etiketi ('-<ns>' ile biten) -> Set(appKey)
+  const labelIdx = new Map();
+  // '<app>-<ns>' -> Set(appKey)   (conf adi / proxy etiketi kalibi)
+  const adIdx = new Map();
+  // 'ns|app' -> Set(appKey)
+  const nsAppIdx = new Map();
+  // 'ns|<adresten cikan app>' -> Set(appKey)
+  const nsAdresIdx = new Map();
+  // 'app|env' -> Set(appKey)    (zayif eslesme)
+  const appEnvIdx = new Map();
   const ekle = (m, key, v) => {
     if (!key) {
       return;
@@ -755,14 +768,17 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     }
   }
 
-  const detay = new Map(); // appKey -> Map(defKey -> tanim)
-  const taranan = new Set(); // o gunun taramasinda satiri olan RP host'lari
+  // appKey -> Map(defKey -> tanim)
+  const detay = new Map();
+  // o gunun taramasinda satiri olan RP host'lari
+  const taranan = new Set();
   const cozulemeyen = {};
   // ORTAM BASINA gercek arka ucu BULUNAMAYAN takma adli proxy tanimi: o ortamda "tanimsiz"
   // denemez (tanim, tanimi olmayan herhangi bir uygulamaya gidiyor olabilir).
   const hedefCozulemeyen = {};
   let belirsiz = 0;
-  const belirsizAday = new Set(); // birden cok adayli LOC tanimlarinin aday uygulamalari
+  // birden cok adayli LOC tanimlarinin aday uygulamalari
+  const belirsizAday = new Set();
   const bagla = (keys, d) => {
     const dk = `${d.host}|${d.yol}|${d.vhost}|${d.location}`;
     for (const key of keys) {

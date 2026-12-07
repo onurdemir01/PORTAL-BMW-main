@@ -27,15 +27,19 @@ const sirAnahtariMi = (ad) => SIR_ANAHTARI.some((d) => d.test(ad));
 
 // Adi masum ama DEGERI sir tasiyan degisken.
 const SIR_DEGERI = [
-  /\b(pwd|password|parola|sifre)\s*=\s*[^;\s"']+/i, // baglanti dizgisi: ...;PWD=...
+  // baglanti dizgisi: ...;PWD=...
+  /\b(pwd|password|parola|sifre)\s*=\s*[^;\s"']+/i,
   // MY_TOKEN=..., export PGPASSWORD=... (export'tan sonraki bosluk da ayirici)
   /(?:^|[\s;|&"'])\w*(?:password|passwd|pwd|parola|sifre|secret|token|api[_-]?key)\w*\s*=\s*[^\s"';]+/i,
   /:\/\/[^/\s:@]+:[^@\s/]+@/, // kullanici:parola@host
   /\bBearer\s+[\w.~+/-]{16,}/i,
-  /\bBasic\s+[a-z0-9+/]{8,}={0,2}\b/i, // Basic <base64>
-  /[?&](sig|signature|token|access_token|api[_-]?key|code)=[^&\s"']{8,}/i, // imzali adres
+  // Basic <base64>
+  /\bBasic\s+[a-z0-9+/]{8,}={0,2}\b/i,
+  // imzali adres
+  /[?&](sig|signature|token|access_token|api[_-]?key|code)=[^&\s"']{8,}/i,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /--(password|passwd|pwd|token|secret|api-key)[= ]\S+/i // komut satiri bayragi
+  // komut satiri bayragi
+  /--(password|passwd|pwd|token|secret|api-key)[= ]\S+/i
 ];
 
 const degerSirMi = (metin) => SIR_DEGERI.some((d) => d.test(String(metin)));
@@ -73,17 +77,19 @@ const UST_ANAHTAR = /^(["']?)([A-Za-z_][\w.-]*)\1[ \t]*:(?:[ \t]|$)/;
 /** YAML metni: ust seviye bloklara ayrilir; sir tasiyan blok butunuyle atilir. */
 function yamldanAyikla(metin) {
   const satirlar = metin.split('\n');
-  const bloklar = []; // { anahtar | null, satirlar[] }
+  // { anahtar | null, satirlar[] }
+  const bloklar = [];
   for (const s of satirlar) {
     const m = UST_ANAHTAR.exec(s);
     if (m) {
       bloklar.push({ anahtar: m[2], satirlar: [s] });
     } else if (bloklar.length && bloklar.at(-1).anahtar && (/^[ \t]/.test(s) || !s.trim())) {
       bloklar.at(-1).satirlar.push(s);
-    } // girintili devam / bos satir
-    else {
+      // girintili devam / bos satir
+    } else {
       bloklar.push({ anahtar: null, satirlar: [s] });
-    } // yorum, `---`, taninmayan satir
+      // yorum, `---`, taninmayan satir
+    }
   }
   const gizlenen = [];
   const kalan = [];
@@ -138,7 +144,8 @@ function awxDegiskenleriniAyikla(ham) {
     try {
       obj = JSON.parse(metin);
     } catch {
-      obj = null; // gecerli JSON degil: YAML akis bicimi olabilir, satir yoluna duser
+      // gecerli JSON degil: YAML akis bicimi olabilir, satir yoluna duser
+      obj = null;
     }
     if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
       const { nesne, gizlenen } = nesnedenAyikla(obj);

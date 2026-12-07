@@ -982,11 +982,9 @@ function raporHtml(k, opt = {}) {
         ([id], i) =>
           `<input type='radio' name='f' id='f-${id}' class='fr'${i === 0 ? ' checked' : ''}>`
       ),
-      "<div class='filtre'>" +
-        FILTRELER.map(([id, etiket]) => "<label for='f-" + id + "'>" + e(etiket) + '</label>').join(
-          ''
-        ) +
-        '</div>'
+      `<div class='filtre'>${FILTRELER.map(
+        ([id, etiket]) => "<label for='f-" + id + "'>" + e(etiket) + '</label>'
+      ).join('')}</div>`
     );
     const tekno = (o, calisan) =>
       (calisan && o.not ? `<span style='color:#a12631'>${e(o.not)}</span>` : '') ||

@@ -220,10 +220,12 @@ export function useFloatingWindow(
     const ro = new ResizeObserver(() => {
       if (dragRef.current) {
         return;
-      } // aktif surukleme/boyutlandirma sirasinda mudahale etme
+        // aktif surukleme/boyutlandirma sirasinda mudahale etme
+      }
       if (sizeRef.current.h !== 'auto') {
         return;
-      } // kullanici zaten elle boyutlandirdi
+        // kullanici zaten elle boyutlandirdi
+      }
       const rect = el.getBoundingClientRect();
       const maxTop = window.innerHeight - MARGIN - rect.height;
       const idealTop = Math.round((window.innerHeight - rect.height) / 2);

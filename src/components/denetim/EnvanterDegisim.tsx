@@ -177,7 +177,8 @@ export default function EnvanterDegisim() {
       if (!last.has(r.table_name)) {
         last.set(r.table_name, r);
       }
-    } // runs zaten yeniden eskiye
+      // runs zaten yeniden eskiye
+    }
     return tables
       .filter((t) => t.mode === 'snapshot')
       .map((t) => ({ table: t.table, label: t.label, run: last.get(t.table) || null }));
@@ -202,7 +203,8 @@ export default function EnvanterDegisim() {
         }
         if (!h.lastChange) {
           return true;
-        } // hiç değişiklik görülmemiş
+          // hiç değişiklik görülmemiş
+        }
         return nowMs - new Date(h.lastChange).getTime() > 7 * 86_400_000;
       });
   }, [health, runs, nowMs]);

@@ -72,8 +72,10 @@ const CONFIG_NAME = 'longjob-cancel';
 const CACHE_TTL_MS = 60 * 1000;
 const MAX_ATTEMPTS = 3;
 const VERIFY_TICKS = 2;
-const SCAN_FAIL_TICKS = 3; // ~15 dk (5 dk aralik) ust uste taranamayan sunucu+tur -> Teams + denetim
-const STATE_CHECK_MAX = 50; // tur basina "listede yok" teyidi icin en fazla bu kadar is durumu okunur
+// ~15 dk (5 dk aralik) ust uste taranamayan sunucu+tur -> Teams + denetim
+const SCAN_FAIL_TICKS = 3;
+// tur basina "listede yok" teyidi icin en fazla bu kadar is durumu okunur
+const STATE_CHECK_MAX = 50;
 const ATTEMPT_LOG_MAX = 50;
 const STATUS_JOBS_MAX = 300;
 const PERMISSION_DEADLINE_MS = 8000;
@@ -89,7 +91,8 @@ let _cache = null;
 let _cacheAt = 0;
 let _lastGood = null;
 let _lastGoodAt = null;
-let _configError = null; // { at, message } | null
+// { at, message } | null
+let _configError = null;
 
 const iso = (ms) => new Date(ms == null ? Date.now() : ms).toISOString();
 const normKind = (k) => (k === 'workflow' ? 'workflow' : 'job');
@@ -320,18 +323,28 @@ const REASON_TEXT = {
 };
 
 // ── Durum (bellek-ici, bu Portal ornegi) ──────────────────────────────────────
-const _attempts = new Map(); // key -> deneme sayisi
-const _done = new Map(); // key -> { job, requestedAt, seenTicks, alarmed, alreadyTerminal } ; terminal dogrulaninca silinir
-const _failed = new Map(); // key -> { job, message, permanent, httpStatus, jobState, hint, at } ; tekrar denenmez
-const _scanHealth = new Map(); // `${serverId}:${kind}` -> { fails, since, alerted, lastError, ... }
-const _missingSeen = new Map(); // key -> ust uste kac TAM taramada "listede yok + detay 404"
-const _attemptLog = []; // son ATTEMPT_LOG_MAX deneme/alarm
+// key -> deneme sayisi
+const _attempts = new Map();
+// key -> { job, requestedAt, seenTicks, alarmed, alreadyTerminal } ; terminal dogrulaninca silinir
+const _done = new Map();
+// key -> { job, message, permanent, httpStatus, jobState, hint, at } ; tekrar denenmez
+const _failed = new Map();
+// `${serverId}:${kind}` -> { fails, since, alerted, lastError, ... }
+const _scanHealth = new Map();
+// key -> ust uste kac TAM taramada "listede yok + detay 404"
+const _missingSeen = new Map();
+// son ATTEMPT_LOG_MAX deneme/alarm
+const _attemptLog = [];
 let _lastTick = null;
 let _lastDryRun = null;
-let _stuckAlertFor = null; // watcher in-flight alarmi verilen taramanin baslangic zamani
-let _tokenSigSeen = null; // Map<serverId, sifreli deger>: iptal token'i (baska ornekte) degisti mi
-const _storeUnreadableKeys = new Set(); // token KAYDI okunamadigi icin iptali DENENMEYEN isler
-let _stateCheckCursor = null; // durum teyidinde 50 kayit sinirinin sonrasina adil ilerleme
+// watcher in-flight alarmi verilen taramanin baslangic zamani
+let _stuckAlertFor = null;
+// Map<serverId, sifreli deger>: iptal token'i (baska ornekte) degisti mi
+let _tokenSigSeen = null;
+// token KAYDI okunamadigi icin iptali DENENMEYEN isler
+const _storeUnreadableKeys = new Set();
+// durum teyidinde 50 kayit sinirinin sonrasina adil ilerleme
+let _stateCheckCursor = null;
 
 const jobKey = (job) => `${job.serverId}:${normKind(job.kind)}:${job.jobId}`;
 
@@ -1108,7 +1121,8 @@ async function _runCycle(scan, opts = {}) {
         const st = states.get(key);
         if (!st) {
           continue;
-        } // olculemedi -> kayit korunur, sonraki tur yeniden bakar
+          // olculemedi -> kayit korunur, sonraki tur yeniden bakar
+        }
         const rec = _done.get(key);
         if (ACTIVE_STATUSES.has(st.status)) {
           // Listede yok ama AWX'te AKTIF: sayfa kaymasi. Bitti SAYILMAZ, dogrulama surer.
@@ -1456,7 +1470,8 @@ async function _runCycle(scan, opts = {}) {
         });
       }
       if (exhausted) {
-        _attempts.set(key, MAX_ATTEMPTS); // bir daha denenmesin
+        // bir daha denenmesin
+        _attempts.set(key, MAX_ATTEMPTS);
         _failed.set(key, {
           job: entry,
           message: msg,

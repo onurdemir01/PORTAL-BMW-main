@@ -543,9 +543,7 @@ export default function FieldOverridesModal({
           // Kaydetme KILITLI: bos ekranla mevcut ayari ezmek yerine kullaniciya soyle.
           setLoadFailed(true);
           setErr(
-            'Mevcut ayarlar okunamadı (' +
-              (customRes.message || 'sunucu hatası') +
-              '). Kaydetme kilitlendi — sayfayı yenileyip tekrar deneyin; mevcut ayarlar silinmedi.'
+            `Mevcut ayarlar okunamadı (${customRes.message || 'sunucu hatası'}). Kaydetme kilitlendi — sayfayı yenileyip tekrar deneyin; mevcut ayarlar silinmedi.`
           );
         }
         setSurveyEnabled(specRes.surveyEnabled);

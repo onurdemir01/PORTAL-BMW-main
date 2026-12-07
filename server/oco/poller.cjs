@@ -15,7 +15,8 @@ const store = require('./store.cjs');
 const { getConfig } = require('./config.cjs');
 
 let _timer = null;
-let _launch = null; // (rec) => Promise<{ jobId }> — runner.cjs enjekte eder
+// (rec) => Promise<{ jobId }> — runner.cjs enjekte eder
+let _launch = null;
 
 // RE-ENTRANCY GUARD (2026-08-28): tick bir AWX cagrisinda 20+ saniye bekleyebilir;
 // poll araligi bundan kisaysa `setInterval` ikinci bir tick baslatir ve AYNI kayit
@@ -98,7 +99,8 @@ async function _tickBody(now) {
     }
     if (now.getTime() < runAt.getTime()) {
       continue;
-    } // henuz saati gelmedi
+      // henuz saati gelmedi
+    }
 
     // CLAIM (2026-08-28): AWX cagrisi ag uzerinde saniyeler surer. Once kaydi
     // SCHEDULED -> LAUNCHING yapip KAZANIRSAK tetikleriz. Kaybedersek (kullanici bu

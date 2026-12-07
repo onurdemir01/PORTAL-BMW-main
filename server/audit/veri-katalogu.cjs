@@ -281,7 +281,8 @@ function createVeriKatalogu({
   hataliOnbellekMs = HATALI_ONBELLEK_MS,
   zamanAsimiMs = ZAMAN_ASIMI_MS
 } = {}) {
-  let son = null; // { at, ttl, govde }
+  // { at, ttl, govde }
+  let son = null;
   let ucus = null;
 
   async function hesapla() {

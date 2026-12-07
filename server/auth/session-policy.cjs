@@ -79,11 +79,16 @@ function bitisler(meta, p = policy()) {
 // ("Taleplerim" paneli, her sayfada) acik sekmede oturumu sonsuza dek acik tutuyordu:
 // bosta kalma siniri fiilen hic calismiyordu.
 const ARKA_PLAN_YOLLARI = new Set([
-  '/api/users/online', // Dashboard cevrimici kullanicilar (25 sn)
-  '/api/visibility/version', // gorunurluk surum yoklamasi (45 sn, her sayfada)
-  '/api/ansible/awx/recent-jobs', // Dashboard kuyruk paneli (15 sn)
-  '/api/ansible/ss/smart-tickets/mine', // "Taleplerim" paneli — HER sayfada, 30-120 sn
-  '/api/auth/session' // istemci oturum saati (kendi suresini uzatmamali)
+  // Dashboard cevrimici kullanicilar (25 sn)
+  '/api/users/online',
+  // gorunurluk surum yoklamasi (45 sn, her sayfada)
+  '/api/visibility/version',
+  // Dashboard kuyruk paneli (15 sn)
+  '/api/ansible/awx/recent-jobs',
+  // "Taleplerim" paneli — HER sayfada, 30-120 sn
+  '/api/ansible/ss/smart-tickets/mine',
+  // istemci oturum saati (kendi suresini uzatmamali)
+  '/api/auth/session'
 ]);
 
 function etkinlikMi(req) {

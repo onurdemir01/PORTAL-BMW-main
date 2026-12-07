@@ -6,9 +6,11 @@
 'use strict';
 
 const { isConfigured, checkReachable, listProducts, search } = require('./client.cjs');
-const cache = require('../dynatrace/cache.cjs'); // jenerik TTL cache, Dynatrace'e ozgu hicbir sey yok
+// jenerik TTL cache, Dynatrace'e ozgu hicbir sey yok
+const cache = require('../dynatrace/cache.cjs');
 
-const SEARCH_TTL = 5 * 60 * 1000; // 5 dakika
+// 5 dakika
+const SEARCH_TTL = 5 * 60 * 1000;
 
 function initSplunk(app) {
   let requireAuth = (req, res, next) => next();

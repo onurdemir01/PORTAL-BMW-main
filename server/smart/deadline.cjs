@@ -42,7 +42,8 @@ const SURELI_DURUMLAR = new Set(['PENDING', 'LAUNCHING']);
  *   (davranis birebir korunur). deadline: talebin bu andan SONRA TIMEOUT olacagi an.
  */
 function talepSonTarihi(ticket, cfg) {
-  const genel = cfg?.ticketTimeoutMinutes ?? null; // null = sinirsiz
+  // null = sinirsiz
+  const genel = cfg?.ticketTimeoutMinutes ?? null;
   const createdMs = new Date(ticket?.createdAt).getTime();
   let timeoutMinutes = genel;
   let deadlineKaynak = genel == null ? null : 'genel';

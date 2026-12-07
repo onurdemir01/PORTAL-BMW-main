@@ -55,8 +55,10 @@ function createResponseCache({
   staleMs = envStaleMs(),
   inflightMaxMs = DEFAULT_INFLIGHT_MAX_MS
 } = {}) {
-  const store = new Map(); // key -> { at, body }
-  const inflight = new Map(); // key -> { gen, waiters: [fn], timer, done }
+  // key -> { at, body }
+  const store = new Map();
+  // key -> { gen, waiters: [fn], timer, done }
+  const inflight = new Map();
   let gen = 0;
   // SINIR ASIMI SESSIZ DEGIL (2026-10-01, Gercek SPA Kesfi dogrulama bulgusu): govde siniri
   // asinca onbellek hicbir sey saklamiyor, baslik yine 'MISS' diyordu - her acilis tum

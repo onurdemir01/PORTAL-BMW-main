@@ -207,16 +207,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Çözülmüş görünürlük haritasını (element→bool) sunucudan tazeler + versiyonu kaydeder.
   // Dönüş: harita GERÇEKTEN yüklendi mi (401/503/motor-hatası → false).
   const refreshVisibility = useCallback((): Promise<boolean> => {
-    return visibilityApi
-      .getResolved()
-      .then(({ version, visibility }) => {
-        visibilityVersion.current = version;
-        setVisibilityMap(visibility);
-        setVisibilityReady(true); // BAŞARILI yükleme → gated fetch'ler artık tetiklenebilir
-        setVisibilityFailed(false);
-        return true;
-      })
-      .catch(() => false); // açılışta authsız/401 olabilir — ready FALSE kalır, gated fetch atılmaz
+    return (
+      visibilityApi
+        .getResolved()
+        .then(({ version, visibility }) => {
+          visibilityVersion.current = version;
+          setVisibilityMap(visibility);
+          // BAŞARILI yükleme → gated fetch'ler artık tetiklenebilir
+          setVisibilityReady(true);
+          setVisibilityFailed(false);
+          return true;
+        })
+        // açılışta authsız/401 olabilir — ready FALSE kalır, gated fetch atılmaz
+        .catch(() => false)
+    );
   }, []);
 
   // Restore session from backend on mount

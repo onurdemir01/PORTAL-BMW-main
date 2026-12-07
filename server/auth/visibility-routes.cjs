@@ -305,7 +305,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       );
       const byP = new Map();
       for (const r of rules) {
-        const k = r.principalType + '|' + r.principalId;
+        const k = `${r.principalType}|${r.principalId}`;
         if (!byP.has(k)) {
           byP.set(k, {
             principalType: r.principalType,
@@ -468,7 +468,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       );
       const byP = new Map();
       for (const r of rules) {
-        const k = r.principalType + '|' + r.principalId;
+        const k = `${r.principalType}|${r.principalId}`;
         if (!byP.has(k)) {
           byP.set(k, {
             principalType: r.principalType,
@@ -585,7 +585,7 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
       );
       const byP = new Map();
       for (const r of rules) {
-        const k = r.principalType + '|' + r.principalId;
+        const k = `${r.principalType}|${r.principalId}`;
         if (!byP.has(k)) {
           byP.set(k, {
             principalType: r.principalType,

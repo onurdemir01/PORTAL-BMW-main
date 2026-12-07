@@ -12,7 +12,8 @@
 // SAF modul: env okur ama G/C yapmaz; tablo testiyle her vaka ayri sinanir.
 'use strict';
 
-const AD_YASAK = /["/\\[\]:;|=,+*?<>]/; // sAMAccountName'de gecemeyen karakterler
+// sAMAccountName'de gecemeyen karakterler
+const AD_YASAK = /["/\\[\]:;|=,+*?<>]/;
 const { hasControlChars } = require('../util/control-chars.cjs');
 const KONTROL = { test: (v) => hasControlChars(v, { c1: true, lineSep: true, invisible: true }) };
 const NETBIOS = /^[A-Za-z0-9][A-Za-z0-9._-]{0,14}$/;
@@ -29,11 +30,16 @@ function liste(anahtar) {
 // Dil-bagimsiz kucuk harf + Turkce i ailesi katlamasi. AD hesap adlari pratikte ASCII'dir;
 // noktali I / noktasiz i buraya yalnizca Turkce klavye/telefon otomatik buyuk harfi yuzunden gelir.
 function katla(s) {
-  return s
-    .replaceAll('\u0130', 'I') // buyuk noktali I
-    .replaceAll('\u0131', 'i') // noktasiz kucuk i
-    .toLowerCase()
-    .replaceAll('i\u0307', 'i'); // i + birlesik nokta (eski toLowerCase ciktisi)
+  return (
+    s
+      // buyuk noktali I
+      .replaceAll('\u0130', 'I')
+      // noktasiz kucuk i
+      .replaceAll('\u0131', 'i')
+      .toLowerCase()
+      // i + birlesik nokta (eski toLowerCase ciktisi)
+      .replaceAll('i\u0307', 'i')
+  );
 }
 
 function hata(code, message) {

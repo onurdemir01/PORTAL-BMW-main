@@ -114,7 +114,8 @@ async function getNamespaces({ env, tenant, clusterNames }) {
       if (!sources[ns]) {
         sources[ns] = 'discovery';
       }
-      addCluster(ns, clusters[i]); // onbellek cluster BASINA okunur; indis = cluster
+      // onbellek cluster BASINA okunur; indis = cluster
+      addCluster(ns, clusters[i]);
     }
   });
 

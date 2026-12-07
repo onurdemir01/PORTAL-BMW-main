@@ -11,7 +11,8 @@
 // Boylece Portal, job'lar guncellenmeden de calismaya devam eder.
 'use strict';
 
-const _colCache = new Map(); // tablo -> boolean (sutun var mi); surec omru boyunca
+// tablo -> boolean (sutun var mi); surec omru boyunca
+const _colCache = new Map();
 
 /**
  * @param {(sql: string, params?: unknown[]) => Promise<{ recordset?: unknown[] }>} query mssql query fonksiyonu
@@ -22,7 +23,8 @@ const _colCache = new Map(); // tablo -> boolean (sutun var mi); surec omru boyu
 async function scanStamp(query, table, where = '') {
   if (!/^[A-Za-z0-9_.]+$/.test(table)) {
     return null;
-  } // savunma: yalniz sabit tablo adlari
+    // savunma: yalniz sabit tablo adlari
+  }
   try {
     if (!_colCache.has(table)) {
       const c = await query(`SELECT COL_LENGTH('${table}', 'scanned_at') AS c`);
@@ -38,7 +40,8 @@ async function scanStamp(query, table, where = '') {
     const v = r.recordset?.[0] ? r.recordset[0].t : null;
     return v ? new Date(v).toISOString() : null;
   } catch {
-    return null; // tarama saati bir SUS bilgisidir; ekrani dusurmez
+    // tarama saati bir SUS bilgisidir; ekrani dusurmez
+    return null;
   }
 }
 

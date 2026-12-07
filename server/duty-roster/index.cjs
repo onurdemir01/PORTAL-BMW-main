@@ -69,7 +69,8 @@ function rowToItem(r) {
 }
 
 // ── Bellek cache + yukleme ───────────────────────────────────────────────────
-let _items = null; // null → DB henuz yuklenmedi (fallback: eski dosya/bos)
+// null → DB henuz yuklenmedi (fallback: eski dosya/bos)
+let _items = null;
 
 function readFallback() {
   try {

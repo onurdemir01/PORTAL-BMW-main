@@ -16,7 +16,8 @@ import {
 
 type Props = {
   output: string;
-  status: string; // pending | waiting | running | successful | failed | error | canceled
+  // pending | waiting | running | successful | failed | error | canceled
+  status: string;
   title?: string;
   elapsedSec?: number;
   /** Boşken (henüz çıktı yok) gösterilecek metin. */

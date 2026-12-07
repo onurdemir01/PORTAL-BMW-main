@@ -119,7 +119,8 @@ async function record({ env, tenant, namespace, timing, awxJobId, job, playbookT
     const cluster = S(t?.cluster, 64);
     if (!cluster) {
       continue;
-    } // cluster'i olmayan bir olcumun anlami yok
+      // cluster'i olmayan bir olcumun anlami yok
+    }
     try {
       await db.query(
         `INSERT INTO scalex_discovery_timing

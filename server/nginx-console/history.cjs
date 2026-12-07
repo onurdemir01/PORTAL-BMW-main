@@ -24,7 +24,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-let _deps = null; // { consoleDir(), ensureIngested(host), listDumpedHosts() } — index.cjs verir (dongusel require yok)
+// { consoleDir(), ensureIngested(host), listDumpedHosts() } — index.cjs verir (dongusel require yok)
+let _deps = null;
 function init(deps) {
   _deps = deps;
 }
@@ -44,7 +45,7 @@ function putBlob(sha, content) {
     return false;
   }
   fs.mkdirSync(path.dirname(p), { recursive: true });
-  const tmp = p + '.tmp' + process.pid;
+  const tmp = `${p}.tmp${process.pid}`;
   fs.writeFileSync(tmp, content, 'utf8');
   fs.renameSync(tmp, p);
   return true;
@@ -91,7 +92,8 @@ function diffState(prevState, tree) {
 }
 
 // ── Ingest ───────────────────────────────────────────────────────────────────────────
-const _ingested = new Map(); // HOST -> dumpedAt (ayni dokum iki kez islenmesin)
+// HOST -> dumpedAt (ayni dokum iki kez islenmesin)
+const _ingested = new Map();
 const _inflight = new Set();
 
 async function ingestDump(parsed) {

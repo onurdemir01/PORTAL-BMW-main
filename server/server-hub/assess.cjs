@@ -1743,7 +1743,8 @@ function assess(data, opts = {}) {
   // uymayan DIFF (bulgu), yok MISSING. Repo referansiyla fark yalniz bilgi olarak tasinir.
   // OKUNAMAYAN (UNREADABLE, v3) dosya cogunluk hesabina GIRMEZ: cok sayida okunamayan
   // sunucunun ortak bos sha'si filo cogunlugu olur ve gercek dosyalari DIFF gosterirdi.
-  const shaCounts = new Map(); // "root/file" -> Map(sha -> n)
+  // "root/file" -> Map(sha -> n)
+  const shaCounts = new Map();
   for (const h of byHost.values()) {
     for (const i of h.init) {
       if (!i.sha || i.refStatus === 'UNREADABLE') {

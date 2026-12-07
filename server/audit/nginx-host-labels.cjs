@@ -135,9 +135,12 @@ function etkinListe(oto, e) {
 // tekEtiket kurali: yalniz 'degistir' + TEK etiket bir TANIMIN servisini belirler. Kisa bellek onbellegi: her istek Portal DB'ye gitmesin. Yazinca/silince onbellek bosalir ve
 // dinleyiciler (baska modullerin yanit onbellekleri) haber alir: eski service listesi kalmasin.
 const ONBELLEK_MS = 30 * 1000;
-let onbellek = null; // { at, m }
-let surumNo = 0; // her degisiklikte artar: uzun hesaplar bitince sonucun bayat olup olmadigini sorar
-const dinleyiciler = new Map(); // anahtar -> fn (ayni anahtar ikinci kez kaydolursa yerine gecer)
+// { at, m }
+let onbellek = null;
+// her degisiklikte artar: uzun hesaplar bitince sonucun bayat olup olmadigini sorar
+let surumNo = 0;
+// anahtar -> fn (ayni anahtar ikinci kez kaydolursa yerine gecer)
+const dinleyiciler = new Map();
 
 /**
  * Degisiklikte cagrilacak fonksiyon (or. yanit onbellegi temizligi). Anahtar verilirse ayni

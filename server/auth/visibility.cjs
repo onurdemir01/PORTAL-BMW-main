@@ -20,8 +20,10 @@
 const db = require('../db/index.cjs');
 const { getRequestUser, oturumYok } = require('./utils.cjs');
 
-let _version = 1; // her yazimda artar — istemci bunu izler
-let _cache = null; // { elements, rules } anlik goruntusu
+// her yazimda artar — istemci bunu izler
+let _version = 1;
+// { elements, rules } anlik goruntusu
+let _cache = null;
 let _cacheAt = 0;
 const CACHE_TTL_MS = 15000;
 
@@ -264,7 +266,8 @@ function decide(el, ruleIndex, role, usernameLower, groupKeys, mailLower, iz) {
     return false;
   }
   not(`varsayilan: default_visible=${truthy(el.default_visible) ? 1 : 0}`);
-  return truthy(el.default_visible); // 5) varsayilan
+  // 5) varsayilan
+  return truthy(el.default_visible);
 }
 
 // Parent → child kaskadi (G11): admin ekraninda belgelenen "bir menu/sayfa kapatilirsa
@@ -290,7 +293,8 @@ function applyParentCascade(map, elements) {
     }
     if (seen.has(key)) {
       return map[key] ?? true;
-    } // dongu korumasi (bozuk parent zinciri)
+      // dongu korumasi (bozuk parent zinciri)
+    }
     seen.add(key);
     const el = byKey.get(key);
     let out = map[key] ?? true;

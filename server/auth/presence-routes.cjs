@@ -12,7 +12,8 @@ const avatarCache = require('./avatar-cache.cjs');
 const { oturumYok } = require('./utils.cjs');
 
 const ONLINE_WINDOW_MS = 3 * 60 * 1000;
-const _onlineUsers = new Map(); // username → { displayName, role, lastSeen }
+// username → { displayName, role, lastSeen }
+const _onlineUsers = new Map();
 
 // server/auth/index.cjs login handler'i her basarili giriste bunu cagirir.
 function trackLogin(user) {
@@ -75,10 +76,12 @@ function initPresenceRoutes(app) {
       }
       if (username === me.username) {
         continue;
-      } // kendisi haric
+        // kendisi haric
+      }
       if (info.role === 'Admin') {
         continue;
-      } // admin'ler haric
+        // admin'ler haric
+      }
       users.push({
         username,
         displayName: info.displayName,

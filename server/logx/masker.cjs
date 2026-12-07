@@ -52,7 +52,8 @@ const RULES = [
 ];
 
 // ── DB'den yuklenen kural seti (cache) ────────────────────────────────────────
-let _dbRules = null; // null → DB henuz yuklenmedi (fallback: RULES sabiti)
+// null → DB henuz yuklenmedi (fallback: RULES sabiti)
+let _dbRules = null;
 // Guvenlik denetiminden gecemeyen DB kurallari (ad + sebep); admin ekrani bunu gosterir.
 let _reddedilen = [];
 

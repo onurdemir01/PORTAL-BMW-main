@@ -107,7 +107,8 @@ const AuditLogTab: React.FC = () => {
         username: filters.username || undefined,
         targetHost: filters.targetHost || undefined,
         action: filters.action || undefined,
-        limit: PAGE_SIZE + 1, // fetch one extra to detect hasMore
+        // fetch one extra to detect hasMore
+        limit: PAGE_SIZE + 1,
         offset: (p - 1) * PAGE_SIZE
       };
       let data: AuditLog[];

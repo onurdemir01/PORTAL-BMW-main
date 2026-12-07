@@ -111,7 +111,7 @@ function indexOwners(rows) {
   return byNs;
 }
 
-const appKey = (ns, app) => L(ns) + '/' + L(app);
+const appKey = (ns, app) => `${L(ns)}/${L(app)}`;
 
 /** Satir uygulamanin KENDI sahibini mi tasiyor (namespace yedegi / bos degil)? */
 const uygulamaSahibiMi = (o) => !!(o?.group && !YEDEK_KAYNAK.has(o.kaynak));
@@ -141,7 +141,7 @@ function indexAppOwners(rows) {
         r.configuration_id == null ? null : String(r.configuration_id).trim() || null,
       cluster: String(r.cluster || '').trim() || null
     };
-    const k = ns + '/' + app;
+    const k = `${ns}/${app}`;
     const prev = byApp.get(k);
     if (!prev || (!uygulamaSahibiMi(prev) && (uygulamaSahibiMi(o) || (!prev.group && o.group)))) {
       byApp.set(k, o);
@@ -196,7 +196,8 @@ function yenile(query) {
     .then(({ out, nsGecici, appGecici }) => {
       if (nesil !== _nesil) {
         return out;
-      } // _resetCache arada cagrildi: eski sonuc yazilmaz
+        // _resetCache arada cagrildi: eski sonuc yazilmaz
+      }
       if (!nsGecici && !appGecici) {
         _cache = out;
         _cacheAt = Date.now();

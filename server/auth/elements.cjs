@@ -34,7 +34,8 @@ function normElement(row) {
 function normRule(row) {
   return {
     elementKey: row.element_key,
-    principalType: row.principal_type, // 'role' | 'user' | 'group' (AD grubu) | 'email' (2026-09-26)
+    // 'role' | 'user' | 'group' (AD grubu) | 'email' (2026-09-26)
+    principalType: row.principal_type,
     principalId: row.principal_id,
     allow: row.allow === true || row.allow === 1
   };

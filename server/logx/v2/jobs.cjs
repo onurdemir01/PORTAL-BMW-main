@@ -139,7 +139,8 @@ function assertTemplateMatchesRegistry(tpl, serverId, templateId, expectedPlaybo
 
   if (!tpl) {
     return;
-  } // Template metadata alinamazsa launch'i bloklamayalim.
+    // Template metadata alinamazsa launch'i bloklamayalim.
+  }
 
   const actualFile = path
     .basename(String(tpl.playbook || ''))

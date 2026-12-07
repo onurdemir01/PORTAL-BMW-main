@@ -74,7 +74,8 @@ function getConfig() {
 const NGINX_LOADTEST_PARTI = 500;
 
 const state = {
-  status: 'idle', // idle | running | done | error
+  // idle | running | done | error
+  status: 'idle',
   startedAt: null,
   finishedAt: null,
   logxBlobsCleared: 0,
@@ -82,8 +83,10 @@ const state = {
   nginxLoadtestStepsDeleted: 0,
   nginxLoadtestRunsDeleted: 0,
   lastError: null,
-  alertsSent: {}, // { [fileName]: 'YYYY-MM-DD' } — dosya basina gunde bir uyari
-  lastUsage: null // son okunan doluluk ozeti (ekran icin, DB'ye gitmeden)
+  // { [fileName]: 'YYYY-MM-DD' } — dosya basina gunde bir uyari
+  alertsSent: {},
+  // son okunan doluluk ozeti (ekran icin, DB'ye gitmeden)
+  lastUsage: null
 };
 
 let _timer = null;
@@ -101,7 +104,8 @@ function fileCapMb(row) {
   }
   if (row.max_size === 0) {
     return row.size_mb;
-  } // buyumez: mevcut boyut tavan
+    // buyumez: mevcut boyut tavan
+  }
   return row.max_size / 128;
 }
 
@@ -325,7 +329,8 @@ async function checkAndAlert(usage) {
   }
   if (!cfg.webhookUrl) {
     return 0;
-  } // webhook yoksa yalniz log + ekran
+    // webhook yoksa yalniz log + ekran
+  }
   await postTeams(cfg, buildAlertCard(usage, due, cfg));
   const today = todayStr();
   for (const f of due) {
@@ -398,7 +403,8 @@ async function runHousekeeping() {
       pool,
       `DELETE TOP (@n) FROM logx_v2_requests
         WHERE created_at < DATEADD(day, -@d, GETUTCDATE()) AND expires_at < GETUTCDATE()`,
-      Math.min(cfg.batchSize, 500), // cascade ile satir basina daha cok is
+      // cascade ile satir basina daha cok is
+      Math.min(cfg.batchSize, 500),
       { d: cfg.logxRowRetentionDays }
     );
 
@@ -473,7 +479,8 @@ async function loadPersistedState() {
       const saved = JSON.parse(rows[0].data);
       if (saved.status === 'running') {
         saved.status = 'idle';
-      } // restart ortasinda kalmis
+        // restart ortasinda kalmis
+      }
       Object.assign(state, saved);
       if (!state.alertsSent || typeof state.alertsSent !== 'object') {
         state.alertsSent = {};

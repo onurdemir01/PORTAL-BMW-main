@@ -91,7 +91,8 @@ function sortChronological(rows) {
 // biter), yenisi kurulur. headersTimeout/bodyTimeout istek basina aynen verilir.
 const KEEPALIVE_MS = 30 * 1000;
 const BAGLANTI = 4;
-let _disp = null; // { anahtar, ca, dispatcher }
+// { anahtar, ca, dispatcher }
+let _disp = null;
 
 function undiciFabrika({ proxyUrl, tlsOpts }) {
   const { agent, proxyAgent } = require('../util/undici-h1.cjs');

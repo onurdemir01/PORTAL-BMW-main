@@ -56,7 +56,8 @@ const RULES: { test: RegExp; text: (raw: string) => string }[] = [
   },
   {
     test: /Cluster kimligi cozulemedi/i,
-    text: (raw) => raw // playbook zaten Türkçe ve açık yazıyor
+    // playbook zaten Türkçe ve açık yazıyor
+    text: (raw) => raw
   },
   {
     test: /forbidden|cannot list|is not allowed/i,

@@ -149,7 +149,8 @@ async function evaluate(resourceType, resourceKey, user) {
   );
   if (rows.length === 0) {
     return { allowed: true, rows };
-  } // kisitlama satiri yok → varsayilan acik
+    // kisitlama satiri yok → varsayilan acik
+  }
   const groups = normalizedGroups(user);
   return { allowed: rows.some((r) => grantMatches(r, user.username, groups)), rows };
 }

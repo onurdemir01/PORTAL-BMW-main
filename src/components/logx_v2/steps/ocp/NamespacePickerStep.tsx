@@ -102,7 +102,8 @@ const NamespacePickerStep: React.FC<Props> = ({
         sb = isSystemNs(b);
       if (sa !== sb) {
         return sa ? 1 : -1;
-      } // sistem namespace'leri sona
+        // sistem namespace'leri sona
+      }
       return a.localeCompare(b);
     });
   }, [namespaces]);

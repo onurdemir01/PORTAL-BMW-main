@@ -28,7 +28,8 @@ try {
   /* inventory modulu yoksa takim sahipligi sessizce devre disi */
 }
 
-const PROBLEMS_TTL = 5 * 60 * 1000; // 5 dakika
+// 5 dakika
+const PROBLEMS_TTL = 5 * 60 * 1000;
 const EVENTS_TTL = 2 * 60 * 1000;
 
 let _healthCache = null;

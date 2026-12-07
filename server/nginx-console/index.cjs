@@ -58,8 +58,10 @@ const MAX_CONTENT = 512 * 1024;
 //     (mtime damgali); bellekte de kucuk bir harita. /hosts, /certs, /tree, /compare, /push bunu okur.
 //   - TAM (full): icerikli ayristirma yalniz /file icin, en fazla 4 host LRU. Yeni dokumda bir
 //     kez tam ayristirilir (ozet + gecmis ingest), sonra birakilir.
-const _summaries = new Map(); // HOST -> { mtimeMs, summary }
-const _full = new Map(); // HOST -> { mtimeMs, parsed }  (LRU, FULL_MAX)
+// HOST -> { mtimeMs, summary }
+const _summaries = new Map();
+// HOST -> { mtimeMs, parsed }  (LRU, FULL_MAX)
+const _full = new Map();
 const FULL_MAX = 4;
 
 function dumpPathOf(host) {
@@ -139,15 +141,17 @@ function summaryOf(parsed, mtimeMs, ingested) {
     certs: [...parsed.certs.values()],
     certUses: parsed.certUses,
     fileCount: parsed.tree.length,
-    loaded: parsed.loaded, // nginx -T'nin yukledigi dosyalar (eski dokumda null)
+    // nginx -T'nin yukledigi dosyalar (eski dokumda null)
+    loaded: parsed.loaded,
     sslFiles: parsed.sslFiles,
-    pkgs: parsed.pkgs // SPA paket ozetleri (@@SPAPKG; eski dokumde null)
+    // SPA paket ozetleri (@@SPAPKG; eski dokumde null)
+    pkgs: parsed.pkgs
   };
 }
 function writeSummary(host, summary) {
   try {
     const p = summaryPathOf(host);
-    const tmp = p + '.tmp' + process.pid;
+    const tmp = `${p}.tmp${process.pid}`;
     fs.writeFileSync(tmp, JSON.stringify(summary));
     fs.renameSync(tmp, p);
   } catch (e) {
@@ -287,7 +291,8 @@ function pumpIngest() {
       const st = statDump(H);
       if (!st || st.mtimeMs !== mtimeMs) {
         return;
-      } // dokum bu arada degisti; yeni mtime ayrica kuyruga girer
+        // dokum bu arada degisti; yeni mtime ayrica kuyruga girer
+      }
       const parsed = parseFull(H, st);
       const r = await history.ingestDump(parsed);
       if (r) {
@@ -331,7 +336,8 @@ function loadFull(host) {
   const hit = _full.get(H);
   if (hit?.mtimeMs === st.mtimeMs) {
     _full.delete(H);
-    _full.set(H, hit); // LRU: en yeni sona
+    // LRU: en yeni sona
+    _full.set(H, hit);
     return hit.parsed;
   }
   const parsed = parseFull(H, st);
@@ -339,7 +345,8 @@ function loadFull(host) {
   while (_full.size > FULL_MAX) {
     _full.delete(_full.keys().next().value);
   }
-  loadSummary(H); // ozet/ingest de guncel olsun
+  // ozet/ingest de guncel olsun
+  loadSummary(H);
   return parsed;
 }
 
@@ -477,7 +484,8 @@ function filoVerileri(gruplar, ne, o = {}) {
 // Ayni ayristirmadan uygulama basina normalize conf imzasi da (conf-imza.cjs, SPA Ozet S6 / S7) cikarilir:
 // ikinci ayristirma yok; ayristirma hatasinda confImza null, sebep `hata`; yalniz imza hatasinda harita
 // kalir, confImza null, sebep `confHata`.
-const _haritalar = new Map(); // HOST -> { mtimeMs, harita, confImza, hata, confHata? }
+// HOST -> { mtimeMs, harita, confImza, hata, confHata? }
+const _haritalar = new Map();
 function servisHaritasiOf(H) {
   const st = statDump(H);
   if (!st) {
@@ -2351,7 +2359,8 @@ function initNginxConsole(app) {
             currentSha256: t.sha256
           });
         }
-        expected[h] = t.sha256; // sunucuda son gorulen hal; betik bununla karsilastirir
+        // sunucuda son gorulen hal; betik bununla karsilastirir
+        expected[h] = t.sha256;
       } else if (t && !force) {
         conflicts.push({ host: h, reason: 'bu yolda dosya zaten var — update kullanın' });
       }

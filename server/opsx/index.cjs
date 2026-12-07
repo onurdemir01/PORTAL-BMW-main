@@ -1372,7 +1372,8 @@ function initOpsX(app) {
     }
 
     let extraVars;
-    let limitValue = ''; // yalniz Legacy'de dolu — AWX'in --limit alani
+    // yalniz Legacy'de dolu — AWX'in --limit alani
+    let limitValue = '';
     // ONAY KAPISI IKI DAL ICIN ORTAK noktada cagrilir; OpenShift dalinin KATALOGDAN
     // COZULMUS degerleri buraya tasinir (istemcinin gonderdigi env/tenant DEGIL).
     let ocEnvForGate = '',

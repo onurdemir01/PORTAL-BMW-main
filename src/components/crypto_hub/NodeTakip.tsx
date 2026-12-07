@@ -388,7 +388,7 @@ export function NodeTakip({
             <tbody>
               {satirlar.map((s) => (
                 <tr
-                  key={s.deployment + '/' + s.container + '/' + s.env}
+                  key={`${s.deployment}/${s.container}/${s.env}`}
                   className="border-t"
                   style={{ borderColor: 'var(--border-subtle)' }}
                 >
