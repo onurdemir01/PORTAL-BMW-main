@@ -852,7 +852,7 @@ test('KQ10 SQL sozlesmesi: kosullu yazimlar', () => {
   );
   assert.match(
     t(S.ayniHedefAktif),
-    /WHERE onay_hedefi = \$1 AND hazir = 1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\)/
+    /WITH \(UPDLOCK, HOLDLOCK\) WHERE onay_hedefi = \$1 AND durum IN \('BEKLIYOR', 'CALISIYOR', 'DINLENME'\)/
   );
   // db/index.cjs RETURNING cevirisi ^INSERT ister: etiket ilk anahtar sozcukten SONRA.
   for (const [ad, q] of Object.entries(S)) {

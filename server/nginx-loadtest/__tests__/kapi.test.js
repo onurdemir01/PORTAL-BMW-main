@@ -349,7 +349,23 @@ function listeSuz(q, params) {
     });
 }
 
+let kuyrukIslemi = Promise.resolve();
 sahte('../../db/index.cjs', {
+  transaction: (work) => {
+    const islem = kuyrukIslemi.then(async () => {
+      const kuyruklar = structuredClone(D.kuyruk);
+      const ogeler = structuredClone(D.ogeler);
+      try {
+        return await work(require('../../db/index.cjs'));
+      } catch (err) {
+        D.kuyruk = kuyruklar;
+        D.ogeler = ogeler;
+        throw err;
+      }
+    });
+    kuyrukIslemi = islem.catch(() => {});
+    return islem;
+  },
   query: async (sql, params = []) => {
     const q = String(sql).replace(/\s+/g, ' ').trim();
     D.sorgular.push({ q, params });
@@ -5603,6 +5619,43 @@ test(
     assert.ok(a.body.kuyruk.tahminiBitis);
   }
 );
+
+test('YKP60b ayni hedefte paralel kuyruk isteklerinden yalniz biri rezerve olur', async () => {
+  sifirla();
+  senaryoEkle();
+  const body = { confirmText: 'ORNGXT33', ogeler: [{ etiket: 'gece', govde: KGOVDE() }] };
+  const sonuclar = await Promise.all([
+    istek('POST', '/kuyruklar', { body }),
+    istek('POST', '/kuyruklar', { body })
+  ]);
+  assert.deepEqual(sonuclar.map((r) => r.statusCode).sort(), [200, 409]);
+  const [k] = D.kuyruk;
+  const ret = sonuclar.find((r) => r.statusCode === 409);
+  assert.deepEqual([ret.body.code, ret.body.kuyrukId], ['kuyruk_var', k.id]);
+  assert.equal(D.kuyruk.length, 1);
+  assert.equal(D.ogeler.length, 1);
+  assert.equal(D.launch.length, 0);
+
+  k.hazir = 0;
+  const yarim = await istek('POST', '/kuyruklar', { body });
+  assert.deepEqual([yarim.statusCode, yarim.body.code], [409, 'kuyruk_var']);
+
+  for (const durum of ['BITTI', 'IPTAL', 'HATALI']) {
+    D.kuyruk.at(-1).durum = durum;
+    const yeni = await istek('POST', '/kuyruklar', { body });
+    assert.equal(yeni.statusCode, 200, JSON.stringify(yeni.body));
+  }
+
+  D.kuyruk.at(-1).durum = 'BITTI';
+  const oncekiSayilar = [D.kuyruk.length, D.ogeler.length];
+  D.kuyrukHata = { ad: 'kuyrukHazir', hata: new Error('yazma kesildi') };
+  const hata = await istek('POST', '/kuyruklar', { body });
+  assert.deepEqual([hata.statusCode, hata.body.code], [424, 'db_okunamadi']);
+  assert.deepEqual([D.kuyruk.length, D.ogeler.length], oncekiSayilar);
+  D.kuyrukHata = null;
+  const yeniden = await istek('POST', '/kuyruklar', { body });
+  assert.equal(yeniden.statusCode, 200, JSON.stringify(yeniden.body));
+});
 
 test(
   'YKP61 yurutucu gercek kapilarla: numara launch oncesi, etiket, onay, yeni uyari ATLANDI, ayni hedef kilidi',
