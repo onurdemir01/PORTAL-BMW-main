@@ -1,7 +1,7 @@
 // src/components/nginx_console/spaPaketKurulumSaf.ts — SPA Uygulamaları paket kurulumu / eşitleme (SpaPaketKurulum)
 // saf yardımcıları (2026-12-04, kullanıcı kararı Q1 / I29 / I58).
 //
-// Eşitle düğmesi Nginx filoları (Internet / Intranet) satırında ve Uygulamalar satır açılımında, yalnız Admin'e
+// Eşitle düğmesi Nginx filoları (Internet / Intranet) satırında ve Uygulamalar Eşitle sütununda, yalnız Admin'e
 // görünür; görünürlük ve ön seçim burada. Kural sunucunun aday kuralıyla (spa-envanter-birlestir.cjs
 // paketEsitleSatirlari) aynı, özet satırının verisiyle: PROD; uygulamanın bulunduğu filoda kurulu sürümler birbirinden
 // farklı, filoda uygulaması olmayan sunucu var ya da OpenShift hükmü Nginx'ten farklı. Doğru sürüm ekranda seçilmez:

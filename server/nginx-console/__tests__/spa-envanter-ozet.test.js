@@ -106,6 +106,8 @@
 //   SO51 baglanti deseni (2026-12-07): yalniz baglanti sayaciyla 'var' olan route desen tasir (HTTP 'var', 'yok',
 //        olculemedi null); desen 'var' hukmunu degistirmez; ocpIstegi desen'i yalniz o route'lardan (yoksa null),
 //        kolon yok -> olculemedi
+//   SO52 (2026-12-08) ocpSurumHukmu Nginx listesi her erken donuste (karsilastirma null); taze olcum yoksa bayat
+//        dokumun surumu nginxBayat ile (sebep nginx-bayat, hukum yok); taze varsa / taze uygulanamaz iken bayat yok sayilir
 'use strict';
 
 const { test } = require('node:test');
@@ -3118,4 +3120,58 @@ test('SO51 baglanti deseni: yalniz baglanti ile var olan route ta, hukmu degisti
     'ark-prod-a|odeme-prod|odeme-q': kayit({ conn7: 3, connSon: 1, desen: dongu })
   });
   assert.deepEqual([iki.desen.desen, iki.desen.route, iki.desen.kullanim], ['kullanim', 2, 1]);
+});
+
+test('SO52 ocpSurumHukmu Nginx listesi her donuste; bayat dokum yalniz gosterim (nginxBayat), hukme girmez', () => {
+  const u = { uygulama: { clusterlar: [ocpOk('orocpprod1', '1.0.0-1-prod')] } };
+  const ayni = surumV('ayni', { intranet: [['1.0.0-1-prod', 2]] });
+  const nginx2 = [{ version: '1.0.0-1-prod', sayi: 2, karsilastirma: null }];
+  // Erken donusler (OCP okunamadi / PROD cluster yok / okuma yok / bayat okuma) taze Nginx surumunu dusurmez.
+  for (const [g, sebep] of [
+    [{ ocp: { okunamadi: 'db yok' } }, 'ocp-okunamadi: db yok'],
+    [{ ocp: u, beklenenCluster: [] }, 'prod-cluster-yok'],
+    [{ ocp: { uygulama: { clusterlar: [] } } }, 'ocp: okuma-yok'],
+    [
+      { ocp: { uygulama: { clusterlar: [ocpOk('orocpprod1', '1.0.0-1-prod', { bayat: true })] } } },
+      'ocp-bayat'
+    ]
+  ]) {
+    const h = O.ocpSurumHukmu({ beklenenCluster: ['orocpprod1'], surum: ayni, ...g });
+    assert.deepEqual(
+      [h.durum, h.sebep, h.nginx, h.nginxBayat],
+      ['olculemedi', sebep, nginx2, false]
+    );
+  }
+  // Taze olcum yok, bayat dokum var: son bilinen surumler (sayilariyla) gelir, sebep nginx-bayat, hukum yok.
+  const bayatNginx = [
+    { version: '1.0.0-1-prod', sayi: 1 },
+    { version: '1.0.0-1-prod', sayi: 1 },
+    { version: ' ' },
+    { version: '0.9.0-1-prod' }
+  ];
+  const b = O.ocpSurumHukmu({ ocp: u, beklenenCluster: ['orocpprod1'], surum: null, bayatNginx });
+  assert.deepEqual(
+    [b.durum, b.sebep, b.nginxBayat, b.ocpEtiket],
+    ['olculemedi', 'nginx-bayat', true, '1.0.0-1-prod']
+  );
+  assert.deepEqual(
+    b.nginx.map((x) => [x.version, x.sayi, x.karsilastirma]),
+    [
+      ['0.9.0-1-prod', 1, null],
+      ['1.0.0-1-prod', 2, null]
+    ]
+  );
+  // Taze olcum varsa bayat dokum yok sayilir; taze "Nginx'te yok" (uygulanamaz) iken eski paket gosterilmez.
+  const t = O.ocpSurumHukmu({ ocp: u, beklenenCluster: ['orocpprod1'], surum: ayni, bayatNginx });
+  assert.deepEqual([t.durum, t.nginxBayat, t.nginx.length], ['esit', false, 1]);
+  const yok = O.ocpSurumHukmu({
+    ocp: u,
+    beklenenCluster: ['orocpprod1'],
+    surum: { durum: 'uygulanamaz' },
+    bayatNginx
+  });
+  assert.deepEqual([yok.durum, yok.nginx, yok.nginxBayat], ['uygulanamaz', [], false]);
+  // Ne taze ne bayat: nginx-olculemedi.
+  const hic = O.ocpSurumHukmu({ ocp: u, beklenenCluster: ['orocpprod1'], surum: null });
+  assert.deepEqual([hic.sebep, hic.nginx], ['nginx-olculemedi', []]);
 });

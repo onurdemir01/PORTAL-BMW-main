@@ -956,6 +956,9 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // 2026-12-04 (kullanici karari P4 / I34): Namespace | Uygulama | Ortam | Ag | Istek (7g) | Route | Nginx | Surum |
   // Ekip | Sorun. Reverse proxy grubu, Paket / OpenShift, Route envanteri, Adresler ve Cluster'lar satir acilimina
   // tasindi; Istek (7g), Route ve Ekip gizlenebilir. Bilerek degisen duzen.
+  // 2026-12-08 (kullanici: "Uygulamalar bolumundeki karmasikliga artik bir son verelim"): Namespace | Uygulama | Ortam |
+  // Ag | Istek (7g) | Surum | Ekip | RVP Durumu | Esitle. Route, Nginx ve Sorun kolonlari kalkti (acilimda / suzgecte
+  // yerinde); Istek (7g) ve Ekip gizlenebilir. Bilerek degisen duzen.
   const bas = ui.indexOf('const KOLONLAR: readonly KolonTanim[] = [');
   const son = ui.indexOf('];', bas);
   assert.ok(bas >= 0, 'KOLONLAR tablosu yok');
@@ -980,11 +983,10 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
       ['ortam', 'Ortam', '', false],
       ['ag', 'Ağ', '', false],
       ['istek', 'İstek (7g)', '', true],
-      ['route', 'Route', '', true],
-      ['nginx', 'Nginx', '', false],
       ['surum', 'Sürüm', '', false],
       ['ekip', 'Ekip', '', true],
-      ['sorun', 'Sorun', '', false]
+      ['rvp', 'RVP Durumu', '', false],
+      ['esitle', 'Eşitle', '', false]
     ],
     'kolon duzeni beklenen sade duzende degil'
   );

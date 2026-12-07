@@ -220,6 +220,26 @@ function filoConfHukmu(id, girdiler) {
   );
 }
 
+/**
+ * Bayat dokumlu (TAZE_SAAT'ten eski) sunucularda uygulamanin paket surumu: [{version, sayi: 1}]. Yalniz Surum
+ * kolonunda "son bilinen (bayat)" gostermek icin (2026-12-08); kurulum / esitlik / esit hukmu taze olcumle kalir.
+ */
+function bayatNginxOf(ctx, ns, app) {
+  const out = [];
+  for (const liste of ctx.sunucular.values()) {
+    for (const sb of liste) {
+      if (sb.olcum !== 'bayat' || !sb.indeks) {
+        continue;
+      }
+      const { pkg } = OZ.paketEsle(sb.indeks, ns, app);
+      if (pkg?.version) {
+        out.push({ version: pkg.version, sayi: 1 });
+      }
+    }
+  }
+  return out;
+}
+
 /** Filonun paketi okunan sunuculari uzerinde uygulamaSatiri (Paketler / Servisler ile ayni hesap). */
 function filoSurumSatiri(liste, girdiler) {
   const okunan = liste.filter((sb) => sb.pkgs).map((sb) => ({ host: sb.host }));
@@ -667,7 +687,8 @@ function satirKur(a, ctx) {
           uygulama: ctx.ocp.harita.get(temel.anahtar) || null
         },
         beklenenCluster: (a.clusters || []).filter((c) => ctx.prodKumeler.has(L(c))),
-        surum: hukum.surum
+        surum: hukum.surum,
+        bayatNginx: bayatNginxOf(ctx, temel.namespace, temel.uygulama)
       })
     : null;
   const satir = {
@@ -824,6 +845,7 @@ function ocpKisa(h) {
     kismi: h.kismi,
     bayat: h.bayat,
     nginx: h.nginx,
+    nginxBayat: !!h.nginxBayat,
     clusterlar: h.clusterlar.map((c) => ({
       cluster: c.cluster,
       etiket: c.etiket,

@@ -115,6 +115,9 @@ import {
   sorunAdi,
   sorunOku,
   sorunYaz,
+  rvpDurumu,
+  esitleCsv,
+  esitleDurumu,
   surumKarsilastirmasi,
   ESKI_SORUN_ADI,
   SORUN_SECENEKLERI,
@@ -125,7 +128,6 @@ import {
 } from './spaUygulamaPaketSaf';
 import type { Karar, OzetBagi } from './spaInternetEnvanterSaf';
 import { EsitleDugmesi, useYonetici } from './SpaPaketKurulum';
-import { esitleFilolari } from './spaPaketKurulumSaf';
 import { ocpIstekKarari, type IstekKarari } from './spaIntranetEnvanterSaf';
 import { nedenler, sorunCipleri, type Ton as CipTon } from './spaEnvanterOzetSaf';
 import { EkipListesi } from './EkipKaynak';
@@ -615,67 +617,34 @@ function IstekHucre({ a }: Readonly<{ a: NgSpaApp }>) {
 }
 
 /**
- * Ağ kolonu (2026-12-02): Özet ile AYNI sınıf (agSinifi; networkDomain kazanır). Route TLS tipi (`ag`), route
- * sayıları ve envanter çapraz kontrolü ipucunda; çelişki ve envanter farkı 2. satırda rozet, değeri EZMEZ.
+ * Ağ kolonu (2026-12-08, kullanıcı: "Ağ kolonunda sadece Intranet/Internet bilgisi yazsın başka hiçbir şey
+ * yazmasın"): yalnız sınıfın adı. Sınıf Özet ile aynı (agSinifi; networkDomain kazanır, yoksa route TLS). Sınıfı
+ * belirlenemeyen (Diğer / ölçülemedi) "—"; internet ya da intranet sayılmaz, nedeni yalnız fare ipucunda.
  */
 function AgHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   const s = agSinifOf(a);
-  const e = AG_ETIKET[a.ag] || AG_ETIKET.bilinmiyor;
-  const celisik = a.agEnvanter === 'celisik';
-  const say = Object.entries(a.agSay || {})
-    .map(([k, v]) => `${AG_SAY_ADI[k] || k} ${v}`)
-    .join(' · ');
-  const kaynak = agKaynakMetni(a.agSinifi);
-  const title = [
-    s === 'diger'
-      ? `Ağ sınıfı ölçülemedi${a.agSinifi?.sebep ? `: ${agSebepMetni(a.agSinifi.sebep)}` : ''} — internet ya da intranet sayılmaz.`
-      : `Ağ: ${AG_ADI[s]} — ${kaynak}`,
-    `Route TLS: ${e.t} (${e.ipucu})`,
-    `Route'lar: ${say || '—'}`,
-    `Route envanteri: ${AG_ENVANTER_METNI[a.agEnvanter] || a.agEnvanter}${celisik && a.agCelisikRoute ? ` (${a.agCelisikRoute} route)` : ''}`,
-    a.agCelisme
-      ? "Çelişki: intranet uygulama internet RP'de tanımlı (kural ile tanım çelişiyor)."
-      : '',
-    a.staleClusters.length ? 'Bir cluster son koşuda taranamadı; değer önceki koşudan.' : ''
-  ]
-    .filter(Boolean)
-    .join('\n');
-  // Kırmızı çelişki ÖNCE: ikisi birlikteyse sayılı uyarı rozeti onu satırın dışına itmesin.
-  const rozetler = [
-    a.agCelisme && (
-      <Rozet ton="kotu" testId="ag-celisme">
-        RP'de tanımlı
-      </Rozet>
-    ),
-    celisik && (
-      <Rozet ton="uyari" testId="ag-envanter-farkli">
-        envanter farklı{a.agCelisikRoute ? ` (${a.agCelisikRoute})` : ''}
-      </Rozet>
-    ),
-    // Route kaynağı gizlenmez: networkDomain anahtarı yoksa ya da kullanılamadığında sınıf route'tan geldi.
-    a.agSinifi?.kaynak === 'route' && (
-      <Rozet ton="bilgi" testId="ag-route-yedek">
-        route'tan
-      </Rozet>
-    )
-  ];
+  if (s === 'diger') {
+    return (
+      <span
+        style={{ color: SOLUK }}
+        data-testid="ag-belirsiz"
+        title={`Ağ sınıfı belirlenemedi${a.agSinifi?.sebep ? `: ${agSebepMetni(a.agSinifi.sebep)}` : ''}; internet ya da intranet sayılmaz.`}
+      >
+        —
+      </span>
+    );
+  }
   return (
-    <Hucre ipucu={title} rozetler={rozetler}>
-      {s === 'diger' ? (
-        <Rozet ton="uyari" olcum>
-          ölçülemedi
-        </Rozet>
-      ) : (
-        <span
-          style={{
-            color: s === 'internet' ? 'var(--text-primary)' : 'var(--text-secondary)',
-            fontWeight: s === 'internet' ? 600 : 400
-          }}
-        >
-          {AG_ADI[s]}
-        </span>
-      )}
-    </Hucre>
+    <span
+      data-testid="ag"
+      title={agKaynakMetni(a.agSinifi) || undefined}
+      style={{
+        color: s === 'internet' ? 'var(--text-primary)' : 'var(--text-secondary)',
+        fontWeight: s === 'internet' ? 600 : 400
+      }}
+    >
+      {AG_ADI[s]}
+    </span>
   );
 }
 
@@ -1064,7 +1033,7 @@ function RpAyrinti({
           </button>
         </div>
       )}
-      <div style={{ color: 'var(--text-secondary)' }}>
+      <div style={{ color: 'var(--text-secondary)' }} data-testid="ayrinti-ag">
         <b>Ağ</b>:{' '}
         {agSinifOf(a) === 'diger'
           ? `ölçülemedi${a.agSinifi?.sebep ? ` (${agSebepMetni(a.agSinifi.sebep)})` : ''}`
@@ -1392,52 +1361,6 @@ function NamespaceHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   );
 }
 
-/**
- * Route sütunu (I34): cluster kapsamı "4/4 Tam" / "3/4 Kısmi". Payda ortamın katalogdaki TARANABİLEN cluster'ları;
- * ERİŞİLEMEYEN cluster paydaya GİRMEZ (üretimde 12 cluster login'de düşüyor; onun yüzünden "Kısmi" demek uydurma bir
- * eksiklik raporu olurdu), ayrıca yazılır. Eski veri sunucudan: son koşusu başarısız cluster'ın satırı önceki bir
- * koşudan (staleClusters). Cluster listesinin tamamı ipucunda ve satır açılımında.
- */
-function RouteHucre({ a }: Readonly<{ a: NgSpaApp }>) {
-  const eski = a.clusters.filter((c) => a.staleClusters.includes(c)).length;
-  const k = routeKapsami(a);
-  const ipucu = [
-    `Cluster'lar (${a.clusters.length}):`,
-    ...a.clusters.map((c) => (a.staleClusters.includes(c) ? `${c} · önceki koşudan` : c)),
-    eski ? '"Önceki koşudan": cluster son koşusunda taranamadı; veri önceki bir koşudan.' : '',
-    k.olcum
-      ? 'Kapsam oranı ÖLÇÜLEMEDİ: ortam tek bir cluster ortamına çözülemedi ya da katalog okunamadı.'
-      : `Kapsam: ortamın ${a.kapsamToplam} taranabilen cluster'ından ${a.kapsamVar}'inde var.`,
-    a.kapsamBakilamayan
-      ? `${a.kapsamBakilamayan} cluster'a hiç bakılamadı (login/DNS/yetki) — paydaya GİRMEZ, ` +
-        'orada var mı yok mu bilinmiyor.'
-      : ''
-  ]
-    .filter(Boolean)
-    .join('\n');
-  return (
-    <Hucre
-      ipucu={ipucu}
-      rozetler={[
-        a.kapsamBakilamayan > 0 && (
-          <Rozet ton="bilgi">{a.kapsamBakilamayan} cluster ölçülemedi</Rozet>
-        ),
-        eski > 0 && (
-          <Rozet ton="uyari">
-            {eski === a.clusters.length
-              ? 'önceki koşudan'
-              : `${eski}/${a.clusters.length} önceki koşudan`}
-          </Rozet>
-        )
-      ]}
-    >
-      <Rozet ton={k.ton || 'notr'} olcum={k.olcum} testId="route-kapsam">
-        {k.metin}
-      </Rozet>
-    </Hucre>
-  );
-}
-
 /** Açılımda adreslerin (yoksa route adlarının) ve cluster'ların TAMAMI, SPA kanıtı ve keşif notları. */
 function UygulamaAyrinti({ a }: Readonly<{ a: NgSpaApp }>) {
   const liste = a.hosts.length ? a.hosts : a.routes;
@@ -1569,9 +1492,6 @@ function OzetAyrinti({
           </span>
         </>
       )}
-      {oz.durum === 'satir' && esitleFilolari(oz.satir).length > 0 && (
-        <EsitleSatiri satir={oz.satir} />
-      )}
       {oz.durum === 'satir' &&
         nedenler(oz.satir).map((x) => (
           <Fragment key={x.baslik}>
@@ -1584,60 +1504,104 @@ function OzetAyrinti({
 }
 
 /**
- * Eşitleme (Q1 / I58, 2026-12-04): sürümü filoda ya da OpenShift'ten farklı PROD uygulamanın açılımında; düğme yalnız
- * Admin'e çizilir (EsitleDugmesi kendisi denetler), diğerine satır da çizilmez.
+ * İstek (7g): YALNIZ OpenShift router route metriği (Thanos / Prometheus; 2026-12-08 kullanıcı kararı). Dynatrace
+ * yedeği yok, kaynak etiketi yazılmaz; route düzeyi karar veremezse ölçülemedi (spaIntranetEnvanterSaf
+ * ocpIstekKarari yalnizOpenShift).
  */
-function EsitleSatiri({ satir }: Readonly<{ satir: SpaOzetSatir }>) {
-  if (!useYonetici()) {
-    return null;
-  }
-  return (
-    <>
-      <b>Eşitleme</b>
-      <span data-alan="esitle">
-        <EsitleDugmesi satir={satir} />
-      </span>
-    </>
-  );
-}
-
-/** İstek (7g): OpenShift route trafiği, karar veremezse Dynatrace; kaynak hücrede (spaIntranetEnvanterSaf). */
 function IstekYediHucre({ k }: Readonly<{ k: IstekKarari }>) {
   return (
     <Hucre ipucu={k.ipucu}>
       <span className="tabular-nums" data-testid="istek-7g">
         <KararMetni k={{ ...k, ipucu: '' }} />
-        {k.kaynak && (
-          <span className="ml-1 text-[10px]" style={{ color: SOLUK }} data-testid="istek-kaynak">
-            {k.kaynak}
-          </span>
-        )}
       </span>
     </Hucre>
   );
 }
 
-/** Nginx hücresi (P4b): servis başına satır, her biri kendi eşitliğiyle; tek karar (non-PROD / yok / ölçülemedi). */
-function NginxHucre({ n }: Readonly<{ n: NginxKarari }>) {
-  if (n.tek) {
-    return (
-      <Hucre ipucu={n.tek.ipucu}>
-        <span data-testid="nginx">
-          <KararMetni k={{ ...n.tek, ipucu: '' }} />
-        </span>
-      </Hucre>
-    );
-  }
+/**
+ * RVP Durumu (2026-12-08): uygulamanın tanımlı olduğu her internet reverse proxy servisi (okunur adla) ve o
+ * servisin isteği; tanımlı değil / ölçülemedi / kapsam dışı tek karar (spaUygulamaPaketSaf rvpDurumu).
+ */
+function RvpHucre({ a, k }: Readonly<{ a: NgSpaApp; k?: NgSpaRpKapsam | null }>) {
+  const r = rvpDurumu(a, a.rp === 'olculemedi' || a.rp === 'kapsam-disi' ? rpNedenMetni(a, k) : '');
   return (
-    <span className="flex flex-col gap-0.5" data-testid="nginx">
-      {n.servisler.map((x) => (
-        <span key={x.ad} className="whitespace-nowrap" data-servis={x.ad} title={x.k.ipucu}>
+    <span className="flex flex-col gap-0.5" data-testid="rvp" data-rp={a.rp}>
+      {r.servisler.map((x) => (
+        <span
+          key={x.anahtar}
+          className="whitespace-nowrap"
+          data-servis={x.anahtar}
+          title={`${x.anahtar}
+${x.istek.ipucu}`}
+        >
           <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
             {x.ad}
           </span>{' '}
-          <KararMetni k={{ ...x.k, ipucu: '' }} />
+          <KararMetni k={{ ...x.istek, ipucu: '' }} />
         </span>
       ))}
+      {r.adsiz > 0 && (
+        <span className="whitespace-nowrap text-[10px]" style={{ color: SOLUK }}>
+          + {r.adsiz} tanımın servis adı çözülemedi
+        </span>
+      )}
+      {r.tek && <KararMetni k={r.tek} />}
+    </span>
+  );
+}
+
+/**
+ * Eşitle (2026-12-08, kullanıcı: "Eşitle butonuna bastığım an Nginx sunucularında paket OpenShift'tekiyle birebir aynı
+ * olsun; uygulama OpenShift'tekinden farklıysa ya da sunucular kendi arasında farklıysa"). Düğme yalnız Admin'e ve yalnız
+ * fark varken (spaUygulamaPaketSaf esitleDurumu: filoda birden çok sürüm / eksik sunucu / OpenShift farkı; taze ölçümle;
+ * bayat döküm ya da okunamayan özet "ölçülemedi", fark yok DENMEZ). Plan + "PROD" onayı Nginx filoları ile aynı akış
+ * (EsitleDugmesi). Admin olmayan "fark var" görür. Tıklama satırı açmaz.
+ */
+function EsitleHucre({ oz, ortam }: Readonly<{ oz: OzetBagi; ortam: string | null }>) {
+  const yonetici = useYonetici();
+  const d = esitleDurumu(oz, ortam);
+  switch (d.tur) {
+    case 'yukleniyor':
+      return <span style={{ color: SOLUK }}>…</span>;
+    case 'olculemedi':
+      return (
+        <Rozet ton="uyari" olcum testId="esitle-olculemedi" ipucu={d.ipucu}>
+          ölçülemedi
+        </Rozet>
+      );
+    case 'kapsam-disi':
+      return (
+        <span style={{ color: SOLUK }} title="Eşitleme yalnız PROD Nginx filolarında yapılır.">
+          kapsam dışı
+        </span>
+      );
+    case 'gerekmiyor':
+      return (
+        <span
+          style={{ color: SOLUK }}
+          data-testid="esitle-yok"
+          title="Eşitleme gerekmiyor: Nginx sunucularındaki paket kendi arasında ve OpenShift ile farklı değil."
+        >
+          —
+        </span>
+      );
+  }
+  if (!yonetici) {
+    return (
+      <Rozet ton="uyari" testId="esitle-fark" ipucu="Eşitleme yalnız Admin tarafından başlatılır.">
+        fark var
+      </Rozet>
+    );
+  }
+  return (
+    // Düğme ve açtığı pencere satır tıklamasını tetiklemesin (pencere React ağacında satırın içinde).
+    <span
+      data-alan="esitle"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      role="presentation"
+    >
+      <EsitleDugmesi satir={oz.durum === 'satir' ? oz.satir : null} />
     </span>
   );
 }
@@ -1705,72 +1669,15 @@ function EkipHucre({ oz }: Readonly<{ oz: OzetBagi }>) {
   );
 }
 
-/** Sorun (I53): satırın sorunları çip; özet satırı yoksa ölçülemedi ("sorunsuz" denmez). */
-function SorunHucre({ oz }: Readonly<{ oz: OzetBagi }>) {
-  if (oz.durum === 'yukleniyor') {
-    return <span style={{ color: SOLUK }}>…</span>;
-  }
-  if (oz.durum !== 'satir') {
-    return (
-      <Rozet
-        ton="uyari"
-        olcum
-        testId="sorun-olculemedi"
-        ipucu={
-          oz.durum === 'hata'
-            ? `SPA özeti okunamadı: ${oz.sebep}`
-            : 'Uygulama SPA özetinde yok; sorunları ölçülemedi ("sorunsuz" denmez).'
-        }
-      >
-        ölçülemedi
-      </Rozet>
-    );
-  }
-  const cipler = sorunCipleri(oz.satir);
-  if (!cipler.length) {
-    return (
-      <span
-        style={{ color: SOLUK }}
-        title="Ölçülen sorulardan hiçbirinde sorun yok."
-        data-testid="sorun-yok"
-      >
-        —
-      </span>
-    );
-  }
-  return (
-    <span className="flex flex-wrap gap-1" data-testid="sorunlar">
-      {cipler.map((c) => (
-        <Rozet
-          key={c.metin}
-          ton={CIP_TONU[c.ton]}
-          olcum={c.ton === 'neutral'}
-          ipucu={c.title || undefined}
-        >
-          {c.metin}
-        </Rozet>
-      ))}
-    </span>
-  );
-}
-
 // ── KOLON DÜZENİ (2026-10-03; 2026-12-04 I34) ──────────────────────────────────────────
 // Başlık VE satır AYNI listeden (görünür kolonlar) çizilir: sıra, colSpan ve hücre sayısı
 // tek kaynaktan; gizlenen kolon ikisinden birlikte düşer.
-// 2026-12-04 (kullanıcı kararı P4, I34): Namespace | Uygulama | Ortam | Ağ | İstek (7g) | Route | Nginx | Sürüm |
-// Ekip | Sorun. Reverse proxy grubu, Paket / OpenShift, Route envanteri, Adresler ve Cluster'lar satır açılımına
-// taşındı; eski kayıtlı görünümdeki bilinmeyen kolon atlanır (gorunumOku).
+// 2026-12-08 (kullanıcı: "Uygulamalar bölümündeki karmaşıklığa artık bir son verelim"): Namespace | Uygulama | Ortam |
+// Ağ | İstek (7g) | Sürüm (Nginx / OpenShift) | Ekip | RVP Durumu | Eşitle. Route, Nginx ve Sorun kolonları kalktı
+// (route envanteri, Nginx servis eşitliği ve sorun nedenleri satır açılımında; Sorun süzgeci yerinde). Eski kayıtlı
+// görünümdeki bilinmeyen kolon atlanır (gorunumOku).
 type KolonId =
-  | 'namespace'
-  | 'uygulama'
-  | 'ortam'
-  | 'ag'
-  | 'istek'
-  | 'route'
-  | 'nginx'
-  | 'surum'
-  | 'ekip'
-  | 'sorun';
+  'namespace' | 'uygulama' | 'ortam' | 'ag' | 'istek' | 'surum' | 'ekip' | 'rvp' | 'esitle';
 interface KolonTanim {
   id: KolonId;
   baslik: string;
@@ -1792,7 +1699,7 @@ const KOLONLAR: readonly KolonTanim[] = [
     id: 'uygulama',
     baslik: 'Uygulama',
     ipucu:
-      "Uygulama adı (pod adı değil). Satıra tıklayınca adresler, cluster'lar, route envanteri, reverse proxy, Dynatrace isteği, non-PROD karşılığı ve hükümlerin nedenleri açılır. Rozetlerde kesik çerçeve = ölçülemedi (yok / tanımsız değil)."
+      "Uygulama adı (pod adı değil). Satıra tıklayınca adresler, cluster'lar, route envanteri, reverse proxy ayrıntısı, Dynatrace isteği, non-PROD karşılığı ve hükümlerin nedenleri açılır. Rozetlerde kesik çerçeve = ölçülemedi (yok / tanımsız değil)."
   },
   {
     id: 'ortam',
@@ -1803,7 +1710,7 @@ const KOLONLAR: readonly KolonTanim[] = [
     id: 'ag',
     baslik: 'Ağ',
     ipucu:
-      'Özet ile aynı sınıf: networkDomain internet → internet, intranet → intranet. networkDomain anahtarı yoksa route TLS tipinden (passthrough → internet, reencrypt → intranet; edge / TLS’siz → Diğer). Ölçülemeyen sınıf internet sayılmaz. Route TLS tipi ipucunda.'
+      'Internet ya da Intranet. networkDomain anahtarından; yoksa route TLS tipinden (passthrough → internet, reencrypt → intranet). Belirlenemeyen "—" (internet ya da intranet sayılmaz).'
   },
   {
     id: 'istek',
@@ -1811,29 +1718,14 @@ const KOLONLAR: readonly KolonTanim[] = [
     sag: true,
     gizlenebilir: true,
     ipucu:
-      'Son 7 gün: önce OpenShift router route trafiği (uygulamanın tüm uzun route’ları, PROD); route düzeyi karar veremezse Dynatrace (pod / servis çağrıları). Kaynak hücrede yazar; ölçülemedi "0" değildir.'
-  },
-  {
-    id: 'route',
-    baslik: 'Route',
-    alt: 'cluster kapsamı',
-    gizlenebilir: true,
-    ipucu:
-      "Route ortamın kaç cluster'ında var: 4/4 Tam, 3/4 Kısmi (erişilemeyen cluster paydaya girmez). Cluster listesi ipucunda ve satır açılımında."
-  },
-  {
-    id: 'nginx',
-    baslik: 'Nginx',
-    alt: 'servis · eşitlik',
-    ipucu:
-      'PROD: uygulamanın tanımlı olduğu HER Nginx servisi (Glomo, Openbanking ...) ve paketin o servisin tüm sunucularında aynı olup olmadığı. Non-PROD: kurum ayarındaki non-PROD Nginx sunucularının dizin taraması ve internet RP tanımı.'
+      'Son 7 gün, yalnız OpenShift router route metriği (Thanos / Prometheus; uygulamanın tüm uzun route’ları, PROD). Route düzeyi karar veremezse ölçülemedi; ölçülemedi "0" değildir.'
   },
   {
     id: 'surum',
     baslik: 'Sürüm',
     alt: 'Nginx / OpenShift',
     ipucu:
-      "Nginx'teki paket sürümü ile OpenShift'teki sürüm (PROD imaj etiketi) yan yana ve açık hüküm: aynı / farklı. Yalnız PROD'da okunur; PROD dışı kapsam dışı."
+      "Nginx'teki paket sürümü ile OpenShift'teki sürüm (PROD imaj etiketi) yan yana ve açık hüküm: aynı / farklı. Nginx dökümü bayatsa son bilinen sürüm \"(bayat)\" ekiyle, hüküm verilmez. Yalnız PROD'da okunur; PROD dışı kapsam dışı."
   },
   {
     id: 'ekip',
@@ -1843,10 +1735,16 @@ const KOLONLAR: readonly KolonTanim[] = [
       'Sorumlu ekip: uygulamanın sahibi; bulunamazsa namespace sahibi (işaretli). Okunamadı ile bilinmiyor ayrı.'
   },
   {
-    id: 'sorun',
-    baslik: 'Sorun',
+    id: 'rvp',
+    baslik: 'RVP Durumu',
     ipucu:
-      'Satırın sorunları (SPA özeti; Sorun süzgeci ile aynı kaynak). Uygulama özette yoksa ölçülemedi ("sorunsuz" denmez).'
+      'Uygulamanın tanımlı olduğu internet reverse proxy servis(ler)i ve her servisin son 7 gündeki isteği (RP access log). Yalnız internet SPA; intranet "—".'
+  },
+  {
+    id: 'esitle',
+    baslik: 'Eşitle',
+    ipucu:
+      "Nginx sunucularındaki paket kendi arasında ya da OpenShift'tekinden farklıysa (yalnız PROD, taze ölçüm): düğme paketi OpenShift'teki sürümle birebir aynı yapar (plan, ardından PROD onayı). Yalnız Admin başlatır."
   }
 ];
 const KOLON = Object.fromEntries(KOLONLAR.map((k) => [k.id, k])) as Record<KolonId, KolonTanim>;
@@ -1856,7 +1754,7 @@ const kolonSinifi = (id: KolonId) =>
   [id === 'namespace' ? 'ng-yapiskan' : '', KOLON[id].sag ? 'ng-sag' : '']
     .filter(Boolean)
     .join(' ') || undefined;
-/** Artan genişliği alan TEK kolon: son görünür kolon (Sorun). Ötekiler içerik kadar. */
+/** Artan genişliği alan TEK kolon: son görünür kolon (Eşitle). Ötekiler içerik kadar. */
 const esneyenKolon = (gorunur: readonly KolonId[]): KolonId | undefined =>
   gorunur[gorunur.length - 1];
 
@@ -1866,7 +1764,7 @@ interface SatirGirdisi {
   acik: boolean;
   oz: OzetBagi;
   istek: IstekKarari;
-  nginx: NginxKarari;
+  k?: NgSpaRpKapsam | null;
 }
 
 function hucreIcerigi(id: KolonId, g: SatirGirdisi): ReactNode {
@@ -1891,16 +1789,14 @@ function hucreIcerigi(id: KolonId, g: SatirGirdisi): ReactNode {
       return <AgHucre a={a} />;
     case 'istek':
       return <IstekYediHucre k={g.istek} />;
-    case 'route':
-      return <RouteHucre a={a} />;
-    case 'nginx':
-      return <NginxHucre n={g.nginx} />;
     case 'surum':
       return <SurumHucre s={surumKarsilastirmasi(oz, a.env)} />;
     case 'ekip':
       return <EkipHucre oz={oz} />;
-    case 'sorun':
-      return <SorunHucre oz={oz} />;
+    case 'rvp':
+      return <RvpHucre a={a} k={g.k} />;
+    case 'esitle':
+      return <EsitleHucre oz={oz} ortam={a.env} />;
   }
 }
 
@@ -1998,11 +1894,12 @@ const sayac = <K extends string>(apps: NgSpaApp[], f: (a: NgSpaApp) => K) =>
   }, {});
 
 const anahtar = (a: NgSpaApp) => `${a.namespace}|${a.application}`;
+/** İstek (7g) yalnız OpenShift route metriğinden (Dynatrace yedeği yok; 2026-12-08). */
+const YALNIZ_OPENSHIFT = { yalnizOpenShift: true } as const;
 /** Özette satırı olmayan uygulamanın bağlantısı (sabit nesne: memo'lu satır gereksiz çizilmez). */
 const SATIR_YOK: OzetBagi = { durum: 'satir-yok' };
 
 interface SpaSatirProps extends SatirGirdisi {
-  k?: NgSpaRpKapsam | null;
   /** SABIT referans (useCallback): degisirse memo her satiri yeniden cizer. */
   onSec: (key: string) => void;
   surum: number;
@@ -2031,7 +1928,6 @@ const SpaSatir = memo(function SpaSatir({
   acik,
   oz,
   istek,
-  nginx,
   k,
   onSec,
   surum,
@@ -2044,7 +1940,7 @@ const SpaSatir = memo(function SpaSatir({
   baglar,
   onOpen
 }: SpaSatirProps) {
-  const g: SatirGirdisi = { a, acik, oz, istek, nginx };
+  const g: SatirGirdisi = { a, acik, oz, istek, k };
   return (
     <Fragment>
       <tr
@@ -2145,7 +2041,7 @@ function YogunlukSecimi({
 }
 
 /**
- * "Kolonlar" menüsü: İstek (7g) / Route / Ekip gizlenebilir. Klavye: düğme Enter/Space ile açılır, Tab onay
+ * "Kolonlar" menüsü: İstek (7g) / Ekip gizlenebilir. Klavye: düğme Enter/Space ile açılır, Tab onay
  * kutularına geçer, Esc kapatıp odağı düğmeye döndürür; dışarı tıklamak kapatır.
  */
 function KolonMenusu({
@@ -2192,7 +2088,7 @@ function KolonMenusu({
         onClick={() => setAcik((v) => !v)}
         className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border rounded-lg"
         style={{ borderColor: 'var(--border)' }}
-        title="İstek (7g), Route ve Ekip kolonlarını gizle / göster"
+        title="İstek (7g) ve Ekip kolonlarını gizle / göster"
       >
         <ViewColumnsIcon className="w-3.5 h-3.5" aria-hidden="true" /> Kolonlar
         {gizli.length ? ` (${gizli.length} gizli)` : ''}
@@ -2220,7 +2116,7 @@ function KolonMenusu({
             </label>
           ))}
           <div className="pt-1 text-[10px]" style={{ color: SOLUK }}>
-            Namespace, Uygulama, Ortam, Ağ, Nginx, Sürüm ve Sorun kolonları her zaman görünür.
+            Namespace, Uygulama, Ortam, Ağ, Sürüm, RVP Durumu ve Eşitle kolonları her zaman görünür.
           </div>
         </div>
       )}
@@ -2229,7 +2125,7 @@ function KolonMenusu({
 }
 
 // ── CSV (2026-12-04) ──────────────────────────────────────────────────────────────────────
-// Önce tablonun sütunları (aynı sırada), sonra satır açılımındaki ayrıntılar (eski CSV'nin sütunları). Ölçülemeyen
+// Önce tablonun sütunları (aynı sırada; 2026-12-08 düzeni), sonra satır açılımındaki ayrıntılar (eski CSV'nin sütunları). Ölçülemeyen
 // hiçbir hücre 0 yazmaz: karar metni ya da kod ("ölçülemedi", "kısmi", "≥ N", "kapsam-disi").
 const CSV_BASLIK = [
   'namespace',
@@ -2237,13 +2133,14 @@ const CSV_BASLIK = [
   'ortam',
   'ag_sinifi',
   'istek_7g',
-  'istek_kaynagi',
-  'route_kapsami',
-  'nginx',
   'nginx_surumu',
   'openshift_surumu',
   'surum_hukmu',
   'ekip',
+  'rvp_durumu',
+  'esitleme',
+  'route_kapsami',
+  'nginx',
   'sorunlar',
   'non_prod_karsiligi',
   'spa',
@@ -2313,11 +2210,13 @@ function csvSatiri(
     a.agSinifi?.deger || 'olculemedi',
     // OLCULEMEYEN SATIRA 0 YAZILMAZ: karar metni ("ölçülemedi", "kısmi", "≥ N").
     ist.metin === '…' ? '' : ist.metin,
-    ist.kaynak || '',
-    routeKapsami(a).metin,
-    nginxOf(a).csv,
     ...surumKarsilastirmasi(oz, a.env).csv,
     ekip,
+    rvpDurumu(a).csv,
+    // Eşitle sütunu: fark olan filolar (taze ölçüm); fark yoksa boş; ölçülemeyen kod.
+    esitleCsv(esitleDurumu(oz, a.env)),
+    routeKapsami(a).metin,
+    nginxOf(a).csv,
     sorunMetni,
     npMetin,
     spa,
@@ -2519,12 +2418,12 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
   const istekler = useMemo(() => {
     const m = new Map<string, IstekKarari>();
     for (const a of tumApps) {
-      m.set(anahtar(a), ocpIstekKarari(bagOf(a)));
+      m.set(anahtar(a), ocpIstekKarari(bagOf(a), YALNIZ_OPENSHIFT));
     }
     return m;
   }, [tumApps, bagOf]);
   const istekOf = useCallback(
-    (a: NgSpaApp) => istekler.get(anahtar(a)) || ocpIstekKarari(bagOf(a)),
+    (a: NgSpaApp) => istekler.get(anahtar(a)) || ocpIstekKarari(bagOf(a), YALNIZ_OPENSHIFT),
     [istekler, bagOf]
   );
   const nginxler = useMemo(() => {
@@ -2744,14 +2643,14 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
       {/* SPA OZETI okunamadi: ozetten gelen sutunlar olculemedi yazar; sebep burada da gorunur. */}
       {ozet.durum === 'hata' && (
         <div className={uyari} style={uyariRenk} data-testid="ozet-okunamadi">
-          SPA özeti okunamadı: {ozet.sebep} — İstek, Nginx, Sürüm, Ekip ve Sorun sütunları ile Sorun
-          ve atıl süzgeçlerinin sayıları "ölçülemedi" yazar.
+          SPA özeti okunamadı: {ozet.sebep} — İstek, Sürüm, Ekip ve Eşitle sütunları ile Sorun ve
+          atıl süzgeçlerinin sayıları "ölçülemedi" yazar.
         </div>
       )}
       {servisVeri.durum === 'hata' && (
         <div className={uyari} style={uyariRenk} data-testid="servis-okunamadi">
-          Nginx servis envanteri okunamadı: {servisVeri.sebep} — Nginx sütunu servis başına eşitlik
-          yerine özetin kurulum hükmünü yazar.
+          Nginx servis envanteri okunamadı: {servisVeri.sebep} — Servis süzgeci ve CSV'nin nginx
+          kolonu servis başına eşitlik yerine özetin kurulum hükmünü yazar.
         </div>
       )}
 
@@ -2973,7 +2872,6 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
                 acik={secili === anahtar(a)}
                 oz={bagOf(a)}
                 istek={istekOf(a)}
-                nginx={nginxOf(a)}
                 k={data?.rpKapsam}
                 onSec={onSec}
                 surum={surum}
