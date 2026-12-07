@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (repo hijyeni: kökteki yetim `x` dosyası, bekçinin kök kör noktası, 2026-12-07)
+
+- Kökte, içeriği yalnız "placeholder" olan `x` dosyası 2026-12-03'ten beri duruyordu (`400a1391`). Hiçbir yerden anılmıyor; silindi.
+- Bekçi onu görmüyordu: kökte yalnız `*.md` taranıyordu, uzantısız ad da hiçbir zaman "anılmaz". `scripts/repo-hijyeni.cjs`'e kök kapsamı eklendi: kökteki her dosya ya bir aracın adıyla bulduğu yapılandırma (`KOK_ARAC`, 24 dosya) ya da belge olmalı. Test RH4 (sentetik `x` ve `notlar.txt` yakalanır, alt dizin ve araç dosyası yakalanmaz; liste dar). Mutasyon: kök kapsamını kapatan mutant öldü.
+
 ### Fixed (Nginx Yük Testi › gece kuyruğu: aynı hedefe iki kuyruk yarışı, 2026-12-07)
 
 - Kuyruk oluşturma, "aynı hedefte aktif kuyruk var mı" kontrolü ile kuyruk / öğe / hazır yazımını tek veritabanı işleminde yapar; kontrol `WITH (UPDLOCK, HOLDLOCK)` ile hedef aralığını işlem bitene kadar kilitler (yeni dizin `IX_nlk_hedef`). Eskiden kontrol ile yazım ayrıydı: aynı anda gelen iki istek aynı sunucuya iki kuyruk açabilir, gece iki yük testi dinlenmesiz art arda koşabilirdi. Yazım yarıda kalırsa işlem geri alınır (eski "yarım kuyruğu HATALI kapat" adımı kalktı); yarım kalmış eski satır listede görünür ve İptal edilebilir.

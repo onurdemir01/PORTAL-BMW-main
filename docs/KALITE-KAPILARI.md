@@ -108,7 +108,8 @@ Repoda kullanılmayan dosya kalmaz; insan ya da ajan fark etmez.
 - **Repoya girmez:** tek seferlik teşhis betikleri; iş kaydı, PBI ve yol haritası (`.ai-workspace/backlog/`, git dışı); oturum raporları.
 - **Bekçi:** [`scripts/repo-hijyeni.cjs`](../scripts/repo-hijyeni.cjs). Testi `server/__tests__/repo-hijyeni.test.js`, K8 içinde CI'da koşar. Şunlar kırmızıdır:
   - hiçbir koddan, testten, yapılandırmadan ya da canlı belgeden ulaşılamayan belge ya da betik (birbirini anan iki bayat belge de dahil);
-  - yalnız testlerin yüklediği modül.
+  - yalnız testlerin yüklediği modül;
+  - kökte, bir aracın adıyla bulduğu yapılandırma (`KOK_ARAC`: `package.json`, `Dockerfile`, `.nvmrc` …) ya da belge (`*.md`) olmayan dosya. Yeni kök yapılandırması listeye gerekçesiyle eklenir.
 
   `CHANGELOG.md`'de anılmak kullanım sayılmaz.
 - **Bekçi bir alt sınırdır:** yorumda anılıp kullanılmayan dosyayı yakalamaz; onaylayıcı bakar.

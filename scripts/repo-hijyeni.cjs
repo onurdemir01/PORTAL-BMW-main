@@ -6,7 +6,10 @@
 // belge, betik ya da kaynak modulu kalmaz. Yeni dosya bir referansla gelir; isi biten dosya silinir
 // (git gecmisinde durur). Bu bekci kurali CI'da zorlar: `server/__tests__/repo-hijyeni.test.js`.
 //
-// Iki kapsam:
+// Uc kapsam:
+//   0. Kok dizin: kokteki her dosya ya bir arac / GitHub'in adiyla buldugu yapilandirma (KOK_ARAC), ya da
+//      asagidaki belge kapsaminda bir *.md'dir. Baska kok dosyasi (ornek: icerigi "placeholder" olan `x`,
+//      2026-12-03'te girdi) yetimdir: uzantisiz ad hicbir zaman "anilmaz", eski bekci onu hic gormuyordu.
 //   1. Belge ve betikler (docs/, kokteki *.md, scripts/, deploy/): kod, test, yapilandirma ve kok
 //      standart dosyalardan baslayan referans zinciriyle ULASILABILIR olmali. Birbirini anan iki
 //      bayat belge (A <-> B) disaridan kimse anmiyorsa ikisi de yetimdir.
@@ -34,6 +37,37 @@ const KOK_STANDART = new Set([
   'AGENTS.md',
   'CLAUDE.md',
   'GEMINI.md'
+]);
+
+/**
+ * Kokte adiyla bulunan arac / platform dosyalari (npm, git, Docker, Jenkins, GitHub, Vite, Vitest, TypeScript,
+ * ESLint, Prettier, Sonar, nvm, gitleaks, EditorConfig). Yeni kok yapilandirmasi buraya gerekcesiyle eklenir.
+ */
+const KOK_ARAC = new Set([
+  '.dockerignore',
+  '.editorconfig',
+  '.env.example',
+  '.git-blame-ignore-revs',
+  '.gitattributes',
+  '.gitignore',
+  '.gitleaks.toml',
+  '.nvmrc',
+  '.prettierignore',
+  '.prettierrc',
+  'CODEOWNERS',
+  'Dockerfile',
+  'Jenkinsfile',
+  'LICENSE',
+  'eslint.config.js',
+  'index.html',
+  'package-lock.json',
+  'package.json',
+  'sonar-project.properties',
+  'tsconfig.eslint.json',
+  'tsconfig.json',
+  'tsconfig.server-check.json',
+  'vite.config.ts',
+  'vitest.config.ts'
 ]);
 
 /** Testlerin ortak yardimcisi olup test agaci disinda duran moduller (gerekceli). */
@@ -125,7 +159,7 @@ function anilanlar(metin) {
  * Saf islev: dosya listesi + metin okuyucu -> yetimler.
  * @param {string[]} dosyalar izlenen dosyalar (repo kokune gore, '/' ayracli)
  * @param {(f: string) => string | null} oku metin (ikili / okunamayan dosya icin null)
- * @returns {{ dosya: string, tur: 'belge' | 'modul', neden: string }[]}
+ * @returns {{ dosya: string, tur: 'kok' | 'belge' | 'modul', neden: string }[]}
  */
 function yetimler(dosyalar, oku) {
   const anma = new Map();
@@ -156,6 +190,17 @@ function yetimler(dosyalar, oku) {
     return a.belirtec.has(ad);
   };
   const sonuc = [];
+
+  // 0. Kok dizin: arac yapilandirmasi ya da belge kapsaminda (*.md) olmayan kok dosyasi yetimdir.
+  for (const f of dosyalar) {
+    if (!f.includes('/') && !KOK_ARAC.has(f) && !belgeKapsami(f)) {
+      sonuc.push({
+        dosya: f,
+        tur: 'kok',
+        neden: 'kokte arac yapilandirmasi ya da belge degil (KOK_ARAC listesinde yok)'
+      });
+    }
+  }
 
   // 1. Belge ve betikler: kok kumesinden ulasilabilirlik (donguler disaridan anilmadikca yetim).
   const belgeler = dosyalar.filter(belgeKapsami);
@@ -251,5 +296,6 @@ module.exports = {
   anilanlar,
   uzantiliYollar,
   KOK_STANDART,
+  KOK_ARAC,
   YALNIZ_TEST_IZINLI
 };
