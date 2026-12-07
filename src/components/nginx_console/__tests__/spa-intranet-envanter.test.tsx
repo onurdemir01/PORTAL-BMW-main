@@ -3,7 +3,8 @@
 //
 //   IN1 satır = filodaki uygulama (servis sayfası yok); iki servis vhost'undaki uygulama tek satır; sınıfı
 //       intranet olmayan / özette olmayan varsayılan olarak etiketiyle listelenir (2026-12-03), "gizle" ile
-//       yalnız intranet sınıfı kalır; networkDomain beyanı olmadığı için internet sayılan ayrı etiketlenir
+//       yalnız intranet sınıfı kalır; networkDomain anahtarı olmayan uygulama internet SAYILMAZ (kullanıcı kararı
+//       2026-12-07): sınıfı route'tan gelir, ayrı "beyan yok" etiketi yok
 //   IN9 ölçülemeyen sunucunun nedeni ekranda yazılır (yalnız ipucunda değil)
 //   IN2 Sürüm ve Eşitlik Internet sekmesiyle aynı gösterim; ölçülemeyen sunucu varken "eşit" yazmaz
 //   IN3 OpenShift'te istek: route sayısı (kaynak OpenShift); route 0 ölçüldüyse 0; route ölçülemezse Dynatrace
@@ -73,7 +74,6 @@ const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => 
     networkDomain: {
       deger: 'intranet',
       durum: 'var',
-      varsayilan: false,
       eksikCluster: 0,
       eslesme: 'dogrudan',
       namespace: ns,
@@ -178,14 +178,14 @@ const ozetSatiri = (
   app: string,
   trafik: Partial<SpaOzetSatir['trafik']>,
   sinif: 'internet' | 'intranet' | 'olculemedi' = 'intranet',
-  kaynak: 'nd' | 'nd-varsayilan' = 'nd'
+  kaynak: 'nd' | 'route' = 'nd'
 ) =>
   ({
     anahtar: `ic-prod|${app}`,
     ortam: 'prod',
     namespace: 'ic-prod',
     uygulama: app,
-    agSinifi: { deger: sinif, kaynak, sebep: null },
+    agSinifi: { deger: sinif, kaynak, sebep: kaynak === 'route' ? 'nd-yok' : null },
     surum: null,
     ocpSurum: {
       durum: 'esit',
@@ -234,7 +234,8 @@ const OZET_YANITI = {
       ocp: ocpIstek({ route: 2, olculemedi: 1, req7: 5, altSinir: true })
     }),
     ozetSatiri('dis-app', { ocp: ocpIstek({ req7: 1 }) }, 'internet'),
-    ozetSatiri('beyansiz-app', { ocp: ocpIstek({ req7: 2 }) }, 'internet', 'nd-varsayilan')
+    // networkDomain anahtarı yok + passthrough route: sınıf route'tan internet (kural 2026-12-07).
+    ozetSatiri('beyansiz-app', { ocp: ocpIstek({ req7: 2 }) }, 'internet', 'route')
   ]
 };
 
@@ -319,14 +320,14 @@ describe('Nginx filoları › Intranet', () => {
     expect(screen.getByTestId('intranet-sayi-etiket').textContent).toBe('intranet SPA');
     const diger = screen.getByTestId('intranet-diger');
     expect(diger.textContent).toContain('+3 uygulama daha');
-    expect(diger.textContent).toContain('1 sınıfı internet,');
-    expect(diger.textContent).toContain('1 sınıfı internet (networkDomain beyanı yok)');
+    expect(diger.textContent).toContain('2 sınıfı internet,');
+    expect(diger.textContent).not.toContain('beyanı yok');
     expect(diger.textContent).toContain('1 SPA özetinde yok');
     expect(within(satirOf('dis-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
       'sınıfı internet'
     );
     expect(within(satirOf('beyansiz-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
-      'sınıfı internet (networkDomain beyanı yok)'
+      'sınıfı internet'
     );
     expect(within(satirOf('kayip-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
       'SPA özetinde yok'

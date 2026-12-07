@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (SPA ağ sınıfı: networkDomain anahtarı yoksa internet sayılmaz, 2026-12-07)
+
+- Kullanıcı kararı (2026-12-01 "anahtar yok = internet" kuralının yerine): ConfigMap'te (application.json / config.json) networkDomain anahtarı yoksa uygulama internet **sayılmaz**; sınıf iki kipte de (geçiş ve kalıcı) uzun route TLS tipinden gelir: passthrough → internet, reencrypt → intranet; edge / TLS'siz / yalnız kısa DNS → sınıf yok (ekranda "Diğer"). Anahtar varsa yine o kazanır, route çelişirse yalnız uyumsuzluk bulgusu. Bayat / ölçülemeyen networkDomain davranışı değişmedi. Neden: taze taramada anahtarı olmayan satır çoğunluktaydı; eski kural yüzünden Nginx Hub › SPA Uygulamaları'nda PROD uygulamalarının neredeyse hepsi Internet görünüyordu.
+- Sunucu: `ndEtkin` anahtar yokta değer vermez (`durum: 'yok'`, `olculdu: true`, sebep `nd-yok`; "ölçülemedi" uyarısı çıkmaz), `sinifKarari` route'a geçer, `agSinifi` kaynağı `route` + sebep `nd-yok`. `nd-varsayilan` kaynağı, `beyan-eksik` alt etiketi, `uyumsuzluk.beyanEksik`, `varsayilan` alanları ve `ND_VARSAYILAN` kalktı. Servis envanteri (Kural B) anahtarsız uygulamada route sınıfını kullanır; route da sınıf vermiyorsa `bilinmiyor` (`nd-yok-route-yok`); `intranet-filo-varsayilan` ihlali kalktı. App Hub networkDomain özeti anahtar yokta `etkin: null` döner; bir PROD cluster'da anahtar var, ötekinde yoksa anahtar kazanır (anahtarsız cluster karşılaştırmaya girmez, `farkli` değil). Anahtar yok ve route sınıf vermiyorsa ağ sınıfı sebebi route sınıfını taşır (`nd-yok-route-<karisik|diger|bilinmiyor|yok>`); servis envanterinde route hiç ölçülmediyse sebep `nd-yok-route-olculemedi`.
+- Ekran: Ağ ipucu "networkDomain anahtarı yok; route TLS tipinden." der (yedek metninden ayrı); sınıf çıkmadıysa nedeni route sınıfıyla yazar (edge / karışık / okunamadı / route yok); Nginx filoları › Intranet'teki "sınıfı internet (networkDomain beyanı yok)" etiketi kalktı. `docs/KURUM-AYARI.md` ve App Hub playbook README'si güncellendi.
+
 ### Changed (K19: test dosyalarındaki bütün bulgular, tip düzeyi temizlik, 2026-12-06)
 
 - **Test kapsamlı kurallar (test dosyalarında kalan tek bulgular, 624 → 0):**

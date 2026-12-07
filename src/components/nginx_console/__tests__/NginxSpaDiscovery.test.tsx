@@ -312,7 +312,6 @@ const OZ = (uygulama: string, o: OzSatir = {}, namespace = 'odeme-prod'): OzSati
       deger: 'internet',
       ham: 'internet',
       durum: 'var',
-      varsayilan: false,
       olculdu: true,
       bayat: false,
       sebep: null,
@@ -324,7 +323,6 @@ const OZ = (uygulama: string, o: OzSatir = {}, namespace = 'odeme-prod'): OzSati
       isSinifi: 'internet',
       sinifKaynak: 'nd+route',
       uyumsuzluk: null,
-      altEtiket: null,
       uyarilar: [],
       kip: 'gecis'
     },
@@ -1569,7 +1567,8 @@ const IKINCI_FIXTURE = (): Partial<NgSpaApp>[] => [
     weakEvidence: true,
     istek: 'var',
     reqShown: 5,
-    agSinifi: { deger: 'internet', kaynak: 'nd-varsayilan', sebep: null }
+    // networkDomain anahtarı yok (kullanıcı kararı 2026-12-07): sınıf route TLS tipinden (passthrough → internet).
+    agSinifi: { deger: 'internet', kaynak: 'route', sebep: 'nd-yok' }
   }),
   elle({ application: 'miss-ui', pattern: 'uymuyor', patternMiss: true }),
   // networkDomain kullanılamadı: sınıf route'tan (yedek) — 2. satırda "route'tan" rozeti.
@@ -1579,7 +1578,21 @@ const IKINCI_FIXTURE = (): Partial<NgSpaApp>[] => [
     agSay: { passthrough: 1, reencrypt: 1 },
     agSinifi: { deger: 'internet', kaynak: 'route', sebep: null }
   }),
-  elle({ application: 'dig-ui', ag: 'diger', agSay: { edge: 1 }, rp: 'uygulanamaz' }),
+  // Anahtar yok + yalnız edge route: sınıf yok (Diğer), internet SAYILMAZ (kullanıcı kararı 2026-12-07).
+  elle({
+    application: 'dig-ui',
+    ag: 'diger',
+    agSay: { edge: 1 },
+    rp: 'uygulanamaz',
+    agSinifi: { deger: 'olculemedi', kaynak: null, sebep: 'nd-yok-route-diger' }
+  }),
+  // Anahtar yok + karışık route: sınıf yok; ipucu "edge" DEMEZ, karışık route der.
+  elle({
+    application: 'karyok-ui',
+    ag: 'karisik',
+    agSay: { passthrough: 1, reencrypt: 1 },
+    agSinifi: { deger: 'olculemedi', kaynak: null, sebep: 'nd-yok-route-karisik' }
+  }),
   elle({
     application: 'bil-ui',
     ag: 'bilinmiyor',
@@ -1715,8 +1728,20 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
     expect(parcalar(hucre(satirOf(container, 'kar-ui'), 'ag'))).toEqual([['rozet', "route'tan"]]);
     expect(ipucu(hucre(satirOf(container, 'kar-ui'), 'ag'))).toContain('Route TLS: karışık');
     expect(ipucu(hucre(satirOf(container, 'zayif-ui'), 'ag'))).toContain(
-      'networkDomain etiketi yok → internet'
+      'Ağ: Internet — networkDomain anahtarı yok; route TLS tipinden.'
     );
+    expect(ipucu(hucre(satirOf(container, 'zayif-ui'), 'ag'))).not.toContain('kullanılamadı');
+    expect(ipucu(hucre(satirOf(container, 'kar-ui'), 'ag'))).toContain(
+      'networkDomain kullanılamadı; route TLS tipinden (yedek).'
+    );
+    expect(ipucu(hucre(satirOf(container, 'dig-ui'), 'ag'))).toContain(
+      'Ağ sınıfı ölçülemedi: networkDomain anahtarı yok ve uzun route yalnız edge / TLS’siz'
+    );
+    expect(ilkSatir('karyok-ui', 'ag')).toBe('ölçülemedi');
+    expect(ipucu(hucre(satirOf(container, 'karyok-ui'), 'ag'))).toContain(
+      'Ağ sınıfı ölçülemedi: networkDomain anahtarı yok ve uzun route karışık (passthrough + reencrypt birlikte)'
+    );
+    expect(ipucu(hucre(satirOf(container, 'karyok-ui'), 'ag'))).not.toContain('edge');
     expect(ipucu(hucre(satirOf(container, 'bil-ui'), 'ag'))).toContain(
       'Ağ sınıfı ölçülemedi: networkDomain bayat'
     );
@@ -2096,7 +2121,6 @@ const SRV = (app: string, surumler: (string | null)[]) => {
     networkDomain: {
       deger: 'internet',
       durum: 'var',
-      varsayilan: false,
       eksikCluster: 0,
       eslesme: 'prod-eki',
       namespace: 'odeme-prod',

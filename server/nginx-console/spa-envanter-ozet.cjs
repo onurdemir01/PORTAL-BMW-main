@@ -5,12 +5,15 @@
 //   SPA     container'da nginx. Olculen is yuku TANIMI: spec'te nginx-start.sh = guclu kanit; yalniz imaj
 //           adinda nginx ya da yalniz ad eslesmesi (match_by=ad) = zayif kanit. Zayif kanitli satir kirmizi
 //           ihlal URETMEZ, 'dogrulanmali' (sari) olur. Adinda -app- gecmesi yalniz bilgidir.
-//   Sinif   networkDomain yok ya da internet -> internet; intranet -> intranet. Uzun URL route'u
+//   Sinif   networkDomain internet -> internet; intranet -> intranet. Uzun URL route'u
 //           reencrypt -> intranet, passthrough -> internet. KISA DNS route'lari (host'ta nokta yok) sinifa
 //           KATILMAZ. networkDomain ile uzun route uyusmali; uyusmazsa satir uyumsuzluk bulgusu (S1) tasir.
 //   Sinif networkDomain'den (kullanici karari 2026-12-02: her yerde, herkese; Ozet, Uygulamalar ve tum hukumler
 //   ayni sinifi kullanir). Celiskide sinif networkDomain'dir; route yalniz uyumsuzluk bulgusu.
-//   Kurum ayari nginx.spaEnvanter.kuralKipi yalniz networkDomain KULLANILAMAZKEN fark eder:
+//   networkDomain ANAHTARI YOK (kullanici karari 2026-12-07; 2026-12-01'deki "yok = internet" kuralinin yerine):
+//   uygulama internet SAYILMAZ; sinif iki kipte de uzun route TLS tipinden (passthrough -> internet,
+//   reencrypt -> intranet); edge / TLS'siz / yalniz kisa DNS -> sinif yok (belirsiz, ekranda 'Diger').
+//   Kurum ayari nginx.spaEnvanter.kuralKipi yalniz networkDomain OLCULEMEZKEN fark eder:
 //     gecis  (varsayilan) networkDomain olculemedi ya da bayat -> uzun route sinifi (kaynak 'route').
 //     kalici olculemeyen / bayat networkDomain -> belirsiz (route yedegi yok).
 //   Hedef: intranet uygulamasi intranet Nginx'te bulunmak ZORUNDA, Glomo / Non-Glomo'da olmamali; internet
@@ -29,7 +32,7 @@
 'use strict';
 
 const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
-const { ND_VARSAYILAN, ndBilinen } = require('../app-hub/filo.cjs');
+const { ndBilinen } = require('../app-hub/filo.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 const { isSpaApp } = require('../audit/spa-pattern.cjs');
 
@@ -370,7 +373,6 @@ function ndOlculemedi(durum, sebep, ham = null) {
     deger: null,
     ham,
     durum,
-    varsayilan: false,
     olculdu: false,
     bayat: false,
     kullanilir: false,
@@ -381,7 +383,9 @@ function ndOlculemedi(durum, sebep, ham = null) {
 /**
  * App Hub networkDomain ozeti (network-domain.cjs ozetle satiri) -> etkin deger. Kural OKUMA ANINDA
  * uygulanir; DB'deki eski 'etkin' alanina guvenilmez.
- *   yok (dosya var, anahtar yok)  -> internet (varsayilan)
+ *   yok (dosya var, anahtar yok)  -> deger YOK (kullanici karari 2026-12-07: internet sayilmaz). Olculdu
+ *                                    (uyari 'nd-olculemedi' cikmaz) ama sinif vermez: sinif iki kipte de uzun
+ *                                    route'tan (sinifKarari). sebep 'nd-yok' (bayatsa 'nd-bayat').
  *   var / bilinmeyen + bilinen deger (buyuk/kucuk harf duyarsiz) -> o deger; ham deger ayrica
  *   configmap_yok, belirsiz, farkli, okunamadi, olculmedi, bilinmeyen deger -> olculemedi (sebep nd-<durum>)
  * Bayat olcum: deger gosterilir ama `kullanilir` false (olculemedi gibi davranilir, 'bayat' rozeti).
@@ -401,12 +405,19 @@ function ndEtkin(u, o = {}) {
   // Ham deger (buyuk/kucuk harf korunur): network-domain uygulamaKarari networkDomainHam'da tasir;
   // networkDomain alani karsilastirma icin kucuk harfli etkin degerdir.
   const ham = (u.networkDomainHam === undefined ? u.networkDomain : u.networkDomainHam) ?? null;
-  let deger = null;
   if (u.durum === 'yok') {
-    deger = ND_VARSAYILAN;
-  } else if (u.durum === 'var' || u.durum === 'bilinmeyen') {
-    deger = ndBilinen(ham);
+    const bayat = ndBayatMi(u);
+    return {
+      deger: null,
+      ham: null,
+      durum: 'yok',
+      olculdu: true,
+      bayat,
+      kullanilir: false,
+      sebep: bayat ? 'nd-bayat' : 'nd-yok'
+    };
   }
+  const deger = u.durum === 'var' || u.durum === 'bilinmeyen' ? ndBilinen(ham) : null;
   if (!deger) {
     const d = u.durum || 'olculmedi';
     return ndOlculemedi(d, `nd-${d}`, ham);
@@ -414,15 +425,17 @@ function ndEtkin(u, o = {}) {
   const bayat = ndBayatMi(u);
   return {
     deger,
-    ham: u.durum === 'yok' ? null : ham,
-    durum: u.durum === 'yok' ? 'yok' : 'var',
-    varsayilan: u.durum === 'yok',
+    ham,
+    durum: 'var',
     olculdu: true,
     bayat,
     kullanilir: !bayat,
     sebep: bayat ? 'nd-bayat' : null
   };
 }
+
+/** networkDomain TAZE olculdu ve anahtar yok: sinif iki kipte de route'tan (kullanici karari 2026-12-07). */
+const ndAnahtarYok = (nd) => nd?.durum === 'yok' && nd.olculdu === true && !nd.bayat;
 
 // ── Sinif karari ──────────────────────────────────────────────────────────────────────────────
 
@@ -432,7 +445,6 @@ function belirsiz(uyarilar, uyumsuzluk = null) {
     isSinifi: null,
     sinifKaynak: 'yok',
     uyumsuzluk,
-    altEtiket: null,
     uyarilar
   };
 }
@@ -448,33 +460,18 @@ function ndKarari(ndDeger, routeKarar, celiski, uyarilar) {
     isSinifi: ndDeger,
     sinifKaynak: routeKarar === ndDeger ? 'nd+route' : 'nd',
     uyumsuzluk: celiski,
-    altEtiket: celiski?.beyanEksik ? 'beyan-eksik' : null,
     uyarilar
   };
 }
 
-function gecisKarari(ndDeger, routeKarar, celiski, uyarilar) {
-  if (ndDeger) {
-    return ndKarari(ndDeger, routeKarar, celiski, uyarilar);
-  }
-  if (routeKarar) {
-    return {
-      sinif: routeKarar,
-      isSinifi: routeKarar,
-      sinifKaynak: 'route',
-      uyumsuzluk: null,
-      altEtiket: null,
-      uyarilar
-    };
-  }
-  return belirsiz(uyarilar);
-}
-
-function kaliciKarari(ndDeger, routeKarar, celiski, uyarilar) {
-  if (!ndDeger) {
-    return belirsiz(uyarilar);
-  }
-  return ndKarari(ndDeger, routeKarar, celiski, uyarilar);
+function routeKarari(routeKarar, uyarilar) {
+  return {
+    sinif: routeKarar,
+    isSinifi: routeKarar,
+    sinifKaynak: 'route',
+    uyumsuzluk: null,
+    uyarilar
+  };
 }
 
 /**
@@ -482,17 +479,18 @@ function kaliciKarari(ndDeger, routeKarar, celiski, uyarilar) {
  *   ND \ uzun route   internet        intranet        karisik / diger / bilinmiyor / yok
  *   internet (var)    internet        internet (U)    internet
  *   intranet (var)    intranet (U)    intranet        intranet
- *   yok (=internet)   internet        internet (U) beyan-eksik   internet
+ *   anahtar yok       internet (R)    intranet (R)    belirsiz
  *   olculemedi/bayat  internet (R)    intranet (R)    belirsiz
  * (U) = networkDomain kazanir (kullanici karari 2026-12-02); celiski uyumsuzluk + 'route-uyumsuz' uyarisi
- * (S1 bulgusu), sinif DEGIL. (R) = sinif route'tan (kaynak 'route'). kalici: ayni, yalniz olculemedi / bayat
- * ND -> belirsiz (route yedegi yok).
+ * (S1 bulgusu), sinif DEGIL. (R) = sinif route'tan (kaynak 'route'). Anahtar yok (kullanici karari 2026-12-07):
+ * internet SAYILMAZ, iki kipte de route yedegi. kalici: ayni, yalniz olculemedi / bayat ND -> belirsiz (route
+ * yedegi yok).
  * @param {{nd: ReturnType<typeof ndEtkin>, route: string|{sinif: string}, kip?: string}} g
  * Donus: sinif 'internet' | 'intranet' | 'belirsiz'; isSinifi 'internet' | 'intranet' | null;
- * sinifKaynak 'nd+route' | 'nd' | 'route' | 'yok'; uyumsuzluk {nd, route, beyanEksik} | null; altEtiket
- * 'beyan-eksik' | null; uyarilar ('karisik-route' | 'nd-bayat' | 'nd-olculemedi' | 'route-uyumsuz')[]; kip.
+ * sinifKaynak 'nd+route' | 'nd' | 'route' | 'yok'; uyumsuzluk {nd, route} | null;
+ * uyarilar ('karisik-route' | 'nd-bayat' | 'nd-olculemedi' | 'route-uyumsuz')[]; kip.
  * @returns {{sinif: string, isSinifi: string|null, sinifKaynak: string, uyumsuzluk: {nd: string,
- *            route: string, beyanEksik: boolean}|null, altEtiket: string|null, uyarilar: string[], kip: string}}
+ *            route: string}|null, uyarilar: string[], kip: string}}
  */
 function sinifKarari(g) {
   const kip = KURAL_KIPLERI.includes(g?.kip) ? g.kip : VARSAYILAN_KIP;
@@ -509,14 +507,16 @@ function sinifKarari(g) {
     uyarilar.push('nd-olculemedi');
   }
   const ndDeger = nd.kullanilir ? nd.deger : null;
-  const celiski =
-    ndDeger && routeKarar && ndDeger !== routeKarar
-      ? { nd: ndDeger, route: routeKarar, beyanEksik: !!nd.varsayilan }
-      : null;
-  const karar =
-    kip === 'kalici'
-      ? kaliciKarari(ndDeger, routeKarar, celiski, uyarilar)
-      : gecisKarari(ndDeger, routeKarar, celiski, uyarilar);
+  let karar;
+  if (ndDeger) {
+    const celiski =
+      routeKarar && ndDeger !== routeKarar ? { nd: ndDeger, route: routeKarar } : null;
+    karar = ndKarari(ndDeger, routeKarar, celiski, uyarilar);
+  } else if (routeKarar && (kip === 'gecis' || ndAnahtarYok(nd))) {
+    karar = routeKarari(routeKarar, uyarilar);
+  } else {
+    karar = belirsiz(uyarilar);
+  }
   return { ...karar, kip };
 }
 
@@ -2145,7 +2145,8 @@ function s8Hukmu(g) {
     risk404: false,
     intranetRisk: false,
     uzunPassthrough,
-    // Yalniz route'tan: networkDomain olculemedi / bayat oldugu icin route sinifi kullanildi (gecis kipi).
+    // Yalniz route'tan: networkDomain anahtari yok (iki kipte) ya da networkDomain olculemedi / bayat (gecis
+    // kipi) oldugu icin route sinifi kullanildi.
     // ND ile celisen satirin sinifi networkDomain'dendir (2026-12-02): bu sayaca girmez.
     yalnizRoute: g?.sinif?.sinifKaynak === 'route',
     // Sinifi belirsiz ama DNS gecisi kapsaminda (internet koluyla ayni hukum).
@@ -2553,25 +2554,31 @@ function ozetle(satirlar, opt = {}) {
 
 /**
  * Ekrandaki AG SINIFI = sinifKarari'nin is sinifi (TEK kaynak; kullanici karari 2026-12-02: networkDomain kazanir,
- * "internet ya da anahtar yok = internet; intranet = intranet"). Ozet dagilimi, Ozet matrisi, Uygulamalar listesi
- * ve tum sinifa bagli hukumler (beklenen filo, yerlesim, S8, Servisler Kural B) ayni degeri kullanir.
- * networkDomain kullanilamiyorsa (olculemedi / bayat) gecis kipinde uzun route yedek olur (kaynak 'route');
- * o da yoksa (ya da kalici kipte) 'olculemedi' ('internet' ya da 'intranet' UYDURULMAZ).
+ * "internet = internet; intranet = intranet"). Ozet dagilimi, Ozet matrisi, Uygulamalar listesi ve tum sinifa bagli
+ * hukumler (beklenen filo, yerlesim, S8, Servisler Kural B) ayni degeri kullanir.
+ * networkDomain anahtari yoksa (kullanici karari 2026-12-07) iki kipte de uzun route sinifi (kaynak 'route', sebep
+ * 'nd-yok'); networkDomain olculemedi / bayatsa gecis kipinde uzun route yedek olur (kaynak 'route'); o da yoksa
+ * (ya da kalici kipte) 'olculemedi' ('internet' ya da 'intranet' UYDURULMAZ). Anahtar yok ve route sinif vermiyorsa
+ * sebep route sinifini da soyler: nd-yok-route-<karisik|diger|bilinmiyor|yok> (ekran nedeni dogru yazar).
  * @param {ReturnType<typeof ndEtkin>|null} nd
  * @param {ReturnType<typeof sinifKarari>|null} sinif
- * @returns {{deger: 'internet'|'intranet'|'olculemedi', kaynak: 'nd'|'nd-varsayilan'|'route'|null,
- *            sebep: string|null}}
+ * @param {string|{sinif: string}|null} [route]  sinifKarari'na verilen uzun route sinifi
+ * @returns {{deger: 'internet'|'intranet'|'olculemedi', kaynak: 'nd'|'route'|null, sebep: string|null}}
  */
-function agSinifi(nd, sinif) {
+function agSinifi(nd, sinif, route) {
   const deger = sinif?.isSinifi;
   const sebep = nd?.sebep || 'nd-olculemedi';
   if (deger !== 'internet' && deger !== 'intranet') {
+    if (sebep === 'nd-yok') {
+      const r = typeof route === 'string' ? route : route?.sinif || 'yok';
+      return { deger: 'olculemedi', kaynak: null, sebep: `nd-yok-route-${r}` };
+    }
     return { deger: 'olculemedi', kaynak: null, sebep };
   }
   if (sinif.sinifKaynak === 'route') {
     return { deger, kaynak: 'route', sebep };
   }
-  return { deger, kaynak: nd?.varsayilan ? 'nd-varsayilan' : 'nd', sebep: null };
+  return { deger, kaynak: 'nd', sebep: null };
 }
 
 /** Ozet dagiliminin ortam sirasi (ekran: Production, QA, Test, Development, Education). */

@@ -73,27 +73,21 @@ export const paketSatiri = (u: Uygulama): NcServisSatiri => u.servisler[0].r;
 /**
  * Ağ sınıfına göre bölme: intranet sınıfı önce; ötekiler sebebiyle etiketlenir (sessizce düşmez). Filo intranet
  * Nginx'inde kurulu her uygulama varsayılan olarak listelenir (kullanıcı 2026-12-03: "intranet kısmı bomboş
- * geldi"; sınıf networkDomain'den ve beyanı olmayan uygulama kural gereği internet sayıldığı için filonun çoğu
- * gizleniyordu). networkDomain beyanı olmadığı için internet sayılan ayrı sayılır ('internet-varsayilan').
+ * geldi"; o gün beyanı olmayan uygulama kural gereği internet sayıldığı için filonun çoğu gizleniyordu). 2026-12-07
+ * kararından beri networkDomain anahtarı olmayan uygulama internet sayılmaz: sınıfı route TLS tipinden gelir.
  */
-export type SinifDurumu =
-  'intranet' | 'internet' | 'internet-varsayilan' | 'olculemedi' | 'ozet-yok';
+export type SinifDurumu = 'intranet' | 'internet' | 'olculemedi' | 'ozet-yok';
 export function sinifDurumu(u: Uygulama, harita: ReadonlyMap<string, SpaOzetSatir>): SinifDurumu {
   const s = ozetSatiriBul(paketSatiri(u), harita);
   if (!s) {
     return 'ozet-yok';
   }
-  const a = s.agSinifi;
-  if (a?.deger === 'internet' && a.kaynak === 'nd-varsayilan') {
-    return 'internet-varsayilan';
-  }
-  return a?.deger || 'olculemedi';
+  return s.agSinifi?.deger || 'olculemedi';
 }
 
 export type SinifDisi = Exclude<SinifDurumu, 'intranet'>;
 export const SINIF_DISI_METNI: Record<SinifDisi, string> = {
   internet: 'sınıfı internet',
-  'internet-varsayilan': 'sınıfı internet (networkDomain beyanı yok)',
   olculemedi: 'sınıfı ölçülemedi',
   'ozet-yok': 'SPA özetinde yok'
 };
@@ -329,7 +323,6 @@ export function ocpIstekKarari(b: OzetBagi): IstekKarari {
 export function sinifSayaci(durumlar: readonly SinifDisi[]): Record<SinifDisi, number> {
   const out: Record<SinifDisi, number> = {
     internet: 0,
-    'internet-varsayilan': 0,
     olculemedi: 0,
     'ozet-yok': 0
   };

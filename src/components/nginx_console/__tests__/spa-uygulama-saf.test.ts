@@ -79,7 +79,6 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       deger: 'intranet',
       ham: 'intranet',
       durum: 'var',
-      varsayilan: false,
       olculdu: true,
       bayat: false,
       sebep: null,
@@ -91,7 +90,6 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       isSinifi: 'intranet',
       sinifKaynak: 'nd+route',
       uyumsuzluk: null,
-      altEtiket: null,
       uyarilar: [],
       kip: 'gecis'
     },
@@ -196,15 +194,14 @@ const HESAP = satir('hesap-prod', 'hesap-ui', {
   surum: { ...KART.surum!, durum: 'surum-farkli', fark: ['version'] },
   onem: { puan: 288, sorunlar: ['s45', 's3'] }
 });
-// networkDomain anahtarı yok (= internet) + uzun reencrypt: sınıf networkDomain'den, çelişki S1 bulgusu.
+// networkDomain internet + uzun reencrypt: sınıf networkDomain'den, çelişki S1 bulgusu.
 const KREDI = satir('kredi-prod', 'kredi-ui', {
   sinif: {
     ...KART.sinif,
     sinif: 'internet',
     isSinifi: 'internet',
     sinifKaynak: 'nd',
-    uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true },
-    altEtiket: 'beyan-eksik'
+    uyumsuzluk: { nd: 'internet', route: 'intranet' }
   },
   onem: { puan: 8, sorunlar: ['s1'] }
 });
@@ -542,7 +539,6 @@ function servisSatiri(
     networkDomain: {
       deger: 'internet',
       durum: 'var',
-      varsayilan: false,
       eksikCluster: 0,
       eslesme: 'prod-eki',
       namespace: `${ns}-prod`,

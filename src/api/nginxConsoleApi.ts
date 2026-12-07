@@ -280,7 +280,6 @@ export interface NcServisSatiri {
   networkDomain: {
     deger: string | null;
     durum: string | null;
-    varsayilan: boolean;
     eksikCluster: number;
     eslesme: 'dogrudan' | 'prod-eki' | 'eslesmedi';
     namespace: string | null;
@@ -295,7 +294,7 @@ export interface NcServisSatiri {
    * networkDomain ile uzun route sınıfı çelişiyor (Özet S1 bulgusu). Hüküm yine networkDomain ile
    * verilir (kullanıcı kararı 2026-12-02); çelişki yalnız bu alanda taşınır.
    */
-  uyumsuzluk?: { nd: string; route: string; beyanEksik: boolean } | null;
+  uyumsuzluk?: { nd: string; route: string } | null;
   cors?: NcFiloOzetiOf<NcCorsHucre>;
   noCache?: NcFiloOzetiOf<NcNoCacheHucre>;
 }
@@ -446,7 +445,6 @@ export interface SpaOzetNd {
   deger: 'internet' | 'intranet' | null;
   ham: string | null;
   durum: string;
-  varsayilan: boolean;
   olculdu: boolean;
   bayat: boolean;
   sebep: string | null;
@@ -457,8 +455,7 @@ export interface SpaOzetSinifKarari {
   sinif: SpaOzetSinif;
   isSinifi: 'internet' | 'intranet' | null;
   sinifKaynak: 'nd+route' | 'nd' | 'route' | 'yok';
-  uyumsuzluk: { nd: string; route: string; beyanEksik: boolean } | null;
-  altEtiket: 'beyan-eksik' | null;
+  uyumsuzluk: { nd: string; route: string } | null;
   uyarilar: string[];
   kip: string;
 }
@@ -715,13 +712,15 @@ export interface SpaOzetTrafik {
   eskiRpProxy: boolean | null;
 }
 /**
- * Ağ sınıfı (kullanıcı kararı 2026-12-02): networkDomain kazanır (anahtar yok = internet); kullanılamazsa geçiş
- * kipinde route yedeği (kaynak 'route'), o da yoksa 'olculemedi'. Satırın `sinif.isSinifi` değeriyle aynı (tek
- * kaynak). Sunucu: spa-envanter-ozet.cjs agSinifi.
+ * Ağ sınıfı (kullanıcı kararı 2026-12-02): networkDomain kazanır. Anahtar yoksa (kullanıcı kararı 2026-12-07)
+ * internet SAYILMAZ: iki kipte de route TLS tipinden (kaynak 'route', sebep 'nd-yok'); networkDomain
+ * kullanılamazsa geçiş kipinde route yedeği (kaynak 'route'); o da yoksa 'olculemedi' (anahtar yoksa sebep
+ * 'nd-yok-route-<karisik|diger|bilinmiyor|yok>': route neden sınıf vermedi). Satırın `sinif.isSinifi`
+ * değeriyle aynı (tek kaynak). Sunucu: spa-envanter-ozet.cjs agSinifi.
  */
 export interface SpaAgSinifi {
   deger: 'internet' | 'intranet' | 'olculemedi';
-  kaynak: 'nd' | 'nd-varsayilan' | 'route' | null;
+  kaynak: 'nd' | 'route' | null;
   sebep: string | null;
 }
 /** Bir ağ sınıfının Nginx kurulum sayacı: nginxte + nginxteDegil + olculemedi + kapsamDisi = toplam. */

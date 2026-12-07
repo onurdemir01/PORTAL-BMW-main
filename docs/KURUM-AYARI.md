@@ -21,20 +21,29 @@ Sunucu adı listelerinin yanında dosya, kodun davranışını seçen birkaç an
 | `nginx.spaEnvanter.kuralKipi`      | `gecis` (varsayılan) \| `kalici`        | `server/nginx-console/spa-envanter-ozet.cjs` `kuralKipiOku` (Nginx Hub › SPA Uygulamaları, SPA sınıflaması)          |
 | `nginx.spaEnvanter.dnsGecisKalibi` | `-app-` (varsayılan); harf, rakam, tire | `server/nginx-console/spa-envanter-ozet.cjs` `dnsGecisKalibiOku` (Nginx Hub › SPA Uygulamaları › Özet, S8 404 riski) |
 
-**`nginx.spaEnvanter.kuralKipi`** (kullanıcı kuralı 2026-12-01). SPA'nın internet / intranet sınıfı
-networkDomain'den gelir (anahtar yoksa internet). Uzun URL route'u reencrypt ise intranet, passthrough ise
-internet sayılır; kısa DNS (noktasız host) route'u sınıfa katılmaz.
+**`nginx.spaEnvanter.kuralKipi`** (kullanıcı kuralı 2026-12-01; sınıf kuralı 2026-12-02 ve 2026-12-07). SPA'nın
+internet / intranet sınıfı networkDomain'den gelir (değer büyük/küçük harf duyarsız). Uzun URL route'u reencrypt
+ise intranet, passthrough ise internet sayılır; kısa DNS (noktasız host) route'u sınıfa katılmaz.
 
-- `gecis`: eşitleme sürerken. networkDomain ile uzun route çelişirse ya da anahtar yokken uzun route
-  reencrypt ise satır "uyumsuz" olur; yerleşim ve 404 hükmü route sınıfıyla verilir. networkDomain
-  ölçülemediyse ya da bayatsa route sınıfı kullanılır.
-- `kalici`: eşitleme bittikten sonra. Hüküm yalnız networkDomain'le verilir; ölçülemeyen networkDomain
-  "belirsiz" olur, route yalnız uyumsuzluk uyarısıdır.
+- networkDomain **anahtarı varsa** (`internet` | `intranet`) sınıf odur, iki kipte de; uzun route çelişirse
+  sınıf değişmez, satır yalnız "uyumsuz" bulgusu (S1) taşır.
+- networkDomain **anahtarı yoksa** (ConfigMap'teki application.json / config.json var, anahtar yok; kullanıcı
+  kararı 2026-12-07, eski "anahtar yok = internet" kuralının yerine) uygulama internet **sayılmaz**: sınıf iki
+  kipte de uzun route TLS tipinden gelir (passthrough → internet, reencrypt → intranet). Edge / TLS'siz /
+  yalnız kısa DNS, karışık (passthrough + reencrypt birlikte) ya da TLS tipi okunamayan route sınıf vermez:
+  ekranda "Diğer" (ölçülemedi); ipucu route'un neden sınıf vermediğini yazar.
+- Bir PROD cluster'da anahtar var, ötekinde yoksa **anahtar kazanır**: anahtarsız cluster karşılaştırmaya
+  girmez, değer anahtarlı cluster'larınkidir (`farkli` değil). Anahtarlı cluster'lar kendi arasında çelişirse
+  (internet + intranet) yine `farkli` olur.
+- `gecis`: eşitleme sürerken. networkDomain ölçülemediyse ya da bayatsa uzun route sınıfı yedek olarak
+  kullanılır.
+- `kalici`: eşitleme bittikten sonra. Ölçülemeyen ya da bayat networkDomain "belirsiz" olur (route yedeği
+  yok); anahtarı olmayan uygulama yine route'tan sınıflanır.
 - Anahtar yoksa `gecis` kullanılır. Geçersiz değer de `gecis`'e düşer; ekran sebebi yazar.
 - Servis envanteri (Kural B; Nginx filoları › Internet / Intranet'i besleyen `/spa-discovery/envanter/servis`)
-  aynı kipi ve aynı sınıflayıcıyı kullanır: `gecis`'te "uyumsuz" satırın yerleşim hükmü route sınıfıyla verilir
-  (Özet ile aynı hüküm), `kalici`'de yalnız networkDomain'le. networkDomain ölçülemediyse servis envanteri
-  "bilinmiyor" der (route'a geçmez). İkisi networkDomain'i aynı kümeden okur: yalnız `ocp.platformKumeleri.ark`
+  aynı kipi ve aynı sınıflayıcıyı kullanır (Özet ile aynı hüküm; anahtarı olmayan uygulamada sınıf route'tan,
+  route da sınıf vermiyorsa "bilinmiyor"). networkDomain ölçülemediyse servis envanteri "bilinmiyor" der
+  (route'a geçmez). İkisi networkDomain'i aynı kümeden okur: yalnız `ocp.platformKumeleri.ark`
   cluster'ları. (Ayrı "Servisler" ekranı 2026-12-04'te kalktı.)
 - Ekran: Nginx Hub › SPA Uygulamaları › **Özet** (`/api/nginx-console/spa-discovery/envanter/ozet`). Kipi ve
   kural tarihini "Kural 2026-12-01 · geçiş/kalıcı" rozeti gösterir; değer geçersizse uyarı bandı çıkar.

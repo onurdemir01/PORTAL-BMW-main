@@ -30,9 +30,11 @@
 //   surum      : paket-tutarlilik uygulamaSatiri AYNI fonksiyon, AYNI sunucu kumesiyle (Paketler ile
 //                birebir ayni durum ve fark).
 //   uygunluk   : Kural B - Glomo / Non-Glomo'da tanimli uygulama internet olmali (intranet = ihlal).
-//                Intranet filosunda internet IHLAL (kullanici karari R9). Anahtar yoksa networkDomain
-//                INTERNET sayilir (kullanici kurali 2026-12-01; eskiden intranet varsayilip Glomo / Non-Glomo'da
-//                'kuralB-varsayilan' ihlali yaziliyordu): intranet filosunda 'intranet-filo-varsayilan' ihlali.
+//                Intranet filosunda internet IHLAL (kullanici karari R9). Anahtar yoksa uygulama internet
+//                SAYILMAZ (kullanici karari 2026-12-07; 2026-12-01'deki "yok = internet" kuralinin yerine): sinif
+//                uzun route TLS tipinden (sinifKarari); route da sinif vermiyorsa (edge / TLS'siz / yalniz kisa DNS)
+//                'bilinmiyor' (sebep 'nd-yok-route-yok'; route olculmediyse 'nd-yok-route-olculemedi'),
+//                ihlal sayilmaz.
 //                farkli / belirsiz / configmap_yok / olculemeyen networkDomain 'bilinmiyor'dur, ihlal sayilmaz.
 //                Etkin deger tek kaynaktan: spa-envanter-ozet ndEtkin (buyuk/kucuk harf duyarsiz).
 //                Yerlesim sinifi da tek kaynaktan: spa-envanter-ozet sinifKarari. Sinif networkDomain'dir
@@ -475,12 +477,14 @@ function ndEsle(ndHarita, ns, app, prodSunucu) {
 /**
  * SAF: filo + networkDomain (+ uzun route sinifi) -> uygunluk. Ihlal yalniz OLCULMUS ve TAZE networkDomain
  * ile verilir (bayat networkDomain: spa-envanter-ozet ndBayatMi; eski olcumle ihlal / uygun denmez). Etkin
- * deger ndEtkin'den: anahtar yok -> internet, deger buyuk/kucuk harf duyarsiz. Yerlesim sinifi Ozet ile AYNI
- * siniflayicidan (sinifKarari): sinif networkDomain'den; uzun route celisirse yalniz uyumsuzluk alaninda tasinir.
+ * deger ndEtkin'den: deger buyuk/kucuk harf duyarsiz. Yerlesim sinifi Ozet ile AYNI siniflayicidan (sinifKarari):
+ * sinif networkDomain'den; uzun route celisirse yalniz uyumsuzluk alaninda tasinir. Anahtar yoksa sinif uzun
+ * route'tan; route sinif vermiyorsa 'bilinmiyor' (nd-yok-route-yok), route hic verilmediyse (SPA kesfi
+ * okunamadi / uygulama kesifte yok) 'bilinmiyor' (nd-yok-route-olculemedi).
  * @param {{ndOkunamadi?: boolean, ndOlcumYok?: boolean, route?: string|{sinif: string}|null,
  *          kip?: string}} [o] ndOlcumYok: ND tablosu bos (tarama kosmamis); route: SPA kesfi 'ag'
  * @returns {{uygunluk: 'uygun'|'ihlal'|'bilinmiyor', sebep: string|null, kismi: boolean,
- *            uyumsuzluk: {nd: string, route: string, beyanEksik: boolean}|null}}
+ *            uyumsuzluk: {nd: string, route: string}|null}}
  */
 function uygunlukHesapla(filoId, esles, o = {}) {
   const bilinmiyor = (sebep, kismi = false) => ({
@@ -514,6 +518,10 @@ function uygunlukHesapla(filoId, esles, o = {}) {
     kismi,
     uyumsuzluk: s.uyumsuzluk
   });
+  if (!s.isSinifi) {
+    // Route verilmediyse (SPA kesfi okunamadi / uygulama kesifte yok) route OLCULMEDI; 'sinif vermiyor' denmez.
+    return bilinmiyor(o.route ? 'nd-yok-route-yok' : 'nd-yok-route-olculemedi', kismi);
+  }
   if (INTERNET_FILOLARI.has(filoId)) {
     if (s.isSinifi === 'internet') {
       return sonuc('uygun', null);
@@ -523,15 +531,16 @@ function uygunlukHesapla(filoId, esles, o = {}) {
   if (s.isSinifi !== 'internet') {
     return sonuc('uygun', null);
   }
-  return sonuc('ihlal', e.varsayilan ? 'intranet-filo-varsayilan' : 'intranet-filo-internet');
+  return sonuc('ihlal', 'intranet-filo-internet');
 }
 
 const ndOzeti = (esles) => {
   const u = esles.satir;
+  // Anahtar yok: deger YOK (kural 2026-12-07; eski DB satirinin networkDomain'i gosterilmez). Bilinmeyen deger ham.
+  const e = u ? ndEtkin(u) : null;
   return {
-    deger: u ? ndEtkin(u).deger || u.networkDomain || null : null,
+    deger: e ? e.deger || e.ham || null : null,
     durum: u ? u.durum : null,
-    varsayilan: !!u?.varsayilan,
     eksikCluster: u ? u.eksikCluster || 0 : 0,
     eslesme: esles.eslesme,
     namespace: u ? u.namespace : null,

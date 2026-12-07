@@ -522,7 +522,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/app_hub/app_hub_fleet.yml (Application Hub — OpenShift Saatlik Tarama) /sw dosyası, Portal yazar",
-        "dosya": "server/app-hub/filo.cjs:361",
+        "dosya": "server/app-hub/filo.cjs:360",
         "nasil": "cluster başına fark (yeni INSERT, değişen UPDATE, görülmeyen DELETE; okunamayan kapsam silinmez)",
         "ne_zaman": "Saatte bir (APP_HUB_FILO_ARALIK_DK)"
       }
@@ -530,7 +530,7 @@
     "okuyanlar": [
       {
         "ad": "Application Hub uygulama detayı",
-        "dosya": "server/app-hub/filo.cjs:537"
+        "dosya": "server/app-hub/filo.cjs:536"
       },
       {
         "ad": "Nginx Hub SPA Envanteri Özet: OCP PROD imaj etiketi (Nginx .version karşılaştırması, yalnız Admin)",
@@ -618,7 +618,7 @@
     "okuyanlar": [
       {
         "ad": "Application Hub uygulama detayı (son koşu durumu)",
-        "dosya": "server/app-hub/filo.cjs:571"
+        "dosya": "server/app-hub/filo.cjs:570"
       },
       {
         "ad": "Saatlik tarama yürütücüsü",

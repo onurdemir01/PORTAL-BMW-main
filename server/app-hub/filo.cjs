@@ -46,10 +46,10 @@ const ND_DEGER_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const ND_DURUMLARI = new Set(['var', 'yok', 'buyuk', 'cok', 'gecersiz']);
 const ND_BICIMLERI = new Set(['duz', 'ic_ice', 'karisik']);
 const ND_BILINEN = new Set(['internet', 'intranet']);
-// KURAL (kullanici, 2026-12-01): application.json / config.json var ama networkDomain anahtari yoksa uygulama
-// INTERNET sayilir (eskiden kod intranet varsayiyordu). Tek kaynak: network-domain.cjs okurken ve Nginx Hub
-// SPA envanteri (spa-envanter-ozet.cjs) bunu kullanir; DB'deki eski 'etkin' alanina guvenilmez.
-const ND_VARSAYILAN = 'internet';
+// KURAL (kullanici karari 2026-12-07; 2026-12-01'deki "anahtar yok = internet" kuralinin yerine):
+// application.json / config.json var ama networkDomain anahtari yoksa etkin deger YOKTUR (durum 'yok', etkin
+// null); uygulama internet ya da intranet SAYILMAZ. Nginx Hub SPA envanteri (spa-envanter-ozet.cjs) sinifi o
+// zaman uzun route TLS tipinden okur. DB'deki eski 'etkin' alanina guvenilmez (network-domain.cjs okurken).
 
 const L = (s) => String(s == null ? '' : s).toLowerCase();
 
@@ -296,7 +296,6 @@ function ndSonuc(durum, ek = {}) {
     durum,
     kaynak: null,
     bicim: null,
-    varsayilan: false,
     sebep: null,
     ...ek
   };
@@ -316,7 +315,7 @@ function ndAdaylari(g, kume) {
 
 /**
  * Tek (uzlasan) adaydan sonuc: var -> deger (buyuk/kucuk harf duyarsiz; etkin kucuk harf, deger ham),
- * yok -> varsayilan internet, gecersiz -> bilinmeyen.
+ * yok -> etkin deger yok (kural 2026-12-07), gecersiz -> bilinmeyen.
  */
 function ndTekSonuc(a, adaySayisi) {
   const ortak = {
@@ -325,7 +324,7 @@ function ndTekSonuc(a, adaySayisi) {
     adaySayisi
   };
   if (a.durum === 'yok') {
-    return ndSonuc('yok', { ...ortak, etkin: ND_VARSAYILAN, varsayilan: true, bicim: null });
+    return ndSonuc('yok', { ...ortak, bicim: null });
   }
   if (a.durum === 'gecersiz') {
     return ndSonuc('bilinmeyen', { ...ortak, sebep: 'gecersiz' });
@@ -337,7 +336,7 @@ function ndTekSonuc(a, adaySayisi) {
 /**
  * Uygulamanin networkDomain'i (bu cluster). Durum: olculmedi (eski betik) | okunamadi (configmap turu / namespace
  * okunamadi ya da deger 256 KiB ustu) | configmap_yok (mount edilen ConfigMap'te application.json / config.json yok)
- * | belirsiz (adaylar ya da tek dosyadaki degerler farkli) | yok (anahtar yok; internet sayilir, kural 2026-12-01) | var |
+ * | belirsiz (adaylar ya da tek dosyadaki degerler farkli) | yok (anahtar yok; etkin deger yok, kural 2026-12-07) | var |
  * bilinmeyen (internet / intranet disi ya da metin olmayan deger).
  */
 function networkDomainCoz(g, kume) {
@@ -793,7 +792,6 @@ module.exports = {
   kumele,
   grupGovdesi,
   networkDomainCoz,
-  ND_VARSAYILAN,
   ndBilinen,
   govdeJson,
   korunur,
