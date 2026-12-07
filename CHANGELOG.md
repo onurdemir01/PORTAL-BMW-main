@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › Envanter: güncelleme tarihi yanlış ve kırpık, 2026-12-07)
+
+- Kullanıcı: "nginx_metadata job'ını tetiklememe rağmen Envanter güncellenmiyor, tepede 'Wed Sep 23 2026 10:' yazıyor". İki ayrı neden. (1) Portal: `source_last_update` sürücüden `Date` gelir; en yeni değer düz `.sort()` ile seçiliyordu, `Date`'ler metin olarak ("Wed" > "Mon") sıralandığından en yeni değil haftanın günü harfçe en büyük tarih seçiliyor, `String(Date)` de ekrana kırpık düşüyordu. `enYeniKayitZamani` (`server/audit/nginx-inventory-summary.cjs`) zaman damgasıyla karşılaştırır ve ISO döndürür; ekran tarih + saati gösterir. Test: iki yeni durum (karışık günler; metin, boş ve çözülemeyen değer). (2) Ansible (ayrı depo): bozuk nginx ikilisi olan tek sunucunun hata metni `nginx_version` sütununa sığmadı, yükleyici tüm yüklemeyi geri aldı ve tablo eski kaldı; düzeltme Ansible deposunda.
+
 ### Added (SPA istek: passthrough route saatlik bağlantı deseni, 2026-12-07)
 
 - Kullanıcı: passthrough route'ta router yalnız TCP bağlantısı sayar; gerçek kullanıcı trafiğini izleme / yoklama bağlantısından ayırmak için saatlik desen, Prometheus'a ek yük getirmeden. `route_traffic` işi bağlantı sorgusunu saat başına 1 saatlik dilimle okur ve günlük satıra `conn_day` (yerel 09-18), `conn_night` (00-06), `conn_active`, `conn_hmin`, `conn_hmax`, `conn_hours` yazar (saatlik satır yok).

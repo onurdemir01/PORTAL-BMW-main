@@ -198,8 +198,38 @@ function summarizeNginxInventory(recordset) {
   };
 }
 
+// EN YENI KAYIT ZAMANI (2026-12-07): source_last_update mssql'den Date nesnesi gelir. Eskiden
+// dizi dogrudan .sort() ile siralaniyordu; Date'ler METIN olarak ("Wed Sep 23 ...") siralandigi
+// icin en yeni degil haftanin gunu harfce en buyuk olan seciliyor, String(Date) de ekrana
+// "Wed Sep 23 2026 10:" diye dusuyordu. Simdi zaman damgasiyla karsilastirilir ve ISO doner
+// (surucu DATETIME'i UTC sayar; toISOString tablodaki duvar saatini aynen verir).
+// Cozulemeyen deger yok sayilir; hic gecerli deger yoksa null.
+// Metin gelirse ("2026-12-07 19:30:01") ayni duvar saati kurali icin UTC olarak okunur.
+function zamanaCevir(d) {
+  if (d instanceof Date) {
+    return d;
+  }
+  if (typeof d !== 'string' || d.trim() === '') {
+    return null;
+  }
+  const s = d.trim().replace(' ', 'T');
+  return new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(s) ? s : s + 'Z');
+}
+
+function enYeniKayitZamani(degerler) {
+  let enYeni = null;
+  for (const d of degerler || []) {
+    const t = zamanaCevir(d);
+    if (t && !Number.isNaN(t.getTime()) && (!enYeni || t.getTime() > enYeni.getTime())) {
+      enYeni = t;
+    }
+  }
+  return enYeni ? enYeni.toISOString() : null;
+}
+
 module.exports = {
   summarizeNginxInventory,
+  enYeniKayitZamani,
   _distribution: distribution,
   _toGiB: toGiB,
   _splitServices: splitServices,

@@ -4148,7 +4148,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Deployment Scripts (/api/denetim/deploy-scripts)",
-        "dosya": "server/audit/denetim.cjs:1249"
+        "dosya": "server/audit/denetim.cjs:1575"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -5021,7 +5021,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:1037"
+        "dosya": "server/audit/denetim.cjs:1089"
       },
       {
         "ad": "Denetim > Nginx Audit (GET /api/denetim/nginx-audit)",
@@ -5074,7 +5074,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:967"
+        "dosya": "server/audit/denetim.cjs:1034"
       },
       {
         "ad": "Denetim > Nginx Audit",
@@ -5110,7 +5110,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:967"
+        "dosya": "server/audit/denetim.cjs:1037"
       },
       {
         "ad": "Denetim > Nginx Audit",
@@ -5203,7 +5203,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:1018"
+        "dosya": "server/audit/denetim.cjs:1035"
       },
       {
         "ad": "Denetim > Nginx Audit",

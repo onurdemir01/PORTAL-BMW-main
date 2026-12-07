@@ -14,7 +14,8 @@ const {
   summarizeNginxInventory,
   _toGiB: toGiB,
   _splitServices: splitServices,
-  _UNKNOWN: UNKNOWN
+  _UNKNOWN: UNKNOWN,
+  enYeniKayitZamani
 } = require('../nginx-inventory-summary.cjs');
 
 const host = (o) => ({
@@ -198,4 +199,26 @@ test('service sunuculari (hostnames) ve listesi toplanmayan sunucular (too_many)
   assert.equal(glomo.hosts, glomo.hostnames.length);
   assert.deepEqual(s.byService.find((x) => x.service === 'cso').hostnames, ['ORNGXP01']);
   assert.deepEqual(s.totals.servicesUnlisted, ['ORNGXP03']);
+});
+
+// 2026-12-07: Date'ler metin olarak siralaniyordu ("Wed" > "Mon"), ekranda en yeni degil
+// haftanin gunu harfce en buyuk tarih ve "Wed Sep 23 2026 10:" gibi kirpik metin gorundu.
+test('enYeniKayitZamani: Date nesneleri zamana gore karsilastirilir, ISO doner', () => {
+  const eskiCarsamba = new Date('2026-09-23T10:00:00Z');
+  const yeniPazartesi = new Date('2026-12-07T19:30:01Z');
+  const ortaCuma = new Date('2026-11-20T08:00:00Z');
+  assert.equal(
+    enYeniKayitZamani([eskiCarsamba, yeniPazartesi, ortaCuma]),
+    '2026-12-07T19:30:01.000Z'
+  );
+});
+
+test('enYeniKayitZamani: metin duvar saati UTC okunur; bos ve cozulemeyen atlanir', () => {
+  assert.equal(
+    enYeniKayitZamani(['2026-12-07 19:30:01', null, '', 'bozuk', undefined]),
+    '2026-12-07T19:30:01.000Z'
+  );
+  assert.equal(enYeniKayitZamani([null, '', 'bozuk']), null);
+  assert.equal(enYeniKayitZamani([]), null);
+  assert.equal(enYeniKayitZamani(undefined), null);
 });

@@ -901,7 +901,10 @@ function initDenetim(app) {
   router.get('/nginx-inventory', async (req, res) => {
     try {
       const { query } = require('../inventory/mssql.cjs');
-      const { summarizeNginxInventory } = require('./nginx-inventory-summary.cjs');
+      const {
+        summarizeNginxInventory,
+        enYeniKayitZamani
+      } = require('./nginx-inventory-summary.cjs');
 
       const r = await query(
         `SELECT metadata_version, hostname, fqdn, env, location, service, services,
@@ -923,16 +926,12 @@ function initDenetim(app) {
       );
       // En yeni source_last_update, verinin ne kadar taze oldugunu soyler. Tabloda
       // scan_date YOK (TRUNCATE+yeniden yazim), bu yuzden tazelik gostergesi budur.
-      const lastUpdate =
-        rows
-          .map((x) => x.source_last_update)
-          .filter(Boolean)
-          .sort()
-          .pop() || null;
+      // Date'ler metin olarak siralanmaz (2026-12-07): enYeniKayitZamani ISO dondurur.
+      const lastUpdate = enYeniKayitZamani(rows.map((x) => x.source_last_update));
 
       res.json({
         ok: true,
-        lastUpdate: lastUpdate ? String(lastUpdate) : null,
+        lastUpdate,
         // hosts: ozetleyicinin DUZELTILMIS env tasiyan satirlari (ham tablo satirlari degil)
         ...summarizeNginxInventory(rows),
         etiketHatasi,
