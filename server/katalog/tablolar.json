@@ -3808,7 +3808,7 @@
     "okuyanlar": [
       {
         "ad": "Gece kuyrugu listesi/ekrani",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:427"
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:426"
       },
       {
         "ad": "Kosu silme korumasi (dinlenmedeki kosu)",
@@ -3829,7 +3829,7 @@
       {
         "tur": "portal",
         "ad": "Gece kuyrugu oge ekle/guncelle/cikar",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:422",
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:421",
         "nasil": "oge basina INSERT, durum UPDATE'leri",
         "ne_zaman": "Kullanici eylemi"
       },
@@ -3844,7 +3844,7 @@
     "okuyanlar": [
       {
         "ad": "Gece kuyrugu oge listesi",
-        "dosya": "server/nginx-loadtest/kuyruk.cjs:428"
+        "dosya": "server/nginx-loadtest/kuyruk.cjs:427"
       },
       {
         "ad": "Kuyruk detay ekrani",

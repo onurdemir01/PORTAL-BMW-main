@@ -6289,6 +6289,7 @@ async function setupTables() {
     // Yuk Testi arac setleri (tur 4): poller is numarasiyla okur.
     { name: 'IX_nlarac_job', table: 'nginx_loadtest_araclar', cols: 'awx_server_id, awx_job_id' },
     // Gece kuyrugu: ogeler kuyruga ve siraya gore okunur.
+    { name: 'IX_nlk_hedef', table: 'nginx_loadtest_kuyruk', cols: 'onay_hedefi, durum' },
     { name: 'IX_nlko_kuyruk', table: 'nginx_loadtest_kuyruk_ogeler', cols: 'kuyruk_id, sira' },
     // Uygulama Envanteri: "son durum" host basina MAX(kosu_id); listeler (kosu, host) ile birlesir.
     { name: 'IX_eek_durum', table: 'ear_envanter_kosulari', cols: 'durum, id' },
