@@ -6,12 +6,15 @@
 //   BH1 mevcut kurulum: Acik Isler'den sonraki sayfalar 2 kayar, yeni iki sayfa araya girer; isaret yazilir
 //   BH2 isaret varsa hicbir sey yapmaz (tek seferlik; adminin sonraki duzeni ezilmez)
 //   BH3 yeni sayfa grupta yoksa (seed basarisiz / admin tasidi) dokunmaz ve isaret YAZMAZ (sonraki aciliste dener)
+//   BH4 Urun Sorgu (2026-12-07): mevcut kurulumda IP/Sunucu Sorgu'nun hemen altina girer; yeni kurulumda iki
+//       tasima art arda calisinca da ayni sira; isaret varsa dokunmaz
+//   BH5 IP/Sunucu Sorgu ya da Urun Sorgu grupta yoksa dokunmaz, isaret yazmaz
 'use strict';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { _placeBmwHubFlowPages } = require('../mssql-setup.cjs');
+const { _placeBmwHubFlowPages, _placeUrunSorgu } = require('../mssql-setup.cjs');
 
 // portal_elements + portal_config_blobs icin kucuk bellek ici sahte (yalniz bu fonksiyonun SQL kaliplari).
 function sahteHavuz(satirlar, isaretler = new Set()) {
@@ -53,6 +56,20 @@ function sahteHavuz(satirlar, isaretler = new Set()) {
                 r.sort_order > p.t
               ) {
                 r.sort_order += 2;
+              }
+            }
+            return { recordset: [] };
+          }
+          if (s.startsWith('UPDATE portal_elements SET sort_order = sort_order + 1')) {
+            yaz.push('kaydir1');
+            for (const r of satirlar) {
+              if (
+                r.parent_key === 'navgroup:bmwhub' &&
+                r.element_type === 'page' &&
+                !['IpSorgu', 'UrunSorgu'].includes(r.element_key) &&
+                r.sort_order > p.t
+              ) {
+                r.sort_order += 1;
               }
             }
             return { recordset: [] };
@@ -146,4 +163,84 @@ test('BH3 yeni sayfa grupta yoksa dokunmaz, isaret yazmaz', async () => {
   await _placeBmwHubFlowPages(h);
   assert.deepEqual(h.yaz, []);
   assert.equal(h.isaretler.size, 0);
+});
+
+const BMWHUB_SIRA = [
+  'BmwHub',
+  'RebootKontrolu',
+  'Retirement',
+  'Envanter',
+  'Denetim',
+  'Nöbet',
+  'OcoTakvimi',
+  'IpSorgu',
+  'UrunSorgu',
+  'OcpSorgu',
+  'YukTesti'
+];
+const esitSiraYok = (h) =>
+  new Set(h.satirlar.filter((r) => r.parent_key === 'navgroup:bmwhub').map((r) => r.sort_order))
+    .size === h.satirlar.filter((r) => r.parent_key === 'navgroup:bmwhub').length;
+
+test('BH4 Urun Sorgu IP/Sunucu Sorgu nun hemen altina girer (mevcut ve yeni kurulum)', async () => {
+  // Mevcut kurulum: Reboot/Retirement tasimasi coktan calismis; seed Urun Sorgu yu 7 ile ekledi.
+  const mevcut = sahteHavuz(
+    [
+      sayfa('BmwHub', 1),
+      sayfa('RebootKontrolu', 2),
+      sayfa('Retirement', 3),
+      sayfa('Envanter', 4),
+      sayfa('Denetim', 5),
+      sayfa('Nöbet', 6),
+      sayfa('OcoTakvimi', 7),
+      sayfa('IpSorgu', 8),
+      sayfa('OcpSorgu', 9),
+      sayfa('YukTesti', 10),
+      sayfa('UrunSorgu', 7),
+      sayfa('LogX', 9, 'navgroup:otomasyon')
+    ],
+    new Set(['migration:bmwhub-reboot-retirement-sira-2026-11-13'])
+  );
+  await _placeBmwHubFlowPages(mevcut);
+  await _placeUrunSorgu(mevcut);
+  assert.deepEqual(sira(mevcut), BMWHUB_SIRA);
+  assert.ok(esitSiraYok(mevcut), 'esit sira kaldi');
+  assert.equal(mevcut.satirlar.find((r) => r.element_key === 'LogX').sort_order, 9);
+  assert.equal(mevcut.isaretler.size, 2);
+
+  // Yeni kurulum: seed degerleri (6, 7, 8, 9) + iki tasima art arda.
+  const yeni = sahteHavuz([
+    sayfa('BmwHub', 1),
+    sayfa('RebootKontrolu', 2),
+    sayfa('Retirement', 3),
+    sayfa('Envanter', 2),
+    sayfa('Denetim', 3),
+    sayfa('Nöbet', 4),
+    sayfa('OcoTakvimi', 5),
+    sayfa('IpSorgu', 6),
+    sayfa('UrunSorgu', 7),
+    sayfa('OcpSorgu', 8),
+    sayfa('YukTesti', 9)
+  ]);
+  await _placeBmwHubFlowPages(yeni);
+  await _placeUrunSorgu(yeni);
+  assert.deepEqual(sira(yeni), BMWHUB_SIRA);
+  assert.ok(esitSiraYok(yeni), 'esit sira kaldi');
+
+  // Isaret varsa tekrar calismaz (adminin sonraki duzeni ezilmez).
+  const once = mevcut.yaz.length;
+  await _placeUrunSorgu(mevcut);
+  assert.equal(mevcut.yaz.length, once);
+});
+
+test('BH5 IP/Sunucu Sorgu ya da Urun Sorgu grupta yoksa dokunmaz, isaret yazmaz', async () => {
+  for (const satirlar of [
+    [sayfa('BmwHub', 1), sayfa('IpSorgu', 8), sayfa('UrunSorgu', 7, 'navgroup:serverhub')],
+    [sayfa('BmwHub', 1), sayfa('UrunSorgu', 7)]
+  ]) {
+    const h = sahteHavuz(satirlar);
+    await _placeUrunSorgu(h);
+    assert.deepEqual(h.yaz, []);
+    assert.equal(h.isaretler.size, 0);
+  }
 });

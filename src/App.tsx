@@ -25,9 +25,13 @@ const LogXWizardPage = lazyWithRetry(() => import('@/components/logx_v2/LogXWiza
 const OpsXWizardPage = lazyWithRetry(() => import('@/components/opsx/OpsXWizardPage'));
 const NginxConsolePage = lazyWithRetry(() => import('@/components/nginx_console/NginxConsolePage'));
 const ServerHubPage = lazyWithRetry(() => import('@/components/server_hub/ServerHubPage'));
-// BMW Hub menusundeki ayri sayfalar (2026-11-13): IP/Sunucu Sorgu, OCP Uygulama Sorgu, Yuk Testi.
+// BMW Hub menusundeki ayri sayfalar (2026-11-13): IP/Sunucu Sorgu, OCP Uygulama Sorgu, Yuk Testi;
+// Urun Sorgu 2026-12-07.
 const IpSorguPage = lazyWithRetry(() =>
   import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.IpSorguPage }))
+);
+const UrunSorguPage = lazyWithRetry(() =>
+  import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.UrunSorguPage }))
 );
 const OcpSorguPage = lazyWithRetry(() =>
   import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.OcpSorguPage }))
@@ -170,6 +174,9 @@ export default function App() {
             </Route>
             <Route element={<PageVisibilityRoute pageId="IpSorgu" />}>
               <Route path="/ip-sorgu" element={<IpSorguPage />} />
+            </Route>
+            <Route element={<PageVisibilityRoute pageId="UrunSorgu" />}>
+              <Route path="/urun-sorgu" element={<UrunSorguPage />} />
             </Route>
             <Route element={<PageVisibilityRoute pageId="OcpSorgu" />}>
               <Route path="/ocp-sorgu" element={<OcpSorguPage />} />

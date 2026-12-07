@@ -21,7 +21,13 @@ function sahte(yol, exp) {
   require.cache[yol] = m;
 }
 
-const gorunur = { BmwHub: true, 'Self Service': true, IpSorgu: true, OcpSorgu: true };
+const gorunur = {
+  BmwHub: true,
+  'Self Service': true,
+  IpSorgu: true,
+  OcpSorgu: true,
+  UrunSorgu: true
+};
 const kullanici = { username: 'ayse', role: 'User' };
 sahte(require.resolve('../../auth/index.cjs'), {
   requireAuth: (_q, _s, n) => n(),
@@ -74,7 +80,8 @@ async function durum(yol, govde) {
 const SORGULAR = [
   ['/ip-check', { ips: ['10.0.0.1'] }],
   ['/server-ip-check', { servers: ['ORJBOP07'] }],
-  ['/openshift-check', { query: 'kart' }]
+  ['/openshift-check', { query: 'kart' }],
+  ['/urun-check', { items: ['GXXXXT01', '10.0.0.1'] }]
 ];
 
 test('SE1 yalniz BMW Hub goren: sorgu uclari acik, diger Self Service ucu kapali', async () => {
@@ -86,14 +93,14 @@ test('SE1 yalniz BMW Hub goren: sorgu uclari acik, diger Self Service ucu kapali
   assert.equal(await durum('/groups'), 403, 'Self Service gizliyken diger uc acildi');
 });
 
-test('SE2 hicbirini goremeyen: sorgu uclari 403; yalniz yeni sayfa izni (IpSorgu / OcpSorgu) acar', async () => {
-  for (const k of ['BmwHub', 'Self Service', 'IpSorgu', 'OcpSorgu']) {
+test('SE2 hicbirini goremeyen: sorgu uclari 403; yalniz yeni sayfa izni (IpSorgu / OcpSorgu / UrunSorgu) acar', async () => {
+  for (const k of ['BmwHub', 'Self Service', 'IpSorgu', 'OcpSorgu', 'UrunSorgu']) {
     gorunur[k] = false;
   }
   for (const [y, g] of SORGULAR) {
     assert.equal(await durum(y, g), 403, `${y} gorunurluk olmadan acildi`);
   }
-  for (const k of ['IpSorgu', 'OcpSorgu']) {
+  for (const k of ['IpSorgu', 'OcpSorgu', 'UrunSorgu']) {
     gorunur[k] = true;
     for (const [y, g] of SORGULAR) {
       assert.notEqual(await durum(y, g), 403, `${y} yalniz ${k} gorene kapali`);
@@ -103,7 +110,7 @@ test('SE2 hicbirini goremeyen: sorgu uclari 403; yalniz yeni sayfa izni (IpSorgu
 });
 
 test('SE3 yalniz Self Service goren: sorgu uclari acik', async () => {
-  for (const k of ['BmwHub', 'IpSorgu', 'OcpSorgu']) {
+  for (const k of ['BmwHub', 'IpSorgu', 'OcpSorgu', 'UrunSorgu']) {
     gorunur[k] = false;
   }
   gorunur['Self Service'] = true;

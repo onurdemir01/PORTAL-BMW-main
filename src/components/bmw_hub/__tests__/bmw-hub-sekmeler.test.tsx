@@ -43,6 +43,9 @@ vi.mock('@/hooks/useToast', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() }
 }));
 vi.mock('@/components/self_service/IpCheckSection', () => ({ default: () => <div>IP_GOVDE</div> }));
+vi.mock('@/components/self_service/UrunCheckSection', () => ({
+  default: () => <div>URUN_GOVDE</div>
+}));
 vi.mock('@/components/self_service/OpenshiftCheckSection', () => ({
   default: () => <div>OCP_GOVDE</div>
 }));
@@ -50,7 +53,7 @@ vi.mock('@/components/self_service/OpenshiftCheckSection', () => ({
 import BmwHubPage from '@/components/bmw_hub/BmwHubPage';
 import RebootKontroluPage from '@/components/bmw_hub/RebootKontroluPage';
 import RetirementPage from '@/components/bmw_hub/RetirementPage';
-import { IpSorguPage, OcpSorguPage } from '@/components/bmw_hub/BmwHubSayfalari';
+import { IpSorguPage, OcpSorguPage, UrunSorguPage } from '@/components/bmw_hub/BmwHubSayfalari';
 import TasinanSekme from '@/routes/TasinanSekme';
 import { esnek, iceriyor } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
@@ -114,6 +117,15 @@ function kur(giris: string | { pathname: string; search?: string; state?: unknow
           element={
             <>
               <IpSorguPage />
+              <Konum />
+            </>
+          }
+        />
+        <Route
+          path="/urun-sorgu"
+          element={
+            <>
+              <UrunSorguPage />
               <Konum />
             </>
           }
@@ -236,17 +248,25 @@ describe('BMW Hub — menüdeki sorgu ve yük testi sayfaları', () => {
     }
   });
 
+  it('BS5b /urun-sorgu kendi başlığıyla Ürün Sorgu gövdesini kurar', async () => {
+    const r = kur('/urun-sorgu');
+    expect(await r.findByText('URUN_GOVDE')).toBeTruthy();
+    expect(r.getByRole('heading', { name: 'Ürün Sorgu' })).toBeInTheDocument();
+    r.unmount();
+  });
+
   it('BS6 menü kaydı, rotalar, sunucu tohumu ve eski yer imleri', () => {
     // Reboot Kontrolu ve Retirement Acik Isler'in hemen altinda (kullanici, 2026-11-13).
     expect(oku('src/config/elements.ts')).toMatch(
       esnek(
-        /itemIds: \['BmwHub', 'RebootKontrolu', 'Retirement', 'Envanter', 'Denetim', 'Nöbet', 'OcoTakvimi', 'IpSorgu', 'OcpSorgu', 'YukTesti'\]/
+        /itemIds: \['BmwHub', 'RebootKontrolu', 'Retirement', 'Envanter', 'Denetim', 'Nöbet', 'OcoTakvimi', 'IpSorgu', 'UrunSorgu', 'OcpSorgu', 'YukTesti'\]/
       )
     );
     const app = oku('src/App.tsx');
     const setup = oku('server/db/mssql-setup.cjs');
     for (const [id, yol] of [
       ['IpSorgu', '/ip-sorgu'],
+      ['UrunSorgu', '/urun-sorgu'],
       ['OcpSorgu', '/ocp-sorgu'],
       ['YukTesti', '/yuk-testi'],
       ['RebootKontrolu', '/reboot-kontrolu'],
@@ -288,13 +308,17 @@ describe('BMW Hub — menüdeki sorgu ve yük testi sayfaları', () => {
     expect(setup).toMatch(
       esnek(/await moveToBmwHub\(pool\);\s*await placeBmwHubFlowPages\(pool\);/)
     );
+    // Urun Sorgu sirasi (2026-12-07) Reboot/Retirement tasimasindan SONRA (o da sira kaydirir).
+    expect(setup).toMatch(
+      esnek(/await placeBmwHubFlowPages\(pool\);\s*await placeUrunSorgu\(pool\);/)
+    );
     const ss = oku('src/components/SelfServicePage.tsx');
     expect(ss).not.toMatch(esnek(/<IpCheckSection|<OpenshiftCheckSection/));
     expect(ss).toMatch(esnek(/'ip-sorgu': '\/ip-sorgu'/));
     expect(ss).toMatch(esnek(/'openshift-sorgu': '\/ocp-sorgu'/));
     // Sunucu: sorgu uclari yeni sayfa izniyle, yuk testi uclari YukTesti ya da eski sekme izniyle acilir.
     expect(oku('server/selfservice/index.cjs')).toMatch(
-      esnek(/\["IpSorgu", "OcpSorgu", "BmwHub", "Self Service"\]/)
+      esnek(/\["IpSorgu", "UrunSorgu", "OcpSorgu", "BmwHub", "Self Service"\]/)
     );
     const yt = oku('server/nginx-loadtest/index.cjs');
     expect(yt).toMatch(esnek(/if \(await canSee\(user, 'YukTesti'\)\) return next\(\);/));

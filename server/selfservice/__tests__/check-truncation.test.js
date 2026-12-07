@@ -33,8 +33,9 @@ test('kesilen girdi sayisi YANITTA doner — her iki ucta da', () => {
   assert.match(SRC, /truncated: ipsTruncated,/);
   assert.match(SRC, /truncated: itemsTruncated,/);
   assert.match(SRC, /truncated: serversTruncated,/);
+  assert.match(SRC, /truncated: urunTruncated,/);
   const maxItems = (SRC.match(/maxItems: MAX_CHECK_ITEMS\b/g) || []).length;
-  assert.equal(maxItems, 3, 'her uc sinirin ne oldugunu soylemeli');
+  assert.equal(maxItems, 4, 'her uc sinirin ne oldugunu soylemeli');
 });
 
 test('sinir MSSQL parametre tavaninin ALTINDA', () => {
@@ -50,7 +51,7 @@ test('istemci tipi kesme bilgisini TASIYOR', () => {
 });
 
 test('arayuz kesmeyi GORUNUR kiliyor', () => {
-  for (const f of ['IpCheckSection.tsx', 'OpenshiftCheckSection.tsx']) {
+  for (const f of ['IpCheckSection.tsx', 'OpenshiftCheckSection.tsx', 'UrunCheckSection.tsx']) {
     const ui = fs.readFileSync(
       path.join(__dirname, '..', '..', '..', 'src', 'components', 'self_service', f),
       'utf8'
@@ -61,16 +62,17 @@ test('arayuz kesmeyi GORUNUR kiliyor', () => {
 });
 
 test('mutasyonlar admin kapisindan geciyor, salt-okunur sorgular MUAF', () => {
-  // /ip-check ve /openshift-check POST ama gercek bir MUTASYON DEGIL — muafiyet
+  // /ip-check, /openshift-check ve /urun-check POST ama gercek bir MUTASYON DEGIL — muafiyet
   // BILINCLI. Muafiyetin yanlislikla baska uclara genislemesine karsi bekci.
   const m = SRC.match(
-    /if \(\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["']\s*\)\s*\{?\s*return next\(\);/
+    /if \(\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["'] \|\|\s*req\.path === ["']([^"']+)["']\s*\)\s*\{?\s*return next\(\);/
   );
   assert.ok(m, 'admin-gate muafiyeti bulunamadi');
-  assert.deepEqual([m[1], m[2], m[3]].sort(), [
+  assert.deepEqual([m[1], m[2], m[3], m[4]].sort(), [
     '/ip-check',
     '/openshift-check',
-    '/server-ip-check'
+    '/server-ip-check',
+    '/urun-check'
   ]);
   assert.match(SRC, /return requireAdmin\(req, res, next\);/);
 });

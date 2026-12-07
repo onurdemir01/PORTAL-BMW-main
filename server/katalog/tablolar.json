@@ -4359,6 +4359,10 @@
         "dosya": "server/server-hub/index.cjs:177"
       },
       {
+        "ad": "BMW Hub > Ürün Sorgu (/api/selfservice/urun-check)",
+        "dosya": "server/selfservice/urun-sorgu.cjs:385"
+      },
+      {
         "ad": "Yuk Testi (hedef/yuk makinesi kapisi)",
         "dosya": "server/nginx-loadtest/index.cjs:1711"
       },
@@ -4445,7 +4449,11 @@
     "okuyanlar": [
       {
         "ad": "Self Servis > IP Check (/api/selfservice/ip-check, server-ip-check)",
-        "dosya": "server/selfservice/index.cjs:125"
+        "dosya": "server/selfservice/index.cjs:127"
+      },
+      {
+        "ad": "BMW Hub > Ürün Sorgu (/api/selfservice/urun-check): IP -> host",
+        "dosya": "server/selfservice/urun-sorgu.cjs:339"
       },
       {
         "ad": "LB IP kurallari (Exclude List)",

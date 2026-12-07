@@ -3026,12 +3026,24 @@ const ELEMENT_SEED = [
     roles: ['Admin', 'User']
   },
   {
+    // URUN SORGU (kullanici, 2026-12-07): sunucu / IP listesinde her sunucudaki urunler (dbo.Inventory). IP/Sunucu
+    // Sorgu ile ayni salt okunur sorgu ailesi, ayni kitle (Admin + User). Mevcut kurulumda IP/Sunucu Sorgu'nun
+    // hemen altina placeUrunSorgu() yerlestirir (seed yalniz eksik satiri ekler).
+    element_key: 'UrunSorgu',
+    element_type: 'page',
+    parent_key: 'navgroup:bmwhub',
+    label: 'Ürün Sorgu',
+    route: '/urun-sorgu',
+    sort_order: 7,
+    roles: ['Admin', 'User']
+  },
+  {
     element_key: 'OcpSorgu',
     element_type: 'page',
     parent_key: 'navgroup:bmwhub',
     label: 'OCP Uygulama Sorgu',
     route: '/ocp-sorgu',
-    sort_order: 7,
+    sort_order: 8,
     roles: ['Admin', 'User']
   },
   {
@@ -3042,7 +3054,7 @@ const ELEMENT_SEED = [
     parent_key: 'navgroup:bmwhub',
     label: 'Yük Testi',
     route: '/yuk-testi',
-    sort_order: 8,
+    sort_order: 9,
     roles: ['Admin']
   },
   {
@@ -5082,6 +5094,62 @@ async function placeBmwHubFlowPages(pool) {
   }
 }
 
+// URUN SORGU MENU SIRASI (2026-12-07, kullanici: "IP/Sunucu Sorgu gibi Urun Sorgu eklemek istiyorum"): yeni sayfa
+// BMW Hub grubunda IP/Sunucu Sorgu'nun HEMEN ALTINDA. Seed yalniz eksik satiri ekler; mevcut kurulumda sonraki
+// sayfalarin sort_order'i dolu, ayni degerde sira belirsiz. Tek seferlik (isaret portal_config_blobs): IpSorgu'dan
+// SONRAKI grup sayfalari 1 kaydirilir, UrunSorgu araya girer. placeBmwHubFlowPages'ten SONRA calisir (o da sira
+// kaydirir). Iki sayfadan biri grupta yoksa (seed basarisiz / admin tasidi) dokunulmaz, isaret yazilmaz.
+async function placeUrunSorgu(pool) {
+  const MARK = 'migration:bmwhub-urun-sorgu-sira-2026-12-07';
+  try {
+    const done = await pool
+      .request()
+      .input('n', MARK)
+      .query(`SELECT 1 FROM portal_config_blobs WHERE name = @n`);
+    if (done.recordset.length) {
+      return;
+    }
+    const r = await pool
+      .request()
+      .query(
+        `SELECT element_key, sort_order FROM portal_elements WHERE parent_key = 'navgroup:bmwhub' AND element_type = 'page'`
+      );
+    const satirlar = r.recordset || [];
+    const ip = satirlar.find((x) => x.element_key === 'IpSorgu');
+    const urun = satirlar.find((x) => x.element_key === 'UrunSorgu');
+    if (!ip || !urun) {
+      console.warn(
+        '[DB] BMW Hub Urun Sorgu sirasi: IP/Sunucu Sorgu ya da Urun Sorgu grupta yok; atlandi.'
+      );
+      return;
+    }
+    const taban = Number(ip.sort_order) || 0;
+    await pool
+      .request()
+      .input('t', taban)
+      .query(
+        `UPDATE portal_elements SET sort_order = sort_order + 1
+          WHERE parent_key = 'navgroup:bmwhub' AND element_type = 'page'
+            AND element_key NOT IN ('IpSorgu', 'UrunSorgu') AND sort_order > @t`
+      );
+    await pool
+      .request()
+      .input('k', 'UrunSorgu')
+      .input('o', taban + 1)
+      .query(
+        `UPDATE portal_elements SET sort_order = @o WHERE element_key = @k AND parent_key = 'navgroup:bmwhub'`
+      );
+    await pool
+      .request()
+      .input('n', MARK)
+      .input('d', JSON.stringify({ at: new Date().toISOString() }))
+      .query(`INSERT INTO portal_config_blobs (name, data) VALUES (@n, @d)`);
+    console.log('[DB] BMW Hub: Urun Sorgu IP/Sunucu Sorgu altina siralandi.');
+  } catch (err) {
+    console.warn('[DB] BMW Hub Urun Sorgu sirasi uygulanamadi:', err.message);
+  }
+}
+
 async function migratePageParentKeysToNavGroups(pool) {
   const pageToGroup = {
     Dashboard: 'navgroup:genel',
@@ -5167,6 +5235,7 @@ async function setupTables() {
   await removeKaynaklarNavGroup(pool);
   await moveToBmwHub(pool);
   await placeBmwHubFlowPages(pool);
+  await placeUrunSorgu(pool);
   await removeMovedDenetimTabs(pool);
   await removeRetiredAdminTabs(pool);
   await removeRetiredPages(pool);
@@ -6488,6 +6557,7 @@ module.exports = {
   MASK_RULES_SEED,
   seedMaskRules,
   _placeBmwHubFlowPages: placeBmwHubFlowPages,
+  _placeUrunSorgu: placeUrunSorgu,
   _removeRetiredPages: removeRetiredPages,
   _ELEMENT_SEED: ELEMENT_SEED
 };

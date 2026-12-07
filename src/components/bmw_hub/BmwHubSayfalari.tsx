@@ -8,6 +8,7 @@ import React from 'react';
 import SectionHeader from '@/components/common/SectionHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import IpCheckSection from '@/components/self_service/IpCheckSection';
+import UrunCheckSection from '@/components/self_service/UrunCheckSection';
 import OpenshiftCheckSection from '@/components/self_service/OpenshiftCheckSection';
 import { YukTestiTab } from '@/components/nginx_console/YukTestiTab';
 
@@ -19,6 +20,20 @@ export function IpSorguPage() {
         subtitle="Bir IP ya da sunucu adının envanterde neye karşılık geldiğini bulun; sunucu adlarından LB'de kullanılacak IP'leri çıkarın (LB Suspend Exclude List kuralları, AWX işi başlatmadan)."
       />
       <IpCheckSection />
+    </div>
+  );
+}
+
+// Ürün Sorgu (2026-12-07, kullanıcı: "sunucu veya ip listesi verdiğim an bana her sunucuda hangi ürün var
+// veritabanından çekip göstersin").
+export function UrunSorguPage() {
+  return (
+    <div className="space-y-5">
+      <SectionHeader
+        title="Ürün Sorgu"
+        subtitle="Sunucu adı ya da IP listesindeki her sunucuda hangi ürünün kurulu olduğunu sürümüyle gösterir (sunucu envanteri)."
+      />
+      <UrunCheckSection />
     </div>
   );
 }

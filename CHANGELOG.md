@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (BMW Hub › Ürün Sorgu, 2026-12-07)
+
+- Kullanıcı: "sana sunucu veya ip listesi verdiğim an bana her sunucuda hangi ürün var veritabanından çekip göstersin". Sol menüde BMW Hub grubunda IP/Sunucu Sorgu'nun hemen altında yeni sayfa `/urun-sorgu` (görünürlük anahtarı `UrunSorgu`, Admin + User). Sunucu adı (kısa ya da FQDN) ve/veya IP listesi yapıştırılır; her girdi için sunucu, ortam, OS ve kurulu ürünler (NGINX, IHS, RHA, JBOSS, WAS, CTG) sürümüyle gösterilir. Üstte ürün başına sunucu sayısı; bulunamayan girdiler nedeniyle (IP envanterde yok / IP bir sunucuya ait ama sunucu ürün envanterinde yok / sunucu yok), geçersiz girdiler ayrı; sonuç TSV olarak panoya kopyalanır.
+- Sunucu: salt okunur `POST /api/selfservice/urun-check` (diğer sorgu uçlarıyla aynı admin kapısı muafiyeti ve görünürlük ailesi). IP önce `dbo.IPInventory` ile host(lar)a (yükleyicinin tireli host bölmesi onarılır; tablo günlük yüklemede boşsa IP'ler "yok" değil "IP envanteri boş" der, ekranda uyarı), ayrıca `dbo.Inventory.ip` hücresindeki IP'lerle (çok IP'li hücre) doğrudan eşlenir; sunucu adı kısa ad ifadesiyle aranır (kısa ad girdisi FQDN kayıtlı satırı, FQDN girdisi kısa ad satırını bulur); ürünler `dbo.Inventory` `*_version` sütunlarından (dolu = kurulu). Tabloda sütunu olmayan ürün "kurulu değil" sayılmaz, yanıtta `eksikUrunSutunlari` ile söylenir ve ekran "bilinmiyor" der. Boş envanter 503 (bulunamadı denmez); girdi 1000'de kesilir ve kesme yanıtta / ekranda görünür; sorgular parametreli ve MSSQL parametre tavanı için parçalı. Kurallar `server/selfservice/urun-sorgu.cjs`.
+- Menü sırası: mevcut kurulumda tek seferlik `placeUrunSorgu()` (işaret `portal_config_blobs`) Ürün Sorgu'yu IP/Sunucu Sorgu'nun altına yerleştirir, sonraki sayfaları bir kaydırır. Veri kataloğuna iki okuyucu eklendi.
+
 ### Fixed (repo hijyeni: kökteki yetim `x` dosyası, bekçinin kök kör noktası, 2026-12-07)
 
 - Kökte, içeriği yalnız "placeholder" olan `x` dosyası 2026-12-03'ten beri duruyordu (`400a1391`). Hiçbir yerden anılmıyor; silindi.

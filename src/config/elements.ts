@@ -51,6 +51,8 @@ export const PAGES: PageElement[] = [
   { id: 'OcoTakvimi', label: 'OCO Takvimi', route: '/oco-takvimi' },
   // 2026-11-13 (kullanici): BMW Hub menusunde ayri sayfalar (once BMW Hub sayfasinda sekme / Nginx Hub sekmesi idi).
   { id: 'IpSorgu', label: 'IP/Sunucu Sorgu', route: '/ip-sorgu' },
+  // 2026-12-07 (kullanici): sunucu / IP listesinde her sunucudaki urunler (dbo.Inventory).
+  { id: 'UrunSorgu', label: 'Ürün Sorgu', route: '/urun-sorgu' },
   { id: 'OcpSorgu', label: 'OCP Uygulama Sorgu', route: '/ocp-sorgu' },
   { id: 'YukTesti', label: 'Yük Testi', route: '/yuk-testi' },
   // 2026-11-13 (kullanici): Reboot Kontrolu ve Retirement BMW Hub menusunde ayri sayfa (once BMW Hub sayfasinda sekme).
@@ -99,6 +101,7 @@ export const NAV_GROUPS: NavGroupDef[] = [
       'Nöbet',
       'OcoTakvimi',
       'IpSorgu',
+      'UrunSorgu',
       'OcpSorgu',
       'YukTesti'
     ]

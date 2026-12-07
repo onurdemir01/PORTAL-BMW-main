@@ -62,6 +62,48 @@ export interface ServerIpCheckResult {
   maxItems?: number;
 }
 
+// BMW Hub > Ürün Sorgu (2026-12-07): sunucu / IP listesinde her sunucudaki ürünler, dbo.Inventory'den
+// (bkz. server/selfservice/urun-sorgu.cjs, POST /urun-check).
+export interface UrunSurum {
+  urun: string;
+  surum: string;
+}
+
+export interface UrunEslesme {
+  host: string;
+  ortam: string | null;
+  os: string | null;
+  osSurum: string | null;
+  ip: string | null;
+  urunler: UrunSurum[];
+}
+
+export interface UrunCheckSonuc {
+  girdi: string;
+  tip: 'ip' | 'sunucu';
+  bulundu: boolean;
+  eslesmeler: UrunEslesme[];
+  /** Bulunamadıysa nedeni (IP envanterde yok / sunucu ürün envanterinde yok ...). */
+  neden?: string;
+}
+
+export interface UrunCheckResult {
+  ok: true;
+  sonuclar: UrunCheckSonuc[];
+  toplamGirdi: number;
+  bulunan: number;
+  sunucuSayisi: number;
+  /** Ürün başına benzersiz sunucu sayısı; tabloda sütunu olmayan ürün burada YOK. */
+  urunSayilari: Record<string, number>;
+  /** dbo.Inventory'de sütunu olmayan ürünler: "kurulu değil" değil, BİLİNMİYOR. */
+  eksikUrunSutunlari: string[];
+  /** dbo.IPInventory boştu (günlük TRUNCATE + yükleme): IP'ler sunucuya çevrilemedi, "yok" değil. */
+  ipEnvanteriBos?: boolean;
+  gecersiz: string[];
+  truncated?: number;
+  maxItems?: number;
+}
+
 export interface OpenshiftCheckRow {
   namespace: string;
   application: string;
@@ -139,6 +181,17 @@ export const selfServiceApi = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ servers })
+    });
+    return json(r);
+  },
+
+  // BMW Hub > Urun Sorgu — sunucu / IP listesindeki her sunucuda hangi urun kurulu
+  // (bkz. server/selfservice/index.cjs POST /urun-check).
+  async urunCheck(items: string[]): Promise<UrunCheckResult> {
+    const r = await fetch(`${BASE}/urun-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items })
     });
     return json(r);
   },

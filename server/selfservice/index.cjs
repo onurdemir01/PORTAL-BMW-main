@@ -27,7 +27,8 @@ function initSelfService(app) {
     if (
       req.path === '/ip-check' ||
       req.path === '/server-ip-check' ||
-      req.path === '/openshift-check'
+      req.path === '/openshift-check' ||
+      req.path === '/urun-check'
     ) {
       return next();
     }
@@ -47,7 +48,7 @@ function initSelfService(app) {
   // gorene acik. Ikisini de goremeyen 403; motor okunamazsa requireVisible'in fail-closed kurali gecerli.
   try {
     const { requireVisiblePrefix, requireVisible, canSee } = require('../auth/visibility.cjs');
-    const SORGU_UCLARI = ['/ip-check', '/server-ip-check', '/openshift-check'];
+    const SORGU_UCLARI = ['/ip-check', '/server-ip-check', '/openshift-check', '/urun-check'];
     router.use(requireVisiblePrefix('Self Service', { exempt: SORGU_UCLARI }));
     const selfService = requireVisible('Self Service');
     router.use(async (req, res, next) => {
@@ -62,7 +63,8 @@ function initSelfService(app) {
       }
       try {
         // 2026-11-13: sorgular BMW Hub menusunde AYRI sayfa (IpSorgu / OcpSorgu); eski izinler de gecer.
-        for (const anahtar of ['IpSorgu', 'OcpSorgu', 'BmwHub', 'Self Service']) {
+        // 2026-12-07: Urun Sorgu (UrunSorgu) ayni salt okunur sorgu ailesinden.
+        for (const anahtar of ['IpSorgu', 'UrunSorgu', 'OcpSorgu', 'BmwHub', 'Self Service']) {
           if (await canSee(user, anahtar)) {
             return next();
           }
@@ -201,6 +203,48 @@ function initSelfService(app) {
         dijitalKanalOkundu: dijitalKanal.ok,
         gecersiz,
         truncated: serversTruncated,
+        maxItems: MAX_CHECK_ITEMS
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, message: err.message || 'Sorgulama başarısız.' });
+    }
+  });
+
+  // POST /urun-check — BMW Hub > Urun Sorgu (2026-12-07): yapistirilan sunucu / IP listesinde her
+  // sunucuda hangi urun (NGINX, IHS, RHA, JBOSS, WAS, CTG) kurulu, dbo.Inventory'den. IP once
+  // dbo.IPInventory ile host(lar)a cevrilir. Kurallar: urun-sorgu.cjs. Salt okunur.
+  router.post('/urun-check', async (req, res) => {
+    try {
+      const raw = req.body?.items;
+      if (!Array.isArray(raw) || raw.length === 0) {
+        return res
+          .status(400)
+          .json({ ok: false, message: 'En az bir sunucu adı ya da IP girilmeli.' });
+      }
+      const { girdiAyikla, urunVerisiOku, sonucKur } = require('./urun-sorgu.cjs');
+      const { girdiler, gecersiz } = girdiAyikla(raw);
+      const urunTruncated = Math.max(0, girdiler.length - MAX_CHECK_ITEMS);
+      if (urunTruncated > 0) {
+        girdiler.length = MAX_CHECK_ITEMS;
+      }
+      if (girdiler.length === 0) {
+        return res
+          .status(400)
+          .json({ ok: false, message: 'Geçerli bir sunucu adı ya da IP bulunamadı.', gecersiz });
+      }
+      const { query, sql } = require('../inventory/mssql.cjs');
+      const veri = await urunVerisiOku({ query, sql, girdiler });
+      // Bos tablo "hicbir sunucu bulunamadi" diye okunmasin.
+      if (veri.envanterBos) {
+        return res
+          .status(503)
+          .json({ ok: false, message: 'Sunucu envanteri (dbo.Inventory) boş; sonuç üretilemedi.' });
+      }
+      res.json({
+        ok: true,
+        ...sonucKur({ girdiler, ...veri }),
+        gecersiz,
+        truncated: urunTruncated,
         maxItems: MAX_CHECK_ITEMS
       });
     } catch (err) {
