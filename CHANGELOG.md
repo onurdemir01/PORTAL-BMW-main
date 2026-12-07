@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (repo hijyeni: kökteki yetim `x` dosyası, bekçinin kök kör noktası, 2026-12-07)
+
+- Kökte, içeriği yalnız "placeholder" olan `x` dosyası 2026-12-03'ten beri duruyordu (`400a1391`). Hiçbir yerden anılmıyor; silindi.
+- Bekçi onu görmüyordu: kökte yalnız `*.md` taranıyordu, uzantısız ad da hiçbir zaman "anılmaz". `scripts/repo-hijyeni.cjs`'e kök kapsamı eklendi: kökteki her dosya ya bir aracın adıyla bulduğu yapılandırma (`KOK_ARAC`, 24 dosya) ya da belge olmalı. Test RH4 (sentetik `x` ve `notlar.txt` yakalanır, alt dizin ve araç dosyası yakalanmaz; liste dar). Mutasyon: kök kapsamını kapatan mutant öldü.
+
 ### Changed (SPA ağ sınıfı: networkDomain anahtarı yoksa internet sayılmaz, 2026-12-07)
 
 - Kullanıcı kararı (2026-12-01 "anahtar yok = internet" kuralının yerine): ConfigMap'te (application.json / config.json) networkDomain anahtarı yoksa uygulama internet **sayılmaz**; sınıf iki kipte de (geçiş ve kalıcı) uzun route TLS tipinden gelir: passthrough → internet, reencrypt → intranet; edge / TLS'siz / yalnız kısa DNS → sınıf yok (ekranda "Diğer"). Anahtar varsa yine o kazanır, route çelişirse yalnız uyumsuzluk bulgusu. Bayat / ölçülemeyen networkDomain davranışı değişmedi. Neden: taze taramada anahtarı olmayan satır çoğunluktaydı; eski kural yüzünden Nginx Hub › SPA Uygulamaları'nda PROD uygulamalarının neredeyse hepsi Internet görünüyordu.

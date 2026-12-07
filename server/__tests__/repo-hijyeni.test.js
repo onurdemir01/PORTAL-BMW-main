@@ -11,6 +11,7 @@ const {
   yetimler,
   repoTaramasi,
   KOK_STANDART,
+  KOK_ARAC,
   YALNIZ_TEST_IZINLI
 } = require('../../scripts/repo-hijyeni.cjs');
 
@@ -108,4 +109,25 @@ test('RH3 istisnalar dar ve gerekceli', () => {
   for (const [, gerekce] of YALNIZ_TEST_IZINLI) {
     assert.ok(gerekce.length > 10);
   }
+});
+
+test('RH4 kok dizin: arac yapilandirmasi ya da belge olmayan kok dosyasi yetim (uzantisiz ad da)', () => {
+  const metin = {
+    'README.md': 'Kurulum.',
+    'package.json': '{"name": "p"}',
+    Dockerfile: 'FROM node',
+    x: 'placeholder',
+    'notlar.txt': 'gecici',
+    'docs/x': 'alt dizin kok degil'
+  };
+  const y = yetimler(Object.keys(metin), (f) => metin[f]);
+  assert.deepEqual(
+    y.filter((e) => e.tur === 'kok').map((e) => e.dosya),
+    ['notlar.txt', 'x']
+  );
+  // Gercek kokteki her dosya listede ya da belge: liste genis tutulmaz (her girdi bir aracin adi).
+  for (const f of KOK_ARAC) {
+    assert.ok(!f.includes('/') && !f.endsWith('.md'), `KOK_ARAC yalniz kok yapilandirmasi: ${f}`);
+  }
+  assert.ok(KOK_ARAC.size <= 25, 'KOK_ARAC buyumesin: yeni kok dosyasi gerekcesiyle eklenir');
 });
