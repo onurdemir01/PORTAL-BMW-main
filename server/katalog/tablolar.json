@@ -5644,7 +5644,7 @@
   {
     "db": "TBMWANS",
     "tablo": "BMW_Openshift_Route_Traffic",
-    "amac": "Route basina gunluk HTTP istek sayilari (Thanos/HAProxy sayaclari; 1xx-5xx kirilimi) ve 2026-12-01'den beri conn_total (router baglanti sayaci; passthrough route yalniz bununla gorunur, NULL = olculemedi).",
+    "amac": "Route basina gunluk HTTP istek sayilari (Thanos/HAProxy sayaclari; 1xx-5xx kirilimi) ve 2026-12-01'den beri conn_total (router baglanti sayaci; passthrough route yalniz bununla gorunur, NULL = olculemedi). 2026-12-07: saatlik desen ozeti conn_day / conn_night / conn_active / conn_hmin / conn_hmax / conn_hours (ayni satirda; saatlik satir yok; NULL ya da kolon yok = desen olculemedi).",
     "alan": "OpenShift",
     "yazanlar": [
       {
@@ -5658,7 +5658,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub SPA Envanteri Ozet S8 route istegi (son 7 gun, ARK, -prod; GET /api/nginx-console/spa-discovery/envanter/ozet)",
-        "dosya": "server/nginx-console/route-trafik.cjs:79"
+        "dosya": "server/nginx-console/route-trafik.cjs:118"
       },
       {
         "ad": "Ozet okuyucu haritasi (spaRouteTrafikOku)",

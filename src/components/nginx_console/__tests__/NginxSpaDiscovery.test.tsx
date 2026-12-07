@@ -2641,6 +2641,68 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect(adlar()).toEqual(['kismi-ui', 'dyn0-ui', 'olc-ui']);
   });
 
+  it('Bağlantı deseni (2026-12-07): yalnız bağlantıyla "var" hücresi ve CSV istek kolonu deseni yazar', async () => {
+    vi.mocked(downloadCsv).mockClear();
+    sahte.govde = () =>
+      govdeElle([
+        elle({ application: 'kul-ui' }),
+        elle({ application: 'yok-ui' }),
+        elle({ application: 'bel-ui' }),
+        elle({ application: 'http-ui' })
+      ]);
+    const trafik = (o: OzSatir) => ({ ...(OZ('x').trafik as OzSatir), ...o });
+    const desen = (d: string) => ({
+      desen: d,
+      route: 1,
+      kullanim: d === 'kullanim' ? 1 : 0,
+      yoklama: d === 'yoklama' ? 1 : 0,
+      belirsiz: d === 'belirsiz' ? 1 : 0,
+      olculemedi: 0,
+      gun: 7,
+      gunduzSaatlik: 9,
+      geceSaatlik: 9,
+      aktifMin: 24
+    });
+    const bagli = (d: string) =>
+      trafik({ ocp: OCP_ISTEK({ req7: 0, baglanti: 1, altSinir: true, desen: desen(d) }) });
+    sahte.ozet = () =>
+      ozetYaniti([
+        OZ('kul-ui', { trafik: bagli('kullanim') }),
+        OZ('yok-ui', { trafik: bagli('yoklama') }),
+        OZ('bel-ui', { trafik: bagli('belirsiz') }),
+        OZ('http-ui', {
+          trafik: trafik({ ocp: OCP_ISTEK({ req7: 77, desen: desen('yoklama') }) })
+        })
+      ]);
+    const { container } = render(<NginxSpaDiscovery />);
+    await waitFor(() => expect(satirlar(container)).toHaveLength(4));
+    const ist = (app: string) => hucre(satirOf(container, app), 'istek');
+    await waitFor(() => expect(ist('kul-ui').textContent).toBe('var · kullanım deseniOpenShift'));
+    expect(ist('yok-ui').textContent).toBe('var · yoklama deseni?OpenShift');
+    expect(ist('bel-ui').textContent).toBe('var · desen belirsizOpenShift');
+    expect(ist('http-ui').textContent).toBe('77OpenShift');
+    const csvDugme = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('CSV')
+    );
+    if (!csvDugme) {
+      throw new Error('CSV düğmesi yok');
+    }
+    fireEvent.click(csvDugme);
+    const [, baslik, satir] = vi.mocked(downloadCsv).mock.calls[0] as unknown as [
+      string,
+      string[],
+      unknown[][]
+    ];
+    const [iApp, iIstek] = [baslik.indexOf('uygulama'), baslik.indexOf('istek_7g')];
+    expect(iIstek).toBeGreaterThanOrEqual(0);
+    expect(Object.fromEntries(satir.map((r) => [String(r[iApp]), r[iIstek]]))).toEqual({
+      'kul-ui': 'var · kullanım deseni',
+      'yok-ui': 'var · yoklama deseni?',
+      'bel-ui': 'var · desen belirsiz',
+      'http-ui': '77'
+    });
+  });
+
   it('Satır açılımı: PROD tanımının non-PROD karşılığı (I13; eşleşmezse "eşlenemedi"), hükümlerin nedenleri, sunucu Konfigürasyon’da açılır', async () => {
     const onOpen = vi.fn();
     sahte.govde = () =>

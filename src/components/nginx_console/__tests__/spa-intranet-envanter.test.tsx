@@ -15,6 +15,9 @@
 //   IN6 kapsam notu (non-PROD sayı yazılmaz); sunucusu olmayan filo "tanımlı değil"
 //   IN7 saf: ocpIstekKarari kısa pencere / bağlantı / Dynatrace servis-yok; servisBirlesimi; esitlikBirlesik
 //   IN8 saf: Dynatrace 7 günden uzun pencere (35 gün) sayıyı 7 günlük diye yazmaz; kısmi cluster kapsamı alt sınır
+//   IN14 saf (2026-12-07): yalnız bağlantı sayan route'larda saatlik desen işareti ("var · kullanım deseni" /
+//        "var · yoklama deseni?" / "var · desen belirsiz"), ipucunda sayılar; ölçülemedi / eski sunucu "var" kalır;
+//        HTTP ile ölçülen sayı değişmez
 //   IN10 Geçiş sütunu (2026-12-04, takvim salt okunur): birden çok set / DC hepsi yazılır (tarih sırası); takvimde
 //        yoksa "takvimde yok" (— DEĞİL); takvim okunamazsa "okunamadı" (takvimde yok DENMEZ); set planı okunamazsa
 //        "DC okunamadı"; eşleme özet satırının OCP namespace'i, dizin ns'i, ns + '-prod'; özet satırı yokken
@@ -513,6 +516,58 @@ describe('Nginx filoları › Intranet', () => {
     expect(T.dynatraceKismi('1/2')).toBe(true);
     expect(T.dynatraceKismi('2/2')).toBe(false);
     expect(T.dynatraceKismi(null)).toBe(false);
+  });
+
+  it('IN14 bağlantı deseni: yalnız bağlantıyla "var" hücresine işaret eklenir, HTTP sayısı değişmez', () => {
+    const bag = (trafik: Partial<SpaOzetSatir['trafik']>) =>
+      ({ durum: 'satir', satir: ozetSatiri('x', trafik) }) as const;
+    const desen = (
+      d: NonNullable<SpaOzetOcpIstek['desen']>['desen'],
+      o: Partial<NonNullable<SpaOzetOcpIstek['desen']>> = {}
+    ): NonNullable<SpaOzetOcpIstek['desen']> => ({
+      desen: d,
+      route: 1,
+      kullanim: d === 'kullanim' ? 1 : 0,
+      yoklama: d === 'yoklama' ? 1 : 0,
+      belirsiz: d === 'belirsiz' ? 1 : 0,
+      olculemedi: d === 'olculemedi' ? 1 : 0,
+      gun: d === 'olculemedi' ? null : 7,
+      gunduzSaatlik: d === 'olculemedi' ? null : 12.345,
+      geceSaatlik: d === 'olculemedi' ? null : 0.5,
+      aktifMin: d === 'olculemedi' ? null : 23,
+      ...o
+    });
+    const yalnizBag = (d: NonNullable<SpaOzetOcpIstek['desen']> | null | undefined) =>
+      T.ocpIstekKarari(bag({ ocp: ocpIstek({ req7: 0, baglanti: 1, altSinir: true, desen: d }) }));
+    const k = yalnizBag(desen('kullanim'));
+    expect([k.metin, k.ton, k.kaynak]).toEqual(['var · kullanım deseni', 'uyari', 'OpenShift']);
+    expect(k.ipucu).toContain('gündüz (09-18) 12,3, gece (00-06) 0,5');
+    expect(k.ipucu).toContain('günde en az 23/24 aktif saat; 7 gün');
+    expect(k.ipucu).toContain('Desen bir işarettir, kanıt değil');
+    expect(yalnizBag(desen('yoklama')).metin).toBe('var · yoklama deseni?');
+    expect(yalnizBag(desen('yoklama')).ipucu).toContain('izleme / yoklama olası');
+    expect(yalnizBag(desen('belirsiz')).metin).toBe('var · desen belirsiz');
+    // Ölçülemedi ya da eski sunucu (desen yok): hücre "var" kalır; ölçülemedi nedeni ipucunda, sayı yazılmaz.
+    const o = yalnizBag(desen('olculemedi'));
+    expect(o.metin).toBe('var');
+    expect(o.ipucu).toContain('3 günden az tam ölçüm');
+    expect(o.ipucu).not.toContain('Saatlik ortalama');
+    expect(yalnizBag(undefined).metin).toBe('var');
+    expect(yalnizBag(null).ipucu).not.toContain('Bağlantı deseni');
+    // Birden çok route: dağılım ipucunda.
+    const iki = yalnizBag(desen('kullanim', { route: 2, yoklama: 1 }));
+    expect(iki.ipucu).toContain('2 route: 1 kullanım, 1 yoklama, 0 belirsiz, 0 ölçülemedi');
+    // HTTP ile ölçülen sayı değişmez (desen gelse de).
+    const http = T.ocpIstekKarari(
+      bag({ ocp: ocpIstek({ req7: 4321, baglanti: 1, altSinir: true, desen: desen('yoklama') }) })
+    );
+    expect(http.metin).toBe('≥ 4.321');
+    const tam = T.ocpIstekKarari(bag({ ocp: ocpIstek({ req7: 4321, desen: desen('yoklama') }) }));
+    expect(tam.metin).toBe('4.321');
+    // Bağlantı route'u yokken (baglanti 0) desen yok sayılır.
+    const req0 = T.ocpIstekKarari(bag({ ocp: ocpIstek({ req7: null, desen: desen('kullanim') }) }));
+    expect(req0.metin).toBe('var');
+    expect(T.desenNotu(null)).toEqual({ ek: '', ipucu: '' });
   });
 
   it('IN10 Geçiş: birden çok set hepsi; takvimde yok; okunamadı; DC okunamadı', async () => {

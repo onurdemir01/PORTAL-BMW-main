@@ -103,6 +103,9 @@
 //        route duzeyi 'var' ya da S8 istegi 'var'; kurulmamis / olculemeyen deploy, route 'yok' / olculemedi, PROD
 //        disi ve SPA olmayan satir girmez; puanli en alt katman (S1'in altinda, dogrulanmalinin ustunde), zayif
 //        kanitta dogrulanmali; ozetle karti = suzgec, kaynak kirilimi
+//   SO51 baglanti deseni (2026-12-07): yalniz baglanti sayaciyla 'var' olan route desen tasir (HTTP 'var', 'yok',
+//        olculemedi null); desen 'var' hukmunu degistirmez; ocpIstegi desen'i yalniz o route'lardan (yoksa null),
+//        kolon yok -> olculemedi
 'use strict';
 
 const { test } = require('node:test');
@@ -3079,4 +3082,40 @@ test('SO50 S9: Nginx te kurulu ama route tan hala istek; kart = suzgec; en alt p
   const k = O.ozetle(liste).kartlar.s9;
   assert.equal(k.sayi, liste.filter(O.SORU_SUZGECI.s9).length);
   assert.deepEqual([k.sayi, k.kirilim], [2, { route: 1, dynatrace: 1 }]);
+});
+
+test('SO51 baglanti deseni: yalniz baglanti ile var olan route ta, hukmu degistirmez', () => {
+  const pt = { term: 'passthrough' };
+  const duz = { gun: 7, gunduz: 630, gece: 420, aktifMin: 24, hmin: 8, hmax: 12 };
+  const dongu = { gun: 7, gunduz: 2520, gece: 42, aktifMin: 16, hmin: 0, hmax: 90 };
+  // Yalniz baglanti: desen hesaplanir; durum / kaynak ayni kalir.
+  const y = rth(kayit({ conn7: 4, connSon: 1, desen: duz }), kume(), pt);
+  assert.deepEqual([y.durum, y.kaynak, y.desen.desen], ['var', 'baglanti', 'yoklama']);
+  const k = rth(kayit({ conn7: 4, connSon: 1, desen: dongu }), kume(), pt);
+  assert.deepEqual([k.durum, k.desen.desen, k.desen.gunduzSaatlik], ['var', 'kullanim', 40]);
+  // Kolonlar yok (desen null): olculemedi, 'var' yine 'var'.
+  const o = rth(kayit({ conn7: 4, connSon: 1, desen: null }), kume(), pt);
+  assert.deepEqual([o.durum, o.desen.desen, o.desen.sebep], ['var', 'olculemedi', 'kolon-yok']);
+  // HTTP ile olculen route'ta desen yok (HTTP hukmu degismez); yok / olculemedi'de de yok.
+  assert.equal(rth(kayit({ req7: 9, conn7: 4, desen: duz }), kume()).desen, null);
+  assert.equal(rth(kayit({ desen: duz }), kume(), pt).desen, null);
+  assert.equal(rth(undefined, kume(), pt).desen, null);
+  // Uygulama: desen yalniz baglanti route'larindan; HTTP route'u desene girmez.
+  const R = (route, term) => ra('ark-prod-a', route, `${route}-odeme-prod.apps.x.invalid`, term);
+  const oi = (anahtarlar, routelar) => O.ocpIstegi(uri(anahtarlar, rtIndeks(routelar)));
+  const a = oi([R('odeme-p', 'passthrough'), R('odeme-r', 'reencrypt')], {
+    'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 3, connSon: 1, desen: duz }),
+    'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 50 })
+  });
+  assert.deepEqual([a.durum, a.req7, a.baglanti], ['var', 50, 1]);
+  assert.deepEqual([a.desen.desen, a.desen.route, a.desen.yoklama], ['yoklama', 1, 1]);
+  const h = oi([R('odeme-r', 'reencrypt')], {
+    'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 5 })
+  });
+  assert.equal(h.desen, null, 'baglanti route u yokken desen uretildi');
+  const iki = oi([R('odeme-p', 'passthrough'), R('odeme-q', 'passthrough')], {
+    'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 3, connSon: 1, desen: duz }),
+    'ark-prod-a|odeme-prod|odeme-q': kayit({ conn7: 3, connSon: 1, desen: dongu })
+  });
+  assert.deepEqual([iki.desen.desen, iki.desen.route, iki.desen.kullanim], ['kullanim', 2, 1]);
 });

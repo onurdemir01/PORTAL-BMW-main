@@ -18,6 +18,7 @@ import type {
   NcServisFilo,
   NcServisSatiri,
   SpaGecisUygulama,
+  SpaOzetBaglantiDeseni,
   SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
@@ -246,6 +247,48 @@ function dynatraceKarari(t: SpaOzetSatir['trafik'], routeNot: string): IstekKara
   return { ...olculemedi(`${routeNot}\n${neden}`), kaynak: null };
 }
 
+/** Hücre son eki (yalnız bağlantıyla "var" iken); ölçülemediyse ek yok ("var" kalır). */
+const DESEN_EKI: Record<SpaOzetBaglantiDeseni['desen'], string> = {
+  kullanim: ' · kullanım deseni',
+  yoklama: ' · yoklama deseni?',
+  belirsiz: ' · desen belirsiz',
+  olculemedi: ''
+};
+const DESEN_ADI: Record<SpaOzetBaglantiDeseni['desen'], string> = {
+  kullanim: 'gündüz belirgin yüksek (kullanıcı trafiği olası)',
+  yoklama: 'gün boyu düz ve kesintisiz (izleme / yoklama olası)',
+  belirsiz: 'belirsiz',
+  olculemedi: 'ölçülemedi (saatlik kolonlar yok ya da 3 günden az tam ölçüm)'
+};
+const saatlik = (v: number | null) => (v == null ? '—' : fmtNumber(Math.round(v * 10) / 10));
+
+/**
+ * Bağlantı deseni (yalnız bağlantı sayan route'lar, son 7 gün saatlik özet): hücre eki + ipucu satırı. İşarettir,
+ * kanıt değil; desen yoksa (eski sunucu) ek ve satır boş.
+ */
+export function desenNotu(d: SpaOzetBaglantiDeseni | null | undefined): {
+  ek: string;
+  ipucu: string;
+} {
+  if (!d) {
+    return { ek: '', ipucu: '' };
+  }
+  const dagilim =
+    d.route > 1
+      ? ` (${fmtNumber(d.route)} route: ${fmtNumber(d.kullanim)} kullanım, ${fmtNumber(d.yoklama)} yoklama, ${fmtNumber(d.belirsiz)} belirsiz, ${fmtNumber(d.olculemedi)} ölçülemedi)`
+      : '';
+  const aktif = d.aktifMin == null ? '—' : fmtNumber(d.aktifMin);
+  const gunSayisi = d.gun == null ? '—' : fmtNumber(d.gun);
+  const sayilar =
+    d.desen === 'olculemedi'
+      ? ''
+      : `\nSaatlik ortalama bağlantı: gündüz (09-18) ${saatlik(d.gunduzSaatlik)}, gece (00-06) ${saatlik(d.geceSaatlik)}; günde en az ${aktif}/24 aktif saat; ${gunSayisi} gün.`;
+  return {
+    ek: DESEN_EKI[d.desen],
+    ipucu: `\nBağlantı deseni: ${DESEN_ADI[d.desen]}${dagilim}.${sayilar}\nDesen bir işarettir, kanıt değil (eşikler sahada kalibre edilmeli).`
+  };
+}
+
 /**
  * OpenShift'te istek (7 gün): önce route trafiği (tüm uzun route'lar, trafik.ocp); route düzeyi karar veremezse
  * (uzun route yok ya da ölçülemedi) Dynatrace; ikisi de yoksa ölçülemedi. Ölçülmeyen hiçbir zaman "0" değil.
@@ -271,11 +314,13 @@ export function ocpIstekKarari(b: OzetBagi): IstekKarari {
       : '';
     const eksik = o.olculemedi ? `\n${routeNedeni(o)}` : '';
     if (o.req7 == null || (o.req7 === 0 && o.baglanti)) {
+      // Yalnız bağlantı sayan route'larda saatlik desen (2026-12-07): "var" değişmez, yalnız işaret eklenir.
+      const desen = desenNotu(o.baglanti ? o.desen : null);
       return {
         ...karar({
-          metin: 'var',
+          metin: `var${desen.ek}`,
           ton: 'uyari',
-          ipucu: `İstek ya da bağlantı var; sayı bilinmiyor.${bag}${eksik}\n${routeNot}${gun}.`
+          ipucu: `İstek ya da bağlantı var; sayı bilinmiyor.${bag}${desen.ipucu}${eksik}\n${routeNot}${gun}.`
         }),
         kaynak: 'OpenShift'
       };

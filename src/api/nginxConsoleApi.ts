@@ -688,6 +688,28 @@ export interface SpaOzetOcpIstek {
   baglanti: number;
   /** Sayı alt sınır: ölçülemeyen route, yalnız bağlantı ya da 7 günden kısa pencere. */
   altSinir: boolean;
+  /**
+   * Yalnız bağlantı sayan route'ların saatlik deseni (son 7 gün; işaret, kanıt değil). Böyle route yoksa ya da
+   * sunucu eskiyse yok/null. Sunucu: baglanti-deseni.cjs uygulamaDeseni.
+   */
+  desen?: SpaOzetBaglantiDeseni | null;
+}
+export type SpaOzetDesen = 'kullanim' | 'yoklama' | 'belirsiz' | 'olculemedi';
+export interface SpaOzetBaglantiDeseni {
+  desen: SpaOzetDesen;
+  /** Desene giren (yalnız bağlantıyla "var") route sayısı ve desen başına dağılımı. */
+  route: number;
+  kullanim: number;
+  yoklama: number;
+  belirsiz: number;
+  olculemedi: number;
+  /** Tam ölçülen (24 saat) en az gün sayısı; ölçülen yoksa null. */
+  gun: number | null;
+  /** Saatlik ortalama bağlantı: gündüz (09-18) / gece (00-06), ölçülen route'ların toplamı. */
+  gunduzSaatlik: number | null;
+  geceSaatlik: number | null;
+  /** Günlük aktif saatin (>= 1 bağlantı) en küçüğü. */
+  aktifMin: number | null;
 }
 export interface SpaOzetTrafik {
   /** OCP router route düzeyi (PROD); PROD dışında ya da ilgili route yoksa null/durum null. */

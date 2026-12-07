@@ -23,6 +23,10 @@
 // (bugun - 6 .. bugun): tam PENCERE_GUN farkli gun.
 // Satir tavani TOP N+1 + ORDER BY: kesilme belirli ve tespit edilir; kesilen route 'kesildi' sebebiyle
 // olculemedi olur (seri-yok sanilmaz).
+// SAATLIK DESEN (2026-12-07): gunluk satirdaki conn_day / conn_night / conn_active / conn_hmin / conn_hmax /
+// conn_hours kolonlari route basina AYNI sorguda toplanir (ek sorgu ve saatlik satir yok); yalniz conn_hours = 24
+// olan (tam olculen) gunler. Kolonlardan biri yoksa hicbiri sorguya girmez, desen null (olculemedi; hukum
+// baglanti-deseni.cjs).
 'use strict';
 
 const { kurumGunMetni } = require('../server-hub/capraz.cjs');
@@ -32,6 +36,14 @@ const ROUTE_TAVANI = 20000;
 const KUME_TAVANI = 200;
 const PROD_NS_LIKE = '%-prod';
 const TABLO = 'dbo.BMW_Openshift_Route_Traffic';
+const DESEN_KOLONLARI = Object.freeze([
+  'conn_day',
+  'conn_night',
+  'conn_active',
+  'conn_hmin',
+  'conn_hmax',
+  'conn_hours'
+]);
 
 const L = (s) =>
   String(s == null ? '' : s)
@@ -50,7 +62,33 @@ function gunEkle(gun, n) {
 const PENCERE = `scan_date BETWEEN DATEADD(day, -${PENCERE_GUN - 1}, CAST(@bugun AS DATE)) AND CAST(@bugun AS DATE)`;
 
 const yoklamaSql = () =>
-  `SELECT OBJECT_ID('${TABLO}') AS oid, COL_LENGTH('${TABLO}', 'conn_total') AS ct`;
+  `SELECT OBJECT_ID('${TABLO}') AS oid, COL_LENGTH('${TABLO}', 'conn_total') AS ct, ${DESEN_KOLONLARI.map(
+    (k, i) => `COL_LENGTH('${TABLO}', '${k}') AS d${i}`
+  ).join(', ')}`;
+
+/**
+ * Desen secimi (route sorgusu). Kolonlar yoksa kolon adi sorguya GIRMEZ (NULL secilir; desen_gun NULL =
+ * kolon yok, 0 DEGIL). Tam gun: conn_hours = 24 ve tum desen kolonlari dolu (yukleyici hepsini birlikte yazar).
+ */
+function desenSecimi(var_) {
+  if (!var_) {
+    return `CAST(NULL AS INT) AS desen_gun,
+       CAST(NULL AS BIGINT) AS desen_gunduz,
+       CAST(NULL AS BIGINT) AS desen_gece,
+       CAST(NULL AS BIGINT) AS desen_aktif_min,
+       CAST(NULL AS BIGINT) AS desen_hmin,
+       CAST(NULL AS BIGINT) AS desen_hmax`;
+  }
+  const tam = `t.conn_hours = 24 AND ${DESEN_KOLONLARI.slice(0, 5)
+    .map((k) => `t.${k} IS NOT NULL`)
+    .join(' AND ')}`;
+  return `COUNT(DISTINCT CASE WHEN ${tam} THEN t.scan_date END) AS desen_gun,
+       SUM(CASE WHEN ${tam} THEN t.conn_day END) AS desen_gunduz,
+       SUM(CASE WHEN ${tam} THEN t.conn_night END) AS desen_gece,
+       MIN(CASE WHEN ${tam} THEN t.conn_active END) AS desen_aktif_min,
+       MIN(CASE WHEN ${tam} THEN t.conn_hmin END) AS desen_hmin,
+       MAX(CASE WHEN ${tam} THEN t.conn_hmax END) AS desen_hmax`;
+}
 
 function kumeSql(conn, yer) {
   return `SELECT TOP (${KUME_TAVANI + 1}) cluster,
@@ -66,7 +104,7 @@ function kumeSql(conn, yer) {
  ORDER BY cluster`;
 }
 
-function routeSql(conn, yer) {
+function routeSql(conn, yer, desenVar = false) {
   return `SELECT TOP (${ROUTE_TAVANI + 1}) t.cluster, t.namespace, t.route,
        COUNT(DISTINCT t.scan_date) AS gun,
        SUM(t.req_total) AS req7,
@@ -75,6 +113,7 @@ function routeSql(conn, yer) {
        SUM(CASE WHEN t.scan_date = m.sd THEN t.req_total END) AS req_son,
        SUM(CASE WHEN t.scan_date = m.sd THEN ${conn} END) AS conn_son,
        CONVERT(varchar(10), MAX(t.scan_date), 23) AS son_gun,
+       ${desenSecimi(desenVar)},
        MAX(t.window_hours) AS max_pencere
   FROM dbo.BMW_Openshift_Route_Traffic t
   JOIN (SELECT cluster, MAX(scan_date) AS sd
@@ -95,12 +134,27 @@ const sonGunSql = (yer) =>
 
 const sayi = (v) => (v == null ? null : Number(v));
 
+/** Desen kolonlari yoksa (desen_gun NULL) null; aksi halde 7 gunun tam olculen gunlerinin toplamlari. */
+const desenOf = (r) =>
+  r.desen_gun == null
+    ? null
+    : {
+        gun: Number(r.desen_gun) || 0,
+        gunduz: sayi(r.desen_gunduz),
+        gece: sayi(r.desen_gece),
+        aktifMin: sayi(r.desen_aktif_min),
+        hmin: sayi(r.desen_hmin),
+        hmax: sayi(r.desen_hmax)
+      };
+
 /**
  * SQL satirlari -> kucuk harf anahtarli haritalar (birlestirme buyuk / kucuk harf duyarsiz). Saf.
  * @returns {{kumeler: Map<string, {sonGun: string|null, connSonGun: string|null, gunSayisi: number,
  *              connGunSayisi: number, satir: number}>,
  *            routelar: Map<string, {gun: number, req7: number|null, conn7: number|null, connGun: number,
- *              reqSon: number|null, connSon: number|null, sonGun: string|null, maxPencere: number|null}>}}
+ *              reqSon: number|null, connSon: number|null, sonGun: string|null, maxPencere: number|null,
+ *              desen: {gun: number, gunduz: number|null, gece: number|null, aktifMin: number|null,
+ *                hmin: number|null, hmax: number|null}|null}>}}
  */
 function indeksle(kumeSatirlari, routeSatirlari) {
   const kumeler = new Map();
@@ -123,7 +177,8 @@ function indeksle(kumeSatirlari, routeSatirlari) {
       reqSon: sayi(r.req_son),
       connSon: sayi(r.conn_son),
       sonGun: r.son_gun || null,
-      maxPencere: sayi(r.max_pencere)
+      maxPencere: sayi(r.max_pencere),
+      desen: desenOf(r)
     });
   }
   return { kumeler, routelar };
@@ -134,6 +189,7 @@ const bosSonuc = (o) => ({
   okunamadi: null,
   tabloYok: false,
   kolonYok: false,
+  desenKolonYok: false,
   kesildi: false,
   tabloSonGun: null,
   pencereBas: null,
@@ -161,6 +217,7 @@ async function oku(g) {
     return bosSonuc({ tabloYok: true });
   }
   const kolonYok = yok.ct == null;
+  const desenKolonYok = DESEN_KOLONLARI.some((_, i) => yok[`d${i}`] == null);
   const conn = kolonYok ? 'CAST(NULL AS BIGINT)' : 't.conn_total';
   const kumeConn = kolonYok ? 'CAST(NULL AS BIGINT)' : 'conn_total';
   const yer = clusters.map((_, i) => `@k${i}`).join(', ');
@@ -169,7 +226,7 @@ async function oku(g) {
   const bugun = { name: 'bugun', type: sql.NVarChar(10), value: bugunGun };
   const [kumeR, routeR] = await Promise.all([
     query(kumeSql(kumeConn, yer), [...kp, bugun]),
-    query(routeSql(conn, yer), [
+    query(routeSql(conn, yer, !desenKolonYok), [
       ...kp,
       bugun,
       { name: 'nsLike', type: sql.NVarChar(16), value: PROD_NS_LIKE }
@@ -189,7 +246,7 @@ async function oku(g) {
     tabloSonGun = (await query(sonGunSql(yer), kp)).recordset?.[0]?.d || null;
   }
   const pencereBas = gunEkle(bugunGun, -(PENCERE_GUN - 1));
-  return bosSonuc({ kolonYok, kesildi, tabloSonGun, pencereBas, kumeler, routelar });
+  return bosSonuc({ kolonYok, kesildi, tabloSonGun, pencereBas, kumeler, routelar, desenKolonYok });
 }
 
 module.exports = {
@@ -202,6 +259,8 @@ module.exports = {
     PROD_NS_LIKE,
     kumeSql,
     routeSql,
+    desenSecimi,
+    DESEN_KOLONLARI,
     yoklamaSql,
     sonGunSql,
     gunOf,

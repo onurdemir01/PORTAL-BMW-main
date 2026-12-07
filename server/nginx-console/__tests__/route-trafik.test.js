@@ -12,6 +12,9 @@
 //       penceresinde satir yoksa son kosu gunu ayri (skaler) sorguyla okunur; cluster gun kapsami okunur
 //   RT7 takvim: @bugun yukleyicinin kurum gunu (Europe/Istanbul; TR 00:30 = UTC onceki gun), pencere tam 7 farkli
 //       gun (pencereBas = bugun - 6), UTC gunu DEGIL (inceleme 2026-12-02)
+//   RT8 saatlik desen kolonlari (2026-12-07): yoklama 6 kolonu COL_LENGTH ile sorar; hepsi varsa AYNI route
+//       sorgusunda yalniz conn_hours = 24 gunleri toplanir (ek sorgu yok); biri bile yoksa hicbir desen kolonu
+//       sorguya girmez, desen null (0 DEGIL), desenKolonYok; indeksle desen alanlarini sayiya cevirir
 'use strict';
 
 const { test } = require('node:test');
@@ -22,12 +25,12 @@ const SIMDI = Date.parse('2026-12-02T10:00:00Z');
 const sql = { NVarChar: (n) => `nvarchar(${n})` };
 
 /** Sahte query: yoklama / cluster / route / son gun sorgularina sirayla cevap verir, cagrilari yakalar. */
-function sahte({ oid = 1, ct = 8, kume = [], route = [], sonGun = null } = {}) {
+function sahte({ oid = 1, ct = 8, kume = [], route = [], sonGun = null, desen = null } = {}) {
   const cagrilar = [];
   const query = async (metin, p = []) => {
     cagrilar.push({ metin: String(metin), p });
     if (metin.includes('OBJECT_ID(')) {
-      return { recordset: [{ oid, ct }] };
+      return { recordset: [{ oid, ct, ...desen }] };
     }
     if (metin.includes('AS conn_son_gun')) {
       return { recordset: kume };
@@ -237,4 +240,78 @@ test('RT7 takvim: @bugun kurum gunu, pencere tam 7 gun (UTC gunu degil)', async 
   assert.equal(RT._ic.gunOf(Date.parse('2026-12-02T20:59:00Z')), '2026-12-02');
   assert.equal(RT._ic.gunOf(Date.parse('2026-12-02T21:00:00Z')), '2026-12-03');
   assert.equal(RT._ic.gunEkle('2026-03-01', -6), '2026-02-23');
+});
+
+test('RT8 saatlik desen kolonlari: varsa ayni sorguda tam gunler, yoksa hic anilmaz', async () => {
+  const hepsi = Object.fromEntries(RT._ic.DESEN_KOLONLARI.map((_, i) => [`d${i}`, 8]));
+  const desenSatiri = routeSatiri(1, {
+    desen_gun: 6,
+    desen_gunduz: 540,
+    desen_gece: 36,
+    desen_aktif_min: 20,
+    desen_hmin: '0',
+    desen_hmax: 40
+  });
+  const s = sahte({ kume: [kumeSatiri()], route: [desenSatiri], desen: hepsi });
+  const r = await RT.oku({ clusters: ['ark-prod-a'], nowMs: SIMDI, query: s.query, sql });
+  assert.equal(r.desenKolonYok, false);
+  for (const k of RT._ic.DESEN_KOLONLARI) {
+    assert.match(
+      s.cagrilar[0].metin,
+      new RegExp(String.raw`COL_LENGTH\('dbo\.BMW_Openshift_Route_Traffic', '${k}'\)`)
+    );
+  }
+  const route = s.cagrilar.filter((c) => c.metin.includes('AS max_pencere'));
+  assert.equal(route.length, 1, 'desen icin ek sorgu kostu');
+  const secim = dilim(route[0].metin, 'SELECT TOP', 'FROM dbo.BMW_Openshift_Route_Traffic t');
+  const tam =
+    't.conn_hours = 24 AND t.conn_day IS NOT NULL AND t.conn_night IS NOT NULL AND ' +
+    't.conn_active IS NOT NULL AND t.conn_hmin IS NOT NULL AND t.conn_hmax IS NOT NULL';
+  assert.ok(secim.includes(`COUNT(DISTINCT CASE WHEN ${tam} THEN t.scan_date END) AS desen_gun`));
+  assert.ok(secim.includes(`SUM(CASE WHEN ${tam} THEN t.conn_day END) AS desen_gunduz`));
+  assert.ok(secim.includes(`SUM(CASE WHEN ${tam} THEN t.conn_night END) AS desen_gece`));
+  assert.ok(secim.includes(`MIN(CASE WHEN ${tam} THEN t.conn_active END) AS desen_aktif_min`));
+  assert.ok(secim.includes(`MIN(CASE WHEN ${tam} THEN t.conn_hmin END) AS desen_hmin`));
+  assert.ok(secim.includes(`MAX(CASE WHEN ${tam} THEN t.conn_hmax END) AS desen_hmax`));
+  // Satir sayisi degismez: hala route basina tek grup.
+  assert.match(route[0].metin, /GROUP BY t\.cluster, t\.namespace, t\.route\n/);
+  assert.deepEqual(r.routelar.get('ark-prod-a|odeme-prod|r1').desen, {
+    gun: 6,
+    gunduz: 540,
+    gece: 36,
+    aktifMin: 20,
+    hmin: 0,
+    hmax: 40
+  });
+  // Kolonlardan biri bile yok: hicbiri sorguya girmez, desen null (0 DEGIL).
+  for (let i = 0; i < RT._ic.DESEN_KOLONLARI.length; i += 1) {
+    const eksik = { ...hepsi, [`d${i}`]: null };
+    const y = sahte({ kume: [kumeSatiri()], route: [routeSatiri(1)], desen: eksik });
+    const ry = await RT.oku({ clusters: ['ark-prod-a'], nowMs: SIMDI, query: y.query, sql });
+    assert.equal(ry.desenKolonYok, true, `d${i} yokken desen kolonu var sanildi`);
+    for (const c of y.cagrilar.slice(1)) {
+      for (const k of [
+        'conn_day',
+        'conn_night',
+        'conn_active',
+        'conn_hmin',
+        'conn_hmax',
+        'conn_hours'
+      ]) {
+        assert.ok(!c.metin.includes(k), `${k} kolon yokken anildi`);
+      }
+    }
+    assert.ok(y.cagrilar.some((c) => c.metin.includes('CAST(NULL AS INT) AS desen_gun')));
+    assert.equal(ry.routelar.get('ark-prod-a|odeme-prod|r1').desen, null);
+  }
+  // indeksle: desen_gun NULL -> null; 0 -> olculen 0 gun (null DEGIL).
+  const { routelar } = RT.indeksle([], [routeSatiri(2, { desen_gun: 0 })]);
+  assert.deepEqual(routelar.get('ark-prod-a|odeme-prod|r2').desen, {
+    gun: 0,
+    gunduz: null,
+    gece: null,
+    aktifMin: null,
+    hmin: null,
+    hmax: null
+  });
 });

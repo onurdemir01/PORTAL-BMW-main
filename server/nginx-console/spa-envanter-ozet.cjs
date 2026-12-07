@@ -35,6 +35,7 @@ const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
 const { ndBilinen } = require('../app-hub/filo.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 const { isSpaApp } = require('../audit/spa-pattern.cjs');
+const { baglantiDeseni, uygulamaDeseni } = require('./baglanti-deseni.cjs');
 
 const KURAL_TARIHI = '2026-12-01';
 const KIP_ANAHTARI = 'nginx.spaEnvanter.kuralKipi';
@@ -1799,7 +1800,8 @@ const ROUTE_ISTEK_BOS = Object.freeze({
   olculenGun: null,
   connOlculenGun: null,
   bayat: false,
-  genisPencere: false
+  genisPencere: false,
+  desen: null
 });
 
 /**
@@ -1809,16 +1811,17 @@ const ROUTE_ISTEK_BOS = Object.freeze({
  * o gun taranmadi, 0 DEGIL: 'eksik-gun'), passthrough'ta her satir gununde baglanti olculduyse, pencerede hic
  * istek / baglanti yoksa ve veri taze ise. olculenGun: toplamlarin kac gunden geldigi (etiket '7 gun' sanmasin);
  * connOlculenGun: conn7'nin kac gunden geldigi (conn_total NULL gun 0 sayilmaz).
- * Kayitli trafik bayat olsa da kanittir ('var', bayat isaretiyle).
+ * Kayitli trafik bayat olsa da kanittir ('var', bayat isaretiyle). desen: yalniz baglanti sayaciyla 'var' olan
+ * route'un saatlik deseni (baglanti-deseni.cjs; isaret, kanit DEGIL); aksi halde null. Desen 'var'i degistirmez.
  * @param {{gun: number, req7: number|null, conn7: number|null, connGun: number, reqSon: number|null,
- *          connSon: number|null, sonGun: string|null, maxPencere: number|null}|undefined} kayit
+ *          connSon: number|null, sonGun: string|null, maxPencere: number|null, desen?: object|null}|undefined} kayit
  * @param {{sonGun: string|null, connSonGun: string|null, gunSayisi: number}|undefined} kume
  * @param {{term: string|null, nowMs: number, tazeGun: number, okunamadi?: string|null, tabloYok?: boolean,
  *          kolonYok?: boolean, kesildi?: boolean}} o
  * @returns {{durum: 'var'|'yok'|'olculemedi', sebep: string|null, kaynak: 'http'|'baglanti'|null,
  *            req7: number|null, conn7: number|null, reqSon: number|null, connSon: number|null,
  *            sonGun: string|null, olculenGun: number|null, connOlculenGun: number|null, bayat: boolean,
- *            genisPencere: boolean}}
+ *            genisPencere: boolean, desen: ReturnType<typeof baglantiDeseni>|null}}
  */
 function routeTrafikHukmu(kayit, kume, o) {
   const olc = (sebep, ek = {}) => ({
@@ -1858,14 +1861,15 @@ function routeTrafikHukmu(kayit, kume, o) {
     // conn7 yalniz conn_total'i NULL olmayan gunlerin toplami: etiketi bu gun sayisiyla (NULL gun 0 DEGIL).
     connOlculenGun: kayit.conn7 != null && Number.isFinite(kayit.connGun) ? kayit.connGun : null,
     bayat,
-    genisPencere: (kayit.maxPencere || 0) > 24
+    genisPencere: (kayit.maxPencere || 0) > 24,
+    desen: null
   };
   const sonuc = (durum, sebep, kaynak) => ({ ...sayilar, durum, sebep, kaynak });
   if ((kayit.req7 || 0) > 0) {
     return sonuc('var', null, 'http');
   }
   if ((kayit.conn7 || 0) > 0) {
-    return sonuc('var', null, 'baglanti');
+    return { ...sonuc('var', null, 'baglanti'), desen: baglantiDeseni(kayit.desen) };
   }
   if (bayat) {
     return sonuc('olculemedi', 'bayat', null);
@@ -2010,7 +2014,8 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
  *   yok         TUM uzun route'lar olculdu ve hicbiri almadi
  *   olculemedi  aksi ('yok' DEGIL; ekran Dynatrace'e duser)
  * req7 yalniz olculen route'lardan (yoksa null, 0 DEGIL). altSinir: olculemeyen route var, yalniz baglanti sayaci
- * olan (HTTP sayisi bilinmeyen) route var ya da en kisa olculen pencere 7 gunden kisa.
+ * olan (HTTP sayisi bilinmeyen) route var ya da en kisa olculen pencere 7 gunden kisa. desen: yalniz baglanti
+ * sayaciyla 'var' olan route'larin saatlik deseni (uygulamaDeseni; boyle route yoksa null). Isaret, kanit DEGIL.
  * @param {ReturnType<typeof uygulamaRouteIstegi>|null} ri
  */
 function ocpIstegi(ri) {
@@ -2028,7 +2033,8 @@ function ocpIstegi(ri) {
   }
   const gunler = olculen.map((r) => r.olculenGun).filter((n) => Number.isFinite(n));
   const olculenGun = gunler.length ? Math.min(...gunler) : null;
-  const baglanti = routelar.filter((r) => r.durum === 'var' && r.kaynak === 'baglanti').length;
+  const baglantiRoutelari = routelar.filter((r) => r.durum === 'var' && r.kaynak === 'baglanti');
+  const baglanti = baglantiRoutelari.length;
   /** @type {Record<string, number>} */
   const sebepler = {};
   for (const r of routelar) {
@@ -2046,7 +2052,8 @@ function ocpIstegi(ri) {
     req7: toplaOlculen(olculen, 'req7'),
     olculenGun,
     baglanti,
-    altSinir: say('olculemedi') > 0 || baglanti > 0 || (olculenGun != null && olculenGun < 7)
+    altSinir: say('olculemedi') > 0 || baglanti > 0 || (olculenGun != null && olculenGun < 7),
+    desen: uygulamaDeseni(baglantiRoutelari.map((r) => r.desen))
   };
 }
 

@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (SPA istek: passthrough route saatlik bağlantı deseni, 2026-12-07)
+
+- Kullanıcı: passthrough route'ta router yalnız TCP bağlantısı sayar; gerçek kullanıcı trafiğini izleme / yoklama bağlantısından ayırmak için saatlik desen, Prometheus'a ek yük getirmeden. `route_traffic` işi bağlantı sorgusunu saat başına 1 saatlik dilimle okur ve günlük satıra `conn_day` (yerel 09-18), `conn_night` (00-06), `conn_active`, `conn_hmin`, `conn_hmax`, `conn_hours` yazar (saatlik satır yok).
+- Sunucu: `route-trafik.cjs` altı kolonu `COL_LENGTH` ile yoklar; hepsi varsa AYNI route sorgusunda yalnız `conn_hours = 24` günlerini toplar (ek sorgu yok), biri bile yoksa hiçbiri sorguya girmez ve desen ölçülemedi olur (0 değil). Hüküm `server/nginx-console/baglanti-deseni.cjs` (eşikler tek yerde, sahada kalibre edilmeli): 3 günden az tam ölçüm → ölçülemedi; gündüz saatlik ≥ 3 × gece ve ≥ 1 → kullanım; her gün ≥ 22 aktif saat, gece > 0, gündüz / gece 0,67–1,5 ve en yoğun / en sakin saat ≤ 3 → yoklama; aksi belirsiz. Uygulama düzeyinde (`ocpIstegi.desen`): bir route kullanım ise kullanım, yalnız hepsi yoklama ise yoklama. Desen yalnız bağlantıyla "var" olan route'ta hesaplanır; "var" / "yok" hükmünü ve HTTP ile ölçülen sayıları değiştirmez.
+- Ekran: Nginx filoları › Intranet ve SPA Uygulamaları "OpenShift'te istek (7 gün)" hücresi ve CSV `istek_7g` kolonu yalnız bağlantıyla "var" iken "var · kullanım deseni" / "var · yoklama deseni?" / "var · desen belirsiz" yazar; ipucunda gündüz / gece saatlik ortalama, en az aktif saat, gün sayısı ve "işaret, kanıt değil" notu. Desen ölçülemediyse ya da sunucu eskiyse "var" kalır.
+- Test: `baglanti-deseni` BD1-BD6 (yeni; her dal ve sınır), `route-trafik` RT8, `spa-envanter-ozet` SO51, ekran IN14 ve SPA Uygulamaları bağlantı deseni / CSV. Veri kataloğunda `route-trafik.cjs` satır başvurusu kaydı, tablo amacı yeni kolonları anar.
+
 ### Added (BMW Hub › Ürün Sorgu, 2026-12-07)
 
 - Kullanıcı: "sana sunucu veya ip listesi verdiğim an bana her sunucuda hangi ürün var veritabanından çekip göstersin". Sol menüde BMW Hub grubunda IP/Sunucu Sorgu'nun hemen altında yeni sayfa `/urun-sorgu` (görünürlük anahtarı `UrunSorgu`, Admin + User). Sunucu adı (kısa ya da FQDN) ve/veya IP listesi yapıştırılır; her girdi için sunucu, ortam, OS ve kurulu ürünler (NGINX, IHS, RHA, JBOSS, WAS, CTG) sürümüyle gösterilir. Üstte ürün başına sunucu sayısı; bulunamayan girdiler nedeniyle (IP envanterde yok / IP bir sunucuya ait ama sunucu ürün envanterinde yok / sunucu yok), geçersiz girdiler ayrı; sonuç TSV olarak panoya kopyalanır.
