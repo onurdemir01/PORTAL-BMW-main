@@ -91,6 +91,7 @@
 //        olculemedi; SPA kesfi okunamadi -> null
 //   EB41 Uygulamalar ile Ozet ayni ag sinifi: listeAgSiniflari = ozet satiri (iki kip); /spa-discovery ucu her
 //        satira agSinifi yazar, ND okunamazsa liste doner ve sebep agSinifiKaynak'ta
+//        anahtar yok + sinif vermeyen route: sebep nd-yok-route-<route sinifi> (karisik / diger ayrilir)
 //   EB42 trafik istegin alt sinir bilgisini tasir (Nginx filolari > Internet '>= N'): rpPencereSa, rpOlcum,
 //        rpIstekNeden; yoksa null / bos (uydurulmaz)
 //   EB43 trafik.ocp (Nginx filolari > Intranet, OpenShift'te istek): TUM uzun route'lar (S8'in ilgili ayrimindan
@@ -281,7 +282,6 @@ const ndU = (ns, uygulama, durum, networkDomain, o = {}) => ({
   uygulama,
   durum,
   networkDomain,
-  varsayilan: durum === 'yok',
   eksikCluster: 0,
   okumaZamani: TAZE,
   clusterlar: [
@@ -302,7 +302,7 @@ function ndListe() {
     ndU('kart-prod', 'kart-ui', 'var', 'intranet'),
     ndU('odeme-prod', 'odeme-ui', 'var', 'internet'),
     ndU('hesap-prod', 'hesap-ui', 'var', 'intranet'),
-    ndU('kredi-prod', 'kredi-ui', 'yok', null),
+    ndU('kredi-prod', 'kredi-ui', 'var', 'internet'),
     ndU('bilgi-test', 'bilgi-ui', 'var', 'Internet'),
     ndU('zayif-prod', 'zayif-app-ui', 'var', 'internet'),
     ndU('bos-prod', 'sadece-config', 'var', 'internet'),
@@ -437,18 +437,37 @@ test('EB1 ozetKur: sinif, PROD hukumleri, kartlar = satir suzgeci, matris = SPA'
   assert.ok(hesap.deploy.bulunduguFilolar.includes('glomo'));
 
   const kredi = satirOf(y, 'kredi-prod');
-  // Anahtar yok (= internet) + uzun reencrypt: sinif networkDomain'den (2026-12-02), celiski yalniz bulgu.
+  // networkDomain internet + uzun reencrypt: sinif networkDomain'den (2026-12-02), celiski yalniz bulgu.
   // Intranet filosunda bulunan internet uygulamasi: deploy beklenen filoda yok, yerlesim S5 ihlali.
-  assert.deepEqual(
-    [kredi.sinif.sinif, kredi.sinif.isSinifi, kredi.sinif.altEtiket],
-    ['internet', 'internet', 'beyan-eksik']
-  );
-  assert.deepEqual(kredi.sinif.uyumsuzluk, { nd: 'internet', route: 'intranet', beyanEksik: true });
+  assert.deepEqual([kredi.sinif.sinif, kredi.sinif.isSinifi], ['internet', 'internet']);
+  assert.deepEqual(kredi.sinif.uyumsuzluk, { nd: 'internet', route: 'intranet' });
   assert.equal(kredi.agSinifi.deger, kredi.sinif.isSinifi, 'ag sinifi ile hukum sinifi ayristi');
   assert.equal(kredi.deploy.durum, 'yok', 'celiskide hukum route sinifiyla verildi');
   assert.deepEqual([kredi.yerlesim.yon, kredi.yerlesim.durum], ['S5', 'ihlal']);
   assert.ok(kredi.onem.sorunlar.includes('s1'), 'celiski S1 bulgusu olmali');
-  assert.deepEqual([kredi.nd.deger, kredi.nd.varsayilan], ['internet', true]);
+  assert.deepEqual([kredi.nd.deger, kredi.nd.durum], ['internet', 'var']);
+  // Ayni uygulamanin networkDomain ANAHTARI YOK (kullanici karari 2026-12-07): internet SAYILMAZ; sinif uzun
+  // reencrypt route'tan intranet (iki kipte de), celiski / S1 yok; intranet filosunda kurulu -> yerlesim uygun.
+  for (const kip of ['gecis', 'kalici']) {
+    const yokListe = ndListe().map((u) =>
+      u.uygulama === 'kredi-ui' ? ndU('kredi-prod', 'kredi-ui', 'yok', null) : u
+    );
+    const ky = satirOf(
+      B.ozetKur(girdi({ nd: { uygulamalar: yokListe }, kip })).yanit,
+      'kredi-prod'
+    );
+    assert.deepEqual(
+      [ky.sinif.sinif, ky.sinif.sinifKaynak, ky.sinif.uyumsuzluk],
+      ['intranet', 'route', null],
+      `${kip}: anahtar yok internet sayildi`
+    );
+    assert.deepEqual(ky.agSinifi, { deger: 'intranet', kaynak: 'route', sebep: 'nd-yok' }, kip);
+    assert.deepEqual([ky.nd.deger, ky.nd.durum, ky.nd.olculdu], [null, 'yok', true], kip);
+    assert.equal('varsayilan' in ky.nd, false, kip);
+    assert.ok(!ky.sinif.uyarilar.includes('nd-olculemedi'), kip);
+    assert.ok(!ky.onem.sorunlar.includes('s1'), `${kip}: anahtar yok S1 bulgusu uretti`);
+    assert.notEqual(ky.yerlesim.durum, 'ihlal', kip);
+  }
 
   const bilgi = satirOf(y, 'bilgi-test');
   assert.equal(bilgi.sinif.sinif, 'internet', 'buyuk harfli Internet olculemedi sayildi');
@@ -3078,6 +3097,29 @@ test('EB41 listeAgSiniflari = ozet satiri ag sinifi; /spa-discovery ucu her sati
   }
   const bos = B.listeAgSiniflari(spaApps(), { okunamadi: 'db yok', uygulamalar: [] }, 'kalici');
   assert.equal(bos.get('kart-prod|kart-ui').deger, 'olculemedi', 'okunamayan ND internet sayildi');
+  // Anahtar yok + sinif vermeyen route: sebep route sinifini tasir (karisik route 'edge' diye yazilmaz).
+  const karma = app('karma-prod', 'karma-ui', {
+    ag: 'karisik',
+    agSay: { reencrypt: 1, passthrough: 1 }
+  });
+  const kenar = app('kenar-prod', 'kenar-ui', { ag: 'diger', agSay: { edge: 1 } });
+  const yokNd = {
+    uygulamalar: [
+      ndU('karma-prod', 'karma-ui', 'yok', null),
+      ndU('kenar-prod', 'kenar-ui', 'yok', null)
+    ]
+  };
+  for (const kip of ['gecis', 'kalici']) {
+    const ks = B.listeAgSiniflari([karma, kenar], yokNd, kip);
+    assert.deepEqual(
+      [ks.get('karma-prod|karma-ui'), ks.get('kenar-prod|kenar-ui')],
+      [
+        { deger: 'olculemedi', kaynak: null, sebep: 'nd-yok-route-karisik' },
+        { deger: 'olculemedi', kaynak: null, sebep: 'nd-yok-route-diger' }
+      ],
+      `${kip}: anahtar yok + sinifsiz route sebebi route sinifini tasimadi`
+    );
+  }
 
   geciciDizin();
   const idx = require('../index.cjs');
@@ -3279,10 +3321,11 @@ test('EB44b karisik route: sinif networkDomain; okunamazsa olculemeyen (aday ses
   // networkDomain intranet: aday (eski raporun 'karisik' adayi korunur).
   const ic = kos({ uygulamalar: [...ndListe(), ndU('karma-prod', 'karma-ui', 'var', 'intranet')] });
   assert.ok(ad(ic).includes('karma-ui'), 'networkDomain intranet karisik uygulama aday olmadi');
-  // Beyan yok: internet sayilir (kullanici karari Q7), aday degil ve olculemeyen de degil.
+  // Anahtar yok (kullanici karari 2026-12-07; eskiden internet sayilirdi): sinif route'tan; karisik route sinif
+  // vermez -> aday DEGIL, olculemeyen (sessizce dusmez, internet de sayilmaz).
   const beyansiz = kos({ uygulamalar: [...ndListe(), ndU('karma-prod', 'karma-ui', 'yok', null)] });
   assert.ok(!ad(beyansiz).includes('karma-ui'));
-  assert.ok(!beyansiz.olculemeyen.some((x) => x.application === 'karma-ui'));
+  assert.ok(beyansiz.olculemeyen.some((x) => x.application === 'karma-ui'));
   // networkDomain okunamadi: karisik route sinif vermez -> olculemeyen; aday listesi "yok" demez.
   const nd = kos({ okunamadi: 'nd yok', uygulamalar: [] });
   assert.ok(!ad(nd).includes('karma-ui'));

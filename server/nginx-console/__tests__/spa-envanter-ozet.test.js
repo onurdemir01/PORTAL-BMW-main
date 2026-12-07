@@ -7,10 +7,13 @@
 //   SO3  agKarari (spa-discovery) ayni kurali kullanir: uzun P + kisa R -> internet (karisik DEGIL), yalniz kisa
 //        -> yok; RP yalniz internet / karisik icin aranir; ag sinifi (Nginx filolari > Intranet, paket kurulumu adayi)
 //        kisa DNS'ten intranet olmaz; host'suz eski girdi uzun sayilir
-//   SO4  ndEtkin: durum x bayat; yok = internet; buyuk/kucuk harf; configmap_yok olculemedi; bayat kullanilmaz
-//   SO5  sinifKarari gecis: tablonun her hucresi; celiskide isSinifi ROUTE; yok + reencrypt uyumsuz beyan-eksik;
-//        bayat / olculemedi ND'de route; karar yoksa belirsiz (elestiri 1, 6)
-//   SO6  sinifKarari kalici: hukum ND'den; olculemedi / bayat ND belirsiz; celiski yalniz uyari; bilinmeyen kip gecis
+//   SO4  ndEtkin: durum x bayat; anahtar yok deger VERMEZ (internet degil; olculdu, sebep nd-yok; kullanici karari
+//        2026-12-07); buyuk/kucuk harf; configmap_yok olculemedi; bayat kullanilmaz
+//   SO5  sinifKarari gecis: tablonun her hucresi; celiskide isSinifi ND; anahtar yok -> route (passthrough internet,
+//        reencrypt intranet, edge / yok belirsiz; nd-olculemedi uyarisi YOK); anahtar intranet + passthrough intranet
+//        + uyumsuzluk; bayat / olculemedi ND'de route; karar yoksa belirsiz (elestiri 1, 6)
+//   SO6  sinifKarari kalici: hukum ND'den; anahtar yok -> route (kalici kipte de); olculemedi / bayat ND belirsiz;
+//        celiski yalniz uyari; bilinmeyen kip gecis
 //   SO7  kuralKipiOku: ayar yok -> gecis; kalici okunur; gecersiz -> gecis + hata
 //   SO8  sunucuKurulumu / filoKurulumu: servis edilebilir = dizin + conf + (intranet) server blogu; bayat
 //        sunucu 'yok' DEGIL; duz paket ayri (elestiri 5)
@@ -90,8 +93,8 @@
 //   SO44 V: paketi olup .version'u bos / okunmayan sunucu varken 'esit' DENMEZ (nginx-kismi); fark kalir
 //   SO45 route baglanti toplami: conn_total NULL gunler sayilmaz; connOlculenGun ayri (etiket '7 gun' sanmaz)
 //   SO49 nginxOneki: bossa /usr/nginx, sondaki '/' atilir; cok '/' iceren girdide dogrusal (Sonar S8786)
-//   SO46 agSinifi (2026-12-02): networkDomain kazanir (yok = internet); kullanilamazsa route yedegi, o da yoksa
-//        olculemedi; nginxKurulumuOf: PROD bulundugu filo / duz paket / olculemedi / yok; non-PROD RP tanimi,
+//   SO46 agSinifi (2026-12-02): networkDomain kazanir; anahtar yok (2026-12-07) iki kipte route'tan, route sinif
+//        vermiyorsa sebep nd-yok-route-<sinif>; kullanilamazsa route yedegi, o da yoksa olculemedi; nginxKurulumuOf: PROD bulundugu filo / duz paket / olculemedi / yok; non-PROD RP tanimi,
 //        kapsam disi, internet SPA'da olculemeyen RP olculemedi ('yok' DEGIL)
 //   SO48 ocpIstegi (Nginx filolari > Intranet, 2026-12-02): TUM uzun route'lar (ilgili ayrimi yok, kisa DNS yok); uzun
 //        route yoksa null; 1 yok + 1 olculemedi -> olculemedi ('yok' DEGIL); req7 yalniz olculenden (yoksa null);
@@ -293,17 +296,19 @@ test('SO3 agKarari: kisa DNS karara girmez; RP ve ag sinifi ayni kurali gorur', 
   assert.equal(agKarari(new Map([['c|r', { term: 'reencrypt', host: 'k' }]])).ag, 'yok');
 });
 
-test('SO4 ndEtkin: durum x bayat; yok internet; buyuk/kucuk harf; olculemeyen ve bayat kullanilmaz', () => {
+test('SO4 ndEtkin: durum x bayat; anahtar yok deger vermez; buyuk/kucuk harf; olculemeyen ve bayat kullanilmaz', () => {
   const e = (u, o) => O.ndEtkin(u, o);
   const ozet = (x) => [x.deger, x.olculdu, x.kullanilir, x.sebep];
   assert.deepEqual(ozet(e(ndSatir('var', 'internet'))), ['internet', true, true, null]);
   assert.deepEqual(ozet(e(ndSatir('var', 'intranet'))), ['intranet', true, true, null]);
-  const yok = e(ndSatir('yok', 'intranet'));
+  // Kullanici karari 2026-12-07: anahtar yok internet SAYILMAZ (DB'deki eski etkin deger de kullanilmaz).
+  const yok = e(ndSatir('yok', 'internet'));
   assert.deepEqual(
-    [yok.deger, yok.varsayilan, yok.durum, yok.ham],
-    ['internet', true, 'yok', null],
-    'anahtar yok internet sayilmadi (DB eski etkin intranet)'
+    [yok.deger, yok.durum, yok.ham, yok.olculdu, yok.kullanilir, yok.bayat, yok.sebep],
+    [null, 'yok', null, true, false, false, 'nd-yok'],
+    'anahtar yok deger verdi (eski kural: internet)'
   );
+  assert.equal('varsayilan' in yok, false, 'varsayilan alani kalkti');
   const buyuk = e(ndSatir('bilinmeyen', 'Internet'));
   assert.deepEqual([buyuk.deger, buyuk.ham, buyuk.durum], ['internet', 'Internet', 'var']);
   assert.equal(e(ndSatir('var', 'INTRANET')).deger, 'intranet');
@@ -316,7 +321,7 @@ test('SO4 ndEtkin: durum x bayat; yok internet; buyuk/kucuk harf; olculemeyen ve
   // Bayat: deger gosterilir, siniflamada kullanilmaz (olculemedi gibi).
   for (const [d, v, beklenen] of [
     ['var', 'intranet', 'intranet'],
-    ['yok', null, 'internet']
+    ['yok', null, null]
   ]) {
     const b = e(bayatNd(d, v));
     assert.deepEqual(ozet(b), [beklenen, true, false, 'nd-bayat'], `${d} bayat`);
@@ -336,7 +341,7 @@ test('SO4 ndEtkin: durum x bayat; yok internet; buyuk/kucuk harf; olculemeyen ve
 });
 
 // Kullanici karari 2026-12-02: sinif networkDomain'den (her yerde); celiski sinif degil, uyumsuzluk bulgusu.
-test('SO5 sinifKarari gecis: tablo, celiskide ND kazanir, beyan-eksik, bayat / olculemedi ND route', () => {
+test('SO5 sinifKarari gecis: tablo, celiskide ND kazanir, anahtar yok route, bayat / olculemedi ND route', () => {
   const k = (nd, r) => O.sinifKarari({ nd: O.ndEtkin(nd), route: route(r), kip: 'gecis' });
   const kisa = (x) => [x.sinif, x.isSinifi, x.sinifKaynak];
   const INT = ndSatir('var', 'internet');
@@ -351,9 +356,9 @@ test('SO5 sinifKarari gecis: tablo, celiskide ND kazanir, beyan-eksik, bayat / o
     ['internet', 'internet', 'nd'],
     'celiskide sinif networkDomain ile verilmeli'
   );
-  assert.deepEqual(c1.uyumsuzluk, { nd: 'internet', route: 'intranet', beyanEksik: false });
+  assert.deepEqual(c1.uyumsuzluk, { nd: 'internet', route: 'intranet' });
   assert.ok(c1.uyarilar.includes('route-uyumsuz'));
-  assert.equal(c1.altEtiket, null);
+  assert.equal('altEtiket' in c1, false, 'altEtiket (beyan-eksik) kalkti');
   const kar = k(INT, 'karisik');
   assert.deepEqual(kisa(kar), ['internet', 'internet', 'nd']);
   assert.ok(kar.uyarilar.includes('karisik-route'));
@@ -364,16 +369,31 @@ test('SO5 sinifKarari gecis: tablo, celiskide ND kazanir, beyan-eksik, bayat / o
   assert.deepEqual(kisa(k(INTRA, 'intranet')), ['intranet', 'intranet', 'nd+route']);
   const c2 = k(INTRA, 'internet');
   assert.deepEqual(kisa(c2), ['intranet', 'intranet', 'nd']);
-  assert.deepEqual(c2.uyumsuzluk, { nd: 'intranet', route: 'internet', beyanEksik: false });
+  // Anahtar intranet + passthrough route: sinif intranet (anahtar kazanir), celiski yalniz uyumsuzluk + uyari.
+  assert.deepEqual(c2.uyumsuzluk, { nd: 'intranet', route: 'internet' });
+  assert.ok(c2.uyarilar.includes('route-uyumsuz'));
   assert.deepEqual(kisa(k(INTRA, 'karisik')), ['intranet', 'intranet', 'nd']);
   assert.deepEqual(kisa(k(INTRA, 'yok')), ['intranet', 'intranet', 'nd']);
-  // ND anahtar yok (= internet): reencrypt ile uyumsuz (sinif internet), alt etiket beyan-eksik (elestiri 1).
-  assert.deepEqual(kisa(k(YOK, 'internet')), ['internet', 'internet', 'nd+route']);
-  const be = k(YOK, 'intranet');
-  assert.deepEqual(kisa(be), ['internet', 'internet', 'nd']);
-  assert.equal(be.altEtiket, 'beyan-eksik');
-  assert.equal(be.uyumsuzluk.beyanEksik, true);
-  assert.deepEqual(kisa(k(YOK, 'diger')), ['internet', 'internet', 'nd']);
+  // ND anahtar yok (kullanici karari 2026-12-07): internet SAYILMAZ; sinif route TLS tipinden (passthrough ->
+  // internet, reencrypt -> intranet); edge / TLS'siz / bilinmiyor / yalniz kisa DNS -> belirsiz. Uyumsuzluk yok,
+  // 'nd-olculemedi' uyarisi yok (olculdu, yalniz anahtar yok).
+  const yp = k(YOK, 'internet');
+  assert.deepEqual(kisa(yp), ['internet', 'internet', 'route'], 'anahtar yok + passthrough');
+  assert.equal(yp.uyumsuzluk, null);
+  const yr = k(YOK, 'intranet');
+  assert.deepEqual(kisa(yr), ['intranet', 'intranet', 'route'], 'anahtar yok + reencrypt');
+  assert.equal(yr.uyumsuzluk, null);
+  assert.deepEqual(yr.uyarilar, [], 'anahtar yok satirina nd-olculemedi uyarisi yazildi');
+  for (const r of ['diger', 'bilinmiyor', 'yok']) {
+    const y = k(YOK, r);
+    assert.deepEqual(kisa(y), ['belirsiz', null, 'yok'], `anahtar yok + ${r} internet sayildi`);
+    assert.deepEqual(y.uyarilar, [], r);
+  }
+  assert.deepEqual(kisa(k(YOK, 'karisik')), ['belirsiz', null, 'yok']);
+  // Bayat anahtar-yok olcumu: bayat davranisi DEGISMEZ (gecis: route yedegi + nd-bayat uyarisi).
+  const yb = k(bayatNd('yok', null), 'intranet');
+  assert.deepEqual(kisa(yb), ['intranet', 'intranet', 'route']);
+  assert.ok(yb.uyarilar.includes('nd-bayat'));
   // ND olculemedi (configmap_yok dahil): route karar verir; vermezse belirsiz.
   assert.deepEqual(kisa(k(OLC, 'internet')), ['internet', 'internet', 'route']);
   assert.deepEqual(kisa(k(OLC, 'intranet')), ['intranet', 'intranet', 'route']);
@@ -398,11 +418,20 @@ test('SO6 sinifKarari kalici: hukum ND den; olculemedi / bayat belirsiz; celiski
   const kisa = (x) => [x.sinif, x.isSinifi, x.sinifKaynak];
   const c = k(ndSatir('var', 'internet'), 'intranet');
   assert.deepEqual(kisa(c), ['internet', 'internet', 'nd'], 'kalici kipte route kazandi');
-  assert.deepEqual(c.uyumsuzluk, { nd: 'internet', route: 'intranet', beyanEksik: false });
+  assert.deepEqual(c.uyumsuzluk, { nd: 'internet', route: 'intranet' });
   assert.ok(c.uyarilar.includes('route-uyumsuz'));
-  const be = k(ndSatir('yok', null), 'intranet');
-  assert.deepEqual(kisa(be), ['internet', 'internet', 'nd']);
-  assert.equal(be.altEtiket, 'beyan-eksik');
+  // Anahtar yok (kullanici karari 2026-12-07): kalici kipte de route yedegi (olculemedi / bayat'tan farkli).
+  const yr = k(ndSatir('yok', null), 'intranet');
+  assert.deepEqual(kisa(yr), ['intranet', 'intranet', 'route'], 'kalici: anahtar yok + reencrypt');
+  assert.equal(yr.uyumsuzluk, null);
+  assert.deepEqual(kisa(k(ndSatir('yok', null), 'internet')), ['internet', 'internet', 'route']);
+  assert.deepEqual(kisa(k(ndSatir('yok', null), 'diger')), ['belirsiz', null, 'yok']);
+  // Bayat anahtar-yok olcumu kalici kipte belirsiz kalir (bayat davranisi degismez).
+  assert.deepEqual(kisa(k(bayatNd('yok', null), 'intranet')), ['belirsiz', null, 'yok']);
+  // Anahtar intranet + passthrough: kalici kipte de anahtar kazanir.
+  const ip = k(ndSatir('var', 'intranet'), 'internet');
+  assert.deepEqual(kisa(ip), ['intranet', 'intranet', 'nd']);
+  assert.deepEqual(ip.uyumsuzluk, { nd: 'intranet', route: 'internet' });
   assert.deepEqual(kisa(k(ndSatir('var', 'intranet'), 'intranet')), [
     'intranet',
     'intranet',
@@ -2803,13 +2832,41 @@ test('SO46 agSinifi networkDomain kazanir; nginxKurulumuOf olculemedi != yok', (
     kaynak: 'nd',
     sebep: null
   });
-  // Anahtar yok = internet (varsayilan).
+  // Anahtar yok (kullanici karari 2026-12-07): internet SAYILMAZ; sinif route'tan (kaynak route, sebep nd-yok),
+  // iki kipte de. Route sinif vermiyorsa olculemedi (ekranda 'Diger').
   const n2 = nd('yok', null);
-  assert.deepEqual(O.agSinifi(n2, O.sinifKarari({ nd: n2, route: intra })), {
-    deger: 'internet',
-    kaynak: 'nd-varsayilan',
-    sebep: null
-  });
+  for (const kip of ['gecis', 'kalici']) {
+    assert.deepEqual(
+      O.agSinifi(n2, O.sinifKarari({ nd: n2, route: intra, kip })),
+      {
+        deger: 'intranet',
+        kaynak: 'route',
+        sebep: 'nd-yok'
+      },
+      kip
+    );
+    assert.deepEqual(
+      O.agSinifi(n2, O.sinifKarari({ nd: n2, route: { sinif: 'internet', sayac: {} }, kip })),
+      { deger: 'internet', kaynak: 'route', sebep: 'nd-yok' },
+      kip
+    );
+    // Route sinif vermiyorsa sebep route sinifini da soyler (ekran edge / karisik / okunamadi / yok ayirir).
+    for (const r of ['diger', 'karisik', 'bilinmiyor', 'yok']) {
+      const route = { sinif: r, sayac: {} };
+      assert.deepEqual(
+        O.agSinifi(n2, O.sinifKarari({ nd: n2, route, kip }), route),
+        { deger: 'olculemedi', kaynak: null, sebep: `nd-yok-route-${r}` },
+        `${kip}: anahtar yok + ${r} route`
+      );
+    }
+    assert.equal(
+      O.agSinifi(n2, O.sinifKarari({ nd: n2, route: 'karisik', kip }), 'karisik').sebep,
+      'nd-yok-route-karisik',
+      `${kip}: dizgi route sinifi okunmadi`
+    );
+  }
+  // Route verilmezse anahtar yok + sinifsiz 'nd-yok-route-yok' (uzun route yok sayilir).
+  assert.equal(O.agSinifi(n2, O.sinifKarari({ nd: n2, kip: 'gecis' })).sebep, 'nd-yok-route-yok');
   // Bayat ND: route yedegi (gecis), kalici kipte olculemedi; 'internet' uydurulmaz.
   const n3 = nd('var', 'internet', { bayat: true });
   assert.deepEqual(O.agSinifi(n3, O.sinifKarari({ nd: n3, route: intra, kip: 'gecis' })), {

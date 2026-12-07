@@ -2,8 +2,10 @@
 //
 // Kilitler:
 //   ND1 ozetle: prod cluster'lari arasinda farkli etkin deger -> farkli; prod disi cluster karsilastirmaya girmez;
-//       yok = INTERNET (kullanici kurali 2026-12-01; OKUMA aninda, DB'deki eski nd_etkin 'intranet' kullanilmaz):
-//       yok + internet farkli SAYILMAZ, yok + intranet farkli; prod yoksa tum cluster'lar (prodYok)
+//       yok = etkin deger YOK (kullanici karari 2026-12-07; internet sayilmaz; OKUMA aninda, DB'deki eski nd_etkin
+//       kullanilmaz); anahtar VARSA o kazanir: yok + internet -> var/internet, yok + intranet -> var/intranet
+//       (anahtarsiz cluster karsilastirmaya girmez, 'farkli' DEGIL); internet + intranet (+ yok) -> farkli; hepsi
+//       yok -> yok (networkDomain null); prod yoksa tum cluster'lar (prodYok)
 //   ND2b okuma aninda buyuk/kucuk harf: 'Internet' (eski satir bilinmeyen) -> var/internet, ham deger korunur
 //   ND2 ozetle: eski satir (JSON_VALUE NULL) -> olculmedi; olculmeyen cluster sayilir (eksikCluster); belirsiz /
 //       okunamadi / configmap_yok onceligi; bayat isareti; bilinmeyen deger oldugu gibi
@@ -72,7 +74,7 @@ const internet = (c, ek = {}) =>
   });
 const ozet = (satirlar) => N.ozetle(satirlar, ix, { aralikDk: 60, simdi: SIMDI });
 
-test('ND1 ozetle: prod farki, prod disi karsilastirmaya girmez, yok=internet (okuma aninda), prodYok', () => {
+test('ND1 ozetle: prod farki, prod disi karsilastirmaya girmez, yok etkin vermez (okuma aninda), prodYok', () => {
   const [a] = ozet([internet('ark-prod-a'), internet('ark-prod-b'), satir('ark-test-a', 'yok')]);
   assert.deepEqual(
     [a.networkDomain, a.durum, a.prodYok, a.eksikCluster],
@@ -85,30 +87,53 @@ test('ND1 ozetle: prod farki, prod disi karsilastirmaya girmez, yok=internet (ok
     configmap: 'musteri-ui-config',
     anahtar: 'application.json'
   });
-  // DB'deki eski satir 'yok' icin nd_etkin 'intranet' yaziyordu: OKUMA aninda internet sayilir.
+  // Kullanici karari 2026-12-07: anahtar yok internet SAYILMAZ (DB'deki eski nd_etkin de kullanilmaz) ve anahtar
+  // VARSA o kazanir: bir PROD cluster'da internet, otekinde anahtar yok -> internet ('farkli' DEGIL).
   const [ayni] = ozet([
     internet('ark-prod-a'),
-    satir('ark-prod-b', 'yok', { nd_etkin: 'intranet' })
+    satir('ark-prod-b', 'yok', { nd_etkin: 'internet' })
   ]);
   assert.deepEqual(
-    [ayni.networkDomain, ayni.durum, ayni.varsayilan],
-    ['internet', 'var', false],
-    'yok + internet farkli sayildi (anahtar yoksa internet)'
+    [
+      ayni.networkDomain,
+      ayni.networkDomainHam,
+      ayni.durum,
+      ayni.eksikCluster,
+      'varsayilan' in ayni
+    ],
+    ['internet', 'internet', 'var', 0, false],
+    'yok + internet: anahtarli cluster kazanmadi'
   );
-  assert.equal(ayni.clusterlar.find((c) => c.cluster === 'ark-prod-b').etkin, 'internet');
+  assert.equal(ayni.clusterlar.find((c) => c.cluster === 'ark-prod-b').etkin, null);
+  // Anahtarsiz cluster once siralansa da (ark-prod-a) deger anahtarli cluster'dan; intranet de kazanir.
   const [f] = ozet([
-    satir('ark-prod-a', 'var', { nd_deger: 'intranet', nd_etkin: 'intranet' }),
-    satir('ark-prod-b', 'yok', { nd_etkin: 'intranet' })
+    satir('ark-prod-a', 'yok', { nd_etkin: 'internet' }),
+    satir('ark-prod-b', 'var', { nd_deger: 'Intranet', nd_etkin: 'intranet' })
   ]);
-  assert.deepEqual([f.networkDomain, f.durum], [null, 'farkli'], 'yok + intranet ayni sayildi');
+  assert.deepEqual(
+    [f.networkDomain, f.networkDomainHam, f.durum],
+    ['intranet', 'Intranet', 'var'],
+    'yok + intranet: anahtarli cluster kazanmadi'
+  );
+  // Anahtarli cluster'lar kendi aralarinda celisirse yine farkli (anahtarsiz cluster bunu ortmez).
+  const [cel] = ozet([
+    internet('ark-prod-a'),
+    satir('ark-prod-b', 'var', { nd_deger: 'intranet', nd_etkin: 'intranet' }),
+    satir('baska-prod1', 'yok')
+  ]);
+  assert.deepEqual(
+    [cel.networkDomain, cel.durum],
+    [null, 'farkli'],
+    'internet + intranet farkli sayilmadi'
+  );
   const [hepYok] = ozet([
     satir('ark-prod-a', 'yok', { nd_etkin: 'intranet' }),
     satir('ark-prod-b', 'yok', { nd_etkin: 'intranet' })
   ]);
   assert.deepEqual(
-    [hepYok.networkDomain, hepYok.durum, hepYok.varsayilan],
-    ['internet', 'yok', true],
-    'anahtar yoksa internet sayilmadi'
+    [hepYok.networkDomain, hepYok.networkDomainHam, hepYok.durum, hepYok.eksikCluster],
+    [null, null, 'yok', 0],
+    'anahtar yok etkin deger verdi'
   );
   const [test1] = ozet([internet('ark-test-a')]);
   assert.deepEqual([test1.networkDomain, test1.prodYok], ['internet', true]);

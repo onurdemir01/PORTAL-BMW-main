@@ -537,7 +537,7 @@ function siniflama(a, ndCtx, kip) {
     eslesme: 'eslesmedi'
   });
   const sinif = OZ.sinifKarari({ nd, route, kip });
-  return { route, nd, sinif, agSinifi: OZ.agSinifi(nd, sinif) };
+  return { route, nd, sinif, agSinifi: OZ.agSinifi(nd, sinif, route) };
 }
 
 /**
@@ -690,7 +690,6 @@ function ndKisa(e, u) {
     deger: e.deger,
     ham: e.ham,
     durum: e.durum,
-    varsayilan: e.varsayilan,
     olculdu: e.olculdu,
     bayat: e.bayat,
     sebep: e.sebep,

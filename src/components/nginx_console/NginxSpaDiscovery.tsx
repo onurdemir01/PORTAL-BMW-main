@@ -214,9 +214,35 @@ const AG_ADI: Record<AgSinif, string> = {
 };
 const AG_KAYNAK_METNI: Record<NonNullable<SpaAgSinifi['kaynak']>, string> = {
   nd: 'networkDomain etiketinden (OpenShift).',
-  'nd-varsayilan': 'networkDomain etiketi yok → internet (kural).',
   route: 'networkDomain kullanılamadı; route TLS tipinden (yedek).'
 };
+/**
+ * networkDomain anahtarı yoksa (kullanıcı kararı 2026-12-07) uygulama internet sayılmaz, sınıf route TLS tipinden
+ * gelir: bu yedek değil kuraldır, metin durumu ayrı ve açık söyler.
+ */
+const agKaynakMetni = (s: SpaAgSinifi | undefined): string => {
+  if (!s?.kaynak) {
+    return '';
+  }
+  if (s.kaynak === 'route' && s.sebep === 'nd-yok') {
+    return 'networkDomain anahtarı yok; route TLS tipinden.';
+  }
+  return AG_KAYNAK_METNI[s.kaynak];
+};
+/**
+ * Sınıf ölçülemediyse sebep: anahtar yok + sınıf vermeyen route, route sınıfıyla açık yazılır (sunucu agSinifi
+ * nd-yok-route-<sınıf>); öteki sebepler kodlarıyla.
+ */
+const ND_YOK_ROUTE_METNI: Record<string, string> = {
+  'nd-yok-route-diger': 'networkDomain anahtarı yok ve uzun route yalnız edge / TLS’siz',
+  'nd-yok-route-karisik':
+    'networkDomain anahtarı yok ve uzun route karışık (passthrough + reencrypt birlikte)',
+  'nd-yok-route-bilinmiyor': 'networkDomain anahtarı yok ve route TLS tipi okunamadı',
+  'nd-yok-route-yok':
+    'networkDomain anahtarı yok ve uzun route yok (route yok ya da yalnız kısa DNS)'
+};
+const agSebepMetni = (sebep: string | null | undefined): string =>
+  (sebep && ND_YOK_ROUTE_METNI[sebep]) || sebep || '';
 
 const RP_ETIKET: Record<NgSpaApp['rp'], { t: string; renk: string }> = {
   tanimli: { t: 'tanımlı', renk: OK },
@@ -599,10 +625,10 @@ function AgHucre({ a }: Readonly<{ a: NgSpaApp }>) {
   const say = Object.entries(a.agSay || {})
     .map(([k, v]) => `${AG_SAY_ADI[k] || k} ${v}`)
     .join(' · ');
-  const kaynak = a.agSinifi?.kaynak ? AG_KAYNAK_METNI[a.agSinifi.kaynak] : '';
+  const kaynak = agKaynakMetni(a.agSinifi);
   const title = [
     s === 'diger'
-      ? `Ağ sınıfı ölçülemedi${a.agSinifi?.sebep ? `: ${a.agSinifi.sebep}` : ''} — internet ya da intranet sayılmaz.`
+      ? `Ağ sınıfı ölçülemedi${a.agSinifi?.sebep ? `: ${agSebepMetni(a.agSinifi.sebep)}` : ''} — internet ya da intranet sayılmaz.`
       : `Ağ: ${AG_ADI[s]} — ${kaynak}`,
     `Route TLS: ${e.t} (${e.ipucu})`,
     `Route'lar: ${say || '—'}`,
@@ -626,7 +652,7 @@ function AgHucre({ a }: Readonly<{ a: NgSpaApp }>) {
         envanter farklı{a.agCelisikRoute ? ` (${a.agCelisikRoute})` : ''}
       </Rozet>
     ),
-    // Yedek kaynak gizlenmez: networkDomain kullanılamadığında sınıf route'tan geldi.
+    // Route kaynağı gizlenmez: networkDomain anahtarı yoksa ya da kullanılamadığında sınıf route'tan geldi.
     a.agSinifi?.kaynak === 'route' && (
       <Rozet ton="bilgi" testId="ag-route-yedek">
         route'tan
@@ -1041,8 +1067,8 @@ function RpAyrinti({
       <div style={{ color: 'var(--text-secondary)' }}>
         <b>Ağ</b>:{' '}
         {agSinifOf(a) === 'diger'
-          ? `ölçülemedi${a.agSinifi?.sebep ? ` (${a.agSinifi.sebep})` : ''}`
-          : `${AG_ADI[agSinifOf(a)]} — ${a.agSinifi?.kaynak ? AG_KAYNAK_METNI[a.agSinifi.kaynak] : ''}`}{' '}
+          ? `ölçülemedi${a.agSinifi?.sebep ? ` (${agSebepMetni(a.agSinifi.sebep)})` : ''}`
+          : `${AG_ADI[agSinifOf(a)]} — ${agKaynakMetni(a.agSinifi)}`}{' '}
         · <b>Route TLS</b>: {ag.t} — {ag.ipucu} Route'lar:{' '}
         {Object.entries(a.agSay || {})
           .map(([x, v]) => `${AG_SAY_ADI[x] || x} ${v}`)
@@ -1777,7 +1803,7 @@ const KOLONLAR: readonly KolonTanim[] = [
     id: 'ag',
     baslik: 'Ağ',
     ipucu:
-      'Özet ile aynı sınıf: networkDomain internet ya da etiket yok → internet, intranet → intranet. Ölçülemeyen sınıf internet sayılmaz. Route TLS tipi ipucunda.'
+      'Özet ile aynı sınıf: networkDomain internet → internet, intranet → intranet. networkDomain anahtarı yoksa route TLS tipinden (passthrough → internet, reencrypt → intranet; edge / TLS’siz → Diğer). Ölçülemeyen sınıf internet sayılmaz. Route TLS tipi ipucunda.'
   },
   {
     id: 'istek',

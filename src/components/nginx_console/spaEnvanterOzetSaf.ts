@@ -175,7 +175,7 @@ export function routeSebepleri(sebepler: Record<string, number> | null | undefin
 const KAYNAK: Record<string, string> = {
   'nd+route': 'networkDomain + uzun route',
   nd: 'networkDomain',
-  route: 'uzun route (networkDomain kullanılmadı)',
+  route: 'uzun route TLS tipi (networkDomain anahtarı yok ya da kullanılamadı)',
   yok: 'kaynak yok'
 };
 
@@ -538,8 +538,8 @@ function sinifCumlesi(s: SpaOzetSatir): string {
     if (!nd.olculdu) {
       return `networkDomain ölçülemedi (${nd.sebep || nd.durum})`;
     }
-    if (nd.varsayilan) {
-      return 'networkDomain anahtarı yok (internet sayılır)';
+    if (nd.durum === 'yok') {
+      return `networkDomain anahtarı yok (internet sayılmaz; sınıf route TLS tipinden)${nd.bayat ? ' (bayat ölçüm)' : ''}`;
     }
     return `networkDomain ${nd.ham ?? nd.deger}${nd.bayat ? ' (bayat ölçüm, kullanılmadı)' : ''}`;
   })();
@@ -755,7 +755,7 @@ function s8Cumlesi(s: SpaOzetSatir): string {
     kaynak =
       ' Sınıf belirsiz; DNS geçişi sınıftan bağımsız (kalıplı host’un her route’u intranet Nginx’e geçer), hüküm internet koluyla aynı.';
   } else if (x.yalnizRoute) {
-    kaynak = ' Sınıf yalnız route’tan (networkDomain ölçülemedi).';
+    kaynak = ' Sınıf yalnız route’tan (networkDomain anahtarı yok ya da ölçülemedi).';
   }
   let eski = '';
   if (x.eskiRpTrafigi) {

@@ -33,7 +33,7 @@
 //   AF20 betik networkDomain (2026-11-28): ConfigMap ham icerigi (CMRAW, sir tasiyabilir) kayda / stdout'a GECMEZ,
 //        yalniz CMND (ic ice / duz / yok / config.json / buyuk / cok / gecersiz); VOL + CAP gecer; sistem ns atlanir;
 //        -A yasaksa namespace basina okunur, okunamayan namespace NSFAIL configmap
-//   AF21/AF21b ayristirici networkDomain: var (ic ice, duz) / yok (varsayilan INTERNET, kural 2026-12-01) / okunamadi (KINDFAIL, NSFAIL,
+//   AF21/AF21b ayristirici networkDomain: var (ic ice, duz) / yok (etkin YOK, internet sayilmaz; kural 2026-12-07) / okunamadi (KINDFAIL, NSFAIL,
 //        buyuk) / belirsiz / configmap_yok / bilinmeyen / olculmedi (eski bicim, CAP yok); application.json
 //        config.json'a ustun; VOL canli satirlara girmez; configmap okunamamasi satir silme kararini DEGISTIRMEZ
 //   AF21c deger buyuk/kucuk harf duyarsiz: Internet / INTRANET -> var (etkin kucuk harf, deger ham); bilinmeyen kalir
@@ -1568,17 +1568,18 @@ const tekCm = (cm, ...cmndler) => ['CAP\tnetworkdomain', vol('ns1', 'api', cm), 
 test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; application.json ustun', () => {
   const api = ndCoz(ND_TEMEL, 'ns1|api');
   assert.deepEqual(
-    [api.durum, api.deger, api.etkin, api.bicim, api.varsayilan],
-    ['var', 'internet', 'internet', 'ic_ice', false]
+    [api.durum, api.deger, api.etkin, api.bicim],
+    ['var', 'internet', 'internet', 'ic_ice']
   );
+  assert.equal('varsayilan' in api, false, 'varsayilan alani kalkti (kural 2026-12-07)');
   assert.deepEqual(api.kaynak, { configmap: 'api-config', anahtar: 'application.json' });
   const web = ndCoz(ND_TEMEL, 'ns1|web');
   assert.deepEqual([web.durum, web.deger, web.bicim], ['var', 'intranet', 'duz']);
   const eski = ndCoz(ND_TEMEL, 'ns2|eski');
   assert.deepEqual(
-    [eski.durum, eski.deger, eski.etkin, eski.varsayilan],
-    ['yok', null, 'internet', true],
-    'anahtar yoksa internet sayilmadi (kullanici kurali 2026-12-01)'
+    [eski.durum, eski.deger, eski.etkin, 'varsayilan' in eski],
+    ['yok', null, null, false],
+    'anahtar yok internet sayildi (kullanici karari 2026-12-07: etkin deger yok)'
   );
   const db = ndCoz(ND_TEMEL, 'ns2|db');
   assert.deepEqual(
@@ -1634,7 +1635,7 @@ test('AF21c ayristirici networkDomain: deger buyuk/kucuk harf duyarsiz, ham dege
   );
   const dmz = ndCoz(tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'DMZ')), 'ns1|api');
   assert.deepEqual([dmz.durum, dmz.etkin], ['bilinmeyen', null]);
-  assert.equal(F.ND_VARSAYILAN, 'internet');
+  assert.equal('ND_VARSAYILAN' in F, false, 'anahtar yok varsayilani kalkti (kural 2026-12-07)');
   assert.equal(F.ndBilinen(' Intranet '), 'intranet');
   assert.equal(F.ndBilinen(null), null);
 });

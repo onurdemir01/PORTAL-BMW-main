@@ -14,9 +14,10 @@
 //   SE5 surum hukmu ORTAK kuralla AYNI: ayni girdi paket-tutarlilik uygulamaSatiri ile ayni durum ve fark
 //       (SPA ozeti S3 de ayni fonksiyonu kullanir; iki hesap ayrismaz)
 //   SE6 dokumu olmayan ya da bayat sunucu varken servis hukmu esit degil (olculemedi)
-//   SE7 Kural B tablosu: internet uygun; intranet ihlal; yok = INTERNET (kullanici kurali 2026-12-01): Glomo /
-//       Non-Glomo'da uygun, intranet filosunda intranet-filo-varsayilan ihlali; deger buyuk/kucuk harf duyarsiz;
-//       farkli / belirsiz / olculemedi bilinmiyor; eksikCluster > 0 kismi
+//   SE7 Kural B tablosu: internet uygun; intranet ihlal; anahtar yok internet SAYILMAZ (kullanici karari
+//       2026-12-07): sinif route'tan (passthrough internet, reencrypt intranet), route sinif vermiyorsa bilinmiyor
+//       (nd-yok-route-yok; route olculmediyse nd-yok-route-olculemedi); deger buyuk/kucuk harf duyarsiz; farkli / belirsiz / olculemedi bilinmiyor;
+//       eksikCluster > 0 kismi
 //   SE8 ndEsle: dogrudan; PROD'da -prod eki; PROD disinda denenmez; iki aday varsa dogrudan oncelikli;
 //       hic aday eslesmedi
 //   SE10 intranet filosunda networkDomain internet -> intranet-filo-internet ihlali
@@ -130,7 +131,6 @@ const ND = (namespace, uygulama, durum, networkDomain, ek = {}) => ({
   uygulama,
   durum,
   networkDomain,
-  varsayilan: durum === 'yok',
   eksikCluster: 0,
   clusterlar: [{ cluster: 'ornek-prod-1', etkin: networkDomain }],
   ...ek
@@ -380,18 +380,38 @@ test('SE7 Kural B tablosu ve kismi karar', () => {
     uyumsuzluk: null
   });
   assert.equal(k('nonglomo', ND('a', 'b', 'var', 'intranet')).sebep, 'kuralB-intranet');
-  // Anahtar yok = internet (eski DB satiri networkDomain 'intranet' tasisa bile okunmaz).
-  assert.deepEqual(
-    k('glomo', ND('a', 'b', 'yok', 'intranet')),
-    { uygunluk: 'uygun', sebep: null, kismi: false, uyumsuzluk: null },
-    'anahtarsiz uygulama Glomo da ihlal sayildi (yok = internet)'
-  );
-  assert.deepEqual(k('intranet', ND('a', 'b', 'yok', 'intranet')), {
-    uygunluk: 'ihlal',
-    sebep: 'intranet-filo-varsayilan',
-    kismi: false,
-    uyumsuzluk: null
-  });
+  // Anahtar yok (kullanici karari 2026-12-07): internet SAYILMAZ (eski DB satirinin networkDomain'i de okunmaz);
+  // route verilmediyse (SPA kesfi okunamadi) sinif yok -> bilinmiyor, sebep route OLCULMEDI ('sinif vermiyor'
+  // DEGIL); route 'yok' / edge ise sebep nd-yok-route-yok (ihlal / uygun denmez).
+  for (const filo of ['glomo', 'nonglomo', 'intranet']) {
+    assert.deepEqual(
+      k(filo, ND('a', 'b', 'yok', 'internet')),
+      { uygunluk: 'bilinmiyor', sebep: 'nd-yok-route-olculemedi', kismi: false, uyumsuzluk: null },
+      `${filo}: anahtarsiz uygulama route olmadan hukum aldi (yok = internet kalintisi)`
+    );
+    for (const route of [null, undefined]) {
+      assert.equal(
+        SE.uygunlukHesapla(filo, es(ND('a', 'b', 'yok', null)), { route }).sebep,
+        'nd-yok-route-olculemedi',
+        `${filo}: olculmeyen route 'sinif vermiyor' sayildi`
+      );
+    }
+    for (const route of ['yok', 'diger', 'karisik']) {
+      assert.equal(
+        SE.uygunlukHesapla(filo, es(ND('a', 'b', 'yok', null)), { route }).sebep,
+        'nd-yok-route-yok',
+        `${filo} route=${route}`
+      );
+    }
+  }
+  // Anahtar yok + route: sinif route'tan (passthrough internet, reencrypt intranet).
+  const kr = (filo, route) =>
+    SE.uygunlukHesapla(filo, es(ND('a', 'b', 'yok', null)), { route }).uygunluk;
+  assert.equal(kr('glomo', 'internet'), 'uygun');
+  assert.equal(kr('glomo', 'intranet'), 'ihlal');
+  assert.equal(kr('intranet', 'intranet'), 'uygun');
+  assert.equal(kr('intranet', 'internet'), 'ihlal');
+  assert.equal(kr('glomo', 'diger'), 'bilinmiyor', 'anahtar yok + edge internet sayildi');
   // Deger buyuk/kucuk harf duyarsiz (eski satir 'bilinmeyen' yazmis olsa da).
   assert.equal(k('glomo', ND('a', 'b', 'var', 'Internet')).uygunluk, 'uygun');
   assert.equal(k('glomo', ND('a', 'b', 'bilinmeyen', 'INTERNET')).uygunluk, 'uygun');
@@ -473,11 +493,16 @@ test('SE10 intranet filosunda networkDomain internet ihlal', () => {
   const a = satirOf(fl, 'WEBFORMS', 'ns-prod/wf-a');
   assert.equal(a.uygunluk, 'ihlal');
   assert.equal(a.uygunlukSebep, 'intranet-filo-internet');
-  // Anahtar yok = internet: intranet filosunda ihlal (eskiden 'uygun').
+  // Anahtar yok (kullanici karari 2026-12-07): internet SAYILMAZ; route (SPA kesfi) verilmediyse bilinmiyor
+  // (route olculmedi).
   const b = satirOf(fl, 'WEBFORMS', 'ns-prod/wf-b');
-  assert.equal(b.uygunluk, 'ihlal', 'anahtarsiz uygulama intranet filosunda uygun sayildi');
-  assert.equal(b.uygunlukSebep, 'intranet-filo-varsayilan');
-  assert.deepEqual([b.networkDomain.deger, b.networkDomain.varsayilan], ['internet', true]);
+  assert.deepEqual(
+    [b.uygunluk, b.uygunlukSebep],
+    ['bilinmiyor', 'nd-yok-route-olculemedi'],
+    'anahtarsiz uygulama intranet filosunda ihlal sayildi (yok = internet kalintisi)'
+  );
+  assert.deepEqual([b.networkDomain.deger, b.networkDomain.durum], [null, 'yok']);
+  assert.equal('varsayilan' in b.networkDomain, false, 'varsayilan alani kalkti');
 });
 
 // ── SE11 uctan uca ─────────────────────────────────────────────────────────────────────────
@@ -789,7 +814,7 @@ test('SE18 Kural B uyumsuz satir: iki kipte de hukum networkDomain ile, celiski 
       ['ihlal', 'kuralB-intranet'],
       `${kip}: route internet hukmu degistirdi`
     );
-    assert.deepEqual(r.uyumsuzluk, { nd: 'intranet', route: 'internet', beyanEksik: false });
+    assert.deepEqual(r.uyumsuzluk, { nd: 'intranet', route: 'internet' });
     assert.ok(!('hukumKaynagi' in r), 'hukumKaynagi kalkti (hukum hep networkDomain ile)');
     assert.deepEqual(ozet(k('intranet', ndIntra, 'internet', kip)), ['uygun', null]);
     for (const filo of ['glomo', 'nonglomo']) {
@@ -799,10 +824,23 @@ test('SE18 Kural B uyumsuz satir: iki kipte de hukum networkDomain ile, celiski 
       'ihlal',
       'intranet-filo-internet'
     ]);
-    // Anahtar yok (= internet) + uzun reencrypt: beyan eksik; hukum networkDomain (internet) ile.
+    // Anahtar yok + uzun reencrypt (kullanici karari 2026-12-07): sinif route'tan intranet, iki kipte de;
+    // intranet filosunda uygun, Glomo'da ihlal; uyumsuzluk yok.
     const y = k('intranet', ndYok, { sinif: 'intranet' }, kip);
-    assert.deepEqual(ozet(y), ['ihlal', 'intranet-filo-varsayilan']);
-    assert.equal(y.uyumsuzluk.beyanEksik, true);
+    assert.deepEqual(
+      ozet(y),
+      ['uygun', null],
+      `${kip}: anahtar yok + reencrypt intranet filosunda`
+    );
+    assert.equal(y.uyumsuzluk, null);
+    assert.deepEqual(ozet(k('glomo', ndYok, { sinif: 'intranet' }, kip)), [
+      'ihlal',
+      'kuralB-intranet'
+    ]);
+    assert.deepEqual(ozet(k('intranet', ndYok, 'internet', kip)), [
+      'ihlal',
+      'intranet-filo-internet'
+    ]);
   }
   // Uyumsuz olmayan satir: route verilmesi hukmu DEGISTIRMEZ (iki kipte, uc filoda).
   for (const kip of ['gecis', 'kalici']) {
@@ -838,7 +876,7 @@ test('SE18 Kural B uyumsuz satir: iki kipte de hukum networkDomain ile, celiski 
     }).filolar[0];
     const b = satirOf(g, 'WEBFORMS', 'ns-prod/wf-b');
     assert.deepEqual([b.uygunluk, b.uygunlukSebep], ['ihlal', 'kuralB-intranet'], kip);
-    assert.deepEqual(b.uyumsuzluk, { nd: 'intranet', route: 'internet', beyanEksik: false });
+    assert.deepEqual(b.uyumsuzluk, { nd: 'intranet', route: 'internet' });
     assert.equal(servisOf(g, 'WEBFORMS').sayac.ndIhlal, 1, kip);
     const a = satirOf(g, 'WEBFORMS', 'ns-prod/wf-a');
     assert.deepEqual([a.uygunluk, a.uyumsuzluk], ['uygun', null]);
@@ -856,6 +894,7 @@ test('SE19 capraz: ayni girdiyle Ozet yerlesimi ile Servisler Kural B ayni hukmu
     )
   });
   let uyumsuzSayisi = 0;
+  let sinifsizSayisi = 0;
   for (const kip of ['gecis', 'kalici']) {
     for (const u of [
       ND('a', 'b', 'var', 'internet'),
@@ -868,12 +907,20 @@ test('SE19 capraz: ayni girdiyle Ozet yerlesimi ile Servisler Kural B ayni hukmu
           const yer = OZ.yerlesim({ isSinifi: sinif.isSinifi, deploy: deployOf(filo) });
           const se = SE.uygunlukHesapla(filo, { satir: u, eslesme: 'dogrudan' }, { route, kip });
           const ad = `${kip} nd=${u.durum}/${u.networkDomain} route=${route} filo=${filo}`;
-          assert.ok(['ihlal', 'uygun'].includes(yer.durum), `${ad}: Ozet ${yer.durum}`);
-          assert.equal(
-            se.uygunluk,
-            yer.durum,
-            `${ad}: Ozet ${yer.durum}, Servisler ${se.uygunluk}`
-          );
+          if (sinif.isSinifi) {
+            assert.ok(['ihlal', 'uygun'].includes(yer.durum), `${ad}: Ozet ${yer.durum}`);
+            assert.equal(
+              se.uygunluk,
+              yer.durum,
+              `${ad}: Ozet ${yer.durum}, Servisler ${se.uygunluk}`
+            );
+          } else {
+            // Anahtar yok + route sinif vermiyor (kural 2026-12-07): iki taraf da hukum VERMEZ.
+            assert.equal(u.durum, 'yok', `${ad}: anahtarli satir sinifsiz kaldi`);
+            assert.equal(yer.durum, 'uygulanamaz', ad);
+            assert.deepEqual([se.uygunluk, se.sebep], ['bilinmiyor', 'nd-yok-route-yok'], ad);
+            sinifsizSayisi += 1;
+          }
           assert.deepEqual(se.uyumsuzluk, sinif.uyumsuzluk, `${ad}: uyumsuzluk farkli`);
           if (sinif.uyumsuzluk) {
             uyumsuzSayisi += 1;
@@ -883,6 +930,7 @@ test('SE19 capraz: ayni girdiyle Ozet yerlesimi ile Servisler Kural B ayni hukmu
     }
   }
   assert.ok(uyumsuzSayisi > 0, 'capraz test uyumsuz satiri hic denemedi');
+  assert.ok(sinifsizSayisi > 0, 'capraz test anahtar yok + sinifsiz route satirini hic denemedi');
 });
 
 test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', async () => {

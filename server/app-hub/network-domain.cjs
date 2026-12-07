@@ -2,17 +2,20 @@
 //
 // Kullanici: "internet segmentine tanimli uygulamalarin networkDomain bilgisini de ekrana yansitmani istiyorum".
 // networkDomain, uygulamanin /config yanitindaki (ConfigMap'teki application.json ile ayni icerik) anahtardir.
-// KURAL (kullanici, 2026-12-01): anahtar yoksa uygulama INTERNET sayilir; deger buyuk/kucuk harf duyarsiz
-// karsilastirilir (ham deger gosterilir). Kural OKUMA ANINDA uygulanir (clusterSatiri): DB'deki eski satirlarin
-// 'etkin' alani (eskiden yok -> intranet yaziliyordu) kullanilmaz. Deger saatlik filo taramasindan gelir (filo.cjs
+// KURAL (kullanici karari 2026-12-07; 2026-12-01'deki "anahtar yok = internet" kuralinin yerine): anahtar yoksa
+// etkin deger YOKTUR (durum 'yok', etkin null; uygulama internet ya da intranet sayilmaz, Nginx Hub sinifi route'tan
+// okur); deger buyuk/kucuk harf duyarsiz karsilastirilir (ham deger gosterilir). Kural OKUMA ANINDA uygulanir
+// (clusterSatiri): DB'deki eski satirlarin 'etkin' alani (2026-12-07 oncesi yok -> internet) kullanilmaz.
+// Anahtar VARSA o kazanir: bir PROD cluster'da anahtar var, otekinde yoksa uygulamanin degeri anahtarli
+// cluster'larin degeridir (anahtarsiz cluster karsilastirmaya girmez). Deger saatlik filo taramasindan gelir (filo.cjs
 // networkDomainCoz -> app_hub_ocp_filo.sonuc_json.networkDomain); bu modul ek oc / AWX cagrisi YAPMAZ.
 //
 // GET /api/app-hub/network-domain[?namespace=&uygulama=&fresh=1]  (index.cjs router'i: Admin + AppHub gorunurlugu)
-//   { ok, okundu, sonKosu, kesildi, uygulamalar: [{ namespace, uygulama, networkDomain, durum, varsayilan, prodYok,
+//   { ok, okundu, sonKosu, kesildi, uygulamalar: [{ namespace, uygulama, networkDomain, durum, prodYok,
 //     eksikCluster, okumaZamani, clusterlar: [{ cluster, ortam, prod, deger, etkin, durum, sebep, bicim, kaynak,
 //     okumaZamani, bayat }] }] }
-// durum: var | yok (anahtar yok, etkin internet) | bilinmeyen | belirsiz | farkli (prod cluster'lari arasinda
-// etkin deger farkli) | okunamadi | configmap_yok | olculmedi (eski bicim satir / eski betik).
+// durum: var | yok (hicbir cluster'da anahtar yok, etkin null) | bilinmeyen | belirsiz | farkli (prod cluster'lari
+// arasinda anahtarli etkin deger farkli) | okunamadi | configmap_yok | olculmedi (eski bicim satir / eski betik).
 // oku({ clusters }) yalniz verilen cluster'lari okur (Nginx Hub SPA envanteri: ARK); onbellek anahtari suzgeci
 // icerir, App Hub ucu suzgecsiz (tum platformlar) okur.
 // Karsilastirma prod cluster'lari uzerinden yapilir; prod cluster yoksa tum cluster'lar (prodYok: true).
@@ -20,7 +23,7 @@
 'use strict';
 
 const { varsayilanSira } = require('../util/siralama.cjs');
-const { ND_VARSAYILAN, ndBilinen } = require('./filo.cjs');
+const { ndBilinen } = require('./filo.cjs');
 
 const ONBELLEK_MS = 60 * 1000;
 const ONBELLEK_TAVANI = 8;
@@ -65,13 +68,10 @@ function clusterBilgisi(cluster, clusterIx) {
 }
 
 /**
- * Etkin deger OKUMA ANINDA (kural 2026-12-01): yok -> internet; var / bilinmeyen -> bilinen deger (buyuk/kucuk
- * harf duyarsiz) varsa 'var', yoksa 'bilinmeyen'. DB'deki nd_etkin kullanilmaz.
+ * Etkin deger OKUMA ANINDA (kural 2026-12-07): yok -> etkin null (anahtar yok); var / bilinmeyen -> bilinen deger
+ * (buyuk/kucuk harf duyarsiz) varsa 'var', yoksa 'bilinmeyen'. DB'deki nd_etkin kullanilmaz.
  */
 function etkinOku(durum, deger) {
-  if (durum === 'yok') {
-    return { durum, etkin: ND_VARSAYILAN };
-  }
   if (durum !== 'var' && durum !== 'bilinmeyen') {
     return { durum, etkin: null };
   }
@@ -98,7 +98,7 @@ function clusterSatiri(r, clusterIx, bayatMs, simdi) {
   };
 }
 
-/** Karsilastirma degeri: etkin (yok -> internet ayni sayilir); bilinmeyen deger kendi metniyle. */
+/** Karsilastirma degeri: etkin; bilinmeyen deger kendi metniyle. */
 const etkinDeger = (c) => c.etkin || `?${c.deger || ''}`;
 
 function olculmemisDurum(havuz) {
@@ -126,11 +126,13 @@ function uygulamaKarari(clusterlar) {
   const prodlar = clusterlar.filter((c) => c.prod);
   const havuz = prodlar.length ? prodlar : clusterlar;
   const olculen = havuz.filter((c) => OLCULMUS.has(c.durum));
-  const degerler = new Set(olculen.map(etkinDeger));
+  // Anahtar VARSA o kazanir (kullanici karari 2026-12-07): anahtarsiz cluster karsilastirmaya girmez; bir PROD
+  // cluster'da anahtar var, otekinde yoksa deger anahtarli cluster'larin degeridir ('farkli' DEGIL).
+  const anahtarli = olculen.filter((c) => c.durum !== 'yok');
+  const degerler = new Set(anahtarli.map(etkinDeger));
   const temel = {
     prodYok: !prodlar.length,
     eksikCluster: havuz.length - olculen.length,
-    varsayilan: false,
     networkDomainHam: null
   };
   if (degerler.size > 1) {
@@ -145,11 +147,10 @@ function uygulamaKarari(clusterlar) {
   const durum = olculmusDurum(olculen);
   return {
     ...temel,
-    networkDomain: olculen[0].etkin || olculen[0].deger || null,
+    networkDomain: anahtarli[0]?.etkin || anahtarli[0]?.deger || null,
     // Ham deger (buyuk/kucuk harf korunur): ekran ve CSV bunu gosterir; networkDomain karsilastirma icindir.
-    networkDomainHam: olculen[0].deger ?? null,
-    durum,
-    varsayilan: durum === 'yok'
+    networkDomainHam: anahtarli[0]?.deger ?? null,
+    durum
   };
 }
 

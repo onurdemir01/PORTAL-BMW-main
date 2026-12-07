@@ -796,8 +796,8 @@ export function locationEsitligi(
 
 /**
  * Uygulamanın ağ sınıfı (özet satırı `agSinifi`, networkDomain kazanır; Uygulamalar ile aynı). Internet filosunda
- * intranet sınıflı uygulama olmamalı (I51): kırmızı. networkDomain beyanı olmadığı için internet sayılan ya da route'tan
- * sınıflanan uyarı; ölçülemedi "internet" yazmaz.
+ * intranet sınıflı uygulama olmamalı (I51): kırmızı. Route'tan sınıflanan (networkDomain anahtarı yok — kullanıcı
+ * kararı 2026-12-07 — ya da networkDomain kullanılamadı) uyarı; ölçülemedi "internet" yazmaz.
  */
 export function sinifKarari(b: OzetBagi): Karar {
   if (b.durum === 'yukleniyor') {
@@ -822,18 +822,13 @@ export function sinifKarari(b: OzetBagi): Karar {
       ipucu: `Intranet uygulaması internet Nginx filosunda olmamalı (${a.kaynak === 'route' ? 'route sınıfı' : 'networkDomain'}: intranet).${celiski}`
     });
   }
-  if (a.kaynak === 'nd-varsayilan') {
-    return karar({
-      metin: 'internet (beyan yok)',
-      ton: 'uyari',
-      ipucu: `networkDomain beyanı yok; kural gereği internet sayıldı.${celiski}`
-    });
-  }
   if (a.kaynak === 'route') {
+    const neden =
+      a.sebep === 'nd-yok' ? 'networkDomain anahtarı yok' : 'networkDomain kullanılamadı';
     return karar({
       metin: 'internet (route)',
       ton: 'uyari',
-      ipucu: `networkDomain kullanılamadı; sınıf uzun route'tan.${celiski}`
+      ipucu: `${neden}; sınıf uzun route TLS tipinden (passthrough).${celiski}`
     });
   }
   return karar({

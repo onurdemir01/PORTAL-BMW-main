@@ -74,7 +74,6 @@ const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => 
     networkDomain: {
       deger: 'internet',
       durum: 'var',
-      varsayilan: false,
       eksikCluster: 0,
       eslesme: 'dogrudan',
       namespace: ns,
@@ -623,8 +622,24 @@ describe('Nginx filoları › Internet', () => {
     expect(I.passthroughKarari({ durum: 'hata', sebep: 'x' }).metin).toBe('ölçülemedi');
     const s = (ek: Partial<SpaOzetSatir>) =>
       I.sinifKarari({ durum: 'satir', satir: ozetSatiri('a', 'b', {}, undefined, ek) }).metin;
-    expect(s({ agSinifi: { deger: 'internet', kaynak: 'nd-varsayilan', sebep: null } })).toBe(
-      'internet (beyan yok)'
+    // networkDomain anahtarı yok (kullanıcı kararı 2026-12-07): sınıf route'tan; ipucu durumu açık söyler.
+    const yok = I.sinifKarari({
+      durum: 'satir',
+      satir: ozetSatiri('a', 'b', {}, undefined, {
+        agSinifi: { deger: 'internet', kaynak: 'route', sebep: 'nd-yok' }
+      })
+    });
+    expect(yok.metin).toBe('internet (route)');
+    expect(yok.ipucu).toContain('networkDomain anahtarı yok; sınıf uzun route TLS tipinden');
+    const yedek = I.sinifKarari({
+      durum: 'satir',
+      satir: ozetSatiri('a', 'b', {}, undefined, {
+        agSinifi: { deger: 'internet', kaynak: 'route', sebep: 'nd-bayat' }
+      })
+    });
+    expect(yedek.ipucu).toContain('networkDomain kullanılamadı');
+    expect(s({ agSinifi: { deger: 'intranet', kaynak: 'route', sebep: 'nd-yok' } })).toBe(
+      'intranet'
     );
     expect(I.sinifKarari({ durum: 'satir-yok' }).metin).toBe('sınıf ölçülemedi');
   });

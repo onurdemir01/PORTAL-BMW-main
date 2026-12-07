@@ -110,7 +110,7 @@ Toplanan bilgi canlı okumayla aynıdır: tür, replika, imaj, CPU / bellek iste
   - Betik pod şablonunun mount ettiği ConfigMap adlarını (`VOL`) yazar. Ek `oc` çağrısı yoktur; bunlar zaten okunan nesne şablonundan gelir.
   - En sonda (hpa'dan sonra) tek bir `oc get configmap -A` çağrısı yapılır. Yalnız `application.json` / `config.json` anahtarları okunur. `-A` yasaksa mevcut namespace başına geri dönüş kullanılır.
   - Anahtar iç içe (`"common": {"networkDomain": …}`) ya da düz (`"app_properties.common.networkDomain"`) olabilir; ikisi de okunur.
-  - Kayıt `CMND ns configmap anahtar durum değer biçim` biçimindedir. `durum` değerleri: `var`, `yok` (anahtar yok; Portal internet sayar, kullanıcı kuralı 2026-12-01), `buyuk` (256 KiB üstü, okunmaz), `cok` (aynı dosyada farklı değerler), `gecersiz`.
+  - Kayıt `CMND ns configmap anahtar durum değer biçim` biçimindedir. `durum` değerleri: `var`, `yok` (anahtar yok; Portal internet ya da intranet saymaz, sınıfı route TLS tipinden okur: kullanıcı kararı 2026-12-07), `buyuk` (256 KiB üstü, okunmaz), `cok` (aynı dosyada farklı değerler), `gecersiz`.
   - Portal (`server/app-hub/filo.cjs` `networkDomainCoz`) bunu uygulamanın gövdesine `networkDomain` alanı olarak koyar. Uç: `GET /api/app-hub/network-domain` (`server/app-hub/network-domain.cjs`).
 
 ## Tuzaklar
@@ -145,7 +145,7 @@ Toplanan bilgi canlı okumayla aynıdır: tür, replika, imaj, CPU / bellek iste
   - Koşu (slot) dizini `ansible.builtin.tempfile` ile açılır (0700, rastgele ad). Slot kilitleri ve tek seferlik parola dosyaları buradadır; 3 saatten eski artıklar (iptal edilen işler) sonraki koşuda silinir. Betik sahibi kendisi olmayan, symlink olan ya da başkasına yazılabilir slot dizinini reddeder ve symlink slot dosyasını açmaz. Eski sabit yol (`/tmp/app-hub-fleet-slots-<iş>`) başka bir yerel kullanıcının `slot.N -> <dosya>` koyup dosyayı sıfırlatmasına ya da kilitleri tutmasına izin veriyordu.
 - **networkDomain tuzakları:**
   - Ham ConfigMap içeriği (sır taşıyabilir) betiğin iş dizininden **çıkmaz**. awk geçişi `CMRAW`'ı yalnız `CMND`'ye çevirir; bekçi AF20 sızıntıyı denetler.
-  - Okunamadı ≠ yok. ConfigMap türü (`KINDFAIL configmap`) ya da namespace (`NSFAIL configmap`) okunamazsa ekran "okunamadı" der. Mount edilen ConfigMap'te anahtar dosyası yoksa durum `configmap_yok` olur; dosya var ama anahtar yoksa `yok` olur (internet sayılır; kural 2026-12-01, Portal okurken uygular).
+  - Okunamadı ≠ yok. ConfigMap türü (`KINDFAIL configmap`) ya da namespace (`NSFAIL configmap`) okunamazsa ekran "okunamadı" der. Mount edilen ConfigMap'te anahtar dosyası yoksa durum `configmap_yok` olur; dosya var ama anahtar yoksa `yok` olur (etkin değer yok, internet sayılmaz; sınıf route TLS tipinden: passthrough internet, reencrypt intranet; kullanıcı kararı 2026-12-07, Portal okurken uygular).
   - ConfigMap okunamaması satır silme kararını değiştirmez (`korunur` yalnız nesne türlerine bakar).
   - Eski betiğin dosyası (`CAP networkdomain` kaydı yok) "ölçülmedi" sayılır, hata vermez.
   - go-template (`range $k, $v`, `len`, `printf "%q"`) sahte `oc` ile sınanamaz. Yerelde gerçek Go `text/template` ile denendi; sahada ilk koşu kanaryadır: `.out` içinde `NOTE configmap networkDomain: <n> records, <m> mounted configmaps` satırına bakın.
