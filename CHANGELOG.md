@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (K19: Onur'un 12-07 commit'leri incelendi; satır sonu yorum ve şablon dizgi, tavan 44834 → 44510, 2026-12-08)
+
+- **İnceleme (PR'sız 3 commit; `main` CI'ı yalnız K16'da durduğu için testleri ve Sonar'ı hiç koşmamıştı):** `41cf407a` BMW Hub › Ürün Sorgu (yeni salt okunur uç: görünürlük kapısında, girdi 1000 ile sınırlı, SQL parametreli ve 2100 parametre altında parçalı; menü sırası göçü yalnız Portal tablolarında, DDL yok), `497d5f55` passthrough bağlantı deseni (kolon yoksa `COL_LENGTH` ile anlaşılır ve sorguya girmez, sonuç "ölçülemedi"), `6d66abf8` Nginx envanter güncelleme tarihi (ekran ISO'yu dilimleyerek duvar saatini aynen gösterir, saat dilimi kayması yok). Bu sınıflarda bulgu yok; tam suit yeşil.
+- **K19:** bu üç commit tavanı 44834'ten 44927'ye çıkarmıştı (+93; 35'i Prettier'la çelişen sondaki virgül). Davranışsız mekanik düzeltme (AST araçları):
+  - S139 satır sonu yorum (372): yorum bir üst satıra, aynı girintiyle. Yalnız satırın ilk karakteri bir tokenın başıysa (dizgi / şablon / JSX metni içinde başlamıyorsa); yönerge yorumları hariç.
+  - S3512 dizgi birleştirme → şablon (47): yalnız ilk iki teriminden biri dizgi olan zincirler (sayısal toplama olmaz); başka bir şablonun içindeki (iç içe şablon S4624 doğururdu) ya da 170 karakteri aşacak olanlar atlandı.
+  - Ölçüm 44927 → **44510**, tavan oraya indi; bütün puanlar A, 0 bug.
+- Veri kataloğundaki 172 satır başvurusu fark eşlemesiyle taşındı (VB4 yeşil). `double-submit-guard` H2 kaynak bekçisi FileX'teki yorumun yeni yerini bekler (eski yerleşime karşı kırmızı).
+
 ### Fixed (Nginx Hub › Envanter: güncelleme tarihi yanlış ve kırpık, 2026-12-07)
 
 - Kullanıcı: "nginx_metadata job'ını tetiklememe rağmen Envanter güncellenmiyor, tepede 'Wed Sep 23 2026 10:' yazıyor". İki ayrı neden. (1) Portal: `source_last_update` sürücüden `Date` gelir; en yeni değer düz `.sort()` ile seçiliyordu, `Date`'ler metin olarak ("Wed" > "Mon") sıralandığından en yeni değil haftanın günü harfçe en büyük tarih seçiliyor, `String(Date)` de ekrana kırpık düşüyordu. `enYeniKayitZamani` (`server/audit/nginx-inventory-summary.cjs`) zaman damgasıyla karşılaştırır ve ISO döndürür; ekran tarih + saati gösterir. Test: iki yeni durum (karışık günler; metin, boş ve çözülemeyen değer). (2) Ansible (ayrı depo): bozuk nginx ikilisi olan tek sunucunun hata metni `nginx_version` sütununa sığmadı, yükleyici tüm yüklemeyi geri aldı ve tablo eski kaldı; düzeltme Ansible deposunda.
