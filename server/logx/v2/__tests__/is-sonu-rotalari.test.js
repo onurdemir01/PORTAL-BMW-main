@@ -548,11 +548,18 @@ test('IS10 Legacy keşif ucu: kısıt kapısı, elle giriş yalnız açık bayra
   let r = await kesif({ app: 'odeme-app', hosts: ['ORWASP01'] });
   assert.deepEqual(r.body, { ok: true, jobId: 55, manualHosts: [], manualApp: false });
   assert.deepEqual(cagri.kapi, [['legacy_app', 'odeme-app', 'ali']]);
-  assert.deepEqual(cagri.kesif[0], ['r1', 'odeme-app', ['ORWASP01'], { allowManual: false }]);
+  const [ilkId, ilkApp, ilkHosts, { tetikleyen: ilkKim, ...ilkSecenek }] = cagri.kesif[0];
+  assert.deepEqual(
+    [ilkId, ilkApp, ilkHosts, ilkSecenek],
+    ['r1', 'odeme-app', ['ORWASP01'], { allowManual: false }]
+  );
+  // denetim kaydi icin isi tetikleyen oturum kullanicisi kesfe gecer
+  assert.equal(ilkKim?.username, 'ali');
   assert.equal(cagri.audit.length, 0);
   // bayrak yalniz true ise acik ("true" metni / 1 gecmez)
   await kesif({ app: 'odeme-app', hosts: ['ELLE01'], allowManual: 'true' });
-  assert.deepEqual(cagri.kesif.at(-1)[3], { allowManual: false });
+  assert.equal(cagri.kesif.at(-1)[3].allowManual, false);
+  assert.deepEqual(Object.keys(cagri.kesif.at(-1)[3]).sort(), ['allowManual', 'tetikleyen']);
   // elle uygulama ve elle sunucu: ikisi de denetime yazilir
   r = await kesif({ app: 'yeni-app', hosts: ['ORWASP01', 'ELLE01', 'ELLE02'], allowManual: true });
   assert.deepEqual(r.body, {

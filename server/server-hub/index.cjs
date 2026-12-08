@@ -869,7 +869,9 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir) {
   let result;
   try {
     result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
-      anketBellegi: true
+      anketBellegi: true,
+      kaynak: `Server Hub › ${templateName}`,
+      sablonAdi: templateName
     });
   } catch (e) {
     const st = Number(e?.status);

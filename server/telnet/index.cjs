@@ -631,7 +631,8 @@ function initTelnet(app) {
           templateId,
           extraVars,
           '',
-          req.session?.user
+          req.session?.user,
+          { kaynak: 'Telnet' }
         );
         rememberJobOwner(serverId, result?.jobId, req.session?.user?.username);
 
@@ -762,7 +763,8 @@ function initTelnet(app) {
         templateId,
         extraVars,
         limitValue,
-        req.session?.user
+        req.session?.user,
+        { kaynak: 'Telnet' }
       );
       rememberJobOwner(serverId, result?.jobId, req.session?.user?.username);
 

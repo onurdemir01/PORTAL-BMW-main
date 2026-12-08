@@ -1645,6 +1645,11 @@ test('WS3 WAS kodunda DELETE yok; her launch limit olarak bos metin verir', () =
   const cagrilar = [...src.matchAll(/runner\.launchJobOnServer\(([^;]*?)\);/g)].map((m) => m[1]);
   assert.ok(cagrilar.length >= 2, `launch cagrisi sayisi beklenmedik: ${cagrilar.length}`);
   for (const c of cagrilar) {
-    assert.match(c, esnek(/extraVars, '', user,?\s*$/), `limit bos degil: ${c}`);
+    // 6. arguman (2026-12-08): denetim kaynagi; limit (4. arguman) yine bos metin olmali.
+    assert.match(
+      c,
+      esnek(/extraVars, '', user, \{ kaynak: 'OpsX › WAS' \},?\s*$/),
+      `limit bos degil ya da kaynak eksik: ${c}`
+    );
   }
 });

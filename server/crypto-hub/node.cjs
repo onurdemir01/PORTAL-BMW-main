@@ -1819,7 +1819,8 @@ function initCryptoHubNode(router, deps) {
         templateId,
         ev,
         '',
-        ben
+        ben,
+        { kaynak: 'Crypto Hub › Node okuma' }
       );
       const jobId = result?.jobId == null ? null : Number(result.jobId);
       if (jobId != null) {
@@ -2937,7 +2938,8 @@ async function dogrudanBaslat({
         templateName: `Crypto Hub: node_change @ ${tenant.key}`,
         req,
         yutmaKorumasi: true,
-        gizliler: hazir.gizliler
+        gizliler: hazir.gizliler,
+        kaynak: 'Crypto Hub › Node değişikliği'
       }
     );
   } catch (e) {

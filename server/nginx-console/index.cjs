@@ -967,7 +967,10 @@ async function launch(req, keyName, templateName, extraVars, platformDetail) {
     { label: keyName }
   );
   const user = req.session?.user || {};
-  const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user);
+  const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
+    kaynak: `Nginx Hub › ${templateName}`,
+    sablonAdi: templateName
+  });
   await isKaydiYaz(req, user, {
     serverId,
     templateId,

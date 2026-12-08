@@ -1293,9 +1293,114 @@ async function listTemplates() {
   return sablonListesi(allResults, allowedIds);
 }
 
+// ── Is tetikleme denetimi ─────────────────────────────────────────────────────
+// KIM HANGI ISI TETIKLEDI (2026-12-08, kullanici: "denetim kayitlarinda kim hangi job'i tetiklemis
+// gormek istiyorum; Self Servis Otomasyon'dan Nginx RVP Operations, LogX, OpsX ..."). AWX'e job
+// baslatan UC yol (launchJob, launchJobOnServer, Self Servis performSsLaunch) burada TEK BICIMDE
+// `awx_job_launch` kaydi yazar: kaynak (ekran / modul), sablon adi, job no, AWX sunucusu, hedef.
+// Basarisiz baslatma da yazilir (result 'fail'); hata METNI yazilmaz (AWX govdesi degisken degeri
+// tasiyabilir), yalniz HTTP durumu ve kod. Kaynak verilmeyen cagri 'bilinmiyor' yazar; her cagri
+// yerinin kaynak verdigini server/ansible/__tests__/is-tetikleme-denetimi.test.js bekcisi denetler.
+const IS_TETIKLEME_EYLEMI = 'awx_job_launch';
+// AWX'e HIC ULASILAMADIGINI kesin soyleyen baglanti hatalari: is baslamadi. Bunlar disinda HTTP yaniti
+// alinamayan hata (zaman asimi, baglanti kopmasi) SONUC BELIRSIZ: AWX istegi almis ve isi baslatmis olabilir.
+const BAGLANAMADI_KODLARI = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'EAI_AGAIN'
+]);
+// OCO penceresine ZAMANLANAN is: job'i pencere saatinde AWX baslatir (Portal degil); kimin zamanladigi burada.
+const IS_ZAMANLAMA_EYLEMI = 'awx_job_schedule';
+const HEDEF_ANAHTARLARI = ['target_host', 'target_hosts', 'hostname', 'hosts'];
+
+function isTetiklemeHedefi(limit, extraVars) {
+  if (limit && String(limit).trim()) {
+    return String(limit).trim();
+  }
+  const ev = extraVars && typeof extraVars === 'object' ? extraVars : {};
+  for (const k of HEDEF_ANAHTARLARI) {
+    const v = ev[k];
+    if (typeof v === 'string' && v.trim()) {
+      return v.trim();
+    }
+    if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'string')) {
+      return v.join(',');
+    }
+  }
+  return null;
+}
+
+// Basarisiz baslatmanin ayrintisi: HER ZAMAN `basarisiz: true` (durum kodu olmasa da ekran "basladi" demesin).
+// Hata METNI yazilmaz (AWX govdesi degisken degeri tasiyabilir), yalniz HTTP durumu ve kod.
+function isTetiklemeHatasi(hata) {
+  const durum = Number(hata?.status) || Number(hata?.httpStatus) || null;
+  const kod = hata?.code ? String(hata.code).slice(0, 80) : null;
+  const belirsiz = durum == null && !hata?.postOncesi && !(kod && BAGLANAMADI_KODLARI.has(kod));
+  return {
+    basarisiz: true,
+    hataDurumu: durum,
+    ...(kod ? { hataKodu: kod } : {}),
+    ...(belirsiz ? { sonucBelirsiz: true } : {})
+  };
+}
+
+function isTetiklemeDenetimi({
+  eylem = IS_TETIKLEME_EYLEMI,
+  zaman,
+  kaynak,
+  kullanici,
+  server,
+  templateId,
+  sablonAdi,
+  data,
+  limit,
+  extraVars,
+  hata
+}) {
+  try {
+    const u = kullanici && typeof kullanici === 'object' ? kullanici : {};
+    const hedef = isTetiklemeHedefi(limit, extraVars);
+    const d = data && typeof data === 'object' ? data : {};
+    // Cagiranin bildigi ad (Self Servis katalog basligi, kayit sablon adi): AWX sablon adindan farkliysa
+    // ayrica yazilir; "ayrintida ara" ekrandaki adla da bulur.
+    const ekranAdi = String(sablonAdi || '').trim() || null;
+    const zamanlama = eylem === IS_ZAMANLAMA_EYLEMI;
+    // Sablon adi: AWX yanitinin summary_fields'i; job icin `name` de sablon adidir (schedule icin DEGIL).
+    const sablon =
+      d.summary_fields?.job_template?.name ||
+      d.summary_fields?.unified_job_template?.name ||
+      (zamanlama ? null : d.name) ||
+      sablonAdi ||
+      null;
+    const ayrinti = {
+      kaynak: String(kaynak || '').trim() || 'bilinmiyor',
+      sablon,
+      templateId: Number(templateId) || null,
+      ...(zamanlama
+        ? { scheduleId: d.id ?? null, ...(zaman ? { zaman: String(zaman) } : {}) }
+        : { jobId: d.id ?? null }),
+      awx: server ? server.name || `#${server.id}` : 'varsayılan',
+      ...(hedef ? { hedef: hedef.slice(0, 500) } : {}),
+      ...(ekranAdi && ekranAdi !== sablon ? { ekranAdi } : {}),
+      ...(hata ? isTetiklemeHatasi(hata) : {})
+    };
+    require('../audit/index.cjs').auditPortal(u.username ? { user: u } : null, eylem, {
+      username: u.username || 'system',
+      targetHost: hedef ? hedef.slice(0, 255) : null,
+      result: hata ? 'fail' : 'ok',
+      detail: JSON.stringify(ayrinti)
+    });
+  } catch (e) {
+    console.warn('[Ansible] is tetikleme denetimi yazilamadi:', e.message);
+  }
+}
+
 // ── Launch job ────────────────────────────────────────────────────────────────
 
-async function launchJob(templateId, extraVars = {}, limit = '') {
+// opts.kaynak: tetikleyen ekran / modul (denetim kaydi); opts.kullanici: tetikleyen ({ username, role }).
+async function launchJob(templateId, extraVars = {}, limit = '', { kaynak, kullanici } = {}) {
   const { allowedIds } = getConfig();
   const id = Number(templateId);
 
@@ -1315,7 +1420,14 @@ async function launchJob(templateId, extraVars = {}, limit = '') {
     payload.limit = limit;
   }
 
-  const data = await awxRequest('POST', `/api/v2/job_templates/${id}/launch/`, payload);
+  let data;
+  try {
+    data = await awxRequest('POST', `/api/v2/job_templates/${id}/launch/`, payload);
+  } catch (e) {
+    isTetiklemeDenetimi({ kaynak, kullanici, templateId: id, limit, extraVars, hata: e });
+    throw e;
+  }
+  isTetiklemeDenetimi({ kaynak, kullanici, templateId: id, data, limit, extraVars });
   return { jobId: data.id, status: data.status };
 }
 
@@ -1894,7 +2006,9 @@ async function launchJobOnServer(
   limit = '',
   requester = null,
   // `anketBellegi`: anket tanimi kisa sure hatirlansin (bkz. fillRequiredSurveyDefaults). Varsayilan kapali.
-  { anketBellegi = false } = {}
+  // `kaynak` / `sablonAdi`: denetim kaydi (isTetiklemeDenetimi). `kullanici`: requester AWX'e gitmeyen
+  // (bos {}) arka plan cagrilarinda denetime yazilacak kisi; verilmezse requester.
+  { anketBellegi = false, kaynak, sablonAdi, kullanici } = {}
 ) {
   const server = getServerById(serverId);
   if (!server) {
@@ -1917,13 +2031,29 @@ async function launchJobOnServer(
     payload.limit = limit;
   }
 
-  const data = await awxRequestToServer(
+  const denetim = {
+    kaynak,
+    kullanici: kullanici?.username ? kullanici : requester,
     server,
-    token,
-    'POST',
-    `/api/v2/job_templates/${id}/launch/`,
-    payload
-  );
+    templateId: id,
+    sablonAdi,
+    limit,
+    extraVars
+  };
+  let data;
+  try {
+    data = await awxRequestToServer(
+      server,
+      token,
+      'POST',
+      `/api/v2/job_templates/${id}/launch/`,
+      payload
+    );
+  } catch (e) {
+    isTetiklemeDenetimi({ ...denetim, hata: e });
+    throw e;
+  }
+  isTetiklemeDenetimi({ ...denetim, data });
   const out = { jobId: data.id, status: data.status };
   // ignored_fields (2026-10-04; ilk kullanan nginx-migration 2026-11-30 kaldirildi): AWX'in bu launch'ta
   // YOK SAYDIGI alanlar (or. Prompt on launch kapali + survey disi degisken). Yalniz AWX
@@ -3134,7 +3264,8 @@ function initAnsibleRunner(app) {
           namespace: namespace || cluster.namespace || '',
           label_selector: labelSelector || ''
         },
-        cluster.jumpHost
+        cluster.jumpHost,
+        { kaynak: 'Admin › OCP pod durumu', kullanici: req.session?.user }
       );
 
       let attempts = 0;
@@ -3262,7 +3393,10 @@ function initAnsibleRunner(app) {
     }
 
     try {
-      const result = await launchJob(templateId, extraVars, limit);
+      const result = await launchJob(templateId, extraVars, limit, {
+        kaynak: 'Ansible › Doğrudan çalıştırma',
+        kullanici: req.session?.user
+      });
       console.log(
         `[Ansible] Job baslatildi: templateId=${templateId} jobId=${result.jobId} user=${req.session?.user?.username || 'unknown'}`
       );
@@ -4086,7 +4220,11 @@ function initAnsibleRunner(app) {
       // is IPTAL edilir ve hata firlatilir. Varsayilan kapali: Self Service AYNEN.
       yutmaKorumasi = false,
       // Istege bagli (Crypto Hub node kancasi): AWX hata govdesinde maskelenecek gizli metinler.
-      gizliler = []
+      gizliler = [],
+      // Denetim kaydinda tetikleyen ekran (isTetiklemeDenetimi). Self Service disi cagiran kendi adini verir.
+      kaynak = 'Self Servis Otomasyon',
+      // Talep sahibinden farkli biri tetiklediyse (yeniden tetikleyen admin) denetime o yazilir.
+      tetikleyen
     }
   ) {
     // postOncesi: launch POST'u gitmedi, is kesin baslamadi (Crypto Hub dogrudan yolu kilidi birakir).
@@ -4121,14 +4259,30 @@ function initAnsibleRunner(app) {
       extraVars: extraVarsWithRequester,
       ...resolvedLaunchOptions
     });
-    const data = await awxRequestToServer(
+    const denetim = {
+      kaynak,
+      kullanici: tetikleyen?.username ? tetikleyen : requesterUser || { username },
       server,
-      token,
-      'POST',
-      `/api/v2/job_templates/${templateId}/launch/`,
-      payload,
-      gizliler.length ? { gizliler } : null
-    );
+      templateId,
+      sablonAdi: templateName,
+      limit: payload.limit,
+      extraVars
+    };
+    let data;
+    try {
+      data = await awxRequestToServer(
+        server,
+        token,
+        'POST',
+        `/api/v2/job_templates/${templateId}/launch/`,
+        payload,
+        gizliler.length ? { gizliler } : null
+      );
+    } catch (e) {
+      isTetiklemeDenetimi({ ...denetim, hata: e });
+      throw e;
+    }
+    isTetiklemeDenetimi({ ...denetim, data });
     const jobId = data.id;
 
     // YUTMA KORUMASI (2026-10-14). Bu cagri ertelenmis bir baslatmadir (OCO penceresi ya da
@@ -4225,7 +4379,17 @@ function initAnsibleRunner(app) {
     server,
     templateId,
     detail,
-    { name, runAt, extraVars, resolvedLaunchOptions, requester }
+    {
+      name,
+      runAt,
+      extraVars,
+      resolvedLaunchOptions,
+      requester,
+      // Denetim (isTetiklemeDenetimi): hangi yoldan zamanlandi; `tetikleyen` talep sahibinden
+      // farkli biri (or. yeniden tetikleyen admin) zamanladiysa o yazilir.
+      kaynak = 'Self Servis Otomasyon (OCO penceresine zamanlandı)',
+      tetikleyen
+    }
   ) {
     const { toRRuleStamp } = require('../oco/window.cjs');
     const token = await getTokenForServer(server);
@@ -4259,7 +4423,23 @@ function initAnsibleRunner(app) {
       body.job_type = lo.jobType;
     }
 
-    const created = await awxRequestToServer(server, token, 'POST', '/api/v2/schedules/', body);
+    const zamanlamaDenetimi = {
+      eylem: IS_ZAMANLAMA_EYLEMI,
+      zaman: runAt instanceof Date ? runAt.toISOString() : runAt,
+      kaynak,
+      kullanici: tetikleyen?.username ? tetikleyen : requester,
+      server,
+      templateId,
+      limit: body.limit,
+      extraVars
+    };
+    let created;
+    try {
+      created = await awxRequestToServer(server, token, 'POST', '/api/v2/schedules/', body);
+    } catch (e) {
+      isTetiklemeDenetimi({ ...zamanlamaDenetimi, hata: e });
+      throw e;
+    }
 
     const got = created?.extra_data || {};
     const dropped = Object.keys(finalExtraVars).filter((k) => !(k in got));
@@ -4277,9 +4457,15 @@ function initAnsibleRunner(app) {
           `Yoneticinizden template ayarini acmasini isteyin.`
       );
       err.status = 400;
+      isTetiklemeDenetimi({
+        ...zamanlamaDenetimi,
+        data: { ...created, id: null },
+        hata: { status: 400, code: 'awx_degisken_yutuldu' }
+      });
       throw err;
     }
 
+    isTetiklemeDenetimi({ ...zamanlamaDenetimi, data: created });
     return { scheduleId: created.id, scheduleName: created.name, rrule };
   }
 
@@ -4346,7 +4532,8 @@ function initAnsibleRunner(app) {
             runAt: plan.runAt,
             extraVars,
             resolvedLaunchOptions,
-            requester: username ? { username } : null
+            requester: username ? { username } : null,
+            kaynak: `Smart onayı sonrası (OCO penceresine zamanlandı) › ${templateName || 'Self Servis'}`
           });
           if (ocoRecordId) {
             // Kayit guncellenemezse is YINE zamanlandi (AWX schedule yukarida kuruldu) -
@@ -4393,7 +4580,8 @@ function initAnsibleRunner(app) {
           templateName,
           req: null,
           yutmaKorumasi: yutmaKorumasi === true,
-          gizliler
+          gizliler,
+          kaynak: `Smart onayı sonrası › ${templateName || 'Self Servis'}`
         });
       } catch (e) {
         if (!gizliler.length) {
@@ -4486,7 +4674,9 @@ function initAnsibleRunner(app) {
       username,
       templateName,
       req: null,
-      yutmaKorumasi: plan.yutmaKorumasi === true
+      yutmaKorumasi: plan.yutmaKorumasi === true,
+      kaynak:
+        opts.kaynak || `OCO penceresi (zamanlanmış başlatma) › ${templateName || 'Self Servis'}`
     });
   }
 
@@ -5716,7 +5906,8 @@ function initAnsibleRunner(app) {
         overrides,
         username,
         templateName,
-        req
+        req,
+        kaynak: 'Self Servis Otomasyon › Test senaryosu'
       });
       return { status: 200, body: { ok: true, jobId: result.jobId, status: result.status } };
     } catch (err) {
@@ -6619,7 +6810,9 @@ function initAnsibleRunner(app) {
             runAt: pencere.windowStart,
             extraVars,
             resolvedLaunchOptions: pl.resolvedLaunchOptions,
-            requester: await retriggerTalepSahibi(pl.username)
+            requester: await retriggerTalepSahibi(pl.username),
+            kaynak: `Smart bileti yeniden tetikleme (OCO penceresine zamanlandı; talep sahibi ${pl.username || '?'})`,
+            tetikleyen: req.session?.user
           });
           basladi = true;
           Object.assign(sonuc, {
@@ -6699,7 +6892,9 @@ function initAnsibleRunner(app) {
           username: pl.username,
           templateName: pl.templateName,
           req: null,
-          yutmaKorumasi: pl.yutmaKorumasi === true
+          yutmaKorumasi: pl.yutmaKorumasi === true,
+          kaynak: `Smart bileti yeniden tetikleme (talep sahibi ${pl.username || '?'})`,
+          tetikleyen: req.session?.user
         });
         basladi = true;
         const jobId = outcome?.jobId ?? null;

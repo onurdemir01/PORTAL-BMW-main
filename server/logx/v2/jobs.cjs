@@ -255,7 +255,9 @@ function isWithinCooldown(lastTerminalJob, now = Date.now()) {
 
 // Bir job tipini launch eder, logx_v2_jobs'a bir satir yazar, {id, awxJobId, status} doner.
 // requestId sahibi oldugu dogrulanmis cagiran tarafindan gecilir (route seviyesinde kontrol edilir).
-async function launchJob(requestId, jobType, extraVars, limit = '') {
+// `tetikleyen` (2026-12-08): isi BASLATAN oturum kullanicisi (admin baskasinin talebinde ilerletebilir);
+// AWX'e giden requester talep sahibi kalir, denetim kaydina tetikleyen yazilir.
+async function launchJob(requestId, jobType, extraVars, limit = '', { tetikleyen } = {}) {
   const keyName = JOB_KEY_BY_TYPE[jobType];
   // ISI KIM TETIKLEDI. `launchJobOnServer`in besinci parametresi (requester) HIC
   // GECIRILMIYORDU — varsayilani `null` oldugu icin HER LogX isi kod deposundaki
@@ -342,7 +344,10 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
     const tpl = await readTemplateSummary(awxServerId, templateId);
     assertTemplateMatchesRegistry(tpl, awxServerId, templateId, registryRow.playbookPath);
     assertTemplateAcceptsExtraVars(tpl, templateId, extraVars, keyName);
-    launch = await runner.launchJobOnServer(awxServerId, templateId, extraVars, limit, requester);
+    launch = await runner.launchJobOnServer(awxServerId, templateId, extraVars, limit, requester, {
+      kaynak: `LogX › ${jobType}`,
+      kullanici: tetikleyen
+    });
   } catch (err) {
     if (!isAwx404Error(err)) {
       throw err;
@@ -370,7 +375,17 @@ async function launchJob(requestId, jobType, extraVars, limit = '') {
       );
       assertTemplateMatchesRegistry(tpl, awxServerId, templateId, registryRow.playbookPath);
       assertTemplateAcceptsExtraVars(tpl, templateId, extraVars, keyName);
-      launch = await runner.launchJobOnServer(awxServerId, templateId, extraVars, limit, requester);
+      launch = await runner.launchJobOnServer(
+        awxServerId,
+        templateId,
+        extraVars,
+        limit,
+        requester,
+        {
+          kaynak: `LogX › ${jobType}`,
+          kullanici: tetikleyen
+        }
+      );
       // Otomatik-iyilestirme: dogru sunucuyu kalici yaz → sonraki launch'lar ~7sn telafi
       // taramasini atlar. Best-effort; yazamazsa job yine de basladi, sadece hiz kaybi olur.
       playbookRegistry

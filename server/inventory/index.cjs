@@ -2151,7 +2151,8 @@ function initInventory(app) {
         // kod deposundaki sabit kisiye (DEFAULT_REQUESTER) atfediliyordu — asagida
         // ansible_job_history'ye DOGRU kullaniciyi yazarken AWX'e YANLIS kisiyi
         // gonderiyorduk. Iki kayit birbirini tutmuyordu.
-        getRequestUser(req)
+        getRequestUser(req),
+        { kaynak: 'Envanter › Yenileme' }
       );
 
       // ansible_job_history: OpsX/Self-Service'in kullandigi AYNI genel-amacli tablo —

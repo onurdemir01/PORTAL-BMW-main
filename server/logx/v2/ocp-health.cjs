@@ -138,7 +138,7 @@ async function testConnection(id) {
 // Pod durumu: salt-okunur `oc get`. Bastion cozumlemesi katalogun KENDI kapisindan
 // (resolveTerminalHosts) gecer — cluster satirinda jump server bos ise tenant/env yedegi
 // devreye girer; iki ekranda iki farkli sonuc cikmasin.
-async function podStatus(id, { namespace = '', labelSelector = '' } = {}) {
+async function podStatus(id, { namespace = '', labelSelector = '', kullanici } = {}) {
   const row = await getClusterRow(id);
   if (!row) {
     throw Object.assign(new Error('Cluster bulunamadı.'), { status: 404 });
@@ -186,7 +186,10 @@ async function podStatus(id, { namespace = '', labelSelector = '' } = {}) {
     { label: 'ocp_pod_status' }
   );
 
-  const launch = await runner.launchJob(Number(templateId), extraVars, jumpHost);
+  const launch = await runner.launchJob(Number(templateId), extraVars, jumpHost, {
+    kaynak: 'Admin › OCP pod durumu',
+    kullanici
+  });
 
   // AWX job'i kisa surer (salt-okunur `oc get`); 60 sn ustu bekleme anlamsiz.
   let jobStatus = null;

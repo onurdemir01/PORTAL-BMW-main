@@ -193,7 +193,7 @@ async function selectClusters(requestRow, env, tenant, clusters) {
 }
 
 // POST /ocp/:requestId/namespaces/discover
-async function discoverNamespaces(requestRow) {
+async function discoverNamespaces(requestRow, { tetikleyen } = {}) {
   const input = requestRow.input_json ? JSON.parse(requestRow.input_json) : null;
   if (!Array.isArray(input?.clusters) || !input.clusters.length) {
     throw Object.assign(new Error('Önce cluster seçimi tamamlanmalı.'), { status: 400 });
@@ -206,16 +206,22 @@ async function discoverNamespaces(requestRow) {
   const runtimeCfg = await require('./ocp-runtime-config.cjs')
     .getConfig()
     .catch(() => ({}));
-  const job = await jobs.launchJob(requestRow.request_id, 'ocp_namespace_discovery', {
-    ...buildOcpExtraVars({
-      env: input.env,
-      tenant: input.tenant,
-      clusters: input.clusters,
-      hosts,
-      meta
-    }),
-    ...buildOcpRuntimeVars(runtimeCfg)
-  });
+  const job = await jobs.launchJob(
+    requestRow.request_id,
+    'ocp_namespace_discovery',
+    {
+      ...buildOcpExtraVars({
+        env: input.env,
+        tenant: input.tenant,
+        clusters: input.clusters,
+        hosts,
+        meta
+      }),
+      ...buildOcpRuntimeVars(runtimeCfg)
+    },
+    '',
+    { tetikleyen }
+  );
   await requests.updateRequest(requestRow.request_id, { state: 'namespace_discovering' });
   return job;
 }
@@ -223,7 +229,7 @@ async function discoverNamespaces(requestRow) {
 // POST /ocp/:requestId/apps/discover — { namespaces: [ad,...] }
 // Secilen cluster'larda VERILEN namespace'lerdeki uygulama/objeleri tarar. Sonuc
 // portalda onbellege yazilir (ocp_app_cache) — bir sonraki kullanici listeyi ANINDA gorur.
-async function discoverApps(requestRow, namespaces) {
+async function discoverApps(requestRow, namespaces, { tetikleyen } = {}) {
   const input = requestRow.input_json ? JSON.parse(requestRow.input_json) : null;
   if (!Array.isArray(input?.clusters) || !input.clusters.length) {
     throw Object.assign(new Error('Önce cluster seçimi tamamlanmalı.'), { status: 400 });
@@ -252,12 +258,18 @@ async function discoverApps(requestRow, namespaces) {
   });
   // Her cluster ayni namespace kumesini tarar; playbook cluster-basina `namespaces`
   // alanini okur (yoksa genel `ocp_namespaces` listesine duser).
-  const job = await jobs.launchJob(requestRow.request_id, 'ocp_app_discovery', {
-    ...base,
-    ocp_clusters: base.ocp_clusters.map((c) => ({ ...c, namespaces: nsList })),
-    ocp_namespaces: nsList,
-    ...buildOcpRuntimeVars(runtimeCfg)
-  });
+  const job = await jobs.launchJob(
+    requestRow.request_id,
+    'ocp_app_discovery',
+    {
+      ...base,
+      ocp_clusters: base.ocp_clusters.map((c) => ({ ...c, namespaces: nsList })),
+      ocp_namespaces: nsList,
+      ...buildOcpRuntimeVars(runtimeCfg)
+    },
+    '',
+    { tetikleyen }
+  );
   await requests.updateRequest(requestRow.request_id, {
     state: 'app_discovering',
     input: { ...input, appDiscoveryNamespaces: nsList }
@@ -463,7 +475,7 @@ function slugPart(value) {
 // COKLU HEDEF: kullanici tek calistirmada birden fazla (namespace, uygulama) cifti
 // secebilir. Is birimi (cluster × namespace × uygulama) basina AYRI bir arsiv uretilir —
 // boylece hangi zip'in ne oldugu ADINDAN bellidir.
-async function discoverFetch(requestRow, targets) {
+async function discoverFetch(requestRow, targets, { tetikleyen } = {}) {
   const input = requestRow.input_json ? JSON.parse(requestRow.input_json) : null;
   if (!Array.isArray(input?.clusters) || !input.clusters.length) {
     throw Object.assign(new Error('Önce cluster seçimi tamamlanmalı.'), { status: 400 });
@@ -502,28 +514,34 @@ async function discoverFetch(requestRow, targets) {
   const runtimeCfg = await require('./ocp-runtime-config.cjs')
     .getConfig()
     .catch(() => ({}));
-  const job = await jobs.launchJob(requestRow.request_id, 'ocp_discover_fetch', {
-    ...buildOcpExtraVars({
-      env: input.env,
-      tenant: input.tenant,
-      clusters: input.clusters,
-      hosts,
-      meta
-    }),
-    ...buildOcpRuntimeVars(runtimeCfg),
-    // Coklu hedef sozlesmesi.
-    ocp_targets: list.map((t) => ({ namespace: t.namespace, app_name: t.appName })),
-    archive_id: archiveId,
-    // GERIYE UYUM: eski playbook surumu `ocp_targets`i bilmez; ilk hedefi eski alanlarla
-    // da gondeririz ki en azindan tek hedef calissin. `namespace` Ansible'da REZERVE bir
-    // addir ("Found variable using reserved name" uyarisi) — playbook once
-    // `oc_namespace_input`a bakar.
-    oc_namespace_input: first.namespace,
-    namespace: first.namespace,
-    app_name: first.appName,
-    staging_dir: process.env.LOGX_V2_STAGING_OCP_DIR || '/sw/BMW_PORTAL/logs/ocp',
-    fallback_dir: require('./downloads.cjs').uzakFallbackDiziniZorunlu()
-  });
+  const job = await jobs.launchJob(
+    requestRow.request_id,
+    'ocp_discover_fetch',
+    {
+      ...buildOcpExtraVars({
+        env: input.env,
+        tenant: input.tenant,
+        clusters: input.clusters,
+        hosts,
+        meta
+      }),
+      ...buildOcpRuntimeVars(runtimeCfg),
+      // Coklu hedef sozlesmesi.
+      ocp_targets: list.map((t) => ({ namespace: t.namespace, app_name: t.appName })),
+      archive_id: archiveId,
+      // GERIYE UYUM: eski playbook surumu `ocp_targets`i bilmez; ilk hedefi eski alanlarla
+      // da gondeririz ki en azindan tek hedef calissin. `namespace` Ansible'da REZERVE bir
+      // addir ("Found variable using reserved name" uyarisi) — playbook once
+      // `oc_namespace_input`a bakar.
+      oc_namespace_input: first.namespace,
+      namespace: first.namespace,
+      app_name: first.appName,
+      staging_dir: process.env.LOGX_V2_STAGING_OCP_DIR || '/sw/BMW_PORTAL/logs/ocp',
+      fallback_dir: require('./downloads.cjs').uzakFallbackDiziniZorunlu()
+    },
+    '',
+    { tetikleyen }
+  );
 
   await requests.updateRequest(requestRow.request_id, {
     state: 'transferring',

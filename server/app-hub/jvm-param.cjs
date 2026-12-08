@@ -294,7 +294,8 @@ function mount(router, { resolveByKey }) {
         templateId,
         extraVars,
         '',
-        u
+        u,
+        { kaynak: 'Application Hub › JBoss JVM parametresi' }
       );
       try {
         await require('../db/index.cjs').query(
