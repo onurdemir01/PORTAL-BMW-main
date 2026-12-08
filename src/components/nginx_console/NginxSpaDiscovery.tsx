@@ -2205,7 +2205,7 @@ function KolonMenusu({
 
 // ── CSV (2026-12-04) ──────────────────────────────────────────────────────────────────────
 // Önce tablonun sütunları (aynı sırada; 2026-12-08 düzeni), sonra satır açılımındaki ayrıntılar (eski CSV'nin sütunları). Ölçülemeyen
-// hiçbir hücre 0 yazmaz: karar metni ya da kod ("ölçülemedi", "kısmi", "≥ N", "kapsam-disi").
+// hiçbir hücre düz 0 yazmaz: karar metni ya da kod ("ölçülemedi", "0 (3 gün)", "≥ N", "N bağlantı", "kapsam-disi").
 const CSV_BASLIK = [
   'namespace',
   'uygulama',
@@ -2290,7 +2290,7 @@ function csvSatiri(
     a.env || '',
     // Sinifi olculemeyen 'olculemedi' (internet / intranet DEGIL).
     a.agSinifi?.deger || 'olculemedi',
-    // OLCULEMEYEN SATIRA 0 YAZILMAZ: karar metni ("ölçülemedi", "kısmi", "≥ N").
+    // OLCULEMEYEN SATIRA DUZ 0 YAZILMAZ: karar metni ("ölçülemedi", "0 (3 gün)" = yalnız 3 gün ölçüldü, "≥ N").
     ist.metin === '…' ? '' : ist.metin,
     // Route envanteri trafiği: ölçülemeyen 'olculemedi', alt sınır '>=N' (0 uydurulmaz).
     ...envTrafikKarari(oz).csv,

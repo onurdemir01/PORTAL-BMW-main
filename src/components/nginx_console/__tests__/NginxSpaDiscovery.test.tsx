@@ -2699,8 +2699,8 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     const ist = (app: string) => hucre(satirOf(container, app), 'istek');
     await waitFor(() => expect(ist('aktif-ui').textContent).toBe('1.234'));
     expect(ist('atil-ui').textContent).toBe('0');
-    // 7 günden kısa pencere: "0" DEĞİL, "kısmi" (kesik).
-    expect(ist('kismi-ui').textContent).toBe('kısmi');
+    // 7 günden kısa pencere: düz "0" DEĞİL, kaç gün ölçüldüğüyle "0 (3 gün)" (kesik).
+    expect(ist('kismi-ui').textContent).toBe('0 (3 gün)');
     expect(ist('kismi-ui').querySelector('.ng-olcum')).not.toBeNull();
     // Route metriği yoksa Dynatrace'e düşülmez (kullanıcı: "mutlaka OpenShift route metriğinden gelsin"):
     // Dynatrace 40 / 0 olsa da hücre ölçülemedi (kesik).

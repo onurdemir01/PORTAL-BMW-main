@@ -2051,6 +2051,8 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
  * req7 yalniz olculen route'lardan (yoksa null, 0 DEGIL). altSinir: olculemeyen route var, yalniz baglanti sayaci
  * olan (HTTP sayisi bilinmeyen) route var ya da en kisa olculen pencere 7 gunden kisa. desen: yalniz baglanti
  * sayaciyla 'var' olan route'larin saatlik deseni (uygulamaDeseni; boyle route yoksa null). Isaret, kanit DEGIL.
+ * baglantiConn7: o route'larin 7 gun baglanti (conn_total) toplami, boyle route yoksa null; baglantiGun: bu toplamin
+ * en az kac olculen gunden geldigi (conn_total NULL gun 0 sayilmaz).
  * @param {ReturnType<typeof uygulamaRouteIstegi>|null} ri
  */
 function ocpIstegi(ri) {
@@ -2070,6 +2072,11 @@ function ocpIstegi(ri) {
   const olculenGun = gunler.length ? Math.min(...gunler) : null;
   const baglantiRoutelari = routelar.filter((r) => r.durum === 'var' && r.kaynak === 'baglanti');
   const baglanti = baglantiRoutelari.length;
+  // Yalniz baglanti sayan route'larin 7 gun baglanti toplami (2026-12-08, kullanici: "gercekten kac connection
+  // oldugunu" gorelim). conn7 yalniz conn_total'i NULL olmayan gunlerden; en kisa bu gun sayisi baglantiGun.
+  const baglantiGunleri = baglantiRoutelari
+    .map((r) => r.connOlculenGun)
+    .filter((n) => Number.isFinite(n));
   /** @type {Record<string, number>} */
   const sebepler = {};
   for (const r of routelar) {
@@ -2087,6 +2094,10 @@ function ocpIstegi(ri) {
     req7: toplaOlculen(olculen, 'req7'),
     olculenGun,
     baglanti,
+    baglantiConn7: toplaOlculen(baglantiRoutelari, 'conn7'),
+    baglantiGun: baglantiGunleri.length ? Math.min(...baglantiGunleri) : null,
+    // Pencerede 24 saatten uzun satir (ilk kosu 14 gun): toplam 7 gunden uzun donemi kapsayabilir (fazla sayim).
+    genisPencere: olculen.some((r) => r.genisPencere),
     altSinir: say('olculemedi') > 0 || baglanti > 0 || (olculenGun != null && olculenGun < 7),
     desen: uygulamaDeseni(baglantiRoutelari.map((r) => r.desen))
   };

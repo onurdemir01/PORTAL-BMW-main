@@ -230,10 +230,10 @@ function dynatraceKarari(t: SpaOzetSatir['trafik'], routeNot: string): IstekKara
     if (pencere == null || kisa) {
       return {
         ...karar({
-          metin: 'kısmi',
+          metin: pencere == null ? '0 (pencere ?)' : `0 (${fmtNumber(pencere)} gün)`,
           ton: 'uyari',
           olcum: true,
-          ipucu: `${pencere == null ? 'Ölçülen pencerede' : `Ölçülen ${fmtNumber(pencere)} günde`} istek görülmedi; 7 gün için "0" denmez.\n${not}`
+          ipucu: `${pencere == null ? 'Ölçülen pencerede (uzunluğu bilinmiyor)' : `Yalnız ${fmtNumber(pencere)} gün ölçüldü ve bu günlerde`} istek görülmedi; ölçülmeyen günler bilinmiyor (7 gün için düz "0" yazılmaz).\n${not}`
         }),
         kaynak: 'Dynatrace'
       };
@@ -290,6 +290,44 @@ export function desenNotu(d: SpaOzetBaglantiDeseni | null | undefined): {
 }
 
 /**
+ * Bağlantı sayılı hücre (2026-12-08): yalnız bağlantı sayan (passthrough) route'ların 7 gün bağlantı toplamı yazılır;
+ * HTTP istek sayısı da varsa ikisi yan yana ("N istek · M bağlantı"). Bağlantı istek değildir (passthrough'ta router
+ * TLS'i açmaz; bir bağlantı birden çok istek taşır), toplanmaz. "≥" yalnız gerçekten eksik ölçümde: ölçülemeyen route
+ * ya da 7 günden kısa ölçüm (istek ya da bağlantı).
+ */
+function baglantiKarari(
+  o: NonNullable<SpaOzetSatir['trafik']['ocp']>,
+  conn: number,
+  reqVar: boolean,
+  not: string
+): Karar {
+  const connKisa = o.baglantiGun != null && o.baglantiGun < 7;
+  const eksikOlcum = o.olculemedi > 0 || (o.olculenGun != null && o.olculenGun < 7) || connKisa;
+  const onEk = eksikOlcum ? '≥ ' : '';
+  const desen = desenNotu(o.desen);
+  const connMetni = `${fmtNumber(conn)} bağlantı`;
+  const metin = reqVar
+    ? `${onEk}${fmtNumber(o.req7 ?? 0)} istek · ${connMetni}`
+    : `${onEk}${connMetni}${desen.ek}`;
+  const gunNotu = connKisa ? ` (en kısa ${fmtNumber(o.baglantiGun ?? 0)} gün ölçüldü)` : '';
+  const genis = o.genisPencere
+    ? '\nPencerede 7 günden uzun satır var (route trafik işinin ilk koşusu): sayı 7 günden uzun dönemi kapsayabilir, fazla olabilir.'
+    : '';
+  const alt = eksikOlcum
+    ? '\nSayılar alt sınır: ölçülemeyen route ya da 7 günden kısa ölçüm var.'
+    : '';
+  return karar({
+    metin,
+    ton: eksikOlcum || o.genisPencere ? 'uyari' : null,
+    ipucu:
+      `HTTP isteği sayılmayan route'larda son 7 günde ${connMetni}${gunNotu}. Bağlantı istek değildir: passthrough'ta ` +
+      `router TLS'i açmaz, HTTP isteğini göremez; bir bağlantı birden çok istek taşıyabilir, hiç taşımayabilir de ` +
+      `(ör. TLS yoklaması; HTTP'yi ölçen route'ta istek 0 iken yalnız bağlantı böyledir).` +
+      `${alt}${genis}${desen.ipucu}${not}`
+  });
+}
+
+/**
  * OpenShift'te istek (7 gün): önce route trafiği (tüm uzun route'lar, trafik.ocp); route düzeyi karar veremezse
  * (uzun route yok ya da ölçülemedi) Dynatrace; ikisi de yoksa ölçülemedi. Ölçülmeyen hiçbir zaman "0" değil.
  * `yalnizOpenShift` (SPA Uygulamaları tablosu, 2026-12-08, kullanıcı: "mutlaka OpenShift route metriğinden gelsin"):
@@ -318,6 +356,16 @@ export function ocpIstekKarari(
       ? `\n${fmtNumber(o.baglanti)} route yalnız bağlantı sayıyor (HTTP isteği bilinmiyor).`
       : '';
     const eksik = o.olculemedi ? `\n${routeNedeni(o)}` : '';
+    // Bağlantı sayısı (2026-12-08, kullanıcı: "gerçekten kaç connection olduğunu" görelim): yalnız bağlantı sayan
+    // (passthrough) route'ların 7 gün toplamı. Eski sunucu yanıtında alan yok: hücre eskisi gibi "var" / "≥ N".
+    const conn = o.baglanti ? (o.baglantiConn7 ?? null) : null;
+    if (conn != null) {
+      const reqVar = o.req7 != null && o.req7 > 0;
+      return {
+        ...baglantiKarari(o, conn, reqVar, `${bag}${eksik}\n${routeNot}${gun}.`),
+        kaynak: 'OpenShift'
+      };
+    }
     if (o.req7 == null || (o.req7 === 0 && o.baglanti)) {
       // Yalnız bağlantı sayan route'larda saatlik desen (2026-12-07): "var" değişmez, yalnız işaret eklenir.
       const desen = desenNotu(o.baglanti ? o.desen : null);
@@ -349,10 +397,10 @@ export function ocpIstekKarari(
     if (o.olculenGun != null && o.olculenGun < 7) {
       return {
         ...karar({
-          metin: 'kısmi',
+          metin: `0 (${fmtNumber(o.olculenGun)} gün)`,
           ton: 'uyari',
           olcum: true,
-          ipucu: `Ölçülen ${fmtNumber(o.olculenGun)} günde istek görülmedi; 7 gün için "0" denmez.\n${routeNot}.`
+          ipucu: `Yalnız ${fmtNumber(o.olculenGun)} gün ölçüldü ve bu günlerde istek / bağlantı yok; ölçülmeyen günler bilinmiyor (7 gün için düz "0" yazılmaz).\n${routeNot}.`
         }),
         kaynak: 'OpenShift'
       };

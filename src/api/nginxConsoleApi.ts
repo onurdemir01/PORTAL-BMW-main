@@ -692,6 +692,15 @@ export interface SpaOzetOcpIstek {
   olculenGun: number | null;
   /** Yalnız bağlantı sayacıyla "var" olan route (HTTP isteği bilinmiyor). */
   baglanti: number;
+  /**
+   * O route'ların son 7 gün bağlantı (conn_total) toplamı; böyle route yoksa null. Eski sunucu yanıtında yok
+   * (2026-12-08).
+   */
+  baglantiConn7?: number | null;
+  /** baglantiConn7'nin en az kaç ölçülen günden geldiği (conn_total NULL gün 0 sayılmaz). */
+  baglantiGun?: number | null;
+  /** Ölçülen route'larda 24 saatten uzun pencereli satır var (ilk koşu): toplamlar 7 günden uzun dönemi kapsayabilir. */
+  genisPencere?: boolean;
   /** Sayı alt sınır: ölçülemeyen route, yalnız bağlantı ya da 7 günden kısa pencere. */
   altSinir: boolean;
   /**
