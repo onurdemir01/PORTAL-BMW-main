@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (SPA Uygulamaları › Uygulamalar: route envanteri trafiği kolonları, 2026-12-08)
+
+- **Kolonlar:** İstek (7g)'den sonra **Trafik Durumu**, **Trafik İstek**, **Trafik Bağlantı** (Kolonlar menüsünden gizlenebilir). Kaynak `dbo.BMW_Openshift_Route_Inventory`'nin `traffic_status` / `traffic_req_total` / `traffic_conn_total` (/ `traffic_days`) kolonları (route_inventory job'ı); route'ların pencereleri farklıysa ipucu "pencere karışık (1–7 gün)" der, tek gün yazmaz. Uygulamanın her route'u KENDİ cluster'ının satırıyla, route adıyla eşlenir (adres yalnız tek anlamlıysa yedek: adreste tek envanter satırı, o satırın route'u keşifte yok ve keşifte o adreste tek route; path tabanlı aynı host'ta kardeş route'un sayısı kopyalanmaz); route'lardan biri ACTIVE ise ACTIVE, hepsi IDLE ise IDLE; ölçülmeyen route varken sayılar "≥ N" ve "IDLE" yerine "IDLE (kısmi)". Kolonlar tabloda yok / envanter okunamadı / route envanterde yok → sebepli "ölçülemedi" (0 ya da IDLE yazılmaz). CSV `trafik_durumu` / `trafik_istek` / `trafik_baglanti`.
+- **Sunucu:** kolonlar şemadan yoklanır (üçü yoksa sorguya yazılmaz; `traffic_days` yoksa NULL). Uygulama özeti `/spa-discovery` gövdesine girmez (10 bin satırlık yanıt 8 MB bütçesini aşardı); SPA özeti satırının `trafik.env` alanına gider, kolon durumu yanıtta tek alan (`envTrafikKolonu`).
+- Test: SR-ET1 / SR-ET2 / SR-ET3 / SR25b (sunucu), EB51 (özet), US14 (saf), ekran hücreleri ve CSV; kolon düzeni bekçileri yeni kolonlarla. Sekiz mutant (bilinmeyen durum ölçülmüş sayılır, kısmi → IDLE, başka cluster'ın satırı, gövdeye yazılır, eksik kolon seçilir, route-yok sebebi, alt sınır işareti, ölçülemedi CSV'de 0) ve eşleme / pencere için altı mutant (adres yedeği korumaları tek tek, yorumlanamayan satır adrese düşer, karışık pencere tek gün) kırmızı.
+
 ### Added (SPA Uygulamaları › RVP Durumu: location başına istek, 2026-12-08)
 
 - **Location:** RVP Durumu hücresinde her servisin altında uygulamanın o servisteki location'ı (eski PROD / non-prod config yolu; yeni PROD dizin kurulumunda `conf.d/<dosya>`) ve o location'ın 7 günlük RP isteği. Intranet uygulama internet RP'de tanımlıysa (çelişki) location ve isteği de yazılır; uygulamanın İstek kolonuna girmez. Başka ortamın tanımı (ve ortam eki olmayan namespace'te her tanım) ortam adıyla işaretlenir; servis adı çözülemeyen tanımın location'ı da ayrıca yazılır. CSV `rvp_durumu` location'ları taşır.

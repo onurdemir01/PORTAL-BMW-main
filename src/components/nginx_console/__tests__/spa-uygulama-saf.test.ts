@@ -21,6 +21,7 @@
 //   US9 satır açılımı neden cümleleri (OZ16 / OZ18 / OZ19 / OZ21'den taşındı): 404 riski DNS geçiş cümleleri, sınıf
 //       cümlesi, olculemeyenler'in 404'ü, konfigKodu / eslenikAlan, ocpSebebi ve "OCP sürümü", route'suz / uzun route
 //   US10 (2026-12-08) Sürüm: Nginx dökümü bayatsa son bilinen sürüm "(bayat)" ekiyle, hükümsüz (aynı / farklı DEĞİL)
+//   US14 (2026-12-08) route envanteri trafiği (Trafik Durumu / İstek / Bağlantı).
 //   US13 (2026-12-08) RVP location: servis başına yol + istek (rpYer), çelişkide de.
 //   US11 (2026-12-08) RVP Durumu: servis başına okunur ad + istek; tanımlı değil / ölçülemedi / kapsam dışı / — ayrı;
 //        eski yanıt (rpServisIstek yok) çok servisliyse ölçülemedi; intranet çelişkisi servisleriyle
@@ -1258,6 +1259,57 @@ describe('Sadeleştirilmiş tablo (2026-12-08): Sürüm bayat, RVP Durumu, Eşit
       ['/d/'],
       'internet RP’de tanımlı (çelişki); adsız [/d/: istek görülmedi (kısmi)]'
     ]);
+  });
+
+  it('US14 route envanteri trafiği: ACTIVE / IDLE / kısmi; alt sınır "≥ N"; ölçülemedi 0 değil; CSV', () => {
+    const T = (env: NonNullable<SpaOzetSatir['trafik']['env']>) =>
+      U.envTrafikKarari(bag(satir('kart-prod', 'kart-ui', { trafik: { ...KART.trafik, env } })));
+    const a = T({ durum: 'ACTIVE', req: 60, conn: 1234, gun: 1 });
+    expect([a.durum.metin, a.durum.ton, a.istek.metin, a.baglanti.metin, a.csv]).toEqual([
+      'ACTIVE',
+      'iyi',
+      '60',
+      '1.234',
+      ['ACTIVE', '60', '1234']
+    ]);
+    expect(a.istek.ipucu).toContain('son 1 gün');
+    // Pencereler farklı: tek gün yazılmaz, karışık + aralık; bir kısmı bilinmiyorsa o da söylenir.
+    const km = T({ durum: 'ACTIVE', req: 1010, conn: 5, gunKarisik: true, gunMin: 1, gunMax: 7 });
+    expect(km.istek.ipucu).toContain('pencere karışık');
+    expect(km.istek.ipucu).toContain('1–7 gün');
+    expect(km.istek.ipucu).not.toContain('son 1 gün');
+    const kb = T({ durum: 'IDLE', req: 0, conn: 0, gunKarisik: true, gunMin: 7, gunMax: 7 });
+    expect(kb.durum.ipucu).toContain('7 gün ve bilinmeyen');
+    expect(T({ durum: 'IDLE', req: 0, conn: 0 }).durum.ipucu).toContain('pencere bilinmiyor');
+    expect(T({ durum: 'IDLE', req: 0, conn: 0 }).csv).toEqual(['IDLE', '0', '0']);
+    // Ölçülmeyen route varken: hiçbiri ACTIVE değilse "IDLE" DENMEZ; sayılar alt sınır.
+    const k = T({ durum: 'kismi', req: 0, conn: 3, olculen: 1, toplam: 2 });
+    expect([k.durum.metin, k.durum.olcum, k.istek.metin, k.baglanti.metin, k.csv]).toEqual([
+      'IDLE (kısmi)',
+      true,
+      '≥ 0',
+      '≥ 3',
+      ['IDLE (kismi)', '>=0', '>=3']
+    ]);
+    expect(k.istek.ipucu).toContain('1/2 route ölçüldü');
+    const ka = T({ durum: 'ACTIVE', req: 5, conn: 5, olculen: 2, toplam: 3 });
+    expect([ka.durum.metin, ka.istek.metin]).toEqual(['ACTIVE', '≥ 5']);
+    // Ölçülemedi: her sebep kendi metniyle, hücre "0" / "IDLE" yazmaz.
+    for (const sebep of ['kolon-yok', 'okunamadi', 'envanterde-yok', 'route-yok'] as const) {
+      const o = T({ durum: 'olculemedi', sebep });
+      expect([o.durum.metin, o.istek.metin, o.baglanti.metin, o.csv], sebep).toEqual([
+        'ölçülemedi',
+        'ölçülemedi',
+        'ölçülemedi',
+        ['olculemedi', 'olculemedi', 'olculemedi']
+      ]);
+    }
+    expect(T({ durum: 'olculemedi', sebep: 'kolon-yok' }).durum.ipucu).toContain('traffic_status');
+    // Eski sunucu (alan yok), özet satırı yok, özet hatası: ölçülemedi; yükleniyor boş.
+    expect(U.envTrafikKarari(bag(KART)).csv).toEqual(['olculemedi', 'olculemedi', 'olculemedi']);
+    expect(U.envTrafikKarari({ durum: 'satir-yok' }).istek.metin).toBe('ölçülemedi');
+    expect(U.envTrafikKarari({ durum: 'hata', sebep: 'x' }).istek.metin).toBe('ölçülemedi');
+    expect(U.envTrafikKarari({ durum: 'yukleniyor' }).csv).toEqual(['', '', '']);
   });
 
   it('US12 Eşitle: fark yalnız taze ölçümle; bayat / okunamayan / özette yok ölçülemedi; PROD dışı kapsam dışı', () => {

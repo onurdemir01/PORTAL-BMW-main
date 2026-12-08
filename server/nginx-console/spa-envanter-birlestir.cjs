@@ -323,8 +323,22 @@ function routeIstekKisa(ri) {
   return k;
 }
 
-function trafikOf(a, rp, routeIstek) {
+/**
+ * Route envanteri trafigi (2026-12-08; route_inventory traffic_status / traffic_req_total / traffic_conn_total):
+ * uygulamanin ozeti (spa-discovery envTrafikOzeti) ya da neden olculemedigi. Kolonlar yok / envanter okunamadi
+ * TUM satirlar icin ayni neden (spa-discovery envTrafikKolonu); kolonlar varken ozeti olmayan satir route'suz.
+ */
+function envTrafikOf(a, kolon) {
+  if (a.envTrafik) {
+    return a.envTrafik;
+  }
+  return { durum: 'olculemedi', sebep: kolon === 'var' ? 'route-yok' : kolon || 'okunamadi' };
+}
+
+function trafikOf(a, rp, routeIstek, envKolon) {
   return {
+    // ROUTE ENVANTERI TRAFIGI (route_inventory isi; route basina ACTIVE / IDLE, istek, baglanti, gun).
+    env: envTrafikOf(a, envKolon),
     // OCP router route duzeyi (2026-12-02; PROD, ilgili uzun route'lar). networkDomain'den TUREMEZ: herkese.
     route: routeIstekKisa(routeIstek),
     // OpenShift'te istek (Nginx filolari > Intranet): TUM uzun route'lar; null = uzun route yok ya da PROD degil.
@@ -697,7 +711,7 @@ function satirKur(a, ctx) {
     ...hukum,
     npKurulum,
     ocpSurum,
-    trafik: trafikOf(a, rp, routeIstek),
+    trafik: trafikOf(a, rp, routeIstek, ctx.envTrafikKolonu),
     ekip: ekipOf(ctx.ekip, ns, app)
   };
   delete satir.rp;
@@ -1768,6 +1782,7 @@ function ozetKur(girdi) {
     tanim: tanimIndeksi(g.servisSonuc),
     rpDetay: g.spa.rpDetay || null,
     rpKapsam: g.spa.rpKapsam || null,
+    envTrafikKolonu: g.spa.envTrafikKolonu || 'okunamadi',
     eskiGruplar: g.eskiGruplar || {},
     eskiRpHostlari: new Set(
       [...(g.eskiGruplar?.glomo || []), ...(g.eskiGruplar?.other || [])].map(U)
@@ -1986,6 +2001,8 @@ function spaGirdisi(o) {
     hesaplandi: v?.hesaplandi || null,
     rpKapsam: v?.rpKapsam || null,
     rpDetay: v?.rpDetay || null,
+    // Route envanteri trafik kolonlari: 'var' | 'kolon-yok' | 'okunamadi' (spa-discovery).
+    envTrafikKolonu: v?.envTrafikKolonu || null,
     eslesmeyenNs: eslesmeyenNsOf(v?.rows),
     olcum: v?.olcum instanceof Map ? v.olcum : null,
     // Veri tazeligi uyarilari (kesifNotlari): taramanin ozeti, satira gomulmez.

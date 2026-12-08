@@ -1080,3 +1080,112 @@ export function esitleCsv(d: EsitleDurumu): string {
       return '';
   }
 }
+
+// ── Route envanteri trafiği (2026-12-08) ─────────────────────────────────────────────────────
+
+/** Uygulamalar'ın üç trafik hücresi + CSV değerleri. */
+export interface EnvTrafikKarari {
+  durum: Karar;
+  istek: Karar;
+  baglanti: Karar;
+  csv: [string, string, string];
+}
+
+const ENV_TRAFIK_SEBEP: Record<string, string> = {
+  'kolon-yok':
+    'Route envanterinde trafik kolonları yok (traffic_status / traffic_req_total / traffic_conn_total): route_inventory job’ı bu kolonları yazmıyor.',
+  okunamadi: 'Route envanteri okunamadı.',
+  'envanterde-yok':
+    'Uygulamanın route’larının hiçbiri route envanterinde (kendi cluster’ında) trafik satırıyla yok.',
+  'route-yok': 'Uygulamanın route’u yok.'
+};
+
+/** Toplamın penceresi: route'ların günü eşitse o gün; farklıysa ya da bir kısmı bilinmiyorsa "karışık". */
+function envTrafikPenceresi(e: {
+  gun?: number;
+  gunKarisik?: boolean;
+  gunMin?: number;
+  gunMax?: number;
+}): string {
+  if (e.gun != null) {
+    return `son ${fmtNumber(e.gun)} gün`;
+  }
+  if (e.gunKarisik) {
+    const aralik =
+      e.gunMin != null && e.gunMax != null && e.gunMin !== e.gunMax
+        ? `${fmtNumber(e.gunMin)}–${fmtNumber(e.gunMax)} gün`
+        : `${fmtNumber(e.gunMin ?? 0)} gün ve bilinmeyen`;
+    return `pencere karışık (route'lar farklı pencereden: ${aralik})`;
+  }
+  return 'pencere bilinmiyor';
+}
+
+/**
+ * Route envanteri trafiği (kullanıcı, 2026-12-08: "traffic_status, traffic_req_total, traffic_conn_total SPA
+ * Uygulamaları -> Uygulamalar sayfasına ek kolon"). Ölçülemeyen hücre 0 ya da IDLE yazmaz; ölçülmeyen route varken
+ * sayılar "≥ N" ve hiçbir route ACTIVE değilse "IDLE" yerine "IDLE (kısmi)".
+ */
+export function envTrafikKarari(b: OzetBagi): EnvTrafikKarari {
+  const hepsi = (k: Karar, csv: string): EnvTrafikKarari => ({
+    durum: k,
+    istek: k,
+    baglanti: k,
+    csv: [csv, csv, csv]
+  });
+  if (b.durum === 'yukleniyor') {
+    return hepsi(kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }), '');
+  }
+  if (b.durum === 'hata') {
+    return hepsi(kOlculemedi(`SPA özeti okunamadı: ${b.sebep}`), 'olculemedi');
+  }
+  if (b.durum === 'satir-yok') {
+    return hepsi(kOlculemedi('Uygulama SPA özetinde yok; trafik okunamadı.'), 'olculemedi');
+  }
+  const e = b.satir.trafik?.env;
+  if (!e) {
+    return hepsi(
+      kOlculemedi('Sunucu yanıtında route envanteri trafiği yok (eski sunucu sürümü).'),
+      'olculemedi'
+    );
+  }
+  if (e.durum === 'olculemedi') {
+    return hepsi(
+      kOlculemedi(ENV_TRAFIK_SEBEP[e.sebep] || 'Route envanteri trafiği ölçülemedi.'),
+      'olculemedi'
+    );
+  }
+  const olculen = e.olculen ?? null;
+  const toplam = e.toplam ?? null;
+  const kismi = olculen != null && toplam != null && olculen < toplam;
+  const pencere = envTrafikPenceresi(e);
+  const kapsam = kismi
+    ? `\n${fmtNumber(olculen)}/${fmtNumber(toplam)} route ölçüldü; sayı alt sınır.`
+    : '';
+  const ipucu = `Route envanteri (route_inventory), ${pencere}; uygulamanın tüm route'ları, her biri kendi cluster'ında.${kapsam}`;
+  let durum: Karar;
+  if (e.durum === 'ACTIVE') {
+    durum = kKarar({ metin: 'ACTIVE', ton: 'iyi', ipucu });
+  } else if (e.durum === 'IDLE') {
+    durum = kKarar({ metin: 'IDLE', ton: 'uyari', ipucu });
+  } else {
+    durum = kKarar({
+      metin: 'IDLE (kısmi)',
+      ton: 'uyari',
+      olcum: true,
+      ipucu: `${ipucu}\nÖlçülen route'lar IDLE ama ölçülmeyen route var: "IDLE" denmez.`
+    });
+  }
+  const sayi = (n: number): Karar =>
+    kKarar({
+      metin: kismi ? `≥ ${fmtNumber(n)}` : fmtNumber(n),
+      ton: kismi ? 'uyari' : null,
+      ipucu
+    });
+  const csvSayi = (n: number) => (kismi ? `>=${n}` : String(n));
+  return {
+    durum,
+    istek: sayi(e.req),
+    baglanti: sayi(e.conn),
+    csv: [e.durum === 'kismi' ? 'IDLE (kismi)' : e.durum, csvSayi(e.req), csvSayi(e.conn)]
+  };
+}

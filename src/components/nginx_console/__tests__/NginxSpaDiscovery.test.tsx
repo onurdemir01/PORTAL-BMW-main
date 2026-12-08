@@ -247,7 +247,18 @@ const satirOf = (c: HTMLElement, app: string) => {
 };
 /** Kolon kimlikleri (başlık ve satır aynı listeden çizilir; sıra "kolon düzeni" testinde). */
 type Kolon =
-  'namespace' | 'uygulama' | 'ortam' | 'ag' | 'istek' | 'surum' | 'ekip' | 'rvp' | 'esitle';
+  | 'namespace'
+  | 'uygulama'
+  | 'ortam'
+  | 'ag'
+  | 'istek'
+  | 'trafikDurum'
+  | 'trafikIstek'
+  | 'trafikBaglanti'
+  | 'surum'
+  | 'ekip'
+  | 'rvp'
+  | 'esitle';
 const hucre = (tr: HTMLElement, kolon: Kolon) => {
   const td = tr.querySelector(`:scope > td[data-kolon="${kolon}"]`);
   if (!td) {
@@ -999,6 +1010,10 @@ const DUZEN: [Kolon, string][] = [
   ['ortam', 'Ortam'],
   ['ag', 'Ağ'],
   ['istek', 'İstek (7g)'],
+  // 2026-12-08: route envanteri trafiği (route_inventory traffic_status / req / conn).
+  ['trafikDurum', 'Trafik Durumu'],
+  ['trafikIstek', 'Trafik İstek'],
+  ['trafikBaglanti', 'Trafik Bağlantı'],
   ['surum', 'Sürüm'],
   ['ekip', 'Ekip'],
   ['rvp', 'RVP Durumu'],
@@ -1472,7 +1487,7 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     expect(bos.textContent).toContain('Bu süzgeçlerle uygulama yok; toplam 2 uygulama var.');
   });
 
-  it('"Kolonlar" menüsü klavyeyle: aria-expanded, yalnız gizlenebilir iki kolon, Esc kapatır ve odak düğmeye döner; dışarı tık kapatır', async () => {
+  it('"Kolonlar" menüsü klavyeyle: aria-expanded, yalnız gizlenebilir beş kolon, Esc kapatır ve odak düğmeye döner; dışarı tık kapatır', async () => {
     sahte.govde = () => govdeElle([elle({ application: 'a-ui' })]);
     const { container, getByRole } = render(<NginxSpaDiscovery />);
     await waitFor(() => expect(satirlar(container)).toHaveLength(1));
@@ -1486,6 +1501,9 @@ describe('NginxSpaDiscovery — kolon düzeni ve görünüm (2026-10-03; 2026-12
     }
     expect([...panel.querySelectorAll('label')].map((l) => l.textContent?.trim())).toEqual([
       'İstek (7g)',
+      'Trafik Durumu',
+      'Trafik İstek',
+      'Trafik Bağlantı',
       'Ekip'
     ]);
     const kutu = getByRole('checkbox', { name: 'Ekip' }) as HTMLInputElement;
@@ -2295,6 +2313,43 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     expect(container.querySelector('tbody')?.textContent).not.toContain('eşit');
   });
 
+  it('Trafik Durumu / İstek / Bağlantı (route envanteri, 2026-12-08): ACTIVE ve sayılar; kısmi alt sınır; ölçülemedi 0 değil; CSV', async () => {
+    sahte.govde = () =>
+      govdeElle([
+        elle({ application: 'akt-ui' }),
+        elle({ application: 'kis-ui' }),
+        elle({ application: 'yok-ui' })
+      ]);
+    const tr = (env: OzSatir) => ({ trafik: { ...(OZ('x').trafik as OzSatir), env } });
+    sahte.ozet = () =>
+      ozetYaniti([
+        OZ('akt-ui', tr({ durum: 'ACTIVE', req: 60, conn: 1234, gun: 1 })),
+        OZ('kis-ui', tr({ durum: 'kismi', req: 0, conn: 3, olculen: 1, toplam: 2, gun: 1 })),
+        OZ('yok-ui', tr({ durum: 'olculemedi', sebep: 'kolon-yok' }))
+      ]);
+    const { container } = render(<NginxSpaDiscovery />);
+    await waitFor(() => expect(satirlar(container)).toHaveLength(3));
+    const ucu = (app: string) =>
+      (['trafikDurum', 'trafikIstek', 'trafikBaglanti'] as const).map(
+        (k) => hucre(satirOf(container, app), k).textContent
+      );
+    await waitFor(() => expect(ucu('akt-ui')).toEqual(['ACTIVE', '60', '1.234']));
+    expect(ucu('kis-ui')).toEqual(['IDLE (kısmi)', '≥ 0', '≥ 3']);
+    expect(ucu('yok-ui')).toEqual(['ölçülemedi', 'ölçülemedi', 'ölçülemedi']);
+    // Ölçülemeyen ve kısmi hücre kesik çerçeve (ölçüm rozeti).
+    expect(
+      hucre(satirOf(container, 'yok-ui'), 'trafikIstek').querySelector('.ng-olcum')
+    ).not.toBeNull();
+    const c = csvOku(container);
+    expect([
+      c['odeme-prod|akt-ui'].trafik_durumu,
+      c['odeme-prod|akt-ui'].trafik_istek,
+      c['odeme-prod|akt-ui'].trafik_baglanti
+    ]).toEqual(['ACTIVE', '60', '1234']);
+    expect(c['odeme-prod|kis-ui'].trafik_istek).toBe('>=0');
+    expect(c['odeme-prod|yok-ui'].trafik_baglanti).toBe('olculemedi');
+  });
+
   it('Sürüm (P4a): Nginx / OpenShift yan yana, açık "aynı / farklı"; karşılaştırılamadı; non-PROD kapsam dışı; özette yok ölçülemedi', async () => {
     const cl = (cluster: string, etiket: string) => ({
       cluster,
@@ -2870,12 +2925,15 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       unknown[][]
     ];
     // Tablonun sütunları tablodaki sırayla; kaynak etiketi (istek_kaynagi) yok: istek yalnız route metriği.
-    expect(baslik.slice(0, 15)).toEqual([
+    expect(baslik.slice(0, 18)).toEqual([
       'namespace',
       'uygulama',
       'ortam',
       'ag_sinifi',
       'istek_7g',
+      'trafik_durumu',
+      'trafik_istek',
+      'trafik_baglanti',
       'nginx_surumu',
       'openshift_surumu',
       'surum_hukmu',
@@ -2898,12 +2956,16 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
     ]) {
       expect(baslik, k).toContain(k);
     }
-    const csv = Object.fromEntries(satir.map((r) => [`${r[0]}|${r[1]}`, r.slice(2, 15)]));
+    const csv = Object.fromEntries(satir.map((r) => [`${r[0]}|${r[1]}`, r.slice(2, 18)]));
     expect(csv['odeme-prod|iki-ui']).toEqual([
       'prod',
       // Keşif satırında ağ sınıfı yok (kurgu): sınıflanmamış "olculemedi" (internet sayılmaz).
       'olculemedi',
       '7',
+      // Route envanteri trafiği: kurgu özet satırında alan yok (eski sunucu) -> olculemedi, 0 DEĞİL.
+      'olculemedi',
+      'olculemedi',
+      'olculemedi',
       '1.2.3',
       '1.2.5',
       'nginx-geride',
@@ -2925,6 +2987,9 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'olculemedi',
       'olculemedi',
       'olculemedi',
+      'olculemedi',
+      'olculemedi',
+      'olculemedi',
       'ölçülemedi',
       '',
       'olculemedi',
@@ -2934,7 +2999,7 @@ describe('NginxSpaDiscovery — Nginx, Sürüm, Ekip, Sorun ve İstek sütunlar�
       'eşlenemedi'
     ]);
     // Non-PROD: sürüm ve eşitleme kapsam dışı (0 / aynı DEĞİL), karşılık sorulmaz.
-    expect(csv['odeme-test|iki-ui'].slice(3, 13)).toEqual([
+    expect(csv['odeme-test|iki-ui'].slice(6, 16)).toEqual([
       'kapsam-disi',
       'kapsam-disi',
       'kapsam-disi',

@@ -717,7 +717,32 @@ export interface SpaOzetBaglantiDeseni {
   /** Günlük aktif saatin (>= 1 bağlantı) en küçüğü. */
   aktifMin: number | null;
 }
+/**
+ * Route envanteri trafiği (2026-12-08; route_inventory job'ının traffic_status / traffic_req_total / traffic_conn_total
+ * kolonları): uygulamanın route'ları, her biri kendi cluster'ının satırıyla. Ölçülen route'lardan toplam; ölçülmeyen
+ * route varken olculen / toplam gelir ve sayılar alt sınırdır. Sunucu: spa-discovery.cjs envTrafikOzeti.
+ */
+export type SpaOzetEnvTrafik =
+  | {
+      durum: 'ACTIVE' | 'IDLE' | 'kismi';
+      req: number;
+      conn: number;
+      olculen?: number;
+      toplam?: number;
+      /** traffic_days: ölçülen route'ların hepsinde aynıysa; kolon yoksa alan yok. */
+      gun?: number;
+      /** Route'ların pencereleri farklı ya da bir kısmı bilinmiyor: tek gün yazılmaz. */
+      gunKarisik?: boolean;
+      gunMin?: number;
+      gunMax?: number;
+    }
+  | {
+      durum: 'olculemedi';
+      sebep: 'kolon-yok' | 'okunamadi' | 'envanterde-yok' | 'route-yok';
+    };
 export interface SpaOzetTrafik {
+  /** Route envanteri trafiği; eski sunucu yanıtında yok. */
+  env?: SpaOzetEnvTrafik;
   /** OCP router route düzeyi (PROD); PROD dışında ya da ilgili route yoksa null/durum null. */
   route?: SpaOzetRouteIstek | null;
   ocp?: SpaOzetOcpIstek | null;

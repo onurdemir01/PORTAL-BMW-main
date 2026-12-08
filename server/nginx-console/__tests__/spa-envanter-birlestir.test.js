@@ -1325,6 +1325,7 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
         hesaplandi: TAZE,
         rpKapsam: { a: 1 },
         rpDetay,
+        envTrafikKolonu: 'var',
         rows: [
           { cluster: 'OROCPPROD1', namespace: 'Kart-Prod', note: 'servis okunamadi' },
           { cluster: 'orocpprod1', namespace: 'odeme-prod', note: '' }
@@ -1344,6 +1345,7 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
       hesaplandi: TAZE,
       rpKapsam: { a: 1 },
       rpDetay,
+      envTrafikKolonu: 'var',
       // N1: yalniz note'lu (is yukune baglanamayan) route'un cluster|namespace'i, kucuk harf.
       eslesmeyenNs: new Set(['orocpprod1|kart-prod']),
       olcum,
@@ -1361,6 +1363,8 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
     hesaplandi: null,
     rpKapsam: null,
     rpDetay: null,
+    // Eski kesif yaniti: trafik kolonu durumu bilinmez (null; ozet 'okunamadi' sayar, 'kolon-yok' DEMEZ).
+    envTrafikKolonu: null,
     eslesmeyenNs: new Set(),
     olcum: null,
     appSummary: null,
@@ -3887,5 +3891,29 @@ test('EB50 esitle: internet filosunda kendi conf yoksa servis-vhostu; olculemedi
         hosts: ['ORNGXP51']
       }
     ]
+  );
+});
+
+// EB51 (2026-12-08, route envanteri trafigi): satirin trafik.env alani uygulamanin ozeti; kolonlar yok / envanter
+// okunamadi her satirda ayni sebep; kolonlar varken ozeti olmayan satir route-yok (0 / IDLE uydurulmaz).
+test('EB51 trafik.env: route envanteri trafigi satira; kolon yok / okunamadi / route-yok sebepli olculemedi', () => {
+  const ozet = { durum: 'ACTIVE', req: 60, conn: 61, gun: 1 };
+  const apps = spaApps().map((a) => (a.namespace === 'kart-prod' ? { ...a, envTrafik: ozet } : a));
+  const env = (spaEk) =>
+    satirOf(B.ozetKur(girdi({ spa: { apps, ...spaEk } })).yanit, 'kart-prod').trafik.env;
+  const diger = (spaEk) =>
+    satirOf(B.ozetKur(girdi({ spa: { apps, ...spaEk } })).yanit, 'odeme-prod').trafik.env;
+  assert.deepEqual(env({ envTrafikKolonu: 'var' }), ozet);
+  assert.deepEqual(diger({ envTrafikKolonu: 'var' }), { durum: 'olculemedi', sebep: 'route-yok' });
+  assert.deepEqual(diger({ envTrafikKolonu: 'kolon-yok' }), {
+    durum: 'olculemedi',
+    sebep: 'kolon-yok'
+  });
+  // Eski SPA kesfi yaniti (alan yok): bilinmez -> okunamadi (kolon yok DENMEZ, "0" yazilmaz).
+  assert.deepEqual(diger({}), { durum: 'olculemedi', sebep: 'okunamadi' });
+  // spaGirdisi alani tasir.
+  assert.equal(
+    B.spaGirdisi({ deger: { apps: [], envTrafikKolonu: 'var' } }).envTrafikKolonu,
+    'var'
   );
 });

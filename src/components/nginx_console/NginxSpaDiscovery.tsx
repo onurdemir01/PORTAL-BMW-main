@@ -116,6 +116,7 @@ import {
   sorunOku,
   sorunYaz,
   rvpDurumu,
+  envTrafikKarari,
   esitleCsv,
   esitleDurumu,
   surumKarsilastirmasi,
@@ -1519,6 +1520,17 @@ function IstekYediHucre({ k }: Readonly<{ k: IstekKarari }>) {
   );
 }
 
+/** Route envanteri trafik hücresi (Trafik Durumu / İstek / Bağlantı). */
+function EnvTrafikHucre({ k, testId }: Readonly<{ k: Karar; testId: string }>) {
+  return (
+    <Hucre ipucu={k.ipucu}>
+      <span className="tabular-nums" data-testid={testId}>
+        <KararMetni k={{ ...k, ipucu: '' }} />
+      </span>
+    </Hucre>
+  );
+}
+
 /** RVP location satırları: yol (ortamı farklı / bilinmiyorsa ortamıyla) + o location'ın isteği. */
 function RvpYerler({ yerler }: Readonly<{ yerler: readonly RvpYer[] }>) {
   return (
@@ -1698,8 +1710,21 @@ function EkipHucre({ oz }: Readonly<{ oz: OzetBagi }>) {
 // Ağ | İstek (7g) | Sürüm (Nginx / OpenShift) | Ekip | RVP Durumu | Eşitle. Route, Nginx ve Sorun kolonları kalktı
 // (route envanteri, Nginx servis eşitliği ve sorun nedenleri satır açılımında; Sorun süzgeci yerinde). Eski kayıtlı
 // görünümdeki bilinmeyen kolon atlanır (gorunumOku).
+// 2026-12-08 (kullanıcı: route_inventory job'ının traffic_status / traffic_req_total / traffic_conn_total kolonları "ek
+// kolon olarak"): İstek (7g)'den sonra Trafik Durumu | Trafik İstek | Trafik Bağlantı (gizlenebilir).
 type KolonId =
-  'namespace' | 'uygulama' | 'ortam' | 'ag' | 'istek' | 'surum' | 'ekip' | 'rvp' | 'esitle';
+  | 'namespace'
+  | 'uygulama'
+  | 'ortam'
+  | 'ag'
+  | 'istek'
+  | 'trafikDurum'
+  | 'trafikIstek'
+  | 'trafikBaglanti'
+  | 'surum'
+  | 'ekip'
+  | 'rvp'
+  | 'esitle';
 interface KolonTanim {
   id: KolonId;
   baslik: string;
@@ -1741,6 +1766,32 @@ const KOLONLAR: readonly KolonTanim[] = [
     gizlenebilir: true,
     ipucu:
       'Son 7 gün, yalnız OpenShift router route metriği (Thanos / Prometheus; uygulamanın tüm uzun route’ları, PROD). Route düzeyi karar veremezse ölçülemedi; ölçülemedi "0" değildir.'
+  },
+  {
+    id: 'trafikDurum',
+    baslik: 'Trafik Durumu',
+    alt: 'route envanteri',
+    gizlenebilir: true,
+    ipucu:
+      "Route envanterinin traffic_status'u (route_inventory job'ı): uygulamanın route'larından biri ACTIVE ise ACTIVE, hepsi IDLE ise IDLE. Ölçülmeyen route varken \"IDLE\" denmez (IDLE kısmi). Pencere ipucunda."
+  },
+  {
+    id: 'trafikIstek',
+    baslik: 'Trafik İstek',
+    alt: 'route envanteri',
+    sag: true,
+    gizlenebilir: true,
+    ipucu:
+      "Route envanterinin traffic_req_total'ı: uygulamanın route'larının toplamı (her route kendi cluster'ında). Ölçülmeyen route varken \"≥ N\" (alt sınır)."
+  },
+  {
+    id: 'trafikBaglanti',
+    baslik: 'Trafik Bağlantı',
+    alt: 'route envanteri',
+    sag: true,
+    gizlenebilir: true,
+    ipucu:
+      "Route envanterinin traffic_conn_total'ı: uygulamanın route'larının toplamı. Passthrough route'ta yalnız bağlantı sayılır (HTTP isteği görülmez)."
   },
   {
     id: 'surum',
@@ -1811,6 +1862,12 @@ function hucreIcerigi(id: KolonId, g: SatirGirdisi): ReactNode {
       return <AgHucre a={a} />;
     case 'istek':
       return <IstekYediHucre k={g.istek} />;
+    case 'trafikDurum':
+      return <EnvTrafikHucre k={envTrafikKarari(oz).durum} testId="trafik-durum" />;
+    case 'trafikIstek':
+      return <EnvTrafikHucre k={envTrafikKarari(oz).istek} testId="trafik-istek" />;
+    case 'trafikBaglanti':
+      return <EnvTrafikHucre k={envTrafikKarari(oz).baglanti} testId="trafik-baglanti" />;
     case 'surum':
       return <SurumHucre s={surumKarsilastirmasi(oz, a.env)} />;
     case 'ekip':
@@ -2155,6 +2212,9 @@ const CSV_BASLIK = [
   'ortam',
   'ag_sinifi',
   'istek_7g',
+  'trafik_durumu',
+  'trafik_istek',
+  'trafik_baglanti',
   'nginx_surumu',
   'openshift_surumu',
   'surum_hukmu',
@@ -2232,6 +2292,8 @@ function csvSatiri(
     a.agSinifi?.deger || 'olculemedi',
     // OLCULEMEYEN SATIRA 0 YAZILMAZ: karar metni ("ölçülemedi", "kısmi", "≥ N").
     ist.metin === '…' ? '' : ist.metin,
+    // Route envanteri trafiği: ölçülemeyen 'olculemedi', alt sınır '>=N' (0 uydurulmaz).
+    ...envTrafikKarari(oz).csv,
     ...surumKarsilastirmasi(oz, a.env).csv,
     ekip,
     rvpDurumu(a).csv,
