@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (SPA Uygulamaları › Uygulamalar: CORS ve NO_CACHE_JS_FILES kolonları, 2026-12-08)
+
+- **Kolonlar:** RVP Durumu'ndan sonra **CORS** (izinli origin sayısı, "Tüm originler (*)" ya da yok; originler ipucunda) ve **NO_CACHE** (`NO_CACHE_JS_FILES` var / yok; önbelleğe alınmayan JS dosyaları ipucunda). Kolonlar menüsünden gizlenebilir. Kaynak Nginx filoları › Internet / Intranet sekmeleriyle aynı ölçüm (servis envanteri, yeni PROD Nginx filolarındaki tanım): uygulamanın tanımlı olduğu her servis; servislerde aynıysa tek değer (servis adları ipucunda), farklıysa servis başına ("GLOMO: 1 origin; OPENBANKING: yok"). PROD dışı ya da Nginx'te kurulu olmayan PROD uygulama "—" ("yok" demek değil); Nginx'te kurulu ama servis tanımı bulunamayan, kurulumu ölçülemeyen ya da özette olmayan uygulama, servis envanteri okunamazsa ya da conf ölçülemediyse "ölçülemedi" (Nginx sütunuyla çelişmez; ölçülmemiş veriden yokluk çıkarılmaz). CSV `cors` / `no_cache_js_files`.
+- Test: US15 (saf karar: tek / servis başına / — / ölçülemedi), ekran hücreleri ve CSV, kolon düzeni bekçileri yeni kolonlarla. On mutant (PROD dışı ve tanımsız "yok", her zaman tek hücre, NO_CACHE yerine CORS ölçümü, envanter hatası "—", CSV ve hücrede yanlış kolon, Nginx'te kurulu / ölçülemeyen / özette olmayan uygulamada "—") kırmızı.
+
 ### Changed (OpenShift'te istek (7 gün): passthrough route'larda gerçek bağlantı sayısı, 2026-12-08)
 
 - **Hücre:** SPA Uygulamaları › Uygulamalar "İstek (7g)" ve Nginx filoları › Intranet "OpenShift'te istek (7 gün)" yalnız bağlantı sayan (passthrough) route'larda artık sayıyı yazar: "var · yoklama deseni?" yerine "12.345 bağlantı · yoklama deseni?"; HTTP isteği de ölçülen uygulamada "4.321 istek · 99 bağlantı" (bağlantı istek değildir, toplanmaz). "≥" yalnız gerçekten eksik ölçümde (ölçülemeyen route ya da 7 günden kısa istek / bağlantı ölçümü); tam ölçülen bağlantıda uyarı tonu yok. 7 günden kısa ölçülüp hiç istek görülmeyen hücre "kısmi" yerine kaç gün ölçüldüğüyle "0 (3 gün)" (Dynatrace yedeğinde pencere bilinmiyorsa "0 (pencere ?)"). Kaynak canlı OpenShift router metriği (route trafik tablosu, `conn_total`); route envanteri kolonları ayrı kalır.

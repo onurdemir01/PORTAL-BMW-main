@@ -30,10 +30,12 @@ import type {
 import { fmtNumber } from '@/utils/datetime';
 import { npMini, npTaramaMetni, ocpSebebi } from './spaEnvanterOzetSaf';
 import {
+  corsKarari,
   esitlikKarari,
   farkliSunucular,
   internetServisAnahtari,
   kaynakNotu,
+  noCacheKarari,
   SERVIS_COZULEMEDI,
   servisAdi,
   type Karar,
@@ -314,6 +316,102 @@ export function servisEsitligi(g: NginxServisGirdisi): Karar {
     };
   }
   return k;
+}
+
+/** CORS / NO_CACHE_JS_FILES sütunu hangi ölçümü okur. */
+export type NginxAyar = 'cors' | 'noCache';
+const AYAR_ADI: Record<NginxAyar, string> = { cors: 'CORS', noCache: 'NO_CACHE_JS_FILES' };
+
+/**
+ * CORS ve NO_CACHE sütunları (Uygulamalar, 2026-12-08, kullanıcı: "her bir uygulama satırında no_cache_js_files ve
+ * cors değişkenleri var mı"). Kaynak Nginx filoları › Internet / Intranet sekmeleriyle AYNI ölçüm (servis envanteri,
+ * cors-nocache.cjs; hücre kararları corsKarari / noCacheKarari): uygulamanın yeni PROD Nginx filolarında tanımlı
+ * olduğu HER servis. Bütün servislerde aynı karar tek hücre (servis adları ipucunda); farklıysa servis başına.
+ *   PROD dışı              -> "—" soluk (yalnız PROD Nginx filoları ölçülür)
+ *   servis envanteri yok   -> ölçülemedi (sebebiyle)
+ *   PROD, servis tanımı yok -> özet satırının Nginx kurulum hükmüne göre (Nginx sütunuyla çelişmesin): Nginx'te yok
+ *                             -> "—" soluk; Nginx'te var ama servis tanımı bulunamadı ya da kurulum ölçülemedi /
+ *                             özet yok -> ölçülemedi (ölçülmemiş veriden yokluk çıkarılmaz)
+ * Ölçülemeyen hiçbir zaman "yok" ya da "—" yazmaz.
+ */
+export function nginxAyarKarari(
+  tur: NginxAyar,
+  b: OzetBagi,
+  ortam: string | null,
+  servis: ServisDurumu,
+  anahtar: string
+): NginxKarari {
+  const ad = AYAR_ADI[tur];
+  const prod = b.durum === 'satir' ? b.satir.ortam === 'prod' : prodMu(ortam);
+  if (!prod) {
+    return tekKarar(
+      kKarar({
+        metin: '—',
+        soluk: true,
+        ipucu: `${ad} yalnız PROD Nginx filolarında (yeni PROD Nginx sunucularındaki tanımdan) okunur.`
+      })
+    );
+  }
+  if (servis.durum === 'yukleniyor') {
+    return tekKarar(kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }));
+  }
+  if (servis.durum === 'hata') {
+    return tekKarar(kOlculemedi(`Nginx servis envanteri okunamadı: ${servis.sebep}`));
+  }
+  const l = servis.harita.get(anahtar) || [];
+  if (!l.length) {
+    return tekKarar(tanimsizAyar(b, ad));
+  }
+  const servisler = l.map((g) => ({
+    ad: servisEtiketi(g),
+    k: tur === 'cors' ? corsKarari(g.r.cors) : noCacheKarari(g.r.noCache)
+  }));
+  const ilk = servisler[0].k;
+  if (servisler.every((x) => x.k.metin === ilk.metin && x.k.ton === ilk.ton)) {
+    const k = {
+      ...ilk,
+      ipucu: `${ad} · ${servisler.map((x) => x.ad).join(', ')}\n${servisler
+        .map((x) => (servisler.length > 1 ? `${x.ad}: ${x.k.ipucu}` : x.k.ipucu))
+        .join('\n')}`
+    };
+    return { servisler: [], tek: k, csv: k.metin };
+  }
+  return {
+    servisler,
+    tek: null,
+    csv: servisler.map((x) => `${x.ad}: ${x.k.metin}`).join('; ')
+  };
+}
+
+/** PROD uygulamanın servis envanterinde tanımı yokken CORS / NO_CACHE: Nginx kurulum hükmüne göre. */
+function tanimsizAyar(b: OzetBagi, ad: string): Karar {
+  if (b.durum === 'yukleniyor') {
+    return kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' });
+  }
+  if (b.durum === 'hata') {
+    return kOlculemedi(
+      `SPA özeti okunamadı: ${b.sebep}; Nginx kurulumu bilinmiyor, ${ad} okunmadı.`
+    );
+  }
+  if (b.durum === 'satir-yok') {
+    return kOlculemedi(`Uygulama SPA özetinde yok; Nginx kurulumu bilinmiyor, ${ad} okunmadı.`);
+  }
+  const n = b.satir.nginxKurulum;
+  if (n?.durum === 'yok') {
+    return kKarar({
+      metin: '—',
+      soluk: true,
+      ipucu: `Uygulama yeni PROD Nginx filolarında kurulu değil; ${ad} sorulmaz ("yok" demek değil).`
+    });
+  }
+  if (n?.durum === 'var') {
+    return kOlculemedi(
+      `Uygulama Nginx'te kurulu, ama servis tanımı servis envanterinde bulunamadı; ${ad} okunamadı.`
+    );
+  }
+  return kOlculemedi(
+    `Nginx kurulumu ölçülemedi (bir filonun sunucusu taze ölçülemedi ya da hüküm yok); ${ad} okunamadı.`
+  );
 }
 
 /** Servis envanterinin yüklenme durumu (Uygulamalar ayrı yükler; okunamazsa yalnız Nginx hücresi etkilenir). */

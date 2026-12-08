@@ -22,6 +22,8 @@
 //       cümlesi, olculemeyenler'in 404'ü, konfigKodu / eslenikAlan, ocpSebebi ve "OCP sürümü", route'suz / uzun route
 //   US10 (2026-12-08) Sürüm: Nginx dökümü bayatsa son bilinen sürüm "(bayat)" ekiyle, hükümsüz (aynı / farklı DEĞİL)
 //   US14 (2026-12-08) route envanteri trafiği (Trafik Durumu / İstek / Bağlantı).
+//   US15 (2026-12-08) CORS / NO_CACHE sütunu: servislerde aynı karar tek hücre (servis adları ipucunda), farklıysa
+//        servis başına; PROD dışı ve tanımı olmayan "—" (yok DEĞİL); servis envanteri okunamazsa ölçülemedi
 //   US13 (2026-12-08) RVP location: servis başına yol + istek (rpYer), çelişkide de.
 //   US11 (2026-12-08) RVP Durumu: servis başına okunur ad + istek; tanımlı değil / ölçülemedi / kapsam dışı / — ayrı;
 //        eski yanıt (rpServisIstek yok) çok servisliyse ölçülemedi; intranet çelişkisi servisleriyle
@@ -1358,5 +1360,109 @@ describe('Sadeleştirilmiş tablo (2026-12-08): Sürüm bayat, RVP Durumu, Eşit
     expect(U.esitleDurumu(bag(PANEL), 'test').tur).toBe('kapsam-disi');
     expect(U.esitleCsv({ tur: 'kapsam-disi' })).toBe('kapsam-disi');
     expect(U.esitleDurumu({ durum: 'yukleniyor' }, 'prod').tur).toBe('yukleniyor');
+  });
+});
+
+describe('Uygulamalar CORS / NO_CACHE sütunları', () => {
+  const anahtarlar = new Set(['odeme-prod|iki-ui', 'odeme-prod|eksik-ui']);
+  const temel = U.servisHaritasi(ENVANTER, anahtarlar);
+  const [glomo, ob] = temel.get('odeme-prod|iki-ui') || [];
+  type Ham = Record<string, unknown> & { durum: string };
+  const ozet = (o: Ham) => ({ ...o, olculemeyen: [] as string[] });
+  const harita = (
+    gc: Ham | undefined,
+    gn: Ham | undefined,
+    oc: Ham | undefined,
+    on: Ham | undefined
+  ): U.ServisDurumu => ({
+    durum: 'hazir',
+    harita: new Map([
+      [
+        'odeme-prod|iki-ui',
+        [
+          { ...glomo, r: { ...glomo.r, cors: gc && ozet(gc), noCache: gn && ozet(gn) } },
+          { ...ob, r: { ...ob.r, cors: oc && ozet(oc), noCache: on && ozet(on) } }
+        ] as unknown as U.NginxServisGirdisi[]
+      ]
+    ])
+  });
+
+  it('US15 aynı karar tek hücre, farklıysa servis başına; — ile ölçülemedi ayrı', () => {
+    const ayni = harita(
+      { durum: 'liste', origins: ['https://a.ornek.invalid', 'https://b.ornek.invalid'] },
+      { durum: 'var', dosyalar: ['main', 'runtime'] },
+      { durum: 'liste', origins: ['https://a.ornek.invalid', 'https://b.ornek.invalid'] },
+      { durum: 'var', dosyalar: ['main', 'runtime'] }
+    );
+    const c = U.nginxAyarKarari('cors', bag(KART), 'prod', ayni, 'odeme-prod|iki-ui');
+    expect([c.tek?.metin, c.servisler.length, c.csv]).toEqual(['2 origin', 0, '2 origin']);
+    expect(c.tek?.ipucu).toContain('CORS · GLOMO, OPENBANKING');
+    expect(c.tek?.ipucu).toContain('https://a.ornek.invalid');
+    const n = U.nginxAyarKarari('noCache', bag(KART), 'prod', ayni, 'odeme-prod|iki-ui');
+    expect([n.tek?.metin, n.csv]).toEqual(['var', 'var']);
+    expect(n.tek?.ipucu).toContain('main.js, runtime.js');
+    expect(n.tek?.ipucu).toContain('NO_CACHE_JS_FILES');
+
+    // Servisler farklı: servis başına, CSV servis adıyla.
+    const farkli = harita(
+      { durum: 'tum' },
+      { durum: 'var', dosyalar: ['main'] },
+      { durum: 'yok' },
+      { durum: 'yok' }
+    );
+    const cf = U.nginxAyarKarari('cors', bag(KART), 'prod', farkli, 'odeme-prod|iki-ui');
+    expect(cf.tek).toBeNull();
+    expect(cf.servisler.map((x) => [x.ad, x.k.metin])).toEqual([
+      ['GLOMO', 'Tüm originler (*)'],
+      ['OPENBANKING', 'yok']
+    ]);
+    expect(cf.csv).toBe('GLOMO: Tüm originler (*); OPENBANKING: yok');
+    expect(U.nginxAyarKarari('noCache', bag(KART), 'prod', farkli, 'odeme-prod|iki-ui').csv).toBe(
+      'GLOMO: var; OPENBANKING: yok'
+    );
+
+    // Ölçülemeyen "yok" değil; ölçülen ile ölçülemeyen aynı hücreye birleşmez.
+    const olc = harita({ durum: 'olculemedi' }, undefined, { durum: 'yok' }, undefined);
+    const co = U.nginxAyarKarari('cors', bag(KART), 'prod', olc, 'odeme-prod|iki-ui');
+    expect(co.servisler.map((x) => x.k.metin)).toEqual(['ölçülemedi', 'yok']);
+    const no = U.nginxAyarKarari('noCache', bag(KART), 'prod', olc, 'odeme-prod|iki-ui');
+    expect([no.tek?.metin, no.tek?.olcum]).toEqual(['ölçülemedi', true]);
+
+    // Servis tanımı olmayan PROD uygulama: Nginx kurulum hükmüne göre (Nginx sütunuyla çelişmez).
+    const kurulum = (durum: 'var' | 'yok' | 'olculemedi') =>
+      bag({ ...KART, nginxKurulum: { durum, duzPaket: false } });
+    const tanimsiz = U.nginxAyarKarari('cors', kurulum('yok'), 'prod', ayni, 'odeme-prod|baska-ui');
+    expect([tanimsiz.tek?.metin, tanimsiz.tek?.soluk, tanimsiz.csv]).toEqual(['—', true, '—']);
+    expect(tanimsiz.tek?.ipucu).toContain('"yok" demek değil');
+    // Nginx'te kurulu ama servis tanımı bulunamadı / kurulum ölçülemedi / hüküm yok / özette yok: ölçülemedi ("—" DEĞİL).
+    for (const [b, parca] of [
+      [kurulum('var'), 'servis tanımı servis envanterinde bulunamadı'],
+      [kurulum('olculemedi'), 'Nginx kurulumu ölçülemedi'],
+      [bag({ ...KART, nginxKurulum: undefined }), 'Nginx kurulumu ölçülemedi'],
+      [SATIR_YOK, 'SPA özetinde yok'],
+      [{ durum: 'hata', sebep: 'x' } as const, 'SPA özeti okunamadı']
+    ] as const) {
+      const k = U.nginxAyarKarari('noCache', b, 'prod', ayni, 'odeme-prod|baska-ui');
+      expect([k.tek?.metin, k.tek?.olcum], parca).toEqual(['ölçülemedi', true]);
+      expect(k.tek?.ipucu).toContain(parca);
+    }
+    const np = U.nginxAyarKarari('noCache', bag(PANEL), 'test', ayni, 'panel-test|panel-ui');
+    expect([np.tek?.metin, np.tek?.soluk]).toEqual(['—', true]);
+    expect(np.tek?.ipucu).toContain('yalnız PROD');
+    // Envanter okunamadı / yükleniyor.
+    const hata = U.nginxAyarKarari(
+      'cors',
+      bag(KART),
+      'prod',
+      { durum: 'hata', sebep: 'zaman aşımı' },
+      'x|y'
+    );
+    expect([hata.tek?.metin, hata.tek?.ipucu]).toEqual([
+      'ölçülemedi',
+      'Nginx servis envanteri okunamadı: zaman aşımı'
+    ]);
+    expect(
+      U.nginxAyarKarari('cors', bag(KART), 'prod', { durum: 'yukleniyor' }, 'x|y').tek?.metin
+    ).toBe('…');
   });
 });

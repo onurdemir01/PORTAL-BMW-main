@@ -993,6 +993,10 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
       ['surum', 'Sürüm', '', false],
       ['ekip', 'Ekip', '', true],
       ['rvp', 'RVP Durumu', '', false],
+      // 2026-12-08 (kullanici: "her bir uygulama satirinda no_cache_js_files ve cors degiskenleri var mi"): CORS ve
+      // NO_CACHE_JS_FILES (Nginx filolari sekmeleriyle ayni olcum), gizlenebilir. Bilerek degisen duzen.
+      ['cors', 'CORS', '', true],
+      ['noCache', 'NO_CACHE', '', true],
       ['esitle', 'Eşitle', '', false]
     ],
     'kolon duzeni beklenen sade duzende degil'

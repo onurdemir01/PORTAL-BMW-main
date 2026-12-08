@@ -123,6 +123,7 @@ import {
   ESKI_SORUN_ADI,
   SORUN_SECENEKLERI,
   type NginxKarari,
+  nginxAyarKarari,
   type RvpYer,
   type ServisDurumu,
   type SorunSecim,
@@ -1712,6 +1713,8 @@ function EkipHucre({ oz }: Readonly<{ oz: OzetBagi }>) {
 // görünümdeki bilinmeyen kolon atlanır (gorunumOku).
 // 2026-12-08 (kullanıcı: route_inventory job'ının traffic_status / traffic_req_total / traffic_conn_total kolonları "ek
 // kolon olarak"): İstek (7g)'den sonra Trafik Durumu | Trafik İstek | Trafik Bağlantı (gizlenebilir).
+// 2026-12-08 (kullanıcı: "her bir uygulama satırında no_cache_js_files ve cors değişkenleri var mı"): RVP Durumu'ndan
+// sonra CORS | NO_CACHE (gizlenebilir; Nginx filoları sekmeleriyle aynı ölçüm).
 type KolonId =
   | 'namespace'
   | 'uygulama'
@@ -1724,6 +1727,8 @@ type KolonId =
   | 'surum'
   | 'ekip'
   | 'rvp'
+  | 'cors'
+  | 'noCache'
   | 'esitle';
 interface KolonTanim {
   id: KolonId;
@@ -1814,6 +1819,21 @@ const KOLONLAR: readonly KolonTanim[] = [
       'Uygulamanın tanımlı olduğu internet reverse proxy servis(ler)i ve her servisin son 7 gündeki isteği (RP access log). Yalnız internet SPA; intranet "—".'
   },
   {
+    id: 'cors',
+    baslik: 'CORS',
+    gizlenebilir: true,
+    ipucu:
+      'Uygulamanın Nginx CORS map\'i: izinli origin sayısı, tüm originler (*) ya da yok. Yeni PROD Nginx filolarındaki tanımdan (Nginx filoları › Internet / Intranet ile aynı ölçüm); birden çok serviste farklıysa servis başına. Tanımı olmayan ya da PROD dışı "—" ("yok" demek değil).'
+  },
+  {
+    id: 'noCache',
+    baslik: 'NO_CACHE',
+    alt: 'NO_CACHE_JS_FILES',
+    gizlenebilir: true,
+    ipucu:
+      'Uygulamanın NO_CACHE_JS_FILES değişkeni: var (önbelleğe alınmayan JS dosyaları ipucunda) ya da yok. Yeni PROD Nginx filolarındaki tanımdan; birden çok serviste farklıysa servis başına. Tanımı olmayan ya da PROD dışı "—" ("yok" demek değil).'
+  },
+  {
     id: 'esitle',
     baslik: 'Eşitle',
     ipucu:
@@ -1838,6 +1858,36 @@ interface SatirGirdisi {
   oz: OzetBagi;
   istek: IstekKarari;
   k?: NgSpaRpKapsam | null;
+  /** CORS / NO_CACHE kararları (SABİT referans: servis envanteri gelene kadar aynı nesne). */
+  ayar: NginxAyarlari;
+}
+
+/** Satırın CORS ve NO_CACHE_JS_FILES kararları. */
+interface NginxAyarlari {
+  cors: NginxKarari;
+  noCache: NginxKarari;
+}
+
+/** CORS / NO_CACHE hücresi: tek karar ya da servis başına (servisler arasında farklıysa). */
+function AyarHucre({ n, testId }: Readonly<{ n: NginxKarari; testId: string }>) {
+  return (
+    <span className="flex flex-col gap-0.5" data-testid={testId}>
+      {n.servisler.map((x) => (
+        <span
+          key={x.ad}
+          className="whitespace-nowrap"
+          data-servis={x.ad}
+          title={x.k.ipucu || undefined}
+        >
+          <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {x.ad}
+          </span>{' '}
+          <KararMetni k={{ ...x.k, ipucu: '' }} />
+        </span>
+      ))}
+      {n.tek && <KararMetni k={n.tek} />}
+    </span>
+  );
 }
 
 function hucreIcerigi(id: KolonId, g: SatirGirdisi): ReactNode {
@@ -1874,6 +1924,10 @@ function hucreIcerigi(id: KolonId, g: SatirGirdisi): ReactNode {
       return <EkipHucre oz={oz} />;
     case 'rvp':
       return <RvpHucre a={a} k={g.k} />;
+    case 'cors':
+      return <AyarHucre n={g.ayar.cors} testId="cors" />;
+    case 'noCache':
+      return <AyarHucre n={g.ayar.noCache} testId="no-cache" />;
     case 'esitle':
       return <EsitleHucre oz={oz} ortam={a.env} />;
   }
@@ -2008,6 +2062,7 @@ const SpaSatir = memo(function SpaSatir({
   oz,
   istek,
   k,
+  ayar,
   onSec,
   surum,
   tabloHesap,
@@ -2019,7 +2074,7 @@ const SpaSatir = memo(function SpaSatir({
   baglar,
   onOpen
 }: SpaSatirProps) {
-  const g: SatirGirdisi = { a, acik, oz, istek, k };
+  const g: SatirGirdisi = { a, acik, oz, istek, k, ayar };
   return (
     <Fragment>
       <tr
@@ -2220,6 +2275,8 @@ const CSV_BASLIK = [
   'surum_hukmu',
   'ekip',
   'rvp_durumu',
+  'cors',
+  'no_cache_js_files',
   'esitleme',
   'route_kapsami',
   'nginx',
@@ -2255,7 +2312,8 @@ function csvSatiri(
   bagOf: (x: NgSpaApp) => OzetBagi,
   ist: IstekKarari,
   nginxOf: (x: NgSpaApp) => NginxKarari,
-  npIndeks: ReadonlyMap<string, readonly NgSpaApp[]>
+  npIndeks: ReadonlyMap<string, readonly NgSpaApp[]>,
+  ayar: NginxAyarlari
 ): (string | number)[] {
   const oz = bagOf(a);
   const np = npKarsiliklari(a, npIndeks);
@@ -2297,6 +2355,9 @@ function csvSatiri(
     ...surumKarsilastirmasi(oz, a.env).csv,
     ekip,
     rvpDurumu(a).csv,
+    // CORS / NO_CACHE: tanımı olmayan ya da PROD dışı '—' (yok DEGIL), ölçülemeyen 'ölçülemedi'.
+    ayar.cors.csv === '…' ? '' : ayar.cors.csv,
+    ayar.noCache.csv === '…' ? '' : ayar.noCache.csv,
     // Eşitle sütunu: fark olan filolar (taze ölçüm); fark yoksa boş; ölçülemeyen kod.
     esitleCsv(esitleDurumu(oz, a.env)),
     routeKapsami(a).metin,
@@ -2520,6 +2581,38 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
     }
     return m;
   }, [tumApps, bagOf, servisDurumu]);
+  const ayarlar = useMemo(() => {
+    const m = new Map<string, NginxAyarlari>();
+    for (const a of tumApps) {
+      const oz = bagOf(a);
+      const k = ozetAnahtari(a.namespace, a.application);
+      m.set(anahtar(a), {
+        cors: nginxAyarKarari('cors', oz, a.env, servisDurumu, k),
+        noCache: nginxAyarKarari('noCache', oz, a.env, servisDurumu, k)
+      });
+    }
+    return m;
+  }, [tumApps, bagOf, servisDurumu]);
+  const ayarOf = useCallback(
+    (a: NgSpaApp): NginxAyarlari =>
+      ayarlar.get(anahtar(a)) || {
+        cors: nginxAyarKarari(
+          'cors',
+          bagOf(a),
+          a.env,
+          servisDurumu,
+          ozetAnahtari(a.namespace, a.application)
+        ),
+        noCache: nginxAyarKarari(
+          'noCache',
+          bagOf(a),
+          a.env,
+          servisDurumu,
+          ozetAnahtari(a.namespace, a.application)
+        )
+      },
+    [ayarlar, bagOf, servisDurumu]
+  );
   const nginxOf = useCallback(
     (a: NgSpaApp) =>
       nginxler.get(anahtar(a)) ||
@@ -2671,9 +2764,9 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
     downloadCsv(
       ortam === 'tumu' ? 'spa_uygulamalari' : `spa_uygulamalari_${ortam}`,
       [...CSV_BASLIK],
-      satirlar.map((a) => csvSatiri(a, bagOf, istekOf(a), nginxOf, npIndeks))
+      satirlar.map((a) => csvSatiri(a, bagOf, istekOf(a), nginxOf, npIndeks, ayarOf(a)))
     );
-  }, [satirlar, ortam, bagOf, istekOf, nginxOf, npIndeks]);
+  }, [satirlar, ortam, bagOf, istekOf, nginxOf, npIndeks, ayarOf]);
 
   const rs = data?.summary;
   // HICBIR route ESLESMEDI: "SPA yok" DEGIL, "bakamadik". Ilk uretim kosusunda 4532 route'un
@@ -2957,6 +3050,7 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
                 oz={bagOf(a)}
                 istek={istekOf(a)}
                 k={data?.rpKapsam}
+                ayar={ayarOf(a)}
                 onSec={onSec}
                 surum={surum}
                 tabloHesap={data?.hesaplandi}
