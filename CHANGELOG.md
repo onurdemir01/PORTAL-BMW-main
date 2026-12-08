@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (SPA Uygulamaları › RVP Durumu: location başına istek, 2026-12-08)
+
+- **Location:** RVP Durumu hücresinde her servisin altında uygulamanın o servisteki location'ı (eski PROD / non-prod config yolu; yeni PROD dizin kurulumunda `conf.d/<dosya>`) ve o location'ın 7 günlük RP isteği. Intranet uygulama internet RP'de tanımlıysa (çelişki) location ve isteği de yazılır; uygulamanın İstek kolonuna girmez. Başka ortamın tanımı (ve ortam eki olmayan namespace'te her tanım) ortam adıyla işaretlenir; servis adı çözülemeyen tanımın location'ı da ayrıca yazılır. CSV `rvp_durumu` location'ları taşır.
+- **Sunucu:** `rpYer` (servis, ortam, yer, durum, req7); grup isteği uygulama düzeyi RP isteğiyle aynı kural (ölçülemedi "yok" değil; taranmayan RP sunucusu varken 0 alt sınır, "kısmi").
+- Test: SR-RS7 / SR-RS7b (sunucu), US13 (saf), RVP hücresi location satırı (ekran). Sekiz mutant (çelişki ve tanımlı dalında alan yazılmaz, taranmayan host yok sayılır, dizin etiketi, ortam işareti, ortamsız uygulamada ortam işareti, servis süzgeci, adsız location düşer) kırmızı.
+
 ### Changed (Nginx Hub › SPA Uygulamaları › Uygulamalar: sade tablo, 2026-12-08)
 
 - Kullanıcı: "Uygulamalar bölümündeki karmaşıklığa artık bir son verelim". Sütunlar yalnız Namespace | Uygulama | Ortam | Ağ | İstek (7g) | Sürüm Nginx / OpenShift | Ekip | RVP Durumu | Eşitle. Route, Nginx ve Sorun sütunları kalktı: route envanteri, reverse proxy ayrıntısı, Dynatrace isteği, ağ kaynağı / çelişkisi ve sorunların neden cümleleri satır açılımında; servis başına Nginx eşitliği ve sorun metni CSV'de (`nginx`, `sorunlar`). Sorun, atıl ve servis süzgeçleri yerinde. Eski görünüm kaydındaki kaldırılan sütunlar yok sayılır; gizlenebilen yalnız İstek ve Ekip.

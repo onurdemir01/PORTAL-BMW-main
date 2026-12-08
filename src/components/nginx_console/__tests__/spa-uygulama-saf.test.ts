@@ -21,6 +21,7 @@
 //   US9 satır açılımı neden cümleleri (OZ16 / OZ18 / OZ19 / OZ21'den taşındı): 404 riski DNS geçiş cümleleri, sınıf
 //       cümlesi, olculemeyenler'in 404'ü, konfigKodu / eslenikAlan, ocpSebebi ve "OCP sürümü", route'suz / uzun route
 //   US10 (2026-12-08) Sürüm: Nginx dökümü bayatsa son bilinen sürüm "(bayat)" ekiyle, hükümsüz (aynı / farklı DEĞİL)
+//   US13 (2026-12-08) RVP location: servis başına yol + istek (rpYer), çelişkide de.
 //   US11 (2026-12-08) RVP Durumu: servis başına okunur ad + istek; tanımlı değil / ölçülemedi / kapsam dışı / — ayrı;
 //        eski yanıt (rpServisIstek yok) çok servisliyse ölçülemedi; intranet çelişkisi servisleriyle
 //   US12 (2026-12-08) Eşitle: fark yalnız taze ölçümle; bayat / okunamayan / özette yok "ölçülemedi" (fark yok DEĞİL);
@@ -1160,6 +1161,103 @@ describe('Sadeleştirilmiş tablo (2026-12-08): Sürüm bayat, RVP Durumu, Eşit
     expect(U.rvpDurumu(A({ rp: 'uygulanamaz', agCelisme: true })).tek?.metin).toBe(
       'internet RP’de tanımlı (çelişki)'
     );
+  });
+
+  it('US13 RVP location: servis başına yol + istek; çelişkide de; başka ortam işaretli; CSV', () => {
+    const A = (o: Parameters<typeof spaUygulamaDoldur>[0]) =>
+      spaUygulamaDoldur({ application: 'x-ui', namespace: 'x-prod', env: 'prod', ...o });
+    const t = U.rvpDurumu(
+      A({
+        rp: 'tanimli',
+        rpServis: ['GLOMO'],
+        rpServisIstek: [{ servis: 'GLOMO', durum: 'var', req7: 12 }],
+        rpYer: [
+          { servis: 'GLOMO', env: 'PROD', yer: '/x-ui/', durum: 'var', req7: 12 },
+          { servis: 'GLOMO', env: 'PROD', yer: 'conf.d/x-ui-x-prod.conf', durum: 'yok', req7: 0 },
+          { servis: 'BASKA', env: 'PROD', yer: '/y/', durum: 'var', req7: 1 }
+        ]
+      })
+    );
+    expect(t.servisler[0].yerler.map((y) => [y.yer, y.istek.metin, y.ortamDisi])).toEqual([
+      ['/x-ui/', 'istek var · 12', null],
+      ['conf.d/x-ui-x-prod.conf', 'istek yok', null]
+    ]);
+    expect(t.csv).toBe(
+      'Glomo: istek var · 12 [/x-ui/: istek var · 12, conf.d/x-ui-x-prod.conf: istek yok]'
+    );
+    // Çelişki: intranet uygulamanın Glomo location'ı ve isteği görünür; başka ortamın tanımı işaretlenir.
+    const cel = U.rvpDurumu(
+      A({
+        rp: 'uygulanamaz',
+        agCelisme: true,
+        rpCelismeServis: ['GLOMO'],
+        rpYer: [
+          { servis: 'GLOMO', env: 'PROD', yer: '/designer/', durum: 'var', req7: 233 },
+          { servis: 'GLOMO', env: 'TEST', yer: '/designer/', durum: 'olculemedi' }
+        ]
+      })
+    );
+    expect(cel.servisler[0].yerler.map((y) => [y.yer, y.istek.metin, y.ortamDisi])).toEqual([
+      ['/designer/', 'istek var · 233', null],
+      ['/designer/', 'ölçülemedi', 'TEST']
+    ]);
+    expect(cel.csv).toBe(
+      'Glomo: çelişki [/designer/: istek var · 233, /designer/ (TEST): ölçülemedi]'
+    );
+    // Eski yanıt (rpYer yok): location satırı yok.
+    expect(U.rvpDurumu(A({ rp: 'tanimli', rpServis: ['GLOMO'] })).servisler[0].yerler).toEqual([]);
+    // İnceleme bulgusu: ortam eki olmayan namespace (env yok) — sunucu tüm ortamları sayar; aynı yol iki ortamda iki
+    // AYRI etiketli satır (ortamsız iki "/foo/" satırı ayırt edilemezdi).
+    const ortamsiz = U.rvpDurumu(
+      spaUygulamaDoldur({
+        application: 'foo',
+        namespace: 'foo',
+        env: null,
+        rp: 'tanimli',
+        rpServis: ['GLOMO'],
+        rpServisIstek: [{ servis: 'GLOMO', durum: 'var', req7: 5 }],
+        rpYer: [
+          { servis: 'GLOMO', env: 'PROD', yer: '/foo/', durum: 'var', req7: 5 },
+          { servis: 'GLOMO', env: 'TEST', yer: '/foo/', durum: 'yok', req7: 0 }
+        ]
+      })
+    );
+    expect(
+      ortamsiz.servisler[0].yerler.map((y) => [y.yer, y.ortam, y.ortamDisi, y.istek.metin])
+    ).toEqual([
+      ['/foo/', 'PROD', 'PROD', 'istek var · 5'],
+      ['/foo/', 'TEST', 'TEST', 'istek yok']
+    ]);
+    // İnceleme bulgusu: servis adı çözülemeyen tanımın location'ı da yazılır (eskiden düşüyordu).
+    const adsiz = U.rvpDurumu(
+      A({
+        rp: 'tanimli',
+        rpServisAdsiz: 1,
+        rpIstek: 'var',
+        rpReq7: 500,
+        rpYer: [
+          { servis: null, env: 'PROD', yer: 'conf.d/x-ui-x-prod.conf', durum: 'var', req7: 500 }
+        ]
+      })
+    );
+    expect(adsiz.adsizYerler.map((y) => [y.yer, y.istek.metin])).toEqual([
+      ['conf.d/x-ui-x-prod.conf', 'istek var · 500']
+    ]);
+    expect(adsiz.csv).toBe(
+      '1 adsız tanım; tanımlı · istek var · 500; adsız [conf.d/x-ui-x-prod.conf: istek var · 500]'
+    );
+    const celAdsiz = U.rvpDurumu(
+      A({
+        rp: 'uygulanamaz',
+        agCelisme: true,
+        rpYer: [{ servis: null, env: 'PROD', yer: '/d/', durum: 'kismi' }]
+      })
+    );
+    expect([celAdsiz.tek?.metin, celAdsiz.adsizYerler.map((y) => y.yer), celAdsiz.csv]).toEqual([
+      'internet RP’de tanımlı (çelişki)',
+      ['/d/'],
+      'internet RP’de tanımlı (çelişki); adsız [/d/: istek görülmedi (kısmi)]'
+    ]);
   });
 
   it('US12 Eşitle: fark yalnız taze ölçümle; bayat / okunamayan / özette yok ölçülemedi; PROD dışı kapsam dışı', () => {

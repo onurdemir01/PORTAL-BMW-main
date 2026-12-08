@@ -122,6 +122,7 @@ import {
   ESKI_SORUN_ADI,
   SORUN_SECENEKLERI,
   type NginxKarari,
+  type RvpYer,
   type ServisDurumu,
   type SorunSecim,
   type SurumKarsilastirma
@@ -1518,6 +1519,25 @@ function IstekYediHucre({ k }: Readonly<{ k: IstekKarari }>) {
   );
 }
 
+/** RVP location satırları: yol (ortamı farklı / bilinmiyorsa ortamıyla) + o location'ın isteği. */
+function RvpYerler({ yerler }: Readonly<{ yerler: readonly RvpYer[] }>) {
+  return (
+    <>
+      {yerler.map((y) => (
+        <span
+          key={`${y.yer}|${y.ortam}`}
+          className="block pl-2 text-[11px]"
+          data-testid="rvp-yer"
+          title={y.istek.ipucu}
+        >
+          <code style={{ color: 'var(--text-secondary)' }}>{y.yer}</code>
+          {y.ortamDisi ? ` (${y.ortamDisi})` : ''} <KararMetni k={{ ...y.istek, ipucu: '' }} />
+        </span>
+      ))}
+    </>
+  );
+}
+
 /**
  * RVP Durumu (2026-12-08): uygulamanın tanımlı olduğu her internet reverse proxy servisi (okunur adla) ve o
  * servisin isteği; tanımlı değil / ölçülemedi / kapsam dışı tek karar (spaUygulamaPaketSaf rvpDurumu).
@@ -1538,6 +1558,7 @@ ${x.istek.ipucu}`}
             {x.ad}
           </span>{' '}
           <KararMetni k={{ ...x.istek, ipucu: '' }} />
+          <RvpYerler yerler={x.yerler} />
         </span>
       ))}
       {r.adsiz > 0 && (
@@ -1546,6 +1567,7 @@ ${x.istek.ipucu}`}
         </span>
       )}
       {r.tek && <KararMetni k={r.tek} />}
+      <RvpYerler yerler={r.adsizYerler} />
     </span>
   );
 }

@@ -23,7 +23,7 @@ const {
   YANIT_VARSAYILAN,
   YANIT_BOS_DIZI
 } = require('../spa-discovery.cjs');
-const { rpTanimlari, normLoc, pencereSaat, KODLAR } = require('../spa-rp.cjs');
+const { rpTanimlari, rpYerOzeti, normLoc, pencereSaat, KODLAR } = require('../spa-rp.cjs');
 const { internetRpHosts, tierOfHost } = require('../../audit/nginx-hosts.cjs');
 const { sunucuListesi } = require('../../util/kurum-ayari.cjs');
 const { migrationGroups } = require('../../audit/nginx-migration.cjs');
@@ -2897,4 +2897,116 @@ test('SR-RS6 servis basina RP istegi (2026-12-08, RVP Durumu): her servis kendi 
     [cel.agCelisme, cel.rp, cel.rpServis, cel.rpCelismeServis],
     [true, 'uygulanamaz', undefined, ['KART', 'OPENBANKING']]
   );
+});
+
+// SR-RS7 (2026-12-08, kullanici: "hangi /<Location>/ olarak tanimlanmis ve bu location yuk aliyor mu"): rpYer
+// location basina istek; tanimli uygulamada kendi ortaminin tanimlarindan, celiskili intranet uygulamada da yazilir.
+test('SR-RS7 location basina RP istegi (rpYer): tanimli ve celiskili uygulamada yol + istek; dizin conf.d adi', () => {
+  const cfg = [
+    LOC('ORNGXT33', 'kart-test', 'kart-ui'),
+    LOC('ORNGXT34', 'kart-test', 'kart-ui', { vhost: 'OB-TEST', service: 'OPENBANKING' })
+  ];
+  const trf = [
+    TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { req_7d: 5, req_24h: 1, first_seen: ESKI }),
+    TRF('ORNGXT34', 'OB-TEST', '/kart-ui/', { first_seen: ESKI })
+  ];
+  const a = istekOf(trf, cfg);
+  assert.deepEqual(
+    a.rpYer.map((y) => [y.servis, y.yer, y.durum, y.req7]),
+    [
+      ['KART', '/kart-ui/', 'var', 5],
+      ['OPENBANKING', '/kart-ui/', 'yok', 0]
+    ]
+  );
+  // Celiski: intranet uygulama internet RP'de tanimli; location ve istegi yine yazilir (uygulama karari uygulanamaz).
+  const disc = [A('intra-ui', 'kart-test', { termination: 'reencrypt' })];
+  const cel = by(
+    run(
+      disc,
+      K({
+        cfg: [{ ...cfg[0], application: 'intra-ui', location_path: '/designer/' }],
+        trf: [
+          TRF('ORNGXT33', 'KART-TEST', '/designer/', { req_7d: 7, req_24h: 2, first_seen: ESKI })
+        ]
+      })
+    )
+  )['intra-ui'];
+  assert.equal(cel.rpIstek, 'uygulanamaz');
+  assert.deepEqual(
+    cel.rpYer.map((y) => [y.servis, y.yer, y.durum, y.req7]),
+    [['KART', '/designer/', 'var', 7]]
+  );
+});
+
+test('SR-RS7b rpYerOzeti: ayni (servis, ortam, yer) hostlar arasi toplanir; dizin tanimi conf.d dosyasiyla; olculemedi sayisiz', () => {
+  const t = (req7) => ({
+    durum: req7 ? 'var' : 'sifir',
+    req7,
+    req24: 0,
+    son: null,
+    pencereSa: 200
+  });
+  const y = rpYerOzeti(
+    [
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'A',
+        yol: 'include',
+        location: '/x/',
+        esles: 'kesin',
+        trafik: t(3)
+      },
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'B',
+        yol: 'include',
+        location: '/x/',
+        esles: 'kesin',
+        trafik: t(4)
+      },
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'C',
+        yol: 'dizin',
+        location: 'ns/app',
+        conf: 'app-ns.conf',
+        esles: 'kesin',
+        trafik: t(0)
+      },
+      {
+        servis: null,
+        env: 'PROD',
+        host: 'D',
+        yol: 'include',
+        location: '/y/',
+        esles: 'kesin',
+        trafik: { durum: 'olculemedi' }
+      }
+    ],
+    { PROD: [] }
+  );
+  assert.deepEqual(y, [
+    { servis: null, env: 'PROD', yer: '/y/', durum: 'olculemedi' },
+    { servis: 'GLOMO', env: 'PROD', yer: '/x/', durum: 'var', req7: 7 },
+    { servis: 'GLOMO', env: 'PROD', yer: 'conf.d/app-ns.conf', durum: 'yok', req7: 0 }
+  ]);
+  // Ortamin taranmayan RP hostu varsa 0 alt sinirdir: 'yok' degil 'kismi'.
+  const k = rpYerOzeti(
+    [
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'C',
+        yol: 'include',
+        location: '/z/',
+        esles: 'kesin',
+        trafik: t(0)
+      }
+    ],
+    { PROD: ['E'] }
+  );
+  assert.equal(k[0].durum, 'kismi');
 });

@@ -643,12 +643,28 @@ export interface RvpServis {
   anahtar: string;
   ad: string;
   istek: Karar;
+  /** Servisteki tanımların location'ları ve her birinin isteği (sunucu rpYer; eski yanıtta boş). */
+  yerler: RvpYer[];
+}
+/**
+ * Tek location: yol (yeni PROD'da conf.d dosyası) + isteği. ortamDisi: tanımın ortamı uygulamanınkinden farklıysa ya da
+ * uygulamanın ortamı bilinmiyorsa (namespace'te ortam eki yok: sunucu tüm ortamların tanımlarını sayar) tanımın ortamı;
+ * yoksa aynı yol iki ortamda iki ayırt edilemez satır olurdu.
+ */
+export interface RvpYer {
+  yer: string;
+  /** Tanımın ortamı (sunucu rpYer.env; React anahtarı için). */
+  ortam: string;
+  istek: Karar;
+  ortamDisi: string | null;
 }
 export interface RvpDurumu {
   /** tanimli: servis listesi; diğerleri tek karar (tanımlı değil / ölçülemedi / kapsam dışı / —). */
   servisler: RvpServis[];
   /** Servis adı çözülemeyen tanım sayısı (servis satırı yerine ayrıca yazılır). */
   adsiz: number;
+  /** Servis adı çözülemeyen tanımların location'ları (servis satırına bağlanamaz; ayrıca yazılır). */
+  adsizYerler: RvpYer[];
   tek: Karar | null;
   /** Intranet uygulama internet RP'de tanımlı (kural ile tanım çelişiyor). */
   celisme: boolean;
@@ -697,6 +713,35 @@ export function rvpIstekKarari(durum: string | null | undefined, req7?: number |
 }
 
 /**
+ * Servisin location'ları (kullanıcı, 2026-12-08: "hangi /<Location>/ olarak tanımlanmış ve bu location yük alıyor mu").
+ * Ortam uygulamanın ortamından farklıysa işaretlenir (o tanımın isteği uygulamanın kararına girmez; K3).
+ */
+function rvpYerleri(a: NgSpaApp, servis: string | null): RvpYer[] {
+  const ortam = String(a.env || '').toUpperCase();
+  return (a.rpYer || [])
+    .filter((y) => (y.servis || null) === servis)
+    .map((y) => ({
+      yer: y.yer,
+      ortam: y.env || '',
+      istek: rvpIstekKarari(y.durum, y.req7),
+      ortamDisi: y.env && (!ortam || y.env.toUpperCase() !== ortam) ? y.env : null
+    }));
+}
+
+/** CSV location listesi: "/designer/: istek var · 12, /x/ (TEST): istek yok". */
+function rvpYerCsv(yerler: readonly RvpYer[]): string {
+  return yerler
+    .map((y) => `${y.yer}${y.ortamDisi ? ` (${y.ortamDisi})` : ''}: ${y.istek.metin}`)
+    .join(', ');
+}
+
+/** CSV: "Glomo: istek var · 12 [/designer/: istek var · 12]". */
+function rvpServisCsv(x: RvpServis): string {
+  const yer = rvpYerCsv(x.yerler);
+  return `${x.ad}: ${x.istek.metin}${yer ? ` [${yer}]` : ''}`;
+}
+
+/**
  * RVP Durumu (kullanıcı, 2026-12-08): "tanımlıysa hangi reverse proxy servisinde/servislerinde tanımlı olduğu
  * yazılsın ve istek alıyor mu belli olsun". Servis başına istek sunucudan (`rpServisIstek`); eski sunucu yanıtında
  * alan yoksa tek servisli uygulamada uygulama düzeyi istek, çok servisliyse ölçülemedi (servise bölünemez).
@@ -705,7 +750,7 @@ export function rvpIstekKarari(durum: string | null | undefined, req7?: number |
  * @param nedenMetni rp = olculemedi iken okunur neden (ekran bileşeni kapsamdan kurar)
  */
 export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
-  const bos = { servisler: [], adsiz: 0, celisme: false };
+  const bos = { servisler: [], adsiz: 0, adsizYerler: [], celisme: false };
   if (a.rp === 'tanimli') {
     const adlar = a.rpServis || [];
     const servisIstek = new Map((a.rpServisIstek || []).map((x) => [x.servis, x]));
@@ -721,9 +766,10 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
           'Sunucu yanıtında servis başına istek yok (eski yanıt): servise bölünemedi.'
         );
       }
-      return { anahtar, ad: rvpServisAdi(anahtar), istek };
+      return { anahtar, ad: rvpServisAdi(anahtar), istek, yerler: rvpYerleri(a, anahtar) };
     });
     const adsiz = a.rpServisAdsiz || 0;
+    const adsizYerler = rvpYerleri(a, null);
     const tek = servisler.length
       ? null
       : kKarar({
@@ -731,13 +777,14 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
           ipucu: 'RP’de tanımlı ama servis adı çözülemedi.'
         });
     const csv = [
-      ...servisler.map((x) => `${x.ad}: ${x.istek.metin}`),
+      ...servisler.map(rvpServisCsv),
       adsiz ? `${adsiz} adsız tanım` : '',
-      tek ? tek.metin : ''
+      tek ? tek.metin : '',
+      adsizYerler.length ? `adsız [${rvpYerCsv(adsizYerler)}]` : ''
     ]
       .filter(Boolean)
       .join('; ');
-    return { servisler, adsiz, tek, celisme: false, csv };
+    return { servisler, adsiz, adsizYerler, tek, celisme: false, csv };
   }
   if (a.rp === 'tanimsiz') {
     const k = kKarar({
@@ -772,8 +819,9 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
         metin: 'çelişki',
         ton: 'kotu',
         ipucu:
-          'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor. İstek sayılmadı.'
-      })
+          'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor. İsteği location satırında; uygulamanın İstek kolonuna girmez.'
+      }),
+      yerler: rvpYerleri(a, anahtar)
     }));
     const tek = servisler.length
       ? null
@@ -782,12 +830,19 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
           ton: 'kotu',
           ipucu: 'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor.'
         });
+    const adsizYerler = rvpYerleri(a, null);
     return {
       servisler,
       adsiz: 0,
+      adsizYerler,
       tek,
       celisme: true,
-      csv: tek ? tek.metin : servisler.map((x) => `${x.ad}: çelişki`).join('; ')
+      csv: [
+        tek ? tek.metin : servisler.map(rvpServisCsv).join('; '),
+        adsizYerler.length ? `adsız [${rvpYerCsv(adsizYerler)}]` : ''
+      ]
+        .filter(Boolean)
+        .join('; ')
     };
   }
   const k = kKarar({

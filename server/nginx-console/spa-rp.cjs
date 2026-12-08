@@ -660,6 +660,42 @@ function rpIstekOzeti(kendi, eksikHost) {
 }
 
 /**
+ * Location basina RP istegi (2026-12-08, kullanici: "hangi /<Location>/ olarak tanimlanmis ve bu location yuk aliyor
+ * mu"). Tanimlar (servis, ortam, yer) ile gruplanir; yer eski PROD / non-prod'da config'teki location yolu, yeni PROD
+ * dizin kurulumunda conf.d dosyasi (host kipi: location yok). Grubun istegi rpIstekOzeti ile AYNI kural (olculemedi
+ * ile yok karismaz; o ortamin taranmayan RP hostu varsa 0 alt sinir).
+ * @param {object[]} defs uygulamanin RP tanimlari
+ * @param {Record<string, string[]>} taranmayan ortam -> o gun taranmayan RP hostlari
+ * @returns {{servis: string|null, env: string, yer: string, durum: string, req7?: number}[]}
+ */
+function rpYerOzeti(defs, taranmayan) {
+  const gruplar = new Map();
+  for (const d of defs) {
+    const yer = d.yol === 'dizin' ? `conf.d/${d.conf || d.location}` : d.location || '?';
+    const k = `${d.servis || ''}|${d.env || ''}|${yer}`;
+    if (!gruplar.has(k)) {
+      gruplar.set(k, { servis: d.servis || null, env: d.env || '', yer, defs: [] });
+    }
+    gruplar.get(k).defs.push(d);
+  }
+  return [...gruplar.values()]
+    .map((g) => {
+      const o = rpIstekOzeti(g.defs, taranmayan?.[g.env] || []);
+      const out = { servis: g.servis, env: g.env, yer: g.yer, durum: o.rpIstek };
+      if (o.rpReq7 != null) {
+        out.req7 = o.rpReq7;
+      }
+      return out;
+    })
+    .sort(
+      (a, b) =>
+        varsayilanSira(a.servis || '', b.servis || '') ||
+        varsayilanSira(a.env, b.env) ||
+        varsayilanSira(a.yer, b.yer)
+    );
+}
+
+/**
  * Uygulama satirlarini RP kolonlariyla YERINDE zenginlestirir.
  *
  * @param {object}   p
@@ -1182,6 +1218,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
         if (celismeServis.length) {
           a.rpCelismeServis = celismeServis;
         }
+        a.rpYer = rpYerOzeti(defs, taranmayan);
       }
       continue;
     }
@@ -1310,6 +1347,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
           : { servis, durum: o.rpIstek, req7: o.rpReq7 };
       });
     }
+    a.rpYer = rpYerOzeti(kendi, taranmayan);
   }
 
   // SUNUCU TRAFIK DURUMU: yeni PROD da artik olculur (servis vhost'lari location kipinde,
@@ -1396,6 +1434,7 @@ function rpTanimlari(detay, ns, app) {
 
 module.exports = {
   rpUygula,
+  rpYerOzeti,
   rpTanimlari,
   normLoc,
   pencereSaat,

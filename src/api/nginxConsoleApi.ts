@@ -1424,6 +1424,11 @@ export interface NgSpaApp {
   rpServisIstek?: { servis: string; durum: NgSpaRpIstek; req7?: number }[];
   /** Intranet uygulamanın (agCelisme) tanımlı olduğu internet RP servisleri; rpServis'e girmez. */
   rpCelismeServis?: string[];
+  /**
+   * Location başına RP isteği (2026-12-08): tanımlı (kendi ortamı) ve çelişkili (tüm tanımlar) uygulamada. yer eski
+   * PROD / non-prod'da location yolu, yeni PROD dizin kurulumunda "conf.d/<dosya>". Eski sunucu yanıtında yok.
+   */
+  rpYer?: { servis: string | null; env: string; yer: string; durum: NgSpaRpIstek; req7?: number }[];
   /** Eşlenik (2026-11-12): tanım, AYNI servisi aynı kurulumda taşıyan taranmış RP sunucularının hepsinde
    *  var mı ('tam') yoksa bazısında yok mu ('eksik'). Yalnız rp = tanımlı. */
   rpEslenik?: 'tam' | 'eksik';

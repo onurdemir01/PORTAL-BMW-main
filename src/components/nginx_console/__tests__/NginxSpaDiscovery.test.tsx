@@ -3012,7 +3012,8 @@ describe('NginxSpaDiscovery — RVP Durumu, Eşitle ve bayat sürüm (2026-12-08
           application: 'cel-ui',
           rp: 'uygulanamaz',
           agCelisme: true,
-          rpCelismeServis: ['NONGLOMO']
+          rpCelismeServis: ['NONGLOMO'],
+          rpYer: [{ servis: 'NONGLOMO', env: 'PROD', yer: '/cel-ui/', durum: 'var', req7: 233 }]
         })
       ]);
     const { container } = render(<NginxSpaDiscovery />);
@@ -3036,7 +3037,12 @@ describe('NginxSpaDiscovery — RVP Durumu, Eşitle ve bayat sürüm (2026-12-08
     expect(rvp('olc-ui').textContent).toBe('ölçülemedi');
     expect(rvp('olc-ui').textContent).not.toContain('tanımlı değil');
     expect(rvp('ic-ui').textContent).toBe('—');
-    expect(servisler('cel-ui')).toEqual(['Nonglomo çelişki']);
+    // Location (2026-12-08): çelişkili intranet uygulamanın RP location'ı ve isteği servis satırının altında.
+    expect(servisler('cel-ui')).toEqual(['Nonglomo çelişki/cel-ui/ istek var · 233']);
+    expect(
+      [...rvp('cel-ui').querySelectorAll('[data-testid="rvp-yer"]')].map((x) => x.textContent)
+    ).toEqual(['/cel-ui/ istek var · 233']);
+    expect(rvp('iki-ui').querySelectorAll('[data-testid="rvp-yer"]')).toHaveLength(0);
   });
 
   it('Eşitle: Admin fark varken düğme (satırı açmaz, pencere açar); Admin değilse "fark var"; fark yoksa "—"; non-PROD kapsam dışı; özette yok ölçülemedi', async () => {
