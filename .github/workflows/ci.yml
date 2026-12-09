@@ -37,6 +37,18 @@ jobs:
       - name: Install Dependencies
         run: npm run kur
 
+      - name: Retirement SQL Server Integration
+        if: github.event_name == 'pull_request'
+        env:
+          TABAN: ${{ github.event.pull_request.base.sha }}
+          PR_UCU: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --quiet "$TABAN...$PR_UCU" -- .github/workflows/ci.yml server/db/index.cjs server/ansible/awx-sunucu-bagimlilik.cjs server/ansible/__tests__/awx-sunucu-devre-disi.test.js; then
+            exit 0
+          fi
+          docker pull --platform linux/amd64 mcr.microsoft.com/mssql/server:2022-latest
+          PORTAL_TEST_MSSQL=1 node --test --test-name-pattern=AD2c server/ansible/__tests__/awx-sunucu-devre-disi.test.js
+
       - name: Secret Scan Gate (K0 PR / push range, K18 whole tree)
         env:
           OLAY: ${{ github.event_name }}
