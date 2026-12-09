@@ -74,11 +74,11 @@ test('H2: FileX poll’u bayat yaniti ATIYOR (unmount + yeniden baslatma)', () =
   // AYNEN dururken kirmiziya dondu. Bosluklar tekillestirilip aranir.
   assert.match(
     src.replace(/\s+/g, ' '),
-    /useEffect\( *\(\) => \(\) => \{ runIdRef\.current \+= 1;/,
+    /useEffect\( *\(\) => \(\) => \{ \/\/ uçuştaki yanıtları geçersiz kıl runIdRef\.current \+= 1;/,
     'unmount’ta kusak artirilmiyor — unmount sonrasi setState'
   );
   // Yeniden baslatma: eski akisin gec gelen yaniti yeni ekrani EZMEMELI.
-  assert.match(src, /runIdRef\.current \+= 1;\s*\/\/ eski akışın/);
+  assert.match(src, /\/\/ eski akışın[^\n]*\n\s*runIdRef\.current \+= 1;/);
   // Hem basari hem hata yolunda kontrol edilmeli.
   const checks = (src.match(esnek(/if \(myRun !== runIdRef\.current\) return;/g)) || []).length;
   assert.equal(checks, 2, 'kusak kontrolu hem then hem catch yolunda olmali');

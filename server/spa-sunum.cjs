@@ -131,7 +131,8 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
     // yuklemesinde eski tema bir an gorunebilir" olurdu — TTL bunu 30 sn'ye
     // sinirlar. Tercih yazildiginda ayrica ACIKCA dusurulur (bkz. auth/index.cjs).
     const THEME_CACHE_TTL_MS = 30_000;
-    const themeCache = new Map(); // username -> { value, at }
+    // username -> { value, at }
+    const themeCache = new Map();
 
     const readThemePrefCached = async (username) => {
       const key = String(username).toLowerCase();
@@ -150,7 +151,8 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
         };
       } catch {
         /* tercih okunamadi — istemci localStorage/OS tercihine duser */
-        return null; // BASARISIZLIGI ONBELLEKLEME: gecici bir DB hatasi 30 sn boyunca
+        // BASARISIZLIGI ONBELLEKLEME: gecici bir DB hatasi 30 sn boyunca
+        return null;
         // tercihi "yok" saydirmasin.
       }
       // Sinirsiz buyume olmasin (uzun omurlu surecte binlerce kullanici).
@@ -199,7 +201,8 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
           // boyanacak eski/yeni ikili de olusmaz (favicon ile ayni gerekce).
           boot.logoUrl = `/api/branding/logo?v=${encodeURIComponent(logo.version)}`;
         } else {
-          boot.logoUrl = null; // acikca "gomulu varsayilani ciz" — istek bekleme
+          // acikca "gomulu varsayilani ciz" — istek bekleme
+          boot.logoUrl = null;
         }
 
         // Kurum ayari eksik / bozuksa ekran bant gosterir (sebep metni sir icermez).

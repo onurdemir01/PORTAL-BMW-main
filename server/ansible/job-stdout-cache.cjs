@@ -86,7 +86,8 @@ function yaz(serverId, jobId, text, lines) {
   _kayitlar.delete(k);
   _kayitlar.set(k, { text, lines, at: Date.now() });
   while (_kayitlar.size > MAX_ENTRIES) {
-    _kayitlar.delete(_kayitlar.keys().next().value); // en eski
+    // en eski
+    _kayitlar.delete(_kayitlar.keys().next().value);
   }
   return true;
 }

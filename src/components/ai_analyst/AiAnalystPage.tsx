@@ -284,7 +284,7 @@ const AiAnalystPage: React.FC = () => {
             } else if (e.type === 'text') {
               const last = next[next.length - 1];
               if (last?.kind === 'assistant') {
-                next[next.length - 1] = { kind: 'assistant', text: last.text + '\n' + e.text };
+                next[next.length - 1] = { kind: 'assistant', text: `${last.text}\n${e.text}` };
               } else {
                 next.push({ kind: 'assistant', text: e.text });
               }

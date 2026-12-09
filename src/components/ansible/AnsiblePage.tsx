@@ -311,7 +311,8 @@ function LaunchModal({ template, onClose, onLaunched }: LaunchModalProps) {
     if (perr) {
       setFormat(next);
       return;
-    } // ayrıştırılamıyorsa metni olduğu gibi bırak
+      // ayrıştırılamıyorsa metni olduğu gibi bırak
+    }
     setVarsText(next === 'json' ? JSON.stringify(obj, null, 2) : objToYaml(obj));
     setFormat(next);
   }

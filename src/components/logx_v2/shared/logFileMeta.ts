@@ -38,7 +38,8 @@ function parseMtimeValue(mtime: unknown): number | null {
     if (/^-?\d+(\.\d+)?$/.test(t)) {
       return epochToMs(Number(t));
     }
-    const parsed = Date.parse(t); // ISO 8601 ve benzerleri
+    // ISO 8601 ve benzerleri
+    const parsed = Date.parse(t);
     if (Number.isFinite(parsed)) {
       return parsed;
     }
@@ -65,14 +66,14 @@ function epochToMs(n: number): number | null {
 export function parseDateFromFilename(path: string): number | null {
   const name = path.slice(path.lastIndexOf('/') + 1);
 
-  let m = name.match(/(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/);
+  let m = /(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/.exec(name);
   if (m) {
     return safeUtc(Number(m[1]), Number(m[2]), Number(m[3]));
   }
 
   // Iki haneli yil: yalnizca ayirici ILE kabul edilir. Ayiricisiz "250827" gibi bir
   // dizi, dosya adindaki herhangi bir sayiyla karisirdi.
-  m = name.match(/(?:^|[^0-9])(\d{2})[-_.](\d{2})[-_.](\d{2})(?:[^0-9]|$)/);
+  m = /(?:^|[^0-9])(\d{2})[-_.](\d{2})[-_.](\d{2})(?:[^0-9]|$)/.exec(name);
   if (m) {
     return safeUtc(2000 + Number(m[1]), Number(m[2]), Number(m[3]));
   }

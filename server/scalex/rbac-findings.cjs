@@ -57,7 +57,8 @@ async function record({ env, tenant, namespace, kindReports }) {
     ];
     if (!params[2] || !params[4]) {
       continue;
-    } // cluster/kind bos ise satirin anlami yok
+      // cluster/kind bos ise satirin anlami yok
+    }
     try {
       // UPDATE-once, 0 satir etkilendiyse INSERT (repo genelindeki upsert deseni).
       // `first_seen_at` KORUNUR: bir eksigin NE ZAMANDIR durdugu, kac kez

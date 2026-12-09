@@ -71,15 +71,18 @@ function isTerminalStatus(status) {
 // (60s degil) acik kalir. Ayrimin bedeli: LLM-araciligiyla "tekrar sor" turu, dogrudan
 // in-process polling'den daha yavas/maliyetli olabilir — bu, event-loop/SSE bloklamasindan
 // kacinmanin bilincli bedelidir.
-const QUICK_CHECK_RETRIES = 3; // ~6s ilk kontrol (makeAnsibleRunTemplateTool'daki 3s tek-kontrolle ayni buyukluk mertebesi)
-let _quickCheckDelayMs = 2000; // test-only: gercek 2s'leri beklemeden "hic terminal olmuyor" senaryosunu hizli test etmek icin degistirilebilir
+// ~6s ilk kontrol (makeAnsibleRunTemplateTool'daki 3s tek-kontrolle ayni buyukluk mertebesi)
+const QUICK_CHECK_RETRIES = 3;
+// test-only: gercek 2s'leri beklemeden "hic terminal olmuyor" senaryosunu hizli test etmek icin degistirilebilir
+let _quickCheckDelayMs = 2000;
 
 // Henuz tamamlanmamis log-fetch/analyze/raw-template job'larinin baglamini tutar — LLM
 // portal_logx_job_result'i jobId ile tekrar cagirdiginda hangi modda (ham fetch / AI-analiz
 // / etiketli ham metin) devam edilecegini ve orijinal parametreleri (maskeleme/analiz icin
 // gerekli) hatirlar. Kisa TTL'li + sinirli boyutlu — bir sohbet jobId'yi bir daha sormazsa
 // sonsuza dek birikmesin diye (server/auth/avatar-cache.cjs ile ayni LRU+TTL felsefesi).
-const _pendingJobs = new Map(); // jobId → { mode, ..., createdAt }
+// jobId → { mode, ..., createdAt }
+const _pendingJobs = new Map();
 const PENDING_JOB_TTL_MS = 15 * 60_000;
 const PENDING_JOB_MAX = 200;
 
@@ -114,7 +117,8 @@ function formatFetchResult({ hostname, logFilePath, grepPattern, safeLines, rawL
   const { maskedLines, totalMasked } = maskLines(rawLines);
   let text = maskedLines.join('\n');
   if (text.length > LOG_RESULT_MAX) {
-    text = text.slice(-LOG_RESULT_MAX); // loglarin SONU daha degerli — sondan kirp
+    // loglarin SONU daha degerli — sondan kirp
+    text = text.slice(-LOG_RESULT_MAX);
     text = `…(baş taraf kırpıldı)\n${text}`;
   }
   const header =
@@ -801,24 +805,28 @@ async function buildRegistryTools(user) {
     playbookRegistry = require('../ansible/playbook-registry.cjs');
   } catch {
     return [];
-  } // DB modulu yuklenemezse (or. MSSQL yok) sessizce bos liste
+    // DB modulu yuklenemezse (or. MSSQL yok) sessizce bos liste
+  }
 
   let rows;
   try {
     rows = await playbookRegistry.listEnabled();
   } catch {
     return [];
-  } // DB erisilemezse sessizce bos liste — sohbet cokmemeli
+    // DB erisilemezse sessizce bos liste — sohbet cokmemeli
+  }
 
   const tools = [];
   for (const row of rows) {
     const templateId = playbookRegistry.getEffectiveTemplateId(row);
     if (!templateId) {
       continue;
-    } // yapilandirilmamis — arac hic olusturulmaz
+      // yapilandirilmamis — arac hic olusturulmaz
+    }
     if (!(await canUseTool(user, `aitool:${row.keyName}`))) {
       continue;
-    } // admin bu AI aracini gizlemis
+      // admin bu AI aracini gizlemis
+    }
     tools.push(
       row.handler === 'ocp_cluster'
         ? makeOcpPodStatusTool(row, templateId, user)

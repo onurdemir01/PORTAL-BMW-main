@@ -912,7 +912,8 @@ const ETIKET_KURALLARI = [
     kosul:
       'EAR tam tarandı ve içinde hiç WAR yok; JVM’e bağlı olmayan EAR’ın dizini kullanımdaysa (süreç / taramadan önceki 7 günde yazma) aday değildir.',
     varsayilan: 'SUPHELI',
-    dogrulama: null, // EAR_WAR_YOK ile ayni
+    // EAR_WAR_YOK ile ayni
+    dogrulama: null,
     kod: 'EAR_WAR_YOK'
   },
   {

@@ -52,7 +52,8 @@ function kontrolImzasi(kontroller) {
  * Girdilerden biri degisince (yeni tarama / seviye / kontrol yazimi) yeniden hesaplanir.
  */
 function etiketHesabiKur({ getAssessment, ayarlar, kontrol, etiketleFn = etiketle }) {
-  let son = null; // { a, kurallarImza, kontrolImza, sonuc }
+  // { a, kurallarImza, kontrolImza, sonuc }
+  let son = null;
   return async function hesap(fresh) {
     const [a, ayar, kontroller] = await Promise.all([
       getAssessment(fresh === true),

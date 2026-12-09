@@ -23,7 +23,8 @@ const {
 } = require('./history-config.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
-const INSERT_BATCH = 200; // MSSQL'de 2100 parametre siniri var; 200 x 5 = 1000, guvenli.
+// MSSQL'de 2100 parametre siniri var; 200 x 5 = 1000, guvenli.
+const INSERT_BATCH = 200;
 
 function db() {
   return require('../db/index.cjs');
@@ -56,7 +57,7 @@ function rowKeyOf(row, keyCols) {
   if (raw.length <= 400) {
     return raw;
   }
-  return raw.slice(0, 360) + '#' + sha256(raw).slice(0, 32);
+  return `${raw.slice(0, 360)}#${sha256(raw).slice(0, 32)}`;
 }
 
 function sha256(s) {

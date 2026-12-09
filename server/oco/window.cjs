@@ -34,12 +34,12 @@ function parseOcoDate(value) {
   if (typeof value !== 'string') {
     return null;
   }
-  const w = value.trim().match(WCF_DATE_RE);
+  const w = WCF_DATE_RE.exec(value.trim());
   if (w) {
     const d = new Date(Number(w[1]));
     return Number.isNaN(d.getTime()) ? null : d;
   }
-  const m = value.trim().match(/^(\d{2})\.(\d{2})\.(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
   if (!m) {
     return null;
   }

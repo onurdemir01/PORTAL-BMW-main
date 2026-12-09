@@ -444,11 +444,16 @@ async function notDurumu() {
 // ── INDEKS (saf) ─────────────────────────────────────────────────────────────────────────────────
 // ASAGI yonler: kenar turu -> konudan hangi uca gidilir.
 const ASAGI = [
-  ['kopya', 'hedef'], // app -> jvm / was
-  ['barindirir', 'hedef'], // sunucu -> jvm / was / web
-  ['sunar', 'hedef'], // web -> vhost
-  ['yonlendirir', 'kaynak'], // jvm / was <- vhost (kopyanin web katmani)
-  ['dinler', 'hedef'] // vhost -> ip
+  // app -> jvm / was
+  ['kopya', 'hedef'],
+  // sunucu -> jvm / was / web
+  ['barindirir', 'hedef'],
+  // web -> vhost
+  ['sunar', 'hedef'],
+  // jvm / was <- vhost (kopyanin web katmani)
+  ['yonlendirir', 'kaynak'],
+  // vhost -> ip
+  ['dinler', 'hedef']
 ];
 
 /** Notun ulastigi varliklar: Map(anahtar -> yol [konu, ..., anahtar]). */

@@ -916,7 +916,8 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
 //     Kullanilan okumanin yasi summary.filoOkuma.yasMs ile doner (ekran bayatligi soyleyebilsin).
 //   - Satirlar salt okunur kullanilir (buildTargets yeni nesne uretir); paylasilan dizi degistirilmez.
 const FILO_MS = 60 * 1000;
-let _filo = null; // { anahtar, at, ucus, deger }
+// { anahtar, at, ucus, deger }
+let _filo = null;
 
 function filoWebOku(query, tekrarSel) {
   const at = Date.now();

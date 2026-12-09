@@ -154,8 +154,10 @@ function httpsPost(hostname, path, headers, body) {
 // Tek Map, "feature:username" anahtarli — ozellikler bagimsiz kotalara sahiptir.
 
 const FEATURE_LIMITS = {
-  logs: { max: 10, windowMs: 60 * 60_000 }, // LogX log analizi
-  chat: { max: 20, windowMs: 60 * 60_000 } // AI Analist MCP sohbeti
+  // LogX log analizi
+  logs: { max: 10, windowMs: 60 * 60_000 },
+  // AI Analist MCP sohbeti
+  chat: { max: 20, windowMs: 60 * 60_000 }
 };
 
 const _rateMap = new Map();

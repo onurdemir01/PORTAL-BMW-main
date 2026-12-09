@@ -16,7 +16,8 @@ const db = require('../../db/index.cjs');
 const { varsayilanSira } = require('../../util/siralama.cjs');
 
 let _timer = null;
-let _running = false; // ust uste calismayi onler (uzun suren tur bir sonrakini bloklamasin)
+// ust uste calismayi onler (uzun suren tur bir sonrakini bloklamasin)
+let _running = false;
 
 // Arka plan isteklerinin sahibi. Admin ekranindaki istek listesi bu adla filtrelenebilsin
 // ve temizlik bu satirlari tanisin diye tek yerde tanimli.

@@ -51,12 +51,14 @@ function isConfigured() {
 // AWX sunuculari artik ansible_awx_servers tablosundan (DB-oncelikli) okunur; bos
 // secret alanlari icin env AWX_{no}_* fallback surer. DB yuklenmediyse/tablo bossa
 // eski davranis (yalniz env) aynen korunur.
-let _awxServersCache = null; // null → DB henuz yuklenmedi
+// null → DB henuz yuklenmedi
+let _awxServersCache = null;
 // DEVRE DISI SUNUCULAR (2026-10-26, maestro 1 kapatma): DB'de enabled=0 olan server_no'lar.
 // Uc is gorur: (1) env fallback (AWX_<no>_*) kapatilmis sunucuyu geri DIRILTMEZ; (2) bu
 // sunucuya giden istek "bulunamadi" yerine "devre disi" der; (3) sirlari loglarda
 // maskelenmeye devam eder (eski isin ciktisinda gecebilir).
-let _awxDevreDisi = new Map(); // server_no -> { name, url }
+// server_no -> { name, url }
+let _awxDevreDisi = new Map();
 let _awxDevreDisiSirlar = [];
 // initAnsibleRunner icindeki performSsLaunch'a modul duzeyi kopru (bkz. performSsLaunchOnServer).
 let _ssLaunch = null;
@@ -298,7 +300,8 @@ function getServerById(id) {
 }
 
 // Per-server token caches
-const _serverTokenCaches = new Map(); // serverId → { token, expiresAt, kaynak }
+// serverId → { token, expiresAt, kaynak }
+const _serverTokenCaches = new Map();
 // Ayni sunucuya es zamanli token alimi tek istege iner: 401 sonrasi paralel istekler
 // AWX'te ayri ayri token URETMESIN (serverId → Promise).
 const _serverTokenAlimlari = new Map();
@@ -548,7 +551,8 @@ function sinirliGovde(res, req, durum, { tavan, reject, hata }, bitti) {
   res.on('end', () => {
     if (durum.kirpildi) {
       return;
-    } // zaten reddedildi
+      // zaten reddedildi
+    }
     bitti(data);
   });
 }
@@ -1448,7 +1452,8 @@ async function getJobStatus(jobId) {
 
   return {
     jobId: data.id,
-    status: data.status, // pending | waiting | running | successful | failed | error | canceled
+    // pending | waiting | running | successful | failed | error | canceled
+    status: data.status,
     started: data.started,
     finished: data.finished,
     elapsed: data.elapsed,
@@ -1561,7 +1566,8 @@ function fetchAwxPlainText(baseUrl, token, pathname) {
       res.on('end', () => {
         if (kirpildi) {
           return;
-        } // zaten cozuldu
+          // zaten cozuldu
+        }
         if (res.statusCode >= 400) {
           reject(
             Object.assign(new Error(`AWX HTTP ${res.statusCode}`), { status: res.statusCode })
@@ -1667,7 +1673,8 @@ async function collectJobEventsStdout(requestJson, jobId) {
     try {
       data = await requestJson(pathname);
     } catch {
-      break; // events ucu da basarisizsa sessizce elimizdekiyle yetin
+      // events ucu da basarisizsa sessizce elimizdekiyle yetin
+      break;
     }
     const results = Array.isArray(data.results) ? data.results : [];
     for (const ev of results) {
@@ -1982,7 +1989,8 @@ async function fillRequiredSurveyDefaults(
       if (def === undefined || def === null || def === '') {
         continue;
       }
-      out[name] = def; // parola alanlarinda def === '$encrypted$'
+      // parola alanlarinda def === '$encrypted$'
+      out[name] = def;
       filled.push(name);
     }
     if (filled.length) {
@@ -2150,7 +2158,8 @@ async function getJobStatusOnServer(serverId, jobId, opts = null) {
 
   return {
     jobId: data.id,
-    status: data.status, // pending | waiting | running | successful | failed | error | canceled
+    // pending | waiting | running | successful | failed | error | canceled
+    status: data.status,
     // Is kuyruga girdigi an. `started - created` = AWX kuyrugu (ScaleX kesif
     // sure kirilimi bunu "kuyruk" payi olarak gosterir).
     created: data.created,
@@ -3438,9 +3447,12 @@ function initAnsibleRunner(app) {
   const CUSTOM_DIR = path.join(__dirname, '../data/ansible-customizations');
   const dbx = require('../db/index.cjs');
 
-  let _ssItems = null; // null → DB henuz yuklenmedi (fallback: eski dosya)
-  let _ssItemsKirli = false; // tasima/geri alma sonrasi tazeleme dustu: liste yazimi kilitli
-  let _ssCustom = null; // Map: `${serverId}_${templateId}` → override objesi
+  // null → DB henuz yuklenmedi (fallback: eski dosya)
+  let _ssItems = null;
+  // tasima/geri alma sonrasi tazeleme dustu: liste yazimi kilitli
+  let _ssItemsKirli = false;
+  // Map: `${serverId}_${templateId}` → override objesi
+  let _ssCustom = null;
 
   function ssItemsFileFallback() {
     try {
@@ -3498,7 +3510,8 @@ function initAnsibleRunner(app) {
   // INSERT duserse liste yarim kaliyordu. Erisim ayari (access_mode / access_groups) da bu
   // satirlarda yasadigi icin yarim yazim bir servisin ekip kisitini sessizce silebilirdi.
   // Simdi ya hepsi yazilir ya hicbiri (TRY/CATCH + ROLLBACK).
-  const SS_YAZIM_TAVAN = 200; // satir basina 9 parametre; MSSQL tek istekte 2100 parametre alir
+  // satir basina 9 parametre; MSSQL tek istekte 2100 parametre alir
+  const SS_YAZIM_TAVAN = 200;
   // SELF SERVIS TASIMA korumasi (2026-11-10): liste yazimi DELETE ALL + INSERT oldugu icin bayat
   // bir liste (onbellek tazelenemedi / DB okunamadi, dosya yedegi) tasinmis kartlari sessizce
   // eski sunucuya geri yazabilirdi. Uc kural:
@@ -3715,7 +3728,7 @@ function initAnsibleRunner(app) {
         }
         const base = f.slice(0, -5);
         // `srv_tpl.json` veya eski tek-anahtarli `tpl.json` (srv=1 varsayilir)
-        const m = base.match(/^(\d+)_(\d+)$/);
+        const m = /^(\d+)_(\d+)$/.exec(base);
         const serverId = m ? Number(m[1]) : 1;
         const templateId = m ? Number(m[2]) : Number(base);
         if (!Number.isFinite(templateId) || templateId <= 0) {
@@ -3885,7 +3898,8 @@ function initAnsibleRunner(app) {
       }
       if (val === '') {
         continue;
-      } // opsiyonel + bos → AWX'in kendi survey default'una birakilir
+        // opsiyonel + bos → AWX'in kendi survey default'una birakilir
+      }
 
       if (field.type === 'multiselect') {
         const picked = splitMulti(raw);
@@ -7279,7 +7293,8 @@ const LONGJOB_LIST_KINDS = [
   }
 ];
 const LONGJOB_PAGE_SIZE = 200;
-const LONGJOB_MAX_PAGES = 10; // tur basina 2.000 is; asilirsa `truncated` + uyari
+// tur basina 2.000 is; asilirsa `truncated` + uyari
+const LONGJOB_MAX_PAGES = 10;
 const LONGJOB_SERVER_DEADLINE_MS = 60 * 1000;
 
 /** `next` mutlak ya da goreli olabilir; yalniz yol + sorgu alinir (fetchAllTemplatePages ile ayni). */

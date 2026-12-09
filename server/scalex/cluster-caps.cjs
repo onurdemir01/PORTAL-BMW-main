@@ -132,7 +132,8 @@ async function kindsForScope({ env, tenant, clusterNames }) {
     }
     if (k.kinds === null) {
       return null;
-    } // hic taranmamis
+      // hic taranmamis
+    }
     for (const t of k.kinds) {
       birlesim.add(t);
     }

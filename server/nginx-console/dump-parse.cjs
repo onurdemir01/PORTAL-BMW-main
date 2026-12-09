@@ -24,16 +24,23 @@ function parseDumpFrom(readLine, opts = {}) {
     time: null,
     prefix: '/usr/nginx',
     nginxT: { status: 'unknown', output: '' },
-    tree: [], // {path, size, mtime, sha256}
-    files: new Map(), // path -> {sha256, size, content}
-    certUses: [], // {conf, serverName, cert, key, keyState}
-    certs: new Map(), // path -> {exists, ...fields}
+    // {path, size, mtime, sha256}
+    tree: [],
+    // path -> {sha256, size, content}
+    files: new Map(),
+    // {conf, serverName, cert, key, keyState}
+    certUses: [],
+    // path -> {exists, ...fields}
+    certs: new Map(),
     // 2026-09-22: nginx -T'nin yukledigi dosyalar (null = dokumda bolum yok, eski dokum) ve ssl/ dizini
-    loaded: null, // string[] | null
-    sslFiles: [], // {path, size, mtime}
+    // string[] | null
+    loaded: null,
+    // {path, size, mtime}
+    sslFiles: [],
     // 2026-11-16: SPA paket ozetleri (@@SPAPKG). null = dokumda bolum yok (eski betik) -> Portal
     // "olculemedi" der; [] = bolum var, sunucuda uygulama yok.
-    pkgs: null // {ns, app, durum, version, icerik, config, dosya, versionZamani, tanimli}[] | null
+    // {ns, app, durum, version, icerik, config, dosya, versionZamani, tanimli}[] | null
+    pkgs: null
   };
   let raw;
   while ((raw = readLine()) !== null) {
@@ -311,7 +318,7 @@ function buildTree(entries, prefix) {
     for (let k = 0; k < rel.length - 1; k++) {
       const seg = rel[k];
       if (!node.dirs.has(seg)) {
-        node.dirs.set(seg, { name: seg, path: node.path + '/' + seg, dirs: new Map(), files: [] });
+        node.dirs.set(seg, { name: seg, path: `${node.path}/${seg}`, dirs: new Map(), files: [] });
       }
       node = node.dirs.get(seg);
     }

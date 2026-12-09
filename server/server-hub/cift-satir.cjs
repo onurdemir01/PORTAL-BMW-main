@@ -58,7 +58,8 @@ function tekillestir(tablo, satirlar) {
   if (!kolonlar) {
     return { satirlar: liste.map(temizle), atilan: 0 };
   }
-  const yer = new Map(); // anahtar -> cikti dizisindeki konum
+  // anahtar -> cikti dizisindeki konum
+  const yer = new Map();
   const kalan = [];
   const kalanId = [];
   let atilan = 0;

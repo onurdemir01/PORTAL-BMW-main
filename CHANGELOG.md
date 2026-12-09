@@ -13,6 +13,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Depo:** Portal DB `server_hub_bulgu_kontrol` + `server_hub_bulgu_kontrol_gecmisi` (karar + geçmiş tek işlem; veri kataloğunda). Uçlar `PUT /api/server-hub/bulgu-kontrol`, `GET /api/server-hub/bulgu-kontrol/gecmis`; denetim kaydı `bulgu_kontrol`.
 - Test: `bulgu-kontrol.test.js` BK1-BK7 (kimlik, katman, `assess` bütünlüğü + bayat kanıtta düşme, depo doğrulaması ve tek işlem, okunamadı, uç 424 / 409 / 200), `bulgu-elle-kontrol.test.tsx` BE1-BE6. Mutasyon: imzayı yok sayan, 'ok' atamayan, anahtarı kapılardan sonra hesaplayan ve gizlemeyen 4 mutantın 4'ü öldü.
 
+### Changed (K19: Onur'un 12-07 / 12-08 commit'leri incelendi; satır sonu yorum, şablon dizgi ve küçük birebir dönüşümler, tavan 44834 → 44688, 2026-12-09)
+
+- **İnceleme (PR'sız 3 commit; `main` CI'ı yalnız K16'da durduğu için testleri ve Sonar'ı hiç koşmamıştı):** `41cf407a` BMW Hub › Ürün Sorgu (yeni salt okunur uç: görünürlük kapısında, girdi 1000 ile sınırlı, SQL parametreli ve 2100 parametre altında parçalı; menü sırası göçü yalnız Portal tablolarında, DDL yok), `497d5f55` passthrough bağlantı deseni (kolon yoksa `COL_LENGTH` ile anlaşılır ve sorguya girmez, sonuç "ölçülemedi"), `6d66abf8` Nginx envanter güncelleme tarihi (ekran ISO'yu dilimleyerek duvar saatini aynen gösterir, saat dilimi kayması yok). Bu sınıflarda bulgu yok; tam suit yeşil.
+- **K19:** bu üç commit tavanı 44834'ten 44927'ye çıkarmıştı (+93; 35'i Prettier'la çelişen sondaki virgül). Davranışsız mekanik düzeltme (AST araçları):
+  - S139 satır sonu yorum (372): yorum bir üst satıra, aynı girintiyle. Yalnız satırın ilk karakteri bir tokenın başıysa (dizgi / şablon / JSX metni içinde başlamıyorsa); yönerge yorumları hariç.
+  - S3512 dizgi birleştirme → şablon (47): yalnız ilk iki teriminden biri dizgi olan zincirler (sayısal toplama olmaz); başka bir şablonun içindeki (iç içe şablon S4624 doğururdu) ya da 170 karakteri aşacak olanlar atlandı.
+  - Sonradan gelen iki PR'sız commit (`444e47b0` +40, `6fe2de3b` +194: çoğu sondaki virgül ve üçlü operatör) için ek birebir dönüşümler: S7735 else'li olumsuz koşul 11 (dallar yer değiştirir), S1940 12 (yalnız `!!(karşılaştırma)` ve `!(a === b)`; NaN'a dayanıklı `!(x > 0)` dokunulmadı), S6594 `match` → `exec` 18 (yalnız `g` bayraksız regex; kaynak metni bekçili 4 dosyada yapılmadı: CR1 / CR4 / SV3 / NC1), S7778 ardışık `push` 4 (yan etkisiz argümanlar), S7744 TS spread 7, S9073 2, S139 2.
+  - Ölçüm **44688** (bütün puanlar A, 0 bug); `main`'deki tavan 44834'ten oraya indi.
+  - `444e47b0` (SPA Uygulamalar sadeleşme, RP istek kararı fonksiyona taşındı) ve `6fe2de3b` (CORS / NO_CACHE kolonları, yalnız arayüz) incelendi: taşınan mantık birebir, "ölçülemedi" ile "yok" ayrımı korunuyor; bulgu yok.
+- Veri kataloğundaki 172 satır başvurusu fark eşlemesiyle taşındı (VB4 yeşil). `double-submit-guard` H2 kaynak bekçisi FileX'teki yorumun yeni yerini bekler (eski yerleşime karşı kırmızı).
+
 ### Fixed (SPA sürüm ve Eşitle yalnız uygulamanın ağ sınıfının Nginx filolarına bakar, 2026-12-09)
 
 - **Hata:** Sürüm hükmü (Uygulamalar › Sürüm, Özet'teki OpenShift karşılaştırması, S3) ve Eşitle uygulamanın paketinin bulunduğu BÜTÜN yeni PROD Nginx filolarına bakıyordu. Intranet uygulamanın internet Nginx'inde (Glomo / Glomo dışı) kalmış artık paketi sürüm sayılıyor, "sunucularda farklı" / "geride" gibi yanıltıcı hüküm üretiyor ve Eşitle o filoyu aday gösteriyordu (intranet uygulama internet Nginx'ine kurulabilirdi); internet uygulama için tersi de geçerliydi.

@@ -253,7 +253,7 @@ export default function RetirementDnsIp({ id, app }: Readonly<{ id: number; app:
                             ))}
                             {x.paylasilan.map((v) => (
                               <div
-                                key={'p' + v.host + v.serverName}
+                                key={`p${v.host}${v.serverName}`}
                                 style={{ color: 'var(--status-warning-text)' }}
                               >
                                 başka vhost: {v.host} · {v.serverName}
@@ -346,7 +346,7 @@ export default function RetirementDnsIp({ id, app }: Readonly<{ id: number; app:
                     ))}
                     {d.vhostIp.map((x) => (
                       <tr
-                        key={'h' + x.host + x.ip + x.vhostlar.join()}
+                        key={`h${x.host}${x.ip}${x.vhostlar.join()}`}
                         className="border-t"
                         style={{ borderColor: 'var(--border-subtle)' }}
                       >

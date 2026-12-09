@@ -65,7 +65,8 @@ function uygulamaSatiri(key, m, okunan) {
   const yok = hostlar.filter((h) => !varOlan.includes(h) && !okunamayan.includes(h));
   // Kaynagindan eski .gz/.br: gzip_static istemciye eski icerigi sunar (tum sunucularda ayni olsa da).
   const bayatSikistirma = varOlan.filter((h) => (m.get(h).bayatSikistirma || 0) > 0);
-  const varyant = new Map(); // imza -> {version, icerik, config, dosya, hosts[]}
+  // imza -> {version, icerik, config, dosya, hosts[]}
+  const varyant = new Map();
   for (const h of varOlan) {
     const p = m.get(h);
     const k = imza(p);

@@ -66,8 +66,10 @@ const SAFE_HOST_RE = /^[A-Za-z0-9.\-:_]{1,255}$/;
 // kendi job'unun ciktisini goremezdi). Bu yuzden launch aninda sahiplik AYRICA burada,
 // bellekte tutulur. Yalnizca YEDEK: kalici degil, surec yeniden baslayinca silinir ve
 // birincil kaynak yine DB'dir.
-const JOB_OWNER_CACHE = new Map(); // "serverId:jobId" -> username (lowercase)
-const JOB_OWNER_CACHE_MAX = 2000; // sinirsiz buyume olmasin
+// "serverId:jobId" -> username (lowercase)
+const JOB_OWNER_CACHE = new Map();
+// sinirsiz buyume olmasin
+const JOB_OWNER_CACHE_MAX = 2000;
 
 function rememberJobOwner(serverId, jobId, username) {
   if (!jobId || !username) {

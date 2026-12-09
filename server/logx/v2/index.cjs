@@ -127,7 +127,8 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
     jobsMod.TERMINAL_STATUSES.has(jobBefore.status) ||
     !jobsMod.TERMINAL_STATUSES.has(jobAfter.status)
   ) {
-    return; // zaten finalize edilmis veya henuz terminal degil
+    // zaten finalize edilmis veya henuz terminal degil
+    return;
   }
   const user = { username: requestRow.username };
   switch (jobAfter.jobType) {

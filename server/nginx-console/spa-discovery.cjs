@@ -275,7 +275,8 @@ function kapsam(runs, veriGunu) {
 function kapsamOrani(katalog, runs) {
   if (!Array.isArray(katalog)) {
     return null;
-  } // OKUNAMADI: oran iddia edilmez
+    // OKUNAMADI: oran iddia edilmez
+  }
   const byCluster = new Map();
   const byEnv = new Map();
   for (const r of katalog) {

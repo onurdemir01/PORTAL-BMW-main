@@ -407,7 +407,8 @@ function initAuth(app) {
       sessionUser: req.session?.user ? req.session.user.username : null,
       cookieName: COOKIE_NAME,
       connectSidPresent: !!oturumCerezi.istektekiOturumCerezi(req),
-      reqSecure: req.secure, // trust proxy sonrasi
+      // trust proxy sonrasi
+      reqSecure: req.secure,
       xForwardedProto: req.headers['x-forwarded-proto'] || null,
       nodeEnv: process.env.NODE_ENV || null,
       // Eskiden `SESSION_STORE === "mssql"` soruluyordu: varsayilan (bos) MSSQL iken de

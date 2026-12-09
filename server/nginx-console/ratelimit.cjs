@@ -344,7 +344,8 @@ async function loadRateLimits({ scanDate, suz } = {}) {
         break;
       }
       default:
-        break; // limit_*_status: ekranda ayrica gosterilmiyor
+        // limit_*_status: ekranda ayrica gosterilmiyor
+        break;
     }
     // Ham satirlar yalnizca DETAY icin tutulur; sunucu basina en fazla 20 satir - ekran
     // bir sunucuyu acinca gosterir, listeye HEPSI birden gonderilmez (OOM dersi).

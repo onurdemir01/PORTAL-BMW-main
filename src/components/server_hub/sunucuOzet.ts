@@ -148,26 +148,26 @@ export function zincirRozetleri(
         ? { metin: 'çalışıyor', ton: 'iyi' }
         : { metin: 'kapalı', ton: 'uyari' }
   );
-  r.push({
-    metin: `auto-start ${j.autoStart === 'true' ? 'açık' : j.autoStart === 'false' ? 'kapalı' : '?'}`,
-    ton: autostartUyumsuz(j) ? 'kotu' : 'notr'
-  });
   r.push(
+    {
+      metin: `auto-start ${j.autoStart === 'true' ? 'açık' : j.autoStart === 'false' ? 'kapalı' : '?'}`,
+      ton: autostartUyumsuz(j) ? 'kotu' : 'notr'
+    },
     earSayisi
       ? { metin: `EAR ${earSayisi}`, ton: 'notr' }
       : d.ear?.durum === 'VAR'
         ? { metin: 'EAR yok', ton: 'uyari', title: 'domain.xml / host.xml bu JVM’e EAR bağlamıyor' }
-        : { metin: 'EAR ?', ton: 'notr', title: 'Uygulama Envanteri verisi yok' }
+        : { metin: 'EAR ?', ton: 'notr', title: 'Uygulama Envanteri verisi yok' },
+    {
+      metin:
+        katman === 'ayni-sunucu'
+          ? 'web: aynı sunucu'
+          : katman === 'ayri-web'
+            ? 'web: ayrı sunucu'
+            : 'web eşlenemedi',
+      ton: 'notr'
+    }
   );
-  r.push({
-    metin:
-      katman === 'ayni-sunucu'
-        ? 'web: aynı sunucu'
-        : katman === 'ayri-web'
-          ? 'web: ayrı sunucu'
-          : 'web eşlenemedi',
-    ton: 'notr'
-  });
   const t = jvmTrafik(j);
   r.push(
     t === 'ACTIVE'

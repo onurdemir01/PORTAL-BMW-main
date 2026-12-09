@@ -163,7 +163,8 @@ function createApp() {
   // digerleri de kilitleniyordu. Asil koruma artik KULLANICI basina geri cekilme
   // (server/auth/login-throttle.cjs) — tek hesaba karsi denemeyi o durdurur.
   const loginLimiter = rateLimit({
-    windowMs: 60_000, // 1 minute
+    // 1 minute
+    windowMs: 60_000,
     // Fonksiyon: her istekte okunur — Admin'den degisince restart gerekmez (Faz E).
     max: () => {
       const n = Number.parseInt(process.env.LOGIN_IP_MAX_PER_MIN || '30', 10);
@@ -177,7 +178,8 @@ function createApp() {
 
   const apiLimiter = rateLimit({
     windowMs: 60_000,
-    max: Number.parseInt(process.env.API_RATE_LIMIT_PER_MIN || '300', 10), // kullanici(oturum) basina
+    // kullanici(oturum) basina
+    max: Number.parseInt(process.env.API_RATE_LIMIT_PER_MIN || '300', 10),
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: sessionOrIpKey,

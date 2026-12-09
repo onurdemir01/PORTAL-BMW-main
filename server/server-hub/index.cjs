@@ -242,7 +242,8 @@ const BAYAT_MS = 15 * 60 * 1000;
 const BAYAT_SINIRSIZ_MS = 4 * 60 * 60 * 1000;
 const YAVAS_MS = 2000;
 let _nesil = 0;
-let _ucus = null; // { nesil, p }
+// { nesil, p }
+let _ucus = null;
 let _sonOlcum = { db: 0, assess: 0 };
 // Son TAM okuma (on plan ya da arka plan) dustuyse { at, mesaj }; basarili okuma siler. Doluyken
 // bayatSinirsiz 15 dk'yi GECMEZ (OLCULEMEDI != eski deger) ve bayat yanit hatayi olcum'a yazar.
@@ -385,7 +386,8 @@ async function loadLatest() {
     q('dbo.Server_Hub_Web'),
     q('dbo.Server_Hub_Vhosts'),
     q('dbo.Server_Hub_Ips'),
-    q('dbo.Server_Hub_Sshd').catch(() => []) // tablo eski taramada yoksa
+    // tablo eski taramada yoksa
+    q('dbo.Server_Hub_Sshd').catch(() => [])
   ]);
   // CIFT SATIR (uretim 2026-11-14): ayni host+gun icin dogal anahtari ayni satirlar tekillestirilir
   // (en buyuk id kalir) ve sayilir; sayi summary.ciftSatir ile ekrana/loga cikar (cift-satir.cjs).
@@ -497,7 +499,8 @@ loadJvmAgir.semaOku = jvmAgirSemasi;
 // bir sonraki acilis yeniden dener. Filo okumasi (loadLatest) bunu KULLANMAZ: orada sema her tam
 // okumada tazedir (C3 notu yukarida).
 const SEMA_MS = 60 * 1000;
-let _semaBellek = null; // { at, p }
+// { at, p }
+let _semaBellek = null;
 function semaKisaOnbellek() {
   if (_semaBellek && Date.now() - _semaBellek.at < SEMA_MS) {
     return _semaBellek.p;

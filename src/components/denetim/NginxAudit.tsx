@@ -162,7 +162,8 @@ export function NginxAudit() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await denetimApi.nginxAudit(true); // Yenile: sunucu onbellegini atla
+      // Yenile: sunucu onbellegini atla
+      const r = await denetimApi.nginxAudit(true);
       if (r.ok) {
         setData(r);
         setErr('');

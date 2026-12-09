@@ -41,7 +41,7 @@ function parseSimpleYaml(src) {
       while (block.length && block.at(-1).trim() === '') {
         block.pop();
       }
-      const indents = block.filter((b) => b.trim()).map((b) => b.match(/^[ \t]*/)[0].length);
+      const indents = block.filter((b) => b.trim()).map((b) => /^[ \t]*/.exec(b)[0].length);
       const indent = indents.length ? Math.min(...indents) : 0;
       out[key] = block.map((b) => b.slice(indent).replace(/(?<![ \t])[ \t]+$/, '')).join('\n');
       continue;

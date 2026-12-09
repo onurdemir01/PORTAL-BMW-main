@@ -219,7 +219,8 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
     style: floatStyle,
     startMove,
     startResize
-  } = // 2026-08-26: genislik 640 -> 760. OCO kontrolu paneli uzun Turkce cumleler
+    // 2026-08-26: genislik 640 -> 760. OCO kontrolu paneli uzun Turkce cumleler
+  } =
     // iceriyor ve 640'ta secenek metinleri kirpiliyordu; ayni genislik normal
     // survey formlarina da yariyor (uzun etiketler alt satira dusmuyor).
     // 2026-09-16: 760 -> 1040 (ekrana sigacak sekilde). Envanterden gelen secenek etiketleri
@@ -506,8 +507,10 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
   async function launch(ocoAction?: 'schedule' | 'later') {
     if (yerelOkumaAktif) {
       return;
-    } // read is baslatmaz; tanimlar formda
-    setSubmitAttempted(true); // tüm alan hatalarını göster
+      // read is baslatmaz; tanimlar formda
+    }
+    // tüm alan hatalarını göster
+    setSubmitAttempted(true);
     if (hasAnyFieldError) {
       setErr(
         missingRequiredLabels.length > 0
@@ -1714,7 +1717,8 @@ function AnsibleSection({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [fieldsItem, setFieldsItem] = useState<AnsibleSsItem | null>(null);
-  const [formEpoch, setFormEpoch] = useState(0); // inline formu sifirlamak icin
+  // inline formu sifirlamak icin
+  const [formEpoch, setFormEpoch] = useState(0);
   // Sifirlama GORUNUR olmali (2026-09-22): bos bir formda "Formu Temizle"ye basinca
   // ekranda hicbir sey degismiyordu ve dugme calismiyor sanildi. Kisa bir bildirim
   // basiyoruz; kendiliginden kayboluyor.
@@ -1906,7 +1910,7 @@ function AnsibleSection({
         >
           {/* key: servis degisince form sifirdan kurulsun; onClose (Iptal/Kapat) = ayni servisi yeniden ac */}
           <SurveyModal
-            key={item.id + ':' + formEpoch}
+            key={`${item.id}:${formEpoch}`}
             item={item}
             inline
             onClose={() => {

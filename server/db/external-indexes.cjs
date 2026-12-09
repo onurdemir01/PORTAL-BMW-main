@@ -52,7 +52,8 @@ const WANTED = [
  *  yuzden AYRI, uzun zaman asimli tek bir baglanti acilir ve sonunda kapatilir. */
 async function ensureExternalIndexes(pool, log = console) {
   const done = [];
-  let ddl = null; // uzun zaman asimli baglanti (yalniz gerekirse acilir)
+  // uzun zaman asimli baglanti (yalniz gerekirse acilir)
+  let ddl = null;
   const ddlPool = async () => {
     if (ddl) {
       return ddl;

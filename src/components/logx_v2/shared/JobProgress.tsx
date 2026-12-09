@@ -65,7 +65,8 @@ const JobProgress: React.FC<Props> = ({
       doneRef.current = true;
       onDone({ status: 'canceled', artifacts: null, errorMessage: null });
     } catch (e) {
-      setCancelling(false); // iptal başarısızsa poll'e devam etsin
+      // iptal başarısızsa poll'e devam etsin
+      setCancelling(false);
       setCancelError(e instanceof Error ? e.message : String(e));
     }
   }

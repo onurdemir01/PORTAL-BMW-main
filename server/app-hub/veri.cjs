@@ -769,7 +769,8 @@ function wasSunucuBilgisi(oz, ad) {
 // (OLCULEMEDI != YOK). Eslesme sorgusu (UPPER(host) / harmanlama) DEGISMEDI; indeks salt okunur kullanilir
 // (matchWebForApp yeni nesne uretir, wasDetay satirlari kopyalar).
 const SERTIFIKA_MS = 60 * 1000;
-let _sertifika = null; // { at, ucus, ix }
+// { at, ucus, ix }
+let _sertifika = null;
 
 function sertifikaIndeksi() {
   const f = _sertifika;
@@ -882,7 +883,7 @@ async function wasDetay(ad, zaman) {
           }
           return null;
         })(),
-        jvmToplandi: !!(bilgi?.jvmDurumu === 'OKUNDU'),
+        jvmToplandi: bilgi?.jvmDurumu === 'OKUNDU',
         web:
           m && Array.isArray(m.web)
             ? m.web.map((w) => ({

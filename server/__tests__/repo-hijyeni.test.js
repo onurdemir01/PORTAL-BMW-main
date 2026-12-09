@@ -127,7 +127,8 @@ test('RH4 kok dizin: arac yapilandirmasi ya da belge olmayan kok dosyasi yetim (
   );
   // Gercek kokteki her dosya listede ya da belge: liste genis tutulmaz (her girdi bir aracin adi).
   for (const f of KOK_ARAC) {
-    assert.ok(!f.includes('/') && !f.endsWith('.md'), `KOK_ARAC yalniz kok yapilandirmasi: ${f}`);
+    assert.ok(!f.includes('/'), `KOK_ARAC yalniz kok yapilandirmasi: ${f}`);
+    assert.ok(!f.endsWith('.md'), `KOK_ARAC yalniz kok yapilandirmasi: ${f}`);
   }
   assert.ok(KOK_ARAC.size <= 25, 'KOK_ARAC buyumesin: yeni kok dosyasi gerekcesiyle eklenir');
 });

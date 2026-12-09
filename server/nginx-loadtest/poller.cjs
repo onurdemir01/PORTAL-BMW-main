@@ -922,7 +922,8 @@ async function kilitSupur() {
     try {
       st = await runner().getJobStatusOnServer(serverId, jobId);
     } catch {
-      continue; // okunamadi: kilit DOLU kalir (fail-closed), TTL birakir
+      // okunamadi: kilit DOLU kalir (fail-closed), TTL birakir
+      continue;
     }
     if (!TERMINAL.has(st.status)) {
       continue;

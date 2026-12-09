@@ -16,8 +16,10 @@ const db = require('../db/index.cjs');
 
 const DRIFT = Object.freeze({
   IN_SYNC: 'in_sync',
-  MISSING_ON_CLUSTER: 'missing_on_cluster', // portalda var, cluster'da yok
-  UNKNOWN_TO_PORTAL: 'unknown_to_portal' // cluster'da var, portalda yok
+  // portalda var, cluster'da yok
+  MISSING_ON_CLUSTER: 'missing_on_cluster',
+  // cluster'da var, portalda yok
+  UNKNOWN_TO_PORTAL: 'unknown_to_portal'
 });
 
 function keyOf(r) {
@@ -52,7 +54,8 @@ function classifyDrift({ mirrorRows = [], clusterStates = [], scannedClusters = 
       drift = DRIFT.MISSING_ON_CLUSTER;
     } else {
       drift = null;
-    } // taranmadi → KARAR VERME, eski durumu koru
+      // taranmadi → KARAR VERME, eski durumu koru
+    }
     out.push({ ...m, source: 'portal', onCluster: !!onCluster, drift });
   }
 

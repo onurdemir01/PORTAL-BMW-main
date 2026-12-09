@@ -497,11 +497,13 @@ export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
       baslik: 'PROD Nginx',
       cumle: 'Deploy, sürüm, konfig ve 404 hükümleri yalnız PROD için.'
     });
-    out.push({ baslik: 'Non-PROD Nginx', cumle: npKurulumCumlesi(s) });
-    out.push({
-      baslik: 'Yerleşim',
-      cumle: s.yerlesim ? yerlesimCumlesi(s) : hukumYokCumlesi(s)
-    });
+    out.push(
+      { baslik: 'Non-PROD Nginx', cumle: npKurulumCumlesi(s) },
+      {
+        baslik: 'Yerleşim',
+        cumle: s.yerlesim ? yerlesimCumlesi(s) : hukumYokCumlesi(s)
+      }
+    );
     return out;
   }
   if (s.deploy) {

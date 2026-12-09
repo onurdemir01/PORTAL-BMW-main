@@ -159,7 +159,8 @@ async function insertLinkRow(l) {
 }
 
 // ── Bellek cache + yukleme ────────────────────────────────────────────────────
-let _links = null; // null → DB henuz yuklenmedi (fallback: eski dosya/seed)
+// null → DB henuz yuklenmedi (fallback: eski dosya/seed)
+let _links = null;
 
 function readLinksFallback() {
   try {

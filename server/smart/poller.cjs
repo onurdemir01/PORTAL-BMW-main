@@ -27,7 +27,8 @@ const { getConfig, isConfigured } = require('./config.cjs');
 const { talepSonTarihi, pencereBekliyorMu } = require('./deadline.cjs');
 
 let _timer = null;
-let _onApproved = null; // (ticket) => Promise<{ jobId }> — runner.cjs'in gercek AWX launch fonksiyonu
+// (ticket) => Promise<{ jobId }> — runner.cjs'in gercek AWX launch fonksiyonu
+let _onApproved = null;
 
 // RE-ENTRANCY GUARD (2026-08-28): tek bir tick, N bekleyen bilet icin N ag cagrisi
 // yapar; Smart yavaslarsa tick, poll araligindan uzun surer ve `setInterval` ikinci bir
@@ -112,7 +113,8 @@ async function _tickBody() {
     // NEDEN (2026-10-15): kural deadline.cjs'e TEK KAYNAK olarak tasindi - ekrandaki
     // "Zaman asimina kalan" sayaci ayni fonksiyondan beslenir, iki hesap ayrisamaz.
     const ageMinutes = (Date.now() - new Date(ticket.createdAt).getTime()) / 60000;
-    const { timeoutMinutes, deadlineKaynak, deadline } = talepSonTarihi(ticket, cfg); // null = sinirsiz
+    // null = sinirsiz
+    const { timeoutMinutes, deadlineKaynak, deadline } = talepSonTarihi(ticket, cfg);
     const winEndIso = ticket?.pendingLaunch?.ocoWindowEndIso;
     // NEDEN mesaj kaynaga gore (2026-10-15): eskiden `winEndIso` doluysa "pencere kapandi"
     // deniyordu - sinir genel sinirdan gelse bile. Okunamayan pencere tarihinde ise
@@ -145,7 +147,8 @@ async function _tickBody() {
               return `${Math.round(timeoutMinutes)} dakika icinde Smart onayi alinmadi - talep iptal edildi, otomasyon tetiklenmedi.`;
             })(),
           resolved: true,
-          expected: 'PENDING' // arada iptal edildiyse CANCELLED korunur
+          // arada iptal edildiyse CANCELLED korunur
+          expected: 'PENDING'
         })
         .catch((e) => console.warn('[Smart] TIMEOUT yazilamadi:', e.message));
       await syncOcoRecord(ticket, {
@@ -284,12 +287,14 @@ function startPoller(onApproved) {
   _onApproved = onApproved;
   if (_timer) {
     return;
-  } // zaten calisiyor (or. hot-reload/test ortami) — ikinci kez baslatma
+    // zaten calisiyor (or. hot-reload/test ortami) — ikinci kez baslatma
+  }
   const cfg = getConfig();
   _timer = setInterval(() => {
     tick().catch((e) => console.warn('[Smart] poller tick hatasi:', e.message));
   }, cfg.pollIntervalSeconds * 1000);
-  _timer.unref?.(); // process'in kapanmasini engellemesin
+  // process'in kapanmasini engellemesin
+  _timer.unref?.();
 }
 
 function stopPoller() {

@@ -64,7 +64,8 @@ function backTargetFor(s: Step): Step | null {
     case 'operation':
       return 'workloads';
     default:
-      return null; // `scope` ilk adım, `done`dan geri dönülmez (yeni işlem başlatılır)
+      // `scope` ilk adım, `done`dan geri dönülmez (yeni işlem başlatılır)
+      return null;
   }
 }
 
@@ -242,7 +243,8 @@ const ScaleXPage: React.FC = () => {
     }
     if (sonuc.overallStatus === 'FAIL') {
       return;
-    } // zaten başarısız, sağlık sormanın anlamı yok
+      // zaten başarısız, sağlık sormanın anlamı yok
+    }
     healthStartedRef.current = true;
     let alive = true;
     void (async () => {
