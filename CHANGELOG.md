@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Yük Testi › hazırlık: sunucuda zaten var olan .gz / .br dosyaları geri alma sonrası kayboluyordu, 2026-12-09)
+
+- Koşu hazırlığı (`hazirlik.sh` dosyalar adımı) istenmeyen yan dosyaları siliyor, istenen türü yeniden üretiyordu; geri almada yalnız yeni üretilenler siliniyordu. Testten önce sunucuda zaten bulunan önceden sıkıştırılmış dosyalar (uygulama ekibinin `.gz` / `.br`'si) böylece kalıcı olarak kayboluyor ya da başka seviyeyle değişmiş kalıyordu. Artık mevcut yan dosyalar silme ya da üretimden önce koşunun yedek dizinine (içerik ve izinleriyle) alınır, geri almada geri yüklenir (`cp -p` + `cmp` + atomik `mv`). Yan dosya yolunda sembolik bağ ya da değiştirilmiş dizin izlenmez; yedek başka bir dizine aitse geri alma yapılmaz ve yedek korunur (`hata`). Belgeler: `docs/NGINX-YUK-TESTI.md`, playbook README.
+- Test: `nginx-loadtest-ayna.test.js` (mevcut `.gz` / `.br` geri yüklenir, yeni dosya silinir, sembolik bağ izlenmez; Linux'ta koşar).
+
 ### Added (Server Hub › Bulgular: "elle doğrulandı, burada bulgu yok", 2026-12-09)
 
 - **İstek:** "Retirement Analizi sekmesinde bulguyu doğrulama var. Aynı şey Bulgular sekmesinde de olsun." Bulgular'da her satırın "İşlem" kolonunda **Bulgu yok (elle)…** düğmesi: zorunlu notla (en az 5 karakter: neye bakıldı, neden bulgu yok) kaydedilir. Kim / ne zaman / not tutulur; **Geri al** onaylıdır. Yalnız Admin (Server Hub zaten Admin'e açık).

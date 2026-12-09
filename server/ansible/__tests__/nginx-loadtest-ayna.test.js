@@ -37,6 +37,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
+const { BASH } = require('./fixtures/kabuk.cjs');
 const path = require('node:path');
 const Module = require('node:module');
 const { PLAYBOOKS, abs } = require('../paths.cjs');
@@ -46,11 +49,11 @@ const DIR = process.env.NGINX_LOADTEST_AYNA || AYNA;
 
 // Ayna degistiginde: dosyalari Ansible deposuyla ESLE, sonra bu listeyi guncelle (sha256sum).
 const BEKLENEN = {
-  'README.md': '79d4baa89b1125fe5c13460bb743b3261c8a255e180be1d468c481e70a566458',
+  'README.md': 'e8bb69bfc983c72ca5c27a04061bf0f59a3bd945b2d556ad723177f89c8aea5f',
   'files/arac_hazirla.sh': 'ef1a342b21bcad90fa0b858769ad41a9a1e788422ee39dac8b174205ea55772b',
   'files/cpu_kaydedici.sh': 'f3bb50a522c0dbf3037271cb255e3b26bf5a18a3a1dfd82695d86d32d13d9ac5',
   'files/durdur.sh': '087f8976083058175bceb4ee7a1fd9982d3072ca126f3ebd4bc96f0b627460cd',
-  'files/hazirlik.sh': 'd1bd74929e91ac46c6015a0381316d4fb23ca9ef230ddf10ef3bfae65f8122b2',
+  'files/hazirlik.sh': '0b6b7a607909db7d9ac1fd75e3b2494e56e6e03bd019d03306f7f891967843c7',
   'files/kos.sh': '8ae555b1141c8966bd02a2615b91ea89a92f07fe52a498edea39dfae9bb4a7e7',
   'files/on_kontrol.sh': '845c52ffa9450e400783fb4683ced4136455e868fa395158468848590a821fce',
   'files/wrk_kos.sh': '04aa87da9f790f4010abb7557a4ff8171b00b9dde3cc5fc8219f3cc387dd88d2',
@@ -467,4 +470,102 @@ test('NA7 Portal EKSTRA_ANAHTARLAR + ARAC_EKSTRA_ANAHTARLAR = aynadaki README de
     [...tablo].sort(),
     'Portal EKSTRA_ANAHTARLAR README / playbook sozlesmesiyle ayni degil (eksik/fazla anahtar son kapida red ya da yok sayilir)'
   );
+});
+
+test('NA8b hazirlik rollback: mevcut gzip/brotli, yeni dosya ve yarim hata', (t) => {
+  const gnuMv = spawnSync('mv', ['--version'], { encoding: 'utf8' });
+  if (process.platform === 'win32' || !gnuMv.stdout?.includes('GNU coreutils')) {
+    t.skip('GNU coreutils mv gerekli (Linux hedefi)');
+    return;
+  }
+  const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'hz-assets-'));
+  t.after(() => fs.rmSync(kok, { recursive: true, force: true }));
+  const pref = path.join(kok, 'nginx');
+  const uyg = path.join(kok, 'applications');
+  const dizin = path.join(uyg, 'test-app');
+  const ust = path.join(kok, '.portal_yuktesti');
+  const yedek = path.join(ust, 'hazirlik');
+  for (const d of [dizin, yedek, path.join(pref, 'conf'), path.join(pref, 'conf.d')]) {
+    fs.mkdirSync(d, { recursive: true });
+  }
+  const konf = ['conf.d/default.conf', 'conf/gzip.conf', 'conf/brotli.conf'];
+  const bayt = 'ayni konf';
+  const sha = crypto.createHash('sha256').update(bayt).digest('hex');
+  const meta = konf.map((ad, i) => {
+    fs.writeFileSync(path.join(pref, ad), bayt);
+    return `o${i + 1}\t${sha}\nu${i + 1}\t${sha}`;
+  });
+  const metaYaz = () => {
+    fs.writeFileSync(path.join(yedek, 'meta'), `kosu\t7\ndizin\t${dizin}\n${meta.join('\n')}\n`);
+    fs.writeFileSync(path.join(yedek, 'kanit'), '');
+  };
+  metaYaz();
+  const gzip = path.join(dizin, 'a.js.gz');
+  const brotli = path.join(dizin, 'a.js.br');
+  const yeni = path.join(dizin, 'b.js.gz');
+  fs.writeFileSync(path.join(dizin, 'a.js'), 'yeni kaynak a');
+  fs.writeFileSync(path.join(dizin, 'b.js'), 'yeni kaynak b');
+  fs.writeFileSync(gzip, Buffer.from([1, 2, 255]), { mode: 0o640 });
+  fs.writeFileSync(brotli, Buffer.from([3, 4, 254]), { mode: 0o604 });
+  const an = new Date('2025-01-01T00:00:00Z');
+  fs.utimesSync(gzip, an, an);
+  fs.utimesSync(brotli, an, an);
+  const gor = (p) => {
+    const { uid, gid, mode, mtimeMs } = fs.statSync(p);
+    return [
+      crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'),
+      mode,
+      uid,
+      gid,
+      mtimeMs
+    ];
+  };
+  const once = [gor(gzip), gor(brotli)];
+  const kos = (kip, ek = {}) =>
+    spawnSync(BASH, [path.join(DIR, 'files/hazirlik.sh'), kip], {
+      encoding: 'utf8',
+      timeout: 10000,
+      env: {
+        ...process.env,
+        NGINX_PREFIX: pref,
+        UYGULAMA_KOK: uyg,
+        UST: ust,
+        DIZIN: dizin,
+        KOSU_ID: '7',
+        PROTOKOL: 'h1',
+        AE: 'gzip',
+        SEVIYE: '3',
+        STATIK: '1',
+        SONUC: path.join(kok, 'sonuc'),
+        ...ek
+      }
+    });
+  const hazir = kos('dosyalar');
+  assert.equal(hazir.status, 0, hazir.stdout + hazir.stderr);
+  assert.equal(fs.existsSync(brotli), false);
+  assert.ok(fs.existsSync(yeni));
+  const geri = kos('geri_al');
+  assert.equal(geri.status, 0, geri.stdout + geri.stderr);
+  assert.deepEqual([gor(gzip), gor(brotli)], once);
+  assert.equal(fs.existsSync(yeni), false);
+
+  fs.mkdirSync(yedek);
+  metaYaz();
+  const bin = path.join(kok, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'gzip'), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
+  const yarim = kos('dosyalar', { PATH: `${bin}${path.delimiter}${process.env.PATH}` });
+  assert.equal(yarim.status, 1, yarim.stdout + yarim.stderr);
+  assert.match(yarim.stdout, /SONUC\tFAIL\tgzip basarisiz/);
+  assert.equal(fs.existsSync(brotli), false);
+  fs.symlinkSync(gzip, brotli);
+  const engelli = kos('geri_al');
+  assert.equal(engelli.status, 1, engelli.stdout + engelli.stderr);
+  assert.match(engelli.stdout, /SONUC\tFAIL\tyan dosyalar geri alinamadi/);
+  assert.ok(fs.lstatSync(brotli).isSymbolicLink());
+  assert.ok(fs.existsSync(path.join(yedek, 'yan_dosyalar', 'a.js.br')));
+  fs.unlinkSync(brotli);
+  const yarimGeri = kos('geri_al');
+  assert.equal(yarimGeri.status, 0, yarimGeri.stdout + yarimGeri.stderr);
+  assert.deepEqual([gor(gzip), gor(brotli)], once);
 });
