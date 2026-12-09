@@ -90,14 +90,14 @@
       {
         "tur": "portal",
         "ad": "AWX sağlık kontrolü",
-        "dosya": "server/ansible/runner.cjs:2668",
+        "dosya": "server/ansible/runner.cjs:2666",
         "nasil": "UPDATE last_checked_at/last_status/last_response_ms",
         "ne_zaman": "Periyodik sağlık kontrolü"
       },
       {
         "tur": "portal",
         "ad": "Admin > AWX sunucuları aç/kapat",
-        "dosya": "server/ansible/runner.cjs:2878",
+        "dosya": "server/ansible/runner.cjs:2876",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
       }
@@ -109,7 +109,7 @@
       },
       {
         "ad": "Admin AWX sunucu yönetimi /api/ansible/awx-servers/yonetim",
-        "dosya": "server/ansible/runner.cjs:2783"
+        "dosya": "server/ansible/runner.cjs:2781"
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
@@ -126,7 +126,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis / genel launch (performSsLaunch)",
-        "dosya": "server/ansible/runner.cjs:4229",
+        "dosya": "server/ansible/runner.cjs:4227",
         "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:6100)",
         "ne_zaman": "Her iş başlatmada"
       },
@@ -193,7 +193,7 @@
     "okuyanlar": [
       {
         "ad": "Ansible iş geçmişi ekranı GET /api/ansible/history",
-        "dosya": "server/ansible/runner.cjs:6639"
+        "dosya": "server/ansible/runner.cjs:6637"
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
@@ -226,7 +226,7 @@
       {
         "tur": "portal",
         "ad": "Genel iş durumu ucu (job-status) arşivleme",
-        "dosya": "server/ansible/runner.cjs:6979",
+        "dosya": "server/ansible/runner.cjs:6977",
         "nasil": "iş terminal duruma geçince bir kez INSERT (varsa atla)",
         "ne_zaman": "İş durumu sorgulandığında, iş bitmişse"
       },
@@ -349,7 +349,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis Survey Tasarımcısı kaydet",
-        "dosya": "server/ansible/runner.cjs:3598",
+        "dosya": "server/ansible/runner.cjs:3596",
         "nasil": "upsert (UPDATE, yoksa INSERT :2928)",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -364,7 +364,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis önbelleği ve launch",
-        "dosya": "server/ansible/runner.cjs:3554"
+        "dosya": "server/ansible/runner.cjs:3552"
       },
       {
         "ad": "Smart/OCO kapısı",
@@ -389,7 +389,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis ayar kaydı öncesi yedek",
-        "dosya": "server/ansible/runner.cjs:3583",
+        "dosya": "server/ansible/runner.cjs:3581",
         "nasil": "her kayıttan önce önceki veriyi INSERT",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -404,11 +404,11 @@
     "okuyanlar": [
       {
         "ad": "Ayar geçmişi listesi (son 30)",
-        "dosya": "server/ansible/runner.cjs:5128"
+        "dosya": "server/ansible/runner.cjs:5126"
       },
       {
         "ad": "Geri yükleme",
-        "dosya": "server/ansible/runner.cjs:5169"
+        "dosya": "server/ansible/runner.cjs:5167"
       }
     ],
     "saklama": "yok (sinirsiz buyur, küçük JSON)",
@@ -425,7 +425,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis kart düzenleme",
-        "dosya": "server/ansible/runner.cjs:3485",
+        "dosya": "server/ansible/runner.cjs:3483",
         "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2838)",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -440,7 +440,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis sayfası",
-        "dosya": "server/ansible/runner.cjs:3386"
+        "dosya": "server/ansible/runner.cjs:3384"
       },
       {
         "ad": "AWX sunucu bağımlılık kontrolü",
@@ -480,7 +480,7 @@
       },
       {
         "ad": "Self Servis kart yükleme (taşınanlar)",
-        "dosya": "server/ansible/runner.cjs:3396"
+        "dosya": "server/ansible/runner.cjs:3394"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -2433,7 +2433,7 @@
     "okuyanlar": [
       {
         "ad": "GET /api/ansible/clusters (Ansible Info, AI)",
-        "dosya": "server/ansible/runner.cjs:3046",
+        "dosya": "server/ansible/runner.cjs:3044",
         "uzerinden": "server/ansible/ocp-store.cjs"
       },
       {
@@ -2943,7 +2943,7 @@
       },
       {
         "ad": "Smart onay eslesmesi",
-        "dosya": "server/ansible/runner.cjs:6436"
+        "dosya": "server/ansible/runner.cjs:6434"
       },
       {
         "ad": "AWX sunucu bagimlilik",
@@ -3123,7 +3123,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/ear_envanter/ear_envanter.yml (Server Hub — Uygulama Envanteri) ham dosyaları; Portal /sw'den alıp yazar",
-        "dosya": "server/server-hub/ear-envanter-alim.cjs:1487",
+        "dosya": "server/server-hub/ear-envanter-alim.cjs:1483",
         "nasil": "koşu+host başına delete+insert",
         "ne_zaman": "Haftalık zamanlayıcı (ear-envanter-poller.cjs) veya elle / AWX'ten başlatılan koşu"
       }
@@ -3188,7 +3188,7 @@
       {
         "tur": "portal",
         "ad": "Uygulama Envanteri alımı",
-        "dosya": "server/server-hub/ear-envanter-alim.cjs:1494",
+        "dosya": "server/server-hub/ear-envanter-alim.cjs:1490",
         "nasil": "yoksa INSERT (tekilleştirme)",
         "ne_zaman": "Koşu alımında"
       },
@@ -3252,7 +3252,7 @@
       {
         "tur": "portal",
         "ad": "Uygulama Envanteri alımı",
-        "dosya": "server/server-hub/ear-envanter-alim.cjs:1502",
+        "dosya": "server/server-hub/ear-envanter-alim.cjs:1498",
         "nasil": "yeni set için INSERT",
         "ne_zaman": "Koşu alımında"
       }
@@ -3281,7 +3281,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/ear_envanter/ear_envanter.yml sonucu, Portal yazar",
-        "dosya": "server/server-hub/ear-envanter-alim.cjs:1493",
+        "dosya": "server/server-hub/ear-envanter-alim.cjs:1489",
         "nasil": "koşu+host başına delete+insert",
         "ne_zaman": "Tarama koşusu alımında"
       }
@@ -3310,7 +3310,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/ear_envanter/ear_envanter.yml sonucu, Portal yazar",
-        "dosya": "server/server-hub/ear-envanter-alim.cjs:1495",
+        "dosya": "server/server-hub/ear-envanter-alim.cjs:1491",
         "nasil": "koşu+host başına delete+insert",
         "ne_zaman": "Tarama koşusu alımında"
       }
@@ -3350,7 +3350,7 @@
     "okuyanlar": [
       {
         "ad": "Reboot Kontrolu > Patch Set Analizi (snapshot kaynagi)",
-        "dosya": "server/server-hub/patch-analizi.cjs:656"
+        "dosya": "server/server-hub/patch-analizi.cjs:676"
       },
       {
         "ad": "Reboot Kontrolu listesi/detay/rapor",
