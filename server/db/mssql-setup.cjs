@@ -1049,6 +1049,34 @@ const TABLES = [
       )`
   },
   {
+    // Server Hub Bulgular "elle dogrulandi, burada bulgu yok" (2026-12-09; bulgu-kontrol.cjs). Anahtar bulgunun
+    // kimligi (sunucu|alan|kod|hedef, assess.cjs bulguAnahtarla); imza o anki kanitin izi: kanit degisirse isaret
+    // uygulanmaz (bulgu yeniden sayilir). sonuc BULGU_YOK. Geri alma satiri siler (gecmiste kalir).
+    name: 'server_hub_bulgu_kontrol',
+    sql: `
+      CREATE TABLE server_hub_bulgu_kontrol (
+        anahtar       NVARCHAR(400) NOT NULL PRIMARY KEY,
+        sonuc         NVARCHAR(16)  NOT NULL,
+        aciklama      NVARCHAR(1000) NOT NULL,
+        imza          CHAR(32)      NOT NULL,
+        isaretleyen   NVARCHAR(128) NOT NULL,
+        isaretlendi   DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+      )`
+  },
+  {
+    name: 'server_hub_bulgu_kontrol_gecmisi',
+    sql: `
+      CREATE TABLE server_hub_bulgu_kontrol_gecmisi (
+        id            INT IDENTITY(1,1) PRIMARY KEY,
+        anahtar       NVARCHAR(400) NOT NULL,
+        sonuc         NVARCHAR(16)  NOT NULL,
+        aciklama      NVARCHAR(1000) NULL,
+        imza          CHAR(32)      NULL,
+        isaretleyen   NVARCHAR(128) NOT NULL,
+        zaman         DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+      )`
+  },
+  {
     // Server Hub tablolarinin ORTAK kayitli gorunumleri (2026-11-07, server-hub/gorunumler.cjs): Admin
     // kaydeder, Server Hub'i acan herkes gorur. ekran + ad tekil; gorunum JSON (suzgec + siralama +
     // kolonlar), veri DEGIL.

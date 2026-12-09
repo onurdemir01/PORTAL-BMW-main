@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Server Hub › Bulgular: "elle doğrulandı, burada bulgu yok", 2026-12-09)
+
+- **İstek:** "Retirement Analizi sekmesinde bulguyu doğrulama var. Aynı şey Bulgular sekmesinde de olsun." Bulgular'da her satırın "İşlem" kolonunda **Bulgu yok (elle)…** düğmesi: zorunlu notla (en az 5 karakter: neye bakıldı, neden bulgu yok) kaydedilir. Kim / ne zaman / not tutulur; **Geri al** onaylıdır. Yalnız Admin (Server Hub zaten Admin'e açık).
+- **Etki:** doğrulanan bulgu hiçbir sayaçta, kartta ya da sunucu durumunda sayılmaz (seviye "sorun yok"; Admin'in "Kurallar & Limitler"deki "sorun yok"u ile aynı anlam, ama yalnız O bulgu için). Bulgular'da varsayılan gizlidir; **Elle doğrulananlar (N)** süzgeci yalnız onları gösterir. Sunucu panelinde satırda "✓ elle doğrulandı, bulgu yok (kim · tarih)".
+- **Kanıt imzalı** (Retirement Analizi'ndeki elle kontrol deseni): kayıt bulgunun o anki metninin imzasını taşır. Veri değişirse (yeni değer, bayat kanıt, şema okunamadı eki) işaret **düşer**, bulgu yeniden sayılır ve "önceki elle kontrol: veri değişti (kim · tarih)" notu görünür; eski doğrulama yeni duruma sessizce uygulanmaz. Bulgunun kimliği sunucu + alan + kod + hedef (JVM / nesil / vhost / EAR); eylem ve tazelik kapılarından önce hesaplanır, eylem kalksa da değişmez.
+- **Okunamadı ≠ yok:** kayıtlar okunamazsa işaretler uygulanmaz ve ekran bant gösterir; yazım 424 döner. Bulgu kalktıysa ya da kanıtı siz bakarken değiştiyse 409.
+- **Depo:** Portal DB `server_hub_bulgu_kontrol` + `server_hub_bulgu_kontrol_gecmisi` (karar + geçmiş tek işlem; veri kataloğunda). Uçlar `PUT /api/server-hub/bulgu-kontrol`, `GET /api/server-hub/bulgu-kontrol/gecmis`; denetim kaydı `bulgu_kontrol`.
+- Test: `bulgu-kontrol.test.js` BK1-BK7 (kimlik, katman, `assess` bütünlüğü + bayat kanıtta düşme, depo doğrulaması ve tek işlem, okunamadı, uç 424 / 409 / 200), `bulgu-elle-kontrol.test.tsx` BE1-BE6. Mutasyon: imzayı yok sayan, 'ok' atamayan, anahtarı kapılardan sonra hesaplayan ve gizlemeyen 4 mutantın 4'ü öldü.
+
 ### Fixed (SPA sürüm ve Eşitle yalnız uygulamanın ağ sınıfının Nginx filolarına bakar, 2026-12-09)
 
 - **Hata:** Sürüm hükmü (Uygulamalar › Sürüm, Özet'teki OpenShift karşılaştırması, S3) ve Eşitle uygulamanın paketinin bulunduğu BÜTÜN yeni PROD Nginx filolarına bakıyordu. Intranet uygulamanın internet Nginx'inde (Glomo / Glomo dışı) kalmış artık paketi sürüm sayılıyor, "sunucularda farklı" / "geride" gibi yanıltıcı hüküm üretiyor ve Eşitle o filoyu aday gösteriyordu (intranet uygulama internet Nginx'ine kurulabilirdi); internet uygulama için tersi de geçerliydi.

@@ -557,11 +557,13 @@ function hesapla() {
     // { okunamadi } doner, degerlendirme dusmez (o kaynaga dayanan bulgu uretilmez).
     // Seviye degisiklikleri bulgu uretilirken uygulanir; ayarlar okunamazsa varsayilanlar (ekran soyler).
     // ayarlar.oku ayni Promise.all'da (2026-11-14): ayri bir sirali tur yolculugu degil.
-    const [{ tableMissing, data }, ear, capraz, ayar] = await Promise.all([
+    // Elle kontrol kayitlari (Bulgular "burada bulgu yok", bulgu-kontrol.cjs) ayni turda; null = okunamadi.
+    const [{ tableMissing, data }, ear, capraz, ayar, elleKontroller] = await Promise.all([
       loadLatest(),
       earSonDurum(),
       caprazVeri(),
-      ayarlar.oku()
+      ayarlar.oku(),
+      require('./bulgu-kontrol.cjs').kontrolleriOku()
     ]);
     const t1 = Date.now();
     const value = tableMissing
@@ -570,9 +572,14 @@ function hesapla() {
           tableMissing: false,
           ...assess(
             { ...data, ear, capraz },
-            { seviyeler: ayar.seviyeler, kokYoksay: ayar.kokYoksay }
+            { seviyeler: ayar.seviyeler, kokYoksay: ayar.kokYoksay, elleKontroller }
           )
         };
+    // okunamadi != yok: kayitlar okunamazsa katman uygulanmadi (ekran soyler, yazim 424).
+    value.elleKontrol = {
+      okunamadi: elleKontroller === null,
+      sayi: elleKontroller ? elleKontroller.size : 0
+    };
     value.ayar = {
       okunamadi: ayar.okunamadi === true,
       seviyeDegisen: Object.keys(ayar.seviyeler).length
@@ -1174,6 +1181,7 @@ function initServerHub(app) {
         staleFleet: a.staleFleet || null,
         schemaUnknown: a.schemaUnknown === true,
         taramadanDusen: a.summary?.taramadanDusen || null,
+        elleKontrol: a.elleKontrol || null,
         findings: bulgulariKatmanla(a.hosts, flattenFindings(a.hosts))
       });
     } catch (err) {
@@ -1787,6 +1795,21 @@ function initServerHub(app) {
         });
       } catch {
         // denetim kaydi yazilamadi: islem yine tamam
+      }
+    }
+  });
+
+  // ── BULGU ELLE KONTROL (2026-12-09) ── Bulgular: "elle dogrulandi, burada bulgu yok" (bulgu-kontrol.cjs).
+  require('./bulgu-kontrol.cjs').mount(router, {
+    getAssessment: (fresh) => getAssessment(fresh === true),
+    onbellekSil,
+    audit: (req, detail) => {
+      try {
+        require('../audit/index.cjs').auditPortal(req, 'server_hub', {
+          detail: JSON.stringify(detail)
+        });
+      } catch {
+        /* best-effort */
       }
     }
   });

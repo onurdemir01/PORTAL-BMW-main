@@ -3490,6 +3490,56 @@
   },
   {
     "db": "Portal",
+    "tablo": "server_hub_bulgu_kontrol",
+    "amac": "Server Hub Bulgular sekmesinde 'elle dogrulandi, burada bulgu yok' isaretleri: bulgu anahtari, not, kim; kanit imzasi degisirse isaret uygulanmaz (bulgu yeniden sayilir).",
+    "alan": "Server Hub",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "Server Hub bulgu elle kontrol isaretle/geri al",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:73",
+        "nasil": "anahtar basina upsert (INSERT :77), geri almada DELETE (:72)",
+        "ne_zaman": "Admin elle (Bulgular sekmesi)"
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "Server Hub degerlendirmesi (elle kontrol katmani)",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:28"
+      }
+    ],
+    "saklama": "anlik goruntu",
+    "notlar": "",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
+    "tablo": "server_hub_bulgu_kontrol_gecmisi",
+    "amac": "Bulgu elle kontrollerinin tum gecmisi (geri alinanlar dahil).",
+    "alan": "Server Hub",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "Server Hub bulgu elle kontrol",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:85",
+        "nasil": "her isaretlemede INSERT",
+        "ne_zaman": "Admin eylemi"
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "Bulgu elle kontrol gecmisi",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:98"
+      }
+    ],
+    "saklama": "yok (sinirsiz buyur)",
+    "notlar": "",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
     "tablo": "server_hub_retire_kontrol",
     "amac": "Server Hub'daki retirement (kullanilmiyor) etiketlerinin manuel kontrolu: Dogrulandi ya da Yanlis Alarm, kim isaretledi; kanit degisirse 'veri degisti' olur.",
     "alan": "Server Hub",
