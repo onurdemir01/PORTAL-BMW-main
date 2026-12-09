@@ -61,7 +61,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "8d168fbd82"
+    logx_playbook_revision: "e1d4c9b84c"
     # `namespace` BIR JINJA GLOBAL'IDIR — degiskeniniz degil.
     #
     # Burada eskiden `namespace | default('')` yaziyordu. `namespace` extra_var olarak
