@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (sondaki virgül: Prettier `trailingComma` ölçüldü, `none` kalıyor, 2026-12-09)
+
+- K19 profili (her dilin bütün kuralları) birbirinin aynası olan iki eski kuralı birlikte açık tutar: S1537 (`comma-dangle: never`) ve S3723 (`always-multiline`). Her çok satırlı yapı ikisinden birine takılır; `kalite/tum-kurallar.json` çelişen kuralı kapatmaz, ikisinin de parametresi yok.
+- Yerel ölçüm: ağaç `trailingComma: all` ile biçimlenince (1594 kod dosyası) S3723 14 334 → 0, S1537 0 → 14 339; K19 toplamı 44 679 (tavan 44 624, kırmızı). Biçim değişikliği kokuyu azaltmıyor, yalnız kuraldan kurala taşıyor; yeni kodun sondaki virgül kokusu da S1537 olarak sürerdi. `.prettierrc` `none` kalır; gerekçe ve ölçüm `eslint.config.js`'deki biçim notunda.
+
 ### Added (BMW Hub › Reboot Kontrolü › Patch Set Analizi: Patch Remediation ön kontrolü, 2026-12-09)
 
 - **İstek:** sunucu, uygulama, Web / Apache, App, OS Patch Set ve snapshot bilgisini analiz edip (1) Web ↔ App bağımlılığı ve snapshot uygunluğu, (2) yedekli sunucuların aynı patch set'te olması, (3) genel anomaliler için uyarı ve aksiyon önerisi; yalnız verilen veriyle, tahmin etmeden, doğrulanamayanı başarılı saymadan, hiçbir değişiklik yapmadan.
