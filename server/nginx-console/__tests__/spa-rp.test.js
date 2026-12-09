@@ -23,7 +23,7 @@ const {
   YANIT_VARSAYILAN,
   YANIT_BOS_DIZI
 } = require('../spa-discovery.cjs');
-const { rpTanimlari, normLoc, pencereSaat, KODLAR } = require('../spa-rp.cjs');
+const { rpTanimlari, rpYerOzeti, normLoc, pencereSaat, KODLAR } = require('../spa-rp.cjs');
 const { internetRpHosts, tierOfHost } = require('../../audit/nginx-hosts.cjs');
 const { sunucuListesi } = require('../../util/kurum-ayari.cjs');
 const { migrationGroups } = require('../../audit/nginx-migration.cjs');
@@ -2011,6 +2011,29 @@ test('SR25 uc nokta: sema sorgusu dusunce tablolar "okunamadi" (yok DEGIL); tabl
   );
 });
 
+// SR25b (2026-12-08): route envanteri trafik kolonlari sonradan eklendi. Uc kolonun hepsi yoksa adlari sorguya
+// yazilmaz (derleme aninda 'Invalid column name' envanteri de dusururdu); traffic_days yoksa NULL secilir.
+test('SR25b uc nokta: route envanteri trafik kolonlari semaya gore secilir; yoksa kolon-yok, sema dusunce okunamadi', async () => {
+  const inv = (sq) => sorgusu(sq, 'BMW_Openshift_Route_Inventory').t;
+  let sq = sahteDb({ sema: { rtr: 3, rtd: 4 } });
+  let r = await hesapla();
+  assert.equal(r.envTrafikKolonu, 'var');
+  assert.ok(
+    inv(sq).includes('traffic_status, traffic_req_total, traffic_conn_total, traffic_days')
+  );
+  sq = sahteDb({ sema: { rtr: 3, rtd: null } });
+  await hesapla();
+  assert.ok(inv(sq).includes('CAST(NULL AS INT) AS traffic_days'));
+  sq = sahteDb({ sema: { rtr: 2 } });
+  r = await hesapla();
+  assert.equal(r.envTrafikKolonu, 'kolon-yok');
+  assert.ok(!inv(sq).includes('traffic_'), 'olmayan trafik kolonu sorguya yazildi');
+  sahteDb({ dus: ['sema'] });
+  assert.equal((await hesapla()).envTrafikKolonu, 'okunamadi');
+  sahteDb({ sema: { rtr: 3 }, dus: ['envanter'] });
+  assert.equal((await hesapla()).envTrafikKolonu, 'okunamadi');
+});
+
 // YALNIZ ARK (kullanici, 2026-11-11): "SPA'ler sadece ve sadece ARK OpenShift cluster'larinda bulunuyor;
 // diger cluster'larla hicbir iliski / gosterim gerekmez." Kesif isi butun jump server'lari tarar; ARK disi
 // satirlar uc noktada hesaba girmeden atilir. k/n paydasi da yalniz ARK (eskiden env bazli payda hosting /
@@ -2266,7 +2289,7 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
   // Envanter ve Dynatrace sorgulari yoksaNull ile sarili (eskiden .catch(() => []) idi).
   assert.match(
     govde,
-    /yoksaNull\(\s*query\(\s*`SELECT cluster_name, namespace_name, route_name, route_address, termination_type FROM dbo\.BMW_Openshift_Route_Inventory`/,
+    /yoksaNull\(\s*query\(\s*`SELECT cluster_name, namespace_name, route_name, route_address, termination_type\$\{envTrafikSec\} FROM dbo\.BMW_Openshift_Route_Inventory`/,
     'route envanteri hatasi null a cevrilmiyor'
   );
   // Dynatrace: hata null'a cevrilir VE secim CLUSTER basina yapilir (tablonun tekil anahtari
@@ -2296,7 +2319,11 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
     );
   }
   // 2026-10-06: altinci arguman cluster katalogu (kapsam oraninin paydasi).
-  assert.ok(govde.includes('buildSpaDiscovery(disc, inv, usage, runs, rpKaynak, katalog)'));
+  assert.ok(
+    govde.includes(
+      'buildSpaDiscovery(disc, inv, usage, runs, rpKaynak, katalog, { envTrafikKolonu })'
+    )
+  );
   assert.match(
     src,
     /router\.get\(\s*'\/spa-discovery',\s*spaCache\.middleware,\s*spaKesfiUcu\s*\);/,
@@ -2900,4 +2927,335 @@ test('SR-RS6 servis basina RP istegi (2026-12-08, RVP Durumu): her servis kendi 
     [cel.agCelisme, cel.rp, cel.rpServis, cel.rpCelismeServis],
     [true, 'uygulanamaz', undefined, ['KART', 'OPENBANKING']]
   );
+});
+
+// SR-RS7 (2026-12-08, kullanici: "hangi /<Location>/ olarak tanimlanmis ve bu location yuk aliyor mu"): rpYer
+// location basina istek; tanimli uygulamada kendi ortaminin tanimlarindan, celiskili intranet uygulamada da yazilir.
+test('SR-RS7 location basina RP istegi (rpYer): tanimli ve celiskili uygulamada yol + istek; dizin conf.d adi', () => {
+  const cfg = [
+    LOC('ORNGXT33', 'kart-test', 'kart-ui'),
+    LOC('ORNGXT34', 'kart-test', 'kart-ui', { vhost: 'OB-TEST', service: 'OPENBANKING' })
+  ];
+  const trf = [
+    TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { req_7d: 5, req_24h: 1, first_seen: ESKI }),
+    TRF('ORNGXT34', 'OB-TEST', '/kart-ui/', { first_seen: ESKI })
+  ];
+  const a = istekOf(trf, cfg);
+  assert.deepEqual(
+    a.rpYer.map((y) => [y.servis, y.yer, y.durum, y.req7]),
+    [
+      ['KART', '/kart-ui/', 'var', 5],
+      ['OPENBANKING', '/kart-ui/', 'yok', 0]
+    ]
+  );
+  // Celiski: intranet uygulama internet RP'de tanimli; location ve istegi yine yazilir (uygulama karari uygulanamaz).
+  const disc = [A('intra-ui', 'kart-test', { termination: 'reencrypt' })];
+  const cel = by(
+    run(
+      disc,
+      K({
+        cfg: [{ ...cfg[0], application: 'intra-ui', location_path: '/designer/' }],
+        trf: [
+          TRF('ORNGXT33', 'KART-TEST', '/designer/', { req_7d: 7, req_24h: 2, first_seen: ESKI })
+        ]
+      })
+    )
+  )['intra-ui'];
+  assert.equal(cel.rpIstek, 'uygulanamaz');
+  assert.deepEqual(
+    cel.rpYer.map((y) => [y.servis, y.yer, y.durum, y.req7]),
+    [['KART', '/designer/', 'var', 7]]
+  );
+});
+
+test('SR-RS7b rpYerOzeti: ayni (servis, ortam, yer) hostlar arasi toplanir; dizin tanimi conf.d dosyasiyla; olculemedi sayisiz', () => {
+  const t = (req7) => ({
+    durum: req7 ? 'var' : 'sifir',
+    req7,
+    req24: 0,
+    son: null,
+    pencereSa: 200
+  });
+  const y = rpYerOzeti(
+    [
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'A',
+        yol: 'include',
+        location: '/x/',
+        esles: 'kesin',
+        trafik: t(3)
+      },
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'B',
+        yol: 'include',
+        location: '/x/',
+        esles: 'kesin',
+        trafik: t(4)
+      },
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'C',
+        yol: 'dizin',
+        location: 'ns/app',
+        conf: 'app-ns.conf',
+        esles: 'kesin',
+        trafik: t(0)
+      },
+      {
+        servis: null,
+        env: 'PROD',
+        host: 'D',
+        yol: 'include',
+        location: '/y/',
+        esles: 'kesin',
+        trafik: { durum: 'olculemedi' }
+      }
+    ],
+    { PROD: [] }
+  );
+  assert.deepEqual(y, [
+    { servis: null, env: 'PROD', yer: '/y/', durum: 'olculemedi' },
+    { servis: 'GLOMO', env: 'PROD', yer: '/x/', durum: 'var', req7: 7 },
+    { servis: 'GLOMO', env: 'PROD', yer: 'conf.d/app-ns.conf', durum: 'yok', req7: 0 }
+  ]);
+  // Ortamin taranmayan RP hostu varsa 0 alt sinirdir: 'yok' degil 'kismi'.
+  const k = rpYerOzeti(
+    [
+      {
+        servis: 'GLOMO',
+        env: 'PROD',
+        host: 'C',
+        yol: 'include',
+        location: '/z/',
+        esles: 'kesin',
+        trafik: t(0)
+      }
+    ],
+    { PROD: ['E'] }
+  );
+  assert.equal(k[0].durum, 'kismi');
+});
+
+// SR-ET1..3 (2026-12-08, kullanici: route_inventory isinin traffic_status / traffic_req_total / traffic_conn_total
+// kolonlari SPA Uygulamalari > Uygulamalar'da ek kolon): route KENDI cluster'inin envanter satiriyla eslenir,
+// olculmeyen route varken toplam alt sinir; kolon yok / envanter okunamadi uygulamaya yazilmaz, yanitta tek alan.
+const { envTrafikKaydi, envTrafikOzeti, YANIT_SUNUCU_ICI } = require('../spa-discovery.cjs');
+
+test('SR-ET1 envTrafikKaydi / envTrafikOzeti: ACTIVE / IDLE / kismi; yorumlanamayan satir olculmedi sayilir', () => {
+  const k = (s, r, c, g) =>
+    envTrafikKaydi({
+      traffic_status: s,
+      traffic_req_total: r,
+      traffic_conn_total: c,
+      traffic_days: g
+    });
+  assert.deepEqual(k(' active ', '60', 60, '1'), { durum: 'ACTIVE', req: 60, conn: 60, gun: 1 });
+  assert.deepEqual(k('IDLE', 0, 0, null), { durum: 'IDLE', req: 0, conn: 0, gun: null });
+  for (const bozuk of [
+    k('UNKNOWN', 1, 1),
+    k('ACTIVE', null, 1),
+    k('ACTIVE', '', 1),
+    k('IDLE', 0, 'x'),
+    k(null, 0, 0)
+  ]) {
+    assert.equal(bozuk, null, 'yorumlanamayan satir olculmus sayildi');
+  }
+  const A_ = { durum: 'ACTIVE', req: 60, conn: 70, gun: 1 };
+  const I_ = { durum: 'IDLE', req: 0, conn: 0, gun: 1 };
+  assert.deepEqual(envTrafikOzeti([A_, I_]), { durum: 'ACTIVE', req: 60, conn: 70, gun: 1 });
+  assert.deepEqual(envTrafikOzeti([I_, I_]), { durum: 'IDLE', req: 0, conn: 0, gun: 1 });
+  // Olculmeyen route varken hepsi IDLE: "IDLE" DENMEZ (kismi), sayilar alt sinir (olculen / toplam).
+  assert.deepEqual(envTrafikOzeti([I_, null]), {
+    durum: 'kismi',
+    req: 0,
+    conn: 0,
+    olculen: 1,
+    toplam: 2,
+    gun: 1
+  });
+  assert.deepEqual(envTrafikOzeti([A_, null]).durum, 'ACTIVE');
+  assert.deepEqual(envTrafikOzeti([A_, null]).toplam, 2);
+  assert.deepEqual(envTrafikOzeti([null, null]), { durum: 'olculemedi', sebep: 'envanterde-yok' });
+  // Pencereler farkliysa ya da bir kismi bilinmiyorsa tek gun YAZILMAZ (toplam yanlis etiketlenmesin).
+  const A7 = { durum: 'ACTIVE', req: 1000, conn: 5, gun: 7 };
+  assert.deepEqual(envTrafikOzeti([A7, I_]), {
+    durum: 'ACTIVE',
+    req: 1000,
+    conn: 5,
+    gunKarisik: true,
+    gunMin: 1,
+    gunMax: 7
+  });
+  const karisik = envTrafikOzeti([A7, { ...I_, gun: null }]);
+  assert.equal(karisik.gun, undefined);
+  assert.equal(karisik.gunKarisik, true);
+  assert.deepEqual([karisik.gunMin, karisik.gunMax], [7, 7]);
+  const bilinmez = envTrafikOzeti([{ ...I_, gun: null }]);
+  assert.equal(bilinmez.gun, undefined);
+  assert.equal(bilinmez.gunKarisik, undefined);
+});
+
+test('SR-ET3 adres yedegi tek anlamli degilse kardes route sayisi kopyalanmaz (2026-12-08 inceleme)', () => {
+  const R = (route, workload = 'kart') =>
+    D({ cluster: 'c1', namespace: 'kart-prod', route, host: 'kart.apps', workload });
+  const satir = (route_name, ek = {}) => ({
+    cluster_name: 'c1',
+    namespace_name: 'kart-prod',
+    route_name,
+    route_address: 'kart.apps',
+    traffic_status: 'ACTIVE',
+    traffic_req_total: 1000,
+    traffic_conn_total: 50,
+    traffic_days: 1,
+    ...ek
+  });
+  const ozet = (disc, inv) =>
+    buildSpaDiscovery(disc, inv, [], [], K(), null, { envTrafikKolonu: 'var' }).apps.find(
+      (a) => a.application === 'kart'
+    ).envTrafik;
+  // Path tabanli ayni host: yalniz kart-ui'nin satiri var -> kart-api OLCULMEDI, toplam iki kez sayilmaz.
+  assert.deepEqual(ozet([R('kart-ui'), R('kart-api')], [satir('kart-ui')]), {
+    durum: 'ACTIVE',
+    req: 1000,
+    conn: 50,
+    olculen: 1,
+    toplam: 2,
+    gun: 1
+  });
+  // Adi olan ama yorumlanamayan satir adres yedegine DUSMEZ (kardesinin sayisini almaz).
+  assert.deepEqual(
+    ozet(
+      [R('kart-ui'), R('kart-api')],
+      [
+        satir('kart-ui', { traffic_status: 'IDLE', traffic_req_total: 5, traffic_conn_total: 2 }),
+        satir('kart-api', { traffic_status: null })
+      ]
+    ),
+    { durum: 'kismi', req: 5, conn: 2, olculen: 1, toplam: 2, gun: 1 }
+  );
+  // Adreste iki envanter satiri (paylasilan adres): adla eslesmeyen route adrese dusmez.
+  assert.deepEqual(ozet([R('yeni-ad')], [satir('eski-1'), satir('eski-2')]), {
+    durum: 'olculemedi',
+    sebep: 'envanterde-yok'
+  });
+  // Adreste kesifte iki route var, envanterde tek sahipsiz satir: ikisine de yazilmaz (iki kez sayilirdi).
+  assert.deepEqual(ozet([R('yeni-1'), R('yeni-2')], [satir('eski-ad')]), {
+    durum: 'olculemedi',
+    sebep: 'envanterde-yok'
+  });
+  // Adres satirinin route'u kesifte BASKA adreste yasiyor (sahipli): yeni route ona dusmez.
+  const Rh = (route, host) =>
+    D({ cluster: 'c1', namespace: 'kart-prod', route, host, workload: 'kart' });
+  assert.deepEqual(
+    ozet([Rh('eski-ad', 'eski.apps'), Rh('yeni-ad', 'kart.apps')], [satir('eski-ad')]),
+    {
+      durum: 'ACTIVE',
+      req: 1000,
+      conn: 50,
+      olculen: 1,
+      toplam: 2,
+      gun: 1
+    }
+  );
+  // Kendi adli satiri yorumlanamayan route, adresteki sahipsiz satira da dusmez: olculmedi kalir.
+  assert.deepEqual(
+    ozet(
+      [R('yeni-ad')],
+      [satir('yeni-ad', { route_address: 'baska.apps', traffic_status: null }), satir('eski-ad')]
+    ),
+    { durum: 'olculemedi', sebep: 'envanterde-yok' }
+  );
+  // Tek anlamli adres yedegi (route yeniden adlandirilmis) hala eslenir.
+  assert.deepEqual(ozet([R('yeni-ad')], [satir('eski-ad')]), {
+    durum: 'ACTIVE',
+    req: 1000,
+    conn: 50,
+    gun: 1
+  });
+});
+
+test('SR-ET2 buildSpaDiscovery: route kendi cluster satiriyla eslenir; kolon yok / okunamadi uygulamaya yazilmaz; govdede yok', () => {
+  const disc = [
+    D({
+      cluster: 'orocpprod1',
+      namespace: 'kart-prod',
+      route: 'kart-ui',
+      host: 'kart-ui.apps',
+      workload: 'kart-ui'
+    }),
+    D({
+      cluster: 'orocpprod2',
+      namespace: 'kart-prod',
+      route: 'kart-ui',
+      host: 'kart-ui.apps',
+      workload: 'kart-ui'
+    })
+  ];
+  const inv = (ek) => [
+    {
+      cluster_name: 'orocpprod1',
+      namespace_name: 'kart-prod',
+      route_name: 'kart-ui',
+      route_address: 'kart-ui.apps',
+      termination_type: 'passthrough',
+      traffic_status: 'ACTIVE',
+      traffic_req_total: 60,
+      traffic_conn_total: 61,
+      traffic_days: 1
+    },
+    ...ek
+  ];
+  const app = (r) => r.apps.find((a) => a.application === 'kart-ui');
+  // Yalniz prod1'in satiri var: prod2 olculmedi -> toplam alt sinir (baska cluster'in satiri prod2'ye yazilmaz).
+  const r1 = buildSpaDiscovery(disc, inv([]), [], [], K(), null, { envTrafikKolonu: 'var' });
+  assert.equal(r1.envTrafikKolonu, 'var');
+  assert.deepEqual(app(r1).envTrafik, {
+    durum: 'ACTIVE',
+    req: 60,
+    conn: 61,
+    olculen: 1,
+    toplam: 2,
+    gun: 1
+  });
+  // Adres yedegi (route adi farkli) ayni cluster'da eslenir.
+  const r2 = buildSpaDiscovery(
+    disc,
+    inv([
+      {
+        cluster_name: 'orocpprod2',
+        namespace_name: 'kart-prod',
+        route_name: 'baska',
+        route_address: 'kart-ui.apps',
+        traffic_status: 'IDLE',
+        traffic_req_total: 0,
+        traffic_conn_total: 0,
+        traffic_days: 1
+      }
+    ]),
+    [],
+    [],
+    K(),
+    null,
+    { envTrafikKolonu: 'var' }
+  );
+  assert.deepEqual(app(r2).envTrafik, { durum: 'ACTIVE', req: 60, conn: 61, gun: 1 });
+  // Kolon yok / sema okunamadi / envanter okunamadi: uygulamaya yazilmaz, yanitta tek neden.
+  const yok = buildSpaDiscovery(disc, inv([]), [], [], K(), null, { envTrafikKolonu: 'kolon-yok' });
+  assert.equal(yok.envTrafikKolonu, 'kolon-yok');
+  assert.equal(app(yok).envTrafik, undefined);
+  assert.equal(
+    buildSpaDiscovery(disc, null, [], [], K(), null, { envTrafikKolonu: 'var' }).envTrafikKolonu,
+    'okunamadi'
+  );
+  assert.equal(buildSpaDiscovery(disc, inv([]), [], [], K()).envTrafikKolonu, 'kolon-yok');
+  // HTTP govdesine yazilmaz (yanit butcesi; SPA Ozeti satirina gider).
+  assert.ok(YANIT_SUNUCU_ICI.includes('envTrafik'));
+  const govde = spaYanitGovdesi(r1);
+  assert.equal(govde.apps.find((a) => a.application === 'kart-ui').envTrafik, undefined);
+  assert.equal(govde.envTrafikKolonu, 'var');
 });

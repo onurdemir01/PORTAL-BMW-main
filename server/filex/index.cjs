@@ -282,7 +282,8 @@ function initFileX(app) {
         templateId,
         extraVars,
         '',
-        req.session?.user
+        req.session?.user,
+        { kaynak: 'FileX' }
       );
 
       try {

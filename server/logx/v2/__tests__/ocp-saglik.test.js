@@ -275,7 +275,12 @@ test('OH3b pod durumu: on denetim, yoklama, cikti', async (t) => {
     label_selector: 'app=odeme'
   };
   assert.deepEqual(s.on.mock.calls[0].arguments, [3, 77, beklenen, { label: 'ocp_pod_status' }]);
-  assert.deepEqual(s.baslat.mock.calls[0].arguments, [77, beklenen, 'atlama-1']);
+  assert.deepEqual(s.baslat.mock.calls[0].arguments, [
+    77,
+    beklenen,
+    'atlama-1',
+    { kaynak: 'Admin › OCP pod durumu', kullanici: undefined }
+  ]);
   assert.equal(s.durum.mock.callCount(), 3);
 
   const s2 = podKur(t, { kayitSatiri: {}, sablon: '12', durumlar: ['successful'] });

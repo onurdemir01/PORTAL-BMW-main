@@ -116,12 +116,15 @@ import {
   sorunOku,
   sorunYaz,
   rvpDurumu,
+  envTrafikKarari,
   esitleCsv,
   esitleDurumu,
   surumKarsilastirmasi,
   ESKI_SORUN_ADI,
   SORUN_SECENEKLERI,
   type NginxKarari,
+  nginxAyarKarari,
+  type RvpYer,
   type ServisDurumu,
   type SorunSecim,
   type SurumKarsilastirma
@@ -1518,6 +1521,36 @@ function IstekYediHucre({ k }: Readonly<{ k: IstekKarari }>) {
   );
 }
 
+/** Route envanteri trafik hücresi (Trafik Durumu / İstek / Bağlantı). */
+function EnvTrafikHucre({ k, testId }: Readonly<{ k: Karar; testId: string }>) {
+  return (
+    <Hucre ipucu={k.ipucu}>
+      <span className="tabular-nums" data-testid={testId}>
+        <KararMetni k={{ ...k, ipucu: '' }} />
+      </span>
+    </Hucre>
+  );
+}
+
+/** RVP location satırları: yol (ortamı farklı / bilinmiyorsa ortamıyla) + o location'ın isteği. */
+function RvpYerler({ yerler }: Readonly<{ yerler: readonly RvpYer[] }>) {
+  return (
+    <>
+      {yerler.map((y) => (
+        <span
+          key={`${y.yer}|${y.ortam}`}
+          className="block pl-2 text-[11px]"
+          data-testid="rvp-yer"
+          title={y.istek.ipucu}
+        >
+          <code style={{ color: 'var(--text-secondary)' }}>{y.yer}</code>
+          {y.ortamDisi ? ` (${y.ortamDisi})` : ''} <KararMetni k={{ ...y.istek, ipucu: '' }} />
+        </span>
+      ))}
+    </>
+  );
+}
+
 /**
  * RVP Durumu (2026-12-08): uygulamanın tanımlı olduğu her internet reverse proxy servisi (okunur adla) ve o
  * servisin isteği; tanımlı değil / ölçülemedi / kapsam dışı tek karar (spaUygulamaPaketSaf rvpDurumu).
@@ -1538,6 +1571,7 @@ ${x.istek.ipucu}`}
             {x.ad}
           </span>{' '}
           <KararMetni k={{ ...x.istek, ipucu: '' }} />
+          <RvpYerler yerler={x.yerler} />
         </span>
       ))}
       {r.adsiz > 0 && (
@@ -1546,6 +1580,7 @@ ${x.istek.ipucu}`}
         </span>
       )}
       {r.tek && <KararMetni k={r.tek} />}
+      <RvpYerler yerler={r.adsizYerler} />
     </span>
   );
 }
@@ -1676,8 +1711,25 @@ function EkipHucre({ oz }: Readonly<{ oz: OzetBagi }>) {
 // Ağ | İstek (7g) | Sürüm (Nginx / OpenShift) | Ekip | RVP Durumu | Eşitle. Route, Nginx ve Sorun kolonları kalktı
 // (route envanteri, Nginx servis eşitliği ve sorun nedenleri satır açılımında; Sorun süzgeci yerinde). Eski kayıtlı
 // görünümdeki bilinmeyen kolon atlanır (gorunumOku).
+// 2026-12-08 (kullanıcı: route_inventory job'ının traffic_status / traffic_req_total / traffic_conn_total kolonları "ek
+// kolon olarak"): İstek (7g)'den sonra Trafik Durumu | Trafik İstek | Trafik Bağlantı (gizlenebilir).
+// 2026-12-08 (kullanıcı: "her bir uygulama satırında no_cache_js_files ve cors değişkenleri var mı"): RVP Durumu'ndan
+// sonra CORS | NO_CACHE (gizlenebilir; Nginx filoları sekmeleriyle aynı ölçüm).
 type KolonId =
-  'namespace' | 'uygulama' | 'ortam' | 'ag' | 'istek' | 'surum' | 'ekip' | 'rvp' | 'esitle';
+  | 'namespace'
+  | 'uygulama'
+  | 'ortam'
+  | 'ag'
+  | 'istek'
+  | 'trafikDurum'
+  | 'trafikIstek'
+  | 'trafikBaglanti'
+  | 'surum'
+  | 'ekip'
+  | 'rvp'
+  | 'cors'
+  | 'noCache'
+  | 'esitle';
 interface KolonTanim {
   id: KolonId;
   baslik: string;
@@ -1721,6 +1773,32 @@ const KOLONLAR: readonly KolonTanim[] = [
       'Son 7 gün, yalnız OpenShift router route metriği (Thanos / Prometheus; uygulamanın tüm uzun route’ları, PROD). Route düzeyi karar veremezse ölçülemedi; ölçülemedi "0" değildir.'
   },
   {
+    id: 'trafikDurum',
+    baslik: 'Trafik Durumu',
+    alt: 'route envanteri',
+    gizlenebilir: true,
+    ipucu:
+      "Route envanterinin traffic_status'u (route_inventory job'ı): uygulamanın route'larından biri ACTIVE ise ACTIVE, hepsi IDLE ise IDLE. Ölçülmeyen route varken \"IDLE\" denmez (IDLE kısmi). Pencere ipucunda."
+  },
+  {
+    id: 'trafikIstek',
+    baslik: 'Trafik İstek',
+    alt: 'route envanteri',
+    sag: true,
+    gizlenebilir: true,
+    ipucu:
+      "Route envanterinin traffic_req_total'ı: uygulamanın route'larının toplamı (her route kendi cluster'ında). Ölçülmeyen route varken \"≥ N\" (alt sınır)."
+  },
+  {
+    id: 'trafikBaglanti',
+    baslik: 'Trafik Bağlantı',
+    alt: 'route envanteri',
+    sag: true,
+    gizlenebilir: true,
+    ipucu:
+      "Route envanterinin traffic_conn_total'ı: uygulamanın route'larının toplamı. Passthrough route'ta yalnız bağlantı sayılır (HTTP isteği görülmez)."
+  },
+  {
     id: 'surum',
     baslik: 'Sürüm',
     alt: 'Nginx / OpenShift',
@@ -1739,6 +1817,21 @@ const KOLONLAR: readonly KolonTanim[] = [
     baslik: 'RVP Durumu',
     ipucu:
       'Uygulamanın tanımlı olduğu internet reverse proxy servis(ler)i ve her servisin son 7 gündeki isteği (RP access log). Yalnız internet SPA; intranet "—".'
+  },
+  {
+    id: 'cors',
+    baslik: 'CORS',
+    gizlenebilir: true,
+    ipucu:
+      'Uygulamanın Nginx CORS map\'i: izinli origin sayısı, tüm originler (*) ya da yok. Yeni PROD Nginx filolarındaki tanımdan (Nginx filoları › Internet / Intranet ile aynı ölçüm); birden çok serviste farklıysa servis başına. Tanımı olmayan ya da PROD dışı "—" ("yok" demek değil).'
+  },
+  {
+    id: 'noCache',
+    baslik: 'NO_CACHE',
+    alt: 'NO_CACHE_JS_FILES',
+    gizlenebilir: true,
+    ipucu:
+      'Uygulamanın NO_CACHE_JS_FILES değişkeni: var (önbelleğe alınmayan JS dosyaları ipucunda) ya da yok. Yeni PROD Nginx filolarındaki tanımdan; birden çok serviste farklıysa servis başına. Tanımı olmayan ya da PROD dışı "—" ("yok" demek değil).'
   },
   {
     id: 'esitle',
@@ -1765,6 +1858,36 @@ interface SatirGirdisi {
   oz: OzetBagi;
   istek: IstekKarari;
   k?: NgSpaRpKapsam | null;
+  /** CORS / NO_CACHE kararları (SABİT referans: servis envanteri gelene kadar aynı nesne). */
+  ayar: NginxAyarlari;
+}
+
+/** Satırın CORS ve NO_CACHE_JS_FILES kararları. */
+interface NginxAyarlari {
+  cors: NginxKarari;
+  noCache: NginxKarari;
+}
+
+/** CORS / NO_CACHE hücresi: tek karar ya da servis başına (servisler arasında farklıysa). */
+function AyarHucre({ n, testId }: Readonly<{ n: NginxKarari; testId: string }>) {
+  return (
+    <span className="flex flex-col gap-0.5" data-testid={testId}>
+      {n.servisler.map((x) => (
+        <span
+          key={x.ad}
+          className="whitespace-nowrap"
+          data-servis={x.ad}
+          title={x.k.ipucu || undefined}
+        >
+          <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {x.ad}
+          </span>{' '}
+          <KararMetni k={{ ...x.k, ipucu: '' }} />
+        </span>
+      ))}
+      {n.tek && <KararMetni k={n.tek} />}
+    </span>
+  );
 }
 
 function hucreIcerigi(id: KolonId, g: SatirGirdisi): ReactNode {
@@ -1789,12 +1912,22 @@ function hucreIcerigi(id: KolonId, g: SatirGirdisi): ReactNode {
       return <AgHucre a={a} />;
     case 'istek':
       return <IstekYediHucre k={g.istek} />;
+    case 'trafikDurum':
+      return <EnvTrafikHucre k={envTrafikKarari(oz).durum} testId="trafik-durum" />;
+    case 'trafikIstek':
+      return <EnvTrafikHucre k={envTrafikKarari(oz).istek} testId="trafik-istek" />;
+    case 'trafikBaglanti':
+      return <EnvTrafikHucre k={envTrafikKarari(oz).baglanti} testId="trafik-baglanti" />;
     case 'surum':
       return <SurumHucre s={surumKarsilastirmasi(oz, a.env)} />;
     case 'ekip':
       return <EkipHucre oz={oz} />;
     case 'rvp':
       return <RvpHucre a={a} k={g.k} />;
+    case 'cors':
+      return <AyarHucre n={g.ayar.cors} testId="cors" />;
+    case 'noCache':
+      return <AyarHucre n={g.ayar.noCache} testId="no-cache" />;
     case 'esitle':
       return <EsitleHucre oz={oz} ortam={a.env} />;
   }
@@ -1929,6 +2062,7 @@ const SpaSatir = memo(function SpaSatir({
   oz,
   istek,
   k,
+  ayar,
   onSec,
   surum,
   tabloHesap,
@@ -1940,7 +2074,7 @@ const SpaSatir = memo(function SpaSatir({
   baglar,
   onOpen
 }: SpaSatirProps) {
-  const g: SatirGirdisi = { a, acik, oz, istek, k };
+  const g: SatirGirdisi = { a, acik, oz, istek, k, ayar };
   return (
     <Fragment>
       <tr
@@ -2126,18 +2260,23 @@ function KolonMenusu({
 
 // ── CSV (2026-12-04) ──────────────────────────────────────────────────────────────────────
 // Önce tablonun sütunları (aynı sırada; 2026-12-08 düzeni), sonra satır açılımındaki ayrıntılar (eski CSV'nin sütunları). Ölçülemeyen
-// hiçbir hücre 0 yazmaz: karar metni ya da kod ("ölçülemedi", "kısmi", "≥ N", "kapsam-disi").
+// hiçbir hücre düz 0 yazmaz: karar metni ya da kod ("ölçülemedi", "0 (3 gün)", "≥ N", "N bağlantı", "kapsam-disi").
 const CSV_BASLIK = [
   'namespace',
   'uygulama',
   'ortam',
   'ag_sinifi',
   'istek_7g',
+  'trafik_durumu',
+  'trafik_istek',
+  'trafik_baglanti',
   'nginx_surumu',
   'openshift_surumu',
   'surum_hukmu',
   'ekip',
   'rvp_durumu',
+  'cors',
+  'no_cache_js_files',
   'esitleme',
   'route_kapsami',
   'nginx',
@@ -2173,7 +2312,8 @@ function csvSatiri(
   bagOf: (x: NgSpaApp) => OzetBagi,
   ist: IstekKarari,
   nginxOf: (x: NgSpaApp) => NginxKarari,
-  npIndeks: ReadonlyMap<string, readonly NgSpaApp[]>
+  npIndeks: ReadonlyMap<string, readonly NgSpaApp[]>,
+  ayar: NginxAyarlari
 ): (string | number)[] {
   const oz = bagOf(a);
   const np = npKarsiliklari(a, npIndeks);
@@ -2208,11 +2348,16 @@ function csvSatiri(
     a.env || '',
     // Sinifi olculemeyen 'olculemedi' (internet / intranet DEGIL).
     a.agSinifi?.deger || 'olculemedi',
-    // OLCULEMEYEN SATIRA 0 YAZILMAZ: karar metni ("ölçülemedi", "kısmi", "≥ N").
+    // OLCULEMEYEN SATIRA DUZ 0 YAZILMAZ: karar metni ("ölçülemedi", "0 (3 gün)" = yalnız 3 gün ölçüldü, "≥ N").
     ist.metin === '…' ? '' : ist.metin,
+    // Route envanteri trafiği: ölçülemeyen 'olculemedi', alt sınır '>=N' (0 uydurulmaz).
+    ...envTrafikKarari(oz).csv,
     ...surumKarsilastirmasi(oz, a.env).csv,
     ekip,
     rvpDurumu(a).csv,
+    // CORS / NO_CACHE: tanımı olmayan ya da PROD dışı '—' (yok DEGIL), ölçülemeyen 'ölçülemedi'.
+    ayar.cors.csv === '…' ? '' : ayar.cors.csv,
+    ayar.noCache.csv === '…' ? '' : ayar.noCache.csv,
     // Eşitle sütunu: fark olan filolar (taze ölçüm); fark yoksa boş; ölçülemeyen kod.
     esitleCsv(esitleDurumu(oz, a.env)),
     routeKapsami(a).metin,
@@ -2436,6 +2581,38 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
     }
     return m;
   }, [tumApps, bagOf, servisDurumu]);
+  const ayarlar = useMemo(() => {
+    const m = new Map<string, NginxAyarlari>();
+    for (const a of tumApps) {
+      const oz = bagOf(a);
+      const k = ozetAnahtari(a.namespace, a.application);
+      m.set(anahtar(a), {
+        cors: nginxAyarKarari('cors', oz, a.env, servisDurumu, k),
+        noCache: nginxAyarKarari('noCache', oz, a.env, servisDurumu, k)
+      });
+    }
+    return m;
+  }, [tumApps, bagOf, servisDurumu]);
+  const ayarOf = useCallback(
+    (a: NgSpaApp): NginxAyarlari =>
+      ayarlar.get(anahtar(a)) || {
+        cors: nginxAyarKarari(
+          'cors',
+          bagOf(a),
+          a.env,
+          servisDurumu,
+          ozetAnahtari(a.namespace, a.application)
+        ),
+        noCache: nginxAyarKarari(
+          'noCache',
+          bagOf(a),
+          a.env,
+          servisDurumu,
+          ozetAnahtari(a.namespace, a.application)
+        )
+      },
+    [ayarlar, bagOf, servisDurumu]
+  );
   const nginxOf = useCallback(
     (a: NgSpaApp) =>
       nginxler.get(anahtar(a)) ||
@@ -2587,9 +2764,9 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
     downloadCsv(
       ortam === 'tumu' ? 'spa_uygulamalari' : `spa_uygulamalari_${ortam}`,
       [...CSV_BASLIK],
-      satirlar.map((a) => csvSatiri(a, bagOf, istekOf(a), nginxOf, npIndeks))
+      satirlar.map((a) => csvSatiri(a, bagOf, istekOf(a), nginxOf, npIndeks, ayarOf(a)))
     );
-  }, [satirlar, ortam, bagOf, istekOf, nginxOf, npIndeks]);
+  }, [satirlar, ortam, bagOf, istekOf, nginxOf, npIndeks, ayarOf]);
 
   const rs = data?.summary;
   // HICBIR route ESLESMEDI: "SPA yok" DEGIL, "bakamadik". Ilk uretim kosusunda 4532 route'un
@@ -2873,6 +3050,7 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
                 oz={bagOf(a)}
                 istek={istekOf(a)}
                 k={data?.rpKapsam}
+                ayar={ayarOf(a)}
                 onSec={onSec}
                 surum={surum}
                 tabloHesap={data?.hesaplandi}

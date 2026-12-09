@@ -204,7 +204,8 @@ function initLogX(app) {
       const launch = await runnerMod.launchJob(
         Number(templateId),
         { target_hosts: hostname },
-        hostname
+        hostname,
+        { kaynak: 'LogX › Playbook (v1)', kullanici: req.session?.user }
       );
 
       let attempts = 0;

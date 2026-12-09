@@ -12,6 +12,7 @@ import type {
   PaketFiloId,
   PaketFiloSunucu,
   PaketSecim,
+  SpaOzetFilo,
   SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { FILO_ADI } from './spaEnvanterOzetSaf';
@@ -39,13 +40,28 @@ export function esitleFilolari(satir: SpaOzetSatir | null | undefined): PaketFil
     return [];
   }
   const ocpFark = OCP_FARK.has(satir.ocpSurum?.durum ?? '');
-  return satir.deploy.bulunduguFilolar.filter(filoMu).filter((id) => {
+  // Yalnız ağ sınıfının filoları (2026-12-09): intranet uygulama internet Nginx'ine eşitlenmez. Eski sunucu
+  // yanıtında alan yok: sınıfa göre burada süzülür.
+  const sinif = satir.deploy.surumFilolari ?? sinifFilolari(satir.deploy);
+  return sinif.filter(filoMu).filter((id) => {
     const surumler = new Set(
       (satir.surum?.filolar?.[id]?.varyantlar ?? []).map((v) => v.version).filter(Boolean)
     );
     const eksik = (satir.deploy?.filolar?.[id]?.yok ?? 0) > 0;
     return surumler.size > 1 || eksik || (ocpFark && surumler.size > 0);
   });
+}
+
+/** Eski sunucu yanıtı için: bulunduğu filolardan ağ sınıfının filoları (sunucu sinifFilolari ile aynı kural). */
+function sinifFilolari(d: NonNullable<SpaOzetSatir['deploy']>): SpaOzetFilo[] {
+  const b = d.beklenenFilo;
+  if (b === 'intranet') {
+    return d.bulunduguFilolar.filter((id) => id === 'intranet');
+  }
+  if (b) {
+    return d.bulunduguFilolar.filter((id) => id !== 'intranet');
+  }
+  return d.bulunduguFilolar;
 }
 
 export interface EsitleHedefi {

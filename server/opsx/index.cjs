@@ -624,7 +624,8 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
     templateId,
     extraVars,
     limit,
-    req.session?.user
+    req.session?.user,
+    { kaynak: `OpsX › Keşif (${keyName})` }
   );
   try {
     const db = require('../db/index.cjs');
@@ -784,7 +785,8 @@ async function opsxIsiBaslat({
       templateId,
       extraVars,
       limitValue,
-      req.session?.user
+      req.session?.user,
+      { kaynak: 'OpsX' }
     );
   } catch (e) {
     const st = Number(e?.status);

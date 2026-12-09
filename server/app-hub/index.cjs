@@ -350,7 +350,9 @@ function createRouter() {
         { label: keyName }
       );
       const runner = require('../ansible/runner.cjs');
-      const job = await runner.launchJobOnServer(serverId, templateId, kur.extraVars, '', u);
+      const job = await runner.launchJobOnServer(serverId, templateId, kur.extraVars, '', u, {
+        kaynak: 'Application Hub › OCP canlı okuma'
+      });
       try {
         await require('../db/index.cjs').query(
           `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,

@@ -491,7 +491,8 @@ function initLogXv2(app) {
       // envanter disi her sunucu adi 400 ile reddedilir (anti-TOCTOU).
       const allowManual = req.body?.allowManual === true;
       const { job, manualHosts, manualApp } = await legacy.discover(row, app, hosts, {
-        allowManual
+        allowManual,
+        tetikleyen: currentUser(req)
       });
 
       // ELLE GIRILEN UYGULAMA ADI DA DENETIME YAZILIR. Sunucu icin bu zaten
@@ -547,7 +548,9 @@ function initLogXv2(app) {
       for (const e of ortamlar) {
         await restrictions.assertEnvAllowed(e, currentUser(req));
       }
-      const job = await legacy.transfer(row, req.body?.selected || []);
+      const job = await legacy.transfer(row, req.body?.selected || [], {
+        tetikleyen: currentUser(req)
+      });
       res.json({ ok: true, jobId: job.id });
     })
   );
@@ -602,7 +605,7 @@ function initLogXv2(app) {
       const row = await loadOwnedRequest(req);
       const girdi = row.input_json ? JSON.parse(row.input_json) : {};
       await restrictions.assertEnvAllowed(girdi.env, currentUser(req));
-      const job = await ocp.discoverNamespaces(row);
+      const job = await ocp.discoverNamespaces(row, { tetikleyen: currentUser(req) });
       res.json({ ok: true, jobId: job.id });
     })
   );
@@ -622,7 +625,7 @@ function initLogXv2(app) {
       for (const ns of namespaces || []) {
         await assertNamespaceAllowed(input, ns, currentUser(req));
       }
-      const job = await ocp.discoverApps(row, namespaces);
+      const job = await ocp.discoverApps(row, namespaces, { tetikleyen: currentUser(req) });
       res.json({ ok: true, jobId: job.id });
     })
   );
@@ -854,7 +857,7 @@ function initLogXv2(app) {
       for (const t of list) {
         await assertNamespaceAllowed(input, t?.namespace, currentUser(req));
       }
-      const job = await ocp.discoverFetch(row, list);
+      const job = await ocp.discoverFetch(row, list, { tetikleyen: currentUser(req) });
       res.json({ ok: true, jobId: job.id });
     })
   );
@@ -1036,7 +1039,11 @@ function initLogXv2(app) {
     asyncRoute(async (req, res) => {
       const { namespace, labelSelector } = req.body || {};
       res.json(
-        await require('./ocp-health.cjs').podStatus(req.params.id, { namespace, labelSelector })
+        await require('./ocp-health.cjs').podStatus(req.params.id, {
+          namespace,
+          labelSelector,
+          kullanici: req.session?.user
+        })
       );
     })
   );

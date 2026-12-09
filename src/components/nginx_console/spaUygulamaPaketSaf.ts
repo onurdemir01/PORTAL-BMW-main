@@ -30,10 +30,12 @@ import type {
 import { fmtNumber } from '@/utils/datetime';
 import { npMini, npTaramaMetni, ocpSebebi } from './spaEnvanterOzetSaf';
 import {
+  corsKarari,
   esitlikKarari,
   farkliSunucular,
   internetServisAnahtari,
   kaynakNotu,
+  noCacheKarari,
   SERVIS_COZULEMEDI,
   servisAdi,
   type Karar,
@@ -314,6 +316,102 @@ export function servisEsitligi(g: NginxServisGirdisi): Karar {
     };
   }
   return k;
+}
+
+/** CORS / NO_CACHE_JS_FILES sütunu hangi ölçümü okur. */
+export type NginxAyar = 'cors' | 'noCache';
+const AYAR_ADI: Record<NginxAyar, string> = { cors: 'CORS', noCache: 'NO_CACHE_JS_FILES' };
+
+/**
+ * CORS ve NO_CACHE sütunları (Uygulamalar, 2026-12-08, kullanıcı: "her bir uygulama satırında no_cache_js_files ve
+ * cors değişkenleri var mı"). Kaynak Nginx filoları › Internet / Intranet sekmeleriyle AYNI ölçüm (servis envanteri,
+ * cors-nocache.cjs; hücre kararları corsKarari / noCacheKarari): uygulamanın yeni PROD Nginx filolarında tanımlı
+ * olduğu HER servis. Bütün servislerde aynı karar tek hücre (servis adları ipucunda); farklıysa servis başına.
+ *   PROD dışı              -> "—" soluk (yalnız PROD Nginx filoları ölçülür)
+ *   servis envanteri yok   -> ölçülemedi (sebebiyle)
+ *   PROD, servis tanımı yok -> özet satırının Nginx kurulum hükmüne göre (Nginx sütunuyla çelişmesin): Nginx'te yok
+ *                             -> "—" soluk; Nginx'te var ama servis tanımı bulunamadı ya da kurulum ölçülemedi /
+ *                             özet yok -> ölçülemedi (ölçülmemiş veriden yokluk çıkarılmaz)
+ * Ölçülemeyen hiçbir zaman "yok" ya da "—" yazmaz.
+ */
+export function nginxAyarKarari(
+  tur: NginxAyar,
+  b: OzetBagi,
+  ortam: string | null,
+  servis: ServisDurumu,
+  anahtar: string
+): NginxKarari {
+  const ad = AYAR_ADI[tur];
+  const prod = b.durum === 'satir' ? b.satir.ortam === 'prod' : prodMu(ortam);
+  if (!prod) {
+    return tekKarar(
+      kKarar({
+        metin: '—',
+        soluk: true,
+        ipucu: `${ad} yalnız PROD Nginx filolarında (yeni PROD Nginx sunucularındaki tanımdan) okunur.`
+      })
+    );
+  }
+  if (servis.durum === 'yukleniyor') {
+    return tekKarar(kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }));
+  }
+  if (servis.durum === 'hata') {
+    return tekKarar(kOlculemedi(`Nginx servis envanteri okunamadı: ${servis.sebep}`));
+  }
+  const l = servis.harita.get(anahtar) || [];
+  if (!l.length) {
+    return tekKarar(tanimsizAyar(b, ad));
+  }
+  const servisler = l.map((g) => ({
+    ad: servisEtiketi(g),
+    k: tur === 'cors' ? corsKarari(g.r.cors) : noCacheKarari(g.r.noCache)
+  }));
+  const ilk = servisler[0].k;
+  if (servisler.every((x) => x.k.metin === ilk.metin && x.k.ton === ilk.ton)) {
+    const k = {
+      ...ilk,
+      ipucu: `${ad} · ${servisler.map((x) => x.ad).join(', ')}\n${servisler
+        .map((x) => (servisler.length > 1 ? `${x.ad}: ${x.k.ipucu}` : x.k.ipucu))
+        .join('\n')}`
+    };
+    return { servisler: [], tek: k, csv: k.metin };
+  }
+  return {
+    servisler,
+    tek: null,
+    csv: servisler.map((x) => `${x.ad}: ${x.k.metin}`).join('; ')
+  };
+}
+
+/** PROD uygulamanın servis envanterinde tanımı yokken CORS / NO_CACHE: Nginx kurulum hükmüne göre. */
+function tanimsizAyar(b: OzetBagi, ad: string): Karar {
+  if (b.durum === 'yukleniyor') {
+    return kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' });
+  }
+  if (b.durum === 'hata') {
+    return kOlculemedi(
+      `SPA özeti okunamadı: ${b.sebep}; Nginx kurulumu bilinmiyor, ${ad} okunmadı.`
+    );
+  }
+  if (b.durum === 'satir-yok') {
+    return kOlculemedi(`Uygulama SPA özetinde yok; Nginx kurulumu bilinmiyor, ${ad} okunmadı.`);
+  }
+  const n = b.satir.nginxKurulum;
+  if (n?.durum === 'yok') {
+    return kKarar({
+      metin: '—',
+      soluk: true,
+      ipucu: `Uygulama yeni PROD Nginx filolarında kurulu değil; ${ad} sorulmaz ("yok" demek değil).`
+    });
+  }
+  if (n?.durum === 'var') {
+    return kOlculemedi(
+      `Uygulama Nginx'te kurulu, ama servis tanımı servis envanterinde bulunamadı; ${ad} okunamadı.`
+    );
+  }
+  return kOlculemedi(
+    `Nginx kurulumu ölçülemedi (bir filonun sunucusu taze ölçülemedi ya da hüküm yok); ${ad} okunamadı.`
+  );
 }
 
 /** Servis envanterinin yüklenme durumu (Uygulamalar ayrı yükler; okunamazsa yalnız Nginx hücresi etkilenir). */
@@ -643,12 +741,28 @@ export interface RvpServis {
   anahtar: string;
   ad: string;
   istek: Karar;
+  /** Servisteki tanımların location'ları ve her birinin isteği (sunucu rpYer; eski yanıtta boş). */
+  yerler: RvpYer[];
+}
+/**
+ * Tek location: yol (yeni PROD'da conf.d dosyası) + isteği. ortamDisi: tanımın ortamı uygulamanınkinden farklıysa ya da
+ * uygulamanın ortamı bilinmiyorsa (namespace'te ortam eki yok: sunucu tüm ortamların tanımlarını sayar) tanımın ortamı;
+ * yoksa aynı yol iki ortamda iki ayırt edilemez satır olurdu.
+ */
+export interface RvpYer {
+  yer: string;
+  /** Tanımın ortamı (sunucu rpYer.env; React anahtarı için). */
+  ortam: string;
+  istek: Karar;
+  ortamDisi: string | null;
 }
 export interface RvpDurumu {
   /** tanimli: servis listesi; diğerleri tek karar (tanımlı değil / ölçülemedi / kapsam dışı / —). */
   servisler: RvpServis[];
   /** Servis adı çözülemeyen tanım sayısı (servis satırı yerine ayrıca yazılır). */
   adsiz: number;
+  /** Servis adı çözülemeyen tanımların location'ları (servis satırına bağlanamaz; ayrıca yazılır). */
+  adsizYerler: RvpYer[];
   tek: Karar | null;
   /** Intranet uygulama internet RP'de tanımlı (kural ile tanım çelişiyor). */
   celisme: boolean;
@@ -697,6 +811,35 @@ export function rvpIstekKarari(durum: string | null | undefined, req7?: number |
 }
 
 /**
+ * Servisin location'ları (kullanıcı, 2026-12-08: "hangi /<Location>/ olarak tanımlanmış ve bu location yük alıyor mu").
+ * Ortam uygulamanın ortamından farklıysa işaretlenir (o tanımın isteği uygulamanın kararına girmez; K3).
+ */
+function rvpYerleri(a: NgSpaApp, servis: string | null): RvpYer[] {
+  const ortam = String(a.env || '').toUpperCase();
+  return (a.rpYer || [])
+    .filter((y) => (y.servis || null) === servis)
+    .map((y) => ({
+      yer: y.yer,
+      ortam: y.env || '',
+      istek: rvpIstekKarari(y.durum, y.req7),
+      ortamDisi: y.env && (!ortam || y.env.toUpperCase() !== ortam) ? y.env : null
+    }));
+}
+
+/** CSV location listesi: "/designer/: istek var · 12, /x/ (TEST): istek yok". */
+function rvpYerCsv(yerler: readonly RvpYer[]): string {
+  return yerler
+    .map((y) => `${y.yer}${y.ortamDisi ? ` (${y.ortamDisi})` : ''}: ${y.istek.metin}`)
+    .join(', ');
+}
+
+/** CSV: "Glomo: istek var · 12 [/designer/: istek var · 12]". */
+function rvpServisCsv(x: RvpServis): string {
+  const yer = rvpYerCsv(x.yerler);
+  return `${x.ad}: ${x.istek.metin}${yer ? ` [${yer}]` : ''}`;
+}
+
+/**
  * RVP Durumu (kullanıcı, 2026-12-08): "tanımlıysa hangi reverse proxy servisinde/servislerinde tanımlı olduğu
  * yazılsın ve istek alıyor mu belli olsun". Servis başına istek sunucudan (`rpServisIstek`); eski sunucu yanıtında
  * alan yoksa tek servisli uygulamada uygulama düzeyi istek, çok servisliyse ölçülemedi (servise bölünemez).
@@ -705,7 +848,7 @@ export function rvpIstekKarari(durum: string | null | undefined, req7?: number |
  * @param nedenMetni rp = olculemedi iken okunur neden (ekran bileşeni kapsamdan kurar)
  */
 export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
-  const bos = { servisler: [], adsiz: 0, celisme: false };
+  const bos = { servisler: [], adsiz: 0, adsizYerler: [], celisme: false };
   if (a.rp === 'tanimli') {
     const adlar = a.rpServis || [];
     const servisIstek = new Map((a.rpServisIstek || []).map((x) => [x.servis, x]));
@@ -721,9 +864,10 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
           'Sunucu yanıtında servis başına istek yok (eski yanıt): servise bölünemedi.'
         );
       }
-      return { anahtar, ad: rvpServisAdi(anahtar), istek };
+      return { anahtar, ad: rvpServisAdi(anahtar), istek, yerler: rvpYerleri(a, anahtar) };
     });
     const adsiz = a.rpServisAdsiz || 0;
+    const adsizYerler = rvpYerleri(a, null);
     const tek = servisler.length
       ? null
       : kKarar({
@@ -731,13 +875,14 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
           ipucu: 'RP’de tanımlı ama servis adı çözülemedi.'
         });
     const csv = [
-      ...servisler.map((x) => `${x.ad}: ${x.istek.metin}`),
+      ...servisler.map(rvpServisCsv),
       adsiz ? `${adsiz} adsız tanım` : '',
-      tek ? tek.metin : ''
+      tek ? tek.metin : '',
+      adsizYerler.length ? `adsız [${rvpYerCsv(adsizYerler)}]` : ''
     ]
       .filter(Boolean)
       .join('; ');
-    return { servisler, adsiz, tek, celisme: false, csv };
+    return { servisler, adsiz, adsizYerler, tek, celisme: false, csv };
   }
   if (a.rp === 'tanimsiz') {
     const k = kKarar({
@@ -772,8 +917,9 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
         metin: 'çelişki',
         ton: 'kotu',
         ipucu:
-          'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor. İstek sayılmadı.'
-      })
+          'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor. İsteği location satırında; uygulamanın İstek kolonuna girmez.'
+      }),
+      yerler: rvpYerleri(a, anahtar)
     }));
     const tek = servisler.length
       ? null
@@ -782,12 +928,19 @@ export function rvpDurumu(a: NgSpaApp, nedenMetni = ''): RvpDurumu {
           ton: 'kotu',
           ipucu: 'Intranet uygulama internet RP’de tanımlı: kural ile tanım çelişiyor.'
         });
+    const adsizYerler = rvpYerleri(a, null);
     return {
       servisler,
       adsiz: 0,
+      adsizYerler,
       tek,
       celisme: true,
-      csv: tek ? tek.metin : servisler.map((x) => `${x.ad}: çelişki`).join('; ')
+      csv: [
+        tek ? tek.metin : servisler.map(rvpServisCsv).join('; '),
+        adsizYerler.length ? `adsız [${rvpYerCsv(adsizYerler)}]` : ''
+      ]
+        .filter(Boolean)
+        .join('; ')
     };
   }
   const k = kKarar({
@@ -1024,4 +1177,113 @@ export function esitleCsv(d: EsitleDurumu): string {
     default:
       return '';
   }
+}
+
+// ── Route envanteri trafiği (2026-12-08) ─────────────────────────────────────────────────────
+
+/** Uygulamalar'ın üç trafik hücresi + CSV değerleri. */
+export interface EnvTrafikKarari {
+  durum: Karar;
+  istek: Karar;
+  baglanti: Karar;
+  csv: [string, string, string];
+}
+
+const ENV_TRAFIK_SEBEP: Record<string, string> = {
+  'kolon-yok':
+    'Route envanterinde trafik kolonları yok (traffic_status / traffic_req_total / traffic_conn_total): route_inventory job’ı bu kolonları yazmıyor.',
+  okunamadi: 'Route envanteri okunamadı.',
+  'envanterde-yok':
+    'Uygulamanın route’larının hiçbiri route envanterinde (kendi cluster’ında) trafik satırıyla yok.',
+  'route-yok': 'Uygulamanın route’u yok.'
+};
+
+/** Toplamın penceresi: route'ların günü eşitse o gün; farklıysa ya da bir kısmı bilinmiyorsa "karışık". */
+function envTrafikPenceresi(e: {
+  gun?: number;
+  gunKarisik?: boolean;
+  gunMin?: number;
+  gunMax?: number;
+}): string {
+  if (e.gun != null) {
+    return `son ${fmtNumber(e.gun)} gün`;
+  }
+  if (e.gunKarisik) {
+    const aralik =
+      e.gunMin != null && e.gunMax != null && e.gunMin !== e.gunMax
+        ? `${fmtNumber(e.gunMin)}–${fmtNumber(e.gunMax)} gün`
+        : `${fmtNumber(e.gunMin ?? 0)} gün ve bilinmeyen`;
+    return `pencere karışık (route'lar farklı pencereden: ${aralik})`;
+  }
+  return 'pencere bilinmiyor';
+}
+
+/**
+ * Route envanteri trafiği (kullanıcı, 2026-12-08: "traffic_status, traffic_req_total, traffic_conn_total SPA
+ * Uygulamaları -> Uygulamalar sayfasına ek kolon"). Ölçülemeyen hücre 0 ya da IDLE yazmaz; ölçülmeyen route varken
+ * sayılar "≥ N" ve hiçbir route ACTIVE değilse "IDLE" yerine "IDLE (kısmi)".
+ */
+export function envTrafikKarari(b: OzetBagi): EnvTrafikKarari {
+  const hepsi = (k: Karar, csv: string): EnvTrafikKarari => ({
+    durum: k,
+    istek: k,
+    baglanti: k,
+    csv: [csv, csv, csv]
+  });
+  if (b.durum === 'yukleniyor') {
+    return hepsi(kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }), '');
+  }
+  if (b.durum === 'hata') {
+    return hepsi(kOlculemedi(`SPA özeti okunamadı: ${b.sebep}`), 'olculemedi');
+  }
+  if (b.durum === 'satir-yok') {
+    return hepsi(kOlculemedi('Uygulama SPA özetinde yok; trafik okunamadı.'), 'olculemedi');
+  }
+  const e = b.satir.trafik?.env;
+  if (!e) {
+    return hepsi(
+      kOlculemedi('Sunucu yanıtında route envanteri trafiği yok (eski sunucu sürümü).'),
+      'olculemedi'
+    );
+  }
+  if (e.durum === 'olculemedi') {
+    return hepsi(
+      kOlculemedi(ENV_TRAFIK_SEBEP[e.sebep] || 'Route envanteri trafiği ölçülemedi.'),
+      'olculemedi'
+    );
+  }
+  const olculen = e.olculen ?? null;
+  const toplam = e.toplam ?? null;
+  const kismi = olculen != null && toplam != null && olculen < toplam;
+  const pencere = envTrafikPenceresi(e);
+  const kapsam = kismi
+    ? `\n${fmtNumber(olculen)}/${fmtNumber(toplam)} route ölçüldü; sayı alt sınır.`
+    : '';
+  const ipucu = `Route envanteri (route_inventory), ${pencere}; uygulamanın tüm route'ları, her biri kendi cluster'ında.${kapsam}`;
+  let durum: Karar;
+  if (e.durum === 'ACTIVE') {
+    durum = kKarar({ metin: 'ACTIVE', ton: 'iyi', ipucu });
+  } else if (e.durum === 'IDLE') {
+    durum = kKarar({ metin: 'IDLE', ton: 'uyari', ipucu });
+  } else {
+    durum = kKarar({
+      metin: 'IDLE (kısmi)',
+      ton: 'uyari',
+      olcum: true,
+      ipucu: `${ipucu}\nÖlçülen route'lar IDLE ama ölçülmeyen route var: "IDLE" denmez.`
+    });
+  }
+  const sayi = (n: number): Karar =>
+    kKarar({
+      metin: kismi ? `≥ ${fmtNumber(n)}` : fmtNumber(n),
+      ton: kismi ? 'uyari' : null,
+      ipucu
+    });
+  const csvSayi = (n: number) => (kismi ? `>=${n}` : String(n));
+  return {
+    durum,
+    istek: sayi(e.req),
+    baglanti: sayi(e.conn),
+    csv: [e.durum === 'kismi' ? 'IDLE (kismi)' : e.durum, csvSayi(e.req), csvSayi(e.conn)]
+  };
 }

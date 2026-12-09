@@ -307,8 +307,125 @@ function kapsamOrani(katalog, runs) {
   return { byCluster, byEnv, olculen, bakilamayan };
 }
 
-function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog) {
+/**
+ * Route envanteri trafik satiri (traffic_status / traffic_req_total / traffic_conn_total / traffic_days) -> kisa kayit.
+ * Durum ACTIVE / IDLE disinda bir deger ya da sayisi okunamayan satir OLCULMUS SAYILMAZ (null): yorumlanamayan satir
+ * "IDLE" ya da 0 diye yazilmaz.
+ * @returns {{durum: 'ACTIVE'|'IDLE', req: number, conn: number, gun: number|null}|null}
+ */
+function envTrafikKaydi(r) {
+  const durum = String(r.traffic_status == null ? '' : r.traffic_status)
+    .trim()
+    .toUpperCase();
+  const sayi = (v) => (v == null || String(v).trim() === '' ? null : Number(v));
+  const req = sayi(r.traffic_req_total);
+  const conn = sayi(r.traffic_conn_total);
+  if (!['ACTIVE', 'IDLE'].includes(durum) || !Number.isFinite(req) || !Number.isFinite(conn)) {
+    return null;
+  }
+  const gun = sayi(r.traffic_days);
+  return { durum, req, conn, gun: Number.isFinite(gun) ? gun : null };
+}
+
+/**
+ * Uygulama basina route envanteri trafigi (2026-12-08, kullanici: route_inventory isinin traffic_status /
+ * traffic_req_total / traffic_conn_total kolonlari Uygulamalar'da ek kolon). Route'lar KENDI cluster'inin envanter
+ * satiriyla eslenir (trafik cluster'a ozgu; baska cluster'in satiri yazilmaz). Toplam yalniz olculen route'lardan;
+ * olculmeyen route varken sayi bir ALT SINIRDIR (olculen / toplam yazilir) ve hicbir route ACTIVE degilse "IDLE"
+ * denmez ('kismi'). Kolon yok / envanter okunamadi uygulama basina DEGIL, yanitin envTrafikKolonu alaninda (yanit
+ * butcesi: her satira ayni nedeni yazmak 8 MB sinirini asiyordu, SR21b).
+ *   durum  'ACTIVE' | 'IDLE' | 'kismi' | 'olculemedi' (sebep 'envanterde-yok': hicbir route'un satiri yok)
+ * @param {(ReturnType<typeof envTrafikKaydi>)[]} kayitlar route basina (cluster|route tekil) kayit; null olculmedi
+ */
+function envTrafikOzeti(kayitlar) {
+  const olculen = kayitlar.filter(Boolean);
+  if (!olculen.length) {
+    return { durum: 'olculemedi', sebep: 'envanterde-yok' };
+  }
+  const kismi = olculen.length < kayitlar.length;
+  let durum = 'IDLE';
+  if (olculen.some((k) => k.durum === 'ACTIVE')) {
+    durum = 'ACTIVE';
+  } else if (kismi) {
+    durum = 'kismi';
+  }
+  const o = {
+    durum,
+    req: olculen.reduce((t, k) => t + k.req, 0),
+    conn: olculen.reduce((t, k) => t + k.conn, 0)
+  };
+  if (kismi) {
+    o.olculen = olculen.length;
+    o.toplam = kayitlar.length;
+  }
+  // PENCERE: toplam her route'un KENDI penceresinden; pencereler esitse o gun yazilir. Farkliysa ya da bir kismi
+  // bilinmiyorsa tek gun yazmak toplami yanlis etiketler: karisik isaretlenir (bilinenlerin araligi ile).
+  const gunler = olculen.map((k) => k.gun);
+  const bilinen = gunler.filter((g) => g != null);
+  if (bilinen.length === gunler.length && bilinen.every((g) => g === bilinen[0])) {
+    o.gun = bilinen[0];
+  } else if (bilinen.length) {
+    o.gunKarisik = true;
+    o.gunMin = Math.min(...bilinen);
+    o.gunMax = Math.max(...bilinen);
+  }
+  return o;
+}
+
+function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog, opt = {}) {
   const envanterOkunamadi = !Array.isArray(inventory);
+  const envTrafikKolonu = opt.envTrafikKolonu || 'kolon-yok';
+  // ROUTE ENVANTERI TRAFIGI: yalniz AYNI cluster. Esleme route ADIYLA; adres yalniz yedek ve yalniz tek anlamliysa:
+  // adreste tek envanter satiri var, o satirin route adi kesifte yok (sahipsiz) ve kesifte o adreste tek route var.
+  // Aksi halde (path tabanli ayni host, paylasilan adres) bir route'un sayisi kardes route'a da yazilir ve toplam
+  // iki kez sayilir (2026-12-08 inceleme). Adi olan ama yorumlanamayan satir (null) adrese DUSMEZ: olculmedi kalir.
+  const envTrfAd = new Map();
+  const envTrfAdres = new Map();
+  const kesifAd = new Set();
+  const kesifAdres = new Map();
+  if (envTrafikKolonu === 'var') {
+    for (const d of discovery || []) {
+      const cns = `${L(d.cluster)}|${L(d.namespace)}`;
+      kesifAd.add(`${cns}|${L(d.route)}`);
+      const ak = `${cns}|${L(d.host)}`;
+      kesifAdres.set(ak, (kesifAdres.get(ak) || 0) + 1);
+    }
+    for (const r of inventory || []) {
+      const k = envTrafikKaydi(r);
+      const c = L(r.cluster_name);
+      const ns = L(r.namespace_name);
+      if (!c || !ns) {
+        continue;
+      }
+      const adKey = `${c}|${ns}|${L(r.route_name)}`;
+      if (r.route_name && !envTrfAd.has(adKey)) {
+        envTrfAd.set(adKey, k);
+      }
+      if (r.route_address) {
+        const key = `${c}|${ns}|${L(r.route_address)}`;
+        const o = envTrfAdres.get(key);
+        envTrfAdres.set(key, {
+          k,
+          adKey,
+          adli: !!r.route_name,
+          n: (o ? o.n : 0) + 1
+        });
+      }
+    }
+  }
+  const envTrafikBul = (c, ns, route, host) => {
+    const adKey = `${c}|${ns}|${L(route)}`;
+    if (envTrfAd.has(adKey)) {
+      return envTrfAd.get(adKey);
+    }
+    const ak = `${c}|${ns}|${L(host)}`;
+    const a = envTrfAdres.get(ak);
+    if (a?.n !== 1 || kesifAdres.get(ak) !== 1) {
+      return null;
+    }
+    const sahipsiz = !a.adli || !kesifAd.has(a.adKey);
+    return sahipsiz ? a.k : null;
+  };
   const dynatraceOkunamadi = !Array.isArray(usage);
   // ENVANTER INDEKSI: (namespace, route) ve (namespace, adres) ayri ayri aranir - kesif
   // route ADINI, envanter bazen yalniz ADRESI tasiyor. Deger: route'un termination_type'i
@@ -398,6 +515,7 @@ function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog)
       // NULL KORUNUR (2026-10-01): '' = route'ta TLS yok ('diger'), NULL = bilinmiyor. Eski
       // T() ikisini de '' yapiyordu ve 'bilinmiyor' hic olusmuyordu.
       const termination = d.termination == null ? null : L(d.termination);
+      const envTrafik = envTrafikBul(c, L(ns), d.route, d.host);
       const spa = Number(d.is_spa) === 1;
       const kalip = isSpaApp(app);
       return {
@@ -432,7 +550,9 @@ function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog)
         patternFalse: !spa && kalip,
         // OLCUM: "olculemedi" ile "istek yok" AYRI; sayi yalniz olculduyse anlamli.
         usage: u,
-        reqShown: u ? u.reqShown : null
+        reqShown: u ? u.reqShown : null,
+        // ROUTE ENVANTERI TRAFIGI (ayni cluster'in satiri; yoksa alan yok - satir listesi butcesi).
+        ...(envTrafik ? { envTrafik } : {})
       };
     });
 
@@ -454,6 +574,8 @@ function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog)
   const coverage = kapsam(runs, veriGunu);
   const apps = uygulamalar(rows, coverage, {
     dynatraceOkunamadi,
+    envTrafikKolonu,
+    envanterOkunamadi,
     oran: kapsamOrani(katalog, runs)
   });
   // RP KOLONLARI: indeks platform haric TUM route satirlarindan kurulur (yalniz SPA'lardan
@@ -472,6 +594,9 @@ function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog)
     // nin nereden geldigi. Ek sorgu yok; yukaridaki sonuclardan turetilir.
     rpKapsam: { ...rp.kapsam, envanterOkunamadi, dynatraceOkunamadi },
     platformHidden: { routes: platform.routes, namespaces: platform.namespaces.size },
+    // ROUTE ENVANTERI TRAFIK KOLONLARI: 'var' | 'kolon-yok' (route_inventory isi eski surum) | 'okunamadi'
+    // (sema ya da envanter sorgusu dustu). 'var' degilse hicbir uygulamada envTrafik yok: ekran olculemedi yazar.
+    envTrafikKolonu: envanterOkunamadi ? 'okunamadi' : envTrafikKolonu,
     namespaces: [...new Set(apps.map((a) => a.namespace).filter(Boolean))].sort(varsayilanSira),
     coverage,
     clusters: [...new Set(rows.map((r) => r.cluster).filter(Boolean))].sort(varsayilanSira),
@@ -647,6 +772,8 @@ function uygulamalar(rows, coverage, opt = {}) {
         invOkunamadi: false,
         // AG: route basina BIR KEZ ('cluster|route' -> termination / envanter karsilastirmasi)
         term: new Map(),
+        // cluster|route -> route envanteri trafik kaydi (null: olculmedi)
+        envTrafik: new Map(),
         invBulundu: new Set(),
         invKiyas: new Set(),
         invCelisik: new Set(),
@@ -662,6 +789,9 @@ function uygulamalar(rows, coverage, opt = {}) {
         term: r.termination === undefined ? null : r.termination,
         host: r.host || ''
       });
+    }
+    if (!a.envTrafik.has(rk) || (r.envTrafik && !a.envTrafik.get(rk))) {
+      a.envTrafik.set(rk, r.envTrafik || null);
     }
     if (r.inInventory === null) {
       a.invOkunamadi = true;
@@ -822,6 +952,9 @@ function uygulamalar(rows, coverage, opt = {}) {
       })(),
       invRoutes: a.invRoutes,
       routeCount: a.routeCount,
+      ...(opt.envTrafikKolonu === 'var' && !opt.envanterOkunamadi
+        ? { envTrafik: envTrafikOzeti([...a.envTrafik.values()]) }
+        : {}),
       hosts: [...a.hosts].sort(varsayilanSira),
       // ROUTE ADRESI AYRINTISI (yalniz sunucu ici; HTTP govdesine yazilmaz, bkz. yanitUygulamasi).
       routeDetay: [...a.hostDetay.values()]
@@ -925,10 +1058,11 @@ const YANIT_VARSAYILAN = Object.freeze({
 const YANIT_BOS_DIZI = new Set(['signals', 'staleClusters', 'notes', 'routes', 'hosts']);
 /**
  * Yalniz sunucu icinde kullanilan alanlar: HTTP govdesine HIC yazilmaz (routeDetay: SPA paket kurulumunun adres
- * secimi, c58f4b4d; routeAnahtarlari: SPA Ozeti route trafigi). Tek kaynak: govde kurulumu ve ekranin
+ * secimi, c58f4b4d; routeAnahtarlari: SPA Ozeti route trafigi; envTrafik: route envanteri trafigi, SPA Ozeti satirinin
+ * trafik.env alanina gider - 10 bin satirlik yanit 8 MB butcesini asardi, SR21c). Tek kaynak: govde kurulumu ve ekranin
  * gidis-donus testi buradan okur.
  */
-const YANIT_SUNUCU_ICI = Object.freeze(['routeDetay', 'routeAnahtarlari']);
+const YANIT_SUNUCU_ICI = Object.freeze(['routeDetay', 'routeAnahtarlari', 'envTrafik']);
 
 /**
  * Uygulama satirinin HTTP govdesindeki kisa hali.
@@ -1006,5 +1140,7 @@ module.exports = {
   notKovasi,
   platformNamespace,
   uygulamalar,
-  agKarari
+  agKarari,
+  envTrafikKaydi,
+  envTrafikOzeti
 };

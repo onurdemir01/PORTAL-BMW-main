@@ -108,6 +108,9 @@
 //        kolon yok -> olculemedi
 //   SO52 (2026-12-08) ocpSurumHukmu Nginx listesi her erken donuste (karsilastirma null); taze olcum yoksa bayat
 //        dokumun surumu nginxBayat ile (sebep nginx-bayat, hukum yok); taze varsa / taze uygulanamaz iken bayat yok sayilir
+//   SO53 (2026-12-08) ocpIstegi baglantiConn7: yalniz baglanti sayaciyla 'var' olan route'larin conn7 toplami (HTTP
+//        route'unun baglantisi girmez; olculemeyen route girmez); baglantiGun en kisa conn gunu; boyle route yoksa null;
+//        genisPencere (24 saatten uzun pencereli satir) yanita tasinir
 'use strict';
 
 const { test } = require('node:test');
@@ -3174,4 +3177,41 @@ test('SO52 ocpSurumHukmu Nginx listesi her donuste; bayat dokum yalniz gosterim 
   // Ne taze ne bayat: nginx-olculemedi.
   const hic = O.ocpSurumHukmu({ ocp: u, beklenenCluster: ['orocpprod1'], surum: null });
   assert.deepEqual([hic.sebep, hic.nginx], ['nginx-olculemedi', []]);
+});
+
+test('SO53 ocpIstegi baglantiConn7: yalniz baglanti route larinin baglanti toplami ve gunu', () => {
+  const R = (route, term) => ra('ark-prod-a', route, `${route}-odeme-prod.apps.x.invalid`, term);
+  const oi = (anahtarlar, routelar) => O.ocpIstegi(uri(anahtarlar, rtIndeks(routelar)));
+  const iki = oi(
+    [R('odeme-p', 'passthrough'), R('odeme-q', 'passthrough'), R('odeme-r', 'reencrypt')],
+    {
+      'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 1200, connSon: 10 }),
+      'ark-prod-a|odeme-prod|odeme-q': kayit({ conn7: 34, connSon: 1, connGun: 5, gun: 5 }),
+      // HTTP ile 'var' route'un baglantisi bu toplama girmez (istek sayisi zaten var).
+      'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 50, conn7: 999 })
+    }
+  );
+  assert.deepEqual(
+    [iki.durum, iki.req7, iki.baglanti, iki.baglantiConn7, iki.baglantiGun],
+    ['var', 50, 2, 1234, 5]
+  );
+  assert.equal(iki.genisPencere, false);
+  // Baglanti route'u yok: null (0 DEGIL).
+  const http = oi([R('odeme-r', 'reencrypt')], {
+    'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 5 })
+  });
+  assert.deepEqual([http.baglantiConn7, http.baglantiGun], [null, null]);
+  // Olculemeyen passthrough (satir yok) toplama girmez; tek baglanti route'u sayilir.
+  const kis = oi([R('odeme-p', 'passthrough'), R('odeme-x', 'passthrough')], {
+    'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 7, connSon: 1 })
+  });
+  assert.deepEqual(
+    [kis.baglanti, kis.baglantiConn7, kis.olculemedi, kis.altSinir],
+    [1, 7, 1, true]
+  );
+  // 24 saatten uzun pencereli satir (ilk kosu): toplam fazla olabilir, isaret yanita tasinir.
+  const genis = oi([R('odeme-p', 'passthrough')], {
+    'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 7, connSon: 1, maxPencere: 336 })
+  });
+  assert.deepEqual([genis.baglantiConn7, genis.genisPencere], [7, true]);
 });

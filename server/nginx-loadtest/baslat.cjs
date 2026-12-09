@@ -228,7 +228,10 @@ async function isBaslat(req, { sablon, extraVars, sablonAdi, denetim }) {
   let result;
   try {
     // limit BILEREK '': AWX limit'i prompt kapaliysa sessizce yok sayar; hedefler add_host ile.
-    result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user);
+    result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
+      kaynak: `Yük Testi › ${sablonAdi}`,
+      sablonAdi
+    });
   } catch (e) {
     const st = Number(e?.status);
     const kesin = Number.isInteger(st) && st >= 400 && st < 500;

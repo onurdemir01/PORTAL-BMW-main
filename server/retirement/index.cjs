@@ -358,7 +358,17 @@ async function webGeriAl(id, tid, username) {
         { label: 'server_hub_fix' }
       );
       const runner = require('../ansible/runner.cjs');
-      const r = await runner.launchJobOnServer(serverId, templateId, extraVars, '', {});
+      const r = await runner.launchJobOnServer(
+        serverId,
+        templateId,
+        extraVars,
+        '',
+        {},
+        {
+          kaynak: 'Retirement › Web geri alma',
+          kullanici: { username }
+        }
+      );
       w.status = 'restoring';
       w.jobId = r?.jobId ?? null;
       // SUNUCU ISLE BIRLIKTE YAZILIR (2026-10-26): is gecmisine yazilmayan bu isin sunucusu baska yerden
@@ -432,7 +442,10 @@ async function launch(req, templateName, extraVars, detail, key = REGISTRY_KEY) 
     { label: key }
   );
   const user = req?.session?.user || { username: 'Portal (zamanlanmis)' };
-  const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user);
+  const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
+    kaynak: `Retirement › ${templateName}`,
+    sablonAdi: templateName
+  });
   await isKaydiYaz(req, user, {
     serverId,
     templateId,
@@ -2902,7 +2915,14 @@ function initRetirement(app) {
           extraVars,
           { label: 'server_hub_fix' }
         );
-        const j = await runner.launchJobOnServer(serverId, templateId, extraVars, '', {});
+        const j = await runner.launchJobOnServer(
+          serverId,
+          templateId,
+          extraVars,
+          '',
+          {},
+          { kaynak: 'Retirement › Vhost kaldırma (onay sonrası, arka plan)' }
+        );
         // awxServerId: ekran isi kendi izleyebilsin (yeniden deneme onayindan sonra "basladi #is").
         return { ...j, awxServerId: serverId };
       }

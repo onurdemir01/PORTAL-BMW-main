@@ -127,6 +127,10 @@ function createAuditChain(tableName) {
   //
   // `dateFrom`/`dateTo`: denetim kaydinda tarih araligi HIC YOKTU — bir olayin
   // gununu bilen kullanici 50'serlik sayfalari geriye dogru cevirmek zorundaydi.
+  //
+  // `detailContains` (2026-12-08, kim hangi isi tetikledi): ayrintida GECEN metin (or. "Nginx RVP",
+  // "Self Servis"). Girdi DUZ METIN aranir: LIKE ozel karakterleri (% _ [ ve kacis karakteri !)
+  // kacirilir, desen parametre olarak gider. 200 karakterle sinirli.
   async function getLogs({
     limit = 200,
     offset = 0,
@@ -135,7 +139,8 @@ function createAuditChain(tableName) {
     action,
     actionPrefix,
     dateFrom,
-    dateTo
+    dateTo,
+    detailContains
   } = {}) {
     const conditions = [];
     const params = [];
@@ -154,6 +159,14 @@ function createAuditChain(tableName) {
     if (actionPrefix) {
       params.push(`${String(actionPrefix).replace(/[%_[]/g, '')}%`);
       conditions.push(`action LIKE $${params.length}`);
+    }
+    const aranan = String(detailContains ?? '')
+      .trim()
+      .slice(0, 200);
+    if (aranan) {
+      const kacik = aranan.replace(/[!%_[]/g, (c) => '!' + c);
+      params.push(`%${kacik}%`);
+      conditions.push(`detail LIKE $${params.length} ESCAPE '!'`);
     }
     if (dateFrom) {
       params.push(dateFrom);
@@ -364,7 +377,8 @@ function initPortalAudit(app) {
         action: req.query.action || undefined,
         actionPrefix: req.query.actionPrefix || undefined,
         dateFrom: req.query.dateFrom || undefined,
-        dateTo: req.query.dateTo || undefined
+        dateTo: req.query.dateTo || undefined,
+        detailContains: req.query.detailContains || undefined
       });
       res.json({ ok: true, logs: rows });
     } catch (e) {

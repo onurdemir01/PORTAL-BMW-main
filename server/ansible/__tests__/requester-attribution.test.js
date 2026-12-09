@@ -128,7 +128,17 @@ const path2 = require('node:path');
 function bodyOf(src, signature) {
   const i = src.indexOf(signature);
   assert.ok(i >= 0, `imza bulunamadi: ${signature}`);
-  const open = src.indexOf('{', i);
+  // Govde parametre listesinden SONRA baslar: parantez eslenir, yoksa varsayilan
+  // degerli ya da yapi-cozumlu parametre (`opts = {}`, `{ a } = {}`) govde sanilir.
+  let p = src.indexOf('(', i);
+  for (let parantez = 0; p < src.length; p++) {
+    if (src[p] === '(') {
+      parantez++;
+    } else if (src[p] === ')' && --parantez === 0) {
+      break;
+    }
+  }
+  const open = src.indexOf('{', p);
   let depth = 0;
   for (let k = open; k < src.length; k++) {
     if (src[k] === '{') {
@@ -308,23 +318,8 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
 
 test('RA8 performSsLaunch: req yoksa tetikleyen USERNAME uzerinden cozulur', () => {
   const src = codeOnly(read('ansible/runner.cjs'));
-  // bodyOf ilk `{`i alir; burada parametre listesi yikimli (`{ detail, ... }`) oldugu
-  // icin govde, parametre parantezi KAPANDIKTAN sonraki `{`den baslar.
-  const sig = 'async function performSsLaunch(';
-  const i = src.indexOf(sig);
-  assert.ok(i >= 0, 'performSsLaunch bulunamadi');
-  let depth = 0,
-    close = -1;
-  for (let k = i + sig.length - 1; k < src.length; k++) {
-    if (src[k] === '(') {
-      depth++;
-    } else if (src[k] === ')' && --depth === 0) {
-      close = k;
-      break;
-    }
-  }
-  assert.ok(close > 0, 'parametre listesi kapanmadi');
-  const fn = bodyOf(src.slice(close), '{');
+  // Parametre listesi yikimli (`{ detail, ... }`); bodyOf govdeyi parantez kapandiktan sonra arar.
+  const fn = bodyOf(src, 'async function performSsLaunch(');
 
   // Hatanin kendisi: dogrudan `req?.session?.user` ile withRequesterVars cagrisi.
   assert.doesNotMatch(

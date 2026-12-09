@@ -432,7 +432,7 @@ describe('SpaPaketKurulum', () => {
 //   PK10 Eşitle düğmesi yalnız Admin'e ve yalnız sürümü farklı satırda; tıklanınca pencere uygulama ve kapsam
 //        filosu ön-seçili açılır; planla yalnız o filoyla gider
 //   PK11 uygula: planın seçim kaydı (tur, filolar) aynen gider; onay listesinde eşitle işareti
-//   PK12 saf: esitleFilolari / onSecim / sunucuGecisi
+//   PK12 saf: esitleFilolari (yalnız ağ sınıfının filoları) / onSecim / sunucuGecisi
 
 const SUNUCU = (host: string, durum: PaketFiloSunucu['durum'], surum: string | null = null) => ({
   host,
@@ -685,6 +685,23 @@ describe('SpaPaketKurulum eşitleme', () => {
 
   it('PK12 saf: esitleFilolari, onSecim, sunucuGecisi', () => {
     expect(esitleFilolari(ozetSatiri())).toEqual(['intranet', 'glomo']);
+    // Yalnız ağ sınıfının filoları (2026-12-09): sunucunun surumFilolari'na uyulur; eski yanıtta (alan yok) sınıf
+    // burada uygulanır: intranet uygulama internet Nginx'ine, internet uygulama intranete eşitlenmez.
+    const deploy = (o: Record<string, unknown>) =>
+      ozetSatiri({
+        deploy: {
+          bulunduguFilolar: ['intranet', 'glomo'],
+          filolar: { intranet: { yok: 0 }, glomo: { yok: 1 } },
+          ...o
+        }
+      });
+    expect(
+      esitleFilolari(deploy({ beklenenFilo: 'intranet', surumFilolari: ['intranet'] }))
+    ).toEqual(['intranet']);
+    expect(esitleFilolari(deploy({ beklenenFilo: 'intranet' }))).toEqual(['intranet']);
+    expect(esitleFilolari(deploy({ beklenenFilo: 'glomo' }))).toEqual(['glomo']);
+    expect(esitleFilolari(deploy({ beklenenFilo: 'bilinmiyor' }))).toEqual(['glomo']);
+    expect(esitleFilolari(deploy({ beklenenFilo: 'glomo', surumFilolari: [] }))).toEqual([]);
     expect(esitleFilolari(ozetSatiri({ ortam: 'test' }))).toEqual([]);
     expect(esitleFilolari(null)).toEqual([]);
     // OpenShift farki tek surumlu filoyu da aday yapar; surumu olculmeyen filo (varyant yok) olmaz.
