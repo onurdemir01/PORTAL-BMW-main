@@ -53,7 +53,7 @@ Portal'daki "Yenile" yalnız seçili sunucuları gönderir; "Tüm filo" düğmes
 
 ## Güvenlik notları
 
-- Dokum betiği `.key`/`private` dosyalarını hiç okumaz; sertifika için yalnız var/yok.
+- Dokum betiği yalnız `*.conf` döker; adı anahtarla biten conf'u (`…private_key.conf`, `…private-key.conf`, `…privatekey.conf`, `…privkey.conf`) hiç okumaz, anahtar dosyaları (`ssl/`) zaten dökülmez; sertifika için yalnız var/yok. Yalnız dosya adına bakılır: adında `private` geçen sıradan bir conf (ör. `<app>-<ns>.conf` adında `private` geçen bir uygulama) dökülür (2026-12-09; eskiden atlanıyordu ve o sunucunun bütün conf'u "eksik" sayılıyordu).
 - Push betiği `..`, sembolik bağ, `.console_backup/` ve beyaz liste dışını reddeder (rc 50).
 - `expected_sha256`: Portal'ın gördüğü hal; dosya o arada değiştiyse rc 60 (force ile geçilir).
 - Her push `ansible_job_history` + `portal_audit_logs` (`nginx_console`) + sunucuda `conf.d/.console_journal.log`.

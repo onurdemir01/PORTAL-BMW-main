@@ -90,7 +90,11 @@ echo "@@END"
 for d in "$PREFIX/conf.d" "$PREFIX/conf"; do
   [ -d "$d" ] || continue
   find "$d" -type f -name '*.conf' 2>/dev/null | sort | while IFS= read -r f; do
-    case "$f" in *.key|*.pem_key|*private*) continue ;; esac
+    # Anahtar adli dosya atlanir; yalniz DOSYA ADINA bakilir, ad anahtarla BITMELI ('private' tek basina ya da
+    # private-keycloak gibi bir uygulama adi yetmez) (2026-12-09). Eskiden
+    # yolunda 'private' gecen her conf atlaniyordu: adinda private gecen bir uygulamanin vhost'u dokulmedi, Portal
+    # 6 intranet sunucusunun conf'unu 'eksik' saydi (CORS / NO_CACHE / Konfig her uygulamada olculemedi).
+    case "${f##*/}" in *private?key.conf|*privatekey.conf|*privkey.conf) continue ;; esac
     sz="$(stat -c %s "$f" 2>/dev/null || echo 0)"
     [ "$sz" -le "$MAX_FILE" ] || continue
     echo "@@FILE $f $(sha_of "$f") $sz"

@@ -9,7 +9,7 @@
 //   IN2 Sürüm ve Eşitlik Internet sekmesiyle aynı gösterim; ölçülemeyen sunucu varken "eşit" yazmaz
 //   IN3 OpenShift'te istek: route sayısı (kaynak OpenShift); route 0 ölçüldüyse 0; route ölçülemezse Dynatrace
 //       (kaynak Dynatrace); ikisi de yoksa ölçülemedi (0 / yok DEĞİL, kaynak yazılmaz); alt sınır "≥ N"
-//   IN4 CORS / NO_CACHE servis başına; servisler farklıysa "servislerde farklı"
+//   IN4 CORS / NO_CACHE servis başına; servisler farklıysa "servislerde farklı"; ölçülemedi ipucu sunucu nedenini yazar
 //   IN5 özet okunamazsa: tüm uygulamalar listelenir (sınıf bilinmiyor notu), OpenShift sütunları ölçülemedi;
 //       başlık sayısı "intranet SPA" demez (sınıf ölçülemedi)
 //   IN6 kapsam notu (non-PROD sayı yazılmaz); sunucusu olmayan filo "tanımlı değil"
@@ -129,8 +129,15 @@ const HIC = satir({
   key: 'ic-prod/hic-app',
   hucreler: {
     ORNGXP50: hucre(),
-    ORNGXP51: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null })
+    ORNGXP51: hucre({
+      tanim: 'olculemedi',
+      neden: 'conf içeriği dökümde yok: /usr/nginx/conf.d/ornek-private-app-ornek-prod.conf',
+      paket: 'olculemedi',
+      version: null
+    })
   },
+  cors: { durum: 'olculemedi', olculemeyen: ['ORNGXP51'] },
+  noCache: { durum: 'olculemedi', olculemeyen: ['ORNGXP51'] },
   tanimDurumu: 'olculemedi',
   surumDurumu: 'olculemedi',
   varyantlar: [{ version: '2.0.0-1-prod', hosts: ['ORNGXP50'] }]
@@ -398,6 +405,14 @@ describe('Nginx filoları › Intranet', () => {
     expect(cors.getAttribute('title')).toContain('ICERI: yok');
     expect(cors.getAttribute('title')).toContain('IKINCI: Tüm originler (*)');
     expect(hucreOf('iki-app', 'nocache').textContent).toBe('var');
+    // Ölçülemedi: ipucu sunucunun nedenini (dökülmeyen conf) yazar (2026-12-09).
+    for (const tur of ['cors', 'nocache']) {
+      const hic = hucreOf('hic-app', tur);
+      expect(hic.textContent).toBe('ölçülemedi');
+      expect(hic.getAttribute('title')).toContain(
+        'ORNGXP51: conf içeriği dökümde yok: /usr/nginx/conf.d/ornek-private-app-ornek-prod.conf'
+      );
+    }
   });
 
   it('IN5 özet okunamazsa tüm uygulamalar listelenir, OpenShift sütunları ölçülemedi', async () => {

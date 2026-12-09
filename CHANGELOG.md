@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx dökümü adında "private" geçen conf'u atlıyordu: intranet CORS / NO_CACHE / Konfig ölçülemedi, 2026-12-09)
+
+- **Hata:** Nginx Hub döküm betiği (`nginx_console_dump.sh`) anahtar dosyalarını dökmemek için yolunda `private` geçen HER dosyanın içeriğini atlıyordu. adında `private` geçen sıradan bir uygulama vhost'u (`<app>-<ns>.conf`) bu yüzden dökülmedi; Portal o dosya içeriği eksik diye 6 PROD intranet sunucusunun conf'unu "okunamadı" saydı ve 357 intranet uygulamanın hepsinde CORS, NO_CACHE_JS_FILES, Eşlenik ve Konfig "ölçülemedi" göründü (sürüm paket özetinden geldiği için doğru kaldı).
+- **Düzeltme:** Betik yalnız DOSYA ADINA bakar ve yalnız adı anahtarla BİTEN conf'u atlar (`…private_key.conf`, `…private-key.conf`, `…privatekey.conf`, `…privkey.conf`); adında `private` geçen sıradan conf (`…-private-keycloak-prod.conf` dahil) dökülür. Sahada etkili olması için betik AWX'e kopyalanmalı ve döküm ZORLA tam alınmalı (Nginx Hub'da Yenile / `force_full`): zamanlanmış koşu conf ağacı değişmediyse sunucuyu yeniden dökmez (iz yalnız conf boyut / mtime / yol).
+- **Görünürlük:** CORS / NO_CACHE "ölçülemedi" ipucu artık ölçülemeyen sunucuların NEDENİNİ yazar (servis vhost'una bağlanamayan tanım dahil), aynı neden tek satırda (ör. "ORNGXP50, ORNGXP51: conf içeriği dökümde yok: /usr/nginx/conf.d/…conf"); Uygulamalar, Nginx filoları › Internet ve › Intranet ekranlarında.
+- Test: NP8 (gerçek bash: `private` adlı conf dökülür, anahtar adlı conf dökülmez ama ağaçta görünür; Git Bash'te koşturuldu, CI Ubuntu'da koşar), IE8f, IE4, IN4, US16. Mutantlar (eski `*private*` deseni, anahtar koruması kaldırıldı, neden kaynağı / gruplama, ipucuna hücre geçirmeyen her çağrı yeri) kırmızı.
+
 ### Fixed (Nginx Yük Testi › hazırlık: sunucuda zaten var olan .gz / .br dosyaları geri alma sonrası kayboluyordu, 2026-12-09)
 
 - Koşu hazırlığı (`hazirlik.sh` dosyalar adımı) istenmeyen yan dosyaları siliyor, istenen türü yeniden üretiyordu; geri almada yalnız yeni üretilenler siliniyordu. Testten önce sunucuda zaten bulunan önceden sıkıştırılmış dosyalar (uygulama ekibinin `.gz` / `.br`'si) böylece kalıcı olarak kayboluyor ya da başka seviyeyle değişmiş kalıyordu. Artık mevcut yan dosyalar silme ya da üretimden önce koşunun yedek dizinine (içerik ve izinleriyle) alınır, geri almada geri yüklenir (`cp -p` + `cmp` + atomik `mv`). Yan dosya yolunda sembolik bağ ya da değiştirilmiş dizin izlenmez; yedek başka bir dizine aitse geri alma yapılmaz ve yedek korunur (`hata`). Belgeler: `docs/NGINX-YUK-TESTI.md`, playbook README.

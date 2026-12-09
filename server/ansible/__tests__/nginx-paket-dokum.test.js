@@ -13,6 +13,9 @@
 //   NP5 bagsiz uygulamada parmak izi eski algoritmayla ayni: onbellek isabeti korunur (gereksiz sha256 yok)
 //   NP6 sinir GIRDI sayar: dosyasi az ama dizini cok agaca giden bag da durdurulur (gezinti sinirsiz degil)
 //   NP7 find zaman asimina duserse (timeout 124) okunamadi; timeout komutu yoksa uygulamalar yine olculur
+//   NP8 @@FILE: adinda 'private' gecen siradan conf DOKULUR (2026-12-09: adinda private gecen bir uygulama vhost'u dokulmuyor,
+//       Portal 6 intranet sunucusunun conf'unu eksik sayiyordu); anahtar adli conf (private_key / privkey) dokulmez,
+//       yine de agacta (@@TREE) gorunur
 // bash 4+ (iliskisel dizi) ve GNU find (-printf) gerekir; yoksa gerekceyle atlanir (CI Ubuntu'da kosar).
 'use strict';
 
@@ -239,6 +242,62 @@ test('NP7 find zaman asimi okunamadi; timeout komutu yoksa olcum surer', ATLA, (
     // timeout komutu yoksa (sahte kaldirildi; gercek coreutils PATH'te olsa da betik onu bulur) olcum surer.
     fs.rmSync(path.join(sahte, 'timeout'));
     assert.equal(paketler(h, {}, sahte).ui.durum, 'var');
+  } finally {
+    fs.rmSync(kok, { recursive: true, force: true });
+  }
+});
+
+// Dokumun TREE ve FILE bolumlerindeki dosya adlari.
+function dokumYollari(a) {
+  const r = spawnSync('bash', [BETIK], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      NGINX_PREFIX: a.prefix,
+      NGINX_BIN: '/nonexistent/nginx',
+      NGINX_ERRLOG: '/dev/null',
+      NGINX_APPS: a.apps,
+      NGINX_PKG_CACHE: path.join(path.dirname(a.prefix), 'onbellek')
+    },
+    timeout: 60000
+  });
+  const satirlar = r.stdout.split('\n');
+  const i = satirlar.indexOf('@@TREE');
+  const j = satirlar.indexOf('@@END', i);
+  // Dosya adlari: yol bicimi kabuga gore degisir (Git Bash /c/..., Node C:\...); karar dosya adinadir.
+  const ad = (y) => y.split(/[\\/]/).at(-1);
+  return {
+    agac: satirlar.slice(i + 1, j).map((l) => ad(l.split('\t').at(-1))),
+    dosya: satirlar.filter((l) => l.startsWith('@@FILE ')).map((l) => ad(l.split(' ')[1]))
+  };
+}
+
+test("NP8 @@FILE: adinda 'private' gecen conf dokulur; anahtar adli conf dokulmez", ATLA, () => {
+  const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'np8-'));
+  try {
+    const h = agac(path.join(kok, 'h'), { ui: PAKET });
+    const confd = path.join(h.prefix, 'conf.d');
+    // private-keycloak gibi uygulama adi da dokulur (ad anahtarla bitmiyor).
+    const keycloak = path.join(confd, 'ornek-private-keycloak-prod.conf');
+    fs.writeFileSync(keycloak, 'server { listen 443; }\n');
+    const ozel = path.join(confd, 'ornek-private-app-v0-ornek-private-prod.conf');
+    const anahtarlar = [
+      'tls-private_key.conf',
+      'eski-private-key.conf',
+      'privatekey.conf',
+      'privkey.conf'
+    ].map((ad) => path.join(confd, ad));
+    fs.writeFileSync(ozel, 'server { listen 443; }\n');
+    for (const p of anahtarlar) {
+      fs.writeFileSync(p, 'gizli\n');
+    }
+    const y = dokumYollari(h);
+    assert.ok(y.dosya.includes(path.basename(ozel)), "adinda 'private' gecen conf dokulmedi");
+    assert.ok(y.dosya.includes(path.basename(keycloak)), 'private-keycloak adli conf dokulmedi');
+    for (const p of anahtarlar.map((x) => path.basename(x))) {
+      assert.ok(!y.dosya.includes(p), `anahtar adli conf dokuldu: ${p}`);
+      assert.ok(y.agac.includes(p), `anahtar adli conf agacta yok: ${p}`);
+    }
   } finally {
     fs.rmSync(kok, { recursive: true, force: true });
   }

@@ -4,7 +4,8 @@
 // sunuculari arasinda karsilastirir (spa-envanter-ozet confHukmu).
 //
 // KAYNAK: dokum betigi DEGISMEZ. Dokumun @@FILE bolumleri conf.d ve conf altindaki her *.conf'un tam
-// icerigini tasir (512 KB ustu ve *private* adli dosya haric: @@TREE'de var, @@FILE'da yok).
+// icerigini tasir (512 KB ustu ve anahtar adli dosya haric: @@TREE'de var, @@FILE'da yok; 2026-12-09'a kadar
+// adinda 'private' gecen her conf da haric tutuluyordu).
 //
 // NORMALIZASYON (sunucudan sunucuya mesru farklar imzayi degistirmez):
 //   - yorum, CR, girinti ve satir kirilimi (servis-envanter ifadeler);

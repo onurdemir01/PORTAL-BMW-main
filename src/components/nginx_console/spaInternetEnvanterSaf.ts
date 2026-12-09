@@ -22,6 +22,7 @@ import type {
   NcNoCacheHucre,
   NcServisEnvanter,
   NcServisFilo,
+  NcServisHucre,
   NcServisSatiri,
   SpaOzetSatir
 } from '@/api/nginxConsoleApi';
@@ -529,12 +530,50 @@ function corsTekMetni(c: Omit<NcCorsHucre, 'durum'> & { durum: string }): Karar 
   return null;
 }
 
-/** CORS sütunu (filo özeti). */
-export function corsKarari(o: NcFiloOzetiOf<NcCorsHucre> | undefined): Karar {
+const OLCUM_NEDENI: Record<string, string> = {
+  'kirik-include': 'servisin include ettiği bir .conf dökümde yok',
+  'harita-yok': 'conf içeriği okunamadı',
+  'kapsam-yok': "tanım bir servis vhost'una bağlanamadı"
+};
+
+/**
+ * Ölçülemeyen sunucuların nedeni; aynı neden tek satırda ("ORNGXP50, ORNGXP51: conf içeriği dökümde yok: …").
+ * Sunucu ölçülemediyse hücrenin nedeni (servis envanteri sunucu durumu), ölçüldüyse CORS / NO_CACHE hücresinin kodu
+ * (2026-12-09: tek bir dökülmeyen conf 6 intranet sunucusunu ölçülemedi yapıyordu; ipucu hangi dosya olduğunu
+ * söylemiyordu).
+ */
+function olculemeyenNedenleri(
+  o: { olculemeyen?: string[] } | undefined,
+  tur: 'cors' | 'noCache',
+  hucreler: Record<string, NcServisHucre> | undefined
+): string {
+  const hostlar = o?.olculemeyen ?? [];
+  if (!hucreler || !hostlar.length) {
+    return '';
+  }
+  const grup = new Map<string, string[]>();
+  for (const h of hostlar) {
+    const c = hucreler[h];
+    const kod = c?.[tur]?.neden;
+    const n = c?.neden || (kod && OLCUM_NEDENI[kod]) || 'neden bilinmiyor';
+    grup.set(n, [...(grup.get(n) ?? []), h]);
+  }
+  return [...grup].map(([n, hs]) => `${hs.join(', ')}: ${n}`).join('\n');
+}
+
+/** CORS sütunu (filo özeti); `hucreler` verilirse ölçülemeyen sunucuların nedeni ipucuna yazılır. */
+export function corsKarari(
+  o: NcFiloOzetiOf<NcCorsHucre> | undefined,
+  hucreler?: Record<string, NcServisHucre>
+): Karar {
   if (!o || o.durum === 'olculemedi') {
+    if (o?.neden === 'kapsam-yok') {
+      return olculemedi(KAPSAM_YOK);
+    }
+    const n = olculemeyenNedenleri(o, 'cors', hucreler);
     return olculemedi(
-      o?.neden === 'kapsam-yok'
-        ? KAPSAM_YOK
+      n
+        ? `CORS map ölçülemedi:\n${n}`
         : 'CORS map ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.'
     );
   }
@@ -554,12 +593,19 @@ export function corsKarari(o: NcFiloOzetiOf<NcCorsHucre> | undefined): Karar {
   return { ...k, ipucu: k.ipucu + kismiNotu(o) };
 }
 
-/** NO_CACHE sütunu (filo özeti). */
-export function noCacheKarari(o: NcFiloOzetiOf<NcNoCacheHucre> | undefined): Karar {
+/** NO_CACHE sütunu (filo özeti); `hucreler` verilirse ölçülemeyen sunucuların nedeni ipucuna yazılır. */
+export function noCacheKarari(
+  o: NcFiloOzetiOf<NcNoCacheHucre> | undefined,
+  hucreler?: Record<string, NcServisHucre>
+): Karar {
   if (!o || o.durum === 'olculemedi') {
+    if (o?.neden === 'kapsam-yok') {
+      return olculemedi(KAPSAM_YOK);
+    }
+    const n = olculemeyenNedenleri(o, 'noCache', hucreler);
     return olculemedi(
-      o?.neden === 'kapsam-yok'
-        ? KAPSAM_YOK
+      n
+        ? `NO_CACHE ölçülemedi:\n${n}`
         : 'NO_CACHE ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.'
     );
   }
