@@ -956,7 +956,7 @@ export function ComponentOps({
             </div>
             <input
               value={sayi}
-              onChange={(e) => setSayi(e.target.value.replace(/[^0-9]/g, ''))}
+              onChange={(e) => setSayi(e.target.value.replace(/\D/g, ''))}
               className="h-9 px-3 text-sm rounded-lg border w-28 tabular-nums"
               style={{
                 borderColor: 'var(--border)',

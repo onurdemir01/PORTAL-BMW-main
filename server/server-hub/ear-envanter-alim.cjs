@@ -135,11 +135,7 @@ function earDizin(env = process.env) {
     return VARSAYILAN_DIZIN;
   }
   const parcalar = s.split('/');
-  if (
-    !/^\/[A-Za-z0-9_][A-Za-z0-9._/-]*$/.test(s) ||
-    parcalar.includes('..') ||
-    parcalar.length < 3
-  ) {
+  if (!/^\/\w[A-Za-z0-9._/-]*$/.test(s) || parcalar.includes('..') || parcalar.length < 3) {
     return VARSAYILAN_DIZIN;
   }
   return s;

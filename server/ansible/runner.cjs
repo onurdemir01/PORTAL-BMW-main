@@ -2109,9 +2109,7 @@ function ignoredFieldNames(raw) {
       try {
         ev = JSON.parse(ev);
       } catch {
-        const keys = [...ev.matchAll(/^["']?([A-Za-z_][A-Za-z0-9_]*)["']?[ \t]*:/gm)].map(
-          (m) => m[1]
-        );
+        const keys = [...ev.matchAll(/^["']?([A-Za-z_]\w*)["']?[ \t]*:/gm)].map((m) => m[1]);
         if (keys.length) {
           for (const k of keys) {
             out.push(`extra_vars.${k}`);

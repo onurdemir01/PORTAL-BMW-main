@@ -87,7 +87,7 @@ function normalizeApiUrl(value) {
 // lookup('vars', <ad>) ile cozulecegi icin serbest metin guvenli degil.
 function normalizeVaultKey(value) {
   const s = String(value ?? '').trim();
-  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(s) ? s : null;
+  return /^[A-Za-z_]\w*$/.test(s) ? s : null;
 }
 
 // `oc login --username=<deger>` icin kullanici adi. Deger playbook'a ve oradan KABUK
@@ -193,7 +193,7 @@ async function listActiveVaultKeyNames() {
 // admin BILEREK bir anahtar tanimliyor: sessizce yutmak yerine sebebini soyleriz.
 function assertVaultKeyName(value) {
   const s = String(value ?? '').trim();
-  const ok = /^[A-Za-z_][A-Za-z0-9_]*$/.test(s) && s.length <= 128;
+  const ok = /^[A-Za-z_]\w*$/.test(s) && s.length <= 128;
   if (!ok) {
     throw Object.assign(
       new Error(

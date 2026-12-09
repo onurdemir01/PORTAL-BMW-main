@@ -26,8 +26,8 @@ const ALANLAR = ['requests.cpu', 'requests.memory', 'limits.cpu', 'limits.memory
 // Ansible sozlesmesiyle AYNI desenler (crypto_hub_resources.py: _BILESEN, _KAP, STD_*).
 const BILESEN_RE = /^[A-Za-z0-9_-]{1,63}(\.[A-Za-z0-9_-]{1,63}){0,3}$/;
 const KAP_RE = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/;
-const STD_CPU = /^(?:[1-9][0-9]{0,5}m|[1-9][0-9]{0,2})$/;
-const STD_BELLEK = /^[1-9][0-9]{0,6}(?:Mi|Gi)$/;
+const STD_CPU = /^(?:[1-9]\d{0,5}m|[1-9]\d{0,2})$/;
+const STD_BELLEK = /^[1-9]\d{0,6}(?:Mi|Gi)$/;
 const MIKTAR_RE = /^\+?(\d+(?:\.\d*)?|\.\d+)([mkMGTPE]|[KMGTPE]i)?$/;
 const IKILIK = Object.freeze({
   Ki: 1024n,

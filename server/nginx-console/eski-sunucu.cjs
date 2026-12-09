@@ -37,7 +37,7 @@ const path = require('node:path');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
 const HOST_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,62}$/;
-const TABLO_RE = /^(dbo\.)?[A-Za-z_][A-Za-z0-9_]*$/;
+const TABLO_RE = /^(dbo\.)?[A-Za-z_]\w*$/;
 const PARCA = 5000;
 const MAKS_HOST = 50;
 const MAKS_SATIR = 20000;

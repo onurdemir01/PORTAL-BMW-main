@@ -220,7 +220,7 @@ function ipv4Mu(s: string): boolean {
   if (p.length !== 4) {
     return false;
   }
-  return p.every((o) => /^[0-9]{1,3}$/.test(o) && (o === '0' || o[0] !== '0') && Number(o) <= 255);
+  return p.every((o) => /^\d{1,3}$/.test(o) && (o === '0' || o[0] !== '0') && Number(o) <= 255);
 }
 /** ipaddress.IPv6Address kurallari (kapsam kimligi, gomulu IPv4, tek '::'). */
 function ipv6Mi(s: string): boolean {

@@ -73,7 +73,7 @@ export function parseDateFromFilename(path: string): number | null {
 
   // Iki haneli yil: yalnizca ayirici ILE kabul edilir. Ayiricisiz "250827" gibi bir
   // dizi, dosya adindaki herhangi bir sayiyla karisirdi.
-  m = /(?:^|[^0-9])(\d{2})[-_.](\d{2})[-_.](\d{2})(?:[^0-9]|$)/.exec(name);
+  m = /(?:^|\D)(\d{2})[-_.](\d{2})[-_.](\d{2})(?:\D|$)/.exec(name);
   if (m) {
     return safeUtc(2000 + Number(m[1]), Number(m[2]), Number(m[3]));
   }
@@ -104,7 +104,7 @@ export type LogKind =
   'error' | 'access' | 'gc' | 'audit' | 'output' | 'trace' | 'archive' | 'other';
 
 const KIND_RULES: { kind: LogKind; re: RegExp }[] = [
-  { kind: 'archive', re: /\.(gz|zip|bz2|xz|[0-9]+)$/i },
+  { kind: 'archive', re: /\.(gz|zip|bz2|xz|\d+)$/i },
   { kind: 'error', re: /(err|error|stderr|systemerr|fatal|exception)/i },
   { kind: 'gc', re: /(^|[^a-z])gc([^a-z]|$)|garbage/i },
   { kind: 'access', re: /(access|request|http)/i },

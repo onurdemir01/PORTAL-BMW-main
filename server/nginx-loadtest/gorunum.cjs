@@ -44,10 +44,10 @@ const KIP_KALIPLARI = Object.freeze([
   { kod: 'kip_protokol', re: /^kip_protokol\(istenen=(h1|h2),olculen=(h1|h2),uyumsuz=(\d+)\)$/ },
   { kod: 'kip_ka_yeni_baglanti', re: /^kip_ka_yeni_baglanti_%(\d+)$/ },
   { kod: 'kip_yeni_yeniden_kullanim', re: /^yeni_kipinde_baglanti_yeniden_kullanilmis_%(\d+)$/ },
-  { kod: 'kip_sikistirma_az', re: /^kip_sikistirma_az\(istenen=(br|gzip),%([0-9]+\.[0-9])\)$/ },
+  { kod: 'kip_sikistirma_az', re: /^kip_sikistirma_az\(istenen=(br|gzip),%(\d+\.\d)\)$/ },
   {
     kod: 'kip_sikistirma_beklenmeyen',
-    re: /^kip_sikistirma_beklenmeyen\(istenen=identity,%([0-9]+\.[0-9])\)$/
+    re: /^kip_sikistirma_beklenmeyen\(istenen=identity,%(\d+\.\d)\)$/
   }
 ]);
 /** Tek ondaliga asagi, '.' ile (19.96 -> '19.9'). */

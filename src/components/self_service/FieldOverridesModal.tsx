@@ -825,7 +825,7 @@ export default function FieldOverridesModal({
   const customFieldNames = customFields.map((f) => f.name.trim());
   const invalidCustomField = customFields.find((f) => !f.name.trim() || !f.label.trim());
   const invalidCustomName = customFields.find(
-    (f) => f.name.trim() && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(f.name.trim())
+    (f) => f.name.trim() && !/^[A-Za-z_]\w*$/.test(f.name.trim())
   );
   const duplicateCustomName = customFieldNames.find(
     (n, i) => n && customFieldNames.indexOf(n) !== i
@@ -1431,9 +1431,7 @@ export default function FieldOverridesModal({
                         <TextInput
                           id={`${alanId}-ozel-${i}-degisken`}
                           value={f.name}
-                          error={
-                            !f.name.trim() || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(f.name.trim() || 'x')
-                          }
+                          error={!f.name.trim() || !/^[A-Za-z_]\w*$/.test(f.name.trim() || 'x')}
                           placeholder="ör. target_env"
                           className="font-mono"
                           onChange={(e) => updateCustomField(i, { name: e.target.value })}

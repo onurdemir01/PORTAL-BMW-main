@@ -625,9 +625,7 @@ export const vhostGecerli = (v: string) =>
   );
 /** Noktali IPv4 (bastaki sifir yok) — sunucunun gecerliIpv4 deseni. 0/8, 127/8 ... reddini sunucu verir (400). */
 export const ipGecerli = (v: string) =>
-  /^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}$/.test(
-    v
-  );
+  /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(v);
 /** D7: Host basligi her iki kipte serbest metin. Sunucu kipinde listede olmayan ad ENGEL degil; ekran bu notu gosterir. */
 export const VHOST_LISTEDE_YOK_NOTU =
   'Bu ad sunucunun server_name listesinde yok; ön kontrol bunu onay isteyen bir uyarı olarak gösterir (joker / regex ad olabilir).';

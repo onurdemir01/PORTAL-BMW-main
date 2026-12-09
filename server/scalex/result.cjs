@@ -387,9 +387,7 @@ function extractDiscoveryResult(rawArtifacts) {
       .filter((i) => String(i.step) === 'WORKLOAD' && normalizeStatus(i.status) === 'OK')
       .map((i) => {
         const d = parseDetailPairs(i.detail);
-        const prev = /^[0-9]+$/.test(d.previous_replicas || '')
-          ? Number(d.previous_replicas)
-          : null;
+        const prev = /^\d+$/.test(d.previous_replicas || '') ? Number(d.previous_replicas) : null;
         return {
           cluster: String(i.cluster || ''),
           namespace: satirNs(d),
@@ -450,7 +448,7 @@ function extractDiscoveryResult(rawArtifacts) {
           // Eski onekli (`chaos-scale-state-`) kayit — ilk basarili geri almadan sonra
           // kendiliginden yok olur. Ekran kucuk bir "eski bicim" rozetiyle gosterir.
           legacy: d.legacy === 'yes',
-          previousReplicas: /^[0-9]+$/.test(d.previous_replicas || '')
+          previousReplicas: /^\d+$/.test(d.previous_replicas || '')
             ? Number(d.previous_replicas)
             : null,
           phase: d.phase && d.phase !== '-' ? d.phase : null,

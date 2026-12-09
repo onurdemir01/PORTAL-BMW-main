@@ -185,7 +185,7 @@ function farkOzeti(ham) {
   if (!m) {
     return { metin: '', anahtarlar: [] };
   }
-  const govde = m.replace(/^partial; /, '').replace(/ \.\.\.\+[0-9]+$/, '');
+  const govde = m.replace(/^partial; /, '').replace(/ \.\.\.\+\d+$/, '');
   const anahtarlar = [];
   if (!/^reason=/.test(govde)) {
     for (const oge of govde.split('; ')) {

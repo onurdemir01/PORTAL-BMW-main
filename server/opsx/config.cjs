@@ -140,7 +140,7 @@ const CLUSTER_LIST_STYLES = Object.freeze(['joined', 'perCluster']);
 
 // extra_vars anahtarlari playbook'a AYNEN gecer — bicim kontrolu olmadan serbest metin
 // kabul etmek, YAML'i bozan veya beklenmedik degisken enjekte eden degerlere yol acardi.
-const SAFE_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const SAFE_KEY = /^[A-Za-z_]\w*$/;
 
 let _cache = null;
 

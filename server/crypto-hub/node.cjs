@@ -143,8 +143,8 @@ const hata = (status, blocked, message) => ({ ok: false, status, blocked, messag
 // (+ /**** ; IPv6 koseli), host:port, ****, bos literal deger (bos) ve deger yok (-). Bunlarin
 // DISINDA kalan her alan ham deger olabilir -> **** olur (yol, sorgu, kullanici bilgisi gecmez).
 const MASKE_RE = [
-  /^[a-z][a-z0-9+.-]*:\/\/([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?(\/\*\*\*\*)?$/,
-  /^[A-Za-z0-9.-]+:[0-9]{1,5}$/,
+  /^[a-z][a-z0-9+.-]*:\/\/([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:\d{1,5})?(\/\*\*\*\*)?$/,
+  /^[A-Za-z0-9.-]+:\d{1,5}$/,
   /^\*\*\*\*$/,
   /^\(bos\)$/
 ];
