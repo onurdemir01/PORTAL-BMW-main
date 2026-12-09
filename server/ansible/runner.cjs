@@ -7688,6 +7688,102 @@ async function listTemplateJobsOnServer(
     .map((j) => ({ id: j.id, status: String(j.status || ''), finished: j.finished || null }));
 }
 
+// Veri Isleri (2026-12-09): kosu turu ve hedef okunur; extra_vars yalniz ANAHTAR olarak (deger disari cikmaz).
+const KOSU_HEDEF_ANAHTARLARI = ['target_host', 'target_hosts', 'hostname', 'hosts'];
+
+function kosuDegiskenAnahtarlari(ham) {
+  let ev = ham;
+  if (typeof ev === 'string') {
+    if (!ev.trim()) {
+      return [];
+    }
+    try {
+      ev = JSON.parse(ev);
+    } catch {
+      return null;
+    }
+  }
+  if (ev == null) {
+    return [];
+  }
+  return typeof ev === 'object' && !Array.isArray(ev) ? Object.keys(ev) : null;
+}
+
+/**
+ * Bir job template'in SON kosulari (her durum, yeniden eskiye; Veri Isleri, 2026-12-09). Her kosu icin tur
+ * (zamanlanmis / elle / ...), hedef kisiti ve "tam kosu" (hedefsiz) bilgisi. extra_vars DEGERLERI donmez:
+ * yalniz hedef anahtari var mi. Ayrisamayan extra_vars hedefli sayilir (tam kosu DEGIL). Hata FIRLATIR.
+ * @returns {Promise<Array<{ id: number, status: string, launchType: string, started: (string|null),
+ *   finished: (string|null), hedefli: boolean }>>}
+ */
+async function listTemplateRunsOnServer(serverId, templateId, { pageSize = 20 } = {}) {
+  const server = getServerById(serverId);
+  if (!server) {
+    throw sunucuYokHatasi(serverId);
+  }
+  const id = Number(templateId);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw Object.assign(new Error('Geçersiz template ID.'), { status: 400 });
+  }
+  const q = new URLSearchParams({
+    order_by: '-id',
+    page_size: String(Math.max(1, Math.min(50, Number(pageSize) || 20)))
+  });
+  const token = await getTokenForServer(server);
+  const data = await awxRequestToServer(
+    server,
+    token,
+    'GET',
+    `/api/v2/job_templates/${id}/jobs/?${q}`
+  );
+  const liste = data && Array.isArray(data.results) ? data.results : [];
+  return liste
+    .filter((j) => j && Number.isInteger(j.id) && j.id > 0)
+    .map((j) => {
+      const anahtarlar = kosuDegiskenAnahtarlari(j.extra_vars);
+      const hedefli =
+        Boolean(String(j.limit || '').trim()) ||
+        anahtarlar === null ||
+        anahtarlar.some((k) => KOSU_HEDEF_ANAHTARLARI.includes(k));
+      return {
+        id: j.id,
+        status: String(j.status || ''),
+        launchType: String(j.launch_type || ''),
+        started: j.started || null,
+        finished: j.finished || null,
+        hedefli
+      };
+    });
+}
+
+/**
+ * Bitmis bir AWX isini AYNI parametrelerle yeniden baslatir (POST /api/v2/jobs/<id>/relaunch/; Veri Isleri,
+ * 2026-12-09). Parametre Portal'da kurulmaz: AWX eski isin extra_vars / limit / envanterini kullanir. Denetim
+ * kaydi diger baslatma yollariyla ayni (isTetiklemeDenetimi). Hata FIRLATIR.
+ * @returns {Promise<{ jobId: number, status: string }>}
+ */
+async function relaunchJobOnServer(serverId, jobId, { kaynak, kullanici, templateId } = {}) {
+  const server = getServerById(serverId);
+  if (!server) {
+    throw sunucuYokHatasi(serverId);
+  }
+  const id = Number(jobId);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw Object.assign(new Error('Geçersiz iş numarası.'), { status: 400 });
+  }
+  const token = await getTokenForServer(server);
+  const denetim = { kaynak, kullanici, server, templateId };
+  let data;
+  try {
+    data = await awxRequestToServer(server, token, 'POST', `/api/v2/jobs/${id}/relaunch/`, {});
+  } catch (e) {
+    isTetiklemeDenetimi({ ...denetim, hata: e });
+    throw e;
+  }
+  isTetiklemeDenetimi({ ...denetim, data });
+  return { jobId: data.id, status: data.status };
+}
+
 /**
  * Template ozeti: ad, playbook, "Prompt on launch > Variables" (2026-10-14, LogX).
  * TEK template okunur (GET /api/v2/job_templates/<id>/). LogX her baslatmada playbook
@@ -8026,6 +8122,8 @@ module.exports = {
   // EAR envanter (2026-11-05): sablonun varsayilan Limit'i ve AWX'ten elle baslatilan bitmis isler.
   getTemplateDefaultLimitOnServer,
   listTemplateJobsOnServer,
+  listTemplateRunsOnServer,
+  relaunchJobOnServer,
   getSurveySpecOnServer,
   // Self Servis Tasima (2026-11-10): dar okuyucu/yazicilar.
   getTemplateDetailOnServer,

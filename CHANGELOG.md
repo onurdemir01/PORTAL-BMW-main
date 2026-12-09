@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Veri İşleri: her ekranın verisini yazan AWX işi, tazeliği ve Admin'in “Şimdi çalıştır”ı, 2026-12-09)
+
+- **İstek:** portalın farklı yerlerindeki tarama / bulgu verisini Ansible işleri veritabanına yazıyor; bu işler keşfedilsin, Admin istediği an tetikleyebilsin, ekranlarda sade bir şerit “ne nereden alındı, ne zaman, nasıl yeniden tetiklenir” söylesin (örnek Server Hub).
+- **Katalog `server/katalog/veri-isleri.json`:** 28 iş; `tablolar.json`'da playbook'un yazdığı her tablo bir işe bağlı (bekçi VI1–VI5: tablo kapsamı, uydurma tablo yok, tetik biçimi ve Playbook Kayıtları anahtarı, ekran rotaları, alan / id / eşik).
+- **Uç `/api/veri-isleri`** (`server/audit/veri-isleri.cjs`): AWX şablonu sabit → Playbook Kayıtları → playbook yolu keşfi ile bulunur (birden çok aday belirsiz, okunamayan sunucu varken aday yoksa okunamadı); son koşular, son başarılı koşu, bayatlık, çalışan iş. “Şimdi çalıştır” yalnız Admin: son tam koşu (zamanlanmış ya da hedefsiz) AWX `relaunch` ile aynı parametrelerle yeniden başlar, istemciden değişken alınmaz, çalışan iş varken ikincisi başlamaz, denetim `veri_isi_calistir` + `awx_job_launch`. Şablon sabitleme (`PUT`) playbook eşleşmesini doğrular.
+- **`runner.cjs`:** `listTemplateRunsOnServer` (koşu türü, hedefli mi; extra_vars değeri dönmez) ve `relaunchJobOnServer` (diğer başlatma yollarıyla aynı denetim).
+- **Arayüz:** ortak `VeriKaynagi` şeridi (Server Hub başlığında: Sunucular / Bulgular → `server_hub_scan`, Uygulama Envanteri → `server_hub_ear_envanter`) ve Admin › Otomasyon › **Veri İşleri** sekmesi (süzgeç: bayat / şablonu çözülemeyen / çalışıyor; şablon sabitleme; uygulama içi onay penceresi).
+- Test: `veri-isleri.test.js` VS1–VS7, `veri-isleri-bekci.test.js` VI1–VI5, `VeriKaynagi.test.tsx` VK1–VK6. Belge: `docs/VERI-KATALOGU.md` › Veri İşleri. Sonraki dalgalar: Nginx Hub, Denetim, Envanter, OpenShift; ardından kalan ekranlar ve eski kaynak notlarının taşınması.
+
 ### Changed (sondaki virgül: Prettier `trailingComma` ölçüldü, `none` kalıyor, 2026-12-09)
 
 - K19 profili (her dilin bütün kuralları) birbirinin aynası olan iki eski kuralı birlikte açık tutar: S1537 (`comma-dangle: never`) ve S3723 (`always-multiline`). Her çok satırlı yapı ikisinden birine takılır; `kalite/tum-kurallar.json` çelişen kuralı kapatmaz, ikisinin de parametresi yok.
