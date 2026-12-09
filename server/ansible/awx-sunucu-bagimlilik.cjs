@@ -139,7 +139,7 @@ const ENGELLER = [
                      AND (
                        (w.awxServerId = $1 AND (w.status <> 'restoring' OR w.sunucuIsi = w.jobId))
                        OR w.awxServerId IS NULL
-                       OR (w.status = 'restoring' AND (w.sunucuIsi IS NULL OR w.sunucuIsi <> w.jobId))
+                       OR (w.status = 'restoring' AND (w.jobId IS NULL OR w.sunucuIsi IS NULL OR w.sunucuIsi <> w.jobId))
                      )
                )
              )`
