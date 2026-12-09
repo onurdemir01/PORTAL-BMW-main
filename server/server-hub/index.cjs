@@ -1043,13 +1043,17 @@ function bulgulariKatmanla(hosts, satirlar) {
 // docs/RETIREMENT-MOTOR-BIRLESTIRME.md: Retirement kaydi acilirken her hedefin Analiz kopya karari.
 // Router kurulduysa AYNI hesap (onbellek + tek ucus) kullanilir; kurulmadiysa (test / router'siz) yenisi.
 let _iliskiHesabi = null;
-async function retirementAnalizi(hedefler) {
+/** Paylasilan iliski hesabi (onbellekli; Retirement kapisi ve Patch Set Analizi ayni grafigi kullanir). */
+function iliskiHesabi(fresh) {
   if (!_iliskiHesabi) {
     _iliskiHesabi = require('./iliski-uclar.cjs').iliskiHesabiKur({
       getAssessment: (f) => getAssessment(f === true)
     });
   }
-  const h = await _iliskiHesabi(false);
+  return _iliskiHesabi(fresh);
+}
+async function retirementAnalizi(hedefler) {
+  const h = await iliskiHesabi(false);
   if (!h.grafik || !h.kararlar) {
     return { okunamadi: true, hedefler: [] };
   }
@@ -1682,6 +1686,21 @@ function initServerHub(app) {
 
   // Reboot Kontrolu (2026-10-08): once/sonra goruntu + otomatik duzeltme (reboot-check.cjs).
   require('./reboot-check.cjs').mount(router, { launch, HOST_RE, limit: ayarlar.limit });
+  // Patch Set Analizi (2026-12-09, Patch Remediation): SALT OKUNUR; snapshot Reboot Kontrolu kaydindan.
+  require('./patch-analizi.cjs').mount(router, {
+    getAssessment: (fresh) => getAssessment(fresh === true),
+    iliskiHesabi,
+    limit: ayarlar.limit,
+    audit: (req, detail) => {
+      try {
+        require('../audit/index.cjs').auditPortal(req, 'server_hub', {
+          detail: JSON.stringify(detail)
+        });
+      } catch {
+        /* best-effort */
+      }
+    }
+  });
 
   // Uygulama Envanteri (2026-11-04): /vhosting + /vhosting8 EAR/WAR, SALT OKUNUR tarama (ear-envanter.cjs).
   require('./ear-envanter.cjs').mount(router, {

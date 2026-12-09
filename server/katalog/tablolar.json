@@ -3349,6 +3349,10 @@
     ],
     "okuyanlar": [
       {
+        "ad": "Reboot Kontrolu > Patch Set Analizi (snapshot kaynagi)",
+        "dosya": "server/server-hub/patch-analizi.cjs:656"
+      },
+      {
         "ad": "Reboot Kontrolu listesi/detay/rapor",
         "dosya": "server/server-hub/reboot-check.cjs:158"
       }

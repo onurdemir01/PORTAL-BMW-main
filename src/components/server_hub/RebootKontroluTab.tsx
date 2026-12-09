@@ -39,6 +39,7 @@ import { toast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useSunucuLimiti, LimitNotu, limitAsildi } from './sunucuLimiti';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
+import PatchSetAnalizi from './PatchSetAnalizi';
 import {
   DURUM,
   SONRA_ACIK,
@@ -1596,6 +1597,8 @@ export default function RebootKontroluTab() {
           )}
         </div>
       </div>
+
+      <PatchSetAnalizi kayitlar={kayitlar} />
 
       <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
         <div
