@@ -9,7 +9,6 @@
 //
 // SAF: grafik, snapshot kaydi ve sunucu tazeligi parametredir (uc bunlari okur). Analiz SALT OKUNUR; hicbir isi
 // durdurmaz, Reboot Kontrolu'nun 'sonra' (otomatik process esitleme) fazini degistirmez - yalniz uyarir.
-'use strict';
 
 const { goruntuTamam, izlenenVar } = require('./reboot-check.cjs');
 
