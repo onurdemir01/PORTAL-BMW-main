@@ -7,6 +7,7 @@
 //   PA1 ornek; PA2 ideal dagilim (Set 1: WEB1 + AP1, Set 2: WEB2 + AP2); PA3 capraz dagilimda hizmet yok;
 //   PA4 girdi: baslik, ayirici, gecersiz satir, mukerrer, celiskili set, eksik set; PA5 snapshot durumlari;
 //   PA6 bilinmeyen / bayat sunucu, SPOF, ortak sunucu, ZAYIF / CELISKI -> manuel; PA7 zamanlama; PA8 uc
+//   PA9 gercek initServerHub + gercek assess / grafik: uc paylasilan iliski hesabiyla baglanir (TDZ korumasi)
 'use strict';
 
 const { test } = require('node:test');
@@ -338,6 +339,101 @@ test('PA8 uc: 400 bos girdi, 424 grafik yok, 404 kayit yok, 200 en son ilgili ka
       require.cache[dbYolu] = eski;
     } else {
       delete require.cache[dbYolu];
+    }
+  }
+});
+
+test('PA9 gercek initServerHub: uc paylasilan iliski hesabiyla baglanir (TDZ / bos grafik degil)', async () => {
+  const Module = require('node:module');
+  const yedek = new Map();
+  const stub = (rel, exports) => {
+    const p = require.resolve(rel);
+    yedek.set(p, require.cache[p]);
+    const m = new Module(p);
+    m.filename = p;
+    m.loaded = true;
+    m.exports = exports;
+    require.cache[p] = m;
+  };
+  const gun = new Date().toISOString().slice(0, 10);
+  const host = (id, ad, products) => ({
+    id,
+    scan_date: gun,
+    host: ad,
+    products,
+    wall_s: 1,
+    cpu_s: 0.1,
+    note: ''
+  });
+  const girdi = {
+    hosts: [host(1, 'APPSRV01', 'JBOSS7'), host(2, 'WEBSRV01', 'IHS')],
+    init: [],
+    jboss: [],
+    jvms: [],
+    web: [],
+    vhosts: [],
+    ips: [],
+    sshd: [],
+    loadIssues: [],
+    mwApps: [],
+    invEnv: [],
+    invProductUnknown: {},
+    schemaUnknown: false
+  };
+  const gercek = require('../assess.cjs');
+  stub('../../inventory/mssql.cjs', {
+    sql: { NVarChar: () => 'nvarchar' },
+    query: async (s) => ({
+      recordset: /OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s) ? [{ oid: 1 }] : []
+    })
+  });
+  stub('../../db/index.cjs', { query: async () => ({ rows: [] }) });
+  stub('../../auth/index.cjs', { requireAuth: (_q, _s, n) => n() });
+  stub('../../auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _s, n) => n() });
+  stub('../assess.cjs', { ...gercek, assess: (_d, o) => gercek.assess(girdi, o) });
+  const indexYolu = require.resolve('../index.cjs');
+  delete require.cache[indexYolu];
+  const express = require('express');
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    req.session = { user: { role: 'Admin', username: 'test' } };
+    next();
+  });
+  const log = console.log;
+  console.log = () => {};
+  let srv = null;
+  try {
+    require('../index.cjs').initServerHub(app);
+    srv = await new Promise((r) => {
+      const s = app.listen(0, '127.0.0.1', () => r(s));
+    });
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/server-hub/patch-analizi`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ metin: 'APPSRV01;Set 1\nYOKSUN;Set 1' }),
+      signal: AbortSignal.timeout(5000)
+    });
+    const g = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(g));
+    assert.equal(g.ozet.sunucu, 2);
+    // Grafik gercek taramadan kuruldu: taranan sunucu biliniyor, taranmayan bilinmiyor.
+    assert.deepEqual(
+      bul(g, 'SUNUCU_BILINMIYOR').map((b) => b.sunucular[0]),
+      ['YOKSUN']
+    );
+    assert.equal(g.kayit, null);
+  } finally {
+    console.log = log;
+    srv?.closeAllConnections?.();
+    srv?.close();
+    delete require.cache[indexYolu];
+    for (const [p, m] of yedek) {
+      if (m) {
+        require.cache[p] = m;
+      } else {
+        delete require.cache[p];
+      }
     }
   }
 });

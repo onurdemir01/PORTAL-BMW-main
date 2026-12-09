@@ -1560,6 +1560,7 @@ export default function RebootKontroluTab() {
             onChange={(e) => setMetin(e.target.value)}
             rows={2}
             placeholder="Sunucular (virgül, boşluk ya da satır): ORJBOP18, ORJBOAP18 …"
+            aria-label="Reboot kontrolü sunucuları"
             className="w-full px-3 py-2 text-xs font-mono border rounded-lg"
             style={inputStil}
           />
@@ -1567,6 +1568,7 @@ export default function RebootKontroluTab() {
             value={not}
             onChange={(e) => setNot(e.target.value)}
             placeholder="Not (ör. Ekim patch'i)"
+            aria-label="Reboot kontrolü notu"
             className="w-full px-3 py-2 text-xs border rounded-lg h-fit"
             style={inputStil}
           />
