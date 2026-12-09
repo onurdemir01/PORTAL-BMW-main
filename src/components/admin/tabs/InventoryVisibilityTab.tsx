@@ -83,7 +83,8 @@ export default function InventoryVisibilityTab() {
   async function toggleRoleForTable(row: TableVisibilityRow, role: 'User' | 'Admin') {
     if (allTablesVisible[role]) {
       return;
-    } // "Tüm tabloları göster" açıkken tek tek düzenlenemez
+      // "Tüm tabloları göster" açıkken tek tek düzenlenemez
+    }
     try {
       await inventoryApi.setTableRoleVisibility(row.id, role, !row.roleVisible[role]);
       setTables((prev) =>
@@ -105,7 +106,8 @@ export default function InventoryVisibilityTab() {
         displayName: row.displayName || undefined,
         description: row.description || undefined,
         sortOrder: row.sortOrder,
-        aliasActive: row.aliasActive // korunmazsa takma adin aktif/pasif durumu YANLISLIKLA sifirlanirdi
+        // korunmazsa takma adin aktif/pasif durumu YANLISLIKLA sifirlanirdi
+        aliasActive: row.aliasActive
       });
       setTables((prev) => prev.map((t) => (t.id === row.id ? { ...t, isActive: !t.isActive } : t)));
     } catch {
@@ -157,7 +159,8 @@ export default function InventoryVisibilityTab() {
   async function toggleAliasActive(row: TableVisibilityRow) {
     if (!row.displayName) {
       return;
-    } // aktiflik yalnizca tanimli bir takma ad icin anlamli
+      // aktiflik yalnizca tanimli bir takma ad icin anlamli
+    }
     const next = !row.aliasActive;
     try {
       await inventoryApi.updateTableVisibility(row.id, {

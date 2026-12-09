@@ -33,7 +33,8 @@ function reloadedRecently(): boolean {
     const at = Number(sessionStorage.getItem(KEY) || 0);
     return at > 0 && Date.now() - at < WINDOW_MS;
   } catch {
-    return false; // sessionStorage kapali: tek denemeyle birak
+    // sessionStorage kapali: tek denemeyle birak
+    return false;
   }
 }
 

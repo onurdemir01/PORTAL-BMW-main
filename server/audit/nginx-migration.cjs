@@ -125,7 +125,7 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
         application: null,
         how: 'ambiguous',
         suffixAdded,
-        candidates: cands.map((c) => c.namespace + '/' + c.application)
+        candidates: cands.map((c) => `${c.namespace}/${c.application}`)
       };
     }
   }
@@ -137,7 +137,8 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
 function buildResolverMaps(routeRows, ocpRows) {
   // route adresi -> namespace (birebir)
   const routeByAddress = new Map();
-  const routeByLabel = new Map(); // ilk etiket -> ns (ciplak upstream adi icin)
+  // ilk etiket -> ns (ciplak upstream adi icin)
+  const routeByLabel = new Map();
   for (const r of routeRows || []) {
     const a = hostOf(r.route_address);
     const ns = L(r.namespace_name);
@@ -160,7 +161,7 @@ function buildResolverMaps(routeRows, ocpRows) {
     if (!ns || !app) {
       continue;
     }
-    const label = app + '-' + ns;
+    const label = `${app}-${ns}`;
     if (!ocpByLabel.has(label)) {
       ocpByLabel.set(label, []);
     }

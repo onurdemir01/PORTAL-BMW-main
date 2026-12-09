@@ -20,14 +20,24 @@
 //   US8 bölüm çözümü: eski `bolum=bulgular` ve sorun parametreli eski derin linkler Uygulamalar'ı açar
 //   US9 satır açılımı neden cümleleri (OZ16 / OZ18 / OZ19 / OZ21'den taşındı): 404 riski DNS geçiş cümleleri, sınıf
 //       cümlesi, olculemeyenler'in 404'ü, konfigKodu / eslenikAlan, ocpSebebi ve "OCP sürümü", route'suz / uzun route
+//   US10 (2026-12-08) Sürüm: Nginx dökümü bayatsa son bilinen sürüm "(bayat)" ekiyle, hükümsüz (aynı / farklı DEĞİL)
+//   US14 (2026-12-08) route envanteri trafiği (Trafik Durumu / İstek / Bağlantı).
+//   US15 (2026-12-08) CORS / NO_CACHE sütunu: servislerde aynı karar tek hücre (servis adları ipucunda), farklıysa
+//        servis başına; PROD dışı ve tanımı olmayan "—" (yok DEĞİL); servis envanteri okunamazsa ölçülemedi
+//   US13 (2026-12-08) RVP location: servis başına yol + istek (rpYer), çelişkide de.
+//   US11 (2026-12-08) RVP Durumu: servis başına okunur ad + istek; tanımlı değil / ölçülemedi / kapsam dışı / — ayrı;
+//        eski yanıt (rpServisIstek yok) çok servisliyse ölçülemedi; intranet çelişkisi servisleriyle
+//   US12 (2026-12-08) Eşitle: fark yalnız taze ölçümle; bayat / okunamayan / özette yok "ölçülemedi" (fark yok DEĞİL);
+//        PROD dışı kapsam dışı
 import { describe, it, expect } from 'vitest';
-import type {
-  NcServisEnvanter,
-  NcServisSatiri,
-  SpaOzetFiloKurulum,
-  SpaOzetNpKurulum,
-  SpaOzetOcpSurum,
-  SpaOzetSatir
+import {
+  spaUygulamaDoldur,
+  type NcServisEnvanter,
+  type NcServisSatiri,
+  type SpaOzetFiloKurulum,
+  type SpaOzetNpKurulum,
+  type SpaOzetOcpSurum,
+  type SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import * as Z from '@/components/nginx_console/spaEnvanterOzetSaf';
 import * as U from '@/components/nginx_console/spaUygulamaPaketSaf';
@@ -1036,5 +1046,423 @@ describe('Satır açılımı neden cümleleri ve ölçülemedi listesi', () => {
     };
     expect(Z.nedenler(DOG)[0].cumle).toContain('Route’suz iş yükü');
     expect(Z.nedenler(KART).find((n) => n.baslik === 'Route')!.cumle).toContain('Uzun route');
+  });
+});
+
+describe('Sadeleştirilmiş tablo (2026-12-08): Sürüm bayat, RVP Durumu, Eşitle', () => {
+  const OCP = (o: Partial<SpaOzetOcpSurum> = {}): SpaOzetOcpSurum => ({
+    durum: 'olculemedi',
+    sebep: 'nginx-bayat',
+    ocpEtiket: '1.2.5',
+    ocpEtiketleri: ['1.2.5'],
+    eksikCluster: 0,
+    kismi: false,
+    bayat: false,
+    nginx: [{ version: '1.2.3', sayi: 3, karsilastirma: null }],
+    nginxBayat: true,
+    clusterlar: [],
+    ...o
+  });
+
+  it('US10 Sürüm: bayat Nginx sürümü "(bayat)" ekiyle soluk, hüküm "aynı / farklı" DEĞİL; birden çok bayat sürüm tonsuz', () => {
+    const k = (o: Partial<SpaOzetOcpSurum>) =>
+      U.surumKarsilastirmasi(bag({ ...KART, ocpSurum: OCP(o) }), 'prod');
+    const tek = k({});
+    expect([tek.nginx.metin, tek.nginx.soluk, tek.nginx.ton]).toEqual([
+      '1.2.3 (bayat)',
+      true,
+      null
+    ]);
+    expect(tek.hukum?.metin).not.toMatch(/^(aynı|farklı)$/);
+    expect(tek.csv[0]).toBe('1.2.3 (bayat)');
+    const iki = k({
+      nginx: [
+        { version: '1.2.3', sayi: 2, karsilastirma: null },
+        { version: '1.2.2', sayi: 1, karsilastirma: null }
+      ]
+    });
+    expect([iki.nginx.metin, iki.nginx.ton]).toEqual(['2 sürüm (bayat)', null]);
+    expect(iki.csv[0]).toBe('1.2.3 1.2.2 (bayat)');
+    // Taze ölçüm ekte "(bayat)" taşımaz.
+    const taze = k({ nginxBayat: false, durum: 'esit', sebep: null, ocpEtiket: '1.2.3' });
+    expect(taze.nginx.metin).toBe('1.2.3');
+  });
+
+  it('US11 RVP Durumu: servis başına ad + istek; tek karar durumları; eski yanıt; çelişki', () => {
+    const A = (o: Parameters<typeof spaUygulamaDoldur>[0]) =>
+      spaUygulamaDoldur({ application: 'x-ui', namespace: 'x-prod', env: 'prod', ...o });
+    expect(U.rvpServisAdi('GLOMO-OPENBANKING')).toBe('Glomo Openbanking');
+    expect(U.rvpServisAdi('non_glomo  x')).toBe('Non Glomo X');
+    const iki = U.rvpDurumu(
+      A({
+        rp: 'tanimli',
+        rpServis: ['GLOMO', 'GLOMO-OPENBANKING'],
+        rpServisIstek: [
+          { servis: 'GLOMO', durum: 'var', req7: 1234 },
+          { servis: 'GLOMO-OPENBANKING', durum: 'yok' }
+        ]
+      })
+    );
+    expect(iki.servisler.map((x) => [x.ad, x.istek.metin, x.istek.ton])).toEqual([
+      ['Glomo', 'istek var · 1.234', 'iyi'],
+      ['Glomo Openbanking', 'istek yok', 'uyari']
+    ]);
+    expect([iki.tek, iki.csv]).toEqual([
+      null,
+      'Glomo: istek var · 1.234; Glomo Openbanking: istek yok'
+    ]);
+    // Kısmi ölçüm "istek yok" DEMEZ (kesik); kaynak-yok ve bilinmeyen kod ölçülemedi.
+    expect([U.rvpIstekKarari('kismi').metin, U.rvpIstekKarari('kismi').olcum]).toEqual([
+      'istek görülmedi (kısmi)',
+      true
+    ]);
+    for (const d of ['kaynak-yok', 'olculemedi', null, 'bilinmeyen']) {
+      expect(U.rvpIstekKarari(d).metin, String(d)).toBe('ölçülemedi');
+    }
+    expect(U.rvpIstekKarari('ayrilamaz').soluk).toBe(true);
+    // Eski yanıt (rpServisIstek yok): tek servis -> uygulama düzeyi istek; çok servis -> ölçülemedi (bölünemez).
+    const eskiTek = U.rvpDurumu(
+      A({ rp: 'tanimli', rpServis: ['GLOMO'], rpIstek: 'var', rpReq7: 5 })
+    );
+    expect(eskiTek.servisler[0].istek.metin).toBe('istek var · 5');
+    const eskiIki = U.rvpDurumu(
+      A({ rp: 'tanimli', rpServis: ['GLOMO', 'OPENBANKING'], rpIstek: 'var', rpReq7: 5 })
+    );
+    expect(eskiIki.servisler.map((x) => x.istek.metin)).toEqual(['ölçülemedi', 'ölçülemedi']);
+    // Servis adı çözülemeyen tanım ayrı sayılır; hiç ad yoksa tek karar "tanımlı · ...".
+    const adsiz = U.rvpDurumu(
+      A({ rp: 'tanimli', rpServis: [], rpServisAdsiz: 2, rpIstek: 'yok', rpReq7: 0 })
+    );
+    expect([adsiz.adsiz, adsiz.tek?.metin, adsiz.csv]).toEqual([
+      2,
+      'tanımlı · istek yok',
+      '2 adsız tanım; tanımlı · istek yok'
+    ]);
+    // Tek karar durumları: tanımlı değil kırmızı; ölçülemedi "tanımlı değil" DEMEZ; kapsam dışı soluk; uygulanamaz "—".
+    const tanimsiz = U.rvpDurumu(A({ rp: 'tanimsiz' }));
+    expect([tanimsiz.tek?.metin, tanimsiz.tek?.ton, tanimsiz.csv]).toEqual([
+      'tanımlı değil',
+      'kotu',
+      'tanımlı değil'
+    ]);
+    const olc = U.rvpDurumu(A({ rp: 'olculemedi' }), '2 sunucu taranamadı');
+    expect([olc.tek?.metin, olc.tek?.olcum, olc.tek?.ipucu]).toEqual([
+      'ölçülemedi',
+      true,
+      '2 sunucu taranamadı'
+    ]);
+    expect(U.rvpDurumu(A({ rp: 'kapsam-disi' })).tek?.metin).toBe('kapsam dışı');
+    const uyg = U.rvpDurumu(A({ rp: 'uygulanamaz' }));
+    expect([uyg.tek?.metin, uyg.tek?.soluk, uyg.csv, uyg.celisme]).toEqual(['—', true, '', false]);
+    // Intranet uygulama internet RP'de tanımlı: servisleriyle "çelişki" (kırmızı); servis yoksa tek karar.
+    const cel = U.rvpDurumu(A({ rp: 'uygulanamaz', agCelisme: true, rpCelismeServis: ['GLOMO'] }));
+    expect([
+      cel.celisme,
+      cel.servisler.map((x) => [x.ad, x.istek.metin, x.istek.ton]),
+      cel.csv
+    ]).toEqual([true, [['Glomo', 'çelişki', 'kotu']], 'Glomo: çelişki']);
+    expect(U.rvpDurumu(A({ rp: 'uygulanamaz', agCelisme: true })).tek?.metin).toBe(
+      'internet RP’de tanımlı (çelişki)'
+    );
+  });
+
+  it('US13 RVP location: servis başına yol + istek; çelişkide de; başka ortam işaretli; CSV', () => {
+    const A = (o: Parameters<typeof spaUygulamaDoldur>[0]) =>
+      spaUygulamaDoldur({ application: 'x-ui', namespace: 'x-prod', env: 'prod', ...o });
+    const t = U.rvpDurumu(
+      A({
+        rp: 'tanimli',
+        rpServis: ['GLOMO'],
+        rpServisIstek: [{ servis: 'GLOMO', durum: 'var', req7: 12 }],
+        rpYer: [
+          { servis: 'GLOMO', env: 'PROD', yer: '/x-ui/', durum: 'var', req7: 12 },
+          { servis: 'GLOMO', env: 'PROD', yer: 'conf.d/x-ui-x-prod.conf', durum: 'yok', req7: 0 },
+          { servis: 'BASKA', env: 'PROD', yer: '/y/', durum: 'var', req7: 1 }
+        ]
+      })
+    );
+    expect(t.servisler[0].yerler.map((y) => [y.yer, y.istek.metin, y.ortamDisi])).toEqual([
+      ['/x-ui/', 'istek var · 12', null],
+      ['conf.d/x-ui-x-prod.conf', 'istek yok', null]
+    ]);
+    expect(t.csv).toBe(
+      'Glomo: istek var · 12 [/x-ui/: istek var · 12, conf.d/x-ui-x-prod.conf: istek yok]'
+    );
+    // Çelişki: intranet uygulamanın Glomo location'ı ve isteği görünür; başka ortamın tanımı işaretlenir.
+    const cel = U.rvpDurumu(
+      A({
+        rp: 'uygulanamaz',
+        agCelisme: true,
+        rpCelismeServis: ['GLOMO'],
+        rpYer: [
+          { servis: 'GLOMO', env: 'PROD', yer: '/designer/', durum: 'var', req7: 233 },
+          { servis: 'GLOMO', env: 'TEST', yer: '/designer/', durum: 'olculemedi' }
+        ]
+      })
+    );
+    expect(cel.servisler[0].yerler.map((y) => [y.yer, y.istek.metin, y.ortamDisi])).toEqual([
+      ['/designer/', 'istek var · 233', null],
+      ['/designer/', 'ölçülemedi', 'TEST']
+    ]);
+    expect(cel.csv).toBe(
+      'Glomo: çelişki [/designer/: istek var · 233, /designer/ (TEST): ölçülemedi]'
+    );
+    // Eski yanıt (rpYer yok): location satırı yok.
+    expect(U.rvpDurumu(A({ rp: 'tanimli', rpServis: ['GLOMO'] })).servisler[0].yerler).toEqual([]);
+    // İnceleme bulgusu: ortam eki olmayan namespace (env yok) — sunucu tüm ortamları sayar; aynı yol iki ortamda iki
+    // AYRI etiketli satır (ortamsız iki "/foo/" satırı ayırt edilemezdi).
+    const ortamsiz = U.rvpDurumu(
+      spaUygulamaDoldur({
+        application: 'foo',
+        namespace: 'foo',
+        env: null,
+        rp: 'tanimli',
+        rpServis: ['GLOMO'],
+        rpServisIstek: [{ servis: 'GLOMO', durum: 'var', req7: 5 }],
+        rpYer: [
+          { servis: 'GLOMO', env: 'PROD', yer: '/foo/', durum: 'var', req7: 5 },
+          { servis: 'GLOMO', env: 'TEST', yer: '/foo/', durum: 'yok', req7: 0 }
+        ]
+      })
+    );
+    expect(
+      ortamsiz.servisler[0].yerler.map((y) => [y.yer, y.ortam, y.ortamDisi, y.istek.metin])
+    ).toEqual([
+      ['/foo/', 'PROD', 'PROD', 'istek var · 5'],
+      ['/foo/', 'TEST', 'TEST', 'istek yok']
+    ]);
+    // İnceleme bulgusu: servis adı çözülemeyen tanımın location'ı da yazılır (eskiden düşüyordu).
+    const adsiz = U.rvpDurumu(
+      A({
+        rp: 'tanimli',
+        rpServisAdsiz: 1,
+        rpIstek: 'var',
+        rpReq7: 500,
+        rpYer: [
+          { servis: null, env: 'PROD', yer: 'conf.d/x-ui-x-prod.conf', durum: 'var', req7: 500 }
+        ]
+      })
+    );
+    expect(adsiz.adsizYerler.map((y) => [y.yer, y.istek.metin])).toEqual([
+      ['conf.d/x-ui-x-prod.conf', 'istek var · 500']
+    ]);
+    expect(adsiz.csv).toBe(
+      '1 adsız tanım; tanımlı · istek var · 500; adsız [conf.d/x-ui-x-prod.conf: istek var · 500]'
+    );
+    const celAdsiz = U.rvpDurumu(
+      A({
+        rp: 'uygulanamaz',
+        agCelisme: true,
+        rpYer: [{ servis: null, env: 'PROD', yer: '/d/', durum: 'kismi' }]
+      })
+    );
+    expect([celAdsiz.tek?.metin, celAdsiz.adsizYerler.map((y) => y.yer), celAdsiz.csv]).toEqual([
+      'internet RP’de tanımlı (çelişki)',
+      ['/d/'],
+      'internet RP’de tanımlı (çelişki); adsız [/d/: istek görülmedi (kısmi)]'
+    ]);
+  });
+
+  it('US14 route envanteri trafiği: ACTIVE / IDLE / kısmi; alt sınır "≥ N"; ölçülemedi 0 değil; CSV', () => {
+    const T = (env: NonNullable<SpaOzetSatir['trafik']['env']>) =>
+      U.envTrafikKarari(bag(satir('kart-prod', 'kart-ui', { trafik: { ...KART.trafik, env } })));
+    const a = T({ durum: 'ACTIVE', req: 60, conn: 1234, gun: 1 });
+    expect([a.durum.metin, a.durum.ton, a.istek.metin, a.baglanti.metin, a.csv]).toEqual([
+      'ACTIVE',
+      'iyi',
+      '60',
+      '1.234',
+      ['ACTIVE', '60', '1234']
+    ]);
+    expect(a.istek.ipucu).toContain('son 1 gün');
+    // Pencereler farklı: tek gün yazılmaz, karışık + aralık; bir kısmı bilinmiyorsa o da söylenir.
+    const km = T({ durum: 'ACTIVE', req: 1010, conn: 5, gunKarisik: true, gunMin: 1, gunMax: 7 });
+    expect(km.istek.ipucu).toContain('pencere karışık');
+    expect(km.istek.ipucu).toContain('1–7 gün');
+    expect(km.istek.ipucu).not.toContain('son 1 gün');
+    const kb = T({ durum: 'IDLE', req: 0, conn: 0, gunKarisik: true, gunMin: 7, gunMax: 7 });
+    expect(kb.durum.ipucu).toContain('7 gün ve bilinmeyen');
+    expect(T({ durum: 'IDLE', req: 0, conn: 0 }).durum.ipucu).toContain('pencere bilinmiyor');
+    expect(T({ durum: 'IDLE', req: 0, conn: 0 }).csv).toEqual(['IDLE', '0', '0']);
+    // Ölçülmeyen route varken: hiçbiri ACTIVE değilse "IDLE" DENMEZ; sayılar alt sınır.
+    const k = T({ durum: 'kismi', req: 0, conn: 3, olculen: 1, toplam: 2 });
+    expect([k.durum.metin, k.durum.olcum, k.istek.metin, k.baglanti.metin, k.csv]).toEqual([
+      'IDLE (kısmi)',
+      true,
+      '≥ 0',
+      '≥ 3',
+      ['IDLE (kismi)', '>=0', '>=3']
+    ]);
+    expect(k.istek.ipucu).toContain('1/2 route ölçüldü');
+    const ka = T({ durum: 'ACTIVE', req: 5, conn: 5, olculen: 2, toplam: 3 });
+    expect([ka.durum.metin, ka.istek.metin]).toEqual(['ACTIVE', '≥ 5']);
+    // Ölçülemedi: her sebep kendi metniyle, hücre "0" / "IDLE" yazmaz.
+    for (const sebep of ['kolon-yok', 'okunamadi', 'envanterde-yok', 'route-yok'] as const) {
+      const o = T({ durum: 'olculemedi', sebep });
+      expect([o.durum.metin, o.istek.metin, o.baglanti.metin, o.csv], sebep).toEqual([
+        'ölçülemedi',
+        'ölçülemedi',
+        'ölçülemedi',
+        ['olculemedi', 'olculemedi', 'olculemedi']
+      ]);
+    }
+    expect(T({ durum: 'olculemedi', sebep: 'kolon-yok' }).durum.ipucu).toContain('traffic_status');
+    // Eski sunucu (alan yok), özet satırı yok, özet hatası: ölçülemedi; yükleniyor boş.
+    expect(U.envTrafikKarari(bag(KART)).csv).toEqual(['olculemedi', 'olculemedi', 'olculemedi']);
+    expect(U.envTrafikKarari({ durum: 'satir-yok' }).istek.metin).toBe('ölçülemedi');
+    expect(U.envTrafikKarari({ durum: 'hata', sebep: 'x' }).istek.metin).toBe('ölçülemedi');
+    expect(U.envTrafikKarari({ durum: 'yukleniyor' }).csv).toEqual(['', '', '']);
+  });
+
+  it('US12 Eşitle: fark yalnız taze ölçümle; bayat / okunamayan / özette yok ölçülemedi; PROD dışı kapsam dışı', () => {
+    const filo = KART.surum!.filolar!.intranet!;
+    const farkli = satir('kart-prod', 'kart-ui', {
+      surum: {
+        ...KART.surum!,
+        filolar: {
+          intranet: {
+            ...filo,
+            varyantlar: [
+              { version: '1.0.0', sayi: 1 },
+              { version: '1.0.1', sayi: 1 }
+            ]
+          }
+        }
+      }
+    });
+    const fark = U.esitleDurumu(bag(farkli), 'prod');
+    expect(fark).toEqual({ tur: 'fark', filolar: ['intranet'] });
+    expect(U.esitleCsv(fark)).toBe('fark var (intranet)');
+    // Eksik sunucu da fark: filoda uygulaması olmayan sunucu.
+    const eksik = satir('kart-prod', 'kart-ui', {
+      deploy: {
+        ...KART.deploy!,
+        filolar: { ...KART.deploy!.filolar, intranet: filoK('intranet', { yok: 1, var: true }) }
+      }
+    });
+    expect(U.esitleDurumu(bag(eksik), 'prod').tur).toBe('fark');
+    // Tek sürüm, eksik yok, OpenShift ile aynı: gerekmiyor (CSV boş).
+    const esit = U.esitleDurumu(bag(KART), 'prod');
+    expect([esit.tur, U.esitleCsv(esit)]).toEqual(['gerekmiyor', '']);
+    // Bayat / ölçülemeyen Nginx dökümü: "fark yok" DENMEZ.
+    for (const deploy of [
+      null,
+      { ...KART.deploy!, durum: 'olculemedi' as const, bulunduguFilolar: [] }
+    ]) {
+      const d = U.esitleDurumu(bag({ ...KART, deploy }), 'prod');
+      expect([d.tur, U.esitleCsv(d)], String(deploy?.durum)).toEqual(['olculemedi', 'olculemedi']);
+    }
+    const hata = U.esitleDurumu({ durum: 'hata', sebep: 'zaman aşımı' }, 'prod');
+    expect(hata.tur === 'olculemedi' && hata.ipucu).toContain('zaman aşımı');
+    expect(U.esitleDurumu(SATIR_YOK, 'prod').tur).toBe('olculemedi');
+    // PROD dışı: kapsam dışı (özette olsun olmasın).
+    expect(U.esitleDurumu(SATIR_YOK, 'test').tur).toBe('kapsam-disi');
+    expect(U.esitleDurumu(bag(PANEL), 'test').tur).toBe('kapsam-disi');
+    expect(U.esitleCsv({ tur: 'kapsam-disi' })).toBe('kapsam-disi');
+    expect(U.esitleDurumu({ durum: 'yukleniyor' }, 'prod').tur).toBe('yukleniyor');
+  });
+});
+
+describe('Uygulamalar CORS / NO_CACHE sütunları', () => {
+  const anahtarlar = new Set(['odeme-prod|iki-ui', 'odeme-prod|eksik-ui']);
+  const temel = U.servisHaritasi(ENVANTER, anahtarlar);
+  const [glomo, ob] = temel.get('odeme-prod|iki-ui') || [];
+  type Ham = Record<string, unknown> & { durum: string };
+  const ozet = (o: Ham) => ({ ...o, olculemeyen: [] as string[] });
+  const harita = (
+    gc: Ham | undefined,
+    gn: Ham | undefined,
+    oc: Ham | undefined,
+    on: Ham | undefined
+  ): U.ServisDurumu => ({
+    durum: 'hazir',
+    harita: new Map([
+      [
+        'odeme-prod|iki-ui',
+        [
+          { ...glomo, r: { ...glomo.r, cors: gc && ozet(gc), noCache: gn && ozet(gn) } },
+          { ...ob, r: { ...ob.r, cors: oc && ozet(oc), noCache: on && ozet(on) } }
+        ] as unknown as U.NginxServisGirdisi[]
+      ]
+    ])
+  });
+
+  it('US15 aynı karar tek hücre, farklıysa servis başına; — ile ölçülemedi ayrı', () => {
+    const ayni = harita(
+      { durum: 'liste', origins: ['https://a.ornek.invalid', 'https://b.ornek.invalid'] },
+      { durum: 'var', dosyalar: ['main', 'runtime'] },
+      { durum: 'liste', origins: ['https://a.ornek.invalid', 'https://b.ornek.invalid'] },
+      { durum: 'var', dosyalar: ['main', 'runtime'] }
+    );
+    const c = U.nginxAyarKarari('cors', bag(KART), 'prod', ayni, 'odeme-prod|iki-ui');
+    expect([c.tek?.metin, c.servisler.length, c.csv]).toEqual(['2 origin', 0, '2 origin']);
+    expect(c.tek?.ipucu).toContain('CORS · GLOMO, OPENBANKING');
+    expect(c.tek?.ipucu).toContain('https://a.ornek.invalid');
+    const n = U.nginxAyarKarari('noCache', bag(KART), 'prod', ayni, 'odeme-prod|iki-ui');
+    expect([n.tek?.metin, n.csv]).toEqual(['var', 'var']);
+    expect(n.tek?.ipucu).toContain('main.js, runtime.js');
+    expect(n.tek?.ipucu).toContain('NO_CACHE_JS_FILES');
+
+    // Servisler farklı: servis başına, CSV servis adıyla.
+    const farkli = harita(
+      { durum: 'tum' },
+      { durum: 'var', dosyalar: ['main'] },
+      { durum: 'yok' },
+      { durum: 'yok' }
+    );
+    const cf = U.nginxAyarKarari('cors', bag(KART), 'prod', farkli, 'odeme-prod|iki-ui');
+    expect(cf.tek).toBeNull();
+    expect(cf.servisler.map((x) => [x.ad, x.k.metin])).toEqual([
+      ['GLOMO', 'Tüm originler (*)'],
+      ['OPENBANKING', 'yok']
+    ]);
+    expect(cf.csv).toBe('GLOMO: Tüm originler (*); OPENBANKING: yok');
+    expect(U.nginxAyarKarari('noCache', bag(KART), 'prod', farkli, 'odeme-prod|iki-ui').csv).toBe(
+      'GLOMO: var; OPENBANKING: yok'
+    );
+
+    // Ölçülemeyen "yok" değil; ölçülen ile ölçülemeyen aynı hücreye birleşmez.
+    const olc = harita({ durum: 'olculemedi' }, undefined, { durum: 'yok' }, undefined);
+    const co = U.nginxAyarKarari('cors', bag(KART), 'prod', olc, 'odeme-prod|iki-ui');
+    expect(co.servisler.map((x) => x.k.metin)).toEqual(['ölçülemedi', 'yok']);
+    const no = U.nginxAyarKarari('noCache', bag(KART), 'prod', olc, 'odeme-prod|iki-ui');
+    expect([no.tek?.metin, no.tek?.olcum]).toEqual(['ölçülemedi', true]);
+
+    // Servis tanımı olmayan PROD uygulama: Nginx kurulum hükmüne göre (Nginx sütunuyla çelişmez).
+    const kurulum = (durum: 'var' | 'yok' | 'olculemedi') =>
+      bag({ ...KART, nginxKurulum: { durum, duzPaket: false } });
+    const tanimsiz = U.nginxAyarKarari('cors', kurulum('yok'), 'prod', ayni, 'odeme-prod|baska-ui');
+    expect([tanimsiz.tek?.metin, tanimsiz.tek?.soluk, tanimsiz.csv]).toEqual(['—', true, '—']);
+    expect(tanimsiz.tek?.ipucu).toContain('"yok" demek değil');
+    // Nginx'te kurulu ama servis tanımı bulunamadı / kurulum ölçülemedi / hüküm yok / özette yok: ölçülemedi ("—" DEĞİL).
+    for (const [b, parca] of [
+      [kurulum('var'), 'servis tanımı servis envanterinde bulunamadı'],
+      [kurulum('olculemedi'), 'Nginx kurulumu ölçülemedi'],
+      [bag({ ...KART, nginxKurulum: undefined }), 'Nginx kurulumu ölçülemedi'],
+      [SATIR_YOK, 'SPA özetinde yok'],
+      [{ durum: 'hata', sebep: 'x' } as const, 'SPA özeti okunamadı']
+    ] as const) {
+      const k = U.nginxAyarKarari('noCache', b, 'prod', ayni, 'odeme-prod|baska-ui');
+      expect([k.tek?.metin, k.tek?.olcum], parca).toEqual(['ölçülemedi', true]);
+      expect(k.tek?.ipucu).toContain(parca);
+    }
+    const np = U.nginxAyarKarari('noCache', bag(PANEL), 'test', ayni, 'panel-test|panel-ui');
+    expect([np.tek?.metin, np.tek?.soluk]).toEqual(['—', true]);
+    expect(np.tek?.ipucu).toContain('yalnız PROD');
+    // Envanter okunamadı / yükleniyor.
+    const hata = U.nginxAyarKarari(
+      'cors',
+      bag(KART),
+      'prod',
+      { durum: 'hata', sebep: 'zaman aşımı' },
+      'x|y'
+    );
+    expect([hata.tek?.metin, hata.tek?.ipucu]).toEqual([
+      'ölçülemedi',
+      'Nginx servis envanteri okunamadı: zaman aşımı'
+    ]);
+    expect(
+      U.nginxAyarKarari('cors', bag(KART), 'prod', { durum: 'yukleniyor' }, 'x|y').tek?.metin
+    ).toBe('…');
   });
 });

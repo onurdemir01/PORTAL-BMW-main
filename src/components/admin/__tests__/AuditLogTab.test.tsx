@@ -3,6 +3,8 @@
 // aksiyon, host, modul oneki, tarih araligi gun sonu, sayfalama), sunucu hatasi + tekrar dene, LogX kaynagi, sonuc
 // rozetleri ve DB hatasi satiri, bos liste, sayfalama (fazladan bir kayit "sonraki" demektir), zincir dogrulama
 // (saglam / kirik + ilk sorunlu kayit / eski format / hata) ve CSV.
+// 2026-12-08 kim hangi AWX isini tetikledi: "AWX isleri" modul onegi, ayrintida ara (detailContains), is tetikleme
+// satirinin okunur ozeti ve eylem etiketi.
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -116,6 +118,11 @@ describe('AuditLogTab', () => {
       limit: '51',
       offset: '0'
     });
+    // Ayrintida ara: bosluk kirpilir, ayri parametre.
+    fireEvent.change(screen.getByLabelText('Ayrıntıda ara'), { target: { value: '  Nginx RVP ' } });
+    fireEvent.click(dugme('Uygula'));
+    await waitFor(() => expect(istekler).toHaveLength(3));
+    expect(new URLSearchParams(istekler[2].split('?')[1]).get('detailContains')).toBe('Nginx RVP');
 
     fireEvent.click(dugme('CSV indir'));
     const [ad, baslik, satirlar] = csv.mock.calls[0];
@@ -183,8 +190,53 @@ describe('AuditLogTab', () => {
     fireEvent.click(dugme(/Filtrele/));
     expect(screen.queryByLabelText('Modül')).toBeNull();
     expect(screen.queryByLabelText('Başlangıç')).toBeNull();
+    expect(screen.queryByLabelText('Ayrıntıda ara')).toBeNull();
     fireEvent.click(dugme('CSV indir'));
     expect(csv.mock.calls[0][0]).toBe('denetim-logx');
+  });
+
+  it('AWX is tetikleme: modul onegi, okunur ozet ve eylem etiketi; okunamayan ayrinti ham kalir', async () => {
+    yanitlar = [
+      {
+        body: {
+          ok: true,
+          logs: [
+            kayit(11, {
+              username: 'ornekkisi',
+              action: 'awx_job_launch',
+              result: 'ok',
+              detail: JSON.stringify({
+                kaynak: 'Self Servis Otomasyon',
+                sablon: 'Nginx RVP Operations',
+                templateId: 55,
+                jobId: 7001,
+                awx: 'Ornek AWX',
+                hedef: 'ORNHOST01'
+              })
+            }),
+            kayit(12, { action: 'awx_job_launch', detail: 'bozuk{' }),
+            kayit(13, {
+              action: 'awx_job_launch',
+              result: 'fail',
+              detail: JSON.stringify({ kaynak: 'OpsX', basarisiz: true, hataDurumu: 400 })
+            })
+          ]
+        }
+      }
+    ];
+    render(<AuditLogTab />);
+    expect(await screen.findByText('ornekkisi')).toBeTruthy();
+    expect(screen.getAllByTestId('is-tetikleme-ozeti')[0].textContent).toBe(
+      'Self Servis Otomasyon › Nginx RVP Operations · iş #7001 · Ornek AWX · hedef ORNHOST01'
+    );
+    expect(screen.getAllByText('AWX işi başlatıldı')).toHaveLength(2);
+    // Basarisiz satir "baslatildi" demez.
+    expect(screen.getByText('AWX işi başlatılamadı')).toBeTruthy();
+    expect(screen.getByText('OpsX · başlatılamadı (HTTP 400)')).toBeTruthy();
+    expect(screen.getByText('bozuk{')).toBeTruthy();
+    fireEvent.click(dugme(/Filtrele/));
+    const modul = screen.getByLabelText('Modül') as HTMLSelectElement;
+    expect([...modul.options].map((o) => o.value)).toContain('awx_job_');
   });
 
   it('zincir dogrulama: saglam, kirik, eski format ve hata', async () => {

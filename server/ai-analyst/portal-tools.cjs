@@ -71,15 +71,18 @@ function isTerminalStatus(status) {
 // (60s degil) acik kalir. Ayrimin bedeli: LLM-araciligiyla "tekrar sor" turu, dogrudan
 // in-process polling'den daha yavas/maliyetli olabilir — bu, event-loop/SSE bloklamasindan
 // kacinmanin bilincli bedelidir.
-const QUICK_CHECK_RETRIES = 3; // ~6s ilk kontrol (makeAnsibleRunTemplateTool'daki 3s tek-kontrolle ayni buyukluk mertebesi)
-let _quickCheckDelayMs = 2000; // test-only: gercek 2s'leri beklemeden "hic terminal olmuyor" senaryosunu hizli test etmek icin degistirilebilir
+// ~6s ilk kontrol (makeAnsibleRunTemplateTool'daki 3s tek-kontrolle ayni buyukluk mertebesi)
+const QUICK_CHECK_RETRIES = 3;
+// test-only: gercek 2s'leri beklemeden "hic terminal olmuyor" senaryosunu hizli test etmek icin degistirilebilir
+let _quickCheckDelayMs = 2000;
 
 // Henuz tamamlanmamis log-fetch/analyze/raw-template job'larinin baglamini tutar — LLM
 // portal_logx_job_result'i jobId ile tekrar cagirdiginda hangi modda (ham fetch / AI-analiz
 // / etiketli ham metin) devam edilecegini ve orijinal parametreleri (maskeleme/analiz icin
 // gerekli) hatirlar. Kisa TTL'li + sinirli boyutlu — bir sohbet jobId'yi bir daha sormazsa
 // sonsuza dek birikmesin diye (server/auth/avatar-cache.cjs ile ayni LRU+TTL felsefesi).
-const _pendingJobs = new Map(); // jobId → { mode, ..., createdAt }
+// jobId → { mode, ..., createdAt }
+const _pendingJobs = new Map();
 const PENDING_JOB_TTL_MS = 15 * 60_000;
 const PENDING_JOB_MAX = 200;
 
@@ -114,7 +117,8 @@ function formatFetchResult({ hostname, logFilePath, grepPattern, safeLines, rawL
   const { maskedLines, totalMasked } = maskLines(rawLines);
   let text = maskedLines.join('\n');
   if (text.length > LOG_RESULT_MAX) {
-    text = text.slice(-LOG_RESULT_MAX); // loglarin SONU daha degerli — sondan kirp
+    // loglarin SONU daha degerli — sondan kirp
+    text = text.slice(-LOG_RESULT_MAX);
     text = `…(baş taraf kırpıldı)\n${text}`;
   }
   const header =
@@ -152,7 +156,7 @@ function formatRawTemplateResult(label, output) {
 // yukumludur (fetchLogTool: maskLines; analyzeLogTool: ai-analyzer.analyze zaten
 // dahili olarak maskeliyor). Kisa ilk kontrolden sonra hala calisiyorsa {pending:true,
 // jobId} doner — caller portal_logx_job_result'a yonlendirir (review.md #23).
-async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines }) {
+async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines, kullanici }) {
   if (!hostname || !logFilePath) {
     throw new Error('hostname ve logFilePath zorunlu.');
   }
@@ -180,7 +184,8 @@ async function fetchRawLogLines({ hostname, logFilePath, grepPattern, lines }) {
       grep_pattern: grepPattern || '',
       lines: String(safeLines)
     },
-    hostname
+    hostname,
+    { kaynak: 'AI Analist › Log çekme', kullanici }
   );
 
   const jobStatus = await waitForJob(runnerMod, launch.jobId, {
@@ -210,7 +215,9 @@ async function runReadOnlyAwxTemplate({
   envVarName,
   extraVars = {},
   limit,
-  missingTemplateMsg
+  missingTemplateMsg,
+  kaynak = 'AI Analist',
+  kullanici
 }) {
   let runnerMod;
   try {
@@ -226,7 +233,10 @@ async function runReadOnlyAwxTemplate({
     throw new Error(missingTemplateMsg || `${envVarName || 'template ID'} tanımlı değil.`);
   }
 
-  const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit || '');
+  const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit || '', {
+    kaynak,
+    kullanici
+  });
 
   const jobStatus = await waitForJob(runnerMod, launch.jobId, {
     maxRetries: QUICK_CHECK_RETRIES,
@@ -318,7 +328,8 @@ const inventoryLookupTool = {
 };
 
 // ── Tool 2: Ansible ile hosttan log cekme (maskeli) ───────────────────────────
-const fetchLogTool = {
+// Kullaniciya bagli (2026-12-08): AWX is tetikleme denetimi kimin cektigini yazar.
+const makeFetchLogTool = (user) => ({
   name: 'portal_logx_fetch_log',
   description:
     'Belirtilen sunucudan log dosyası içeriğini çeker (Ansible üzerinden). Hemen ' +
@@ -346,7 +357,13 @@ const fetchLogTool = {
     required: ['hostname', 'logFilePath']
   },
   async exec({ hostname, logFilePath, grepPattern, lines } = {}) {
-    const result = await fetchRawLogLines({ hostname, logFilePath, grepPattern, lines });
+    const result = await fetchRawLogLines({
+      hostname,
+      logFilePath,
+      grepPattern,
+      lines,
+      kullanici: user
+    });
     if (result.pending) {
       rememberPendingJob(result.jobId, {
         mode: 'fetch',
@@ -365,7 +382,7 @@ const fetchLogTool = {
       rawLines: result.rawLines
     });
   }
-};
+});
 
 // ── Tool 3: Hosttan log cek + LogX AI ile analiz et (tek adimda) ─────────────
 // LogX AI'in (server/logx/ai-analyzer.cjs) analiz yetenegini MCP AI'a (bu
@@ -406,7 +423,13 @@ function makeAnalyzeLogTool(username) {
       required: ['hostname', 'logFilePath']
     },
     async exec({ hostname, logFilePath, grepPattern, lines, context } = {}) {
-      const result = await fetchRawLogLines({ hostname, logFilePath, grepPattern, lines });
+      const result = await fetchRawLogLines({
+        hostname,
+        logFilePath,
+        grepPattern,
+        lines,
+        kullanici: { username }
+      });
       if (result.pending) {
         rememberPendingJob(result.jobId, {
           mode: 'analyze',
@@ -471,7 +494,10 @@ function makeAnsibleRunTemplateTool(user) {
 
       const detail = `templateId=${templateId} extraVars=${JSON.stringify(extraVars).slice(0, 500)} limit=${limit || '-'}`;
       try {
-        const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit);
+        const launch = await runnerMod.launchJob(Number(templateId), extraVars, limit, {
+          kaynak: 'AI Analist › Ansible şablonu',
+          kullanici: user
+        });
         audit
           ?.log({
             username: user.username,
@@ -650,7 +676,7 @@ const splunkSearchTool = {
 // handler: 'host_target' — tek girdi (hostname), jvm_heap_status.yml'nin kurdugu
 // konvansiyon (target_hosts extra_var). Yeni bir playbook bu konvansiyonu takip
 // ederse KOD DEGISIKLIGI olmadan admin ekranindan eklenip calisir.
-function makeHostTargetTool(row, templateId) {
+function makeHostTargetTool(row, templateId, user) {
   return {
     name: `portal_playbook_${row.keyName}`,
     description:
@@ -674,7 +700,9 @@ function makeHostTargetTool(row, templateId) {
       const result = await runReadOnlyAwxTemplate({
         templateId,
         extraVars: { target_hosts: hostname },
-        limit: hostname
+        limit: hostname,
+        kaynak: `AI Analist › ${row.displayName || row.keyName}`,
+        kullanici: user
       });
       if (result.pending) {
         rememberPendingJob(result.jobId, { mode: 'raw-template', label });
@@ -689,7 +717,7 @@ function makeHostTargetTool(row, templateId) {
 // gerektirir (jenerik host_target kalibina uymaz). Template ID artik registry'den
 // gelir (DB veya AWX_OCP_POD_STATUS_TEMPLATE_ID env fallback'i) — mantigin geri kalani
 // ayni (bkz. server/ansible/playbooks/ocp_pod_status.yml).
-function makeOcpPodStatusTool(row, templateId) {
+function makeOcpPodStatusTool(row, templateId, user) {
   return {
     name: `portal_playbook_${row.keyName}`,
     description:
@@ -742,7 +770,9 @@ function makeOcpPodStatusTool(row, templateId) {
           namespace: namespace || cluster.namespace || '',
           label_selector: labelSelector || ''
         },
-        limit: cluster.jumpHost
+        limit: cluster.jumpHost,
+        kaynak: `AI Analist › ${row.displayName || row.keyName}`,
+        kullanici: user
       });
       if (result.pending) {
         rememberPendingJob(result.jobId, { mode: 'raw-template', label });
@@ -775,28 +805,32 @@ async function buildRegistryTools(user) {
     playbookRegistry = require('../ansible/playbook-registry.cjs');
   } catch {
     return [];
-  } // DB modulu yuklenemezse (or. MSSQL yok) sessizce bos liste
+    // DB modulu yuklenemezse (or. MSSQL yok) sessizce bos liste
+  }
 
   let rows;
   try {
     rows = await playbookRegistry.listEnabled();
   } catch {
     return [];
-  } // DB erisilemezse sessizce bos liste — sohbet cokmemeli
+    // DB erisilemezse sessizce bos liste — sohbet cokmemeli
+  }
 
   const tools = [];
   for (const row of rows) {
     const templateId = playbookRegistry.getEffectiveTemplateId(row);
     if (!templateId) {
       continue;
-    } // yapilandirilmamis — arac hic olusturulmaz
+      // yapilandirilmamis — arac hic olusturulmaz
+    }
     if (!(await canUseTool(user, `aitool:${row.keyName}`))) {
       continue;
-    } // admin bu AI aracini gizlemis
+      // admin bu AI aracini gizlemis
+    }
     tools.push(
       row.handler === 'ocp_cluster'
-        ? makeOcpPodStatusTool(row, templateId)
-        : makeHostTargetTool(row, templateId)
+        ? makeOcpPodStatusTool(row, templateId, user)
+        : makeHostTargetTool(row, templateId, user)
     );
   }
   return tools;
@@ -810,7 +844,7 @@ async function getPortalTools(user = {}) {
   const tools = [
     listHostsTool,
     inventoryLookupTool,
-    fetchLogTool,
+    makeFetchLogTool(user),
     makeAnalyzeLogTool(username),
     makeJobResultTool(),
     splunkSearchTool,

@@ -49,7 +49,8 @@ export const pageVisibilityApi = {
       const d = await safeJson(res).catch(() => ({}));
       throw new Error(hataMetni(d, res));
     }
-    _pvCache = null; // invalidate after update
+    // invalidate after update
+    _pvCache = null;
   }
 };
 

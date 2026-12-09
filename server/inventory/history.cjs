@@ -23,7 +23,8 @@ const {
 } = require('./history-config.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
-const INSERT_BATCH = 200; // MSSQL'de 2100 parametre siniri var; 200 x 5 = 1000, guvenli.
+// MSSQL'de 2100 parametre siniri var; 200 x 5 = 1000, guvenli.
+const INSERT_BATCH = 200;
 
 function db() {
   return require('../db/index.cjs');
@@ -56,7 +57,7 @@ function rowKeyOf(row, keyCols) {
   if (raw.length <= 400) {
     return raw;
   }
-  return raw.slice(0, 360) + '#' + sha256(raw).slice(0, 32);
+  return `${raw.slice(0, 360)}#${sha256(raw).slice(0, 32)}`;
 }
 
 function sha256(s) {
@@ -198,12 +199,12 @@ async function snapshotTable(def, now = new Date()) {
     const slice = toOpen.slice(i, i + INSERT_BATCH);
     const values = [];
     const params = [];
-    slice.forEach((key, j) => {
+    for (const [j, key] of slice.entries()) {
       const b = j * 5;
       values.push(`($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5})`);
       const cur = src.get(key);
       params.push(name, key, cur.hash, cur.json, now);
-    });
+    }
     await db().query(
       `INSERT INTO inventory_history (table_name, row_key, row_hash, row_json, valid_from)
        VALUES ${values.join(', ')}`,

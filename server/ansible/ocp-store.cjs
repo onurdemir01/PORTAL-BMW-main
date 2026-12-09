@@ -194,7 +194,8 @@ async function syncClustersIntoIndex() {
 }
 
 // ── Bellek cache + yukleme ───────────────────────────────────────────────────
-let _clusters = null; // null → DB henuz yuklenmedi (fallback: eski dosya/bos)
+// null → DB henuz yuklenmedi (fallback: eski dosya/bos)
+let _clusters = null;
 
 function readFallback() {
   try {
@@ -286,7 +287,8 @@ async function loadOcpStore() {
 async function addOcpCluster(cluster) {
   const newCluster = normalizeCluster({ ...cluster, id: randomUUID() });
   await insertClusterRow(newCluster);
-  await mirrorSafe(newCluster, 'add'); // dual-write: birlesik katalog aynasi
+  // dual-write: birlesik katalog aynasi
+  await mirrorSafe(newCluster, 'add');
   await reloadCache();
   return newCluster;
 }

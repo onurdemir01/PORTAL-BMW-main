@@ -93,7 +93,8 @@ function routesForApp(routeRows, namespace, application) {
     // passthrough) SESSIZCE gorunmez yapiyordu ve tek aday varmis gibi "cozuldu" donuyordu -
     // tam olarak kacinilmak istenen sessiz yanlis secim. Ayni URL ikisinden de tutarsa
     // GUCLU kanit (adres) yazilir.
-    const gorulen = new Map(); // url -> aday
+    // url -> aday
+    const gorulen = new Map();
     // Namespace'teki TUM route adresleri (cluster yinelemeleri teklenmis): atfedilemeyen
     // route sayisini bundan cikaririz. Satir saymak yanlis olurdu - ayni route uc prod
     // cluster'inda uc satir olarak duruyor.

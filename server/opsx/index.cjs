@@ -139,7 +139,7 @@ function kurulumKolu(appPath, jbossVersion) {
   if (p.startsWith('/vhosting/')) {
     return '7';
   }
-  const m = String(jbossVersion || '').match(/^(\d+)/)?.[1];
+  const m = /^(\d+)/.exec(String(jbossVersion || ''))?.[1];
   return m === '7' || m === '8' ? m : '';
 }
 
@@ -624,7 +624,8 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
     templateId,
     extraVars,
     limit,
-    req.session?.user
+    req.session?.user,
+    { kaynak: `OpsX › Keşif (${keyName})` }
   );
   try {
     const db = require('../db/index.cjs');
@@ -784,7 +785,8 @@ async function opsxIsiBaslat({
       templateId,
       extraVars,
       limitValue,
-      req.session?.user
+      req.session?.user,
+      { kaynak: 'OpsX' }
     );
   } catch (e) {
     const st = Number(e?.status);
@@ -1372,7 +1374,8 @@ function initOpsX(app) {
     }
 
     let extraVars;
-    let limitValue = ''; // yalniz Legacy'de dolu — AWX'in --limit alani
+    // yalniz Legacy'de dolu — AWX'in --limit alani
+    let limitValue = '';
     // ONAY KAPISI IKI DAL ICIN ORTAK noktada cagrilir; OpenShift dalinin KATALOGDAN
     // COZULMUS degerleri buraya tasinir (istemcinin gonderdigi env/tenant DEGIL).
     let ocEnvForGate = '',

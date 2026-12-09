@@ -13,6 +13,7 @@ import {
 import { fmtDateTimeSeconds as formatDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { downloadCsv as csvIndir } from '@/utils/csv';
+import { isTetiklemeEtiketi, isTetiklemeOzeti } from './denetimIsTetikleme';
 
 const PAGE_SIZE = 50;
 
@@ -53,6 +54,8 @@ const ROW_HEIGHT = 44;
 // Aksiyon adlari `<modul>_<olay>` deseninde. Onek bazli filtre, bir modulun TUM izini
 // aksiyon adlarini ezberlemeden getirir.
 const MODULE_PREFIXES = [
+  // Kim hangi AWX isini tetikledi (2026-12-08): tum modullerin baslattigi / zamanladigi isler tek yerde.
+  { prefix: 'awx_job_', label: 'AWX işleri (kim hangi işi tetikledi)' },
   { prefix: 'scalex_', label: 'ScaleX' },
   { prefix: 'logx_', label: 'LogX' },
   { prefix: 'opsx_', label: 'OpsX' },
@@ -81,7 +84,8 @@ const AuditLogTab: React.FC = () => {
     action: '',
     module: '',
     dateFrom: '',
-    dateTo: ''
+    dateTo: '',
+    detay: ''
   });
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
@@ -107,7 +111,8 @@ const AuditLogTab: React.FC = () => {
         username: filters.username || undefined,
         targetHost: filters.targetHost || undefined,
         action: filters.action || undefined,
-        limit: PAGE_SIZE + 1, // fetch one extra to detect hasMore
+        // fetch one extra to detect hasMore
+        limit: PAGE_SIZE + 1,
         offset: (p - 1) * PAGE_SIZE
       };
       let data: AuditLog[];
@@ -134,6 +139,9 @@ const AuditLogTab: React.FC = () => {
         // kayitlarini gormek ister, gun basina kadar olanlari degil.
         if (filters.dateTo) {
           qs.set('dateTo', `${filters.dateTo}T23:59:59.999`);
+        }
+        if (filters.detay.trim()) {
+          qs.set('detailContains', filters.detay.trim());
         }
         qs.set('limit', String(params.limit));
         qs.set('offset', String(params.offset));
@@ -362,6 +370,22 @@ const AuditLogTab: React.FC = () => {
               </select>
             </div>
           )}
+          {/* AYRINTIDA ARA: or. "Nginx RVP" ya da "Self Servis" (AWX is kayitlarinda kaynak / sablon). */}
+          {source === 'portal' && (
+            <div>
+              <label htmlFor="audit-detay" className="block text-xs font-medium text-gray-600 mb-1">
+                Ayrıntıda ara
+              </label>
+              <input
+                id="audit-detay"
+                type="text"
+                value={filters.detay}
+                onChange={(e) => setFilters((prev) => ({ ...prev, detay: e.target.value }))}
+                placeholder="ör. Nginx RVP, Self Servis, OpsX"
+                className="w-full px-3 py-1.5 text-sm border border-gray-200 rounded-lg outline-none focus:border-black transition"
+              />
+            </div>
+          )}
           {source === 'portal' &&
             (['dateFrom', 'dateTo'] as const).map((key) => (
               <div key={key}>
@@ -434,6 +458,7 @@ const AuditLogTab: React.FC = () => {
                 <div style={{ height: totalSize, width: '100%', position: 'relative' }}>
                   {virtualItems.map((virtualRow) => {
                     const log = logs[virtualRow.index];
+                    const ozet = isTetiklemeOzeti(log.action, log.detail, log.result);
                     return (
                       <div
                         key={virtualRow.key}
@@ -463,7 +488,7 @@ const AuditLogTab: React.FC = () => {
                           className="px-4 flex items-center text-gray-600 font-mono text-xs truncate"
                           title={log.action}
                         >
-                          {log.action}
+                          {isTetiklemeEtiketi(log.action, log.result) ?? log.action}
                         </div>
                         <div className="px-4 flex items-center">
                           <span
@@ -475,8 +500,9 @@ const AuditLogTab: React.FC = () => {
                         <div
                           className="px-4 flex items-center text-xs text-gray-500 truncate"
                           title={log.detail || ''}
+                          data-testid={ozet ? 'is-tetikleme-ozeti' : undefined}
                         >
-                          {log.detail || '—'}
+                          {ozet ?? (log.detail || '—')}
                         </div>
                       </div>
                     );

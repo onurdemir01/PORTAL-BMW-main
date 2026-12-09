@@ -148,7 +148,7 @@ function extractDtUrl(text: string | undefined, problemId: string): string | nul
   if (!text) {
     return null;
   }
-  const m = text.match(/https?:\/\/\S+problemdetails;pid=\S*/i);
+  const m = /https?:\/\/\S+problemdetails;pid=\S*/i.exec(text);
   if (!m) {
     return null;
   }

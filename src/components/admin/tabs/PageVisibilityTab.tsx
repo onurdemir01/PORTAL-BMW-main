@@ -30,7 +30,8 @@ interface Editable {
   enabled: boolean;
   /** SIKI: normal kullanıcı için açık kural şart (default_visible yok sayılır); yöneticiler muaf */
   strict: boolean;
-  userVisible: boolean; // 'User' rol kuralı (allow)
+  // 'User' rol kuralı (allow)
+  userVisible: boolean;
   // Kişi bazlı kurallar: kullanıcı adı ya da E-POSTA (2026-09-26, kullanıcı isteği —
   // LDAP kullanıcı adını bilmeden yetki verebilmek için).
   overrides: { kind: 'user' | 'email'; principalId: string; allow: boolean }[];
@@ -89,7 +90,8 @@ export default function PageVisibilityTab() {
     try {
       const { elements, rules } = await elementsApi.list();
       setElements(elements);
-      setAllRules(rules); // saveAll bu ekranın YÖNETMEDİĞİ kuralları koruyabilsin diye
+      // saveAll bu ekranın YÖNETMEDİĞİ kuralları koruyabilsin diye
+      setAllRules(rules);
       const map: Record<string, Editable> = {};
       for (const el of elements) {
         map[el.key] = deriveEditable(el, rules);

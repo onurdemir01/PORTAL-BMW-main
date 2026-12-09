@@ -1582,7 +1582,8 @@ function initCryptoHub(app) {
         templateId,
         extraVars,
         '',
-        user
+        user,
+        { kaynak: 'Crypto Hub › İşlem' }
       );
       // Jeton TEK KULLANIMLIK: is BASLADIYSA ayni plan ikinci kez uygulanamaz. (Baslatma
       // duserse jeton kalir ve kilit birakilir; ayni anda iki istek kilitte ayrisir.)
@@ -1934,7 +1935,8 @@ function initCryptoHub(app) {
         templateId,
         extraVars,
         '',
-        user
+        user,
+        { kaynak: 'Crypto Hub › Yeniden tarama' }
       );
       // IS SAHIPLIGI: /job-status bu kayitla acilir (K-4).
       RES.isKaydet(serverId, result?.jobId, {

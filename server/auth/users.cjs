@@ -108,7 +108,8 @@ async function listUsers() {
 
 // ── Tercihler (generic KV) ───────────────────────────────────────────────────
 const PREF_KEY_MAX = 200;
-const PREF_VALUE_MAX = 64 * 1024; // tek tercih icin ust sinir (kotuye kullanim onlemi)
+// tek tercih icin ust sinir (kotuye kullanim onlemi)
+const PREF_VALUE_MAX = 64 * 1024;
 
 // KORUNAN ONEK (2026-10-08): 'guvenlik.' ile baslayan tercihler (or. admin Smart onayi atlama,
 // ansible/admin-smart-atla.cjs) GENEL /prefs ucundan YAZILAMAZ; yalniz kendi yetkili ucundan.

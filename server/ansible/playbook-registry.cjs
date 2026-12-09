@@ -79,7 +79,8 @@ async function create(data) {
       String(data.displayName || keyName).trim(),
       data.description ? String(data.description) : '',
       data.category || 'genel',
-      'host_target', // admin ekranindan yalnizca host_target olusturulabilir — ocp_cluster yalnizca seed satirinda
+      // admin ekranindan yalnizca host_target olusturulabilir — ocp_cluster yalnizca seed satirinda
+      'host_target',
       data.playbookPath ? String(data.playbookPath) : '',
       data.awxTemplateId ? Number(data.awxTemplateId) : null,
       data.awxServerId ? Number(data.awxServerId) : null,

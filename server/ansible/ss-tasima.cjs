@@ -31,12 +31,12 @@ function kararliJson(v) {
     return JSON.stringify(v);
   }
   if (Array.isArray(v)) {
-    return '[' + v.map(kararliJson).join(',') + ']';
+    return `[${v.map(kararliJson).join(',')}]`;
   }
   const anahtarlar = Object.keys(v)
     .filter((k) => v[k] !== undefined)
     .sort((a, b) => Number(a > b) - Number(a < b));
-  return '{' + anahtarlar.map((k) => JSON.stringify(k) + ':' + kararliJson(v[k])).join(',') + '}';
+  return `{${anahtarlar.map((k) => JSON.stringify(k) + ':' + kararliJson(v[k])).join(',')}}`;
 }
 
 function sha(v) {
@@ -507,7 +507,9 @@ function gomuluKimlikTara(data) {
   const yollar = [];
   const gez = (v, yol) => {
     if (Array.isArray(v)) {
-      v.forEach((x, i) => gez(x, `${yol}[${i}]`));
+      for (const [i, x] of v.entries()) {
+        gez(x, `${yol}[${i}]`);
+      }
     } else if (v && typeof v === 'object') {
       for (const [k, x] of Object.entries(v)) {
         const y = yol ? `${yol}.${k}` : k;
@@ -853,7 +855,7 @@ async function surveyYaz(
   try {
     hedefOnceki = specListesi(await istek('GET', `/api/v2/job_templates/${id}/survey_spec/`));
   } catch (err) {
-    if (!(err?.status === 404)) {
+    if (err?.status !== 404) {
       throw err;
     }
   }
@@ -985,7 +987,7 @@ END CATCH`;
 
 /** Transaction hatasi -> { status, message } ya da null (beklenmeyen hata). */
 function tasimaHatasi(err) {
-  const m = String((err?.number ?? '') || '') + ' ' + String(err?.message || '');
+  const m = `${String((err?.number ?? '') || '')} ${String(err?.message || '')}`;
   if (/ss_tasima_cas|ss_geri_al_cas/.test(m)) {
     return { status: 409, message: 'Kart siz bakarken değişti; raporu yenileyin.' };
   }

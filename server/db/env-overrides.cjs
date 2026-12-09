@@ -65,7 +65,8 @@ function encryptSecretValue(plain) {
 function decryptSecretValue(stored) {
   if (!stored.startsWith(ENC_PREFIX)) {
     return stored;
-  } // eski/anahtarsiz-yazilmis duz metin satir
+    // eski/anahtarsiz-yazilmis duz metin satir
+  }
   const key = getEncryptionKey();
   if (!key) {
     throw new Error('ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil');
@@ -271,7 +272,8 @@ const HOT_RELOADABLE_KEYS = [
   'NOBETCI_TLS_DOGRULAMA'
 ];
 
-const LOAD_TIMEOUT_MS = 8000; // olu DB boot'u sonsuza dek bloklamasin
+// olu DB boot'u sonsuza dek bloklamasin
+const LOAD_TIMEOUT_MS = 8000;
 
 // DB'den uygulanan anahtarlarin kaydi — system-config GET'i "kaynak: DB" isaretler.
 const _appliedFromDb = new Set();
@@ -332,7 +334,8 @@ async function setEnvOverride(key, value, updatedBy) {
       [key, stored, updatedBy || null]
     );
   }
-  process.env[key] = v; // process.env'e her zaman duz deger yazilir, sifreli metin degil
+  // process.env'e her zaman duz deger yazilir, sifreli metin degil
+  process.env[key] = v;
   _appliedFromDb.add(key);
 }
 

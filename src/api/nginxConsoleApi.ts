@@ -486,6 +486,11 @@ export interface SpaOzetDeploy {
   beklenenFilo: SpaOzetFilo | 'bilinmiyor' | null;
   beklenenSebep: string | null;
   bulunduguFilolar: SpaOzetFilo[];
+  /**
+   * Sürüm ve eşitlemenin baktığı filolar: bulunduğu filolardan yalnız ağ sınıfının filoları (intranet → intranet,
+   * internet → Glomo + Glomo dışı; sınıf yoksa hepsi). Eski sunucu yanıtında yok (2026-12-09).
+   */
+  surumFilolari?: SpaOzetFilo[];
   uyarilar: string[];
   /** null: eski RP olculemedi (tanim yok DEGIL). */
   eskiRpProxy: boolean | null;
@@ -667,7 +672,13 @@ export interface SpaOzetOcpSurum {
   /** Bir PROD cluster'ı ya da Nginx sunucusu ölçülemedi; fark yine de kanıtlı sunucuda geçerli. */
   kismi: boolean;
   bayat: boolean;
-  nginx: { version: string; sayi: number; karsilastirma: SpaOzetOcpKarsilastirma }[];
+  /** karsilastirma null: OCP tarafı okunmadı / bayat (hüküm ölçülemedi), sürüm yalnız gösterim için. */
+  nginx: { version: string; sayi: number; karsilastirma: SpaOzetOcpKarsilastirma | null }[];
+  /**
+   * Nginx sürümü yalnız bayat dökümden (TAZE_SAAT'ten eski) okundu: son bilinen değer, hükme girmez (2026-12-08).
+   * Eski sunucu yanıtında alan yok (false sayılır).
+   */
+  nginxBayat?: boolean;
   clusterlar: SpaOzetOcpCluster[];
 }
 /**
@@ -686,6 +697,15 @@ export interface SpaOzetOcpIstek {
   olculenGun: number | null;
   /** Yalnız bağlantı sayacıyla "var" olan route (HTTP isteği bilinmiyor). */
   baglanti: number;
+  /**
+   * O route'ların son 7 gün bağlantı (conn_total) toplamı; böyle route yoksa null. Eski sunucu yanıtında yok
+   * (2026-12-08).
+   */
+  baglantiConn7?: number | null;
+  /** baglantiConn7'nin en az kaç ölçülen günden geldiği (conn_total NULL gün 0 sayılmaz). */
+  baglantiGun?: number | null;
+  /** Ölçülen route'larda 24 saatten uzun pencereli satır var (ilk koşu): toplamlar 7 günden uzun dönemi kapsayabilir. */
+  genisPencere?: boolean;
   /** Sayı alt sınır: ölçülemeyen route, yalnız bağlantı ya da 7 günden kısa pencere. */
   altSinir: boolean;
   /**
@@ -711,7 +731,32 @@ export interface SpaOzetBaglantiDeseni {
   /** Günlük aktif saatin (>= 1 bağlantı) en küçüğü. */
   aktifMin: number | null;
 }
+/**
+ * Route envanteri trafiği (2026-12-08; route_inventory job'ının traffic_status / traffic_req_total / traffic_conn_total
+ * kolonları): uygulamanın route'ları, her biri kendi cluster'ının satırıyla. Ölçülen route'lardan toplam; ölçülmeyen
+ * route varken olculen / toplam gelir ve sayılar alt sınırdır. Sunucu: spa-discovery.cjs envTrafikOzeti.
+ */
+export type SpaOzetEnvTrafik =
+  | {
+      durum: 'ACTIVE' | 'IDLE' | 'kismi';
+      req: number;
+      conn: number;
+      olculen?: number;
+      toplam?: number;
+      /** traffic_days: ölçülen route'ların hepsinde aynıysa; kolon yoksa alan yok. */
+      gun?: number;
+      /** Route'ların pencereleri farklı ya da bir kısmı bilinmiyor: tek gün yazılmaz. */
+      gunKarisik?: boolean;
+      gunMin?: number;
+      gunMax?: number;
+    }
+  | {
+      durum: 'olculemedi';
+      sebep: 'kolon-yok' | 'okunamadi' | 'envanterde-yok' | 'route-yok';
+    };
 export interface SpaOzetTrafik {
+  /** Route envanteri trafiği; eski sunucu yanıtında yok. */
+  env?: SpaOzetEnvTrafik;
   /** OCP router route düzeyi (PROD); PROD dışında ya da ilgili route yoksa null/durum null. */
   route?: SpaOzetRouteIstek | null;
   ocp?: SpaOzetOcpIstek | null;
@@ -1411,6 +1456,18 @@ export interface NgSpaApp {
   rpServis?: string[];
   /** I57: kendi ortamındaki tanımlardan servis adı çözülemeyenlerin sayısı (yoksa alan yok). */
   rpServisAdsiz?: number;
+  /**
+   * Servis başına RP isteği (2026-12-08; rpServis ile aynı sıra, aynı kurallar: ölçülemedi "yok" değil). req7 yalnız
+   * ölçülen tanımlardan. Eski sunucu yanıtında yok.
+   */
+  rpServisIstek?: { servis: string; durum: NgSpaRpIstek; req7?: number }[];
+  /** Intranet uygulamanın (agCelisme) tanımlı olduğu internet RP servisleri; rpServis'e girmez. */
+  rpCelismeServis?: string[];
+  /**
+   * Location başına RP isteği (2026-12-08): tanımlı (kendi ortamı) ve çelişkili (tüm tanımlar) uygulamada. yer eski
+   * PROD / non-prod'da location yolu, yeni PROD dizin kurulumunda "conf.d/<dosya>". Eski sunucu yanıtında yok.
+   */
+  rpYer?: { servis: string | null; env: string; yer: string; durum: NgSpaRpIstek; req7?: number }[];
   /** Eşlenik (2026-11-12): tanım, AYNI servisi aynı kurulumda taşıyan taranmış RP sunucularının hepsinde
    *  var mı ('tam') yoksa bazısında yok mu ('eksik'). Yalnız rp = tanımlı. */
   rpEslenik?: 'tam' | 'eksik';
@@ -2270,11 +2327,11 @@ export const nginxConsoleApi = {
     q: { host?: string; path?: string; source?: string; since?: string; limit?: number } = {}
   ): Promise<{ ok: boolean; changes: NcChange[]; message?: string }> => {
     const u = new URLSearchParams();
-    Object.entries(q).forEach(([k, v]) => {
+    for (const [k, v] of Object.entries(q)) {
       if (v != null && v !== '') {
         u.set(k, String(v));
       }
-    });
+    }
     return fetch(`${BASE}/changes?${u.toString()}`).then(safeJson).then(eskiGizliKaydet('changes'));
   },
   blob: (

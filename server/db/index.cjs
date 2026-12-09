@@ -170,7 +170,7 @@ async function query(pgSql, params = [], opts = {}) {
       err.code === 'ECONNRESET' ||
       err.message?.includes('Connection not yet open') ||
       err.message?.includes('pool');
-    if (isTransient && !(opts?.tekrar === false)) {
+    if (isTransient && opts?.tekrar !== false) {
       console.warn('[db] Transient connection error, retrying once:', err.message);
       await new Promise((r) => setTimeout(r, 300));
       return _execQuery(pgSql, params, { retry: true });
@@ -193,7 +193,9 @@ async function transaction(work) {
     active = true;
     const txQuery = async (pgSql, params = []) => {
       const request = new mssql.Request(tx);
-      params.forEach((val, idx) => request.input(`p${idx + 1}`, inferType(val), coerce(val)));
+      for (const [idx, val] of params.entries()) {
+        request.input(`p${idx + 1}`, inferType(val), coerce(val));
+      }
       const sql = adaptSql(pgSql);
       const result = await timeQuery('portal', 0n, sql, () => request.query(sql), { retry: false });
       const rows = result.recordset || [];

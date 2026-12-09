@@ -220,6 +220,30 @@ function filoConfHukmu(id, girdiler) {
   );
 }
 
+/**
+ * Bayat dokumlu (TAZE_SAAT'ten eski) sunucularda uygulamanin paket surumu: [{version, sayi: 1}]. Yalniz Surum
+ * kolonunda "son bilinen (bayat)" gostermek icin (2026-12-08); kurulum / esitlik / esit hukmu taze olcumle kalir.
+ */
+function bayatNginxOf(ctx, ns, app, filoIdleri = null) {
+  const out = [];
+  for (const [id, liste] of ctx.sunucular) {
+    // Yalniz uygulamanin ag sinifinin filolari (OZ.sinifFilolari; null = sinif yok, tum filolar).
+    if (filoIdleri && !filoIdleri.includes(id)) {
+      continue;
+    }
+    for (const sb of liste) {
+      if (sb.olcum !== 'bayat' || !sb.indeks) {
+        continue;
+      }
+      const { pkg } = OZ.paketEsle(sb.indeks, ns, app);
+      if (pkg?.version) {
+        out.push({ version: pkg.version, sayi: 1 });
+      }
+    }
+  }
+  return out;
+}
+
 /** Filonun paketi okunan sunuculari uzerinde uygulamaSatiri (Paketler / Servisler ile ayni hesap). */
 function filoSurumSatiri(liste, girdiler) {
   const okunan = liste.filter((sb) => sb.pkgs).map((sb) => ({ host: sb.host }));
@@ -303,8 +327,22 @@ function routeIstekKisa(ri) {
   return k;
 }
 
-function trafikOf(a, rp, routeIstek) {
+/**
+ * Route envanteri trafigi (2026-12-08; route_inventory traffic_status / traffic_req_total / traffic_conn_total):
+ * uygulamanin ozeti (spa-discovery envTrafikOzeti) ya da neden olculemedigi. Kolonlar yok / envanter okunamadi
+ * TUM satirlar icin ayni neden (spa-discovery envTrafikKolonu); kolonlar varken ozeti olmayan satir route'suz.
+ */
+function envTrafikOf(a, kolon) {
+  if (a.envTrafik) {
+    return a.envTrafik;
+  }
+  return { durum: 'olculemedi', sebep: kolon === 'var' ? 'route-yok' : kolon || 'okunamadi' };
+}
+
+function trafikOf(a, rp, routeIstek, envKolon) {
   return {
+    // ROUTE ENVANTERI TRAFIGI (route_inventory isi; route basina ACTIVE / IDLE, istek, baglanti, gun).
+    env: envTrafikOf(a, envKolon),
     // OCP router route duzeyi (2026-12-02; PROD, ilgili uzun route'lar). networkDomain'den TUREMEZ: herkese.
     route: routeIstekKisa(routeIstek),
     // OpenShift'te istek (Nginx filolari > Intranet): TUM uzun route'lar; null = uzun route yok ya da PROD degil.
@@ -419,7 +457,9 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
   };
   /** @type {Record<string, ReturnType<typeof OZ.surumHukmu>>} */
   const surumFilolari = {};
-  for (const id of deploy.bulunduguFilolar) {
+  // Yalniz ag sinifinin filolari (2026-12-09): intranet uygulamanin internet Nginx'indeki artik paketi surum
+  // DEGILDIR (yerlesim bulgusu S4 / S5 ayrica yazar).
+  for (const id of deploy.surumFilolari) {
     surumFilolari[id] = OZ.surumHukmu(
       filoSurumSatiri(ctx.sunucular.get(id), pn.girdi[id]),
       ctx.sunucular.get(id)
@@ -442,10 +482,16 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
       };
     });
   }
-  // Hicbir filoda bulunmadi ama olculemeyen sunucu var: surum 'uygulanamaz' (Nginx'te yok) DENMEZ.
-  const olcEksik = Object.values(deploy.filolar).some((f) => f.olculemedi > 0 || f.n === 0);
+  // Sinifinin hicbir filosunda bulunmadi ama o filolarda olculemeyen sunucu var: surum 'uygulanamaz' (Nginx'te
+  // yok) DENMEZ. Ilgili filolar sinifin filolari (sinif yoksa hepsi); ilgili filo hic yoksa da olculemedi.
+  const sinifIdleri = OZ.sinifFilolari(deploy.beklenenFilo);
+  const ilgiliFilolar = Object.entries(deploy.filolar)
+    .filter(([id]) => !sinifIdleri || sinifIdleri.includes(id))
+    .map(([, f]) => f);
+  const olcEksik =
+    !ilgiliFilolar.length || ilgiliFilolar.some((f) => f.olculemedi > 0 || f.n === 0);
   const surum =
-    !deploy.bulunduguFilolar.length && (olcEksik || !pn.filolar.length)
+    !deploy.surumFilolari.length && (olcEksik || !pn.filolar.length)
       ? { durum: 'olculemedi', fark: [], filolar: {} }
       : OZ.surumOzeti(surumFilolari);
   return {
@@ -667,7 +713,13 @@ function satirKur(a, ctx) {
           uygulama: ctx.ocp.harita.get(temel.anahtar) || null
         },
         beklenenCluster: (a.clusters || []).filter((c) => ctx.prodKumeler.has(L(c))),
-        surum: hukum.surum
+        surum: hukum.surum,
+        bayatNginx: bayatNginxOf(
+          ctx,
+          temel.namespace,
+          temel.uygulama,
+          OZ.sinifFilolari(hukum.deploy?.beklenenFilo)
+        )
       })
     : null;
   const satir = {
@@ -676,7 +728,7 @@ function satirKur(a, ctx) {
     ...hukum,
     npKurulum,
     ocpSurum,
-    trafik: trafikOf(a, rp, routeIstek),
+    trafik: trafikOf(a, rp, routeIstek, ctx.envTrafikKolonu),
     ekip: ekipOf(ctx.ekip, ns, app)
   };
   delete satir.rp;
@@ -710,6 +762,7 @@ function deployKisa(d) {
     beklenenFilo: d.beklenenFilo,
     beklenenSebep: d.beklenenSebep,
     bulunduguFilolar: d.bulunduguFilolar,
+    surumFilolari: d.surumFilolari,
     uyarilar: d.uyarilar,
     eskiRpProxy: d.eskiRpProxy,
     filolar
@@ -824,6 +877,7 @@ function ocpKisa(h) {
     kismi: h.kismi,
     bayat: h.bayat,
     nginx: h.nginx,
+    nginxBayat: !!h.nginxBayat,
     clusterlar: h.clusterlar.map((c) => ({
       cluster: c.cluster,
       etiket: c.etiket,
@@ -1746,6 +1800,7 @@ function ozetKur(girdi) {
     tanim: tanimIndeksi(g.servisSonuc),
     rpDetay: g.spa.rpDetay || null,
     rpKapsam: g.spa.rpKapsam || null,
+    envTrafikKolonu: g.spa.envTrafikKolonu || 'okunamadi',
     eskiGruplar: g.eskiGruplar || {},
     eskiRpHostlari: new Set(
       [...(g.eskiGruplar?.glomo || []), ...(g.eskiGruplar?.other || [])].map(U)
@@ -1834,10 +1889,10 @@ async function kaynaklariOku(okuyucular) {
   );
   /** @type {Record<string, {deger?: any, okunamadi?: string}>} */
   const out = {};
-  adlar.forEach((ad, i) => {
+  for (const [i, ad] of adlar.entries()) {
     const s = sonuclar[i];
     out[ad] = s.status === 'fulfilled' ? { deger: s.value } : { okunamadi: hataMetni(s.reason) };
-  });
+  }
   return out;
 }
 
@@ -1964,6 +2019,8 @@ function spaGirdisi(o) {
     hesaplandi: v?.hesaplandi || null,
     rpKapsam: v?.rpKapsam || null,
     rpDetay: v?.rpDetay || null,
+    // Route envanteri trafik kolonlari: 'var' | 'kolon-yok' | 'okunamadi' (spa-discovery).
+    envTrafikKolonu: v?.envTrafikKolonu || null,
     eslesmeyenNs: eslesmeyenNsOf(v?.rows),
     olcum: v?.olcum instanceof Map ? v.olcum : null,
     // Veri tazeligi uyarilari (kesifNotlari): taramanin ozeti, satira gomulmez.
@@ -2416,8 +2473,8 @@ function esitleFiloHukmu(s, id, matris, sbler, ocpFark) {
 }
 
 /**
- * Esitleme adaylari (Q1 / I29 / I58, 2026-12-04; spa-paket-kurulum.cjs 'esitle'): PROD SPA, en az bir filoda
- * kurulu (bulunduguFilolar; intranet ve internet filolari). Filo aday olur: filodaki surumu okunan sunucularin
+ * Esitleme adaylari (Q1 / I29 / I58, 2026-12-04; spa-paket-kurulum.cjs 'esitle'): PROD SPA, ag sinifinin en az
+ * bir filosunda kurulu (deploy.surumFilolari; intranet -> intranet, internet -> internet filolari, sinifsiz -> hepsi). Filo aday olur: filodaki surumu okunan sunucularin
  * (kurulu, servis-vhostu) surumleri birbirinden farkli (I58), filoda uygulamasi olmayan olculen sunucu var ya da
  * Ozet'in OpenShift hukmu Nginx'ten farkli diyor (nginx-geride / nginx-ileride / farkli). Dogru surum burada
  * SECILMEZ: paket modulu OpenShift'ten taze okur (bayat / PROD cluster'lari farkli / okunmayan cluster -> engel).
@@ -2435,13 +2492,15 @@ function paketEsitleSatirlari(hesap) {
   const rows = [];
   const olculemeyen = [];
   for (const s of d.satirlar.values()) {
-    if (s.ortam !== 'prod' || !OZ.spaMi(s) || !s.deploy?.bulunduguFilolar?.length) {
+    // Yalniz ag sinifinin filolari (deploy.surumFilolari, 2026-12-09): intranet uygulama internet Nginx'ine
+    // esitlenmez (oradaki paket artik dizindir).
+    if (s.ortam !== 'prod' || !OZ.spaMi(s) || !s.deploy?.surumFilolari?.length) {
       continue;
     }
     const ocpFark = OZ.OCP_FARK.has(s.ocpSurum?.durum);
     const matris = sunucuMatrisi(s, d.sunucular);
     const kimlik = { namespace: s.namespace, application: s.uygulama };
-    const hukumler = s.deploy.bulunduguFilolar.map((id) => ({
+    const hukumler = s.deploy.surumFilolari.map((id) => ({
       id,
       ...esitleFiloHukmu(s, id, matris, d.sunucular.get(id), ocpFark)
     }));

@@ -563,7 +563,10 @@ test('GS12 uc nokta CLUSTER BASINA en yeni taramayi okur; match_by yoksa da cali
   // 2026-10-06: ALTINCI arguman cluster katalogu (ocp_cluster_index) - uygulama basina
   // "4/4 Tam / 3/4 Kismi" oraninin PAYDASI. Elle cluster listesi olmasin diye katalogdan
   // okunur; gecilmezse oran "olculemedi" olur.
-  assert.match(src, /buildSpaDiscovery\(disc, inv, usage, runs, rpKaynak, katalog\)/);
+  assert.match(
+    src,
+    /buildSpaDiscovery\(disc, inv, usage, runs, rpKaynak, katalog, \{ envTrafikKolonu \}\)/
+  );
   // KATALOG DOGRU VERITABANINDAN: `ocp_cluster_index` PORTAL'IN kendi DB'sinde, bu
   // dosyadaki `query` ise ENVANTER (TBMWANS) baglantisi. Ilk yazimda katalog o sorguyla
   // okunuyordu, "invalid object name" ile dusuyor ve kapsam HER SATIRDA sessizce
@@ -956,6 +959,9 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // 2026-12-04 (kullanici karari P4 / I34): Namespace | Uygulama | Ortam | Ag | Istek (7g) | Route | Nginx | Surum |
   // Ekip | Sorun. Reverse proxy grubu, Paket / OpenShift, Route envanteri, Adresler ve Cluster'lar satir acilimina
   // tasindi; Istek (7g), Route ve Ekip gizlenebilir. Bilerek degisen duzen.
+  // 2026-12-08 (kullanici: "Uygulamalar bolumundeki karmasikliga artik bir son verelim"): Namespace | Uygulama | Ortam |
+  // Ag | Istek (7g) | Surum | Ekip | RVP Durumu | Esitle. Route, Nginx ve Sorun kolonlari kalkti (acilimda / suzgecte
+  // yerinde); Istek (7g) ve Ekip gizlenebilir. Bilerek degisen duzen.
   const bas = ui.indexOf('const KOLONLAR: readonly KolonTanim[] = [');
   const son = ui.indexOf('];', bas);
   assert.ok(bas >= 0, 'KOLONLAR tablosu yok');
@@ -980,11 +986,18 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
       ['ortam', 'Ortam', '', false],
       ['ag', 'Ağ', '', false],
       ['istek', 'İstek (7g)', '', true],
-      ['route', 'Route', '', true],
-      ['nginx', 'Nginx', '', false],
+      // 2026-12-08: route envanteri trafigi (route_inventory traffic_status / req / conn), gizlenebilir.
+      ['trafikDurum', 'Trafik Durumu', '', true],
+      ['trafikIstek', 'Trafik İstek', '', true],
+      ['trafikBaglanti', 'Trafik Bağlantı', '', true],
       ['surum', 'Sürüm', '', false],
       ['ekip', 'Ekip', '', true],
-      ['sorun', 'Sorun', '', false]
+      ['rvp', 'RVP Durumu', '', false],
+      // 2026-12-08 (kullanici: "her bir uygulama satirinda no_cache_js_files ve cors degiskenleri var mi"): CORS ve
+      // NO_CACHE_JS_FILES (Nginx filolari sekmeleriyle ayni olcum), gizlenebilir. Bilerek degisen duzen.
+      ['cors', 'CORS', '', true],
+      ['noCache', 'NO_CACHE', '', true],
+      ['esitle', 'Eşitle', '', false]
     ],
     'kolon duzeni beklenen sade duzende degil'
   );

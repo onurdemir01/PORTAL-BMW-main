@@ -1009,11 +1009,11 @@ function SilmeDurumu({ t, onListe }: Readonly<{ t: RtTarget; onListe: () => void
             className={LINK}
             style={{
               color:
-                k.durum !== 'ok'
-                  ? 'var(--status-danger-text)'
-                  : k.hazir
+                k.durum === 'ok'
+                  ? k.hazir
                     ? 'var(--status-success)'
                     : 'var(--text-secondary)'
+                  : 'var(--status-danger-text)'
             }}
             title="Silinecek dosyalar, kaldırılacak JBoss tanımları, komutlar ve dokunulmayacaklar"
           >

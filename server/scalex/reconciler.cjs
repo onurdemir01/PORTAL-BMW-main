@@ -494,7 +494,8 @@ let _timer = null;
 function startReconciler() {
   if (_timer) {
     return;
-  } // zaten calisiyor (hot-reload/test ortami)
+    // zaten calisiyor (hot-reload/test ortami)
+  }
   const cfg = getConfig();
   const run = () =>
     tick().catch((e) => console.warn('[ScaleX] uzlastirici tick hatasi:', e.message));

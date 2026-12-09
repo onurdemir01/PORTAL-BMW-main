@@ -806,6 +806,25 @@ function internetDeploy(filolar, beklenen, uyarilar) {
  *            filolar: Record<string, ReturnType<typeof filoKurulumu>>, uyarilar: string[],
  *            eskiRpProxy: boolean|null}}
  */
+/**
+ * Uygulamanin AG SINIFININ filolari (2026-12-09, kullanici: "surume bakarken neden intranet uygulamasini internet
+ * nginx'lerine gidip baktin, yaniltici sonuc veriyor"): surum (S3 / V), bayat surum ve esitleme YALNIZ bunlara
+ * bakar. Yanlis sinifin filosundaki paket artik dizindir (S4 / S5 yerlesim bulgusu), surumu uygulamanin surumu
+ * DEGILDIR ve oraya esitleme yapilmaz. beklenenFilo: 'intranet' -> intranet; internet ('glomo' / 'nonglomo' /
+ * 'bilinmiyor') -> iki internet filosu (cift yerlesim gorunur kalir); sinif yok (null) -> null (tum filolar).
+ * @param {string|null|undefined} beklenenFilo
+ * @returns {string[]|null}
+ */
+function sinifFilolari(beklenenFilo) {
+  if (beklenenFilo === 'intranet') {
+    return ['intranet'];
+  }
+  if (beklenenFilo === 'bilinmiyor' || INTERNET_FILOLARI.includes(beklenenFilo)) {
+    return [...INTERNET_FILOLARI];
+  }
+  return null;
+}
+
 function prodDeploy(g) {
   /** @type {Record<string, ReturnType<typeof filoKurulumu>>} */
   const filolar = {};
@@ -823,11 +842,14 @@ function prodDeploy(g) {
     beklenenFilo = INTERNET_FILOLARI.includes(g.beklenenFilo) ? g.beklenenFilo : 'bilinmiyor';
     durum = internetDeploy(filolar, beklenenFilo, uyarilar);
   }
+  const sinif = sinifFilolari(beklenenFilo);
   return {
     durum,
     seviye: seviyeOf(DEPLOY_SEVIYE[durum], g?.zayif),
     beklenenFilo,
     bulunduguFilolar,
+    // Surum / esitleme filolari: bulundugu filolardan yalniz ag sinifinin filolari (sinifFilolari).
+    surumFilolari: sinif ? bulunduguFilolar.filter((id) => sinif.includes(id)) : bulunduguFilolar,
     filolar,
     uyarilar,
     eskiRpProxy: ucDegerli(g?.eskiRpProxy)
@@ -1043,6 +1065,22 @@ function nginxSurumleri(surum) {
 }
 
 /**
+ * Bayat (TAZE_SAAT'ten eski) dokumlerde okunan surumler: [{version, sayi}] -> [[surum, sunucu sayisi]] (bos surum
+ * atlanir, ayni surum toplanir). Yalniz gosterim icindir; hukum ve esit kurali taze olcumle verilir.
+ */
+function bayatNginxSurumleri(liste) {
+  const m = new Map();
+  for (const v of liste || []) {
+    if (bosSurum(v?.version)) {
+      continue;
+    }
+    const k = String(v.version).trim();
+    m.set(k, (m.get(k) || 0) + (v.sayi ?? 1));
+  }
+  return [...m.entries()].sort((a, b) => varsayilanSira(a[0], b[0]));
+}
+
+/**
  * V hukmu (uygulama satiri; yalniz PROD). Olculemedi != esit: OCP okunamadi, beklenen
  * PROD cluster'inin okumasi yok / gecersiz, okuma bayat ya da Nginx surumu okunmadiysa hukum verilmez
  * (bayatta etiketler yine gosterilir). Eksik veriyle 'esit' DENMEZ; farkli / geride / ileride kanitlandigi
@@ -1053,12 +1091,27 @@ function nginxSurumleri(surum) {
  *          beklenenCluster: string[], surum: {durum: string, filolar?: Record<string, object>}|null}} g
  */
 function ocpSurumHukmu(g) {
+  // NGINX SURUMU HER DONUSTE (2026-12-08, kullanici: "Nginx surumu tum satirlarda olculemedi"): eskiden Nginx
+  // listesi yalniz OCP denetimleri gectikten sonra kuruluyordu; OCP okunamadi / bayat / cluster yok iken
+  // okunmus Nginx surumu yanittan DUSUYORDU. Simdi her erken donus listeyi tasir (karsilastirma null: OCP
+  // tarafi bilinmiyor, hukum yine olculemedi). Taze olcum yoksa son bilinen BAYAT dokumun surumu
+  // (g.bayatNginx) gosterim icin gelir; nginxBayat isaretlidir ve hukme / esit kuralina (TAZE_SAAT) GIRMEZ.
+  // Taze olcum "Nginx'te yok" (uygulanamaz) diyorsa bayat dokumun eski paketi gosterilmez.
+  const nginxteYok = g?.surum?.durum === 'uygulanamaz';
+  const tazeSurumler = nginxteYok ? [] : nginxSurumleri(g?.surum);
+  const bayatSurumler = nginxteYok || tazeSurumler.length ? [] : bayatNginxSurumleri(g?.bayatNginx);
+  const nginxBayat = !tazeSurumler.length && bayatSurumler.length > 0;
   const bos = {
     ocpEtiket: null,
     ocpEtiketleri: [],
     clusterlar: [],
     eksikCluster: 0,
-    nginx: [],
+    nginx: (tazeSurumler.length ? tazeSurumler : bayatSurumler).map(([version, sayi]) => ({
+      version,
+      sayi,
+      karsilastirma: null
+    })),
+    nginxBayat,
     kismi: false,
     bayat: false
   };
@@ -1110,9 +1163,13 @@ function ocpSurumHukmu(g) {
   if (g.surum?.durum === 'uygulanamaz') {
     return { ...temel, durum: 'uygulanamaz', sebep: null };
   }
-  const surumler = nginxSurumleri(g.surum);
+  const surumler = tazeSurumler;
   if (!surumler.length) {
-    return { ...temel, durum: 'olculemedi', sebep: 'nginx-olculemedi' };
+    return {
+      ...temel,
+      durum: 'olculemedi',
+      sebep: nginxBayat ? 'nginx-bayat' : 'nginx-olculemedi'
+    };
   }
   const nginx = surumler.map(([version, sayi]) => ({
     version,
@@ -2016,6 +2073,8 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
  * req7 yalniz olculen route'lardan (yoksa null, 0 DEGIL). altSinir: olculemeyen route var, yalniz baglanti sayaci
  * olan (HTTP sayisi bilinmeyen) route var ya da en kisa olculen pencere 7 gunden kisa. desen: yalniz baglanti
  * sayaciyla 'var' olan route'larin saatlik deseni (uygulamaDeseni; boyle route yoksa null). Isaret, kanit DEGIL.
+ * baglantiConn7: o route'larin 7 gun baglanti (conn_total) toplami, boyle route yoksa null; baglantiGun: bu toplamin
+ * en az kac olculen gunden geldigi (conn_total NULL gun 0 sayilmaz).
  * @param {ReturnType<typeof uygulamaRouteIstegi>|null} ri
  */
 function ocpIstegi(ri) {
@@ -2035,6 +2094,11 @@ function ocpIstegi(ri) {
   const olculenGun = gunler.length ? Math.min(...gunler) : null;
   const baglantiRoutelari = routelar.filter((r) => r.durum === 'var' && r.kaynak === 'baglanti');
   const baglanti = baglantiRoutelari.length;
+  // Yalniz baglanti sayan route'larin 7 gun baglanti toplami (2026-12-08, kullanici: "gercekten kac connection
+  // oldugunu" gorelim). conn7 yalniz conn_total'i NULL olmayan gunlerden; en kisa bu gun sayisi baglantiGun.
+  const baglantiGunleri = baglantiRoutelari
+    .map((r) => r.connOlculenGun)
+    .filter((n) => Number.isFinite(n));
   /** @type {Record<string, number>} */
   const sebepler = {};
   for (const r of routelar) {
@@ -2052,6 +2116,10 @@ function ocpIstegi(ri) {
     req7: toplaOlculen(olculen, 'req7'),
     olculenGun,
     baglanti,
+    baglantiConn7: toplaOlculen(baglantiRoutelari, 'conn7'),
+    baglantiGun: baglantiGunleri.length ? Math.min(...baglantiGunleri) : null,
+    // Pencerede 24 saatten uzun satir (ilk kosu 14 gun): toplam 7 gunden uzun donemi kapsayabilir (fazla sayim).
+    genisPencere: olculen.some((r) => r.genisPencere),
     altSinir: say('olculemedi') > 0 || baglanti > 0 || (olculenGun != null && olculenGun < 7),
     desen: uygulamaDeseni(baglantiRoutelari.map((r) => r.desen))
   };
@@ -2955,6 +3023,7 @@ module.exports = {
   filoKurulumu,
   beklenenFiloOf,
   prodDeploy,
+  sinifFilolari,
   surumHukmu,
   surumOzeti,
   OCP_FARK,

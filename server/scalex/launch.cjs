@@ -788,7 +788,8 @@ function gatePolicyFor({ action, executionMode, environment, ocoConfig, smart })
 
   // OCO hangi ortamlarda isteniyor?
   const cfg = ocoConfig || {};
-  const adminEnabled = cfg.enabled !== false; // ayar yoksa ACIK — bkz. index.cjs
+  // ayar yoksa ACIK — bkz. index.cjs
+  const adminEnabled = cfg.enabled !== false;
   const liste = Array.isArray(cfg.environments) ? cfg.environments : null;
   const ortamKapsamda = liste
     ? liste.some(

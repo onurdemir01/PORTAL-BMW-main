@@ -36,7 +36,9 @@ let surum = 0;
 
 function bildir() {
   surum += 1;
-  dinleyiciler.forEach((f) => f());
+  for (const f of dinleyiciler) {
+    f();
+  }
 }
 
 /** `.then(eskiGizliKaydet('hosts'))`: yanıtı değiştirmeden `eskiGizli` alanını kaydeder. */

@@ -22,7 +22,8 @@ const mcp = createMcpClient({ name: 'dynatrace', url: DT_MANAGED_MCP_URL });
 const NO_ALIAS_TOOLS = new Set(['dynatrace_managed_get_environments_info']);
 
 // ── Environment alias kesfi + varsayilan ─────────────────────────────────────
-let _envCache = null; // { aliases: string[], raw: string }
+// { aliases: string[], raw: string }
+let _envCache = null;
 let _envCacheAt = 0;
 const ENV_TTL = 10 * 60 * 1000;
 
@@ -56,7 +57,8 @@ async function getDefaultAlias() {
 }
 
 function isConfigured() {
-  return true; // URL always available; real check happens on first connect
+  // URL always available; real check happens on first connect
+  return true;
 }
 
 // Gercek ag erisilebilirligini test eder — hafif TCP el sikismasi, kisa timeout.

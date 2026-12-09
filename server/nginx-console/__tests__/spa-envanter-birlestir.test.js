@@ -8,6 +8,8 @@
 //        sinifa bagli kartlar, V ve route'suz aday herkese; FARKLI networkDomain yaniti degistirir
 //   EB3  fail-loud: SPA kesfi okunamadi -> matris / kartlar null (0 DEGIL); networkDomain okunamadi -> sebep
 //        yazilir, sinif route'tan (gecis); route'suz aday olculemedi
+//   EB52 surum / bayat surum / esitleme yalniz ag sinifinin filolari (intranet -> intranet, internet -> internet
+//        filolari); yanlis filodaki paket surum sayilmaz, esitlenmez; yerlesim bulgusu kalir
 //   EB4  satir ayrintisi: sunucu matrisi (filo sirasi, cogunluktan farkli alan, kurulum, beklenen filo),
 //        route turu (uzun / kisa / ozel), networkDomain cluster ayrintisi; bilinmeyen null
 //   EB5  veri sagligi: kaynak anahtarlari TAM olarak VERI_KAYNAK_ADLARI (sirasiyla), ozet.toplam = anahtar
@@ -55,6 +57,8 @@
 //   EB21 V olculemedi != esit: bayat okuma (etiket korunur, hucre olculemedi), kesilen okuma (sebep kesildi,
 //        kaynak kismi), ikinci PROD cluster'i okunmadi (esit DENMEZ), okuyucu hatasi (her PROD satiri
 //        sebepli olculemedi, kart olculemedi sayisi); index.cjs okuyucu haritasi ocp hatasini sebebiyle tasir
+//   EB21b (2026-12-08) V Nginx surumu her donuste: OCP okunamadi iken taze surum listede (karsilastirma null); tum
+//        sunucular bayatken son bilinen surum nginxBayat ile, sebep nginx-bayat, hukum olculemedi; paketsizde uydurulmaz
 //   EB22 N2 route duzeyi istek (OCP router): route 'yok' + Dynatrace 'var' -> istek-yok ve celiski; baglanti alan
 //        passthrough -> 404-riski route kaynakli; FARKLI networkDomain ile trafik.route ayni; PROD disi route null
 //   EB23 route trafigi okunamadi: ilgili route'lar sebepli olculemedi, toplam null, S8 Dynatrace'e duser, veri
@@ -1323,6 +1327,7 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
         hesaplandi: TAZE,
         rpKapsam: { a: 1 },
         rpDetay,
+        envTrafikKolonu: 'var',
         rows: [
           { cluster: 'OROCPPROD1', namespace: 'Kart-Prod', note: 'servis okunamadi' },
           { cluster: 'orocpprod1', namespace: 'odeme-prod', note: '' }
@@ -1342,6 +1347,7 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
       hesaplandi: TAZE,
       rpKapsam: { a: 1 },
       rpDetay,
+      envTrafikKolonu: 'var',
       // N1: yalniz note'lu (is yukune baglanamayan) route'un cluster|namespace'i, kucuk harf.
       eslesmeyenNs: new Set(['orocpprod1|kart-prod']),
       olcum,
@@ -1359,6 +1365,8 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
     hesaplandi: null,
     rpKapsam: null,
     rpDetay: null,
+    // Eski kesif yaniti: trafik kolonu durumu bilinmez (null; ozet 'okunamadi' sayar, 'kolon-yok' DEMEZ).
+    envTrafikKolonu: null,
     eslesmeyenNs: new Set(),
     olcum: null,
     appSummary: null,
@@ -1639,6 +1647,20 @@ function ocpGirdisi(ocp, apps = spaApps().map((a) => ({ ...a, clusters: ['orocpp
   const g = girdi({ spa: { apps } });
   return ocp === undefined ? g : { ...g, ocp };
 }
+/**
+ * kredi-ui varsayilan kurguda INTERNET sinifinda ama yalniz intranet filosunda kurulu (S5 yerlesim ihlali). Surum ve
+ * esitleme 2026-12-09'dan beri yalniz ag sinifinin filolarina bakar; intranet filosundaki surum kontrolleri kredi-ui'yi
+ * intranet sinifina cevirerek sinanir (sinifinin filosunda kurulu uygulama).
+ */
+const krediIntranet = (g) => ({
+  ...g,
+  nd: {
+    ...g.nd,
+    uygulamalar: g.nd.uygulamalar.map((u) =>
+      u.uygulama === 'kredi-ui' ? ndU('kredi-prod', 'kredi-ui', 'var', 'intranet') : u
+    )
+  }
+});
 const ocpTaze = (o = {}) => ({
   okunamadi: null,
   kesildi: false,
@@ -1648,7 +1670,7 @@ const ocpTaze = (o = {}) => ({
 });
 
 test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; herkese', () => {
-  const h = B.ozetKur(ocpGirdisi(ocpTaze()));
+  const h = B.ozetKur(krediIntranet(ocpGirdisi(ocpTaze())));
   const y = h.yanit;
   const durum = (ns) => satirOf(y, ns).ocpSurum?.durum;
   assert.equal(durum('kart-prod'), 'esit');
@@ -1678,7 +1700,7 @@ test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; herkese', () => {
   );
   assert.ok(y.satirlar.every((s) => !s.onem.sorunlar.includes('ocp')));
   // Puan ve sira OCP verisinden bagimsiz.
-  const h0 = B.ozetKur(ocpGirdisi(undefined));
+  const h0 = B.ozetKur(krediIntranet(ocpGirdisi(undefined)));
   assert.deepEqual(
     y.satirlar.map((s) => [s.anahtar, s.onem.puan, s.onem.sorunlar]),
     h0.yanit.satirlar.map((s) => [s.anahtar, s.onem.puan, s.onem.sorunlar])
@@ -1702,6 +1724,33 @@ test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; herkese', () => {
   // Yetki yok (2026-12-02): V herkese; sunucu satirlari (CSV) da OCP hucresini tasir.
   assert.ok(B.sunucuSatirlari(h).every((s) => 'ocpKarsilastirma' in s));
   assert.equal(y.kartlar.ocp.yetkiYok, undefined);
+});
+
+test('EB21b V Nginx surumu her donuste: OCP okunamasa da taze surum; dokum bayatsa son bilinen surum nginxBayat', () => {
+  // 2026-12-08 (kullanici: "Nginx surumu tum satirlarda olculemedi"): OCP okunamadi erken donusu Nginx listesini
+  // dusuruyordu. Liste kalir, karsilastirma null (OCP tarafi bilinmiyor), hukum yine olculemedi.
+  const ok = satirOf(
+    B.ozetKur(ocpGirdisi(ocpTaze({ okunamadi: 'ocp db yok' }))).yanit,
+    'kart-prod'
+  ).ocpSurum;
+  assert.deepEqual(
+    [ok.durum, ok.nginxBayat, ok.nginx],
+    ['olculemedi', false, [{ version: '1.0.0-1-prod', sayi: 2, karsilastirma: null }]]
+  );
+  // Tum Nginx sunuculari bayat: taze olcum yok, son bilinen surum gosterim icin gelir (nginxBayat), hukme girmez.
+  const v = veriler();
+  for (const [host, x] of v) {
+    v.set(host, { ...x, seenAt: ESKI });
+  }
+  const hb = B.ozetKur({ ...ocpGirdisi(ocpTaze()), veriler: v });
+  const kb = satirOf(hb.yanit, 'kart-prod').ocpSurum;
+  assert.deepEqual(
+    [kb.durum, kb.sebep, kb.nginxBayat, kb.ocpEtiket],
+    ['olculemedi', 'nginx-bayat', true, '1.0.0-1-prod']
+  );
+  assert.deepEqual(kb.nginx, [{ version: '1.0.0-1-prod', sayi: 2, karsilastirma: null }]);
+  // Paket hic yok (odeme): bayat dokumde de surum uydurulmaz.
+  assert.deepEqual(satirOf(hb.yanit, 'odeme-prod').ocpSurum.nginx, []);
 });
 
 test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hatasi', async () => {
@@ -3710,7 +3759,7 @@ test('EB48 ortam matrisi: satir birlesimi, H / A / C, olculemedi != yok, sorunlu
 // ── Esitleme adaylari (2026-12-04, Q1 / I58; spa-paket-kurulum.cjs 'esitle' kaynagi) ──────────────────────────
 
 test('EB49 paketAdaySatirlari esitle: filoda surum farki, eksik sunucu ya da OpenShift farki; olculemedi ayri', () => {
-  const r = B.paketAdaySatirlari(B.ozetKur(ocpGirdisi(ocpTaze())));
+  const r = B.paketAdaySatirlari(B.ozetKur(krediIntranet(ocpGirdisi(ocpTaze()))));
   const ix = new Map(r.esitle.map((x) => [x.application, x]));
   // kart-ui: iki intranet sunucusu da OpenShift surumunde -> aday degil. odeme-ui: Nginx'te yok (kur sorusu).
   assert.deepEqual([...ix.keys()].sort(), ['hesap-ui', 'kredi-ui']);
@@ -3719,16 +3768,13 @@ test('EB49 paketAdaySatirlari esitle: filoda surum farki, eksik sunucu ya da Ope
   assert.deepEqual(h.clusters, ['orocpprod1']);
   assert.ok(h.routeDetay.length > 0, '/config adresleri icin route ayrintisi yok');
   const f = Object.fromEntries(h.filolar.map((x) => [x.id, x]));
-  // Intranet: iki sunucu farkli surumde (I58); Glomo: bir sunucuda var, digerinde yok. ORNGXP40'ta uygulamanin
-  // kendi iki conf'u dokumde yok: servis vhost'undan sunuluyor ('servis-vhostu', surum gosterilir, hedef olmaz).
+  // Intranet: iki sunucu farkli surumde (I58). hesap-ui INTRANET sinifinda: Glomo'daki paketi artik dizindir,
+  // esitleme filosu DEGIL (2026-12-09; Glomo'daki servis-vhostu hesabi EB50'de internet sinifiyla sinanir).
   assert.deepEqual(f.intranet.sunucular, [
     { host: 'ORNGXP50', durum: 'kurulu', surum: '1.0.0-1-prod' },
     { host: 'ORNGXP51', durum: 'kurulu', surum: '1.0.1-1-prod' }
   ]);
-  assert.deepEqual(f.glomo.sunucular, [
-    { host: 'ORNGXP40', durum: 'servis-vhostu', surum: '1.0.0-1-prod' },
-    { host: 'ORNGXP41', durum: 'yok', surum: null }
-  ]);
+  assert.equal(f.glomo, undefined, 'intranet uygulama internet Nginx filosuna esitlenecekti');
   assert.equal(f.nonglomo, undefined, 'uygulamanin olmadigi filo aday oldu');
   // kredi-ui: filoda tek surum ama OpenShift'ten geride -> aday (yalniz bulundugu filo).
   assert.deepEqual(
@@ -3740,7 +3786,7 @@ test('EB49 paketAdaySatirlari esitle: filoda surum farki, eksik sunucu ya da Ope
 
   // OpenShift hukmu yok: filo ici fark (I58) yine aday; tek surumlu tam filo 'ocp-surumu-olculemedi' (esit DENMEZ).
   const r0 = B.paketAdaySatirlari(
-    B.ozetKur(ocpGirdisi(ocpTaze({ okunamadi: 'tablo yok', uygulamalar: [] })))
+    B.ozetKur(krediIntranet(ocpGirdisi(ocpTaze({ okunamadi: 'tablo yok', uygulamalar: [] }))))
   );
   assert.deepEqual(
     r0.esitle.map((x) => x.application),
@@ -3759,7 +3805,7 @@ test('EB49 paketAdaySatirlari esitle: filoda surum farki, eksik sunucu ya da Ope
     ORNGXP50: { ozet: null, seenAt: null },
     ORNGXP51: { ozet: null, seenAt: null }
   });
-  const g = ocpGirdisi(ocpTaze());
+  const g = krediIntranet(ocpGirdisi(ocpTaze()));
   const r1 = B.paketAdaySatirlari(B.ozetKur({ ...g, veriler: dokumsuz }));
   assert.ok(!r1.esitle.some((x) => x.application === 'kredi-ui'));
   const tek = B.paketAdaySatirlari(
@@ -3777,7 +3823,17 @@ test('EB49 paketAdaySatirlari esitle: filoda surum farki, eksik sunucu ya da Ope
 });
 
 test('EB50 esitle: internet filosunda kendi conf yoksa servis-vhostu; olculemedi != yok filo basina ayri satir', () => {
-  const g = ocpGirdisi(ocpTaze());
+  // hesap-ui burada INTERNET sinifinda: Glomo onun filosu (esitleme yalniz ag sinifinin filolarina bakar, 2026-12-09).
+  const g0 = ocpGirdisi(ocpTaze());
+  const g = {
+    ...g0,
+    nd: {
+      ...g0.nd,
+      uygulamalar: g0.nd.uygulamalar.map((u) =>
+        u.uygulama === 'hesap-ui' ? ndU('hesap-prod', 'hesap-ui', 'var', 'internet') : u
+      )
+    }
+  };
   const kendi = [
     `${P}/conf.d/hesap-ui-hesap-prod.conf`,
     `${P}/conf.d/application-confs/hesap-ui-hesap-prod.conf`
@@ -3858,5 +3914,97 @@ test('EB50 esitle: internet filosunda kendi conf yoksa servis-vhostu; olculemedi
         hosts: ['ORNGXP51']
       }
     ]
+  );
+});
+
+// EB51 (2026-12-08, route envanteri trafigi): satirin trafik.env alani uygulamanin ozeti; kolonlar yok / envanter
+// okunamadi her satirda ayni sebep; kolonlar varken ozeti olmayan satir route-yok (0 / IDLE uydurulmaz).
+test('EB51 trafik.env: route envanteri trafigi satira; kolon yok / okunamadi / route-yok sebepli olculemedi', () => {
+  const ozet = { durum: 'ACTIVE', req: 60, conn: 61, gun: 1 };
+  const apps = spaApps().map((a) => (a.namespace === 'kart-prod' ? { ...a, envTrafik: ozet } : a));
+  const env = (spaEk) =>
+    satirOf(B.ozetKur(girdi({ spa: { apps, ...spaEk } })).yanit, 'kart-prod').trafik.env;
+  const diger = (spaEk) =>
+    satirOf(B.ozetKur(girdi({ spa: { apps, ...spaEk } })).yanit, 'odeme-prod').trafik.env;
+  assert.deepEqual(env({ envTrafikKolonu: 'var' }), ozet);
+  assert.deepEqual(diger({ envTrafikKolonu: 'var' }), { durum: 'olculemedi', sebep: 'route-yok' });
+  assert.deepEqual(diger({ envTrafikKolonu: 'kolon-yok' }), {
+    durum: 'olculemedi',
+    sebep: 'kolon-yok'
+  });
+  // Eski SPA kesfi yaniti (alan yok): bilinmez -> okunamadi (kolon yok DENMEZ, "0" yazilmaz).
+  assert.deepEqual(diger({}), { durum: 'olculemedi', sebep: 'okunamadi' });
+  // spaGirdisi alani tasir.
+  assert.equal(
+    B.spaGirdisi({ deger: { apps: [], envTrafikKolonu: 'var' } }).envTrafikKolonu,
+    'var'
+  );
+});
+
+// EB52 (2026-12-09, kullanici: "surume bakarken neden intranet uygulamasini internet nginx'lerine gidip baktin"):
+// surum (V / S3), bayat surum ve esitleme YALNIZ ag sinifinin filolarina bakar; yanlis sinifin filosundaki paket
+// artik dizindir (yerlesim bulgusu ayrica), surum DEGILDIR ve oraya esitleme yapilmaz.
+test('EB52 surum ve esitleme yalniz ag sinifinin filolari: yanlis filodaki paket surum sayilmaz', () => {
+  const h = B.ozetKur(ocpGirdisi(ocpTaze()));
+  // hesap-ui INTRANET sinifinda; paketi intranette ve Glomo'da. Surum yalniz intranetten.
+  const hesap = satirOf(h.yanit, 'hesap-prod');
+  assert.equal(hesap.sinif.isSinifi, 'intranet');
+  assert.deepEqual(hesap.deploy.bulunduguFilolar.slice().sort(), ['glomo', 'intranet']);
+  assert.deepEqual(hesap.deploy.surumFilolari, ['intranet']);
+  assert.deepEqual(Object.keys(hesap.surum.filolar), ['intranet'], 'Glomo surumu hukme girdi');
+  // kredi-ui INTERNET sinifinda; paketi YALNIZ intranette (S5 ihlali): internet filolarinda paket yok.
+  const kredi = satirOf(h.yanit, 'kredi-prod');
+  assert.equal(kredi.sinif.isSinifi, 'internet');
+  assert.deepEqual(kredi.deploy.bulunduguFilolar, ['intranet']);
+  assert.deepEqual(kredi.deploy.surumFilolari, []);
+  assert.deepEqual(
+    [kredi.ocpSurum.durum, kredi.ocpSurum.nginx],
+    ['uygulanamaz', []],
+    'intranet Nginx surumu internet uygulamanin surumu sayildi'
+  );
+  assert.equal(kredi.yerlesim.yon, 'S5', 'yanlis filodaki paket yerlesim bulgusu olarak kalmali');
+  // Esitleme: kredi-ui aday degil (OpenShift'ten geride olsa da intranet Nginx'ine yazilmaz); hesap-ui yalniz intranet.
+  const e = B.paketAdaySatirlari(h);
+  assert.ok(
+    !e.esitle.some((x) => x.application === 'kredi-ui'),
+    'internet uygulama intranete esitlenecekti'
+  );
+  const he = e.esitle.find((x) => x.application === 'hesap-ui');
+  assert.deepEqual(
+    he.filolar.map((x) => x.id),
+    ['intranet']
+  );
+  // "Paket yok" ancak SINIFIN filolari tam olculduyse: intranet sunucusunun olculememesi internet uygulamayi
+  // etkilemez; Glomo sunucusu olculemezse 'uygulanamaz' DENMEZ (olculemedi).
+  const kurOlc = (host) =>
+    satirOf(
+      B.ozetKur({
+        ...ocpGirdisi(ocpTaze()),
+        veriler: veriler({ [host]: { ozet: null, seenAt: null } })
+      }).yanit,
+      'kredi-prod'
+    ).ocpSurum.durum;
+  assert.equal(
+    kurOlc('ORNGXP51'),
+    'uygulanamaz',
+    'intranet olcumu internet uygulamanin surumunu bozdu'
+  );
+  assert.equal(kurOlc('ORNGXP41'), 'olculemedi', "sinifin filosu olculemezken 'paket yok' dendi");
+  // Bayat dokum: son bilinen surum de yalniz sinifin filolarindan (kredi-ui'nin intranetteki surumu gelmez).
+  const v = veriler();
+  for (const [host, x] of v) {
+    v.set(host, { ...x, seenAt: ESKI });
+  }
+  const hb = B.ozetKur({ ...ocpGirdisi(ocpTaze()), veriler: v });
+  assert.deepEqual(satirOf(hb.yanit, 'kredi-prod').ocpSurum.nginx, []);
+  const hesapBayat = satirOf(hb.yanit, 'hesap-prod').ocpSurum;
+  assert.equal(hesapBayat.nginxBayat, true);
+  assert.deepEqual(
+    hesapBayat.nginx.map((x) => [x.version, x.sayi]),
+    [
+      ['1.0.0-1-prod', 1],
+      ['1.0.1-1-prod', 1]
+    ],
+    'bayat surume Glomo sunucusu girdi'
   );
 });

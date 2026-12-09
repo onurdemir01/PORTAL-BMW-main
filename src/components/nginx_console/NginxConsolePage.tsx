@@ -233,13 +233,13 @@ function lineDiff(a: string, b: string): { added: number; removed: number; hunks
   }
   // Yalniz degisen satirlar + 2 satir baglam
   const keep = new Set<number>();
-  out.forEach((l, k) => {
+  for (const [k, l] of out.entries()) {
     if (l[0] !== ' ') {
       for (let c = k - 2; c <= k + 2; c++) {
         keep.add(c);
       }
     }
-  });
+  }
   const hunks: string[] = [];
   let last = -2;
   out.forEach((l, k) => {
@@ -993,9 +993,9 @@ function ConfigTab({
                       onChange={(e) =>
                         setChecked((s) => {
                           const n = new Set(s);
-                          list.forEach((h) =>
-                            e.target.checked ? n.add(h.host) : n.delete(h.host)
-                          );
+                          for (const h of list) {
+                            e.target.checked ? n.add(h.host) : n.delete(h.host);
+                          }
                           return n;
                         })
                       }
@@ -1644,7 +1644,9 @@ function NewFileModalBody({
   const srcFiles = useMemo(() => {
     const out: string[] = [];
     const walk = (n: NcTreeDir) => {
-      n.files.forEach((f) => out.push(f.path));
+      for (const f of n.files) {
+        out.push(f.path);
+      }
       n.dirs.forEach(walk);
     };
     if (srcTree?.tree) {
@@ -2256,7 +2258,7 @@ function CertsTab() {
         ...(c.san || []),
         ...c.hosts.map((h) => h.host),
         ...c.hosts.map((h) => h.path),
-        ...c.hosts.flatMap((h) => h.uses.map((u) => u.serverName + ' ' + u.conf))
+        ...c.hosts.flatMap((h) => h.uses.map((u) => `${u.serverName} ${u.conf}`))
       ].some((x) =>
         String(x || '')
           .toLowerCase()

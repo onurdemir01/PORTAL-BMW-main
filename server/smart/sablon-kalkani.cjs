@@ -109,7 +109,7 @@ function runtimeSertlestir(runtime) {
   };
   runtime.callWrap = function guvenliCallWrap(obj, name, context, args) {
     if (guvensizMi(obj)) {
-      throw new Error('Unable to call `' + name + '`, which is not allowed in templates');
+      throw new Error(`Unable to call \`${name}\`, which is not allowed in templates`);
     }
     return asilCallWrap(obj, name, context, args);
   };

@@ -55,9 +55,12 @@ interface JobTrackerContextValue {
 const JobTrackerContext = createContext<JobTrackerContextValue | null>(null);
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
-const RUN_MS = 1500; // stdout akıyor → hızlı tazele
-const IDLE_MS = 3000; // koşuyor ama henüz çıktı yok
-const MAX_ERRORS = 12; // geçici hataya tolerans (backoff ile ~50sn) — OpsX/Telnet/SS'teki AYNI desen
+// stdout akıyor → hızlı tazele
+const RUN_MS = 1500;
+// koşuyor ama henüz çıktı yok
+const IDLE_MS = 3000;
+// geçici hataya tolerans (backoff ile ~50sn) — OpsX/Telnet/SS'teki AYNI desen
+const MAX_ERRORS = 12;
 
 // `Date.now()` tek yerde: test/zaman donduran ortamlarda degistirilebilir olsun.
 const nowMs = () => Date.now();

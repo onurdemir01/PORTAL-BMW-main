@@ -28,12 +28,14 @@ const HOST_ALL = '*';
 
 function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } = {}) {
   const excGlobal = new Map();
-  const excHost = new Map(); // HOST|item -> note
+  // HOST|item -> note
+  const excHost = new Map();
   // SUNUCU KOMPLE ISTISNA (kullanici, 2026-09-24): item_id '*' + host. O sunucudaki HER madde
   // istisna sayilir, sunucunun skoru null olur ve filo ortalamasina/altinda-80 sayimina
   // GIRMEZ. Ayri bir tablo acmak yerine ayni tablodaki sentinel: kural listesi, denetim kaydi
   // ve "kaldir" akisi tek yerde kalsin.
-  const excHostAll = new Map(); // HOST -> note
+  // HOST -> note
+  const excHostAll = new Map();
   for (const e of exceptions) {
     if (e.host && String(e.item_id) === HOST_ALL) {
       excHostAll.set(U(e.host), e.note || '');

@@ -220,16 +220,18 @@ function GrupKarti({
                             {depEnvAdlari(g, d.ad)}
                           </td>
                           <td className="px-2 py-1.5 break-all">
-                            {!uisOkundu ? (
-                              <span style={{ color: 'var(--text-muted)' }}>{METIN.okumaYok}</span>
-                            ) : !d.nodeBagli ? (
-                              <span style={{ color: 'var(--text-muted)' }}>
-                                {METIN.baglantiYok}
-                              </span>
+                            {uisOkundu ? (
+                              !d.nodeBagli ? (
+                                <span style={{ color: 'var(--text-muted)' }}>
+                                  {METIN.baglantiYok}
+                                </span>
+                              ) : (
+                                <span style={{ color: 'var(--text-primary)' }}>
+                                  {mevcutNodeMetni(d, g.roller)}
+                                </span>
+                              )
                             ) : (
-                              <span style={{ color: 'var(--text-primary)' }}>
-                                {mevcutNodeMetni(d, g.roller)}
-                              </span>
+                              <span style={{ color: 'var(--text-muted)' }}>{METIN.okumaYok}</span>
                             )}
                             {d.envFrom && (
                               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -301,7 +303,7 @@ function GrupKarti({
             ) : (
               g.envler.map((e) => (
                 <div
-                  key={e.deployment + '/' + e.container + '/' + e.env}
+                  key={`${e.deployment}/${e.container}/${e.env}`}
                   className="text-[12px] break-all"
                   style={{ color: 'var(--text-primary)' }}
                 >

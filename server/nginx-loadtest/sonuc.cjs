@@ -549,7 +549,9 @@ function ornekOkuyucu(ad, maxSatir = Infinity) {
           return;
         }
         idx = new Map();
-        bas.forEach((k, i) => idx.set(k.trim(), i));
+        for (const [i, k] of bas.entries()) {
+          idx.set(k.trim(), i);
+        }
         const eksik = ORNEK_KOLON.filter((k) => !idx.has(k));
         if (eksik.length) {
           throw okunamadi(`${ad}: eksik kolon ${eksik.join(',')}`);
@@ -633,7 +635,9 @@ function yukOrnekOkuyucu(ad, maxSatir = Infinity) {
           return;
         }
         idx = new Map();
-        bas.forEach((k, i) => idx.set(k.trim(), i));
+        for (const [i, k] of bas.entries()) {
+          idx.set(k.trim(), i);
+        }
         const eksik = YUK_ORNEK_KOLON.filter((k) => !idx.has(k));
         if (eksik.length) {
           boz(`eksik kolon ${eksik.join(',')}`);
@@ -698,7 +702,9 @@ function bellekOkuyucu(ad, maxSatir = Infinity) {
           return;
         }
         idx = new Map();
-        r.forEach((k, i) => idx.set(k.trim(), i));
+        for (const [i, k] of r.entries()) {
+          idx.set(k.trim(), i);
+        }
         const eksik = BELLEK_KOLON.filter((k) => !idx.has(k));
         if (eksik.length) {
           boz(`eksik kolon ${eksik.join(',')}`);
@@ -782,7 +788,9 @@ function agOkuyucu(ad, maxSatir = Infinity, maxOrnek = Infinity) {
           return;
         }
         idx = new Map();
-        r.forEach((k, i) => idx.set(k.trim(), i));
+        for (const [i, k] of r.entries()) {
+          idx.set(k.trim(), i);
+        }
         const eksik = AG_KOLON.filter((k) => !idx.has(k));
         if (eksik.length) {
           boz(`eksik kolon ${eksik.join(',')}`);
@@ -857,7 +865,9 @@ function bdetayOkuyucu(ad, maxSatir = Infinity) {
           return;
         }
         idx = new Map();
-        r.forEach((k, i) => idx.set(k.trim(), i));
+        for (const [i, k] of r.entries()) {
+          idx.set(k.trim(), i);
+        }
         const eksik = BDETAY_KOLON.filter((k) => !idx.has(k));
         if (eksik.length) {
           boz(`eksik kolon ${eksik.join(',')}`);

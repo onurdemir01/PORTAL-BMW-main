@@ -240,7 +240,9 @@ function girdiSonucu({ girdi, tip }, ctx) {
   };
   const eslenenHostlar = tip === 'ip' ? [...(ctx.ipHostlari.get(girdi) || [])] : [];
   if (tip === 'ip') {
-    eslenenHostlar.forEach((h) => ekle(envanterBul(ctx.harita, h)));
+    for (const h of eslenenHostlar) {
+      ekle(envanterBul(ctx.harita, h));
+    }
     ekle(ctx.harita.ip.get(girdi) || []);
   } else {
     ekle(envanterBul(ctx.harita, girdi));

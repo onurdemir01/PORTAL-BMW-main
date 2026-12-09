@@ -27,7 +27,8 @@ function buildTlsOpts() {
   const opts = { rejectUnauthorized: process.env.LDAP_REJECT_UNAUTHORIZED !== 'false' };
   const certPath = process.env.LDAP_CA_CERT_PATH;
   if (certPath) {
-    opts.ca = [fs.readFileSync(certPath)]; // okunamazsa yukari firlar, baglanti kurulmaz
+    // okunamazsa yukari firlar, baglanti kurulmaz
+    opts.ca = [fs.readFileSync(certPath)];
   }
   return opts;
 }
@@ -119,7 +120,8 @@ const USER_ATTRS = [
   'thumbnailPhoto',
   'jpegPhoto',
   'physicalDeliveryOfficeName',
-  'ou', // G-05: additional department sources
+  // G-05: additional department sources
+  'ou',
   // 'mail' alani bos olan AD hesaplari icin: userPrincipalName cogu kurumsal AD
   // ortaminda ayni gercek e-posta ile ayni format (sAMAccountName@sirket-domaini).
   // Bos oldugunda Teams @mention lookup'i (runner.cjs withRequesterVars) sabit bir
@@ -330,7 +332,8 @@ async function authenticateLdap(username, password, lookup) {
     role,
     authSource: 'ldap',
     avatarUrl,
-    photoUrl: avatarUrl // backward compat
+    // backward compat
+    photoUrl: avatarUrl
   };
 }
 

@@ -156,7 +156,8 @@ let _visibleTablesCacheAt = 0;
 const VISIBLE_TABLES_TTL = 60_000;
 
 let _reconciledAt = 0;
-const RECONCILE_TTL = 10 * 60 * 1000; // tablo semasi nadiren degisir — her istekte taramaya gerek yok
+// tablo semasi nadiren degisir — her istekte taramaya gerek yok
+const RECONCILE_TTL = 10 * 60 * 1000;
 let _legacyMigrated = false;
 
 // INFORMATION_SCHEMA'daki HER tablo icin bir inventory_table_visibility satiri garantiler
@@ -252,7 +253,8 @@ async function migrateLegacyVisibleTablesIfNeeded() {
         const id = idByName.get(n);
         if (!id) {
           continue;
-        } // uzlastirma henuz calismamis/tablo artik yok — sessizce atla
+          // uzlastirma henuz calismamis/tablo artik yok — sessizce atla
+        }
         await query(
           `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
           [
@@ -289,7 +291,8 @@ async function readVisibleTables() {
       }
       if (config[r.role_name] === '*') {
         continue;
-      } // sentinel her zaman kazanir
+        // sentinel her zaman kazanir
+      }
       (config[r.role_name] ??= []).push(r.table_name);
     }
     if (!('User' in config)) {
@@ -330,7 +333,8 @@ async function writeVisibleTablesForRole(role, tables) {
       const id = idByName.get(t);
       if (!id) {
         continue;
-      } // bilinmeyen tablo adi sessizce atlanir (eski CSV davranisiyla ayni)
+        // bilinmeyen tablo adi sessizce atlanir (eski CSV davranisiyla ayni)
+      }
       await query(
         `INSERT INTO inventory_table_role_visibility (table_visibility_id, role_name, can_view) VALUES (@id, @r, 1)`,
         [
@@ -340,7 +344,8 @@ async function writeVisibleTablesForRole(role, tables) {
       ).catch(() => {});
     }
   }
-  _visibleTablesCache = null; // sonraki okuma taze veriyi ceksin
+  // sonraki okuma taze veriyi ceksin
+  _visibleTablesCache = null;
 }
 
 // Kullanici-bazli override haritasi (actions.md #12) — allow rol kuralinin USTUNE gecer
@@ -420,7 +425,8 @@ async function filterTablesByRole(tables, role, username) {
         baseSet.delete(t);
       }
     }
-    return tables.filter((t) => baseSet.has(t)); // orijinal sirayi koru
+    // orijinal sirayi koru
+    return tables.filter((t) => baseSet.has(t));
   } catch {
     return base;
   }
@@ -817,7 +823,8 @@ async function fetchTableList() {
       .filter((t) => !BLOCKED_TABLES.includes(t));
     _tableCache = tables;
     _tableCacheAt = Date.now();
-    reconcileTableVisibility(tables).catch(() => {}); // best-effort, kendi TTL'iyle sinirli
+    // best-effort, kendi TTL'iyle sinirli
+    reconcileTableVisibility(tables).catch(() => {});
     return tables;
   } catch {
     return _tableCache || FALLBACK_TABLES;
@@ -861,7 +868,8 @@ async function getColumns(table) {
 // Kolon-seviyesi gorunurluk (actions.md #12) — tablo_adi → gizli kolon isimleri Set'i.
 // Admin bu kontrolu BYPASS eder (yonetim ekrani tum kolonlari gorebilmeli); User icin
 // hem /columns hem /data yanitlarindan bu kolonlar tamamen cikarilir.
-const _hiddenColumnsCache = new Map(); // table_visibility_id → { cols: Set, at: number }
+// table_visibility_id → { cols: Set, at: number }
+const _hiddenColumnsCache = new Map();
 const HIDDEN_COLUMNS_TTL = 60_000;
 
 async function getHiddenColumnsForTable(tableName) {
@@ -944,7 +952,8 @@ async function getColTypes(table) {
 // index kullanamayan, anlamsiz bir tarama zaten (ayrica yanlis-pozitif riski de tasir).
 // Tip bilgisi getColumns() ile ayni cache girdisinde tutulur, ek sorgu gerekmez.
 async function getSearchableColumns(table) {
-  await getColumns(table); // cache'i (colTypes dahil) doldurur, yoksa
+  // cache'i (colTypes dahil) doldurur, yoksa
+  await getColumns(table);
   const entry = colCacheGet(table);
   if (!entry) {
     return [];
@@ -961,7 +970,8 @@ async function getSearchableColumns(table) {
 const HOST_COL_HINTS = ['host', 'sunucu', 'server', 'hostname', 'makine'];
 const TEAM_COL_HINTS = ['ekip', 'takim', 'takım', 'team', 'sahip', 'owner'];
 
-let _teamColsCache = null; // { hostCol, teamCol } | false (bulunamadi) | null (henuz denenmedi)
+// { hostCol, teamCol } | false (bulunamadi) | null (henuz denenmedi)
+let _teamColsCache = null;
 
 async function resolveTeamColumns() {
   if (_teamColsCache !== null) {
@@ -1475,10 +1485,12 @@ function initInventory(app) {
       for (const [c, vals] of Object.entries(otherFilters)) {
         if (c === col) {
           continue;
-        } // kendi kolonu haric
+          // kendi kolonu haric
+        }
         if (!allCols.includes(c)) {
           continue;
-        } // beyaz liste disi kolon adi
+          // beyaz liste disi kolon adi
+        }
         if (!Array.isArray(vals) || vals.length === 0) {
           continue;
         }
@@ -1753,7 +1765,8 @@ function initInventory(app) {
 
       const dataReq = pool.request();
       const whereClause = buildWhere(dataReq);
-      dataReq.input('limit', sql.Int, limit + 1); // +1 = "daha var mi" yoklamasi
+      // +1 = "daha var mi" yoklamasi
+      dataReq.input('limit', sql.Int, limit + 1);
       dataReq.input('offset', sql.Int, offset);
       const dataRes = await dataReq.query(
         `SELECT * FROM ${quoteIdent(table)} ${whereClause} ${orderClause} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`
@@ -2151,7 +2164,8 @@ function initInventory(app) {
         // kod deposundaki sabit kisiye (DEFAULT_REQUESTER) atfediliyordu — asagida
         // ansible_job_history'ye DOGRU kullaniciyi yazarken AWX'e YANLIS kisiyi
         // gonderiyorduk. Iki kayit birbirini tutmuyordu.
-        getRequestUser(req)
+        getRequestUser(req),
+        { kaynak: 'Envanter › Yenileme' }
       );
 
       // ansible_job_history: OpsX/Self-Service'in kullandigi AYNI genel-amacli tablo —
@@ -2440,7 +2454,8 @@ function initInventory(app) {
           params
         );
       }
-      invalidateCache(); // sonraki okuma taze kapsami gorsun
+      // sonraki okuma taze kapsami gorsun
+      invalidateCache();
       res.json({ ok: true });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });

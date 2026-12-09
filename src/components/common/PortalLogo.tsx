@@ -103,7 +103,8 @@ export function PortalLogo({
   useEffect(() => {
     if (BOOT_KNOWS) {
       return;
-    } // sunucu zaten soyledi — istek atma
+      // sunucu zaten soyledi — istek atma
+    }
     let alive = true;
     void hasCustomLogo().then((v) => {
       if (alive) {

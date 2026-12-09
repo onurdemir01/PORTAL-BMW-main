@@ -748,7 +748,7 @@ async function kilitBirak(db, key, lockId, sonuc) {
       WHERE lock_key = $1 AND lock_id = $2 AND held = 1`,
     [key, lockId, String(sonuc || '').slice(0, 64)]
   );
-  return !!(r?.rowCount > 0);
+  return r?.rowCount > 0;
 }
 
 /**
@@ -763,7 +763,7 @@ async function kilitBirakIs(db, serverId, jobId, sonuc) {
       WHERE awx_server_id = $1 AND awx_job_id = $2 AND held = 1`,
     [Number(serverId), Number(jobId), String(sonuc || '').slice(0, 64)]
   );
-  return !!(r?.rowCount > 0);
+  return r?.rowCount > 0;
 }
 
 // ── helm_template onizlemesi: Secret maskesi ────────────────────────────────────────
@@ -782,11 +782,11 @@ const MANIFEST_KV_BOS =
 function maskeleManifest(lines, sirRe) {
   const s = (Array.isArray(lines) ? lines : []).map((x) => String(x == null ? '' : x));
   const sinirlar = [0];
-  s.forEach((l, i) => {
+  for (const [i, l] of s.entries()) {
     if (/^---(\s|$)/.test(l)) {
       sinirlar.push(i);
     }
-  });
+  }
   sinirlar.push(s.length);
   const secret = new Array(s.length).fill(false);
   for (let b = 0; b < sinirlar.length - 1; b += 1) {

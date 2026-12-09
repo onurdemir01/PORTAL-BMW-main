@@ -242,7 +242,8 @@ const BAYAT_MS = 15 * 60 * 1000;
 const BAYAT_SINIRSIZ_MS = 4 * 60 * 60 * 1000;
 const YAVAS_MS = 2000;
 let _nesil = 0;
-let _ucus = null; // { nesil, p }
+// { nesil, p }
+let _ucus = null;
 let _sonOlcum = { db: 0, assess: 0 };
 // Son TAM okuma (on plan ya da arka plan) dustuyse { at, mesaj }; basarili okuma siler. Doluyken
 // bayatSinirsiz 15 dk'yi GECMEZ (OLCULEMEDI != eski deger) ve bayat yanit hatayi olcum'a yazar.
@@ -385,7 +386,8 @@ async function loadLatest() {
     q('dbo.Server_Hub_Web'),
     q('dbo.Server_Hub_Vhosts'),
     q('dbo.Server_Hub_Ips'),
-    q('dbo.Server_Hub_Sshd').catch(() => []) // tablo eski taramada yoksa
+    // tablo eski taramada yoksa
+    q('dbo.Server_Hub_Sshd').catch(() => [])
   ]);
   // CIFT SATIR (uretim 2026-11-14): ayni host+gun icin dogal anahtari ayni satirlar tekillestirilir
   // (en buyuk id kalir) ve sayilir; sayi summary.ciftSatir ile ekrana/loga cikar (cift-satir.cjs).
@@ -497,7 +499,8 @@ loadJvmAgir.semaOku = jvmAgirSemasi;
 // bir sonraki acilis yeniden dener. Filo okumasi (loadLatest) bunu KULLANMAZ: orada sema her tam
 // okumada tazedir (C3 notu yukarida).
 const SEMA_MS = 60 * 1000;
-let _semaBellek = null; // { at, p }
+// { at, p }
+let _semaBellek = null;
 function semaKisaOnbellek() {
   if (_semaBellek && Date.now() - _semaBellek.at < SEMA_MS) {
     return _semaBellek.p;
@@ -557,11 +560,13 @@ function hesapla() {
     // { okunamadi } doner, degerlendirme dusmez (o kaynaga dayanan bulgu uretilmez).
     // Seviye degisiklikleri bulgu uretilirken uygulanir; ayarlar okunamazsa varsayilanlar (ekran soyler).
     // ayarlar.oku ayni Promise.all'da (2026-11-14): ayri bir sirali tur yolculugu degil.
-    const [{ tableMissing, data }, ear, capraz, ayar] = await Promise.all([
+    // Elle kontrol kayitlari (Bulgular "burada bulgu yok", bulgu-kontrol.cjs) ayni turda; null = okunamadi.
+    const [{ tableMissing, data }, ear, capraz, ayar, elleKontroller] = await Promise.all([
       loadLatest(),
       earSonDurum(),
       caprazVeri(),
-      ayarlar.oku()
+      ayarlar.oku(),
+      require('./bulgu-kontrol.cjs').kontrolleriOku()
     ]);
     const t1 = Date.now();
     const value = tableMissing
@@ -570,9 +575,14 @@ function hesapla() {
           tableMissing: false,
           ...assess(
             { ...data, ear, capraz },
-            { seviyeler: ayar.seviyeler, kokYoksay: ayar.kokYoksay }
+            { seviyeler: ayar.seviyeler, kokYoksay: ayar.kokYoksay, elleKontroller }
           )
         };
+    // okunamadi != yok: kayitlar okunamazsa katman uygulanmadi (ekran soyler, yazim 424).
+    value.elleKontrol = {
+      okunamadi: elleKontroller === null,
+      sayi: elleKontroller?.size ?? 0
+    };
     value.ayar = {
       okunamadi: ayar.okunamadi === true,
       seviyeDegisen: Object.keys(ayar.seviyeler).length
@@ -869,7 +879,9 @@ async function launch(req, keyName, templateName, extraVars, detail, hazir) {
   let result;
   try {
     result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
-      anketBellegi: true
+      anketBellegi: true,
+      kaynak: `Server Hub › ${templateName}`,
+      sablonAdi: templateName
     });
   } catch (e) {
     const st = Number(e?.status);
@@ -1172,6 +1184,7 @@ function initServerHub(app) {
         staleFleet: a.staleFleet || null,
         schemaUnknown: a.schemaUnknown === true,
         taramadanDusen: a.summary?.taramadanDusen || null,
+        elleKontrol: a.elleKontrol || null,
         findings: bulgulariKatmanla(a.hosts, flattenFindings(a.hosts))
       });
     } catch (err) {
@@ -1785,6 +1798,21 @@ function initServerHub(app) {
         });
       } catch {
         // denetim kaydi yazilamadi: islem yine tamam
+      }
+    }
+  });
+
+  // ── BULGU ELLE KONTROL (2026-12-09) ── Bulgular: "elle dogrulandi, burada bulgu yok" (bulgu-kontrol.cjs).
+  require('./bulgu-kontrol.cjs').mount(router, {
+    onbellekSil,
+    getAssessment: (fresh) => getAssessment(fresh === true),
+    audit: (req, detail) => {
+      try {
+        require('../audit/index.cjs').auditPortal(req, 'server_hub', {
+          detail: JSON.stringify(detail)
+        });
+      } catch {
+        /* best-effort */
       }
     }
   });

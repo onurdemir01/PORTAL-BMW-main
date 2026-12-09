@@ -5,7 +5,8 @@
 
 let requests = 0;
 let errors5xx = 0;
-const latencies = []; // son N istek suresi (ms) — kayan pencere
+// son N istek suresi (ms) — kayan pencere
+const latencies = [];
 const MAX_SAMPLES = 2000;
 let loopLagMs = 0;
 

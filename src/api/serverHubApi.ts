@@ -44,7 +44,24 @@ export interface ShUnattributed {
   req7d?: number | null;
   trafficState?: string | null;
 }
-export interface ShFinding {
+/** Bulgular "elle dogrulandi, burada bulgu yok" kaydi (2026-12-09, server/server-hub/bulgu-kontrol.cjs). */
+export interface ShElleKontrol {
+  kim: string | null;
+  zaman: string | null;
+  aciklama: string;
+  /** Yalniz gecerli (imzasi tutan) kayitta: isaretlenmeden onceki seviye. */
+  oncekiSeviye?: ShSeverity;
+}
+/** Elle kontrol alanlari: kimlik + kanit imzasi (yazarken geri gonderilir) ve katman sonucu. */
+export interface ShElleKontrolAlanlari {
+  anahtar?: string;
+  imza?: string;
+  /** Gecerli isaret: bulgu 'ok' (sayilmaz), Bulgular'da varsayilan gizli. */
+  elleKontrol?: ShElleKontrol | null;
+  /** Isaret vardi ama kanit degisti: bulgu yeniden sayilir ("onceki elle kontrol: veri degisti"). */
+  elleKontrolGecersiz?: ShElleKontrol | null;
+}
+export interface ShFinding extends ShElleKontrolAlanlari {
   /** 'ok' yalniz Admin seviyeyi "sorun yok"a cektiyse (Kurallar & Limitler): listede kalir, sayilmaz. */
   severity: ShSeverity;
   /** Admin seviyeyi degistirdiyse ya da non-prod tavani indirdiyse kodun varsayilan seviyesi. */
@@ -409,7 +426,7 @@ export interface ShOverview {
   /** Admin'in degistirdigi bulgu seviyesi sayisi; okunamadi = varsayilanlar uygulandi. */
   ayar?: { okunamadi: boolean; seviyeDegisen: number } | null;
 }
-export interface ShFindingRow {
+export interface ShFindingRow extends ShElleKontrolAlanlari {
   host: string;
   hostClass?: 'genel' | 'ozel';
   products: string[];
@@ -448,6 +465,8 @@ export interface ShFindingsResult {
   findings: ShFindingRow[];
   staleFleet?: ShStaleFleet;
   schemaUnknown?: boolean;
+  /** Elle kontrol kayitlari: okunamadiysa isaretler UYGULANMADI (okunamadi != yok). */
+  elleKontrol?: { okunamadi: boolean; sayi: number } | null;
   /** Son tam taramada gorulmeyen sunucular - bulgulara girmez, ayri gosterilir (2026-10-08). */
   taramadanDusen?: {
     sayi: number;
@@ -1838,6 +1857,14 @@ export const serverHubApi = {
     imza: string;
   }): Promise<{ ok: boolean; grup: ShGrupKarar }> =>
     fetch(`${BASE}/iliski/kontrol`, put(b)).then((r) => okJson(r)),
+  /** Bulgular: "elle dogrulandi, burada bulgu yok" (BULGU_YOK) ya da geri al (2026-12-09). */
+  bulguKontrol: (b: {
+    anahtar: string;
+    imza: string;
+    sonuc: 'BULGU_YOK' | 'GERI_AL';
+    aciklama: string;
+  }): Promise<{ ok: boolean; bulgu: ShFinding | null }> =>
+    fetch(`${BASE}/bulgu-kontrol`, put(b)).then((r) => okJson(r)),
   iliskiAra: (q: string): Promise<{ ok: boolean; sonuclar: ShAraSonuc[] }> =>
     fetch(`${BASE}/iliski/ara?q=${encodeURIComponent(q)}`).then((r) => okJson(r)),
   iliskiVarlik: (anahtar: string): Promise<ShVarlik> =>

@@ -725,7 +725,8 @@ function initOpsXWas(app, deps = {}) {
           tpl.templateId,
           extraVars,
           '',
-          user
+          user,
+          { kaynak: 'OpsX › WAS' }
         );
         try {
           await insertHistory(req, {
@@ -990,7 +991,9 @@ function initOpsXWas(app, deps = {}) {
       // 9) Launch - limit BILEREK ''.
       let result;
       try {
-        result = await runner.launchJobOnServer(tpl.serverId, tpl.templateId, extraVars, '', user);
+        result = await runner.launchJobOnServer(tpl.serverId, tpl.templateId, extraVars, '', user, {
+          kaynak: 'OpsX › WAS'
+        });
         if (result?.jobId == null) {
           throw httpError(502, 'AWX iş numarası döndürmedi.');
         }

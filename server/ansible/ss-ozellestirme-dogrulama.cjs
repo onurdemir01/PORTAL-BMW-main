@@ -62,7 +62,8 @@ function dogrula(specFieldsGirdi, dataGirdi) {
     const field = specFields.find((f) => f.variable === ov.fieldName);
     if (!field) {
       continue;
-    } // survey'de olmayan (extra_vars fallback) pseudo-alan - serbest
+      // survey'de olmayan (extra_vars fallback) pseudo-alan - serbest
+    }
     const resolvedDefault = ov.defaultValue === undefined ? field.default || '' : ov.defaultValue;
     if (!resolvedDefault) {
       hatalar.push(

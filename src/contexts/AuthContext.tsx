@@ -207,16 +207,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Çözülmüş görünürlük haritasını (element→bool) sunucudan tazeler + versiyonu kaydeder.
   // Dönüş: harita GERÇEKTEN yüklendi mi (401/503/motor-hatası → false).
   const refreshVisibility = useCallback((): Promise<boolean> => {
-    return visibilityApi
-      .getResolved()
-      .then(({ version, visibility }) => {
-        visibilityVersion.current = version;
-        setVisibilityMap(visibility);
-        setVisibilityReady(true); // BAŞARILI yükleme → gated fetch'ler artık tetiklenebilir
-        setVisibilityFailed(false);
-        return true;
-      })
-      .catch(() => false); // açılışta authsız/401 olabilir — ready FALSE kalır, gated fetch atılmaz
+    return (
+      visibilityApi
+        .getResolved()
+        .then(({ version, visibility }) => {
+          visibilityVersion.current = version;
+          setVisibilityMap(visibility);
+          // BAŞARILI yükleme → gated fetch'ler artık tetiklenebilir
+          setVisibilityReady(true);
+          setVisibilityFailed(false);
+          return true;
+        })
+        // açılışta authsız/401 olabilir — ready FALSE kalır, gated fetch atılmaz
+        .catch(() => false)
+    );
   }, []);
 
   // Restore session from backend on mount
@@ -558,12 +562,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Sekmeye donus: once saati esitle (baska sekme uzatmis olabilir), sonra etkinlik.
       void saat.tazele().then(etkin);
     };
-    ETKINLIK_OLAYLARI.forEach((e) =>
-      window.addEventListener(e, handle, { passive: true, capture: true })
-    );
+    for (const e of ETKINLIK_OLAYLARI) {
+      window.addEventListener(e, handle, { passive: true, capture: true });
+    }
     document.addEventListener('visibilitychange', gorunurluk);
     return () => {
-      ETKINLIK_OLAYLARI.forEach((e) => window.removeEventListener(e, handle, { capture: true }));
+      for (const e of ETKINLIK_OLAYLARI) {
+        window.removeEventListener(e, handle, { capture: true });
+      }
       document.removeEventListener('visibilitychange', gorunurluk);
     };
   }, [user, oturumDustu, saat]);

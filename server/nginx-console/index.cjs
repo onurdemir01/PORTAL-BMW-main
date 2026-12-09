@@ -58,8 +58,10 @@ const MAX_CONTENT = 512 * 1024;
 //     (mtime damgali); bellekte de kucuk bir harita. /hosts, /certs, /tree, /compare, /push bunu okur.
 //   - TAM (full): icerikli ayristirma yalniz /file icin, en fazla 4 host LRU. Yeni dokumda bir
 //     kez tam ayristirilir (ozet + gecmis ingest), sonra birakilir.
-const _summaries = new Map(); // HOST -> { mtimeMs, summary }
-const _full = new Map(); // HOST -> { mtimeMs, parsed }  (LRU, FULL_MAX)
+// HOST -> { mtimeMs, summary }
+const _summaries = new Map();
+// HOST -> { mtimeMs, parsed }  (LRU, FULL_MAX)
+const _full = new Map();
 const FULL_MAX = 4;
 
 function dumpPathOf(host) {
@@ -139,15 +141,17 @@ function summaryOf(parsed, mtimeMs, ingested) {
     certs: [...parsed.certs.values()],
     certUses: parsed.certUses,
     fileCount: parsed.tree.length,
-    loaded: parsed.loaded, // nginx -T'nin yukledigi dosyalar (eski dokumda null)
+    // nginx -T'nin yukledigi dosyalar (eski dokumda null)
+    loaded: parsed.loaded,
     sslFiles: parsed.sslFiles,
-    pkgs: parsed.pkgs // SPA paket ozetleri (@@SPAPKG; eski dokumde null)
+    // SPA paket ozetleri (@@SPAPKG; eski dokumde null)
+    pkgs: parsed.pkgs
   };
 }
 function writeSummary(host, summary) {
   try {
     const p = summaryPathOf(host);
-    const tmp = p + '.tmp' + process.pid;
+    const tmp = `${p}.tmp${process.pid}`;
     fs.writeFileSync(tmp, JSON.stringify(summary));
     fs.renameSync(tmp, p);
   } catch (e) {
@@ -287,7 +291,8 @@ function pumpIngest() {
       const st = statDump(H);
       if (!st || st.mtimeMs !== mtimeMs) {
         return;
-      } // dokum bu arada degisti; yeni mtime ayrica kuyruga girer
+        // dokum bu arada degisti; yeni mtime ayrica kuyruga girer
+      }
       const parsed = parseFull(H, st);
       const r = await history.ingestDump(parsed);
       if (r) {
@@ -331,7 +336,8 @@ function loadFull(host) {
   const hit = _full.get(H);
   if (hit?.mtimeMs === st.mtimeMs) {
     _full.delete(H);
-    _full.set(H, hit); // LRU: en yeni sona
+    // LRU: en yeni sona
+    _full.set(H, hit);
     return hit.parsed;
   }
   const parsed = parseFull(H, st);
@@ -339,7 +345,8 @@ function loadFull(host) {
   while (_full.size > FULL_MAX) {
     _full.delete(_full.keys().next().value);
   }
-  loadSummary(H); // ozet/ingest de guncel olsun
+  // ozet/ingest de guncel olsun
+  loadSummary(H);
   return parsed;
 }
 
@@ -477,7 +484,8 @@ function filoVerileri(gruplar, ne, o = {}) {
 // Ayni ayristirmadan uygulama basina normalize conf imzasi da (conf-imza.cjs, SPA Ozet S6 / S7) cikarilir:
 // ikinci ayristirma yok; ayristirma hatasinda confImza null, sebep `hata`; yalniz imza hatasinda harita
 // kalir, confImza null, sebep `confHata`.
-const _haritalar = new Map(); // HOST -> { mtimeMs, harita, confImza, hata, confHata? }
+// HOST -> { mtimeMs, harita, confImza, hata, confHata? }
+const _haritalar = new Map();
 function servisHaritasiOf(H) {
   const st = statDump(H);
   if (!st) {
@@ -967,7 +975,10 @@ async function launch(req, keyName, templateName, extraVars, platformDetail) {
     { label: keyName }
   );
   const user = req.session?.user || {};
-  const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user);
+  const result = await runner.launchJobOnServer(serverId, templateId, extraVars, '', user, {
+    kaynak: `Nginx Hub › ${templateName}`,
+    sablonAdi: templateName
+  });
   await isKaydiYaz(req, user, {
     serverId,
     templateId,
@@ -1038,12 +1049,28 @@ async function spaKesfiHesapla() {
             (SELECT COUNT(*) FROM sys.columns
               WHERE object_id = OBJECT_ID('dbo.Nginx_Config_Audit')
                 AND name IN ('kind', 'upstream_name', 'target_url', 'upstream_defined')) AS prx,
-            COL_LENGTH('dbo.Nginx_Spa_Traffic', 'first_seen') AS fs`
+            COL_LENGTH('dbo.Nginx_Spa_Traffic', 'first_seen') AS fs,
+            (SELECT COUNT(*) FROM sys.columns
+              WHERE object_id = OBJECT_ID('dbo.BMW_Openshift_Route_Inventory')
+                AND name IN ('traffic_status', 'traffic_req_total', 'traffic_conn_total')) AS rtr,
+            COL_LENGTH('dbo.BMW_Openshift_Route_Inventory', 'traffic_days') AS rtd`
   )
     .then((r) => r.recordset?.[0] || {})
     .catch(() => null);
   const s = sema || {};
   const prxKolon = sema === null ? null : Number(s.prx || 0);
+  // ROUTE ENVANTERI TRAFIGI (2026-12-08, kullanici: route_inventory isine traffic_status / traffic_req_total /
+  // traffic_conn_total islendi; Uygulamalar'da ek kolon). Kolonlar sonradan eklendi: uc kolonun hepsi yoksa
+  // secilmez ('kolon-yok'); sema okunamadiysa bilinmez ('okunamadi'). traffic_days yoksa NULL.
+  let envTrafikKolonu = 'okunamadi';
+  if (sema !== null) {
+    envTrafikKolonu = Number(s.rtr || 0) === 3 ? 'var' : 'kolon-yok';
+  }
+  const envTrafikGun = s.rtd ? 'traffic_days' : 'CAST(NULL AS INT) AS traffic_days';
+  const envTrafikSec =
+    envTrafikKolonu === 'var'
+      ? `, traffic_status, traffic_req_total, traffic_conn_total, ${envTrafikGun}`
+      : '';
 
   // INTERNET RP HOSTLARI tek yerden (nginx-hosts.cjs; PROD listesi migrationGroups()).
   const { internetRpHosts } = require('../audit/nginx-hosts.cjs');
@@ -1098,7 +1125,7 @@ async function spaKesfiHesapla() {
       // govdesini birebir arar.
       yoksaNull(
         query(
-          `SELECT cluster_name, namespace_name, route_name, route_address, termination_type
+          `SELECT cluster_name, namespace_name, route_name, route_address, termination_type${envTrafikSec}
            FROM dbo.BMW_Openshift_Route_Inventory` + ` WHERE cluster_name IN (${arkInv.sqlText})`,
           arkInv.params
         )
@@ -1296,7 +1323,7 @@ async function spaKesfiHesapla() {
     etiketler: (await require('../audit/nginx-host-labels.cjs').etiketHaritasi()).m
   };
   const { buildSpaDiscovery } = require('./spa-discovery.cjs');
-  const sonuc = buildSpaDiscovery(disc, inv, usage, runs, rpKaynak, katalog);
+  const sonuc = buildSpaDiscovery(disc, inv, usage, runs, rpKaynak, katalog, { envTrafikKolonu });
   // HESAP KIMLIGI: satir (ana uc) ile ayrinti paneli (/spa-discovery/rp) AYNI hesaptan mi?
   // Istemci ikisini karsilastirir; farkliysa panel bunu yazar (sessiz celiski yok;
   // NginxSpaDiscovery.tsx RpAyrinti, vitest bekcisi).
@@ -2351,7 +2378,8 @@ function initNginxConsole(app) {
             currentSha256: t.sha256
           });
         }
-        expected[h] = t.sha256; // sunucuda son gorulen hal; betik bununla karsilastirir
+        // sunucuda son gorulen hal; betik bununla karsilastirir
+        expected[h] = t.sha256;
       } else if (t && !force) {
         conflicts.push({ host: h, reason: 'bu yolda dosya zaten var — update kullanın' });
       }

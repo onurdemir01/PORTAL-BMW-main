@@ -38,12 +38,17 @@ const TOKEN_MIN_LEN = 8;
 const TOKEN_MAX_LEN = 512;
 const RETIRED_MAX = 20;
 
-let _entries = null; // Map<serverId, entry> - son GECERLI okuma (null = hic okunamadi)
+// Map<serverId, entry> - son GECERLI okuma (null = hic okunamadi)
+let _entries = null;
 let _cacheAt = 0;
-let _readError = null; // { at, message } | null
-const _plain = new Map(); // serverId -> { enc, token } (cozulmus deger; yalniz bellek)
-const _retired = []; // silinen/degistirilen degerler: gec gelen log satirlari da maskelensin
-const _runtime = new Map(); // serverId -> { at, httpStatus, message, tokenEnc } (iptal yolunda 401)
+// { at, message } | null
+let _readError = null;
+// serverId -> { enc, token } (cozulmus deger; yalniz bellek)
+const _plain = new Map();
+// silinen/degistirilen degerler: gec gelen log satirlari da maskelensin
+const _retired = [];
+// serverId -> { at, httpStatus, message, tokenEnc } (iptal yolunda 401)
+const _runtime = new Map();
 let _writeChain = Promise.resolve();
 
 const iso = () => new Date().toISOString();

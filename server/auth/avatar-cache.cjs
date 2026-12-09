@@ -8,7 +8,8 @@
 'use strict';
 
 const AVATAR_CACHE_MAX = 500;
-const _avatarCache = new Map(); // username (lowercase) → data:URL string
+// username (lowercase) → data:URL string
+const _avatarCache = new Map();
 
 function cacheAvatar(username, dataUrl) {
   if (!username || !dataUrl) {
@@ -17,7 +18,8 @@ function cacheAvatar(username, dataUrl) {
   const key = username.toLowerCase();
   if (_avatarCache.has(key)) {
     _avatarCache.delete(key);
-  } // LRU: move-to-end
+    // LRU: move-to-end
+  }
   if (_avatarCache.size >= AVATAR_CACHE_MAX) {
     const oldest = _avatarCache.keys().next().value;
     _avatarCache.delete(oldest);

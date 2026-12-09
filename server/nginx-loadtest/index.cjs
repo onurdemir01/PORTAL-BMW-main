@@ -3545,7 +3545,7 @@ function kuyrukUclari(router) {
           durduruldu = true;
         } catch (e) {
           // Bu arada bitmis is: durdurulacak bir sey kalmadi, hata degil.
-          if (!(e?.code === 'kosu_bitti')) {
+          if (e?.code !== 'kosu_bitti') {
             durdurHatasi = maskele(e?.message || 'Durdurulamadı.').slice(0, 500);
           }
         }

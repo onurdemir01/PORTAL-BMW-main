@@ -1,7 +1,7 @@
 // src/components/nginx_console/spaPaketKurulumSaf.ts — SPA Uygulamaları paket kurulumu / eşitleme (SpaPaketKurulum)
 // saf yardımcıları (2026-12-04, kullanıcı kararı Q1 / I29 / I58).
 //
-// Eşitle düğmesi Nginx filoları (Internet / Intranet) satırında ve Uygulamalar satır açılımında, yalnız Admin'e
+// Eşitle düğmesi Nginx filoları (Internet / Intranet) satırında ve Uygulamalar Eşitle sütununda, yalnız Admin'e
 // görünür; görünürlük ve ön seçim burada. Kural sunucunun aday kuralıyla (spa-envanter-birlestir.cjs
 // paketEsitleSatirlari) aynı, özet satırının verisiyle: PROD; uygulamanın bulunduğu filoda kurulu sürümler birbirinden
 // farklı, filoda uygulaması olmayan sunucu var ya da OpenShift hükmü Nginx'ten farklı. Doğru sürüm ekranda seçilmez:
@@ -12,6 +12,7 @@ import type {
   PaketFiloId,
   PaketFiloSunucu,
   PaketSecim,
+  SpaOzetFilo,
   SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { FILO_ADI } from './spaEnvanterOzetSaf';
@@ -39,13 +40,28 @@ export function esitleFilolari(satir: SpaOzetSatir | null | undefined): PaketFil
     return [];
   }
   const ocpFark = OCP_FARK.has(satir.ocpSurum?.durum ?? '');
-  return satir.deploy.bulunduguFilolar.filter(filoMu).filter((id) => {
+  // Yalnız ağ sınıfının filoları (2026-12-09): intranet uygulama internet Nginx'ine eşitlenmez. Eski sunucu
+  // yanıtında alan yok: sınıfa göre burada süzülür.
+  const sinif = satir.deploy.surumFilolari ?? sinifFilolari(satir.deploy);
+  return sinif.filter(filoMu).filter((id) => {
     const surumler = new Set(
       (satir.surum?.filolar?.[id]?.varyantlar ?? []).map((v) => v.version).filter(Boolean)
     );
     const eksik = (satir.deploy?.filolar?.[id]?.yok ?? 0) > 0;
     return surumler.size > 1 || eksik || (ocpFark && surumler.size > 0);
   });
+}
+
+/** Eski sunucu yanıtı için: bulunduğu filolardan ağ sınıfının filoları (sunucu sinifFilolari ile aynı kural). */
+function sinifFilolari(d: NonNullable<SpaOzetSatir['deploy']>): SpaOzetFilo[] {
+  const b = d.beklenenFilo;
+  if (b === 'intranet') {
+    return d.bulunduguFilolar.filter((id) => id === 'intranet');
+  }
+  if (b) {
+    return d.bulunduguFilolar.filter((id) => id !== 'intranet');
+  }
+  return d.bulunduguFilolar;
 }
 
 export interface EsitleHedefi {
@@ -100,7 +116,9 @@ export function secimHedefleri(a: PaketAday, filolar: readonly PaketFiloId[]): s
   const s = new Set<string>();
   for (const f of a.filolar ?? []) {
     if (filolar.includes(f.id)) {
-      f.hedefler.forEach((h) => s.add(h));
+      for (const h of f.hedefler) {
+        s.add(h);
+      }
     }
   }
   return [...s].sort((x, y) => x.localeCompare(y));

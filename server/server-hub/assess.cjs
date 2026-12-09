@@ -47,6 +47,96 @@ const {
 
 const SEV = { ok: 0, info: 1, warning: 2, danger: 3 };
 
+// ── ELLE KONTROL KATMANI (2026-12-09, bulgu-kontrol.cjs) ──────────────────────────────────────────
+// Bulgular sekmesinde "elle dogrulandi, burada bulgu yok". Bulgunun KIMLIGI (anahtar) sunucu + alan + kod +
+// hedef (eylem hedefi ya da EAR konusu); eylem / tazelik kapilarindan ONCE hesaplanir (fix sonradan null
+// olabilir, anahtar degismemeli). Ayni sunucuda ayni anahtar birden cok kez cikarsa metin ozetiyle ayrilir.
+// IMZA bulgunun O ANKI kanitidir (alan + kod + son metin): metin degisirse (yeni deger, bayat kanit, sema
+// okunamadi eki) isaret DUSER ve bulgu yeniden sayilir; eski dogrulama yeni duruma sessizce uygulanmaz.
+// Ozet: sha256'nin ilk 32 hex'i (depo CHAR(32); guvenlik amacli degil, kimlik / degisiklik izi).
+const ozet = (s) =>
+  require('node:crypto').createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
+const ANAHTAR_MAX = 400;
+const OZET_KISA = 8;
+// Kesilen anahtarin sonuna '~' + tam ozet (32) eklenir.
+const KESME_PAYI = 33;
+
+function bulguHedefi(f) {
+  const x = f.fix || {};
+  return [x.gen, x.jvm, x.product, x.file, x.line, x.server_name, f.ear?.kok, f.ear?.ad]
+    .filter((v) => v != null && v !== '')
+    .join('/');
+}
+
+/** Uzun anahtar: basi korunur, sonuna tam ozet eklenir (tekil kalir). */
+function anahtarSinirla(k) {
+  if (k.length <= ANAHTAR_MAX) {
+    return k;
+  }
+  return `${k.slice(0, ANAHTAR_MAX - KESME_PAYI)}~${ozet(k)}`;
+}
+
+/** Sunucunun bulgularina f.anahtar yazar (saf; ayni girdide ayni anahtarlar). */
+function bulguAnahtarla(host, F) {
+  const sunucu = String(host || '').toUpperCase();
+  const taban = F.map((f) => `${sunucu}|${f.area}|${f.code}|${bulguHedefi(f)}`);
+  const say = new Map();
+  for (const t of taban) {
+    say.set(t, (say.get(t) || 0) + 1);
+  }
+  const gorulen = new Map();
+  for (const [i, f] of F.entries()) {
+    let k = taban[i];
+    if (say.get(k) > 1) {
+      k = `${k}#${ozet(f.text).slice(0, OZET_KISA)}`;
+    }
+    const n = (gorulen.get(k) || 0) + 1;
+    gorulen.set(k, n);
+    if (n > 1) {
+      k = `${k}#${n}`;
+    }
+    f.anahtar = anahtarSinirla(k);
+  }
+}
+
+/** Duz liste satirina katman sonucu (yalniz varsa; bos alan eklenmez). */
+function elleAlanlariniTasi(hedef, f) {
+  if (f.elleKontrol) {
+    hedef.elleKontrol = f.elleKontrol;
+  }
+  if (f.elleKontrolGecersiz) {
+    hedef.elleKontrolGecersiz = f.elleKontrolGecersiz;
+  }
+}
+
+const bulguImzasi = (f) => ozet(`${f.area}\n${f.code}\n${f.text}`);
+
+/**
+ * Elle kontrol katmani (saf). kontroller: Map(anahtar -> { imza, aciklama, isaretleyen, zaman }) ya da
+ * null / undefined (okunamadi / yok: katman uygulanmaz). Imza tutarsa bulgu 'ok' (listede kalir, SAYILMAZ,
+ * sunucu durumunu etkilemez; Admin "sorun yok" ile ayni anlam) ve f.elleKontrol; tutmazsa bulgu aynen kalir,
+ * yalniz f.elleKontrolGecersiz ("onceki elle kontrol: veri degisti").
+ */
+function elleKontrolUygula(F, kontroller) {
+  for (const f of F) {
+    f.imza = bulguImzasi(f);
+    const k = kontroller?.get(f.anahtar);
+    if (k) {
+      const kayit = {
+        kim: k.isaretleyen || null,
+        zaman: k.zaman || null,
+        aciklama: k.aciklama || ''
+      };
+      if (k.imza === f.imza) {
+        f.elleKontrol = { ...kayit, oncekiSeviye: f.severity };
+        f.severity = 'ok';
+      } else {
+        f.elleKontrolGecersiz = kayit;
+      }
+    }
+  }
+}
+
 /**
  * UYGULAMA (EAR) VERISI (2026-11-06): Uygulama Envanteri'nin son taramasi (data.ear,
  * ear-hub-verisi.cjs). Plan 1 dort haftada bir OZET tarar; bundan eski veri bulgu ve etiket
@@ -257,7 +347,7 @@ function hedefAyristir(t) {
   if (m6) {
     return { host: m6[1].toLowerCase(), port: m6[2] ? Number(m6[2]) : null };
   }
-  const m = s.match(/^\[?([^\]:]+)\]?(?::(\d+))?$/);
+  const m = /^\[?([^\]:]+)\]?(?::(\d+))?$/.exec(s);
   if (m) {
     return { host: shortHost(m[1]), port: m[2] ? Number(m[2]) : null };
   }
@@ -501,7 +591,7 @@ function assess(data, opts = {}) {
   // yalniz eski semanin kolonlari secilir; running_src / scan_ver / vhost_trust / traffic_state
   // GELMEZ. Bu durumda KAPALI kalinir: running=0 "kapali" kaniti degildir, hicbir eylem
   // onerilmez, geri alma "serbest" denmez, hazirlik "unknown"dur.
-  const semaBilinmiyor = !!(data?.schemaUnknown === true);
+  const semaBilinmiyor = data?.schemaUnknown === true;
   const byHost = new Map();
   const H = (h) => {
     const k = shortHost(h);
@@ -1743,7 +1833,8 @@ function assess(data, opts = {}) {
   // uymayan DIFF (bulgu), yok MISSING. Repo referansiyla fark yalniz bilgi olarak tasinir.
   // OKUNAMAYAN (UNREADABLE, v3) dosya cogunluk hesabina GIRMEZ: cok sayida okunamayan
   // sunucunun ortak bos sha'si filo cogunlugu olur ve gercek dosyalari DIFF gosterirdi.
-  const shaCounts = new Map(); // "root/file" -> Map(sha -> n)
+  // "root/file" -> Map(sha -> n)
+  const shaCounts = new Map();
   for (const h of byHost.values()) {
     for (const i of h.init) {
       if (!i.sha || i.refStatus === 'UNREADABLE') {
@@ -3236,6 +3327,8 @@ function assess(data, opts = {}) {
       );
     }
 
+    // Elle kontrol kimligi (bulguAnahtarla): eylem / tazelik / sema kapilari fix'i null'a cekmeden ONCE.
+    bulguAnahtarla(h.host, F);
     // EYLEM TAZELIK KAPISI (v3, TUM eylemler): bayat ya da son yuklemede disarida kalan
     // sunucunun kaniti bugunun eylemini BESLEMEZ. Bulgu kalir; eylem kalkar. Gerekce: bayat
     // sozdizimi hatasi duzeltilmisse apache_comment_line gecerli bir satiri yorumlar ve -t
@@ -3279,6 +3372,8 @@ function assess(data, opts = {}) {
         }
       }
     }
+    // ELLE KONTROL (2026-12-09): Admin seviyesi ve non-prod tavanindan SONRA, durum / sayac hesabindan ONCE.
+    elleKontrolUygula(F, opts?.elleKontroller);
     h.hostClass = hostClassOf(h.host);
     const worst = F.reduce((a, f) => Math.max(a, SEV[f.severity]), 0);
     h.status = Object.keys(SEV).find((k) => SEV[k] === worst);
@@ -3849,8 +3944,12 @@ function flattenFindings(hosts) {
             }
           : {}),
         // SUNUCU_RETIRE_ADAYI (2026-11-28): olculmus kanit ozeti (urunler, JVM / vhost sayisi, kontroller)
-        ...(f.code === 'SUNUCU_RETIRE_ADAYI' ? { sunucuRetire: f.sunucuRetire } : {})
+        ...(f.code === 'SUNUCU_RETIRE_ADAYI' ? { sunucuRetire: f.sunucuRetire } : {}),
+        // Elle kontrol (2026-12-09): kimlik + imza (istemci yazarken geri gonderir) ve katman sonucu.
+        anahtar: f.anahtar,
+        imza: f.imza
       });
+      elleAlanlariniTasi(out.at(-1), f);
     }
   }
   out.sort(
@@ -3879,5 +3978,8 @@ module.exports = {
   envanterEslestir,
   tekrarUrileri,
   yalnizTekrarOzeti,
-  SUNUCU_RETIRE_ENGEL_KODLARI
+  SUNUCU_RETIRE_ENGEL_KODLARI,
+  bulguAnahtarla,
+  bulguImzasi,
+  elleKontrolUygula
 };

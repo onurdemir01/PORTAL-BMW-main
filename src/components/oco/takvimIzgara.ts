@@ -67,7 +67,8 @@ export const GUN_KISA = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as co
 
 /** Haftanın Pazartesi'si (yerel). */
 export function haftaBasi(d: Date): Date {
-  const fark = (d.getDay() + 6) % 7; // Pazar=6, Pazartesi=0
+  // Pazar=6, Pazartesi=0
+  const fark = (d.getDay() + 6) % 7;
   return gunEkle(d, -fark);
 }
 
@@ -185,7 +186,7 @@ export function gunlereYay<
       tarihsiz.push(r);
       continue;
     }
-    g.forEach((k, i) => {
+    for (const [i, k] of g.entries()) {
       if (!gunler.has(k)) {
         gunler.set(k, []);
       }
@@ -196,7 +197,7 @@ export function gunlereYay<
         surer: !son || kirpildi,
         ...(son && kirpildi ? { sinirda: true } : {})
       });
-    });
+    }
   }
   const zaman = (o: TakvimOgesi<R>) => {
     const t = o.row.plannedStart ? Date.parse(o.row.plannedStart) : Number.NaN;

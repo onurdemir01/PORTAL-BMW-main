@@ -61,7 +61,8 @@ function getConfig() {
 
 // Bellek-ici anlik durum — admin ekrani "Simdi Calistir" sonrasi bunu polling eder.
 const state = {
-  status: 'idle', // idle | running | done | error
+  // idle | running | done | error
+  status: 'idle',
   startedAt: null,
   finishedAt: null,
   tableCount: 0,
@@ -74,7 +75,8 @@ const state = {
 };
 
 let _timer = null;
-let _lastRunDateStr = null; // 'YYYY-MM-DD' — ayni gun icinde ikinci kez tetiklenmesin
+// 'YYYY-MM-DD' — ayni gun icinde ikinci kez tetiklenmesin
+let _lastRunDateStr = null;
 
 function csvEscape(v) {
   if (v === null || v === undefined) {
@@ -310,7 +312,8 @@ function scheduleTick() {
   }
   if (_lastRunDateStr === todayStr) {
     return;
-  } // bugun zaten calisti
+    // bugun zaten calisti
+  }
   if (state.status === 'running') {
     return;
   }

@@ -325,10 +325,16 @@ async function discover(requestRow, app, selectedHosts, options = {}) {
     throw Object.assign(new Error('Bu uygulama için envanterde host bulunamadı.'), { status: 404 });
   }
 
-  const job = await jobs.launchJob(requestRow.request_id, 'legacy_discovery', {
-    app_name: app,
-    target_hosts: hosts.join(',')
-  });
+  const job = await jobs.launchJob(
+    requestRow.request_id,
+    'legacy_discovery',
+    {
+      app_name: app,
+      target_hosts: hosts.join(',')
+    },
+    '',
+    { tetikleyen: options.tetikleyen }
+  );
 
   await requests.updateRequest(requestRow.request_id, {
     state: 'discovering',
@@ -374,7 +380,7 @@ async function finalizeDiscovery(requestRow, job) {
 
 // POST /legacy/:requestId/transfer — Anti-TOCTOU: her (host,path) cifti discovery_result_json'a
 // BIREBIR eslesmelidir; aksi halde HICBIR job launch edilmez.
-async function transfer(requestRow, selected) {
+async function transfer(requestRow, selected, { tetikleyen } = {}) {
   const discoveryResult = requestRow.discovery_result_json
     ? JSON.parse(requestRow.discovery_result_json)
     : null;
@@ -458,15 +464,21 @@ async function transfer(requestRow, selected) {
   //
   // Teslim yolu OCP ile ayni: arsiv paylasimli staging dizinine (NFS) yazilir,
   // portal `resolveStagedFile` ile oradan okur; erisilemezse `fallback_dir`.
-  const job = await jobs.launchJob(requestRow.request_id, 'legacy_transfer', {
-    selected_files: selected,
-    staging_dir: process.env.LOGX_V2_STAGING_LEGACY_DIR || '/sw/BMW_PORTAL/logs/legacy',
-    // UZAK host'ta olusturulacak yedek dizin (bkz. downloads.remoteFallbackDir). Portalin
-    // okuma tarafi (stagingRoots) hem bunu hem yerel ingest dizinini tarar — eskiden yalniz
-    // yerel dizini tariyordu ve fallback'e dusen arsiv asla servis edilemiyordu.
-    fallback_dir: require('./downloads.cjs').uzakFallbackDiziniZorunlu(),
-    archive_name: archiveName
-  });
+  const job = await jobs.launchJob(
+    requestRow.request_id,
+    'legacy_transfer',
+    {
+      selected_files: selected,
+      staging_dir: process.env.LOGX_V2_STAGING_LEGACY_DIR || '/sw/BMW_PORTAL/logs/legacy',
+      // UZAK host'ta olusturulacak yedek dizin (bkz. downloads.remoteFallbackDir). Portalin
+      // okuma tarafi (stagingRoots) hem bunu hem yerel ingest dizinini tarar — eskiden yalniz
+      // yerel dizini tariyordu ve fallback'e dusen arsiv asla servis edilemiyordu.
+      fallback_dir: require('./downloads.cjs').uzakFallbackDiziniZorunlu(),
+      archive_name: archiveName
+    },
+    '',
+    { tetikleyen }
+  );
 
   await requests.updateRequest(requestRow.request_id, {
     state: 'transferring',

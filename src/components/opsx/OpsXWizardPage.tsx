@@ -698,7 +698,8 @@ const OpsXWizardPage: React.FC = () => {
     if (ocOperation === 'poddelete') {
       // Pod silme: dump ile ayni kesif + secim adimi, dump secenekleri yerine onay kutusu.
       setPodDeleteMode(true);
-      setDumpType('threaddump'); // adimin zorunlu prop'u; poddelete modunda kullanilmaz
+      // adimin zorunlu prop'u; poddelete modunda kullanilmaz
+      setDumpType('threaddump');
       setStep('ocp_pods');
       return;
     }

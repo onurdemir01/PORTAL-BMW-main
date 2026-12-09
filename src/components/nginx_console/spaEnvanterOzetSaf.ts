@@ -125,6 +125,8 @@ const OCP_SEBEP: Record<string, string> = {
   'ocp-cluster-farkli': 'PROD cluster’ları farklı etiketle koşuyor',
   'nginx-kismi': 'bir Nginx sunucusu ölçülemedi; “aynı” denemez',
   'nginx-olculemedi': 'Nginx sürümü okunmadı',
+  'nginx-bayat':
+    'Nginx dökümü bayat (3 saatten eski): sürüm son bilinen değer, hüküm verilmedi. Nginx Hub › Yenile ya da AWX nginx_console_fetch zamanlaması',
   'prod-cluster-yok': 'SPA keşfinde uygulamanın kurum ayarındaki PROD cluster’ı yok'
 };
 /** V sebep kodu -> düz metin ('ocp-okunamadi: <mesaj>' ve 'ocp: <cluster kodları>' önekli). */
@@ -495,11 +497,13 @@ export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
       baslik: 'PROD Nginx',
       cumle: 'Deploy, sürüm, konfig ve 404 hükümleri yalnız PROD için.'
     });
-    out.push({ baslik: 'Non-PROD Nginx', cumle: npKurulumCumlesi(s) });
-    out.push({
-      baslik: 'Yerleşim',
-      cumle: s.yerlesim ? yerlesimCumlesi(s) : hukumYokCumlesi(s)
-    });
+    out.push(
+      { baslik: 'Non-PROD Nginx', cumle: npKurulumCumlesi(s) },
+      {
+        baslik: 'Yerleşim',
+        cumle: s.yerlesim ? yerlesimCumlesi(s) : hukumYokCumlesi(s)
+      }
+    );
     return out;
   }
   if (s.deploy) {

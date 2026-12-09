@@ -52,7 +52,8 @@ const RULES = [
 ];
 
 // ── DB'den yuklenen kural seti (cache) ────────────────────────────────────────
-let _dbRules = null; // null → DB henuz yuklenmedi (fallback: RULES sabiti)
+// null → DB henuz yuklenmedi (fallback: RULES sabiti)
+let _dbRules = null;
 // Guvenlik denetiminden gecemeyen DB kurallari (ad + sebep); admin ekrani bunu gosterir.
 let _reddedilen = [];
 
@@ -110,13 +111,13 @@ async function reloadMaskRules() {
     davranisDenetle(a.row.pattern, a.flags)
   );
   const compiled = [];
-  adaylar.forEach((a, i) => {
+  for (const [i, a] of adaylar.entries()) {
     if (sinamalar[i].ok) {
       compiled.push(a.kural);
     } else {
       reddedilen.push({ name: a.row.name, sebep: sinamalar[i].sebep });
     }
-  });
+  }
   for (const r of reddedilen) {
     console.warn(`[Masker] kural UYGULANMIYOR (${r.name}):`, r.sebep);
   }

@@ -13,7 +13,7 @@
 //   IN5 özet okunamazsa: tüm uygulamalar listelenir (sınıf bilinmiyor notu), OpenShift sütunları ölçülemedi;
 //       başlık sayısı "intranet SPA" demez (sınıf ölçülemedi)
 //   IN6 kapsam notu (non-PROD sayı yazılmaz); sunucusu olmayan filo "tanımlı değil"
-//   IN7 saf: ocpIstekKarari kısa pencere / bağlantı / Dynatrace servis-yok; servisBirlesimi; esitlikBirlesik
+//   IN7 saf: ocpIstekKarari kısa pencere / bağlantı / Dynatrace servis-yok / yalnizOpenShift (Dynatrace'e düşmez); servisBirlesimi; esitlikBirlesik
 //   IN8 saf: Dynatrace 7 günden uzun pencere (35 gün) sayıyı 7 günlük diye yazmaz; kısmi cluster kapsamı alt sınır
 //   IN14 saf (2026-12-07): yalnız bağlantı sayan route'larda saatlik desen işareti ("var · kullanım deseni" /
 //        "var · yoklama deseni?" / "var · desen belirsiz"), ipucunda sayılar; ölçülemedi / eski sunucu "var" kalır;
@@ -25,6 +25,9 @@
 //   IN11 paket kurulumu bölümü (Nginx ARK SPA'dan taşındı) yalnız Admin'e çizilir; Admin olmayana uç çağrılmaz
 //   IN13 Eşitle düğmesi (2026-12-04, Q1 / I58): yalnız Admin'e ve yalnız sürümü farklı satırda; tıklanınca paket
 //        akışı uygulama ön-seçili pencerede açılır
+//   IN14 (2026-12-08) passthrough bağlantı sayısı: yalnız bağlantı sayan route'larda "N bağlantı" (+ desen eki);
+//        HTTP sayısı da varsa "N istek · M bağlantı" (toplanmaz); "≥" yalnız ölçülemeyen route / 7 günden kısa
+//        ölçümde; eski sunucu (alan yok) eskisi gibi "var"
 //   IN12 I58 filo başlığı: satır eşitliğiyle aynı hesap; ölçülemeyen uygulama varken "birebir aynı" yazmaz, farklı
 //        uygulama varsa "N/M uygulama farklı"; hepsi eşitse "Tüm filoda birebir aynı"; Glomo servisi görünmez (I8)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -433,11 +436,12 @@ describe('Nginx filoları › Intranet', () => {
   it('IN7 saf yardımcılar', () => {
     const bag = (trafik: Partial<SpaOzetSatir['trafik']>) =>
       ({ durum: 'satir', satir: ozetSatiri('x', trafik) }) as const;
-    // Kısa pencerede 0: "0" değil kısmi.
+    // Kısa pencerede 0: düz "0" değil, ölçülen gün sayısıyla.
     const kisa = T.ocpIstekKarari(
       bag({ ocp: ocpIstek({ durum: 'yok', var: 0, yok: 1, olculenGun: 2 }) })
     );
-    expect([kisa.metin, kisa.kaynak, kisa.olcum]).toEqual(['kısmi', 'OpenShift', true]);
+    expect([kisa.metin, kisa.kaynak, kisa.olcum]).toEqual(['0 (2 gün)', 'OpenShift', true]);
+    expect(kisa.ipucu).toContain('Yalnız 2 gün ölçüldü');
     // Yalnız bağlantı sayacı: sayı bilinmez.
     const bag1 = T.ocpIstekKarari(bag({ ocp: ocpIstek({ req7: 0, baglanti: 1, altSinir: true }) }));
     expect([bag1.metin, bag1.kaynak]).toEqual(['var', 'OpenShift']);
@@ -445,12 +449,30 @@ describe('Nginx filoları › Intranet', () => {
     const sy = T.ocpIstekKarari(bag({ ocp: null, istek: 'servis-yok' }));
     expect([sy.metin, sy.kaynak]).toEqual(['ölçülemedi', null]);
     expect(sy.ipucu).toContain("uzun route'u yok");
-    // Dynatrace kısa pencerede istek yok: kısmi.
+    // Dynatrace kısa pencerede istek yok: ölçülen gün sayısıyla; pencere bilinmiyorsa o da yazılır.
     const dk = T.ocpIstekKarari(bag({ ocp: null, istek: 'yok', reqShown: 0, pencereGun: 3 }));
-    expect([dk.metin, dk.kaynak]).toEqual(['kısmi', 'Dynatrace']);
+    expect([dk.metin, dk.kaynak]).toEqual(['0 (3 gün)', 'Dynatrace']);
+    const dn = T.ocpIstekKarari(bag({ ocp: null, istek: 'yok', reqShown: 0, pencereGun: null }));
+    expect([dn.metin, dn.olcum]).toEqual(['0 (pencere ?)', true]);
     const dy = T.ocpIstekKarari(bag({ ocp: null, istek: 'yok', reqShown: 0, pencereGun: 7 }));
     expect([dy.metin, dy.kaynak]).toEqual(['0', 'Dynatrace']);
     expect(T.ocpIstekKarari({ durum: 'satir-yok' }).metin).toBe('ölçülemedi');
+    // yalnizOpenShift (SPA Uygulamaları İstek (7g), 2026-12-08): route metriği yoksa Dynatrace'e DÜŞÜLMEZ; route 0 ise
+    // Dynatrace çelişki notu yazılmaz. Route kararları aynı kalır.
+    const Y = { yalnizOpenShift: true };
+    for (const t of [
+      { ocp: null, istek: 'yok' as const, reqShown: 0, pencereGun: 7 },
+      { ocp: null, istek: 'var' as const, reqShown: 40, pencereGun: 7 }
+    ]) {
+      const r = T.ocpIstekKarari(bag(t), Y);
+      expect([r.metin, r.kaynak, r.olcum], t.istek).toEqual(['ölçülemedi', null, true]);
+      expect(r.ipucu, t.istek).not.toContain('Dynatrace');
+    }
+    const sifir = bag({ ocp: ocpIstek({ durum: 'yok', var: 0, yok: 1, req7: 0 }), istek: 'var' });
+    expect(T.ocpIstekKarari(sifir).ipucu).toContain('Dynatrace istek görüyor');
+    expect(T.ocpIstekKarari(sifir, Y).ipucu).not.toContain('Dynatrace');
+    expect(T.ocpIstekKarari(sifir, Y).metin).toBe('0');
+    expect(T.ocpIstekKarari(bag({ ocp: ocpIstek({ req7: 9 }) }), Y).metin).toBe('9');
     // servisBirlesimi: aynıysa tek karar, farklıysa servislerde farklı; boşsa ölçülemedi.
     const k = (metin: string) => ({ metin, ton: null, olcum: false, soluk: false, ipucu: '' });
     expect(
@@ -582,6 +604,91 @@ describe('Nginx filoları › Intranet', () => {
     // Takvimde olmayan: "takvimde yok" (— ya da boş DEĞİL).
     expect(gecis('iki-app').textContent).toBe('takvimde yok');
     expect(screen.getByRole('columnheader', { name: 'Geçiş (set · tarih · DC)' })).toBeTruthy();
+  });
+
+  it('IN14 passthrough bağlantı sayısı: N bağlantı, N istek · M bağlantı, ≥ yalnız eksik ölçümde', () => {
+    const bag = (o: Partial<SpaOzetOcpIstek>) =>
+      ({ durum: 'satir', satir: ozetSatiri('x', { ocp: ocpIstek(o) }) }) as const;
+    // Yalnız passthrough, tam ölçüm: sayı yazılır, uyarı tonu yok, "var" yok.
+    const tam = T.ocpIstekKarari(
+      bag({ req7: 0, baglanti: 2, altSinir: true, baglantiConn7: 12345, baglantiGun: 7 })
+    );
+    expect([tam.metin, tam.ton, tam.kaynak]).toEqual(['12.345 bağlantı', null, 'OpenShift']);
+    expect(tam.ipucu).toContain('Bağlantı istek değildir');
+    expect(tam.ipucu).toContain("HTTP isteği sayılmayan route'larda");
+    expect(tam.ipucu).not.toContain('fazla olabilir');
+    // 7 günden uzun pencereli satır (ilk koşu): sayı yazılır ama uyarı tonu ve "fazla olabilir" notu.
+    const genis = T.ocpIstekKarari(
+      bag({
+        req7: 0,
+        baglanti: 1,
+        altSinir: true,
+        baglantiConn7: 70,
+        baglantiGun: 7,
+        genisPencere: true
+      })
+    );
+    expect([genis.metin, genis.ton]).toEqual(['70 bağlantı', 'uyari']);
+    expect(genis.ipucu).toContain('fazla olabilir');
+    expect(tam.ipucu).toContain('2 route yalnız bağlantı sayıyor');
+    // Desen eki korunur.
+    const desenli = T.ocpIstekKarari(
+      bag({
+        req7: null,
+        baglanti: 1,
+        altSinir: true,
+        baglantiConn7: 40,
+        baglantiGun: 7,
+        desen: {
+          desen: 'yoklama',
+          route: 1,
+          kullanim: 0,
+          yoklama: 1,
+          belirsiz: 0,
+          olculemedi: 0,
+          gun: 7,
+          gunduzSaatlik: 1,
+          geceSaatlik: 1,
+          aktifMin: 24
+        }
+      })
+    );
+    expect(desenli.metin).toBe('40 bağlantı · yoklama deseni?');
+    // HTTP + passthrough: ikisi yan yana, toplanmaz; "≥" yok (eksik ölçüm yok).
+    const iki = T.ocpIstekKarari(
+      bag({ req7: 4321, baglanti: 1, altSinir: true, baglantiConn7: 99, baglantiGun: 7 })
+    );
+    expect([iki.metin, iki.ton]).toEqual(['4.321 istek · 99 bağlantı', null]);
+    // Ölçülemeyen route ya da kısa bağlantı ölçümü: alt sınır.
+    const olc = T.ocpIstekKarari(
+      bag({
+        route: 2,
+        olculemedi: 1,
+        req7: 0,
+        baglanti: 1,
+        altSinir: true,
+        baglantiConn7: 7,
+        baglantiGun: 7
+      })
+    );
+    expect([olc.metin, olc.ton]).toEqual(['≥ 7 bağlantı', 'uyari']);
+    expect(olc.ipucu).toContain('alt sınır');
+    const kisa = T.ocpIstekKarari(
+      bag({ req7: 0, baglanti: 1, altSinir: true, baglantiConn7: 7, baglantiGun: 4 })
+    );
+    expect(kisa.metin).toBe('≥ 7 bağlantı');
+    expect(kisa.ipucu).toContain('en kısa 4 gün ölçüldü');
+    // Bağlantı 0 (route yalnız bağlantıyla var sayılamaz ama alan 0 gelirse) da sayı olarak yazılır, "var" değil.
+    expect(
+      T.ocpIstekKarari(
+        bag({ req7: 0, baglanti: 1, altSinir: true, baglantiConn7: 0, baglantiGun: 7 })
+      ).metin
+    ).toBe('0 bağlantı');
+    // Eski sunucu (alan yok): eskisi gibi.
+    expect(T.ocpIstekKarari(bag({ req7: 0, baglanti: 1, altSinir: true })).metin).toBe('var');
+    expect(T.ocpIstekKarari(bag({ req7: 50, baglanti: 1, altSinir: true })).metin).toBe('≥ 50');
+    // Bağlantı route'u yokken alan gelse de yok sayılır (HTTP sayısı değişmez).
+    expect(T.ocpIstekKarari(bag({ req7: 50, baglanti: 0, baglantiConn7: 999 })).metin).toBe('50');
   });
 
   it('IN10b takvim okunamazsa her satır okunamadı (takvimde yok DENMEZ); plan okunamazsa DC okunamadı', async () => {

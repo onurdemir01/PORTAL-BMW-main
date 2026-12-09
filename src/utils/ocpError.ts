@@ -32,7 +32,7 @@ const RULES: { test: RegExp; text: (raw: string) => string }[] = [
     // eskiden `>/dev/null` ile tamamen yutuluyordu.
     test: /LOGIN_FAILED:\s*(.*)/s,
     text: (raw) => {
-      const detail = (raw.match(/LOGIN_FAILED:\s*(.*)/s)?.[1] || '').trim();
+      const detail = (/LOGIN_FAILED:\s*(.*)/s.exec(raw)?.[1] || '').trim();
       if (/401|Unauthorized|Login failed/i.test(detail)) {
         return "Cluster'a giriş reddedildi (401) — kullanıcı adı ya da parola geçersiz.";
       }
@@ -56,7 +56,8 @@ const RULES: { test: RegExp; text: (raw: string) => string }[] = [
   },
   {
     test: /Cluster kimligi cozulemedi/i,
-    text: (raw) => raw // playbook zaten Türkçe ve açık yazıyor
+    // playbook zaten Türkçe ve açık yazıyor
+    text: (raw) => raw
   },
   {
     test: /forbidden|cannot list|is not allowed/i,

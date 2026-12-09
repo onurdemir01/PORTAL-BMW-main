@@ -33,7 +33,9 @@ async function getNamespaces({ clusterNames }) {
   }
 
   const req = pool.request();
-  clusters.forEach((c, i) => req.input(`c${i}`, c));
+  for (const [i, c] of clusters.entries()) {
+    req.input(`c${i}`, c);
+  }
   const placeholders = clusters.map((_, i) => `@c${i}`).join(', ');
   // Uygulama SAYISI da alinir: sihirbaz "bu namespace'te kac uygulama var" bilgisini
   // listede rozetle gosterir. Kullanici bos bir namespace'i secip bir dakika beklemek
@@ -78,7 +80,8 @@ async function getNamespaces({ clusterNames }) {
     clusters: clusterMap,
     cached: result.recordset.length > 0,
     fetchedAt,
-    stale: false, // tazelik zamanlanmis job'un periyoduyla belirlenir, TTL-bazli degil
+    // tazelik zamanlanmis job'un periyoduyla belirlenir, TTL-bazli degil
+    stale: false,
     source: 'openshift_inventory'
   };
 }
@@ -99,7 +102,9 @@ async function getApps({ clusterNames, namespace }) {
 
   const req = pool.request();
   req.input('ns', ns);
-  clusters.forEach((c, i) => req.input(`c${i}`, c));
+  for (const [i, c] of clusters.entries()) {
+    req.input(`c${i}`, c);
+  }
   const placeholders = clusters.map((_, i) => `@c${i}`).join(', ');
   // Cluster kirilimi: ayni uygulama her cluster'da olmayabilir; onyuz farki rozetle
   // gosterir. `kind: 'Unknown'` bilincli — envanter tablosu yalnizca UYGULAMA ADI tutar,

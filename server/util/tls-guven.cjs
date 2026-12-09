@@ -99,8 +99,10 @@ function dosyaAnahtari(yol) {
   return `${yol}|${st.mtimeMs}|${st.size}`;
 }
 
-const _baglamlar = new Map(); // entegrasyon -> { anahtar, baglam }
-const _ajanlar = new Map(); // entegrasyon -> { kimlik, ajan }
+// entegrasyon -> { anahtar, baglam }
+const _baglamlar = new Map();
+// entegrasyon -> { kimlik, ajan }
+const _ajanlar = new Map();
 
 function ajan(anahtar, kimlik) {
   const onceki = _ajanlar.get(anahtar);
@@ -115,7 +117,8 @@ function ajan(anahtar, kimlik) {
   _ajanlar.set(anahtar, { kimlik, ajan: yeni });
   return yeni;
 }
-const _sonDurum = new Map(); // entegrasyon -> son loglanan durum metni
+// entegrasyon -> son loglanan durum metni
+const _sonDurum = new Map();
 
 // `konu`: ayni entegrasyonda birbirinden bagimsiz loglanan durumlar (or. paylasilan CA uyarisi).
 function durumuLogla(anahtar, metin, uyari, konu = '') {

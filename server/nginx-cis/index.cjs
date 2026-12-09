@@ -392,7 +392,8 @@ function initNginxCis(app) {
         templateId,
         extraVars,
         '',
-        user
+        user,
+        { kaynak: 'Nginx CIS › Yeniden tarama' }
       );
       try {
         await require('../db/index.cjs').query(

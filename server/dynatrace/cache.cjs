@@ -20,7 +20,8 @@ const MAX_ENTRIES = 64;
 /** Tek bir girisin tavani. Asan yanit ONBELLEGE ALINMAZ — cagri yine calisir. */
 const MAX_ENTRY_BYTES = 4 * 1024 * 1024;
 
-const _store = new Map(); // key → { data, ts, bytes }
+// key → { data, ts, bytes }
+const _store = new Map();
 
 function get(key, ttlMs) {
   const e = _store.get(key);

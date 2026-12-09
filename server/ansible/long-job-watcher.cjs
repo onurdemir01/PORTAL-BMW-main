@@ -129,8 +129,10 @@ async function sendTeamsNotification(job, elapsedMinutes) {
 }
 
 let _inFlight = false;
-let _skipStreak = 0; // onceki tarama surerken ust uste atlanan tick sayisi
-const STUCK_SKIPS = 3; // bu kadar tick (~15 dk) atlanirsa "tarama bitmiyor" alarmi
+// onceki tarama surerken ust uste atlanan tick sayisi
+let _skipStreak = 0;
+// bu kadar tick (~15 dk) atlanirsa "tarama bitmiyor" alarmi
+const STUCK_SKIPS = 3;
 const _tickInfo = { startedAt: null, finishedAt: null, error: null };
 
 const auditOf = (deps) =>
@@ -310,7 +312,8 @@ function pollIntervalSeconds() {
 function startWatcher() {
   if (_timer) {
     return;
-  } // zaten calisiyor (or. hot-reload/test ortami)
+    // zaten calisiyor (or. hot-reload/test ortami)
+  }
   const run = () => tick().catch((e) => console.warn('[LongJobWatcher] tick hatasi:', e.message));
   _timer = setInterval(run, pollIntervalSeconds() * 1000);
   _timer.unref?.();

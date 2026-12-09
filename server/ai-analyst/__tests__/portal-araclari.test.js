@@ -178,7 +178,9 @@ test('AT3 log cekme: zorunlu alanlar, AWX / sablon yoksa acik hata, satir siniri
       assert.deepEqual(launch.mock.calls.at(-1).arguments, [
         42,
         { target_host: 'h1', log_file_path: '/l', grep_pattern: '', lines: beklenen },
-        'h1'
+        'h1',
+        // Kim hangi isi tetikledi (2026-12-08): kaynak + aracin kullanicisi denetime gider.
+        { kaynak: 'AI Analist › Log çekme', kullanici: KULLANICI }
       ]);
     }
     await a.exec({ hostname: 'h1', logFilePath: '/l', grepPattern: 'ERROR' });
@@ -363,7 +365,12 @@ test('AT9 host hedefli playbook: zorunlu host, AWX girdisi, cikti sondan 8000, p
   const cikti = `${'x'.repeat(9000)}SON`;
   const launch = awx(t, { cikti });
   const r = await a.exec({ hostname: 'h1' });
-  assert.deepEqual(launch.mock.calls[0].arguments, [77, { target_hosts: 'h1' }, 'h1']);
+  assert.deepEqual(launch.mock.calls[0].arguments, [
+    77,
+    { target_hosts: 'h1' },
+    'h1',
+    { kaynak: 'AI Analist › JVM heap', kullanici: KULLANICI }
+  ]);
   assert.equal(r.text, `[h1] JVM heap:\n${CIZGI}\n${cikti.slice(-8000)}`);
 
   awx(t, { durum: 'failed', jobId: 88 });
@@ -392,7 +399,8 @@ test('AT10 OCP playbook: cluster tam / kismi eslesme, bulunamadi, jump host yok,
   assert.deepEqual(launch.mock.calls[0].arguments, [
     79,
     { jump_host: 'jump1', namespace: 'ns-def', label_selector: '' },
-    'jump1'
+    'jump1',
+    { kaynak: 'AI Analist › OCP pod', kullanici: KULLANICI }
   ]);
   assert.equal(r.text, `[Ankara OCP] OCP pod:\n${CIZGI}\npod listesi`);
 
@@ -461,7 +469,12 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
   const durum = t.mock.method(runner, 'getJobStatus', async () => ({ status: 'running' }));
 
   let r = await baslatVeBekle(t, a, { templateId: '12', extraVars: { a: 1 }, limit: 'h1' });
-  assert.deepEqual(launch.mock.calls[0].arguments, [12, { a: 1 }, 'h1']);
+  assert.deepEqual(launch.mock.calls[0].arguments, [
+    12,
+    { a: 1 },
+    'h1',
+    { kaynak: 'AI Analist › Ansible şablonu', kullanici: ADMIN }
+  ]);
   assert.deepEqual(durum.mock.calls[0].arguments, [900]);
   assert.equal(
     r.text,
@@ -485,7 +498,12 @@ test("AT12 AWX baslatma: allowlist kontrolu runner'da; basari ve hata denetime y
     throw new Error('db yok');
   });
   r = await baslatVeBekle(t, a, { templateId: 12 });
-  assert.deepEqual(launch.mock.calls[1].arguments, [12, {}, '']);
+  assert.deepEqual(launch.mock.calls[1].arguments, [
+    12,
+    {},
+    '',
+    { kaynak: 'AI Analist › Ansible şablonu', kullanici: ADMIN }
+  ]);
   assert.match(r.text, /jobId=900, durum=pending \(/);
   assert.equal(
     kayitla.mock.calls[1].arguments[0].detail,

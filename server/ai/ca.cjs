@@ -56,7 +56,8 @@ function getFingerprint(pem) {
 // YENIDEN kurulur. Yalnizca yolu anahtar yapmak, donmus bir sertifikayi
 // surec omru boyunca ESKI haliyle kullanmak olurdu — TLS dogrulamasinin
 // sessizce bozulmasi demek.
-let _caCache = null; // { key, value }
+// { key, value }
+let _caCache = null;
 
 function cacheKey(caPath) {
   if (!caPath) {

@@ -6,7 +6,9 @@
 //   LS2 survey'li sablon: zorunlu alan bos 400 (alan adiyla), gizli alan varsayilanla, ham degiskenler + kullanici bilgisi
 //   LS3 survey'siz sablon: gonderilen degiskenler gider ama kapiya GUVENILMEZ olarak gitmez (gateVars disi)
 //   LS4 kapi kararlari: error / respond aynen doner; taninmayan karar 500 ve is BASLATILMAZ
-//   LS5 proceed: AWX launch + is gecmisi; AWX eksik zorunlu alan reddi 400 anlasilir mesajla
+//   LS5 proceed: AWX launch + is gecmisi + awx_job_launch denetimi; AWX eksik zorunlu alan reddi 400 anlasilir mesajla
+//   LS6 OCO zamanlamasi (kapinin cagirdigi createOcoAwxSchedule): basari, AWX reddi ve yutulan degisken
+//       awx_job_schedule denetimine yazilir (basarisizlik da)
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -18,7 +20,7 @@ const SORULAR = [
   { variable: 'hedef', question_name: 'Hedef', type: 'text', required: true, default: '' },
   { variable: 'ortam', question_name: 'Ortam', type: 'text', required: false, default: 'qa' }
 ];
-const AWX = { istekler: [], launchRed: null };
+const AWX = { istekler: [], launchRed: null, zamanlama: 'ok' };
 const awx = http.createServer((req, res) => {
   const parca = [];
   req.on('data', (c) => parca.push(c));
@@ -36,6 +38,21 @@ const awx = http.createServer((req, res) => {
         return json(404, { detail: 'yok' });
       }
       return json(200, { spec: SORULAR });
+    }
+    if (u.pathname === '/api/v2/schedules/' && req.method === 'POST') {
+      if (AWX.zamanlama === 'red') {
+        return json(403, { detail: 'yetki yok' });
+      }
+      return json(201, {
+        id: 81,
+        name: govde.name,
+        extra_data: AWX.zamanlama === 'yut' ? {} : govde.extra_data,
+        summary_fields: { unified_job_template: { name: 'Sablon 41' } }
+      });
+    }
+    if (/^\/api\/v2\/schedules\/\d+\/$/.test(u.pathname) && req.method === 'DELETE') {
+      res.writeHead(204);
+      return res.end();
     }
     if ((m = /^\/api\/v2\/job_templates\/(\d+)\/launch\/$/.exec(u.pathname))) {
       if (AWX.launchRed) {
@@ -103,7 +120,21 @@ sahte('db/index.cjs', {
   }
 });
 const denetim = [];
-sahte('audit/index.cjs', { auditPortal: (req, olay) => denetim.push(olay), auditLogin: () => {} });
+const tetikleme = [];
+sahte('audit/index.cjs', {
+  auditPortal: (req, olay, opts) => {
+    denetim.push(olay);
+    if (olay === 'awx_job_launch' || olay === 'awx_job_schedule') {
+      tetikleme.push({
+        olay,
+        sonuc: opts.result,
+        kullanici: opts.username,
+        ...JSON.parse(opts.detail)
+      });
+    }
+  },
+  auditLogin: () => {}
+});
 
 const uclar = {};
 const app = new Proxy(
@@ -183,8 +214,10 @@ after(() => {
 beforeEach((t) => {
   AWX.istekler = [];
   AWX.launchRed = null;
+  AWX.zamanlama = 'ok';
   DB.gecmis = [];
   denetim.length = 0;
+  tetikleme.length = 0;
   t.mock.method(console, 'log', () => {});
   t.mock.method(console, 'warn', () => {});
   t.mock.method(console, 'error', () => {});
@@ -279,6 +312,11 @@ test('LS5 proceed: launch ve gecmis; AWX eksik alan reddi anlasilir mesaj', asyn
   assert.equal(DB.gecmis.length, 1);
   assert.deepEqual(DB.gecmis[0].slice(0, 5), ['ornekkisi', 1, 41, 'Saglik', 950]);
   assert.ok(denetim.includes('selfservice_ansible_launch'));
+  // Kim hangi isi tetikledi (2026-12-08): tek bicim denetim kaydi, kaynak Self Servis.
+  assert.equal(tetikleme.length, 1);
+  assert.equal(tetikleme[0].kullanici, 'ornekkisi');
+  assert.equal(tetikleme[0].kaynak, 'Self Servis Otomasyon');
+  assert.equal(tetikleme[0].jobId, 950);
   AWX.launchRed = { variables_needed_to_start: ['hedef_ortam'] };
   r = await baslat(41, { extraVars: { hedef: 'ORNAPP01' } });
   assert.equal(r.status, 400);
@@ -286,4 +324,57 @@ test('LS5 proceed: launch ve gecmis; AWX eksik alan reddi anlasilir mesaj', asyn
   AWX.launchRed = { extra_vars: ['bozuk deger'] };
   r = await baslat(41, { extraVars: { hedef: 'ORNAPP01' } });
   assert.equal(r.body.message, 'Parametre hatası: bozuk deger');
+});
+
+test('LS6 OCO zamanlamasi denetime yazilir: basari, AWX reddi, yutulan degisken', async () => {
+  let ctx = null;
+  kapilar.runChangeGates.mock.mockImplementation(async (c) => {
+    ctx = c;
+    return { outcome: 'respond', status: 200, body: { ok: true } };
+  });
+  await baslat(41, { extraVars: { hedef: 'ORNAPP01' } });
+  assert.ok(
+    ctx && typeof ctx.createOcoAwxSchedule === 'function',
+    'kapi zamanlama kancasini almadi'
+  );
+  const zamanla = () =>
+    ctx.createOcoAwxSchedule(
+      ctx.server,
+      41,
+      { ask_variables_on_launch: true },
+      {
+        name: 'PORTAL_OCO_1_41_1',
+        runAt: new Date('2026-12-09T22:00:00Z'),
+        extraVars: { hedef: 'ORNAPP01' },
+        resolvedLaunchOptions: {},
+        requester: { username: 'ornekkisi' }
+      }
+    );
+  tetikleme.length = 0;
+  const z = await zamanla();
+  assert.equal(z.scheduleId, 81);
+  assert.equal(tetikleme.length, 1);
+  assert.equal(tetikleme[0].olay, 'awx_job_schedule');
+  assert.equal(tetikleme[0].sonuc, 'ok');
+  assert.equal(tetikleme[0].kullanici, 'ornekkisi');
+  assert.equal(tetikleme[0].scheduleId, 81);
+  assert.equal(tetikleme[0].sablon, 'Sablon 41');
+  assert.equal(tetikleme[0].zaman, '2026-12-09T22:00:00.000Z');
+  assert.equal(tetikleme[0].kaynak, 'Self Servis Otomasyon (OCO penceresine zamanlandı)');
+
+  AWX.zamanlama = 'red';
+  tetikleme.length = 0;
+  await assert.rejects(zamanla());
+  assert.equal(tetikleme.length, 1);
+  assert.equal(tetikleme[0].sonuc, 'fail');
+  assert.equal(tetikleme[0].basarisiz, true);
+  assert.equal(tetikleme[0].hataDurumu, 403);
+
+  AWX.zamanlama = 'yut';
+  tetikleme.length = 0;
+  await assert.rejects(zamanla(), /yok saydi/);
+  assert.equal(tetikleme.length, 1);
+  assert.equal(tetikleme[0].sonuc, 'fail');
+  assert.equal(tetikleme[0].hataKodu, 'awx_degisken_yutuldu');
+  assert.equal(tetikleme[0].scheduleId, null, 'silinen zamanlama gecerli gibi yazildi');
 });

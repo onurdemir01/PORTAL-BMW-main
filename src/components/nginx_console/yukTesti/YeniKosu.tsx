@@ -901,9 +901,8 @@ export default function YeniKosu({
   const neden = araclarHazir
     ? sinifReddi
       ? sinifEngeli
-      : !gecerli
-        ? 'Önce formdaki eksikleri giderin.'
-        : sinifEngeli
+      : gecerli
+        ? sinifEngeli
           ? sinifEngeli
           : girdiReddi
             ? 'Bu girdiyle ön kontrol reddedildi — hedefi, IP’yi, Host başlığını ya da parametreleri değiştirin.'
@@ -922,6 +921,7 @@ export default function YeniKosu({
                         : kalanMs != null && kalanMs <= 0
                           ? 'Ön kontrol 15 dakikadan eski — yeniden çalıştırın.'
                           : null
+        : 'Önce formdaki eksikleri giderin.'
     : 'Yük araçları hazır değil.';
   // Onay basamagi: on kontrol kaydi serbestse IP yazdirilir (sunucu da confirmText === hedef_ip ister).
   const onayIp = (okKayit?.hedefTuru ?? hedefTuru) === 'serbest';

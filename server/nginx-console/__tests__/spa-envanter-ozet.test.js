@@ -106,6 +106,11 @@
 //   SO51 baglanti deseni (2026-12-07): yalniz baglanti sayaciyla 'var' olan route desen tasir (HTTP 'var', 'yok',
 //        olculemedi null); desen 'var' hukmunu degistirmez; ocpIstegi desen'i yalniz o route'lardan (yoksa null),
 //        kolon yok -> olculemedi
+//   SO52 (2026-12-08) ocpSurumHukmu Nginx listesi her erken donuste (karsilastirma null); taze olcum yoksa bayat
+//        dokumun surumu nginxBayat ile (sebep nginx-bayat, hukum yok); taze varsa / taze uygulanamaz iken bayat yok sayilir
+//   SO53 (2026-12-08) ocpIstegi baglantiConn7: yalniz baglanti sayaciyla 'var' olan route'larin conn7 toplami (HTTP
+//        route'unun baglantisi girmez; olculemeyen route girmez); baglantiGun en kisa conn gunu; boyle route yoksa null;
+//        genisPencere (24 saatten uzun pencereli satir) yanita tasinir
 'use strict';
 
 const { test } = require('node:test');
@@ -3118,4 +3123,95 @@ test('SO51 baglanti deseni: yalniz baglanti ile var olan route ta, hukmu degisti
     'ark-prod-a|odeme-prod|odeme-q': kayit({ conn7: 3, connSon: 1, desen: dongu })
   });
   assert.deepEqual([iki.desen.desen, iki.desen.route, iki.desen.kullanim], ['kullanim', 2, 1]);
+});
+
+test('SO52 ocpSurumHukmu Nginx listesi her donuste; bayat dokum yalniz gosterim (nginxBayat), hukme girmez', () => {
+  const u = { uygulama: { clusterlar: [ocpOk('orocpprod1', '1.0.0-1-prod')] } };
+  const ayni = surumV('ayni', { intranet: [['1.0.0-1-prod', 2]] });
+  const nginx2 = [{ version: '1.0.0-1-prod', sayi: 2, karsilastirma: null }];
+  // Erken donusler (OCP okunamadi / PROD cluster yok / okuma yok / bayat okuma) taze Nginx surumunu dusurmez.
+  for (const [g, sebep] of [
+    [{ ocp: { okunamadi: 'db yok' } }, 'ocp-okunamadi: db yok'],
+    [{ ocp: u, beklenenCluster: [] }, 'prod-cluster-yok'],
+    [{ ocp: { uygulama: { clusterlar: [] } } }, 'ocp: okuma-yok'],
+    [
+      { ocp: { uygulama: { clusterlar: [ocpOk('orocpprod1', '1.0.0-1-prod', { bayat: true })] } } },
+      'ocp-bayat'
+    ]
+  ]) {
+    const h = O.ocpSurumHukmu({ beklenenCluster: ['orocpprod1'], surum: ayni, ...g });
+    assert.deepEqual(
+      [h.durum, h.sebep, h.nginx, h.nginxBayat],
+      ['olculemedi', sebep, nginx2, false]
+    );
+  }
+  // Taze olcum yok, bayat dokum var: son bilinen surumler (sayilariyla) gelir, sebep nginx-bayat, hukum yok.
+  const bayatNginx = [
+    { version: '1.0.0-1-prod', sayi: 1 },
+    { version: '1.0.0-1-prod', sayi: 1 },
+    { version: ' ' },
+    { version: '0.9.0-1-prod' }
+  ];
+  const b = O.ocpSurumHukmu({ ocp: u, beklenenCluster: ['orocpprod1'], surum: null, bayatNginx });
+  assert.deepEqual(
+    [b.durum, b.sebep, b.nginxBayat, b.ocpEtiket],
+    ['olculemedi', 'nginx-bayat', true, '1.0.0-1-prod']
+  );
+  assert.deepEqual(
+    b.nginx.map((x) => [x.version, x.sayi, x.karsilastirma]),
+    [
+      ['0.9.0-1-prod', 1, null],
+      ['1.0.0-1-prod', 2, null]
+    ]
+  );
+  // Taze olcum varsa bayat dokum yok sayilir; taze "Nginx'te yok" (uygulanamaz) iken eski paket gosterilmez.
+  const t = O.ocpSurumHukmu({ ocp: u, beklenenCluster: ['orocpprod1'], surum: ayni, bayatNginx });
+  assert.deepEqual([t.durum, t.nginxBayat, t.nginx.length], ['esit', false, 1]);
+  const yok = O.ocpSurumHukmu({
+    ocp: u,
+    beklenenCluster: ['orocpprod1'],
+    surum: { durum: 'uygulanamaz' },
+    bayatNginx
+  });
+  assert.deepEqual([yok.durum, yok.nginx, yok.nginxBayat], ['uygulanamaz', [], false]);
+  // Ne taze ne bayat: nginx-olculemedi.
+  const hic = O.ocpSurumHukmu({ ocp: u, beklenenCluster: ['orocpprod1'], surum: null });
+  assert.deepEqual([hic.sebep, hic.nginx], ['nginx-olculemedi', []]);
+});
+
+test('SO53 ocpIstegi baglantiConn7: yalniz baglanti route larinin baglanti toplami ve gunu', () => {
+  const R = (route, term) => ra('ark-prod-a', route, `${route}-odeme-prod.apps.x.invalid`, term);
+  const oi = (anahtarlar, routelar) => O.ocpIstegi(uri(anahtarlar, rtIndeks(routelar)));
+  const iki = oi(
+    [R('odeme-p', 'passthrough'), R('odeme-q', 'passthrough'), R('odeme-r', 'reencrypt')],
+    {
+      'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 1200, connSon: 10 }),
+      'ark-prod-a|odeme-prod|odeme-q': kayit({ conn7: 34, connSon: 1, connGun: 5, gun: 5 }),
+      // HTTP ile 'var' route'un baglantisi bu toplama girmez (istek sayisi zaten var).
+      'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 50, conn7: 999 })
+    }
+  );
+  assert.deepEqual(
+    [iki.durum, iki.req7, iki.baglanti, iki.baglantiConn7, iki.baglantiGun],
+    ['var', 50, 2, 1234, 5]
+  );
+  assert.equal(iki.genisPencere, false);
+  // Baglanti route'u yok: null (0 DEGIL).
+  const http = oi([R('odeme-r', 'reencrypt')], {
+    'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 5 })
+  });
+  assert.deepEqual([http.baglantiConn7, http.baglantiGun], [null, null]);
+  // Olculemeyen passthrough (satir yok) toplama girmez; tek baglanti route'u sayilir.
+  const kis = oi([R('odeme-p', 'passthrough'), R('odeme-x', 'passthrough')], {
+    'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 7, connSon: 1 })
+  });
+  assert.deepEqual(
+    [kis.baglanti, kis.baglantiConn7, kis.olculemedi, kis.altSinir],
+    [1, 7, 1, true]
+  );
+  // 24 saatten uzun pencereli satir (ilk kosu): toplam fazla olabilir, isaret yanita tasinir.
+  const genis = oi([R('odeme-p', 'passthrough')], {
+    'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 7, connSon: 1, maxPencere: 336 })
+  });
+  assert.deepEqual([genis.baglantiConn7, genis.genisPencere], [7, true]);
 });

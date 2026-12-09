@@ -31,7 +31,7 @@ async function nginxAuditToken(query) {
     )
   ]);
   const r = c?.recordset?.[0] || {};
-  return [r.d, r.h_id, r.sv_id, r.l_id, r.u_id, r.st_id].map(parca).join(',') + ',' + f;
+  return `${[r.d, r.h_id, r.sv_id, r.l_id, r.u_id, r.st_id].map(parca).join(',')},${f}`;
 }
 
 // migrationToken (Prod Tasima belirteci) 2026-12-01'de tek tuketicisi GET /nginx-migration ile kalkti.

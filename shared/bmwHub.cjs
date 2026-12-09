@@ -131,12 +131,12 @@ function tarihCoz(s) {
   if (!t) {
     return '';
   }
-  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
   if (m) {
     const [y, a, g] = [Number(m[1]), Number(m[2]), Number(m[3])];
     return gecerliGun(y, a, g) ? `${y}-${iki(a)}-${iki(g)}` : null;
   }
-  m = t.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(t);
   if (m) {
     const [g, a, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
     return gecerliGun(y, a, g) ? `${y}-${iki(a)}-${iki(g)}` : null;

@@ -256,9 +256,9 @@ export default function VeriKatalogu() {
   // Grup basligi: alan siralamasinda bir alanin ILK satiri (render disinda hesaplanir).
   const grupBasi = new Set<string>();
   if (sira === 'alan') {
-    gorunen.forEach(
-      (t, i) => (i === 0 || gorunen[i - 1].alan !== t.alan) && grupBasi.add(anahtarOf(t))
-    );
+    for (const [i, t] of gorunen.entries()) {
+      (i === 0 || gorunen[i - 1].alan !== t.alan) && grupBasi.add(anahtarOf(t));
+    }
   }
   return (
     <div className="space-y-4">

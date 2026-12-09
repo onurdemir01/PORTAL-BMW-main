@@ -1372,7 +1372,8 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
       templateId,
       extraVars,
       '',
-      u
+      u,
+      { kaynak: 'Nginx Hub › SPA paket kurulumu' }
     );
     const gecmisHatasi = await gecmisYaz(u, serverId, templateId, mod, job, items);
     denetle(req, uygula ? 'spa_paket_kurulum_uygula' : 'spa_paket_kurulum_plan', {
