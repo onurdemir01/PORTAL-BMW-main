@@ -530,11 +530,23 @@ function corsTekMetni(c: Omit<NcCorsHucre, 'durum'> & { durum: string }): Karar 
   return null;
 }
 
-const OLCUM_NEDENI: Record<string, string> = {
-  'kirik-include': 'servisin include ettiği bir .conf dökümde yok',
-  'harita-yok': 'conf içeriği okunamadı',
-  'kapsam-yok': "tanım bir servis vhost'una bağlanamadı"
-};
+type Hucreler = Record<string, NcServisHucre>;
+type Tur = 'cors' | 'noCache';
+const EKSIK_NEDEN = ' conf içeriği dökümde eksik ya da sunucu ölçülemedi.';
+
+/** Ölçüm kodunun okunur nedeni (cors-nocache.cjs neden kodları); bilinmeyen kod: undefined. */
+function olcumNedeni(kod: string | undefined): string | undefined {
+  switch (kod) {
+    case 'kirik-include':
+      return 'servisin include ettiği bir .conf dökümde yok';
+    case 'harita-yok':
+      return 'conf içeriği okunamadı';
+    case 'kapsam-yok':
+      return "tanım bir servis vhost'una bağlanamadı";
+    default:
+      return undefined;
+  }
+}
 
 /**
  * Ölçülemeyen sunucuların nedeni; aynı neden tek satırda ("ORNGXP50, ORNGXP51: conf içeriği dökümde yok: …").
@@ -542,40 +554,27 @@ const OLCUM_NEDENI: Record<string, string> = {
  * (2026-12-09: tek bir dökülmeyen conf 6 intranet sunucusunu ölçülemedi yapıyordu; ipucu hangi dosya olduğunu
  * söylemiyordu).
  */
-function olculemeyenNedenleri(
-  o: { olculemeyen?: string[] } | undefined,
-  tur: 'cors' | 'noCache',
-  hucreler: Record<string, NcServisHucre> | undefined
-): string {
-  const hostlar = o?.olculemeyen ?? [];
-  if (!hucreler || !hostlar.length) {
+function olculemeyenNedenleri(tur: Tur, h: Hucreler | undefined, hostlar: string[] = []): string {
+  if (!h || !hostlar.length) {
     return '';
   }
   const grup = new Map<string, string[]>();
-  for (const h of hostlar) {
-    const c = hucreler[h];
-    const kod = c?.[tur]?.neden;
-    const n = c?.neden || (kod && OLCUM_NEDENI[kod]) || 'neden bilinmiyor';
-    grup.set(n, [...(grup.get(n) ?? []), h]);
+  for (const host of hostlar) {
+    const c = h[host];
+    const n = c?.neden || olcumNedeni(c?.[tur]?.neden) || 'neden bilinmiyor';
+    grup.set(n, [...(grup.get(n) ?? []), host]);
   }
-  return [...grup].map(([n, hs]) => `${hs.join(', ')}: ${n}`).join('\n');
+  return `\n${[...grup].map(([n, hs]) => `${hs.join(', ')}: ${n}`).join('\n')}`;
 }
 
 /** CORS sütunu (filo özeti); `hucreler` verilirse ölçülemeyen sunucuların nedeni ipucuna yazılır. */
-export function corsKarari(
-  o: NcFiloOzetiOf<NcCorsHucre> | undefined,
-  hucreler?: Record<string, NcServisHucre>
-): Karar {
+export function corsKarari(o: NcFiloOzetiOf<NcCorsHucre> | undefined, h?: Hucreler): Karar {
   if (!o || o.durum === 'olculemedi') {
     if (o?.neden === 'kapsam-yok') {
       return olculemedi(KAPSAM_YOK);
     }
-    const n = olculemeyenNedenleri(o, 'cors', hucreler);
-    return olculemedi(
-      n
-        ? `CORS map ölçülemedi:\n${n}`
-        : 'CORS map ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.'
-    );
+    const n = olculemeyenNedenleri('cors', h, o?.olculemeyen) || EKSIK_NEDEN;
+    return olculemedi(`CORS map ölçülemedi:${n}`);
   }
   if (o.durum === 'farkli') {
     return karar({
@@ -593,21 +592,22 @@ export function corsKarari(
   return { ...k, ipucu: k.ipucu + kismiNotu(o) };
 }
 
+/** Servis satırının CORS ya da NO_CACHE kararı (ölçülemeyen sunucuların nedeniyle). */
+export function servisKarari(tur: Tur, r: NcServisSatiri): Karar {
+  if (tur === 'cors') {
+    return corsKarari(r.cors, r.hucreler);
+  }
+  return noCacheKarari(r.noCache, r.hucreler);
+}
+
 /** NO_CACHE sütunu (filo özeti); `hucreler` verilirse ölçülemeyen sunucuların nedeni ipucuna yazılır. */
-export function noCacheKarari(
-  o: NcFiloOzetiOf<NcNoCacheHucre> | undefined,
-  hucreler?: Record<string, NcServisHucre>
-): Karar {
+export function noCacheKarari(o: NcFiloOzetiOf<NcNoCacheHucre> | undefined, h?: Hucreler): Karar {
   if (!o || o.durum === 'olculemedi') {
     if (o?.neden === 'kapsam-yok') {
       return olculemedi(KAPSAM_YOK);
     }
-    const n = olculemeyenNedenleri(o, 'noCache', hucreler);
-    return olculemedi(
-      n
-        ? `NO_CACHE ölçülemedi:\n${n}`
-        : 'NO_CACHE ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.'
-    );
+    const n = olculemeyenNedenleri('noCache', h, o?.olculemeyen) || EKSIK_NEDEN;
+    return olculemedi(`NO_CACHE ölçülemedi:${n}`);
   }
   if (o.durum === 'farkli') {
     return karar({
