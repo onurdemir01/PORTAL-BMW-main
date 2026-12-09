@@ -94,7 +94,7 @@ const KV_BOS = /^(\s*)([A-Za-z0-9_.-]+)\s*:\s*((?![\n\r\u2028\u2029])\s)[\n\r\u2
 function maskValues(lines) {
   return (lines || []).map((raw) => {
     const l = String(raw == null ? '' : raw);
-    const m = KV_DEGERLI.exec(l) || KV_BOS.exec(l);
+    const m = l.match(KV_DEGERLI) || l.match(KV_BOS);
     if (!m) {
       return l;
     }
@@ -1582,8 +1582,7 @@ function initCryptoHub(app) {
         templateId,
         extraVars,
         '',
-        user,
-        { kaynak: 'Crypto Hub › İşlem' }
+        user
       );
       // Jeton TEK KULLANIMLIK: is BASLADIYSA ayni plan ikinci kez uygulanamaz. (Baslatma
       // duserse jeton kalir ve kilit birakilir; ayni anda iki istek kilitte ayrisir.)
@@ -1935,8 +1934,7 @@ function initCryptoHub(app) {
         templateId,
         extraVars,
         '',
-        user,
-        { kaynak: 'Crypto Hub › Yeniden tarama' }
+        user
       );
       // IS SAHIPLIGI: /job-status bu kayitla acilir (K-4).
       RES.isKaydet(serverId, result?.jobId, {

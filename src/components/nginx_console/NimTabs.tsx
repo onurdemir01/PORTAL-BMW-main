@@ -45,8 +45,8 @@ export function parseNginxVersion(v: string | null | undefined): {
   if (!s || s === 'unknown') {
     return { type: 'Bilinmiyor', version: null, release: null };
   }
-  const version = (/(?<!\d)(\d+\.\d+\.\d+)/.exec(s) || [])[1] || null;
-  const release = (/plus[- ]?(r\d+(?:-p\d+)?)/i.exec(s) || [])[1] || null;
+  const version = (s.match(/(?<!\d)(\d+\.\d+\.\d+)/) || [])[1] || null;
+  const release = (s.match(/plus[- ]?(r\d+(?:-p\d+)?)/i) || [])[1] || null;
   return {
     type: /plus/i.test(s) ? 'NGINX Plus' : 'Open Source',
     version,
