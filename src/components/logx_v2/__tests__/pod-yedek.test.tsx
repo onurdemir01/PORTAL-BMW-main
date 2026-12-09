@@ -1,4 +1,4 @@
-// src/components/logx_v2/shared/__tests__/pod-yedek.test.tsx — OCP indirmesinde "seçilen pod artık yok" notu.
+// src/components/logx_v2/__tests__/pod-yedek.test.tsx — OCP indirmesinde "seçilen pod artık yok" notu.
 //   PY1 iş çıktısındaki pod_yedek'ler okunur; boş / eksik / biçimsiz çıktı boş liste
 //   PY2 not istenen → kullanılan ve hedefle yazılır
 import React from 'react';
