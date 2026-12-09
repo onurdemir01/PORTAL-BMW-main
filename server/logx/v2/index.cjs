@@ -230,10 +230,12 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
           })
           .catch(() => {});
       } else {
-        await requests.updateRequest(requestRow.request_id, {
-          state: 'failed',
-          errorMessage: jobAfter.errorMessage || 'Transfer başarısız oldu.'
-        });
+        // Arsiv yok: NEDEN yazilir (2026-12-09; eslesen pod yok / arsiv olusmadi), bilinmiyorsa eski genel metin.
+        const neden =
+          jobAfter.jobType === 'ocp_discover_fetch' &&
+          require('./ocp-fetch-sonuc.cjs').hataMetni(art);
+        const errorMessage = neden || jobAfter.errorMessage || 'Transfer başarısız oldu.';
+        await requests.updateRequest(requestRow.request_id, { state: 'failed', errorMessage });
       }
       break;
     }

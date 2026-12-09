@@ -30,14 +30,13 @@ import type {
 import { fmtNumber } from '@/utils/datetime';
 import { npMini, npTaramaMetni, ocpSebebi } from './spaEnvanterOzetSaf';
 import {
-  corsKarari,
   esitlikKarari,
   farkliSunucular,
   internetServisAnahtari,
   kaynakNotu,
-  noCacheKarari,
   SERVIS_COZULEMEDI,
   servisAdi,
+  servisKarari,
   type Karar,
   type OzetBagi
 } from './spaInternetEnvanterSaf';
@@ -362,11 +361,7 @@ export function nginxAyarKarari(
   if (!l.length) {
     return tekKarar(tanimsizAyar(b, ad));
   }
-  const servisler = l.map((g) => ({
-    ad: servisEtiketi(g),
-    k:
-      tur === 'cors' ? corsKarari(g.r.cors, g.r.hucreler) : noCacheKarari(g.r.noCache, g.r.hucreler)
-  }));
+  const servisler = l.map((g) => ({ ad: servisEtiketi(g), k: servisKarari(tur, g.r) }));
   const ilk = servisler[0].k;
   if (servisler.every((x) => x.k.metin === ilk.metin && x.k.ton === ilk.ton)) {
     const k = {

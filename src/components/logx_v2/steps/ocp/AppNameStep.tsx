@@ -163,7 +163,7 @@ const SECTION_META: Record<OcpRole, { title: string; hint: string; selectable: b
   },
   pod: {
     title: 'Tek pod seç (ileri düzey)',
-    hint: "Yalnızca tek bir pod'un logu gerekiyorsa. Uygulamayı seçerseniz zaten tüm pod'ları gelir.",
+    hint: "Yalnızca tek bir pod'un logu gerekiyorsa; uygulamayı seçerseniz tüm pod'ları gelir. Pod yeniden başlarsa aynı uygulamanın güncel pod'ları alınır.",
     selectable: true
   },
   network: {
