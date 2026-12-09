@@ -581,7 +581,7 @@ function hesapla() {
     // okunamadi != yok: kayitlar okunamazsa katman uygulanmadi (ekran soyler, yazim 424).
     value.elleKontrol = {
       okunamadi: elleKontroller === null,
-      sayi: elleKontroller ? elleKontroller.size : 0
+      sayi: elleKontroller?.size ?? 0
     };
     value.ayar = {
       okunamadi: ayar.okunamadi === true,
@@ -1804,8 +1804,8 @@ function initServerHub(app) {
 
   // ── BULGU ELLE KONTROL (2026-12-09) ── Bulgular: "elle dogrulandi, burada bulgu yok" (bulgu-kontrol.cjs).
   require('./bulgu-kontrol.cjs').mount(router, {
-    getAssessment: (fresh) => getAssessment(fresh === true),
     onbellekSil,
+    getAssessment: (fresh) => getAssessment(fresh === true),
     audit: (req, detail) => {
       try {
         require('../audit/index.cjs').auditPortal(req, 'server_hub', {

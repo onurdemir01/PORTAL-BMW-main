@@ -782,11 +782,11 @@ const MANIFEST_KV_BOS =
 function maskeleManifest(lines, sirRe) {
   const s = (Array.isArray(lines) ? lines : []).map((x) => String(x == null ? '' : x));
   const sinirlar = [0];
-  s.forEach((l, i) => {
+  for (const [i, l] of s.entries()) {
     if (/^---(\s|$)/.test(l)) {
       sinirlar.push(i);
     }
-  });
+  }
   sinirlar.push(s.length);
   const secret = new Array(s.length).fill(false);
   for (let b = 0; b < sinirlar.length - 1; b += 1) {

@@ -38,12 +38,12 @@ const SelectedTargetsBar: React.FC<Props> = ({
   // Namespace'e göre grupla: aynı namespace'ten beş uygulama seçildiğinde ad beş kez
   // tekrarlanmasın, tek başlık altında toplansın.
   const byNamespace = new Map<string, { target: OcpFetchTarget; index: number }[]>();
-  targets.forEach((target, index) => {
+  for (const [index, target] of targets.entries()) {
     if (!byNamespace.has(target.namespace)) {
       byNamespace.set(target.namespace, []);
     }
     byNamespace.get(target.namespace)!.push({ target, index });
-  });
+  }
 
   return (
     <div className="rounded-xl border border-[var(--accent)]/30 bg-[var(--bg-elevated)] p-3 space-y-2">

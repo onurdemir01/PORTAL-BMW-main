@@ -111,13 +111,13 @@ async function reloadMaskRules() {
     davranisDenetle(a.row.pattern, a.flags)
   );
   const compiled = [];
-  adaylar.forEach((a, i) => {
+  for (const [i, a] of adaylar.entries()) {
     if (sinamalar[i].ok) {
       compiled.push(a.kural);
     } else {
       reddedilen.push({ name: a.row.name, sebep: sinamalar[i].sebep });
     }
-  });
+  }
   for (const r of reddedilen) {
     console.warn(`[Masker] kural UYGULANMIYOR (${r.name}):`, r.sebep);
   }

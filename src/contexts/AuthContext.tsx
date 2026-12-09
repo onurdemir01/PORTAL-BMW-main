@@ -562,12 +562,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Sekmeye donus: once saati esitle (baska sekme uzatmis olabilir), sonra etkinlik.
       void saat.tazele().then(etkin);
     };
-    ETKINLIK_OLAYLARI.forEach((e) =>
-      window.addEventListener(e, handle, { passive: true, capture: true })
-    );
+    for (const e of ETKINLIK_OLAYLARI) {
+      window.addEventListener(e, handle, { passive: true, capture: true });
+    }
     document.addEventListener('visibilitychange', gorunurluk);
     return () => {
-      ETKINLIK_OLAYLARI.forEach((e) => window.removeEventListener(e, handle, { capture: true }));
+      for (const e of ETKINLIK_OLAYLARI) {
+        window.removeEventListener(e, handle, { capture: true });
+      }
       document.removeEventListener('visibilitychange', gorunurluk);
     };
   }, [user, oturumDustu, saat]);

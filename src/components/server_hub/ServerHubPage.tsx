@@ -2412,7 +2412,9 @@ function HostsTab({
   const products = useMemo(() => {
     const s = new Set<string>();
     for (const h of data?.hosts || []) {
-      h.products.forEach((p) => s.add(p));
+      for (const p of h.products) {
+        s.add(p);
+      }
     }
     return [...s].sort((a, b) => a.localeCompare(b));
   }, [data]);
@@ -4510,9 +4512,9 @@ function bulguKolonlari(
       suzgec: 'bit',
       deger: (f) => autoStartFix(f),
       hucre: (f) => {
-        const elleHucre = elle ? (
+        const elleHucre = elle && (
           <ElleKontrolHucresi f={f} onAc={elle.ac} onGeriAl={elle.geriAl} />
-        ) : null;
+        );
         const asHucre = autoStartHucresi(f);
         if (!elleHucre) {
           return asHucre;
@@ -4630,6 +4632,28 @@ function PanelAcildi({
     onAcildi();
   }, []);
   return <>{children}</>;
+}
+
+/** "Elle doğrulananlar" düğmesinin iki hâli (görünüm açık / kapalı). */
+function elleDugmesi(
+  acik: boolean,
+  sayi: number
+): { title: string; metin: string; birim: string; stil: React.CSSProperties } {
+  if (acik) {
+    return {
+      title: 'Etkin bulgulara dön',
+      metin: '← Etkin bulgular',
+      birim: 'elle doğrulanan bulgu',
+      stil: { borderColor: 'var(--accent)', color: 'var(--accent)' }
+    };
+  }
+  return {
+    title:
+      'Elle kontrol edilip "burada bulgu yok" diye kaydedilen bulgular (sayılmaz); not, kim, ne zaman ve Geri al',
+    metin: `Elle doğrulananlar (${fmtNumber(sayi)})`,
+    birim: 'bulgu',
+    stil: {}
+  };
 }
 
 export function FindingsTab({
@@ -4810,6 +4834,10 @@ export function FindingsTab({
     );
   }, [all, qErtelenmis, area, code, sev, product, envGroup, fCls, elleGoster]);
   const elleSayisi = useMemo(() => all.filter((f) => f.elleKontrol).length, [all]);
+  const elleDugme = elleDugmesi(elleGoster, elleSayisi);
+  const elleDegistir = useCallback(() => setElleGoster((x) => !x), []);
+  const elleKapat = useCallback(() => setElleForm(null), []);
+  const elleYenile = useCallback(() => void load(true), [load]);
   // Satir anahtari: bulgunun tum listedeki sirasi (ayni sunucuda ayni kod birden cok kez olabilir).
   const anahtarOf = useMemo(
     () => new Map((data?.findings || []).map((f, i) => [f, `${f.host}|${f.code}|${i}`])),
@@ -4865,22 +4893,17 @@ export function FindingsTab({
       <TaramadanDusenBandi td={data?.taramadanDusen} />
       <SemaBandi su={data?.schemaUnknown} />
       {data?.elleKontrol?.okunamadi && (
-        <div
-          role="status"
-          className="px-3 py-2 text-xs rounded-lg border"
+        <output
+          className="block px-3 py-2 text-xs rounded-lg border"
           style={{ borderColor: 'var(--status-warning)', color: 'var(--text-primary)' }}
           data-testid="bulgu-elle-okunamadi"
         >
           Elle kontrol kayıtları okunamadı — "bulgu yok" işaretleri uygulanmadı; işaretli bulgular
           şu an yeniden sayılıyor. Biraz sonra yenileyin.
-        </div>
+        </output>
       )}
       {elleForm && (
-        <ElleKontrolPenceresi
-          f={elleForm}
-          onClose={() => setElleForm(null)}
-          onKaydedildi={() => void load(true)}
-        />
+        <ElleKontrolPenceresi f={elleForm} onClose={elleKapat} onKaydedildi={elleYenile} />
       )}
       <KodGorunurSaglayici goster={kodGoster} ad={kodAdi}>
         <div className="flex flex-wrap items-center gap-2">
@@ -4975,23 +4998,16 @@ export function FindingsTab({
           </select>
           <button
             type="button"
-            onClick={() => setElleGoster((x) => !x)}
+            onClick={elleDegistir}
             aria-pressed={elleGoster}
-            title={
-              elleGoster
-                ? 'Etkin bulgulara dön'
-                : 'Elle kontrol edilip "burada bulgu yok" diye kaydedilen bulgular (sayılmaz); not, kim, ne zaman ve Geri al'
-            }
+            title={elleDugme.title}
             className="h-8 px-2 text-xs border rounded-lg"
-            style={{
-              ...selStyle,
-              ...(elleGoster ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : {})
-            }}
+            style={{ ...selStyle, ...elleDugme.stil }}
           >
-            {elleGoster ? '← Etkin bulgular' : `Elle doğrulananlar (${fmtNumber(elleSayisi)})`}
+            {elleDugme.metin}
           </button>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {fmtNumber(rows.length)} {elleGoster ? 'elle doğrulanan bulgu' : 'bulgu'} ·{' '}
+            {fmtNumber(rows.length)} {elleDugme.birim} ·{' '}
             {fmtNumber(new Set(rows.map((f) => f.host)).size)} sunucu
             {data?.latestScan ? ` · son tarama ${data.latestScan}` : ''}
           </span>

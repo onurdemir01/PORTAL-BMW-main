@@ -109,7 +109,7 @@ async function getNamespaces({ env, tenant, clusterNames }) {
       addCluster(ns, c);
     }
   }
-  cachedPerCluster.forEach((out, i) => {
+  for (const [i, out] of cachedPerCluster.entries()) {
     for (const ns of out.items || []) {
       if (!sources[ns]) {
         sources[ns] = 'discovery';
@@ -117,7 +117,7 @@ async function getNamespaces({ env, tenant, clusterNames }) {
       // onbellek cluster BASINA okunur; indis = cluster
       addCluster(ns, clusters[i]);
     }
-  });
+  }
 
   // Namespace basina uygulama SAYISI: envanterden gelir (tek GROUP BY). Onbellekten gelen
   // namespace'ler icin sayi bilinmez — `undefined` kalir ve onyuz "bilinmiyor" gosterir;
@@ -183,7 +183,7 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
       addCluster(it.name, c);
     }
   }
-  cachedPerCluster.forEach((out, i) => {
+  for (const [i, out] of cachedPerCluster.entries()) {
     for (const it of out.items || []) {
       if (!it?.name) {
         continue;
@@ -195,7 +195,7 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
       }
       addCluster(it.name, clusters[i]);
     }
-  });
+  }
 
   const anyCache = cachedPerCluster.find((c) => c.cached) || EMPTY;
   const freshness = mergeFreshness(inv, anyCache);

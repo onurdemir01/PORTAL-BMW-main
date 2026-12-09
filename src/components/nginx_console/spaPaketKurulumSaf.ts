@@ -116,7 +116,9 @@ export function secimHedefleri(a: PaketAday, filolar: readonly PaketFiloId[]): s
   const s = new Set<string>();
   for (const f of a.filolar ?? []) {
     if (filolar.includes(f.id)) {
-      f.hedefler.forEach((h) => s.add(h));
+      for (const h of f.hedefler) {
+        s.add(h);
+      }
     }
   }
   return [...s].sort((x, y) => x.localeCompare(y));

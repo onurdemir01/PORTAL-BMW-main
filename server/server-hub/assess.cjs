@@ -53,8 +53,13 @@ const SEV = { ok: 0, info: 1, warning: 2, danger: 3 };
 // olabilir, anahtar degismemeli). Ayni sunucuda ayni anahtar birden cok kez cikarsa metin ozetiyle ayrilir.
 // IMZA bulgunun O ANKI kanitidir (alan + kod + son metin): metin degisirse (yeni deger, bayat kanit, sema
 // okunamadi eki) isaret DUSER ve bulgu yeniden sayilir; eski dogrulama yeni duruma sessizce uygulanmaz.
-const md5 = (s) => require('node:crypto').createHash('md5').update(String(s)).digest('hex');
+// Ozet: sha256'nin ilk 32 hex'i (depo CHAR(32); guvenlik amacli degil, kimlik / degisiklik izi).
+const ozet = (s) =>
+  require('node:crypto').createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
 const ANAHTAR_MAX = 400;
+const OZET_KISA = 8;
+// Kesilen anahtarin sonuna '~' + tam ozet (32) eklenir.
+const KESME_PAYI = 33;
 
 function bulguHedefi(f) {
   const x = f.fix || {};
@@ -63,28 +68,48 @@ function bulguHedefi(f) {
     .join('/');
 }
 
+/** Uzun anahtar: basi korunur, sonuna tam ozet eklenir (tekil kalir). */
+function anahtarSinirla(k) {
+  if (k.length <= ANAHTAR_MAX) {
+    return k;
+  }
+  return `${k.slice(0, ANAHTAR_MAX - KESME_PAYI)}~${ozet(k)}`;
+}
+
 /** Sunucunun bulgularina f.anahtar yazar (saf; ayni girdide ayni anahtarlar). */
 function bulguAnahtarla(host, F) {
-  const taban = F.map(
-    (f) => `${String(host || '').toUpperCase()}|${f.area}|${f.code}|${bulguHedefi(f)}`
-  );
+  const sunucu = String(host || '').toUpperCase();
+  const taban = F.map((f) => `${sunucu}|${f.area}|${f.code}|${bulguHedefi(f)}`);
   const say = new Map();
   for (const t of taban) {
     say.set(t, (say.get(t) || 0) + 1);
   }
   const gorulen = new Map();
-  F.forEach((f, i) => {
-    let k = say.get(taban[i]) > 1 ? `${taban[i]}#${md5(f.text).slice(0, 8)}` : taban[i];
+  for (const [i, f] of F.entries()) {
+    let k = taban[i];
+    if (say.get(k) > 1) {
+      k = `${k}#${ozet(f.text).slice(0, OZET_KISA)}`;
+    }
     const n = (gorulen.get(k) || 0) + 1;
     gorulen.set(k, n);
     if (n > 1) {
       k = `${k}#${n}`;
     }
-    f.anahtar = k.length > ANAHTAR_MAX ? `${k.slice(0, ANAHTAR_MAX - 33)}~${md5(k)}` : k;
-  });
+    f.anahtar = anahtarSinirla(k);
+  }
 }
 
-const bulguImzasi = (f) => md5(`${f.area}\n${f.code}\n${f.text}`);
+/** Duz liste satirina katman sonucu (yalniz varsa; bos alan eklenmez). */
+function elleAlanlariniTasi(hedef, f) {
+  if (f.elleKontrol) {
+    hedef.elleKontrol = f.elleKontrol;
+  }
+  if (f.elleKontrolGecersiz) {
+    hedef.elleKontrolGecersiz = f.elleKontrolGecersiz;
+  }
+}
+
+const bulguImzasi = (f) => ozet(`${f.area}\n${f.code}\n${f.text}`);
 
 /**
  * Elle kontrol katmani (saf). kontroller: Map(anahtar -> { imza, aciklama, isaretleyen, zaman }) ya da
@@ -95,20 +120,19 @@ const bulguImzasi = (f) => md5(`${f.area}\n${f.code}\n${f.text}`);
 function elleKontrolUygula(F, kontroller) {
   for (const f of F) {
     f.imza = bulguImzasi(f);
-    const k = kontroller ? kontroller.get(f.anahtar) : null;
-    if (!k) {
-      continue;
-    }
-    const kayit = {
-      kim: k.isaretleyen || null,
-      zaman: k.zaman || null,
-      aciklama: k.aciklama || ''
-    };
-    if (k.imza === f.imza) {
-      f.elleKontrol = { ...kayit, oncekiSeviye: f.severity };
-      f.severity = 'ok';
-    } else {
-      f.elleKontrolGecersiz = kayit;
+    const k = kontroller?.get(f.anahtar);
+    if (k) {
+      const kayit = {
+        kim: k.isaretleyen || null,
+        zaman: k.zaman || null,
+        aciklama: k.aciklama || ''
+      };
+      if (k.imza === f.imza) {
+        f.elleKontrol = { ...kayit, oncekiSeviye: f.severity };
+        f.severity = 'ok';
+      } else {
+        f.elleKontrolGecersiz = kayit;
+      }
     }
   }
 }
@@ -3923,10 +3947,9 @@ function flattenFindings(hosts) {
         ...(f.code === 'SUNUCU_RETIRE_ADAYI' ? { sunucuRetire: f.sunucuRetire } : {}),
         // Elle kontrol (2026-12-09): kimlik + imza (istemci yazarken geri gonderir) ve katman sonucu.
         anahtar: f.anahtar,
-        imza: f.imza,
-        ...(f.elleKontrol ? { elleKontrol: f.elleKontrol } : {}),
-        ...(f.elleKontrolGecersiz ? { elleKontrolGecersiz: f.elleKontrolGecersiz } : {})
+        imza: f.imza
       });
+      elleAlanlariniTasi(out.at(-1), f);
     }
   }
   out.sort(

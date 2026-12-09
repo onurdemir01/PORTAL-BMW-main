@@ -146,11 +146,11 @@ async function varOlanTablolar(query) {
   );
   const satir = r?.recordset?.[0] || {};
   const set = new Set();
-  adlar.forEach((t, i) => {
+  for (const [i, t] of adlar.entries()) {
     if (satir[`t${i}`] != null) {
       set.add(t);
     }
-  });
+  }
   return set;
 }
 

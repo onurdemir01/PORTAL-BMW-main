@@ -209,7 +209,7 @@
       },
       {
         "ad": "Self Servis taşıma - süren iş kontrolü",
-        "dosya": "server/ansible/ss-tasima.cjs:739"
+        "dosya": "server/ansible/ss-tasima.cjs:741"
       }
     ],
     "saklama": "yok (sinirsiz buyur); ekran son 30-90 günü gösterir",
@@ -303,7 +303,7 @@
       },
       {
         "ad": "Self Servis taşıma",
-        "dosya": "server/ansible/ss-tasima.cjs:742"
+        "dosya": "server/ansible/ss-tasima.cjs:744"
       }
     ],
     "saklama": "anlik goruntu (şablon başına tek satır)",
@@ -356,7 +356,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis taşıma (kopyala/geri al)",
-        "dosya": "server/ansible/ss-tasima.cjs:928",
+        "dosya": "server/ansible/ss-tasima.cjs:930",
         "nasil": "upsert / DELETE (:704)",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -396,7 +396,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis taşıma",
-        "dosya": "server/ansible/ss-tasima.cjs:925",
+        "dosya": "server/ansible/ss-tasima.cjs:927",
         "nasil": "INSERT",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -432,7 +432,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis taşıma",
-        "dosya": "server/ansible/ss-tasima.cjs:916",
+        "dosya": "server/ansible/ss-tasima.cjs:918",
         "nasil": "UPDATE awx sunucu/şablon",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -468,7 +468,7 @@
       {
         "tur": "portal",
         "ad": "Taşıma uygula/geri al",
-        "dosya": "server/ansible/ss-tasima.cjs:950",
+        "dosya": "server/ansible/ss-tasima.cjs:952",
         "nasil": "INSERT / UPDATE",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -937,7 +937,7 @@
       {
         "tur": "portal",
         "ad": "Toplu Restart uçları ve yürütücüsü (tur RESTART)",
-        "dosya": "server/server-hub/toplu-restart.cjs:542",
+        "dosya": "server/server-hub/toplu-restart.cjs:544",
         "nasil": "per-batch INSERT; durum, kira ve sayım UPDATE'leri (:1048)",
         "ne_zaman": "Admin toplu restart açınca / onaylayınca / iptal edince; yürütücü 10 sn'de bir"
       }
@@ -949,7 +949,7 @@
       },
       {
         "ad": "Toplu Restart sekmesi (durum, liste)",
-        "dosya": "server/server-hub/toplu-restart.cjs:325"
+        "dosya": "server/server-hub/toplu-restart.cjs:327"
       }
     ],
     "saklama": "Silinmez (denetim izi; satır sayısı toplu iş başına bir).",
@@ -973,7 +973,7 @@
       {
         "tur": "portal",
         "ad": "Toplu Restart uçları ve yürütücüsü (tur RESTART)",
-        "dosya": "server/server-hub/toplu-restart.cjs:577",
+        "dosya": "server/server-hub/toplu-restart.cjs:579",
         "nasil": "toplu iş açılınca INSERT (ek JSON: grup, uygulama, maskeli fark, önceki loaded_at / süreç başlangıcı); önizleme / restart / doğrulama taraması sonucu UPDATE (:1060)",
         "ne_zaman": "Toplu restart açılınca; yürütücü 10 sn'de bir"
       }
@@ -985,7 +985,7 @@
       },
       {
         "ad": "Toplu Restart sekmesi ve JVM kilidi (auto-start uçları restart süren JVM'de 409)",
-        "dosya": "server/server-hub/toplu-restart.cjs:451"
+        "dosya": "server/server-hub/toplu-restart.cjs:453"
       }
     ],
     "saklama": "Silinmez (toplu iş başına en çok limit:toplu_autostart / limit:toplu_restart satır).",
@@ -2374,7 +2374,7 @@
       },
       {
         "ad": "Self Servis taşıma / geri alma: bekleyen OCO engeli (kilitli okuma :676/:731, THROW 51003/51013)",
-        "dosya": "server/ansible/ss-tasima.cjs:734"
+        "dosya": "server/ansible/ss-tasima.cjs:736"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -3497,15 +3497,15 @@
       {
         "tur": "portal",
         "ad": "Server Hub bulgu elle kontrol isaretle/geri al",
-        "dosya": "server/server-hub/bulgu-kontrol.cjs:73",
-        "nasil": "anahtar basina upsert (INSERT :77), geri almada DELETE (:72)",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:84",
+        "nasil": "anahtar basina upsert (INSERT :88), geri almada DELETE (:82)",
         "ne_zaman": "Admin elle (Bulgular sekmesi)"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Server Hub degerlendirmesi (elle kontrol katmani)",
-        "dosya": "server/server-hub/bulgu-kontrol.cjs:28"
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:44"
       }
     ],
     "saklama": "anlik goruntu",
@@ -3522,7 +3522,7 @@
       {
         "tur": "portal",
         "ad": "Server Hub bulgu elle kontrol",
-        "dosya": "server/server-hub/bulgu-kontrol.cjs:85",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:111",
         "nasil": "her isaretlemede INSERT",
         "ne_zaman": "Admin eylemi"
       }
@@ -3530,7 +3530,7 @@
     "okuyanlar": [
       {
         "ad": "Bulgu elle kontrol gecmisi",
-        "dosya": "server/server-hub/bulgu-kontrol.cjs:98"
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:122"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -3653,7 +3653,7 @@
       },
       {
         "ad": "Self Servis taşıma / geri alma: bekleyen Smart engeli (kilitli okuma :673/:728, THROW 51002/51012)",
-        "dosya": "server/ansible/ss-tasima.cjs:726"
+        "dosya": "server/ansible/ss-tasima.cjs:728"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -4410,7 +4410,7 @@
       },
       {
         "ad": "BMW Hub > Ürün Sorgu (/api/selfservice/urun-check)",
-        "dosya": "server/selfservice/urun-sorgu.cjs:385"
+        "dosya": "server/selfservice/urun-sorgu.cjs:387"
       },
       {
         "ad": "Yuk Testi (hedef/yuk makinesi kapisi)",
@@ -4503,7 +4503,7 @@
       },
       {
         "ad": "BMW Hub > Ürün Sorgu (/api/selfservice/urun-check): IP -> host",
-        "dosya": "server/selfservice/urun-sorgu.cjs:339"
+        "dosya": "server/selfservice/urun-sorgu.cjs:341"
       },
       {
         "ad": "LB IP kurallari (Exclude List)",
@@ -6123,7 +6123,7 @@
       },
       {
         "ad": "Server Hub değerlendirme (boşta IP)",
-        "dosya": "server/server-hub/assess.cjs:817",
+        "dosya": "server/server-hub/assess.cjs:841",
         "uzerinden": "server/server-hub/index.cjs"
       },
       {
@@ -6231,7 +6231,7 @@
       },
       {
         "ad": "Server Hub değerlendirme",
-        "dosya": "server/server-hub/assess.cjs:556",
+        "dosya": "server/server-hub/assess.cjs:580",
         "uzerinden": "server/server-hub/index.cjs"
       }
     ],

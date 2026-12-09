@@ -338,9 +338,9 @@ function satirlar(liste: UygulamaKarsilastirmasi[]): Satir[] {
     if (!u.gruplar.length) {
       out.push({ anahtar: u.ad, u, g: null, ilk: true });
     }
-    u.gruplar.forEach((g, i) =>
-      out.push({ anahtar: `${u.ad}|${g.ortam}|${g.nesil}`, u, g, ilk: i === 0 })
-    );
+    for (const [i, g] of u.gruplar.entries()) {
+      out.push({ anahtar: `${u.ad}|${g.ortam}|${g.nesil}`, u, g, ilk: i === 0 });
+    }
   }
   return out;
 }

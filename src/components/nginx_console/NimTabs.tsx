@@ -977,7 +977,9 @@ export function InstancesTab({
                   checked={allChecked}
                   onChange={(e) => {
                     const s = new Set(checked);
-                    view.forEach((h) => (e.target.checked ? s.add(h.host) : s.delete(h.host)));
+                    for (const h of view) {
+                      e.target.checked ? s.add(h.host) : s.delete(h.host);
+                    }
                     setChecked(s);
                   }}
                   aria-label="sayfadakileri seç"

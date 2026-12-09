@@ -199,12 +199,12 @@ async function snapshotTable(def, now = new Date()) {
     const slice = toOpen.slice(i, i + INSERT_BATCH);
     const values = [];
     const params = [];
-    slice.forEach((key, j) => {
+    for (const [j, key] of slice.entries()) {
       const b = j * 5;
       values.push(`($${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5})`);
       const cur = src.get(key);
       params.push(name, key, cur.hash, cur.json, now);
-    });
+    }
     await db().query(
       `INSERT INTO inventory_history (table_name, row_key, row_hash, row_json, valid_from)
        VALUES ${values.join(', ')}`,

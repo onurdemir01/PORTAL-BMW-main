@@ -13,14 +13,29 @@ import { fmtDateTime } from '@/utils/datetime';
 export type ElleSatir = ShElleKontrolAlanlari & { host: string; code: string; text: string };
 
 const NOT_ALT = 5;
+const KENAR = 'var(--border)';
+const SOLUK: React.CSSProperties = { color: 'var(--text-muted)' };
+const KUCUK_DUGME = 'px-1.5 py-0.5 text-[10px] border rounded';
 
 /** Bulgular süzgeci: varsayılan görünümde elle doğrulananlar gizli; "Elle doğrulananlar" yalnız onları gösterir. */
 export function elleSuzgec(f: ShElleKontrolAlanlari, elleGoster: boolean): boolean {
-  return elleGoster ? !!f.elleKontrol : !f.elleKontrol;
+  return elleGoster === Boolean(f.elleKontrol);
 }
 
-const kimZaman = (k: { kim: string | null; zaman: string | null }) =>
-  `${k.kim || '?'}${k.zaman ? ` · ${fmtDateTime(k.zaman)}` : ''}`;
+function kimZaman(k: { kim: string | null; zaman: string | null }): string {
+  const kim = k.kim || '?';
+  if (!k.zaman) {
+    return kim;
+  }
+  return `${kim} · ${fmtDateTime(k.zaman)}`;
+}
+
+function hataMetni(e: unknown): string {
+  if (e instanceof Error) {
+    return e.message;
+  }
+  return String(e);
+}
 
 /** Not penceresi: zorunlu not (en az 5 karakter) ile "burada bulgu yok" kaydı. */
 export function ElleKontrolPenceresi({
@@ -48,11 +63,15 @@ export function ElleKontrolPenceresi({
       onClose();
     } catch (e) {
       // 409 (bulgu kalktı / kanıt değişti) ve 424 (kayıtlar okunamadı) metni sunucudan gelir.
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(hataMetni(e));
     } finally {
       setMesgul(false);
     }
   };
+  let kaydetMetni = 'Bulgu yok olarak kaydet';
+  if (mesgul) {
+    kaydetMetni = 'Kaydediliyor…';
+  }
   return (
     <Modal
       open
@@ -70,12 +89,12 @@ export function ElleKontrolPenceresi({
             disabled={!yeterli || mesgul || !f.anahtar || !f.imza}
             onClick={kaydet}
           >
-            {mesgul ? 'Kaydediliyor…' : 'Bulgu yok olarak kaydet'}
+            {kaydetMetni}
           </button>
           <button
             type="button"
             className="px-3 py-1.5 text-xs rounded-lg border"
-            style={{ borderColor: 'var(--border)' }}
+            style={{ borderColor: KENAR }}
             onClick={onClose}
           >
             İptal
@@ -87,14 +106,14 @@ export function ElleKontrolPenceresi({
         <p className="break-words" style={{ color: 'var(--text-secondary)' }}>
           {f.text}
         </p>
-        <p style={{ color: 'var(--text-muted)' }}>
+        <p style={SOLUK}>
           Bulgu bu sunucuda elle kontrol edildi ve sorun yoksa kaydedin: hiçbir sayaçta, kartta ya
           da sunucu durumunda sayılmaz, Bulgular'da "Elle doğrulananlar" süzgecinde görünür.
           Bulgunun verisi değişirse işaret kendiliğinden düşer ve bulgu yeniden sayılır.
         </p>
         <label className="block">
           <span className="font-semibold">Neye bakıldı, neden bulgu yok?</span>{' '}
-          <span style={{ color: 'var(--text-muted)' }}>(zorunlu, en az {NOT_ALT} karakter)</span>
+          <span style={SOLUK}>(zorunlu, en az {NOT_ALT} karakter)</span>
           <textarea
             value={not}
             onChange={(e) => setNot(e.target.value)}
@@ -102,7 +121,7 @@ export function ElleKontrolPenceresi({
             maxLength={1000}
             aria-label="Elle kontrol notu"
             className="mt-1 w-full px-2 py-1.5 border rounded-lg"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg-surface)' }}
+            style={{ borderColor: KENAR, background: 'var(--bg-surface)' }}
           />
         </label>
       </div>
@@ -116,7 +135,6 @@ export function ElleKontrolHucresi<T extends ElleSatir>({
   onAc,
   onGeriAl
 }: Readonly<{ f: T; onAc: (f: T) => void; onGeriAl: (f: T) => void }>) {
-  const soluk: React.CSSProperties = { color: 'var(--text-muted)' };
   if (!f.anahtar || !f.imza) {
     return null;
   }
@@ -127,7 +145,7 @@ export function ElleKontrolHucresi<T extends ElleSatir>({
         <span title={`Not: ${k.aciklama}`} style={{ color: 'var(--status-success)' }}>
           ✓ elle doğrulandı · bulgu yok
         </span>
-        <span className="text-[10px]" style={soluk}>
+        <span className="text-[10px]" style={SOLUK}>
           {kimZaman(k)}
         </span>
         <button
@@ -136,8 +154,8 @@ export function ElleKontrolHucresi<T extends ElleSatir>({
             e.stopPropagation();
             onGeriAl(f);
           }}
-          className="px-1.5 py-0.5 text-[10px] border rounded"
-          style={{ borderColor: 'var(--border)' }}
+          className={KUCUK_DUGME}
+          style={{ borderColor: KENAR }}
         >
           Geri al
         </button>
@@ -149,7 +167,7 @@ export function ElleKontrolHucresi<T extends ElleSatir>({
       {f.elleKontrolGecersiz && (
         <span
           className="text-[10px]"
-          style={soluk}
+          style={SOLUK}
           data-testid="bulgu-elle-gecersiz"
           title={`Not: ${f.elleKontrolGecersiz.aciklama}`}
         >
@@ -164,8 +182,8 @@ export function ElleKontrolHucresi<T extends ElleSatir>({
           onAc(f);
         }}
         title="Bu bulgu elle kontrol edildi ve sorun yok: sayılmasın (not zorunlu)"
-        className="px-1.5 py-0.5 text-[10px] border rounded"
-        style={{ borderColor: 'var(--border)' }}
+        className={KUCUK_DUGME}
+        style={{ borderColor: KENAR }}
       >
         Bulgu yok (elle)…
       </button>
@@ -201,7 +219,7 @@ export async function elleKontrolGeriAl(
     toast.success('Elle kontrol geri alındı: bulgu yeniden sayılıyor.');
     sonra();
   } catch (e) {
-    toast.error(e instanceof Error ? e.message : String(e));
+    toast.error(hataMetni(e));
   }
 }
 
