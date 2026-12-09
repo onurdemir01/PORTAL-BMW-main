@@ -48,12 +48,19 @@ test(`${OCP_FETCH}: dzdo / staging kullanicisi / mod ayari GECMEZ (legacy modeli
 
 test(`${OCP_FETCH}: arsiv DOGRUDAN staging yoluna yazilir, ara kopyalama yok`, () => {
   const src = code(OCP_FETCH);
+  // 2026-12-09: arsiv koleksiyon modulu yerine yorumlayicinin zipfile'i (argv'nin hedef ogesi); hedef yine
+  // DOGRUDAN birimin staging / fallback yolu (gecici .part ayni dizinde, ara dizin / kopya yok).
+  const gorev = (ad) => src.split(/\n\s*- name:/).find((b) => b.includes(ad)) || '';
   assert.match(
-    src,
-    /dest: "\{\{ item\.staging_archive_path \}\}"/,
+    gorev('Create each unit archive directly in the staging directory'),
+    /argv:[\s\S]*?- "\{\{ item\.work_dir \}\}"\s*\n\s*- "\{\{ item\.staging_archive_path \}\}"/,
     'staging arsivi dogrudan hedefe yazilmali'
   );
-  assert.match(src, /dest: "\{\{ item\.fallback_archive_path \}\}"/, 'fallback yolu korunmali');
+  assert.match(
+    gorev('Create fallback archives for units staging could not take'),
+    /argv:[\s\S]*?- "\{\{ item\.work_dir \}\}"\s*\n\s*- "\{\{ item\.fallback_archive_path \}\}"/,
+    'fallback yolu korunmali'
+  );
 });
 
 test(`${OCP_FETCH}: staging dizinini OLUSTURMAYA calisan gorev yok (legacy paritesi)`, () => {
