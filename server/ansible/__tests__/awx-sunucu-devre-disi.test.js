@@ -18,6 +18,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { randomUUID } = require('node:crypto');
+const { setTimeout: bekle } = require('node:timers/promises');
 
 const { bagimlilikOzeti, _ENGELLER } = require('../awx-sunucu-bagimlilik.cjs');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
@@ -122,7 +125,7 @@ test('AD2b Retirement ucus sahipligi guncel registry konumundan bagimsizdir', as
   assert.match(sql, /OR w\.awxServerId IS NULL/);
   assert.match(
     sql,
-    /w\.status = 'restoring' AND \(w\.sunucuIsi IS NULL OR w\.sunucuIsi <> w\.jobId\)/
+    /w\.status = 'restoring' AND \(w\.jobId IS NULL OR w\.sunucuIsi IS NULL OR w\.sunucuIsi <> w\.jobId\)/
   );
   assert.match(
     sql,
@@ -130,6 +133,152 @@ test('AD2b Retirement ucus sahipligi guncel registry konumundan bagimsizdir', as
     "web isi hedef 'stopped' oldugunda status filtresinin disinda sayilmiyor"
   );
 });
+
+test(
+  'AD2c Retirement sahipligi gercek SQL Server ile',
+  {
+    skip: process.env.PORTAL_TEST_MSSQL !== '1' && 'PORTAL_TEST_MSSQL=1 ve yerel Docker gerekli',
+    timeout: 180000
+  },
+  async (t) => {
+    const image = 'mcr.microsoft.com/mssql/server:2022-latest';
+    const soket = execFileSync(
+      'docker',
+      ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'],
+      {
+        encoding: 'utf8',
+        timeout: 5000
+      }
+    ).trim();
+    assert.match(soket, /^unix:\/\/\//, 'yerel Docker Unix soketi gerekli');
+    const env = { ...process.env };
+    delete env.DOCKER_CONTEXT;
+    delete env.DOCKER_HOST;
+    const parola = sahteSir('MSSQL-Fixture');
+    const docker = (args) =>
+      execFileSync('docker', ['--host', soket, ...args], {
+        encoding: 'utf8',
+        timeout: 30000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...env, MSSQL_SA_PASSWORD: parola, SQLCMDPASSWORD: parola }
+      });
+    const ad = `portal-retirement-test-${randomUUID()}`;
+    docker([
+      'run',
+      '--detach',
+      '--pull=never',
+      '--platform',
+      'linux/amd64',
+      '--network',
+      'none',
+      '--name',
+      ad,
+      '-e',
+      'ACCEPT_EULA=Y',
+      '-e',
+      'MSSQL_PID=Developer',
+      '-e',
+      'MSSQL_SA_PASSWORD',
+      image
+    ]);
+    t.after(() => docker(['rm', '-f', ad]));
+    const sql = (metin) =>
+      docker([
+        'exec',
+        '-e',
+        'SQLCMDPASSWORD',
+        ad,
+        '/opt/mssql-tools18/bin/sqlcmd',
+        '-S',
+        'localhost',
+        '-U',
+        'sa',
+        '-d',
+        'tempdb',
+        '-C',
+        '-b',
+        '-h',
+        '-1',
+        '-W',
+        '-Q',
+        `SET NOCOUNT ON; ${metin}`
+      ]).trim();
+    const son = Date.now() + 120000;
+    for (;;) {
+      try {
+        sql('SELECT 1;');
+        break;
+      } catch (err) {
+        if (docker(['inspect', '--format', '{{.State.Running}}', ad]).trim() !== 'true') {
+          throw new Error('SQL Server test container stopped before readiness', { cause: err });
+        }
+        if (Date.now() >= son) {
+          throw err;
+        }
+        await bekle(1000);
+      }
+    }
+    sql(`
+      CREATE TABLE retirement_targets (status NVARCHAR(32), host NVARCHAR(255), app_name NVARCHAR(255),
+        jboss_gen INT, last_job_id BIGINT, delete_job_id BIGINT, rollback_job_id BIGINT, web_result_json NVARCHAR(MAX));
+      CREATE TABLE ansible_job_history (job_id BIGINT, awx_server_id INT, template_name NVARCHAR(255), params NVARCHAR(MAX));
+      CREATE TABLE ansible_playbook_registry (key_name NVARCHAR(255), awx_server_id INT);
+      INSERT INTO ansible_playbook_registry VALUES ('app_retirement_stop', 2);
+    `);
+    const { _adaptSql } = require('../../db/index.cjs');
+    const sorgu = _adaptSql(_ENGELLER.find((e) => e.anahtar === 'retirement').sql);
+    const dene = (kur, beklenen, sqlMetni = sorgu) => {
+      const cikti = sql(`
+        DELETE FROM retirement_targets;
+        DELETE FROM ansible_job_history;
+        ${kur}
+        DECLARE @p1 INT = 1; ${sqlMetni};
+        SET @p1 = 2; ${sqlMetni};
+      `);
+      assert.deepEqual(cikti.split(/\s+/), beklenen.map(String));
+    };
+    const stop =
+      "INSERT INTO retirement_targets VALUES ('stopping','HOST1','APP1',7,42,NULL,NULL,NULL);";
+    dene(
+      `${stop}
+      INSERT INTO ansible_job_history VALUES
+        (42,1,'Retirement: STOP JBoss',N'{"plan_only":false,"target_host":"host1","application":"app1","jboss_gen":7}'),
+        (42,2,'Retirement: STOP JBoss',N'{"plan_only":false,"target_host":"host2","application":"app1","jboss_gen":7}');
+    `,
+      [1, 0]
+    );
+    dene(
+      `${stop}
+      INSERT INTO ansible_job_history VALUES
+        (42,1,'Retirement: STOP JBoss',N'{"plan_only":false,"rt_hedefler":[{"host":"host1","application":"app1","jboss_gen":7}]}');
+    `,
+      [1, 0]
+    );
+    dene(stop, [1, 1]);
+    dene(
+      "INSERT INTO retirement_targets VALUES ('stop_scheduled','HOST1','APP1',7,NULL,NULL,NULL,NULL);",
+      [0, 1]
+    );
+    dene(
+      `INSERT INTO retirement_targets VALUES
+      ('stopped','HOST1','APP1',7,NULL,NULL,NULL,N'[{"status":"running","jobId":7,"awxServerId":1}]'),
+      ('active','HOST1','APP1',7,NULL,NULL,NULL,N'[{"status":"restoring","jobId":8,"awxServerId":1,"sunucuIsi":8}]');
+    `,
+      [2, 0]
+    );
+    dene(
+      `INSERT INTO retirement_targets VALUES
+      ('active','HOST1','APP1',7,NULL,NULL,NULL,N'[{"status":"restoring","jobId":8,"awxServerId":1,"sunucuIsi":9}]');
+    `,
+      [1, 1]
+    );
+    const isNoEksik = `INSERT INTO retirement_targets VALUES
+      ('active','HOST1','APP1',7,NULL,NULL,NULL,N'[{"status":"restoring","awxServerId":1,"sunucuIsi":9}]');`;
+    dene(isNoEksik, [1, 1]);
+    const oncekiKosul = sorgu.replace('w.jobId IS NULL OR ', '');
+    dene(isNoEksik, [0, 0], oncekiKosul);
+  }
+);
 
 test('AD3 okunamayan sorgu sifir sayilmaz', async () => {
   const db = sahteDb((sql) => {

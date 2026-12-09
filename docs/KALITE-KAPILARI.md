@@ -14,6 +14,18 @@ Kurumsal teslimde 0 zafiyet kuralı ayrıca geçerlidir: [GUVENLIK-0-ZAFIYET.md]
 
 İlk kurulum: `npm run kur` (geliştirme araçları ve git kancaları).
 
+## Retirement SQL Server testi
+
+AWX devre dışı bırakma sorgusu, ilgili dosyalar değiştiğinde PR'daki `verify` işinde SQL Server 2022 üzerinde çalışır.
+Yerelde Linux x86-64 Docker ile aynı testi çalıştırabilirsiniz.
+
+```sh
+docker pull --platform linux/amd64 mcr.microsoft.com/mssql/server:2022-latest
+PORTAL_TEST_MSSQL=1 node --test --test-name-pattern=AD2c server/ansible/__tests__/awx-sunucu-devre-disi.test.js
+```
+
+Test geçici bir container açar, dış ağa ve host portlarına bağlamaz. Normal Node test koşusu bu entegrasyonu atlar.
+
 ## Kapılar
 
 Eşiklerin tek kaynağı: [`kalite/esikler.json`](../kalite/esikler.json).
