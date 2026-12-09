@@ -257,7 +257,7 @@ function hedefAyristir(t) {
   if (m6) {
     return { host: m6[1].toLowerCase(), port: m6[2] ? Number(m6[2]) : null };
   }
-  const m = s.match(/^\[?([^\]:]+)\]?(?::(\d+))?$/);
+  const m = /^\[?([^\]:]+)\]?(?::(\d+))?$/.exec(s);
   if (m) {
     return { host: shortHost(m[1]), port: m[2] ? Number(m[2]) : null };
   }
@@ -501,7 +501,7 @@ function assess(data, opts = {}) {
   // yalniz eski semanin kolonlari secilir; running_src / scan_ver / vhost_trust / traffic_state
   // GELMEZ. Bu durumda KAPALI kalinir: running=0 "kapali" kaniti degildir, hicbir eylem
   // onerilmez, geri alma "serbest" denmez, hazirlik "unknown"dur.
-  const semaBilinmiyor = !!(data?.schemaUnknown === true);
+  const semaBilinmiyor = data?.schemaUnknown === true;
   const byHost = new Map();
   const H = (h) => {
     const k = shortHost(h);

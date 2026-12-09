@@ -663,7 +663,7 @@ export function rvpIstekKarari(durum: string | null | undefined, req7?: number |
   switch (durum) {
     case 'var':
       return kKarar({
-        metin: req7 != null ? `istek var · ${fmtNumber(req7)}` : 'istek var',
+        metin: req7 == null ? 'istek var' : `istek var · ${fmtNumber(req7)}`,
         ton: 'iyi',
         ipucu: RVP_ISTEK_IPUCU
       });

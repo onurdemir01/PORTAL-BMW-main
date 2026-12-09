@@ -357,7 +357,7 @@ function initBranding(app) {
       return res.status(400).json({ ok: false, error: 'Geçersiz görsel verisi.' });
     }
 
-    const m = dataUrl.match(/^data:([\w/.+-]+);base64,(.+)$/);
+    const m = /^data:([\w/.+-]+);base64,(.+)$/.exec(dataUrl);
     if (!m) {
       return res.status(400).json({ ok: false, error: 'Görsel base64 data URL olmalı.' });
     }

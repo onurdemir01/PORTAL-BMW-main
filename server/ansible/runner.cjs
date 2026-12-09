@@ -3594,7 +3594,7 @@ function initAnsibleRunner(app) {
         }
         const base = f.slice(0, -5);
         // `srv_tpl.json` veya eski tek-anahtarli `tpl.json` (srv=1 varsayilir)
-        const m = base.match(/^(\d+)_(\d+)$/);
+        const m = /^(\d+)_(\d+)$/.exec(base);
         const serverId = m ? Number(m[1]) : 1;
         const templateId = m ? Number(m[2]) : Number(base);
         if (!Number.isFinite(templateId) || templateId <= 0) {

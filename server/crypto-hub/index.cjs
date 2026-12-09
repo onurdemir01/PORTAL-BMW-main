@@ -94,7 +94,7 @@ const KV_BOS = /^(\s*)([A-Za-z0-9_.-]+)\s*:\s*((?![\n\r\u2028\u2029])\s)[\n\r\u2
 function maskValues(lines) {
   return (lines || []).map((raw) => {
     const l = String(raw == null ? '' : raw);
-    const m = l.match(KV_DEGERLI) || l.match(KV_BOS);
+    const m = KV_DEGERLI.exec(l) || KV_BOS.exec(l);
     if (!m) {
       return l;
     }

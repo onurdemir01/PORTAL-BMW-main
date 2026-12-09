@@ -33,7 +33,7 @@ function anahtarla(lines) {
     if (!l.trim() || l.trim().startsWith('#')) {
       continue;
     }
-    const m = l.match(/^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(?!\s)(.*)$/);
+    const m = /^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(?!\s)(.*)$/.exec(l);
     if (!m) {
       continue;
     }
@@ -163,7 +163,7 @@ function uygula(lines, secimler) {
       if (!l.trim() || l.trim().startsWith('#')) {
         continue;
       }
-      const m = l.match(/^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(?!\s)(.*)$/);
+      const m = /^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(?!\s)(.*)$/.exec(l);
       if (!m) {
         continue;
       }
@@ -189,7 +189,7 @@ function uygula(lines, secimler) {
       continue;
     }
     const eski = cikti[bulundu];
-    const ad = eski.match(/^\s*(-\s*)?([A-Za-z0-9_.\-/]+)\s*:/);
+    const ad = /^\s*(-\s*)?([A-Za-z0-9_.\-/]+)\s*:/.exec(eski);
     cikti[bulundu] = `${girinti}${ad?.[1] || ''}${ad?.[2] || anahtar.split('.').pop()}: ${deger}`;
     degisen.push({ anahtar, eski: eski.trim(), yeni: cikti[bulundu].trim() });
   }

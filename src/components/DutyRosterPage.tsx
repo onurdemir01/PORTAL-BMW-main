@@ -124,7 +124,7 @@ function getYearMonth(iso: string | null): string {
   if (!iso) {
     return '';
   }
-  const m = iso.match(/^(\d{4}-\d{2})/);
+  const m = /^(\d{4}-\d{2})/.exec(iso);
   return m ? m[1] : '';
 }
 

@@ -748,7 +748,7 @@ async function kilitBirak(db, key, lockId, sonuc) {
       WHERE lock_key = $1 AND lock_id = $2 AND held = 1`,
     [key, lockId, String(sonuc || '').slice(0, 64)]
   );
-  return !!(r?.rowCount > 0);
+  return r?.rowCount > 0;
 }
 
 /**
@@ -763,7 +763,7 @@ async function kilitBirakIs(db, serverId, jobId, sonuc) {
       WHERE awx_server_id = $1 AND awx_job_id = $2 AND held = 1`,
     [Number(serverId), Number(jobId), String(sonuc || '').slice(0, 64)]
   );
-  return !!(r?.rowCount > 0);
+  return r?.rowCount > 0;
 }
 
 // ── helm_template onizlemesi: Secret maskesi ────────────────────────────────────────

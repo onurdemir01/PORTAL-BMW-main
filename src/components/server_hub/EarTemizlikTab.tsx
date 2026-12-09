@@ -339,9 +339,8 @@ function TeyitPenceresi({
     ocoTamam &&
     !gonderiliyor;
   const neden = hazir
-    ? !lsVar
-      ? 'ls -ltr çıktısı yok; yeniden ön kontrol yapın'
-      : engel
+    ? lsVar
+      ? engel
         ? engel
         : kalan == null
           ? 'Plan geçerlilik süresi bilinmiyor; yeniden ön kontrol yapın'
@@ -354,6 +353,7 @@ function TeyitPenceresi({
                 : !ocoTamam
                   ? 'Production silmesi için açık OCO numarasını yazın'
                   : undefined
+      : 'ls -ltr çıktısı yok; yeniden ön kontrol yapın'
     : 'Plan artık teyit beklemiyor';
 
   const sil = async () => {

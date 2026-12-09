@@ -420,9 +420,11 @@ function summarizeAudit({
     const parts = [];
     if (h.upstreams > 0) {
       parts.push(['upstream resolve', h.upstreams - h.upsNoResolve, h.upstreams]);
-      parts.push(['upstream keepalive', h.upstreams - h.upsNoKeepalive, h.upstreams]);
-      parts.push(['upstream zone', h.upstreams - h.upsNoZone, h.upstreams]);
-      parts.push(['upstream kullanımı', h.upstreams - h.unusedUpstreams, h.upstreams]);
+      parts.push(
+        ['upstream keepalive', h.upstreams - h.upsNoKeepalive, h.upstreams],
+        ['upstream zone', h.upstreams - h.upsNoZone, h.upstreams],
+        ['upstream kullanımı', h.upstreams - h.unusedUpstreams, h.upstreams]
+      );
     }
     if (h.locationsProxy > 0) {
       parts.push([

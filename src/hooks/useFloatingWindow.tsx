@@ -87,7 +87,7 @@ export function useFloatingWindow(
       const top = `${ny}px`;
       el.style.left = left;
       el.style.top = top;
-      liveDragRef.current = { ...(liveDragRef.current || {}), left, top };
+      liveDragRef.current = { ...liveDragRef.current, left, top };
     } else {
       const maxW = window.innerWidth - d.origX - MARGIN;
       const maxH = window.innerHeight - d.origY - MARGIN;
@@ -100,7 +100,7 @@ export function useFloatingWindow(
       const height = `${nh}px`;
       el.style.width = width;
       el.style.height = height;
-      liveDragRef.current = { ...(liveDragRef.current || {}), width, height };
+      liveDragRef.current = { ...liveDragRef.current, width, height };
     }
   }, []);
 

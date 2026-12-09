@@ -803,19 +803,21 @@ export function ResourcesModal({
                           data-testid={`canli-${a}`}
                         >
                           {canliOlculdu ? (
-                            !canliKap ? (
-                              '—'
-                            ) : c == null ? (
-                              <span style={{ color: 'var(--text-muted)' }}>
-                                yok (LimitRange varsayılanı)
-                              </span>
-                            ) : (
-                              <>
-                                {c}{' '}
+                            canliKap ? (
+                              c == null ? (
                                 <span style={{ color: 'var(--text-muted)' }}>
-                                  ({bicimle(c, turOf(a))})
+                                  yok (LimitRange varsayılanı)
                                 </span>
-                              </>
+                              ) : (
+                                <>
+                                  {c}{' '}
+                                  <span style={{ color: 'var(--text-muted)' }}>
+                                    ({bicimle(c, turOf(a))})
+                                  </span>
+                                </>
+                              )
+                            ) : (
+                              '—'
                             )
                           ) : (
                             <KaynakEtiketi k="olculemedi" />

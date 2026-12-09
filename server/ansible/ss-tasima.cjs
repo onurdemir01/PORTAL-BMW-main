@@ -853,7 +853,7 @@ async function surveyYaz(
   try {
     hedefOnceki = specListesi(await istek('GET', `/api/v2/job_templates/${id}/survey_spec/`));
   } catch (err) {
-    if (!(err?.status === 404)) {
+    if (err?.status !== 404) {
       throw err;
     }
   }

@@ -164,11 +164,7 @@ export default function GeceKuyrugu({
             {hata}
           </UyariKutusu>
         ) : liste ? (
-          !liste.length ? (
-            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-              Henüz kuyruk yok.
-            </p>
-          ) : (
+          liste.length ? (
             <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
               {liste.map((k) => {
                 const duraklatma = duraklatmaDurumu(k, []);
@@ -202,6 +198,10 @@ export default function GeceKuyrugu({
                 );
               })}
             </ul>
+          ) : (
+            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              Henüz kuyruk yok.
+            </p>
           )
         ) : (
           <div className="skeleton h-16 rounded-lg" aria-busy="true">

@@ -883,7 +883,7 @@ async function wasDetay(ad, zaman) {
           }
           return null;
         })(),
-        jvmToplandi: !!(bilgi?.jvmDurumu === 'OKUNDU'),
+        jvmToplandi: bilgi?.jvmDurumu === 'OKUNDU',
         web:
           m && Array.isArray(m.web)
             ? m.web.map((w) => ({

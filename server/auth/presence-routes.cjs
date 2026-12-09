@@ -101,7 +101,7 @@ function initPresenceRoutes(app) {
     if (!dataUrl) {
       return res.status(404).end();
     }
-    const match = String(dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+    const match = /^data:([^;]+);base64,(.+)$/.exec(String(dataUrl));
     if (!match) {
       return res.status(404).end();
     }

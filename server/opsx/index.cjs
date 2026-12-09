@@ -139,7 +139,7 @@ function kurulumKolu(appPath, jbossVersion) {
   if (p.startsWith('/vhosting/')) {
     return '7';
   }
-  const m = String(jbossVersion || '').match(/^(\d+)/)?.[1];
+  const m = /^(\d+)/.exec(String(jbossVersion || ''))?.[1];
   return m === '7' || m === '8' ? m : '';
 }
 

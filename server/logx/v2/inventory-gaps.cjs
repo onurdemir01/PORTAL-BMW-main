@@ -40,13 +40,13 @@ const MANUAL_ACTIONS = ['v2_legacy_manual_app', 'v2_legacy_manual_host'];
  */
 function parseManualDetail(action, detail) {
   const text = String(detail || '');
-  const app = (text.match(/\bapp=([^\s]+)/) || [])[1] || '';
+  const app = (/\bapp=([^\s]+)/.exec(text) || [])[1] || '';
   if (!app) {
     return null;
   }
 
   if (action === 'v2_legacy_manual_host') {
-    const raw = (text.match(/\bhosts=([^\s]+)/) || [])[1] || '';
+    const raw = (/\bhosts=([^\s]+)/.exec(text) || [])[1] || '';
     const hosts = raw
       .split(',')
       .map((h) => h.trim())

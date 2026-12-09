@@ -1321,7 +1321,7 @@ async function _runCycle(scan, opts = {}) {
     let auth = null;
     try {
       auth = await cancelAuthFor(job.serverId);
-      const viaToken = !!(auth?.via === 'cancel_token');
+      const viaToken = auth?.via === 'cancel_token';
       const r = await runner.cancelJobOnServer(
         job.serverId,
         job.jobId,
@@ -1414,7 +1414,7 @@ async function _runCycle(scan, opts = {}) {
       // IPTAL TOKEN'I: 401 -> "IPTAL TOKEN'I GECERSIZ" (kalici; kayit + durum isaretlenir);
       // cozulemeyen / adresi degismis token da kalici. Yeni token kaydedilince (ya da silinince)
       // yeniden denenir. Token KAYDI okunamadiysa iptal DENENMEDI: gecici (kayit okununca yeniden).
-      const viaToken = !!(auth?.via === 'cancel_token');
+      const viaToken = auth?.via === 'cancel_token';
       const tokenUndecryptable = !!e?.tokenUndecryptable;
       const tokenServerMismatch = !!e?.tokenServerMismatch;
       const tokenStoreUnreadable = !!e?.tokenStoreUnreadable;
