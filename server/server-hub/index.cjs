@@ -1043,8 +1043,11 @@ function bulgulariKatmanla(hosts, satirlar) {
 // docs/RETIREMENT-MOTOR-BIRLESTIRME.md: Retirement kaydi acilirken her hedefin Analiz kopya karari.
 // Router kurulduysa AYNI hesap (onbellek + tek ucus) kullanilir; kurulmadiysa (test / router'siz) yenisi.
 let _iliskiHesabi = null;
-/** Paylasilan iliski hesabi (onbellekli; Retirement kapisi ve Patch Set Analizi ayni grafigi kullanir). */
-function iliskiHesabi(fresh) {
+/**
+ * Paylasilan iliski hesabi (onbellekli; Retirement kapisi ve Patch Set Analizi ayni grafigi kullanir). Iliski
+ * uclari baglaninca (asagida) onlarin hesabi `_iliskiHesabi`'ye yazilir; cagri aninda okunur (sira bagimsiz).
+ */
+function paylasilanIliski(fresh) {
   if (!_iliskiHesabi) {
     _iliskiHesabi = require('./iliski-uclar.cjs').iliskiHesabiKur({
       getAssessment: (f) => getAssessment(f === true)
@@ -1053,7 +1056,7 @@ function iliskiHesabi(fresh) {
   return _iliskiHesabi(fresh);
 }
 async function retirementAnalizi(hedefler) {
-  const h = await iliskiHesabi(false);
+  const h = await paylasilanIliski(false);
   if (!h.grafik || !h.kararlar) {
     return { okunamadi: true, hedefler: [] };
   }
@@ -1688,7 +1691,7 @@ function initServerHub(app) {
   require('./reboot-check.cjs').mount(router, { launch, HOST_RE, limit: ayarlar.limit });
   // Patch Set Analizi (2026-12-09, Patch Remediation): SALT OKUNUR; snapshot Reboot Kontrolu kaydindan.
   require('./patch-analizi.cjs').mount(router, {
-    iliskiHesabi,
+    iliskiHesabi: paylasilanIliski,
     getAssessment: (fresh) => getAssessment(fresh === true),
     limit: ayarlar.limit,
     audit: (req, detail) => {
