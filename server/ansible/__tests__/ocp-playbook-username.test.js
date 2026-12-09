@@ -38,12 +38,26 @@ for (const file of OCP_PLAYBOOKS) {
       .filter((l) => /--username=/.test(l));
     assert.ok(loginArgs.length > 0, 'playbook oc login yapmali');
     for (const line of loginArgs) {
-      // Cozulmus deger bir loop degiskeninden gelmeli (cluster. / unit. / target.).
+      // Cozulmus deger bir loop degiskeninden gelmeli (cluster. / unit. / target.) ya da gorevin `baglanti`
+      // degiskeninden (2026-12-09: kimlik bilgisi birimde tasinmaz; baglanti cozulmus resolved_clusters kaydidir).
       assert.match(
         line,
-        /--username=\{\{\s*(cluster|unit|target)\.username\s*\|\s*quote\s*\}\}/,
+        /--username=\{\{\s*(cluster|unit|target|baglanti)\.username\s*\|\s*quote\s*\}\}/,
         `AWX inventory dosyasina bagimli ciplak degisken: ${line.trim()}`
       );
+    }
+    const text = read(file);
+    if (/--username=\{\{\s*baglanti\./.test(text)) {
+      // `baglanti` YALNIZ cozulmus kume kaydindan gelir (ham inventory / bos varsayilan degil).
+      const tanimlar = text.match(/^\s*baglanti:.*$/gm) || [];
+      assert.ok(tanimlar.length > 0, 'baglanti kullaniliyor ama tanimi yok');
+      for (const t of tanimlar) {
+        assert.match(
+          t,
+          /baglanti: "\{\{ resolved_clusters \| selectattr\('cluster_name', 'equalto', (unit|target)\.cluster_name\) \| first \}\}"/,
+          `baglanti cozulmus kume kaydindan okunmuyor: ${t.trim()}`
+        );
+      }
     }
   });
 

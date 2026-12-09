@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (LogX OCP: log alındı ama zip oluşmadı — bastion Python 3.6; parola iş çıktısında, 2026-12-09)
+
+- **Kök neden:** bastion'ın Ansible yorumlayıcısı Python 3.6. AWX ortamındaki güncel `community.general.archive` `from __future__ import annotations` kullanıyor ve 3.6'da `SyntaxError` ile düşüyor ("MODULE FAILURE"). Log dosyaları toplanıyor, zip oluşmuyordu.
+- **Arşiv koleksiyondan bağımsız:** zip, Ansible'ın o bastion'da zaten kullandığı yorumlayıcının standart `zipfile` modülüyle yazılır (Python 2.7 / 3.6+ sözdizimi). Önce `.part`'a yazılır, sonra adlandırılır; yarım dosya arşiv sayılmaz. Yalnız `.log` dosyaları, temel adla; kip `0775` aynı.
+- **Hata başarı sayılmıyordu:** `failed_when: false` `failed`'i hep false yaptığından hatalı staging birimi başarılı sayılıyor, fallback hiç denenmiyor, mesaj "arşiv görevi hata bildirmedi" diyordu. Başarı artık `rc == 0`; hatalı ya da atlanan birim fallback'e gider; mesaja gerçek hata metni (stderr) yazılır, staging ve fallback ikisi de.
+- **Güvenlik: OCP parolası AWX iş çıktısına düşüyordu.** Birim kayıtları (`fetch_units`, `pod_fetch_targets`) parolayı taşıyordu; `no_log`'suz döngü görevleri (çalışma dizini, find, stat, arşiv) her öğeyi parolasıyla basıyordu. Birimler artık kimlik bilgisi taşımaz; bağlantı bilgisi yalnız `no_log`'lu iki login görevinde `resolved_clusters`'tan küme adıyla okunur.
+- `async_status` `until` koşulları `| bool` (2.19'da kalkacak int koşul uyarısı).
+- Test: `logx-ocp-arsiv.test.js` AR0-AR6 (gerçek `ansible-playbook`: staging yazılabilir / yazılamaz / yok, birim anahtar kümesi, parola geçen her görev `no_log`, uzak hostta `community.*` modülü yok, zip betiği 2.7 / 3.6 sözdizimi); EP5 command modülü sonuç biçimine geçti. Kaynak metni bekçileri aynı katılıkla güncellendi: login kullanıcı adı `baglanti.` önekiyle de kabul edilir, ama `baglanti` yalnız `resolved_clusters`'tan küme adıyla okunmalı (`ocp-playbook-username`); arşiv hedefi `argv`'nin doğrudan staging / fallback öğesi (`ocp-staging-parity`). Mutantlar kırmızı. Yerelde core 2.21 ve üretimdeki 2.16 ile koşuldu. Playbook AWX'e yeniden kopyalanmalı.
+
 ### Changed (sondaki virgül: Prettier `trailingComma` ölçüldü, `none` kalıyor, 2026-12-09)
 
 - K19 profili (her dilin bütün kuralları) birbirinin aynası olan iki eski kuralı birlikte açık tutar: S1537 (`comma-dangle: never`) ve S3723 (`always-multiline`). Her çok satırlı yapı ikisinden birine takılır; `kalite/tum-kurallar.json` çelişen kuralı kapatmaz, ikisinin de parametresi yok.
