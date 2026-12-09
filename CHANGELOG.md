@@ -4,6 +4,16 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (LogX › OCP: seçilen pod yeniden başlamışsa log alınamıyordu; arşiv yoksa gerçek neden, 2026-12-09)
+
+- **Üretim:** sihirbazda tek bir pod seçilmişti (`fx-engine-middleware-6d8bcf9bd7-qgw9k`); pod yeniden başlamış, adı değişmişti. Playbook'un alt dize eşleşmesi hiçbir pod bulamadı, iş `no_match` bitti ve kullanıcı genel "Transfer başarısız oldu." gördü.
+- **Eski pod adı (`logx_ocp_discover_fetch.yml`):** hiçbir pod eşleşmezse ve ad Deployment (`<taban>-<RS özeti>-<5>`) ya da DeploymentConfig (`<taban>-<n>-<5>`) pod adı biçimindeyse aynı iş yükünün **güncel** pod'larının logu alınır; hedefe `pod_yedek { istenen, kullanilan }` yazılır. StatefulSet adları kalıcıdır, dokunulmaz; başka iş yükünün pod'u alınmaz. İndirme ekranı "Seçilen pod artık yok; aynı uygulamanın güncel pod'larının logu alındı" der; pod seçim bölümünün ipucu pod adlarının geçici olduğunu söyler.
+- **Genel sonuç:** log alınan (ok / partial) bir hedef varken arşiv oluşmazsa sonuç artık `failed` (eskiden `no_match` dalı ok / partial sayısına bakmadan önce geliyordu). `no_match` yalnız hiçbir hedefte pod yoksa.
+- **"Ayrıntı" boş kalmaz:** "Hicbir arsiv olusturulamadi" mesajı beklenen staging / fallback yollarını, stat sonuçlarını ve arşiv modülünün hata metnini taşır (üretimde "Ayrinti: " boş gelmişti).
+- **İstek mesajı (`server/logx/v2/ocp-fetch-sonuc.cjs`):** arşiv yoksa neden yazılır: eşleşmeyen cluster / namespace / ad ve ne yapılacağı, ya da arşivin neden oluşmadığı. Bilinmiyorsa eski genel metin.
+- **AWX:** `logx/ocp/logx_ocp_discover_fetch.yml` AWX'e yeniden kopyalanmalı (playbook değişti).
+- Test: `logx-ocp-eski-pod.test.js` EP0-EP5 (gerçek playbook'un pod süzme görevi, genel sonuç ifadesi ve hata mesajı GERÇEK ansible-playbook ile; CI'da ansible zorunlu), `ocp-fetch-sonuc.test.js` OF1-OF4, `pod-yedek.test.tsx` PY1-PY2. Mutasyon: yedek dalını ve sonuç sırasını geri alan mutantlar öldü.
+
 ### Fixed (Nginx dökümü adında "private" geçen conf'u atlıyordu: intranet CORS / NO_CACHE / Konfig ölçülemedi, 2026-12-09)
 
 - **Hata:** Nginx Hub döküm betiği (`nginx_console_dump.sh`) anahtar dosyalarını dökmemek için yolunda `private` geçen HER dosyanın içeriğini atlıyordu. adında `private` geçen sıradan bir uygulama vhost'u (`<app>-<ns>.conf`) bu yüzden dökülmedi; Portal o dosya içeriği eksik diye 6 PROD intranet sunucusunun conf'unu "okunamadı" saydı ve 357 intranet uygulamanın hepsinde CORS, NO_CACHE_JS_FILES, Eşlenik ve Konfig "ölçülemedi" göründü (sürüm paket özetinden geldiği için doğru kaldı).

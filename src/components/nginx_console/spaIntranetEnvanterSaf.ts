@@ -23,11 +23,10 @@ import type {
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
 import {
-  corsKarari,
   esitlikKarari,
-  noCacheKarari,
   ozetSatiriBul,
   servisAdi,
+  servisKarari,
   type Karar,
   type OzetBagi
 } from './spaInternetEnvanterSaf';
@@ -121,17 +120,14 @@ export function servisBirlesimi(
   });
 }
 
+const birlesik = (u: Uygulama, tur: 'cors' | 'noCache'): Karar =>
+  servisBirlesimi(u.servisler.map((x) => ({ servis: x.servis, k: servisKarari(tur, x.r) })));
+
 /** CORS (servis vhost'u başına ölçülür; uygulama satırında birleşik). */
-export const corsBirlesik = (u: Uygulama): Karar =>
-  servisBirlesimi(
-    u.servisler.map((x) => ({ servis: x.servis, k: corsKarari(x.r.cors, x.r.hucreler) }))
-  );
+export const corsBirlesik = (u: Uygulama): Karar => birlesik(u, 'cors');
 
 /** NO_CACHE (servis vhost'u başına ölçülür; uygulama satırında birleşik). */
-export const noCacheBirlesik = (u: Uygulama): Karar =>
-  servisBirlesimi(
-    u.servisler.map((x) => ({ servis: x.servis, k: noCacheKarari(x.r.noCache, x.r.hucreler) }))
-  );
+export const noCacheBirlesik = (u: Uygulama): Karar => birlesik(u, 'noCache');
 
 /**
  * Eşitlik: her servisin kararı; en kötüsü yazılır (farklı > ölçülemedi > eşit). "Tüm sunucularda eşit" ancak her
