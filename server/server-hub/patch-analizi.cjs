@@ -10,7 +10,7 @@
 // SAF: grafik, snapshot kaydi ve sunucu tazeligi parametredir (uc bunlari okur). Analiz SALT OKUNUR; hicbir isi
 // durdurmaz, Reboot Kontrolu'nun 'sonra' (otomatik process esitleme) fazini degistirmez - yalniz uyarir.
 
-const { goruntuTamam, izlenenVar } = require('./reboot-check.cjs');
+const rebootCheck = () => require('./reboot-check.cjs');
 
 const RISK = Object.freeze({ CRITICAL: 'CRITICAL', WARNING: 'WARNING', INFO: 'INFO' });
 const RISK_SIRA = { CRITICAL: 0, WARNING: 1, INFO: 2 };
@@ -67,17 +67,19 @@ function girdiAyikla(metin, limit) {
   return { satirlar: satirlar.slice(0, limit), gecersiz, fazla };
 }
 
+const HAM_TAVAN = 200;
+
 function satirYorumla({ hucre, no, t, satirlar, gecersiz }) {
   const [sunucu, set = '', zaman = ''] = hucre;
   if (!SUNUCU_RE.test(sunucu)) {
-    gecersiz.push({ satir: no, ham: t.slice(0, 200), neden: 'sunucu adı geçersiz' });
+    gecersiz.push({ satir: no, ham: t.slice(0, HAM_TAVAN), neden: 'sunucu adı geçersiz' });
     return;
   }
   let zamanMs = null;
   if (zaman) {
     zamanMs = Date.parse(zaman.replace(' ', 'T'));
     if (Number.isNaN(zamanMs)) {
-      gecersiz.push({ satir: no, ham: t.slice(0, 200), neden: 'reboot zamanı okunamadı' });
+      gecersiz.push({ satir: no, ham: t.slice(0, HAM_TAVAN), neden: 'reboot zamanı okunamadı' });
       zamanMs = null;
     }
   }
@@ -97,14 +99,14 @@ function snapshotDurumu(kayit, host) {
     return { durum: SNAP.DOGRULANAMADI, neden: '"önce" işi sürüyor' };
   }
   const r = kayit.once?.sunucular?.[hostAdi(kayit, host)];
-  if (!goruntuTamam(r)) {
+  if (!rebootCheck().goruntuTamam(r)) {
     let neden = '"önce" görüntüsü alınamadı';
     if (r?.ulasilamadi) {
       neden = 'sunucuya ulaşılamadı';
     }
     return { durum: SNAP.BASARISIZ, neden };
   }
-  if (!izlenenVar(r.goruntu)) {
+  if (!rebootCheck().izlenenVar(r.goruntu)) {
     return { durum: SNAP.DOGRULANAMADI, neden: 'boş görüntü: izlenen ürün / JVM yok' };
   }
   return { durum: SNAP.ALINDI, neden: '' };
@@ -210,29 +212,36 @@ function snapMetni(snap, hostlar) {
     .join('; ');
 }
 
+/** Ayni sunucu birden cok satirda: farkli set (celiski) ya da ayni set (mukerrer). */
+function tekrarBulgusu(b, sh, h, x) {
+  if (x.setler.size > 1) {
+    bulguEkle(b, {
+      sunucular: [h],
+      patchSet: [...x.setler].join(', '),
+      tip: 'CELISKILI_PATCH_SET',
+      risk: RISK.CRITICAL,
+      aciklama: `Sunucu birden çok patch set'te (satır ${x.satirlar.join(', ')}); hangi pencerede reboot edileceği belirsiz.`,
+      aksiyon: 'Tek patch set bırakın; analizi yeniden çalıştırın.',
+      manuel: true
+    });
+    return;
+  }
+  if (x.satirlar.length > 1) {
+    bulguEkle(b, {
+      sunucular: [h],
+      patchSet: tekSet(sh, h),
+      tip: 'MUKERRER_KAYIT',
+      risk: RISK.INFO,
+      aciklama: `Aynı sunucu ${x.satirlar.length} kez listede (satır ${x.satirlar.join(', ')}).`,
+      aksiyon: 'Mükerrer satırı kaldırın.'
+    });
+  }
+}
+
 /** 3 (girdi): mukerrer, celiskili patch set, eksik set, okunamayan satir. */
 function girdiAnomalileri(b, sh, gecersiz) {
   for (const [h, x] of sh) {
-    if (x.setler.size > 1) {
-      bulguEkle(b, {
-        sunucular: [h],
-        patchSet: [...x.setler].join(', '),
-        tip: 'CELISKILI_PATCH_SET',
-        risk: RISK.CRITICAL,
-        aciklama: `Sunucu birden çok patch set'te (satır ${x.satirlar.join(', ')}); hangi pencerede reboot edileceği belirsiz.`,
-        aksiyon: 'Tek patch set bırakın; analizi yeniden çalıştırın.',
-        manuel: true
-      });
-    } else if (x.satirlar.length > 1) {
-      bulguEkle(b, {
-        sunucular: [h],
-        patchSet: tekSet(sh, h),
-        tip: 'MUKERRER_KAYIT',
-        risk: RISK.INFO,
-        aciklama: `Aynı sunucu ${x.satirlar.length} kez listede (satır ${x.satirlar.join(', ')}).`,
-        aksiyon: 'Mükerrer satırı kaldırın.'
-      });
-    }
+    tekrarBulgusu(b, sh, h, x);
     if (x.setler.size === 0) {
       bulguEkle(b, {
         sunucular: [h],
@@ -257,35 +266,42 @@ function girdiAnomalileri(b, sh, gecersiz) {
   }
 }
 
+/** Sunucu Server Hub'da yok ya da taramasi bayat (ikisi birden yazilmaz). */
+function taramaBulgusu(b, { sh, grafik, tazelik }, h, s) {
+  if (!grafik.dugumler.has(`sunucu:${h}`)) {
+    bulguEkle(b, {
+      sunucular: [h],
+      patchSet: tekSet(sh, h),
+      tip: 'SUNUCU_BILINMIYOR',
+      risk: RISK.WARNING,
+      aciklama:
+        'Server Hub taramasında yok: üzerindeki uygulama ve Web / App ilişkisi doğrulanamadı.',
+      snapshot: SNAP_METIN[s.durum],
+      aksiyon:
+        'Sunucu adını ve Server Hub taramasını kontrol edin; doğrulanana kadar başarılı saymayın.',
+      manuel: true
+    });
+    return;
+  }
+  if (tazelik.get(h) === false) {
+    bulguEkle(b, {
+      sunucular: [h],
+      patchSet: tekSet(sh, h),
+      tip: 'TARAMA_BAYAT',
+      risk: RISK.WARNING,
+      aciklama: 'Server Hub verisi bayat: uygulama ve bağımlılıklar güncel olmayabilir.',
+      snapshot: SNAP_METIN[s.durum],
+      aksiyon: 'Server Hub taramasını tazeleyip analizi yeniden çalıştırın.',
+      manuel: true
+    });
+  }
+}
+
 /** 3 (dogrulama): Server Hub'da bilinmeyen / bayat sunucu, snapshot ile karsilastirmayi engelleyen durum. */
 function sunucuAnomalileri(b, { sh, snap, grafik, tazelik }) {
   for (const h of sh.keys()) {
     const s = snap.get(h);
-    if (!grafik.dugumler.has(`sunucu:${h}`)) {
-      bulguEkle(b, {
-        sunucular: [h],
-        patchSet: tekSet(sh, h),
-        tip: 'SUNUCU_BILINMIYOR',
-        risk: RISK.WARNING,
-        aciklama:
-          'Server Hub taramasında yok: üzerindeki uygulama ve Web / App ilişkisi doğrulanamadı.',
-        snapshot: SNAP_METIN[s.durum],
-        aksiyon:
-          'Sunucu adını ve Server Hub taramasını kontrol edin; doğrulanana kadar başarılı saymayın.',
-        manuel: true
-      });
-    } else if (tazelik.get(h) === false) {
-      bulguEkle(b, {
-        sunucular: [h],
-        patchSet: tekSet(sh, h),
-        tip: 'TARAMA_BAYAT',
-        risk: RISK.WARNING,
-        aciklama: 'Server Hub verisi bayat: uygulama ve bağımlılıklar güncel olmayabilir.',
-        snapshot: SNAP_METIN[s.durum],
-        aksiyon: 'Server Hub taramasını tazeleyip analizi yeniden çalıştırın.',
-        manuel: true
-      });
-    }
+    taramaBulgusu(b, { sh, grafik, tazelik }, h, s);
     if (s.durum !== SNAP.ALINDI) {
       bulguEkle(b, {
         sunucular: [h],
@@ -547,6 +563,23 @@ function eslesmesizWebler(b, topo, { sh, snap, grafik }) {
   }
 }
 
+/** Bir uygulamanin yedekli App'leri sirayla Set 1 / Set 2; her App'e giden (kullanilmamis) bir Web ayni set'e. */
+function appDagilimi(app, appHostlar, out) {
+  const kullanilan = new Set();
+  for (const [i, h] of appHostlar.entries()) {
+    const set = `Set ${(i % 2) + 1}`;
+    out.push({ set, uygulama: app.ad, sunucu: h, rol: 'Application' });
+    const web = [...app.webler]
+      .filter(([w, x]) => x.appHostlar.has(h) && !kullanilan.has(w))
+      .map(([w]) => w)
+      .sort((x, y) => x.localeCompare(y))[0];
+    if (web) {
+      kullanilan.add(web);
+      out.push({ set, uygulama: app.ad, sunucu: web, rol: 'Web' });
+    }
+  }
+}
+
 /** Ideal dagilim onerisi: yedekli App'ler sirayla Set 1 / Set 2; her App'e giden bir Web ayni set'e. */
 function idealDagilim(topo, sh) {
   const out = [];
@@ -554,19 +587,7 @@ function idealDagilim(topo, sh) {
     const appHostlar = [...app.appHostlar].sort((x, y) => x.localeCompare(y));
     const ilgili = [...appHostlar, ...app.webler.keys()].some((h) => sh.has(h));
     if (ilgili && appHostlar.length >= 2) {
-      const kullanilan = new Set();
-      for (const [i, h] of appHostlar.entries()) {
-        const set = `Set ${(i % 2) + 1}`;
-        out.push({ uygulama: app.ad, set, sunucu: h, rol: 'Application' });
-        const web = [...app.webler]
-          .filter(([w, x]) => x.appHostlar.has(h) && !kullanilan.has(w))
-          .map(([w]) => w)
-          .sort((x, y) => x.localeCompare(y))[0];
-        if (web) {
-          kullanilan.add(web);
-          out.push({ uygulama: app.ad, set, sunucu: web, rol: 'Web' });
-        }
-      }
+      appDagilimi(app, appHostlar, out);
     }
   }
   return out;
@@ -647,7 +668,7 @@ function kayitBicimle(r) {
 
 /** Secilen kayit (id) ya da listedeki sunucularin en az birini iceren EN SON kayit; yoksa null. */
 async function snapshotKaydi(kayitId, sunucular) {
-  const rc = require('./reboot-check.cjs');
+  const rc = rebootCheck();
   if (kayitId) {
     return kayitBicimle(await rc.kayit(kayitId));
   }
@@ -668,40 +689,55 @@ function hata(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+async function grafikOku(iliskiHesabi) {
+  const h = await iliskiHesabi(false);
+  if (!h?.grafik) {
+    throw hata(
+      HTTP.BAGIMLILIK,
+      'Server Hub ilişki grafiği okunamadı; Web ↔ App bağımlılığı doğrulanamadığı için analiz yapılmadı.'
+    );
+  }
+  return h.grafik;
+}
+
+async function tazelikOku(getAssessment) {
+  const a = await getAssessment(false);
+  return new Map((a?.hosts || []).map((x) => [kisa(x.host), x.fresh !== false]));
+}
+
+/** Istek govdesi -> { sonuc, kayit }; gecersiz girdi 400, grafik yok 424, secilen kayit yok 404. */
+async function istekAnalizi(body, { getAssessment, iliskiHesabi, limit }) {
+  const enCok = (limit && (await limit('reboot'))) || MAX_HOST;
+  const girdi = girdiAyikla(body?.metin, enCok);
+  if (!girdi.satirlar.length) {
+    throw hata(HTTP.GECERSIZ, 'En az bir "sunucu;patch_set" satırı gerekli.');
+  }
+  const kayitId = Number(body?.kayitId) || null;
+  const grafik = await grafikOku(iliskiHesabi);
+  const tazelik = await tazelikOku(getAssessment);
+  const kayit = await snapshotKaydi(kayitId, [...new Set(girdi.satirlar.map((s) => s.sunucu))]);
+  if (kayitId && !kayit) {
+    throw hata(HTTP.YOK, `Reboot Kontrolü kaydı #${kayitId} yok.`);
+  }
+  return { sonuc: analiz({ grafik, girdi, kayit, tazelik }), kayit };
+}
+
+const kayitOzeti = (k) => k && { id: k.id, status: k.status, createdAt: k.createdAt };
+
 /**
  * POST /patch-analizi { metin, kayitId? } - SALT OKUNUR analiz. Router yalniz Admin + gorunurluk kapisinin
  * arkasinda (index.cjs). Grafik okunamazsa 424 (okunamadi != yok; analiz yapilmaz).
  */
-function mount(router, { getAssessment, iliskiHesabi, audit, limit }) {
+function mount(router, bag) {
   router.post('/patch-analizi', async (req, res) => {
     try {
-      const enCok = (limit && (await limit('reboot'))) || MAX_HOST;
-      const girdi = girdiAyikla(req.body?.metin, enCok);
-      if (!girdi.satirlar.length) {
-        throw hata(HTTP.GECERSIZ, 'En az bir "sunucu;patch_set" satırı gerekli.');
-      }
-      const kayitId = Number(req.body?.kayitId) || null;
-      const h = await iliskiHesabi(false);
-      if (!h?.grafik) {
-        throw hata(
-          HTTP.BAGIMLILIK,
-          'Server Hub ilişki grafiği okunamadı; Web ↔ App bağımlılığı doğrulanamadığı için analiz yapılmadı.'
-        );
-      }
-      const a = await getAssessment(false);
-      const tazelik = new Map((a?.hosts || []).map((x) => [kisa(x.host), x.fresh !== false]));
-      const sunucular = [...new Set(girdi.satirlar.map((s) => s.sunucu))];
-      const kayit = await snapshotKaydi(kayitId, sunucular);
-      if (kayitId && !kayit) {
-        throw hata(HTTP.YOK, `Reboot Kontrolü kaydı #${kayitId} yok.`);
-      }
-      const sonuc = analiz({ girdi, grafik: h.grafik, kayit, tazelik });
-      audit(req, { op: 'patch_analizi', sunucu: sonuc.ozet.sunucu, critical: sonuc.ozet.critical });
-      return res.json({
-        ok: true,
-        ...sonuc,
-        kayit: kayit && { id: kayit.id, status: kayit.status, createdAt: kayit.createdAt }
+      const { sonuc, kayit } = await istekAnalizi(req.body, bag);
+      bag.audit(req, {
+        op: 'patch_analizi',
+        sunucu: sonuc.ozet.sunucu,
+        critical: sonuc.ozet.critical
       });
+      return res.json({ ok: true, ...sonuc, kayit: kayitOzeti(kayit) });
     } catch (err) {
       return res.status(err.status || HTTP.SUNUCU).json({ ok: false, message: err.message });
     }

@@ -1688,8 +1688,8 @@ function initServerHub(app) {
   require('./reboot-check.cjs').mount(router, { launch, HOST_RE, limit: ayarlar.limit });
   // Patch Set Analizi (2026-12-09, Patch Remediation): SALT OKUNUR; snapshot Reboot Kontrolu kaydindan.
   require('./patch-analizi.cjs').mount(router, {
-    getAssessment: (fresh) => getAssessment(fresh === true),
     iliskiHesabi,
+    getAssessment: (fresh) => getAssessment(fresh === true),
     limit: ayarlar.limit,
     audit: (req, detail) => {
       try {
