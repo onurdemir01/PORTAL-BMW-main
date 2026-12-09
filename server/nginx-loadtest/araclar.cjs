@@ -35,9 +35,9 @@ const kurumDerlemeSunucusu = () =>
   require('../util/kurum-ayari.cjs').sunucuAdi('nginx.yukTesti.derlemeSunucusu').ad;
 const VARSAYILAN_K6_SURUM = 'v0.49.0';
 const WRK_SURUM = dg.WRK_SURUM;
-const K6_SURUM_RE = /^v0\.(4[5-9]|5[0-9])\.[0-9]{1,2}$/;
+const K6_SURUM_RE = /^v0\.(4[5-9]|5\d)\.\d{1,2}$/;
 // Yalniz http://<ad>:<port>; kimlik bilgisi (@), yol, buyuk harf, https YOK.
-const PROXY_RE = /^http:\/\/[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?:[0-9]{1,5}$/;
+const PROXY_RE = /^http:\/\/[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?:\d{1,5}$/;
 // Playbook yt_re_cikti_kok ile AYNI (arac seti yalniz /sw altinda olur).
 const CIKTI_KOK_PB_RE = /^\/sw\/BMW_PORTAL(_DEV)?(\/[A-Za-z0-9._-]+)+$/;
 const PROXY_HATASI = 'NGINX_LOADTEST_ARAC_PROXY geçersiz';
@@ -716,9 +716,9 @@ async function aracSonYaz(satir, st, k) {
         a.wrk_sha256,
         a.k6_arsiv_sha256,
         a.wrk_kaynak_sha256,
-        kisaAscii(a.derleme_rhel, 8, /^[0-9]{1,3}$/),
-        kisaAscii(a.derleme_glibc, 16, /^[0-9]+\.[0-9]+(\.[0-9]+)?$/),
-        kisaAscii(a.wrk_glibc_gerekli, 16, /^[0-9]+\.[0-9]+(\.[0-9]+)?$/),
+        kisaAscii(a.derleme_rhel, 8, /^\d{1,3}$/),
+        kisaAscii(a.derleme_glibc, 16, /^\d+\.\d+(\.\d+)?$/),
+        kisaAscii(a.wrk_glibc_gerekli, 16, /^\d+\.\d+(\.\d+)?$/),
         sonucJson,
         bitis
       ]

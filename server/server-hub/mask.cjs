@@ -175,7 +175,7 @@ function maskJvmArgs(s) {
 
 /** jvm_arg_diff ogesi: anahtar ilk bosluga kadar, ' running=' ve SON ' configured=' (acgozlu, 's'). */
 const DIFF_OGE = /^([^ ]+) running=(.*) configured=(.*)$/s;
-const DIFF_KESME = / \.\.\.\+[0-9]+$/;
+const DIFF_KESME = / \.\.\.\+\d+$/;
 
 /** -D oneki atilmis anahtar adi (beyaz liste karari -D'siz ad uzerinden verilir). */
 const dAdi = (anahtar) => (anahtar.startsWith('-D') ? anahtar.slice(2) : anahtar);

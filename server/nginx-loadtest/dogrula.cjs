@@ -115,7 +115,7 @@ const KIPLER = new Set(['yeni', 'ka']);
 const AE_DEGERLERI = new Set(['br', 'gzip', 'identity']);
 // 2026-11-04 sunucu ayari: sikistirma seviyesinin ust siniri (gzip_comp_level 1-9, brotli_comp_level 1-11).
 const SRV_SEVIYE_MAX = Object.freeze({ br: 11, gzip: 9 });
-const SRV_SEVIYE_RE = /^[1-9][0-9]?$/;
+const SRV_SEVIYE_RE = /^[1-9]\d?$/;
 const TURLER = new Set(['js', 'css', 'json', 'html', 'config', 'img', 'font', 'diger']);
 const BOYUTLAR = new Set(['kucuk', 'orta', 'buyuk']);
 const SENARYO_TURLERI = new Set(['K', 'B']);
@@ -124,19 +124,19 @@ const ISLEMLER = new Set(['on_kontrol', 'kosu', 'durdur']);
 
 // Desenler playbook assert'leriyle AYNI (sozlesme bolum 3). Birinde degisirse digeri de.
 const HOST_RE = /^[A-Z0-9][A-Z0-9-]{1,30}$/;
-const RUN_ID_RE = /^[0-9]{1,10}$/;
+const RUN_ID_RE = /^\d{1,10}$/;
 const IPV4_OCTET = '(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])';
 const IPV4_RE = new RegExp(`^${IPV4_OCTET}(\\.${IPV4_OCTET}){3}$`);
 // RFC 1123 ad: kucuk harf, port YOK, joker YOK, '~' (regex server_name) YOK, bosluk YOK.
 const VHOST_RE =
   /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
-const HIZLAR_RE = /^[0-9]{1,4}( [0-9]{1,4}){0,4}$/;
+const HIZLAR_RE = /^\d{1,4}( \d{1,4}){0,4}$/;
 const UA_ONEK_RE = /^[a-z][a-z0-9-]{2,30}$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const CIKTI_KOK_RE = /^\/[A-Za-z0-9._/-]{1,200}$/;
 // Tur 4 (2026-11-02, arac_sozlesme 3.1): etkin arac setinin /sw dizini (<yuk_cikti_kok>/araclar/<id>).
-const ARAC_DIZIN_RE = /^\/sw\/BMW_PORTAL(_DEV)?(\/[A-Za-z0-9._-]+)+\/araclar\/[0-9]{1,10}$/;
-const ADIM_RE = /^R[0-9]{1,10}$/;
+const ARAC_DIZIN_RE = /^\/sw\/BMW_PORTAL(_DEV)?(\/[A-Za-z0-9._-]+)+\/araclar\/\d{1,10}$/;
+const ADIM_RE = /^R\d{1,10}$/;
 const TUR_RE = /^[A-Za-z0-9_-]{1,120}$/;
 // har_senaryo.py BEYAZ_LISTE ve yuk_k6.js YOL_RE ile BIREBIR: sorgu (?), parca (#), bosluk,
 // ters egik cizgi ve kontrol karakteri bu kumede YOK.
@@ -202,8 +202,8 @@ const ESKI_WRK_ISARETI = '/yeni-playbook-gerekli/wrk';
 const VARSAYILAN_CIKTI_KOK = '/sw/BMW_PORTAL/nginx_loadtest';
 const UA_ONEK = 'portal-yuktesti';
 // Son kapi (playbook 2. assert ile ayni): sayi alanlari, is gecerlilik penceresinin ust payi.
-const SAYI_RE = /^[0-9]{1,5}$/;
-const EPOCH_RE = /^[0-9]{10}$/;
+const SAYI_RE = /^\d{1,5}$/;
+const EPOCH_RE = /^\d{10}$/;
 const SON_EPOCH_UST_PAY_SN = 1800;
 
 // ── SABIT UYARILAR (sunucuda; uyariOnay zorunlu, ekran yalniz gosterir) ───────────────────
@@ -290,7 +290,7 @@ function tamSayi(v) {
   if (typeof v === 'number') {
     return Number.isInteger(v) ? v : null;
   }
-  if (typeof v === 'string' && /^[0-9]{1,9}$/.test(v.trim())) {
+  if (typeof v === 'string' && /^\d{1,9}$/.test(v.trim())) {
     return Number(v.trim());
   }
   return null;
@@ -1184,7 +1184,7 @@ function vhostlar(serverNameleri = []) {
 }
 
 function hizDegeri(rate) {
-  const m = /^([0-9]+)r\/(s|m)$/i.exec(String(rate || '').trim());
+  const m = /^(\d+)r\/(s|m)$/i.exec(String(rate || '').trim());
   if (!m) {
     return null;
   }
@@ -1506,7 +1506,7 @@ function birKezUyar(degisken, ham, neden, sonuc = 'kullanilmadi') {
  * (10.1.2.3/24) NORMALLESTIRILMEZ, reddedilir: yazanin niyeti belirsizdir.
  */
 function agGirdisiCoz(ham, minOnek) {
-  const m = /^([0-9.]{7,15})(?:\/([0-9]{1,2}))?$/.exec(ham);
+  const m = /^([0-9.]{7,15})(?:\/(\d{1,2}))?$/.exec(ham);
   if (!m || !gecerliIpv4(m[1])) {
     return { ok: false, neden: 'bicimsiz' };
   }

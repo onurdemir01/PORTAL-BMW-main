@@ -100,7 +100,7 @@ function dogrula(specFieldsGirdi, dataGirdi) {
       hatalar.push('Her özel alanın bir değişken adı olmalı.');
       continue;
     }
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+    if (!/^[A-Za-z_]\w*$/.test(name)) {
       hatalar.push(
         `Geçersiz değişken adı: "${name}" — yalnızca harf, rakam, alt çizgi içerebilir ve rakamla başlayamaz.`
       );

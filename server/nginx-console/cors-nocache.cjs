@@ -25,12 +25,12 @@
 'use strict';
 
 const UYG_YOL_RE = /\/applications\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)/;
-const MAP_RE = /^map\s+\$http_origin\s+\$allowed_origin_([A-Za-z0-9_]+)$/;
+const MAP_RE = /^map\s+\$http_origin\s+\$allowed_origin_(\w+)$/;
 // Baslik / direktif metni ifadeler()/locNorm'dan gecer (tek bosluk, kirpilmis): '\\s+...(.+)' yerine tek
 // bosluk ve bosluksuz baslangic; belirsiz geri izleme yok (Sonar S8786), sonuc ayni.
 const JS_LOC_RE = /^location ~\*? ?(\S.*)$/;
 const NO_CACHE_RE = /^add_header\s+Cache-Control\s+["']?no-cache["']?(\s+always)?$/i;
-const CORS_REF_RE = /\$allowed_origin_([A-Za-z0-9_]+)/g;
+const CORS_REF_RE = /\$allowed_origin_(\w+)/g;
 
 const L = (s) => String(s == null ? '' : s).toLowerCase();
 const tirnaksiz = (s) => String(s || '').replace(/^["']|["']$/g, '');

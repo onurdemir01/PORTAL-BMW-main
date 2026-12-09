@@ -67,7 +67,7 @@ const KIND: Record<
   manual: { label: 'Portal dışı', color: 'var(--status-warning)', Icon: HandRaisedIcon }
 };
 
-const VER_RE = /^[0-9][0-9A-Za-z._-]{0,63}$/;
+const VER_RE = /^\d[0-9A-Za-z._-]{0,63}$/;
 
 function CopyButton({ text, label = 'Kopyala' }: Readonly<{ text: string; label?: string }>) {
   const [done, setDone] = useState(false);

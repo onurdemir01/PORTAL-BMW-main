@@ -550,7 +550,7 @@ const OZEL_PLAYBOOKLAR = [
 
 function metadataDegiskenleri(metin) {
   const out = new Set();
-  const re = /\{\{\s*extraVars\.([A-Za-z_][A-Za-z0-9_]*)/g;
+  const re = /\{\{\s*extraVars\.([A-Za-z_]\w*)/g;
   let m;
   while ((m = re.exec(String(metin || '')))) {
     out.add(m[1]);

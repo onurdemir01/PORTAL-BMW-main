@@ -159,7 +159,7 @@ const OperationStep: React.FC<Props> = ({
   // Sunucu ayni araligi bagimsiz dogrular; bu yalnizca erken geri bildirim ve
   // "Devam" dugmesini kapatmak icin.
   const timeoutNum = Number(timeout);
-  const timeoutBad = !/^[0-9]{1,7}$/.test(timeout.trim()) || timeoutNum < tMin || timeoutNum > tMax;
+  const timeoutBad = !/^\d{1,7}$/.test(timeout.trim()) || timeoutNum < tMin || timeoutNum > tMax;
   const [mailCc, setMailCc] = useState(previous?.mailCc ?? '');
   // HPA sabitleme ONCEDEN SECILI DEGIL: HPA'ya dokunmak politikanin tersi, kullanici
   // bilinçli olarak istemeli.
@@ -198,14 +198,14 @@ const OperationStep: React.FC<Props> = ({
   const restoreTargetsKnown =
     restoreTargets.length > 0 && restoreTargets.every((n) => typeof n === 'number' && n >= 1);
   const pinRelevant =
-    (action === 'scale' && /^[1-9][0-9]*$/.test(replicas)) ||
+    (action === 'scale' && /^[1-9]\d*$/.test(replicas)) ||
     (action === 'restore' && restoreTargetsKnown);
   const pinOffered = pinRelevant && withHpa.length > 0 && mode === 'apply';
   // `Ölçekle` ile 0, geri alınacak kayıt BIRAKMAZ (playbook durumu yalnızca `Durdur`
   // dalında saklar). İki yol da 0'a götürürken birinin hafızası olması, diğerinin
   // olmaması bir tuzaktı — sunucu da ayrıca reddediyor.
   const scaleToZero = action === 'scale' && replicas.trim() === '0';
-  const replicasValid = action !== 'scale' || (/^[0-9]+$/.test(replicas) && !scaleToZero);
+  const replicasValid = action !== 'scale' || (/^\d+$/.test(replicas) && !scaleToZero);
   // `timeoutBad` de kapiya girer: gecersiz bir saniye degeri sunucuda 400 doner,
   // kullaniciyi oraya kadar goturmenin anlami yok.
   const canSubmit =

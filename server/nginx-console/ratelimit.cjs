@@ -133,9 +133,9 @@ async function hamSatirlar({ query, sql, effectiveDate }) {
 }
 
 const rx = {
-  zone: /zone=([\w.-]+)(?::([0-9]+[kmg]?))?/i,
-  rate: /rate=([0-9]+r\/[sm])/i,
-  burst: /burst=([0-9]+)/i,
+  zone: /zone=([\w.-]+)(?::(\d+[kmg]?))?/i,
+  rate: /rate=(\d+r\/[sm])/i,
+  burst: /burst=(\d+)/i,
   firstWord: /^\s*(\S+)/
 };
 

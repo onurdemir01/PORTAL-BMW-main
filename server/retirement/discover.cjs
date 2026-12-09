@@ -317,7 +317,7 @@ function hubWebFallback(app, appHost, certSonucu, hubVhostsByHost) {
 const portListesi = (s) =>
   String(s || '')
     .split(/[\s,]+/)
-    .filter((x) => /^[0-9]{1,5}$/.test(x));
+    .filter((x) => /^\d{1,5}$/.test(x));
 function ipSahipleri(ipRows) {
   const m = new Map();
   for (const r of ipRows || []) {

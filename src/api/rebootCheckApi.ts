@@ -232,7 +232,47 @@ export interface RcAlimDurumu {
   isler: RcAlimIs[];
 }
 
+/** Patch Set Analizi (2026-12-09, server/server-hub/patch-analizi.cjs): SALT OKUNUR. */
+export type PaRisk = 'CRITICAL' | 'WARNING' | 'INFO';
+export interface PaBulgu {
+  uygulama: string;
+  sunucular: string[];
+  patchSet: string;
+  tip: string;
+  risk: PaRisk;
+  aciklama: string;
+  snapshot: string;
+  aksiyon: string;
+  manuel: boolean;
+}
+export interface PaDagilim {
+  uygulama: string;
+  set: string;
+  sunucu: string;
+  rol: 'Application' | 'Web';
+}
+export interface PaSonuc {
+  ok: boolean;
+  message?: string;
+  bulgular?: PaBulgu[];
+  idealDagilim?: PaDagilim[];
+  ozet?: {
+    uygulama: number;
+    sunucu: number;
+    critical: number;
+    warning: number;
+    info: number;
+    manuel: number;
+    gecersizSatir: number;
+    kesildi: boolean;
+  };
+  kayit?: { id: number; status: string; createdAt: string | null } | null;
+}
+
 export const rebootCheckApi = {
+  /** Patch Set Analizi: yapistirilan "sunucu;patch_set[;zaman]" listesi; kayitId yoksa en son ilgili kayit. */
+  patchAnalizi: (metin: string, kayitId: number | null): Promise<PaSonuc> =>
+    fetch('/api/server-hub/patch-analizi', json({ metin, kayitId })).then(safeJson),
   /** tara: 2 dk sınırını atlayıp AWX'i şimdi tarar ve bitmesini bekler (Yenile). */
   awxAlim: (tara = false): Promise<{ ok: boolean; message?: string; durum?: RcAlimDurumu }> =>
     fetch(`${BASE}/awx-alim${tara ? '?tara=1' : ''}`).then(safeJson),

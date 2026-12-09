@@ -2407,7 +2407,7 @@ function initInventory(app) {
     }
     const { table, label, mode, key, enabled } = req.body || {};
     const name = String(table || '').trim();
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+    if (!/^[A-Za-z_]\w*$/.test(name)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz tablo adı.' });
     }
     const keys = Array.isArray(key) ? key.map((k) => String(k).trim()).filter(Boolean) : [];

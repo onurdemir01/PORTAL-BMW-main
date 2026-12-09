@@ -45,7 +45,7 @@ function normalizeVerificationTimeout(raw) {
   if (!t) {
     return verifyTimeoutDefault();
   }
-  if (!/^[0-9]{1,7}$/.test(t)) {
+  if (!/^\d{1,7}$/.test(t)) {
     return null;
   }
   const n = Number(t);
@@ -288,7 +288,7 @@ function assertValidTargets({
     }
   }
   if (action === 'scale') {
-    if (!/^[0-9]+$/.test(String(targetReplicas ?? ''))) {
+    if (!/^\d+$/.test(String(targetReplicas ?? ''))) {
       bad('Ölçekleme için hedef replica 0 veya daha büyük tam sayı olmalı.');
     }
   }
@@ -645,7 +645,7 @@ function isHpaPinAllowed({ action, targetReplicas, restoreTargets }) {
     return false;
   }
   if (action === 'scale') {
-    return /^[0-9]+$/.test(String(targetReplicas ?? '')) && Number(targetReplicas) >= 1;
+    return /^\d+$/.test(String(targetReplicas ?? '')) && Number(targetReplicas) >= 1;
   }
   if (action !== 'restore') {
     return false;

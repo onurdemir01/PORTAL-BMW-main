@@ -217,8 +217,8 @@ function degerDogrula(deger, bicim) {
 }
 
 const URL_PARCA_RE = /^([A-Za-z][A-Za-z0-9+.-]*):\/\/([^/?#]*)(?![^/?#])(.*)$/;
-const YETKI_RE = /^[A-Za-z0-9.-]+(:[0-9]{1,5})?$/;
-const YETKI6_RE = /^\[[0-9A-Fa-f:.]+\](:[0-9]{1,5})?$/;
+const YETKI_RE = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
+const YETKI6_RE = /^\[[0-9A-Fa-f:.]+\](:\d{1,5})?$/;
 
 /**
  * Maskeli gosterim (Python maskele aynasi + bos deger): sema://host[:port][/****], host:port,

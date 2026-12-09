@@ -36,8 +36,8 @@ const ISLECLER = [
   'hayir',
   'eksik'
 ];
-const ANAHTAR_RE = /^[A-Za-z0-9_]{1,64}$/;
-const SIRA_RE = /^[A-Za-z0-9_]{1,64}:(asc|desc)$/;
+const ANAHTAR_RE = /^\w{1,64}$/;
+const SIRA_RE = /^\w{1,64}:(asc|desc)$/;
 const EN_COK_JSON = 8000;
 const EN_COK_GORUNUM = 50;
 

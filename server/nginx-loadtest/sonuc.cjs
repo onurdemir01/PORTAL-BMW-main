@@ -197,8 +197,7 @@ const AYLAR = Object.freeze({
   Nov: 11,
   Dec: 12
 });
-const ZAMAN_RE =
-  /^([0-9]{2})\/([A-Za-z]{3})\/([0-9]{4}):([0-9]{2}):([0-9]{2}):([0-9]{2}) ([+-])([0-9]{2})([0-9]{2})$/;
+const ZAMAN_RE = /^(\d{2})\/([A-Za-z]{3})\/(\d{4}):(\d{2}):(\d{2}):(\d{2}) ([+-])(\d{2})(\d{2})$/;
 
 function okunamadi(mesaj, neden) {
   const e = new Error(mesaj);
@@ -1098,7 +1097,7 @@ function konfOkuyucu(ad) {
   const o = { dosya: ad, dosya_sayisi: null, ozet: null };
   return {
     satir(s) {
-      const m = /^# dosya_sayisi=([0-9]+) ozet=(\S*)$/.exec(s);
+      const m = /^# dosya_sayisi=(\d+) ozet=(\S*)$/.exec(s);
       if (m && o.ozet === null) {
         o.dosya_sayisi = Number(m[1]);
         o.ozet = m[2];

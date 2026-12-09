@@ -2551,7 +2551,7 @@ function bellekHam(b) {
 
 /** Python `r` -> nginx_loadtest_adimlar satiri (sozlesme 6/7). */
 function adimSatiri(r, gecerlilik, nedenler, nproc, logVar, ist, reloadlar = []) {
-  const tekrar = /_r([0-9]+)$/.exec(r.tur);
+  const tekrar = /_r(\d+)$/.exec(r.tur);
   const kapasite = nproc && r.cpu_ms_istek > 0 ? (nproc * 1000 * 0.8) / r.cpu_ms_istek : null;
   return {
     tur: r.tur,
@@ -2773,7 +2773,7 @@ const kanitBool = (v) => {
   }
   return null;
 };
-const kanitTam = (v) => (/^[0-9]{1,9}$/.test(String(v ?? '').trim()) ? Number(v) : null);
+const kanitTam = (v) => (/^\d{1,9}$/.test(String(v ?? '').trim()) ? Number(v) : null);
 /** hazirlik.sh `${SEVIYE:-9}`: seviye secilmeyen static kosu (identity + gzip_static) .gz'yi bununla uretir. */
 const STATIK_VARSAYILAN_SEVIYE = 9;
 

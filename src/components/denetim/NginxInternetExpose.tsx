@@ -121,7 +121,7 @@ function ExposeConfigPanel({
           </span>
           <input
             value={templateId}
-            onChange={(e) => setTemplateId(e.target.value.replace(/[^0-9]/g, ''))}
+            onChange={(e) => setTemplateId(e.target.value.replace(/\D/g, ''))}
             placeholder="örn. 412"
             inputMode="numeric"
             className={`${inputCls} w-28 tabular-nums`}

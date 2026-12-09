@@ -533,7 +533,7 @@ function envanterEslestir(apps, jvms) {
     // Son ek 1-3 hane (APP2024 bir yil / baska uygulama, numara degil). Ad rakamla bitiyorsa ayirac
     // ZORUNLU: APP1 + 2 = APP12 ile APP + 12 ayirt edilemez (APP1 -> APP1-2 / APP1_02 eslesir).
     const sayiRe = new RegExp(
-      `^${regexKacis(ad)}${/[0-9]$/.test(ad) ? '[-_.]' : '[-_.]?'}[0-9]{1,3}$`
+      `^${regexKacis(ad)}${/\d$/.test(ad) ? '[-_.]' : '[-_.]?'}[0-9]{1,3}$`
     );
     for (const j of taranan) {
       if (alinan.has(j)) {
@@ -3122,7 +3122,7 @@ function assess(data, opts = {}) {
       if (sp === 'NONE') {
         continue;
       }
-      const base = U(sp).replace(/(?<![0-9])[0-9]+$/, '');
+      const base = U(sp).replace(/(?<!\d)\d+$/, '');
       if (
         (h.invProducts || []).length &&
         !(h.invProducts || []).some((x) => base.startsWith(x) || x.startsWith(base))

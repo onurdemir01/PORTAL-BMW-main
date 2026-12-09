@@ -111,7 +111,7 @@ function readOne(key) {
   if (!raw) {
     return { value: spec.fallback, source: 'default', problem: null };
   }
-  if (!/^[0-9]{1,7}$/.test(raw)) {
+  if (!/^\d{1,7}$/.test(raw)) {
     // HAM DEGER KIRPILIR. `system-config` PUT'u yalnizca satir sonu kontrol ediyor,
     // UZUNLUK kapisi yok: 1 MB'lik tek satirlik bir override, `GET /api/scalex/config`
     // yanitini HER ISTEKTE 1 MB sisirirdi. Denetim kaydi da ayni refleksle kirpiyor.

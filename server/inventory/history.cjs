@@ -87,7 +87,7 @@ function contentOf(row, volatile) {
 // KENDI `table` alani kullanilir (allowlist). Ek olarak bicim de dogrulanir.
 function safeTableName(def) {
   const n = String(def.table || '');
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) {
+  if (!/^[A-Za-z_]\w*$/.test(n)) {
     throw new Error(`Guvenli olmayan tablo adi: ${n}`);
   }
   return n;

@@ -1692,6 +1692,7 @@ module.exports = {
   kayit,
   ilerlet,
   goruntuTamam,
+  izlenenVar,
   sonraDegerlendir,
   onceGirdisi,
   kontrolNedenleri,

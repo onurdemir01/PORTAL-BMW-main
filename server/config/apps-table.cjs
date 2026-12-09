@@ -19,7 +19,7 @@ const DEFAULT_APPS_TABLE = 'MWAppsInventory';
 
 // Yalniz harf/rakam/alt-cizgi; istege bagli tek seviyeli sema oneki (dbo.Tablo).
 // Bosluk, tirnak, noktali virgul, parantez vb. hicbir sey gecmez.
-const SAFE_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/;
+const SAFE_IDENTIFIER = /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)?$/;
 
 let warned = false;
 
