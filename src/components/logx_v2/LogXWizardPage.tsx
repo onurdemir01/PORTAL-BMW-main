@@ -25,6 +25,7 @@ import AppNameStep from './steps/ocp/AppNameStep';
 import SelectedTargetsBar from './steps/ocp/SelectedTargetsBar';
 import JobProgress from './shared/JobProgress';
 import DownloadStep from './shared/DownloadStep';
+import { PodYedekNotu, podYedekleri } from './shared/podYedek';
 import FailedStep from './shared/FailedStep';
 import LegacySorunlar from './shared/LegacySorunlar';
 import { aktarimSorunlari, kesifSorunlari, sorunVar, eksikOzeti } from './shared/legacySonuc';
@@ -677,6 +678,9 @@ const LogXWizardPage: React.FC = () => {
           ? { baslik: 'Taranamayan sunucular', sorunlar: kesifSorunlari(sonIs.artifacts) }
           : null
       : null;
+  // OCP: secilen pod yoksa playbook guncel pod'lari alir (pod_yedek); indirme ekrani bunu soyler (2026-12-09).
+  const ocpPodYedekleri = podYedekleri(jobOfType(jobs, 'ocp_discover_fetch')?.artifacts);
+  const ocpPodNotu = ocpPodYedekleri.length > 0 && <PodYedekNotu yedekler={ocpPodYedekleri} />;
   const legacyEksik =
     request?.platform === 'legacy' && step === 'ready'
       ? aktarimSorunlari(jobOfType(jobs, 'legacy_transfer')?.artifacts)
@@ -1184,7 +1188,9 @@ const LogXWizardPage: React.FC = () => {
                     manualHosts={legacyManualHosts}
                   />
                 </div>
-              ) : undefined
+              ) : (
+                ocpPodNotu || undefined
+              )
             }
           />
         )}

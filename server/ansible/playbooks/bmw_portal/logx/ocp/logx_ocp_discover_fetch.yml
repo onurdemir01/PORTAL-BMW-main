@@ -703,6 +703,11 @@
         # Eslesme olcutu DEGISMEDI: pod adinda uygulama adinin gecmesi. Degisen tek sey,
         # olcutun artik BIRIMIN kendi uygulama adiyla yapilmasi (eskiden tek bir global
         # `app_name` vardi).
+        # ESKI POD ADI (2026-12-09, uretim: fx-engine-middleware-6d8bcf9bd7-qgw9k no_match): sihirbaz tek bir
+        # POD da sectirir; pod yeniden baslayinca adi degisir ve hicbir pod eslesmez. Hicbir pod eslesmediyse ve ad
+        # Deployment (<taban>-<RS ozeti>-<5>) ya da DeploymentConfig (<taban>-<n>-<5>) pod adi bicimindeyse AYNI
+        # is yukunun GUNCEL pod'lari (ayni bicim, ayni taban) alinir; birime pod_yedek { istenen, kullanilan }
+        # yazilir, sonuc ve ekran bunu acikca soyler. StatefulSet pod adlari kalicidir (bicime uymaz, dokunulmaz).
         - name: "Filter pod names in memory"
           ansible.builtin.set_fact:
             cluster_pod_matches: >-
@@ -713,17 +718,28 @@
                     'list_error': (
                       item.stderr | default(item.msg | default('Unknown OpenShift error'), true)
                     ) if failed_now else '',
-                    'pods': (
-                      item.stdout_lines | default([])
-                      | map('regex_replace', '^pod/', '')
-                      | select('search', item.item.unit.app_name | regex_escape)
-                      | list
-                    ) if not failed_now else []
+                    'pods': secilen_podlar if not failed_now else [],
+                    'pod_yedek': (
+                      {'istenen': item.item.unit.app_name, 'kullanilan': pod_tabani}
+                      if (not failed_now and dogrudan_podlar | length == 0 and taban_podlar | length > 0)
+                      else {}
+                    )
                   })
                 ]
               }}
           vars:
             failed_now: "{{ item.failed | default(false) or (item.rc | default(0) | int != 0) }}"
+            tum_podlar: "{{ item.stdout_lines | default([]) | map('regex_replace', '^pod/', '') | list }}"
+            dogrudan_podlar: "{{ tum_podlar | select('search', item.item.unit.app_name | regex_escape) | list }}"
+            pod_bicimi: '-([a-z0-9]{6,10}|[0-9]+)-[a-z0-9]{5}$'
+            # Geri referans YOK (YAML + Jinja kacisi '\\1'i chr(1) yapar; tuzak 10): son ek silinir.
+            pod_tabani: "{{ item.item.unit.app_name | regex_replace(pod_bicimi, '') }}"
+            taban_podlar: >-
+              {{
+                (tum_podlar | select('match', '^' ~ (pod_tabani | regex_escape) ~ pod_bicimi) | list)
+                if (pod_tabani != item.item.unit.app_name) else []
+              }}
+            secilen_podlar: "{{ dogrudan_podlar if (dogrudan_podlar | length > 0) else taban_podlar }}"
           loop: "{{ pod_list_wait.results | default([]) }}"
           loop_control:
             label: "{{ item.item.unit.slug }}"
@@ -822,7 +838,8 @@
                   'status': cluster_status,
                   'error': cluster_error,
                   'pods_matched': cluster_item.pods,
-                  'pods_failed': failed_pods
+                  'pods_failed': failed_pods,
+                  'pod_yedek': cluster_item.pod_yedek | default({})
                 }]
               }}
           vars:
@@ -1033,10 +1050,20 @@
         # raporlamak kullaniciya bos bir indirme ekrani gosterirdi.
         - name: "Fail when no archive could be produced"
           ansible.builtin.fail:
+            # AYRINTI BOS KALMASIN (2026-12-09, uretim: "Ayrinti: " bos geldi): arsiv gorevi hata vermeyip dosya
+            # bulunamadiysa staging_error bostur; beklenen yollar, stat sonucu ve arsiv modulunun mesaji yazilir.
             msg: >-
               Hicbir arsiv olusturulamadi. staging_dir={{ staging_dir }}
               (mevcut={{ staging_dir_stat.stat.isdir | default(false) }}),
-              fallback_dir={{ fallback_dir }}. Ayrinti: {{ staging_error | default('-') }}
+              fallback_dir={{ fallback_dir }}. Ayrinti: {{ staging_error | default('', true)
+              or 'arsiv gorevi hata bildirmedi ama arsiv dosyasi bulunamadi' }}.
+              {% for s in staging_stats.results | default([]) %}{{ s.item.archive_name }}:
+              staging {{ s.item.staging_archive_path }} var={{ s.stat.exists | default(false) }}
+              boyut={{ s.stat.size | default(0) }}; {% endfor %}
+              {% for s in fallback_stats.results | default([]) %}fallback {{ s.item.fallback_archive_path }}
+              var={{ s.stat.exists | default(false) }} boyut={{ s.stat.size | default(0) }}; {% endfor %}
+              {% for r in staging_archive_results.results | default([]) %}{% if r.msg | default('') %}arsiv
+              {{ r.item.archive_name | default('?') }}: {{ r.msg }}; {% endif %}{% endfor %}
           when:
             - archivable_units | length > 0
             - staged_unit_files | length == 0
@@ -1200,6 +1227,7 @@
                 (
                   'failed' if error_count > 0 and ok_count == 0 and partial_count == 0
                   else ('no_match' if not archive_created and no_match_count > 0 and error_count == 0
+                        and ok_count == 0 and partial_count == 0
                   else ('success' if staged_ok and error_count == 0 and partial_count == 0
                   else ('partial' if staged_ok else 'failed')))
                 ) | trim
