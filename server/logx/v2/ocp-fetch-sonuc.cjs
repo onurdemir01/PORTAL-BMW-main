@@ -5,7 +5,6 @@
 //   no_match       -> hangi cluster / namespace / ad icin pod bulunamadigi ve ne yapilacagi
 //   staging_error  -> arsivin neden olusmadigi (playbook ayrintiyi artik bos birakmaz)
 // Bilinmeyen durumda null doner (cagiran mevcut genel metne duser; uydurma yapilmaz).
-'use strict';
 
 const ILK_N = 5;
 const NE_YAPMALI =
@@ -15,25 +14,29 @@ function hedefAdi(c) {
   return [c?.cluster_name, c?.namespace, c?.app_name].filter(Boolean).join('/');
 }
 
+/** no_match: eslesmeyen hedefler (ilk ILK_N + kalan sayisi) ve ne yapilacagi. */
+function eslesmeYokMetni(kumeler) {
+  const adlar = kumeler
+    .filter((c) => c?.status === 'no_match')
+    .map(hedefAdi)
+    .filter(Boolean);
+  let liste = '';
+  if (adlar.length) {
+    liste = `: ${adlar.slice(0, ILK_N).join(', ')}`;
+  }
+  if (adlar.length > ILK_N) {
+    liste = `${liste} (+${adlar.length - ILK_N})`;
+  }
+  return `Eşleşen pod bulunamadı${liste}. ${NE_YAPMALI}`;
+}
+
 /** Arsiv uretilmeyen OCP indirmesinin kullaniciya gosterilecek nedeni ya da null. */
 function hataMetni(art) {
   if (!art || typeof art !== 'object') {
     return null;
   }
-  const kumeler = (Array.isArray(art.clusters) && art.clusters) || [];
   if (String(art.overall_status || '').trim() === 'no_match') {
-    const adlar = kumeler
-      .filter((c) => c?.status === 'no_match')
-      .map(hedefAdi)
-      .filter(Boolean);
-    let liste = '';
-    if (adlar.length) {
-      liste = `: ${adlar.slice(0, ILK_N).join(', ')}`;
-    }
-    if (adlar.length > ILK_N) {
-      liste = `${liste} (+${adlar.length - ILK_N})`;
-    }
-    return `Eşleşen pod bulunamadı${liste}. ${NE_YAPMALI}`;
+    return eslesmeYokMetni((Array.isArray(art.clusters) && art.clusters) || []);
   }
   const staging = String(art.staging_error || '').trim();
   if (staging) {

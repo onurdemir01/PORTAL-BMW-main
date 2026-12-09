@@ -27,11 +27,8 @@ export function podYedekleri(artifacts: unknown): PodYedek[] {
   for (const k of kumeler) {
     const y = k?.pod_yedek;
     if (y?.istenen && y.kullanilan) {
-      out.push({
-        hedef: [k.cluster_name, k.namespace].filter(Boolean).join('/'),
-        istenen: y.istenen,
-        kullanilan: y.kullanilan
-      });
+      const hedef = [k.cluster_name, k.namespace].filter(Boolean).join('/');
+      out.push({ hedef, istenen: y.istenen, kullanilan: y.kullanilan });
     }
   }
   return out;

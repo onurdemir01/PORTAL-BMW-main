@@ -234,10 +234,8 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
         const neden =
           jobAfter.jobType === 'ocp_discover_fetch' &&
           require('./ocp-fetch-sonuc.cjs').hataMetni(art);
-        await requests.updateRequest(requestRow.request_id, {
-          state: 'failed',
-          errorMessage: neden || jobAfter.errorMessage || 'Transfer başarısız oldu.'
-        });
+        const errorMessage = neden || jobAfter.errorMessage || 'Transfer başarısız oldu.';
+        await requests.updateRequest(requestRow.request_id, { state: 'failed', errorMessage });
       }
       break;
     }

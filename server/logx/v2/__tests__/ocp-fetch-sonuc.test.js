@@ -69,6 +69,6 @@ test('OF4 finalize ocp_discover_fetch arsivsiz durumda nedeni yazar', () => {
   );
   assert.match(
     s,
-    /errorMessage: neden \|\| jobAfter\.errorMessage \|\| 'Transfer başarısız oldu\.'/
+    /const errorMessage = neden \|\| jobAfter\.errorMessage \|\| 'Transfer başarısız oldu\.';\s*await requests\.updateRequest\(requestRow\.request_id, \{ state: 'failed', errorMessage \}\)/
   );
 });
