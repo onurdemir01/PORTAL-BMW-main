@@ -170,7 +170,10 @@ export default [
   {
     // K19 (2026-12-04, kullanici karari): her if / else / for / while govdesi suslu parantezli (Sonar S121).
     // eslint-config-prettier `curly`'yi kapatir; 'all' secenegi Prettier ile catismaz, bu yuzden ondan SONRA.
-    // Sondaki virgul (S1537) .prettierrc trailingComma: none ile.
+    // Sondaki virgul: .prettierrc trailingComma: none (S1537). K19 ayna kurali S3723'u
+    // (always-multiline) da acik tutar; her cok satirli yapi ikisinden birine takilir. 2026-12-09:
+    // 'all' -> S1537 14339, toplam 44679 (tavan 44624, KIRMIZI); 'none' -> S3723 14334.
+    // Bicimi degistirmek kokuyu azaltmaz, yalniz kuraldan kurala tasir.
     rules: { curly: ['error', 'all'] }
   }
 ];
