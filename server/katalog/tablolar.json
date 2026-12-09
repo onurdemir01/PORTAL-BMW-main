@@ -83,7 +83,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (env AWX_1..9)",
-        "dosya": "server/db/mssql-setup.cjs:4344",
+        "dosya": "server/db/mssql-setup.cjs:4372",
         "nasil": "satır yoksa INSERT (tohumlama)",
         "ne_zaman": "Portal açılışında"
       },
@@ -169,7 +169,7 @@
       {
         "tur": "portal",
         "ad": "Server Hub Düzelt",
-        "dosya": "server/server-hub/index.cjs:884",
+        "dosya": "server/server-hub/index.cjs:891",
         "nasil": "per-run INSERT",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -209,7 +209,7 @@
       },
       {
         "ad": "Self Servis taşıma - süren iş kontrolü",
-        "dosya": "server/ansible/ss-tasima.cjs:739"
+        "dosya": "server/ansible/ss-tasima.cjs:741"
       }
     ],
     "saklama": "yok (sinirsiz buyur); ekran son 30-90 günü gösterir",
@@ -269,7 +269,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (varsayılan kayıt listesi)",
-        "dosya": "server/db/mssql-setup.cjs:4183",
+        "dosya": "server/db/mssql-setup.cjs:4211",
         "nasil": "yoksa INSERT (silinenler listesindekiler hariç)",
         "ne_zaman": "Portal açılışında"
       },
@@ -303,7 +303,7 @@
       },
       {
         "ad": "Self Servis taşıma",
-        "dosya": "server/ansible/ss-tasima.cjs:742"
+        "dosya": "server/ansible/ss-tasima.cjs:744"
       }
     ],
     "saklama": "anlik goruntu (şablon başına tek satır)",
@@ -328,7 +328,7 @@
     "okuyanlar": [
       {
         "ad": "Açılış tohumlama (atlanacaklar)",
-        "dosya": "server/db/mssql-setup.cjs:4153"
+        "dosya": "server/db/mssql-setup.cjs:4181"
       },
       {
         "ad": "Silinen varsayılanlar listesi",
@@ -356,7 +356,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis taşıma (kopyala/geri al)",
-        "dosya": "server/ansible/ss-tasima.cjs:928",
+        "dosya": "server/ansible/ss-tasima.cjs:930",
         "nasil": "upsert / DELETE (:704)",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -396,7 +396,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis taşıma",
-        "dosya": "server/ansible/ss-tasima.cjs:925",
+        "dosya": "server/ansible/ss-tasima.cjs:927",
         "nasil": "INSERT",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -432,7 +432,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis taşıma",
-        "dosya": "server/ansible/ss-tasima.cjs:916",
+        "dosya": "server/ansible/ss-tasima.cjs:918",
         "nasil": "UPDATE awx sunucu/şablon",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -468,7 +468,7 @@
       {
         "tur": "portal",
         "ad": "Taşıma uygula/geri al",
-        "dosya": "server/ansible/ss-tasima.cjs:950",
+        "dosya": "server/ansible/ss-tasima.cjs:952",
         "nasil": "INSERT / UPDATE",
         "ne_zaman": "Taşıma işleminde"
       }
@@ -937,7 +937,7 @@
       {
         "tur": "portal",
         "ad": "Toplu Restart uçları ve yürütücüsü (tur RESTART)",
-        "dosya": "server/server-hub/toplu-restart.cjs:542",
+        "dosya": "server/server-hub/toplu-restart.cjs:544",
         "nasil": "per-batch INSERT; durum, kira ve sayım UPDATE'leri (:1048)",
         "ne_zaman": "Admin toplu restart açınca / onaylayınca / iptal edince; yürütücü 10 sn'de bir"
       }
@@ -949,7 +949,7 @@
       },
       {
         "ad": "Toplu Restart sekmesi (durum, liste)",
-        "dosya": "server/server-hub/toplu-restart.cjs:325"
+        "dosya": "server/server-hub/toplu-restart.cjs:327"
       }
     ],
     "saklama": "Silinmez (denetim izi; satır sayısı toplu iş başına bir).",
@@ -973,7 +973,7 @@
       {
         "tur": "portal",
         "ad": "Toplu Restart uçları ve yürütücüsü (tur RESTART)",
-        "dosya": "server/server-hub/toplu-restart.cjs:577",
+        "dosya": "server/server-hub/toplu-restart.cjs:579",
         "nasil": "toplu iş açılınca INSERT (ek JSON: grup, uygulama, maskeli fark, önceki loaded_at / süreç başlangıcı); önizleme / restart / doğrulama taraması sonucu UPDATE (:1060)",
         "ne_zaman": "Toplu restart açılınca; yürütücü 10 sn'de bir"
       }
@@ -985,7 +985,7 @@
       },
       {
         "ad": "Toplu Restart sekmesi ve JVM kilidi (auto-start uçları restart süren JVM'de 409)",
-        "dosya": "server/server-hub/toplu-restart.cjs:451"
+        "dosya": "server/server-hub/toplu-restart.cjs:453"
       }
     ],
     "saklama": "Silinmez (toplu iş başına en çok limit:toplu_autostart / limit:toplu_restart satır).",
@@ -1034,7 +1034,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed (seedSplunkProducts)",
-        "dosya": "server/db/mssql-setup.cjs:4412",
+        "dosya": "server/db/mssql-setup.cjs:4440",
         "nasil": "bossa SPLUNK_PRODUCTS'tan INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -1212,7 +1212,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (kod varsayılanları)",
-        "dosya": "server/db/mssql-setup.cjs:4383",
+        "dosya": "server/db/mssql-setup.cjs:4411",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1724,7 +1724,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:2546",
+        "dosya": "server/db/mssql-setup.cjs:2574",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1756,7 +1756,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:4424",
+        "dosya": "server/db/mssql-setup.cjs:4452",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1786,7 +1786,7 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4909-4880)",
+    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4937-4880)",
     "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/index.cjs:21). Kalan anmalar yalniz yorum: server/logx/index.cjs:4, server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
     "kullanilmiyor": true,
     "guven": "KESIN"
@@ -1798,7 +1798,7 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4909-4880)",
+    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4937-4880)",
     "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/index.cjs:19 BLOCKED_TABLES). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat). docs/SCALABILITY.md:92 de bayat.",
     "kullanilmiyor": true,
     "guven": "KESIN"
@@ -2374,7 +2374,7 @@
       },
       {
         "ad": "Self Servis taşıma / geri alma: bekleyen OCO engeli (kilitli okuma :676/:731, THROW 51003/51013)",
-        "dosya": "server/ansible/ss-tasima.cjs:734"
+        "dosya": "server/ansible/ss-tasima.cjs:736"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -3029,7 +3029,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed",
-        "dosya": "server/db/mssql-setup.cjs:4567",
+        "dosya": "server/db/mssql-setup.cjs:4595",
         "nasil": "bossa 3 varsayilan grup INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -3078,7 +3078,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum gocu (section -> group_id)",
-        "dosya": "server/db/mssql-setup.cjs:4571",
+        "dosya": "server/db/mssql-setup.cjs:4599",
         "nasil": "tek seferlik UPDATE (varsa)",
         "ne_zaman": "Kurulum/boot"
       }
@@ -3490,6 +3490,56 @@
   },
   {
     "db": "Portal",
+    "tablo": "server_hub_bulgu_kontrol",
+    "amac": "Server Hub Bulgular sekmesinde 'elle dogrulandi, burada bulgu yok' isaretleri: bulgu anahtari, not, kim; kanit imzasi degisirse isaret uygulanmaz (bulgu yeniden sayilir).",
+    "alan": "Server Hub",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "Server Hub bulgu elle kontrol isaretle/geri al",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:84",
+        "nasil": "anahtar basina upsert (INSERT :88), geri almada DELETE (:82)",
+        "ne_zaman": "Admin elle (Bulgular sekmesi)"
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "Server Hub degerlendirmesi (elle kontrol katmani)",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:44"
+      }
+    ],
+    "saklama": "anlik goruntu",
+    "notlar": "",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
+    "tablo": "server_hub_bulgu_kontrol_gecmisi",
+    "amac": "Bulgu elle kontrollerinin tum gecmisi (geri alinanlar dahil).",
+    "alan": "Server Hub",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "Server Hub bulgu elle kontrol",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:111",
+        "nasil": "her isaretlemede INSERT",
+        "ne_zaman": "Admin eylemi"
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "Bulgu elle kontrol gecmisi",
+        "dosya": "server/server-hub/bulgu-kontrol.cjs:122"
+      }
+    ],
+    "saklama": "yok (sinirsiz buyur)",
+    "notlar": "",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
     "tablo": "server_hub_retire_kontrol",
     "amac": "Server Hub'daki retirement (kullanilmiyor) etiketlerinin manuel kontrolu: Dogrulandi ya da Yanlis Alarm, kim isaretledi; kanit degisirse 'veri degisti' olur.",
     "alan": "Server Hub",
@@ -3603,7 +3653,7 @@
       },
       {
         "ad": "Self Servis taşıma / geri alma: bekleyen Smart engeli (kilitli okuma :673/:728, THROW 51002/51012)",
-        "dosya": "server/ansible/ss-tasima.cjs:726"
+        "dosya": "server/ansible/ss-tasima.cjs:728"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -4360,7 +4410,7 @@
       },
       {
         "ad": "BMW Hub > Ürün Sorgu (/api/selfservice/urun-check)",
-        "dosya": "server/selfservice/urun-sorgu.cjs:385"
+        "dosya": "server/selfservice/urun-sorgu.cjs:387"
       },
       {
         "ad": "Yuk Testi (hedef/yuk makinesi kapisi)",
@@ -4453,7 +4503,7 @@
       },
       {
         "ad": "BMW Hub > Ürün Sorgu (/api/selfservice/urun-check): IP -> host",
-        "dosya": "server/selfservice/urun-sorgu.cjs:339"
+        "dosya": "server/selfservice/urun-sorgu.cjs:341"
       },
       {
         "ad": "LB IP kurallari (Exclude List)",
@@ -6001,7 +6051,7 @@
         "ad": "bmw_automation_folder/server_hub/server_hub_scan.yml -> files/server_hub_loader.py",
         "dosya": "bmw_automation_folder/server_hub/files/server_hub_loader.py:613",
         "nasil": "gün + sunucu başına delete+insert (DELETE TOP 5000, grup tx <=50 host/20k satır, host satırı en son)",
-        "ne_zaman": "günde bir gece; ayrıca Portal Server Hub 'Tara' / reboot hazırlığı (POST /api/server-hub/scan, server/server-hub/index.cjs:812)"
+        "ne_zaman": "günde bir gece; ayrıca Portal Server Hub 'Tara' / reboot hazırlığı (POST /api/server-hub/scan, server/server-hub/index.cjs:819)"
       }
     ],
     "okuyanlar": [
@@ -6073,7 +6123,7 @@
       },
       {
         "ad": "Server Hub değerlendirme (boşta IP)",
-        "dosya": "server/server-hub/assess.cjs:751",
+        "dosya": "server/server-hub/assess.cjs:841",
         "uzerinden": "server/server-hub/index.cjs"
       },
       {
@@ -6181,7 +6231,7 @@
       },
       {
         "ad": "Server Hub değerlendirme",
-        "dosya": "server/server-hub/assess.cjs:490",
+        "dosya": "server/server-hub/assess.cjs:580",
         "uzerinden": "server/server-hub/index.cjs"
       }
     ],

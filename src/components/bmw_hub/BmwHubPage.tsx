@@ -635,11 +635,11 @@ function IsDetayModal({
       return {};
     }
     const d: BmwIsGirdi = {};
-    (Object.keys(deger) as (keyof BmwIsGirdi)[]).forEach((k) => {
+    for (const k of Object.keys(deger) as (keyof BmwIsGirdi)[]) {
       if ((deger[k] ?? '') !== ((is as unknown as Record<string, string>)[k] ?? '')) {
         (d as Record<string, unknown>)[k] = deger[k];
       }
-    });
+    }
     return d;
   }, [deger, is]);
   const kirli = Object.keys(degisenler).length > 0;
@@ -948,14 +948,14 @@ function AcikIsler() {
     if (benimAdim) {
       s.add(benimAdim);
     }
-    isler.forEach((i) => {
+    for (const i of isler) {
       if (i.sahip) {
         s.add(i.sahip);
       }
       if (i.acanAd) {
         s.add(i.acanAd);
       }
-    });
+    }
     return [...s].sort((a, b) => a.localeCompare(b, 'tr'));
   }, [isler, benimAdim]);
 

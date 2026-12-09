@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Server Hub › Bulgular: "elle doğrulandı, burada bulgu yok", 2026-12-09)
+
+- **İstek:** "Retirement Analizi sekmesinde bulguyu doğrulama var. Aynı şey Bulgular sekmesinde de olsun." Bulgular'da her satırın "İşlem" kolonunda **Bulgu yok (elle)…** düğmesi: zorunlu notla (en az 5 karakter: neye bakıldı, neden bulgu yok) kaydedilir. Kim / ne zaman / not tutulur; **Geri al** onaylıdır. Yalnız Admin (Server Hub zaten Admin'e açık).
+- **Etki:** doğrulanan bulgu hiçbir sayaçta, kartta ya da sunucu durumunda sayılmaz (seviye "sorun yok"; Admin'in "Kurallar & Limitler"deki "sorun yok"u ile aynı anlam, ama yalnız O bulgu için). Bulgular'da varsayılan gizlidir; **Elle doğrulananlar (N)** süzgeci yalnız onları gösterir. Sunucu panelinde satırda "✓ elle doğrulandı, bulgu yok (kim · tarih)".
+- **Kanıt imzalı** (Retirement Analizi'ndeki elle kontrol deseni): kayıt bulgunun o anki metninin imzasını taşır. Veri değişirse (yeni değer, bayat kanıt, şema okunamadı eki) işaret **düşer**, bulgu yeniden sayılır ve "önceki elle kontrol: veri değişti (kim · tarih)" notu görünür; eski doğrulama yeni duruma sessizce uygulanmaz. Bulgunun kimliği sunucu + alan + kod + hedef (JVM / nesil / vhost / EAR); eylem ve tazelik kapılarından önce hesaplanır, eylem kalksa da değişmez.
+- **Okunamadı ≠ yok:** kayıtlar okunamazsa işaretler uygulanmaz ve ekran bant gösterir; yazım 424 döner. Bulgu kalktıysa ya da kanıtı siz bakarken değiştiyse 409.
+- **Depo:** Portal DB `server_hub_bulgu_kontrol` + `server_hub_bulgu_kontrol_gecmisi` (karar + geçmiş tek işlem; veri kataloğunda). Uçlar `PUT /api/server-hub/bulgu-kontrol`, `GET /api/server-hub/bulgu-kontrol/gecmis`; denetim kaydı `bulgu_kontrol`.
+- **Kimlik / imza özeti:** sha256'nın ilk 32 hex'i (md5 değil; güvenlik amaçlı değil, değişiklik izi).
+- **K19:** yeni kodun kokuları kendi içinde giderildi (üçlü operatör, sihirli sayı, `continue`, karmaşıklık, iç içe şablon, JSX ok fonksiyonu; durum bandı `<output>`); ayrıca S7728 `forEach` → `for…of` (42 yer; alıcısı TypeScript tip denetleyicisiyle dizi — tek parametrede Set — olduğu kanıtlanan, gövdesinde `return` / `this` olmayanlar; Map hiç dönüştürülmez). Ölçüm 44681, tavan 44688'den oraya indi; zafiyet 0, bütün puanlar A.
+- Test: `bulgu-kontrol.test.js` BK1-BK7 (kimlik, katman, `assess` bütünlüğü + bayat kanıtta düşme, depo doğrulaması ve tek işlem, okunamadı, uç 424 / 409 / 200), `bulgu-elle-kontrol.test.tsx` BE1-BE6. Mutasyon: imzayı yok sayan, 'ok' atamayan, anahtarı kapılardan sonra hesaplayan ve gizlemeyen 4 mutantın 4'ü öldü.
+
 ### Changed (K19: Onur'un 12-07 / 12-08 commit'leri incelendi; satır sonu yorum, şablon dizgi ve küçük birebir dönüşümler, tavan 44834 → 44688, 2026-12-09)
 
 - **İnceleme (PR'sız 3 commit; `main` CI'ı yalnız K16'da durduğu için testleri ve Sonar'ı hiç koşmamıştı):** `41cf407a` BMW Hub › Ürün Sorgu (yeni salt okunur uç: görünürlük kapısında, girdi 1000 ile sınırlı, SQL parametreli ve 2100 parametre altında parçalı; menü sırası göçü yalnız Portal tablolarında, DDL yok), `497d5f55` passthrough bağlantı deseni (kolon yoksa `COL_LENGTH` ile anlaşılır ve sorguya girmez, sonuç "ölçülemedi"), `6d66abf8` Nginx envanter güncelleme tarihi (ekran ISO'yu dilimleyerek duvar saatini aynen gösterir, saat dilimi kayması yok). Bu sınıflarda bulgu yok; tam suit yeşil.

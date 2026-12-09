@@ -193,7 +193,9 @@ async function transaction(work) {
     active = true;
     const txQuery = async (pgSql, params = []) => {
       const request = new mssql.Request(tx);
-      params.forEach((val, idx) => request.input(`p${idx + 1}`, inferType(val), coerce(val)));
+      for (const [idx, val] of params.entries()) {
+        request.input(`p${idx + 1}`, inferType(val), coerce(val));
+      }
       const sql = adaptSql(pgSql);
       const result = await timeQuery('portal', 0n, sql, () => request.query(sql), { retry: false });
       const rows = result.recordset || [];

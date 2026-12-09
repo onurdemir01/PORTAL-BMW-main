@@ -2327,11 +2327,11 @@ export const nginxConsoleApi = {
     q: { host?: string; path?: string; source?: string; since?: string; limit?: number } = {}
   ): Promise<{ ok: boolean; changes: NcChange[]; message?: string }> => {
     const u = new URLSearchParams();
-    Object.entries(q).forEach(([k, v]) => {
+    for (const [k, v] of Object.entries(q)) {
       if (v != null && v !== '') {
         u.set(k, String(v));
       }
-    });
+    }
     return fetch(`${BASE}/changes?${u.toString()}`).then(safeJson).then(eskiGizliKaydet('changes'));
   },
   blob: (

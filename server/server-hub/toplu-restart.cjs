@@ -209,7 +209,9 @@ async function farklariOku(hostlar) {
       const sonuc = await Promise.all(
         parca.map((h) => _d.loadJvmAgir(h, kol ? { kol } : undefined).catch(() => new Map()))
       );
-      parca.forEach((h, k) => out.set(h, sonuc[k]));
+      for (const [k, h] of parca.entries()) {
+        out.set(h, sonuc[k]);
+      }
     }
   }
   return out;

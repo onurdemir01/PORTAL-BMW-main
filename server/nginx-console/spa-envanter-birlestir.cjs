@@ -1889,10 +1889,10 @@ async function kaynaklariOku(okuyucular) {
   );
   /** @type {Record<string, {deger?: any, okunamadi?: string}>} */
   const out = {};
-  adlar.forEach((ad, i) => {
+  for (const [i, ad] of adlar.entries()) {
     const s = sonuclar[i];
     out[ad] = s.status === 'fulfilled' ? { deger: s.value } : { okunamadi: hataMetni(s.reason) };
-  });
+  }
   return out;
 }
 

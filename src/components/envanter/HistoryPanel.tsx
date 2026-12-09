@@ -150,7 +150,9 @@ export default function HistoryPanel({
   const cols = useMemo(() => {
     const set = new Set<string>();
     for (const r of shownRows.slice(0, 50)) {
-      Object.keys(r.data).forEach((k) => set.add(k));
+      for (const k of Object.keys(r.data)) {
+        set.add(k);
+      }
     }
     return [...set].slice(0, 8);
   }, [shownRows]);

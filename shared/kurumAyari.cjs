@@ -210,11 +210,11 @@ function listeIhlalleri(yol, deger, out) {
     out.push({ yol, neden: 'liste-degil', iz: `${yol}|liste-degil` });
     return;
   }
-  deger.forEach((v, i) => {
+  for (const [i, v] of deger.entries()) {
     if (!gecerliAd(v)) {
       out.push({ yol: `${yol}[${i}]`, neden: 'gecersiz-ad', iz: `${yol}|${JSON.stringify(v)}` });
     }
-  });
+  }
 }
 
 /**

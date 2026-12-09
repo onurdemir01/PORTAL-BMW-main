@@ -110,20 +110,22 @@ export function autoStartSonucYay(
   const k = autoStartAnahtari(host, gen, jvm);
   sonucYaz(k, sonuc);
   const e: AutoStartBitisi = { anahtar: k, host, gen, jvm, sonuc };
-  bitisDinleyicileri.forEach((f) => {
+  for (const f of bitisDinleyicileri) {
     try {
       f(e);
     } catch {
       /* bir dinleyicinin hatası ötekileri durdurmasın */
     }
-  });
+  }
 }
 
 /** Bu JVM için süren iş var mı (çift tık / iki ekrandan aynı anda koruması). */
 export const autoStartIsVar = (k: string): boolean => isler.has(k);
 
 export function _sifirlaForTest(): void {
-  zamanlayicilar.forEach((t) => clearTimeout(t));
+  for (const t of zamanlayicilar) {
+    clearTimeout(t);
+  }
   zamanlayicilar.clear();
   bitisDinleyicileri.clear();
   isler = new Map();
@@ -265,13 +267,13 @@ export async function autoStartBaslat(p: {
       sonucYaz(k, son);
       p.onBitti?.(son);
       const e: AutoStartBitisi = { anahtar: k, host: p.host, gen: p.gen, jvm: p.jvm, sonuc: son };
-      bitisDinleyicileri.forEach((f) => {
+      for (const f of bitisDinleyicileri) {
         try {
           f(e);
         } catch {
           /* bir dinleyicinin hatası ötekileri durdurmasın */
         }
-      });
+      }
     }
   };
   const isle = (s: Durum) => {

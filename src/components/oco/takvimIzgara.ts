@@ -186,7 +186,7 @@ export function gunlereYay<
       tarihsiz.push(r);
       continue;
     }
-    g.forEach((k, i) => {
+    for (const [i, k] of g.entries()) {
       if (!gunler.has(k)) {
         gunler.set(k, []);
       }
@@ -197,7 +197,7 @@ export function gunlereYay<
         surer: !son || kirpildi,
         ...(son && kirpildi ? { sinirda: true } : {})
       });
-    });
+    }
   }
   const zaman = (o: TakvimOgesi<R>) => {
     const t = o.row.plannedStart ? Date.parse(o.row.plannedStart) : Number.NaN;

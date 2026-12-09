@@ -507,7 +507,9 @@ function gomuluKimlikTara(data) {
   const yollar = [];
   const gez = (v, yol) => {
     if (Array.isArray(v)) {
-      v.forEach((x, i) => gez(x, `${yol}[${i}]`));
+      for (const [i, x] of v.entries()) {
+        gez(x, `${yol}[${i}]`);
+      }
     } else if (v && typeof v === 'object') {
       for (const [k, x] of Object.entries(v)) {
         const y = yol ? `${yol}.${k}` : k;

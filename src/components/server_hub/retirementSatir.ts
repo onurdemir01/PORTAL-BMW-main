@@ -151,7 +151,7 @@ export function webSonuclari(
     .trim()
     .toLowerCase();
   const out: { w: RtWeb2; i: number }[] = [];
-  (webSonuc || []).forEach((w, i) => {
+  for (const [i, w] of (webSonuc || []).entries()) {
     if (
       String(w.host || '')
         .trim()
@@ -162,7 +162,7 @@ export function webSonuclari(
     ) {
       out.push({ w, i });
     }
-  });
+  }
   return out;
 }
 

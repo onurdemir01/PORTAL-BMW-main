@@ -115,7 +115,7 @@ export function webGrupla(web: RtWeb[]): WebGrubu[] {
     string,
     { s: WebSatiri; trafikler: (RtVhostTrafik | undefined)[]; kaynaklar: string[] }
   >();
-  (web || []).forEach((w, i) => {
+  for (const [i, w] of (web || []).entries()) {
     const ga = String(w.host || '')
       .trim()
       .toUpperCase();
@@ -180,7 +180,7 @@ export function webGrupla(web: RtWeb[]): WebGrubu[] {
     if (port && !b.portlar.includes(port)) {
       b.portlar.push(port);
     }
-  });
+  }
   for (const { s, trafikler, kaynaklar } of satirBul.values()) {
     s.kaynak.kaynak = kaynaklar.length
       ? [...kaynaklar].sort((a, b) => kaynakSirasi(a) - kaynakSirasi(b)).join('+')

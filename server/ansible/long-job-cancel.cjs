@@ -1561,9 +1561,9 @@ async function _runCycle(scan, opts = {}) {
   }
 
   // 4) OZET
-  entries.forEach((e) => {
+  for (const e of entries) {
     e.problem = PROBLEM_DECISIONS.has(e.decision);
-  });
+  }
   entries.sort(
     (a, b) => decisionRank(a) - decisionRank(b) || (b.ageMinutes || 0) - (a.ageMinutes || 0)
   );

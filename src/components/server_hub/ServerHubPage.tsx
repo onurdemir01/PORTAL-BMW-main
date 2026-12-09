@@ -55,6 +55,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import EarEnvanterTab from './EarEnvanterTab';
 import Uygulama360Tab from './Uygulama360Tab';
 import RetirementAnaliziSekmesi from './RetirementAnaliziSekmesi';
+import {
+  ElleKontrolHucresi,
+  ElleKontrolIsareti,
+  ElleKontrolPenceresi,
+  elleKontrolGeriAl,
+  elleSuzgec
+} from './BulguElleKontrol';
 import { AnalizAcContext } from './AnalizRozeti';
 import { EarTablo, type EarGorunum, type EarKolon } from './EarTablo';
 import { useOrtakGorunumler } from './ortakGorunumler';
@@ -2405,7 +2412,9 @@ function HostsTab({
   const products = useMemo(() => {
     const s = new Set<string>();
     for (const h of data?.hosts || []) {
-      h.products.forEach((p) => s.add(p));
+      for (const p of h.products) {
+        s.add(p);
+      }
     }
     return [...s].sort((a, b) => a.localeCompare(b));
   }, [data]);
@@ -3587,6 +3596,7 @@ function HostModal({
                             ortam={f.ortamTavani}
                             prod={f.prodSeverity}
                           />
+                          <ElleKontrolIsareti f={f} />
                         </div>
                         <LogKanit f={f} />
                         <AtfedilemeyenTrafik f={f} />
@@ -4372,7 +4382,8 @@ const autoStartFix = (f: ShFindingRow) =>
 function bulguKolonlari(
   autoStartDuzelt: (f: { host: string; fix?: ShFix | null }) => void,
   asBusy: ReadonlyMap<string, AutoStartIsDurumu>,
-  kodGoster = true
+  kodGoster = true,
+  elle?: { ac: (f: ShFindingRow) => void; geriAl: (f: ShFindingRow) => void }
 ): EarKolon<ShFindingRow>[] {
   const soluk: React.CSSProperties = { color: 'var(--text-muted)' };
   return [
@@ -4496,50 +4507,66 @@ function bulguKolonlari(
     {
       anahtar: 'islem',
       baslik: 'İşlem',
-      aciklama: 'Satır bazında auto-start düzeltmesi; her biri ayrı onay ister (toplu işlem yok).',
+      aciklama:
+        'Satır bazında auto-start düzeltmesi (her biri ayrı onay ister) ve "Bulgu yok (elle)": elle kontrol edilip sorun olmadığı görülen bulgu, notla kaydedilir ve sayılmaz.',
       suzgec: 'bit',
       deger: (f) => autoStartFix(f),
       hucre: (f) => {
-        if (f.autoStartDogrulama) {
-          return (
-            <span
-              style={soluk}
-              data-testid="bulgu-autostart-dogrulandi"
-              title="Auto-start işi CLI ile doğruladı; bulgu bir sonraki taramada kalkar."
-            >
-              ✓ iş #{f.autoStartDogrulama.jobId} · tarama bekleniyor
-            </span>
-          );
+        const elleHucre = elle && (
+          <ElleKontrolHucresi f={f} onAc={elle.ac} onGeriAl={elle.geriAl} />
+        );
+        const asHucre = autoStartHucresi(f);
+        if (!elleHucre) {
+          return asHucre;
         }
-        if (!autoStartFix(f) || !f.fix) {
-          return <span style={soluk}>—</span>;
-        }
-        const k = `${f.host}|${f.fix.gen}|${f.fix.jvm}`;
-        const ac = f.fix.action === 'jboss_autostart_on';
-        const is = asBusy.get(k);
         return (
-          <button
-            type="button"
-            onClick={(e) => {
-              // Satir acilimini tetiklemesin.
-              e.stopPropagation();
-              autoStartDuzelt(f);
-            }}
-            disabled={!!is}
-            title={
-              ac
-                ? `${f.fix.jvm} için auto-start'ı AÇ (yalnız bu JVM)`
-                : `${f.fix.jvm} için auto-start'ı KAPAT (yalnız bu JVM)`
-            }
-            className="px-1.5 py-0.5 text-[10px] border rounded disabled:opacity-50"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            {is ? isMetni(is) : ac ? 'Auto-start AÇ' : 'Auto-start KAPAT'}
-          </button>
+          <span className="inline-flex flex-col items-start gap-1">
+            {asHucre}
+            {elleHucre}
+          </span>
         );
       }
     }
   ];
+  function autoStartHucresi(f: ShFindingRow) {
+    if (f.autoStartDogrulama) {
+      return (
+        <span
+          style={soluk}
+          data-testid="bulgu-autostart-dogrulandi"
+          title="Auto-start işi CLI ile doğruladı; bulgu bir sonraki taramada kalkar."
+        >
+          ✓ iş #{f.autoStartDogrulama.jobId} · tarama bekleniyor
+        </span>
+      );
+    }
+    if (!autoStartFix(f) || !f.fix) {
+      return <span style={soluk}>—</span>;
+    }
+    const k = `${f.host}|${f.fix.gen}|${f.fix.jvm}`;
+    const ac = f.fix.action === 'jboss_autostart_on';
+    const is = asBusy.get(k);
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          // Satir acilimini tetiklemesin.
+          e.stopPropagation();
+          autoStartDuzelt(f);
+        }}
+        disabled={!!is}
+        title={
+          ac
+            ? `${f.fix.jvm} için auto-start'ı AÇ (yalnız bu JVM)`
+            : `${f.fix.jvm} için auto-start'ı KAPAT (yalnız bu JVM)`
+        }
+        className="px-1.5 py-0.5 text-[10px] border rounded disabled:opacity-50"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        {is ? isMetni(is) : ac ? 'Auto-start AÇ' : 'Auto-start KAPAT'}
+      </button>
+    );
+  }
 }
 /** Hazır görünümler (kişisel olanlar tarayıcıda; görünüm tablonun süzgeci olur). */
 const BULGU_GORUNUMLERI: EarGorunum[] = [
@@ -4607,6 +4634,28 @@ function PanelAcildi({
   return <>{children}</>;
 }
 
+/** "Elle doğrulananlar" düğmesinin iki hâli (görünüm açık / kapalı). */
+function elleDugmesi(
+  acik: boolean,
+  sayi: number
+): { title: string; metin: string; birim: string; stil: React.CSSProperties } {
+  if (acik) {
+    return {
+      title: 'Etkin bulgulara dön',
+      metin: '← Etkin bulgular',
+      birim: 'elle doğrulanan bulgu',
+      stil: { borderColor: 'var(--accent)', color: 'var(--accent)' }
+    };
+  }
+  return {
+    title:
+      'Elle kontrol edilip "burada bulgu yok" diye kaydedilen bulgular (sayılmaz); not, kim, ne zaman ve Geri al',
+    metin: `Elle doğrulananlar (${fmtNumber(sayi)})`,
+    birim: 'bulgu',
+    stil: {}
+  };
+}
+
 export function FindingsTab({
   initial,
   onRetirementAc
@@ -4638,6 +4687,9 @@ export function FindingsTab({
   const [product, setProduct] = useState<string>(initial?.product || 'all');
   const [envGroup, setEnvGroup] = useState<string>(initial?.envGroup || 'all');
   const [fCls, setFCls] = useState<'genel' | 'ozel' | 'all'>('genel');
+  // ELLE KONTROL (2026-12-09): elle dogrulanan bulgu varsayilan gizli; "Elle dogrulananlar" yalniz onlari gosterir.
+  const [elleGoster, setElleGoster] = useState(false);
+  const [elleForm, setElleForm] = useState<ShFindingRow | null>(null);
   // RETIREMENT ETIKETLERI: 2026-11-06'da burada ayri bir alt gorunumdu; 2026-11-11'de Retirement
   // Analizi sekmesine tasindi (kullanici: "Bulgular sayfasi tek basina olsun"). Sunucu paneli etiketleri
   // gostermeye devam eder: veri yalniz bir satirin paneli acilinca indirilir.
@@ -4777,17 +4829,30 @@ export function FindingsTab({
         (product === 'all' || f.products.includes(product)) &&
         (envGroup === 'all' || (f.envGroup || 'Bilinmiyor') === envGroup) &&
         (fCls === 'all' || (f.hostClass || 'genel') === fCls) &&
+        elleSuzgec(f, elleGoster) &&
         (!n || f.host.toLowerCase().includes(n) || f.text.toLowerCase().includes(n))
     );
-  }, [all, qErtelenmis, area, code, sev, product, envGroup, fCls]);
+  }, [all, qErtelenmis, area, code, sev, product, envGroup, fCls, elleGoster]);
+  const elleSayisi = useMemo(() => all.filter((f) => f.elleKontrol).length, [all]);
+  const elleDugme = elleDugmesi(elleGoster, elleSayisi);
+  const elleDegistir = useCallback(() => setElleGoster((x) => !x), []);
+  const elleKapat = useCallback(() => setElleForm(null), []);
+  const elleYenile = useCallback(() => void load(true), [load]);
   // Satir anahtari: bulgunun tum listedeki sirasi (ayni sunucuda ayni kod birden cok kez olabilir).
   const anahtarOf = useMemo(
     () => new Map((data?.findings || []).map((f, i) => [f, `${f.host}|${f.code}|${i}`])),
     [data]
   );
+  const elleIslem = useMemo(
+    () => ({
+      ac: (f: ShFindingRow) => setElleForm(f),
+      geriAl: (f: ShFindingRow) => void elleKontrolGeriAl(f, onayla, () => void load(true))
+    }),
+    [onayla, load]
+  );
   const kolonlar = useMemo(
-    () => bulguKolonlari(autoStartDuzelt, asBusy, kodGoster),
-    [autoStartDuzelt, asBusy, kodGoster]
+    () => bulguKolonlari(autoStartDuzelt, asBusy, kodGoster, elleIslem),
+    [autoStartDuzelt, asBusy, kodGoster, elleIslem]
   );
   const byCode = useMemo(() => {
     const m = new Map<string, number>();
@@ -4807,13 +4872,14 @@ export function FindingsTab({
         (product === 'all' || f.products.includes(product)) &&
         (envGroup === 'all' || (f.envGroup || 'Bilinmiyor') === envGroup) &&
         (fCls === 'all' || (f.hostClass || 'genel') === fCls) &&
+        elleSuzgec(f, elleGoster) &&
         (!n || f.host.toLowerCase().includes(n) || f.text.toLowerCase().includes(n))
       ) {
         m.set(f.code, (m.get(f.code) || 0) + 1);
       }
     }
     return m;
-  }, [all, qErtelenmis, area, sev, product, envGroup, fCls]);
+  }, [all, qErtelenmis, area, sev, product, envGroup, fCls, elleGoster]);
   const sel = 'h-8 px-2 text-xs border rounded-lg';
   const selStyle: React.CSSProperties = {
     borderColor: 'var(--border)',
@@ -4826,6 +4892,19 @@ export function FindingsTab({
       <BayatFiloBandi sf={data?.staleFleet} />
       <TaramadanDusenBandi td={data?.taramadanDusen} />
       <SemaBandi su={data?.schemaUnknown} />
+      {data?.elleKontrol?.okunamadi && (
+        <output
+          className="block px-3 py-2 text-xs rounded-lg border"
+          style={{ borderColor: 'var(--status-warning)', color: 'var(--text-primary)' }}
+          data-testid="bulgu-elle-okunamadi"
+        >
+          Elle kontrol kayıtları okunamadı — "bulgu yok" işaretleri uygulanmadı; işaretli bulgular
+          şu an yeniden sayılıyor. Biraz sonra yenileyin.
+        </output>
+      )}
+      {elleForm && (
+        <ElleKontrolPenceresi f={elleForm} onClose={elleKapat} onKaydedildi={elleYenile} />
+      )}
       <KodGorunurSaglayici goster={kodGoster} ad={kodAdi}>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -4917,9 +4996,19 @@ export function FindingsTab({
             <option value="Non-Production">Non-Production</option>
             <option value="Bilinmiyor">Bilinmiyor</option>
           </select>
+          <button
+            type="button"
+            onClick={elleDegistir}
+            aria-pressed={elleGoster}
+            title={elleDugme.title}
+            className="h-8 px-2 text-xs border rounded-lg"
+            style={{ ...selStyle, ...elleDugme.stil }}
+          >
+            {elleDugme.metin}
+          </button>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {fmtNumber(rows.length)} bulgu · {fmtNumber(new Set(rows.map((f) => f.host)).size)}{' '}
-            sunucu
+            {fmtNumber(rows.length)} {elleDugme.birim} ·{' '}
+            {fmtNumber(new Set(rows.map((f) => f.host)).size)} sunucu
             {data?.latestScan ? ` · son tarama ${data.latestScan}` : ''}
           </span>
           <div className="ml-auto flex items-center gap-2">
