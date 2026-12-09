@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (SPA sürüm ve Eşitle yalnız uygulamanın ağ sınıfının Nginx filolarına bakar, 2026-12-09)
+
+- **Hata:** Sürüm hükmü (Uygulamalar › Sürüm, Özet'teki OpenShift karşılaştırması, S3) ve Eşitle uygulamanın paketinin bulunduğu BÜTÜN yeni PROD Nginx filolarına bakıyordu. Intranet uygulamanın internet Nginx'inde (Glomo / Glomo dışı) kalmış artık paketi sürüm sayılıyor, "sunucularda farklı" / "geride" gibi yanıltıcı hüküm üretiyor ve Eşitle o filoyu aday gösteriyordu (intranet uygulama internet Nginx'ine kurulabilirdi); internet uygulama için tersi de geçerliydi.
+- **Düzeltme:** Sürüm, bayat dökümden son bilinen sürüm ve Eşitle (sunucu adayları + ekran düğmesi) yalnız ağ sınıfının filolarına bakar: intranet → intranet filosu, internet → Glomo + Glomo dışı, sınıf belirsiz → hepsi (eski davranış). Yanlış filodaki paket sürüm sayılmaz ve oraya eşitleme yapılmaz; yerleşim bulgusu (S4 / S5) ayrıca yazmaya devam eder. "Paket yok" yalnız sınıfın filoları tam ölçüldüyse denir (başka sınıfın ölçülemeyen sunucusu sonucu bozmaz). Satırın `deploy.surumFilolari` alanı yeni; eski sunucu yanıtında ekran aynı kuralı kendi uygular.
+- Test: EB52 (sınıf filoları: sürüm, bayat sürüm, Eşitle, "paket yok" kapsamı), EB20 / EB49 sınıfının filosunda kurulu uygulamayla, EB50 internet sınıfıyla, PK12 (ekran Eşitle; eski yanıt). Dokuz mutant (tüm filolar, intranet sınıfı yok sayılır, bayat süzgeci, Eşitle filoları, ölçülemeyen kapsamı iki yönde, ekran yedeği iki yerde) kırmızı.
+
 ### Added (SPA Uygulamaları › Uygulamalar: CORS ve NO_CACHE_JS_FILES kolonları, 2026-12-08)
 
 - **Kolonlar:** RVP Durumu'ndan sonra **CORS** (izinli origin sayısı, "Tüm originler (*)" ya da yok; originler ipucunda) ve **NO_CACHE** (`NO_CACHE_JS_FILES` var / yok; önbelleğe alınmayan JS dosyaları ipucunda). Kolonlar menüsünden gizlenebilir. Kaynak Nginx filoları › Internet / Intranet sekmeleriyle aynı ölçüm (servis envanteri, yeni PROD Nginx filolarındaki tanım): uygulamanın tanımlı olduğu her servis; servislerde aynıysa tek değer (servis adları ipucunda), farklıysa servis başına ("GLOMO: 1 origin; OPENBANKING: yok"). PROD dışı ya da Nginx'te kurulu olmayan PROD uygulama "—" ("yok" demek değil); Nginx'te kurulu ama servis tanımı bulunamayan, kurulumu ölçülemeyen ya da özette olmayan uygulama, servis envanteri okunamazsa ya da conf ölçülemediyse "ölçülemedi" (Nginx sütunuyla çelişmez; ölçülmemiş veriden yokluk çıkarılmaz). CSV `cors` / `no_cache_js_files`.

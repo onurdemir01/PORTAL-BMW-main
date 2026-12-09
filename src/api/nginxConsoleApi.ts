@@ -486,6 +486,11 @@ export interface SpaOzetDeploy {
   beklenenFilo: SpaOzetFilo | 'bilinmiyor' | null;
   beklenenSebep: string | null;
   bulunduguFilolar: SpaOzetFilo[];
+  /**
+   * Sürüm ve eşitlemenin baktığı filolar: bulunduğu filolardan yalnız ağ sınıfının filoları (intranet → intranet,
+   * internet → Glomo + Glomo dışı; sınıf yoksa hepsi). Eski sunucu yanıtında yok (2026-12-09).
+   */
+  surumFilolari?: SpaOzetFilo[];
   uyarilar: string[];
   /** null: eski RP olculemedi (tanim yok DEGIL). */
   eskiRpProxy: boolean | null;

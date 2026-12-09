@@ -224,9 +224,13 @@ function filoConfHukmu(id, girdiler) {
  * Bayat dokumlu (TAZE_SAAT'ten eski) sunucularda uygulamanin paket surumu: [{version, sayi: 1}]. Yalniz Surum
  * kolonunda "son bilinen (bayat)" gostermek icin (2026-12-08); kurulum / esitlik / esit hukmu taze olcumle kalir.
  */
-function bayatNginxOf(ctx, ns, app) {
+function bayatNginxOf(ctx, ns, app, filoIdleri = null) {
   const out = [];
-  for (const liste of ctx.sunucular.values()) {
+  for (const [id, liste] of ctx.sunucular) {
+    // Yalniz uygulamanin ag sinifinin filolari (OZ.sinifFilolari; null = sinif yok, tum filolar).
+    if (filoIdleri && !filoIdleri.includes(id)) {
+      continue;
+    }
     for (const sb of liste) {
       if (sb.olcum !== 'bayat' || !sb.indeks) {
         continue;
@@ -453,7 +457,9 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
   };
   /** @type {Record<string, ReturnType<typeof OZ.surumHukmu>>} */
   const surumFilolari = {};
-  for (const id of deploy.bulunduguFilolar) {
+  // Yalniz ag sinifinin filolari (2026-12-09): intranet uygulamanin internet Nginx'indeki artik paketi surum
+  // DEGILDIR (yerlesim bulgusu S4 / S5 ayrica yazar).
+  for (const id of deploy.surumFilolari) {
     surumFilolari[id] = OZ.surumHukmu(
       filoSurumSatiri(ctx.sunucular.get(id), pn.girdi[id]),
       ctx.sunucular.get(id)
@@ -476,10 +482,16 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
       };
     });
   }
-  // Hicbir filoda bulunmadi ama olculemeyen sunucu var: surum 'uygulanamaz' (Nginx'te yok) DENMEZ.
-  const olcEksik = Object.values(deploy.filolar).some((f) => f.olculemedi > 0 || f.n === 0);
+  // Sinifinin hicbir filosunda bulunmadi ama o filolarda olculemeyen sunucu var: surum 'uygulanamaz' (Nginx'te
+  // yok) DENMEZ. Ilgili filolar sinifin filolari (sinif yoksa hepsi); ilgili filo hic yoksa da olculemedi.
+  const sinifIdleri = OZ.sinifFilolari(deploy.beklenenFilo);
+  const ilgiliFilolar = Object.entries(deploy.filolar)
+    .filter(([id]) => !sinifIdleri || sinifIdleri.includes(id))
+    .map(([, f]) => f);
+  const olcEksik =
+    !ilgiliFilolar.length || ilgiliFilolar.some((f) => f.olculemedi > 0 || f.n === 0);
   const surum =
-    !deploy.bulunduguFilolar.length && (olcEksik || !pn.filolar.length)
+    !deploy.surumFilolari.length && (olcEksik || !pn.filolar.length)
       ? { durum: 'olculemedi', fark: [], filolar: {} }
       : OZ.surumOzeti(surumFilolari);
   return {
@@ -702,7 +714,12 @@ function satirKur(a, ctx) {
         },
         beklenenCluster: (a.clusters || []).filter((c) => ctx.prodKumeler.has(L(c))),
         surum: hukum.surum,
-        bayatNginx: bayatNginxOf(ctx, temel.namespace, temel.uygulama)
+        bayatNginx: bayatNginxOf(
+          ctx,
+          temel.namespace,
+          temel.uygulama,
+          OZ.sinifFilolari(hukum.deploy?.beklenenFilo)
+        )
       })
     : null;
   const satir = {
@@ -745,6 +762,7 @@ function deployKisa(d) {
     beklenenFilo: d.beklenenFilo,
     beklenenSebep: d.beklenenSebep,
     bulunduguFilolar: d.bulunduguFilolar,
+    surumFilolari: d.surumFilolari,
     uyarilar: d.uyarilar,
     eskiRpProxy: d.eskiRpProxy,
     filolar
@@ -2455,8 +2473,8 @@ function esitleFiloHukmu(s, id, matris, sbler, ocpFark) {
 }
 
 /**
- * Esitleme adaylari (Q1 / I29 / I58, 2026-12-04; spa-paket-kurulum.cjs 'esitle'): PROD SPA, en az bir filoda
- * kurulu (bulunduguFilolar; intranet ve internet filolari). Filo aday olur: filodaki surumu okunan sunucularin
+ * Esitleme adaylari (Q1 / I29 / I58, 2026-12-04; spa-paket-kurulum.cjs 'esitle'): PROD SPA, ag sinifinin en az
+ * bir filosunda kurulu (deploy.surumFilolari; intranet -> intranet, internet -> internet filolari, sinifsiz -> hepsi). Filo aday olur: filodaki surumu okunan sunucularin
  * (kurulu, servis-vhostu) surumleri birbirinden farkli (I58), filoda uygulamasi olmayan olculen sunucu var ya da
  * Ozet'in OpenShift hukmu Nginx'ten farkli diyor (nginx-geride / nginx-ileride / farkli). Dogru surum burada
  * SECILMEZ: paket modulu OpenShift'ten taze okur (bayat / PROD cluster'lari farkli / okunmayan cluster -> engel).
@@ -2474,13 +2492,15 @@ function paketEsitleSatirlari(hesap) {
   const rows = [];
   const olculemeyen = [];
   for (const s of d.satirlar.values()) {
-    if (s.ortam !== 'prod' || !OZ.spaMi(s) || !s.deploy?.bulunduguFilolar?.length) {
+    // Yalniz ag sinifinin filolari (deploy.surumFilolari, 2026-12-09): intranet uygulama internet Nginx'ine
+    // esitlenmez (oradaki paket artik dizindir).
+    if (s.ortam !== 'prod' || !OZ.spaMi(s) || !s.deploy?.surumFilolari?.length) {
       continue;
     }
     const ocpFark = OZ.OCP_FARK.has(s.ocpSurum?.durum);
     const matris = sunucuMatrisi(s, d.sunucular);
     const kimlik = { namespace: s.namespace, application: s.uygulama };
-    const hukumler = s.deploy.bulunduguFilolar.map((id) => ({
+    const hukumler = s.deploy.surumFilolari.map((id) => ({
       id,
       ...esitleFiloHukmu(s, id, matris, d.sunucular.get(id), ocpFark)
     }));

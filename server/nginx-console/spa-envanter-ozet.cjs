@@ -806,6 +806,25 @@ function internetDeploy(filolar, beklenen, uyarilar) {
  *            filolar: Record<string, ReturnType<typeof filoKurulumu>>, uyarilar: string[],
  *            eskiRpProxy: boolean|null}}
  */
+/**
+ * Uygulamanin AG SINIFININ filolari (2026-12-09, kullanici: "surume bakarken neden intranet uygulamasini internet
+ * nginx'lerine gidip baktin, yaniltici sonuc veriyor"): surum (S3 / V), bayat surum ve esitleme YALNIZ bunlara
+ * bakar. Yanlis sinifin filosundaki paket artik dizindir (S4 / S5 yerlesim bulgusu), surumu uygulamanin surumu
+ * DEGILDIR ve oraya esitleme yapilmaz. beklenenFilo: 'intranet' -> intranet; internet ('glomo' / 'nonglomo' /
+ * 'bilinmiyor') -> iki internet filosu (cift yerlesim gorunur kalir); sinif yok (null) -> null (tum filolar).
+ * @param {string|null|undefined} beklenenFilo
+ * @returns {string[]|null}
+ */
+function sinifFilolari(beklenenFilo) {
+  if (beklenenFilo === 'intranet') {
+    return ['intranet'];
+  }
+  if (beklenenFilo === 'bilinmiyor' || INTERNET_FILOLARI.includes(beklenenFilo)) {
+    return [...INTERNET_FILOLARI];
+  }
+  return null;
+}
+
 function prodDeploy(g) {
   /** @type {Record<string, ReturnType<typeof filoKurulumu>>} */
   const filolar = {};
@@ -823,11 +842,14 @@ function prodDeploy(g) {
     beklenenFilo = INTERNET_FILOLARI.includes(g.beklenenFilo) ? g.beklenenFilo : 'bilinmiyor';
     durum = internetDeploy(filolar, beklenenFilo, uyarilar);
   }
+  const sinif = sinifFilolari(beklenenFilo);
   return {
     durum,
     seviye: seviyeOf(DEPLOY_SEVIYE[durum], g?.zayif),
     beklenenFilo,
     bulunduguFilolar,
+    // Surum / esitleme filolari: bulundugu filolardan yalniz ag sinifinin filolari (sinifFilolari).
+    surumFilolari: sinif ? bulunduguFilolar.filter((id) => sinif.includes(id)) : bulunduguFilolar,
     filolar,
     uyarilar,
     eskiRpProxy: ucDegerli(g?.eskiRpProxy)
@@ -3001,6 +3023,7 @@ module.exports = {
   filoKurulumu,
   beklenenFiloOf,
   prodDeploy,
+  sinifFilolari,
   surumHukmu,
   surumOzeti,
   OCP_FARK,
