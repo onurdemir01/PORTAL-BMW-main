@@ -154,7 +154,7 @@
       {
         "tur": "portal",
         "ad": "Crypto Hub (uygulama/node)",
-        "dosya": "server/crypto-hub/index.cjs:1628",
+        "dosya": "server/crypto-hub/index.cjs:1627",
         "nasil": "per-run INSERT (ayrıca node.cjs:1583)",
         "ne_zaman": "Kullanıcı işlemi"
       },
