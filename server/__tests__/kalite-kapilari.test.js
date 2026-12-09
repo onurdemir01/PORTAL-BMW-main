@@ -762,7 +762,7 @@ test('KK15 Dockerfile: her npm kurulumu betiksiz, baglamin tamami kopyalanmaz', 
 
 // K19 (2026-12-02): her dilin butun kurallari. Tavan yalniz duser; puan hedefi A (1).
 const TABAN_K19 = {
-  // 2026-12-04 CI olcumu (#389): bug 0, koku 46541; tek guvenilirlik bulgusu duzeltildi -> butun puanlar A. Aksam: 46024; #393: 45675; 12-05: 45638; 12-06: 44834; 12-09: 44688; aksam 44679.
+  // 2026-12-04 CI olcumu (#389): bug 0, koku 46541; tek guvenilirlik bulgusu duzeltildi -> butun puanlar A. Aksam: 46024; #393: 45675; 12-05: 45638; 12-06: 44834; 12-09: 44688; aksam 44681; LogX eski pod 44679.
   bugs: ['GT', 0],
   vulnerabilities: ['GT', 0],
   code_smells: ['GT', 44679],
