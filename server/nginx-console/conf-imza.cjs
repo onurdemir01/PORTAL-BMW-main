@@ -238,7 +238,7 @@ function includeYaz(d, arg, k, dis) {
   if (h[0].glob) {
     shalar.sort(varsayilanSira);
   }
-  const hedefMetni = shalar.map((x) => '<h:' + x + '>').join(' ');
+  const hedefMetni = shalar.map((x) => `<h:${x}>`).join(' ');
   k.out.push(`include ${hedefMetni};`);
 }
 

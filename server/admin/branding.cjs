@@ -82,7 +82,8 @@ const DEFAULT_FAVICON_ETAG = `"${crypto.createHash('sha256').update(DEFAULT_FAVI
 
 // Bellek-ici kopya: her sekme yuklemesinde DB'ye gitmemek icin. Yukleme/silme
 // aninda tazelenir; birden fazla process varsa ETag revalidation yakalar.
-const cache = { favicon: null, logo: null }; // her biri: { mime, buf, etag, updatedAt, updatedBy } | null
+// her biri: { mime, buf, etag, updatedAt, updatedBy } | null
+const cache = { favicon: null, logo: null };
 
 // ── FAVICON SURUMU (sekme ikonu "yanip sonme"sini onlemek icin) ───────────────
 // SORUN: index.html sabit bir adrese bakiyordu (/api/branding/favicon). Adres hic
@@ -159,7 +160,8 @@ async function loadFromDb(blobName) {
   try {
     parsed = JSON.parse(rows[0].data);
   } catch {
-    return null; // bozuk kayit — varsayilana dus
+    // bozuk kayit — varsayilana dus
+    return null;
   }
   if (!parsed?.base64 || !parsed?.mime) {
     return null;
@@ -355,7 +357,7 @@ function initBranding(app) {
       return res.status(400).json({ ok: false, error: 'Geçersiz görsel verisi.' });
     }
 
-    const m = dataUrl.match(/^data:([\w/.+-]+);base64,(.+)$/);
+    const m = /^data:([\w/.+-]+);base64,(.+)$/.exec(dataUrl);
     if (!m) {
       return res.status(400).json({ ok: false, error: 'Görsel base64 data URL olmalı.' });
     }
@@ -410,7 +412,8 @@ function initBranding(app) {
           payload
         ]);
       }
-      cache[slot] = null; // bir sonraki istekte DB'den tazelenir
+      // bir sonraki istekte DB'den tazelenir
+      cache[slot] = null;
       // HEMEN tazele: `faviconVersion()`/`logoState()` ILK HTML'e gomulur. Tazelemeyi
       // "bir sonraki istege" birakirsak, yukleme ile o istek arasinda gonderilen HTML
       // ESKI surumu tasir ve tam da onlemeye calistigimiz flas bir kez daha yasanir.
@@ -445,7 +448,8 @@ function initBranding(app) {
     try {
       await db().query(`DELETE FROM portal_config_blobs WHERE name = $1`, [SLOTS[slot].blobName]);
       cache[slot] = null;
-      await getSlot(slot).catch(() => {}); // surum bilgisi hemen varsayilana donsun
+      // surum bilgisi hemen varsayilana donsun
+      await getSlot(slot).catch(() => {});
       try {
         require('../audit/index.cjs').auditPortal(req, `branding_${slot}_reset`, { detail: '' });
       } catch {

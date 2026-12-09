@@ -36,10 +36,11 @@ const CACHE_TTL_MS = 60 * 1000;
 //
 // Desen `server/audit/response-cache.cjs`ten: MAX_ENTRIES + FIFO + TTL'de silme.
 const CACHE_MAX_ENTRIES = 64;
-const cache = new Map(); // key -> { at, choices }
+// key -> { at, choices }
+const cache = new Map();
 
 function cacheKey(source, params) {
-  return source + '|' + JSON.stringify(params || {});
+  return `${source}|${JSON.stringify(params || {})}`;
 }
 
 // Ortam adlari: survey'de kucuk harf (dev/test/qa/prod), nginx-hosts.cjs'te buyuk
@@ -968,7 +969,8 @@ function apiGatewayConfDetay(rows, hosts, conf, opts = {}) {
   // konfigurasyonun zone'larini degistirir; konfigurasyonun olmadigi sunucu "bulunamadi" ile durur ve
   // oradaki ortak zone'a dokunmaz. Zone'lar '@ad' location'lardan da toplanir (playbook dosyadaki TUM
   // limit_req satirlarini alir) ama '@ad' API ucu olarak listelenmez.
-  const ipZ = new Map(); // host -> Set(zone)
+  // host -> Set(zone)
+  const ipZ = new Map();
   const locZ = new Map();
   const ekle = (m, h, z) => {
     if (!z) {
@@ -1156,7 +1158,8 @@ async function loadChoices(sourceName, params) {
 // TTL'de silme (yukaridaki onbellekle ayni gerekce, Portal 2026-09 OOM'lari).
 const DETAIL_TTL_MS = 60 * 1000;
 const DETAIL_MAX_ENTRIES = 64;
-const detailCache = new Map(); // key -> { at, detay }
+// key -> { at, detay }
+const detailCache = new Map();
 
 /**
  * Secilen degerin ayrintisi. Deger kaynaktaki LISTEDE degilse ayrinti verilmez (404): rota,

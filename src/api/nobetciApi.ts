@@ -50,9 +50,11 @@ export interface QuickLink {
 }
 
 // Module-level TTL cache — prevents 8x duplicate fetches across components
-const TTL_TODAY = 5 * 60 * 1000; // 5 min
+// 5 min
+const TTL_TODAY = 5 * 60 * 1000;
 const TTL_LIST = 5 * 60 * 1000;
-const TTL_LINKS = 6 * 60 * 1000; // B-08: 6min cache for duty-roster links
+// B-08: 6min cache for duty-roster links
+const TTL_LINKS = 6 * 60 * 1000;
 
 let _todayData: NobetciResult | null = null;
 let _todayAt = 0;

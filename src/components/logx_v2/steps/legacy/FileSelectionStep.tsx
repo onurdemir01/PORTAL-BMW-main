@@ -68,8 +68,10 @@ interface Props {
   onBackToHosts?: () => void;
 }
 
-const ROW_HEIGHT = 34; // dosya satırı
-const GROUP_HEIGHT = 42; // host / dizin başlığı
+// dosya satırı
+const ROW_HEIGHT = 34;
+// host / dizin başlığı
+const GROUP_HEIGHT = 42;
 const LIST_HEIGHT = 420;
 
 function envBadgeClass(env?: string) {
@@ -121,7 +123,8 @@ interface EnrichedFile {
   base: string;
   size?: number;
   environment?: string;
-  at: number | null; // normalize edilmiş mtime (ms) ya da null
+  // normalize edilmiş mtime (ms) ya da null
+  at: number | null;
   kind: ReturnType<typeof logKind>;
 }
 
@@ -158,7 +161,8 @@ const FileSelectionStep: React.FC<Props> = ({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const [onlySelected, setOnlySelected] = useState(false);
-  const [onlyRecent, setOnlyRecent] = useState(false); // "son 24 saat"
+  // "son 24 saat"
+  const [onlyRecent, setOnlyRecent] = useState(false);
   const [openHosts, setOpenHosts] = useState<Set<string>>(new Set());
   const [openDirs, setOpenDirs] = useState<Set<string>>(new Set());
   const scrollRef = useRef<HTMLDivElement>(null);

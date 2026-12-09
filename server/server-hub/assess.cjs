@@ -257,7 +257,7 @@ function hedefAyristir(t) {
   if (m6) {
     return { host: m6[1].toLowerCase(), port: m6[2] ? Number(m6[2]) : null };
   }
-  const m = s.match(/^\[?([^\]:]+)\]?(?::(\d+))?$/);
+  const m = /^\[?([^\]:]+)\]?(?::(\d+))?$/.exec(s);
   if (m) {
     return { host: shortHost(m[1]), port: m[2] ? Number(m[2]) : null };
   }
@@ -501,7 +501,7 @@ function assess(data, opts = {}) {
   // yalniz eski semanin kolonlari secilir; running_src / scan_ver / vhost_trust / traffic_state
   // GELMEZ. Bu durumda KAPALI kalinir: running=0 "kapali" kaniti degildir, hicbir eylem
   // onerilmez, geri alma "serbest" denmez, hazirlik "unknown"dur.
-  const semaBilinmiyor = !!(data?.schemaUnknown === true);
+  const semaBilinmiyor = data?.schemaUnknown === true;
   const byHost = new Map();
   const H = (h) => {
     const k = shortHost(h);
@@ -1743,7 +1743,8 @@ function assess(data, opts = {}) {
   // uymayan DIFF (bulgu), yok MISSING. Repo referansiyla fark yalniz bilgi olarak tasinir.
   // OKUNAMAYAN (UNREADABLE, v3) dosya cogunluk hesabina GIRMEZ: cok sayida okunamayan
   // sunucunun ortak bos sha'si filo cogunlugu olur ve gercek dosyalari DIFF gosterirdi.
-  const shaCounts = new Map(); // "root/file" -> Map(sha -> n)
+  // "root/file" -> Map(sha -> n)
+  const shaCounts = new Map();
   for (const h of byHost.values()) {
     for (const i of h.init) {
       if (!i.sha || i.refStatus === 'UNREADABLE') {

@@ -7,7 +7,8 @@
 const db = require('../db/index.cjs');
 
 const TITLE_MAX = 500;
-const CONTENT_MAX = 1024 * 1024; // mesaj basina 1MB ust sinir
+// mesaj basina 1MB ust sinir
+const CONTENT_MAX = 1024 * 1024;
 
 function uname(u) {
   return String(u || '')

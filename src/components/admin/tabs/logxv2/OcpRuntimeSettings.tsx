@@ -72,7 +72,8 @@ export default function OcpRuntimeSettings() {
     setSaving(true);
     try {
       const r = await logxV2Api.admin.saveOcpRuntimeConfig(cfg);
-      setCfg(r.config); // sunucu normalize eder — geçersiz girdiler düzeltilmiş döner
+      // sunucu normalize eder — geçersiz girdiler düzeltilmiş döner
+      setCfg(r.config);
       toast.success('OCP çalıştırma ayarları kaydedildi.');
     } catch (e) {
       toast.error((e as Error).message || 'Kaydedilemedi.');

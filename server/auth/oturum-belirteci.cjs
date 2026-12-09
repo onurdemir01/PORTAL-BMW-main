@@ -29,9 +29,12 @@
 const crypto = require('node:crypto');
 
 const ONEK = 'v2.';
-const BELIRTEC = /^[A-Za-z0-9_-]{43}$/; // 32 bayt base64url
-const ESKI_KIMLIK = /^[A-Za-z0-9_-]{32}$/; // express-session uid-safe(24)
-const KIMLIK_ISARETI = '~'; // uid-safe alfabesinde YOK: eski kimlikle karismaz
+// 32 bayt base64url
+const BELIRTEC = /^[A-Za-z0-9_-]{43}$/;
+// express-session uid-safe(24)
+const ESKI_KIMLIK = /^[A-Za-z0-9_-]{32}$/;
+// uid-safe alfabesinde YOK: eski kimlikle karismaz
+const KIMLIK_ISARETI = '~';
 
 function yeniBelirtec() {
   return crypto.randomBytes(32).toString('base64url');
@@ -151,12 +154,14 @@ function belirtecKatmani({ ad, secret }) {
         }
         if (!coz.startsWith('s:')) {
           return c;
-        } // silme cerezi (bos deger) vb.
+          // silme cerezi (bos deger) vb.
+        }
         const govde = coz.slice(2);
         const belirtec = req._oturumBelirtecleri.get(govde.slice(0, govde.lastIndexOf('.')));
         if (!belirtec) {
           return c;
-        } // eski tur oturum: imzali cerez aynen kalir
+          // eski tur oturum: imzali cerez aynen kalir
+        }
         degisti = true;
         return `${onek}${ONEK}${belirtec}${son < 0 ? '' : c.slice(son)}`;
       });

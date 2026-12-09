@@ -299,7 +299,8 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
     const kalan = d.idleExpiresAt - now;
     if (kalan <= 0) {
       return;
-    } // sure doldu: karar sunucunun (tazele), etkinlik geri getirmez
+      // sure doldu: karar sunucunun (tazele), etkinlik geri getirmez
+    }
     const esik = Math.min(UZATMA_ARALIGI_MS, Math.max(EN_KISA_UZATMA_MS, kalan / 2));
     if (now - sonUzatma >= esik) {
       void uzat();
@@ -345,7 +346,8 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
     return () => {
       if (kanal !== yeni) {
         return;
-      } // baska bir kanal baglanmis: ona dokunma
+        // baska bir kanal baglanmis: ona dokunma
+      }
       kanalBirak?.();
       yeni.kapat();
       kanal = undefined;
@@ -423,7 +425,8 @@ export function bitisSebebi(d: SaatDurumu, now: number): 'idle' | 'absolute' | u
   if (!d.bilinen) {
     return undefined;
   }
-  const PAY_MS = 5000; // saat sapmasi + zamanlayici gecikmesi
+  // saat sapmasi + zamanlayici gecikmesi
+  const PAY_MS = 5000;
   if (now >= d.absoluteExpiresAt - PAY_MS) {
     return 'absolute';
   }

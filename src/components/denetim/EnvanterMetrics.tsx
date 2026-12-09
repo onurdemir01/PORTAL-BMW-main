@@ -160,8 +160,7 @@ function Totals({ sum }: Readonly<{ sum: EnvanterSummary }>) {
     cards.push({ n: sum.totals.rows, l: 'sunucu' });
   } else {
     cards.push({ n: sum.totals.rows, l: 'uygulama kaydı' });
-    cards.push({ n: sum.totals.apps, l: 'farklı uygulama' });
-    cards.push({ n: sum.totals.hosts, l: 'sunucu' });
+    cards.push({ n: sum.totals.apps, l: 'farklı uygulama' }, { n: sum.totals.hosts, l: 'sunucu' });
   }
   const domains = sum.distributions.domain?.length ?? 0;
   if (domains) {

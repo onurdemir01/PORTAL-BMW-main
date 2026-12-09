@@ -24,7 +24,8 @@
 
 const crypto = require('node:crypto');
 
-const PENCERE_MS = 15 * 60 * 1000; // son hatadan bu kadar sonra sayac unutulur
+// son hatadan bu kadar sonra sayac unutulur
+const PENCERE_MS = 15 * 60 * 1000;
 const ILK_BEKLEME_MS = 30 * 1000;
 const UST_BEKLEME_MS = 15 * 60 * 1000;
 const KAYIT_UST = 10000;
@@ -120,7 +121,8 @@ function hataKaydet(username, password) {
     const bekleme = Math.min(UST_BEKLEME_MS, ILK_BEKLEME_MS * 4 ** (fails - max));
     lockedUntil = now + bekleme;
   }
-  kayitlar.delete(k); // sona tasi (budama sirasi)
+  // sona tasi (budama sirasi)
+  kayitlar.delete(k);
   kayitlar.set(k, {
     fails,
     lastFail: now,

@@ -247,11 +247,11 @@ const PreviewStep: React.FC<Props> = ({
       : r.exceedsMaxTargets
         ? 'Hedef sayısı sınırın üzerinde — kapsamı daraltın.'
         : writtenOk
-          ? !reasonOk
-            ? 'Gerekçe zorunlu.'
-            : !ocoOk
+          ? reasonOk
+            ? !ocoOk
               ? 'OCO numarası zorunlu.'
               : ''
+            : 'Gerekçe zorunlu.'
           : written.trim()
             ? 'Yazdığınız namespace adı eşleşmiyor.'
             : 'Onaylamak için namespace adını yazın.';

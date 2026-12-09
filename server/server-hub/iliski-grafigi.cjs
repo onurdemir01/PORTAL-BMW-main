@@ -284,7 +284,8 @@ function grafikKur({ hosts = [], veri = null } = {}) {
     (portIdx.get(kisa(host)) || new Map()).get(Number(port)) || [];
 
   // ── Server Hub: sunucular, JVM'ler, web urunleri, vhost'lar ──────────────────────────────────────
-  const jvmAnahtari = new Map(); // host|AD -> [anahtar] (nesil bilinmeyen eslesmeler icin)
+  // host|AD -> [anahtar] (nesil bilinmeyen eslesmeler icin)
+  const jvmAnahtari = new Map();
   const jvmEkle = (host, nesil, ad, veri, kaynak) => {
     const k = A.jvm(host, nesil, ad);
     g.dugum(
@@ -434,7 +435,8 @@ function grafikKur({ hosts = [], veri = null } = {}) {
   }
 
   // ── Faz A: JBoss yapilandirilmis portlari, WAS uc noktalari ──────────────────────────────────────
-  const fazA = new Map(); // host -> kurulumlar
+  // host -> kurulumlar
+  const fazA = new Map();
   for (const [host, v] of vh) {
     if (v.jboss) {
       fazA.set(host, v.jboss);
@@ -478,7 +480,8 @@ function grafikKur({ hosts = [], veri = null } = {}) {
     WEB_APP: ['web_app', 'ZAYIF'],
     ALIAS: ['alias', 'ZAYIF']
   };
-  const shHedef = new Map(); // vhost anahtari -> Set(jvm)
+  // vhost anahtari -> Set(jvm)
+  const shHedef = new Map();
   for (const h of hosts) {
     for (const j of h.jvms || []) {
       if (yalnizEnvanter(j)) {
@@ -500,7 +503,8 @@ function grafikKur({ hosts = [], veri = null } = {}) {
   }
 
   // ── Faz W: vhost'lar ve hedefleri (ProxyPass / Balancer / JkMount / mod_cluster / WAS eklentisi) ──
-  const configHedef = new Map(); // vhost anahtari -> Set(jvm / was)
+  // vhost anahtari -> Set(jvm / was)
+  const configHedef = new Map();
   const hedefBagla = (vk, webHost, th, port, ad, kanitOn) => {
     const sunucu = hedefSunucusu(th, webHost, ipMap);
     if (!sunucu) {

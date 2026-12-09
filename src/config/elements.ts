@@ -8,7 +8,8 @@
 // requireVisible aynı anahtarı paylaşır.
 
 export interface PageElement {
-  id: string; // element_key (aynı zamanda page-visibility anahtarı)
+  // element_key (aynı zamanda page-visibility anahtarı)
+  id: string;
   label: string;
   route: string;
 }
@@ -20,7 +21,8 @@ export interface NavGroupDef {
 }
 
 export interface TabElement {
-  id: string; // element_key, ör. "Perf:instana" | "admintab:users"
+  // element_key, ör. "Perf:instana" | "admintab:users"
+  id: string;
   label: string;
 }
 

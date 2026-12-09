@@ -436,7 +436,7 @@ function DurumTab({
                 const st = STATE[c.state];
                 return (
                   <tr
-                    key={c.kind + '/' + c.name}
+                    key={`${c.kind}/${c.name}`}
                     className="border-t"
                     style={{ borderColor: 'var(--border-subtle)' }}
                   >
@@ -1074,7 +1074,7 @@ export default function CryptoHubPage() {
         toast.error(r.message || 'Tarama başlatılamadı.');
         return;
       }
-      toast.success('Tarama başladı (iş #' + r.jobId + '). Bitince ekran yenilenir.');
+      toast.success(`Tarama başladı (iş #${r.jobId}). Bitince ekran yenilenir.`);
       if (r.jobId != null && r.awxServerId != null) {
         const serverId = r.awxServerId;
         const jobId = r.jobId;

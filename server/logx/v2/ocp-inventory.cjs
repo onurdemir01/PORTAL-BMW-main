@@ -78,7 +78,8 @@ async function getNamespaces({ clusterNames }) {
     clusters: clusterMap,
     cached: result.recordset.length > 0,
     fetchedAt,
-    stale: false, // tazelik zamanlanmis job'un periyoduyla belirlenir, TTL-bazli degil
+    // tazelik zamanlanmis job'un periyoduyla belirlenir, TTL-bazli degil
+    stale: false,
     source: 'openshift_inventory'
   };
 }

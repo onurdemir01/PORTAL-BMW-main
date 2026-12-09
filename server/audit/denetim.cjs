@@ -1059,7 +1059,7 @@ function initDenetim(app) {
         if (ara.length < 2) {
           return res.status(400).json({ ok: false, message: 'Arama en az 2 karakter.' });
         }
-        const like = '%' + ara.replace(/[[%_]/g, (c) => '[' + c + ']') + '%';
+        const like = `%${ara.replace(/[[%_]/g, (c) => '[' + c + ']')}%`;
         params.push({ name: 'ara', type: sql.NVarChar(120), value: like });
         const r = await query(
           `SELECT TOP (2000) host, name, server, ${serversKol}, used

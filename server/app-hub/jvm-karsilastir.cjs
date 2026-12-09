@@ -575,7 +575,7 @@ function mount(router, { detayOku, sinirliParalel, AD_RE, tabanAdi }) {
     if (!g.ok) {
       return res.status(400).json({ ok: false, error: g.error });
     }
-    const fresh = !!(req.body?.fresh === true);
+    const fresh = req.body?.fresh === true;
     const secim = { ortam: g.ortam, nesil: g.nesil };
     const basla = Date.now();
     try {

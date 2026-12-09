@@ -76,7 +76,8 @@ function zipOlustur(
     const bas = Buffer.alloc(30);
     bas.writeUInt32LE(0x04034b50, 0);
     bas.writeUInt16LE(20, 4); // surum
-    bas.writeUInt16LE(0x0800, 6); // bayrak: ad UTF-8
+    // bayrak: ad UTF-8
+    bas.writeUInt16LE(0x0800, 6);
     bas.writeUInt16LE(yontem, 8);
     bas.writeUInt16LE(saat, 10);
     bas.writeUInt16LE(tarih, 12);
@@ -88,7 +89,8 @@ function zipOlustur(
 
     const md = Buffer.alloc(46);
     md.writeUInt32LE(0x02014b50, 0);
-    md.writeUInt16LE(0x0314, 4); // Unix, surum 20
+    // Unix, surum 20
+    md.writeUInt16LE(0x0314, 4);
     md.writeUInt16LE(20, 6);
     md.writeUInt16LE(0x0800, 8);
     md.writeUInt16LE(yontem, 10);
@@ -98,11 +100,14 @@ function zipOlustur(
     md.writeUInt32LE(govde.length, 20);
     md.writeUInt32LE(ham.length, 24);
     md.writeUInt16LE(adBuf.length, 28);
-    md.writeUInt16LE(0, 30); // ek alan
+    // ek alan
+    md.writeUInt16LE(0, 30);
     md.writeUInt16LE(0, 32); // aciklama
     md.writeUInt16LE(0, 34); // disk
-    md.writeUInt16LE(0, 36); // ic nitelik
-    md.writeUInt32LE((0o100644 << 16) >>> 0, 38); // dis nitelik: duz dosya 0644
+    // ic nitelik
+    md.writeUInt16LE(0, 36);
+    // dis nitelik: duz dosya 0644
+    md.writeUInt32LE((0o100644 << 16) >>> 0, 38);
     md.writeUInt32LE(ofset, 42);
 
     yerel.push(bas, adBuf, govde);

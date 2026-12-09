@@ -13,7 +13,8 @@
 const db = require('../db/index.cjs');
 const sessionPolicy = require('./session-policy.cjs');
 
-const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000; // kunyesiz (eski) satirlar icin
+// kunyesiz (eski) satirlar icin
+const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000;
 
 // Satirin DB omru (2026-10-02): oturum kunyesi varsa MUTLAK bitis. Bosta kalma
 // yaptirimi middleware'dedir (session-policy.cjs) — satir bosta kalma suresinde
@@ -188,7 +189,8 @@ function createMssqlSessionStore(session) {
         .catch((err) => {
           console.warn('[SessionStore] touch() basarisiz (yoksayildi):', err.message);
           cb?.(null);
-        }); // touch hatasi oturumu dusurmesin
+          // touch hatasi oturumu dusurmesin
+        });
     }
   }
 
@@ -229,7 +231,8 @@ async function revokeSessionsForUser(username) {
     } catch (err) {
       if (!kolonHatasi(err)) {
         return 0;
-      } // tablo yoksa (MemoryStore kurulumu) sessizce yoksay
+        // tablo yoksa (MemoryStore kurulumu) sessizce yoksay
+      }
       kolonlarVar = false;
     }
   }

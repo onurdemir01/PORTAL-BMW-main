@@ -29,7 +29,8 @@ function envClustersFromApps(apps, envs) {
       const m = counters[env];
       if (!m) {
         continue;
-      } // ilgilenilmeyen ortam
+        // ilgilenilmeyen ortam
+      }
       // Bir uygulamanin ayni cluster'da BIRDEN FAZLA namespace'i olabilir; cluster
       // basina uygulama sayilirken TEKILLESTIRILIR, aksi halde sayi sisirdi.
       for (const c of new Set((hits || []).map((h) => h?.cluster).filter(Boolean))) {

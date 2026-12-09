@@ -59,10 +59,12 @@ function createWarmCache({
   seri = null,
   now = Date.now
 }) {
-  let value = null; // { at, checkedAt, ms, payload, token }
+  // { at, checkedAt, ms, payload, token }
+  let value = null;
   let inflight = null;
   let checking = null;
-  let sonGorulen; // son kontrolde okunan belirtec
+  // son kontrolde okunan belirtec
+  let sonGorulen;
   const bilgi = (m) => (typeof log.log === 'function' ? log.log(m) : undefined);
 
   async function belirtecOku() {

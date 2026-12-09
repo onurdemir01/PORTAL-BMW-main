@@ -211,11 +211,7 @@ export default function TopluRapor() {
             {hata}
           </UyariKutusu>
         ) : veri ? (
-          !satirlar.length ? (
-            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-              Rapora yazılacak ölçüm yok.
-            </p>
-          ) : (
+          satirlar.length ? (
             // tabIndex YOK (Sonar S6845): odaklanabilir ogesi olmayan kaydirma kutusunu
             // Chromium (130+) ve Firefox klavye sirasina kendisi alir; ok tuslariyla kayar.
             <div
@@ -273,6 +269,10 @@ export default function TopluRapor() {
                 </tbody>
               </table>
             </div>
+          ) : (
+            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              Rapora yazılacak ölçüm yok.
+            </p>
           )
         ) : (
           <div className="skeleton h-24 rounded-lg" aria-busy="true">

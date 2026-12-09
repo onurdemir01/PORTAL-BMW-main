@@ -208,9 +208,12 @@ function describeError(err) {
 function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxMs } = {}) {
   let _client = null;
   let _transport = null;
-  let _connecting = null; // baglanma devam ediyorsa paylasilan in-flight Promise
-  let _lastError = null; // { message, at, url }
-  let _connectedUrl = null; // basarili varyant (orijinal ya da /mcp ekli)
+  // baglanma devam ediyorsa paylasilan in-flight Promise
+  let _connecting = null;
+  // { message, at, url }
+  let _lastError = null;
+  // basarili varyant (orijinal ya da /mcp ekli)
+  let _connectedUrl = null;
 
   // ── GERI CEKILME (backoff) ────────────────────────────────────────────────
   //
@@ -232,11 +235,16 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
   // kilardi.
   const BACKOFF_BASE_MS = Number.isFinite(_backoffBaseMs) ? _backoffBaseMs : 5_000;
   const BACKOFF_MAX_MS = Number.isFinite(_backoffMaxMs) ? _backoffMaxMs : 5 * 60_000;
-  const TAM_LOG_ESIGI = 3; // ilk 3 hata tam yazilir
-  let _ardArda = 0; // ardisik basarisiz deneme sayisi
-  let _sonrakiDeneme = 0; // bu ana kadar yeni deneme YAPILMAZ
-  let _ilkHataAt = null; // kesintisiz basarisizligin baslangici
-  let _sonKademe = 0; // en son loglanan bekleme suresi
+  // ilk 3 hata tam yazilir
+  const TAM_LOG_ESIGI = 3;
+  // ardisik basarisiz deneme sayisi
+  let _ardArda = 0;
+  // bu ana kadar yeni deneme YAPILMAZ
+  let _sonrakiDeneme = 0;
+  // kesintisiz basarisizligin baslangici
+  let _ilkHataAt = null;
+  // en son loglanan bekleme suresi
+  let _sonKademe = 0;
 
   function setError(err, attemptedUrl) {
     const detail = describeError(err);

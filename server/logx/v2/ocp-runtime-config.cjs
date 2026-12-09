@@ -34,9 +34,12 @@ const DEFAULTS = Object.freeze({
   // `ocp.tohum.varsayilanKullanici` kullanilir (varsayilanOcpKullanicisi), o da yoksa bos.
   defaultOcpUsername: '',
   // Saniye. Playbook'taki ayni adli degiskenleri ezer.
-  ocAsyncTimeout: 120, // namespace kesfi (oc login + get projects)
-  ocListTimeout: 120, // pod listeleme
-  ocLogTimeout: 300, // pod loglarinin cekilmesi
+  // namespace kesfi (oc login + get projects)
+  ocAsyncTimeout: 120,
+  // pod listeleme
+  ocListTimeout: 120,
+  // pod loglarinin cekilmesi
+  ocLogTimeout: 300,
 
   // ── Kesif onbellegi (ocp_namespace_cache / ocp_app_cache) ──────────────────
   // TTL dolunca kayit SILINMEZ; "bayat" isaretiyle gosterilmeye devam eder.
@@ -47,8 +50,10 @@ const DEFAULTS = Object.freeze({
   // VARSAYILAN KAPALI: ilk surumde opt-in. Acilinca aktif cluster'lari gezip
   // onbellegi tazeler.
   periodicSyncEnabled: false,
-  periodicSyncIntervalMin: 360, // 6 saat
-  periodicSyncMaxClusters: 25, // tek turda taranacak azami cluster
+  // 6 saat
+  periodicSyncIntervalMin: 360,
+  // tek turda taranacak azami cluster
+  periodicSyncMaxClusters: 25,
   // Namespace taramasindan sonra UYGULAMA kesfi de yapilir (uygulama onbellegi bos
   // kalmasin diye — kullanicinin en sik bekledigi job budur). Kontrolsuz AWX yuku
   // olmasin diye tur basina taranacak namespace sayisi sinirlidir; 0 = uygulama

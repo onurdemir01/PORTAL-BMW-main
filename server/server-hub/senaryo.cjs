@@ -255,7 +255,7 @@ function vhostTrafigi(d, t = TAZE) {
     };
   }
   const wTam = l?.durum === 'OLCULDU' && wSayi === 0;
-  const shSifir = shOlcul && sh === 0 && !(l?.durum === 'KISMI');
+  const shSifir = shOlcul && sh === 0 && l?.durum !== 'KISMI';
   if ((wTam && t.ue) || (shSifir && t.sh)) {
     return {
       olcum: 'YOK',

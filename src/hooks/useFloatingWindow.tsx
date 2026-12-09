@@ -87,7 +87,7 @@ export function useFloatingWindow(
       const top = `${ny}px`;
       el.style.left = left;
       el.style.top = top;
-      liveDragRef.current = { ...(liveDragRef.current || {}), left, top };
+      liveDragRef.current = { ...liveDragRef.current, left, top };
     } else {
       const maxW = window.innerWidth - d.origX - MARGIN;
       const maxH = window.innerHeight - d.origY - MARGIN;
@@ -100,7 +100,7 @@ export function useFloatingWindow(
       const height = `${nh}px`;
       el.style.width = width;
       el.style.height = height;
-      liveDragRef.current = { ...(liveDragRef.current || {}), width, height };
+      liveDragRef.current = { ...liveDragRef.current, width, height };
     }
   }, []);
 
@@ -220,10 +220,12 @@ export function useFloatingWindow(
     const ro = new ResizeObserver(() => {
       if (dragRef.current) {
         return;
-      } // aktif surukleme/boyutlandirma sirasinda mudahale etme
+        // aktif surukleme/boyutlandirma sirasinda mudahale etme
+      }
       if (sizeRef.current.h !== 'auto') {
         return;
-      } // kullanici zaten elle boyutlandirdi
+        // kullanici zaten elle boyutlandirdi
+      }
       const rect = el.getBoundingClientRect();
       const maxTop = window.innerHeight - MARGIN - rect.height;
       const idealTop = Math.round((window.innerHeight - rect.height) / 2);

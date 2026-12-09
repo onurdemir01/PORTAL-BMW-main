@@ -77,7 +77,8 @@ const FileXWizardPage: React.FC = () => {
 
   useEffect(
     () => () => {
-      runIdRef.current += 1; // uçuştaki yanıtları geçersiz kıl
+      // uçuştaki yanıtları geçersiz kıl
+      runIdRef.current += 1;
       if (pollRef.current) {
         clearInterval(pollRef.current);
       }
@@ -86,7 +87,8 @@ const FileXWizardPage: React.FC = () => {
   );
 
   function restart() {
-    runIdRef.current += 1; // eski akışın geç gelen yanıtı yeni ekranı ezmesin
+    // eski akışın geç gelen yanıtı yeni ekranı ezmesin
+    runIdRef.current += 1;
     if (pollRef.current) {
       clearInterval(pollRef.current);
       pollRef.current = null;

@@ -1034,7 +1034,8 @@ async function assertSablonDegiskenKabulEdiyor(serverId, templateId, extraVars, 
   try {
     ayar = await runner.getTemplateLaunchSettingsOnServer(serverId, templateId);
   } catch {
-    return; // ayar okunamadi -> fail-open, HATIRLANMAZ
+    // ayar okunamadi -> fail-open, HATIRLANMAZ
+    return;
   }
   if (ayar.askVariablesOnLaunch === false) {
     throw templatePreflight.promptKapaliHatasi({

@@ -11,8 +11,10 @@ try {
   /* inventory modulu yoksa takim sahipligi sessizce devre disi */
 }
 
-const _cache = new Map(); // key → { data, ts }
-const CACHE_TTL = 5 * 60 * 1000; // 5 dakika
+// key → { data, ts }
+const _cache = new Map();
+// 5 dakika
+const CACHE_TTL = 5 * 60 * 1000;
 
 function cached(key, ttl) {
   const e = _cache.get(key);

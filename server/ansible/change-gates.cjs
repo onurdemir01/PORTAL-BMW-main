@@ -231,7 +231,8 @@ async function openSmartTicket({
 function normalizeOcoEnvironments(raw) {
   if (!Array.isArray(raw)) {
     return null;
-  } // "liste yok" — politikaya birak
+    // "liste yok" — politikaya birak
+  }
   return new Set(
     raw
       .map((e) =>

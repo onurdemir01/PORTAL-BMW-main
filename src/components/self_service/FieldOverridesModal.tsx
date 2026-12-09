@@ -162,7 +162,7 @@ function ChoicesSourceEditor({
                 onChange={(e) =>
                   onChange({
                     ...value!,
-                    params: { ...(value?.params || {}), [p.name]: e.target.value }
+                    params: { ...value?.params, [p.name]: e.target.value }
                   })
                 }
               >
@@ -188,7 +188,7 @@ function ChoicesSourceEditor({
               onChange={(e) =>
                 onChange({
                   ...value!,
-                  options: { ...(value?.options || {}), [o.name]: e.target.value }
+                  options: { ...value?.options, [o.name]: e.target.value }
                 })
               }
             />
@@ -543,9 +543,7 @@ export default function FieldOverridesModal({
           // Kaydetme KILITLI: bos ekranla mevcut ayari ezmek yerine kullaniciya soyle.
           setLoadFailed(true);
           setErr(
-            'Mevcut ayarlar okunamadı (' +
-              (customRes.message || 'sunucu hatası') +
-              '). Kaydetme kilitlendi — sayfayı yenileyip tekrar deneyin; mevcut ayarlar silinmedi.'
+            `Mevcut ayarlar okunamadı (${customRes.message || 'sunucu hatası'}). Kaydetme kilitlendi — sayfayı yenileyip tekrar deneyin; mevcut ayarlar silinmedi.`
           );
         }
         setSurveyEnabled(specRes.surveyEnabled);
@@ -789,7 +787,7 @@ export default function FieldOverridesModal({
         }
         const oldValue = f.choices[choiceIndex];
         const choices = f.choices.map((c, ci) => (ci === choiceIndex ? newValue : c));
-        const choiceLabels = { ...(f.choiceLabels || {}) };
+        const choiceLabels = { ...f.choiceLabels };
         if (oldValue in choiceLabels) {
           choiceLabels[newValue] = choiceLabels[oldValue];
           delete choiceLabels[oldValue];
@@ -805,7 +803,7 @@ export default function FieldOverridesModal({
           return f;
         }
         const value = f.choices[choiceIndex];
-        return { ...f, choiceLabels: { ...(f.choiceLabels || {}), [value]: newLabel } };
+        return { ...f, choiceLabels: { ...f.choiceLabels, [value]: newLabel } };
       })
     );
   }
@@ -816,7 +814,7 @@ export default function FieldOverridesModal({
           return f;
         }
         const value = f.choices[choiceIndex];
-        const choiceLabels = { ...(f.choiceLabels || {}) };
+        const choiceLabels = { ...f.choiceLabels };
         delete choiceLabels[value];
         return { ...f, choices: f.choices.filter((_, ci) => ci !== choiceIndex), choiceLabels };
       })

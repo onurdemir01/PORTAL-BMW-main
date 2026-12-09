@@ -479,7 +479,7 @@ function adimGorunumu(a, secenek = {}) {
     reloadlar,
     yukCpuBosta: ham ? sonlu(ham.yuk_cpu_bosta) : null,
     // B1: yeni playbook (kayit bekleniyordu) ama bu adimda olcum yok; eski kosu false.
-    yukCpuOlculemedi: !!(ham?.yuk_cpu_olculemedi === true),
+    yukCpuOlculemedi: ham?.yuk_cpu_olculemedi === true,
     yukDoydu: yukDoyduMu(a),
     // 2026-11-03 (bilgi): bellek (eski kosu null) ve kip dogrulamasi (istenen / gerceklesen).
     bellek: bellekGorunumu(ham?.bellek),

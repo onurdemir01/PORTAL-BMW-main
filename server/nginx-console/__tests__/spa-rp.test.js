@@ -2376,8 +2376,11 @@ test('SR23 ekran: uc yeni kolon ve suzgec, ayrinti paneli, Yenile onbellegi atla
     '"Istek (7g)" ipucu hala Dynatrace yedegini aniyor'
   );
   assert.ok(
-    ui.includes('const YALNIZ_OPENSHIFT = { yalnizOpenShift: true } as const;') &&
-      ui.split('ocpIstekKarari(bagOf(a), YALNIZ_OPENSHIFT)').length - 1 === 2,
+    ui.includes('const YALNIZ_OPENSHIFT = { yalnizOpenShift: true } as const;'),
+    'Istek (7g) Dynatrace yedekli karari kullaniyor'
+  );
+  assert.ok(
+    ui.split('ocpIstekKarari(bagOf(a), YALNIZ_OPENSHIFT)').length - 1 === 2,
     'Istek (7g) Dynatrace yedekli karari kullaniyor'
   );
   assert.ok(

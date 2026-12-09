@@ -2256,7 +2256,7 @@ function CertsTab() {
         ...(c.san || []),
         ...c.hosts.map((h) => h.host),
         ...c.hosts.map((h) => h.path),
-        ...c.hosts.flatMap((h) => h.uses.map((u) => u.serverName + ' ' + u.conf))
+        ...c.hosts.flatMap((h) => h.uses.map((u) => `${u.serverName} ${u.conf}`))
       ].some((x) =>
         String(x || '')
           .toLowerCase()

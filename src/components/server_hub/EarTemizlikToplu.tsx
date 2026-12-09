@@ -255,9 +255,9 @@ export function TopluTeyitPenceresi({
       : asti
         ? `En çok ${fmtNumber(TOPLU_UST_SINIR)} kayıt tek seferde silinebilir`
         : yazilan === beklenen
-          ? !ocoTamam
-            ? 'Seçimde Production kayıt var: açık OCO numarasını yazın'
-            : undefined
+          ? ocoTamam
+            ? undefined
+            : 'Seçimde Production kayıt var: açık OCO numarasını yazın'
           : `Onaylamak için tam “${beklenen}” yazın`;
 
   const kume = (s: Set<number>, id: number, ekle: boolean) => {

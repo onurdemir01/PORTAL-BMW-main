@@ -288,7 +288,7 @@ function registerEnvanterMetrics(router) {
         // Ayirici olarak U+0001: bosluk kullanilsaydi "a b"+"c" ile "a"+"b c" AYNI
         // anahtari uretir ve hucreler birbirinin uzerine yazardi. Bu karakter envanter
         // verisinde gecmez. Istemci AYNI ayiriciyi kullanir.
-        cells[xv + '\u0001' + yv] = n;
+        cells[`${xv}\u0001${yv}`] = n;
         colTotals.set(xv, (colTotals.get(xv) || 0) + n);
         rowTotals.set(yv, (rowTotals.get(yv) || 0) + n);
         total += n;

@@ -38,7 +38,7 @@ const SM =
 /** `<yol>.20260915093000.bak` -> "2026-09-15 09:30:00". Çözemezse ham damgayı döndürür —
  *  uydurulmuş bir tarih, okunamayan bir damgadan daha kötüdür. */
 export function yedekTarihi(path: string): string {
-  const m = String(path || '').match(/\.(\d{14})\.bak$/);
+  const m = /\.(\d{14})\.bak$/.exec(String(path || ''));
   if (!m) {
     return (
       String(path || '')

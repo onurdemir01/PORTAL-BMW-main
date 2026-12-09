@@ -490,7 +490,7 @@ export function NodeDegisiklikModal({
               <tbody>
                 {grup.envler.map((e) => (
                   <tr
-                    key={e.deployment + '/' + e.container + '/' + e.env}
+                    key={`${e.deployment}/${e.container}/${e.env}`}
                     className="border-t"
                     style={{ borderColor: 'var(--border-subtle)' }}
                   >

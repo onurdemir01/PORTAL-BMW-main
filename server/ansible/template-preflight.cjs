@@ -57,10 +57,12 @@ async function assertTemplateAcceptsExtraVars(
   const tpl = await findTemplate(serverId, templateId);
   if (!tpl) {
     return;
-  } // metadata yok → fail-open
+    // metadata yok → fail-open
+  }
   if (tpl.ask_variables !== false) {
     return;
-  } // acik ya da bilinmiyor → sorun yok
+    // acik ya da bilinmiyor → sorun yok
+  }
 
   throw promptKapaliHatasi({
     templateId,

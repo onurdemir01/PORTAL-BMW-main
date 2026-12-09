@@ -28,8 +28,10 @@ const NOBETCI_MAX_BYTES = 4 * 1024 * 1024;
 // Iki ayri cache: liste 1 saat, bugunku 5 dakika (T61)
 const NOBETCI_LIST_CACHE = { data: null, ts: 0 };
 const NOBETCI_TODAY_CACHE = { data: null, ts: 0 };
-const LIST_TTL = 60 * 60 * 1000; // 1 saat
-const TODAY_TTL = 5 * 60 * 1000; // 5 dakika
+// 1 saat
+const LIST_TTL = 60 * 60 * 1000;
+// 5 dakika
+const TODAY_TTL = 5 * 60 * 1000;
 // G-02: avatar ayri saklanir; ana today yaniti base64 tasimaz
 let _nobetciAvatarDataUrl = null;
 
@@ -67,7 +69,8 @@ function fetchNobetList() {
     // Nobet servisinin taban adresi ORTAM AYARINDA (NOBETCI_API_TABAN; kurum adresi koda yazilmaz, K17).
     const taban = String(process.env.NOBETCI_API_TABAN || '')
       .trim()
-      .replace(/(?<!\/)\/+$/, ''); // dogrusal: egik cizgi dizisi bastan bir kez tutulur (S8786)
+      // dogrusal: egik cizgi dizisi bastan bir kez tutulur (S8786)
+      .replace(/(?<!\/)\/+$/, '');
 
     // T59: URL'i teamId/teamType env'dan olustur
     const apiUrl = teamId
@@ -202,7 +205,8 @@ async function getNobetList() {
     const cached = await dbCacheRead('nobetci_list');
     if (cached) {
       NOBETCI_LIST_CACHE.data = cached.data;
-      NOBETCI_LIST_CACHE.ts = Date.now() - LIST_TTL + 60_000; // 1dk sonra tekrar canli denensin
+      // 1dk sonra tekrar canli denensin
+      NOBETCI_LIST_CACHE.ts = Date.now() - LIST_TTL + 60_000;
       return cached.data;
     }
     throw err;
@@ -347,7 +351,8 @@ function initNobetci(app) {
     try {
       const list = await getNobetList();
       const now = new Date();
-      const { month } = req.query; // optional YYYY-MM filter
+      // optional YYYY-MM filter
+      const { month } = req.query;
 
       let records = list.map((r) => {
         const as = formatPerson(r.asNobetci);
