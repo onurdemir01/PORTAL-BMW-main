@@ -123,11 +123,15 @@ export function servisBirlesimi(
 
 /** CORS (servis vhost'u başına ölçülür; uygulama satırında birleşik). */
 export const corsBirlesik = (u: Uygulama): Karar =>
-  servisBirlesimi(u.servisler.map((x) => ({ servis: x.servis, k: corsKarari(x.r.cors) })));
+  servisBirlesimi(
+    u.servisler.map((x) => ({ servis: x.servis, k: corsKarari(x.r.cors, x.r.hucreler) }))
+  );
 
 /** NO_CACHE (servis vhost'u başına ölçülür; uygulama satırında birleşik). */
 export const noCacheBirlesik = (u: Uygulama): Karar =>
-  servisBirlesimi(u.servisler.map((x) => ({ servis: x.servis, k: noCacheKarari(x.r.noCache) })));
+  servisBirlesimi(
+    u.servisler.map((x) => ({ servis: x.servis, k: noCacheKarari(x.r.noCache, x.r.hucreler) }))
+  );
 
 /**
  * Eşitlik: her servisin kararı; en kötüsü yazılır (farklı > ölçülemedi > eşit). "Tüm sunucularda eşit" ancak her

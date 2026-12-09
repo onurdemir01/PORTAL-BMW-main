@@ -24,6 +24,7 @@
 //   US14 (2026-12-08) route envanteri trafiği (Trafik Durumu / İstek / Bağlantı).
 //   US15 (2026-12-08) CORS / NO_CACHE sütunu: servislerde aynı karar tek hücre (servis adları ipucunda), farklıysa
 //        servis başına; PROD dışı ve tanımı olmayan "—" (yok DEĞİL); servis envanteri okunamazsa ölçülemedi
+//   US16 (2026-12-09) CORS / NO_CACHE ölçülemedi ipucu ölçülemeyen sunucuların nedenini yazar (dökülmeyen conf yolu)
 //   US13 (2026-12-08) RVP location: servis başına yol + istek (rpYer), çelişkide de.
 //   US11 (2026-12-08) RVP Durumu: servis başına okunur ad + istek; tanımlı değil / ölçülemedi / kapsam dışı / — ayrı;
 //        eski yanıt (rpServisIstek yok) çok servisliyse ölçülemedi; intranet çelişkisi servisleriyle
@@ -1385,6 +1386,32 @@ describe('Uygulamalar CORS / NO_CACHE sütunları', () => {
         ] as unknown as U.NginxServisGirdisi[]
       ]
     ])
+  });
+
+  it('US16 ölçülemedi ipucu sunucu nedenini yazar (dökülmeyen conf hangi dosya)', () => {
+    // 2026-12-09: intranet satırında "ölçülemedi" hangi conf'un dökülmediğini söylemiyordu.
+    const eksik = 'conf içeriği dökümde yok: /usr/nginx/conf.d/ornek-private-app-ornek-prod.conf';
+    const olcOzet = { durum: 'olculemedi', olculemeyen: ['ORNGXP40', 'ORNGXP41'] };
+    const hucreler = {
+      ORNGXP40: { tanim: 'olculemedi', neden: eksik },
+      ORNGXP41: { tanim: 'olculemedi', neden: eksik }
+    };
+    const durum: U.ServisDurumu = {
+      durum: 'hazir',
+      harita: new Map([
+        [
+          'odeme-prod|iki-ui',
+          [
+            { ...glomo, r: { ...glomo.r, cors: olcOzet, noCache: olcOzet, hucreler } }
+          ] as unknown as U.NginxServisGirdisi[]
+        ]
+      ])
+    };
+    for (const tur of ['cors', 'noCache'] as const) {
+      const k = U.nginxAyarKarari(tur, bag(KART), 'prod', durum, 'odeme-prod|iki-ui');
+      expect(k.tek?.metin).toBe('ölçülemedi');
+      expect(k.tek?.ipucu).toContain(`ORNGXP40, ORNGXP41: ${eksik}`);
+    }
   });
 
   it('US15 aynı karar tek hücre, farklıysa servis başına; — ile ölçülemedi ayrı', () => {

@@ -283,10 +283,10 @@ function ServisSayfasi({ sayfa, ozet }: Readonly<{ sayfa: I.Sayfa; ozet: OzetDur
                   <KararHucre k={I.passthroughKarari(bag)} testId="passthrough" />
                 </Td>
                 <Td>
-                  <KararHucre k={I.corsKarari(s.r.cors)} testId="cors" />
+                  <KararHucre k={I.corsKarari(s.r.cors, s.r.hucreler)} testId="cors" />
                 </Td>
                 <Td>
-                  <KararHucre k={I.noCacheKarari(s.r.noCache)} testId="nocache" />
+                  <KararHucre k={I.noCacheKarari(s.r.noCache, s.r.hucreler)} testId="nocache" />
                 </Td>
               </tr>
             ))}

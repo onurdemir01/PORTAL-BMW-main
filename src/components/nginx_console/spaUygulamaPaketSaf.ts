@@ -364,7 +364,8 @@ export function nginxAyarKarari(
   }
   const servisler = l.map((g) => ({
     ad: servisEtiketi(g),
-    k: tur === 'cors' ? corsKarari(g.r.cors) : noCacheKarari(g.r.noCache)
+    k:
+      tur === 'cors' ? corsKarari(g.r.cors, g.r.hucreler) : noCacheKarari(g.r.noCache, g.r.hucreler)
   }));
   const ilk = servisler[0].k;
   if (servisler.every((x) => x.k.metin === ilk.metin && x.k.ton === ilk.ton)) {

@@ -201,11 +201,16 @@ test('NH7 push betigi sozlesmesi: beyaz liste, kilit, yedek, nginx -t geri alma,
   assert.match(sh, /cp -p "\$bak" "\$CS_PATH"/); // geri alma
   assert.match(sh, /-s reload/);
   assert.match(sh, /echo "RESULT\|ok\|/);
-  // dump betigi anahtar dosyalarini okumaz
+  // dump betigi anahtar adli conf'u okumaz; karar DOSYA ADINA (2026-12-09: yolda 'private' gecen her conf atlaniyordu,
+  // siradan uygulama vhost'u dokulmedi -> intranet filosu olculemedi). Eski genis desen geri gelmesin.
   const dump = read(
     'server/ansible/playbooks/bmw_portal/nginx_console/files/nginx_console_dump.sh'
   );
-  assert.match(dump, /\*\.key\|\*\.pem_key\|\*private\*\) continue/);
+  assert.match(
+    dump,
+    /case "\$\{f##\*\/\}" in \*private\?key\.conf\|\*privatekey\.conf\|\*privkey\.conf\) continue/
+  );
+  assert.doesNotMatch(dump, /\*private\*\)/);
   // playbook'lar: add_host ile hedef (AWX limit'e guvenilmez), www ile dzdo, yazici sunucu uzerinden /sw.
   // Yazici sunucu AWX template Variables'tan (portal_yazici_host); playbook'ta sabit kurum adi yok (K17).
   for (const f of ['nginx_console_fetch.yml', 'nginx_console_push.yml']) {

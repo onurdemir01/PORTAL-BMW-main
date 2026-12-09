@@ -15,6 +15,7 @@
 //   IE8 doğrulama bulguları (2026-12-02): ölçülemeyen sunucu varken Sürüm tek sürüm / "hepsinde aynı" yazmaz;
 //       eski .gz/.br ölçülmüş farktır (ölçülemedi değil); alt sınır istek "≥ N"; aynı uygulamanın ikinci satırı
 //       isteği tekrar etmez; CORS map var ama vhost başlık göndermiyor / servise bağlanamayan tanım
+//   IE8f CORS / NO_CACHE ölçülemedi: ölçülemeyen sunucuların nedeni ipucunda (aynı neden tek satır; 2026-12-09)
 //   IE9 I58 sayfa başlığı: satırdaki Eşitlik ile aynı hesap ("N/M location farklı"; ölçülemeyen varken "birebir aynı"
 //       yazmaz; hepsi eşitse "Tüm filoda birebir aynı")
 //   IE10 I51 satırda ağ sınıfı (intranet kırmızı, beyansız / ölçülemedi ayrı) ve OpenShift passthrough isteği
@@ -115,6 +116,7 @@ const OLCULEMEDI = satir({
     ORNGXP40: hucre({ location: '/app-c/', imza: 'c' }),
     ORNGXP41: hucre({
       tanim: 'olculemedi',
+      neden: 'döküm eski',
       paket: 'olculemedi',
       version: null,
       location: undefined
@@ -401,6 +403,11 @@ describe('Nginx filoları › Internet', () => {
     const c = satirOf('app-c', '/app-c/');
     expect(within(c).getByTestId('cors').textContent).toBe('ölçülemedi');
     expect(within(c).getByTestId('nocache').textContent).toBe('ölçülemedi');
+    // Ölçülemedi ipucu sunucunun nedenini yazar (2026-12-09).
+    expect(within(c).getByTestId('cors').getAttribute('title')).toContain('ORNGXP41: döküm eski');
+    expect(within(c).getByTestId('nocache').getAttribute('title')).toContain(
+      'ORNGXP41: döküm eski'
+    );
     expect(
       I.corsKarari({
         durum: 'farkli',
@@ -568,6 +575,43 @@ describe('Nginx filoları › Internet', () => {
     expect(kapsam.ipucu).toContain("servis vhost'una bağlanamadı");
     expect(
       I.noCacheKarari({ durum: 'olculemedi', neden: 'kapsam-yok', olculemeyen: [] }).ipucu
+    ).toContain("servis vhost'una bağlanamadı");
+  });
+
+  it('IE8f CORS / NO_CACHE ölçülemedi: sunucu nedeni ipucunda, aynı neden tek satırda; hücre yoksa eski metin', () => {
+    // 2026-12-09: dökülmeyen tek conf 6 intranet sunucusunu ölçülemedi yapıyordu; ipucu hangi dosya olduğunu söylemiyordu.
+    const eksik = 'conf içeriği dökümde yok: /usr/nginx/conf.d/ornek-private-app-ornek-prod.conf';
+    const hucreler: Record<string, NcServisHucre> = {
+      ORNGXP50: hucre({ tanim: 'olculemedi', neden: eksik }),
+      ORNGXP51: hucre({ tanim: 'olculemedi', neden: eksik }),
+      ORNGXP52: hucre({ cors: { durum: 'olculemedi', neden: 'kirik-include' } }),
+      ORNGXP53: hucre({ noCache: { durum: 'olculemedi', neden: 'kirik-include' } }),
+      ORNGXP54: hucre({ cors: { durum: 'olculemedi', neden: 'kapsam-yok' } })
+    };
+    const ozet = {
+      durum: 'olculemedi' as const,
+      olculemeyen: ['ORNGXP50', 'ORNGXP51', 'ORNGXP52']
+    };
+    const c = I.corsKarari(ozet, hucreler);
+    expect(c.metin).toBe('ölçülemedi');
+    expect(c.ipucu).toBe(
+      `CORS map ölçülemedi:\nORNGXP50, ORNGXP51: ${eksik}\nORNGXP52: servisin include ettiği bir .conf dökümde yok`
+    );
+    const n = I.noCacheKarari({ ...ozet, olculemeyen: ['ORNGXP53', 'ORNGXP99'] }, hucreler);
+    expect(n.ipucu).toBe(
+      'NO_CACHE ölçülemedi:\nORNGXP53: servisin include ettiği bir .conf dökümde yok\nORNGXP99: neden bilinmiyor'
+    );
+    // Karışık nedenlerde (özet nedeni yok) sunucu başına kapsam-yok da okunur ad alır ("bilinmiyor" DEĞİL).
+    expect(I.corsKarari({ ...ozet, olculemeyen: ['ORNGXP50', 'ORNGXP54'] }, hucreler).ipucu).toBe(
+      `CORS map ölçülemedi:\nORNGXP50: ${eksik}\nORNGXP54: tanım bir servis vhost'una bağlanamadı`
+    );
+    // Hücre verilmezse (eski çağıran) eski genel metin; kapsam-yok kendi metnini korur.
+    expect(I.corsKarari(ozet).ipucu).toContain('dökümde eksik ya da sunucu ölçülemedi');
+    expect(
+      I.corsKarari(
+        { durum: 'olculemedi', neden: 'kapsam-yok', olculemeyen: ['ORNGXP50'] },
+        hucreler
+      ).ipucu
     ).toContain("servis vhost'una bağlanamadı");
   });
 
