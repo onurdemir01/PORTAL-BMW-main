@@ -50,7 +50,7 @@ const LoginPage: React.FC = () => {
     };
     tik();
     const id = window.setInterval(tik, 1000);
-    return () => window.clearInterval(id);
+    return () => globalThis.clearInterval(id);
   }, [bekleBitis]);
 
   const capsKontrol = (e: React.KeyboardEvent<HTMLInputElement>) => {

@@ -241,7 +241,7 @@ const WasAppSearchStep: React.FC<{
     }, 250);
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      globalThis.clearTimeout(timer);
     };
   }, [search]);
 

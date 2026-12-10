@@ -266,6 +266,10 @@ export interface ScaleXBlastRadius {
   maxTargets?: number;
 }
 
+/** Başlatılmış OCO işinin sonucu (sunucu `ocoIsSonucuOzetle`). */
+export type OcoIsDurumu =
+  'tamamlandi' | 'kismi' | 'basarisiz' | 'iptal' | 'suruyor' | 'bilinmiyor' | 'okunamadi';
+
 export interface ScaleXOcoSchedule {
   id: number;
   /**
@@ -273,15 +277,7 @@ export interface ScaleXOcoSchedule {
    * Diğer kayıtlarda null. Kayıt durumu değişmez.
    */
   is?: {
-    durum:
-      | 'tamamlandi'
-      | 'kismi'
-      | 'basarisiz'
-      | 'iptal'
-      | 'suruyor'
-      | 'bilinmiyor'
-      | 'okunamadi'
-      | string;
+    durum: OcoIsDurumu;
     ozet: string | null;
     bitis: string | null;
     kaynak: 'portal' | 'awx' | null;

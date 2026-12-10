@@ -141,14 +141,14 @@ const AnsibleLogTerminal: React.FC<Props> = ({
       return;
     }
     const t = window.setTimeout(() => setFlash(false), 600);
-    return () => window.clearTimeout(t);
+    return () => globalThis.clearTimeout(t);
   }, [flash]);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(output);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1400);
+      globalThis.setTimeout(() => setCopied(false), 1400);
     } catch {
       /* yoksay */
     }

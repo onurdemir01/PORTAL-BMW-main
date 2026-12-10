@@ -52,7 +52,7 @@ const STALE_DAYS = 7;
 const MAX_POLL_ERRORS = 3;
 // "Durumu tazele": ayni anda en cok bu kadar kapsam; her biri en cok bu kadar yoklanir (sonuc sunucuda islenir).
 const AUDIT_PARALEL = 3;
-const AUDIT_YOKLAMA_MS = 10 * 60_000;
+const AUDIT_YOKLAMA_MS = 600_000;
 
 interface KapsamSonucu {
   etiket: string;

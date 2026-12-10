@@ -120,7 +120,7 @@ export default function Araclar({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
     const z = window.setInterval(() => {
       void yukle();
     }, YOKLAMA_MS);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [calisiyor, yukle]);
 
   async function hazirla(host: string) {

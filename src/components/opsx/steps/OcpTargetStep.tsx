@@ -179,7 +179,7 @@ const OcpTargetStep: React.FC<{
   // durunca (debounce) "yerleşir".
   useEffect(() => {
     const t = window.setTimeout(() => setSettledNamespace(namespace.trim()), 350);
-    return () => window.clearTimeout(t);
+    return () => globalThis.clearTimeout(t);
   }, [namespace]);
 
   // Namespace yerleşince uygulama dropdown'u otomatik dolar.
@@ -258,7 +258,7 @@ const OcpTargetStep: React.FC<{
       return;
     }
     const t = window.setTimeout(() => setSonEklenen(null), 2500);
-    return () => window.clearTimeout(t);
+    return () => globalThis.clearTimeout(t);
   }, [sonEklenen]);
   // Bu namespace'ten zaten eklenmiş uygulamalar listede tekrar görünmez.
   const kalanApps = appOptions.filter(

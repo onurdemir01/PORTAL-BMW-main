@@ -312,7 +312,7 @@ export default function YeniKosu({
     const z = window.setInterval(() => {
       void okKayitOku(ok.kosuId);
     }, 10000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [ok, okSuruyor, okKayitOku]);
   const okBitti = !!okKayit && okKayit.durum === 'DONE';
   useEffect(() => {
@@ -320,7 +320,7 @@ export default function YeniKosu({
       return;
     }
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [okBitti]);
 
   // ── Hedef: secili host (istege bagli) ve yazilan IP ───────────────────────────────
@@ -372,7 +372,7 @@ export default function YeniKosu({
     }, SINIF_GECIKME_MS);
     return () => {
       iptal = true;
-      window.clearTimeout(z);
+      globalThis.clearTimeout(z);
     };
   }, [sinifAnahtari]);
   const sinifSonucu = sinifAnahtari && sinif?.anahtar === sinifAnahtari ? sinif.sonuc : null;
@@ -906,9 +906,8 @@ export default function YeniKosu({
           ? sinifEngeli
           : girdiReddi
             ? 'Bu girdiyle ön kontrol reddedildi — hedefi, IP’yi, Host başlığını ya da parametreleri değiştirin.'
-            : !ok
-              ? null
-              : okSuruyor
+            : ok
+              ? okSuruyor
                 ? 'Ön kontrol sürüyor.'
                 : okKayit && okKayit.durum !== 'DONE'
                   ? 'Ön kontrol başarısız — düzeltip yeniden çalıştırın.'
@@ -921,6 +920,7 @@ export default function YeniKosu({
                         : kalanMs != null && kalanMs <= 0
                           ? 'Ön kontrol 15 dakikadan eski — yeniden çalıştırın.'
                           : null
+              : null
         : 'Önce formdaki eksikleri giderin.'
     : 'Yük araçları hazır değil.';
   // Onay basamagi: on kontrol kaydi serbestse IP yazdirilir (sunucu da confirmText === hedef_ip ister).

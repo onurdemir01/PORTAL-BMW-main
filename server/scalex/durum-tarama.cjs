@@ -8,10 +8,8 @@
 //
 // SINIRLAR: 30 sn aralik, en cok 30 dk izleme, ayni anda en cok 200 is. Izleme bellektedir: sunucu yeniden
 // baslarsa bekleyen is kaybolur, bir sonraki "Durumu tazele" yeniden tarar (sonuc kaybolmaz, gecikir).
-'use strict';
-
-const YOKLAMA_MS = 30 * 1000;
-const AZAMI_IZLEME_MS = 30 * 60 * 1000;
+const YOKLAMA_MS = 30_000;
+const AZAMI_IZLEME_MS = 1_800_000;
 const AZAMI_IZLENEN = 200;
 const AZAMI_HATIRLANAN = 500;
 

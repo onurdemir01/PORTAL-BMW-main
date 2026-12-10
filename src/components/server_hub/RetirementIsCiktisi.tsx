@@ -213,14 +213,14 @@ export function useIsCiktisi(
       if (!canli || document.hidden || !gizliBekliyor) {
         return;
       }
-      window.clearTimeout(zaman);
+      globalThis.clearTimeout(zaman);
       planla(0);
     };
     document.addEventListener('visibilitychange', gorunurluk);
     planla(0);
     return () => {
       canli = false;
-      window.clearTimeout(zaman);
+      globalThis.clearTimeout(zaman);
       ac?.abort();
       document.removeEventListener('visibilitychange', gorunurluk);
     };

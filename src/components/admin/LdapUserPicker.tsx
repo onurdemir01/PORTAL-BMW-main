@@ -86,7 +86,7 @@ export function LdapUserPicker({
   useEffect(
     () => () => {
       if (zaman.current) {
-        window.clearTimeout(zaman.current);
+        globalThis.clearTimeout(zaman.current);
       }
     },
     []
@@ -111,7 +111,7 @@ export function LdapUserPicker({
     setSecili(null);
     setElle(true);
     if (zaman.current) {
-      window.clearTimeout(zaman.current);
+      globalThis.clearTimeout(zaman.current);
     }
     istekNo.current += 1;
     if (v.trim().length < 3) {

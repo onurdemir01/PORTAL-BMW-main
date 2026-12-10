@@ -38,6 +38,7 @@ function kapsamCoz(it: ScaleXOcoSchedule) {
 /** Üstte gösterilen durumlar: henüz başlamamış ya da başlatılmakta olan. */
 const BEKLEYEN = new Set([...ACIK, 'LAUNCHING']);
 const GECMIS_GUN = 7;
+const GUN_MS = 86_400_000;
 
 const IS_ETIKET: Record<string, string> = {
   tamamlandi: 'Tamamlandı',
@@ -49,15 +50,26 @@ const IS_ETIKET: Record<string, string> = {
   okunamadi: 'Sonuç okunamadı'
 };
 
+const IS_RENK: Record<string, string> = {
+  tamamlandi: 'text-green-800',
+  suruyor: 'text-[var(--text-secondary)]'
+};
+
+/** Kayıt durumunun rozet rengi: açık (bekleyen) sarı, başlatılmış yeşil, diğerleri soluk. */
+function rozetRengi(acik: boolean, status: string): string {
+  if (acik) {
+    return 'bg-amber-100 text-amber-900';
+  }
+  if (status === 'LAUNCHED') {
+    return 'bg-green-100 text-green-800';
+  }
+  return 'bg-[var(--bg-inset)] text-[var(--text-muted)]';
+}
+
 /** Başlatılmış kaydın işinin GERÇEK sonucu (sunucu `is`); kayıt durumu "Başlatıldı"da kalır. */
 function IsSonucu({ is, jobId }: Readonly<{ is: ScaleXOcoSchedule['is']; jobId: number | null }>) {
-  const etiket = is ? IS_ETIKET[is.durum] || is.durum : 'Sonuç okunamadı';
-  const renk =
-    is?.durum === 'tamamlandi'
-      ? 'text-green-800'
-      : is?.durum === 'suruyor'
-        ? 'text-[var(--text-secondary)]'
-        : 'text-amber-900';
+  const etiket = (is && IS_ETIKET[is.durum]) || 'Sonuç okunamadı';
+  const renk = IS_RENK[is?.durum ?? 'okunamadi'] || 'text-amber-900';
   return (
     <span className={`text-xs ${renk}`} data-testid="oco-is-sonucu">
       → {etiket}
@@ -214,7 +226,7 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
     BEKLEYEN.has(it.status) || (it.status === 'LAUNCHED' && it.is?.durum === 'suruyor');
   const bekleyen = items.filter(surenMi);
   const gecmis = items.filter((it) => !surenMi(it));
-  const esik = okunduAn - GECMIS_GUN * 24 * 3600 * 1000;
+  const esik = okunduAn - GECMIS_GUN * GUN_MS;
   const gorunenGecmis = gecmisTumu
     ? gecmis
     : gecmis.filter((it) => Date.parse(it.runAt) >= esik || Number.isNaN(Date.parse(it.runAt)));
@@ -227,13 +239,7 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-mono text-[var(--text-primary)]">OCO {it.ocoNumber}</span>
           <span
-            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-              acik
-                ? 'bg-amber-100 text-amber-900'
-                : it.status === 'LAUNCHED'
-                  ? 'bg-green-100 text-green-800'
-                  : 'bg-[var(--bg-inset)] text-[var(--text-muted)]'
-            }`}
+            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${rozetRengi(acik, it.status)}`}
           >
             {DURUM_ETIKET[it.status] || it.status}
           </span>
@@ -276,9 +282,7 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
               <span className="font-mono">{cl || '—'}</span>
               {k.namespace ? ` / ${k.namespace}` : ''}
               {uy.length ? ` · ${uy.length} uygulama` : ''}
-              {k.tenant || k.env
-                ? ` · ${k.tenant ?? ''}${k.tenant && k.env ? '/' : ''}${k.env ?? ''}`
-                : ''}
+              {(k.tenant || k.env) && ` · ${[k.tenant, k.env].filter(Boolean).join('/')}`}
               {uy.length > 0 && (
                 <span className="block text-[var(--text-muted)] truncate" title={uy.join(', ')}>
                   {uy.join(', ')}

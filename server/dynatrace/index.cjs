@@ -43,7 +43,7 @@ function parseBlocks(text, startKey) {
   const blocks = [];
   let current = null;
   for (const line of String(text || '').split('\n')) {
-    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_ ]*?):\s*(?!\s)(.*)$/);
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_ ]*?):\s*(?!\s)(.*)$/.exec(line);
     if (!m) {
       continue;
     }

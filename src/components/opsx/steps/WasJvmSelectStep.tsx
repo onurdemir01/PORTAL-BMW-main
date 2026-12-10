@@ -134,10 +134,10 @@ const WasJvmDiscovery: React.FC<Props & { onRefresh: () => void }> = ({
       return () => {
         cancelled = true;
         if (pollTimer) {
-          window.clearTimeout(pollTimer);
+          globalThis.clearTimeout(pollTimer);
         }
         if (expiryTimer) {
-          window.clearTimeout(expiryTimer);
+          globalThis.clearTimeout(expiryTimer);
         }
       };
     }
@@ -163,10 +163,10 @@ const WasJvmDiscovery: React.FC<Props & { onRefresh: () => void }> = ({
     return () => {
       cancelled = true;
       if (pollTimer) {
-        window.clearTimeout(pollTimer);
+        globalThis.clearTimeout(pollTimer);
       }
       if (expiryTimer) {
-        window.clearTimeout(expiryTimer);
+        globalThis.clearTimeout(expiryTimer);
       }
     };
   }, []);

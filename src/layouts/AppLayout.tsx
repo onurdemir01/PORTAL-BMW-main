@@ -66,7 +66,7 @@ export default function AppLayout() {
       globalToast.warning(girisNotu, 10000);
       girisNotunuTemizle();
     }, 0);
-    return () => window.clearTimeout(id);
+    return () => globalThis.clearTimeout(id);
   }, [girisNotu, girisNotunuTemizle]);
 
   // Sekme basligi yol degistikce guncellenir (bkz. useDocumentTitle: etiketler

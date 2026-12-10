@@ -77,7 +77,7 @@ export function useOnaySonrasiTakip(
     return () => {
       cancelled = true;
       if (timer) {
-        window.clearTimeout(timer);
+        globalThis.clearTimeout(timer);
       }
     };
   }, [ticketId, talepSonu, ilkMs, aralikMs]);

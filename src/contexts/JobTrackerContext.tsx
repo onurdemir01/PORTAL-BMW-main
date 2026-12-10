@@ -138,7 +138,7 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
             }
             return;
           }
-          window.setTimeout(() => tick(0), r.output ? RUN_MS : IDLE_MS);
+          globalThis.setTimeout(() => tick(0), r.output ? RUN_MS : IDLE_MS);
         })
         .catch((e: unknown) => {
           if (stoppedRef.current.has(id)) {
@@ -166,7 +166,7 @@ export function JobTrackerProvider({ children }: Readonly<{ children: React.Reac
                 : j
             )
           );
-          window.setTimeout(() => tick(next), Math.min(RUN_MS * next, 6000));
+          globalThis.setTimeout(() => tick(next), Math.min(RUN_MS * next, 6000));
         });
     };
     tick(0);

@@ -108,7 +108,7 @@ const TelnetWizardPage: React.FC = () => {
       return;
     }
     const initId = window.setTimeout(() => setElapsed(Date.now() - jobStartedAt), 0);
-    return () => window.clearTimeout(initId);
+    return () => globalThis.clearTimeout(initId);
   }, [jobStartedAt, jobFinished]);
   useEffect(() => {
     if (!jobStartedAt) {

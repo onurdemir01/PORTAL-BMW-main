@@ -1132,15 +1132,29 @@ async function capabilitiesExtraVars({ env, tenant, clusters }) {
  * duran uygulamalarin birlesimi (tekil, sirali). Tavan `SCALEX_CANLI_YOKLAMA_TAVAN` (varsayilan 200); asilirsa
  * liste kirpilir ve yoklanmayan sayisi loglanir (kesif yine kosar; yalniz "ayakta mi" sorusu eksik kalir). Saf.
  */
+const CANLI_YOKLAMA_VARSAYILAN = 200;
+const OCO_IS_TAVAN = 50;
+const OCO_AWX_DURUMU = Object.freeze({
+  successful: 'tamamlandi',
+  failed: 'basarisiz',
+  error: 'basarisiz',
+  canceled: 'iptal'
+});
+const OCO_ISLEM_DURUMU = Object.freeze({
+  RUNNING: 'suruyor',
+  UNKNOWN: 'bilinmiyor',
+  CANCELLED: 'iptal'
+});
+
 function canliYoklamaListesi(rows, { clusters, namespaces }) {
-  const tavan = Number(process.env.SCALEX_CANLI_YOKLAMA_TAVAN) || 200;
+  const tavan = Number(process.env.SCALEX_CANLI_YOKLAMA_TAVAN) || CANLI_YOKLAMA_VARSAYILAN;
   const liste = [
     ...new Set(
       rows
         .filter((r) => clusters.includes(r.clusterName) && namespaces.includes(r.namespace))
         .map((r) => r.appName)
     )
-  ].sort();
+  ].sort((a, b) => a.localeCompare(b));
   if (liste.length > tavan) {
     console.warn(
       `[ScaleX] canli yoklama listesi ${liste.length} uygulama; ilk ${tavan} yoklanir, ${liste.length - tavan} yoklanmaz.`
@@ -1155,36 +1169,66 @@ function canliYoklamaListesi(rows, { clusters, namespaces }) {
  * (`scalex_operations`), yoksa AWX. Kayit DURUMU degismez (tablo Self Service ile ortak); yalniz sonuc eklenir.
  * Saf: op ya da awx'ten ekran ozetini kurar.
  */
+function bitenIslemDurumu(genel) {
+  if (['ok', 'success', 'successful'].includes(genel)) {
+    return 'tamamlandi';
+  }
+  if (['warn', 'warning', 'partial'].includes(genel)) {
+    return 'kismi';
+  }
+  return 'basarisiz';
+}
+
+function islemOzeti(op) {
+  const st = String(op.status || '').toUpperCase();
+  if (st !== 'FINISHED') {
+    return {
+      durum: OCO_ISLEM_DURUMU[st] || st.toLowerCase(),
+      ozet: null,
+      bitis: null,
+      kaynak: 'portal'
+    };
+  }
+  const genel = String(op.overall_status || '').toLowerCase();
+  return {
+    durum: bitenIslemDurumu(genel),
+    ozet: genel || null,
+    bitis: op.updated_at && new Date(op.updated_at).toISOString(),
+    kaynak: 'portal'
+  };
+}
+
 function ocoIsSonucuOzetle({ op = null, awx = null } = {}) {
   if (op) {
-    const st = String(op.status || '').toUpperCase();
-    const genel = String(op.overall_status || '').toLowerCase();
-    const bitis = op.updated_at ? new Date(op.updated_at).toISOString() : null;
-    if (st === 'FINISHED') {
-      let durum = 'basarisiz';
-      if (['ok', 'success', 'successful'].includes(genel)) {
-        durum = 'tamamlandi';
-      } else if (['warn', 'warning', 'partial'].includes(genel)) {
-        durum = 'kismi';
-      }
-      return { durum, ozet: genel || null, bitis, kaynak: 'portal' };
-    }
-    const harita = { RUNNING: 'suruyor', UNKNOWN: 'bilinmiyor', CANCELLED: 'iptal' };
-    return { durum: harita[st] || st.toLowerCase(), ozet: null, bitis: null, kaynak: 'portal' };
+    return islemOzeti(op);
   }
   if (awx) {
     const st = String(awx.status || '').toLowerCase();
-    let durum = 'suruyor';
-    if (st === 'successful') {
-      durum = 'tamamlandi';
-    } else if (st === 'failed' || st === 'error') {
-      durum = 'basarisiz';
-    } else if (st === 'canceled') {
-      durum = 'iptal';
-    }
-    return { durum, ozet: st || null, bitis: awx.finished || null, kaynak: 'awx' };
+    return {
+      durum: OCO_AWX_DURUMU[st] || 'suruyor',
+      ozet: st || null,
+      bitis: awx.finished || null,
+      kaynak: 'awx'
+    };
   }
   return { durum: 'okunamadi', ozet: null, bitis: null, kaynak: null };
+}
+
+async function awxIsOzeti(r) {
+  const anahtar = `${r.awxServerId ?? 0}:${r.awxJobId}`;
+  const bellek = _ocoIsOnbellek.get(anahtar);
+  if (bellek && Date.now() - bellek.zaman < OCO_IS_ONBELLEK_MS) {
+    return bellek.ozet;
+  }
+  let ozet;
+  try {
+    const st = await runner.getJobStatusOnServer(Number(r.awxServerId ?? 0), Number(r.awxJobId));
+    ozet = ocoIsSonucuOzetle({ awx: { status: st?.status, finished: st?.finished || null } });
+  } catch (e) {
+    ozet = { ...ocoIsSonucuOzetle(), sebep: e.message };
+  }
+  _ocoIsOnbellek.set(anahtar, { ozet, zaman: Date.now() });
+  return ozet;
 }
 
 const OCO_IS_ONBELLEK_MS = 60 * 1000;
@@ -1194,7 +1238,7 @@ const _ocoIsOnbellek = new Map();
 async function ocoIsSonuclari(kayitlar) {
   const hedef = kayitlar
     .filter((r) => r.status === 'LAUNCHED' && Number.isInteger(Number(r.awxJobId)) && r.awxJobId)
-    .slice(0, 50);
+    .slice(0, OCO_IS_TAVAN);
   const out = new Map();
   if (!hedef.length) {
     return out;
@@ -1218,25 +1262,7 @@ async function ocoIsSonuclari(kayitlar) {
           o.awx_server_id == null ||
           Number(o.awx_server_id) === Number(r.awxServerId))
     );
-    if (op) {
-      out.set(r.id, ocoIsSonucuOzetle({ op }));
-      continue;
-    }
-    const anahtar = `${r.awxServerId ?? 0}:${r.awxJobId}`;
-    const bellek = _ocoIsOnbellek.get(anahtar);
-    if (bellek && Date.now() - bellek.zaman < OCO_IS_ONBELLEK_MS) {
-      out.set(r.id, bellek.ozet);
-      continue;
-    }
-    let ozet;
-    try {
-      const st = await runner.getJobStatusOnServer(Number(r.awxServerId ?? 0), Number(r.awxJobId));
-      ozet = ocoIsSonucuOzetle({ awx: { status: st?.status, finished: st?.finished || null } });
-    } catch (e) {
-      ozet = { ...ocoIsSonucuOzetle(), sebep: e.message };
-    }
-    _ocoIsOnbellek.set(anahtar, { zaman: Date.now(), ozet });
-    out.set(r.id, ozet);
+    out.set(r.id, op ? ocoIsSonucuOzetle({ op }) : await awxIsOzeti(r));
   }
   return out;
 }
