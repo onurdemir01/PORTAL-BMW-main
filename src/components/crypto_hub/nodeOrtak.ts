@@ -389,7 +389,7 @@ export function yedekYolu(sonuc: NodeSonuc | null | undefined): string {
   const yollar = (sonuc?.hatalar ?? [])
     .filter((h) => h.stage === 'geri_alma' && String(h.message || '').startsWith('/'))
     .map((h) => h.message);
-  return yollar[yollar.length - 1] || sonuc?.yedek?.[0] || '—';
+  return yollar.at(-1) || sonuc?.yedek?.[0] || '—';
 }
 
 /** Kapanmış talebin sonuç cümlesi. Açık talepte null. */

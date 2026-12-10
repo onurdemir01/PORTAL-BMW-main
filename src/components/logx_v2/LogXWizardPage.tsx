@@ -52,7 +52,7 @@ function jobOfType(jobs: LogXv2Job[], jobType: string): LogXv2Job | undefined {
 
 // Başarısız ekranında çıktısı gösterilecek job: en son başlatılan (tipi ne olursa olsun).
 function lastJob(jobs: LogXv2Job[]): LogXv2Job | undefined {
-  return jobs.length ? jobs[jobs.length - 1] : undefined;
+  return jobs.at(-1);
 }
 
 interface NamespaceList {

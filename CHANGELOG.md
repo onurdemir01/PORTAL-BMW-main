@@ -4,6 +4,24 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (K19: Onur'un PR'sız `9b7f669e` commit'i — Crypto Hub node tıkla-göster, 2026-12-10)
+
+- **Neden:** `9b7f669e` (node env tıkla-göster) PR'sız geldi; `main` CI'da K16 kırmızı, sonar koşmadı. Getirdiği 61 koku (yerel ölçüm 44 650, tavan 44 591) sonraki her PR'ın sonar kapısını kıracaktı.
+- **İnceleme:**
+  - Denetim değer dönmeden önce ve bekleniyor (yazılamazsa değer dönmüyor).
+  - Yanıt `no-store`; değer sha ile doğrulanıyor.
+  - Okuma başına tek seferlik RSA-3072 anahtar; AWX'te yalnız şifreli metin var.
+  - Anahtar okuma bitişinden 10 dk sonra süpürülüyor.
+  - Yetki okuma kapısıyla aynı (kullanıcı kararı belgeli). **Not:** prod salt görüntüleme Metaco / node yetkililerine de açık (`a7b62f38`); bu yüzden prod düz değerlerini onlar da görür.
+- **Kokular kendi kodunda giderildi, davranış aynı:**
+  - `parseRevealLines` alan adlı küçük işlevlere bölündü: sihirli sayılar, `continue`, karmaşıklık.
+  - `/node-reveal` yardımcılara ayrıldı: `acmaKaydi`, `revealDenetimi`, `degerCoz`; HTTP kodları adlandırıldı.
+  - `/nodes` gösterim durumu ve parça öneki işlevlere taşındı.
+  - `DegerGoster` üçlü ifadeleri bileşenlere ayrıldı.
+  - Tip birleşimleri sabit dizilerden türetiliyor.
+- **Kalan fark:** birkaç dizide son öğe `.at(-1)` ile okunuyor; bunlardan biri ayrıca bir üçlü ifadeyi kaldırdı.
+- **Sonuç:** Crypto Hub testleri yeşil (sunucu 219, arayüz 146). Ölçüm #416'nın üstünde 44 577, tavan oraya indi; bug 0, zafiyet 0.
+
 ### Fixed (LogX OCP: Service uygulamayı gizliyordu, eski pod'lar tara denene kadar kalıyordu, 2026-12-10)
 
 - **Üretim:** taranmış bir namespace'te Service `fx-engine-middleware` uygulama olarak çıkmadı; yalnız eski pod adları seçilebildi, güncel pod'lar ancak "Yeniden tara" ile geldi. Aynı uygulama başka cluster'larda çalışıyordu: o namespace'ler hiç canlı taranmamış, liste yalnız envanterden geliyordu.

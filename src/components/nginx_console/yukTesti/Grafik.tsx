@@ -109,10 +109,10 @@ export default function HizGrafigi({
   const [uzerinde, setUzerinde] = useState<number | null>(null);
   const olcu = noktalar.filter((n) => n.y != null && Number.isFinite(n.y));
   const xler = [...new Set(noktalar.map((n) => n.x))].sort((a, b) => a - b);
-  const enX = xler.length ? xler[xler.length - 1] : 1;
+  const enX = xler.at(-1) ?? 1;
   const xUst = xler.length > 1 ? enX * 1.08 : enX * 1.25 || 1;
   const yAdim = eksenAdimlari(Math.max(0, ...olcu.map((n) => n.y as number)));
-  const yUst = yAdim[yAdim.length - 1] || 1;
+  const yUst = yAdim.at(-1) || 1;
   const cizimG = genislik - KENAR.sol - KENAR.sag;
   const cizimY = YUKSEKLIK - KENAR.ust - KENAR.alt;
   const px = (x: number) => KENAR.sol + (x / xUst) * cizimG;
