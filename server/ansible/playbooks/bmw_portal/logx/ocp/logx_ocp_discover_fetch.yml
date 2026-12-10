@@ -61,7 +61,7 @@
     #
     # Deger `npm run playbook:rev` ile uretilir (dosya iceriginin sha256'sinin ilk
     # 10 hanesi). ELLE DEGISTIRMEYIN — bekci PV1 icerikle damgayi karsilastirir.
-    logx_playbook_revision: "e1d4c9b84c"
+    logx_playbook_revision: "a4247b1ded"
     # `namespace` BIR JINJA GLOBAL'IDIR — degiskeniniz degil.
     #
     # Burada eskiden `namespace | default('')` yaziyordu. `namespace` extra_var olarak
@@ -245,6 +245,34 @@
     # Arsiv DOGRUDAN staging'e (ya da fallback'e) yazilir — ara bir "zips" dizini yok.
     # Legacy (logx_legacy_transfer.yml) da boyle calisiyor ve UretimDE calisan yol bu.
     staging_archive_mode: "0775"
+    # ARSIV PYTHON 2.7 / 3.6 ILE (2026-12-09, uretim: bastion platform-python 3.6'da community.general.archive
+    # "SyntaxError: future feature annotations is not defined" ile dustu; log alindi, zip olusmadi). Zip, Ansible'in
+    # bu bastion'da ZATEN kullandigi yorumlayicinin standart `zipfile`'i ile yazilir; koleksiyon surumune bagli degil.
+    # Once `.part`'a yazilir, sonra yeniden adlandirilir: yarim dosya hicbir zaman "arsiv var" sayilmaz.
+    logx_arsiv_python: >-
+      {{ ansible_facts['discovered_interpreter_python']
+         | default(ansible_python_interpreter | default('/usr/bin/python3'), true) }}
+    logx_zip_betigi: |
+      import glob, os, sys, zipfile
+      kaynak, hedef, kip = sys.argv[1], sys.argv[2], int(sys.argv[3], 8)
+      dosyalar = sorted(glob.glob(os.path.join(kaynak, '*.log')))
+      if not dosyalar:
+          sys.stderr.write('arsivlenecek .log yok: ' + kaynak + os.linesep)
+          sys.exit(3)
+      gecici = hedef + '.part'
+      try:
+          with zipfile.ZipFile(gecici, 'w', zipfile.ZIP_DEFLATED, True) as z:
+              for d in dosyalar:
+                  z.write(d, os.path.basename(d))
+          os.chmod(gecici, kip)
+          os.rename(gecici, hedef)
+      except Exception as e:
+          try:
+              os.remove(gecici)
+          except OSError:
+              pass
+          sys.stderr.write(type(e).__name__ + ': ' + str(e) + os.linesep)
+          sys.exit(1)
     oc_list_timeout: 120
     oc_log_timeout: 300
 
@@ -599,15 +627,15 @@
         # IS BIRIMI = (cluster x hedef). Her birim KENDI dizinine toplanir ve KENDI
         # arsivini uretir; boylece indirilen zip'in hangi cluster/namespace/uygulamaya
         # ait oldugu ADINDAN bellidir (eskiden ad yalnizca bastion + rastgele hash'ti).
+        # KIMLIK BILGISI BIRIMDE YOK (2026-12-09, uretim: birim parolayla tasiniyordu; no_log'suz dongu gorevleri
+        # (dizin, find, stat, arsiv) her ogeyi AWX cikisina PAROLASIYLA basti). Baglanti bilgisi yalniz no_log'lu
+        # login gorevlerinde resolved_clusters'tan cluster adiyla okunur.
         - name: "Build fetch units (cluster x target)"
           ansible.builtin.set_fact:
             fetch_units: >-
               {{
                 fetch_units + [{
                   'cluster_name': item.0.cluster_name,
-                  'url': item.0.url,
-                  'username': item.0.username,
-                  'password': item.0.password,
                   'namespace': item.1.namespace,
                   'app_name': item.1.app_name,
                   'slug': unit_slug,
@@ -659,9 +687,9 @@
             trap cleanup EXIT
 
             if ! login_err="$("{{ oc_bin }}" login \
-              --server={{ unit.url | quote }} \
-              --username={{ unit.username | quote }} \
-              --password={{ unit.password | quote }} \
+              --server={{ baglanti.url | quote }} \
+              --username={{ baglanti.username | quote }} \
+              --password={{ baglanti.password | quote }} \
               --insecure-skip-tls-verify=true \
               2>&1 >/dev/null)"; then
               echo "LOGIN_FAILED: ${login_err}" >&2
@@ -673,6 +701,8 @@
               --output=name
           args:
             executable: /bin/bash
+          vars:
+            baglanti: "{{ resolved_clusters | selectattr('cluster_name', 'equalto', unit.cluster_name) | first }}"
           loop: "{{ fetch_units }}"
           loop_control:
             loop_var: unit
@@ -693,7 +723,7 @@
             # ve hata "'dict object' has no attribute 'cluster'" olarak sonuca yaziliyordu.
             label: "{{ item.unit.slug }}"
           register: pod_list_wait
-          until: pod_list_wait.finished
+          until: pod_list_wait.finished | bool
           retries: 120
           delay: 1
           ignore_errors: true
@@ -757,10 +787,7 @@
                       'cluster_name': item.cluster_name,
                       'namespace': item.namespace,
                       'slug': item.slug,
-                      'work_dir': item.work_dir,
-                      'url': item.url,
-                      'username': item.username,
-                      'password': item.password
+                      'work_dir': item.work_dir
                     })
                   | list
                 )
@@ -788,9 +815,9 @@
             trap cleanup EXIT
 
             if ! login_err="$("{{ oc_bin }}" login \
-              --server={{ target.url | quote }} \
-              --username={{ target.username | quote }} \
-              --password={{ target.password | quote }} \
+              --server={{ baglanti.url | quote }} \
+              --username={{ baglanti.username | quote }} \
+              --password={{ baglanti.password | quote }} \
               --insecure-skip-tls-verify=true \
               2>&1 >/dev/null)"; then
               echo "LOGIN_FAILED: ${login_err}" >&2
@@ -803,6 +830,8 @@
               > "${output_file}"
           args:
             executable: /bin/bash
+          vars:
+            baglanti: "{{ resolved_clusters | selectattr('cluster_name', 'equalto', target.cluster_name) | first }}"
           loop: "{{ pod_fetch_targets }}"
           loop_control:
             loop_var: target
@@ -820,7 +849,7 @@
           loop_control:
             label: "{{ item.target.slug }}/{{ item.target.pod }}"
           register: log_fetch_wait
-          until: log_fetch_wait.finished
+          until: log_fetch_wait.finished | bool
           retries: 300
           delay: 1
           ignore_errors: true
@@ -929,12 +958,14 @@
           changed_when: false
 
         - name: "Create each unit archive directly in the staging directory"
-          community.general.archive:
-            path: "{{ item.work_dir }}/*.log"
-            dest: "{{ item.staging_archive_path }}"
-            format: zip
-            mode: "{{ staging_archive_mode }}"
-            force_archive: true
+          ansible.builtin.command:
+            argv:
+              - "{{ logx_arsiv_python }}"
+              - "-c"
+              - "{{ logx_zip_betigi }}"
+              - "{{ item.work_dir }}"
+              - "{{ item.staging_archive_path }}"
+              - "{{ staging_archive_mode }}"
           loop: "{{ archivable_units }}"
           loop_control:
             label: "{{ item.archive_name }}"
@@ -947,29 +978,31 @@
           failed_when: false
           changed_when: false
 
-        # Staging'e yazilamayan birimler (dizin yok / yetki yok / disk dolu) fallback'e.
+        # Staging'e yazilamayan birimler (dizin yok / yetki yok / disk dolu / arsiv hatasi) fallback'e.
+        # BASARI = rc 0 (2026-12-09): `failed_when: false` `failed`'i hep false yapar; eski secim bu yuzden hatali
+        # birimi de basarili saydi, fallback hic denenmedi ve mesaj "hata bildirmedi" dedi. Atlanan (staging yok)
+        # birimin rc'si yoktur, o da fallback'e gider.
         - name: "Select units that still need a fallback archive"
           ansible.builtin.set_fact:
             fallback_units: >-
+              {{ archivable_units | rejectattr('slug', 'in', staging_basarili) | list }}
+          vars:
+            staging_basarili: >-
               {{
                 staging_archive_results.results | default([])
-                | selectattr('failed', 'defined') | selectattr('failed')
-                | map(attribute='item') | list
-                if (staging_archive_results.results is defined)
-                else archivable_units
+                | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0)
+                | map(attribute='item') | map(attribute='slug') | list
               }}
           changed_when: false
 
         - name: "Record why staging was unusable"
           ansible.builtin.set_fact:
+            # Gercek hata metni (stderr; calistirilamadiysa msg) yazilir: "MODULE FAILURE" gibi bos bir ozet degil.
             staging_error: >-
-              {{
-                ('Staging dizini kullanilamiyor: ' ~ staging_dir)
-                if not (staging_dir_stat.stat.isdir | default(false))
-                else (staging_archive_results.results | default([])
-                      | selectattr('failed', 'defined') | selectattr('failed')
-                      | map(attribute='msg') | select() | list | join(' | '))
-              }}
+              {% if not (staging_dir_stat.stat.isdir | default(false)) %}Staging dizini kullanilamiyor: {{ staging_dir }}
+              {%- else %}{% for r in staging_archive_results.results | default([])
+              if (r.rc | default(0) | int) != 0 %}{{ (r.stderr | default('', true) | trim) or r.msg | default('') }}
+              {{- ' | ' if not loop.last }}{% endfor %}{% endif %}
           when: fallback_units | length > 0
           changed_when: false
 
@@ -983,15 +1016,18 @@
           changed_when: false
 
         - name: "Create fallback archives for units staging could not take"
-          community.general.archive:
-            path: "{{ item.work_dir }}/*.log"
-            dest: "{{ item.fallback_archive_path }}"
-            format: zip
-            mode: "{{ staging_archive_mode }}"
-            force_archive: true
+          ansible.builtin.command:
+            argv:
+              - "{{ logx_arsiv_python }}"
+              - "-c"
+              - "{{ logx_zip_betigi }}"
+              - "{{ item.work_dir }}"
+              - "{{ item.fallback_archive_path }}"
+              - "{{ staging_archive_mode }}"
           loop: "{{ fallback_units }}"
           loop_control:
             label: "{{ item.archive_name }}"
+          register: fallback_archive_results
           failed_when: false
           changed_when: false
 
@@ -1062,8 +1098,10 @@
               boyut={{ s.stat.size | default(0) }}; {% endfor %}
               {% for s in fallback_stats.results | default([]) %}fallback {{ s.item.fallback_archive_path }}
               var={{ s.stat.exists | default(false) }} boyut={{ s.stat.size | default(0) }}; {% endfor %}
-              {% for r in staging_archive_results.results | default([]) %}{% if r.msg | default('') %}arsiv
-              {{ r.item.archive_name | default('?') }}: {{ r.msg }}; {% endif %}{% endfor %}
+              {% for r in (staging_archive_results.results | default([]))
+              + (fallback_archive_results.results | default([]))
+              if (r.rc | default(0) | int) != 0 %}arsiv {{ r.item.archive_name | default('?') }}:
+              {{ (r.stderr | default('', true) | trim) or r.msg | default('') }}; {% endfor %}
           when:
             - archivable_units | length > 0
             - staged_unit_files | length == 0
