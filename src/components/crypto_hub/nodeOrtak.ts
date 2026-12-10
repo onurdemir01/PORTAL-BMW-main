@@ -55,6 +55,8 @@ export const METIN = {
     `Bileşen listesi 24 saatten eski (tarama: ${zaman}). Yeni kurulan bileşen listede olmayabilir.`,
   okumaEksik: 'Okumanın bazı aşamaları tamamlanamadı; ölçülemeyen gruplar değiştirilemez.',
   prodKapali: 'Bu ortamda node değişikliği şimdilik kapalı (ilk aşamada yalnız test ortamları).',
+  prodSaltOkunur:
+    'Production salt görüntüleme: değerler maskeli gösterilir, bu ortamda değişiklik talebi açılamaz.',
   yetkiYok: 'Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.',
   bolumUis: "Yeni tip indexer'lar (uis)",
   bolumEski: "Eski tip indexer'lar",

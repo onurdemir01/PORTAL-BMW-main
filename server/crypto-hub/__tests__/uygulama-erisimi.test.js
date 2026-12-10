@@ -123,6 +123,25 @@ test('UE7 Admin ekrani sekmeyi tanitiyor (gorunurluk motorundan yonetilebilsin)'
   assert.match(SEED, /element_key: 'admintab:cryptoaccess'/, 'seed kaydi yok');
 });
 
+test('UE9 prod salt goruntuleme AYRI oge, fail-closed; seed varsayilan kapali (2026-12-10)', () => {
+  const i = SRC.indexOf('async function prodYetkisi');
+  assert.ok(i > 0, 'prodYetkisi yok');
+  const blok = SRC.slice(i, i + 500);
+  assert.match(
+    blok,
+    /canSeeKayitli\(getRequestUser\(req\) \|\| \{\}, 'cryptohub:prod:goruntule'\)\) === true/,
+    'prod yetkisi ayri ogeye SIKI sorulmuyor (kayitsiz oge acik sayilir)'
+  );
+  assert.doesNotMatch(blok, /canSee\(/, 'prod yetkisi gevsek canSee ile soruluyor');
+  assert.match(blok, /catch \{\s*return false;/, 'motor hatasinda prod yetkisi VERILIYOR olabilir');
+  const s = SEED.indexOf("element_key: 'cryptohub:prod:goruntule'");
+  assert.ok(s > 0, 'seed yok: cryptohub:prod:goruntule');
+  const sb = SEED.slice(s, s + 400);
+  assert.match(sb, /parent_key: 'CryptoHub'/);
+  assert.match(sb, /default_visible: 0/);
+  assert.doesNotMatch(sb, /strict/);
+});
+
 test('UE8 Indexer / Node yetkisi AYRI oge, fail-closed; panelde node sekmesi (2026-11-02, D5)', () => {
   const i = SRC.indexOf('async function nodeYetkisi');
   assert.ok(i > 0, 'nodeYetkisi yok');
@@ -133,8 +152,9 @@ test('UE8 Indexer / Node yetkisi AYRI oge, fail-closed; panelde node sekmesi (20
     'yetki ayri ogeye sorulmuyor'
   );
   assert.match(blok, /catch \{\s*return false;/, 'motor hatasinda yetki VERILIYOR olabilir');
-  assert.match(ROUTES, /const CRYPTO_APP_KEYS = \['metaco', 'wyden', 'node'\];/);
+  assert.match(ROUTES, /const CRYPTO_APP_KEYS = \['metaco', 'wyden', 'node', 'prod'\];/);
   assert.match(ROUTES, /node: 'cryptohub:node:degistir'/);
+  assert.match(ROUTES, /prod: 'cryptohub:prod:goruntule'/);
   // Node uclari index.cjs'teki tenant'li uc sayimina girmez (node.cjs'te, kendi kapisi var):
   // kapi orada okumaKarari ile; talep ucu YALNIZ nodeYetkisi.
   const NODE_SRC = fs.readFileSync(path.join(__dirname, '..', 'node.cjs'), 'utf8');

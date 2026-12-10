@@ -193,3 +193,31 @@ test('readVisibility(): DB bossa DEFAULT_VISIBILITY doner', async (t) => {
   const v = await readVisibility();
   assert.deepEqual(v, DEFAULT_VISIBILITY);
 });
+
+// canSeeKayitli (2026-12-10, Crypto Hub prod goruntuleme incelemesi): kayitsiz oge canSee'de ACIK,
+// canSeeKayitli'de KAPALI; kayitli + kurallaysa ikisi de acik; Admin kayitli ogeyi gorur.
+test('canSeeKayitli(): kayitsiz oge gizli (canSee acik sayar); kural ve Admin muafiyeti korunur', async (t) => {
+  const { canSee, canSeeKayitli, bumpVersion } = require('../visibility.cjs');
+  let elemanlar = [{ element_key: 'CryptoHub', enabled: 1, default_visible: 1 }];
+  const kurallar = [
+    { element_key: 'yetki:x', principal_type: 'user', principal_id: 'ali', allow: 1 }
+  ];
+  t.mock.method(db, 'query', async (sql) =>
+    /portal_elements/.test(sql) ? { rows: elemanlar } : { rows: kurallar }
+  );
+  bumpVersion();
+  const ali = { username: 'ali', role: 'User' };
+  assert.equal(
+    await canSee(ali, 'yetki:x'),
+    true,
+    'canSee kayitsizi acik saymiyor (beklenen eski davranis)'
+  );
+  assert.equal(await canSeeKayitli(ali, 'yetki:x'), false, 'kayitsiz oge siki kontrolde ACIK');
+  assert.equal(await canSeeKayitli({ username: 'admin', role: 'Admin' }, 'yetki:x'), false);
+  elemanlar = [...elemanlar, { element_key: 'yetki:x', enabled: 1, default_visible: 0 }];
+  bumpVersion();
+  assert.equal(await canSeeKayitli(ali, 'yetki:x'), true);
+  assert.equal(await canSeeKayitli({ username: 'veli', role: 'User' }, 'yetki:x'), false);
+  assert.equal(await canSeeKayitli({ username: 'admin', role: 'Admin' }, 'yetki:x'), true);
+  bumpVersion();
+});

@@ -18,7 +18,10 @@ const APP_LABELS: Record<string, string> = {
   wyden: 'Wyden',
   // Yalnız bu seçilirse kişi Crypto Hub'da YALNIZ "Indexer / Node" sekmesini görür ve talep
   // açabilir; Metaco'nun diğer sekmeleri ve işlemleri kapalı kalır (2026-11-02).
-  node: 'Indexer / Node değişikliği talebi'
+  node: 'Indexer / Node değişikliği talebi',
+  // Yalnız bu seçilirse kişi Metaco production ortamlarında YALNIZ Indexer / Node değerlerini
+  // görür (maskeli, salt okunur); talep, işlem ve test ortamları kapalı kalır (2026-12-10).
+  prod: 'Production görüntüleme (salt okunur)'
 };
 
 export default function CryptoAccessTab() {
@@ -41,6 +44,10 @@ export default function CryptoAccessTab() {
           <b>sunucu tarafında kapalıdır</b> — tenant anahtarı elle gönderilse bile 403 döner.
           Örneğin yalnız <code className="px-1 rounded bg-[var(--bg-elevated)]">Metaco</code>{' '}
           seçilirse kişi Wyden ortamlarını hiç görmez.
+          <br />
+          <b>Production görüntüleme</b> yalnız Metaco production ortamlarının Indexer / Node
+          değerlerini salt okunur açar; tek başına seçilirse kişi test ortamlarını ve işlemleri
+          görmez, değişiklik talebi açamaz.
           <br />
           Kaydı <b>kaldırmak</b> kişinin Crypto Hub erişimini tamamen kapatır. Grup için CN adı ya
           da tam DN girilebilir; eşleşme oturumdaki{' '}

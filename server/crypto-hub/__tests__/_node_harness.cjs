@@ -620,6 +620,15 @@ async function kur(o = {}) {
           return true;
         }
         return (user.yetkiler || []).includes(key);
+      },
+      async canSeeKayitli(user, key) {
+        if (user.motorBozuk) {
+          throw new Error('motor yok');
+        }
+        if (user.role === 'Admin') {
+          return true;
+        }
+        return (user.yetkiler || []).includes(key);
       }
     },
     'auth/utils.cjs': { getRequestUser: (req) => req.session?.user || null },
@@ -1023,6 +1032,13 @@ const K = {
   },
   metacocu: { username: 'mete', role: 'User', yetkiler: ['cryptohub:app:metaco'] },
   wydenci: { username: 'wy', role: 'User', yetkiler: ['cryptohub:app:wyden'] },
+  prodcu: { username: 'prodcu', role: 'User', yetkiler: ['cryptohub:prod:goruntule'] },
+  nodeProdcu: {
+    username: 'np',
+    role: 'User',
+    mail: 'np@x.test',
+    yetkiler: ['cryptohub:node:degistir', 'cryptohub:prod:goruntule']
+  },
   yetkisiz: { username: 'yok', role: 'User', yetkiler: [] },
   admin: { username: 'boss', role: 'Admin', mail: 'boss@x.test' }
 };

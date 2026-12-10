@@ -40,12 +40,34 @@ const GRUP_RE = /^(uis|eski):[a-z0-9][a-z0-9-]*[a-z0-9]$/;
 // Prod acilis anahtari 1 (anahtar 2: tenants.yml node_degisikligi_acik). Faz 1: bos.
 const NODE_PROD_ACIK = Object.freeze([]);
 
-/** Bu kiracida node okuma/talep acik mi? Test kiracilari acik, prod yalniz listedeyse. */
+// PROD SALT GORUNTULEME (kullanici, 2026-12-10: "production'i yalniz goruntuleme modunda; izin
+// verdigim ekipler yalniz env degerlerine bakmak istiyor, en kisitli izin"). Bu kiracilarda
+// YALNIZ node_env_get (Indexer / Node okuma) acilir; talep / node_change NODE_PROD_ACIK'a bagli
+// kalir (bos). Ikinci anahtar tenants.yml `node_okuma_acik: true` (capraz bekci CHN9b). Kullanici
+// kapisi ayri oge `cryptohub:prod:goruntule` (index.cjs prodYetkisi).
+const NODE_PROD_OKUMA = Object.freeze([
+  'metaco_das_prod',
+  'metaco_das_prod_ank',
+  'metaco_gar_prod'
+]);
+
+/** Bu kiracida node TALEBI acik mi? Test kiracilari acik, prod yalniz NODE_PROD_ACIK'taysa. */
 function nodeAcikMi(tenant) {
   return (
     !!tenant &&
     tenant.app === 'metaco' &&
     (!tenant.production || NODE_PROD_ACIK.includes(tenant.key))
+  );
+}
+
+/** Bu kiracida node OKUMASI acik mi? Talep acik olan her kiraci + prod salt goruntuleme listesi. */
+function nodeOkunurMu(tenant) {
+  return (
+    nodeAcikMi(tenant) ||
+    (!!tenant &&
+      tenant.app === 'metaco' &&
+      !!tenant.production &&
+      NODE_PROD_OKUMA.includes(tenant.key))
   );
 }
 
@@ -276,7 +298,9 @@ module.exports = {
   eskiDeseni,
   GRUP_RE,
   NODE_PROD_ACIK,
+  NODE_PROD_OKUMA,
   nodeAcikMi,
+  nodeOkunurMu,
   lokasyon,
   ES_KIRACI,
   esKiraciOf,
