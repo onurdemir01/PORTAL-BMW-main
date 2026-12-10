@@ -171,6 +171,40 @@ describe('ortam seçici', () => {
     expect(screen.getByText('Metaco')).toBeTruthy();
   });
 
+  it('production salt görüntüleme: kart açık, "salt görüntüleme" etiketi; yalnız Node paneli, /overview yok', async () => {
+    api.tenants.mockResolvedValueOnce({
+      ok: true,
+      apps: [
+        {
+          app: 'metaco',
+          label: 'Metaco',
+          domains: [
+            {
+              domain: 'das',
+              label: 'DAS',
+              envs: [
+                ortam('das_prod', {
+                  production: true,
+                  open: true,
+                  nodeOnly: true,
+                  nodeOpen: true,
+                  prodView: true
+                })
+              ]
+            }
+          ]
+        }
+      ]
+    });
+    ciz();
+    const kart = (await screen.findByText('DAS_PROD')).closest('button') as HTMLButtonElement;
+    expect(kart.disabled).toBe(false);
+    expect(screen.getByText('salt görüntüleme · Indexer / Node')).toBeTruthy();
+    fireEvent.click(kart);
+    expect(await screen.findByText('NODE PANELI')).toBeTruthy();
+    expect(api.overview).not.toHaveBeenCalled();
+  });
+
   it('tek uygulama: uygulama adımı atlanır, domainler doğrudan görünür', async () => {
     api.tenants.mockResolvedValueOnce({ ok: true, apps: [UYGULAMALAR[0]] });
     ciz();

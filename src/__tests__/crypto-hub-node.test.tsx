@@ -338,6 +338,31 @@ describe('U1 liste', () => {
     expect(degistir(UIS).title).toBe('Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.');
   });
 
+  it('production salt görüntüleme: veri yüklenir, salt okunur bandı, Değiştir kapalı, yetki bandı yok', async () => {
+    m.nodes.mockResolvedValue(
+      yanit(
+        { yetki: { okuma: true, talep: false, admin: false } },
+        { key: 'metaco_das_prod', production: true, nodeAcik: false }
+      )
+    );
+    render(<NodePanel tenantKey="metaco_das_prod" />);
+    expect(
+      await screen.findByText(
+        'Production salt görüntüleme: değerler maskeli gösterilir, bu ortamda değişiklik talebi açılamaz.'
+      )
+    ).toBeTruthy();
+    expect(m.nodes).toHaveBeenCalled();
+    expect(degistir(UIS).disabled).toBe(true);
+    expect(
+      screen.queryByText(
+        'Bu ortamda node değişikliği şimdilik kapalı (ilk aşamada yalnız test ortamları).'
+      )
+    ).toBeNull();
+    expect(
+      screen.queryByText('Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.')
+    ).toBeNull();
+  });
+
   it('ortam kapalı (nodeOpen=false): istek atılmaz, kapalı metni', async () => {
     render(<NodePanel tenantKey="metaco_das_prod" nodeAcik={false} />);
     expect(

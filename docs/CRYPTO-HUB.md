@@ -137,6 +137,31 @@ ama kilitlidir** — listeden kaldırmak "production nerede?" sorusunu doğururd
 
 Geri açarken **iki yer birden** açılmalı: Portal sabiti ve AWX extra_var'ı.
 
+**Production salt görüntüleme (2026-12-10).** Kullanıcı kararı: production'ı yalnız görüntüleme
+modunda aç; izin verilen ekipler yalnız uygulamaların env değerlerine (Metaco Indexer / Node
+adresleri) bakar; en kısıtlı izin. `PRODUCTION_ENABLED` **kapalı kalır**; açılan tek şey
+Metaco prod kiracılarında Indexer / Node **okumasıdır** (`node_env_get`, maskeli, denetimli):
+
+* Yetki: ayrı öğe `cryptohub:prod:goruntule` (Admin › Crypto Hub Erişimi › "Production
+  görüntüleme"). Tek başına verilir; kişi yalnız prod ortamlarını, yalnız Indexer / Node
+  sekmesiyle görür. `app:metaco` / `node` yetkisi prod'u **açmaz**, prod yetkisi test'i açmaz.
+  Motor okunamazsa kapalı; öğe kaydı yoksa (seed yazılamadı, Admin sildi) da kapalı:
+  `canSeeKayitli` (genel `canSee` kayıtsız öğeyi açık sayar). Admin muafiyeti diğer öğelerdeki
+  gibi geçerli.
+* Değerin ham sha256'sı production yanıtında istemciye gitmez (düşük entropili bir sır
+  sözlükle bulunabilirdi); yerine süreç başına rastgele anahtarlı HMAC rumuzu (`r:<hex>`)
+  gider: ekran yalnız "aynı / farklı değer" gruplaması için eşitliğe bakar.
+* Kiracı listesi iki anahtarla: `shared/cryptoHubNodes.cjs` `NODE_PROD_OKUMA` + Ansible
+  `vars/tenants.yml` `node_okuma_acik: true` (bekçi CHN9b; Ansible N13). Playbook'un iki prod
+  kapısı yalnız `node_env_get` için bu anahtara bakar; `crypto_hub_include_production`
+  gönderilmez.
+* Kapalı kalanlar (sunucuda, her biri ayrı): talep / `node_change` (`NODE_PROD_ACIK` boş,
+  `node_degisikligi_acik: false`, betikte `NODE_ACIK=0`), `/ops` (okuyan işlemler dahil),
+  `/overview`, `/plan`, değer açma; Wyden production. Bekçi N10p bunların hepsini prod
+  yetkilisiyle, node + prod yetkilisiyle ve Admin ile dener.
+* OCP hesabı: test ile aynı OCP servis hesabı (kullanıcı kararı). Salt okunurluğu Portal,
+  playbook ve betik kapıları sağlar; hesap seviyesinde salt okunur hesap yok.
+
 ---
 
 ## 5. Ekranlar
@@ -499,7 +524,9 @@ da oc komut satırına girmez (playbook stdin'le 0600 dosyaya yazar, betik okur 
 
 ### 10.6 Production
 
-Faz 1'de prod (İstanbul, Ankara, GAR) okuma dahil **kapalı**. Açılış İKİ anahtarla birlikte
+Faz 1'de prod (İstanbul, Ankara, GAR) talep **kapalı**; okuma 2026-12-10'dan beri yalnız
+`cryptohub:prod:goruntule` yetkisiyle açık (bölüm 4, "Production salt görüntüleme"; anahtarlar
+`NODE_PROD_OKUMA` + `node_okuma_acik`, bekçi CHN9b). Talep açılışı İKİ anahtarla birlikte
 yapılır: `shared/cryptoHubNodes.cjs` `NODE_PROD_ACIK` listesine kiracı anahtarı + Ansible
 `vars/tenants.yml` `node_degisikligi_acik: true` (ZIP). `PRODUCTION_ENABLED` ve
 `crypto_hub_include_production` bunu açmaz. Bekçi CHN9 iki listenin eşit olmasını ister.

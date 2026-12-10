@@ -3030,6 +3030,17 @@ const ELEMENT_SEED = [
     default_visible: 0
   },
   {
+    // PROD SALT GORUNTULEME (kullanici, 2026-12-10: "production'i yalniz goruntuleme modunda;
+    // en kisitli izin"). Tek basina Metaco production ortamlarinda YALNIZ Indexer / Node okumasini
+    // acar (maskeli, denetimli); talep, /ops ve test ortamlari kapali kalir. default_visible=0.
+    element_key: 'cryptohub:prod:goruntule',
+    element_type: 'feature',
+    parent_key: 'CryptoHub',
+    label: 'Crypto Hub — Production görüntüleme (salt okunur)',
+    sort_order: 4,
+    default_visible: 0
+  },
+  {
     // OCO TAKVIMI (kullanici, 2026-09-28): "ekibime ait production operational change
     // order'lari ... solda bir sekme olustur ve kronolojik listele". SALT OKUNUR bir
     // liste; OCO acmaz/kapatmaz. Ekip disina kapali degil - roller Admin+User, cunku

@@ -1,6 +1,7 @@
 // server/crypto-hub/__tests__/node-sozlesme.test.js - Indexer / Node sozlesme bekcileri (2026-11-02).
 //
 // CHN9  prod acilisi IKI anahtar: shared NODE_PROD_ACIK == tenants.yml node_degisikligi_acik: true
+// CHN9b prod salt goruntuleme IKI anahtar: shared NODE_PROD_OKUMA == tenants.yml node_okuma_acik: true
 // CHN10 vars/nodes.yml eski gruplari sozlesme 2.3 tablosuyla birebir; tek sir SIDECAR_AUTH_VALUE;
 //       node listesi YOK (crypto_hub_nodes, vars/node_sirlari.yml); '#' satiri ve CRLF yok
 // CHN12 yeni deger dogrulamasi Portal == Python (desen kaynak metinleri, eslesme kipi, ortak
@@ -133,6 +134,55 @@ test('CHN9 prod acilisi iki anahtar: NODE_PROD_ACIK == tenants.yml node_degisikl
   // Kume BIREBIR: test kiracisinda `true` da sapmadir (faz 1'de hepsi false; anahtar yalniz
   // prod acilisinin ikinci yeri, sozlesme 6.5 / 10).
   assert.deepEqual(acik.sort(), [...N.NODE_PROD_ACIK].sort(), 'prod acilisi iki yerde ayni degil');
+});
+
+test('CHN9b prod salt goruntuleme iki anahtar: NODE_PROD_OKUMA == tenants.yml node_okuma_acik: true', (t) => {
+  assert.ok(Object.isFrozen(N.NODE_PROD_OKUMA));
+  for (const k of N.NODE_PROD_OKUMA) {
+    const tn = CRYPTO_TENANTS.find((x) => x.key === k);
+    assert.ok(tn && tn.app === 'metaco' && tn.production, `${k} prod Metaco kiracisi degil`);
+    // Okuma listesi talebi ACMAZ: iki liste ayri anahtarlardir.
+    assert.equal(N.nodeOkunurMu(tn), true, k);
+    assert.equal(N.nodeAcikMi(tn), N.NODE_PROD_ACIK.includes(k), `${k}: okuma listesi talebi acti`);
+  }
+  for (const tn of CRYPTO_TENANTS) {
+    if (tn.app !== 'metaco') {
+      assert.equal(N.nodeOkunurMu(tn), false, `${tn.key}: Metaco disi kiracida node okumasi acik`);
+    }
+  }
+  // Liste disi prod kiracisi (ileride eklenecek yeni bir prod) kendiliginden ACILMAZ.
+  const yeni = { key: 'metaco_yeni_prod', app: 'metaco', production: true };
+  assert.equal(N.nodeOkunurMu(yeni), false, 'listede olmayan prod kiracida okuma acik');
+  assert.equal(N.nodeOkunurMu(null), false);
+  const p = path.join(CH, 'vars', 'tenants.yml');
+  if (!fs.existsSync(p)) {
+    return t.skip('Ansible deposu bu makinede yok');
+  }
+  const liste = tenantBloklari(oku(p));
+  const acik = [];
+  for (const tn of CRYPTO_TENANTS.filter((x) => x.app === 'metaco')) {
+    const y = liste.find((x) => x && x.key === tn.key);
+    assert.ok(y, `${tn.key} tenants.yml'de yok`);
+    assert.equal(typeof y.node_okuma_acik, 'boolean', `${tn.key}: node_okuma_acik bool degil`);
+    if (y.node_okuma_acik === true) {
+      assert.ok(
+        tn.production,
+        `${tn.key}: test kiracisinda node_okuma_acik true (anahtar yalniz prod)`
+      );
+      acik.push(tn.key);
+    }
+  }
+  for (const y of liste.filter((x) => x && x.node_okuma_acik === true)) {
+    assert.ok(
+      CRYPTO_TENANTS.find((x) => x.key === y.key && x.app === 'metaco'),
+      `${y.key} Metaco degil ama okuma acik`
+    );
+  }
+  assert.deepEqual(
+    acik.sort(),
+    [...N.NODE_PROD_OKUMA].sort(),
+    'prod okuma acilisi iki yerde ayni degil'
+  );
 });
 
 test('CHN10 nodes.yml eski gruplari sozlesme 2.3 ile birebir; tek sir SIDECAR_AUTH_VALUE; node listesi yok; # ve CRLF yok', (t) => {
@@ -397,17 +447,23 @@ function tenantBloklari(text) {
     .slice(1)
     .map((blok) => {
       const o = { key: blok.split(/\s/)[0] };
-      const m = /^\s*node_degisikligi_acik:[ \t]*(\S*)[ \t]*$/m.exec(blok);
-      if (m) {
-        o.node_degisikligi_acik = (() => {
-          if (m[1] === 'true') {
-            return true;
-          }
-          if (m[1] === 'false') {
-            return false;
-          }
-          return m[1];
-        })();
+      const alanlar = {
+        node_degisikligi_acik: /^\s*node_degisikligi_acik:[ \t]*(\S*)[ \t]*$/m,
+        node_okuma_acik: /^\s*node_okuma_acik:[ \t]*(\S*)[ \t]*$/m
+      };
+      for (const [alan, re] of Object.entries(alanlar)) {
+        const m = re.exec(blok);
+        if (m) {
+          o[alan] = (() => {
+            if (m[1] === 'true') {
+              return true;
+            }
+            if (m[1] === 'false') {
+              return false;
+            }
+            return m[1];
+          })();
+        }
       }
       return o;
     });
@@ -652,7 +708,7 @@ test('N15b /crypto-access: node sekmesi tek basina verilir, sayfa kurali yazilir
       'secilmeyen uygulamaya kural yazildi ya da sayfa kurali yok'
     );
     r = await istek('GET', '/api/visibility/crypto-access');
-    assert.deepEqual(r.body.tabs, ['metaco', 'wyden', 'node']);
+    assert.deepEqual(r.body.tabs, ['metaco', 'wyden', 'node', 'prod']);
     assert.deepEqual(r.body.grants[0].tabs, ['node']);
     assert.equal(r.body.grants[0].page, true);
     r = await istek('PUT', '/api/visibility/crypto-access', {
@@ -672,6 +728,24 @@ test('N15b /crypto-access: node sekmesi tek basina verilir, sayfa kurali yazilir
     );
     assert.equal(r.status, 200);
     assert.deepEqual(kurallar, [], 'silmede node kurali kaldi');
+    // PROD SALT GORUNTULEME (2026-12-10): tek basina verilir; yalniz sayfa + prod ogesi yazilir.
+    r = await istek('PUT', '/api/visibility/crypto-access', {
+      principalType: 'group',
+      principalId: 'Ekip-A',
+      tabs: ['prod']
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(kurallar.map((k) => k.elementKey).sort(), [
+      'CryptoHub',
+      'cryptohub:prod:goruntule'
+    ]);
+    r = await istek('GET', '/api/visibility/crypto-access');
+    assert.deepEqual(r.body.grants[0].tabs, ['prod']);
+    r = await istek(
+      'DELETE',
+      '/api/visibility/crypto-access?principalType=group&principalId=ekip-a'
+    );
+    assert.deepEqual(kurallar, [], 'silmede prod kurali kaldi');
   } finally {
     await new Promise((r) => srv.close(r));
     for (const [p, e] of once) {

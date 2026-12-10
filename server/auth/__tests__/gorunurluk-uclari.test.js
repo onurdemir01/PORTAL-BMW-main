@@ -520,18 +520,19 @@ test('VR7 Crypto Hub erişimi: e-posta ilkesi, uygulama -> öğe eşlemesi', asy
     kural('CryptoHub', 'email', 'a@ornek.invalid'),
     kural('cryptohub:app:metaco', 'email', 'a@ornek.invalid'),
     kural('cryptohub:node:degistir', 'email', 'a@ornek.invalid'),
+    kural('cryptohub:prod:goruntule', 'email', 'a@ornek.invalid'),
     kural('cryptohub:app:wyden', 'email', 'a@ornek.invalid', false),
     kural('cryptohub:bilinmeyen', 'email', 'a@ornek.invalid'),
     kural('CryptoHub', 'role', 'Admin')
   ];
   let r = await istek('GET', '/crypto-access');
-  assert.deepEqual(r.body.tabs, ['metaco', 'wyden', 'node']);
+  assert.deepEqual(r.body.tabs, ['metaco', 'wyden', 'node', 'prod']);
   assert.deepEqual(r.body.grants, [
     {
       principalType: 'email',
       principalId: 'a@ornek.invalid',
       page: true,
-      tabs: ['metaco', 'node']
+      tabs: ['metaco', 'node', 'prod']
     }
   ]);
   assert.equal(
@@ -555,18 +556,25 @@ test('VR7 Crypto Hub erişimi: e-posta ilkesi, uygulama -> öğe eşlemesi', asy
     'CryptoHub',
     'cryptohub:app:metaco',
     'cryptohub:app:wyden',
-    'cryptohub:node:degistir'
+    'cryptohub:node:degistir',
+    'cryptohub:prod:goruntule'
   ]);
   const ben = { principalType: 'email', principalId: 'a@ornek.invalid', allow: true };
   assert.deepEqual(yaz.CryptoHub, [kural('CryptoHub', 'role', 'Admin'), ben]);
   assert.deepEqual(yaz['cryptohub:app:wyden'], [ben]);
   assert.deepEqual(yaz['cryptohub:app:metaco'], []);
   assert.deepEqual(yaz['cryptohub:node:degistir'], []);
+  // Secilmeyen prod goruntuleme kurali SILINIR (oge siki: kuralsiz kapali).
+  assert.deepEqual(yaz['cryptohub:prod:goruntule'], []);
   s.yazilan = [];
   await istek('PUT', '/crypto-access', {
     govde: { principalType: 'user', principalId: 'veli', tabs: 'all' }
   });
   assert.equal(Object.fromEntries(s.yazilan)['cryptohub:node:degistir'].at(-1).principalId, 'veli');
+  assert.equal(
+    Object.fromEntries(s.yazilan)['cryptohub:prod:goruntule'].at(-1).principalId,
+    'veli'
+  );
   // geri alma: gecersiz tur kullaniciya duser
   assert.equal((await istek('DELETE', '/crypto-access')).status, 400);
   s.yazilan = [];

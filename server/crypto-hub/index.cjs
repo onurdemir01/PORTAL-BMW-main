@@ -976,6 +976,21 @@ function initCryptoHub(app) {
     }
   }
 
+  // PROD SALT GORUNTULEME (kullanici, 2026-12-10): ayri oge `cryptohub:prod:goruntule`. Tek basina
+  // (sayfa kurali + bu oge) Metaco production kiracilarinda YALNIZ Indexer / Node okumasini acar;
+  // test kiracilarini, /ops'u, /overview'u ve talebi ACMAZ. app:metaco / node yetkisi de prod'u
+  // acmaz (node.cjs okumaKarari). Motor okunamazsa false (fail-closed).
+  async function prodYetkisi(req) {
+    try {
+      // Siki: kayitsiz oge (seed yazilamadi / Admin sildi) GIZLI; canSee kayitsizi acik sayardi.
+      const { canSeeKayitli } = require('../auth/visibility.cjs');
+      const { getRequestUser } = require('../auth/utils.cjs');
+      return (await canSeeKayitli(getRequestUser(req) || {}, 'cryptohub:prod:goruntule')) === true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Tenant'in uygulamasi bu kullaniciya acik mi? Degilse 403 yazar ve false doner. */
   async function uygulamaKapisi(req, res, tenant) {
     const acik = await gorunenUygulamalar(req);
@@ -1053,25 +1068,38 @@ function initCryptoHub(app) {
     // NODE-ONLY KULLANICI (D5): Metaco dali node yetkisiyle de doner; her ortamda nodeOnly /
     // nodeOpen isaretleri ekran sekme suzgecini ve "kapali" gostergesini besler.
     const nodeGorunen = await nodeYetkisi(req);
-    const { nodeAcikMi } = require('../../shared/cryptoHubNodes.cjs');
+    const prodGorunen = await prodYetkisi(req);
     const suzulmus = selectionTree().filter(
-      (a) => acik.has(a.app) || (a.app === 'metaco' && nodeGorunen)
+      (a) => acik.has(a.app) || (a.app === 'metaco' && (nodeGorunen || prodGorunen))
     );
-    const apps = suzulmus.map((a) =>
-      a.app === 'metaco'
-        ? {
-            ...a,
-            domains: a.domains.map((d) => ({
-              ...d,
-              envs: d.envs.map((e) => ({
-                ...e,
-                nodeOnly: !acik.has('metaco'),
-                nodeOpen: nodeAcikMi(CRYPTO_TENANTS.find((t) => t.key === e.key))
-              }))
-            }))
-          }
-        : a
-    );
+    // PROD SALT GORUNTULEME: prod yetkilisine Metaco prod ortamlari yalniz Indexer / Node sekmesiyle
+    // (nodeOnly) ve `prodView` isaretiyle doner; test ortamlari ancak test yetkisi varsa listelenir.
+    const { nodeAcikMi, nodeOkunurMu } = require('../../shared/cryptoHubNodes.cjs');
+    const testGorunen = acik.has('metaco') || nodeGorunen;
+    const metacoOrtami = (e) => {
+      const t = CRYPTO_TENANTS.find((x) => x.key === e.key);
+      if (e.production && prodGorunen && nodeOkunurMu(t)) {
+        return { ...e, open: true, nodeOnly: true, nodeOpen: true, prodView: true };
+      }
+      return { ...e, nodeOnly: !acik.has('metaco'), nodeOpen: nodeAcikMi(t) };
+    };
+    const apps = suzulmus
+      .map((a) =>
+        a.app === 'metaco'
+          ? {
+              ...a,
+              domains: a.domains
+                .map((d) => ({
+                  ...d,
+                  envs: d.envs
+                    .filter((e) => testGorunen || (e.production && prodGorunen))
+                    .map(metacoOrtami)
+                }))
+                .filter((d) => d.envs.length > 0)
+            }
+          : a
+      )
+      .filter((a) => a.domains.length > 0);
     res.json({ ok: true, apps });
   });
 
@@ -2012,6 +2040,7 @@ function initCryptoHub(app) {
   require('./node.cjs').initCryptoHubNode(router, {
     gorunenUygulamalar,
     nodeYetkisi,
+    prodYetkisi,
     kullanici,
     loadTenant,
     gecmisIcin

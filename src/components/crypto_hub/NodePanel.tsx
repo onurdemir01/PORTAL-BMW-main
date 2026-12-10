@@ -723,8 +723,9 @@ export function NodePanel({
         </div>
       </section>
 
-      {t && !t.nodeAcik && <Bant ton="warn">{METIN.prodKapali}</Bant>}
-      {!yetki.talep && <Bant ton="info">{METIN.yetkiYok}</Bant>}
+      {t && !t.nodeAcik && t.production && <Bant ton="info">{METIN.prodSaltOkunur}</Bant>}
+      {t && !t.nodeAcik && !t.production && <Bant ton="warn">{METIN.prodKapali}</Bant>}
+      {!yetki.talep && t?.nodeAcik !== false && <Bant ton="info">{METIN.yetkiYok}</Bant>}
       {data.smartMod === 'kapali' && t?.nodeAcik && <Bant ton="warn">{METIN.onaysiz.bant}</Bant>}
       {data.tarama?.eski && (
         <Bant ton="warn">

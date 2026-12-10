@@ -56,6 +56,8 @@ const METIN = Object.freeze({
     'Node değişikliği talebi açma yetkiniz yok. Yöneticinize başvurun (Admin › Crypto Hub Erişimi › Indexer / Node değişikliği).',
   okumaYetkiYok: 'Bu alana erişiminiz yok (Metaco).',
   kapali: 'Bu ortamda node değişikliği şimdilik kapalı.',
+  prodYetkiYok:
+    'Production ortamlarını görüntüleme yetkiniz yok. Erişim için yöneticinize başvurun (Admin > Crypto Hub Erişimi > Production görüntüleme).',
   okumaBayat:
     'Mevcut node değerleri 10 dakikadan eski ya da okunmamış — önce güncel değerler okunmalı.',
   // `no` = N.talepNoMetni(...) ("Smart #SM-1" ya da "Portal #12"); ekranla AYNI metin (PS7).
@@ -136,6 +138,16 @@ const kirp = (s, n) => {
   return t.length > n ? t.slice(0, n - 1) + '…' : t;
 };
 const sha256 = (s) => crypto.createHash('sha256').update(String(s), 'utf8').digest('hex');
+
+// PROD SALT GORUNTULEME (2026-12-10, inceleme bulgusu): degerin tuzsuz sha256'si istemciye gitmez.
+// Dusuk entropili bir sir (SIDECAR_AUTH_VALUE) maskenin yanindaki ozetten sozlukle bulunabilirdi.
+// Prod'da talep akisi yok (ozetle karsilastirma gerekmiyor); ekran yalniz "ayni / farkli deger"
+// gruplamasi icin esitlik ister: surec basina rastgele anahtarli HMAC rumuzu bunu korur, ozeti vermez.
+const SHA_RUMUZ_ANAHTARI = crypto.randomBytes(32);
+const shaRumuzu = (sha) =>
+  sha
+    ? 'r:' + crypto.createHmac('sha256', SHA_RUMUZ_ANAHTARI).update(String(sha)).digest('hex')
+    : sha;
 const hata = (status, blocked, message) => ({ ok: false, status, blocked, message });
 
 // ── Maske suzgeci ───────────────────────────────────────────────────────────────────
@@ -506,7 +518,7 @@ const aracVar = (araclar) =>
  * Ekrandaki grup listesi (sozlesme 7.4). `bekleyenler`: kilit -> acik talep ozeti.
  * Engel sirasi talep akisinin (7.5) sirasiyla ayni.
  */
-function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler } = {}) {
+function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler, shaGizle } = {}) {
   const out = [];
   for (const g of parsed.gruplar.values()) {
     const a = grupAnalizi(parsed, g.id);
@@ -549,7 +561,7 @@ function gruplariKur(parsed, { nodeAcik, talepYetkisi, bekleyenler } = {}) {
       bilesenler,
       deploymentlar,
       roller: a.roller.map((r) => ({ rol: r.rol, envler: [...r.envler], bicim: r.bicim })),
-      envler: a.envCikti,
+      envler: shaGizle ? a.envCikti.map((e) => ({ ...e, sha: shaRumuzu(e.sha) })) : a.envCikti,
       mevcutNode: a.mevcutNode,
       tutarsiz: a.tutarsiz,
       degiskenYok: a.degiskenYok,
@@ -1539,13 +1551,27 @@ async function nodeSonuclariniTara() {
 }
 
 // ── Yetki ────────────────────────────────────────────────────────────────────────────
-/** Okuma kapisi: app:metaco ya da node yetkisi + kiraci acik. Hata govdesi ya da null. */
-function okumaKarari({ tenant, gorunen, nodeGorunen }) {
+/**
+ * Okuma kapisi. Hata govdesi ya da null.
+ *   test kiracisi: app:metaco ya da node yetkisi + kiraci acik.
+ *   prod kiracisi (2026-12-10 salt goruntuleme): YALNIZ `cryptohub:prod:goruntule` (prodGorunen) +
+ *   kiraci NODE_PROD_OKUMA'da. app:metaco / node yetkisi prod'u ACMAZ; prod yetkisi de test'i acmaz.
+ */
+function okumaKarari({ tenant, gorunen, nodeGorunen, prodGorunen }) {
   if (!tenant) {
     return hata(400, 'node_girdi', METIN.girdi('bilinmeyen kiracı'));
   }
   if (tenant.app !== 'metaco') {
     return hata(400, 'node_girdi', METIN.girdi('kiracı Metaco değil'));
+  }
+  if (tenant.production) {
+    if (prodGorunen !== true) {
+      return hata(403, 'node_prod_yetki_yok', METIN.prodYetkiYok);
+    }
+    if (!N.nodeOkunurMu(tenant)) {
+      return hata(403, 'node_kapali', METIN.kapali);
+    }
+    return null;
   }
   if (!(gorunen?.has('metaco') || nodeGorunen)) {
     return hata(403, 'node_okuma_yetki_yok', METIN.okumaYetkiYok);
@@ -1567,12 +1593,16 @@ const cevap = (res, h) =>
  *          loadTenant: Function, gecmisIcin: Function}} deps
  */
 function initCryptoHubNode(router, deps) {
-  const { gorunenUygulamalar, nodeYetkisi, kullanici, loadTenant, gecmisIcin } = deps;
+  const { gorunenUygulamalar, nodeYetkisi, prodYetkisi, kullanici, loadTenant, gecmisIcin } = deps;
   const RES = require('./resources.cjs');
 
   async function kapi(req, res, tenant) {
-    const [gorunen, nodeGorunen] = await Promise.all([gorunenUygulamalar(req), nodeYetkisi(req)]);
-    const h = okumaKarari({ tenant, gorunen, nodeGorunen });
+    const [gorunen, nodeGorunen, prodGorunen] = await Promise.all([
+      gorunenUygulamalar(req),
+      nodeYetkisi(req),
+      typeof prodYetkisi === 'function' ? prodYetkisi(req) : false
+    ]);
+    const h = okumaKarari({ tenant, gorunen, nodeGorunen, prodGorunen });
     if (h) {
       cevap(res, h);
       return null;
@@ -1696,10 +1726,17 @@ function initCryptoHubNode(router, deps) {
       gecmisOkunamadi = true;
     }
     const nodeAcik = N.nodeAcikMi(tenant);
-    const talepYetkisi = g.nodeGorunen === true;
+    // Talep yetkisi kiracida talep aciksa anlamli: prod salt goruntulemede node yetkisi olan
+    // kullaniciya bile "talep ac" sunulmaz (sunucu talepAc'ta ayrica reddeder).
+    const talepYetkisi = g.nodeGorunen === true && nodeAcik;
     const okuma = NODE_OKUMA.get(tenant.key) || null;
     const suren = OKUMA_ISLERI.get(tenant.key) || null;
-    const opts = { nodeAcik, talepYetkisi: talepYetkisi && !gecmisOkunamadi, bekleyenler };
+    const opts = {
+      nodeAcik,
+      talepYetkisi: talepYetkisi && !gecmisOkunamadi,
+      bekleyenler,
+      shaGizle: tenant.production !== false
+    };
     const gruplar = okuma
       ? gruplariKur(okuma.parsed, opts)
       : taramadanGruplar(tenant, veri?.components, opts);

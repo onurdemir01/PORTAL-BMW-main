@@ -18,8 +18,11 @@ export interface CryptoEnvOption {
   /** true = kullanıcı bu ortamı YALNIZ "Indexer / Node" yetkisiyle görüyor (app:metaco yok):
    *  ekran yalnız o sekmeyi gösterir, /overview çağrılmaz. */
   nodeOnly?: boolean;
-  /** false = bu ortamda node değişikliği kapalı (Faz 1: production). */
+  /** false = bu ortamda Indexer / Node sekmesi kapalı (okuma da yok). */
   nodeOpen?: boolean;
+  /** true = production salt görüntüleme (yetki `cryptohub:prod:goruntule`): yalnız Indexer / Node
+   *  okuması; talep ve işlemler kapalı (2026-12-10). */
+  prodView?: boolean;
 }
 export interface CryptoDomain {
   domain: string;

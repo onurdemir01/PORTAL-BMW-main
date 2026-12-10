@@ -4,7 +4,8 @@
 // sifreleme anahtari yoksa fail-closed, N7 tek acik talep + Smart hata yollari, N8 openSmartTicket
 // cagrisi birebir (password specField + launchOncesi kancasi), N9 sonuc taramasi (plan_sha kimligi,
 // tek kez kapatma), N10 erisim (node-only), N11 deger yalniz sifreli kolonda (pending_launch_json,
-// ansible_job_history, denetim, Smart, loglar duz deger gormez), N19 sifreli degerin omru.
+// ansible_job_history, denetim, Smart, loglar duz deger gormez), N19 sifreli degerin omru, N10p prod
+// salt goruntuleme (yalniz cryptohub:prod:goruntule: prod'da okuma var, talep / islem / test yok).
 'use strict';
 
 const { test } = require('node:test');
@@ -582,9 +583,13 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
     r = await h.istek('GET', `/nodes?tenant=${T}`, K.wydenci);
     assert.equal(r.status, 403);
     assert.equal(r.body.blocked, 'node_okuma_yetki_yok');
+    // Node yetkisi prod'u ACMAZ (2026-12-10): prod okumasi yalniz cryptohub:prod:goruntule ile.
     r = await h.istek('GET', '/nodes?tenant=metaco_das_prod', K.nodecu);
     assert.equal(r.status, 403);
-    assert.equal(r.body.blocked, 'node_kapali');
+    assert.equal(r.body.blocked, 'node_prod_yetki_yok');
+    r = await h.istek('GET', '/nodes?tenant=metaco_das_prod', K.metacocu);
+    assert.equal(r.status, 403);
+    assert.equal(r.body.blocked, 'node_prod_yetki_yok');
 
     // isErisimKarari node dali yalniz node islerinde
     const RES = h.RES;
@@ -1158,4 +1163,124 @@ test('N6c PS6 Ankara talebi Istanbul bagini SUNUCUDA kurar (istemci esTalepId go
     } finally {
       N.nodeAcikMi = once;
     }
+  }));
+
+test('N10p prod salt goruntuleme: yalniz okuma; talep, /ops, /overview ve test ortamlari kapali', () =>
+  ile(async (h) => {
+    const P = 'metaco_das_prod';
+    let r = await h.istek('GET', '/tenants', K.prodcu);
+    assert.equal(r.status, 200);
+    assert.deepEqual(
+      r.body.apps.map((a) => a.app),
+      ['metaco'],
+      'prod goruntuleyiciye Wyden dali dondu'
+    );
+    const envs = r.body.apps[0].domains.flatMap((d) => d.envs);
+    assert.deepEqual(
+      envs.map((e) => e.key).sort(),
+      ['metaco_das_prod', 'metaco_das_prod_ank', 'metaco_gar_prod'],
+      'prod goruntuleyiciye test ortami listelendi'
+    );
+    for (const e of envs) {
+      assert.equal(e.prodView, true, e.key);
+      assert.equal(e.nodeOnly, true, `${e.key}: prod'da Indexer / Node disi sekme acik`);
+      assert.equal(e.nodeOpen, true, e.key);
+    }
+    // Test yetkilisi prod yetkisi olmadan prod'u kapali gorur (eski davranis).
+    r = await h.istek('GET', '/tenants', K.metacocu);
+    const mEnvs = r.body.apps[0].domains.flatMap((d) => d.envs);
+    assert.equal(mEnvs.find((e) => e.key === P).open, false);
+    assert.equal(mEnvs.find((e) => e.key === P).prodView, undefined);
+
+    // Okuma: /nodes + /node-read + yoklama acik; talep yetkisi YOK.
+    r = await h.istek('GET', `/nodes?tenant=${P}`, K.prodcu);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.tenant.nodeAcik, false);
+    assert.equal(r.body.yetki.talep, false);
+    // Node + prod yetkilisine de prod'da talep SUNULMAZ (talep yetkisi kiracida talep aciksa anlamli).
+    r = await h.istek('GET', `/nodes?tenant=${P}`, K.nodeProdcu);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.yetki.talep, false, 'prod salt goruntulemede talep yetkisi sunuldu');
+    r = await h.istek('POST', '/node-read', K.prodcu, { tenant: P });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(h.d.launches[0].extraVars, {
+      crypto_hub_tenant: P,
+      crypto_hub_action: 'node_env_get',
+      crypto_hub_targets: '',
+      crypto_hub_timeout: 600
+    });
+    h.bitir(r.body.jobId, H.satirlar({ t: P }));
+    r = await h.istek('GET', `/node-read/1/${r.body.jobId}`, K.prodcu);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.bitti, true);
+    r = await h.istek('GET', `/nodes?tenant=${P}`, K.prodcu);
+    assert.equal(r.body.okuma.durum, 'taze');
+    assert.ok(r.body.gruplar.length > 0);
+    assert.ok(
+      r.body.gruplar.every((g) => !g.degistirilebilir || g.engel !== null),
+      'prod salt goruntulemede degistirilebilir grup var'
+    );
+    // Degerin tuzsuz sha256'si prod'da istemciye GITMEZ (sozlukle cozulebilir); yerine rumuz:
+    // ayni deger -> ayni rumuz (ekran gruplamasi), ham ozet hicbir alanda yok.
+    const prodEnv = r.body.gruplar.flatMap((g) => g.envler).filter((e) => e.sha);
+    assert.ok(prodEnv.length > 0, 'prod okumasinda literal satir yok (bekci kor)');
+    for (const e of prodEnv) {
+      assert.match(e.sha, /^r:[0-9a-f]{64}$/, `${e.env}: prod'da ham sha256 dondu`);
+    }
+    for (const ham of Object.values(H.SHA)) {
+      assert.ok(!JSON.stringify(r.body).includes(ham), 'prod yanitinda ham sha256 var');
+    }
+    const shaOf = (b) =>
+      Object.fromEntries(
+        b.gruplar.flatMap((g) => g.envler).map((e) => [`${e.deployment}/${e.env}`, e.sha])
+      );
+    const rumuzlar = shaOf(r.body);
+    const tekrar = shaOf((await h.istek('GET', `/nodes?tenant=${P}`, K.prodcu)).body);
+    assert.deepEqual(tekrar, rumuzlar, 'rumuz istekten istege degisiyor (gruplama bozulur)');
+
+    // Test ortami prod yetkisiyle ACILMAZ.
+    r = await h.istek('GET', `/nodes?tenant=${T}`, K.prodcu);
+    assert.equal(r.status, 403);
+    assert.equal(r.body.blocked, 'node_okuma_yetki_yok');
+    r = await h.istek('POST', '/node-read', K.prodcu, { tenant: T });
+    assert.equal(r.status, 403);
+
+    // Talep: prod yetkisi tek basina da, node yetkisiyle birlikte de, Admin icin de KAPALI.
+    h.okumaVer({}, Date.now(), P);
+    for (const [kim, kod] of [
+      [K.prodcu, 'node_yetki_yok'],
+      [K.nodeProdcu, 'node_kapali'],
+      [K.admin, 'node_kapali']
+    ]) {
+      r = await h.istek(
+        'POST',
+        '/node-change',
+        kim,
+        GOVDE({ tenant: P, onayMetni: G_EVM, ocoNumber: '22502813' })
+      );
+      assert.equal(r.status, 403, `${kim.username}: prod talebi acildi`);
+      assert.equal(r.body.blocked, kod, kim.username);
+    }
+    r = await h.istek('POST', '/node-smart-onizle', K.admin, GOVDE({ tenant: P }));
+    assert.equal(r.status, 403, 'prod Smart onizlemesi acildi');
+    assert.equal(h.d.rows.length, 0, 'prod talep satiri yazildi');
+    assert.equal(h.d.smartCreated.length, 0, 'prod Smart bileti acildi');
+
+    // /ops ve /overview prod yetkisiyle ACILMAZ (yazan da okuyan da).
+    for (const action of ['pods', 'configmap_get', 'values_get', 'rollout', 'pod_delete']) {
+      r = await h.istek('POST', '/ops', K.prodcu, {
+        tenant: P,
+        action,
+        targets: ['deployment/x'],
+        confirmed: true
+      });
+      assert.equal(r.status, 403, `/ops ${action} prod goruntuleyiciye acildi`);
+    }
+    r = await h.istek('GET', `/overview?tenant=${P}`, K.prodcu);
+    assert.equal(r.status, 403);
+    assert.equal(h.d.launches.length, 1, 'okuma disinda is baslatildi');
+
+    // Motor okunamazsa prod okumasi KAPALI (fail-closed).
+    r = await h.istek('GET', `/nodes?tenant=${P}`, { ...K.prodcu, motorBozuk: true });
+    assert.equal(r.status, 403);
   }));

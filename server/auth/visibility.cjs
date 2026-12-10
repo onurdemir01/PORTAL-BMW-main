@@ -438,6 +438,14 @@ async function canSee(user, elementKey) {
   return elementKey in visibility ? visibility[elementKey] : true;
 }
 
+// SIKI tek element kontrolu (2026-12-10): kayitsiz oge GIZLI sayilir. Yalniz verilince acilmasi
+// gereken yetki ogeleri icin (orn. Crypto Hub production goruntuleme): seed yazilamazsa ya da
+// Admin ogeyi silerse yetki herkese ACILMAZ. Motor hatasinda canSee gibi firlatir.
+async function canSeeKayitli(user, elementKey) {
+  const { visibility } = await resolveVisibility(user);
+  return visibility[elementKey] === true;
+}
+
 // Express middleware fabrikasi — element kullaniciya gorunmezse 403. GERCEK server-side deny.
 //
 // FAIL-CLOSED (G6): motor okunamazsa (DB anlik erisilemez) eskiden `next()` denip erisim
@@ -517,6 +525,7 @@ module.exports = {
   resolveVisibility,
   resolveVisibilitySoft,
   canSee,
+  canSeeKayitli,
   requireVisible,
   requireVisiblePrefix,
   getVersion,

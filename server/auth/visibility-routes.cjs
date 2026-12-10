@@ -451,11 +451,15 @@ function initVisibilityRoutes(app, { requireAuth, requireAdmin }) {
   // INDEXER / NODE (2026-11-02, kullanici karari D5): ucuncu secenek `node` -> oge
   // `cryptohub:node:degistir`. Tek basina verildiginde Crypto Hub'da yalniz Indexer / Node
   // sekmesi gorunur ve talep acilabilir (sayfa kurali her durumda yazilir).
-  const CRYPTO_APP_KEYS = ['metaco', 'wyden', 'node'];
+  //
+  // PROD SALT GORUNTULEME (2026-12-10): dorduncu secenek `prod` -> oge `cryptohub:prod:goruntule`.
+  // Tek basina verildiginde yalniz Metaco production ortamlarinda Indexer / Node okumasi acilir.
+  const CRYPTO_APP_KEYS = ['metaco', 'wyden', 'node', 'prod'];
   const CRYPTO_OGE = Object.freeze({
     metaco: 'cryptohub:app:metaco',
     wyden: 'cryptohub:app:wyden',
-    node: 'cryptohub:node:degistir'
+    node: 'cryptohub:node:degistir',
+    prod: 'cryptohub:prod:goruntule'
   });
   const cryptoSekmesi = (elementKey) =>
     CRYPTO_APP_KEYS.find((a) => CRYPTO_OGE[a] === elementKey) || null;

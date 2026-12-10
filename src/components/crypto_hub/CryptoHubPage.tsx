@@ -363,9 +363,11 @@ function Picker({
                 meta={
                   e.open === false
                     ? 'şimdilik kapalı'
-                    : e.ready
-                      ? e.namespace || ''
-                      : 'yapılandırma eksik'
+                    : e.prodView
+                      ? 'salt görüntüleme · Indexer / Node'
+                      : e.ready
+                        ? e.namespace || ''
+                        : 'yapılandırma eksik'
                 }
                 tone={e.production ? 'prod' : undefined}
                 closed={e.open === false || (e.nodeOnly === true && e.nodeOpen === false)}

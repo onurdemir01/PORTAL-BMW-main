@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Crypto Hub: production salt görüntüleme — yalnız Metaco Indexer / Node değerleri, 2026-12-10)
+
+- **İstek:** production'ı yalnız görüntüleme modunda aç; izin verilen ekipler yalnız uygulamaların env değerlerine bakmak istiyor, en kısıtlı izin verilsin. Kullanıcı seçimi: Metaco node / indexer adresleri (mevcut maskeli okuma), mevcut OCP servis hesabı, ayrı yetki kutusu.
+- **Yetki `cryptohub:prod:goruntule`** (Admin › Crypto Hub Erişimi › "Production görüntüleme"): tek başına verilir, varsayılan kapalı, motor okunamazsa kapalı. Kişi yalnız Metaco prod ortamlarını, yalnız Indexer / Node sekmesiyle görür; test ortamları, işlemler ve talep kapalı. `app:metaco` / node yetkisi prod'u açmaz.
+- **Kiracı listesi iki anahtar:** `NODE_PROD_OKUMA` (`shared/cryptoHubNodes.cjs`, `nodeOkunurMu`) + Ansible `tenants.yml` `node_okuma_acik: true`; playbook kapıları yalnız `node_env_get` için açılır. `PRODUCTION_ENABLED`, `NODE_PROD_ACIK` ve `node_degisikligi_acik` değişmedi.
+- **İnceleme düzeltmeleri:** yetki öğesi kaydı yoksa kapalı (`canSeeKayitli`; genel `canSee` kayıtsız öğeyi açık sayar, seed yazılamazsa prod herkese açılırdı); production yanıtında değerin ham sha256'sı yerine süreç başına anahtarlı HMAC rumuzu (sırrın özeti sözlükle çözülemesin).
+- **Ekran:** prod kartı "salt görüntüleme · Indexer / Node"; panelde "Production salt görüntüleme" bandı, "Değiştir" kapalı, talep yetkisi `false`.
+- Test: N10p (prod yetkilisi / node + prod / Admin: okuma açık; talep, Smart önizleme, `/ops` okuyan + yazan, `/overview`, test ortamı, motor hatası kapalı), CHN9b, UE9, VR7 / N15b `prod` sekmesi; Ansible N13 + kapı matrisi (16 durum × 4 işlem) + uçtan uca (prod `node_env_get` bastion'a geçer, prod `node_change` / `pods` geçmez). Belge: `docs/CRYPTO-HUB.md` bölüm 4 ve 10.6.
+
 ### Fixed (ScaleX “Şu an durdurulmuş” sapma taraması ve OCO zamanlanmış işlem durumu, 2026-12-10)
 
 - **Üretim:** “Durumu tazele” sonrası liste aynı kalıyor, ayağa kalkan uygulamalar düşmüyor, tarama “hep aynı cluster” gibi görünüyordu. “Zamanlanmış işlemler”de 20.10 tarihli bir OCO işi aylarca “Başlatıldı” kaldı.
@@ -22,6 +31,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **`runner.cjs`:** `listTemplateRunsOnServer` (koşu türü, hedefli mi; extra_vars değeri dönmez) ve `relaunchJobOnServer` (diğer başlatma yollarıyla aynı denetim).
 - **Arayüz:** ortak `VeriKaynagi` şeridi (Server Hub başlığında: Sunucular / Bulgular → `server_hub_scan`, Uygulama Envanteri → `server_hub_ear_envanter`) ve Admin › Otomasyon › **Veri İşleri** sekmesi (süzgeç: bayat / şablonu çözülemeyen / çalışıyor; şablon sabitleme; uygulama içi onay penceresi).
 - Test: `veri-isleri.test.js` VS1–VS7, `veri-isleri-bekci.test.js` VI1–VI5, `VeriKaynagi.test.tsx` VK1–VK6. Belge: `docs/VERI-KATALOGU.md` › Veri İşleri. Sonraki dalgalar: Nginx Hub, Denetim, Envanter, OpenShift; ardından kalan ekranlar ve eski kaynak notlarının taşınması.
+
 ### Fixed (LogX OCP: log alındı ama zip oluşmadı — bastion Python 3.6; parola iş çıktısında, 2026-12-09)
 
 - **Kök neden:** bastion'ın Ansible yorumlayıcısı Python 3.6. AWX ortamındaki güncel `community.general.archive` `from __future__ import annotations` kullanıyor ve 3.6'da `SyntaxError` ile düşüyor ("MODULE FAILURE"). Log dosyaları toplanıyor, zip oluşmuyordu.
