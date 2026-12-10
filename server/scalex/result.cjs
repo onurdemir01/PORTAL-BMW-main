@@ -435,6 +435,18 @@ function extractDiscoveryResult(rawArtifacts) {
   }
 
   if (base.mode === 'state') {
+    // TARANAN (CLUSTER, NAMESPACE) CIFTLERI (2026-12-10): calistirici her BASARILI namespace taramasindan
+    // sonra `TIMING ... phase=discover namespace=<ns>` satiri yazar; erisilemeyen namespace `NAMESPACE FAIL`
+    // ile atlanir ve TIMING yazmaz. Sapma yalniz bu ciftlerde "cluster'da yok" der. Hic TIMING yoksa (eski
+    // paket) null: cagiran cluster kuralina duser.
+    const ciftler = items
+      .filter((i) => String(i.step) === 'TIMING')
+      .map((i) => ({ cluster: String(i.cluster || ''), d: parseDetailPairs(i.detail) }))
+      .filter(
+        (x) => x.cluster && x.d.phase === 'discover' && x.d.namespace && x.d.namespace !== '-'
+      )
+      .map((x) => ({ cluster: x.cluster, namespace: x.d.namespace }));
+    base.scannedPairs = ciftler.length ? ciftler : null;
     base.states = items
       .filter((i) => String(i.step) === 'STATE' && normalizeStatus(i.status) === 'OK')
       .map((i) => {

@@ -268,6 +268,24 @@ export interface ScaleXBlastRadius {
 
 export interface ScaleXOcoSchedule {
   id: number;
+  /**
+   * Başlatılmış (LAUNCHED) kaydın işinin GERÇEK sonucu (2026-12-10): önce Portal işlem kaydı, yoksa AWX.
+   * Diğer kayıtlarda null. Kayıt durumu değişmez.
+   */
+  is?: {
+    durum:
+      | 'tamamlandi'
+      | 'kismi'
+      | 'basarisiz'
+      | 'iptal'
+      | 'suruyor'
+      | 'bilinmiyor'
+      | 'okunamadi'
+      | string;
+    ozet: string | null;
+    bitis: string | null;
+    kaynak: 'portal' | 'awx' | null;
+  } | null;
   username: string;
   ocoNumber: string;
   ocoSubject: string | null;

@@ -269,4 +269,72 @@ describe('StoppedPanel sapma taramasi', () => {
     await waitFor(() => expect(mockDiscover).toHaveBeenCalledTimes(1));
     expect(screen.queryByText(/sınır 60/)).toBeNull();
   });
+  // ── SA9 / SA10: KAPSAMLAR AYNI ANDA, SONUC ADIYLA (2026-12-10) ────────────
+  //
+  // Uretim: kapsamlar sirayla baslayip 60 sn yoklaniyordu; sonuc yalniz bu yoklamayla isleniyordu ve "hep ayni
+  // cluster" taraniyor gibi gorunuyordu. Artik en cok 3 kapsam ayni anda baslar ve her kapsamin sonucu ayri satirda.
+  it('SA9 farkli cluster lar ayni anda (en cok 3) baslar; her kapsamin sonucu adiyla yazilir', async () => {
+    const dort = ['c1', 'c2', 'c3', 'c4'].map((c, i) =>
+      makeItem({ id: i + 1, clusterName: c, appName: `app-${c}` })
+    );
+    mockStopped.mockResolvedValue(listOf(dort));
+    let ucan = 0;
+    let enCok = 0;
+    const bekleyenler: Array<() => void> = [];
+    mockDiscover.mockImplementation(async (scope: { clusters: string[] }) => {
+      ucan += 1;
+      enCok = Math.max(enCok, ucan);
+      await new Promise<void>((r) => bekleyenler.push(r));
+      ucan -= 1;
+      if (scope.clusters[0] === 'c4') {
+        return { ok: false, message: 'cluster katalogda yok' };
+      }
+      return {
+        ok: true,
+        serverId: 1,
+        jobId: 100 + Number(scope.clusters[0].slice(1)),
+        status: 'pending'
+      };
+    });
+    render(<StoppedPanel env="" tenant="" />);
+    await screen.findByText(/app-c1/);
+    await clickRefresh();
+    await waitFor(() => expect(mockDiscover).toHaveBeenCalledTimes(3));
+    expect(enCok).toBe(3);
+    for (let i = 0; i < 4; i += 1) {
+      await waitFor(() => expect(bekleyenler.length).toBeGreaterThan(0), { timeout: 5000 });
+      await act(async () => {
+        bekleyenler.shift()?.();
+        await vi.advanceTimersByTimeAsync(1500);
+      });
+    }
+    const liste = await screen.findByTestId('scalex-kapsam-sonuclari');
+    await waitFor(() => {
+      expect(liste.textContent).toContain('test/ark c1: 1 namespace — tarandı (AWX #101)');
+      expect(liste.textContent).toContain('test/ark c3: 1 namespace — tarandı (AWX #103)');
+      expect(liste.textContent).toContain(
+        'test/ark c4: 1 namespace — taranamadı: cluster katalogda yok'
+      );
+    });
+    expect(mockDiscover.mock.calls.map((c) => c[0].clusters[0]).sort()).toEqual([
+      'c1',
+      'c2',
+      'c3',
+      'c4'
+    ]);
+  });
+
+  it('SA10 sapma satiri son taramanin zamanini soyler', async () => {
+    mockStopped.mockResolvedValue(
+      listOf([
+        makeItem({
+          driftStatus: 'missing_on_cluster',
+          lastSeenAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString()
+        })
+      ])
+    );
+    render(<StoppedPanel env="" tenant="" />);
+    const metin = await screen.findByText(/geri alma bilgisi kayıp/);
+    expect(metin.textContent).toMatch(/son tarama/);
+  });
 });

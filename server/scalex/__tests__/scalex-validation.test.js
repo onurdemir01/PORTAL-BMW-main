@@ -1497,15 +1497,23 @@ test('J1 scalex modullerinin disa actigi HER fonksiyon en az bir yerden cagriliy
 test('J2 sapma tazeleme GERCEKTEN bir uctan cagriliyor', () => {
   // J1 genel; bu ozel. Sapma, bu araciun "portal disindan is yapilmis" sinyalini veren
   // TEK mekanizmasi — kaybolursa ekran sessizce yalan soyler.
+  // 2026-12-10: cagri ortak isleyicide (durum-tarama.cjs); durum ucu VE sunucu izleyicisi ona baglanir.
+  const kod = codeOnly(INDEX);
   assert.match(
-    codeOnly(INDEX),
-    /state\.refreshDrift\(\{/,
-    'refreshDrift hicbir uctan cagrilmiyorsa drift_status asla in_sync disina cikmaz'
+    kod,
+    /parsed\??\.mode === 'state'\)\s*\{[\s\S]{0,300}durumTarama\.isle\(parsed, \{ serverId, jobId, refreshDrift: state\.refreshDrift \}\)/,
+    'durum ucu biten `state` kesfinde sapmayi tazelemiyor'
   );
   assert.match(
-    codeOnly(INDEX),
-    /parsed\??\.mode === 'state'/,
-    'tazeleme `state` kesfinin bitisine bagli olmali'
+    kod,
+    /mode === 'state'\)\s*\{\s*durumTarama\s*\.izle\(\{[\s\S]{0,400}refreshDrift: \(a\) => state\.refreshDrift\(a\)/,
+    'state kesfi baslatilinca sunucu izleyicisi kurulmuyor (sonuc yoklamaya bagli kalir)'
+  );
+  const durum = codeOnly(fs.readFileSync(path.join(__dirname, '..', 'durum-tarama.cjs'), 'utf8'));
+  assert.match(
+    durum,
+    /await refreshDrift\(durumKaydiKur\(parsed\)\)/,
+    'ortak isleyici refreshDrift cagirmiyor'
   );
 });
 
