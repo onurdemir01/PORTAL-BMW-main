@@ -267,12 +267,14 @@ export interface PaSonuc {
     kesildi: boolean;
   };
   kayit?: { id: number; status: string; createdAt: string | null } | null;
+  /** Patch set'in kaynağı: 'elle' (kayıttaki elle giriş) | 'yok' (SCKS bağlantısı henüz kurulmadı). */
+  patchSetKaynagi?: 'elle' | 'yok';
 }
 
 export const rebootCheckApi = {
-  /** Patch Set Analizi: yapistirilan "sunucu;patch_set[;zaman]" listesi; kayitId yoksa en son ilgili kayit. */
-  patchAnalizi: (metin: string, kayitId: number | null): Promise<PaSonuc> =>
-    fetch('/api/server-hub/patch-analizi', json({ metin, kayitId })).then(safeJson),
+  /** Patch Set Analizi: kaydın KENDİ sunucuları (snapshot süreci); setMetni = SCKS okunamazken elle "sunucu;patch_set". */
+  patchAnalizi: (id: number, setMetni = ''): Promise<PaSonuc> =>
+    fetch(`${BASE}/${id}/patch-analizi`, json({ setMetni })).then(safeJson),
   /** tara: 2 dk sınırını atlayıp AWX'i şimdi tarar ve bitmesini bekler (Yenile). */
   awxAlim: (tara = false): Promise<{ ok: boolean; message?: string; durum?: RcAlimDurumu }> =>
     fetch(`${BASE}/awx-alim${tara ? '?tara=1' : ''}`).then(safeJson),

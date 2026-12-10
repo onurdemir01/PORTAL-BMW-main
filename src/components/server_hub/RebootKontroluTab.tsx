@@ -1600,8 +1600,6 @@ export default function RebootKontroluTab() {
         </div>
       </div>
 
-      <PatchSetAnalizi kayitlar={kayitlar} />
-
       <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
         <div
           className="rounded-xl border overflow-hidden"
@@ -1694,6 +1692,9 @@ export default function RebootKontroluTab() {
           )}
         </div>
       </div>
+
+      {/* Seçili kaydın Patch Set Analizi: snapshot sürecinin parçası, kendiliğinden (tam genişlik: 8 sütunlu tablo). */}
+      {secili && aciliyor == null && <PatchSetAnalizi kayit={secili} />}
 
       <Modal
         open={onay}

@@ -633,12 +633,15 @@ export function nedenListesi(plan: unknown, haricTur: readonly string[] = []): s
 export const SONRA_ACIK = ['once_hazir', 'tamam', 'sorunlu', 'sonra_hata', 'kontrol'];
 
 /** Kullanıcının yazdığı sunucu listesi: virgül / boşluk / satır; büyük harf, tekil. */
+// SCKS'de uygulama sunucusu CI'ı `<HOST>_CTG` adını taşır (ör. CTG instance'ı); snapshot sunucunun kendisinde alınır.
+const CI_EKI = /_CTG$/;
+
 export function sunucuListesi(metin: string): string[] {
   return [
     ...new Set(
       String(metin || '')
         .split(/[\s,;]+/)
-        .map((s) => s.trim().toUpperCase())
+        .map((s) => s.trim().toUpperCase().replace(CI_EKI, ''))
         .filter(Boolean)
     )
   ];

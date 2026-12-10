@@ -4,8 +4,10 @@
 // bilgisiyle (1) Web <-> App bagimliligi ve snapshot uygunlugu, (2) yedekli sunucularin ayni patch set'te olmasi,
 // (3) genel anomaliler; her anomali tablo satiri (uygulama, sunucular, patch set, tip, risk, aciklama, snapshot,
 // aksiyon) + ozet. "Yalnizca saglanan veriler uzerinden; eksik bilgiyi tahmin etme; dogrulanamayani basarili sayma;
-// hicbir degisiklik uygulama." Kararlar (2026-12-09): patch set LISTESI yapistirilir / CSV; uygulama, Web <-> App
-// iliskisi Server Hub iliski grafiginden (iliski-grafigi.cjs), snapshot Reboot Kontrolu "once" goruntusunden gelir.
+// hicbir degisiklik uygulama." Kararlar (2026-12-09): uygulama, Web <-> App iliskisi Server Hub iliski grafiginden
+// (iliski-grafigi.cjs), snapshot Reboot Kontrolu "once" goruntusunden gelir. 2026-12-10 kullanici: analiz snapshot
+// SURECININ PARCASI (ayri "Analiz et" yok): girdi kaydin kendi sunuculari; patch set SCKS'den (Unix Patch Period,
+// baglanti ayri is), o gelene kadar istege bagli elle satirlar; CTG gruplari snapshot'taki URUN|CTG satirindan.
 //
 // SAF: grafik, snapshot kaydi ve sunucu tazeligi parametredir (uc bunlari okur). Analiz SALT OKUNUR; hicbir isi
 // durdurmaz, Reboot Kontrolu'nun 'sonra' (otomatik process esitleme) fazini degistirmez - yalniz uyarir.
@@ -249,7 +251,8 @@ function girdiAnomalileri(b, sh, gecersiz) {
         risk: RISK.WARNING,
         aciklama:
           'Patch set bilgisi yok; yedeklilik ve kesinti kontrolleri bu sunucu için yapılamadı.',
-        aksiyon: 'Patch set bilgisini SCKS / patch planından tamamlayın.',
+        aksiyon:
+          "Patch set'i SCKS'den (sunucunun Unix Patch Period özelliği) doğrulayın; kayıttaki elle giriş alanından ekleyin.",
         manuel: true
       });
     }
@@ -563,6 +566,65 @@ function eslesmesizWebler(b, topo, { sh, snap, grafik }) {
   }
 }
 
+// CTG (CICS Transaction Gateway) Server Hub iliski grafiginde yok (2026-12-10 kullanici: ayni onekli uc CTG
+// sunucusu). Kaynak snapshot'in kendisi: "once" goruntusunde URUN|CTG ya da JVM|CTG satiri olan sunucu. Grup
+// adin sondaki rakamlari atilmis onekidir (ORCGWT02/04/06 -> ORCGWT); tek uyeli grup yedeklilik sorusu dogurmaz.
+const CTG = 'CTG';
+
+/** Adin sondaki rakamlari atilmis oneki (ORCGWT02 -> ORCGWT); regex yerine dongu (geri izleme yok). */
+function onekAl(h) {
+  let i = h.length;
+  while (i > 0 && h[i - 1] >= '0' && h[i - 1] <= '9') {
+    i -= 1;
+  }
+  return h.slice(0, i);
+}
+
+const CTG_AYNI_AKSIYON = "CTG sunucularını farklı patch set'lere dağıtın.";
+const CTG_BILINMIYOR_AKSIYON =
+  "Patch set'leri SCKS'den doğrulayın; CTG sunucuları aynı pencerede reboot edilmemeli.";
+
+/** Grubun bulgusu: hepsi ayni sette -> CRITICAL; seti bilinmeyen varsa -> INFO manuel; dagitiksa yok (null). */
+function ctgBulgusu(sh, sirali) {
+  const set = tumuAyniSette(sh, sirali);
+  if (set) {
+    const z = zamanlama(sh, sirali);
+    const aciklama = `Aynı patch set içinde ${sirali.length} CTG sunucusu (${z.metin}); CTG üzerinden giden işlemler kesilir.`;
+    const tip = 'YEDEKLI_CTG_AYNI_SET';
+    return { tip, aciklama, patchSet: set, risk: RISK.CRITICAL, aksiyon: CTG_AYNI_AKSIYON };
+  }
+  if (sirali.some((h) => !tekSet(sh, h))) {
+    const aciklama = `${sirali.length} CTG sunucusu (snapshot'ta CTG var); patch set'leri bilinmediği için aynı pencerede kapanıp kapanmayacakları doğrulanamadı.`;
+    const tip = 'CTG_PATCH_SET_BILINMIYOR';
+    return { tip, aciklama, risk: RISK.INFO, aksiyon: CTG_BILINMIYOR_AKSIYON, manuel: true };
+  }
+  return null;
+}
+
+function ctgGruplari(kayit, sunucular) {
+  const gruplar = new Map();
+  for (const h of sunucular) {
+    const r = kayit?.once?.sunucular?.[hostAdi(kayit, h)];
+    if (rebootCheck().onceKume(r?.goruntu).urun.has(CTG)) {
+      const onek = onekAl(h);
+      gruplar.set(onek, [...(gruplar.get(onek) || []), h]);
+    }
+  }
+  return [...gruplar].filter(([, hostlar]) => hostlar.length > 1);
+}
+
+/** 2 (CTG): ayni gruptaki CTG sunuculari ayni patch set'te mi; set bilinmiyorsa dogrulanamadigi soylenir. */
+function ctgKontrolu(b, { sh, snap, kayit }) {
+  for (const [onek, hostlar] of ctgGruplari(kayit, [...sh.keys()])) {
+    const sirali = [...hostlar].sort((x, y) => x.localeCompare(y));
+    const bulgu = ctgBulgusu(sh, sirali);
+    if (bulgu) {
+      const snapshot = snapMetni(snap, sirali);
+      bulguEkle(b, { ...bulgu, snapshot, uygulama: `CTG ${onek}`, sunucular: sirali });
+    }
+  }
+}
+
 /** Bir uygulamanin yedekli App'leri sirayla Set 1 / Set 2; her App'e giden (kullanilmamis) bir Web ayni set'e. */
 function appDagilimi(app, appHostlar, out) {
   const kullanilan = new Set();
@@ -602,7 +664,7 @@ function analiz({ girdi, grafik, kayit = null, tazelik = new Map() }) {
   const sh = setHaritasi(girdi.satirlar);
   const snap = new Map([...sh.keys()].map((h) => [h, snapshotDurumu(kayit, h)]));
   const topo = topoloji(grafik);
-  const bag = { sh, snap, grafik, tazelik };
+  const bag = { sh, snap, grafik, tazelik, kayit };
   girdiAnomalileri(b, sh, girdi.gecersiz);
   sunucuAnomalileri(b, bag);
   const ilgiliUygulamalar = [...topo.values()].filter((app) =>
@@ -615,6 +677,7 @@ function analiz({ girdi, grafik, kayit = null, tazelik = new Map() }) {
   }
   ortakSunucular(b, topo, bag);
   eslesmesizWebler(b, topo, bag);
+  ctgKontrolu(b, bag);
   b.sort(
     (x, y) =>
       RISK_SIRA[x.risk] - RISK_SIRA[y.risk] ||
@@ -639,10 +702,7 @@ function analiz({ girdi, grafik, kayit = null, tazelik = new Map() }) {
 }
 
 const MAX_HOST = 500;
-const KAYIT_TARAMA = 20;
 const HTTP = Object.freeze({ GECERSIZ: 400, YOK: 404, BAGIMLILIK: 424, SUNUCU: 500 });
-
-const db = () => require('../db/index.cjs');
 
 function jsonOku(s) {
   try {
@@ -666,25 +726,6 @@ function kayitBicimle(r) {
   };
 }
 
-/** Secilen kayit (id) ya da listedeki sunucularin en az birini iceren EN SON kayit; yoksa null. */
-async function snapshotKaydi(kayitId, sunucular) {
-  const rc = rebootCheck();
-  if (kayitId) {
-    return kayitBicimle(await rc.kayit(kayitId));
-  }
-  const { rows } = await db().query(
-    `SELECT TOP ${KAYIT_TARAMA} id, hosts_json FROM reboot_checks ORDER BY id DESC`
-  );
-  const aranan = new Set(sunucular);
-  const uygun = (rows || []).find((r) =>
-    (jsonOku(r.hosts_json) || []).some((h) => aranan.has(kisa(h)))
-  );
-  if (!uygun) {
-    return null;
-  }
-  return kayitBicimle(await rc.kayit(uygun.id));
-}
-
 function hata(status, message) {
   return Object.assign(new Error(message), { status });
 }
@@ -705,39 +746,72 @@ async function tazelikOku(getAssessment) {
   return new Map((a?.hosts || []).map((x) => [kisa(x.host), x.fresh !== false]));
 }
 
-/** Istek govdesi -> { sonuc, kayit }; gecersiz girdi 400, grafik yok 424, secilen kayit yok 404. */
-async function istekAnalizi(body, { getAssessment, iliskiHesabi, limit }) {
-  const enCok = (limit && (await limit('reboot'))) || MAX_HOST;
-  const girdi = girdiAyikla(body?.metin, enCok);
-  if (!girdi.satirlar.length) {
-    throw hata(HTTP.GECERSIZ, 'En az bir "sunucu;patch_set" satırı gerekli.');
+/**
+ * Snapshot kaydinin KENDI sunuculari -> analiz girdisi (2026-12-10 kullanici: analiz snapshot surecinin parcasi;
+ * sunucular snapshot'a verilince ayrica "Analiz et" denmez). Patch set kaynagi: SCKS ("Unix Patch Period",
+ * baglanti ayri is); o gelene kadar istege bagli elle girilen `sunucu;patch_set` satirlari. Kayitta olmayan
+ * sunucunun satiri analize girmez, gecersiz satir olarak gorunur (sessizce atilmaz).
+ */
+function kayitGirdisi(kayit, setMetni, limit) {
+  const elle = girdiAyikla(setMetni, limit);
+  const hostlar = new Set(kayit.hosts.map(kisa));
+  const eslesen = elle.satirlar.filter((s) => hostlar.has(s.sunucu));
+  const kayitDisi = elle.satirlar.filter((s) => !hostlar.has(s.sunucu));
+  const elleGelen = new Set(eslesen.map((s) => s.sunucu));
+  const setsiz = [...hostlar].filter((h) => !elleGelen.has(h));
+  const satir = (sunucu) => ({ sunucu, satir: 0, set: null, zaman: null });
+  const disarida = (s) => ({ satir: s.satir, ham: s.sunucu, neden: `#${kayit.id} kaydında değil` });
+  const satirlar = [...eslesen, ...setsiz.map(satir)].slice(0, limit);
+  const gecersiz = [...elle.gecersiz, ...kayitDisi.map(disarida)];
+  const fazla = hostlar.size > limit;
+  return { satirlar, gecersiz, fazla };
+}
+
+/** Kayit id + istege bagli elle patch set -> { sonuc, kayit }; kayit yok 404, grafik yok 424. */
+async function kayitAnalizi(id, setMetni, { getAssessment, iliskiHesabi, limit }) {
+  const kayitId = Number(id);
+  if (!Number.isInteger(kayitId) || kayitId <= 0) {
+    throw hata(HTTP.GECERSIZ, 'Geçersiz kayıt numarası.');
   }
-  const kayitId = Number(body?.kayitId) || null;
-  const grafik = await grafikOku(iliskiHesabi);
-  const tazelik = await tazelikOku(getAssessment);
-  const kayit = await snapshotKaydi(kayitId, [...new Set(girdi.satirlar.map((s) => s.sunucu))]);
-  if (kayitId && !kayit) {
+  const kayit = kayitBicimle(await rebootCheck().kayit(kayitId));
+  if (!kayit) {
     throw hata(HTTP.YOK, `Reboot Kontrolü kaydı #${kayitId} yok.`);
   }
+  const enCok = (limit && (await limit('reboot'))) || MAX_HOST;
+  const girdi = kayitGirdisi(kayit, setMetni, enCok);
+  const grafik = await grafikOku(iliskiHesabi);
+  const tazelik = await tazelikOku(getAssessment);
   return { sonuc: analiz({ grafik, girdi, kayit, tazelik }), kayit };
+}
+
+/** Patch set'in kaynagi: elle girildiyse 'elle'; SCKS baglantisi (PR-D) gelene kadar aksi 'yok'. */
+function kaynakAdi(setMetni) {
+  if (setMetni.trim()) {
+    return 'elle';
+  }
+  return 'yok';
 }
 
 const kayitOzeti = (k) => k && { id: k.id, status: k.status, createdAt: k.createdAt };
 
 /**
- * POST /patch-analizi { metin, kayitId? } - SALT OKUNUR analiz. Router yalniz Admin + gorunurluk kapisinin
- * arkasinda (index.cjs). Grafik okunamazsa 424 (okunamadi != yok; analiz yapilmaz).
+ * POST /reboot-check/:id/patch-analizi { setMetni? } - SALT OKUNUR; ekran kaydi actiginda ve kayit durumu
+ * degistiginde kendiligi cagirir. Router yalniz Admin + Reboot Kontrolu kapisinin arkasinda (index.cjs,
+ * rebootKontroluUcu). Grafik okunamazsa 424 (okunamadi != yok; analiz yapilmaz).
  */
 function mount(router, bag) {
-  router.post('/patch-analizi', async (req, res) => {
+  router.post('/reboot-check/:id/patch-analizi', async (req, res) => {
     try {
-      const { sonuc, kayit } = await istekAnalizi(req.body, bag);
+      const setMetni = String(req.body?.setMetni ?? '');
+      const { sonuc, kayit } = await kayitAnalizi(req.params.id, setMetni, bag);
       bag.audit(req, {
         op: 'patch_analizi',
+        kayit: kayit.id,
         sunucu: sonuc.ozet.sunucu,
         critical: sonuc.ozet.critical
       });
-      return res.json({ ok: true, ...sonuc, kayit: kayitOzeti(kayit) });
+      const patchSetKaynagi = kaynakAdi(setMetni);
+      return res.json({ ok: true, ...sonuc, kayit: kayitOzeti(kayit), patchSetKaynagi });
     } catch (err) {
       return res.status(err.status || HTTP.SUNUCU).json({ ok: false, message: err.message });
     }
@@ -752,6 +826,7 @@ module.exports = {
   kisa,
   anahtarSunucusu,
   girdiAyikla,
+  kayitGirdisi,
   snapshotDurumu,
   topoloji,
   setHaritasi,
