@@ -94,6 +94,7 @@ import {
   type AutoStartBitisi
 } from './autoStartIsi';
 import { ArkaPlan } from '@/components/common/ArkaPlan';
+import VeriKaynagi from '@/components/common/VeriKaynagi';
 
 const SM_BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
@@ -1936,6 +1937,10 @@ export default function ServerHubPage() {
                               ? 'Bir uygulama, sunucu, vhost ya da IP yazın: app + web + IP katmanları birlikte okunur, ne yapılabileceği ve şüphe sade bir kartta; neden ve kanıt ayrıntıda. Retirement etiketleri (R1–R13) listesi ve elle kontrol de burada. Ekran hiçbir şey çalıştırmaz.'
                               : 'Sunucu listesi verin: yeniden başlatılırsa sorunsuz geri gelir mi, son taramadan özetlenir (taranmamış sunucu “hazır” sayılmaz). Reboot Kontrolü ve Retirement operasyonları BMW Hub’da.'}
           </p>
+          <VeriKaynagi
+            className="mt-1.5 max-w-4xl"
+            isler={tab === 'envanter' ? ['server_hub_ear_envanter'] : ['server_hub_scan']}
+          />
         </div>
         <div className="flex gap-1 rounded-lg p-0.5" style={{ background: 'var(--bg-elevated)' }}>
           {(

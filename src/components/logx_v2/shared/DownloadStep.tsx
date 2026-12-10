@@ -41,7 +41,7 @@ function useBlobDownload() {
         );
       }
       const blob = await res.blob();
-      url = window.URL.createObjectURL(blob);
+      url = globalThis.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = item.filename || 'logs.zip';
@@ -52,7 +52,7 @@ function useBlobDownload() {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       if (url) {
-        window.URL.revokeObjectURL(url);
+        globalThis.URL.revokeObjectURL(url);
       }
       setBusy(false);
     }

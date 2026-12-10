@@ -3319,6 +3319,15 @@ const ELEMENT_SEED = [
     default_visible: 1
   },
   {
+    // Veri Isleri (2026-12-09): ekranlarin verisini yazan AWX isleri, tazelik ve "Simdi calistir".
+    element_key: 'admintab:veriisleri',
+    element_type: 'admin_tab',
+    parent_key: 'Admin',
+    label: 'Veri İşleri',
+    sort_order: 7,
+    default_visible: 1
+  },
+  {
     element_key: 'admintab:system',
     element_type: 'admin_tab',
     parent_key: 'Admin',

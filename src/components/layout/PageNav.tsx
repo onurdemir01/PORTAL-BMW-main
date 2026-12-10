@@ -36,7 +36,7 @@ export const NAV_DARALTMA_ANAHTARI = 'portal.nav.daraltilan';
 
 function daraltilanlariOku(): Record<string, boolean> {
   try {
-    const v: unknown = JSON.parse(window.localStorage.getItem(NAV_DARALTMA_ANAHTARI) || '{}');
+    const v: unknown = JSON.parse(globalThis.localStorage.getItem(NAV_DARALTMA_ANAHTARI) || '{}');
     // Dizi kayit ayrica elenmez: dizide bolum anahtari (metin) bulunmaz, hepsi acik okunur.
     return v && typeof v === 'object' ? (v as Record<string, boolean>) : {};
   } catch {
@@ -72,7 +72,7 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
     setCollapsed(next);
     setAktifteKapatilan(acikMi && aktifMi ? `${id}|${location.pathname}` : null);
     try {
-      window.localStorage.setItem(NAV_DARALTMA_ANAHTARI, JSON.stringify(next));
+      globalThis.localStorage.setItem(NAV_DARALTMA_ANAHTARI, JSON.stringify(next));
     } catch {
       /* depolama yoksa yalniz bu oturumda */
     }

@@ -40,6 +40,7 @@ import {
 import AuditLogTab from './tabs/AuditLogTab';
 import AnsibleConfigTab from './tabs/AnsibleConfigTab';
 import PlaybookRegistryTab from './tabs/PlaybookRegistryTab';
+import VeriIsleriTab from './tabs/VeriIsleriTab';
 import SystemConfigTab from './tabs/SystemConfigTab';
 import UserManagementTab from './tabs/UserManagementTab';
 import PageVisibilityTab from './tabs/PageVisibilityTab';
@@ -109,6 +110,12 @@ const DEFAULT_TABS = [
     label: 'Playbook Kayıtları',
     icon: BookOpenIcon,
     hint: 'Portal işlerinin hangi AWX job template ile koştuğu.'
+  },
+  {
+    id: 'veriisleri',
+    label: 'Veri İşleri',
+    icon: CircleStackIcon,
+    hint: 'Ekranların verisini yazan AWX işleri: nereden, ne zaman, şimdi yeniden çalıştır.'
   },
   {
     id: 'sstasima',
@@ -182,7 +189,7 @@ const SECTIONS: { title: string; icon: React.ElementType; ids: TabId[] }[] = [
   {
     title: 'Otomasyon',
     icon: CommandLineIcon,
-    ids: ['playbooks', 'sstasima', 'ansible', 'logxv2', 'logx', 'scalex']
+    ids: ['playbooks', 'sstasima', 'ansible', 'logxv2', 'logx', 'scalex', 'veriisleri']
   },
   { title: 'Kayıtlar', icon: ArchiveBoxIcon, ids: ['audit', 'smarttickets', 'dbbackup'] },
   { title: 'Sistem', icon: CogIcon, ids: ['system', 'kurumayari', 'branding'] }
@@ -355,6 +362,7 @@ const AdminPage: React.FC = () => {
                 {activeTab === 'dbbackup' && <DbBackupTab />}
                 {activeTab === 'ansible' && <AnsibleConfigTab />}
                 {activeTab === 'playbooks' && <PlaybookRegistryTab />}
+                {activeTab === 'veriisleri' && <VeriIsleriTab />}
                 {activeTab === 'sstasima' && <SelfServisTasima />}
                 {activeTab === 'system' && <SystemConfigTab />}
                 {activeTab === 'users' && <UserManagementTab />}

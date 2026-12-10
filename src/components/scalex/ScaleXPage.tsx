@@ -537,7 +537,7 @@ const ScaleXPage: React.FC = () => {
         setNotice(
           `SMART kaydı açıldı (${r.externalTicketId}). Talep “Kapama Onayı” adımına düştüğünde Smart’ta TAMAMLA’ya basın — basılmadan iş başlamaz. Bu ekranda beklemeniz gerekmez.`
         );
-        window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
+        globalThis.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
         setStep('done');
         return;
       }

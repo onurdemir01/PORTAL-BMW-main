@@ -133,10 +133,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Kullanıcı AÇIK seçim yapmadıysa (localStorage boş) OS tercih değişimini izle.
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) {
+    if (typeof window === 'undefined' || !globalThis.matchMedia) {
       return;
     }
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const mq = globalThis.matchMedia('(prefers-color-scheme: dark)');
     const onChange = (e: MediaQueryListEvent) => {
       let stored: string | null = null;
       try {

@@ -13,7 +13,7 @@ const PAY = 8;
 /** En yakin dikey kaydirilabilir ata (overflow-y auto/scroll); yoksa null (sayfa kayar). */
 export function kaydirmaKabi(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
-    const oy = window.getComputedStyle(p).overflowY;
+    const oy = globalThis.getComputedStyle(p).overflowY;
     if (oy === 'auto' || oy === 'scroll') {
       return p;
     }

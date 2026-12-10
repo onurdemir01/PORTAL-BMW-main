@@ -333,14 +333,14 @@ export const butceTavani = (
 export const SRV_DIZIN_ANAHTARI = 'nginx-yuk-testi:sunucu-ayar-dizin';
 export function srvDizinOku(): string {
   try {
-    return window.localStorage.getItem(SRV_DIZIN_ANAHTARI) || '';
+    return globalThis.localStorage.getItem(SRV_DIZIN_ANAHTARI) || '';
   } catch {
     return '';
   }
 }
 export function srvDizinYaz(v: string) {
   try {
-    window.localStorage.setItem(SRV_DIZIN_ANAHTARI, v);
+    globalThis.localStorage.setItem(SRV_DIZIN_ANAHTARI, v);
   } catch {
     /* kolaylik */
   }

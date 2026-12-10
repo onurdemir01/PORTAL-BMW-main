@@ -50,7 +50,7 @@ export function yeniYerelId(): string {
 
 export function taslakOku(): TaslakOge[] {
   try {
-    const v = JSON.parse(window.localStorage.getItem(TASLAK_ANAHTARI) || '[]');
+    const v = JSON.parse(globalThis.localStorage.getItem(TASLAK_ANAHTARI) || '[]');
     return Array.isArray(v)
       ? v.filter(
           (o) => o && typeof o.etiket === 'string' && o.govde && typeof o.yerelId === 'string'
@@ -64,9 +64,9 @@ export function taslakOku(): TaslakOge[] {
 export function taslakYaz(t: TaslakOge[]) {
   try {
     if (t.length) {
-      window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify(t));
+      globalThis.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify(t));
     } else {
-      window.localStorage.removeItem(TASLAK_ANAHTARI);
+      globalThis.localStorage.removeItem(TASLAK_ANAHTARI);
     }
   } catch {
     /* kolaylik: yazilamazsa bellekte kalir */

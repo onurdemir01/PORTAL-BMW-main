@@ -1954,7 +1954,7 @@ const ANLAMI_DEGISEN: readonly KolonId[] = ['istek'];
 const VARSAYILAN_GORUNUM: Gorunum = { yogunluk: 'siki', gizli: [] };
 function gorunumOku(): Gorunum {
   try {
-    const ham = window.localStorage.getItem(GORUNUM_ANAHTARI);
+    const ham = globalThis.localStorage.getItem(GORUNUM_ANAHTARI);
     if (!ham) {
       return VARSAYILAN_GORUNUM;
     }
@@ -1974,7 +1974,10 @@ function gorunumOku(): Gorunum {
 }
 function gorunumYaz(g: Gorunum) {
   try {
-    window.localStorage.setItem(GORUNUM_ANAHTARI, JSON.stringify({ ...g, surum: GORUNUM_SURUMU }));
+    globalThis.localStorage.setItem(
+      GORUNUM_ANAHTARI,
+      JSON.stringify({ ...g, surum: GORUNUM_SURUMU })
+    );
   } catch {
     // Yazılamazsa tercih yalnız bu sayfa açıkken geçerli kalır.
   }
@@ -2000,7 +2003,7 @@ const ortamOf = (a: NgSpaApp) => {
 const ORTAM_ANAHTARI = 'nginx-hub:spa-kesfi:ortam';
 function ortamOku(): string {
   try {
-    const v = window.localStorage.getItem(ORTAM_ANAHTARI) || 'tumu';
+    const v = globalThis.localStorage.getItem(ORTAM_ANAHTARI) || 'tumu';
     return v === 'tumu' || v in ORTAM_ETIKET ? v : 'tumu';
   } catch {
     return 'tumu';
@@ -2008,7 +2011,7 @@ function ortamOku(): string {
 }
 function ortamYaz(v: string) {
   try {
-    window.localStorage.setItem(ORTAM_ANAHTARI, v);
+    globalThis.localStorage.setItem(ORTAM_ANAHTARI, v);
   } catch {
     // Yazilamazsa secim yalniz bu sayfa acikken gecerli kalir.
   }

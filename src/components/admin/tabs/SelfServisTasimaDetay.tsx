@@ -111,8 +111,8 @@ export default function SelfServisTasimaDetay({
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onKapat();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
+    globalThis.addEventListener('keydown', k);
+    return () => globalThis.removeEventListener('keydown', k);
   }, [onKapat]);
 
   const s = d?.satir;

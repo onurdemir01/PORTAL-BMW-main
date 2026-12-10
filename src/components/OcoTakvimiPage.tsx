@@ -69,7 +69,7 @@ export type Gorunum = 'liste' | 'takvim';
 export const GORUNUM_ANAHTARI = 'oco-takvimi.gorunum';
 function kayitliGorunum(): Gorunum | null {
   try {
-    const v = window.localStorage.getItem(GORUNUM_ANAHTARI);
+    const v = globalThis.localStorage.getItem(GORUNUM_ANAHTARI);
     return v === 'takvim' || v === 'liste' ? v : null;
   } catch {
     return null;
@@ -77,7 +77,7 @@ function kayitliGorunum(): Gorunum | null {
 }
 function gorunumKaydet(g: Gorunum) {
   try {
-    window.localStorage.setItem(GORUNUM_ANAHTARI, g);
+    globalThis.localStorage.setItem(GORUNUM_ANAHTARI, g);
   } catch {
     /* gizli pencere / engelli depolama: yalniz hatirlanmaz */
   }

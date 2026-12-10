@@ -131,7 +131,7 @@ function ilkAdim(os: ReturnType<typeof opsxOnSecimOku>['onSecim']): Step {
 
 const OpsXWizardPage: React.FC = () => {
   const { user } = useAuth();
-  const [ilkOnSecim] = useState(() => opsxOnSecimOku(window.location.search));
+  const [ilkOnSecim] = useState(() => opsxOnSecimOku(globalThis.location.search));
   useEffect(() => {
     derinBaglantiTemizle();
   }, []);
@@ -193,7 +193,7 @@ const OpsXWizardPage: React.FC = () => {
   // mount edilir ve kendiliginden yeni talebi ogrenemez.
   useEffect(() => {
     if (result && 'pendingApproval' in result && result.pendingApproval) {
-      window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
+      globalThis.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
     }
   }, [result]);
   const [trackedJobId, setTrackedJobId] = useState<string | null>(null);

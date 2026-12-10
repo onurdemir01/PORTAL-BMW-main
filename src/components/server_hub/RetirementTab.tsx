@@ -2115,7 +2115,7 @@ export function CreateModal({
                         onClick={(e) => {
                           if (
                             (e.target as HTMLElement).closest('input,button,a,label') ||
-                            window.getSelection()?.toString()
+                            globalThis.getSelection()?.toString()
                           ) {
                             return;
                           }

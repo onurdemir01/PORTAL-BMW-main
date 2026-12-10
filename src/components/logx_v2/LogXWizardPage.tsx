@@ -37,13 +37,13 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { logxOnSecimOku, derinBaglantiTemizle, type LogxOnSecim } from '@/utils/derinBaglanti';
 
 function setUrlParam(id: string | null) {
-  const url = new URL(window.location.href);
+  const url = new URL(globalThis.location.href);
   if (id) {
     url.searchParams.set('logxRequest', id);
   } else {
     url.searchParams.delete('logxRequest');
   }
-  window.history.replaceState({}, '', url.toString());
+  globalThis.history.replaceState({}, '', url.toString());
 }
 
 function jobOfType(jobs: LogXv2Job[], jobType: string): LogXv2Job | undefined {
@@ -297,7 +297,7 @@ const LogXWizardPage: React.FC = () => {
         return;
       }
       acilisYapildiRef.current = true;
-      const params = new URLSearchParams(window.location.search);
+      const params = new URLSearchParams(globalThis.location.search);
       const existing = params.get('logxRequest');
       const okuma = existing ? null : logxOnSecimOku(params);
       derinBaglantiTemizle();

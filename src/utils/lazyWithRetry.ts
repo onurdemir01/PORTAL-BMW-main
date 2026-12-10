@@ -48,7 +48,7 @@ export function reloadForNewVersion(): boolean {
   } catch {
     /* onemsiz */
   }
-  window.location.reload();
+  globalThis.location.reload();
   return true;
 }
 

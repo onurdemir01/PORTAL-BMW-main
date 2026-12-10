@@ -1,0 +1,481 @@
+{
+  "aciklama": "Veri Isleri (2026-12-09): portal ekranlarinin okudugu veriyi veritabanina yazan Ansible / AWX isleri, IS merkezli. tablolar.json'daki her playbook yazarinin tablosu burada bir iste gecer (bekci: server/audit/__tests__/veri-isleri-bekci.test.js). Ekran ve Admin > Veri Isleri bu dosyadan okur (server/audit/veri-isleri.cjs).",
+  "isler": [
+    {
+      "id": "server_hub_scan",
+      "ad": "Server Hub taraması",
+      "alan": "Server Hub",
+      "playbooklar": ["bmw_automation_folder/server_hub/server_hub_scan.yml"],
+      "kayitAnahtari": "server_hub_scan",
+      "tablolar": [
+        "TBMWANS.Server_Hub_Hosts",
+        "TBMWANS.Server_Hub_Init",
+        "TBMWANS.Server_Hub_Ips",
+        "TBMWANS.Server_Hub_Jboss",
+        "TBMWANS.Server_Hub_Jvms",
+        "TBMWANS.Server_Hub_LoadIssues",
+        "TBMWANS.Server_Hub_Sshd",
+        "TBMWANS.Server_Hub_Vhosts",
+        "TBMWANS.Server_Hub_Web"
+      ],
+      "ekranlar": [
+        { "ad": "Server Hub", "yol": "/server-hub" },
+        { "ad": "Retirement", "yol": "/retirement" }
+      ],
+      "zamanlama": "Günde bir, gece (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "secimliTetik": "Server Hub'da sunucuları seçip “Tara” (en çok Kurallar & Limitler'deki sınır kadar).",
+      "onay": "Son tam taramayı aynı parametrelerle yeniden başlatır: filodaki her sunucuya bağlanır."
+    },
+    {
+      "id": "server_hub_ear_envanter",
+      "ad": "Uygulama Envanteri (EAR / WAR)",
+      "alan": "Server Hub",
+      "playbooklar": ["bmw_portal/ear_envanter/ear_envanter.yml"],
+      "kayitAnahtari": "server_hub_ear_envanter",
+      "tablolar": [
+        "Portal.ear_envanter_hostlari",
+        "Portal.ear_envanter_uygulamalari",
+        "Portal.ear_envanter_warlari"
+      ],
+      "ekranlar": [
+        { "ad": "Server Hub › Uygulama Envanteri", "yol": "/server-hub" },
+        { "ad": "Application Hub", "yol": "/application-hub" }
+      ],
+      "zamanlama": "Portal zamanlayıcısı (Server Hub › Uygulama Envanteri › Plan; varsayılan kapalı) ya da elle",
+      "bayatSaat": null,
+      "tetik": {
+        "tur": "modul",
+        "ekran": "/server-hub",
+        "not": "Server Hub › Uygulama Envanteri › “Koşu başlat”: kapsam ve kip seçilir; Portal partilere böler ve sonucu kendisi alır."
+      },
+      "secimliTetik": "Uygulama Envanteri tablolarında sunucuları seçip “Tara”."
+    },
+    {
+      "id": "nginx_audit",
+      "ad": "Nginx Audit",
+      "alan": "Nginx Denetim",
+      "playbooklar": ["bmw_nginx/nginx_audit/nginx_audit.yml"],
+      "tablolar": [
+        "TBMWANS.Nginx_Audit_Files",
+        "TBMWANS.Nginx_Audit_Hosts",
+        "TBMWANS.Nginx_Audit_Locations",
+        "TBMWANS.Nginx_Audit_Servers",
+        "TBMWANS.Nginx_Audit_Settings",
+        "TBMWANS.Nginx_Audit_Upstreams"
+      ],
+      "ekranlar": [
+        { "ad": "Denetim › Nginx Audit", "yol": "/denetim" },
+        { "ad": "Nginx Hub", "yol": "/nginx-console" }
+      ],
+      "zamanlama": "Günde bir (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: Nginx filosundaki her sunucuya bağlanır."
+    },
+    {
+      "id": "nginx_cis_scan",
+      "ad": "Nginx CIS taraması",
+      "alan": "Nginx Denetim",
+      "playbooklar": ["bmw_nginx/nginx_cis/nginx_cis_scan.yml"],
+      "kayitAnahtari": "nginx_cis_scan",
+      "tablolar": ["TBMWANS.Nginx_Cis_Hosts", "TBMWANS.Nginx_Cis_Results"],
+      "ekranlar": [{ "ad": "Nginx Hub › CIS", "yol": "/nginx-console" }],
+      "zamanlama": "Günde bir (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "secimliTetik": "Nginx Hub › CIS › sunucu satırında “Skoru tazele”.",
+      "onay": "Son tam taramayı aynı parametrelerle yeniden başlatır: Nginx filosundaki her sunucuya bağlanır."
+    },
+    {
+      "id": "nginx_config_audit",
+      "ad": "Nginx yapılandırma denetimi",
+      "alan": "Nginx Denetim",
+      "playbooklar": ["bmw_nginx/nginx_config_audit/nginx_config_audit.yml"],
+      "kayitAnahtari": "nginx_config_audit",
+      "tablolar": [
+        "TBMWANS.Nginx_Config_Audit",
+        "TBMWANS.Nginx_Intranet_Audit",
+        "TBMWANS.Nginx_Spa_Traffic"
+      ],
+      "ekranlar": [
+        { "ad": "Denetim › Nginx Proxy", "yol": "/denetim" },
+        { "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" }
+      ],
+      "zamanlama": "Günde bir (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: Nginx filosundaki her sunucuya bağlanır."
+    },
+    {
+      "id": "nginx_metadata",
+      "ad": "Nginx envanteri (metadata)",
+      "alan": "Nginx Denetim",
+      "playbooklar": ["bmw_nginx/nginx_metadata/nginx_metadata.yaml"],
+      "tablolar": ["TBMWANS.nginx_inventory"],
+      "ekranlar": [
+        { "ad": "Denetim › Nginx Envanteri", "yol": "/denetim" },
+        { "ad": "Nginx Hub › Envanter", "yol": "/nginx-console" }
+      ],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: Nginx filosundaki her sunucuya bağlanır."
+    },
+    {
+      "id": "nginx_ratelimit_inventory",
+      "ad": "Nginx rate limit envanteri",
+      "alan": "Nginx Denetim",
+      "playbooklar": ["bmw_nginx/nginx_ratelimit_inventory/nginx_ratelimit_inventory.yml"],
+      "tablolar": ["TBMWANS.NginxRateLimitInventory"],
+      "ekranlar": [
+        { "ad": "Denetim › Nginx API Envanteri", "yol": "/denetim" },
+        { "ad": "Nginx Hub › Rate Limit", "yol": "/nginx-console" }
+      ],
+      "zamanlama": "Günde bir (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: Nginx filosundaki her sunucuya bağlanır."
+    },
+    {
+      "id": "openshift_spa_discovery",
+      "ad": "SPA keşfi (OpenShift)",
+      "alan": "Nginx Denetim",
+      "playbooklar": ["bmw_openshift_jobs/spa_discovery/openshift_spa_discovery.yml"],
+      "tablolar": [
+        "TBMWANS.BMW_Spa_Discovery",
+        "TBMWANS.BMW_Spa_Discovery_Run",
+        "TBMWANS.BMW_Spa_Discovery_NoRoute"
+      ],
+      "ekranlar": [{ "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: bütün OpenShift cluster'larını tarar."
+    },
+    {
+      "id": "spa_package_install",
+      "ad": "SPA paket kurulumu",
+      "alan": "Nginx Denetim",
+      "playbooklar": ["bmw_portal/spa_package_install/spa_package_install.yml"],
+      "kayitAnahtari": "spa_package_install",
+      "tablolar": ["Portal.spa_paket_kurulum"],
+      "ekranlar": [{ "ad": "Nginx Hub › SPA Uygulamaları › Intranet", "yol": "/nginx-console" }],
+      "zamanlama": "Kullanıcı paket kurulumu başlattığında",
+      "bayatSaat": null,
+      "tetik": {
+        "tur": "yok",
+        "sebep": "Bir tarama değil, kullanıcının başlattığı kurulum işi; sonucu o ekranda izlenir."
+      }
+    },
+    {
+      "id": "openshift_inventory",
+      "ad": "OpenShift envanteri",
+      "alan": "OpenShift",
+      "playbooklar": ["bmw_inventory/openshift_inventory/openshift_inventory.yml"],
+      "tablolar": [
+        "TBMWANS.Openshift_Inventory",
+        "TBMWANS.Openshift_App_Owners",
+        "TBMWANS.Openshift_Namespace_Owners",
+        "TBMWANS.Openshift_Scan_Runs"
+      ],
+      "ekranlar": [
+        { "ad": "Denetim › OpenShift", "yol": "/denetim" },
+        { "ad": "LogX", "yol": "/logx-v2" },
+        { "ad": "ScaleX", "yol": "/scalex" },
+        { "ad": "Application Hub", "yol": "/application-hub" }
+      ],
+      "zamanlama": "Günde bir (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: bütün OpenShift cluster'larını tarar."
+    },
+    {
+      "id": "openshift_route_inventory",
+      "ad": "OpenShift route envanteri",
+      "alan": "OpenShift",
+      "playbooklar": ["bmw_openshift_jobs/route_inventory/openshift_route_export.yml"],
+      "tablolar": ["TBMWANS.BMW_Openshift_Route_Inventory", "TBMWANS.Openshift_Scan_Runs"],
+      "ekranlar": [
+        { "ad": "Denetim › OpenShift Route", "yol": "/denetim" },
+        { "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" }
+      ],
+      "zamanlama": "Haftalık (AWX zamanlaması)",
+      "bayatSaat": 192,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: bütün OpenShift cluster'larını tarar."
+    },
+    {
+      "id": "openshift_route_traffic",
+      "ad": "OpenShift route trafiği",
+      "alan": "OpenShift",
+      "playbooklar": ["bmw_openshift_jobs/route_traffic/openshift_route_traffic.yml"],
+      "tablolar": ["TBMWANS.BMW_Openshift_Route_Traffic"],
+      "ekranlar": [{ "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" }],
+      "zamanlama": "Günde bir, gece (AWX zamanlaması; sahada doğrulanmadı)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: bütün OpenShift cluster'larını okur."
+    },
+    {
+      "id": "openshift_application_usage",
+      "ad": "OpenShift uygulama kullanımı",
+      "alan": "OpenShift",
+      "playbooklar": ["bmw_openshift_jobs/application_usage/openshift_application_usage.yml"],
+      "tablolar": ["TBMWANS.BMW_Application_Usage"],
+      "ekranlar": [
+        { "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" },
+        { "ad": "Application Hub", "yol": "/application-hub" }
+      ],
+      "zamanlama": "Günde bir, gece (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: bütün OpenShift cluster'larını okur."
+    },
+    {
+      "id": "middleware_inventory",
+      "ad": "Middleware envanteri (tam tarama)",
+      "alan": "Envanter",
+      "playbooklar": ["bmw_inventory/middleware_inventory/middleware_inventory.yml"],
+      "tablolar": ["TBMWANS.Inventory"],
+      "ekranlar": [
+        { "ad": "Envanter", "yol": "/envanter" },
+        { "ad": "Server Hub", "yol": "/server-hub" },
+        { "ad": "Application Hub", "yol": "/application-hub" }
+      ],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "secimliTetik": "Envanter › Yenileme: seçilen değerler için kısmi yenileme.",
+      "onay": "Son tam taramayı aynı parametrelerle yeniden başlatır: envanterdeki her sunucuya bağlanır."
+    },
+    {
+      "id": "jboss_applications_inventory",
+      "ad": "JBoss uygulama envanteri",
+      "alan": "Envanter",
+      "playbooklar": [
+        "bmw_inventory/middleware_applications_inventory/jboss/jboss_applications_inventory.yml"
+      ],
+      "tablolar": ["TBMWANS.MWAppsInventory"],
+      "ekranlar": [
+        { "ad": "Envanter", "yol": "/envanter" },
+        { "ad": "OpsX", "yol": "/opsx" },
+        { "ad": "Server Hub", "yol": "/server-hub" }
+      ],
+      "zamanlama": "Gece (AWX zamanlaması)",
+      "bayatSaat": 36,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam taramayı aynı parametrelerle yeniden başlatır: JBoss sunucularının hepsine bağlanır."
+    },
+    {
+      "id": "was_applications_inventory",
+      "ad": "WAS uygulama envanteri",
+      "alan": "Envanter",
+      "playbooklar": [
+        "bmw_inventory/middleware_applications_inventory/was/was_applications_inventory.yml"
+      ],
+      "tablolar": ["TBMWANS.WASAppsInventory"],
+      "ekranlar": [
+        { "ad": "OpsX › WAS", "yol": "/opsx" },
+        { "ad": "Application Hub", "yol": "/application-hub" }
+      ],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam taramayı aynı parametrelerle yeniden başlatır: WAS sunucularının hepsine bağlanır."
+    },
+    {
+      "id": "ipv4_inventory",
+      "ad": "IP envanteri",
+      "alan": "Envanter",
+      "playbooklar": ["bmw_inventory/all_ipv4_list/gather_all_ipv4_addresses.yml"],
+      "tablolar": ["TBMWANS.IPInventory"],
+      "ekranlar": [
+        { "ad": "IP / Sunucu Sorgu", "yol": "/ip-sorgu" },
+        { "ad": "Server Hub", "yol": "/server-hub" }
+      ],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam taramayı aynı parametrelerle yeniden başlatır: her sunucuya bağlanır."
+    },
+    {
+      "id": "wds_ctg",
+      "ad": "WDS CTG envanteri",
+      "alan": "Envanter",
+      "playbooklar": ["bmw_inventory/wds_inventory/wds_ctg.yml"],
+      "tablolar": ["TBMWANS.WDS_CTG"],
+      "ekranlar": [{ "ad": "Envanter › tablo gezgini", "yol": "/envanter" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır."
+    },
+    {
+      "id": "wds_ihs",
+      "ad": "WDS IHS envanteri",
+      "alan": "Envanter",
+      "playbooklar": ["bmw_inventory/wds_inventory/wds_ihs.yml"],
+      "tablolar": ["TBMWANS.WDS_IHS"],
+      "ekranlar": [{ "ad": "Envanter › tablo gezgini", "yol": "/envanter" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır."
+    },
+    {
+      "id": "wds_jboss",
+      "ad": "WDS JBoss envanteri",
+      "alan": "Envanter",
+      "playbooklar": ["bmw_inventory/wds_inventory/wds_jboss.yml"],
+      "tablolar": ["TBMWANS.WDS_JBOSS"],
+      "ekranlar": [{ "ad": "Envanter › tablo gezgini", "yol": "/envanter" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır."
+    },
+    {
+      "id": "wds_nginx",
+      "ad": "WDS Nginx envanteri",
+      "alan": "Envanter",
+      "playbooklar": ["bmw_inventory/wds_inventory/wds_nginx.yml"],
+      "tablolar": ["TBMWANS.WDS_NGINX"],
+      "ekranlar": [{ "ad": "Envanter › tablo gezgini", "yol": "/envanter" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır."
+    },
+    {
+      "id": "wds_rha",
+      "ad": "WDS RHA envanteri",
+      "alan": "Envanter",
+      "playbooklar": ["bmw_inventory/wds_inventory/wds_rha.yml"],
+      "tablolar": ["TBMWANS.WDS_RHA"],
+      "ekranlar": [{ "ad": "Envanter › tablo gezgini", "yol": "/envanter" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır."
+    },
+    {
+      "id": "deployment_scripts_inventory",
+      "ad": "Deployment script envanteri",
+      "alan": "Denetim",
+      "playbooklar": [
+        "bmw_wds_scripts/deployment_scripts/check_deployment_scripts.yaml",
+        "bmw_inventory/deployment_scripts/check_deployment_scripts.yaml"
+      ],
+      "tablolar": ["TBMWANS.DeployScriptsInventory"],
+      "ekranlar": [{ "ad": "Denetim › Deployment Scripts", "yol": "/denetim" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır."
+    },
+    {
+      "id": "init_scripts_inventory",
+      "ad": "Init script envanteri",
+      "alan": "Denetim",
+      "playbooklar": ["bmw_wds_scripts/initialize/check_initialize.yaml"],
+      "tablolar": [
+        "TBMWANS.InitScriptsInventory",
+        "TBMWANS.InitScriptsInventory8",
+        "TBMWANS.InitScriptsDetail",
+        "TBMWANS.InitScriptsReference"
+      ],
+      "ekranlar": [{ "ad": "Denetim › Init Script", "yol": "/denetim" }],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır."
+    },
+    {
+      "id": "certificates_inventory",
+      "ad": "Sertifika envanteri",
+      "alan": "Sertifika",
+      "playbooklar": ["bmw_inventory/certificates_inventory/certificates_inventory.yaml"],
+      "tablolar": ["TBMWANS.BMW_Certificates_Inventory"],
+      "ekranlar": [
+        { "ad": "Denetim › Web-App", "yol": "/denetim" },
+        { "ad": "Retirement", "yol": "/retirement" }
+      ],
+      "zamanlama": "AWX zamanlaması (depoda yazmıyor)",
+      "bayatSaat": null,
+      "tetik": { "tur": "awx" },
+      "onay": "Son tam koşuyu aynı parametrelerle yeniden başlatır: web sunucularının hepsine bağlanır."
+    },
+    {
+      "id": "certificate_db_updater",
+      "ad": "Sertifika kaydı ekle / güncelle",
+      "alan": "Sertifika",
+      "playbooklar": ["bmw_certificates_folder/centric_certificate_db_updater.yml"],
+      "tablolar": ["TBMWANS.BMW_Certificates"],
+      "ekranlar": [],
+      "zamanlama": "Talep üzerine (AWX survey)",
+      "bayatSaat": null,
+      "tetik": {
+        "tur": "yok",
+        "sebep": "Bir tarama değil: her koşu survey'de girilen sertifikayı ekler ya da günceller."
+      }
+    },
+    {
+      "id": "crypto_hub_inventory",
+      "ad": "Crypto Hub envanteri",
+      "alan": "Crypto Hub",
+      "playbooklar": ["bmw_automation_folder/crypto_hub/crypto_hub_inventory.yml"],
+      "kayitAnahtari": "crypto_hub_inventory",
+      "tablolar": [
+        "TBMWANS.Crypto_Hub_Archives",
+        "TBMWANS.Crypto_Hub_ChartTags",
+        "TBMWANS.Crypto_Hub_Components",
+        "TBMWANS.Crypto_Hub_Notes",
+        "TBMWANS.Crypto_Hub_Releases"
+      ],
+      "ekranlar": [{ "ad": "Crypto Hub", "yol": "/crypto-hub" }],
+      "zamanlama": "Elle ya da Crypto Hub “Yeniden tara”",
+      "bayatSaat": null,
+      "tetik": {
+        "tur": "modul",
+        "ekran": "/crypto-hub",
+        "not": "Crypto Hub › “Yeniden tara”: kiracı seçilir; her kiracı ayrı taranır."
+      }
+    },
+    {
+      "id": "app_hub_ocp_filo",
+      "ad": "Application Hub OpenShift filo taraması",
+      "alan": "App Hub",
+      "playbooklar": ["bmw_portal/app_hub/app_hub_fleet.yml"],
+      "kayitAnahtari": "app_hub_ocp_filo",
+      "tablolar": ["Portal.app_hub_ocp_filo"],
+      "ekranlar": [
+        { "ad": "Application Hub", "yol": "/application-hub" },
+        { "ad": "Nginx Hub › SPA Uygulamaları", "yol": "/nginx-console" }
+      ],
+      "zamanlama": "Portal zamanlayıcısı, saatte bir (APP_HUB_FILO_ARALIK_DK)",
+      "bayatSaat": 3,
+      "tetik": {
+        "tur": "modul",
+        "ekran": "/application-hub",
+        "not": "Portal zamanlayıcısı saatte bir kendisi başlatır ve sonucu kendisi alır; elle tetik yok."
+      }
+    },
+    {
+      "id": "app_hub_ocp_canli",
+      "ad": "Application Hub canlı OpenShift okuması",
+      "alan": "App Hub",
+      "playbooklar": ["bmw_portal/app_hub/app_hub_ocp.yml"],
+      "kayitAnahtari": "app_hub_ocp_canli",
+      "tablolar": ["Portal.app_hub_ocp_canli"],
+      "ekranlar": [{ "ad": "Application Hub › uygulama detayı", "yol": "/application-hub" }],
+      "zamanlama": "Kullanıcı uygulama detayında canlı okuma istediğinde",
+      "bayatSaat": null,
+      "tetik": {
+        "tur": "yok",
+        "sebep": "Tek uygulama için kullanıcının istediği canlı okuma; uygulama detayında “Canlı oku”."
+      }
+    }
+  ]
+}

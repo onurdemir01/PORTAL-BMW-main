@@ -571,7 +571,7 @@ export default function Uygulama360Tab({
   const [hizli, setHizli] = useState<U360Hizli>('hepsi');
   const [ayrintili, setAyrintili] = useState(() => {
     try {
-      return window.localStorage.getItem(AYRINTILI_ANAHTAR) === '1';
+      return globalThis.localStorage.getItem(AYRINTILI_ANAHTAR) === '1';
     } catch {
       return false;
     }
@@ -606,7 +606,7 @@ export default function Uygulama360Tab({
     const y = !ayrintili;
     setAyrintili(y);
     try {
-      window.localStorage.setItem(AYRINTILI_ANAHTAR, y ? '1' : '0');
+      globalThis.localStorage.setItem(AYRINTILI_ANAHTAR, y ? '1' : '0');
     } catch {
       /* depolama kapali: tercih yalniz bu oturumda */
     }
