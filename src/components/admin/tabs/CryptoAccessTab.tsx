@@ -47,7 +47,9 @@ export default function CryptoAccessTab() {
           <br />
           <b>Production görüntüleme</b> yalnız Metaco production ortamlarının Indexer / Node
           değerlerini salt okunur açar; tek başına seçilirse kişi test ortamlarını ve işlemleri
-          görmez, değişiklik talebi açamaz.
+          görmez, değişiklik talebi açamaz. <b>Metaco</b> ya da <b>Indexer / Node</b> yetkisi olan
+          kişi production'ı da aynı şekilde salt okunur görür; yalnız Wyden yetkisi production'ı
+          açmaz.
           <br />
           Kaydı <b>kaldırmak</b> kişinin Crypto Hub erişimini tamamen kapatır. Grup için CN adı ya
           da tam DN girilebilir; eşleşme oturumdaki{' '}

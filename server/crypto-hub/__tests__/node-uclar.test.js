@@ -5,7 +5,7 @@
 // cagrisi birebir (password specField + launchOncesi kancasi), N9 sonuc taramasi (plan_sha kimligi,
 // tek kez kapatma), N10 erisim (node-only), N11 deger yalniz sifreli kolonda (pending_launch_json,
 // ansible_job_history, denetim, Smart, loglar duz deger gormez), N19 sifreli degerin omru, N10p prod
-// salt goruntuleme (yalniz cryptohub:prod:goruntule: prod'da okuma var, talep / islem / test yok).
+// salt goruntuleme (prod:goruntule ya da Metaco erisimi: prod'da okuma var, talep / islem / test yok).
 'use strict';
 
 const { test } = require('node:test');
@@ -541,9 +541,13 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
     const envs = r.body.apps[0].domains.flatMap((d) => d.envs);
     assert.ok(envs.every((e) => e.nodeOnly === true));
     assert.equal(envs.find((e) => e.key === 'metaco_das_test').nodeOpen, true);
-    assert.equal(envs.find((e) => e.key === 'metaco_das_prod').nodeOpen, false);
+    // Prod: mevcut Metaco erisimi salt goruntuleme acar (2026-12-10 ikinci karar; N10p).
+    assert.equal(envs.find((e) => e.key === 'metaco_das_prod').nodeOpen, true);
+    assert.equal(envs.find((e) => e.key === 'metaco_das_prod').prodView, true);
     r = await h.istek('GET', '/tenants', K.metacocu);
-    assert.ok(r.body.apps[0].domains[0].envs.every((e) => e.nodeOnly === false));
+    const mEnvs = r.body.apps[0].domains.flatMap((d) => d.envs);
+    assert.ok(mEnvs.filter((e) => !e.production).every((e) => e.nodeOnly === false));
+    assert.ok(mEnvs.filter((e) => e.prodView).every((e) => e.nodeOnly === true));
     r = await h.istek('GET', '/tenants', K.yetkisiz);
     assert.deepEqual(r.body.apps, []);
     r = await h.istek('GET', '/tenants', K.wydenci);
@@ -583,13 +587,18 @@ test('N10 erisim: node-only kullanici yalniz node uclari; /tenants isaretleri; i
     r = await h.istek('GET', `/nodes?tenant=${T}`, K.wydenci);
     assert.equal(r.status, 403);
     assert.equal(r.body.blocked, 'node_okuma_yetki_yok');
-    // Node yetkisi prod'u ACMAZ (2026-12-10): prod okumasi yalniz cryptohub:prod:goruntule ile.
-    r = await h.istek('GET', '/nodes?tenant=metaco_das_prod', K.nodecu);
-    assert.equal(r.status, 403);
-    assert.equal(r.body.blocked, 'node_prod_yetki_yok');
-    r = await h.istek('GET', '/nodes?tenant=metaco_das_prod', K.metacocu);
-    assert.equal(r.status, 403);
-    assert.equal(r.body.blocked, 'node_prod_yetki_yok');
+    // Mevcut Metaco erisimi (node / app:metaco) prod'u SALT GORUNTULEME acar (kullanici,
+    // 2026-12-10 ikinci karar); talep yine yok. Yalniz Wyden ya da yetkisiz: prod kapali.
+    for (const kim of [K.nodecu, K.metacocu]) {
+      r = await h.istek('GET', '/nodes?tenant=metaco_das_prod', kim);
+      assert.equal(r.status, 200, `${kim.username}: ${JSON.stringify(r.body)}`);
+      assert.equal(r.body.yetki.talep, false, `${kim.username}: prod'da talep sunuldu`);
+    }
+    for (const kim of [K.wydenci, K.yetkisiz]) {
+      r = await h.istek('GET', '/nodes?tenant=metaco_das_prod', kim);
+      assert.equal(r.status, 403, kim.username);
+      assert.equal(r.body.blocked, 'node_prod_yetki_yok', kim.username);
+    }
 
     // isErisimKarari node dali yalniz node islerinde
     const RES = h.RES;
@@ -1186,11 +1195,26 @@ test('N10p prod salt goruntuleme: yalniz okuma; talep, /ops, /overview ve test o
       assert.equal(e.nodeOnly, true, `${e.key}: prod'da Indexer / Node disi sekme acik`);
       assert.equal(e.nodeOpen, true, e.key);
     }
-    // Test yetkilisi prod yetkisi olmadan prod'u kapali gorur (eski davranis).
-    r = await h.istek('GET', '/tenants', K.metacocu);
-    const mEnvs = r.body.apps[0].domains.flatMap((d) => d.envs);
-    assert.equal(mEnvs.find((e) => e.key === P).open, false);
-    assert.equal(mEnvs.find((e) => e.key === P).prodView, undefined);
+    // Mevcut Metaco erisimi olan (app:metaco / node) prod'u da salt goruntuleme gorur; kendi test
+    // ortamlari eskisi gibi tam sekmeli kalir. Yalniz Wyden yetkilisine Metaco dali hic donmez.
+    for (const kim of [K.metacocu, K.nodecu]) {
+      r = await h.istek('GET', '/tenants', kim);
+      const mEnvs = r.body.apps.find((a) => a.app === 'metaco').domains.flatMap((d) => d.envs);
+      for (const k of ['metaco_das_prod', 'metaco_das_prod_ank', 'metaco_gar_prod']) {
+        const e = mEnvs.find((x) => x.key === k);
+        assert.equal(e?.prodView, true, `${kim.username}/${k}: prod salt goruntuleme yok`);
+        assert.equal(e.nodeOnly, true, `${kim.username}/${k}: prod'da Indexer / Node disi sekme`);
+      }
+      const test = mEnvs.find((x) => x.key === T);
+      assert.equal(test.prodView, undefined, `${kim.username}: test ortami prodView oldu`);
+      assert.equal(test.nodeOnly, kim === K.nodecu, `${kim.username}: test sekmeleri degisti`);
+    }
+    r = await h.istek('GET', '/tenants', K.wydenci);
+    assert.deepEqual(
+      r.body.apps.map((a) => a.app),
+      ['wyden'],
+      'yalniz Wyden yetkilisine Metaco prod dondu'
+    );
 
     // Okuma: /nodes + /node-read + yoklama acik; talep yetkisi YOK.
     r = await h.istek('GET', `/nodes?tenant=${P}`, K.prodcu);
@@ -1275,6 +1299,13 @@ test('N10p prod salt goruntuleme: yalniz okuma; talep, /ops, /overview ve test o
         confirmed: true
       });
       assert.equal(r.status, 403, `/ops ${action} prod goruntuleyiciye acildi`);
+      r = await h.istek('POST', '/ops', K.metacocu, {
+        tenant: P,
+        action,
+        targets: ['deployment/x'],
+        confirmed: true
+      });
+      assert.equal(r.status, 403, `/ops ${action} prod'da Metaco yetkilisine acildi`);
     }
     r = await h.istek('GET', `/overview?tenant=${P}`, K.prodcu);
     assert.equal(r.status, 403);

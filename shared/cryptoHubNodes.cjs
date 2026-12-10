@@ -44,7 +44,7 @@ const NODE_PROD_ACIK = Object.freeze([]);
 // verdigim ekipler yalniz env degerlerine bakmak istiyor, en kisitli izin"). Bu kiracilarda
 // YALNIZ node_env_get (Indexer / Node okuma) acilir; talep / node_change NODE_PROD_ACIK'a bagli
 // kalir (bos). Ikinci anahtar tenants.yml `node_okuma_acik: true` (capraz bekci CHN9b). Kullanici
-// kapisi ayri oge `cryptohub:prod:goruntule` (index.cjs prodYetkisi).
+// kapisi index.cjs prodYetkisi: `cryptohub:prod:goruntule` ya da Metaco / node yetkisi.
 const NODE_PROD_OKUMA = Object.freeze([
   'metaco_das_prod',
   'metaco_das_prod_ank',

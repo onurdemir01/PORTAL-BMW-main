@@ -126,11 +126,19 @@ test('UE7 Admin ekrani sekmeyi tanitiyor (gorunurluk motorundan yonetilebilsin)'
 test('UE9 prod salt goruntuleme AYRI oge, fail-closed; seed varsayilan kapali (2026-12-10)', () => {
   const i = SRC.indexOf('async function prodYetkisi');
   assert.ok(i > 0, 'prodYetkisi yok');
-  const blok = SRC.slice(i, i + 500);
+  const blok = SRC.slice(i, i + 600);
+  // 2026-12-10 ikinci karar: prod okumasi ayri oge YA DA mevcut Metaco erisimiyle; Wyden YOK.
+  const liste = /const PROD_OKUMA_OGELERI = \[([^\]]*)\]/.exec(SRC);
+  assert.ok(liste, 'PROD_OKUMA_OGELERI yok');
+  assert.deepEqual(
+    [...liste[1].matchAll(/'([^']+)'/g)].map((m) => m[1]),
+    ['cryptohub:prod:goruntule', 'cryptohub:app:metaco', 'cryptohub:node:degistir'],
+    'prod okuma ogeleri degisti (Wyden ya da baska oge prod acmamali)'
+  );
   assert.match(
     blok,
-    /canSeeKayitli\(getRequestUser\(req\) \|\| \{\}, 'cryptohub:prod:goruntule'\)\) === true/,
-    'prod yetkisi ayri ogeye SIKI sorulmuyor (kayitsiz oge acik sayilir)'
+    /for \(const oge of PROD_OKUMA_OGELERI\)[\s\S]*?\(await canSeeKayitli\(user, oge\)\) === true/,
+    'prod yetkisi ogelere SIKI sorulmuyor (kayitsiz oge acik sayilir)'
   );
   assert.doesNotMatch(blok, /canSee\(/, 'prod yetkisi gevsek canSee ile soruluyor');
   assert.match(blok, /catch \{\s*return false;/, 'motor hatasinda prod yetkisi VERILIYOR olabilir');

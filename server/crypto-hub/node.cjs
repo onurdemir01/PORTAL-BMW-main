@@ -1557,8 +1557,8 @@ async function nodeSonuclariniTara() {
 /**
  * Okuma kapisi. Hata govdesi ya da null.
  *   test kiracisi: app:metaco ya da node yetkisi + kiraci acik.
- *   prod kiracisi (2026-12-10 salt goruntuleme): YALNIZ `cryptohub:prod:goruntule` (prodGorunen) +
- *   kiraci NODE_PROD_OKUMA'da. app:metaco / node yetkisi prod'u ACMAZ; prod yetkisi de test'i acmaz.
+ *   prod kiracisi (2026-12-10 salt goruntuleme): YALNIZ prodGorunen (index.cjs prodYetkisi) +
+ *   kiraci NODE_PROD_OKUMA'da. Prod yetkisi test'i acmaz.
  */
 function okumaKarari({ tenant, gorunen, nodeGorunen, prodGorunen }) {
   if (!tenant) {

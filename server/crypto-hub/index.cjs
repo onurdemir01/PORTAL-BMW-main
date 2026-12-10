@@ -976,16 +976,29 @@ function initCryptoHub(app) {
     }
   }
 
-  // PROD SALT GORUNTULEME (kullanici, 2026-12-10): ayri oge `cryptohub:prod:goruntule`. Tek basina
-  // (sayfa kurali + bu oge) Metaco production kiracilarinda YALNIZ Indexer / Node okumasini acar;
-  // test kiracilarini, /ops'u, /overview'u ve talebi ACMAZ. app:metaco / node yetkisi de prod'u
-  // acmaz (node.cjs okumaKarari). Motor okunamazsa false (fail-closed).
+  // PROD SALT GORUNTULEME (kullanici, 2026-12-10): Metaco production kiracilarinda YALNIZ
+  // Indexer / Node okumasi; test kiracilarini, /ops'u, /overview'u ve talebi ACMAZ.
+  // Kimler (kullanici, 2026-12-10 ikinci karar: "CryptoHub'a bakma yetkisi olan herkes"):
+  // ayri oge `cryptohub:prod:goruntule` YA DA mevcut Metaco erisimi (app:metaco / node yetkisi).
+  // Yalniz Wyden yetkilisi prod'u GORMEZ (Metaco verisi; ekip ayrimi 2026-10-01).
+  // Motor okunamazsa false (fail-closed).
+  const PROD_OKUMA_OGELERI = [
+    'cryptohub:prod:goruntule',
+    'cryptohub:app:metaco',
+    'cryptohub:node:degistir'
+  ];
   async function prodYetkisi(req) {
     try {
       // Siki: kayitsiz oge (seed yazilamadi / Admin sildi) GIZLI; canSee kayitsizi acik sayardi.
       const { canSeeKayitli } = require('../auth/visibility.cjs');
       const { getRequestUser } = require('../auth/utils.cjs');
-      return (await canSeeKayitli(getRequestUser(req) || {}, 'cryptohub:prod:goruntule')) === true;
+      const user = getRequestUser(req) || {};
+      for (const oge of PROD_OKUMA_OGELERI) {
+        if ((await canSeeKayitli(user, oge)) === true) {
+          return true;
+        }
+      }
+      return false;
     } catch {
       return false;
     }

@@ -144,7 +144,10 @@ Metaco prod kiracılarında Indexer / Node **okumasıdır** (`node_env_get`, mas
 
 * Yetki: ayrı öğe `cryptohub:prod:goruntule` (Admin › Crypto Hub Erişimi › "Production
   görüntüleme"). Tek başına verilir; kişi yalnız prod ortamlarını, yalnız Indexer / Node
-  sekmesiyle görür. `app:metaco` / `node` yetkisi prod'u **açmaz**, prod yetkisi test'i açmaz.
+  sekmesiyle görür. Kullanıcı kararı (aynı gün, ikinci): Crypto Hub'a zaten bakan herkes
+  prod'u da görsün; bu yüzden `app:metaco` ya da `node` yetkisi de prod salt görüntülemeyi
+  **açar** (`index.cjs` `PROD_OKUMA_OGELERI`, bekçi UE9 / N10p). Yalnız Wyden yetkisi açmaz
+  (Metaco verisi, ekip ayrımı). Prod yetkisi test'i açmaz.
   Motor okunamazsa kapalı; öğe kaydı yoksa (seed yazılamadı, Admin sildi) da kapalı:
   `canSeeKayitli` (genel `canSee` kayıtsız öğeyi açık sayar). Admin muafiyeti diğer öğelerdeki
   gibi geçerli.
@@ -525,7 +528,7 @@ da oc komut satırına girmez (playbook stdin'le 0600 dosyaya yazar, betik okur 
 ### 10.6 Production
 
 Faz 1'de prod (İstanbul, Ankara, GAR) talep **kapalı**; okuma 2026-12-10'dan beri yalnız
-`cryptohub:prod:goruntule` yetkisiyle açık (bölüm 4, "Production salt görüntüleme"; anahtarlar
+`cryptohub:prod:goruntule` ya da Metaco / node yetkisiyle açık (bölüm 4, "Production salt görüntüleme"; anahtarlar
 `NODE_PROD_OKUMA` + `node_okuma_acik`, bekçi CHN9b). Talep açılışı İKİ anahtarla birlikte
 yapılır: `shared/cryptoHubNodes.cjs` `NODE_PROD_ACIK` listesine kiracı anahtarı + Ansible
 `vars/tenants.yml` `node_degisikligi_acik: true` (ZIP). `PRODUCTION_ENABLED` ve
