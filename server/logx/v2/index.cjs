@@ -234,7 +234,9 @@ async function finalizeIfNeeded(requestRow, jobBefore, jobAfter) {
         const neden =
           jobAfter.jobType === 'ocp_discover_fetch' &&
           require('./ocp-fetch-sonuc.cjs').hataMetni(art);
-        const errorMessage = neden || jobAfter.errorMessage || 'Transfer başarısız oldu.';
+        const sebep = neden || jobAfter.errorMessage || 'Transfer başarısız oldu.';
+        // AWX'teki kopya eskiyse once o soylenir: asagidaki neden repoda coktan duzeltilmis olabilir.
+        const errorMessage = [jobAfter.bayatKopyaUyarisi, sebep].filter(Boolean).join(' ');
         await requests.updateRequest(requestRow.request_id, { state: 'failed', errorMessage });
       }
       break;

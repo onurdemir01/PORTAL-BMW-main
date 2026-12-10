@@ -344,3 +344,157 @@ test('uygulama listesi de ayni sozlesmeyi tasir', async () => {
     assert.deepEqual(out.unreadableSources, ['inventory']);
   });
 });
+
+// ── Ayni ad, birden cok tip (2026-12-10) ────────────────────────────────────────────
+// Uretim: taranmis bir namespace'te Service `fx-engine-middleware` uygulamayi "Ag objeleri"ne
+// tasidi (ad basina son onbellek satiri kazaniyordu); kullanici yalniz eski podlari secebildi.
+//   OK1 envanterin Unknown'u + taramanin Service / Route'u -> uygulama kalir, tipler birlesik
+//   OK2 Deployment + Service (onbellekte siralama: deployment < route < service) -> Deployment
+//   OK3 yalniz ag objesi -> ag objesi kalir; pod -> pod; ad basina TEK kayit (ScaleX sozlesmesi)
+//   OK4 tarama onbelleginin tazeligi envanterden ayri (`kesif`)
+const uygulamaKayit = (kind, name, ek = {}) => ({ kind, name, replicas: null, ...ek });
+
+test('OK1 envanterin Unknown kaydi + taramanin Service / Route kaydi -> uygulama', async () => {
+  await withSources(
+    {
+      inv: {
+        apps: {
+          items: [uygulamaKayit('Unknown', 'fx-api')],
+          cached: true,
+          fetchedAt: '2026-12-10T06:00:00Z',
+          stale: false
+        }
+      },
+      cached: {
+        apps: {
+          c1: {
+            items: [uygulamaKayit('Route', 'fx-api'), uygulamaKayit('Service', 'fx-api')],
+            cached: true,
+            fetchedAt: '2026-12-01T06:00:00Z',
+            stale: true
+          }
+        }
+      }
+    },
+    async () => {
+      const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });
+      assert.equal(out.items.length, 1, 'ad basina tek kayit');
+      assert.equal(out.items[0].kind, 'Unknown', 'Service uygulamayi ag objesine cevirdi');
+      assert.deepEqual(out.items[0].kinds, ['Unknown', 'Route', 'Service']);
+    }
+  );
+});
+
+test('OK2 Deployment + Service ayni ad -> Deployment (replica korunur)', async () => {
+  await withSources(
+    {
+      cached: {
+        apps: {
+          c1: {
+            items: [
+              uygulamaKayit('Deployment', 'fx-api', { replicas: 2 }),
+              uygulamaKayit('Route', 'fx-api'),
+              uygulamaKayit('Service', 'fx-api')
+            ],
+            cached: true,
+            fetchedAt: '2026-12-10T06:00:00Z',
+            stale: false
+          }
+        }
+      }
+    },
+    async () => {
+      const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });
+      assert.deepEqual(
+        out.items.map((i) => [i.name, i.kind, i.replicas]),
+        [['fx-api', 'Deployment', 2]]
+      );
+      assert.deepEqual(out.items[0].kinds, ['Deployment', 'Route', 'Service']);
+    }
+  );
+});
+
+test('OK3 yalniz ag objesi ag objesi kalir; pod pod; tekil ad', () => {
+  const birlestir = (...kayitlar) =>
+    kayitlar.reduce((acc, k) => catalog.kayitBirlestir(acc, k), undefined);
+  assert.equal(
+    birlestir(uygulamaKayit('Service', 'a'), uygulamaKayit('Route', 'a')).kind,
+    'Service'
+  );
+  assert.equal(birlestir(uygulamaKayit('Service', 'p'), uygulamaKayit('Pod', 'p')).kind, 'Pod');
+  assert.equal(birlestir(uygulamaKayit('Pod', 'p'), uygulamaKayit('Service', 'p')).kind, 'Pod');
+  const isYuku = birlestir(
+    uygulamaKayit('StatefulSet', 's', { replicas: 3 }),
+    uygulamaKayit('Unknown', 's')
+  );
+  assert.deepEqual(
+    [isYuku.kind, isYuku.replicas],
+    ['StatefulSet', 3],
+    'zengin kayit yalin Unknown ile ezildi'
+  );
+  const envanterOnce = birlestir(
+    uygulamaKayit('Unknown', 'd'),
+    uygulamaKayit('Deployment', 'd', { replicas: 4 })
+  );
+  assert.deepEqual([envanterOnce.kind, envanterOnce.replicas], ['Deployment', 4]);
+});
+
+test('OK4 tarama onbelleginin tazeligi envanterden ayri', async () => {
+  await withSources(
+    {
+      inv: {
+        apps: {
+          items: [uygulamaKayit('Unknown', 'a')],
+          cached: true,
+          fetchedAt: '2026-12-10T06:00:00Z',
+          stale: false
+        }
+      },
+      cached: {
+        apps: {
+          c1: {
+            items: [uygulamaKayit('Pod', 'a-1')],
+            cached: true,
+            fetchedAt: '2026-12-01T06:00:00Z',
+            stale: true
+          },
+          c2: {
+            items: [uygulamaKayit('Pod', 'a-2')],
+            cached: true,
+            fetchedAt: '2026-12-02T06:00:00Z',
+            stale: false
+          }
+        }
+      }
+    },
+    async () => {
+      const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });
+      assert.deepEqual(out.kesif, { fetchedAt: '2026-12-02T06:00:00.000Z', stale: true });
+      assert.equal(
+        out.fetchedAt,
+        '2026-12-10T06:00:00.000Z',
+        'genel rozet en yeni kaynagi gosterir'
+      );
+    }
+  );
+  await withSources(
+    {
+      inv: {
+        apps: {
+          items: [uygulamaKayit('Unknown', 'a')],
+          cached: true,
+          fetchedAt: null,
+          stale: false
+        }
+      }
+    },
+    async () => {
+      const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });
+      assert.deepEqual(
+        out.kesif,
+        { fetchedAt: null, stale: false },
+        'taranmamis namespace bayat sayildi'
+      );
+    }
+  );
+});

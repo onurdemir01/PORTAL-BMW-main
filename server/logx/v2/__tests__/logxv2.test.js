@@ -336,6 +336,32 @@ test('jobs.pollJob(): job terminal ama artifacts.logx_result YOKSA hata mesajıy
   );
 });
 
+// Uretim (2026-12-10, AWX #51515): AWX'teki bayat kopya `logx_result` yayinladi ama arsiv uretemedi;
+// "kopya eski" uyarisi yalniz SONUCSUZ iste eklendigi icin kullanici repoda coktan duzeltilmis hatayi gordu.
+test('jobs.pollJob(): sonuc VARKEN de bayat kopya uyarisi doner; guncel kopyada doner null', async (t) => {
+  const P = 'bmw_portal/logx/ocp/logx_ocp_discover_fetch.yml';
+  const guncel = require('../../../ansible/paths.cjs').expectedRevisionFor(P);
+  assert.ok(guncel, 'fetch playbook damgali olmali');
+  let damga = 'e1d4c9b84c';
+  t.mock.method(runner, 'getJobStatusOnServer', async () => ({
+    status: 'successful',
+    playbook: P,
+    artifacts: {
+      logx_playbook_revision: damga,
+      logx_result: { overall_status: 'failed', staging_error: 'arsiv yok' }
+    }
+  }));
+  t.mock.method(db, 'query', async (sql, params) => ({
+    rows: [{ id: 1, status: 'successful', artifacts_json: params[1], error_message: params[2] }]
+  }));
+  const job = { id: 1, status: 'running', awxServerId: 1, awxJobId: 51515 };
+  const eski = await jobs.pollJob(job);
+  assert.match(eski.bayatKopyaUyarisi, /AWX'teki playbook kopyası eski \(AWX: e1d4c9b84c/);
+  assert.equal(eski.errorMessage, null, 'sonuclu is hata metni tasimaz; uyari ayri alanda');
+  damga = guncel;
+  assert.equal((await jobs.pollJob(job)).bayatKopyaUyarisi, null, 'guncel kopya suclandi');
+});
+
 // ── Kullaniciya gosterilen hata metni: teknik jargon YOK, is no VAR ──────────────
 // Son kullanici Ansible/AWX bilmek zorunda degil; teknik ayrinti ayri alanda tasinir.
 

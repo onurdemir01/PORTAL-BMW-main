@@ -671,6 +671,9 @@ export interface CachedList<T> {
    *  fark rozetle belirtilir; cluster süzgeci de bunun üzerinden çalışır. Anahtar yoksa
    *  üyelik bilinmiyor demektir — süzgeç o satırı GİZLEMEZ (bilgisizlik ≠ yokluk). */
   clusters?: Record<string, string[]>;
+  /** SADECE uygulama listesinde: yalnız TARAMA önbelleğinin tazeliği (envanter hariç). Bayatsa
+   *  sihirbaz taramayı kendisi yeniler (pod adları değişmiş olabilir). */
+  kesif?: { fetchedAt: string | null; stale: boolean };
   /** SADECE uygulama listesinde: bu namespace en son ne zaman tarandı (hiç taranmadıysa null). */
   scannedAt?: string | null;
   /** Tarandı ve GERÇEKTEN boş çıktı. Sihirbaz bu durumda otomatik tarama yapmaz —
@@ -690,6 +693,8 @@ export interface OcpFetchTarget {
 
 export interface OcpAppItem {
   kind: string;
+  /** Aynı adın bütün tipleri (Deployment + Service + Route); `kind` en güçlü roldür (ocp-catalog.cjs). */
+  kinds?: string[];
   name: string;
   replicas: number | null;
   image: string | null;

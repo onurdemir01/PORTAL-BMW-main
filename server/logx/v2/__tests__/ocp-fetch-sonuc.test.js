@@ -69,6 +69,7 @@ test('OF4 finalize ocp_discover_fetch arsivsiz durumda nedeni yazar', () => {
   );
   assert.match(
     s,
-    /const errorMessage = neden \|\| jobAfter\.errorMessage \|\| 'Transfer başarısız oldu\.';\s*await requests\.updateRequest\(requestRow\.request_id, \{ state: 'failed', errorMessage \}\)/
+    // 2026-12-10: AWX'teki kopya eskiyse uyari nedenin ONUNE eklenir (davranis: is-sonu-rotalari IS6b).
+    /const sebep = neden \|\| jobAfter\.errorMessage \|\| 'Transfer başarısız oldu\.';[\s\S]{0,200}?const errorMessage = \[jobAfter\.bayatKopyaUyarisi, sebep\]\.filter\(Boolean\)\.join\(' '\);\s*await requests\.updateRequest\(requestRow\.request_id, \{ state: 'failed', errorMessage \}\)/
   );
 });
