@@ -363,15 +363,7 @@ function Picker({
                 icon={<DomainIcon domain={dom.domain} app={app.app} className="h-8 w-8" />}
                 title={e.label}
                 sub={e.cluster}
-                meta={
-                  e.open === false
-                    ? 'şimdilik kapalı'
-                    : e.prodView
-                      ? 'salt görüntüleme · Indexer / Node'
-                      : e.ready
-                        ? e.namespace || ''
-                        : 'yapılandırma eksik'
-                }
+                meta={ortamAltMetni(e)}
                 tone={e.production ? 'prod' : undefined}
                 closed={e.open === false || (e.nodeOnly === true && e.nodeOpen === false)}
                 onClick={() => onPick(e)}
@@ -992,6 +984,25 @@ function findCryptoScope(tenantKey: string, apps: CryptoApp[] | null) {
 }
 
 // ── Sayfa ─────────────────────────────────────────────────────────────────────────────
+/** Ortam kartının alt satırı: kapalı / salt görüntüleme / namespace / yapılandırma eksik. */
+function ortamAltMetni(e: {
+  open?: boolean;
+  prodView?: boolean;
+  ready?: boolean;
+  namespace?: string | null;
+}): string {
+  if (e.open === false) {
+    return 'şimdilik kapalı';
+  }
+  if (e.prodView) {
+    return 'salt görüntüleme · Indexer / Node';
+  }
+  if (e.ready) {
+    return e.namespace || '';
+  }
+  return 'yapılandırma eksik';
+}
+
 export default function CryptoHubPage() {
   const { addJob } = useJobTracker();
   // Düğmeyi gizlemek güvenlik sınırı değildir: /smart-config uçları ayrıca requireAdmin ister.
