@@ -15,6 +15,7 @@ import {
   ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { GuncellemeRozeti } from './GuncellemeRozeti';
+import { useOnay } from './OnayPenceresi';
 import { fmtDateTime } from '@/utils/datetime';
 import { useVeriIsleri } from '@/hooks/useVeriIsleri';
 import { tetikEngeli, useVeriIsiTetik, type TetikDurumu } from '@/hooks/useVeriIsiTetik';
@@ -78,7 +79,8 @@ function TetikNotu({ d }: Readonly<{ d: TetikDurumu }>) {
 }
 
 export function Calistir({ is }: Readonly<{ is: VeriIsi }>) {
-  const { durum, calistir, onayPenceresi } = useVeriIsiTetik(is);
+  const { onayla, onayPenceresi } = useOnay();
+  const { durum, calistir } = useVeriIsiTetik(is, onayla);
   const engel = tetikEngeli(is);
   const mesgul = durum.tur === 'basliyor' || durum.tur === 'izleniyor';
   return (

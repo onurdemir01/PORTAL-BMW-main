@@ -189,7 +189,7 @@ const SECTIONS: { title: string; icon: React.ElementType; ids: TabId[] }[] = [
   {
     title: 'Otomasyon',
     icon: CommandLineIcon,
-    ids: ['playbooks', 'veriisleri', 'sstasima', 'ansible', 'logxv2', 'logx', 'scalex']
+    ids: ['playbooks', 'sstasima', 'ansible', 'logxv2', 'logx', 'scalex', 'veriisleri']
   },
   { title: 'Kayıtlar', icon: ArchiveBoxIcon, ids: ['audit', 'smarttickets', 'dbbackup'] },
   { title: 'Sistem', icon: CogIcon, ids: ['system', 'kurumayari', 'branding'] }

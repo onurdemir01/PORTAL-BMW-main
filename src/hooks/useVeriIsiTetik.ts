@@ -3,7 +3,7 @@
 // Sunucu son TAM koşuyu aynı parametrelerle yeniden başlatır (AWX relaunch); onay penceresi hangi koşunun
 // yeniden başlatılacağını söyler. İş bitince paylaşılan liste düşürülür, şeritler yeni durumu okur.
 import { useEffect, useState } from 'react';
-import { useOnay } from '@/components/common/OnayPenceresi';
+import type { OnaySecenekleri } from '@/components/common/OnayPenceresi';
 import { fmtDateTime } from '@/utils/datetime';
 import {
   BITMIS_DURUMLAR,
@@ -53,8 +53,8 @@ export function tetikEngeli(is: VeriIsi): string | null {
   return null;
 }
 
-export function useVeriIsiTetik(is: VeriIsi) {
-  const { onayla, onayPenceresi } = useOnay();
+/** `onayla`: cagiran bilesenin `useOnay()`i; onay penceresini o bilesen cizer (ON2). */
+export function useVeriIsiTetik(is: VeriIsi, onayla: (s: OnaySecenekleri) => Promise<boolean>) {
   const [durum, setDurum] = useState<TetikDurumu>({ tur: 'bos' });
   const izlenen = durum.tur === 'izleniyor' ? durum.jobId : null;
 
@@ -112,5 +112,5 @@ export function useVeriIsiTetik(is: VeriIsi) {
     }
   };
 
-  return { durum, calistir, onayPenceresi };
+  return { durum, calistir };
 }

@@ -475,9 +475,10 @@ function hataYaniti(res, e) {
  */
 function routerKur(vi, auth) {
   const express = require('express');
+  const { requireAuth, requireAdmin } = auth;
   const router = express.Router();
   router.use(express.json({ limit: '16kb' }));
-  router.use(auth.requireAuth);
+  router.use(requireAuth);
   const yonetici = (req) => auth.kullanici(req)?.role === 'Admin';
 
   router.get('/', async (req, res) => {
@@ -489,21 +490,21 @@ function routerKur(vi, auth) {
       hataYaniti(res, e);
     }
   });
-  router.post('/:id/calistir', auth.requireAdmin, async (req, res) => {
+  router.post('/:id/calistir', requireAdmin, async (req, res) => {
     try {
       res.json({ ok: true, ...(await vi.calistir(String(req.params.id), req)) });
     } catch (e) {
       hataYaniti(res, e);
     }
   });
-  router.get('/:id/is/:jobId', auth.requireAdmin, async (req, res) => {
+  router.get('/:id/is/:jobId', requireAdmin, async (req, res) => {
     try {
       res.json({ ok: true, ...(await vi.isDurumu(String(req.params.id), req.params.jobId)) });
     } catch (e) {
       hataYaniti(res, e);
     }
   });
-  router.put('/:id/sablon', auth.requireAdmin, async (req, res) => {
+  router.put('/:id/sablon', requireAdmin, async (req, res) => {
     try {
       res.json({ ok: true, ...(await vi.sablonSabitle(String(req.params.id), req.body, req)) });
     } catch (e) {
