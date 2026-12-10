@@ -222,7 +222,16 @@ test('EP5 "Hicbir arsiv" mesaji bos ayrinti birakmaz: yol, stat ve arsiv mesaji 
       ]
     },
     staging_archive_results: {
-      results: [{ item: { archive_name: 'c1__ns1__payment__a1.zip' }, msg: 'Permission denied' }]
+      // command modulu sonucu (2026-12-09): basari rc 0 (yazilmaz), hata rc != 0 + stderr; ikisi de verilir.
+      results: [
+        { item: { archive_name: 'c1__ns1__fx__a1.zip' }, rc: 0, stderr: '' },
+        {
+          item: { archive_name: 'c1__ns1__payment__a1.zip' },
+          rc: 1,
+          stderr: 'PermissionError: [Errno 13] Permission denied\n',
+          msg: 'non-zero return code'
+        }
+      ]
     }
   });
   if (!r) {
@@ -234,5 +243,9 @@ test('EP5 "Hicbir arsiv" mesaji bos ayrinti birakmaz: yol, stat ve arsiv mesaji 
     r.mesaj,
     /fallback \/tmp\/logx-v2-fallback\/c1__ns1__payment__a1\.zip var=True boyut=0/
   );
-  assert.match(r.mesaj, /arsiv c1__ns1__payment__a1\.zip: Permission denied/);
+  assert.match(
+    r.mesaj,
+    /arsiv c1__ns1__payment__a1\.zip: PermissionError: \[Errno 13\] Permission denied;/
+  );
+  assert.doesNotMatch(r.mesaj, /c1__ns1__fx__a1/, 'basarili arsiv hata diye yazildi');
 });
