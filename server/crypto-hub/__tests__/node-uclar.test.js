@@ -633,7 +633,10 @@ test('N10b okuma uclari: launch, ayni okuma tekrar, sonuc bellege; is gecmisi ad
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.devam, false);
     const jobId = r.body.jobId;
-    assert.deepEqual(h.d.launches[0].extraVars, {
+    // Tikla-goster (2026-12-10): tek seferlik ACIK anahtar (DER base64); ayrintisi node-goster.test.js.
+    const { crypto_hub_node_reveal_pub_b64: pub, ...ev } = h.d.launches[0].extraVars;
+    assert.match(pub, /^[A-Za-z0-9+/]{500,}={0,2}$/);
+    assert.deepEqual(ev, {
       crypto_hub_tenant: T,
       crypto_hub_action: 'node_env_get',
       crypto_hub_targets: '',
@@ -1227,7 +1230,9 @@ test('N10p prod salt goruntuleme: yalniz okuma; talep, /ops, /overview ve test o
     assert.equal(r.body.yetki.talep, false, 'prod salt goruntulemede talep yetkisi sunuldu');
     r = await h.istek('POST', '/node-read', K.prodcu, { tenant: P });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual(h.d.launches[0].extraVars, {
+    const { crypto_hub_node_reveal_pub_b64: pub, ...ev } = h.d.launches[0].extraVars;
+    assert.match(pub, /^[A-Za-z0-9+/]{500,}={0,2}$/);
+    assert.deepEqual(ev, {
       crypto_hub_tenant: P,
       crypto_hub_action: 'node_env_get',
       crypto_hub_targets: '',

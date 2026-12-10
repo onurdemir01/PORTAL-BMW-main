@@ -16,6 +16,9 @@
 //   U9 OCO (D8): Gerekçe adımında zorunlu alan, doğrulama, pencere özeti, engel metinleri, sunucu reddinde
 //      adıma dönüş; takipte "Onaylandı, pencere bekleniyor"; Smart penceresinde "Test ortamlarında OCO iste";
 //      pencere kararı doğrulama anının saatiyle verilir, pencere açıkken saat yenilenir
+//   U10 tıkla-göster (2026-12-10): düğme yalnız `acilabilir` grupta; Göster -> düz değer (açılamayan
+//      env durum metniyle); Gizle ve 60 sn -> değer DOM'dan kalkar; değer storage / console'a
+//      yazılmaz; sunucu reddi metni; gösterim kapalıysa neden notu
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { act, render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
@@ -42,6 +45,7 @@ const m = vi.hoisted(() => ({
   smartAyar: vi.fn(),
   smartAyarKaydet: vi.fn(),
   smartAyarOnizle: vi.fn(),
+  reveal: vi.fn(),
   flowMeta: vi.fn(),
   ocoValidate: vi.fn(),
   tenants: vi.fn(),
@@ -59,7 +63,8 @@ vi.mock('@/api/cryptoHubApi', () => ({
     smartOnizle: m.smartOnizle,
     smartAyar: m.smartAyar,
     smartAyarKaydet: m.smartAyarKaydet,
-    smartAyarOnizle: m.smartAyarOnizle
+    smartAyarOnizle: m.smartAyarOnizle,
+    reveal: m.reveal
   },
   cryptoHubApi: {
     tenants: m.tenants,
@@ -348,7 +353,7 @@ describe('U1 liste', () => {
     render(<NodePanel tenantKey="metaco_das_prod" />);
     expect(
       await screen.findByText(
-        'Production salt görüntüleme: değerler maskeli gösterilir, bu ortamda değişiklik talebi açılamaz.'
+        'Production salt görüntüleme: değerler maskeli gösterilir ("Değerleri göster" ile açılır, denetime yazılır); bu ortamda değişiklik talebi açılamaz.'
       )
     ).toBeTruthy();
     expect(m.nodes).toHaveBeenCalled();
@@ -1533,6 +1538,132 @@ describe('U6 görünüm', () => {
 });
 
 // ── U4 ───────────────────────────────────────────────────────────────────────────────
+// ── U10 ──────────────────────────────────────────────────────────────────────────────
+describe('U10 tıkla-göster', () => {
+  const goster = (id: string) =>
+    within(kart(id)).queryByRole('button', {
+      name: /Değerleri göster/
+    }) as HTMLButtonElement | null;
+
+  it('düğme yalnız acilabilir grupta; Göster düz değeri açar, Gizle kaldırır; storage / console temiz', async () => {
+    m.nodes.mockResolvedValue(
+      yanit({
+        okuma: { ...yanit().okuma!, gosterim: 'var' },
+        gruplar: [uisGrup({ acilabilir: true }), eskiGrup()]
+      })
+    );
+    m.reveal.mockResolvedValue({
+      ok: true,
+      jobId: 11,
+      grup: UIS,
+      degerler: [
+        {
+          deployment: AD,
+          container: 'app',
+          env: 'ETH_INDEXER_NODE_URI',
+          rol: 'rpc',
+          deger: VA,
+          durum: 'tam'
+        },
+        {
+          deployment: IX,
+          container: 'app',
+          env: 'ETH_INDEXER_NODE_URI',
+          rol: 'rpc',
+          deger: null,
+          durum: 'tutarsiz'
+        }
+      ]
+    });
+    const ls = vi.spyOn(Storage.prototype, 'setItem');
+    const log = vi.spyOn(console, 'log');
+    const warn = vi.spyOn(console, 'warn');
+    const err = vi.spyOn(console, 'error');
+    render(<NodePanel tenantKey="metaco_das_test" />);
+    await screen.findByText('Indexer / Node bağlantıları');
+    expect(goster('eski:ethereum-mainnet')).toBeNull();
+    expect(screen.queryByText(VA)).toBeNull();
+    fireEvent.click(goster(UIS)!);
+    expect(await within(kart(UIS)).findByText(VA)).toBeTruthy();
+    expect(m.reveal).toHaveBeenCalledWith('metaco_das_test', UIS);
+    expect(within(kart(UIS)).getByText('açılamadı (okunan değerle uyuşmuyor)')).toBeTruthy();
+    expect(
+      within(kart(UIS)).getByText('Görüntüleme denetime yazıldı · 60 sn sonra gizlenir')
+    ).toBeTruthy();
+    fireEvent.click(within(kart(UIS)).getByRole('button', { name: /Gizle/ }));
+    expect(screen.queryByText(VA)).toBeNull();
+    expect(goster(UIS)).toBeTruthy();
+    const izler = JSON.stringify([ls.mock.calls, log.mock.calls, warn.mock.calls, err.mock.calls]);
+    expect(izler.includes('KEYA')).toBe(false);
+    expect(window.location.href.includes('KEYA')).toBe(false);
+  });
+
+  it('60 sn sonra değer kendiliğinden gizlenir', async () => {
+    m.nodes.mockResolvedValue(yanit({ gruplar: [uisGrup({ acilabilir: true })] }));
+    m.reveal.mockResolvedValue({
+      ok: true,
+      degerler: [
+        {
+          deployment: AD,
+          container: 'app',
+          env: 'ETH_INDEXER_NODE_URI',
+          rol: 'rpc',
+          deger: VA,
+          durum: 'tam'
+        }
+      ]
+    });
+    render(<NodePanel tenantKey="metaco_das_test" />);
+    await screen.findByText('Indexer / Node bağlantıları');
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(goster(UIS)!);
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(within(kart(UIS)).getByText(VA)).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(59_000);
+      });
+      expect(within(kart(UIS)).getByText(VA)).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(1_500);
+      });
+      expect(screen.queryByText(VA)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sunucu reddi metni; gösterim kapalıysa neden notu', async () => {
+    m.nodes.mockResolvedValue(
+      yanit({
+        okuma: { ...yanit().okuma!, gosterim: 'yok' },
+        gruplar: [uisGrup({ acilabilir: true })]
+      })
+    );
+    m.reveal.mockResolvedValue({
+      ok: false,
+      blocked: 'node_acma_denetim',
+      message: 'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.'
+    });
+    render(<NodePanel tenantKey="metaco_das_test" />);
+    expect(
+      await screen.findByText(
+        "Değer gösterimi bu okumada kapalı: AWX'teki Crypto Hub betiği güncel değil ya da bastion'da openssl yok."
+      )
+    ).toBeTruthy();
+    fireEvent.click(goster(UIS)!);
+    expect(
+      await screen.findByText(
+        'Denetim kaydı yazılamadı; değer gösterilmedi. Biraz sonra tekrar deneyin.'
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText(VA)).toBeNull();
+  });
+});
+
 describe('U4 yapı', () => {
   const DIR = path.join(__dirname, '..', 'components', 'crypto_hub');
   const DOSYALAR = [

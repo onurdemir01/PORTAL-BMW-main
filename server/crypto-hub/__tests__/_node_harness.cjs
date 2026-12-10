@@ -873,7 +873,16 @@ async function kur(o = {}) {
     },
     'opsx/index.cjs': { extractStatsKey: (a, k) => a?.[k] || null },
     'audit/index.cjs': {
-      auditPortal: (req, action, opts) => d.audits.push({ action, opts, user: req?.session?.user })
+      auditPortal: (req, action, opts) => d.audits.push({ action, opts, user: req?.session?.user }),
+      // Beklenen denetim (tikla-goster): d.auditRed true ise "yazilamadi" (false) doner.
+      async auditPortalBekle(req, action, opts) {
+        if (d.auditRed) {
+          return false;
+        }
+        d.audits.push({ action, opts, user: req?.session?.user });
+        d.auditKanca?.();
+        return true;
+      }
     },
     'inventory/mssql.cjs': {
       sql: { NVarChar: () => 'nvarchar' },
@@ -1050,6 +1059,57 @@ const ocoPencere = (basDk, sonDk) => ({
   sonMs: Date.now() + sonDk * 60000
 });
 
+/**
+ * Betigin tikla-goster satirlari (crypto_hub_node.py reveal_bas esi): satirlardaki her literal
+ * NODEENV icin degeri (sha'dan VAL'e) verilen ACIK anahtarla RSA-OAEP-SHA256, 300 baytlik
+ * parcalar + 16 baytlik baglam oneki. o.bozuk: (env, i, n) -> true ise o parca baska bir env'in
+ * oneki ile sifrelenir (tasinmis parca). o.deger: (env) -> farkli duz deger (sha tutarsizligi).
+ */
+function revealSatirlari(lines, pubB64, o = {}) {
+  const crypto = require('node:crypto');
+  const pub = crypto.createPublicKey({
+    key: Buffer.from(pubB64, 'base64'),
+    format: 'der',
+    type: 'spki'
+  });
+  const shaVal = new Map(Object.entries(VAL).map(([, v]) => [hex(v), v]));
+  const out = [...lines];
+  let t = null;
+  for (const l of lines) {
+    const f = l.split('\t');
+    if (f[0] !== 'NODEENV' || f[7] !== 'literal' || !shaVal.has(f[9])) {
+      continue;
+    }
+    t = f[1];
+    const env = { d: f[3], c: f[4], e: f[5] };
+    const duz = Buffer.from(o.deger?.(env) ?? shaVal.get(f[9]), 'utf8');
+    const parcalar = [];
+    for (let i = 0; i < Math.max(duz.length, 1); i += 300) {
+      parcalar.push(duz.subarray(i, i + 300));
+    }
+    const n = parcalar.length;
+    parcalar.forEach((p, i) => {
+      const hedef = o.bozuk?.(env, i, n) ? { ...env, e: 'BASKA_ENV' } : env;
+      const onek = crypto
+        .createHash('sha256')
+        .update(`${f[1]}\u0000${hedef.d}\u0000${hedef.c}\u0000${hedef.e}\u0000${i}/${n}`, 'utf8')
+        .digest()
+        .subarray(0, 16);
+      const sifreli = crypto.publicEncrypt(
+        { key: pub, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' },
+        Buffer.concat([onek, p])
+      );
+      out.push(
+        ['NODEENVX', f[1], f[2], f[3], f[4], f[5], i, n, sifreli.toString('base64')].join('\t')
+      );
+    });
+  }
+  if (t) {
+    out.push(['NODETOOL', t, 'reveal', 'var', 'OpenSSL 3.0.2'].join('\t'));
+  }
+  return out;
+}
+
 const GOVDE = (o = {}) => {
   const grup = o.grup || G_EVM;
   return {
@@ -1064,6 +1124,7 @@ const GOVDE = (o = {}) => {
 module.exports = {
   kur,
   satirlar,
+  revealSatirlari,
   hex,
   SIR,
   T,

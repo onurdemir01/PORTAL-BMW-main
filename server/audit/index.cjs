@@ -278,9 +278,9 @@ function hashSessionId(sid) {
   return crypto.createHash('sha256').update(String(sid)).digest('hex').slice(0, 16);
 }
 
-function auditPortal(req, action, opts = {}) {
+function portalGirdisi(req, action, opts = {}) {
   const user = (req && (req.session?.user || req.user)) || {};
-  void portalChain.log({
+  return {
     sessionId: hashSessionId(req?.sessionID),
     username: opts.username || user.username || 'system',
     authSource: user.authSource || 'local',
@@ -291,7 +291,17 @@ function auditPortal(req, action, opts = {}) {
     result: opts.result || 'ok',
     detail: opts.detail || null,
     clientIp: req?.ip || null
-  });
+  };
+}
+
+function auditPortal(req, action, opts = {}) {
+  void portalChain.log(portalGirdisi(req, action, opts));
+}
+
+// BEKLENEN DENETIM (2026-12-10, Crypto Hub tikla-goster): kayit DB'ye yazildiysa true, yazilamadiysa
+// (spool'a alinmis olsa bile) false. Cagiran "once denetim, sonra islem" kuralini bununla kurar.
+function auditPortalBekle(req, action, opts = {}) {
+  return portalChain.log(portalGirdisi(req, action, opts));
 }
 
 // ── Body redaksiyonu — sifre/token/secret degerleri audit'e asla yazilmaz ────
@@ -423,6 +433,7 @@ function initPortalAudit(app) {
 module.exports = {
   createAuditChain,
   auditPortal,
+  auditPortalBekle,
   hashSessionId,
   auditMutations,
   portalAudit: portalChain,

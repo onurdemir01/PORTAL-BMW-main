@@ -5,8 +5,11 @@
 // kullanıcılar talep açsın.
 //
 // İLKELER
-//  * DEĞER GÖSTERİLMEZ: sunucu yalnız maskeli gösterim + sha256 verir; kullanıcının yazdığı
-//    yeni değer de ekranda yalnız maskeli görünür (sihirbaz).
+//  * VARSAYILAN MASKELİ: sunucu maskeli gösterim + sha256 verir; kullanıcının yazdığı yeni değer
+//    de ekranda yalnız maskeli görünür (sihirbaz). Tıkla-göster (2026-12-10): "Değerleri göster"
+//    grubun düz değerlerini ayrı, denetlenen bir istekle getirir; değer yalnız bu bileşenin
+//    state'inde durur ve GOSTER_MS sonra, "Gizle"de, okuma / kiracı değişince silinir (storage,
+//    URL, console yok).
 //  * "Ölçülemedi" ≠ "yok": okuma düştüyse grup "Ölçülemedi" rozetini taşır ve değiştirilemez.
 //  * Okuma tazeliği: "Değiştir" okuma 10 dakikadan eskiyse önce okumayı başlatır (kullanıcıya
 //    ayrı bir "önce oku" adımı bırakılmaz); okuma sonrası grup değiştirilemez olduysa sihirbaz
@@ -15,6 +18,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowPathIcon,
+  EyeIcon,
+  EyeSlashIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
   PencilSquareIcon
@@ -22,6 +27,7 @@ import {
 import {
   cryptoNodeApi,
   type CryptoNodesResponse,
+  type NodeAcilanDeger,
   type NodeChangeResult,
   type NodeEsTalepOnerisi,
   type NodeGrup,
@@ -90,6 +96,96 @@ function Etiket({ ad, children }: Readonly<{ ad: string; children: React.ReactNo
   );
 }
 
+// ── Tıkla-göster ─────────────────────────────────────────────────────────────────────
+const GOSTER_MS = 60_000;
+
+function DegerGoster({ tenantKey, grup }: Readonly<{ tenantKey: string; grup: string }>) {
+  const [degerler, setDegerler] = useState<NodeAcilanDeger[] | null>(null);
+  const [yukleniyor, setYukleniyor] = useState(false);
+  const [hata, setHata] = useState('');
+  useEffect(() => {
+    if (!degerler) {
+      return undefined;
+    }
+    const z = setTimeout(() => setDegerler(null), GOSTER_MS);
+    return () => clearTimeout(z);
+  }, [degerler]);
+
+  const ac = async () => {
+    setYukleniyor(true);
+    setHata('');
+    try {
+      const r = await cryptoNodeApi.reveal(tenantKey, grup);
+      if (r.ok && Array.isArray(r.degerler)) {
+        setDegerler(r.degerler);
+      } else {
+        setHata(r.message || METIN.goster.hata);
+      }
+    } catch {
+      setHata(METIN.goster.hata);
+    } finally {
+      setYukleniyor(false);
+    }
+  };
+
+  return (
+    <div className="space-y-1" data-goster={grup}>
+      {degerler ? (
+        <>
+          <button
+            type="button"
+            className={NODE_BTN}
+            style={nodeBtnStil()}
+            onClick={() => setDegerler(null)}
+          >
+            <EyeSlashIcon className="h-3.5 w-3.5" /> {METIN.goster.gizle}
+          </button>
+          <ul className="space-y-0.5" data-acik-degerler={grup}>
+            {degerler.map((d) => (
+              <li
+                key={`${d.deployment}/${d.container}/${d.env}`}
+                className="text-[12px] break-all"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                <b>{d.rol}</b>{' '}
+                <span style={{ color: 'var(--text-muted)' }}>
+                  ({d.deployment} / {d.env}):
+                </span>{' '}
+                {d.deger === null ? (
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    {METIN.goster.durum[d.durum] || METIN.goster.hata}
+                  </span>
+                ) : (
+                  <code className="font-mono">{d.deger}</code>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {METIN.goster.not(GOSTER_MS / 1000)}
+          </div>
+        </>
+      ) : (
+        <button
+          type="button"
+          className={NODE_BTN}
+          style={nodeBtnStil()}
+          disabled={yukleniyor}
+          onClick={() => void ac()}
+        >
+          <EyeIcon className="h-3.5 w-3.5" />{' '}
+          {yukleniyor ? METIN.goster.yukleniyor : METIN.goster.dugme}
+        </button>
+      )}
+      {hata && (
+        <div className="text-[12px]" style={{ color: 'var(--danger)' }}>
+          {hata}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Grup kartı ───────────────────────────────────────────────────────────────────────
 function GrupKarti({
   g,
@@ -97,7 +193,8 @@ function GrupKarti({
   onDegistir,
   onBekleyen,
   admin,
-  onOnizle
+  onOnizle,
+  goster
 }: Readonly<{
   g: NodeGrup;
   degistir: { acik: boolean; neden: string | null };
@@ -105,6 +202,7 @@ function GrupKarti({
   onBekleyen: (talepId: number) => void;
   admin: boolean;
   onOnizle: () => void;
+  goster: { tenantKey: string; jobId: number | null };
 }>) {
   const rozetler = grupRozetleri(g);
   const okundu = g.envler.length > 0;
@@ -320,6 +418,15 @@ function GrupKarti({
             </div>
           )}
         </div>
+      )}
+
+      {g.acilabilir && (
+        // key: kiraci / okuma degisince bilesen yeniden kurulur, acik deger state'te kalmaz.
+        <DegerGoster
+          key={`${goster.tenantKey}:${goster.jobId ?? '-'}:${g.id}`}
+          tenantKey={goster.tenantKey}
+          grup={g.id}
+        />
       )}
 
       {rozetler.length > 0 && (
@@ -671,6 +778,7 @@ export function NodePanel({
           onBekleyen={(id) => setTakip({ talepId: id, yeni: null })}
           admin={yetki.admin}
           onOnizle={() => setOnizle(g)}
+          goster={{ tenantKey, jobId: okuma?.jobId ?? null }}
         />
       ))}
     </div>
@@ -733,6 +841,11 @@ export function NodePanel({
         </Bant>
       )}
       {okuma?.eksik && <Bant ton="warn">{METIN.okumaEksik}</Bant>}
+      {okumaTaze && okuma?.gosterim && METIN.goster.kapali[okuma.gosterim] && (
+        <div className="text-[12px]" style={{ color: 'var(--text-muted)' }} data-gosterim-kapali>
+          {METIN.goster.kapali[okuma.gosterim]}
+        </div>
+      )}
       {okumaHata && <Bant ton="danger">{okumaHata}</Bant>}
       {hata && <Bant ton="danger">{hata}</Bant>}
       {uyari && <Bant ton="warn">{uyari}</Bant>}

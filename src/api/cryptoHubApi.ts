@@ -518,6 +518,8 @@ export const cryptoOpsApi = {
 // Sunucu karşılığı: server/crypto-hub/node.cjs (sözleşme 2026-11-03). İstemci yeni değeri
 // `yeni` alanında gönderir (rol başına serbest metin); sunucu doğrular, şifreli saklar;
 // yanıtlar yalnız maskeli + sha256 taşır. Plan / hedef / sha sunucuda son okumadan kurulur.
+// Tek istisna (2026-12-10, tıkla-göster): `reveal` yanıtı grubun düz değerlerini taşır; istek
+// denetime yazılır, yanıt önbelleğe alınmaz, değer yalnız bileşen state'inde kısa süre durur.
 export type NodeBilesen = 'adapter' | 'api' | 'indexer' | 'processor';
 export type NodeOlcum = 'evet' | 'hayir' | 'olculemedi';
 export type NodeAracDurumu = 'var' | 'yok' | 'olculemedi';
@@ -609,6 +611,30 @@ export interface NodeGrup {
   /** değiştirilemiyorsa nedeni (sunucunun ret metniyle aynı) */
   engel: string | null;
   okumaBekleniyor: boolean;
+  /** true = bu grubun düz değerleri "Göster" ile açılabilir (taze okuma + şifreli değer var) */
+  acilabilir?: boolean;
+}
+
+/** Tıkla-göster: okumanın gösterim durumu (null = okuma yok). */
+export type NodeGosterim = 'var' | 'yok' | 'anahtar_gecersiz' | 'yeniden_oku' | 'bayat';
+
+export interface NodeAcilanDeger {
+  deployment: string;
+  container: string;
+  env: string;
+  rol: string;
+  /** düz değer; açılamadıysa null (durum nedeni söyler) */
+  deger: string | null;
+  durum: 'tam' | 'yok' | 'hata' | 'tutarsiz' | 'cok_uzun';
+}
+
+export interface NodeRevealYaniti {
+  ok: boolean;
+  message?: string;
+  blocked?: string;
+  jobId?: number;
+  grup?: string;
+  degerler?: NodeAcilanDeger[];
 }
 
 export interface NodeTalepOzet {
@@ -681,6 +707,8 @@ export interface CryptoNodesResponse {
     jobId: number | null;
     awxServerId: number | null;
     eksik: boolean;
+    /** tıkla-göster durumu (eski sunucu yanıtında yok) */
+    gosterim?: NodeGosterim | null;
     araclar: NodeOkumaAraclari | null;
   };
   gruplar?: NodeGrup[];
@@ -887,6 +915,15 @@ export const cryptoNodeApi = {
 
   readStatus: (awxServerId: number, jobId: number): Promise<NodeReadStatus> =>
     fetch(`${BASE}/node-read/${awxServerId}/${jobId}`).then(safeJson),
+
+  /** Tıkla-göster: grubun düz değerleri (son taze okumadan). İstek denetime yazılır. */
+  reveal: (tenant: string, grup: string): Promise<NodeRevealYaniti> =>
+    fetch(`${BASE}/node-reveal`, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant, grup })
+    }).then(safeJson),
 
   /** Smart talebi açar; onaydan sonra Portal işi kendisi başlatır. Smart kapalı test kiracısında iş hemen başlar. */
   change: (body: NodeChangeBody): Promise<NodeChangeResult> =>

@@ -506,7 +506,8 @@ entegrasyon anahtarı da burada yok),
 bilet ayrıntı ekranları, Portal denetimi (`crypto_hub_node_change_talep` yalnız `yeniOzet`
 maskeli + `yeniSha` sha256 + `bosRoller` yazar; crypto-hub router'ında `auditMutations` yok,
 istek gövdesi denetime düşmez), Portal logları, Smart metadata, ekran (yalnız maskeli; sihirbaz
-değeri yalnız bileşen state'inde tutar, URL'ye / tarayıcı deposuna / console'a yazmaz).
+değeri yalnız bileşen state'inde tutar, URL'ye / tarayıcı deposuna / console'a yazmaz). Canlı
+(okunan) değer için tek istisna tıkla-göster yanıtıdır (aşağıda "Tıkla-göster").
 Bilinen artık risk (MAKUL): `awxRequestToServer` AWX 4xx gövdesini loglar; AWX launch hataları
 değişkenin adını yansıtır, değerini değil.
 
@@ -524,6 +525,35 @@ da oc komut satırına girmez (playbook stdin'le 0600 dosyaya yazar, betik okur 
 
 **Maske:** Portal betiğin maskeli alanlarını bir kez daha süzer: yalnız `şema://host[:port][/****]`,
 `host:port`, `****` ve boş literal değer için `(bos)` geçer, gerisi `****` olur.
+
+**Tıkla-göster (2026-12-10).** Kullanıcı kararı: "sansürlü `****` kısımları kaldır" → seçim
+tıkla-göster, yalnız ekran, test + prod. Ekran varsayılan maskeli kalır; grup kartındaki
+**"Değerleri göster"** o grubun literal değerlerini getirir (`POST /api/crypto-hub/node-reveal`
+`{tenant, grup}`):
+
+* **Taşıma:** her okumada (`POST /node-read`) Portal tek seferlik RSA-3072 çifti üretir; açık
+  anahtar `crypto_hub_node_reveal_pub_b64` extra var'ıyla gider, betik değeri RSA-OAEP-SHA256 ile
+  şifreleyip `NODEENVX` satırına yazar (Ansible README "Tıkla-göster"). AWX'te yalnız şifreli
+  metin kalır; gizli anahtar yalnız Portal belleğinde (`ACMA_ANAHTARLARI`), okuma tazeyken
+  (10 dk) yaşar. Düz değer hiçbir haritada tutulmaz; yalnız istek anında çözülür.
+* **Yetki:** okuma kapısıyla aynı (test: Metaco / node yetkisi; prod: prod salt görüntüleme
+  yetkisi, bölüm 4). Ayrı bir öğe yok.
+* **Denetim önce:** `crypto_hub_node_env_reveal` (kiracı, iş, grup, env adları; değer, sha ve
+  uzunluk yok) `auditPortalBekle` ile **beklenir**; DB'ye yazılamazsa değer dönmez (503
+  `node_acma_denetim`).
+* **Bütünlük:** her parçanın 16 baytlık öneki kiracı / deployment / kap / env / sırayı bağlar
+  (taşınmış parça → `hata`); çözülen değerin sha256'sı okumadaki sha ile eşleşmezse
+  `tutarsiz`, değer dönmez.
+* **Kapalı durumlar** (`/nodes` `okuma.gosterim`): `yok` (betik eski ya da bastion'da openssl
+  yok), `anahtar_gecersiz`, `yeniden_oku` (Portal yeniden başladı / okuma Portal dışından),
+  `bayat` (10 dk). Grup düğmesi yalnız `acilabilir` iken çıkar.
+* **Ekran:** değer yalnız bileşen state'inde durur; "Gizle", 60 sn, okuma / kiracı değişimi
+  siler; yanıt `Cache-Control: no-store`; tarayıcı deposuna / URL'ye / console'a yazılmaz.
+  Smart, denetim, iş geçmişi, loglar ve değişiklik sihirbazı **maskeli** kalır.
+* **Kapsam dışı:** `secretRef` / `configMapRef` / `envFrom` değerleri (betik onları hiç okumaz),
+  değişiklik sihirbazındaki mevcut değer tablosu.
+* Bekçiler: `server/crypto-hub/__tests__/node-goster.test.js` G1-G8, `src/__tests__/crypto-hub-node.test.tsx`
+  U10, Ansible `tests/test_crypto_hub_node.py` R1-R4.
 
 ### 10.6 Production
 

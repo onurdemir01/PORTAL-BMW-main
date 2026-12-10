@@ -56,7 +56,28 @@ export const METIN = {
   okumaEksik: 'Okumanın bazı aşamaları tamamlanamadı; ölçülemeyen gruplar değiştirilemez.',
   prodKapali: 'Bu ortamda node değişikliği şimdilik kapalı (ilk aşamada yalnız test ortamları).',
   prodSaltOkunur:
-    'Production salt görüntüleme: değerler maskeli gösterilir, bu ortamda değişiklik talebi açılamaz.',
+    'Production salt görüntüleme: değerler maskeli gösterilir ("Değerleri göster" ile açılır, denetime yazılır); bu ortamda değişiklik talebi açılamaz.',
+  /** Tıkla-göster (2026-12-10) */
+  goster: {
+    dugme: 'Değerleri göster',
+    gizle: 'Gizle',
+    yukleniyor: 'Açılıyor…',
+    not: (sn: number) => `Görüntüleme denetime yazıldı · ${sn} sn sonra gizlenir`,
+    hata: 'Değerler açılamadı.',
+    durum: {
+      yok: 'gösterilemez (betik şifreli değer basmadı)',
+      hata: 'açılamadı (şifreli değer bozuk)',
+      tutarsiz: 'açılamadı (okunan değerle uyuşmuyor)',
+      cok_uzun: 'gösterilemez (4 KB üstü)'
+    } as Record<string, string>,
+    kapali: {
+      yok: "Değer gösterimi bu okumada kapalı: AWX'teki Crypto Hub betiği güncel değil ya da bastion'da openssl yok.",
+      anahtar_gecersiz: 'Değer gösterimi bu okumada kapalı: Portal anahtarı betikte doğrulanamadı.',
+      yeniden_oku:
+        "Değerleri görmek için mevcut node'ları yeniden okuyun (Portal yeniden başladı ya da okuma Portal dışından).",
+      bayat: "Değerleri görmek için mevcut node'ları yeniden okuyun (okuma 10 dakikadan eski)."
+    } as Record<string, string>
+  },
   yetkiYok: 'Talep açma yetkiniz yok — yalnız görüntüleyebilirsiniz.',
   bolumUis: "Yeni tip indexer'lar (uis)",
   bolumEski: "Eski tip indexer'lar",

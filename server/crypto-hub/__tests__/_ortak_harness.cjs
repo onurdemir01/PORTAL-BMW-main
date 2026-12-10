@@ -25,7 +25,8 @@ function sahteAuth() {
 }
 
 /**
- * Yerel sunucuya (127.0.0.1:port) /api/crypto-hub istegi. Donus: { status, body } (JSON degilse { ham }).
+ * Yerel sunucuya (127.0.0.1:port) /api/crypto-hub istegi. Donus: { status, body, headers }
+ * (JSON degilse body { ham }).
  * user verilirse x-test-user basligi olarak gider.
  */
 function istekci(port) {
@@ -54,7 +55,7 @@ function istekci(port) {
             } catch {
               j = { ham: s };
             }
-            resolve({ status: res.statusCode, body: j });
+            resolve({ status: res.statusCode, body: j, headers: res.headers });
           });
         }
       );
