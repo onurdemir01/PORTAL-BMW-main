@@ -12,6 +12,8 @@ import { useVeriIsleri } from '@/hooks/useVeriIsleri';
 import { veriIsiSablonSabitle, type VeriIsi, type ViSablon } from '@/api/veriIsleriApi';
 import { suzgecteMi, SUZGECLER, type Suzgec } from './veriIsleriSaf';
 
+const KUCUK_DUGME = 'btn-secondary px-2 py-0.5 text-[11px]';
+
 const KAYNAK_ETIKETI: Readonly<Record<string, string>> = {
   sabit: 'sabitlendi',
   kayit: 'Playbook Kayıtları',
@@ -65,7 +67,7 @@ function Sabitle({ is }: Readonly<{ is: VeriIsi }>) {
     return s.kaynak === 'sabit' ? (
       <button
         type="button"
-        className="btn-secondary px-2 py-0.5 text-[11px]"
+        className={KUCUK_DUGME}
         disabled={mesgul}
         onClick={() => void gonder(null)}
       >
@@ -102,7 +104,7 @@ function Sabitle({ is }: Readonly<{ is: VeriIsi }>) {
       )}
       <button
         type="button"
-        className="btn-secondary px-2 py-0.5 text-[11px]"
+        className={KUCUK_DUGME}
         disabled={
           mesgul || !Number.isInteger(serverId) || !Number.isInteger(templateId) || templateId <= 0
         }

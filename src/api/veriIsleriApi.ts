@@ -6,6 +6,7 @@ import { okJson } from './http';
 
 const BASE = '/api/veri-isleri';
 const BELLEK_MS = 60 * 1000;
+const AYNI_KOKEN: RequestInit = { credentials: 'same-origin' };
 
 export type Tazelik = 'taze' | 'bayat' | 'bilinmiyor';
 
@@ -89,7 +90,8 @@ export function veriIsleriListesi({ taze = false }: { taze?: boolean } = {}): Pr
   if (!taze && bellek && Date.now() - bellek.zaman < BELLEK_MS) {
     return bellek.veri;
   }
-  const veri = fetch(`${BASE}${taze ? '?taze=1' : ''}`, { credentials: 'same-origin' })
+  const sorgu = taze ? '?taze=1' : '';
+  const veri = fetch(`${BASE}${sorgu}`, AYNI_KOKEN)
     .then((r) => okJson<{ ok: boolean; admin: boolean; isler: VeriIsi[] }>(r))
     .then((b) => ({ admin: b.admin === true, isler: Array.isArray(b.isler) ? b.isler : [] }));
   bellek = { zaman: Date.now(), veri };
@@ -128,9 +130,7 @@ export async function veriIsiDurumu(
   id: string,
   jobId: number
 ): Promise<{ jobId: number; durum: string; bitis: string | null }> {
-  const r = await fetch(`${BASE}/${encodeURIComponent(id)}/is/${jobId}`, {
-    credentials: 'same-origin'
-  });
+  const r = await fetch(`${BASE}/${encodeURIComponent(id)}/is/${jobId}`, AYNI_KOKEN);
   return okJson(r);
 }
 
@@ -140,7 +140,7 @@ export async function veriIsiSablonSabitle(
 ): Promise<void> {
   const r = await fetch(`${BASE}/${encodeURIComponent(id)}/sablon`, {
     method: 'PUT',
-    credentials: 'same-origin',
+    ...AYNI_KOKEN,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(sablon ?? {})
   });

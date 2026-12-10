@@ -103,8 +103,8 @@ export function tarayiciKanali(): SaatKanali {
           /* bozuk mesaj */
         }
       };
-      window.addEventListener('storage', h);
-      return () => window.removeEventListener('storage', h);
+      globalThis.addEventListener('storage', h);
+      return () => globalThis.removeEventListener('storage', h);
     },
     kapat: () => {}
   };
@@ -128,7 +128,7 @@ export function oturumSaatiOlustur(sec: SaatSecenekleri = {}) {
   // arasi esitleme sessizce oluyordu (2026-10-03, gercek tarayici testinde bulundu).
   let kanal: SaatKanali | undefined;
   let kanalBirak: (() => void) | undefined;
-  const istek = sec.istek ?? ((i: RequestInfo | URL, o?: RequestInit) => window.fetch(i, o));
+  const istek = sec.istek ?? ((i: RequestInfo | URL, o?: RequestInit) => globalThis.fetch(i, o));
   const simdi = sec.simdi ?? (() => Date.now());
 
   // Sunucu saati cinsinden degerler + sapma (sunucu - istemci).

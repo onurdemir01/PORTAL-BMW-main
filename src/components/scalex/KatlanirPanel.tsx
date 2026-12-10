@@ -21,7 +21,7 @@ const anahtar = (id: string) => `scalex.panel.${id}`;
 export function usePanelAcik(id: string): [boolean, (v: boolean) => void, (v: boolean) => void] {
   const [acik, setAcik] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem(anahtar(id)) === '1';
+      return globalThis.localStorage.getItem(anahtar(id)) === '1';
     } catch {
       return false;
     }
@@ -29,7 +29,7 @@ export function usePanelAcik(id: string): [boolean, (v: boolean) => void, (v: bo
   const yaz = (v: boolean) => {
     setAcik(v);
     try {
-      window.localStorage.setItem(anahtar(id), v ? '1' : '0');
+      globalThis.localStorage.setItem(anahtar(id), v ? '1' : '0');
     } catch {
       /* depolama yoksa tercih bu ziyaretle sinirli kalir */
     }

@@ -416,7 +416,7 @@ export const ATLAMA_METNI: Record<NlRaporAtlamaNedeni, string> = {
 export const KOLON_ANAHTARI = 'yukTesti.topluRapor.kolonlar';
 export function kolonSecimiOku(): string[] {
   try {
-    const d: unknown = JSON.parse(window.localStorage.getItem(KOLON_ANAHTARI) ?? 'null');
+    const d: unknown = JSON.parse(globalThis.localStorage.getItem(KOLON_ANAHTARI) ?? 'null');
     if (Array.isArray(d)) {
       const secili = TUM_KOLONLAR.filter((id) => d.includes(id));
       if (secili.length) {
@@ -430,7 +430,7 @@ export function kolonSecimiOku(): string[] {
 }
 export function kolonSecimiYaz(idler: string[]): void {
   try {
-    window.localStorage.setItem(KOLON_ANAHTARI, JSON.stringify(idler));
+    globalThis.localStorage.setItem(KOLON_ANAHTARI, JSON.stringify(idler));
   } catch {
     /* kapali depolama: secim oturumda kalir */
   }

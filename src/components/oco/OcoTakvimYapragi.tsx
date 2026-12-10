@@ -44,20 +44,20 @@ function useDarEkran(): boolean {
   const sorgu = '(max-width: 639px)';
   const [dar, setDar] = useState(() => {
     try {
-      return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia(sorgu).matches
+      return typeof window !== 'undefined' && typeof globalThis.matchMedia === 'function'
+        ? globalThis.matchMedia(sorgu).matches
         : false;
     } catch {
       return false;
     }
   });
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    if (typeof window === 'undefined' || typeof globalThis.matchMedia !== 'function') {
       return;
     }
     let mq: MediaQueryList;
     try {
-      mq = window.matchMedia(sorgu);
+      mq = globalThis.matchMedia(sorgu);
     } catch {
       return;
     }

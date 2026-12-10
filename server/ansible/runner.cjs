@@ -7689,7 +7689,8 @@ async function listTemplateJobsOnServer(
 }
 
 // Veri Isleri (2026-12-09): kosu turu ve hedef okunur; extra_vars yalniz ANAHTAR olarak (deger disari cikmaz).
-const KOSU_HEDEF_ANAHTARLARI = ['target_host', 'target_hosts', 'hostname', 'hosts'];
+const KOSU_HEDEF_ANAHTARLARI = new Set(['target_host', 'target_hosts', 'hostname', 'hosts']);
+const KOSU_SAYFA = Object.freeze({ varsayilan: 20, enCok: 50 });
 
 function kosuDegiskenAnahtarlari(ham) {
   let ev = ham;
@@ -7706,7 +7707,10 @@ function kosuDegiskenAnahtarlari(ham) {
   if (ev == null) {
     return [];
   }
-  return typeof ev === 'object' && !Array.isArray(ev) ? Object.keys(ev) : null;
+  if (typeof ev === 'object' && !Array.isArray(ev)) {
+    return Object.keys(ev);
+  }
+  return null;
 }
 
 /**
@@ -7716,7 +7720,11 @@ function kosuDegiskenAnahtarlari(ham) {
  * @returns {Promise<Array<{ id: number, status: string, launchType: string, started: (string|null),
  *   finished: (string|null), hedefli: boolean }>>}
  */
-async function listTemplateRunsOnServer(serverId, templateId, { pageSize = 20 } = {}) {
+async function listTemplateRunsOnServer(
+  serverId,
+  templateId,
+  { pageSize = KOSU_SAYFA.varsayilan } = {}
+) {
   const server = getServerById(serverId);
   if (!server) {
     throw sunucuYokHatasi(serverId);
@@ -7727,7 +7735,9 @@ async function listTemplateRunsOnServer(serverId, templateId, { pageSize = 20 } 
   }
   const q = new URLSearchParams({
     order_by: '-id',
-    page_size: String(Math.max(1, Math.min(50, Number(pageSize) || 20)))
+    page_size: String(
+      Math.max(1, Math.min(KOSU_SAYFA.enCok, Number(pageSize) || KOSU_SAYFA.varsayilan))
+    )
   });
   const token = await getTokenForServer(server);
   const data = await awxRequestToServer(
@@ -7736,7 +7746,7 @@ async function listTemplateRunsOnServer(serverId, templateId, { pageSize = 20 } 
     'GET',
     `/api/v2/job_templates/${id}/jobs/?${q}`
   );
-  const liste = data && Array.isArray(data.results) ? data.results : [];
+  const liste = Array.isArray(data?.results) ? data.results : [];
   return liste
     .filter((j) => j && Number.isInteger(j.id) && j.id > 0)
     .map((j) => {
@@ -7744,7 +7754,7 @@ async function listTemplateRunsOnServer(serverId, templateId, { pageSize = 20 } 
       const hedefli =
         Boolean(String(j.limit || '').trim()) ||
         anahtarlar === null ||
-        anahtarlar.some((k) => KOSU_HEDEF_ANAHTARLARI.includes(k));
+        anahtarlar.some((k) => KOSU_HEDEF_ANAHTARLARI.has(k));
       return {
         id: j.id,
         status: String(j.status || ''),

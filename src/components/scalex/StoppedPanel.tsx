@@ -435,7 +435,7 @@ const StoppedPanel: React.FC<Props> = ({
         parts.push(
           `${r.pendingApproval.length} grup için SMART talebi açıldı — “Kapama Onayı”nda TAMAMLA’ya basılınca başlar`
         );
-        window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
+        globalThis.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
       }
       if (r.blocked?.length) {
         parts.push(

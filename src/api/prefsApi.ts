@@ -85,7 +85,7 @@ async function flushQueuedPrefs(): Promise<void> {
   }
 }
 
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+if (typeof window !== 'undefined' && typeof globalThis.addEventListener === 'function') {
   window.addEventListener('pagehide', () => {
     void flushQueuedPrefs().catch(() => {});
   });

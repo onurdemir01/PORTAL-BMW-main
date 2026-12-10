@@ -239,7 +239,7 @@ export function RateLimitTab() {
 
   const indir = () => {
     const qs = scanDate ? `?scanDate=${encodeURIComponent(scanDate)}` : '';
-    window.location.href = `/api/nginx-console/ratelimit.csv${qs}`;
+    globalThis.location.href = `/api/nginx-console/ratelimit.csv${qs}`;
     toast.success('Rapor indiriliyor (CSV).');
   };
 

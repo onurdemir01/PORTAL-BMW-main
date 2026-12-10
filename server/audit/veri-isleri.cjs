@@ -21,12 +21,12 @@
 //
 // TAZELIK: son BASARILI kosunun bitisi; esik katalogdan (bayatSaat; null ise yalniz zaman yazilir). Olculemeyen
 // "okunamadi"dir, "yok" DEGIL. Liste 60 sn bellekte, tek ucus; sablon listesi 10 dk.
-'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-
-const KATALOG_YOLU = path.join(__dirname, '..', 'katalog', 'veri-isleri.json');
+// Tembel `require` (K19 S3533): modul yuklenirken degil, kullanilirken.
+const yolModulu = () => require('node:path');
+const dosyaModulu = () => require('node:fs');
+const KATALOG_YOLU = `${__dirname}/../katalog/veri-isleri.json`;
+const HTTP = Object.freeze({ GECERSIZ: 400, YOK: 404, CAKISMA: 409, AG_GECIDI: 502 });
 const TETIK_TURLERI = ['awx', 'modul', 'yok'];
 const CALISAN_DURUMLAR = new Set(['new', 'pending', 'waiting', 'running']);
 const LISTE_MS = 60 * 1000;
@@ -37,7 +37,7 @@ const SAAT_MS = 60 * 60 * 1000;
 
 /** Katalog dosyasi -> is listesi. Bicim bozuksa ACIK hata (sessiz bos liste degil). Saf (dosya okuma disinda). */
 function katalogOku(yol = KATALOG_YOLU) {
-  const k = JSON.parse(fs.readFileSync(yol, 'utf8'));
+  const k = JSON.parse(dosyaModulu().readFileSync(yolModulu().normalize(yol), 'utf8'));
   if (!k || !Array.isArray(k.isler)) {
     throw new Error('veri-isleri.json: `isler` dizisi yok');
   }
@@ -152,7 +152,7 @@ function herkeseAcik(satir) {
 }
 
 async function paralelSirala(ogeler, n, fn) {
-  const out = new Array(ogeler.length);
+  const out = Array.from({ length: ogeler.length });
   let i = 0;
   const isci = async () => {
     while (i < ogeler.length) {
@@ -192,20 +192,25 @@ function createVeriIsleri(d) {
     }
     const sablonlar = [];
     const okunamayan = [];
-    for (const server of d.runner.getServers()) {
-      try {
-        const liste = await d.runner.listTemplatesForServer(server);
-        for (const t of liste) {
-          sablonlar.push({
-            serverId: server.id,
-            serverAd: server.name || `#${server.id}`,
-            id: t.id,
-            name: t.name,
-            playbook: t.playbook || ''
-          });
-        }
-      } catch (e) {
-        okunamayan.push({ serverAd: server.name || `#${server.id}`, sebep: e.message });
+    const sunucular = d.runner.getServers();
+    const sonuclar = await Promise.allSettled(
+      sunucular.map((server) => d.runner.listTemplatesForServer(server))
+    );
+    for (const [i, r] of sonuclar.entries()) {
+      const server = sunucular[i];
+      const serverAd = server.name || `#${server.id}`;
+      if (r.status === 'rejected') {
+        okunamayan.push({ serverAd, sebep: r.reason?.message || String(r.reason) });
+        continue;
+      }
+      for (const t of r.value) {
+        sablonlar.push({
+          serverId: server.id,
+          serverAd,
+          id: t.id,
+          name: t.name,
+          playbook: t.playbook || ''
+        });
       }
     }
     sablonBellek = { zaman: simdi(), sablonlar, okunamayan };
@@ -322,7 +327,7 @@ function createVeriIsleri(d) {
   function isBul(id) {
     const is = katalog().find((x) => x.id === id);
     if (!is) {
-      throw hataKodu(404, 'Böyle bir veri işi yok.');
+      throw hataKodu(HTTP.YOK, 'Böyle bir veri işi yok.');
     }
     return is;
   }
@@ -330,10 +335,13 @@ function createVeriIsleri(d) {
   async function calistir(id, req) {
     const is = isBul(id);
     if (is.tetik?.tur === 'modul') {
-      throw hataKodu(400, `Bu iş kendi ekranından tetiklenir: ${is.tetik.not}`);
+      throw hataKodu(HTTP.GECERSIZ, `Bu iş kendi ekranından tetiklenir: ${is.tetik.not}`);
     }
     if (is.tetik?.tur !== 'awx') {
-      throw hataKodu(409, `Bu iş buradan tetiklenmez: ${is.tetik?.sebep || 'tarama değil'}`);
+      throw hataKodu(
+        HTTP.CAKISMA,
+        `Bu iş buradan tetiklenmez: ${is.tetik?.sebep || 'tarama değil'}`
+      );
     }
     const sablon = await sablonCoz(is);
     if (sablon.durum !== 'hazir') {
@@ -342,20 +350,20 @@ function createVeriIsleri(d) {
         bulunamadi: 'AWX’te bu playbook’u çalıştıran şablon bulunamadı; şablonu sabitleyin.',
         okunamadi: sablon.sebep || 'AWX şablonu okunamadı.'
       }[sablon.durum];
-      throw hataKodu(409, neden, { kod: `sablon_${sablon.durum}` });
+      throw hataKodu(HTTP.CAKISMA, neden, { kod: `sablon_${sablon.durum}` });
     }
     const kosu = kosuOzeti(
       await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId)
     );
     if (kosu.calisan) {
-      throw hataKodu(409, `Bu iş zaten çalışıyor (AWX iş #${kosu.calisan.id}).`, {
+      throw hataKodu(HTTP.CAKISMA, `Bu iş zaten çalışıyor (AWX iş #${kosu.calisan.id}).`, {
         kod: 'calisiyor',
         jobId: kosu.calisan.id
       });
     }
     if (!kosu.yenidenCalistirilacak) {
       throw hataKodu(
-        409,
+        HTTP.CAKISMA,
         'AWX’te bu şablonun yeniden başlatılabilecek tam koşusu yok (zamanlanmış ya da hedefsiz). İlk koşuyu AWX’ten başlatın.',
         { kod: 'tam_kosu_yok' }
       );
@@ -385,11 +393,11 @@ function createVeriIsleri(d) {
     const is = isBul(id);
     const sablon = await sablonCoz(is);
     if (sablon.durum !== 'hazir') {
-      throw hataKodu(409, 'Şablon çözülemedi.');
+      throw hataKodu(HTTP.CAKISMA, 'Şablon çözülemedi.');
     }
     const n = Number(jobId);
     if (!Number.isInteger(n) || n <= 0) {
-      throw hataKodu(400, 'Geçersiz iş numarası.');
+      throw hataKodu(HTTP.GECERSIZ, 'Geçersiz iş numarası.');
     }
     const st = await d.runner.getJobStatusOnServer(sablon.serverId, n);
     if (['successful', 'failed', 'error', 'canceled'].includes(st?.status)) {
@@ -414,12 +422,12 @@ function createVeriIsleri(d) {
       !Number.isInteger(templateId) ||
       templateId <= 0
     ) {
-      throw hataKodu(400, 'Geçerli bir AWX sunucusu ve şablon ID’si gerekli.');
+      throw hataKodu(HTTP.GECERSIZ, 'Geçerli bir AWX sunucusu ve şablon ID’si gerekli.');
     }
     const ozet = await d.runner.getTemplateSummaryOnServer(serverId, templateId);
     if (!(is.playbooklar || []).some((p) => playbookEslesir(ozet.playbook, p))) {
       throw hataKodu(
-        400,
+        HTTP.GECERSIZ,
         `Şablonun playbook’u (${ozet.playbook || 'boş'}) bu işin playbook’uyla eşleşmiyor.`
       );
     }
@@ -459,7 +467,10 @@ function varsayilanBagimliliklar() {
 }
 
 function hataYaniti(res, e) {
-  const status = Number.isInteger(e.status) ? e.status : 502;
+  let status = HTTP.AG_GECIDI;
+  if (Number.isInteger(e.status)) {
+    status = e.status;
+  }
   return res.status(status).json({
     ok: false,
     message: e.message,

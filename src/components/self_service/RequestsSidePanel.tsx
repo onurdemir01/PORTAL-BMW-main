@@ -68,7 +68,7 @@ export default function RequestsSidePanel() {
   // Bir kez daraltip/genisleten kullanici artik otomatige donmez.
   const [userPref, setUserPref] = useState<boolean | null>(() => {
     try {
-      const v = window.localStorage.getItem(COLLAPSE_KEY);
+      const v = globalThis.localStorage.getItem(COLLAPSE_KEY);
       return v === '1' ? true : v === '0' ? false : null;
     } catch {
       return null;
@@ -282,8 +282,8 @@ export default function RequestsSidePanel() {
     const onCreated = () => {
       void load();
     };
-    window.addEventListener('portal:smart-ticket-created', onCreated);
-    return () => window.removeEventListener('portal:smart-ticket-created', onCreated);
+    globalThis.addEventListener('portal:smart-ticket-created', onCreated);
+    return () => globalThis.removeEventListener('portal:smart-ticket-created', onCreated);
   }, [load]);
 
   // Kullanici bir kez dokununca ACIK TERCIH kaydedilir ve otomatik mod devre disi kalir.
@@ -291,7 +291,7 @@ export default function RequestsSidePanel() {
     const next = !collapsed;
     setUserPref(next);
     try {
-      window.localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
+      globalThis.localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
     } catch {
       /* yoksay */
     }

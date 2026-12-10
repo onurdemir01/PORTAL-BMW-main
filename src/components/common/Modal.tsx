@@ -135,9 +135,9 @@ export function Modal({
       }
     }
 
-    window.addEventListener('keydown', onKey);
+    globalThis.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      globalThis.removeEventListener('keydown', onKey);
       const i = acikPencereler.indexOf(kimlik);
       if (i >= 0) {
         acikPencereler.splice(i, 1);

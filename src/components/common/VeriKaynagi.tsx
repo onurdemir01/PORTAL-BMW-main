@@ -164,9 +164,9 @@ export default function VeriKaynagi({
   }
   if (s.durum === 'hata') {
     return (
-      <div className={kutu} style={stil} role="status">
+      <output className={`block ${kutu}`} style={stil}>
         Veri kaynağı okunamadı: {s.hata}
-      </div>
+      </output>
     );
   }
   const satirlar = isler

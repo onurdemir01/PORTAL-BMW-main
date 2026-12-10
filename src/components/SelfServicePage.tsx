@@ -229,7 +229,7 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
     // secim + sagdaki "birlikte etkilenecek uclar" paneli yan yana; konfigurasyon adlari uzun.
     useFloatingWindow(
       {
-        w: Math.min(1280, (typeof window === 'undefined' ? 1280 : window.innerWidth) - 40),
+        w: Math.min(1280, (typeof window === 'undefined' ? 1280 : globalThis.innerWidth) - 40),
         h: 640
       },
       { w: 420, h: 380 },
@@ -586,7 +586,7 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
             status: 'PENDING',
             externalTicketId: r.externalTicketId
           });
-          window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
+          globalThis.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
         }
         return;
       }
@@ -610,7 +610,7 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
         // mount edilir; sayfa gezinmesinde yeniden mount OLMAZ ve kendiliginden
         // yeni talebi ogrenemez. Bu olay olmadan panel — ozellikle bos oldugu icin
         // serite dusmusken — talep acilsa bile kapali kalirdi.
-        window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
+        globalThis.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
       } else if (r.ok && r.jobId != null) {
         setJobId(r.jobId);
         trackJob(r.jobId);
