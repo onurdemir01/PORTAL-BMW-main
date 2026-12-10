@@ -78,17 +78,80 @@ export interface AppGroup {
   kinds: string[];
   replicas: number | null;
   role: OcpRole;
+  /** Listede iş yükü yok, pod adlarından türetildi (Argo Rollout vb. taranmayan denetleyici). */
+  turetildi?: boolean;
+}
+
+// Pod adının denetleyici eki: Deployment / Rollout `<ad>-<hash>-<5>`, DeploymentConfig `<ad>-<n>-<5>`.
+// Log indirme playbook'u (logx_ocp_discover_fetch.yml, pod_yedek) aynı deseni kullanır.
+const POD_EKI = /-([a-z0-9]{6,10}|\d+)-[a-z0-9]{5}$/;
+
+/** Pod adı -> iş yükü adı (ek yoksa null). */
+export function podTabani(pod: string): string | null {
+  const taban = pod.replace(POD_EKI, '');
+  if (taban === pod || taban.length === 0) {
+    return null;
+  }
+  return taban;
+}
+
+function tipleri(it: OcpAppItem): string[] {
+  if (it.kinds && it.kinds.length > 0) {
+    return it.kinds;
+  }
+  return [it.kind];
+}
+
+// 2026-12-10 üretim: iş yükü listede yoksa (Argo Rollout taranmıyor, ya da yalnız Service + podlar
+// var) kullanıcı yalnız eski pod adlarını seçebiliyordu. Taban adı uygulama olarak eklenir; seçilirse
+// indirme anındaki GÜNCEL podlar alınır.
+function turetilmisIsYukleri(gruplar: AppGroup[]): AppGroup[] {
+  const uygulamalar = new Set(gruplar.filter((g) => g.role === 'app').map((g) => g.name));
+  const tabanlar = new Set<string>();
+  for (const g of gruplar.filter((x) => x.role === 'pod')) {
+    const taban = podTabani(g.name);
+    if (taban && !uygulamalar.has(taban)) {
+      tabanlar.add(taban);
+    }
+  }
+  const turet = (name: string): AppGroup => {
+    const g: AppGroup = { name, kinds: [], replicas: null, role: 'app' };
+    g.turetildi = true;
+    return g;
+  };
+  return [...tabanlar].map(turet);
+}
+
+// Rol, en "güçlü" tipten gelir: uygulama > pod > ağ objesi.
+function grupRolu(roller: Set<OcpRole>): OcpRole {
+  if (roller.has('app')) {
+    return 'app';
+  }
+  if (roller.has('pod')) {
+    return 'pod';
+  }
+  return 'network';
 }
 
 // Aynı ad birden çok tipte gelebilir (Deployment + Service + Route). Kullanıcı için
 // anlamlı birim ADdır — tipleri altında toplarız. Rol, en "güçlü" tipten gelir:
 // bir ad hem Deployment hem Route ise o bir UYGULAMADIR; ağ objesi olarak ikinci kez
 // listelenmesi kullanıcıyı şaşırtırdı.
+interface HamGrup {
+  name: string;
+  kinds: Set<string>;
+  replicas: number | null;
+  roles: Set<OcpRole>;
+}
+
+function grupla(g: HamGrup): AppGroup {
+  const role = grupRolu(g.roles);
+  const kinds = [...g.kinds].sort((a, b) => a.localeCompare(b));
+  return { name: g.name, replicas: g.replicas, kinds, role };
+}
+
 export function groupApps(items: OcpAppItem[]): AppGroup[] {
-  const byName = new Map<
-    string,
-    { name: string; kinds: Set<string>; replicas: number | null; roles: Set<OcpRole> }
-  >();
+  const byName = new Map<string, HamGrup>();
   for (const it of items || []) {
     const name = String(it?.name || '').trim();
     if (!name) {
@@ -98,23 +161,20 @@ export function groupApps(items: OcpAppItem[]): AppGroup[] {
       byName.set(name, { name, kinds: new Set(), replicas: null, roles: new Set() });
     }
     const g = byName.get(name)!;
-    if (it.kind) {
-      g.kinds.add(it.kind);
+    // Tipi olmayan kayıt eskisi gibi uygulama sayılır (roleOfKind('') -> app).
+    for (const k of tipleri(it)) {
+      if (k) {
+        g.kinds.add(k);
+      }
+      g.roles.add(roleOfKind(k));
     }
-    g.roles.add(roleOfKind(it.kind));
     // Replica sayısı yalnız iş yüklerinde anlamlı; ilk dolu değeri koru.
     if (g.replicas === null && typeof it.replicas === 'number') {
       g.replicas = it.replicas;
     }
   }
-  return [...byName.values()]
-    .map((g) => ({
-      name: g.name,
-      kinds: [...g.kinds].sort((a, b) => a.localeCompare(b)),
-      replicas: g.replicas,
-      role: (g.roles.has('app') ? 'app' : g.roles.has('pod') ? 'pod' : 'network') as OcpRole
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const gruplar = [...byName.values()].map(grupla);
+  return [...gruplar, ...turetilmisIsYukleri(gruplar)].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // AWX template'i launch'a hazır mı? Hazır DEĞİLSE sebebi (kullanıcıya gösterilecek
@@ -228,6 +288,8 @@ const AppNameStep: React.FC<Props> = ({
     pod: false,
     network: false
   });
+  // Tarama önbelleğinin (pod listesinin) zamanı; envanterden ayrı.
+  const [kesifZamani, setKesifZamani] = useState<string | null>(null);
   // Cluster süzgeci — yalnızca birden çok cluster seçiliyken anlamlı.
   const [clusterFilter, setClusterFilter] = useState<string | null>(null);
 
@@ -245,8 +307,28 @@ const AppNameStep: React.FC<Props> = ({
         return;
       }
       const scanMemo = autoScanMemo ?? localScanRef.current;
+      // KULLANICIYA SORMA, TARA. Aynı (cluster, namespace) için yalnız BİR kez. Hafıza SAYFA
+      // seviyesindedir: bileşen içi bir ref, adım değişimindeki remount'ta sıfırlanıp korumayı
+      // etkisiz bırakıyordu (üretimdeki sonsuz döngü). Başarısız olacağı belli bir job açılmaz
+      // (bkz. checkReadiness başlığı).
+      const otomatikTara = async () => {
+        const key = `${clusterKey}|${namespace}`;
+        if (onDiscover && !scanMemo.has(key)) {
+          scanMemo.set(key, Date.now());
+          const blocked = await checkReadiness();
+          if (!alive()) {
+            return;
+          }
+          if (blocked) {
+            setNotReady(blocked);
+            return;
+          }
+          onDiscover();
+        }
+      };
       setLoadingCache(true);
       setSelected(new Set());
+      setKesifZamani(null);
       try {
         const r = await logxV2Api
           .inventoryApps(env, tenant, clusterKey.split(','), namespace)
@@ -289,23 +371,8 @@ const AppNameStep: React.FC<Props> = ({
           if (r?.scanUnknown) {
             return;
           }
-          // KAYIT YOKSA KULLANICIYA SORMA, TARA. Aynı (cluster, namespace) için yalnız BİR
-          // kez. Hafıza SAYFA seviyesindedir: bileşen içi bir ref, adım değişimindeki
-          // remount'ta sıfırlanıp korumayı etkisiz bırakıyordu (üretimdeki sonsuz döngü).
-          const key = `${clusterKey}|${namespace}`;
-          if (onDiscover && !scanMemo.has(key)) {
-            scanMemo.set(key, Date.now());
-            // BAŞARISIZ OLACAĞI BELLİ BİR JOB'I HİÇ AÇMA (bkz. checkReadiness başlığı).
-            const blocked = await checkReadiness();
-            if (!alive()) {
-              return;
-            }
-            if (blocked) {
-              setNotReady(blocked);
-              return;
-            }
-            onDiscover();
-          }
+          // KAYIT YOKSA TARA.
+          await otomatikTara();
           return;
         }
         setItems(r.items || []);
@@ -315,6 +382,13 @@ const AppNameStep: React.FC<Props> = ({
         setCache({ fetchedAt: r.fetchedAt, stale: r.stale, source: r.source });
         setSources(r.sources || {});
         setMembership(r.clusters || {});
+        setKesifZamani(r.kesif?.fetchedAt ?? null);
+        // TARAMA BAYATSA da TARA (2026-12-10 üretim): otomatik tarama yalnız liste boşken
+        // çalışıyordu; günler önce taranmış podlar "Yeniden tara" denene kadar listede kalıyordu.
+        // Envanterin yaşı burada sayılmaz (o zamanlanmış iş, her girişte AWX işi açmaz).
+        if (r.kesif?.stale) {
+          await otomatikTara();
+        }
       } finally {
         if (alive()) {
           setLoadingCache(false);
@@ -401,7 +475,8 @@ const AppNameStep: React.FC<Props> = ({
 
   // Listede olmayan bir ad: serbest metin kaçış yolu (yeni uygulama, envanter gecikmesi).
   // Sunucudaki `SAFE_OCP_NAME_RE` ile AYNI desen (server/logx/v2/ocp.cjs).
-  const exactExists = groups.some((g) => g.name.toLowerCase() === query);
+  // Ağ objesi seçilemez: aynı adlı Service varken "Listede yok — ekle" kaçışı kapanıyordu.
+  const exactExists = groups.some((g) => g.role !== 'network' && g.name.toLowerCase() === query);
   const freeName = search.trim();
   const freeFormatBad = freeName.length > 0 && !/^[A-Za-z0-9._-]{1,253}$/.test(freeName);
   const canAddFreeText =
@@ -574,6 +649,15 @@ const AppNameStep: React.FC<Props> = ({
                 {open && (
                   <div className="px-3 pb-3 space-y-1.5">
                     <p className="text-[11px] text-[var(--text-muted)]">{meta.hint}</p>
+                    {role === 'pod' && kesifZamani && (
+                      <p
+                        className="text-[11px] text-[var(--text-muted)]"
+                        data-testid="logx-pod-tarama-zamani"
+                      >
+                        Pod listesi {shortDate(kesifZamani)} taramasından; o zamandan beri pod'lar
+                        değişmiş olabilir.
+                      </p>
+                    )}
                     {meta.selectable && rows.length > 1 && (
                       <button
                         onClick={() => toggleAllVisible(rows.map((r) => r.name))}
@@ -615,6 +699,15 @@ const AppNameStep: React.FC<Props> = ({
                             >
                               {g.name}
                             </span>
+                            {g.turetildi && (
+                              <span
+                                data-testid="logx-turetilmis-uygulama"
+                                className="text-[10px] px-1.5 py-0.5 rounded-full border border-[var(--border)] text-[var(--text-muted)] flex-shrink-0"
+                                title="İş yükü listede yok; pod adlarından türetildi. Seçilirse indirme anındaki güncel pod'ların logu alınır."
+                              >
+                                pod adlarından
+                              </span>
+                            )}
                             {g.kinds
                               .filter((k) => k !== 'Unknown')
                               .map((k) => (

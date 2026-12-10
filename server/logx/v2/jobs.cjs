@@ -582,7 +582,14 @@ async function pollJob(job) {
      WHERE id = $4`,
     [live.status, artifacts ? JSON.stringify(artifacts) : null, errorMessage, job.id]
   );
-  return { ...normalizeJob(rows[0]), technicalDetail };
+  // SONUC VARKEN DE soylenir (2026-12-10, AWX #51515): bayat kopya `logx_result` yayinladi ama arsiv
+  // uretemedi; uyari yalniz sonucsuz iste eklendigi icin kullanici zaten duzeltilmis bir hatayi gordu.
+  // Arsivsiz sonucu yazan taraf (index.cjs finalize) uyariyi nedenin onune koyar.
+  let bayatKopyaUyarisi = null;
+  if (artifacts) {
+    bayatKopyaUyarisi = staleWarning;
+  }
+  return { ...normalizeJob(rows[0]), technicalDetail, bayatKopyaUyarisi };
 }
 
 // Calisan bir job'i AWX'te iptal eder ve DB satirini `canceled` durumuna ceker. Zaten

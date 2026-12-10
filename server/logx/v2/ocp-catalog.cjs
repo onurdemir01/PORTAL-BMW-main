@@ -61,6 +61,59 @@ async function safe(promise, fallback, label, sink) {
 
 const EMPTY = { items: [], cached: false, fetchedAt: null, stale: false, source: null };
 
+// ── Ayni ad, birden cok tip (2026-12-10) ────────────────────────────────────────────
+// Uretim: bir namespace taranmissa Service `fx-engine-middleware` uygulamayi listeden dusuruyordu.
+// Onbellek satirlari `ORDER BY app_name, kind` ile gelir ve eskiden ad basina SON satir kazanirdi:
+// Service / Route envanterin "Unknown" kaydini (ve ayni adli Deployment'i) ezer, ad secilemeyen
+// "Ag objeleri"ne gecer, kullanici yalniz (eski) podlari secebilirdi. Artik ad basina TEK kayit
+// kalir (ScaleX de bu sozlesmeyi tuketir), `kinds` butun tipleri tasir ve `kind` en guclu roldur:
+// is yuku (envanterin Unknown'u dahil) > pod > ag objesi.
+const AG_TIPLERI = new Set(['service', 'route', 'ingress']);
+const ROL_GUCU = { ag: 0, pod: 1, isYuku: 2 };
+
+function rolGucu(kind) {
+  const k = String(kind || '').toLowerCase();
+  if (AG_TIPLERI.has(k)) {
+    return ROL_GUCU.ag;
+  }
+  if (k === 'pod') {
+    return ROL_GUCU.pod;
+  }
+  return ROL_GUCU.isYuku;
+}
+
+const bilinmeyenMi = (kind) => String(kind || '').toLowerCase() === 'unknown';
+
+/**
+ * Yalniz TARAMA onbelleginin tazeligi (envanter haric). Sihirbaz bayat taramayi kendisi yeniler:
+ * eskiden otomatik tarama yalniz liste BOSKEN calisiyordu ve gunler once taranmis podlar "tara"
+ * denene kadar listede kaliyordu (2026-12-10).
+ */
+function kesifTazeligi(onbellekler) {
+  const dolu = onbellekler.filter((c) => c.cached);
+  const zamanlar = dolu.map((c) => new Date(c.fetchedAt).getTime()).filter(Number.isFinite);
+  let fetchedAt = null;
+  if (zamanlar.length) {
+    fetchedAt = new Date(Math.max(...zamanlar)).toISOString();
+  }
+  return { fetchedAt, stale: dolu.some((c) => c.stale) };
+}
+
+/** Ayni adin iki kaydi -> tek kayit (`kinds` birlesik, `kind` en guclu rol). Saf islev. */
+function kayitBirlestir(onceki, yeni) {
+  if (!onceki) {
+    return { ...yeni, kinds: [yeni.kind].filter(Boolean) };
+  }
+  const kinds = [...new Set([...onceki.kinds, yeni.kind].filter(Boolean))];
+  const fark = rolGucu(yeni.kind) - rolGucu(onceki.kind);
+  // Esit rolde daha zengin kayit kazanir: envanterin yalin Unknown'u yerine taramanin tipi.
+  const yeniKazanir = fark > 0 || (fark === 0 && bilinmeyenMi(onceki.kind));
+  if (!yeniKazanir) {
+    return { ...onceki, kinds };
+  }
+  return { ...yeni, kinds, replicas: yeni.replicas ?? onceki.replicas ?? null };
+}
+
 // Donus: { items[], sources: { [ad]: 'inventory'|'discovery' }, cached, fetchedAt, stale }
 // `sources` onyuzun her satirin nereden geldigini rozetleyebilmesi icindir.
 function addClusterToMap(clusterMap, name, cluster) {
@@ -177,7 +230,7 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
     if (!it?.name) {
       continue;
     }
-    byName.set(it.name, it);
+    byName.set(it.name, kayitBirlestir(byName.get(it.name), it));
     sources[it.name] = 'inventory';
     for (const c of inv.clusters?.[it.name] || []) {
       addCluster(it.name, c);
@@ -188,8 +241,8 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
       if (!it?.name) {
         continue;
       }
-      // Onbellek kaydi daha zengin — envanterin yalin kaydinin UZERINE yazar.
-      byName.set(it.name, it);
+      // Onbellek kaydi daha zengin; ama ag objesi bir uygulamayi EZEMEZ (bkz. kayitBirlestir).
+      byName.set(it.name, kayitBirlestir(byName.get(it.name), it));
       if (sources[it.name] !== 'inventory') {
         sources[it.name] = 'discovery';
       }
@@ -222,8 +275,9 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
     unreadableSources: unreadable,
     cached: Boolean(inv.cached || cachedPerCluster.some((c) => c.cached)),
     ...freshness,
+    kesif: kesifTazeligi(cachedPerCluster),
     source: inv.cached && cachedPerCluster.every((c) => !c.cached) ? 'openshift_inventory' : 'mixed'
   };
 }
 
-module.exports = { getNamespaces, getApps };
+module.exports = { getNamespaces, getApps, kayitBirlestir };

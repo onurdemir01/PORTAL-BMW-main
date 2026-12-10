@@ -4,6 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (LogX OCP: Service uygulamayı gizliyordu, eski pod'lar tara denene kadar kalıyordu, 2026-12-10)
+
+- **Üretim:** taranmış bir namespace'te Service `fx-engine-middleware` uygulama olarak çıkmadı; yalnız eski pod adları seçilebildi, güncel pod'lar ancak "Yeniden tara" ile geldi. Aynı uygulama başka cluster'larda çalışıyordu: o namespace'ler hiç canlı taranmamış, liste yalnız envanterden geliyordu.
+- **Kök neden:** `server/logx/v2/ocp-catalog.cjs` ad başına SON önbellek satırını tutuyordu. Satırlar `ORDER BY app_name, kind` ile geldiği için Service / Route envanterin "Unknown" kaydını (ve aynı adlı Deployment'ı) eziyor, ad seçilemeyen "Ağ objeleri"ne geçiyordu.
+  - Artık ad başına tek kayıt kalıyor (ScaleX de bu sözleşmeyi tüketiyor).
+  - `kinds` bütün tipleri taşıyor; `kind` en güçlü rol: iş yükü > pod > ağ objesi.
+- **Pod adından iş yükü:** listede iş yükü yoksa (Argo Rollout taranmıyor ya da yalnız Service + pod var) pod adının denetleyici eki atılıp taban ad "pod adlarından" rozetiyle uygulama olarak gösteriliyor. Seçilirse indirme anındaki güncel pod'ların logu alınıyor (playbook'un `pod_yedek` deseniyle aynı).
+- **Bayat tarama:** tarama önbelleği bayatsa sihirbaz taramayı kendisi yeniliyor (sayfa oturumunda namespace başına bir kez); eskiden yalnız liste boşken tarıyordu. Envanterin yaşı sayılmıyor. Pod bölümü pod listesinin hangi taramadan geldiğini yazıyor.
+- **"Listede yok — ekle":** yalnız ağ objesi olan ad bu kaçışı artık kapatmıyor.
+- **AWX kopyası eski uyarısı:** bayat kopya `logx_result` yayınlasa da gösteriliyor (AWX #51515: #410 öncesi kopya arşiv üretemedi, uyarı susmuştu). Arşivsiz OCP indirmesinde uyarı nedenin önünde.
+- **K19:** yeni kodun kokuları kendi içinde; eski iç içe rol üçlüleri `grupRolu` işlevine taşındı. Ölçüm 44 583, tavan oraya indi; bug 0.
+
 ### Fixed (OpsX: JVM adı `result => AD` geliyordu, restart hiç başlamıyordu, 2026-12-10)
 
 - **Üretim:** Legacy restart'ın JVM Seçimi adımı her JVM'i `result => <ad>` diye listeledi. "Restart Et" enjeksiyon kalkanında 400 aldı (`Geçersiz server-config adı`), AWX'te restart işi hiç açılmadı. Kaynak, AWX'te tutulan `java_app_check.yml`: jboss-cli'nin tek satırlık `"result" => ["AD"]` çıktısını önekiyle döndürüyor.

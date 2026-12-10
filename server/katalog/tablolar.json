@@ -1702,7 +1702,7 @@
       },
       {
         "ad": "LogX ret günlüğü /manage/denials",
-        "dosya": "server/logx/v2/index.cjs:1436",
+        "dosya": "server/logx/v2/index.cjs:1438",
         "uzerinden": "server/logx/audit.cjs"
       },
       {
@@ -2468,7 +2468,7 @@
     "okuyanlar": [
       {
         "ad": "LogX sihirbaz uygulama listesi (GET apps)",
-        "dosya": "server/logx/v2/index.cjs:669",
+        "dosya": "server/logx/v2/index.cjs:671",
         "uzerinden": "server/logx/v2/ocp-cache.cjs"
       },
       {
@@ -2577,7 +2577,7 @@
     "okuyanlar": [
       {
         "ad": "LogX namespace listesi",
-        "dosya": "server/logx/v2/index.cjs:620",
+        "dosya": "server/logx/v2/index.cjs:622",
         "uzerinden": "server/logx/v2/ocp-cache.cjs"
       },
       {

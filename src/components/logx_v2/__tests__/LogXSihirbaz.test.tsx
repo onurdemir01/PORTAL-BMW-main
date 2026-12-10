@@ -213,6 +213,96 @@ describe('AppNameStep: elle uygulama adı görünür ve kaldırılabilir', () =>
   });
 });
 
+// 2026-12-10 üretim: taranmış bir namespace'te Service `fx-engine-middleware` uygulamayı "Ağ objeleri"ne
+// taşıdı, kullanıcı yalnız eski pod adlarını seçebildi; güncel pod'lar ancak "Yeniden tara" ile geldi.
+//   N2 Service + pod'lar: taban ad uygulama olarak seçilebilir ("pod adlarından"); Unknown + Service uygulama
+//   N3 yalnız ağ objesi olan ad "Listede yok — ekle" kaçışını kapatmaz
+//   N4 tarama önbelleği bayatsa sihirbaz bir kez kendisi tarar; tazeyse taramaz
+describe('AppNameStep: servis, pod adları ve bayat tarama', () => {
+  const liste = (items: unknown[], ek: Record<string, unknown> = {}) => ({
+    ok: true,
+    items,
+    cached: true,
+    fetchedAt: '2026-12-10T06:00:00Z',
+    stale: false,
+    source: 'mixed',
+    ...ek
+  });
+  const adim = (ek: Record<string, unknown> = {}) => {
+    const onSubmit = vi.fn();
+    render(
+      <AppNameStep
+        env="test"
+        tenant="hosting"
+        clusters={['c1']}
+        namespace="ns"
+        onSubmit={onSubmit}
+        autoScanMemo={new Map()}
+        {...ek}
+      />
+    );
+    return onSubmit;
+  };
+
+  it('N2 Service + pod adları: taban ad uygulama olarak seçilir; Unknown + Service uygulama kalır', async () => {
+    m.inventoryApps.mockResolvedValue(
+      liste([
+        { name: 'fx-api', kind: 'Service', kinds: ['Route', 'Service'] },
+        { name: 'fx-api-596ddd5cbc-l42n4', kind: 'Pod' },
+        { name: 'fx-api-596ddd5cbc-pncjx', kind: 'Pod' },
+        { name: 'odeme', kind: 'Unknown', kinds: ['Unknown', 'Service'] }
+      ])
+    );
+    const onSubmit = adim();
+    await screen.findByText('fx-api');
+    expect(screen.getByTestId('logx-turetilmis-uygulama')).toBeTruthy();
+    const uygulamalar = screen.getByRole('button', { name: /Uygulamalar/ });
+    expect(uygulamalar.textContent).toContain('2');
+    const kutusu = (ad: string) =>
+      screen.getByTitle(ad).closest('label')!.querySelector('input') as HTMLInputElement;
+    expect(screen.getByTestId('logx-turetilmis-uygulama').closest('label')!.textContent).toMatch(
+      /^fx-api/
+    );
+    fireEvent.click(kutusu('fx-api'));
+    fireEvent.click(kutusu('odeme'));
+    fireEvent.click(screen.getByRole('button', { name: /Seçilenleri Listeye Ekle|ekle/i }));
+    expect(onSubmit).toHaveBeenCalledWith(['fx-api', 'odeme']);
+  });
+
+  it('N3 yalnız ağ objesi olan ad elle eklenebilir', async () => {
+    m.inventoryApps.mockResolvedValue(liste([{ name: 'yalniz-svc', kind: 'Service' }]));
+    adim();
+    await screen.findByText(/Ağ objeleri/);
+    fireEvent.change(screen.getByPlaceholderText(/listede olmayan/), {
+      target: { value: 'yalniz-svc' }
+    });
+    expect(screen.getByRole('button', { name: /Listede yok/ })).toBeTruthy();
+  });
+
+  it('N4 tarama önbelleği bayatsa bir kez kendisi tarar; tazeyse taramaz', async () => {
+    const onDiscover = vi.fn();
+    m.inventoryApps.mockResolvedValue(
+      liste([{ name: 'fx-api-596ddd5cbc-l42n4', kind: 'Pod' }], {
+        kesif: { fetchedAt: '2026-12-01T06:00:00Z', stale: true }
+      })
+    );
+    adim({ onDiscover });
+    await waitFor(() => expect(onDiscover).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: /Tek pod seç/ }));
+    expect(screen.getByTestId('logx-pod-tarama-zamani').textContent).toMatch(/taramasından/);
+
+    const taze = vi.fn();
+    m.inventoryApps.mockResolvedValue(
+      liste([{ name: 'fx-api', kind: 'Deployment' }], {
+        kesif: { fetchedAt: '2026-12-10T06:00:00Z', stale: false }
+      })
+    );
+    adim({ onDiscover: taze });
+    await screen.findAllByText('fx-api');
+    expect(taze).not.toHaveBeenCalled();
+  });
+});
+
 describe('ClusterSelectStep', () => {
   it('C1 yükleme hatasında Tekrar dene çalışır; kapalı Devam sebebini söyler', async () => {
     m.getClusterTree.mockRejectedValueOnce(new Error('503'));

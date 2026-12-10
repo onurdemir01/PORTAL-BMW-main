@@ -12,6 +12,7 @@
 //   IS5  cok arsivli OCP: yolsuz satir atlanir, onceden token'li arsiv yeniden token'lanmaz,
 //        bir arsivin hatasi digerlerini dusurmez
 //   IS6  arsivsiz transfer istegi failed yapar; token listesi / denetim hatasi yanit degistirmez
+//   IS6b arsivsiz OCP indirmesinde AWX'teki kopya eskiyse uyari nedenin onunde (2026-12-10)
 //   IS7  yanit: gecen sure, teknik ayrinti yalniz Admin
 //   IS8  cikti ve iptal uclari
 //   IS9  geri sarma: gecersiz hedef 400, hedefe gore alanlar temizlenir, sahiplik
@@ -472,6 +473,38 @@ test('IS6 arşivsiz transfer isteği failed yapar; token listesi / denetim hatas
   isler['7'] = is({ jobType: 'legacy_discovery' });
   sonraki['7'] = is({ jobType: 'legacy_discovery', status: 'successful' });
   assert.equal((await durum()).status, 200);
+});
+
+// Uretim (2026-12-10, AWX #51515): arsivsiz OCP indirmesinde AWX'teki kopya eskiyse once o soylenir.
+test('IS6b arşivsiz OCP indirmesi: bayat kopya uyarısı nedenin önünde', async () => {
+  isler['7'] = is({ jobType: 'ocp_discover_fetch' });
+  sonraki['7'] = is({
+    jobType: 'ocp_discover_fetch',
+    status: 'successful',
+    artifacts: { overall_status: 'failed', staging_error: 'Hicbir arsiv olusturulamadi.' },
+    bayatKopyaUyarisi: "AWX'teki playbook kopyası eski (AWX: x, repo: y)."
+  });
+  await durum();
+  assert.deepEqual(cagri.update.at(-1), [
+    'r1',
+    {
+      state: 'failed',
+      errorMessage:
+        "AWX'teki playbook kopyası eski (AWX: x, repo: y). Log alındı ama arşiv oluşturulamadı: Hicbir arsiv olusturulamadi."
+    }
+  ]);
+  sonraki['7'] = is({
+    jobType: 'ocp_discover_fetch',
+    status: 'successful',
+    artifacts: { overall_status: 'failed', staging_error: 'Hicbir arsiv olusturulamadi.' }
+  });
+  isler['7'] = is({ jobType: 'ocp_discover_fetch' });
+  await durum();
+  assert.equal(
+    cagri.update.at(-1)[1].errorMessage,
+    'Log alındı ama arşiv oluşturulamadı: Hicbir arsiv olusturulamadi.',
+    'guncel kopyada uyari eklenmemeli'
+  );
 });
 
 test('IS7 yanıt: geçen süre; teknik ayrıntı yalnız Admin', async () => {
