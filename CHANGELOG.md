@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (K19: Onur'un PR'sız `a7b62f38` commit'i, 2026-12-10)
+
+- `a7b62f38` (Crypto Hub prod salt görüntüleme Metaco yetkililerine de açık) PR'sız geldi: `main` CI'da K16 kırmızı, sonar koşmadı. İncelendi: kullanıcı kararı belgeli, salt okunur, yetki motoru okunamazsa kapalı (fail-closed), Wyden yetkilisi prod'u görmez; Crypto Hub testleri yeşil (sunucu 210, arayüz 270).
+- Tek yeni koku (çok satırlı dizide Prettier'la çelişen S3723) `veri-isleri.cjs`'teki bir üçlü ifadenin if'e çevrilmesiyle telafi edildi. Ölçüm 44 592 (tavan 44 592); bug 0, bütün puanlar A.
+
 ### Added (Veri İşleri V2/V3: kaynak şeridi Denetim, Nginx Hub, Envanter, Crypto Hub ve Application Hub'da, 2026-12-10)
 
 - Sekme → veri işi eşlemesi tek yerde: `src/config/veriIsiEslemesi.ts`. Ekranlar `<VeriKaynagi isler={...} />` ile verinin hangi AWX işinden geldiğini, son başarılı koşuyu, bayatlığı ve (Admin) “Şimdi çalıştır”ı gösterir.

@@ -501,7 +501,10 @@ function routerKur(vi, auth) {
     try {
       const admin = yonetici(req);
       const satirlar = await vi.liste({ taze: admin && req.query.taze === '1' });
-      const isler = admin ? satirlar : satirlar.map(herkeseAcik);
+      let isler = satirlar;
+      if (!admin) {
+        isler = satirlar.map(herkeseAcik);
+      }
       res.json({ ok: true, admin, isler });
     } catch (e) {
       hataYaniti(res, e);
