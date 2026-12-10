@@ -84,23 +84,22 @@ function sablonAdaylari(sablonlar, is) {
   );
 }
 
-const kosuOzu = (k) =>
-  k
-    ? {
-        id: k.id,
-        durum: k.status,
-        tur: k.launchType,
-        baslangic: k.started,
-        bitis: k.finished
-      }
-    : null;
+function kosuOzu(k) {
+  if (!k) {
+    return null;
+  }
+  return { id: k.id, durum: k.status, tur: k.launchType, baslangic: k.started, bitis: k.finished };
+}
 
 /**
  * Kosu listesi (yeniden eskiye, listTemplateRunsOnServer) -> son kosu, son basarili, calisan ve yeniden
  * baslatilacak TAM kosu (zamanlanmis ya da hedefsiz; bitmis). Saf islev.
  */
 function kosuOzeti(kosular) {
-  const liste = Array.isArray(kosular) ? kosular : [];
+  const liste = Array.isArray(kosular) && kosular;
+  if (!liste) {
+    return { son: null, sonBasarili: null, calisan: null, yenidenCalistirilacak: null };
+  }
   const calisan = liste.find((k) => CALISAN_DURUMLAR.has(k.status)) || null;
   const sonBasarili = liste.find((k) => k.status === 'successful') || null;
   const tam = liste.find(
@@ -118,11 +117,14 @@ function kosuOzeti(kosular) {
 
 /** Son basarili bitis + esik -> 'taze' | 'bayat' | 'bilinmiyor'. Esik yoksa ya da zaman yoksa bilinmiyor. Saf. */
 function tazelik(bitis, bayatSaat, simdi = Date.now()) {
-  const t = bitis ? Date.parse(bitis) : Number.NaN;
+  const t = Date.parse(bitis || '');
   if (!Number.isFinite(t) || !Number.isFinite(bayatSaat) || bayatSaat <= 0) {
     return 'bilinmiyor';
   }
-  return simdi - t > bayatSaat * SAAT_MS ? 'bayat' : 'taze';
+  if (simdi - t > bayatSaat * SAAT_MS) {
+    return 'bayat';
+  }
+  return 'taze';
 }
 
 /** Is tanimi -> herkese acik alanlar (sablon / sunucu kimligi yok). Saf islev. */
@@ -147,7 +149,7 @@ function herkeseAcik(satir) {
   const { sablon, ...geri } = satir;
   return {
     ...geri,
-    sablon: sablon ? { durum: sablon.durum } : null
+    sablon: sablon && { durum: sablon.durum }
   };
 }
 
@@ -201,16 +203,16 @@ function createVeriIsleri(d) {
       const serverAd = server.name || `#${server.id}`;
       if (r.status === 'rejected') {
         okunamayan.push({ serverAd, sebep: r.reason?.message || String(r.reason) });
-        continue;
-      }
-      for (const t of r.value) {
-        sablonlar.push({
-          serverId: server.id,
-          serverAd,
-          id: t.id,
-          name: t.name,
-          playbook: t.playbook || ''
-        });
+      } else {
+        for (const t of r.value) {
+          sablonlar.push({
+            serverAd,
+            serverId: server.id,
+            id: t.id,
+            name: t.name,
+            playbook: t.playbook || ''
+          });
+        }
       }
     }
     sablonBellek = { zaman: simdi(), sablonlar, okunamayan };
@@ -223,7 +225,10 @@ function createVeriIsleri(d) {
       return null;
     }
     const v = JSON.parse(ham);
-    return Number.isInteger(v?.templateId) && Number.isInteger(v?.serverId) ? v : null;
+    if (Number.isInteger(v?.templateId) && Number.isInteger(v?.serverId)) {
+      return v;
+    }
+    return null;
   }
 
   /** Is -> { durum, kaynak?, serverId?, templateId?, ad?, adaylar?, sebep? } */
@@ -368,10 +373,10 @@ function createVeriIsleri(d) {
         { kod: 'tam_kosu_yok' }
       );
     }
-    const kullanici = d.kullanici ? d.kullanici(req) : req.session?.user || null;
+    const kullanici = d.kullanici?.(req) || req.session?.user || null;
     const r = await d.runner.relaunchJobOnServer(sablon.serverId, kosu.yenidenCalistirilacak.id, {
-      kaynak: `Veri İşleri › ${is.ad}`,
       kullanici,
+      kaynak: `Veri İşleri › ${is.ad}`,
       templateId: sablon.templateId
     });
     listeBellek = null;
@@ -474,8 +479,8 @@ function hataYaniti(res, e) {
   return res.status(status).json({
     ok: false,
     message: e.message,
-    ...(e.kod ? { kod: e.kod } : {}),
-    ...(e.jobId ? { jobId: e.jobId } : {})
+    ...(e.kod && { kod: e.kod }),
+    ...(e.jobId && { jobId: e.jobId })
   });
 }
 
@@ -496,7 +501,8 @@ function routerKur(vi, auth) {
     try {
       const admin = yonetici(req);
       const satirlar = await vi.liste({ taze: admin && req.query.taze === '1' });
-      res.json({ ok: true, admin, isler: admin ? satirlar : satirlar.map(herkeseAcik) });
+      const isler = admin ? satirlar : satirlar.map(herkeseAcik);
+      res.json({ ok: true, admin, isler });
     } catch (e) {
       hataYaniti(res, e);
     }

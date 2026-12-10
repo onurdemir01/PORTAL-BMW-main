@@ -40,12 +40,12 @@ export function SonKosu({ is }: Readonly<{ is: VeriIsi }>) {
   return (
     <>
       <GuncellemeRozeti etiket="son başarılı koşu" tarih={fmtDateTime(b.bitis)} />
-      {is.tazelik === 'bayat' ? (
+      {is.tazelik === 'bayat' && (
         <span className="inline-flex items-center gap-0.5" style={{ color: UYARI }}>
           <ExclamationTriangleIcon aria-hidden="true" className="w-3.5 h-3.5" />
           bayat ({is.bayatSaat} saatten eski)
         </span>
-      ) : null}
+      )}
     </>
   );
 }
@@ -117,7 +117,7 @@ function IsSatiri({ is, admin }: Readonly<{ is: VeriIsi; admin: boolean }>) {
         </span>
         <span aria-hidden="true">·</span>
         <SonKosu is={is} />
-        {calisan ? <span>· çalışıyor (AWX #{calisan.id})</span> : null}
+        {calisan && <span>· çalışıyor (AWX #{calisan.id})</span>}
         <span aria-hidden="true">·</span>
         <span>Tazelemek için: {tazelemeMetni(is, admin)}</span>
         <button
@@ -128,9 +128,9 @@ function IsSatiri({ is, admin }: Readonly<{ is: VeriIsi; admin: boolean }>) {
         >
           {acik ? 'ayrıntıyı gizle' : 'ayrıntı'}
         </button>
-        {admin && is.tetik.tur === 'awx' ? <Calistir is={is} /> : null}
+        {admin && is.tetik.tur === 'awx' && <Calistir is={is} />}
       </div>
-      {acik ? (
+      {acik && (
         <dl className="mt-1 ml-5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
           <dt>Tablolar</dt>
           <dd className="font-mono break-all">{is.tablolar.join(', ')}</dd>
@@ -139,7 +139,7 @@ function IsSatiri({ is, admin }: Readonly<{ is: VeriIsi; admin: boolean }>) {
           <dt>Ekranlar</dt>
           <dd>{is.ekranlar.map((e) => e.ad).join(', ') || '—'}</dd>
         </dl>
-      ) : null}
+      )}
     </div>
   );
 }

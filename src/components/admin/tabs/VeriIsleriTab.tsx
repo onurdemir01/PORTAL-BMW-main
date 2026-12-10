@@ -28,7 +28,7 @@ function SablonHucresi({ s }: Readonly<{ s: ViSablon | null }>) {
     return (
       <span>
         #{s.templateId} · {KAYNAK_ETIKETI[s.kaynak || ''] || s.kaynak}
-        {s.ad ? <span className="block text-[10px] opacity-75">{s.ad}</span> : null}
+        {s.ad && <span className="block text-[10px] opacity-75">{s.ad}</span>}
       </span>
     );
   }
@@ -112,11 +112,11 @@ function Sabitle({ is }: Readonly<{ is: VeriIsi }>) {
       >
         Sabitle
       </button>
-      {hata ? (
+      {hata && (
         <span role="alert" style={{ color: 'var(--status-danger-text)' }}>
           {hata}
         </span>
-      ) : null}
+      )}
     </span>
   );
 }
@@ -137,7 +137,7 @@ function Satir({ is }: Readonly<{ is: VeriIsi }>) {
       <td className="py-1.5 pr-2">
         <span className="inline-flex flex-wrap items-center gap-1">
           <SonKosu is={is} />
-          {is.kosu?.calisan ? <span>çalışıyor (AWX #{is.kosu.calisan.id})</span> : null}
+          {is.kosu?.calisan && <span>çalışıyor (AWX #{is.kosu.calisan.id})</span>}
         </span>
       </td>
       <td className="py-1.5 pr-2">
@@ -196,11 +196,11 @@ export default function VeriIsleriTab() {
           AWX’ten yeniden oku
         </button>
       </div>
-      {s.durum === 'yukleniyor' ? <p>Yükleniyor…</p> : null}
-      {s.durum === 'hata' ? (
+      {s.durum === 'yukleniyor' && <p>Yükleniyor…</p>}
+      {s.durum === 'hata' && (
         <LoadError title="Veri işleri okunamadı" message={s.hata} onRetry={() => yenile(true)} />
-      ) : null}
-      {s.durum === 'hazir' ? (
+      )}
+      {s.durum === 'hazir' && (
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
@@ -221,7 +221,7 @@ export default function VeriIsleriTab() {
           </table>
           {satirlar.length ? null : <p className="py-2">Bu süzgeçte iş yok.</p>}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
