@@ -190,6 +190,52 @@ describe('OpsX Steps Coverage', () => {
         }
       });
     });
+
+    // Uretim (2026-12-10): ayni ad ayni host'ta JBoss 7 ve 8'de ayri JVM; tek onay kutusu ikisini birden
+    // degistiriyordu (anahtar yalniz host + ad). Kesfin sectirmedigi kayit sessizce dusmez, gorunur.
+    it('ayni ad farkli JBoss surumunde iki ayri secim; kesif uyarilari gorunur', async () => {
+      vi.mocked(opsxApi.discoverLegacyServerConfigs).mockResolvedValue({
+        ok: true,
+        jobId: 22,
+        status: 'pending',
+        awxServerId: 1
+      });
+      vi.mocked(opsxApi.legacyServerConfigStatus).mockResolvedValue({
+        ok: true,
+        status: 'successful',
+        serverConfigs: [
+          { host: 'HOST1', serverConfig: 'app1-srv', status: 'running', jbossMajor: '7' },
+          { host: 'HOST1', serverConfig: 'app1-srv', status: 'running', jbossMajor: '8' }
+        ],
+        uyarilar: ['HOST1: geçersiz server-config adı atlandı (app1;x).']
+      });
+
+      const onSubmit = vi.fn();
+      render(
+        <ServerConfigSelectStep
+          application="app1"
+          hosts={['HOST1']}
+          hostMajors={['7', '8']}
+          operation="restart"
+          busy={false}
+          onSubmit={onSubmit}
+        />
+      );
+
+      await waitFor(() => expect(screen.getAllByText('app1-srv')).toHaveLength(2));
+      expect(screen.getByTestId('jvm-kesif-uyarilari').textContent).toContain(
+        'HOST1: geçersiz server-config adı atlandı (app1;x).'
+      );
+      expect(screen.getByText('0 JVM seçildi')).toBeTruthy();
+      const kutular = screen.getAllByRole('checkbox');
+      fireEvent.click(kutular[1]);
+      expect(screen.getByText('1 JVM seçildi')).toBeTruthy();
+      expect((kutular[0] as HTMLInputElement).checked).toBe(false);
+      fireEvent.click(screen.getByText('Restart Et'));
+      expect(onSubmit).toHaveBeenCalledWith({
+        serverConfigMap: { HOST1: [{ name: 'app1-srv', jbossMajor: '8' }] }
+      });
+    });
   });
 
   describe('OperationStep', () => {

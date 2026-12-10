@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (OpsX: JVM adı `result => AD` geliyordu, restart hiç başlamıyordu, 2026-12-10)
+
+- **Üretim:** Legacy restart'ın JVM Seçimi adımı her JVM'i `result => <ad>` diye listeledi. "Restart Et" enjeksiyon kalkanında 400 aldı (`Geçersiz server-config adı`), AWX'te restart işi hiç açılmadı. Kaynak, AWX'te tutulan `java_app_check.yml`: jboss-cli'nin tek satırlık `"result" => ["AD"]` çıktısını önekiyle döndürüyor.
+- **Portal:** keşif sonucu artık `server/opsx/serverconfig-adi.cjs` ile temizleniyor.
+  - DMR öneki ve işaretler atılıyor; tek satırlık liste bölünüyor.
+  - Host büyük harf ve boşluksuz; aynı host + ad + JBoss sürümü bir kez listeleniyor (ekranda aynı host iki kez görünüyordu).
+  - Temizlendikten sonra da kalkana uymayan ad ya da okunamayan sürüm seçenek olarak sunulmuyor, ekranda uyarı olarak yazılıyor.
+- **Kalkan:** kalkan aynı sabiti (`SERVER_CONFIG_ADI`) kullanıyor ve katı kalıyor.
+- **Arayüz:** JVM seçim anahtarı JBoss sürümünü de taşıyor. Aynı ad 7 ve 8 kurulumunda iki ayrı JVM; tek onay kutusu ikisini birden değiştiriyordu.
+- **K19:** yeni kodun kokuları kendi içinde giderildi (üst düzey `require` yerine satır içi, `continue`'suz küçük işlevler). Ölçüm 44 591, tavan oraya indi; bug 0.
+
 ### Changed (K19: Onur'un PR'sız `a7b62f38` commit'i, 2026-12-10)
 
 - `a7b62f38` (Crypto Hub prod salt görüntüleme Metaco yetkililerine de açık) PR'sız geldi: `main` CI'da K16 kırmızı, sonar koşmadı. İncelendi: kullanıcı kararı belgeli, salt okunur, yetki motoru okunamazsa kapalı (fail-closed), Wyden yetkilisi prod'u görmez; Crypto Hub testleri yeşil (sunucu 210, arayüz 270).
