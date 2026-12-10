@@ -237,7 +237,23 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
         playbook: 'opsx_legacy.yml',
         artifacts: {
           opsx_jvm_result: { hosts: { APP01: [{ pid: 1234, jbossMajor: '8' }] } },
-          opsx_serverconfig_result: { hosts: { APP01: [{ name: 'srv-1', status: 'STARTED' }] } },
+          // Gercek sekil (`results`) ve uretimde gorulen kirli ad (2026-12-10): `result => AD`, ayni host iki kez.
+          opsx_serverconfig_result: {
+            results: [
+              {
+                host: 'app01 ',
+                serverConfig: 'result => srv-1',
+                status: 'running',
+                jbossMajor: '8'
+              },
+              {
+                host: 'APP01',
+                serverConfig: '"result" => ["srv-1"]',
+                status: 'running',
+                jbossMajor: '8'
+              }
+            ]
+          },
           opsx_pods_result: {
             pods: [{ cluster: 'ocp-dev-01', namespace: 'ns-orders', pod: 'orders-1' }]
           },
@@ -379,6 +395,21 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
   });
   assert.equal(r.status, 200);
   assert.equal((await r.json()).jobId, 7701);
+  // Kalkan katidir: temizlenmemis ad (kesif sonucu ham gelseydi) restart'i baslatmaz.
+  r = await fetch(`${base}/api/opsx/run`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      platform: 'legacy',
+      application: 'orders-api',
+      hosts: ['APP01'],
+      hostMajors: ['8'],
+      operation: 'restart',
+      serverConfigMap: { APP01: [{ name: 'result => srv-1', jbossMajor: '8' }] }
+    })
+  });
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).message, /Geçersiz server-config adı: result => srv-1/);
 
   // OpenShift run
   r = await fetch(`${base}/api/opsx/run`, {
@@ -418,7 +449,15 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     ).status,
     200
   );
-  assert.equal((await fetch(`${base}/api/opsx/legacy/serverconfig/0/7701/status`)).status, 200);
+  r = await fetch(`${base}/api/opsx/legacy/serverconfig/0/7701/status`);
+  assert.equal(r.status, 200);
+  const sc = await r.json();
+  assert.deepEqual(
+    sc.serverConfigs.map((c) => [c.host, c.serverConfig, c.jbossMajor]),
+    [['APP01', 'srv-1', '8']],
+    'kesif adi temizlenip tekillestirilmeli (restart bu adi geri yollar)'
+  );
+  assert.deepEqual(sc.uyarilar, []);
   assert.equal(
     (
       await fetch(`${base}/api/opsx/ocp/pods/discover`, {

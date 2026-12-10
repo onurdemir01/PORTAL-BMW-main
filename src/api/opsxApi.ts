@@ -267,6 +267,8 @@ export interface OpsxServerConfigDiscoveryStatus {
   status: string;
   message?: string;
   serverConfigs?: OpsxServerConfig[];
+  /** Keşfin döndürüp seçenek yapılmayan kayıtları (geçersiz ad, okunamayan sürüm). */
+  uyarilar?: string[];
 }
 
 // run()'ın serverConfigMap'inde host başına gönderilen her JVM seçimi.

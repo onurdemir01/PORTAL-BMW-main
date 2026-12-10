@@ -711,7 +711,7 @@ async function legacyIstegiHazirla(
         // jboss_serverconfig_ops.yml) — pid_map'teki PID dogrulamasiyla AYNI gerekce,
         // sadece guvenli karakter kumesine izin verilir (Ansible tarafindaki
         // "application" assert'iyle AYNI desen).
-        if (!/^[A-Za-z0-9_.-]+$/.test(name)) {
+        if (!require('./serverconfig-adi.cjs').SERVER_CONFIG_ADI.test(name)) {
           throw hataVer(400, `Geçersiz server-config adı: ${it?.name}`);
         }
         if (jbossMajor !== '7' && jbossMajor !== '8') {
@@ -1764,7 +1764,8 @@ function initOpsX(app) {
     bosBasarili:
       "İş tamamlandı ancak Server-Config listesi alınamadı — playbook'un set_stats adımını kontrol edin.",
     bosBasarisiz: 'Server-Config listesi alınamadı (iş başarısız oldu).',
-    govde: (raw) => ({ serverConfigs: raw.results || [] })
+    // Ad temizlenir ve tekillestirilir (bkz. serverconfig-adi.cjs, 2026-12-10 `result => AD`).
+    govde: (raw) => require('./serverconfig-adi.cjs').serverConfigTemizle(raw.results)
   });
 
   // POST /api/opsx/dump/legacy — { application, hosts, dumpType, pidMap }

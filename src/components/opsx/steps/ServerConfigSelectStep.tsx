@@ -21,8 +21,9 @@ import {
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 
-function cfgKey(host: string, name: string): string {
-  return `${host}::${name}`;
+// Aynı ad aynı host'ta JBoss 7 ve 8 kurulumlarında ayrı JVM'dir: anahtar sürümü de taşır.
+function cfgKey(c: Pick<OpsxServerConfig, 'host' | 'serverConfig' | 'jbossMajor'>): string {
+  return `${c.host}::${c.serverConfig}::${c.jbossMajor}`;
 }
 
 const OPERATION_LABELS: Record<string, string> = {
@@ -56,6 +57,26 @@ function isEligible(status: string, operation: OpsxOperation): boolean {
   return true;
 }
 
+// Keşfin döndürdüğü ama seçilemeyen kayıtlar (geçersiz ad, okunamayan sürüm): sessizce düşmesin.
+function KesifUyarilari({ uyarilar }: Readonly<{ uyarilar: string[] }>) {
+  return (
+    <div
+      data-testid="jvm-kesif-uyarilari"
+      className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800"
+    >
+      <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+      <div>
+        <p>Keşif şu kayıtları seçenek olarak sunmadı:</p>
+        <ul className="mt-1 list-disc pl-4">
+          {uyarilar.map((u) => (
+            <li key={u}>{u}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 const ServerConfigSelectStep: React.FC<{
   application: string;
   hosts: string[];
@@ -70,6 +91,7 @@ const ServerConfigSelectStep: React.FC<{
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [uyarilar, setUyarilar] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
 
   const hostsKey = hosts.join(',');
@@ -83,6 +105,7 @@ const ServerConfigSelectStep: React.FC<{
       setLoading(true);
       setError(null);
       setConfigs([]);
+      setUyarilar([]);
       setSelected(new Set());
 
       try {
@@ -108,6 +131,7 @@ const ServerConfigSelectStep: React.FC<{
             await new Promise((resolve) => window.setTimeout(resolve, 3000));
             continue;
           }
+          setUyarilar(r.uyarilar || []);
           if (r.serverConfigs) {
             setConfigs(r.serverConfigs);
             // Bir host'ta TAM 1 JVM bulunduysa ön-işaretli gelir — kullanıcı yine de
@@ -119,7 +143,7 @@ const ServerConfigSelectStep: React.FC<{
             const preselected = new Set<string>();
             for (const list of byHost.values()) {
               if (list.length === 1 && isEligible(list[0].status, operation)) {
-                preselected.add(cfgKey(list[0].host, list[0].serverConfig));
+                preselected.add(cfgKey(list[0]));
               }
             }
             setSelected(preselected);
@@ -149,10 +173,10 @@ const ServerConfigSelectStep: React.FC<{
     return g;
   }, [configs]);
 
-  function toggle(host: string, name: string) {
+  function toggle(c: OpsxServerConfig) {
     setSelected((prev) => {
       const next = new Set(prev);
-      const k = cfgKey(host, name);
+      const k = cfgKey(c);
       if (next.has(k)) {
         next.delete(k);
       } else {
@@ -163,13 +187,8 @@ const ServerConfigSelectStep: React.FC<{
   }
 
   function selectAll() {
-    setSelected(
-      new Set(
-        configs
-          .filter((c) => isEligible(c.status, operation))
-          .map((c) => cfgKey(c.host, c.serverConfig))
-      )
-    );
+    const uygun = configs.filter((c) => isEligible(c.status, operation));
+    setSelected(new Set(uygun.map((c) => cfgKey(c))));
   }
 
   function clearAll() {
@@ -179,7 +198,7 @@ const ServerConfigSelectStep: React.FC<{
   function submit() {
     const serverConfigMap: Record<string, OpsxServerConfigSelection[]> = {};
     for (const c of configs) {
-      if (!selected.has(cfgKey(c.host, c.serverConfig))) {
+      if (!selected.has(cfgKey(c))) {
         continue;
       }
       (serverConfigMap[c.host] ||= []).push({ name: c.serverConfig, jbossMajor: c.jbossMajor });
@@ -227,6 +246,7 @@ const ServerConfigSelectStep: React.FC<{
             bulunamadı.
           </span>
         </div>
+        {uyarilar.length > 0 && <KesifUyarilari uyarilar={uyarilar} />}
         <button onClick={() => setNonce((n) => n + 1)} className="btn-secondary w-full text-sm">
           <ArrowPathIcon className="w-4 h-4" />
           Tekrar dene
@@ -266,6 +286,8 @@ const ServerConfigSelectStep: React.FC<{
         </div>
       </div>
 
+      {uyarilar.length > 0 && <KesifUyarilari uyarilar={uyarilar} />}
+
       {hosts.filter((h) => !grouped[h.toUpperCase()]?.length).length > 0 && (
         <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800">
           <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
@@ -298,7 +320,7 @@ const ServerConfigSelectStep: React.FC<{
                     const eligible = isEligible(c.status, operation);
                     return (
                       <label
-                        key={c.serverConfig}
+                        key={cfgKey(c)}
                         className={`flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] ${eligible ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
                         title={
                           eligible
@@ -310,8 +332,8 @@ const ServerConfigSelectStep: React.FC<{
                       >
                         <input
                           type="checkbox"
-                          checked={selected.has(cfgKey(c.host, c.serverConfig))}
-                          onChange={() => toggle(c.host, c.serverConfig)}
+                          checked={selected.has(cfgKey(c))}
+                          onChange={() => toggle(c)}
                           disabled={busy || !eligible}
                           className="rounded"
                         />
