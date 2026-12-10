@@ -4,6 +4,21 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Reboot Kontrolü: Patch Set Analizi snapshot sürecinin parçası, 2026-12-10)
+
+- **İstek:** analiz ayrı bir süreç olmamalı. Sunucular snapshot'a verilince analiz kendiliğinden yapılmalı; patch set SCKS'den ("Unix Patch Period"), WEB–APP ilişkisi Server Hub'dan, CTG sunucuları da hesaba katılmalı.
+- **Kendiliğinden analiz:**
+  - Ayrı panel (yapıştırma kutusu, snapshot kaynağı seçimi, "Analiz et") kalktı.
+  - Seçili kaydın ayrıntısında "Patch Set Analizi" kaydın KENDİ sunucularıyla kendiliğinden çalışıyor; kayıt durumu değişince ("önce" bitti) yenileniyor.
+  - Uç: `POST /api/server-hub/reboot-check/:id/patch-analizi` (Reboot Kontrolü kapısından geçer). Eski `POST /patch-analizi` ve en son kaydı tahmin eden seçim kalktı.
+- **CTG:** CTG sunucuları Server Hub grafiğinde yok; snapshot'taki `URUN|CTG` satırından okunuyor ve ad önekiyle gruplanıyor (ör. üç CTG sunucusu tek grup).
+  - Aynı patch set'teyse `YEDEKLI_CTG_AYNI_SET` (CRITICAL).
+  - Set bilinmiyorsa `CTG_PATCH_SET_BILINMIYOR` (INFO, manuel).
+  - Snapshot formu SCKS'deki `<HOST>_CTG` CI adını sunucunun kendisine çeviriyor.
+- **Patch set kaynağı:** SCKS bağlantısı (Smart API) ayrı iş; Smart'taki SCKS çağrı örneği bekleniyor. O gelene kadar set "bilinmiyor" ve `PATCH_SET_EKSIK` aksiyonu SCKS'yi gösteriyor. Kaydın altında katlı, isteğe bağlı bir "Patch set'leri elle gir" alanı var; kayıtta olmayan sunucunun satırı geçersiz satır olarak görünüyor.
+- **Görünüm:** analiz seçili kaydın altında tam genişlikte (8 sütunlu tablo dar ayrıntı sütununda sıkışıyordu). Gerçek tarayıcıda açık ve koyu temada denendi: kayıt seçilince istek kendiliğinden gidiyor; konsol hatası, taşma, düşük kontrast, etiketsiz girdi yok.
+- **K19:** yeni kodun kokuları kendi içinde; ölçüm 44 575, tavan oraya indi; bug 0.
+
 ### Changed (K19: Onur'un PR'sız `9b7f669e` commit'i — Crypto Hub node tıkla-göster, 2026-12-10)
 
 - **Neden:** `9b7f669e` (node env tıkla-göster) PR'sız geldi; `main` CI'da K16 kırmızı, sonar koşmadı. Getirdiği 61 koku (yerel ölçüm 44 650, tavan 44 591) sonraki her PR'ın sonar kapısını kıracaktı.

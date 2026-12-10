@@ -127,6 +127,8 @@ describe('Reboot Kontrolü satırları', () => {
       'ORJBOAP18',
       'X1'
     ]);
+    // 2026-12-10: SCKS'deki CTG CI adı (`<HOST>_CTG`) snapshot'ta sunucunun kendisi olur; ikisi tek sunucu.
+    expect(sunucuListesi('orcgwt02_ctg ORCGWT02\nORCGWT04_CTG')).toEqual(['ORCGWT02', 'ORCGWT04']);
   });
 });
 

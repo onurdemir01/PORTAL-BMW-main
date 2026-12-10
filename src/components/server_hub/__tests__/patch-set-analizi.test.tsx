@@ -1,7 +1,10 @@
-// src/components/server_hub/__tests__/patch-set-analizi.test.tsx — Reboot Kontrolü › Patch Set Analizi.
-//   PS1 liste + snapshot kaynağı → API; özet, risk rozetleri, manuel not, ideal dağılım
+// src/components/server_hub/__tests__/patch-set-analizi.test.tsx — Reboot Kontrolü › kayıt › Patch Set Analizi.
+// 2026-12-10 kullanıcı: analiz snapshot sürecinin parçası; "Analiz et" yok, kayıt açılınca kendiliğinden çalışır.
+//   PS1 kayıt açılınca kendiliğinden: kaydın kimliği → API; özet, risk rozetleri, manuel not, ideal dağılım,
+//       patch set kaynağı; ayrı yapıştırma / kayıt seçme / "Analiz et" yok
 //   PS2 risk süzgeci ve CSV
 //   PS3 sunucu reddi (424 / 400) metni gösterilir, tablo yok
+//   PS4 kayıt durumu değişince ("önce" bitti) analiz yenilenir; elle patch set uygulanınca aynı kayda gönderilir
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
@@ -80,30 +83,24 @@ beforeEach(() => {
 });
 
 async function calistir() {
-  render(<PatchSetAnalizi kayitlar={[KAYIT]} />);
-  fireEvent.change(screen.getByRole('textbox', { name: 'Patch set listesi' }), {
-    target: { value: 'AP1;Set 1\nAP2;Set 1' }
-  });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Snapshot kaynağı' }), {
-    target: { value: '9' }
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Analiz et' }));
+  render(<PatchSetAnalizi kayit={KAYIT} />);
   return screen.findByTestId('patch-analizi-sonuc');
 }
 
 describe('Patch Set Analizi', () => {
-  it('PS1 listeyi ve kaydı gönderir; özet, risk, manuel, ideal dağılım', async () => {
+  it('PS1 kayıt açılınca kendiliğinden; özet, risk, manuel, ideal dağılım, kaynak', async () => {
     const sonuc = await calistir();
-    expect(api.patchAnalizi).toHaveBeenCalledWith('AP1;Set 1\nAP2;Set 1', 9);
+    expect(api.patchAnalizi).toHaveBeenCalledTimes(1);
+    expect(api.patchAnalizi).toHaveBeenCalledWith(9, '');
     expect(sonuc).toHaveTextContent('1 CRITICAL');
-    expect(sonuc).toHaveTextContent('snapshot: Reboot Kontrolü #9');
+    expect(sonuc).toHaveTextContent('patch set: SCKS bağlantısı yok — bilinmiyor');
+    expect(screen.queryByRole('button', { name: 'Analiz et' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Snapshot kaynağı' })).toBeNull();
     const tablo = within(sonuc).getAllByRole('table')[0];
     expect(within(tablo).getByText('YEDEKLI_APP_AYNI_SET')).toBeInTheDocument();
     expect(within(tablo).getByText('(manuel kontrol)')).toBeInTheDocument();
     expect(sonuc).toHaveTextContent('İdeal patch dağılımı');
-    expect(
-      screen.getByRole('option', { name: /#9 · .* · 2 sunucu · Aralık patch/ })
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('patch-analizi')).toHaveTextContent('#9 · 2 sunucu');
   });
 
   it('PS2 risk süzgeci ve CSV', async () => {
@@ -124,15 +121,27 @@ describe('Patch Set Analizi', () => {
       ok: false,
       message: 'Server Hub ilişki grafiği okunamadı'
     });
-    render(<PatchSetAnalizi kayitlar={[]} />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Patch set listesi' }), {
-      target: { value: 'AP1;S1' }
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Analiz et' }));
+    render(<PatchSetAnalizi kayit={KAYIT} />);
     await waitFor(() =>
       expect(screen.getByText('Server Hub ilişki grafiği okunamadı')).toBeInTheDocument()
     );
     expect(screen.queryByTestId('patch-analizi-sonuc')).toBeNull();
-    expect(api.patchAnalizi).toHaveBeenCalledWith('AP1;S1', null);
+    expect(api.patchAnalizi).toHaveBeenCalledWith(9, '');
+  });
+
+  it('PS4 durum değişince yenilenir; elle patch set aynı kayda gider', async () => {
+    const kosan = { ...KAYIT, durum: 'once_kosuyor' } as RcKayit;
+    const { rerender } = render(<PatchSetAnalizi kayit={kosan} />);
+    await screen.findByTestId('patch-analizi-sonuc');
+    expect(screen.getByTestId('patch-analizi')).toHaveTextContent('snapshot sürüyor');
+    rerender(<PatchSetAnalizi kayit={KAYIT} />);
+    await waitFor(() => expect(api.patchAnalizi).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId('patch-analizi')).not.toHaveTextContent('snapshot sürüyor');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Patch set listesi' }), {
+      target: { value: 'AP3;Set 1\nWEB3;Set 2' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: "Patch set'leri uygula" }));
+    await waitFor(() => expect(api.patchAnalizi).toHaveBeenCalledTimes(3));
+    expect(api.patchAnalizi).toHaveBeenLastCalledWith(9, 'AP3;Set 1\nWEB3;Set 2');
   });
 });

@@ -1,12 +1,16 @@
-// src/components/server_hub/PatchSetAnalizi.tsx — Reboot Kontrolü › Patch Set Analizi (2026-12-09).
+// src/components/server_hub/PatchSetAnalizi.tsx — Reboot Kontrolü › kayıt › Patch Set Analizi (2026-12-09).
 //
-// Patch Remediation: yapıştırılan "sunucu;patch_set[;reboot_zamani]" listesi Server Hub ilişki grafiği (Web ↔ App)
-// ve Reboot Kontrolü "önce" görüntüsüyle (snapshot) analiz edilir (server/server-hub/patch-analizi.cjs). SALT OKUNUR:
-// hiçbir işi durdurmaz; yalnız anomali, risk ve önerilen aksiyon üretir. Doğrulanamayan başarılı sayılmaz.
+// Patch Remediation: snapshot kaydının KENDİ sunucuları Server Hub ilişki grafiği (Web ↔ App), snapshot ("önce"
+// görüntüsü) ve CTG grupları üzerinden analiz edilir (server/server-hub/patch-analizi.cjs). SALT OKUNUR: hiçbir işi
+// durdurmaz; yalnız anomali, risk ve önerilen aksiyon üretir. Doğrulanamayan başarılı sayılmaz.
+//
+// 2026-12-10 kullanıcı: analiz snapshot sürecinin parçası; sunucular snapshot'a verilince ayrıca "Analiz et" denmez.
+// Kayıt açılınca ve durumu değişince kendiliğinden çalışır. Patch set SCKS'den (Unix Patch Period) gelecek; o
+// bağlantı kurulana kadar isteğe bağlı elle giriş alanı katlı durur.
 import React, { useMemo, useState } from 'react';
 import { rebootCheckApi, type PaBulgu, type PaSonuc, type RcKayit } from '@/api/rebootCheckApi';
-import { toast } from '@/hooks/useToast';
-import { fmtDateTime, fmtNumber } from '@/utils/datetime';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv } from '@/utils/csv';
 
 type PaRisk = PaBulgu['risk'];
@@ -18,8 +22,7 @@ const ALT_KENAR = 'var(--border-subtle)';
 const VURGU = 'var(--accent)';
 const YUZEY = 'var(--bg-surface)';
 const SUZGECLER: Suzgec[] = ['hepsi', 'CRITICAL', 'WARNING', 'INFO'];
-const ORNEK =
-  'sunucu;patch_set;reboot_zamani\nORAPP01;Set 1;2026-12-10 01:00\nORWEB01;Set 1\nORAPP02;Set 2';
+const ORNEK = 'ORAPP01;Set 1;2026-12-10 01:00\nORWEB01;Set 1\nORAPP02;Set 2';
 const TABLO_BASLIK = [
   'Uygulama',
   'Etkilenen sunucular',
@@ -56,11 +59,6 @@ function RiskRozeti({ risk }: Readonly<{ risk: PaRisk }>) {
   );
 }
 
-function kayitEtiketi(k: RcKayit): string {
-  const parcalar = [`#${k.id}`, fmtDateTime(k.olusturuldu), `${k.hosts.length} sunucu`, k.not];
-  return parcalar.filter(Boolean).join(' · ');
-}
-
 function hataMetni(e: unknown): string {
   if (e instanceof Error) {
     return e.message;
@@ -68,11 +66,11 @@ function hataMetni(e: unknown): string {
   return String(e);
 }
 
-function snapshotKaynagi(kayit: PaSonuc['kayit']): string {
-  if (kayit) {
-    return `Reboot Kontrolü #${kayit.id}`;
+function patchSetKaynagi(k: PaSonuc['patchSetKaynagi']): string {
+  if (k === 'elle') {
+    return 'elle girildi';
   }
-  return 'kayıt yok (snapshot doğrulanamadı)';
+  return 'SCKS bağlantısı yok — bilinmiyor';
 }
 
 function manuelHucresi(manuel: boolean): string {
@@ -80,13 +78,6 @@ function manuelHucresi(manuel: boolean): string {
     return 'evet';
   }
   return '';
-}
-
-function dugmeEtiketi(busy: boolean): string {
-  if (busy) {
-    return 'Analiz ediliyor…';
-  }
-  return 'Analiz et';
 }
 
 function suzgecEtiketi(r: Suzgec): string {
@@ -173,7 +164,7 @@ function SonucPaneli({ sonuc }: Readonly<{ sonuc: PaSonuc }>) {
     <div className="space-y-3" data-testid="patch-analizi-sonuc">
       <div className="flex flex-wrap gap-2 text-xs">
         {o && <span>{ozetMetni(o)}</span>}
-        <span style={{ color: SOLUK }}>· snapshot: {snapshotKaynagi(sonuc.kayit)}</span>
+        <span style={{ color: SOLUK }}>· patch set: {patchSetKaynagi(sonuc.patchSetKaynagi)}</span>
       </div>
       {o?.kesildi && (
         <output className="block text-xs" style={{ color: 'var(--status-warning)' }}>
@@ -236,18 +227,22 @@ function SonucPaneli({ sonuc }: Readonly<{ sonuc: PaSonuc }>) {
   );
 }
 
-export default function PatchSetAnalizi({ kayitlar }: Readonly<{ kayitlar: RcKayit[] }>) {
+export default function PatchSetAnalizi({ kayit }: Readonly<{ kayit: RcKayit }>) {
   const [metin, setMetin] = useState('');
-  const [kayitId, setKayitId] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [uygulanan, setUygulanan] = useState('');
+  const [busy, setBusy] = useState(true);
   const [sonuc, setSonuc] = useState<PaSonuc | null>(null);
   const [hata, setHata] = useState<string | null>(null);
 
-  const analizEt = async () => {
+  // Kayıt açılınca, durumu değişince ("önce" bitti) ve elle patch set uygulanınca kendiliğinden çalışır.
+  const yukle = async (alive: () => boolean) => {
     setBusy(true);
     setHata(null);
     try {
-      const r = await rebootCheckApi.patchAnalizi(metin, Number(kayitId) || null);
+      const r = await rebootCheckApi.patchAnalizi(kayit.id, uygulanan);
+      if (!alive()) {
+        return;
+      }
       if (r.ok) {
         setSonuc(r);
       } else {
@@ -255,64 +250,38 @@ export default function PatchSetAnalizi({ kayitlar }: Readonly<{ kayitlar: RcKay
         setHata(r.message || 'Analiz yapılamadı.');
       }
     } catch (e) {
-      toast.error(hataMetni(e));
+      if (alive()) {
+        setSonuc(null);
+        setHata(hataMetni(e));
+      }
     } finally {
-      setBusy(false);
+      if (alive()) {
+        setBusy(false);
+      }
     }
   };
+  useAsyncEffect(yukle, [kayit.id, kayit.durum, uygulanan]);
 
   return (
     <section
       className="rounded-xl border p-4 space-y-3"
       style={{ borderColor: ALT_KENAR, background: YUZEY }}
       aria-label="Patch Set Analizi"
+      data-testid="patch-analizi"
     >
-      <div className="text-sm font-semibold">Patch Set Analizi</div>
-      <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-        Patch planındaki sunucuları yapıştırın: Web ↔ App bağımlılığı, snapshot uygunluğu, aynı
-        patch set'teki yedekli sunucular ve genel anomaliler raporlanır. <b>Salt okunur</b>: hiçbir
-        işi durdurmaz; reboot sonrası otomatik process eşitlemeye dahil edilmemesi gereken
-        sunucuları söyler.
-      </p>
-      <div className="grid gap-2 md:grid-cols-[1fr_18rem]">
-        <textarea
-          value={metin}
-          onChange={(e) => setMetin(e.target.value)}
-          rows={4}
-          placeholder={ORNEK}
-          aria-label="Patch set listesi"
-          className="w-full px-3 py-2 text-xs font-mono border rounded-lg"
-          style={{ borderColor: KENAR, background: YUZEY }}
-        />
-        <div className="space-y-2">
-          <label className="block text-xs">
-            <span className="font-semibold">Snapshot kaynağı</span>
-            <select
-              value={kayitId}
-              onChange={(e) => setKayitId(e.target.value)}
-              aria-label="Snapshot kaynağı"
-              className="mt-1 w-full h-8 px-2 text-xs border rounded-lg"
-              style={{ borderColor: KENAR, background: YUZEY }}
-            >
-              <option value="">Otomatik: listedeki sunucuları içeren son kayıt</option>
-              {kayitlar.map((k) => (
-                <option key={k.id} value={String(k.id)}>
-                  {kayitEtiketi(k)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={analizEt}
-            disabled={busy || !metin.trim()}
-            className="h-8 px-3 text-xs font-semibold border rounded-lg disabled:opacity-50"
-            style={{ borderColor: VURGU, color: VURGU }}
-          >
-            {dugmeEtiketi(busy)}
-          </button>
-        </div>
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-semibold">Patch Set Analizi</span>
+        <span className="text-[11px]" style={{ color: SOLUK }}>
+          #{kayit.id} · {kayit.hosts.length} sunucu
+          {busy && ' · analiz ediliyor…'}
+        </span>
       </div>
+      <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+        Bu snapshot'taki sunucular için kendiliğinden çalışır: Web ↔ App bağımlılığı (Server Hub),
+        snapshot uygunluğu, CTG grupları, aynı patch set'teki yedekli sunucular. <b>Salt okunur</b>:
+        hiçbir işi durdurmaz.
+        {kayit.durum === 'once_kosuyor' && ' "Önce" snapshot sürüyor; bitince analiz yenilenir.'}
+      </p>
       {hata && (
         <output
           className="block px-3 py-2 text-xs border rounded-lg"
@@ -322,6 +291,31 @@ export default function PatchSetAnalizi({ kayitlar }: Readonly<{ kayitlar: RcKay
         </output>
       )}
       {sonuc && <SonucPaneli sonuc={sonuc} />}
+      <details className="text-xs">
+        <summary className="cursor-pointer" style={{ color: SOLUK }}>
+          Patch set'leri elle gir (SCKS bağlantısı kurulana kadar)
+        </summary>
+        <div className="mt-2 space-y-2">
+          <textarea
+            value={metin}
+            onChange={(e) => setMetin(e.target.value)}
+            rows={3}
+            placeholder={ORNEK}
+            aria-label="Patch set listesi"
+            className="w-full px-3 py-2 text-xs font-mono border rounded-lg"
+            style={{ borderColor: KENAR, background: YUZEY }}
+          />
+          <button
+            type="button"
+            onClick={() => setUygulanan(metin)}
+            disabled={busy || metin === uygulanan}
+            className="h-8 px-3 text-xs font-semibold border rounded-lg disabled:opacity-50"
+            style={{ borderColor: VURGU, color: VURGU }}
+          >
+            Patch set'leri uygula
+          </button>
+        </div>
+      </details>
     </section>
   );
 }

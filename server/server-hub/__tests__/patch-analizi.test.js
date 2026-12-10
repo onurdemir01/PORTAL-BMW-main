@@ -6,8 +6,13 @@
 //   Z  AP4: Web bagimliligi yok -> WARNING (manuel)
 //   PA1 ornek; PA2 ideal dagilim (Set 1: WEB1 + AP1, Set 2: WEB2 + AP2); PA3 capraz dagilimda hizmet yok;
 //   PA4 girdi: baslik, ayirici, gecersiz satir, mukerrer, celiskili set, eksik set; PA5 snapshot durumlari;
-//   PA6 bilinmeyen / bayat sunucu, SPOF, ortak sunucu, ZAYIF / CELISKI -> manuel; PA7 zamanlama; PA8 uc
+//   PA6 bilinmeyen / bayat sunucu, SPOF, ortak sunucu, ZAYIF / CELISKI -> manuel; PA7 zamanlama
+//   PA8 uc (2026-12-10: snapshot surecinin parcasi, kayit basina): 400 gecersiz id, 404 kayit yok, 424 grafik yok,
+//       200 kaydin KENDI sunuculariyla; elle patch set kaynagi
 //   PA9 gercek initServerHub + gercek assess / grafik: uc paylasilan iliski hesabiyla baglanir (TDZ korumasi)
+//   PA10 CTG grubu (snapshot URUN|CTG): set bilinmiyor -> INFO manuel; ayni set -> CRITICAL; tek uye / CTG yok -> yok
+//   PA11 kayit girdisi: patch set'siz sunucu PATCH_SET_EKSIK (SCKS aksiyonu); elle satir set verir; kayit disi
+//        satir gecersiz
 'use strict';
 
 const { test } = require('node:test');
@@ -264,11 +269,10 @@ test('PA7 zamanlama: ayni sette farkli zamanlar sirali, yoksa es zamanli kesinti
   assert.match(bul(ayni, 'YEDEKLI_APP_AYNI_SET')[0].aciklama, /çakışıyor/);
 });
 
-test('PA8 uc: 400 bos girdi, 424 grafik yok, 404 kayit yok, 200 en son ilgili kayitla', async () => {
+test('PA8 uc: 400 gecersiz id, 404 kayit yok, 424 grafik yok, 200 kaydin kendi sunuculariyla', async () => {
   const dbYolu = require.resolve('../../db/index.cjs');
   const eski = require.cache[dbYolu];
   const satirlar = {
-    5: { id: 5, status: 'once_hazir', hosts_json: '["BASKA"]', once_json: '{}' },
     9: {
       id: 9,
       status: 'once_hazir',
@@ -282,9 +286,6 @@ test('PA8 uc: 400 bos girdi, 424 grafik yok, 404 kayit yok, 200 en son ilgili ka
     loaded: true,
     exports: {
       query: async (sql, params = []) => {
-        if (/SELECT TOP \d+ id, hosts_json FROM reboot_checks/.test(sql)) {
-          return { rows: [satirlar[9], satirlar[5]] };
-        }
         if (/SELECT \* FROM reboot_checks WHERE id = \$1/.test(sql)) {
           return { rows: satirlar[params[0]] ? [satirlar[params[0]]] : [] };
         }
@@ -305,7 +306,12 @@ test('PA8 uc: 400 bos girdi, 424 grafik yok, 404 kayit yok, 200 en son ilgili ka
         audit: (req, d) => denetim.push(d)
       }
     );
-    const cagir = async (body) => {
+    assert.deepEqual(
+      Object.keys(uclar),
+      ['/reboot-check/:id/patch-analizi'],
+      'ayri yapistirma ucu kaldi'
+    );
+    const cagir = async (id, body = {}) => {
       const res = {
         kod: 200,
         govde: null,
@@ -318,22 +324,29 @@ test('PA8 uc: 400 bos girdi, 424 grafik yok, 404 kayit yok, 200 en son ilgili ka
           return this;
         }
       };
-      await uclar['/patch-analizi']({ body }, res);
+      await uclar['/reboot-check/:id/patch-analizi']({ params: { id }, body }, res);
       return res;
     };
-    assert.equal((await cagir({ metin: '# yalniz yorum' })).kod, 400);
-    assert.equal((await cagir({ metin: 'AP3;S2' })).kod, 424);
+    assert.equal((await cagir('abc')).kod, 400);
+    assert.equal((await cagir('77')).kod, 404);
+    assert.equal((await cagir('9')).kod, 424);
     grafik = ORNEK_GRAFIK();
-    assert.equal((await cagir({ metin: 'AP3;S2', kayitId: 77 })).kod, 404);
-    const ok = await cagir({ metin: 'AP3;S2\nWEB3;S2' });
+    const ok = await cagir('9');
     assert.equal(ok.kod, 200);
     assert.equal(ok.govde.kayit.id, 9);
+    assert.equal(ok.govde.ozet.sunucu, 2, 'analiz kaydin sunuculariyla yapilmadi');
+    assert.equal(ok.govde.patchSetKaynagi, 'yok');
     assert.equal(bul(ok.govde, 'WEB_SNAPSHOT_BASARISIZ', 'Y')[0].risk, 'CRITICAL');
+    assert.equal(bul(ok.govde, 'PATCH_SET_EKSIK').length, 2);
     assert.deepEqual(denetim.at(-1), {
       op: 'patch_analizi',
+      kayit: 9,
       sunucu: 2,
       critical: ok.govde.ozet.critical
     });
+    const elle = await cagir('9', { setMetni: 'AP3;Set 2\nWEB3;Set 2' });
+    assert.equal(elle.govde.patchSetKaynagi, 'elle');
+    assert.equal(bul(elle.govde, 'PATCH_SET_EKSIK').length, 0);
   } finally {
     if (eski) {
       require.cache[dbYolu] = eski;
@@ -387,7 +400,15 @@ test('PA9 gercek initServerHub: uc paylasilan iliski hesabiyla baglanir (TDZ / b
       recordset: /OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s) ? [{ oid: 1 }] : []
     })
   });
-  stub('../../db/index.cjs', { query: async () => ({ rows: [] }) });
+  stub('../../db/index.cjs', {
+    query: async (sql) => {
+      if (/FROM reboot_checks WHERE id = \$1/.test(sql)) {
+        const hosts = JSON.stringify(['APPSRV01', 'YOKSUN']);
+        return { rows: [{ id: 3, status: 'once_hazir', hosts_json: hosts, once_json: '{}' }] };
+      }
+      return { rows: [] };
+    }
+  });
   stub('../../auth/index.cjs', { requireAuth: (_q, _s, n) => n() });
   stub('../../auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _s, n) => n() });
   stub('../assess.cjs', { ...gercek, assess: (_d, o) => gercek.assess(girdi, o) });
@@ -408,10 +429,11 @@ test('PA9 gercek initServerHub: uc paylasilan iliski hesabiyla baglanir (TDZ / b
     srv = await new Promise((r) => {
       const s = app.listen(0, '127.0.0.1', () => r(s));
     });
-    const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/server-hub/patch-analizi`, {
+    const yol = '/api/server-hub/reboot-check/3/patch-analizi';
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}${yol}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ metin: 'APPSRV01;Set 1\nYOKSUN;Set 1' }),
+      body: JSON.stringify({ setMetni: 'APPSRV01;Set 1\nYOKSUN;Set 1' }),
       signal: AbortSignal.timeout(5000)
     });
     const g = await r.json();
@@ -422,7 +444,7 @@ test('PA9 gercek initServerHub: uc paylasilan iliski hesabiyla baglanir (TDZ / b
       bul(g, 'SUNUCU_BILINMIYOR').map((b) => b.sunucular[0]),
       ['YOKSUN']
     );
-    assert.equal(g.kayit, null);
+    assert.equal(g.kayit.id, 3);
   } finally {
     console.log = log;
     srv?.closeAllConnections?.();
@@ -436,4 +458,72 @@ test('PA9 gercek initServerHub: uc paylasilan iliski hesabiyla baglanir (TDZ / b
       }
     }
   }
+});
+
+const CTG_GORUNTU = ['BOOT|2026-12-09T01:00', 'URUN|CTG|calisiyor'];
+const ctg = () => ({ goruntu_ok: true, goruntu: CTG_GORUNTU });
+
+test('PA10 CTG grubu: set bilinmiyor INFO manuel; ayni set CRITICAL; tek uye ve CTG yok bulgu degil', () => {
+  const kayit = kayitKur({
+    ORCGWT02: ctg(),
+    ORCGWT04: ctg(),
+    ORCGWT06: ctg(),
+    ORCGWT08: tamam(),
+    ORXCTG01: ctg()
+  });
+  const grafik = grafikKur({ uygulamalar: [] });
+  const girdi = (metin) => P.girdiAyikla(metin, 500);
+  const bilinmiyor = P.analiz({
+    girdi: girdi('ORCGWT02\nORCGWT04\nORCGWT06\nORCGWT08\nORXCTG01'),
+    grafik,
+    kayit
+  });
+  const b = bul(bilinmiyor, 'CTG_PATCH_SET_BILINMIYOR');
+  assert.equal(b.length, 1, 'tek uyeli grup (ORXCTG) ya da CTG olmayan sunucu bulgu uretti');
+  assert.deepEqual(b[0].sunucular, ['ORCGWT02', 'ORCGWT04', 'ORCGWT06']);
+  assert.equal(b[0].uygulama, 'CTG ORCGWT');
+  assert.equal(b[0].risk, 'INFO');
+  assert.equal(b[0].manuel, true);
+  const ayni = P.analiz({ girdi: girdi('ORCGWT02;S1\nORCGWT04;S1\nORCGWT06;S1'), grafik, kayit });
+  const c = bul(ayni, 'YEDEKLI_CTG_AYNI_SET');
+  assert.equal(c.length, 1);
+  assert.equal(c[0].risk, 'CRITICAL');
+  assert.equal(c[0].patchSet, 'S1');
+  const dagitik = P.analiz({
+    girdi: girdi('ORCGWT02;S1\nORCGWT04;S2\nORCGWT06;S1'),
+    grafik,
+    kayit
+  });
+  assert.equal(
+    bul(dagitik, 'YEDEKLI_CTG_AYNI_SET').length + bul(dagitik, 'CTG_PATCH_SET_BILINMIYOR').length,
+    0
+  );
+  const snapshotsuz = P.analiz({ girdi: girdi('ORCGWT02\nORCGWT04'), grafik, kayit: null });
+  assert.equal(
+    bul(snapshotsuz, 'CTG_PATCH_SET_BILINMIYOR').length,
+    0,
+    'snapshot yokken CTG uyduruldu'
+  );
+});
+
+test('PA11 kayit girdisi: set yoksa SCKS aksiyonu; elle satir set verir; kayit disi satir gecersiz', () => {
+  const kayit = kayitKur({ AP1: tamam(), AP2: tamam() });
+  const g = P.kayitGirdisi(kayit, 'AP1;Set 1\nBASKA;Set 2', 500);
+  assert.deepEqual(
+    g.satirlar.map((x) => [x.sunucu, x.set]),
+    [
+      ['AP1', 'Set 1'],
+      ['AP2', null]
+    ]
+  );
+  assert.deepEqual(g.gecersiz, [{ satir: 2, ham: 'BASKA', neden: '#7 kaydında değil' }]);
+  const r = P.analiz({ girdi: g, grafik: ORNEK_GRAFIK(), kayit });
+  const eksik = bul(r, 'PATCH_SET_EKSIK');
+  assert.deepEqual(
+    eksik.map((x) => x.sunucular[0]),
+    ['AP2']
+  );
+  assert.match(eksik[0].aksiyon, /SCKS.*Unix Patch Period/);
+  assert.equal(bul(r, 'GECERSIZ_SATIR').length, 1);
+  assert.equal(P.kayitGirdisi(kayit, '', 1).fazla, true, 'sinir asimi bildirilmedi');
 });

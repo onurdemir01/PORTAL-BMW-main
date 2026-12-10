@@ -3349,8 +3349,9 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Reboot Kontrolu > Patch Set Analizi (snapshot kaynagi)",
-        "dosya": "server/server-hub/patch-analizi.cjs:676"
+        "ad": "Reboot Kontrolu > kayit > Patch Set Analizi (kaydin kendi sunuculari + once goruntusu)",
+        "dosya": "server/server-hub/patch-analizi.cjs:776",
+        "uzerinden": "server/server-hub/reboot-check.cjs"
       },
       {
         "ad": "Reboot Kontrolu listesi/detay/rapor",
