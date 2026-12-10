@@ -879,7 +879,7 @@ function Sonuclar({
   const hizlar = [...new Set(gruplar.map((x) => x.hiz))].sort((a, b) => a - b);
   // Kademeler analiz.cjs ile ayni: CPU = ortadaki hiz, p95 = en yuksek hiz.
   const kademeCpu = hizlar.length ? hizlar[Math.floor(hizlar.length / 2)] : null;
-  const kademeP95 = hizlar.length ? hizlar[hizlar.length - 1] : null;
+  const kademeP95 = hizlar.at(-1) ?? null;
   const gk = gruplar.find((x) => x.hiz === kademeCpu);
   const gp = gruplar.find((x) => x.hiz === kademeP95);
   const nGecerli = adimlar.filter(

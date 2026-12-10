@@ -34,7 +34,6 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { promisify } = require('node:util');
 const { tenantOf } = require('./kiracilar.cjs');
 const N = require('../../shared/cryptoHubNodes.cjs');
 const SA = require('./smart-ayar.cjs');
@@ -1126,13 +1125,17 @@ const ACMA_B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 const acmaKimligi = (serverId, jobId) => `${Number(serverId)}:${Number(jobId)}`;
 const envKimligi = (d, c, e) => `${d}\u0000${c}\u0000${e}`;
 
+/** Anahtar bayat mi: okuma bittiyse bitisten, bitmediyse uretimden (is suresi + tazelik) sonra. */
+function acmaBayat(v, simdi) {
+  if (v.okumaAt == null) {
+    return simdi - v.at > OKUMA_IS_MS + N.OKUMA_TAZE_MS;
+  }
+  return simdi - v.okumaAt > N.OKUMA_TAZE_MS;
+}
+
 function acmaSupur(simdi = Date.now()) {
   for (const [k, v] of ACMA_ANAHTARLARI) {
-    const bayat =
-      v.okumaAt == null
-        ? simdi - v.at > OKUMA_IS_MS + N.OKUMA_TAZE_MS
-        : simdi - v.okumaAt > N.OKUMA_TAZE_MS;
-    if (bayat) {
+    if (acmaBayat(v, simdi)) {
       ACMA_ANAHTARLARI.delete(k);
     }
   }
@@ -1141,15 +1144,95 @@ function acmaSupur(simdi = Date.now()) {
   }
 }
 
+const RSA_BIT = 3072;
+
 async function acmaAnahtariUret() {
-  const { publicKey, privateKey } = await promisify(crypto.generateKeyPair)('rsa', {
-    modulusLength: 3072
-  });
-  return {
-    anahtar: privateKey,
-    pub: publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
-  };
+  const uret = require('node:util').promisify(crypto.generateKeyPair);
+  const { publicKey, privateKey } = await uret('rsa', { modulusLength: RSA_BIT });
+  const pub = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  return { pub, anahtar: privateKey };
 }
+
+// NODETOOL / NODEENVX satir alanlari (betik tab ayirir): tur, kiraci, alt tur / grup, deployment,
+// container, env, sira, adet, veri. NODETOOL'da 3. alan aracin durumudur.
+const RV_ALANLAR = ['TUR', 'KIRACI', 'ALT', 'DEP', 'CONT', 'ENV', 'SIRA', 'ADET', 'VERI'];
+const RV = Object.freeze(Object.fromEntries(RV_ALANLAR.map((ad, i) => [ad, i])));
+const RV_ALAN_SAYISI = RV_ALANLAR.length;
+const ACMA_PARCA_AZAMI_UZUNLUK = 600;
+const ARAC_DURUMLARI = new Set(['var', 'yok', 'anahtar_gecersiz']);
+const BETIK_HATA_DURUMLARI = new Set(['hata', 'cok_uzun']);
+
+function aracDurumu(durum) {
+  if (ARAC_DURUMLARI.has(durum)) {
+    return durum;
+  }
+  return 'yok';
+}
+
+/** Parca gecerli mi: adet ve sira sinirda, veri kisa ve base64. */
+function parcaGecerli(i, n, veri) {
+  const adetUygun = n != null && n >= 1 && n <= ACMA_PARCA_AZAMI;
+  const siraUygun = i != null && i >= 0 && i < n;
+  return (
+    adetUygun && siraUygun && veri.length <= ACMA_PARCA_AZAMI_UZUNLUK && ACMA_B64_RE.test(veri)
+  );
+}
+
+/** Gecersiz parca: kayit 'hata' olur; betigin bildirdigi 'cok_uzun' korunur. */
+function hataKaydi(onceki) {
+  let durum = 'hata';
+  if (onceki?.durum === 'cok_uzun') {
+    durum = 'cok_uzun';
+  }
+  return { n: 0, parcalar: [], durum };
+}
+
+function parcaDurumu(parcalar) {
+  if (parcalar.every(Boolean)) {
+    return 'tam';
+  }
+  return 'eksik';
+}
+
+/** Tek NODEENVX satirini sifreli haritaya isler (duz deger icermez). */
+function parcaIsle(sifreli, f) {
+  const k = envKimligi(f[RV.DEP], f[RV.CONT], f[RV.ENV]);
+  const i = tamsayi(f[RV.SIRA]);
+  const n = tamsayi(f[RV.ADET]);
+  const veri = f[RV.VERI];
+  if (n === 0 && BETIK_HATA_DURUMLARI.has(veri)) {
+    sifreli.set(k, { n: 0, parcalar: [], durum: veri });
+    return;
+  }
+  let e = sifreli.get(k);
+  if (!parcaGecerli(i, n, veri) || (e && e.n !== n)) {
+    sifreli.set(k, hataKaydi(e));
+    return;
+  }
+  if (!e) {
+    e = { n, parcalar: Array.from({ length: n }, () => null), durum: 'eksik' };
+    sifreli.set(k, e);
+  }
+  e.parcalar[i] = veri;
+  e.durum = parcaDurumu(e.parcalar);
+}
+
+/** Kiracinin tek satiri: NODETOOL arac durumunu dondurur; NODEENVX haritaya islenir. */
+function revealSatiri(sifreli, f, arac) {
+  if (f[RV.TUR] === 'NODETOOL' && f[RV.ALT] === 'reveal') {
+    return aracDurumu(f[RV.DEP]);
+  }
+  const env = f[RV.TUR] === 'NODEENVX' && f.length >= RV_ALAN_SAYISI;
+  if (env && !N.YASAK_ENV_RE.test(f[RV.ENV])) {
+    parcaIsle(sifreli, f);
+  }
+  return arac;
+}
+
+const alanlar = (raw) =>
+  String(raw ?? '')
+    .replace(/\r$/, '')
+    .split('\t');
 
 /**
  * NODEENVX satirlari -> {sifreli: Map(envKimligi -> {n, parcalar, durum}), arac}. durum:
@@ -1162,71 +1245,37 @@ function parseRevealLines(lines, tenantKey) {
   if (!Array.isArray(lines)) {
     return { sifreli, arac };
   }
-  for (const raw of lines) {
-    const f = String(raw ?? '')
-      .replace(/\r$/, '')
-      .split('\t');
-    if (f[1] !== tenantKey) {
-      continue;
+  for (const f of lines.map(alanlar)) {
+    if (f[RV.KIRACI] === tenantKey) {
+      arac = revealSatiri(sifreli, f, arac);
     }
-    if (f[0] === 'NODETOOL' && f[2] === 'reveal') {
-      arac = ['var', 'yok', 'anahtar_gecersiz'].includes(f[3]) ? f[3] : 'yok';
-      continue;
-    }
-    if (f[0] !== 'NODEENVX' || f.length < 9 || N.YASAK_ENV_RE.test(f[5])) {
-      continue;
-    }
-    const k = envKimligi(f[3], f[4], f[5]);
-    const i = tamsayi(f[6]);
-    const n = tamsayi(f[7]);
-    if (n === 0 && (f[8] === 'hata' || f[8] === 'cok_uzun')) {
-      sifreli.set(k, { n: 0, parcalar: [], durum: f[8] });
-      continue;
-    }
-    const gecerli =
-      i != null &&
-      n != null &&
-      n >= 1 &&
-      n <= ACMA_PARCA_AZAMI &&
-      i >= 0 &&
-      i < n &&
-      f[8].length <= 600 &&
-      ACMA_B64_RE.test(f[8]);
-    let e = sifreli.get(k);
-    if (!gecerli || (e && e.n !== n)) {
-      sifreli.set(k, { n: 0, parcalar: [], durum: e?.durum === 'cok_uzun' ? 'cok_uzun' : 'hata' });
-      continue;
-    }
-    if (!e) {
-      e = { n, parcalar: new Array(n).fill(null), durum: 'eksik' };
-      sifreli.set(k, e);
-    }
-    e.parcalar[i] = f[8];
-    e.durum = e.parcalar.every(Boolean) ? 'tam' : 'eksik';
   }
   return { sifreli, arac };
+}
+
+// Her parcanin basindaki baglam oneki: sha256(kiraci, deployment, container, env, sira/adet) ilk 16 bayt.
+const ONEK_UZUNLUK = 16;
+
+function parcaOneki(tenantKey, env, i, n) {
+  const baglam = [tenantKey, env.deployment, env.container, env.env, `${i}/${n}`].join('\u0000');
+  return crypto.createHash('sha256').update(baglam, 'utf8').digest().subarray(0, ONEK_UZUNLUK);
 }
 
 /** Tek env'in parcalarini cozer; onek (kiraci/env/sira) uymazsa ya da UTF-8 bozuksa atar. */
 function acmaCoz(tenantKey, anahtar, env, kayit) {
   const parcalar = [];
+  const oaep = { padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' };
   for (let i = 0; i < kayit.n; i++) {
-    const acik = crypto.privateDecrypt(
-      { key: anahtar, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' },
-      Buffer.from(kayit.parcalar[i], 'base64')
-    );
-    const onek = crypto
-      .createHash('sha256')
-      .update(
-        `${tenantKey}\u0000${env.deployment}\u0000${env.container}\u0000${env.env}\u0000${i}/${kayit.n}`,
-        'utf8'
-      )
-      .digest()
-      .subarray(0, 16);
-    if (acik.length < 16 || !crypto.timingSafeEqual(acik.subarray(0, 16), onek)) {
+    const sifreliParca = Buffer.from(kayit.parcalar[i], 'base64');
+    const acik = crypto.privateDecrypt({ ...oaep, key: anahtar }, sifreliParca);
+    const onek = parcaOneki(tenantKey, env, i, kayit.n);
+    if (
+      acik.length < ONEK_UZUNLUK ||
+      !crypto.timingSafeEqual(acik.subarray(0, ONEK_UZUNLUK), onek)
+    ) {
       throw new Error('onek');
     }
-    parcalar.push(acik.subarray(16));
+    parcalar.push(acik.subarray(ONEK_UZUNLUK));
   }
   return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(parcalar));
 }
@@ -1722,6 +1771,121 @@ function okumaKarari({ tenant, gorunen, nodeGorunen, prodGorunen }) {
 const cevap = (res, h) =>
   res.status(h.status).json({ ok: false, blocked: h.blocked, message: h.message });
 
+// ── Tikla-goster (POST /node-reveal) yardimcilari ────────────────────────────────────
+/** Okuma basladiginda bellekteki anahtar kaydi; sifreli parcalar okuma bitince islenir. */
+function yeniAcmaKaydi(tenantKey, anahtar, at) {
+  return { tenantKey, anahtar, at, sifreli: null, arac: null };
+}
+
+/** /nodes icin: okumanin anahtari ve "canli" mi (sifreli parcalar var, kiraci ayni, okuma taze). */
+function acmaGorunumu(tenantKey, okuma, simdi) {
+  if (!okuma) {
+    return { acma: null, canli: false };
+  }
+  const acma = ACMA_ANAHTARLARI.get(acmaKimligi(okuma.serverId, okuma.jobId)) || null;
+  const taze = simdi - okuma.at <= N.OKUMA_TAZE_MS;
+  return { acma, canli: Boolean(acma?.sifreli && acma.tenantKey === tenantKey && taze) };
+}
+
+const parcaTam = (acma, e) =>
+  acma.sifreli.get(envKimligi(e.deployment, e.container, e.env))?.durum === 'tam';
+
+/** Ekrandaki gruplar: okuma varsa okumadan, yoksa taramadan (degerler bilinmeden). */
+function ekranGruplari(okuma, tenant, veri, opts) {
+  if (okuma) {
+    return gruplariKur(okuma.parsed, opts);
+  }
+  return taramadanGruplar(tenant, veri?.components, opts);
+}
+
+/** Grup acilabilir mi: canli anahtar ve grubun en az bir literal env'inin parcalari tam. */
+function acilabilir(okuma, gor, id) {
+  if (!gor.canli) {
+    return false;
+  }
+  const literal = okuma.parsed.envler.filter((e) => e.grup === id && e.kaynak === 'literal');
+  return literal.some((e) => parcaTam(gor.acma, e));
+}
+
+/** Ekrandaki "Goster" durumu: yeniden_oku | aracin durumu | bayat; okuma yoksa null. */
+function gosterimDurumu(okuma, gor) {
+  if (!okuma) {
+    return null;
+  }
+  if (!gor.acma?.sifreli) {
+    return 'yeniden_oku';
+  }
+  if (gor.canli) {
+    return gor.acma.arac || 'yok';
+  }
+  return 'bayat';
+}
+
+const HTTP_GECERSIZ = 400;
+const HTTP_YOK = 404;
+const HTTP_CAKISMA = 409;
+const HTTP_HIZMET_YOK = 503;
+const DENETIM_AZAMI = 2000;
+const REVEAL_OLAYI = 'crypto_hub_node_env_reveal';
+
+/** Kiracinin TAZE okumasi ve onun acma anahtari; okuma yok / bayat ya da anahtar yoksa null. */
+function acmaKaydi(tenantKey) {
+  const okuma = NODE_OKUMA.get(tenantKey);
+  if (!okuma || Date.now() - okuma.at > N.OKUMA_TAZE_MS) {
+    return null;
+  }
+  const acma = ACMA_ANAHTARLARI.get(acmaKimligi(okuma.serverId, okuma.jobId));
+  if (!acma?.sifreli || acma.tenantKey !== tenantKey) {
+    return null;
+  }
+  return { okuma, acma };
+}
+
+/** Denetim beklenirken okuma ve anahtar AYNI ve hala taze mi. */
+function acmaDegismedi(tenantKey, k) {
+  const simdi = acmaKaydi(tenantKey);
+  return simdi?.okuma === k.okuma && simdi.acma === k.acma;
+}
+
+/** Denetim ONCE ve degersiz (yalniz hedef adlari); yazilamazsa false (deger donmez). */
+async function revealDenetimi(req, tenantKey, okuma, grup, envler) {
+  const hedefler = envler.map((e) => `${e.deployment}/${e.container}/${e.env}`);
+  const ozet = { grup, tenant: tenantKey, serverId: okuma.serverId, jobId: okuma.jobId };
+  const detail = kirp(JSON.stringify({ ...ozet, envler: hedefler }), DENETIM_AZAMI);
+  try {
+    const audit = require('../audit/index.cjs');
+    return (await audit.auditPortalBekle(req, REVEAL_OLAYI, { detail })) === true;
+  } catch {
+    return false;
+  }
+}
+
+function eksikDurumu(s) {
+  if (s?.durum === 'cok_uzun') {
+    return 'cok_uzun';
+  }
+  return 'yok';
+}
+
+/** Tek env'in degeri: cozulur ve okumadaki sha ile dogrulanir; aksi halde deger null + durum. */
+function degerCoz(tenantKey, acma, e) {
+  const temel = { deployment: e.deployment, container: e.container, env: e.env, rol: e.rol };
+  const s = acma.sifreli.get(envKimligi(e.deployment, e.container, e.env));
+  if (s?.durum !== 'tam') {
+    return { ...temel, deger: null, durum: eksikDurumu(s) };
+  }
+  try {
+    const deger = acmaCoz(tenantKey, acma.anahtar, e, s);
+    const sha = crypto.createHash('sha256').update(deger, 'utf8').digest('hex');
+    if (sha !== String(e.sha || '')) {
+      return { ...temel, deger: null, durum: 'tutarsiz' };
+    }
+    return { ...temel, deger, durum: 'tam' };
+  } catch {
+    return { ...temel, deger: null, durum: 'hata' };
+  }
+}
+
 // ── Uclar ────────────────────────────────────────────────────────────────────────────
 /**
  * @param {import('express').Router} router  index.cjs router'i: kimlik kapisi (router.use) +
@@ -1896,31 +2060,10 @@ function initCryptoHubNode(router, deps) {
       shaGizle: tenant.production !== false
     };
     acmaSupur(simdi);
-    const acma = okuma ? ACMA_ANAHTARLARI.get(acmaKimligi(okuma.serverId, okuma.jobId)) : null;
-    const acmaCanli = Boolean(
-      okuma && acma?.sifreli && acma.tenantKey === tenant.key && simdi - okuma.at <= N.OKUMA_TAZE_MS
-    );
-    const acilabilirMi = (id) =>
-      acmaCanli &&
-      okuma.parsed.envler.some(
-        (e) =>
-          e.grup === id &&
-          e.kaynak === 'literal' &&
-          acma.sifreli.get(envKimligi(e.deployment, e.container, e.env))?.durum === 'tam'
-      );
-    const gruplar = (
-      okuma ? gruplariKur(okuma.parsed, opts) : taramadanGruplar(tenant, veri?.components, opts)
-    ).map((x) => ({ ...x, acilabilir: acilabilirMi(x.id) }));
-    let gosterim = null;
-    if (okuma) {
-      if (!acma?.sifreli) {
-        gosterim = 'yeniden_oku';
-      } else if (acmaCanli) {
-        gosterim = acma.arac || 'yok';
-      } else {
-        gosterim = 'bayat';
-      }
-    }
+    const gor = acmaGorunumu(tenant.key, okuma, simdi);
+    const temelGruplar = ekranGruplari(okuma, tenant, veri, opts);
+    const gruplar = temelGruplar.map((x) => ({ ...x, acilabilir: acilabilir(okuma, gor, x.id) }));
+    const gosterim = gosterimDurumu(okuma, gor);
     const scanDate = veri?.scannedAt ? tarih(veri.scannedAt) : null;
     const esKey = N.esKiraciOf(tenant.key);
     // Yalniz ekran metinleri icin: gercek karar talep aninda yeniden okunur.
@@ -2028,7 +2171,7 @@ function initCryptoHubNode(router, deps) {
         crypto_hub_action: 'node_env_get',
         crypto_hub_targets: '',
         crypto_hub_timeout: 600,
-        crypto_hub_node_reveal_pub_b64: acmaCifti ? acmaCifti.pub : ''
+        crypto_hub_node_reveal_pub_b64: acmaCifti?.pub || ''
       };
       await require('../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
         serverId,
@@ -2053,13 +2196,8 @@ function initCryptoHubNode(router, deps) {
           username: ben.username || null
         });
         if (acmaCifti) {
-          ACMA_ANAHTARLARI.set(acmaKimligi(serverId, jobId), {
-            tenantKey: tenant.key,
-            anahtar: acmaCifti.anahtar,
-            at: simdi,
-            sifreli: null,
-            arac: null
-          });
+          const kimlik = acmaKimligi(serverId, jobId);
+          ACMA_ANAHTARLARI.set(kimlik, yeniAcmaKaydi(tenant.key, acmaCifti.anahtar, simdi));
           acmaSupur(simdi);
         }
         RES.isKaydet(serverId, jobId, {
@@ -2144,77 +2282,30 @@ function initCryptoHubNode(router, deps) {
     const tenant = tenantOf(req.body?.tenant);
     const g = await kapi(req, res, tenant);
     if (!g) {
-      return;
+      return null;
     }
     const grup = String(req.body?.grup || '');
     if (!N.GRUP_RE.test(grup)) {
-      return cevap(res, hata(400, 'node_girdi', METIN.girdi('grup')));
+      return cevap(res, hata(HTTP_GECERSIZ, 'node_girdi', METIN.girdi('grup')));
     }
     acmaSupur();
-    const okuma = NODE_OKUMA.get(tenant.key);
-    const acma = okuma ? ACMA_ANAHTARLARI.get(acmaKimligi(okuma.serverId, okuma.jobId)) : null;
-    if (
-      !okuma ||
-      !acma?.sifreli ||
-      acma.tenantKey !== tenant.key ||
-      Date.now() - okuma.at > N.OKUMA_TAZE_MS
-    ) {
-      return cevap(res, hata(409, 'node_acma_yok', METIN.acmaYok));
+    const k = acmaKaydi(tenant.key);
+    if (!k) {
+      return cevap(res, hata(HTTP_CAKISMA, 'node_acma_yok', METIN.acmaYok));
     }
-    const envler = okuma.parsed.envler.filter((e) => e.grup === grup && e.kaynak === 'literal');
+    const envler = k.okuma.parsed.envler.filter((e) => e.grup === grup && e.kaynak === 'literal');
     if (envler.length === 0) {
-      return cevap(res, hata(404, 'node_acma_yok', METIN.acmaGrupYok));
+      return cevap(res, hata(HTTP_YOK, 'node_acma_yok', METIN.acmaGrupYok));
     }
-    let yazildi = false;
-    try {
-      yazildi = await require('../audit/index.cjs').auditPortalBekle(
-        req,
-        'crypto_hub_node_env_reveal',
-        {
-          detail: kirp(
-            JSON.stringify({
-              tenant: tenant.key,
-              serverId: okuma.serverId,
-              jobId: okuma.jobId,
-              grup,
-              envler: envler.map((e) => `${e.deployment}/${e.container}/${e.env}`)
-            }),
-            2000
-          )
-        }
-      );
-    } catch {
-      yazildi = false;
-    }
-    if (yazildi !== true) {
-      return cevap(res, hata(503, 'node_acma_denetim', METIN.acmaDenetim));
+    if (!(await revealDenetimi(req, tenant.key, k.okuma, grup, envler))) {
+      return cevap(res, hata(HTTP_HIZMET_YOK, 'node_acma_denetim', METIN.acmaDenetim));
     }
     // Denetim beklenirken okuma degismis / bayatlamis / anahtar supurulmus olabilir: yeniden bak.
-    if (
-      NODE_OKUMA.get(tenant.key) !== okuma ||
-      ACMA_ANAHTARLARI.get(acmaKimligi(okuma.serverId, okuma.jobId)) !== acma ||
-      Date.now() - okuma.at > N.OKUMA_TAZE_MS
-    ) {
-      return cevap(res, hata(409, 'node_acma_yok', METIN.acmaYok));
+    if (!acmaDegismedi(tenant.key, k)) {
+      return cevap(res, hata(HTTP_CAKISMA, 'node_acma_yok', METIN.acmaYok));
     }
-    const degerler = envler.map((e) => {
-      const temel = { deployment: e.deployment, container: e.container, env: e.env, rol: e.rol };
-      const s = acma.sifreli.get(envKimligi(e.deployment, e.container, e.env));
-      if (s?.durum !== 'tam') {
-        return { ...temel, deger: null, durum: s?.durum === 'cok_uzun' ? 'cok_uzun' : 'yok' };
-      }
-      try {
-        const deger = acmaCoz(tenant.key, acma.anahtar, e, s);
-        const ayni =
-          crypto.createHash('sha256').update(deger, 'utf8').digest('hex') === String(e.sha || '');
-        return ayni
-          ? { ...temel, deger, durum: 'tam' }
-          : { ...temel, deger: null, durum: 'tutarsiz' };
-      } catch {
-        return { ...temel, deger: null, durum: 'hata' };
-      }
-    });
-    res.json({ ok: true, jobId: okuma.jobId, grup, degerler });
+    const degerler = envler.map((e) => degerCoz(tenant.key, k.acma, e));
+    return res.json({ ok: true, jobId: k.okuma.jobId, grup, degerler });
   });
 
   router.post('/node-change', async (req, res) => {

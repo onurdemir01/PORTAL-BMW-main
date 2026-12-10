@@ -616,7 +616,9 @@ export interface NodeGrup {
 }
 
 /** Tıkla-göster: okumanın gösterim durumu (null = okuma yok). */
-export type NodeGosterim = 'var' | 'yok' | 'anahtar_gecersiz' | 'yeniden_oku' | 'bayat';
+const NODE_GOSTERIMLERI = ['var', 'yok', 'anahtar_gecersiz', 'yeniden_oku', 'bayat'] as const;
+export type NodeGosterim = (typeof NODE_GOSTERIMLERI)[number];
+const ACILAN_DURUMLAR = ['tam', 'yok', 'hata', 'tutarsiz', 'cok_uzun'] as const;
 
 export interface NodeAcilanDeger {
   deployment: string;
@@ -625,7 +627,7 @@ export interface NodeAcilanDeger {
   rol: string;
   /** düz değer; açılamadıysa null (durum nedeni söyler) */
   deger: string | null;
-  durum: 'tam' | 'yok' | 'hata' | 'tutarsiz' | 'cok_uzun';
+  durum: (typeof ACILAN_DURUMLAR)[number];
 }
 
 export interface NodeRevealYaniti {
@@ -899,6 +901,9 @@ export interface CryptoSmartAyarGovde {
   integrationKey: string;
 }
 
+// Tıkla-göster isteği: yanıt (düz değer) hiçbir önbelleğe alınmaz.
+const JSON_BASLIK = { 'Content-Type': 'application/json' };
+const REVEAL_ISTEGI: RequestInit = { method: 'POST', cache: 'no-store', headers: JSON_BASLIK };
 const postJson = (url: string, body: unknown) =>
   fetch(url, {
     method: 'POST',
@@ -917,13 +922,10 @@ export const cryptoNodeApi = {
     fetch(`${BASE}/node-read/${awxServerId}/${jobId}`).then(safeJson),
 
   /** Tıkla-göster: grubun düz değerleri (son taze okumadan). İstek denetime yazılır. */
-  reveal: (tenant: string, grup: string): Promise<NodeRevealYaniti> =>
-    fetch(`${BASE}/node-reveal`, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant, grup })
-    }).then(safeJson),
+  reveal: (tenant: string, grup: string): Promise<NodeRevealYaniti> => {
+    const body = JSON.stringify({ tenant, grup });
+    return fetch(`${BASE}/node-reveal`, { ...REVEAL_ISTEGI, body }).then(safeJson);
+  },
 
   /** Smart talebi açar; onaydan sonra Portal işi kendisi başlatır. Smart kapalı test kiracısında iş hemen başlar. */
   change: (body: NodeChangeBody): Promise<NodeChangeResult> =>
