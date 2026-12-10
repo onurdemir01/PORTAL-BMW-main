@@ -54,6 +54,8 @@ import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv as csvDownload } from '@/utils/csv';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
 import { ogeyeKaydir } from '@/components/admin/tabs/sistem/kaydir';
+import VeriKaynagi from '@/components/common/VeriKaynagi';
+import { denetimVeriIsleri } from '@/config/veriIsiEslemesi';
 
 // NGINX BOLUMLERI NGINX HUB'A TASINDI (kullanici, 2026-09-22): sekmeler ve yardim metinleri
 // Nginx Hub'da; bilesenler yerinde. Bu dizi oradan import edilir.
@@ -269,6 +271,7 @@ export default function DenetimPage() {
         </nav>
       </header>
 
+      <VeriKaynagi isler={denetimVeriIsleri(activeTab)} />
       {activeTab === 'ocp' && <OcpCoverage />}
       {activeTab === 'ocproute' && <OcpRouteProd />}
       {activeTab === 'init' && <ScriptsAudit kind="init" />}

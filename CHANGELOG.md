@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Veri İşleri V2/V3: kaynak şeridi Denetim, Nginx Hub, Envanter, Crypto Hub ve Application Hub'da, 2026-12-10)
+
+- Sekme → veri işi eşlemesi tek yerde: `src/config/veriIsiEslemesi.ts`. Ekranlar `<VeriKaynagi isler={...} />` ile verinin hangi AWX işinden geldiğini, son başarılı koşuyu, bayatlığı ve (Admin) “Şimdi çalıştır”ı gösterir.
+- **Denetim:** OpenShift, OpenShift Route, Init Script, Deployment Scripts, Envanter, JBoss/WAS, Web-App sekmeleri.
+- **Nginx Hub:** Audit, CIS, API Envanteri / Rate Limit ve Envanter sekmelerinde statik kaynak notu yerine canlı şerit. Katalogda olmayan kaynaklar (konsol dökümü, elle tutulan RP listesi, yük testi) kendi notlarında kalır.
+- **Envanter, Crypto Hub, Application Hub:** sayfa başlığında şerit.
+- Bekçi VI6: eşlemedeki her iş kimliği katalogda (mutant kırmızı). Belge: `docs/VERI-KATALOGU.md`.
+
 ### Fixed (ScaleX “Şu an durdurulmuş” sapma taraması ve OCO zamanlanmış işlem durumu, 2026-12-10)
 
 - **Üretim:** “Durumu tazele” sonrası liste aynı kalıyor, ayağa kalkan uygulamalar düşmüyor, tarama “hep aynı cluster” gibi görünüyordu. “Zamanlanmış işlemler”de 20.10 tarihli bir OCO işi aylarca “Başlatıldı” kaldı.

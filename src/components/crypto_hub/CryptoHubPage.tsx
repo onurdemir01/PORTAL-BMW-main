@@ -58,6 +58,8 @@ import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
+import VeriKaynagi from '@/components/common/VeriKaynagi';
+import { CRYPTO_VERI_ISLERI } from '@/config/veriIsiEslemesi';
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 const SM_BTN =
@@ -300,6 +302,7 @@ function Picker({
             Production ortamları ({kapali}) şimdilik kapalı.
           </p>
         )}
+        <VeriKaynagi className="text-left" isler={CRYPTO_VERI_ISLERI} />
       </header>
 
       <ol className="flex items-center justify-center gap-4">

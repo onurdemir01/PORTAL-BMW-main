@@ -36,6 +36,8 @@ import WasGorunum from './WasGorunum';
 import OcpGorunum from './OcpGorunum';
 import { CreateModal as RetirementKayitPenceresi } from '@/components/server_hub/RetirementTab';
 import { retirementApi } from '@/api/retirementApi';
+import VeriKaynagi from '@/components/common/VeriKaynagi';
+import { APP_HUB_VERI_ISLERI } from '@/config/veriIsiEslemesi';
 
 const TIPLER: AppTip[] = ['jboss', 'was', 'ocp'];
 
@@ -172,6 +174,7 @@ export default function AppHubPage() {
           </p>
         </div>
         <AramaKutusu ilk="" onSec={sec} buyuk />
+        <VeriKaynagi className="max-w-2xl w-full" isler={APP_HUB_VERI_ISLERI} />
         {isAdmin && (
           <Button
             variant="ghost"
