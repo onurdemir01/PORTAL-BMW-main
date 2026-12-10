@@ -147,7 +147,9 @@ export default function Masthead({ onToggleNav }: Readonly<Props>) {
       ? '⌘K'
       : 'Ctrl K';
   const openSearch = () =>
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+    globalThis.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })
+    );
 
   return (
     <header className="pf-masthead">

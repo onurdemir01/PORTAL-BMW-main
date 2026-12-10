@@ -74,9 +74,9 @@ export default function KodRehberi({
         ilk.focus();
       }
     };
-    window.addEventListener('keydown', tus);
+    globalThis.addEventListener('keydown', tus);
     return () => {
-      window.removeEventListener('keydown', tus);
+      globalThis.removeEventListener('keydown', tus);
       onceki?.focus?.();
     };
   }, [acik]);

@@ -78,7 +78,7 @@ class PageErrorBoundary extends React.Component<Props, State> {
             {error.message || String(error)}
           </pre>
           <div className="flex items-center gap-2">
-            <button onClick={() => window.location.reload()} className="btn-primary">
+            <button onClick={() => globalThis.location.reload()} className="btn-primary">
               Sayfayı yenile
             </button>
             {/* Sorun devam ederse teknik ekip konsoldaki yığın izine ihtiyaç duyar. */}

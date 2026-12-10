@@ -36,6 +36,32 @@ Eklenmezse bekçi kırmızı olur:
 
 Çalıştırma: `node --test server/audit/__tests__/veri-katalogu-bekci.test.js`
 
+## Veri İşleri (iş merkezli görünüm ve tetik)
+
+Tablo kataloğunun iş merkezli eşi: ekranların okuduğu veriyi yazan her AWX işi, hangi tablolara yazdığı, hangi
+ekranların kullandığı, zamanlaması, son başarılı koşusu (bayat mı) ve nasıl yeniden tetikleneceği.
+
+| Parça | Yer |
+| --- | --- |
+| Katalog (elle tutulur) | `server/katalog/veri-isleri.json` |
+| Uçlar | `GET /api/veri-isleri` (oturumlu herkes; şablon ayrıntısı yalnız Admin), `POST /api/veri-isleri/:id/calistir`, `GET /api/veri-isleri/:id/is/:jobId`, `PUT /api/veri-isleri/:id/sablon` (Admin) — `server/audit/veri-isleri.cjs` |
+| Ekran şeridi | `src/components/common/VeriKaynagi.tsx` (`<VeriKaynagi isler={['server_hub_scan']} />`) |
+| Admin sayfası | Admin › Otomasyon › **Veri İşleri** (`/admin?tab=veriisleri`) |
+| Bekçiler | `server/audit/__tests__/veri-isleri-bekci.test.js` (VI1–VI5) |
+
+- **AWX şablonu** sırayla bulunur: Admin'in sabitlediği şablon (`portal_settings` `veri_isi_sablon:<id>`) →
+  Playbook Kayıtları anahtarı (`kayitAnahtari`) → AWX sunucularındaki şablonların playbook yolu katalogdakiyle
+  eşleşen (tek aday). Birden çok aday "belirsiz", hiç aday "bulunamadı"dır; Admin sayfası şablonu sabitler. Veri
+  işleri Playbook Kayıtları'na **eklenmez**: oradaki her etkin satır AI Analist'e sohbet aracı olarak açılır.
+- **Şimdi çalıştır** (yalnız Admin, onaylı): AWX'teki son **tam** koşuyu (zamanlanmış ya da hedefsiz) aynı
+  parametrelerle yeniden başlatır (`relaunch`). Portal parametre kurmaz, istemciden değişken almaz. Çalışan koşu
+  varken ikincisi başlatılmaz; tam koşu yoksa tetik kapalıdır ve sebebi yazar. Portal'ın kendi parametreleriyle
+  başlattığı işler (`tetik.tur: "modul"`) kendi ekranlarından, tarama olmayan işler (`"yok"`) hiç tetiklenmez.
+- **Tazelik:** son başarılı koşunun bitişi; eşik katalogdaki `bayatSaat` (yoksa yalnız zaman yazılır). Ölçülemeyen
+  "okunamadı" yazar, "yok" demez.
+- **Yeni bir playbook yeni bir tabloya yazınca** tablo `tablolar.json`'a ve aynı committe bir veri işine bağlanır
+  (VI1 kırmızı olur). Ekran, kendi kaynak notunu yazmak yerine `VeriKaynagi` şeridini kullanır.
+
 ## Girdi biçimi
 
 ```json

@@ -246,7 +246,7 @@ export default function PlaybookRegistryTab() {
     }
     const reduce =
       typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     formRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }, [showForm, editId]);
 

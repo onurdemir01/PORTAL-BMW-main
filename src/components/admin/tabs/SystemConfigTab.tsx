@@ -53,7 +53,7 @@ function tercihleriOku(): Record<string, boolean> {
   const t: Record<string, boolean> = {};
   for (const g of GRUPLAR) {
     try {
-      t[g.id] = window.localStorage.getItem(tercihAnahtari(g.id)) === '1';
+      t[g.id] = globalThis.localStorage.getItem(tercihAnahtari(g.id)) === '1';
     } catch {
       t[g.id] = false;
     }
@@ -63,7 +63,7 @@ function tercihleriOku(): Record<string, boolean> {
 
 function tercihYaz(id: string, acik: boolean) {
   try {
-    window.localStorage.setItem(tercihAnahtari(id), acik ? '1' : '0');
+    globalThis.localStorage.setItem(tercihAnahtari(id), acik ? '1' : '0');
   } catch {
     /* depolama yoksa tercih bu ziyaretle sinirli kalir */
   }
@@ -71,7 +71,7 @@ function tercihYaz(id: string, acik: boolean) {
 
 function hareketAzalt(): boolean {
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
   } catch {
     return false;
   }
@@ -202,7 +202,7 @@ export default function SystemConfigTab() {
       n.delete(id);
       return n;
     });
-    window.requestAnimationFrame(() => window.requestAnimationFrame(sonra));
+    globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(sonra));
   }
 
   function grubaGit(id: string) {

@@ -204,8 +204,8 @@ function yolCikar(input: RequestInfo | URL): string {
     return ham;
   }
   try {
-    const u = new URL(ham, window.location.href);
-    return u.origin === window.location.origin ? u.pathname + u.search : '';
+    const u = new URL(ham, globalThis.location.href);
+    return u.origin === globalThis.location.origin ? u.pathname + u.search : '';
   } catch {
     return '';
   }
@@ -248,9 +248,9 @@ export function sessionGuardKur(): void {
     return;
   }
   _kurulu = true;
-  _gercekFetch = window.fetch.bind(window);
+  _gercekFetch = globalThis.fetch.bind(window);
 
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const yol = yolCikar(input);
 
     // `/api/` disi her sey (statik varlik, Vite HMR, dis servis) DOKUNULMAZ.
@@ -292,7 +292,7 @@ export function sessionGuardKur(): void {
 /** Testler icin: sarmali soker ve durumu sifirlar. */
 export function _sessionGuardSifirla(): void {
   if (_kurulu && _gercekFetch) {
-    window.fetch = _gercekFetch;
+    globalThis.fetch = _gercekFetch;
   }
   _kurulu = false;
   _gercekFetch = null;

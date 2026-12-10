@@ -82,7 +82,7 @@ interface Kalici {
 }
 function kaliciOku(kimlik: string): Kalici {
   try {
-    const v = window.localStorage.getItem(`ear-tablo:${kimlik}`);
+    const v = globalThis.localStorage.getItem(`ear-tablo:${kimlik}`);
     const x = v ? JSON.parse(v) : {};
     return x && typeof x === 'object' ? x : {};
   } catch {
@@ -91,7 +91,7 @@ function kaliciOku(kimlik: string): Kalici {
 }
 function kaliciYaz(kimlik: string, d: Kalici) {
   try {
-    window.localStorage.setItem(`ear-tablo:${kimlik}`, JSON.stringify(d));
+    globalThis.localStorage.setItem(`ear-tablo:${kimlik}`, JSON.stringify(d));
   } catch {
     /* gizli pencere / engelli depolama: görünüm yalnız bu oturumda kalır */
   }
@@ -119,7 +119,7 @@ export interface EarOrtakGorunumler {
 const KISISEL_EN_COK = 20;
 function kisiselOku(kimlik: string): EarGorunum[] {
   try {
-    const v = JSON.parse(window.localStorage.getItem(`ear-tablo-gorunum:${kimlik}`) || '[]');
+    const v = JSON.parse(globalThis.localStorage.getItem(`ear-tablo-gorunum:${kimlik}`) || '[]');
     return Array.isArray(v)
       ? v.filter((g) => g && typeof g.ad === 'string' && Array.isArray(g.f))
       : [];
@@ -129,7 +129,7 @@ function kisiselOku(kimlik: string): EarGorunum[] {
 }
 function kisiselYaz(kimlik: string, l: EarGorunum[]) {
   try {
-    window.localStorage.setItem(`ear-tablo-gorunum:${kimlik}`, JSON.stringify(l));
+    globalThis.localStorage.setItem(`ear-tablo-gorunum:${kimlik}`, JSON.stringify(l));
   } catch {
     /* depolama kapalı: kişisel görünüm yalnız bu oturumda */
   }

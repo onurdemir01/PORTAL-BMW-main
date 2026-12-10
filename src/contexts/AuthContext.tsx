@@ -337,7 +337,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
         if (mevcut && gelen.toLowerCase() !== mevcut.username.toLowerCase()) {
-          window.location.reload();
+          globalThis.location.reload();
           return;
         }
         oturumDurumunuBildir(true);
@@ -475,7 +475,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const onceki = userRef.current;
     if (onceki && String(data.username).toLowerCase() !== onceki.username.toLowerCase()) {
       saat.girisYay(data.username);
-      window.location.reload();
+      globalThis.location.reload();
       return;
     }
     oturumDurumunuBildir(true);
@@ -563,12 +563,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       void saat.tazele().then(etkin);
     };
     for (const e of ETKINLIK_OLAYLARI) {
-      window.addEventListener(e, handle, { passive: true, capture: true });
+      globalThis.addEventListener(e, handle, { passive: true, capture: true });
     }
     document.addEventListener('visibilitychange', gorunurluk);
     return () => {
       for (const e of ETKINLIK_OLAYLARI) {
-        window.removeEventListener(e, handle, { capture: true });
+        globalThis.removeEventListener(e, handle, { capture: true });
       }
       document.removeEventListener('visibilitychange', gorunurluk);
     };

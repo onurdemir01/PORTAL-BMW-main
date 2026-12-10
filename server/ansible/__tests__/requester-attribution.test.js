@@ -229,7 +229,9 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
       continue;
     }
     const src = codeOnly(fs.readFileSync(f, 'utf8'));
-    for (const m of src.matchAll(/launchJobOnServer\(/g)) {
+    // SOZCUK SINIRI (2026-12-10): `relaunchJobOnServer(` bu kalibin icinde gecer ama baska bir islevdir (AWX eski
+    // isin parametreleriyle yeniden baslatir); onun kurali RA7b.
+    for (const m of src.matchAll(/\blaunchJobOnServer\(/g)) {
       // Parantez esleyerek argumanlari cikar. `[^)]*` ile okumak ilk ic parantezde
       // durur ve argumanlarin cogunu HIC GORMEZ (bu repoda AZ1 tam boyle kordu).
       let depth = 0;
@@ -342,5 +344,50 @@ test('RA8 performSsLaunch: req yoksa tetikleyen USERNAME uzerinden cozulur', () 
     fn,
     new RegExp(arg + '\\s*=\\s*\\{\\s*username\\s*\\}'),
     'cozulemeyen durumda username bile gecirilmiyor'
+  );
+});
+
+test('RA7b HER relaunchJobOnServer cagrisi tetikleyen KULLANICI NESNESINI geciriyor', () => {
+  // AWX relaunch yeni degisken ALMAZ (eski isin extra_vars'i aynen kullanilir); tetikleyen kisinin tek izi Portal
+  // denetim kaydidir (isTetiklemeDenetimi `kullanici`). Bu yuzden her cagri secenek nesnesinde `kullanici` gecirir;
+  // dizgi, `.username` ya da null REDDEDILIR (RA7'deki ayni gerekce).
+  const SERVER = path.join(__dirname, '..', '..');
+  const cagrilar = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '__tests__') {
+        continue;
+      }
+      const full = path2.join(dir, e.name);
+      if (e.isDirectory()) {
+        walk(full);
+      } else if (e.name.endsWith('.cjs') && !full.endsWith(path2.join('ansible', 'runner.cjs'))) {
+        const src = codeOnly(fs.readFileSync(full, 'utf8'));
+        for (const m of src.matchAll(/\brelaunchJobOnServer\(/g)) {
+          let depth = 0;
+          let k = m.index + m[0].length - 1;
+          for (; k < src.length; k++) {
+            if (src[k] === '(') {
+              depth++;
+            } else if (src[k] === ')' && --depth === 0) {
+              break;
+            }
+          }
+          cagrilar.push({ file: path2.relative(SERVER, full), args: src.slice(m.index, k + 1) });
+        }
+      }
+    }
+  };
+  walk(SERVER);
+  assert.ok(cagrilar.length >= 1, 'relaunchJobOnServer cagrisi gorulmedi: toplayici kor');
+  const eksik = cagrilar.filter(
+    (c) =>
+      !/\bkullanici\s*[,}]/.test(c.args) &&
+      !/\bkullanici\s*:\s*(?!null\b|undefined\b|['"`]|[\w.]*\.username\b)/.test(c.args)
+  );
+  assert.deepEqual(
+    eksik.map((c) => `${c.file}: ${c.args.replace(/\s+/g, ' ').slice(0, 120)}`),
+    [],
+    'relaunchJobOnServer tetikleyen kullanici nesnesini gecirmiyor'
   );
 });

@@ -298,6 +298,12 @@ async function main() {
       optional: true
     },
     {
+      // Veri Isleri (2026-12-09): ekranlarin verisini yazan AWX isleri, tazelik ve Admin tetigi (/api/veri-isleri).
+      name: 'veriIsleri',
+      init: () => require('./audit/veri-isleri.cjs').initVeriIsleri(app),
+      optional: true
+    },
+    {
       name: 'denetim',
       init: () => require('./audit/denetim.cjs').initDenetim(app),
       optional: true

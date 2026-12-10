@@ -44,9 +44,9 @@ export function useEscIleKapat(acik: boolean, kapat: () => void) {
       e.stopPropagation();
       kapatRef.current();
     }
-    window.addEventListener('keydown', tus, true);
+    globalThis.addEventListener('keydown', tus, true);
     return () => {
-      window.removeEventListener('keydown', tus, true);
+      globalThis.removeEventListener('keydown', tus, true);
       const i = acikKatmanlar.indexOf(kimlik);
       if (i >= 0) {
         acikKatmanlar.splice(i, 1);
@@ -61,8 +61,8 @@ if (typeof window !== 'undefined') {
   const isaretle = () => {
     kullaniciEylemiVar = true;
   };
-  window.addEventListener('pointerdown', isaretle, { capture: true, once: true });
-  window.addEventListener('keydown', isaretle, { capture: true, once: true });
+  globalThis.addEventListener('pointerdown', isaretle, { capture: true, once: true });
+  globalThis.addEventListener('keydown', isaretle, { capture: true, once: true });
 }
 
 /** Ref geri cagirimi: oge DOM'a girdigi anda odaklanir (React'in autoFocus'uyla ayni an).

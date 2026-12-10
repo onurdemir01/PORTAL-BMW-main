@@ -13,8 +13,8 @@ export function useCommandPalette() {
         setOpen(false);
       }
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    globalThis.addEventListener('keydown', onKey);
+    return () => globalThis.removeEventListener('keydown', onKey);
   }, []);
 
   return { open, setOpen };

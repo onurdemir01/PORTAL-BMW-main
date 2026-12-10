@@ -75,7 +75,7 @@ export default function AppLayout() {
 
   const [navOpen, setNavOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 1024
+    () => typeof window !== 'undefined' && globalThis.innerWidth < 1024
   );
 
   useEffect(() => {

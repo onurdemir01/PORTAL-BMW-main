@@ -139,7 +139,7 @@ export function logxOnSecimOku(search: string | URLSearchParams): OnSecimOkuma<L
 /** Ön-seçim parametrelerini URL'den siler (diğer parametrelere, ör. `logxRequest`, dokunmaz).
  *  `history.state` korunur: React Router geçmiş anahtarını orada tutar. */
 export function derinBaglantiTemizle(): void {
-  const url = new URL(window.location.href);
+  const url = new URL(globalThis.location.href);
   let degisti = false;
   for (const k of DERIN_BAGLANTI_ANAHTARLARI) {
     if (url.searchParams.has(k)) {
@@ -148,7 +148,7 @@ export function derinBaglantiTemizle(): void {
     }
   }
   if (degisti) {
-    window.history.replaceState(window.history.state, '', url.toString());
+    globalThis.history.replaceState(globalThis.history.state, '', url.toString());
   }
 }
 

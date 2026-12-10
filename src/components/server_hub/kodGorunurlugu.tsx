@@ -36,7 +36,7 @@ const ANAHTAR = 'server-hub:bulgu-kodlari-goster';
 export function useKodGosterSecimi(): [boolean, (v: boolean) => void] {
   const [goster, setGoster] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem(ANAHTAR) === '1';
+      return globalThis.localStorage.getItem(ANAHTAR) === '1';
     } catch {
       return false;
     }
@@ -44,7 +44,7 @@ export function useKodGosterSecimi(): [boolean, (v: boolean) => void] {
   const degistir = useCallback((v: boolean) => {
     setGoster(v);
     try {
-      window.localStorage.setItem(ANAHTAR, v ? '1' : '0');
+      globalThis.localStorage.setItem(ANAHTAR, v ? '1' : '0');
     } catch {
       /* depolama yok: yalnız bu oturum */
     }

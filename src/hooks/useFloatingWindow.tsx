@@ -121,8 +121,8 @@ export function useFloatingWindow(
     dragRef.current = null;
     liveDragRef.current = null;
     document.body.style.userSelect = '';
-    window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('pointerup', onPointerUpRef.current);
+    globalThis.removeEventListener('pointermove', onPointerMove);
+    globalThis.removeEventListener('pointerup', onPointerUpRef.current);
   }, [onPointerMove]);
 
   useEffect(() => {
@@ -149,8 +149,8 @@ export function useFloatingWindow(
         effMinH: minSize.h
       };
       document.body.style.userSelect = 'none';
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
+      globalThis.addEventListener('pointermove', onPointerMove);
+      globalThis.addEventListener('pointerup', onPointerUp);
     },
     [onPointerMove, onPointerUp, minSize.w, minSize.h]
   );
@@ -178,8 +178,8 @@ export function useFloatingWindow(
         effMinH
       };
       document.body.style.userSelect = 'none';
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
+      globalThis.addEventListener('pointermove', onPointerMove);
+      globalThis.addEventListener('pointerup', onPointerUp);
     },
     [onPointerMove, onPointerUp, minSize.w, minSize.h]
   );
@@ -191,8 +191,8 @@ export function useFloatingWindow(
 
   useEffect(
     () => () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      globalThis.removeEventListener('pointermove', onPointerMove);
+      globalThis.removeEventListener('pointerup', onPointerUp);
       document.body.style.userSelect = '';
     },
     [onPointerMove, onPointerUp]
