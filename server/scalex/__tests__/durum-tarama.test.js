@@ -133,6 +133,7 @@ test('DT2 taranan ciftler TIMING satirlarindan; erisilemeyen namespace cift degi
   assert.equal(eski.scannedPairs, null, 'TIMING yoksa cift bilgisi YOK (cluster kuralina dusulur)');
 });
 
+/** @param {{ durumlar: any[], refresh?: (a: any) => Promise<void> }} o */
 function izleyiciDeps({ durumlar, refresh = async () => {} }) {
   const cagri = { refresh: [], uyku: 0 };
   let i = 0;

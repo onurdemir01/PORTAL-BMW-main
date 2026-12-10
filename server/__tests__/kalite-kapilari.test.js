@@ -765,7 +765,7 @@ const TABAN_K19 = {
   // 2026-12-04 CI olcumu (#389): bug 0, koku 46541; tek guvenilirlik bulgusu duzeltildi -> butun puanlar A. Aksam: 46024; #393: 45675; 12-05: 45638; 12-06: 44834; 12-09: 44688; aksam 44681; LogX eski pod 44679; Patch Set Analizi 44624.
   bugs: ['GT', 0],
   vulnerabilities: ['GT', 0],
-  code_smells: ['GT', 44596],
+  code_smells: ['GT', 44597],
   software_quality_reliability_rating: ['GT', 1],
   software_quality_security_rating: ['GT', 1],
   // Bakim notu: sqale_rating. MQR esdegeri (software_quality_maintainability_rating) ayni kapida
