@@ -646,8 +646,8 @@ function KuyrukAyrinti({
     }, YOKLAMA_MS);
     const s = window.setInterval(() => setSimdi(Date.now()), 1000);
     return () => {
-      window.clearInterval(z);
-      window.clearInterval(s);
+      globalThis.clearInterval(z);
+      globalThis.clearInterval(s);
     };
   }, [oku]);
 

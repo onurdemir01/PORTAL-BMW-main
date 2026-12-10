@@ -22,7 +22,7 @@ export function useCiktiGorunumu({ suruyor, gizli }: { suruyor: boolean; gizli: 
       return;
     }
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [suruyor, gizli]);
   return { takip, setTakip, buyuk, setBuyuk, simdi };
 }

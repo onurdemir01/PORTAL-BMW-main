@@ -286,7 +286,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setVisibilityFailed(true);
       }
     }, 2500);
-    return () => window.clearTimeout(id);
+    return () => globalThis.clearTimeout(id);
   }, [user, visibilityReady, refreshVisibility]);
 
   // ── OTURUM BITTI KAPISI (P1-3) ──────────────────────────────────────────────
@@ -397,7 +397,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .catch(() => {});
     }, 45_000);
-    return () => window.clearInterval(id);
+    return () => globalThis.clearInterval(id);
   }, [user, refreshVisibility]);
 
   // Tek element (page/tab/button/...) görünür mü? Registry'de OLMAYAN key → varsayılan
@@ -523,10 +523,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const t1 = window.setTimeout(uyar, Math.max(0, uyariAni - Date.now()));
     const t2 = window.setTimeout(() => void saat.tazele(), Math.max(0, bitis - Date.now()) + 1000);
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      globalThis.clearTimeout(t1);
+      globalThis.clearTimeout(t2);
       if (geriSayim !== null) {
-        window.clearInterval(geriSayim);
+        globalThis.clearInterval(geriSayim);
       }
     };
   }, [user, oturumDustu, uyariBilgisi, saatDurumu.surum, saat]);

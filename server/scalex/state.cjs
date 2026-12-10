@@ -37,8 +37,27 @@ function keyOf(r) {
 // `clusterStates` yalnizca TARANAN cluster'lari kapsar; taranmamis bir cluster'in ayna
 // satiri "kayip" sayilmamalidir (yoksa erisilemeyen bir bastion, tum kayitlari yanlislikla
 // "biri elle geri almis" gibi gosterirdi).
-function classifyDrift({ mirrorRows = [], clusterStates = [], scannedClusters = [] }) {
+//
+// KAPSAM (CLUSTER, NAMESPACE) CIFTI (2026-12-10): `scannedPairs` verilirse bir ayna satiri yalnizca KENDI
+// (cluster, namespace) cifti GERCEKTEN taranmissa "cluster'da yok" sayilir. Yalniz cluster'a bakmak, ayni
+// cluster'in TARANMAMIS (ya da erisilemeyen) bir namespace'indeki kaydi "geri alma bilgisi kayip" diye
+// isaretliyordu. `scannedPairs` yoksa (eski paket: namespace basina TIMING satiri yok) cluster kurali.
+function ciftAnahtari(cluster, namespace) {
+  return `${cluster}\u001f${namespace}`;
+}
+
+function classifyDrift({
+  mirrorRows = [],
+  clusterStates = [],
+  scannedClusters = [],
+  scannedPairs = null
+}) {
   const scanned = new Set(scannedClusters);
+  const ciftler = Array.isArray(scannedPairs)
+    ? new Set(scannedPairs.map((p) => ciftAnahtari(p.cluster, p.namespace)))
+    : null;
+  const tarandi = (cluster, namespace) =>
+    ciftler ? ciftler.has(ciftAnahtari(cluster, namespace)) : scanned.has(cluster);
   const clusterByKey = new Map(clusterStates.map((s) => [keyOf(s), s]));
   const mirrorByKey = new Map(mirrorRows.map((m) => [keyOf(m), m]));
   const out = [];
@@ -50,7 +69,7 @@ function classifyDrift({ mirrorRows = [], clusterStates = [], scannedClusters = 
     let drift;
     if (onCluster) {
       drift = DRIFT.IN_SYNC;
-    } else if (scanned.has(clusterName)) {
+    } else if (tarandi(clusterName, m.namespace)) {
       drift = DRIFT.MISSING_ON_CLUSTER;
     } else {
       drift = null;
@@ -344,9 +363,16 @@ async function listMirrorAll() {
 
 // `scalex_state_audit` kesfinden sonra sapma durumlarini tazeler. Taranmayan cluster'lara
 // DOKUNMAZ (bkz. classifyDrift gerekcesi).
-async function refreshDrift({ env, tenant, scannedClusters, clusterStates, liveStates = [] }) {
+async function refreshDrift({
+  env,
+  tenant,
+  scannedClusters,
+  scannedPairs = null,
+  clusterStates,
+  liveStates = []
+}) {
   const mirrorRows = await listMirror({ env, tenant });
-  const classified = classifyDrift({ mirrorRows, clusterStates, scannedClusters });
+  const classified = classifyDrift({ mirrorRows, clusterStates, scannedClusters, scannedPairs });
 
   // ── DIS MUDAHALE TOLERANSI ────────────────────────────────────────────────
   //

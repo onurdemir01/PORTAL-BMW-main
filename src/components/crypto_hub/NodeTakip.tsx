@@ -147,7 +147,7 @@ export function NodeTakip({
     return () => {
       iptal = true;
       if (zamanlayici) {
-        window.clearTimeout(zamanlayici);
+        globalThis.clearTimeout(zamanlayici);
       }
     };
   }, [talepId, kapali, aralikMs]);
@@ -163,7 +163,7 @@ export function NodeTakip({
       return;
     }
     const t = window.setInterval(() => setSimdi(Date.now()), 30000);
-    return () => window.clearInterval(t);
+    return () => globalThis.clearInterval(t);
   }, [kapali]);
 
   const no = smartNo(

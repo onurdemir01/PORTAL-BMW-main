@@ -30,6 +30,7 @@ const result = require('./result.cjs');
 const ocpCache = require('../logx/v2/ocp-cache.cjs');
 const clusterCaps = require('./cluster-caps.cjs');
 const capsRefresh = require('./caps-refresh.cjs');
+const durumTarama = require('./durum-tarama.cjs');
 
 const RUN_KEY = 'scalex_run';
 const DISCOVERY_KEY = 'scalex_discovery';
@@ -1126,6 +1127,146 @@ async function capabilitiesExtraVars({ env, tenant, clusters }) {
 }
 
 // Arka plan izleyicisinin AWX/DB baglantilari.
+/**
+ * `state` kesfinin canli yoklama listesi (2026-12-10): aynada, isin cluster'larinda ve BUTUN namespace'lerinde
+ * duran uygulamalarin birlesimi (tekil, sirali). Tavan `SCALEX_CANLI_YOKLAMA_TAVAN` (varsayilan 200); asilirsa
+ * liste kirpilir ve yoklanmayan sayisi loglanir (kesif yine kosar; yalniz "ayakta mi" sorusu eksik kalir). Saf.
+ */
+const CANLI_YOKLAMA_VARSAYILAN = 200;
+const OCO_IS_TAVAN = 50;
+const OCO_AWX_DURUMU = Object.freeze({
+  successful: 'tamamlandi',
+  failed: 'basarisiz',
+  error: 'basarisiz',
+  canceled: 'iptal'
+});
+const OCO_ISLEM_DURUMU = Object.freeze({
+  RUNNING: 'suruyor',
+  UNKNOWN: 'bilinmiyor',
+  CANCELLED: 'iptal'
+});
+
+function canliYoklamaListesi(rows, { clusters, namespaces }) {
+  const tavan = Number(process.env.SCALEX_CANLI_YOKLAMA_TAVAN) || CANLI_YOKLAMA_VARSAYILAN;
+  const liste = [
+    ...new Set(
+      rows
+        .filter((r) => clusters.includes(r.clusterName) && namespaces.includes(r.namespace))
+        .map((r) => r.appName)
+    )
+  ].sort((a, b) => a.localeCompare(b));
+  if (liste.length > tavan) {
+    console.warn(
+      `[ScaleX] canli yoklama listesi ${liste.length} uygulama; ilk ${tavan} yoklanir, ${liste.length - tavan} yoklanmaz.`
+    );
+  }
+  return liste.slice(0, tavan);
+}
+
+/**
+ * OCO ile baslatilmis (LAUNCHED) ScaleX isinin GERCEK sonucu (2026-12-10). Kayit "Baslatildi"da kaliyordu: 20.10
+ * tarihli bir is aylarca "Baslatildi" gorundu, ilerleme / sonuc hic okunmadi. Once Portal'in islem kaydi
+ * (`scalex_operations`), yoksa AWX. Kayit DURUMU degismez (tablo Self Service ile ortak); yalniz sonuc eklenir.
+ * Saf: op ya da awx'ten ekran ozetini kurar.
+ */
+function bitenIslemDurumu(genel) {
+  if (['ok', 'success', 'successful'].includes(genel)) {
+    return 'tamamlandi';
+  }
+  if (['warn', 'warning', 'partial'].includes(genel)) {
+    return 'kismi';
+  }
+  return 'basarisiz';
+}
+
+function islemOzeti(op) {
+  const st = String(op.status || '').toUpperCase();
+  if (st !== 'FINISHED') {
+    return {
+      durum: OCO_ISLEM_DURUMU[st] || st.toLowerCase(),
+      ozet: null,
+      bitis: null,
+      kaynak: 'portal'
+    };
+  }
+  const genel = String(op.overall_status || '').toLowerCase();
+  return {
+    durum: bitenIslemDurumu(genel),
+    ozet: genel || null,
+    bitis: op.updated_at && new Date(op.updated_at).toISOString(),
+    kaynak: 'portal'
+  };
+}
+
+function ocoIsSonucuOzetle({ op = null, awx = null } = {}) {
+  if (op) {
+    return islemOzeti(op);
+  }
+  if (awx) {
+    const st = String(awx.status || '').toLowerCase();
+    return {
+      durum: OCO_AWX_DURUMU[st] || 'suruyor',
+      ozet: st || null,
+      bitis: awx.finished || null,
+      kaynak: 'awx'
+    };
+  }
+  return { durum: 'okunamadi', ozet: null, bitis: null, kaynak: null };
+}
+
+async function awxIsOzeti(r) {
+  const anahtar = `${r.awxServerId ?? 0}:${r.awxJobId}`;
+  const bellek = _ocoIsOnbellek.get(anahtar);
+  if (bellek && Date.now() - bellek.zaman < OCO_IS_ONBELLEK_MS) {
+    return bellek.ozet;
+  }
+  let ozet;
+  try {
+    const st = await runner.getJobStatusOnServer(Number(r.awxServerId ?? 0), Number(r.awxJobId));
+    ozet = ocoIsSonucuOzetle({ awx: { status: st?.status, finished: st?.finished || null } });
+  } catch (e) {
+    ozet = { ...ocoIsSonucuOzetle(), sebep: e.message };
+  }
+  _ocoIsOnbellek.set(anahtar, { ozet, zaman: Date.now() });
+  return ozet;
+}
+
+const OCO_IS_ONBELLEK_MS = 60 * 1000;
+const _ocoIsOnbellek = new Map();
+
+/** LAUNCHED kayitlarin is sonuclari: Map(kayitId -> ozet). En cok 50 kayit; AWX okumalari 60 sn bellekte. */
+async function ocoIsSonuclari(kayitlar) {
+  const hedef = kayitlar
+    .filter((r) => r.status === 'LAUNCHED' && Number.isInteger(Number(r.awxJobId)) && r.awxJobId)
+    .slice(0, OCO_IS_TAVAN);
+  const out = new Map();
+  if (!hedef.length) {
+    return out;
+  }
+  let ops = [];
+  try {
+    ({ rows: ops } = await db.query(
+      `SELECT awx_server_id, awx_job_id, status, overall_status, updated_at
+         FROM scalex_operations
+        WHERE awx_job_id IN (SELECT CAST([value] AS INT) FROM OPENJSON($1))`,
+      [JSON.stringify([...new Set(hedef.map((r) => Number(r.awxJobId)))])]
+    ));
+  } catch (e) {
+    console.warn('[ScaleX] OCO is sonuclari (islem kaydi) okunamadi:', e.message);
+  }
+  for (const r of hedef) {
+    const op = ops.find(
+      (o) =>
+        Number(o.awx_job_id) === Number(r.awxJobId) &&
+        (r.awxServerId == null ||
+          o.awx_server_id == null ||
+          Number(o.awx_server_id) === Number(r.awxServerId))
+    );
+    out.set(r.id, op ? ocoIsSonucuOzetle({ op }) : await awxIsOzeti(r));
+  }
+  return out;
+}
+
 function capsDeps() {
   return {
     list: (q) => clusterCaps.list(q),
@@ -1393,13 +1534,16 @@ function initScaleX(app) {
         mode === 'state'
           ? state
               .listMirror({ env, tenant })
-              .then((rows) => [
-                ...new Set(
-                  rows
-                    .filter((r) => clusters.includes(r.clusterName) && r.namespace === namespace)
-                    .map((r) => r.appName)
-                )
-              ])
+              // ISIN BUTUN NAMESPACE'LERI (2026-12-10): liste yalniz ilk namespace'le suzuluyordu; diger
+              // namespace'lerdeki uygulamalar icin "ayakta mi" hic sorulmuyor, ayaga kalkan uygulama listeden
+              // dusmuyordu. Calistirici her namespace'te listeyi yoklar; orada olmayan `workload_absent` doner
+              // ve aynayla eslesmez. Tavanli: asilirsa yoklanmayanlar uyariyla soylenir.
+              .then((rows) =>
+                canliYoklamaListesi(rows, {
+                  clusters,
+                  namespaces: namespaces.length ? namespaces : [namespace]
+                })
+              )
               .catch((e) => {
                 // BEST-EFFORT: uretilemezse kesif YINE KOSAR, yalnizca "ayakta mi"
                 // sorusu cevapsiz kalir.
@@ -1482,6 +1626,20 @@ function initScaleX(app) {
       // ADMIN > TARA: sonuc eskiden YALNIZCA `/status` yoklandiginda yaziliyordu
       // ve o dugmeden sonra hicbir sey yoklamiyordu — tarama yapiliyor, sonuc
       // tabloya HIC yazilmiyordu. Artik sunucu izler.
+      // SAPMA SONUCU SUNUCUDA (2026-12-10): panel yoklamayi birakirsa da sonuc islenir (durum-tarama.cjs).
+      if (mode === 'state') {
+        durumTarama
+          .izle({
+            serverId: job.serverId,
+            jobId: job.jobId,
+            deps: {
+              getStatus: (s, j) => runner.getJobStatusOnServer(s, j),
+              parse: (a) => result.extractDiscoveryResult(a),
+              refreshDrift: (a) => state.refreshDrift(a)
+            }
+          })
+          .catch((e) => console.warn('[ScaleX] durum taramasi izlenemedi:', e.message));
+      }
       if (mode === 'capabilities') {
         capsRefresh
           .izleVeKaydet({
@@ -1512,7 +1670,7 @@ function initScaleX(app) {
       auditPortal(req, 'scalex_discovery', {
         detail: JSON.stringify({ env, tenant, clusters, namespace, apps, mode, jobId: job.jobId })
       });
-      res.json({ ok: true, mode, ...job });
+      res.json({ ok: true, mode, ...(mode === 'state' ? { izleniyor: true } : {}), ...job });
     })
   );
 
@@ -1696,36 +1854,9 @@ function initScaleX(app) {
       // guncellenmemesi demekti — ki bu ozelligin ilk halinde tam olarak boyle oldu:
       // `refreshDrift` yazildi, test edildi ve HICBIR YERDEN CAGRILMADI.
       if (status.finished && parsed?.mode === 'state') {
+        // ORTAK ISLEYICI (2026-12-10, durum-tarama.cjs): sunucu izleyicisi de ayni isi isler; ayni is bir kez.
         try {
-          await state.refreshDrift({
-            env: parsed.environment,
-            tenant: parsed.platform,
-            scannedClusters: parsed.clusters || [],
-            clusterStates: (parsed.states || []).map((st) => ({
-              env: parsed.environment,
-              tenant: parsed.platform,
-              clusterName: st.cluster,
-              // SATIR BASINA: tek bir `parsed.namespace`, cok namespace'li bir iste
-              // sapma isaretlerini YANLIS namespace'e yazardi.
-              namespace: st.namespace || parsed.namespace,
-              appName: st.appName,
-              previousReplicas: st.previousReplicas,
-              phase: st.phase,
-              stoppedBy: st.createdBy,
-              workloadKind: st.kind,
-              legacy: st.legacy
-            })),
-            // CANLI REPLICA: "ConfigMap yok" ile "uygulama kapali" ayri sorular.
-            liveStates: (parsed.live || []).map((lv) => ({
-              env: parsed.environment,
-              tenant: parsed.platform,
-              clusterName: lv.cluster,
-              namespace: lv.namespace || parsed.namespace,
-              appName: lv.appName,
-              readyReplicas: lv.readyReplicas,
-              workloadAbsent: lv.workloadAbsent
-            }))
-          });
+          await durumTarama.isle(parsed, { serverId, jobId, refreshDrift: state.refreshDrift });
         } catch (e) {
           // Sapma tazelenemedi — kesif sonucunu GIZLEME. Kullanici listeyi yine gorur,
           // yalnizca sapma isaretleri bir onceki taramadan kalir.
@@ -2686,9 +2817,11 @@ function initScaleX(app) {
     (Array.isArray(v) ? v : String(v ?? '').split(','))
       .map((x) => String(x).trim())
       .filter(Boolean);
-  const zamanlamaGorunumu = (rec) => {
+  const zamanlamaGorunumu = (rec, isSonucu = null) => {
     const ev = rec.pendingLaunch?.extraVars || {};
     return {
+      // LAUNCHED kaydin isinin GERCEK sonucu (ocoIsSonuclari); digerlerinde null.
+      is: isSonucu,
       id: rec.id,
       username: rec.username,
       ocoNumber: rec.ocoNumber,
@@ -2744,9 +2877,11 @@ function initScaleX(app) {
         }));
       }
       const scalex = gorunur.filter(scalexKaydiMi);
+      const secilen = scalex.slice(0, tavan);
+      const sonuclar = await ocoIsSonuclari(secilen);
       res.json({
         ok: true,
-        items: scalex.slice(0, tavan).map(zamanlamaGorunumu),
+        items: secilen.map((r) => zamanlamaGorunumu(r, sonuclar.get(r.id) ?? null)),
         truncated: truncated === true || scalex.length > tavan,
         scope: u.role === 'Admin' ? 'all' : 'mine+groups'
       });
@@ -3560,5 +3695,7 @@ module.exports = {
   scalexSmartBaglami,
   resolveGatePolicy,
   runScaleXGates,
-  finalizeOperation
+  finalizeOperation,
+  canliYoklamaListesi,
+  ocoIsSonucuOzetle
 };

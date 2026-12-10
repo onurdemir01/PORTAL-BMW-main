@@ -50,6 +50,24 @@ const STALE_DAYS = 7;
 // Ardisik hata siniri: sapma taramasi yoklamasi bir ucta kalici olarak patliyorsa
 // sekme sonsuza dek istek atmasin (WorkloadStep ile AYNI kural).
 const MAX_POLL_ERRORS = 3;
+// "Durumu tazele": ayni anda en cok bu kadar kapsam; her biri en cok bu kadar yoklanir (sonuc sunucuda islenir).
+const AUDIT_PARALEL = 3;
+const AUDIT_YOKLAMA_MS = 600_000;
+
+interface KapsamSonucu {
+  etiket: string;
+  durum: 'bekliyor' | 'suruyor' | 'tarandi' | 'basarisiz' | 'sunucuda';
+  jobId?: number;
+  sebep?: string;
+}
+
+const KAPSAM_DURUM: Record<KapsamSonucu['durum'], string> = {
+  bekliyor: 'sırada',
+  suruyor: 'taranıyor',
+  tarandi: 'tarandı',
+  basarisiz: 'taranamadı',
+  sunucuda: 'sürüyor; sonuç sunucuda işlenecek, listeyi sonra tazeleyin'
+};
 
 // Sapma taramasinda her GRUP ayri bir AWX isi baslatir. Kapsamsiz liste (env/tenant
 // secilmemis) 500 satira kadar gelebilecegi icin bir tavan sart; tavan asilirsa tarama
@@ -123,6 +141,7 @@ const StoppedPanel: React.FC<Props> = ({
   // aynayi cluster gercegiyle karsilastirmak demek.
   const [auditing, setAuditing] = useState(false);
   const [auditNote, setAuditNote] = useState<string | null>(null);
+  const [kapsamSonuclari, setKapsamSonuclari] = useState<KapsamSonucu[]>([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkReason, setBulkReason] = useState('');
   const [showBulk, setShowBulk] = useState(false);
@@ -315,7 +334,25 @@ const StoppedPanel: React.FC<Props> = ({
       // bu ekranin gizlememesi gereken seyi gizlemekti.
       const failures: string[] = [];
       let scanned = 0;
-      for (const g of groups.values()) {
+      // ── KAPSAMLAR AYNI ANDA, SONUC SUNUCUDA (2026-12-10) ──────────────────
+      // Kapsamlar SIRAYLA basliyor ve her biri en cok 60 sn yoklaniyordu; AWX isi daha uzun surerse sonuc
+      // HIC islenmiyordu (sapma tazelemesi yalniz bu yoklamayla tetikleniyordu). Artik sunucu her isi kendisi
+      // izler (durum-tarama.cjs); ekran en cok AUDIT_PARALEL kapsami ayni anda baslatir, 10 dk'ya kadar
+      // yoklar ve her kapsamin sonucunu ADIYLA yazar. Panel kapanirsa sunucu yine isler.
+      const gruplar = [...groups.values()];
+      const sonuclar: KapsamSonucu[] = gruplar.map((g) => ({
+        etiket: `${g.env}/${g.tenant} ${g.cluster}: ${g.namespaces.length} namespace`,
+        durum: 'bekliyor'
+      }));
+      setKapsamSonuclari([...sonuclar]);
+      const guncelle = (i: number, ek: Partial<KapsamSonucu>) => {
+        sonuclar[i] = { ...sonuclar[i], ...ek };
+        if (aliveRef.current) {
+          setKapsamSonuclari([...sonuclar]);
+        }
+      };
+      const taraBir = async (i: number) => {
+        const g = gruplar[i];
         const label = `${g.env}/${g.tenant} ${g.cluster}:${g.namespaces.join(',')}`;
         let launched;
         try {
@@ -333,21 +370,22 @@ const StoppedPanel: React.FC<Props> = ({
           );
         } catch (e) {
           failures.push(`${label} (${(e as Error).message})`);
-          continue;
+          guncelle(i, { durum: 'basarisiz', sebep: (e as Error).message });
+          return;
         }
         if (!launched.ok) {
-          failures.push(`${label} (${launched.message || 'keşif başlatılamadı'})`);
-          continue;
+          const sebep = launched.message || 'keşif başlatılamadı';
+          failures.push(`${label} (${sebep})`);
+          guncelle(i, { durum: 'basarisiz', sebep });
+          return;
         }
         scanned++;
+        guncelle(i, { durum: 'suruyor', jobId: launched.jobId });
         let pollErrors = 0;
-        // RITIM ORTAK (bkz. utils/scalexYoklama): ilk 12 sn saniyede bir, sonra 3 sn'de
-        // bir. Sabit 3 sn, biten bir taramanin sonucunu 3 sn'ye kadar gec gosteriyordu.
-        // Toplam butce AYNI (60 sn).
         const basladi = Date.now();
-        for (let i = 0; i < yoklamaSayisi(60_000); i++) {
+        for (let k = 0; k < yoklamaSayisi(AUDIT_YOKLAMA_MS); k++) {
           await yoklamaBekle(basladi);
-          // Panel sokulduyse dongu SUSMALI — yoksa her turda bosa istek.
+          // Panel sokulduyse dongu SUSMALI; sonuc sunucuda islenir.
           if (!aliveRef.current) {
             return;
           }
@@ -355,7 +393,13 @@ const StoppedPanel: React.FC<Props> = ({
             const st = await scalexApi.discoverStatus(launched.serverId, launched.jobId);
             pollErrors = 0;
             if (st.finished) {
-              break;
+              guncelle(
+                i,
+                st.failed
+                  ? { durum: 'basarisiz', sebep: 'AWX işi başarısız' }
+                  : { durum: 'tarandi' }
+              );
+              return;
             }
           } catch {
             // Gecici bir hata dongulu yoklamayi bitirmemeli, ama KALICI bir hata da
@@ -365,7 +409,17 @@ const StoppedPanel: React.FC<Props> = ({
             }
           }
         }
-      }
+        guncelle(i, { durum: 'sunucuda' });
+      };
+      let sira = 0;
+      const isci = async () => {
+        while (sira < gruplar.length) {
+          const i = sira;
+          sira += 1;
+          await taraBir(i);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(AUDIT_PARALEL, gruplar.length) }, isci));
       if (!aliveRef.current) {
         return;
       }
@@ -705,6 +759,20 @@ const StoppedPanel: React.FC<Props> = ({
       </div>
 
       {auditNote && <p className="text-xs text-[var(--text-muted)]">{auditNote}</p>}
+      {kapsamSonuclari.length > 0 && (
+        <ul
+          className="text-xs text-[var(--text-muted)] space-y-0.5"
+          data-testid="scalex-kapsam-sonuclari"
+        >
+          {kapsamSonuclari.map((k) => (
+            <li key={k.etiket}>
+              <span className="font-mono">{k.etiket}</span> — {KAPSAM_DURUM[k.durum]}
+              {k.jobId ? ` (AWX #${k.jobId})` : ''}
+              {k.sebep ? `: ${k.sebep}` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {showBulk && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
@@ -903,6 +971,7 @@ const StoppedPanel: React.FC<Props> = ({
                   />
                   <span>
                     <span className="font-mono">{r.clusterName}</span> — {DRIFT_TEXT[r.driftStatus]}
+                    {r.lastSeenAt ? ` (son tarama ${fmtRelative(r.lastSeenAt)})` : ''}
                   </span>
                 </p>
               ) : null

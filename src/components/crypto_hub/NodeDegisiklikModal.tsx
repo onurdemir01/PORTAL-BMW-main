@@ -202,7 +202,7 @@ export function NodeDegisiklikModal({
       return;
     }
     const t = window.setInterval(() => setSimdi(Date.now()), 30000);
-    return () => window.clearInterval(t);
+    return () => globalThis.clearInterval(t);
   }, [ocoBilgi]);
 
   const ileriAcik = (() => {

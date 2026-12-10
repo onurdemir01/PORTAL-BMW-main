@@ -226,7 +226,7 @@ export default function KosuAyrinti({
     const z = window.setInterval(() => {
       void yukle();
     }, 15000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [aktif, yukle]);
 
   async function durdur() {

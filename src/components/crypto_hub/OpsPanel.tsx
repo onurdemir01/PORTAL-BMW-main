@@ -179,7 +179,7 @@ export function useOps(tenantKey: string) {
   useEffect(
     () => () => {
       if (timer.current) {
-        window.clearTimeout(timer.current);
+        globalThis.clearTimeout(timer.current);
       }
     },
     []

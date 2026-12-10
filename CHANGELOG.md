@@ -4,6 +4,16 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (ScaleX “Şu an durdurulmuş” sapma taraması ve OCO zamanlanmış işlem durumu, 2026-12-10)
+
+- **Üretim:** “Durumu tazele” sonrası liste aynı kalıyor, ayağa kalkan uygulamalar düşmüyor, tarama “hep aynı cluster” gibi görünüyordu. “Zamanlanmış işlemler”de 20.10 tarihli bir OCO işi aylarca “Başlatıldı” kaldı.
+- **Sonuç tarayıcıya bağlıydı:** sapma tazelemesi yalnız durum ucu iş bittikten sonra yoklanınca koşuyordu; panel kapsamları sırayla başlatıp her birini en çok 60 sn yokluyordu. Artık `state` keşfi başlatılınca sunucu işi izler (`server/scalex/durum-tarama.cjs`, `caps-refresh` deseni; 30 sn aralık, en çok 30 dk, 200 iş) ve bitince aynı işleyiciyi çağırır. Durum ucu da aynı işleyiciyi kullanır, aynı iş bir kez işlenir.
+- **Canlı yoklama yalnız ilk namespace içindi:** diğer namespace'lerde “ayakta mı” hiç sorulmuyordu. Liste artık işin bütün (cluster, namespace) çiftlerindeki uygulamaların birleşimi (tavan `SCALEX_CANLI_YOKLAMA_TAVAN`, varsayılan 200).
+- **Sapma kapsamı cluster'dı:** taranan cluster'ın taranmamış ya da erişilemeyen namespace'indeki kayıt “geri alma bilgisi kayıp” sayılabiliyordu. Kapsam artık (cluster, namespace) çifti; taranan çiftler çalıştırıcının namespace başına `TIMING` satırlarından (`NAMESPACE FAIL` olan çift değil). Eski paketlerde cluster kuralı.
+- **Panel:** kapsamlar en çok 3 aynı anda başlar, 10 dk'ya kadar yoklanır; her kapsamın sonucu adıyla yazılır (tarandı + AWX iş no / taranamadı + sebep / sürüyor, sonuç sunucuda). Sapma satırı son taramanın zamanını söyler.
+- **OCO:** başlatılmış kaydın işinin gerçek sonucu eklenir (önce Portal işlem kaydı `scalex_operations`, yoksa AWX; 60 sn bellek; kayıt durumu değişmez). Panelde üstte yalnız bekleyen ve işi süren kayıtlar; gerisi katlanır “Geçmiş”te (varsayılan son 7 gün, “Tümünü göster”).
+- K19: yeni kodun kokuları kendi içinde giderildi (karşılaştırıcısız sıralama bug'ı S2871, sabitler, iç içe üçlü ifade, gruplama); Prettier'la çelişen sondaki virgül kokuları S7764 `window.x` → `globalThis.x` (tarayıcıda ve vitest jsdom'da aynı nesne; dönüşü kullanılmayan zamanlayıcı ve `clear*` dahil, `typeof window` ve dinamik erişim hariç), S6594 ve S7735 araçlarıyla telafi edildi; kaynak metni bekçili dosyalar (`NimTabs`, `crypto-hub`, `dynatrace`) atlandı. Ölçüm 44 597, tavan oraya indi; bug 0, bütün puanlar A.
+- Test: `durum-tarama.test.js` DT1–DT6; `StoppedPanelAudit` SA9–SA10; `OcoSchedulePanel.test.tsx` OS1–OS2. J2 bekçisi aynı katılıkla iki bağlantıyı da denetliyor. Mutasyon: çift kapsamını cluster'a, izleyiciyi kaldırma, yoklamayı ilk namespace'e geri alan 3 mutantın 3'ü kırmızı.
 ### Added (Veri İşleri: her ekranın verisini yazan AWX işi, tazeliği ve Admin'in “Şimdi çalıştır”ı, 2026-12-09)
 
 - **İstek:** portalın farklı yerlerindeki tarama / bulgu verisini Ansible işleri veritabanına yazıyor; bu işler keşfedilsin, Admin istediği an tetikleyebilsin, ekranlarda sade bir şerit “ne nereden alındı, ne zaman, nasıl yeniden tetiklenir” söylesin (örnek Server Hub).

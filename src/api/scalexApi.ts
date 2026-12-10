@@ -266,8 +266,22 @@ export interface ScaleXBlastRadius {
   maxTargets?: number;
 }
 
+/** Başlatılmış OCO işinin sonucu (sunucu `ocoIsSonucuOzetle`). */
+export type OcoIsDurumu =
+  'tamamlandi' | 'kismi' | 'basarisiz' | 'iptal' | 'suruyor' | 'bilinmiyor' | 'okunamadi';
+
 export interface ScaleXOcoSchedule {
   id: number;
+  /**
+   * Başlatılmış (LAUNCHED) kaydın işinin GERÇEK sonucu (2026-12-10): önce Portal işlem kaydı, yoksa AWX.
+   * Diğer kayıtlarda null. Kayıt durumu değişmez.
+   */
+  is?: {
+    durum: OcoIsDurumu;
+    ozet: string | null;
+    bitis: string | null;
+    kaynak: 'portal' | 'awx' | null;
+  } | null;
   username: string;
   ocoNumber: string;
   ocoSubject: string | null;

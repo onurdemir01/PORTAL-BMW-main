@@ -221,13 +221,13 @@ function GrupKarti({
                           </td>
                           <td className="px-2 py-1.5 break-all">
                             {uisOkundu ? (
-                              !d.nodeBagli ? (
-                                <span style={{ color: 'var(--text-muted)' }}>
-                                  {METIN.baglantiYok}
-                                </span>
-                              ) : (
+                              d.nodeBagli ? (
                                 <span style={{ color: 'var(--text-primary)' }}>
                                   {mevcutNodeMetni(d, g.roller)}
+                                </span>
+                              ) : (
+                                <span style={{ color: 'var(--text-muted)' }}>
+                                  {METIN.baglantiYok}
                                 </span>
                               )
                             ) : (
@@ -621,7 +621,7 @@ export function NodePanel({
     return () => {
       iptal = true;
       if (t) {
-        window.clearTimeout(t);
+        globalThis.clearTimeout(t);
       }
     };
   }, [okumaIs, okumaAralikMs, yukle]);

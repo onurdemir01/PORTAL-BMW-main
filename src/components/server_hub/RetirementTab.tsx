@@ -2401,7 +2401,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
         })
         .catch(() => {});
     }, 4000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [canliGerek, id, gorunur]);
 
   // TEK DUGMELI AKIS (2026-10-08): "Retirement'i baslat" on kontrolu baslatir; on kontrol

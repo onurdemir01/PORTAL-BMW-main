@@ -134,7 +134,7 @@ export default function KosuListesi({
     const z = window.setInterval(() => {
       void yukle();
     }, 15000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [aktifVar, yukle]);
 
   const hedefler = useMemo(

@@ -284,7 +284,7 @@ export default function RetirementCanli({
       return;
     }
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, [aktif]);
   if (!izlenen.length) {
     return null;

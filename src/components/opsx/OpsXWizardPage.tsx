@@ -241,7 +241,7 @@ const OpsXWizardPage: React.FC = () => {
     let timer = window.setTimeout(tick, 3000);
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      globalThis.clearTimeout(timer);
     };
   }, [podDeleteJob]);
   // Openshift'te işlem seçimi ile dump'ın tetiklenmesi arasında bir pod seçim adımı
@@ -380,7 +380,7 @@ const OpsXWizardPage: React.FC = () => {
     return () => {
       cancelled = true;
       if (timer) {
-        window.clearTimeout(timer);
+        globalThis.clearTimeout(timer);
       }
     };
   }, [dumpJob]);

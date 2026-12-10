@@ -223,11 +223,11 @@ const ScaleXPage: React.FC = () => {
     }
     const initId = window.setTimeout(() => setElapsed(Date.now() - startedAt), 0);
     if (finished) {
-      return () => window.clearTimeout(initId);
+      return () => globalThis.clearTimeout(initId);
     }
     const t = setInterval(() => setElapsed(Date.now() - startedAt), 1000);
     return () => {
-      window.clearTimeout(initId);
+      globalThis.clearTimeout(initId);
       clearInterval(t);
     };
   }, [startedAt, finished]);
@@ -300,7 +300,7 @@ const ScaleXPage: React.FC = () => {
       return;
     }
     const t = window.setTimeout(() => setStoppedReloadKey((k) => k + 1), 0);
-    return () => window.clearTimeout(t);
+    return () => globalThis.clearTimeout(t);
   }, [finished, pollFailed]);
 
   // İş bitince çıktının TAMAMINI bir kez çek. Sonuç bu isteği BEKLEMEZ (yukarıda

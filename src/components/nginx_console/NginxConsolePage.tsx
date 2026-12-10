@@ -359,7 +359,7 @@ export default function NginxConsolePage() {
         setTab(visibleIds[0]);
       }
     }, 0);
-    return () => window.clearTimeout(id);
+    return () => globalThis.clearTimeout(id);
   }, [tab, visibleIds]);
 
   // HANGI IS BESLIYOR (kullanici, 2026-09-22): Nginx Hub'da uc ayri kaynak yan yana duruyor;

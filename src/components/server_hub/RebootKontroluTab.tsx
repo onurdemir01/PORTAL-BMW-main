@@ -135,7 +135,7 @@ function IsCanli({ k }: Readonly<{ k: RcKayit }>) {
   const [simdi, setSimdi] = useState(() => Date.now());
   useEffect(() => {
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
-    return () => window.clearInterval(z);
+    return () => globalThis.clearInterval(z);
   }, []);
   const once = k.durum === 'once_kosuyor';
   const jobId = once ? k.once.jobId : k.sonra.jobId;
@@ -1417,7 +1417,7 @@ export default function RebootKontroluTab() {
         })
         .catch(() => {});
     }, 3000);
-    return () => window.clearTimeout(t);
+    return () => globalThis.clearTimeout(t);
   }, [alim, gorunur, yukle]);
   useEffect(() => {
     // Yalniz sunucu adlari: tum filo degerlendirmesini (/overview) indirmez.
@@ -1439,7 +1439,7 @@ export default function RebootKontroluTab() {
       void ac(secili.id, true);
       void yukle();
     }, 5000);
-    return () => window.clearInterval(t);
+    return () => globalThis.clearInterval(t);
   }, [secili, ac, yukle, gorunur]);
 
   const izle = (
@@ -1461,7 +1461,7 @@ export default function RebootKontroluTab() {
         }
         if (TERMINAL.has(s.status) && !bitti) {
           bitti = true;
-          window.setTimeout(() => {
+          globalThis.setTimeout(() => {
             void ac(id);
             void yukle();
           }, 1500);

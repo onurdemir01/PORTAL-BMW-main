@@ -218,9 +218,15 @@ test('LP6 `scalex_live_probe_apps` playbook`tan betige gecuriliyor', () => {
 // oldugunu dogruluyoruz; sabit pencere yerine parantez eslestirmesi kullaniliyor
 // (bkz. scalex-restore-outcome.test.js, sabit pencere olcmedigini olcer).
 test('LP7 `liveStates` GERCEKTEN `refreshDrift`e geciriliyor', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'server/scalex/index.cjs'), 'utf8');
-  const at = src.indexOf('await state.refreshDrift(');
-  assert.ok(at > 0, '`refreshDrift` cagrisi bulunamadi');
+  // 2026-12-10: esleme ortak isleyicide (durum-tarama.cjs `durumKaydiKur`); `isle` onu refreshDrift'e verir.
+  const src = fs.readFileSync(path.join(ROOT, 'server/scalex/durum-tarama.cjs'), 'utf8');
+  assert.match(
+    src,
+    /await refreshDrift\(durumKaydiKur\(parsed\)\)/,
+    '`refreshDrift` esleme ciktisiyla cagrilmiyor'
+  );
+  const at = src.indexOf('function durumKaydiKur(');
+  assert.ok(at > 0, '`durumKaydiKur` bulunamadi');
   const open = src.indexOf('{', at);
   let depth = 0;
   let body = '';
