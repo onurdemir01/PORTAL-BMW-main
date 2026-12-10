@@ -217,15 +217,36 @@ test('DR5 her sekmede KAYNAK satiri: hangi AWX isi besliyor, veri ne zamanki, na
     ['dashboard', 'console'],
     ['certs', 'console'],
     ['drift', 'console'],
-    ['audit', 'audit'],
-    ['cis', 'cis'],
-    ['spadiscovery', null],
-    ['api', 'api'],
-    ['envanter', 'inventory']
+    ['spadiscovery', null]
   ]) {
     assert.ok(
       new RegExp(src === null ? `${tab}: null` : `${tab}: '${src}'`).test(map),
       `${tab} sekmesi ${src} kaynagina baglanmali`
+    );
+  }
+  // KATALOG ISLERI (2026-12-10, Veri Isleri V2): Audit / CIS / API / Envanter sekmelerinin kaynak satiri
+  // VeriKaynagi seridi (canli tazelik + Admin tetigi). Statik not bu sekmelerde cizilmez (null) ve serit
+  // sekmenin GERCEK isini gosterir; eslemesiz sekme kaynak satirsiz kalmaz.
+  assert.ok(
+    esnek(/<VeriKaynagi isler=\{nginxVeriIsleri\(tab\)\} \/>/).test(page),
+    'katalog sekmelerinde VeriKaynagi seridi cizilmeli'
+  );
+  const esleme = fs.readFileSync(
+    path.join(__dirname, '..', '..', '..', 'src', 'config', 'veriIsiEslemesi.ts'),
+    'utf8'
+  );
+  const nginx = esleme.slice(esleme.indexOf('export function nginxVeriIsleri'));
+  for (const [tab, is] of [
+    ['audit', 'nginx_audit'],
+    ['cis', 'nginx_cis_scan'],
+    ['api', 'nginx_ratelimit_inventory'],
+    ['envanter', 'nginx_metadata']
+  ]) {
+    assert.ok(new RegExp(`${tab}: null`).test(map), `${tab} sekmesinde statik not da cizilmis`);
+    const dal = nginx.slice(nginx.indexOf(`case '${tab}':`));
+    assert.ok(
+      new RegExp(`^case '${tab}':[\\s\\S]*?return \\[[^\\]]*'${is}'`).test(dal),
+      `${tab} sekmesinin seridi ${is} isini gostermiyor`
     );
   }
   assert.ok(/lastDump/.test(page), 'dokum tabanli sekmelerde son tarama = en yeni dokum/gorulme');

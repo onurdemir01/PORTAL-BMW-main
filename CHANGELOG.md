@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Veri İşleri V2/V3: kaynak şeridi Denetim, Nginx Hub, Envanter, Crypto Hub ve Application Hub'da, 2026-12-10)
+
+- Sekme → veri işi eşlemesi tek yerde: `src/config/veriIsiEslemesi.ts`. Ekranlar `<VeriKaynagi isler={...} />` ile verinin hangi AWX işinden geldiğini, son başarılı koşuyu, bayatlığı ve (Admin) “Şimdi çalıştır”ı gösterir.
+- **Denetim:** OpenShift, OpenShift Route, Init Script, Deployment Scripts, Envanter, JBoss/WAS, Web-App sekmeleri.
+- **Nginx Hub:** Audit, CIS, API Envanteri / Rate Limit ve Envanter sekmelerinde statik kaynak notu yerine canlı şerit. Katalogda olmayan kaynaklar (konsol dökümü, elle tutulan RP listesi, yük testi) kendi notlarında kalır.
+- **Envanter, Crypto Hub, Application Hub:** sayfa başlığında şerit.
+- Bekçi VI6: eşlemedeki her iş kimliği katalogda (mutant kırmızı). Belge: `docs/VERI-KATALOGU.md`.
+- **K19:** Onur'un PR'sız `58c8420e` (Crypto Hub production salt görüntüleme) commit'i sonar'dan geçmeden 11 koku getirmişti; aynı PR'da giderildi (403 sabiti, iç içe üçlü → `ortamAltMetni`, gruplama, `shaRumuzu` işlevi, S7735). Ölçüm 44 592, tavan oraya indi; bug 0, bütün puanlar A.
 ### Added (Crypto Hub: production salt görüntüleme — yalnız Metaco Indexer / Node değerleri, 2026-12-10)
 
 - **İstek:** production'ı yalnız görüntüleme modunda aç; izin verilen ekipler yalnız uygulamaların env değerlerine bakmak istiyor, en kısıtlı izin verilsin. Kullanıcı seçimi: Metaco node / indexer adresleri (mevcut maskeli okuma), mevcut OCP servis hesabı, ayrı yetki kutusu.

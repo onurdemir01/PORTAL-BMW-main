@@ -32,6 +32,8 @@ import { fmtNumber } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { downloadCsv as csvIndir } from '@/utils/csv';
 import YardimDugmesi from '@/components/common/YardimDugmesi';
+import VeriKaynagi from '@/components/common/VeriKaynagi';
+import { ENVANTER_VERI_ISLERI } from '@/config/veriIsiEslemesi';
 
 const ENVANTER_HELP_SECTIONS: HelpSection[] = [
   {
@@ -500,6 +502,7 @@ const EnvanterPage: React.FC = () => {
             TBMWANS veritabanı — {fmtNumber(pagination.total)}
             {pagination.exact ? '' : '+'} kayıt
           </p>
+          <VeriKaynagi className="mt-1.5" isler={ENVANTER_VERI_ISLERI} />
         </div>
         <div className="flex items-center gap-2">
           <YardimDugmesi onClick={() => setShowHelp(true)} />

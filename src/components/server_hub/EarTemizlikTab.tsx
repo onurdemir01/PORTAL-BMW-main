@@ -347,11 +347,11 @@ function TeyitPenceresi({
           : doldu
             ? 'Plan süresi doldu; yeniden ön kontrol yapın'
             : inceledim
-              ? !adTutar
-                ? 'EAR adını birebir yazın'
-                : !ocoTamam
+              ? adTutar
+                ? !ocoTamam
                   ? 'Production silmesi için açık OCO numarasını yazın'
                   : undefined
+                : 'EAR adını birebir yazın'
               : 'Önce çıktıyı incelediğinizi işaretleyin'
       : 'ls -ltr çıktısı yok; yeniden ön kontrol yapın'
     : 'Plan artık teyit beklemiyor';

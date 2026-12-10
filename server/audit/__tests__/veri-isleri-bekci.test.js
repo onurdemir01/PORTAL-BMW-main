@@ -97,3 +97,14 @@ test('VI5 alan sabit kumede, id tekil, bayatSaat null ya da pozitif', () => {
     );
   }
 });
+
+test('VI6 ekran eslemesindeki her is kimligi katalogda var (src/config/veriIsiEslemesi.ts)', () => {
+  const src = fs.readFileSync(path.join(KOK, 'src', 'config', 'veriIsiEslemesi.ts'), 'utf8');
+  const kimlikler = [...src.matchAll(/\[([^\]]*)\]/g)].flatMap((m) =>
+    [...m[1].matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1])
+  );
+  assert.ok(kimlikler.length >= 10, `eslemede ${kimlikler.length} kimlik: toplayici kor`);
+  const katalog = new Set(ISLER.map((i) => i.id));
+  const yok = [...new Set(kimlikler)].filter((k) => !katalog.has(k));
+  assert.deepEqual(yok, [], 'eslemede katalogda olmayan is kimligi (ekran bos serit cizer)');
+});

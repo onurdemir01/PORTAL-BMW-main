@@ -144,10 +144,13 @@ const sha256 = (s) => crypto.createHash('sha256').update(String(s), 'utf8').dige
 // Prod'da talep akisi yok (ozetle karsilastirma gerekmiyor); ekran yalniz "ayni / farkli deger"
 // gruplamasi icin esitlik ister: surec basina rastgele anahtarli HMAC rumuzu bunu korur, ozeti vermez.
 const SHA_RUMUZ_ANAHTARI = crypto.randomBytes(32);
-const shaRumuzu = (sha) =>
-  sha
-    ? 'r:' + crypto.createHmac('sha256', SHA_RUMUZ_ANAHTARI).update(String(sha)).digest('hex')
-    : sha;
+function shaRumuzu(sha) {
+  if (!sha) {
+    return sha;
+  }
+  return `r:${crypto.createHmac('sha256', SHA_RUMUZ_ANAHTARI).update(String(sha)).digest('hex')}`;
+}
+const HTTP_YASAK = 403;
 const hata = (status, blocked, message) => ({ ok: false, status, blocked, message });
 
 // ── Maske suzgeci ───────────────────────────────────────────────────────────────────
@@ -1566,18 +1569,18 @@ function okumaKarari({ tenant, gorunen, nodeGorunen, prodGorunen }) {
   }
   if (tenant.production) {
     if (prodGorunen !== true) {
-      return hata(403, 'node_prod_yetki_yok', METIN.prodYetkiYok);
+      return hata(HTTP_YASAK, 'node_prod_yetki_yok', METIN.prodYetkiYok);
     }
     if (!N.nodeOkunurMu(tenant)) {
-      return hata(403, 'node_kapali', METIN.kapali);
+      return hata(HTTP_YASAK, 'node_kapali', METIN.kapali);
     }
     return null;
   }
   if (!(gorunen?.has('metaco') || nodeGorunen)) {
-    return hata(403, 'node_okuma_yetki_yok', METIN.okumaYetkiYok);
+    return hata(HTTP_YASAK, 'node_okuma_yetki_yok', METIN.okumaYetkiYok);
   }
   if (!N.nodeAcikMi(tenant)) {
-    return hata(403, 'node_kapali', METIN.kapali);
+    return hata(HTTP_YASAK, 'node_kapali', METIN.kapali);
   }
   return null;
 }
@@ -1600,7 +1603,7 @@ function initCryptoHubNode(router, deps) {
     const [gorunen, nodeGorunen, prodGorunen] = await Promise.all([
       gorunenUygulamalar(req),
       nodeYetkisi(req),
-      typeof prodYetkisi === 'function' ? prodYetkisi(req) : false
+      typeof prodYetkisi === 'function' && prodYetkisi(req)
     ]);
     const h = okumaKarari({ tenant, gorunen, nodeGorunen, prodGorunen });
     if (h) {
@@ -1733,8 +1736,8 @@ function initCryptoHubNode(router, deps) {
     const suren = OKUMA_ISLERI.get(tenant.key) || null;
     const opts = {
       nodeAcik,
-      talepYetkisi: talepYetkisi && !gecmisOkunamadi,
       bekleyenler,
+      talepYetkisi: talepYetkisi && !gecmisOkunamadi,
       shaGizle: tenant.production !== false
     };
     const gruplar = okuma
@@ -2315,10 +2318,10 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
     yetki = false;
   }
   if (!yetki) {
-    return red(hata(403, 'node_yetki_yok', METIN.yetkiYok));
+    return red(hata(HTTP_YASAK, 'node_yetki_yok', METIN.yetkiYok));
   }
   if (!N.nodeAcikMi(tenant)) {
-    return red(hata(403, 'node_kapali', METIN.kapali));
+    return red(hata(HTTP_YASAK, 'node_kapali', METIN.kapali));
   }
   // 3
   const grupId = String(body.grup || '').trim();

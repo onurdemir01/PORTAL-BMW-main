@@ -71,6 +71,8 @@ import {
 } from '@/api/nginxConsoleApi';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
+import VeriKaynagi from '@/components/common/VeriKaynagi';
+import { nginxVeriIsleri } from '@/config/veriIsiEslemesi';
 
 type Tab =
   | 'dashboard'
@@ -373,14 +375,15 @@ export default function NginxConsolePage() {
     certs: 'console',
     orphans: 'console',
     drift: 'console',
-    audit: 'audit',
-    cis: 'cis',
-    ratelimit: 'api',
+    // Katalog isleri (audit, cis, api, ratelimit, envanter) VeriKaynagi seridinde: canli tazelik + Admin tetigi.
+    audit: null,
+    cis: null,
+    ratelimit: null,
     rvpsecim: 'rvpstatic',
     yuktesti: 'yuktesti',
     spadiscovery: null,
-    api: 'api',
-    envanter: 'inventory'
+    api: null,
+    envanter: null
   };
   const sekmeKaynagi = SOURCE_OF[tab];
   // ESKI SUNUCU NOTU (2026-11-12): sekmenin verisini getiren uc(lar) kac eski sunucuyu gizledi.
@@ -497,6 +500,7 @@ export default function NginxConsolePage() {
           scanDate={sekmeKaynagi === 'console' && !hostsErr ? lastDump : undefined}
         />
       )}
+      {visibleIds.includes(tab) && <VeriKaynagi isler={nginxVeriIsleri(tab)} />}
       {visibleIds.includes(tab) && <EskiSunucuNotu kaynaklar={ESKI_KAYNAK[tab]} />}
       {(tab === 'dashboard' || tab === 'instances') && hostsErr ? (
         <LoadError

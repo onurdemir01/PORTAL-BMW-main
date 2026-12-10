@@ -46,6 +46,7 @@ ekranların kullandığı, zamanlaması, son başarılı koşusu (bayat mı) ve 
 | Katalog (elle tutulur) | `server/katalog/veri-isleri.json` |
 | Uçlar | `GET /api/veri-isleri` (oturumlu herkes; şablon ayrıntısı yalnız Admin), `POST /api/veri-isleri/:id/calistir`, `GET /api/veri-isleri/:id/is/:jobId`, `PUT /api/veri-isleri/:id/sablon` (Admin) — `server/audit/veri-isleri.cjs` |
 | Ekran şeridi | `src/components/common/VeriKaynagi.tsx` (`<VeriKaynagi isler={['server_hub_scan']} />`) |
+| Sekme → iş eşlemesi | `src/config/veriIsiEslemesi.ts` (Denetim, Nginx Hub, Envanter, Crypto Hub, Application Hub; bekçi VI6) |
 | Admin sayfası | Admin › Otomasyon › **Veri İşleri** (`/admin?tab=veriisleri`) |
 | Bekçiler | `server/audit/__tests__/veri-isleri-bekci.test.js` (VI1–VI5) |
 
