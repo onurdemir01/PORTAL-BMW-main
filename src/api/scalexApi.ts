@@ -555,6 +555,23 @@ export interface ScaleXKesinDurum {
   gosterimBitis: string | null;
 }
 
+/** Cluster'da ScaleX durum ConfigMap'i var, portalda kaydi yok (server/scalex/sahipsiz.cjs). */
+export interface ScaleXSahipsizKayit {
+  env: string;
+  tenant: string;
+  clusterName: string;
+  namespace: string;
+  appName: string;
+  workloadKind: string | null;
+  previousReplicas: number | null;
+  phase: string | null;
+  createdBy: string | null;
+  cmCreatedAt: string | null;
+  legacy: boolean;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
 export interface ScaleXScope {
   env: string;
   tenant: string;
@@ -1082,6 +1099,17 @@ export const scalexApi = {
   kayitDuzenle(id: number, previousReplicas: number, gerekce: string) {
     const govde = { previousReplicas, gerekce };
     return post<{ ok: boolean; message?: string }>(`/stopped/${id}/duzenle`, govde);
+  },
+
+  /** Yonetici: sahipsiz durum kayitlari (kapsam verilirse daralir). */
+  async sahipsiz(env = '', tenant = '') {
+    const q = new URLSearchParams({ env, tenant });
+    return safeJson(await fetch(`${BASE}/sahipsiz?${q}`)) as Promise<{
+      ok: boolean;
+      items?: ScaleXSahipsizKayit[];
+      kirpildi?: boolean;
+      message?: string;
+    }>;
   },
 
   adopt(

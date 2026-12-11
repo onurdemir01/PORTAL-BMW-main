@@ -6,6 +6,7 @@
 //   DY1 /stopped her satira kesin durum ekler; gosterim suresi dolan kapanmis kayit dusulur, digerleri kalir
 //   DY2 sil: Admin disi 403; gecersiz numara / gerekce 400; kayit yok 404; geri alma suruyor 409; silinir + denetim
 //   DY3 duzenle: replica araligi 400; geri alma suruyor 409; duzeltilir + denetim (eski ve yeni deger)
+//   DY4 sahipsiz durum kaydi listesi: yalniz yonetici; kapsam parametreleri; kirpma bayragi yanitta
 'use strict';
 
 const { test, before, after, beforeEach } = require('node:test');
@@ -34,6 +35,7 @@ sahte('ansible/runner.cjs', {
 });
 
 const state = require('../state.cjs');
+const sahipsiz = require('../sahipsiz.cjs');
 const catalog = require('../catalog.cjs');
 
 let srv;
@@ -190,4 +192,19 @@ test('DY3 duzenle: replica araligi, 409, duzeltme ve denetim', async (t) => {
   assert.equal(denetim[0].detay.previousReplicas, 2, 'eski deger denetimde yok');
   assert.equal(denetim[0].detay.yeni, 3);
   assert.equal(denetim[0].detay.gerekce, gerekce);
+});
+
+test('DY4 sahipsiz durum kaydi: yalniz yonetici, kapsam, kirpma bayragi', async (t) => {
+  const liste = t.mock.method(sahipsiz, 'listele', async () => ({
+    items: [{ appName: 'awx-durdurulan', clusterName: 'c1' }],
+    kirpildi: true
+  }));
+  let r = await istek('/sahipsiz?env=test&tenant=ark', { rol: 'User' });
+  assert.equal(r.status, 403, 'yonetici olmayana acildi');
+  assert.equal(liste.mock.callCount(), 0);
+  r = await istek('/sahipsiz?env=test&tenant=ark');
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(liste.mock.calls[0].arguments[0], { env: 'test', tenant: 'ark' });
+  assert.deepEqual(r.body.items, [{ appName: 'awx-durdurulan', clusterName: 'c1' }]);
+  assert.equal(r.body.kirpildi, true);
 });

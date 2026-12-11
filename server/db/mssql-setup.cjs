@@ -577,6 +577,30 @@ const TABLES = [
       )`
   },
   {
+    // SAHIPSIZ DURUM KAYDI (2026-12-11, server/scalex/sahipsiz.cjs): cluster'da `scalex-state-<app>` ConfigMap'i
+    // var ama portalda kaydi yok (AWX'ten dogrudan durdurulmus ya da kendiliginden kapanan kaydin artik
+    // ConfigMap'i). Tarama yazar, taranan ciftte artik gorulmeyeni siler; yonetici "Portala al" ile aynaya alir.
+    name: 'scalex_sahipsiz_durum',
+    sql: `
+      CREATE TABLE scalex_sahipsiz_durum (
+        id                INT IDENTITY(1,1) PRIMARY KEY,
+        env               NVARCHAR(50) NOT NULL,
+        tenant            NVARCHAR(100) NOT NULL,
+        cluster_name      NVARCHAR(200) NOT NULL,
+        namespace         NVARCHAR(200) NOT NULL,
+        app_name          NVARCHAR(253) NOT NULL,
+        workload_kind     NVARCHAR(50) NULL,
+        previous_replicas INT NULL,
+        phase             NVARCHAR(30) NULL,
+        created_by        NVARCHAR(255) NULL,
+        cm_created_at     NVARCHAR(40) NULL,
+        legacy            BIT NOT NULL DEFAULT 0,
+        first_seen_at     DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
+        last_seen_at      DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
+        UNIQUE(env, tenant, cluster_name, namespace, app_name)
+      )`
+  },
+  {
     // ConfigMap'in AYNASI — GERCEGIN KAYNAGI DEGIL. Gercek kaynak namespace icindeki
     // `scalex-state-<app>` ConfigMap'idir; bu tablo "kim, ne zaman, hangi isle"
     // sorusunu cevaplar ve cluster gercegiyle ayrisirsa `drift_status` ile ISARETLENIR.

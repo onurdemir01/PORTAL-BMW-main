@@ -16,6 +16,8 @@ import type { ScaleXStoppedItem } from '@/api/scalexApi';
 const mockStopped = vi.hoisted(() => vi.fn());
 const mockSil = vi.hoisted(() => vi.fn());
 const mockDuzenle = vi.hoisted(() => vi.fn());
+const mockSahipsiz = vi.hoisted(() => vi.fn());
+const mockAdopt = vi.hoisted(() => vi.fn());
 
 vi.mock('@/api/scalexApi', () => ({
   scalexApi: {
@@ -24,7 +26,9 @@ vi.mock('@/api/scalexApi', () => ({
     discoverStatus: vi.fn(),
     restoreAll: vi.fn(),
     kayitSil: mockSil,
-    kayitDuzenle: mockDuzenle
+    kayitDuzenle: mockDuzenle,
+    sahipsiz: mockSahipsiz,
+    adopt: mockAdopt
   }
 }));
 
@@ -85,6 +89,9 @@ beforeEach(() => {
   mockStopped.mockReset();
   mockSil.mockReset();
   mockDuzenle.mockReset();
+  mockSahipsiz.mockReset();
+  mockSahipsiz.mockResolvedValue({ ok: true, items: [], kirpildi: false });
+  mockAdopt.mockReset();
 });
 
 describe('KESIN DURUM', () => {
@@ -290,5 +297,59 @@ describe('GERI ALMA ENGELI', () => {
     expect(screen.getByText('kayıt geri alınacak.', { exact: false }).textContent).toMatch(
       /1\s*kayıt/
     );
+  });
+});
+
+describe('SAHIPSIZ DURUM KAYDI', () => {
+  const sahipsiz = (appName: string, previousReplicas: number | null) => ({
+    env: 'test',
+    tenant: 'ark',
+    clusterName: 'orocptest1',
+    namespace: 'ns1',
+    appName,
+    workloadKind: 'DeploymentConfig',
+    previousReplicas,
+    phase: 'scaled_down',
+    createdBy: 'awx-kullanici',
+    cmCreatedAt: null,
+    legacy: false,
+    firstSeenAt: SIMDI,
+    lastSeenAt: SIMDI
+  });
+
+  it('KU6 yonetici gorur ve portala alir; onceki replica yoksa alinamaz; liste tazelenir', async () => {
+    mockStopped.mockResolvedValue(liste([]));
+    mockSahipsiz.mockResolvedValueOnce({
+      ok: true,
+      items: [sahipsiz('awx-durdurulan', 2), sahipsiz('bozuk-kayit', null)],
+      kirpildi: false
+    });
+    mockAdopt.mockResolvedValue({ ok: true });
+    ciz(true);
+    const bolum = await screen.findByTestId('scalex-sahipsiz');
+    expect(bolum.textContent).toContain("Cluster'da durum kaydı var, portalda yok (2)");
+    const [alinir, bozuk] = screen.getAllByTestId('scalex-sahipsiz-satiri');
+    expect(within(bozuk).getByRole('button', { name: 'Portala al' })).toBeDisabled();
+    const once = mockStopped.mock.calls.length;
+    fireEvent.click(within(alinir).getByRole('button', { name: 'Portala al' }));
+    await waitFor(() => expect(mockStopped.mock.calls).toHaveLength(once + 1));
+    expect(mockAdopt).toHaveBeenCalledWith({
+      env: 'test',
+      tenant: 'ark',
+      namespace: 'ns1',
+      appName: 'awx-durdurulan',
+      clusters: ['orocptest1'],
+      previousReplicas: 2,
+      workloadKind: 'DeploymentConfig'
+    });
+    expect(mockSahipsiz).toHaveBeenCalledTimes(2);
+  });
+
+  it('KU6 yonetici degilse sorulmaz; liste bossa bolum cizilmez', async () => {
+    mockStopped.mockResolvedValue(liste([kayit(1, 'dogrulandi')]));
+    ciz(false);
+    await screen.findByText('uygulama-1');
+    expect(mockSahipsiz).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('scalex-sahipsiz')).not.toBeInTheDocument();
   });
 });

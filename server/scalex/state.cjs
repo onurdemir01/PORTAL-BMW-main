@@ -412,6 +412,8 @@ async function refreshDrift({
   // isaretlenir, ekranda uyariyla SCALEX_COZULEN_GOSTERIM_SAAT kadar durur, sonra (bir sonraki taramada) silinir.
   const ctx = taramaBaglami({ liveStates, clusterStates, okunamayanlar, basarisizCiftler, paket });
   const { resolved, changes } = ctx;
+  // Sahipsiz durum kaydi temizligi icin: bu taramada GORULMEYEN satir (last_seen_at bu andan eski) silinir.
+  const taramaAni = new Date();
   for (const row of classified) {
     await satiriIsle(row, ctx);
   }
@@ -432,6 +434,8 @@ async function refreshDrift({
     sapmaDenetimi('scalex_drift_detected', 'fail', JSON.stringify(ozet));
   }
   await cozulenleriTemizle({ env, tenant });
+  const sahipsiz = require('./sahipsiz.cjs');
+  await sahipsiz.temizle({ env, tenant, taramaAni, ciftler: scannedPairs });
   return classified;
 }
 
@@ -448,6 +452,8 @@ async function satiriIsle(row, ctx) {
          AND namespace = $4 AND app_name = $5`,
       [row.env, row.tenant, row.clusterName, row.namespace, row.appName]
     );
+    // SAHIPSIZ DURUM KAYDI (sahipsiz.cjs): ConfigMap var, portal kaydi yok -> yoneticinin "Portala al" listesi.
+    await require('./sahipsiz.cjs').kaydet(row);
     return;
   }
   if (row.source !== 'portal') {
