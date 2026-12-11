@@ -259,8 +259,7 @@ test('S6: /adopt uygulama adini dogrular ve uygulama bazli yetkiyi UYGULAR', () 
 
 test('S6: /adopt previousReplicas sinirli tam sayi olmali', () => {
   const adopt = routeSlice(INDEX, 'post', '/adopt');
-  assert.match(adopt, /Number\.isInteger\(prev\)/);
-  assert.match(adopt, /prev > 1000/);
+  assert.match(adopt, /replicaDegeri\(req\.body\?\.previousReplicas\)/);
 });
 
 // ── S4(guv). ocp_app kaynak tipi ────────────────────────────────────────────
