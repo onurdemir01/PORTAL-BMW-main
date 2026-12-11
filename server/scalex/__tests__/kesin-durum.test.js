@@ -2,10 +2,10 @@
 //
 // Uretim (2026-12-11): portaldan durdurulan uygulamayi biri cluster'da acti ya da durum ConfigMap'ini sildi; tarama
 // sonrasi kayit "durdurulmus" kaldi ya da sessizce silindi.
-//   KD1 karar tablosu: ConfigMap var/yok x deploy kapali/acik/yok/okunmadi -> alti kod
-//   KD2 canli gozlem: yoklanmadi / namespace'te yok / spec-ready; ConfigMap'teki onceki replica alinir
-//   KD3 kendiliginden kapanma olcutu `ready`, `spec` degil; ConfigMap DURURKEN asla kapanmaz
+//   KD1 karar tablosu (kodu yazilmamis eski satir): ConfigMap var/yok x deploy kapali/acik/yok/okunmadi
 //   KD4 istemci durumu: bayatlik esigi, hic taranmamis bayat, gosterim bitisi ve suresi dolma
+//   KD5 taramada yazilan kod (tarama-karari.cjs) tablodan once gelir; sinif ve ayrinti istemciye gider
+// Canli gozlem ve kapanma olcutu (eski KD2 / KD3) paket 25'ten beri tarama-karari.test.js'te (TK*).
 'use strict';
 
 const { test } = require('node:test');
@@ -18,6 +18,8 @@ test('KD1 karar tablosu: ConfigMap ve canli hal alti koda ayrilir', () => {
   const durumlar = [
     [satir('in_sync', { liveSpec: 0, liveReady: 0 }), 'dogrulandi'],
     [satir('in_sync', { liveSpec: 0 }), 'dogrulandi'],
+    // spec 0 + pod henuz inmemis: kapaniyor, "acilmis" DEGIL (eski satir tablosunda kapali sayilir).
+    [satir('in_sync', { liveSpec: 0, liveReady: 1 }), 'dogrulandi'],
     [satir('in_sync', { liveSpec: 3, liveReady: 3 }), 'disaridan_acildi'],
     [satir('in_sync', { liveSpec: 1, liveReady: 0 }), 'disaridan_acildi'],
     [satir('in_sync', { liveAbsent: true }), 'is_yuku_yok'],
@@ -34,35 +36,13 @@ test('KD1 karar tablosu: ConfigMap ve canli hal alti koda ayrilir', () => {
   }
 });
 
-test('KD2 canli gozlem: yoklanmadi, namespace te yok, spec-ready; onceki replica ConfigMap ten', () => {
-  const bos = { spec: null, ready: null, absent: null, oncekiReplica: null, cozuldu: null };
-  assert.deepEqual(kd.canliGozlem({}), bos, 'yoklanmayan satir icin uydurma deger');
-  assert.deepEqual(kd.canliGozlem({ cm: { previousReplicas: 4 } }), { ...bos, oncekiReplica: 4 });
-  assert.deepEqual(kd.canliGozlem({ cm: { previousReplicas: 'x' } }).oncekiReplica, null);
-  const yok = kd.canliGozlem({ live: { workloadAbsent: true, readyReplicas: 5 }, cmYok: true });
-  assert.deepEqual(
-    yok,
-    { ...bos, absent: true, cozuldu: 0 },
-    'namespace te olmayan deploy acik sayildi'
-  );
-  const acik = kd.canliGozlem({ live: { specReplicas: 2, readyReplicas: 1 }, cm: {} });
-  assert.deepEqual(acik, { ...bos, spec: 2, ready: 1, absent: false, cozuldu: 0 });
-});
-
-test('KD3 kapanma olcutu ready; ConfigMap dururken kapanmaz', () => {
-  const live = (spec, ready) => ({ specReplicas: spec, readyReplicas: ready });
-  assert.equal(kd.canliGozlem({ live: live(1, 1), cmYok: true }).cozuldu, 1);
-  assert.equal(kd.canliGozlem({ live: live(1, 0), cmYok: true }).cozuldu, 0, 'pod hazir degil');
-  assert.equal(kd.canliGozlem({ live: live(0, 0), cmYok: true }).cozuldu, 0);
-  assert.equal(kd.canliGozlem({ live: live(3, 3), cmYok: false }).cozuldu, 0, 'ConfigMap var');
-});
-
 test('KD4 istemci durumu: bayatlik, gosterim bitisi, suresi dolma', () => {
   const simdi = Date.parse('2026-12-11T12:00:00Z');
   const ayar = { tazeSaat: 6, cozulenSaat: 24, simdi };
   const saatOnce = (h) => new Date(simdi - h * 3_600_000).toISOString();
   const taze = kd.istemciDurumu(satir('in_sync', { liveSpec: 0, lastSeenAt: saatOnce(5) }), ayar);
-  assert.deepEqual(taze, { kod: 'dogrulandi', bayat: false, gosterimBitis: null });
+  const beklenen = { kod: 'dogrulandi', sinif: 'tamam', detay: null, bayat: false };
+  assert.deepEqual(taze, { ...beklenen, gosterimBitis: null, geriAlinabilir: true });
   assert.equal(kd.istemciDurumu(satir('in_sync', { lastSeenAt: saatOnce(6) }), ayar).bayat, true);
   assert.equal(kd.istemciDurumu(satir('in_sync'), ayar).bayat, true, 'hic taranmamis taze sayildi');
 
@@ -79,4 +59,24 @@ test('KD4 istemci durumu: bayatlik, gosterim bitisi, suresi dolma', () => {
   assert.equal(kd.gosterimSuresiDoldu({ resolvedAt: saatOnce(24) }, ayar), true);
   assert.equal(kd.gosterimSuresiDoldu({ resolvedAt: null }, ayar), false);
   assert.equal(kd.gosterimSuresiDoldu({ resolvedAt: 'bozuk' }, ayar), false);
+});
+
+test('KD5 taramada yazilan kod tablodan once gelir; sinif ve ayrinti istemciye gider', () => {
+  const ayar = { tazeSaat: 6, cozulenSaat: 24, simdi: Date.now() };
+  const detay = JSON.stringify({ n: [{ k: 'ArgoRollout', ad: 'app1', s: 2, r: 2 }], not: [] });
+  const tasinan = satir('in_sync', {
+    liveSpec: 0,
+    durumKodu: 'tasindi_eski_atil',
+    durumDetay: detay
+  });
+  const d = kd.istemciDurumu(tasinan, ayar);
+  assert.equal(d.kod, 'tasindi_eski_atil', 'tablo taramanin kararini ezdi');
+  assert.equal(d.sinif, 'kapanir');
+  assert.equal(d.geriAlinabilir, false, 'tasinmis uygulamada geri alma eski nesneyi acardi');
+  assert.deepEqual(d.detay.n[0], { k: 'ArgoRollout', ad: 'app1', s: 2, r: 2 });
+  const bozuk = kd.istemciDurumu(
+    satir('in_sync', { durumKodu: 'cm_silindi', durumDetay: '{bozuk' }),
+    ayar
+  );
+  assert.deepEqual([bozuk.kod, bozuk.sinif, bozuk.detay], ['cm_silindi', 'anomali', null]);
 });

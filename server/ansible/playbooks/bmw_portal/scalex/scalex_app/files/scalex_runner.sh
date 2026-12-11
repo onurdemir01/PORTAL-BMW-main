@@ -9,7 +9,7 @@ umask 077
 # "playbook'un guncel surumu kopyalanmamis olabilir" diye TAHMIN ediyordu; artik
 # calistirici surumu bildiriyor ve portal kendi bekledigi surumle karsilastirip
 # SOYLUYOR. Bu dosya `scalex_app/VERSION` ile ayni sayiyi tasimali (test kilitler).
-PACKAGE_VERSION="24"
+PACKAGE_VERSION="25"
 
 PHASE="${SCALEX_PHASE:-${CHAOS_PHASE:-precheck}}"
 CLUSTER="${CLUSTER:-}"
@@ -738,13 +738,28 @@ if [ "$LOGIN_RC" -ne 0 ]; then
 fi
 [ "$PHASE" = "precheck" ] && log "$CLUSTER" "$JUMP_SERVER" "-" "-" "LOGIN" "OK" "Login success"
 
+# NAMESPACE FAIL eki (paket 25; ust duzey akistan ONCE tanimli olmali): yalniz KESIN cevap yazilir.
+# `oc project` "yok" ile "uye degilsin"i ayirt etmez; `oc get namespace` NotFound ancak servis hesabi
+# namespace'leri gorebiliyorsa doner. Yasak ya da baska hata "forbidden" / bos kalir (portal "okunamadi"
+# der, "namespace silinmis" demez).
+ns_red_ek() {
+  local err
+  [ "$PHASE" = "discover" ] || return 0
+  err="$(oc get namespace "$NS" -o name 2>&1 >/dev/null || true)"
+  case "$err" in
+    *NotFound*|*"not found"*) printf ' namespace=%s reason=not_found' "$NS" ;;
+    *[Ff]orbidden*) printf ' namespace=%s reason=forbidden' "$NS" ;;
+    *) printf ' namespace=%s' "$NS" ;;
+  esac
+}
+
 # `capabilities` CLUSTER DUZEYIDIR: namespace'e gecmez, cunku bakacagi hicbir
 # namespace nesnesi yok. Var olmayan bir namespace'e gecmeye calismak, yetenek
 # taramasini alakasiz bir sebeple dusururdu.
 if [ "$DISCOVERY_MODE" != "capabilities" ]; then
   if ! oc project "$NS" >/dev/null 2>&1; then
     STEP="NAMESPACE"; [ "$PHASE" = "execute" ] && STEP="RECHECK"
-    log "$CLUSTER" "$JUMP_SERVER" "-" "-" "$STEP" "FAIL" "Namespace/project not found or not accessible: $NS"
+    log "$CLUSTER" "$JUMP_SERVER" "-" "-" "$STEP" "FAIL" "Namespace/project not found or not accessible: $NS$(ns_red_ek)"
     exit 0
   fi
   { [ "$PHASE" = "precheck" ] || [ "$PHASE" = "discover" ]; } && log "$CLUSTER" "$JUMP_SERVER" "-" "-" "NAMESPACE" "OK" "Using project $NS"
@@ -2701,23 +2716,97 @@ EOF_DISC_STATE
 #     bilgisi KAYIP, kullanicinin GERCEKTEN bakmasi gereken durum bu.
 #
 # Ayirt etmek icin CANLI replica gerekiyordu; `discover_state` yalnizca ConfigMap
-# listeliyordu. Maliyet: yoklama uygulamasi basina `detect_workload` + bir
-# `read_replica_state` (tek `oc get`, bkz. PR #98).
-discover_live_probe() {
-  local app display
-  [ -z "$LIVE_PROBE_TEXT" ] && return 0
-  while IFS= read -r app; do
-    [ -z "$app" ] && continue
-    if ! detect_workload "$app"; then
-      # Tip bulunamadi: uygulama namespace'te YOK (silinmis olabilir). Bu da bir
-      # CEVAP — "bakamadim" ile karistirilmasin diye ayri bir belirtec tasiyor.
-      log "$CLUSTER" "$JUMP_SERVER" "$app" "-" "LIVE" "INFO" "namespace=$(disc_val "$NS") workload_absent=yes"
+# listeliyordu.
+#
+# PAKET 25 (2026-12-11): uygulama adi `detect_workload` ile TEK nesneye cozuluyordu. Ayni ad iki tipte
+# varsa (DeploymentConfig Argo Rollout'a tasinmis, eski DC atil kalmis) sonuc `ambiguous` idi ve satir
+# `workload_absent=yes` ("deploy yok") yaziyordu; DC silinip ayni adda Rollout kalinca tip degisimi
+# portala hic ulasmiyordu; Deployment'i `spec.workloadRef` ile yoneten (farkli adli) Rollout'a hic
+# bakilmiyordu; okunamayan tip (yetki, CRD yok) "yok" sayiliyordu.
+#
+# Simdi namespace basina TIP BASINA TEK liste cagrisi (paralel; uygulama basina 4+ `oc get` yerine sabit
+# maliyet). Her uygulama icin eslesen HER nesneye bir `LIVE` satiri: ayni ad ya da Rollout'un
+# `workloadRef.name`i. Hic eslesme yoksa: butun tipler okunduysa `workload_absent=yes`, okunamayan tip
+# varsa `workload_unknown=yes` ("okunamadi" "yok" degildir). Okunamayan tipler namespace basina bir
+# `LIVE INFO unreadable=` satiriyla soylenir. `detect_workload` (islem yolu) DEGISMEDI.
+LIVE_TIPLER="dc deploy sts rollout"
+LIVE_DIZIN=""
+LIVE_OKUNAMAYAN=""
+
+live_jsonpath() {
+  local argo='{.metadata.labels['"'"'argocd\.argoproj\.io/instance'"'"']}'
+  printf '%s' '{range .items[*]}{.metadata.name}{"|"}{.spec.replicas}{"|"}{.status.replicas}{"|"}{.status.readyReplicas}{"|"}{.spec.workloadRef.name}{"|"}'"$argo"'{"|"}{.spec.paused}{"|"}{.status.phase}{"\n"}{end}'
+}
+
+# Liste hatasinin sebebi: tip cluster'da yoksa (CRD) bu bir CEVAPTIR (o tipte nesne yok); yetki / diger
+# hata "okunamadi"dir.
+live_red_sebebi() {
+  local err
+  err="$(cat "$1" 2>/dev/null)"
+  case "$err" in
+    *"doesn't have a resource type"*|*"no matches for kind"*|*"could not find the requested resource"*) echo "api_absent" ;;
+    *[Ff]orbidden*|*"cannot list"*) echo "forbidden" ;;
+    *) echo "hata" ;;
+  esac
+}
+
+live_dizin_yukle() {
+  local d k pids="" p sebep
+  LIVE_DIZIN=""; LIVE_OKUNAMAYAN=""
+  d="$(mktemp -d "${WORKDIR:-/tmp}/.scalex_live_XXXXXX" 2>/dev/null || true)"
+  if [ -z "$d" ]; then
+    LIVE_OKUNAMAYAN="hepsi:gecici_dizin"
+    return 0
+  fi
+  for k in $LIVE_TIPLER; do
+    ( oc get "$(pc_full "$k")" -n "$NS" --allow-missing-template-keys=true -o "jsonpath=$(live_jsonpath)" \
+        >"$d/$k" 2>"$d/$k.err"; echo "$?" >"$d/$k.rc" ) &
+    pids="$pids $!"
+  done
+  for p in $pids; do wait "$p" 2>/dev/null; done
+  for k in $LIVE_TIPLER; do
+    if [ "$(cat "$d/$k.rc" 2>/dev/null)" = "0" ]; then
+      LIVE_DIZIN="${LIVE_DIZIN}$(awk -v k="$k" 'NF { print k "|" $0 }' "$d/$k")
+"
       continue
     fi
-    display="$(kind_to_display "$DETECTED_KIND")"
-    read_replica_state "$DETECTED_RESOURCE" "$app"
-    log "$CLUSTER" "$JUMP_SERVER" "$app" "$display" "LIVE" "OK" \
-      "namespace=$(disc_val "$NS") spec=$(disc_val "$RV_DESIRED") status=$(disc_val "$RV_CURRENT") ready=$(disc_val "$RV_READY")"
+    sebep="$(live_red_sebebi "$d/$k.err")"
+    [ "$sebep" = "api_absent" ] && continue
+    LIVE_OKUNAMAYAN="${LIVE_OKUNAMAYAN:+$LIVE_OKUNAMAYAN,}$k:$sebep"
+  done
+  rm -rf "$d"
+}
+
+# Uygulamaya ait nesneler: "tip|ad|spec|status|ready|ref|gitops|paused|faz" (ayni ad ya da workloadRef).
+live_eslesenler() {
+  printf '%s' "$LIVE_DIZIN" | awk -F'|' -v a="$1" 'NF && ($2 == a || ($1 == "rollout" && $6 == a))'
+}
+
+discover_live_probe() {
+  local app bulundu k ad spec st ready ref git paused faz
+  [ -z "$LIVE_PROBE_TEXT" ] && return 0
+  live_dizin_yukle
+  if [ -n "$LIVE_OKUNAMAYAN" ]; then
+    log "$CLUSTER" "$JUMP_SERVER" "-" "-" "LIVE" "INFO" "namespace=$(disc_val "$NS") unreadable=$(disc_val "$LIVE_OKUNAMAYAN")"
+  fi
+  while IFS= read -r app; do
+    [ -z "$app" ] && continue
+    bulundu=0
+    while IFS='|' read -r k ad spec st ready ref git paused faz; do
+      [ -z "$k" ] && continue
+      bulundu=1
+      # status / ready alani 0 iken API'de YAZILMAZ (bos = 0); spec bossa bilinmiyor ("-").
+      log "$CLUSTER" "$JUMP_SERVER" "$app" "$(kind_to_display "$k")" "LIVE" "OK" \
+        "namespace=$(disc_val "$NS") name=$(disc_val "$ad") spec=$(disc_val "$spec") status=${st:-0} ready=${ready:-0} ref=$(disc_val "$ref") gitops=$(disc_val "$git") paused=$(disc_val "$paused") phase=$(disc_val "$faz")"
+    done <<EOF_LIVE_ESLESEN
+$(live_eslesenler "$app")
+EOF_LIVE_ESLESEN
+    [ "$bulundu" = "1" ] && continue
+    if [ -n "$LIVE_OKUNAMAYAN" ]; then
+      log "$CLUSTER" "$JUMP_SERVER" "$app" "-" "LIVE" "INFO" "namespace=$(disc_val "$NS") workload_unknown=yes"
+    else
+      log "$CLUSTER" "$JUMP_SERVER" "$app" "-" "LIVE" "INFO" "namespace=$(disc_val "$NS") workload_absent=yes"
+    fi
   done <<EOF_LIVE_PROBE
 $LIVE_PROBE_TEXT
 EOF_LIVE_PROBE

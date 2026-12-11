@@ -2989,22 +2989,22 @@
       {
         "tur": "portal",
         "ad": "ScaleX durdurma kaydi (state.cjs)",
-        "dosya": "server/scalex/state.cjs:189",
-        "nasil": "MERGE upsert; geri baslatilinca DELETE (:355)",
+        "dosya": "server/scalex/state.cjs:192",
+        "nasil": "MERGE upsert; geri baslatilinca DELETE (:358)",
         "ne_zaman": "Durdur/baslat islemleri, uzlastirici"
       },
       {
         "tur": "portal",
-        "ad": "ScaleX sapma taramasi: canli gozlem ve kapanan kayit temizligi (state.cjs)",
-        "dosya": "server/scalex/state.cjs:501",
-        "nasil": "UPDATE live_spec/live_ready/live_absent/previous_replicas/resolved_at; suresi dolan kapanmis kayit DELETE (:517)",
+        "ad": "ScaleX sapma taramasi: senaryo karari, canli gozlem ve kapanan kayit temizligi (state.cjs)",
+        "dosya": "server/scalex/state.cjs:552",
+        "nasil": "UPDATE live_*/previous_replicas/resolved_at/durum_kodu/durum_detay; suresi dolan kapanmis kayit DELETE (:570)",
         "ne_zaman": "\"Durumu tazele\" state kesfi bitince (durum-tarama.cjs)"
       },
       {
         "tur": "portal",
         "ad": "ScaleX yonetici: kaydi sil / onceki replica duzelt (state.cjs)",
-        "dosya": "server/scalex/state.cjs:565",
-        "nasil": "DELETE ya da UPDATE previous_replicas (:572); gerekce denetime",
+        "dosya": "server/scalex/state.cjs:629",
+        "nasil": "DELETE ya da UPDATE previous_replicas (:636); gerekce denetime",
         "ne_zaman": "Admin, \"Su an durdurulmus\" listesinden"
       }
     ],
@@ -3015,11 +3015,11 @@
       },
       {
         "ad": "ScaleX uzlaştırıcı / tüm durdurulmuşlar taraması",
-        "dosya": "server/scalex/state.cjs:376"
+        "dosya": "server/scalex/state.cjs:379"
       },
       {
         "ad": "ScaleX geri başlatma ('restoring') taraması",
-        "dosya": "server/scalex/state.cjs:338"
+        "dosya": "server/scalex/state.cjs:341"
       }
     ],
     "saklama": "anlik goruntu (yalniz su an durdurulmus olanlar)",

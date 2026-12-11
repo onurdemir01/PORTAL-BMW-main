@@ -614,6 +614,9 @@ const TABLES = [
         live_ready        INT NULL,
         live_absent       BIT NULL,
         resolved_at       DATETIME2 NULL,
+        -- TARAMA KARARI (scalex/tarama-karari.cjs, paket 25): senaryo kodu + ayrinti (JSON).
+        durum_kodu        NVARCHAR(40) NULL,
+        durum_detay       NVARCHAR(2000) NULL,
         created_at        DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
         updated_at        DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
         UNIQUE(env, tenant, cluster_name, namespace, app_name)
@@ -5603,6 +5606,16 @@ async function setupTables() {
       table: 'scalex_state_mirror',
       col: 'resolved_at',
       sql: `ALTER TABLE scalex_state_mirror ADD resolved_at DATETIME2 NULL`
+    },
+    {
+      table: 'scalex_state_mirror',
+      col: 'durum_kodu',
+      sql: `ALTER TABLE scalex_state_mirror ADD durum_kodu NVARCHAR(40) NULL`
+    },
+    {
+      table: 'scalex_state_mirror',
+      col: 'durum_detay',
+      sql: `ALTER TABLE scalex_state_mirror ADD durum_detay NVARCHAR(2000) NULL`
     },
     {
       // Self Service ekip bazli erisim (2026-10-26, bkz. server/ansible/ss-erisim.cjs).

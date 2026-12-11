@@ -1,25 +1,25 @@
 // src/components/scalex/KayitDurumu.tsx - "Su an durdurulmus" kaydinin taramadan sonraki KESIN durumu (2026-12-11).
 //
 // Uretim (kullanici): portaldan durdurulan uygulamayi biri cluster'da acti ya da durum ConfigMap'ini sildi; "Durumu
-// tazele" sonrasi kayit "durdurulmus" kaldi ya da sessizce kayboldu, yonetici kaydi silemedi / duzeltemedi.
-// Istek: ConfigMap var mi, deploy kac replica, eski halinde mi KESIN yazilsin; dis mudahale uyari, ConfigMap
-// silinmesi anomali; farkli renk ve durumlar; kendiliginden kapanan kayit ekranda bir sure dursun.
+// tazele" sonrasi kayit "durdurulmus" kaldi ya da sessizce kayboldu, yonetici kaydi silemedi / duzeltemedi. Sonra:
+// DeploymentConfig Argo Rollout'a tasindi, eski nesne silindi ya da atil kaldi; kayit "bekler" gibi takili kalmasin.
 //
-// Karar sunucuda (server/scalex/kesin-durum.cjs); burada yalniz gorunum. Renkler: gri = durduruldu / okunmadi,
-// altin = portal disindan acilmis (uyari), kirmizi = ConfigMap ya da deploy kayip (anomali; turuncu
-// altinla ayni zemini paylasiyor, ayirt edilmiyordu). Kunye rengi (gri /
-// kirmizi / mavi = geri alma denemesi) StoppedPanel'de ayri kalir; bu rozet onun yaninda durur.
+// Karar sunucuda (server/scalex/tarama-karari.cjs, paket 25): kod + SINIF + ayrinti. Renk siniftan: gri = tamam /
+// bilgi, altin + saat = kapanir (uyari; gosterim suresi dolunca kapanir), altin = uyari (durur), kirmizi = anomali
+// (yonetici). Metin kayitDurumuMetni.ts'te. Kunye rengi (gri / kirmizi / mavi = geri alma denemesi) StoppedPanel'de
+// ayri kalir; bu rozet onun yaninda durur.
 import React, { useCallback, useState } from 'react';
 import {
   CheckCircleIcon,
+  ClockIcon,
   QuestionMarkCircleIcon,
   ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { scalexApi, type ScaleXStoppedItem } from '@/api/scalexApi';
-import { fmtDateTime, fmtRelative } from '@/utils/datetime';
+import { fmtRelative } from '@/utils/datetime';
+import { ETIKETLER, aciklama, nesnelerMetni, notMetinleri } from './kayitDurumuMetni';
 
-interface Gorunum {
-  etiket: string;
+interface Stil {
   rozet: string;
   metin: string;
   Ikon: typeof CheckCircleIcon;
@@ -33,82 +33,27 @@ const ANOMALI = 'text-red-700';
 const SOLUK = 'text-[var(--text-muted)]';
 const UCGEN = ExclamationTriangleIcon;
 
-function gorunum(etiket: string, rozet: string, metin: string, Ikon: Gorunum['Ikon']): Gorunum {
-  return { etiket, rozet, metin, Ikon };
+function stil(rozet: string, metin: string, Ikon: Stil['Ikon']): Stil {
+  return { rozet, metin, Ikon };
 }
 
-const GORUNUM: Record<string, Gorunum> = {
-  dogrulandi: gorunum('durduruldu', GRI, SOLUK, CheckCircleIcon),
-  canli_okunmadi: gorunum('canlı durum okunmadı', GRI, SOLUK, QuestionMarkCircleIcon),
-  disaridan_acildi: gorunum('portal dışından açılmış', ALTIN, UYARI, UCGEN),
-  disaridan_geri_alindi: gorunum('portal dışından geri alınmış', ALTIN, UYARI, UCGEN),
-  cm_silindi: gorunum('ConfigMap silinmiş', KIRMIZI, ANOMALI, UCGEN),
-  is_yuku_yok: gorunum('deploy yok', KIRMIZI, ANOMALI, UCGEN)
+const SINIF_STILI: Record<string, Stil> = {
+  tamam: stil(GRI, SOLUK, CheckCircleIcon),
+  bilgi: stil(GRI, SOLUK, QuestionMarkCircleIcon),
+  kapanir: stil(ALTIN, UYARI, ClockIcon),
+  uyari: stil(ALTIN, UYARI, UCGEN),
+  anomali: stil(KIRMIZI, ANOMALI, UCGEN)
 };
 
-const UYARI_KODLARI = new Set(['disaridan_acildi', 'disaridan_geri_alindi']);
-const ANOMALI_KODLARI = new Set(['cm_silindi', 'is_yuku_yok']);
+const SAPMA_SINIFLARI = new Set(['kapanir', 'uyari', 'anomali']);
 
-/** Kayit cluster gercegiyle ayrismis mi (sapma suzgeci ve sayaci). Eski sunucuda yalniz drift_status. */
+function sinifOf(r: ScaleXStoppedItem): string {
+  return r.durum?.sinif ?? 'bilgi';
+}
+
+/** Kayit cluster gercegiyle ayrismis mi (sapma suzgeci ve sayaci): ConfigMap yok ya da uyari / anomali sinifi. */
 export function sapmali(r: ScaleXStoppedItem): boolean {
-  const kod = r.durum?.kod ?? '';
-  return r.driftStatus !== 'in_sync' || UYARI_KODLARI.has(kod) || ANOMALI_KODLARI.has(kod);
-}
-
-function sayi(n: number | null | undefined): string {
-  return String(n ?? '?');
-}
-
-function eskiHal(r: ScaleXStoppedItem): string {
-  if (r.previousReplicas == null) {
-    return `önceki replica bilinmiyor, şimdi ${sayi(r.liveSpec)}`;
-  }
-  if (r.liveSpec === r.previousReplicas) {
-    return `eski halinde (${r.previousReplicas} replica)`;
-  }
-  return `eski halinden farklı: önceki ${r.previousReplicas}, şimdi ${sayi(r.liveSpec)} replica`;
-}
-
-function kapanmaMetni(r: ScaleXStoppedItem): string {
-  if (r.durum?.gosterimBitis) {
-    return `Kayıt ${fmtDateTime(r.durum.gosterimBitis)} itibarıyla listeden düşer.`;
-  }
-  return 'Pod henüz hazır değil; kayıt durur.';
-}
-
-function kapaliMi(r: ScaleXStoppedItem): string {
-  if (r.liveSpec == null) {
-    return 'deploy okunmadı';
-  }
-  return 'uygulama hâlâ kapalı';
-}
-
-function aciklama(r: ScaleXStoppedItem): string {
-  const onceki = sayi(r.previousReplicas);
-  switch (r.durum?.kod) {
-    case 'dogrulandi':
-      return 'Durdurulmuş; cluster doğruladı.';
-    case 'disaridan_acildi':
-      return `UYARI: portal dışından açılmış, ${eskiHal(r)}. Durum ConfigMap'i cluster'da kalmış; Geri Al eski hale (${onceki}) getirip kaydı kapatır.`;
-    case 'disaridan_geri_alindi':
-      return `UYARI: portal dışından geri alınmış, durum ConfigMap'i silinmiş; ${eskiHal(r)}. ${kapanmaMetni(r)}`;
-    case 'cm_silindi':
-      return `ANOMALİ: durum ConfigMap'i silinmiş, ${kapaliMi(r)}. Portaldan geri alınamaz; önceki replica ${onceki}. “Ölçekle” ile açın ya da yönetici kaydı düzeltsin / silsin.`;
-    case 'is_yuku_yok':
-      return "ANOMALİ: deploy namespace'te yok (silinmiş olabilir); kayıt bir şeye karşılık gelmiyor.";
-    default:
-      return 'Canlı durum okunmadı; “Durumu tazele” ile doğrulayın.';
-  }
-}
-
-function canliMetni(r: ScaleXStoppedItem): string {
-  if (r.liveAbsent) {
-    return "deploy namespace'te yok";
-  }
-  if (r.liveSpec == null && r.liveReady == null) {
-    return 'deploy okunmadı';
-  }
-  return `deploy ${sayi(r.liveSpec)} istenen / ${sayi(r.liveReady)} hazır`;
+  return r.driftStatus !== 'in_sync' || SAPMA_SINIFLARI.has(sinifOf(r));
 }
 
 const CM_METNI: Record<string, string> = {
@@ -130,24 +75,37 @@ function tazelikMetni(r: ScaleXStoppedItem): string {
   return sonTarama(r);
 }
 
+function rozetEki(r: ScaleXStoppedItem): string {
+  const ekler: string[] = [];
+  if (sinifOf(r) === 'kapanir' && r.durum?.gosterimBitis) {
+    ekler.push('kapanacak');
+  }
+  if (r.durum?.bayat) {
+    ekler.push('bayat');
+  }
+  return ekler.map((e) => ` · ${e}`).join('');
+}
+
 interface RozetProps {
   satir: ScaleXStoppedItem;
 }
 
 /** Cluster kunyesinin yanindaki durum rozeti. Eski sunucu `durum` gondermezse hic cizilmez. */
 export function KayitDurumRozeti({ satir }: Readonly<RozetProps>) {
-  const g = satir.durum && GORUNUM[satir.durum.kod];
-  if (!g) {
+  if (!satir.durum) {
     return null;
   }
+  const g = SINIF_STILI[sinifOf(satir)] ?? SINIF_STILI.bilgi;
+  const etiket = ETIKETLER[satir.durum.kod] ?? satir.durum.kod;
   return (
     <span
       className={`pf-label ${g.rozet} inline-flex items-center gap-1`}
-      data-durum={satir.durum?.kod}
+      data-durum={satir.durum.kod}
+      data-sinif={sinifOf(satir)}
     >
       <g.Ikon aria-hidden="true" className="w-3 h-3" />
-      {g.etiket}
-      {satir.durum?.bayat && ' · bayat'}
+      {etiket}
+      {rozetEki(satir)}
     </span>
   );
 }
@@ -160,13 +118,14 @@ interface SatirProps {
   onDegisti: () => void;
 }
 
-/** Kaydin kesin durum satiri: ne goruldu, ne zaman, ne yapilmali; yoneticiye sil / duzelt. */
+/** Kaydin kesin durum satiri: ne goruldu, ne zaman, ne yapilmali; notlar; yoneticiye sil / duzelt. */
 export function KayitDurumSatiri({ satir, yedekMetin, yonetici, onDegisti }: Readonly<SatirProps>) {
-  const g = satir.durum && GORUNUM[satir.durum.kod];
-  if (!g) {
+  if (!satir.durum) {
     return <EskiSapmaSatiri satir={satir} metin={yedekMetin} />;
   }
+  const g = SINIF_STILI[sinifOf(satir)] ?? SINIF_STILI.bilgi;
   const cm = CM_METNI[satir.driftStatus] ?? satir.driftStatus;
+  const notlar = notMetinleri(satir);
   return (
     <div className={`mt-1 text-xs ${g.metin}`} data-testid="scalex-kesin-durum">
       <p className="flex items-start gap-1.5">
@@ -174,10 +133,17 @@ export function KayitDurumSatiri({ satir, yedekMetin, yonetici, onDegisti }: Rea
         <span>
           <span className="font-mono">{satir.clusterName}</span> — {aciklama(satir)}{' '}
           <span className={SOLUK}>
-            ({cm} · {canliMetni(satir)} · {tazelikMetni(satir)})
+            ({cm} · {nesnelerMetni(satir)} · {tazelikMetni(satir)})
           </span>
         </span>
       </p>
+      {notlar.length > 0 && (
+        <ul className={`ml-5 list-disc list-inside ${SOLUK}`} data-testid="scalex-durum-notlari">
+          {notlar.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
       {yonetici && <YoneticiIslemleri satir={satir} onDegisti={onDegisti} />}
     </div>
   );
@@ -356,20 +322,18 @@ interface OzetProps {
   items: ScaleXStoppedItem[];
 }
 
-/** Taramanin ozeti: kac kayit dogrulandi, uyarili, anomali, bayat. Eski sunucuda (durum yok) cizilmez. */
+/** Taramanin ozeti: kac kayit dogrulandi, kapanacak, uyarili, anomali, bayat. Eski sunucuda cizilmez. */
 export function DurumOzeti({ items }: Readonly<OzetProps>) {
   const durumlu = items.filter((i) => i.durum);
   if (!durumlu.length) {
     return null;
   }
-  const kodu = (i: ScaleXStoppedItem) => i.durum?.kod ?? '';
-  const dogru = durumlu.filter((i) => kodu(i) === 'dogrulandi').length;
-  const uyari = durumlu.filter((i) => UYARI_KODLARI.has(kodu(i))).length;
-  const anomali = durumlu.filter((i) => ANOMALI_KODLARI.has(kodu(i))).length;
+  const say = (sinif: string) => durumlu.filter((i) => sinifOf(i) === sinif).length;
   const bayat = durumlu.filter((i) => i.durum?.bayat === true).length;
   return (
     <p className={`text-xs ${SOLUK}`} data-testid="scalex-durum-ozeti">
-      Kesin durum: {dogru} doğrulandı · {uyari} uyarı · {anomali} anomali · {bayat} bayat
+      Kesin durum: {say('tamam')} doğrulandı · {say('kapanir')} kapanacak · {say('uyari')} uyarı ·{' '}
+      {say('anomali')} anomali · {bayat} bayat
     </p>
   );
 }

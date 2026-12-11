@@ -22,7 +22,7 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const calls = { cleared: [], updated: [], audit: [], live: [], swept: [] };
+const calls = { cleared: [], updated: [], audit: [], live: [], kod: [], swept: [] };
 
 const audit = require('../../audit/index.cjs');
 audit.auditPortal = (_req, action, p) => calls.audit.push({ action, ...p });
@@ -61,8 +61,9 @@ db.query = async (sqlText, params) => {
     return { rowCount: 1 };
   }
   if (s.startsWith('UPDATE scalex_state_mirror SET live_spec')) {
-    const [id, spec, ready, absent, onceki, cozuldu] = params;
+    const [id, spec, ready, absent, onceki, cozuldu, kod, detay] = params;
     calls.live.push({ id, spec, ready, absent, onceki, cozuldu });
+    calls.kod.push({ id, kod, detay: detay && JSON.parse(detay) });
     return { rowCount: 1 };
   }
   return { rows: [], rowCount: 0 };
@@ -194,8 +195,9 @@ test('EX6 farkli uygulamanin LIVE kaydi bu satiri kapatmaz', async () => {
 });
 
 // EX7 — ConfigMap DURUYOR ama deploy acilmis (biri portal disindan acti). Eskiden canli replica yalniz ConfigMap
-// yokken okunuyordu ve kayit "durdurulmus" kaliyordu. Gozlem yazilir, ilk goruldugunde denetime; kapanmaz.
-test('EX7 ConfigMap var + deploy acik -> gozlem yazilir, ilk kez denetime, kapanmaz', async () => {
+// yokken okunuyordu ve kayit "durdurulmus" kaliyordu. Paket 25 matrisi: "kapanir" sinifi (uyari; gosterim suresi
+// dolunca kapanir) — kayit bekler gibi takili kalmaz. Ilk goruldugunde bir kez denetime (ok seviyesi).
+test('EX7 ConfigMap var + deploy acik -> kapanir isaretlenir, bir kez denetime', async () => {
   const cm = { ...live(), previousReplicas: 3 };
   const tara = () =>
     state.refreshDrift({
@@ -207,15 +209,16 @@ test('EX7 ConfigMap var + deploy acik -> gozlem yazilir, ilk kez denetime, kapan
     });
   await tara();
   assert.deepEqual(calls.live, [
-    { id: 1, spec: 2, ready: 2, absent: false, onceki: 3, cozuldu: 0 }
+    { id: 1, spec: 2, ready: 2, absent: false, onceki: 3, cozuldu: 1 }
   ]);
-  const ev = calls.audit.find((a) => a.action === 'scalex_drift_detected');
+  assert.equal(calls.kod[0].kod, 'disaridan_acildi');
+  const ev = calls.audit.find((a) => a.action === 'scalex_drift_resolved');
   assert.ok(ev, 'portal disindan acilma denetime yazilmadi');
-  assert.deepEqual(JSON.parse(ev.detail).changes, [
-    { cluster: 'orocptest1', namespace: 'ns1', app: 'app1', drift: 'disaridan_acildi', spec: 2 }
+  assert.deepEqual(JSON.parse(ev.detail).resolved, [
+    { cluster: 'orocptest1', namespace: 'ns1', app: 'app1', kod: 'disaridan_acildi' }
   ]);
-  // Ikinci taramada (gozlem zaten acik) ayni olay yeniden yazilmaz.
-  mirror = [row({ live_spec: 2 })];
+  // Ikinci taramada (kod zaten yazili, sayac basladi) ayni olay yeniden yazilmaz.
+  mirror = [row({ durum_kodu: 'disaridan_acildi', resolved_at: new Date() })];
   calls.audit.length = 0;
   await tara();
   assert.equal(calls.audit.length, 0, 'ayni acilma her taramada denetime yazildi');
@@ -238,4 +241,74 @@ test('EX8 suresi dolan kapanmis satirlar kapsam icinde silinir (ayar saati)', as
   assert.deepEqual(calls.swept[0].params, ['test', 'ark', 12]);
   assert.match(calls.swept[0].sql, /phase <> 'restoring'/);
   assert.match(calls.swept[0].sql, /resolved_at < DATEADD\(hour, -\$3, GETUTCDATE\(\)\)/);
+});
+
+// EX9 — PAKET 25, KULLANICININ ORNEGI: DeploymentConfig durduruldu, sonra Argo Rollout'a tasindi. (a) DC atil (0) +
+// Rollout ayakta: `tasindi_eski_atil`; (b) DC silinmis + Rollout ayakta: `tasindi`; (c) Rollout da kapali:
+// `tasindi_kapali` (anomali, kapanmaz). "Deploy yok" ya da "bekler" YAZILMAZ.
+test('EX9 tip tasima: DC -> Rollout uc hal, dogru kod ve kapanma', async () => {
+  const nesne = (kind, spec, ready) =>
+    live({ kind, name: 'app1', specReplicas: spec, readyReplicas: ready });
+  const tara = (liveStates) =>
+    state.refreshDrift({
+      env: 'test',
+      tenant: 'ark',
+      scannedClusters: ['orocptest1'],
+      clusterStates: [{ ...live(), previousReplicas: 1, workloadKind: 'DeploymentConfig' }],
+      liveStates,
+      paket: 25
+    });
+  await tara([nesne('DeploymentConfig', 0, 0), nesne('ArgoRollout', 2, 2)]);
+  await tara([nesne('ArgoRollout', 2, 2)]);
+  await tara([nesne('ArgoRollout', 0, 0)]);
+  assert.deepEqual(
+    calls.kod.map((k) => k.kod),
+    ['tasindi_eski_atil', 'tasindi', 'tasindi_kapali']
+  );
+  assert.deepEqual(
+    calls.live.map((l) => l.cozuldu),
+    [1, 1, 0],
+    'tasima kapanir; kapali yeni tip anomali (kapanmaz)'
+  );
+  assert.deepEqual(
+    calls.kod[0].detay.n.map((n) => [n.k, n.s, n.r]),
+    [
+      ['DeploymentConfig', 0, 0],
+      ['ArgoRollout', 2, 2]
+    ]
+  );
+  assert.ok(
+    !calls.kod.some((k) => /is_yuku_yok|uygulama_kaldirildi|canli_okunmadi/.test(k.kod)),
+    'tasinan uygulama "yok" ya da "okunmadi" sayildi'
+  );
+});
+
+// EX10 — Taranamayan cift: satir eskiden "taranmadi" diye sonsuza dek kaliyordu. Namespace kesin silinmisse
+// `namespace_yok` (kapanir); erisilemiyorsa `okunamadi` (kapanma isaretine dokunulmaz). Sapma ve son gorulme
+// DEGISMEZ (cluster'a bakilamadi).
+test('EX10 taranamayan namespace: silinmis kapanir, erisilemeyen isarete dokunmaz', async () => {
+  const tara = (sebep) =>
+    state.refreshDrift({
+      env: 'test',
+      tenant: 'ark',
+      scannedClusters: ['orocptest1'],
+      scannedPairs: [],
+      clusterStates: [],
+      basarisizCiftler: [{ cluster: 'orocptest1', namespace: 'ns1', sebep }],
+      paket: 25
+    });
+  await tara('not_found');
+  await tara('forbidden');
+  assert.deepEqual(
+    calls.kod.map((k) => k.kod),
+    ['namespace_yok', 'okunamadi']
+  );
+  assert.deepEqual(
+    calls.live.map((l) => [l.absent, l.cozuldu]),
+    [
+      [null, 1],
+      [null, null]
+    ]
+  );
+  assert.equal(calls.updated.length, 0, 'taranamayan ciftte sapma durumu degisti');
 });

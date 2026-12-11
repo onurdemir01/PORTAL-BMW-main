@@ -156,6 +156,27 @@ komutlar:
         kapsam: namespace
         not: "Yalnizca Argo Rollouts KURULU cluster'larda gerekir."
         rbac: { apiGroups: ["argoproj.io"], resources: ["rollouts"], verbs: ["get", "list"] }
+      - kaynak: "deploymentconfig, deployment, statefulset, rollouts (ScaleX canli yoklama, tip basina liste)"
+        ornek: 'oc get rollouts.argoproj.io -n <ns> -o jsonpath=...'
+        kapsam: namespace
+        modul: [ScaleX]
+        not: >-
+          "Su an durdurulmus" sapma taramasi (paket 25) namespace basina tip basina TEK liste cagrisi yapar
+          (ad, replica, workloadRef, argocd etiketi, paused, faz). Bir tipe yetki yoksa o tip "okunamadi"
+          olarak bildirilir ("yok" sayilmaz); Argo Rollouts kurulu degilse tip atlanir. Yetki bmw-portal-readonly
+          icinde zaten var (get, list).
+        rbac:
+          - { apiGroups: ["apps"], resources: ["deployments", "statefulsets"], verbs: ["list"] }
+          - { apiGroups: ["apps.openshift.io"], resources: ["deploymentconfigs"], verbs: ["list"] }
+          - { apiGroups: ["argoproj.io"], resources: ["rollouts"], verbs: ["list"] }
+      - kaynak: namespaces
+        ornek: 'oc get namespace <ns> -o name'
+        kapsam: cluster
+        modul: [ScaleX]
+        not: >-
+          ISTEGE BAGLI. Yalniz kesifte `oc project` basarisiz olunca sorulur: NotFound ise ekran "namespace
+          silinmis" der; yetki yoksa (Forbidden) "okunamadi" der ve hicbir sey bozulmaz.
+        rbac: { apiGroups: [""], resources: ["namespaces"], verbs: ["get"], kapsam: ClusterRole, zorunlu: hayir }
       - kaynak: "deployment, deploymentconfig, statefulset, rollouts, pods, hpa (TUM namespace'ler, -A)"
         ornek: 'oc get pods -A -o go-template=...'
         kapsam: cluster
@@ -444,3 +465,12 @@ degisiklik_gunlugu:
     not: >-
       Zorunlu DEGIL: -A yasaksa betik namespace basina mevcut get/list yetkisiyle okur. Cluster genelinde
       list verilirse tarama hizlanir ve AWX/bastion yuku duser.
+  - tarih: "2026-12-11"
+    degisiklik: >-
+      ScaleX canli yoklamasi (paket 25): namespace basina tip basina tek liste; kesifte `oc project`
+      basarisizsa istege bagli `oc get namespace <ns>` (NotFound / Forbidden ayrimi).
+    yetki_genisledi_mi: evet
+    not: >-
+      Liste yetkileri bmw-portal-readonly'de zaten vardi. Yeni olan yalniz ISTEGE BAGLI `namespaces get`
+      (cluster capinda); verilmezse yalniz "namespace silinmis" ile "okunamadi" ayrimi yapilamaz, tarama
+      bozulmaz.

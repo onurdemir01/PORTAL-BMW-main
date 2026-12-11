@@ -45,6 +45,10 @@ interface Props {
   onSayim?: (n: number | null) => void;
 }
 
+// "Tumunu geri al"a girecek kayit: cluster ile uyumlu, geri alma surmuyor, tarama engellemiyor (tasinmis vb.).
+const topluGeriAlinir = (i: ScaleXStoppedItem) =>
+  i.durum?.geriAlinabilir !== false && i.driftStatus === 'in_sync' && i.phase !== 'restoring';
+
 // Bu esigi asan bir durdurma "unutulmus" olabilir. Sert bir kural degil, bir hatirlatma:
 // kimse bir uygulamayi haftalarca kapali birakmayi planlamaz, ama olur.
 const STALE_DAYS = 7;
@@ -116,6 +120,34 @@ const DRIFT_TEXT: Record<string, string> = {
     "Cluster'da durum kaydı YOK ve uygulama ayakta DEĞİL — geri alma bilgisi kayıp, önceki replica sayısı bilinmiyor.",
   unknown_to_portal: "Cluster'da durdurulmuş ama portal kaydı yok — AWX'ten elle durdurulmuş."
 };
+
+interface GeriAlProps {
+  r: ScaleXStoppedItem;
+  onRestore?: (item: ScaleXStoppedItem) => void;
+}
+
+// GERI AL YALNIZCA GEREKEN CLUSTER'DA. Tarama geri almayi engelliyorsa (uygulama baska tipe tasinmis, iki nesnede
+// acik, kaldirilmis; sunucu da reddeder) hic cizilmez: eski nesneyi acmak uygulamayi iki kez calistirirdi.
+// KOSUL ZINCIRI ACIKCA YAZILI (U25 bekcisi): sapma yoksa VE geri alma surmuyorsa VE onRestore verilmisse.
+function GeriAlDugmesi({ r, onRestore }: Readonly<GeriAlProps>) {
+  if (r.durum?.geriAlinabilir === false) {
+    return null;
+  }
+  return (
+    r.driftStatus === 'in_sync' &&
+    r.phase !== 'restoring' &&
+    onRestore && (
+      <button
+        type="button"
+        onClick={() => onRestore(r)}
+        className="inline-flex items-center gap-0.5 text-[11px] text-[var(--accent)] hover:underline"
+        title={`${r.clusterName} için geri al`}
+      >
+        <ArrowUturnLeftIcon aria-hidden="true" className="w-3 h-3" /> Geri Al
+      </button>
+    )
+  );
+}
 
 const StoppedPanel: React.FC<Props> = ({
   env = '',
@@ -689,18 +721,16 @@ const StoppedPanel: React.FC<Props> = ({
         </p>
         <span className="flex items-center gap-3">
           {/* Toplu geri alma ucu kapsam ZORUNLU istiyor; kapsamsiz listede tek tek geri alinir. */}
-          {env &&
-            tenant &&
-            items.some((i) => i.driftStatus === 'in_sync' && i.phase !== 'restoring') && (
-              <button
-                type="button"
-                onClick={() => setShowBulk((v) => !v)}
-                disabled={auditing || bulkBusy}
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--accent)] hover:underline"
-              >
-                <ArrowUturnLeftIcon aria-hidden="true" className="w-3.5 h-3.5" /> Tümünü geri al
-              </button>
-            )}
+          {env && tenant && items.some(topluGeriAlinir) && (
+            <button
+              type="button"
+              onClick={() => setShowBulk((v) => !v)}
+              disabled={auditing || bulkBusy}
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--accent)] hover:underline"
+            >
+              <ArrowUturnLeftIcon aria-hidden="true" className="w-3.5 h-3.5" /> Tümünü geri al
+            </button>
+          )}
           <button
             type="button"
             onClick={runAudit}
@@ -784,11 +814,8 @@ const StoppedPanel: React.FC<Props> = ({
       {showBulk && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
           <p className="text-xs text-amber-900">
-            Cluster gerçeğiyle uyumlu{' '}
-            <strong>
-              {items.filter((i) => i.driftStatus === 'in_sync' && i.phase !== 'restoring').length}
-            </strong>{' '}
-            kayıt geri alınacak.
+            Cluster gerçeğiyle uyumlu <strong>{items.filter(topluGeriAlinir).length}</strong> kayıt
+            geri alınacak.
             {geriAlmaKural?.ton !== 'engel' && (
               <>
                 {' '}
@@ -937,16 +964,7 @@ const StoppedPanel: React.FC<Props> = ({
                         alinmadi): U25 bekcisi tam bu zinciri ariyor ve kural
                         "sapma yoksa VE geri alma surmuyorsa VE onRestore verilmisse"
                         seklinde TEK IFADEDE okunabilir kalmali. */}
-                    {r.driftStatus === 'in_sync' && r.phase !== 'restoring' && onRestore && (
-                      <button
-                        type="button"
-                        onClick={() => onRestore(r)}
-                        className="inline-flex items-center gap-0.5 text-[11px] text-[var(--accent)] hover:underline"
-                        title={`${r.clusterName} için geri al`}
-                      >
-                        <ArrowUturnLeftIcon aria-hidden="true" className="w-3 h-3" /> Geri Al
-                      </button>
-                    )}
+                    <GeriAlDugmesi r={r} onRestore={onRestore} />
                     {/* Taramanin KESIN durumu: durduruldu / portal disindan acilmis / ConfigMap silinmis... */}
                     <KayitDurumRozeti satir={r} />
                   </span>

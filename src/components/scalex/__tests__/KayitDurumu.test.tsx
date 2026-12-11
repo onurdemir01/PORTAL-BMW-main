@@ -34,6 +34,19 @@ vi.mock('@/contexts/JobTrackerContext', () => ({
 
 const SIMDI = new Date().toISOString();
 
+// Sunucunun sinif tablosu (server/scalex/tarama-karari.cjs SINIFLAR) — ornek yanitlar gercek bicimde.
+const SINIF: Record<string, string> = {
+  dogrulandi: 'tamam',
+  canli_okunmadi: 'bilgi',
+  okunamadi: 'bilgi',
+  disaridan_acildi: 'kapanir',
+  disaridan_geri_alindi: 'kapanir',
+  tasindi_eski_atil: 'kapanir',
+  cm_silindi: 'anomali',
+  is_yuku_yok: 'anomali',
+  tasindi_kapali: 'anomali'
+};
+
 function kayit(id: number, kod: string, ek: Partial<ScaleXStoppedItem> = {}): ScaleXStoppedItem {
   return {
     id,
@@ -52,7 +65,7 @@ function kayit(id: number, kod: string, ek: Partial<ScaleXStoppedItem> = {}): Sc
     liveSpec: 0,
     liveReady: 0,
     liveAbsent: false,
-    durum: { kod, bayat: false, gosterimBitis: null },
+    durum: { kod, sinif: SINIF[kod], bayat: false, gosterimBitis: null },
     ...ek
   } as ScaleXStoppedItem;
 }
@@ -87,6 +100,7 @@ describe('KESIN DURUM', () => {
           liveReady: 3,
           durum: {
             kod: 'disaridan_geri_alindi',
+            sinif: 'kapanir',
             bayat: false,
             gosterimBitis: '2026-12-12T10:00:00Z'
           }
@@ -96,7 +110,7 @@ describe('KESIN DURUM', () => {
         kayit(7, 'canli_okunmadi', {
           liveSpec: null,
           liveReady: null,
-          durum: { kod: 'canli_okunmadi', bayat: true, gosterimBitis: null }
+          durum: { kod: 'canli_okunmadi', sinif: 'bilgi', bayat: true, gosterimBitis: null }
         })
       ])
     );
@@ -107,6 +121,7 @@ describe('KESIN DURUM', () => {
     expect(rozet('dogrulandi')[0].className).toContain('pf-label--grey');
     expect(rozet('disaridan_acildi')).toHaveLength(2);
     expect(rozet('disaridan_acildi')[0].className).toContain('pf-label--gold');
+    expect(rozet('disaridan_geri_alindi')[0].textContent).toContain('kapanacak');
     expect(rozet('cm_silindi')[0].className).toContain('pf-label--red');
     expect(rozet('is_yuku_yok')[0].className).toContain('pf-label--red');
     expect(rozet('canli_okunmadi')[0].textContent).toContain('bayat');
@@ -123,7 +138,7 @@ describe('KESIN DURUM', () => {
     expect(satirlar[6]).toMatch(/deploy okunmadı.*bayat/);
 
     expect(screen.getByTestId('scalex-durum-ozeti').textContent).toBe(
-      'Kesin durum: 1 doğrulandı · 3 uyarı · 2 anomali · 1 bayat'
+      'Kesin durum: 1 doğrulandı · 3 kapanacak · 0 uyarı · 2 anomali · 1 bayat'
     );
   });
 
@@ -188,6 +203,92 @@ describe('YONETICI ISLEMLERI', () => {
     fireEvent.click(kaydet);
     await waitFor(() =>
       expect(mockDuzenle).toHaveBeenCalledWith(8, 4, 'replica eski kayittan bulundu')
+    );
+  });
+});
+
+describe('PAKET 25 SENARYOLARI', () => {
+  it('KU4 tasinmis uygulama: nesne listesi, eski tip atil, GitOps notu, kapanacak; okunamadi sebebi', async () => {
+    const detay = {
+      n: [
+        { k: 'DeploymentConfig', ad: 'uygulama-9', s: 0, r: 0 },
+        { k: 'ArgoRollout', ad: 'uygulama-9-ro', s: 2, r: 2, ref: 'uygulama-9' }
+      ],
+      not: [{ tur: 'gitops', deger: 'argo-x' }]
+    };
+    const durum = (kod: string, ek = {}) => ({
+      kod,
+      sinif: SINIF[kod],
+      bayat: false,
+      gosterimBitis: null,
+      ...ek
+    });
+    mockStopped.mockResolvedValue(
+      liste([
+        kayit(9, 'tasindi_eski_atil', {
+          workloadKind: 'DeploymentConfig',
+          durum: durum('tasindi_eski_atil', { detay, gosterimBitis: '2026-12-12T10:00:00Z' })
+        }),
+        kayit(10, 'okunamadi', {
+          durum: durum('okunamadi', { detay: { n: [], not: [{ tur: 'ns', sebep: 'forbidden' }] } })
+        }),
+        kayit(11, 'tasindi_kapali', {
+          workloadKind: 'DeploymentConfig',
+          durum: durum('tasindi_kapali', {
+            detay: { n: [{ k: 'ArgoRollout', ad: 'uygulama-11', s: 0, r: 0 }], not: [] }
+          })
+        })
+      ])
+    );
+    const { container } = ciz();
+    await screen.findByText('uygulama-9');
+    const rozet = container.querySelector('[data-durum="tasindi_eski_atil"]');
+    expect(rozet?.getAttribute('data-sinif')).toBe('kapanir');
+    expect(rozet?.textContent).toContain('taşınmış, eski nesne atıl · kapanacak');
+    const [tasinan, okunamayan, kapali] = screen
+      .getAllByTestId('scalex-kesin-durum')
+      .map((e) => e.textContent ?? '');
+    expect(tasinan).toContain("uygulama ArgoRollout'a taşınmış; eski DeploymentConfig atıl (0)");
+    expect(tasinan).toContain('DeploymentConfig 0/0 · ArgoRollout uygulama-9-ro 2/2 (workloadRef)');
+    expect(tasinan).toContain('GitOps (argocd: argo-x) yönetiyor');
+    expect(tasinan).toMatch(/itibarıyla listeden düşer/);
+    expect(okunamayan).toContain(
+      "Canlı durum okunamadı: namespace'e erişim yok (yetki). Kayıt durur."
+    );
+    expect(kapali).toMatch(
+      /ANOMALİ: DeploymentConfig yok; uygulama ArgoRollout'a taşınmış ama o da kapalı/
+    );
+    expect(kapali).toContain("“Ölçekle” ile ArgoRollout'u 3 replica'ya açın");
+    expect(container.querySelector('[data-durum="tasindi_kapali"]')?.className).toContain(
+      'pf-label--red'
+    );
+  });
+});
+
+describe('GERI ALMA ENGELI', () => {
+  it('KU5 tarama geri almayi engelliyorsa Geri Al cizilmez ve toplu sayaca girmez', async () => {
+    const engelli = kayit(1, 'tasindi_eski_atil', {
+      durum: {
+        kod: 'tasindi_eski_atil',
+        sinif: 'kapanir',
+        bayat: false,
+        gosterimBitis: null,
+        geriAlinabilir: false
+      }
+    });
+    mockStopped.mockResolvedValue(liste([engelli, kayit(2, 'dogrulandi')]));
+    const onRestore = vi.fn();
+    render(
+      <AuthContext.Provider value={{ user: { role: 'User' } } as never}>
+        <StoppedPanel env="test" tenant="ark" onRestore={onRestore} />
+      </AuthContext.Provider>
+    );
+    await screen.findByText('uygulama-1');
+    expect(screen.queryByTitle('orocptest1 için geri al')).not.toBeInTheDocument();
+    expect(screen.getByTitle('orocptest2 için geri al')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tümünü geri al/ }));
+    expect(screen.getByText('kayıt geri alınacak.', { exact: false }).textContent).toMatch(
+      /1\s*kayıt/
     );
   });
 });
