@@ -19,6 +19,8 @@ import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { fmtRelative } from '@/utils/datetime';
 import { yoklamaBekle, yoklamaSayisi } from '@/utils/scalexYoklama';
 import { geriAlmaKurali, type KapiKurali } from './kapiMetni';
+import { useAuth } from '@/contexts/AuthContext';
+import { DurumOzeti, KayitDurumRozeti, KayitDurumSatiri, sapmali } from './KayitDurumu';
 
 interface Props {
   /** Bos birakilirsa kullanicinin gorebildigi TUM kapsamlar listelenir. */
@@ -211,6 +213,11 @@ const StoppedPanel: React.FC<Props> = ({
     },
     [env, tenant]
   );
+
+  // KESIN DURUM (2026-12-11): yonetici kaydi silebilir / duzeltebilir; islem bitince liste sessizce tazelenir.
+  const { user } = useAuth();
+  const yonetici = user?.role === 'Admin';
+  const sessizYukle = useCallback(() => void load({ silent: true }), [load]);
 
   // Bilesen sokuldukten sonra `setState` yapmayalim: hem React uyarisi hem de
   // sokulmus bir panelin istegi bosa gider.
@@ -550,9 +557,8 @@ const StoppedPanel: React.FC<Props> = ({
   const failedGroupCount = allGroups.filter((rows) =>
     rows.some((r) => (r.restoreAttempts ?? 0) > 0)
   ).length;
-  const driftedGroupCount = allGroups.filter((rows) =>
-    rows.some((r) => r.driftStatus !== 'in_sync')
-  ).length;
+  // SAPMA = ConfigMap yok YA DA taramanin kesin durumu uyari / anomali (portal disindan acilmis, deploy yok).
+  const driftedGroupCount = allGroups.filter((rows) => rows.some(sapmali)).length;
 
   const groupedItems = React.useMemo(() => {
     const map = new Map<
@@ -609,7 +615,7 @@ const StoppedPanel: React.FC<Props> = ({
       if (onlyFailed && g.failed === 0) {
         return false;
       }
-      if (onlyDrifted && !g.rows.some((r) => r.driftStatus !== 'in_sync')) {
+      if (onlyDrifted && !g.rows.some(sapmali)) {
         return false;
       }
       if (!q) {
@@ -658,7 +664,7 @@ const StoppedPanel: React.FC<Props> = ({
     );
   }
 
-  const drifted = items.filter((i) => i.driftStatus !== 'in_sync');
+  const drifted = items.filter(sapmali);
 
   return (
     <div className="space-y-3">
@@ -759,6 +765,7 @@ const StoppedPanel: React.FC<Props> = ({
       </div>
 
       {auditNote && <p className="text-xs text-[var(--text-muted)]">{auditNote}</p>}
+      <DurumOzeti items={items} />
       {kapsamSonuclari.length > 0 && (
         <ul
           className="text-xs text-[var(--text-muted)] space-y-0.5"
@@ -940,6 +947,8 @@ const StoppedPanel: React.FC<Props> = ({
                         <ArrowUturnLeftIcon aria-hidden="true" className="w-3 h-3" /> Geri Al
                       </button>
                     )}
+                    {/* Taramanin KESIN durumu: durduruldu / portal disindan acilmis / ConfigMap silinmis... */}
+                    <KayitDurumRozeti satir={r} />
                   </span>
                 );
               })}
@@ -959,23 +968,17 @@ const StoppedPanel: React.FC<Props> = ({
               </p>
             ))}
 
-            {g.rows.map((r) =>
-              DRIFT_TEXT[r.driftStatus] ? (
-                <p
-                  key={`d-${r.id}`}
-                  className="mt-1 flex items-start gap-1.5 text-xs text-amber-800"
-                >
-                  <ExclamationTriangleIcon
-                    aria-hidden="true"
-                    className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
-                  />
-                  <span>
-                    <span className="font-mono">{r.clusterName}</span> — {DRIFT_TEXT[r.driftStatus]}
-                    {r.lastSeenAt ? ` (son tarama ${fmtRelative(r.lastSeenAt)})` : ''}
-                  </span>
-                </p>
-              ) : null
-            )}
+            {/* KESIN DURUM SATIRI: ConfigMap var mi, deploy kac replica, eski halinde mi, ne zaman dogrulandi;
+                yoneticiye sil / duzelt. Eski sunucu (durum yok) icin sapma metni (DRIFT_TEXT) aynen. */}
+            {g.rows.map((r) => (
+              <KayitDurumSatiri
+                key={`d-${r.id}`}
+                satir={r}
+                yedekMetin={DRIFT_TEXT[r.driftStatus]}
+                yonetici={yonetici}
+                onDegisti={sessizYukle}
+              />
+            ))}
           </div>
         ))}
       </div>

@@ -793,6 +793,28 @@ export const ENV_VARS: EnvVarMeta[] = [
     tur: 'sayi'
   },
   {
+    key: 'SCALEX_DURUM_TAZE_SAAT',
+    label: 'Durdurulmuş Kayıt Tazelik Süresi (saat)',
+    group: 'ScaleX',
+    description:
+      "'Şu an durdurulmuş' listesinde son taramadan bu kadar saat sonra kaydın durumu 'bayat' gösterilir ve yeniden tarama önerilir. Boş = 6.",
+    required: false,
+    example: '6',
+    usedIn: 'server/scalex/kesin-durum.cjs',
+    tur: 'sayi'
+  },
+  {
+    key: 'SCALEX_COZULEN_GOSTERIM_SAAT',
+    label: 'Dışarıdan Geri Alınan Kaydın Gösterim Süresi (saat)',
+    group: 'ScaleX',
+    description:
+      "Portal dışından geri alınan kayıt (durum ConfigMap'i yok, pod ayakta) listeden hemen düşmez; uyarıyla bu kadar saat durur, sonraki taramada silinir. Boş = 24.",
+    required: false,
+    example: '24',
+    usedIn: 'server/scalex/state.cjs',
+    tur: 'sayi'
+  },
+  {
     key: 'SCALEX_PROD_SMART_MODE',
     label: 'Prod SMART Kuralı',
     group: 'ScaleX',

@@ -47,7 +47,11 @@ const TUNABLES = Object.freeze({
   // Tek kesif isinde taranabilecek namespace tavani. Eskiden yalniz ekranda (StoppedPanel)
   // sabit 60'ti; sunucu `namespaces` listesini sinirsiz kabul ediyor ve her biri icin
   // cluster basina bir yetki sorgusu atiyordu. Artik sunucu uygular, ekran buradan okur.
-  SCALEX_MAX_AUDIT_NAMESPACES: { fallback: 60, hardMin: 1, hardMax: 500 }
+  SCALEX_MAX_AUDIT_NAMESPACES: { fallback: 60, hardMin: 1, hardMax: 500 },
+  // "Su an durdurulmus" (2026-12-11, kesin-durum.cjs): son taramadan bu kadar saat sonra kaydin durumu "bayat"
+  // gosterilir (yeniden tarayin); kendiliginden kapanan kayit (ConfigMap yok + pod ayakta) ekranda bu kadar durur.
+  SCALEX_DURUM_TAZE_SAAT: { fallback: 6, hardMin: 1, hardMax: 720 },
+  SCALEX_COZULEN_GOSTERIM_SAAT: { fallback: 24, hardMin: 1, hardMax: 720 }
 });
 
 // ── PROD SMART KIPI (2026-10-13) ────────────────────────────────────────────

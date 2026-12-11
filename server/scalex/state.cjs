@@ -143,7 +143,13 @@ function normalizeRow(r) {
     lastRestoreError: r.last_restore_error ?? null,
     operationId: r.operation_id,
     lastSeenAt: r.last_seen_at,
-    driftStatus: r.drift_status
+    driftStatus: r.drift_status,
+    // SON TARAMANIN CANLI GOZLEMI (2026-12-11, kesin-durum.cjs): deploy spec / ready, ya da namespace'te yok.
+    // `null` = yoklanmadi. `resolvedAt`: ConfigMap yok + pod ayakta goruldugu an (biri geri almis).
+    liveSpec: r.live_spec ?? null,
+    liveReady: r.live_ready ?? null,
+    liveAbsent: r.live_absent ?? null,
+    resolvedAt: r.resolved_at ?? null
   };
 }
 
@@ -174,8 +180,11 @@ async function upsertStopped({
   // grubu yok. Ikisi AYRI: eski kayitlari "grupsuz" saymak gorunurlugu yanlis
   // hesaplardi.
   stoppedByGroups,
-  operationId
+  operationId,
+  // DURDURMA ISI DOGRULADI: canli spec 0 yazilir (ready okunmadi, null). Portala alma (`adopt`) dogrulamaz.
+  dogrulandi = false
 }) {
+  const canli = durmaGozlemi(dogrulandi);
   const { rows } = await db.query(
     `MERGE scalex_state_mirror AS t
      USING (SELECT $1 AS env, $2 AS tenant, $3 AS cluster_name, $4 AS namespace, $5 AS app_name) AS s
@@ -185,12 +194,13 @@ async function upsertStopped({
        workload_kind = $6, previous_replicas = $7, phase = 'scaled_down',
        stopped_by = $8, stopped_at = GETUTCDATE(), operation_id = $9,
        stopped_by_groups = $10,
+       live_spec = $11, live_ready = NULL, live_absent = $12, resolved_at = NULL,
        last_seen_at = GETUTCDATE(), drift_status = 'in_sync', updated_at = GETUTCDATE()
      WHEN NOT MATCHED THEN INSERT
        (env, tenant, cluster_name, namespace, app_name, workload_kind, previous_replicas,
         phase, stopped_by, stopped_at, operation_id, last_seen_at, drift_status,
-        stopped_by_groups)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'scaled_down',$8,GETUTCDATE(),$9,GETUTCDATE(),'in_sync',$10)
+        stopped_by_groups, live_spec, live_absent)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'scaled_down',$8,GETUTCDATE(),$9,GETUTCDATE(),'in_sync',$10,$11,$12)
      OUTPUT INSERTED.*;`,
     [
       env,
@@ -204,10 +214,19 @@ async function upsertStopped({
       operationId || null,
       stoppedByGroups === null || stoppedByGroups === undefined
         ? null
-        : JSON.stringify((stoppedByGroups || []).slice(0, 200))
+        : JSON.stringify((stoppedByGroups || []).slice(0, 200)),
+      canli.spec,
+      canli.absent
     ]
   );
   return rows[0] ? normalizeRow(rows[0]) : null;
+}
+
+function durmaGozlemi(dogrulandi) {
+  if (dogrulandi === true) {
+    return { spec: 0, absent: false };
+  }
+  return { spec: null, absent: null };
 }
 
 // ── GERI ALMA KILIDI ────────────────────────────────────────────────────────
@@ -374,103 +393,31 @@ async function refreshDrift({
   const mirrorRows = await listMirror({ env, tenant });
   const classified = classifyDrift({ mirrorRows, clusterStates, scannedClusters, scannedPairs });
 
-  // ── DIS MUDAHALE TOLERANSI ────────────────────────────────────────────────
+  // ── DIS MUDAHALE VE KESIN DURUM ───────────────────────────────────────────
   //
-  // "ConfigMap yok" IKI FARKLI gercegi ortuyordu ve ekran ikisine de ayni cumleyi
-  // yaziyordu: "biri elle geri almis olabilir" — bir TAHMIN.
+  // "ConfigMap yok" IKI FARKLI gercegi ortuyordu (uygulama ayakta: biri geri almis; uygulama 0'da: geri alma
+  // bilgisi kayip). 2026-12-11: ConfigMap DURURKEN de deploy acilmis olabilir (biri portal disindan acti) ve
+  // kayit "durdurulmus" kaliyordu; canli replica yalniz ConfigMap yokken okunuyordu. Artik taranan HER portal
+  // satirina canli gozlem yazilir (kesin-durum.cjs): deploy spec / ready ya da namespace'te yok, ConfigMap'teki
+  // onceki replica. Ekran karari bu alanlardan verir.
   //
-  //   * uygulama AYAKTA → biri geri almis (ya da bizim kendi isimiz basarili
-  //     olmus). Portal kaydi ANLAMSIZ kalmistir; kapatilir ve SORUN YOK denir.
-  //   * uygulama 0'DA   → ConfigMap kaybolmus ama uygulama hala kapali. Geri alma
-  //     bilgisi KAYIP; satir DURUR ve uyarir. Asil bakilmasi gereken durum budur.
-  //
-  // `ready >= 1` OLCUTU: `spec.replicas` 1 olup pod hic ayaga kalkmamis olabilir
-  // (imaj cekilemiyor, kota yok). O durumda kayit ANLAMSIZ DEGILDIR — kullanici
-  // hala onu geri almak isteyebilir, o yuzden satir durur.
+  // ConfigMap yok + pod ayakta satiri SILINMEZ: `resolved_at` isaretlenir, ekranda uyariyla
+  // SCALEX_COZULEN_GOSTERIM_SAAT kadar durur, sonra (bir sonraki taramada) silinir. Olcut `ready >= 1`, `spec`
+  // degil: spec=1 olup pod hic kalkmamis olabilir (imaj, kota); o satir kapanmaz.
   const liveByKey = new Map(liveStates.map((l) => [keyOf(l), l]));
+  const cmByKey = new Map(clusterStates.map((s) => [keyOf(s), s]));
   const resolved = [];
-  for (const row of classified) {
-    if (row.source !== 'portal' || row.drift !== DRIFT.MISSING_ON_CLUSTER) {
-      continue;
-    }
-    const live = liveByKey.get(keyOf(row));
-    if (!live || (live.readyReplicas ?? 0) < 1) {
-      continue;
-    }
-    await clearRestored({
-      env: row.env,
-      tenant: row.tenant,
-      clusterName: row.clusterName,
-      namespace: row.namespace,
-      appName: row.appName
-    });
-    row.drift = DRIFT.IN_SYNC;
-    row.resolvedExternally = true;
-    resolved.push({
-      cluster: row.clusterName,
-      namespace: row.namespace,
-      app: row.appName,
-      ready: live.readyReplicas
-    });
-  }
-  if (resolved.length) {
-    // `result: 'ok'` — BU BIR ARIZA DEGIL. `scalex_drift_detected` kaydi `fail`
-    // seviyesinde; ayni seviyeye yazmak, "her sey yolunda" haberini alarm
-    // listesinin icine gomerdi.
-    require('../audit/index.cjs').auditPortal(null, 'scalex_drift_resolved', {
-      username: 'system:scalex-discovery',
-      result: 'ok',
-      detail: JSON.stringify({
-        env,
-        tenant,
-        resolved: resolved.slice(0, 20),
-        total: resolved.length
-      })
-    });
-  }
-
-  // SAPMA DEGISIMLERI DENETIME. `missing_on_cluster` / `unknown_to_portal`, "birisi
-  // portal disindan is yapmis" tespitidir — kullanicinin bilmesi gereken sey ve
-  // denetlenmesi gereken olay. Eskiden yalnizca bir kolon degeri degisiyordu; NE ZAMAN
-  // ve HANGI taramayla degistigi hicbir yerde kayitli degildi.
-  //
-  // YALNIZCA GERCEKTEN DEGISENLER yazilir: her taramada ayni durumu tekrar tekrar
-  // denetime yazmak, gercek degisimi gurultunun icinde kaybederdi.
   const changes = [];
   for (const row of classified) {
-    // Disaridan cozulmus satir SILINDI — uzerine UPDATE atmak bos sorgu olurdu.
-    if (row.resolvedExternally) {
-      continue;
-    }
-    // ── PORTAL KAYNAKLI: drift_status + last_seen_at ───────────────────
+    // ── PORTAL KAYNAKLI: drift_status + last_seen_at + canli gozlem ────
     if (row.source === 'portal' && row.drift !== null) {
-      const { rowCount } = await db.query(
-        `UPDATE scalex_state_mirror
-            SET drift_status = $1, last_seen_at = GETUTCDATE(), updated_at = GETUTCDATE()
-          WHERE id = $2 AND drift_status <> $1`,
-        [row.drift, row.id]
-      );
-      if (rowCount > 0 && row.drift !== DRIFT.IN_SYNC) {
-        changes.push({
-          cluster: row.clusterName,
-          namespace: row.namespace,
-          app: row.appName,
-          drift: row.drift
-        });
-      }
-      // `last_seen_at` DEGISMEYEN satirlarda da tazelenmeli: "en son ne zaman goruldu"
-      // bilgisi sapma durumundan bagimsiz.
-      if (rowCount === 0) {
-        await db.query(`UPDATE scalex_state_mirror SET last_seen_at = GETUTCDATE() WHERE id = $1`, [
-          row.id
-        ]);
-      }
+      await portalSatiriniIsle(row, { liveByKey, cmByKey, resolved, changes });
     }
 
     // ── CLUSTER KAYNAKLI: last_seen_at (dogal anahtarla) ──────────────
     // `unknown_to_portal` satirlarinin aynada `id`'si olmayabilir, ama cluster
-    // hâlâ bu is ykn raporluyorsa `last_seen_at` gncel kalmali. Aksi halde
-    // StoppedPanel'in 7 gnlk "eski" eii bu satirlari haksiz yere yakalar.
+    // hala bu is yukunu raporluyorsa `last_seen_at` guncel kalmali. Aksi halde
+    // StoppedPanel'in 7 gunluk "eski" esigi bu satirlari haksiz yere yakalar.
     if (row.source === 'cluster' && row.onCluster) {
       await db.query(
         `UPDATE scalex_state_mirror SET last_seen_at = GETUTCDATE()
@@ -480,20 +427,102 @@ async function refreshDrift({
       );
     }
   }
-  if (changes.length) {
-    require('../audit/index.cjs').auditPortal(null, 'scalex_drift_detected', {
-      username: 'system:scalex-discovery',
-      result: 'fail',
-      detail: JSON.stringify({
-        env,
-        tenant,
-        scannedClusters,
-        changes: changes.slice(0, 20),
-        total: changes.length
-      })
-    });
+  if (resolved.length) {
+    // `result: 'ok'` — BU BIR ARIZA DEGIL. `scalex_drift_detected` kaydi `fail`
+    // seviyesinde; ayni seviyeye yazmak, "her sey yolunda" haberini alarm
+    // listesinin icine gomerdi.
+    const ilkler = resolved.slice(0, DENETIM_AZAMI);
+    const ozet = { env, tenant, resolved: ilkler, total: resolved.length };
+    sapmaDenetimi('scalex_drift_resolved', 'ok', JSON.stringify(ozet));
   }
+
+  // SAPMA DEGISIMLERI DENETIME. `missing_on_cluster` ve portal disindan acilma, "birisi portal disindan is
+  // yapmis" tespitidir. YALNIZCA GERCEKTEN DEGISENLER yazilir: her taramada ayni durumu tekrar tekrar
+  // denetime yazmak, gercek degisimi gurultunun icinde kaybederdi.
+  if (changes.length) {
+    const ilk = changes.slice(0, DENETIM_AZAMI);
+    const ozet = { env, tenant, scannedClusters, changes: ilk, total: changes.length };
+    sapmaDenetimi('scalex_drift_detected', 'fail', JSON.stringify(ozet));
+  }
+  await cozulenleriTemizle({ env, tenant });
   return classified;
+}
+
+const DENETIM_AZAMI = 20;
+const KESIF_KULLANICISI = 'system:scalex-discovery';
+
+function sapmaDenetimi(olay, result, detail) {
+  const { auditPortal } = require('../audit/index.cjs');
+  auditPortal(null, olay, { username: KESIF_KULLANICISI, result, detail });
+}
+
+const satirOzeti = (r) => ({ cluster: r.clusterName, namespace: r.namespace, app: r.appName });
+
+/** Tek portal satiri: sapma durumu, son gorulme, canli gozlem; degisimleri denetim listelerine ekler. */
+async function portalSatiriniIsle(row, { liveByKey, cmByKey, resolved, changes }) {
+  const k = keyOf(row);
+  const cmYok = row.drift === DRIFT.MISSING_ON_CLUSTER;
+  const { canliGozlem } = require('./kesin-durum.cjs');
+  const gozlem = canliGozlem({ live: liveByKey.get(k), cm: cmByKey.get(k), cmYok });
+  const { rowCount } = await db.query(
+    `UPDATE scalex_state_mirror
+        SET drift_status = $1, last_seen_at = GETUTCDATE(), updated_at = GETUTCDATE()
+      WHERE id = $2 AND drift_status <> $1`,
+    [row.drift, row.id]
+  );
+  // `last_seen_at` DEGISMEYEN satirlarda da tazelenmeli: "en son ne zaman goruldu"
+  // bilgisi sapma durumundan bagimsiz.
+  if (rowCount === 0) {
+    await db.query(`UPDATE scalex_state_mirror SET last_seen_at = GETUTCDATE() WHERE id = $1`, [
+      row.id
+    ]);
+  }
+  await canliGozlemiYaz(row.id, gozlem);
+  if (gozlem.cozuldu === 1) {
+    row.resolvedExternally = true;
+    if (!row.resolvedAt) {
+      resolved.push({ ...satirOzeti(row), ready: gozlem.ready });
+    }
+    return;
+  }
+  if (rowCount > 0 && row.drift !== DRIFT.IN_SYNC) {
+    changes.push({ ...satirOzeti(row), drift: row.drift });
+  }
+  // ConfigMap duruyor ama deploy acilmis: ilk goruldugunde denetime.
+  const acildi = !cmYok && gozlem.spec > 0;
+  if (acildi && !(row.liveSpec > 0)) {
+    changes.push({ ...satirOzeti(row), drift: 'disaridan_acildi', spec: gozlem.spec });
+  }
+}
+
+/**
+ * Taramanin canli gozlemi. ConfigMap'teki onceki replica aynaya alinir: ConfigMap sonra silinse de bilinir.
+ * Yoklanmayan satirda (tavan, eski paket) canli alanlar NULL olur ama kapanma isareti AYNEN kalir.
+ */
+async function canliGozlemiYaz(id, g) {
+  await db.query(
+    `UPDATE scalex_state_mirror
+        SET live_spec = $2, live_ready = $3, live_absent = $4,
+            previous_replicas = COALESCE($5, previous_replicas),
+            resolved_at = CASE WHEN $6 = 1 THEN COALESCE(resolved_at, GETUTCDATE())
+                               WHEN $6 = 0 THEN NULL ELSE resolved_at END
+      WHERE id = $1`,
+    [id, g.spec, g.ready, g.absent, g.oncekiReplica, g.cozuldu]
+  );
+}
+
+/**
+ * Kendiliginden kapanan (ConfigMap yok + pod ayakta) ve ekranda kalma suresi dolan kayitlari siler. Kapsam
+ * taramanin (ortam, tenant) cifti; suresi dolan ama henuz silinmemis satiri `/stopped` zaten gostermez.
+ */
+async function cozulenleriTemizle({ env, tenant }) {
+  const saat = require('./config.cjs').tunable('SCALEX_COZULEN_GOSTERIM_SAAT');
+  await db.query(
+    `DELETE FROM scalex_state_mirror
+      WHERE env = $1 AND tenant = $2 AND resolved_at IS NOT NULL AND phase <> 'restoring'
+        AND resolved_at < DATEADD(hour, -$3, GETUTCDATE())`,
+    [env, tenant, saat]
+  );
 }
 
 // Cluster'da durdurulmus ama portalda kaydi olmayan bir uygulamayi portala alir
@@ -528,7 +557,33 @@ async function adopt({
   return { ...row, adoptedBy };
 }
 
+// ── YONETICI: KAYDI SIL / DUZELT (2026-12-11) ────────────────────────────────
+// Kullanici: dis mudahale ya da silinmis ConfigMap'ten sonra kalan kaydi admin silemiyor, duzeltemiyordu. Ikisi
+// yalniz PORTAL KAYDINA dokunur, cluster'a degil; suren geri almada (kilit) reddedilir. Yetki ve denetim: index.cjs.
+async function kayitGetir(id) {
+  const { rows } = await db.query(`SELECT TOP 1 * FROM scalex_state_mirror WHERE id = $1`, [id]);
+  return rows[0] ? normalizeRow(rows[0]) : null;
+}
+
+async function kayitSil(id) {
+  const sql = `DELETE FROM scalex_state_mirror WHERE id = $1 AND phase <> 'restoring'`;
+  const { rowCount } = await db.query(sql, [id]);
+  return rowCount > 0;
+}
+
+async function oncekiReplicaDuzelt(id, deger) {
+  const { rowCount } = await db.query(
+    `UPDATE scalex_state_mirror SET previous_replicas = $2, updated_at = GETUTCDATE()
+      WHERE id = $1 AND phase <> 'restoring'`,
+    [id, deger]
+  );
+  return rowCount > 0;
+}
+
 module.exports = {
+  kayitGetir,
+  kayitSil,
+  oncekiReplicaDuzelt,
   istemciSatiri,
   tryLockRestore,
   unlockRestore,

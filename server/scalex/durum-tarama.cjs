@@ -46,6 +46,8 @@ function durumKaydiKur(parsed) {
       clusterName: lv.cluster,
       namespace: lv.namespace || parsed.namespace,
       appName: lv.appName,
+      // spec: ConfigMap DURURKEN deploy'un portal disindan acildigini gosterir (kesin-durum.cjs).
+      specReplicas: lv.specReplicas,
       readyReplicas: lv.readyReplicas,
       workloadAbsent: lv.workloadAbsent
     }))
