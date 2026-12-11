@@ -12,12 +12,17 @@
 //
 // `discover_state` yalnizca ConfigMap listeliyordu, canli replica TASIMIYORDU —
 // yani karari verecek veri yoktu. Artik `LIVE` satirlari geliyor.
+//
+// KULLANICI (2026-12-11): disaridan acilan / ConfigMap'i silinen kayit "statusu bu" diye KESIN yazilsin, uyari
+// olarak ekranda bir sure dursun. Ayakta olan kaydin satiri artik ANINDA silinmez: `resolved_at` isaretlenir,
+// SCALEX_COZULEN_GOSTERIM_SAAT dolunca taramada silinir (EX1, EX8). ConfigMap DURURKEN acilan deploy da
+// yakalanir (EX7).
 'use strict';
 
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const calls = { cleared: [], updated: [], audit: [] };
+const calls = { cleared: [], updated: [], audit: [], live: [], swept: [] };
 
 const audit = require('../../audit/index.cjs');
 audit.auditPortal = (_req, action, p) => calls.audit.push({ action, ...p });
@@ -29,6 +34,11 @@ db.query = async (sqlText, params) => {
   const s = String(sqlText).replace(/\s+/g, ' ').trim();
   if (s.startsWith('SELECT TOP 501 * FROM scalex_state_mirror WHERE env')) {
     return { rows: mirror.map((m) => ({ ...m })) };
+  }
+  // Kapanmis satir temizligi (EX8) genel DELETE'ten ONCE: o dogal anahtarla tek satir siler.
+  if (s.includes('AND resolved_at IS NOT NULL')) {
+    calls.swept.push({ sql: s, params });
+    return { rowCount: 0 };
   }
   if (s.startsWith('DELETE FROM scalex_state_mirror')) {
     const [env, tenant, cluster, ns, app] = params;
@@ -48,6 +58,11 @@ db.query = async (sqlText, params) => {
   }
   if (s.startsWith('UPDATE scalex_state_mirror SET drift_status')) {
     calls.updated.push({ drift: params[0], id: params[1] });
+    return { rowCount: 1 };
+  }
+  if (s.startsWith('UPDATE scalex_state_mirror SET live_spec')) {
+    const [id, spec, ready, absent, onceki, cozuldu] = params;
+    calls.live.push({ id, spec, ready, absent, onceki, cozuldu });
     return { rowCount: 1 };
   }
   return { rows: [], rowCount: 0 };
@@ -101,19 +116,32 @@ const refresh = (liveStates) =>
 
 beforeEach(() => {
   mirror = [row()];
-  calls.cleared.length = 0;
-  calls.updated.length = 0;
-  calls.audit.length = 0;
+  for (const liste of Object.values(calls)) {
+    liste.length = 0;
+  }
 });
 
-// EX1 — ASIL ISTEK. ConfigMap yok AMA uygulama ayakta -> satir KAPANIR.
-test('EX1 ConfigMap yok + uygulama AYAKTA -> satir kapatilir, "sorun yok"', async () => {
-  await refresh([live({ readyReplicas: 1 })]);
-  assert.equal(calls.cleared.length, 1, 'ayakta olan uygulamanin kaydi kapatilmadi');
-  assert.equal(mirror.length, 0);
+// EX1 — ASIL ISTEK. ConfigMap yok AMA uygulama ayakta -> satir KAPANIR: "sorun yok" denetimi, kayit gosterim
+// suresi boyunca uyariyla durur (aninda silinmez), suresi dolunca taramada silinir (EX8).
+test('EX1 ConfigMap yok + uygulama AYAKTA -> kapandi isaretlenir, "sorun yok", ekranda durur', async () => {
+  await refresh([live({ specReplicas: 1, readyReplicas: 1 })]);
+  assert.equal(calls.cleared.length, 0, 'kayit aninda silindi; ekranda uyari olarak durmaliydi');
+  assert.equal(mirror.length, 1);
+  assert.deepEqual(calls.live, [
+    { id: 1, spec: 1, ready: 1, absent: false, onceki: null, cozuldu: 1 }
+  ]);
   const ev = calls.audit.find((a) => a.action === 'scalex_drift_resolved');
   assert.ok(ev, 'cozulme denetime yazilmadi');
   assert.equal(ev.result, 'ok', 'bu bir ARIZA degil — alarm seviyesinde yazilmis');
+  assert.ok(
+    !calls.audit.some((a) => a.action === 'scalex_drift_detected'),
+    'kapanan satir ayrica alarm olarak yazildi'
+  );
+  // Ayni satir sonraki taramada YENIDEN "cozuldu" denetimine yazilmaz.
+  mirror = [row({ drift_status: 'missing_on_cluster', resolved_at: new Date() })];
+  calls.audit.length = 0;
+  await refresh([live({ specReplicas: 1, readyReplicas: 1 })]);
+  assert.equal(calls.audit.length, 0, 'zaten kapanmis satir her taramada denetime yazildi');
 });
 
 // EX2 — GEVSEMEDIGINI KANITLA. Uygulama kapaliysa satir DURUR ve sapma isaretlenir.
@@ -133,6 +161,8 @@ test('EX2 ConfigMap yok + uygulama 0`DA -> satir DURUR ve sapma isaretlenir', as
 test('EX3 spec=1 ama ready=0 ise satir DURUR (olcut `ready`)', async () => {
   await refresh([live({ specReplicas: 1, statusReplicas: 1, readyReplicas: 0 })]);
   assert.equal(calls.cleared.length, 0, '`spec` ile karar verilmis — pod hazir degil');
+  assert.equal(calls.live[0].cozuldu, 0, '`spec` ile kapandi isaretlendi — pod hazir degil');
+  assert.equal(calls.live[0].spec, 1, 'acilma gozlemi yazilmadi');
 });
 
 // EX4 — CANLI VERI HIC YOKSA (eski paket) eski davranis surmeli. Aksi halde AWX'e
@@ -144,6 +174,10 @@ test('EX4 LIVE satiri hic gelmezse eski davranis (sapma isaretlenir)', async () 
     calls.updated.map((u) => u.drift),
     ['missing_on_cluster']
   );
+  // Yoklanmayan satirda canli alanlar bos yazilir, kapanma isareti (resolved_at) AYNEN kalir (null = dokunma).
+  assert.deepEqual(calls.live, [
+    { id: 1, spec: null, ready: null, absent: null, onceki: null, cozuldu: null }
+  ]);
 });
 
 // EX5 — UYGULAMA NAMESPACE'TE YOK. Silinmis; ayakta DEGIL, satir DURMALI.
@@ -157,4 +191,51 @@ test('EX5 workload_absent -> satir DURUR', async () => {
 test('EX6 farkli uygulamanin LIVE kaydi bu satiri kapatmaz', async () => {
   await refresh([live({ appName: 'baska-app', readyReplicas: 5 })]);
   assert.equal(calls.cleared.length, 0, 'anahtar eslesmesi gevsek — yanlis satir silindi');
+});
+
+// EX7 — ConfigMap DURUYOR ama deploy acilmis (biri portal disindan acti). Eskiden canli replica yalniz ConfigMap
+// yokken okunuyordu ve kayit "durdurulmus" kaliyordu. Gozlem yazilir, ilk goruldugunde denetime; kapanmaz.
+test('EX7 ConfigMap var + deploy acik -> gozlem yazilir, ilk kez denetime, kapanmaz', async () => {
+  const cm = { ...live(), previousReplicas: 3 };
+  const tara = () =>
+    state.refreshDrift({
+      env: 'test',
+      tenant: 'ark',
+      scannedClusters: ['orocptest1'],
+      clusterStates: [cm],
+      liveStates: [live({ specReplicas: 2, readyReplicas: 2 })]
+    });
+  await tara();
+  assert.deepEqual(calls.live, [
+    { id: 1, spec: 2, ready: 2, absent: false, onceki: 3, cozuldu: 0 }
+  ]);
+  const ev = calls.audit.find((a) => a.action === 'scalex_drift_detected');
+  assert.ok(ev, 'portal disindan acilma denetime yazilmadi');
+  assert.deepEqual(JSON.parse(ev.detail).changes, [
+    { cluster: 'orocptest1', namespace: 'ns1', app: 'app1', drift: 'disaridan_acildi', spec: 2 }
+  ]);
+  // Ikinci taramada (gozlem zaten acik) ayni olay yeniden yazilmaz.
+  mirror = [row({ live_spec: 2 })];
+  calls.audit.length = 0;
+  await tara();
+  assert.equal(calls.audit.length, 0, 'ayni acilma her taramada denetime yazildi');
+});
+
+// EX8 — Kapanan satirlar gosterim suresi dolunca TARAMA KAPSAMINDA silinir; suren geri almaya dokunulmaz.
+test('EX8 suresi dolan kapanmis satirlar kapsam icinde silinir (ayar saati)', async () => {
+  const eski = process.env.SCALEX_COZULEN_GOSTERIM_SAAT;
+  process.env.SCALEX_COZULEN_GOSTERIM_SAAT = '12';
+  try {
+    await refresh([]);
+  } finally {
+    if (eski === undefined) {
+      delete process.env.SCALEX_COZULEN_GOSTERIM_SAAT;
+    } else {
+      process.env.SCALEX_COZULEN_GOSTERIM_SAAT = eski;
+    }
+  }
+  assert.equal(calls.swept.length, 1, 'temizlik calismadi');
+  assert.deepEqual(calls.swept[0].params, ['test', 'ark', 12]);
+  assert.match(calls.swept[0].sql, /phase <> 'restoring'/);
+  assert.match(calls.swept[0].sql, /resolved_at < DATEADD\(hour, -\$3, GETUTCDATE\(\)\)/);
 });

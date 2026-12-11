@@ -608,6 +608,12 @@ const TABLES = [
         restore_attempts  INT NOT NULL DEFAULT 0,
         last_restore_at   DATETIME2 NULL,
         last_restore_error NVARCHAR(1000) NULL,
+        -- SON TARAMANIN CANLI GOZLEMI (server/scalex/kesin-durum.cjs): deploy spec / ready, namespace'te yok mu.
+        -- NULL = yoklanmadi. resolved_at: ConfigMap yok + pod ayakta goruldugu an; ekranda bir sure durur.
+        live_spec         INT NULL,
+        live_ready        INT NULL,
+        live_absent       BIT NULL,
+        resolved_at       DATETIME2 NULL,
         created_at        DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
         updated_at        DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
         UNIQUE(env, tenant, cluster_name, namespace, app_name)
@@ -5577,6 +5583,26 @@ async function setupTables() {
       table: 'scalex_state_mirror',
       col: 'last_restore_error',
       sql: `ALTER TABLE scalex_state_mirror ADD last_restore_error NVARCHAR(1000) NULL`
+    },
+    {
+      table: 'scalex_state_mirror',
+      col: 'live_spec',
+      sql: `ALTER TABLE scalex_state_mirror ADD live_spec INT NULL`
+    },
+    {
+      table: 'scalex_state_mirror',
+      col: 'live_ready',
+      sql: `ALTER TABLE scalex_state_mirror ADD live_ready INT NULL`
+    },
+    {
+      table: 'scalex_state_mirror',
+      col: 'live_absent',
+      sql: `ALTER TABLE scalex_state_mirror ADD live_absent BIT NULL`
+    },
+    {
+      table: 'scalex_state_mirror',
+      col: 'resolved_at',
+      sql: `ALTER TABLE scalex_state_mirror ADD resolved_at DATETIME2 NULL`
     },
     {
       // Self Service ekip bazli erisim (2026-10-26, bkz. server/ansible/ss-erisim.cjs).

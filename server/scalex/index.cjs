@@ -2489,9 +2489,12 @@ function initScaleX(app) {
       // uygulaniyor — yalnizca gorunurlugun VARSAYILAN kapsami genisliyor — ama bu
       // genisleme denetim kaydina yaziliyor.
       const scoped = !!(env && tenant);
-      const all = scoped
+      const ham = scoped
         ? await state.listMirror({ env, tenant, clusterName })
         : await state.listMirrorAll();
+      // KESIN DURUM (2026-12-11): her satira `durum` eklenir; gosterim suresi dolan kapanmis kayit EN BASTA
+      // dusulur (gizlenen sayisina karismaz).
+      const all = durdurulanGorunumu(ham);
       if (!scoped) {
         auditPortal(req, 'scalex_stopped_global', {
           detail: JSON.stringify({ rows: all.length, truncated: all.truncated === true })
@@ -2571,6 +2574,37 @@ function initScaleX(app) {
         detail: JSON.stringify({ env, tenant, cluster: clusters[0], namespace, appName })
       });
       res.json({ ok: true, item: row });
+    })
+  );
+
+  // ── YONETICI: "Su an durdurulmus" kaydini sil / duzelt (2026-12-11) ───────
+  // Dis mudahaleden ya da silinen ConfigMap'ten sonra kalan kaydi yonetici kapatabilsin ya da onceki replica
+  // sayisini duzeltebilsin. Yalniz PORTAL KAYDI degisir, cluster'a dokunulmaz; gerekce zorunlu ve denetime
+  // yazilir; suren geri almada (kilit) 409.
+  router.post(
+    '/stopped/:id/sil',
+    eylemRoute(async (req, res) => {
+      const { kayit, gerekce } = await yoneticiKaydi(req);
+      if (!(await state.kayitSil(kayit.id))) {
+        throw istekHatasi(GERI_ALMA_SURUYOR, HTTP_CAKISMA);
+      }
+      const detail = JSON.stringify({ ...kayitIzi(kayit), gerekce });
+      auditPortal(req, 'scalex_kayit_silindi', { detail });
+      res.json({ ok: true });
+    })
+  );
+
+  router.post(
+    '/stopped/:id/duzenle',
+    eylemRoute(async (req, res) => {
+      const { kayit, gerekce } = await yoneticiKaydi(req);
+      const yeni = replicaDegeri(req.body?.previousReplicas);
+      if (!(await state.oncekiReplicaDuzelt(kayit.id, yeni))) {
+        throw istekHatasi(GERI_ALMA_SURUYOR, HTTP_CAKISMA);
+      }
+      const detail = JSON.stringify({ ...kayitIzi(kayit), yeni, gerekce });
+      auditPortal(req, 'scalex_kayit_duzeltildi', { detail });
+      res.json({ ok: true });
     })
   );
 
@@ -3641,7 +3675,8 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
               return null;
             }
           })(),
-          operationId: idByCluster.get(t.cluster) ?? op.id
+          operationId: idByCluster.get(t.cluster) ?? op.id,
+          dogrulandi: true
         });
         mirror.stopped.push(`${t.cluster}/${t.app}`);
       } else if (parsed.action === 'restore') {
@@ -3684,6 +3719,62 @@ async function finalizeOperation({ serverId, jobId, status, parsed }) {
     // ile yakalanir.
     console.warn('[ScaleX] islem sonuclandirilamadi:', e.message);
   }
+}
+
+// ── "Su an durdurulmus" gorunumu ve yonetici kaydi (2026-12-11) ──────────────
+const HTTP_GECERSIZ = 400;
+const HTTP_YASAK = 403;
+const HTTP_YOK = 404;
+const HTTP_CAKISMA = 409;
+const AZAMI_REPLICA = 1000;
+const GEREKCE_ASGARI = 5;
+const GEREKCE_AZAMI = 500;
+const GERI_ALMA_SURUYOR = 'Bu kayıtta geri alma sürüyor; bitince tekrar deneyin.';
+const REPLICA_ARALIGI = 'Önceki replica 0-1000 arası tam sayı olmalı.';
+const IZ_ALANLARI = 'id env tenant clusterName namespace appName previousReplicas'.split(' ');
+const kayitIzi = (k) => Object.fromEntries(IZ_ALANLARI.map((a) => [a, k[a]]));
+
+// Satirlara kesin durum ekler; ekranda kalma suresi dolan kapanmis kaydi dusurur.
+function durdurulanGorunumu(rows) {
+  const kd = require('./kesin-durum.cjs');
+  const v = config.readTunables().values;
+  const ayar = { tazeSaat: v.SCALEX_DURUM_TAZE_SAAT, cozulenSaat: v.SCALEX_COZULEN_GOSTERIM_SAAT };
+  ayar.simdi = Date.now();
+  const gorunen = rows.filter((r) => !kd.gosterimSuresiDoldu(r, ayar));
+  const sonuc = gorunen.map((r) => ({ ...r, durum: kd.istemciDurumu(r, ayar) }));
+  return Object.assign(sonuc, { truncated: rows.truncated === true });
+}
+
+// Onceki replica: yalniz gercek tam sayi (bos / null / metin 0 sayilmaz), 0-1000.
+function replicaDegeri(ham) {
+  if (typeof ham !== 'number' || !Number.isInteger(ham) || ham < 0 || ham > AZAMI_REPLICA) {
+    throw istekHatasi(REPLICA_ARALIGI, HTTP_GECERSIZ);
+  }
+  return ham;
+}
+
+function istekHatasi(mesaj, status) {
+  return Object.assign(new Error(mesaj), { status });
+}
+
+// Yonetici + gecerli kimlik + gerekce + kayit var; yoksa uygun HTTP hatasi firlatir.
+async function yoneticiKaydi(req) {
+  if (currentUser(req).role !== 'Admin') {
+    throw istekHatasi('Bu işlem yalnızca yöneticilere açık.', HTTP_YASAK);
+  }
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw istekHatasi('Geçersiz kayıt numarası.', HTTP_GECERSIZ);
+  }
+  const gerekce = String(req.body?.gerekce || '').trim();
+  if (gerekce.length < GEREKCE_ASGARI || gerekce.length > GEREKCE_AZAMI) {
+    throw istekHatasi(`Gerekçe ${GEREKCE_ASGARI}-${GEREKCE_AZAMI} karakter olmalı.`, HTTP_GECERSIZ);
+  }
+  const kayit = await state.kayitGetir(id);
+  if (!kayit) {
+    throw istekHatasi('Kayıt bulunamadı (silinmiş olabilir).', HTTP_YOK);
+  }
+  return { kayit, gerekce };
 }
 
 module.exports = {

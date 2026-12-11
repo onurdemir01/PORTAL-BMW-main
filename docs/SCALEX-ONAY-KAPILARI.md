@@ -125,6 +125,7 @@ Admin › Sistem'deki ScaleX sayıları da aynı kurala uyar; ekran kendi sayıs
 | Bekleme süresi varsayılanı ve aralığı | `/config` `verificationTimeout` |
 | İş geçmişi "UNKNOWN … saat beklendi" | `/history` `unknownAfterHours` (`SCALEX_RECONCILE_STALE_HOURS`) |
 | "Durumu tazele" kapsam ve namespace sınırı | `/config` `maxAuditGroups`, `maxAuditNamespaces` (`SCALEX_MAX_AUDIT_GROUPS`, `SCALEX_MAX_AUDIT_NAMESPACES`) |
+| "Şu an durdurulmuş" kesin durum, "bayat" eşiği ve kapanan kaydın listeden düşme zamanı | `/stopped` her satırda `durum` (`server/scalex/kesin-durum.cjs`; `SCALEX_DURUM_TAZE_SAAT`, `SCALEX_COZULEN_GOSTERIM_SAAT`) |
 
 Namespace sınırını sunucu da uygular: `/discover` (ve ScaleX'in kapsam alan her ucu) sınırı
 aşan ya da biçimi geçersiz bir namespace listesini, yetki sorgusu yapmadan ve AWX işi

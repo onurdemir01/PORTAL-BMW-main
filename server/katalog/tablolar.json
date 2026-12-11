@@ -2939,7 +2939,7 @@
     "okuyanlar": [
       {
         "ad": "ScaleX islem gecmisi",
-        "dosya": "server/scalex/index.cjs:3233"
+        "dosya": "server/scalex/index.cjs:3399"
       },
       {
         "ad": "Smart onay eslesmesi",
@@ -2989,23 +2989,37 @@
       {
         "tur": "portal",
         "ad": "ScaleX durdurma kaydi (state.cjs)",
-        "dosya": "server/scalex/state.cjs:150",
-        "nasil": "MERGE upsert; geri baslatilinca DELETE (:292)",
+        "dosya": "server/scalex/state.cjs:189",
+        "nasil": "MERGE upsert; geri baslatilinca DELETE (:355)",
         "ne_zaman": "Durdur/baslat islemleri, uzlastirici"
+      },
+      {
+        "tur": "portal",
+        "ad": "ScaleX sapma taramasi: canli gozlem ve kapanan kayit temizligi (state.cjs)",
+        "dosya": "server/scalex/state.cjs:501",
+        "nasil": "UPDATE live_spec/live_ready/live_absent/previous_replicas/resolved_at; suresi dolan kapanmis kayit DELETE (:517)",
+        "ne_zaman": "\"Durumu tazele\" state kesfi bitince (durum-tarama.cjs)"
+      },
+      {
+        "tur": "portal",
+        "ad": "ScaleX yonetici: kaydi sil / onceki replica duzelt (state.cjs)",
+        "dosya": "server/scalex/state.cjs:565",
+        "nasil": "DELETE ya da UPDATE previous_replicas (:572); gerekce denetime",
+        "ne_zaman": "Admin, \"Su an durdurulmus\" listesinden"
       }
     ],
     "okuyanlar": [
       {
         "ad": "ScaleX durdurulmus uygulamalar listesi",
-        "dosya": "server/scalex/state.cjs:82"
+        "dosya": "server/scalex/state.cjs:101"
       },
       {
         "ad": "ScaleX uzlaştırıcı / tüm durdurulmuşlar taraması",
-        "dosya": "server/scalex/state.cjs:327"
+        "dosya": "server/scalex/state.cjs:376"
       },
       {
         "ad": "ScaleX geri başlatma ('restoring') taraması",
-        "dosya": "server/scalex/state.cjs:289"
+        "dosya": "server/scalex/state.cjs:338"
       }
     ],
     "saklama": "anlik goruntu (yalniz su an durdurulmus olanlar)",

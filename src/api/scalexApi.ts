@@ -502,6 +502,24 @@ export interface ScaleXStoppedItem {
   lastRestoreAt?: string | null;
   /** Son başarısız denemenin sebebi — kullanıcı neden olmadığını görebilsin. */
   lastRestoreError?: string | null;
+  /** Son taramanın canlı gözlemi: deploy istenen / hazır replica; `null` = okunmadı. */
+  liveSpec?: number | null;
+  liveReady?: number | null;
+  /** Deploy namespace'te yok. */
+  liveAbsent?: boolean | null;
+  /** ConfigMap yok + pod ayakta görüldüğü an (portal dışından geri alınmış). */
+  resolvedAt?: string | null;
+  /** Taramadan sonraki KESİN durum (sunucu, server/scalex/kesin-durum.cjs). Eski sunucu göndermez. */
+  durum?: ScaleXKesinDurum;
+}
+
+export interface ScaleXKesinDurum {
+  /** dogrulandi | canli_okunmadi | disaridan_acildi | cm_silindi | disaridan_geri_alindi | is_yuku_yok */
+  kod: string;
+  /** Son tarama tazelik süresinden eski ya da hiç taranmamış. */
+  bayat: boolean;
+  /** Kendiliğinden kapanan kaydın listeden düşeceği an. */
+  gosterimBitis: string | null;
 }
 
 export interface ScaleXScope {
@@ -1020,6 +1038,17 @@ export const scalexApi = {
       /** Kapinin reddettigi ya da baslatilamayan gruplar — sessizce yutulmamali. */
       blocked?: { cluster: string; namespace: string; message: string }[];
     }>('/restore-all', body);
+  },
+
+  /** Yönetici: portal kaydını siler (cluster'a dokunmaz). Gerekçe zorunlu, denetime yazılır. */
+  kayitSil(id: number, gerekce: string) {
+    return post<{ ok: boolean; message?: string }>(`/stopped/${id}/sil`, { gerekce });
+  },
+
+  /** Yönetici: kaydın önceki replica sayısını düzeltir (cluster'a dokunmaz). */
+  kayitDuzenle(id: number, previousReplicas: number, gerekce: string) {
+    const govde = { previousReplicas, gerekce };
+    return post<{ ok: boolean; message?: string }>(`/stopped/${id}/duzenle`, govde);
   },
 
   adopt(

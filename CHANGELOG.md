@@ -4,6 +4,27 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (ScaleX "Şu an durdurulmuş": tarama her kaydın kesin durumunu yazar, yönetici kaydı siler / düzeltir, 2026-12-11)
+
+- **Üretim:** portaldan durdurulan bir uygulamayı biri cluster'da açtı ya da durum ConfigMap'ini sildi. "Durumu tazele"den sonra kayıt ya "durdurulmuş" kaldı ya da sessizce kayboldu; yönetici kaydı silemiyor, düzeltemiyordu.
+- **Kök neden:** tarama aynadaki her uygulamanın canlı replica'sını zaten okuyordu (LIVE: spec / ready), ama portal bunu yalnız ConfigMap YOKKEN ve yalnız `ready` ile kullanıyordu. ConfigMap dururken açılan deploy hiç fark edilmiyordu. ConfigMap'teki önceki replica aynaya hiç alınmıyordu; ConfigMap silinince "eski hal" bilinmiyordu.
+- **Kesin durum:** her taranan kayda canlı gözlem yazılıyor (deploy istenen / hazır, namespace'te yok mu, ConfigMap'teki önceki replica). Sunucu altı durumdan birini veriyor (`server/scalex/kesin-durum.cjs`):
+  - **durduruldu:** ConfigMap var, deploy 0; cluster doğruladı (gri).
+  - **portal dışından açılmış:** ConfigMap duruyor ama deploy açık; "eski halinde (N replica)" ya da "eski halinden farklı: önceki N, şimdi M" (altın, uyarı).
+  - **portal dışından geri alınmış:** ConfigMap silinmiş, pod ayakta; eski hal karşılaştırması (altın, uyarı).
+  - **ConfigMap silinmiş:** uygulama hâlâ kapalı; portaldan geri alınamaz, önceki replica gösteriliyor (kırmızı, anomali).
+  - **deploy yok:** deploy namespace'te yok (kırmızı, anomali).
+  - **canlı durum okunmadı:** henüz taranmamış ya da yoklanmamış (gri).
+- **Ekranda kalma süresi:**
+  - Portal dışından geri alınan kayıt artık anında silinmiyor; uyarıyla `SCALEX_COZULEN_GOSTERIM_SAAT` (varsayılan 24) saat duruyor, sonraki taramada siliniyor.
+  - Son taramadan `SCALEX_DURUM_TAZE_SAAT` (varsayılan 6) saat sonra kaydın durumu "bayat" yazıyor.
+  - İki ayar da Admin > Sistem'den değişiyor (yeniden başlatma gerekmez).
+- **Ekran:** her cluster künyesinin yanında durum rozeti; altında "ConfigMap var/YOK · deploy N istenen / M hazır · doğrulandı X önce" satırı; listenin üstünde özet (doğrulandı / uyarı / anomali / bayat). "sapmalı" süzgeci ConfigMap'i duran ama açılmış kaydı da sayıyor.
+- **Yönetici:** her kayıtta "Düzenle" (önceki replica) ve "Kaydı sil". Yalnız portal kaydı değişir, cluster'a dokunulmaz. Gerekçe zorunlu ve denetime yazılıyor (`scalex_kayit_silindi`, `scalex_kayit_duzeltildi`). Geri alma sürerken 409. Uçlar: `POST /api/scalex/stopped/:id/sil`, `POST /api/scalex/stopped/:id/duzenle`.
+- **Denetim:** ConfigMap dururken açılan deploy ilk görüldüğünde `scalex_drift_detected` (`disaridan_acildi`) olarak yazılıyor. Kapanan kayıt `scalex_drift_resolved` (ok) olarak yalnız bir kez yazılıyor.
+- **AWX:** değişiklik yok; veri mevcut keşif paketinden geliyor.
+- **DB:** `scalex_state_mirror` tablosuna `live_spec`, `live_ready`, `live_absent`, `resolved_at` kolonları eklendi (NULL, mevcut kurulumda `ALTER TABLE ... ADD`; portalın kendi küçük tablosu).
+
 ### Changed (Reboot Kontrolü: Patch Set Analizi snapshot sürecinin parçası, 2026-12-10)
 
 - **İstek:** analiz ayrı bir süreç olmamalı. Sunucular snapshot'a verilince analiz kendiliğinden yapılmalı; patch set SCKS'den ("Unix Patch Period"), WEB–APP ilişkisi Server Hub'dan, CTG sunucuları da hesaba katılmalı.
