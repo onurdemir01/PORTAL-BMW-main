@@ -2598,6 +2598,9 @@ function initScaleX(app) {
       auditPortal(req, 'scalex_adopt', {
         detail: JSON.stringify({ env, tenant, cluster: clusters[0], namespace, appName })
       });
+      // Portala alinan kayit "sahipsiz durum kaydi" listesinden duser (sahipsiz.cjs).
+      const kapsam = { env, tenant, namespace, clusterName: clusters[0] };
+      await require('./sahipsiz.cjs').sil({ appName, ...kapsam });
       res.json({ ok: true, item: row });
     })
   );
@@ -2630,6 +2633,24 @@ function initScaleX(app) {
       const detail = JSON.stringify({ ...kayitIzi(kayit), yeni, gerekce });
       auditPortal(req, 'scalex_kayit_duzeltildi', { detail });
       res.json({ ok: true });
+    })
+  );
+
+  // ── YONETICI: SAHIPSIZ DURUM KAYDI (2026-12-11) ──────────────────────────
+  // Cluster'da ScaleX durum ConfigMap'i var, portalda kaydi yok: AWX'ten dogrudan durdurulmus ya da kendiliginden
+  // kapanan kaydin artik ConfigMap'i. Eskiden hicbir ekranda gorunmuyordu ve `/adopt` ucunu cagiran ekran yoktu.
+  router.get(
+    '/sahipsiz',
+    asyncRoute(async (req, res) => {
+      if (currentUser(req).role !== 'Admin') {
+        const message = 'Bu liste yalnızca yöneticilere açık.';
+        res.status(HTTP_YASAK).json({ ok: false, message });
+        return;
+      }
+      const env = String(req.query.env || '').trim();
+      const tenant = String(req.query.tenant || '').trim();
+      const sonuc = await require('./sahipsiz.cjs').listele({ env, tenant });
+      res.json({ ok: true, ...sonuc });
     })
   );
 

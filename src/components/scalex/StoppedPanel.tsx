@@ -21,6 +21,7 @@ import { yoklamaBekle, yoklamaSayisi } from '@/utils/scalexYoklama';
 import { geriAlmaKurali, type KapiKurali } from './kapiMetni';
 import { useAuth } from '@/contexts/AuthContext';
 import { DurumOzeti, KayitDurumRozeti, KayitDurumSatiri, sapmali } from './KayitDurumu';
+import SahipsizDurumPaneli from './SahipsizDurumPaneli';
 
 interface Props {
   /** Bos birakilirsa kullanicinin gorebildigi TUM kapsamlar listelenir. */
@@ -43,6 +44,24 @@ interface Props {
   gomulu?: boolean;
   /** Listedeki kayit sayisi; okunamadiysa `null` ("okunamadi" sifir DEGILDIR). */
   onSayim?: (n: number | null) => void;
+}
+
+function bosListeMetni(env: string, tenant: string): string {
+  if (env && tenant) {
+    return 'Bu ortam/tenant için portalda durdurulmuş uygulama kaydı yok.';
+  }
+  return 'Portalda durdurulmuş uygulama kaydı yok.';
+}
+
+// Gizlenen kayit SOYLENIR: "kayit yok" ile "sana gosterilmiyor" ayri seyler.
+function gizlenenMetni(gizli: number, sahiplikten: number): string {
+  if (gizli <= 0) {
+    return '';
+  }
+  if (sahiplikten > 0) {
+    return ` (${gizli} kayıt görünmüyor; ${sahiplikten} tanesi başka bir kullanıcı/ekibe ait.)`;
+  }
+  return ` (${gizli} kayıt görünmüyor — yetki kısıtı.)`;
 }
 
 // "Tumunu geri al"a girecek kayit: cluster ile uyumlu, geri alma surmuyor, tarama engellemiyor (tasinmis vb.).
@@ -681,18 +700,20 @@ const StoppedPanel: React.FC<Props> = ({
       </div>
     );
   }
+  // SAHIPSIZ DURUM KAYDI (yonetici): cluster'da durum kaydi var, portalda yok. Liste bosken de gorunur.
+  const sahipsiz = yonetici && (
+    <SahipsizDurumPaneli env={env} tenant={tenant} reloadKey={reloadKey} onAlindi={sessizYukle} />
+  );
+
   if (!items.length) {
     return (
-      <p className="text-sm text-[var(--text-muted)]">
-        {env && tenant
-          ? 'Bu ortam/tenant için portalda durdurulmuş uygulama kaydı yok.'
-          : 'Portalda durdurulmuş uygulama kaydı yok.'}
-        {hiddenCount > 0 &&
-          ` (${hiddenCount} kayıt görünmüyor` +
-            (hiddenByOwnership > 0
-              ? `; ${hiddenByOwnership} tanesi başka bir kullanıcı/ekibe ait.)`
-              : ' — yetki kısıtı.)')}
-      </p>
+      <div className="space-y-3">
+        <p className="text-sm text-[var(--text-muted)]">
+          {bosListeMetni(env, tenant)}
+          {gizlenenMetni(hiddenCount, hiddenByOwnership)}
+        </p>
+        {sahipsiz}
+      </div>
     );
   }
 
@@ -1000,6 +1021,7 @@ const StoppedPanel: React.FC<Props> = ({
           </div>
         ))}
       </div>
+      {sahipsiz}
     </div>
   );
 };

@@ -2982,6 +2982,31 @@
   },
   {
     "db": "Portal",
+    "tablo": "scalex_sahipsiz_durum",
+    "amac": "Cluster'da ScaleX durum ConfigMap'i var ama portalda kaydi yok (AWX'ten dogrudan durdurulmus ya da kendiliginden kapanan kaydin artik ConfigMap'i). Yonetici 'Portala al' ile aynaya alir.",
+    "alan": "ScaleX",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "ScaleX sapma taramasi: sahipsiz durum kaydi (sahipsiz.cjs)",
+        "dosya": "server/scalex/sahipsiz.cjs:29",
+        "nasil": "MERGE upsert; taranan ciftte gorulmeyen DELETE (:49); portala alininca DELETE (:58)",
+        "ne_zaman": "\"Durumu tazele\" state kesfi bitince; yonetici \"Portala al\""
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "ScaleX yonetici sahipsiz durum kaydi listesi",
+        "dosya": "server/scalex/sahipsiz.cjs:82"
+      }
+    ],
+    "saklama": "anlik goruntu (yalniz son taramada gorulenler)",
+    "notlar": "",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
     "tablo": "scalex_state_mirror",
     "amac": "ScaleX ile durdurulmus uygulamalarin aynasi: kim, ne zaman, hangi isle durdurdu, geri baslatma denemeleri. Gercek kaynak cluster'daki ConfigMap'tir; ayrisma isaretlenir.",
     "alan": "ScaleX",
@@ -2996,15 +3021,15 @@
       {
         "tur": "portal",
         "ad": "ScaleX sapma taramasi: senaryo karari, canli gozlem ve kapanan kayit temizligi (state.cjs)",
-        "dosya": "server/scalex/state.cjs:552",
-        "nasil": "UPDATE live_*/previous_replicas/resolved_at/durum_kodu/durum_detay; suresi dolan kapanmis kayit DELETE (:570)",
+        "dosya": "server/scalex/state.cjs:567",
+        "nasil": "UPDATE live_*/previous_replicas/resolved_at/durum_kodu/durum_detay; suresi dolan kapanmis kayit DELETE (:585)",
         "ne_zaman": "\"Durumu tazele\" state kesfi bitince (durum-tarama.cjs)"
       },
       {
         "tur": "portal",
         "ad": "ScaleX yonetici: kaydi sil / onceki replica duzelt (state.cjs)",
-        "dosya": "server/scalex/state.cjs:629",
-        "nasil": "DELETE ya da UPDATE previous_replicas (:636); gerekce denetime",
+        "dosya": "server/scalex/state.cjs:644",
+        "nasil": "DELETE ya da UPDATE previous_replicas (:651); gerekce denetime",
         "ne_zaman": "Admin, \"Su an durdurulmus\" listesinden"
       }
     ],

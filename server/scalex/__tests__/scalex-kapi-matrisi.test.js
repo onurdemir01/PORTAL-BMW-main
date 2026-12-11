@@ -897,6 +897,22 @@ test('KM12b tarama engeli: tasinmis uygulamanin geri alinmasi reddedilir, digerl
   );
 });
 
+// Portala alma (yonetici "Sahipsiz durum kaydi" listesinden): kayit aynaya girer ve o listeden duser.
+test('KM12c portala alma sahipsiz durum kaydini listeden dusurur', async (t) => {
+  sim.konsoluSustur(t);
+  sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
+  const govde = { env: 'prod', tenant: 't1', namespace: 'odeme', clusters: ['c1'] };
+  const r = await sim.istek('POST', '/api/scalex/adopt', {
+    ...govde,
+    appName: 'api',
+    previousReplicas: 2
+  });
+  assert.equal(r.status, 200, r.metin);
+  const sil = sim.kayit.digerSql.filter((q) => q.startsWith('DELETE FROM scalex_sahipsiz_durum'));
+  assert.equal(sil.length, 1, 'portala alinan kayit sahipsiz listesinde kaldi');
+  assert.match(sil[0], /app_name = \$5/);
+});
+
 // ── SONUC CIKTIYI BEKLEMEZ ───────────────────────────────────────────────────
 test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam ile, bir kez', async (t) => {
   sim.konsoluSustur(t);

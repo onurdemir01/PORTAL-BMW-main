@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (ScaleX: sahipsiz durum kaydı — cluster'da durum kaydı var, portalda yok, 2026-12-11)
+
+- **Üretim:** AWX'ten doğrudan durdurulan uygulamalar "Şu an durdurulmuş" listesinde hiç görünmüyordu. Tarama onları `unknown_to_portal` diye sınıflayıp bırakıyordu. `/adopt` ("Portala al") ucunu çağıran bir ekran da yoktu. Paket 25 ile kendiliğinden kapanan kaydın artık ConfigMap'i de bu sınıfa düşüyor.
+- **Tarama:**
+  - Cluster'da ConfigMap'i olup portalda kaydı olmayan her uygulama `scalex_sahipsiz_durum` tablosuna yazılıyor (`server/scalex/sahipsiz.cjs`).
+  - Taranan (cluster, namespace) çiftinde bu taramada görülmeyen kayıt siliniyor. Eski paket çift bildirmiyorsa silinmiyor.
+- **Yönetici ekranı:** "Şu an durdurulmuş" altında katlanır "Cluster'da durum kaydı var, portalda yok (N)" bölümü (`GET /api/scalex/sahipsiz`, yalnız Admin; liste boşken de görünüyor).
+  - "Portala al" mevcut `/adopt` ucunu kullanıyor ve önceki replicayı ConfigMap'ten dolduruyor. Alınan kayıt listeye giriyor ve bu bölümden düşüyor.
+  - Önceki replica bilinmiyorsa alınamıyor.
+- **DB:** yeni portal tablosu `scalex_sahipsiz_durum` (küçük, anlık görüntü; katalogda).
+
 ### Fixed (ScaleX "Şu an durdurulmuş": tip taşıma ve onlarca senaryo; AWX paketi 25, 2026-12-11)
 
 - **Üretim:** durdurulan DeploymentConfig Argo Rollout'a taşındı. DC silindi ya da atıl kaldı ve pod Rollout'ta. Kayıt "bekler" gibi takılı kalıyordu, rapor cluster'ın gerisindeydi.
