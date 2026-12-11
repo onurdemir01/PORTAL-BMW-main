@@ -9,7 +9,8 @@
 // Veri AWX'ten zaten geliyordu: `state` kesfi aynadaki her uygulamayi canli yoklar (LIVE: spec / status / ready,
 // ya da workload_absent). Bu modul saftir; DB ve saat disaridan verilir.
 //
-// Kodlar (ekran metni src/components/scalex/KayitDurumu.tsx):
+// Paket 25 (2026-12-11): karar taramada tarama-karari.cjs'te verilip aynaya yazilir; asagidaki tablo yalniz kodu
+// yazilmamis (eski) satirlar icindir. Kodlar (ekran metni src/components/scalex/KayitDurumu.tsx):
 //   dogrulandi            ConfigMap var, deploy 0: durdurulmus, cluster dogruladi
 //   canli_okunmadi        ConfigMap var, canli durum okunmadi (eski paket, tavan, henuz taranmadi)
 //   disaridan_acildi      ConfigMap var ama deploy acik: biri portal disindan acti (uyari)
@@ -37,7 +38,8 @@ function canliHal(row) {
   if (row.liveAbsent === true) {
     return 'yok';
   }
-  if (row.liveSpec > 0 || row.liveReady > 0) {
+  // spec 0 + hazir pod kapaniyor demektir (acilmis DEGIL); spec bilinmiyorsa hazir pod acik sayilir.
+  if (row.liveSpec > 0 || (row.liveSpec == null && row.liveReady > 0)) {
     return 'acik';
   }
   if (row.liveSpec === 0) {
@@ -50,40 +52,6 @@ function canliHal(row) {
 function kesinDurum(row) {
   const satir = KARAR_TABLOSU[row.driftStatus] || CM_VAR;
   return satir[canliHal(row)];
-}
-
-function tamSayiYaDaNull(v) {
-  if (Number.isInteger(v)) {
-    return v;
-  }
-  return null;
-}
-
-/**
- * Taramanin bir ayna satiri icin yazacagi gozlem. `live` canli yoklama kaydi (yoksa yoklanmadi), `cm` cluster'daki
- * durum kaydi (yoksa ConfigMap yok). `cozuldu` = ConfigMap yok ve pod ayakta: biri geri almis, kayit gosterim
- * suresi dolunca kapanir (1 isaretle, 0 kaldir, null = yoklanmadi, onceki isaret aynen kalir). Olcut `ready`,
- * `spec` degil: spec=1 olup pod hic kalkmamis olabilir (imaj, kota).
- */
-function canliGozlem({ live, cm, cmYok }) {
-  const gozlem = { spec: null, ready: null, absent: null, oncekiReplica: null, cozuldu: null };
-  if (cm) {
-    gozlem.oncekiReplica = tamSayiYaDaNull(cm.previousReplicas);
-  }
-  if (!live) {
-    return gozlem;
-  }
-  gozlem.cozuldu = 0;
-  gozlem.absent = live.workloadAbsent === true;
-  if (gozlem.absent) {
-    return gozlem;
-  }
-  gozlem.spec = tamSayiYaDaNull(live.specReplicas);
-  gozlem.ready = tamSayiYaDaNull(live.readyReplicas);
-  if (cmYok && gozlem.ready > 0) {
-    gozlem.cozuldu = 1;
-  }
-  return gozlem;
 }
 
 function zamanMs(deger) {
@@ -107,15 +75,35 @@ function gosterimBitisi(cozulme, cozulenSaat) {
   return new Date(cozulme + cozulenSaat * SAAT_MS).toISOString();
 }
 
+function detayOku(metin) {
+  try {
+    const d = JSON.parse(metin);
+    if (d && typeof d === 'object') {
+      return d;
+    }
+  } catch {
+    // bozuk ayrinti: ekran yalniz kodu gosterir
+  }
+  return null;
+}
+
 /**
- * Istemciye giden durum: kod + dogrulamanin tazeligi + (kapanan kayitta) listeden dusme zamani.
+ * Istemciye giden durum: kod + sinif + ayrinti + dogrulamanin tazeligi + (kapanan kayitta) listeden dusme zamani.
+ * Kod taramada verilip aynaya yazilir (tarama-karari.cjs); yazilmamissa (paket 25 oncesi satir) yukaridaki tablo.
  * `bayat`: son tarama `tazeSaat`ten eski ya da hic taranmamis; ekran "yeniden tarayin" der.
  */
 function istemciDurumu(row, { tazeSaat, cozulenSaat, simdi }) {
   const gorulme = zamanMs(row.lastSeenAt);
   const bayat = gorulme === null || simdi - gorulme >= tazeSaat * SAAT_MS;
   const gosterimBitis = gosterimBitisi(zamanMs(row.resolvedAt), cozulenSaat);
-  return { kod: kesinDurum(row), bayat, gosterimBitis };
+  const kod = row.durumKodu || kesinDurum(row);
+  const { sinifOf, geriAlmaEngeli } = require('./tarama-karari.cjs');
+  const sinif = sinifOf(kod);
+  const detay = detayOku(row.durumDetay);
+  // Geri alma eski nesneyi acacaksa (tasinmis, iki nesne acik, kaldirilmis) ekran dugmeyi gostermez; sunucu
+  // da reddeder (index.cjs acquireRestoreLocks).
+  const geriAlinabilir = !geriAlmaEngeli(kod);
+  return { kod, sinif, detay, bayat, gosterimBitis, geriAlinabilir };
 }
 
-module.exports = { kesinDurum, canliGozlem, gosterimSuresiDoldu, istemciDurumu };
+module.exports = { kesinDurum, gosterimSuresiDoldu, istemciDurumu };

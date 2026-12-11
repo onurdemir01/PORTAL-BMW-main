@@ -864,6 +864,39 @@ test('KM12 AWX baslatmada yanit vermezse: 424 awx_unreachable (5xx degil), geri 
   assert.equal(hedef.appName, 'api');
 });
 
+// ── TARAMA ENGELI (paket 25, 2026-12-11) ─────────────────────────────────────
+// Durdurulan DeploymentConfig Argo Rollout'a tasinmis, eski DC atil (0): geri alma ESKI nesneyi acar ve uygulama
+// iki kez calisir. Tekil geri alma 409 ile reddedilir (kilit alinmaz, is baslamaz); toplu geri alma o uygulamayi
+// ayri soyler ve ayni namespace'teki digerlerini geri almaya devam eder.
+test('KM12b tarama engeli: tasinmis uygulamanin geri alinmasi reddedilir, digerleri surer', async (t) => {
+  sim.konsoluSustur(t);
+  sim.smartKipi('oco_only');
+  sim.durdurulmusEkle();
+  sim.durdurulmusEkle({ appName: 'web' });
+  const [api, web] = [...sim.kayit.ayna.values()];
+  api.durumKodu = 'tasindi_eski_atil';
+  const r = await sim.calistir({ action: 'restore', reason: 'INC-9' });
+  assert.equal(r.status, 409, r.metin);
+  assert.equal(r.json.code, 'restore_blocked_by_scan');
+  assert.deepEqual(r.json.engel, [{ cluster: 'c1', app: 'api', kod: 'tasindi_eski_atil' }]);
+  assert.match(r.json.message, /api \(c1: tasindi_eski_atil\)/);
+  assert.equal(sim.kayit.islemler.length, 0, 'engelli geri alma isi baslatildi');
+  assert.deepEqual([api.phase, web.phase], ['scaled_down', 'scaled_down'], 'kilit alindi');
+
+  const toplu = await sim.istek('POST', '/api/scalex/restore-all', {
+    env: 'prod',
+    tenant: 't1',
+    reason: 'INC-11'
+  });
+  assert.equal(toplu.status, 200, toplu.metin);
+  assert.match(toplu.json.blocked[0].message, /api: son tarama geri almanın yanlış/);
+  assert.deepEqual(
+    toplu.json.launched.map((l) => l.apps),
+    [['web']],
+    'tasinmis uygulama toplu geri almaya girdi ya da digerini de durdurdu'
+  );
+});
+
 // ── SONUC CIKTIYI BEKLEMEZ ───────────────────────────────────────────────────
 test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam ile, bir kez', async (t) => {
   sim.konsoluSustur(t);

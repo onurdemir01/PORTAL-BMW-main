@@ -513,9 +513,42 @@ export interface ScaleXStoppedItem {
   durum?: ScaleXKesinDurum;
 }
 
+/** Taramada gorulen nesne (paket 25): tip, ad, istenen, hazir, workloadRef, Rollout fazi. */
+export interface NesneOzeti {
+  k?: string;
+  ad?: string | null;
+  s?: number | null;
+  r?: number | null;
+  ref?: string | null;
+  f?: string | null;
+}
+
+/** Karar notu: gitops | faz | cm_farki | okunamayan | eski_paket | ns. */
+export interface DurumNotu {
+  tur: string;
+  deger?: string;
+  cm?: number;
+  portal?: number;
+  tipler?: string[];
+  sebep?: string | null;
+  paket?: number;
+}
+
+export interface DurumDetayi {
+  n?: NesneOzeti[];
+  fazla?: number;
+  not?: DurumNotu[];
+}
+
 export interface ScaleXKesinDurum {
-  /** dogrulandi | canli_okunmadi | disaridan_acildi | cm_silindi | disaridan_geri_alindi | is_yuku_yok */
+  /** Senaryo kodu (server/scalex/tarama-karari.cjs). */
   kod: string;
+  /** tamam | bilgi | kapanir | uyari | anomali. Eski sunucu gondermez. */
+  sinif?: string;
+  /** Gorulen nesneler ve notlar (JSON). */
+  detay?: DurumDetayi | null;
+  /** false: geri alma eski nesneyi acar (uygulama tasinmis vb.); ekran dugmeyi gostermez, sunucu reddeder. */
+  geriAlinabilir?: boolean;
   /** Son tarama tazelik süresinden eski ya da hiç taranmamış. */
   bayat: boolean;
   /** Kendiliğinden kapanan kaydın listeden düşeceği an. */

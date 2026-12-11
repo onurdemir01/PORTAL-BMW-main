@@ -36,22 +36,53 @@ function durumKaydiKur(parsed) {
       previousReplicas: st.previousReplicas,
       phase: st.phase,
       stoppedBy: st.createdBy,
+      createdAt: st.createdAt,
       workloadKind: st.kind,
       legacy: st.legacy
     })),
-    // CANLI REPLICA: "ConfigMap yok" ile "uygulama kapali" ayri sorular.
+    // CANLI REPLICA: "ConfigMap yok" ile "uygulama kapali" ayri sorular. Paket 25: uygulama basina eslesen HER
+    // nesne (tip, ad, workloadRef, GitOps, faz) ayri kayit; refreshDrift anahtara gore gruplar (tarama-karari.cjs).
     liveStates: (parsed.live || []).map((lv) => ({
+      ...lv,
       env: parsed.environment,
       tenant: parsed.platform,
       clusterName: lv.cluster,
       namespace: lv.namespace || parsed.namespace,
       appName: lv.appName,
-      // spec: ConfigMap DURURKEN deploy'un portal disindan acildigini gosterir (kesin-durum.cjs).
+      // spec: ConfigMap DURURKEN deploy'un portal disindan acildigini gosterir.
       specReplicas: lv.specReplicas,
       readyReplicas: lv.readyReplicas,
       workloadAbsent: lv.workloadAbsent
-    }))
+    })),
+    okunamayanlar: (parsed.okunamayan || []).map(okunamayanKaydi),
+    basarisizCiftler: basarisizCiftler(parsed),
+    paket: Number(parsed.packageVersion) || 0
   };
+}
+
+function okunamayanKaydi(o) {
+  return { clusterName: o.cluster, namespace: o.namespace, tipler: String(o.tipler).split(',') };
+}
+
+const clusterAdi = (c) => String(c?.cluster ?? c?.name ?? c);
+
+function isNamespaceleri(parsed) {
+  if (parsed.namespaces?.length) {
+    return parsed.namespaces;
+  }
+  return [parsed.namespace];
+}
+
+/** Taranamayan (cluster, namespace) ciftleri: namespace hatasi (sebebiyle) ve ulasilamayan cluster. */
+function basarisizCiftler(parsed) {
+  const ciftler = (parsed.failedPairs || []).map((f) => ({ ...f, sebep: f.reason }));
+  const namespaces = isNamespaceleri(parsed);
+  for (const c of parsed.failedClusters || []) {
+    for (const namespace of namespaces.filter(Boolean)) {
+      ciftler.push({ namespace, cluster: clusterAdi(c), sebep: 'cluster' });
+    }
+  }
+  return ciftler;
 }
 
 /**

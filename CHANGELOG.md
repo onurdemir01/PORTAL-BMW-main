@@ -4,6 +4,42 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (ScaleX "Şu an durdurulmuş": tip taşıma ve onlarca senaryo; AWX paketi 25, 2026-12-11)
+
+- **Üretim:** durdurulan DeploymentConfig Argo Rollout'a taşındı. DC silindi ya da atıl kaldı ve pod Rollout'ta. Kayıt "bekler" gibi takılı kalıyordu, rapor cluster'ın gerisindeydi.
+- **Kök neden (betik):** canlı yoklama uygulama adını `detect_workload` ile tek nesneye çözüyordu.
+  - Aynı ad iki tipte varsa sonuç `ambiguous` oluyor ve satır `workload_absent=yes` ("deploy yok") yazıyordu.
+  - DC silinip aynı adda Rollout kalınca tip değişimi portala hiç ulaşmıyordu.
+  - Deployment'ı `spec.workloadRef` ile yöneten, farklı adlı Rollout'a hiç bakılmıyordu.
+  - Okunamayan tip (yetki, CRD yok) "yok" sayılıyordu.
+  - Taranamayan namespace'teki kayıt "taranmadı" olarak sonsuza dek kalıyordu.
+- **Betik (paket 25):** namespace başına tip başına **tek** liste çağrısı yapılıyor (uygulama başına 4+ `oc get` yerine sabit maliyet).
+  - Eşleşen **her** nesneye bir `LIVE` satırı: ad, istenen / hazır, `workloadRef`, GitOps etiketi, Rollout fazı.
+  - Okunamayan tip `unreadable=` satırıyla; eşleşme yoksa `workload_unknown` yazılıyor ("okunamadı" ≠ "yok").
+  - Keşifte namespace hatası kesinse sebebiyle: `reason=not_found|forbidden`.
+  - `detect_workload` (işlem yolu) değişmedi.
+- **Senaryo matrisi (`server/scalex/tarama-karari.cjs`):** her taranan kayda kod + sınıf + ayrıntı yazılıyor.
+  - **Tamam:** durduruldu.
+  - **Bilgi:** okunmadı, okunamadı (yetki / cluster / namespace / eski paket), kapanıyor.
+  - **Kapanır (uyarı; `SCALEX_COZULEN_GOSTERIM_SAAT` sonra kayıt silinir):** portal dışından açılmış, geri alınmış, başka tipe taşınmış, taşınmış ve eski nesne atıl, uygulama kaldırılmış, namespace silinmiş.
+  - **Uyarı (durur):** açılmış ama pod hazır değil; durum kaydı portal dışından yenilenmiş.
+  - **Anomali (durur, yönetici):** ConfigMap silinmiş, taşınmış ama yeni tip de kapalı, iki nesne birden açık, durum kaydı bozuk ya da yarım.
+  - **Notlar:** GitOps, Rollout fazı, ConfigMap / portal replica farkı, listelenemeyen tip.
+- **Ekran:** renk sınıftan gelir (gri, altın + saat = kapanacak, altın, kırmızı). Satırda nesne listesi ("DeploymentConfig 0/0 · ArgoRollout 2/2 (workloadRef)") ve notlar var; özet "kapanacak" sayısını da gösteriyor.
+- **Denetim:**
+  - Yeni uyarı / anomali → `scalex_drift_detected` (kodla).
+  - Kapanır sınıfına giriş → `scalex_drift_resolved`.
+  - Süresi dolan kayıt silinince → `scalex_kayit_kendiliginden_kapandi`.
+- **Geri alma engeli:** geri alma ConfigMap'teki **eski** tipe göre çalışır.
+  - Kapsam: uygulama başka tipe taşınmış, iki nesnede açık, kaldırılmış ya da durum kaydı bozuk / yarım.
+  - Bu kayıtlarda "Geri Al" çizilmiyor. Sunucu tekil geri almayı 409 `restore_blocked_by_scan` ile reddediyor (kilit alınmaz, iş başlamaz).
+  - "Tümünü geri al" o uygulamayı ayrı söylüyor; aynı namespace'tekileri geri almaya devam ediyor.
+  - Aksi halde atıl DC açılır ve uygulama Rollout ile birlikte iki kez çalışırdı.
+- **Testlerin yakaladığı hata:** `spec 0` ama pod henüz inmemiş kayıt "portal dışından açılmış" sayılıyordu. Artık "kapanıyor".
+- **DB:** `scalex_state_mirror` + `durum_kodu`, `durum_detay` (NULL; `ALTER ADD`).
+- **OCP yetki belgesi:** liste yetkileri zaten vardı. Yeni olan yalnız isteğe bağlı `namespaces get` (verilmezse yalnız "silinmiş" / "okunamadı" ayrımı yapılamaz).
+- **AWX:** `scalex_app/files/scalex_runner.sh` (paket 25) AWX'e kopyalanmalı. Kopyalanana kadar portal "AWX paketi eski" der ve tip taşımayı "okunamadı" gösterir; yanlış "kaldırıldı" yazmaz.
+
 ### Fixed (ScaleX "Şu an durdurulmuş": tarama her kaydın kesin durumunu yazar, yönetici kaydı siler / düzeltir, 2026-12-11)
 
 - **Üretim:** portaldan durdurulan bir uygulamayı biri cluster'da açtı ya da durum ConfigMap'ini sildi. "Durumu tazele"den sonra kayıt ya "durdurulmuş" kaldı ya da sessizce kayboldu; yönetici kaydı silemiyor, düzeltemiyordu.

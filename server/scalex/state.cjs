@@ -149,7 +149,10 @@ function normalizeRow(r) {
     liveSpec: r.live_spec ?? null,
     liveReady: r.live_ready ?? null,
     liveAbsent: r.live_absent ?? null,
-    resolvedAt: r.resolved_at ?? null
+    resolvedAt: r.resolved_at ?? null,
+    // TARAMA KARARI (tarama-karari.cjs): kod ve ayrinti (JSON: nesneler, notlar).
+    durumKodu: r.durum_kodu ?? null,
+    durumDetay: r.durum_detay ?? null
   };
 }
 
@@ -388,7 +391,10 @@ async function refreshDrift({
   scannedClusters,
   scannedPairs = null,
   clusterStates,
-  liveStates = []
+  liveStates = [],
+  okunamayanlar = [],
+  basarisizCiftler = [],
+  paket = 0
 }) {
   const mirrorRows = await listMirror({ env, tenant });
   const classified = classifyDrift({ mirrorRows, clusterStates, scannedClusters, scannedPairs });
@@ -396,36 +402,18 @@ async function refreshDrift({
   // ── DIS MUDAHALE VE KESIN DURUM ───────────────────────────────────────────
   //
   // "ConfigMap yok" IKI FARKLI gercegi ortuyordu (uygulama ayakta: biri geri almis; uygulama 0'da: geri alma
-  // bilgisi kayip). 2026-12-11: ConfigMap DURURKEN de deploy acilmis olabilir (biri portal disindan acti) ve
-  // kayit "durdurulmus" kaliyordu; canli replica yalniz ConfigMap yokken okunuyordu. Artik taranan HER portal
-  // satirina canli gozlem yazilir (kesin-durum.cjs): deploy spec / ready ya da namespace'te yok, ConfigMap'teki
-  // onceki replica. Ekran karari bu alanlardan verir.
+  // bilgisi kayip); ConfigMap DURURKEN de deploy acilmis olabilir. 2026-12-11 (paket 25): uygulama baska tipe
+  // tasinmis olabilir (DeploymentConfig -> Argo Rollout; eski nesne silinmis ya da atil), namespace silinmis ya
+  // da okunamamis olabilir. Taranan HER portal satiri icin karar tarama-karari.cjs'te verilir ve aynaya yazilir
+  // (durum_kodu, durum_detay, canli gozlem, ConfigMap'teki onceki replica). Taranamayan (cluster, namespace)
+  // ciftindeki satir da islenir: eskiden "taranmadi" diye sonsuza dek kaliyordu.
   //
-  // ConfigMap yok + pod ayakta satiri SILINMEZ: `resolved_at` isaretlenir, ekranda uyariyla
-  // SCALEX_COZULEN_GOSTERIM_SAAT kadar durur, sonra (bir sonraki taramada) silinir. Olcut `ready >= 1`, `spec`
-  // degil: spec=1 olup pod hic kalkmamis olabilir (imaj, kota); o satir kapanmaz.
-  const liveByKey = new Map(liveStates.map((l) => [keyOf(l), l]));
-  const cmByKey = new Map(clusterStates.map((s) => [keyOf(s), s]));
-  const resolved = [];
-  const changes = [];
+  // "Kapanir" sinifi (portal disindan acilmis / geri alinmis / tasinmis / kaldirilmis) SILINMEZ: `resolved_at`
+  // isaretlenir, ekranda uyariyla SCALEX_COZULEN_GOSTERIM_SAAT kadar durur, sonra (bir sonraki taramada) silinir.
+  const ctx = taramaBaglami({ liveStates, clusterStates, okunamayanlar, basarisizCiftler, paket });
+  const { resolved, changes } = ctx;
   for (const row of classified) {
-    // ── PORTAL KAYNAKLI: drift_status + last_seen_at + canli gozlem ────
-    if (row.source === 'portal' && row.drift !== null) {
-      await portalSatiriniIsle(row, { liveByKey, cmByKey, resolved, changes });
-    }
-
-    // ── CLUSTER KAYNAKLI: last_seen_at (dogal anahtarla) ──────────────
-    // `unknown_to_portal` satirlarinin aynada `id`'si olmayabilir, ama cluster
-    // hala bu is yukunu raporluyorsa `last_seen_at` guncel kalmali. Aksi halde
-    // StoppedPanel'in 7 gunluk "eski" esigi bu satirlari haksiz yere yakalar.
-    if (row.source === 'cluster' && row.onCluster) {
-      await db.query(
-        `UPDATE scalex_state_mirror SET last_seen_at = GETUTCDATE()
-         WHERE env = $1 AND tenant = $2 AND cluster_name = $3
-           AND namespace = $4 AND app_name = $5`,
-        [row.env, row.tenant, row.clusterName, row.namespace, row.appName]
-      );
-    }
+    await satiriIsle(row, ctx);
   }
   if (resolved.length) {
     // `result: 'ok'` — BU BIR ARIZA DEGIL. `scalex_drift_detected` kaydi `fail`
@@ -436,9 +424,8 @@ async function refreshDrift({
     sapmaDenetimi('scalex_drift_resolved', 'ok', JSON.stringify(ozet));
   }
 
-  // SAPMA DEGISIMLERI DENETIME. `missing_on_cluster` ve portal disindan acilma, "birisi portal disindan is
-  // yapmis" tespitidir. YALNIZCA GERCEKTEN DEGISENLER yazilir: her taramada ayni durumu tekrar tekrar
-  // denetime yazmak, gercek degisimi gurultunun icinde kaybederdi.
+  // DURUM DEGISIMLERI DENETIME: yeni uyari / anomali kodlari (kod ile). YALNIZCA GERCEKTEN DEGISENLER yazilir:
+  // her taramada ayni durumu tekrar tekrar denetime yazmak, gercek degisimi gurultunun icinde kaybederdi.
   if (changes.length) {
     const ilk = changes.slice(0, DENETIM_AZAMI);
     const ozet = { env, tenant, scannedClusters, changes: ilk, total: changes.length };
@@ -446,6 +433,56 @@ async function refreshDrift({
   }
   await cozulenleriTemizle({ env, tenant });
   return classified;
+}
+
+/** Tek siniflanmis satir: cluster kaynakli (son gorulme), portal (karar) ya da taranamayan ciftte (karar). */
+async function satiriIsle(row, ctx) {
+  // ── CLUSTER KAYNAKLI: last_seen_at (dogal anahtarla) ──────────────
+  // `unknown_to_portal` satirlarinin aynada `id`'si olmayabilir, ama cluster
+  // hala bu is yukunu raporluyorsa `last_seen_at` guncel kalmali. Aksi halde
+  // StoppedPanel'in 7 gunluk "eski" esigi bu satirlari haksiz yere yakalar.
+  if (row.source === 'cluster' && row.onCluster) {
+    await db.query(
+      `UPDATE scalex_state_mirror SET last_seen_at = GETUTCDATE()
+       WHERE env = $1 AND tenant = $2 AND cluster_name = $3
+         AND namespace = $4 AND app_name = $5`,
+      [row.env, row.tenant, row.clusterName, row.namespace, row.appName]
+    );
+    return;
+  }
+  if (row.source !== 'portal') {
+    return;
+  }
+  // ── PORTAL KAYNAKLI: drift_status + last_seen_at + karar; taranamayan ciftte yalniz karar ──
+  if (row.drift === null) {
+    await taranamayanSatiriIsle(row, ctx);
+    return;
+  }
+  await portalSatiriniIsle(row, ctx);
+}
+
+const okunamayanCifti = (o) => [ciftAnahtari(o.clusterName, o.namespace), o.tipler];
+
+/** Tarama girdilerinin anahtarli hali: canli kayitlar uygulama basina LISTE (paket 25: birden cok nesne). */
+function taramaBaglami({ liveStates, clusterStates, okunamayanlar, basarisizCiftler, paket }) {
+  const ctx = { paket, resolved: [], changes: [] };
+  ctx.liveByKey = new Map();
+  for (const l of liveStates) {
+    const k = keyOf(l);
+    ctx.liveByKey.set(k, [...(ctx.liveByKey.get(k) || []), canliNesne(l)]);
+  }
+  ctx.cmByKey = new Map(clusterStates.map((s) => [keyOf(s), s]));
+  ctx.okunamayan = new Map(okunamayanlar.map(okunamayanCifti));
+  ctx.basarisiz = new Map(basarisizCiftler.map((c) => [ciftAnahtari(c.cluster, c.namespace), c]));
+  return ctx;
+}
+
+function canliNesne(l) {
+  const nesne = { kind: l.kind, name: l.name, spec: l.specReplicas, ready: l.readyReplicas };
+  Object.assign(nesne, { ref: l.ref, gitops: l.gitops, phase: l.phase });
+  nesne.workloadAbsent = l.workloadAbsent;
+  nesne.workloadUnknown = l.workloadUnknown;
+  return nesne;
 }
 
 const DENETIM_AZAMI = 20;
@@ -458,12 +495,13 @@ function sapmaDenetimi(olay, result, detail) {
 
 const satirOzeti = (r) => ({ cluster: r.clusterName, namespace: r.namespace, app: r.appName });
 
-/** Tek portal satiri: sapma durumu, son gorulme, canli gozlem; degisimleri denetim listelerine ekler. */
-async function portalSatiriniIsle(row, { liveByKey, cmByKey, resolved, changes }) {
+/** Tek portal satiri: sapma durumu, son gorulme, tarama karari; degisimleri denetim listelerine ekler. */
+async function portalSatiriniIsle(row, ctx) {
   const k = keyOf(row);
-  const cmYok = row.drift === DRIFT.MISSING_ON_CLUSTER;
-  const { canliGozlem } = require('./kesin-durum.cjs');
-  const gozlem = canliGozlem({ live: liveByKey.get(k), cm: cmByKey.get(k), cmYok });
+  const girdi = { row, cmVar: row.drift !== DRIFT.MISSING_ON_CLUSTER, cm: ctx.cmByKey.get(k) };
+  girdi.canli = ctx.liveByKey.get(k) || [];
+  girdi.okunamayan = ctx.okunamayan.get(ciftAnahtari(row.clusterName, row.namespace)) || [];
+  girdi.paket = ctx.paket;
   const { rowCount } = await db.query(
     `UPDATE scalex_state_mirror
         SET drift_status = $1, last_seen_at = GETUTCDATE(), updated_at = GETUTCDATE()
@@ -477,52 +515,83 @@ async function portalSatiriniIsle(row, { liveByKey, cmByKey, resolved, changes }
       row.id
     ]);
   }
-  await canliGozlemiYaz(row.id, gozlem);
-  if (gozlem.cozuldu === 1) {
-    row.resolvedExternally = true;
-    if (!row.resolvedAt) {
-      resolved.push({ ...satirOzeti(row), ready: gozlem.ready });
-    }
+  await kararIsle(row, require('./tarama-karari.cjs').taramaKarari(girdi), ctx);
+}
+
+/** Taranamayan (namespace hatasi, ulasilamayan cluster) ciftteki satir: sapma ve son gorulme DEGISMEZ. */
+async function taranamayanSatiriIsle(row, ctx) {
+  const ns = ctx.basarisiz.get(ciftAnahtari(row.clusterName, row.namespace));
+  if (!ns) {
     return;
   }
-  if (rowCount > 0 && row.drift !== DRIFT.IN_SYNC) {
-    changes.push({ ...satirOzeti(row), drift: row.drift });
+  const girdi = { row, nsSonucu: { sebep: ns.sebep ?? null }, paket: ctx.paket };
+  await kararIsle(row, require('./tarama-karari.cjs').taramaKarari(girdi), ctx);
+}
+
+/** Karari yazar ve gercek degisimi denetim listesine ekler (kapanir -> resolved, uyari / anomali -> changes). */
+async function kararIsle(row, karar, ctx) {
+  if (!karar) {
+    return;
   }
-  // ConfigMap duruyor ama deploy acilmis: ilk goruldugunde denetime.
-  const acildi = !cmYok && gozlem.spec > 0;
-  if (acildi && !(row.liveSpec > 0)) {
-    changes.push({ ...satirOzeti(row), drift: 'disaridan_acildi', spec: gozlem.spec });
+  await kararYaz(row.id, karar);
+  if (karar.sinif === 'kapanir') {
+    row.resolvedExternally = true;
+  }
+  if (karar.kod === row.durumKodu) {
+    return;
+  }
+  const kayit = { ...satirOzeti(row), kod: karar.kod };
+  if (karar.sinif === 'kapanir' && !row.resolvedAt) {
+    ctx.resolved.push(kayit);
+  }
+  if (karar.sinif === 'uyari' || karar.sinif === 'anomali') {
+    ctx.changes.push(kayit);
   }
 }
 
 /**
- * Taramanin canli gozlemi. ConfigMap'teki onceki replica aynaya alinir: ConfigMap sonra silinse de bilinir.
- * Yoklanmayan satirda (tavan, eski paket) canli alanlar NULL olur ama kapanma isareti AYNEN kalir.
+ * Taramanin karari. ConfigMap'teki onceki replica aynaya alinir: ConfigMap sonra silinse de bilinir. Kapanma
+ * isareti: 1 baslat (ilk an korunur), 0 kaldir, null dokunma (yoklanmayan / okunamayan satir).
  */
-async function canliGozlemiYaz(id, g) {
+async function kararYaz(id, karar) {
+  const g = karar.gozlem;
+  const gozlem = [g.spec, g.ready, g.absent, g.oncekiReplica, g.cozuldu];
   await db.query(
     `UPDATE scalex_state_mirror
         SET live_spec = $2, live_ready = $3, live_absent = $4,
             previous_replicas = COALESCE($5, previous_replicas),
             resolved_at = CASE WHEN $6 = 1 THEN COALESCE(resolved_at, GETUTCDATE())
-                               WHEN $6 = 0 THEN NULL ELSE resolved_at END
+                               WHEN $6 = 0 THEN NULL ELSE resolved_at END,
+            durum_kodu = $7, durum_detay = $8
       WHERE id = $1`,
-    [id, g.spec, g.ready, g.absent, g.oncekiReplica, g.cozuldu]
+    [id, ...gozlem, karar.kod, karar.detay]
   );
 }
 
 /**
- * Kendiliginden kapanan (ConfigMap yok + pod ayakta) ve ekranda kalma suresi dolan kayitlari siler. Kapsam
- * taramanin (ortam, tenant) cifti; suresi dolan ama henuz silinmemis satiri `/stopped` zaten gostermez.
+ * "Kapanir" sinifindaki (portal disindan acilmis / geri alinmis / tasinmis / kaldirilmis) ve ekranda kalma suresi
+ * dolan kayitlari siler; silineni denetime yazar. Kapsam taramanin (ortam, tenant) cifti; suresi dolan ama henuz
+ * silinmemis satiri `/stopped` zaten gostermez.
  */
 async function cozulenleriTemizle({ env, tenant }) {
   const saat = require('./config.cjs').tunable('SCALEX_COZULEN_GOSTERIM_SAAT');
-  await db.query(
+  const { rows = [] } = await db.query(
     `DELETE FROM scalex_state_mirror
+      OUTPUT DELETED.cluster_name, DELETED.namespace, DELETED.app_name, DELETED.durum_kodu
       WHERE env = $1 AND tenant = $2 AND resolved_at IS NOT NULL AND phase <> 'restoring'
         AND resolved_at < DATEADD(hour, -$3, GETUTCDATE())`,
     [env, tenant, saat]
   );
+  if (rows.length) {
+    const silinen = rows.slice(0, DENETIM_AZAMI).map(silinenOzeti);
+    const ozet = { env, tenant, saat, silinen, total: rows.length };
+    sapmaDenetimi('scalex_kayit_kendiliginden_kapandi', 'ok', JSON.stringify(ozet));
+  }
+}
+
+function silinenOzeti(r) {
+  const ozet = { cluster: r.cluster_name, namespace: r.namespace, app: r.app_name };
+  return { ...ozet, kod: r.durum_kodu };
 }
 
 // Cluster'da durdurulmus ama portalda kaydi olmayan bir uygulamayi portala alir

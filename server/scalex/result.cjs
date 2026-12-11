@@ -9,7 +9,7 @@
 // `server/ansible/playbooks/bmw_portal/scalex/scalex_app/VERSION` ile AYNI sayi olmali (test kilitler).
 // Paket AWX'e ELLE kopyalaniyor; bu iki sayinin ayrismasi "portal yeni, AWX eski"
 // durumunun TEK kaniti. Pakette portalin okudugu bir alan degistiginde artirilir.
-const EXPECTED_PACKAGE_VERSION = '24';
+const EXPECTED_PACKAGE_VERSION = '25';
 
 function extractStatsKey(rawArtifacts, key) {
   const a = rawArtifacts || {};
@@ -174,6 +174,45 @@ function parseDetailPairs(detail) {
     }
   }
   return out;
+}
+
+// LIVE degeri: sayi, ya da "-" / bos -> null (bilinmiyor; 0 DEGIL).
+function sayiYaDaNull(v) {
+  if (/^\d+$/.test(String(v ?? ''))) {
+    return Number(v);
+  }
+  return null;
+}
+
+function alanYaDaNull(v) {
+  if (v && v !== '-') {
+    return String(v);
+  }
+  return null;
+}
+
+function okunamayanKaydi(i, d, satirNs) {
+  return { cluster: String(i.cluster || ''), namespace: satirNs(d), tipler: d.unreadable };
+}
+
+/** Tek LIVE satiri -> canli nesne kaydi. */
+function canliSatiri(i, satirNs) {
+  const d = parseDetailPairs(i.detail);
+  const kayit = { cluster: String(i.cluster || ''), namespace: satirNs(d) };
+  kayit.appName = String(i.app || '');
+  kayit.kind = String(i.kind || '-');
+  kayit.name = alanYaDaNull(d.name);
+  // `workload_absent=yes`: hicbir tipte yok (bu da bir CEVAP); `workload_unknown=yes`: okunamayan tip var.
+  kayit.workloadAbsent = d.workload_absent === 'yes';
+  kayit.workloadUnknown = d.workload_unknown === 'yes';
+  kayit.specReplicas = sayiYaDaNull(d.spec);
+  kayit.statusReplicas = sayiYaDaNull(d.status);
+  kayit.readyReplicas = sayiYaDaNull(d.ready);
+  kayit.ref = alanYaDaNull(d.ref);
+  kayit.gitops = alanYaDaNull(d.gitops);
+  kayit.paused = d.paused === 'true';
+  kayit.phase = alanYaDaNull(d.phase);
+  return kayit;
 }
 
 // Kesif isinin sonucu. Ham satirlari ekranin dogrudan kullanabilecegi nesnelere cevirir.
@@ -479,23 +518,23 @@ function extractDiscoveryResult(rawArtifacts) {
     // AYAKTA olabilir (sorun yok, kayit anlamsiz kalmis) ya da 0'DA olabilir (geri
     // alma bilgisi KAYIP — asil bakilmasi gereken durum). Ayirt etmek icin canli
     // replica gerekiyordu.
-    base.live = items
-      .filter((i) => String(i.step) === 'LIVE')
-      .map((i) => {
-        const d = parseDetailPairs(i.detail);
-        return {
-          cluster: String(i.cluster || ''),
-          namespace: satirNs(d),
-          appName: String(i.app || ''),
-          kind: String(i.kind || '-'),
-          // `workload_absent=yes` → uygulama namespace'te YOK (silinmis olabilir).
-          // "Bakamadim" ile karistirilmamali; bu da bir CEVAP.
-          workloadAbsent: d.workload_absent === 'yes',
-          specReplicas: d.spec == null ? null : toInt(d.spec),
-          statusReplicas: d.status == null ? null : toInt(d.status),
-          readyReplicas: d.ready == null ? null : toInt(d.ready)
-        };
-      });
+    // PAKET 25 (2026-12-11): uygulama basina eslesen HER nesne ayri satir (ayni ad ya da Rollout `workloadRef`);
+    // `workload_unknown` = bir tip okunamadi (yetki) ve eslesme yok — "yok" DEGIL. Uygulamasiz (`-`) satir
+    // namespace'te okunamayan tipleri soyler. Eski paketin satirlari ayni alanlarla okunur (ad / ref yok).
+    const canliSatirlari = items.filter((i) => String(i.step) === 'LIVE');
+    base.live = canliSatirlari
+      .filter((i) => String(i.app || '-') !== '-')
+      .map((i) => canliSatiri(i, satirNs));
+    base.okunamayan = canliSatirlari
+      .map((i) => ({ i, d: parseDetailPairs(i.detail) }))
+      .filter(({ d }) => d.unreadable && d.unreadable !== '-')
+      .map(({ i, d }) => okunamayanKaydi(i, d, satirNs));
+    // Taranamayan namespace (`oc project` basarisiz). Paket 25 `namespace=` ve kesinse `reason=` ekler.
+    base.failedPairs = items
+      .filter((i) => String(i.step) === 'NAMESPACE' && normalizeStatus(i.status) === 'FAIL')
+      .map((i) => ({ cluster: String(i.cluster || ''), d: parseDetailPairs(i.detail) }))
+      .filter(({ d }) => d.namespace && d.namespace !== '-')
+      .map(({ cluster, d }) => ({ cluster, namespace: d.namespace, reason: d.reason || null }));
   }
 
   if (base.mode === 'health') {

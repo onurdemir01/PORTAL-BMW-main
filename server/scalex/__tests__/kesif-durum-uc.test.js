@@ -162,6 +162,7 @@ test('KD3 biten state kesfi: sapma tazelenir, defter bir kez', async (t) => {
         previousReplicas: 3,
         phase: 'stopped',
         createdBy: 'ali',
+        createdAt: '2026-11-24T09:00:00Z',
         kind: 'Deployment',
         legacy: false
       }
@@ -194,10 +195,15 @@ test('KD3 biten state kesfi: sapma tazelenir, defter bir kez', async (t) => {
     previousReplicas: 3,
     phase: 'stopped',
     stoppedBy: 'ali',
+    createdAt: '2026-11-24T09:00:00Z',
     workloadKind: 'Deployment',
     legacy: false
   });
   assert.equal(girdi.liveStates[0].namespace, 'diger-ns', 'satir namespace i korunmadi');
+  // Ulasilamayan cluster (c2) is kapsamindaki her namespace icin "taranamadi" cifti olur (paket 25).
+  assert.deepEqual(girdi.basarisizCiftler, [
+    { cluster: 'c2', namespace: 'kart-prod', sebep: 'cluster' }
+  ]);
   await bosalt();
   assert.equal(denetim.length, 1);
   assert.equal(denetim[0].olay, 'scalex_discovery_result');

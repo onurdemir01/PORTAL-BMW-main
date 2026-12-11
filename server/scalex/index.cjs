@@ -796,6 +796,14 @@ async function runScaleXGates({
 // hic baslatilmaz. Kismi kilitle calistirmak, kullaniciya "6 hedefin 4'u gitti"
 // demek olurdu ve kalan iki hedefin kilidi de bizde asili kalirdi.
 async function acquireRestoreLocks({ env, tenant, clusters, namespace, apps }) {
+  // TARAMA ENGELI (paket 25): uygulama baska tipe tasinmis / iki nesnede acik / kaldirilmissa geri alma eski
+  // nesneyi acar ya da bosuna duser. Kilitten ONCE reddedilir (kilit alinmaz, is baslatilmaz).
+  const ayna = await state.listMirror({ env, tenant });
+  const kapsam = { clusters, namespace, apps };
+  const engel = require('./tarama-karari.cjs').geriAlmaEngelleri(ayna, kapsam);
+  if (engel.length) {
+    return { ok: false, busy: [], engel };
+  }
   const acquired = [];
   const busy = [];
   for (const cluster of clusters) {
@@ -824,6 +832,23 @@ async function releaseRestoreLocks(targets) {
       console.warn('[ScaleX] geri alma kilidi birakilamadi:', e.message);
     }
   }
+}
+
+function engelSatiri(r) {
+  const message = `${r.appName}: son tarama geri almanın yanlış olacağını gösteriyor (${r.durumKodu}).`;
+  return { cluster: r.clusterName, namespace: r.namespace, message };
+}
+
+// Kilit alinamadi: tarama engeli (uygulama tasinmis vb.) ya da suren geri alma.
+function geriAlmaRedGovdesi(locking) {
+  if (!locking.engel?.length) {
+    return restoreConflictBody(locking.busy);
+  }
+  const liste = locking.engel.map((e) => `${e.app} (${e.cluster}: ${e.kod})`).join(', ');
+  const message =
+    `Geri alma başlatılmadı: son tarama bu hedeflerde geri almanın yanlış olacağını gösteriyor: ${liste}. ` +
+    'Uygulama başka tipe taşınmış ya da kaldırılmış olabilir; “Şu an durdurulmuş” listesindeki açıklamaya bakın.';
+  return { ok: false, code: 'restore_blocked_by_scan', engel: locking.engel, message };
 }
 
 function restoreConflictBody(busy) {
@@ -2283,7 +2308,7 @@ function initScaleX(app) {
           ? await acquireRestoreLocks({ env, tenant, clusters, namespace, apps })
           : { ok: true, acquired: [] };
       if (!locking.ok) {
-        return res.status(409).json(restoreConflictBody(locking.busy));
+        return res.status(409).json(geriAlmaRedGovdesi(locking));
       }
 
       // ── KAPILAR ─────────────────────────────────────────────────────────────
@@ -2637,9 +2662,15 @@ function initScaleX(app) {
       const visible = await catalog.filterStoppedForUser(all, { env, tenant, user });
       // Yalnizca cluster gercegiyle UYUMLU kayitlar: sapmis bir kaydi geri almaya
       // calismak `STATE;FAIL` ile duserdi ve kullaniciya yalanci bir "denendi" verirdi.
-      const targets = visible.filter((r) => r.driftStatus === 'in_sync');
+      const uyumlu = visible.filter((r) => r.driftStatus === 'in_sync');
+      // TARAMA ENGELI (paket 25): baska tipe tasinmis / iki nesnede acik / kaldirilmis uygulama gruptan ONCE
+      // ayrilir ve ayri soylenir; ayni namespace'teki diger uygulamalarin geri alinmasini engellemez.
+      const { geriAlmaEngeli } = require('./tarama-karari.cjs');
+      const targets = uyumlu.filter((r) => !geriAlmaEngeli(r.durumKodu));
+      const taramaEngeli = uyumlu.filter((r) => geriAlmaEngeli(r.durumKodu)).map(engelSatiri);
       if (!targets.length) {
-        return res.json({ ok: true, launched: [], message: 'Geri alınabilecek kayıt yok.' });
+        const message = 'Geri alınabilecek kayıt yok.';
+        return res.json({ ok: true, launched: [], blocked: taramaEngeli, message });
       }
 
       // (cluster, namespace) basina TEK is: playbook (cluster x uygulama) carpimini
@@ -2660,7 +2691,7 @@ function initScaleX(app) {
       // dugmeyle atlamak mumkundu.
       const launched = [];
       const pendingApproval = [];
-      const blocked = [];
+      const blocked = [...taramaEngeli];
       for (const g of groups.values()) {
         // GRUP BASINA: SMART istisna kurali namespace'e bakabilir; tek bir politika
         // butun gruplara uygulansaydi ekranin soyledigi ile kapinin yaptigi ayrisirdi.
@@ -2716,7 +2747,7 @@ function initScaleX(app) {
           blocked.push({
             cluster: g.cluster,
             namespace: g.namespace,
-            message: restoreConflictBody(groupLock.busy).message
+            message: geriAlmaRedGovdesi(groupLock).message
           });
           continue;
         }
