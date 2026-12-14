@@ -90,6 +90,7 @@ function initOco(app) {
 
   initManuelUclari(router);
   initKayitUclari(router);
+  initDisaAktarimUcu(router);
 
   app.use('/api/oco', router);
   console.log('[OCO] module mounted at /api/oco');
@@ -131,6 +132,31 @@ function initKayitUclari(router, { cek, takvimSatiri } = {}) {
     }
   });
 }
+
+// ── Excel disa aktarim (2026-12-14, server/oco/disa-aktar.cjs) ─────────────────────────────
+// "excel olsun, toplu indirebilelim, statuler sutunlar ayrica olsun, gunlere gore sheet'ler olsun". Ekranin
+// suzulmus satirlari ve Tablo'da secili sutunlar gelir; sunucu dogrular ve .xlsx kurar. Hata govdesi httpStatus ile
+// (nginx 4xx/5xx tuzagi). Kim neyi kac satirla indirdi denetime yazilir.
+function initDisaAktarimUcu(router) {
+  router.post('/disa-aktar.xlsx', (req, res) => {
+    const { kitapOlustur } = require('./disa-aktar.cjs');
+    const sablon = require('./config.cjs').getConfig().webUrlSablonu;
+    let kitap;
+    try {
+      kitap = kitapOlustur(req.body, { sablon });
+    } catch (err) {
+      return res.status(httpStatus(err)).json({ ok: false, message: err.message });
+    }
+    const detail = JSON.stringify({ satir: kitap.satirSayisi, dosya: kitap.ad });
+    require('../audit/index.cjs').auditPortal(req, 'oco_disa_aktar', { detail });
+    res.setHeader('Content-Type', XLSX_TURU);
+    res.setHeader('Content-Disposition', `attachment; filename="${kitap.ad}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.send(kitap.veri);
+  });
+}
+
+const XLSX_TURU = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Takvim onbelleginde ayni OCO (durum metni, etki, iliski icin); okunamazsa null (ayrinti yine doner). */
 async function takvimdeBul(no) {
@@ -251,4 +277,4 @@ function initManuelUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, 
   });
 }
 
-module.exports = { initOco, initManuelUclari, initKayitUclari, _onbellek };
+module.exports = { initOco, initManuelUclari, initKayitUclari, initDisaAktarimUcu, _onbellek };

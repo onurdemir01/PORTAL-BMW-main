@@ -10,7 +10,7 @@ import { fmtDateTime } from '@/utils/datetime';
 import { Chip, DURUM_TON, type OcoRow } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 
-interface Sutun {
+export interface Sutun {
   id: string;
   baslik: string;
   /** Hücre metni (sıralama ve arama aynı değerden). */
@@ -106,6 +106,12 @@ function gizliYaz(ids: string[]) {
   } catch {
     /* gizli pencere / engelli depolama: yalnız hatırlanmaz */
   }
+}
+
+/** İzleyicinin Tablo'da gördüğü sütunlar, Tablo'daki sırayla (Excel indirmesi aynı sütunları kullanır). */
+export function gorunenSutunlar(): readonly Sutun[] {
+  const gizli = gizliOku();
+  return OCO_SUTUNLARI.filter((s) => !gizli.includes(s.id));
 }
 
 interface Siralama {

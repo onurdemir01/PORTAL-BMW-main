@@ -13,6 +13,8 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime } from '@/utils/datetime';
 import { OcoDetay, OcoIlerleme, OcoRozetleri } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
+import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
+import { disaAktarimGovdesi } from '@/components/oco/ocoDisaAktar';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
 import { ocoKayitGetir, type OcoAlan, type OcoKayitYaniti } from '@/components/oco/ocoKayit';
 
@@ -157,7 +159,12 @@ export default function OcoAyrintiSayfasi() {
             <h1 className={`text-lg font-semibold min-w-0 break-words ${BIRINCIL}`}>
               {r.subject || '(başlıksız)'}
             </h1>
-            <span className="ml-auto">
+            <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
+              <OcoExcelDugmesi
+                govde={() => disaAktarimGovdesi([r], `OCO ${no}`, alanlar)}
+                title="Bu OCO'yu tüm alanlarıyla Excel olarak indir"
+                testId="oco-ayrinti-excel"
+              />
               <DisBaglanti url={yanit?.webUrl} />
             </span>
           </div>
