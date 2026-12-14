@@ -6533,12 +6533,12 @@ async function setupTables() {
     { name: 'IX_spk_app', table: 'spa_paket_kurulum', cols: 'namespace, application, zaman' },
     { name: 'IX_spk_job', table: 'spa_paket_kurulum', cols: 'server_id, job_id' },
     // Server Hub toplu is (2026-11-14): yurutucu durumla, ekran / kilit is + host ile, izleme is numarasiyla okur.
+    // OCO ayrinti sayfasi gecmisi OCO numarasina gore, en yeni once okur.
+    { name: 'IX_okg_no', table: 'oco_kayit_gecmis', cols: 'oco_no, id DESC' },
     { name: 'IX_shti_durum', table: 'server_hub_toplu_isler', cols: 'durum, id' },
     { name: 'IX_shto_is', table: 'server_hub_toplu_ogeler', cols: 'is_id, host, sira' },
     { name: 'IX_shto_jvm', table: 'server_hub_toplu_ogeler', cols: 'host, gen, jvm, durum' },
-    { name: 'IX_shto_job', table: 'server_hub_toplu_ogeler', cols: 'awx_server_id, awx_job_id' },
-    // OCO ayrinti sayfasi gecmisi OCO numarasina gore, en yeni once okur.
-    { name: 'IX_okg_no', table: 'oco_kayit_gecmis', cols: 'oco_no, id DESC' }
+    { name: 'IX_shto_job', table: 'server_hub_toplu_ogeler', cols: 'awx_server_id, awx_job_id' }
   ];
   for (const { name, table, cols } of indexes) {
     try {

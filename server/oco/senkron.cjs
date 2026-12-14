@@ -110,10 +110,8 @@ async function degisenleriYaz(db, k, eski) {
 
 /** Parti: once mevcutlar tek sorguda; sonra yeni / degisen paralel, ayni olanlar tek UPDATE. */
 async function partiYaz(db, parti, sayac) {
-  const eskiler = await mevcutlar(
-    db,
-    parti.map((k) => k.oco_no)
-  );
+  const nolar = parti.map((k) => k.oco_no);
+  const eskiler = await mevcutlar(db, nolar);
   const degisti = (k) => eskiler.has(k.oco_no) && eskiler.get(k.oco_no).ozet !== k.ozet;
   const yeniler = parti.filter((k) => !eskiler.has(k.oco_no));
   const degisenler = parti.filter(degisti);
