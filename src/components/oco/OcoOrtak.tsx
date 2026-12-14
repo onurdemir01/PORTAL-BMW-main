@@ -68,7 +68,7 @@ function adimStili(sira: number, simdiki: number, ton: string): AdimStili {
   }
   if (sira === simdiki) {
     const dolgu = `color-mix(in srgb, ${ton} 35%, var(--bg-surface))`;
-    return { renk: metinTonu(ton), dolgu, kalin: 600 };
+    return { dolgu, renk: metinTonu(ton), kalin: 600 };
   }
   return { renk: 'var(--text-muted)', dolgu: 'transparent', kalin: 400 };
 }
