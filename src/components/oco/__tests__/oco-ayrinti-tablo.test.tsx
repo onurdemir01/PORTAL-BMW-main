@@ -6,6 +6,7 @@
 //   OA2 ayrıntı: başlık, rozet, onay adımı (şu anki işaretli), dış bağlantı, "Tüm alanlar" araması
 //   OA3 ayrıntı hataları: bulunamadı / yapılandırılmamış; hata yanıtında da dış bağlantı; "Tekrar dene" yeniden okur
 //   OA4 Tablo: sıralama (aria-sort), sütun gizleme hatırlanır, en az bir sütun kalır; Liste/Takvim seçenekleri yerinde
+//   OA5 sarı durum METİN olarak okunur tonda (--status-warning-text): durum çipi ve geçilmiş onay adımı
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
@@ -13,6 +14,7 @@ import { render } from '@/test/test-utils';
 import OcoTakvimiPage from '@/components/OcoTakvimiPage';
 import OcoAyrintiSayfasi from '@/components/oco/OcoAyrintiSayfasi';
 import { GIZLI_SUTUN_ANAHTARI } from '@/components/oco/OcoTablo';
+import { Chip } from '@/components/oco/OcoOrtak';
 
 const satir = (oco: number, ek: Record<string, unknown> = {}) => ({
   oco,
@@ -184,5 +186,21 @@ describe('OCO Tablo görünümü', () => {
     await waitFor(() => expect(within(yeni).getAllByRole('columnheader')).toHaveLength(1));
     expect(screen.getByRole('radio', { name: 'Liste' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Takvim' })).toBeTruthy();
+  });
+});
+
+describe('OCO durum tonu', () => {
+  it('OA5 sarı durum metni okunur tonda: çip ve geçilmiş adım', async () => {
+    const { unmount } = render(<Chip tone="var(--status-warning)">Kontrol</Chip>);
+    const cip = screen.getByText('Kontrol');
+    expect(cip.style.color).toBe('var(--status-warning-text)');
+    expect(cip.style.borderColor).toBe('var(--status-warning)');
+    unmount();
+    const srm = satir(2, { statusText: 'SRM Test ve Kapama Onayı' });
+    sahteFetch({ ...ayrinti, kayit: srm });
+    uygulama('/oco-takvimi/2');
+    const adimlar = await screen.findByTestId('oco-ilerleme');
+    const gecilen = within(adimlar).getByText('Değişiklik Yönetimi Kontrol Onayı');
+    expect(gecilen.style.color).toBe('var(--status-warning-text)');
   });
 });

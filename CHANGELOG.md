@@ -26,7 +26,9 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Tablo görünümü** (Liste | Takvim | **Tablo**, `?gorunum=tablo`): aynı süzülmüş satırlar sütun sütun.
   - Sıralanabilir başlıklar.
   - Sütun seçici (seçim bu tarayıcıda hatırlanıyor; en az bir sütun kalıyor).
+  - Başlık okunur genişlikte; numara ve tarihler tek satırda.
   - Liste ve Takvim değişmedi.
+- **Okunurluk:** sarı durum çipi ve geçilmiş onay adımı metinde `--status-warning-text` kullanıyor. Gerçek tarayıcıda açık temada 2.21 kontrast ölçüldü; sarı ton dolgu içindir (`src/index.css` notu), çerçeve ve nokta sarı kaldı.
 - **Sonraki adımlar (plan):** OCO servisinden portal DB'ye senkron, kişi / etiket / not, gerçek Excel (günlere göre sayfalar), OCO servisine geri yazma.
 
 ### Added (ScaleX: sahipsiz durum kaydı — cluster'da durum kaydı var, portalda yok, 2026-12-11)

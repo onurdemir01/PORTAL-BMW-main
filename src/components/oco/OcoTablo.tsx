@@ -130,6 +130,17 @@ function ariaSirasi(s: Sutun, siralama: Siralama): 'ascending' | 'descending' | 
   return YONLER[Number(siralama.artan)];
 }
 
+/** Başlık okunur genişlikte kalır; numara ve tarihler (sıralanabilir sütunlar) tek satırda. */
+function hucreSinifi(s: Sutun): string {
+  if (s.id === 'subject') {
+    return 'min-w-[16rem]';
+  }
+  if (s.sira) {
+    return 'whitespace-nowrap';
+  }
+  return '';
+}
+
 interface HucreProps {
   s: Sutun;
   r: OcoRow;
@@ -231,7 +242,7 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
             {sirali.map((r) => (
               <tr key={r.oco} className="border-t border-[var(--border-subtle)] align-top">
                 {gorunen.map((s) => (
-                  <td key={s.id} className={`px-2 py-1.5 ${BIRINCIL}`}>
+                  <td key={s.id} className={`px-2 py-1.5 ${hucreSinifi(s)} ${BIRINCIL}`}>
                     <Hucre s={s} r={r} />
                   </td>
                 ))}

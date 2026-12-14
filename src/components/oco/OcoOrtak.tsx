@@ -54,12 +54,21 @@ interface AdimStili {
   kalin: number;
 }
 
+/**
+ * Durum tonunun METIN karsiligi (2026-12-14, gercek tarayicida 2.21 olculdu): sari / kirmizi ton IKON ve DOLGU
+ * icindir, metin olarak AA altinda kalir; metin icin -text tokeni var (src/index.css notu). Digerleri aynen.
+ */
+export function metinTonu(ton: string): string {
+  return ton.replace(/^var\(--status-(warning|danger)\)$/, 'var(--status-$1-text)');
+}
+
 function adimStili(sira: number, simdiki: number, ton: string): AdimStili {
   if (sira < simdiki) {
-    return { renk: ton, dolgu: ton, kalin: 400 };
+    return { renk: metinTonu(ton), dolgu: ton, kalin: 400 };
   }
   if (sira === simdiki) {
-    return { renk: ton, dolgu: `color-mix(in srgb, ${ton} 35%, var(--bg-surface))`, kalin: 600 };
+    const dolgu = `color-mix(in srgb, ${ton} 35%, var(--bg-surface))`;
+    return { dolgu, renk: metinTonu(ton), kalin: 600 };
   }
   return { renk: 'var(--text-muted)', dolgu: 'transparent', kalin: 400 };
 }
@@ -133,10 +142,11 @@ export function Chip({
   tone?: string;
   title?: string;
 }>) {
+  const metin = metinTonu(tone || 'var(--text-muted)');
   return (
     <span
       className="text-[10px] px-1.5 py-0.5 rounded-full border whitespace-nowrap"
-      style={{ color: tone || 'var(--text-muted)', borderColor: tone || 'var(--border-subtle)' }}
+      style={{ color: metin, borderColor: tone || 'var(--border-subtle)' }}
       title={title}
     >
       {children}
