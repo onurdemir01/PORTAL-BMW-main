@@ -19,7 +19,10 @@ const { initKayitUclari } = require('../index.cjs');
 const SUTUNLAR = ['konu', 'durum', 'etki', 'surec', 'pcab', 'iliski', 'plan_bas', 'plan_bit'];
 SUTUNLAR.push('ger_bas', 'ger_bit', 'acilis');
 
-/** Bellekte oco_kayit + gecmis; sorgulari kaydeder. */
+/**
+ * Bellekte oco_kayit + gecmis; sorgulari kaydeder.
+ * @param {(alan: string) => void} [gecmisYaz]
+ */
 function sahteDb(gecmisYaz = () => {}) {
   const tablo = new Map();
   const gecmis = [];
