@@ -501,6 +501,15 @@ function guncelle(secici, uygula) {
 }
 
 sahte('db/index.cjs', {
+  transaction: async (work) => {
+    const ayna = structuredClone(sim.kayit.ayna);
+    try {
+      return await work(require('../../../db/index.cjs'));
+    } catch (err) {
+      sim.kayit.ayna = ayna;
+      throw err;
+    }
+  },
   query: async (sql, params = []) => {
     const metin = duz(sql);
     for (const [desen, isle] of [...SORGULAR, ...AYAR_SORGULARI, ...UZLASTIRICI_SORGULARI]) {
@@ -666,7 +675,10 @@ sahte('scalex/state.cjs', {
     }
   },
   refreshDrift: async () => ({ updated: 0 }),
-  adopt: async (t) => t,
+  adopt: async (t) => {
+    sim.kayit.ayna.set(aynaAnahtari(t), { ...t, phase: 'scaled_down', driftStatus: 'in_sync' });
+    return t;
+  },
   classifyDrift: () => 'in_sync'
 });
 /** Aynaya "portaldan durdurulmus" bir uygulama koyar (geri alma kurgulari icin). */

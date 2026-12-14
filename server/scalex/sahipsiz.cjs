@@ -59,8 +59,8 @@ async function temizle({ env, tenant, ciftler, taramaAni }) {
 }
 
 /** Portala alinan kayit buradan silinir. */
-async function sil({ env, tenant, clusterName, namespace, appName }) {
-  await db().query(SIL_SQL, [env, tenant, clusterName, namespace, appName]);
+async function sil({ env, tenant, clusterName, namespace, appName }, executor) {
+  await executor.query(SIL_SQL, [env, tenant, clusterName, namespace, appName]);
 }
 
 // Istemci alani = DB kolonu (ayniysa tek ad).

@@ -2581,7 +2581,7 @@ function initScaleX(app) {
           status: 400
         });
       }
-      const row = await state.adopt({
+      const kayit = {
         env,
         tenant,
         clusterName: clusters[0],
@@ -2594,13 +2594,15 @@ function initScaleX(app) {
         // kisi" olarak gosteriyor.
         stoppedBy: user.username,
         adoptedBy: user.username
+      };
+      const row = await db.transaction(async (tx) => {
+        const adopted = await state.adopt(kayit, tx);
+        await require('./sahipsiz.cjs').sil(kayit, tx);
+        return adopted;
       });
       auditPortal(req, 'scalex_adopt', {
         detail: JSON.stringify({ env, tenant, cluster: clusters[0], namespace, appName })
       });
-      // Portala alinan kayit "sahipsiz durum kaydi" listesinden duser (sahipsiz.cjs).
-      const kapsam = { env, tenant, namespace, clusterName: clusters[0] };
-      await require('./sahipsiz.cjs').sil({ appName, ...kapsam });
       res.json({ ok: true, item: row });
     })
   );
