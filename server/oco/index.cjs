@@ -207,26 +207,27 @@ function initEkBilgiUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen,
       .split(',')
       .filter(Boolean);
     if (nolar.length > EK_TOPLU_AZAMI) {
-      return hata(res, 400, `En çok ${EK_TOPLU_AZAMI} OCO birlikte sorulabilir.`);
+      return hata(res, HTTP_GECERSIZ, `En çok ${EK_TOPLU_AZAMI} OCO birlikte sorulabilir.`);
     }
     try {
       return res.json({ ok: true, ozet: await ek.topluOzet(db(), nolar) });
     } catch (err) {
-      return hata(res, 503, `Ek bilgiler okunamadı: ${err.message}`);
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgiler okunamadı: ${err.message}`);
     }
   });
 
   router.get('/kayit/:no/ek', async (req, res) => {
     const no = ocoNo(req);
     if (!no) {
-      return hata(res, 400, 'OCO numarası yalnızca rakamlardan oluşmalıdır.');
+      return hata(res, HTTP_GECERSIZ, 'OCO numarası yalnızca rakamlardan oluşmalıdır.');
     }
     try {
       const u = kim(req);
-      const ekler = (await ek.listele(db(), no)).map((o) => disaVer(o, u));
-      return res.json({ ok: true, ekler, roller: ek.ROLLER });
+      const kayitlar = await ek.listele(db(), no);
+      const ekler = kayitlar.map((o) => disaVer(o, u));
+      return res.json({ ekler, ok: true, roller: ek.ROLLER });
     } catch (err) {
-      return hata(res, 503, `Ek bilgiler okunamadı: ${err.message}`);
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgiler okunamadı: ${err.message}`);
     }
   });
 
@@ -234,18 +235,18 @@ function initEkBilgiUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen,
     const no = ocoNo(req);
     const v = ek.dogrula(req.body);
     if (!no || v.hata) {
-      return hata(res, 400, v.hata || 'OCO numarası yalnızca rakamlardan oluşmalıdır.');
+      return hata(res, HTTP_GECERSIZ, v.hata || 'OCO numarası yalnızca rakamlardan oluşmalıdır.');
     }
     try {
       const u = kim(req);
       const r = await ek.ekle(db(), no, v, u?.username || null);
       if (r.hata) {
-        return hata(res, 400, r.hata);
+        return hata(res, HTTP_GECERSIZ, r.hata);
       }
       iz(req, 'oco_ek_ekle', { ocoNo: no, tur: v.tur, id: r.kayit.id });
       return res.json({ ok: true, ek: disaVer(r.kayit, u) });
     } catch (err) {
-      return hata(res, 503, `Ek bilgi kaydedilemedi: ${err.message}`);
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgi kaydedilemedi: ${err.message}`);
     }
   });
 
@@ -253,19 +254,17 @@ function initEkBilgiUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen,
   async function yetkiliKayit(req, res) {
     const id = ek.idCoz(req.params.id);
     if (!id) {
-      hata(res, 400, 'Geçersiz kayıt kimliği.');
+      hata(res, HTTP_GECERSIZ, 'Geçersiz kayıt kimliği.');
       return null;
     }
     const mevcut = await ek.getir(db(), id);
     if (!mevcut) {
-      hata(res, 404, 'Kayıt bulunamadı (silinmiş olabilir).', { yok: true });
+      hata(res, HTTP_BULUNAMADI, 'Kayıt bulunamadı (silinmiş olabilir).', { yok: true });
       return null;
     }
     const u = kim(req);
     if (!ek.yetkili(mevcut, u)) {
-      hata(res, 403, 'Bu kaydı yalnız ekleyen kişi ya da yönetici değiştirebilir.', {
-        yetkisiz: true
-      });
+      hata(res, HTTP_YETKISIZ, YETKISIZ_MESAJI, { yetkisiz: true });
       return null;
     }
     return { id, mevcut, u };
@@ -279,13 +278,13 @@ function initEkBilgiUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen,
       }
       const v = ek.dogrula({ ...req.body, tur: k.mevcut.tur });
       if (v.hata) {
-        return hata(res, 400, v.hata);
+        return hata(res, HTTP_GECERSIZ, v.hata);
       }
       const o = await ek.guncelle(db(), k.id, v, k.u?.username || null);
       iz(req, 'oco_ek_guncelle', { ocoNo: k.mevcut.ocoNo, tur: v.tur, id: k.id });
       return res.json({ ok: true, ek: disaVer(o, k.u) });
     } catch (err) {
-      return hata(res, 503, `Ek bilgi güncellenemedi: ${err.message}`);
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgi güncellenemedi: ${err.message}`);
     }
   });
 
@@ -299,13 +298,17 @@ function initEkBilgiUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen,
       iz(req, 'oco_ek_sil', { ocoNo: k.mevcut.ocoNo, tur: k.mevcut.tur, id: k.id });
       return res.json({ ok: true, id: k.id });
     } catch (err) {
-      return hata(res, 503, `Ek bilgi silinemedi: ${err.message}`);
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgi silinemedi: ${err.message}`);
     }
   });
 }
 
 /** Liste / Tablo tek istekte en cok bu kadar OCO'nun ek bilgisini sorar. */
 const EK_TOPLU_AZAMI = 2000;
+const HTTP_GECERSIZ = 400;
+const HTTP_YETKISIZ = 403;
+const HTTP_SERVIS_YOK = 503;
+const YETKISIZ_MESAJI = 'Bu kaydı yalnız ekleyen kişi ya da yönetici değiştirebilir.';
 
 // ── Elle eklenen olaylar (2026-11-17, server/oco/manuel.cjs) ─────────────────────────
 // Servis listesinden AYRI uc: /calendar onbellegine girmez (yazinca hemen gorunsun) ve OCO

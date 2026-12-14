@@ -59,17 +59,34 @@ import OcoTakvimYapragi from '@/components/oco/OcoTakvimYapragi';
 import OcoTablo from '@/components/oco/OcoTablo';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { kapsamMetni } from '@/components/oco/ocoDisaAktar';
-import {
-  ekEslesir,
-  ekleriBirlestir,
-  ekNolari,
-  ekOzetGetir,
-  type EkOzetleri
-} from '@/components/oco/ocoEkBilgi';
+import * as Ek from '@/components/oco/ocoEkBilgi';
 
 // Liste ile takvim yapragi ayni tipi, ayni gun anahtarini kullanir (tek kaynak: oco/).
 export type { OcoRow };
 export { gunAnahtari };
+
+/** Ek bilgi özetini okur (2026-12-14); okunamazsa null ("okunamadı" ≠ "yok"). */
+type OzetYazici = (o: Ek.EkOzetleri | null) => void;
+
+async function ekOzetYukle(rows: readonly OcoRow[], alive: () => boolean, yaz: OzetYazici) {
+  const o = await Ek.ekOzetGetir(Ek.ekNolari(rows));
+  if (alive()) {
+    yaz(o);
+  }
+}
+
+function numaraEslesir(r: OcoRow, q: string): boolean {
+  if (r.manuel) {
+    return String(r.manuel.ocoNo || '').includes(q) || 'manuel'.includes(q);
+  }
+  return String(r.oco).includes(q);
+}
+
+/** Arama: numara, başlık, durum, açıklama; 2026-12-14'ten beri etiket ve kişi adı da. */
+function satirEslesir(r: OcoRow, q: string): boolean {
+  const metinler = [r.subject, r.statusText, r.explanation].map((m) => m.toLowerCase());
+  return numaraEslesir(r, q) || metinler.some((m) => m.includes(q)) || Ek.ekEslesir(r.ek, q);
+}
 
 /** Gorunum secimi (2026-11-13, takvim yapragi; 2026-12-14 tablo): URL'de ?gorunum=takvim|tablo (paylasilabilir),
  *  yoksa izleyicinin son secimi (localStorage), yoksa LISTE. */
@@ -195,17 +212,9 @@ export default function OcoTakvimiPage() {
   const manuelRows = useMemo(() => (manuel?.olaylar || []).map(manueldenSatira), [manuel]);
   const hamRows = useMemo(() => [...servisRows, ...manuelRows], [servisRows, manuelRows]);
   // Ek bilgiler (2026-12-14, kişi / etiket / not): tek istekte, satırlara özet olarak eklenir (rozet, Tablo, Excel).
-  const [ekOzet, setEkOzet] = useState<EkOzetleri | null>({});
-  useAsyncEffect(
-    async (alive) => {
-      const o = await ekOzetGetir(ekNolari(hamRows));
-      if (alive()) {
-        setEkOzet(o);
-      }
-    },
-    [hamRows]
-  );
-  const rows = useMemo(() => ekleriBirlestir(hamRows, ekOzet), [hamRows, ekOzet]);
+  const [ekOzet, setEkOzet] = useState<Ek.EkOzetleri | null>({});
+  useAsyncEffect((alive) => ekOzetYukle(hamRows, alive, setEkOzet), [hamRows]);
+  const rows = useMemo(() => Ek.ekleriBirlestir(hamRows, ekOzet), [hamRows, ekOzet]);
   // GORUNMEZ SUZGEC YOK (dogrulama bulgusu): Manuel secenegi elle olay kalmayinca kaybolur; secim
   // 'manuel' kalsaydi hicbir sekme secili gorunmeden tum OCO'lar gizlenirdi. O durumda Tumu gecerli.
   const iliski = iliskiSecim === 'manuel' && manuelRows.length === 0 ? 'tumu' : iliskiSecim;
@@ -259,16 +268,7 @@ export default function OcoTakvimiPage() {
     if (!q) {
       return ilk;
     }
-    return ilk.filter(
-      (r) =>
-        (r.manuel
-          ? String(r.manuel.ocoNo || '').includes(q) || 'manuel'.includes(q)
-          : String(r.oco).includes(q)) ||
-        r.subject.toLowerCase().includes(q) ||
-        r.statusText.toLowerCase().includes(q) ||
-        r.explanation.toLowerCase().includes(q) ||
-        ekEslesir(r.ek, q)
-    );
+    return ilk.filter((r) => satirEslesir(r, q));
   }, [rows, sorgu, iliski]);
 
   const bugun = gunAnahtari(new Date().toISOString());

@@ -7,24 +7,15 @@ import React, { useState } from 'react';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { fmtDateTime } from '@/utils/datetime';
 import { Chip } from '@/components/oco/OcoOrtak';
-import {
-  ekKaydet,
-  ekSil,
-  type EkTur,
-  type EkYaniti,
-  type OcoEk
-} from '@/components/oco/ocoEkBilgi';
+import { ekKaydet, ekSil } from '@/components/oco/ocoEkBilgi';
+import type { EkTur, EkYaniti, OcoEk } from '@/components/oco/ocoEkBilgi';
 
 const ODAK = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
 const SOLUK = 'text-[var(--text-muted)]';
 const GIRDI = `h-8 px-2.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] ${ODAK}`;
 const DUGME = `inline-flex items-center gap-1 h-8 px-2.5 text-xs rounded-lg border border-[var(--accent)] text-[var(--accent)] disabled:opacity-40 ${ODAK}`;
 const BOLUM_ADI: Record<EkTur, string> = { kisi: 'Kişiler', etiket: 'Etiketler', not: 'Notlar' };
-const YER_TUTUCU: Record<EkTur, string> = {
-  kisi: 'ad soyad',
-  etiket: 'ör. gece-bakimi',
-  not: 'not'
-};
+const YER_TUTUCU: Record<EkTur, string> = { kisi: 'ad soyad', etiket: 'gece-bakimi', not: 'not' };
 
 /** İşlem sonucu: başarıda null, değilse sunucunun mesajı. */
 function sonucHatasi(r: EkYaniti, varsayilan: string): string | null {
@@ -42,6 +33,12 @@ interface Props {
   yenile: () => void;
 }
 
+interface SatirProps {
+  ek: OcoEk;
+  hataYaz: (h: string | null) => void;
+  yenile: () => void;
+}
+
 function Kimlik({ ek }: Readonly<{ ek: OcoEk }>) {
   const yazildi = ek.serviseYazildiAt;
   return (
@@ -53,12 +50,13 @@ function Kimlik({ ek }: Readonly<{ ek: OcoEk }>) {
   );
 }
 
-function SilDugmesi({ ek, sonra }: Readonly<{ ek: OcoEk; sonra: (h: string | null) => void }>) {
+function SilDugmesi({ ek, hataYaz, yenile }: Readonly<SatirProps>) {
   if (!ek.duzenleyebilir) {
     return null;
   }
   const sil = async () => {
-    sonra(sonucHatasi(await ekSil(ek.id), 'Silinemedi.'));
+    hataYaz(sonucHatasi(await ekSil(ek.id), 'Silinemedi.'));
+    yenile();
   };
   return (
     <button
@@ -73,7 +71,7 @@ function SilDugmesi({ ek, sonra }: Readonly<{ ek: OcoEk; sonra: (h: string | nul
   );
 }
 
-function Satir({ ek, sonra }: Readonly<{ ek: OcoEk; sonra: (h: string | null) => void }>) {
+function Satir({ ek, hataYaz, yenile }: Readonly<SatirProps>) {
   return (
     <li className="flex flex-wrap items-center gap-2 text-xs">
       {ek.tur === 'kisi' && <Chip tone="var(--accent)">{ek.rol}</Chip>}
@@ -84,7 +82,7 @@ function Satir({ ek, sonra }: Readonly<{ ek: OcoEk; sonra: (h: string | null) =>
         </span>
       )}
       <Kimlik ek={ek} />
-      <SilDugmesi ek={ek} sonra={sonra} />
+      <SilDugmesi ek={ek} hataYaz={hataYaz} yenile={yenile} />
     </li>
   );
 }
@@ -93,14 +91,15 @@ interface FormProps {
   no: string;
   tur: EkTur;
   roller: readonly string[];
-  sonra: (h: string | null) => void;
+  hataYaz: (h: string | null) => void;
+  yenile: () => void;
 }
 
-function EkleFormu({ no, tur, roller, sonra }: Readonly<FormProps>) {
+function EkleFormu({ no, tur, roller, hataYaz, yenile }: Readonly<FormProps>) {
   const [deger, setDeger] = useState('');
   const [rol, setRol] = useState(roller[0] || '');
   const [mesgul, setMesgul] = useState(false);
-  const gonder = async (e: React.FormEvent) => {
+  const gonder = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     setMesgul(true);
     const r = await ekKaydet(no, { tur, rol, deger });
@@ -108,7 +107,8 @@ function EkleFormu({ no, tur, roller, sonra }: Readonly<FormProps>) {
     if (r.ok) {
       setDeger('');
     }
-    sonra(sonucHatasi(r, 'Kaydedilemedi.'));
+    hataYaz(sonucHatasi(r, 'Kaydedilemedi.'));
+    yenile();
   };
   const etiket = `${BOLUM_ADI[tur]}: yeni`;
   return (
@@ -157,10 +157,6 @@ function EkleFormu({ no, tur, roller, sonra }: Readonly<FormProps>) {
 
 export default function OcoEkBilgiler({ no, ekler, roller, yenile }: Readonly<Props>) {
   const [hata, setHata] = useState<string | null>(null);
-  const sonra = (h: string | null) => {
-    setHata(h);
-    yenile();
-  };
   const turler: EkTur[] = ['kisi', 'etiket', 'not'];
   return (
     <div className="space-y-4" data-testid="oco-ek-bilgiler">
@@ -182,10 +178,10 @@ export default function OcoEkBilgiler({ no, ekler, roller, yenile }: Readonly<Pr
             </h2>
             <ul className="space-y-1">
               {bolum.map((e) => (
-                <Satir key={e.id} ek={e} sonra={sonra} />
+                <Satir key={e.id} ek={e} hataYaz={setHata} yenile={yenile} />
               ))}
             </ul>
-            <EkleFormu no={no} tur={tur} roller={roller} sonra={sonra} />
+            <EkleFormu no={no} tur={tur} roller={roller} hataYaz={setHata} yenile={yenile} />
           </section>
         );
       })}

@@ -2391,7 +2391,7 @@
       {
         "tur": "portal",
         "ad": "OCO Takvimi > Olay ekle/düzenle/sil (POST/PUT/DELETE /api/oco/manuel)",
-        "dosya": "server/oco/index.cjs:218",
+        "dosya": "server/oco/index.cjs:348",
         "nasil": "INSERT (oco/manuel.cjs:152), UPDATE (:164), DELETE (:171); düzenleme/silme yalnız ekleyen ya da Admin",
         "ne_zaman": "Kullanıcı elle olay eklediğinde/değiştirdiğinde",
         "uzerinden": "server/oco/manuel.cjs"
@@ -2400,7 +2400,7 @@
     "okuyanlar": [
       {
         "ad": "OCO Takvimi liste ve takvim görünümü (GET /api/oco/manuel)",
-        "dosya": "server/oco/index.cjs:208",
+        "dosya": "server/oco/index.cjs:338",
         "uzerinden": "server/oco/manuel.cjs"
       }
     ],
@@ -2427,7 +2427,7 @@
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası (GET /api/oco/kayit/:no): senkron zamanı; servis okunamazsa son senkron",
-        "dosya": "server/oco/index.cjs:113",
+        "dosya": "server/oco/index.cjs:114",
         "uzerinden": "server/oco/senkron.cjs"
       }
     ],
@@ -2454,7 +2454,7 @@
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası Geçmiş sekmesi (GET /api/oco/kayit/:no; en yeni 100)",
-        "dosya": "server/oco/index.cjs:113",
+        "dosya": "server/oco/index.cjs:114",
         "uzerinden": "server/oco/senkron.cjs"
       }
     ],
@@ -2472,7 +2472,7 @@
       {
         "tur": "portal",
         "ad": "OCO ayrıntı sayfası > Ek bilgiler (POST /api/oco/kayit/:no/ek, PUT/DELETE /api/oco/ek/:id)",
-        "dosya": "server/oco/index.cjs:233",
+        "dosya": "server/oco/index.cjs:234",
         "nasil": "INSERT / UPDATE / DELETE (oco/ek-bilgi.cjs); düzenleme/silme yalnız ekleyen ya da Admin; her işlem denetime",
         "ne_zaman": "Kullanıcı kişi, etiket ya da not eklediğinde/değiştirdiğinde",
         "uzerinden": "server/oco/ek-bilgi.cjs"
