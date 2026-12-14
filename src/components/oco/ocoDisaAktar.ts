@@ -9,6 +9,7 @@ import { ocoKopya } from '@/components/oco/ocoNumara';
 import { OCO_ADIMLARI, type OcoRow } from '@/components/oco/OcoOrtak';
 import { gorunenSutunlar, type Sutun } from '@/components/oco/OcoTablo';
 import type { OcoAlan } from '@/components/oco/ocoKayit';
+import { donemBasligi, donemSiniri, type Donem } from '@/components/oco/ocoDonem';
 
 type TarihAlani = 'plannedStart' | 'plannedEnd' | 'actualStart' | 'actualEnd' | 'openedAt';
 const TARIHLER = new Set(['plannedStart', 'plannedEnd', 'actualStart', 'actualEnd', 'openedAt']);
@@ -39,23 +40,35 @@ function satir(r: OcoRow, sutunlar: readonly Sutun[]) {
   return { ...govde, ek: { ...ek, notlar }, ocoNo: ocoKopya(r) || '' };
 }
 
-/** Excel'in "Bilgi" sayfasındaki kapsam satırı: hangi süzgeçle indirildi. */
-export function kapsamMetni(sorgu: string, iliski: string): string {
+/** Excel'in "Bilgi" sayfasındaki kapsam satırı: hangi dönem ve süzgeçle indirildi. */
+export function kapsamMetni(sorgu: string, iliski: string, donem?: Donem): string {
   const parcalar = [`İlişki: ${ILISKI[iliski] ?? iliski}`];
+  if (donem) {
+    parcalar.unshift(`Dönem: ${donemBasligi(donem)}`);
+  }
   if (sorgu.trim()) {
     parcalar.push(`Arama: "${sorgu.trim()}"`);
   }
   return parcalar.join(' · ');
 }
 
-export function disaAktarimGovdesi(rows: Satirlar, kapsam: string, alanlar: Alanlar = []) {
+interface GovdeSecenegi {
+  /** Tek OCO'da servisin tüm alanları (Alanlar sayfası). */
+  alanlar?: Alanlar;
+  /** Ekrandaki dönem: Bilgi sayfası ve dosya adı. */
+  donem?: Donem;
+}
+
+export function disaAktarimGovdesi(rows: Satirlar, kapsam: string, secenek: GovdeSecenegi = {}) {
+  const alanlar = secenek.alanlar || [];
   const sutunlar = gorunenSutunlar();
   const basliklar = sutunlar.map((s) => ({ id: s.id, baslik: s.baslik }));
   const satirlar = rows.map((r) => satir(r, sutunlar));
   const ekAlanlar = alanlar.map((a) => ({ path: a.path, value: a.value ?? '' }));
   const tzDakika = -new Date().getTimezoneOffset();
   const govde = { satirlar, kapsam, tzDakika, sutunlar: basliklar };
-  return { ...govde, durumSirasi: OCO_ADIMLARI, alanlar: ekAlanlar };
+  const donem = secenek.donem && donemSiniri(secenek.donem);
+  return { ...govde, donem, durumSirasi: OCO_ADIMLARI, alanlar: ekAlanlar };
 }
 
 function dosyaAdi(r: Response): string {

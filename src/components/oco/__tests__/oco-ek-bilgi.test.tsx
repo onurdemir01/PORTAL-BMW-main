@@ -104,7 +104,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('OCO ek bilgileri', () => {
   it('OE1 rozetler, Tablo sütunları, aramada etiket ve kişi', async () => {
-    uygulama('/oco-takvimi?gorunum=tablo');
+    uygulama('/oco-takvimi?gorunum=tablo&ay=2099-01');
     const tablo = await screen.findByTestId('oco-tablo');
     await waitFor(() => expect(within(tablo).getByText('Onaylayan: Örnek Kişi')).toBeTruthy());
     const basliklar = within(tablo)
@@ -119,7 +119,7 @@ describe('OCO ek bilgileri', () => {
   });
 
   it('OE1b liste satırında etiket, kişi ve not rozetleri', async () => {
-    uygulama('/oco-takvimi?gorunum=liste');
+    uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
     expect(await screen.findByText('#gece')).toBeTruthy();
     expect(screen.getByText('1 kişi').getAttribute('title')).toBe('Onaylayan: Örnek Kişi');
     expect(screen.getByText('2 not')).toBeTruthy();
@@ -151,7 +151,7 @@ describe('OCO ek bilgileri', () => {
 
   it('OE3 ek bilgiler okunamazsa liste görünür ve söylenir', async () => {
     ozetCevabi = { ok: false, message: 'db yok' };
-    uygulama('/oco-takvimi?gorunum=liste');
+    uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
     expect(await screen.findByTestId('oco-ek-okunamadi')).toBeTruthy();
     expect(screen.getAllByTestId('oco-no-baglanti').length).toBeGreaterThan(0);
   });

@@ -118,7 +118,7 @@ function uygulama(giris: string) {
 describe('OCO Excel', () => {
   it('OX1 ekrandaki liste ve Tablo sütunları gider; dosya sunucunun adıyla', async () => {
     globalThis.localStorage.setItem(GIZLI_SUTUN_ANAHTARI, JSON.stringify(['impactText']));
-    uygulama('/oco-takvimi?gorunum=tablo');
+    uygulama('/oco-takvimi?gorunum=tablo&ay=2099-01');
     await screen.findByTestId('oco-tablo');
     fireEvent.change(screen.getByPlaceholderText(/ara/), { target: { value: 'konu 2' } });
     fireEvent.click(screen.getByTestId('oco-excel'));
@@ -136,7 +136,8 @@ describe('OCO Excel', () => {
     expect(s.baslik).toBe('konu 2');
     expect(s.ek).toEqual({ kisiler: [], etiketler: [], notlar: [] });
     expect(g.durumSirasi).toEqual(OCO_ADIMLARI);
-    expect(g.kapsam).toBe('İlişki: Tümü · Arama: "konu 2"');
+    expect(g.kapsam).toBe('Dönem: Ocak 2099 · İlişki: Tümü · Arama: "konu 2"');
+    expect(g.donem).toEqual({ bas: '2099-01-01', son: '2099-01-31' });
     expect(Number.isInteger(g.tzDakika)).toBe(true);
   });
 
@@ -146,7 +147,7 @@ describe('OCO Excel', () => {
       basliklar: {},
       govde: { ok: false, message: 'Sütun listesi geçersiz.' }
     };
-    const { unmount } = uygulama('/oco-takvimi?gorunum=liste');
+    const { unmount } = uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
     const dugme = await screen.findByTestId('oco-excel');
     await waitFor(() => expect((dugme as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(dugme);
@@ -156,7 +157,7 @@ describe('OCO Excel', () => {
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/çok büyük/));
     expect(kaydedilen).toHaveLength(0);
     unmount();
-    uygulama('/oco-takvimi?gorunum=liste');
+    uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
     await screen.findByTestId('oco-excel');
     fireEvent.change(screen.getByPlaceholderText(/ara/), { target: { value: 'eşleşmeyen' } });
     expect((screen.getByTestId('oco-excel') as HTMLButtonElement).disabled).toBe(true);

@@ -11,8 +11,8 @@
 //  * Geçmiş için YENİ SUNUCU ÇAĞRISI YOK: API'nin döndürdüğü kadarı. Görünen dönem servisin en
 //    eski kaydından önceyse bu SÖYLENİR; boş günler "OCO yok" gibi okunmasın.
 //  * Dar ekranda ay ızgarası yerine gün gün ajanda (yatay kaydırma yok).
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import { fmtDate } from '@/utils/datetime';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
 import { DURUM_TON, OcoDetay, OcoRozetleri, saat, type OcoRow } from '@/components/oco/OcoOrtak';
@@ -25,7 +25,6 @@ import {
   anahtardanTarih,
   ayIzgarasi,
   gunAnahtari,
-  gunEkle,
   geceYarisiMi,
   gunlereYay,
   haftaGunleri,
@@ -34,9 +33,24 @@ import {
   tasmaBol,
   type TakvimOgesi
 } from '@/components/oco/takvimIzgara';
+import OcoDonemSecici from '@/components/oco/OcoDonemSecici';
+import { donemSiniri, type Donem } from '@/components/oco/ocoDonem';
 
-type Kip = 'ay' | 'hafta';
 type Secim = { tur: 'gun'; gun: string } | { tur: 'oco'; oco: number; gun: string } | null;
+type SecimYazici = (s: Secim) => void;
+// HAFTA DUZENI (2026-12-15, takvim artik Hafta'da aciliyor): dar gun sutununda saat + PCAB ustte, numara ve baslik
+// altta TAM genislikte (yan yana sikisinca harf harf kiriliyordu). Ay hucresinde tek satir, kirpilir.
+const OGE_DUZENI = ['', 'flex-wrap'];
+const OGE_METNI = ['min-w-0 truncate', 'min-w-0 basis-full order-last break-words'];
+type DonemYazici = (d: Donem) => void;
+type Tetik = { current: HTMLElement | null };
+
+/** Gezinme paneli kapatır (odak tıklanan düğmede kalır, tetikleyici unutulur), sonra dönemi değiştirir. */
+function kapat(d: Donem, tetik: Tetik, yaz: SecimYazici, degistir: DonemYazici) {
+  tetik.current = null;
+  yaz(null);
+  degistir(d);
+}
 type Oge = TakvimOgesi<OcoRow>;
 
 /** Dar ekran (< sm). matchMedia yoksa (test/eski tarayıcı) geniş varsayılır. */
@@ -112,16 +126,14 @@ export interface OcoTakvimYapragiProps {
   eksik: boolean;
   /** Bugünün gün anahtarı (test için dışarıdan verilebilir). */
   bugun: string;
+  /** Ekrandaki dönem (2026-12-15): sayfa tutar; Liste ve Tablo ile aynı, Excel onu indirir. */
+  donem: Donem;
+  onDonemDegis: (d: Donem) => void;
 }
 
-export default function OcoTakvimYapragi({
-  rows,
-  tumRows,
-  eksik,
-  bugun
-}: Readonly<OcoTakvimYapragiProps>) {
-  const [kip, setKip] = useState<Kip>('ay');
-  const [odak, setOdak] = useState<Date>(() => anahtardanTarih(bugun));
+export default function OcoTakvimYapragi(props: Readonly<OcoTakvimYapragiProps>) {
+  const { rows, tumRows, eksik, bugun, donem, onDonemDegis: degistir } = props;
+  const { kip, odak } = donem;
   const [secim, setSecimHam] = useState<Secim>(null);
   const dar = useDarEkran();
   const panelBaslik = useRef<HTMLHeadingElement>(null);
@@ -149,11 +161,6 @@ export default function OcoTakvimYapragi({
     odakGeriVer.current = true;
     setSecimHam(null);
   };
-  /** Gezinme paneli kapattı: odak zaten tıklanan gezinme düğmesinde kalır, tetikleyici unutulur. */
-  const paneliBirak = () => {
-    tetikleyici.current = null;
-    setSecimHam(null);
-  };
 
   useEffect(() => {
     if (secim) {
@@ -176,23 +183,8 @@ export default function OcoTakvimYapragi({
   const ay = useMemo(() => ayIzgarasi(odak.getFullYear(), odak.getMonth()), [odak]);
   const hafta = useMemo(() => haftaGunleri(odak), [odak]);
 
-  const baslik =
-    kip === 'ay'
-      ? `${AY_ADLARI[odak.getMonth()]} ${odak.getFullYear()}`
-      : (() => {
-          const a = hafta[0].tarih;
-          const b = hafta[6].tarih;
-          return a.getMonth() === b.getMonth()
-            ? `${a.getDate()} – ${b.getDate()} ${AY_ADLARI[b.getMonth()]} ${b.getFullYear()}`
-            : `${a.getDate()} ${AY_ADLARI[a.getMonth()]} – ${b.getDate()} ${AY_ADLARI[b.getMonth()]} ${b.getFullYear()}`;
-        })();
-
-  const git = (yon: -1 | 1) => {
-    paneliBirak();
-    setOdak((d) =>
-      kip === 'ay' ? new Date(d.getFullYear(), d.getMonth() + yon, 1) : gunEkle(d, 7 * yon)
-    );
-  };
+  /** Dönem değişince (gezinme ya da kip) açık panel kapanır; odak tıklanan düğmede kalır. */
+  const gezin = useCallback((d: Donem) => kapat(d, tetikleyici, setSecimHam, degistir), [degistir]);
 
   // GECMIS NOTU: gorunen donemin basi, servisten gelen EN ESKI tarihli kayittan once mi?
   const enEski = useMemo(() => {
@@ -205,12 +197,7 @@ export default function OcoTakvimYapragi({
     }
     return m;
   }, [tumRows]);
-  const donemBasi =
-    kip === 'ay' ? tarihAnahtari(new Date(odak.getFullYear(), odak.getMonth(), 1)) : hafta[0].gun;
-  const donemSonu =
-    kip === 'ay'
-      ? tarihAnahtari(new Date(odak.getFullYear(), odak.getMonth() + 1, 0))
-      : hafta[6].gun;
+  const { bas: donemBasi, son: donemSonu } = donemSiniri(donem);
   const servisOncesi = !!enEski && donemBasi < enEski;
   const donemdeOgeVar = useMemo(() => {
     for (const k of gunler.keys()) {
@@ -245,7 +232,7 @@ export default function OcoTakvimYapragi({
         data-testid="oco-takvim-oge"
         data-devam={o.devam ? '1' : undefined}
         data-secili={secili ? '1' : undefined}
-        className="w-full text-left rounded px-1 py-0.5 text-[11px] leading-tight flex items-baseline gap-1 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        className={`w-full text-left rounded px-1 py-0.5 text-[11px] leading-tight flex ${OGE_DUZENI[Number(ayrinti)]} items-baseline gap-1 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]`}
         style={{
           borderLeft: `3px solid ${ton}`,
           background: `color-mix(in srgb, ${ton} 10%, var(--bg-surface))`,
@@ -258,7 +245,7 @@ export default function OcoTakvimYapragi({
         <span className="tabular-nums shrink-0" style={{ color: 'var(--text-muted)' }}>
           {zaman}
         </span>
-        <span className={`min-w-0 ${ayrinti ? 'break-words' : 'truncate'}`}>
+        <span className={OGE_METNI[Number(ayrinti)]}>
           <span className="font-medium">{ocoEtiket(r)}</span> {r.subject || '(başlıksız)'}
         </span>
         {r.pcabRequired && (
@@ -569,91 +556,9 @@ export default function OcoTakvimYapragi({
     );
   };
 
-  const navDugme =
-    'inline-flex items-center justify-center h-8 px-2 text-xs rounded-lg border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
-  const navStil = {
-    borderColor: 'var(--border)',
-    background: 'var(--bg-surface)',
-    color: 'var(--text-primary)'
-  };
-  const birim = kip === 'ay' ? 'ay' : 'hafta';
-
   return (
     <div className="space-y-3" data-testid="oco-takvim">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => git(-1)}
-          aria-label={`Önceki ${birim}`}
-          title={`Önceki ${birim}`}
-          className={navDugme}
-          style={navStil}
-        >
-          <ChevronLeftIcon className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            paneliBirak();
-            setOdak(anahtardanTarih(bugun));
-          }}
-          className={navDugme}
-          style={navStil}
-        >
-          Bugün
-        </button>
-        <button
-          type="button"
-          onClick={() => git(1)}
-          aria-label={`Sonraki ${birim}`}
-          title={`Sonraki ${birim}`}
-          className={navDugme}
-          style={navStil}
-        >
-          <ChevronRightIcon className="h-4 w-4" />
-        </button>
-        <h2
-          ref={takvimBaslik}
-          tabIndex={-1}
-          className="text-base font-semibold focus:outline-none"
-          style={{ color: 'var(--text-primary)' }}
-          aria-live="polite"
-          data-testid="oco-takvim-baslik"
-        >
-          {baslik}
-        </h2>
-        <div
-          role="radiogroup"
-          aria-label="Takvim aralığı"
-          className="flex gap-1 rounded-lg p-0.5 w-fit ml-auto"
-          style={{ background: 'var(--bg-elevated)' }}
-        >
-          {(
-            [
-              { id: 'ay', label: 'Ay' },
-              { id: 'hafta', label: 'Hafta' }
-            ] as const
-          ).map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={kip === s.id}
-              onClick={() => {
-                paneliBirak();
-                setKip(s.id);
-              }}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${kip === s.id ? 'shadow-sm' : ''}`}
-              style={{
-                background: kip === s.id ? 'var(--bg-surface)' : 'transparent',
-                color: kip === s.id ? 'var(--text-primary)' : 'var(--text-muted)'
-              }}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <OcoDonemSecici donem={donem} onDegis={gezin} bugun={bugun} baslikRef={takvimBaslik} />
 
       {(servisOncesi || (eksik && !donemdeOgeVar)) && (
         <div

@@ -5,6 +5,7 @@
 //       secili sutunlar + Aciklama + (sablon varsa) OCO sisteminde; tarih gercek tarih, OCO no sayi
 //   DA2 dogrulama: sutunsuz / gecersiz sutun / cok satir -> 400; gecersiz gun -> Tarihsiz; gecersiz saat farki -> 0
 //   DA3 uc: basarida .xlsx eki + denetim (kim, kac satir); hatada JSON govde
+//   DA5 ekrandaki donem (2026-12-15): Bilgi'de 'Donem' satiri, dosya adi donemle; gecersiz donem (ters, bicimsiz) yok sayilir
 //   DA4 ek bilgiler: Kisiler / Etiketler / Notlar uzun bicimde (OCO no sayi, not zamani gercek tarih); kayit yoksa sayfa yok
 'use strict';
 const { test, before, after } = require('node:test');
@@ -189,6 +190,31 @@ test('DA4 ek bilgi sayfalari; kayit yoksa sayfa yok', { skip: !PY && 'python3 yo
     'ek bilgisi olmayan kitapta bos sayfa'
   );
 });
+
+test(
+  'DA5 ekrandaki donem: Bilgi satiri ve dosya adi; gecersiz donem yok sayilir',
+  { skip: !PY && 'python3 yok' },
+  () => {
+    const g = govde();
+    g.donem = { bas: '2026-12-14', son: '2026-12-20' };
+    const k = kitapOlustur(g);
+    assert.equal(k.ad, 'oco-takvimi_2026-12-14_2026-12-20.xlsx');
+    const bilgi = oku(k.veri).sayfalar.Bilgi.map((r) => Object.values(r));
+    assert.deepEqual(bilgi[2], ['Dönem', '2026-12-14 – 2026-12-20']);
+    for (const kotu of [
+      { bas: '2026-12-20', son: '2026-12-14' },
+      { bas: 'x', son: '2026-12-14' },
+      'hafta'
+    ]) {
+      assert.equal(girdiAl({ ...govde(), donem: kotu }).donem, null, JSON.stringify(kotu));
+    }
+    assert.match(
+      kitapOlustur(govde()).ad,
+      /^oco-takvimi_\d{12}\.xlsx$/,
+      'donemsiz kitap zaman damgasini kaybetti'
+    );
+  }
+);
 
 test('DA2 dogrulama ve guvenli varsayilanlar', () => {
   const kod = (g) => {

@@ -86,7 +86,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('OCO ayrıntı', () => {
   it('OA1 OCO numarası ayrıntıya gider; kopyalama ayrı; satır açılmaz', async () => {
     sahteFetch(ayrinti);
-    uygulama('/oco-takvimi?gorunum=liste');
+    uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
     const baglanti = (await screen.findAllByTestId('oco-no-baglanti')).find(
       (a) => a.textContent === '#2'
     )!;
@@ -148,7 +148,7 @@ describe('OCO ayrıntı', () => {
 describe('OCO Tablo görünümü', () => {
   it('OA4 sıralama, sütun gizleme hatırlanır, en az bir sütun kalır', async () => {
     sahteFetch(ayrinti);
-    const { unmount } = uygulama('/oco-takvimi?gorunum=tablo');
+    const { unmount } = uygulama('/oco-takvimi?gorunum=tablo&ay=2099-01');
     const tablo = await screen.findByTestId('oco-tablo');
     const ilkSutun = () =>
       within(tablo)
@@ -170,7 +170,7 @@ describe('OCO Tablo görünümü', () => {
       'impactText'
     ]);
     unmount();
-    uygulama('/oco-takvimi?gorunum=tablo');
+    uygulama('/oco-takvimi?gorunum=tablo&ay=2099-01');
     const yeni = await screen.findByTestId('oco-tablo');
     expect(within(yeni).queryByRole('columnheader', { name: /Etki/ })).toBeNull();
     // Hepsini gizlemeye calis: son sutun kalir.

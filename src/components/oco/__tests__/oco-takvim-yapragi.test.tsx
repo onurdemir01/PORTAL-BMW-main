@@ -221,6 +221,8 @@ const yanit = (rows: unknown[], ek: Record<string, unknown> = {}) => {
 const hucre = (gun: string) =>
   document.querySelector(`[data-testid="oco-takvim-hucre"][data-gun="${gun}"]`) as HTMLElement;
 const bugunKey = () => tarihAnahtari(new Date());
+// Ay gorunumu testleri (2026-12-15'ten beri varsayilan Hafta): bu ayi URL'den acar.
+const ayAdresi = () => `/oco-takvimi?gorunum=takvim&ay=${bugunKey().slice(0, 7)}`;
 
 beforeEach(() => {
   try {
@@ -232,6 +234,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('TY5 görünüm seçimi', () => {
+  it('takvim varsayılanı Hafta (2026-12-15, ekrandaki hafta)', async () => {
+    yanit([satir(1)]);
+    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    expect(await screen.findByTestId('oco-takvim-hafta')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Hafta' }).getAttribute('aria-checked')).toBe('true');
+    // Sayim Liste ile ayni dili konusur: ekrandaki donem + suzgec.
+    expect(screen.getByText(/Bu dönemde \d+ OCO · süzgeçle 1 \/ 1/)).toBeTruthy();
+  });
+
   it('varsayılan LİSTE; takvim yaprağı yok', async () => {
     yanit([satir(1)]);
     render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi'] });
@@ -285,7 +296,7 @@ describe('TY4/TY7 takvim yaprağı', () => {
       satir(4, { plannedStart: bugunSaat(11) }),
       satir(5, { plannedStart: bugunSaat(12) })
     ]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim');
     await screen.findAllByTestId('oco-takvim-oge');
     const h = hucre(bugunKey());
@@ -317,7 +328,7 @@ describe('TY4/TY7 takvim yaprağı', () => {
     const s = new Date(pzt.getFullYear(), pzt.getMonth(), pzt.getDate() + 1, 22).toISOString();
     const e = new Date(pzt.getFullYear(), pzt.getMonth(), pzt.getDate() + 3, 4).toISOString();
     yanit([satir(7, { plannedStart: s, plannedEnd: e }), satir(8, { plannedStart: null })]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim');
     fireEvent.click(screen.getByRole('radio', { name: 'Hafta' }));
     const ogeler = screen.getAllByRole('button', { name: /^OCO 7,/ });
@@ -331,7 +342,7 @@ describe('TY4/TY7 takvim yaprağı', () => {
 
   it('hafta görünümü başlangıç-bitiş saatlerini gösterir', async () => {
     yanit([satir(1, { plannedStart: bugunSaat(10), plannedEnd: bugunSaat(12, 0, 30) })]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim');
     fireEvent.click(screen.getByRole('radio', { name: 'Hafta' }));
     expect(screen.getAllByTestId('oco-takvim-gun')).toHaveLength(7);
@@ -342,7 +353,7 @@ describe('TY4/TY7 takvim yaprağı', () => {
 describe('TY9 klavye: odak geri dönüşü, Escape, seçili işareti, +N adı', () => {
   it('öğe -> Kapat: odak tetikleyen öğeye döner; seçili öğe aria-pressed', async () => {
     yanit([satir(1, { plannedStart: bugunSaat(8) }), satir(2, { plannedStart: bugunSaat(9) })]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim');
     await screen.findAllByTestId('oco-takvim-oge');
     const oge = within(hucre(bugunKey())).getByRole('button', { name: /^OCO 2,/ });
@@ -363,7 +374,7 @@ describe('TY9 klavye: odak geri dönüşü, Escape, seçili işareti, +N adı', 
   });
   it('+N -> günün listesi -> öğe -> Escape: odak ilk tetikleyiciye (+N) döner', async () => {
     yanit([1, 2, 3, 4, 5].map((n) => satir(n, { plannedStart: bugunSaat(7 + n) })));
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim');
     await screen.findAllByTestId('oco-takvim-oge');
     const h = hucre(bugunKey());
@@ -386,7 +397,7 @@ describe('TY9 klavye: odak geri dönüşü, Escape, seçili işareti, +N adı', 
   });
   it("tetikleyici DOM'dan kalkmışsa odak takvim başlığına", async () => {
     yanit([satir(1, { plannedStart: null })]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim-tarihsiz');
     const oge = within(screen.getByTestId('oco-takvim-tarihsiz')).getByRole('button');
     oge.focus();
@@ -396,7 +407,7 @@ describe('TY9 klavye: odak geri dönüşü, Escape, seçili işareti, +N adı', 
     fireEvent.click(
       within(screen.getByTestId('oco-takvim-panel')).getByRole('button', { name: /Kapat/ })
     );
-    expect(document.activeElement).toBe(screen.getByTestId('oco-takvim-baslik'));
+    expect(document.activeElement).toBe(screen.getByTestId('oco-donem-baslik'));
   });
 });
 
@@ -411,7 +422,7 @@ describe('TY10 dar ekran ajandası boş metni', () => {
   it('süzgeç ayın OCO\'larını gizliyorsa "süzgece uyan OCO yok"', async () => {
     darEkran();
     yanit([satir(1, { subject: 'nginx yenileme' })]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim-ajanda');
     await screen.findAllByTestId('oco-takvim-oge');
     fireEvent.change(screen.getByLabelText('OCO takviminde ara'), {
@@ -424,7 +435,7 @@ describe('TY10 dar ekran ajandası boş metni', () => {
   it('servisin en eski kaydından önceki ay: kesin "OCO yok" demez', async () => {
     darEkran();
     yanit([satir(1)]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim-ajanda');
     await screen.findAllByTestId('oco-takvim-oge');
     fireEvent.click(screen.getByRole('button', { name: 'Önceki ay' }));
@@ -436,7 +447,7 @@ describe('TY10 dar ekran ajandası boş metni', () => {
   it('liste eksikse "görünen OCO yok (liste eksik olabilir)"', async () => {
     darEkran();
     yanit([satir(1)], { truncated: true });
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim-ajanda');
     await screen.findAllByTestId('oco-takvim-oge');
     fireEvent.click(screen.getByRole('button', { name: 'Sonraki ay' }));
@@ -447,7 +458,7 @@ describe('TY10 dar ekran ajandası boş metni', () => {
   it('gerçekten boş ay (servis kapsıyor, süzgeç yok, eksik değil): "Bu ayda OCO yok."', async () => {
     darEkran();
     yanit([satir(1)]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim-ajanda');
     await screen.findAllByTestId('oco-takvim-oge');
     fireEvent.click(screen.getByRole('button', { name: 'Sonraki ay' }));
@@ -461,7 +472,7 @@ describe('TY6 süzgeçler takvime de uygulanır', () => {
       satir(1, { subject: 'nginx yenileme', iliski: ['acan'] }),
       satir(2, { subject: 'jboss yaması', iliski: ['sorumlu'] })
     ]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim');
     await screen.findAllByTestId('oco-takvim-oge');
     expect(screen.getAllByTestId('oco-takvim-oge')).toHaveLength(2);
@@ -481,16 +492,16 @@ describe('TY8 geçmiş', () => {
   it('servisin en eski kaydından önceki ay boş değil "kayıt yok" notu gösterir; Bugün geri getirir', async () => {
     // En eski kayit 40 gun once: bu ay ve gecen ay notsuz (40 gun > bir ay), iki ay oncesi notlu.
     yanit([satir(1), satir(2, { plannedStart: bugunSaat(10, -40) })]);
-    render(<OcoTakvimiPage />, { initialEntries: ['/oco-takvimi?gorunum=takvim'] });
+    render(<OcoTakvimiPage />, { initialEntries: [ayAdresi()] });
     await screen.findByTestId('oco-takvim');
     await screen.findAllByTestId('oco-takvim-oge');
-    const baslik = screen.getByTestId('oco-takvim-baslik').textContent;
+    const baslik = screen.getByTestId('oco-donem-baslik').textContent;
     expect(screen.queryByTestId('oco-takvim-gecmis-notu')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Önceki ay' }));
     fireEvent.click(screen.getByRole('button', { name: 'Önceki ay' }));
-    expect(screen.getByTestId('oco-takvim-baslik').textContent).not.toBe(baslik);
+    expect(screen.getByTestId('oco-donem-baslik').textContent).not.toBe(baslik);
     expect(screen.getByTestId('oco-takvim-gecmis-notu').textContent).toMatch(/en eski OCO/);
     fireEvent.click(screen.getByRole('button', { name: 'Bugün' }));
-    expect(screen.getByTestId('oco-takvim-baslik').textContent).toBe(baslik);
+    expect(screen.getByTestId('oco-donem-baslik').textContent).toBe(baslik);
   });
 });

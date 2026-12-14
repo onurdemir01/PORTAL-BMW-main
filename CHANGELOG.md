@@ -4,6 +4,25 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (OCO Takvimi: ekrandaki hafta — Liste, Takvim, Tablo ve Excel aynı dönem, 2026-12-15)
+
+- **İstek:** Ekrandaki haftanın verisi çıkarılsın.
+- **Dönem seçici** (`oco/OcoDonemSecici.tsx`) Liste, Takvim ve Tablo'nun üstünde:
+  - ‹ önceki · Bugün · sonraki › ile başlık ("14 – 20 Aralık 2026") ve Hafta / Ay seçimi.
+  - **Varsayılan bu hafta**; takvim artık Hafta görünümünde açılıyor.
+  - Ay'dan Hafta'ya geçişte, ekrandaki ay bugünü içeriyorsa bugünün haftası açılıyor.
+- **Üç görünüm aynı dönemi gösteriyor:**
+  - Penceresi dönemle **kesişen** OCO dahil: önceki haftada başlayıp bu haftaya taşan da görünüyor; gece yarısı biten pencere ertesi güne taşmıyor (takvimle aynı kural).
+  - **Tarihsiz** OCO'lar her dönemde görünüyor.
+  - Listedeki "Geçen haftanın OCO'larını göster / 7 gün daha / Geçmişi gizle" kalktı; yerini ‹ aldı.
+- **Excel ekrandaki dönemi indiriyor:**
+  - Bilgi sayfasında "Dönem" satırı var.
+  - Dosya adı dönemle: `oco-takvimi_2026-12-14_2026-12-20.xlsx`.
+  - Kapsam metni "Dönem: …" ile başlıyor.
+- **Hafta takviminde OCO kartı okunuyor:** saat ve PCAB üstte, numara ve başlık altta tam genişlikte (dar gün sütununda harf harf kırılıyordu). Takvimin sayım satırı da Liste gibi "Bu dönemde N OCO · süzgeçle …" diyor.
+- **Paylaşılabilir adres:** `?hafta=YYYY-MM-DD` ya da `?ay=YYYY-MM`. Geçersiz tarih (ör. 2099-13-45) bu haftaya düşüyor; sessizce başka güne kaymıyor.
+- **Dönem mantığı** saf modülde (`oco/ocoDonem.ts`) ve birim testli.
+
 ### Removed (OCO Takvimi: elle olay — "Olay ekle", 2026-12-15)
 
 - **İstek:** "Olay ekle" olmasın.
