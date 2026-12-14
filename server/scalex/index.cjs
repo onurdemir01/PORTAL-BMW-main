@@ -2574,13 +2574,7 @@ function initScaleX(app) {
       // `previousReplicas` KULLANICIDAN GELIR ve "geri alinca kac replica olacak"
       // sorusunun cevabidir — uydurma bir sayi, geri almayi sessizce YANLIS yapardi.
       // Sinirli ve tam sayi olmasi sart; makul bir ust sinirin disi reddedilir.
-      const prevRaw = req.body?.previousReplicas;
-      const prev = Number(prevRaw);
-      if (!Number.isInteger(prev) || prev < 0 || prev > 1000) {
-        throw Object.assign(new Error('previousReplicas 0-1000 arası tam sayı olmalı.'), {
-          status: 400
-        });
-      }
+      const prev = replicaDegeri(req.body?.previousReplicas);
       const row = await state.adopt({
         env,
         tenant,

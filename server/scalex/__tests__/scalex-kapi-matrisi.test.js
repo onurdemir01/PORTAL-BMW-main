@@ -913,6 +913,30 @@ test('KM12c portala alma sahipsiz durum kaydini listeden dusurur', async (t) => 
   assert.match(sil[0], /app_name = \$5/);
 });
 
+test('KM12d portala alma yalniz sayisal replica kabul eder ve sifiri korur', async (t) => {
+  sim.konsoluSustur(t);
+  sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
+  const govde = {
+    env: 'prod',
+    tenant: 't1',
+    namespace: 'odeme',
+    clusters: ['c1'],
+    appName: 'api'
+  };
+  for (const previousReplicas of [null, '', '0', false, [], 1.5, -1, 1001, undefined]) {
+    const r = await sim.istek('POST', '/api/scalex/adopt', { ...govde, previousReplicas });
+    assert.equal(r.status, 400, JSON.stringify({ previousReplicas, yanit: r.json }));
+  }
+  assert.equal(sim.kayit.ayna.size, 0);
+  assert.equal(
+    sim.kayit.digerSql.some((q) => q.startsWith('DELETE FROM scalex_sahipsiz_durum')),
+    false
+  );
+  const gecerli = await sim.istek('POST', '/api/scalex/adopt', { ...govde, previousReplicas: 0 });
+  assert.equal(gecerli.status, 200, gecerli.metin);
+  assert.equal(gecerli.json.item.previousReplicas, 0);
+});
+
 // ── SONUC CIKTIYI BEKLEMEZ ───────────────────────────────────────────────────
 test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam ile, bir kez', async (t) => {
   sim.konsoluSustur(t);
