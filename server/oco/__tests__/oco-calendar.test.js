@@ -302,7 +302,7 @@ test('OC9: OCO numarasi ayrintiya gider, KOPYALANABILIR; ikisi de satiri acmaz',
       .join(LF)
   );
   // 2026-12-14 (kullanici: "OCO no'ya tiklayinca ilgili OCO'ya gitmeli"): numara AYRINTIYA GIDER, kopyalama yanindaki
-  // dugmede KALIR. Ikisi de ORTAK bilesende (OcoOrtak.tsx OcoNumarasi): liste, takvim, tablo ve ayrinti ayni davranir.
+  // dugmede KALIR. Ikisi de ORTAK bilesende (oco/OcoNumarasi.tsx): liste, takvim, tablo ve ayrinti ayni davranir.
   assert.match(
     kod,
     /<OcoNumarasi r=\{r\} \/>/,
@@ -310,7 +310,7 @@ test('OC9: OCO numarasi ayrintiya gider, KOPYALANABILIR; ikisi de satiri acmaz',
   );
   const ortak = flatten(
     fs.readFileSync(
-      path.join(__dirname, '..', '..', '..', 'src', 'components', 'oco', 'OcoOrtak.tsx'),
+      path.join(__dirname, '..', '..', '..', 'src', 'components', 'oco', 'OcoNumarasi.tsx'),
       'utf8'
     )
   );
@@ -341,6 +341,12 @@ test('OC9: OCO numarasi ayrintiya gider, KOPYALANABILIR; ikisi de satiri acmaz',
     ortak,
     /const yayilmayiDurdur = \(e: React\.SyntheticEvent\) => e\.stopPropagation\(\)/
   );
+  // Kopyalama dugmesi de satiri acmaz (sarmalayicida sahte rol yok; her etkilesimli oge kendisi durdurur).
+  const kopya = ortak.slice(
+    ortak.indexOf('function KopyalaDugmesi'),
+    ortak.indexOf('export function OcoNumarasi')
+  );
+  assert.match(kopya, /yayilmayiDurdur\(e\);/, 'kopyalama tiklamasi satiri aciyor');
   // <button> ICINDE <button> GECERSIZ HTML: satir acici artik role="button" bir div.
   assert.match(
     kod,

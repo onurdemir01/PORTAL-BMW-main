@@ -2,38 +2,51 @@
 //
 // Kullanıcı: "OCO no'ya tıklayınca ilgili OCO'ya gitmeli". Liste, Takvim ve Tablo'daki numara buraya getirir.
 // Görsel dil takvimle aynı: rozetler (OcoRozetleri), ayrıntı (OcoDetay) ve onay adımları (OcoIlerleme) ortak
-// bileşenlerden gelir; bir yerde değişen her yerde değişir. "Tüm alanlar" servisin döndürdüğü her alanı gösterir
-// (incelemek için: hangi alan var, ne değer taşıyor). Sayfa salt okunur; ek bilgiler ve geçmiş sonraki adımlar.
+// bileşenlerden gelir; bir yerde değişen her yerde değişir. Hata kutusu portalın ortak LoadError'ı (yeniden dene ile).
+// "Tüm alanlar" servisin döndürdüğü her alanı gösterir (hangi alan var, ne değer taşıyor). Sayfa salt okunur.
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-  ArrowLeftIcon,
-  ArrowTopRightOnSquareIcon,
-  ClockIcon,
-  ExclamationTriangleIcon
-} from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ArrowTopRightOnSquareIcon, ClockIcon } from '@heroicons/react/24/outline';
+import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime } from '@/utils/datetime';
-import { OcoDetay, OcoIlerleme, OcoNumarasi, OcoRozetleri } from '@/components/oco/OcoOrtak';
+import { OcoDetay, OcoIlerleme, OcoRozetleri } from '@/components/oco/OcoOrtak';
+import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
 import { ocoKayitGetir, type OcoAlan, type OcoKayitYaniti } from '@/components/oco/ocoKayit';
 
-const KUTU = 'text-[12px] rounded-lg px-3 py-2 border flex items-start gap-2';
-const SEKMELER = [
-  { id: 'ozet', ad: 'Özet' },
-  { id: 'alanlar', ad: 'Tüm alanlar' }
-] as const;
-const SEKME_STILI = [
-  { background: 'transparent', color: 'var(--text-muted)' },
-  { background: 'var(--bg-surface)', color: 'var(--text-primary)' }
-];
+const ODAK = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
+const SOLUK = 'text-[var(--text-muted)]';
+const IKINCIL = 'text-[var(--text-secondary)]';
+const BIRINCIL = 'text-[var(--text-primary)]';
+const SEKMELER = ['ozet', 'alanlar'] as const;
+type Sekme = (typeof SEKMELER)[number];
+const SEKME_ADI: Record<Sekme, string> = { ozet: 'Özet', alanlar: 'Tüm alanlar' };
+const SECILI_SEKME = `bg-[var(--bg-surface)] ${BIRINCIL}`;
+const SEKME_SINIFI = [SOLUK, SECILI_SEKME];
+const BASLIK_HUCRESI = `text-left font-medium px-2 py-1.5 ${IKINCIL}`;
 
 function hataMetni(y: OcoKayitYaniti, no: string): string {
   if (y.bulunamadi) {
     return `OCO ${no} servis kaydında bulunamadı.`;
   }
   return y.message || 'OCO okunamadı.';
+}
+
+type Yazici = (y: OcoKayitYaniti | null) => void;
+
+async function kayitYukle(no: string, alive: () => boolean, yaz: Yazici) {
+  yaz(null);
+  let y: OcoKayitYaniti;
+  try {
+    y = await ocoKayitGetir(no);
+  } catch (e) {
+    y = { ok: false, message: (e as Error).message };
+  }
+  if (alive()) {
+    yaz(y);
+  }
 }
 
 function DisBaglanti({ url }: Readonly<{ url?: string | null }>) {
@@ -46,12 +59,7 @@ function DisBaglanti({ url }: Readonly<{ url?: string | null }>) {
       target="_blank"
       rel="noopener noreferrer"
       data-testid="oco-dis-baglanti"
-      className="inline-flex items-center gap-1 h-8 px-2.5 text-xs rounded-lg border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-      style={{
-        borderColor: 'var(--accent)',
-        background: 'var(--bg-surface)',
-        color: 'var(--accent)'
-      }}
+      className={`inline-flex items-center gap-1 h-8 px-2.5 text-xs rounded-lg border border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] ${ODAK}`}
     >
       <ArrowTopRightOnSquareIcon aria-hidden="true" className="h-3.5 w-3.5" /> OCO sisteminde aç
     </a>
@@ -59,12 +67,8 @@ function DisBaglanti({ url }: Readonly<{ url?: string | null }>) {
 }
 
 function alanEslesir(a: OcoAlan, q: string): boolean {
-  return (
-    a.path.toLowerCase().includes(q) ||
-    String(a.value ?? '')
-      .toLowerCase()
-      .includes(q)
-  );
+  const deger = String(a.value ?? '').toLowerCase();
+  return a.path.toLowerCase().includes(q) || deger.includes(q);
 }
 
 interface AlanlarProps {
@@ -78,66 +82,36 @@ function TumAlanlar({ alanlar, kirpildi }: Readonly<AlanlarProps>) {
   const gorunen = useMemo(() => alanlar.filter((a) => !q || alanEslesir(a, q)), [alanlar, q]);
   return (
     <div className="space-y-2" data-testid="oco-tum-alanlar">
-      <div
-        className="flex flex-wrap items-center gap-2 text-[11px]"
-        style={{ color: 'var(--text-muted)' }}
-      >
+      <div className={`flex flex-wrap items-center gap-2 text-[11px] ${SOLUK}`}>
         <input
           value={aranan}
           onChange={(e) => setAranan(e.target.value)}
           placeholder="alan adı ya da değerde ara"
           aria-label="Alanlarda ara"
-          className="h-8 px-2.5 text-xs rounded-lg border min-w-[16rem]"
-          style={{
-            borderColor: 'var(--border)',
-            background: 'var(--bg-surface)',
-            color: 'var(--text-primary)'
-          }}
+          className={`h-8 px-2.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] min-w-[16rem] ${BIRINCIL}`}
         />
         <span>
           {gorunen.length} / {alanlar.length} alan
           {kirpildi && ' · liste kırpıldı (çok fazla alan)'}
         </span>
       </div>
-      <div
-        className="overflow-x-auto rounded-xl border"
-        style={{ borderColor: 'var(--border-subtle)' }}
-      >
+      <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
         <table className="w-full text-xs">
-          <thead style={{ background: 'var(--bg-elevated)' }}>
+          <thead className="bg-[var(--bg-elevated)]">
             <tr>
-              <th
-                scope="col"
-                className="text-left font-medium px-2 py-1.5"
-                style={{ color: 'var(--text-secondary)' }}
-              >
+              <th scope="col" className={BASLIK_HUCRESI}>
                 Alan
               </th>
-              <th
-                scope="col"
-                className="text-left font-medium px-2 py-1.5"
-                style={{ color: 'var(--text-secondary)' }}
-              >
+              <th scope="col" className={BASLIK_HUCRESI}>
                 Değer
               </th>
             </tr>
           </thead>
           <tbody>
             {gorunen.map((a) => (
-              <tr
-                key={a.path}
-                className="border-t align-top"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                <td
-                  className="px-2 py-1 font-mono whitespace-nowrap"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  {a.path}
-                </td>
-                <td className="px-2 py-1 break-all" style={{ color: 'var(--text-primary)' }}>
-                  {a.value ?? '—'}
-                </td>
+              <tr key={a.path} className="border-t border-[var(--border-subtle)] align-top">
+                <td className={`px-2 py-1 font-mono whitespace-nowrap ${IKINCIL}`}>{a.path}</td>
+                <td className={`px-2 py-1 break-all ${BIRINCIL}`}>{a.value ?? '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -150,60 +124,37 @@ function TumAlanlar({ alanlar, kirpildi }: Readonly<AlanlarProps>) {
 export default function OcoAyrintiSayfasi() {
   const { no = '' } = useParams();
   const [yanit, setYanit] = useState<OcoKayitYaniti | null>(null);
-  const [sekme, setSekme] = useState<string>('ozet');
+  const [sekme, setSekme] = useState<Sekme>('ozet');
+  const [deneme, setDeneme] = useState(0);
 
-  useAsyncEffect(
-    async (alive) => {
-      setYanit(null);
-      try {
-        const y = await ocoKayitGetir(no);
-        if (alive()) {
-          setYanit(y);
-        }
-      } catch (e) {
-        if (alive()) {
-          setYanit({ ok: false, message: (e as Error).message });
-        }
-      }
-    },
-    [no]
-  );
+  useAsyncEffect((alive) => kayitYukle(no, alive, setYanit), [no, deneme]);
 
   const r = yanit?.kayit;
+  const alanlar = yanit?.alanlar || [];
   return (
     <div className="p-4 space-y-3" data-testid="oco-ayrinti-sayfasi">
       <Link
         to="/oco-takvimi"
-        className="inline-flex items-center gap-1 text-xs hover:underline"
-        style={{ color: 'var(--text-muted)' }}
+        className={`inline-flex items-center gap-1 text-xs hover:underline ${SOLUK}`}
       >
         <ArrowLeftIcon aria-hidden="true" className="h-3.5 w-3.5" /> OCO Takvimi
       </Link>
       {!yanit && <LoadingLogo compact />}
       {yanit && !yanit.ok && (
         <div className="space-y-2">
-          <div
-            role="alert"
-            className={KUTU}
-            style={{
-              color: 'var(--status-danger)',
-              background: 'var(--status-danger-bg)',
-              borderColor: 'var(--status-danger)'
-            }}
-          >
-            <ExclamationTriangleIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 break-words">{hataMetni(yanit, no)}</span>
-          </div>
+          <LoadError
+            compact
+            title={hataMetni(yanit, no)}
+            onRetry={() => setDeneme((n) => n + 1)}
+            testId="oco-ayrinti-hata"
+          />
           <DisBaglanti url={yanit.webUrl} />
         </div>
       )}
       {r && (
         <>
           <div className="flex flex-wrap items-start gap-2">
-            <h1
-              className="text-lg font-semibold min-w-0 break-words"
-              style={{ color: 'var(--text-primary)' }}
-            >
+            <h1 className={`text-lg font-semibold min-w-0 break-words ${BIRINCIL}`}>
               {r.subject || '(başlıksız)'}
             </h1>
             <span className="ml-auto">
@@ -218,42 +169,33 @@ export default function OcoAyrintiSayfasi() {
           <div
             role="tablist"
             aria-label="OCO bölümleri"
-            className="flex gap-1 rounded-lg p-0.5 w-fit"
-            style={{ background: 'var(--bg-elevated)' }}
+            className="flex gap-1 rounded-lg p-0.5 w-fit bg-[var(--bg-elevated)]"
           >
-            {SEKMELER.map((s) => (
+            {SEKMELER.map((id) => (
               <button
-                key={s.id}
+                key={id}
                 type="button"
                 role="tab"
-                aria-selected={sekme === s.id}
-                onClick={() => setSekme(s.id)}
-                className="px-2.5 py-1 text-xs font-medium rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                style={SEKME_STILI[Number(sekme === s.id)]}
+                aria-selected={sekme === id}
+                onClick={() => setSekme(id)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md ${SEKME_SINIFI[Number(sekme === id)]} ${ODAK}`}
               >
-                {s.ad}
-                {s.id === 'alanlar' && ` (${yanit?.alanlar?.length ?? 0})`}
+                {SEKME_ADI[id]}
+                {id === 'alanlar' && ` (${alanlar.length})`}
               </button>
             ))}
           </div>
           <div
             role="tabpanel"
-            className="rounded-xl border p-3"
-            style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
           >
             {sekme === 'ozet' && <OcoDetay r={r} className="space-y-2" ilerleme={false} />}
             {sekme === 'alanlar' && (
-              <TumAlanlar
-                alanlar={yanit?.alanlar || []}
-                kirpildi={yanit?.alanlarKirpildi === true}
-              />
+              <TumAlanlar alanlar={alanlar} kirpildi={yanit?.alanlarKirpildi === true} />
             )}
           </div>
           {yanit?.fetchedAt && (
-            <p
-              className="text-[11px] flex items-center gap-1"
-              style={{ color: 'var(--text-muted)' }}
-            >
+            <p className={`text-[11px] flex items-center gap-1 ${SOLUK}`}>
               <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />{' '}
               {fmtDateTime(yanit.fetchedAt)} itibarıyla OCO servisinden
             </p>

@@ -4,16 +4,10 @@
 // açılan AYRINTININ aynısı görünmeli. Ayrıntı ve rozetler iki yerde kopyalansaydı biri
 // güncellenip diğeri unutulurdu ("listede PCAB var, takvimde yok"). Liste DOM'u değişmedi:
 // bu bileşenler sayfadaki eski işaretlemeyi birebir üretir.
-import React, { createContext, useContext, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  CheckIcon,
-  ClipboardDocumentIcon,
-  PencilSquareIcon,
-  TrashIcon
-} from '@heroicons/react/24/outline';
+import React, { createContext, useContext } from 'react';
+import { PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { fmtDate, fmtDateTime } from '@/utils/datetime';
-import { ocoEtiket, ocoKopya, ocoSesli, type ManuelOlay } from '@/components/oco/manuelOlay';
+import type { ManuelOlay } from '@/components/oco/manuelOlay';
 
 export interface OcoRow {
   oco: number;
@@ -127,71 +121,6 @@ export function OcoIlerleme({ durum }: Readonly<IlerlemeProps>) {
         );
       })}
     </ol>
-  );
-}
-
-const yayilmayiDurdur = (e: React.SyntheticEvent) => e.stopPropagation();
-
-function KopyalaDugmesi({ deger }: Readonly<{ deger: string }>) {
-  const [kopyalandi, setKopyalandi] = useState(false);
-  const kopyala = () => {
-    navigator.clipboard.writeText(deger).then(
-      () => {
-        setKopyalandi(true);
-        setTimeout(() => setKopyalandi(false), 1500);
-      },
-      () => {
-        /* pano izni yoksa sessizce gec: numara baglantida zaten yazili */
-      }
-    );
-  };
-  const Ikon = [ClipboardDocumentIcon, CheckIcon][Number(kopyalandi)];
-  return (
-    <button
-      type="button"
-      onClick={kopyala}
-      aria-label={`OCO ${deger} numarasını kopyala`}
-      title="Numarayı kopyala"
-      className="inline-flex items-center justify-center h-5 w-5 rounded hover:bg-[var(--bg-elevated)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-      style={{ color: 'var(--text-muted)' }}
-    >
-      <Ikon aria-hidden="true" className="h-3 w-3" />
-    </button>
-  );
-}
-
-interface NumaraProps {
-  r: OcoRow;
-}
-
-/**
- * OCO numarasi (2026-12-14, "OCO no'ya tiklayinca ilgili OCO'ya gitmeli"): ayrinti sayfasina (/oco-takvimi/:no)
- * gider; yanindaki ikon kopyalar (eskiden numaraya tiklamak yalniz kopyaliyordu). OCO'suz elle olayda cizilmez.
- * Tiklama satiri / takvim ogesini ACMAZ.
- */
-export function OcoNumarasi({ r }: Readonly<NumaraProps>) {
-  const no = ocoKopya(r);
-  if (!no) {
-    return null;
-  }
-  return (
-    <span
-      role="presentation"
-      className="inline-flex items-center gap-0.5"
-      onClick={yayilmayiDurdur}
-      onKeyDown={yayilmayiDurdur}
-    >
-      <Link
-        to={`/oco-takvimi/${encodeURIComponent(no)}`}
-        title={`${ocoSesli(r)}: ayrıntıyı aç`}
-        data-testid="oco-no-baglanti"
-        className="rounded px-2 py-0.5 text-[10px] font-mono hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        style={{ background: 'var(--bg-elevated)', color: 'var(--accent)' }}
-      >
-        {ocoEtiket(r)}
-      </Link>
-      <KopyalaDugmesi deger={no} />
-    </span>
   );
 }
 

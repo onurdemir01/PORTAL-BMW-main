@@ -7,12 +7,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 ### Added (OCO Takvimi: OCO ayrıntı sayfası ve Tablo görünümü, 2026-12-14)
 
 - **İstek:** OCO numarasına tıklanınca ilgili OCO'ya gidilmeli. Önce sayfa, tablo, satır ve sütunlar incelenebilmeli, ana yapı bozulmadan ilerlenmeli. Alt sayfalar aynı görsel dili konuşmalı.
-- **OCO numarası** (Liste, Takvim, Tablo): tıklayınca portal içindeki **OCO ayrıntı sayfasına** gidiyor (`/oco-takvimi/:no`). Kopyalama numaranın yanındaki küçük düğmede kaldı; ikisi de satırı açmıyor. Ortak bileşen: `OcoOrtak.tsx` `OcoNumarasi`.
+- **OCO numarası** (Liste, Takvim, Tablo): tıklayınca portal içindeki **OCO ayrıntı sayfasına** gidiyor (`/oco-takvimi/:no`). Kopyalama numaranın yanındaki küçük düğmede kaldı; ikisi de satırı açmıyor. Ortak bileşen: `oco/OcoNumarasi.tsx`.
 - **Ayrıntı sayfası:**
   - Başlık, OCO numarası, rozetler, onay adımları ve "OCO sisteminde aç" bağlantısı.
   - **Özet** sekmesi (takvimdeki ayrıntının aynısı) ve **Tüm alanlar** sekmesi (servisin döndürdüğü her alan, aranabilir).
   - Veri: `GET /api/oco/kayit/:no` (`server/oco/kayit.cjs`; kurumsal servisin tek kayıt ucu + takvimdeki satır; salt okunur).
-  - Servis düşse de dış bağlantı gösteriliyor.
+  - Servis düşse de dış bağlantı gösteriliyor; hata kutusu portalın ortak `LoadError`'ı ("Tekrar dene" ile).
 - **Dış bağlantı:** yeni ayar `OCO_WEB_URL_SABLONU` (ör. `https://oco.ornek/Detail?id=:no`; yalnız http/https; boşsa düğme gizli).
 - **Onay adımları** (`OcoIlerleme`): bilinen OCO durumlarında şu anki adım renkli ve işaretli. Sırası bilinmeyen durum ayrı yazılıyor, uydurulmuyor. Aynı bileşen liste / takvim ayrıntısında ve ayrıntı sayfasında.
 - **Tablo görünümü** (Liste | Takvim | **Tablo**, `?gorunum=tablo`): aynı süzülmüş satırlar sütun sütun.

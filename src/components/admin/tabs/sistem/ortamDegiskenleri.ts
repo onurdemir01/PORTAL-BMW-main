@@ -1017,7 +1017,7 @@ export const ENV_VARS: EnvVarMeta[] = [
     label: 'OCO Sistem Sayfası Adresi',
     group: 'OCO',
     description:
-      "OCO ayrıntı sayfasındaki 'OCO sisteminde aç' bağlantısı. :no yerine OCO numarası yazılır (ör. https://oco.ornek/Detail?id=:no); yalnız http/https. Boş bırakılırsa bağlantı görünmez.",
+      "OCO ayrıntı sayfasındaki 'OCO sisteminde aç' bağlantısı; :no yerine OCO numarası yazılır, yalnız http/https. Boşsa bağlantı görünmez.",
     required: false,
     example: 'https://oco.ornek/Detail?id=:no',
     usedIn: 'server/oco/kayit.cjs'

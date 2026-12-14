@@ -4,7 +4,7 @@
 // ana yapıyı bozmadan".
 //   OA1 listede OCO numarası ayrıntı sayfasına gider; kopyalama ayrı düğmede; satırı açmaz
 //   OA2 ayrıntı: başlık, rozet, onay adımı (şu anki işaretli), dış bağlantı, "Tüm alanlar" araması
-//   OA3 ayrıntı hataları: bulunamadı / yapılandırılmamış; hata yanıtında da dış bağlantı
+//   OA3 ayrıntı hataları: bulunamadı / yapılandırılmamış; hata yanıtında da dış bağlantı; "Tekrar dene" yeniden okur
 //   OA4 Tablo: sıralama (aria-sort), sütun gizleme hatırlanır, en az bir sütun kalır; Liste/Takvim seçenekleri yerinde
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
@@ -133,6 +133,11 @@ describe('OCO ayrıntı', () => {
       'OCO 9 servis kaydında bulunamadı.'
     );
     expect(screen.getByTestId('oco-dis-baglanti')).toBeTruthy();
+    const kayitIstegi = () =>
+      vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes('/api/oco/kayit/9')).length;
+    expect(kayitIstegi()).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: /Tekrar dene/ }));
+    await waitFor(() => expect(kayitIstegi()).toBe(2));
     unmount();
     sahteFetch({ ok: false, notConfigured: true, message: 'OCO servisi yapılandırılmamış' });
     uygulama('/oco-takvimi/9');

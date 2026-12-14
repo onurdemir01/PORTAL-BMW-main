@@ -39,12 +39,12 @@ import { gunSinifi, gunVurgu, pencereKapandi, type GunSinifi } from '@/component
 import {
   ManuelEylemBaglami,
   OcoDetay,
-  OcoNumarasi,
   OcoRozetleri,
   saat,
   type ManuelEylemler,
   type OcoRow
 } from '@/components/oco/OcoOrtak';
+import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 import { Modal } from '@/components/common/Modal';
 import ManuelOlayFormu from '@/components/oco/ManuelOlayFormu';
 import {

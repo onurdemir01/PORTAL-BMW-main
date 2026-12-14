@@ -99,6 +99,8 @@ function initOco(app) {
 // "OCO no'ya tiklayinca ilgili OCO'ya gitmeli": /oco-takvimi/:no sayfasinin verisi. Kurumsal servisin tek kayit ucu
 // (getChangeOrder) + takvim onbelleginden ayni OCO'nun satiri (durum metni, iliski). SALT OKUNUR. Hata govdesi
 // nginx 4xx/5xx tuzagi yuzunden httpStatus ile; servis dusse de dis baglanti (webUrl) doner.
+const HTTP_BULUNAMADI = 404;
+
 function initKayitUclari(router, { cek, takvimSatiri } = {}) {
   const { kayitAyrintisi, webBaglantisi } = require('./kayit.cjs');
   router.get('/kayit/:no', async (req, res) => {
@@ -119,11 +121,13 @@ function initKayitUclari(router, { cek, takvimSatiri } = {}) {
     try {
       const { result } = await (cek || require('./client.cjs').getChangeOrder)(no);
       const satir = await (takvimSatiri || takvimdeBul)(no);
-      const ayrinti = kayitAyrintisi({ no, result, takvimSatiri: satir, sablon });
-      res.json({ ok: true, ...ayrinti, fetchedAt: new Date().toISOString() });
+      const ayrinti = kayitAyrintisi({ no, result, sablon, takvimSatiri: satir });
+      return res.json({ ok: true, ...ayrinti, fetchedAt: new Date().toISOString() });
     } catch (err) {
-      const govde = { ok: false, message: err.message, bulunamadi: err.status === 404, webUrl };
-      res.status(httpStatus(err)).json(govde);
+      const bulunamadi = err.status === HTTP_BULUNAMADI;
+      return res
+        .status(httpStatus(err))
+        .json({ ok: false, message: err.message, bulunamadi, webUrl });
     }
   });
 }

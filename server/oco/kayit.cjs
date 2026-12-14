@@ -48,8 +48,15 @@ function birlestir(ayrinti, takvim) {
  * Servisin Result nesnesi + (varsa) takvim satiri -> ekranin kaydi ve tum alanlar.
  * @param {{ no: string, result: object, takvimSatiri?: object|null, sablon?: string }} g
  */
+function nesneYaDaBos(v) {
+  if (v && typeof v === 'object') {
+    return v;
+  }
+  return {};
+}
+
 function kayitAyrintisi({ no, result, takvimSatiri = null, sablon = '' }) {
-  const ham = result && typeof result === 'object' ? result : {};
+  const ham = nesneYaDaBos(result);
   const kimlik = ham.OcoWfInstanceId || Number(no);
   const girdi = { ...ham, OcoWfInstanceId: kimlik, Subject: ham.Subject || ham.OcoWfIdSubject };
   const ayrinti = normalizeOrder(girdi) || { oco: Number(no) };

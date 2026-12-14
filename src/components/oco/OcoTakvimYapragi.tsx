@@ -15,14 +15,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { fmtDate } from '@/utils/datetime';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
-import {
-  DURUM_TON,
-  OcoDetay,
-  OcoNumarasi,
-  OcoRozetleri,
-  saat,
-  type OcoRow
-} from '@/components/oco/OcoOrtak';
+import { DURUM_TON, OcoDetay, OcoRozetleri, saat, type OcoRow } from '@/components/oco/OcoOrtak';
+import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 import { ocoEtiket, ocoSesli } from '@/components/oco/manuelOlay';
 import {
   AY_ADLARI,

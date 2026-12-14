@@ -7,7 +7,8 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline';
 import { fmtDateTime } from '@/utils/datetime';
-import { Chip, DURUM_TON, OcoNumarasi, type OcoRow } from '@/components/oco/OcoOrtak';
+import { Chip, DURUM_TON, type OcoRow } from '@/components/oco/OcoOrtak';
+import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 
 interface Sutun {
   id: string;
@@ -54,6 +55,22 @@ function sutun(id: string, baslik: string, metin: Sutun['metin'], sira?: Sutun['
   return { id, baslik, metin, sira };
 }
 
+type TarihAlani = 'plannedStart' | 'plannedEnd' | 'actualStart' | 'actualEnd' | 'openedAt';
+
+/** Tarih sütunu: metin yerel biçimde, sıralama zamana göre (tarihsiz sona). */
+function tarihSutunu(id: TarihAlani, baslik: string): Sutun {
+  return sutun(
+    id,
+    baslik,
+    (r) => tarih(r[id]),
+    (r) => zaman(r[id])
+  );
+}
+
+const ODAK = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
+const BIRINCIL = 'text-[var(--text-primary)]';
+const CERCEVE = 'border-[var(--border)] bg-[var(--bg-surface)]';
+
 export const OCO_SUTUNLARI: readonly Sutun[] = [
   sutun('oco', 'OCO no', (r) => String(ocoNoSirasi(r) || ''), ocoNoSirasi),
   sutun('subject', 'Başlık', (r) => r.subject),
@@ -62,36 +79,11 @@ export const OCO_SUTUNLARI: readonly Sutun[] = [
   sutun('processText', 'Süreç', (r) => r.processText),
   sutun('pcab', 'PCAB', (r) => EVET_HAYIR[Number(r.pcabRequired)]),
   sutun('iliski', 'İlişki', iliskiMetni),
-  sutun(
-    'plannedStart',
-    'Planlanan başlangıç',
-    (r) => tarih(r.plannedStart),
-    (r) => zaman(r.plannedStart)
-  ),
-  sutun(
-    'plannedEnd',
-    'Planlanan bitiş',
-    (r) => tarih(r.plannedEnd),
-    (r) => zaman(r.plannedEnd)
-  ),
-  sutun(
-    'actualStart',
-    'Gerçekleşen başlangıç',
-    (r) => tarih(r.actualStart),
-    (r) => zaman(r.actualStart)
-  ),
-  sutun(
-    'actualEnd',
-    'Gerçekleşen bitiş',
-    (r) => tarih(r.actualEnd),
-    (r) => zaman(r.actualEnd)
-  ),
-  sutun(
-    'openedAt',
-    'Açılış',
-    (r) => tarih(r.openedAt),
-    (r) => zaman(r.openedAt)
-  )
+  tarihSutunu('plannedStart', 'Planlanan başlangıç'),
+  tarihSutunu('plannedEnd', 'Planlanan bitiş'),
+  tarihSutunu('actualStart', 'Gerçekleşen başlangıç'),
+  tarihSutunu('actualEnd', 'Gerçekleşen bitiş'),
+  tarihSutunu('openedAt', 'Açılış')
 ];
 
 export const GIZLI_SUTUN_ANAHTARI = 'oco-takvimi.gizli-sutunlar';
@@ -185,35 +177,22 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
 
   return (
     <div className="space-y-2" data-testid="oco-tablo">
-      <div
-        className="flex flex-wrap items-center gap-2 text-[11px]"
-        style={{ color: 'var(--text-muted)' }}
-      >
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
         <span>
           {rows.length} / {toplam} OCO · {gorunen.length} / {OCO_SUTUNLARI.length} sütun
         </span>
         <details className="relative" data-testid="oco-sutun-secici">
           <summary
-            className="cursor-pointer rounded-md border px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            style={{
-              borderColor: 'var(--border)',
-              color: 'var(--text-primary)',
-              background: 'var(--bg-surface)'
-            }}
+            className={`cursor-pointer rounded-md border px-2 py-1 ${CERCEVE} ${BIRINCIL} ${ODAK}`}
           >
             Sütunlar
           </summary>
           <fieldset
-            className="absolute z-10 mt-1 w-56 rounded-lg border p-2 space-y-1 shadow-lg"
-            style={{ borderColor: 'var(--border)', background: 'var(--bg-surface)' }}
+            className={`absolute z-10 mt-1 w-56 rounded-lg border p-2 space-y-1 shadow-lg ${CERCEVE}`}
           >
             <legend className="sr-only">Gösterilecek sütunlar</legend>
             {OCO_SUTUNLARI.map((s) => (
-              <label
-                key={s.id}
-                className="flex items-center gap-2 text-xs"
-                style={{ color: 'var(--text-primary)' }}
-              >
+              <label key={s.id} className={`flex items-center gap-2 text-xs ${BIRINCIL}`}>
                 <input
                   type="checkbox"
                   checked={!gizli.includes(s.id)}
@@ -225,12 +204,9 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
           </fieldset>
         </details>
       </div>
-      <div
-        className="overflow-x-auto rounded-xl border"
-        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
-      >
+      <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <table className="w-full text-xs">
-          <thead style={{ background: 'var(--bg-elevated)' }}>
+          <thead className="bg-[var(--bg-elevated)]">
             <tr>
               {gorunen.map((s) => (
                 <th
@@ -242,8 +218,7 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
                   <button
                     type="button"
                     onClick={() => sirala(s.id)}
-                    className="inline-flex items-center gap-1 px-2 py-1.5 w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                    style={{ color: 'var(--text-secondary)' }}
+                    className={`inline-flex items-center gap-1 px-2 py-1.5 w-full text-[var(--text-secondary)] ${ODAK}`}
                   >
                     {s.baslik}
                     <SiraIkonu s={s} siralama={siralama} />
@@ -254,13 +229,9 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
           </thead>
           <tbody>
             {sirali.map((r) => (
-              <tr
-                key={r.oco}
-                className="border-t align-top"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
+              <tr key={r.oco} className="border-t border-[var(--border-subtle)] align-top">
                 {gorunen.map((s) => (
-                  <td key={s.id} className="px-2 py-1.5" style={{ color: 'var(--text-primary)' }}>
+                  <td key={s.id} className={`px-2 py-1.5 ${BIRINCIL}`}>
                     <Hucre s={s} r={r} />
                   </td>
                 ))}
@@ -269,7 +240,7 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
           </tbody>
         </table>
         {sirali.length === 0 && (
-          <p className="px-3 py-2 text-[12px]" style={{ color: 'var(--text-muted)' }}>
+          <p className="px-3 py-2 text-[12px] text-[var(--text-muted)]">
             Süzgeçlerle eşleşen OCO yok.
           </p>
         )}

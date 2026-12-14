@@ -48,8 +48,10 @@ test('KY2 ayrinti: servis degeri oncelikli, takvim tamamlar; baslik yedegi; gore
   assert.equal(kayit.plannedStart, new Date(1791309600000).toISOString());
   assert.equal(alanlarKirpildi, false);
   const yol = alanlar.map((a) => a.path);
+  assert.ok(yol.includes('OcoWfIdSubject'), 'ust duzey alan listede yok');
   assert.ok(
-    yol.includes('OcoWfIdSubject') && yol.includes('PlannedInterruption.InterruptionStartDate')
+    yol.includes('PlannedInterruption.InterruptionStartDate'),
+    'ic ice alan goreli yolla yok'
   );
   assert.equal(alanlar.find((a) => a.path === 'Ekler').value, '[2 oge]');
   assert.ok(!('read' in alanlar[0]), 'tani ekranina ozgu alan sizdi');
