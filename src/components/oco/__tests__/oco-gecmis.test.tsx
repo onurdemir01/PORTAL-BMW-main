@@ -84,7 +84,7 @@ describe('OCO ayrıntı geçmişi', () => {
     };
     ac({ ...yanit, senkron: SENKRON, fetchedAt: SENKRON.sonGorulme });
     const uyari = await screen.findByTestId('oco-db-yedegi');
-    expect(uyari.getAttribute('role')).toBe('status');
+    expect(uyari.tagName).toBe('OUTPUT');
     expect(uyari.textContent).toContain('zaman aşımı');
     expect(uyari.textContent).toContain(fmtDateTime(SENKRON.sonGorulme));
     expect(screen.getByText(/son senkrondan/)).toBeTruthy();

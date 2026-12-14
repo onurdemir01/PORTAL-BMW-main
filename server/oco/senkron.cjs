@@ -11,24 +11,14 @@
 //   * Yalniz DEGISEN yazilir: satirin ozeti (sha256) ayniysa yalniz son_gorulme ilerler, toplu.
 //   * Parti parti okunur / yazilir (OOM dersi: db.query tamponlar; IN listesi PARTI kadar).
 //   * Elle eklenen olaylar (manuel) OCO degildir: senkrona girmez.
-const crypto = require('node:crypto');
-
 const PARTI = 200;
 const KONU_AZAMI = 500;
 const DEGER_AZAMI = 500;
 const IZLENEN = ['durum', 'plan_bas', 'plan_bit', 'ger_bas', 'ger_bit', 'etki'];
-const SUTUNLAR = [
-  'konu',
-  'durum',
-  'etki',
-  'surec',
-  'pcab',
-  'iliski',
-  'plan_bas',
-  'plan_bit',
-  'ger_bas'
-];
-SUTUNLAR.push('ger_bit', 'acilis');
+const SUTUNLAR = ['konu', 'durum', 'etki', 'surec', 'pcab', 'iliski', 'plan_bas', 'plan_bit'];
+SUTUNLAR.push('ger_bas', 'ger_bit', 'acilis');
+/** GUNCELLE_SQL'de $1 = oco_no, $2 = ozet; sutunlar $3'ten baslar. */
+const ILK_SUTUN_PARAMI = 3;
 
 const durum = { calisiyor: false, son: null, uyarildi: false };
 
@@ -70,7 +60,7 @@ function kayitAlanlari(r) {
 
 function ozetAl(k) {
   const govde = JSON.stringify(SUTUNLAR.map((s) => k[s] ?? null));
-  return crypto.createHash('sha256').update(govde).digest('hex');
+  return require('node:crypto').createHash('sha256').update(govde).digest('hex');
 }
 
 /** DB'den gelen tarih (Date ya da metin) ile yeni ISO metni ayni ani mi gosteriyor. */
@@ -100,7 +90,7 @@ async function mevcutlar(db, nolar) {
 
 const EKLE_SQL = `INSERT INTO oco_kayit (oco_no, ozet, ${SUTUNLAR.join(', ')})
   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`;
-const ATAMALAR = SUTUNLAR.map((s, i) => s + ' = $' + (i + 3)).join(', ');
+const ATAMALAR = SUTUNLAR.map((s, i) => `${s} = $${i + ILK_SUTUN_PARAMI}`).join(', ');
 const GUNCELLE_SQL = `UPDATE oco_kayit SET ozet = $2, ${ATAMALAR},
   son_gorulme = GETUTCDATE() WHERE oco_no = $1`;
 const GECMIS_SQL =
@@ -124,10 +114,9 @@ async function partiYaz(db, parti, sayac) {
     db,
     parti.map((k) => k.oco_no)
   );
+  const degisti = (k) => eskiler.has(k.oco_no) && eskiler.get(k.oco_no).ozet !== k.ozet;
   const yeniler = parti.filter((k) => !eskiler.has(k.oco_no));
-  const degisenler = parti.filter(
-    (k) => eskiler.has(k.oco_no) && eskiler.get(k.oco_no).ozet !== k.ozet
-  );
+  const degisenler = parti.filter(degisti);
   const ayni = parti.filter((k) => eskiler.get(k.oco_no)?.ozet === k.ozet).map((k) => k.oco_no);
   await Promise.all(yeniler.map((k) => db.query(EKLE_SQL, degerler(k))));
   await Promise.all(degisenler.map((k) => degisenleriYaz(db, k, eskiler.get(k.oco_no))));
@@ -156,10 +145,8 @@ function tekillestir(rows) {
  * @param {object[]} rows takvim satirlari (search.cjs normalizeOrder bicimi)
  * @param {{ db?: object, now?: () => number, log?: {warn: Function} }} [o]
  */
-async function senkronla(
-  rows,
-  { db = require('../db/index.cjs'), now = Date.now, log = console } = {}
-) {
+async function senkronla(rows, secenek = {}) {
+  const { db = require('../db/index.cjs'), now = Date.now, log = console } = secenek;
   if (durum.calisiyor) {
     return { atlandi: 'suren senkron var' };
   }

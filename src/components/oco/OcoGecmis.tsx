@@ -80,8 +80,7 @@ interface UyariProps {
 
 export function DbYedegiUyarisi({ hata, zaman }: Readonly<UyariProps>) {
   return (
-    <div
-      role="status"
+    <output
       data-testid="oco-db-yedegi"
       className="flex items-start gap-2 rounded-lg border border-[var(--status-warning)] bg-[var(--status-warning-bg)] px-3 py-2 text-[12px] text-[var(--status-warning-text)]"
     >
@@ -90,6 +89,6 @@ export function DbYedegiUyarisi({ hata, zaman }: Readonly<UyariProps>) {
         OCO servisi şu an okunamadı{hata && ` (${hata})`}. Portal'daki son senkron gösteriliyor
         {zaman && ` (${fmtDateTime(zaman)})`}; tüm alanlar servis dönünce görünür.
       </span>
-    </div>
+    </output>
   );
 }

@@ -4,6 +4,35 @@
 
 const { getPool } = require('../inventory/mssql.cjs');
 
+// OCO senkron tablolari (2026-12-14, server/oco/senkron.cjs); TABLES listesinde adla anilir.
+const OCO_KAYIT_DDL = `
+      CREATE TABLE oco_kayit (
+        oco_no       BIGINT        NOT NULL PRIMARY KEY,
+        ozet         CHAR(64)      NOT NULL,
+        konu         NVARCHAR(500) NULL,
+        durum        NVARCHAR(500) NULL,
+        etki         NVARCHAR(500) NULL,
+        surec        NVARCHAR(500) NULL,
+        pcab         BIT           NOT NULL DEFAULT 0,
+        iliski       NVARCHAR(500) NULL,
+        plan_bas     DATETIME2     NULL,
+        plan_bit     DATETIME2     NULL,
+        ger_bas      DATETIME2     NULL,
+        ger_bit      DATETIME2     NULL,
+        acilis       DATETIME2     NULL,
+        ilk_gorulme  DATETIME2     NOT NULL DEFAULT GETUTCDATE(),
+        son_gorulme  DATETIME2     NOT NULL DEFAULT GETUTCDATE()
+      )`;
+const OCO_KAYIT_GECMIS_DDL = `
+      CREATE TABLE oco_kayit_gecmis (
+        id      BIGINT IDENTITY(1,1) PRIMARY KEY,
+        oco_no  BIGINT        NOT NULL,
+        alan    NVARCHAR(40)  NOT NULL,
+        eski    NVARCHAR(500) NULL,
+        yeni    NVARCHAR(500) NULL,
+        zaman   DATETIME2     NOT NULL DEFAULT GETUTCDATE()
+      )`;
+
 const TABLES = [
   {
     name: 'inventory_hosts',
@@ -2044,43 +2073,12 @@ const TABLES = [
         guncelleme_at  DATETIME2 NOT NULL DEFAULT GETUTCDATE()
       )`
   },
-  {
-    // OCO kayitlarinin Portal DB'deki yeri (2026-12-14, server/oco/senkron.cjs): takvim cekimi her basarili
-    // oldugunda yazilir (yalniz degisen). Servis okunamazken ayrinti sayfasi son senkronu buradan gosterir.
-    name: 'oco_kayit',
-    sql: `
-      CREATE TABLE oco_kayit (
-        oco_no       BIGINT        NOT NULL PRIMARY KEY,
-        ozet         CHAR(64)      NOT NULL,
-        konu         NVARCHAR(500) NULL,
-        durum        NVARCHAR(500) NULL,
-        etki         NVARCHAR(500) NULL,
-        surec        NVARCHAR(500) NULL,
-        pcab         BIT           NOT NULL DEFAULT 0,
-        iliski       NVARCHAR(500) NULL,
-        plan_bas     DATETIME2     NULL,
-        plan_bit     DATETIME2     NULL,
-        ger_bas      DATETIME2     NULL,
-        ger_bit      DATETIME2     NULL,
-        acilis       DATETIME2     NULL,
-        ilk_gorulme  DATETIME2     NOT NULL DEFAULT GETUTCDATE(),
-        son_gorulme  DATETIME2     NOT NULL DEFAULT GETUTCDATE()
-      )`
-  },
-  {
-    // OCO alan degisiklikleri (durum, planlanan / gerceklesen pencere, etki): eski -> yeni, zaman. Ayrinti sayfasinin
-    // "Gecmis" sekmesi. Yalniz senkron yazar.
-    name: 'oco_kayit_gecmis',
-    sql: `
-      CREATE TABLE oco_kayit_gecmis (
-        id      BIGINT IDENTITY(1,1) PRIMARY KEY,
-        oco_no  BIGINT        NOT NULL,
-        alan    NVARCHAR(40)  NOT NULL,
-        eski    NVARCHAR(500) NULL,
-        yeni    NVARCHAR(500) NULL,
-        zaman   DATETIME2     NOT NULL DEFAULT GETUTCDATE()
-      )`
-  },
+  // OCO kayitlarinin Portal DB'deki yeri (2026-12-14, server/oco/senkron.cjs): takvim cekimi her basarili
+  // oldugunda yazilir (yalniz degisen). Servis okunamazken ayrinti sayfasi son senkronu buradan gosterir.
+  { name: 'oco_kayit', sql: OCO_KAYIT_DDL },
+  // OCO alan degisiklikleri (durum, planlanan / gerceklesen pencere, etki): eski -> yeni, zaman. Ayrinti sayfasinin
+  // "Gecmis" sekmesi. Yalniz senkron yazar.
+  { name: 'oco_kayit_gecmis', sql: OCO_KAYIT_GECMIS_DDL },
   {
     // Eskiden server/data/inventory-saved-queries.json — kimlik anahtari 'name'
     // (bkz. server/inventory/index.cjs readSavedQueries/writeSavedQueries).
