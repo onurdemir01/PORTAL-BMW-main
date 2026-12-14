@@ -120,9 +120,8 @@ async function partiYaz(db, parti, sayac) {
   const degisenler = parti.filter(degisti);
   const ayni = parti.filter((k) => eskiler.get(k.oco_no)?.ozet === k.ozet).map((k) => k.oco_no);
   await Promise.all(yeniler.map((k) => db.query(EKLE_SQL, degerler(k))));
-  const sonuclar = await Promise.allSettled(
-    degisenler.map((k) => degisenleriYaz(db, k, eskiler.get(k.oco_no)))
-  );
+  const islemler = degisenler.map((k) => degisenleriYaz(db, k, eskiler.get(k.oco_no)));
+  const sonuclar = await Promise.allSettled(islemler);
   // Baska bir tur baslamadan once bu partinin acik islemleri kapanir.
   const hata = sonuclar.find((sonuc) => sonuc.status === 'rejected');
   if (hata) {

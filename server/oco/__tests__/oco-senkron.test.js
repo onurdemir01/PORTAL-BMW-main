@@ -23,7 +23,7 @@ SUTUNLAR.push('ger_bas', 'ger_bit', 'acilis');
  * Bellekte oco_kayit + gecmis; sorgulari kaydeder.
  * @param {(alan: string) => void} [gecmisYaz]
  */
-function sahteDb(gecmisYaz = () => {}) {
+function sahteDb(gecmisYaz) {
   const tablo = new Map();
   const gecmis = [];
   const sorgular = [];
@@ -47,7 +47,7 @@ function sahteDb(gecmisYaz = () => {}) {
       satirYaz(p);
     }
     if (metin.startsWith('INSERT INTO oco_kayit_gecmis')) {
-      gecmisYaz(p[1]);
+      gecmisYaz?.(p[1]);
       gecmis.push({ oco_no: p[0], alan: p[1], eski: p[2], yeni: p[3] });
     }
     return { rows: [], rowCount: 1 };
