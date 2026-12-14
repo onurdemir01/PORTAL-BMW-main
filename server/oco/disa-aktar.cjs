@@ -94,11 +94,9 @@ function kisiAl(k) {
 
 function notAl(n) {
   const g = nesne(n);
-  return {
-    metin: metin(g.metin, EK_METIN_AZAMI),
-    ekleyen: metin(g.ekleyen, AZAMI_BASLIK),
-    zaman: metin(g.zaman)
-  };
+  const n2 = { metin: metin(g.metin, EK_METIN_AZAMI), ekleyen: metin(g.ekleyen, AZAMI_BASLIK) };
+  n2.zaman = metin(g.zaman);
+  return n2;
 }
 
 function dizi(x) {
