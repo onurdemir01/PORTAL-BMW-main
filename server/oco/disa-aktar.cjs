@@ -7,8 +7,6 @@
 //
 // Kitap: Bilgi (kapsam, zaman, sayilar) · Ozet (her OCO bir satir) · Durumlar (durum basina sayi) · Gun-Durum
 // (gun x durum; durumlar SUTUN) · her planlanan gun ayri sayfa · Tarihsiz · (tek OCO'da) Alanlar.
-const { xlsxOlustur, xlsxTarih } = require('../util/xlsx-yazici.cjs');
-const { webBaglantisi } = require('./kayit.cjs');
 
 const AZAMI_SATIR = 3000;
 const AZAMI_SUTUN = 30;
@@ -21,13 +19,9 @@ const TZ_SINIRI = 840;
 const YUZDE = 100;
 const ONDALIK = 10;
 const DAKIKA_MS = 60000;
-const TARIH_SUTUNLARI = new Set([
-  'plannedStart',
-  'plannedEnd',
-  'actualStart',
-  'actualEnd',
-  'openedAt'
-]);
+const DAMGA_UZUNLUGU = 12;
+const SAAT_NOTU = ['Saat', 'Tarihler dışa aktaran kişinin yerel saatiyle.'];
+const TARIHLER = new Set(['plannedStart', 'plannedEnd', 'actualStart', 'actualEnd', 'openedAt']);
 const SUTUN_RE = /^[A-Za-z]{1,40}$/;
 const GUN_RE = /^\d{4}-\d{2}-\d{2}$/;
 const OCO_NO_RE = /^\d{1,12}$/;
@@ -78,6 +72,10 @@ function alanAl(a) {
   return [metin(g.path), metin(g.value)];
 }
 
+function durumAl(d) {
+  return metin(d, AZAMI_BASLIK);
+}
+
 function sutunAl(x) {
   const id = String(nesne(x).id || '');
   if (!SUTUN_RE.test(id)) {
@@ -93,13 +91,10 @@ function satirAl(x) {
   for (const [k, v] of Object.entries(kaynak)) {
     hucreler[k] = metin(v);
   }
-  return {
-    hucreler,
-    gun: gunAl(g.gun),
-    durum: metin(g.durum, AZAMI_BASLIK) || DURUMSUZ,
-    aciklama: metin(g.aciklama),
-    ocoNo: String(g.ocoNo || '')
-  };
+  const satir = { hucreler, gun: gunAl(g.gun), aciklama: metin(g.aciklama) };
+  satir.durum = metin(g.durum, AZAMI_BASLIK) || DURUMSUZ;
+  satir.ocoNo = String(g.ocoNo || '');
+  return satir;
 }
 
 /** Govdeyi dogrular; bilinmeyen alanlar yok sayilir, sinir asimi 400. */
@@ -110,9 +105,7 @@ function girdiAl(govde) {
     throw hata('En az bir sütun gerekli.');
   }
   const satirlar = liste(g.satirlar, AZAMI_SATIR, 'Satır listesi').map(satirAl);
-  const durumSirasi = liste(g.durumSirasi || [], AZAMI_DURUM, 'Durum sırası').map((d) =>
-    metin(d, AZAMI_BASLIK)
-  );
+  const durumSirasi = liste(g.durumSirasi || [], AZAMI_DURUM, 'Durum sırası').map(durumAl);
   const alanlar = liste(g.alanlar || [], AZAMI_ALAN, 'Alan listesi').map(alanAl);
   const kapsam = metin(g.kapsam, AZAMI_METIN);
   return { sutunlar, satirlar, durumSirasi, alanlar, kapsam, tzDakika: tzAl(g.tzDakika) };
@@ -120,12 +113,12 @@ function girdiAl(govde) {
 
 function hucreDegeri(satir, id, tzDakika) {
   const v = satir.hucreler[id] ?? '';
-  if (TARIH_SUTUNLARI.has(id)) {
+  if (TARIHLER.has(id)) {
     const ms = Date.parse(v);
     if (!Number.isFinite(ms)) {
       return '';
     }
-    return xlsxTarih(ms, tzDakika);
+    return require('../util/xlsx-yazici.cjs').xlsxTarih(ms, tzDakika);
   }
   if (id === 'oco' && OCO_NO_RE.test(v)) {
     return Number(v);
@@ -143,7 +136,7 @@ function satirSayfasi(ad, satirlar, g, sablon) {
     const d = g.sutunlar.map((s) => hucreDegeri(r, s.id, g.tzDakika));
     d.push(r.aciklama);
     if (sablon) {
-      d.push(webBaglantisi(r.ocoNo, sablon) || '');
+      d.push(require('./kayit.cjs').webBaglantisi(r.ocoNo, sablon) || '');
     }
     return d;
   });
@@ -229,21 +222,20 @@ function yerelZaman(tzDakika) {
 }
 
 function bilgiSayfasi(g, gunBilgisi) {
-  const satirlar = [['Dışa aktarım', yerelZaman(g.tzDakika)]];
-  satirlar.push(['Kapsam', g.kapsam || 'ekrandaki liste']);
-  satirlar.push(['OCO sayısı', g.satirlar.length]);
-  satirlar.push(['Sütunlar', g.sutunlar.map((s) => s.baslik).join(', ')]);
+  const kapsam = ['Kapsam', g.kapsam || 'ekrandaki liste'];
+  const sayi = ['OCO sayısı', g.satirlar.length];
+  const sutunlar = ['Sütunlar', g.sutunlar.map((s) => s.baslik).join(', ')];
+  const satirlar = [['Dışa aktarım', yerelZaman(g.tzDakika)], kapsam, sayi, sutunlar];
   let gunNotu = `${gunBilgisi.gunSayisi} gün, her gün ayrı sayfa`;
   if (gunBilgisi.kirpildi) {
     gunNotu += ` (ilk ${AZAMI_GUN_SAYFASI} gün ayrı sayfada; tümü Özet'te)`;
   }
-  satirlar.push(['Gün sayfaları', gunNotu]);
-  satirlar.push(['Saat', 'Tarihler dışa aktaran kişinin yerel saatiyle.']);
+  satirlar.push(['Gün sayfaları', gunNotu], SAAT_NOTU);
   return { ad: 'Bilgi', basliklar: ['Alan', 'Değer'], satirlar };
 }
 
 function dosyaAdi(g) {
-  const damga = yerelZaman(g.tzDakika).replace(/\D/g, '').slice(0, 12);
+  const damga = yerelZaman(g.tzDakika).replace(/\D/g, '').slice(0, DAMGA_UZUNLUGU);
   const tek = g.satirlar.length === 1 && OCO_NO_RE.test(g.satirlar[0].ocoNo);
   if (tek && g.alanlar.length > 0) {
     return `oco-${g.satirlar[0].ocoNo}_${damga}.xlsx`;
@@ -264,7 +256,8 @@ function kitapOlustur(govde, { sablon = '' } = {}) {
   if (g.alanlar.length > 0) {
     sayfalar.push({ ad: 'Alanlar', basliklar: ['Alan', 'Değer'], satirlar: g.alanlar });
   }
-  return { veri: xlsxOlustur(sayfalar), ad: dosyaAdi(g), satirSayisi: g.satirlar.length };
+  const veri = require('../util/xlsx-yazici.cjs').xlsxOlustur(sayfalar);
+  return { veri, ad: dosyaAdi(g), satirSayisi: g.satirlar.length };
 }
 
 module.exports = { kitapOlustur, girdiAl, AZAMI_SATIR, AZAMI_GUN_SAYFASI };

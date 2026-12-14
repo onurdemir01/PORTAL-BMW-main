@@ -129,12 +129,12 @@ test('XY3 sinirlar 422; uzun hucre kirpilir', { skip: !PY && 'python3 yok' }, ()
     kod(() => X.xlsxOlustur([{ ad: 'a', basliklar: [], satirlar: [] }])),
     422
   );
-  const cok = Array.from({ length: X.AZAMI_SATIR + 1 }, () => [1]);
+  const cok = Array.from({ length: X.SINIRLAR.satir + 1 }, () => [1]);
   assert.equal(
     kod(() => X.xlsxOlustur([{ ad: 'a', basliklar: ['x'], satirlar: cok }])),
     422
   );
-  const fazla = Array.from({ length: X.AZAMI_SAYFA + 1 }, () => ({
+  const fazla = Array.from({ length: X.SINIRLAR.sayfa + 1 }, () => ({
     ad: 'a',
     basliklar: ['x'],
     satirlar: []
@@ -143,11 +143,11 @@ test('XY3 sinirlar 422; uzun hucre kirpilir', { skip: !PY && 'python3 yok' }, ()
     kod(() => X.xlsxOlustur(fazla)),
     422
   );
-  const uzun = 'u'.repeat(X.AZAMI_HUCRE + 10);
+  const uzun = 'u'.repeat(X.SINIRLAR.hucre + 10);
   const s = ac(X.xlsxOlustur([{ ad: 'a', basliklar: ['x'], satirlar: [[uzun]] }]))[
     'xl/worksheets/sheet1.xml'
   ];
   const icerik = /<t xml:space="preserve">(u+[^<]*)<\/t>/.exec(s)[1];
-  assert.equal(icerik.length, X.AZAMI_HUCRE, 'Excel hucre sinirini asan metin');
+  assert.equal(icerik.length, X.SINIRLAR.hucre, 'Excel hucre sinirini asan metin');
   assert.ok(icerik.endsWith('…(kırpıldı)'), 'kirpma sessiz');
 });

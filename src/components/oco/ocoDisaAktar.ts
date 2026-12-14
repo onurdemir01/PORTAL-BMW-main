@@ -11,23 +11,16 @@ import { gorunenSutunlar, type Sutun } from '@/components/oco/OcoTablo';
 import type { OcoAlan } from '@/components/oco/ocoKayit';
 
 type TarihAlani = 'plannedStart' | 'plannedEnd' | 'actualStart' | 'actualEnd' | 'openedAt';
-const TARIH_SUTUNLARI: readonly string[] = [
-  'plannedStart',
-  'plannedEnd',
-  'actualStart',
-  'actualEnd',
-  'openedAt'
-];
+const TARIHLER = new Set(['plannedStart', 'plannedEnd', 'actualStart', 'actualEnd', 'openedAt']);
 const ACIKLAMA_AZAMI = 4000;
 const HTTP_COK_BUYUK = 413;
-const ILISKI_ADI: Record<string, string> = {
-  tumu: 'Tümü',
-  acan: 'Açtığımız',
-  sorumlu: 'Bize açılan'
-};
+const ILISKI: Record<string, string> = { tumu: 'Tümü', acan: 'Açtığımız', sorumlu: 'Bize açılan' };
+const JSON_BASLIGI = { 'Content-Type': 'application/json' };
+type Satirlar = readonly OcoRow[];
+type Alanlar = readonly OcoAlan[];
 
 function hucreMetni(r: OcoRow, s: Sutun): string {
-  if (TARIH_SUTUNLARI.includes(s.id)) {
+  if (TARIHLER.has(s.id)) {
     return r[s.id as TarihAlani] || '';
   }
   return s.metin(r);
@@ -45,31 +38,21 @@ function satir(r: OcoRow, sutunlar: readonly Sutun[]) {
 
 /** Excel'in "Bilgi" sayfasındaki kapsam satırı: hangi süzgeçle indirildi. */
 export function kapsamMetni(sorgu: string, iliski: string): string {
-  const parcalar = [`İlişki: ${ILISKI_ADI[iliski] ?? 'Elle eklenen'}`];
+  const parcalar = [`İlişki: ${ILISKI[iliski] ?? 'Elle eklenen'}`];
   if (sorgu.trim()) {
     parcalar.push(`Arama: "${sorgu.trim()}"`);
   }
   return parcalar.join(' · ');
 }
 
-export function disaAktarimGovdesi(
-  rows: readonly OcoRow[],
-  kapsam: string,
-  alanlar: readonly OcoAlan[] = []
-) {
+export function disaAktarimGovdesi(rows: Satirlar, kapsam: string, alanlar: Alanlar = []) {
   const sutunlar = gorunenSutunlar();
   const basliklar = sutunlar.map((s) => ({ id: s.id, baslik: s.baslik }));
   const satirlar = rows.map((r) => satir(r, sutunlar));
   const ekAlanlar = alanlar.map((a) => ({ path: a.path, value: a.value ?? '' }));
   const tzDakika = -new Date().getTimezoneOffset();
-  return {
-    sutunlar: basliklar,
-    satirlar,
-    kapsam,
-    tzDakika,
-    durumSirasi: OCO_ADIMLARI,
-    alanlar: ekAlanlar
-  };
+  const govde = { satirlar, kapsam, tzDakika, sutunlar: basliklar };
+  return { ...govde, durumSirasi: OCO_ADIMLARI, alanlar: ekAlanlar };
 }
 
 function dosyaAdi(r: Response): string {
@@ -100,11 +83,7 @@ async function hataMetni(r: Response): Promise<string> {
 
 /** İndirir; hata metnini döner (başarıda null). Hata HTML gövdesi (nginx) ekrana ham basılmaz. */
 export async function excelIndir(govde: object): Promise<string | null> {
-  const ayar = {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(govde)
-  };
+  const ayar = { method: 'POST', headers: JSON_BASLIGI, body: JSON.stringify(govde) };
   let r: Response;
   try {
     r = await fetch('/api/oco/disa-aktar.xlsx', ayar);

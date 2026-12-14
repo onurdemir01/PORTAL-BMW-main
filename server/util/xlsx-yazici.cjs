@@ -10,8 +10,6 @@
 //
 // BILEREK YOK: paylasilan metin tablosu, formul, birlestirme, grafik. Sinirlar asilinca 422 (bellege sinirsiz
 // yigilmaz; zip-yazici'nin kendi sinirlari da gecerli).
-const { zipOlustur } = require('./zip-yazici.cjs');
-
 const AZAMI_SAYFA = 250;
 const AZAMI_SATIR = 50000;
 const AZAMI_SUTUN = 200;
@@ -122,11 +120,8 @@ function gorunenUzunluk(d) {
   if (bosMu(d)) {
     return 0;
   }
-  return Math.max(
-    ...String(d)
-      .split('\n')
-      .map((s) => s.length)
-  );
+  const parcalar = String(d).split('\n');
+  return Math.max(...parcalar.map((s) => s.length));
 }
 
 /** Icerige gore sutun genisligi (ilk GENISLIK_ORNEK satira bakar; uzun metin GENISLIK_EN_COK'ta durur). */
@@ -154,9 +149,16 @@ function aralik(s) {
   return `A1:${sutunHarfi(s.basliklar.length - 1)}${s.satirlar.length + 1}`;
 }
 
+/** Tanimli ad icin mutlak aralik ($A$1:$C$3). */
+function mutlakAralik(s) {
+  return `$A$1:$${sutunHarfi(s.basliklar.length - 1)}$${s.satirlar.length + 1}`;
+}
+
 function sayfaXml(s) {
   const satirlar = [satirXml(1, s.basliklar, BASLIK_STILI)];
-  s.satirlar.forEach((r, i) => satirlar.push(satirXml(i + 2, r, 0)));
+  for (const [i, r] of s.satirlar.entries()) {
+    satirlar.push(satirXml(i + 2, r, 0));
+  }
   const sutunlar = genislikler(s.basliklar, s.satirlar)
     .map((g, i) => `<col min="${i + 1}" max="${i + 1}" width="${g}" customWidth="1"/>`)
     .join('');
@@ -176,9 +178,11 @@ function sayfaAdi(ad, kullanilan) {
     .trim();
   const kok = (temiz || 'Sayfa').slice(0, SAYFA_AD_AZAMI);
   let aday = kok;
-  for (let n = 2; kullanilan.has(aday.toLocaleLowerCase('tr')); n += 1) {
+  let n = 2;
+  while (kullanilan.has(aday.toLocaleLowerCase('tr'))) {
     const ek = ` (${n})`;
     aday = kok.slice(0, SAYFA_AD_AZAMI - ek.length) + ek;
+    n += 1;
   }
   kullanilan.add(aday.toLocaleLowerCase('tr'));
   return aday;
@@ -220,8 +224,8 @@ function kitapXml(adlar, sayfalar) {
   // Otomatik suzgecin tanimli adi (Excel kendisi de yazar; yoksa bazi surumler suzgeci kaybeder).
   const adlarXml = adlar
     .map((ad, i) => {
-      const ref = aralik(sayfalar[i]).replace(/([A-Z]+)(\d+)/g, '$$$1$$$2');
-      const sayfa = xml(ad.replace(/'/g, "''"));
+      const ref = mutlakAralik(sayfalar[i]);
+      const sayfa = xml(ad.replaceAll("'", "''"));
       return `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${sayfa}'!${ref}</definedName>`;
     })
     .join('');
@@ -248,6 +252,10 @@ function stillerXml() {
   return `${x}</styleSheet>`;
 }
 
+function giris(ad, veri) {
+  return { ad, veri };
+}
+
 /**
  * @param {{ad: string, basliklar: string[], satirlar: Array<Array<string|number|{tarih:number}|null>>}[]} sayfalar
  * @returns {Buffer} .xlsx dosyasi
@@ -259,27 +267,22 @@ function xlsxOlustur(sayfalar, { zaman = new Date() } = {}) {
   if (sayfalar.length > AZAMI_SAYFA) {
     throw hata(`kitapta en cok ${AZAMI_SAYFA} sayfa`);
   }
-  sayfalar.forEach(sayfaDogrula);
+  for (const s of sayfalar) {
+    sayfaDogrula(s);
+  }
   const kullanilan = new Set();
   const adlar = sayfalar.map((s) => sayfaAdi(s.ad, kullanilan));
   const n = sayfalar.length;
-  const girisler = [{ ad: '[Content_Types].xml', veri: icerikTurleri(n) }];
-  girisler.push({ ad: '_rels/.rels', veri: kokIliskileri() });
-  girisler.push({ ad: 'xl/workbook.xml', veri: kitapXml(adlar, sayfalar) });
-  girisler.push({ ad: 'xl/_rels/workbook.xml.rels', veri: kitapIliskileri(n) });
-  girisler.push({ ad: 'xl/styles.xml', veri: stillerXml() });
-  sayfalar.forEach((s, i) =>
-    girisler.push({ ad: `xl/worksheets/sheet${i + 1}.xml`, veri: sayfaXml(s) })
-  );
-  return zipOlustur(girisler, { zaman });
+  const turler = giris('[Content_Types].xml', icerikTurleri(n));
+  const kok = giris('_rels/.rels', kokIliskileri());
+  const kitap = giris('xl/workbook.xml', kitapXml(adlar, sayfalar));
+  const iliski = giris('xl/_rels/workbook.xml.rels', kitapIliskileri(n));
+  const stil = giris('xl/styles.xml', stillerXml());
+  const sheetler = sayfalar.map((s, i) => giris(`xl/worksheets/sheet${i + 1}.xml`, sayfaXml(s)));
+  const { zipOlustur } = require('./zip-yazici.cjs');
+  return zipOlustur([turler, kok, kitap, iliski, stil, ...sheetler], { zaman });
 }
 
-module.exports = {
-  xlsxOlustur,
-  xlsxTarih,
-  sutunHarfi,
-  sayfaAdi,
-  AZAMI_SATIR,
-  AZAMI_SAYFA,
-  AZAMI_HUCRE
-};
+const SINIRLAR = { satir: AZAMI_SATIR, sayfa: AZAMI_SAYFA, hucre: AZAMI_HUCRE };
+
+module.exports = { xlsxOlustur, xlsxTarih, sutunHarfi, sayfaAdi, SINIRLAR };

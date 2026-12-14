@@ -2,11 +2,17 @@
 // Liste / Takvim / Tablo araç çubuğunda ekrandaki listeyi, ayrıntı sayfasında tek OCO'yu (tüm alanlarıyla) indirir.
 import React, { useState } from 'react';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
-import { excelIndir } from '@/components/oco/ocoDisaAktar';
+import { disaAktarimGovdesi, excelIndir } from '@/components/oco/ocoDisaAktar';
+import type { OcoRow } from '@/components/oco/OcoOrtak';
+import type { OcoAlan } from '@/components/oco/ocoKayit';
 
 interface Props {
-  /** Tıklanınca istek gövdesi (o anki ekran). */
-  govde: () => object;
+  /** İndirilecek satırlar (ekrandaki süzülmüş liste ya da tek OCO). */
+  satirlar: readonly OcoRow[];
+  /** Excel'in Bilgi sayfasındaki kapsam metni. */
+  kapsam: string;
+  /** Tek OCO'da servisin tüm alanları (Alanlar sayfası). */
+  alanlar?: readonly OcoAlan[];
   title: string;
   disabled?: boolean;
   testId?: string;
@@ -17,18 +23,14 @@ const DUGME = `inline-flex items-center gap-1 h-8 px-2.5 text-xs rounded-lg bord
 const RENK = 'border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
 const ETIKET = ['Excel', 'Hazırlanıyor…'];
 
-export default function OcoExcelDugmesi({
-  govde,
-  title,
-  disabled,
-  testId = 'oco-excel'
-}: Readonly<Props>) {
+export default function OcoExcelDugmesi(props: Readonly<Props>) {
+  const { satirlar, kapsam, alanlar, title, disabled, testId = 'oco-excel' } = props;
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const indir = async () => {
     setMesgul(true);
     setHata(null);
-    setHata(await excelIndir(govde()));
+    setHata(await excelIndir(disaAktarimGovdesi(satirlar, kapsam, alanlar)));
     setMesgul(false);
   };
   return (

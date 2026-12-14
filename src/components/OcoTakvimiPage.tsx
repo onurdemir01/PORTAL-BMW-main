@@ -58,7 +58,7 @@ import { gunAnahtari } from '@/components/oco/takvimIzgara';
 import OcoTakvimYapragi from '@/components/oco/OcoTakvimYapragi';
 import OcoTablo from '@/components/oco/OcoTablo';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
-import { disaAktarimGovdesi, kapsamMetni } from '@/components/oco/ocoDisaAktar';
+import { kapsamMetni } from '@/components/oco/ocoDisaAktar';
 
 // Liste ile takvim yapragi ayni tipi, ayni gun anahtarini kullanir (tek kaynak: oco/).
 export type { OcoRow };
@@ -489,7 +489,8 @@ export default function OcoTakvimiPage() {
             <PlusIcon className="h-3.5 w-3.5" /> Olay ekle
           </button>
           <OcoExcelDugmesi
-            govde={() => disaAktarimGovdesi(suzulmus, kapsamMetni(sorgu, iliski))}
+            satirlar={suzulmus}
+            kapsam={kapsamMetni(sorgu, iliski)}
             disabled={suzulmus.length === 0}
             title="Ekrandaki listeyi Excel olarak indir: özet, durumlar, gün × durum, her gün ayrı sayfa"
           />
