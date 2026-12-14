@@ -25,6 +25,8 @@ export interface OcoEk {
 export interface OcoEkOzet {
   kisiler: { rol: string; ad: string }[];
   etiketler: string[];
+  /** Not metinleri (Excel'in Notlar sayfası); liste yalnız sayıyı gösterir. */
+  notlar?: { metin: string; ekleyen: string | null; zaman: string | null }[];
   notSayisi: number;
 }
 
@@ -98,4 +100,16 @@ export function ekEslesir(ek: OcoEkOzet | undefined, q: string): boolean {
   }
   const metin = [...ek.etiketler, ...ek.kisiler.map((k) => k.ad)].join(' ').toLowerCase();
   return metin.includes(q);
+}
+
+/** Ayrıntı sayfasındaki kayıtlardan liste ile aynı özet (başlık rozetleri aynı görünsün). */
+export function ekOzeti(ekler: readonly OcoEk[]): OcoEkOzet {
+  const kisiler = ekler
+    .filter((e) => e.tur === 'kisi')
+    .map((e) => ({ rol: e.rol || '', ad: e.deger }));
+  const etiketler = ekler.filter((e) => e.tur === 'etiket').map((e) => e.deger);
+  const notlar = ekler
+    .filter((e) => e.tur === 'not')
+    .map((e) => ({ metin: e.deger, ekleyen: e.ekleyen, zaman: e.eklemeAt }));
+  return { kisiler, etiketler, notlar, notSayisi: notlar.length };
 }

@@ -4,6 +4,19 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (OCO Takvimi: ek bilgiler Excel'de ayrı sayfalar, düzenleme, ayrıntı başlığında rozetler, 2026-12-14)
+
+- **Excel:**
+  - Kişi, etiket ya da not olan kitapta **Kişiler**, **Etiketler**, **Notlar** sayfaları ekleniyor.
+  - Biçim uzun: OCO başına birden çok satır; OCO no sayı, başlık yanında; not zamanı gerçek tarih.
+  - Hiç kayıt yoksa sayfa yok.
+  - Toplu özet (`GET /api/oco/ek`) artık not metinlerini de taşıyor (ekleyen ve zamanıyla).
+- **Ek bilgiler sekmesi:** kayıtlar **düzenlenebiliyor**.
+  - Kalem düğmesi yalnız ekleyene ya da yöneticiye görünüyor (sunucu zaten denetliyor).
+  - Tür değişmiyor; İptal formu kapatıyor.
+  - Değişen kayıt yeniden "yalnız Portal'da" oluyor (OCO servisine yazma bekleniyor).
+- **Ayrıntı sayfasının başlığı:** listedeki rozetlerin aynısı (`#etiket`, N kişi, N not).
+
 ### Added (OCO Takvimi: kişiler (rolle), etiketler, notlar, 2026-12-14)
 
 - **İstek:** İçeriklere kişi bilgisi vb. eklenebilmeli; ekstra label eklenebilmeli.

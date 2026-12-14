@@ -158,9 +158,13 @@ test('EB3 toplu ozet: kisiler, etiketler, not sayisi; gecersiz numara atlanir; s
   await istek('POST', '/kayit/1/ek', { tur: 'not', deger: 'not 2' });
   await istek('POST', '/kayit/2/ek', { tur: 'etiket', deger: 'kritik' });
   const r = await istek('GET', '/ek?nolar=1,2,3,abc,-4');
+  // Not metinleri de gelir (Excel'in Notlar sayfasi; ekleyen ve zamaniyla).
+  const not = (metin) => ({ metin, ekleyen: 'ayse', zaman: new Date(0).toISOString() });
+  const bir = { kisiler: [{ rol: 'Sorumlu', ad: 'Örnek Kişi' }], etiketler: ['gece'] };
+  const iki = { kisiler: [], etiketler: ['kritik'], notlar: [], notSayisi: 0 };
   assert.deepEqual(r.body.ozet, {
-    1: { kisiler: [{ rol: 'Sorumlu', ad: 'Örnek Kişi' }], etiketler: ['gece'], notSayisi: 2 },
-    2: { kisiler: [], etiketler: ['kritik'], notSayisi: 0 }
+    1: { ...bir, notlar: [not('not 1'), not('not 2')], notSayisi: 2 },
+    2: iki
   });
   const cok = Array.from({ length: 2001 }, (_, i) => i + 1).join(',');
   assert.equal((await istek('GET', `/ek?nolar=${cok}`)).status, 400);

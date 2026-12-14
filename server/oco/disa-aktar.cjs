@@ -27,6 +27,9 @@ const GUN_RE = /^\d{4}-\d{2}-\d{2}$/;
 const OCO_NO_RE = /^\d{1,12}$/;
 const DURUMSUZ = '(durum yok)';
 const TARIHSIZ = 'Tarihsiz';
+/** OCO basina ek bilgi siniri (server/oco/ek-bilgi.cjs ile ayni). */
+const AZAMI_EK = 200;
+const EK_METIN_AZAMI = 2000;
 
 function hata(mesaj) {
   return Object.assign(new Error(mesaj), { status: 400 });
@@ -84,6 +87,34 @@ function sutunAl(x) {
   return { id, baslik: metin(x.baslik || id, AZAMI_BASLIK) };
 }
 
+function kisiAl(k) {
+  const g = nesne(k);
+  return { rol: metin(g.rol, AZAMI_BASLIK), ad: metin(g.ad, AZAMI_BASLIK) };
+}
+
+function notAl(n) {
+  const g = nesne(n);
+  return {
+    metin: metin(g.metin, EK_METIN_AZAMI),
+    ekleyen: metin(g.ekleyen, AZAMI_BASLIK),
+    zaman: metin(g.zaman)
+  };
+}
+
+function dizi(x) {
+  if (!Array.isArray(x)) {
+    return [];
+  }
+  return x.slice(0, AZAMI_EK);
+}
+
+/** Satirin ek bilgileri (kisi / etiket / not); yoksa bos listeler. Sinir asilirsa fazlasi atilir. */
+function ekAl(v) {
+  const g = nesne(v);
+  const etiketler = dizi(g.etiketler).map((e) => metin(e, AZAMI_BASLIK));
+  return { etiketler, kisiler: dizi(g.kisiler).map(kisiAl), notlar: dizi(g.notlar).map(notAl) };
+}
+
 function satirAl(x) {
   const g = nesne(x);
   const kaynak = nesne(g.hucreler);
@@ -94,6 +125,8 @@ function satirAl(x) {
   const satir = { hucreler, gun: gunAl(g.gun), aciklama: metin(g.aciklama) };
   satir.durum = metin(g.durum, AZAMI_BASLIK) || DURUMSUZ;
   satir.ocoNo = String(g.ocoNo || '');
+  satir.baslik = metin(g.baslik, AZAMI_BASLIK * 4);
+  satir.ek = ekAl(g.ek);
   return satir;
 }
 
@@ -216,6 +249,51 @@ function gunSayfalari(g, sablon) {
   return { sayfalar, gunSayisi: gunler.length, kirpildi: gunler.length > yazilan.length };
 }
 
+function ocoNoDegeri(r) {
+  if (OCO_NO_RE.test(r.ocoNo)) {
+    return Number(r.ocoNo);
+  }
+  return r.ocoNo;
+}
+
+function tarihHucresi(v, tzDakika) {
+  const ms = Date.parse(v);
+  if (!Number.isFinite(ms)) {
+    return v;
+  }
+  return require('../util/xlsx-yazici.cjs').xlsxTarih(ms, tzDakika);
+}
+
+const KISI_BASLIKLARI = ['OCO no', 'Başlık', 'Rol', 'Ad'];
+const ETIKET_BASLIKLARI = ['OCO no', 'Başlık', 'Etiket'];
+const NOT_BASLIKLARI = ['OCO no', 'Başlık', 'Not', 'Ekleyen', 'Zaman'];
+
+/** Bos sayfa yazilmaz (kitapta yalniz veri olan sayfalar). */
+function sayfaEkle(sayfalar, ad, basliklar, satirlar) {
+  if (satirlar.length > 0) {
+    sayfalar.push({ ad, basliklar, satirlar });
+  }
+}
+
+/** Kisiler / Etiketler / Notlar: uzun bicim (OCO basina birden cok satir); hic kayit yoksa sayfa yok. */
+function ekSayfalari(g) {
+  const kisiler = [];
+  const etiketler = [];
+  const notlar = [];
+  for (const r of g.satirlar) {
+    const no = ocoNoDegeri(r);
+    kisiler.push(...r.ek.kisiler.map((k) => [no, r.baslik, k.rol, k.ad]));
+    etiketler.push(...r.ek.etiketler.map((e) => [no, r.baslik, e]));
+    const zamanli = (n) => [no, r.baslik, n.metin, n.ekleyen, tarihHucresi(n.zaman, g.tzDakika)];
+    notlar.push(...r.ek.notlar.map(zamanli));
+  }
+  const sayfalar = [];
+  sayfaEkle(sayfalar, 'Kişiler', KISI_BASLIKLARI, kisiler);
+  sayfaEkle(sayfalar, 'Etiketler', ETIKET_BASLIKLARI, etiketler);
+  sayfaEkle(sayfalar, 'Notlar', NOT_BASLIKLARI, notlar);
+  return sayfalar;
+}
+
 function yerelZaman(tzDakika) {
   const yerel = new Date(Date.now() + tzDakika * DAKIKA_MS);
   return yerel.toISOString().slice(0, 16).replace('T', ' ');
@@ -252,7 +330,7 @@ function kitapOlustur(govde, { sablon = '' } = {}) {
   const g = girdiAl(govde);
   const gunBilgisi = gunSayfalari(g, sablon);
   const sayfalar = [bilgiSayfasi(g, gunBilgisi), satirSayfasi('Özet', g.satirlar, g, sablon)];
-  sayfalar.push(...durumSayfalari(g), ...gunBilgisi.sayfalar);
+  sayfalar.push(...durumSayfalari(g), ...gunBilgisi.sayfalar, ...ekSayfalari(g));
   if (g.alanlar.length > 0) {
     sayfalar.push({ ad: 'Alanlar', basliklar: ['Alan', 'Değer'], satirlar: g.alanlar });
   }
