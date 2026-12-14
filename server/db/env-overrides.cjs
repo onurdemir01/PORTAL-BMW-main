@@ -180,6 +180,8 @@ const SYSTEM_CONFIG_KEYS = [
   'OCO_TIMEOUT_MS',
   'OCO_POLL_INTERVAL_SECONDS',
   'OCO_SEARCH_GROUP_ID',
+  // OCO ayrinti sayfasindaki "OCO sisteminde ac" adres sablonu (:no); server/oco/kayit.cjs her istekte okur.
+  'OCO_WEB_URL_SABLONU',
   'SMART_CREATE_TICKET_PATH',
   'SMART_GET_METADATA_PATH',
   'SMART_CHECK_TICKET_PATH',
@@ -242,6 +244,8 @@ const SYSTEM_CONFIG_KEYS = [
 // kaydettigi anda gecerli olur. Ekrana YANLIS bilgi vermemek icin ayri liste:
 // "restart gerekir" deyip gerekmemesi, kullaniciyi bosuna kesinti planlamaya iter.
 const HOT_RELOADABLE_KEYS = [
+  // OCO ayrinti sayfasi dis baglantisi: server/oco/config.cjs her istekte okur.
+  'OCO_WEB_URL_SABLONU',
   'SCALEX_VERIFY_TIMEOUT_DEFAULT',
   'SCALEX_VERIFY_TIMEOUT_MIN',
   'SCALEX_VERIFY_TIMEOUT_MAX',

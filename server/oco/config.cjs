@@ -39,6 +39,9 @@ function getConfig() {
     // ekibin kimligi, gizli bir sir degil; ayarlanmadigi icin ekranin bos kalmasi
     // "OCO yok" gibi okunurdu. Baska bir ekip icin Admin > Sistem'den degistirilir.
     searchGroupId: String(process.env.OCO_SEARCH_GROUP_ID || '6203').trim(),
+    // OCO AYRINTI SAYFASI (2026-12-14): kurumsal OCO sistemindeki sayfa adresi, `:no` yer tutuculu
+    // (or. https://oco.ornek/Detail?id=:no). Bos ya da gecersizse "OCO sisteminde ac" dugmesi gorunmez.
+    webUrlSablonu: String(process.env.OCO_WEB_URL_SABLONU || '').trim(),
     // Zamanlanmis tetiklemeleri kontrol eden poller'in tick araligi.
     pollIntervalSeconds: (() => {
       const v = Number(process.env.OCO_POLL_INTERVAL_SECONDS);
