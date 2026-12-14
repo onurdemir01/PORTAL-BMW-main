@@ -6,6 +6,8 @@
 //   SH1 tarama: cluster kaynakli satir upsert edilir (alanlar dogru sirada)
 //   SH2 temizlik: taranan HER cift icin "bu taramada gorulmeyen" silinir; cift bilgisi yoksa (eski paket) silinmez
 //   SH3 liste: alan eslemesi, kapsam parametreleri, kirpma bayragi
+//   SH4 portala alma TEK transaction (#425): kayit (MERGE + UPDATE) ve sahipsiz silme VERILEN baglantiya gider,
+//       havuza degil. Ekran simulatoru `state.adopt`'u taklit ettigi icin bu karar ancak burada sinanir.
 'use strict';
 
 const { test, beforeEach } = require('node:test');
@@ -153,4 +155,24 @@ test('SH3 liste: alan eslemesi, kapsam, kirpma', async () => {
   const kirpik = await sahipsiz.listele();
   assert.equal(kirpik.items.length, sahipsiz.LISTE_AZAMI);
   assert.equal(kirpik.kirpildi, true, 'kirpilan liste "hepsi bu" gibi sunuldu');
+});
+
+test('SH4 portala alma tek transaction: kayit ve sahipsiz silme verilen baglantiya gider', async () => {
+  const state = require('../state.cjs');
+  const havuzOnce = sorgular.length;
+  const txSorgulari = [];
+  const satirTx = { id: 7, env: 'prod', tenant: 't1', app_name: 'api' };
+  const kaydet = async (sql) => {
+    txSorgulari.push(String(sql).trim().split(/\s+/)[0]);
+    return { rows: [satirTx], rowCount: 1 };
+  };
+  const baglanti = { query: kaydet };
+  const kayit = { env: 'prod', tenant: 't1', clusterName: 'c1', appName: 'api' };
+  kayit.namespace = 'odeme';
+  const alinan = await state.adopt({ ...kayit, adoptedBy: 'yonetici' }, baglanti);
+  await sahipsiz.sil(kayit, baglanti);
+  assert.equal(alinan.adoptedBy, 'yonetici');
+  const BEKLENEN = ['MERGE', 'UPDATE', 'DELETE'];
+  assert.deepEqual(txSorgulari, BEKLENEN, 'portala alma sorgulari transaction disinda');
+  assert.equal(sorgular.length, havuzOnce, 'portala alma havuza yazdi (geri alinamaz)');
 });

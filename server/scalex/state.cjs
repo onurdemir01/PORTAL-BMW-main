@@ -168,9 +168,10 @@ function istemciSatiri(satir) {
   return kalan;
 }
 
-// Bir `stop` islemi basariyla dogrulandiginda cagrilir.
-async function upsertStopped(
-  {
+// Bir `stop` islemi basariyla dogrulandiginda cagrilir. `executor`: varsayilan havuz; "Portala Al" ayni
+// transaction'in baglantisini verir (kayit + sahipsiz listesinden dusme birlikte ya da hic).
+async function upsertStopped(girdi, executor = db) {
+  const {
     env,
     tenant,
     clusterName,
@@ -187,9 +188,7 @@ async function upsertStopped(
     operationId,
     // DURDURMA ISI DOGRULADI: canli spec 0 yazilir (ready okunmadi, null). Portala alma (`adopt`) dogrulamaz.
     dogrulandi = false
-  },
-  executor = db
-) {
+  } = girdi;
   const canli = durmaGozlemi(dogrulandi);
   const { rows } = await executor.query(
     `MERGE scalex_state_mirror AS t
@@ -606,8 +605,8 @@ function silinenOzeti(r) {
 // Cluster'da durdurulmus ama portalda kaydi olmayan bir uygulamayi portala alir
 // ("Portala Al"). Kullaniciyi kaydin SAHIBI yapmaz — `stopped_by` bilinmiyorsa
 // ConfigMap'teki `created_by` yazilir, o da yoksa acikca 'bilinmiyor'.
-async function adopt(
-  {
+async function adopt(girdi, executor = db) {
+  const {
     env,
     tenant,
     clusterName,
@@ -617,23 +616,11 @@ async function adopt(
     previousReplicas,
     stoppedBy,
     adoptedBy
-  },
-  executor = db
-) {
-  const row = await upsertStopped(
-    {
-      env,
-      tenant,
-      clusterName,
-      namespace,
-      appName,
-      workloadKind,
-      previousReplicas,
-      stoppedBy: stoppedBy || 'bilinmiyor',
-      operationId: null
-    },
-    executor
-  );
+  } = girdi;
+  const kayit = { env, tenant, clusterName, namespace, appName, workloadKind, previousReplicas };
+  kayit.stoppedBy = stoppedBy || 'bilinmiyor';
+  kayit.operationId = null;
+  const row = await upsertStopped(kayit, executor);
   await executor.query(
     `UPDATE scalex_state_mirror SET drift_status = 'in_sync', updated_at = GETUTCDATE() WHERE id = $1`,
     [row.id]
