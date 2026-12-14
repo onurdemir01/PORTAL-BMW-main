@@ -164,18 +164,20 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   // Uc SALT OKUNUR olmali: bu modul OCO acmaz/kapatmaz. TEK ISTISNA (2026-11-17): elle eklenen
   // olaylarin Portal DB uclari (/manuel). Yazan yollar BIREBIR bu ucluyle sinirli; yeni bir yazan
   // yol (ya da baska bir yola yazma) bekciyi kirmizi yapar.
+  // 2026-12-14: POST /disa-aktar.xlsx YAZMAZ (ekranin satirlarini govdede alip .xlsx doner; GET'e sigmaz).
+  // Adiyla listede; govdesinin DB'ye ve OCO servisine dokunmadigi asagida AYRICA kilitlenir.
   const yazanlar = [...kod.matchAll(/router\.(post|put|delete|patch)\(\s*(['"`])([^'"`]*)\2/g)].map(
     (m) => `${m[1]} ${m[3]}`
   );
   assert.deepEqual(
     yazanlar.sort(),
-    ['delete /manuel/:id', 'post /manuel', 'put /manuel/:id'],
+    ['delete /manuel/:id', 'post /disa-aktar.xlsx', 'post /manuel', 'put /manuel/:id'],
     'OCO takvimi ucu izin listesi disinda YAZAN bir yol acmis'
   );
   // Adi verilmeyen (degiskenle kurulan) yazan yol da sayilir: yukaridaki liste onu kaciramaz.
   assert.equal(
     (kod.match(/router\.(post|put|delete|patch)\(/g) || []).length,
-    3,
+    4,
     'izin listesinde olmayan YAZAN bir yol var'
   );
   // Elle olay uclari kurumsal OCO servisine GITMEZ: yalniz Portal DB (oco/manuel.cjs).
@@ -191,6 +193,18 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   assert.ok(
     !/require\('\.\/(search|client)\.cjs'\)|searchChangeOrders|getChangeOrder/.test(manuelGovde),
     'elle olay uclari kurumsal OCO servisine erisiyor'
+  );
+  // Disa aktarim ucu yalniz kitap kurar: DB'ye, elle olaylara ve kurumsal OCO servisine dokunmaz.
+  const aktarim = kod.slice(
+    kod.indexOf('function initDisaAktarimUcu'),
+    kod.indexOf('function takvimdeBul')
+  );
+  assert.ok(aktarim.includes("require('./disa-aktar.cjs')"), 'disa aktarim govdesi bulunamadi');
+  assert.ok(
+    !/require\('\.\/(search|client|manuel|store)\.cjs'\)|db\.|\.query\(|getChangeOrder|searchChangeOrders/.test(
+      aktarim
+    ),
+    'disa aktarim ucu yaziyor ya da OCO servisine erisiyor'
   );
   // Gorunurluk kapisi: sol menude gorunen her sayfa gibi bu da motordan gecer.
   assert.ok(kod.includes("requireVisible('OcoTakvimi')"), 'gorunurluk kapisi yok');

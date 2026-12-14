@@ -4,6 +4,31 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (OCO Takvimi: Excel indirme, 2026-12-14)
+
+- **İstek:** Excel olarak toplu indirilebilmeli. Statüler ve sütunlar ayrı olmalı, günlere göre sheet'ler olmalı.
+- **"Excel" düğmesi** (Liste / Takvim / Tablo araç çubuğu) **ekranda ne varsa onu** indiriyor:
+  - süzülmüş satırlar (arama + ilişki);
+  - Tablo'da seçili sütunlar, aynı sırayla.
+- **Ayrıntı sayfasında** aynı düğme tek OCO'yu tüm alanlarıyla indiriyor.
+- **Kitap:**
+  - **Bilgi:** kapsam, zaman, sayılar.
+  - **Özet:** her OCO bir satır; seçili sütunlar + Açıklama + (ayar varsa) "OCO sisteminde" bağlantısı.
+  - **Durumlar:** durum başına sayı ve oran.
+  - **Gün-Durum:** gün × durum, durumlar sütun; onay adımı sırası önce.
+  - **Her planlanan gün ayrı sayfa;** tarihsizler "Tarihsiz" sayfasında.
+  - Tek OCO'da **Alanlar** sayfası.
+- **Biçim:**
+  - Kalın ve dondurulmuş başlık satırı, otomatik süzgeç, içeriğe göre sütun genişliği.
+  - Tarihler **gerçek Excel tarihi** (indirenin yerel saati); OCO no sayı.
+  - `=` ile başlayan metin formül olarak yorumlanmıyor.
+- **Altyapı:**
+  - Yeni paket yok: `server/util/xlsx-yazici.cjs`, mevcut `zip-yazici.cjs` üstünde.
+  - Uç: `POST /api/oco/disa-aktar.xlsx` (`server/oco/disa-aktar.cjs`).
+  - Doğrulama ve sınırlar: 3000 satır, 30 sütun, 120 gün sayfası.
+  - Kim kaç satır indirdi denetime yazılıyor (`oco_disa_aktar`).
+  - Gün anahtarı takvimle aynı fonksiyondan geliyor.
+
 ### Fixed (ScaleX: "Portala al" tek transaction'da, 2026-12-14, #425)
 
 - **Sorun:** "Portala al" önce kaydı yazıyor, sonra sahipsiz durum listesinden siliyordu. Silme düşerse kayıt portalda kalıyor, sahipsiz listede de görünmeye devam ediyordu (iki yerde birden).

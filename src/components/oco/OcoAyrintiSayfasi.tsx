@@ -13,6 +13,7 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime } from '@/utils/datetime';
 import { OcoDetay, OcoIlerleme, OcoRozetleri } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
+import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
 import { ocoKayitGetir, type OcoAlan, type OcoKayitYaniti } from '@/components/oco/ocoKayit';
 
@@ -130,7 +131,8 @@ export default function OcoAyrintiSayfasi() {
   useAsyncEffect((alive) => kayitYukle(no, alive, setYanit), [no, deneme]);
 
   const r = yanit?.kayit;
-  const alanlar = yanit?.alanlar || [];
+  const alanlar = useMemo(() => yanit?.alanlar || [], [yanit]);
+  const tekSatir = useMemo(() => (yanit?.kayit && [yanit.kayit]) || [], [yanit]);
   return (
     <div className="p-4 space-y-3" data-testid="oco-ayrinti-sayfasi">
       <Link
@@ -157,7 +159,14 @@ export default function OcoAyrintiSayfasi() {
             <h1 className={`text-lg font-semibold min-w-0 break-words ${BIRINCIL}`}>
               {r.subject || '(başlıksız)'}
             </h1>
-            <span className="ml-auto">
+            <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
+              <OcoExcelDugmesi
+                satirlar={tekSatir}
+                kapsam={`OCO ${no}`}
+                alanlar={alanlar}
+                title="Bu OCO'yu tüm alanlarıyla Excel olarak indir"
+                testId="oco-ayrinti-excel"
+              />
               <DisBaglanti url={yanit?.webUrl} />
             </span>
           </div>
