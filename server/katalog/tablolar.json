@@ -2412,7 +2412,7 @@
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası (GET /api/oco/kayit/:no): senkron zamanı; servis okunamazsa son senkron",
-        "dosya": "server/oco/index.cjs:113",
+        "dosya": "server/oco/index.cjs:115",
         "uzerinden": "server/oco/senkron.cjs"
       }
     ],
@@ -2439,7 +2439,7 @@
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası Geçmiş sekmesi (GET /api/oco/kayit/:no; en yeni 100)",
-        "dosya": "server/oco/index.cjs:113",
+        "dosya": "server/oco/index.cjs:115",
         "uzerinden": "server/oco/senkron.cjs"
       }
     ],
@@ -2457,21 +2457,29 @@
       {
         "tur": "portal",
         "ad": "OCO ayrıntı sayfası > Ek bilgiler (POST /api/oco/kayit/:no/ek, PUT/DELETE /api/oco/ek/:id)",
-        "dosya": "server/oco/index.cjs:233",
+        "dosya": "server/oco/index.cjs:250",
         "nasil": "INSERT / UPDATE / DELETE (oco/ek-bilgi.cjs); düzenleme/silme yalnız ekleyen ya da Admin; her işlem denetime",
         "ne_zaman": "Kullanıcı kişi, etiket ya da not eklediğinde/değiştirdiğinde",
+        "uzerinden": "server/oco/ek-bilgi.cjs"
+      },
+      {
+        "tur": "portal",
+        "ad": "OCO Takvimi > Tablo toplu etiket (POST /api/oco/ek/toplu)",
+        "dosya": "server/oco/index.cjs:221",
+        "nasil": "Seçili OCO'lara etiket INSERT (zaten taşıyan ve dolu OCO atlanır) ya da DELETE (yalnız ekleyen ya da Admin); denetime oco_ek_toplu",
+        "ne_zaman": "Kullanıcı Tablo'da OCO seçip toplu etiket eklediğinde / kaldırdığında",
         "uzerinden": "server/oco/ek-bilgi.cjs"
       }
     ],
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası Ek bilgiler sekmesi (GET /api/oco/kayit/:no/ek)",
-        "dosya": "server/oco/index.cjs:218",
+        "dosya": "server/oco/index.cjs:235",
         "uzerinden": "server/oco/ek-bilgi.cjs"
       },
       {
         "ad": "OCO Takvimi liste/tablo/takvim rozetleri ve Excel (GET /api/oco/ek?nolar=…)",
-        "dosya": "server/oco/index.cjs:204",
+        "dosya": "server/oco/index.cjs:206",
         "uzerinden": "server/oco/ek-bilgi.cjs"
       }
     ],

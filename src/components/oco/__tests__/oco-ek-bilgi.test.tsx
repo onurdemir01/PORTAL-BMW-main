@@ -6,6 +6,9 @@
 //   OE3 ek bilgiler okunamazsa liste yine görünür ve bunu söyler ("okunamadı" ≠ "yok")
 //   OE4 düzenleme: yalnız yetkili kayıtta düğme; PUT tür değiştirmeden gider; İptal formu kapatır
 //   OE5 ayrıntı başlığında da etiket / kişi / not rozetleri (listeyle aynı)
+//   OE6 hızlı etiket (satır açılınca): ekle POST eder, özet yeniden okunur; × yalnız yetkiliye, DELETE eder
+//   OE7 etiket süzgeci: sayılı çipler, seçim satırları süzer (herhangi biri), URL'ye ?etiket= yazar, Temizle
+//   OE8 Tablo toplu etiket: satır / tümü seçimi, "Seçilenlere ekle" seçili numaraları yollar, sonuç görünür
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
@@ -52,6 +55,7 @@ const EK = (id: number, tur: string, deger: string, ek: Record<string, unknown> 
 
 let ozetCevabi: unknown;
 let ekler: unknown[];
+let topluGovde: unknown = null;
 
 function sahteFetch() {
   vi.stubGlobal(
@@ -61,6 +65,13 @@ function sahteFetch() {
       let body: unknown = { ok: true, rows: [satir(1), satir(2)], total: 2, fetched: 2, eksik: [] };
       if (u.includes('/api/oco/ek?')) {
         body = ozetCevabi;
+      } else if (u.endsWith('/api/oco/ek/toplu')) {
+        topluGovde = JSON.parse(String(ayar?.body));
+        body = { ok: true, eklenen: 1, zatenVar: 1, sinirda: 0 };
+      } else if (ayar?.method === 'DELETE') {
+        const id = Number(u.split('/').pop());
+        ekler = ekler.filter((x) => (x as { id: number }).id !== id);
+        body = { ok: true, id };
       } else if (ayar?.method === 'PUT') {
         const g = JSON.parse(String(ayar.body));
         const id = Number(u.split('/').pop());
@@ -120,8 +131,10 @@ describe('OCO ek bilgileri', () => {
 
   it('OE1b liste satırında etiket, kişi ve not rozetleri', async () => {
     uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
-    expect(await screen.findByText('#gece')).toBeTruthy();
-    expect(screen.getByText('1 kişi').getAttribute('title')).toBe('Onaylayan: Örnek Kişi');
+    // Rozetler OCO 1'in satirinda (ust taraftaki etiket suzgeci de "#gece" yazar).
+    const satir = (await screen.findByText('konu 1')).closest('[role="button"]') as HTMLElement;
+    expect(await within(satir).findByText('#gece')).toBeTruthy();
+    expect(within(satir).getByText('1 kişi').getAttribute('title')).toBe('Onaylayan: Örnek Kişi');
     expect(screen.getByText('2 not')).toBeTruthy();
   });
 
@@ -182,5 +195,65 @@ describe('OCO ek bilgileri', () => {
     await screen.findByRole('heading', { name: 'konu 1' });
     expect(await screen.findByText('#gece')).toBeTruthy();
     expect(screen.getByText('1 kişi').getAttribute('title')).toBe('Onaylayan: Örnek Kişi');
+  });
+
+  it('OE6 hızlı etiket: ekle ve kaldır, özet yenilenir', async () => {
+    uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
+    fireEvent.click(await screen.findByText('konu 1'));
+    const hizli = await screen.findByTestId('oco-hizli-etiket');
+    expect(await within(hizli).findByText('#gece')).toBeTruthy();
+    expect(within(hizli).queryByRole('button', { name: 'Örnek Kişi etiketini kaldır' })).toBeNull();
+    const ozetIstegi = () =>
+      vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes('/api/oco/ek?')).length;
+    const once = ozetIstegi();
+    fireEvent.change(within(hizli).getByLabelText('Yeni etiket'), { target: { value: 'kritik' } });
+    fireEvent.click(within(hizli).getByRole('button', { name: 'Ekle' }));
+    await waitFor(() => expect(ozetIstegi()).toBeGreaterThan(once));
+    const post = vi.mocked(fetch).mock.calls.find(([, a]) => a?.method === 'POST');
+    expect(String(post?.[0])).toBe('/api/oco/kayit/1/ek');
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ tur: 'etiket', deger: 'kritik' });
+    fireEvent.click(await within(hizli).findByRole('button', { name: 'gece etiketini kaldır' }));
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([, a]) => a?.method === 'DELETE')).toBe(true)
+    );
+  });
+
+  it('OE7 etiket süzgeci', async () => {
+    ozetCevabi = {
+      ok: true,
+      ozet: { ...OZET, 2: { kisiler: [], etiketler: ['gece', 'kritik'], notSayisi: 0 } }
+    };
+    uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
+    const suzgec = await screen.findByTestId('oco-etiket-suzgeci');
+    const gece = await within(suzgec).findByRole('button', { name: /#gece/ });
+    expect(gece.textContent).toContain('2');
+    fireEvent.click(within(suzgec).getByRole('button', { name: /#kritik/ }));
+    expect(screen.queryByText('konu 1')).toBeNull();
+    expect(screen.getByText('konu 2')).toBeTruthy();
+    const kritik = within(suzgec).getByRole('button', { name: /#kritik/ });
+    expect(kritik.getAttribute('aria-pressed')).toBe('true');
+    // Iki etiket secili: HERHANGI birini tasiyan gorunur (OCO 1 yalniz #gece tasir).
+    fireEvent.click(within(suzgec).getByRole('button', { name: /#gece/ }));
+    expect(screen.getByText('konu 1')).toBeTruthy();
+    fireEvent.click(within(suzgec).getByRole('button', { name: 'Temizle' }));
+    expect(screen.getByText('konu 1')).toBeTruthy();
+  });
+
+  it('OE8 Tablo toplu etiket', async () => {
+    uygulama('/oco-takvimi?gorunum=tablo&ay=2099-01');
+    const tablo = await screen.findByTestId('oco-tablo');
+    expect(screen.queryByTestId('oco-toplu-etiket')).toBeNull();
+    fireEvent.click(within(tablo).getByRole('checkbox', { name: 'OCO 2 seç' }));
+    const cubuk = screen.getByTestId('oco-toplu-etiket');
+    expect(cubuk.textContent).toContain('1 OCO seçili');
+    fireEvent.click(within(tablo).getByRole('checkbox', { name: "Görünen tüm OCO'ları seç" }));
+    expect(screen.getByTestId('oco-toplu-etiket').textContent).toContain('2 OCO seçili');
+    fireEvent.change(within(cubuk).getByLabelText('Toplu etiket'), { target: { value: 'gece' } });
+    fireEvent.click(within(cubuk).getByRole('button', { name: 'Seçilenlere ekle' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('oco-toplu-sonuc').textContent).toContain("1 OCO'ya eklendi")
+    );
+    expect(topluGovde).toEqual({ nolar: [1, 2], deger: 'gece', islem: 'ekle' });
+    expect(screen.queryByTestId('oco-toplu-etiket')).toBeNull();
   });
 });

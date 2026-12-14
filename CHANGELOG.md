@@ -4,6 +4,35 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (OCO Takvimi: etiketler — hızlı ekleme, süzgeç, toplu; OCO numarası Smart'ta açılıyor, 2026-12-15)
+
+- **İstek:** OCO'lara etiket ekleyebileyim; OCO numarasına tıklayınca Smart açılsın.
+- **Hızlı etiket** (`oco/OcoHizliEtiket.tsx`): liste satırı açılınca ve takvim panelinde.
+  - Etiketler çip olarak görünüyor; × yalnız ekleyene ya da Admin'e çıkıyor (sunucu zaten denetliyor).
+  - "etiket ekle" alanı yüklü OCO'lardaki etiketleri öneriyor.
+  - Değişince rozetler, süzgeç, Tablo ve Excel yeniden okunuyor.
+- **Etiket süzgeci** (`oco/OcoEtiketSuzgeci.tsx`):
+  - Yüklü etiketler sayılarıyla çip olarak görünüyor; birden çok seçilebiliyor.
+  - Seçilenlerden **herhangi birini** taşıyan OCO görünüyor.
+  - Adres `?etiket=a,b`; Excel kapsamına "Etiket: …" yazılıyor.
+- **Tablo'da toplu etiket:**
+  - Satır ve "görünenlerin tümü" kutuları; seçim varken "Seçilenlere ekle / Seçilenlerden kaldır" çubuğu.
+  - Uç: `POST /api/oco/ek/toplu`, en çok 500 OCO, denetim `oco_ek_toplu`.
+  - Ekle: o etiketi zaten taşıyanı ve ek bilgi sınırındakini atlıyor.
+  - Kaldır: yalnız kullanıcının silebildiği etiketleri siliyor, kalanını "yetki yok" diye sayıyor.
+  - Sonuç tek satırda: eklenen / zaten vardı / sınırda / kaldırılan / yetkisiz.
+- **Aynı etiket aynı OCO'ya ikinci kez eklenmiyor** (büyük / küçük harf duyarsız): "Bu etiket bu OCO'da zaten var."
+- **OCO numarası Smart'ta açılıyor:**
+  - Smart (OCO) sayfa adresi ayarlıysa (`OCO_WEB_URL_SABLONU`) numara Smart'ı **yeni sekmede** açıyor (`noopener noreferrer`).
+  - Portal ayrıntısı numaranın yanındaki küçük ikonla açılıyor.
+  - Ayar boşsa numara eskisi gibi portal ayrıntısına gidiyor.
+  - Bağlantı kuralı sunucuyla aynı: yalnız http(s), `:no` yer tutucusu, numara kodlanıyor.
+  - Ayrıntı sayfasındaki düğme "Smart'ta aç" oldu; ayar etiketi "Smart (OCO) Sayfası Adresi".
+- **Bekçi:**
+  - OC5 yazan uç izin listesine `post /ek/toplu` ADIYLA girdi (4 → 5).
+  - OC9 Smart bağlantısının yeni sekme + `noopener noreferrer` ile açıldığını ve ortak kuralla kurulduğunu kilitliyor.
+- **Veri kataloğu:** `oco_ek_bilgi` yazanlarına toplu uç eklendi.
+
 ### Changed (OCO Takvimi: ekrandaki hafta — Liste, Takvim, Tablo ve Excel aynı dönem, 2026-12-15)
 
 - **İstek:** Ekrandaki haftanın verisi çıkarılsın.

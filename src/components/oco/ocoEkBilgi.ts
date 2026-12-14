@@ -2,6 +2,7 @@
 //
 // Sunucu: server/oco/ek-bilgi.cjs (Portal DB, oco_ek_bilgi). Hata da JSON döner (nginx gövde tuzağı yüzünden 400).
 // OCO servisine yazma ayrı adım: `serviseYazildiAt` boşsa kayıt yalnız Portal'dadır; ekran bunu söyler.
+import { createContext } from 'react';
 import { ocoKopya } from '@/components/oco/ocoNumara';
 import type { OcoRow } from '@/components/oco/OcoOrtak';
 
@@ -112,4 +113,89 @@ export function ekOzeti(ekler: readonly OcoEk[]): OcoEkOzet {
     .filter((e) => e.tur === 'not')
     .map((e) => ({ metin: e.deger, ekleyen: e.ekleyen, zaman: e.eklemeAt }));
   return { kisiler, etiketler, notlar, notSayisi: notlar.length };
+}
+
+// ── Etiket kolaylıkları (2026-12-15, kullanıcı: "OCO'lara label ekleyebileyim") ──────────────────────────────
+
+/** Sayfanın sağladığı: özetleri yeniden okut + bilinen etiketler (öneri listesi). Sağlayıcı yoksa etkisiz. */
+export interface EkBaglamDegeri {
+  yenile: () => void;
+  etiketler: readonly string[];
+}
+
+function bosYenile() {
+  /* sağlayıcı yok (ör. ayrıntı sayfası): yenilenecek liste yok */
+}
+
+export const EkBaglami = createContext<EkBaglamDegeri>({ yenile: bosYenile, etiketler: [] });
+
+/** Sayfanın bağlam değeri: yenileyici + yüklü etiketlerin adları (öneri listesi). */
+export function ekBaglamKur(yenile: () => void, sayilar: readonly EtiketSayisi[]): EkBaglamDegeri {
+  return { yenile, etiketler: sayilar.map((e) => e.ad) };
+}
+
+export type Etiketler = readonly string[];
+
+export interface EtiketSayisi {
+  ad: string;
+  n: number;
+}
+
+/** Yüklü satırlardaki etiketler ve kaç OCO'da geçtikleri (çoktan aza, sonra ada göre). */
+export function etiketSayilari(rows: readonly OcoRow[]): EtiketSayisi[] {
+  const sayac = new Map<string, number>();
+  for (const r of rows) {
+    for (const e of new Set(r.ek?.etiketler || [])) {
+      sayac.set(e, (sayac.get(e) || 0) + 1);
+    }
+  }
+  const liste = [...sayac].map(([ad, n]) => ({ ad, n }));
+  return liste.sort((a, b) => b.n - a.n || a.ad.localeCompare(b.ad, 'tr'));
+}
+
+/** Seçili etiketlerden HERHANGİ birini taşıyor mu (büyük / küçük harf duyarsız); seçim boşsa herkes geçer. */
+export function etiketEslesir(ek: OcoEkOzet | undefined, secili: readonly string[]): boolean {
+  if (secili.length === 0) {
+    return true;
+  }
+  const istenen = new Set(secili.map((e) => e.toLocaleLowerCase('tr')));
+  return (ek?.etiketler || []).some((e) => istenen.has(e.toLocaleLowerCase('tr')));
+}
+
+/** ?etiket=a,b */
+export function urldenEtiketler(p: URLSearchParams): string[] {
+  const parcalar = (p.get('etiket') || '').split(',');
+  const temiz = parcalar.map((e) => e.trim()).filter(Boolean);
+  return [...new Set(temiz)];
+}
+
+export function etiketleriUrlyeYaz(p: URLSearchParams, etiketler: Etiketler): URLSearchParams {
+  const yeni = new URLSearchParams(p);
+  yeni.delete('etiket');
+  if (etiketler.length > 0) {
+    yeni.set('etiket', etiketler.join(','));
+  }
+  return yeni;
+}
+
+export interface TopluSonuc {
+  ok: boolean;
+  message?: string;
+  eklenen?: number;
+  zatenVar?: number;
+  sinirda?: number;
+  kaldirilan?: number;
+  yetkisiz?: number;
+  yok?: number;
+}
+
+/** Tablo'da seçili OCO'lara toplu etiket ekler ya da kaldırır (POST /api/oco/ek/toplu). */
+export type TopluIslem = 'ekle' | 'kaldir';
+
+export async function topluEtiket(nolar: readonly number[], deger: string, islem: TopluIslem) {
+  const body = JSON.stringify({ nolar, deger, islem });
+  const r = await fetch('/api/oco/ek/toplu', { method: 'POST', headers: JSON_BASLIGI, body });
+  const okunamadi: TopluSonuc = { ok: false, message: `Yanıt okunamadı (HTTP ${r.status}).` };
+  const y: TopluSonuc = await r.json().catch(() => okunamadi);
+  return y;
 }
