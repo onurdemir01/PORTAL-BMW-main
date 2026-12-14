@@ -1,0 +1,28 @@
+// src/components/oco/ocoKayit.ts — OCO ayrıntı sayfasının verisi (2026-12-14, GET /api/oco/kayit/:no).
+//
+// Sunucu: server/oco/kayit.cjs (kurumsal servisin tek kayıt ucu + takvimdeki satır). Hata da JSON döner (nginx
+// 4xx/5xx gövde tuzağı yüzünden 400); `webUrl` hata yanıtında da gelir: servis düşse de OCO sisteminde açılabilsin.
+import type { OcoRow } from '@/components/oco/OcoOrtak';
+
+export interface OcoAlan {
+  path: string;
+  type: string;
+  value: string | null;
+}
+
+export interface OcoKayitYaniti {
+  ok: boolean;
+  kayit?: OcoRow;
+  alanlar?: OcoAlan[];
+  alanlarKirpildi?: boolean;
+  webUrl?: string | null;
+  fetchedAt?: string;
+  notConfigured?: boolean;
+  bulunamadi?: boolean;
+  message?: string;
+}
+
+export async function ocoKayitGetir(no: string): Promise<OcoKayitYaniti> {
+  const r = await fetch(`/api/oco/kayit/${encodeURIComponent(no)}`);
+  return r.json().catch(() => ({ ok: false, message: 'Yanıt okunamadı.' }));
+}

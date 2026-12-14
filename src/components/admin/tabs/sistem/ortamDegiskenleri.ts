@@ -1013,6 +1013,16 @@ export const ENV_VARS: EnvVarMeta[] = [
     usedIn: 'server/oco/search.cjs'
   },
   {
+    key: 'OCO_WEB_URL_SABLONU',
+    label: 'OCO Sistem Sayfası Adresi',
+    group: 'OCO',
+    description:
+      "OCO ayrıntı sayfasındaki 'OCO sisteminde aç' bağlantısı. :no yerine OCO numarası yazılır (ör. https://oco.ornek/Detail?id=:no); yalnız http/https. Boş bırakılırsa bağlantı görünmez.",
+    required: false,
+    example: 'https://oco.ornek/Detail?id=:no',
+    usedIn: 'server/oco/kayit.cjs'
+  },
+  {
     key: 'OPSX_SMART_FLOW_KEY_LEGACY',
     label: 'Legacy (JBoss) Flow Key (yedek)',
     group: 'OpsX · Smart onayı yedekleri',

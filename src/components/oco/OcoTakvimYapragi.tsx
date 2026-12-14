@@ -13,11 +13,17 @@
 //  * Dar ekranda ay ızgarası yerine gün gün ajanda (yatay kaydırma yok).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { CodeChip } from '@/components/common/CodeChip';
 import { fmtDate } from '@/utils/datetime';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
-import { DURUM_TON, OcoDetay, OcoRozetleri, saat, type OcoRow } from '@/components/oco/OcoOrtak';
-import { ocoEtiket, ocoKopya, ocoSesli } from '@/components/oco/manuelOlay';
+import {
+  DURUM_TON,
+  OcoDetay,
+  OcoNumarasi,
+  OcoRozetleri,
+  saat,
+  type OcoRow
+} from '@/components/oco/OcoOrtak';
+import { ocoEtiket, ocoSesli } from '@/components/oco/manuelOlay';
 import {
   AY_ADLARI,
   GUN_ADLARI,
@@ -559,14 +565,7 @@ export default function OcoTakvimYapragi({
                 {kapat}
               </div>
               <span className="flex flex-wrap items-center gap-1.5">
-                {ocoKopya(secilenOco) && (
-                  <CodeChip
-                    value={ocoKopya(secilenOco)!}
-                    label={ocoEtiket(secilenOco)}
-                    copyable
-                    tone="muted"
-                  />
-                )}
+                <OcoNumarasi r={secilenOco} />
                 <OcoRozetleri
                   r={secilenOco}
                   kapandi={secim.gun === bugun && pencereKapandi(secilenOco.plannedEnd) === true}

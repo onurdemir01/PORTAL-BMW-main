@@ -32,7 +32,6 @@ import {
   ClockIcon,
   PlusIcon
 } from '@heroicons/react/24/outline';
-import { CodeChip } from '@/components/common/CodeChip';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDate, fmtDateTime } from '@/utils/datetime';
@@ -40,6 +39,7 @@ import { gunSinifi, gunVurgu, pencereKapandi, type GunSinifi } from '@/component
 import {
   ManuelEylemBaglami,
   OcoDetay,
+  OcoNumarasi,
   OcoRozetleri,
   saat,
   type ManuelEylemler,
@@ -51,26 +51,28 @@ import {
   manueldenSatira,
   manuelListele,
   manuelSil,
-  ocoEtiket,
-  ocoKopya,
   type ManuelOlay,
   type ManuelYanit
 } from '@/components/oco/manuelOlay';
 import { gunAnahtari } from '@/components/oco/takvimIzgara';
 import OcoTakvimYapragi from '@/components/oco/OcoTakvimYapragi';
+import OcoTablo from '@/components/oco/OcoTablo';
 
 // Liste ile takvim yapragi ayni tipi, ayni gun anahtarini kullanir (tek kaynak: oco/).
 export type { OcoRow };
 export { gunAnahtari };
 
-/** Gorunum secimi (2026-11-13, takvim yapragi): URL'de ?gorunum=takvim (paylasilabilir), yoksa
- *  izleyicinin son secimi (localStorage), yoksa LISTE. */
-export type Gorunum = 'liste' | 'takvim';
+/** Gorunum secimi (2026-11-13, takvim yapragi; 2026-12-14 tablo): URL'de ?gorunum=takvim|tablo (paylasilabilir),
+ *  yoksa izleyicinin son secimi (localStorage), yoksa LISTE. */
+export const GORUNUMLER = ['liste', 'takvim', 'tablo'] as const;
+export type Gorunum = (typeof GORUNUMLER)[number];
 export const GORUNUM_ANAHTARI = 'oco-takvimi.gorunum';
+function gecerliGorunum(v: string | null): Gorunum | null {
+  return GORUNUMLER.find((g) => g === v) ?? null;
+}
 function kayitliGorunum(): Gorunum | null {
   try {
-    const v = globalThis.localStorage.getItem(GORUNUM_ANAHTARI);
-    return v === 'takvim' || v === 'liste' ? v : null;
+    return gecerliGorunum(globalThis.localStorage.getItem(GORUNUM_ANAHTARI));
   } catch {
     return null;
   }
@@ -141,8 +143,7 @@ export default function OcoTakvimiPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [kayitli] = useState<Gorunum | null>(kayitliGorunum);
   const urlGorunum = searchParams.get('gorunum');
-  const gorunum: Gorunum =
-    urlGorunum === 'takvim' || urlGorunum === 'liste' ? urlGorunum : kayitli || 'liste';
+  const gorunum: Gorunum = gecerliGorunum(urlGorunum) || kayitli || 'liste';
   const gorunumSec = (g: Gorunum) => {
     gorunumKaydet(g);
     setSearchParams(
@@ -306,19 +307,9 @@ export default function OcoTakvimiPage() {
               {r.subject || '(başlıksız)'}
             </span>
             <span className="flex flex-wrap items-center gap-1.5 mt-1">
-              {/* Kopyalanabilir OCO numarası (kullanıcı, 2026-09-29). Tıklama satırı
-                  AÇMAMALI: kopyalamak isteyen kişi satırı açmak istemiyor. */}
-              {/* Sarmalayici yalniz icteki kopyala dugmesinden kabaran olayi durdurur, kendisi
-                  etkilesimli degil: role="presentation" (jsx-a11y'nin bu durum icin onerdigi kalip). */}
-              {ocoKopya(r) && (
-                <span
-                  role="presentation"
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
-                >
-                  <CodeChip value={ocoKopya(r)!} label={ocoEtiket(r)} copyable tone="muted" />
-                </span>
-              )}
+              {/* OCO numarası (2026-12-14): tıklayınca OCO ayrıntı sayfasına gider, yanındaki ikon
+                  kopyalar (2026-09-29'dan beri numara kopyalanabilir). Tıklama satırı AÇMAZ. */}
+              <OcoNumarasi r={r} />
               <OcoRozetleri r={r} kapandi={kapandi} />
             </span>
           </span>
@@ -448,7 +439,8 @@ export default function OcoTakvimiPage() {
             {(
               [
                 { id: 'liste', label: 'Liste' },
-                { id: 'takvim', label: 'Takvim' }
+                { id: 'takvim', label: 'Takvim' },
+                { id: 'tablo', label: 'Tablo' }
               ] as const
             ).map((s) => (
               <button
@@ -588,98 +580,102 @@ export default function OcoTakvimiPage() {
           </div>
         )}
 
-        {loading && !data ? (
-          <LoadingLogo compact />
-        ) : gorunum === 'takvim' ? (
-          <>
-            <OcoTakvimYapragi
-              rows={suzulmus}
-              tumRows={servisRows}
-              eksik={!!data?.truncated}
-              bugun={bugun}
-            />
-            {data?.ok && suzulmus.length === 0 && (
-              <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                {sorgu
-                  ? 'Aramayla eşleşen OCO yok.'
-                  : iliski === 'manuel'
-                    ? 'Elle eklenen olay görünmüyor.'
-                    : iliski === 'tumu'
-                      ? 'Bu grupta OCO görünmüyor.'
-                      : `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`}
-              </div>
-            )}
-            {data?.ok && (
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {suzulmus.length} / {rows.length} OCO gösteriliyor
-                {manuelRows.length > 0 && ` · ${manuelRows.length} elle eklenen olay dahil`}
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            {gecmis.length > 0 && (
-              <div
-                className="flex flex-wrap items-center gap-3 text-[11px]"
-                data-testid="oco-gecmis"
-              >
-                {dahaEski > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setGecmisGun((g) => g + 7)}
-                    className="underline"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    {gecmisGun ? `7 gün daha geriye git` : 'Geçen haftanın OCO’larını göster'}
-                  </button>
-                )}
-                {gecmisGun > 0 && (
-                  <>
-                    <span style={{ color: 'var(--text-muted)' }}>
-                      son {gecmisGun} gün · {gecmisGorunen.length} geçmiş OCO
-                      {dahaEski > 0 ? ` · daha eski ${dahaEski}` : ''}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setGecmisGun(0)}
-                      className="underline"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Geçmişi gizle
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-            {gecmisGun > 0 && gunlereBol(gecmisGorunen).map(gunBlogu)}
-
-            {gelecek.length === 0 && gecmis.length === 0 ? (
-              <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                {data?.ok
-                  ? sorgu
+        {/* TABLO (2026-12-14): ayni suzulmus satirlar, sutun sutun; Liste ve Takvim dallari AYNEN kaldi. */}
+        {gorunum === 'tablo' && loading && !data && <LoadingLogo compact />}
+        {gorunum === 'tablo' && data && <OcoTablo rows={suzulmus} toplam={rows.length} />}
+        {gorunum !== 'tablo' &&
+          (loading && !data ? (
+            <LoadingLogo compact />
+          ) : gorunum === 'takvim' ? (
+            <>
+              <OcoTakvimYapragi
+                rows={suzulmus}
+                tumRows={servisRows}
+                eksik={!!data?.truncated}
+                bugun={bugun}
+              />
+              {data?.ok && suzulmus.length === 0 && (
+                <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  {sorgu
                     ? 'Aramayla eşleşen OCO yok.'
                     : iliski === 'manuel'
                       ? 'Elle eklenen olay görünmüyor.'
                       : iliski === 'tumu'
                         ? 'Bu grupta OCO görünmüyor.'
-                        : `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`
-                  : ''}
-              </div>
-            ) : (
-              gunlereBol(gelecek).map(gunBlogu)
-            )}
+                        : `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`}
+                </div>
+              )}
+              {data?.ok && (
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {suzulmus.length} / {rows.length} OCO gösteriliyor
+                  {manuelRows.length > 0 && ` · ${manuelRows.length} elle eklenen olay dahil`}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {gecmis.length > 0 && (
+                <div
+                  className="flex flex-wrap items-center gap-3 text-[11px]"
+                  data-testid="oco-gecmis"
+                >
+                  {dahaEski > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setGecmisGun((g) => g + 7)}
+                      className="underline"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {gecmisGun ? `7 gün daha geriye git` : 'Geçen haftanın OCO’larını göster'}
+                    </button>
+                  )}
+                  {gecmisGun > 0 && (
+                    <>
+                      <span style={{ color: 'var(--text-muted)' }}>
+                        son {gecmisGun} gün · {gecmisGorunen.length} geçmiş OCO
+                        {dahaEski > 0 ? ` · daha eski ${dahaEski}` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setGecmisGun(0)}
+                        className="underline"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        Geçmişi gizle
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {gecmisGun > 0 && gunlereBol(gecmisGorunen).map(gunBlogu)}
 
-            {data?.ok && (
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {suzulmus.length} / {rows.length} OCO gösteriliyor
-                {manuelRows.length > 0 && ` · ${manuelRows.length} elle eklenen olay dahil`}
-                {data.kaynak?.acan || data.kaynak?.sorumlu
-                  ? ` · serviste açtığımız ${data.kaynak?.acan?.total ?? '?'}, bize açılan ${data.kaynak?.sorumlu?.total ?? '?'} (ortak olanlar bir kez listelenir)`
-                  : ` · serviste toplam ${data.total ?? '?'}`}
-              </div>
-            )}
-          </>
-        )}
+              {gelecek.length === 0 && gecmis.length === 0 ? (
+                <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  {data?.ok
+                    ? sorgu
+                      ? 'Aramayla eşleşen OCO yok.'
+                      : iliski === 'manuel'
+                        ? 'Elle eklenen olay görünmüyor.'
+                        : iliski === 'tumu'
+                          ? 'Bu grupta OCO görünmüyor.'
+                          : `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`
+                    : ''}
+                </div>
+              ) : (
+                gunlereBol(gelecek).map(gunBlogu)
+              )}
+
+              {data?.ok && (
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {suzulmus.length} / {rows.length} OCO gösteriliyor
+                  {manuelRows.length > 0 && ` · ${manuelRows.length} elle eklenen olay dahil`}
+                  {data.kaynak?.acan || data.kaynak?.sorumlu
+                    ? ` · serviste açtığımız ${data.kaynak?.acan?.total ?? '?'}, bize açılan ${data.kaynak?.sorumlu?.total ?? '?'} (ortak olanlar bir kez listelenir)`
+                    : ` · serviste toplam ${data.total ?? '?'}`}
+                </div>
+              )}
+            </>
+          ))}
 
         {form && (
           <ManuelOlayFormu

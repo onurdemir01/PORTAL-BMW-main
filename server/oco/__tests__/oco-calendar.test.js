@@ -286,7 +286,7 @@ test('OC8: arama adresi ayarin YOL/SORGU kismindan bagimsiz kurulur', () => {
 });
 
 // OC9 (kullanici, 2026-09-29): "OCO Takviminde OCO numarasini kopyalayabilmek istiyorum."
-test('OC9: OCO numarasi KOPYALANABILIR ve kopyalama satiri acmaz', () => {
+test('OC9: OCO numarasi ayrintiya gider, KOPYALANABILIR; ikisi de satiri acmaz', () => {
   const { flatten } = require('../../util/guard-text.cjs');
   const ham = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'OcoTakvimiPage.tsx'),
@@ -301,19 +301,45 @@ test('OC9: OCO numarasi KOPYALANABILIR ve kopyalama satiri acmaz', () => {
       .filter((l) => !l.trim().startsWith('//'))
       .join(LF)
   );
-  // Kopyalama ortak bilesenle yapilir (her ekranda ayri bir kopyalama davranisi olmasin).
+  // 2026-12-14 (kullanici: "OCO no'ya tiklayinca ilgili OCO'ya gitmeli"): numara AYRINTIYA GIDER, kopyalama yanindaki
+  // dugmede KALIR. Ikisi de ORTAK bilesende (OcoOrtak.tsx OcoNumarasi): liste, takvim, tablo ve ayrinti ayni davranir.
   assert.match(
     kod,
-    // 2026-11-17: deger ocoKopya(r) (servis OCO'sunda String(r.oco); elle olayda OCO no) - bkz.
-    // src/components/oco/__tests__/oco-manuel.test.tsx OM-U6.
-    /<CodeChip value=\{ocoKopya\(r\)!\}[^>]*copyable/,
-    'OCO numarasi kopyalanabilir degil'
+    /<OcoNumarasi r=\{r\} \/>/,
+    'liste satiri ortak OCO numarasi bilesenini kullanmiyor'
   );
-  // TIKLAMA SATIRI ACMAMALI: kopyalamak isteyen kisi satiri acmak istemiyor.
+  const ortak = flatten(
+    fs.readFileSync(
+      path.join(__dirname, '..', '..', '..', 'src', 'components', 'oco', 'OcoOrtak.tsx'),
+      'utf8'
+    )
+  );
+  const numara = ortak.slice(ortak.indexOf('export function OcoNumarasi'));
   assert.match(
-    kod,
-    /onClick=\{\(e\) => e\.stopPropagation\(\)\}/,
-    'kopyalama tiklamasi satir aciciya sizip satiri aciyor'
+    numara,
+    /const no = ocoKopya\(r\)/,
+    'numara ocoKopya ile secilmiyor (elle olay OCO no)'
+  );
+  assert.match(
+    numara,
+    /to=\{`\/oco-takvimi\/\$\{encodeURIComponent\(no\)\}`\}/,
+    'numara ayrintiya gitmiyor'
+  );
+  assert.match(numara, /<KopyalaDugmesi deger=\{no\} \/>/, 'OCO numarasi kopyalanabilir degil');
+  assert.match(
+    ortak,
+    /navigator\.clipboard\.writeText\(deger\)/,
+    'kopyala dugmesi panoya yazmiyor'
+  );
+  // TIKLAMA SATIRI ACMAMALI: numaraya ya da kopyalaya tiklayan kisi satiri acmak istemiyor.
+  assert.match(
+    numara,
+    /onClick=\{yayilmayiDurdur\}/,
+    'numara / kopyalama tiklamasi satir aciciya sizip satiri aciyor'
+  );
+  assert.match(
+    ortak,
+    /const yayilmayiDurdur = \(e: React\.SyntheticEvent\) => e\.stopPropagation\(\)/
   );
   // <button> ICINDE <button> GECERSIZ HTML: satir acici artik role="button" bir div.
   assert.match(
