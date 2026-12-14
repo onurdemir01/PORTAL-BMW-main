@@ -4,6 +4,23 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (OCO Takvimi: kayıtlar Portal DB'de, değişiklik geçmişi, servis düşünce son senkron, 2026-12-14)
+
+- **İstek:** Bu kayıt hem hedeften senkron olmalı hem de DB'de bir yeri olmalı.
+- **Senkron** (`server/oco/senkron.cjs`):
+  - Takvim servisten her başarılı çekildiğinde OCO'lar `oco_kayit`'a yazılıyor.
+  - Yalnız **değişen** satır yazılıyor (özet sha256); aynı olanlarda yalnız "son görülme" toplu ilerliyor.
+  - Durum, planlanan / gerçekleşen pencere ya da etki değişince `oco_kayit_gecmis`'e **eski → yeni** satırı düşüyor.
+- **Takvimi etkilemiyor:**
+  - Takvim senkronu beklemiyor; DB yoksa ya da hata varsa yalnız bir kez uyarı veriliyor.
+  - Aynı anda tek senkron çalışıyor; okuma ve yazma 200'lük partilerle.
+  - Elle eklenen olaylar senkrona girmiyor.
+- **Ayrıntı sayfası:**
+  - **Geçmiş** sekmesi: alan, eski → yeni; durumlar takvim renginde.
+  - "Portal'da ilk görülme" bilgisi.
+  - **OCO servisi okunamazsa** son senkron gösteriliyor; uyarıda servis hatası ve tazelik yazıyor ("okunamadı" ≠ "yok"). Serviste "bulunamadı" denen OCO, DB kopyasıyla var gibi gösterilmiyor.
+- **Tablolar:** `oco_kayit`, `oco_kayit_gecmis` (indeks `IX_okg_no`) veri kataloğunda.
+
 ### Added (OCO Takvimi: Excel indirme, 2026-12-14)
 
 - **İstek:** Excel olarak toplu indirilebilmeli. Statüler ve sütunlar ayrı olmalı, günlere göre sheet'ler olmalı.

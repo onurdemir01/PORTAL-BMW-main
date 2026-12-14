@@ -23,6 +23,8 @@ const { createTakvimOnbellek } = require('./takvim-onbellek.cjs');
 async function grubuCek(grup) {
   const { searchChangeOrders } = require('./search.cjs');
   const r = await searchChangeOrders({ groupId: grup });
+  // Portal DB'ye senkron (2026-12-14, senkron.cjs): takvim BEKLEMEZ; hatasi takvimi bozmaz (orada yutulur).
+  void require('./senkron.cjs').senkronla(r.rows);
   return {
     ok: true,
     group: grup,
@@ -102,8 +104,12 @@ function initOco(app) {
 // nginx 4xx/5xx tuzagi yuzunden httpStatus ile; servis dusse de dis baglanti (webUrl) doner.
 const HTTP_BULUNAMADI = 404;
 
-function initKayitUclari(router, { cek, takvimSatiri } = {}) {
+// 2026-12-14 (senkron.cjs): yanita Portal DB'deki gecmis ve senkron zamani eklenir. Servis OKUNAMAZSA ve OCO DB'de
+// varsa son senkron doner (kaynak: 'db', servis hatasi yazilir); "bulunamadi" yine hata kalir.
+function initKayitUclari(router, { cek, takvimSatiri, yerelOku } = {}) {
   const { kayitAyrintisi, webBaglantisi } = require('./kayit.cjs');
+  const { kayitGecmisi, ayrintiEki, dbYedegi } = require('./senkron.cjs');
+  const yerel = (no) => (yerelOku || kayitGecmisi)(no);
   router.get('/kayit/:no', async (req, res) => {
     const { isConfigured, getConfig } = require('./config.cjs');
     const no = require('./client.cjs').normalizeOcoNumber(req.params.no);
@@ -123,9 +129,14 @@ function initKayitUclari(router, { cek, takvimSatiri } = {}) {
       const { result } = await (cek || require('./client.cjs').getChangeOrder)(no);
       const satir = await (takvimSatiri || takvimdeBul)(no);
       const ayrinti = kayitAyrintisi({ no, result, sablon, takvimSatiri: satir });
-      return res.json({ ok: true, ...ayrinti, fetchedAt: new Date().toISOString() });
+      const ek = ayrintiEki(await yerel(no));
+      return res.json({ ok: true, ...ayrinti, ...ek, fetchedAt: new Date().toISOString() });
     } catch (err) {
       const bulunamadi = err.status === HTTP_BULUNAMADI;
+      const kayitli = !bulunamadi && (await yerel(no));
+      if (kayitli?.kayit) {
+        return res.json(dbYedegi(kayitli, err.message, webUrl));
+      }
       return res
         .status(httpStatus(err))
         .json({ ok: false, message: err.message, bulunamadi, webUrl });

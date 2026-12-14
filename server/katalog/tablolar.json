@@ -2411,6 +2411,60 @@
   },
   {
     "db": "Portal",
+    "tablo": "oco_kayit",
+    "amac": "OCO kayıtlarının Portal'daki yeri: takvim çekimi (kurumsal arama servisi) her başarılı olduğunda OCO'nun başlık, durum, etki, süreç, PCAB, ilişki ve planlanan/gerçekleşen pencere alanları yazılır; ilk ve son görülme zamanı tutulur. Servis okunamazken ayrıntı sayfası son senkronu buradan gösterir.",
+    "alan": "OCO",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "OCO Takvimi senkronu (takvim çekimi sonrası, beklemeden)",
+        "dosya": "server/oco/index.cjs:27",
+        "nasil": "Yeni OCO INSERT (oco/senkron.cjs:101), değişen UPDATE (:104), aynı olanlar toplu son_gorulme UPDATE (:108); özet (sha256) aynıysa satır yazılmaz",
+        "ne_zaman": "Takvim önbelleği servisten her başarılı çekimde (kullanıcı açınca / yenileyince ve arka plan ısıtması)",
+        "uzerinden": "server/oco/senkron.cjs"
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "OCO ayrıntı sayfası (GET /api/oco/kayit/:no): senkron zamanı; servis okunamazsa son senkron",
+        "dosya": "server/oco/index.cjs:113",
+        "uzerinden": "server/oco/senkron.cjs"
+      }
+    ],
+    "saklama": "yok (OCO başına tek satır; yalnız değişen yazılır)",
+    "notlar": "Kurumsal OCO servisine yazılmaz. Elle eklenen olaylar (oco_manuel_olaylar) bu tabloya girmez.",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
+    "tablo": "oco_kayit_gecmis",
+    "amac": "OCO alan değişikliklerinin geçmişi: durum, planlanan/gerçekleşen başlangıç-bitiş ve etki değişince eski → yeni değer ve zamanı. Ayrıntı sayfasının 'Geçmiş' sekmesi.",
+    "alan": "OCO",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "OCO Takvimi senkronu (değişen OCO)",
+        "dosya": "server/oco/index.cjs:27",
+        "nasil": "İzlenen alan değişince INSERT (oco/senkron.cjs:107)",
+        "ne_zaman": "Senkron bir OCO'da izlenen alanın değiştiğini gördüğünde",
+        "uzerinden": "server/oco/senkron.cjs"
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "OCO ayrıntı sayfası Geçmiş sekmesi (GET /api/oco/kayit/:no; en yeni 100)",
+        "dosya": "server/oco/index.cjs:113",
+        "uzerinden": "server/oco/senkron.cjs"
+      }
+    ],
+    "saklama": "yok (yalnız değişiklik anında yazılır)",
+    "notlar": "İlk görülmede geçmiş satırı yazılmaz (eski değer yok).",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
     "tablo": "ansible_ocp_clusters",
     "amac": "OpenShift cluster kayıtları (ad, ortam, API adresi, token, jump host, bağlantı durumu). Admin ekranından yönetilir; kayıtlar ocp_cluster_index'e de aynalanır.",
     "alan": "OpenShift",

@@ -15,15 +15,32 @@ import { OcoDetay, OcoIlerleme, OcoRozetleri } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
+import { DbYedegiUyarisi, OcoGecmis } from '@/components/oco/OcoGecmis';
 import { ocoKayitGetir, type OcoAlan, type OcoKayitYaniti } from '@/components/oco/ocoKayit';
 
 const ODAK = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
 const SOLUK = 'text-[var(--text-muted)]';
 const IKINCIL = 'text-[var(--text-secondary)]';
 const BIRINCIL = 'text-[var(--text-primary)]';
-const SEKMELER = ['ozet', 'alanlar'] as const;
+const SEKMELER = ['ozet', 'alanlar', 'gecmis'] as const;
 type Sekme = (typeof SEKMELER)[number];
-const SEKME_ADI: Record<Sekme, string> = { ozet: 'Özet', alanlar: 'Tüm alanlar' };
+const SEKME_ADI: Record<Sekme, string> = { ozet: 'Özet', alanlar: 'Tüm alanlar', gecmis: 'Geçmiş' };
+
+/** Sekme adının yanındaki sayı (Özet'te yok). */
+function sekmeSayisi(id: Sekme, sayilar: Readonly<Record<Sekme, number | null>>): string {
+  const n = sayilar[id];
+  if (n === null) {
+    return '';
+  }
+  return ` (${n})`;
+}
+
+function kaynakMetni(y: OcoKayitYaniti): string {
+  if (y.kaynak === 'db') {
+    return "itibarıyla Portal'daki son senkrondan";
+  }
+  return 'itibarıyla OCO servisinden';
+}
 const SECILI_SEKME = `bg-[var(--bg-surface)] ${BIRINCIL}`;
 const SEKME_SINIFI = [SOLUK, SECILI_SEKME];
 const BASLIK_HUCRESI = `text-left font-medium px-2 py-1.5 ${IKINCIL}`;
@@ -133,6 +150,8 @@ export default function OcoAyrintiSayfasi() {
   const r = yanit?.kayit;
   const alanlar = useMemo(() => yanit?.alanlar || [], [yanit]);
   const tekSatir = useMemo(() => (yanit?.kayit && [yanit.kayit]) || [], [yanit]);
+  const gecmis = yanit?.gecmis || [];
+  const sayilar = { ozet: null, alanlar: alanlar.length, gecmis: gecmis.length };
   return (
     <div className="p-4 space-y-3" data-testid="oco-ayrinti-sayfasi">
       <Link
@@ -155,6 +174,9 @@ export default function OcoAyrintiSayfasi() {
       )}
       {r && (
         <>
+          {yanit?.kaynak === 'db' && (
+            <DbYedegiUyarisi hata={yanit.servisHatasi} zaman={yanit.senkron?.sonGorulme} />
+          )}
           <div className="flex flex-wrap items-start gap-2">
             <h1 className={`text-lg font-semibold min-w-0 break-words ${BIRINCIL}`}>
               {r.subject || '(başlıksız)'}
@@ -190,7 +212,7 @@ export default function OcoAyrintiSayfasi() {
                 className={`px-2.5 py-1 text-xs font-medium rounded-md ${SEKME_SINIFI[Number(sekme === id)]} ${ODAK}`}
               >
                 {SEKME_ADI[id]}
-                {id === 'alanlar' && ` (${alanlar.length})`}
+                {sekmeSayisi(id, sayilar)}
               </button>
             ))}
           </div>
@@ -202,11 +224,13 @@ export default function OcoAyrintiSayfasi() {
             {sekme === 'alanlar' && (
               <TumAlanlar alanlar={alanlar} kirpildi={yanit?.alanlarKirpildi === true} />
             )}
+            {sekme === 'gecmis' && <OcoGecmis gecmis={gecmis} senkron={yanit?.senkron ?? null} />}
           </div>
           {yanit?.fetchedAt && (
             <p className={`text-[11px] flex items-center gap-1 ${SOLUK}`}>
               <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />{' '}
-              {fmtDateTime(yanit.fetchedAt)} itibarıyla OCO servisinden
+              {fmtDateTime(yanit.fetchedAt)} {kaynakMetni(yanit)}
+              {yanit.senkron && ` · Portal'da ilk görülme ${fmtDateTime(yanit.senkron.ilkGorulme)}`}
             </p>
           )}
         </>
