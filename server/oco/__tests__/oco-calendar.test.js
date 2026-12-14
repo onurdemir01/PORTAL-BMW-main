@@ -181,10 +181,8 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
     'izin listesinde olmayan YAZAN bir yol var'
   );
   // Elle olay kalintisi yok: ne uc ne modul.
-  assert.ok(
-    !kod.includes('/manuel') && !kod.includes('manuel.cjs'),
-    'elle olay ucu ya da modulu geri gelmis'
-  );
+  assert.ok(!kod.includes('/manuel'), 'elle olay ucu geri gelmis');
+  assert.ok(!kod.includes('manuel.cjs'), 'elle olay modulu geri gelmis');
   // Disa aktarim ucu yalniz kitap kurar: DB'ye, elle olaylara ve kurumsal OCO servisine dokunmaz.
   const aktarim = kod.slice(
     kod.indexOf('function initDisaAktarimUcu'),
