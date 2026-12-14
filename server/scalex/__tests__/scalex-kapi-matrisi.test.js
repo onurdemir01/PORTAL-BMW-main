@@ -937,6 +937,37 @@ test('KM12d portala alma yalniz sayisal replica kabul eder ve sifiri korur', asy
   assert.equal(gecerli.json.item.previousReplicas, 0);
 });
 
+test('KM12e sahipsiz kayit silinemeyince portala alma geri alinir', async (t) => {
+  sim.konsoluSustur(t);
+  sim.ayar.kullanici = sim.KULLANICILAR.yonetici;
+  const db = require('../../db/index.cjs');
+  const query = db.query;
+  const ariza = t.mock.method(db, 'query', async (sql, params) => {
+    if (sql.startsWith('DELETE FROM scalex_sahipsiz_durum')) {
+      throw new Error('silme kesildi');
+    }
+    return query(sql, params);
+  });
+  const govde = {
+    env: 'prod',
+    tenant: 't1',
+    namespace: 'odeme',
+    clusters: ['c1'],
+    appName: 'api',
+    previousReplicas: 2
+  };
+  const r = await sim.istek('POST', '/api/scalex/adopt', govde);
+  assert.equal(r.status, 500, r.metin);
+  assert.equal(sim.kayit.ayna.size, 0, 'ayna yazimi geri alinmadi');
+  assert.equal(sim.denetimde('scalex_adopt').length, 0);
+  ariza.mock.restore();
+
+  const tekrar = await sim.istek('POST', '/api/scalex/adopt', govde);
+  assert.equal(tekrar.status, 200, tekrar.metin);
+  assert.equal(sim.kayit.ayna.size, 1);
+  assert.equal(sim.denetimde('scalex_adopt').length, 1);
+});
+
 // ── SONUC CIKTIYI BEKLEMEZ ───────────────────────────────────────────────────
 test('KM13 bitmis isin sonucu tam ciktiyi beklemez; tam metin yalniz ?cikti=tam ile, bir kez', async (t) => {
   sim.konsoluSustur(t);

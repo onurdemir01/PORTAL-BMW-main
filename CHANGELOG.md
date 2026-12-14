@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (ScaleX: "Portala al" tek transaction'da, 2026-12-14, #425)
+
+- **Sorun:** "Portala al" önce kaydı yazıyor, sonra sahipsiz durum listesinden siliyordu. Silme düşerse kayıt portalda kalıyor, sahipsiz listede de görünmeye devam ediyordu (iki yerde birden).
+- **Düzeltme:** kayıt (`state.adopt`) ve sahipsiz listeden düşme aynı DB transaction'ında. Biri düşerse ikisi de geri alınıyor; denetim kaydı yazılmıyor, ikinci deneme temiz çalışıyor.
+- **Testler:**
+  - KM12e: silme düşünce geri alma ve tekrar deneme.
+  - SH4: kayıt ve silme sorguları verilen transaction bağlantısına gidiyor, havuza değil.
+
 ### Added (OCO Takvimi: OCO ayrıntı sayfası ve Tablo görünümü, 2026-12-14)
 
 - **İstek:** OCO numarasına tıklanınca ilgili OCO'ya gidilmeli. Önce sayfa, tablo, satır ve sütunlar incelenebilmeli, ana yapı bozulmadan ilerlenmeli. Alt sayfalar aynı görsel dili konuşmalı.
