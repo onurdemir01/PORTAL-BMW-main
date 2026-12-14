@@ -4,6 +4,8 @@
 //   OE2 ayrıntı "Ek bilgiler": bölümler ve sayılar; etiket ekleme POST eder ve yeniden okur; sil yalnız yetkiliye;
 //       "yalnız Portal'da"
 //   OE3 ek bilgiler okunamazsa liste yine görünür ve bunu söyler ("okunamadı" ≠ "yok")
+//   OE4 düzenleme: yalnız yetkili kayıtta düğme; PUT tür değiştirmeden gider; İptal formu kapatır
+//   OE5 ayrıntı başlığında da etiket / kişi / not rozetleri (listeyle aynı)
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
@@ -61,6 +63,12 @@ function sahteFetch() {
         body = { ok: true, olaylar: [] };
       } else if (u.includes('/api/oco/ek?')) {
         body = ozetCevabi;
+      } else if (ayar?.method === 'PUT') {
+        const g = JSON.parse(String(ayar.body));
+        const id = Number(u.split('/').pop());
+        const e = ekler.find((x) => (x as { id: number }).id === id) as Record<string, unknown>;
+        Object.assign(e, { deger: g.deger });
+        body = { ok: true, ek: e };
       } else if (u.endsWith('/ek') && ayar?.method === 'POST') {
         const g = JSON.parse(String(ayar.body));
         ekler.push(EK(99, g.tur, g.deger, { duzenleyebilir: true }));
@@ -148,5 +156,33 @@ describe('OCO ek bilgileri', () => {
     uygulama('/oco-takvimi?gorunum=liste');
     expect(await screen.findByTestId('oco-ek-okunamadi')).toBeTruthy();
     expect(screen.getAllByTestId('oco-no-baglanti').length).toBeGreaterThan(0);
+  });
+
+  it('OE4 düzenleme: yetkiliye düğme, PUT, İptal', async () => {
+    uygulama('/oco-takvimi/1');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Ek bilgiler (2)' }));
+    const alan = screen.getByTestId('oco-ek-bilgiler');
+    expect(within(alan).queryByRole('button', { name: 'Örnek Kişi kaydını düzenle' })).toBeNull();
+    fireEvent.click(within(alan).getByRole('button', { name: 'gece kaydını düzenle' }));
+    const form = within(alan).getByRole('form', { name: 'Etiketler: düzenle' });
+    fireEvent.click(within(form).getByRole('button', { name: 'İptal' }));
+    expect(within(alan).queryByRole('form', { name: 'Etiketler: düzenle' })).toBeNull();
+    fireEvent.click(within(alan).getByRole('button', { name: 'gece kaydını düzenle' }));
+    const yeni = within(alan).getByRole('form', { name: 'Etiketler: düzenle' });
+    fireEvent.change(within(yeni).getByLabelText('Etiketler değeri'), {
+      target: { value: 'gece-2' }
+    });
+    fireEvent.click(within(yeni).getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(within(alan).getByText('#gece-2')).toBeTruthy());
+    const put = vi.mocked(fetch).mock.calls.find(([, a]) => a?.method === 'PUT');
+    expect(String(put?.[0])).toBe('/api/oco/ek/2');
+    expect(JSON.parse(String(put?.[1]?.body))).toMatchObject({ tur: 'etiket', deger: 'gece-2' });
+  });
+
+  it('OE5 ayrıntı başlığında rozetler', async () => {
+    uygulama('/oco-takvimi/1');
+    await screen.findByRole('heading', { name: 'konu 1' });
+    expect(await screen.findByText('#gece')).toBeTruthy();
+    expect(screen.getByText('1 kişi').getAttribute('title')).toBe('Onaylayan: Örnek Kişi');
   });
 });

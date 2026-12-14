@@ -4,10 +4,10 @@
 // etiketler ve notlar Portal DB'de (server/oco/ek-bilgi.cjs). Ekleme herkes; düzenleme / silme yalnız ekleyen ya da
 // yönetici (sunucu denetler; düğmeler yalnız kolaylık). OCO servisine yazma ayrı adım: her kayıt bunu söyler.
 import React, { useState } from 'react';
-import { TrashIcon } from '@heroicons/react/24/outline';
+import { PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { fmtDateTime } from '@/utils/datetime';
 import { Chip } from '@/components/oco/OcoOrtak';
-import { ekKaydet, ekSil } from '@/components/oco/ocoEkBilgi';
+import { ekGuncelle, ekKaydet, ekSil } from '@/components/oco/ocoEkBilgi';
 import type { EkTur, EkYaniti, OcoEk } from '@/components/oco/ocoEkBilgi';
 
 const ODAK = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
@@ -39,6 +39,13 @@ interface SatirProps {
   yenile: () => void;
 }
 
+interface DuzenlenebilirSatirProps extends SatirProps {
+  no: string;
+  roller: readonly string[];
+}
+
+const IKON_DUGME = `inline-flex h-6 w-6 items-center justify-center rounded ${SOLUK} ${ODAK}`;
+
 function Kimlik({ ek }: Readonly<{ ek: OcoEk }>) {
   const yazildi = ek.serviseYazildiAt;
   return (
@@ -64,14 +71,47 @@ function SilDugmesi({ ek, hataYaz, yenile }: Readonly<SatirProps>) {
       onClick={() => void sil()}
       aria-label={`${ek.deger} kaydını sil`}
       title="Sil"
-      className={`inline-flex h-6 w-6 items-center justify-center rounded ${SOLUK} hover:text-[var(--status-danger-text)] ${ODAK}`}
+      className={`${IKON_DUGME} hover:text-[var(--status-danger-text)]`}
     >
       <TrashIcon aria-hidden="true" className="h-3.5 w-3.5" />
     </button>
   );
 }
 
-function Satir({ ek, hataYaz, yenile }: Readonly<SatirProps>) {
+function DuzenleDugmesi({ ek, ac }: Readonly<{ ek: OcoEk; ac: (acik: boolean) => void }>) {
+  if (!ek.duzenleyebilir) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => ac(true)}
+      aria-label={`${ek.deger} kaydını düzenle`}
+      title="Düzenle"
+      className={`${IKON_DUGME} hover:text-[var(--accent)]`}
+    >
+      <PencilSquareIcon aria-hidden="true" className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+function Satir({ ek, no, roller, hataYaz, yenile }: Readonly<DuzenlenebilirSatirProps>) {
+  const [duzenle, setDuzenle] = useState(false);
+  if (duzenle) {
+    return (
+      <li>
+        <EkFormu
+          no={no}
+          tur={ek.tur}
+          roller={roller}
+          ilk={ek}
+          hataYaz={hataYaz}
+          yenile={yenile}
+          kapat={setDuzenle}
+        />
+      </li>
+    );
+  }
   return (
     <li className="flex flex-wrap items-center gap-2 text-xs">
       {ek.tur === 'kisi' && <Chip tone="var(--accent)">{ek.rol}</Chip>}
@@ -82,9 +122,28 @@ function Satir({ ek, hataYaz, yenile }: Readonly<SatirProps>) {
         </span>
       )}
       <Kimlik ek={ek} />
+      <DuzenleDugmesi ek={ek} ac={setDuzenle} />
       <SilDugmesi ek={ek} hataYaz={hataYaz} yenile={yenile} />
     </li>
   );
+}
+
+/** Varsa günceller (tür değişmez), yoksa ekler. */
+type Kayit = OcoEk | undefined;
+
+async function kaydet(no: string, ilk: Kayit, govde: Partial<OcoEk>): Promise<EkYaniti> {
+  if (ilk) {
+    return ekGuncelle(ilk.id, govde);
+  }
+  return ekKaydet(no, govde);
+}
+
+/** Formun kipi: düzenleme ya da yeni kayıt (etiket ve düğme adı buna göre). */
+function kip(ilk: OcoEk | undefined): { ad: string; dugme: string } {
+  if (ilk) {
+    return { ad: 'düzenle', dugme: 'Kaydet' };
+  }
+  return { ad: 'yeni', dugme: 'Ekle' };
 }
 
 interface FormProps {
@@ -93,24 +152,32 @@ interface FormProps {
   roller: readonly string[];
   hataYaz: (h: string | null) => void;
   yenile: () => void;
+  /** Düzenlenen kayıt; yoksa yeni kayıt formu. */
+  ilk?: OcoEk;
+  /** Düzenleme formunu kapatır (İptal ya da başarılı kayıt). */
+  kapat?: (acik: boolean) => void;
 }
 
-function EkleFormu({ no, tur, roller, hataYaz, yenile }: Readonly<FormProps>) {
-  const [deger, setDeger] = useState('');
-  const [rol, setRol] = useState(roller[0] || '');
+function EkFormu({ no, tur, roller, hataYaz, yenile, ilk, kapat }: Readonly<FormProps>) {
+  const [deger, setDeger] = useState(ilk?.deger ?? '');
+  const [rol, setRol] = useState(ilk?.rol || roller[0] || '');
   const [mesgul, setMesgul] = useState(false);
   const gonder = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     setMesgul(true);
-    const r = await ekKaydet(no, { tur, rol, deger });
+    const r = await kaydet(no, ilk, { tur, rol, deger });
     setMesgul(false);
-    if (r.ok) {
+    if (r.ok && !ilk) {
       setDeger('');
+    }
+    if (r.ok) {
+      kapat?.(false);
     }
     hataYaz(sonucHatasi(r, 'Kaydedilemedi.'));
     yenile();
   };
-  const etiket = `${BOLUM_ADI[tur]}: yeni`;
+  const k = kip(ilk);
+  const etiket = `${BOLUM_ADI[tur]}: ${k.ad}`;
   return (
     <form
       onSubmit={(e) => void gonder(e)}
@@ -149,8 +216,17 @@ function EkleFormu({ no, tur, roller, hataYaz, yenile }: Readonly<FormProps>) {
         />
       )}
       <button type="submit" disabled={mesgul || !deger.trim()} className={DUGME}>
-        Ekle
+        {k.dugme}
       </button>
+      {kapat && (
+        <button
+          type="button"
+          onClick={() => kapat(false)}
+          className={`${GIRDI} inline-flex items-center`}
+        >
+          İptal
+        </button>
+      )}
     </form>
   );
 }
@@ -178,10 +254,17 @@ export default function OcoEkBilgiler({ no, ekler, roller, yenile }: Readonly<Pr
             </h2>
             <ul className="space-y-1">
               {bolum.map((e) => (
-                <Satir key={e.id} ek={e} hataYaz={setHata} yenile={yenile} />
+                <Satir
+                  key={e.id}
+                  ek={e}
+                  no={no}
+                  roller={roller}
+                  hataYaz={setHata}
+                  yenile={yenile}
+                />
               ))}
             </ul>
-            <EkleFormu no={no} tur={tur} roller={roller} hataYaz={setHata} yenile={yenile} />
+            <EkFormu no={no} tur={tur} roller={roller} hataYaz={setHata} yenile={yenile} />
           </section>
         );
       })}

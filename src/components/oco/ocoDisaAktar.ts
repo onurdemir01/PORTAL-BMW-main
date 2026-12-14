@@ -33,7 +33,10 @@ function satir(r: OcoRow, sutunlar: readonly Sutun[]) {
   }
   const aciklama = (r.explanation || '').slice(0, ACIKLAMA_AZAMI);
   const gun = gunAnahtari(r.plannedStart);
-  return { hucreler, aciklama, gun, durum: r.statusText, ocoNo: ocoKopya(r) || '' };
+  const ek = { kisiler: r.ek?.kisiler || [], etiketler: r.ek?.etiketler || [] };
+  const notlar = r.ek?.notlar || [];
+  const govde = { hucreler, aciklama, gun, baslik: r.subject, durum: r.statusText };
+  return { ...govde, ek: { ...ek, notlar }, ocoNo: ocoKopya(r) || '' };
 }
 
 /** Excel'in "Bilgi" sayfasındaki kapsam satırı: hangi süzgeçle indirildi. */

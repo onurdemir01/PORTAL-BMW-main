@@ -5,6 +5,7 @@
 //       secili sutunlar + Aciklama + (sablon varsa) OCO sisteminde; tarih gercek tarih, OCO no sayi
 //   DA2 dogrulama: sutunsuz / gecersiz sutun / cok satir -> 400; gecersiz gun -> Tarihsiz; gecersiz saat farki -> 0
 //   DA3 uc: basarida .xlsx eki + denetim (kim, kac satir); hatada JSON govde
+//   DA4 ek bilgiler: Kisiler / Etiketler / Notlar uzun bicimde (OCO no sayi, not zamani gercek tarih); kayit yoksa sayfa yok
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -155,6 +156,39 @@ test(
     assert.equal(Object.values(sayfalar['Özet'][0]).includes('OCO sisteminde'), false);
   }
 );
+
+test('DA4 ek bilgi sayfalari; kayit yoksa sayfa yok', { skip: !PY && 'python3 yok' }, () => {
+  const g = govde();
+  const kisi = { rol: 'Onaylayan', ad: 'Örnek Kişi' };
+  const not = { metin: 'Yedek alındı', ekleyen: 'ornek', zaman: '2026-12-14T19:00:00.000Z' };
+  g.satirlar[0].baslik = 'konu 11';
+  g.satirlar[0].ek = { kisiler: [kisi], etiketler: ['gece', 'kritik'], notlar: [not] };
+  const { adlar, sayfalar } = oku(kitapOlustur(g).veri);
+  assert.deepEqual(adlar.slice(-3), ['Kişiler', 'Etiketler', 'Notlar']);
+  assert.deepEqual(Object.values(sayfalar['Kişiler'][1]), [
+    '11',
+    'konu 11',
+    'Onaylayan',
+    'Örnek Kişi'
+  ]);
+  assert.deepEqual(
+    sayfalar.Etiketler.slice(1).map((r) => r.C),
+    ['gece', 'kritik']
+  );
+  const notSatiri = sayfalar.Notlar[1];
+  assert.equal(notSatiri.C, 'Yedek alındı');
+  // 19:00 UTC + 3 saat = 22:00 yerel: 46370 + 22/24
+  assert.ok(
+    Math.abs(Number(notSatiri.E) - (46370 + 22 / 24)) < 1e-9,
+    'not zamani gercek tarih degil'
+  );
+  const bos = oku(kitapOlustur(govde()).veri).adlar;
+  assert.equal(
+    bos.includes('Notlar') || bos.includes('Kişiler'),
+    false,
+    'ek bilgisi olmayan kitapta bos sayfa'
+  );
+});
 
 test('DA2 dogrulama ve guvenli varsayilanlar', () => {
   const kod = (g) => {

@@ -120,7 +120,8 @@ const GETIR_SQL = `SELECT ${SECIM} FROM oco_ek_bilgi WHERE id = $1`;
 const GUNCELLE_SQL = `UPDATE oco_ek_bilgi SET rol = $2, deger = $3, guncelleyen = $4, guncelleme_at = GETUTCDATE(),
   servise_yazildi_at = NULL OUTPUT INSERTED.* WHERE id = $1 AND tur = $5`;
 const SIL_SQL = 'DELETE FROM oco_ek_bilgi WHERE id = $1';
-const TOPLU_SQL = 'SELECT oco_no, tur, rol, deger FROM oco_ek_bilgi WHERE oco_no IN';
+const TOPLU_SQL =
+  'SELECT oco_no, tur, rol, deger, ekleyen, ekleme_at FROM oco_ek_bilgi WHERE oco_no IN';
 
 async function listele(db, no) {
   const { rows } = await db.query(LISTE_SQL, [Number(no)]);
@@ -156,7 +157,7 @@ function parametreler(n) {
 }
 
 function bosOzet() {
-  return { kisiler: [], etiketler: [], notSayisi: 0 };
+  return { kisiler: [], etiketler: [], notlar: [], notSayisi: 0 };
 }
 
 function ozeteEkle(ozet, r) {
@@ -168,6 +169,8 @@ function ozeteEkle(ozet, r) {
   } else if (r.tur === 'etiket') {
     o.etiketler.push(r.deger);
   } else {
+    // Not metni Excel'in Notlar sayfasi icin (liste yalniz sayiyi gosterir).
+    o.notlar.push({ metin: r.deger, ekleyen: r.ekleyen ?? null, zaman: tarihMetni(r.ekleme_at) });
     o.notSayisi += 1;
   }
 }
