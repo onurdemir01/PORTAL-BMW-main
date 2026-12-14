@@ -83,7 +83,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (env AWX_1..9)",
-        "dosya": "server/db/mssql-setup.cjs:4424",
+        "dosya": "server/db/mssql-setup.cjs:4406",
         "nasil": "satır yoksa INSERT (tohumlama)",
         "ne_zaman": "Portal açılışında"
       },
@@ -269,7 +269,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (varsayılan kayıt listesi)",
-        "dosya": "server/db/mssql-setup.cjs:4263",
+        "dosya": "server/db/mssql-setup.cjs:4245",
         "nasil": "yoksa INSERT (silinenler listesindekiler hariç)",
         "ne_zaman": "Portal açılışında"
       },
@@ -328,7 +328,7 @@
     "okuyanlar": [
       {
         "ad": "Açılış tohumlama (atlanacaklar)",
-        "dosya": "server/db/mssql-setup.cjs:4233"
+        "dosya": "server/db/mssql-setup.cjs:4215"
       },
       {
         "ad": "Silinen varsayılanlar listesi",
@@ -1034,7 +1034,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed (seedSplunkProducts)",
-        "dosya": "server/db/mssql-setup.cjs:4492",
+        "dosya": "server/db/mssql-setup.cjs:4474",
         "nasil": "bossa SPLUNK_PRODUCTS'tan INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -1212,7 +1212,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (kod varsayılanları)",
-        "dosya": "server/db/mssql-setup.cjs:4463",
+        "dosya": "server/db/mssql-setup.cjs:4445",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1724,7 +1724,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:2626",
+        "dosya": "server/db/mssql-setup.cjs:2608",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1756,7 +1756,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:4504",
+        "dosya": "server/db/mssql-setup.cjs:4486",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1786,7 +1786,7 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4989-4880)",
+    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4971-4880)",
     "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/index.cjs:21). Kalan anmalar yalniz yorum: server/logx/index.cjs:4, server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
     "kullanilmiyor": true,
     "guven": "KESIN"
@@ -1798,7 +1798,7 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4989-4880)",
+    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4971-4880)",
     "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/index.cjs:19 BLOCKED_TABLES). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat). docs/SCALABILITY.md:92 de bayat.",
     "kullanilmiyor": true,
     "guven": "KESIN"
@@ -2387,26 +2387,11 @@
     "tablo": "oco_manuel_olaylar",
     "amac": "OCO Takvimi'ne elle eklenen olaylar: servisin döndürmediği bir OCO ya da OCO'suz planlı çalışma (başlık, isteğe bağlı OCO no, başlangıç/bitiş, açıklama, ekleyen). Takvimde 'manuel' rozetiyle servis kayıtlarından ayrı görünür.",
     "alan": "OCO",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "OCO Takvimi > Olay ekle/düzenle/sil (POST/PUT/DELETE /api/oco/manuel)",
-        "dosya": "server/oco/index.cjs:348",
-        "nasil": "INSERT (oco/manuel.cjs:152), UPDATE (:164), DELETE (:171); düzenleme/silme yalnız ekleyen ya da Admin",
-        "ne_zaman": "Kullanıcı elle olay eklediğinde/değiştirdiğinde",
-        "uzerinden": "server/oco/manuel.cjs"
-      }
-    ],
-    "okuyanlar": [
-      {
-        "ad": "OCO Takvimi liste ve takvim görünümü (GET /api/oco/manuel)",
-        "dosya": "server/oco/index.cjs:338",
-        "uzerinden": "server/oco/manuel.cjs"
-      }
-    ],
-    "saklama": "yok (elle yönetilir, en çok 2000 kayıt listelenir)",
-    "notlar": "Kurumsal OCO servisine yazılmaz; servis kaydıyla birleştirilmez.",
-    "kullanilmiyor": false,
+    "yazanlar": [],
+    "okuyanlar": [],
+    "saklama": "yok (artık yazılmıyor)",
+    "notlar": "2026-12-15 kaldırıldı (kullanıcı: \"olay ekle olmasın\"): uçlar, ekran ve kurulum DDL'i silindi. Var olan tablo ve satırlar DB'de durur (DROP yapılmadı) ama hiçbir kod okumaz ya da yazmaz.",
+    "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
@@ -2427,7 +2412,7 @@
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası (GET /api/oco/kayit/:no): senkron zamanı; servis okunamazsa son senkron",
-        "dosya": "server/oco/index.cjs:114",
+        "dosya": "server/oco/index.cjs:113",
         "uzerinden": "server/oco/senkron.cjs"
       }
     ],
@@ -2454,7 +2439,7 @@
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası Geçmiş sekmesi (GET /api/oco/kayit/:no; en yeni 100)",
-        "dosya": "server/oco/index.cjs:114",
+        "dosya": "server/oco/index.cjs:113",
         "uzerinden": "server/oco/senkron.cjs"
       }
     ],
@@ -2472,7 +2457,7 @@
       {
         "tur": "portal",
         "ad": "OCO ayrıntı sayfası > Ek bilgiler (POST /api/oco/kayit/:no/ek, PUT/DELETE /api/oco/ek/:id)",
-        "dosya": "server/oco/index.cjs:234",
+        "dosya": "server/oco/index.cjs:233",
         "nasil": "INSERT / UPDATE / DELETE (oco/ek-bilgi.cjs); düzenleme/silme yalnız ekleyen ya da Admin; her işlem denetime",
         "ne_zaman": "Kullanıcı kişi, etiket ya da not eklediğinde/değiştirdiğinde",
         "uzerinden": "server/oco/ek-bilgi.cjs"
@@ -2481,12 +2466,12 @@
     "okuyanlar": [
       {
         "ad": "OCO ayrıntı sayfası Ek bilgiler sekmesi (GET /api/oco/kayit/:no/ek)",
-        "dosya": "server/oco/index.cjs:219",
+        "dosya": "server/oco/index.cjs:218",
         "uzerinden": "server/oco/ek-bilgi.cjs"
       },
       {
         "ad": "OCO Takvimi liste/tablo/takvim rozetleri ve Excel (GET /api/oco/ek?nolar=…)",
-        "dosya": "server/oco/index.cjs:205",
+        "dosya": "server/oco/index.cjs:204",
         "uzerinden": "server/oco/ek-bilgi.cjs"
       }
     ],
@@ -3154,7 +3139,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed",
-        "dosya": "server/db/mssql-setup.cjs:4647",
+        "dosya": "server/db/mssql-setup.cjs:4629",
         "nasil": "bossa 3 varsayilan grup INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -3203,7 +3188,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum gocu (section -> group_id)",
-        "dosya": "server/db/mssql-setup.cjs:4651",
+        "dosya": "server/db/mssql-setup.cjs:4633",
         "nasil": "tek seferlik UPDATE (varsa)",
         "ne_zaman": "Kurulum/boot"
       }

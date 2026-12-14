@@ -49,9 +49,6 @@ function sahteFetch(kayit: unknown) {
     vi.fn(async (url: string) => {
       const u = String(url);
       let body: unknown = takvim([satir(1), satir(2, { statusText: 'SRM Test ve Kapama Onayı' })]);
-      if (u.includes('/api/oco/manuel')) {
-        body = { ok: true, olaylar: [] };
-      }
       if (u.includes('/api/oco/kayit/')) {
         body = kayit;
       }

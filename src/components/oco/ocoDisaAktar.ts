@@ -5,7 +5,7 @@
 // Gün anahtarı takvimle AYNI fonksiyondan (bir OCO Excel'de başka güne düşmesin); tarih sütunları ham ISO gider,
 // sunucu gerçek Excel tarihine çevirir (izleyicinin saatiyle). Kitabı sunucu kurar: server/oco/disa-aktar.cjs.
 import { gunAnahtari } from '@/components/oco/takvimIzgara';
-import { ocoKopya } from '@/components/oco/manuelOlay';
+import { ocoKopya } from '@/components/oco/ocoNumara';
 import { OCO_ADIMLARI, type OcoRow } from '@/components/oco/OcoOrtak';
 import { gorunenSutunlar, type Sutun } from '@/components/oco/OcoTablo';
 import type { OcoAlan } from '@/components/oco/ocoKayit';
@@ -41,7 +41,7 @@ function satir(r: OcoRow, sutunlar: readonly Sutun[]) {
 
 /** Excel'in "Bilgi" sayfasındaki kapsam satırı: hangi süzgeçle indirildi. */
 export function kapsamMetni(sorgu: string, iliski: string): string {
-  const parcalar = [`İlişki: ${ILISKI[iliski] ?? 'Elle eklenen'}`];
+  const parcalar = [`İlişki: ${ILISKI[iliski] ?? iliski}`];
   if (sorgu.trim()) {
     parcalar.push(`Arama: "${sorgu.trim()}"`);
   }

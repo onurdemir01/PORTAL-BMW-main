@@ -73,10 +73,14 @@ beforeEach(() => S._sifirla());
 test('SK1 yeni yazilir, ayni yalniz son gorulme, degisen gecmise', async () => {
   const db = sahteDb();
   const ilk = [satir(1), satir(2), satir(2, { iliski: ['acan', 'sorumlu'] })];
-  ilk.push(satir(-5, { manuel: { id: 5 } }), satir(0), { oco: 'x' });
+  ilk.push(satir(-5), satir(0), { oco: 'x' });
   let r = await S.senkronla(ilk, { db, log: sessiz });
   assert.deepEqual([r.yeni, r.degisen, r.ayni], [2, 0, 0]);
-  assert.deepEqual([...db.tablo.keys()].sort(), [1, 2], 'elle olay / numarasiz satir yazildi');
+  assert.deepEqual(
+    [...db.tablo.keys()].sort(),
+    [1, 2],
+    'gecersiz numarali / numarasiz satir yazildi'
+  );
   assert.equal(db.tablo.get(2).iliski, 'acan,sorumlu', 'iki iliskili OCO son haliyle bir kez');
 
   db.sorgular.length = 0;

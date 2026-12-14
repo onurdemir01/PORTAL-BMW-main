@@ -3,6 +3,7 @@
 // aynı anda gösteremez miyiz?"
 //   OI1 iki ilişki aynı listede, satırda rozetle; süzgeç yalnız birini gösterir, sayılarıyla
 //   OI2 sorgulardan biri düştüyse liste "eksik" der
+//   OI3 elle olay kaldırıldı (2026-12-15, "olay ekle olmasın"): "Olay ekle" düğmesi, "Manuel" sekmesi ve /api/oco/manuel isteği yok
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -57,6 +58,23 @@ describe('OCO Takvimi — açtığımız + bize açılan', () => {
     expect(screen.getByText('konu 2')).toBeTruthy();
     expect(screen.getByText('konu 3')).toBeTruthy();
     expect(screen.getByText(/serviste açtığımız 2, bize açılan 2/)).toBeTruthy();
+  });
+
+  it('OI3 elle olay yok: düğme, sekme ve istek kalktı', async () => {
+    yanit({
+      ok: true,
+      rows: [satir(1, ['acan'])],
+      total: 1,
+      fetched: 1,
+      truncated: false,
+      eksik: []
+    });
+    render(<OcoTakvimiPage />);
+    expect(await screen.findByText('konu 1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Olay ekle/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Manuel/ })).toBeNull();
+    const istekler = vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(istekler.some((u) => u.includes('/api/oco/manuel'))).toBe(false);
   });
 
   it('OI2 bir sorgu düştüyse "eksik" uyarısı', async () => {

@@ -4,7 +4,7 @@
 // (oco_ek_bilgi) yasar. OCO servisine geri yazma ayri bir adim: `servise_yazildi_at` bos olan satirlar yazilmayi
 // bekler (yazma ucu yapilandirilinca islenir); ekran bunu acikca soyler ("yalniz Portal'da").
 //
-// KURALLAR (manuel.cjs ile ayni):
+// KURALLAR:
 //   * Ekleme: sayfayi goren herkes. Duzenleme / silme: yalniz ekleyen ya da Admin (sunucu denetler).
 //   * Dogrulama sunucuda: tur, rol listesi, uzunluk, etiket bicimi; OCO basina sinir.
 //   * Okuma ASLA sessizce bos donmez: DB okunamazsa cagiran hatayi ekrana yazar.

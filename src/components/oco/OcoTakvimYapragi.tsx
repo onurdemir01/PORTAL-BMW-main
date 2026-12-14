@@ -17,7 +17,7 @@ import { fmtDate } from '@/utils/datetime';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
 import { DURUM_TON, OcoDetay, OcoRozetleri, saat, type OcoRow } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
-import { ocoEtiket, ocoSesli } from '@/components/oco/manuelOlay';
+import { ocoEtiket, ocoSesli } from '@/components/oco/ocoNumara';
 import {
   AY_ADLARI,
   GUN_ADLARI,
@@ -99,10 +99,6 @@ export function saatEtiketi(o: Oge): string {
 function ogeTonu(r: OcoRow, kapandi: boolean): string {
   if (kapandi) {
     return 'var(--status-danger)';
-  }
-  // Elle olay servis durumundan renk almaz: "manuel" rozetiyle ayni ton, servis OCO'sundan ayirt edilsin.
-  if (r.manuel) {
-    return 'var(--status-info)';
   }
   return DURUM_TON[r.statusText] || 'var(--border-strong)';
 }
@@ -265,16 +261,6 @@ export default function OcoTakvimYapragi({
         <span className={`min-w-0 ${ayrinti ? 'break-words' : 'truncate'}`}>
           <span className="font-medium">{ocoEtiket(r)}</span> {r.subject || '(başlıksız)'}
         </span>
-        {/* OCO no'lu elle olay "#123" diye yazilir; servis OCO'su sanilmasin diye ayrica isaretlenir. */}
-        {r.manuel?.ocoNo && (
-          <span
-            className="shrink-0 text-[9px] font-semibold"
-            style={{ color: 'var(--status-info)' }}
-            aria-hidden
-          >
-            manuel
-          </span>
-        )}
         {r.pcabRequired && (
           <span
             className="shrink-0 text-[9px] font-semibold"

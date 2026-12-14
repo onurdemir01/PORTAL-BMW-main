@@ -59,9 +59,7 @@ function sahteFetch() {
     vi.fn(async (url: string, ayar?: RequestInit) => {
       const u = String(url);
       let body: unknown = { ok: true, rows: [satir(1), satir(2)], total: 2, fetched: 2, eksik: [] };
-      if (u.includes('/api/oco/manuel')) {
-        body = { ok: true, olaylar: [] };
-      } else if (u.includes('/api/oco/ek?')) {
+      if (u.includes('/api/oco/ek?')) {
         body = ozetCevabi;
       } else if (ayar?.method === 'PUT') {
         const g = JSON.parse(String(ayar.body));

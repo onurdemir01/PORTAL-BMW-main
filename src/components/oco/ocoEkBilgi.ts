@@ -2,7 +2,7 @@
 //
 // Sunucu: server/oco/ek-bilgi.cjs (Portal DB, oco_ek_bilgi). Hata da JSON döner (nginx gövde tuzağı yüzünden 400).
 // OCO servisine yazma ayrı adım: `serviseYazildiAt` boşsa kayıt yalnız Portal'dadır; ekran bunu söyler.
-import { ocoKopya } from '@/components/oco/manuelOlay';
+import { ocoKopya } from '@/components/oco/ocoNumara';
 import type { OcoRow } from '@/components/oco/OcoOrtak';
 
 export type EkTur = 'kisi' | 'etiket' | 'not';
