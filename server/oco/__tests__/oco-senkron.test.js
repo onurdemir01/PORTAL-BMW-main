@@ -20,7 +20,7 @@ const SUTUNLAR = ['konu', 'durum', 'etki', 'surec', 'pcab', 'iliski', 'plan_bas'
 SUTUNLAR.push('ger_bas', 'ger_bit', 'acilis');
 
 /** Bellekte oco_kayit + gecmis; sorgulari kaydeder. */
-function sahteDb() {
+function sahteDb(gecmisYaz = () => {}) {
   const tablo = new Map();
   const gecmis = [];
   const sorgular = [];
@@ -44,11 +44,27 @@ function sahteDb() {
       satirYaz(p);
     }
     if (metin.startsWith('INSERT INTO oco_kayit_gecmis')) {
+      gecmisYaz(p[1]);
       gecmis.push({ oco_no: p[0], alan: p[1], eski: p[2], yeni: p[3] });
     }
     return { rows: [], rowCount: 1 };
   };
-  return { query, tablo, gecmis, sorgular };
+  // Fixture, bir islemdeki yazimlari hata halinde birlikte geri alir.
+  const transaction = async (yaz) => {
+    const eskiTablo = new Map(tablo);
+    const eskiGecmisUzunlugu = gecmis.length;
+    try {
+      return await yaz({ query });
+    } catch (err) {
+      tablo.clear();
+      for (const [no, kayit] of eskiTablo) {
+        tablo.set(no, kayit);
+      }
+      gecmis.length = eskiGecmisUzunlugu;
+      throw err;
+    }
+  };
+  return { query, transaction, tablo, gecmis, sorgular };
 }
 
 const satir = (oco, ek = {}) => ({
@@ -115,6 +131,34 @@ test('SK1b DB tarihi Date gelirse ayni an degisiklik sayilmaz', async () => {
   k.ozet = 'eski-ozet';
   await S.senkronla([satir(7)], { db, log: sessiz });
   assert.deepEqual(db.gecmis, [], 'surucunun Date nesnesi metinle karsilastirildi');
+});
+
+test('SK1c gecmis yazimi hatasinda kayit ve onceki gecmis satiri geri alinir', async () => {
+  let hataVar = true;
+  const db = sahteDb((alan) => {
+    if (hataVar && alan === 'etki') {
+      throw new Error('Gecmis yazilamadi');
+    }
+  });
+  await S.senkronla([satir(1)], { db, log: sessiz });
+  const eski = db.tablo.get(1);
+  const yeni = [satir(1, { statusText: 'Tamamlandı', impactText: 'Yüksek' })];
+
+  const basarisiz = await S.senkronla(yeni, { db, log: sessiz });
+  assert.equal(basarisiz.hata, 'Gecmis yazilamadi');
+  assert.deepEqual(db.tablo.get(1), eski);
+  assert.deepEqual(db.gecmis, []);
+
+  hataVar = false;
+  const tekrar = await S.senkronla(yeni, { db, log: sessiz });
+  assert.equal(tekrar.degisen, 1);
+  assert.equal(db.tablo.get(1).durum, 'Tamamlandı');
+  assert.deepEqual(db.gecmis, [
+    { oco_no: 1, alan: 'durum', eski: 'Yönetici Onayı', yeni: 'Tamamlandı' },
+    { oco_no: 1, alan: 'etki', eski: 'Minör', yeni: 'Yüksek' }
+  ]);
+  await S.senkronla(yeni, { db, log: sessiz });
+  assert.equal(db.gecmis.length, 2);
 });
 
 test('SK2 partiler: IN listesi parti kadar, sirayla', async () => {

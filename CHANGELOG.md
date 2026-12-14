@@ -42,6 +42,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
   - **OCO servisi okunamazsa** son senkron gösteriliyor; uyarıda servis hatası ve tazelik yazıyor ("okunamadı" ≠ "yok"). Serviste "bulunamadı" denen OCO, DB kopyasıyla var gibi gösterilmiyor.
 - **Tablolar:** `oco_kayit`, `oco_kayit_gecmis` (indeks `IX_okg_no`) veri kataloğunda.
 
+### Fixed (OCO senkronu)
+
+- **İstek:** OCO durumunda ve planında görülen değişiklikler Portal geçmişinde korunmalı.
+- **Değişiklik:** Güncel kayıt ve geçmiş satırları aynı veritabanı işleminde yazılır. Geçmiş yazımı hata verirse kayıt geri alınır ve değişiklik sonraki senkronda tekrar kaydedilebilir.
+- **Doğrulama:** Geçmişin ikinci satırı yazılamadığında geri alma, başarılı tekrar ve yinelenmeyen geçmiş birim testiyle doğrulandı.
+
+
 ### Added (OCO Takvimi: Excel indirme, 2026-12-14)
 
 - **İstek:** Excel olarak toplu indirilebilmeli. Statüler ve sütunlar ayrı olmalı, günlere göre sheet'ler olmalı.
