@@ -91,6 +91,7 @@ function initOco(app) {
   });
 
   initManuelUclari(router);
+  initEkBilgiUclari(router);
   initKayitUclari(router);
   initDisaAktarimUcu(router);
 
@@ -179,6 +180,135 @@ async function takvimdeBul(no) {
     return null;
   }
 }
+
+// ── OCO ek bilgileri: kisiler (rolle), etiketler, notlar (2026-12-14, server/oco/ek-bilgi.cjs) ─────────
+// Portal DB (oco_ek_bilgi); OCO servisine yazma ayri adim (servise_yazildi_at bos = yazilmayi bekliyor). Ekleme
+// sayfayi goren herkes; duzenleme / silme ekleyen ya da Admin (sunucu denetler). initOco ALTINDA (RO1 sirasi).
+function initEkBilgiUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, denetim } = {}) {
+  const ek = require('./ek-bilgi.cjs');
+  const db = () => dbVerilen || require('../db/index.cjs');
+  const kim = (req) =>
+    (kullaniciVerilen || require('../auth/index.cjs').getRequestUser)(req) || null;
+  const iz = (req, action, detail) => {
+    try {
+      const kayit = { result: 'ok', detail: JSON.stringify(detail) };
+      (denetim || require('../audit/index.cjs').auditPortal)(req, action, kayit);
+    } catch {
+      /* denetim kaydi dusse de islem sonucu degismez */
+    }
+  };
+  const hata = (res, status, message, ekAlan = {}) =>
+    res.status(httpStatus({ status })).json({ ok: false, message, ...ekAlan });
+  const disaVer = (o, u) => ({ ...o, duzenleyebilir: ek.yetkili(o, u) });
+  const ocoNo = (req) => require('./client.cjs').normalizeOcoNumber(req.params.no);
+
+  router.get('/ek', async (req, res) => {
+    const nolar = String(req.query.nolar || '')
+      .split(',')
+      .filter(Boolean);
+    if (nolar.length > EK_TOPLU_AZAMI) {
+      return hata(res, HTTP_GECERSIZ, `En çok ${EK_TOPLU_AZAMI} OCO birlikte sorulabilir.`);
+    }
+    try {
+      return res.json({ ok: true, ozet: await ek.topluOzet(db(), nolar) });
+    } catch (err) {
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgiler okunamadı: ${err.message}`);
+    }
+  });
+
+  router.get('/kayit/:no/ek', async (req, res) => {
+    const no = ocoNo(req);
+    if (!no) {
+      return hata(res, HTTP_GECERSIZ, 'OCO numarası yalnızca rakamlardan oluşmalıdır.');
+    }
+    try {
+      const u = kim(req);
+      const kayitlar = await ek.listele(db(), no);
+      const ekler = kayitlar.map((o) => disaVer(o, u));
+      return res.json({ ekler, ok: true, roller: ek.ROLLER });
+    } catch (err) {
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgiler okunamadı: ${err.message}`);
+    }
+  });
+
+  router.post('/kayit/:no/ek', async (req, res) => {
+    const no = ocoNo(req);
+    const v = ek.dogrula(req.body);
+    if (!no || v.hata) {
+      return hata(res, HTTP_GECERSIZ, v.hata || 'OCO numarası yalnızca rakamlardan oluşmalıdır.');
+    }
+    try {
+      const u = kim(req);
+      const r = await ek.ekle(db(), no, v, u?.username || null);
+      if (r.hata) {
+        return hata(res, HTTP_GECERSIZ, r.hata);
+      }
+      iz(req, 'oco_ek_ekle', { ocoNo: no, tur: v.tur, id: r.kayit.id });
+      return res.json({ ok: true, ek: disaVer(r.kayit, u) });
+    } catch (err) {
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgi kaydedilemedi: ${err.message}`);
+    }
+  });
+
+  // Ortak on kontrol: id gecerli, kayit var, kullanici yetkili. Yanit verildiyse null doner.
+  async function yetkiliKayit(req, res) {
+    const id = ek.idCoz(req.params.id);
+    if (!id) {
+      hata(res, HTTP_GECERSIZ, 'Geçersiz kayıt kimliği.');
+      return null;
+    }
+    const mevcut = await ek.getir(db(), id);
+    if (!mevcut) {
+      hata(res, HTTP_BULUNAMADI, 'Kayıt bulunamadı (silinmiş olabilir).', { yok: true });
+      return null;
+    }
+    const u = kim(req);
+    if (!ek.yetkili(mevcut, u)) {
+      hata(res, HTTP_YETKISIZ, YETKISIZ_MESAJI, { yetkisiz: true });
+      return null;
+    }
+    return { id, mevcut, u };
+  }
+
+  router.put('/ek/:id', async (req, res) => {
+    try {
+      const k = await yetkiliKayit(req, res);
+      if (!k) {
+        return undefined;
+      }
+      const v = ek.dogrula({ ...req.body, tur: k.mevcut.tur });
+      if (v.hata) {
+        return hata(res, HTTP_GECERSIZ, v.hata);
+      }
+      const o = await ek.guncelle(db(), k.id, v, k.u?.username || null);
+      iz(req, 'oco_ek_guncelle', { ocoNo: k.mevcut.ocoNo, tur: v.tur, id: k.id });
+      return res.json({ ok: true, ek: disaVer(o, k.u) });
+    } catch (err) {
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgi güncellenemedi: ${err.message}`);
+    }
+  });
+
+  router.delete('/ek/:id', async (req, res) => {
+    try {
+      const k = await yetkiliKayit(req, res);
+      if (!k) {
+        return undefined;
+      }
+      await ek.sil(db(), k.id);
+      iz(req, 'oco_ek_sil', { ocoNo: k.mevcut.ocoNo, tur: k.mevcut.tur, id: k.id });
+      return res.json({ ok: true, id: k.id });
+    } catch (err) {
+      return hata(res, HTTP_SERVIS_YOK, `Ek bilgi silinemedi: ${err.message}`);
+    }
+  });
+}
+
+/** Liste / Tablo tek istekte en cok bu kadar OCO'nun ek bilgisini sorar. */
+const EK_TOPLU_AZAMI = 2000;
+const HTTP_GECERSIZ = 400;
+const HTTP_YETKISIZ = 403;
+const HTTP_SERVIS_YOK = 503;
+const YETKISIZ_MESAJI = 'Bu kaydı yalnız ekleyen kişi ya da yönetici değiştirebilir.';
 
 // ── Elle eklenen olaylar (2026-11-17, server/oco/manuel.cjs) ─────────────────────────
 // Servis listesinden AYRI uc: /calendar onbellegine girmez (yazinca hemen gorunsun) ve OCO
@@ -289,3 +419,4 @@ function initManuelUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, 
 }
 
 module.exports = { initOco, initManuelUclari, initKayitUclari, initDisaAktarimUcu, _onbellek };
+module.exports.initEkBilgiUclari = initEkBilgiUclari;

@@ -4,7 +4,7 @@
 // Görsel dil takvimle aynı: rozetler (OcoRozetleri), ayrıntı (OcoDetay) ve onay adımları (OcoIlerleme) ortak
 // bileşenlerden gelir; bir yerde değişen her yerde değişir. Hata kutusu portalın ortak LoadError'ı (yeniden dene ile).
 // "Tüm alanlar" servisin döndürdüğü her alanı gösterir (hangi alan var, ne değer taşıyor). Sayfa salt okunur.
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeftIcon, ArrowTopRightOnSquareIcon, ClockIcon } from '@heroicons/react/24/outline';
 import LoadError from '@/components/common/LoadError';
@@ -16,15 +16,18 @@ import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
 import { DbYedegiUyarisi, OcoGecmis } from '@/components/oco/OcoGecmis';
+import OcoEkBilgiler from '@/components/oco/OcoEkBilgiler';
+import { ekListele, type EkYaniti } from '@/components/oco/ocoEkBilgi';
 import { ocoKayitGetir, type OcoAlan, type OcoKayitYaniti } from '@/components/oco/ocoKayit';
 
 const ODAK = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
 const SOLUK = 'text-[var(--text-muted)]';
 const IKINCIL = 'text-[var(--text-secondary)]';
 const BIRINCIL = 'text-[var(--text-primary)]';
-const SEKMELER = ['ozet', 'alanlar', 'gecmis'] as const;
+const SEKMELER = ['ozet', 'ek', 'alanlar', 'gecmis'] as const;
 type Sekme = (typeof SEKMELER)[number];
-const SEKME_ADI: Record<Sekme, string> = { ozet: 'Özet', alanlar: 'Tüm alanlar', gecmis: 'Geçmiş' };
+const SEKME_ADI: Record<string, string> = { ozet: 'Özet', ek: 'Ek bilgiler', gecmis: 'Geçmiş' };
+SEKME_ADI.alanlar = 'Tüm alanlar';
 
 /** Sekme adının yanındaki sayı (Özet'te yok). */
 function sekmeSayisi(id: Sekme, sayilar: Readonly<Record<Sekme, number | null>>): string {
@@ -53,6 +56,18 @@ function hataMetni(y: OcoKayitYaniti, no: string): string {
 }
 
 type Yazici = (y: OcoKayitYaniti | null) => void;
+
+async function ekYukle(no: string, alive: () => boolean, yaz: (y: EkYaniti) => void) {
+  let y: EkYaniti;
+  try {
+    y = await ekListele(no);
+  } catch (e) {
+    y = { ok: false, message: (e as Error).message };
+  }
+  if (alive()) {
+    yaz(y);
+  }
+}
 
 async function kayitYukle(no: string, alive: () => boolean, yaz: Yazici) {
   yaz(null);
@@ -146,12 +161,18 @@ export default function OcoAyrintiSayfasi() {
   const [deneme, setDeneme] = useState(0);
 
   useAsyncEffect((alive) => kayitYukle(no, alive, setYanit), [no, deneme]);
+  // Ek bilgiler (kişi / etiket / not, 2026-12-14): kendi ucundan; değişince yeniden okunur.
+  const [ek, setEk] = useState<EkYaniti | null>(null);
+  const [ekSurumu, setEkSurumu] = useState(0);
+  useAsyncEffect((alive) => ekYukle(no, alive, setEk), [no, ekSurumu]);
 
   const r = yanit?.kayit;
   const alanlar = useMemo(() => yanit?.alanlar || [], [yanit]);
   const tekSatir = useMemo(() => (yanit?.kayit && [yanit.kayit]) || [], [yanit]);
   const gecmis = yanit?.gecmis || [];
-  const sayilar = { ozet: null, alanlar: alanlar.length, gecmis: gecmis.length };
+  const ekler = ek?.ekler || [];
+  const ekYenile = useCallback(() => setEkSurumu((n) => n + 1), []);
+  const sayilar = { ozet: null, ek: ekler.length, alanlar: alanlar.length, gecmis: gecmis.length };
   return (
     <div className="p-4 space-y-3" data-testid="oco-ayrinti-sayfasi">
       <Link
@@ -225,6 +246,14 @@ export default function OcoAyrintiSayfasi() {
               <TumAlanlar alanlar={alanlar} kirpildi={yanit?.alanlarKirpildi === true} />
             )}
             {sekme === 'gecmis' && <OcoGecmis gecmis={gecmis} senkron={yanit?.senkron ?? null} />}
+            {sekme === 'ek' && ek && !ek.ok && (
+              <p role="alert" className="text-[12px] text-[var(--status-danger-text)]">
+                Ek bilgiler okunamadı: {ek.message}
+              </p>
+            )}
+            {sekme === 'ek' && ek?.ok && (
+              <OcoEkBilgiler no={no} ekler={ekler} roller={ek.roller || []} yenile={ekYenile} />
+            )}
           </div>
           {yanit?.fetchedAt && (
             <p className={`text-[11px] flex items-center gap-1 ${SOLUK}`}>

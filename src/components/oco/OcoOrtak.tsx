@@ -8,6 +8,7 @@ import React, { createContext, useContext } from 'react';
 import { PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { fmtDate, fmtDateTime } from '@/utils/datetime';
 import type { ManuelOlay } from '@/components/oco/manuelOlay';
+import { kisilerMetni, type OcoEkOzet } from '@/components/oco/ocoEkBilgi';
 
 export interface OcoRow {
   oco: number;
@@ -27,6 +28,8 @@ export interface OcoRow {
   iliski?: ('acan' | 'sorumlu')[];
   /** Elle eklenen olay (2026-11-17): servis OCO'su değil, Portal DB'de; `oco` negatif iç kimlik. */
   manuel?: ManuelOlay;
+  /** Portal'da eklenen kişi / etiket / not özeti (2026-12-14, ocoEkBilgi.ts); okunmadıysa yok. */
+  ek?: OcoEkOzet;
 }
 
 /** Elle olayın Düzenle/Sil eylemleri: sayfa sağlar, liste ve takvim ayrıntısı aynı düğmeleri gösterir. */
@@ -197,6 +200,25 @@ export function OcoRozetleri({ r, kapandi }: Readonly<{ r: OcoRow; kapandi: bool
           penceresi kapandı
         </Chip>
       )}
+      <EkRozetleri ek={r.ek} />
+    </>
+  );
+}
+
+/** Portal'da eklenen etiketler (#), kişi ve not sayısı (2026-12-14): liste, takvim ve ayrıntıda aynı. */
+function EkRozetleri({ ek }: Readonly<{ ek?: OcoEkOzet }>) {
+  if (!ek) {
+    return null;
+  }
+  return (
+    <>
+      {ek.etiketler.map((e, i) => (
+        <Chip key={`${e}-${i}`} tone="var(--accent)" title="Portal etiketi">
+          #{e}
+        </Chip>
+      ))}
+      {ek.kisiler.length > 0 && <Chip title={kisilerMetni(ek)}>{ek.kisiler.length} kişi</Chip>}
+      {ek.notSayisi > 0 && <Chip title="Portal'da eklenen not">{ek.notSayisi} not</Chip>}
     </>
   );
 }

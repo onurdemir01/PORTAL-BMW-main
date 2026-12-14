@@ -33,6 +33,22 @@ const OCO_KAYIT_GECMIS_DDL = `
         zaman   DATETIME2     NOT NULL DEFAULT GETUTCDATE()
       )`;
 
+// OCO'ya Portal'da eklenen kisi (rolle) / etiket / not (2026-12-14, server/oco/ek-bilgi.cjs). servise_yazildi_at bos =
+// OCO servisine henuz yazilmadi (yazma ucu yapilandirilinca islenir).
+const OCO_EK_BILGI_DDL = `
+      CREATE TABLE oco_ek_bilgi (
+        id                  INT IDENTITY(1,1) PRIMARY KEY,
+        oco_no              BIGINT         NOT NULL,
+        tur                 NVARCHAR(10)   NOT NULL,
+        rol                 NVARCHAR(60)   NULL,
+        deger               NVARCHAR(2000) NOT NULL,
+        ekleyen             NVARCHAR(128)  NULL,
+        ekleme_at           DATETIME2      NOT NULL DEFAULT GETUTCDATE(),
+        guncelleyen         NVARCHAR(128)  NULL,
+        guncelleme_at       DATETIME2      NOT NULL DEFAULT GETUTCDATE(),
+        servise_yazildi_at  DATETIME2      NULL
+      )`;
+
 const TABLES = [
   {
     name: 'inventory_hosts',
@@ -2079,6 +2095,7 @@ const TABLES = [
   // OCO alan degisiklikleri (durum, planlanan / gerceklesen pencere, etki): eski -> yeni, zaman. Ayrinti sayfasinin
   // "Gecmis" sekmesi. Yalniz senkron yazar.
   { name: 'oco_kayit_gecmis', sql: OCO_KAYIT_GECMIS_DDL },
+  { name: 'oco_ek_bilgi', sql: OCO_EK_BILGI_DDL },
   {
     // Eskiden server/data/inventory-saved-queries.json — kimlik anahtari 'name'
     // (bkz. server/inventory/index.cjs readSavedQueries/writeSavedQueries).
@@ -6535,6 +6552,8 @@ async function setupTables() {
     // Server Hub toplu is (2026-11-14): yurutucu durumla, ekran / kilit is + host ile, izleme is numarasiyla okur.
     // OCO ayrinti sayfasi gecmisi OCO numarasina gore, en yeni once okur.
     { name: 'IX_okg_no', table: 'oco_kayit_gecmis', cols: 'oco_no, id DESC' },
+    // OCO ek bilgileri ayrinti sayfasinda ve listede OCO numarasina gore okunur.
+    { name: 'IX_oeb_no', table: 'oco_ek_bilgi', cols: 'oco_no, tur' },
     { name: 'IX_shti_durum', table: 'server_hub_toplu_isler', cols: 'durum, id' },
     { name: 'IX_shto_is', table: 'server_hub_toplu_ogeler', cols: 'is_id, host, sira' },
     { name: 'IX_shto_jvm', table: 'server_hub_toplu_ogeler', cols: 'host, gen, jvm, durum' },

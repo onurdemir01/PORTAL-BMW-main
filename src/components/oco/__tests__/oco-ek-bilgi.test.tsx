@@ -1,0 +1,152 @@
+// src/components/oco/__tests__/oco-ek-bilgi.test.tsx — OCO ek bilgileri: kişi (rol), etiket, not (2026-12-14).
+// Kullanıcı: "içeriklere kişi bilgisi vs de eklenebilmeli … ekstra label o şekilde eklenebilmeli".
+//   OE1 liste: etiket (#) ve kişi / not rozetleri; Tablo'da Kişiler / Etiketler / Not sütunları; arama etiket ve kişiyi de bulur
+//   OE2 ayrıntı "Ek bilgiler": bölümler ve sayılar; etiket ekleme POST eder ve yeniden okur; sil yalnız yetkiliye;
+//       "yalnız Portal'da"
+//   OE3 ek bilgiler okunamazsa liste yine görünür ve bunu söyler ("okunamadı" ≠ "yok")
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { Route, Routes } from 'react-router-dom';
+import { render } from '@/test/test-utils';
+import OcoTakvimiPage from '@/components/OcoTakvimiPage';
+import OcoAyrintiSayfasi from '@/components/oco/OcoAyrintiSayfasi';
+
+const satir = (oco: number, ek: Record<string, unknown> = {}) => ({
+  oco,
+  subject: `konu ${oco}`,
+  explanation: '',
+  statusText: 'Yönetici Onayı',
+  statusCode: 2,
+  impactText: 'Minör',
+  processText: 'Normal',
+  pcabRequired: false,
+  plannedStart: `2099-01-0${oco}T10:00:00.000Z`,
+  plannedEnd: null,
+  actualStart: null,
+  actualEnd: null,
+  openedAt: null,
+  iliski: ['sorumlu'],
+  ...ek
+});
+
+const OZET = {
+  1: { kisiler: [{ rol: 'Onaylayan', ad: 'Örnek Kişi' }], etiketler: ['gece'], notSayisi: 2 },
+  2: { kisiler: [], etiketler: [], notSayisi: 0 }
+};
+const EK = (id: number, tur: string, deger: string, ek: Record<string, unknown> = {}) => ({
+  id,
+  ocoNo: 1,
+  tur,
+  rol: null,
+  deger,
+  ekleyen: 'ayse',
+  eklemeAt: '2099-01-01T08:00:00.000Z',
+  guncelleyen: 'ayse',
+  guncellemeAt: '2099-01-01T08:00:00.000Z',
+  serviseYazildiAt: null,
+  duzenleyebilir: false,
+  ...ek
+});
+
+let ozetCevabi: unknown;
+let ekler: unknown[];
+
+function sahteFetch() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, ayar?: RequestInit) => {
+      const u = String(url);
+      let body: unknown = { ok: true, rows: [satir(1), satir(2)], total: 2, fetched: 2, eksik: [] };
+      if (u.includes('/api/oco/manuel')) {
+        body = { ok: true, olaylar: [] };
+      } else if (u.includes('/api/oco/ek?')) {
+        body = ozetCevabi;
+      } else if (u.endsWith('/ek') && ayar?.method === 'POST') {
+        const g = JSON.parse(String(ayar.body));
+        ekler.push(EK(99, g.tur, g.deger, { duzenleyebilir: true }));
+        body = { ok: true, ek: ekler.at(-1) };
+      } else if (u.endsWith('/ek')) {
+        body = { ok: true, ekler, roller: ['Uygulayıcı', 'Onaylayan'] };
+      } else if (u.includes('/api/oco/kayit/')) {
+        body = { ok: true, kayit: satir(1), alanlar: [], gecmis: [], senkron: null };
+      }
+      return { ok: true, status: 200, headers: new Headers(), json: async () => body };
+    })
+  );
+}
+
+function uygulama(giris: string) {
+  return render(
+    <Routes>
+      <Route path="/oco-takvimi" element={<OcoTakvimiPage />} />
+      <Route path="/oco-takvimi/:no" element={<OcoAyrintiSayfasi />} />
+    </Routes>,
+    { initialEntries: [giris] }
+  );
+}
+
+beforeEach(() => {
+  globalThis.localStorage.clear();
+  ozetCevabi = { ok: true, ozet: OZET };
+  ekler = [
+    EK(1, 'kisi', 'Örnek Kişi', { rol: 'Onaylayan' }),
+    EK(2, 'etiket', 'gece', { duzenleyebilir: true })
+  ];
+  sahteFetch();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('OCO ek bilgileri', () => {
+  it('OE1 rozetler, Tablo sütunları, aramada etiket ve kişi', async () => {
+    uygulama('/oco-takvimi?gorunum=tablo');
+    const tablo = await screen.findByTestId('oco-tablo');
+    await waitFor(() => expect(within(tablo).getByText('Onaylayan: Örnek Kişi')).toBeTruthy());
+    const basliklar = within(tablo)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent);
+    expect(basliklar).toEqual(expect.arrayContaining(['Kişiler', 'Etiketler', 'Not']));
+    expect(within(tablo).getByText('gece')).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(/ara/), { target: { value: 'örnek kişi' } });
+    expect(within(tablo).getAllByRole('row')).toHaveLength(2);
+    fireEvent.change(screen.getByPlaceholderText(/ara/), { target: { value: 'gece' } });
+    expect(within(tablo).getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('OE1b liste satırında etiket, kişi ve not rozetleri', async () => {
+    uygulama('/oco-takvimi?gorunum=liste');
+    expect(await screen.findByText('#gece')).toBeTruthy();
+    expect(screen.getByText('1 kişi').getAttribute('title')).toBe('Onaylayan: Örnek Kişi');
+    expect(screen.getByText('2 not')).toBeTruthy();
+  });
+
+  it('OE2 ayrıntı: bölümler, ekleme yeniden okur, sil yalnız yetkiliye', async () => {
+    uygulama('/oco-takvimi/1');
+    await screen.findByRole('heading', { name: 'konu 1' });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Ek bilgiler (2)' }));
+    const alan = screen.getByTestId('oco-ek-bilgiler');
+    expect(within(alan).getByRole('heading', { name: 'Kişiler (1)' })).toBeTruthy();
+    const kayitlar = within(alan).getAllByRole('listitem');
+    expect(kayitlar).toHaveLength(2);
+    for (const k of kayitlar) {
+      expect(k.textContent).toContain("yalnız Portal'da");
+    }
+    expect(within(alan).queryByRole('button', { name: 'Örnek Kişi kaydını sil' })).toBeNull();
+    expect(within(alan).getByRole('button', { name: 'gece kaydını sil' })).toBeTruthy();
+    const form = within(alan).getByRole('form', { name: 'Etiketler: yeni' });
+    fireEvent.change(within(form).getByLabelText('Etiketler değeri'), {
+      target: { value: 'kritik' }
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Ekle' }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Ek bilgiler (3)' })).toBeTruthy());
+    const post = vi.mocked(fetch).mock.calls.find(([, a]) => a?.method === 'POST');
+    expect(String(post?.[0])).toBe('/api/oco/kayit/1/ek');
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ tur: 'etiket', deger: 'kritik' });
+  });
+
+  it('OE3 ek bilgiler okunamazsa liste görünür ve söylenir', async () => {
+    ozetCevabi = { ok: false, message: 'db yok' };
+    uygulama('/oco-takvimi?gorunum=liste');
+    expect(await screen.findByTestId('oco-ek-okunamadi')).toBeTruthy();
+    expect(screen.getAllByTestId('oco-no-baglanti').length).toBeGreaterThan(0);
+  });
+});

@@ -9,6 +9,7 @@ import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline';
 import { fmtDateTime } from '@/utils/datetime';
 import { Chip, DURUM_TON, type OcoRow } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
+import { kisilerMetni } from '@/components/oco/ocoEkBilgi';
 
 export interface Sutun {
   id: string;
@@ -51,6 +52,8 @@ function ocoNoSirasi(r: OcoRow): number {
   return r.oco;
 }
 
+const notSayisi = (r: OcoRow) => r.ek?.notSayisi || 0;
+
 function sutun(id: string, baslik: string, metin: Sutun['metin'], sira?: Sutun['sira']): Sutun {
   return { id, baslik, metin, sira };
 }
@@ -83,7 +86,10 @@ export const OCO_SUTUNLARI: readonly Sutun[] = [
   tarihSutunu('plannedEnd', 'Planlanan bitiş'),
   tarihSutunu('actualStart', 'Gerçekleşen başlangıç'),
   tarihSutunu('actualEnd', 'Gerçekleşen bitiş'),
-  tarihSutunu('openedAt', 'Açılış')
+  tarihSutunu('openedAt', 'Açılış'),
+  sutun('kisiler', 'Kişiler', (r) => kisilerMetni(r.ek)),
+  sutun('etiketler', 'Etiketler', (r) => (r.ek?.etiketler || []).join(', ')),
+  sutun('notSayisi', 'Not', (r) => String(notSayisi(r) || ''), notSayisi)
 ];
 
 export const GIZLI_SUTUN_ANAHTARI = 'oco-takvimi.gizli-sutunlar';
