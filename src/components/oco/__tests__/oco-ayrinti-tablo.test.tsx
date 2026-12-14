@@ -136,7 +136,7 @@ describe('OCO ayrıntı', () => {
     );
     expect(screen.getByTestId('oco-dis-baglanti')).toBeTruthy();
     const kayitIstegi = () =>
-      vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes('/api/oco/kayit/9')).length;
+      vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith('/api/oco/kayit/9')).length;
     expect(kayitIstegi()).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: /Tekrar dene/ }));
     await waitFor(() => expect(kayitIstegi()).toBe(2));

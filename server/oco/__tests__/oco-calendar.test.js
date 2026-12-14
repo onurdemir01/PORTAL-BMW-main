@@ -171,13 +171,21 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   );
   assert.deepEqual(
     yazanlar.sort(),
-    ['delete /manuel/:id', 'post /disa-aktar.xlsx', 'post /manuel', 'put /manuel/:id'],
+    [
+      'delete /ek/:id',
+      'delete /manuel/:id',
+      'post /disa-aktar.xlsx',
+      'post /kayit/:no/ek',
+      'post /manuel',
+      'put /ek/:id',
+      'put /manuel/:id'
+    ],
     'OCO takvimi ucu izin listesi disinda YAZAN bir yol acmis'
   );
   // Adi verilmeyen (degiskenle kurulan) yazan yol da sayilir: yukaridaki liste onu kaciramaz.
   assert.equal(
     (kod.match(/router\.(post|put|delete|patch)\(/g) || []).length,
-    4,
+    7,
     'izin listesinde olmayan YAZAN bir yol var'
   );
   // Elle olay uclari kurumsal OCO servisine GITMEZ: yalniz Portal DB (oco/manuel.cjs).
@@ -205,6 +213,20 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
       aktarim
     ),
     'disa aktarim ucu yaziyor ya da OCO servisine erisiyor'
+  );
+  // 2026-12-14: OCO ek bilgileri (kisi / etiket / not) Portal DB'ye yazar (ek-bilgi.cjs); kurumsal OCO servisine
+  // yazmak AYRI bir adimdir (servise_yazildi_at). Bu uclar servise dokunmaz.
+  const ekGovde = kod.slice(
+    kod.indexOf('function initEkBilgiUclari'),
+    kod.indexOf('function initManuelUclari')
+  );
+  assert.ok(
+    ekGovde.includes("require('./ek-bilgi.cjs')"),
+    'ek bilgi uclari ek-bilgi.cjs uzerinden degil'
+  );
+  assert.ok(
+    !/require\('\.\/(search|manuel|store)\.cjs'\)|searchChangeOrders|getChangeOrder/.test(ekGovde),
+    'ek bilgi uclari kurumsal OCO servisine erisiyor'
   );
   // Gorunurluk kapisi: sol menude gorunen her sayfa gibi bu da motordan gecer.
   assert.ok(kod.includes("requireVisible('OcoTakvimi')"), 'gorunurluk kapisi yok');

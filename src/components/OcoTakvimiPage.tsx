@@ -59,6 +59,13 @@ import OcoTakvimYapragi from '@/components/oco/OcoTakvimYapragi';
 import OcoTablo from '@/components/oco/OcoTablo';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { kapsamMetni } from '@/components/oco/ocoDisaAktar';
+import {
+  ekEslesir,
+  ekleriBirlestir,
+  ekNolari,
+  ekOzetGetir,
+  type EkOzetleri
+} from '@/components/oco/ocoEkBilgi';
 
 // Liste ile takvim yapragi ayni tipi, ayni gun anahtarini kullanir (tek kaynak: oco/).
 export type { OcoRow };
@@ -186,7 +193,19 @@ export default function OcoTakvimiPage() {
 
   const servisRows = useMemo(() => data?.rows || [], [data]);
   const manuelRows = useMemo(() => (manuel?.olaylar || []).map(manueldenSatira), [manuel]);
-  const rows = useMemo(() => [...servisRows, ...manuelRows], [servisRows, manuelRows]);
+  const hamRows = useMemo(() => [...servisRows, ...manuelRows], [servisRows, manuelRows]);
+  // Ek bilgiler (2026-12-14, kişi / etiket / not): tek istekte, satırlara özet olarak eklenir (rozet, Tablo, Excel).
+  const [ekOzet, setEkOzet] = useState<EkOzetleri | null>({});
+  useAsyncEffect(
+    async (alive) => {
+      const o = await ekOzetGetir(ekNolari(hamRows));
+      if (alive()) {
+        setEkOzet(o);
+      }
+    },
+    [hamRows]
+  );
+  const rows = useMemo(() => ekleriBirlestir(hamRows, ekOzet), [hamRows, ekOzet]);
   // GORUNMEZ SUZGEC YOK (dogrulama bulgusu): Manuel secenegi elle olay kalmayinca kaybolur; secim
   // 'manuel' kalsaydi hicbir sekme secili gorunmeden tum OCO'lar gizlenirdi. O durumda Tumu gecerli.
   const iliski = iliskiSecim === 'manuel' && manuelRows.length === 0 ? 'tumu' : iliskiSecim;
@@ -247,7 +266,8 @@ export default function OcoTakvimiPage() {
           : String(r.oco).includes(q)) ||
         r.subject.toLowerCase().includes(q) ||
         r.statusText.toLowerCase().includes(q) ||
-        r.explanation.toLowerCase().includes(q)
+        r.explanation.toLowerCase().includes(q) ||
+        ekEslesir(r.ek, q)
     );
   }, [rows, sorgu, iliski]);
 
@@ -519,6 +539,16 @@ export default function OcoTakvimiPage() {
               aramaHatasi). Uzun bir URL sarmalanmazsa kutuyu yatayda tasirir. */}
             <span className="min-w-0 break-words">{data.message || 'OCO listesi alınamadı.'}</span>
           </div>
+        )}
+
+        {/* EK BILGILER OKUNAMADI (2026-12-14): liste gorunur, rozetler eksik ("yok" sanilmasin). */}
+        {ekOzet === null && (
+          <p
+            className="text-[11px] text-[var(--status-warning-text)]"
+            data-testid="oco-ek-okunamadi"
+          >
+            Kişi / etiket / not bilgileri okunamadı; liste onlarsız gösteriliyor.
+          </p>
         )}
 
         {/* ELLE OLAYLAR OKUNAMADI: OCO listesi gorunur, elle olaylar eksik (bos sanilmasin). */}

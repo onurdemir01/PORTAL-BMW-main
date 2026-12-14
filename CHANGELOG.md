@@ -4,6 +4,27 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (OCO Takvimi: kişiler (rolle), etiketler, notlar, 2026-12-14)
+
+- **İstek:** İçeriklere kişi bilgisi vb. eklenebilmeli; ekstra label eklenebilmeli.
+- **Ayrıntı sayfası > Ek bilgiler sekmesi:**
+  - **Kişiler:** rol listeden (Uygulayıcı, Onaylayan, Test eden, Sorumlu, Bilgilendirilecek, Diğer).
+  - **Etiketler:** serbest metin; harf, rakam, boşluk ve `. _ # / -`.
+  - **Notlar:** çok satırlı.
+  - Her kayıtta ekleyen ve zaman görünüyor.
+  - Ekleme herkes; düzenleme / silme yalnız ekleyen ya da yönetici (sunucu denetliyor); her işlem denetime yazılıyor.
+- **Liste / Takvim / ayrıntı:**
+  - Rozetler: `#etiket`, "N kişi" (üzerine gelince roller), "N not".
+  - **Tablo**'da Kişiler / Etiketler / Not sütunları; bunlar **Excel**'e de iniyor.
+  - **Arama** etiket ve kişi adını da buluyor.
+  - Ek bilgiler okunamazsa liste yine görünüyor ve bunu söylüyor.
+- **Veri:**
+  - Tablo `oco_ek_bilgi` (Portal DB), indeks `IX_oeb_no`, veri kataloğu.
+  - Uçlar: `GET/POST /api/oco/kayit/:no/ek`, `PUT/DELETE /api/oco/ek/:id`, toplu `GET /api/oco/ek?nolar=`.
+- **OCO servisine geri yazma ayrı adım:**
+  - `servise_yazildi_at` boş kayıtlar yazılmayı bekliyor; ekran her kayıtta "yalnız Portal'da" diyor.
+  - Yazma ucu, kimlik ve alan sözleşmesi gelince işlenecek.
+
 ### Added (OCO Takvimi: kayıtlar Portal DB'de, değişiklik geçmişi, servis düşünce son senkron, 2026-12-14)
 
 - **İstek:** Bu kayıt hem hedeften senkron olmalı hem de DB'de bir yeri olmalı.

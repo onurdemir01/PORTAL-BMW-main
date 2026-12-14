@@ -83,7 +83,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (env AWX_1..9)",
-        "dosya": "server/db/mssql-setup.cjs:4407",
+        "dosya": "server/db/mssql-setup.cjs:4424",
         "nasil": "satır yoksa INSERT (tohumlama)",
         "ne_zaman": "Portal açılışında"
       },
@@ -269,7 +269,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (varsayılan kayıt listesi)",
-        "dosya": "server/db/mssql-setup.cjs:4246",
+        "dosya": "server/db/mssql-setup.cjs:4263",
         "nasil": "yoksa INSERT (silinenler listesindekiler hariç)",
         "ne_zaman": "Portal açılışında"
       },
@@ -328,7 +328,7 @@
     "okuyanlar": [
       {
         "ad": "Açılış tohumlama (atlanacaklar)",
-        "dosya": "server/db/mssql-setup.cjs:4216"
+        "dosya": "server/db/mssql-setup.cjs:4233"
       },
       {
         "ad": "Silinen varsayılanlar listesi",
@@ -1034,7 +1034,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed (seedSplunkProducts)",
-        "dosya": "server/db/mssql-setup.cjs:4475",
+        "dosya": "server/db/mssql-setup.cjs:4492",
         "nasil": "bossa SPLUNK_PRODUCTS'tan INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -1212,7 +1212,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (kod varsayılanları)",
-        "dosya": "server/db/mssql-setup.cjs:4446",
+        "dosya": "server/db/mssql-setup.cjs:4463",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1724,7 +1724,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:2609",
+        "dosya": "server/db/mssql-setup.cjs:2626",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1756,7 +1756,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:4487",
+        "dosya": "server/db/mssql-setup.cjs:4504",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1786,7 +1786,7 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4972-4880)",
+    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4989-4880)",
     "notlar": "Olu/miras tablo. inventory_hosts'a FOREIGN KEY tutuyordu (mssql-setup.cjs:4863-4865). Envanter ekraninda gizli (server/inventory/index.cjs:21). Kalan anmalar yalniz yorum: server/logx/index.cjs:4, server/logx/v2/restrictions.cjs:4, mssql-setup.cjs:489. mssql-setup.cjs:28-33 yorumu ile 4815 DROP dongusu celisiyor.",
     "kullanilmiyor": true,
     "guven": "KESIN"
@@ -1798,7 +1798,7 @@
     "alan": "LogX",
     "yazanlar": [],
     "okuyanlar": [],
-    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4972-4880)",
+    "saklama": "yok - tablo artik olusturulmuyor; Portal her acilista varsa DROP TABLE ile dusuruyor (server/db/mssql-setup.cjs:4989-4880)",
     "notlar": "Olu/miras tablo. mssql-setup.cjs icinde CREATE yok; yalniz acilista silme dongusu var (mssql-setup.cjs:4863-4880, gerekce: inventory_hosts'a FOREIGN KEY tutuyor, inventory_hosts satiri silinirken FK hatasi veriyordu). Celiskili yorum: mssql-setup.cjs:28-33 'DROP TABLE hicbir zaman burada calistirilmaz' diyor ama 4815'teki dongu DROP calistiriyor. Envanter ekraninda gizli tutulur (server/inventory/index.cjs:19 BLOCKED_TABLES). server/db/portal-mssql.cjs:2 dosya basi yorumu hala bu tabloyu anar (bayat). docs/SCALABILITY.md:92 de bayat.",
     "kullanilmiyor": true,
     "guven": "KESIN"
@@ -2465,6 +2465,38 @@
   },
   {
     "db": "Portal",
+    "tablo": "oco_ek_bilgi",
+    "amac": "OCO'ya Portal'da eklenen bilgiler: kişiler (rolüyle: uygulayıcı, onaylayan, test eden, sorumlu, bilgilendirilecek, diğer), serbest etiketler ve notlar; ekleyen ve zamanı. Liste/Tablo/Takvim rozetleri, Tablo sütunları ve Excel bu tablodan okur.",
+    "alan": "OCO",
+    "yazanlar": [
+      {
+        "tur": "portal",
+        "ad": "OCO ayrıntı sayfası > Ek bilgiler (POST /api/oco/kayit/:no/ek, PUT/DELETE /api/oco/ek/:id)",
+        "dosya": "server/oco/index.cjs:233",
+        "nasil": "INSERT / UPDATE / DELETE (oco/ek-bilgi.cjs); düzenleme/silme yalnız ekleyen ya da Admin; her işlem denetime",
+        "ne_zaman": "Kullanıcı kişi, etiket ya da not eklediğinde/değiştirdiğinde",
+        "uzerinden": "server/oco/ek-bilgi.cjs"
+      }
+    ],
+    "okuyanlar": [
+      {
+        "ad": "OCO ayrıntı sayfası Ek bilgiler sekmesi (GET /api/oco/kayit/:no/ek)",
+        "dosya": "server/oco/index.cjs:219",
+        "uzerinden": "server/oco/ek-bilgi.cjs"
+      },
+      {
+        "ad": "OCO Takvimi liste/tablo/takvim rozetleri ve Excel (GET /api/oco/ek?nolar=…)",
+        "dosya": "server/oco/index.cjs:205",
+        "uzerinden": "server/oco/ek-bilgi.cjs"
+      }
+    ],
+    "saklama": "yok (elle yönetilir; OCO başına en çok 200 kayıt)",
+    "notlar": "OCO servisine geri yazma ayrı adım: servise_yazildi_at boş satırlar yazılmayı bekler; ekran 'yalnız Portal'da' der.",
+    "kullanilmiyor": false,
+    "guven": "KESIN"
+  },
+  {
+    "db": "Portal",
     "tablo": "ansible_ocp_clusters",
     "amac": "OpenShift cluster kayıtları (ad, ortam, API adresi, token, jump host, bağlantı durumu). Admin ekranından yönetilir; kayıtlar ocp_cluster_index'e de aynalanır.",
     "alan": "OpenShift",
@@ -3122,7 +3154,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed",
-        "dosya": "server/db/mssql-setup.cjs:4630",
+        "dosya": "server/db/mssql-setup.cjs:4647",
         "nasil": "bossa 3 varsayilan grup INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -3171,7 +3203,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum gocu (section -> group_id)",
-        "dosya": "server/db/mssql-setup.cjs:4634",
+        "dosya": "server/db/mssql-setup.cjs:4651",
         "nasil": "tek seferlik UPDATE (varsa)",
         "ne_zaman": "Kurulum/boot"
       }
