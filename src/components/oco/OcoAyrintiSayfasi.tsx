@@ -17,7 +17,8 @@ import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
 import { DbYedegiUyarisi, OcoGecmis } from '@/components/oco/OcoGecmis';
 import OcoEkBilgiler from '@/components/oco/OcoEkBilgiler';
-import { ekListele, type EkYaniti } from '@/components/oco/ocoEkBilgi';
+import { ekListele, ekOzeti, type EkYaniti, type OcoEk } from '@/components/oco/ocoEkBilgi';
+import type { OcoRow } from '@/components/oco/OcoOrtak';
 import { ocoKayitGetir, type OcoAlan, type OcoKayitYaniti } from '@/components/oco/ocoKayit';
 
 const ODAK = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
@@ -56,6 +57,13 @@ function hataMetni(y: OcoKayitYaniti, no: string): string {
 }
 
 type Yazici = (y: OcoKayitYaniti | null) => void;
+
+function ekliSatir(r: OcoRow | undefined, ekler: readonly OcoEk[] | undefined): OcoRow | undefined {
+  if (!r || !ekler) {
+    return r;
+  }
+  return { ...r, ek: ekOzeti(ekler) };
+}
 
 async function ekYukle(no: string, alive: () => boolean, yaz: (y: EkYaniti) => void) {
   let y: EkYaniti;
@@ -171,6 +179,8 @@ export default function OcoAyrintiSayfasi() {
   const tekSatir = useMemo(() => (yanit?.kayit && [yanit.kayit]) || [], [yanit]);
   const gecmis = yanit?.gecmis || [];
   const ekler = ek?.ekler || [];
+  // Başlık rozetleri listeyle aynı: etiket, kişi ve not sayısı (ek bilgiler okunduysa).
+  const baslikSatiri = useMemo(() => ekliSatir(yanit?.kayit, ek?.ekler), [yanit, ek]);
   const ekYenile = useCallback(() => setEkSurumu((n) => n + 1), []);
   const sayilar = { ozet: null, ek: ekler.length, alanlar: alanlar.length, gecmis: gecmis.length };
   return (
@@ -215,7 +225,7 @@ export default function OcoAyrintiSayfasi() {
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <OcoNumarasi r={r} />
-            <OcoRozetleri r={r} kapandi={pencereKapandi(r.plannedEnd) === true} />
+            <OcoRozetleri r={baslikSatiri ?? r} kapandi={pencereKapandi(r.plannedEnd) === true} />
           </div>
           <OcoIlerleme durum={r.statusText} />
           <div

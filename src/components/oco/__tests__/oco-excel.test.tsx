@@ -136,6 +136,8 @@ describe('OCO Excel', () => {
     expect(s.gun).toBe(gunAnahtari('2099-01-02T10:00:00.000Z'));
     expect(s.durum).toBe('Yönetici Onayı');
     expect(s.aciklama).toBe('açıklama 2');
+    expect(s.baslik).toBe('konu 2');
+    expect(s.ek).toEqual({ kisiler: [], etiketler: [], notlar: [] });
     expect(g.durumSirasi).toEqual(OCO_ADIMLARI);
     expect(g.kapsam).toBe('İlişki: Tümü · Arama: "konu 2"');
     expect(Number.isInteger(g.tzDakika)).toBe(true);
