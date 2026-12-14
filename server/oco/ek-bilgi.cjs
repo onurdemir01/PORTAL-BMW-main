@@ -1,13 +1,13 @@
-// server/oco/ek-bilgi.cjs — OCO'ya Portal'da eklenen bilgiler: kişiler (rolüyle), etiketler, notlar (2026-12-14).
+// server/oco/ek-bilgi.cjs — OCO'ya Portal'da eklenen bilgiler: kisiler (roluyle), etiketler, notlar (2026-12-14).
 //
-// Kullanıcı: "içeriklere kişi bilgisi vs de eklenebilmeli … ekstra label o şekilde eklenebilmeli". Kayıt Portal DB'de
-// (oco_ek_bilgi) yaşar. OCO servisine geri yazma ayrı bir adım: `servise_yazildi_at` boş olan satırlar yazılmayı
-// bekler (yazma ucu yapılandırılınca işlenir); ekran bunu açıkça söyler ("yalnız Portal'da").
+// Kullanici: "iceriklere kisi bilgisi vs de eklenebilmeli … ekstra label o sekilde eklenebilmeli". Kayit Portal DB'de
+// (oco_ek_bilgi) yasar. OCO servisine geri yazma ayri bir adim: `servise_yazildi_at` bos olan satirlar yazilmayi
+// bekler (yazma ucu yapilandirilinca islenir); ekran bunu acikca soyler ("yalniz Portal'da").
 //
-// KURALLAR (manuel.cjs ile aynı):
-//   * Ekleme: sayfayı gören herkes. Düzenleme / silme: yalnız ekleyen ya da Admin (sunucu denetler).
-//   * Doğrulama sunucuda: tür, rol listesi, uzunluk, etiket biçimi; OCO başına sınır.
-//   * Okuma ASLA sessizce boş dönmez: DB okunamazsa çağıran hatayı ekrana yazar.
+// KURALLAR (manuel.cjs ile ayni):
+//   * Ekleme: sayfayi goren herkes. Duzenleme / silme: yalniz ekleyen ya da Admin (sunucu denetler).
+//   * Dogrulama sunucuda: tur, rol listesi, uzunluk, etiket bicimi; OCO basina sinir.
+//   * Okuma ASLA sessizce bos donmez: DB okunamazsa cagiran hatayi ekrana yazar.
 const TURLER = new Set(['kisi', 'etiket', 'not']);
 const ROLLER = ['Uygulayıcı', 'Onaylayan', 'Test eden', 'Sorumlu', 'Bilgilendirilecek', 'Diğer'];
 const AZAMI = { kisi: 120, etiket: 40, not: 2000 };
@@ -72,7 +72,7 @@ function dogrula(govde) {
   return { tur, rol, deger };
 }
 
-/** Kişide rol zorunlu ve listeden; diğerlerinde rol yok (null). Geçersizse undefined. */
+/** Kiside rol zorunlu ve listeden; digerlerinde rol yok (null). Gecersizse undefined. */
 function rolAl(tur, v) {
   if (tur !== 'kisi') {
     return null;
@@ -141,7 +141,7 @@ async function getir(db, id) {
   return ilkKayit(rows);
 }
 
-/** Tür değişmez (kişi etikete dönüşmez); değişen kayıt yeniden "servise yazılmadı" olur. */
+/** Tur degismez (kisi etikete donusmez); degisen kayit yeniden "servise yazilmadi" olur. */
 async function guncelle(db, id, v, kullaniciAdi) {
   const { rows } = await db.query(GUNCELLE_SQL, [id, v.rol, v.deger, kullaniciAdi, v.tur]);
   return ilkKayit(rows);
@@ -172,7 +172,7 @@ function ozeteEkle(ozet, r) {
   }
 }
 
-/** Liste / Tablo / Excel için: OCO başına kişiler, etiketler, not sayısı. Partiler halinde (IN listesi sınırlı). */
+/** Liste / Tablo / Excel icin: OCO basina kisiler, etiketler, not sayisi. Partiler halinde (IN listesi sinirli). */
 async function topluOzet(db, nolar) {
   const temiz = [...new Set(nolar.map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))];
   const ozet = {};
