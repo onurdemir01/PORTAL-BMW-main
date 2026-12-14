@@ -102,10 +102,13 @@ function degerler(k) {
 }
 
 async function degisenleriYaz(db, k, eski) {
-  await db.query(GUNCELLE_SQL, degerler(k));
   const degisen = IZLENEN.filter((alan) => !ayniDeger(eski[alan], k[alan]));
-  const yaz = (alan) => db.query(GECMIS_SQL, [k.oco_no, alan, degerMetni(eski[alan]), k[alan]]);
-  await Promise.all(degisen.map(yaz));
+  await db.transaction(async (tx) => {
+    await tx.query(GUNCELLE_SQL, degerler(k));
+    for (const alan of degisen) {
+      await tx.query(GECMIS_SQL, [k.oco_no, alan, degerMetni(eski[alan]), k[alan]]);
+    }
+  });
 }
 
 /** Parti: once mevcutlar tek sorguda; sonra yeni / degisen paralel, ayni olanlar tek UPDATE. */
@@ -117,7 +120,13 @@ async function partiYaz(db, parti, sayac) {
   const degisenler = parti.filter(degisti);
   const ayni = parti.filter((k) => eskiler.get(k.oco_no)?.ozet === k.ozet).map((k) => k.oco_no);
   await Promise.all(yeniler.map((k) => db.query(EKLE_SQL, degerler(k))));
-  await Promise.all(degisenler.map((k) => degisenleriYaz(db, k, eskiler.get(k.oco_no))));
+  const islemler = degisenler.map((k) => degisenleriYaz(db, k, eskiler.get(k.oco_no)));
+  const sonuclar = await Promise.allSettled(islemler);
+  // Baska bir tur baslamadan once bu partinin acik islemleri kapanir.
+  const hata = sonuclar.find((sonuc) => sonuc.status === 'rejected');
+  if (hata) {
+    throw hata.reason;
+  }
   if (ayni.length > 0) {
     await db.query(`${SON_GORULME_SQL} (${parametreler(ayni.length)})`, ayni);
   }

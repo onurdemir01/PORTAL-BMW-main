@@ -2446,7 +2446,7 @@
         "tur": "portal",
         "ad": "OCO Takvimi senkronu (değişen OCO)",
         "dosya": "server/oco/index.cjs:27",
-        "nasil": "İzlenen alan değişince INSERT (oco/senkron.cjs:97)",
+        "nasil": "İzlenen alan değişince INSERT (oco/senkron.cjs:97), OCO kaydının güncellemesiyle aynı işlemde (oco/senkron.cjs:106)",
         "ne_zaman": "Senkron bir OCO'da izlenen alanın değiştiğini gördüğünde",
         "uzerinden": "server/oco/senkron.cjs"
       }
