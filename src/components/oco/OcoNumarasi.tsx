@@ -6,7 +6,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
-import { ocoEtiket, ocoKopya, ocoSesli } from '@/components/oco/manuelOlay';
+import { ocoEtiket, ocoKopya, ocoSesli } from '@/components/oco/ocoNumara';
 import type { OcoRow } from '@/components/oco/OcoOrtak';
 
 /** Kopyalandı işaretinin ekranda kalma süresi. */

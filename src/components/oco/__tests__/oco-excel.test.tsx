@@ -70,9 +70,6 @@ function sahteFetch() {
         fetched: 3,
         eksik: []
       };
-      if (u.includes('/api/oco/manuel')) {
-        body = { ok: true, olaylar: [] };
-      }
       if (u.includes('/api/oco/kayit/')) {
         body = kayit;
       }

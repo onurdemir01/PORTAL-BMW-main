@@ -10,7 +10,6 @@
 //   * Ayni anda TEK senkron: suren varken gelen tur atlanir (arka plan isitma + kullanici yenilemesi cakismasin).
 //   * Yalniz DEGISEN yazilir: satirin ozeti (sha256) ayniysa yalniz son_gorulme ilerler, toplu.
 //   * Parti parti okunur / yazilir (OOM dersi: db.query tamponlar; IN listesi PARTI kadar).
-//   * Elle eklenen olaylar (manuel) OCO degildir: senkrona girmez.
 const PARTI = 200;
 const KONU_AZAMI = 500;
 const DEGER_AZAMI = 500;
@@ -37,10 +36,10 @@ function tarih(v) {
   return new Date(ms).toISOString();
 }
 
-/** Takvim satiri -> DB alanlari (yalniz servis OCO'su; elle olay ya da numarasiz satir null). */
+/** Takvim satiri -> DB alanlari (numarasiz ya da gecersiz numarali satir null). */
 function kayitAlanlari(r) {
   const no = Number(r?.oco);
-  if (r?.manuel || !Number.isSafeInteger(no) || no <= 0) {
+  if (!Number.isSafeInteger(no) || no <= 0) {
     return null;
   }
   const k = { oco_no: no, konu: metin(r.subject, KONU_AZAMI) };

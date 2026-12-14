@@ -39,16 +39,10 @@ const EVET_HAYIR = ['Hayır', 'Evet'];
 const ILISKI_ADI: Record<string, string> = { acan: 'açtığımız', sorumlu: 'bize açılan' };
 
 function iliskiMetni(r: OcoRow): string {
-  if (r.manuel) {
-    return 'manuel';
-  }
   return (r.iliski || []).map((i) => ILISKI_ADI[i] ?? i).join(', ');
 }
 
 function ocoNoSirasi(r: OcoRow): number {
-  if (r.manuel) {
-    return Number(r.manuel.ocoNo) || 0;
-  }
   return r.oco;
 }
 

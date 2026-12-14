@@ -161,9 +161,9 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   );
   // Sayfa siniri asildiysa ekran bunu gormeli.
   assert.ok(kod.includes('truncated: r.truncated'), 'eksik liste bayragi ekrana tasinmiyor');
-  // Uc SALT OKUNUR olmali: bu modul OCO acmaz/kapatmaz. TEK ISTISNA (2026-11-17): elle eklenen
-  // olaylarin Portal DB uclari (/manuel). Yazan yollar BIREBIR bu ucluyle sinirli; yeni bir yazan
-  // yol (ya da baska bir yola yazma) bekciyi kirmizi yapar.
+  // Uc SALT OKUNUR olmali: bu modul OCO acmaz/kapatmaz. Yazan yollar BIREBIR asagidaki listeyle sinirli; yeni
+  // bir yazan yol (ya da baska bir yola yazma) bekciyi kirmizi yapar. Elle olay uclari (/manuel) 2026-12-15'te
+  // kaldirildi ("olay ekle olmasin"): geri gelirse de kirmizi.
   // 2026-12-14: POST /disa-aktar.xlsx YAZMAZ (ekranin satirlarini govdede alip .xlsx doner; GET'e sigmaz).
   // Adiyla listede; govdesinin DB'ye ve OCO servisine dokunmadigi asagida AYRICA kilitlenir.
   const yazanlar = [...kod.matchAll(/router\.(post|put|delete|patch)\(\s*(['"`])([^'"`]*)\2/g)].map(
@@ -171,37 +171,18 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   );
   assert.deepEqual(
     yazanlar.sort(),
-    [
-      'delete /ek/:id',
-      'delete /manuel/:id',
-      'post /disa-aktar.xlsx',
-      'post /kayit/:no/ek',
-      'post /manuel',
-      'put /ek/:id',
-      'put /manuel/:id'
-    ],
+    ['delete /ek/:id', 'post /disa-aktar.xlsx', 'post /kayit/:no/ek', 'put /ek/:id'],
     'OCO takvimi ucu izin listesi disinda YAZAN bir yol acmis'
   );
   // Adi verilmeyen (degiskenle kurulan) yazan yol da sayilir: yukaridaki liste onu kaciramaz.
   assert.equal(
     (kod.match(/router\.(post|put|delete|patch)\(/g) || []).length,
-    7,
+    4,
     'izin listesinde olmayan YAZAN bir yol var'
   );
-  // Elle olay uclari kurumsal OCO servisine GITMEZ: yalniz Portal DB (oco/manuel.cjs).
-  const manuelGovde = kod.slice(
-    kod.indexOf('function initManuelUclari'),
-    kod.indexOf('module.exports')
-  );
-  assert.ok(manuelGovde.length > 200, 'initManuelUclari govdesi bulunamadi');
-  assert.ok(
-    manuelGovde.includes("require('./manuel.cjs')"),
-    'elle olay uclari manuel.cjs uzerinden degil'
-  );
-  assert.ok(
-    !/require\('\.\/(search|client)\.cjs'\)|searchChangeOrders|getChangeOrder/.test(manuelGovde),
-    'elle olay uclari kurumsal OCO servisine erisiyor'
-  );
+  // Elle olay kalintisi yok: ne uc ne modul.
+  assert.ok(!kod.includes('/manuel'), 'elle olay ucu geri gelmis');
+  assert.ok(!kod.includes('manuel.cjs'), 'elle olay modulu geri gelmis');
   // Disa aktarim ucu yalniz kitap kurar: DB'ye, elle olaylara ve kurumsal OCO servisine dokunmaz.
   const aktarim = kod.slice(
     kod.indexOf('function initDisaAktarimUcu'),
@@ -218,7 +199,7 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   // yazmak AYRI bir adimdir (servise_yazildi_at). Bu uclar servise dokunmaz.
   const ekGovde = kod.slice(
     kod.indexOf('function initEkBilgiUclari'),
-    kod.indexOf('function initManuelUclari')
+    kod.indexOf('module.exports')
   );
   assert.ok(
     ekGovde.includes("require('./ek-bilgi.cjs')"),

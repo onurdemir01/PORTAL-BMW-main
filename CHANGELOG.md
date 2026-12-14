@@ -4,6 +4,22 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Removed (OCO Takvimi: elle olay — "Olay ekle", 2026-12-15)
+
+- **İstek:** "Olay ekle" olmasın.
+- **Kalktı:**
+  - "Olay ekle" düğmesi ve formu;
+  - "Manuel" ilişki sekmesi ve elle olay rozeti;
+  - listede ve takvimde elle olayların gösterimi;
+  - düzenle / sil;
+  - `/api/oco/manuel` uçları ve `server/oco/manuel.cjs`.
+- **Takvim** yalnız OCO servisinin kayıtlarını gösteriyor.
+- **Numara yardımcıları** (`#123` / kopya / ekran okuyucu) `oco/ocoNumara.ts`'e taşındı.
+- **Veri:**
+  - `oco_manuel_olaylar` artık kurulumda oluşturulmuyor.
+  - Var olan tablo ve satırlar silinmedi (DROP yok) ama hiçbir kod okumuyor; veri kataloğunda `kullanilmiyor`.
+- **Bekçi OC5:** yazan uç izin listesinden `/manuel` çıktı (7 → 4). Elle olay ucu ya da modülü geri gelirse kırmızı.
+
 ### Added (OCO Takvimi: ek bilgiler Excel'de ayrı sayfalar, düzenleme, ayrıntı başlığında rozetler, 2026-12-14)
 
 - **Excel:**
