@@ -43,6 +43,87 @@ export const DURUM_TON: Record<string, string> = {
   'SRM Test ve Kapama Onayı': 'var(--status-success)'
 };
 
+// OCO ONAY ADIMLARI (2026-12-14, "ilerlemeli olmali"): DURUM_TON'daki bilinen durumlar, yazildiklari sirada. Sira
+// durum adlarindan cikarildi (acma onayi -> yonetici -> degisiklik yonetimi kontrolu -> SRM test ve kapama); listede
+// olmayan bir durum SIRAYA SOKULMAZ, ayri yazilir.
+export const OCO_ADIMLARI = Object.keys(DURUM_TON);
+
+interface AdimStili {
+  renk: string;
+  dolgu: string;
+  kalin: number;
+}
+
+function adimStili(sira: number, simdiki: number, ton: string): AdimStili {
+  if (sira < simdiki) {
+    return { renk: ton, dolgu: ton, kalin: 400 };
+  }
+  if (sira === simdiki) {
+    return { renk: ton, dolgu: `color-mix(in srgb, ${ton} 35%, var(--bg-surface))`, kalin: 600 };
+  }
+  return { renk: 'var(--text-muted)', dolgu: 'transparent', kalin: 400 };
+}
+
+function adimIsareti(sira: number, simdiki: number): 'step' | undefined {
+  if (sira === simdiki) {
+    return 'step';
+  }
+  return undefined;
+}
+
+interface IlerlemeProps {
+  durum: string;
+}
+
+/** OCO'nun onay adimlarindaki yeri; liste / takvim ayrintisi ve ayrinti sayfasi ayni bileseni kullanir. */
+export function OcoIlerleme({ durum }: Readonly<IlerlemeProps>) {
+  if (!durum) {
+    return null;
+  }
+  const simdiki = OCO_ADIMLARI.indexOf(durum);
+  if (simdiki < 0) {
+    return (
+      <p
+        className="text-[11px]"
+        style={{ color: 'var(--text-muted)' }}
+        data-testid="oco-ilerleme-bilinmiyor"
+      >
+        Durum: {durum} (onay adımları içindeki sırası bilinmiyor)
+      </p>
+    );
+  }
+  return (
+    <ol
+      className="flex flex-wrap items-center gap-x-1 gap-y-1"
+      aria-label="OCO onay adımları"
+      data-testid="oco-ilerleme"
+    >
+      {OCO_ADIMLARI.map((ad, i) => {
+        const st = adimStili(i, simdiki, DURUM_TON[ad]);
+        return (
+          <li
+            key={ad}
+            className="flex items-center gap-1 min-w-0"
+            aria-current={adimIsareti(i, simdiki)}
+          >
+            {i > 0 && (
+              <span aria-hidden="true" className="h-px w-4" style={{ background: st.renk }} />
+            )}
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 rounded-full border shrink-0"
+              style={{ borderColor: st.renk, background: st.dolgu }}
+            />
+            <span className="text-[11px]" style={{ color: st.renk, fontWeight: st.kalin }}>
+              {ad}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function Chip({
   children,
   tone,
@@ -111,7 +192,14 @@ export function OcoRozetleri({ r, kapandi }: Readonly<{ r: OcoRow; kapandi: bool
 }
 
 /** Satır açıldığında görünen ayrıntı (planlanan pencere, açılış, gerçekleşen, açıklama). */
-export function OcoDetay({ r, className }: Readonly<{ r: OcoRow; className: string }>) {
+interface DetayProps {
+  r: OcoRow;
+  className: string;
+  /** Onay adimlari; ayrinti sayfasi kendi ustunde gosterdigi icin kapatir (iki kez cizilmesin). */
+  ilerleme?: boolean;
+}
+
+export function OcoDetay({ r, className, ilerleme = true }: Readonly<DetayProps>) {
   const eylem = useContext(ManuelEylemBaglami);
   const m = r.manuel;
   return (
@@ -162,6 +250,7 @@ export function OcoDetay({ r, className }: Readonly<{ r: OcoRow; className: stri
           )}
         </div>
       )}
+      {ilerleme && <OcoIlerleme durum={r.statusText} />}
       <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
         Planlanan: {r.plannedStart ? fmtDateTime(r.plannedStart) : '—'}
         {' → '}

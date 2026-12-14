@@ -297,7 +297,10 @@ describe('TY4/TY7 takvim yaprağı', () => {
     fireEvent.click(within(panel).getByRole('button', { name: /OCO 1,/ }));
     const ayrinti = screen.getByTestId('oco-takvim-panel');
     expect(within(ayrinti).getByText('ayrıntı metni 1')).toBeTruthy();
-    expect(within(ayrinti).getByText('Yönetici Onayı')).toBeTruthy();
+    // Durum hem rozette hem onay adimlarinda (2026-12-14, OcoIlerleme); su anki adim isaretli.
+    expect(within(ayrinti).getAllByText('Yönetici Onayı')).toHaveLength(2);
+    const adim = within(within(ayrinti).getByTestId('oco-ilerleme')).getByText('Yönetici Onayı');
+    expect(adim.closest('li')?.getAttribute('aria-current')).toBe('step');
     expect(within(ayrinti).getByText('PCAB')).toBeTruthy();
     expect(within(ayrinti).getByText(/Planlanan:/)).toBeTruthy();
     fireEvent.click(within(ayrinti).getByRole('button', { name: /Kapat/ }));
