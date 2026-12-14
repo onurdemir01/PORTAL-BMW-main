@@ -10,8 +10,27 @@ export interface OcoAlan {
   value: string | null;
 }
 
+/** Portal DB'deki alan değişikliği (server/oco/senkron.cjs). */
+export interface OcoGecmisSatiri {
+  alan: string;
+  eski: string | null;
+  yeni: string | null;
+  zaman: string;
+}
+
+export interface OcoSenkron {
+  ilkGorulme: string;
+  sonGorulme: string;
+}
+
 export interface OcoKayitYaniti {
   ok: boolean;
+  gecmis?: OcoGecmisSatiri[];
+  /** Portal DB'de yoksa (senkron henüz yazmadı ya da DB yok) null. */
+  senkron?: OcoSenkron | null;
+  /** 'db': servis okunamadı, Portal'daki son senkron gösteriliyor. */
+  kaynak?: 'db';
+  servisHatasi?: string;
   kayit?: OcoRow;
   alanlar?: OcoAlan[];
   alanlarKirpildi?: boolean;
