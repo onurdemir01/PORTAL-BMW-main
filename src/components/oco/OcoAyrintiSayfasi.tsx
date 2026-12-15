@@ -5,7 +5,7 @@
 // bileşenlerden gelir; bir yerde değişen her yerde değişir. Hata kutusu portalın ortak LoadError'ı (yeniden dene ile).
 // "Tüm alanlar" servisin döndürdüğü her alanı gösterir (hangi alan var, ne değer taşıyor). Sayfa salt okunur.
 import React, { useCallback, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeftIcon, ArrowTopRightOnSquareIcon, ClockIcon } from '@heroicons/react/24/outline';
 import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -15,7 +15,7 @@ import { OcoDetay, OcoIlerleme, OcoRozetleri } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { pencereKapandi } from '@/components/oco/takvimVurgu';
-import { DbYedegiUyarisi, OcoGecmis } from '@/components/oco/OcoGecmis';
+import { DbYedegiUyarisi, OcoGecmis, SmartUyarisi } from '@/components/oco/OcoGecmis';
 import OcoEkBilgiler from '@/components/oco/OcoEkBilgiler';
 import { ekListele, ekOzeti, type EkYaniti, type OcoEk } from '@/components/oco/ocoEkBilgi';
 import type { OcoRow } from '@/components/oco/OcoOrtak';
@@ -164,6 +164,7 @@ function TumAlanlar({ alanlar, kirpildi }: Readonly<AlanlarProps>) {
 
 export default function OcoAyrintiSayfasi() {
   const { no = '' } = useParams();
+  const [smartParam] = useSearchParams();
   const [yanit, setYanit] = useState<OcoKayitYaniti | null>(null);
   const [sekme, setSekme] = useState<Sekme>('ozet');
   const [deneme, setDeneme] = useState(0);
@@ -191,6 +192,7 @@ export default function OcoAyrintiSayfasi() {
       >
         <ArrowLeftIcon aria-hidden="true" className="h-3.5 w-3.5" /> OCO Takvimi
       </Link>
+      <SmartUyarisi kod={smartParam.get('smart')} alanlar={smartParam.get('alanlar')} />
       {!yanit && <LoadingLogo compact />}
       {yanit && !yanit.ok && (
         <div className="space-y-2">

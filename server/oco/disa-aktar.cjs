@@ -169,17 +169,17 @@ function hucreDegeri(satir, id, tzDakika) {
   return v;
 }
 
-function satirSayfasi(ad, satirlar, g, sablon) {
+function satirSayfasi(ad, satirlar, g, ayar) {
   const basliklar = g.sutunlar.map((s) => s.baslik);
   basliklar.push('Açıklama');
-  if (sablon) {
-    basliklar.push('OCO sisteminde');
+  if (ayar.sablon) {
+    basliklar.push("Smart'ta");
   }
   const degerler = satirlar.map((r) => {
     const d = g.sutunlar.map((s) => hucreDegeri(r, s.id, g.tzDakika));
     d.push(r.aciklama);
-    if (sablon) {
-      d.push(require('./kayit.cjs').webBaglantisi(r.ocoNo, sablon) || '');
+    if (ayar.sablon) {
+      d.push(require('./kayit.cjs').mutlakBaglanti(r.ocoNo, ayar) || '');
     }
     return d;
   });
@@ -239,7 +239,7 @@ function gunKarsilastir(a, b) {
   return a.localeCompare(b);
 }
 
-function gunSayfalari(g, sablon) {
+function gunSayfalari(g, ayar) {
   const gruplar = new Map();
   for (const r of g.satirlar) {
     const gun = r.gun || TARIHSIZ;
@@ -252,9 +252,9 @@ function gunSayfalari(g, sablon) {
     .filter((k) => k !== TARIHSIZ)
     .sort((a, b) => a.localeCompare(b));
   const yazilan = gunler.slice(0, AZAMI_GUN_SAYFASI);
-  const sayfalar = yazilan.map((gun) => satirSayfasi(gun, gruplar.get(gun), g, sablon));
+  const sayfalar = yazilan.map((gun) => satirSayfasi(gun, gruplar.get(gun), g, ayar));
   if (gruplar.has(TARIHSIZ)) {
-    sayfalar.push(satirSayfasi(TARIHSIZ, gruplar.get(TARIHSIZ), g, sablon));
+    sayfalar.push(satirSayfasi(TARIHSIZ, gruplar.get(TARIHSIZ), g, ayar));
   }
   return { sayfalar, gunSayisi: gunler.length, kirpildi: gunler.length > yazilan.length };
 }
@@ -339,13 +339,15 @@ function dosyaAdi(g) {
 
 /**
  * @param {object} govde istemcinin yolladigi (dogrulanmamis) govde
- * @param {{ sablon?: string }} ayar OCO_WEB_URL_SABLONU (bossa "OCO sisteminde" sutunu yok)
+ * @param {{ sablon?: string, kok?: string }} ayar OCO_WEB_URL_SABLONU (bossa "Smart'ta" sutunu yok) ve portal koku
+ *   (Origin; sablon `:durum` isterse baglanti portal yonlendirmesidir, Excel'de tam adres gerekir)
  * @returns {{ veri: Buffer, ad: string, satirSayisi: number }}
  */
-function kitapOlustur(govde, { sablon = '' } = {}) {
+function kitapOlustur(govde, { sablon = '', kok = '' } = {}) {
   const g = girdiAl(govde);
-  const gunBilgisi = gunSayfalari(g, sablon);
-  const sayfalar = [bilgiSayfasi(g, gunBilgisi), satirSayfasi('Özet', g.satirlar, g, sablon)];
+  const ayar = { sablon, kok };
+  const gunBilgisi = gunSayfalari(g, ayar);
+  const sayfalar = [bilgiSayfasi(g, gunBilgisi), satirSayfasi('Özet', g.satirlar, g, ayar)];
   sayfalar.push(...durumSayfalari(g), ...gunBilgisi.sayfalar, ...ekSayfalari(g));
   if (g.alanlar.length > 0) {
     sayfalar.push({ ad: 'Alanlar', basliklar: ['Alan', 'Değer'], satirlar: g.alanlar });

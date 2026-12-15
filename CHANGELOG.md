@@ -4,6 +4,25 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (OCO Takvimi: OCO numarası Smart'ın asıl sayfasını açıyor — adım kimliği Smart'tan, 2026-12-15)
+
+- **Sorun:** Smart'ın OCO sayfası (`…/Flow/Dynamic/Readonly?FlowId=<no>&StateInstanceId=<adım>`) yalnız `FlowId` ile açılmıyor; o anki adımın `StateInstanceId`'sini de istiyor.
+  - Portalın okuduğu OCO servisi bu değeri vermiyor: üretim HAR'ında tek kayıt yanıtının 155 alanında yok.
+  - #435'in bağlantısı bu yüzden açılmayan bir Smart sayfasına gidiyordu.
+- **Çözüm:** şablona ikinci yer tutucu `:durum` eklendi.
+  - Örnek: `https://smart.ornek/Flow/Dynamic/Readonly?FlowId=:no&StateInstanceId=:durum`.
+  - Şablonda `:durum` varsa OCO numarası (ve "Smart'ta aç") portalın `GET /api/oco/smart/:no` yönlendirmesine gider (yeni sekme).
+  - Sunucu Smart'ın durum ucuna (`loadwfinstancestatus`, salt okunur) sorar ve yanıttaki en sığ `…StateInstanceId`'yi alıp tarayıcıyı Smart sayfasına yönlendirir.
+- **Smart değeri vermezse ya da sorulamazsa** portal ayrıntı sayfası açılır ve sebebi gösterir:
+  - "adım kimliği dönmedi" / "sorulamadı" / "yapılandırılmamış";
+  - "adım kimliği dönmedi"de Smart yanıtının yalnız alan ADLARI (değer değil) da gösterilir: hangi uca geçileceği bu listeden anlaşılır.
+- **Güvenlik:**
+  - Yönlendirme hedefi yalnız yöneticinin şablonundan ya da portalın kendi yolundan kurulur; isteğin sorgusu / başlıkları hedefe girmez (açık yönlendirme yok).
+  - Smart'a yalnız okunur sorulur; talep açan uç kullanılmaz.
+  - Bekçi KY7 ikisini de kilitliyor.
+- **Excel:** "OCO sisteminde" sütunu "Smart'ta" oldu. `:durum` şablonunda bağlantı, portal yönlendirmesinin tam adresi (isteğin `Origin`'i). `Origin` yoksa ya da geçersizse hücre boş.
+- **Elle adım:** Admin > Sistem > "Smart (OCO) Sayfası Adresi" alanına `:durum`'lu şablon girilmeli; `:durum`'suz şablon eskisi gibi doğrudan bağlanır.
+
 ### Added (OCO Takvimi: etiketler — hızlı ekleme, süzgeç, toplu; OCO numarası Smart'ta açılıyor, 2026-12-15)
 
 - **İstek:** OCO'lara etiket ekleyebileyim; OCO numarasına tıklayınca Smart açılsın.

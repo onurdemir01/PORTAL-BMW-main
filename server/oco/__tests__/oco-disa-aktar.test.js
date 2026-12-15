@@ -6,6 +6,8 @@
 //   DA2 dogrulama: sutunsuz / gecersiz sutun / cok satir -> 400; gecersiz gun -> Tarihsiz; gecersiz saat farki -> 0
 //   DA3 uc: basarida .xlsx eki + denetim (kim, kac satir); hatada JSON govde
 //   DA5 ekrandaki donem (2026-12-15): Bilgi'de 'Donem' satiri, dosya adi donemle; gecersiz donem (ters, bicimsiz) yok sayilir
+//   DA6 Smart adim kimligi (2026-12-15): sablon `:durum` isterse Excel'de portal yonlendirmesinin TAM adresi (istegin
+//       Origin'i); Origin yoksa ya da gecersizse hucre bos (goreli yol Excel'de acilmaz)
 //   DA4 ek bilgiler: Kisiler / Etiketler / Notlar uzun bicimde (OCO no sayi, not zamani gercek tarih); kayit yoksa sayfa yok
 'use strict';
 const { test, before, after } = require('node:test');
@@ -102,7 +104,7 @@ test(
       'OCO durumu',
       'Planlanan başlangıç',
       'Açıklama',
-      'OCO sisteminde'
+      "Smart'ta"
     ];
     assert.deepEqual(Object.values(ozet[0]), baslik);
     assert.equal(ozet[1].A, '11', 'OCO no');
@@ -154,7 +156,7 @@ test(
       'RequesterUser.DisplayName',
       'Örnek Kişi'
     ]);
-    assert.equal(Object.values(sayfalar['Özet'][0]).includes('OCO sisteminde'), false);
+    assert.equal(Object.values(sayfalar['Özet'][0]).includes("Smart'ta"), false);
   }
 );
 
@@ -283,4 +285,37 @@ test('DA3 uc: ek dosya + denetim; hatada JSON', async () => {
   const b = await kotu.json();
   assert.equal(b.ok, false);
   assert.match(b.message, /Sütun/);
+});
+
+test('DA6 Smart :durum sablonu: Excel baglantisi portal yonlendirmesinin tam adresi', async () => {
+  const sablon = 'https://smart.ornek/R?FlowId=:no&StateInstanceId=:durum';
+  const { mutlakBaglanti } = require('../kayit.cjs');
+  assert.equal(
+    mutlakBaglanti('11', { sablon, kok: 'https://portal.ornek' }),
+    'https://portal.ornek/api/oco/smart/11'
+  );
+  assert.equal(mutlakBaglanti('11', { sablon, kok: 'null' }), null, 'gecersiz Origin kabul edildi');
+  const eski = process.env.OCO_WEB_URL_SABLONU;
+  process.env.OCO_WEB_URL_SABLONU = sablon;
+  try {
+    const ayar = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://portal.ornek' },
+      body: JSON.stringify(govde())
+    };
+    const r = await fetch(`${base}/disa-aktar.xlsx`, ayar);
+    assert.equal(r.status, 200);
+    const ham = Buffer.from(await r.arrayBuffer());
+    assert.ok(ham.length > 0);
+    if (PY) {
+      const { sayfalar } = oku(ham);
+      assert.equal(sayfalar['Özet'][1].F, 'https://portal.ornek/api/oco/smart/11');
+    }
+  } finally {
+    if (eski === undefined) {
+      delete process.env.OCO_WEB_URL_SABLONU;
+    } else {
+      process.env.OCO_WEB_URL_SABLONU = eski;
+    }
+  }
 });

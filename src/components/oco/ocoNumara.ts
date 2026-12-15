@@ -7,15 +7,21 @@ import type { OcoRow } from '@/components/oco/OcoOrtak';
 
 const SABLON_RE = /^https?:\/\/\S+$/i;
 const YER_TUTUCU = /:no(?![a-z0-9])/i;
+const DURUM_YER_TUTUCU = /:durum(?![a-z0-9])/i;
 
 /**
  * Smart'taki OCO sayfası (2026-12-15, kullanıcı: "OCO numarasına tıklayınca Smart'a doğru açılsın"). Kural sunucudaki
  * server/oco/kayit.cjs webBaglantisi ile AYNI: yalnız http(s), `:no` yer tutucusu, numara kodlanır; geçersizse null.
+ * Şablon Smart'ın adım kimliğini (`:durum`, StateInstanceId) istiyorsa kimlik ancak tıklanınca Smart'tan alınır:
+ * bağlantı portalın yönlendirmesidir (/api/oco/smart/:no; sunucu Smart'a sorar ve Smart sayfasına geçirir).
  */
 export function smartBaglantisi(no: string, sablon: string | null | undefined): string | null {
   const s = String(sablon || '').trim();
   if (!SABLON_RE.test(s) || !YER_TUTUCU.test(s)) {
     return null;
+  }
+  if (DURUM_YER_TUTUCU.test(s)) {
+    return `/api/oco/smart/${encodeURIComponent(no)}`;
   }
   return s.replace(YER_TUTUCU, encodeURIComponent(no));
 }
