@@ -5,6 +5,7 @@ import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { disaAktarimGovdesi, excelIndir } from '@/components/oco/ocoDisaAktar';
 import type { OcoRow } from '@/components/oco/OcoOrtak';
 import type { OcoAlan } from '@/components/oco/ocoKayit';
+import type { Donem } from '@/components/oco/ocoDonem';
 
 interface Props {
   /** İndirilecek satırlar (ekrandaki süzülmüş liste ya da tek OCO). */
@@ -13,6 +14,8 @@ interface Props {
   kapsam: string;
   /** Tek OCO'da servisin tüm alanları (Alanlar sayfası). */
   alanlar?: readonly OcoAlan[];
+  /** Ekrandaki dönem (Bilgi sayfası ve dosya adı). */
+  donem?: Donem;
   title: string;
   disabled?: boolean;
   testId?: string;
@@ -24,13 +27,13 @@ const RENK = 'border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-pri
 const ETIKET = ['Excel', 'Hazırlanıyor…'];
 
 export default function OcoExcelDugmesi(props: Readonly<Props>) {
-  const { satirlar, kapsam, alanlar, title, disabled, testId = 'oco-excel' } = props;
+  const { satirlar, kapsam, alanlar, donem, title, disabled, testId = 'oco-excel' } = props;
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const indir = async () => {
     setMesgul(true);
     setHata(null);
-    setHata(await excelIndir(disaAktarimGovdesi(satirlar, kapsam, alanlar)));
+    setHata(await excelIndir(disaAktarimGovdesi(satirlar, kapsam, { alanlar, donem })));
     setMesgul(false);
   };
   return (

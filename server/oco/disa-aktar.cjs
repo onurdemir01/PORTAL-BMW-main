@@ -53,6 +53,17 @@ function liste(v, azami, ad) {
   return v;
 }
 
+/** Ekrandaki donem (istemci: oco/ocoDonem.ts); gecersizse null (kitap donemsiz kurulur). */
+function donemAl(v) {
+  const g = nesne(v);
+  const bas = gunAl(g.bas);
+  const son = gunAl(g.son);
+  if (!bas || !son || bas.localeCompare(son) > 0) {
+    return null;
+  }
+  return { bas, son };
+}
+
 function gunAl(v) {
   const gun = String(v || '');
   if (!GUN_RE.test(gun)) {
@@ -139,7 +150,8 @@ function girdiAl(govde) {
   const durumSirasi = liste(g.durumSirasi || [], AZAMI_DURUM, 'Durum sırası').map(durumAl);
   const alanlar = liste(g.alanlar || [], AZAMI_ALAN, 'Alan listesi').map(alanAl);
   const kapsam = metin(g.kapsam, AZAMI_METIN);
-  return { sutunlar, satirlar, durumSirasi, alanlar, kapsam, tzDakika: tzAl(g.tzDakika) };
+  const girdi = { sutunlar, satirlar, durumSirasi, alanlar, kapsam, tzDakika: tzAl(g.tzDakika) };
+  return { ...girdi, donem: donemAl(g.donem) };
 }
 
 function hucreDegeri(satir, id, tzDakika) {
@@ -307,6 +319,9 @@ function bilgiSayfasi(g, gunBilgisi) {
     gunNotu += ` (ilk ${AZAMI_GUN_SAYFASI} gün ayrı sayfada; tümü Özet'te)`;
   }
   satirlar.push(['Gün sayfaları', gunNotu], SAAT_NOTU);
+  if (g.donem) {
+    satirlar.splice(1, 0, ['Dönem', `${g.donem.bas} – ${g.donem.son}`]);
+  }
   return { ad: 'Bilgi', basliklar: ['Alan', 'Değer'], satirlar };
 }
 
@@ -315,6 +330,9 @@ function dosyaAdi(g) {
   const tek = g.satirlar.length === 1 && OCO_NO_RE.test(g.satirlar[0].ocoNo);
   if (tek && g.alanlar.length > 0) {
     return `oco-${g.satirlar[0].ocoNo}_${damga}.xlsx`;
+  }
+  if (g.donem) {
+    return `oco-takvimi_${g.donem.bas}_${g.donem.son}.xlsx`;
   }
   return `oco-takvimi_${damga}.xlsx`;
 }

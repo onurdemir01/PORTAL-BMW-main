@@ -10,8 +10,9 @@
 // TARİHSİZ OCO ATILMAZ: planlanan tarihi olmayan kayıt en sonda ayrı bir başlıkta durur.
 // Listeden düşürmek, var olan bir değişikliği yokmuş gibi gösterirdi.
 //
-// GEÇMİŞ GİZLENMEZ, KATLANIR: varsayılan görünüm bugünden itibarendir; geçmiş kayıtlar
-// tek tıkla açılır. Tamamen gizlemek, "bu OCO hiç yok" yanılgısı üretirdi.
+// EKRANDAKİ DÖNEM (2026-12-15, "ekrandaki haftanın verisi çıkartılsın"): Liste, Takvim ve Tablo aynı haftayı
+// (ya da ayı) gösterir, Excel o dönemi indirir. Varsayılan bu hafta; ?hafta= / ?ay= paylaşılabilir (oco/ocoDonem.ts).
+// Geçmiş hafta ‹ ile açılır (eski "7 gün daha geriye git" düğmeleri kalktı).
 //
 // TAKVİM YAPRAĞI (2026-11-13, "bazı arkadaşlar o şekilde görmek istiyor"): Liste | Takvim seçimi.
 // Liste varsayılan ve değişmedi; ?gorunum=takvim (paylaşılabilir) ya da izleyicinin son seçimi
@@ -20,7 +21,7 @@
 // ELLE OLAY KALDIRILDI (2026-12-15, kullanıcı: "olay ekle olmasın"): takvim yalnız OCO servisinin kayıtlarını
 // gösterir. Eski elle olay satırları DB'de (oco_manuel_olaylar) durur ama okunmaz.
 import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, type SetURLSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
   CalendarDaysIcon,
@@ -38,6 +39,8 @@ import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
 import { gunAnahtari } from '@/components/oco/takvimIzgara';
 import OcoTakvimYapragi from '@/components/oco/OcoTakvimYapragi';
 import OcoTablo from '@/components/oco/OcoTablo';
+import OcoDonemSecici from '@/components/oco/OcoDonemSecici';
+import { donemiUrlyeYaz, donemSatirlari, urldenDonem, type Donem } from '@/components/oco/ocoDonem';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { kapsamMetni } from '@/components/oco/ocoDisaAktar';
 import * as Ek from '@/components/oco/ocoEkBilgi';
@@ -121,12 +124,28 @@ export function gunlereBol(rows: OcoRow[]): { gun: string; rows: OcoRow[] }[] {
   return cikti;
 }
 
+/** Dönem boşken ne yazılır (süzgece göre); "OCO yok" ile "aramayla eşleşen yok" ayrı. */
+function bosDonemMetni(sorgu: string, iliski: string): string {
+  if (sorgu.trim()) {
+    return 'Bu dönemde aramayla eşleşen OCO yok.';
+  }
+  if (iliski === 'acan') {
+    return 'Bu dönemde açtığımız OCO yok.';
+  }
+  if (iliski === 'sorumlu') {
+    return 'Bu dönemde bize açılan OCO yok.';
+  }
+  return 'Bu dönemde OCO yok.';
+}
+
+/** Donem secimi adresi yerinde degistirir (geri tusu her tikla birikmesin). */
+const YERINDE = { replace: true };
+const donemYazici = (d: Donem) => (p: URLSearchParams) => donemiUrlyeYaz(p, d);
+const donemSecici = (yaz: SetURLSearchParams) => (d: Donem) => yaz(donemYazici(d), YERINDE);
+
 export default function OcoTakvimiPage() {
   const [data, setData] = useState<Sonuc | null>(null);
   const [loading, setLoading] = useState(true);
-  // GECMIS 7'SER GUN (kullanici, 2026-11-12: "gecmisi ac deyince 2024'e kadar her sey aciliyor; her
-  // tiklamada 7 gun geri atsin"). 0 = kapali; her tiklama 7 gun daha eskiye uzanir.
-  const [gecmisGun, setGecmisGun] = useState(0);
   const [sorgu, setSorgu] = useState('');
   const [acik, setAcik] = useState<number | null>(null);
   // ILISKI SUZGECI (kullanici, 2026-11-12): "hem bizim actigimiz hem bize acilan OCO'lar ayni
@@ -190,27 +209,10 @@ export default function OcoTakvimiPage() {
   }, [rows, sorgu, iliski]);
 
   const bugun = gunAnahtari(new Date().toISOString());
-  const gecmis = useMemo(
-    () =>
-      suzulmus.filter((r) => gunAnahtari(r.plannedStart) && gunAnahtari(r.plannedStart) < bugun),
-    [suzulmus, bugun]
-  );
-  // Gosterilen gecmis: bugunden gecmisGun gun oncesine kadar (yerel gun anahtari, ISO karsilastirma).
-  const gecmisSinir = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - gecmisGun);
-    return gunAnahtari(d.toISOString());
-  }, [gecmisGun]);
-  const gecmisGorunen = useMemo(
-    () => (gecmisGun ? gecmis.filter((r) => gunAnahtari(r.plannedStart) >= gecmisSinir) : []),
-    [gecmis, gecmisGun, gecmisSinir]
-  );
-  const dahaEski = gecmis.length - gecmisGorunen.length;
-  const gelecek = useMemo(
-    () =>
-      suzulmus.filter((r) => !gunAnahtari(r.plannedStart) || gunAnahtari(r.plannedStart) >= bugun),
-    [suzulmus, bugun]
-  );
+  const donem = useMemo(() => urldenDonem(searchParams, bugun), [searchParams, bugun]);
+  const donemSec = useMemo(() => donemSecici(setSearchParams), [setSearchParams]);
+  // Ekranda görünen ve Excel'e inen satırlar: dönemle kesişenler + tarihsizler.
+  const ekrandaki = useMemo(() => donemSatirlari(suzulmus, donem), [suzulmus, donem]);
 
   const satir = (r: OcoRow, sinif: GunSinifi = 'gelecek') => {
     const acikMi = acik === r.oco;
@@ -408,10 +410,11 @@ export default function OcoTakvimiPage() {
           <ArrowPathIcon className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Yenile
         </button>
         <OcoExcelDugmesi
-          satirlar={suzulmus}
-          kapsam={kapsamMetni(sorgu, iliski)}
-          disabled={suzulmus.length === 0}
-          title="Ekrandaki listeyi Excel olarak indir: özet, durumlar, gün × durum, her gün ayrı sayfa"
+          satirlar={ekrandaki}
+          kapsam={kapsamMetni(sorgu, iliski, donem)}
+          donem={donem}
+          disabled={ekrandaki.length === 0}
+          title="Ekrandaki dönemi Excel olarak indir: özet, durumlar, gün × durum, her gün ayrı sayfa"
         />
         {data?.fetchedAt && (
           <span
@@ -486,9 +489,12 @@ export default function OcoTakvimiPage() {
         </div>
       )}
 
-      {/* TABLO (2026-12-14): ayni suzulmus satirlar, sutun sutun; Liste ve Takvim dallari AYNEN kaldi. */}
+      {/* DONEM SECICI: Liste ve Tablo icin; Takvim kendi basliginda ayni bileseni gosterir. */}
+      {gorunum !== 'takvim' && <OcoDonemSecici donem={donem} onDegis={donemSec} bugun={bugun} />}
+
+      {/* TABLO (2026-12-14): ekrandaki donemin satirlari, sutun sutun. */}
       {gorunum === 'tablo' && loading && !data && <LoadingLogo compact />}
-      {gorunum === 'tablo' && data && <OcoTablo rows={suzulmus} toplam={rows.length} />}
+      {gorunum === 'tablo' && data && <OcoTablo rows={ekrandaki} toplam={suzulmus.length} />}
       {gorunum !== 'tablo' &&
         (loading && !data ? (
           <LoadingLogo compact />
@@ -499,6 +505,8 @@ export default function OcoTakvimiPage() {
               tumRows={servisRows}
               eksik={!!data?.truncated}
               bugun={bugun}
+              donem={donem}
+              onDonemDegis={donemSec}
             />
             {data?.ok && suzulmus.length === 0 && (
               <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
@@ -511,64 +519,26 @@ export default function OcoTakvimiPage() {
             )}
             {data?.ok && (
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {suzulmus.length} / {rows.length} OCO gösteriliyor
+                Bu dönemde {ekrandaki.length} OCO · süzgeçle {suzulmus.length} / {rows.length}
               </div>
             )}
           </>
         ) : (
           <>
-            {gecmis.length > 0 && (
+            {ekrandaki.length === 0 && (
               <div
-                className="flex flex-wrap items-center gap-3 text-[11px]"
-                data-testid="oco-gecmis"
+                className="text-[12px]"
+                style={{ color: 'var(--text-muted)' }}
+                data-testid="oco-donem-bos"
               >
-                {dahaEski > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setGecmisGun((g) => g + 7)}
-                    className="underline"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    {gecmisGun ? `7 gün daha geriye git` : 'Geçen haftanın OCO’larını göster'}
-                  </button>
-                )}
-                {gecmisGun > 0 && (
-                  <>
-                    <span style={{ color: 'var(--text-muted)' }}>
-                      son {gecmisGun} gün · {gecmisGorunen.length} geçmiş OCO
-                      {dahaEski > 0 ? ` · daha eski ${dahaEski}` : ''}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setGecmisGun(0)}
-                      className="underline"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Geçmişi gizle
-                    </button>
-                  </>
-                )}
+                {data?.ok && bosDonemMetni(sorgu, iliski)}
               </div>
             )}
-            {gecmisGun > 0 && gunlereBol(gecmisGorunen).map(gunBlogu)}
-
-            {gelecek.length === 0 && gecmis.length === 0 ? (
-              <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                {data?.ok
-                  ? sorgu
-                    ? 'Aramayla eşleşen OCO yok.'
-                    : iliski === 'tumu'
-                      ? 'Bu grupta OCO görünmüyor.'
-                      : `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`
-                  : ''}
-              </div>
-            ) : (
-              gunlereBol(gelecek).map(gunBlogu)
-            )}
+            {gunlereBol(ekrandaki).map(gunBlogu)}
 
             {data?.ok && (
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {suzulmus.length} / {rows.length} OCO gösteriliyor
+                Bu dönemde {ekrandaki.length} OCO · süzgeçle {suzulmus.length} / {rows.length}
                 {data.kaynak?.acan || data.kaynak?.sorumlu
                   ? ` · serviste açtığımız ${data.kaynak?.acan?.total ?? '?'}, bize açılan ${data.kaynak?.sorumlu?.total ?? '?'} (ortak olanlar bir kez listelenir)`
                   : ` · serviste toplam ${data.total ?? '?'}`}
