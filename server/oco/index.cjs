@@ -108,8 +108,9 @@ const HTTP_BULUNAMADI = 404;
 
 // 2026-12-14 (senkron.cjs): yanita Portal DB'deki gecmis ve senkron zamani eklenir. Servis OKUNAMAZSA ve OCO DB'de
 // varsa son senkron doner (kaynak: 'db', servis hatasi yazilir); "bulunamadi" yine hata kalir.
-function initKayitUclari(router, { cek, takvimSatiri, yerelOku } = {}) {
+function initKayitUclari(router, { cek, takvimSatiri, yerelOku, smartDurum } = {}) {
   const { kayitAyrintisi, webBaglantisi } = require('./kayit.cjs');
+  initSmartYonlendirmesi(router, smartDurum);
   const { kayitGecmisi, ayrintiEki, dbYedegi } = require('./senkron.cjs');
   const yerel = (no) => (yerelOku || kayitGecmisi)(no);
   router.get('/kayit/:no', async (req, res) => {
@@ -146,6 +147,33 @@ function initKayitUclari(router, { cek, takvimSatiri, yerelOku } = {}) {
   });
 }
 
+// SMART'TA AC (2026-12-15): sablonda `:durum` varsa OCO numarasi buraya gelir (yeni sekme). Smart'in durum ucundan
+// (salt okunur) o anki adim kimligi alinir ve tarayici Smart sayfasina yonlendirilir; alinamazsa portal ayrinti
+// sayfasi sebebiyle acilir. Hedef YALNIZ yoneticinin sablonundan ya da portalin kendi yolundan kurulur: istegin
+// sorgusu / basliklari hedefe girmez (acik yonlendirme yok).
+const HTTP_YONLENDIR = 302;
+
+function initSmartYonlendirmesi(router, smartDurum) {
+  router.get('/smart/:no', async (req, res) => {
+    const kayit = require('./kayit.cjs');
+    const no = require('./client.cjs').normalizeOcoNumber(req.params.no);
+    if (!no) {
+      const message = 'OCO numarası yalnızca rakamlardan oluşmalıdır.';
+      return res.status(httpStatus({ status: 400 })).json({ ok: false, message });
+    }
+    const sablon = require('./config.cjs').getConfig().webUrlSablonu;
+    const ayrinti = `/oco-takvimi/${no}`;
+    if (!kayit.durumGerekir(sablon)) {
+      return res.redirect(HTTP_YONLENDIR, kayit.webBaglantisi(no, sablon) || ayrinti);
+    }
+    const s = await (smartDurum || kayit.smartDurumuSor)(no);
+    if (s.durum) {
+      return res.redirect(HTTP_YONLENDIR, kayit.smartAdresi(no, sablon, s.durum));
+    }
+    return res.redirect(HTTP_YONLENDIR, `${ayrinti}?${kayit.smartSebebi(s)}`);
+  });
+}
+
 // ── Excel disa aktarim (2026-12-14, server/oco/disa-aktar.cjs) ─────────────────────────────
 // "excel olsun, toplu indirebilelim, statuler sutunlar ayrica olsun, gunlere gore sheet'ler olsun". Ekranin
 // suzulmus satirlari ve Tablo'da secili sutunlar gelir; sunucu dogrular ve .xlsx kurar. Hata govdesi httpStatus ile
@@ -154,9 +182,11 @@ function initDisaAktarimUcu(router) {
   router.post('/disa-aktar.xlsx', (req, res) => {
     const { kitapOlustur } = require('./disa-aktar.cjs');
     const sablon = require('./config.cjs').getConfig().webUrlSablonu;
+    // Smart baglantisi portal yonlendirmesiyse (`:durum`) Excel'de tam adres gerekir: tarayicinin Origin'i.
+    const kok = String(req.get('origin') || '');
     let kitap;
     try {
-      kitap = kitapOlustur(req.body, { sablon });
+      kitap = kitapOlustur(req.body, { sablon, kok });
     } catch (err) {
       return res.status(httpStatus(err)).json({ ok: false, message: err.message });
     }

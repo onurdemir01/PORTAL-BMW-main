@@ -4,6 +4,8 @@
 //       portal ayrıntısı yanındaki ikonla; şablon yoksa numara portal ayrıntısına gider
 //   OS2 bağlantı kuralı sunucuyla aynı: yalnız http(s), `:no` yer tutucusu, numara kodlanır
 //   OS3 ayrıntı sayfasında numara sunucunun verdiği Smart adresini kullanır
+//   OS4 Smart adım kimliği (2026-12-15): şablon `:durum` isterse numara portalın yönlendirmesine gider (yeni sekme);
+//       Smart açılamadıysa ayrıntı sayfası sebebi ve Smart'ın döndürdüğü alan adlarını gösterir; bilinmeyen sebep yok
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
@@ -81,6 +83,39 @@ describe('OCO numarası → Smart', () => {
     const portal = await screen.findByTestId('oco-no-baglanti');
     expect(portal.getAttribute('href')).toBe('/oco-takvimi/23190001');
     expect(screen.queryByTestId('oco-no-smart')).toBeNull();
+  });
+
+  it('OS4 :durum şablonu portal yönlendirmesi; açılamadıysa sebep', async () => {
+    const sablon = 'https://smart.ornek/R?FlowId=:no&StateInstanceId=:durum';
+    expect(smartBaglantisi('12', sablon)).toBe('/api/oco/smart/12');
+    sahte({ webUrlSablonu: sablon });
+    const { unmount } = uygulama('/oco-takvimi?gorunum=liste&ay=2099-01');
+    const smart = await screen.findByTestId('oco-no-smart');
+    expect(smart.getAttribute('href')).toBe('/api/oco/smart/23190001');
+    expect(smart.getAttribute('target')).toBe('_blank');
+    unmount();
+    const kayit = {
+      ok: true,
+      kayit: satir(23190001),
+      alanlar: [],
+      webUrl: '/api/oco/smart/23190001'
+    };
+    sahte({}, kayit);
+    const ikinci = uygulama(
+      '/oco-takvimi/23190001?smart=yok&alanlar=result.resultCode,result.statusName'
+    );
+    const uyari = await screen.findByTestId('oco-smart-uyari');
+    expect(uyari.textContent).toContain('adım kimliğini (StateInstanceId) döndürmedi');
+    expect(uyari.textContent).toContain('result.resultCode, result.statusName');
+    ikinci.unmount();
+    const ucuncu = uygulama('/oco-takvimi/23190001?smart=hata');
+    expect((await screen.findByTestId('oco-smart-uyari')).textContent).toContain(
+      "Smart'a sorulamadı"
+    );
+    ucuncu.unmount();
+    uygulama('/oco-takvimi/23190001?smart=constructor');
+    await screen.findByRole('heading', { name: 'konu 23190001' });
+    expect(screen.queryByTestId('oco-smart-uyari')).toBeNull();
   });
 
   it('OS2 bağlantı kuralı', () => {

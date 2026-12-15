@@ -78,6 +78,44 @@ interface UyariProps {
   zaman?: string | null;
 }
 
+// SMART AÇILAMADI (2026-12-15): numara Smart'ın adım kimliğini istiyorsa sunucu Smart'a sorar; alamazsa bu sayfayı
+// ?smart=<sebep>[&alanlar=a,b] ile açar. Alanlar Smart yanıtının yalnız ADLARI (değer değil): hangi uca geçileceği
+// bu listeden anlaşılır.
+const SMART_SEBEBI: Record<string, string> = {};
+SMART_SEBEBI.yok = 'Smart bu OCO için adım kimliğini (StateInstanceId) döndürmedi.';
+SMART_SEBEBI.hata = "Smart'a sorulamadı (bağlantı ya da yetki); ayrıntı sunucu günlüğünde.";
+SMART_SEBEBI.yapilandirilmamis = 'Smart bağlantısı yapılandırılmamış (Admin > Sistem > Smart).';
+const AZAMI_SMART_ALANI = 30;
+
+interface SmartUyarisiProps {
+  /** ?smart= değeri (sunucunun yönlendirme sebebi). */
+  kod: string | null;
+  /** ?alanlar= değeri (Smart yanıtının alan adları, virgüllü). */
+  alanlar: string | null;
+}
+
+export function SmartUyarisi({ kod, alanlar: ham }: Readonly<SmartUyarisiProps>) {
+  // Yalniz tanimli sebepler: adresten gelen deger nesnenin kendi anahtari olmali (`constructor` vb. degil).
+  const anahtar = kod || '';
+  if (!Object.hasOwn(SMART_SEBEBI, anahtar)) {
+    return null;
+  }
+  const sebep = SMART_SEBEBI[anahtar];
+  const alanlar = (ham || '').split(',').filter(Boolean).slice(0, AZAMI_SMART_ALANI);
+  return (
+    <output
+      data-testid="oco-smart-uyari"
+      className="flex items-start gap-2 rounded-lg border border-[var(--status-warning)] bg-[var(--status-warning-bg)] px-3 py-2 text-[12px] text-[var(--status-warning-text)]"
+    >
+      <ExclamationTriangleIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span className="min-w-0 break-words">
+        Smart sayfası açılamadı: {sebep}
+        {alanlar.length > 0 && ` Smart'ın döndürdüğü alanlar: ${alanlar.join(', ')}.`}
+      </span>
+    </output>
+  );
+}
+
 export function DbYedegiUyarisi({ hata, zaman }: Readonly<UyariProps>) {
   return (
     <output

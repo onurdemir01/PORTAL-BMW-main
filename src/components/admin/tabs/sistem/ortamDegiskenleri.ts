@@ -1017,9 +1017,9 @@ export const ENV_VARS: EnvVarMeta[] = [
     label: 'Smart (OCO) Sayfası Adresi',
     group: 'OCO',
     description:
-      "OCO numarası ve 'Smart'ta aç' bu adresi yeni sekmede açar; :no yerine OCO numarası yazılır, yalnız http/https. Boşsa numara portal ayrıntısına gider.",
+      "OCO numarası bu Smart sayfasını yeni sekmede açar; :no = OCO no, :durum = Smart'taki o anki adım (StateInstanceId). Boşsa portal ayrıntısı.",
     required: false,
-    example: 'https://oco.ornek/Detail?id=:no',
+    example: 'https://smart.ornek/Flow/Dynamic/Readonly?FlowId=:no&StateInstanceId=:durum',
     usedIn: 'server/oco/kayit.cjs'
   },
   {
