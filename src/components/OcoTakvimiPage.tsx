@@ -20,7 +20,7 @@
 //
 // ELLE OLAY KALDIRILDI (2026-12-15, kullanıcı: "olay ekle olmasın"): takvim yalnız OCO servisinin kayıtlarını
 // gösterir. Eski elle olay satırları DB'de (oco_manuel_olaylar) durur ama okunmaz.
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams, type SetURLSearchParams } from 'react-router-dom';
 import {
   ArrowPathIcon,
@@ -36,10 +36,13 @@ import { fmtDate, fmtDateTime } from '@/utils/datetime';
 import { gunSinifi, gunVurgu, pencereKapandi, type GunSinifi } from '@/components/oco/takvimVurgu';
 import { OcoDetay, OcoRozetleri, saat, type OcoRow } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
+import { SmartSablonBaglami } from '@/components/oco/ocoNumara';
 import { gunAnahtari } from '@/components/oco/takvimIzgara';
 import OcoTakvimYapragi from '@/components/oco/OcoTakvimYapragi';
 import OcoTablo from '@/components/oco/OcoTablo';
 import OcoDonemSecici from '@/components/oco/OcoDonemSecici';
+import OcoEtiketSuzgeci from '@/components/oco/OcoEtiketSuzgeci';
+import OcoHizliEtiket from '@/components/oco/OcoHizliEtiket';
 import { donemiUrlyeYaz, donemSatirlari, urldenDonem, type Donem } from '@/components/oco/ocoDonem';
 import OcoExcelDugmesi from '@/components/oco/OcoExcelDugmesi';
 import { kapsamMetni } from '@/components/oco/ocoDisaAktar';
@@ -104,6 +107,8 @@ interface Sonuc {
   cached?: boolean;
   notConfigured?: boolean;
   message?: string;
+  /** Smart sayfa şablonu (OCO_WEB_URL_SABLONU); boşsa numara portal ayrıntısına gider. */
+  webUrlSablonu?: string;
 }
 
 /** Satırları güne göre gruplar; tarihsizler ayrı ve EN SONDA. */
@@ -142,6 +147,8 @@ function bosDonemMetni(sorgu: string, iliski: string): string {
 const YERINDE = { replace: true };
 const donemYazici = (d: Donem) => (p: URLSearchParams) => donemiUrlyeYaz(p, d);
 const donemSecici = (yaz: SetURLSearchParams) => (d: Donem) => yaz(donemYazici(d), YERINDE);
+const etiketYazici = (e: string[]) => (p: URLSearchParams) => Ek.etiketleriUrlyeYaz(p, e);
+const etiketSecici = (yaz: SetURLSearchParams) => (e: string[]) => yaz(etiketYazici(e), YERINDE);
 
 export default function OcoTakvimiPage() {
   const [data, setData] = useState<Sonuc | null>(null);
@@ -190,7 +197,10 @@ export default function OcoTakvimiPage() {
   const servisRows = useMemo(() => data?.rows || [], [data]);
   // Ek bilgiler (2026-12-14, kişi / etiket / not): tek istekte, satırlara özet olarak eklenir (rozet, Tablo, Excel).
   const [ekOzet, setEkOzet] = useState<Ek.EkOzetleri | null>({});
-  useAsyncEffect((alive) => ekOzetYukle(servisRows, alive, setEkOzet), [servisRows]);
+  const [ekSurumu, setEkSurumu] = useState(0);
+  useAsyncEffect((alive) => ekOzetYukle(servisRows, alive, setEkOzet), [servisRows, ekSurumu]);
+  // Etiket eklenince / kaldirilinca ozetler yeniden okunur (rozet, suzgec, Tablo, Excel).
+  const ekYenile = useCallback(() => setEkSurumu((n) => n + 1), []);
   const rows = useMemo(() => Ek.ekleriBirlestir(servisRows, ekOzet), [servisRows, ekOzet]);
   const iliskiSay = useMemo(
     () => ({
@@ -199,14 +209,20 @@ export default function OcoTakvimiPage() {
     }),
     [rows]
   );
+  // ETIKET SUZGECI (2026-12-15): ?etiket=a,b; secilenlerden HERHANGI birini tasiyan OCO.
+  const seciliEtiketler = useMemo(() => Ek.urldenEtiketler(searchParams), [searchParams]);
+  const etiketSec = useMemo(() => etiketSecici(setSearchParams), [setSearchParams]);
+  const etiketler = useMemo(() => Ek.etiketSayilari(rows), [rows]);
+  const ekBaglam = useMemo(() => Ek.ekBaglamKur(ekYenile, etiketler), [ekYenile, etiketler]);
   const suzulmus = useMemo(() => {
     const q = sorgu.trim().toLowerCase();
     const ilk = iliski === 'tumu' ? rows : rows.filter((r) => r.iliski?.includes(iliski));
+    const etiketli = ilk.filter((r) => Ek.etiketEslesir(r.ek, seciliEtiketler));
     if (!q) {
-      return ilk;
+      return etiketli;
     }
-    return ilk.filter((r) => satirEslesir(r, q));
-  }, [rows, sorgu, iliski]);
+    return etiketli.filter((r) => satirEslesir(r, q));
+  }, [rows, sorgu, iliski, seciliEtiketler]);
 
   const bugun = gunAnahtari(new Date().toISOString());
   const donem = useMemo(() => urldenDonem(searchParams, bugun), [searchParams, bugun]);
@@ -261,7 +277,12 @@ export default function OcoTakvimiPage() {
             <ChevronRightIcon className="h-4 w-4 mt-0.5 shrink-0" />
           )}
         </div>
-        {acikMi && <OcoDetay r={r} className="px-3 pb-3 pl-[7.5rem] space-y-2" />}
+        {acikMi && (
+          <div className="px-3 pb-3 pl-[7.5rem] space-y-2">
+            <OcoDetay r={r} className="space-y-2" />
+            <OcoHizliEtiket r={r} />
+          </div>
+        )}
       </div>
     );
   };
@@ -315,7 +336,7 @@ export default function OcoTakvimiPage() {
     );
   };
 
-  return (
+  const govde = (
     <div className="p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -411,7 +432,7 @@ export default function OcoTakvimiPage() {
         </button>
         <OcoExcelDugmesi
           satirlar={ekrandaki}
-          kapsam={kapsamMetni(sorgu, iliski, donem)}
+          kapsam={kapsamMetni(sorgu, iliski, { donem, etiketler: seciliEtiketler })}
           donem={donem}
           disabled={ekrandaki.length === 0}
           title="Ekrandaki dönemi Excel olarak indir: özet, durumlar, gün × durum, her gün ayrı sayfa"
@@ -438,10 +459,12 @@ export default function OcoTakvimiPage() {
         >
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
           {/* Mesaj artik cagrilan ADRESI de tasiyor (bkz. server/oco/search.cjs
-              aramaHatasi). Uzun bir URL sarmalanmazsa kutuyu yatayda tasirir. */}
+          aramaHatasi). Uzun bir URL sarmalanmazsa kutuyu yatayda tasirir. */}
           <span className="min-w-0 break-words">{data.message || 'OCO listesi alınamadı.'}</span>
         </div>
       )}
+
+      <OcoEtiketSuzgeci etiketler={etiketler} secili={seciliEtiketler} onDegis={etiketSec} />
 
       {/* EK BILGILER OKUNAMADI (2026-12-14): liste gorunur, rozetler eksik ("yok" sanilmasin). */}
       {ekOzet === null && (
@@ -547,5 +570,10 @@ export default function OcoTakvimiPage() {
           </>
         ))}
     </div>
+  );
+  return (
+    <SmartSablonBaglami.Provider value={data?.webUrlSablonu || ''}>
+      <Ek.EkBaglami.Provider value={ekBaglam}>{govde}</Ek.EkBaglami.Provider>
+    </SmartSablonBaglami.Provider>
   );
 }

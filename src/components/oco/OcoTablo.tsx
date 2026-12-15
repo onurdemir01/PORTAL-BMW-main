@@ -9,6 +9,7 @@ import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline';
 import { fmtDateTime } from '@/utils/datetime';
 import { Chip, DURUM_TON, type OcoRow } from '@/components/oco/OcoOrtak';
 import { OcoNumarasi } from '@/components/oco/OcoNumarasi';
+import OcoTopluEtiket from '@/components/oco/OcoTopluEtiket';
 import { kisilerMetni } from '@/components/oco/ocoEkBilgi';
 
 export interface Sutun {
@@ -171,6 +172,9 @@ interface Props {
 export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
   const [gizli, setGizli] = useState<string[]>(gizliOku);
   const [siralama, setSiralama] = useState<Siralama>({ id: 'plannedStart', artan: true });
+  // Toplu etiket (2026-12-15): secim yalniz GORUNEN satirlarda gecerli (donem / suzgec degisince gizlenen islenmez).
+  const [secim, setSecim] = useState<Set<number>>(() => new Set());
+  const [topluSonuc, setTopluSonuc] = useState<string | null>(null);
   const gorunen = OCO_SUTUNLARI.filter((s) => !gizli.includes(s.id));
 
   const sirali = useMemo(() => {
@@ -191,6 +195,24 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
     gizliYaz(yeni);
   };
   const sirala = (id: string) => setSiralama((o) => ({ id, artan: o.id !== id || !o.artan }));
+  const seciliNolar = sirali.filter((r) => secim.has(r.oco)).map((r) => r.oco);
+  const tumuSecili = sirali.length > 0 && seciliNolar.length === sirali.length;
+  const satirSec = (no: number) => {
+    const yeni = new Set(secim);
+    if (!yeni.delete(no)) {
+      yeni.add(no);
+    }
+    setSecim(yeni);
+  };
+  const tumunuSec = () => {
+    const yeni = new Set<number>();
+    if (!tumuSecili) {
+      for (const r of sirali) {
+        yeni.add(r.oco);
+      }
+    }
+    setSecim(yeni);
+  };
 
   return (
     <div className="space-y-2" data-testid="oco-tablo">
@@ -221,10 +243,29 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
           </fieldset>
         </details>
       </div>
+      {seciliNolar.length > 0 && (
+        <OcoTopluEtiket nolar={seciliNolar} sonucYaz={setTopluSonuc} secimYaz={setSecim} />
+      )}
+      {topluSonuc && (
+        <output
+          className="block text-[11px] text-[var(--text-secondary)]"
+          data-testid="oco-toplu-sonuc"
+        >
+          {topluSonuc}
+        </output>
+      )}
       <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <table className="w-full text-xs">
           <thead className="bg-[var(--bg-elevated)]">
             <tr>
+              <th scope="col" className="w-8 px-2 text-left">
+                <input
+                  type="checkbox"
+                  checked={tumuSecili}
+                  onChange={tumunuSec}
+                  aria-label="Görünen tüm OCO'ları seç"
+                />
+              </th>
               {gorunen.map((s) => (
                 <th
                   key={s.id}
@@ -247,6 +288,14 @@ export default function OcoTablo({ rows, toplam }: Readonly<Props>) {
           <tbody>
             {sirali.map((r) => (
               <tr key={r.oco} className="border-t border-[var(--border-subtle)] align-top">
+                <td className="px-2 py-1.5">
+                  <input
+                    type="checkbox"
+                    checked={secim.has(r.oco)}
+                    onChange={() => satirSec(r.oco)}
+                    aria-label={`OCO ${r.oco} seç`}
+                  />
+                </td>
                 {gorunen.map((s) => (
                   <td key={s.id} className={`px-2 py-1.5 ${hucreSinifi(s)} ${BIRINCIL}`}>
                     <Hucre s={s} r={r} />

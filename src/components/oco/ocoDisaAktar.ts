@@ -41,10 +41,20 @@ function satir(r: OcoRow, sutunlar: readonly Sutun[]) {
 }
 
 /** Excel'in "Bilgi" sayfasındaki kapsam satırı: hangi dönem ve süzgeçle indirildi. */
-export function kapsamMetni(sorgu: string, iliski: string, donem?: Donem): string {
+/** Excel'in Bilgi sayfasindaki kapsam: donem, iliski, etiket ve arama. */
+interface Kapsam {
+  donem?: Donem;
+  etiketler?: readonly string[];
+}
+
+export function kapsamMetni(sorgu: string, iliski: string, k: Kapsam = {}): string {
+  const { donem, etiketler = [] } = k;
   const parcalar = [`İlişki: ${ILISKI[iliski] ?? iliski}`];
   if (donem) {
     parcalar.unshift(`Dönem: ${donemBasligi(donem)}`);
+  }
+  if (etiketler.length > 0) {
+    parcalar.push(`Etiket: ${etiketler.join(', ')}`);
   }
   if (sorgu.trim()) {
     parcalar.push(`Arama: "${sorgu.trim()}"`);

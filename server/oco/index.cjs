@@ -83,7 +83,9 @@ function initOco(app) {
       // Ilk istekten sonra varsayilan grup arka planda taze tutulur (yalniz bir kez kurulur).
       _onbellek.isit({ group: varsayilanGrup, isConfigured });
       res.setHeader('Server-Timing', `oco;dur=${Date.now() - t0}, cache;desc=${cache}`);
-      res.json({ ...value, cached: cache !== 'miss', stale: cache === 'stale' });
+      // Smart sayfasi sablonu (2026-12-15): OCO numarasi Smart'ta acilsin; ayar canli degisir, onbellege girmez.
+      const webUrlSablonu = getConfig().webUrlSablonu;
+      res.json({ ...value, webUrlSablonu, cached: cache !== 'miss', stale: cache === 'stale' });
     } catch (err) {
       // 502/503 govdesini nginx yutardi; anlam err.status'ta kalir, tel uzerinde 400'e cevrilir.
       res.status(httpStatus(err)).json({ ok: false, message: err.message });
@@ -212,6 +214,21 @@ function initEkBilgiUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen,
       return res.json({ ok: true, ozet: await ek.topluOzet(db(), nolar) });
     } catch (err) {
       return hata(res, HTTP_SERVIS_YOK, `Ek bilgiler okunamadı: ${err.message}`);
+    }
+  });
+
+  // Tablo'da toplu etiketleme (2026-12-15): secili OCO'lara ekle / kaldir; kaldir yalniz yetkili satirlari siler.
+  router.post('/ek/toplu', async (req, res) => {
+    const t = ek.topluDogrula(req.body);
+    if (t.hata) {
+      return hata(res, HTTP_GECERSIZ, t.hata);
+    }
+    try {
+      const sonuc = await ek.topluEtiket(db(), t, kim(req));
+      iz(req, 'oco_ek_toplu', { islem: t.islem, deger: t.deger, oco: t.nolar.length, ...sonuc });
+      return res.json({ ok: true, ...sonuc });
+    } catch (err) {
+      return hata(res, HTTP_SERVIS_YOK, `Toplu etiket uygulanamadı: ${err.message}`);
     }
   });
 

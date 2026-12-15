@@ -171,13 +171,19 @@ test('OC5: uc sozlesmesi - yapilandirilmamis servis BOS LISTE donmez', () => {
   );
   assert.deepEqual(
     yazanlar.sort(),
-    ['delete /ek/:id', 'post /disa-aktar.xlsx', 'post /kayit/:no/ek', 'put /ek/:id'],
+    [
+      'delete /ek/:id',
+      'post /disa-aktar.xlsx',
+      'post /ek/toplu',
+      'post /kayit/:no/ek',
+      'put /ek/:id'
+    ],
     'OCO takvimi ucu izin listesi disinda YAZAN bir yol acmis'
   );
   // Adi verilmeyen (degiskenle kurulan) yazan yol da sayilir: yukaridaki liste onu kaciramaz.
   assert.equal(
     (kod.match(/router\.(post|put|delete|patch)\(/g) || []).length,
-    4,
+    5,
     'izin listesinde olmayan YAZAN bir yol var'
   );
   // Elle olay kalintisi yok: ne uc ne modul.
@@ -348,6 +354,13 @@ test('OC9: OCO numarasi ayrintiya gider, KOPYALANABILIR; ikisi de satiri acmaz',
     /navigator\.clipboard\.writeText\(deger\)/,
     'kopyala dugmesi panoya yazmiyor'
   );
+  // 2026-12-15: Smart sablonu ayarliysa numara Smart'i YENI SEKMEDE acar; opener sizmaz, kural sunucuyla ayni.
+  assert.match(
+    numara,
+    /href=\{smart\}\s+target="_blank"\s+rel="noopener noreferrer"/,
+    'Smart baglantisi guvenli degil'
+  );
+  assert.match(numara, /smartBaglantisi\(no, sablon\)/, 'Smart adresi ortak kuralla kurulmuyor');
   // TIKLAMA SATIRI ACMAMALI: numaraya ya da kopyalaya tiklayan kisi satiri acmak istemiyor.
   assert.match(
     numara,

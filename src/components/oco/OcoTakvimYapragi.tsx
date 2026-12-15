@@ -34,6 +34,7 @@ import {
   type TakvimOgesi
 } from '@/components/oco/takvimIzgara';
 import OcoDonemSecici from '@/components/oco/OcoDonemSecici';
+import OcoHizliEtiket from '@/components/oco/OcoHizliEtiket';
 import { donemSiniri, type Donem } from '@/components/oco/ocoDonem';
 
 type Secim = { tur: 'gun'; gun: string } | { tur: 'oco'; oco: number; gun: string } | null;
@@ -539,6 +540,7 @@ export default function OcoTakvimYapragi(props: Readonly<OcoTakvimYapragiProps>)
                 />
               </span>
               <OcoDetay r={secilenOco} className="space-y-2" />
+              <OcoHizliEtiket r={secilenOco} />
             </>
           ) : (
             <div

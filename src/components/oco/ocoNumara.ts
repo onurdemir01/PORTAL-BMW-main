@@ -2,7 +2,26 @@
 //
 // Eskiden manuelOlay.ts'teydi (elle olayın numarasız halini de bilirdi). Elle olay özelliği kalkınca
 // (kullanıcı: "olay ekle olmasın") yalnız servis OCO'su kaldı; numarası her zaman var.
+import { createContext } from 'react';
 import type { OcoRow } from '@/components/oco/OcoOrtak';
+
+const SABLON_RE = /^https?:\/\/\S+$/i;
+const YER_TUTUCU = /:no(?![a-z0-9])/i;
+
+/**
+ * Smart'taki OCO sayfası (2026-12-15, kullanıcı: "OCO numarasına tıklayınca Smart'a doğru açılsın"). Kural sunucudaki
+ * server/oco/kayit.cjs webBaglantisi ile AYNI: yalnız http(s), `:no` yer tutucusu, numara kodlanır; geçersizse null.
+ */
+export function smartBaglantisi(no: string, sablon: string | null | undefined): string | null {
+  const s = String(sablon || '').trim();
+  if (!SABLON_RE.test(s) || !YER_TUTUCU.test(s)) {
+    return null;
+  }
+  return s.replace(YER_TUTUCU, encodeURIComponent(no));
+}
+
+/** Sayfanın Smart adres şablonu (OCO_WEB_URL_SABLONU; takvim yanıtından). Boşsa numara portal ayrıntısına gider. */
+export const SmartSablonBaglami = createContext<string>('');
 
 /** Ekranda görünen numara: "#123". */
 export function ocoEtiket(r: OcoRow): string {

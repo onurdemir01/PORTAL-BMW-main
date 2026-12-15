@@ -154,7 +154,8 @@ describe('OCO Tablo görünümü', () => {
       within(tablo)
         .getAllByRole('row')
         .slice(1)
-        .map((r) => r.querySelector('td')?.textContent);
+        // Ilk hucre secim kutusu (toplu etiket, 2026-12-15); ilk VERI sutunu ikinci hucre.
+        .map((r) => r.querySelectorAll('td')[1]?.textContent);
     expect(ilkSutun()[0]).toContain('#1');
     const baslik = within(tablo).getByRole('columnheader', { name: /OCO no/ });
     fireEvent.click(within(baslik).getByRole('button'));
@@ -180,7 +181,12 @@ describe('OCO Tablo görünümü', () => {
         fireEvent.click(k);
       }
     }
-    await waitFor(() => expect(within(yeni).getAllByRole('columnheader')).toHaveLength(1));
+    // Secim sutunu sutun seciciye girmez; VERI sutunlarindan en az biri kalir.
+    const veriBasliklari = () =>
+      within(yeni)
+        .getAllByRole('columnheader')
+        .filter((h) => !h.querySelector('input'));
+    await waitFor(() => expect(veriBasliklari()).toHaveLength(1));
     expect(screen.getByRole('radio', { name: 'Liste' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Takvim' })).toBeTruthy();
   });

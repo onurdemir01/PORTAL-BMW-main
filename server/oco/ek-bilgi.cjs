@@ -120,6 +120,11 @@ const GETIR_SQL = `SELECT ${SECIM} FROM oco_ek_bilgi WHERE id = $1`;
 const GUNCELLE_SQL = `UPDATE oco_ek_bilgi SET rol = $2, deger = $3, guncelleyen = $4, guncelleme_at = GETUTCDATE(),
   servise_yazildi_at = NULL OUTPUT INSERTED.* WHERE id = $1 AND tur = $5`;
 const SIL_SQL = 'DELETE FROM oco_ek_bilgi WHERE id = $1';
+// Ayni OCO'da ayni etiket (buyuk / kucuk harf duyarsiz) ikinci kez eklenmez.
+const ETIKET_VAR_SQL =
+  "SELECT TOP 1 id FROM oco_ek_bilgi WHERE oco_no = $1 AND tur = 'etiket' AND LOWER(deger) = LOWER($2)";
+const TOPLU_AZAMI = 500;
+const ISLEMLER = new Set(['ekle', 'kaldir']);
 const TOPLU_SQL =
   'SELECT oco_no, tur, rol, deger, ekleyen, ekleme_at FROM oco_ek_bilgi WHERE oco_no IN';
 
@@ -132,6 +137,12 @@ async function ekle(db, no, v, kullaniciAdi) {
   const { rows: sayi } = await db.query(SAY_SQL, [Number(no)]);
   if (Number(sayi[0]?.n) >= OCO_BASINA_AZAMI) {
     return { hata: `Bir OCO'ya en çok ${OCO_BASINA_AZAMI} bilgi eklenebilir.` };
+  }
+  if (v.tur === 'etiket') {
+    const { rows: mevcut } = await db.query(ETIKET_VAR_SQL, [Number(no), v.deger]);
+    if (mevcut.length > 0) {
+      return { hata: "Bu etiket bu OCO'da zaten var." };
+    }
   }
   const { rows } = await db.query(EKLE_SQL, [Number(no), v.tur, v.rol, v.deger, kullaniciAdi]);
   return { kayit: disaVer(rows[0]) };
@@ -152,8 +163,8 @@ async function sil(db, id) {
   await db.query(SIL_SQL, [id]);
 }
 
-function parametreler(n) {
-  return Array.from({ length: n }, (_, i) => `$${i + 1}`).join(', ');
+function parametreler(n, bas = 1) {
+  return Array.from({ length: n }, (_, i) => `$${i + bas}`).join(', ');
 }
 
 function bosOzet() {
@@ -195,6 +206,118 @@ async function topluOzet(db, nolar) {
 
 const SINIRLAR = { ocoBasina: OCO_BASINA_AZAMI, ...AZAMI };
 
+function partile(liste) {
+  const partiler = [];
+  for (let i = 0; i < liste.length; i += PARTI) {
+    partiler.push(liste.slice(i, i + PARTI));
+  }
+  return partiler;
+}
+
+/** Toplu istegin numaralari: tekil, pozitif tamsayi; sinir asilirsa hata. */
+function topluNolar(v) {
+  if (!Array.isArray(v) || v.length === 0 || v.length > TOPLU_AZAMI) {
+    return null;
+  }
+  const nolar = v.map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  return [...new Set(nolar)];
+}
+
+/** Toplu istegi dogrular: { nolar, deger, islem } -> { hata } ya da { nolar, deger, islem }. */
+function topluDogrula(govde) {
+  const g = nesne(govde);
+  const islem = String(g.islem || '');
+  if (!ISLEMLER.has(islem)) {
+    return { hata: 'İşlem ekle ya da kaldır olmalı.' };
+  }
+  const nolar = topluNolar(g.nolar);
+  if (!nolar || nolar.length === 0) {
+    return { hata: `1 ile ${TOPLU_AZAMI} arasında OCO seçin.` };
+  }
+  const v = dogrula({ tur: 'etiket', deger: g.deger });
+  if (v.hata) {
+    return v;
+  }
+  return { nolar, islem, deger: v.deger };
+}
+
+const ETIKETLI_SQL =
+  "SELECT id, oco_no, ekleyen FROM oco_ek_bilgi WHERE tur = 'etiket' AND LOWER(deger) = LOWER($1)";
+const SAYAC_SQL = 'SELECT oco_no, COUNT(*) AS n FROM oco_ek_bilgi WHERE oco_no IN';
+
+async function partiEtiketli(db, parti, deger) {
+  const sql = `${ETIKETLI_SQL} AND oco_no IN (${parametreler(parti.length, 2)})`;
+  const { rows } = await db.query(sql, [deger, ...parti]);
+  return rows;
+}
+
+/** Iki sonuc nesnesinin sayilarini toplar ({ eklenen: 1 } + { eklenen: 2 } = { eklenen: 3 }). */
+function topla(a, b) {
+  const s = { ...a };
+  for (const [k, n] of Object.entries(b)) {
+    s[k] = (s[k] || 0) + n;
+  }
+  return s;
+}
+
+/** Partiler SIRAYLA islenir (zincir): ayni anda yalniz bir partinin sorgulari DB'ye gider. */
+function partilerSirayla(nolar, isle, bos) {
+  let zincir = Promise.resolve(bos);
+  for (const parti of partile(nolar)) {
+    zincir = zincir.then((s) => isle(parti).then((p) => topla(s, p)));
+  }
+  return zincir;
+}
+
+/** Bir parti: o etiketi zaten tasiyan ve OCO basina sinirda olan atlanir, kalanlara eklenir. */
+async function partiEkle(db, parti, t, kullaniciAdi) {
+  const etiketliSatirlar = await partiEtiketli(db, parti, t.deger);
+  const etiketli = new Set(etiketliSatirlar.map((r) => Number(r.oco_no)));
+  const sayacSql = `${SAYAC_SQL} (${parametreler(parti.length)}) GROUP BY oco_no`;
+  const { rows: sayac } = await db.query(sayacSql, parti);
+  const doluSatirlar = sayac.filter((r) => Number(r.n) >= OCO_BASINA_AZAMI);
+  const dolu = new Set(doluSatirlar.map((r) => Number(r.oco_no)));
+  const eklenecek = parti.filter((no) => !etiketli.has(no) && !dolu.has(no));
+  const ekleSorgusu = (no) => db.query(EKLE_SQL, [no, 'etiket', null, t.deger, kullaniciAdi]);
+  await Promise.all(eklenecek.map(ekleSorgusu));
+  const sinirda = parti.length - eklenecek.length - etiketli.size;
+  return { eklenen: eklenecek.length, zatenVar: etiketli.size, sinirda };
+}
+
+/** Bir parti: yalniz kullanicinin silebildigi (ekleyen ya da Admin) etiket satirlari silinir; kalani yetkisiz. */
+async function partiKaldir(db, parti, t, kullanici) {
+  const satirlar = await partiEtiketli(db, parti, t.deger);
+  const silinecek = satirlar.filter((r) => yetkili(r, kullanici)).map((r) => Number(r.id));
+  if (silinecek.length > 0) {
+    const sql = `DELETE FROM oco_ek_bilgi WHERE id IN (${parametreler(silinecek.length)})`;
+    await db.query(sql, silinecek);
+  }
+  const etiketli = new Set(satirlar.map((r) => Number(r.oco_no)));
+  const yetkisiz = satirlar.length - silinecek.length;
+  const yok = parti.length - etiketli.size;
+  return { kaldirilan: silinecek.length, yetkisiz, yok };
+}
+
+function topluEkle(db, t, kullaniciAdi) {
+  const bos = { eklenen: 0, zatenVar: 0, sinirda: 0 };
+  return partilerSirayla(t.nolar, (parti) => partiEkle(db, parti, t, kullaniciAdi), bos);
+}
+
+function topluKaldir(db, t, kullanici) {
+  const bos = { kaldirilan: 0, yetkisiz: 0, yok: 0 };
+  return partilerSirayla(t.nolar, (parti) => partiKaldir(db, parti, t, kullanici), bos);
+}
+
+/** Tablo'da secili OCO'lara toplu etiket ekler ya da kaldirir. */
+async function topluEtiket(db, t, kullanici) {
+  if (t.islem === 'ekle') {
+    return topluEkle(db, t, kullanici?.username || null);
+  }
+  return topluKaldir(db, t, kullanici);
+}
+
 module.exports = { dogrula, yetkili, idCoz, listele, ekle, getir, guncelle, sil, topluOzet };
+module.exports.topluDogrula = topluDogrula;
+module.exports.topluEtiket = topluEtiket;
 module.exports.ROLLER = ROLLER;
 module.exports.SINIRLAR = SINIRLAR;

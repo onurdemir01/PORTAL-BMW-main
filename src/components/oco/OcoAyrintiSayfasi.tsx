@@ -102,7 +102,7 @@ function DisBaglanti({ url }: Readonly<{ url?: string | null }>) {
       data-testid="oco-dis-baglanti"
       className={`inline-flex items-center gap-1 h-8 px-2.5 text-xs rounded-lg border border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)] ${ODAK}`}
     >
-      <ArrowTopRightOnSquareIcon aria-hidden="true" className="h-3.5 w-3.5" /> OCO sisteminde aç
+      <ArrowTopRightOnSquareIcon aria-hidden="true" className="h-3.5 w-3.5" /> Smart'ta aç
     </a>
   );
 }
@@ -224,7 +224,7 @@ export default function OcoAyrintiSayfasi() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <OcoNumarasi r={r} />
+            <OcoNumarasi r={r} smartUrl={yanit?.webUrl ?? null} />
             <OcoRozetleri r={baslikSatiri ?? r} kapandi={pencereKapandi(r.plannedEnd) === true} />
           </div>
           <OcoIlerleme durum={r.statusText} />

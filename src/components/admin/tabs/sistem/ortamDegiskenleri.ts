@@ -1014,10 +1014,10 @@ export const ENV_VARS: EnvVarMeta[] = [
   },
   {
     key: 'OCO_WEB_URL_SABLONU',
-    label: 'OCO Sistem Sayfası Adresi',
+    label: 'Smart (OCO) Sayfası Adresi',
     group: 'OCO',
     description:
-      "OCO ayrıntı sayfasındaki 'OCO sisteminde aç' bağlantısı; :no yerine OCO numarası yazılır, yalnız http/https. Boşsa bağlantı görünmez.",
+      "OCO numarası ve 'Smart'ta aç' bu adresi yeni sekmede açar; :no yerine OCO numarası yazılır, yalnız http/https. Boşsa numara portal ayrıntısına gider.",
     required: false,
     example: 'https://oco.ornek/Detail?id=:no',
     usedIn: 'server/oco/kayit.cjs'
