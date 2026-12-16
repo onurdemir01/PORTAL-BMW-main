@@ -996,9 +996,9 @@ export const ENV_VARS: EnvVarMeta[] = [
     label: 'OCO İstek Zaman Aşımı (ms)',
     group: 'OCO',
     description:
-      'Değişiklik kaydı (ChangeManagement) servisine yapılan HTTP isteğinin zaman aşımı. Geçersiz ya da boş bırakılırsa 15000 kullanılır.',
+      'Değişiklik kaydı (ChangeManagement) servisine yapılan HTTP isteğinin zaman aşımı (deneme başına; OCO kaydı okumasında zaman aşımında bir kez yeniden denenir). Geçersiz ya da boş bırakılırsa 45000 kullanılır.',
     required: false,
-    example: '15000',
+    example: '45000',
     usedIn: 'server/oco/config.cjs',
     tur: 'sayi'
   },

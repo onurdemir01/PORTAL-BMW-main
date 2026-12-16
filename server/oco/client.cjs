@@ -162,7 +162,98 @@ async function okuSinirli(body, tavan) {
   return Buffer.concat(parcalar).toString('utf8');
 }
 
-async function getChangeOrder(ocoNumber) {
+// Zaman asimi turundeki undici hatalari: yalniz bunlarda yeniden denenir.
+const ZAMAN_ASIMI_KODLARI = new Set([
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+  'UND_ERR_CONNECT_TIMEOUT'
+]);
+const OCO_DENEME_SAYISI = 2;
+
+// Tek GET denemesi; her deneme kendi dispatcher'ini kurar ve kapatir.
+async function tekIstek(url, timeoutMs) {
+  const { request } = require('undici');
+  let dispatcher = null;
+  try {
+    dispatcher = buildDispatcher(url);
+    const res = await request(url, {
+      method: 'GET',
+      headers: { accept: 'application/json' },
+      dispatcher,
+      headersTimeout: timeoutMs,
+      bodyTimeout: timeoutMs
+    });
+    // BAYT KAPISI. `.text()` sinirsizdir; portal 2026-09'da sinirsiz tamponlama
+    // yuzunden yedi kez OOM ile coktu. Bir degisiklik kaydi birkac KB'dir —
+    // MB'larca gelen bir yanit ya bozuk ya da bizim beklemedigimiz bir seydir,
+    // ikisinde de bellege almak yanlis.
+    const text = await okuSinirli(res.body, OCO_RESPONSE_MAX_BYTES);
+    return { statusCode: res.statusCode, text };
+  } finally {
+    if (dispatcher && typeof dispatcher.close === 'function') {
+      dispatcher.close().catch(() => {});
+    }
+  }
+}
+
+// KISA ONBELLEK (inceleme 2026-12-16): zaman asimi 45 sn + bir yeniden deneme ile tek okuma
+// ~90 sn surebilir. EAR temizlik kuyrugu ve toplu stop ayni OCO'yu tek istek icinde SIRAYLA
+// tekrar okuyor; OCO takildiginda bu, nginx proxy_read_timeout 300 sn'yi asardi (504, ama
+// arkada silme baslamis olurdu). Ayni numara icin ONBELLEK_MS boyunca tek sonuc kullanilir:
+//   * ayni anda gelen cagrilar tek istekte birlesir (ucustaki soz paylasilir);
+//   * basari 30 sn saklanir (pencere zamani her cagiranda simdiye gore yeniden hesaplanir);
+//   * yalniz ZAMAN ASIMI hatasi 30 sn saklanir - dongu her kayit icin 90 sn beklemez;
+//     404 / HTTP / bicim hatalari saklanmaz (numara duzeltilince hemen yeniden sorulur).
+const ONBELLEK_MS = 30 * 1000;
+const ONBELLEK_AZAMI = 200;
+const ONBELLEK = new Map(); // num -> { soz, bitis: number|null }
+
+function onbellekSupur(simdi) {
+  for (const [k, v] of ONBELLEK) {
+    if (v.bitis !== null && simdi - v.bitis > ONBELLEK_MS) {
+      ONBELLEK.delete(k);
+    }
+  }
+  while (ONBELLEK.size > ONBELLEK_AZAMI) {
+    ONBELLEK.delete(ONBELLEK.keys().next().value);
+  }
+}
+
+function getChangeOrder(ocoNumber) {
+  const num = normalizeOcoNumber(ocoNumber);
+  const simdi = Date.now();
+  onbellekSupur(simdi);
+  const k = num ? `${getConfig().baseUrl}|${num}` : '';
+  const var_ = k ? ONBELLEK.get(k) : null;
+  if (var_) {
+    return var_.soz;
+  }
+  const soz = getChangeOrderTaze(ocoNumber);
+  if (!k) {
+    return soz;
+  }
+  const kayit = { soz, bitis: null };
+  ONBELLEK.set(k, kayit);
+  soz.then(
+    () => {
+      kayit.bitis = Date.now();
+    },
+    (err) => {
+      if (err?.zamanAsimi) {
+        kayit.bitis = Date.now();
+      } else if (ONBELLEK.get(k) === kayit) {
+        ONBELLEK.delete(k);
+      }
+    }
+  );
+  return soz;
+}
+
+function _onbellekSifirla() {
+  ONBELLEK.clear();
+}
+
+async function getChangeOrderTaze(ocoNumber) {
   const num = normalizeOcoNumber(ocoNumber);
   if (!num) {
     throw fail('OCO numarası yalnızca rakamlardan oluşmalıdır.', 400);
@@ -176,31 +267,26 @@ async function getChangeOrder(ocoNumber) {
   const url = new URL(`${cfg.baseUrl}${cfg.changeOrderPath}`);
   url.searchParams.set('wfInstanceId', num);
 
-  const { request } = require('undici');
-  let dispatcher = null;
-  let statusCode, text;
-  try {
-    dispatcher = buildDispatcher(url.toString());
-    const res = await request(url.toString(), {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-      dispatcher,
-      headersTimeout: cfg.timeoutMs,
-      bodyTimeout: cfg.timeoutMs
-    });
-    statusCode = res.statusCode;
-    // BAYT KAPISI. `.text()` sinirsizdir; portal 2026-09'da sinirsiz tamponlama
-    // yuzunden yedi kez OOM ile coktu. Bir degisiklik kaydi birkac KB'dir —
-    // MB'larca gelen bir yanit ya bozuk ya da bizim beklemedigimiz bir seydir,
-    // ikisinde de bellege almak yanlis.
-    text = await okuSinirli(res.body, OCO_RESPONSE_MAX_BYTES);
-  } catch (err) {
-    throw fail(`OCO servisine ulaşılamadı: ${err.message}`, 502);
-  } finally {
-    if (dispatcher && typeof dispatcher.close === 'function') {
-      dispatcher.close().catch(() => {});
+  // YENIDEN DENEME (uretim logu 2026-12-16): retirement PROD stop'unda gun boyu ara ara
+  // "Headers Timeout Error" - baglanti kuruluyor, OCO yanit basligini zamaninda dondurmuyor.
+  // Istek salt okunur bir GET; YALNIZ zaman asiminda bir kez daha denenir. HTTP hata
+  // kodu, DNS / TLS / baglanti reddi yeniden denenmez (ikinci deneme de ayni sonucu verir).
+  let sonuc;
+  for (let deneme = 1; ; deneme++) {
+    try {
+      sonuc = await tekIstek(url.toString(), cfg.timeoutMs);
+      break;
+    } catch (err) {
+      if (deneme < OCO_DENEME_SAYISI && ZAMAN_ASIMI_KODLARI.has(err?.code)) {
+        continue;
+      }
+      const ek = deneme > 1 ? ` (${deneme} deneme)` : '';
+      const h = fail(`OCO servisine ulaşılamadı: ${err.message}${ek}`, 502);
+      h.zamanAsimi = ZAMAN_ASIMI_KODLARI.has(err?.code);
+      throw h;
     }
   }
+  const { statusCode, text } = sonuc;
 
   if (statusCode < 200 || statusCode >= 300) {
     throw describeUpstreamError(statusCode, text, num);
@@ -249,5 +335,10 @@ module.exports = {
   upstreamHint,
   etiketleriBosluga,
   httpStatus,
-  NGINX_INTERCEPTED
+  NGINX_INTERCEPTED,
+  ZAMAN_ASIMI_KODLARI,
+  OCO_DENEME_SAYISI,
+  OCO_RESPONSE_MAX_BYTES,
+  ONBELLEK_MS,
+  _onbellekSifirla
 };

@@ -4,6 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (OCO kaydı okuması: zaman aşımı 45 sn + zaman aşımında bir yeniden deneme, 2026-12-16)
+
+- **Sorun:** BMW Hub > Retirement'ta PROD stop adımında gün boyu ara ara `OCO servisine ulaşılamadı: Headers Timeout Error` çıkıyordu.
+  - Bağlantı kuruluyor ama OCO yanıt başlığını 15 sn içinde göndermiyor; kullanıcı düğmeye yeniden basmak zorunda kalıyordu.
+- **Çözüm:**
+  - `OCO_TIMEOUT_MS` varsayılanı 15000'den 45000'e çıktı.
+  - OCO kaydı okuması (`server/oco/client.cjs`) yalnız zaman aşımında bir kez daha dener. HTTP hata kodları ve öteki ağ hataları yeniden denenmez; iki deneme de düşerse mesajda `(2 deneme)` yazar.
+  - Tek okumada en kötü bekleme yaklaşık 90 sn (nginx `proxy_read_timeout` 300 sn).
+  - Aynı OCO 30 sn boyunca tek okumayla yanıtlanır: aynı anda gelen çağrılar birleşir, zaman aşımıyla düşen okuma da 30 sn hatırlanır. EAR temizlik kuyruğu ve toplu stop aynı OCO'yu bir istekte sırayla birkaç kez okuyordu; OCO takıldığında 300 sn aşılıp 504 dönebilirdi. 404 ve öteki hatalar saklanmaz.
+- **Not:** Admin > Sistem'de `OCO_TIMEOUT_MS` elle girilmişse o değer geçerli kalır; 45 sn için orada da güncellenmeli.
+- **Bekçi:** `server/oco/__tests__/oco-yeniden-deneme.test.js` YD1–YD6.
+
 ### Fixed (OCO Takvimi: OCO numarası Smart'ın asıl sayfasını açıyor — adım kimliği Smart'tan, 2026-12-15)
 
 - **Sorun:** Smart'ın OCO sayfası (`…/Flow/Dynamic/Readonly?FlowId=<no>&StateInstanceId=<adım>`) yalnız `FlowId` ile açılmıyor; o anki adımın `StateInstanceId`'sini de istiyor.
@@ -143,7 +155,6 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **İstek:** OCO durumunda ve planında görülen değişiklikler Portal geçmişinde korunmalı.
 - **Değişiklik:** Güncel kayıt ve geçmiş satırları aynı veritabanı işleminde yazılır. Geçmiş yazımı hata verirse kayıt geri alınır ve değişiklik sonraki senkronda tekrar kaydedilebilir.
 - **Doğrulama:** Geçmişin ikinci satırı yazılamadığında geri alma, başarılı tekrar ve yinelenmeyen geçmiş birim testiyle doğrulandı.
-
 
 ### Added (OCO Takvimi: Excel indirme, 2026-12-14)
 
@@ -334,6 +345,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Envanter, Crypto Hub, Application Hub:** sayfa başlığında şerit.
 - Bekçi VI6: eşlemedeki her iş kimliği katalogda (mutant kırmızı). Belge: `docs/VERI-KATALOGU.md`.
 - **K19:** Onur'un PR'sız `58c8420e` (Crypto Hub production salt görüntüleme) commit'i sonar'dan geçmeden 11 koku getirmişti; aynı PR'da giderildi (403 sabiti, iç içe üçlü → `ortamAltMetni`, gruplama, `shaRumuzu` işlevi, S7735). Ölçüm 44 592, tavan oraya indi; bug 0, bütün puanlar A.
+
 ### Added (Crypto Hub: production salt görüntüleme — yalnız Metaco Indexer / Node değerleri, 2026-12-10)
 
 - **İstek:** production'ı yalnız görüntüleme modunda aç; izin verilen ekipler yalnız uygulamaların env değerlerine bakmak istiyor, en kısıtlı izin verilsin. Kullanıcı seçimi: Metaco node / indexer adresleri (mevcut maskeli okuma), mevcut OCP servis hesabı, ayrı yetki kutusu.
@@ -355,6 +367,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **OCO:** başlatılmış kaydın işinin gerçek sonucu eklenir (önce Portal işlem kaydı `scalex_operations`, yoksa AWX; 60 sn bellek; kayıt durumu değişmez). Panelde üstte yalnız bekleyen ve işi süren kayıtlar; gerisi katlanır “Geçmiş”te (varsayılan son 7 gün, “Tümünü göster”).
 - K19: yeni kodun kokuları kendi içinde giderildi (karşılaştırıcısız sıralama bug'ı S2871, sabitler, iç içe üçlü ifade, gruplama); Prettier'la çelişen sondaki virgül kokuları S7764 `window.x` → `globalThis.x` (tarayıcıda ve vitest jsdom'da aynı nesne; dönüşü kullanılmayan zamanlayıcı ve `clear*` dahil, `typeof window` ve dinamik erişim hariç), S6594 ve S7735 araçlarıyla telafi edildi; kaynak metni bekçili dosyalar (`NimTabs`, `crypto-hub`, `dynatrace`) atlandı. Ölçüm 44 597, tavan oraya indi; bug 0, bütün puanlar A.
 - Test: `durum-tarama.test.js` DT1–DT6; `StoppedPanelAudit` SA9–SA10; `OcoSchedulePanel.test.tsx` OS1–OS2. J2 bekçisi aynı katılıkla iki bağlantıyı da denetliyor. Mutasyon: çift kapsamını cluster'a, izleyiciyi kaldırma, yoklamayı ilk namespace'e geri alan 3 mutantın 3'ü kırmızı.
+
 ### Added (Veri İşleri: her ekranın verisini yazan AWX işi, tazeliği ve Admin'in “Şimdi çalıştır”ı, 2026-12-09)
 
 - **İstek:** portalın farklı yerlerindeki tarama / bulgu verisini Ansible işleri veritabanına yazıyor; bu işler keşfedilsin, Admin istediği an tetikleyebilsin, ekranlarda sade bir şerit “ne nereden alındı, ne zaman, nasıl yeniden tetiklenir” söylesin (örnek Server Hub).

@@ -193,7 +193,11 @@ test('OD10 OCO yaniti BAYT TAVANI tasiyor', () => {
   const src = SRC['client.cjs'];
   assert.match(src, /OCO_RESPONSE_MAX_BYTES/, 'bayt tavani yok');
   // `.text()` ile sinirsiz okuma KALMAMALI.
-  const govde = src.slice(src.indexOf('async function getChangeOrder'));
+  // Okuma 2026-12-16'dan beri tek-deneme yardimcisinda (tekIstek, getChangeOrder'dan hemen
+  // once); tarama ondan baslar, getChangeOrder da kapsamda kalir.
+  const bas = src.indexOf('async function tekIstek');
+  assert.ok(bas >= 0 && bas < src.indexOf('async function getChangeOrder'), 'tekIstek yok');
+  const govde = src.slice(bas);
   assert.ok(!/await res\.body\.text\(\)/.test(govde), 'hala sinirsiz `.text()` ile okunuyor');
   assert.match(govde, /okuSinirli\(/, 'sinirli okuyucu KARAR NOKTASINDA kullanilmiyor');
 });

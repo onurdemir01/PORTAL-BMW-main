@@ -30,9 +30,13 @@ function getConfig() {
     // Opsiyonel, OCO'ya OZEL proxy (global HTTPS_PROXY'den bilerek bagimsiz - Smart'ta
     // da ayni tercih yapildi: admin tek bir entegrasyonu proxy'lemek isteyebiliyor).
     proxyUrl: (process.env.OCO_PROXY_URL || '').trim(),
+    // 45 sn (2026-12-16, kullanici karari): 15 sn'de uretimde ara ara "Headers Timeout
+    // Error" goruldu. client.cjs zaman asiminda bir kez yeniden dener (tek okuma en kotu
+    // ~90 sn; nginx proxy_read_timeout 300 sn). Ayni istekte ayni OCO'yu tekrar okuyan yollar
+    // (EAR temizlik kuyrugu, toplu stop) client.cjs'in 30 sn'lik onbellegiyle tek okumaya iner.
     timeoutMs: (() => {
       const v = Number(process.env.OCO_TIMEOUT_MS);
-      return Number.isFinite(v) && v > 0 ? v : 15000;
+      return Number.isFinite(v) && v > 0 ? v : 45000;
     })(),
     // OCO TAKVIMI (2026-09-28): ekibin OCO'larini listeleyen arama ucunun grup kimligi.
     // Arama ucunda responsibleGroupId=6203 (2026-11-12; once openningGroupId idi). Varsayilan BILEREK var: bu deger
