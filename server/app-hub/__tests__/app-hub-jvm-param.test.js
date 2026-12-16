@@ -74,6 +74,10 @@ sahte(require.resolve('../../db/index.cjs'), {
   }
 });
 sahte(require.resolve('../../auth/index.cjs'), {
+  requireAuth: (req, res, next) =>
+    req.session && req.session.user
+      ? next()
+      : res.status(401).json({ ok: false, error: 'oturum yok' }),
   requireAdmin: (req, res, next) =>
     req.session && req.session.user && req.session.user.role === 'Admin'
       ? next()
@@ -105,11 +109,12 @@ const jest_uretim = () => {
 };
 const { createRouter } = require('../index.cjs');
 
+let oturum = { username: 'onur', role: 'Admin' };
 async function istek(method, yol, govde) {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, _r, n) => {
-    req.session = { user: { username: 'onur', role: 'Admin' } };
+    req.session = oturum ? { user: oturum } : {};
     n();
   });
   app.use('/api/app-hub', createRouter());
@@ -413,4 +418,22 @@ test('JP7 sozlesme: Portal ve betik izin listesi ayni (Ansible deposu yaninda is
   const y = /^JVMOPT_YASAK_RE='([^']+)'/m.exec(s);
   assert.ok(y, 'betikte JVMOPT_YASAK_RE yok');
   assert.equal(y[1], J.JVMOPT_YASAK_RE.source, 'Portal ve betik yasak listesi farkli');
+});
+
+test('JP8 herkese acik (2026-12-16): User plan baslatir; oturumsuz 401, is yok', async () => {
+  sifirla();
+  filo();
+  try {
+    oturum = { username: 'ayse', role: 'User' };
+    const r = await istek('POST', '/jboss/jvm-param', govde());
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(kayit.launch.length, 1, 'User icin plan isi baslamadi');
+    sifirla();
+    oturum = null;
+    const y = await istek('POST', '/jboss/jvm-param', govde());
+    assert.equal(y.body.upstreamStatus || y.status, 401);
+    assert.equal(kayit.launch.length, 0, 'oturumsuz istek is baslatti');
+  } finally {
+    oturum = { username: 'onur', role: 'Admin' };
+  }
 });

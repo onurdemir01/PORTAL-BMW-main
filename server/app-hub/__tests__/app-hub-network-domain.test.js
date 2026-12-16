@@ -331,5 +331,6 @@ test('ND4 uc: 200 sekli, 400 girdileri, index.cjs router baglantisi', async () =
   const idx = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   const iMount = idx.indexOf("require('./network-domain.cjs').mount(router");
   assert.ok(iMount > 0, "uc index.cjs router'ina bagli degil");
-  assert.ok(idx.indexOf('router.use(requireAdmin)') < iMount, 'uc yetki katmanindan once bagli');
+  const iYetki = idx.indexOf('router.use(requireAuth)');
+  assert.ok(iYetki > 0 && iYetki < iMount, 'uc yetki katmanindan once bagli');
 });

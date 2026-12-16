@@ -144,10 +144,8 @@ export default function App() {
             </Route>
             <Route element={<PageVisibilityRoute pageId="AppHub" />}>
               <Route path="/application-hub" element={<AppHubPage />} />
-              {/* Toplu JVM argumani karsilastirmasi (2026-11-16): yalniz Admin, salt okunur. */}
-              <Route element={<AdminRoute />}>
-                <Route path="/application-hub/jvm-karsilastir" element={<JvmKarsilastirPage />} />
-              </Route>
+              {/* Toplu JVM argumani karsilastirmasi (2026-11-16): salt okunur; 2026-12-16'dan beri herkese acik. */}
+              <Route path="/application-hub/jvm-karsilastir" element={<JvmKarsilastirPage />} />
             </Route>
             <Route element={<PageVisibilityRoute pageId="BmwHub" />}>
               <Route

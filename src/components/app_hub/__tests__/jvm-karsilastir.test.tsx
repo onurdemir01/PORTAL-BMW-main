@@ -173,24 +173,23 @@ describe('Application Hub — toplu JVM argümanı karşılaştırması', () => 
     api.karsilastir.mockReset().mockResolvedValue(yanit);
   });
 
-  it('JKU1 giriş düğmesi yalnız Admin’de', async () => {
+  it('JKU1 giriş düğmesi herkese açık (2026-12-16): Admin ve User', async () => {
     const { unmount } = sayfa('/application-hub');
     fireEvent.click(await screen.findByRole('button', { name: /Toplu JVM argümanı karşılaştır/ }));
     await waitFor(() => expect(konum()).toBe('/application-hub/jvm-karsilastir'));
     unmount();
     kimlik.role = 'User';
     sayfa('/application-hub');
-    await screen.findByText(/Uygulamanız ne ve nerede olursa olsun/);
-    expect(screen.queryByRole('button', { name: /Toplu JVM/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /Toplu JVM argümanı karşılaştır/ }));
+    await waitFor(() => expect(konum()).toBe('/application-hub/jvm-karsilastir'));
   });
 
-  it('JKU2 Admin değilse sayfa API çağırmaz', async () => {
+  it('JKU2 Admin olmayan kullanıcı da karşılaştırır (sayfa API çağırır)', async () => {
     kimlik.role = 'User';
     sayfa('/application-hub/jvm-karsilastir?uygulamalar=MUSTERI');
-    expect(await screen.findByText(/yalnız Admin rolüne açıktır/)).toBeTruthy();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(api.karsilastir).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: /Karşılaştır/ })).toBeNull();
+    await screen.findByTestId('karsilastirma-ozeti');
+    expect(screen.queryByText(/yalnız Admin rolüne açıktır/)).toBeNull();
+    expect(api.karsilastir).toHaveBeenCalled();
   });
 
   it('JKU3 URL listesi açılışta karşılaştırılır; özet ve satırlar', async () => {

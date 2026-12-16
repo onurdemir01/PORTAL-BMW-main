@@ -227,6 +227,7 @@ sahte(require.resolve('../../logx/v2/ocp-cache.cjs'), {
 });
 sahte(require.resolve('../../auth/index.cjs'), {
   getRequestUser: (req) => (req.session && req.session.user) || null,
+  requireAuth: (_req, _res, next) => next(),
   requireAdmin: (_req, _res, next) => next()
 });
 sahte(require.resolve('../../auth/visibility.cjs'), {

@@ -175,17 +175,15 @@ export default function AppHubPage() {
         </div>
         <AramaKutusu ilk="" onSec={sec} buyuk />
         <VeriKaynagi className="max-w-2xl w-full" isler={APP_HUB_VERI_ISLERI} />
-        {isAdmin && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<ScaleIcon className="w-4 h-4" />}
-            onClick={() => navigate('/application-hub/jvm-karsilastir')}
-            title="Birden çok JBoss uygulamasının JVM argümanlarını sunucuları arasında karşılaştırır. Yalnız Admin; salt okunur."
-          >
-            Toplu JVM argümanı karşılaştır
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<ScaleIcon className="w-4 h-4" />}
+          onClick={() => navigate('/application-hub/jvm-karsilastir')}
+          title="Birden çok JBoss uygulamasının JVM argümanlarını sunucuları arasında karşılaştırır. Salt okunur."
+        >
+          Toplu JVM argümanı karşılaştır
+        </Button>
       </div>
     );
   }
@@ -195,22 +193,20 @@ export default function AppHubPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AramaKutusu key={`${tip}-${ad}`} ilk={ad} onSec={sec} buyuk={false} />
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<ScaleIcon className="w-4 h-4" />}
-              onClick={() =>
-                navigate(
-                  tip === 'jboss'
-                    ? `/application-hub/jvm-karsilastir?uygulamalar=${encodeURIComponent(detay?.ad || ad)}`
-                    : '/application-hub/jvm-karsilastir'
-                )
-              }
-            >
-              Toplu JVM karşılaştır
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<ScaleIcon className="w-4 h-4" />}
+            onClick={() =>
+              navigate(
+                tip === 'jboss'
+                  ? `/application-hub/jvm-karsilastir?uygulamalar=${encodeURIComponent(detay?.ad || ad)}`
+                  : '/application-hub/jvm-karsilastir'
+              )
+            }
+          >
+            Toplu JVM karşılaştır
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => navigate('/application-hub')}>
             Yeni arama
           </Button>

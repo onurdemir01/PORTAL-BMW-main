@@ -7,9 +7,11 @@
 // POST /api/app-hub/jvm-karsilastir             toplu JBoss JVM argumani esitligi (salt okunur; jvm-karsilastir.cjs)
 // GET  /api/app-hub/network-domain              SPA networkDomain ozeti, saatlik filo taramasindan (network-domain.cjs)
 //
-// YETKI (faz 1): yalniz Admin + AppHub gorunurlugu. Server Hub / Uygulama 360 verisi (JVM,
-// vhost, maskeli jvm_args) bugun yalniz Admin'e acik; Hub uygulama ekiplerine acilacaksa
-// legacy_app / ocp_namespace / env kisit suzgecleri bu router'a eklenmeden ACILMAMALI.
+// YETKI (2026-12-16, kullanici: "Application Hub'i genel herkesin kullanimina ac", "sahip oldugu tum
+// ozellikleri devreye alabiliriz"): oturum acan HERKES + AppHub gorunurlugu; tum uclar (JVM parametresi,
+// OCP canli okuma, JVM karsilastirma dahil) ayni kapida. Kisit suzgeci (legacy_app / ocp_namespace / env)
+// YOK - kullanici karari: veri tum kullanicilara acik. JVM parametresi uygulamasi kendi ek kapilarini
+// tasir (onay metni, prod'da OpsX Smart onayi; jvm-param.cjs). Retire yalniz Admin (/api/retirement).
 //
 // ONBELLEK: ayni uygulama 60 sn icinde yeniden istenirse tek okuma paylasilir (tek ucus);
 // `?fresh=1` atlar. Kaynaklarin kendi tazeligi yanitta ayrica yazar.
@@ -245,8 +247,8 @@ function createRouter() {
   } catch {
     /* yoksay */
   }
-  const { requireAdmin } = require('../auth/index.cjs');
-  router.use(requireAdmin);
+  const { requireAuth } = require('../auth/index.cjs');
+  router.use(requireAuth);
   try {
     router.use(require('../auth/visibility.cjs').requireVisiblePrefix('AppHub'));
   } catch (e) {

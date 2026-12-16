@@ -7,7 +7,7 @@
 // POST /api/app-hub/jvm-karsilastir { uygulamalar: string[1..20], ortam: 'PROD'|'TUMU'|<ortam>, nesil: 7|8|'hepsi' }
 //
 // SALT OKUNUR: veri tek uygulama ekraninin okuyucusundan (veri.cjs jbossDetay, index.cjs onbellegiyle)
-// gelir; yeni kaynak yok, hicbir sey yazilmaz. Yetki router duzeyinde (requireAdmin + AppHub
+// gelir; yeni kaynak yok, hicbir sey yazilmaz. Yetki index.cjs router'inda (oturum kapisi + AppHub
 // gorunurlugu); denetim kaydini genel auditMutations katmani yazar (govdede yalniz uygulama adlari).
 //
 // KARSILASTIRMA KURALLARI:

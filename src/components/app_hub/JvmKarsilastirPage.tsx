@@ -4,7 +4,7 @@
 // sunucuları arasında JVM argümanlarının eşit olup olmadığını görmek istiyorum. Toplu liste verip daha
 // özet bir bilgi alabilmek istiyorum."
 //
-// YALNIZ Admin (rota AdminRoute içinde; sayfa da ayrıca bakar). SALT OKUNUR: düzeltme / yazma düğmesi yok.
+// 2026-12-16'dan beri Application Hub'ı görebilen herkese açık. SALT OKUNUR: düzeltme / yazma düğmesi yok.
 // Adres: /application-hub/jvm-karsilastir?uygulamalar=A,B&ortam=PROD&nesil=hepsi (paylaşılabilir; açılınca koşar).
 import React, { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,7 +16,6 @@ import {
 } from '@heroicons/react/24/outline';
 import Button from '@/components/common/Button';
 import LoadError from '@/components/common/LoadError';
-import { useAuth } from '@/contexts/AuthContext';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime } from '@/utils/datetime';
 import {
@@ -508,7 +507,6 @@ function Sonuclar({ y, tumOrtam }: Readonly<{ y: JvmKarsilastirmaYaniti; tumOrta
 }
 
 export default function JvmKarsilastirPage() {
-  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const listeParam = params.get('uygulamalar') || '';
   const ortam = ortamOku(params.get('ortam'));
@@ -527,12 +525,11 @@ export default function JvmKarsilastirPage() {
   const yazilan = adlariAyir(metin);
   const gecersiz = yazilan.filter((a) => !AD_RE.test(a));
   const fazla = yazilan.length > UYGULAMA_TAVANI;
-  const isAdmin = user?.role === 'Admin';
 
   useAsyncEffect(
     async (alive) => {
       const liste = adlariAyir(listeParam);
-      if (!isAdmin || !liste.length || liste.length > UYGULAMA_TAVANI) {
+      if (!liste.length || liste.length > UYGULAMA_TAVANI) {
         return;
       }
       const ac = new AbortController();
@@ -568,16 +565,8 @@ export default function JvmKarsilastirPage() {
         }
       }
     },
-    [listeParam, ortam, nesil, kosuNo, isAdmin]
+    [listeParam, ortam, nesil, kosuNo]
   );
-
-  if (!isAdmin) {
-    return (
-      <div className="card px-5 py-4 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-        Bu sayfa yalnız Admin rolüne açıktır.
-      </div>
-    );
-  }
 
   const karsilastir = (e: React.FormEvent) => {
     e.preventDefault();

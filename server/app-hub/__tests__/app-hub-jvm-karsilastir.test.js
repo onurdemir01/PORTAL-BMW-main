@@ -14,7 +14,7 @@
 //   JK9  ortam suzgeci: PROD varsayilan, 'Production' PROD sayilir; TUMU ortam basina gruplar
 //   JK10 calismayan JVM yapilandirilan argumanla; grup kaynagi tutarli secilir
 //   JK11 anahtar=deger ayristirma (-Xmx, -XX:+/-, -XX:k=v, -cp <yol>); tekrar eden anahtarda son deger etkin
-//   JK12 uc: Admin disi 403 (nginx-red ceviricisiyle 409 + upstreamStatus 403)
+//   JK12 uc: Admin disi (User) ulasir (2026-12-16 herkese acik); oturumsuz 401
 //   JK13 uc: 21 uygulama 400, gecersiz ad 400, gecersiz ortam / nesil 400
 //   JK14 uc: sonuc ozeti, okunamayan uygulama OLCULEMEDI (digerleri devam), denetim katmani govdeyi alir;
 //        ayni tabana inen adlar (MUSTERI-T) tek okuma
@@ -433,6 +433,10 @@ sahte(require.resolve('../../inventory/mssql.cjs'), {
 });
 sahte(require.resolve('../../db/index.cjs'), { query: async () => ({ rows: [] }) });
 sahte(require.resolve('../../auth/index.cjs'), {
+  requireAuth: (req, res, next) =>
+    req.session && req.session.user
+      ? next()
+      : res.status(401).json({ ok: false, error: 'oturum yok' }),
   requireAdmin: (req, res, next) => {
     const u = req.session && req.session.user;
     if (!u) {
@@ -495,13 +499,17 @@ async function istek(govde) {
   }
 }
 
-test('JK12 uc: Admin disi kullanici ulasamaz (jbossDetay okunmaz)', async () => {
+test('JK12 uc: User ulasir (herkese acik, 2026-12-16); oturumsuz 401 ve jbossDetay okunmaz', async () => {
   kimlik = { username: 'ayse', role: 'User' };
   okunan.length = 0;
   try {
     const r = await istek({ uygulamalar: ['MUSTERI'] });
-    assert.notEqual(r.status, 200);
-    assert.equal(r.body.upstreamStatus || r.status, 403);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(okunan.length > 0, 'User icin karsilastirma okumadi');
+    okunan.length = 0;
+    kimlik = null;
+    const y = await istek({ uygulamalar: ['MUSTERI'] });
+    assert.equal(y.body.upstreamStatus || y.status, 401);
     assert.equal(okunan.length, 0);
   } finally {
     kimlik = { username: 'onur', role: 'Admin' };

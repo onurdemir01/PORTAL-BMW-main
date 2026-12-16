@@ -2797,7 +2797,7 @@ const PAGE_VISIBILITY_SEED = [
   { page_name: 'ServerHub', roles: 'Admin' },
   { page_name: 'CryptoHub', roles: 'Admin' },
   { page_name: 'BmwHub', roles: 'Admin' },
-  { page_name: 'AppHub', roles: 'Admin' },
+  { page_name: 'AppHub', roles: 'Admin,User' },
   { page_name: 'LogX', roles: 'Admin,User' },
   { page_name: 'OpsX', roles: 'Admin,User' },
   { page_name: 'FileX', roles: 'Admin,User' },
@@ -3011,16 +3011,15 @@ const ELEMENT_SEED = [
   },
   {
     // Application Hub (2026-11-08). Kullanici: "baglanan kisi sadece uygulamasinin ismini yazip
-    // bu uygulamaya dair her sey gozuksun". FAZ 1 yalniz Admin: Server Hub verisi (JVM, vhost,
-    // maskeli jvm_args) bugun yalniz Admin'e acik; uygulama ekiplerine acmak icin sunucuya
-    // legacy_app / ocp_namespace / env kisit suzgecleri eklenmeli (server/app-hub/index.cjs).
+    // bu uygulamaya dair her sey gozuksun". 2026-12-16'dan beri herkese acik (Admin + User; kurulu
+    // ortamlar icin migration openAppHubToUsers).
     element_key: 'AppHub',
     element_type: 'page',
     parent_key: 'navgroup:apphub',
     label: 'Application Hub',
     route: '/application-hub',
     sort_order: 1,
-    roles: ['Admin']
+    roles: ['Admin', 'User']
   },
   {
     // BMW Hub (2026-11-08): acik isler / otomasyon talepleri. Kullanici: "sadece adminlerin
@@ -3742,6 +3741,46 @@ const NGINX_TAB_KEYS_SEED = [
   'rvpsecim',
   'yuktesti'
 ];
+
+// Application Hub herkese acik (2026-12-16, kullanici karari). Seed yalniz YENI satir yazar; kurulu
+// ortamlarda AppHub yalniz Admin rol kuraliyla kalirdi. Tek seferlik, isaretli: User rol kurali eklenir
+// (zaten varsa dokunulmaz) ve legacy page_visibility satiri senkronlanir. Sonradan Admin ekranindan
+// yapilan daraltma, isaret yazildigi icin bir daha ezilmez.
+async function openAppHubToUsers(pool) {
+  const MARK = 'migration:apphub-herkese-acik-2026-12-16';
+  try {
+    const done = await pool
+      .request()
+      .input('n', MARK)
+      .query(`SELECT 1 FROM portal_config_blobs WHERE name = @n`);
+    if (done.recordset.length) {
+      return;
+    }
+    const var_ = await pool
+      .request()
+      .query(
+        `SELECT 1 FROM portal_element_visibility WHERE element_key = 'AppHub' AND principal_type = 'role' AND principal_id = 'User'`
+      );
+    if (!var_.recordset.length) {
+      await pool
+        .request()
+        .query(
+          `INSERT INTO portal_element_visibility (element_key, principal_type, principal_id, allow) VALUES ('AppHub', 'role', 'User', 1)`
+        );
+    }
+    await pool
+      .request()
+      .query(`UPDATE page_visibility SET roles = 'Admin,User' WHERE page_name = 'AppHub'`);
+    await pool
+      .request()
+      .input('n', MARK)
+      .input('d', JSON.stringify({ at: new Date().toISOString() }))
+      .query(`INSERT INTO portal_config_blobs (name, data) VALUES (@n, @d)`);
+    console.log('[DB] Application Hub herkese acildi (migration isaretlendi).');
+  } catch (err) {
+    console.warn('[DB] apphub-herkese-acik migration uygulanamadi:', err.message);
+  }
+}
 
 async function seedPortalElements(pool) {
   // 1) Element satirlari — idempotent
@@ -5347,6 +5386,7 @@ async function setupTables() {
   await seedEnvSuffixMap(pool);
   await seedPageVisibility(pool);
   await seedPortalElements(pool);
+  await openAppHubToUsers(pool);
   await migratePageParentKeysToNavGroups(pool);
   // 2026-09-19: Yardimci Araclar / Faydali Linkler menuden kaldirildi (bkz. elements.ts)
   await removeKaynaklarNavGroup(pool);
@@ -6710,5 +6750,6 @@ module.exports = {
   _placeBmwHubFlowPages: placeBmwHubFlowPages,
   _placeUrunSorgu: placeUrunSorgu,
   _removeRetiredPages: removeRetiredPages,
+  _openAppHubToUsers: openAppHubToUsers,
   _ELEMENT_SEED: ELEMENT_SEED
 };

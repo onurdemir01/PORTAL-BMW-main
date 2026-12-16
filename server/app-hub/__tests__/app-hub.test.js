@@ -1,7 +1,7 @@
 // server/app-hub/__tests__/app-hub.test.js - AH1..AH10 (2026-11-08).
 //
 // Kilitler:
-//   * Admin disi hicbir uca ulasamaz (faz 1: Server Hub verisi yalniz Admin'e acik).
+//   * Oturum acan herkes (Admin disi dahil) tum uclara ulasir (2026-12-16 kullanici karari); oturumsuz 401.
 //   * JVM env degerleri betikte maskelenir; secretKeyRef / configMapKeyRef degeri okunmaz;
 //     JVM disi env (DB_PASSWORD gibi) hic yazilmaz. Portal ikinci kez maskeler.
 //   * Betik SALT OKUNUR: oc login + oc get disinda oc alt komutu yok.
@@ -569,6 +569,10 @@ sahte(require.resolve('../../retirement/discover.cjs'), {
 });
 sahte(require.resolve('../../auth/index.cjs'), {
   getRequestUser: (req) => (req.session && req.session.user) || null,
+  requireAuth: (req, res, next) =>
+    req.session && req.session.user
+      ? next()
+      : res.status(401).json({ ok: false, error: 'oturum yok' }),
   requireAdmin: (req, res, next) => {
     const u = req.session && req.session.user;
     if (!u) {
@@ -616,14 +620,21 @@ async function istek(method, yol) {
   }
 }
 
-test('AH7 Admin disi kullanici aramaya ve ayrintiya ulasamaz', async () => {
+test('AH7 herkese acik (2026-12-16): User arama, ayrinti ve OCP canli okumaya ulasir; oturumsuz 401', async () => {
   kimlik = { username: 'ayse', role: 'User' };
   for (const y of ['/ara?q=musteri', '/uygulama/jboss/MUSTERI']) {
     const r = await istek('GET', y);
-    assert.equal(r.status, 409, `${y}: ${r.status}`);
-    assert.equal(r.body.upstreamStatus, 403);
+    const kod = r.body.upstreamStatus || r.status;
+    assert.ok(![401, 403].includes(kod), `${y}: User yetki kapisinda kaldi (${kod})`);
   }
-  assert.equal((await istek('POST', '/ocp/x/canli')).body.upstreamStatus, 403);
+  const ocp = await istek('POST', '/ocp/x/canli');
+  assert.notEqual(ocp.body.upstreamStatus, 403, 'OCP canli okuma User icin hala kapali');
+  assert.notEqual(ocp.status, 403);
+  kimlik = null;
+  for (const y of ['/ara?q=musteri', '/uygulama/jboss/MUSTERI']) {
+    const r = await istek('GET', y);
+    assert.equal(r.body.upstreamStatus || r.status, 401, `${y}: oturumsuz acik`);
+  }
   kimlik = { username: 'onur', role: 'Admin' };
   assert.equal((await istek('GET', '/uygulama/xyz/A')).status, 400);
   assert.equal((await istek('GET', '/uygulama/jboss/a%3Bdrop')).status, 400);

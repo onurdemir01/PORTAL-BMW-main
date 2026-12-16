@@ -10,7 +10,7 @@
 // cluster'larin degeridir (anahtarsiz cluster karsilastirmaya girmez). Deger saatlik filo taramasindan gelir (filo.cjs
 // networkDomainCoz -> app_hub_ocp_filo.sonuc_json.networkDomain); bu modul ek oc / AWX cagrisi YAPMAZ.
 //
-// GET /api/app-hub/network-domain[?namespace=&uygulama=&fresh=1]  (index.cjs router'i: Admin + AppHub gorunurlugu)
+// GET /api/app-hub/network-domain[?namespace=&uygulama=&fresh=1]  (index.cjs router'i: oturum + AppHub gorunurlugu)
 //   { ok, okundu, sonKosu, kesildi, uygulamalar: [{ namespace, uygulama, networkDomain, durum, prodYok,
 //     eksikCluster, okumaZamani, clusterlar: [{ cluster, ortam, prod, deger, etkin, durum, sebep, bicim, kaynak,
 //     okumaZamani, bayat }] }] }
@@ -279,7 +279,7 @@ function param(v) {
 }
 
 /**
- * Ucu mevcut Application Hub router'ina baglar (yetki ve gorunurluk router'da: Admin + AppHub). GET oldugu icin
+ * Ucu mevcut Application Hub router'ina baglar (yetki ve gorunurluk router'da: oturum + AppHub). GET oldugu icin
  * denetim katmanina (auditMutations) girmez.
  * @param {import('express').Router} router
  * @param {{AD_RE: RegExp, clusterIndeksi?: Function, aralikDk?: () => number}} bag
