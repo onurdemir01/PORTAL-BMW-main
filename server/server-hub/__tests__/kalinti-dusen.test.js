@@ -9,6 +9,8 @@
 //   olabilir mi? ulasilamayan erisilemeyen sunucular buyuk ihtimalle retire olmus oluyor" -> Kapsama'daki
 //   erisilemeyen ve taramadan dusen sunucular, Retirement'ta uygulamasi durdurulmus / silinmis olanlar diye ayrilir
 //   (sayilar degismez); Retirement okunamazsa ayrim null (0 denmez).
+// KD8 (2026-12-16, ayni soru, 3. oneri): tarama bu gece sunucuya erisemediyse (Ansible yukleyicisi LoadIssues'a
+//   HOST_UNREACHABLE / SCAN_NO_OUTPUT yazar) dunku veri o gun taze sayilmaz, eylem uretilmez; metin "erisilemedi".
 'use strict';
 
 const { test } = require('node:test');
@@ -137,6 +139,62 @@ test('KD4 bir gun geride kalan sunucu ("simdi tara" toleransi) taramadan DUSMUS 
   const r = assess(v);
   assert.equal(r.summary.taramadanDusen.sayi, 0);
   assert.ok(flattenFindings(r.hosts).some((f) => f.host === 'ORJTPQ01'));
+});
+
+test('KD8 erisilemeyen sunucu: onceki tarama o gun taze degil, eylem yok, metin erisilemedi der', () => {
+  const dun = '2026-10-07';
+  const t0 = new Date(`${dun}T02:00:00Z`);
+  const t1 = new Date(`${D}T02:30:00Z`);
+  const girdi = (issue, runAt = t1) => {
+    const v = veri();
+    v.hosts.push({ host: 'ORJERR01', scan_date: dun, products: 'JBOSS7', loaded_at: t0 });
+    v.jboss.push({
+      host: 'ORJERR01',
+      gen: 7,
+      host_name: 'master',
+      host_state: 'running',
+      cli: 'OK',
+      note: ''
+    });
+    v.loadIssues = [
+      { host: 'orjerr01.ornek.local', scan_date: D, issue, detail: 'x', run_at: runAt }
+    ];
+    return v;
+  };
+  const bul = (r) => r.hosts.find((h) => h.host === 'ORJERR01');
+  const le = (h) => h.findings.find((f) => f.code === 'LOAD_EXCLUDED');
+  // dunku veri tek basina tazedir (bekci kor degil)
+  const temiz = bul(assess({ ...girdi('HOST_UNREACHABLE'), loadIssues: [] }));
+  assert.equal(temiz.fresh, true);
+  assert.equal(le(temiz), undefined);
+  const u = bul(assess(girdi('HOST_UNREACHABLE')));
+  assert.equal(u.fresh, false, 'erisilemeyen sunucunun dunku verisi taze sayildi');
+  assert.equal(u.taramadanDustu, false, 'ilk gece taramadan dusmus sayilmaz (ertesi gun duser)');
+  assert.ok(
+    le(u).text.startsWith(
+      `Son taramada sunucuya erişilemedi (HOST_UNREACHABLE, ${D}) — gösterilen veri önceki tarama (${dun}); eylem önerilmez`
+    ),
+    le(u).text
+  );
+  assert.ok(
+    u.findings.every((f) => f.fix == null),
+    'erisilemeyen sunucuda eylem onerildi'
+  );
+  assert.match(
+    le(bul(assess(girdi('SCAN_NO_OUTPUT')))).text,
+    /^Son taramada sunucudan veri gelmedi \(SCAN_NO_OUTPUT/
+  );
+  // gercek dislama metni degismez
+  assert.match(le(bul(assess(girdi('FORMAT')))).text, /^Son tarama yüklenemedi \(FORMAT: x\)/);
+  // karisik (erisim + gercek dislama) -> genel "yuklenemedi" metni
+  const karisik = girdi('HOST_UNREACHABLE');
+  karisik.loadIssues.push({ ...karisik.loadIssues[0], issue: 'FORMAT' });
+  assert.match(le(bul(assess(karisik))).text, /^Son tarama yüklenemedi \(HOST_UNREACHABLE, FORMAT/);
+  // ayni gun sonra "simdi tara" yazdiysa (loaded_at > run_at) iz gecersiz
+  const sonra = girdi('HOST_UNREACHABLE');
+  sonra.hosts.find((h) => h.host === 'ORJERR01').loaded_at = new Date(`${D}T09:00:00Z`);
+  sonra.hosts.find((h) => h.host === 'ORJERR01').scan_date = D;
+  assert.equal(bul(assess(sonra)).fresh, true);
 });
 
 /** capraz-veri.cjs retirementHedefleri() seklinde (iptal edilmis kayitlar SQL'de elenir). */

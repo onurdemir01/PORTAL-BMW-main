@@ -74,7 +74,8 @@ const MADDELER = [
     ciktilar: [
       {
         kod: 'LOAD_EXCLUDED',
-        kosul: 'Son tarama yüklenemedi; ekranda önceki yükleme gösterilir, eylem önerilmez.',
+        kosul:
+          'Son tarama yüklenemedi ya da taramada sunucuya erişilemedi / veri gelmedi; ekranda önceki yükleme gösterilir, eylem önerilmez.',
         seviye: 'warning'
       },
       { kod: null, kosul: 'Son tarama yüklendi.', seviye: 'ok' }

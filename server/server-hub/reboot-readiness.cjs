@@ -69,7 +69,7 @@ const KOD_ANLAMI = Object.freeze({
   INIT_UNREADABLE: { tip: 'unknown', aciklama: 'init script okunamadı — var/yok bilinmiyor' },
   LOAD_EXCLUDED: {
     tip: 'unknown',
-    aciklama: 'son tarama yüklenemedi — gösterilen veri eski yükleme'
+    aciklama: 'son tarama yüklenemedi ya da sunucuya erişilemedi — gösterilen veri eski yükleme'
   },
   JVM_DATA_MISSING: { tip: 'unknown', aciklama: 'JBoss var ama JVM verisi gelmedi' },
   JVM_INVENTORY_UNMEASURED: {

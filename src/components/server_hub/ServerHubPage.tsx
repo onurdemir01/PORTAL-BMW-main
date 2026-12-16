@@ -724,7 +724,8 @@ const KOD_ETIKET: Record<string, string> = {
     'JVM çalışma durumu ölçülemedi (süreç görünmüyor ya da şema okunamadı) — kapalı sayılmadı',
   TRAFFIC_UNVERIFIED: 'JVM kapalı, web trafiği doğrulanamadı — retire kanıtı yok',
   INIT_UNREADABLE: 'init script okunamadı — eksik ya da farklı sayılmadı',
-  LOAD_EXCLUDED: 'sunucu son yüklemede yazılamadı — önceki tarama gösteriliyor, eylemler kapalı',
+  LOAD_EXCLUDED:
+    'sunucu son taramada yazılamadı ya da erişilemedi — önceki tarama gösteriliyor, eylemler kapalı',
   JVM_DATA_MISSING: 'JBoss var ama taramada JVM verisi yok (ölçülemedi)',
   JVM_INVENTORY_UNMEASURED:
     "tanımlı JVM envanteri ölçülemedi (CLI ve host XML okunamadı) — durmuş JVM'ler listede olmayabilir",
@@ -883,7 +884,9 @@ function yukleyiciOzeti(result: unknown): { satirlar: string[]; sorun: boolean }
     hosts_written?: number;
     hosts_excluded?: number;
     hosts_not_attempted?: number;
+    hosts_unreachable?: number;
     excluded?: { host?: string; issue?: string }[];
+    unreachable?: { host?: string; issue?: string }[];
   };
   if (!sayiMi(o.hosts_total) && !sayiMi(o.hosts_written) && !sayiMi(o.hosts_excluded)) {
     return {
@@ -909,6 +912,18 @@ function yukleyiciOzeti(result: unknown): { satirlar: string[]; sorun: boolean }
   }
   if (na > 0) {
     satirlar.push(`${na} sunucu denenmedi (NOT_ATTEMPTED — yükleyici veritabanı hatasında durdu)`);
+  }
+  // Erisilemeyen (2026-12-16): bilgi; retire / kapali sunucu her gece burada olur, "sorun" sayilmaz.
+  const er = sayiMi(o.hosts_unreachable) ? o.hosts_unreachable : 0;
+  if (er > 0) {
+    const liste = Array.isArray(o.unreachable) ? o.unreachable : [];
+    const adlar = liste
+      .slice(0, 5)
+      .map((x) => x.host || '?')
+      .join(', ');
+    satirlar.push(
+      `${er} sunucuya erişilemedi ya da veri gelmedi${adlar ? ` (${adlar}${er > 5 ? ` +${er - 5}` : ''})` : ''} — önceki tarama gösterilir, eylem önerilmez`
+    );
   }
   return { satirlar, sorun: ex > 0 || na > 0 };
 }

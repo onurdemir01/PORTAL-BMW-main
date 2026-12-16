@@ -154,6 +154,16 @@ const EAR_VERI_MAX_GUN = 35;
  */
 const FRESH_MAX_DAYS = 2;
 
+/**
+ * ERISILEMEYEN SUNUCU (2026-12-16): tarama bu gece sunucudan veri getiremedi; yukleyici LoadIssues'a yazar
+ * (Ansible server_hub_scan.yml + server_hub_loader.py). Diger dislama kodlari gibi LOAD_EXCLUDED olur (o gun
+ * onceki tarama taze sayilmaz, eylem yok); yalniz metin "yuklenemedi" yerine "erisilemedi" der.
+ */
+const ERISIM_SORUNU = {
+  HOST_UNREACHABLE: 'sunucuya erişilemedi',
+  SCAN_NO_OUTPUT: 'sunucudan veri gelmedi'
+};
+
 /** JBoss satiri KALINTI mi (2026-10-08). Tarayici notu iki durumu yazar: dizin var ama
  *  jboss-cli ve host XML yok; ya da dogru kullanici (was) ust dizine giremiyor (izin). Ikisi de
  *  'CLI calistirilamadi' degil 'kullanilan kurulum yok' demektir. */
@@ -2266,11 +2276,16 @@ function assess(data, opts = {}) {
     // ── yukleme ve tarama kapsami (v3) ──
     if (h.loadExcluded) {
       const ilk = h.loadExcludedIssues[0];
+      const kodlar = [...new Set(h.loadExcludedIssues.map((x) => x.issue))];
+      const erisim = kodlar.every((k) => ERISIM_SORUNU[k]);
+      const sebep = ilk.detail ? `: ${ilk.detail}` : '';
       add(
         'warning',
         'scan',
         'LOAD_EXCLUDED',
-        `Son tarama yüklenemedi (${[...new Set(h.loadExcludedIssues.map((x) => x.issue))].join(', ')}${ilk.detail ? ': ' + ilk.detail : ''}) — gösterilen veri önceki yükleme (${h.scanDate || '?'}); eylem önerilmez`
+        erisim
+          ? `Son taramada ${ERISIM_SORUNU[kodlar[0]]} (${kodlar.join(', ')}, ${ilk.scanDate || '?'}) — gösterilen veri önceki tarama (${h.scanDate || '?'}); eylem önerilmez`
+          : `Son tarama yüklenemedi (${kodlar.join(', ')}${sebep}) — gösterilen veri önceki yükleme (${h.scanDate || '?'}); eylem önerilmez`
       );
     }
     if (h.loadDuplicate.length) {

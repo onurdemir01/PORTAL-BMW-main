@@ -544,6 +544,27 @@ test('D1-U04/U09 tarama sonucu: yazilamayan sunucu sayisi + sebep, NOT_ATTEMPTED
   });
   assert.equal(s.sorun, false);
   assert.ok(!s.satirlar.join(' ').includes('yazılamadı'));
+  // erisilemeyen (2026-12-16): bilgi satiri, sorun SAYILMAZ (retire sunucular her gece burada)
+  const e = yo({
+    loader: {
+      hosts_total: 3,
+      hosts_written: 3,
+      hosts_excluded: 0,
+      hosts_not_attempted: 0,
+      hosts_unreachable: 7,
+      unreachable: ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((h) => ({
+        host: h,
+        issue: 'HOST_UNREACHABLE'
+      }))
+    }
+  });
+  assert.equal(e.sorun, false);
+  assert.ok(
+    e.satirlar.includes(
+      '7 sunucuya erişilemedi ya da veri gelmedi (A, B, C, D, E +2) — önceki tarama gösterilir, eylem önerilmez'
+    ),
+    e.satirlar.join(' | ')
+  );
   // Sonuc yoksa "hepsi yazildi" DENMEZ (kural 6)
   for (const bos of [null, undefined, {}, { loader: {} }, { loader: 'bozuk{' }]) {
     const x = yo(bos);

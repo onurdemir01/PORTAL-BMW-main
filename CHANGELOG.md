@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Server Hub: erişilemeyen sunucu ilk gece işaretlenir, 2026-12-16)
+
+- **Kullanıcı isteği:** Retirement sorusundaki 3. öneri ("3. öneriyi de uygular mısın?"): tarama bir sunucuya erişemediğinde o gün dünkü veri taze sayılmasın, öneri ya da işlem üretilmesin.
+- **Ansible (`bmw_automation_folder/server_hub`):** tarama bu koşuda veri getiremeyen sunucuları `server_hub_unreachable.tsv`'ye yazar (`HOST_UNREACHABLE`: AWX erişemedi; `SCAN_NO_OUTPUT`: erişildi ama satır gelmedi). Yükleyici bunları `dbo.Server_Hub_LoadIssues`'a işler; dışlama oranını ve çıkış kodunu etkilemez.
+- **Portal:** mevcut `LOAD_EXCLUDED` kapısı bu satırları okur; sunucu o gün taze sayılmaz, eylem önerilmez. Bulgu metni "yüklenemedi" yerine "Son taramada sunucuya erişilemedi" der. Tarama işi sonucunda "N sunucuya erişilemedi ya da veri gelmedi" bilgi satırı çıkar (sorun sayılmaz). Ertesi gün sunucu her zamanki gibi "taramadan düşen" olur.
+- **Bekçi:** `kalinti-dusen.test.js` KD8, `ui-v2.test.js` D1-U04; Ansible `check_server_hub_loader.py` L30, `check_server_hub.py` G8/ER.
+- **Sahada doğrulanmadı:** `sh_me.unreachable` kaydı gerçek Ansible'da denenmedi (Jinja ifadeleri taklit ortamda sınandı).
+
 ### Changed (Server Hub: erişilemeyen sunucularda Retirement ayrımı, 2026-12-16)
 
 - **Kullanıcı sorusu:** "retire olmuş sunucular halen Server Hub'da bir şekilde sayılara dahil oluyor olabilir mi? ulaşılamayan erişilemeyen sunucular büyük ihtimalle retire olmuş oluyor".
