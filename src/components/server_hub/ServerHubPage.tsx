@@ -182,10 +182,7 @@ type ShHostDetailV3 = Omit<ShHostDetail, 'jvms' | 'web'> & {
   scanVer?: string | null;
   note?: string | null;
 };
-type TaramadanDusen = {
-  sayi: number;
-  sunucular: { host: string; scanDate: string | null; env: string | null; products: string[] }[];
-};
+type TaramadanDusen = NonNullable<ShFindingsResult['taramadanDusen']>;
 type ShSummaryV3 = ShSummary & {
   jvm: ShSummary['jvm'] & { unmeasured?: number; retireBlockedByWebTier?: number };
   /** unverified: sozlesmede donuk DEGIL; gelirse ayri dilim, gelmezse etiket durumu soyler. */
@@ -927,6 +924,24 @@ function bayatFiloMetni(sf: ShStaleFleet | undefined): string | null {
 }
 
 /**
+ * Retirement ayrimi metni (saf; test edilir; 2026-12-16, kullanici: "ulasilamayan erisilemeyen sunucular buyuk
+ * ihtimalle retire olmus oluyor"). Retirement'ta = iptal edilmemis bir kayitta uygulamasi durdurulmus / silinmis
+ * sunucu: kapatilmis olabilir, beklenen. Sayilari degistirmez. null = Retirement okunamadi (0 denmez).
+ */
+export function retirementAyrimMetni(toplam: number, ret: number | null | undefined): string {
+  if (ret === undefined) {
+    return '(silinmiş ya da AWX envanterinden çıkmış olabilir; son görülme tarihi aşağıda)';
+  }
+  if (ret === null) {
+    return '(Retirement okunamadı: hangilerinin retire edildiği ayrılamadı; son görülme tarihi aşağıda)';
+  }
+  if (ret === 0) {
+    return `(hiçbiri Retirement'ta değil — beklenmedik olabilir; son görülme tarihi aşağıda)`;
+  }
+  return `(${ret} tanesi Retirement'ta, uygulaması durdurulmuş / silinmiş — kapatılmış olabilir, beklenen; ${toplam - ret} tanesi açıklanmamış, listede üstte)`;
+}
+
+/**
  * TARAMADAN DUSEN SUNUCULAR (2026-10-08, kullanici: "artik varolmayan silinmis sunucularin da
  * bilgisi geliyor ... onlari ana sayidan dusmemiz lazim sayilar kafa karistirmasin"). Son tam
  * taramada gorulmeyen sunucular kartlara, listeye ve bulgulara girmez; burada son gorulme
@@ -954,8 +969,8 @@ function TaramadanDusenBandi({ td }: Readonly<{ td: TaramadanDusen | null | unde
       >
         {td.sayi} sunucu son taramada yok — sayılara ve bulgulara katılmadı {acik ? '▴' : '▾'}
       </button>
-      <span className="ml-2">
-        (silinmiş ya da AWX envanterinden çıkmış olabilir; son görülme tarihi aşağıda)
+      <span className="ml-2" data-testid="td-retirement">
+        {retirementAyrimMetni(td.sayi, td.retirementSayisi)}
       </span>
       {acik && (
         <div
@@ -963,11 +978,17 @@ function TaramadanDusenBandi({ td }: Readonly<{ td: TaramadanDusen | null | unde
           style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(16rem, 1fr))' }}
         >
           {td.sunucular.map((s) => (
-            <div key={s.host} title={(s.products || []).join(', ')}>
+            <div
+              key={s.host}
+              title={(s.products || []).join(', ')}
+              data-retirement={s.retirement ? 'evet' : 'hayir'}
+            >
               {s.host}{' '}
               <span style={{ color: 'var(--text-muted)' }}>
                 · {s.scanDate ? fmtDate(s.scanDate) : '?'}
                 {s.env ? ` · ${s.env}` : ''}
+                {s.retirement &&
+                  ` · Retirement ${s.retirement.kayitlar.map((k) => `#${k}`).join(', ')}`}
               </span>
             </div>
           ))}
@@ -1354,13 +1375,16 @@ function KapsamaSatiri({
   tar,
   eksikHosts,
   birim = 'sunucu',
-  envBilinmiyor = false
+  envBilinmiyor = false,
+  eksikAlt
 }: Readonly<{
   ad: string;
   env: number;
   tar: number;
   eksikHosts?: string[];
   birim?: string;
+  /** Erişilemeyen hücresinin altına küçük açıklama (ör. "Retirement'ta: 2"). */
+  eksikAlt?: string;
   /** Envanterde bu ürünün sütunu YOK — sayı 0 değil, BİLİNMİYOR. */
   envBilinmiyor?: boolean;
 }>) {
@@ -1424,8 +1448,51 @@ function KapsamaSatiri({
         }
       >
         {env - tar > 0 ? `${fmtNumber(env - tar)} ${birim}` : '—'}
+        {eksikAlt && (
+          <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+            {eksikAlt}
+          </div>
+        )}
       </td>
     </tr>
+  );
+}
+
+/**
+ * Erisilemeyen sunucularin Retirement ayrimi (2026-12-16): envanterden silinmemis retire sunucusu "erisilemeyen"i
+ * ve kapsama yuzdesini bozar. Sayi degismez; kacinin Retirement'ta oldugu ve onlar haric kapsama yazilir.
+ */
+function KapsamaRetirementNotu({
+  h
+}: Readonly<{ h: NonNullable<NonNullable<ShOverview['summary']>['scanCoverage']>['hosts'] }>) {
+  if (!h.missing || h.missingRetirement === undefined) {
+    return null;
+  }
+  if (h.missingRetirement === null) {
+    return (
+      <span data-testid="kapsama-retirement">
+        Retirement okunamadı: erişilemeyen sunucuların hangilerinin retire edildiği ayrılamadı.{' '}
+      </span>
+    );
+  }
+  const ret = h.missingRetirement;
+  if (ret === 0) {
+    return (
+      <span data-testid="kapsama-retirement">
+        Erişilemeyen {fmtNumber(h.missing)} sunucunun hiçbiri Retirement’ta değil — beklenmedik
+        olabilir.{' '}
+      </span>
+    );
+  }
+  const payda = h.inventory - ret;
+  const yuzde = payda > 0 ? Math.round((h.scanned / payda) * 100) : 0;
+  return (
+    <span data-testid="kapsama-retirement" title={(h.missingRetirementHosts || []).join(', ')}>
+      Erişilemeyen {fmtNumber(h.missing)} sunucu: <b>{fmtNumber(ret)} tanesi Retirement’ta</b>{' '}
+      (uygulaması durdurulmuş / silinmiş — kapatılmış olabilir, beklenen);{' '}
+      <b>{fmtNumber(h.missing - ret)} tanesi</b> açıklanmamış. Retirement’takiler hariç sunucu
+      kapsaması %{yuzde}.{' '}
+    </span>
   );
 }
 
@@ -1465,7 +1532,16 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
           </tr>
         </thead>
         <tbody>
-          <KapsamaSatiri ad="Sunucu (tümü)" env={c.hosts.inventory} tar={c.hosts.scanned} />
+          <KapsamaSatiri
+            ad="Sunucu (tümü)"
+            env={c.hosts.inventory}
+            tar={c.hosts.scanned}
+            eksikAlt={
+              c.hosts.missing > 0 && c.hosts.missingRetirement
+                ? `Retirement'ta: ${fmtNumber(c.hosts.missingRetirement)}`
+                : undefined
+            }
+          />
           <KapsamaSatiri
             ad="JBoss"
             env={c.products.JBOSS.inventory}
@@ -1498,6 +1574,7 @@ function KapsamaPaneli({ c }: Readonly<{ c: NonNullable<ShOverview['summary']>['
         </tbody>
       </table>
       <div className="px-3 py-1.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+        <KapsamaRetirementNotu h={c.hosts} />
         {/* ENVANTERDE OLMAYAN AMA TARAMADA CIKAN: envanterin eksik oldugunu gosterir,
             gizlenmemeli - "kapsama %100" yazip envanteri kusursuz sanmak yaniltici olurdu. */}
         {c.hosts.scannedNotInInventory > 0 && (

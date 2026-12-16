@@ -333,6 +333,48 @@ const shortHost = (s) =>
   /^\d+\.\d+\.\d+\.\d+$/.test(String(s || '').trim()) ? String(s).trim() : U(s).split('.')[0];
 
 /**
+ * RETIREMENT SUNUCULARI (2026-12-16, kullanici: "retire olmus sunucular halen Server Hub'da bir sekilde
+ * sayilara dahil oluyor olabilir mi? ulasilamayan erisilemeyen sunucular buyuk ihtimalle retire olmus
+ * oluyor"). Portal'da Retirement sunucu degil UYGULAMA duzeyindedir: bir sunucu, iptal edilmemis bir
+ * Retirement kaydinda en az bir uygulamasi DURDURULMUS ya da SILINMIS ise "Retirement'ta" sayilir. Uygulama durmus
+ * sayilan hedef durumlari (retirement/poller.cjs ADIMLAR): stopped, deleting (silme suruyor; deleted_at henuz bos),
+ * deleted, rollback_failed (geri alma basarisiz, uygulama hala kapali) ve stopped_at dolu 'failed' (silme basarisiz).
+ * Planli / suren durdurma, rolling_back (geri aciliyor) ve active (geri alindi) sayilmaz. Bu
+ * sunucunun kapatildigini KANITLAMAZ; yalniz erisilemeyen / taramadan dusen sunucu icin "beklenen olabilir"
+ * ipucudur. Sayilari degistirmez, yanina ayrim yazar.
+ * @returns {Map<string, {kayitlar: number[], uygulama: number}> | null} null = Retirement okunamadi
+ */
+const RETIREMENT_KAPALI = new Set(['stopped', 'deleting', 'deleted', 'rollback_failed']);
+function retirementSunuculari(ret) {
+  if (!ret || ret.okunamadi) {
+    return null;
+  }
+  const m = new Map();
+  for (const t of ret.hedefler || []) {
+    const kapandi =
+      RETIREMENT_KAPALI.has(t.durum) ||
+      t.silindiMs != null ||
+      (t.durum === 'failed' && t.durdurulduMs != null);
+    const k = U(shortHost(t.host));
+    if (!kapandi || !k) {
+      continue;
+    }
+    const x = m.get(k) || { kayitlar: new Set(), uygulama: 0 };
+    if (Number.isFinite(t.kayit)) {
+      x.kayitlar.add(t.kayit);
+    }
+    x.uygulama += 1;
+    m.set(k, x);
+  }
+  return new Map(
+    [...m].map(([k, x]) => [
+      k,
+      { kayitlar: [...x.kayitlar].sort((a, b) => a - b), uygulama: x.uygulama }
+    ])
+  );
+}
+
+/**
  * Tek hedef "host[:port]" -> {host, port}; ayristirilamazsa null.
  * Koseli IPv6 ('[::1]:8080') literal olarak (kucuk harf) tutulur; eskiden dusuyordu.
  */
@@ -3829,13 +3871,21 @@ function assess(data, opts = {}) {
   // taramanin hic ulasamadigi sunucular ORADA GORUNMEZ. Kullanicinin sordugu sey tam
   // olarak o eksik: "Inventory tablosunda 1800-1900 kusur sunucu var, playbook'tan su
   // kadarina erisebildik". Bu blok envanterin TAMAMINI payda alir.
+  // Erisilemeyen (envanterde olup taranamayan) sunucularin Retirement'ta olanlari ayri sayilir; okunamadiysa
+  // null (0 denmez: "ayrim yapilamadi").
+  const retSunucu = retirementSunuculari(data?.capraz?.retirement);
+  const eksikHostlar = [...envanterHostlari].filter((h) => !tarananlar.has(h));
+  const eksikRetirement = retSunucu ? eksikHostlar.filter((h) => retSunucu.has(h)).sort() : null;
   summary.scanCoverage = {
     // SUNUCU: envanterdeki toplam ve taramanin erisebildigi.
     hosts: {
       inventory: envanterHostlari.size,
-      scanned: [...envanterHostlari].filter((h) => tarananlar.has(h)).length,
+      scanned: envanterHostlari.size - eksikHostlar.length,
       scannedNotInInventory: [...tarananlar].filter((h) => !envanterHostlari.has(h)).length,
-      missing: envanterHostlari.size - [...envanterHostlari].filter((h) => tarananlar.has(h)).length
+      missing: eksikHostlar.length,
+      // Erisilemeyenlerden Retirement'ta uygulamasi durdurulmus / silinmis olanlar (beklenen olabilir).
+      missingRetirement: eksikRetirement ? eksikRetirement.length : null,
+      missingRetirementHosts: eksikRetirement ? eksikRetirement.slice(0, 200) : []
     },
     products: {
       JBOSS: kapsamaSatiri('JBOSS'),
@@ -3888,17 +3938,23 @@ function assess(data, opts = {}) {
   const staleFleet =
     ageDays != null && ageDays > FRESH_MAX_DAYS ? { lastLoad: latestScan, ageDays } : null;
   const dusenler = hosts.filter((h) => h.taramadanDustu);
+  const dusenRet = (h) => retSunucu?.get(U(h)) || null;
   summary.taramadanDusen = {
     sayi: dusenler.length,
+    // Retirement'ta olanlar (beklenen olabilir); null = Retirement okunamadi, ayrim yapilamadi.
+    retirementSayisi: retSunucu ? dusenler.filter((h) => dusenRet(h.host)).length : null,
+    // Beklenmedik dusenler once: Retirement'ta olmayanlar ustte, sonra son gorulme tarihine gore.
     sunucular: dusenler
       .map((h) => ({
         host: h.host,
         scanDate: h.scanDate || null,
         env: h.env || null,
-        products: h.products || []
+        products: h.products || [],
+        retirement: dusenRet(h.host)
       }))
       .sort(
         (a, b) =>
+          Number(!!a.retirement) - Number(!!b.retirement) ||
           String(b.scanDate || '').localeCompare(String(a.scanDate || '')) ||
           a.host.localeCompare(b.host)
       )
@@ -3963,6 +4019,7 @@ function flattenFindings(hosts) {
 
 module.exports = {
   EAR_VERI_MAX_GUN,
+  retirementSunuculari,
   jbKalinti,
   domainKapaliOzeti,
   assess,

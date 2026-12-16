@@ -374,6 +374,12 @@ export interface ShSummary {
       scanned: number;
       scannedNotInInventory: number;
       missing: number;
+      /**
+       * Erişilemeyenlerden Retirement'ta uygulaması durdurulmuş / silinmiş olanlar (2026-12-16); null =
+       * Retirement okunamadı, ayrım yapılamadı.
+       */
+      missingRetirement?: number | null;
+      missingRetirementHosts?: string[];
     };
     products: Record<
       'JBOSS' | 'RHA' | 'IHS' | 'NGINX',
@@ -470,7 +476,16 @@ export interface ShFindingsResult {
   /** Son tam taramada gorulmeyen sunucular - bulgulara girmez, ayri gosterilir (2026-10-08). */
   taramadanDusen?: {
     sayi: number;
-    sunucular: { host: string; scanDate: string | null; env: string | null; products: string[] }[];
+    /** Retirement'ta olanlar; null = Retirement okunamadı (2026-12-16). */
+    retirementSayisi?: number | null;
+    sunucular: {
+      host: string;
+      scanDate: string | null;
+      env: string | null;
+      products: string[];
+      /** Sunucunun Retirement'ta durdurulmuş / silinmiş uygulaması varsa kayıt no'ları (beklenen olabilir). */
+      retirement?: { kayitlar: number[]; uygulama: number } | null;
+    }[];
   } | null;
 }
 export interface ShLaunch {

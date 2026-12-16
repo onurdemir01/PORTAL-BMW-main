@@ -9,6 +9,8 @@
 //   SO4 kartlar Bulgular'a goturur (tik ve klavye); ortam satiri ortam suzgeciyle
 //   SO5 tarama bitince yukleyici sonucu bandi: yazilamayan / denenmeyen / okunamayan sonuc
 //   SO6 Acilis Hazirligi: ozet cumleleri, kovalar, sebepler (aciklama / kod etiketi / ham kod), red ve istisna
+//   SO7 (2026-12-16) Retirement ayrimi: Kapsama'da erisilemeyenlerin kaci Retirement'ta (+ onlar haric kapsama),
+//       taramadan dusen bandinda Retirement sayisi ve kayit no'lari; Retirement okunamadi -> "ayrilamadi" (0 denmez)
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -37,7 +39,7 @@ vi.mock('@/api/serverHubApi', async (orig) => ({
   serverHubApi: m
 }));
 
-import ServerHubPage from '@/components/server_hub/ServerHubPage';
+import ServerHubPage, { retirementAyrimMetni } from '@/components/server_hub/ServerHubPage';
 import * as shOnbellek from '@/components/server_hub/shOnbellek';
 
 const H = (host: string, o: Record<string, unknown> = {}) => ({
@@ -369,6 +371,87 @@ describe('Server Hub özeti (sözleşme v3)', () => {
     expect(screen.getByText('ORCJAP78').parentElement).toHaveTextContent('ORCJAP78 · ?');
     fireEvent.click(dusen);
     expect(screen.queryByText('ORCJAP77')).toBeNull();
+  });
+
+  it('SO7 Retirement ayrımı: Kapsama notu ve taramadan düşen bandı', async () => {
+    const ozet = (missingRetirement: number | null, retirementSayisi: number | null) => ({
+      ...OZET_V3,
+      scanCoverage: {
+        ...OZET_V3.scanCoverage,
+        hosts: {
+          inventory: 14,
+          scanned: 11,
+          scannedNotInInventory: 0,
+          missing: 3,
+          missingRetirement,
+          missingRetirementHosts: missingRetirement ? ['ORCJAP77', 'ORCJAP80'] : []
+        }
+      },
+      taramadanDusen: {
+        sayi: 2,
+        retirementSayisi,
+        sunucular: [
+          { host: 'ORCJAP78', scanDate: null, env: null, products: [], retirement: null },
+          {
+            host: 'ORCJAP77',
+            scanDate: '2026-10-01',
+            env: 'PROD',
+            products: ['JBOSS7'],
+            retirement: retirementSayisi ? { kayitlar: [12, 15], uygulama: 3 } : null
+          }
+        ]
+      }
+    });
+    m.overview.mockResolvedValue(yanit({ summary: ozet(2, 1) }));
+    const { unmount } = render(<ServerHubPage />);
+    await screen.findByText(/Kapsama — envanterde ne var/);
+    const kapsama = screen.getByText(/Kapsama — envanterde ne var/).closest('div')!
+      .parentElement as HTMLElement;
+    const satir = within(kapsama)
+      .getByText('Sunucu (tümü)', { selector: 'td' })
+      .closest('tr') as HTMLTableRowElement;
+    expect(metin(satir.querySelectorAll('td')[4] as HTMLElement)).toBe("3 sunucuRetirement'ta: 2");
+    const not = screen.getByTestId('kapsama-retirement');
+    expect(metin(not)).toBe(
+      'Erişilemeyen 3 sunucu: 2 tanesi Retirement’ta (uygulaması durdurulmuş / silinmiş — kapatılmış olabilir, beklenen); 1 tanesi açıklanmamış. Retirement’takiler hariç sunucu kapsaması %92.'
+    );
+    expect(not.getAttribute('title')).toBe('ORCJAP77, ORCJAP80');
+    expect(metin(screen.getByTestId('td-retirement'))).toMatch(
+      /^\(1 tanesi Retirement'ta, .* 1 tanesi açıklanmamış, listede üstte\)$/
+    );
+    fireEvent.click(screen.getByRole('button', { name: /2 sunucu son taramada yok/ }));
+    const ret = screen.getByText('ORCJAP77').closest('[data-retirement]') as HTMLElement;
+    expect(metin(ret)).toBe('ORCJAP77 · 01.10.2026 · PROD · Retirement #12, #15');
+    expect(ret.getAttribute('data-retirement')).toBe('evet');
+    expect(
+      (screen.getByText('ORCJAP78').closest('[data-retirement]') as HTMLElement).getAttribute(
+        'data-retirement'
+      )
+    ).toBe('hayir');
+    unmount();
+    shOnbellek._sifirlaForTest();
+    // Retirement okunamadi: ayrim yapilamadi denir, 0 uydurulmaz
+    m.overview.mockResolvedValue(yanit({ summary: ozet(null, null) }));
+    const { unmount: unmount2 } = render(<ServerHubPage />);
+    await screen.findByText(/Kapsama — envanterde ne var/);
+    expect(metin(screen.getByTestId('kapsama-retirement'))).toMatch(/Retirement okunamadı/);
+    expect(metin(screen.getByTestId('td-retirement'))).toMatch(/Retirement okunamadı/);
+    unmount2();
+    shOnbellek._sifirlaForTest();
+    // hicbiri Retirement'ta degil: "beklenen" denmez
+    m.overview.mockResolvedValue(yanit({ summary: ozet(0, 0) }));
+    render(<ServerHubPage />);
+    await screen.findByText(/Kapsama — envanterde ne var/);
+    expect(metin(screen.getByTestId('kapsama-retirement'))).toBe(
+      'Erişilemeyen 3 sunucunun hiçbiri Retirement’ta değil — beklenmedik olabilir.'
+    );
+    expect(metin(screen.getByTestId('td-retirement'))).toMatch(/hiçbiri Retirement'ta değil/);
+    // saf
+    expect(retirementAyrimMetni(2, undefined)).toMatch(/AWX envanterinden çıkmış olabilir/);
+    expect(retirementAyrimMetni(2, 0)).toMatch(/hiçbiri Retirement'ta değil/);
+    expect(retirementAyrimMetni(5, 2)).toMatch(
+      /^\(2 tanesi Retirement'ta.*; 3 tanesi açıklanmamış/
+    );
   });
 
   it('SO3 eski sunucu yanıtı: tek init kartı, ölçülemeyen alanlar yoksa 0 uydurulmaz', async () => {

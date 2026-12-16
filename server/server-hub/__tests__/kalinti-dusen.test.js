@@ -5,11 +5,20 @@
 //     degil, KULLANILAN KURULUM YOK demek -> JBOSS_KALINTI, JBoss CLI kartinin paydasina girmez.
 //   * "artik varolmayan silinmis sunucularin da bilgisi geliyor, onlari ana sayidan dusmemiz
 //     lazim" -> son tam taramada gorulmeyen sunucu (taramadanDustu) sayilara/bulgulara girmez.
+// KD5..KD7 (2026-12-16) kullanici: "retire olmus sunucular halen Server Hub'da bir sekilde sayilara dahil oluyor
+//   olabilir mi? ulasilamayan erisilemeyen sunucular buyuk ihtimalle retire olmus oluyor" -> Kapsama'daki
+//   erisilemeyen ve taramadan dusen sunucular, Retirement'ta uygulamasi durdurulmus / silinmis olanlar diye ayrilir
+//   (sayilar degismez); Retirement okunamazsa ayrim null (0 denmez).
 'use strict';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { assess: assessHam, flattenFindings, jbKalinti } = require('../assess.cjs');
+const {
+  assess: assessHam,
+  flattenFindings,
+  jbKalinti,
+  retirementSunuculari
+} = require('../assess.cjs');
 
 const D = '2026-10-08';
 const NOW = Date.parse(`${D}T12:00:00Z`);
@@ -128,4 +137,108 @@ test('KD4 bir gun geride kalan sunucu ("simdi tara" toleransi) taramadan DUSMUS 
   const r = assess(v);
   assert.equal(r.summary.taramadanDusen.sayi, 0);
   assert.ok(flattenFindings(r.hosts).some((f) => f.host === 'ORJTPQ01'));
+});
+
+/** capraz-veri.cjs retirementHedefleri() seklinde (iptal edilmis kayitlar SQL'de elenir). */
+const hedef = (host, kayit, durum, ek = {}) => ({
+  hedef: kayit * 10,
+  kayit,
+  host,
+  uygulama: 'app',
+  gen: 7,
+  durum,
+  silindiMs: null,
+  ...ek
+});
+const retVeri = () => {
+  const v = veri();
+  v.hosts.push({ host: 'ORJRET01', scan_date: '2026-10-05', products: 'JBOSS7' });
+  v.invEnv = [
+    { host: 'OREFJAP01' },
+    { host: 'ORJBOK01' },
+    { host: 'ORJTPQ01.ornek.local' },
+    { host: 'ORJRET01' },
+    { host: 'ORJYOK01' },
+    { host: 'ORJYOK02' }
+  ];
+  v.capraz = {
+    retirement: {
+      okunamadi: false,
+      hedefler: [
+        hedef('orjret01.ornek.local', 12, 'stopped'),
+        hedef('ORJRET01', 12, 'deleted'),
+        hedef('ORJRET01', 15, 'stopped'),
+        hedef('ORJYOK02', 20, 'pending', { silindiMs: Date.parse('2026-10-01T00:00:00Z') }),
+        // planli / suren hedef sunucuyu "Retirement'ta" yapmaz
+        hedef('ORJYOK01', 21, 'stop_scheduled'),
+        hedef('ORJTPQ01', 22, 'stopping')
+      ]
+    }
+  };
+  return v;
+};
+
+test('KD5 erisilemeyen ve taramadan dusen sunucularda Retirement ayrimi; sayilar degismez', () => {
+  const r = assess(retVeri());
+  const k = r.summary.scanCoverage.hosts;
+  // envanter 6; taranan (genel, dusmemis) OREFJAP01 + ORJBOK01; eksik ORJTPQ01, ORJRET01, ORJYOK01, ORJYOK02
+  assert.deepEqual([k.inventory, k.scanned, k.missing], [6, 2, 4]);
+  assert.equal(k.missingRetirement, 2);
+  assert.deepEqual(k.missingRetirementHosts, ['ORJRET01', 'ORJYOK02']);
+  const td = r.summary.taramadanDusen;
+  assert.equal(td.sayi, 2);
+  assert.equal(td.retirementSayisi, 1);
+  // beklenmedik dusen (Retirement'ta degil) ustte, Retirement'taki altta (daha yeni gorulmus olsa da)
+  assert.deepEqual(
+    td.sunucular.map((x) => [x.host, x.retirement]),
+    [
+      ['ORJTPQ01', null],
+      ['ORJRET01', { kayitlar: [12, 15], uygulama: 3 }]
+    ]
+  );
+  assert.ok(!flattenFindings(r.hosts).some((f) => f.host === 'ORJRET01'));
+});
+
+test('KD6 Retirement okunamadi / yok: ayrim null (0 denmez), alanlar yine sekilli', () => {
+  const v = retVeri();
+  v.capraz.retirement = { okunamadi: true, hata: 'x', hedefler: [] };
+  let r = assess(v);
+  assert.equal(r.summary.scanCoverage.hosts.missingRetirement, null);
+  assert.deepEqual(r.summary.scanCoverage.hosts.missingRetirementHosts, []);
+  assert.equal(r.summary.taramadanDusen.retirementSayisi, null);
+  assert.ok(r.summary.taramadanDusen.sunucular.every((x) => x.retirement === null));
+  delete v.capraz;
+  r = assess(v);
+  assert.equal(r.summary.scanCoverage.hosts.missingRetirement, null);
+  assert.equal(r.summary.scanCoverage.hosts.missing, 4);
+  // saf
+  assert.equal(retirementSunuculari(null), null);
+  assert.equal(retirementSunuculari({ okunamadi: true, hedefler: [] }), null);
+  assert.deepEqual([...retirementSunuculari({ okunamadi: false, hedefler: [] })], []);
+  assert.deepEqual(
+    [
+      ...retirementSunuculari({
+        okunamadi: false,
+        hedefler: [hedef('a.b', 3, 'deleted'), hedef('A', 1, 'stopped'), hedef('', 2, 'stopped')]
+      })
+    ],
+    [['A', { kayitlar: [1, 3], uygulama: 2 }]]
+  );
+});
+
+test('KD7 Retirement yasam dongusu: uygulamasi durmus durumlar sayilir, planli / geri acilan sayilmaz', () => {
+  const DUR = Date.parse('2026-10-01T00:00:00Z');
+  const say = (durum, ek = {}) =>
+    retirementSunuculari({ okunamadi: false, hedefler: [hedef('X', 1, durum, ek)] }).has('X');
+  // durmus: durduruldu, silme suruyor / basarisiz (stopped_at dolu), silindi, geri alma basarisiz
+  for (const d of ['stopped', 'deleting', 'deleted', 'rollback_failed']) {
+    assert.equal(say(d, { durdurulduMs: DUR }), true, d);
+  }
+  assert.equal(say('failed', { durdurulduMs: DUR }), true, 'silme basarisiz: uygulama durmus');
+  // durmamis: planli / suren durdurma, durdurma basarisiz, geri aciliyor, geri alindi
+  for (const d of ['pending', 'planned', 'stop_scheduled', 'stopping', 'failed']) {
+    assert.equal(say(d), false, d);
+  }
+  assert.equal(say('rolling_back', { durdurulduMs: DUR }), false, 'geri aciliyor');
+  assert.equal(say('active', { durdurulduMs: DUR }), false, 'geri alindi (stopped_at eski)');
 });

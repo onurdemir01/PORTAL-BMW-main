@@ -4,6 +4,20 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Server Hub: erişilemeyen sunucularda Retirement ayrımı, 2026-12-16)
+
+- **Kullanıcı sorusu:** "retire olmuş sunucular halen Server Hub'da bir şekilde sayılara dahil oluyor olabilir mi? ulaşılamayan erişilemeyen sunucular büyük ihtimalle retire olmuş oluyor".
+- **Neden:** Portal'da Retirement sunucu değil uygulama düzeyinde tutulur; Server Hub erişilemeyen sunucuyu retire edilmiş olandan ayırmıyordu. Kapsama panelinin paydası `dbo.Inventory`'nin tamamı olduğu için envanterden silinmemiş retire sunucuları "Erişilemeyen" sayısını büyütüyor, kapsama yüzdesini düşürüyordu.
+- **Tanım:** İptal edilmemiş bir Retirement kaydında en az bir uygulaması durmuş sunucu "Retirement'ta" sayılır. Bu, sunucunun kapatıldığını kanıtlamaz; "beklenen olabilir" ipucudur.
+  - Sayılan hedef durumları: durduruldu, silme sürüyor, silindi, silme başarısız, geri alma başarısız.
+  - Sayılmayanlar: planlı ya da süren durdurma, durdurma başarısız, geri açılıyor, geri alındı.
+- **Metin:** Sayılara ek getirilmez ("2 tanesi Retirement'ta"); hiçbiri Retirement'ta değilse "beklenmedik olabilir" denir.
+- **Kapsama paneli:** Sayılar değişmez. "Sunucu (tümü)" satırının Erişilemeyen hücresinin altında kaçının Retirement'ta olduğu yazar. Altındaki notta kaç sunucunun açıklanmamış kaldığı ve Retirement'takiler hariç kapsama yüzdesi gösterilir; sunucu adları ipucunda.
+- **"Taramadan düşen" bandı:** Kaçının Retirement'ta olduğunu söyler. Listede Retirement'ta olmayan (beklenmedik) sunucular üstte, Retirement'takiler kayıt no'larıyla altta.
+- Retirement okunamazsa iki yer de "ayrılamadı" der; 0 uydurulmaz.
+- **Bekçi:** `server/server-hub/__tests__/kalinti-dusen.test.js` KD5–KD7, `src/components/server_hub/__tests__/server-hub-ozet.test.tsx` SO7.
+- **Sahada doğrulanmadı.**
+
 ### Added (Kopya Durumu toplu işlem, 2026-12-16)
 
 - **Kullanıcı isteği:** "Server Hub -> Kopya Durumu sayfasında toplu işlem yapabilmek istiyorum". Kararlar: işlem satır düğmesinin aynısı (durdur + auto-start kapat); PROD da girer; bir grup başarısızsa o grup atlanır, devam edilir.
