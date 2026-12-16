@@ -48,7 +48,7 @@ export function tetikEngeli(is: VeriIsi): string | null {
     return `Zaten çalışıyor: AWX #${is.kosu.calisan.id}.`;
   }
   if (!is.kosu?.yenidenCalistirilacak) {
-    return 'Yeniden başlatılabilecek tam koşu yok; ilk koşuyu AWX’ten başlatın.';
+    return 'Yeniden başlatılabilecek tam koşu yok: son koşuların hepsi seçili sunucularla (Şimdi tara / toplu işler), zamanlanmış koşu da bulunamadı. Tüm filo için bir koşuyu AWX’ten başlatın.';
   }
   return null;
 }

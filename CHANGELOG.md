@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Veri İşleri: "Şimdi çalıştır" gece koşusunu bulur, 2026-12-16)
+
+- "Yeniden başlatılabilecek tam koşu yok" uyarısı, gece koşusu varken de çıkıyordu. İki sebep düzeltildi:
+  - Survey'in boş bırakılan `target_hosts` sorusu (tüm filo) seçimli koşu sayılıyordu; artık yalnız dolu hedef değeri ya da Limit seçimli sayılır.
+  - Portal'ın seçili sunucu taramaları ve toplu işleri gece koşusunu son 20 koşunun dışına itiyordu; bu durumda son zamanlanmış koşu ayrıca okunur.
+- Uyarı metni sebebi söyler (`server/ansible/runner.cjs`, `server/audit/veri-isleri.cjs`; testler VS8, VS9).
+
 ### Fixed (Toplu Auto-Start: "Tarama eski / zaten hedefte" uyarısı tekrar etmez, 2026-12-16)
 
 - **Kullanıcı:** "Toplu Auto-Start sayfasında 'Tarama eski / zaten hedefte' uyarısı çıkıyor bu ne demek? taramayı nasıl yenileyeceğim? ... 2 saattir aynı uyarıyı alıyorum"; ardından "Toplu Auto-Start uyarısını da düzelt".

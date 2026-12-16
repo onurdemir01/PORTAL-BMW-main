@@ -7692,38 +7692,54 @@ async function listTemplateJobsOnServer(
 const KOSU_HEDEF_ANAHTARLARI = new Set(['target_host', 'target_hosts', 'hostname', 'hosts']);
 const KOSU_SAYFA = Object.freeze({ varsayilan: 20, enCok: 50 });
 
-function kosuDegiskenAnahtarlari(ham) {
+/**
+ * Kosu hedefli mi (secili sunucularla mi baslatildi)? limit doluysa ya da extra_vars'ta bir hedef anahtari DOLU
+ * degerle varsa evet. Bos deger (survey'in bos birakilan `target_hosts` sorusu, tum filo) hedef DEGILDIR. Ayrisamayan
+ * extra_vars hedefli sayilir (tam kosu sanilmaz). Degerler disari cikmaz; yalniz bu karar doner. Saf islev.
+ */
+function kosuHedefli(limit, ham) {
+  if (String(limit || '').trim()) {
+    return true;
+  }
   let ev = ham;
   if (typeof ev === 'string') {
     if (!ev.trim()) {
-      return [];
+      return false;
     }
     try {
       ev = JSON.parse(ev);
     } catch {
-      return null;
+      return true;
     }
   }
   if (ev == null) {
-    return [];
+    return false;
   }
-  if (typeof ev === 'object' && !Array.isArray(ev)) {
-    return Object.keys(ev);
+  if (typeof ev !== 'object' || Array.isArray(ev)) {
+    return true;
   }
-  return null;
+  return Object.entries(ev).some(([k, v]) => {
+    if (!KOSU_HEDEF_ANAHTARLARI.has(k) || v == null) {
+      return false;
+    }
+    if (Array.isArray(v)) {
+      return v.some((x) => String(x ?? '').trim());
+    }
+    return Boolean(String(v).trim());
+  });
 }
 
 /**
  * Bir job template'in SON kosulari (her durum, yeniden eskiye; Veri Isleri, 2026-12-09). Her kosu icin tur
  * (zamanlanmis / elle / ...), hedef kisiti ve "tam kosu" (hedefsiz) bilgisi. extra_vars DEGERLERI donmez:
- * yalniz hedef anahtari var mi. Ayrisamayan extra_vars hedefli sayilir (tam kosu DEGIL). Hata FIRLATIR.
+ * yalniz kosuHedefli karari. `launchType` verilirse yalniz o turdeki kosular (or. 'scheduled'). Hata FIRLATIR.
  * @returns {Promise<Array<{ id: number, status: string, launchType: string, started: (string|null),
  *   finished: (string|null), hedefli: boolean }>>}
  */
 async function listTemplateRunsOnServer(
   serverId,
   templateId,
-  { pageSize = KOSU_SAYFA.varsayilan } = {}
+  { pageSize = KOSU_SAYFA.varsayilan, launchType = null } = {}
 ) {
   const server = getServerById(serverId);
   if (!server) {
@@ -7739,6 +7755,9 @@ async function listTemplateRunsOnServer(
       Math.max(1, Math.min(KOSU_SAYFA.enCok, Number(pageSize) || KOSU_SAYFA.varsayilan))
     )
   });
+  if (launchType) {
+    q.set('launch_type', String(launchType));
+  }
   const token = await getTokenForServer(server);
   const data = await awxRequestToServer(
     server,
@@ -7749,21 +7768,14 @@ async function listTemplateRunsOnServer(
   const liste = Array.isArray(data?.results) ? data.results : [];
   return liste
     .filter((j) => j && Number.isInteger(j.id) && j.id > 0)
-    .map((j) => {
-      const anahtarlar = kosuDegiskenAnahtarlari(j.extra_vars);
-      const hedefli =
-        Boolean(String(j.limit || '').trim()) ||
-        anahtarlar === null ||
-        anahtarlar.some((k) => KOSU_HEDEF_ANAHTARLARI.has(k));
-      return {
-        id: j.id,
-        status: String(j.status || ''),
-        launchType: String(j.launch_type || ''),
-        started: j.started || null,
-        finished: j.finished || null,
-        hedefli
-      };
-    });
+    .map((j) => ({
+      id: j.id,
+      status: String(j.status || ''),
+      launchType: String(j.launch_type || ''),
+      started: j.started || null,
+      finished: j.finished || null,
+      hedefli: kosuHedefli(j.limit, j.extra_vars)
+    }));
 }
 
 /**
@@ -8133,6 +8145,7 @@ module.exports = {
   getTemplateDefaultLimitOnServer,
   listTemplateJobsOnServer,
   listTemplateRunsOnServer,
+  _kosuHedefli: kosuHedefli,
   relaunchJobOnServer,
   getSurveySpecOnServer,
   // Self Servis Tasima (2026-11-10): dar okuyucu/yazicilar.

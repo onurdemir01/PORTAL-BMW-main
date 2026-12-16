@@ -14,7 +14,7 @@
 // Bu isler Playbook Kayitlari'na EKLENMEZ: oradaki her etkin satir AI Analist'e sohbet araci olarak acilir.
 //
 // "SIMDI CALISTIR" = son TAM kosuyu ayni parametrelerle yeniden baslatmak (AWX relaunch). Portal parametre KURMAZ,
-// tahmin etmez: zamanlanmis kosu ya da hedefsiz (limit ve target_host(s) / hostname / hosts yok) kosu aday olur;
+// tahmin etmez: zamanlanmis kosu ya da hedefsiz (limit ve target_host(s) / hostname / hosts bos) kosu aday olur;
 // secimli (tek sunucu) bir kosu tekrar edilip "tum filo tazelendi" sanilmaz. Aday yoksa tetik yok, sebep yazilir.
 // Calisan kosu varsa ikincisi baslatilmaz. Portal'in kendi parametreleriyle baslattigi isler (tetik.tur 'modul') ve
 // tarama olmayan isler ('yok') burada tetiklenmez: ekran kendi akisini gosterir.
@@ -289,6 +289,23 @@ function createVeriIsleri(d) {
     return { durum: 'bulunamadi' };
   }
 
+  /**
+   * Sablonun son kosulari; son sayfada yeniden baslatilacak tam kosu yoksa (Portal'in secimli taramalari / toplu
+   * isleri gece kosusunu sayfadan itmis olabilir) son ZAMANLANMIS kosu ayrica okunup listenin sonuna eklenir.
+   */
+  async function kosulariOku(sablon) {
+    const kosular = await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId);
+    if (kosuOzeti(kosular).yenidenCalistirilacak) {
+      return kosular;
+    }
+    const zamanli = await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId, {
+      launchType: 'scheduled',
+      pageSize: 5
+    });
+    const gorulen = new Set((kosular || []).map((k) => k.id));
+    return [...(kosular || []), ...(zamanli || []).filter((k) => !gorulen.has(k.id))];
+  }
+
   async function satirKur(is) {
     const kart = isKarti(is);
     const sablon = await sablonCoz(is);
@@ -296,8 +313,7 @@ function createVeriIsleri(d) {
       return { ...kart, sablon, kosu: null, tazelik: 'bilinmiyor' };
     }
     try {
-      const kosular = await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId);
-      const kosu = kosuOzeti(kosular);
+      const kosu = kosuOzeti(await kosulariOku(sablon));
       return {
         ...kart,
         sablon,
@@ -357,9 +373,7 @@ function createVeriIsleri(d) {
       }[sablon.durum];
       throw hataKodu(HTTP.CAKISMA, neden, { kod: `sablon_${sablon.durum}` });
     }
-    const kosu = kosuOzeti(
-      await d.runner.listTemplateRunsOnServer(sablon.serverId, sablon.templateId)
-    );
+    const kosu = kosuOzeti(await kosulariOku(sablon));
     if (kosu.calisan) {
       throw hataKodu(HTTP.CAKISMA, `Bu iş zaten çalışıyor (AWX iş #${kosu.calisan.id}).`, {
         kod: 'calisiyor',
@@ -369,7 +383,7 @@ function createVeriIsleri(d) {
     if (!kosu.yenidenCalistirilacak) {
       throw hataKodu(
         HTTP.CAKISMA,
-        'AWX’te bu şablonun yeniden başlatılabilecek tam koşusu yok (zamanlanmış ya da hedefsiz). İlk koşuyu AWX’ten başlatın.',
+        'AWX’te bu şablonun yeniden başlatılabilecek tam koşusu yok: son koşuların hepsi seçili sunucularla, zamanlanmış koşu da yok. Tüm filo için bir koşuyu AWX’ten başlatın.',
         { kod: 'tam_kosu_yok' }
       );
     }

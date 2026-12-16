@@ -9,6 +9,10 @@
 //       yolunda son TAM kosu relaunch edilir (extra_vars gonderilmez), kaynak ve denetim yazilir
 //   VS6 router: Admin olmayan tetikleyemez (403, relaunch yok); okuma Admin olmayana sablon kimligi / aday vermez
 //   VS7 sablon sabitleme: playbook eslesmezse 400 (yazilmaz); eslesirse kaydedilir; bos govde sabiti kaldirir
+//   VS8 hedef karari (runner kosuHedefli): bos target_hosts (survey'in bos sorusu) tam kosudur; dolu deger, limit ve
+//       ayrisamayan extra_vars hedeflidir
+//   VS9 gece kosusu sayfadan itilince: son kosularin hepsi secimliyse son ZAMANLANMIS kosu ayrica okunur ve tetik
+//       onu yeniden baslatir; tam kosu ilk sayfadaysa ikinci okuma yapilmaz
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -65,11 +69,12 @@ function sahte({
   sablonlar = [[{ id: 41, name: 'Nginx Audit', playbook: 'nginx_audit/nginx_audit.yml' }]],
   okunamayan = [],
   kosular = [kosu(900, 'successful', 'scheduled', false)],
+  zamanli = [],
   sabit = null,
   kayit = { templateId: null, serverId: null },
   ozet = { playbook: 'nginx_audit/nginx_audit.yml', name: 'Nginx Audit' }
 } = {}) {
-  const cagri = { relaunch: [], ayar: [], sil: [], denetim: [] };
+  const cagri = { relaunch: [], ayar: [], sil: [], denetim: [], kosuOku: [] };
   const sunucular = sablonlar.map((_, i) => ({ id: i + 1, name: `awx${i + 1}` }));
   const runner = {
     getServers: () => sunucular,
@@ -79,7 +84,10 @@ function sahte({
       }
       return sablonlar[s.id - 1];
     },
-    listTemplateRunsOnServer: async () => kosular,
+    listTemplateRunsOnServer: async (_s, _t, opts = {}) => {
+      cagri.kosuOku.push(opts.launchType || null);
+      return opts.launchType === 'scheduled' ? zamanli : kosular;
+    },
     relaunchJobOnServer: async (serverId, jobId, opts) => {
       cagri.relaunch.push({ serverId, jobId, opts });
       return { jobId: 1001, status: 'pending' };
@@ -285,4 +293,41 @@ test('VS7 sablon sabitleme', async () => {
     dogru.vi.sablonSabitle('nginx_audit', { serverId: 'x', templateId: 9 }, istek()),
     (e) => e.status === 400
   );
+});
+
+test('VS8 hedef karari: bos target_hosts tam kosudur', () => {
+  const { _kosuHedefli: hedefli } = require('../../ansible/runner.cjs');
+  assert.equal(hedefli('', { target_hosts: '', rc_faz: 'once' }), false, 'bos survey sorusu');
+  assert.equal(hedefli(null, '{"target_hosts": "  "}'), false, 'bosluk');
+  assert.equal(hedefli(null, { target_hosts: [] }), false, 'bos dizi');
+  assert.equal(hedefli(null, { target_hosts: null }), false);
+  assert.equal(hedefli(null, ''), false);
+  assert.equal(hedefli(null, null), false);
+  assert.equal(hedefli(null, { target_hosts: 'h1,h2' }), true);
+  assert.equal(hedefli(null, '{"hostname": "h1"}'), true);
+  assert.equal(hedefli(null, { hosts: ['h1'] }), true);
+  assert.equal(hedefli('h1', {}), true, 'limit');
+  assert.equal(hedefli(null, '{bozuk'), true, 'ayrisamayan hedefli sayilir');
+  assert.equal(hedefli(null, '[1]'), true);
+});
+
+test('VS9 gece kosusu sayfadan itilince zamanlanmis kosu ayrica okunur', async () => {
+  const secimli = [
+    kosu(30, 'successful', 'manual', true),
+    kosu(29, 'successful', 'relaunch', false),
+    kosu(28, 'failed', 'manual', true)
+  ];
+  const s1 = sahte({ kosular: secimli, zamanli: [kosu(12, 'successful', 'scheduled', false)] });
+  const r = await s1.vi.calistir('nginx_audit', istek());
+  assert.equal(r.yenidenBaslatilan.id, 12);
+  assert.equal(s1.cagri.relaunch[0].jobId, 12);
+  assert.deepEqual(s1.cagri.kosuOku, [null, 'scheduled']);
+  const s2 = sahte({ kosular: secimli });
+  await assert.rejects(
+    s2.vi.calistir('nginx_audit', istek()),
+    (e) => e.status === 409 && e.kod === 'tam_kosu_yok'
+  );
+  const s3 = sahte();
+  await s3.vi.calistir('nginx_audit', istek());
+  assert.deepEqual(s3.cagri.kosuOku, [null], 'tam kosu ilk sayfada: ikinci okuma yok');
 });
