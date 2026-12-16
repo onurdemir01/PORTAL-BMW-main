@@ -14,7 +14,11 @@
 //   - durdurma basarisizsa o kopyada auto-start'a DOKUNULMAZ ve grubun kalan kopyalari ATLANIR. Ayni kural:
 //     durdurulacak kopya baslamadan atlanirsa, durdurulan kopyanin dogrulamasi tutmazsa ya da plandaki kapali kopya
 //     is sirasinda baslatilmissa (grup butun islenir; calisan kopya ayaktayken digerlerine dokunulmaz).
-//   - tek iste en cok 20 JVM (KAPAT_MAX); v1 yalniz satir basina dugme (bir is = bir grup).
+//   - tek iste en cok 20 JVM (KAPAT_MAX). Satir dugmesi bir grup acar; TOPLU (2026-12-16, kullanici: "Kopya Durumu
+//     sayfasinda toplu islem yapabilmek istiyorum") birden cok UYGUN grubu tek iste sirayla isler (govde anahtarlar[]).
+//     Toplu iste bir grubun durdurmasi basarisizsa YALNIZ o grubun kalanlari atlanir, sonraki gruplar devam eder;
+//     sonucu bilinmeyen AWX isi yine BUTUN isi durdurur. PROD toplu iste de girer: tek onay = kirmizi kutu +
+//     "<n> PROD GRUP" birebir (n = prod grup sayisi), olusturmada ve onayda.
 //   - OpsX envanterinde app satiri olmayan calisan kopya plandan DUSER + neden ("OpsX envanterinde yok").
 //   - calisan kopyanin vhost trafigi (7 gun) plan ogelerinde (VAR / YOK / OLCULEMEDI); engel degil.
 //   - Ansible degisikligi YOK: durdurma OpsX legacy stop (jboss_serverconfig_ops.yml), kapatma server_hub_fix.
@@ -24,7 +28,7 @@
 // -> BEKLIYOR -> DURDURULUYOR (OpsX stop) -> AS_KAPATILIYOR (server_hub_fix) -> TARANIYOR (tek sunucu dogrulama
 // taramasi) -> KAPANDI | KAPANMADI | FAIL; ayrica DUSTU, ATLANDI, IPTAL, YARIM_KALDI. Tur basina tek aktif is.
 //
-// ISTEMCIDEN HEDEF ALINMAZ: POST yalniz grup anahtarini (ve prod onayini) alir; ogeler sunucuda degerlendirmeden
+// ISTEMCIDEN HEDEF ALINMAZ: POST yalniz grup anahtar(lar)ini (ve prod onayini) alir; ogeler sunucuda degerlendirmeden
 // kapatKarari ile turetilir ve her asamada (secim, onizleme, onay, her oge oncesi) TAZE veriyle yeniden hesaplanir.
 // Karar ya da kopya / eylem kumesi degistiyse grup DUSTU / ATLANDI ("grup karari degisti").
 //
@@ -361,9 +365,94 @@ const ogeSirasi = (x, y) =>
   (x.eylem === EYLEM.DURDUR ? 0 : 1) - (y.eylem === EYLEM.DURDUR ? 0 : 1) ||
   x.host.localeCompare(y.host);
 
+/** Toplu iste en cok kac kopya grubu secilebilir (JVM tavani ayrica KAPAT_MAX). */
+const TOPLU_GRUP_AZAMI = 100;
+
+/** Toplu prod onayinda elle yazilan ifade: tek ad yazilamaz (birden cok uygulama), grup sayisi yazilir. */
+const topluProdIfadesi = (n) => `${n} PROD GRUP`;
+
+/** Ogenin kopya grubu anahtari (ek.anahtar; eski islerde yoksa bos -> hepsi tek grup sayilir). */
+const grupAnahtari = (o) => ekOku(o).anahtar || '';
+
+/** Ogeleri kopya grubuna gore boler; grup sirasi ogelerin (sira) sirasidir. */
+function gruplaraBol(liste) {
+  const m = new Map();
+  for (const o of liste) {
+    const k = grupAnahtari(o);
+    if (!m.has(k)) {
+      m.set(k, []);
+    }
+    m.get(k).push(o);
+  }
+  return m;
+}
+
+/** Govdeden grup anahtarlari: tek grup { anahtar } ya da toplu { anahtarlar: [...] } (ikisi birden degil). */
+function anahtarlariOku(govde) {
+  if (govde.anahtarlar !== undefined) {
+    if (govde.anahtar !== undefined) {
+      throw hata(
+        400,
+        'Ya tek kopya grubu (anahtar) ya da toplu seçim (anahtarlar) gönderilir; ikisi birden değil.'
+      );
+    }
+    if (!Array.isArray(govde.anahtarlar) || !govde.anahtarlar.length) {
+      throw hata(400, 'Toplu işte en az bir kopya grubu (anahtarlar) gerekli.');
+    }
+    if (govde.anahtarlar.length > TOPLU_GRUP_AZAMI) {
+      throw hata(400, `Toplu işte en çok ${TOPLU_GRUP_AZAMI} kopya grubu seçilebilir.`, 'limit');
+    }
+    const gorulen = new Set();
+    const out = [];
+    for (const x of govde.anahtarlar) {
+      const s = typeof x === 'string' ? x.trim() : '';
+      if (!s || s.length > 300) {
+        throw hata(400, 'Geçersiz kopya grubu anahtarı.');
+      }
+      if (gorulen.has(s)) {
+        throw hata(400, `Aynı kopya grubu iki kez seçilmiş: ${M(s, 120)}`);
+      }
+      gorulen.add(s);
+      out.push(s);
+    }
+    return { anahtarlar: out, toplu: true };
+  }
+  const anahtar = String(govde.anahtar || '').trim();
+  if (!anahtar || anahtar.length > 300) {
+    throw hata(400, 'Kopya grubu (anahtar) gerekli.');
+  }
+  return { anahtarlar: [anahtar], toplu: false };
+}
+
 /**
- * POST /kopya-kapat { anahtar, prodOnay?, onayAdi? }. Istemci hedef listesi GONDERMEZ (gonderirse 400). Ogeler
- * degerlendirmeden kapatKarari ile turetilir (onbellekli okuma; taze dogrulama yurutucude, secimDogrula).
+ * Toplu prod ek onayi (2026-12-16, kullanici: "PROD da girsin", tek onay): kirmizi kutu + "<n> PROD GRUP" BIREBIR
+ * (n = istekteki prod grup sayisi). Gecmezse 400 (prod_onay / prod_ad). Tek grup isi prodKapisi'ni (ad) korur.
+ */
+function topluProdKapisi(prodApps, prodOnay, onayAdi) {
+  const ifade = topluProdIfadesi(prodApps.length);
+  // Ret yanitina sunucunun saydigi prod grup sayisi eklenir (ek.prodGrupSayisi): istemcinin listesi bayatsa pencere
+  // sunucunun istedigi ifadeyle yeniden acilir (aksi halde yanlis ifadeye kilitlenir).
+  const red = (mesaj, kod) =>
+    Object.assign(hata(400, mesaj, kod), { ek: { prodGrupSayisi: prodApps.length } });
+  if (prodOnay !== true) {
+    throw red(
+      `Seçimde ${prodApps.length} PRODUCTION grup var (${M(prodApps.join(', '), 300)}) — açık prod onayı gerekli (kırmızı onay kutusu); Smart onayı yok, iş açılmadı.`,
+      'prod_onay'
+    );
+  }
+  if (typeof onayAdi !== 'string' || onayAdi !== ifade) {
+    throw red(
+      `Toplu prod onayı için "${ifade}" birebir yazılmalı; yazılan eşleşmedi — iş açılmadı.`,
+      'prod_ad'
+    );
+  }
+}
+
+/**
+ * POST /kopya-kapat { anahtar, prodOnay?, onayAdi? } (satir dugmesi) ya da { anahtarlar: [...], prodOnay?, onayAdi? }
+ * (toplu, 2026-12-16). Istemci hedef listesi GONDERMEZ (gonderirse 400). Ogeler degerlendirmeden kapatKarari ile
+ * turetilir (onbellekli okuma; taze dogrulama yurutucude, secimDogrula). Toplu: her grup UYGUN olmali (degilse 400,
+ * hangi grup oldugu yazilir); gruplar sirayla, grup icinde once durdurulacaklar; toplam JVM KAPAT_MAX.
  */
 async function olustur(req, govde = {}) {
   if (govde.secim !== undefined || govde.hostlar !== undefined || govde.ogeler !== undefined) {
@@ -373,50 +462,79 @@ async function olustur(req, govde = {}) {
       'hedef_istemciden'
     );
   }
-  const anahtar = String(govde.anahtar || '').trim();
-  if (!anahtar || anahtar.length > 300) {
-    throw hata(400, 'Kopya grubu (anahtar) gerekli.');
-  }
+  const { anahtarlar, toplu } = anahtarlariOku(govde);
   const a = await _d.getAssessment(false);
   if (a?.tableMissing) {
     throw hata(400, 'Server Hub tabloları yok — tarama verisi yok.');
   }
-  const g = grupBul(a, anahtar);
-  if (!g) {
-    throw hata(400, `Kopya grubu bulunamadı (${M(anahtar, 120)}) — listeyi yenileyin.`, 'grup_yok');
+  const gruplar = [];
+  for (const anahtar of anahtarlar) {
+    const g = grupBul(a, anahtar);
+    if (!g) {
+      throw hata(
+        400,
+        `Kopya grubu bulunamadı (${M(anahtar, 120)}) — listeyi yenileyin.`,
+        'grup_yok'
+      );
+    }
+    const k = kapatKarari(g, baglam(a));
+    if (k.durum !== 'UYGUN') {
+      const onEk = toplu ? g.app + ' (' + g.env + ', JBoss ' + g.gen + '): ' : '';
+      throw hata(
+        400,
+        `${onEk}Bu grupta durdur + auto-start kapat ${k.durum === 'YOK' ? 'önerilmez' : 'şu an yapılamaz'}: ${k.neden}`,
+        k.durum === 'YOK' ? 'karar_yok' : 'karar_pasif'
+      );
+    }
+    gruplar.push({ anahtar, g, k });
   }
-  const k = kapatKarari(g, baglam(a));
-  if (k.durum !== 'UYGUN') {
-    throw hata(
-      400,
-      `Bu grupta durdur + auto-start kapat ${k.durum === 'YOK' ? 'önerilmez' : 'şu an yapılamaz'}: ${k.neden}`,
-      k.durum === 'YOK' ? 'karar_yok' : 'karar_pasif'
-    );
-  }
-  if (k.prod) {
-    prodKapisi(g.app, govde.prodOnay, govde.onayAdi);
+  const prodGruplar = gruplar.filter((x) => x.k.prod);
+  if (toplu) {
+    if (prodGruplar.length) {
+      topluProdKapisi(
+        prodGruplar.map((x) => x.g.app),
+        govde.prodOnay,
+        govde.onayAdi
+      );
+    }
+  } else if (gruplar[0].k.prod) {
+    prodKapisi(gruplar[0].g.app, govde.prodOnay, govde.onayAdi);
   }
   await C.aktifIsYok();
-  const yapilacak = k.ogeler.filter((o) => o.eylem !== EYLEM.ATLA).sort(ogeSirasi);
+  const yapilacak = gruplar.flatMap((x, gi) =>
+    x.k.ogeler
+      .filter((o) => o.eylem !== EYLEM.ATLA)
+      .sort(ogeSirasi)
+      .map((o) => ({ ...o, gi }))
+  );
+  if (toplu && yapilacak.length > KAPAT_MAX) {
+    throw hata(
+      400,
+      `Toplu kopya kapatma işinde en çok ${KAPAT_MAX} JVM (seçilen ${gruplar.length} grupta ${yapilacak.length} JVM) — seçimi azaltın; bu sınır sabittir.`,
+      'limit'
+    );
+  }
   const secilen = C.secimiDuzle(yapilacak, KAPAT_MAX, (x, temel) => ({
     ...temel,
     eylem: x.eylem,
     autoStart: x.autoStart,
-    trafik: x.trafik
+    trafik: x.trafik,
+    gi: x.gi
   }));
-  const ortak = {
+  const ortaklar = gruplar.map(({ anahtar, g, k }) => ({
     anahtar,
     app: g.app,
     env: g.env,
     prod: k.prod,
     prodOnay: k.prod && govde.prodOnay === true,
     onayAdi: k.prod ? govde.onayAdi : null,
+    ...(toplu ? { toplu: true } : {}),
     planlanan: { running: g.running, stopped: g.stopped, total: g.total },
     hostlar: g.copies.map((c) => c.host),
     dokunulmaz: k.ogeler
       .filter((o) => o.eylem === EYLEM.ATLA)
       .map((o) => ({ host: o.host, jvm: o.jvm, neden: o.neden }))
-  };
+  }));
   const isId = await C.isYaz(req, KAPAT_MAX, secilen, {
     sutunlar: [
       'is_id',
@@ -434,27 +552,41 @@ async function olustur(req, govde = {}) {
       id,
       sira,
       c.host,
-      M(g.env, 32) || null,
+      M(gruplar[c.gi].g.env, 32) || null,
       c.gen,
       c.jvm,
       c.eylem,
       c.eylem === EYLEM.DURDUR ? 1 : 0,
       null,
-      ekYaz({ ...ortak, autoStart: c.autoStart, trafik: c.trafik || null })
+      ekYaz({ ...ortaklar[c.gi], autoStart: c.autoStart, trafik: c.trafik || null })
     ]
   });
+  const prodDenetim = toplu
+    ? {
+        prodOnay: true,
+        onayAdi: topluProdIfadesi(prodGruplar.length),
+        prodApps: prodGruplar.map((x) => x.g.app)
+      }
+    : { prodOnay: true, onayAdi: gruplar[0].g.app };
   denetim(req, {
     op: 'kopya_kapat_olustur',
     id: isId,
-    anahtar,
-    app: g.app,
+    ...(toplu
+      ? { toplu: true, anahtarlar, apps: gruplar.map((x) => x.g.app) }
+      : { anahtar: anahtarlar[0], app: gruplar[0].g.app }),
     adet: secilen.length,
     hostlar: [...new Set(secilen.map((c) => c.host))],
     eylemler: secilen.map((c) => `${c.host}/${c.jvm}:${c.eylem}`),
-    prod: k.prod,
-    ...(k.prod ? { prodOnay: true, onayAdi: g.app } : {})
+    prod: prodGruplar.length > 0,
+    ...(prodGruplar.length ? prodDenetim : {})
   });
-  return { id: isId, adet: secilen.length, prod: k.prod, dogrulaniyor: true };
+  return {
+    id: isId,
+    adet: secilen.length,
+    prod: prodGruplar.length > 0,
+    ...(toplu ? { gruplar: gruplar.length } : {}),
+    dogrulaniyor: true
+  };
 }
 
 /** Uygulama adi envanterde host + kurulum kolu (gen) icin var mi (OpsX legacy stop uygulama adiyla calisir)? */
@@ -466,9 +598,10 @@ async function envanterdeMi(host, gen, jvm) {
 }
 
 /**
- * SECIM ogelerini TAZE degerlendirmeyle dogrular: grup karari ayni mi (degilse BUTUN grup DUSTU), prod onayi,
- * kilitler (biri kilitliyse butun grup DUSTU), envanter (yalniz calisan kopya; yoksa YALNIZ o oge DUSTU).
- * Okuma hatasi firlatilir (cekirdek yeniden dener). Donus: true (dogrulandi) ya da false.
+ * SECIM ogelerini TAZE degerlendirmeyle GRUP GRUP dogrular: grup karari ayni mi (degilse o grubun BUTUN ogeleri
+ * DUSTU), prod onayi, kilitler (biri kilitliyse o grubun butun ogeleri DUSTU), envanter (yalniz calisan kopya; yoksa
+ * YALNIZ o oge DUSTU). Bir grubun dusmesi otekilere dokunmaz (toplu is). Okuma hatasi firlatilir (cekirdek yeniden
+ * dener). Donus: true (dogrulandi) ya da false.
  */
 async function secimDogrula(is, og) {
   const liste = og.filter((o) => o.durum === SECIM);
@@ -482,55 +615,65 @@ async function secimDogrula(is, og) {
     await C.secimOkunamadi(is, liste, e);
     return false;
   }
-  if (!(await kiraYenile(is.id))) {
-    return false;
-  }
-  const ek0 = ekOku(liste[0]);
-  const dusur = async (neden) => {
-    for (const o of liste) {
-      await ogeDurum(o.id, [SECIM], 'DUSTU', {
-        neden: M(`seçim doğrulamasında düştü: ${neden}; hiçbir JVM'e dokunulmadı`, 1000)
-      });
-    }
-    return true;
-  };
-  const f = kararFarki(a, ek0.anahtar, og, ek0.prod);
-  if (f.neden) {
-    return dusur(f.neden);
-  }
-  if (ek0.prod && ek0.prodOnay !== true) {
-    return dusur('prod onayı yok');
-  }
-  for (const o of liste) {
-    const kilit = await kilitOku(o, is.id);
-    if (kilit) {
-      return dusur(`${o.host}/${o.jvm}: ${kilit}`);
-    }
-  }
   const byHost = new Map((a.hosts || []).map((h) => [h.host, h]));
-  const onceki = {};
-  for (const c of f.g.copies) {
-    const h = byHost.get(c.host);
-    onceki[c.host] = h?.loadedAt == null ? null : h.loadedAt;
-  }
-  for (const o of liste) {
-    const ek = ekOku(o);
-    if (o.eylem === EYLEM.DURDUR && !(await envanterdeMi(o.host, o.gen, o.jvm))) {
-      await ogeDurum(o.id, [SECIM], 'DUSTU', {
-        neden: M(
-          `OpsX envanterinde yok: ${o.host} JBoss ${o.gen} kurulumunda "${o.jvm}" uygulama satırı yok — OpsX durdurma uygulama adıyla çalışır; bu kopya plandan düştü (JVM'e dokunulmadı)`,
-          1000
-        )
-      });
+  const tumGrup = gruplaraBol(og);
+  for (const [anahtar, grupListe] of gruplaraBol(liste)) {
+    if (!(await kiraYenile(is.id))) {
+      return false;
+    }
+    const ek0 = ekOku(grupListe[0]);
+    const dusur = async (neden) => {
+      for (const o of grupListe) {
+        await ogeDurum(o.id, [SECIM], 'DUSTU', {
+          neden: M(`seçim doğrulamasında düştü: ${neden}; hiçbir JVM'e dokunulmadı`, 1000)
+        });
+      }
+    };
+    const f = kararFarki(a, anahtar, tumGrup.get(anahtar) || [], ek0.prod);
+    if (f.neden) {
+      await dusur(f.neden);
       continue;
     }
-    await ogeDurum(o.id, [SECIM], 'ADAY', {
-      ek: ekYaz({
-        ...ek,
-        application: o.eylem === EYLEM.DURDUR ? o.jvm : null,
-        oncekiYukleme: onceki
-      })
-    });
+    if (ek0.prod && ek0.prodOnay !== true) {
+      await dusur('prod onayı yok');
+      continue;
+    }
+    let kilitli = null;
+    for (const o of grupListe) {
+      const kilit = await kilitOku(o, is.id);
+      if (kilit) {
+        kilitli = `${o.host}/${o.jvm}: ${kilit}`;
+        break;
+      }
+    }
+    if (kilitli) {
+      await dusur(kilitli);
+      continue;
+    }
+    const onceki = {};
+    for (const c of f.g.copies) {
+      const h = byHost.get(c.host);
+      onceki[c.host] = h?.loadedAt == null ? null : h.loadedAt;
+    }
+    for (const o of grupListe) {
+      const ek = ekOku(o);
+      if (o.eylem === EYLEM.DURDUR && !(await envanterdeMi(o.host, o.gen, o.jvm))) {
+        await ogeDurum(o.id, [SECIM], 'DUSTU', {
+          neden: M(
+            `OpsX envanterinde yok: ${o.host} JBoss ${o.gen} kurulumunda "${o.jvm}" uygulama satırı yok — OpsX durdurma uygulama adıyla çalışır; bu kopya plandan düştü (JVM'e dokunulmadı)`,
+            1000
+          )
+        });
+        continue;
+      }
+      await ogeDurum(o.id, [SECIM], 'ADAY', {
+        ek: ekYaz({
+          ...ek,
+          application: o.eylem === EYLEM.DURDUR ? o.jvm : null,
+          oncekiYukleme: onceki
+        })
+      });
+    }
   }
   await C.secimHatasiTemizle(is);
   return true;
@@ -551,14 +694,17 @@ async function taramaBaslat(is, hostlar, op) {
   );
 }
 
-/** Onizleme taramasi bitti: grubun TUM sunuculari yuklendi mi, karar yeni taramayla ayni mi? */
+/**
+ * Onizleme taramasi bitti: her grup icin grubun TUM sunuculari yuklendi mi, karar yeni taramayla ayni mi? Bir grup
+ * duserse yalniz o grubun ogeleri DUSTU (oteki gruplar planda kalir).
+ */
 async function onizlemeIsle(is, liste, st) {
   const result = taramaSonucu(st);
   if (_d.onbellekSil) {
     _d.onbellekSil();
   }
-  const dus = async (neden) => {
-    for (const o of liste) {
+  const dus = async (ogeListesi, neden) => {
+    for (const o of ogeListesi) {
       await ogeDurum(o.id, ['PLANLANIYOR'], 'DUSTU', {
         neden: M(`önizlemede düştü: ${neden}`, 1000)
       });
@@ -567,35 +713,44 @@ async function onizlemeIsle(is, liste, st) {
   const jobId = liste[0].plan_job_id;
   if (!result) {
     return dus(
+      liste,
       `tarama işi #${jobId} ${st.status}; sonuç (set_stats) okunamadı — AWX'ten kontrol edin`
     );
   }
   const a = await _d.getAssessment(true);
   const byHost = new Map((a.hosts || []).map((h) => [h.host, h]));
-  const ek0 = ekOku(liste[0]);
-  for (const host of ek0.hostlar || []) {
-    const yk = yuklemeKaniti(result, byHost.get(host), host, ek0.oncekiYukleme?.[host] ?? null);
-    if (yk) {
-      return dus(
-        `önizleme taraması ${host} sunucusunu yüklemedi: ${yk} — grup kararı taze veriyle verilemedi`
-      );
+  const tumGrup = gruplaraBol(await ogeler(is.id));
+  for (const [anahtar, grupListe] of gruplaraBol(liste)) {
+    const ek0 = ekOku(grupListe[0]);
+    let yuklenmedi = null;
+    for (const host of ek0.hostlar || []) {
+      const yk = yuklemeKaniti(result, byHost.get(host), host, ek0.oncekiYukleme?.[host] ?? null);
+      if (yk) {
+        yuklenmedi = `önizleme taraması ${host} sunucusunu yüklemedi: ${yk} — grup kararı taze veriyle verilemedi`;
+        break;
+      }
     }
-  }
-  const f = kararFarki(a, ek0.anahtar, await ogeler(is.id), ek0.prod);
-  if (f.neden) {
-    return dus(f.neden);
-  }
-  for (const o of liste) {
-    const c = f.g.copies.find((x) => x.host === o.host);
-    await ogeDurum(o.id, ['PLANLANIYOR'], 'PLAN_GECTI', {
-      neden: 'önizleme: karar yeni taramayla doğrulandı',
-      ek: ekYaz({
-        ...ekOku(o),
-        autoStart: c?.autoStart || 'unknown',
-        trafik: c?.trafik || null,
-        loadedAt: byHost.get(o.host)?.loadedAt ?? null
-      })
-    });
+    if (yuklenmedi) {
+      await dus(grupListe, yuklenmedi);
+      continue;
+    }
+    const f = kararFarki(a, anahtar, tumGrup.get(anahtar) || [], ek0.prod);
+    if (f.neden) {
+      await dus(grupListe, f.neden);
+      continue;
+    }
+    for (const o of grupListe) {
+      const c = f.g.copies.find((x) => x.host === o.host);
+      await ogeDurum(o.id, ['PLANLANIYOR'], 'PLAN_GECTI', {
+        neden: 'önizleme: karar yeni taramayla doğrulandı',
+        ek: ekYaz({
+          ...ekOku(o),
+          autoStart: c?.autoStart || 'unknown',
+          trafik: c?.trafik || null,
+          loadedAt: byHost.get(o.host)?.loadedAt ?? null
+        })
+      });
+    }
   }
 }
 
@@ -647,8 +802,9 @@ async function planIlerlet(is, og, iptalMi) {
   if (!r.rowCount) {
     return;
   }
-  // Karar grubun TUM kopyalarina bakar (dokunulmayanlar dahil): hepsi yeniden taranir.
-  const hostlar = ekOku(aday[0]).hostlar || [...new Set(aday.map((o) => o.host))];
+  // Karar her grubun TUM kopyalarina bakar (dokunulmayanlar dahil): secilen gruplarin butun sunuculari TEK taramada
+  // yeniden taranir (toplu iste gruplarin birlesimi).
+  const hostlar = [...new Set(aday.flatMap((o) => ekOku(o).hostlar || [o.host]))];
   try {
     const t = await taramaBaslat(is, hostlar, 'kopya_kapat_onizleme');
     await db().query(
@@ -663,7 +819,10 @@ async function planIlerlet(is, og, iptalMi) {
   }
 }
 
-/** POST /kopya-kapat/:id/onayla { confirmed, prodOnay?, onayAdi? }: prod'da kutu + ad YENIDEN istenir. */
+/**
+ * POST /kopya-kapat/:id/onayla { confirmed, prodOnay?, onayAdi? }: prod'da kutu + ad (toplu iste "<n> PROD GRUP")
+ * YENIDEN istenir. Karar grup grup taze veriyle yeniden bakilir; degisen grup DUSTU, oteki gruplar uygulanir.
+ */
 async function onayla(req, id, { prodOnay = false, onayAdi = null } = {}) {
   const { kim, a, gecen } = await C.onayHazirla(req, id, async () => {
     // Durdurulacak kopya varsa: AWX legacy sablonu Limit'i kabul etmiyorsa (yutarsa stop TUM envanterde kosar)
@@ -676,54 +835,100 @@ async function onayla(req, id, { prodOnay = false, onayAdi = null } = {}) {
   if (!gecen.length) {
     return C.onayBitir(req, id, kim, 0, 'Onay anında işlenecek kopya kalmadı.');
   }
-  const ek0 = ekOku(gecen[0]);
-  if (ek0.prod) {
-    prodKapisi(ek0.app, prodOnay, onayAdi);
-  }
-  const f = kararFarki(a, ek0.anahtar, await ogeler(id), ek0.prod);
-  if (f.neden) {
-    for (const o of gecen) {
-      await ogeDurum(o.id, ['PLAN_GECTI'], 'DUSTU', {
-        neden: M(`onay anında: ${f.neden}; hiçbir JVM'e dokunulmadı`, 1000)
-      });
+  const gecenGrup = gruplaraBol(gecen);
+  const toplu = gecen.some((o) => ekOku(o).toplu === true);
+  const prodEkler = [...gecenGrup.values()].map((l) => ekOku(l[0])).filter((e) => e.prod);
+  if (toplu) {
+    if (prodEkler.length) {
+      topluProdKapisi(
+        prodEkler.map((e) => e.app),
+        prodOnay,
+        onayAdi
+      );
     }
+  } else if (prodEkler.length) {
+    prodKapisi(prodEkler[0].app, prodOnay, onayAdi);
+  }
+  const tumGrup = gruplaraBol(await ogeler(id));
+  let kalan = 0;
+  const kalanProdHost = new Set();
+  const kalanProdApp = [];
+  for (const [anahtar, l] of gecenGrup) {
+    const ek0 = ekOku(l[0]);
+    const f = kararFarki(a, anahtar, tumGrup.get(anahtar) || [], ek0.prod);
+    if (f.neden) {
+      for (const o of l) {
+        await ogeDurum(o.id, ['PLAN_GECTI'], 'DUSTU', {
+          neden: M(`onay anında: ${f.neden}; hiçbir JVM'e dokunulmadı`, 1000)
+        });
+      }
+      continue;
+    }
+    kalan += l.length;
+    if (ek0.prod) {
+      kalanProdApp.push(ek0.app);
+      for (const o of l) {
+        kalanProdHost.add(o.host);
+      }
+    }
+  }
+  if (!kalan) {
     return C.onayBitir(
       req,
       id,
       kim,
       0,
-      "Onay anında grup kararı değişti — hiçbir JVM'e dokunulmadı (nedeni tabloda)."
+      toplu
+        ? "Onay anında seçilen grupların hepsinin kararı değişti — hiçbir JVM'e dokunulmadı (nedeni tabloda)."
+        : "Onay anında grup kararı değişti — hiçbir JVM'e dokunulmadı (nedeni tabloda)."
     );
   }
-  return C.onayBitir(
-    req,
-    id,
-    kim,
-    gecen.length,
-    '',
-    ek0.prod
-      ? { prodOnay: true, onayAdi: ek0.app, prodHostlar: [...new Set(gecen.map((o) => o.host))] }
-      : {}
-  );
+  let prodDenetim = {};
+  if (kalanProdApp.length) {
+    prodDenetim = toplu
+      ? {
+          prodOnay: true,
+          onayAdi: topluProdIfadesi(prodEkler.length),
+          prodApps: kalanProdApp,
+          prodHostlar: [...kalanProdHost]
+        }
+      : { prodOnay: true, onayAdi: kalanProdApp[0], prodHostlar: [...kalanProdHost] };
+  }
+  return C.onayBitir(req, id, kim, kalan, '', prodDenetim);
 }
 
 // ── UYGULAMA (tek tek) ───────────────────────────────────────────────────────────────────────────
 
-/** Grubun (bir is = bir grup) BEKLEYEN ogeleri atlanir. */
-async function kalanlariAtla(is, neden) {
+/**
+ * o'nun kopya grubunun BEKLEYEN ogeleri atlanir (grup butun islenir). Toplu iste (2026-12-16, kullanici: "o grup
+ * atlanir, devam") oteki gruplarin bekleyenlerine DOKUNULMAZ; sira sonraki gruba gecer. Tek grup isinde bu, isin
+ * bekleyenlerinin hepsidir (onceki davranis).
+ */
+async function kalanlariAtla(is, neden, o) {
+  const anahtar = grupAnahtari(o);
+  const bekleyen = (await ogeler(is.id)).filter(
+    (x) => x.durum === 'BEKLIYOR' && grupAnahtari(x) === anahtar
+  );
+  for (const x of bekleyen) {
+    await ogeDurum(x.id, ['BEKLIYOR'], 'ATLANDI', { neden: M(`atlandı: ${neden}`, 1000) });
+  }
+}
+
+/** ISIN butun bekleyenleri atlanir (yalniz sonucu bilinmeyen iste: topluDurdur; gruplar dahil HEPSI durur). */
+async function isinKalanlariniAtla(is, neden) {
   await db().query(
     `UPDATE server_hub_toplu_ogeler SET durum = 'ATLANDI', neden = $2, bitis_at = SYSUTCDATETIME() WHERE is_id = $1 AND durum = 'BEKLIYOR'`,
     [is.id, M(`atlandı: ${neden}`, 1000)]
   );
 }
 
-/** Sonucu bilinmeyen is: bekleyenler ATLANDI, is hatasi yazilir (is BITTI_HATALI biter). */
+/** Sonucu bilinmeyen is: bekleyenler (BUTUN gruplar) ATLANDI, is hatasi yazilir (is BITTI_HATALI biter). */
 async function topluDurdur(is, o, neden) {
   const metin = M(
     `iş durduruldu: ${o.host}/${o.jvm} ${neden} — sonucu AWX'ten kontrol edin, sunucuyu yeniden tarayın`,
     900
   );
-  await kalanlariAtla(is, metin);
+  await isinKalanlariniAtla(is, metin);
   await db().query(`UPDATE server_hub_toplu_isler SET hata = $2 WHERE id = $1`, [is.id, metin]);
 }
 
@@ -737,7 +942,7 @@ async function fixBaslat(is, o, ek, eski) {
   const fail = async (neden, atlat) => {
     await ogeDurum(o.id, [eski], 'FAIL', { neden: M(neden, 1000), ek: ekYaz(ek) });
     if (atlat) {
-      await kalanlariAtla(is, `${o.host}/${o.jvm}: ${neden}`);
+      await kalanlariAtla(is, `${o.host}/${o.jvm}: ${neden}`, o);
     }
   };
   // Durdurulan kopyada tarama hala "calisiyor" der (durdurma taramaya yazmaz): yalniz calisma / "zaten" dallari
@@ -853,7 +1058,8 @@ async function durdurmaIsle(is, o) {
     });
     await kalanlariAtla(
       is,
-      `${o.host}/${o.jvm} durdurulamadı — grubun kalan kopyaları korunmak için çalıştırılmadı`
+      `${o.host}/${o.jvm} durdurulamadı — grubun kalan kopyaları korunmak için çalıştırılmadı`,
+      o
     );
     return;
   }
@@ -920,7 +1126,7 @@ async function fixIsle(is, o) {
     }
     await ogeDurum(o.id, ['AS_KAPATILIYOR'], 'FAIL', { neden: M(neden, 1000), ek: ekYaz(ek) });
     if (calisiyor || durdurulan) {
-      await kalanlariAtla(is, `${o.host}/${o.jvm}: ${M(neden, 300)}`);
+      await kalanlariAtla(is, `${o.host}/${o.jvm}: ${M(neden, 300)}`, o);
     }
     return;
   }
@@ -956,7 +1162,8 @@ async function taramaIsle(is, o) {
     if (ok && durdurulan) {
       await kalanlariAtla(
         is,
-        `${o.host}/${o.jvm} durduruldu ama doğrulanamadı (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`
+        `${o.host}/${o.jvm} durduruldu ama doğrulanamadı (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`,
+        o
       );
     }
   };
@@ -1061,7 +1268,8 @@ async function ogeBaslat(is, o) {
     if (grup) {
       await kalanlariAtla(
         is,
-        `${o.host}/${o.jvm} işlenmedi (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`
+        `${o.host}/${o.jvm} işlenmedi (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`,
+        o
       );
     }
   };
@@ -1171,7 +1379,7 @@ async function ogeBaslat(is, o) {
       ),
       ek: ekYaz(ekBas)
     });
-    await kalanlariAtla(is, `${o.host}/${o.jvm} durdurulamadı (${M(mesaj, 200)})`);
+    await kalanlariAtla(is, `${o.host}/${o.jvm} durdurulamadı (${M(mesaj, 200)})`, o);
     return;
   }
   await ogeDurum(o.id, ['DURDURULUYOR'], 'DURDURULUYOR', {
@@ -1239,6 +1447,8 @@ function ogeSatiri(r) {
     eylem: r.eylem,
     durum: r.durum,
     neden: r.neden || null,
+    anahtar: ek.anahtar || null,
+    app: ek.app || null,
     autoStart: ek.autoStart || null,
     trafik: ek.trafik || null,
     planJobId: r.plan_job_id || null,
@@ -1253,21 +1463,29 @@ function ogeSatiri(r) {
   };
 }
 
+/**
+ * Is detayi: gruplar (oge sirasiyla; toplu iste birden cok) + ogeler (her ogede anahtar / app). grup: tek grup
+ * isinde o grup (satir dugmesi ekrani), toplu iste null.
+ */
 function isDetay(is, og) {
-  const ek0 = og.length ? ekOku(og[0]) : {};
+  const gruplar = [...gruplaraBol(og).values()].map((l) => {
+    const ek0 = ekOku(l[0]);
+    return {
+      anahtar: ek0.anahtar || null,
+      app: ek0.app || null,
+      env: ek0.env || null,
+      gen: l[0].gen,
+      prod: !!ek0.prod,
+      planlanan: ek0.planlanan || null,
+      dokunulmaz: Array.isArray(ek0.dokunulmaz) ? ek0.dokunulmaz : []
+    };
+  });
+  const toplu = og.some((o) => ekOku(o).toplu === true);
   return {
     is: isSatiri(is),
-    grup: og.length
-      ? {
-          anahtar: ek0.anahtar || null,
-          app: ek0.app || null,
-          env: ek0.env || null,
-          gen: og[0].gen,
-          prod: !!ek0.prod,
-          planlanan: ek0.planlanan || null,
-          dokunulmaz: Array.isArray(ek0.dokunulmaz) ? ek0.dokunulmaz : []
-        }
-      : null,
+    toplu,
+    grup: !toplu && gruplar.length === 1 ? gruplar[0] : null,
+    gruplar,
     ogeler: og.map(ogeSatiri)
   };
 }

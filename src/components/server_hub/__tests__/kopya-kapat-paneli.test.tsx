@@ -13,6 +13,12 @@
 //   KKP9 saf yardımcılar: trafikMetni, trafikOzeti, prodOnayEngeli, sonucOzeti, sonucTonu, kopyaProdRedMi
 //   KKP10 sonuç kutusu: yalnız atlanan / düşen ile biten iş uyarı tonunda ve "hâlâ çalışan kopya olabilir" der;
 //         kapanmadı kırmızı (KKP3: durdurulacak kopyada ölçüm yoksa hücre "ölçülemedi")
+//   KKP11 (2026-12-16) toplu önizleme: grup başına plan tablosu, toplam özet, prod grup varsa kutu + "1 PROD GRUP"
+//         elle (uygulama adı kabul edilmez); kopyaKapatOlustur anahtar DİZİSİ ile çağrılır
+//   KKP13 toplu oluşturmada sunucu farklı sayıda PROD grup saydı (ekran listesi bayat): pencere sunucunun sayısıyla
+//         ("2 PROD GRUP") yeniden açılır, ekranın sayısı ("1 PROD GRUP") artık kabul edilmez
+//   KKP12 toplu iş PLAN_HAZIR: Uygulama kolonu, tüm grupların dokunulmazları; onayda ifade yalnız plandan GEÇEN prod
+//         grupları sayar (prod grubu düştüyse kutu / ifade istenmez)
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -32,6 +38,8 @@ vi.mock('@/api/serverHubApi', async (orig) => ({
 
 import KopyaKapatPaneli, {
   KOPYA_PROD_ONAY_METNI,
+  KOPYA_TOPLU_PROD_ONAY_METNI,
+  topluProdIfadesi,
   kopyaProdRedMi,
   sonucOzeti,
   sonucTonu,
@@ -513,6 +521,10 @@ describe('Kopya kapatma paneli', () => {
     expect(prodOnayEngeli(true, false, 'PAY', 'PAY')).toBe('Prod onayını işaretleyin');
     expect(prodOnayEngeli(true, true, 'PAY', 'Pay')).toBe('Uygulama adını birebir yazın');
     expect(prodOnayEngeli(true, true, 'PAY', 'PAY')).toBeUndefined();
+    expect(prodOnayEngeli(true, true, '1 PROD GRUP', '1', true)).toBe(
+      'Onay ifadesini birebir yazın'
+    );
+    expect(prodOnayEngeli(true, true, '1 PROD GRUP', '1 PROD GRUP', true)).toBeUndefined();
     expect(prodOnayEngeli(true, true, undefined, '')).toBeUndefined();
     // ad bilinmiyorsa boş yazım "eşleşmiş" sayılmaz
     expect(prodOnayEngeli(true, true, '', '')).toMatch(/bilinmiyor/);
@@ -537,5 +549,133 @@ describe('Kopya kapatma paneli', () => {
     expect(kopyaProdRedMi(Object.assign(new Error('x'), { code: 'prod_onay' }))).toBe(true);
     expect(kopyaProdRedMi({ code: 'karar_pasif' })).toBe(false);
     expect(kopyaProdRedMi(undefined)).toBe(false);
+  });
+
+  it('KKP11 toplu önizleme: grup tabloları, özet, "1 PROD GRUP" elle, anahtar dizisi gider', async () => {
+    m.kopyaKapatOlustur.mockResolvedValue({ ok: true, id: 9, adet: 4, prod: true, gruplar: 2 });
+    const crm = { ...grupYap('PROD'), anahtar: 'PROD|7|crm', app: 'CRM' };
+    render(
+      <KopyaKapatPaneli {...props} grup={null} topluGruplar={[grupYap('TEST'), crm]} isId={null} />
+    );
+    expect(screen.getAllByTestId('kk-toplu-grup')).toHaveLength(2);
+    expect(screen.getAllByTestId('kk-plan')).toHaveLength(2);
+    expect(screen.getByTestId('kk-toplu-ozet').textContent).toMatch(
+      /2 grup: durdurulacak 2, yalnız\s+auto-start kapatılacak 2, dokunulmaz 2 kopya · 1 PROD grup/
+    );
+    expect(screen.getByText(/seçilen uygulamaların o ortamlarda HİÇBİR kopyası/)).toBeTruthy();
+    expect(screen.getByText(/yalnız o grubun kalan\s+kopyaları atlanır/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Planla — önizleme taraması \(2 grup, 4 JVM\)/ })
+    );
+    const p = await screen.findByRole('dialog');
+    expect(within(p).getByTestId('kk-onay-kapsam').querySelectorAll('li')).toHaveLength(4);
+    const dugme = within(p).getByRole('button', { name: 'Planla' }) as HTMLButtonElement;
+    const ifade = within(p).getByLabelText(/ifadeyi elle, birebir yazın/);
+    fireEvent.click(within(p).getByLabelText(KOPYA_TOPLU_PROD_ONAY_METNI));
+    for (const yanlis of ['CRM', 'PAY', '1 prod grup', '2 PROD GRUP']) {
+      fireEvent.change(ifade, { target: { value: yanlis } });
+      expect(dugme.disabled).toBe(true);
+    }
+    expect(dugme.title).toBe('Onay ifadesini birebir yazın');
+    expect(within(p).getByTestId('kk-toplu-prod-sayisi').textContent).toBe(
+      'Kapsamda 1 PROD grup var.'
+    );
+    fireEvent.change(ifade, { target: { value: topluProdIfadesi(1) } });
+    expect(dugme.disabled).toBe(false);
+    fireEvent.click(dugme);
+    await waitFor(() => expect(m.kopyaKapatOlustur).toHaveBeenCalledTimes(1));
+    expect(m.kopyaKapatOlustur.mock.calls[0]).toEqual([
+      ['TEST|7|pay', 'PROD|7|crm'],
+      { prodOnay: true, onayAdi: '1 PROD GRUP' }
+    ]);
+    await waitFor(() => expect(props.onIsAcildi).toHaveBeenCalledWith(9));
+  });
+
+  it('KKP12 toplu iş: Uygulama kolonu; onay ifadesi yalnız plandan geçen prod grupları sayar', async () => {
+    const crm = { ...grupOzeti(true), anahtar: 'PROD|7|crm', app: 'CRM' };
+    const ogeler = (crmDurum: ShKopyaKapatOge['durum']) => [
+      oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'PLAN_GECTI', { anahtar: 'TEST|7|pay', app: 'PAY' }),
+      oge(2, 'ORNK05', 'DURDUR_VE_KAPAT', crmDurum, { anahtar: 'PROD|7|crm', app: 'CRM' })
+    ];
+    const yanit = (crmDurum: ShKopyaKapatOge['durum']) => ({
+      ok: true,
+      is: isSatiri('PLAN_HAZIR'),
+      toplu: true,
+      grup: null,
+      gruplar: [grupOzeti(false), crm],
+      ogeler: ogeler(crmDurum)
+    });
+    m.kopyaKapatDurum.mockResolvedValue(yanit('PLAN_GECTI'));
+    m.kopyaKapatOnayla.mockResolvedValue({ ok: true, id: 9, adet: 2 });
+    const { unmount } = render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
+    const onay = await screen.findByRole('button', { name: 'Onayla ve uygula (2 JVM)' });
+    const tablo = screen.getByTestId('kk-ogeler');
+    expect(within(tablo).getByRole('columnheader', { name: 'Uygulama' })).toBeTruthy();
+    expect(within(tablo).getAllByRole('row')[2].textContent).toMatch(/CRM.*ORNK05/);
+    expect(screen.getByTestId('kk-dokunulmaz').textContent).toMatch(/PAY: ORNK03.*CRM: ORNK03/);
+    expect(screen.getByTestId('kk-is-durumu').textContent).toMatch(/PROD/);
+    fireEvent.click(onay);
+    let p = await screen.findByRole('dialog');
+    fireEvent.click(within(p).getByLabelText(KOPYA_TOPLU_PROD_ONAY_METNI));
+    fireEvent.change(within(p).getByLabelText(/ifadeyi elle, birebir yazın/), {
+      target: { value: '1 PROD GRUP' }
+    });
+    fireEvent.click(within(p).getByRole('button', { name: 'Onayla ve uygula' }));
+    await waitFor(() =>
+      expect(m.kopyaKapatOnayla).toHaveBeenCalledWith(9, { prodOnay: true, onayAdi: '1 PROD GRUP' })
+    );
+    unmount();
+    // prod grubu plandan düştü: sunucu ifade istemez, pencere de istemez
+    m.kopyaKapatOnayla.mockClear();
+    m.kopyaKapatDurum.mockResolvedValue(yanit('DUSTU'));
+    render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Onayla ve uygula (1 JVM)' }));
+    p = await screen.findByRole('dialog');
+    expect(within(p).queryByLabelText(KOPYA_TOPLU_PROD_ONAY_METNI)).toBeNull();
+    expect(within(p).queryByRole('textbox')).toBeNull();
+    fireEvent.click(within(p).getByRole('button', { name: 'Onayla ve uygula' }));
+    await waitFor(() => expect(m.kopyaKapatOnayla).toHaveBeenCalledWith(9, undefined));
+  });
+
+  it('KKP13 toplu oluşturma: sunucu başka PROD sayısı döndü, pencere sunucunun ifadesini ister', async () => {
+    m.kopyaKapatOlustur
+      .mockResolvedValueOnce({
+        ok: false,
+        code: 'prod_ad',
+        message: 'Toplu prod onayı için "2 PROD GRUP" birebir yazılmalı',
+        prodGrupSayisi: 2
+      })
+      .mockResolvedValueOnce({ ok: true, id: 9, adet: 4, prod: true, gruplar: 2 });
+    const crm = { ...grupYap('PROD'), anahtar: 'PROD|7|crm', app: 'CRM' };
+    render(
+      <KopyaKapatPaneli {...props} grup={null} topluGruplar={[grupYap('TEST'), crm]} isId={null} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Planla — önizleme taraması/ }));
+    let p = await screen.findByRole('dialog');
+    fireEvent.click(within(p).getByLabelText(KOPYA_TOPLU_PROD_ONAY_METNI));
+    fireEvent.change(within(p).getByLabelText(/ifadeyi elle, birebir yazın/), {
+      target: { value: '1 PROD GRUP' }
+    });
+    fireEvent.click(within(p).getByRole('button', { name: 'Planla' }));
+    await waitFor(() => expect(m.kopyaKapatOlustur).toHaveBeenCalledTimes(1));
+    p = await screen.findByRole('dialog');
+    expect(p.textContent).toMatch(/Sunucu prod onayını reddetti: .*"2 PROD GRUP"/);
+    expect(within(p).getByTestId('kk-toplu-prod-sayisi').textContent).toBe(
+      'Kapsamda 2 PROD grup var.'
+    );
+    const dugme = within(p).getByRole('button', { name: 'Planla' }) as HTMLButtonElement;
+    fireEvent.click(within(p).getByLabelText(KOPYA_TOPLU_PROD_ONAY_METNI));
+    const ifade = within(p).getByLabelText(/ifadeyi elle, birebir yazın/);
+    fireEvent.change(ifade, { target: { value: '1 PROD GRUP' } });
+    expect(dugme.disabled).toBe(true);
+    fireEvent.change(ifade, { target: { value: '2 PROD GRUP' } });
+    expect(dugme.disabled).toBe(false);
+    fireEvent.click(dugme);
+    await waitFor(() => expect(m.kopyaKapatOlustur).toHaveBeenCalledTimes(2));
+    expect(m.kopyaKapatOlustur.mock.calls[1][1]).toEqual({
+      prodOnay: true,
+      onayAdi: '2 PROD GRUP'
+    });
+    await waitFor(() => expect(props.onIsAcildi).toHaveBeenCalledWith(9));
   });
 });

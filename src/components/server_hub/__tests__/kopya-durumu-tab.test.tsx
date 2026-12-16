@@ -14,6 +14,9 @@
 //        neden (ipucu ve satırda), YOK / karar yok → düğme yok; saf kapatDugmesi
 //   KDT10 aktif kopya kapatma işi: bütün satır düğmeleri pasif ("iş #n sürüyor"), iş paneli açık
 //   KDT11 UYGUN düğme önizleme panelini açar (plan tablosu); Kapat paneli kapatır
+//   KDT12 (2026-12-16) toplu: yalnız UYGUN satırda seçim kutusu; çubuk seçili grup / JVM / prod sayar; "Uygunların
+//         hepsini seç" süzülmüş satırları seçer; toplu düğme toplu paneli açar; JVM tavanı ve aktif iş düğmeyi kapatır;
+//         saf kdTopluSecim
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,7 +42,13 @@ vi.mock('@/components/server_hub/SunucuPaneli', () => ({
   default: ({ host }: { host: string }) => <div data-testid="sunucu-paneli">{host}</div>
 }));
 
-import KopyaDurumuTab, { kdSuz, kdCsv, kapatDugmesi } from '@/components/server_hub/KopyaDurumuTab';
+import KopyaDurumuTab, {
+  kdSuz,
+  kdCsv,
+  kapatDugmesi,
+  kdTopluSecim,
+  KK_TOPLU_JVM_AZAMI
+} from '@/components/server_hub/KopyaDurumuTab';
 import { SekmeKabi } from '@/components/server_hub/sekmeGorunurlugu';
 
 const kopya = (host: string, durum: ShKopya['durum'], ek: Partial<ShKopya> = {}): ShKopya => ({
@@ -474,5 +483,66 @@ describe('Kopya Durumu', () => {
     );
     fireEvent.click(within(panel).getByRole('button', { name: 'Kapat' }));
     expect(screen.queryByTestId('kopya-kapat-paneli')).toBeNull();
+  });
+
+  it('KDT12 toplu seçim: kutular, çubuk, hepsini seç, toplu panel, tavan ve aktif iş', async () => {
+    const payK = { ...PAY, kapat: { ...kapatKarari('UYGUN', 1), prod: true } };
+    const sifK = { ...SIFIR, kapat: kapatKarari('UYGUN', 0) };
+    const eskiK = { ...ESKI, kapat: kapatKarari('PASIF', 0) };
+    m.kopyaDurumu.mockReset().mockResolvedValue({ ...yanit(), gruplar: [payK, eskiK, sifK, CRM] });
+    render(<KopyaDurumuTab />);
+    await screen.findAllByTestId('kopya-satiri');
+    fireEvent.click(screen.getByRole('button', { name: /^Hepsi/ }));
+    expect(screen.getAllByTestId('kk-sec')).toHaveLength(2);
+    const cubuk = screen.getByTestId('kk-toplu-cubuk');
+    const toplu = () => screen.getByTestId('kk-toplu-dugme') as HTMLButtonElement;
+    expect(toplu().disabled).toBe(true);
+    expect(toplu().title).toBe('Önce tablodan en az bir grup seçin.');
+    fireEvent.click(screen.getByRole('checkbox', { name: /PAY \(PROD, JBoss 7\)/ }));
+    expect(cubuk.textContent).toMatch(/seçili 1 grup · 1 \/ 20 JVM · 1 PROD grup/);
+    fireEvent.click(within(cubuk).getByRole('button', { name: /Uygunların hepsini seç \(2\)/ }));
+    expect(cubuk.textContent).toMatch(/seçili 2 grup · 2 \/ 20 JVM/);
+    // süzgeç: yalnız ekrandaki satırlar sayılır
+    fireEvent.change(screen.getByLabelText('Ortam'), { target: { value: 'TEST' } });
+    expect(screen.getByTestId('kk-toplu-cubuk').textContent).toMatch(/seçili 1 grup/);
+    fireEvent.change(screen.getByLabelText('Ortam'), { target: { value: 'all' } });
+    expect(toplu().disabled).toBe(false);
+    fireEvent.click(toplu());
+    const panel = screen.getByTestId('kopya-kapat-paneli');
+    expect(within(panel).getAllByTestId('kk-toplu-grup')).toHaveLength(2);
+    expect(within(panel).getByRole('heading').textContent).toMatch(
+      /Toplu durdur \+ auto-start kapat — 2 grup \(PAY, SIF\)/
+    );
+    fireEvent.click(within(panel).getByRole('button', { name: 'Kapat' }));
+    expect(screen.queryByTestId('kopya-kapat-paneli')).toBeNull();
+    fireEvent.click(
+      within(screen.getByTestId('kk-toplu-cubuk')).getByRole('button', { name: 'Seçimi temizle' })
+    );
+    expect(screen.getByTestId('kk-toplu-cubuk').textContent).toMatch(/seçili 0 grup/);
+    // saf: tavan, aktif iş, PASIF satır seçime girmez
+    const cok = {
+      ...payK,
+      kapat: {
+        ...payK.kapat,
+        ogeler: Array.from({ length: KK_TOPLU_JVM_AZAMI + 1 }, (_, i) => ({
+          ...payK.kapat.ogeler[0],
+          host: `H${i}`
+        }))
+      }
+    };
+    const hepsi = new Set([cok.anahtar, sifK.anahtar, eskiK.anahtar]);
+    expect(kdTopluSecim([cok, sifK, eskiK], hepsi, null)).toMatchObject({
+      jvm: 22,
+      prod: 1,
+      engel: 'Tek işte en çok 20 JVM (22 seçildi): seçimi azaltın.'
+    });
+    expect(kdTopluSecim([cok, sifK, eskiK], hepsi, null).gruplar.map((g) => g.app)).toEqual([
+      'PAY',
+      'SIF'
+    ]);
+    expect(kdTopluSecim([sifK], new Set([sifK.anahtar]), 7).engel).toBe(
+      'Kopya kapatma işi #7 sürüyor; bitince yeniden deneyin.'
+    );
+    expect(kdTopluSecim([sifK], new Set([sifK.anahtar]), null).engel).toBeUndefined();
   });
 });

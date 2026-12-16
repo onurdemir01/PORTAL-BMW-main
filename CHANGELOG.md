@@ -4,6 +4,28 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Kopya Durumu toplu işlem, 2026-12-16)
+
+- **Kullanıcı isteği:** "Server Hub -> Kopya Durumu sayfasında toplu işlem yapabilmek istiyorum". Kararlar: işlem satır düğmesinin aynısı (durdur + auto-start kapat); PROD da girer; bir grup başarısızsa o grup atlanır, devam edilir.
+- **Ekran:**
+  - Sunucunun UYGUN dediği satırlarda seçim kutusu var. Üstteki çubuk seçili grup sayısını, toplam JVM'i (`n / 20`) ve PROD grup sayısını gösterir.
+  - "Uygunların hepsini seç" yalnız ekrandaki (süzülmüş) satırları seçer.
+  - "Toplu durdur + auto-start kapat" toplu paneli açar: grup başına plan tablosu ve toplam özet.
+- **Akış:** satır düğmesiyle aynı sıra izlenir: önizleme taraması → plan → onay → uygulama.
+  - Bütün grupların sunucuları tek taramada yeniden okunur.
+  - Kararı değişen grup plandan düşer; öteki gruplar devam eder.
+- **Sınırlar:**
+  - Tek işte en çok 20 JVM (sabit) ve 100 grup.
+  - Tür başına tek aktif iş kuralı aynen geçerli.
+- **PROD:** tek onay istenir: kırmızı kutu işaretlenir ve `<n> PROD GRUP` ifadesi elle yazılır. Sunucu bunu oluşturmada ve onayda doğrular; onayda yalnız plandan geçen prod gruplar sayılır.
+  - Ekranın listesi bayatsa ve sunucu farklı sayıda PROD grup sayarsa, pencere sunucunun saydığı ifadeyle yeniden açılır.
+- **Hata:**
+  - Bir grupta durdurma başarısızsa yalnız o grubun kalan kopyaları atlanır, sıra sonraki gruba geçer.
+  - Sonucu bilinmeyen bir AWX işi ise bütün işi durdurur.
+- **API:** `POST /api/server-hub/kopya-kapat` gövdesi `anahtarlar[]` kabul eder; `GET /kopya-kapat/:id` yanıtına `toplu` ve `gruplar` eklendi, öğelere `anahtar` ve `app` eklendi.
+- **Bekçi:** `server/server-hub/__tests__/kopya-kapat.test.js` KK28–KK33, `kopya-kapat-paneli.test.tsx` KKP11–KKP13, `kopya-durumu-tab.test.tsx` KDT12.
+- **Sahada doğrulanmadı.**
+
 ### Added (Noel teması + kar yağışı, 2026-12-16)
 
 - **Kullanıcı isteği:** "Noel'e özel hafif bir noel teması getirmeni ve üstten hafif bir kar yağışı eklemeni rica ediyorum".

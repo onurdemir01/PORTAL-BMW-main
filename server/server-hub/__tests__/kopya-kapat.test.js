@@ -20,6 +20,15 @@
 //   KK25 durdurulan kopyada auto-start istegi belirsiz: kilit durdurma isine dusmez, auto-start suresince kalir
 //   KK26 prod sinifi olusturmadan sonra degisti: onizleme / onay / oge oncesi dusurur
 //   KK27 plandaki kapali kopya is sirasinda baslatildi: kalanlar ATLANDI (grup butun)
+// TOPLU (2026-12-16, kullanici: "Kopya Durumu sayfasinda toplu islem yapabilmek istiyorum"; kararlar: PROD da girsin,
+// hata veren grup atlanir ve devam):
+//   KK28 govde anahtarlar[]: bos / tekrar / anahtar ile birlikte / uygun olmayan grup 400 (grup adiyla), is acilmaz;
+//        ogeler grup grup (grup icinde once durdurulacak), her ogede kendi grubu
+//   KK29 PROD tek onay: kutu + "<n> PROD GRUP" birebir, olusturmada VE onayda; onizleme gruplarin birlesik sunuculari
+//   KK30 bir grubun durdurmasi basarisiz: YALNIZ o grubun kalanlari ATLANDI, sonraki grup islenir
+//   KK31 sonucu bilinmeyen durdurma: BUTUN is durur (oteki grubun ogeleri de ATLANDI)
+//   KK32 toplam JVM tavani (KAPAT_MAX) toplu iste: 400 limit, is acilmaz
+//   KK33 onizlemede bir grubun karari degisti: yalniz o grup DUSTU, oteki onaylanir (prod onayi kalan gruba gore)
 'use strict';
 
 const { test: nodeTest, beforeEach } = require('node:test');
@@ -547,7 +556,10 @@ const sonLaunch = () => launchlar[launchlar.length - 1];
 
 /** Olustur + secim dogrulamasi + onizleme taramasi (tum grup sunuculari yuklenir) -> PLAN_HAZIR. */
 async function onizle(anahtar = CRM, govde = {}, { once } = {}) {
-  const r = await K.olustur(istek(), { anahtar, ...govde });
+  const r = await K.olustur(
+    istek(),
+    Array.isArray(anahtar) ? { anahtarlar: anahtar, ...govde } : { anahtar, ...govde }
+  );
   await K.tick();
   const l = sonLaunch();
   const hosts = l.ev.target_hosts.split(',');
@@ -1136,13 +1148,29 @@ test('KK22 HTTP: uclar, yanit sekilleri, confirmed sart', async () => {
     r = await cagir('/kopya-kapat');
     assert.deepEqual([r.body.aktif.id, r.body.son.length], [id, 1]);
     r = await cagir(`/kopya-kapat/${id}`);
-    assert.deepEqual(Object.keys(r.body).sort(), ['grup', 'is', 'ogeler', 'ok']);
+    assert.deepEqual(Object.keys(r.body).sort(), [
+      'grup',
+      'gruplar',
+      'is',
+      'ogeler',
+      'ok',
+      'toplu'
+    ]);
     assert.deepEqual(r.body.grup.app, 'crm');
+    // tek grup isi: toplu degil, gruplar tek ogeli ve grup ile ayni
+    assert.equal(r.body.toplu, false);
+    assert.deepEqual(r.body.gruplar, [r.body.grup]);
+    assert.deepEqual(
+      r.body.ogeler.map((o) => [o.anahtar, o.app]),
+      r.body.ogeler.map(() => [CRM, 'crm'])
+    );
     assert.deepEqual(
       r.body.grup.dokunulmaz.map((x) => x.host),
       ['APP03']
     );
     assert.deepEqual(Object.keys(r.body.ogeler[0]).sort(), [
+      'anahtar',
+      'app',
       'autoStart',
       'baslamaAt',
       'bitisAt',
@@ -1274,4 +1302,222 @@ test('KK27 plandaki kapali kopya is sirasinda baslatildi (grup hala azinlik): ka
   assert.match(oge('APP02', 'crm').neden, /grup kararı değişti: kopya şimdi çalışıyor/);
   assert.deepEqual([oge('APP04', 'crm').durum, oge('APP05', 'crm').durum], ['ATLANDI', 'ATLANDI']);
   assert.ok(!launchlar.some((l) => l.key === 'server_hub_fix'));
+});
+
+// ── TOPLU ───────────────────────────────────────────────────────────────────────────────────────────
+
+const TOPLU_PROD = { prodOnay: true, onayAdi: '1 PROD GRUP' };
+
+test('KK28 toplu olustur: govde kapilari, uygun olmayan grup adiyla 400; ogeler grup grup', async () => {
+  for (const govde of [
+    { anahtarlar: [] },
+    { anahtarlar: 'TEST|8|crm' },
+    { anahtarlar: [CRM, CRM] },
+    { anahtarlar: [CRM, ''] },
+    { anahtar: CRM, anahtarlar: [CRM] }
+  ]) {
+    await assert.rejects(K.olustur(istek(), govde), (e) => e.status === 400, JSON.stringify(govde));
+  }
+  await assert.rejects(
+    K.olustur(istek(), { anahtarlar: [CRM, 'TEST|8|cok'] }),
+    (e) => e.status === 400 && e.code === 'karar_yok' && /^cok \(TEST, JBoss 8\): /.test(e.message)
+  );
+  await assert.rejects(
+    K.olustur(istek(), { anahtarlar: [CRM, 'TEST|8|yok'] }),
+    (e) => e.status === 400 && e.code === 'grup_yok'
+  );
+  await assert.rejects(
+    K.olustur(istek(), { anahtarlar: [CRM], secim: [] }),
+    (e) => e.code === 'hedef_istemciden'
+  );
+  assert.equal(DB.isler.length, 0);
+  const r = await K.olustur(istek(), { anahtarlar: [CRM, PAY], ...TOPLU_PROD });
+  assert.deepEqual([r.adet, r.prod, r.gruplar], [6, true, 2]);
+  assert.deepEqual(
+    [...DB.ogeler]
+      .sort((a, b) => a.sira - b.sira)
+      .map((o) => `${o.host}:${o.eylem}:${JSON.parse(o.ek).app}`),
+    [
+      'APP01:DURDUR_VE_KAPAT:crm',
+      'APP02:YALNIZ_AUTOSTART_KAPAT:crm',
+      'APP04:YALNIZ_AUTOSTART_KAPAT:crm',
+      'PRD01:DURDUR_VE_KAPAT:pay',
+      'PRD02:YALNIZ_AUTOSTART_KAPAT:pay',
+      'PRD03:YALNIZ_AUTOSTART_KAPAT:pay'
+    ]
+  );
+  assert.deepEqual(
+    [
+      ek('APP01', 'crm').toplu,
+      ek('APP01', 'crm').prod,
+      ek('PRD01', 'pay').prod,
+      ek('PRD01', 'pay').env
+    ],
+    [true, false, true, 'PROD']
+  );
+  assert.deepEqual(
+    ek('PRD02', 'pay').hostlar,
+    ['PRD01', 'PRD02', 'PRD03'],
+    'her ogede kendi grubunun sunuculari'
+  );
+  assert.equal(oge('PRD01', 'pay').env, 'PROD');
+  const dn = denetimler.find((x) => x.op === 'kopya_kapat_olustur');
+  assert.deepEqual(
+    [dn.toplu, dn.apps, dn.prodApps, dn.onayAdi],
+    [true, ['crm', 'pay'], ['pay'], '1 PROD GRUP']
+  );
+});
+
+test('KK29 toplu PROD: tek onay "<n> PROD GRUP" olusturmada ve onayda; onizleme birlesik sunucular', async () => {
+  await assert.rejects(
+    K.olustur(istek(), { anahtarlar: [CRM, PAY] }),
+    (e) =>
+      e.status === 400 &&
+      e.code === 'prod_onay' &&
+      /1 PRODUCTION grup var \(pay\)/.test(e.message) &&
+      e.ek?.prodGrupSayisi === 1
+  );
+  for (const ad of ['pay', '1 prod grup', '2 PROD GRUP', ' 1 PROD GRUP', undefined]) {
+    await assert.rejects(
+      K.olustur(istek(), { anahtarlar: [CRM, PAY], prodOnay: true, onayAdi: ad }),
+      (e) => e.status === 400 && e.code === 'prod_ad' && e.ek?.prodGrupSayisi === 1,
+      String(ad)
+    );
+  }
+  // PROD'suz toplu: onay istenmez
+  const r0 = await K.olustur(istek(), { anahtarlar: [CRM] });
+  assert.equal(r0.prod, false);
+  DB.isler.length = 0;
+  DB.ogeler.length = 0;
+  const id = await onizle([CRM, PAY], TOPLU_PROD);
+  const tarama = launchlar.find((l) => l.detail?.op === 'kopya_kapat_onizleme');
+  assert.deepEqual(tarama.ev.target_hosts.split(',').sort(), [
+    'APP01',
+    'APP02',
+    'APP03',
+    'APP04',
+    'PRD01',
+    'PRD02',
+    'PRD03'
+  ]);
+  assert.equal(
+    launchlar.filter((l) => l.detail?.op === 'kopya_kapat_onizleme').length,
+    1,
+    'tek tarama'
+  );
+  assert.equal(sonIs().durum, 'PLAN_HAZIR');
+  assert.equal(DB.ogeler.filter((o) => o.durum === 'PLAN_GECTI').length, 6);
+  await assert.rejects(K.onayla(istek('mehmet'), id, {}), (e) => e.code === 'prod_onay');
+  await assert.rejects(
+    K.onayla(istek('mehmet'), id, { prodOnay: true, onayAdi: 'pay' }),
+    (e) => e.code === 'prod_ad'
+  );
+  assert.equal(sonIs().durum, 'PLAN_HAZIR');
+  await K.onayla(istek('mehmet'), id, TOPLU_PROD);
+  assert.equal(sonIs().durum, 'CALISIYOR');
+  const onay = denetimler.find((x) => x.op === 'kopya_kapat_onay');
+  assert.deepEqual(
+    [onay.adet, onay.onayAdi, onay.prodApps, onay.prodHostlar],
+    [6, '1 PROD GRUP', ['pay'], ['PRD01', 'PRD02', 'PRD03']]
+  );
+});
+
+test('KK30 toplu: bir grubun durdurmasi basarisiz -> yalniz o grubun kalanlari ATLANDI, sonraki grup islenir', async () => {
+  await onayli([CRM, PAY], TOPLU_PROD);
+  olaylar.length = 0;
+  await K.tick();
+  assert.deepEqual(olaylar, ['stop:APP01']);
+  await durdurmaBitir('NOT_STOPPED', 'KILL_FAIL');
+  assert.equal(oge('APP01', 'crm').durum, 'FAIL');
+  assert.deepEqual(
+    [oge('APP02', 'crm').durum, oge('APP04', 'crm').durum],
+    ['ATLANDI', 'ATLANDI'],
+    'CRM grubunun kalanlari'
+  );
+  assert.deepEqual(
+    ['PRD01', 'PRD02', 'PRD03'].map((h) => oge(h, 'pay').durum),
+    ['BEKLIYOR', 'BEKLIYOR', 'BEKLIYOR'],
+    'PAY grubuna dokunulmadi'
+  );
+  await K.tick();
+  assert.deepEqual(olaylar, ['stop:APP01', 'stop:PRD01'], 'sira sonraki gruba gecti');
+  assert.deepEqual(
+    [durdurmalar[1].host, durdurmalar[1].prodOnay, durdurmalar[1].application],
+    ['PRD01', true, 'pay']
+  );
+  await durdurmaBitir('STOPPED');
+  await fixBitir('OK');
+  await K.tick();
+  await fixBitir('OK');
+  await K.tick();
+  await fixBitir('OK');
+  await K.tick();
+  assert.deepEqual(
+    ['PRD01', 'PRD02', 'PRD03'].map((h) => oge(h, 'pay').durum),
+    ['KAPANDI', 'KAPANDI', 'KAPANDI']
+  );
+  assert.equal(sonIs().durum, 'BITTI_HATALI');
+  assert.equal(sonIs().ok_sayisi, 3);
+});
+
+test('KK31 toplu: sonucu bilinmeyen durdurma BUTUN isi durdurur (oteki grup da ATLANDI)', async () => {
+  durdurHata = (x) =>
+    x.host === 'APP01' ? { message: 'baglanti koptu', status: 502, belirsiz: true } : null;
+  await onayli([CRM, PAY], TOPLU_PROD);
+  await K.tick();
+  await K.tick();
+  await K.tick();
+  assert.equal(durdurmalar.length, 0);
+  assert.deepEqual(
+    ['PRD01', 'PRD02', 'PRD03'].map((h) => oge(h, 'pay').durum),
+    ['ATLANDI', 'ATLANDI', 'ATLANDI']
+  );
+  assert.match(oge('PRD01', 'pay').neden, /iş durduruldu: APP01\/crm/);
+  assert.match(sonIs().hata || '', /iş durduruldu/);
+});
+
+test('KK32 toplu: toplam JVM tavani (KAPAT_MAX) asilirsa 400 limit, is acilmaz', async () => {
+  // BUY: 1 calisan + 15 kapali (auto-start acik) -> grupta 16 JVM (tek basina UYGUN); CRM 3 + PAY 3 ile 22.
+  A.hosts.push(H('BUY00', [J('buy', CALISIYOR)]));
+  for (let i = 1; i <= 15; i++) {
+    A.hosts.push(H(`BUY${String(i).padStart(2, '0')}`, [J('buy')]));
+  }
+  INV.set('buy', [{ host: 'BUY00', kurulum: '8' }]);
+  const r1 = await K.olustur(istek(), { anahtarlar: ['TEST|8|buy'] });
+  assert.equal(r1.adet, 16);
+  DB.isler.length = 0;
+  DB.ogeler.length = 0;
+  await assert.rejects(
+    K.olustur(istek(), { anahtarlar: ['TEST|8|buy', CRM, PAY], ...TOPLU_PROD }),
+    (e) =>
+      e.status === 400 &&
+      e.code === 'limit' &&
+      /en çok 20 JVM \(seçilen 3 grupta 22 JVM\)/.test(e.message) &&
+      !/Admin/.test(e.message)
+  );
+  assert.equal(DB.isler.length, 0);
+});
+
+test('KK33 toplu onizleme: bir grubun karari degisti -> yalniz o grup DUSTU, oteki onaylanir', async () => {
+  const id = await onizle([CRM, PAY], TOPLU_PROD, {
+    once: () => Object.assign(jvmBul('PRD02', 'pay'), CALISIYOR)
+  });
+  assert.equal(sonIs().durum, 'PLAN_HAZIR');
+  assert.deepEqual(
+    ['PRD01', 'PRD02', 'PRD03'].map((h) => oge(h, 'pay').durum),
+    ['DUSTU', 'DUSTU', 'DUSTU']
+  );
+  assert.match(oge('PRD01', 'pay').neden, /^önizlemede düştü: grup kararı değişti/);
+  assert.deepEqual(
+    ['APP01', 'APP02', 'APP04'].map((h) => oge(h, 'crm').durum),
+    ['PLAN_GECTI', 'PLAN_GECTI', 'PLAN_GECTI']
+  );
+  // Kalan grup prod degil: prod onayi istenmez.
+  await K.onayla(istek('mehmet'), id, {});
+  assert.equal(sonIs().durum, 'CALISIYOR');
+  const onay = denetimler.find((x) => x.op === 'kopya_kapat_onay');
+  assert.deepEqual([onay.adet, onay.prodOnay], [3, undefined]);
+  // tek aktif is kurali toplu iste de gecerli
+  const r = await K.olustur(istek(), { anahtarlar: [CRM] }).catch((e) => e);
+  assert.equal(r.code, 'aktif_is');
 });

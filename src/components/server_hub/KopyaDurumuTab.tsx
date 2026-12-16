@@ -9,6 +9,11 @@
 // durdurmam için buton"): karar SUNUCUDA (kopya-durumu.cjs kapatKarari → grup.kapat). UYGUN → satırda düğme (0/N
 // grupta metin "Auto-start kapat"); PASIF → pasif düğme + neden (ipucu ve satırda); YOK → düğme yok. Aktif kopya
 // kapatma işi varken bütün satırların düğmesi pasif. Akış ve prod onayı: KopyaKapatPaneli.tsx.
+//
+// TOPLU (2026-12-16, kullanıcı: "Kopya Durumu sayfasında toplu işlem yapabilmek istiyorum"): UYGUN satırlarda seçim
+// kutusu; "Toplu durdur + auto-start kapat" seçilen grupları tek işte sırayla işler (PROD dahil, tek onay). Seçim
+// yalnız ekrandaki (süzülmüş) UYGUN satırlardan sayılır; süzgeç değişince ya da karar PASIF olunca seçimden düşer.
+// Toplam JVM tavanı sunucuyla aynı (KK_TOPLU_JVM_AZAMI = kopya-durumu.cjs KAPAT_MAX).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownTrayIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import {
@@ -116,6 +121,39 @@ export type KdKapatDugmesi =
  * Satır düğmesi (saf; test edilir): kural istemciye kopyalanmaz, yalnız sunucunun kararı okunur. Metin: durdurulacak
  * kopya yoksa (0/N grup) "Auto-start kapat". Aktif kopya kapatma işi varken düğme pasif.
  */
+/** Toplu işte en çok kaç JVM (sunucu kopya-durumu.cjs KAPAT_MAX ile aynı; sunucu ayrıca doğrular). */
+export const KK_TOPLU_JVM_AZAMI = 20;
+
+/** Satır toplu seçime girebilir mi (saf): yalnız sunucunun UYGUN dediği grup. */
+export const kdTopluSecilebilir = (g: ShKopyaGrubu) => g.kapat?.durum === 'UYGUN';
+
+/** Grubun işteki JVM sayısı (dokunulmazlar hariç). */
+const kdJvmSayisi = (g: ShKopyaGrubu) =>
+  (g.kapat?.ogeler || []).filter((o) => o.eylem !== 'ATLA').length;
+
+/**
+ * Toplu seçim özeti (saf; test edilir): ekrandaki satırlardan seçili ve hâlâ UYGUN olanlar, toplam JVM, prod grup
+ * sayısı ve düğme engeli (yoksa undefined).
+ */
+export function kdTopluSecim(
+  satirlar: ShKopyaGrubu[],
+  secili: ReadonlySet<string>,
+  aktifIsNo: number | null
+): { gruplar: ShKopyaGrubu[]; jvm: number; prod: number; engel?: string } {
+  const gruplar = satirlar.filter((g) => kdTopluSecilebilir(g) && secili.has(g.anahtar));
+  const jvm = gruplar.reduce((t, g) => t + kdJvmSayisi(g), 0);
+  const prod = gruplar.filter((g) => g.kapat?.prod).length;
+  let engel: string | undefined;
+  if (aktifIsNo != null) {
+    engel = `Kopya kapatma işi #${aktifIsNo} sürüyor; bitince yeniden deneyin.`;
+  } else if (!gruplar.length) {
+    engel = 'Önce tablodan en az bir grup seçin.';
+  } else if (jvm > KK_TOPLU_JVM_AZAMI) {
+    engel = `Tek işte en çok ${KK_TOPLU_JVM_AZAMI} JVM (${jvm} seçildi): seçimi azaltın.`;
+  }
+  return { gruplar, jvm, prod, engel };
+}
+
 export function kapatDugmesi(g: ShKopyaGrubu, aktifIsNo: number | null): KdKapatDugmesi {
   const k = g.kapat;
   if (!k || k.durum === 'YOK') {
@@ -311,16 +349,19 @@ export default function KopyaDurumuTab({
   const panelRef = useRef<HTMLDivElement | null>(null);
   // KOPYA KAPAT: önizlenen grup (anahtar), izlenen iş, sunucunun aktif işi (tür başına tek iş).
   const [kapatAnahtar, setKapatAnahtar] = useState<string | null>(null);
+  // TOPLU: seçili grup anahtarları ve açılan toplu önizlemenin anahtarları (açıldığı andaki seçim).
+  const [secili, setSecili] = useState<Set<string>>(() => new Set());
+  const [topluAnahtarlar, setTopluAnahtarlar] = useState<string[] | null>(null);
   const [izlenenIs, setIzlenenIs] = useState<number | null>(null);
   const [aktifIs, setAktifIs] = useState<ShTopluIs | null>(null);
   const [isListesiHata, setIsListesiHata] = useState('');
   const [isListesiOkundu, setIsListesiOkundu] = useState(false);
   const kapatRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (kapatAnahtar || izlenenIs != null) {
+    if (kapatAnahtar || topluAnahtarlar || izlenenIs != null) {
       kapatRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     }
-  }, [kapatAnahtar, izlenenIs]);
+  }, [kapatAnahtar, topluAnahtarlar, izlenenIs]);
   // Panel tablonun altında açılır: görünür alana kaydır (500 satırda tıklama boşa gitmiş gibi durmasın).
   useEffect(() => {
     if (host) {
@@ -375,9 +416,12 @@ export default function KopyaDurumuTab({
   const isAcildi = useCallback((id: number) => {
     setIzlenenIs(id);
     setKapatAnahtar(null);
+    setTopluAnahtarlar(null);
+    setSecili(new Set());
   }, []);
   const kapatPaneliKapat = useCallback(() => {
     setKapatAnahtar(null);
+    setTopluAnahtarlar(null);
     setIzlenenIs(null);
   }, []);
   const gruplar = useMemo(() => veri?.gruplar || [], [veri]);
@@ -385,6 +429,29 @@ export default function KopyaDurumuTab({
   const ortamlar = useMemo(() => kdOrtamSirala([...new Set(gruplar.map((g) => g.env))]), [gruplar]);
   const satirlar = useMemo(() => kdSuz(gruplar, s), [gruplar, s]);
   const gosterilen = satirlar.slice(0, KD_SATIR_SINIRI);
+  const secilebilir = gosterilen.filter(kdTopluSecilebilir);
+  const topluSecim = kdTopluSecim(gosterilen, secili, aktifIsNo);
+  const hepsiSecili = secilebilir.length > 0 && secilebilir.every((g) => secili.has(g.anahtar));
+  const topluGruplar = topluAnahtarlar
+    ? gruplar.filter((g) => topluAnahtarlar.includes(g.anahtar))
+    : null;
+  const seciliYaz = (anahtarlar: string[], acikMi: boolean) =>
+    setSecili((x) => {
+      const y = new Set(x);
+      for (const a of anahtarlar) {
+        if (acikMi) {
+          y.add(a);
+        } else {
+          y.delete(a);
+        }
+      }
+      return y;
+    });
+  const topluAc = () => {
+    setIzlenenIs(null);
+    setKapatAnahtar(null);
+    setTopluAnahtarlar(topluSecim.gruplar.map((g) => g.anahtar));
+  };
   const csvIndir = () => {
     const c = kdCsv(satirlar);
     downloadCsv('server-hub_kopya-durumu', c.baslik, c.satirlar);
@@ -565,6 +632,77 @@ export default function KopyaDurumuTab({
               </button>
             </span>
           </div>
+          {secilebilir.length > 0 && (
+            <div
+              className="flex flex-wrap items-center gap-2 text-xs rounded-lg border px-2 py-1.5"
+              style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
+              data-testid="kk-toplu-cubuk"
+            >
+              <span>
+                Toplu: seçili <b className="tabular-nums">{fmtNumber(topluSecim.gruplar.length)}</b>{' '}
+                grup ·{' '}
+                <b
+                  className="tabular-nums"
+                  style={
+                    topluSecim.jvm > KK_TOPLU_JVM_AZAMI
+                      ? { color: 'var(--status-danger)' }
+                      : undefined
+                  }
+                >
+                  {fmtNumber(topluSecim.jvm)} / {KK_TOPLU_JVM_AZAMI}
+                </b>{' '}
+                JVM
+                {topluSecim.prod > 0 && (
+                  <span className="font-semibold" style={{ color: 'var(--status-danger-text)' }}>
+                    {' '}
+                    · {fmtNumber(topluSecim.prod)} PROD grup (ek onay istenir)
+                  </span>
+                )}
+              </span>
+              <button
+                type="button"
+                className={BTN}
+                style={btnStil()}
+                onClick={() =>
+                  seciliYaz(
+                    secilebilir.map((g) => g.anahtar),
+                    true
+                  )
+                }
+                title="Ekrandaki (süzülmüş) uygun grupların hepsini seçer"
+              >
+                Uygunların hepsini seç ({fmtNumber(secilebilir.length)})
+              </button>
+              <button
+                type="button"
+                className={BTN}
+                style={btnStil()}
+                onClick={() => setSecili(new Set())}
+                disabled={!topluSecim.gruplar.length}
+              >
+                Seçimi temizle
+              </button>
+              <span className="ml-auto inline-flex flex-col items-end gap-0.5">
+                <button
+                  type="button"
+                  className={BTN}
+                  style={KAPAT_DUGME_STILI}
+                  disabled={!!topluSecim.engel}
+                  title={topluSecim.engel}
+                  aria-describedby={topluSecim.engel ? 'kk-toplu-engel' : undefined}
+                  onClick={topluAc}
+                  data-testid="kk-toplu-dugme"
+                >
+                  Toplu durdur + auto-start kapat ({fmtNumber(topluSecim.gruplar.length)} grup)
+                </button>
+                {topluSecim.engel && topluSecim.gruplar.length > 0 && (
+                  <span id="kk-toplu-engel" className="text-[10px]" style={MUTED}>
+                    {topluSecim.engel}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
           {satirlar.length ? (
             <div
               className="overflow-x-auto rounded-lg border"
@@ -576,6 +714,20 @@ export default function KopyaDurumuTab({
                     className="text-left"
                     style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}
                   >
+                    <th className="px-2 py-1.5 font-medium w-6">
+                      <input
+                        type="checkbox"
+                        aria-label="Ekrandaki uygun grupların hepsini seç"
+                        checked={hepsiSecili}
+                        disabled={!secilebilir.length}
+                        onChange={(ev) =>
+                          seciliYaz(
+                            secilebilir.map((g) => g.anahtar),
+                            ev.target.checked
+                          )
+                        }
+                      />
+                    </th>
                     <th className="px-2 py-1.5 font-medium">Uygulama (JVM)</th>
                     <th className="px-2 py-1.5 font-medium">Ortam</th>
                     <th className="px-2 py-1.5 font-medium">Çalışan</th>
@@ -593,6 +745,17 @@ export default function KopyaDurumuTab({
                         style={{ borderColor: 'var(--border-subtle)' }}
                         data-testid="kopya-satiri"
                       >
+                        <td className="px-2 py-1.5">
+                          {kdTopluSecilebilir(g) && (
+                            <input
+                              type="checkbox"
+                              aria-label={`${g.app} (${g.env}, JBoss ${g.gen}) toplu seçime ekle`}
+                              checked={secili.has(g.anahtar)}
+                              onChange={(ev) => seciliYaz([g.anahtar], ev.target.checked)}
+                              data-testid="kk-sec"
+                            />
+                          )}
+                        </td>
                         <td className="px-2 py-1.5">
                           <button
                             type="button"
@@ -715,6 +878,7 @@ export default function KopyaDurumuTab({
                             aktifIsNo={aktifIsNo}
                             onAc={(x) => {
                               setIzlenenIs(null);
+                              setTopluAnahtarlar(null);
                               setKapatAnahtar(x.anahtar);
                             }}
                           />
@@ -722,7 +886,7 @@ export default function KopyaDurumuTab({
                       </tr>
                       {acik === g.anahtar && (
                         <tr style={{ background: 'var(--bg-elevated)' }}>
-                          <td colSpan={7} className="px-2 py-1.5">
+                          <td colSpan={8} className="px-2 py-1.5">
                             <ul className="flex flex-wrap gap-x-4 gap-y-1">
                               {g.copies.map((k, i) => (
                                 <li key={`${k.host}-${i}`} className="flex items-center gap-1">
@@ -770,10 +934,11 @@ export default function KopyaDurumuTab({
               uygular.
             </div>
           )}
-          {(kapatGrubu || izlenenIs != null) && (
+          {(kapatGrubu || topluGruplar?.length || izlenenIs != null) && (
             <div ref={kapatRef}>
               <KopyaKapatPaneli
                 grup={izlenenIs == null ? kapatGrubu : null}
+                topluGruplar={izlenenIs == null ? topluGruplar : null}
                 isId={izlenenIs}
                 aktifPasif={e.aktifPasif}
                 onIsAcildi={isAcildi}

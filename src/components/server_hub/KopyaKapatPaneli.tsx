@@ -13,6 +13,10 @@
 // PROD: Smart YOK; oluşturmada VE onayda kırmızı onay kutusu + uygulama adı elle (ProdOnayPenceresi); sunucu ikisini de
 // doğrular (400 prod_onay / prod_ad → pencere sunucu mesajıyla yeniden açılır). Trafik: çalışan kopyanın vhost trafiği
 // (7 gün) VAR → kırmızı uyarı, ölçülemedi → "ölçülemedi" (yok sayılmaz); engel değil.
+// TOPLU (2026-12-16, kullanıcı: "Kopya Durumu sayfasında toplu işlem yapabilmek istiyorum"): tablodan seçilen birden
+// çok UYGUN grup tek işte sırayla işlenir (topluGruplar). Bir grubun durdurması başarısızsa yalnız o grubun kalanı
+// atlanır, sonraki grup devam eder; sonucu bilinmeyen AWX işi bütün işi durdurur. PROD da girer: tek onay = kırmızı
+// kutu + "<n> PROD GRUP" elle (tek ad yazılamaz); sunucu oluşturmada ve onayda doğrular.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import {
@@ -36,6 +40,11 @@ import { useSekmeGorunur } from './sekmeGorunurlugu';
 /** Prod onay kutusunun metni (tasarım önerisi; Smart onayı yok). */
 export const KOPYA_PROD_ONAY_METNI =
   "Prod'daki bu uygulamanın çalışan kopyaları durdurulsun ve auto-start'ları kapatılsın (Smart onayı yok)";
+/** Toplu işte prod onay kutusunun metni. */
+export const KOPYA_TOPLU_PROD_ONAY_METNI =
+  "Prod'daki seçilen uygulamaların çalışan kopyaları durdurulsun ve auto-start'ları kapatılsın (Smart onayı yok)";
+/** Toplu prod onayında elle yazılan ifade (sunucu kopya-kapat.cjs topluProdIfadesi ile aynı). */
+export const topluProdIfadesi = (n: number) => `${n} PROD GRUP`;
 const YOKLAMA_MS = 4000;
 const PLAN_YOKLAMA_MS = 30000;
 const PLAN_GECERLILIK_MS = 15 * 60 * 1000;
@@ -192,12 +201,25 @@ function TrafikUyarisi({ ogeler }: Readonly<{ ogeler: TrafikOgesi[] }>) {
   );
 }
 
-function Uyarilar({ durdur, aktifPasif }: Readonly<{ durdur: number; aktifPasif: string }>) {
+function Uyarilar({
+  durdur,
+  aktifPasif,
+  toplu = false
+}: Readonly<{ durdur: number; aktifPasif: string; toplu?: boolean }>) {
   return (
     <ul className="text-xs list-disc pl-5 space-y-0.5" style={{ color: 'var(--text-secondary)' }}>
       {durdur > 0 && (
         <li className="font-semibold" style={{ color: 'var(--status-danger-text)' }}>
-          Bu işlemden sonra bu uygulamanın bu ortamda HİÇBİR kopyası çalışmayacak.
+          {toplu
+            ? 'Bu işlemden sonra seçilen uygulamaların o ortamlarda HİÇBİR kopyası çalışmayacak.'
+            : 'Bu işlemden sonra bu uygulamanın bu ortamda HİÇBİR kopyası çalışmayacak.'}
+        </li>
+      )}
+      {toplu && (
+        <li>
+          Gruplar sırayla işlenir. Bir grupta durdurma başarısız olursa yalnız o grubun kalan
+          kopyaları atlanır, sonraki gruba geçilir; sonucu bilinmeyen bir AWX işi olursa bütün iş
+          durur.
         </li>
       )}
       <li>{aktifPasif}</li>
@@ -209,8 +231,10 @@ function Uyarilar({ durdur, aktifPasif }: Readonly<{ durdur: number; aktifPasif:
         </li>
       )}
       <li>
-        “Planla” önce grubun tüm sunucularını salt okunur yeniden tarar; karar değişirse hiçbir
-        JVM’e dokunulmaz. Uygulama için ayrıca onay istenir (plan 15 dakika geçerli).
+        {toplu
+          ? '“Planla” önce seçilen grupların tüm sunucularını salt okunur yeniden tarar; kararı değişen grup plandan düşer (o grubun hiçbir JVM’ine dokunulmaz).'
+          : '“Planla” önce grubun tüm sunucularını salt okunur yeniden tarar; karar değişirse hiçbir JVM’e dokunulmaz.'}{' '}
+        Uygulama için ayrıca onay istenir (plan 15 dakika geçerli).
       </li>
     </ul>
   );
@@ -221,7 +245,7 @@ function ProdRozeti() {
     <span
       className="text-[10px] font-semibold px-1.5 py-0.5 rounded border"
       style={{ color: 'var(--status-danger)', borderColor: 'var(--status-danger)' }}
-      title="Production: onay kutusu + uygulama adı elle yazılır (Smart onayı yok)."
+      title="Production: onay kutusu + uygulama adı (toplu işte “<n> PROD GRUP”) elle yazılır (Smart onayı yok)."
     >
       PROD
     </span>
@@ -296,8 +320,12 @@ const isNo = (n: number | null) => (n == null ? '—' : `#${n}`);
 /** İş görünümü: öğe öğe durum (AWX iş numaraları), dokunulmazlar, sonuç özeti. */
 function IsOgeleri({
   ogeler,
-  grup
-}: Readonly<{ ogeler: ShKopyaKapatOge[]; grup: ShKopyaKapatGrup | null }>) {
+  gruplar,
+  toplu
+}: Readonly<{ ogeler: ShKopyaKapatOge[]; gruplar: ShKopyaKapatGrup[]; toplu: boolean }>) {
+  const dokunulmaz = gruplar.flatMap((g) =>
+    g.dokunulmaz.map((x) => `${toplu ? `${g.app}: ` : ''}${x.host} ${x.jvm} (${x.neden})`)
+  );
   return (
     <div className="space-y-2">
       <div
@@ -309,6 +337,7 @@ function IsOgeleri({
           <thead style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
             <tr>
               <th className={TH}>#</th>
+              {toplu && <th className={TH}>Uygulama</th>}
               <th className={TH}>Sunucu</th>
               <th className={TH}>Kopya</th>
               <th className={TH}>Eylem</th>
@@ -329,6 +358,7 @@ function IsOgeleri({
                   data-durum={o.durum}
                 >
                   <td className={`${TD} tabular-nums`}>{o.sira}</td>
+                  {toplu && <td className={`${TD} font-mono`}>{o.app || '?'}</td>}
                   <td className={`${TD} font-mono font-semibold`}>{o.host}</td>
                   <td className={`${TD} font-mono`}>{o.jvm}</td>
                   <td className={TD}>{EYLEM_ETIKETI[o.eylem]}</td>
@@ -355,9 +385,9 @@ function IsOgeleri({
           </tbody>
         </table>
       </div>
-      {!!grup?.dokunulmaz.length && (
+      {dokunulmaz.length > 0 && (
         <div className="text-xs" style={MUTED} data-testid="kk-dokunulmaz">
-          Dokunulmaz: {grup.dokunulmaz.map((x) => `${x.host} ${x.jvm} (${x.neden})`).join(', ')}
+          Dokunulmaz: {dokunulmaz.join(', ')}
         </div>
       )}
     </div>
@@ -397,10 +427,13 @@ interface PencereDurumu {
   /** Sunucu prod saydı (ekran saymadıysa da): pencere prod kutusu + adla yeniden açılır. */
   prodZorla?: boolean;
   uyari?: string;
+  /** Toplu prod reddinde sunucunun saydığı PROD grup sayısı: ifade bununla istenir (ekranın listesi bayat olabilir). */
+  prodSayisi?: number;
 }
 
 export default function KopyaKapatPaneli({
   grup,
+  topluGruplar = null,
   isId,
   aktifPasif,
   onIsAcildi,
@@ -410,6 +443,8 @@ export default function KopyaKapatPaneli({
 }: Readonly<{
   /** Önizleme için seçilen satır (isId yokken). */
   grup: ShKopyaGrubu | null;
+  /** Toplu önizleme: tablodan seçilen UYGUN gruplar (isId yokken; verilirse grup yok sayılır). */
+  topluGruplar?: ShKopyaGrubu[] | null;
   /** İzlenen iş (oluşturulmuş ya da sunucunun aktif işi). */
   isId: number | null;
   aktifPasif: string;
@@ -423,6 +458,8 @@ export default function KopyaKapatPaneli({
   const { onayla, onayPenceresi } = useOnay();
   const [is, setIs] = useState<ShTopluIs | null>(null);
   const [isGrup, setIsGrup] = useState<ShKopyaKapatGrup | null>(null);
+  const [isGruplar, setIsGruplar] = useState<ShKopyaKapatGrup[]>([]);
+  const [isToplu, setIsToplu] = useState(false);
   const [ogeler, setOgeler] = useState<ShKopyaKapatOge[]>([]);
   const [mesaj, setMesaj] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -439,6 +476,8 @@ export default function KopyaKapatPaneli({
       }
       setIs(r.is);
       setIsGrup(r.grup ?? null);
+      setIsGruplar(r.gruplar ?? (r.grup ? [r.grup] : []));
+      setIsToplu(r.toplu === true);
       setOgeler(r.ogeler || []);
       onIsDurumu(r.is);
       const once = oncekiDurum.current;
@@ -484,13 +523,40 @@ export default function KopyaKapatPaneli({
   const kalanMs = planKalanMs(onayBekliyor, gosterilenIs?.planBitisAt, PLAN_GECERLILIK_MS, simdi);
   const planDoldu = kalanMs != null && kalanMs <= 0;
 
-  const k = grup?.kapat;
-  const app = isId == null ? (grup?.app ?? '') : (isGrup?.app ?? '');
-  const prod = isId == null ? !!k?.prod : !!isGrup?.prod;
+  // Toplu: önizlemede seçilen gruplar, işte sunucunun toplu işareti.
+  const secilen: ShKopyaGrubu[] = topluGruplar ?? (grup ? [grup] : []);
+  const toplu = isId == null ? topluGruplar != null : isToplu;
+  const k = toplu ? undefined : grup?.kapat;
   const gecen = ogeler.filter((o) => o.durum === 'PLAN_GECTI');
+  const prodAnahtar = new Set(isGruplar.filter((g) => g.prod).map((g) => g.anahtar));
+  // Prod grup sayısı: önizlemede seçimdeki, onayda plandan geçen (sunucu aynı sayıyı ister), işte tüm gruplar.
+  const prodSayisi =
+    isId == null
+      ? (pencere?.prodSayisi ?? secilen.filter((g) => g.kapat?.prod).length)
+      : pencere?.tur === 'uygula'
+        ? new Set(gecen.filter((o) => prodAnahtar.has(o.anahtar ?? null)).map((o) => o.anahtar))
+            .size
+        : prodAnahtar.size;
+  const topluAd = (gs: { app: string | null }[]) =>
+    `${fmtNumber(gs.length)} grup (${gs.map((g) => g.app || '?').join(', ')})`;
+  const app = toplu
+    ? topluAd(isId == null ? secilen : isGruplar)
+    : isId == null
+      ? (grup?.app ?? '')
+      : (isGrup?.app ?? '');
+  const prod = toplu ? prodSayisi > 0 : isId == null ? !!k?.prod : !!isGrup?.prod;
+  const topluOgeler = secilen.flatMap((g) => g.kapat?.ogeler || []);
+  const topluOzet = secilen.reduce(
+    (t, g) => ({
+      durdur: t.durdur + (g.kapat?.ozet.durdur ?? 0),
+      autostartKapat: t.autostartKapat + (g.kapat?.ozet.autostartKapat ?? 0),
+      dokunulmaz: t.dokunulmaz + (g.kapat?.ozet.dokunulmaz ?? 0)
+    }),
+    { durdur: 0, autostartKapat: 0, dokunulmaz: 0 }
+  );
 
   const olustur = async (prodOnay: boolean, onayAdi: string) => {
-    if (!grup) {
+    if (!secilen.length) {
       return;
     }
     setGonderiliyor(true);
@@ -498,7 +564,7 @@ export default function KopyaKapatPaneli({
     const baslangic = Date.now();
     try {
       const r = await serverHubApi.kopyaKapatOlustur(
-        grup.anahtar,
+        toplu ? secilen.map((g) => g.anahtar) : secilen[0].anahtar,
         prodOnay ? { prodOnay: true, onayAdi } : undefined
       );
       if (r.ok && r.id != null) {
@@ -507,7 +573,8 @@ export default function KopyaKapatPaneli({
         setPencere({
           tur: 'plan',
           prodZorla: true,
-          uyari: `Sunucu prod onayını reddetti: ${r.message || r.code}`
+          uyari: `Sunucu prod onayını reddetti: ${r.message || r.code}`,
+          prodSayisi: typeof r.prodGrupSayisi === 'number' ? r.prodGrupSayisi : undefined
         });
       } else {
         setMesaj(r.message || 'Kopya kapatma işi açılamadı.');
@@ -621,11 +688,16 @@ export default function KopyaKapatPaneli({
 
   // Pencere kapsamı: önizlemede satır kararı, onayda plandan geçen öğeler.
   const kapsam: TrafikOgesi[] =
-    pencere?.tur === 'uygula' ? gecen : (k?.ogeler || []).filter((o) => o.eylem !== 'ATLA');
+    pencere?.tur === 'uygula'
+      ? gecen
+      : (toplu ? topluOgeler : k?.ogeler || []).filter((o) => o.eylem !== 'ATLA');
   const durdurSayisi = kapsam.filter((o) => o.eylem === 'DURDUR_VE_KAPAT').length;
   const bitti = !!gosterilenIs && !KK_AKTIF.has(gosterilenIs.durum);
   const oz = sonucOzeti(ogeler);
-  const baslik = `${durdurSayisi || (k?.ozet.durdur ?? 0) ? 'Durdur + auto-start kapat' : 'Auto-start kapat'} — ${app}`;
+  const durdurVar = durdurSayisi || (toplu ? topluOzet.durdur : (k?.ozet.durdur ?? 0));
+  const baslik = `${toplu ? 'Toplu ' : ''}${durdurVar ? (toplu ? 'durdur' : 'Durdur') + ' + auto-start kapat' : (toplu ? 'auto-start' : 'Auto-start') + ' kapat'} — ${app}`;
+  const kapsamAnahtari = (o: TrafikOgesi & { app?: string | null }) =>
+    `${o.host}|${o.jvm}|${o.app ?? ''}`;
 
   return (
     <section
@@ -640,8 +712,9 @@ export default function KopyaKapatPaneli({
         baslik={pencere?.tur === 'uygula' ? `${baslik} — uygula` : `${baslik} — plan`}
         onayMetni={pencere?.tur === 'uygula' ? 'Onayla ve uygula' : 'Planla'}
         prodVar={prod || !!pencere?.prodZorla}
-        prodMetni={KOPYA_PROD_ONAY_METNI}
-        adGerekli={app}
+        prodMetni={toplu ? KOPYA_TOPLU_PROD_ONAY_METNI : KOPYA_PROD_ONAY_METNI}
+        adGerekli={toplu ? topluProdIfadesi(Math.max(prodSayisi, 1)) : app}
+        adIfade={toplu}
         uyari={pencere?.uyari}
         onIptal={() => setPencere(null)}
         onOnayla={pencereOnayla}
@@ -649,14 +722,19 @@ export default function KopyaKapatPaneli({
           <p>
             {pencere?.tur === 'uygula'
               ? `${fmtNumber(kapsam.length)} kopya sırayla: önce çalışanlar durdurulur (${fmtNumber(durdurSayisi)}), durduğu kanıtlanınca auto-start kapatılır; sonra kapalı kopyaların auto-start’ı kapatılır.`
-              : 'Önce grubun tüm sunucuları salt okunur yeniden taranır; hiçbir JVM’e dokunulmaz. Uygulama için plandan sonra ayrıca onay istenir.'}
+              : `Önce ${toplu ? 'seçilen grupların' : 'grubun'} tüm sunucuları salt okunur yeniden taranır; hiçbir JVM’e dokunulmaz. Uygulama için plandan sonra ayrıca onay istenir.`}
           </p>
         }
       >
+        {toplu && prodSayisi > 0 && (
+          <p className="text-xs font-semibold" data-testid="kk-toplu-prod-sayisi">
+            Kapsamda {fmtNumber(prodSayisi)} PROD grup var.
+          </p>
+        )}
         <TrafikUyarisi ogeler={kapsam} />
         <ul className="text-[12px] font-mono" data-testid="kk-onay-kapsam">
           {kapsam.map((o) => (
-            <li key={`${o.host}|${o.jvm}`}>
+            <li key={kapsamAnahtari(o)}>
               {o.host} {o.jvm}: {EYLEM_ETIKETI[o.eylem]}
             </li>
           ))}
@@ -685,6 +763,13 @@ export default function KopyaKapatPaneli({
           onOnay={() => setPencere({ tur: 'uygula' })}
           onIptal={() => void iptalEt()}
         />
+      ) : toplu ? (
+        <div className="flex items-center gap-2 flex-wrap">
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {baslik}
+          </h2>
+          {prod && <ProdRozeti />}
+        </div>
       ) : (
         grup &&
         k && (
@@ -706,7 +791,49 @@ export default function KopyaKapatPaneli({
         </div>
       )}
 
-      {isId == null && grup && k && (
+      {isId == null && toplu && secilen.length > 0 && (
+        <>
+          <p className="text-xs" style={MUTED} data-testid="kk-toplu-ozet">
+            {fmtNumber(secilen.length)} grup: durdurulacak {fmtNumber(topluOzet.durdur)}, yalnız
+            auto-start kapatılacak {fmtNumber(topluOzet.autostartKapat)}, dokunulmaz{' '}
+            {fmtNumber(topluOzet.dokunulmaz)} kopya
+            {prodSayisi > 0 ? ` · ${fmtNumber(prodSayisi)} PROD grup (ek onay istenir)` : ''}.
+          </p>
+          <TrafikUyarisi ogeler={topluOgeler} />
+          <Uyarilar durdur={topluOzet.durdur} aktifPasif={aktifPasif} toplu />
+          {secilen.map((g) => (
+            <div key={g.anahtar} className="space-y-1" data-testid="kk-toplu-grup">
+              <div className="flex items-center gap-2 flex-wrap text-xs">
+                <span className="font-mono font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  {g.app}
+                </span>
+                <span style={MUTED}>
+                  {g.env} · JBoss {g.gen} · çalışan {g.running} / {g.total}
+                </span>
+                {g.kapat?.prod && <ProdRozeti />}
+              </div>
+              <Onizleme g={g} />
+            </div>
+          ))}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className={BTN}
+              style={btnStil(true)}
+              disabled={gonderiliyor || secilen.some((g) => g.kapat?.durum !== 'UYGUN')}
+              onClick={() => setPencere({ tur: 'plan' })}
+            >
+              Planla — önizleme taraması ({fmtNumber(secilen.length)} grup,{' '}
+              {fmtNumber(topluOgeler.filter((o) => o.eylem !== 'ATLA').length)} JVM)
+            </button>
+            <button type="button" className={BTN} style={btnStil()} onClick={onKapat}>
+              Kapat
+            </button>
+          </div>
+        </>
+      )}
+
+      {isId == null && !toplu && grup && k && (
         <>
           <p className="text-xs" style={MUTED}>
             Durdurulacak {fmtNumber(k.ozet.durdur)}, yalnız auto-start kapatılacak{' '}
@@ -748,7 +875,7 @@ export default function KopyaKapatPaneli({
             </div>
           )}
           {!bitti && <TrafikUyarisi ogeler={ogeler} />}
-          <IsOgeleri ogeler={ogeler} grup={isGrup} />
+          <IsOgeleri ogeler={ogeler} gruplar={isGruplar} toplu={isToplu} />
           {bitti && (
             <div
               className="rounded-lg border px-3 py-2 text-xs"

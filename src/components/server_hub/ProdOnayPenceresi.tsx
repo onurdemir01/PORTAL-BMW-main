@@ -15,7 +15,8 @@ export function prodOnayEngeli(
   prodVar: boolean,
   isaret: boolean,
   adGerekli: string | undefined,
-  yazilanAd: string
+  yazilanAd: string,
+  ifade = false
 ): string | undefined {
   if (!prodVar) {
     return undefined;
@@ -29,7 +30,10 @@ export function prodOnayEngeli(
   if (!adGerekli) {
     return 'Uygulama adı bilinmiyor: prod onayı verilemez';
   }
-  return yazilanAd === adGerekli ? undefined : 'Uygulama adını birebir yazın';
+  if (yazilanAd === adGerekli) {
+    return undefined;
+  }
+  return ifade ? 'Onay ifadesini birebir yazın' : 'Uygulama adını birebir yazın';
 }
 
 export function ProdOnayPenceresi({
@@ -39,6 +43,7 @@ export function ProdOnayPenceresi({
   prodVar,
   prodMetni,
   adGerekli,
+  adIfade = false,
   aciklama,
   uyari,
   children,
@@ -54,6 +59,8 @@ export function ProdOnayPenceresi({
   prodMetni: string;
   /** Verilirse prod onayında bu ad elle, birebir yazılır. */
   adGerekli?: string;
+  /** adGerekli bir uygulama adı değil onay ifadesi (toplu iş: "<n> PROD GRUP"); etiket ve ipuçları buna göre. */
+  adIfade?: boolean;
   aciklama: React.ReactNode;
   /** Sunucunun prod onayı reddinden sonra yeniden açılışta gösterilir. */
   uyari?: string;
@@ -67,7 +74,8 @@ export function ProdOnayPenceresi({
   const [yazilanAd, setYazilanAd] = useState('');
   const adId = useId();
   const adIpucuId = useId();
-  const engel = prodOnayEngeli(prodVar, prodIsaret, adGerekli, yazilanAd);
+  const engel = prodOnayEngeli(prodVar, prodIsaret, adGerekli, yazilanAd, adIfade);
+  const neyi = adIfade ? 'ifade' : 'ad';
   const sifirla = () => {
     setProdIsaret(false);
     setYazilanAd('');
@@ -139,7 +147,9 @@ export function ProdOnayPenceresi({
             style={{ borderColor: 'var(--status-danger)' }}
           >
             <label htmlFor={adId} className="block">
-              Onay için uygulama adını elle, birebir yazın:{' '}
+              {adIfade
+                ? 'Onay için şu ifadeyi elle, birebir yazın:'
+                : 'Onay için uygulama adını elle, birebir yazın:'}{' '}
               <b className="font-mono">{adGerekli || '(bilinmiyor)'}</b>
             </label>
             <input
@@ -165,8 +175,8 @@ export function ProdOnayPenceresi({
               style={{ color: adYanlis ? 'var(--status-danger)' : 'var(--text-muted)' }}
             >
               {adYanlis
-                ? 'Yazılan ad eşleşmiyor (boşluk ve büyük / küçük harf dahil).'
-                : 'Ad birebir eşleşmeden onay düğmesi açılmaz; sunucu da ayrıca doğrular.'}
+                ? `Yazılan ${neyi} eşleşmiyor (boşluk ve büyük / küçük harf dahil).`
+                : `${adIfade ? 'İfade' : 'Ad'} birebir eşleşmeden onay düğmesi açılmaz; sunucu da ayrıca doğrular.`}
             </p>
           </div>
         )}

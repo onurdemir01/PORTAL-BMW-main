@@ -1064,6 +1064,9 @@ export interface ShKopyaKapatOge {
   eylem: Exclude<ShKopyaKapatEylem, 'ATLA'>;
   durum: ShKopyaKapatOgeDurum;
   neden: string | null;
+  /** Öğenin kopya grubu (toplu işte gruplar ayrışır). */
+  anahtar?: string | null;
+  app?: string | null;
   /** Planlanan (önizlemede taze) auto-start değeri. */
   autoStart: string | null;
   trafik: ShKopyaTrafik | null;
@@ -1910,26 +1913,37 @@ export const serverHubApi = {
   ): Promise<{
     ok: boolean;
     is?: ShTopluIs;
+    /** Toplu iş (birden çok grup seçilerek açıldı, 2026-12-16). */
+    toplu?: boolean;
+    /** Tek grup işinde o grup; toplu işte null (gruplar'a bakın). */
     grup?: ShKopyaKapatGrup | null;
+    gruplar?: ShKopyaKapatGrup[];
     ogeler?: ShKopyaKapatOge[];
     message?: string;
   }> => fetch(`${BASE}/kopya-kapat/${id}`).then(safeJson),
+  /**
+   * Kopya kapatma işi aç: tek grup (satır düğmesi, `anahtar` string) ya da toplu (2026-12-16, `anahtar` dizi →
+   * gövde `anahtarlar`). Hedef listesi gönderilmez; kopyalar sunucuda türetilir.
+   */
   kopyaKapatOlustur: (
-    anahtar: string,
+    anahtar: string | string[],
     secenek?: { prodOnay?: boolean; onayAdi?: string }
   ): Promise<{
     ok: boolean;
     id?: number;
     adet?: number;
     prod?: boolean;
+    gruplar?: number;
     dogrulaniyor?: boolean;
     message?: string;
     code?: string;
+    /** Toplu prod reddinde sunucunun saydığı PROD grup sayısı (ifade "<n> PROD GRUP" bununla). */
+    prodGrupSayisi?: number;
   }> =>
     fetch(
       `${BASE}/kopya-kapat`,
       json({
-        anahtar,
+        ...(Array.isArray(anahtar) ? { anahtarlar: anahtar } : { anahtar }),
         ...(secenek?.prodOnay ? { prodOnay: true, onayAdi: secenek.onayAdi ?? '' } : {})
       })
     ).then(safeJson),
